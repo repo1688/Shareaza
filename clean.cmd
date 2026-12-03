@@ -1,9 +1,5 @@
 @echo off
 del /q "Languages\*.log" 2>nul:
-del /q "setup\builds\*.exe" 2>nul:
-del /q "setup\builds\*.7z" 2>nul:
-del /q "setup\builds\*.iss" 2>nul:
-del /q "setup\builds\*.txt" 2>nul:
 del /q "shareaza\ShareazaOM.h" 2>nul:
 del /q "shareaza\revision.h" 2>nul:
 del /q "shareaza\Res\*.gz" 2>nul:

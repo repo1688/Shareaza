@@ -1,4 +1,4 @@
-//
+﻿//
 // ShareazaURL.cpp
 //
 // Copyright (c) Shareaza Development Team, 2002-2015.
@@ -133,7 +133,7 @@ BOOL CShareazaURL::Parse(const CString& sText, CList< CString >& pURLs, BOOL bRe
 	CList< CString > oReverse;
 	while ( ( sPart = sText.Tokenize( _T("\n"), curPos ) ).GetLength() )
 	{
-		oReverse.AddHead( sPart.Trim( _T("\r\n\t ><�") ) ); // second space is #160
+		oReverse.AddHead( sPart.Trim( _T("\r\n\t >< ") ) ); // second space is #160
 	}
 
 	CString sBuf;

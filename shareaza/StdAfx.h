@@ -229,7 +229,7 @@ using augment::IUnknownImplementation;
 #include "../HashLib/HashLib.h"
 
 // BugTrap http://www.intellesoft.net/
-#include "../BugTrap/BugTrap.h"
+// #include "../BugTrap/BugTrap.h" (Removed BugTrap)
 
 // GeoIP http://geolite.maxmind.com/
 #include "../GeoIP/GeoIP.h"

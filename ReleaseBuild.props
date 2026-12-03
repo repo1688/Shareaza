@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="12.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+	<Import Project="WindowsXP.props" />
+	<ItemDefinitionGroup>
+		<Midl>
+			<PreprocessorDefinitions>RELEASE_BUILD=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+		</Midl>
+		<ClCompile>
+			<PreprocessorDefinitions>RELEASE_BUILD=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+			<AdditionalIncludeDirectories>G:\Shareaza\vcpkg_installed\x64-windows-static-release\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+		</ClCompile>
+		<Link>
+			<AdditionalLibraryDirectories>G:\Shareaza\RegExp\x64\Release;G:\Shareaza\bzlib\x64\Release;G:\Shareaza\zlibwapi\x64\Release;G:\Shareaza\GeoIP\x64\Release;G:\Shareaza\HashLib\x64\Release;G:\Shareaza\sqlite3\x64\Release;G:\Shareaza\MiniUPnPc\x64\Release;G:\Shareaza\vcpkg_installed\x64-windows-static-release\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+		</Link>
+		<ResourceCompile>
+			<PreprocessorDefinitions>RELEASE_BUILD=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+		</ResourceCompile>
+	</ItemDefinitionGroup>
+</Project>

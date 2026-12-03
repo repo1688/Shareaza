@@ -141,7 +141,7 @@ CString MakeKeywords(const CString& strPhrase, bool bExpression = true);
 
 typedef std::pair< LPCTSTR, size_t > WordEntry;
 
-struct CompareWordEntries : public std::binary_function< WordEntry, WordEntry, bool >
+struct CompareWordEntries
 {
 	bool operator()(const WordEntry& lhs, const WordEntry& rhs) const
 	{

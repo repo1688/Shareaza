@@ -773,6 +773,7 @@ BOOL CG2Packet::OnPacket(const SOCKADDR_IN6* pHost)
 //		return OnDiscovery( pHost );
 	case G2_PACKET_KHL:
 //		return OnKHL( pHost );
+		break;
 
 #ifdef _DEBUG
 	default:

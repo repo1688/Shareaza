@@ -83,15 +83,6 @@ To setup the [boost](http://www.boost.org/) library download it from
 
  Do the same for Tools -> Options -> Projects and Solutions -> VC++ Directories -> x64 - Include Files
 
-### Download and install Unicode Inno Setup QuickStart Pack self-installing package
- from http://www.jrsoftware.org/isdl.php.
-
- Make sure you install the "Unicode Inno Setup QuickStart Pack" not the standard setup/install. 
-
-The "Unicode Inno Setup QuickStart Pack" incudes additional componets that are required that the standard setup does not include. 
-
-Also make sure you install Inno on your C drive. I generally install my programs on another drive but found when setting up VS2005 last time that the visual studio project file used to build shareaza used a script reference to access Inno. This script assumed that Inno was installed on C drive, so not having Inno installed on C drive caused an error in compiling. To avoid this potential problem I installed Inno on my C drive this time and had no problems. 
-
 ### Download and install TortoiseSVN
  from http://tortoisesvn.net.
 
@@ -111,13 +102,6 @@ This will open the "Solution"
 Go into ```Build -> Configuration Manager``` and set Shareaza build config
 eg ```Configuration = Debug / Platform = Win32``` or ```Configuration = Debug / Platform = x64```.
 Then select "Rebuild Solution" to start to compile. 
-At the end of a successful compile you will find a newly compiled installer in \setup\builds folder.
+At the end of a successful compile you will find the newly compiled binaries in the `c9\<Platform>\<Configuration>\` folders.
 
-
-Note: If you try compiling an x64 build on a 32bit machine you will get the following repeated error "Project : error PRJ0019: A tool returned an error code from "Performing registration". This error occurs because you can not register 64bit DLLs on a 32bit machine! It is not advisable to compile a 64-bit build on 32-bit windows, as you cannot test what you are compiling.
-
-
-As a side note, I found setting up with VS2008 was less problematic than VS2005.
-
-
-Enjoy ;)
+"D:\tools\dev\ide\Community\VC\vcpkg\vcpkg.exe" install --triplet x64-windows-static-release --x-manifest-root=G:\Shareaza --x-install-root=G:\Shareaza\vcpkg_installed

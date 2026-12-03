@@ -299,15 +299,15 @@ CShareazaApp::CShareazaApp()
 	ZeroMemory( m_pBTVersion, sizeof( m_pBTVersion ) );
 
 // BugTrap http://www.intellesoft.net/
-	BT_SetAppName( MOD_CLIENT_NAME_T );
-	BT_SetFlags( BTF_INTERCEPTSUEF | BTF_SHOWADVANCEDUI | BTF_DESCRIBEERROR | BTF_DETAILEDMODE | BTF_ATTACHREPORT | BTF_EDITMAIL );
-	BT_SetExitMode( BTEM_CONTINUESEARCH );
-	BT_SetDumpType( 0x00001851 /* MiniDumpWithDataSegs | MiniDumpScanMemory | MiniDumpWithIndirectlyReferencedMemory | MiniDumpWithFullMemoryInfo | MiniDumpWithThreadInfo */ );
-	BT_SetSupportEMail( _T("shareaza@cherubicsoft.com") );
-	BT_SetSupportURL( WEB_SITE_T _T("?id=support") );
-	BT_AddRegFile( _T("settings.reg"), _T("HKEY_CURRENT_USER\\") REGISTRY_KEY );
-	BT_InstallSehFilter();
-	BT_SetTerminate();
+// 	BT_SetAppName( MOD_CLIENT_NAME_T );
+// 	BT_SetFlags( BTF_INTERCEPTSUEF | BTF_SHOWADVANCEDUI | BTF_DESCRIBEERROR | BTF_DETAILEDMODE | BTF_ATTACHREPORT | BTF_EDITMAIL );
+// 	BT_SetExitMode( BTEM_CONTINUESEARCH );
+// 	BT_SetDumpType( 0x00001851 /* MiniDumpWithDataSegs | MiniDumpScanMemory | MiniDumpWithIndirectlyReferencedMemory | MiniDumpWithFullMemoryInfo | MiniDumpWithThreadInfo */ );
+// 	BT_SetSupportEMail( _T("shareaza@cherubicsoft.com") );
+// 	BT_SetSupportURL( WEB_SITE_T _T("?id=support") );
+// 	BT_AddRegFile( _T("settings.reg"), _T("HKEY_CURRENT_USER\\") REGISTRY_KEY );
+// 	BT_InstallSehFilter();
+// 	BT_SetTerminate();
 }
 
 CShareazaApp::~CShareazaApp()
@@ -1083,14 +1083,14 @@ void CShareazaApp::InitResources()
 #endif
 		_T(" (r") _T(__REVISION__) _T("i ") + m_sBuildDate + _T(")");
 
-	BT_SetAppVersion( m_sVersionLong );
+// 	BT_SetAppVersion( m_sVersionLong );
 
 	m_sSmartAgent = MOD_CLIENT_NAME_T;
 	m_sSmartAgent += _T(" ");
 	m_sSmartAgent += m_sVersion;
 
-	m_pBTVersion[ 0 ] = BT_ID1;
-	m_pBTVersion[ 1 ] = BT_ID2;
+// 	m_pBTVersion[ 0 ] = BT_ID1;
+// 	m_pBTVersion[ 1 ] = BT_ID2;
 	m_pBTVersion[ 2 ] = (BYTE)m_nVersion[ 0 ];
 	m_pBTVersion[ 3 ] = (BYTE)m_nVersion[ 1 ];
 

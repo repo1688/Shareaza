@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Directory.Build.props
+
+  集成 Visual Studio 内置 (MSVC 集成) 的 vcpkg manifest 模式。
+
+  工作原理:
+  1. 运行 `vcpkg integrate install` 后 (一次性, 已完成), VS 自带 vcpkg 会写入
+     %LOCALAPPDATA%\vcpkg\vcpkg.user.props / vcpkg.user.targets,
+     由 MSVC 工具链的 Microsoft.Cpp.Common.props / Microsoft.CppCommon.targets
+     自动导入 (VCLibPackagePath 机制)。
+  2. VS 自带 vcpkg 是 bundle 模式 (只支持 manifest), 因此在仓库根放置 vcpkg.json,
+     并通过本文件开启 VcpkgEnableManifest, 使全部 vcxproj 自动获得
+     include/lib 路径注入与依赖自动安装 (VcpkgInstallManifestDependencies)。
+  3. 依赖装到 $(VcpkgManifestRoot)vcpkg_installed\<triplet>\。
+
+  如需临时关闭, 在 MSBuild 命令行传: /p:ShareazaEnableVcpkg=false
+-->
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+
+  <PropertyGroup>
+    <ShareazaEnableVcpkg Condition="'$(ShareazaEnableVcpkg)' == ''">true</ShareazaEnableVcpkg>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(ShareazaEnableVcpkg)' == 'true'">
+    <!-- VS 自带 vcpkg 根 (MSVC 集成副本); VS2017/2019 独立安装可改用 VCPKG_ROOT 环境变量 -->
+    <VcpkgRoot Condition="'$(VcpkgRoot)' == '' and '$(VsInstallRoot)' != ''">$(VsInstallRoot)\VC\vcpkg\</VcpkgRoot>
+
+    <!-- manifest 模式: 在仓库根的 vcpkg.json 上生效, 对解决方案下所有工程生效 -->
+    <VcpkgEnableManifest>true</VcpkgEnableManifest>
+
+    <!-- Shareaza 为 MFC 动态链接应用; 默认 triplet x86-windows / x64-windows (动态 CRT) 即可 -->
+    <VcpkgUseStatic Condition="'$(VcpkgUseStatic)' == ''">false</VcpkgUseStatic>
+  </PropertyGroup>
+
+</Project>
