@@ -20,6 +20,10 @@ add_library(HashLib STATIC
     stdafx.h
 )
 
+target_precompile_headers(HashLib PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/stdafx.h"
+)
+
 target_include_directories(HashLib PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}
 )

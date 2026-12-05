@@ -28,7 +28,7 @@
 
 // Set "1" for release and "0" for alpha, beta, etc. daily builds
 #ifndef RELEASE_BUILD
-	#define RELEASE_BUILD 0
+	#define RELEASE_BUILD 1
 #endif
 
 //
@@ -213,8 +213,8 @@
 //
 
 #define BZ_NO_STDIO
-#include "../bzlib/bzlib.h"
-#include "../zlib/zlib.h"
+#include "bzlib.h"
+#include "zlib.h"
 
 #pragma warning ( pop )
 

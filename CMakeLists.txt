@@ -10,6 +10,8 @@ if(MSVC)
 
     cmake_policy(SET CMP0091 NEW)
     set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+    
+    add_compile_definitions(BOOST_BIND_GLOBAL_PLACEHOLDERS)
 
 
     include_directories("D:/tools/dev/ide/Community/VC/Tools/MSVC/14.52.37025/include")
@@ -26,7 +28,6 @@ if(MSVC)
     link_directories("D:/Windows Kits/10/lib/10.0.26100.0/ucrt/x64")
     link_directories("D:/Windows Kits/10/lib/10.0.26100.0/um/x64")
     
-    add_compile_options(/W0)
     set(CMAKE_PREFIX_PATH "G:/Shareaza/vcpkg_installed/x64-windows-static/x64-windows-static" CACHE PATH "Additional install prefixes")
 
 
@@ -36,12 +37,19 @@ project(Shareaza)
 
 if(MSVC)
     # Static CRT (/MT) is required by static MFC and the x64-windows-static packages.
+    # Warning level is rewritten in place to avoid D9025 ("overriding /W3 with /W0").
     foreach(_cfg DEBUG RELEASE RELWITHDEBINFO MINSIZEREL)
         string(REPLACE "/MDd" "/MTd" CMAKE_CXX_FLAGS_${_cfg} "${CMAKE_CXX_FLAGS_${_cfg}}")
         string(REPLACE "/MD" "/MT" CMAKE_CXX_FLAGS_${_cfg} "${CMAKE_CXX_FLAGS_${_cfg}}")
         string(REPLACE "/MDd" "/MTd" CMAKE_C_FLAGS_${_cfg} "${CMAKE_C_FLAGS_${_cfg}}")
         string(REPLACE "/MD" "/MT" CMAKE_C_FLAGS_${_cfg} "${CMAKE_C_FLAGS_${_cfg}}")
+        string(REPLACE "/W3" "/W0" CMAKE_CXX_FLAGS_${_cfg} "${CMAKE_CXX_FLAGS_${_cfg}}")
+        string(REPLACE "/W3" "/W0" CMAKE_C_FLAGS_${_cfg} "${CMAKE_C_FLAGS_${_cfg}}")
     endforeach()
+    string(REPLACE "/W3" "/W0" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
+    string(REPLACE "/W3" "/W0" CMAKE_C_FLAGS "${CMAKE_C_FLAGS}")
+    # Incremental linking cannot emit the intermediate manifest that CMake merges.
+    string(REPLACE "/INCREMENTAL" "/INCREMENTAL:NO" CMAKE_EXE_LINKER_FLAGS_DEBUG "${CMAKE_EXE_LINKER_FLAGS_DEBUG}")
 endif()
 
 #add_executable(Shareaza main.cpp)

@@ -151,6 +151,15 @@ elseif(MSVC)
     )
 endif()
 
+target_precompile_headers(Shareaza PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/StdAfx.h"
+)
+
+# The MIDL-generated .c file must not receive the C++ precompiled header.
+set_source_files_properties(${SHAREAZA_MIDL_IID} PROPERTIES
+    SKIP_PRECOMPILE_HEADERS ON
+)
+
 target_include_directories(Shareaza PRIVATE
     "${CMAKE_CURRENT_BINARY_DIR}"
 )
@@ -169,7 +178,11 @@ target_compile_definitions(Shareaza PRIVATE
     $<$<CONFIG:Release>:NDEBUG>
 )
 
-target_compile_options(Shareaza PRIVATE /W0)
+if(MSVC)
+    # Set /W0 in place so the compiler does not warn D9025 about overriding /W3.
+    string(REPLACE "/W3" "/W0" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
+    string(REPLACE "/W3" "/W0" CMAKE_C_FLAGS "${CMAKE_C_FLAGS}")
+endif()
 
 set_source_files_properties(Shareaza.rc PROPERTIES
     OBJECT_DEPENDS "${SHAREAZA_TYPELIB}"

@@ -11,6 +11,10 @@ add_library(RegExp STATIC
     targetver.h
 )
 
+target_precompile_headers(RegExp PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/stdafx.h"
+)
+
 target_include_directories(RegExp PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}
 )
