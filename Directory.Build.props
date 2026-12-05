@@ -22,6 +22,13 @@
     <ShareazaEnableVcpkg Condition="'$(ShareazaEnableVcpkg)' == ''">true</ShareazaEnableVcpkg>
   </PropertyGroup>
 
+  <!-- HashLib/RegExp 的 Release|x64 工程生成静态库，调用方必须使用一致的声明。 -->
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <PreprocessorDefinitions>HASHLIB_STATICLIB;REGEXP_STATICLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+
   <PropertyGroup Condition="'$(ShareazaEnableVcpkg)' == 'true'">
     <!-- VS 自带 vcpkg 根 (MSVC 集成副本); VS2017/2019 独立安装可改用 VCPKG_ROOT 环境变量 -->
     <VcpkgRoot Condition="'$(VcpkgRoot)' == '' and '$(VsInstallRoot)' != ''">$(VsInstallRoot)\VC\vcpkg\</VcpkgRoot>

@@ -29,7 +29,9 @@
 // Copyright (c) 2005-2015 Thomas Bernard
 #include "..\MiniUPnPc\miniupnpc\miniupnpc.h"
 #include "..\MiniUPnPc\miniupnpc\upnpcommands.h"
+#if !defined(SHAREAZA_USE_VCPKG)
 #pragma comment( lib, "miniupnpc" )
+#endif
 
 #ifdef _DEBUG
 #undef THIS_FILE

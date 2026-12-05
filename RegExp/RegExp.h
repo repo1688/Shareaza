@@ -21,10 +21,14 @@
 
 #pragma once
 
-#ifdef REGEXP_EXPORTS
+#ifndef REGEXP_API
+#if defined(REGEXP_STATICLIB)
+#define REGEXP_API
+#elif defined(REGEXP_EXPORTS)
 #define REGEXP_API __declspec(dllexport)
 #else
 #define REGEXP_API __declspec(dllimport)
+#endif
 #endif
 
 namespace RegExp

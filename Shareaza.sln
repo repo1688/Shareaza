@@ -1,20 +1,14 @@
-﻿
+
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 18
 VisualStudioVersion = 18.12.12412.261
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Shareaza", "shareaza\Shareaza_141.vcxproj", "{F9C719B3-35FB-427D-A795-91105DFECAAF}"
 	ProjectSection(ProjectDependencies) = postProject
-		{39F34F2C-D42A-41D2-A0BC-54D7972E2BC5} = {39F34F2C-D42A-41D2-A0BC-54D7972E2BC5}
-		{0A0B10C7-CDF6-4A48-8F7B-B66A88154AAE} = {0A0B10C7-CDF6-4A48-8F7B-B66A88154AAE}
 		{196C99FC-9A4E-421F-B44C-8E3FD177122F} = {196C99FC-9A4E-421F-B44C-8E3FD177122F}
 	EndProjectSection
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "TorrentWizard", "TorrentWizard\TorrentWizard_141.vcxproj", "{F02EDE36-E2AC-40E8-B6DC-76B1D53F9A5A}"
-EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "zlibwapi", "zlibwapi\zlibwapi_141.vcxproj", "{39F34F2C-D42A-41D2-A0BC-54D7972E2BC5}"
-EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "sqlite3", "sqlite3\sqlite3_141.vcxproj", "{0A0B10C7-CDF6-4A48-8F7B-B66A88154AAE}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "HashLib", "HashLib\HashLib_141.vcxproj", "{196C99FC-9A4E-421F-B44C-8E3FD177122F}"
 EndProject
@@ -29,10 +23,6 @@ Global
 		{F9C719B3-35FB-427D-A795-91105DFECAAF}.Release|x64.Build.0 = Release|x64
 		{F02EDE36-E2AC-40E8-B6DC-76B1D53F9A5A}.Release|x64.ActiveCfg = Release|x64
 		{F02EDE36-E2AC-40E8-B6DC-76B1D53F9A5A}.Release|x64.Build.0 = Release|x64
-		{39F34F2C-D42A-41D2-A0BC-54D7972E2BC5}.Release|x64.ActiveCfg = Release|x64
-		{39F34F2C-D42A-41D2-A0BC-54D7972E2BC5}.Release|x64.Build.0 = Release|x64
-		{0A0B10C7-CDF6-4A48-8F7B-B66A88154AAE}.Release|x64.ActiveCfg = Release|x64
-		{0A0B10C7-CDF6-4A48-8F7B-B66A88154AAE}.Release|x64.Build.0 = Release|x64
 		{196C99FC-9A4E-421F-B44C-8E3FD177122F}.Release|x64.ActiveCfg = Release|x64
 		{196C99FC-9A4E-421F-B44C-8E3FD177122F}.Release|x64.Build.0 = Release|x64
 		{71284D5B-49F0-46FA-9C8B-C887C119738D}.Release|x64.ActiveCfg = Release|x64

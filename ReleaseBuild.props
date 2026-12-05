@@ -6,7 +6,7 @@
 			<PreprocessorDefinitions>RELEASE_BUILD=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
 		</Midl>
 		<ClCompile>
-			<PreprocessorDefinitions>RELEASE_BUILD=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+			<PreprocessorDefinitions>RELEASE_BUILD=1;$(ShareazaVcpkgDefinitions);%(PreprocessorDefinitions)</PreprocessorDefinitions>
 			<AdditionalIncludeDirectories>G:\Shareaza\vcpkg_installed\x64-windows-static-release\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
 		</ClCompile>
 		<Link>

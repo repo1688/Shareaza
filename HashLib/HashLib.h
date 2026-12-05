@@ -19,10 +19,14 @@
 // Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 //
 
-#ifdef HASHLIB_EXPORTS
+#ifndef HASHLIB_API
+#if defined(HASHLIB_STATICLIB)
+#define HASHLIB_API
+#elif defined(HASHLIB_EXPORTS)
 #define HASHLIB_API __declspec(dllexport)
 #else
 #define HASHLIB_API __declspec(dllimport)
+#endif
 #endif
 
 #pragma warning( push )
