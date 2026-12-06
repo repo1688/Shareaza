@@ -20,7 +20,7 @@
 //
 
 #include "StdAfx.h"
-#include "../sqlite3/sqlite3.h"
+#include "sqlite3.h"
 #include "SQLite.h"
 
 #ifdef _DEBUG
