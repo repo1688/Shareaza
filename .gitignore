@@ -337,3 +337,6 @@ pip-log.txt
 /plugins/ZIPBuilder/ZIPBuilder.h
 build-clang-nmake
 cmake-build-debug
+
+# Visual Studio cache
+.vs/
