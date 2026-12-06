@@ -1,3 +1,24 @@
+//
+// MiniUPnP.cpp
+//
+// Copyright (c) Shareaza Development Team, 2014-2015.
+// This file is part of SHAREAZA (shareaza.sourceforge.net)
+//
+// Shareaza is free software; you can redistribute it
+// and/or modify it under the terms of the GNU General Public License
+// as published by the Free Software Foundation; either version 2 of
+// the License, or (at your option) any later version.
+//
+// Shareaza is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Shareaza; if not, write to the Free Software
+// Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
+//
+
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "Settings.h"
@@ -12,6 +33,11 @@
 #pragma comment( lib, "miniupnpc" )
 #endif
 
+#ifdef _DEBUG
+#undef THIS_FILE
+static char THIS_FILE[]=__FILE__;
+#define new DEBUG_NEW
+#endif
 
 CMiniUPnP::CMiniUPnP()
 	: m_nExternalTCPPort	( 0 )
@@ -42,7 +68,7 @@ void CMiniUPnP::DeletePorts()
 	if ( m_nExternalTCPPort )
 	{
 		sPort.Format( "%u", m_nExternalTCPPort );
-		result = UPNP_DeletePortMapping( m_sControlURL, m_sServiceType, sPort, "TCP", NULL );
+		result = UPNP_DeletePortMapping( m_sControlURL, m_sServiceType, sPort, "TCP", 0 );
 		if ( result == UPNPCOMMAND_SUCCESS )
 			theApp.Message( MSG_DEBUG, _T("UPnP successfully unmapped TCP port %u."), m_nExternalTCPPort );
 		else
@@ -53,7 +79,7 @@ void CMiniUPnP::DeletePorts()
 	if ( m_nExternalUDPPort )
 	{
 		sPort.Format( "%u", m_nExternalUDPPort );
-		result = UPNP_DeletePortMapping( m_sControlURL, m_sServiceType, sPort, "UDP", NULL );
+		result = UPNP_DeletePortMapping( m_sControlURL, m_sServiceType, sPort, "UDP", 0 );
 		if ( result == UPNPCOMMAND_SUCCESS )
 			theApp.Message( MSG_DEBUG, _T("UPnP successfully unmapped UDP port %u."), m_nExternalUDPPort );
 		else
@@ -83,15 +109,11 @@ void CMiniUPnP::OnRun()
 			IGDdatas data = {};
 			char internalIPAddress[ 64 ] = {};
 			char externalIPAddress[ 64 ] = {};
-			// miniupnpc 2.1+ requires the WAN address buffers; the vcpkg build is 2.3.x.
 			result = UPNP_GetValidIGD( pDevice, &urls, &data, internalIPAddress, sizeof( internalIPAddress ), externalIPAddress, sizeof( externalIPAddress ) );
 			if ( result )
 			{
 				m_sServiceType = data.first.servicetype;
-				if ( urls.controlURL )
-					m_sControlURL = urls.controlURL;
-				else
-					m_sControlURL.Empty();
+				m_sControlURL = urls.controlURL;
 				FreeUPNPUrls( &urls );
 
 				switch ( result )
@@ -106,9 +128,8 @@ void CMiniUPnP::OnRun()
 					theApp.Message( MSG_DEBUG, _T("UPnP IGD found (not valid). Trying to continue anyway... : %s"), (LPCTSTR)CA2T( m_sControlURL ) );
 				}
 
-				char szExternalAddress[ 64 ] = {};
-				result = UPNP_GetExternalIPAddress( m_sControlURL, m_sServiceType, szExternalAddress );
-				m_sExternalAddress = szExternalAddress;
+				result = UPNP_GetExternalIPAddress( m_sControlURL, m_sServiceType, externalIPAddress );
+				m_sExternalAddress = externalIPAddress;
 				if ( result == UPNPCOMMAND_SUCCESS && ! m_sExternalAddress.IsEmpty() )
 				{
 					WORD nPort = (WORD)Settings.Connection.InPort;

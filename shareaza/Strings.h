@@ -22,6 +22,7 @@
 #pragma once
 
 #include <set>
+#include <functional>
 
 
 // Produces two arguments divided by comma, where first argument is a string itself
@@ -141,7 +142,7 @@ CString MakeKeywords(const CString& strPhrase, bool bExpression = true);
 
 typedef std::pair< LPCTSTR, size_t > WordEntry;
 
-struct CompareWordEntries
+struct CompareWordEntries : public std::binary_function< WordEntry, WordEntry, bool >
 {
 	bool operator()(const WordEntry& lhs, const WordEntry& rhs) const
 	{

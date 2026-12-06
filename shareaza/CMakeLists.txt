@@ -50,6 +50,7 @@ find_package(BZip2 REQUIRED)
 find_package(ZLIB CONFIG REQUIRED COMPONENTS static)
 find_package(unofficial-sqlite3 CONFIG REQUIRED)
 find_package(miniupnpc CONFIG REQUIRED)
+find_package(OpenSSL REQUIRED)
 
 file(GLOB SHAREAZA_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp"
@@ -218,6 +219,12 @@ target_link_libraries(Shareaza PRIVATE
     ZLIB::ZLIBSTATIC
     unofficial::sqlite3::sqlite3
     miniupnpc::miniupnpc
+    OpenSSL::SSL
+    OpenSSL::Crypto
+    crypt32
+    bcrypt
+    advapi32
+    user32
     secur32
     rasapi32
     winmm

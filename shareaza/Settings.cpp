@@ -123,7 +123,7 @@ void CSettings::Load()
 	Add( _T("VersionCheck"), _T("NextCheck"), &VersionCheck.NextCheck, 0 );
 	Add( _T("VersionCheck"), _T("Quote"), &VersionCheck.Quote );
 	Add( _T("VersionCheck"), _T("UpdateCheck"), &VersionCheck.UpdateCheck, false );
-	Add( _T("VersionCheck"), _T("UpdateCheckURL"), &VersionCheck.UpdateCheckURL, WEB_SITE_T _T("version") );
+	Add( _T("VersionCheck"), _T("UpdateCheckURL"), &VersionCheck.UpdateCheckURL, URI_UPDATE );
 	Add( _T("VersionCheck"), _T("UpgradeFile"), &VersionCheck.UpgradeFile );
 	Add( _T("VersionCheck"), _T("UpgradePrompt"), &VersionCheck.UpgradePrompt );
 	Add( _T("VersionCheck"), _T("UpgradeSHA1"), &VersionCheck.UpgradeSHA1 );
@@ -144,7 +144,7 @@ void CSettings::Load()
 	Add( _T("Interface"), _T("TipSearch"), &Interface.TipSearch, true );
 	Add( _T("Interface"), _T("TipUploads"), &Interface.TipUploads, true );
 	Add( _T("Interface"), _T("Snarl"), &Interface.Snarl, false );
-	Add( _T("Interface"), _T("SearchWindowsLimit"), &Interface.SearchWindowsLimit, 10, 1, 0, 50, _T(" windows") );
+	Add( _T("Interface"), _T("SearchWindowsLimit"), &Interface.SearchWindowsLimit, 10, 1, 0, 100, _T(" windows") );
 	Add( _T("Interface"), _T("BrowseWindowsLimit"), &Interface.BrowseWindowsLimit, 10, 1, 0, 50, _T(" windows") );
 
 	Add( _T("Windows"), _T("RunWizard"), &Windows.RunWizard, false );
@@ -451,7 +451,7 @@ void CSettings::Load()
 	Add( _T("eDonkey"), _T("RequestPipe"), &eDonkey.RequestPipe, 3, 1, 1, 10 );
 	Add( _T("eDonkey"), _T("RequestSize"), &eDonkey.RequestSize, 90*Kilo, Kilo, 10, Kilo, _T(" KB") );
 	Add( _T("eDonkey"), _T("SendPortServer"), &eDonkey.SendPortServer, false );
-	Add( _T("eDonkey"), _T("ServerListURL"), &eDonkey.ServerListURL, _T("http://peerates.net/servers.php") );
+	Add( _T("eDonkey"), _T("ServerListURL"), &eDonkey.ServerListURL, _T("http://upd.emule-security.org/server.met") );
 	Add( _T("eDonkey"), _T("ServerWalk"), &eDonkey.ServerWalk, true );
 	Add( _T("eDonkey"), _T("SourceThrottle"), &eDonkey.SourceThrottle, 1000, 1, 250, 5000, _T(" ms") );
 	Add( _T("eDonkey"), _T("StatsGlobalThrottle"), &eDonkey.StatsGlobalThrottle, 30*60*1000, 60*1000, 30, 120, _T(" m") );
@@ -662,7 +662,7 @@ void CSettings::Load()
 
 	if ( Downloads.CompletePath.IsEmpty() || ! CreateDirectory( Downloads.CompletePath ) )
 	{
-		Downloads.CompletePath = theApp.GetDownloadsFolder();
+		Downloads.CompletePath = theApp.GetDownloadsFolder() + _T("\\Shareaza");
 		CreateDirectory( Downloads.CompletePath );
 	}
 

@@ -237,10 +237,14 @@ protected:
 	void				FreeCountry();		// Free GeoIP resources
 
 	DECLARE_MESSAGE_MAP()
+#ifdef SHAREAZA_HAVE_BUGSPLAT
+	MiniDmpSender* mpSender;
+#endif
 
 private:
 	CShareazaApp(const CShareazaApp&);
 	CShareazaApp& operator=(const CShareazaApp&);
+	void RegisterBugReporting();
 };
 
 extern CShareazaApp			theApp;						// Shareaza Application
@@ -450,8 +454,10 @@ __int64 GetRandomNum<__int64>(const __int64& min, const __int64& max);
 #define BT_ID1				'i'
 #define BT_ID2				'S'
 
-#define WEB_SITE			"http://ivan386.github.io/"
+#define WEB_SITE			"https://github.com/ansani/Shareaza/releases"
 #define WEB_SITE_T			_T( WEB_SITE )
+#define URI_UPDATE			_T("https://api.github.com/repos/ansani/Shareaza/releases/latest")
+#define CONNECTION_SITE_T	_T("https://connectiontest.kirurusec.com/")
 
 // URLs used by Shareaza
 // -----------------------------------------------------------------------

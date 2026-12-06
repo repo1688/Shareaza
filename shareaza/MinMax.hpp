@@ -26,8 +26,6 @@
 
 #include <boost/mpl/apply_wrap.hpp>
 #include <boost/mpl/arg.hpp>
-#include <boost/mpl/if.hpp>
-#include <boost/type_traits/is_base_of.hpp>
 
 #undef min
 #undef max

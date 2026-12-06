@@ -21,6 +21,7 @@
 
 #include "StdAfx.h"
 #include "Strings.h"
+#include <WinDNS.h>
 
 bool IsCharacter(const WCHAR nChar)
 {
@@ -816,8 +817,8 @@ CString IPv4Or6ToString(IN_ADDR* pIPv4, IN6_ADDR* pIPv6)
 
 CString IPv6ToString(const IN6_ADDR* pAddress, bool bForUrl)
 {
-	if ( ! pAddress )
-		return CString();
+	// #TODO: check why this ASSERT fails
+	// ASSERT( pAddress );
 	SOCKADDR_IN6 pHost = { AF_INET6 };
 	pHost.sin6_addr = (*pAddress);
 	if ( bForUrl )
@@ -850,11 +851,8 @@ CString HostToString(const SOCKADDR_IN6* pHost)
 {
 	CString sIPv6;
 
-	// IPv6 string max length (as in WinDNS.h IP6_ADDRESS_STRING_LENGTH)
-	const size_t nIPv6StringLength = 65;
-
-	LPWSTR pBuffer = sIPv6.GetBuffer( (int)( nIPv6StringLength + 1 ) );
-	unsigned long nBuffer = (unsigned long)( ( nIPv6StringLength + 1 ) * sizeof(WCHAR) );
+	LPWSTR pBuffer = sIPv6.GetBuffer( IP6_ADDRESS_STRING_LENGTH + 1);
+	unsigned long nBuffer = ( IP6_ADDRESS_STRING_LENGTH + 1 ) * sizeof(WCHAR) ;
 	
 	WSAAddressToString( (struct sockaddr *) pHost, sizeof( SOCKADDR_IN6 ), NULL, pBuffer, &nBuffer );
 

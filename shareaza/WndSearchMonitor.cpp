@@ -1,4 +1,4 @@
-﻿//
+//
 // WndSearchMonitor.cpp
 //
 // Copyright (c) Shareaza Development Team, 2002-2014.
@@ -242,9 +242,9 @@ void CSearchMonitorWnd::OnQuerySearch(const CQuerySearch* pSearch)
 
 	if ( pSearch->m_pXML )
 	{
-		strSearch += _T('«');
+		strSearch += _T('\xAB');
 		strSearch += pSearch->m_pXML->GetRecursiveWords();
-		strSearch += _T('»');
+		strSearch += _T('\xBB');
 	}
 
 	if ( pSearch->m_pSchema )
