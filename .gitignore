@@ -335,3 +335,5 @@ pip-log.txt
 /plugins/WindowsThumbnail/WindowsThumbnail.h
 /plugins/ZIPBuilder/Shareaza.h
 /plugins/ZIPBuilder/ZIPBuilder.h
+build-clang-nmake
+cmake-build-debug
