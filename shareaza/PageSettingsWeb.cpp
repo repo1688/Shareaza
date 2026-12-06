@@ -35,11 +35,11 @@ IMPLEMENT_DYNCREATE(CWebSettingsPage, CSettingsPage)
 
 BEGIN_MESSAGE_MAP(CWebSettingsPage, CSettingsPage)
 	//{{AFX_MSG_MAP(CWebSettingsPage)
-	ON_CBN_EDITCHANGE(IDC_EXT_LIST, OnEditChangeExtList)
-	ON_CBN_SELCHANGE(IDC_EXT_LIST, OnSelChangeExtList)
-	ON_BN_CLICKED(IDC_EXT_ADD, OnExtAdd)
-	ON_BN_CLICKED(IDC_EXT_REMOVE, OnExtRemove)
-	ON_BN_CLICKED(IDC_WEB_HOOK, OnWebHook)
+	ON_CBN_EDITCHANGE(IDC_EXT_LIST, &CWebSettingsPage::OnEditChangeExtList)
+	ON_CBN_SELCHANGE(IDC_EXT_LIST, &CWebSettingsPage::OnSelChangeExtList)
+	ON_BN_CLICKED(IDC_EXT_ADD, &CWebSettingsPage::OnExtAdd)
+	ON_BN_CLICKED(IDC_EXT_REMOVE, &CWebSettingsPage::OnExtRemove)
+	ON_BN_CLICKED(IDC_WEB_HOOK, &CWebSettingsPage::OnWebHook)
 	//}}AFX_MSG_MAP
 END_MESSAGE_MAP()
 

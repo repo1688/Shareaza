@@ -36,9 +36,9 @@ IMPLEMENT_DYNCREATE(CGnutellaSettingsPage, CSettingsPage)
 
 BEGIN_MESSAGE_MAP(CGnutellaSettingsPage, CSettingsPage)
 	//{{AFX_MSG_MAP(CGnutellaSettingsPage)
-	ON_BN_CLICKED(IDC_G2_TODAY, OnG2Today)
-	ON_BN_CLICKED(IDC_G1_TODAY, OnG1Today)
-	ON_BN_CLICKED(IDC_G2_ALWAYS, OnG2Always)
+	ON_BN_CLICKED(IDC_G2_TODAY, &CGnutellaSettingsPage::OnG2Today)
+	ON_BN_CLICKED(IDC_G1_TODAY, &CGnutellaSettingsPage::OnG1Today)
+	ON_BN_CLICKED(IDC_G2_ALWAYS, &CGnutellaSettingsPage::OnG2Always)
 	//}}AFX_MSG_MAP
 END_MESSAGE_MAP()
 

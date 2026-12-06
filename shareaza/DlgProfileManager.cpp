@@ -44,7 +44,7 @@ static char THIS_FILE[] = __FILE__;
 IMPLEMENT_DYNAMIC(CProfileManagerDlg, CSettingsSheet)
 
 BEGIN_MESSAGE_MAP(CProfileManagerDlg, CSettingsSheet)
-	ON_COMMAND(IDRETRY, OnApply)
+	ON_COMMAND(IDRETRY, &CProfileManagerDlg::OnApply)
 END_MESSAGE_MAP()
 
 

@@ -53,7 +53,7 @@ BEGIN_MESSAGE_MAP(CBrowseTreeCtrl, CWnd)
 	ON_WM_RBUTTONDOWN()
 	ON_WM_MOUSEMOVE()
 	ON_WM_LBUTTONUP()
-	ON_MESSAGE(WM_UPDATE,OnUpdate)
+	ON_MESSAGE(WM_UPDATE,&CBrowseTreeCtrl::OnUpdate)
 END_MESSAGE_MAP()
 
 /////////////////////////////////////////////////////////////////////////////

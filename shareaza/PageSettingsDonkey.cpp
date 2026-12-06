@@ -37,9 +37,9 @@ IMPLEMENT_DYNCREATE(CDonkeySettingsPage, CSettingsPage)
 
 BEGIN_MESSAGE_MAP(CDonkeySettingsPage, CSettingsPage)
 	//{{AFX_MSG_MAP(CDonkeySettingsPage)
-	ON_BN_CLICKED(IDC_DISCOVERY_GO, OnDiscoveryGo)
-	ON_BN_CLICKED(IDC_SERVER_WALK, OnServerWalk)
-	ON_BN_CLICKED(IDC_ENABLE_TODAY, OnEnableToday)
+	ON_BN_CLICKED(IDC_DISCOVERY_GO, &CDonkeySettingsPage::OnDiscoveryGo)
+	ON_BN_CLICKED(IDC_SERVER_WALK, &CDonkeySettingsPage::OnServerWalk)
+	ON_BN_CLICKED(IDC_ENABLE_TODAY, &CDonkeySettingsPage::OnEnableToday)
 	//}}AFX_MSG_MAP
 END_MESSAGE_MAP()
 

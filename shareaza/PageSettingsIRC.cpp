@@ -38,12 +38,12 @@ IMPLEMENT_DYNCREATE(CIRCSettingsPage, CSettingsPage)
 
 BEGIN_MESSAGE_MAP(CIRCSettingsPage, CSettingsPage)
 	ON_WM_DRAWITEM()
-	ON_BN_CLICKED(IDC_IRC_COLOR_SERVER, OnBnClickedIrcColorServer)
-	ON_BN_CLICKED(IDC_IRC_COLOR_TOPIC, OnBnClickedIrcColorTopic)
-	ON_BN_CLICKED(IDC_IRC_COLOR_ACTION, OnBnClickedIrcColorAction)
-	ON_BN_CLICKED(IDC_IRC_COLOR_NOTICE, OnBnClickedIrcColorNotice)
-	ON_BN_CLICKED(IDC_IRC_COLOR_BG, OnBnClickedIrcColorBg)
-	ON_BN_CLICKED(IDC_IRC_COLOR_TEXT, OnBnClickedIrcColorText)
+	ON_BN_CLICKED(IDC_IRC_COLOR_SERVER, &CIRCSettingsPage::OnBnClickedIrcColorServer)
+	ON_BN_CLICKED(IDC_IRC_COLOR_TOPIC, &CIRCSettingsPage::OnBnClickedIrcColorTopic)
+	ON_BN_CLICKED(IDC_IRC_COLOR_ACTION, &CIRCSettingsPage::OnBnClickedIrcColorAction)
+	ON_BN_CLICKED(IDC_IRC_COLOR_NOTICE, &CIRCSettingsPage::OnBnClickedIrcColorNotice)
+	ON_BN_CLICKED(IDC_IRC_COLOR_BG, &CIRCSettingsPage::OnBnClickedIrcColorBg)
+	ON_BN_CLICKED(IDC_IRC_COLOR_TEXT, &CIRCSettingsPage::OnBnClickedIrcColorText)
 END_MESSAGE_MAP()
 
 

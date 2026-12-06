@@ -318,7 +318,7 @@ BOOL CFragmentedFile::Open(const CBTInfo& oInfo, BOOL bWrite)
 		if ( ! Open( strSource, nOffset, oInfo.m_nSize, bWrite, oInfo.m_sName ) )
 		{
 			m_sFileError.Format( LoadString( bWrite ? IDS_DOWNLOAD_FILE_CREATE_ERROR : IDS_BT_SEED_SOURCE_LOST ), (LPCTSTR)strSource );
-			theApp.Message( MSG_ERROR, _T("%s"), m_sFileError + _T(" ") + GetErrorString( m_nFileError ) );
+			theApp.Message( MSG_ERROR, _T("%s"), (LPCTSTR)( m_sFileError + _T(" ") + GetErrorString( m_nFileError ) ) );
 
 			Close();
 			return FALSE;
@@ -659,9 +659,9 @@ DWORD CFragmentedFile::Move(DWORD nIndex, LPCTSTR pszDestination, LPPROGRESS_ROU
 				for (int index = 0; GetFileAttributes( strTarget ) != INVALID_FILE_ATTRIBUTES; index++ )
 				{
 					if (nDot > 0)
-						strTarget.Format( _T("%s\\%s_%u%s"), pszDestination, sName.Left( nDot ), index, sName.Right( sName.GetLength() - nDot ) );
+						strTarget.Format( _T("%s\\%s_%u%s"), pszDestination, (LPCTSTR)sName.Left( nDot ), index, (LPCTSTR)sName.Right( sName.GetLength() - nDot ) );
 					else
-						strTarget.Format( _T("%s\\%s_%u"), pszDestination, sName, index );
+						strTarget.Format( _T("%s\\%s_%u"), pszDestination, (LPCTSTR)sName, index );
 				}
 
 			// Move/copy file using very long filenames

@@ -161,7 +161,7 @@ CString CDownloadTransferBT::GetStateText(BOOL bLong)
 		if ( ! m_bInterested ) LoadString( str, IDS_STATUS_UNINTERESTED );
 		else if ( m_bChoked ) LoadString( str, IDS_STATUS_CHOKED );
 		else str = CDownloadTransfer::GetStateText( bLong );
-		str.Format( _T("%s (%I64u/%I32u)"), str, m_pClient->m_nRequested, m_oRequested.size() );
+		str.Format( _T("%s (%I64u/%I32u)"), (LPCTSTR)str, m_pClient->m_nRequested, m_oRequested.size() );
 		return str;
 	}
 	return CDownloadTransfer::GetStateText( bLong );
@@ -610,8 +610,8 @@ bool CDownloadTransferBT::UnrequestRange(QWORD nOffset, QWORD nLength, bool bSen
 	for ( Fragments::Queue::const_iterator pFragment = oUnrequests.begin();
 		pFragment != oUnrequests.end(); ++pFragment )
 	{
-		// Íàäî âûðåçàòü èç îòðåçêîâ ( nOffset, nOffset + nLength ) è âåðíóòü îñòàâøèåñÿ îòðåçêè â î÷åðåäü.
-		// Âûðåçàííîå îòìåíèòü (cancel) êóñêàìè ïî 16 êá.
+		// ÐÐ°Ð´Ð¾ Ð²Ñ‹Ñ€ÐµÐ·Ð°Ñ‚ÑŒ Ð¸Ð· Ð¾Ñ‚Ñ€ÐµÐ·ÐºÐ¾Ð² ( nOffset, nOffset + nLength ) Ð¸ Ð²ÐµÑ€Ð½ÑƒÑ‚ÑŒ Ð¾ÑÑ‚Ð°Ð²ÑˆÐ¸ÐµÑÑ Ð¾Ñ‚Ñ€ÐµÐ·ÐºÐ¸ Ð² Ð¾Ñ‡ÐµÑ€ÐµÐ´ÑŒ.
+		// Ð’Ñ‹Ñ€ÐµÐ·Ð°Ð½Ð½Ð¾Ðµ Ð¾Ñ‚Ð¼ÐµÐ½Ð¸Ñ‚ÑŒ (cancel) ÐºÑƒÑÐºÐ°Ð¼Ð¸ Ð¿Ð¾ 16 ÐºÐ±.
 
 		QWORD UnrequestStart = max( pFragment->begin(), nOffset );
 		QWORD UnrequestEnd = min( pFragment->end(), nOffset + nLength );

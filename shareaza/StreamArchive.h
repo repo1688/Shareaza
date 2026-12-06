@@ -33,7 +33,7 @@ public:
 
 	CStreamArchive(IStream* pIStream, UINT nMode, int nBufSize = 4096, void* lpBuf = NULL) throw() :
 		CArchive( ( ( m_pStreamFile = new COleStreamFile ),
-			( m_pStreamFile ? m_pStreamFile->Attach( pIStream ) : NULL ), m_pStreamFile ),
+			( m_pStreamFile ? ( m_pStreamFile->Attach( pIStream ), 0 ) : NULL ), m_pStreamFile ),
 			nMode, nBufSize, lpBuf )
 	{
 	}

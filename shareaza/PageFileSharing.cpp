@@ -38,8 +38,8 @@ static char THIS_FILE[] = __FILE__;
 IMPLEMENT_DYNCREATE(CFileSharingPage, CFilePropertiesPage)
 
 BEGIN_MESSAGE_MAP(CFileSharingPage, CFilePropertiesPage)
-	ON_BN_CLICKED(IDC_SHARE_OVERRIDE_0, OnShareOverride0)
-	ON_BN_CLICKED(IDC_SHARE_OVERRIDE_1, OnShareOverride1)
+	ON_BN_CLICKED(IDC_SHARE_OVERRIDE_0, &CFileSharingPage::OnShareOverride0)
+	ON_BN_CLICKED(IDC_SHARE_OVERRIDE_1, &CFileSharingPage::OnShareOverride1)
 END_MESSAGE_MAP()
 
 

@@ -41,9 +41,9 @@ IMPLEMENT_DYNCREATE(CWizardSharePage, CWizardPage)
 
 BEGIN_MESSAGE_MAP(CWizardSharePage, CWizardPage)
 	//{{AFX_MSG_MAP(CWizardSharePage)
-	ON_NOTIFY(LVN_ITEMCHANGED, IDC_SHARE_FOLDERS, OnItemChangedShareFolders)
-	ON_BN_CLICKED(IDC_SHARE_ADD, OnShareAdd)
-	ON_BN_CLICKED(IDC_SHARE_REMOVE, OnShareRemove)
+	ON_NOTIFY(LVN_ITEMCHANGED, IDC_SHARE_FOLDERS, &CWizardSharePage::OnItemChangedShareFolders)
+	ON_BN_CLICKED(IDC_SHARE_ADD, &CWizardSharePage::OnShareAdd)
+	ON_BN_CLICKED(IDC_SHARE_REMOVE, &CWizardSharePage::OnShareRemove)
 	//}}AFX_MSG_MAP
 END_MESSAGE_MAP()
 

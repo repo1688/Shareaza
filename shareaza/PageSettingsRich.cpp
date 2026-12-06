@@ -40,7 +40,7 @@ static char THIS_FILE[] = __FILE__;
 IMPLEMENT_DYNAMIC(CRichSettingsPage, CSettingsPage)
 
 BEGIN_MESSAGE_MAP(CRichSettingsPage, CSettingsPage)
-	ON_NOTIFY(RVN_CLICK, IDC_RICH_VIEW, OnClickView)
+	ON_NOTIFY(RVN_CLICK, IDC_RICH_VIEW, &CRichSettingsPage::OnClickView)
 END_MESSAGE_MAP()
 
 

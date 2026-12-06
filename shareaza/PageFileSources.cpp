@@ -37,11 +37,11 @@ IMPLEMENT_DYNCREATE(CFileSourcesPage, CFilePropertiesPage)
 
 BEGIN_MESSAGE_MAP(CFileSourcesPage, CFilePropertiesPage)
 	//{{AFX_MSG_MAP(CFileSourcesPage)
-	ON_NOTIFY(LVN_ITEMCHANGED, IDC_FILE_SOURCES, OnItemChangedFileSources)
-	ON_EN_CHANGE(IDC_FILE_SOURCE, OnChangeFileSource)
-	ON_BN_CLICKED(IDC_SOURCE_REMOVE, OnSourceRemove)
-	ON_BN_CLICKED(IDC_SOURCE_NEW, OnSourceNew)
-	ON_NOTIFY(NM_DBLCLK, IDC_FILE_SOURCES, OnDblClk)
+	ON_NOTIFY(LVN_ITEMCHANGED, IDC_FILE_SOURCES, &CFileSourcesPage::OnItemChangedFileSources)
+	ON_EN_CHANGE(IDC_FILE_SOURCE, &CFileSourcesPage::OnChangeFileSource)
+	ON_BN_CLICKED(IDC_SOURCE_REMOVE, &CFileSourcesPage::OnSourceRemove)
+	ON_BN_CLICKED(IDC_SOURCE_NEW, &CFileSourcesPage::OnSourceNew)
+	ON_NOTIFY(NM_DBLCLK, IDC_FILE_SOURCES, &CFileSourcesPage::OnDblClk)
 	//}}AFX_MSG_MAP
 END_MESSAGE_MAP()
 

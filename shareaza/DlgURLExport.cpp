@@ -55,11 +55,11 @@ static const LPCTSTR pszTokens[] =
 IMPLEMENT_DYNAMIC(CURLExportDlg, CSkinDialog)
 
 BEGIN_MESSAGE_MAP(CURLExportDlg, CSkinDialog)
-	ON_CBN_CLOSEUP(IDC_URL_TOKEN, OnCloseUpUrlToken)
-	ON_CBN_SELCHANGE(IDC_URL_PRESET, OnSelChangeUrlPreset)
-	ON_CBN_KILLFOCUS(IDC_URL_PRESET, OnKillFocusUrlPreset)
-	ON_BN_CLICKED(IDC_SAVE, OnSave)
-	ON_BN_CLICKED(IDC_COPY, OnCopy)
+	ON_CBN_CLOSEUP(IDC_URL_TOKEN, &CURLExportDlg::OnCloseUpUrlToken)
+	ON_CBN_SELCHANGE(IDC_URL_PRESET, &CURLExportDlg::OnSelChangeUrlPreset)
+	ON_CBN_KILLFOCUS(IDC_URL_PRESET, &CURLExportDlg::OnKillFocusUrlPreset)
+	ON_BN_CLICKED(IDC_SAVE, &CURLExportDlg::OnSave)
+	ON_BN_CLICKED(IDC_COPY, &CURLExportDlg::OnCopy)
 END_MESSAGE_MAP()
 
 /////////////////////////////////////////////////////////////////////////////

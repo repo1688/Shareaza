@@ -35,7 +35,7 @@ IMPLEMENT_DYNCREATE(CCommunitySettingsPage, CSettingsPage)
 
 BEGIN_MESSAGE_MAP(CCommunitySettingsPage, CSettingsPage)
 	//{{AFX_MSG_MAP(CCommunitySettingsPage)
-	ON_BN_CLICKED(IDC_EDIT_PROFILE, OnEditProfile)
+	ON_BN_CLICKED(IDC_EDIT_PROFILE, &CCommunitySettingsPage::OnEditProfile)
 	//}}AFX_MSG_MAP
 END_MESSAGE_MAP()
 

@@ -48,8 +48,8 @@ static char THIS_FILE[]=__FILE__;
 IMPLEMENT_DYNAMIC(CTorrentSeedDlg, CSkinDialog)
 
 BEGIN_MESSAGE_MAP(CTorrentSeedDlg, CSkinDialog)
-	ON_BN_CLICKED(IDC_DOWNLOAD, OnDownload)
-	ON_BN_CLICKED(IDC_SEED, OnSeed)
+	ON_BN_CLICKED(IDC_DOWNLOAD, &CTorrentSeedDlg::OnDownload)
+	ON_BN_CLICKED(IDC_SEED, &CTorrentSeedDlg::OnSeed)
 	ON_WM_DESTROY()
 	ON_WM_TIMER()
 END_MESSAGE_MAP()

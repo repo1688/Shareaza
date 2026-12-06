@@ -40,7 +40,7 @@ IMPLEMENT_DYNAMIC(CLibraryHeaderBar, CCoolBarCtrl)
 
 BEGIN_MESSAGE_MAP(CLibraryHeaderBar, CCoolBarCtrl)
 	//{{AFX_MSG_MAP(CLibraryHeaderBar)
-	ON_COMMAND(ID_LIBRARY_VIEW, OnLibraryView)
+	ON_COMMAND(ID_LIBRARY_VIEW, &CLibraryHeaderBar::OnLibraryView)
 	ON_WM_MEASUREITEM()
 	ON_WM_DRAWITEM()
 	ON_WM_MENUSELECT()

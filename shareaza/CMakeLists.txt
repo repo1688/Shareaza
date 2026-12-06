@@ -101,16 +101,30 @@ find_program(MIDL_EXECUTABLE
     REQUIRED
 )
 
+# 允许工具链提供 MIDL 预处理器的绝对路径与头文件搜索路径，
+# 使 MIDL 无需 Visual Studio 开发者环境即可运行。
+set(_shareaza_midl_cpp_args "")
+if(SHAREAZA_MIDL_CPP_CMD)
+    list(APPEND _shareaza_midl_cpp_args /cpp_cmd "${SHAREAZA_MIDL_CPP_CMD}")
+endif()
+
+set(_shareaza_midl_env_cmd "")
+if(SHAREAZA_MIDL_INCLUDE)
+    string(REPLACE ";" "\\;" _shareaza_midl_include_escaped "${SHAREAZA_MIDL_INCLUDE}")
+    set(_shareaza_midl_env_cmd "${CMAKE_COMMAND}" -E env "INCLUDE=${_shareaza_midl_include_escaped}")
+endif()
+
 add_custom_command(
     OUTPUT
         "${SHAREAZA_MIDL_HEADER}"
         "${SHAREAZA_MIDL_IID}"
         "${SHAREAZA_TYPELIB}"
-    COMMAND "${MIDL_EXECUTABLE}"
+    COMMAND ${_shareaza_midl_env_cmd} "${MIDL_EXECUTABLE}"
         /nologo
         /char signed
         /env ${_shareaza_midl_env}
         /target NT60
+        ${_shareaza_midl_cpp_args}
         /h "${SHAREAZA_MIDL_HEADER}"
         /iid "${SHAREAZA_MIDL_IID}"
         /tlb "${SHAREAZA_TYPELIB}"

@@ -37,11 +37,11 @@ IMPLEMENT_DYNCREATE(CPluginsSettingsPage, CSettingsPage)
 
 BEGIN_MESSAGE_MAP(CPluginsSettingsPage, CSettingsPage)
 	ON_WM_TIMER()
-	ON_NOTIFY(LVN_ITEMCHANGING, IDC_PLUGINS, OnItemChangingPlugins)
-	ON_NOTIFY(LVN_ITEMCHANGED, IDC_PLUGINS, OnItemChangedPlugins)
-	ON_NOTIFY(NM_DBLCLK, IDC_PLUGINS, OnNMDblclkPlugins)
-	ON_BN_CLICKED(IDC_PLUGINS_SETUP, OnPluginsSetup)
-	ON_BN_CLICKED(IDC_PLUGINS_WEB, OnPluginsWeb)
+	ON_NOTIFY(LVN_ITEMCHANGING, IDC_PLUGINS, &CPluginsSettingsPage::OnItemChangingPlugins)
+	ON_NOTIFY(LVN_ITEMCHANGED, IDC_PLUGINS, &CPluginsSettingsPage::OnItemChangedPlugins)
+	ON_NOTIFY(NM_DBLCLK, IDC_PLUGINS, &CPluginsSettingsPage::OnNMDblclkPlugins)
+	ON_BN_CLICKED(IDC_PLUGINS_SETUP, &CPluginsSettingsPage::OnPluginsSetup)
+	ON_BN_CLICKED(IDC_PLUGINS_WEB, &CPluginsSettingsPage::OnPluginsWeb)
 END_MESSAGE_MAP()
 
 

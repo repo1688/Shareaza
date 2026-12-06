@@ -33,8 +33,8 @@ static char THIS_FILE[] = __FILE__;
 #endif
 
 BEGIN_MESSAGE_MAP(CSecureRuleDlg, CSkinDialog)
-	ON_CBN_SELCHANGE(IDC_RULE_EXPIRE, OnSelChangeRuleExpire)
-	ON_CBN_SELCHANGE(IDC_RULE_TYPE, OnSelChangeRuleType)
+	ON_CBN_SELCHANGE(IDC_RULE_EXPIRE, &CSecureRuleDlg::OnSelChangeRuleExpire)
+	ON_CBN_SELCHANGE(IDC_RULE_TYPE, &CSecureRuleDlg::OnSelChangeRuleType)
 END_MESSAGE_MAP()
 
 
@@ -134,7 +134,7 @@ BOOL CSecureRuleDlg::OnInitDialog()
 		if ( m_pRule->m_nIPv6PrefixLen >= 128 )
 			m_sContent = IPv6ToString( &m_pRule->m_nIPv6 );
 		else
-			m_sContent.Format( _T("%s/%i"), IPv6ToString( &m_pRule->m_nIPv6 ), m_pRule->m_nIPv6PrefixLen );
+			m_sContent.Format( _T("%s/%i"), (LPCTSTR)IPv6ToString( &m_pRule->m_nIPv6 ), m_pRule->m_nIPv6PrefixLen );
 		break;
 	case CSecureRule::srContentAny:
 		m_nType = 1;

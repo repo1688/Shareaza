@@ -34,8 +34,8 @@ static char THIS_FILE[] = __FILE__;
 
 BEGIN_MESSAGE_MAP(CGraphItemDlg, CSkinDialog)
 	//{{AFX_MSG_MAP(CGraphItemDlg)
-	ON_CBN_SELCHANGE(IDC_GRAPH_SOURCE, OnSelChangeGraphSource)
-	ON_BN_CLICKED(IDC_GRAPH_COLOUR, OnGraphColour)
+	ON_CBN_SELCHANGE(IDC_GRAPH_SOURCE, &CGraphItemDlg::OnSelChangeGraphSource)
+	ON_BN_CLICKED(IDC_GRAPH_COLOUR, &CGraphItemDlg::OnGraphColour)
 	ON_WM_PAINT()
 	ON_WM_MEASUREITEM()
 	ON_WM_DRAWITEM()

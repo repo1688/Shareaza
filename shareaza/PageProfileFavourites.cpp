@@ -37,11 +37,11 @@ IMPLEMENT_DYNCREATE(CFavouritesProfilePage, CSettingsPage)
 
 BEGIN_MESSAGE_MAP(CFavouritesProfilePage, CSettingsPage)
 	//{{AFX_MSG_MAP(CFavouritesProfilePage)
-	ON_EN_CHANGE(IDC_WEB_NAME, OnChangeWebName)
-	ON_EN_CHANGE(IDC_WEB_URL, OnChangeWebUrl)
-	ON_BN_CLICKED(IDC_WEB_ADD, OnWebAdd)
-	ON_BN_CLICKED(IDC_WEB_REMOVE, OnWebRemove)
-	ON_NOTIFY(LVN_ITEMCHANGED, IDC_WEB_LIST, OnItemChangedWebList)
+	ON_EN_CHANGE(IDC_WEB_NAME, &CFavouritesProfilePage::OnChangeWebName)
+	ON_EN_CHANGE(IDC_WEB_URL, &CFavouritesProfilePage::OnChangeWebUrl)
+	ON_BN_CLICKED(IDC_WEB_ADD, &CFavouritesProfilePage::OnWebAdd)
+	ON_BN_CLICKED(IDC_WEB_REMOVE, &CFavouritesProfilePage::OnWebRemove)
+	ON_NOTIFY(LVN_ITEMCHANGED, IDC_WEB_LIST, &CFavouritesProfilePage::OnItemChangedWebList)
 	//}}AFX_MSG_MAP
 END_MESSAGE_MAP()
 

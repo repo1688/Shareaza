@@ -31,9 +31,9 @@ static char THIS_FILE[] = __FILE__;
 #endif
 
 BEGIN_MESSAGE_MAP(CDonkeyImportDlg, CSkinDialog)
-	ON_BN_CLICKED(IDC_IMPORT, OnImport)
+	ON_BN_CLICKED(IDC_IMPORT, &CDonkeyImportDlg::OnImport)
 	ON_WM_TIMER()
-	ON_BN_CLICKED(IDC_CLOSE, OnClose)
+	ON_BN_CLICKED(IDC_CLOSE, &CDonkeyImportDlg::OnClose)
 END_MESSAGE_MAP()
 
 

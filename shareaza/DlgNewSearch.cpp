@@ -37,9 +37,9 @@ static char THIS_FILE[] = __FILE__;
 BEGIN_MESSAGE_MAP(CNewSearchDlg, CSkinDialog)
 	ON_WM_SIZE()
 	ON_WM_GETMINMAXINFO()
-	ON_CBN_SELCHANGE(IDC_SCHEMAS, OnSelChangeSchemas)
-	ON_CBN_CLOSEUP(IDC_SCHEMAS, OnCloseUpSchemas)
-	ON_EN_CHANGE(IDC_SEARCH, OnChangeSearch)
+	ON_CBN_SELCHANGE(IDC_SCHEMAS, &CNewSearchDlg::OnSelChangeSchemas)
+	ON_CBN_CLOSEUP(IDC_SCHEMAS, &CNewSearchDlg::OnCloseUpSchemas)
+	ON_EN_CHANGE(IDC_SEARCH, &CNewSearchDlg::OnChangeSearch)
 END_MESSAGE_MAP()
 
 

@@ -35,14 +35,14 @@ static char THIS_FILE[] = __FILE__;
 #endif
 
 BEGIN_MESSAGE_MAP(CFilterSearchDlg, CSkinDialog)
-	ON_BN_CLICKED(IDC_SAVE_FILTER, OnBnClickedSaveFilter)
+	ON_BN_CLICKED(IDC_SAVE_FILTER, &CFilterSearchDlg::OnBnClickedSaveFilter)
 	ON_WM_DESTROY()
-	ON_CBN_SELCHANGE(IDC_FILTERS, OnCbnSelChangeFilters)
-	ON_BN_CLICKED(IDC_DELETE_FILTER, OnBnClickedDeleteFilter)
-	ON_BN_CLICKED(IDC_SET_DEFAULT_FILTER, OnBnClickedSetDefaultFilter)
-	ON_EN_KILLFOCUS(IDC_MIN_SIZE, OnEnKillFocusMinMaxSize)
-	ON_EN_KILLFOCUS(IDC_MAX_SIZE, OnEnKillFocusMinMaxSize)
-	ON_BN_CLICKED(IDC_REGEXP, OnClickedRegexp)
+	ON_CBN_SELCHANGE(IDC_FILTERS, &CFilterSearchDlg::OnCbnSelChangeFilters)
+	ON_BN_CLICKED(IDC_DELETE_FILTER, &CFilterSearchDlg::OnBnClickedDeleteFilter)
+	ON_BN_CLICKED(IDC_SET_DEFAULT_FILTER, &CFilterSearchDlg::OnBnClickedSetDefaultFilter)
+	ON_EN_KILLFOCUS(IDC_MIN_SIZE, &CFilterSearchDlg::OnEnKillFocusMinMaxSize)
+	ON_EN_KILLFOCUS(IDC_MAX_SIZE, &CFilterSearchDlg::OnEnKillFocusMinMaxSize)
+	ON_BN_CLICKED(IDC_REGEXP, &CFilterSearchDlg::OnClickedRegexp)
 END_MESSAGE_MAP()
 
 

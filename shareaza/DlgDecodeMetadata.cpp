@@ -34,10 +34,10 @@ static char THIS_FILE[] = __FILE__;
 #endif
 
 BEGIN_MESSAGE_MAP(CDecodeMetadataDlg, CSkinDialog)
-	ON_BN_CLICKED(IDC_METHOD1, OnClickedMethod1)
-	ON_BN_CLICKED(IDC_METHOD2, OnClickedMethod2)
-	ON_CBN_CLOSEUP(IDC_CODEPAGES, OnCloseupCodepages)
-	ON_CBN_SELCHANGE(IDC_CODEPAGES, OnSelchangeCodepages)
+	ON_BN_CLICKED(IDC_METHOD1, &CDecodeMetadataDlg::OnClickedMethod1)
+	ON_BN_CLICKED(IDC_METHOD2, &CDecodeMetadataDlg::OnClickedMethod2)
+	ON_CBN_CLOSEUP(IDC_CODEPAGES, &CDecodeMetadataDlg::OnCloseupCodepages)
+	ON_CBN_SELCHANGE(IDC_CODEPAGES, &CDecodeMetadataDlg::OnSelchangeCodepages)
 END_MESSAGE_MAP()
 
 const UINT CDecodeMetadataDlg::codePages[] =

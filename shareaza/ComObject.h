@@ -60,56 +60,56 @@ private:
     STDMETHOD(Invoke)(DISPID, REFIID, LCID, WORD, DISPPARAMS FAR*, VARIANT FAR*, EXCEPINFO FAR*, UINT FAR*);
 
 #define IMPLEMENT_UNKNOWN(theClass, localClass)					\
-	STDMETHODIMP_(ULONG) theClass##::X##localClass##::AddRef()	\
+	STDMETHODIMP_(ULONG) theClass :: X##localClass ::AddRef()	\
 	{															\
 	   METHOD_PROLOGUE(theClass, localClass)					\
 	   return pThis->ExternalAddRef();							\
 	}															\
-	STDMETHODIMP_(ULONG) theClass##::X##localClass##::Release()	\
+	STDMETHODIMP_(ULONG) theClass :: X##localClass ::Release()	\
 	{															\
 	   METHOD_PROLOGUE(theClass, localClass)					\
 	   return pThis->ExternalRelease();							\
 	}															\
-	STDMETHODIMP theClass##::X##localClass##::QueryInterface(REFIID iid, LPVOID* ppvObj)	\
+	STDMETHODIMP theClass :: X##localClass ::QueryInterface(REFIID iid, LPVOID* ppvObj)	\
 	{															\
 	   METHOD_PROLOGUE(theClass, localClass)					\
 	   return pThis->ExternalQueryInterface( &iid, ppvObj );	\
 	}
 
 #define IMPLEMENT_DISPATCH_UNKNOWN(theClass, localClass)		\
-	STDMETHODIMP_(ULONG) theClass##::X##localClass##::AddRef()	\
+	STDMETHODIMP_(ULONG) theClass :: X##localClass ::AddRef()	\
 	{															\
 	   METHOD_PROLOGUE(theClass, localClass)					\
 	   return pThis->ComAddRef( this );							\
 	}															\
-	STDMETHODIMP_(ULONG) theClass##::X##localClass##::Release()	\
+	STDMETHODIMP_(ULONG) theClass :: X##localClass ::Release()	\
 	{															\
 	   METHOD_PROLOGUE(theClass, localClass)					\
 	   return pThis->ComRelease( this );						\
 	}															\
-	STDMETHODIMP theClass##::X##localClass##::QueryInterface(REFIID iid, LPVOID* ppvObj)	\
+	STDMETHODIMP theClass :: X##localClass ::QueryInterface(REFIID iid, LPVOID* ppvObj)	\
 	{															\
 	   METHOD_PROLOGUE(theClass, localClass)					\
 	   return pThis->ComQueryInterface( this, iid, ppvObj );	\
 	}
 
 #define IMPLEMENT_DISPATCH_DISPATCH(theClass, localClass) \
-	STDMETHODIMP theClass##::X##localClass##::GetTypeInfoCount(UINT FAR* pctinfo) \
+	STDMETHODIMP theClass :: X##localClass ::GetTypeInfoCount(UINT FAR* pctinfo) \
 	{ \
 		METHOD_PROLOGUE(theClass, localClass) \
 		return pThis->ComGetTypeInfoCount( this, pctinfo ); \
 	} \
-	STDMETHODIMP theClass##::X##localClass##::GetTypeInfo(UINT itinfo, LCID lcid, ITypeInfo FAR* FAR* pptinfo) \
+	STDMETHODIMP theClass :: X##localClass ::GetTypeInfo(UINT itinfo, LCID lcid, ITypeInfo FAR* FAR* pptinfo) \
 	{ \
 		METHOD_PROLOGUE(theClass, localClass) \
 		return pThis->ComGetTypeInfo( this, itinfo, lcid, pptinfo ); \
 	} \
-	STDMETHODIMP theClass##::X##localClass##::GetIDsOfNames(REFIID riid, OLECHAR FAR* FAR* rgszNames, UINT cNames, LCID lcid, DISPID FAR* rgdispid) \
+	STDMETHODIMP theClass :: X##localClass ::GetIDsOfNames(REFIID riid, OLECHAR FAR* FAR* rgszNames, UINT cNames, LCID lcid, DISPID FAR* rgdispid) \
 	{ \
 		METHOD_PROLOGUE(theClass, localClass) \
 		return pThis->ComGetIDsOfNames( this, riid, rgszNames, cNames, lcid, rgdispid ); \
 	} \
-	STDMETHODIMP theClass##::X##localClass##::Invoke(DISPID dispidMember, REFIID riid, LCID lcid, WORD wFlags, DISPPARAMS FAR* pdispparams, VARIANT FAR* pvarResult, EXCEPINFO FAR* pexcepinfo, UINT FAR* puArgErr) \
+	STDMETHODIMP theClass :: X##localClass ::Invoke(DISPID dispidMember, REFIID riid, LCID lcid, WORD wFlags, DISPPARAMS FAR* pdispparams, VARIANT FAR* pvarResult, EXCEPINFO FAR* pexcepinfo, UINT FAR* puArgErr) \
 	{ \
 		METHOD_PROLOGUE(theClass, localClass) \
 		return pThis->ComInvoke( this, dispidMember, riid, lcid, wFlags, pdispparams, pvarResult, pexcepinfo, puArgErr ); \

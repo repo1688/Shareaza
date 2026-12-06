@@ -40,8 +40,8 @@ IMPLEMENT_DYNCREATE(CAvatarProfilePage, CSettingsPage)
 BEGIN_MESSAGE_MAP(CAvatarProfilePage, CSettingsPage)
 	//{{AFX_MSG_MAP(CAvatarProfilePage)
 	ON_WM_PAINT()
-	ON_BN_CLICKED(IDC_AVATAR_BROWSE, OnAvatarBrowse)
-	ON_BN_CLICKED(IDC_AVATAR_REMOVE, OnAvatarRemove)
+	ON_BN_CLICKED(IDC_AVATAR_BROWSE, &CAvatarProfilePage::OnAvatarBrowse)
+	ON_BN_CLICKED(IDC_AVATAR_REMOVE, &CAvatarProfilePage::OnAvatarRemove)
 	//}}AFX_MSG_MAP
 END_MESSAGE_MAP()
 

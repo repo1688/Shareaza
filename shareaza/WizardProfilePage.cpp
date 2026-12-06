@@ -38,7 +38,7 @@ IMPLEMENT_DYNCREATE(CWizardProfilePage, CWizardPage)
 
 BEGIN_MESSAGE_MAP(CWizardProfilePage, CWizardPage)
 	//{{AFX_MSG_MAP(CWizardProfilePage)
-	ON_CBN_SELCHANGE(IDC_LOC_COUNTRY, OnSelChangeCountry)
+	ON_CBN_SELCHANGE(IDC_LOC_COUNTRY, &CWizardProfilePage::OnSelChangeCountry)
 	//}}AFX_MSG_MAP
 END_MESSAGE_MAP()
 

@@ -90,7 +90,7 @@ BOOL CAlbumTipCtrl::OnPrepare()
 	{
 		CString strText;
 		LPCTSTR pszColon = _tcschr( m_pAlbumFolder->m_pSchema->m_sTitle, ':' );
-		m_sType = pszColon ? pszColon + 1 : m_pAlbumFolder->m_pSchema->m_sTitle;
+		m_sType = pszColon ? pszColon + 1 : (LPCTSTR)m_pAlbumFolder->m_pSchema->m_sTitle;
 		LoadString( strText, IDS_TIP_FOLDER );
 
 		if ( Settings.General.LanguageRTL )

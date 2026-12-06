@@ -53,11 +53,11 @@ BEGIN_MESSAGE_MAP(CDownloadsCtrl, CWnd)
 	ON_WM_VSCROLL()
 	ON_WM_HSCROLL()
 	ON_WM_MOUSEWHEEL()
-	ON_NOTIFY(HDN_ITEMCLICKA, AFX_IDW_PANE_FIRST, OnSortPanelItems)
-	ON_NOTIFY(HDN_ITEMCLICKW, AFX_IDW_PANE_FIRST, OnSortPanelItems)
-	ON_NOTIFY(HDN_ITEMCHANGEDW, AFX_IDW_PANE_FIRST, OnChangeHeader)
-	ON_NOTIFY(HDN_ITEMCHANGEDA, AFX_IDW_PANE_FIRST, OnChangeHeader)
-	ON_NOTIFY(HDN_ENDDRAG, AFX_IDW_PANE_FIRST, OnChangeHeader)
+	ON_NOTIFY(HDN_ITEMCLICKA, AFX_IDW_PANE_FIRST, &CDownloadsCtrl::OnSortPanelItems)
+	ON_NOTIFY(HDN_ITEMCLICKW, AFX_IDW_PANE_FIRST, &CDownloadsCtrl::OnSortPanelItems)
+	ON_NOTIFY(HDN_ITEMCHANGEDW, AFX_IDW_PANE_FIRST, &CDownloadsCtrl::OnChangeHeader)
+	ON_NOTIFY(HDN_ITEMCHANGEDA, AFX_IDW_PANE_FIRST, &CDownloadsCtrl::OnChangeHeader)
+	ON_NOTIFY(HDN_ENDDRAG, AFX_IDW_PANE_FIRST, &CDownloadsCtrl::OnChangeHeader)
 	ON_WM_KEYDOWN()
 	ON_WM_LBUTTONDOWN()
 	ON_WM_RBUTTONDOWN()
@@ -1188,8 +1188,8 @@ void CDownloadsCtrl::PaintDownload(CDC& dc, const CRect& rcRow, CDownload* pDown
 
 				if ( nSpeed && nRealSpeed )
 					strText.Format( _T("%s (%s)"),
-									Settings.SmartSpeed( nSpeed ),
-									Settings.SmartSpeed( nRealSpeed ) );
+									(LPCTSTR)Settings.SmartSpeed( nSpeed ),
+									(LPCTSTR)Settings.SmartSpeed( nRealSpeed ) );
 									
 			}
 			break;
@@ -1201,7 +1201,7 @@ void CDownloadsCtrl::PaintDownload(CDC& dc, const CRect& rcRow, CDownload* pDown
 				{
 					CString strTemp;
 					LoadString( strTemp, IDS_STATUS_SEARCHING );
-					strText.Format( _T("%s (%i)"), strTemp, nPriority );
+					strText.Format( _T("%s (%i)"), (LPCTSTR)strTemp, nPriority );
 				}
 				else
 					strText = pDownload->GetDownloadStatus();
@@ -1374,7 +1374,7 @@ void CDownloadsCtrl::PaintSource(CDC& dc, const CRect& rcRow, CDownload* pDownlo
 			{
 				if ( pSource->IsIPv6Source() )
 					strText.Format( _T("%s:%u"),
-						IPv6ToString( &pSource->m_pAddressIPv6 ),
+						(LPCTSTR)IPv6ToString( &pSource->m_pAddressIPv6 ),
 						pSource->m_nPort );
 				else
 					strText.Format( _T("%s:%u"),

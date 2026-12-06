@@ -41,9 +41,9 @@ IMPLEMENT_DYNAMIC(CExistingFileDlg, CSkinDialog)
 
 BEGIN_MESSAGE_MAP(CExistingFileDlg, CSkinDialog)
 	ON_WM_CTLCOLOR()
-	ON_BN_CLICKED(IDC_ACTION_0, OnAction0)
-	ON_BN_CLICKED(IDC_ACTION_1, OnAction1)
-	ON_BN_CLICKED(IDC_ACTION_2, OnAction2)
+	ON_BN_CLICKED(IDC_ACTION_0, &CExistingFileDlg::OnAction0)
+	ON_BN_CLICKED(IDC_ACTION_1, &CExistingFileDlg::OnAction1)
+	ON_BN_CLICKED(IDC_ACTION_2, &CExistingFileDlg::OnAction2)
 END_MESSAGE_MAP()
 
 CExistingFileDlg::Action CExistingFileDlg::CheckExisting(const CShareazaURL* pURL, BOOL bInteracive)

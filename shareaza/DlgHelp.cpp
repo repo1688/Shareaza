@@ -34,7 +34,7 @@ static char THIS_FILE[] = __FILE__;
 IMPLEMENT_DYNAMIC(CHelpDlg, CSkinDialog)
 
 BEGIN_MESSAGE_MAP(CHelpDlg, CSkinDialog)
-	ON_NOTIFY(RVN_CLICK, IDC_HELP_VIEW, OnClickView)
+	ON_NOTIFY(RVN_CLICK, IDC_HELP_VIEW, &CHelpDlg::OnClickView)
 END_MESSAGE_MAP()
 
 

@@ -33,8 +33,8 @@ IMPLEMENT_DYNAMIC(CPluginExtSetupDlg, CDialog)
 
 BEGIN_MESSAGE_MAP(CPluginExtSetupDlg, CDialog)
 	//{{AFX_MSG_MAP(CPluginExtSetupDlg)
-	ON_NOTIFY(LVN_ITEMCHANGING, IDC_ASSOCIATIONS, OnChangingAssociations)
-	ON_BN_CLICKED(IDOK, OnOK)
+	ON_NOTIFY(LVN_ITEMCHANGING, IDC_ASSOCIATIONS, &CPluginExtSetupDlg::OnChangingAssociations)
+	ON_BN_CLICKED(IDOK, &CPluginExtSetupDlg::OnOK)
 	//}}AFX_MSG_MAP
 END_MESSAGE_MAP()
 

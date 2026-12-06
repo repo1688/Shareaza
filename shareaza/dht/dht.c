@@ -480,7 +480,7 @@ static int
 common_bits(const unsigned char *id1, const unsigned char *id2)
 {
     int i, j;
-    unsigned char xor;
+    unsigned char xorv;
     for(i = 0; i < 20; i++) {
         if(id1[i] != id2[i])
             break;
@@ -489,11 +489,11 @@ common_bits(const unsigned char *id1, const unsigned char *id2)
     if(i == 20)
         return 160;
 
-    xor = id1[i] ^ id2[i];
+    xorv = id1[i] ^ id2[i];
 
     j = 0;
-    while((xor & 0x80) == 0) {
-        xor <<= 1;
+    while((xorv & 0x80) == 0) {
+        xorv <<= 1;
         j++;
     }
 

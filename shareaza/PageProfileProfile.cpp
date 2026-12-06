@@ -226,10 +226,10 @@ void CProfileProfilePage::OnSelChangeCity()
 	CWorldCity* pCity = (CWorldCity*)m_wndCity.GetItemData( nSel );
 	if ( ! pCity ) return;
 
-	m_sLocLatitude.Format( pCity->m_nLatitude >= 0 ? _T("%.2f° N") : _T("%.2f° S"),
+	m_sLocLatitude.Format( pCity->m_nLatitude >= 0 ? _T("%.2f\xB0 N") : _T("%.2f\xB0 S"),
 		double( fabs( pCity->m_nLatitude ) ) );
 
-	m_sLocLongitude.Format( pCity->m_nLongitude >= 0 ? _T("%.1f° E") : _T("%.1f° W"),
+	m_sLocLongitude.Format( pCity->m_nLongitude >= 0 ? _T("%.1f\xB0 E") : _T("%.1f\xB0 W"),
 		double( fabs( pCity->m_nLongitude ) ) );
 
 	GetDlgItem( IDC_LOC_LAT )->SetWindowText( m_sLocLatitude );

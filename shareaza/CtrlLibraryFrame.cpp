@@ -62,21 +62,21 @@ BEGIN_MESSAGE_MAP(CLibraryFrame, CWnd)
 	ON_WM_TIMER()
 	ON_WM_CONTEXTMENU()
 	ON_WM_MEASUREITEM()
-	ON_COMMAND(ID_LIBRARY_REFRESH, OnLibraryRefresh)
-	ON_UPDATE_COMMAND_UI(ID_LIBRARY_TREE_PHYSICAL, OnUpdateLibraryTreePhysical)
-	ON_COMMAND(ID_LIBRARY_TREE_PHYSICAL, OnLibraryTreePhysical)
-	ON_UPDATE_COMMAND_UI(ID_LIBRARY_TREE_VIRTUAL, OnUpdateLibraryTreeVirtual)
-	ON_COMMAND(ID_LIBRARY_TREE_VIRTUAL, OnLibraryTreeVirtual)
-	ON_UPDATE_COMMAND_UI(ID_LIBRARY_PANEL, OnUpdateLibraryPanel)
-	ON_UPDATE_COMMAND_UI(ID_WEBSERVICES_LIST, OnUpdateShowWebServices)
-	ON_COMMAND(ID_WEBSERVICES_LIST, OnShowWebServices)
-	ON_COMMAND(ID_LIBRARY_PANEL, OnLibraryPanel)
-	ON_COMMAND(ID_LIBRARY_SEARCH, OnLibrarySearch)
-	ON_COMMAND(ID_LIBRARY_SEARCH_QUICK, OnLibrarySearchQuick)
-	ON_NOTIFY(LTN_SELCHANGED, IDC_LIBRARY_TREE, OnTreeSelection)
-	ON_CBN_CLOSEUP(AFX_IDW_TOOLBAR, OnFilterTypes)
-	ON_BN_CLICKED(AFX_IDW_TOOLBAR, OnToolbarReturn)
-	ON_BN_DOUBLECLICKED(AFX_IDW_TOOLBAR, OnToolbarEscape)
+	ON_COMMAND(ID_LIBRARY_REFRESH, &CLibraryFrame::OnLibraryRefresh)
+	ON_UPDATE_COMMAND_UI(ID_LIBRARY_TREE_PHYSICAL, &CLibraryFrame::OnUpdateLibraryTreePhysical)
+	ON_COMMAND(ID_LIBRARY_TREE_PHYSICAL, &CLibraryFrame::OnLibraryTreePhysical)
+	ON_UPDATE_COMMAND_UI(ID_LIBRARY_TREE_VIRTUAL, &CLibraryFrame::OnUpdateLibraryTreeVirtual)
+	ON_COMMAND(ID_LIBRARY_TREE_VIRTUAL, &CLibraryFrame::OnLibraryTreeVirtual)
+	ON_UPDATE_COMMAND_UI(ID_LIBRARY_PANEL, &CLibraryFrame::OnUpdateLibraryPanel)
+	ON_UPDATE_COMMAND_UI(ID_WEBSERVICES_LIST, &CLibraryFrame::OnUpdateShowWebServices)
+	ON_COMMAND(ID_WEBSERVICES_LIST, &CLibraryFrame::OnShowWebServices)
+	ON_COMMAND(ID_LIBRARY_PANEL, &CLibraryFrame::OnLibraryPanel)
+	ON_COMMAND(ID_LIBRARY_SEARCH, &CLibraryFrame::OnLibrarySearch)
+	ON_COMMAND(ID_LIBRARY_SEARCH_QUICK, &CLibraryFrame::OnLibrarySearchQuick)
+	ON_NOTIFY(LTN_SELCHANGED, IDC_LIBRARY_TREE, &CLibraryFrame::OnTreeSelection)
+	ON_CBN_CLOSEUP(AFX_IDW_TOOLBAR, &CLibraryFrame::OnFilterTypes)
+	ON_BN_CLICKED(AFX_IDW_TOOLBAR, &CLibraryFrame::OnToolbarReturn)
+	ON_BN_DOUBLECLICKED(AFX_IDW_TOOLBAR, &CLibraryFrame::OnToolbarEscape)
 	ON_WM_SETFOCUS()
 END_MESSAGE_MAP()
 
@@ -860,7 +860,10 @@ void CLibraryFrame::UpdatePanel(BOOL bForce)
 		return;
 
 	m_bViewSelection = FALSE;
-	m_pViewSelection = HasView() ? m_pView->GetSelection() : m_pViewEmpty;
+	if ( HasView() )
+		m_pViewSelection = m_pView->GetSelection();
+	else
+		m_pViewSelection = m_pViewEmpty;
 
 	if ( m_bPanelShow )
 	{

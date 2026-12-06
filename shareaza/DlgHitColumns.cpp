@@ -32,7 +32,7 @@ static char THIS_FILE[] = __FILE__;
 #endif
 
 BEGIN_MESSAGE_MAP(CSchemaColumnsDlg, CSkinDialog)
-	ON_CBN_SELCHANGE(IDC_SCHEMAS, OnSelChangeSchemas)
+	ON_CBN_SELCHANGE(IDC_SCHEMAS, &CSchemaColumnsDlg::OnSelChangeSchemas)
 END_MESSAGE_MAP()
 
 

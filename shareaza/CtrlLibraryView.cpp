@@ -127,11 +127,11 @@ void CLibraryView::GetHeaderContent(int& nImage, CString& str)
 		LPCTSTR psz = _tcschr( pSchema->m_sTitle, ':' );
 		if ( Settings.General.LanguageRTL )
 		{
-			CString strCaption( psz ? psz + 1 : pSchema->m_sTitle );
+			CString strCaption( psz ? psz + 1 : (LPCTSTR)pSchema->m_sTitle );
 			str = _T("\x202A") + strCaption + _T(" \x200E") + str;
 		}
 		else
-			str += psz ? psz + 1 : pSchema->m_sTitle;
+			str += psz ? psz + 1 : (LPCTSTR)pSchema->m_sTitle;
 	}
 	else
 	{

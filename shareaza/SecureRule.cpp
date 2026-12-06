@@ -473,7 +473,7 @@ CXMLElement* CSecureRule::ToXML()
 		if ( m_nIPv6PrefixLen >= 128 )
 			strValue = IPv6ToString( &m_nIPv6 );
 		else
-			strValue.Format( _T("%s/%i"), IPv6ToString( &m_nIPv6 ), m_nIPv6PrefixLen );
+			strValue.Format( _T("%s/%i"), (LPCTSTR)IPv6ToString( &m_nIPv6 ), m_nIPv6PrefixLen );
 		pXML->AddAttribute( _T("address"), strValue );
 		break;
 	case srContentAny:
@@ -820,7 +820,7 @@ void CSecureRule::ToList(CLiveList* pLiveList, int nCount, DWORD tNow) const
 		if ( m_nIPv6PrefixLen >= 128 )
 			pItem->Set( 0, IPv6ToString( &m_nIPv6 ) );
 		else
-			pItem->Format( 0, _T("%s/%i"), IPv6ToString( &m_nIPv6 ), m_nIPv6PrefixLen );
+			pItem->Format( 0, _T("%s/%i"), (LPCTSTR)IPv6ToString( &m_nIPv6 ), m_nIPv6PrefixLen );
 	}
 	else
 	{

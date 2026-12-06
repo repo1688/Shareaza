@@ -39,9 +39,9 @@ IMPLEMENT_DYNAMIC(CShareManagerDlg, CSkinDialog)
 
 BEGIN_MESSAGE_MAP(CShareManagerDlg, CSkinDialog)
 	//{{AFX_MSG_MAP(CShareManagerDlg)
-	ON_BN_CLICKED(IDC_SHARE_ADD, OnShareAdd)
-	ON_BN_CLICKED(IDC_SHARE_REMOVE, OnShareRemove)
-	ON_NOTIFY(LVN_ITEMCHANGED, IDC_SHARE_FOLDERS, OnItemChangedShareFolders)
+	ON_BN_CLICKED(IDC_SHARE_ADD, &CShareManagerDlg::OnShareAdd)
+	ON_BN_CLICKED(IDC_SHARE_REMOVE, &CShareManagerDlg::OnShareRemove)
+	ON_NOTIFY(LVN_ITEMCHANGED, IDC_SHARE_FOLDERS, &CShareManagerDlg::OnItemChangedShareFolders)
 	//}}AFX_MSG_MAP
 END_MESSAGE_MAP()
 

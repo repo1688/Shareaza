@@ -45,8 +45,8 @@ BEGIN_MESSAGE_MAP(CConnectToDlg, CSkinDialog)
 	ON_WM_MEASUREITEM()
 	ON_WM_DRAWITEM()
 	ON_WM_DESTROY()
-	ON_CBN_SELCHANGE(IDC_CONNECT_HOST, OnCbnSelchangeConnectHost)
-	ON_CBN_SELCHANGE(IDC_CONNECT_PROTOCOL, OnCbnSelchangeConnectProtocol)
+	ON_CBN_SELCHANGE(IDC_CONNECT_HOST, &CConnectToDlg::OnCbnSelchangeConnectHost)
+	ON_CBN_SELCHANGE(IDC_CONNECT_PROTOCOL, &CConnectToDlg::OnCbnSelchangeConnectProtocol)
 END_MESSAGE_MAP()
 
 /////////////////////////////////////////////////////////////////////////////

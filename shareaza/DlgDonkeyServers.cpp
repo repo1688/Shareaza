@@ -33,7 +33,7 @@ static char THIS_FILE[] = __FILE__;
 #endif
 
 BEGIN_MESSAGE_MAP(CDonkeyServersDlg, CSkinDialog)
-	ON_EN_CHANGE(IDC_URL, OnChangeURL)
+	ON_EN_CHANGE(IDC_URL, &CDonkeyServersDlg::OnChangeURL)
 	ON_WM_TIMER()
 END_MESSAGE_MAP()
 

@@ -36,7 +36,7 @@ IMPLEMENT_DYNCREATE(CCertificateProfilePage, CSettingsPage)
 
 BEGIN_MESSAGE_MAP(CCertificateProfilePage, CSettingsPage)
 	//{{AFX_MSG_MAP(CCertificateProfilePage)
-	ON_BN_CLICKED(IDC_GUID_CREATE, OnGuidCreate)
+	ON_BN_CLICKED(IDC_GUID_CREATE, &CCertificateProfilePage::OnGuidCreate)
 	//}}AFX_MSG_MAP
 END_MESSAGE_MAP()
 

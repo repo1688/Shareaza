@@ -52,7 +52,7 @@ void CSaveFilterAsDlg::DoDataExchange(CDataExchange* pDX)
 }
 
 BEGIN_MESSAGE_MAP(CSaveFilterAsDlg, CSkinDialog)
-	ON_EN_CHANGE(IDC_NAME, OnEnChangeName)
+	ON_EN_CHANGE(IDC_NAME, &CSaveFilterAsDlg::OnEnChangeName)
 END_MESSAGE_MAP()
 
 

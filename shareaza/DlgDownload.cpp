@@ -39,8 +39,8 @@ static char THIS_FILE[] = __FILE__;
 IMPLEMENT_DYNAMIC(CDownloadDlg, CSkinDialog)
 
 BEGIN_MESSAGE_MAP(CDownloadDlg, CSkinDialog)
-	ON_EN_CHANGE(IDC_URL, OnChangeURL)
-	ON_BN_CLICKED(IDC_TORRENT_FILE, OnTorrentFile)
+	ON_EN_CHANGE(IDC_URL, &CDownloadDlg::OnChangeURL)
+	ON_BN_CLICKED(IDC_TORRENT_FILE, &CDownloadDlg::OnTorrentFile)
 END_MESSAGE_MAP()
 
 

@@ -737,7 +737,7 @@ BOOL CShareazaDataSource::DropToAlbum(IDataObject* pIDataObject, DWORD grfKeySta
 
 			CStreamArchive ar ( medium.pstm, CArchive::load );
 			DWORD size_Archive = 0;
-			ar >> (DWORD) size_Archive;
+			ar >> size_Archive;
 			while( size_Archive-- )
 			{
 				CAlbumFolder* pFolder =  new CAlbumFolder( pAlbumFolder );

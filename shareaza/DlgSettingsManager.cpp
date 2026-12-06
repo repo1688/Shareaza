@@ -52,7 +52,7 @@ static char THIS_FILE[] = __FILE__;
 IMPLEMENT_DYNAMIC(CSettingsManagerDlg, CSettingsSheet)
 
 BEGIN_MESSAGE_MAP(CSettingsManagerDlg, CSettingsSheet)
-	ON_COMMAND(IDRETRY, OnApply)
+	ON_COMMAND(IDRETRY, &CSettingsManagerDlg::OnApply)
 END_MESSAGE_MAP()
 
 /////////////////////////////////////////////////////////////////////////////
