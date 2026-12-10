@@ -100,7 +100,7 @@ endif()
   #target_link_libraries(main PRIVATE ZLIB::ZLIB)
     
 
-add_subdirectory(GeoIP)
+#add_subdirectory(GeoIP)
 add_subdirectory(HashLib)
 add_subdirectory(RegExp)
 add_subdirectory(sdk)

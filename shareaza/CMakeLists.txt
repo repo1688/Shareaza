@@ -21,7 +21,7 @@ endif()
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-foreach(_shareaza_library GeoIP HashLib RegExp)
+foreach(_shareaza_library HashLib RegExp)
     if(NOT TARGET ${_shareaza_library})
         add_subdirectory(
             "${CMAKE_CURRENT_SOURCE_DIR}/../${_shareaza_library}"

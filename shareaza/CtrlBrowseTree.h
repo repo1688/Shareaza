@@ -63,7 +63,7 @@ public:
 	int					GetSelectedCount() const;
 	CBrowseTreeItem*	GetFirstSelected() const;
 	CBrowseTreeItem*	GetLastSelected() const;
-	CBrowseTreeItem*	HitTest(const POINT& point, RECT* pRect = NULL) const;
+
 	BOOL				GetRect(CBrowseTreeItem* pItem, RECT* pRect);
 	void				OnTreePacket(CG2Packet* pPacket);
 protected:
@@ -71,7 +71,7 @@ protected:
 	void				ScrollBy(int nDelta);
 	void				ScrollTo(int nPosition);
 	void				Paint(CDC& dc, CRect& rcClient, CPoint& pt, CBrowseTreeItem* pItem);
-	CBrowseTreeItem*	HitTest(CRect& rcClient, CPoint& pt, CBrowseTreeItem* pItem, const POINT& point, RECT* pRect) const;
+
 	BOOL				GetRect(CPoint& pt, CBrowseTreeItem* pItem, CBrowseTreeItem* pFind, RECT* pRect);
 	BOOL				CleanItems(CBrowseTreeItem* pItem, DWORD nCookie, BOOL bVisible);
 	BOOL				CollapseRecursive(CBrowseTreeItem* pItem);
