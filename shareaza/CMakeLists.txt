@@ -54,7 +54,6 @@ find_package(OpenSSL REQUIRED)
 
 set(SHAREAZA_SOURCES
     AlbumFolder.cpp
-    AntiVirus.cpp
     Application.cpp
     BENode.cpp
     BTClient.cpp
@@ -63,12 +62,9 @@ set(SHAREAZA_SOURCES
     BTPacket.cpp
     BTTrackerRequest.cpp
     Buffer.cpp
-    ChatCore.cpp
-    ChatSession.cpp
     CollectionFile.cpp
     ComObject.cpp
     Connection.cpp
-    CoolInterface.cpp
     CrawlSession.cpp
     Datagram.cpp
     DatagramPart.cpp
@@ -104,7 +100,6 @@ set(SHAREAZA_SOURCES
     EDNeighbour.cpp
     EDPacket.cpp
     EDPartImporter.cpp
-    FileExecutor.cpp
     Firewall.cpp
     FragmentedFile.cpp
     G1Neighbour.cpp
@@ -120,7 +115,6 @@ set(SHAREAZA_SOURCES
     HostCache.cpp
     HttpRequest.cpp
     HubHorizon.cpp
-    IEProtocol.cpp
     ImageFile.cpp
     ImageServices.cpp
     Kademlia.cpp
@@ -134,7 +128,6 @@ set(SHAREAZA_SOURCES
     LibraryList.cpp
     LibraryMaps.cpp
     LiveList.cpp
-    LiveListSizer.cpp
     LocalSearch.cpp
     Magnet.cpp
     ManagedSearch.cpp
@@ -186,11 +179,9 @@ set(SHAREAZA_SOURCES
     Statistics.cpp
     StdAfx.cpp
     Strings.cpp
-    ThumbCache.cpp
     Transfer.cpp
     TransferFile.cpp
     Transfers.cpp
-    UIHost.cpp
     UploadFile.cpp
     UploadFiles.cpp
     UploadQueue.cpp

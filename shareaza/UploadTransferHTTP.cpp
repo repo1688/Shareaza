@@ -26,7 +26,6 @@
 
 #include "LocalSearch.h"
 #include "ImageFile.h"
-#include "ThumbCache.h"
 #include "Neighbours.h"
 #include "Neighbour.h"
 #include "G2Packet.h"
@@ -1591,7 +1590,10 @@ BOOL CUploadTransferHTTP::RequestPreview(CLibraryFile* pFile, CSingleLock& oLibr
 	}
 
 	CImageFile pImage;
-	if ( CThumbCache::Cache( m_sPath, &pImage, Settings.Uploads.DynamicPreviews ) )
+	if ( Settings.Uploads.DynamicPreviews &&
+		pImage.LoadFromFile( m_sPath, FALSE, TRUE ) &&
+		pImage.EnsureRGB() &&
+		pImage.FitTo( THUMB_STORE_SIZE, THUMB_STORE_SIZE ) )
 	{
 		theApp.Message( MSG_INFO, IDS_UPLOAD_PREVIEW_DYNAMIC, (LPCTSTR)m_sName, (LPCTSTR)m_sAddress );
 	}

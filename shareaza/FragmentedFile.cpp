@@ -2,7 +2,6 @@
 #include "Shareaza.h"
 #include "Settings.h"
 #include "BTInfo.h"
-#include "UIHost.h"
 #include "Download.h"
 #include "FragmentedFile.h"
 #include "Library.h"
@@ -530,7 +529,7 @@ int CFragmentedFile::SelectFile(CSingleLock* pLock) const
 
 		if ( pLock ) pLock->Unlock();
 
-		int nResult = GetUIHost()->SelectFilePart( pNames, pIndexes );
+		int nResult = -1;
 
 		if ( pLock ) pLock->Lock();
 

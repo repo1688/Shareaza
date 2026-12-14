@@ -185,21 +185,6 @@ library Shareaza
 	};
 
 	//
-	// Chat Plugin
-	//
-
-	[ uuid(8065EF37-F0EA-4898-BBBD-D37798DE83CB), oleautomation ]
-	interface IChatPlugin : IUnknown
-	{
-		HRESULT OnChatMessage(
-			[in] BSTR sChatID,				// Unique conversation ID (for example "ip:port" for Gnutella/eMule chat)
-			[in] VARIANT_BOOL bOutgoing,	// VARIANT_TRUE - message sent by us, VARIANT_FALSE - message received from remote host
-			[in] BSTR sFrom,				// if bOutgoing == VARIANT_TRUE then it's our nick else it's remote user nick
-			[in] BSTR sTo,					// if bOutgoing == VARIANT_TRUE then it's remote user nick else it's our nick
-			[in] BSTR sMessage );			// Message text
-	};
-
-	//
 	// Window Plugin
 	//
 
@@ -742,38 +727,6 @@ library Shareaza
 		[default] interface ISXMLElements;
 		interface ISXMLAttributes;
 		interface IEnumVARIANT;
-	};
-
-	//
-	//  Shareaza Data Source
-	//
-
-	[ uuid(34791E02-51DC-4CF4-9E34-018166D91D0E) ]
-	coclass ShareazaDataSource
-	{
-		[default] interface IDropSource;
-		interface IDataObject;
-	};
-
-	//
-	//  Shareaza IEProtocol
-	//
-
-	[ uuid(18D11ED9-1264-48A1-9E14-20F2C633242B) ]
-	coclass ShareazaIEProtocol
-	{
-		[default] interface IClassFactory;
-	};
-
-	//
-	//  Shareaza IEProtocolRequest
-	//
-
-	[ uuid(E1A67AE5-7041-4AE1-94F7-DE03EF759E27) ]
-	coclass ShareazaIEProtocolRequest
-	{
-		[default] interface IInternetProtocol;
-		interface IInternetProtocolInfo;
 	};
 
 };

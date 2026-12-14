@@ -1,10 +1,20 @@
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "Settings.h"
-#include "CoolInterface.h"
 #include "ShellIcons.h"
 
 CShellIcons ShellIcons;
+
+#ifndef LVSIL_BIG
+#define LVSIL_BIG	2
+#endif
+
+static HICON LoadAppIcon(UINT nID, BOOL /*bMirrored*/, int nImageListType)
+{
+	const int cx = ( nImageListType == LVSIL_SMALL ) ? 16 : ( nImageListType == LVSIL_NORMAL ) ? 32 : 48;
+	return (HICON)::LoadImage( AfxGetResourceHandle(), MAKEINTRESOURCE( nID ),
+		IMAGE_ICON, cx, cx, LR_DEFAULTCOLOR );
+}
 
 //////////////////////////////////////////////////////////////////////
 // CShellIcons construction
@@ -49,34 +59,34 @@ void CShellIcons::Clear()
 	m_i48.Create( 48, 48, ILC_COLOR16|ILC_MASK, 0, 16 );
 
 	// SHI_FILE = 0
-	VERIFY( AddIcon( CoolInterface.ExtractIcon( IDI_FILE, FALSE, LVSIL_SMALL) , m_i16 ) == SHI_FILE );
-	VERIFY( AddIcon( CoolInterface.ExtractIcon( IDI_FILE, FALSE, LVSIL_NORMAL), m_i32 ) == SHI_FILE );
-	VERIFY( AddIcon( CoolInterface.ExtractIcon( IDI_FILE, FALSE, LVSIL_BIG), m_i48 ) == SHI_FILE );
+	VERIFY( AddIcon( LoadAppIcon( IDI_FILE, FALSE, LVSIL_SMALL) , m_i16 ) == SHI_FILE );
+	VERIFY( AddIcon( LoadAppIcon( IDI_FILE, FALSE, LVSIL_NORMAL), m_i32 ) == SHI_FILE );
+	VERIFY( AddIcon( LoadAppIcon( IDI_FILE, FALSE, LVSIL_BIG), m_i48 ) == SHI_FILE );
 
 	// SHI_EXECUTABLE = 1
-	VERIFY( AddIcon( CoolInterface.ExtractIcon( IDI_EXECUTABLE, FALSE, LVSIL_SMALL), m_i16 ) == SHI_EXECUTABLE );
-	VERIFY( AddIcon( CoolInterface.ExtractIcon( IDI_EXECUTABLE, FALSE, LVSIL_NORMAL), m_i32 ) == SHI_EXECUTABLE );
-	VERIFY( AddIcon( CoolInterface.ExtractIcon( IDI_EXECUTABLE, FALSE, LVSIL_BIG), m_i48 ) == SHI_EXECUTABLE );
+	VERIFY( AddIcon( LoadAppIcon( IDI_EXECUTABLE, FALSE, LVSIL_SMALL), m_i16 ) == SHI_EXECUTABLE );
+	VERIFY( AddIcon( LoadAppIcon( IDI_EXECUTABLE, FALSE, LVSIL_NORMAL), m_i32 ) == SHI_EXECUTABLE );
+	VERIFY( AddIcon( LoadAppIcon( IDI_EXECUTABLE, FALSE, LVSIL_BIG), m_i48 ) == SHI_EXECUTABLE );
 
 	// SHI_COMPUTER = 2
-	VERIFY( AddIcon( CoolInterface.ExtractIcon( IDI_COMPUTER, FALSE, LVSIL_SMALL), m_i16 ) == SHI_COMPUTER );
-	VERIFY( AddIcon( CoolInterface.ExtractIcon( IDI_COMPUTER, FALSE, LVSIL_NORMAL), m_i32 ) == SHI_COMPUTER );
-	VERIFY( AddIcon( CoolInterface.ExtractIcon( IDI_COMPUTER, FALSE, LVSIL_BIG), m_i48 ) == SHI_COMPUTER );
+	VERIFY( AddIcon( LoadAppIcon( IDI_COMPUTER, FALSE, LVSIL_SMALL), m_i16 ) == SHI_COMPUTER );
+	VERIFY( AddIcon( LoadAppIcon( IDI_COMPUTER, FALSE, LVSIL_NORMAL), m_i32 ) == SHI_COMPUTER );
+	VERIFY( AddIcon( LoadAppIcon( IDI_COMPUTER, FALSE, LVSIL_BIG), m_i48 ) == SHI_COMPUTER );
 
 	// SHI_FOLDER_CLOSED = 3
-	VERIFY( AddIcon( CoolInterface.ExtractIcon( IDI_FOLDER_CLOSED, FALSE, LVSIL_SMALL), m_i16 ) == SHI_FOLDER_CLOSED );
-	VERIFY( AddIcon( CoolInterface.ExtractIcon( IDI_FOLDER_CLOSED, FALSE, LVSIL_NORMAL), m_i32 ) == SHI_FOLDER_CLOSED );
-	VERIFY( AddIcon( CoolInterface.ExtractIcon( IDI_FOLDER_CLOSED, FALSE, LVSIL_BIG), m_i48 ) == SHI_FOLDER_CLOSED );
+	VERIFY( AddIcon( LoadAppIcon( IDI_FOLDER_CLOSED, FALSE, LVSIL_SMALL), m_i16 ) == SHI_FOLDER_CLOSED );
+	VERIFY( AddIcon( LoadAppIcon( IDI_FOLDER_CLOSED, FALSE, LVSIL_NORMAL), m_i32 ) == SHI_FOLDER_CLOSED );
+	VERIFY( AddIcon( LoadAppIcon( IDI_FOLDER_CLOSED, FALSE, LVSIL_BIG), m_i48 ) == SHI_FOLDER_CLOSED );
 
 	// SHI_FOLDER_OPEN = 4
-	VERIFY( AddIcon( CoolInterface.ExtractIcon( IDI_FOLDER_OPEN, FALSE, LVSIL_SMALL), m_i16 ) == SHI_FOLDER_OPEN );
-	VERIFY( AddIcon( CoolInterface.ExtractIcon( IDI_FOLDER_OPEN, FALSE, LVSIL_NORMAL), m_i32 ) == SHI_FOLDER_OPEN );
-	VERIFY( AddIcon( CoolInterface.ExtractIcon( IDI_FOLDER_OPEN, FALSE, LVSIL_BIG), m_i48 ) == SHI_FOLDER_OPEN );
+	VERIFY( AddIcon( LoadAppIcon( IDI_FOLDER_OPEN, FALSE, LVSIL_SMALL), m_i16 ) == SHI_FOLDER_OPEN );
+	VERIFY( AddIcon( LoadAppIcon( IDI_FOLDER_OPEN, FALSE, LVSIL_NORMAL), m_i32 ) == SHI_FOLDER_OPEN );
+	VERIFY( AddIcon( LoadAppIcon( IDI_FOLDER_OPEN, FALSE, LVSIL_BIG), m_i48 ) == SHI_FOLDER_OPEN );
 
 	// SHI_LOCKED = 5 (overlay)
-	VERIFY( AddIcon( CoolInterface.ExtractIcon( IDI_LOCKED, FALSE, LVSIL_SMALL), m_i16 ) == SHI_LOCKED );
-//	VERIFY( AddIcon( CoolInterface.ExtractIcon( IDI_LOCKED, FALSE, LVSIL_NORMAL), m_i32 ) == SHI_LOCKED );
-//	VERIFY( AddIcon( CoolInterface.ExtractIcon( IDI_LOCKED, FALSE, LVSIL_BIG), m_i48 ) == SHI_LOCKED );
+	VERIFY( AddIcon( LoadAppIcon( IDI_LOCKED, FALSE, LVSIL_SMALL), m_i16 ) == SHI_LOCKED );
+//	VERIFY( AddIcon( LoadAppIcon( IDI_LOCKED, FALSE, LVSIL_NORMAL), m_i32 ) == SHI_LOCKED );
+//	VERIFY( AddIcon( LoadAppIcon( IDI_LOCKED, FALSE, LVSIL_BIG), m_i48 ) == SHI_LOCKED );
 	m_i16.SetOverlayImage( SHI_LOCKED, SHI_O_LOCKED );
 //	m_i32.SetOverlayImage( SHI_LOCKED, SHI_O_LOCKED );
 //	m_i48.SetOverlayImage( SHI_LOCKED, SHI_O_LOCKED );
@@ -480,6 +490,6 @@ BOOL CShellIcons::Draw(CDC* pDC, int nIcon, int nSize, int nX, int nY, COLORREF 
 	}
 	return ImageList_DrawEx( hImages, nIcon, pDC->GetSafeHdc(),
 		nX, nY, nSize, nSize, crBack,
-		( bSelected ? CoolInterface.m_crHighlight : CLR_NONE ),
+		( bSelected ? ::GetSysColor( COLOR_HIGHLIGHT ) : CLR_NONE ),
 		( bSelected ? ILD_SELECTED : ILD_NORMAL ) );
 }

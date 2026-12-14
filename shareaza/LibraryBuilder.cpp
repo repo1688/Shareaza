@@ -1,14 +1,12 @@
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "Settings.h"
-#include "AntiVirus.h"
 #include "SharedFile.h"
 #include "Library.h"
 #include "LibraryBuilder.h"
 #include "LibraryHistory.h"
 #include "HashDatabase.h"
 #include "Security.h"
-#include "ThumbCache.h"
 #include "Downloads.h"
 #include "Transfers.h"
 #include "XML.h"
@@ -452,9 +450,6 @@ void CLibraryBuilder::OnRun()
 
 					ExtractPluginMetadata( nIndex, m_sPath );
 
-					CThumbCache::Delete( m_sPath );
-					CThumbCache::Cache( m_sPath );
-
 					// Done
 					Remove( nIndex );
 				}
@@ -652,12 +647,10 @@ bool CLibraryBuilder::HashFile(LPCTSTR szPath, HANDLE hFile)
 	LibraryHistory.Add( szPath, pDownload );
 
 	
-	// Scan for viruses
-	if ( ! AntiVirus.Scan( pFile->GetPath() ) ||
 	// child pornography check
-		( Settings.Search.AdultFilter &&
+	if ( Settings.Search.AdultFilter &&
 		( AdultFilter.IsChildPornography( pFile->GetSearchName() ) ||
-		  AdultFilter.IsChildPornography( pFile->GetMetadataWords() ) ) ) )
+		  AdultFilter.IsChildPornography( pFile->GetMetadataWords() ) ) )
 	{
 		pFile->m_bVerify = TRI_FALSE;
 		pFile->SetShared( false );
@@ -1178,9 +1171,6 @@ bool CLibraryBuilder::RefreshMetadata(const CString& sPath)
 	}
 
 	bResult |= ExtractPluginMetadata( nIndex, sPath );
-
-	CThumbCache::Delete( sPath );
-	CThumbCache::Cache( sPath );
 
 	return bResult;
 }

@@ -557,26 +557,6 @@ BOOL CPlugins::OnEnqueueFile(LPCTSTR pszFile)
 	return FALSE;
 }
 
-BOOL CPlugins::OnChatMessage(LPCTSTR pszChatID, BOOL bOutgoing, LPCTSTR pszFrom, LPCTSTR pszTo, LPCTSTR pszMessage)
-{
-	for ( POSITION pos = GetIterator() ; pos ; )
-	{
-		CPlugin* pPlugin = GetNext( pos );
-
-		if ( pPlugin->m_pChat )
-		{
-			pPlugin->m_pChat->OnChatMessage(
-				CComBSTR( pszChatID ),
-				( bOutgoing ? VARIANT_TRUE : VARIANT_FALSE ),
-				CComBSTR( pszFrom ),
-				CComBSTR( pszTo ),
-				CComBSTR( pszMessage ) );
-		}
-	}
-
-	return TRUE;
-}
-
 BOOL CPlugins::OnNewFile(CLibraryFile* pFile)
 {
 	ILibraryFile* pIFile = (ILibraryFile*)pFile->GetInterface( IID_ILibraryFile );
@@ -649,8 +629,6 @@ BOOL CPlugin::Start()
 	hr = m_pPlugin->QueryInterface( IID_ICommandPlugin, (void**)&m_pCommand );
 	ASSERT( ! m_pExecute );
 	hr = m_pPlugin->QueryInterface( IID_IExecutePlugin, (void**)&m_pExecute );
-	ASSERT( ! m_pChat );
-	hr = m_pPlugin->QueryInterface( IID_IChatPlugin, (void**)&m_pChat );
 	ASSERT( ! m_pLibrary );
 	hr = m_pPlugin->QueryInterface( IID_ILibraryPlugin, (void**)&m_pLibrary );
 
@@ -662,13 +640,6 @@ void CPlugin::Stop()
 	__try
 	{
 		m_pLibrary.Release();
-	}
-	__except( EXCEPTION_EXECUTE_HANDLER )
-	{
-	}
-	__try
-	{
-		m_pChat.Release();
 	}
 	__except( EXCEPTION_EXECUTE_HANDLER )
 	{

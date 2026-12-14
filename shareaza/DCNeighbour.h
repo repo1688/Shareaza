@@ -1,9 +1,7 @@
 #pragma once
 
 #include "Neighbour.h"
-#include "ChatSession.h"
 
-class CChatSession;
 class CDCPacket;
 
 
@@ -16,19 +14,12 @@ public:
 	virtual BOOL	ConnectTo(const IN_ADDR* pAddress, WORD nPort, BOOL bAutomatic);
 	virtual BOOL	ConnectTo(const IN6_ADDR* pAddress, WORD nPort, BOOL bAutomatic);
 	virtual BOOL	Send(CPacket* pPacket, BOOL bRelease = TRUE, BOOL bBuffered = FALSE);
-	virtual DWORD	GetUserCount() const { return (DWORD)m_oUsers.GetCount(); }
 
 	// Process packets from input buffer
 	virtual BOOL	ProcessPackets(CBuffer* pInput);
 
 	// Send $ConnectToMe command
 	BOOL			ConnectToMe(const CString& sNick);
-
-	// Find user
-	CChatUser*		GetUser(const CString& sNick) const;
-
-	// Chat window was (re)opened
-	void			OnChatOpen(CChatSession* pSession);
 
 	CString			m_sNick;		// User nick on this hub
 	BOOL			m_bNickValid;	// User nick was accepted
@@ -37,10 +28,6 @@ public:
 	CStringList		m_oFeatures;	// Remote client supported features
 
 protected:
-	CChatUser::Map	m_oUsers;		// Hub user list
-
-	void			RemoveAllUsers();
-
 	virtual BOOL	OnConnected();
 	virtual void	OnDropped();
 	virtual BOOL	OnRead();
@@ -52,10 +39,6 @@ protected:
 	BOOL			OnPacket(CDCPacket* pPacket);
 	// Got ping
 	BOOL			OnPing();
-	// Got chat message
-	BOOL			OnChat(CDCPacket* pPacket);
-	// Got private chat message
-	BOOL			OnChatPrivate(CDCPacket* pPacket);
 	// Got search request
 	BOOL			OnQuery(CDCPacket* pPacket);
 	// Got $Lock command

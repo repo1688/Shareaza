@@ -65,7 +65,6 @@ public:
 	BOOL					m_bSeeking;
 	DWORD					m_nRunExCookie;
 
-	BOOL		m_bOpenChat;
 	BOOL		m_bCommentSent;
 
 	DWORD		m_nDirsWaiting;
@@ -85,7 +84,6 @@ public:
 	CString	GetSourceURL();
 	void	WritePartStatus(CEDPacket* pPacket, CDownload* pDownload);
 	BOOL	SeekNewDownload(CDownloadSource* pExcept = NULL);
-	inline  void OpenChat() { m_bOpenChat = TRUE; }
 	BOOL	SendCommentsPacket(int nRating, LPCTSTR pszComments);
 	void	SendPreviewRequest(CDownload* pDownload);
 
@@ -126,10 +124,6 @@ protected:
 	BOOL	OnSourceAnswer(CEDPacket* pPacket);
 	BOOL	OnRequestPreview(CEDPacket* pPacket);
 	BOOL	OnPreviewAnswer(CEDPacket* pPacket);
-// Chat
-	BOOL	OnChatMessage(CEDPacket* pPacket);
-	BOOL	OnCaptchaRequest(CEDPacket* pPacket);
-	BOOL	OnCaptchaResult(CEDPacket* pPacket);
 // Browse us
 	BOOL	OnAskSharedDirs(CEDPacket* pPacket);
 	BOOL	OnViewSharedDir(CEDPacket* pPacket);

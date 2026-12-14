@@ -14,7 +14,6 @@
 #include "QueryHashTable.h"
 #include "GGEP.h"
 #include "XML.h"
-#include "UIHost.h"
 
 
 #include "Download.h"
@@ -2039,16 +2038,6 @@ void CQuerySearch::PrepareCheck()
 
 void CQuerySearch::SearchHelp()
 {
-	static int nLastSearchHelp = 0;
-	switch ( ++nLastSearchHelp )
-	{
-	case 1:  GetUIHost()->ShowHelp( _T("SearchHelp.BadSearch1") );
-		break;
-	case 2:  GetUIHost()->ShowHelp( _T("SearchHelp.BadSearch2") );
-		break;
-	default: GetUIHost()->ShowHelp( _T("SearchHelp.BadSearch3") );
-		nLastSearchHelp = 0;
-	}
 }
 
 CString CQuerySearch::BuildRegExp(const CString& strPattern) const

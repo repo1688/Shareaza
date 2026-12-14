@@ -1,6 +1,5 @@
 #include "StdAfx.h"
 #include "Shareaza.h"
-#include "ChatCore.h"
 #include "DCClient.h"
 #include "DCClients.h"
 #include "DCNeighbour.h"
@@ -24,27 +23,10 @@ CDCNeighbour::CDCNeighbour()
 {
 	m_nMyAddress.S_un.S_addr = 0;
 	m_nNodeType = ntHub;
-
-	m_oUsers.InitHashTable( GetBestHashTableSize( 3000 ) );
 }
 
 CDCNeighbour::~CDCNeighbour()
 {
-	ChatCore.OnDropped( this );
-
-	RemoveAllUsers();
-}
-
-void CDCNeighbour::RemoveAllUsers()
-{
-	for ( POSITION pos = m_oUsers.GetStartPosition(); pos; )
-	{
-		CString sNick;
-		CChatUser* pUser;
-		m_oUsers.GetNextAssoc( pos, sNick, pUser );
-		delete pUser;
-	}
-	m_oUsers.RemoveAll();
 }
 
 BOOL CDCNeighbour::ConnectToMe(const CString& sNick)
@@ -75,25 +57,6 @@ BOOL CDCNeighbour::ConnectToMe(const CString& sNick)
 	}
 
 	return TRUE;
-}
-
-CChatUser* CDCNeighbour::GetUser(const CString& sNick) const
-{
-	CChatUser* pUser;
-	return m_oUsers.Lookup( sNick, pUser ) ? pUser : NULL;
-}
-
-void CDCNeighbour::OnChatOpen(CChatSession* pSession)
-{
-	// (Re)fill chat user list
-	for ( POSITION pos = m_oUsers.GetStartPosition(); pos ; )
-	{
-		CString sNick;
-		CChatUser* pUser;
-		m_oUsers.GetNextAssoc( pos, sNick, pUser );
-
-		pSession->AddUser( new CChatUser( *pUser ) );
-	}
 }
 
 BOOL CDCNeighbour::ConnectTo(const IN_ADDR* pAddress, WORD nPort, BOOL bAutomatic)
@@ -300,8 +263,6 @@ BOOL CDCNeighbour::OnConnected()
 
 void CDCNeighbour::OnDropped()
 {
-	RemoveAllUsers();
-
 	if ( m_nState == nrsConnecting )
 	{
 		Close( IDS_CONNECTION_REFUSED );
@@ -325,7 +286,8 @@ BOOL CDCNeighbour::OnPacket(CDCPacket* pPacket)
 	}
 	else if ( *pPacket->m_pBuffer == '<' )
 	{
-		return OnChat( pPacket );
+		// 聊天功能已移除：忽略聊天消息。
+		return TRUE;
 	}
 	else if ( *pPacket->m_pBuffer != '$' )
 	{
@@ -335,10 +297,6 @@ BOOL CDCNeighbour::OnPacket(CDCPacket* pPacket)
 	if ( pPacket->Compare( _P("$Search ") ) )
 	{
 		return OnQuery( pPacket );
-	}
-	else if ( pPacket->Compare( _P("$To: ") ) )
-	{
-		return OnChatPrivate( pPacket );
 	}
 	else if ( pPacket->Compare( _P("$HubTopic ") ) )
 	{
@@ -430,51 +388,6 @@ BOOL CDCNeighbour::OnPing()
 	// Ping
 	// |
 
-	return TRUE;
-}
-
-BOOL CDCNeighbour::OnChat(CDCPacket* pPacket)
-{
-	// Chat message
-	// <Nick> Message|
-
-	if ( LPCSTR szMessage = strchr( (LPCSTR)pPacket->m_pBuffer, '>' ) )
-	{
-		int nNickLen = (int)( szMessage - (LPCSTR)pPacket->m_pBuffer - 1 );
-		CString sNick( UTF8Decode( (LPCSTR)&pPacket->m_pBuffer[ 1 ], nNickLen ) );
-
-		if ( nNickLen > 0 && m_sNick != sNick )
-		{
-			ChatCore.OnMessage( this, pPacket );
-		}
-	}
-
-	return TRUE;
-}
-
-BOOL CDCNeighbour::OnChatPrivate(CDCPacket* pPacket)
-{
-	// Private chat message
-	// $To: my_nick From: nick$<nick> message|
-
-	int nChat = pPacket->Find( '$', 5 );
-	if ( nChat != -1 )
-	{
-		nChat++;
-		if ( pPacket->GetAt( nChat ) == '<' )
-		{
-			int nMessage = pPacket->Find( '>', nChat );
-			if ( nMessage != -1 )
-			{
-				// Cut off chat message and restore ending "|"
-				pPacket->Remove( nChat );
-
-				// TODO: Implement DC++ private chat - for now just show privates as regular chat
-
-				ChatCore.OnMessage( this, pPacket );
-			}
-		}
-	}
 	return TRUE;
 }
 
@@ -674,18 +587,12 @@ BOOL CDCNeighbour::OnHubName(CDCPacket *pPacket)
 		HostCache.DC.m_nCookie++;
 	}
 
-	ChatCore.OnMessage( this, pPacket );
-
 	return TRUE;
 }
 
-BOOL CDCNeighbour::OnHubTopic(CDCPacket* pPacket)
+BOOL CDCNeighbour::OnHubTopic(CDCPacket* /*pPacket*/)
 {
-	// Topic of hub
-	// $HubTopic topic|
-
-	ChatCore.OnMessage( this, pPacket );
-
+	// 聊天功能已移除：忽略 hub 主题。
 	return TRUE;
 }
 
@@ -699,124 +606,16 @@ BOOL CDCNeighbour::OnOpList(LPSTR /*szParams*/)
 	return TRUE;
 }
 
-BOOL CDCNeighbour::OnUserInfo(LPSTR szInfo)
+BOOL CDCNeighbour::OnUserInfo(LPSTR /*szInfo*/)
 {
-	// User info
-	// $MyINFO $ALL nick description<tag>$ $connection$e-mail$sharesize$|
-
-	if ( strncmp( szInfo, _P("$ALL ") ) == 0 )
-	{
-		LPSTR szNick = szInfo + 5;
-		if ( LPSTR szDescription = strchr( szNick, ' ' ) )
-		{
-			*szDescription++ = 0;
-
-			CString sNick( UTF8Decode( szNick ) );
-
-			CChatUser* pUser;
-			if ( ! m_oUsers.Lookup( sNick, pUser ) )
-			{
-				pUser = new CChatUser;
-				m_oUsers.SetAt( sNick, pUser );
-			}
-			pUser->m_bType = ( sNick == m_sNick ) ? cutMe : cutUser;
-			pUser->m_sNick = sNick;
-
-			if ( LPSTR szConnection = strchr( szDescription, '$' ) )
-			{
-				*szConnection++ = 0;
-
-				if ( LPSTR szVendor = strchr( szDescription, '<' ) )
-				{
-					if ( *(szConnection - 2) == '>' )
-					{
-						*szVendor++ = 0;
-						*(szConnection - 2) = 0;
-
-						CStringA sVersion;
-						if ( LPSTR szTags = strchr( szVendor, ' ' ) )
-						{
-							*szTags++ = 0;
-
-							for ( CStringA sTags( szTags ); ! sTags.IsEmpty(); )
-							{
-								CStringA sTag = sTags.SpanExcluding( "," );
-								sTags = sTags.Mid( sTag.GetLength() + 1 );
-								if ( sTag.IsEmpty() )
-									continue;
-								int nPos = sTag.Find( ':' );
-								if ( nPos > 0 )
-								{
-									CStringA sTagName = sTag.Left( nPos );
-									sTag = sTag.Mid( nPos + 1 );
-
-									if ( sTagName == "V" )
-									{
-										// Version
-
-										sVersion = sTag;
-									}
-									else if ( sTagName == "M" )
-									{
-										// Mode
-									}
-									else if ( sTagName == "H" )
-									{
-										// Hubs
-									}
-									else if ( sTagName == "S" )
-									{
-										// Slots
-									}
-								}
-							}
-						}
-
-						pUser->m_sUserAgent = UTF8Decode( szVendor );
-						if ( ! sVersion.IsEmpty() )
-							pUser->m_sUserAgent += _T(" ") + UTF8Decode( sVersion );
-					}
-				}
-			}
-
-			pUser->m_sDescription = UTF8Decode( szDescription );
-
-			if ( m_nNodeType == ntHub )
-			{
-				HostCache.DC.Add( &m_pHost.sin_addr, htons( m_pHost.sin_port ), 0, 0, 0, GetUserCount() );
-			}
-
-			// Notify chat window
-			ChatCore.OnAddUser( this, new CChatUser( *pUser ) );
-		}
-	}
+	// 聊天/用户列表功能已移除：忽略 $MyINFO。
 
 	return TRUE;
 }
 
-BOOL CDCNeighbour::OnQuit(LPSTR szNick)
+BOOL CDCNeighbour::OnQuit(LPSTR /*szNick*/)
 {
-	// User leave hub
-	// $Quit nick|
-
-	if ( szNick )
-	{
-		CString sNick = UTF8Decode( szNick );
-		CChatUser* pUser;
-		if ( m_oUsers.Lookup( sNick, pUser ) )
-		{
-			m_oUsers.RemoveKey( sNick );
-			delete pUser;
-		}
-
-		if ( m_nNodeType == ntHub )
-		{
-			HostCache.DC.Add( &m_pHost.sin_addr, htons( m_pHost.sin_port ), 0, 0, 0, GetUserCount() );
-		}
-
-		// Notify chat window
-		ChatCore.OnDeleteUser( this, new CString( sNick ) );
-	}
+	// 聊天/用户列表功能已移除：忽略 $Quit。
 
 	return TRUE;
 }

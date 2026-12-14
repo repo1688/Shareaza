@@ -3,7 +3,6 @@
 #include "Settings.h"
 #include "BTClient.h"
 #include "BTPacket.h"
-#include "UIHost.h"
 #include "DownloadGroups.h"
 #include "DownloadSource.h"
 #include "DownloadTransferBT.h"
@@ -175,14 +174,6 @@ void CDownloadWithTorrent::Serialize(CArchive& ar, int nVersion)
 			if ( sServingFileName.IsEmpty() )
 				sServingFileName = sPath;
 
-			auto_ptr< CUIProgress > pProgress( GetUIHost()->CreateProgressWindow(
-				LoadString( IDS_BT_UPDATE_TITLE ),
-				LoadString( IDS_BT_UPDATE_CONVERTING ),
-				m_sName,
-				(int)( m_pTorrent.m_nSize / 1024ull ),
-				sServingFileName,
-				(int)( m_pTorrent.m_nSize / 1024ull ) ) );
-
 			// Close old files
 			ClearFile();
 
@@ -225,19 +216,6 @@ void CDownloadWithTorrent::Serialize(CArchive& ar, int nVersion)
 						break;
 					nLength -= nBuffer;
 					nTotal += nBuffer;
-
-					CString strText;
-					strText.Format( _T("%s %s %s"),
-						(LPCTSTR)Settings.SmartVolume( nTotal, KiloBytes ),
-						(LPCTSTR)LoadString( IDS_GENERAL_OF ),
-						(LPCTSTR)Settings.SmartVolume( m_pTorrent.m_nSize, KiloBytes ) );
-					if ( pProgress.get() )
-					{
-						pProgress->SetSubActionText( strText );
-						pProgress->StepSubEvent( (int)( nBuffer / 1024ul ) );
-						pProgress->SetEventPos( (int)( nTotal / 1024ull ) );
-						pProgress->UpdateDisplay();
-					}
 
 					Sleep( 50 );
 				}

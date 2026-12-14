@@ -2,7 +2,6 @@
 #include "Shareaza.h"
 #include "Settings.h"
 #include "Application.h"
-#include "CoolInterface.h"
 #include "Library.h"
 #include "Plugins.h"
 #include "ImageServices.h"
@@ -256,9 +255,10 @@ STDMETHODIMP CApplication::XUserInterface::RegisterCommand(BSTR bsName, HICON hI
 {
 	METHOD_PROLOGUE( CApplication, UserInterface )
 	if ( pnCommandID == NULL ) return E_INVALIDARG;
+	UNREFERENCED_PARAMETER( bsName );
+	UNREFERENCED_PARAMETER( hIcon );
+
 	*pnCommandID = Plugins.GetCommandID();
-	if ( bsName != NULL ) CoolInterface.NameCommand( *pnCommandID, CString( bsName ) );
-	if ( hIcon ) CoolInterface.AddIcon( *pnCommandID, hIcon );
 	return S_OK;
 }
 
@@ -319,7 +319,9 @@ STDMETHODIMP CApplication::XUserInterface::NameToID(BSTR bsName, UINT* pnCommand
 {
 	METHOD_PROLOGUE( CApplication, UserInterface )
 	if ( pnCommandID == NULL ) return E_INVALIDARG;
-	*pnCommandID = CoolInterface.NameToID( CString( bsName ) );
+	UNREFERENCED_PARAMETER( bsName );
+
+	*pnCommandID = 0;
 	return S_OK;
 }
 

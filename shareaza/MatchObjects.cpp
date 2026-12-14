@@ -10,7 +10,6 @@
 #include "SchemaCache.h"
 #include "Security.h"
 #include "ShellIcons.h"
-#include "CoolInterface.h"
 #include "MetaList.h"
 #include "VendorCache.h"
 #include "Downloads.h"
@@ -2309,12 +2308,12 @@ void CMatchFile::GetStatusTip( CString& sStatus, COLORREF& crStatus)
 			if ( pExisting->IsAvailable() )
 			{
 				LoadString( sStatus, IDS_TIP_EXISTS_LIBRARY );
-				crStatus = CoolInterface.m_crTextStatus ;
+				crStatus = RGB( 0, 128, 0 ) ;
 			}
 			else
 			{
 				LoadString( sStatus, IDS_TIP_EXISTS_DELETED );
-				crStatus = CoolInterface.m_crTextAlert ;
+				crStatus = RGB( 255, 0, 0 ) ;
 
 				if ( pExisting->m_sComments.GetLength() )
 				{
@@ -2344,12 +2343,12 @@ void CMatchFile::GetStatusTip( CString& sStatus, COLORREF& crStatus)
 	else if ( m_bDownload || ( m_pBest && m_pBest->m_bDownload ) )
 	{
 		LoadString( sStatus, IDS_TIP_EXISTS_DOWNLOAD );
-		crStatus = CoolInterface.m_crSearchQueued ;
+		crStatus = RGB( 0, 0, 255 ) ;
 	}
 	else if ( ( m_pBest && m_pBest->m_bBogus ) || ! m_bOneValid )
 	{
 		LoadString( sStatus, IDS_TIP_BOGUS );
-		crStatus = CoolInterface.m_crTextAlert ;
+		crStatus = RGB( 255, 0, 0 ) ;
 	}
 }
 

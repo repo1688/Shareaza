@@ -1,7 +1,6 @@
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "BTPacket.h"
-#include "ChatCore.h"
 #include "CrawlSession.h"
 #include "Datagrams.h"
 #include "DiscoveryServices.h"
@@ -24,7 +23,6 @@
 #include "SearchManager.h"
 #include "Statistics.h"
 #include "Transfers.h"
-#include "UIHost.h"
 
 #include "MiniUPnP.h"		// UPnP tier 0 - MiniUPnPc library
 #include "UPnPNAT.h"		// UPnP tier 1 - Windows modern
@@ -1627,11 +1625,7 @@ BOOL CNetwork::OnPush(const Hashes::Guid& oGUID, CConnection* pConnection)
 	if ( Downloads.OnPush( oGUID, pConnection ) )
 		return TRUE;
 
-	if ( ChatCore.OnPush( oGUID, pConnection ) )
-		return TRUE;
-
-	// 界面窗口的推送分发（浏览主机等）走界面回调边界
-	return GetUIHost()->OnPush( oGUID, pConnection );
+	return FALSE;
 }
 
 void CNetwork::OnQuerySearch(CLocalSearch* pSearch)
@@ -1779,8 +1773,6 @@ bool CNetwork::ProcessQueryHits(CNetwork::CJob& oJob)
 		break;
 
 	case 2:
-		// 把命中交给仍存在的搜索窗口（界面回调边界）
-		GetUIHost()->OnQueryHits( pHits );
 		oJob.Next();
 		break;
 	}

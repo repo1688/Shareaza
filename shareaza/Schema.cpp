@@ -5,7 +5,6 @@
 #include "SchemaMember.h"
 #include "SchemaChild.h"
 #include "ShellIcons.h"
-#include "CoolInterface.h"
 
 #define ID_SCHEMA_MENU_MIN	35000
 #include "XML.h"
@@ -161,7 +160,6 @@ BOOL CSchema::Load(LPCTSTR pszFile)
 	m_sIcon += _T("XP.ico");
 
 	//LoadIcon() causes bad registry reads
-	//CCoolInterface::IsNewWindows() caused several reapeat ones.
 	if ( theApp.m_bIsWin2000 || ! LoadIcon() )
 	{
 		m_sIcon = m_sIcon.Left( m_sIcon.GetLength() - 6 );

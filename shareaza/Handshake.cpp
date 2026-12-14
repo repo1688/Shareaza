@@ -4,7 +4,6 @@
 #include "BTClients.h"
 #include "BTPacket.h"
 #include "Buffer.h"
-#include "ChatCore.h"
 #include "DCClients.h"
 #include "DCPacket.h"
 #include "EDClients.h"
@@ -16,7 +15,6 @@
 #include "Network.h"
 #include "UploadTransfer.h"
 #include "Uploads.h"
-#include "ChatSession.h"
 
 //////////////////////////////////////////////////////////////////////
 // CHandshake construction
@@ -263,10 +261,6 @@ BOOL CHandshake::OnRead()
 	{
 		// Gnutella handshake
 		return Neighbours.OnAccept( this );
-	}
-	else if ( StartsWith( _P("CHAT") ) )
-	{
-		return ChatCore.OnAccept( this );
 	}
 
 	// Record this handshake line as an application message

@@ -10,10 +10,8 @@
 #include "DownloadGroups.h"
 #include "Downloads.h"
 #include "EDClients.h"
-#include "FileExecutor.h"
 #include "GProfile.h"
 #include "HostCache.h"
-#include "IEProtocol.h"
 #include "Library.h"
 #include "LibraryBuilder.h"
 #include "Neighbours.h"
@@ -30,7 +28,6 @@
 #include "SharedFile.h"
 #include "ShellIcons.h"
 #include "SQLite.h"
-#include "ThumbCache.h"
 #include "Transfers.h"
 #include "UploadQueues.h"
 #include "Uploads.h"
@@ -449,8 +446,6 @@ BOOL CShareazaApp::InitInstance()
 
 	ShowStartupText();
 
-	IEProtocol.Create();
-
 #if ! RELEASE_BUILD
 #endif // RELEASE_BUILD
 
@@ -472,7 +467,6 @@ BOOL CShareazaApp::InitInstance()
 		}
 	SplashStep( L"Database" );
 		PurgeDeletes();
-		CThumbCache::InitDatabase();
 	SplashStep( L"Shell Icons" );
 		ShellIcons.Clear();
 	SplashStep( L"Metadata Schemas" );
@@ -609,7 +603,6 @@ int CShareazaApp::ExitInstance()
 		SplashStep();
 	}
 
-	IEProtocol.Close();
 	Plugins.Clear();
 	SchemaCache.Clear();
 
@@ -1452,23 +1445,7 @@ BOOL CShareazaApp::InternalURI(LPCTSTR pszURI)
 
 	CString strURI( pszURI );
 
-	if ( strURI.Find( _T("raza:launch:") ) == 0 )
-	{
-		DWORD nIndex = 0;
-		_stscanf( (LPCTSTR)strURI + 12, _T("%lu"), &nIndex );
-
-		CSingleLock oLock( &Library.m_pSection, TRUE );
-		if ( CLibraryFile* pFile = Library.LookupFile( nIndex ) )
-		{
-			if ( pFile->IsAvailable() )
-			{
-				CString strPath = pFile->GetPath();
-				oLock.Unlock();
-				CFileExecutor::Execute( strPath );
-			}
-		}
-	}
-	else if (	strURI.Find( _T("http://") ) == 0 ||
+	if (	strURI.Find( _T("http://") ) == 0 ||
 				strURI.Find( _T("https://") ) == 0 ||
 				strURI.Find( _T("ftp://") ) == 0 ||
 				strURI.Find( _T("mailto:") ) == 0 ||
@@ -2808,20 +2785,10 @@ BOOL SaveIcon(HICON hIcon, CBuffer& oBuffer, int colors)
 
 bool MarkFileAsDownload(const CString& sFilename)
 {
-	LPCTSTR pszExt = PathFindExtension( (LPCTSTR)sFilename );
-	if ( !pszExt )
-		return false;
-
 	bool bSuccess = false;
 
 	if ( Settings.Library.MarkFileAsDownload )
 	{
-		// TODO: pFile->m_bVerify and IDS_LIBRARY_VERIFY_FIX warning features could be merged
-		// with this function, because they resemble the security warning.
-		// Should raza unblock files from the application without forcing user to do that manually?
-		if ( CFileExecutor::IsSafeExecute( pszExt ) )
-			return false;
-
 		// Temporary clear R/O attribute
 		BOOL bChanged = FALSE;
 		DWORD dwOrigAttr = GetFileAttributes( CString( _T("\\\\?\\") ) + sFilename );

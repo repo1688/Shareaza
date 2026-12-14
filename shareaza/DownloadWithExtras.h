@@ -40,8 +40,6 @@ protected:
 // Attributes
 private:
 	CList< CString >		m_pPreviews;
-	CWnd*					m_pMonitorWnd;
-	CWnd*					m_pPreviewWnd;
 
 protected:
 	CDownloadReview*	m_pReviewFirst;

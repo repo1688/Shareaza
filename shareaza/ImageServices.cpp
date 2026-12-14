@@ -3,7 +3,6 @@
 #include "Plugins.h"
 #include "ImageServices.h"
 #include "ImageFile.h"
-#include "ThumbCache.h"
 #include "Library.h"
 #include "LibraryMaps.h"
 #include "BTInfo.h"
@@ -118,7 +117,7 @@ BOOL CImageServices::LoadFromFile(CImageFile* pFile, LPCTSTR szFilename, BOOL bS
 					
 					delete pFound;
 
-					return CThumbCache::Cache( sPath, pFile );
+					return pFile->LoadFromFile( sPath );
 				}
 
 				delete pFound;

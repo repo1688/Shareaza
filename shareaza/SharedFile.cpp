@@ -16,9 +16,7 @@
 #include "Download.h"
 #include "Downloads.h"
 #include "ShareazaURL.h"
-#include "FileExecutor.h"
 #include "Buffer.h"
-#include "ThumbCache.h"
 
 #include "XML.h"
 #include "XMLCOM.h"
@@ -1237,8 +1235,6 @@ void CLibraryFile::OnDelete(BOOL bDeleteGhost, TRISTATE bCreateGhost)
 {
 	if ( m_pFolder )
 	{
-		CThumbCache::Delete( GetPath() );
-
 		if ( bCreateGhost == TRI_TRUE )
 		{
 			if ( ! IsRated() )
@@ -1725,13 +1721,15 @@ STDMETHODIMP CLibraryFile::XLibraryFile::put_Metadata(ISXMLElement FAR* pXML)
 STDMETHODIMP CLibraryFile::XLibraryFile::Execute()
 {
 	METHOD_PROLOGUE( CLibraryFile, LibraryFile )
-	return CFileExecutor::Execute( pThis->GetPath() ) ? S_OK : E_FAIL;
+	UNREFERENCED_PARAMETER( pThis );
+	return E_NOTIMPL;
 }
 
 STDMETHODIMP CLibraryFile::XLibraryFile::SmartExecute()
 {
 	METHOD_PROLOGUE( CLibraryFile, LibraryFile )
-	return CFileExecutor::Execute( pThis->GetPath() ) ? S_OK : E_FAIL;
+	UNREFERENCED_PARAMETER( pThis );
+	return E_NOTIMPL;
 }
 
 STDMETHODIMP CLibraryFile::XLibraryFile::Delete()

@@ -59,35 +59,6 @@ CDCClient::~CDCClient()
 
 CString CDCClient::GetUserAgent()
 {
-	if ( ! m_sUserAgent.IsEmpty() )
-		return m_sUserAgent;
-
-	CSingleLock oLock( &Network.m_pSection, TRUE );
-
-	CDCNeighbour* pDCNeighbour = NULL;
-
-	// Get existing hub by address
-	if ( CNeighbour* pNeighbour = Neighbours.Get( m_pServer.sin_addr ) )
-	{
-		if ( pNeighbour->m_nProtocol == PROTOCOL_DC )
-		{
-			pDCNeighbour = static_cast< CDCNeighbour* >( pNeighbour );
-		}
-	}
-
-	// Get existing hub by user name
-	if ( ! pDCNeighbour )
-		pDCNeighbour = DCClients.GetHub( m_sRemoteNick );
-
-	if ( pDCNeighbour )
-	{
-		if ( CChatUser* pUser = pDCNeighbour->GetUser( m_sRemoteNick ) )
-		{
-			m_sUserAgent = pUser->m_sUserAgent;
-			m_bClientExtended = VendorCache.IsExtended( m_sUserAgent );
-		}
-	}
-
 	return m_sUserAgent.IsEmpty() ? protocolNames[ m_nProtocol ] : (LPCTSTR)m_sUserAgent;
 }
 
@@ -176,11 +147,6 @@ BOOL CDCClient::Connect()
 
 	if ( pDCNeighbour )
 	{
-		if ( CChatUser* pUser = pDCNeighbour->GetUser( m_sRemoteNick ) )
-		{
-			m_sUserAgent = pUser->m_sUserAgent;
-			m_bClientExtended = VendorCache.IsExtended( m_sUserAgent );
-		}
 		return pDCNeighbour->ConnectToMe( m_sRemoteNick );
 	}
 

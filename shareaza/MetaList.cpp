@@ -1,6 +1,5 @@
 #include "StdAfx.h"
 #include "Shareaza.h"
-#include "CoolInterface.h"
 #include "MetaList.h"
 #include "Schema.h"
 #include "SchemaMember.h"
@@ -334,7 +333,7 @@ int CMetaList::Layout(CDC* pDC, int nWidth)
 
 	m_nHeight = 0;
 
-	CFont* pOld = (CFont*)pDC->SelectObject( &CoolInterface.m_fntNormal );
+	CFont* pOld = (CFont*)pDC->SelectObject( CFont::FromHandle( (HFONT)::GetStockObject( DEFAULT_GUI_FONT ) ) );
 
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
@@ -416,7 +415,7 @@ void CMetaList::Paint(CDC* pDC, const CRect* prcArea)
 	if ( m_bMusicBrainz )
 	{
 		pDC->FillSolidRect( rcWork.left, rcWork.top, rcWork.Width(), MUSICBRAINZ_HEIGHT + 4,
-			CoolInterface.m_crWindow );
+			::GetSysColor( COLOR_WINDOW ) );
 
 		CDC dcMem;
 		dcMem.CreateCompatibleDC( pDC );
@@ -436,7 +435,7 @@ void CMetaList::Paint(CDC* pDC, const CRect* prcArea)
 
 	for ( int nRow = 0 ; pos ; nRow++ )
 	{
-		pDC->SetBkColor( CoolInterface.m_crWindow );
+		pDC->SetBkColor( ::GetSysColor( COLOR_WINDOW ) );
 		int nHeight = 0;
 
 		for ( int nColumn = 0 ; nColumn < 2 && pos ; nColumn++ )
@@ -464,8 +463,8 @@ void CMetaList::Paint(CDC* pDC, const CRect* prcArea)
 			CRect rcKey( rcValue.left, rcValue.top, rcValue.left + METAPANEL_KEY_WIDTH, rcValue.bottom );
 			rcValue.left = rcKey.right;
 
-			pDC->SetTextColor( CoolInterface.m_crText );
-			pDC->SelectObject( &CoolInterface.m_fntBold );
+			pDC->SetTextColor( ::GetSysColor( COLOR_WINDOWTEXT ) );
+			pDC->SelectObject( CFont::FromHandle( (HFONT)::GetStockObject( DEFAULT_GUI_FONT ) ) );
 
 			CString strKey( pItem->m_sKey );
 			strKey.TrimRight( L" \x00A0" );
@@ -473,19 +472,19 @@ void CMetaList::Paint(CDC* pDC, const CRect* prcArea)
 
 			if ( pItem->m_bLink )
 			{
-				pDC->SetTextColor( CoolInterface.m_crTextLink );
-				pDC->SelectObject( &CoolInterface.m_fntUnder );
+				pDC->SetTextColor( RGB( 0, 0, 255 ) );
+				pDC->SelectObject( CFont::FromHandle( (HFONT)::GetStockObject( DEFAULT_GUI_FONT ) ) );
 			}
 			else
 			{
-				pDC->SelectObject( &CoolInterface.m_fntNormal );
+				pDC->SelectObject( CFont::FromHandle( (HFONT)::GetStockObject( DEFAULT_GUI_FONT ) ) );
 			}
 
 			if ( pItem->m_bFullWidth == 2 )
 			{
 				CRect rcText( &rcValue );
 				rcText.DeflateRect( 3, 2 );
-				pDC->FillSolidRect( &rcValue, CoolInterface.m_crWindow );
+				pDC->FillSolidRect( &rcValue, ::GetSysColor( COLOR_WINDOW ) );
 				pDC->DrawText( pItem->GetDisplayValue(), -1, &rcText, DT_WORDBREAK | DT_LEFT | dwFlags );
 				pItem->CopyRect( &rcValue );
 			}

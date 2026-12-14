@@ -6,7 +6,6 @@
 #include "AlbumFolder.h"
 #include "Application.h"
 #include "CollectionFile.h"
-#include "UIHost.h"
 #include "GProfile.h"
 #include "Settings.h"
 #include "Library.h"
@@ -257,8 +256,7 @@ bool CLibraryFolders::AddSharedFolder(CListCtrl& oList)
 	// Check if path is valid
 	if ( ! IsShareable( strPath ) )
 	{
-		GetUIHost()->ShowHelp( _T( "ShareHelp.BadShare" ) );
-		return false;
+			return false;
 	}
 
 	// Check if path is already shared

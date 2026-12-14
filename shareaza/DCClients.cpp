@@ -133,20 +133,18 @@ CDCClient* CDCClients::GetClient(const CString& sNick) const
 	return NULL;
 }
 
-CDCNeighbour* CDCClients::GetHub(const CString& sNick) const
+CDCNeighbour* CDCClients::GetHub(const CString& /*sNick*/) const
 {
 	ASSUME_LOCK( Network.m_pSection );
 
+	// 聊天/用户列表功能已移除：无法按昵称匹配 Hub，返回第一个 DC Hub。
 	for ( POSITION pos = Neighbours.GetIterator(); pos; )
 	{
 		CNeighbour* pNeighbour = Neighbours.GetNext( pos );
 
 		if ( pNeighbour->m_nProtocol == PROTOCOL_DC )
 		{
-			if ( static_cast< CDCNeighbour*>( pNeighbour )->GetUser( sNick ) )
-			{
-				return static_cast< CDCNeighbour*>( pNeighbour );
-			}
+			return static_cast< CDCNeighbour*>( pNeighbour );
 		}
 	}
 	return NULL;

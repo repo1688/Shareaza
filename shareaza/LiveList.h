@@ -2,7 +2,6 @@
 
 class CLiveItem;
 class CLiveList;
-class CLiveListCtrl;
 
 
 class CLiveItem : public CObject
@@ -42,7 +41,6 @@ protected:
 	CArray< CString >	m_pColumn;		// Text for each column
 
 	friend class CLiveList;
-	friend class CLiveListCtrl;
 };
 
 typedef CLiveItem* CLiveItemPtr;
@@ -134,40 +132,4 @@ typedef struct tagLVHITTESTINFOEX
 #endif
 
 
-class CLiveListCtrl : public CListCtrl
-{
-	DECLARE_DYNAMIC(CLiveListCtrl)
 
-public:
-	CLiveListCtrl();
-	virtual ~CLiveListCtrl();
-
-	virtual BOOL Create(DWORD dwStyle, const RECT& rect, CWnd* pParentWnd, UINT nID,
-		int nColumns );
-
-	CLiveItemPtr Add(DWORD_PTR nParam);
-	CLiveItemPtr Add(LPVOID pParam);	
-	void Apply();
-	void Sort(int nColumn = -1);
-	void ClearSelection();
-
-	DWORD_PTR GetItemData(int nItem) const;
-	UINT GetItemOverlayMask(int nItem) const;
-
-protected:
-	typedef std::map< DWORD_PTR, CLiveItemPtr >		CLiveMap;
-	typedef std::pair< DWORD_PTR, CLiveItemPtr >	CLiveMapPair;
-	typedef std::vector< CLiveItemPtr >				CLiveIndex;
-
-	int					m_nColumns;
-	CLiveMap			m_pItems;
-	CLiveIndex			m_pIndex;
-
-	afx_msg void OnLvnGetdispinfoW(NMHDR *pNMHDR, LRESULT *pResult);
-	afx_msg void OnLvnGetdispinfoA(NMHDR *pNMHDR, LRESULT *pResult);
-	afx_msg void OnLvnOdfinditemW(NMHDR *pNMHDR, LRESULT *pResult);
-	afx_msg void OnLvnOdfinditemA(NMHDR *pNMHDR, LRESULT *pResult);
-	afx_msg void OnLvnOdcachehint(NMHDR *pNMHDR, LRESULT *pResult);
-
-	DECLARE_MESSAGE_MAP()
-};

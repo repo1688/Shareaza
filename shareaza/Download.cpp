@@ -7,7 +7,6 @@
 #include "DownloadTask.h"
 #include "DownloadTransfer.h"
 #include "Downloads.h"
-#include "FileExecutor.h"
 #include "FragmentedFile.h"
 #include "Library.h"
 #include "LibraryBuilder.h"
@@ -1144,79 +1143,20 @@ void CDownload::ForceComplete()
 
 BOOL CDownload::Launch(int nIndex, CSingleLock* pLock, BOOL bForceOriginal)
 {
-	if ( nIndex < 0 )
-		nIndex = SelectFile( pLock );
-	if ( nIndex < 0 || ! Downloads.Check( this ) )
-		return FALSE;
+	UNREFERENCED_PARAMETER( nIndex );
+	UNREFERENCED_PARAMETER( pLock );
+	UNREFERENCED_PARAMETER( bForceOriginal );
 
-	BOOL bResult = TRUE;
-	CString strPath = GetPath( nIndex );
-	CString strName = GetName( nIndex );
-	CString strExt = strName.Mid( strName.ReverseFind( '.' ) );
-	if ( IsCompleted() )
-	{
-		// Run complete file
-		if ( pLock ) pLock->Unlock();
-
-		bResult = CFileExecutor::Execute( strPath, strExt );
-
-		if ( pLock ) pLock->Lock();
-	}
-	else if ( CanPreview( nIndex ) )
-	{
-		if ( ! bForceOriginal  )
-		{
-			// Previewing...
-			if ( pLock ) pLock->Unlock();
-
-			TRISTATE bSafe = CFileExecutor::IsSafeExecute( strExt, strName );
-
-			if ( pLock ) pLock->Lock();
-
-			if ( bSafe == TRI_UNKNOWN )
-				return FALSE;
-			else if ( bSafe == TRI_FALSE )
-				return TRUE;
-
-			if ( ! Downloads.Check( this ) )
-				return TRUE;
-
-			if ( PreviewFile( nIndex, pLock ) )
-				return TRUE;
-		}
-
-		// Run file as is
-		if ( pLock ) pLock->Unlock();
-
-		bResult = CFileExecutor::Execute( strPath, strExt );
-
-		if ( pLock ) pLock->Lock();
-	}
-
-	return bResult;
+	// 外部程序集成已移除：不再启动已下载文件。
+	return FALSE;
 }
 
 BOOL CDownload::Enqueue(int nIndex, CSingleLock* pLock)
 {
-	if ( nIndex < 0 )
-		nIndex = SelectFile( pLock );
-	if ( nIndex < 0 || ! Downloads.Check( this ) )
-		return TRUE;
+	UNREFERENCED_PARAMETER( nIndex );
+	UNREFERENCED_PARAMETER( pLock );
 
-	BOOL bResult = TRUE;
-	CString strPath = GetPath( nIndex );
-	CString strName = GetName( nIndex );
-	CString strExt = strName.Mid( strName.ReverseFind( '.' ) );
-	if ( IsStarted() )
-	{
-		if ( pLock ) pLock->Unlock();
-
-		bResult = CFileExecutor::Enqueue( strPath, strExt );
-
-		if ( pLock ) pLock->Lock();
-	}
-
-	return bResult;
+	return TRUE;
 }
 
 bool CDownload::Resize(QWORD nNewSize)

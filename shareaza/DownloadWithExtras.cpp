@@ -3,7 +3,6 @@
 #include "Settings.h"
 #include "Transfers.h"
 #include "DownloadWithExtras.h"
-#include "UIHost.h"
 #include "Plugins.h"
 
 
@@ -11,10 +10,7 @@
 // CDownloadWithExtras construction
 
 CDownloadWithExtras::CDownloadWithExtras() :
-	m_pMonitorWnd			( NULL )
-,	m_pPreviewWnd			( NULL )
-
-,	m_pReviewFirst			( NULL )
+	m_pReviewFirst			( NULL )
 ,	m_pReviewLast			( NULL )
 ,	m_nReviewCount			( 0 )
 
@@ -36,13 +32,9 @@ BOOL CDownloadWithExtras::PreviewFile(DWORD nIndex, CSingleLock* /* pLock */)
 {
 	DeletePreviews();
 
-	if ( ! CanPreview( nIndex ) )
-		return FALSE;
+	UNREFERENCED_PARAMETER( nIndex );
 
-	ASSERT( m_pPreviewWnd == NULL );
-	m_pPreviewWnd = GetUIHost()->CreatePreviewWindow( this, nIndex );
-
-	return ( m_pPreviewWnd != NULL );
+	return FALSE;
 }
 
 BOOL CDownloadWithExtras::GotPreview() const
@@ -52,12 +44,12 @@ BOOL CDownloadWithExtras::GotPreview() const
 
 BOOL CDownloadWithExtras::IsPreviewVisible() const
 {
-	return ( m_pPreviewWnd != NULL );
+	return FALSE;
 }
 
 BOOL CDownloadWithExtras::CanPreview(DWORD nIndex)
 {
-	return ( m_pPreviewWnd == NULL ) && ! IsTasking() && GetCompleted( nIndex );
+	return ! IsTasking() && GetCompleted( nIndex );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -302,16 +294,11 @@ int CDownloadWithExtras::GetReviewAverage() const
 void CDownloadWithExtras::ShowMonitor()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
-
-	if ( ! IsMonitorVisible() )
-	{
-		m_pMonitorWnd = GetUIHost()->CreateDownloadMonitor( (CDownload*)this );
-	}
 }
 
 BOOL CDownloadWithExtras::IsMonitorVisible() const
 {
-	return m_pMonitorWnd && IsWindow( m_pMonitorWnd->GetSafeHwnd() );
+	return FALSE;
 }
 
 //////////////////////////////////////////////////////////////////////

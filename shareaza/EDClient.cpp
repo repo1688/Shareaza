@@ -20,10 +20,7 @@
 #include "DownloadTransferED2K.h"
 #include "UploadTransferED2K.h"
 #include "ImageFile.h"
-#include "ThumbCache.h"
-#include "UIHost.h"
 
-#include "ChatCore.h"
 #include "VendorCache.h"
 #include "QueryHit.h"
 #include "Security.h"
@@ -76,7 +73,6 @@ CEDClient::CEDClient()
 ,	m_bCallbackRequested	( false )
 ,	m_bSeeking				( FALSE )
 ,	m_nRunExCookie			( 0ull )
-,	m_bOpenChat				( FALSE )
 ,	m_bCommentSent			( FALSE )
 ,	m_nDirsWaiting			( 0ul )
 {
@@ -232,8 +228,7 @@ void CEDClient::Merge(CEDClient* pClient)
 		pClient->m_pUploadTransfer = NULL;
 	}
 
-	// Make sure chat/comments values are carried over
-	if ( ! m_bOpenChat )		m_bOpenChat = pClient->m_bOpenChat;
+	// Make sure comments values are carried over
 	if ( ! m_bCommentSent )		m_bCommentSent = pClient->m_bCommentSent;
 
 	CopyCapabilities( pClient );
@@ -412,13 +407,7 @@ BOOL CEDClient::OnRun()
 	}
 	else
 	{
-		if ( m_bOpenChat )
-		{
-			// Open a chat window.
-			ChatCore.OnMessage( this );
-			m_bOpenChat = FALSE;
-		}
-		else if ( tNow - m_mInput.tLast > Settings.Connection.TimeoutTraffic &&
+		if ( tNow - m_mInput.tLast > Settings.Connection.TimeoutTraffic &&
 			 tNow - m_mOutput.tLast > Settings.Connection.TimeoutTraffic )
 		{
 			// Don't time out downloading clients.
@@ -459,14 +448,6 @@ void CEDClient::OnRunEx(DWORD tNow)
 				return;
 		}
 
-		// A chat request was sent
-		if ( m_bOpenChat )
-		{
-			// We might be waiting for a push reply, give it a little time
-			if ( tNow < m_tConnected + Settings.Connection.TimeoutHandshake  )
-				return;
-		}
-
 		// This client has no valid connections and should be removed.
 		Remove();
 	}
@@ -499,7 +480,6 @@ void CEDClient::NotifyDropped()
 	if ( m_pDownloadTransfer != NULL ) m_pDownloadTransfer->OnDropped();
 	if ( m_pUploadTransfer != NULL ) m_pUploadTransfer->OnDropped();
 	if ( CHostBrowser* pBrowser = GetBrowser() ) pBrowser->OnDropped();
-	ChatCore.OnDropped( this );
 	m_bSeeking = FALSE;
 }
 
@@ -577,7 +557,7 @@ BOOL CEDClient::OnLoggedIn()
 
 CHostBrowser* CEDClient::GetBrowser() const
 {
-	return GetUIHost()->FindHostBrowser( m_oGUID, m_pHost );
+	return NULL;
 }
 
 CDownloadSource* CEDClient::GetSource() const
@@ -648,10 +628,6 @@ BOOL CEDClient::OnPacket(CEDPacket* pPacket)
 			if ( m_pDownloadTransfer != NULL ) m_pDownloadTransfer->OnSendingPart( pPacket );
 			return TRUE;
 
-		// Chat
-		case ED2K_C2C_MESSAGE:
-			return OnChatMessage( pPacket );
-
 		// Browse us
 		case ED2K_C2C_ASKSHAREDDIRS:
 			return OnAskSharedDirs( pPacket );
@@ -708,12 +684,6 @@ BOOL CEDClient::OnPacket(CEDPacket* pPacket)
 		case ED2K_C2C_COMPRESSEDPART_I64:
 			if ( m_pDownloadTransfer != NULL ) m_pDownloadTransfer->OnCompressedPart64( pPacket );
 			return TRUE;
-
-		// Chat
-		case ED2K_C2C_CHATCAPTCHAREQ:
-			return OnCaptchaRequest( pPacket );
-		case ED2K_C2C_CHATCAPTCHARES:
-			return OnCaptchaResult( pPacket );
 		}
 	}
 
@@ -1572,104 +1542,6 @@ BOOL CEDClient::OnQueueRequest(CEDPacket* /*pPacket*/)
 }
 
 //////////////////////////////////////////////////////////////////////
-// CEDClient Message handler
-
-BOOL CEDClient::OnChatMessage(CEDPacket* pPacket)
-{
-	// Check packet has message length
-	if ( pPacket->GetRemaining() < 3 )
-	{
-		theApp.Message( MSG_ERROR, _T("Empty message packet received from %s"), (LPCTSTR)m_sAddress );
-		return TRUE;
-	}
-
-	// Read message length
-	DWORD nMessageLength = pPacket->ReadShortLE();
-
-	// Validate message length
-	if ( nMessageLength < 1 ||
-		 nMessageLength > ED2K_MESSAGE_MAX ||
-		 nMessageLength != pPacket->GetRemaining() )
-	{
-		theApp.Message( MSG_ERROR, _T("Invalid message packet received from %s"), (LPCTSTR)m_sAddress );
-		return TRUE;
-	}
-
-	// Read in message
-	CString sMessage;
-	if ( m_bEmUnicode )
-		sMessage = pPacket->ReadStringUTF8( nMessageLength );
-	else
-		sMessage = pPacket->ReadStringASCII( nMessageLength );
-
-	// Check the message is not spam
-	if ( MessageFilter.IsED2KSpam( sMessage ) )
-	{
-		// Block L33cher mods
-		if ( m_pDownloadTransfer == NULL )
-			Security.Ban( &m_pHost.sin_addr, banSession, FALSE );
-		// Don't display message
-		return TRUE;
-	}
-
-	if ( MessageFilter.IsFiltered( sMessage ) )
-		// General spam filter (if enabled)
-		return TRUE;
-
-	ChatCore.OnMessage( this, pPacket );
-
-	return TRUE;
-}
-
-BOOL CEDClient::OnCaptchaRequest(CEDPacket* pPacket)
-{
-	// Check packet has message length
-	if ( pPacket->GetRemaining() < 128 )
-	{
-		theApp.Message( MSG_ERROR, _T("Empty CAPTHA request packet received from %s"), (LPCTSTR)m_sAddress );
-		return TRUE;
-	}
-
-	// Skip all tags (future use)
-	for ( BYTE nCount = pPacket->ReadByte(); nCount && pPacket->GetRemaining(); --nCount )
-	{
-		CEDTag pTag;
-		if ( ! pTag.Read( pPacket ) )
-		{
-			theApp.Message( MSG_ERROR, _T("Wrong CAPTHA request packet received from %s"), (LPCTSTR)m_sAddress );
-			return TRUE;
-		}
-	}
-
-	// Read image
-	DWORD nSize = pPacket->GetRemaining();
-	if ( nSize > 128 && nSize < 4096)
-	{
-		ChatCore.OnMessage( this, pPacket );
-	}
-	else
-	{
-		theApp.Message( MSG_ERROR, _T("Wrong CAPTHA request packet received from %s"), (LPCTSTR)m_sAddress );
-	}
-
-	return TRUE;
-}
-
-BOOL CEDClient::OnCaptchaResult(CEDPacket* pPacket)
-{
-	// Check packet has message length
-	if ( pPacket->GetRemaining() < 1 )
-	{
-		theApp.Message( MSG_ERROR, _T("Empty CAPTHA result packet received from %s"), (LPCTSTR)m_sAddress );
-		return TRUE;
-	}
-
-	ChatCore.OnMessage( this, pPacket );
-
-	return TRUE;
-}
-
-//////////////////////////////////////////////////////////////////////
 // CEDClient shared dirs request
 
 BOOL CEDClient::OnAskSharedDirs(CEDPacket* /*pPacket*/)
@@ -1952,7 +1824,10 @@ BOOL CEDClient::OnRequestPreview(CEDPacket* pPacket)
 			pReply->Write( oHash );
 
 			CImageFile pImage;
-			if ( CThumbCache::Cache( pFile->GetPath(), &pImage, Settings.Uploads.DynamicPreviews ) )
+			if ( Settings.Uploads.DynamicPreviews &&
+				pImage.LoadFromFile( pFile->GetPath(), FALSE, TRUE ) &&
+				pImage.EnsureRGB() &&
+				pImage.FitTo( THUMB_STORE_SIZE, THUMB_STORE_SIZE ) )
 			{
 				theApp.Message( MSG_INFO, IDS_UPLOAD_PREVIEW_DYNAMIC, (LPCTSTR)pFile->m_sName, (LPCTSTR)m_sAddress );
 			}

@@ -46,9 +46,6 @@ public:
 	BOOL		OnExecuteFile(LPCTSTR pszFile, BOOL bUseImageViewer = FALSE);
 	BOOL		OnEnqueueFile(LPCTSTR pszFile);
 
-	// IChatPlugin mirroring
-	BOOL		OnChatMessage(LPCTSTR pszChatID, BOOL bOutgoing, LPCTSTR pszFrom, LPCTSTR pszTo, LPCTSTR pszMessage);
-
 	// ILibraryPlugin mirroring
 	BOOL		OnNewFile(CLibraryFile* pFile);
 
@@ -95,7 +92,6 @@ public:
 	CComPtr< IGeneralPlugin >	m_pPlugin;
 	CComPtr< ICommandPlugin >	m_pCommand;
 	CComPtr< IExecutePlugin >	m_pExecute;
-	CComPtr< IChatPlugin >		m_pChat;
 	CComPtr< ILibraryPlugin >	m_pLibrary;
 
 	BOOL		Start();

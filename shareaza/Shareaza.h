@@ -191,7 +191,6 @@ protected:
 private:
 	CShareazaApp(const CShareazaApp&);
 	CShareazaApp& operator=(const CShareazaApp&);
-	void RegisterBugReporting();
 };
 
 extern CShareazaApp			theApp;						// Shareaza Application
@@ -343,7 +342,6 @@ template <>
 __int64 GetRandomNum<__int64>(const __int64& min, const __int64& max);
 
 #define WM_WINSOCK			(WM_APP+101)	// Winsock messages proxy to Network object ( used by WSAAsyncGetHostByName() function )
-#define WM_OPENCHAT			(WM_APP+103)	// Open chat window ( WAPARM: CChatSession* pChat, LPARAM: unused )
 #define WM_TRAY				(WM_APP+104)	// Tray icon notification ( WPARAM: unused, LPARAM: uMouseMessage )
 #define WM_URL				(WM_APP+105)	// Open URL ( WPARAM: CShareazaURL* pURL, LPARAM: unused )
 #define WM_SKINCHANGED		(WM_APP+106)	// Skin change ( WPARAM: unused, LPARAM: unused )
