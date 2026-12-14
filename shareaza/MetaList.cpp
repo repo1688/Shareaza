@@ -7,8 +7,6 @@
 #include "Settings.h"
 #include "Library.h"
 #include "LibraryFolders.h"
-#include "WndLibrary.h"
-#include "WndMain.h"
 #include "XML.h"
 
 #define METAPANEL_KEY_WIDTH 120
@@ -392,9 +390,9 @@ int CMetaList::Layout(CDC* pDC, int nWidth)
 			if ( sz.cx > nLarge )
 			{
 				CRect rcText( 0, 0, nLarge, 0xFFFF );
-				Skin.DrawWrappedText( pDC, &rcText, pItem->GetDisplayValue(), NULL, FALSE );
+				pDC->DrawText( pItem->GetDisplayValue(), -1, &rcText, DT_WORDBREAK | DT_LEFT | DT_CALCRECT );
 				pItem->m_bFullWidth	= TRUE+TRUE;
-				pItem->m_nHeight	= rcText.top + 4;
+				pItem->m_nHeight	= rcText.Height() + 4;
 				m_nHeight += pItem->m_nHeight + 2;
 			}
 			else
@@ -438,7 +436,7 @@ void CMetaList::Paint(CDC* pDC, const CRect* prcArea)
 
 	for ( int nRow = 0 ; pos ; nRow++ )
 	{
-		pDC->SetBkColor( Skin.m_crSchemaRow[ nRow & 1 ] );
+		pDC->SetBkColor( CoolInterface.m_crWindow );
 		int nHeight = 0;
 
 		for ( int nColumn = 0 ; nColumn < 2 && pos ; nColumn++ )
@@ -487,8 +485,8 @@ void CMetaList::Paint(CDC* pDC, const CRect* prcArea)
 			{
 				CRect rcText( &rcValue );
 				rcText.DeflateRect( 3, 2 );
-				Skin.DrawWrappedText( pDC, &rcText, pItem->GetDisplayValue(), NULL, TRUE );
-				pDC->ExtTextOut( rcValue.left, rcValue.top, ETO_OPAQUE|dwFlags, &rcValue, NULL, 0, NULL );
+				pDC->FillSolidRect( &rcValue, CoolInterface.m_crWindow );
+				pDC->DrawText( pItem->GetDisplayValue(), -1, &rcText, DT_WORDBREAK | DT_LEFT | dwFlags );
 				pItem->CopyRect( &rcValue );
 			}
 			else
@@ -515,23 +513,8 @@ void CMetaList::Paint(CDC* pDC, const CRect* prcArea)
 
 BOOL CMetaList::OnClick(const CPoint& point)
 {
-	if ( CMetaItem* pItem = HitTest( point, TRUE ) )
-	{
-		CQuickLock oLock( Library.m_pSection );
-
-		if ( CAlbumFolder* pFolder = pItem->GetLinkTarget() )
-		{
-			CMainWnd* pMainWnd = (CMainWnd*)AfxGetMainWnd();
-			if ( CLibraryWnd* pLibraryWnd = (CLibraryWnd*)pMainWnd->m_pWindows.Open( RUNTIME_CLASS(CLibraryWnd) ) )
-			{
-				CLibraryFrame* pFrame = &pLibraryWnd->m_wndFrame;
-				ASSERT_KINDOF(CLibraryFrame, pFrame );
-				pFrame->Display( pFolder );
-				return TRUE;
-			}
-		}
-	}
-
+	// 界面已剥离：库窗口已删除，元数据链接不再响应点击。
+	UNREFERENCED_PARAMETER( point );
 	return FALSE;
 }
 

@@ -2,7 +2,6 @@
 
 #include "ThreadImpl.h"
 
-class CChildWnd;
 class CLibraryFile;
 class CPlugin;
 
@@ -40,8 +39,8 @@ public:
 	// ICommandPlugin mirroring
 	void		RegisterCommands();
 	void		InsertCommands();
-	BOOL		OnUpdate(CChildWnd* pActiveWnd, CCmdUI* pCmdUI);
-	BOOL		OnCommand(CChildWnd* pActiveWnd, UINT nCommandID);
+	BOOL		OnUpdate(CCmdUI* pCmdUI);
+	BOOL		OnCommand(UINT nCommandID);
 
 	// IExecutePlugin mirroring
 	BOOL		OnExecuteFile(LPCTSTR pszFile, BOOL bUseImageViewer = FALSE);

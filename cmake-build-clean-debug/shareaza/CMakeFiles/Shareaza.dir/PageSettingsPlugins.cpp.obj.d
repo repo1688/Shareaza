@@ -1,0 +1,13 @@
+G:/Shareaza/shareaza/Shareaza.h
+G:/Shareaza/shareaza/Resource.h
+G:/Shareaza/shareaza/ComObject.h
+G:/Shareaza/shareaza/Settings.h
+G:/Shareaza/shareaza/Plugins.h
+G:/Shareaza/shareaza/ThreadImpl.h
+G:/Shareaza/shareaza/ShareazaThread.h
+G:/Shareaza/shareaza/PageSettingsPlugins.h
+G:/Shareaza/shareaza/WndSettingsPage.h
+G:/Shareaza/shareaza/DlgPluginExtSetup.h
+G:/Shareaza/shareaza/CoolInterface.h
+G:/Shareaza/shareaza/Skin.h
+G:/Shareaza/shareaza/CoolMenu.h

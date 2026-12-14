@@ -5,11 +5,8 @@
 
 class CBuffer;
 class CDatabase;
-class CFontManager;
-class CMainWnd;
 
 class CShareazaFile;
-class CSplashDlg;
 
 
 class __declspec(novtable) CLogMessage
@@ -118,7 +115,7 @@ public:
 	HINSTANCE			m_hLibGFL;
 
 	HINSTANCE			CustomLoadLibrary(LPCTSTR);
-	CMainWnd*			SafeMainWnd() const;
+	CWnd*				SafeMainWnd() const;
 	BOOL				InternalURI(LPCTSTR pszURI);
 
 	// Logging functions
@@ -175,8 +172,6 @@ public:
 	BOOL SetClipboardText(const CString& strText);
 
 protected:
-	CSplashDlg*			m_dlgSplash;		// Splash dialog
-
 	virtual BOOL		InitInstance();
 	virtual int			ExitInstance();
 	virtual void		WinHelp(DWORD_PTR dwData, UINT nCmd = HELP_CONTEXT);

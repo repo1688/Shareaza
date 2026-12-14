@@ -30,14 +30,18 @@
 #include "EDPacket.h"
 #include "GProfile.h"
 #include "ShareazaURL.h"
-#include "Skin.h"
-
-#include "WndMain.h"
-#include "WndSearch.h"
-#include "CtrlDownloads.h"
-#include "CtrlUploads.h"
 
 CList<int> CRemote::m_pCookies;
+
+static BOOL IsDownloadExpandable(CDownload* pDownload)
+{
+	return pDownload->GetSourceCount() > 0;
+}
+
+static BOOL IsDownloadFiltered(CDownload* /*pDownload*/)
+{
+	return FALSE;
+}
 
 /////////////////////////////////////////////////////////////////////////////
 // CRemote construction
@@ -495,247 +499,26 @@ void CRemote::PageHome()
 void CRemote::PageSearch()
 {
 	if ( CheckCookie() ) return;
-	
-	CSingleLock pLock( &theApp.m_pSection );
-	if ( ! pLock.Lock( 1000 ) )
-		return;
-	CMainWnd* pMainWnd = static_cast< CMainWnd* >( theApp.m_pMainWnd );
-	if ( pMainWnd == NULL || ! pMainWnd->IsKindOf( RUNTIME_CLASS(CMainWnd) ) )
-		return;
-	
-	INT_PTR nSearchID = NULL;
-	INT_PTR nCloseID = NULL;
-	CSearchWnd* pSearchWnd = NULL;
+
+	// 界面已剥离：不再有搜索窗口，仅提供新建搜索表单。
 	CString str;
-	
-	_stscanf( GetKey( _T("id") ), _T("%Ii"), &nSearchID );
-	_stscanf( GetKey( _T("close") ), _T("%Ii"), &nCloseID );
-	
+
+	for ( POSITION pos = SchemaCache.GetIterator() ; pos != NULL ; )
+	{
+		CSchemaPtr pSchema = SchemaCache.GetNext( pos );
+		if ( ! pSchema->m_bPrivate && pSchema->m_nType == CSchema::stFile )
+		{
+			str += _T("<option value=\"") + pSchema->GetURI();
+			str += _T("\">") + pSchema->m_sTitle;
+			str += _T("</option>\r\n");
+		}
+	}
+
 	Prepare();
 	Output( _T("searchHeader") );
-	
-	for ( CSearchWnd* pFindWnd = NULL ; ( pFindWnd = static_cast< CSearchWnd* >( pMainWnd->m_pWindows.Find( RUNTIME_CLASS(CSearchWnd), pFindWnd ) ) ) != NULL ; )
-	{
-		Prepare();
-		INT_PTR nFindWnd = reinterpret_cast< INT_PTR >( pFindWnd );
-		if ( nCloseID == nFindWnd )
-		{
-			pFindWnd->PostMessage( WM_CLOSE );
-			continue;
-		}
-		else if ( nSearchID == nFindWnd )
-		{
-			pSearchWnd = pFindWnd;
-			Add( _T("search_selected"), _T("true") );
-		}
-		
-		str.Format( _T("%Ii"), nFindWnd );
-		Add( _T("search_id"), str );
-		str = pFindWnd->GetCaption();
-		if ( str.Find( _T("Search : ") ) == 0 ) str = str.Mid( 9 ).SpanExcluding( _T("[") );
-		Add( _T("search_caption"), str );
-		Output( _T("searchTab") );
-	}
-	
-	if ( pSearchWnd == NULL )
-	{
-		str.Empty();
-
-		for ( POSITION pos = SchemaCache.GetIterator() ; pos != NULL ; )
-		{
-			CSchemaPtr pSchema = SchemaCache.GetNext( pos );
-			if ( ! pSchema->m_bPrivate && pSchema->m_nType == CSchema::stFile )
-			{
-				str += _T("<option value=\"") + pSchema->GetURI();
-				str += _T("\">") + pSchema->m_sTitle;
-				str += _T("</option>\r\n");
-			}
-		}
-		
-		Prepare();
-		Add( _T("schema_option_list"), str );
-		Output( _T("searchNew") );
-		Output( _T("searchFooter") );
-		return;
-	}
-	
-	if ( ! GetKey( _T("stop") ).IsEmpty() )
-	{
-		pSearchWnd->PostMessage( WM_COMMAND, ID_SEARCH_STOP );
-		Sleep( 500 );
-	}
-
-	CLockedMatchList pMatches( pSearchWnd->GetMatches() );
-
-	str = GetKey( _T("sort") );
-	if ( ! str.IsEmpty() )
-	{
-		int nColumn = 0;
-		_stscanf( str, _T("%i"), &nColumn );
-		
-		if ( pMatches->m_nSortColumn == nColumn )
-		{
-			if ( pMatches->m_bSortDir == 1 )
-			{
-				pMatches->SetSortColumn( nColumn, TRUE );
-			}
-			else
-			{
-				pMatches->SetSortColumn( nColumn, FALSE );
-			}
-		}
-		else
-		{
-			pMatches->SetSortColumn( nColumn, TRUE );
-		}
-		
-		pSearchWnd->PostMessage( WM_TIMER, 7 );
-	}
-	
-	str = GetKey( _T("expcol") );
-	if ( ! str.IsEmpty() )
-	{
-		CMatchFile** pLoop = pMatches->m_pFiles;
-		for ( DWORD nCount = 0 ; nCount < pMatches->m_nFiles ; nCount++, pLoop++ )
-		{
-			if ( (*pLoop)->GetURN() == str )
-			{
-				(*pLoop)->Expand( GetKey( _T("collapse") ).IsEmpty() );
-				pSearchWnd->PostMessage( WM_TIMER, 7 );
-				break;
-			}
-		}
-	}
-	
-	str = GetKey( _T("download") );
-	if ( ! str.IsEmpty() )
-	{
-		CMatchFile** pLoop = pMatches->m_pFiles;
-		for ( DWORD nCount = 0 ; nCount < pMatches->m_nFiles ; nCount++, pLoop++ )
-		{
-			if ( (*pLoop)->GetURN() == str )
-			{
-				Downloads.Add( *pLoop );
-				pSearchWnd->PostMessage( WM_TIMER, 7 );
-				m_sResponse.Empty();
-				m_sRedirect = _T("downloads?group_reveal=all");
-				return;
-			}
-		}
-	}
-	
-	if ( ! GetKey( _T("setfilter") ).IsEmpty() )
-	{
-		pMatches->m_sFilter = GetKey( _T("filter") );
-		pMatches->Filter();
-		pSearchWnd->PostMessage( WM_TIMER, 7 );
-	}
-	
 	Prepare();
-	str.Format( _T("%Ii"), nSearchID );
-	Add( _T("search_id"), str );
-	str.Format( _T("%i"), GetRandomNum( 0i32, _I32_MAX ) );
-	Add( _T("random"), str );
-	if ( ! pSearchWnd->IsPaused() ) Add( _T("searching"), _T("true") );
-	Add( _T("search_filter"), pMatches->m_sFilter );
-	Output( _T("searchTop") );
-	
-	PageSearchHeaderColumn( MATCH_COL_NAME, Skin.GetHeaderTranslation( L"CMatchCtrl", L"File" ), L"left" );
-	PageSearchHeaderColumn( MATCH_COL_SIZE, Skin.GetHeaderTranslation( L"CMatchCtrl", L"Size" ), L"center" );
-	PageSearchHeaderColumn( MATCH_COL_RATING, Skin.GetHeaderTranslation( L"CMatchCtrl", L"Rating" ), L"center" );
-	PageSearchHeaderColumn( MATCH_COL_STATUS, Skin.GetHeaderTranslation( L"CMatchCtrl", L"Status" ), L"center" );
-	PageSearchHeaderColumn( MATCH_COL_COUNT, Skin.GetHeaderTranslation( L"CMatchCtrl", L"Host/Count" ), L"center" );
-	PageSearchHeaderColumn( MATCH_COL_SPEED, Skin.GetHeaderTranslation( L"CMatchCtrl", L"Speed" ), L"center" );
-	PageSearchHeaderColumn( MATCH_COL_CLIENT, Skin.GetHeaderTranslation( L"CMatchCtrl", L"Client" ), L"center" );
-	
-	Output( _T("searchMiddle") );
-	
-	CMatchFile** pLoop = pMatches->m_pFiles;
-	
-	for ( DWORD nCount = 0 ; nCount < pMatches->m_nFiles ; nCount++, pLoop++ )
-	{
-		CMatchFile* pFile = *pLoop;
-		if ( pFile->GetFilteredCount() == 0 ) continue;
-		
-		Add( _T("row_urn"), pFile->GetURN() );
-		Add( _T("row_filename"), pFile->m_sName );
-		if ( pFile->GetFilteredCount() > 1 )
-		{
-			if ( pFile->m_bExpanded )
-				Add( _T("row_expanded"), _T("true") );
-			else
-				Add( _T("row_collapsed"), _T("true") );
-		}
-		else
-		{
-			Add( _T("row_single"), _T("true") );
-		}
-		Output( _T("searchRowStart") );
-		
-		PageSearchRowColumn( MATCH_COL_SIZE, pFile, Settings.SmartVolume( pFile->m_nSize ) );
-		
-		str.Empty();
-		for ( INT_PTR nStar = pFile->m_nRating / max( 1, pFile->m_nRated ) ; nStar > 1 ; nStar -- ) str += _T("*");
-		PageSearchRowColumn( MATCH_COL_RATING, pFile, str );
-		
-		str.Empty();
-		if ( pFile->m_bBusy == TRI_TRUE ) str += 'B'; else str += '-';
-		if ( pFile->m_bPush == TRI_TRUE ) str += 'F'; else str += '-';
-		if ( pFile->m_bStable == TRI_FALSE ) str += 'U'; else str += '-';
-		PageSearchRowColumn( MATCH_COL_STATUS, pFile, str );
-		
-		if ( pFile->GetFilteredCount() > 1 )
-		{
-			str.Format( _T("(%u sources)"), pFile->GetFilteredCount() );
-			PageSearchRowColumn( MATCH_COL_COUNT, pFile, str );
-		}
-		else
-		{
-			PageSearchRowColumn( MATCH_COL_COUNT, pFile,
-				CString( inet_ntoa( pFile->GetBestAddress() ) ) );
-		}
-		
-		PageSearchRowColumn( MATCH_COL_SPEED, pFile, pFile->m_sSpeed );
-		PageSearchRowColumn( MATCH_COL_CLIENT, pFile, pFile->GetFilteredCount() == 1 ? pFile->GetBestVendorName() : _T("") );
-		
-		Output( _T("searchRowEnd") );
-		Prepare( _T("column_") );
-		Prepare( _T("row_") );
-		
-		if ( pFile->m_bExpanded )
-		{
-			for ( CQueryHit* pHit = pFile->GetHits() ; pHit != NULL ; pHit = pHit->m_pNext )
-			{
-				if ( ! pHit->m_bFiltered ) continue;
-				
-				Add( _T("row_urn"), pFile->GetURN() );
-				Add( _T("row_filename"), pHit->m_sName );
-				Add( _T("row_source"), _T("true") );
-				Output( _T("searchRowStart") );
-				
-				PageSearchRowColumn( MATCH_COL_SIZE, pFile, Settings.SmartVolume( pHit->m_nSize ) );
-				str.Empty();
-				for ( int nStar = pHit->m_nRating ; nStar > 1 ; nStar -- ) str += _T("*");
-				PageSearchRowColumn( MATCH_COL_RATING, pFile, str );
-				str.Empty();
-				if ( pHit->m_bBusy == TRI_TRUE ) str += 'B'; else str += '-';
-				if ( pHit->m_bPush == TRI_TRUE ) str += 'F'; else str += '-';
-				if ( pHit->m_bStable == TRI_FALSE ) str += 'U'; else str += '-';
-				PageSearchRowColumn( MATCH_COL_STATUS, pFile, str );
-				PageSearchRowColumn( MATCH_COL_COUNT, pFile,
-					CString( inet_ntoa( pHit->m_pAddress ) ) );
-				PageSearchRowColumn( MATCH_COL_SPEED, pFile, pHit->m_sSpeed );
-				PageSearchRowColumn( MATCH_COL_CLIENT, pFile, pHit->m_pVendor->m_sName );
-				
-				Output( _T("searchRowEnd") );
-				Prepare( _T("column_") );
-				Prepare( _T("row_") );
-			}
-		}
-	}
-	
-	Output( _T("searchBottom") );
-	Prepare();
+	Add( _T("schema_option_list"), str );
+	Output( _T("searchNew") );
 	Output( _T("searchFooter") );
 }
 
@@ -768,36 +551,10 @@ void CRemote::PageSearchRowColumn(int nColumnID, CMatchFile* pFile, LPCTSTR pszV
 
 void CRemote::PageNewSearch()
 {
-	CString strURI;
 	if ( CheckCookie() ) return;
-	
-	CSingleLock pLock( &theApp.m_pSection );
-	if ( ! pLock.Lock( 1000 ) ) return;
-	CMainWnd* pMainWnd = (CMainWnd*)theApp.m_pMainWnd;
-	if ( pMainWnd == NULL || ! pMainWnd->IsKindOf( RUNTIME_CLASS(CMainWnd) ) ) return;
-	
-	CString strSearch	= GetKey( _T("search") );
-	CString strSchema	= GetKey( _T("schema") );
-	
-	if ( strSearch.IsEmpty() || ( ! strSchema.IsEmpty() && SchemaCache.Get( strSchema ) == NULL ) )
-	{
-		m_sRedirect = _T("home");
-		return;
-	}
-	
-	CQuerySearchPtr pSearch	= new CQuerySearch();
-	pSearch->m_sSearch		= strSearch;
-	pSearch->m_pSchema		= SchemaCache.Get( strSchema );
 
-	if ( pSearch->m_pSchema != NULL ) strURI = pSearch->m_pSchema->GetURI();
-	
-	Settings.Search.LastSchemaURI = strURI;
-	
-	pMainWnd->PostMessage( WM_OPENSEARCH, (WPARAM)pSearch.Detach() );
-	pLock.Unlock();
-	Sleep( 500 );
-	
-	m_sRedirect = _T("search");
+	// 界面已剥离：没有搜索窗口，无法打开新搜索。
+	m_sRedirect = _T("home");
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -874,11 +631,11 @@ void CRemote::PageDownloads()
 		{
 			const CString action = GetKey( _T("modify_action") );
 			
-			if ( action.CompareNoCase( _T("expand") ) == 0 && CDownloadsCtrl::IsExpandable( pDownload ) )
+			if ( action.CompareNoCase( _T("expand") ) == 0 && IsDownloadExpandable( pDownload ) )
 			{
 				pDownload->m_bExpanded = TRUE;
 			}
-			else if ( action.CompareNoCase( _T("collapse") ) == 0 && CDownloadsCtrl::IsExpandable( pDownload ) )
+			else if ( action.CompareNoCase( _T("collapse") ) == 0 && IsDownloadExpandable( pDownload ) )
 			{
 				pDownload->m_bExpanded = FALSE;
 			}
@@ -912,7 +669,7 @@ void CRemote::PageDownloads()
 			}
 		}
 		
-		if ( CDownloadsCtrl::IsFiltered( pDownload ) ) continue;
+		if ( IsDownloadFiltered( pDownload ) ) continue;
 		
 		CDownloadGroup* pGroup = NULL;
 		
@@ -935,7 +692,7 @@ void CRemote::PageDownloads()
 		str.Format( _T("%i"), 100 - nProgress );
 		Add( _T("download_percent_inverse"), str );
 		Add( _T("download_speed"), Settings.SmartSpeed( pDownload->GetMeasuredSpeed() ) );
-		if ( CDownloadsCtrl::IsExpandable( pDownload ) )
+		if ( IsDownloadExpandable( pDownload ) )
 		{
 			if ( pDownload->m_bExpanded ) Add( _T("download_is_expanded"), _T("true") );
 			else Add( _T("download_is_collapsed"), _T("true") );
@@ -954,7 +711,7 @@ void CRemote::PageDownloads()
 		Add( _T("download_sources"), pDownload->GetDownloadSources() );
 		Output( _T("downloadsDownload") );
 		
-		if ( pDownload->m_bExpanded && CDownloadsCtrl::IsExpandable( pDownload ) )
+		if ( pDownload->m_bExpanded && IsDownloadExpandable( pDownload ) )
 		{
 			for ( POSITION posSource = pDownload->GetIterator(); posSource ; )
 			{
@@ -1065,125 +822,8 @@ void CRemote::PageUploads()
 {
 	if ( CheckCookie() ) return;
 
-	CSingleLock pLock( &UploadQueues.m_pSection, FALSE );
-	if ( ! pLock.Lock( 1000 ) )
-		return;
-	
-	Prepare();
-
-	CString random;
-	random.Format( _T("%i"), GetRandomNum( 0i32, _I32_MAX ) );
-	Add( _T("random"), random );
-
-	Output( _T("uploadsHeader") );
-	
-	for ( POSITION posQueue = CUploadsCtrl::GetQueueIterator() ; posQueue != NULL ; )
-	{
-		CUploadQueue* pQueue = CUploadsCtrl::GetNextQueue( posQueue );
-		
-		CString queue_id;
-		queue_id.Format( _T("%p"), pQueue );
-		
-		if ( GetKey( _T("queue_expand") ) == queue_id ) pQueue->m_bExpanded = TRUE;
-		else if ( GetKey( _T("queue_collapse") ) == queue_id ) pQueue->m_bExpanded = FALSE;
-		
-		POSITION posFile = CUploadsCtrl::GetFileIterator( pQueue );
-		if ( posFile == NULL ) continue;
-		
-		Prepare();
-		Add( _T("queue_id"), queue_id );
-		Add( _T("queue_caption"), pQueue->m_sName );
-		if ( pQueue->m_bExpanded ) Add( _T("queue_expanded"), _T("true") );
-		
-		if ( pQueue != UploadQueues.m_pTorrentQueue && pQueue != UploadQueues.m_pHistoryQueue )
-		{
-			CString str;
-			str.Format( _T("%u"), pQueue->GetTransferCount() );
-			Add( _T("queue_transfers"), str );
-			str.Format( _T("%u"), pQueue->GetQueuedCount() );
-			Add( _T("queue_queued"), str );
-			Add( _T("queue_bandwidth"), Settings.SmartSpeed( pQueue->GetMeasuredSpeed() ) );
-		}
-		
-		Output( _T("uploadsQueueStart") );
-		
-		if ( pQueue->m_bExpanded )
-		{
-			while ( posFile != NULL )
-			{
-				int nPosition;
-				CUploadFile* pFile = CUploadsCtrl::GetNextFile( pQueue, posFile, &nPosition );
-				if ( pFile == NULL ) continue;
-				CUploadTransfer* pTransfer = pFile->GetActive();
-				
-				CString file_id;
-				file_id.Format( _T("%p"), pFile );
-				
-				if ( GetKey( _T("drop") ) == file_id )
-				{
-					pFile->Remove();
-					continue;
-				}
-				
-				Add( _T("file_id"), file_id );
-				Add( _T("file_filename"), pFile->m_sName );
-				Add( _T("file_size"), Settings.SmartVolume( pFile->m_nSize ) );
-				
-				if ( pTransfer != NULL )
-				{
-					Add( _T("file_address"), pTransfer->m_sAddress );
-					Add( _T("file_nick"), pTransfer->m_sRemoteNick );
-					Add( _T("file_user"), pTransfer->m_sAddress + _T(" - ") + pTransfer->m_sRemoteNick );
-					Add( _T("file_agent"), pTransfer->m_sUserAgent );
-				}
-				
-				CString str;
-				if ( pTransfer == NULL || pTransfer->m_nState == upsNull )
-				{
-					LoadString( str, IDS_STATUS_COMPLETED );
-				}
-				else if ( pTransfer->m_nProtocol == PROTOCOL_BT )
-				{
-					CUploadTransferBT* pBT = (CUploadTransferBT*)pTransfer;
-					
-					if ( ! pBT->m_bInterested )
-						LoadString( str, IDS_STATUS_UNINTERESTED );
-					else if ( pBT->m_bChoked )
-						LoadString( str, IDS_STATUS_CHOKED );
-					else
-					{
-						DWORD nSpeed = pTransfer->GetMeasuredSpeed();
-						if ( nSpeed )
-							str = Settings.SmartSpeed( nSpeed );
-					}
-				}
-				else if ( nPosition > 0 )
-				{
-					LoadString( str, IDS_STATUS_Q );
-					str.Format( _T("%s %i"), (LPCTSTR)str, nPosition );
-				}
-				else
-				{
-					DWORD nSpeed = pTransfer->GetMeasuredSpeed();
-					if ( nSpeed )
-						str = Settings.SmartSpeed( nSpeed );
-					else
-						LoadString( str, IDS_STATUS_NEXT );
-				}
-				Add( _T("file_speed"), str );
-				Add( _T("file_status"), str );
-				
-				Output( _T("uploadsFile") );
-				Prepare( _T("file_") );
-			}
-		}
-		
-		Output( _T("uploadsQueueEnd") );
-		Prepare( _T("queue_") );
-	}
-	
-	Prepare();
-	Output( _T("uploadsFooter") );
+	// 界面已剥离：上传列表控件已删除，无法展示上传队列。
+	m_sRedirect = _T("home");
 }
 
 /////////////////////////////////////////////////////////////////////////////

@@ -17,8 +17,6 @@
 #include "MatchObjects.h"
 #include "ShareazaURL.h"
 
-#include "WndMain.h"
-
 CDownloads Downloads;
 
 

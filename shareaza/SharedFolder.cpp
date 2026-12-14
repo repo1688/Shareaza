@@ -7,7 +7,6 @@
 #include "LibraryDictionary.h"
 #include "LibraryFolders.h"
 #include "Application.h"
-#include "Skin.h"
 #include "XML.h"
 
 IMPLEMENT_DYNAMIC(CLibraryFolder, CComObject)
@@ -778,7 +777,7 @@ void CLibraryFolder::OnFileRename(CLibraryFile* pFile)
 void CLibraryFolder::Maintain(BOOL bAdd)
 {
 	CString sIconIndex, sIconFile;
-	CString sIconResource = Skin.GetImagePath( IDR_LIBRARYFRAME );
+	CString sIconResource = theApp.m_strBinaryPath + _T(",0");
 	int nPos = sIconResource.ReverseFind( _T(',') );
 	if ( nPos != -1 && nPos > sIconResource.ReverseFind( _T('\\') ) )
 	{

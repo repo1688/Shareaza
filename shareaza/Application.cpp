@@ -6,12 +6,6 @@
 #include "Library.h"
 #include "Plugins.h"
 #include "ImageServices.h"
-#include "Skin.h"
-#include "ComMenu.h"
-#include "ComToolbar.h"
-#include "WndMain.h"
-#include "WndChild.h"
-#include "WndPlugin.h"
 
 #include "XML.h"
 #include "XMLCOM.h"
@@ -226,27 +220,23 @@ STDMETHODIMP CApplication::XUserInterface::NewWindow(BSTR bsName, IPluginWindowO
 {
 	METHOD_PROLOGUE( CApplication, UserInterface )
 
-	if ( bsName == NULL || pOwner == NULL || ppWindow == NULL ) return E_INVALIDARG;
-	if ( theApp.SafeMainWnd() == NULL ) return E_UNEXPECTED;
+	UNREFERENCED_PARAMETER( bsName );
+	UNREFERENCED_PARAMETER( pOwner );
 
-	IPluginWindowOwner* pOwner2;
-	if ( FAILED( pOwner->QueryInterface( IID_IPluginWindowOwner, (void**)&pOwner2 ) ) ) return E_NOINTERFACE;
+	if ( ppWindow == NULL ) return E_INVALIDARG;
+	*ppWindow = NULL;
 
-	CPluginWnd* pWnd = new CPluginWnd( CString( bsName ), pOwner2 );
-	pOwner2->Release();
-	if  ( ! pWnd ) return E_FAIL;
-
-	*ppWindow = (IPluginWindow*)pWnd->GetInterface( &IID_IPluginWindow );
-
-	return S_OK;
+	// 界面已剥离：不再创建插件窗口。
+	return E_NOTIMPL;
 }
 
 STDMETHODIMP CApplication::XUserInterface::get_MainWindowHwnd(HWND FAR* phWnd)
 {
 	METHOD_PROLOGUE( CApplication, UserInterface )
 	if ( phWnd == NULL ) return E_INVALIDARG;
-	if ( theApp.SafeMainWnd() == NULL ) return E_UNEXPECTED;
-	*phWnd = theApp.SafeMainWnd()->GetSafeHwnd();
+	CWnd* pMainWnd = theApp.SafeMainWnd();
+	if ( pMainWnd == NULL ) return E_UNEXPECTED;
+	*phWnd = pMainWnd->GetSafeHwnd();
 	return S_OK;
 }
 
@@ -257,12 +247,9 @@ STDMETHODIMP CApplication::XUserInterface::get_ActiveView(IGenericView FAR* FAR*
 	if ( ppView == NULL ) return E_INVALIDARG;
 	*ppView = NULL;
 
-	CMainWnd* pMainWnd = (CMainWnd*)theApp.SafeMainWnd();
-	if ( pMainWnd == NULL ) return E_UNEXPECTED;
-	CChildWnd* pChildWnd = pMainWnd->m_pWindows.GetActive();
-	if ( pChildWnd == NULL ) return S_FALSE;
-
-	return pChildWnd->GetGenericView( ppView );
+	// 界面已剥离：没有活动视图窗口。
+	if ( theApp.SafeMainWnd() == NULL ) return E_UNEXPECTED;
+	return S_FALSE;
 }
 
 STDMETHODIMP CApplication::XUserInterface::RegisterCommand(BSTR bsName, HICON hIcon, UINT* pnCommandID)
@@ -278,63 +265,54 @@ STDMETHODIMP CApplication::XUserInterface::RegisterCommand(BSTR bsName, HICON hI
 STDMETHODIMP CApplication::XUserInterface::AddFromString(BSTR sXML)
 {
 	METHOD_PROLOGUE( CApplication, UserInterface )
-	if ( sXML == NULL ) return E_INVALIDARG;
-	return Skin.LoadFromString( CString( sXML ), Settings.General.Path + '\\' ) ? S_OK : E_FAIL;
+	UNREFERENCED_PARAMETER( sXML );
+	// 界面已剥离：皮肤加载已移除。
+	return E_NOTIMPL;
 }
 
 STDMETHODIMP CApplication::XUserInterface::AddFromResource(HINSTANCE hInstance, UINT nID)
 {
 	METHOD_PROLOGUE( CApplication, UserInterface )
-	if ( hInstance == NULL || nID == 0 ) return E_INVALIDARG;
-	return Skin.LoadFromResource( hInstance, nID ) ? S_OK : E_FAIL;
+	UNREFERENCED_PARAMETER( hInstance );
+	UNREFERENCED_PARAMETER( nID );
+	// 界面已剥离：皮肤加载已移除。
+	return E_NOTIMPL;
 }
 
 STDMETHODIMP CApplication::XUserInterface::AddFromXML(ISXMLElement FAR* pXML)
 {
 	METHOD_PROLOGUE( CApplication, UserInterface )
-	CXMLElement* pBase = CXMLCOM::Unwrap( pXML );
-	if ( pBase == NULL ) return E_INVALIDARG;
-	return Skin.LoadFromXML( pBase, Settings.General.Path + '\\' ) ? S_OK : E_FAIL;
+	UNREFERENCED_PARAMETER( pXML );
+	// 界面已剥离：皮肤加载已移除。
+	return E_NOTIMPL;
 }
 
 STDMETHODIMP CApplication::XUserInterface::GetMenu(BSTR bsName, VARIANT_BOOL bCreate, ISMenu FAR* FAR* ppMenu)
 {
 	METHOD_PROLOGUE( CApplication, UserInterface )
 
-	if ( bsName == NULL || ppMenu == NULL ) return E_INVALIDARG;
+	UNREFERENCED_PARAMETER( bsName );
+	UNREFERENCED_PARAMETER( bCreate );
+
+	if ( ppMenu == NULL ) return E_INVALIDARG;
 	*ppMenu = NULL;
 
-	CMenu* pMenu = Skin.GetMenu( CString( bsName ) );
-
-	if ( pMenu == NULL )
-	{
-		if ( bCreate == VARIANT_FALSE ) return E_FAIL;
-		pMenu = Skin.CreatePopupMenu( CString( bsName ) );
-	}
-
-	*ppMenu = CComMenu::Wrap( pMenu->GetSafeHmenu() );
-
-	return S_OK;
+	// 界面已剥离：菜单不再提供。
+	return E_NOTIMPL;
 }
 
 STDMETHODIMP CApplication::XUserInterface::GetToolbar(BSTR bsName, VARIANT_BOOL bCreate, ISToolbar FAR* FAR* ppToolbar)
 {
 	METHOD_PROLOGUE( CApplication, UserInterface )
 
-	if ( bsName == NULL || ppToolbar == NULL ) return E_INVALIDARG;
+	UNREFERENCED_PARAMETER( bsName );
+	UNREFERENCED_PARAMETER( bCreate );
+
+	if ( ppToolbar == NULL ) return E_INVALIDARG;
 	*ppToolbar = NULL;
 
-	CCoolBarCtrl* pBar = Skin.GetToolBar( CString( bsName ) );
-
-	if ( pBar == NULL )
-	{
-		if ( bCreate == VARIANT_FALSE ) return E_FAIL;
-		pBar = Skin.CreateToolBar( CString( bsName ) );
-	}
-
-	*ppToolbar = CComToolbar::Wrap( pBar );
-
-	return S_OK;
+	// 界面已剥离：工具栏不再提供。
+	return E_NOTIMPL;
 }
 
 STDMETHODIMP CApplication::XUserInterface::NameToID(BSTR bsName, UINT* pnCommandID)
@@ -348,9 +326,10 @@ STDMETHODIMP CApplication::XUserInterface::NameToID(BSTR bsName, UINT* pnCommand
 STDMETHODIMP CApplication::XUserInterface::AddString(UINT nStringID, BSTR sText)
 {
 	METHOD_PROLOGUE( CApplication, UserInterface )
-	if ( sText == NULL ) return E_INVALIDARG;
-	Skin.AddString( CString( sText ), nStringID );
-	return S_OK;
+	UNREFERENCED_PARAMETER( nStringID );
+	UNREFERENCED_PARAMETER( sText );
+	// 界面已剥离：字符串表无法动态添加。
+	return E_NOTIMPL;
 }
 
 STDMETHODIMP CApplication::XUserInterface::LoadString(UINT nStringID, BSTR* psText)
@@ -358,7 +337,7 @@ STDMETHODIMP CApplication::XUserInterface::LoadString(UINT nStringID, BSTR* psTe
 	METHOD_PROLOGUE( CApplication, UserInterface )
 	if ( psText == NULL ) return E_INVALIDARG;
 	CString sText;
-	if ( Skin.LoadString( sText, nStringID ) )
+	if ( ::LoadString( sText, nStringID ) )
 	{
 		*psText = CComBSTR( sText ).Detach();
 		return S_OK;

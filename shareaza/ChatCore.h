@@ -2,7 +2,6 @@
 
 #include "ThreadImpl.h"
 #include "ChatSession.h"
-#include "WndChat.h"
 
 class CEDClient;
 class CPacket;

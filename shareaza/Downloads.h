@@ -10,6 +10,14 @@ class CMatchFile;
 class CQueryHit;
 class CShareazaURL;
 
+// Download filter flags
+#define DLF_ACTIVE		0x01
+#define DLF_QUEUED		0x02
+#define DLF_SOURCES		0x04
+#define DLF_PAUSED		0x08
+
+#define DLF_ALL			(DLF_ACTIVE|DLF_QUEUED|DLF_SOURCES|DLF_PAUSED)
+
 
 class CDownloads
 {

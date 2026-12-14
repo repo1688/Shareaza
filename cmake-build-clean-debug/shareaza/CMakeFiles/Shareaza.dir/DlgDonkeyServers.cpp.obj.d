@@ -1,0 +1,12 @@
+G:/Shareaza/shareaza/Shareaza.h
+G:/Shareaza/shareaza/Resource.h
+G:/Shareaza/shareaza/ComObject.h
+G:/Shareaza/shareaza/Settings.h
+G:/Shareaza/shareaza/Buffer.h
+G:/Shareaza/shareaza/HostCache.h
+G:/Shareaza/shareaza/VendorCache.h
+G:/Shareaza/shareaza/DlgDonkeyServers.h
+G:/Shareaza/shareaza/HttpRequest.h
+G:/Shareaza/shareaza/ThreadImpl.h
+G:/Shareaza/shareaza/ShareazaThread.h
+G:/Shareaza/shareaza/DlgSkinDialog.h

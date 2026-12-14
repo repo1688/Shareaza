@@ -9,6 +9,18 @@
 #include "ShareazaFile.h"
 #include "Schema.h"
 
+#define MATCH_COL_NAME		0
+#define MATCH_COL_TYPE		1
+#define MATCH_COL_SIZE		2
+#define MATCH_COL_RATING	3
+#define MATCH_COL_STATUS	4
+#define MATCH_COL_COUNT		5
+#define MATCH_COL_SPEED		6
+#define MATCH_COL_CLIENT	7
+#define MATCH_COL_TIME		8
+#define MATCH_COL_COUNTRY	9
+#define MATCH_COL_MAX		10
+
 class CQuerySearch;
 class CQueryHit;
 class CMatchFile;
@@ -16,8 +28,6 @@ class CResultFilters;
 class CDownload;
 class CMetaList;
 class CXMLElement;
-class Review;
-class CBaseMatchWnd;
 
 typedef struct
 {
@@ -31,7 +41,7 @@ typedef struct
 class CMatchList
 {
 public:
-	CMatchList(CBaseMatchWnd* pParent);
+	CMatchList();
 	virtual ~CMatchList();
 	
 public:
@@ -81,7 +91,6 @@ protected:
 	LPTSTR			m_pszFilter;
 	CSchemaMemberPtr* m_pColumns;
 	int				m_nColumns;
-	CBaseMatchWnd*	m_pParent;
 
 	enum findType
 	{
@@ -112,11 +121,6 @@ public:
 	void		ClearNew();
 	void		Serialize(CArchive& ar, int nVersion = MATCHLIST_SER_VERSION);
 	void		SanityCheck();
-
-	CBaseMatchWnd* GetParent() const
-	{
-		return m_pParent;
-	}
 
 protected:
 	CMatchFile* FindFileAndAddHit(CQueryHit* pHit, const findType nFindFlag, FILESTATS* Stats);
@@ -277,7 +281,6 @@ public:
 	void		AddHitsToXML(CXMLElement* pXML) const;
 	CSchemaPtr	AddHitsToMetadata(CMetaList& oMetadata) const;
 	BOOL		AddHitsToPreviewURLs(CList < CString > & oPreviewURLs) const;
-	void		AddHitsToReviews(CList < Review* >& oReviews) const;
 
 	void		SanityCheck();
 

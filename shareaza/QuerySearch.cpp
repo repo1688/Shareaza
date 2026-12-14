@@ -16,7 +16,6 @@
 #include "XML.h"
 #include "UIHost.h"
 
-#include "WndSearch.h"
 
 #include "Download.h"
 #include "Downloads.h"
@@ -2028,18 +2027,6 @@ void CQuerySearch::Serialize(CArchive& ar)
 
 //////////////////////////////////////////////////////////////////////
 // CQuerySearch open window
-
-CSearchWnd* CQuerySearch::OpenWindow(CQuerySearch* pSearch)
-{
-	if ( pSearch && pSearch->CheckValid( false ) )
-	{
-		return new CSearchWnd( pSearch );
-	}
-	else
-	{
-		return NULL;
-	}
-}
 
 void CQuerySearch::PrepareCheck()
 {

@@ -2,7 +2,6 @@
 #include "Shareaza.h"
 #include "Settings.h"
 #include "Schema.h"
-#include "Skin.h"
 #include "Registry.h"
 
 #define SMART_VERSION	61
@@ -1411,9 +1410,6 @@ BOOL CSettings::LoadList(LPCTSTR pszName, CListCtrl* pCtrl, int nSort)
 	}
 
 	SetWindowLongPtr( pCtrl->GetSafeHwnd(), GWLP_USERDATA, nSort );
-
-	CHeaderCtrl* pHeader = (CHeaderCtrl*)pCtrl->GetWindow( GW_CHILD );
-	if ( pHeader ) Skin.Translate( pszName, pHeader );
 
 	return bSuccess;
 }

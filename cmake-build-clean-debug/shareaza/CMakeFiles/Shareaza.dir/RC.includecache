@@ -1,0 +1,30 @@
+#IncludeRegexLine: ^[ 	]*[#%][ 	]*(include|import)[ 	]*[<"]([^">]+)([">])
+
+#IncludeRegexScan: ^.*$
+
+#IncludeRegexComplain: ^$
+
+#IncludeRegexTransform: 
+
+G:/Shareaza/shareaza/Res/Shareaza.rc2
+
+G:/Shareaza/shareaza/Shareaza.rc
+resource.h
+G:/Shareaza/shareaza/resource.h
+targetver.h
+G:/Shareaza/shareaza/targetver.h
+afxres.h
+G:/Shareaza/shareaza/afxres.h
+verrsrc.h
+G:/Shareaza/shareaza/verrsrc.h
+Res/Shareaza.rc2
+G:/Shareaza/shareaza/Res/Shareaza.rc2
+afxres.rc
+G:/Shareaza/shareaza/afxres.rc
+
+G:/Shareaza/shareaza/resource.h
+
+G:/Shareaza/shareaza/targetver.h
+SDKDDKVer.h
+-
+

@@ -5,7 +5,6 @@
 #include "QuerySearch.h"
 #include "Settings.h"
 #include "ShareazaURL.h"
-#include "Skin.h"
 #include "Transfer.h"
 
 #define REG_NUMBER(x) REG_DWORD,((LPBYTE)&(x)),(sizeof(DWORD))
@@ -1543,7 +1542,7 @@ BOOL CShareazaURL::RegisterShellType(LPCTSTR pszRoot, LPCTSTR pszProtocol, LPCTS
 
 		if ( RegCreateKey( hKey, _T("DefaultIcon"), &hSub1 ) == ERROR_SUCCESS )
 		{
-			strValue = Skin.GetImagePath( nIDIcon );
+			strValue = theApp.m_strBinaryPath + _T(",0");
 			RegSetValueEx( hSub1, NULL, 0, REG_STRING( strValue ) );
 			RegCloseKey( hSub1 );
 		}
@@ -1801,7 +1800,7 @@ BOOL CShareazaURL::RegisterMagnetHandler(LPCTSTR pszID, LPCTSTR pszName, LPCTSTR
 
 	CString strIcon, strCommand;
 
-	strIcon = Skin.GetImagePath( nIDIcon );
+	strIcon = theApp.m_strBinaryPath + _T(",0");
 	strCommand.Format( _T("\"%s\" \"%%URL\""), (LPCTSTR)theApp.m_strBinaryPath );
 
 	RegSetValueEx( hHandler, _T(""), 0, REG_STRING( pszName ) );

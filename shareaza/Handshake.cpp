@@ -16,8 +16,7 @@
 #include "Network.h"
 #include "UploadTransfer.h"
 #include "Uploads.h"
-#include "WndChat.h"
-#include "WndMain.h"
+#include "ChatSession.h"
 
 //////////////////////////////////////////////////////////////////////
 // CHandshake construction

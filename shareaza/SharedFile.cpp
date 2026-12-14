@@ -11,8 +11,6 @@
 #include "LibraryHistory.h"
 #include "HashDatabase.h"
 #include "Plugins.h"
-#include "WndChild.h"
-#include "WndMain.h"
 
 #include "Network.h"
 #include "Download.h"
@@ -1355,17 +1353,6 @@ BOOL CLibraryFile::OnVerifyDownload(const CLibraryRecent* pRecent)
 	// Notify library plugins
 	if ( Plugins.OnNewFile( this ) )
 		return TRUE;
-
-	// Notify all windows about this file
-	if ( CMainWnd* pMainWnd = theApp.SafeMainWnd() )
-	{
-		CChildWnd* pChildWnd = NULL;
-		while ( ( pChildWnd = pMainWnd->m_pWindows.Find( NULL, pChildWnd ) ) != NULL )
-		{
-			if ( pChildWnd->OnNewFile( this ) )
-				return TRUE;
-		}
-	}
 
 	// Notify version checker
 	if ( VersionChecker.CheckUpgradeHash( this ) )

@@ -1,0 +1,10 @@
+{
+	"InstallScripts" : 
+	[
+		"G:/Shareaza/cmake-build-clean-release/cmake_install.cmake",
+		"G:/Shareaza/cmake-build-clean-release/HashLib/cmake_install.cmake",
+		"G:/Shareaza/cmake-build-clean-release/RegExp/cmake_install.cmake",
+		"G:/Shareaza/cmake-build-clean-release/shareaza/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

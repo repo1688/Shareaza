@@ -132,6 +132,5 @@ public:
 
 	friend class CDownloadTransfer;		// GetVerifyLength
 	friend class CDownloadWithTorrent;	// m_bComplete
-	friend class CDownloadsWnd;			// m_pTask
 	friend class CDownloads;			// m_bComplete for Load()
 };

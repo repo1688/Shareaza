@@ -1,0 +1,10 @@
+G:/Shareaza/shareaza/Shareaza.h
+G:/Shareaza/shareaza/Resource.h
+G:/Shareaza/shareaza/ComObject.h
+G:/Shareaza/shareaza/Buffer.h
+G:/Shareaza/shareaza/ImageServices.h
+G:/Shareaza/shareaza/ImageFile.h
+G:/Shareaza/shareaza/HttpRequest.h
+G:/Shareaza/shareaza/ThreadImpl.h
+G:/Shareaza/shareaza/ShareazaThread.h
+G:/Shareaza/shareaza/Settings.h

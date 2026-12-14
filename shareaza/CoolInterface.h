@@ -2,7 +2,7 @@
 
 #define LVSIL_BIG             100	// 48x48 icons
 
-#include "Skin.h"
+class CXMLElement;
 
 class ATL_NO_VTABLE CCoolInterface
 {

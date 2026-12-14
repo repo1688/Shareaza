@@ -1,7 +1,6 @@
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "Settings.h"
-#include "CoolInterface.h"
 #include "Download.h"
 #include "DownloadSource.h"
 #include "DownloadTransferBT.h"
@@ -16,7 +15,6 @@
 #include "EDClient.h"
 #include "EDClients.h"
 #include "EDPacket.h"
-#include "FragmentBar.h"
 #include "FragmentedFile.h"
 #include "Neighbours.h"
 #include "Network.h"
@@ -1033,104 +1031,3 @@ void CDownloadSource::Close(DWORD nRetryAfter)
 	}
 }
 
-void CDownloadSource::Draw(CDC* pDC, CRect* prcBar, COLORREF crNatural)
-{
-	ASSUME_LOCK( Transfers.m_pSection );
-
-	if ( ! IsIdle() )
-	{
-		m_pTransfer->DrawStateBar( pDC, prcBar, CoolInterface.m_crFragmentRequest, true );
-	}
-
-	Draw( pDC, prcBar );
-
-	if ( ! m_oAvailable.empty() )
-	{
-		Fragments::List::const_iterator pItr = m_oAvailable.begin();
-		const Fragments::List::const_iterator pEnd = m_oAvailable.end();
-
-		if ( pItr != pEnd )
-		{
-			QWORD nOffset = pItr->begin();
-			QWORD nLength = pItr->size();
-
-			for ( ++pItr; pItr != pEnd; ++pItr )
-			{
-				if ( pItr->begin() == nOffset + nLength )
-					nLength += pItr->size();
-				else
-				{
-					CFragmentBar::DrawFragment( pDC, prcBar, m_pDownload->m_nSize,
-						nOffset, nLength, crNatural, false );
-					nOffset = pItr->begin();
-					nLength = pItr->size();
-				}
-			}
-
-			CFragmentBar::DrawFragment( pDC, prcBar, m_pDownload->m_nSize,
-						nOffset, nLength, crNatural, false );
-		}
-
-		pDC->FillSolidRect( prcBar, CoolInterface.m_crWindow );
-	}
-	else if ( IsOnline() && HasUsefulRanges() || !m_oPastFragments.empty() )
-	{
-		pDC->FillSolidRect( prcBar, crNatural );
-	}
-	else
-	{
-		pDC->FillSolidRect( prcBar, CoolInterface.m_crWindow );
-	}
-}
-
-void CDownloadSource::Draw(CDC* pDC, CRect* prcBar)
-{
-	ASSUME_LOCK( Transfers.m_pSection );
-
-	COLORREF crTransfer = m_bReadContent ? GetColour() : CoolInterface.m_crFragmentComplete;
-
-	crTransfer = CCoolInterface::CalculateColour( crTransfer, CoolInterface.m_crHighlight, 90 );
-
-	if ( ! IsIdle() )
-	{
-		if ( GetState() == dtsDownloading )
-		{
-			if ( m_pTransfer->m_bRecvBackwards )
-			{
-				CFragmentBar::DrawFragment( pDC, prcBar, m_pDownload->m_nSize,
-					m_pTransfer->m_nOffset + m_pTransfer->m_nLength - m_pTransfer->m_nPosition,
-					m_pTransfer->m_nPosition, crTransfer, true );
-			}
-			else
-			{
-				CFragmentBar::DrawFragment( pDC, prcBar, m_pDownload->m_nSize,
-					m_pTransfer->m_nOffset,
-					m_pTransfer->m_nPosition, crTransfer, true );
-			}
-		}
-	}
-
-	Fragments::List::const_iterator pItr = m_oPastFragments.begin();
-	const Fragments::List::const_iterator pEnd = m_oPastFragments.end();
-	if ( pItr != pEnd )
-	{
-		QWORD nOffset = pItr->begin();
-		QWORD nLength = pItr->size();
-
-		for ( ++pItr ; pItr != pEnd; ++pItr )
-		{
-			if ( pItr->begin() == nOffset + nLength )
-				nLength += pItr->size();
-			else
-			{
-				CFragmentBar::DrawFragment( pDC, prcBar, m_pDownload->m_nSize,
-					nOffset, nLength, crTransfer, true );
-				nOffset = pItr->begin();
-				nLength = pItr->size();
-			}
-		}
-
-		CFragmentBar::DrawFragment( pDC, prcBar, m_pDownload->m_nSize,
-			nOffset, nLength, crTransfer, true );
-	}
-}

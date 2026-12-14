@@ -5,7 +5,6 @@
 
 class CPacket;
 class CXMLElement;
-class CSearchWnd;
 class CG1Packet;
 class CG2Packet;
 class CEDPacket;
@@ -155,7 +154,6 @@ private:
 // Utilities
 public:
 	static CQuerySearchPtr	FromPacket(CPacket* pPacket, const SOCKADDR* pEndpoint = NULL, BOOL bGUID = FALSE);
-	static CSearchWnd*		OpenWindow(CQuerySearch* pSearch);
 	static BOOL				WordMatch(LPCTSTR pszString, LPCTSTR pszFind, bool* bReject = NULL);
 	static BOOL				NumberMatch(const CString& strValue, const CString& strRange);
 	static void				SearchHelp();	// Shows some search help dialogs

@@ -11,7 +11,6 @@
 #include "SharedFolder.h"
 #include "SharedFile.h"
 #include "AlbumFolder.h"
-#include "WndMain.h"
 
 #include "QueryHit.h"
 #include "QuerySearch.h"

@@ -5,7 +5,6 @@
 #include "Downloads.h"
 #include "DownloadSource.h"
 #include "DownloadTransfer.h"
-#include "FragmentBar.h"
 #include "FragmentedFile.h"
 #include "Network.h"
 #include "Buffer.h"
@@ -40,40 +39,6 @@ CDownloadTransfer::~CDownloadTransfer()
 	ASSUME_LOCK( Transfers.m_pSection );
 
 	ASSERT( m_pSource == NULL );
-}
-
-void CDownloadTransfer::DrawStateBar(CDC* pDC, CRect* prcBar, COLORREF crFill, bool bTop) const
-{
-	CFragmentBar::DrawStateBar( pDC, prcBar, m_pDownload->m_nSize, m_nOffset, m_nLength, crFill, bTop );
-
-	if ( m_nProtocol == PROTOCOL_ED2K || m_nProtocol == PROTOCOL_BT )
-	{
-		Fragments::Queue::const_iterator pItr = m_oRequested.begin();
-		const Fragments::Queue::const_iterator pEnd = m_oRequested.end();
-
-		if ( pItr != pEnd )
-		{
-			QWORD nOffset = pItr->begin();
-			QWORD nLength = pItr->size();
-
-			for ( ++pItr; pItr != pEnd; ++pItr )
-			{
-				if ( pItr->begin() == nOffset + nLength )
-					nLength += pItr->size();
-				else
-				{
-					CFragmentBar::DrawStateBar( pDC, prcBar, m_pDownload->m_nSize,
-						nOffset, nLength, crFill, bTop );
-
-					nOffset = pItr->begin();
-					nLength = pItr->size();
-				}
-			}
-
-			CFragmentBar::DrawStateBar( pDC, prcBar, m_pDownload->m_nSize,
-									nOffset, nLength, crFill, bTop );
-		}
-	}
 }
 
 //////////////////////////////////////////////////////////////////////

@@ -1,0 +1,11 @@
+G:/Shareaza/shareaza/Shareaza.h
+G:/Shareaza/shareaza/Resource.h
+G:/Shareaza/shareaza/ComObject.h
+G:/Shareaza/shareaza/Settings.h
+G:/Shareaza/shareaza/CoolInterface.h
+G:/Shareaza/shareaza/Skin.h
+G:/Shareaza/shareaza/CoolMenu.h
+G:/Shareaza/shareaza/LiveList.h
+G:/Shareaza/shareaza/PageSettingsAdvanced.h
+G:/Shareaza/shareaza/WndSettingsPage.h
+G:/Shareaza/shareaza/CtrlFontCombo.h

@@ -9,7 +9,6 @@
 #include "DownloadGroups.h"
 #include "DownloadTask.h"
 #include "FragmentedFile.h"
-#include "CtrlText.h"
 
 /////////////////////////////////////////////////////////////////////////////
 // CEDPartImporter construction

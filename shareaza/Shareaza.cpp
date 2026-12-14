@@ -4,20 +4,14 @@
 #include "BTClients.h"
 #include "BTInfo.h"
 #include "BTTrackerRequest.h"
-#include "CoolInterface.h"
 #include "DCClients.h"
 #include "DDEServer.h"
 #include "DiscoveryServices.h"
-#include "DlgSkinDialog.h"
-#include "DlgMessage.h"
 #include "Download.h"
 #include "DownloadGroups.h"
 #include "Downloads.h"
 #include "EDClients.h"
-#include "Emoticons.h"
 #include "FileExecutor.h"
-#include "Flags.h"
-#include "FontManager.h"
 #include "GProfile.h"
 #include "HostCache.h"
 #include "IEProtocol.h"
@@ -27,6 +21,7 @@
 #include "Network.h"
 #include "Plugins.h"
 #include "QueryHashMaster.h"
+#include "QuerySearch.h"
 #include "Registry.h"
 #include "Scheduler.h"
 #include "SchemaCache.h"
@@ -35,7 +30,6 @@
 #include "ShareazaURL.h"
 #include "SharedFile.h"
 #include "ShellIcons.h"
-#include "Skin.h"
 #include "SQLite.h"
 #include "ThumbCache.h"
 #include "Transfers.h"
@@ -43,12 +37,6 @@
 #include "Uploads.h"
 #include "VendorCache.h"
 #include "VersionChecker.h"
-
-#include "DlgSplash.h"
-
-#include "WndLibrary.h"
-#include "WndMain.h"
-#include "WndSystem.h"
 
 #include "revision.h"		// to update build time
 
@@ -59,6 +47,172 @@ const LPCTSTR RT_GZIP = _T("GZIP");
 const LPCTSTR RT_XSL = _T("XSL");
 // double scaleX = 1;
 // double scaleY = 1;
+
+/////////////////////////////////////////////////////////////////////////////
+// Hidden message window (headless application has no visible UI)
+
+class CShareazaHiddenWnd : public CWnd
+{
+public:
+	CShareazaHiddenWnd() {}
+	virtual ~CShareazaHiddenWnd() {}
+
+	BOOL CreateHidden()
+	{
+		WNDCLASS wc = {};
+		wc.style = 0;
+		wc.lpfnWndProc = ::DefWindowProc;
+		wc.hInstance = AfxGetInstanceHandle();
+		wc.lpszClassName = CLIENT_HWND;
+		if ( ! AfxRegisterClass( &wc ) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS )
+			return FALSE;
+
+		return CreateEx( 0, CLIENT_HWND, CLIENT_HWND, WS_OVERLAPPED, 0, 0, 0, 0, NULL, NULL );
+	}
+
+protected:
+	afx_msg LRESULT OnWinsockMessage(WPARAM wParam, LPARAM lParam)
+	{
+		Network.OnWinsock( wParam, lParam );
+		return 0;
+	}
+
+	afx_msg LRESULT OnVersionCheckMessage(WPARAM wParam, LPARAM)
+	{
+		if ( wParam == VC_MESSAGE_AND_CONFIRM && VersionChecker.m_sMessage.GetLength() )
+		{
+			AfxMessageBox( VersionChecker.m_sMessage, MB_ICONINFORMATION | MB_OK );
+		}
+
+		if ( wParam == VC_MESSAGE_AND_CONFIRM || wParam == VC_CONFIRM )
+		{
+			// 界面已剥离：升级提示对话框不再提供，仅在无更新时给出提示。
+			if ( ! VersionChecker.CheckUpgradeHash() && ! VersionChecker.IsUpgradeAvailable() )
+			{
+				AfxMessageBox( _T("You are using the latest version of Shareaza."), MB_ICONINFORMATION | MB_OK );
+			}
+		}
+
+		return 0;
+	}
+
+	afx_msg LRESULT OnSanityCheckMessage(WPARAM, LPARAM)
+	{
+		// Remove extra messages
+		MSG msg;
+		while ( ::PeekMessage( &msg, NULL, WM_SANITY_CHECK, WM_SANITY_CHECK, PM_REMOVE ) );
+
+		HostCache.SanityCheck();
+
+		return 0;
+	}
+
+	afx_msg LRESULT OnUrlMessage(WPARAM wParam, LPARAM)
+	{
+		// 界面已剥离：URL 动作对话框不再创建，仅释放传入对象。
+		delete (CShareazaURL*)wParam;
+		return 0;
+	}
+
+	afx_msg LRESULT OnCollectionMessage(WPARAM wParam, LPARAM)
+	{
+		// 界面已剥离：不再有库窗口来加载收集文件。
+		delete [] (LPTSTR)wParam;
+		return 0;
+	}
+
+	afx_msg LRESULT OnTorrentMessage(WPARAM wParam, LPARAM)
+	{
+		LPTSTR pszPath = (LPTSTR)wParam;
+		CString strPath( pszPath );
+		delete [] pszPath;
+
+		theApp.Message( MSG_DEBUG, _T("Torrent seed requested: %s"), (LPCTSTR)strPath );
+		return 0;
+	}
+
+	afx_msg LRESULT OnImportMessage(WPARAM wParam, LPARAM)
+	{
+		LPTSTR pszPath = (LPTSTR)wParam;
+		HostCache.Import( pszPath );
+		delete [] pszPath;
+		return 0;
+	}
+
+	afx_msg LRESULT OnNowUploadingMessage(WPARAM, LPARAM lParam)
+	{
+		CAutoPtr< CString > pFilename( (CString*)lParam );
+		if ( pFilename && ! pFilename->IsEmpty() )
+		{
+			CQuickLock oLock( Library.m_pSection );
+
+			if ( CLibraryFile* pFile = LibraryMaps.LookupFileByPath( *pFilename ) )
+			{
+				pFile->m_nUploadsToday++;
+				pFile->m_nUploadsTotal++;
+			}
+		}
+		return 0;
+	}
+
+	afx_msg LRESULT OnCopyData(WPARAM, LPARAM lParam)
+	{
+		COPYDATASTRUCT* pCD = (COPYDATASTRUCT*)lParam;
+		if ( pCD != NULL )
+		{
+			switch ( pCD->dwData )
+			{
+			case COPYDATA_SCHEDULER:
+				CScheduler::Execute( CString( (LPCTSTR)pCD->lpData,
+					(int)( pCD->cbData / sizeof( TCHAR ) ) ) );
+				break;
+
+			case COPYDATA_OPEN:
+				theApp.Open( CString( (LPCTSTR)pCD->lpData,
+					(int)( pCD->cbData / sizeof( TCHAR ) ) ), TRUE );
+				break;
+			}
+		}
+		return TRUE;
+	}
+
+	afx_msg BOOL OnQueryEndSession()
+	{
+		return FALSE;
+	}
+
+	afx_msg void OnEndSession(BOOL bEnding)
+	{
+		if ( bEnding )
+		{
+			AfxOleSetUserCtrl( TRUE );    // keeps from randomly shutting down
+			SendMessage( WM_CLOSE );
+		}
+	}
+
+	afx_msg void OnClose()
+	{
+		theApp.m_pSafeWnd = NULL;
+		PostQuitMessage( 0 );
+	}
+
+	DECLARE_MESSAGE_MAP()
+};
+
+BEGIN_MESSAGE_MAP(CShareazaHiddenWnd, CWnd)
+	ON_MESSAGE(WM_WINSOCK, &CShareazaHiddenWnd::OnWinsockMessage)
+	ON_MESSAGE(WM_VERSIONCHECK, &CShareazaHiddenWnd::OnVersionCheckMessage)
+	ON_MESSAGE(WM_SANITY_CHECK, &CShareazaHiddenWnd::OnSanityCheckMessage)
+	ON_MESSAGE(WM_URL, &CShareazaHiddenWnd::OnUrlMessage)
+	ON_MESSAGE(WM_COLLECTION, &CShareazaHiddenWnd::OnCollectionMessage)
+	ON_MESSAGE(WM_TORRENT, &CShareazaHiddenWnd::OnTorrentMessage)
+	ON_MESSAGE(WM_IMPORT, &CShareazaHiddenWnd::OnImportMessage)
+	ON_MESSAGE(WM_NOWUPLOADING, &CShareazaHiddenWnd::OnNowUploadingMessage)
+	ON_MESSAGE(WM_COPYDATA, &CShareazaHiddenWnd::OnCopyData)
+	ON_WM_QUERYENDSESSION()
+	ON_WM_ENDSESSION()
+	ON_WM_CLOSE()
+END_MESSAGE_MAP()
 
 void AFXAPI AfxOleTermOrFreeLibSafe(BOOL bTerm, BOOL bJustRevoke)
 {
@@ -200,8 +354,6 @@ CShareazaApp::CShareazaApp()
 	,	m_pfnShutdownBlockReasonDestroy				( NULL )
 
 	,	m_hLibGFL				( NULL )
-
-	,	m_dlgSplash				( NULL )
 {
 	// Determine the version of Windows
 	OSVERSIONINFOEX osvi = { sizeof( osvi ) };
@@ -439,48 +591,17 @@ BOOL CShareazaApp::InitInstance()
 		HostCache.Load();
 	SplashStep( L"Discovery Services" );
 		DiscoveryServices.Load();
-	SplashStep( L"Rich Documents" );
-		if ( ! Emoticons.Load() )
-		{
-			Message( MSG_ERROR, _T("Failed to load Emoticons.") );
-		}
-		if ( ! Flags.Load() )
-		{
-			Message( MSG_ERROR, _T("Failed to load Flags.") );
-		}
 	SplashStep( L"GUI" );
-		if ( m_cmdInfo.m_bTray ) WriteProfileInt( _T("Windows"), _T("CMainWnd.ShowCmd"), 0 );
-		TRY
-			m_pMainWnd = new CMainWnd();
-			if ( m_pMainWnd )
-			{
-				// Bypass CMDIFrameWnd::LoadFrame
-				//if ( ((CMainWnd*)m_pMainWnd)->CFrameWnd::LoadFrame( IDR_MAINFRAME, WS_OVERLAPPEDWINDOW ) )
-				{
-					m_pSafeWnd = m_pMainWnd;
-				}
-			}
-		CATCH_ALL(e)
-			// Out of resources
-		END_CATCH_ALL
-		if ( ! m_pSafeWnd )
+		CShareazaHiddenWnd* pHiddenWnd = new CShareazaHiddenWnd();
+		if ( ! pHiddenWnd->CreateHidden() )
 		{
+			delete pHiddenWnd;
 			SplashAbort();
-			AfxMessageBox( _T("Failed to initialize GUI."), MB_ICONHAND | MB_OK );
+			AfxMessageBox( _T("Failed to create application window."), MB_ICONHAND | MB_OK );
 			return FALSE;
 		}
-		CoolMenu.EnableHook();
-		if ( m_cmdInfo.m_bTray )
-		{
-			((CMainWnd*)m_pMainWnd)->CloseToTray();
-		}
-		else
-		{
-			m_pMainWnd->ShowWindow( SW_SHOW );
-			if ( m_dlgSplash )
-				m_dlgSplash->Topmost();
-			m_pMainWnd->UpdateWindow();
-		}
+		m_pMainWnd = pHiddenWnd;
+		m_pSafeWnd = pHiddenWnd;
 
 	SplashStep( L"Download Manager" );
 		Downloads.Load();
@@ -549,7 +670,6 @@ int CShareazaApp::ExitInstance()
 		Downloads.Clear( true );
 		TrackerRequests.Clear();
 		Library.Clear();
-		CoolMenu.Clear();
 		Network.Clear();
 
 		SplashStep();
@@ -557,9 +677,20 @@ int CShareazaApp::ExitInstance()
 
 	DDEServer.Close();
 	IEProtocol.Close();
-	Skin.Clear();
 	Plugins.Clear();
 	SchemaCache.Clear();
+
+	if ( m_pMainWnd != NULL )
+	{
+		m_pSafeWnd = NULL;
+		m_pMainWnd->DestroyWindow();
+		delete m_pMainWnd;
+		m_pMainWnd = NULL;
+	}
+	else
+	{
+		m_pSafeWnd = NULL;
+	}
 
 	if ( m_hTheme != NULL )
 		FreeLibrary( m_hTheme );
@@ -818,17 +949,8 @@ BOOL CShareazaApp::Open(LPCTSTR lpszFileName, BOOL bDoIt, BOOL bDisplay)
 BOOL CShareazaApp::DisplayFile(LPCTSTR lpszFileName, BOOL bDoIt)
 {
 	CSingleLock pLibraryLock( &Library.m_pSection, TRUE );
-	if ( CLibraryFile* pLibFile = LibraryMaps.LookupFileByPath( lpszFileName ) )
-	{
-		if ( bDoIt )
-		{
-			if ( CLibraryWnd* pLibrary = CLibraryWnd::GetLibraryWindow() )
-			{
-				pLibrary->Display( pLibFile );
-			}
-		}
+	if ( LibraryMaps.LookupFileByPath( lpszFileName ) != NULL )
 		return TRUE;
-	}
 
 	return FALSE;
 }
@@ -1131,11 +1253,10 @@ HINSTANCE CShareazaApp::CustomLoadLibrary(LPCTSTR pszFileName)
 /////////////////////////////////////////////////////////////////////////////
 // CShareazaApp safe main window
 
-CMainWnd* CShareazaApp::SafeMainWnd() const
+CWnd* CShareazaApp::SafeMainWnd() const
 {
 	if ( m_pSafeWnd == NULL ) return NULL;
-	ASSERT_KINDOF( CMainWnd, m_pSafeWnd );
-	return static_cast< CMainWnd* >( IsWindow( m_pSafeWnd->m_hWnd ) ? m_pSafeWnd : NULL );
+	return IsWindow( m_pSafeWnd->m_hWnd ) ? m_pSafeWnd : NULL;
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -1206,31 +1327,10 @@ void CShareazaApp::ShowStartupText()
 
 void CShareazaApp::SplashAbort()
 {
-	if ( m_dlgSplash )
-	{
-		m_dlgSplash->Hide( TRUE );
-		m_dlgSplash = NULL;
-	}
 }
 
-void CShareazaApp::SplashStep(LPCTSTR pszMessage, int nMax, bool bClosing)
+void CShareazaApp::SplashStep(LPCTSTR pszMessage, int /*nMax*/, bool /*bClosing*/)
 {
-	if ( ! pszMessage )
-	{
-		if ( m_dlgSplash )
-		{
-			m_dlgSplash->Hide( FALSE );
-			m_dlgSplash = NULL;
-		}
-	}
-	else if ( ! m_dlgSplash && nMax )
-	{
-		m_dlgSplash = new CSplashDlg( nMax, bClosing );
-		m_dlgSplash->Step( pszMessage );
-	}
-	else if ( m_dlgSplash && ! nMax )
-		m_dlgSplash->Step( pszMessage );
-
 	TRACE( _T("Step: %s\n"), pszMessage ? pszMessage : _T("Done") );
 }
 
@@ -1414,19 +1514,12 @@ void ReportError(DWORD dwError)
 
 BOOL CShareazaApp::InternalURI(LPCTSTR pszURI)
 {
-	CMainWnd* pMainWnd = SafeMainWnd();
+	CWnd* pMainWnd = SafeMainWnd();
 	if ( pMainWnd == NULL ) return FALSE;
 
 	CString strURI( pszURI );
 
-	if ( strURI.Find( _T("raza:command:") ) == 0 )
-	{
-		if ( UINT nCmdID = CoolInterface.NameToID( pszURI + 13 ) )
-		{
-			pMainWnd->PostMessage( WM_COMMAND, nCmdID );
-		}
-	}
-	else if ( strURI.Find( _T("raza:launch:") ) == 0 )
+	if ( strURI.Find( _T("raza:launch:") ) == 0 )
 	{
 		DWORD nIndex = 0;
 		_stscanf( (LPCTSTR)strURI + 12, _T("%lu"), &nIndex );
@@ -1598,7 +1691,9 @@ CRuntimeClass* AfxClassForName(LPCTSTR pszClass)
 
 BOOL LoadString(CString& str, UINT nID)
 {
-	return Skin.LoadString( str, nID );
+	if ( nID == 0 )
+		return FALSE;
+	return str.LoadString( nID );
 }
 
 CString LoadString(UINT nID)
@@ -1612,34 +1707,34 @@ BOOL LoadSourcesString(CString& str, DWORD num, bool bFraction)
 {
 	if ( bFraction )
 	{
-		return Skin.LoadString( str, IDS_STATUS_SOURCESOF );
+		return LoadString( str, IDS_STATUS_SOURCESOF );
 	}
 	else if ( num == 0 )
 	{
-		return Skin.LoadString( str, IDS_STATUS_NOSOURCES );
+		return LoadString( str, IDS_STATUS_NOSOURCES );
 	}
 	else if ( num == 1 )
 	{
-		return Skin.LoadString( str, IDS_STATUS_SOURCE );
+		return LoadString( str, IDS_STATUS_SOURCE );
 	}
 	else if ( ( ( num % 100 ) > 10) && ( ( num % 100 ) < 20 ) )
 	{
-		return Skin.LoadString( str, IDS_STATUS_SOURCES11TO19 );
+		return LoadString( str, IDS_STATUS_SOURCES11TO19 );
 	}
 	else
 	{
 		switch ( num % 10 )
 		{
 			case 0:
-				return Skin.LoadString( str, IDS_STATUS_SOURCESTENS );
+				return LoadString( str, IDS_STATUS_SOURCESTENS );
 			case 1:
-				return Skin.LoadString( str, IDS_STATUS_SOURCES );
+				return LoadString( str, IDS_STATUS_SOURCES );
 			case 2:
 			case 3:
 			case 4:
-				return Skin.LoadString( str, IDS_STATUS_SOURCES2TO4 );
+				return LoadString( str, IDS_STATUS_SOURCES2TO4 );
 			default:
-				return Skin.LoadString( str, IDS_STATUS_SOURCES5TO9 );
+				return LoadString( str, IDS_STATUS_SOURCES5TO9 );
 		}
 	}
 }
@@ -3034,7 +3129,7 @@ CString BrowseForFolder(LPCTSTR szTitle, LPCTSTR szInitialPath, HWND hWnd)
 
 BOOL PostMainWndMessage(UINT Msg, WPARAM wParam, LPARAM lParam)
 {
-	if ( CMainWnd* pWnd = theApp.SafeMainWnd() )
+	if ( CWnd* pWnd = theApp.SafeMainWnd() )
 		return pWnd->PostMessage( Msg, wParam, lParam );
 	else
 		return FALSE;
@@ -3176,13 +3271,9 @@ IShellLink* CreateShellLink(LPCWSTR szTargetExecutablePath, LPCWSTR szCommandLin
 
 INT_PTR MsgBox(LPCTSTR lpszText, UINT nType, UINT nIDHelp, DWORD* pnDefault, DWORD nTimer)
 {
-	CMessageDlg dlg;
-	dlg.m_nType = nType;
-	dlg.m_nIDHelp = nIDHelp;
-	dlg.m_sText = lpszText;
-	dlg.m_pnDefault = pnDefault;
-	dlg.m_nTimer = nTimer;
-	return dlg.DoModal();
+	if ( pnDefault != NULL )
+		*pnDefault = MB_OK;
+	return AfxMessageBox( lpszText, nType, nIDHelp );
 }
 
 INT_PTR MsgBox(UINT nIDPrompt, UINT nType, UINT nIDHelp, DWORD* pnDefault, DWORD nTimer)

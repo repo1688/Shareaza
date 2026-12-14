@@ -3,8 +3,6 @@
 #include "Plugins.h"
 #include "SharedFile.h"
 #include "Application.h"
-#include "CtrlCoolBar.h"
-#include "WndPlugin.h"
 
 CPlugins Plugins;
 
@@ -469,34 +467,12 @@ UINT CPlugins::GetCommandID()
 //////////////////////////////////////////////////////////////////////
 // CPlugins command handling
 
-BOOL CPlugins::OnUpdate(CChildWnd* pActiveWnd, CCmdUI* pCmdUI)
+BOOL CPlugins::OnUpdate(CCmdUI* pCmdUI)
 {
 	UINT nCommandID		= pCmdUI->m_nID;
 	TRISTATE bVisible	= TRI_TRUE;
 	TRISTATE bEnabled	= TRI_TRUE;
 	TRISTATE bChecked	= TRI_UNKNOWN;
-
-	CCoolBarItem* pCoolUI = CCoolBarItem::FromCmdUI( pCmdUI );
-
-	if ( pActiveWnd != NULL && pActiveWnd->IsKindOf( RUNTIME_CLASS(CPluginWnd) ) )
-	{
-		CPluginWnd* pPluginWnd = (CPluginWnd*)pActiveWnd;
-
-		if ( pPluginWnd->m_pOwner )
-		{
-			if ( pPluginWnd->m_pOwner->OnUpdate( nCommandID, &bVisible, &bEnabled, &bChecked ) == S_OK )
-			{
-				if ( bVisible != TRI_UNKNOWN && pCoolUI != NULL )
-					pCoolUI->Show( bVisible == TRI_TRUE );
-				if ( bEnabled != TRI_UNKNOWN )
-					pCmdUI->Enable( bEnabled == TRI_TRUE );
-				if ( bChecked != TRI_UNKNOWN )
-					pCmdUI->SetCheck( bChecked == TRI_TRUE );
-
-				return TRUE;
-			}
-		}
-	}
 
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
@@ -506,8 +482,6 @@ BOOL CPlugins::OnUpdate(CChildWnd* pActiveWnd, CCmdUI* pCmdUI)
 		{
 			if ( pPlugin->m_pCommand->OnUpdate( nCommandID, &bVisible, &bEnabled, &bChecked ) == S_OK )
 			{
-				if ( bVisible != TRI_UNKNOWN && pCoolUI != NULL )
-					pCoolUI->Show( bVisible == TRI_TRUE );
 				if ( bEnabled != TRI_UNKNOWN )
 					pCmdUI->Enable( bEnabled == TRI_TRUE );
 				if ( bChecked != TRI_UNKNOWN )
@@ -521,18 +495,8 @@ BOOL CPlugins::OnUpdate(CChildWnd* pActiveWnd, CCmdUI* pCmdUI)
 	return FALSE;
 }
 
-BOOL CPlugins::OnCommand(CChildWnd* pActiveWnd, UINT nCommandID)
+BOOL CPlugins::OnCommand(UINT nCommandID)
 {
-	if ( pActiveWnd != NULL && pActiveWnd->IsKindOf( RUNTIME_CLASS(CPluginWnd) ) )
-	{
-		CPluginWnd* pPluginWnd = (CPluginWnd*)pActiveWnd;
-
-		if ( pPluginWnd->m_pOwner )
-		{
-			if ( pPluginWnd->m_pOwner->OnCommand( nCommandID ) == S_OK ) return TRUE;
-		}
-	}
-
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
 		CPlugin* pPlugin = GetNext( pos );

@@ -1,0 +1,12 @@
+G:/Shareaza/shareaza/Shareaza.h
+G:/Shareaza/shareaza/Resource.h
+G:/Shareaza/shareaza/ComObject.h
+G:/Shareaza/shareaza/Plugins.h
+G:/Shareaza/shareaza/ThreadImpl.h
+G:/Shareaza/shareaza/ShareazaThread.h
+G:/Shareaza/shareaza/SharedFile.h
+G:/Shareaza/shareaza/ShareazaFile.h
+G:/Shareaza/shareaza/LibraryFolders.h
+G:/Shareaza/shareaza/Schema.h
+G:/Shareaza/shareaza/SchemaMember.h
+G:/Shareaza/shareaza/Application.h

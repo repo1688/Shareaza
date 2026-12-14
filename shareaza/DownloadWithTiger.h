@@ -98,5 +98,4 @@ private:
 	Fragments::List GetPossibleFragments(const Fragments::List& oAvailable, Fragments::Fragment& oLargest);
 
 	friend class CEDClient; // AddSourceED2K && m_nHashsetBlock && m_pHashsetBlock
-	friend class CDownloadTipCtrl;
 };

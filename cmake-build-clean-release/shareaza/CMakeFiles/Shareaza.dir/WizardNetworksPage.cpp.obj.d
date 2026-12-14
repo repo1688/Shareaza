@@ -1,0 +1,17 @@
+G:/Shareaza/shareaza/Shareaza.h
+G:/Shareaza/shareaza/Resource.h
+G:/Shareaza/shareaza/ComObject.h
+G:/Shareaza/shareaza/Settings.h
+G:/Shareaza/shareaza/HostCache.h
+G:/Shareaza/shareaza/VendorCache.h
+G:/Shareaza/shareaza/WizardNetworksPage.h
+G:/Shareaza/shareaza/WizardSheet.h
+G:/Shareaza/shareaza/PagePropertyAdv.h
+G:/Shareaza/shareaza/SkinWindow.h
+G:/Shareaza/shareaza/DlgDonkeyImport.h
+G:/Shareaza/shareaza/DlgSkinDialog.h
+G:/Shareaza/shareaza/EDPartImporter.h
+G:/Shareaza/shareaza/ThreadImpl.h
+G:/Shareaza/shareaza/ShareazaThread.h
+G:/Shareaza/shareaza/Skin.h
+G:/Shareaza/shareaza/CoolMenu.h

@@ -1,0 +1,13 @@
+G:/Shareaza/shareaza/Shareaza.h
+G:/Shareaza/shareaza/Resource.h
+G:/Shareaza/shareaza/ComObject.h
+G:/Shareaza/shareaza/ComboListCtrl.h
+G:/Shareaza/shareaza/CtrlLibraryTip.h
+G:/Shareaza/shareaza/ShareazaFile.h
+G:/Shareaza/shareaza/ThreadImpl.h
+G:/Shareaza/shareaza/ShareazaThread.h
+G:/Shareaza/shareaza/CtrlCoolTip.h
+G:/Shareaza/shareaza/MetaList.h
+G:/Shareaza/shareaza/Schema.h
+G:/Shareaza/shareaza/SchemaMember.h
+G:/Shareaza/shareaza/Settings.h

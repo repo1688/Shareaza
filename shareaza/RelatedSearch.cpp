@@ -101,7 +101,8 @@ BOOL CRelatedSearch::RunSearchForThis()
 	pSearch->m_oED2K	= m_oED2K;
 	pSearch->m_oBTH		= m_oBTH;
 	pSearch->m_oMD5		= m_oMD5;
-	return CQuerySearch::OpenWindow( pSearch ) != NULL;
+	// 界面已剥离：没有搜索窗口。
+	return FALSE;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -121,7 +122,8 @@ BOOL CRelatedSearch::RunSearchForSimilar()
 	// Support "Related Search" in ed2k
 	pSearch->m_oSimilarED2K	= m_oED2K;
 
-	return CQuerySearch::OpenWindow( pSearch ) != NULL;
+	// 界面已剥离：没有搜索窗口。
+	return FALSE;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -142,7 +144,8 @@ BOOL CRelatedSearch::RunSearchForArtist()
 	pSearch->m_pXML		= pSearch->m_pSchema->Instantiate();
 	CXMLElement* pXML	= pSearch->m_pXML->AddElement( pSearch->m_pSchema->m_sSingular );
 	pXML->AddAttribute( _T("artist"), Tokenise( m_pXML->GetAttributeValue( _T("artist") ) ) );
-	return CQuerySearch::OpenWindow( pSearch ) != NULL;
+	// 界面已剥离：没有搜索窗口。
+	return FALSE;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -163,7 +166,8 @@ BOOL CRelatedSearch::RunSearchForAlbum()
 	pSearch->m_pXML		= pSearch->m_pSchema->Instantiate();
 	CXMLElement* pXML	= pSearch->m_pXML->AddElement( pSearch->m_pSchema->m_sSingular );
 	pXML->AddAttribute( _T("album"), Tokenise( m_pXML->GetAttributeValue( _T("album") ) ) );
-	return CQuerySearch::OpenWindow( pSearch ) != NULL;
+	// 界面已剥离：没有搜索窗口。
+	return FALSE;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -184,7 +188,8 @@ BOOL CRelatedSearch::RunSearchForSeries()
 	pSearch->m_pXML		= pSearch->m_pSchema->Instantiate();
 	CXMLElement* pXML	= pSearch->m_pXML->AddElement( pSearch->m_pSchema->m_sSingular );
 	pXML->AddAttribute( _T("series"), Tokenise( m_pXML->GetAttributeValue( _T("series") ) ) );
-	return CQuerySearch::OpenWindow( pSearch ) != NULL;
+	// 界面已剥离：没有搜索窗口。
+	return FALSE;
 }
 
 //////////////////////////////////////////////////////////////////////

@@ -1,0 +1,15 @@
+G:/Shareaza/shareaza/Shareaza.h
+G:/Shareaza/shareaza/Resource.h
+G:/Shareaza/shareaza/ComObject.h
+G:/Shareaza/shareaza/WndIRC.h
+G:/Shareaza/shareaza/WndPanel.h
+G:/Shareaza/shareaza/WndChild.h
+G:/Shareaza/shareaza/CtrlCoolBar.h
+G:/Shareaza/shareaza/ShareazaDataSource.h
+G:/Shareaza/shareaza/LiveListSizer.h
+G:/Shareaza/shareaza/CtrlIRCFrame.h
+G:/Shareaza/shareaza/RichViewCtrl.h
+G:/Shareaza/shareaza/RichDocument.h
+G:/Shareaza/shareaza/CtrlIRCPanel.h
+G:/Shareaza/shareaza/CtrlTaskPanel.h
+G:/Shareaza/shareaza/CtrlIconButton.h

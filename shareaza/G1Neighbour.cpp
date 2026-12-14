@@ -24,8 +24,6 @@
 #include "Downloads.h"
 #include "Uploads.h"
 #include "Library.h"
-#include "WndMain.h"
-#include "WndChild.h"
 #include "GGEP.h"
 
 //////////////////////////////////////////////////////////////////////

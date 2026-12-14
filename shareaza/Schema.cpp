@@ -6,7 +6,8 @@
 #include "SchemaChild.h"
 #include "ShellIcons.h"
 #include "CoolInterface.h"
-#include "CoolMenu.h"
+
+#define ID_SCHEMA_MENU_MIN	35000
 #include "XML.h"
 
 

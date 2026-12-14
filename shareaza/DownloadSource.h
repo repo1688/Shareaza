@@ -107,8 +107,6 @@ public:
 	void		Close(DWORD nRetryAfter = 0);
 
 	// Draw complete source or draw transfer bar only
-	void		Draw(CDC* pDC, CRect* prcBar, COLORREF crNatural);
-	void		Draw(CDC* pDC, CRect* prcBar);
 
 	CDownloadTransfer*	CreateTransfer(LPVOID pParam = NULL);
 

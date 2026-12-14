@@ -11,16 +11,14 @@
 #include "Security.h"
 #include "ShellIcons.h"
 #include "CoolInterface.h"
+#include "MetaList.h"
 #include "VendorCache.h"
 #include "Downloads.h"
 #include "Transfers.h"
 #include "XML.h"
 #include "Download.h"
-#include "CtrlMatch.h"
 #include "LiveList.h"
 #include "ResultFilters.h"
-#include "WndSearch.h"
-#include "CtrlSearchDetailPanel.h"
 
 #define MAP_SIZE		256
 #define BUFFER_GROW		64
@@ -29,7 +27,7 @@
 //////////////////////////////////////////////////////////////////////
 // CMatchList construction
 
-CMatchList::CMatchList(CBaseMatchWnd* pParent) : m_pParent( pParent )
+CMatchList::CMatchList()
 {
 	m_pResultFilters = new CResultFilters;
 	m_pResultFilters->Load();
@@ -672,20 +670,6 @@ BOOL CMatchList::ClearSelection()
 CString CMatchList::CreateRegExpFilter(const CString& strPattern)
 {
 	m_sRegexPattern = strPattern;
-
-	if ( ! strPattern.IsEmpty() )
-	{
-		CBaseMatchWnd* pParent = GetParent();
-		if ( pParent && pParent->IsKindOf( RUNTIME_CLASS( CSearchWnd ) ) )
-		{
-			CQuerySearchPtr pQuery = static_cast< CSearchWnd* >( pParent )->GetLastSearch();
-			if ( pQuery )
-			{
-				m_sRegexPattern = pQuery->BuildRegExp( strPattern );
-			}
-		}
-	}
-
 	return m_sRegexPattern;
 }
 
@@ -803,14 +787,6 @@ BOOL CMatchList::FilterHit(CQueryHit* pHit)
 		pHit->m_sSpeed = Settings.SmartSpeed( pHit->m_nSpeed, KiloBytes );
 	else
 		pHit->m_sSpeed.Empty();
-
-	CBaseMatchWnd* pParent = GetParent();
-	if ( pParent && pParent->IsKindOf( RUNTIME_CLASS( CSearchWnd ) ) )
-	{
-		CQuerySearchPtr pQuery = static_cast< CSearchWnd* >( pParent )->GetLastSearch();
-		if ( pQuery && Security.IsDenied( pQuery, pHit->m_sName ) )
-			return FALSE;
-	}
 
 	if ( m_bRegExp && ! m_sRegexPattern.IsEmpty() )
 	{
@@ -2171,18 +2147,6 @@ BOOL CMatchFile::AddHitsToPreviewURLs(CList<CString>& oPreviewURLs) const
 		}
 	}
 	return bCanPreview;
-}
-
-void CMatchFile::AddHitsToReviews(CList < Review* >& oReviews) const
-{
-	for ( CQueryHit* pHit = m_pHits ; pHit ; pHit = pHit->m_pNext )
-	{
-		if ( pHit->IsRated() )
-		{
-			oReviews.AddTail( new Review( pHit->m_oClientID,
-				&pHit->m_pAddress, pHit->m_sNick, pHit->m_nRating, pHit->m_sComments ) );
-		}
-	}
 }
 
 void CMatchFile::SetBogus( BOOL bBogus )

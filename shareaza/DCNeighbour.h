@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Neighbour.h"
-#include "WndChat.h"
+#include "ChatSession.h"
 
 class CChatSession;
 class CDCPacket;

@@ -16,7 +16,6 @@
 #include "SharedFile.h"
 #include "SharedFolder.h"
 #include "ShellIcons.h"
-#include "Skin.h"
 #include "XML.h"
 
 IMPLEMENT_DYNAMIC(CLibraryFolders, CComObject)
