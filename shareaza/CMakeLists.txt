@@ -205,7 +205,6 @@ set(SHAREAZA_SOURCES
     UPnPFinder.cpp
     UPnPNAT.cpp
     VendorCache.cpp
-    VersionChecker.cpp
     XML.cpp
     XMLCOM.cpp
     ZIPFile.cpp

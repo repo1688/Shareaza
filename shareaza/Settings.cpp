@@ -92,18 +92,6 @@ void CSettings::Load()
 	Add( _T("Settings"), _T("SearchPanelResults"), &General.SearchPanelResults, true );
 	Add( _T("Settings"), _T("AntiVirus"), &General.AntiVirus, _T("") );
 
-	Add( _T("VersionCheck"), _T("NextCheck"), &VersionCheck.NextCheck, 0 );
-	Add( _T("VersionCheck"), _T("Quote"), &VersionCheck.Quote );
-	Add( _T("VersionCheck"), _T("UpdateCheck"), &VersionCheck.UpdateCheck, false );
-	Add( _T("VersionCheck"), _T("UpdateCheckURL"), &VersionCheck.UpdateCheckURL, URI_UPDATE );
-	Add( _T("VersionCheck"), _T("UpgradeFile"), &VersionCheck.UpgradeFile );
-	Add( _T("VersionCheck"), _T("UpgradePrompt"), &VersionCheck.UpgradePrompt );
-	Add( _T("VersionCheck"), _T("UpgradeSHA1"), &VersionCheck.UpgradeSHA1 );
-	Add( _T("VersionCheck"), _T("UpgradeSize"), &VersionCheck.UpgradeSize );
-	Add( _T("VersionCheck"), _T("UpgradeSources"), &VersionCheck.UpgradeSources );
-	Add( _T("VersionCheck"), _T("UpgradeTiger"), &VersionCheck.UpgradeTiger );
-	Add( _T("VersionCheck"), _T("UpgradeVersion"), &VersionCheck.UpgradeVersion );
-
 	Add( _T("Interface"), _T("AutoComplete"), &Interface.AutoComplete, true );
 	Add( _T("Interface"), _T("CoolMenuEnable"), &Interface.CoolMenuEnable, true );
 	Add( _T("Interface"), _T("LowResMode"), &Interface.LowResMode, false );

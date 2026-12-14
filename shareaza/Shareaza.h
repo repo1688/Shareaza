@@ -343,7 +343,6 @@ template <>
 __int64 GetRandomNum<__int64>(const __int64& min, const __int64& max);
 
 #define WM_WINSOCK			(WM_APP+101)	// Winsock messages proxy to Network object ( used by WSAAsyncGetHostByName() function )
-#define WM_VERSIONCHECK		(WM_APP+102)	// Version check ( WAPARM: VERSION_CHECK nCode, LPARAM: unused )
 #define WM_OPENCHAT			(WM_APP+103)	// Open chat window ( WAPARM: CChatSession* pChat, LPARAM: unused )
 #define WM_TRAY				(WM_APP+104)	// Tray icon notification ( WPARAM: unused, LPARAM: uMouseMessage )
 #define WM_URL				(WM_APP+105)	// Open URL ( WPARAM: CShareazaURL* pURL, LPARAM: unused )
@@ -403,7 +402,6 @@ __int64 GetRandomNum<__int64>(const __int64& min, const __int64& max);
 
 #define WEB_SITE			"https://github.com/ansani/Shareaza/releases"
 #define WEB_SITE_T			_T( WEB_SITE )
-#define URI_UPDATE			_T("https://api.github.com/repos/ansani/Shareaza/releases/latest")
 #define CONNECTION_SITE_T	_T("https://connectiontest.kirurusec.com/")
 
 // URLs used by Shareaza
@@ -437,7 +435,6 @@ __int64 GetRandomNum<__int64>(const __int64& min, const __int64& max);
 //
 // ID_HELP_TORRENT	help/?torrentencoding					Torrent Encoding Help
 // -				?id=support								BugTrap
-// -				version/?Version=x.x.x.x&&Platform=x	CVersionChecker
 
 
 // Drag-n-drop stuff

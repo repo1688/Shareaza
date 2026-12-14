@@ -57,21 +57,6 @@ public:
 		bool		UnlimitedSettings;			// Disable min/max for settings
 	} General;
 
-	struct sVersionCheck
-	{
-		DWORD		NextCheck;
-		CString		Quote;
-		bool		UpdateCheck;				// Does Shareaza check for new versions?
-		CString		UpdateCheckURL;
-		CString		UpgradePrompt;
-		CString		UpgradeFile;
-		CString		UpgradeSHA1;
-		CString		UpgradeTiger;
-		CString		UpgradeSize;
-		CString		UpgradeSources;
-		CString		UpgradeVersion;
-	} VersionCheck;
-
 	struct sInterface
 	{
 		bool		AutoComplete;				// Use auto-complete feature

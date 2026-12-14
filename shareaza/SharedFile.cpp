@@ -26,7 +26,6 @@
 #include "SchemaCache.h"
 
 #include "Application.h"
-#include "VersionChecker.h"
 #include "Transfers.h"
 
 IMPLEMENT_DYNAMIC(CLibraryFile, CShareazaFile)
@@ -1352,10 +1351,6 @@ BOOL CLibraryFile::OnVerifyDownload(const CLibraryRecent* pRecent)
 
 	// Notify library plugins
 	if ( Plugins.OnNewFile( this ) )
-		return TRUE;
-
-	// Notify version checker
-	if ( VersionChecker.CheckUpgradeHash( this ) )
 		return TRUE;
 
 	return TRUE;

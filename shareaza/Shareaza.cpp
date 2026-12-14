@@ -36,7 +36,6 @@
 #include "UploadQueues.h"
 #include "Uploads.h"
 #include "VendorCache.h"
-#include "VersionChecker.h"
 
 #include "revision.h"		// to update build time
 
@@ -74,25 +73,6 @@ protected:
 	afx_msg LRESULT OnWinsockMessage(WPARAM wParam, LPARAM lParam)
 	{
 		Network.OnWinsock( wParam, lParam );
-		return 0;
-	}
-
-	afx_msg LRESULT OnVersionCheckMessage(WPARAM wParam, LPARAM)
-	{
-		if ( wParam == VC_MESSAGE_AND_CONFIRM && VersionChecker.m_sMessage.GetLength() )
-		{
-			AfxMessageBox( VersionChecker.m_sMessage, MB_ICONINFORMATION | MB_OK );
-		}
-
-		if ( wParam == VC_MESSAGE_AND_CONFIRM || wParam == VC_CONFIRM )
-		{
-			// 界面已剥离：升级提示对话框不再提供，仅在无更新时给出提示。
-			if ( ! VersionChecker.CheckUpgradeHash() && ! VersionChecker.IsUpgradeAvailable() )
-			{
-				AfxMessageBox( _T("You are using the latest version of Shareaza."), MB_ICONINFORMATION | MB_OK );
-			}
-		}
-
 		return 0;
 	}
 
@@ -201,7 +181,6 @@ protected:
 
 BEGIN_MESSAGE_MAP(CShareazaHiddenWnd, CWnd)
 	ON_MESSAGE(WM_WINSOCK, &CShareazaHiddenWnd::OnWinsockMessage)
-	ON_MESSAGE(WM_VERSIONCHECK, &CShareazaHiddenWnd::OnVersionCheckMessage)
 	ON_MESSAGE(WM_SANITY_CHECK, &CShareazaHiddenWnd::OnSanityCheckMessage)
 	ON_MESSAGE(WM_URL, &CShareazaHiddenWnd::OnUrlMessage)
 	ON_MESSAGE(WM_COLLECTION, &CShareazaHiddenWnd::OnCollectionMessage)
@@ -424,35 +403,7 @@ CShareazaApp::~CShareazaApp()
 
 void CShareazaApp::RegisterBugReporting()
 {
-#ifdef SHAREAZA_HAVE_BUGSPLAT
-	// BUGSPLAT INITIALIZATION
-	const DWORD flags = MDSF_PREVENTHIJACKING;
 
-	mpSender = new MiniDmpSender(L"shareaza", MOD_CLIENT_NAME_T, m_sVersionLong.GetString(), NULL, flags);
-
-
-	// Call each of the exposed methods
-	mpSender->enableExceptionFilter(false);
-	ASSERT(FALSE == mpSender->isExceptionFilterEnabled());
-
-	mpSender->enableExceptionFilter();
-	ASSERT(TRUE == mpSender->isExceptionFilterEnabled());
-
-	mpSender->enableExceptionFilter(true);
-	ASSERT(TRUE == mpSender->isExceptionFilterEnabled());
-
-
-	//! Use to set full path for BsSndRpt's resource DLL (allows dialog customizations, e.g. language); default is ./BugSplatRc.dll (or ./BugSplatRc64.dll).
-#ifdef _WIN64	
-	wchar_t* path = L"./BugSplatRc64.dll";
-#else
-	wchar_t* path = L"./BugSplatRc.dll";
-#endif // _WIN64
-	mpSender->setResourceDllPath(path);
-
-	//! Must call setFlags with MDSF_DETECTHANGS and other flags after calling setHangDetectionTimeout
-	mpSender->setFlags(MDSF_DETECTHANGS | flags);
-#endif // SHAREAZA_HAVE_BUGSPLAT
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -493,8 +444,6 @@ BOOL CShareazaApp::InitInstance()
 		}
 	}
 
-	//InitFonts();				// Loads default fonts. Depends on Settings.Load().
-	//Skin.CreateDefault();		// Loads colors, fonts and language. Depends on InitFonts().
 	Register();					// Re-register Shareaza Type Library
 	LoadStdProfileSettings();	// Load MRU file list and last preview state.
 	EnableShellOpen();			// Enable open data files when user double-click the files from within the Windows File Manager.
@@ -609,9 +558,6 @@ BOOL CShareazaApp::InitInstance()
 		UploadQueues.Load();
 	SplashStep( L"Library" );
 		Library.Load();
-	SplashStep( L"Upgrade Manager" );
-		VersionChecker.Start();
-
 	SplashStep();
 
 	m_bLive = true;
@@ -633,7 +579,6 @@ int CShareazaApp::ExitInstance()
 		CWaitCursor pCursor;
 
 		SplashStep( L"Disconnecting" );
-		VersionChecker.Stop();
 		DiscoveryServices.Stop();
 		Network.Disconnect();
 
@@ -1586,10 +1531,6 @@ BOOL CShareazaApp::InternalURI(LPCTSTR pszURI)
 	{
 		ShellExecute( pMainWnd->GetSafeHwnd(), _T("open"),
 			Settings.Downloads.CompletePath, NULL, NULL, SW_SHOWNORMAL );
-	}
-	else if ( strURI == _T("raza:upgrade") )
-	{
-		pMainWnd->PostMessage( WM_VERSIONCHECK, VC_CONFIRM );
 	}
 	else if ( strURI == _T("raza:options") )
 	{
