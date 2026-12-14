@@ -77,7 +77,6 @@ set(SHAREAZA_SOURCES
     DCClients.cpp
     DCNeighbour.cpp
     DCPacket.cpp
-    DDEServer.cpp
     DiscoveryServices.cpp
     Download.cpp
     DownloadBase.cpp

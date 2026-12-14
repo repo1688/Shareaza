@@ -5,7 +5,6 @@
 #include "BTInfo.h"
 #include "BTTrackerRequest.h"
 #include "DCClients.h"
-#include "DDEServer.h"
 #include "DiscoveryServices.h"
 #include "Download.h"
 #include "DownloadGroups.h"
@@ -401,13 +400,6 @@ CShareazaApp::~CShareazaApp()
 	}
 }
 
-void CShareazaApp::RegisterBugReporting()
-{
-
-}
-
-/////////////////////////////////////////////////////////////////////////////
-// CShareazaApp initialization
 
 BOOL CShareazaApp::InitInstance()
 {
@@ -418,11 +410,9 @@ BOOL CShareazaApp::InitInstance()
 	AfxOleInit();									// Initializes OLE support for the application.
 	AfxGetThread()->m_lpfnOleTermOrFreeLib = AfxOleTermOrFreeLibSafe;
 	CoInitializeSecurity( NULL, -1, NULL, NULL, RPC_C_AUTHN_LEVEL_PKT, RPC_C_IMP_LEVEL_IMPERSONATE, NULL, EOAC_NONE, NULL );
-	//CFontManager *m_pFontManager = new CFontManager();
-	//AfxEnableControlContainer(m_pFontManager); // Enable support for containment of OLE controls.
+
 	AfxEnableControlContainer();
 	InitResources();			// Loads theApp settings.
-	RegisterBugReporting();
 	Settings.Load();			// Loads settings. Depends on InitResources().
 
 	if ( m_pfnSetCurrentProcessExplicitAppUserModelID )
@@ -459,7 +449,6 @@ BOOL CShareazaApp::InitInstance()
 
 	ShowStartupText();
 
-	DDEServer.Create();
 	IEProtocol.Create();
 
 #if ! RELEASE_BUILD
@@ -620,7 +609,6 @@ int CShareazaApp::ExitInstance()
 		SplashStep();
 	}
 
-	DDEServer.Close();
 	IEProtocol.Close();
 	Plugins.Clear();
 	SchemaCache.Clear();
