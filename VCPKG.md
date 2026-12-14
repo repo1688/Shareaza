@@ -85,7 +85,7 @@ boost-smart-ptr  boost-type-traits  boost-utility
 **不入 vcpkg 的项**(均为仓库内 vendored 源码工程,自行编译):
 
 - `zlibwapi`(zlib 1.2.8 + minizip,ZLIB_WINAPI 调用约定定制)
-- `bzlib`、`sqlite3`、`MiniUPnPc`、`GeoIP`、`RegExp`(std::tr1 正则封装)
+- `bzlib`、`sqlite3`、`MiniUPnPc`、`RegExp`(std::tr1 正则封装)
 
 ## 四、已知事项
 

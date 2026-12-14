@@ -52,16 +52,249 @@ find_package(unofficial-sqlite3 CONFIG REQUIRED)
 find_package(miniupnpc CONFIG REQUIRED)
 find_package(OpenSSL REQUIRED)
 
-file(GLOB SHAREAZA_SOURCES CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp"
-)
-file(GLOB SHAREAZA_HASH_SOURCES CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/Hashes/*.cpp"
-)
-list(APPEND SHAREAZA_SOURCES ${SHAREAZA_HASH_SOURCES})
-list(REMOVE_ITEM SHAREAZA_SOURCES
-    "${CMAKE_CURRENT_SOURCE_DIR}/BitziDownloader.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/DlgBitziDownload.cpp"
+set(SHAREAZA_SOURCES
+    AlbumFolder.cpp
+    AntiVirus.cpp
+    Application.cpp
+    AutocompleteEdit.cpp
+    BENode.cpp
+    BTClient.cpp
+    BTClients.cpp
+    BTInfo.cpp
+    BTPacket.cpp
+    BTTrackerRequest.cpp
+    Buffer.cpp
+    ChatCore.cpp
+    ChatSession.cpp
+    CollectionFile.cpp
+    ComboListCtrl.cpp
+    ComMenu.cpp
+    ComObject.cpp
+    ComToolbar.cpp
+    Connection.cpp
+    CoolInterface.cpp
+    CoolMenu.cpp
+    CrawlSession.cpp
+    CtrlCoolBar.cpp
+    CtrlCoolMenuBar.cpp
+    CtrlCoolTip.cpp
+    CtrlDownloads.cpp
+    CtrlDownloadTabBar.cpp
+    CtrlDownloadTip.cpp
+    CtrlDragList.cpp
+    CtrlFontCombo.cpp
+    CtrlHomePanel.cpp
+    CtrlHomeSearch.cpp
+    CtrlHomeView.cpp
+    CtrlIconButton.cpp
+    CtrlLibraryAlbumView.cpp
+    CtrlLibraryCollectionView.cpp
+    CtrlLibraryDetailView.cpp
+    CtrlLibraryFileView.cpp
+    CtrlLibraryFrame.cpp
+    CtrlLibraryHeaderBar.cpp
+    CtrlLibraryHeaderPanel.cpp
+    CtrlLibraryHistoryPanel.cpp
+    CtrlLibraryMetaPanel.cpp
+    CtrlLibraryThumbView.cpp
+    CtrlLibraryTileView.cpp
+    CtrlLibraryTip.cpp
+    CtrlLibraryTreeView.cpp
+    CtrlLibraryView.cpp
+    CtrlMainTabBar.cpp
+    CtrlMatch.cpp
+    CtrlMatchTip.cpp
+    CtrlMonitorBar.cpp
+    CtrlPanel.cpp
+    CtrlRichTaskBox.cpp
+    CtrlSchema.cpp
+    CtrlSchemaCombo.cpp
+    CtrlSearchDetailPanel.cpp
+    CtrlSearchPanel.cpp
+    CtrlSharedFolder.cpp
+    CtrlTaskPanel.cpp
+    CtrlText.cpp
+    CtrlTipAlbum.cpp
+    CtrlTipFolder.cpp
+    CtrlUploads.cpp
+    CtrlUploadTip.cpp
+    CtrlWeb.cpp
+    CtrlWndTabBar.cpp
+    Datagram.cpp
+    DatagramPart.cpp
+    Datagrams.cpp
+    DCClient.cpp
+    DCClients.cpp
+    DCNeighbour.cpp
+    DCPacket.cpp
+    DDEServer.cpp
+    DiscoveryServices.cpp
+    DlgMessage.cpp
+    DlgSkinDialog.cpp
+    DlgSplash.cpp
+    Download.cpp
+    DownloadBase.cpp
+    DownloadGroup.cpp
+    DownloadGroups.cpp
+    Downloads.cpp
+    DownloadSource.cpp
+    DownloadTask.cpp
+    DownloadTransfer.cpp
+    DownloadTransferBT.cpp
+    DownloadTransferDC.cpp
+    DownloadTransferED2K.cpp
+    DownloadTransferFTP.cpp
+    DownloadTransferHTTP.cpp
+    DownloadTransferHTTPS.cpp
+    DownloadWithExtras.cpp
+    DownloadWithFile.cpp
+    DownloadWithSearch.cpp
+    DownloadWithSources.cpp
+    DownloadWithTiger.cpp
+    DownloadWithTorrent.cpp
+    DownloadWithTransfers.cpp
+    EDClient.cpp
+    EDClients.cpp
+    EDNeighbour.cpp
+    EDPacket.cpp
+    EDPartImporter.cpp
+    Emoticons.cpp
+    FileExecutor.cpp
+    Firewall.cpp
+    Flags.cpp
+    FontManager.cpp
+    FragmentBar.cpp
+    FragmentedFile.cpp
+    G1Neighbour.cpp
+    G1Packet.cpp
+    G2Neighbour.cpp
+    G2Packet.cpp
+    GGEP.cpp
+    GProfile.cpp
+    GraphBase.cpp
+    GraphItem.cpp
+    GraphLine.cpp
+    Handshake.cpp
+    Handshakes.cpp
+    HashDatabase.cpp
+    HostBrowser.cpp
+    HostCache.cpp
+    HttpRequest.cpp
+    HubHorizon.cpp
+    IEProtocol.cpp
+    ImageFile.cpp
+    ImageServices.cpp
+    Kademlia.cpp
+    Library.cpp
+    LibraryBuilder.cpp
+    LibraryBuilderInternals.cpp
+    LibraryBuilderPlugins.cpp
+    LibraryDictionary.cpp
+    LibraryFolders.cpp
+    LibraryHistory.cpp
+    LibraryList.cpp
+    LibraryMaps.cpp
+    LiveList.cpp
+    LiveListSizer.cpp
+    LocalSearch.cpp
+    Magnet.cpp
+    ManagedSearch.cpp
+    MatchListView.cpp
+    MatchObjects.cpp
+    MetaList.cpp
+    MiniUPnP.cpp
+    Neighbour.cpp
+    Neighbours.cpp
+    NeighboursBase.cpp
+    NeighboursWithConnect.cpp
+    NeighboursWithED2K.cpp
+    NeighboursWithG1.cpp
+    NeighboursWithG2.cpp
+    NeighboursWithRouting.cpp
+    Network.cpp
+    Packet.cpp
+    PacketBuffer.cpp
+    Plugins.cpp
+    PongCache.cpp
+    QueryHashGroup.cpp
+    QueryHashMaster.cpp
+    QueryHashTable.cpp
+    QueryHit.cpp
+    QueryKeys.cpp
+    QuerySearch.cpp
+    Registry.cpp
+    RelatedSearch.cpp
+    Remote.cpp
+    ResultFilters.cpp
+    RichDocument.cpp
+    RichElement.cpp
+    RichFragment.cpp
+    RichViewCtrl.cpp
+    RouteCache.cpp
+    Scheduler.cpp
+    Schema.cpp
+    SchemaCache.cpp
+    SchemaChild.cpp
+    SchemaMember.cpp
+    SearchManager.cpp
+    SecureRule.cpp
+    Security.cpp
+    Settings.cpp
+    ShakeNeighbour.cpp
+    Shareaza.cpp
+    ShareazaDataSource.cpp
+    ShareazaFile.cpp
+    ShareazaThread.cpp
+    ShareazaURL.cpp
+    SharedFile.cpp
+    SharedFolder.cpp
+    ShellIcons.cpp
+    Skin.cpp
+    SkinWindow.cpp
+    SQLite.cpp
+    Statistics.cpp
+    StdAfx.cpp
+    Strings.cpp
+    ThumbCache.cpp
+    Transfer.cpp
+    TransferFile.cpp
+    Transfers.cpp
+    UIHost.cpp
+    UIHostWin.cpp
+    UploadFile.cpp
+    UploadFiles.cpp
+    UploadQueue.cpp
+    UploadQueues.cpp
+    Uploads.cpp
+    UploadTransfer.cpp
+    UploadTransferBT.cpp
+    UploadTransferDC.cpp
+    UploadTransferED2K.cpp
+    UploadTransferHTTP.cpp
+    UPnPFinder.cpp
+    UPnPNAT.cpp
+    VendorCache.cpp
+    VersionChecker.cpp
+    WindowManager.cpp
+    WndBaseMatch.cpp
+    WndChat.cpp
+    WndChild.cpp
+    WndDownloads.cpp
+    WndHashProgressBar.cpp
+    WndHome.cpp
+    WndLibrary.cpp
+    WndMain.cpp
+    WndPanel.cpp
+    WndPlugin.cpp
+    WndSearch.cpp
+    WndSystem.cpp
+    WndUploads.cpp
+    XML.cpp
+    XMLCOM.cpp
+    ZIPFile.cpp
+    ZLibWarp.cpp
+    Hashes/HashDescriptors.cpp
+    Hashes/HashStringConversion.cpp
 )
 
 set(SHAREAZA_MIDL_HEADER "${CMAKE_CURRENT_BINARY_DIR}/ShareazaOM.h")
@@ -166,6 +399,11 @@ elseif(MSVC)
     )
 endif()
 
+# Drop unreferenced functions/data and fold identical COMDATs to shrink the exe.
+if(MSVC)
+    target_link_options(Shareaza PRIVATE "/OPT:REF" "/OPT:ICF")
+endif()
+
 target_precompile_headers(Shareaza PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/StdAfx.h"
 )
@@ -205,7 +443,6 @@ set_source_files_properties(Shareaza.rc PROPERTIES
 )
 
 target_link_libraries(Shareaza PRIVATE
-    GeoIP
     HashLib
     RegExp
     Boost::array

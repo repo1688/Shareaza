@@ -1,10 +1,3 @@
-/*
-   minizip.c
-   Version 1.01b, May 30th, 2004
-
-   Copyright (C) 1998-2004 Gilles Vollant
-*/
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

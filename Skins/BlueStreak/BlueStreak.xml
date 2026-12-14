@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
     <skin xmlns="http://www.shareaza.com/schemas/Skin.xsd" version="1.0"> 
       <!-- Release 1.2 -->
       <manifest	name="BlueStreak"
@@ -125,7 +125,6 @@
           <target window="CHomeWnd.Panel"/>
           <target window="CLibraryWnd.Panel"/>
           <target window="CDownloadsWnd.Panel"/>
-          <target window="CNeighboursWnd.Panel"/>
           <parts> 
             <part name="Top" rect="0,2,26,35"/>
           </parts>
@@ -143,7 +142,6 @@
 		<!-- Media and Search -->
         <windowSkin> 
           <image path="stb_top.bmp"/>
-          <target window="CMediaWnd.Panel"/>
           <target window="CSearchWnd.Panel"/>
           <parts> 
             <part name="Top" rect="0,2,26,35"/>

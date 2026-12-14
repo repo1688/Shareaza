@@ -1,24 +1,3 @@
-//
-// Security.h
-//
-// Copyright (c) Shareaza Development Team, 2002-2013.
-// This file is part of SHAREAZA (shareaza.sourceforge.net)
-//
-// Shareaza is free software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2 of
-// the License, or (at your option) any later version.
-//
-// Shareaza is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with Shareaza; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
-//
-
 #pragma once
 
 #include "SecureRule.h"
@@ -96,7 +75,6 @@ public:
 
 	bool			Complain(const IN_ADDR* pAddress, int nBanLength = ban5Mins, int nExpire = 10, int nCount = 3);
 	void			Clear();
-	BOOL			IsIgnoredCountry(const CString& strCountry);
 	BOOL			IsDenied(const IN_ADDR* pAddress);
 	BOOL			IsDenied(const IN6_ADDR* pAddress);
 	BOOL			IsDenied(LPCTSTR pszContent);
@@ -108,7 +86,6 @@ public:
 		return Network.IsFirewalledAddress( pAddress, bIncludeSelf ) ||
 			   Network.IsReserved( pAddress ) ||
 			   ! Network.IsValidAddressFor( pForAddress , pAddress ) ||
-		       IsIgnoredCountry( theApp.GetCountryCode( *pAddress ) ) || 
 			   IsDenied( pAddress );
 	}
 
@@ -117,7 +94,6 @@ public:
 		return Network.IsFirewalledAddress( pAddress, bIncludeSelf ) ||
 			   Network.IsReserved( pAddress ) ||
 			   ! Network.IsValidAddressFor( pForAddress , pAddress ) ||
-		       IsIgnoredCountry( theApp.GetCountryCode( *pAddress ) ) || 
 			   IsDenied( pAddress );
 	}
 

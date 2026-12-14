@@ -5,7 +5,6 @@
 #include "Buffer.h"
 #include "ChatCore.h"
 #include "ChatSession.h"
-#include "ChatWindows.h"
 #include "DCClient.h"
 #include "DCPacket.h"
 #include "EDClient.h"
@@ -25,7 +24,7 @@
 //////////////////////////////////////////////////////////////////////
 // CChatSession construction
 
-CChatSession::CChatSession(PROTOCOLID nProtocol, CPrivateChatWnd* pFrame)
+CChatSession::CChatSession(PROTOCOLID nProtocol)
 	: CConnection	( nProtocol )
 	, m_nState		( cssNull )
 	, m_bMustPush	( FALSE )
@@ -34,7 +33,6 @@ CChatSession::CChatSession(PROTOCOLID nProtocol, CPrivateChatWnd* pFrame)
 	, m_bOld		( ( nProtocol == PROTOCOL_ED2K || nProtocol == PROTOCOL_DC ) ? TRI_TRUE : TRI_UNKNOWN )
 	, m_tPushed		( 0 )
 	, m_pProfile	( NULL )
-	, m_pWndPrivate	( pFrame )
 {
 	ZeroMemory( &m_pServer, sizeof( m_pServer ) );
 	m_pServer.sin_family = AF_INET;
@@ -145,11 +143,6 @@ void CChatSession::MakeActive(BOOL bAddUsers)
 			AddUser( new CChatUser( cutMe, MyProfile.GetNick() ) );
 			AddUser( new CChatUser( cutUser, m_sNick ) );
 		}
-
-		if ( ! m_pWndPrivate )
-		{
-			PostMainWndMessage( WM_OPENCHAT, (WPARAM)this );
-		}
 	}
 }
 
@@ -245,8 +238,8 @@ void CChatSession::Close(UINT nError)
 
 	CConnection::Close( nError );
 
-	if ( m_pWndPrivate == NULL )
-		delete this;
+	// 界面已剥离：私聊窗口已删除，会话总是自行销毁。
+	delete this;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1329,53 +1322,32 @@ void CChatSession::StatusMessage(MessageType bType, UINT nID, ...)
 	NotifyMessage( bType, m_sNick, sMessage );
 }
 
-void CChatSession::NotifyMessage(MessageType bType, const CString& sFrom, const CString& sMessage, HBITMAP hBitmap)
+void CChatSession::NotifyMessage(MessageType /*bType*/, const CString& /*sFrom*/, const CString& /*sMessage*/, HBITMAP hBitmap)
 {
-	CQuickLock oLock( ChatCore.m_pSection );
-
-	MSG oMsg = { NULL, WM_CHAT_MESSAGE, 0, (LPARAM)new CChatMessage( bType, sFrom, sMessage, hBitmap ) };
-	m_pMessages.AddTail( oMsg );
+	// 界面已剥离：聊天窗口已删除，消息不再排队，仅释放位图。
+	if ( hBitmap ) DeleteObject( hBitmap );
 }
 
 void CChatSession::AddUser(CChatUser* pUser)
 {
-	CQuickLock oLock( ChatCore.m_pSection );
-
-	MSG oMsg = { NULL, WM_CHAT_ADD_USER, 0, (LPARAM)pUser };
-	m_pMessages.AddTail( oMsg );
+	// 界面已剥离：聊天窗口已删除，用户列表不再维护。
+	delete pUser;
 }
 
 void CChatSession::DeleteUser(CString* pUser)
 {
-	CQuickLock oLock( ChatCore.m_pSection );
-
-	MSG oMsg = { NULL, WM_CHAT_DELETE_USER, 0, (LPARAM)pUser };
-	m_pMessages.AddTail( oMsg );
+	// 界面已剥离：聊天窗口已删除，用户列表不再维护。
+	delete pUser;
 }
 
-void CChatSession::Command(UINT nCommand)
+void CChatSession::Command(UINT /*nCommand*/)
 {
-	CQuickLock oLock( ChatCore.m_pSection );
-
-	MSG oMsg = { NULL, WM_COMMAND, nCommand };
-	m_pMessages.AddTail( oMsg );
+	// 界面已剥离：聊天窗口已删除，无需发送界面命令。
 }
 
 void CChatSession::ProcessMessages()
 {
-	if ( ! m_pWndPrivate )
-		return;
-
-	CQuickLock oLock( ChatCore.m_pSection );
-
-	if ( ! m_pWndPrivate )
-		return;
-
-	while ( ! m_pMessages.IsEmpty() )
-	{
-		MSG oMsg = m_pMessages.RemoveHead();
-		m_pWndPrivate->PostMessage( oMsg.message, oMsg.wParam, oMsg.lParam );
-	}
+	// 界面已剥离：聊天窗口已删除，没有消息需要转发。
 }
 
 void CChatSession::ClearMessages()
@@ -1411,61 +1383,7 @@ void CChatSession::ClearMessages()
 
 void CChatSession::OnOpenWindow()
 {
-	CQuickLock oLock( ChatCore.m_pSection );
-
-	if ( m_pWndPrivate != NULL )
-		return;
-
-	if ( m_oGUID )
-	{
-		m_pWndPrivate = ChatWindows.FindPrivate( m_oGUID, false );
-		if ( m_pWndPrivate == NULL )
-			m_pWndPrivate = ChatWindows.FindPrivate( m_oGUID, true );
-	}
-	else
-	{
-		m_pWndPrivate = ChatWindows.FindPrivate( &m_pHost );
-	}
-
-	if ( ( m_pWndPrivate == NULL ) && ( m_nProtocol == PROTOCOL_ED2K ) )
-	{
-		if ( m_bMustPush )
-			m_pWndPrivate = ChatWindows.FindED2KFrame( m_nClientID, &m_pServer );
-		else
-			m_pWndPrivate = ChatWindows.FindED2KFrame( &m_pHost );
-	}
-
-	if ( m_pWndPrivate == NULL )
-	{
-		m_pWndPrivate = new CPrivateChatWnd();
-	}
-
-	if ( ! m_pWndPrivate->Accept( this ) )
-	{
-		m_pWndPrivate = new CPrivateChatWnd();
-		m_pWndPrivate->Accept( this );
-	}
-
-	if ( m_nProtocol == PROTOCOL_DC )
-	{
-		CSingleLock pLock( &Network.m_pSection );
-		if ( pLock.Lock( 250 ) )
-		{
-			if ( CNeighbour* pClient = Neighbours.Get( m_pHost.sin_addr ) )
-			{
-				if ( pClient->m_nProtocol == PROTOCOL_DC )
-				{
-					static_cast< CDCNeighbour* >( pClient )->OnChatOpen( this );
-				}
-			}
-		}
-
-		MakeActive( FALSE );
-	}
-	else
-	{
-		MakeActive();
-	}
+	// 界面已剥离：私聊窗口已删除，会话在后台运行。
 }
 
 void CChatSession::OnCloseWindow()
@@ -1475,8 +1393,6 @@ void CChatSession::OnCloseWindow()
 	ChatCore.Remove( this );
 
 	ClearMessages();
-
-	m_pWndPrivate = NULL;
 
 	Close();
 }

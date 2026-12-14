@@ -7,7 +7,7 @@ class CBuffer;
 class CDatabase;
 class CFontManager;
 class CMainWnd;
-class CPacketWnd;
+
 class CShareazaFile;
 class CSplashDlg;
 
@@ -78,9 +78,7 @@ public:
 	bool				m_bLimitedConnections;		// Networking is limited (XP SP2)
 	BOOL				m_bMenuWasVisible;			// For the menus in media player window
 	DWORD				m_nLastInput;				// Time of last input event (in secs)
-	HHOOK				m_hHookKbd;
-	HHOOK				m_hHookMouse;
-	CPacketWnd*			m_pPacketWnd;				// Packet Window (NULL - not opened)
+	
 	CShareazaCommandLineInfo m_cmdInfo;				// Command-line options
 
 	// Cryptography Context handle
@@ -117,23 +115,6 @@ public:
 
 	BOOL GetPropertyStoreFromParsingName( LPCWSTR pszPath, IPropertyStore**ppv );
 
-	// GeoIP - IP to Country lookup
-	HINSTANCE			m_hGeoIP;
-	GeoIP*				m_pGeoIP;
-	typedef GeoIP* (*GeoIP_newFunc)(int);
-	typedef int (*GeoIP_cleanupFunc)(void);
-	typedef void (*GeoIP_deleteFunc)(GeoIP* gi);
-	typedef const char * (*GeoIP_country_code_by_ipnumFunc) (GeoIP* gi, unsigned long ipnum);
-	typedef const char * (*GeoIP_country_name_by_ipnumFunc) (GeoIP* gi, unsigned long ipnum);
-	typedef const char * (*GeoIP_country_code_by_ipnumFunc_v6) (GeoIP* gi, geoipv6_t ipnum);
-	typedef const char * (*GeoIP_country_name_by_ipnumFunc_v6) (GeoIP* gi, geoipv6_t ipnum);
-	GeoIP_cleanupFunc				m_pfnGeoIP_cleanup;
-	GeoIP_deleteFunc				m_pfnGeoIP_delete;
-	GeoIP_country_code_by_ipnumFunc	m_pfnGeoIP_country_code_by_ipnum;
-	GeoIP_country_name_by_ipnumFunc	m_pfnGeoIP_country_name_by_ipnum;
-	GeoIP_country_code_by_ipnumFunc_v6	m_pfnGeoIP_country_code_by_ipnum_v6;
-	GeoIP_country_name_by_ipnumFunc_v6	m_pfnGeoIP_country_name_by_ipnum_v6;
-
 	HINSTANCE			m_hLibGFL;
 
 	HINSTANCE			CustomLoadLibrary(LPCTSTR);
@@ -152,11 +133,6 @@ public:
 
 	void				SplashStep(LPCTSTR pszMessage = NULL, int nMax = 0, bool bClosing = false);
 	void				SplashAbort();
-
-	CString				GetCountryCode(IN_ADDR pAddress) const;
-	CString				GetCountryName(IN_ADDR pAddress) const;
-	CString				GetCountryCode(IN6_ADDR pAddress) const;
-	CString				GetCountryName(IN6_ADDR pAddress) const;
 
 	// Open file or url. Returns NULL always.
 	virtual CDocument*	OpenDocumentFile(LPCTSTR lpszFileName);
@@ -209,11 +185,8 @@ protected:
 	virtual void		AddToRecentFileList(LPCTSTR lpszPathName);
 
 	void				InitResources();	// Initialize Shareaza version, system info, load DLLs, etc.
-	void				InitFonts();		// Create default fonts
+	//void				InitFonts();		// Create default fonts
 	BOOL				ParseCommandLine();	// Parse and execute command-line
-
-	void				LoadCountry();		// Load the GeoIP library for mapping IPs to countries
-	void				FreeCountry();		// Free GeoIP resources
 
 	DECLARE_MESSAGE_MAP()
 #ifdef SHAREAZA_HAVE_BUGSPLAT
@@ -274,8 +247,8 @@ int		AddIcon(HICON hIcon, CImageList& gdiImageList);
 HICON	CreateMirroredIcon(HICON hIconOrig, BOOL bDestroyOriginal = TRUE);
 HBITMAP	CreateMirroredBitmap(HBITMAP hbmOrig);
 
-LRESULT CALLBACK KbdHook(int nCode, WPARAM wParam, LPARAM lParam);
-LRESULT CALLBACK MouseHook(int nCode, WPARAM wParam, LPARAM lParam);
+//LRESULT CALLBACK KbdHook(int nCode, WPARAM wParam, LPARAM lParam);
+//LRESULT CALLBACK MouseHook(int nCode, WPARAM wParam, LPARAM lParam);
 
 // Generate safe file name for file system (bPath == true - allow path i.e. "\" symbol)
 CString SafeFilename(CString strName, bool bPath = false);

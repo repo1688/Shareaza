@@ -59,7 +59,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS ON)
 
 # --- 系统头文件搜索路径；-fuse-ld=lld 使 clang-cl 使用本机 lld -----------------
-# -Wno-implicit-function-declaration：兼容旧代码（如 GeoIP.c）中的隐式函数声明，
+# -Wno-implicit-function-declaration：兼容旧代码中的隐式函数声明，
 # Clang 16+ 默认将其视为错误。
 set(CMAKE_C_FLAGS_INIT
     "-fuse-ld=lld -Wno-implicit-function-declaration /I\"${MSVC_INCLUDE}\" /I\"${MSVC_ATLMFC_INCLUDE}\" /I\"${WINSDK_INCLUDE}/ucrt\" /I\"${WINSDK_INCLUDE}/shared\" /I\"${WINSDK_INCLUDE}/um\" /I\"${WINSDK_INCLUDE}/winrt\"")

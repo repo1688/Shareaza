@@ -1,35 +1,8 @@
-//
-// StdAfx.cpp
-//
-// Copyright (c) Shareaza Development Team, 2002-2015.
-// This file is part of SHAREAZA (shareaza.sourceforge.net)
-//
-// Shareaza is free software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2 of
-// the License, or (at your option) any later version.
-//
-// Shareaza is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with Shareaza; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
-//
-
 #pragma warning ( disable : 4201 )	// nonstandard extension used : nameless struct / union
 #pragma warning ( disable : 4574 )	// '...' is defined to be '0': did you mean to use '#if ...'?
 #pragma warning ( disable : 4986 )	// exception specification does not match previous declaration
 
 #include "StdAfx.h"
-
-#ifdef _DEBUG
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 const LPCTSTR protocolNames[] =
 {

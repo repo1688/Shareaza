@@ -1,24 +1,3 @@
-//
-// CtrlLibraryTreeView.cpp
-//
-// Copyright (c) Shareaza Development Team, 2002-2016.
-// This file is part of SHAREAZA (shareaza.sourceforge.net)
-//
-// Shareaza is free software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2 of
-// the License, or (at your option) any later version.
-//
-// Shareaza is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with Shareaza; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
-//
-
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "Settings.h"
@@ -37,17 +16,6 @@
 #include "SchemaCache.h"
 #include "Skin.h"
 
-#include "DlgFolderScan.h"
-#include "DlgFolderProperties.h"
-#include "DlgFilePropertiesSheet.h"
-#include "DlgFileCopy.h"
-#include "DlgCollectionExport.h"
-
-#ifdef _DEBUG
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 IMPLEMENT_DYNAMIC(CLibraryTreeView, CWnd)
 
@@ -1844,11 +1812,8 @@ void CLibraryTreeView::OnLibraryAdd()
 	if ( strPath.IsEmpty() )
 		return;
 
-	CFolderScanDlg dlgScan;
-
+	// 界面已剥离：文件夹扫描进度对话框不再提供。
 	LibraryFolders.AddFolder( strPath );
-
-	dlgScan.DoModal();
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -2020,24 +1985,7 @@ void CLibraryTreeView::OnUpdateLibraryFolderProperties(CCmdUI* pCmdUI)
 
 void CLibraryTreeView::OnLibraryFolderProperties()
 {
-	if ( m_pSelFirst == NULL || m_pSelFirst->m_pVirtual == NULL ) return;
-
-	CAlbumFolder* pFolder = m_pSelFirst->m_pVirtual;
-
-	CFolderPropertiesDlg dlg( NULL, pFolder );
-
-	if ( dlg.DoModal() == IDOK )
-	{
-		NotifySelection();
-
-		if ( CLibraryTreeItem* pItem = GetFolderItem( pFolder ) )
-		{
-			Select( pItem, TRI_TRUE, FALSE );
-			DeselectAll( pItem, NULL, FALSE );
-			Invalidate();
-			NotifySelection();
-		}
-	}
+	// 界面已剥离：文件夹属性对话框不再提供。
 }
 
 void CLibraryTreeView::OnUpdateLibraryFolderFileProperties(CCmdUI* pCmdUI)
@@ -2047,19 +1995,7 @@ void CLibraryTreeView::OnUpdateLibraryFolderFileProperties(CCmdUI* pCmdUI)
 
 void CLibraryTreeView::OnLibraryFolderFileProperties()
 {
-	CSingleLock pLock( &Library.m_pSection, TRUE );
-	CLibraryListPtr pList( new CLibraryList() );
-
-	for ( CLibraryTreeItem* pItem = m_pSelFirst ; pItem ; pItem = pItem->m_pSelNext )
-	{
-		pItem->GetFileList( pList, TRUE );
-	}
-
-	pLock.Unlock();
-
-	CFilePropertiesSheet dlg;
-	dlg.Add( pList );
-	dlg.DoModal();
+	// 界面已剥离：文件属性对话框不再提供。
 }
 
 void CLibraryTreeView::OnUpdateLibraryExportCollection(CCmdUI *pCmdUI)
@@ -2084,11 +2020,7 @@ void CLibraryTreeView::OnUpdateLibraryExportCollection(CCmdUI *pCmdUI)
 
 void CLibraryTreeView::OnLibraryExportCollection()
 {
-	if ( m_pSelFirst == NULL || m_pSelFirst->m_pSelNext != NULL ) return;
-	if ( m_pSelFirst->m_pVirtual == NULL ) return;
-
-	CCollectionExportDlg dlg( m_pSelFirst->m_pVirtual );
-	dlg.DoModal();
+	// 界面已剥离：集合导出对话框不再提供。
 }
 
 /////////////////////////////////////////////////////////////////////////////

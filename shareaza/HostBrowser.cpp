@@ -1,24 +1,3 @@
-//
-// HostBrowser.cpp
-//
-// Copyright (c) Shareaza Development Team, 2002-2014.
-// This file is part of SHAREAZA (shareaza.sourceforge.net)
-//
-// Shareaza is free software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2 of
-// the License, or (at your option) any later version.
-//
-// Shareaza is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with Shareaza; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
-//
-
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "Settings.h"
@@ -39,22 +18,14 @@
 #include "SharedFile.h"
 #include "Transfers.h"
 #include "VendorCache.h"
-#include "WndBrowseHost.h"
 #include "XML.h"
-
-#ifdef _DEBUG
-#undef THIS_FILE
-static char THIS_FILE[]=__FILE__;
-#define new DEBUG_NEW
-#endif
 
 
 //////////////////////////////////////////////////////////////////////
 // CHostBrowser construction
 
-CHostBrowser::CHostBrowser(CBrowseHostWnd* pNotify, PROTOCOLID nProtocol, IN_ADDR* pAddress, WORD nPort, BOOL bMustPush, const Hashes::Guid& oClientID, const CString& sNick)
-	: m_pNotify		( pNotify )
-	, m_pProfile	( NULL )
+CHostBrowser::CHostBrowser(PROTOCOLID nProtocol, IN_ADDR* pAddress, WORD nPort, BOOL bMustPush, const Hashes::Guid& oClientID, const CString& sNick)
+	: m_pProfile	( NULL )
 	, m_bNewBrowse	( FALSE )
 	, m_nPort		( nPort )
 	, m_oClientID	( oClientID )
@@ -204,9 +175,6 @@ BOOL CHostBrowser::Browse()
 	delete m_pProfile;
 	m_pProfile = NULL;
 
-	// Make sure the window text is updated after the window state has been set to "connecting".
-	m_pNotify->UpdateMessages();
-
 	return TRUE;
 }
 
@@ -216,9 +184,6 @@ void CHostBrowser::Stop(BOOL bCompleted)
 
 	if ( bCompleted )
 	{
-		if ( m_pProfile && m_pNotify )
-			m_pNotify->OnProfileReceived();
-
 		theApp.Message( MSG_NOTICE, IDS_BROWSE_FINISHED, (LPCTSTR)m_sAddress, m_nHits );
 	}
 	else if ( IsValid() )
@@ -266,13 +231,7 @@ void CHostBrowser::OnQueryHits(CQueryHit* pHits)
 	if ( ! m_bCanChat && pHits->m_bChat )
 	{
 		m_bCanChat = TRUE;
-
-		if ( m_pProfile && m_pNotify )
-			m_pNotify->OnProfileReceived();
 	}
-
-	if ( m_pNotify != NULL )
-		m_pNotify->OnQueryHits( pHits );
 
 	Network.OnQueryHits( pHits );
 }
@@ -548,7 +507,6 @@ BOOL CHostBrowser::LoadDCDirectory(CXMLElement* pRoot, CQueryHit*& pHits)
 				pHit->m_pAddress	= m_pAddress;
 				pHit->m_pAddressIPv6= m_pAddressIPv6;
 				pHit->m_nPort		= m_nPort;
-				pHit->m_sCountry	= theApp.GetCountryCode( m_pAddress );
 				pHit->m_pVendor		= m_pVendor ? m_pVendor : VendorCache.m_pNull;
 
 				pHit->Resolve();
@@ -912,32 +870,22 @@ BOOL CHostBrowser::OnPacket(CG2Packet* pPacket)
 		break;
 
 	case G2_PACKET_PHYSICAL_FOLDER:
-		if ( m_pNotify != NULL )
-			m_pNotify->OnPhysicalTree( pPacket );
 		break;
 
 	case G2_PACKET_VIRTUAL_FOLDER:
-		if ( m_pNotify != NULL )
-			m_pNotify->OnVirtualTree( pPacket );
 		break;
 
 	case G2_PACKET_PROFILE_DELIVERY:
 		OnProfilePacket( pPacket );
-		if ( m_pProfile && m_pNotify )
-			m_pNotify->OnProfileReceived();
 		break;
 
 	case G2_PACKET_PROFILE_AVATAR:
-		if ( m_pNotify != NULL )
-			m_pNotify->OnHeadPacket( pPacket );
 		break;
 
 	case G2_PACKET_PEER_CHAT:
 		if ( ! m_bCanChat )
 		{
 			m_bCanChat = TRUE;
-			if ( m_pNotify )
-				m_pNotify->OnProfileReceived();
 		}
 		break;
 

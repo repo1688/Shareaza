@@ -118,8 +118,6 @@
 	<windowSkin>
 		<image path="CleanBlue.bmp"/>
 		<target window="CSearchWnd.Panel"/>
-		<target window="CBrowseHostWnd.Panel"/>
-		<target window="CMediaWnd.Panel"/>
 		<parts>
 			<part name="Top" rect="1,34,113,19"/>
 			<part name="TopRight" rect="114,34,14,19"/>

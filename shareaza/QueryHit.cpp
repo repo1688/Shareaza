@@ -1,24 +1,3 @@
-//
-// QueryHit.cpp
-//
-// Copyright (c) Shareaza Development Team, 2002-2016.
-// This file is part of SHAREAZA (shareaza.sourceforge.net)
-//
-// Shareaza is free software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2 of
-// the License, or (at your option) any later version.
-//
-// Shareaza is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with Shareaza; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
-//
-
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "Settings.h"
@@ -38,12 +17,6 @@
 #include "VendorCache.h"
 #include "RouteCache.h"
 #include "Security.h"
-
-#ifdef _DEBUG
-#undef THIS_FILE
-static char THIS_FILE[]=__FILE__;
-#define new DEBUG_NEW
-#endif
 
 //////////////////////////////////////////////////////////////////////
 // CQueryHit construction
@@ -147,7 +120,6 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int* pnHops)
 				AfxThrowMemoryException();
 
 			pHit->m_pAddress	= (IN_ADDR&)nAddress;
-			pHit->m_sCountry	= theApp.GetCountryCode( pHit->m_pAddress );
 			pHit->m_nPort		= nPort;
 			pHit->m_nSpeed		= nSpeed;
 
@@ -644,7 +616,6 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int* pnHops)
 		pHit->m_oClientID	= oClientID;
 		pHit->m_pAddress	= *(IN_ADDR*)&nAddress;
 		pHit->m_pAddressIPv6 = nIPv6Address;
-		pHit->m_sCountry	= theApp.GetCountryCode( pHit->m_pAddress );
 		pHit->m_nPort		= nPort;
 		pHit->m_pVendor		= pVendor;
 		pHit->m_nSpeed		= nGroupState[ pHit->m_nGroup ][3];
@@ -931,7 +902,6 @@ CQueryHit* CQueryHit::FromDCPacket(CDCPacket* pPacket)
 	pHit->m_bPush		= TRI_TRUE; // Always
 	pHit->m_pAddress	= nHubAddress;
 	pHit->m_nPort		= (WORD)nHubPort;
-	pHit->m_sCountry	= theApp.GetCountryCode( nHubAddress );
 
 	pHit->Resolve();
 
@@ -2063,7 +2033,6 @@ void CQueryHit::Serialize(CArchive& ar, int nVersion /* MATCHLIST_SER_VERSION */
 		m_oClientID.validate();
 		ReadArchive( ar, &m_pAddress, sizeof(IN_ADDR) );
 		if ( nVersion >= 16 ) ReadArchive( ar, &m_pAddressIPv6, sizeof(IN6_ADDR) );
-		m_sCountry = theApp.GetCountryCode( m_pAddress );
 		ar >> m_nPort;
 		ar >> m_nSpeed;
 		ar >> m_sSpeed;

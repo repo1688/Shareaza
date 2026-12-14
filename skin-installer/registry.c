@@ -1,12 +1,3 @@
-/*
-This software is released into the public domain.  You are free to 
-redistribute and modify without any restrictions with the exception of
-the following:
-
-The Zlib library is Copyright (C) 1995-2002 Jean-loup Gailly and Mark Adler.
-The Unzip library is Copyright (C) 1998-2003 Gilles Vollant.
-*/
-
 #include "skin.h"
 
 static LSTATUS CreateHKCRKey(LPCTSTR lpSubKey, LPTSTR lpClass, LPTSTR lpData);

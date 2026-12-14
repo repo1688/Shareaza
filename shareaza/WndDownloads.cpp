@@ -1,24 +1,3 @@
-//
-// WndDownloads.cpp
-//
-// Copyright (c) Shareaza Development Team, 2002-2015.
-// This file is part of SHAREAZA (shareaza.sourceforge.net)
-//
-// Shareaza is free software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2 of
-// the License, or (at your option) any later version.
-//
-// Shareaza is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with Shareaza; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
-//
-
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "Settings.h"
@@ -39,29 +18,13 @@
 #include "SharedFile.h"
 #include "FileExecutor.h"
 #include "ShareazaURL.h"
-#include "ChatWindows.h"
 
 #include "WindowManager.h"
 #include "WndDownloads.h"
 #include "WndUploads.h"
-#include "WndBrowseHost.h"
-#include "DlgDownload.h"
-#include "DlgDownloadReviews.h"
-#include "DlgSettingsManager.h"
-#include "DlgDeleteFile.h"
-#include "DlgFilePropertiesSheet.h"
-#include "DlgDownloadSheet.h"
-#include "DlgURLCopy.h"
-#include "DlgURLExport.h"
-#include "DlgHelp.h"
+#include "UIHost.h"
 #include "Skin.h"
 #include "Network.h"
-
-#ifdef _DEBUG
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 IMPLEMENT_SERIAL(CDownloadsWnd, CPanelWnd, 0)
 
@@ -771,54 +734,17 @@ void CDownloadsWnd::OnDownloadsClear()
 
 	DWORD nTotal = (DWORD)pList.GetCount();
 
+	CProgressDialog dlgProgress( LoadString( ID_DOWNLOADS_CLEAR ) + _T("..") );
+
 	while ( ! pList.IsEmpty() )
 	{
-		CDownload* pDownload1 = pList.GetHead();
+		CDownload* pDownload = pList.RemoveHead();
 
-		CDeleteFileDlg dlg;
-		dlg.m_bAll = ( pList.GetCount() > 1 );
-
+		CQuickLock pTransfersLock( Transfers.m_pSection ); // Can clear uploads and downloads
+		if ( Downloads.Check( pDownload ) && ! pDownload->IsTasking() && ! pDownload->IsPreviewVisible() )
 		{
-			CQuickLock pTransfersLock( Transfers.m_pSection ); // Can clear uploads and downloads
-			if ( ! Downloads.Check( pDownload1 ) || pDownload1->IsTasking() || pDownload1->IsPreviewVisible() )
-			{
-				pList.RemoveHead();
-				continue;
-			}
-			else if ( pDownload1->IsCompleted() || ! pDownload1->IsStarted() )
-			{
-				pList.RemoveHead();
-				pDownload1->Remove();
-				continue;
-			}
-
-			dlg.m_sName = pDownload1->m_sName;
-		}
-
-		if ( dlg.DoModal() != IDOK )
-			break;
-
-		CProgressDialog dlgProgress( LoadString( ID_DOWNLOADS_CLEAR ) + _T("..") );
-
-		for ( INT_PTR nProcess = dlg.m_bAll ? pList.GetCount() : 1 ;
-			nProcess > 0 && pList.GetCount() > 0 ; nProcess-- )
-		{
-			CDownload* pDownload2 = pList.RemoveHead();
-
-			CQuickLock pTransfersLock( Transfers.m_pSection ); // Can clear uploads and downloads
-			{
-				if ( Downloads.Check( pDownload2 ) && ! pDownload2->IsTasking() && ! pDownload2->IsPreviewVisible() )
-				{
-					dlgProgress.Progress( pDownload2->m_sName, nTotal - pList.GetCount(), nTotal );
-
-					if ( ! pDownload2->IsCompleted() && pDownload2->IsStarted() )
-					{
-						CQuickLock pLibraryLock( Library.m_pSection );
-						dlg.Apply( pDownload2, pDownload2->IsShared() );
-					}
-					pDownload2->Remove();
-				}
-			}
+			dlgProgress.Progress( pDownload->m_sName, nTotal - pList.GetCount(), nTotal );
+			pDownload->Remove();
 		}
 	}
 
@@ -849,55 +775,18 @@ void CDownloadsWnd::OnDownloadsClearIncomplete()
 
 	DWORD nTotal = (DWORD)pList.GetCount();
 
+	CProgressDialog dlgProgress( LoadString( ID_DOWNLOADS_CLEAR_INCOMPLETE ) + _T("..") );
+
 	while ( ! pList.IsEmpty() )
 	{
-		CDownload* pDownload1 = pList.GetHead();
+		CDownload* pDownload = pList.RemoveHead();
 
-		CDeleteFileDlg dlg;
-		dlg.m_bAll = ( pList.GetCount() > 1 );
-
+		CQuickLock pTransfersLock( Transfers.m_pSection ); // Can clear uploads and downloads
+		if ( Downloads.Check( pDownload ) && ! pDownload->IsTasking() &&
+			! pDownload->IsPreviewVisible() && ! pDownload->IsCompleted() )
 		{
-			CQuickLock pTransfersLock( Transfers.m_pSection ); // Can clear uploads and downloads
-
-			if ( ! Downloads.Check( pDownload1 ) || pDownload1->IsTasking() || pDownload1->IsPreviewVisible() || pDownload1->IsCompleted() )
-			{
-				pList.RemoveHead();
-				continue;
-			}
-			else if ( false && ! pDownload1->IsStarted() )
-			{
-				pList.RemoveHead();
-				pDownload1->Remove();
-				continue;
-			}
-
-			dlg.m_sName = pDownload1->m_sName;
-		}
-
-		if ( dlg.DoModal() != IDOK )
-			break;
-	
-		CProgressDialog dlgProgress( LoadString( ID_DOWNLOADS_CLEAR_INCOMPLETE ) + _T("..") );
-
-		for ( INT_PTR nProcess = dlg.m_bAll ? pList.GetCount() : 1 ;
-			nProcess > 0 && pList.GetCount() > 0 ; nProcess-- )
-		{
-			CDownload* pDownload2 = pList.RemoveHead();
-
-			CQuickLock pTransfersLock( Transfers.m_pSection ); // Can clear uploads and downloads
-			{
-				if ( Downloads.Check( pDownload2 ) && ! pDownload2->IsTasking() && ! pDownload2->IsPreviewVisible() && ! pDownload2->IsCompleted() )
-				{
-					dlgProgress.Progress( pDownload2->m_sName, nTotal - pList.GetCount(), nTotal );
-
-					if ( pDownload2->IsStarted() )
-					{
-						CQuickLock pLibraryLock( Library.m_pSection );
-						dlg.Apply( pDownload2, pDownload2->IsShared() );
-					}
-					pDownload2->Remove();
-				}
-			}
+			dlgProgress.Progress( pDownload->m_sName, nTotal - pList.GetCount(), nTotal );
+			pDownload->Remove();
 		}
 	}
 
@@ -942,21 +831,7 @@ void CDownloadsWnd::OnUpdateDownloadsViewReviews(CCmdUI* pCmdUI)
 
 void CDownloadsWnd::OnDownloadsViewReviews()
 {
-	CSingleLock pLock( &Transfers.m_pSection, TRUE );
-
-	for ( POSITION pos = Downloads.GetIterator() ; pos ; )
-	{
-		CDownload* pDownload = Downloads.GetNext( pos );
-		if ( pDownload->m_bSelected && ( pDownload->GetReviewCount() >= 0 ) )
-		{
-			// Make sure data is locked while initializing the dialog
-			CDownloadReviewDlg dlg( NULL, pDownload );
-			pLock.Unlock();
-
-			dlg.DoModal();
-			return;
-		}
-	}
+	// 界面已剥离：下载评论对话框不再提供。
 }
 
 void CDownloadsWnd::OnUpdateDownloadsRemotePreview(CCmdUI* pCmdUI)
@@ -1207,41 +1082,7 @@ void CDownloadsWnd::OnUpdateDownloadsUrl(CCmdUI* pCmdUI)
 
 void CDownloadsWnd::OnDownloadsUrl()
 {
-	CSingleLock pLock( &Transfers.m_pSection, TRUE );
-	CList<CDownload*> pList;
-
-	for ( POSITION pos = Downloads.GetIterator() ; pos ; )
-	{
-		CDownload* pDownload = Downloads.GetNext( pos );
-		if ( pDownload->m_bSelected ) pList.AddTail( pDownload );
-	}
-
-	while ( ! pList.IsEmpty() )
-	{
-		CDownload* pDownload = pList.RemoveHead();
-
-		if ( Downloads.Check( pDownload ) )
-		{
-			if ( ! pDownload->IsMoving() && ! pDownload->IsCompleted() )
-			{
-				CDownloadDlg dlg( NULL, pDownload );
-
-				pLock.Unlock();
-				if ( dlg.DoModal() != IDOK ) break;
-				pLock.Lock();
-
-				if ( ! Downloads.Check( pDownload ) || pDownload->IsMoving() ) continue;
-
-				for ( POSITION pos = dlg.m_pURLs.GetHeadPosition(); pos; )
-				{
-					CShareazaURL pURL( dlg.m_pURLs.GetNext( pos ) );
-					pDownload->AddSourceHit( pURL, TRUE );
-				}
-			}
-		}
-	}
-
-	Update();
+	// 界面已剥离：下载源地址对话框不再提供。
 }
 
 void CDownloadsWnd::OnUpdateDownloadsBoost(CCmdUI* pCmdUI)
@@ -1288,51 +1129,7 @@ void CDownloadsWnd::OnUpdateDownloadsCopy(CCmdUI* pCmdUI)
 
 void CDownloadsWnd::OnDownloadsCopy()
 {
-	const bool bShift = ( GetAsyncKeyState( VK_SHIFT ) & 0x8000 ) != 0;
-
-	CList< CShareazaFile > pList;
-
-	{
-		CQuickLock pLock( Transfers.m_pSection );
-
-		for ( POSITION pos = Downloads.GetIterator() ; pos ; )
-		{
-			CDownload* pDownload = Downloads.GetNext( pos );
-
-			if ( pDownload->m_bSelected && Downloads.Check( pDownload ) && ( pDownload->m_oSHA1 || pDownload->m_oTiger || pDownload->m_oED2K || pDownload->m_oBTH || pDownload->m_oMD5 || pDownload->m_sName.GetLength() ) )
-			{
-				pList.AddTail( *pDownload );
-			}
-
-			for ( POSITION posSource = pDownload->GetIterator(); posSource ; )
-			{
-				const CDownloadSource* pSource = pDownload->GetNext( posSource );
-
-				if ( pSource->m_bSelected )
-				{
-					CShareazaFile pFile = *pDownload;
-					pFile.m_sURL = pSource->m_sURL;
-					pList.AddTail( pFile );
-				}
-			}
-		}
-	}
-
-	if ( pList.GetCount() == 1  && ! bShift )
-	{
-		CURLCopyDlg dlg;
-		dlg.Add( &pList.GetHead() );
-		dlg.DoModal();
-	}
-	else if ( pList.GetCount() > 0 )
-	{
-		CURLExportDlg dlg;
-		for ( POSITION pos = pList.GetHeadPosition(); pos; )
-		{
-			dlg.Add( &pList.GetNext( pos ) );
-		}
-		dlg.DoModal();
-	}
+	// 界面已剥离：复制 URI / 导出 URI 对话框不再提供。
 }
 
 void CDownloadsWnd::OnUpdateDownloadsShare(CCmdUI* pCmdUI)
@@ -1389,22 +1186,7 @@ void CDownloadsWnd::OnUpdateDownloadsEdit(CCmdUI *pCmdUI)
 
 void CDownloadsWnd::OnDownloadsEdit()
 {
-	CSingleLock pLock( &Transfers.m_pSection, TRUE );
-
-	for ( POSITION pos = Downloads.GetIterator() ; pos ; )
-	{
-		CDownload* pDownload = Downloads.GetNext( pos );
-
-		if ( pDownload->m_bSelected && ! pDownload->IsMoving() &&
-			( ! pDownload->IsCompleted() || pDownload->IsSeeding() ) )
-		{
-			CDownloadSheet dlg( pLock, pDownload );
-			dlg.DoModal();
-			break;
-		}
-	}
-
-	Update();
+	// 界面已剥离：下载属性对话框不再提供。
 }
 
 void CDownloadsWnd::OnUpdateDownloadsMoveUp(CCmdUI* pCmdUI)
@@ -1562,27 +1344,7 @@ void CDownloadsWnd::OnUpdateTransfersChat(CCmdUI* pCmdUI)
 
 void CDownloadsWnd::OnTransfersChat()
 {
-	CSingleLock pLock( &Transfers.m_pSection, TRUE );
-
-	for ( POSITION pos = Downloads.GetIterator() ; pos ; )
-	{
-		CDownload* pDownload = Downloads.GetNext( pos );
-
-		for ( POSITION posSource = pDownload->GetIterator(); posSource ; )
-		{
-			CDownloadSource* pSource = pDownload->GetNext( posSource );
-
-			if ( pSource->m_bSelected )
-			{
-				if ( pSource->m_nProtocol == PROTOCOL_HTTP )						// HTTP chat
-					ChatWindows.OpenPrivate( Hashes::Guid(), &pSource->m_pAddress, pSource->m_nPort, pSource->m_bPushOnly, pSource->m_nProtocol, &pSource->m_pServerAddress, pSource->m_nServerPort );
-				else if ( pSource->m_bClientExtended && ! pSource->m_bPushOnly )	// Client accepts G2 chat connections
-					ChatWindows.OpenPrivate( Hashes::Guid(), &pSource->m_pAddress, pSource->m_nPort, FALSE, PROTOCOL_G2 );
-				else if ( pSource->m_nProtocol == PROTOCOL_ED2K )					// ED2K chat
-					ChatWindows.OpenPrivate( Hashes::Guid(), &pSource->m_pAddress, pSource->m_nPort, pSource->m_bPushOnly, pSource->m_nProtocol, &pSource->m_pServerAddress, pSource->m_nServerPort );
-			}
-		}
-	}
+	// 界面已剥离：私聊窗口已删除。
 }
 
 void CDownloadsWnd::OnUpdateBrowseLaunch(CCmdUI* pCmdUI)
@@ -1593,28 +1355,7 @@ void CDownloadsWnd::OnUpdateBrowseLaunch(CCmdUI* pCmdUI)
 
 void CDownloadsWnd::OnBrowseLaunch()
 {
-	CSingleLock pLock( &Transfers.m_pSection, TRUE );
-
-	for ( POSITION pos = Downloads.GetIterator() ; pos ; )
-	{
-		CDownload* pDownload = Downloads.GetNext( pos );
-
-		for ( POSITION posSource = pDownload->GetIterator(); posSource ; )
-		{
-			CDownloadSource* pSource = pDownload->GetNext( posSource );
-
-			if ( pSource->m_bSelected )
-			{
-				SOCKADDR_IN pAddress = { AF_INET };
-				pAddress.sin_port = htons( pSource->m_nPort );
-				pAddress.sin_addr = pSource->m_pAddress;
-				if ( pSource->m_nProtocol == PROTOCOL_HTTP || pSource->m_nProtocol == PROTOCOL_ED2K )	// Many HTTP clients support this
-					new CBrowseHostWnd( pSource->m_nProtocol, &pAddress, pSource->m_bPushOnly, pSource->m_oGUID );
-				else if ( pSource->m_bClientExtended )			// Over other protocols, you can only contact non-push G2 clients
-					new CBrowseHostWnd( pSource->m_nProtocol, &pAddress, FALSE, Hashes::Guid() );
-			}
-		}
-	}
+	// 界面已剥离：浏览主机窗口已删除。
 }
 
 void CDownloadsWnd::OnUpdateDownloadsShowSources(CCmdUI* pCmdUI)
@@ -1669,30 +1410,7 @@ void CDownloadsWnd::OnUpdateDownloadsRate(CCmdUI* pCmdUI)
 
 void CDownloadsWnd::OnDownloadsRate()
 {
-	CFilePropertiesSheet dlg;
-
-	CSingleLock pLock( &Transfers.m_pSection, TRUE );
-	for ( POSITION pos = Downloads.GetIterator() ; pos ; )
-	{
-		CDownload* pDownload = Downloads.GetNext( pos );
-		if ( pDownload->m_bSelected && pDownload->IsCompleted() )
-		{
-			for ( DWORD i = 0; i < pDownload->GetFileCount(); ++i )
-			{
-				CString strPath	= pDownload->GetPath( i );
-				CQuickLock oLibraryLock( Library.m_pSection );
-				if ( CLibraryFile* pFile = LibraryMaps.LookupFileByPath( strPath ) )
-				{
-					dlg.Add( pFile );
-				}
-			}
-		}
-	}
-	pLock.Unlock();
-
-	dlg.DoModal( 2 );
-
-	Update();
+	// 界面已剥离：文件属性（评分）对话框不再提供。
 }
 
 void CDownloadsWnd::OnDownloadsClearCompleted()
@@ -1788,7 +1506,7 @@ void CDownloadsWnd::OnDownloadsFilterPaused()
 
 void CDownloadsWnd::OnDownloadsSettings()
 {
-	CSettingsManagerDlg::Run( _T("CDownloadsSettingsPage") );
+	// 界面已剥离：下载设置对话框不再提供。
 }
 
 void CDownloadsWnd::OnUpdateDownloadGroupShow(CCmdUI* pCmdUI)
@@ -1849,7 +1567,7 @@ void CDownloadsWnd::OnDownloadsHelp()
 		strHelp = L"DownloadHelp.Searching";
 
 	pLock.Unlock();
-	CHelpDlg::Show( strHelp );
+	GetUIHost()->ShowHelp( strHelp );
 }
 
 /////////////////////////////////////////////////////////////////////////////

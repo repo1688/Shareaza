@@ -50,6 +50,8 @@ if(MSVC)
     string(REPLACE "/W3" "/W0" CMAKE_C_FLAGS "${CMAKE_C_FLAGS}")
     # Incremental linking cannot emit the intermediate manifest that CMake merges.
     string(REPLACE "/INCREMENTAL" "/INCREMENTAL:NO" CMAKE_EXE_LINKER_FLAGS_DEBUG "${CMAKE_EXE_LINKER_FLAGS_DEBUG}")
+    # Function-/data-level COMDAT sections, so the linker can drop unreferenced code.
+    add_compile_options(/Gy /Gw)
 endif()
 
 #add_executable(Shareaza main.cpp)
@@ -100,9 +102,8 @@ endif()
   #target_link_libraries(main PRIVATE ZLIB::ZLIB)
     
 
-#add_subdirectory(GeoIP)
 add_subdirectory(HashLib)
 add_subdirectory(RegExp)
-add_subdirectory(sdk)
+#add_subdirectory(sdk)
 add_subdirectory(shareaza)
 #add_subdirectory(TorrentWizard)

@@ -1,24 +1,3 @@
-//
-// Network.cpp
-//
-// Copyright (c) Shareaza Development Team, 2002-2017.
-// This file is part of SHAREAZA (shareaza.sourceforge.net)
-//
-// Shareaza is free software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2 of
-// the License, or (at your option) any later version.
-//
-// Shareaza is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with Shareaza; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
-//
-
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "BTPacket.h"
@@ -45,21 +24,12 @@
 #include "SearchManager.h"
 #include "Statistics.h"
 #include "Transfers.h"
-#include "WndHitMonitor.h"
-#include "WndMain.h"
-#include "WndSearch.h"
-#include "WndSearchMonitor.h"
+#include "UIHost.h"
 
 #include "MiniUPnP.h"		// UPnP tier 0 - MiniUPnPc library
 #include "UPnPNAT.h"		// UPnP tier 1 - Windows modern
 #include "UPnPFinder.h"		// UPnP tier 2 - Windows legacy
 #define UPNP_MAX		2	// UPnP max tier number (0,1,2)
-
-#ifdef _DEBUG
-#undef THIS_FILE
-static char THIS_FILE[]=__FILE__;
-#define new DEBUG_NEW
-#endif
 
 inline bool IsValidDomainSymbol(TCHAR c)
 {
@@ -1660,21 +1630,8 @@ BOOL CNetwork::OnPush(const Hashes::Guid& oGUID, CConnection* pConnection)
 	if ( ChatCore.OnPush( oGUID, pConnection ) )
 		return TRUE;
 
-	CSingleLock oAppLock( &theApp.m_pSection );
-	if ( ! oAppLock.Lock( 250 ) )
-		return FALSE;
-
-	if ( CMainWnd* pMainWnd = theApp.SafeMainWnd() )
-	{
-		CChildWnd* pChildWnd = NULL;
-		while ( ( pChildWnd = pMainWnd->m_pWindows.Find( NULL, pChildWnd ) ) != NULL )
-		{
-			if ( pChildWnd->OnPush( oGUID, pConnection ) )
-				return TRUE;
-		}
-	}
-
-	return FALSE;
+	// 界面窗口的推送分发（浏览主机等）走界面回调边界
+	return GetUIHost()->OnPush( oGUID, pConnection );
 }
 
 void CNetwork::OnQuerySearch(CLocalSearch* pSearch)
@@ -1767,26 +1724,8 @@ bool CNetwork::ProcessQuerySearch(CNetwork::CJob& oJob)
 	switch( oJob.GetStage() )
 	{
 	case 0:
-		// Send searches to monitor window
-		{
-			CSingleLock oAppLock( &theApp.m_pSection );
-			if ( oAppLock.Lock( 250 ) )
-			{
-				if ( CMainWnd* pMainWnd = theApp.SafeMainWnd() )
-				{
-					CRuntimeClass* pClass = RUNTIME_CLASS(CSearchMonitorWnd);
-					CChildWnd* pChildWnd = NULL;
-					while ( ( pChildWnd = pMainWnd->m_pWindows.Find( pClass, pChildWnd ) ) != NULL )
-					{
-						pChildWnd->OnQuerySearch( pSearch->GetSearch() );
-					}
-				}
-
-				oAppLock.Unlock();
-
-				oJob.Next();
-			}
-		}
+		// 搜索监视窗口已删除，直接进入下一步
+		oJob.Next();
 		break;
 
 	case 1:
@@ -1840,39 +1779,9 @@ bool CNetwork::ProcessQueryHits(CNetwork::CJob& oJob)
 		break;
 
 	case 2:
-		// Send hits to search windows
-		{
-			CSingleLock oAppLock( &theApp.m_pSection );
-			if ( oAppLock.Lock( 250 ) )
-			{
-				if ( CMainWnd* pMainWnd = theApp.SafeMainWnd() )
-				{
-					// Update search window(s)
-					BOOL bHandled = FALSE;
-					CChildWnd* pMonitorWnd = NULL;
-					CChildWnd* pChildWnd = NULL;
-					while ( ( pChildWnd = pMainWnd->m_pWindows.Find( NULL, pChildWnd ) ) != NULL )
-					{
-						if ( pChildWnd->IsKindOf( RUNTIME_CLASS( CSearchWnd ) ) )
-						{
-							if ( pChildWnd->OnQueryHits( pHits ) )
-								bHandled = TRUE;
-						}
-						else if ( pChildWnd->IsKindOf( RUNTIME_CLASS( CHitMonitorWnd ) ) )
-						{
-							pMonitorWnd = pChildWnd;
-						}
-					}
-
-					// Drop rest to hit window
-					if ( ! bHandled && pMonitorWnd )
-						pMonitorWnd->OnQueryHits( pHits );
-				}
-				oAppLock.Unlock();
-
-				oJob.Next();
-			}
-		}
+		// 把命中交给仍存在的搜索窗口（界面回调边界）
+		GetUIHost()->OnQueryHits( pHits );
+		oJob.Next();
 		break;
 	}
 

@@ -1,28 +1,3 @@
-//
-// NeighboursWithG2.cpp
-//
-// Copyright (c) Shareaza Development Team, 2002-2010.
-// This file is part of SHAREAZA (shareaza.sourceforge.net)
-//
-// Shareaza is free software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2 of
-// the License, or (at your option) any later version.
-//
-// Shareaza is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with Shareaza; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
-//
-
-// Adds 2 methods helpful for Gnutella2 that look at the list of neighbours
-// http://shareazasecurity.be/wiki/index.php?title=Developers.Code.CNeighboursWithG2
-
-// Copy in the contents of these files here before compiling
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "Settings.h"
@@ -33,13 +8,6 @@
 #include "HubHorizon.h"
 #include "RouteCache.h"
 #include "HostCache.h"
-
-// If we are compiling in debug mode, replace the text "THIS_FILE" in the code with the name of this file
-#ifdef _DEBUG
-#undef THIS_FILE
-static char THIS_FILE[]=__FILE__;
-#define new DEBUG_NEW
-#endif
 
 //////////////////////////////////////////////////////////////////////
 // CNeighboursWithG2 construction

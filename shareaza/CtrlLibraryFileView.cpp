@@ -1,24 +1,3 @@
-//
-// CtrlLibraryFileView.cpp
-//
-// Copyright (c) Shareaza Development Team, 2002-2014.
-// This file is part of SHAREAZA (shareaza.sourceforge.net)
-//
-// Shareaza is free software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2 of
-// the License, or (at your option) any later version.
-//
-// Shareaza is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with Shareaza; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
-//
-
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "Settings.h"
@@ -35,23 +14,11 @@
 #include "CtrlLibraryFileView.h"
 #include "CtrlLibraryTip.h"
 #include "Shell.h"
-#include "DlgFilePropertiesSheet.h"
-#include "DlgFileCopy.h"
-#include "DlgURLCopy.h"
-#include "DlgURLExport.h"
-#include "DlgDeleteFile.h"
-#include "DlgDecodeMetadata.h"
 #include "RelatedSearch.h"
 #include "Security.h"
 #include "Schema.h"
 #include "XML.h"
 #include "Transfers.h"
-
-#ifdef _DEBUG
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 IMPLEMENT_DYNAMIC(CLibraryFileView, CLibraryView)
 
@@ -286,38 +253,7 @@ void CLibraryFileView::OnUpdateLibraryURL(CCmdUI* pCmdUI)
 
 void CLibraryFileView::OnLibraryURL()
 {
-	const bool bShift = ( GetAsyncKeyState( VK_SHIFT ) & 0x8000 ) != 0;
-
-	CSingleLock pLock( &Library.m_pSection, TRUE );
-
-	if ( GetSelectedCount() == 1 && ! bShift )
-	{
-		const CLibraryFile* pFile = GetSelectedFile();
-		if ( ! pFile ) return;
-
-		CURLCopyDlg dlg;
-
-		dlg.Add( pFile );
-
-		pLock.Unlock();
-
-		dlg.DoModal();
-	}
-	else if ( GetSelectedCount() > 0 )
-	{
-		CURLExportDlg dlg;
-
-		POSITION posSel = StartSelectedFileLoop();
-
-		while ( const CLibraryFile* pFile = GetNextSelectedFile( posSel ) )
-		{
-			dlg.Add( pFile );
-		}
-
-		pLock.Unlock();
-
-		dlg.DoModal();
-	}
+	// 界面已剥离：复制 URI / 导出 URI 对话框不再提供。
 }
 
 void CLibraryFileView::OnUpdateLibraryMove(CCmdUI* pCmdUI)
@@ -330,19 +266,7 @@ void CLibraryFileView::OnUpdateLibraryMove(CCmdUI* pCmdUI)
 
 void CLibraryFileView::OnLibraryMove()
 {
-	CSingleLock pLock( &Library.m_pSection, TRUE );
-	CFileCopyDlg dlg( NULL, TRUE );
-
-	POSITION posSel = StartSelectedFileLoop();
-
-	while ( CLibraryFile* pFile = GetNextSelectedFile( posSel ) )
-	{
-		dlg.AddFile( pFile );
-	}
-
-	pLock.Unlock();
-
-	dlg.DoModal();
+	// 界面已剥离：文件移动对话框不再提供。
 }
 
 void CLibraryFileView::OnUpdateLibraryCopy(CCmdUI* pCmdUI)
@@ -355,19 +279,7 @@ void CLibraryFileView::OnUpdateLibraryCopy(CCmdUI* pCmdUI)
 
 void CLibraryFileView::OnLibraryCopy()
 {
-	CSingleLock pLock( &Library.m_pSection, TRUE );
-	CFileCopyDlg dlg( NULL, FALSE );
-
-	POSITION posSel = StartSelectedFileLoop();
-
-	while ( CLibraryFile* pFile = GetNextSelectedFile( posSel ) )
-	{
-		dlg.AddFile( pFile );
-	}
-
-	pLock.Unlock();
-
-	dlg.DoModal();
+	// 界面已剥离：文件复制对话框不再提供。
 }
 
 void CLibraryFileView::OnUpdateLibraryDelete(CCmdUI* pCmdUI)
@@ -433,20 +345,7 @@ void CLibraryFileView::OnUpdateLibraryRebuildAnsi(CCmdUI* pCmdUI)
 
 void CLibraryFileView::OnLibraryRebuildAnsi()
 {
-	CDecodeMetadataDlg dlg;
-
-	CSingleLock pLock( &Library.m_pSection, TRUE );
-
-	POSITION posSel = StartSelectedFileLoop();
-
-	while ( CLibraryFile* pFile = GetNextSelectedFile( posSel ) )
-	{
-		dlg.AddFile( pFile );
-	}
-
-	pLock.Unlock();
-
-	if ( dlg.m_pFiles.GetCount() ) dlg.DoModal();
+	// 界面已剥离：元数据重新解码对话框不再提供。
 }
 
 
@@ -500,47 +399,7 @@ void CLibraryFileView::OnUpdateLibraryProperties(CCmdUI* pCmdUI)
 
 void CLibraryFileView::OnLibraryProperties()
 {
-//	CStringList oFiles;
-
-	CSingleLock pLock( &Library.m_pSection, TRUE );
-	CFilePropertiesSheet dlg;
-
-	POSITION posSel = StartSelectedFileLoop();
-	while ( CLibraryFile* pFile = GetNextSelectedFile( posSel, FALSE, FALSE ) )
-	{
-		dlg.Add( pFile );
-//		oFiles.AddTail( pFile->GetPath() );
-	}
-	pLock.Unlock();
-
-/*	HRESULT hr;
-	CComPtr< IDataObject > pDataObject;
-	// Convert path string list to PIDL list
-	{
-		auto_array< PIDLIST_ABSOLUTE > pShellFileAbs( new PIDLIST_ABSOLUTE [ oFiles.GetCount() ] );
-		for ( int i = 0; i < oFiles.GetCount(); ++i )
-		  pShellFileAbs[ i ] = ILCreateFromPath( oFiles.GetHead() );
-
-		PIDLIST_ABSOLUTE pShellParent = ILCloneFull( pShellFileAbs[ 0 ] );
-		ILRemoveLastID( pShellParent );
-
-		auto_array< LPCITEMIDLIST > pShellFiles( new LPCITEMIDLIST [ oFiles.GetCount() ] );
-		POSITION pos = oFiles.GetHeadPosition();
-		for ( int i = 0; i < oFiles.GetCount(); ++i )
-			pShellFiles[ i ] = ILFindChild( pShellParent, pShellFileAbs[ i ] );
-
-		hr = CIDLData_CreateFromIDArray( pShellParent, oFiles.GetCount(),
-			pShellFiles.get(), &pDataObject );
-
-		ILFree( pShellParent );
-
-		for ( int i = 0; i < oFiles.GetCount(); ++i )
-			ILFree( (LPITEMIDLIST)pShellFileAbs[ i ] );
-	}
-	if ( SUCCEEDED( hr ) )
-		hr = SHMultiFileProperties( pDataObject, 0 );*/
-
-	dlg.DoModal();
+	// 界面已剥离：文件属性对话框不再提供。
 }
 
 void CLibraryFileView::OnUpdateLibraryShared(CCmdUI* pCmdUI)

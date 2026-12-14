@@ -321,7 +321,6 @@
       <target window="CLibraryWnd.Panel"/>
       <target window="CDownloadsWnd.Panel"/>
       <target window="CUploadsWnd.Panel"/>
-      <target window="CNeighboursWnd.Panel"/>
       <target window="CSystemWnd.Panel"/>
 
       <parts>

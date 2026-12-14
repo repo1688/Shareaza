@@ -7,12 +7,6 @@
 #include "stdafx.h"
 #include "cmdline.h"
 
-#ifdef _DEBUG
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
-
 //////////////////
 // Parse a command line parameter/token. Just add it to the table.
 // 

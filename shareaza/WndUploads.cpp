@@ -1,24 +1,3 @@
-//
-// WndUploads.cpp
-//
-// Copyright (c) Shareaza Development Team, 2002-2013.
-// This file is part of SHAREAZA (shareaza.sourceforge.net)
-//
-// Shareaza is free software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2 of
-// the License, or (at your option) any later version.
-//
-// Shareaza is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with Shareaza; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
-//
-
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "Settings.h"
@@ -36,24 +15,14 @@
 #include "Security.h"
 
 #include "Skin.h"
-#include "ChatWindows.h"
 #include "WindowManager.h"
 #include "WndDownloads.h"
 #include "WndLibrary.h"
 #include "WndMain.h"
 #include "WndUploads.h"
-#include "WndBrowseHost.h"
-#include "DlgSettingsManager.h"
-#include "DlgQueueProperties.h"
 
-#include "DlgHelp.h"
+#include "UIHost.h"
 #include "LibraryDictionary.h"
-
-#ifdef _DEBUG
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 IMPLEMENT_SERIAL(CUploadsWnd, CPanelWnd, 0)
 
@@ -504,40 +473,7 @@ void CUploadsWnd::OnUpdateUploadsChat(CCmdUI* pCmdUI)
 
 void CUploadsWnd::OnUploadsChat()
 {
-	CSingleLock pLock( &Transfers.m_pSection, TRUE );
-	CList< CUploadFile* > pList;
-
-	for ( POSITION pos = UploadFiles.GetIterator() ; pos ; )
-	{
-		CUploadFile* pFile = UploadFiles.GetNext( pos );
-		if ( IsSelected( pFile ) ) pList.AddTail( pFile );
-	}
-
-	while ( ! pList.IsEmpty() )
-	{
-		CUploadFile* pFile = pList.RemoveHead();
-
-		if ( UploadFiles.Check( pFile ) )
-		{
-			if ( CUploadTransfer* pTransfer = pFile->GetActive() )
-			{
-				PROTOCOLID nProtocol = pTransfer->m_nProtocol;
-				SOCKADDR_IN pAddress = pTransfer->m_pHost;
-//				CString sNick = pTransfer->m_sRemoteNick;
-				BOOL bClientExtended = pTransfer->m_bClientExtended;
-				pLock.Unlock();
-
-				if ( nProtocol == PROTOCOL_HTTP )		// HTTP chat. (G2, G1)
-					ChatWindows.OpenPrivate( Hashes::Guid(), &pAddress, FALSE, PROTOCOL_HTTP );
-				else if ( bClientExtended )				// Client accepts G2 chat
-					ChatWindows.OpenPrivate( Hashes::Guid(), &pAddress, FALSE, PROTOCOL_G2 );
-				else if ( nProtocol == PROTOCOL_ED2K )	// ED2K chat.
-					ChatWindows.OpenPrivate( Hashes::Guid(), &pAddress, FALSE, PROTOCOL_ED2K );
-
-				pLock.Lock();
-			}
-		}
-	}
+	// 界面已剥离：私聊窗口已删除。
 }
 
 void CUploadsWnd::OnUpdateSecurityBan(CCmdUI* pCmdUI)
@@ -592,35 +528,7 @@ void CUploadsWnd::OnUpdateBrowseLaunch(CCmdUI* pCmdUI)
 
 void CUploadsWnd::OnBrowseLaunch()
 {
-	CSingleLock pLock( &Transfers.m_pSection, TRUE );
-	CList< CUploadFile* > pList;
-
-	for ( POSITION pos = UploadFiles.GetIterator() ; pos ; )
-	{
-		CUploadFile* pFile = UploadFiles.GetNext( pos );
-		if ( IsSelected( pFile ) ) pList.AddTail( pFile );
-	}
-
-	while ( ! pList.IsEmpty() )
-	{
-		CUploadFile* pFile = pList.RemoveHead();
-
-		if ( UploadFiles.Check( pFile ) )
-		{
-			if ( CUploadTransfer* pTransfer = pFile->GetActive() )
-			{
-				PROTOCOLID nProtocol = pTransfer->m_nProtocol;
-				SOCKADDR_IN pAddress = ( nProtocol == PROTOCOL_DC ) ? pTransfer->m_pServer : pTransfer->m_pHost;
-				BOOL bPush = ( nProtocol == PROTOCOL_DC );
-				CString sNick = pTransfer->m_sRemoteNick;
-				pLock.Unlock();
-
-				new CBrowseHostWnd( nProtocol, &pAddress, bPush, Hashes::Guid(), sNick );
-
-				pLock.Lock();
-			}
-		}
-	}
+	// 界面已剥离：浏览主机窗口已删除。
 }
 
 void CUploadsWnd::OnUploadsClearCompleted()
@@ -664,7 +572,7 @@ void CUploadsWnd::OnEditQueue()
 		if ( pQueue->m_bSelected )
 		{
 			pLock.Unlock();
-			CSettingsManagerDlg::Run( _T("CUploadsSettingsPage") );
+			// 界面已剥离：上传设置对话框不再提供。
 			return;
 		}
 	}
@@ -673,12 +581,12 @@ void CUploadsWnd::OnEditQueue()
 
 void CUploadsWnd::OnUploadsHelp()
 {
-	CHelpDlg::Show( _T("UploadHelp") );
+	GetUIHost()->ShowHelp( _T("UploadHelp") );
 }
 
 void CUploadsWnd::OnUploadsSettings()
 {
-	CSettingsManagerDlg::Run( _T("CUploadsSettingsPage") );
+	// 界面已剥离：上传设置对话框不再提供。
 }
 
 BOOL CUploadsWnd::PreTranslateMessage(MSG* pMsg)

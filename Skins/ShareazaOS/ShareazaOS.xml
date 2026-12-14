@@ -216,7 +216,6 @@
       <!-- MEDIA PLAYER -->
       <windowSkin> 
         <image path="sos_area.bmp"/>
-        <target window="CMediaWnd.Panel"/>
         <parts> 
           <part name="TopLeft" rect="16,96,40,29"/>
           <part name="Top" rect="56,3,5,29"/>
@@ -294,7 +293,6 @@
       <!-- NEIGHBOURS -->
       <windowSkin> 
         <image path="sos_area.bmp"/>
-        <target window="CNeighboursWnd.Panel"/>
         <parts> 
           <part name="TopLeft" rect="16,158,40,29"/>
           <part name="Top" rect="56,3,5,29"/>
@@ -316,7 +314,6 @@
       <!-- IRC -->
       <windowSkin>
         <image path="sos_area.bmp"/>
-        <target window="CIRCWnd.Panel"/>
         <parts>
           <part name="TopLeft" rect="16,189,40,29"/>
           <part name="Top" rect="56,3,5,29"/>

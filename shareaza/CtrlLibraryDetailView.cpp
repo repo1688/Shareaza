@@ -1,24 +1,3 @@
-//
-// CtrlLibraryDetailView.cpp
-//
-// Copyright (c) Shareaza Development Team, 2002-2015.
-// This file is part of SHAREAZA (shareaza.sourceforge.net)
-//
-// Shareaza is free software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2 of
-// the License, or (at your option) any later version.
-//
-// Shareaza is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with Shareaza; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
-//
-
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "Settings.h"
@@ -37,14 +16,7 @@
 #include "Skin.h"
 #include "CtrlLibraryFrame.h"
 #include "CtrlLibraryDetailView.h"
-#include "DlgHitColumns.h"
 #include "ShareazaDataSource.h"
-
-#ifdef _DEBUG
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 IMPLEMENT_DYNCREATE(CLibraryDetailView, CLibraryFileView)
 IMPLEMENT_DYNCREATE(CLibraryListView, CLibraryDetailView)
@@ -181,7 +153,7 @@ int CLibraryDetailView::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	if ( CSchemaPtr pSchema = SchemaCache.Get( strSchemaURI ) )
 	{
 		CSchemaMemberList pColumns;
-		CSchemaColumnsDlg::LoadColumns( pSchema, &pColumns );
+		CSchemaColumns::LoadColumns( pSchema, &pColumns );
 		SetViewSchema( pSchema, &pColumns, FALSE, FALSE );
 	}
 	else
@@ -301,7 +273,7 @@ void CLibraryDetailView::Update()
 				if ( CSchemaPtr pSchema2 = SchemaCache.Get( strURI ) )
 				{
 					CSchemaMemberList pColumns;
-					CSchemaColumnsDlg::LoadColumns( pSchema2, &pColumns );
+					CSchemaColumns::LoadColumns( pSchema2, &pColumns );
 					SetViewSchema( pSchema2, &pColumns, TRUE, FALSE );
 				}
 			}
@@ -991,7 +963,7 @@ void CLibraryDetailView::OnContextMenu(CWnd* pWnd, CPoint point)
 		return;
 	}
 
-	CMenu* pMenu = CSchemaColumnsDlg::BuildColumnMenu( m_pSchema, &m_pColumns );
+	CMenu* pMenu = CSchemaColumns::BuildColumnMenu( m_pSchema, &m_pColumns );
 
 	pMenu->AppendMenu( MF_SEPARATOR, ID_SEPARATOR, (LPCTSTR)NULL );
 	CString strSchemas;
@@ -1016,7 +988,7 @@ void CLibraryDetailView::OnContextMenu(CWnd* pWnd, CPoint point)
 	else if ( nCmd )
 	{
 		CSchemaMemberList pColumns;
-		CSchemaColumnsDlg::ToggleColumnHelper( m_pSchema, &m_pColumns, &pColumns, nCmd, TRUE );
+		CSchemaColumns::ToggleColumnHelper( m_pSchema, &m_pColumns, &pColumns, nCmd, TRUE );
 		SetViewSchema( m_pSchema, &pColumns, TRUE, TRUE );
 	}
 }
@@ -1080,18 +1052,5 @@ void CLibraryDetailView::OnUpdateLibraryColumns(CCmdUI* pCmdUI)
 
 void CLibraryDetailView::OnLibraryColumns()
 {
-	CSchemaColumnsDlg dlg;
-
-	dlg.m_pSchema = m_pSchema;
-	dlg.m_pColumns.AddTail( &m_pColumns );
-
-	if ( dlg.DoModal() != IDOK ) return;
-
-	if ( Settings.Library.FilterURI.IsEmpty() )
-	{
-		Settings.Library.SchemaURI.Empty();
-		if ( dlg.m_pSchema ) Settings.Library.SchemaURI = dlg.m_pSchema->GetURI();
-	}
-
-	SetViewSchema( dlg.m_pSchema, &dlg.m_pColumns, TRUE, TRUE );
+	// 界面已剥离：列选择对话框不再提供，可通过右键列菜单切换。
 }

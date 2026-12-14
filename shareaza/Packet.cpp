@@ -1,27 +1,3 @@
-//
-// Packet.cpp
-//
-// Copyright (c) Shareaza Development Team, 2002-2014.
-// This file is part of SHAREAZA (shareaza.sourceforge.net)
-//
-// Shareaza is free software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2 of
-// the License, or (at your option) any later version.
-//
-// Shareaza is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with Shareaza; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
-//
-
-// CPacket represents a packet on a peer-to-peer network, and CPacketPool keeps lists of them
-// http://shareazasecurity.be/wiki/index.php?title=Developers.Code.CPacket
-
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "Settings.h"
@@ -29,14 +5,6 @@
 #include "Packet.h"
 #include "ZLibWarp.h"
 #include "Buffer.h"
-#include "WndMain.h"
-#include "WndPacket.h"
-
-#ifdef _DEBUG
-#undef THIS_FILE
-static char THIS_FILE[]=__FILE__;
-#define new DEBUG_NEW
-#endif
 
 //////////////////////////////////////////////////////////////////////
 // CPacket construction
@@ -456,28 +424,22 @@ void CPacket::Debug(LPCTSTR pszReason) const
 
 // Takes a CNeighbour object, an IP address without a port number, and true if we are sending the packet, false if we received it
 // Gives this packet and related objects to each window in the tab bar for them to process it
-void CPacket::SmartDump(const SOCKADDR_IN* pAddress, BOOL bUDP, BOOL bOutgoing, DWORD_PTR nNeighbourUnique)
+void CPacket::SmartDump(const SOCKADDR_IN* /*pAddress*/, BOOL bUDP, BOOL bOutgoing, DWORD_PTR nNeighbourUnique)
 {
 	m_bUDP = bUDP;
 	m_bOutgoing = bOutgoing;
 	m_nNeighbourUnique = nNeighbourUnique;
 
-	if ( theApp.m_pPacketWnd )
-	{
-		theApp.m_pPacketWnd->SmartDump( this, pAddress, bUDP, bOutgoing, nNeighbourUnique );
-	}
+	// 界面已剥离：数据包窗口已删除，不再分发。
 }
 
-void CPacket::SmartDump(const SOCKADDR_IN6* pAddress, BOOL bUDP, BOOL bOutgoing, DWORD_PTR nNeighbourUnique)
+void CPacket::SmartDump(const SOCKADDR_IN6* /*pAddress*/, BOOL bUDP, BOOL bOutgoing, DWORD_PTR nNeighbourUnique)
 {
 	m_bUDP = bUDP;
 	m_bOutgoing = bOutgoing;
 	m_nNeighbourUnique = nNeighbourUnique;
 
-	if ( theApp.m_pPacketWnd )
-	{
-		theApp.m_pPacketWnd->SmartDump( this, pAddress, bUDP, bOutgoing, nNeighbourUnique );
-	}
+	// 界面已剥离：数据包窗口已删除，不再分发。
 }
 
 // Does nothing, and is not overriden by any inheritng class (do)

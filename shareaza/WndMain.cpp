@@ -1,6 +1,8 @@
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "Settings.h"
+#include "UIHost.h"
+#include "UIHostWin.h"
 #include "CoolInterface.h"
 #include "CoolMenu.h"
 #include "Network.h"
@@ -21,12 +23,10 @@
 #include "ShareazaURL.h"
 #include "ChatCore.h"
 #include "ChatSession.h"
-#include "ChatWindows.h"
 #include "Statistics.h"
 #include "BTInfo.h"
 #include "Skin.h"
 #include "SkinWindow.h"
-#include "DlgHelp.h"
 #include "LibraryHistory.h"
 #include "SharedFile.h"
 #include "DiscoveryServices.h"
@@ -36,44 +36,11 @@
 #include "WndMain.h"
 #include "WndChild.h"
 #include "WndSystem.h"
-#include "WndNeighbours.h"
-#include "WndTraffic.h"
 #include "WndDownloads.h"
 #include "WndUploads.h"
 #include "WndLibrary.h"
-#include "WndMedia.h"
-#include "WndHostCache.h"
-#include "WndDiscovery.h"
-#include "WndPacket.h"
-#include "WndSearchMonitor.h"
-#include "WndHitMonitor.h"
-#include "WndSecurity.h"
 #include "WndSearch.h"
-#include "WndScheduler.h"
-#include "WndBrowseHost.h"
 #include "WndHome.h"
-#include "WndIRC.h"
-#include "WizardSheet.h"
-
-#include "DlgAbout.h"
-#include "DlgCloseMode.h"
-#include "DlgConnectTo.h"
-#include "DlgDonkeyImport.h"
-#include "DlgDownload.h"
-#include "DlgDownloadMonitor.h"
-#include "DlgExistingFile.h"
-#include "DlgFilePreview.h"
-#include "DlgLanguage.h"
-#include "DlgNewSearch.h"
-#include "DlgProfileManager.h"
-#include "DlgPromote.h"
-#include "DlgScheduleTask.h"
-#include "DlgSettingsManager.h"
-#include "DlgShareManager.h"
-#include "DlgTorrentSeed.h"
-#include "DlgURLAction.h"
-#include "DlgUpgrade.h"
-#include "DlgWarnings.h"
 
 
 IMPLEMENT_DYNCREATE(CMainWnd, CMDIFrameWnd)
@@ -243,9 +210,6 @@ BEGIN_MESSAGE_MAP(CMainWnd, CMDIFrameWnd)
 	ON_COMMAND(ID_LIBRARY_HASH_PRIORITY, &CMainWnd::OnLibraryHashPriority)
 	ON_UPDATE_COMMAND_UI(ID_WINDOW_NAVBAR, &CMainWnd::OnUpdateWindowNavBar)
 	ON_COMMAND(ID_WINDOW_NAVBAR, &CMainWnd::OnWindowNavBar)
-	ON_UPDATE_COMMAND_UI(ID_WINDOW_REMOTE, &CMainWnd::OnUpdateWindowRemote)
-	ON_COMMAND(ID_WINDOW_REMOTE, &CMainWnd::OnWindowRemote)
-	ON_COMMAND(ID_MONITOR_CLOSE, &CMainWnd::OnRemoteClose)
 	ON_UPDATE_COMMAND_UI(ID_MEDIA_PLAY, &CMainWnd::OnUpdateMediaCommand)
 	ON_UPDATE_COMMAND_UI(ID_MEDIA_ADD, &CMainWnd::OnUpdateMediaCommand)
 	ON_UPDATE_COMMAND_UI(ID_MEDIA_ADD_FOLDER, &CMainWnd::OnUpdateMediaCommand)
@@ -279,6 +243,8 @@ CMainWnd::CMainWnd()
 	, m_pSkin			( NULL )
 	, m_nAlpha			( 255 )
 {
+	SetUIHost( GetWinUIHost() );
+
 	ZeroMemory( &m_pTray, sizeof( NOTIFYICONDATA ) );
 	m_pTray.cbSize				= theApp.m_bIsVistaOrNewer ? sizeof( NOTIFYICONDATA ) : NOTIFYICONDATA_V3_SIZE;
 	m_pTray.uCallbackMessage	= WM_TRAY;
@@ -376,7 +342,7 @@ void CMainWnd::SaveState()
 	if ( ! IsIconic() )
 		SaveBarState( _T("Toolbars\\CoolBar") );
 
-	Settings.Toolbars.ShowRemote = ( m_wndRemoteWnd.IsVisible() != FALSE );
+	Settings.Toolbars.ShowRemote = FALSE;
 	Settings.Toolbars.ShowMonitor = ( m_wndMonitorBar.IsVisible() != FALSE );
 
 	Settings.SaveWindow( _T("CMainWnd"), this );
@@ -537,29 +503,13 @@ int CMainWnd::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	}
 	if ( ! m_wndTabBar.IsVisible() ) ShowControlBar( &m_wndTabBar, TRUE, FALSE );
 
-	if ( Settings.Toolbars.ShowRemote )
-		m_wndRemoteWnd.Create( &m_wndMonitorBar );
-
 	m_pWindows.SetOwner( this );
 	SetGUIMode( Settings.General.GUIMode, FALSE );
 
 	// Boot
 
-	if ( ! Settings.Windows.RunWizard )
-	{
-		PostMessage( WM_COMMAND, ID_TOOLS_WIZARD );
-	}
-	else if ( ! Settings.Windows.RunWarnings )
-	{
-		PostMessage( WM_COMMAND, ID_HELP_WARNINGS );
-	}
-	else if ( ! Settings.Windows.RunPromote )
-	{
-		PostMessage( WM_COMMAND, ID_HELP_PROMOTE );
-	}
-
-	// If it is the first run we will connect only in the QuickStart Wizard
-	if (  Settings.Connection.AutoConnect &&
+	// 界面已剥离：首次运行向导、警告与推广提示静默跳过。
+	if ( Settings.Connection.AutoConnect &&
 		! Settings.Live.FirstRun )
 	{
 		PostMessage( WM_COMMAND, ID_NETWORK_CONNECT );
@@ -622,14 +572,9 @@ void CMainWnd::OnClose()
 	m_pWindows.SaveBrowseHostWindows();
 	m_pWindows.Close();
 
-	CDownloadMonitorDlg::CloseAll();
-	CFilePreviewDlg::CloseAll();
-
 	Network.Disconnect();
 	Transfers.StopThread();
 	ChatCore.Close();
-
-	if ( m_wndRemoteWnd.IsVisible() ) m_wndRemoteWnd.DestroyWindow();
 
 	m_brshDockbar.DeleteObject();
 
@@ -643,10 +588,6 @@ void CMainWnd::RemoveSkin()
 {
 	m_pSkin = NULL;
 	m_pWindows.PostSkinRemove();
-	CDownloadMonitorDlg::OnSkinChange( FALSE );
-	CSettingsManagerDlg::OnSkinChange( FALSE );
-	CFilePreviewDlg::OnSkinChange( FALSE );
-	m_wndRemoteWnd.RemoveSkin();
 	m_wndNavBar.RemoveSkin();
 }
 
@@ -740,12 +681,6 @@ BOOL CMainWnd::OnCmdMsg(UINT nID, int nCode, void* pExtra, AFX_CMDHANDLERINFO* p
 	if ( m_wndMonitorBar.m_hWnd != NULL )
 	{
 		if ( m_wndMonitorBar.OnCmdMsg( nID, nCode, pExtra, pHandlerInfo ) )
-			return TRUE;
-	}
-
-	if ( CMediaFrame* pMediaFrame = CMediaFrame::GetMediaFrame() )
-	{
-		if ( pMediaFrame->OnCmdMsg( nID, nCode, pExtra, pHandlerInfo ) )
 			return TRUE;
 	}
 
@@ -1147,12 +1082,7 @@ void CMainWnd::OnSysCommand(UINT nID, LPARAM lParam)
 		switch ( nID & 0xFFF0 )
 		{
 		case SC_CLOSE:
-			if ( Settings.General.CloseMode == 0 )
-			{
-				CCloseModeDlg dlg;
-				if ( dlg.DoModal() != IDOK ) return;
-			}
-
+			// 界面已剥离：关闭模式对话框不再提供，直接使用当前设置。
 			if ( Settings.General.CloseMode == 3 && ! bShift )
 			{
 				if ( Settings.Live.AutoClose )
@@ -1228,7 +1158,6 @@ LRESULT CMainWnd::OnSkinChanged(WPARAM /*wParam*/, LPARAM /*lParam*/)
 	if ( m_pSkin )
 		m_pSkin->OnSize( this );
 
-	m_wndRemoteWnd.OnSkinChange();
 	m_wndMonitorBar.OnSkinChange();
 	if ( Settings.Toolbars.ShowMonitor )
 	{
@@ -1246,10 +1175,6 @@ LRESULT CMainWnd::OnSkinChanged(WPARAM /*wParam*/, LPARAM /*lParam*/)
 	m_pWindows.PostSkinChange();
 	m_wndTabBar.OnUpdateCmdUI( this, FALSE );
 	RedrawWindow( NULL, NULL, RDW_INVALIDATE|RDW_FRAME|RDW_ALLCHILDREN );
-
-	CSettingsManagerDlg::OnSkinChange( TRUE );
-	CDownloadMonitorDlg::OnSkinChange( TRUE );
-	CFilePreviewDlg::OnSkinChange( TRUE );
 
 	Invalidate();
 	UnlockWindowUpdate();
@@ -1277,7 +1202,8 @@ LRESULT CMainWnd::OnHandleURL(WPARAM wParam, LPARAM /*lParam*/)
 
 	UpdateWindow();
 
-	new CURLActionDlg( (CShareazaURL*)wParam );
+	// 界面已剥离：URL 动作对话框不再创建，仅释放传入对象。
+	delete (CShareazaURL*)wParam;
 
 	return 0;
 }
@@ -1290,11 +1216,6 @@ LRESULT CMainWnd::OnHandleImport(WPARAM wParam, LPARAM /*lParam*/)
 	HostCache.Import( pszPath );
 
 	delete [] pszPath;
-
-	if ( CHostCacheWnd* pCacheWnd = (CHostCacheWnd*)m_pWindows.Open( RUNTIME_CLASS(CHostCacheWnd) ) )
-	{
-		pCacheWnd->Update( TRUE );
-	}
 
 	return 0;
 }
@@ -1321,8 +1242,8 @@ LRESULT CMainWnd::OnHandleTorrent(WPARAM wParam, LPARAM /*lParam*/)
 	CString strPath( pszPath );
 	delete [] pszPath;
 
-	CTorrentSeedDlg dlg( strPath );
-	dlg.DoModal();
+	// 界面已剥离：种子发布对话框不再提供。
+	theApp.Message( MSG_DEBUG, _T("Torrent seed requested: %s"), (LPCTSTR)strPath );
 
 	return 0;
 }
@@ -1336,15 +1257,8 @@ LRESULT CMainWnd::OnVersionCheck(WPARAM wParam, LPARAM /*lParam*/)
 
 	if ( wParam == VC_MESSAGE_AND_CONFIRM || wParam == VC_CONFIRM )
 	{
-		// Check for already downloaded file
-		if ( VersionChecker.CheckUpgradeHash() )
-			;
-		else if ( VersionChecker.IsUpgradeAvailable() )
-		{
-			CUpgradeDlg dlg;
-			dlg.DoModal();
-		}
-		else
+		// 界面已剥离：升级提示对话框不再提供，仅在无更新时给出提示。
+		if ( ! VersionChecker.CheckUpgradeHash() && ! VersionChecker.IsUpgradeAvailable() )
 		{
 			CString strMessage;
 			LoadString( strMessage, IDS_UPGRADE_NO_NEW );
@@ -1393,30 +1307,21 @@ LRESULT CMainWnd::OnOpenSearch(WPARAM wParam, LPARAM /*lParam*/)
 	return 0;
 }
 
-LRESULT CMainWnd::OnMediaKey(WPARAM /*wParam*/, LPARAM lParam)
+LRESULT CMainWnd::OnMediaKey(WPARAM /*wParam*/, LPARAM /*lParam*/)
 {
-	if ( CMediaWnd* pWnd = (CMediaWnd*)m_pWindows.Find( RUNTIME_CLASS(CMediaWnd) ) )
-	{
-		return pWnd->SendMessage( 0x0319, 1, lParam );
-	}
+	// 界面已剥离：媒体窗口已删除。
 	return 0;
 }
 
-LRESULT CMainWnd::OnDevModeChange(WPARAM wParam, LPARAM lParam)
+LRESULT CMainWnd::OnDevModeChange(WPARAM /*wParam*/, LPARAM /*lParam*/)
 {
-	if ( CMediaWnd* pWnd = (CMediaWnd*)m_pWindows.Find( RUNTIME_CLASS(CMediaWnd) ) )
-	{
-		return pWnd->SendMessage( WM_DEVMODECHANGE, wParam, lParam );
-	}
+	// 界面已剥离：媒体窗口已删除。
 	return 0;
 }
 
-LRESULT CMainWnd::OnDisplayChange(WPARAM wParam, LPARAM lParam)
+LRESULT CMainWnd::OnDisplayChange(WPARAM /*wParam*/, LPARAM /*lParam*/)
 {
-	if ( CMediaWnd* pWnd = (CMediaWnd*)m_pWindows.Find( RUNTIME_CLASS(CMediaWnd) ) )
-	{
-		return pWnd->SendMessage( WM_DISPLAYCHANGE, wParam, lParam );
-	}
+	// 界面已剥离：媒体窗口已删除。
 	return 0;
 }
 
@@ -1733,9 +1638,7 @@ void CMainWnd::OnNetworkSearch()
 	}
 	else
 	{
-		CNewSearchDlg dlg;
-		if ( dlg.DoModal() != IDOK ) return;
-		new CSearchWnd( dlg.GetSearch() );
+		// 界面已剥离：新建搜索对话框不再提供。
 	}
 
 	OpenFromTray();
@@ -1793,37 +1696,17 @@ void CMainWnd::OnUpdateNetworkConnectTo(CCmdUI* pCmdUI)
 
 void CMainWnd::OnNetworkConnectTo()
 {
-	CConnectToDlg dlg( this, CConnectToDlg::Connect );
-	if ( dlg.DoModal() != IDOK )
-		return;
-
-	Network.ConnectTo( dlg.m_sHost, dlg.m_nPort, dlg.m_nProtocol, dlg.m_bNoUltraPeer );
+	// 界面已剥离：连接到主机对话框不再提供。
 }
 
 void CMainWnd::OnNetworkBrowseTo()
 {
-	CConnectToDlg dlg( this, CConnectToDlg::Browse );
-	if ( dlg.DoModal() != IDOK )
-		return;
-
-	SOCKADDR_IN pAddress = {};
-	if ( Network.Resolve( dlg.m_sHost, dlg.m_nPort, &pAddress ) )
-	{
-		new CBrowseHostWnd( dlg.m_nProtocol, &pAddress );
-	}
+	// 界面已剥离：浏览主机对话框不再提供。
 }
 
 void CMainWnd::OnNetworkChatTo()
 {
-	CConnectToDlg dlg( this, CConnectToDlg::Chat );
-	if ( dlg.DoModal() != IDOK )
-		return;
-
-	SOCKADDR_IN pAddress = {};
-	if ( Network.Resolve( dlg.m_sHost, dlg.m_nPort, &pAddress ) )
-	{
-		ChatWindows.OpenPrivate( Hashes::Guid(), &pAddress, FALSE, dlg.m_nProtocol );
-	}
+	// 界面已剥离：聊天主机对话框不再提供。
 }
 
 void CMainWnd::OnUpdateNetworkG2(CCmdUI* pCmdUI)
@@ -2091,33 +1974,24 @@ void CMainWnd::OnViewSystem()
 	OpenFromTray();
 }
 
-void CMainWnd::OnUpdateViewNeighbours(CCmdUI* pCmdUI)
+void CMainWnd::OnUpdateViewNeighbours(CCmdUI* /*pCmdUI*/)
 {
-	pCmdUI->SetCheck( m_pWindows.Find( RUNTIME_CLASS(CNeighboursWnd) ) != NULL );
+	// 界面已剥离：邻居窗口已删除。
 }
 
 void CMainWnd::OnViewNeighbours()
 {
-	m_pWindows.Open( RUNTIME_CLASS(CNeighboursWnd), TRUE );
-	OpenFromTray();
+	// 界面已剥离：邻居窗口已删除。
 }
 
-void CMainWnd::OnUpdateViewTraffic(CCmdUI* pCmdUI)
+void CMainWnd::OnUpdateViewTraffic(CCmdUI* /*pCmdUI*/)
 {
-	pCmdUI->SetCheck( m_pWindows.Find( RUNTIME_CLASS(CTrafficWnd) ) != NULL );
+	// 界面已剥离：流量窗口已删除。
 }
 
 void CMainWnd::OnViewTraffic()
 {
-	if ( GetAsyncKeyState( VK_SHIFT ) & 0x8000 )
-	{
-		new CTrafficWnd();
-	}
-	else
-	{
-		m_pWindows.Open( RUNTIME_CLASS(CTrafficWnd), TRUE );
-	}
-	OpenFromTray();
+	// 界面已剥离：流量窗口已删除。
 }
 
 void CMainWnd::OnUpdateViewDownloads(CCmdUI* pCmdUI)
@@ -2154,106 +2028,84 @@ void CMainWnd::OnViewLibrary()
 	OpenFromTray();
 }
 
-void CMainWnd::OnUpdateViewMedia(CCmdUI* pCmdUI)
+void CMainWnd::OnUpdateViewMedia(CCmdUI* /*pCmdUI*/)
 {
-	pCmdUI->SetCheck( m_pWindows.Find( RUNTIME_CLASS(CMediaWnd) ) != NULL );
+	// 界面已剥离：媒体窗口已删除。
 }
 
 void CMainWnd::OnViewMedia()
 {
-	if ( GetAsyncKeyState( VK_SHIFT ) & 0x8000 )
-	{
-		new CMediaWnd();
-	}
-	else
-	{
-		CMediaWnd::GetMediaWindow( TRUE );
-	}
-	OpenFromTray();
+	// 界面已剥离：媒体窗口已删除。
 }
 
-void CMainWnd::OnUpdateViewHosts(CCmdUI* pCmdUI)
+void CMainWnd::OnUpdateViewHosts(CCmdUI* /*pCmdUI*/)
 {
-	pCmdUI->SetCheck( m_pWindows.Find( RUNTIME_CLASS(CHostCacheWnd) ) != NULL );
+	// 界面已剥离：主机缓存窗口已删除。
 }
 
 void CMainWnd::OnViewHosts()
 {
-	m_pWindows.Open( RUNTIME_CLASS(CHostCacheWnd), TRUE );
-	OpenFromTray();
+	// 界面已剥离：主机缓存窗口已删除。
 }
 
-void CMainWnd::OnUpdateViewDiscovery(CCmdUI* pCmdUI)
+void CMainWnd::OnUpdateViewDiscovery(CCmdUI* /*pCmdUI*/)
 {
-	pCmdUI->SetCheck( m_pWindows.Find( RUNTIME_CLASS(CDiscoveryWnd) ) != NULL );
+	// 界面已剥离：发现服务窗口已删除。
 }
 
 void CMainWnd::OnViewDiscovery()
 {
-	m_pWindows.Open( RUNTIME_CLASS(CDiscoveryWnd), TRUE );
-	OpenFromTray();
+	// 界面已剥离：发现服务窗口已删除。
 }
 
-void CMainWnd::OnUpdateViewPackets(CCmdUI* pCmdUI)
+void CMainWnd::OnUpdateViewPackets(CCmdUI* /*pCmdUI*/)
 {
-	pCmdUI->SetCheck( m_pWindows.Find( RUNTIME_CLASS(CPacketWnd) ) != NULL );
+	// 界面已剥离：数据包窗口已删除。
 }
 
 void CMainWnd::OnViewPackets()
 {
-	if ( GetAsyncKeyState( VK_SHIFT ) & 0x8000 )
-	{
-		new CPacketWnd();
-	}
-	else
-	{
-		m_pWindows.Open( RUNTIME_CLASS(CPacketWnd), TRUE );
-	}
-	OpenFromTray();
+	// 界面已剥离：数据包窗口已删除。
 }
 
-void CMainWnd::OnUpdateViewSearchMonitor(CCmdUI* pCmdUI)
+void CMainWnd::OnUpdateViewSearchMonitor(CCmdUI* /*pCmdUI*/)
 {
-	pCmdUI->SetCheck( m_pWindows.Find( RUNTIME_CLASS(CSearchMonitorWnd) ) != NULL );
+	// 界面已剥离：搜索监视窗口已删除。
 }
 
 void CMainWnd::OnViewSearchMonitor()
 {
-	m_pWindows.Open( RUNTIME_CLASS(CSearchMonitorWnd), TRUE );
-	OpenFromTray();
+	// 界面已剥离：搜索监视窗口已删除。
 }
 
-void CMainWnd::OnUpdateViewResultsMonitor(CCmdUI* pCmdUI)
+void CMainWnd::OnUpdateViewResultsMonitor(CCmdUI* /*pCmdUI*/)
 {
-	pCmdUI->SetCheck( m_pWindows.Find( RUNTIME_CLASS(CHitMonitorWnd) ) != NULL );
+	// 界面已剥离：命中监视窗口已删除。
 }
 
 void CMainWnd::OnViewResultsMonitor()
 {
-	m_pWindows.Open( RUNTIME_CLASS(CHitMonitorWnd), TRUE );
-	OpenFromTray();
+	// 界面已剥离：命中监视窗口已删除。
 }
 
-void CMainWnd::OnUpdateViewSecurity(CCmdUI* pCmdUI)
+void CMainWnd::OnUpdateViewSecurity(CCmdUI* /*pCmdUI*/)
 {
-	pCmdUI->SetCheck( m_pWindows.Find( RUNTIME_CLASS(CSecurityWnd) ) != NULL );
+	// 界面已剥离：安全窗口已删除。
 }
 
 void CMainWnd::OnViewSecurity()
 {
-	m_pWindows.Open( RUNTIME_CLASS(CSecurityWnd), TRUE );
-	OpenFromTray();
+	// 界面已剥离：安全窗口已删除。
 }
 
-void CMainWnd::OnUpdateViewScheduler(CCmdUI* pCmdUI)
+void CMainWnd::OnUpdateViewScheduler(CCmdUI* /*pCmdUI*/)
 {
-	pCmdUI->SetCheck( m_pWindows.Find( RUNTIME_CLASS(CSchedulerWnd) ) != NULL );
+	// 界面已剥离：计划任务窗口已删除。
 }
 
 void CMainWnd::OnViewScheduler()
 {
-	m_pWindows.Open( RUNTIME_CLASS(CSchedulerWnd), TRUE );
-	OpenFromTray();
+	// 界面已剥离：计划任务窗口已删除。
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -2323,12 +2175,7 @@ void CMainWnd::OnTabConnect()
 	{
 		Network.Connect( TRUE );
 
-		CChildWnd* pActive = m_pWindows.GetActive();
-
-		if ( ! pActive || ! pActive->IsKindOf( RUNTIME_CLASS(CHomeWnd) ) )
-		{
-			m_pWindows.Open( RUNTIME_CLASS(CNeighboursWnd) );
-		}
+		// 界面已剥离：连接后不再自动打开邻居窗口。
 	}
 }
 
@@ -2380,31 +2227,14 @@ void CMainWnd::OnTabLibrary()
 	OpenFromTray();
 }
 
-void CMainWnd::OnUpdateTabMedia(CCmdUI* pCmdUI)
+void CMainWnd::OnUpdateTabMedia(CCmdUI* /*pCmdUI*/)
 {
-	CMediaWnd* pChild = (CMediaWnd*)m_pWindows.GetActive();
-	pCmdUI->SetCheck( pChild && pChild->IsKindOf( RUNTIME_CLASS(CMediaWnd) ) );
-
-	if ( CCoolBarItem* pItem = m_wndToolBar.GetID( ID_TAB_MEDIA ) )
-	{
-		if ( ( pChild = (CMediaWnd*)m_pWindows.Find( RUNTIME_CLASS(CMediaWnd) ) ) != NULL )
-		{
-			pItem->SetTextColour( pChild->IsPlaying() ? CoolInterface.m_crTextStatus : CoolInterface.m_crCmdText );
-		}
-		else
-		{
-			pItem->SetTextColour( CoolInterface.m_crCmdText );
-		}
-	}
+	// 界面已剥离：媒体窗口已删除。
 }
 
 void CMainWnd::OnTabMedia()
 {
-	CMediaWnd::GetMediaWindow();
-
-	theApp.m_bMenuWasVisible = FALSE;
-
-	OpenFromTray();
+	// 界面已剥离：媒体窗口已删除。
 }
 
 void CMainWnd::OnUpdateTabSearch(CCmdUI* pCmdUI)
@@ -2439,34 +2269,23 @@ void CMainWnd::OnTabTransfers()
 	OpenFromTray();
 }
 
-void CMainWnd::OnUpdateTabIRC(CCmdUI* pCmdUI)
+void CMainWnd::OnUpdateTabIRC(CCmdUI* /*pCmdUI*/)
 {
-	CChildWnd* pChild = m_pWindows.GetActive();
-	pCmdUI->SetCheck( pChild && pChild->IsKindOf( RUNTIME_CLASS(CIRCWnd) ) );
+	// 界面已剥离：IRC 窗口已删除。
 }
 
 void CMainWnd::OnTabIRC()
 {
-	m_pWindows.Open( RUNTIME_CLASS(CIRCWnd) );
-	OpenFromTray();
+	// 界面已剥离：IRC 窗口已删除。
 }
-void CMainWnd::OnUpdateTabNetwork(CCmdUI* pCmdUI)
+void CMainWnd::OnUpdateTabNetwork(CCmdUI* /*pCmdUI*/)
 {
-	CChildWnd* pChild = m_pWindows.GetActive();
-
-	if ( pChild != NULL && pChild->m_pGroupParent != NULL )
-	{
-		pChild = pChild->m_pGroupParent;
-		if ( ! m_pWindows.Check( pChild ) ) pChild = NULL;
-	}
-
-	pCmdUI->SetCheck( pChild != NULL && pChild->IsKindOf( RUNTIME_CLASS(CNeighboursWnd) ) );
+	// 界面已剥离：网络（邻居）标签已删除。
 }
 
 void CMainWnd::OnTabNetwork()
 {
-	m_pWindows.Open( RUNTIME_CLASS(CNeighboursWnd) );
-	OpenFromTray();
+	// 界面已剥离：网络（邻居）标签已删除。
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -2479,57 +2298,7 @@ void CMainWnd::OnUpdateToolsDownload(CCmdUI* pCmdUI)
 
 void CMainWnd::OnToolsDownload()
 {
-	CSingleLock pLock( &Transfers.m_pSection, TRUE );
-
-	bool bDownloadsOpen = false;
-
-	for ( BOOL bBreak = FALSE; ! bBreak; )
-	{
-		bBreak = TRUE;
-
-		CDownloadDlg dlg;
-		if ( dlg.DoModal() != IDOK )
-			return;
-
-		for ( POSITION pos = dlg.m_pURLs.GetHeadPosition(); pos; )
-		{
-			CShareazaURL pURL( dlg.m_pURLs.GetNext( pos ) );
-
-			CExistingFileDlg::Action action = CExistingFileDlg::CheckExisting( &pURL );
-			if ( action == CExistingFileDlg::Cancel )
-			{
-				// Reopen download dialog
-				bBreak = FALSE;
-				break;
-			}
-			else if ( action != CExistingFileDlg::Download )
-				// Skip this file
-				continue;
-
-			if ( pURL.m_nAction == CShareazaURL::uriDownload ||
-				 pURL.m_nAction == CShareazaURL::uriSource )
-			{
-				if ( ( GetAsyncKeyState( VK_SHIFT ) & 0x8000 ) == 0 && ! Network.IsWellConnected() )
-					Network.Connect( TRUE );
-				
-				if ( !bDownloadsOpen && Settings.Downloads.AutoShow )
-				{
-					m_pWindows.Open( RUNTIME_CLASS(CDownloadsWnd) );
-					bDownloadsOpen = true;
-				}
-
-				if ( CDownload* pDownload = Downloads.Add( pURL ) )
-				{
-					if ( Settings.Downloads.ShowMonitorURLs )
-						pDownload->ShowMonitor();
-				}
-			}
-			else
-			{
-				PostMessage( WM_URL, (WPARAM)new CShareazaURL( pURL ) );
-			}
-		}
-	}
+	// 界面已剥离：新建下载对话框不再提供。
 }
 
 void CMainWnd::OnUpdateToolsImportDownloads(CCmdUI* pCmdUI)
@@ -2539,13 +2308,7 @@ void CMainWnd::OnUpdateToolsImportDownloads(CCmdUI* pCmdUI)
 
 void CMainWnd::OnToolsImportDownloads()
 {
-	CString strPath( BrowseForFolder( IDS_SELECT_ED2K_TEMP_FOLDER ) );
-	if ( strPath.IsEmpty() )
-		return;
-
-	CDonkeyImportDlg dlg;
-	dlg.m_pImporter.AddFolder( strPath );
-	dlg.DoModal();
+	// 界面已剥离：eDonkey 临时文件导入对话框不再提供。
 }
 
 void CMainWnd::OnUpdateOpenDownloadsFolder(CCmdUI* pCmdUI)
@@ -2563,108 +2326,62 @@ void CMainWnd::OnOpenDownloadsFolder()
 
 void CMainWnd::OnToolsSkin()
 {
-	if ( ! IsWindowEnabled() ) return;
-	CSettingsManagerDlg::Run( _T("CSkinsSettingsPage") );
+	// 界面已剥离：皮肤设置对话框不再提供。
 }
 
 void CMainWnd::OnToolsLanguage()
 {
-	if ( ! IsWindowEnabled() )
-		return;
-
-	theApp.WriteProfileInt( _T("Windows"), _T("RunLanguage"), TRUE );
-
-	CLanguageDlg dlg;
-	if ( dlg.DoModal() != IDOK )
-		 return;
-
-	bool bRestart = AfxMessageBox( IDS_GENERAL_RTL_WARNING,
-		MB_ICONQUESTION | MB_YESNO ) == IDYES;
-
-	CWaitCursor pCursor;
-
-	Settings.General.Language = dlg.m_sLanguage;
-	Settings.General.LanguageRTL = dlg.m_bLanguageRTL;
-	Settings.Save();
-
-	if ( bRestart )
-	{
-		HINSTANCE hResult = ShellExecute( AfxGetMainWnd()->GetSafeHwnd(), NULL,
-			theApp.m_strBinaryPath, _T("-nowarn -wait"), Settings.General.Path, SW_SHOWNORMAL );
-		if ( hResult > (HINSTANCE)32 )
-		{
-			PostMessage( WM_CLOSE );
-			return;
-		}
-	}
-
-	PostMessage( WM_SKINCHANGED );
+	// 界面已剥离：语言选择对话框不再提供。
 }
 
 void CMainWnd::OnToolsSeedTorrent()
 {
-	CFileDialog dlgFile( TRUE, _T("torrent"), ( Settings.Downloads.TorrentPath + _T("\\.") ) , OFN_HIDEREADONLY,
-		_T("Torrent Files|*.torrent|") +
-		SchemaCache.GetFilter( CSchema::uriAllFiles ) +
-		_T("|"), this );
-
-	if ( dlgFile.DoModal() != IDOK ) return;
-
-	CTorrentSeedDlg dlgSeed( dlgFile.GetPathName(), TRUE );
-	dlgSeed.DoModal();
+	// 界面已剥离：种子发布对话框不再提供。
 }
 
 void CMainWnd::OnToolsReseedTorrent()
 {
-	CTorrentSeedDlg dlgSeed( LibraryHistory.LastSeededTorrent.m_sPath, TRUE );
-	dlgSeed.DoModal();
+	// 界面已剥离：种子续传发布对话框不再提供。
 }
 
 void CMainWnd::OnDiskSpace()
 {
-	CHelpDlg::Show( _T("GeneralHelp.DiskSpace") );
+	GetUIHost()->ShowHelp( _T("GeneralHelp.DiskSpace") );
 }
 
 void CMainWnd::OnDiskWriteFail()
 {
-	CHelpDlg::Show( _T("GeneralHelp.DiskWriteFail") );
+	GetUIHost()->ShowHelp( _T("GeneralHelp.DiskWriteFail") );
 }
 
 void CMainWnd::OnConnectionFail()
 {
-	CHelpDlg::Show( _T("GeneralHelp.ConnectionFail") );
+	GetUIHost()->ShowHelp( _T("GeneralHelp.ConnectionFail") );
 }
 
 void CMainWnd::OnNoDonkeyServers()
 {
-	CHelpDlg::Show( _T("GeneralHelp.DonkeyServerList") );
+	GetUIHost()->ShowHelp( _T("GeneralHelp.DonkeyServerList") );
 }
 
 void CMainWnd::OnToolsProfile()
 {
-	CProfileManagerDlg dlg;
-	dlg.DoModal();
+	// 界面已剥离：个人资料对话框不再提供。
 }
 
 void CMainWnd::OnLibraryFolders()
 {
-	CShareManagerDlg dlg;
-	dlg.DoModal();
+	// 界面已剥离：共享文件夹管理对话框不再提供。
 }
 
 void CMainWnd::OnToolsWizard()
 {
-	if ( ! IsWindowEnabled() ) return;
-
-	Settings.Windows.RunWizard = true;
-
-	CWizardSheet::RunWizard( this );
+	// 界面已剥离：快速设置向导不再提供。
 }
 
 void CMainWnd::OnToolsSettings()
 {
-	if ( ! IsWindowEnabled() ) return;
-	CSettingsManagerDlg::Run();
+	// 界面已剥离：设置对话框不再提供，配置仍按 XML/注册表加载与保存。
 }
 
 void CMainWnd::OnToolsReskin()
@@ -2764,43 +2481,14 @@ void CMainWnd::OnWindowMonitor()
 	ShowControlBar( &m_wndMonitorBar, bVisible, TRUE );
 }
 
-void CMainWnd::OnUpdateWindowRemote(CCmdUI *pCmdUI)
+void CMainWnd::OnUpdateMediaCommand(CCmdUI* /*pCmdUI*/)
 {
-	pCmdUI->SetCheck( m_wndRemoteWnd.IsVisible() );
-}
-
-void CMainWnd::OnWindowRemote()
-{
-	if ( m_wndRemoteWnd.IsVisible() )
-		m_wndRemoteWnd.DestroyWindow();
-	else
-		m_wndRemoteWnd.Create( &m_wndMonitorBar );
-}
-
-void CMainWnd::OnRemoteClose()
-{
-	if ( m_wndRemoteWnd.IsVisible() ) m_wndRemoteWnd.DestroyWindow();
-}
-
-void CMainWnd::OnUpdateMediaCommand(CCmdUI *pCmdUI)
-{
-	if ( CMediaFrame::GetMediaFrame() != NULL )
-		pCmdUI->ContinueRouting();
-	else
-		pCmdUI->Enable( TRUE );
+	// 界面已剥离：媒体窗口已删除。
 }
 
 void CMainWnd::OnMediaCommand()
 {
-	if ( ! CMediaFrame::GetMediaFrame() )
-	{
-		OnTabMedia();
-	}
-
-	if ( CMediaFrame* pMediaFrame = CMediaFrame::GetMediaFrame() )
-	{
-		pMediaFrame->SendMessage( WM_COMMAND, GetCurrentMessage()->wParam );
-	}
+	// 界面已剥离：媒体窗口已删除。
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -2808,8 +2496,7 @@ void CMainWnd::OnMediaCommand()
 
 void CMainWnd::OnHelpAbout()
 {
-	CAboutDlg dlg;
-	dlg.DoModal();
+	// 界面已剥离：关于对话框不再提供。
 }
 
 void CMainWnd::OnHelpVersionCheck()
@@ -2949,22 +2636,12 @@ void CMainWnd::OnHelpTorrent()
 
 void CMainWnd::OnHelpWarnings()
 {
-	if ( IsWindowEnabled() && IsForegroundWindow() )
-	{
-		Settings.Windows.RunWarnings = true;
-		CWarningsDlg dlg;
-		dlg.DoModal();
-	}
+	// 界面已剥离：警告对话框不再提供。
 }
 
 void CMainWnd::OnHelpPromote()
 {
-	if ( IsWindowEnabled() && IsForegroundWindow() )
-	{
-		Settings.Windows.RunPromote = true;
-		CPromoteDlg dlg;
-		dlg.DoModal();
-	}
+	// 界面已剥离：推广对话框不再提供。
 }
 
 /////////////////////////////////////////////////////////////////////////////

@@ -1,24 +1,3 @@
-//
-// WndBaseMatch.cpp
-//
-// Copyright (c) Shareaza Development Team, 2002-2015.
-// This file is part of SHAREAZA (shareaza.sourceforge.net)
-//
-// Shareaza is free software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2 of
-// the License, or (at your option) any later version.
-//
-// Shareaza is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with Shareaza; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
-//
-
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "Settings.h"
@@ -35,7 +14,6 @@
 #include "Download.h"
 #include "Transfers.h"
 #include "Security.h"
-#include "ChatWindows.h"
 #include "MatchListView.h"
 #include "RelatedSearch.h"
 
@@ -46,21 +24,8 @@
 #include "WndDownloads.h"
 #include "WndSearch.h"
 #include "WndLibrary.h"
-#include "WndBrowseHost.h"
-#include "DlgFilterSearch.h"
-#include "DlgNewSearch.h"
-#include "DlgHitColumns.h"
-#include "DlgURLCopy.h"
-#include "DlgURLExport.h"
-#include "DlgExistingFile.h"
 #include "CoolMenu.h"
 #include "ResultFilters.h"
-
-#ifdef _DEBUG
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 IMPLEMENT_DYNCREATE(CBaseMatchWnd, CPanelWnd)
 
@@ -202,7 +167,7 @@ void CBaseMatchWnd::OnContextMenu(CWnd* pWnd, CPoint point)
 {
 	if ( m_wndList.HitTestHeader( point ) && m_wndList.m_pSchema != NULL )
 	{
-		CMenu* pMenu = CSchemaColumnsDlg::BuildColumnMenu( m_wndList.m_pSchema,
+		CMenu* pMenu = CSchemaColumns::BuildColumnMenu( m_wndList.m_pSchema,
 			&m_wndList.m_pColumns );
 
 		pMenu->AppendMenu( MF_SEPARATOR, ID_SEPARATOR, (LPCTSTR)NULL );
@@ -228,7 +193,7 @@ void CBaseMatchWnd::OnContextMenu(CWnd* pWnd, CPoint point)
 		else if ( nCmd )
 		{
 			CSchemaMemberList pColumns;
-			CSchemaColumnsDlg::ToggleColumnHelper( m_wndList.m_pSchema,
+			CSchemaColumns::ToggleColumnHelper( m_wndList.m_pSchema,
 				&m_wndList.m_pColumns, &pColumns, nCmd, TRUE );
 			m_wndList.SelectSchema( m_wndList.m_pSchema, &pColumns );
 		}
@@ -270,16 +235,8 @@ void CBaseMatchWnd::OnDownload(BOOL bAddToHead)
 
 		pSingleLock.Unlock();
 
-		switch ( CExistingFileDlg::CheckExisting( pFile ) )
-		{
-		case CExistingFileDlg::Download:
-			pFiles.AddTail( pFile );
-			break;
-		case CExistingFileDlg::Cancel:
-			return;
-		default:
-			;
-		}
+		// 界面已剥离：同名文件确认对话框不再提供，直接加入下载。
+		pFiles.AddTail( pFile );
 
 		pSingleLock.Lock();
 	}
@@ -290,16 +247,8 @@ void CBaseMatchWnd::OnDownload(BOOL bAddToHead)
 
 		pSingleLock.Unlock();
 
-		switch ( CExistingFileDlg::CheckExisting( pHit ) )
-		{
-		case CExistingFileDlg::Download:
-			pHits.AddTail( pHit );
-			break;
-		case CExistingFileDlg::Cancel:
-			return;
-		default:
-			;
-		}
+		// 界面已剥离：同名文件确认对话框不再提供，直接加入下载。
+		pHits.AddTail( pHit );
 
 		pSingleLock.Lock();
 	}
@@ -384,50 +333,7 @@ void CBaseMatchWnd::OnUpdateSearchCopy(CCmdUI* pCmdUI)
 
 void CBaseMatchWnd::OnSearchCopy()
 {
-	const bool bShift = ( GetAsyncKeyState( VK_SHIFT ) & 0x8000 ) != 0;
-
-	CSingleLock pLock( &m_pMatches->m_pSection, TRUE );
-
-	INT_PTR bSelected = m_pMatches->m_pSelectedFiles.GetCount() + m_pMatches->m_pSelectedHits.GetCount();
-	if ( bSelected == 1 && ! bShift )
-	{
-		CURLCopyDlg dlg;
-
-		if ( CMatchFile* pFile = m_pMatches->GetSelectedFile() )
-		{
-			dlg.Add( pFile );
-		}
-		else if ( CQueryHit* pHit = m_pMatches->GetSelectedHit() )
-		{
-			dlg.Add( pHit );
-		}
-
-		pLock.Unlock();
-
-		dlg.DoModal();
-	}
-	else if ( bSelected > 0 )
-	{
-		CURLExportDlg dlg;
-
-		POSITION pos = m_pMatches->m_pSelectedFiles.GetHeadPosition();
-		while ( pos )
-		{
-			CMatchFile* pFile = m_pMatches->m_pSelectedFiles.GetNext( pos );
-			dlg.Add( pFile );
-		}
-
-		pos = m_pMatches->m_pSelectedHits.GetHeadPosition();
-		while ( pos )
-		{
-			CQueryHit* pHit = m_pMatches->m_pSelectedHits.GetNext( pos );
-			dlg.Add( pHit );
-		}
-
-		pLock.Unlock();
-
-		dlg.DoModal();
-	}
+	// 界面已剥离：复制 URI / 导出 URI 对话框不再提供。
 }
 
 void CBaseMatchWnd::OnUpdateSearchChat(CCmdUI* pCmdUI)
@@ -438,16 +344,7 @@ void CBaseMatchWnd::OnUpdateSearchChat(CCmdUI* pCmdUI)
 
 void CBaseMatchWnd::OnSearchChat()
 {
-	CSingleLock pLock( &m_pMatches->m_pSection, TRUE );
-
-	if ( CQueryHit* pHit = m_pMatches->GetSelectedHit() )
-	{
-		ChatWindows.OpenPrivate( pHit->m_oClientID,
-			&pHit->m_pAddress, pHit->m_nPort, pHit->m_bPush == TRI_TRUE,
-			pHit->m_nProtocol,
-			reinterpret_cast< IN_ADDR* >( &*pHit->m_oClientID.begin() ),
-			(WORD)pHit->m_oClientID.begin()[1] );
-	}
+	// 界面已剥离：私聊窗口已删除。
 }
 
 void CBaseMatchWnd::OnUpdateHitMonitorSearch(CCmdUI* pCmdUI)
@@ -457,26 +354,7 @@ void CBaseMatchWnd::OnUpdateHitMonitorSearch(CCmdUI* pCmdUI)
 
 void CBaseMatchWnd::OnHitMonitorSearch()
 {
-	CString strFile;
-
-	if ( CMatchFile* pFile = m_pMatches->GetSelectedFile() )
-	{
-		strFile = pFile->m_sName;
-	}
-	else if ( CQueryHit* pHit = m_pMatches->GetSelectedHit() )
-	{
-		strFile = pHit->m_sName;
-	}
-
-	if ( strFile.IsEmpty() ) return;
-
-	CQuerySearchPtr pSearch = new CQuerySearch();
-	pSearch->m_sSearch = strFile;
-
-	CNewSearchDlg dlg( NULL, pSearch );
-	if ( dlg.DoModal() != IDOK ) return;
-
-	new CSearchWnd( dlg.GetSearch() );
+	// 界面已剥离：新建搜索对话框不再提供。
 }
 
 void CBaseMatchWnd::OnUpdateSecurityBan(CCmdUI* pCmdUI)
@@ -514,16 +392,7 @@ void CBaseMatchWnd::OnUpdateBrowseLaunch(CCmdUI* pCmdUI)
 
 void CBaseMatchWnd::OnBrowseLaunch()
 {
-	CSingleLock pLock( &m_pMatches->m_pSection, TRUE );
-
-	if ( CQueryHit* pHit = m_pMatches->GetSelectedHit() )
-	{
-		SOCKADDR_IN pAddress = { AF_INET };
-		pAddress.sin_port = htons( pHit->m_nPort );
-		pAddress.sin_addr = pHit->m_pAddress;
-		new CBrowseHostWnd( pHit->m_nProtocol, &pAddress,
-			pHit->m_bPush == TRI_TRUE, pHit->m_oClientID, pHit->m_sNick  );
-	}
+	// 界面已剥离：浏览主机窗口已删除。
 }
 
 void CBaseMatchWnd::OnUpdateSearchForThis(CCmdUI* pCmdUI)
@@ -631,16 +500,7 @@ void CBaseMatchWnd::OnUpdateSearchFilter(CCmdUI* pCmdUI)
 
 void CBaseMatchWnd::OnSearchFilter()
 {
-	CFilterSearchDlg dlg( NULL, m_pMatches );
-
-	if ( dlg.DoModal() == IDOK )
-	{
-		CWaitCursor pCursor;
-
-		m_pMatches->Filter();
-		m_bUpdate = TRUE;
-		PostMessage( WM_TIMER, 2 );
-	}
+	// 界面已剥离：结果过滤器对话框不再提供。
 }
 
 void CBaseMatchWnd::OnSearchFilterRaw()
@@ -723,15 +583,7 @@ void CBaseMatchWnd::OnToolbarEscape()
 
 void CBaseMatchWnd::OnSearchColumns()
 {
-	CSchemaColumnsDlg dlg;
-
-	dlg.m_pSchema = m_wndList.m_pSchema;
-	dlg.m_pColumns.AddTail( &m_wndList.m_pColumns );
-
-	if ( dlg.DoModal() == IDOK )
-	{
-		m_wndList.SelectSchema( dlg.m_pSchema, &dlg.m_pColumns );
-	}
+	// 界面已剥离：列选择对话框不再提供，可通过右键列菜单切换。
 }
 
 BOOL CBaseMatchWnd::OnMouseWheel(UINT nFlags, short zDelta, CPoint pt)
@@ -844,8 +696,6 @@ void CBaseMatchWnd::OnTimer(UINT_PTR nIDEvent)
 
 			if ( IsKindOf( RUNTIME_CLASS(CSearchWnd) ) )
 				GetManager()->SaveSearchWindows();
-			else if ( IsKindOf( RUNTIME_CLASS(CBrowseHostWnd) ) )
-				GetManager()->SaveBrowseHostWindows();
 
 			m_tSave = static_cast< DWORD >( time( NULL ) );
 		}
@@ -915,7 +765,7 @@ void CBaseMatchWnd::Serialize(CArchive& ar)
 		if ( CSchemaPtr pSchema = SchemaCache.Get( strSchema ) )
 		{
 			CSchemaMemberList pColumns;
-			CSchemaColumnsDlg::LoadColumns( pSchema, &pColumns );
+			CSchemaColumns::LoadColumns( pSchema, &pColumns );
 			m_wndList.SelectSchema( pSchema, &pColumns );
 		}
 	}

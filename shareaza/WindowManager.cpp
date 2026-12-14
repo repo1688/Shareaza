@@ -1,24 +1,3 @@
-//
-// WindowManager.cpp
-//
-// Copyright (c) Shareaza Development Team, 2002-2014.
-// This file is part of SHAREAZA (shareaza.sourceforge.net)
-//
-// Shareaza is free software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2 of
-// the License, or (at your option) any later version.
-//
-// Shareaza is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with Shareaza; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
-//
-
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "Settings.h"
@@ -27,21 +6,12 @@
 #include "SearchManager.h"
 #include "Skin.h"
 #include "WindowManager.h"
-#include "WndBrowseHost.h"
 #include "WndDownloads.h"
 #include "WndHome.h"
 #include "WndMain.h"
-#include "WndNeighbours.h"
 #include "WndSearch.h"
 #include "WndSystem.h"
-#include "WndTraffic.h"
 #include "WndUploads.h"
-
-#ifdef _DEBUG
-#undef THIS_FILE
-static char THIS_FILE[]=__FILE__;
-#define new DEBUG_NEW
-#endif
 
 IMPLEMENT_DYNCREATE(CWindowManager, CWnd)
 
@@ -366,7 +336,6 @@ void CWindowManager::LoadWindowStates()
 
 	CChildWnd* pDownloads = NULL;
 	CChildWnd* pUploads = NULL;
-	CChildWnd* pNeighbours = NULL;
 	CChildWnd* pSystem = NULL;
 
 	switch ( Settings.General.GUIMode )
@@ -379,9 +348,7 @@ void CWindowManager::LoadWindowStates()
 		pDownloads = Open( RUNTIME_CLASS( CDownloadsWnd ) );
 		pUploads = Open( RUNTIME_CLASS( CUploadsWnd ) );
 		if ( pUploads ) pUploads->m_pGroupParent = pDownloads;
-		pNeighbours = Open( RUNTIME_CLASS( CNeighboursWnd ) );
 		pSystem = Open( RUNTIME_CLASS( CSystemWnd ) );
-		if ( pSystem ) pSystem->m_pGroupParent = pNeighbours;
 		break;
 
 	case GUI_WINDOWED:
@@ -393,22 +360,10 @@ void CWindowManager::LoadWindowStates()
 		CString strClass = strWindows.SpanExcluding( _T("| ,.\t") );
 		strWindows = strWindows.Mid( strClass.GetLength() + 1 );
 
-		if ( strClass.Find( _T("TG#") ) == 0 )
-		{
-			DWORD nUnique;
-
-			if ( _stscanf( (LPCTSTR)strClass + 3, _T("%lu"), &nUnique ) == 1 )
-			{
-				new CTrafficWnd( nUnique );
-			}
-		}
-		else if ( strClass.GetLength() &&
-			strClass != _T("CMediaWnd") &&		// Never
-			strClass != _T("CBrowseHostWnd") &&	// Open by LoadBrowseHostWindows()
+		if ( strClass.GetLength() &&
 			strClass != _T("CSearchWnd") &&		// Open by LoadSearchWindows()
 			( ! pDownloads  || strClass != _T("CDownloadsWnd") ) &&
 			( ! pUploads    || strClass != _T("CUploadsWnd") ) &&
-			( ! pNeighbours || strClass != _T("CNeighboursWnd") ) &&
 			( ! pSystem     || strClass != _T("CSystemWnd") ) )
 		{
 			CRuntimeClass* pClass = AfxClassForName( strClass );
@@ -438,17 +393,7 @@ void CWindowManager::SaveWindowStates() const
 
 		if ( strWindows.GetLength() ) strWindows += '|';
 
-		if ( pChild->IsKindOf( RUNTIME_CLASS(CTrafficWnd) ) )
-		{
-			CTrafficWnd* pTraffic = (CTrafficWnd*)pChild;
-			CString strItem;
-			strItem.Format( _T("TG#%.4x"), pTraffic->m_nUnique );
-			strWindows += strItem;
-		}
-		else
-		{
-			strWindows += pChild->GetRuntimeClass()->m_lpszClassName;
-		}
+		strWindows += pChild->GetRuntimeClass()->m_lpszClassName;
 	}
 
 	theApp.WriteProfileString( _T("Windows"), _T("State"), strWindows );
@@ -606,8 +551,7 @@ BOOL CWindowManager::LoadBrowseHostWindows()
 		{
 			while ( ar.ReadCount() == 1 )
 			{
-				CBrowseHostWnd* pWnd = new CBrowseHostWnd();
-				pWnd->Serialize( ar );
+				// 界面已剥离：浏览主机窗口已删除，跳过存档中的窗口记录。
 			}
 			ar.Close();
 		}
@@ -652,33 +596,10 @@ BOOL CWindowManager::SaveBrowseHostWindows() const
 		try
 		{
 			DWORD nTotal = 0;
-			for ( POSITION pos = GetIterator() ; pos ; )
-			{
-				CBrowseHostWnd* pWnd = (CBrowseHostWnd*) GetNext( pos );
-				if ( pWnd->IsKindOf( RUNTIME_CLASS(CBrowseHostWnd) ) )
-				{
-					++nTotal;
-				}
-			}
+			// 界面已剥离：浏览主机窗口已删除，没有需要保存的窗口。
 			DWORD nSkip = ( nTotal > Settings.Interface.BrowseWindowsLimit ) ? ( nTotal - Settings.Interface.BrowseWindowsLimit ) : 0;
+			UNREFERENCED_PARAMETER( nSkip );
 
-			for ( POSITION pos = GetIterator() ; pos ; )
-			{
-				CBrowseHostWnd* pWnd = (CBrowseHostWnd*) GetNext( pos );
-				if ( pWnd->IsKindOf( RUNTIME_CLASS(CBrowseHostWnd) ) )
-				{
-					if ( nSkip )
-					{
-						--nSkip;
-					}
-					else
-					{
-						ar.WriteCount( 1 );
-						pWnd->Serialize( ar );
-						++nCount;
-					}
-				}
-			}
 			ar.WriteCount( 0 );
 			ar.Close();
 		}

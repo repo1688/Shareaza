@@ -1,24 +1,3 @@
-//
-// DownloadSource.cpp
-//
-// Copyright (c) Shareaza Development Team, 2002-2014.
-// This file is part of SHAREAZA (shareaza.sourceforge.net)
-//
-// Shareaza is free software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2 of
-// the License, or (at your option) any later version.
-//
-// Shareaza is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with Shareaza; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
-//
-
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "Settings.h"
@@ -45,12 +24,6 @@
 #include "ShareazaURL.h"
 #include "Transfers.h"
 #include "VendorCache.h"
-
-#ifdef _DEBUG
-#undef THIS_FILE
-static char THIS_FILE[]=__FILE__;
-#define new DEBUG_NEW
-#endif
 
 
 //////////////////////////////////////////////////////////////////////
@@ -345,9 +318,6 @@ BOOL CDownloadSource::ResolveURL()
 	default:
 		;
 	}
-	
-	m_sCountry		= theApp.GetCountryCode( m_pAddress );
-	m_sCountryName	= theApp.GetCountryName( m_pAddress );
 
 	return TRUE;
 }
@@ -438,15 +408,11 @@ void CDownloadSource::Serialize(CArchive& ar, int nVersion /* DOWNLOAD_SER_VERSI
 		if ( nVersion >= 24 )
 			ar >> m_sNick;
 
-		if ( nVersion >= 36 ) 
+		if ( nVersion >= 36 )
 			ar >> m_sCountry;
-		else
-			m_sCountry = theApp.GetCountryCode( m_pAddress );
 
-		if ( nVersion >= 38 ) 
+		if ( nVersion >= 38 )
 			ar >> m_sCountryName;
-		else
-			m_sCountryName = theApp.GetCountryName( m_pAddress );
 
 		ar >> m_nSpeed;
 		ar >> m_bPushOnly;

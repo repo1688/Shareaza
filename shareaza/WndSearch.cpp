@@ -1,24 +1,3 @@
-//
-// WndSearch.cpp
-//
-// Copyright (c) Shareaza Development Team, 2002-2015.
-// This file is part of SHAREAZA (shareaza.sourceforge.net)
-//
-// Shareaza is free software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2 of
-// the License, or (at your option) any later version.
-//
-// Shareaza is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with Shareaza; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
-//
-
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "Settings.h"
@@ -37,18 +16,10 @@
 
 #include "WndSearch.h"
 #include "WndMain.h"
-#include "DlgNewSearch.h"
-#include "DlgHitColumns.h"
-#include "DlgHelp.h"
+#include "UIHost.h"
 #include "Security.h"
 #include "ResultFilters.h"
 #include "SearchManager.h"
-
-#ifdef _DEBUG
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 IMPLEMENT_DYNCREATE(CSearchWnd, CBaseMatchWnd)
 
@@ -135,13 +106,13 @@ int CSearchWnd::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	if ( pSearch && pSearch->m_pSchema != NULL )
 	{
 		CSchemaMemberList pColumns;
-		CSchemaColumnsDlg::LoadColumns( pSearch->m_pSchema, &pColumns );
+		CSchemaColumns::LoadColumns( pSearch->m_pSchema, &pColumns );
 		m_wndList.SelectSchema( pSearch->m_pSchema, &pColumns );
 	}
 	else if ( CSchemaPtr pSchema = SchemaCache.Get( Settings.Search.BlankSchemaURI ) )
 	{
 		CSchemaMemberList pColumns;
-		CSchemaColumnsDlg::LoadColumns( pSchema, &pColumns );
+		CSchemaColumns::LoadColumns( pSchema, &pColumns );
 		m_wndList.SelectSchema( pSchema, &pColumns );
 	}
 
@@ -526,17 +497,14 @@ void CSearchWnd::OnSearchSearch()
 		if ( m_pMatches->m_nFiles == 0 && pSchema )
 		{
 			CSchemaMemberList pColumns;
-			CSchemaColumnsDlg::LoadColumns( pSchema, &pColumns );
+			CSchemaColumns::LoadColumns( pSchema, &pColumns );
 			m_wndList.SelectSchema( pSchema, &pColumns );
 		}
 	}
 	else
 	{
-		CNewSearchDlg dlg( NULL, GetLastSearch(), FALSE, TRUE );
-		if ( dlg.DoModal() != IDOK )
-			return;
-
-		pManaged = new CManagedSearch( dlg.GetSearch() );
+		// 界面已剥离：新建搜索对话框不再提供。
+		return;
 	}
 
 	pManaged->CreateGUID();
@@ -684,7 +652,7 @@ void CSearchWnd::ExecuteSearch()
 			else if ( AdultFilter.IsSearchFiltered( pSearch->m_sKeywords ) )
 			{
 				// Adult search blocked, open help window
-				CHelpDlg::Show( _T("SearchHelp.AdultSearch") );
+				GetUIHost()->ShowHelp( _T("SearchHelp.AdultSearch") );
 			}
 			else
 			{

@@ -1,30 +1,9 @@
-//
-// DownloadWithTorrent.cpp
-//
-// Copyright (c) Shareaza Development Team, 2002-2017.
-// This file is part of SHAREAZA (shareaza.sourceforge.net)
-//
-// Shareaza is free software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2 of
-// the License, or (at your option) any later version.
-//
-// Shareaza is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with Shareaza; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
-//
-
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "Settings.h"
 #include "BTClient.h"
 #include "BTPacket.h"
-#include "DlgProgressBar.h"
+#include "UIHost.h"
 #include "DownloadGroups.h"
 #include "DownloadSource.h"
 #include "DownloadTransferBT.h"
@@ -38,12 +17,6 @@
 #include "Network.h"
 #include "UploadTransferBT.h"
 #include "Uploads.h"
-
-#ifdef _DEBUG
-#undef THIS_FILE
-static char THIS_FILE[]=__FILE__;
-#define new DEBUG_NEW
-#endif
 
 
 //////////////////////////////////////////////////////////////////////
@@ -202,18 +175,13 @@ void CDownloadWithTorrent::Serialize(CArchive& ar, int nVersion)
 			if ( sServingFileName.IsEmpty() )
 				sServingFileName = sPath;
 
-			CProgressBarDlg oProgress( AfxGetMainWnd() );
-			oProgress.SetWindowText( LoadString( IDS_BT_UPDATE_TITLE ) );
-			oProgress.SetActionText( LoadString( IDS_BT_UPDATE_CONVERTING ) );
-			oProgress.SetEventText( m_sName );
-			oProgress.SetEventRange( 0, (int)( m_pTorrent.m_nSize / 1024ull ) );
-			oProgress.SetSubEventText( sServingFileName );
-			oProgress.SetSubEventRange( 0, (int)( m_pTorrent.m_nSize / 1024ull ) );
-
-			oProgress.CenterWindow();
-			oProgress.ShowWindow( SW_SHOW );
-			oProgress.UpdateWindow();
-			oProgress.UpdateData( FALSE );
+			auto_ptr< CUIProgress > pProgress( GetUIHost()->CreateProgressWindow(
+				LoadString( IDS_BT_UPDATE_TITLE ),
+				LoadString( IDS_BT_UPDATE_CONVERTING ),
+				m_sName,
+				(int)( m_pTorrent.m_nSize / 1024ull ),
+				sServingFileName,
+				(int)( m_pTorrent.m_nSize / 1024ull ) ) );
 
 			// Close old files
 			ClearFile();
@@ -263,12 +231,13 @@ void CDownloadWithTorrent::Serialize(CArchive& ar, int nVersion)
 						(LPCTSTR)Settings.SmartVolume( nTotal, KiloBytes ),
 						(LPCTSTR)LoadString( IDS_GENERAL_OF ),
 						(LPCTSTR)Settings.SmartVolume( m_pTorrent.m_nSize, KiloBytes ) );
-					oProgress.SetSubActionText( strText );
-					oProgress.StepSubEvent( (int)( nBuffer / 1024ul ) );
-					oProgress.SetEventPos( (int)( nTotal / 1024ull ) );
-					oProgress.UpdateWindow();
-
-					AfxGetMainWnd()->UpdateWindow();
+					if ( pProgress.get() )
+					{
+						pProgress->SetSubActionText( strText );
+						pProgress->StepSubEvent( (int)( nBuffer / 1024ul ) );
+						pProgress->SetEventPos( (int)( nTotal / 1024ull ) );
+						pProgress->UpdateDisplay();
+					}
 
 					Sleep( 50 );
 				}

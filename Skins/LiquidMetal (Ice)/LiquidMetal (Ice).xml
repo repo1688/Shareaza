@@ -251,7 +251,6 @@
       <target window="CLibraryWnd.Panel"/>
       <target window="CDownloadsWnd.Panel"/>
       <target window="CUploadsWnd.Panel"/>
-      <target window="CNeighboursWnd.Panel"/>
       <target window="CSystemWnd.Panel"/>
       <parts>
          <part name="TopLeft"		rect="92,31,62,30"/>

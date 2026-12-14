@@ -1,24 +1,3 @@
-//
-// HostCache.cpp
-//
-// Copyright (c) Shareaza Development Team, 2002-2017.
-// This file is part of SHAREAZA (shareaza.sourceforge.net)
-//
-// Shareaza is free software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2 of
-// the License, or (at your option) any later version.
-//
-// Shareaza is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with Shareaza; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
-//
-
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "Buffer.h"
@@ -31,12 +10,6 @@
 #include "Settings.h"
 #include "VendorCache.h"
 #include "XML.h"
-
-#ifdef _DEBUG
-#undef THIS_FILE
-static char THIS_FILE[]=__FILE__;
-#define new DEBUG_NEW
-#endif
 
 CHostCache HostCache;
 
@@ -475,9 +448,6 @@ CHostCacheHostPtr CHostCacheList::Add(const IN_ADDR* pAddress, WORD nPort, const
 		pHost = Find( szAddress );
 	if ( ! pHost )
 	{
-		if ( Security.IsIgnoredCountry( theApp.GetCountryCode( *pAddress ) ) )
-			return NULL;
-
 		// Create new host
 		pHost = new CHostCacheHost( m_nProtocol );
 		if ( pHost )
@@ -701,7 +671,6 @@ void CHostCacheList::OnResolve(LPCTSTR szAddress, const IN_ADDR* pAddress, WORD 
 
 			pHost->m_pAddress = *pAddress;
 			pHost->m_nPort = nPort;
-			pHost->m_sCountry = theApp.GetCountryCode( pHost->m_pAddress );
 
 			// Add to new place
 			m_Hosts.insert( CHostCacheMapPair( pHost->m_pAddress, pHost ) );
@@ -1735,8 +1704,6 @@ void CHostCacheHost::Serialize(CArchive& ar, int nVersion)
 		{
 			ar >> m_sCountry;
 		}
-		else
-			m_sCountry = theApp.GetCountryCode( m_pAddress );
 
 		if ( nVersion >= 15 )
 		{
@@ -1822,12 +1789,6 @@ bool CHostCacheHost::Update(WORD nPort, DWORD tSeen, LPCTSTR pszVendor, DWORD nU
 			m_pVendor = VendorCache.Lookup( (LPCTSTR)strVendorCode );
 		}
 	}
-
-	if ( m_sCountry.IsEmpty() )
-	{
-		m_sCountry = theApp.GetCountryCode( m_pAddress );
-	}
-
 	return bChanged;
 }
 

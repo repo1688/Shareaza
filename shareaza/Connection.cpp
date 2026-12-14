@@ -171,7 +171,7 @@ BOOL CConnection::ConnectTo(const IN_ADDR* pAddress, WORD nPort)
 	m_pHost.sin_family	= AF_INET;							// PF_INET means just normal IPv4, not IPv6 yet
 	m_pHost.sin_port	= htons( nPort );					// Copy the port number into the m_pHost structure
 	m_sAddress			= inet_ntoa( m_pHost.sin_addr );	// Save the IP address as a string of text
-	UpdateCountry();
+
 
 	// Create a socket and store it in m_hSocket
 	m_hSocket = socket( PF_INET, SOCK_STREAM, IPPROTO_TCP );
@@ -369,7 +369,7 @@ BOOL CConnection::SSLConnectTo(const IN_ADDR* pAddress, WORD nPort)
 	m_pHost.sin_family = AF_INET;							// PF_INET means just normal IPv4, not IPv6 yet
 	m_pHost.sin_port = htons(nPort);					// Copy the port number into the m_pHost structure
 	m_sAddress = inet_ntoa(m_pHost.sin_addr);	// Save the IP address as a string of text
-	UpdateCountry();
+
 
 	// Create a socket and store it in m_hSocket
 	m_hSocket = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
@@ -570,7 +570,7 @@ void CConnection::AcceptFrom(SOCKET hSocket, SOCKADDR_IN* pHost)
 	m_hSocket		= hSocket;							// Keep the socket here
 	m_pHost			= *pHost;							// Copy the remote IP address into this object
 	m_sAddress		= inet_ntoa( m_pHost.sin_addr );	// Store it as a string also
-	UpdateCountry();
+
 
 	// Make new input and output buffer objects
 	ASSERT( m_pInput == NULL );
@@ -599,7 +599,7 @@ void CConnection::AcceptFrom(SOCKET hSocket, SOCKADDR_IN6* pHost)
 	m_hSocket		= hSocket;							// Keep the socket here
 	m_pHostIPv6		= *pHost;							// Copy the remote IP address into this object
 	m_sAddress		= IPv6ToString( &m_pHostIPv6.sin6_addr );	// Store it as a string also
-	UpdateCountry();
+
 
 	// Make new input and output buffer objects
 	ASSERT( m_pInput == NULL );
@@ -1272,12 +1272,6 @@ BOOL CConnection::SendMyAddress()
 
 	// We're not even listening on a port
 	return FALSE;
-}
-
-void CConnection::UpdateCountry()
-{
-	m_sCountry     = theApp.GetCountryCode( m_pHost.sin_addr );
-	m_sCountryName = theApp.GetCountryName( m_pHost.sin_addr );
 }
 
 void CConnection::SendHTML(UINT nResourceID)

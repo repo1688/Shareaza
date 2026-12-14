@@ -1,35 +1,8 @@
-//
-// Flags.cpp
-//
-// Copyright (c) Shareaza Development Team, 2002-2010.
-// This file is part of SHAREAZA (shareaza.sourceforge.net)
-//
-// Shareaza is free software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2 of
-// the License, or (at your option) any later version.
-//
-// Shareaza is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with Shareaza; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
-//
-
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "Settings.h"
 #include "Flags.h"
 #include "ImageFile.h"
-
-#ifdef _DEBUG
-#undef THIS_FILE
-static char THIS_FILE[]=__FILE__;
-#define new DEBUG_NEW
-#endif
 
 #define IMAGELIST_FLAG_WIDTH	16
 #define IMAGELIST_FLAG_HEIGHT	16
@@ -169,7 +142,6 @@ int CFlags::GetFlagIndex(const CString& sCountry) const
 		char nFirstLetter = (char)( sCountry[0] - 'A' );
 		char nSecondLetter = (char)( sCountry[1] - 'A' );
 		// Currently only the letters A-Z are in the flag matrix
-		// but GeoIP can also return some combinations that aren't all letters (A1, A2, etc.)
 		if ( nFirstLetter  >= 0 && nFirstLetter  <= 25 &&
 			 nSecondLetter >= 0 && nSecondLetter <= 25 )
 			return nFirstLetter * 26 + nSecondLetter;

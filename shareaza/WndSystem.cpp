@@ -1,24 +1,3 @@
-//
-// WndSystem.cpp
-//
-// Copyright (c) Shareaza Development Team, 2002-2012.
-// This file is part of SHAREAZA (shareaza.sourceforge.net)
-//
-// Shareaza is free software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2 of
-// the License, or (at your option) any later version.
-//
-// Shareaza is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with Shareaza; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
-//
-
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "Settings.h"
@@ -28,13 +7,6 @@
 #include "CrawlSession.h"
 #include "WindowManager.h"
 #include "WndMain.h"
-#include "WndNeighbours.h"
-
-#ifdef _DEBUG
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 IMPLEMENT_SERIAL(CSystemWnd, CPanelWnd, 0)
 
@@ -181,11 +153,6 @@ BOOL CSystemWnd::PreTranslateMessage(MSG* pMsg)
 		else if ( pMsg->wParam == VK_DOWN )
 		{
 			m_wndText.PostMessage( WM_VSCROLL, MAKELONG( SB_LINEDOWN, 0 ), NULL );
-			return TRUE;
-		}
-		else if ( pMsg->wParam == VK_TAB )
-		{
-			GetManager()->Open( RUNTIME_CLASS(CNeighboursWnd) );
 			return TRUE;
 		}
 	}

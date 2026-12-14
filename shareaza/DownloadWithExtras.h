@@ -2,9 +2,6 @@
 
 #include "DownloadWithSearch.h"
 
-class CDownloadMonitorDlg;
-class CFilePreviewDlg;
-
 
 // CDownloadReview stores a review of a download. It can be either a G2 review, copied from the
 // search, or an ed2k review recieved during download.
@@ -43,8 +40,8 @@ protected:
 // Attributes
 private:
 	CList< CString >		m_pPreviews;
-	CDownloadMonitorDlg*	m_pMonitorWnd;
-	CFilePreviewDlg*		m_pPreviewWnd;
+	CWnd*					m_pMonitorWnd;
+	CWnd*					m_pPreviewWnd;
 
 protected:
 	CDownloadReview*	m_pReviewFirst;
@@ -81,8 +78,5 @@ private:
 
 public:
 	BOOL		IsMonitorVisible() const;
-
-	friend class CDownloadMonitorDlg;
-	friend class CFilePreviewDlg;
 
 };

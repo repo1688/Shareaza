@@ -233,7 +233,6 @@
 		<target window="CHomeWnd.Panel"/>
 		<target window="CLibraryWnd.Panel"/>
 		<target window="CDownloadsWnd.Panel"/>
-		<target window="CNeighboursWnd.Panel"/>
 
 		<parts>
 			<part name="TopLeft" rect="1,23,129,21"/>
@@ -281,8 +280,6 @@
 
 	<windowSkin>
 		<image path="WindowPanel.bmp"/>
-		<target window="CDiscoveryWnd.Panel"/>
-		<target window="CBrowseHostWnd.Panel"/>
 		<parts>
 			<part name="TopLeft" rect="1,1,149,21"/>
 			<part name="Top" rect="150,1,10,21"/>

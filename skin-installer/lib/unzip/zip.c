@@ -1,12 +1,3 @@
-/* zip.c -- IO on .zip files using zlib
-   Version 1.01, May 8th, 2004
-
-   Copyright (C) 1998-2004 Gilles Vollant
-
-   Read zip.h for more info
-*/
-
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

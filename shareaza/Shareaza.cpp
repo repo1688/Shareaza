@@ -1,24 +1,3 @@
-//
-// Shareaza.cpp
-//
-// Copyright (c) Shareaza Development Team, 2002-2015.
-// This file is part of SHAREAZA (shareaza.sourceforge.net)
-//
-// Shareaza is free software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2 of
-// the License, or (at your option) any later version.
-//
-// Shareaza is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with Shareaza; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
-//
-
 #include "StdAfx.h"
 #include "Shareaza.h"
 
@@ -29,7 +8,7 @@
 #include "DCClients.h"
 #include "DDEServer.h"
 #include "DiscoveryServices.h"
-#include "DlgDeleteFile.h"
+#include "DlgSkinDialog.h"
 #include "DlgMessage.h"
 #include "Download.h"
 #include "DownloadGroups.h"
@@ -65,22 +44,13 @@
 #include "VendorCache.h"
 #include "VersionChecker.h"
 
-#include "DlgHelp.h"
 #include "DlgSplash.h"
 
 #include "WndLibrary.h"
 #include "WndMain.h"
-#include "WndMedia.h"
-#include "WndPacket.h"
 #include "WndSystem.h"
 
 #include "revision.h"		// to update build time
-
-#ifdef _DEBUG
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 const LPCTSTR RT_BMP = _T("BMP");
 const LPCTSTR RT_JPEG = _T("JPEG");
@@ -198,9 +168,8 @@ CShareazaApp::CShareazaApp()
 	,	m_bLimitedConnections	( false )
 	,	m_bMenuWasVisible		( FALSE )
 	,	m_nLastInput			( 0ul )
-	,	m_hHookKbd				( NULL )
-	,	m_hHookMouse			( NULL )
-	,	m_pPacketWnd			( NULL )
+	//,	m_hHookKbd				( NULL )
+	//,	m_hHookMouse			( NULL )
 
 	,	m_hCryptProv			( NULL )
 
@@ -229,13 +198,6 @@ CShareazaApp::CShareazaApp()
 	,	m_pfnChangeWindowMessageFilter				( NULL )
 	,	m_pfnShutdownBlockReasonCreate				( NULL )
 	,	m_pfnShutdownBlockReasonDestroy				( NULL )
-
-	,	m_hGeoIP				( NULL )
-	,	m_pGeoIP				( NULL )
-	,	m_pfnGeoIP_cleanup		( NULL )
-	,	m_pfnGeoIP_delete		( NULL )
-	,	m_pfnGeoIP_country_code_by_ipnum( NULL )
-	,	m_pfnGeoIP_country_name_by_ipnum( NULL )
 
 	,	m_hLibGFL				( NULL )
 
@@ -379,8 +341,8 @@ BOOL CShareazaApp::InitInstance()
 		}
 	}
 
-	InitFonts();				// Loads default fonts. Depends on Settings.Load().
-	Skin.CreateDefault();		// Loads colors, fonts and language. Depends on InitFonts().
+	//InitFonts();				// Loads default fonts. Depends on Settings.Load().
+	//Skin.CreateDefault();		// Loads colors, fonts and language. Depends on InitFonts().
 	Register();					// Re-register Shareaza Type Library
 	LoadStdProfileSettings();	// Load MRU file list and last preview state.
 	EnableShellOpen();			// Enable open data files when user double-click the files from within the Windows File Manager.
@@ -400,34 +362,6 @@ BOOL CShareazaApp::InitInstance()
 	IEProtocol.Create();
 
 #if ! RELEASE_BUILD
-	// Beta expiry. Remember to re-compile to update the time, and remove this
-	// section for final releases and public betas.
-	COleDateTime tCompileTime;
-	tCompileTime.ParseDateTime( _T(__DATE__), LOCALE_NOUSEROVERRIDE, 1033 );
-	COleDateTime tCurrent = COleDateTime::GetCurrentTime();
-	COleDateTimeSpan tTimeOut( 7, 0, 0, 0);			// Daily builds
-	if ( ! m_cmdInfo.m_bNoAlphaWarning && ( tCompileTime + tTimeOut )  < tCurrent )
-	{
-		if ( MsgBox(
-			_T("This is a pre-release version of ") MOD_CLIENT_NAME_T _T(", and the beta testing period has ended.  ")
-			_T("Please download the full, official release from ") WEB_SITE_T _T("."), MB_ICONQUESTION|MB_OK, 0, NULL, 30 ) != IDOK )
-			return FALSE;
-	}
-
-	// Alpha warning. Remember to remove this section for final releases and public betas.
-	if ( ! m_cmdInfo.m_bNoAlphaWarning && m_cmdInfo.m_bShowSplash )
-	{
-		if ( MsgBox(
-			_T("WARNING: This is an ALPHA TEST version of ") MOD_CLIENT_NAME_T _T(".\n\n")
-			_T("It is NOT FOR GENERAL USE, and is only for testing specific features in a controlled ")
-			_T("environment. It will frequently stop running, or display debug information to assist testing.\n\n")
-			_T("If you wish to actually use this software, you should download ")
-			_T("the current stable release from ") WEB_SITE_T _T("\n")
-			_T("If you continue past this point, you may experience system instability, lose downloads, ")
-			_T("or corrupt system files. Corrupted downloads/files may not be recoverable. ")
-			_T("Do you wish to continue?"), MB_ICONEXCLAMATION|MB_YESNO, 0, NULL, 30 ) == IDNO )
-			return FALSE;
-	}
 #endif // RELEASE_BUILD
 
 	m_bInteractive = true;
@@ -521,7 +455,7 @@ BOOL CShareazaApp::InitInstance()
 			if ( m_pMainWnd )
 			{
 				// Bypass CMDIFrameWnd::LoadFrame
-				if ( ((CMainWnd*)m_pMainWnd)->CFrameWnd::LoadFrame( IDR_MAINFRAME, WS_OVERLAPPEDWINDOW ) )
+				//if ( ((CMainWnd*)m_pMainWnd)->CFrameWnd::LoadFrame( IDR_MAINFRAME, WS_OVERLAPPEDWINDOW ) )
 				{
 					m_pSafeWnd = m_pMainWnd;
 				}
@@ -639,15 +573,13 @@ int CShareazaApp::ExitInstance()
 	if ( m_hUser32 != NULL )
 		FreeLibrary( m_hUser32 );
 
-	FreeCountry();
-
 	if ( m_hLibGFL != NULL )
 		FreeLibrary( m_hLibGFL );
 
 //	delete m_pFontManager;
 
-	UnhookWindowsHookEx( m_hHookKbd );
-	UnhookWindowsHookEx( m_hHookMouse );
+	//UnhookWindowsHookEx( m_hHookKbd );
+	//UnhookWindowsHookEx( m_hHookMouse );
 
 	if ( m_hCryptProv )
 		CryptReleaseContext( m_hCryptProv, 0 );
@@ -1168,8 +1100,6 @@ void CShareazaApp::InitResources()
 		VERIFY( theApp.m_pfnChangeWindowMessageFilter( WM_CLOSE, MSGFLT_ADD ) );
 	}
 
-	LoadCountry();
-
 	// We load it in a custom way, so Shareaza plugins can use this library also when it isn't in its search path but loaded by CustomLoadLibrary (very useful when running Shareaza inside Visual Studio)
 	m_hLibGFL = CustomLoadLibrary( _T("libgfl340.dll") );
 
@@ -1177,69 +1107,12 @@ void CShareazaApp::InitResources()
 
 	srand( GetTickCount() );
 
-	m_hHookKbd   = SetWindowsHookEx( WH_KEYBOARD, (HOOKPROC)KbdHook, NULL, AfxGetThread()->m_nThreadID );
-	m_hHookMouse = SetWindowsHookEx( WH_MOUSE, (HOOKPROC)MouseHook, NULL, AfxGetThread()->m_nThreadID );
+	//m_hHookKbd   = SetWindowsHookEx( WH_KEYBOARD, (HOOKPROC)KbdHook, NULL, AfxGetThread()->m_nThreadID );
+	//m_hHookMouse = SetWindowsHookEx( WH_MOUSE, (HOOKPROC)MouseHook, NULL, AfxGetThread()->m_nThreadID );
 	m_nLastInput = (DWORD)time( NULL );
 }
 
-void CShareazaApp::InitFonts()
-{
-	// Set up the default fonts
-	BOOL bFontSmoothing = FALSE;
-	UINT nSmoothingType = 0;
-	if ( SystemParametersInfo( SPI_GETFONTSMOOTHING, 0, &bFontSmoothing, 0 ) &&
-		 bFontSmoothing &&
-		 SystemParametersInfo( SPI_GETFONTSMOOTHINGTYPE, 0, &nSmoothingType, 0 ) )
-	{
-		m_nFontQuality = ( nSmoothingType == FE_FONTSMOOTHINGSTANDARD ) ?
-			ANTIALIASED_QUALITY : ( ( nSmoothingType == FE_FONTSMOOTHINGCLEARTYPE ) ?
-			CLEARTYPE_QUALITY : DEFAULT_QUALITY );
-	}
-	if ( Settings.Fonts.DefaultFont.IsEmpty() )
-	{
-		// Get font from current theme
-		if ( m_pfnGetThemeSysFont )
-		{
-			LOGFONT pFont = {};
-			if ( m_pfnGetThemeSysFont( NULL, TMT_MENUFONT, &pFont ) == S_OK )
-			{
-				Settings.Fonts.DefaultFont = pFont.lfFaceName;
-			}
-		}
-	}
-	if ( Settings.Fonts.DefaultFont.IsEmpty() )
-	{
-		// Get font by legacy method
-		NONCLIENTMETRICS pMetrics = { sizeof( NONCLIENTMETRICS ) };
-		SystemParametersInfo( SPI_GETNONCLIENTMETRICS, sizeof( NONCLIENTMETRICS ),
-			&pMetrics, 0 );
-		Settings.Fonts.DefaultFont = pMetrics.lfMenuFont.lfFaceName;
-	}
-	if ( Settings.Fonts.DefaultFont.IsEmpty() )
-	{
-		Settings.Fonts.DefaultFont = _T("Tahoma");
-	}
-	if ( Settings.Fonts.SystemLogFont.IsEmpty() )
-	{
-		Settings.Fonts.SystemLogFont = Settings.Fonts.DefaultFont;
-	}
-	if ( Settings.Fonts.PacketDumpFont.IsEmpty() )
-	{
-		Settings.Fonts.PacketDumpFont = _T("Lucida Console");
-	}
 
-	m_gdiFont.CreateFont( -(int)Settings.Fonts.FontSize, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-		DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, m_nFontQuality,
-		DEFAULT_PITCH|FF_DONTCARE, Settings.Fonts.DefaultFont );
-
-	m_gdiFontBold.CreateFont( -(int)Settings.Fonts.FontSize, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE,
-		DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, m_nFontQuality,
-		DEFAULT_PITCH|FF_DONTCARE, Settings.Fonts.DefaultFont );
-
-	m_gdiFontLine.CreateFont( -(int)Settings.Fonts.FontSize, 0, 0, 0, FW_NORMAL, FALSE, TRUE, FALSE,
-		DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, m_nFontQuality,
-		DEFAULT_PITCH|FF_DONTCARE, Settings.Fonts.DefaultFont );
-}
 
 /////////////////////////////////////////////////////////////////////////////
 // CShareazaApp custom library loader
@@ -1536,82 +1409,6 @@ void ReportError(DWORD dwError)
 	AfxMessageBox( sError, MB_OK | MB_ICONEXCLAMATION );
 }
 
-CString CShareazaApp::GetCountryCode(IN_ADDR pAddress) const
-{
-	if ( m_pfnGeoIP_country_code_by_ipnum && m_pGeoIP )
-		return CString( m_pfnGeoIP_country_code_by_ipnum( m_pGeoIP, htonl( pAddress.s_addr ) ) );
-	return _T("");
-}
-
-CString CShareazaApp::GetCountryName(IN_ADDR pAddress) const
-{
-	if ( m_pfnGeoIP_country_name_by_ipnum && m_pGeoIP )
-		return CString( m_pfnGeoIP_country_name_by_ipnum( m_pGeoIP, htonl( pAddress.s_addr ) ) );
-	return _T("");
-}
-
-CString CShareazaApp::GetCountryCode(IN6_ADDR pAddress) const
-{
-	if ( m_pfnGeoIP_country_code_by_ipnum_v6 && m_pGeoIP )
-		return CString( m_pfnGeoIP_country_code_by_ipnum_v6( m_pGeoIP, pAddress ) );
-	return _T("");
-}
-
-CString CShareazaApp::GetCountryName(IN6_ADDR pAddress) const
-{
-	if ( m_pfnGeoIP_country_name_by_ipnum_v6 && m_pGeoIP )
-		return CString( m_pfnGeoIP_country_name_by_ipnum_v6( m_pGeoIP, pAddress ) );
-	return _T("");
-}
-
-void CShareazaApp::LoadCountry()
-{
-	if ( ( m_hGeoIP = CustomLoadLibrary( _T("geoip.dll") ) ) != NULL )
-	{
-		GeoIP_newFunc pfnGeoIP_new = (GeoIP_newFunc)GetProcAddress( m_hGeoIP, "GeoIP_new" );
-		m_pfnGeoIP_cleanup = (GeoIP_cleanupFunc)GetProcAddress( m_hGeoIP, "GeoIP_cleanup" );
-		m_pfnGeoIP_delete = (GeoIP_deleteFunc)GetProcAddress( m_hGeoIP, "GeoIP_delete" );
-		m_pfnGeoIP_country_code_by_ipnum = (GeoIP_country_code_by_ipnumFunc)GetProcAddress( m_hGeoIP, "GeoIP_country_code_by_ipnum" );
-		m_pfnGeoIP_country_name_by_ipnum = (GeoIP_country_name_by_ipnumFunc)GetProcAddress( m_hGeoIP, "GeoIP_country_name_by_ipnum" );
-		m_pfnGeoIP_country_code_by_ipnum_v6 = (GeoIP_country_code_by_ipnumFunc_v6)GetProcAddress( m_hGeoIP, "GeoIP_country_code_by_ipnum_v6" );
-		m_pfnGeoIP_country_name_by_ipnum_v6 = (GeoIP_country_name_by_ipnumFunc_v6)GetProcAddress( m_hGeoIP, "GeoIP_country_name_by_ipnum_v6" );
-		if ( pfnGeoIP_new )
-			m_pGeoIP = pfnGeoIP_new( GEOIP_MEMORY_CACHE );
-	}
-}
-
-void CShareazaApp::FreeCountry()
-{
-	if ( m_hGeoIP )
-	{
-		if ( m_pGeoIP && m_pfnGeoIP_delete )
-		{
-			__try
-			{
-				m_pfnGeoIP_delete( m_pGeoIP );
-			}
-			__except( EXCEPTION_EXECUTE_HANDLER )
-			{
-			}
-			m_pGeoIP = NULL;
-		}
-
-		if ( m_pfnGeoIP_cleanup )
-		{
-			__try
-			{
-				m_pfnGeoIP_cleanup();
-			}
-			__except( EXCEPTION_EXECUTE_HANDLER )
-			{
-			}
-		}
-
-		FreeLibrary( m_hGeoIP );
-		m_hGeoIP = NULL;
-	}
-}
-
 /////////////////////////////////////////////////////////////////////////////
 // CShareazaApp process an internal URI
 
@@ -1724,12 +1521,12 @@ BOOL CShareazaApp::InternalURI(LPCTSTR pszURI)
 	else if ( strURI == _T("raza:library:history") )
 	{
 		pMainWnd->PostMessage( WM_COMMAND, ID_VIEW_LIBRARY );
-		pMainWnd->PostMessage( WM_COMMAND, ID_LIBRARY_TREE_VIRTUAL );
+		//pMainWnd->PostMessage( WM_COMMAND, ID_LIBRARY_TREE_VIRTUAL );
 	}
 	else if ( strURI.Find( _T("raza:library:/") ) == 0 )
 	{
 		pMainWnd->PostMessage( WM_COMMAND, ID_VIEW_LIBRARY );
-		pMainWnd->PostMessage( WM_COMMAND, ID_LIBRARY_TREE_VIRTUAL );
+		//pMainWnd->PostMessage( WM_COMMAND, ID_LIBRARY_TREE_VIRTUAL );
 	}
 	else
 		return FALSE;
@@ -2190,40 +1987,6 @@ HBITMAP CreateMirroredBitmap(HBITMAP hbmOrig)
 	return hbm;
 }
 
-/////////////////////////////////////////////////////////////////////////////
-// Keyboard hook: record tick count
-
-LRESULT CALLBACK KbdHook(int nCode, WPARAM wParam, LPARAM lParam)
-{
-	if ( nCode == HC_ACTION )
-	{
-		theApp.m_nLastInput = (DWORD)time( NULL );
-
-		BOOL bAlt = (WORD)( lParam >> 16 ) & KF_ALTDOWN;
-		// BOOL bCtrl = GetAsyncKeyState( VK_CONTROL ) & 0x80000000;
-		if ( bAlt )
-		{
-			if ( wParam == VK_DOWN )
-				SendMessage( AfxGetMainWnd()->GetSafeHwnd(), WM_SETALPHA, (WPARAM)0, 0 );
-			if ( wParam == VK_UP )
-				SendMessage( AfxGetMainWnd()->GetSafeHwnd(), WM_SETALPHA, (WPARAM)1, 0 );
-		}
-	}
-
-	return ::CallNextHookEx( theApp.m_hHookKbd, nCode, wParam, lParam );
-}
-
-/////////////////////////////////////////////////////////////////////////////
-// Mouse hook: record tick count
-
-LRESULT CALLBACK MouseHook(int nCode, WPARAM wParam, LPARAM lParam)
-{
-	if ( nCode == HC_ACTION )
-		theApp.m_nLastInput = (DWORD)time( NULL );
-
-	return ::CallNextHookEx( theApp.m_hHookMouse, nCode, wParam, lParam );
-}
-
 CString CShareazaApp::GetWindowsFolder() const
 {
 	HRESULT hr;
@@ -2497,21 +2260,6 @@ void CShareazaApp::OnRename(LPCTSTR pszSource, LPCTSTR pszTarget)
 	Uploads.OnRename( pszSource, pszTarget );
 
 	Downloads.OnRename( pszSource, pszTarget );
-
-	// Notify built-in MediaPlayer
-	if ( pszTarget == NULL )
-	{
-		CQuickLock otheAppLock( theApp.m_pSection );
-
-		if ( CMainWnd* pMainWnd = theApp.SafeMainWnd() )
-		{
-			if ( CMediaWnd* pMediaWnd =
-				(CMediaWnd*)pMainWnd->m_pWindows.Find( RUNTIME_CLASS( CMediaWnd ) ) )
-			{
-				pMediaWnd->OnFileDelete( pszSource );
-			}
-		}
-	}
 }
 
 CDatabase* CShareazaApp::GetDatabase() const
@@ -2588,58 +2336,30 @@ void DeleteFiles(CStringList& pList)
 {
 	DWORD nTotal = (DWORD)pList.GetCount();
 
+	CProgressDialog dlgProgress( LoadString( ID_LIBRARY_DELETE ) + _T("..") );
+
 	while ( ! pList.IsEmpty() )
 	{
-		CString strFirstPath = pList.GetHead();
+		CString strPath = pList.RemoveHead();
 
-		CDeleteFileDlg dlg;
-		dlg.m_bAll = ( pList.GetCount() > 1 );
+		dlgProgress.Progress( strPath, nTotal - pList.GetCount(), nTotal );
 
 		{
-			CQuickLock pLibraryLock( Library.m_pSection );
-
-			if ( CLibraryFile* pFile = LibraryMaps.LookupFileByPath( strFirstPath ) )
+			CQuickLock pTransfersLock( Transfers.m_pSection ); // Can clear uploads and downloads
 			{
-				dlg.m_sName	= pFile->m_sName;
-				dlg.m_sComments = pFile->m_sComments;
-				dlg.m_nRateValue = pFile->m_nRating;
-			}
-			else
-			{
-				dlg.m_sName = PathFindFileName( strFirstPath );
-			}
-		}
-
-		if ( dlg.DoModal() != IDOK )
-			break;
-
-		CProgressDialog dlgProgress( LoadString( ID_LIBRARY_DELETE ) + _T("..") );
-
-		for ( INT_PTR nProcess = dlg.m_bAll ? pList.GetCount() : 1 ;
-			nProcess > 0 && pList.GetCount() > 0 ; nProcess-- )
-		{
-			CString strPath = pList.RemoveHead();
-
-			dlgProgress.Progress( strPath, nTotal - pList.GetCount(), nTotal );
-
-			{
-				CQuickLock pTransfersLock( Transfers.m_pSection ); // Can clear uploads and downloads
+				CQuickLock pLibraryLock( Library.m_pSection );
+				if ( CLibraryFile* pFile = LibraryMaps.LookupFileByPath( strPath ) )
 				{
-					CQuickLock pLibraryLock( Library.m_pSection );
-					if ( CLibraryFile* pFile = LibraryMaps.LookupFileByPath( strPath ) )
-					{
-						// It's library file
-						dlg.Apply( pFile );
-						pFile->Delete();
-						continue;
-					}
+					// It's library file
+					pFile->Delete();
+					continue;
 				}
 			}
-
-			// It's wild file
-			BOOL bToRecycleBin = ( ( GetAsyncKeyState( VK_SHIFT ) & 0x8000 ) == 0 );
-			DeleteFileEx( strPath, TRUE, bToRecycleBin, TRUE );
 		}
+
+		// It's wild file
+		BOOL bToRecycleBin = ( ( GetAsyncKeyState( VK_SHIFT ) & 0x8000 ) == 0 );
+		DeleteFileEx( strPath, TRUE, bToRecycleBin, TRUE );
 	}
 }
 
