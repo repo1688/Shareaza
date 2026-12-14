@@ -84,7 +84,6 @@ boost-smart-ptr  boost-type-traits  boost-utility
 
 **不入 vcpkg 的项**(均为仓库内 vendored 源码工程,自行编译):
 
-- `zlibwapi`(zlib 1.2.8 + minizip,ZLIB_WINAPI 调用约定定制)
 - `bzlib`、`sqlite3`、`MiniUPnPc`、`RegExp`(std::tr1 正则封装)
 
 ## 四、已知事项
@@ -93,7 +92,6 @@ boost-smart-ptr  boost-type-traits  boost-utility
    (`3e4aed9`)。升级依赖 = 换新的 baseline 哈希。
 2. **v141 工具集**:仓库 vcxproj 仍为 v141,本机 VS 2026 只有 v145。用
    `/p:PlatformToolset=v145 /p:WindowsTargetPlatformVersion=10.0.26100.0` 覆盖
-   可构建;`std::tr1`(RegExp 工程)与 zlib 1.2.8 缺失符号(zlibwapi 工程
-   `.def` 列了 1.2.11 符号)在 v145 下报错 —— 均为**预存问题**,与 vcpkg 无关
+   可构建;`std::tr1`(RegExp 工程)在 v145 下报错 —— 均为**预存问题**,与 vcpkg 无关
    (开启/关闭 vcpkg 错误数完全相同)。
 3. `vcpkg_installed/` 已加入 `.gitignore`。
