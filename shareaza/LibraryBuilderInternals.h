@@ -131,8 +131,6 @@ private:
 	CString		ReadPDFLine(HANDLE hFile, bool bReverse, bool bComplex = false, bool bSplitter = true);
 	CString		DecodePDFText(CString strInput);
 
-	bool		ReadCollection(DWORD nIndex, LPCTSTR pszPath);
-
 	bool		ReadCHM(DWORD nIndex, HANDLE hFile, LPCTSTR pszPath);
 
 	bool		ReadTorrent(DWORD nIndex, HANDLE hFile, LPCTSTR pszPath);

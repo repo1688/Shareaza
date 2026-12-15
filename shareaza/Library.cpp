@@ -290,9 +290,6 @@ BOOL CLibrary::Load()
 		CreateDirectory( Settings.Downloads.CompletePath );
 		LibraryFolders.AddFolder( Settings.Downloads.CompletePath );
 
-		CreateDirectory( Settings.Downloads.CollectionPath );
-		LibraryFolders.AddFolder( Settings.Downloads.CollectionPath );
-
 		CreateDirectory( Settings.Downloads.TorrentPath );
 		LibraryFolders.AddFolder( Settings.Downloads.TorrentPath );
 	}

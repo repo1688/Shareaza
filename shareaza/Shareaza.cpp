@@ -89,13 +89,6 @@ protected:
 		return 0;
 	}
 
-	afx_msg LRESULT OnCollectionMessage(WPARAM wParam, LPARAM)
-	{
-		// 界面已剥离：不再有库窗口来加载收集文件。
-		delete [] (LPTSTR)wParam;
-		return 0;
-	}
-
 	afx_msg LRESULT OnTorrentMessage(WPARAM wParam, LPARAM)
 	{
 		LPTSTR pszPath = (LPTSTR)wParam;
@@ -178,7 +171,6 @@ BEGIN_MESSAGE_MAP(CShareazaHiddenWnd, CWnd)
 	ON_MESSAGE(WM_WINSOCK, &CShareazaHiddenWnd::OnWinsockMessage)
 	ON_MESSAGE(WM_SANITY_CHECK, &CShareazaHiddenWnd::OnSanityCheckMessage)
 	ON_MESSAGE(WM_URL, &CShareazaHiddenWnd::OnUrlMessage)
-	ON_MESSAGE(WM_COLLECTION, &CShareazaHiddenWnd::OnCollectionMessage)
 	ON_MESSAGE(WM_TORRENT, &CShareazaHiddenWnd::OnTorrentMessage)
 	ON_MESSAGE(WM_IMPORT, &CShareazaHiddenWnd::OnImportMessage)
 	ON_MESSAGE(WM_NOWUPLOADING, &CShareazaHiddenWnd::OnNowUploadingMessage)
@@ -832,16 +824,8 @@ BOOL CShareazaApp::Open(LPCTSTR lpszFileName, BOOL bDoIt, BOOL bDisplay)
 		return OpenTorrent( lpszFileName, bDoIt );
 	else if ( nLength > 3  && ! _tcsicmp( lpszFileName + nLength - 3,  _T(".sd") ) )
 		return OpenDownload( lpszFileName, bDoIt );
-	else if ( nLength > 3  && ! _tcsicmp( lpszFileName + nLength - 3,  _T(".co") ) )
-		return OpenCollection( lpszFileName, bDoIt );
-	else if ( nLength > 11 && ! _tcsicmp( lpszFileName + nLength - 11, _T(".collection") ) )
-		return OpenCollection( lpszFileName, bDoIt );
-	else if ( nLength > 16 && ! _tcsicmp( lpszFileName + nLength - 16, _T(".emulecollection") ) )
-		return OpenCollection( lpszFileName, bDoIt );
 	else if ( nLength > 15 && ! _tcsicmp( lpszFileName + nLength - 15, _T("hublist.xml.bz2") ) )
 		return OpenImport( lpszFileName, bDoIt );
-	else if ( nLength > 8  && ! _tcsicmp( lpszFileName + nLength - 8,  _T(".xml.bz2") ) )
-		return OpenCollection( lpszFileName, bDoIt );
 	else if ( nLength > 4  && ! _tcsicmp( lpszFileName + nLength - 4,  _T(".url") ) )
 		return OpenInternetShortcut( lpszFileName, bDoIt );
 	else if ( nLength > 4  && ! _tcsicmp( lpszFileName + nLength - 4,  _T(".met") ) )
@@ -919,25 +903,6 @@ BOOL CShareazaApp::OpenTorrent(LPCTSTR lpszFileName, BOOL bDoIt)
 	{
 		_tcscpy_s( pszPath, nLen, lpszFileName );
 		if ( PostMainWndMessage( WM_TORRENT, (WPARAM)pszPath.Detach() ) )
-			return TRUE;
-	}
-
-	return FALSE;
-}
-
-BOOL CShareazaApp::OpenCollection(LPCTSTR lpszFileName, BOOL bDoIt)
-{
-	if ( ! bDoIt )
-		return TRUE;
-
-	AddToRecentFileList( lpszFileName );
-
-	const size_t nLen = _tcslen( lpszFileName ) + 1;
-	CAutoVectorPtr< TCHAR > pszPath( new TCHAR[ nLen ] );
-	if ( pszPath )
-	{
-		_tcscpy_s( pszPath, nLen, lpszFileName );
-		if ( PostMainWndMessage( WM_COLLECTION, (WPARAM)pszPath.Detach() ) )
 			return TRUE;
 	}
 

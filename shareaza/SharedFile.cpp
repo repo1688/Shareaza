@@ -64,7 +64,6 @@ CLibraryFile::CLibraryFile(CLibraryFolder* pFolder, LPCTSTR pszName) :
 ,	m_nSearchCookie		( 0ul )
 ,	m_nSearchWords		( 0ul )
 ,	m_pNextHit			( NULL )
-,	m_nCollIndex		( 0ul )
 ,	m_nIcon16			( -1 )
 ,	m_bNewFile			( FALSE )
 ,	m_tCreateTime		( 0 )

@@ -3,7 +3,6 @@
 class CLibraryFolder;
 class CAlbumFolder;
 class CLibraryFile;
-class CCollectionFile;
 class CXMLElement;
 
 enum XmlType
@@ -49,8 +48,6 @@ public:
 	CAlbumFolder*	GetAlbumRoot() const;
 	BOOL			CheckAlbum(CAlbumFolder* pFolder) const;
 	CAlbumFolder*	GetAlbumTarget(LPCTSTR pszSchemaURI, LPCTSTR pszMember, LPCTSTR pszValue) const;
-	CAlbumFolder*	GetCollection(const Hashes::Sha1Hash& oSHA1);
-	BOOL			MountCollection(const Hashes::Sha1Hash& oSHA1, CCollectionFile* pCollection);
 	// Remove file from all albums and folders
 	BOOL			OnFileDelete(CLibraryFile* pFile, BOOL bDeleteGhost = FALSE);
 	CAlbumFolder* 	CreateAlbumTree();

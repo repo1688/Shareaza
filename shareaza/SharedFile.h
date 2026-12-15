@@ -54,7 +54,6 @@ public:
 	DWORD			m_nSearchCookie;
 	DWORD			m_nSearchWords;
 	CLibraryFile*	m_pNextHit;
-	DWORD			m_nCollIndex;
 	int				m_nIcon16;
 	BOOL			m_bNewFile;
 

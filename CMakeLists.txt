@@ -103,7 +103,6 @@ endif()
     
 
 add_subdirectory(HashLib)
-add_subdirectory(RegExp)
 #add_subdirectory(sdk)
 add_subdirectory(shareaza)
 #add_subdirectory(TorrentWizard)

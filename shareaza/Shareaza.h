@@ -145,8 +145,6 @@ public:
 	BOOL				OpenInternetShortcut(LPCTSTR lpszFileName, BOOL bDoIt);
 	// Open .torrent file
 	BOOL				OpenTorrent(LPCTSTR lpszFileName, BOOL bDoIt);
-	// Open Shareaza, eMule or DC++ collection file
-	BOOL				OpenCollection(LPCTSTR lpszFileName, BOOL bDoIt);
 	// Open URL
 	BOOL				OpenURL(LPCTSTR lpszFileName, BOOL bDoIt, BOOL bSilent = FALSE);
 	// Open Shareaza Download file
@@ -345,7 +343,6 @@ __int64 GetRandomNum<__int64>(const __int64& min, const __int64& max);
 #define WM_TRAY				(WM_APP+104)	// Tray icon notification ( WPARAM: unused, LPARAM: uMouseMessage )
 #define WM_URL				(WM_APP+105)	// Open URL ( WPARAM: CShareazaURL* pURL, LPARAM: unused )
 #define WM_SKINCHANGED		(WM_APP+106)	// Skin change ( WPARAM: unused, LPARAM: unused )
-#define WM_COLLECTION		(WM_APP+107)	// Open collection file ( WPARAM: LPTSTR szFilename, LPARAM: unused )
 #define WM_OPENSEARCH		(WM_APP+108)	// Open new search ( WPARAM: CQuerySearch* pSearch, LPARAM: unused )
 #define WM_LIBRARYSEARCH	(WM_APP+110)	// Start file library search ( WPARAM: LPTSTR pszSearch, LPARAM: unused )
 #define WM_PLAYFILE			(WM_APP+111)	// Play file by media system ( WPARAM: TRISTATE bForcePlay - TRI_TRUE - force play, TRI_FALSE - force enqueue, LPARAM: CString* pFilename )

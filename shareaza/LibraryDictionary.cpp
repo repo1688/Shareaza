@@ -325,26 +325,6 @@ CFileList* CLibraryDictionary::Search(
 				pHit->m_nHitsTotal ++;
 			}
 
-			if ( pHit->m_nCollIndex )
-			{
-				CLibraryFile* pCollection = LibraryMaps.LookupFile(
-					pHit->m_nCollIndex, !bLocal, bAvailableOnly );
-
-				if ( pCollection )
-				{
-					if ( pCollection->m_nSearchCookie != m_nSearchCookie )
-					{
-						pCollection->m_nSearchCookie = m_nSearchCookie;
-						pHits->AddHead( pCollection );
-					}
-				}
-				else
-				{
-					// Collection removed without deleting indexes
-					pHit->m_nCollIndex = 0ul;
-				}
-			}
-
 			if ( nMaximum > 0 && pHits->GetCount() >= nMaximum )
 				break;
 		}

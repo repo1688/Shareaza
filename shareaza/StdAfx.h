@@ -207,7 +207,7 @@ using augment::IUnknownImplementation;
 
 #include "../HashLib/HashLib.h"
 
-#include "../RegExp/RegExp.h"
+#include "RegExpHelper.h"
 
 typedef CString StringType;
 

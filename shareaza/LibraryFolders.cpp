@@ -5,7 +5,6 @@
 
 #include "AlbumFolder.h"
 #include "Application.h"
-#include "CollectionFile.h"
 #include "GProfile.h"
 #include "Settings.h"
 #include "Library.h"
@@ -491,43 +490,6 @@ CAlbumFolder* CLibraryFolders::GetAlbumTarget(LPCTSTR pszSchemaURI, LPCTSTR pszM
 	{
 		return m_pAlbumRoot->GetTarget( pMember, NULL );
 	}
-}
-
-//////////////////////////////////////////////////////////////////////
-// CLibraryFolders virtual album collection search
-
-CAlbumFolder* CLibraryFolders::GetCollection(const Hashes::Sha1Hash& oSHA1)
-{
-	ASSUME_LOCK( Library.m_pSection );
-
-	return m_pAlbumRoot ? m_pAlbumRoot->FindCollection( oSHA1 ) : NULL;
-}
-
-//////////////////////////////////////////////////////////////////////
-// CLibraryFolders mount a collection
-
-BOOL CLibraryFolders::MountCollection(const Hashes::Sha1Hash& oSHA1, CCollectionFile* pCollection)
-{
-	CSingleLock pLock( &Library.m_pSection );
-	BOOL bSuccess = FALSE;
-
-	if ( ! pLock.Lock( 500 ) ) return FALSE;
-
-	if ( pCollection->GetThisURI().GetLength() )
-	{
-		bSuccess |= m_pAlbumRoot->MountCollection( oSHA1, pCollection );
-	}
-
-/*
-	if ( pCollection->GetParentURI().GetLength() )
-	{
-		if ( CAlbumFolder* pFolder = GetAlbumTarget( pCollection->GetParentURI(), NULL, NULL ) )
-		{
-			bSuccess |= pFolder->MountCollection( oSHA1, pCollection, TRUE );
-		}
-	}
-*/
-	return bSuccess;
 }
 
 //////////////////////////////////////////////////////////////////////

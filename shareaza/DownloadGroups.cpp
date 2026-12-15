@@ -163,11 +163,6 @@ void CDownloadGroups::CreateDefault()
 	pGroup->SetSchema( CSchema::uriBitTorrent );
 	pGroup->SetDefaultFilters();
 	pGroup->SetFolder( Settings.Downloads.TorrentPath );
-
-	pGroup = Add( _T("Collection") );
-	pGroup->SetSchema( CSchema::uriCollection );
-	pGroup->SetDefaultFilters();
-	pGroup->SetFolder( Settings.Downloads.CollectionPath );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -382,10 +377,6 @@ void CDownloadGroups::Serialize(CArchive& ar)
 		{
 			CDownloadGroup* pGroup = Add( _T("Image") );
 			pGroup->SetSchema( CSchema::uriImage );
-			pGroup->SetDefaultFilters();
-
-			pGroup = Add( _T("Collection") );
-			pGroup->SetSchema( CSchema::uriCollection );
 			pGroup->SetDefaultFilters();
 		}
 

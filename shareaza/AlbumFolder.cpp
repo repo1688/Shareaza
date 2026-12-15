@@ -4,7 +4,6 @@
 #include "LibraryFolders.h"
 #include "SharedFile.h"
 #include "AlbumFolder.h"
-#include "CollectionFile.h"
 #include "Schema.h"
 #include "SchemaChild.h"
 #include "SchemaCache.h"
@@ -25,7 +24,6 @@ CAlbumFolder::CAlbumFolder(CAlbumFolder* pParent, LPCTSTR pszSchemaURI, LPCTSTR 
 	, m_nSelectCookie	( 0 )
 	, m_nListCookie		( 0 )
 	, m_pParent			( pParent )
-	, m_pCollection		( NULL )
 {
 	if ( pszName > (LPCTSTR)1 )
 	{
@@ -192,19 +190,6 @@ CAlbumFolder* CAlbumFolder::GetTarget(CSchemaMemberPtr pMember, LPCTSTR pszValue
 	return NULL;
 }
 
-CAlbumFolder* CAlbumFolder::FindCollection(const Hashes::Sha1Hash& oSHA1)
-{
-	if ( validAndEqual( m_oCollSHA1, oSHA1 ) ) return this;
-
-	for ( POSITION pos = GetFolderIterator() ; pos ; )
-	{
-		CAlbumFolder* pFolder = GetNextFolder( pos );
-		if ( CAlbumFolder* pFind = pFolder->FindCollection( oSHA1 ) ) return pFind;
-	}
-
-	return NULL;
-}
-
 CAlbumFolder* CAlbumFolder::FindFolder(const Hashes::Guid& oGUID)
 {
 	ASSUME_LOCK( Library.m_pSection );
@@ -265,18 +250,6 @@ void CAlbumFolder::AddFile(CLibraryFile* pFile)
 	if ( pos != NULL ) return;
 
 	m_pFiles.AddTail( pFile );
-
-	if ( m_oCollSHA1 )
-	{
-		if ( CLibraryFile* pCollection = LibraryMaps.LookupFileBySHA1( m_oCollSHA1, FALSE, TRUE ) )
-		{
-			pFile->m_nCollIndex = pCollection->m_nIndex;
-		}
-		else
-		{
-			m_oCollSHA1.clear();
-		}
-	}
 
 	m_nUpdateCookie++;
 	Library.Update();
@@ -460,7 +433,6 @@ void CAlbumFolder::Delete(BOOL bIfEmpty)
 	if ( bIfEmpty )
 	{
 		if ( ! m_bAutoDelete ) return;
-		if ( m_oCollSHA1 ) return;
 		if ( GetFolderCount() ) return;
 		if ( GetFileCount() ) return;
 	}
@@ -564,153 +536,10 @@ CString CAlbumFolder::GetBestView() const
 {
 	if ( m_sBestView.GetLength() > 0 ) return m_sBestView;
 
-	if ( m_oCollSHA1 ) return _T("CLibraryCollectionView");
-
 	if ( m_pSchema != NULL && m_pSchema->m_sLibraryView.GetLength() > 0 )
 		return m_pSchema->m_sLibraryView;
 
 	return CString();
-}
-
-//////////////////////////////////////////////////////////////////////
-// CAlbumFolder mount a collection
-
-BOOL CAlbumFolder::MountCollection(const Hashes::Sha1Hash& oSHA1, CCollectionFile* pCollection, BOOL bForce)
-{
-	BOOL bResult = FALSE;
-	bool bGoingDeeper = false;
-
-	// If folder doesn't contain any schema defined then don't go deeper
-	if ( m_pSchema == NULL ) return FALSE;
-
-	// Must we mount the collection here?
-	// The parent may be absent thus we will try to mount it somewhere.
-	// Otherwise, if the validation succeeds we will mount it at the exact parent.
-	// If parent can not hold object like this we will mount at the collection root only.
-	CString strParentURI = pCollection->GetParentURI();
-	TRISTATE bMountHere = TRI_UNKNOWN;
-
-	if ( strParentURI.GetLength() )
-		bMountHere = m_sSchemaURI == strParentURI ? TRI_TRUE : TRI_FALSE;
-
-	// If this folder is a collection or simple folder don't mount it
-	// (some collections are folder types which in turn can hold folders)
-	if ( m_oCollSHA1 || CheckURI( m_sSchemaURI, CSchema::uriFolder ) )
-		bMountHere = TRI_FALSE;
-
-	if ( bMountHere != TRI_FALSE &&
-	// If the folder schema allows to hold objects having URIs of the collection
-		 m_pSchema->GetContained( pCollection->GetThisURI() ) != NULL ||
-	// or when the folder URI is the root collection folder
-		 CheckURI( m_sSchemaURI, CSchema::uriCollectionsFolder ) )
-	{
-		CAlbumFolder* pFolder = NULL;
-
-		if ( !bForce )
-		{
-			bGoingDeeper = true;
-
-			for ( POSITION pos = GetFolderIterator() ; pos ; )
-			{
-				CAlbumFolder* pSubFolder = GetNextFolder( pos );
-				// Mount it deeper if we can
-				bResult |= pSubFolder->MountCollection( oSHA1, pCollection, bForce );
-
-				// Check if the same collection exists
-				if ( validAndEqual( pSubFolder->m_oCollSHA1, oSHA1 ) )
-				{
-					pFolder = pSubFolder;
-				}
-			}
-		}
-
-		// If the collection doesn't exist or we are forcing, mount it and update Library
-		if ( pFolder == NULL )
-		{
-			pFolder = AddFolder( pCollection->GetThisURI(), pCollection->GetTitle() );
-			if ( pFolder )
-			{
-				pFolder->SetCollection( oSHA1, pCollection );
-
-				m_nUpdateCookie++;
-				Library.Update();
-				bResult = TRUE;
-			}
-		}
-	}
-
-	// If the criteria for the mounting didn't match and we haven't iterated subfolders
-	if ( !bGoingDeeper )
-	{
-		for ( POSITION pos = GetFolderIterator() ; pos ; )
-		{
-			bResult |= GetNextFolder( pos )->MountCollection( oSHA1, pCollection, bForce );
-		}
-	}
-	return bResult;
-}
-
-void CAlbumFolder::SetCollection(const Hashes::Sha1Hash& oSHA1, CCollectionFile* pCollection)
-{
-	m_oCollSHA1 = oSHA1;
-	m_sBestView.Empty();
-
-	if ( m_pCollection != NULL )
-	{
-		delete m_pCollection;
-		m_pCollection = NULL;
-	}
-
-	if ( CXMLElement* pMetadata = pCollection->GetMetadata() )
-	{
-		pMetadata = pMetadata->Clone();
-		SetMetadata( pMetadata );
-		delete pMetadata;
-	}
-
-	for ( POSITION pos = LibraryMaps.GetFileIterator() ; pos ; )
-	{
-		CLibraryFile* pFile = LibraryMaps.GetNextFile( pos );
-
-		if ( pFile->IsAvailable() )
-		{
-			if ( validAndEqual( m_oCollSHA1, pFile->m_oSHA1 ) ||
-				 pCollection->FindFile( pFile, TRUE ) ) AddFile( pFile );
-		}
-	}
-
-	m_nUpdateCookie++;
-	Library.Update();
-}
-
-//////////////////////////////////////////////////////////////////////
-// CAlbumFolder fetch a colleciton
-
-CCollectionFile* CAlbumFolder::GetCollection()
-{
-	if ( ! m_oCollSHA1 ) return NULL;
-	if ( m_pCollection != NULL ) return m_pCollection;
-
-	if ( CLibraryFile* pFile = LibraryMaps.LookupFileBySHA1( m_oCollSHA1, FALSE, TRUE ) )
-	{
-		m_pCollection = new CCollectionFile();
-
-		if ( m_pCollection->Open( pFile->GetPath() ) )
-		{
-			return m_pCollection;
-		}
-		else
-		{
-			delete m_pCollection;
-			m_pCollection = NULL;
-		}
-	}
-
-	m_oCollSHA1.clear();
-	m_nUpdateCookie++;
-	Library.Update();
-
-	return NULL;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -738,20 +567,6 @@ BOOL CAlbumFolder::OrganiseFile(CLibraryFile* pFile)
 	{
 		AddFile( pFile );
 		return TRUE;
-	}
-
-	if ( m_oCollSHA1 && ( m_pCollection != NULL || GetCollection() ) )
-	{
-		if ( validAndEqual( m_oCollSHA1, pFile->m_oSHA1 ) ||
-			 m_pCollection->FindFile( pFile, TRUE ) )
-		{
-			AddFile( pFile );
-			return TRUE;
-		}
-		else
-		{
-			return FALSE;
-		}
 	}
 
 	if ( pFile->m_pMetadata == NULL && m_pParent != NULL )
@@ -1183,7 +998,6 @@ void CAlbumFolder::Serialize(CArchive& ar, int nVersion)
 
 		ar.WriteCount( m_pXML != NULL ? 1 : 0 );
 		if ( m_pXML ) m_pXML->Serialize( ar );
-		SerializeOut( ar, m_oCollSHA1 );
 
 		SerializeOut( ar, m_oGUID );
 
@@ -1210,8 +1024,6 @@ void CAlbumFolder::Serialize(CArchive& ar, int nVersion)
 	}
 	else
 	{
-		CLibraryFile* pCollection = NULL;
-
 		if ( m_pParent != NULL )
 		{
 			ar >> m_sSchemaURI;
@@ -1228,26 +1040,6 @@ void CAlbumFolder::Serialize(CArchive& ar, int nVersion)
 			ASSERT( m_pXML == NULL );
 			m_pXML = new CXMLElement();
 			m_pXML->Serialize( ar );
-		}
-
-		if ( nVersion >= 19 )
-		{
-			SerializeIn( ar, m_oCollSHA1, nVersion );
-			pCollection = LibraryMaps.LookupFileBySHA1( m_oCollSHA1, FALSE, TRUE );
-			// Needs better validation. Some collections are bount to URIs which assign the whole
-			// library as one big collection.
-			if ( pCollection == NULL ||
-				 m_pSchema && ( m_pSchema->CheckURI( CSchema::uriAllFiles ) ||
-								m_pSchema->CheckURI( CSchema::uriGhostFolder ) ||
-								m_pSchema->CheckURI( CSchema::uriApplicationRoot ) ||
-								m_pSchema->CheckURI( CSchema::uriImageRoot ) ||
-								m_pSchema->CheckURI( CSchema::uriBookRoot ) ||
-								m_pSchema->CheckURI( CSchema::uriDocumentRoot ) ||
-								m_pSchema->CheckURI( CSchema::uriMusicRoot ) ||
-								m_pSchema->CheckURI( CSchema::uriVideoRoot ) ||
-								m_pSchema->CheckURI( CSchema::uriLibrary )
-							  ) )
-				m_oCollSHA1.clear();
 		}
 
 		if ( nVersion >= 24 )
@@ -1282,8 +1074,6 @@ void CAlbumFolder::Serialize(CArchive& ar, int nVersion)
 				POSITION pos = m_pFiles.Find( pFile );
 				if ( pos == NULL )
 					m_pFiles.AddTail( pFile );
-				if ( pCollection != NULL )
-					pFile->m_nCollIndex = pCollection->m_nIndex;
 			}
 		}
 	}
@@ -1312,62 +1102,5 @@ void CAlbumFolder::Clear()
 	delete m_pXML;
 	m_pXML = NULL;
 
-	delete m_pCollection;
-	m_pCollection = NULL;
-
 	m_nUpdateCookie++;
-}
-
-//////////////////////////////////////////////////////////////////////
-// CAlbumFolder Create XML collection
-
-CXMLElement* CAlbumFolder::CreateXML() const
-{
-	CXMLElement* pRoot = new CXMLElement( NULL, _T("collection") );
-	if ( pRoot )
-	{
-		pRoot->AddAttribute( _T("xmlns"), CSchema::uriCollection );
-
-		if ( CXMLElement* pProperties = pRoot->AddElement( _T("properties") ) )
-		{
-			pProperties->AddElement( _T("title") )->SetValue( m_sName.IsEmpty() ? _T("Shareaza Collection") : (LPCTSTR)m_sName );
-
-			if ( m_pXML && m_sSchemaURI.GetLength() )
-			{
-				if ( CXMLElement* pMeta = pProperties->AddElement( _T("metadata") ) )
-				{
-					CXMLElement* pMetaContent = m_pXML->Clone();
-					pMetaContent->AddAttribute( _T("xmlns"), m_sSchemaURI );
-					pMeta->AddElement( pMetaContent );
-				}
-			}
-			else
-			{
-				if ( CXMLElement* pMounting = pProperties->AddElement( _T("mounting") ) )
-				{
-					if ( CXMLElement* pParent = pMounting->AddElement( _T("parent") ) )
-					{
-						pParent->AddAttribute( _T("uri"), CSchema::uriCollectionsFolder );
-
-						if ( CXMLElement* pElement = pMounting->AddElement( _T("this") ) )
-						{
-							pElement->AddAttribute( _T("uri"), CSchema::uriFolder );
-						}
-					}
-				}
-			}
-		}
-
-		if ( CXMLElement* pContents = pRoot->AddElement( _T("contents") ) )
-		{
-			for ( POSITION pos = GetFileIterator() ; pos ; )
-			{
-				if ( const CLibraryFile* pFile = GetNextFile( pos ) )
-				{
-					pFile->CreateXML( pContents, FALSE, xmlDefault );
-				}
-			}
-		}
-	}
-	return pRoot;
 }

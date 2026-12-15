@@ -328,22 +328,6 @@ void CDownloadGroup::Serialize(CArchive& ar, int nVersion)
 			ar >> m_bTorrent;
 		}
 
-		// Fix collection schema (nVersion < 7)
-		if ( CheckURI( m_sSchemaURI, CSchema::uriCollectionsFolder ) )
-		{
-			m_sSchemaURI = CSchema::uriCollection;
-			SetDefaultFilters();
-		}
-
-		// Restore default folder for Collections
-		if ( CheckURI( m_sSchemaURI, CSchema::uriCollection ) )
-		{
-			if ( m_sFolder.IsEmpty() || ! PathIsDirectory( m_sFolder ) )
-			{
-				m_sFolder = Settings.Downloads.CollectionPath;
-			}
-		}
-
 		// Restore default folder for Torrents
 		if ( CheckURI( m_sSchemaURI, CSchema::uriBitTorrent ) )
 		{

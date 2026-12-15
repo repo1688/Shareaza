@@ -21,7 +21,7 @@ endif()
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-foreach(_shareaza_library HashLib RegExp)
+foreach(_shareaza_library HashLib)
     if(NOT TARGET ${_shareaza_library})
         add_subdirectory(
             "${CMAKE_CURRENT_SOURCE_DIR}/../${_shareaza_library}"
@@ -62,7 +62,6 @@ set(SHAREAZA_SOURCES
     BTPacket.cpp
     BTTrackerRequest.cpp
     Buffer.cpp
-    CollectionFile.cpp
     ComObject.cpp
     Connection.cpp
     CrawlSession.cpp
@@ -192,7 +191,6 @@ set(SHAREAZA_SOURCES
     VendorCache.cpp
     XML.cpp
     XMLCOM.cpp
-    ZIPFile.cpp
     ZLibWarp.cpp
     Hashes/HashDescriptors.cpp
     Hashes/HashStringConversion.cpp
@@ -320,6 +318,8 @@ target_include_directories(Shareaza PRIVATE
 add_dependencies(Shareaza ShareazaMIDL)
 
 target_compile_definitions(Shareaza PRIVATE
+    UNICODE
+    _UNICODE
     WIN32
     _WINDOWS
     _SHAREAZA
@@ -345,7 +345,6 @@ set_source_files_properties(Shareaza.rc PROPERTIES
 
 target_link_libraries(Shareaza PRIVATE
     HashLib
-    RegExp
     Boost::array
     Boost::bind
     Boost::core

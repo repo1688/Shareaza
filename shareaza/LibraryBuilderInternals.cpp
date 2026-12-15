@@ -11,7 +11,6 @@
 #include "Buffer.h"
 #include "Schema.h"
 #include "XML.h"
-#include "CollectionFile.h"
 #include "BTInfo.h"
 
 #define ReadDwordOrBreak(hFile, nID, nRead) \
@@ -248,13 +247,6 @@ bool CLibraryBuilderInternals::ExtractMetadata(DWORD nIndex, const CString& strP
 		if ( !Settings.Library.ScanPDF )
 			return false;
 		return ReadPDF( nIndex, hFile, strPath );
-	}
-	else if ( strType == _T(".co") ||
-		strType == _T(".collection") ||
-		strType == _T(".emulecollection") ||
-		strType == _T(".bz2") )
-	{
-		return ReadCollection( nIndex, strPath );
 	}
 	else if ( strType == _T(".chm") )
 	{
@@ -3539,35 +3531,6 @@ CString CLibraryBuilderInternals::ReadPDFLine(HANDLE hFile, bool bReverse, bool 
 		nLength--;
 	}
 	return str;
-}
-
-//////////////////////////////////////////////////////////////////////
-// CLibraryBuilderInternals Collection (threaded)
-
-bool CLibraryBuilderInternals::ReadCollection(DWORD nIndex, LPCTSTR pszPath)
-{
-	CCollectionFile pCollection;
-	if ( ! pCollection.Open( pszPath ) )
-		return false;
-
-	Hashes::Sha1Hash oSHA1;
-	{
-		CQuickLock oLibraryLock( Library.m_pSection );
-		CLibraryFile* pFile = LibraryMaps.LookupFile( nIndex );
-		if ( !pFile || !pFile->m_oSHA1 )
-			return false;
-		oSHA1 = pFile->m_oSHA1;
-	}
-
-	LibraryFolders.MountCollection( oSHA1, &pCollection );
-
-	if ( CXMLElement* pMetadata = pCollection.GetMetadata() )
-	{
-		pMetadata = pMetadata->GetFirstElement()->Clone();
-		LibraryBuilder.SubmitMetadata( nIndex, pCollection.GetThisURI(), pMetadata );
-	}
-
-	return true;
 }
 
 //////////////////////////////////////////////////////////////////////

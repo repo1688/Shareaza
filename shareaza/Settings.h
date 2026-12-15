@@ -458,7 +458,6 @@ public:
 		CString		IncompletePath;				// Where incomplete downloads are stored
 		CString		CompletePath;				// Where downloads are moved when they complete
 		CString		TorrentPath;				// Where .torrent files are stored
-		CString		CollectionPath;				// Where .collection and .co files are stored
 		DWORD		BufferSize;
 		DWORD		SparseThreshold;			// NTFS 'sparse files' are not used on files below this size. (0 = Disable)
 		DWORD		MaxAllowedFailures;
