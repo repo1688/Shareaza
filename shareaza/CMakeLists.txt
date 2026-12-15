@@ -100,7 +100,6 @@ set(SHAREAZA_SOURCES
     EDNeighbour.cpp
     EDPacket.cpp
     EDPartImporter.cpp
-    Firewall.cpp
     FragmentedFile.cpp
     G1Neighbour.cpp
     G1Packet.cpp

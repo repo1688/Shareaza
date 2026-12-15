@@ -836,33 +836,6 @@ END
 
 STRINGTABLE 
 BEGIN
-    IDS_CHAT_CONNECTING_TO  "Initiating a connection to %s..."
-    IDS_CHAT_CANT_CONNECT   "Unable to create a connection to %s."
-    IDS_CHAT_PUSH_SENT      "Requesting a firewalled push connection from %s..."
-    IDS_CHAT_PUSH_DONE      "Accepted push connection from %s, handshaking..."
-    IDS_CHAT_CONNECTED      "Connection established, handshaking..."
-    IDS_CHAT_HANDSHAKE_G1   "Handshake complete, chat protocol version %s."
-    IDS_CHAT_HANDSHAKE_G2   "Exchanging profile information..."
-    IDS_CHAT_PRIVATE_ONLINE "Private conversation granted, you are now chatting with %s."
-    IDS_CHAT_PRIVATE_REFUSED 
-                            "%s is not accepting private conversations, sorry."
-    IDS_CHAT_PRIVATE_AWAY   "%s is away: %s"
-    IDS_CHAT_DROPPED        "The chat connection was lost."
-    IDS_CHAT_CLOSED         "Connection closed."
-    IDS_CHAT_CANT_PUSH      "Unable to request a push connection from %s, no route available."
-END
-
-STRINGTABLE 
-BEGIN
-    IDS_CHAT_NOT_CONNECTED_1 
-                            "Cannot send message, you are not connected. Shareaza is trying to connect..."
-    IDS_CHAT_CAPTCHA_REQUEST "Solve this CAPTCHA please:"
-    IDS_CHAT_CAPTCHA_WRONG  "Wrong CAPTCHA."
-    IDS_CHAT_CAPTCHA_ACCEPTED "CAPTCHA accepted."
-END
-
-STRINGTABLE 
-BEGIN
     IDS_ED2K_SERVER_CONNECTING 
                             "Initiating connection to eDonkey server at %s..."
     IDS_ED2K_SERVER_CONNECTED "Connected to eDonkey server %s, handshaking..."
@@ -1093,12 +1066,6 @@ STRINGTABLE
 BEGIN
     ID_TAB_SEARCH           "Search the network for files to download"
 END
-
-STRINGTABLE 
-BEGIN
-    ID_CHAT_CONNECT         "Connect to the chat session."
-END
-
 
 STRINGTABLE 
 BEGIN

@@ -236,8 +236,6 @@ inline void CG1Packet::CG1PacketPool::FreePoolImpl(CPacket* pPacket)
 #define G1_QHD_GGEP				0x20
 #define G1_QHD_MASK				0x3D
 
-#define G1_QHD_CHAT				0x01	// Chat flag
-
 #define G1_PACKET_HIT_SEP		0x1C	// Query hit extension separator
 
 // Known GGEP Extension Blocks table:
@@ -307,8 +305,6 @@ const LPCTSTR GGEP_HEADER_FW_TRANS				= _T("FW");
 const LPCTSTR GGEP_HEADER_SECURE_BLOCK			= _T("SB");
 // The extension header (key) indicating the value has a signature in it
 const LPCTSTR GGEP_HEADER_SIGNATURE				= _T("SIG");
-// Chat support
-const LPCTSTR GGEP_HEADER_CHAT					= _T("CHAT");
 // Equivalent of GGEP SCP but for GnucDNA peers only. Unlike SCP, it's also used as acknowledgment
 const LPCTSTR GGEP_HEADER_SUPPORT_GDNA			= _T("DNA");
 // Legacy buggy version of GnucDNA DIPP

@@ -5,7 +5,6 @@
 #include "Datagrams.h"
 #include "DiscoveryServices.h"
 #include "Downloads.h"
-#include "Firewall.h"
 #include "G1Neighbour.h"
 #include "G1Packet.h"
 #include "G2Packet.h"
@@ -83,7 +82,6 @@ CNetwork::CNetwork()
 	, QueryRoute			( new CRouteCache() )
 	, QueryKeys				( new CQueryKeys() )
 	, UPnPFinder			( NULL )
-	, Firewall				( new CFirewall() )
 	, m_pHost				()
 	, m_pHostIPv6			()
 	, m_bAutoConnect		( FALSE )
@@ -117,33 +115,6 @@ BOOL CNetwork::Init()
 		Cleanup();
 	}
 
-	// Setup Windows Firewall for Shareaza itself and for UPnP service
-	if ( Firewall->Init() &&
-		 ( Settings.Connection.EnableUPnP ||
-		   Settings.Connection.EnableFirewallException ) )
-	{
-		if ( Firewall->AreExceptionsAllowed() )
-		{
-			if ( Settings.Connection.EnableUPnP )
-			{
-				if ( Firewall->SetupService( NET_FW_SERVICE_UPNP ) )
-					theApp.Message( MSG_INFO, _T("Windows Firewall setup for UPnP succeeded.") );
-				else
-					theApp.Message( MSG_ERROR, _T("Windows Firewall setup for UPnP failed.") );
-			}
-
-			if ( Settings.Connection.EnableFirewallException )
-			{
-				if ( Firewall->SetupProgram( theApp.m_strBinaryPath, CLIENT_NAME_T, FALSE ) )
-					theApp.Message( MSG_INFO, _T("Windows Firewall setup for application succeeded.") );
-				else
-					theApp.Message( MSG_ERROR, _T("Windows Firewall setup for application failed.") );
-			}
-		}
-		else
-			theApp.Message( MSG_INFO, _T("Windows Firewall is not available.") );
-	}
-
 	return TRUE;
 }
 
@@ -152,11 +123,6 @@ void CNetwork::Clear()
 	// Remove port mappings
 	DeletePorts();
 
-	// Remove application from the firewall exception list
-	if ( Settings.Connection.DeleteFirewallException )
-		Firewall->SetupProgram( theApp.m_strBinaryPath, CLIENT_NAME_T, TRUE );
-
-	Firewall.Free();
 	UPnPFinder.Free();
 	QueryKeys.Free();
 	QueryRoute.Free();

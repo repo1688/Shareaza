@@ -146,33 +146,11 @@ public:
 	void		Load();
 	BOOL		IsHitAdult(LPCTSTR) const;		// Does this search result have adult content?
 	BOOL		IsSearchFiltered(LPCTSTR) const;// Check if search is filtered
-	BOOL		IsChatFiltered(LPCTSTR) const;	// Check filter for chat
 	BOOL		Censor(CString& sText) const;	// Censor (remove) bad words from a string
 	BOOL		IsChildPornography(LPCTSTR) const;
 private:
 	BOOL		IsFiltered(LPCTSTR) const;
 };
 
-// A message filter class for chat messages. (Spam protection)
-class CMessageFilter
-{
-// Construction
-public:
-	CMessageFilter();
-	~CMessageFilter();
-
-// Attributes
-private:
-	LPTSTR		m_pszED2KSpam;				// Known ED2K spam phrases
-	LPTSTR		m_pszFilteredPhrases;		// Known spam phrases
-
-// Operations
-public:
-	void		Load();
-	BOOL		IsED2KSpam( LPCTSTR );		// ED2K message spam filter (ED2K only, always on)
-	BOOL		IsFiltered( LPCTSTR );		// Chat message spam filter
-};
-
-extern CMessageFilter MessageFilter;
 extern CAdultFilter AdultFilter;
 extern CSecurity Security;

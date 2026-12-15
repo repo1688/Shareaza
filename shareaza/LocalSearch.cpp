@@ -998,7 +998,6 @@ CG2Packet* CLocalSearch::CreatePacketG2()
 
 	if ( Settings.Community.ServeProfile ) pPacket->WritePacket( G2_PACKET_BROWSE_PROFILE, 0 );
 	if ( Settings.Community.ServeFiles ) pPacket->WritePacket( G2_PACKET_BROWSE_HOST, 0 );
-	if ( Settings.Community.ChatEnable ) pPacket->WritePacket( G2_PACKET_PEER_CHAT, 0 );
 
 	return pPacket;
 }
@@ -1102,7 +1101,7 @@ void CLocalSearch::WriteTrailerG1(CG1Packet* pPacket, CSchemaMap& pSchemas, BYTE
 	}
 
 	// Write Chat flag
-	pPacket->WriteByte( Settings.Community.ChatEnable ? G1_QHD_CHAT : 0 );
+	pPacket->WriteByte( 0 );
 
 	// Write GGEP block
 	if ( Settings.Gnutella1.EnableGGEP )
@@ -1113,10 +1112,6 @@ void CLocalSearch::WriteTrailerG1(CG1Packet* pPacket, CSchemaMap& pSchemas, BYTE
 		if ( Settings.Community.ServeFiles )
 		{
 			pBlock.Add( GGEP_HEADER_BROWSE_HOST );
-		}
-		if ( Settings.Community.ChatEnable )
-		{
-			pBlock.Add( GGEP_HEADER_CHAT );
 		}
 		if ( m_bUDP && m_pSearch->m_nHops == 0 )
 		{

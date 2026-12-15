@@ -28,7 +28,6 @@ public:
 	DWORD			m_tPushed;
 	BOOL			m_bConnect;
 	int				m_nHits;
-	BOOL			m_bCanChat;
 	CString			m_sServer;
 
 	enum { hbsNull, hbsConnecting, hbsRequesting, hbsHeaders, hbsContent };

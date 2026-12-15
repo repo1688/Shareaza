@@ -227,11 +227,9 @@ void CSettings::Load()
 
 	Add( _T("Connection"), _T("AutoConnect"), &Connection.AutoConnect, true );
 	Add( _T("Connection"), _T("ConnectThrottle"), &Connection.ConnectThrottle, 250, 1, 0, 5000, _T(" ms") );
-	Add( _T("Connection"), _T("DeleteFirewallException"), &Connection.DeleteFirewallException, false );
 	Add( _T("Connection"), _T("DeleteUPnPPorts"), &Connection.DeleteUPnPPorts, true );
 	Add( _T("Connection"), _T("DetectConnectionLoss"), &Connection.DetectConnectionLoss, true );
 	Add( _T("Connection"), _T("DetectConnectionReset"), &Connection.DetectConnectionReset, false );
-	Add( _T("Connection"), _T("EnableFirewallException"), &Connection.EnableFirewallException, true );
 	Add( _T("Connection"), _T("EnableUPnP"), &Connection.EnableUPnP, true );
 	Add( _T("Connection"), _T("FailureLimit"), &Connection.FailureLimit, 3, 1, 1, 512 );
 	Add( _T("Connection"), _T("FailurePenalty"), &Connection.FailurePenalty, 300, 1, 30, 3600, _T(" s") );
@@ -285,16 +283,8 @@ void CSettings::Load()
 	Add( _T("Bandwidth"), _T("UdpOut"), &Bandwidth.UdpOut, 0, 128, 0, 8192, _T(" Kb/s") );
 	Add( _T("Bandwidth"), _T("Uploads"), &Bandwidth.Uploads, 0 );
 
-	Add( _T("Community"), _T("AwayMessageIdleTime"), &Community.AwayMessageIdleTime, 20*60, 60, 5, 60, _T(" m") );
-	Add( _T("Community"), _T("ChatAllNetworks"), &Community.ChatAllNetworks, true );
-	Add( _T("Community"), _T("ChatCensor"), &Community.ChatCensor, false );
-	Add( _T("Community"), _T("ChatEnable"), &Community.ChatEnable, true );
-	Add( _T("Community"), _T("ChatFilter"), &Community.ChatFilter, true );
-	Add( _T("Community"), _T("ChatFilterED2K"), &Community.ChatFilterED2K, true );
 	Add( _T("Community"), _T("ServeFiles"), &Community.ServeFiles, true );
 	Add( _T("Community"), _T("ServeProfile"), &Community.ServeProfile, true );
-	Add( _T("Community"), _T("Timestamp"), &Community.Timestamp, true );
-	Add( _T("Community"), _T("UserPanelSize"), &Community.UserPanelSize, 200, 1, 0, 1024, _T(" px") );
 
 	Add( _T("Discovery"), _T("AccessThrottle"), &Discovery.AccessThrottle, 60*60, 60, 1, 180, _T(" m") );
 	Add( _T("Discovery"), _T("BootstrapCount"), &Discovery.BootstrapCount, 10, 1, 0, 20 );
@@ -945,8 +935,6 @@ void CSettings::SmartUpgrade()
 		if ( General.SmartVersion < 41 )
 		{
 			eDonkey.ExtendedRequest = 2;
-			Community.ChatAllNetworks = true;
-			Community.ChatFilter = true;
 		}
 
 		if ( General.SmartVersion < 42 )

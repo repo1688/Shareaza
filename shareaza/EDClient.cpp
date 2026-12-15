@@ -1727,7 +1727,6 @@ BOOL CEDClient::OnViewSharedDirAnswer(CEDPacket* pPacket)
 				CQueryHit* pHit = new CQueryHit( PROTOCOL_ED2K );
 
 				pHit->m_bBrowseHost = TRUE;
-				pHit->m_bChat = TRUE;
 				pHit->m_pVendor = VendorCache.Lookup( _T("ED2K") );
 				if ( ! pHit->m_pVendor ) pHit->m_pVendor = VendorCache.m_pNull;
 

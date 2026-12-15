@@ -35,7 +35,6 @@ CHostBrowser::CHostBrowser(PROTOCOLID nProtocol, IN_ADDR* pAddress, WORD nPort, 
 	, m_bConnect	( FALSE )
 	, m_nHits		( 0 )
 	, m_pVendor		( NULL )
-	, m_bCanChat	( FALSE )
 	, m_bDeflate	( FALSE )
 	, m_nReceived	( 0ul )
 	, m_pBuffer		( new CBuffer() )
@@ -227,11 +226,6 @@ void CHostBrowser::OnQueryHits(CQueryHit* pHits)
 
 	for ( CQueryHit* pCount = pHits ; pCount ; pCount = pCount->m_pNext )
 		m_nHits++;
-
-	if ( ! m_bCanChat && pHits->m_bChat )
-	{
-		m_bCanChat = TRUE;
-	}
 
 	Network.OnQueryHits( pHits );
 }
@@ -499,7 +493,6 @@ BOOL CHostBrowser::LoadDCDirectory(CXMLElement* pRoot, CQueryHit*& pHits)
 				pHit->m_nSize		= nSize;
 				pHit->m_bSize		= TRUE;
 				pHit->m_oTiger.fromString( sTiger );
-				pHit->m_bChat		= TRUE;
 				pHit->m_bBrowseHost	= TRUE;
 				pHit->m_sNick		= m_sNick;
 				pHit->m_bBusy		= TRI_FALSE;
@@ -882,13 +875,6 @@ BOOL CHostBrowser::OnPacket(CG2Packet* pPacket)
 	case G2_PACKET_PROFILE_AVATAR:
 		break;
 
-	case G2_PACKET_PEER_CHAT:
-		if ( ! m_bCanChat )
-		{
-			m_bCanChat = TRUE;
-		}
-		break;
-
 #ifdef _DEBUG
 	default:
 		CString tmp;
@@ -1036,7 +1022,6 @@ void CHostBrowser::Serialize(CArchive& ar, int nVersion /* BROWSER_SER_VERSION *
 		SerializeOut( ar, m_oPushID );
 		SerializeOut( ar, m_oClientID );
 		ar << m_nHits;
-		ar << m_bCanChat;
 		ar << m_sServer;
 		ar << m_nProtocol;
 		ar << (DWORD)m_nLength;
@@ -1058,7 +1043,6 @@ void CHostBrowser::Serialize(CArchive& ar, int nVersion /* BROWSER_SER_VERSION *
 		SerializeIn( ar, m_oPushID, 31 );
 		SerializeIn( ar, m_oClientID, 31 );
 		ar >> m_nHits;
-		ar >> m_bCanChat;
 		ar >> m_sServer;
 		ar >> m_nProtocol;
 		DWORD nLength = 0;

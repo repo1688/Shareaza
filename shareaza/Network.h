@@ -11,7 +11,6 @@
 
 class CBuffer;
 class CConnection;
-class CFirewall;
 class CG2Packet;
 class CLocalSearch;
 class CNeighbour;
@@ -48,7 +47,6 @@ public:
 	CAutoPtr< CRouteCache >	QueryRoute;
 	CAutoPtr< CQueryKeys >	QueryKeys;
 	CAutoPtr< CUPnP >		UPnPFinder;			// UPnP
-	CAutoPtr< CFirewall >	Firewall;			// Windows Firewall
 
 	CMutexEx		m_pSection;
 	SOCKADDR_IN		m_pHost;					// Structure (Windows Sockets) which holds address of the local machine

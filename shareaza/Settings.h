@@ -241,8 +241,6 @@ public:
 		bool		DetectConnectionReset;		// Detect regaining of internet connection
 		bool		ForceConnectedState;		// Force WinINet into a connected state on startup. (Put IE into online mode)
 		bool		SlowConnect;				// Connect to one network at a time. Don't download while connecting. (XPsp2)
-		bool		EnableFirewallException;	// Create Firewall exception at startup
-		bool		DeleteFirewallException;	// Delete Firewall exception on shutdown
 		bool		EnableUPnP;					// UPnP: Enable forwarded ports on startup
 		bool		DeleteUPnPPorts;			// UPnP: Delete forwarded ports on shutdown
 		DWORD		UPnPRefreshTime;			// UPnP: Refresh time of port mappings (millisecond)
@@ -273,16 +271,8 @@ public:
 
 	struct sCommunity
 	{
-		bool		ChatEnable;					// Is chat enabled with compatible clients?
-		bool		ChatAllNetworks;			// Is chat allowed over other protocols? (ed2k, etc)
-		bool		ChatFilter;					// Filter out chat spam
-		bool		ChatFilterED2K;				// Filter known ed2k spam. (pretty bad- always on)
-		bool		ChatCensor;					// Censor 'bad' words from chat. (Uses adult filter)
-		bool		Timestamp;
 		bool		ServeProfile;
 		bool		ServeFiles;
-		DWORD		AwayMessageIdleTime;		// Time in secs of idle system time before showing away message
-		DWORD		UserPanelSize;				// Width of chat users panel (pixels)
 	} Community;
 
 	struct sDiscovery

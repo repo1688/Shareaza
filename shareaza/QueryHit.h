@@ -40,7 +40,6 @@ public:
 	TRISTATE		m_bBusy;
 	TRISTATE		m_bStable;
 	TRISTATE		m_bMeasured;
-	BOOL			m_bChat;
 	BOOL			m_bBrowseHost;
 	CString			m_sNick;
 public:
@@ -89,7 +88,7 @@ public:
 	void		Resolve();
 	void		ReadEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServer, BOOL bUnicode);
 protected:
-	void		ParseAttributes(const Hashes::Guid& pClientID, CVendorPtr pVendor, BYTE* nFlags, BOOL bChat, BOOL bBrowseHost);
+	void		ParseAttributes(const Hashes::Guid& pClientID, CVendorPtr pVendor, BYTE* nFlags, BOOL bBrowseHost);
 	void		ReadG1Packet(CG1Packet* pPacket);
 	void		ReadGGEP(CG1Packet* pPacket);
 	BOOL		CheckValid() const;

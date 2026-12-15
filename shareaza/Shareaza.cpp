@@ -516,7 +516,6 @@ BOOL CShareazaApp::InitInstance()
 	SplashStep( L"Security Services" );
 		Security.Load();
 		AdultFilter.Load();
-		MessageFilter.Load();
 	SplashStep( L"Query Manager" );
 		QueryHashMaster.Create();
 	SplashStep( L"Host Cache" );

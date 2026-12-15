@@ -34,7 +34,6 @@ CQueryHit::CQueryHit(PROTOCOLID nProtocol, const Hashes::Guid& oSearchID) :
 	m_bBusy			( TRI_UNKNOWN ),
 	m_bStable		( TRI_UNKNOWN ),
 	m_bMeasured		( TRI_UNKNOWN ),
-	m_bChat			( FALSE ),
 	m_bBrowseHost	( FALSE ),
 	m_nGroup		( 0 ),
 	m_nIndex		( 0 ),
@@ -183,14 +182,6 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int* pnHops)
 		while ( nPublicSize-- )
 			pPacket->ReadByte();
 
-		BOOL bChat = FALSE;
-		if ( pVendor && pVendor->m_bChatFlag && Hashes::Guid::byteCount + nXMLSize + 1u <= pPacket->GetRemaining() )
-		{
-			BYTE nPeek = pPacket->PeekByte();
-			if ( nPeek != GGEP_MAGIC )
-				bChat = ( nPeek & G1_QHD_CHAT ) != 0;
-		}
-
 		if ( Hashes::Guid::byteCount + nXMLSize > pPacket->GetRemaining() )
 			nXMLSize = 0;
 
@@ -203,8 +194,6 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int* pnHops)
 				{
 					if ( pGGEP.Find( GGEP_HEADER_BROWSE_HOST ) )
 						bBrowseHost = TRUE;
-					if ( pGGEP.Find( GGEP_HEADER_CHAT ) )
-						bChat = TRUE;
 				}
 				if ( Hashes::Guid::byteCount + nXMLSize > pPacket->GetRemaining() )
 					nXMLSize = 0;
@@ -249,7 +238,7 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int* pnHops)
 		DWORD nIndex = 0;
 		for ( CQueryHit* pHit = pFirstHit ; pHit ; pHit = pHit->m_pNext, nIndex++ )
 		{
-			pHit->ParseAttributes( oClientID, pVendor, nFlags, bChat, bBrowseHost );
+			pHit->ParseAttributes( oClientID, pVendor, nFlags, bBrowseHost );
 
 			pHit->Resolve();
 
@@ -305,7 +294,6 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int* pnHops)
 	BOOL		bPush		= FALSE;
 	BOOL		bStable		= TRUE;
 	BOOL		bBrowseHost	= FALSE;
-	BOOL		bPeerChat	= FALSE;
 	CVendorPtr	pVendor		= VendorCache.m_pNull;
 	bool		bSpam		= false;
 	CString		strNick;
@@ -530,10 +518,6 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int* pnHops)
 				bBrowseHost |= 2;
 				break;
 
-			case G2_PACKET_PEER_CHAT:
-				bPeerChat = TRUE;
-				break;
-
 			case G2_PACKET_PEER_BUSY:
 				bBusy = TRUE;
 				break;
@@ -625,7 +609,6 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int* pnHops)
 		pHit->m_bMeasured	= pHit->m_bStable;
 		pHit->m_nUpSlots	= nGroupState[ pHit->m_nGroup ][2];
 		pHit->m_nUpQueue	= nGroupState[ pHit->m_nGroup ][1];
-		pHit->m_bChat		= bPeerChat;
 		pHit->m_bBrowseHost	= bBrowseHost;
 		pHit->m_sNick		= strNick;
 		pHit->m_bPreview	&= pHit->m_bPush == TRI_FALSE;
@@ -706,7 +689,6 @@ CQueryHit* CQueryHit::FromEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServe
 					AfxThrowMemoryException();
 
 				pHit->m_bBrowseHost = TRUE;
-				pHit->m_bChat = TRUE;
 				pHit->m_pVendor = VendorCache.Lookup( _T("ED2K") );
 				if ( ! pHit->m_pVendor ) pHit->m_pVendor = VendorCache.m_pNull;
 
@@ -742,7 +724,6 @@ CQueryHit* CQueryHit::FromEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServe
 					AfxThrowMemoryException();
 
 				pHit->m_bBrowseHost = TRUE;
-				pHit->m_bChat = TRUE;
 				pHit->m_oED2K = oHash;
 				pHit->m_pVendor = VendorCache.Lookup( _T("ED2K") );
 				if ( ! pHit->m_pVendor ) pHit->m_pVendor = VendorCache.m_pNull;
@@ -889,7 +870,6 @@ CQueryHit* CQueryHit::FromDCPacket(CDCPacket* pPacket)
 	pHit->m_nSize		= nSize;
 	pHit->m_bSize		= TRUE;
 	pHit->m_oTiger		= oTiger;
-	pHit->m_bChat		= TRUE;
 	pHit->m_bBrowseHost	= TRUE;
 	pHit->m_sNick		= UTF8Decode( szNick );
 	pHit->m_nUpSlots	= nTotalSlots;
@@ -1265,11 +1245,10 @@ void CQueryHit::ReadGGEP(CG1Packet* pPacket)
 //////////////////////////////////////////////////////////////////////
 // CQueryHit G1 attributes suffix
 
-void CQueryHit::ParseAttributes(const Hashes::Guid& oClientID, CVendorPtr pVendor, BYTE* nFlags, BOOL bChat, BOOL bBrowseHost)
+void CQueryHit::ParseAttributes(const Hashes::Guid& oClientID, CVendorPtr pVendor, BYTE* nFlags, BOOL bBrowseHost)
 {
 	m_oClientID		= oClientID;
 	m_pVendor		= pVendor ? pVendor : VendorCache.m_pNull;
-	m_bChat			= bChat;
 	m_bBrowseHost	= bBrowseHost;
 
 	// Flags: 'I understand' first byte, 'Yes/No' - second byte
@@ -1898,7 +1877,6 @@ CQueryHit& CQueryHit::operator=(const CQueryHit& pOther)
 	m_bBusy			= pOther.m_bBusy;
 	m_bStable		= pOther.m_bStable;
 	m_bMeasured		= pOther.m_bMeasured;
-	m_bChat			= pOther.m_bChat;
 	m_bBrowseHost	= pOther.m_bBrowseHost;
 	m_sNick			= pOther.m_sNick;
 	m_nGroup		= pOther.m_nGroup;
@@ -1990,7 +1968,6 @@ void CQueryHit::Serialize(CArchive& ar, int nVersion /* MATCHLIST_SER_VERSION */
 		ar << m_bMeasured;
 		ar << m_nUpSlots;
 		ar << m_nUpQueue;
-		ar << m_bChat;
 		ar << m_bBrowseHost;
 
         SerializeOut( ar, m_oSHA1 );
@@ -2047,7 +2024,6 @@ void CQueryHit::Serialize(CArchive& ar, int nVersion /* MATCHLIST_SER_VERSION */
 		ar >> m_bMeasured;
 		ar >> m_nUpSlots;
 		ar >> m_nUpQueue;
-		ar >> m_bChat;
 		ar >> m_bBrowseHost;
 
         SerializeIn( ar, m_oSHA1, nVersion );

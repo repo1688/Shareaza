@@ -147,7 +147,6 @@ bool CVendorCache::IsExtended(LPCTSTR pszCode) const
 // CVendor construciton
 
 CVendor::CVendor() :
-	m_bChatFlag		( false ),
 	m_bBrowseFlag	( false ),
 	m_bExtended		( false )
 {
@@ -156,7 +155,6 @@ CVendor::CVendor() :
 CVendor::CVendor(LPCTSTR pszCode) :
 	m_sCode			( pszCode ),
 	m_sName			( pszCode ),
-	m_bChatFlag		( false ),
 	m_bBrowseFlag	( false ),
 	m_bExtended		( false )
 {
@@ -193,11 +191,7 @@ BOOL CVendor::LoadFrom(const CXMLElement* pXML)
 		{
 			const CString strCap = pKey->GetAttributeValue( _T("name") );
 
-			if ( strCap.CompareNoCase( _T("chatflag") ) == 0 )
-			{
-				m_bChatFlag = true;
-			}
-			else if ( strCap.CompareNoCase( _T("htmlhostbrowse") ) == 0 )
+			if ( strCap.CompareNoCase( _T("htmlhostbrowse") ) == 0 )
 			{
 				m_bBrowseFlag = true;
 			}
