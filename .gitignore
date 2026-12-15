@@ -340,3 +340,5 @@ cmake-build-debug
 
 # Visual Studio cache
 .vs/
+cmake-build-clean-debug
+cmake-build-clean-release

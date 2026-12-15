@@ -1,9 +1,0 @@
-G:/Shareaza/shareaza/Shareaza.h
-G:/Shareaza/shareaza/Resource.h
-G:/Shareaza/shareaza/ComObject.h
-G:/Shareaza/shareaza/Schema.h
-G:/Shareaza/shareaza/SchemaMember.h
-G:/Shareaza/shareaza/DlgHitColumns.h
-G:/Shareaza/shareaza/DlgSkinDialog.h
-G:/Shareaza/shareaza/CtrlSchemaCombo.h
-G:/Shareaza/shareaza/CoolMenu.h

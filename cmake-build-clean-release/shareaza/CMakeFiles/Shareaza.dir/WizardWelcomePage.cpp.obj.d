@@ -1,9 +1,0 @@
-G:/Shareaza/shareaza/Shareaza.h
-G:/Shareaza/shareaza/Resource.h
-G:/Shareaza/shareaza/ComObject.h
-G:/Shareaza/shareaza/WizardSheet.h
-G:/Shareaza/shareaza/PagePropertyAdv.h
-G:/Shareaza/shareaza/SkinWindow.h
-G:/Shareaza/shareaza/WizardWelcomePage.h
-G:/Shareaza/shareaza/Skin.h
-G:/Shareaza/shareaza/CoolMenu.h
