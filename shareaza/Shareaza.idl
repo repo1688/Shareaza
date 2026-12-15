@@ -148,43 +148,6 @@ library Shareaza
 	};
 
 	//
-	// General Plugin Support
-	//
-
-	[ uuid(D1B5D3A4-B890-470a-A3FF-9700F3C2A063), oleautomation ]
-	interface IGeneralPlugin : IUnknown
-	{
-		HRESULT SetApplication( [in] IApplication* pApplication );
-		HRESULT QueryCapabilities( [out] DWORD* pnCaps );
-		HRESULT Configure();
-		HRESULT OnSkinChanged();
-	};
-
-	//
-	// Command Plugin
-	//
-
-	[ uuid(CB25DAED-D745-45db-994E-32639D2888A9), oleautomation ]
-	interface ICommandPlugin : IUnknown
-	{
-		HRESULT RegisterCommands();
-		HRESULT InsertCommands();
-		HRESULT OnUpdate( [in] UINT nCommandID, [in,out] TRISTATE* pbVisible, [in,out] TRISTATE* pbEnabled, [in,out] TRISTATE* pbChecked );
-		HRESULT OnCommand( [in] UINT nCommandID );
-	};
-
-	//
-	// Execute Plugin
-	//
-
-	[ uuid(8E878640-37B5-44a3-A37C-FC3BF1CCF6B6), oleautomation ]
-	interface IExecutePlugin : IUnknown
-	{
-		HRESULT OnExecute( [in] BSTR sFilePath );
-		HRESULT OnEnqueue( [in] BSTR sFilePath );
-	};
-
-	//
 	// Window Plugin
 	//
 
@@ -213,84 +176,6 @@ library Shareaza
 		HRESULT OnMessage( [in] UINT nMessage, [in] WPARAM wParam, [in] LPARAM lParam, [out] LRESULT* plResult );
 		HRESULT OnUpdate( [in] UINT nCommandID, [in,out] TRISTATE* pbVisible, [in,out] TRISTATE* pbEnabled, [in,out] TRISTATE* pbChecked );
 		HRESULT OnCommand( [in] UINT nCommandID );
-	};
-
-	//
-	// LibraryBuilder Plugin
-	//
-
-	[
-		object,
-		uuid(32496CEA-3B51-4f2f-9CE7-73D6AC942C34),
-		oleautomation
-	]
-	interface ILibraryBuilderPlugin : IUnknown
-	{
-		// Extract metadata from file and return:
-		//	S_x - Use metadata returned in second parameter;
-		//	E_UNEXPECTED - Mark file as corrupted;
-		//	E_x - Other errors.
-		HRESULT Process( [in] BSTR sFile, [in] ISXMLElement* pXML );
-	};
-
-	//
-	// ImageService Plugin
-	//
-
-	typedef struct
-	{
-		int cbSize;
-		int nFlags;
-		int nWidth;
-		int nHeight;
-		int nComponents;
-		int nQuality;
-	} IMAGESERVICEDATA;
-
-	typedef enum
-	{
-		IMAGESERVICE_SCANONLY		= 0x01,
-		IMAGESERVICE_PARTIAL_IN		= 0x02,
-		IMAGESERVICE_PARTIAL_OUT	= 0x04
-	} IMAGESERVICEFLAGS;
-
-	[ uuid(AB0A7BF2-94C0-4daa-8256-2BB6C3648050), oleautomation ]
-	interface IImageServicePlugin : IUnknown
-	{
-		HRESULT LoadFromFile( [in] BSTR sFile, [in,out] IMAGESERVICEDATA* pParams, [out] SAFEARRAY(BYTE)* ppImage );
-		HRESULT LoadFromMemory( [in] BSTR sType, [in] SAFEARRAY(BYTE) pMemory, [in,out] IMAGESERVICEDATA* pParams, [out] SAFEARRAY(BYTE)* ppImage );
-		HRESULT SaveToFile( [in] BSTR sFile, [in,out] IMAGESERVICEDATA* pParams, [in] SAFEARRAY(BYTE) pImage);
-		HRESULT SaveToMemory( [in] BSTR sType, [out] SAFEARRAY(BYTE)* ppMemory, [in,out] IMAGESERVICEDATA* pParams, [in] SAFEARRAY(BYTE) pImage);
-	};
-
-	//
-	// DownloadPreview Plugin
-	//
-
-	[ uuid(52A97CBD-2B99-45e8-B6F9-41E9CD583960), oleautomation ]
-	interface IDownloadPreviewSite : IUnknown
-	{
-		HRESULT GetSuggestedFilename( [out,retval] BSTR* psFile );
-		HRESULT GetAvailableRanges( [out,retval] SAFEARRAY(DWORD)* pArray );
-		HRESULT SetProgressRange( [in] DWORD nRange );
-		HRESULT SetProgressPosition( [in] DWORD nPosition );
-		HRESULT SetProgressMessage( [in] BSTR sMessage );
-		HRESULT QueueDeleteFile( [in] BSTR sTempFile );
-		HRESULT ExecuteFile( [in] BSTR sFile );
-	};
-
-	[ uuid(1182FCD9-9F14-4e4a-BD05-432422B5BFAF), oleautomation ]
-	interface IDownloadPreviewPlugin : IUnknown
-	{
-		HRESULT SetSite( [in] IDownloadPreviewSite* pSite );
-		[ helpstring("deprecated") ] HRESULT Preview( [in] HANDLE hFile, [in] BSTR sTarget );
-		HRESULT Cancel();
-	};
-
-	[ uuid(7682913F-2AE7-44d6-852A-1AB1B913818C), oleautomation ]
-	interface IDownloadPreviewPlugin2 : IDownloadPreviewPlugin
-	{
-		HRESULT Preview2( [in] BSTR sSource, [in] BSTR sTarget );
 	};
 
 	//
@@ -418,8 +303,6 @@ library Shareaza
 		[id(20),propget] HRESULT UserInterface( [out,retval] IUserInterface** ppUserInterface );
 		[id(21),propget] HRESULT Library( [out,retval] ILibrary** ppLibrary );
 		[id(22),propget] HRESULT Settings( [out,retval] ISettings** ppSettings );
-
-		[id(23),propget] HRESULT ImageService( [out,retval] IImageServicePlugin** ppImageService );
 
 		[id(40),propget] HRESULT SmartAgent( [out,retval] BSTR* psSmartAgent );
 		[id(41)] HRESULT Message( [in] WORD nType, [in] BSTR bsMessage );
@@ -665,18 +548,6 @@ library Shareaza
 		[id(35)] HRESULT Move( [in] BSTR sNewPath );
 
 		[id(36)] HRESULT MergeMetadata( [in] ISXMLElement* pXML, [in] VARIANT_BOOL bOverwrite, [out,retval] VARIANT_BOOL* pbValue );
-	};
-
-	//
-	// Library Plugin
-	//
-
-	[ uuid(8065EF37-F0EA-4898-BBBD-D37798DE83CC), oleautomation ]
-	interface ILibraryPlugin : IUnknown
-	{
-		// Shareaza got new library file (return S_OK to cancel event route)
-		HRESULT OnNewFile(
-			[in] ILibraryFile* pFile );		// Library file
 	};
 
 	//

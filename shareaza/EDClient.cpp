@@ -19,7 +19,6 @@
 #include "DownloadSource.h"
 #include "DownloadTransferED2K.h"
 #include "UploadTransferED2K.h"
-#include "ImageFile.h"
 
 #include "VendorCache.h"
 #include "QueryHit.h"
@@ -55,7 +54,6 @@ CEDClient::CEDClient()
 ,	m_bEmPeerCache			( FALSE )
 ,	m_bEmBrowse				( FALSE )
 ,	m_bEmMultiPacket		( FALSE )
-,	m_bEmPreview			( FALSE )
 
 ,	m_bEmSupportsCaptcha	( FALSE )
 ,	m_bEmSupportsSourceEx2	( FALSE )
@@ -254,7 +252,6 @@ void CEDClient::CopyCapabilities(CEDClient* pClient)
 	if ( ! m_bEmPeerCache )		m_bEmPeerCache = pClient->m_bEmPeerCache;
 	if ( ! m_bEmBrowse )		m_bEmBrowse = pClient->m_bEmBrowse;
 	if ( ! m_bEmMultiPacket )	m_bEmMultiPacket = pClient->m_bEmMultiPacket;
-	if ( ! m_bEmPreview )		m_bEmPreview = pClient->m_bEmPreview;
 
 	if ( ! m_bEmSupportsCaptcha )	m_bEmSupportsCaptcha = pClient->m_bEmSupportsCaptcha;
 	if ( ! m_bEmSupportsSourceEx2 )	m_bEmSupportsSourceEx2 = pClient->m_bEmSupportsSourceEx2;
@@ -666,10 +663,6 @@ BOOL CEDClient::OnPacket(CEDPacket* pPacket)
 			return OnSourceRequest( pPacket );
 		case ED2K_C2C_ANSWERSOURCES:
 			return OnSourceAnswer( pPacket );
-		case ED2K_C2C_REQUESTPREVIEW:
-			return OnRequestPreview( pPacket );
-		case ED2K_C2C_PREVIEWANWSER:
-			return OnPreviewAnswer( pPacket );
 
 
 		// Extented Upload (64Bit LargeFile support)
@@ -776,8 +769,7 @@ void CEDClient::SendHello(BYTE nType)
 					 ( ED2K_VERSION_SECUREID << 16 ) |				// Secure ID
 					 ( ED2K_VERSION_SOURCEEXCHANGE << 12 ) |		// Source exchange
 					 ( nExtendedRequests << 8 ) |					// Extended requests
-					 ( ED2K_VERSION_COMMENTS << 4 ) |				// Comments
-					 ( Settings.Uploads.SharePreviews ? 1 : 0 ) );	// Preview
+					 ( ED2K_VERSION_COMMENTS << 4 ) );				// Comments
 	CEDTag( ED2K_CT_FEATUREVERSIONS, nOpt1 ).Write( pPacket );
 
 	// 5 - Feature Versions 2
@@ -868,11 +860,6 @@ BOOL CEDClient::OnHello(CEDPacket* pPacket)
 				m_bEmPeerCache	= (pTag.m_nValue >> 3 ) & 0x01;
 				m_bEmBrowse		= ! ( ( pTag.m_nValue >> 2 ) & 0x01 );
 				m_bEmMultiPacket= (pTag.m_nValue >> 1 ) & 0x01;
-				m_bEmPreview	= (pTag.m_nValue) & 0x01;
-				if ( GetSource() && GetSource()->m_bClientExtended )
-					;
-				else
-					m_bEmPreview = m_bEmPreview && m_bEmBrowse;
 			}
 			break;
 		case ED2K_CT_SOFTWAREVERSION:
@@ -1096,14 +1083,6 @@ BOOL CEDClient::OnEmuleInfo(CEDPacket* pPacket)
 	DetermineUserAgent();
 
 	return TRUE;
-}
-
-void CEDClient::SendPreviewRequest(CDownload* pDownload)
-{
-	CEDPacket* pPacket = CEDPacket::New( ED2K_C2C_REQUESTPREVIEW, ED2K_PROTOCOL_EMULE );
-	pPacket->Write( pDownload->m_oED2K );
-
-	Send( pPacket );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1774,170 +1753,6 @@ BOOL CEDClient::OnAskSharedDirsDenied(CEDPacket* /*pPacket*/)
 	if ( CHostBrowser* pBrowser = GetBrowser() )
 	{
 		pBrowser->Stop();
-	}
-
-	return TRUE;
-}
-
-//////////////////////////////////////////////////////////////////////
-// CEDClient file preview request
-
-BOOL CEDClient::OnRequestPreview(CEDPacket* pPacket)
-{
-	if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount )
-	{
-		theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_BAD_PACKET, (LPCTSTR)m_sAddress, pPacket->m_nType );
-		return TRUE;
-	}
-
-	if ( Security.IsDenied( &m_pHost.sin_addr ) )
-	{
-		theApp.Message( MSG_ERROR, IDS_SECURITY_DENIED, (LPCTSTR)m_sAddress);
-		return TRUE;
-	}
-
-	if ( Security.IsClientBanned( m_sUserAgent ) )
-	{
-		CString sComment;
-		sComment.Format( IDS_SECURITY_BANNED_USERAGENT, (LPCTSTR)m_sAddress, (LPCTSTR)m_sUserAgent );
-		Security.Ban( &m_pHost.sin_addr, ban2Hours, FALSE, sComment );
-		theApp.Message( MSG_ERROR, IDS_SECURITY_BANNED_USERAGENT, (LPCTSTR)m_sAddress, (LPCTSTR)m_sUserAgent );
-		return TRUE;
-	}
-
-	Hashes::Ed2kHash oHash;
-	pPacket->Read( oHash );
-
-	CSingleLock oLock( &Library.m_pSection );
-	if ( ! oLock.Lock( 1000 ) )
-		return TRUE;
-
-	CLibraryFile* pFile = LibraryMaps.LookupFileByED2K( oHash, TRUE, TRUE );
-
-	// We own this file and previews are enabled
-	if ( pFile && Settings.Uploads.SharePreviews )
-	{
-		if ( Network.IsConnected() && ( Settings.eDonkey.EnableToday || !Settings.Connection.RequireForTransfers ) )
-		{
-			CEDPacket* pReply = CEDPacket::New( ED2K_C2C_PREVIEWANWSER, ED2K_PROTOCOL_EMULE );
-			pReply->Write( oHash );
-
-			CImageFile pImage;
-			if ( Settings.Uploads.DynamicPreviews &&
-				pImage.LoadFromFile( pFile->GetPath(), FALSE, TRUE ) &&
-				pImage.EnsureRGB() &&
-				pImage.FitTo( THUMB_STORE_SIZE, THUMB_STORE_SIZE ) )
-			{
-				theApp.Message( MSG_INFO, IDS_UPLOAD_PREVIEW_DYNAMIC, (LPCTSTR)pFile->m_sName, (LPCTSTR)m_sAddress );
-			}
-			else
-			{
-				theApp.Message( MSG_ERROR, IDS_UPLOAD_PREVIEW_EMPTY, (LPCTSTR)m_sAddress, (LPCTSTR)pFile->m_sName );
-				Send( pReply ); // Not an image packet
-				return TRUE;
-			}
-
-			BYTE* pBuffer = NULL;
-			DWORD nImageSize = 0;
-			const int nFrames = 1;
-
-			if ( ! pImage.SaveToMemory( _T(".png"), Settings.Uploads.PreviewQuality,
-				 &pBuffer, &nImageSize ) )
-			{
-				theApp.Message( MSG_ERROR, IDS_UPLOAD_PREVIEW_EMPTY, (LPCTSTR)m_sAddress, (LPCTSTR)pFile->m_sName );
-				Send( pReply );
-				return TRUE; // Not an image packet
-			}
-
-			pReply->Write( (LPCVOID)&nFrames, 1 );	// We send only 1 frame
-			pReply->WriteLongLE( nImageSize );
-			pReply->Write( (LPCVOID)pBuffer, nImageSize );
-			delete [] pBuffer;
-
-			// Send reply
-			Send( pReply );
-			theApp.Message( MSG_NOTICE, IDS_UPLOAD_PREVIEW_SEND, (LPCTSTR)pFile->m_sName,
-				(LPCTSTR)m_sAddress );
-		}
-		else
-			return TRUE;
-	}
-
-	return TRUE;
-}
-
-//////////////////////////////////////////////////////////////////////
-// CEDClient file preview answer
-
-BOOL CEDClient::OnPreviewAnswer(CEDPacket* pPacket)
-{
-	if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount )
-	{
-		theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_BAD_PACKET, (LPCTSTR)m_sAddress, pPacket->m_nType );
-		// We don't do if that was the answer to our request; just leave.
-		return TRUE;
-	}
-
-	Hashes::Ed2kHash oHash;
-	pPacket->Read( oHash );
-	CDownload* pDownload = NULL;
-
-	if ( pPacket->GetRemaining() > 1 + 4 ) // The file has preview
-	{
-		// Check only downloads. Previews become unneeded when the download is completed.
-		if ( ( pDownload = Downloads.FindByED2K( oHash ) ) != NULL )
-		{
-			int nFrames = 0;
-			pPacket->Read( (void*)&nFrames, 1 );
-			if ( nFrames > 0 )
-			{
-				for ( int nFrame = 0 ; nFrame < nFrames ; nFrame++ )
-				{
-					DWORD nFrameSize = pPacket->ReadLongLE();
-					if ( pPacket->GetRemaining() < static_cast<int>( nFrameSize ) )
-					{
-						theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_BAD_PACKET,
-							(LPCTSTR)m_sAddress, pPacket->m_nType );
-
-						return TRUE;
-					}
-					else
-					{
-						CFile pFile;
-						CString strPath = pDownload->m_sPath + L".png";
-						if ( pFile.Open( strPath, CFile::modeCreate|CFile::modeWrite ) )
-						{
-							BYTE szByte = 0;
-
-							// Write only the first frame
-							for ( DWORD nByte = 0 ; nByte < nFrameSize ; nByte++ )
-							{
-								szByte = pPacket->ReadByte();
-								pFile.Write( &szByte, 1 );
-							}
-							pFile.Close();
-
-							// Make it hidden, so the files won't be shared
-							SetFileAttributes( (LPCTSTR)strPath, FILE_ATTRIBUTE_HIDDEN|FILE_ATTRIBUTE_SYSTEM );
-							break;
-						}
-					}
-				}
-			}
-		}
-		else
-		{
-			CSingleLock oLock( &Library.m_pSection );
-			if ( oLock.Lock( 1000 ) )
-			{
-				CLibraryFile* pFile = LibraryMaps.LookupFileByED2K( oHash );
-				if ( pFile == NULL )
-				{
-					// Someone tried to spam us with ads
-					Security.Ban( &m_pHost.sin_addr, banWeek, FALSE );
-				}
-			}
-		}
 	}
 
 	return TRUE;

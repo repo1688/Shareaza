@@ -23,7 +23,6 @@
 #define IDR_XSL_ShareazaFileListStyle   352
 #define IDS_MULTIPLE                    7003
 #define IDS_SYSTEM_MESSAGE              8004
-#define IDS_SEARCH_DETAILS_PREVIEW_FAILED 8105
 #define IDS_LIBPANEL_RECENT_ADDITIONS   8294
 #define IDS_TIP_PARTIAL                 8309
 #define IDS_TIP_QUEUE                   8310
@@ -186,10 +185,6 @@
 #define IDS_UPLOAD_TIGER_SEND           16349
 #define IDS_UPLOAD_METADATA_SEND        16350
 #define IDS_UPLOAD_BUSY_HOST            16351
-#define IDS_UPLOAD_PREVIEW_SEND         16352
-#define IDS_UPLOAD_PREVIEW_BUSY         16353
-#define IDS_UPLOAD_PREVIEW_EMPTY        16354
-#define IDS_UPLOAD_PREVIEW_DYNAMIC      16355
 #define IDS_UPLOAD_FILE                 16357
 #define IDS_UPLOAD_QUEUE_DROP           16358
 #define IDS_UPLOAD_QUEUE_TIMEOUT        16359

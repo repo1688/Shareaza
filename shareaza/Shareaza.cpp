@@ -16,7 +16,6 @@
 #include "LibraryBuilder.h"
 #include "Neighbours.h"
 #include "Network.h"
-#include "Plugins.h"
 #include "QueryHashMaster.h"
 #include "QuerySearch.h"
 #include "Registry.h"
@@ -418,19 +417,6 @@ BOOL CShareazaApp::InitInstance()
 	if ( ! ParseCommandLine() )
 		return FALSE;
 
-	// Test and re-register plugins
-	CComPtr< IUnknown > pTest( Plugins.GetPlugin( _T("ImageService"), _T(".png") ) );
-	if ( Settings.Live.FirstRun || ! pTest )
-	{
-		pTest.Release();
-		Plugins.Register( Settings.General.Path );
-		pTest.Attach( Plugins.GetPlugin( _T( "ImageService" ), _T( ".png" ) ) );
-		if ( ! pTest )
-		{
-			Plugins.Register( m_strBinaryPath.Left( m_strBinaryPath.ReverseFind( _T('\\') ) ) );
-		}
-	}
-
 	Register();					// Re-register Shareaza Type Library
 	LoadStdProfileSettings();	// Load MRU file list and last preview state.
 	EnableShellOpen();			// Enable open data files when user double-click the files from within the Windows File Manager.
@@ -602,7 +588,6 @@ int CShareazaApp::ExitInstance()
 		SplashStep();
 	}
 
-	Plugins.Clear();
 	SchemaCache.Clear();
 
 	if ( m_pMainWnd != NULL )

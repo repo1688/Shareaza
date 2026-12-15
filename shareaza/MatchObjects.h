@@ -1,7 +1,8 @@
 #pragma once
 
-#define MATCHLIST_SER_VERSION	17
+#define MATCHLIST_SER_VERSION	18
 // History:
+// 18 - Removed preview fields from CQueryHit and CMatchFile
 // 15 - added CQueryHit::m_sNick for DC++ hits (ryo-oh-ki)
 // 16 - added CQueryHit::m_pAddressIPv6 (ivan386)
 // 17 - added CMatchList::m_bFilterComments and CMatchList::m_bFilterPartial (ivan386)
@@ -154,7 +155,6 @@ public:
 	TRISTATE	m_bBusy;
 	TRISTATE	m_bPush;
 	TRISTATE	m_bStable;
-	BOOL		m_bPreview;
 	DWORD		m_nSpeed;
 	CString		m_sSpeed;
 	int			m_nRating;				// Total value of all ratings
@@ -171,8 +171,6 @@ public:
 	int			m_nShellIndex;
 	CString*	m_pColumns;
 	int			m_nColumns;
-	BYTE*		m_pPreview;
-	DWORD		m_nPreview;
 	CTime		m_pTime;				// Found time
 
 	BOOL		Add(CQueryHit* pHit, BOOL bForce = FALSE);
@@ -280,7 +278,6 @@ public:
 	// Output some data
 	void		AddHitsToXML(CXMLElement* pXML) const;
 	CSchemaPtr	AddHitsToMetadata(CMetaList& oMetadata) const;
-	BOOL		AddHitsToPreviewURLs(CList < CString > & oPreviewURLs) const;
 
 	void		SanityCheck();
 

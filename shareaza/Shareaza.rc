@@ -425,13 +425,6 @@ BEGIN
 END
 
 
-STRINGTABLE 
-BEGIN
-    IDS_SEARCH_DETAILS_PREVIEW_FAILED 
-                            "Unable to download preview content from ""%s""."
-END
-
-
 
 
 
@@ -712,12 +705,6 @@ END
 
 STRINGTABLE 
 BEGIN
-    IDS_UPLOAD_PREVIEW_SEND "Uploading a preview of ""%s"" to %s."
-    IDS_UPLOAD_PREVIEW_BUSY "Refusing to upload a preview of ""%s"" to %s, too many preview connections."
-    IDS_UPLOAD_PREVIEW_EMPTY 
-                            "Upload host %s requested a preview of ""%s"", but no preview is available."
-    IDS_UPLOAD_PREVIEW_DYNAMIC 
-                            "Scheduling a dynamic preview of ""%s"" for upload to %s."
     IDS_UPLOAD_FILE         "Uploading file ""%s"" to host %s..."
     IDS_UPLOAD_QUEUE_DROP   "Upload connection to %s was lost, preserving queue position."
     IDS_UPLOAD_QUEUE_TIMEOUT 

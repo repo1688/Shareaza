@@ -25,7 +25,6 @@
 #include "Download.h"
 
 #include "LocalSearch.h"
-#include "ImageFile.h"
 #include "Neighbours.h"
 #include "Neighbour.h"
 #include "G2Packet.h"
@@ -391,19 +390,6 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 			Remove( FALSE );
 			return FALSE;
 		}
-	}
-	else if ( ::StartsWith( m_sRequest, _PT("/gnutella/preview/v1?urn:") ) && Settings.Uploads.SharePreviews )
-	{
-		LPCTSTR pszURN = (LPCTSTR)m_sRequest + 21;
-
-		CSingleLock oLock( &Library.m_pSection );
-		if ( oLock.Lock( 1000 ) )
-		{
-			if ( CLibraryFile* pShared = LibraryMaps.LookupFileByURN( pszURN, TRUE, TRUE ) )
-				return RequestPreview( pShared, oLock );
-		}
-		else
-			bBusy = TRUE;
 	}
 	else if ( ::StartsWith( m_sRequest, _PT("/gnutella/metadata/v1?urn:") ) && Settings.Uploads.ShareMetadata )
 	{
@@ -1282,7 +1268,6 @@ BOOL CUploadTransferHTTP::OnRun()
 	case upsBrowse:
 	case upsTigerTree:
 	case upsMetadata:
-	case upsPreview:
 	case upsPreQueue:
 		if ( tNow - m_mOutput.tLast > Settings.Connection.TimeoutTraffic )
 		{
@@ -1559,110 +1544,6 @@ BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int
 		SendResponse( IDR_HTML_BADRANGE, TRUE );
 		theApp.Message( MSG_ERROR, IDS_UPLOAD_BAD_RANGE, (LPCTSTR)m_sAddress, (LPCTSTR)m_sName );
 	}
-
-	return TRUE;
-}
-
-//////////////////////////////////////////////////////////////////////
-// CUploadTransferHTTP request preview
-
-BOOL CUploadTransferHTTP::RequestPreview(CLibraryFile* pFile, CSingleLock& oLibraryLock)
-{
-	ASSERT( pFile != NULL );
-
-	m_sName		= pFile->m_sName;
-	m_sPath		= pFile->GetPath();
-	m_oSHA1		= pFile->m_oSHA1;
-	m_oTiger	= pFile->m_oTiger;
-	m_oED2K		= pFile->m_oED2K;
-	m_oBTH		= pFile->m_oBTH;
-	m_oMD5		= pFile->m_oMD5;
-
-	oLibraryLock.Unlock();
-
-	DWORD nExisting = static_cast< DWORD >( Uploads.GetCount( this, upsPreview ) );
-
-	if ( nExisting >= Settings.Uploads.PreviewTransfers )
-	{
-		theApp.Message( MSG_ERROR, IDS_UPLOAD_PREVIEW_BUSY, (LPCTSTR)m_sName, (LPCTSTR)m_sAddress );
-		SendResponse( IDR_HTML_BUSY );
-		return TRUE;
-	}
-
-	CImageFile pImage;
-	if ( Settings.Uploads.DynamicPreviews &&
-		pImage.LoadFromFile( m_sPath, FALSE, TRUE ) &&
-		pImage.EnsureRGB() &&
-		pImage.FitTo( THUMB_STORE_SIZE, THUMB_STORE_SIZE ) )
-	{
-		theApp.Message( MSG_INFO, IDS_UPLOAD_PREVIEW_DYNAMIC, (LPCTSTR)m_sName, (LPCTSTR)m_sAddress );
-	}
-	else
-	{
-		theApp.Message( MSG_ERROR, IDS_UPLOAD_PREVIEW_EMPTY, (LPCTSTR)m_sAddress, (LPCTSTR)m_sName );
-		SendResponse( IDR_HTML_FILENOTFOUND );
-		return TRUE;
-	}
-
-	BYTE* pBuffer = NULL;
-	DWORD nLength = 0;
-
-	int nQuality = Settings.Uploads.PreviewQuality;
-
-	if ( LPCTSTR pszQuality = _tcsistr( m_sRequest, _T("&quality=") ) )
-	{
-		_stscanf( pszQuality + 9, _T("%i"), &nQuality );
-		nQuality = max( 1, min( 100, nQuality ) );
-	}
-
-	if ( ! pImage.SaveToMemory( _T(".jpg"), nQuality, &pBuffer, &nLength ) )
-	{
-		theApp.Message( MSG_ERROR, IDS_UPLOAD_PREVIEW_EMPTY, (LPCTSTR)m_sAddress, (LPCTSTR)m_sName );
-		SendResponse( IDR_HTML_FILENOTFOUND );
-		return TRUE;
-	}
-
-	Write( _P("HTTP/1.1 200 OK\r\n") );
-	SendDefaultHeaders();
-
-	CString strHeader;
-
-	if ( m_oSHA1 )
-	{
-		strHeader.Format( _T("X-Previewed-URN: %s\r\n"),
-			(LPCTSTR)m_oSHA1.toUrn() );
-	}
-	else if ( m_oTiger )
-	{
-		strHeader.Format( _T("X-Previewed-URN: %s\r\n"),
-			(LPCTSTR)m_oTiger.toUrn() );
-	}
-	else if ( m_oED2K )
-	{
-		strHeader.Format( _T("X-Previewed-URN: %s\r\n"),
-            (LPCTSTR)m_oED2K.toUrn() );
-	}
-
-	Write( strHeader );
-
-	Write( _P("Content-Type: image/jpeg\r\n") );
-
-	strHeader.Format( _T("Content-Length: %lu\r\n\r\n"), nLength );
-	Write( strHeader );
-
-	LogOutgoing();
-
-	if ( ! m_bHead )
-	{
-		Write( pBuffer, nLength );
-	}
-
-	delete [] pBuffer;
-
-	StartSending( upsPreview );
-
-	theApp.Message( MSG_NOTICE, IDS_UPLOAD_PREVIEW_SEND, (LPCTSTR)m_sName,
-		(LPCTSTR)m_sAddress );
 
 	return TRUE;
 }

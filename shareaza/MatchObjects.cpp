@@ -1216,7 +1216,6 @@ CMatchFile::CMatchFile(CMatchList* pList, CQueryHit* pHit) :
 	m_bBusy			( TRI_UNKNOWN ),
 	m_bPush			( TRI_UNKNOWN ),
 	m_bStable		( TRI_UNKNOWN ),
-	m_bPreview		( FALSE ),
 	m_nSpeed		( 0 ),
 	m_nRating		( 0 ),
 	m_nRated		( 0 ),
@@ -1233,8 +1232,6 @@ CMatchFile::CMatchFile(CMatchList* pList, CQueryHit* pHit) :
 	m_nShellIndex	( -1 ),
 	m_pColumns		( NULL ),
 	m_nColumns		( 0 ),
-	m_pPreview		( NULL ),
-	m_nPreview		( 0 ),
 	m_pTime			( CTime::GetCurrentTime() )
 {
 	// TODO: Change to SIZE_UNKNOWN without the size
@@ -1383,7 +1380,6 @@ CMatchFile::~CMatchFile()
 			m_pList->m_pSelectedFiles.RemoveAt( pos );
 
 	delete [] m_pColumns;
-	delete [] m_pPreview;
 }
 
 void CMatchFile::RefreshStatus()
@@ -1612,7 +1608,6 @@ DWORD CMatchFile::Filter()
 	m_bBusy			= TRI_UNKNOWN;
 	m_bPush			= TRI_UNKNOWN;
 	m_bStable		= TRI_UNKNOWN;
-	m_bPreview		= FALSE;
 	m_bDRM			= FALSE;
 	m_bSuspicious	= FALSE;
 	m_bCollection	= FALSE;
@@ -1659,8 +1654,6 @@ void CMatchFile::Added(CQueryHit* pHit)
 			m_bStable = TRI_TRUE;
 		else if ( pHit->m_bStable == TRI_FALSE && m_bStable == TRI_UNKNOWN )
 			m_bStable = TRI_FALSE;
-
-		m_bPreview |= pHit->m_bPreview;
 	}
 
 	m_bCollection	|= ( pHit->m_bCollection && ! pHit->m_bBogus );
@@ -1950,10 +1943,6 @@ void CMatchFile::Serialize(CArchive& ar, int nVersion /* MATCHLIST_SER_VERSION *
 		ar << m_bDownload;
 		ar << m_bOneValid;
 
-		if ( m_pPreview == NULL ) m_nPreview = 0;
-		ar.WriteCount( m_nPreview );
-		if ( m_nPreview > 0 ) ar.Write( m_pPreview, m_nPreview );
-
 		ar.WriteCount( m_nTotal );
 		CArray< CQueryHit* > pHits;
 
@@ -2004,12 +1993,6 @@ void CMatchFile::Serialize(CArchive& ar, int nVersion /* MATCHLIST_SER_VERSION *
 		ar >> m_bExisting;
 		ar >> m_bDownload;
 		ar >> m_bOneValid;
-
-		if ( ( m_nPreview = static_cast< DWORD >( ar.ReadCount() ) ) != 0 )
-		{
-			m_pPreview = new BYTE[ m_nPreview ];
-			ReadArchive( ar, m_pPreview, m_nPreview );
-		}
 
 		m_nTotal = static_cast< DWORD >( ar.ReadCount() );
 
@@ -2114,38 +2097,6 @@ CSchemaPtr CMatchFile::AddHitsToMetadata(CMetaList& oMetadata) const
 		}
 	}
 	return pSchema;
-}
-
-BOOL CMatchFile::AddHitsToPreviewURLs(CList<CString>& oPreviewURLs) const
-{
-	BOOL bCanPreview = FALSE;
-	for ( CQueryHit* pHit = m_pHits ; pHit ; pHit = pHit->m_pNext )
-	{
-		if ( pHit->m_oSHA1 && pHit->m_bPush == TRI_FALSE )
-		{
-			if ( pHit->m_bPreview )
-			{
-				oPreviewURLs.AddTail( pHit->m_sPreview );
-				bCanPreview = TRUE;
-			}
-#ifdef _DEBUG
-			else if (	_tcsistr( pHit->m_sName, _T(".mpg") ) ||
-						_tcsistr( pHit->m_sName, _T(".mpeg") ) ||
-						_tcsistr( pHit->m_sName, _T(".avi") ) ||
-						_tcsistr( pHit->m_sName, _T(".jpg") ) ||
-						_tcsistr( pHit->m_sName, _T(".jpeg") ) )
-			{
-				CString strURL;
-				strURL.Format( _T("http://%s:%i/gnutella/preview/v1?%s"),
-					(LPCTSTR)CString( inet_ntoa( pHit->m_pAddress ) ), pHit->m_nPort,
-					(LPCTSTR)pHit->m_oSHA1.toUrn() );
-				oPreviewURLs.AddTail( strURL );
-				bCanPreview = TRUE;
-			}
-#endif
-		}
-	}
-	return bCanPreview;
 }
 
 void CMatchFile::SetBogus( BOOL bBogus )

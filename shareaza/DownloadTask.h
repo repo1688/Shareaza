@@ -4,7 +4,6 @@
 #include "ThreadImpl.h"
 
 class CDownload;
-class CHttpRequest;
 
 
 enum dtask
@@ -12,7 +11,6 @@ enum dtask
 	dtaskNone = 0,			// No task
 	dtaskAllocate,			// Allocating...
 	dtaskCopy,				// Moving...
-	dtaskPreviewRequest,	// Previewing...
 	dtaskMergeFile			// Merging...
 };
 
@@ -25,22 +23,18 @@ public:
 
 	void				Allocate();
 	void				Copy();
-	void				PreviewRequest(LPCTSTR szURL);
 	void				MergeFile(CList< CString >* pFiles, BOOL bValidation, const Fragments::List* pGaps);
 
 	bool				HasSucceeded() const;
 	void				Abort();
 	DWORD				GetFileError() const;
 	dtask				GetTaskType() const;
-	CString				GetRequest() const;
 	// Get progress of current operation (0..100%)
 	float				GetProgress() const;
-	CBuffer*			IsPreviewAnswerValid(const Hashes::Sha1Hash& oRequestedSHA1) const;
 
 private:
 	CDownload*			m_pDownload;
 	dtask				m_nTask;
-	CAutoPtr< CHttpRequest > m_pRequest;
 	bool				m_bSuccess;
 	CString				m_sDestination;
 	DWORD				m_nFileError;
@@ -59,7 +53,6 @@ private:
 
 	void				RunAllocate();
 	void				RunCopy();
-	void				RunPreviewRequest();
 	void				RunMerge();
 	void				OnRun();
 };

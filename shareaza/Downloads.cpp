@@ -1174,8 +1174,6 @@ void CDownloads::Load()
 
 	CSingleLock pLock( &Transfers.m_pSection, TRUE );
 
-	PurgePreviews();
-
 	DownloadGroups.CreateDefault();
 	LoadFromCompoundFiles();
 
@@ -1369,23 +1367,3 @@ void CDownloads::SerializeCompound(CArchive& ar)
 	}
 }
 
-//////////////////////////////////////////////////////////////////////
-// CDownloads left over file purge operations
-
-void CDownloads::PurgePreviews()
-{
-	WIN32_FIND_DATA pFind = {};
-	HANDLE hSearch = FindFirstFile( CString( _T("\\\\?\\") ) + Settings.Downloads.IncompletePath + _T("\\Preview of *.*"), &pFind );
-	if ( hSearch == INVALID_HANDLE_VALUE ) return;
-
-	do
-	{
-		if ( _tcsnicmp( pFind.cFileName, _T("Preview of "), 11 ) == 0 )
-		{
-			DeleteFileEx( Settings.Downloads.IncompletePath + _T('\\') + pFind.cFileName, FALSE, FALSE, TRUE );
-		}
-	}
-	while ( FindNextFile( hSearch, &pFind ) );
-
-	FindClose( hSearch );
-}

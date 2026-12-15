@@ -3,8 +3,6 @@
 #include "Settings.h"
 #include "Application.h"
 #include "Library.h"
-#include "Plugins.h"
-#include "ImageServices.h"
 
 #include "XML.h"
 #include "XMLCOM.h"
@@ -144,14 +142,6 @@ STDMETHODIMP CApplication::XApplication::get_Settings(ISettings FAR* FAR* ppSett
 	return S_OK;
 }
 
-STDMETHODIMP CApplication::XApplication::get_ImageService(IImageServicePlugin FAR* FAR* ppIImageService)
-{
-	METHOD_PROLOGUE( CApplication, Application )
-	if ( ppIImageService == NULL ) return E_INVALIDARG;
-	*ppIImageService = (IImageServicePlugin*)ImageServices.GetInterface( IID_IImageServicePlugin, TRUE );
-	return S_OK;
-}
-
 STDMETHODIMP CApplication::XApplication::get_SmartAgent(BSTR FAR* psSmartAgent)
 {
 	METHOD_PROLOGUE( CApplication, Application )
@@ -258,7 +248,7 @@ STDMETHODIMP CApplication::XUserInterface::RegisterCommand(BSTR bsName, HICON hI
 	UNREFERENCED_PARAMETER( bsName );
 	UNREFERENCED_PARAMETER( hIcon );
 
-	*pnCommandID = Plugins.GetCommandID();
+	*pnCommandID = 0;
 	return S_OK;
 }
 

@@ -63,13 +63,6 @@ CDownloadSource::CDownloadSource(const CDownload* pDownload, const CQueryHit* pH
 	{
 		m_oGUID = pHit->m_oClientID;
 		m_bClientExtended = TRUE;
-		if ( pHit->m_nProtocol == PROTOCOL_G2 )
-		{
-			m_bPreview = pHit->m_bPreview;
-			m_sPreview = pHit->m_sPreview;
-		}
-		else
-			m_bPreview = FALSE;
 	}
 	else if ( pHit->m_nProtocol == PROTOCOL_ED2K )
 	{
@@ -253,8 +246,6 @@ void CDownloadSource::Construct(const CDownload* pDownload)
 	m_nFailures				= 0;
 	m_nBusyCount			= 0;
 	m_nRedirectionCount		= 0;
-	m_bPreview				= FALSE;
-	m_bPreviewRequestSent	= FALSE;
 	m_bMetaIgnore			= FALSE;
 }
 
@@ -580,25 +571,6 @@ BOOL CDownloadSource::CanInitiate(BOOL bNetwork, BOOL bEstablished, bool bFirstA
 		return FALSE;
 	
 	return bEstablished || Downloads.AllowMoreTransfers( (IN_ADDR*)&m_pAddress, bFirstAttempt );
-}
-
-bool CDownloadSource::IsPreviewCapable() const
-{
-	ASSUME_LOCK( Transfers.m_pSection );
-
-	switch ( m_nProtocol )
-	{
-	case PROTOCOL_HTTP:
-	case PROTOCOL_SSL:
-		return ( m_bPreview != FALSE );
-
-	case PROTOCOL_ED2K:
-		return ( m_pTransfer &&
-			static_cast< CDownloadTransferED2K* >( m_pTransfer )->m_pClient->m_bEmPreview );
-
-	default:
-		return false;
-	}	
 }
 
 //////////////////////////////////////////////////////////////////////

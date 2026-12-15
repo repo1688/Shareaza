@@ -107,7 +107,6 @@ const G2_PACKET G2_PACKET_PEER_UNSTABLE		= MAKE_G2_PACKET( 'U', 'N', 'S', 'T', '
 const G2_PACKET G2_PACKET_PHYSICAL_FOLDER	= MAKE_G2_PACKET( 'P', 'F',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
 const G2_PACKET G2_PACKET_PING				= MAKE_G2_PACKET( 'P', 'I',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
 const G2_PACKET G2_PACKET_PONG				= MAKE_G2_PACKET( 'P', 'O',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_PREVIEW_URL		= MAKE_G2_PACKET( 'P', 'V', 'U',  0 ,  0 ,  0 ,  0 ,  0  );	// /QH2/H/PVU - Preview URL
 const G2_PACKET G2_PACKET_PROFILE			= MAKE_G2_PACKET( 'U', 'P', 'R', 'O',  0 ,  0 ,  0 ,  0  );
 const G2_PACKET G2_PACKET_PROFILE_AVATAR	= MAKE_G2_PACKET( 'U', 'P', 'R', 'O', 'A', 'V', 'T', 'R' );
 const G2_PACKET G2_PACKET_PROFILE_CHALLENGE	= MAKE_G2_PACKET( 'U', 'P', 'R', 'O', 'C',  0 ,  0 ,  0  );

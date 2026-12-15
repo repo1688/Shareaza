@@ -127,12 +127,6 @@ void CDownload::Copy()
 	m_pTask.Copy();
 }
 
-void CDownload::PreviewRequest(LPCTSTR szURL)
-{
-	m_pTask.PreviewRequest( szURL );
-	m_bWaitingPreview = TRUE;
-}
-
 void CDownload::MergeFile(CList< CString >* pFiles, BOOL bValidation, const Fragments::List* pGaps)
 {
 	m_pTask.MergeFile( pFiles, bValidation, pGaps );
@@ -211,8 +205,6 @@ void CDownload::Remove()
 		CloseFile();
 	else
 		DeleteFile();
-
-	DeletePreviews();
 
 	if ( ! m_sPath.IsEmpty() )
 	{
@@ -669,7 +661,7 @@ void CDownload::OnDownloaded()
 
 	// AppendMetadata();
 
-	if ( GetTaskType() == dtaskMergeFile || GetTaskType() == dtaskPreviewRequest )
+	if ( GetTaskType() == dtaskMergeFile )
 	{
 		AbortTask();
 	}

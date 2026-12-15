@@ -40,7 +40,6 @@ CQueryHit::CQueryHit(PROTOCOLID nProtocol, const Hashes::Guid& oSearchID) :
 	m_bSize			( FALSE ),
 	m_nHitSources	( 0 ),
 	m_nPartial		( 0 ),
-	m_bPreview		( FALSE ),
 	m_nUpSlots		( 0 ),
 	m_nUpQueue		( 0 ),
 	m_bCollection	( FALSE ),
@@ -611,7 +610,6 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int* pnHops)
 		pHit->m_nUpQueue	= nGroupState[ pHit->m_nGroup ][1];
 		pHit->m_bBrowseHost	= bBrowseHost;
 		pHit->m_sNick		= strNick;
-		pHit->m_bPreview	&= pHit->m_bPush == TRI_FALSE;
 
 		if ( pHit->m_nUpSlots > 0 )
 		{
@@ -1472,14 +1470,6 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, DWORD nLength)
 			}
 			break;
 
-		case G2_PACKET_PREVIEW_URL:
-			m_bPreview = TRUE;
-			if ( nPacket != 0 )
-			{
-				m_sPreview = pPacket->ReadString( nPacket );
-			}
-			break;
-
 		case G2_PACKET_BOGUS:
 #ifndef LAN_MODE
 			m_bBogus = TRUE;
@@ -1760,13 +1750,6 @@ void CQueryHit::ReadEDAddress(CEDPacket* pPacket, const SOCKADDR_IN* pServer)
 
 void CQueryHit::Resolve()
 {
-	if ( m_bPreview && m_oSHA1 && m_sPreview.IsEmpty() )
-	{
-		m_sPreview.Format( _T("http://%s:%u/gnutella/preview/v1?%s"),
-			(LPCTSTR)GetIPForURL(), m_nPort,
-			(LPCTSTR)m_oSHA1.toUrn() );
-	}
-
 	if ( m_sURL.GetLength() )
 	{
 		m_nHitSources ++;
@@ -1883,8 +1866,6 @@ CQueryHit& CQueryHit::operator=(const CQueryHit& pOther)
 	m_nIndex		= pOther.m_nIndex;
 	m_bSize			= pOther.m_bSize;
 	m_nPartial		= pOther.m_nPartial;
-	m_bPreview		= pOther.m_bPreview;
-	m_sPreview		= pOther.m_sPreview;
 	m_nUpSlots		= pOther.m_nUpSlots;
 	m_nUpQueue		= pOther.m_nUpQueue;
 	m_bCollection	= pOther.m_bCollection;
@@ -1984,8 +1965,6 @@ void CQueryHit::Serialize(CArchive& ar, int nVersion /* MATCHLIST_SER_VERSION */
 		ar << m_nSize;
 		ar << m_nHitSources;
 		ar << m_nPartial;
-		ar << m_bPreview;
-		ar << m_sPreview;
 		ar << m_bCollection;
 
 		ar << ( ( m_pSchema && m_pXML ) ? m_pSchema->GetURI() : CString() );
@@ -2054,8 +2033,6 @@ void CQueryHit::Serialize(CArchive& ar, int nVersion /* MATCHLIST_SER_VERSION */
 
 		ar >> m_nHitSources;
 		ar >> m_nPartial;
-		ar >> m_bPreview;
-		ar >> m_sPreview;
 		if ( nVersion >= 11 ) ar >> m_bCollection;
 
 		CString sSchemaURI, sSchemaPlural;

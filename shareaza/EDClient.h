@@ -43,7 +43,6 @@ public:
 	BOOL		m_bEmPeerCache;				// Not supported
 	BOOL		m_bEmBrowse;				// Browse supported
 	BOOL		m_bEmMultiPacket;			// Not supported
-	BOOL		m_bEmPreview;				// Preview supported
 
 	// Client capabilities 2
 	BOOL		m_bEmSupportsCaptcha;
@@ -85,7 +84,6 @@ public:
 	void	WritePartStatus(CEDPacket* pPacket, CDownload* pDownload);
 	BOOL	SeekNewDownload(CDownloadSource* pExcept = NULL);
 	BOOL	SendCommentsPacket(int nRating, LPCTSTR pszComments);
-	void	SendPreviewRequest(CDownload* pDownload);
 
 protected:
 	virtual ~CEDClient();
@@ -122,8 +120,6 @@ protected:
 	BOOL	OnQueueRequest(CEDPacket* pPacket);
 	BOOL	OnSourceRequest(CEDPacket* pPacket);
 	BOOL	OnSourceAnswer(CEDPacket* pPacket);
-	BOOL	OnRequestPreview(CEDPacket* pPacket);
-	BOOL	OnPreviewAnswer(CEDPacket* pPacket);
 // Browse us
 	BOOL	OnAskSharedDirs(CEDPacket* pPacket);
 	BOOL	OnViewSharedDir(CEDPacket* pPacket);

@@ -181,7 +181,6 @@ void CSettings::Load()
 	Add( _T("Search"), _T("HideSearchPanel"), &Search.HideSearchPanel, false );
 	Add( _T("Search"), _T("HighlightNew"), &Search.HighlightNew, true );
 	Add( _T("Search"), _T("LastSchemaURI"), &Search.LastSchemaURI );
-	Add( _T("Search"), _T("MaxPreviewLength"), &Search.MaxPreviewLength, 20*Kilo, Kilo, 1, 4*Kilo, _T(" KB") );
 	Add( _T("Search"), _T("MonitorFilter"), &Search.MonitorFilter );
 	Add( _T("Search"), _T("MonitorQueue"), &Search.MonitorQueue, 128, 1, 1, 4096 );
 	Add( _T("Search"), _T("MonitorSchemaURI"), &Search.MonitorSchemaURI, CSchema::uriAudio );
@@ -509,14 +508,11 @@ void CSettings::Load()
 	Add( _T("Uploads"), _T("ClampdownFactor"), &Uploads.ClampdownFactor, 20, 1, 0, 100, _T("%") );
 	Add( _T("Uploads"), _T("ClampdownFloor"), &Uploads.ClampdownFloor, 8*128, 128, 0, 4096, _T(" Kb/s") );
 	Add( _T("Uploads"), _T("ClearDelay"), &Uploads.ClearDelay, 30*1000, 1000, 1, 1800, _T(" s") );
-	Add( _T("Uploads"), _T("DynamicPreviews"), &Uploads.DynamicPreviews, true );
 	Add( _T("Uploads"), _T("FilterMask"), &Uploads.FilterMask, 0xFFFFFFFD );
 	Add( _T("Uploads"), _T("FreeBandwidthFactor"), &Uploads.FreeBandwidthFactor, 15, 1, 0, 100, _T("%") );
 	Add( _T("Uploads"), _T("FreeBandwidthValue"), &Uploads.FreeBandwidthValue, 20*128, 128, 0, 4096, _T(" Kb/s") );
 	Add( _T("Uploads"), _T("HubUnshare"), &Uploads.HubUnshare, true );
 	Add( _T("Uploads"), _T("MaxPerHost"), &Uploads.MaxPerHost, 2, 1, 1, 64 );
-	Add( _T("Uploads"), _T("PreviewQuality"), &Uploads.PreviewQuality, 75, 1, 5, 100, _T("%") );
-	Add( _T("Uploads"), _T("PreviewTransfers"), &Uploads.PreviewTransfers, 3, 1, 1, 64 );
 	Add( _T("Uploads"), _T("QueuePollMax"), &Uploads.QueuePollMax, 120*1000, 1000, 30, 180, _T(" s") );
 	Add( _T("Uploads"), _T("QueuePollMin"), &Uploads.QueuePollMin, 45*1000, 1000, 0, 60, _T(" s") );
 	Add( _T("Uploads"), _T("RewardQueuePercentage"), &Uploads.RewardQueuePercentage, 10, 1, 0, 99, _T("%") );
@@ -524,7 +520,6 @@ void CSettings::Load()
 	Add( _T("Uploads"), _T("ShareHashset"), &Uploads.ShareHashset, true );
 	Add( _T("Uploads"), _T("ShareMetadata"), &Uploads.ShareMetadata, true );
 	Add( _T("Uploads"), _T("SharePartials"), &Uploads.SharePartials, true );
-	Add( _T("Uploads"), _T("SharePreviews"), &Uploads.SharePreviews, true );
 	Add( _T("Uploads"), _T("ShareTiger"), &Uploads.ShareTiger, true );
 	Add( _T("Uploads"), _T("ThrottleMode"), &Uploads.ThrottleMode, true );
 
@@ -894,11 +889,6 @@ void CSettings::SmartUpgrade()
 			theApp.WriteProfileString( _T("Interface"), _T("SchemaColumns.audio"), _T("(EMPTY)") );
 		}
 
-		if ( General.SmartVersion < 33 )
-		{
-			RegDeleteKey( HKEY_CURRENT_USER, REGISTRY_KEY _T("\\Plugins\\LibraryBuilder") );
-		}
-
 		if ( General.SmartVersion < 34 )
 			BitTorrent.LinkPing				= 120 * 1000;
 
@@ -981,77 +971,6 @@ void CSettings::SmartUpgrade()
 		if ( General.SmartVersion < 49 )
 		{
 			eDonkey.SendPortServer = false;
-		}
-
-		if ( General.SmartVersion < 50 )
-		{
-			CString strExts =
-				theApp.GetProfileString( L"Plugins", L"{04CC76C7-1ED7-4CAE-9762-B8664ED008ED}" );
-			if ( strExts.GetLength() > 0 && strExts.GetAt( 0 ) == '|' )
-			{
-				if ( _tcsistr( strExts, L"|.3gp|" ) == NULL && _tcsistr( strExts, L"|-.3gp|" ) == NULL )
-					strExts += L"|.3gp|";
-				if ( _tcsistr( strExts, L"|.3gpp|" ) == NULL && _tcsistr( strExts, L"|-.3gpp|" ) == NULL )
-					strExts += L"|.3gpp|";
-				if ( _tcsistr( strExts, L"|.3g2|" ) == NULL && _tcsistr( strExts, L"|-.3g2|" ) == NULL )
-					strExts += L"|.3g2|";
-				if ( _tcsistr( strExts, L"|.dv|" ) == NULL && _tcsistr( strExts, L"|-.dv|" ) == NULL )
-					strExts += L"|.dv|";
-				if ( _tcsistr( strExts, L"|.flv|" ) == NULL && _tcsistr( strExts, L"|-.flv|" ) == NULL )
-					strExts += L"|.flv|";
-				if ( _tcsistr( strExts, L"|.ivf|" ) == NULL && _tcsistr( strExts, L"|-.ivf|" ) == NULL )
-					strExts += L"|.ivf|";
-				if ( _tcsistr( strExts, L"|.gvi|" ) == NULL && _tcsistr( strExts, L"|-.gvi|" ) == NULL )
-					strExts += L"|.gvi|";
-				if ( _tcsistr( strExts, L"|.mpe|" ) == NULL && _tcsistr( strExts, L"|-.mpe|" ) == NULL )
-					strExts += L"|.mpe|";
-				if ( _tcsistr( strExts, L"|.wm|" ) == NULL && _tcsistr( strExts, L"|-.wm|" ) == NULL )
-					strExts += L"|.wm|";
-				if ( _tcsistr( strExts, L"|.rmvb|" ) == NULL && _tcsistr( strExts, L"|-.rmvb|" ) == NULL )
-					strExts += L"|.rmvb|";
-				if ( _tcsistr( strExts, L"|.mp4|" ) == NULL && _tcsistr( strExts, L"|-.mp4|" ) == NULL )
-					strExts += L"|.mp4|";
-				theApp.WriteProfileString( L"Plugins", L"{04CC76C7-1ED7-4CAE-9762-B8664ED008ED}", strExts );
-			}
-			else
-			{
-				// the value is missing or it was REG_DWORD as in earlier versions
-				strExts = L"|.asf||.asx||.avi||.divx||.m2v||.m2p||.mkv||.mov||.mpeg||.mpg||.ogm||.qt||.ram||.rm||.vob||.wmv||.xvid||.mp4||.rmvb||.3gp||.3gpp||.3g2||.dv||.flv||.ivf||.gvi||.mpe||.nsv||.wm|";
-				theApp.WriteProfileString( L"Plugins", L"{04CC76C7-1ED7-4CAE-9762-B8664ED008ED}", strExts );
-			}
-			strExts =
-				theApp.GetProfileString( L"Plugins", L"{570C197C-FE9C-4D1F-B6E0-EFA44D36399F}" );
-			if ( strExts.GetLength() > 0 && strExts.GetAt( 0 ) == '|' )
-			{
-				if ( _tcsistr( strExts, L"|.3gp|" ) == NULL && _tcsistr( strExts, L"|-.3gp|" ) == NULL )
-					strExts += L"|.3gp|";
-				if ( _tcsistr( strExts, L"|.3gpp|" ) == NULL && _tcsistr( strExts, L"|-.3gpp|" ) == NULL )
-					strExts += L"|.3gpp|";
-				if ( _tcsistr( strExts, L"|.3g2|" ) == NULL && _tcsistr( strExts, L"|-.3g2|" ) == NULL )
-					strExts += L"|.3g2|";
-				if ( _tcsistr( strExts, L"|.dv|" ) == NULL && _tcsistr( strExts, L"|-.dv|" ) == NULL )
-					strExts += L"|.dv|";
-				if ( _tcsistr( strExts, L"|.flv|" ) == NULL && _tcsistr( strExts, L"|-.flv|" ) == NULL )
-					strExts += L"|.flv|";
-				if ( _tcsistr( strExts, L"|.ivf|" ) == NULL && _tcsistr( strExts, L"|-.ivf|" ) == NULL )
-					strExts += L"|.ivf|";
-				if ( _tcsistr( strExts, L"|.gvi|" ) == NULL && _tcsistr( strExts, L"|-.gvi|" ) == NULL )
-					strExts += L"|.gvi|";
-				if ( _tcsistr( strExts, L"|.mpe|" ) == NULL && _tcsistr( strExts, L"|-.mpe|" ) == NULL )
-					strExts += L"|.mpe|";
-				if ( _tcsistr( strExts, L"|.wm|" ) == NULL && _tcsistr( strExts, L"|-.wm|" ) == NULL )
-					strExts += L"|.wm|";
-				if ( _tcsistr( strExts, L"|.rmvb|" ) == NULL && _tcsistr( strExts, L"|-.rmvb|" ) == NULL )
-					strExts += L"|.rmvb|";
-				if ( _tcsistr( strExts, L"|.mp4|" ) == NULL && _tcsistr( strExts, L"|-.mp4|" ) == NULL )
-					strExts += L"|.mp4|";
-				theApp.WriteProfileString( L"Plugins", L"{570C197C-FE9C-4D1F-B6E0-EFA44D36399F}", strExts );
-			}
-			else
-			{
-				strExts = L"|.asf||.asx||.avi||.divx||.m2v||.m2p||.mkv||.mov||.mpeg||.mpg||.ogm||.qt||.ram||.rm||.vob||.wmv||.xvid||.mp4||.rmvb||.3gp||.3gpp||.3g2||.dv||.flv||.ivf||.gvi||.mpe||.nsv||.wm|";
-				theApp.WriteProfileString( L"Plugins", L"{570C197C-FE9C-4D1F-B6E0-EFA44D36399F}", strExts );
-			}
 		}
 
 		if ( General.SmartVersion < 51 )

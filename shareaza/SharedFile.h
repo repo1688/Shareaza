@@ -46,7 +46,6 @@ public:
 	CString			m_sShareTags;
 	DWORD			m_nUploadsToday;
 	DWORD			m_nUploadsTotal;
-	BOOL			m_bCachedPreview;
 	BOOL			m_bBogus;
 	CList< CSharedSource* >		m_pSources;
 	// Search helper variables

@@ -10,7 +10,6 @@
 #include "LibraryFolders.h"
 #include "LibraryHistory.h"
 #include "HashDatabase.h"
-#include "Plugins.h"
 
 #include "Network.h"
 #include "Download.h"
@@ -59,7 +58,6 @@ CLibraryFile::CLibraryFile(CLibraryFolder* pFolder, LPCTSTR pszName) :
 ,	m_nRating			( 0 )
 ,	m_nUploadsToday		( 0ul )
 ,	m_nUploadsTotal		( 0ul )
-,	m_bCachedPreview	( FALSE )
 ,	m_bBogus			( FALSE )
 ,	m_nHitsToday		( 0ul )
 ,	m_nHitsTotal		( 0ul )
@@ -977,7 +975,6 @@ void CLibraryFile::Serialize(CArchive& ar, int nVersion)
 
 		ar << m_nHitsTotal;
 		ar << m_nUploadsTotal;
-		ar << m_bCachedPreview;
 		ar << m_bBogus;
 
 		ar.WriteCount( m_pSources.GetCount() );
@@ -1132,7 +1129,6 @@ void CLibraryFile::Serialize(CArchive& ar, int nVersion)
 
 		ar >> m_nHitsTotal;
 		ar >> m_nUploadsTotal;
-		if ( nVersion >= 14 ) ar >> m_bCachedPreview;
 		if ( nVersion >= 20 ) ar >> m_bBogus;
 
 		if ( nVersion >= 2 )
@@ -1344,10 +1340,6 @@ BOOL CLibraryFile::OnVerifyDownload(const CLibraryRecent* pRecent)
 	}
 
 	AddAlternateSources( pRecent->m_sSources );
-
-	// Notify library plugins
-	if ( Plugins.OnNewFile( this ) )
-		return TRUE;
 
 	return TRUE;
 }

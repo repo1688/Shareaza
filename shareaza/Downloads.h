@@ -122,7 +122,6 @@ private:
 	BOOL		LoadFromCompoundFile(LPCTSTR pszFile);
 	BOOL		LoadFromTimePair();
 	void		SerializeCompound(CArchive& ar);
-	void		PurgePreviews();
 
 	CDownloads(const CDownloads&);
 	CDownloads& operator=(const CDownloads&);

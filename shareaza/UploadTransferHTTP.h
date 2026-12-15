@@ -53,7 +53,6 @@ protected:
 	BOOL	RequestTigerTreeRaw(const CTigerTree* pTigerTree, BOOL bDelete);
 	BOOL	RequestTigerTreeDIME(const CTigerTree* pTigerTree, int nDepth, const CED2K* pHashset, BOOL bDelete);
 	BOOL	RequestMetadata(CXMLElement* pMetadata);
-	BOOL	RequestPreview(CLibraryFile* pFile, CSingleLock& oLibraryLock);
 	BOOL	RequestHostBrowse();
 
 	BOOL	IsNetworkDisabled();

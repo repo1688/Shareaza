@@ -7,8 +7,6 @@
 #include "DownloadTask.h"
 #include "Downloads.h"
 #include "FragmentedFile.h"
-#include "HttpRequest.h"
-#include "ImageFile.h"
 #include "Library.h"
 #include "LibraryFolders.h"
 #include "LibraryMaps.h"
@@ -43,7 +41,6 @@ void CDownloadTask::Construct(dtask nTask)
 	ASSERT( ! IsThreadAlive() );
 
 	m_nTask = nTask;
-	m_pRequest.Free();
 	m_bSuccess = false;
 	m_sDestination.Empty();
 	m_nFileError = NO_ERROR;
@@ -66,22 +63,6 @@ void CDownloadTask::Copy()
 	m_sDestination = DownloadGroups.GetCompletedPath( m_pDownload ).TrimRight( _T("\\") );
 
 	VERIFY( BeginThread( "Download Task : Copy" ) );
-}
-
-void CDownloadTask::PreviewRequest(LPCTSTR szURL)
-{
-	Construct( dtaskPreviewRequest );
-
-	m_pRequest.Attach( new CHttpRequest() );
-	if ( ! m_pRequest )
-		// Out of memory
-		return;
-
-	m_pRequest->SetURL( szURL );
-	m_pRequest->AddHeader( _T("Accept"), _T("image/jpeg") );
-	m_pRequest->LimitContentLength( Settings.Search.MaxPreviewLength );
-
-	VERIFY( BeginThread( "Download Task : Preview" ) );
 }
 
 void CDownloadTask::MergeFile(CList< CString >* pFiles, BOOL bValidation, const Fragments::List* pGaps)
@@ -113,11 +94,6 @@ dtask CDownloadTask::GetTaskType() const
 	return m_nTask;
 }
 
-CString CDownloadTask::GetRequest() const
-{
-	return m_pRequest ? m_pRequest->GetURL() : CString();
-}
-
 float CDownloadTask::GetProgress() const
 {
 	return m_fProgress;
@@ -132,11 +108,6 @@ void CDownloadTask::Abort()
 		return;
 
 	Exit();
-
-	if ( m_pRequest )
-	{
-		m_pRequest->Cancel();
-	}
 
 	CloseThread();
 
@@ -156,10 +127,6 @@ void CDownloadTask::OnRun()
 
 	case dtaskCopy:
 		RunCopy();
-		break;
-
-	case dtaskPreviewRequest:
-		RunPreviewRequest();
 		break;
 
 	case dtaskMergeFile:
@@ -253,82 +220,6 @@ DWORD CALLBACK CDownloadTask::CopyProgressRoutine(LARGE_INTEGER TotalFileSize,
 		pThis->m_fProgress = 100.0f;
 
 	return pThis->IsThreadEnabled() ? PROGRESS_CONTINUE : PROGRESS_CANCEL;
-}
-
-/////////////////////////////////////////////////////////////////////////////
-// CDownloadTask preview request
-
-void CDownloadTask::RunPreviewRequest()
-{
-	m_bSuccess = m_pRequest->Execute( false ); // without threading
-
-	// Check if task was aborted
-	if ( IsThreadEnabled() )
-	{
-		// Save downloaded preview as png-file
-		const CString strPath = m_pDownload->m_sPath + _T(".png");
-		CImageFile pImage;
-		CBuffer* pBuffer = IsPreviewAnswerValid( m_pDownload->m_oSHA1 );
-		if ( pBuffer && pBuffer->m_pBuffer && pBuffer->m_nLength &&
-			 pImage.LoadFromMemory( _T(".jpg"), pBuffer->m_pBuffer, pBuffer->m_nLength, FALSE, TRUE ) &&
-			 pImage.SaveToFile( (LPCTSTR)strPath, 100 ) )
-		{
-			// Make it hidden, so the files won't be shared
-			SetFileAttributes( (LPCTSTR)strPath, FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM );
-		}
-		else
-		{
-			// Failed
-			m_pDownload->m_bWaitingPreview = FALSE;
-			theApp.Message( MSG_ERROR, IDS_SEARCH_DETAILS_PREVIEW_FAILED, (LPCTSTR)GetRequest() );
-		}
-	}
-}
-
-CBuffer* CDownloadTask::IsPreviewAnswerValid(const Hashes::Sha1Hash& oRequestedSHA1) const
-{
-	if ( m_nTask != dtaskPreviewRequest || ! m_pRequest->IsFinished() )
-		return NULL;
-
-	m_pRequest->GetStatusCode();
-
-	if ( m_pRequest->GetStatusSuccess() == FALSE )
-	{
-		theApp.Message( MSG_DEBUG, L"Preview failed: HTTP status code %i", m_pRequest->GetStatusCode() );
-		return NULL;
-	}
-
-	const CString strURN = m_pRequest->GetHeader( L"X-Previewed-URN" );
-	if ( strURN.GetLength() )
-	{
-		Hashes::Sha1Hash oSHA1;
-		bool bValid = true;
-
-		if ( oRequestedSHA1 )
-		{
-			if ( oSHA1.fromUrn( strURN ) && validAndUnequal( oSHA1, oRequestedSHA1 ) )
-				bValid = false;
-		}
-		else
-		{
-			if ( ! LibraryMaps.LookupFileBySHA1( oSHA1 ) )
-				bValid = false;
-		}
-		if ( ! bValid )
-		{
-			theApp.Message( MSG_DEBUG, L"Preview failed: wrong URN." );
-			return NULL;
-		}
-	}
-
-	const CString strMIME = m_pRequest->GetHeader( L"Content-Type" );
-	if ( strMIME.CompareNoCase( L"image/jpeg" ) != 0 )
-	{
-		theApp.Message( MSG_DEBUG, L"Preview failed: unacceptable content type." );
-		return NULL;
-	}
-
-	return m_pRequest->GetResponseBuffer();
 }
 
 /////////////////////////////////////////////////////////////////////////////

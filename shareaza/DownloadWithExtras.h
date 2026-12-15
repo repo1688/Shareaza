@@ -38,27 +38,14 @@ protected:
 	virtual ~CDownloadWithExtras();
 	
 // Attributes
-private:
-	CList< CString >		m_pPreviews;
-
 protected:
 	CDownloadReview*	m_pReviewFirst;
 	CDownloadReview*	m_pReviewLast;
 	DWORD				m_nReviewCount;
 
-public:
-	BOOL				m_bRemotePreviewCapable;
-	BOOL				m_bWaitingPreview;	// The remote preview request was sent
-
 // Operations
 public:
-	BOOL		PreviewFile(DWORD nIndex, CSingleLock* pLock);
-	BOOL		GotPreview() const;
-	BOOL		IsPreviewVisible() const;
-	BOOL		CanPreview(DWORD nIndex);
 	void		ShowMonitor();
-	void		AddPreviewName(LPCTSTR pszFile);
-	void		DeletePreviews();
 	BOOL		AddReview(IN_ADDR* pIP, int nUserPicture, int nRating, LPCTSTR pszUserName, LPCTSTR pszComment);
 	BOOL		AddReview(CDownloadReview* pReview);
 	void		DeleteReviews();

@@ -2,7 +2,6 @@
 
 #include "ThreadImpl.h"
 #include "LibraryBuilderInternals.h"
-#include "LibraryBuilderPlugins.h"
 
 class CLibraryFile;
 class CXMLElement;
@@ -25,7 +24,6 @@ protected:
 
 class CLibraryBuilder :
 	public CLibraryBuilderInternals
-,	public CLibraryBuilderPlugins
 ,	public CThreadImpl
 {
 public:

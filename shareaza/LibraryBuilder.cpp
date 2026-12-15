@@ -447,8 +447,6 @@ void CLibraryBuilder::OnRun()
 						pException->Delete();
 					}
 
-					ExtractPluginMetadata( nIndex, m_sPath );
-
 					// Done
 					Remove( nIndex );
 				}
@@ -785,8 +783,6 @@ bool CLibraryBuilder::RefreshMetadata(const CString& sPath)
 
 		CloseHandle( hFile );
 	}
-
-	bResult |= ExtractPluginMetadata( nIndex, sPath );
 
 	return bResult;
 }

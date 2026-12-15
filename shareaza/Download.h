@@ -1,7 +1,8 @@
 #pragma once
 
-#define DOWNLOAD_SER_VERSION	44
+#define DOWNLOAD_SER_VERSION	45
 // History:
+// 45 - Removed CMatchFile preview list from CDownloadWithExtras
 // 33 - added m_sSearchKeyword to CDownloadBase (CyberBob)
 // 34 - added m_bSeeding and m_sServingFileName to CDownloadWithTorrent (Rolandas)
 // 35 - added m_sCountry to CDownloadSource (dcat)
@@ -85,7 +86,6 @@ public:
 	void		SetStartFrom(QWORD nStartFrom = 0);
 	void		Allocate();
 	void		Copy();
-	void		PreviewRequest( LPCTSTR szURL);
 	void		MergeFile(CList< CString >* pFiles, BOOL bValidation = TRUE, const Fragments::List* pGaps = NULL);
 
 private:

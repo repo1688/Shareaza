@@ -71,9 +71,6 @@ public:
 	DWORD				m_nRedirectionCount;
 	Fragments::List		m_oAvailable;
 	Fragments::List		m_oPastFragments;
-	BOOL				m_bPreview;				// Does the user allow previews?
-	CString				m_sPreview;				// if empty it has the default /gnutella/preview/v1?urn:xyz format
-	BOOL				m_bPreviewRequestSent;
 	BOOL				m_bMetaIgnore;			// Ignore metadata from this source (for example already got)
 
 public:
@@ -253,9 +250,6 @@ public:
 		ASSUME_LOCK( Transfers.m_pSection );
 		return m_pTransfer;
 	}
-
-	// Source can be previewed
-	bool IsPreviewCapable() const;
 };
 
 template<>

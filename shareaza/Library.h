@@ -9,8 +9,9 @@ class CQuerySearch;
 class CLibraryFolder;
 class CAlbumFolder;
 
-#define LIBRARY_SER_VERSION	29
+#define LIBRARY_SER_VERSION	30
 // History:
+// 30 - Removed CLibraryFile m_bCachedPreview
 // 27 - Changed CLibraryFile metadata saving order (ryo-oh-ki)
 // 28 - Added CLibraryMaps m_pIndexMap, m_pNameMap and m_pPathMap counts (ryo-oh-ki)
 // 29 - Added CLibraryDictionary serialize (ryo-oh-ki)

@@ -114,13 +114,10 @@ set(SHAREAZA_SOURCES
     HostCache.cpp
     HttpRequest.cpp
     HubHorizon.cpp
-    ImageFile.cpp
-    ImageServices.cpp
     Kademlia.cpp
     Library.cpp
     LibraryBuilder.cpp
     LibraryBuilderInternals.cpp
-    LibraryBuilderPlugins.cpp
     LibraryDictionary.cpp
     LibraryFolders.cpp
     LibraryHistory.cpp
@@ -144,7 +141,6 @@ set(SHAREAZA_SOURCES
     Network.cpp
     Packet.cpp
     PacketBuffer.cpp
-    Plugins.cpp
     PongCache.cpp
     QueryHashGroup.cpp
     QueryHashMaster.cpp

@@ -47,8 +47,6 @@ public:
 	DWORD			m_nIndex;
 	BOOL			m_bSize;
 	DWORD			m_nPartial;
-	BOOL			m_bPreview;
-	CString			m_sPreview;
 	int				m_nUpSlots;
 	int				m_nUpQueue;
 	BOOL			m_bCollection;

@@ -656,7 +656,7 @@ void CRemote::PageDownloads()
 			}
 			else if ( action.CompareNoCase( _T("clear") ) == 0 )
 			{
-				if ( pDownload->IsCompleted() && ! pDownload->IsPreviewVisible() )
+				if ( pDownload->IsCompleted() )
 				{
 					pDownload->Remove();
 					continue;

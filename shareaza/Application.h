@@ -24,7 +24,6 @@ protected:
 		STDMETHOD(get_UserInterface)(IUserInterface FAR* FAR* ppUserInterface);
 		STDMETHOD(get_Library)(ILibrary FAR* FAR* ppLibrary);
 		STDMETHOD(get_Settings)(ISettings FAR* FAR* ppSettings);
-		STDMETHOD(get_ImageService)(IImageServicePlugin FAR* FAR* ppImageService);
 		STDMETHOD(get_SmartAgent)(BSTR FAR* psSmartAgent);
 		STDMETHOD(Message)(WORD nType, BSTR bsMessage);
 	END_INTERFACE_PART(Application)

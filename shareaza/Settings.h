@@ -165,7 +165,6 @@ public:
 		DWORD		BrowseTreeSize;
 		bool		DetailPanelVisible;
 		DWORD		DetailPanelSize;
-		DWORD		MaxPreviewLength;
 		bool		AdultFilter;
 		bool		AdvancedPanel;
 		DWORD		SpamFilterThreshold;		// Percentage of spam hits which triggers file sources to be treated as a spam
@@ -530,10 +529,6 @@ public:
 		bool		ShareTiger;
 		bool		ShareHashset;
 		bool		ShareMetadata;
-		bool		SharePreviews;
-		bool		DynamicPreviews;
-		DWORD		PreviewQuality;
-		DWORD		PreviewTransfers;
 		bool		AllowBackwards;				// Allow data to be sent from end of range to beginning where supported
 		bool		HubUnshare;
 		string_set	BlockAgents;

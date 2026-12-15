@@ -98,5 +98,5 @@ enum UploadState
 	upsNull, upsReady, upsConnecting,
 	upsRequest, upsHeaders, upsQueued,
 	upsUploading, upsResponse,
-	upsBrowse, upsTigerTree, upsMetadata, upsPreview, upsPreQueue
+	upsBrowse, upsTigerTree, upsMetadata, upsPreQueue
 };

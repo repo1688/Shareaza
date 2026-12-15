@@ -3,7 +3,6 @@
 #include "Settings.h"
 #include "Transfers.h"
 #include "DownloadWithExtras.h"
-#include "Plugins.h"
 
 
 //////////////////////////////////////////////////////////////////////
@@ -13,66 +12,12 @@ CDownloadWithExtras::CDownloadWithExtras() :
 	m_pReviewFirst			( NULL )
 ,	m_pReviewLast			( NULL )
 ,	m_nReviewCount			( 0 )
-
-,	m_bWaitingPreview		( FALSE )
-,	m_bRemotePreviewCapable	( FALSE )
 {
 }
 
 CDownloadWithExtras::~CDownloadWithExtras()
 {
-	DeletePreviews();
 	DeleteReviews();
-}
-
-//////////////////////////////////////////////////////////////////////
-// CDownloadWithExtras preview function
-
-BOOL CDownloadWithExtras::PreviewFile(DWORD nIndex, CSingleLock* /* pLock */)
-{
-	DeletePreviews();
-
-	UNREFERENCED_PARAMETER( nIndex );
-
-	return FALSE;
-}
-
-BOOL CDownloadWithExtras::GotPreview() const
-{
-	return ( GetFileAttributes( CString( _T("\\\\?\\") ) + m_sPath + _T(".png") ) != INVALID_FILE_ATTRIBUTES );
-}
-
-BOOL CDownloadWithExtras::IsPreviewVisible() const
-{
-	return FALSE;
-}
-
-BOOL CDownloadWithExtras::CanPreview(DWORD nIndex)
-{
-	return ! IsTasking() && GetCompleted( nIndex );
-}
-
-//////////////////////////////////////////////////////////////////////
-// CDownloadWithExtras preview file management
-
-void CDownloadWithExtras::AddPreviewName(LPCTSTR pszFile)
-{
-	m_pPreviews.AddTail( pszFile );
-	SetModified();
-}
-
-void CDownloadWithExtras::DeletePreviews()
-{
-	for ( POSITION pos = m_pPreviews.GetHeadPosition() ; pos ; )
-	{
-		POSITION posRemove = pos;
-		CString strPath = m_pPreviews.GetNext( pos );
-
-		if ( DeleteFileEx( strPath, FALSE, FALSE, TRUE ) )
-			m_pPreviews.RemoveAt( posRemove );
-	}
-
-	SetModified();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -310,13 +255,6 @@ void CDownloadWithExtras::Serialize(CArchive& ar, int nVersion)
 
 	if ( ar.IsStoring() )
 	{
-		ar.WriteCount( m_pPreviews.GetCount() );
-
-		for ( POSITION pos = m_pPreviews.GetHeadPosition() ; pos ; )
-		{
-			ar << m_pPreviews.GetNext( pos );
-		}
-
 		ar.WriteCount( GetReviewCount() );
 
 		CDownloadReview *pReview = m_pReviewFirst;
@@ -330,13 +268,6 @@ void CDownloadWithExtras::Serialize(CArchive& ar, int nVersion)
 	}
 	else
 	{
-		for ( DWORD_PTR nCount = ar.ReadCount() ; nCount ; nCount-- )
-		{
-			CString str;
-			ar >> str;
-			m_pPreviews.AddTail( str );
-		}
-
 		if ( nVersion >= 32 )
 		{
 
