@@ -397,8 +397,6 @@ BEGIN
     IDS_BT_CLIENT_DUPLICATE "BitTorrent coupling with %s not accepted, a connection to this client already exists."
     IDS_BT_CLIENT_MAX_CONNECTIONS 
                             "BitTorrent coupling with %s not accepted, maximum connections reached."
-    IDS_BT_UPDATE_TITLE     "Updating Bittorrent Downloads..."
-    IDS_BT_UPDATE_CONVERTING "Converting Torrent:"
     IDS_DOWNLOAD_TASK       "Download File or Torrent"
     IDS_SEARCH_TASK         "New Search"
 END
@@ -408,7 +406,6 @@ BEGIN
     IDS_NEW_FOLDER          "New Folder"
     IDS_COMMANDLINE         "Command-line options:\n\n-tray : Disable startup splash screen and send application to tray\n-nosplash : Disable startup splash screen\n-nowarn : Disable alpha (daily builds) version warning dialog\n-wait : Wait for other application instance exit\n\nInterface modes:\n\n-basic : Start application in Basic interface mode\n-tabbed : Start application in Tabbed interface mode\n-windowed : Start application in Windowed interface mode\n\nSystem options:\n\n-RegServer : Register internal components for everyone\n-UnRegServer : Un-register internal components for everyone\n-RegServerPerUser : Register internal components for current user\n-UnRegServerPerUser : Un-register internal components for current user"
     IDS_SCHEMA_LOAD_ERROR   "Failed to load metadata schemas. Please reinstall application."
-    IDS_TOO_MANY_FILES      "You selected %u files. Are you sure?"
 END
 
 
@@ -430,11 +427,6 @@ END
 
 
 
-
-STRINGTABLE 
-BEGIN
-    IDS_LIBPANEL_RECENT_ADDITIONS "Recent Additions"
-END
 
 STRINGTABLE 
 BEGIN
@@ -618,14 +610,6 @@ BEGIN
     IDS_PROTOCOL_GGEP_REQUIRED 
                             "Neighbour %s forwarded an extended packet that is not GGEP encoded."
     IDS_PROTOCOL_QRP_SENT   "Sending query routing table to neighbour %s (%i bit = %lu[%i], %i%% full)"
-END
-
-STRINGTABLE 
-BEGIN
-    IDS_LIBRARY_CONFIRM_EXECUTE 
-                            "Are you sure you want to launch the file ""%s"" ?\n\nSome files can be harmful to your computer. Ensure you know what the file is before launching it."
-    IDS_LIBRARY_VERIFY_FAIL "The file ""%s"" failed a hash verification test, and might not be the file you intended to download. Are you sure you want to open it?"
-    IDS_LIBRARY_VERIFY_FIX  "Would you like to remove the ""potentially unsafe"" attribute from this file?"
 END
 
 STRINGTABLE 

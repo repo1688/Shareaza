@@ -23,7 +23,6 @@
 #define IDR_XSL_ShareazaFileListStyle   352
 #define IDS_MULTIPLE                    7003
 #define IDS_SYSTEM_MESSAGE              8004
-#define IDS_LIBPANEL_RECENT_ADDITIONS   8294
 #define IDS_TIP_PARTIAL                 8309
 #define IDS_TIP_QUEUE                   8310
 #define IDS_TIP_EXISTS_LIBRARY          8311
@@ -206,9 +205,6 @@
 #define IDS_DOWNLOAD_416_WITHOUT_RANGE  16378
 #define IDS_UPLOAD_QUEUE_LIBRARY        16379
 #define IDS_UPLOAD_QUEUE_DC_GUARD       16380
-#define IDS_LIBRARY_CONFIRM_EXECUTE     16384
-#define IDS_LIBRARY_VERIFY_FAIL         16393
-#define IDS_LIBRARY_VERIFY_FIX          16394
 #define IDS_LIBRARY_SUBFOLDER_IN_LIBRARY 16410
 #define IDS_LIBRARY_GHOST_FILE          16412
 #define IDS_URL_RECEIVED                16768
@@ -305,8 +301,6 @@
 #define IDS_BT_CLIENT_DROP_CONNECTED    17507
 #define IDS_BT_CLIENT_DUPLICATE         17510
 #define IDS_BT_CLIENT_MAX_CONNECTIONS   17511
-#define IDS_BT_UPDATE_TITLE             17514
-#define IDS_BT_UPDATE_CONVERTING        17515
 #define IDS_DOWNLOAD_TASK               17516
 #define IDS_SEARCH_TASK                 17517
 #define IDS_DOWNLOAD_QUEUE_HUGE         18508
@@ -351,7 +345,6 @@
 #define IDS_NEW_FOLDER                  20245
 #define IDS_COMMANDLINE                 20246
 #define IDS_SCHEMA_LOAD_ERROR           20247
-#define IDS_TOO_MANY_FILES              20248
 #define ID_HELP_ABOUT                   32772
 #define ID_NETWORK_CONNECT              32777
 #define ID_NETWORK_DISCONNECT           32778
