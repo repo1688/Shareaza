@@ -34,9 +34,6 @@
 
 #include "revision.h"		// to update build time
 
-// Temporary differential harness for the XML parser migration (see XMLDiff.cpp).
-bool RunXmlDiff( LPCTSTR pszCorpusDir, LPCTSTR pszOutFile );
-
 const LPCTSTR RT_BMP = _T("BMP");
 const LPCTSTR RT_JPEG = _T("JPEG");
 const LPCTSTR RT_PNG = _T("PNG");
@@ -401,13 +398,6 @@ BOOL CShareazaApp::InitInstance()
 	AfxOleInit();									// Initializes OLE support for the application.
 	AfxGetThread()->m_lpfnOleTermOrFreeLib = AfxOleTermOrFreeLibSafe;
 	CoInitializeSecurity( NULL, -1, NULL, NULL, RPC_C_AUTHN_LEVEL_PKT, RPC_C_IMP_LEVEL_IMPERSONATE, NULL, EOAC_NONE, NULL );
-
-	// Temporary differential harness for the XML parser migration.
-	if ( __argc >= 3 && _tcsicmp( __targv[1], _T("--xml-diff") ) == 0 )
-	{
-		RunXmlDiff( __targv[2], ( __argc >= 4 ) ? (LPCTSTR)__targv[3] : _T("xmldiff.txt") );
-		return FALSE;
-	}
 
 	AfxEnableControlContainer();
 	InitResources();			// Loads theApp settings.

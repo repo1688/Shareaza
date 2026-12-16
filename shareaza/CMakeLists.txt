@@ -189,7 +189,6 @@ set(SHAREAZA_SOURCES
     UPnPNAT.cpp
     VendorCache.cpp
     XML.cpp
-    XMLDiff.cpp
     ZLibWarp.cpp
     Hashes/HashDescriptors.cpp
     Hashes/HashStringConversion.cpp
