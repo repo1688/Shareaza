@@ -50,6 +50,7 @@ find_package(BZip2 REQUIRED)
 find_package(ZLIB CONFIG REQUIRED COMPONENTS static)
 find_package(unofficial-sqlite3 CONFIG REQUIRED)
 find_package(miniupnpc CONFIG REQUIRED)
+find_package(tinyxml2 CONFIG REQUIRED)
 find_package(OpenSSL REQUIRED)
 
 set(SHAREAZA_SOURCES
@@ -188,6 +189,7 @@ set(SHAREAZA_SOURCES
     UPnPNAT.cpp
     VendorCache.cpp
     XML.cpp
+    XMLDiff.cpp
     ZLibWarp.cpp
     Hashes/HashDescriptors.cpp
     Hashes/HashStringConversion.cpp
@@ -268,6 +270,7 @@ target_link_libraries(Shareaza PRIVATE
     ZLIB::ZLIBSTATIC
     unofficial::sqlite3::sqlite3
     miniupnpc::miniupnpc
+    tinyxml2::tinyxml2
     OpenSSL::SSL
     OpenSSL::Crypto
     crypt32
