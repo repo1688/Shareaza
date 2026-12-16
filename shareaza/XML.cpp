@@ -172,9 +172,15 @@ CXMLElement* CXMLElement::Prefix(const CString& sPrefix, CXMLElement* pParent) c
 			pNode->SetName( sPrefix + pNode->GetName() );
 		}
 
+		// 属性的 SetName 会在属性映射中移动条目（RemoveKey + SetAt），
+		// 必须先快照指针再改名，避免迭代中修改映射导致重名项被二次加前缀或被跳过
+		CList< CXMLAttribute* > pAttributes;
 		for ( POSITION pos = pCloned->GetAttributeIterator() ; pos ; )
+			pAttributes.AddTail( pCloned->GetNextAttribute( pos ) );
+
+		for ( POSITION pos = pAttributes.GetHeadPosition() ; pos ; )
 		{
-			CXMLAttribute* pNode = pCloned->GetNextAttribute( pos );
+			CXMLAttribute* pNode = pAttributes.GetNext( pos );
 			pNode->SetName( sPrefix + pNode->GetName() );
 		}
 	}
