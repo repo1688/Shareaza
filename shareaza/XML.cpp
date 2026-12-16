@@ -281,6 +281,75 @@ void CXMLElement::ToString(CString& strXML, BOOL bNewline) const
 //////////////////////////////////////////////////////////////////////
 // CXMLElement from string
 
+// 原解析器对裸 '&' 宽容（按字面保留），而 tinyxml2 会尝试解码为实体导致文本损坏。
+// 在 CDATA 之外预处理：不构成合法实体引用的 '&' 转义为 '&amp;'；
+// 大小写变体的已知实体名（&AMP; 等）归一为小写（原 Unescape 用 _tcsnicmp 匹配）。
+// 注意：&#xNN; 十六进制引用视为合法（原解析器会截断，此处为已接受的改进）。
+static CStringA SanitizeAmpersands(const char* pszIn, size_t nLength)
+{
+	static LPCSTR pszKnown[] = { "amp;", "lt;", "gt;", "quot;", "apos;", "nbsp;" };
+
+	CStringA sOut;
+
+	for ( size_t i = 0 ; i < nLength ; )
+	{
+		if ( ! strncmp( pszIn + i, "<![CDATA[", 9 ) )
+		{
+			const char* pszEnd = strstr( pszIn + i, "]]>" );
+			const size_t nStop = pszEnd ? (size_t)(pszEnd + 3 - pszIn) : nLength;
+			sOut.Append( pszIn + i, (int)(nStop - i) );
+			i = nStop;
+			continue;
+		}
+
+		if ( pszIn[i] != '&' )
+		{
+			sOut += pszIn[i++];
+			continue;
+		}
+
+		// 判断是否构成合法引用
+		size_t j = i + 1;
+		if ( j < nLength && pszIn[j] == '#' )
+		{
+			++j;
+			const bool bHex = ( j < nLength && (pszIn[j] == 'x' || pszIn[j] == 'X') );
+			if ( bHex ) ++j;
+			const size_t nDigits0 = j;
+			while ( j < nLength && (bHex ? isxdigit( (unsigned char)pszIn[j] ) : isdigit( (unsigned char)pszIn[j] )) )
+				++j;
+			if ( j > nDigits0 && j < nLength && pszIn[j] == ';' )
+			{
+				sOut.Append( pszIn + i, (int)(j + 1 - i) );
+				i = j + 1;
+				continue;
+			}
+		}
+		else
+		{
+			for ( int k = 0 ; k < 6 ; k++ )
+			{
+				const size_t nName = strlen( pszKnown[k] );
+				if ( nLength - (i + 1) >= nName && ! _strnicmp( pszIn + i + 1, pszKnown[k], nName ) )
+				{
+					sOut += '&';
+					sOut.Append( pszKnown[k], (int)nName );
+					i = i + 1 + nName;
+					goto next;
+				}
+			}
+		}
+
+		// 非法引用：按字面转义，与原解析器保留 '&' 的行为一致
+		sOut += "&amp;";
+		++i;
+next:
+		;
+	}
+
+	return sOut;
+}
+
 // 复刻原 Unescape() 对已解码文本的空白折叠规则：
 // - 前导空白串丢弃；
 // - 内部空白串折叠为单个 ' '（U+00A0 不算空白，原样保留）；
@@ -353,7 +422,8 @@ CXMLElement* CXMLElement::FromString(LPCTSTR pszXML, BOOL bHeader, CString* pEnc
 
 	try
 	{
-		const CStringA sUTF8( CW2A( pszXML, CP_UTF8 ) );
+		const CStringA sRaw( CW2A( pszXML, CP_UTF8 ) );
+		const CStringA sUTF8( SanitizeAmpersands( sRaw.GetString(), (size_t)sRaw.GetLength() ) );
 
 		tinyxml2::XMLDocument oDocument;
 
