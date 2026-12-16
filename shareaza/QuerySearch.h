@@ -17,7 +17,6 @@ typedef CComObjectPtr< CQuerySearch > CQuerySearchPtr;
 
 class CQuerySearch : public CShareazaFile
 {
-	DECLARE_DYNAMIC(CQuerySearch)
 
 public:
 	CQuerySearch(BOOL bGUID = TRUE);

@@ -8,8 +8,6 @@ typedef CMap< CString, const CString&, FILETIME, FILETIME& > CMapStringToFILETIM
 
 class CShareazaFile : public CComObject
 {
-	DECLARE_DYNAMIC(CShareazaFile)
-
 public:
 	CShareazaFile();
 	CShareazaFile(const CShareazaFile& pFile);
@@ -77,19 +75,4 @@ public:
 		ToLower( sName );
 		return sName;
 	}
-
-// Automation
-protected:
-	BEGIN_INTERFACE_PART(ShareazaFile, IShareazaFile)
-		DECLARE_DISPATCH()
-		STDMETHOD(get_Path)(BSTR FAR* psPath);
-		STDMETHOD(get_Name)(BSTR FAR* psName);
-		STDMETHOD(get_Size)(ULONGLONG FAR* pnSize);
-		STDMETHOD(get_URN)(BSTR sURN, BSTR FAR* psURN);
-		STDMETHOD(get_Hash)(URN_TYPE nType, ENCODING nBase, BSTR FAR* psURN);
-		STDMETHOD(get_URL)(BSTR FAR* psURL);
-		STDMETHOD(get_Magnet)(BSTR FAR* psMagnet);
-	END_INTERFACE_PART(ShareazaFile)
-
-	DECLARE_INTERFACE_MAP()
 };

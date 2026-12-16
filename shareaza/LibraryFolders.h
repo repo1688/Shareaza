@@ -19,7 +19,6 @@ public:
 	CLibraryFolders();
 	virtual ~CLibraryFolders();
 
-	DECLARE_DYNAMIC(CLibraryFolders)
 
 // Attributes
 protected:
@@ -61,19 +60,6 @@ protected:
 	void			Clear();
 	BOOL			ThreadScan(const BOOL bForce = FALSE);
 	void			Serialize(CArchive& ar, int nVersion);
-
-// COM
-protected:
-	BEGIN_INTERFACE_PART(LibraryFolders, ILibraryFolders)
-		DECLARE_DISPATCH()
-		STDMETHOD(get_Application)(IApplication FAR* FAR* ppApplication);
-		STDMETHOD(get_Library)(ILibrary FAR* FAR* ppLibrary);
-		STDMETHOD(get__NewEnum)(IUnknown FAR* FAR* ppEnum);
-		STDMETHOD(get_Item)(VARIANT vIndex, ILibraryFolder FAR* FAR* ppFolder);
-		STDMETHOD(get_Count)(LONG FAR* pnCount);
-	END_INTERFACE_PART(LibraryFolders)
-
-	DECLARE_INTERFACE_MAP()
 
 	friend class CLibrary;
 };

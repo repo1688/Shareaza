@@ -6,7 +6,6 @@
 
 class CDownloadBase : public CShareazaFile
 {
-	DECLARE_DYNAMIC(CDownloadBase)
 
 protected:
 	CDownloadBase();

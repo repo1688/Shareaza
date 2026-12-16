@@ -44,8 +44,6 @@ protected:
 
 	// Create BitTorrent GUID from Gnutella GUID
 	void			CreateBT();
-
-	DECLARE_INTERFACE_MAP()
 };
 
 extern CGProfile MyProfile;

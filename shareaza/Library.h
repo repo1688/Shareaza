@@ -26,7 +26,6 @@ public:
 	CLibrary();
 	virtual ~CLibrary();
 
-	DECLARE_DYNAMIC(CLibrary)
 
 // Attributes
 public:
@@ -94,23 +93,6 @@ protected:
 	BOOL			ThreadScan();
 	BOOL			SafeReadTime(CFile& pFile, FILETIME* pFileTime) throw();
 	BOOL			SafeSerialize(CArchive& ar) throw();
-
-// Automation
-protected:
-	BEGIN_INTERFACE_PART(Library, ILibrary)
-		DECLARE_DISPATCH()
-		STDMETHOD(get_Application)(IApplication FAR* FAR* ppApplication);
-		STDMETHOD(get_Library)(ILibrary FAR* FAR* ppLibrary);
-		STDMETHOD(get_Folders)(ILibraryFolders FAR* FAR* ppFolders);
-		STDMETHOD(get_Albums)(IUnknown FAR* FAR* ppAlbums);
-		STDMETHOD(get_Files)(ILibraryFiles FAR* FAR* ppFiles);
-		STDMETHOD(FindByName)(BSTR sName, ILibraryFile FAR* FAR* ppFile);
-		STDMETHOD(FindByPath)(BSTR sPath, ILibraryFile FAR* FAR* ppFile);
-		STDMETHOD(FindByURN)(BSTR sURN, ILibraryFile FAR* FAR* ppFile);
-		STDMETHOD(FindByIndex)(LONG nIndex, ILibraryFile FAR* FAR* ppFile);
-	END_INTERFACE_PART(Library)
-
-	DECLARE_INTERFACE_MAP()
 };
 
 extern CLibrary Library;

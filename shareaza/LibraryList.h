@@ -42,7 +42,6 @@ typedef CComObjectPtr< CLibraryList > CLibraryListPtr;
 
 class CLibraryList : public CComObject
 {
-	DECLARE_DYNAMIC(CLibraryList)
 
 public:
 	CLibraryList();
@@ -129,19 +128,6 @@ public:
 
 	CLibraryFile*	GetNextFile(POSITION& pos);
 	INT_PTR			Merge(const CLibraryList* pList);
-
-// Automation
-public:
-	DECLARE_INTERFACE_MAP()
-
-	BEGIN_INTERFACE_PART(EnumVARIANT, IEnumVARIANT)
-		XEnumVARIANT();
-		STDMETHOD(Next)(DWORD celt, VARIANT* rgvar, DWORD* pceltFetched);
-		STDMETHOD(Skip)(DWORD celt);
-		STDMETHOD(Reset)();
-		STDMETHOD(Clone)(IEnumVARIANT** ppenum);
-		POSITION m_pos;
-	END_INTERFACE_PART(EnumVARIANT)
 
 protected:
 	virtual ~CLibraryList();

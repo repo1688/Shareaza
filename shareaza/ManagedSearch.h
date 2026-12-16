@@ -12,7 +12,6 @@ typedef CComObjectPtr< CManagedSearch > CSearchPtr;
 
 class CManagedSearch : public CComObject
 {
-	DECLARE_DYNAMIC(CManagedSearch)
 
 public:
 	CManagedSearch(CQuerySearch* pSearch = NULL, int nPriority = 0);

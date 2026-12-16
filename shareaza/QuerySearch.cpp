@@ -20,7 +20,6 @@
 #include "Downloads.h"
 #include "Transfers.h"
 
-IMPLEMENT_DYNAMIC(CQuerySearch, CComObject)
 
 //////////////////////////////////////////////////////////////////////
 // CQuerySearch construction

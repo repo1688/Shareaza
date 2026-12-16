@@ -2,7 +2,6 @@
 #include "Shareaza.h"
 #include "DownloadBase.h"
 
-IMPLEMENT_DYNAMIC(CDownloadBase, CShareazaFile)
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadBase construction

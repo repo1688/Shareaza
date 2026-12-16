@@ -14,17 +14,11 @@
 
 #include "QueryHit.h"
 #include "QuerySearch.h"
-#include "Application.h"
 
 #include "XML.h"
 #include "Schema.h"
 #include "SchemaCache.h"
 
-IMPLEMENT_DYNAMIC(CLibrary, CComObject)
-
-BEGIN_INTERFACE_MAP(CLibrary, CComObject)
-	INTERFACE_PART(CLibrary, IID_ILibrary, Library)
-END_INTERFACE_MAP()
 
 CLibrary Library;
 
@@ -42,7 +36,6 @@ CLibrary::CLibrary()
 	,	m_nSaveTime		( 0 )
 	,	m_nFileSwitch	( 0 )
 {
-	EnableDispatch( IID_ILibrary );
 }
 
 CLibrary::~CLibrary()
@@ -551,101 +544,4 @@ BOOL CLibrary::IsBadFile(LPCTSTR pszFilenameOnly, LPCTSTR pszPathOnly, DWORD dwF
 		_tcsistr( pszPathOnly, _T("\\Temporary Internet Files") ) ) ) return TRUE;
 
 	return FALSE;
-}
-
-//////////////////////////////////////////////////////////////////////
-// CLibrary library download queue
-
-IMPLEMENT_DISPATCH_DISPATCH(CLibrary, Library)
-
-STDMETHODIMP_(ULONG) CLibrary::XLibrary::AddRef()
-{
-	METHOD_PROLOGUE( CLibrary, Library )
-	pThis->m_pSection.Lock();
-	return pThis->ComAddRef( this );
-}
-
-STDMETHODIMP_(ULONG) CLibrary::XLibrary::Release()
-{
-	METHOD_PROLOGUE( CLibrary, Library )
-	pThis->m_pSection.Unlock();
-	return pThis->ComRelease( this );
-}
-
-STDMETHODIMP CLibrary::XLibrary::QueryInterface(REFIID iid, LPVOID* ppvObj)
-{
-	METHOD_PROLOGUE( CLibrary, Library )
-	HRESULT hr = pThis->ComQueryInterface( this, iid, ppvObj );
-	if ( SUCCEEDED(hr) ) pThis->m_pSection.Lock();
-	return hr;
-}
-
-STDMETHODIMP CLibrary::XLibrary::get_Application(IApplication FAR* FAR* ppApplication)
-{
-	METHOD_PROLOGUE( CLibrary, Library )
-	if ( ppApplication == NULL ) return E_INVALIDARG;
-	return CApplication::GetApp( ppApplication );
-}
-
-STDMETHODIMP CLibrary::XLibrary::get_Library(ILibrary FAR* FAR* ppLibrary)
-{
-	METHOD_PROLOGUE( CLibrary, Library )
-	if ( ppLibrary == NULL ) return E_INVALIDARG;
-	*ppLibrary = (ILibrary*)pThis->GetInterface( IID_ILibrary, TRUE );
-	return *ppLibrary ? S_OK : E_NOINTERFACE;
-}
-
-STDMETHODIMP CLibrary::XLibrary::get_Folders(ILibraryFolders FAR* FAR* ppFolders)
-{
-	METHOD_PROLOGUE( CLibrary, Library )
-	if ( ppFolders == NULL ) return E_INVALIDARG;
-	*ppFolders = (ILibraryFolders*)pThis->GetInterface( IID_ILibraryFolders, TRUE );
-	return *ppFolders ? S_OK : E_NOINTERFACE;
-}
-
-STDMETHODIMP CLibrary::XLibrary::get_Albums(IUnknown FAR* FAR* ppAlbums)
-{
-	METHOD_PROLOGUE( CLibrary, Library )
-	if ( ppAlbums == NULL ) return E_INVALIDARG;
-	return E_NOTIMPL;
-}
-
-STDMETHODIMP CLibrary::XLibrary::get_Files(ILibraryFiles FAR* FAR* ppFiles)
-{
-	METHOD_PROLOGUE( CLibrary, Library )
-	if ( ppFiles == NULL ) return E_INVALIDARG;
-	*ppFiles = (ILibraryFiles*)LibraryMaps.GetInterface( IID_ILibraryFiles, TRUE );
-	return *ppFiles ? S_OK : E_NOINTERFACE;
-}
-
-STDMETHODIMP CLibrary::XLibrary::FindByName(BSTR sName, ILibraryFile FAR* FAR* ppFile)
-{
-	METHOD_PROLOGUE( CLibrary, Library )
-	CLibraryFile* pFile = LibraryMaps.LookupFileByName( CString( sName ), SIZE_UNKNOWN, FALSE, FALSE );
-	*ppFile = pFile ? (ILibraryFile*)pFile->GetInterface( IID_ILibraryFile, TRUE ) : NULL;
-	return pFile ? S_OK : S_FALSE;
-}
-
-STDMETHODIMP CLibrary::XLibrary::FindByPath(BSTR sPath, ILibraryFile FAR* FAR* ppFile)
-{
-	METHOD_PROLOGUE( CLibrary, Library )
-	CLibraryFile* pFile = LibraryMaps.LookupFileByPath( CString( sPath ) );
-	*ppFile = pFile ? (ILibraryFile*)pFile->GetInterface( IID_ILibraryFile, TRUE ) : NULL;
-	return pFile ? S_OK : S_FALSE;
-}
-
-STDMETHODIMP CLibrary::XLibrary::FindByURN(BSTR sURN, ILibraryFile FAR* FAR* ppFile)
-{
-	METHOD_PROLOGUE( CLibrary, Library )
-	CLibraryFile* pFile = LibraryMaps.LookupFileByURN( CString( sURN ) );
-	*ppFile = pFile ? (ILibraryFile*)pFile->GetInterface( IID_ILibraryFile, TRUE ) : NULL;
-	return pFile ? S_OK : S_FALSE;
-}
-
-STDMETHODIMP CLibrary::XLibrary::FindByIndex(LONG nIndex, ILibraryFile FAR* FAR* ppFile)
-{
-	METHOD_PROLOGUE( CLibrary, Library )
-	CLibraryFile* pFile = pThis->LookupFile( (DWORD)nIndex );
-	*ppFile = pFile ? (ILibraryFile*)pFile->GetInterface( IID_ILibraryFile, TRUE ) : NULL;
-	return pFile ? S_OK : S_FALSE;
 }

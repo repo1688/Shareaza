@@ -18,18 +18,11 @@
 #include "Buffer.h"
 
 #include "XML.h"
-#include "XMLCOM.h"
 #include "Schema.h"
 #include "SchemaCache.h"
 
-#include "Application.h"
 #include "Transfers.h"
 
-IMPLEMENT_DYNAMIC(CLibraryFile, CShareazaFile)
-
-BEGIN_INTERFACE_MAP(CLibraryFile, CShareazaFile)
-	INTERFACE_PART(CLibraryFile, IID_ILibraryFile, LibraryFile)
-END_INTERFACE_MAP()
 
 
 //////////////////////////////////////////////////////////////////////
@@ -78,7 +71,6 @@ CLibraryFile::CLibraryFile(CLibraryFolder* pFolder, LPCTSTR pszName) :
 	if ( pFolder )
 		m_sPath = pFolder->m_sPath;
 
-	EnableDispatch( IID_ILibraryFile );
 }
 
 CLibraryFile::~CLibraryFile()
@@ -1563,204 +1555,4 @@ BOOL CSharedSource::IsExpired(FILETIME& tNow) const
 {
 	LONGLONG nElapse = *((LONGLONG*)&tNow) - *((LONGLONG*)&m_pTime);
 	return nElapse > (LONGLONG)Settings.Library.SourceExpire * 10000000;
-}
-
-//////////////////////////////////////////////////////////////////////
-// CLibraryFile automation
-
-IMPLEMENT_DISPATCH(CLibraryFile, LibraryFile)
-
-STDMETHODIMP CLibraryFile::XLibraryFile::get_Hash(URN_TYPE nType, ENCODING nEncoding, BSTR FAR* psURN)
-{
-	METHOD_PROLOGUE( CLibraryFile, LibraryFile )
-	return pThis->m_xShareazaFile.get_Hash( nType, nEncoding, psURN );
-}
-
-STDMETHODIMP CLibraryFile::XLibraryFile::get_URL(BSTR FAR* psURL)
-{
-	METHOD_PROLOGUE( CLibraryFile, LibraryFile )
-	return pThis->m_xShareazaFile.get_URL( psURL );
-}
-
-STDMETHODIMP CLibraryFile::XLibraryFile::get_Magnet(BSTR FAR* psMagnet)
-{
-	METHOD_PROLOGUE( CLibraryFile, LibraryFile )
-	return pThis->m_xShareazaFile.get_Magnet( psMagnet );
-}
-
-STDMETHODIMP CLibraryFile::XLibraryFile::get_Application(IApplication FAR* FAR* ppApplication)
-{
-	METHOD_PROLOGUE( CLibraryFile, LibraryFile )
-	return CApplication::GetApp( ppApplication );
-}
-
-STDMETHODIMP CLibraryFile::XLibraryFile::get_Library(ILibrary FAR* FAR* ppLibrary)
-{
-	METHOD_PROLOGUE( CLibraryFile, LibraryFile )
-	*ppLibrary = (ILibrary*)Library.GetInterface( IID_ILibrary, TRUE );
-	return S_OK;
-}
-
-STDMETHODIMP CLibraryFile::XLibraryFile::get_Folder(ILibraryFolder FAR* FAR* ppFolder)
-{
-	METHOD_PROLOGUE( CLibraryFile, LibraryFile )
-	if ( ! pThis->m_pFolder )
-		*ppFolder = NULL;
-	else
-		*ppFolder = (ILibraryFolder*)pThis->m_pFolder->GetInterface( IID_ILibraryFolder, TRUE );
-	return *ppFolder != NULL ? S_OK : S_FALSE;
-}
-
-STDMETHODIMP CLibraryFile::XLibraryFile::get_Path(BSTR FAR* psPath)
-{
-	METHOD_PROLOGUE( CLibraryFile, LibraryFile )
-	*psPath = CComBSTR( pThis->GetPath() ).Detach();
-	return S_OK;
-}
-
-STDMETHODIMP CLibraryFile::XLibraryFile::get_Name(BSTR FAR* psName)
-{
-	METHOD_PROLOGUE( CLibraryFile, LibraryFile )
-	return pThis->m_xShareazaFile.get_Name( psName );
-}
-
-STDMETHODIMP CLibraryFile::XLibraryFile::get_Shared(long FAR* pnValue)
-{
-	METHOD_PROLOGUE( CLibraryFile, LibraryFile )
-	*pnValue = pThis->m_bShared;
-	return S_OK;
-}
-
-STDMETHODIMP CLibraryFile::XLibraryFile::put_Shared(long nValue)
-{
-	METHOD_PROLOGUE( CLibraryFile, LibraryFile )
-	pThis->m_bShared = (TRISTATE)nValue;
-	return S_OK;
-}
-
-STDMETHODIMP CLibraryFile::XLibraryFile::get_EffectiveShared(VARIANT_BOOL FAR* pbValue)
-{
-	METHOD_PROLOGUE( CLibraryFile, LibraryFile )
-	*pbValue = pThis->IsShared() ? VARIANT_TRUE : VARIANT_FALSE;
-	return S_OK;
-}
-
-STDMETHODIMP CLibraryFile::XLibraryFile::get_Size(ULONGLONG FAR* pnSize)
-{
-	METHOD_PROLOGUE( CLibraryFile, LibraryFile )
-	*pnSize = pThis->GetSize();
-	return S_OK;
-}
-
-STDMETHODIMP CLibraryFile::XLibraryFile::get_Index(LONG FAR* pnIndex)
-{
-	METHOD_PROLOGUE( CLibraryFile, LibraryFile )
-	*pnIndex = (LONG)pThis->m_nIndex;
-	return S_OK;
-}
-
-STDMETHODIMP CLibraryFile::XLibraryFile::get_URN(BSTR sURN, BSTR FAR* psURN)
-{
-	METHOD_PROLOGUE( CLibraryFile, LibraryFile )
-	return pThis->m_xShareazaFile.get_URN( sURN, psURN );
-}
-
-STDMETHODIMP CLibraryFile::XLibraryFile::get_MetadataAuto(VARIANT_BOOL FAR* pbValue)
-{
-	METHOD_PROLOGUE( CLibraryFile, LibraryFile )
-	*pbValue = pThis->m_bMetadataAuto ? VARIANT_TRUE : VARIANT_FALSE;
-	return S_OK;
-}
-
-STDMETHODIMP CLibraryFile::XLibraryFile::get_Metadata(ISXMLElement FAR* FAR* ppXML)
-{
-	METHOD_PROLOGUE( CLibraryFile, LibraryFile )
-	*ppXML = NULL;
-
-	CQuickLock oLock( Library.m_pSection );
-
-	if ( pThis->m_pSchema == NULL ) return S_OK;
-
-	CXMLElement* pXML	= pThis->m_pSchema->Instantiate( TRUE );
-	*ppXML				= (ISXMLElement*)CXMLCOM::Wrap( pXML, IID_ISXMLElement );
-
-	if ( pThis->m_pMetadata )
-	{
-		pXML->AddElement( pThis->m_pMetadata->Clone() );
-	}
-
-	return S_OK;
-}
-
-STDMETHODIMP CLibraryFile::XLibraryFile::put_Metadata(ISXMLElement FAR* pXML)
-{
-	METHOD_PROLOGUE( CLibraryFile, LibraryFile )
-
-	CQuickLock oLock( Library.m_pSection );
-
-	if ( CXMLElement* pReal = CXMLCOM::Unwrap( pXML ) )
-	{
-		return pThis->SetMetadata( pReal ) ? S_OK : E_FAIL;
-	}
-	else
-	{
-		pThis->ClearMetadata();
-		return S_OK;
-	}
-}
-
-STDMETHODIMP CLibraryFile::XLibraryFile::Execute()
-{
-	METHOD_PROLOGUE( CLibraryFile, LibraryFile )
-	UNREFERENCED_PARAMETER( pThis );
-	return E_NOTIMPL;
-}
-
-STDMETHODIMP CLibraryFile::XLibraryFile::SmartExecute()
-{
-	METHOD_PROLOGUE( CLibraryFile, LibraryFile )
-	UNREFERENCED_PARAMETER( pThis );
-	return E_NOTIMPL;
-}
-
-STDMETHODIMP CLibraryFile::XLibraryFile::Delete()
-{
-	METHOD_PROLOGUE( CLibraryFile, LibraryFile )
-	return pThis->Delete() ? S_OK : E_FAIL;
-}
-
-STDMETHODIMP CLibraryFile::XLibraryFile::Rename(BSTR sNewName)
-{
-	METHOD_PROLOGUE( CLibraryFile, LibraryFile )
-	return pThis->Rename( CString( sNewName ) ) ? S_OK : E_FAIL;
-}
-
-STDMETHODIMP CLibraryFile::XLibraryFile::Copy(BSTR /*sNewPath*/)
-{
-	METHOD_PROLOGUE( CLibraryFile, LibraryFile )
-	return E_NOTIMPL;
-}
-
-STDMETHODIMP CLibraryFile::XLibraryFile::Move(BSTR /*sNewPath*/)
-{
-	METHOD_PROLOGUE( CLibraryFile, LibraryFile )
-	return E_NOTIMPL;
-}
-
-STDMETHODIMP CLibraryFile::XLibraryFile::MergeMetadata(ISXMLElement* pXML, VARIANT_BOOL bOverwrite, VARIANT_BOOL* pbValue)
-{
-	METHOD_PROLOGUE( CLibraryFile, LibraryFile )
-
-	if ( ! pbValue )
-		return E_POINTER;
-
-	if ( CXMLElement* pReal = CXMLCOM::Unwrap( pXML ) )
-	{
-		*pbValue = pThis->MergeMetadata( pReal, bOverwrite ) ?
-			VARIANT_TRUE : VARIANT_FALSE;
-	}
-	else
-		*pbValue = VARIANT_FALSE;
-
-	return S_OK;
 }

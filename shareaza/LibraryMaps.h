@@ -11,7 +11,6 @@ class CQuerySearch;
 
 class CLibraryMaps : public CComObject
 {
-	DECLARE_DYNAMIC(CLibraryMaps)
 
 public:
 	CLibraryMaps();
@@ -62,18 +61,6 @@ protected:
 	CFileList*		WhatsNew(const CQuerySearch* pSearch, int nMaximum) const;
 	void			Serialize1(CArchive& ar, int nVersion);
 	void			Serialize2(CArchive& ar, int nVersion);
-
-// COM
-	BEGIN_INTERFACE_PART(LibraryFiles, ILibraryFiles)
-		DECLARE_DISPATCH()
-		STDMETHOD(get_Application)(IApplication FAR* FAR* ppApplication);
-		STDMETHOD(get_Library)(ILibrary FAR* FAR* ppLibrary);
-		STDMETHOD(get__NewEnum)(IUnknown FAR* FAR* ppEnum);
-		STDMETHOD(get_Item)(VARIANT vIndex, ILibraryFile FAR* FAR* ppFile);
-		STDMETHOD(get_Count)(LONG FAR* pnCount);
-	END_INTERFACE_PART(LibraryFiles)
-
-	DECLARE_INTERFACE_MAP()
 
 	friend class CLibrary;
 	friend class CLibraryBuilder;

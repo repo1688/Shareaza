@@ -4,7 +4,6 @@
 #include "LibraryFolders.h"
 
 #include "AlbumFolder.h"
-#include "Application.h"
 #include "GProfile.h"
 #include "Settings.h"
 #include "Library.h"
@@ -16,11 +15,6 @@
 #include "ShellIcons.h"
 #include "XML.h"
 
-IMPLEMENT_DYNAMIC(CLibraryFolders, CComObject)
-
-BEGIN_INTERFACE_MAP(CLibraryFolders, CComObject)
-	INTERFACE_PART(CLibraryFolders, IID_ILibraryFolders, LibraryFolders)
-END_INTERFACE_MAP()
 
 CLibraryFolders LibraryFolders;
 
@@ -31,7 +25,6 @@ CLibraryFolders LibraryFolders;
 CLibraryFolders::CLibraryFolders() :
 	m_pAlbumRoot( NULL )
 {
-	EnableDispatch( IID_ILibraryFolders );
 }
 
 CLibraryFolders::~CLibraryFolders()
@@ -767,76 +760,4 @@ void CLibraryFolders::Maintain()
 		pIShellLib->SaveInKnownFolder( FOLDERID_UsersLibraries, CLIENT_NAME_T, LSF_OVERRIDEEXISTING, &psiLibrary );
 	}
 //*/
-}
-
-//////////////////////////////////////////////////////////////////////
-// CLibraryFolders ILibraryFolders
-
-IMPLEMENT_DISPATCH(CLibraryFolders, LibraryFolders)
-
-STDMETHODIMP CLibraryFolders::XLibraryFolders::get_Application(IApplication FAR* FAR* ppApplication)
-{
-	METHOD_PROLOGUE( CLibraryFolders, LibraryFolders )
-	return CApplication::GetApp( ppApplication );
-}
-
-STDMETHODIMP CLibraryFolders::XLibraryFolders::get_Library(ILibrary FAR* FAR* ppLibrary)
-{
-	METHOD_PROLOGUE( CLibraryFolders, LibraryFolders )
-	*ppLibrary = (ILibrary*)Library.GetInterface( IID_ILibrary, TRUE );
-	return S_OK;
-}
-
-STDMETHODIMP CLibraryFolders::XLibraryFolders::get__NewEnum(IUnknown FAR* FAR* /*ppEnum*/)
-{
-	METHOD_PROLOGUE( CLibraryFolders, LibraryFolders )
-	return E_NOTIMPL;
-}
-
-STDMETHODIMP CLibraryFolders::XLibraryFolders::get_Item(VARIANT vIndex, ILibraryFolder FAR* FAR* ppFolder)
-{
-	METHOD_PROLOGUE( CLibraryFolders, LibraryFolders )
-
-	CQuickLock oLock( Library.m_pSection );
-
-	CLibraryFolder* pFolder = NULL;
-	*ppFolder = NULL;
-
-	if ( vIndex.vt == VT_BSTR )
-	{
-		CString strName( vIndex.bstrVal );
-		pFolder = pThis->GetFolder( strName );
-	}
-	else
-	{
-		VARIANT va;
-		VariantInit( &va );
-
-		if ( FAILED( VariantChangeType( &va, (VARIANT FAR*)&vIndex, 0, VT_I4 ) ) )
-			return E_INVALIDARG;
-		if ( va.lVal < 0 || va.lVal >= pThis->GetFolderCount() )
-			return E_INVALIDARG;
-
-		for ( POSITION pos = pThis->GetFolderIterator() ; pos ; )
-		{
-			pFolder = pThis->GetNextFolder( pos );
-			if ( va.lVal-- == 0 ) break;
-			pFolder = NULL;
-		}
-	}
-
-	*ppFolder = pFolder ? (ILibraryFolder*)pFolder->GetInterface( IID_ILibraryFolder, TRUE ) : NULL;
-
-	return S_OK;
-}
-
-STDMETHODIMP CLibraryFolders::XLibraryFolders::get_Count(LONG FAR* pnCount)
-{
-	METHOD_PROLOGUE( CLibraryFolders, LibraryFolders )
-
-	CQuickLock oLock( Library.m_pSection );
-
-	*pnCount = static_cast< LONG >( pThis->GetFolderCount() );
-
-	return S_OK;
 }

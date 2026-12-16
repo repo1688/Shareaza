@@ -16,7 +16,6 @@ class CXMLElement;
 
 class CLibraryFile : public CShareazaFile
 {
-	DECLARE_DYNAMIC(CLibraryFile)
 
 public:
 	CLibraryFile(CLibraryFolder* pFolder, LPCTSTR pszName = NULL);
@@ -144,36 +143,6 @@ protected:
 	BOOL			ThreadScan(DWORD nScanCookie, QWORD nSize, FILETIME* pTime/*, LPCTSTR pszMetaData*/);
 	void			OnDelete(BOOL bDeleteGhost = FALSE, TRISTATE bCreateGhost = TRI_UNKNOWN);
 	void			Ghost();
-
-	BEGIN_INTERFACE_PART(LibraryFile, ILibraryFile)
-		DECLARE_DISPATCH()
-		STDMETHOD(get_Path)(BSTR FAR* psPath);
-		STDMETHOD(get_Name)(BSTR FAR* psName);
-		STDMETHOD(get_Size)(ULONGLONG FAR* pnSize);
-		STDMETHOD(get_URN)(BSTR sURN, BSTR FAR* psURN);
-		STDMETHOD(get_Hash)(URN_TYPE nType, ENCODING nBase, BSTR FAR* psURN);
-		STDMETHOD(get_URL)(BSTR FAR* psURL);
-		STDMETHOD(get_Magnet)(BSTR FAR* psMagnet);
-		STDMETHOD(get_Application)(IApplication FAR* FAR* ppApplication);
-		STDMETHOD(get_Library)(ILibrary FAR* FAR* ppLibrary);
-		STDMETHOD(get_Folder)(ILibraryFolder FAR* FAR* ppFolder);
-		STDMETHOD(get_Shared)(long FAR* pnValue);
-		STDMETHOD(put_Shared)(long nValue);
-		STDMETHOD(get_EffectiveShared)(VARIANT_BOOL FAR* pbValue);
-		STDMETHOD(get_Index)(LONG FAR* pnIndex);
-		STDMETHOD(get_MetadataAuto)(VARIANT_BOOL FAR* pbValue);
-		STDMETHOD(get_Metadata)(ISXMLElement FAR* FAR* ppXML);
-		STDMETHOD(put_Metadata)(ISXMLElement FAR* pXML);
-		STDMETHOD(Execute)();
-		STDMETHOD(SmartExecute)();
-		STDMETHOD(Delete)();
-		STDMETHOD(Rename)(BSTR sNewName);
-		STDMETHOD(Copy)(BSTR sNewPath);
-		STDMETHOD(Move)(BSTR sNewPath);
-		STDMETHOD(MergeMetadata)(ISXMLElement* pXML, VARIANT_BOOL bOverwrite, VARIANT_BOOL* pbValue);
-	END_INTERFACE_PART(LibraryFile)
-
-	DECLARE_INTERFACE_MAP()
 
 	friend class CLibrary;
 	friend class CLibraryFolder;

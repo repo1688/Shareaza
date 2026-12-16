@@ -8,7 +8,6 @@ class CXMLElement;
 
 class CLibraryFolder : public CComObject
 {
-	DECLARE_DYNAMIC( CLibraryFolder )
 
 public:
 	CLibraryFolder(CLibraryFolder* pParent, LPCTSTR pszPath = _T("") );
@@ -82,38 +81,4 @@ protected:
 	void			Clear();
 	bool			operator==(const CLibraryFolder& val) const;
 	void			RenewGUID();
-
-// Automation
-protected:
-	BEGIN_INTERFACE_PART(LibraryFolder, ILibraryFolder)
-		DECLARE_DISPATCH()
-		STDMETHOD(get_Application)(IApplication FAR* FAR* ppApplication);
-		STDMETHOD(get_Library)(ILibrary FAR* FAR* ppLibrary);
-		STDMETHOD(get_Parent)(ILibraryFolder FAR* FAR* ppFolder);
-		STDMETHOD(get_Path)(BSTR FAR* psPath);
-		STDMETHOD(get_Name)(BSTR FAR* psPath);
-		STDMETHOD(get_Shared)(long FAR* pnValue);
-		STDMETHOD(put_Shared)(long nValue);
-		STDMETHOD(get_EffectiveShared)(VARIANT_BOOL FAR* pbValue);
-		STDMETHOD(get_Folders)(ILibraryFolders FAR* FAR* ppFolders);
-		STDMETHOD(get_Files)(ILibraryFiles FAR* FAR* ppFiles);
-	END_INTERFACE_PART(LibraryFolder)
-	BEGIN_INTERFACE_PART(LibraryFolders, ILibraryFolders)
-		DECLARE_DISPATCH()
-		STDMETHOD(get_Application)(IApplication FAR* FAR* ppApplication);
-		STDMETHOD(get_Library)(ILibrary FAR* FAR* ppLibrary);
-		STDMETHOD(get__NewEnum)(IUnknown FAR* FAR* ppEnum);
-		STDMETHOD(get_Item)(VARIANT vIndex, ILibraryFolder FAR* FAR* ppFolder);
-		STDMETHOD(get_Count)(LONG FAR* pnCount);
-	END_INTERFACE_PART(LibraryFolders)
-	BEGIN_INTERFACE_PART(LibraryFiles, ILibraryFiles)
-		DECLARE_DISPATCH()
-		STDMETHOD(get_Application)(IApplication FAR* FAR* ppApplication);
-		STDMETHOD(get_Library)(ILibrary FAR* FAR* ppLibrary);
-		STDMETHOD(get__NewEnum)(IUnknown FAR* FAR* ppEnum);
-		STDMETHOD(get_Item)(VARIANT vIndex, ILibraryFile FAR* FAR* ppFile);
-		STDMETHOD(get_Count)(LONG FAR* pnCount);
-	END_INTERFACE_PART(LibraryFiles)
-
-	DECLARE_INTERFACE_MAP()
 };

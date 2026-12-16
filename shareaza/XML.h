@@ -39,7 +39,6 @@ public:
 
 	friend class	CXMLElement;
 	friend class	CQuerySearch;
-	friend class	CXMLCOM;
 };
 
 

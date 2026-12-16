@@ -12,9 +12,6 @@
 
 LPCTSTR CGProfile::xmlns = _T("http://www.shareaza.com/schemas/GProfile.xsd");
 
-BEGIN_INTERFACE_MAP(CGProfile, CComObject)
-END_INTERFACE_MAP()
-
 CGProfile	MyProfile;
 
 

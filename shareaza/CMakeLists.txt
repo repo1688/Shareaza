@@ -54,7 +54,6 @@ find_package(OpenSSL REQUIRED)
 
 set(SHAREAZA_SOURCES
     AlbumFolder.cpp
-    Application.cpp
     BENode.cpp
     BTClient.cpp
     BTClients.cpp
@@ -190,7 +189,6 @@ set(SHAREAZA_SOURCES
     UPnPNAT.cpp
     VendorCache.cpp
     XML.cpp
-    XMLCOM.cpp
     ZLibWarp.cpp
     Hashes/HashDescriptors.cpp
     Hashes/HashStringConversion.cpp

@@ -21,7 +21,6 @@
 #include "DownloadSource.h"
 #include "Transfers.h"
 
-IMPLEMENT_DYNAMIC(CManagedSearch, CComObject)
 
 //////////////////////////////////////////////////////////////////////
 // CManagedSearch construction

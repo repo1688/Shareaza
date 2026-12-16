@@ -1,6 +1,5 @@
 #include "StdAfx.h"
 #include "Shareaza.h"
-#include "Application.h"
 #include "LiveList.h"
 #include "Library.h"
 #include "LibraryList.h"
@@ -127,11 +126,6 @@ CLibraryListItem& CLibraryListItem::operator = (const CLibraryListItem& val)
 //////////////////////////////////////////////////////////////////////
 // CLibraryList
 
-IMPLEMENT_DYNAMIC(CLibraryList, CComObject)
-
-BEGIN_INTERFACE_MAP(CLibraryList, CComObject)
-	INTERFACE_PART(CLibraryList, IID_IEnumVARIANT, EnumVARIANT)
-END_INTERFACE_MAP()
 
 CLibraryList::CLibraryList()
 {
@@ -170,71 +164,3 @@ INT_PTR CLibraryList::Merge(const CLibraryList* pList)
 }
 
 //////////////////////////////////////////////////////////////////////
-// CLibraryList IEnumVARIANT enumerator
-
-IMPLEMENT_UNKNOWN(CLibraryList, EnumVARIANT)
-
-CLibraryList::XEnumVARIANT::XEnumVARIANT()
-{
-	METHOD_PROLOGUE( CLibraryList, EnumVARIANT )
-
-	m_pos = pThis->GetHeadPosition();
-}
-
-STDMETHODIMP CLibraryList::XEnumVARIANT::Next(ULONG celt, VARIANT* rgvar, ULONG* pceltFetched)
-{
-	METHOD_PROLOGUE( CLibraryList, EnumVARIANT )
-
-	if ( rgvar == NULL )
-		return E_POINTER;
-
-	if ( pceltFetched )
-		*pceltFetched = 0;
-
-	while( celt && m_pos )
-	{
-		CLibraryListItem Item = pThis->GetNext( m_pos );
-		if ( Item.Type == CLibraryListItem::LibraryFile )
-		{
-			VariantInit( rgvar );
-			rgvar->vt	= VT_I4;
-			rgvar->lVal	= (DWORD) Item;
-			rgvar++;
-			celt--;
-			if ( pceltFetched )
-				(*pceltFetched)++;
-		}
-	}
-
-    return ( celt == 0 ? S_OK : S_FALSE );
-}
-
-STDMETHODIMP CLibraryList::XEnumVARIANT::Skip(ULONG celt)
-{
-    METHOD_PROLOGUE( CLibraryList, EnumVARIANT )
-
-	while ( celt && m_pos )
-	{
-		CLibraryListItem Item = pThis->GetNext( m_pos );
-		if ( Item.Type == CLibraryListItem::LibraryFile )
-		{
-			celt--;
-		}
-	}
-
-    return ( celt == 0 ? S_OK : S_FALSE );
-}
-
-STDMETHODIMP CLibraryList::XEnumVARIANT::Reset()
-{
-    METHOD_PROLOGUE( CLibraryList, EnumVARIANT )
-
-	m_pos = pThis->GetHeadPosition();
-
-    return S_OK;
-}
-
-STDMETHODIMP CLibraryList::XEnumVARIANT::Clone(IEnumVARIANT** /*ppenum*/)
-{
-    return E_NOTIMPL;
-}

@@ -2,14 +2,8 @@
 #include "Shareaza.h"
 #include "Library.h"
 #include "LibraryMaps.h"
-#include "Application.h"
 #include "QuerySearch.h"
 
-IMPLEMENT_DYNAMIC(CLibraryMaps, CComObject)
-
-BEGIN_INTERFACE_MAP(CLibraryMaps, CComObject)
-	INTERFACE_PART(CLibraryMaps, IID_ILibraryFiles, LibraryFiles)
-END_INTERFACE_MAP()
 
 CLibraryMaps LibraryMaps;
 
@@ -27,7 +21,6 @@ CLibraryMaps::CLibraryMaps()
 	, m_nFiles		( 0 )
 	, m_nVolume		( 0 )
 {
-	EnableDispatch( IID_ILibraryFiles );
 }
 
 CLibraryMaps::~CLibraryMaps()
@@ -822,70 +815,4 @@ void CLibraryMaps::Serialize2(CArchive& ar, int nVersion)
 			}
 		}
 	}
-}
-
-//////////////////////////////////////////////////////////////////////
-// CLibrary ILibraryFiles
-
-IMPLEMENT_DISPATCH(CLibraryMaps, LibraryFiles)
-
-STDMETHODIMP CLibraryMaps::XLibraryFiles::get_Application(IApplication FAR* FAR* ppApplication)
-{
-	METHOD_PROLOGUE( CLibraryMaps, LibraryFiles )
-	return CApplication::GetApp( ppApplication );
-}
-
-STDMETHODIMP CLibraryMaps::XLibraryFiles::get_Library(ILibrary FAR* FAR* ppLibrary)
-{
-	METHOD_PROLOGUE( CLibraryMaps, LibraryFiles )
-	*ppLibrary = (ILibrary*)Library.GetInterface( IID_ILibrary, TRUE );
-	return *ppLibrary ? S_OK : E_NOINTERFACE;
-}
-
-STDMETHODIMP CLibraryMaps::XLibraryFiles::get__NewEnum(IUnknown FAR* FAR* /*ppEnum*/)
-{
-	METHOD_PROLOGUE( CLibraryMaps, LibraryFiles )
-	return E_NOTIMPL;
-}
-
-STDMETHODIMP CLibraryMaps::XLibraryFiles::get_Item(VARIANT vIndex, ILibraryFile FAR* FAR* ppFile)
-{
-	METHOD_PROLOGUE( CLibraryMaps, LibraryFiles )
-	*ppFile = NULL;
-	CQuickLock oLock( Library.m_pSection );
-
-	CLibraryFile* pFile = NULL;
-	if ( vIndex.vt == VT_BSTR )
-	{
-		CString strName( vIndex.bstrVal );
-		if ( strName.Find( '\\' ) >= 0 )
-			pFile = pThis->LookupFileByPath( strName );
-		else
-			pFile = pThis->LookupFileByName( strName, SIZE_UNKNOWN, FALSE, FALSE );
-	}
-	else
-	{
-		CComVariant va( vIndex );
-		if ( FAILED( va.ChangeType( VT_I4 ) ) || va.lVal < 0 || va.lVal >= pThis->GetFileCount() )
-			return E_INVALIDARG;
-
-		for ( POSITION pos = pThis->GetFileIterator() ; pos ; )
-		{
-			pFile = pThis->GetNextFile( pos );
-			if ( va.lVal-- == 0 ) break;
-			pFile = NULL;
-		}
-	}
-
-	*ppFile = pFile ? (ILibraryFile*)pFile->GetInterface( IID_ILibraryFile, TRUE ) : NULL;
-
-	return *ppFile ? S_OK : E_INVALIDARG;
-}
-
-STDMETHODIMP CLibraryMaps::XLibraryFiles::get_Count(LONG FAR* pnCount)
-{
-	METHOD_PROLOGUE( CLibraryMaps, LibraryFiles )
-	CQuickLock oLock( Library.m_pSection );
-	*pnCount = static_cast< LONG >( pThis->GetFileCount() );
-	return S_OK;
 }
