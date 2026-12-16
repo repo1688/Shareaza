@@ -25,10 +25,10 @@
 ##### Windows SDK for Windows Server 2008 (v6.01) and .NET Framework 3.5
  If you are installing a Full Edition of Visual Studio you should by default get Windows SDK installed.
  In my case Microsoft Windows v6.0A SDK was installed by default with Microsoft.Visual.Studio.Team.System.2008.Team.Suite.
- If v6.01 was not installed with your Visual Studio 2008 installation then you will need to download and install SDK v6.1 from http://www.microsoft.com/downloads/details.aspx?FamilyID=e6e1c3df-a74f-4207-8586-711ebe331cdc&displaylang=en Please note that a full download of all installation options of SDK v6.1 is 1.2GB. For compiling purposes “Documentation” and “Samples” are not required. In installation options deselect all “Documentation” and “Samples” to reduce the instillation download size to 83.3MB.
+ If v6.01 was not installed with your Visual Studio 2008 installation then you will need to download and install SDK v6.1 from http://www.microsoft.com/downloads/details.aspx?FamilyID=e6e1c3df-a74f-4207-8586-711ebe331cdc&displaylang=en Please note that a full download of all installation options of SDK v6.1 is 1.2GB. For compiling purposes ï¿½Documentationï¿½ and ï¿½Samplesï¿½ are not required. In installation options deselect all ï¿½Documentationï¿½ and ï¿½Samplesï¿½ to reduce the instillation download size to 83.3MB.
  
 ##### Microsoft DirectX SDK
-Must be August 2007 or earlier version, newer versions including current March 2008, are missing a needed file — dxtrans.h 
+Must be August 2007 or earlier version, newer versions including current March 2008, are missing a needed file ï¿½ dxtrans.h 
 You can download August 2007 from
 http://www.microsoft.com/downloads/details.aspx?FamilyID=529f03be-1339-48c4-bd5a-8506e5acf571&displaylang=en
 or by using this direct link
@@ -105,3 +105,6 @@ Then select "Rebuild Solution" to start to compile.
 At the end of a successful compile you will find the newly compiled binaries in the `c9\<Platform>\<Configuration>\` folders.
 
 "D:\tools\dev\ide\Community\VC\vcpkg\vcpkg.exe" install --triplet x64-windows-static-release --x-manifest-root=G:\Shareaza --x-install-root=G:\Shareaza\vcpkg_installed
+
+& 'D:\tools\dev\ide\Community\VC\vcpkg\vcpkg.exe' install --triplet x64-windows-static `
+--x-manifest-root=G:\Shareaza --x-install-root=G:\Shareaza\vcpkg_installed\x64-windows-static

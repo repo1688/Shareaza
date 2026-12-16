@@ -10,6 +10,8 @@
     "boost-type-traits",
     "boost-utility",
     "bzip2",
+    "tinyxml2",
+    "libuv",
     "sqlite3",
     "miniupnpc",
     "atlmfc",
