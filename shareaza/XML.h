@@ -19,8 +19,6 @@ protected:
 
 	enum { xmlNode, xmlElement, xmlAttribute };
 
-	static BOOL		ParseMatch(LPCTSTR& pszXML, LPCTSTR pszToken);
-	static BOOL		ParseIdentifier(LPCTSTR& pszXML, CString& strIdentifier);
 	void			Serialize(CArchive& ar);
 
 public:
@@ -82,7 +80,6 @@ public:
 	void			DeleteAttribute(LPCTSTR pszName);
 	void			DeleteAllAttributes();
 	CString			ToString(BOOL bHeader = FALSE, BOOL bNewline = FALSE, BOOL bEncoding = FALSE, TRISTATE bSnadalone = TRI_UNKNOWN) const;
-	BOOL			ParseString(LPCTSTR& strXML);
 	BOOL			Equals(const CXMLElement* pXML) const;
 	// Add missing elements and attributes from pInput, preserve or overwrite existing
 	BOOL			Merge(const CXMLElement* pInput, BOOL bOverwrite = FALSE);
@@ -108,7 +105,6 @@ public:
 
 	CXMLAttribute*	Clone(CXMLElement* pParent = NULL) const;
 	void			ToString(CString& strXML) const;
-	BOOL			ParseString(LPCTSTR& strXML);
 	BOOL			Equals(const CXMLAttribute* pXML) const;
 	void			Serialize(CArchive& ar);
 	virtual void	SetName(LPCTSTR pszValue);

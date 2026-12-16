@@ -2,6 +2,8 @@
 #include "Strings.h"
 #include "XML.h"
 
+#include <tinyxml2.h>
+
 //////////////////////////////////////////////////////////////////////
 // CXMLNode construction
 
@@ -33,57 +35,6 @@ void CXMLNode::Delete()
 	}
 
 	delete this;
-}
-
-//////////////////////////////////////////////////////////////////////
-// CXMLNode parsing
-
-BOOL CXMLNode::ParseMatch(LPCTSTR& pszBase, LPCTSTR pszToken)
-{
-	LPCTSTR pszXML = pszBase;
-	int nParse = 0;
-
-	for ( ; IsSpaceW( *pszXML ) ; pszXML++, nParse++ );
-	if ( ! *pszXML ) return FALSE;
-
-	for ( ; *pszXML && *pszToken ; pszXML++, pszToken++, nParse++ )
-	{
-		if ( *pszXML != *pszToken ) return FALSE;
-	}
-
-	pszBase += nParse;
-
-	return TRUE;
-}
-
-BOOL CXMLNode::ParseIdentifier(LPCTSTR& pszBase, CString& strIdentifier)
-{
-	LPCTSTR pszXML = pszBase;
-	int nParse = 0;
-
-	while ( IsSpaceW( *pszXML ) )
-	{
-		pszXML++;
-		nParse++;
-	}
-	if ( !*pszXML )
-		return FALSE;
-
-	int nIdentifier = 0;
-	while ( *pszXML && ( _istalnum( *pszXML ) || *pszXML == ':' || *pszXML == '_' || *pszXML == '-' ) )
-	{
-		pszXML++;
-		nIdentifier++;
-	}
-	if ( !nIdentifier )
-		return FALSE;
-
-	pszBase += nParse;
-	_tcsncpy_s( strIdentifier.GetBuffer( nIdentifier + 1 ), nIdentifier + 1, pszBase, nIdentifier );
-	strIdentifier.ReleaseBuffer( nIdentifier );
-	pszBase += nIdentifier;
-
-	return TRUE;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -330,75 +281,112 @@ void CXMLElement::ToString(CString& strXML, BOOL bNewline) const
 //////////////////////////////////////////////////////////////////////
 // CXMLElement from string
 
+// 复刻原 Unescape() 对已解码文本的空白折叠规则：
+// - 前导空白串丢弃；
+// - 内部空白串折叠为单个 ' '（U+00A0 不算空白，原样保留）；
+// - 末尾空白串在输出非空时留下单个 ' '。
+static CString FoldXMLText(const CString& strIn)
+{
+	CString strOut;
+	const int nLength = strIn.GetLength();
+	int nPos = 0;
+
+	while ( nPos < nLength )
+	{
+		const TCHAR nChar = strIn.GetAt( nPos );
+
+		if ( IsSpaceW( nChar ) && nChar != 0xa0 )
+		{
+			if ( ! strOut.IsEmpty() ) strOut += _T(' ');
+			while ( nPos < nLength && IsSpaceW( strIn.GetAt( nPos ) ) && strIn.GetAt( nPos ) != 0xa0 )
+				nPos++;
+			if ( nPos >= nLength ) break;
+		}
+		else
+		{
+			strOut += nChar;
+			nPos++;
+		}
+	}
+
+	return strOut;
+}
+
+// 将 tinyxml2 树构建为 CXMLElement DOM。
+// 属性按文档序处理，重名时删除旧项再插入（保留最后一次出现的大小写与值），与原解析器一致。
+static void BuildElementTree(const tinyxml2::XMLElement* pSrc, CXMLElement* pDst)
+{
+	for ( const tinyxml2::XMLAttribute* pAttr = pSrc->FirstAttribute(); pAttr ; pAttr = pAttr->Next() )
+	{
+		const CString sName ( CA2W( pAttr->Name(), CP_UTF8 ) );
+		const CString sValue( FoldXMLText( CString( CA2W( pAttr->Value(), CP_UTF8 ) ) ) );
+
+		pDst->DeleteAttribute( sName );
+		pDst->AddAttribute( sName, sValue );
+	}
+
+	for ( const tinyxml2::XMLNode* pChild = pSrc->FirstChild(); pChild ; pChild = pChild->NextSibling() )
+	{
+		if ( const tinyxml2::XMLText* pText = pChild->ToText() )
+		{
+			// 普通文本与 CDATA 均按原规则折叠后拼接
+			const CString sSegment( FoldXMLText( CString( CA2W( pText->Value() ? pText->Value() : "", CP_UTF8 ) ) ) );
+
+			CString sValue = pDst->GetValue();
+			if ( ! sValue.IsEmpty() && sValue.Right( 1 ) != _T(' ') )
+				sValue += _T(' ');
+			sValue += sSegment;
+			pDst->SetValue( sValue );
+		}
+		else if ( const tinyxml2::XMLElement* pSub = pChild->ToElement() )
+		{
+			CXMLElement* pElement = pDst->AddElement( CString( CA2W( pSub->Name(), CP_UTF8 ) ) );
+			if ( pElement )
+				BuildElementTree( pSub, pElement );
+		}
+	}
+}
+
 CXMLElement* CXMLElement::FromString(LPCTSTR pszXML, BOOL bHeader, CString* pEncoding)
 {
-	CXMLElement* pElement	= NULL;
-	LPCTSTR pszElement		= NULL;
+	CXMLElement* pElement = NULL;
 
 	try
 	{
-		if ( ParseMatch( pszXML, _T("<?xml version=\"") ) )
-		{
-			pszElement = _tcsstr( pszXML, _T("?>") );
-			if ( !pszElement )
-				return FALSE;
-			if ( pEncoding )
-			{
-				LPCTSTR pszEncoding = _tcsstr( pszXML, _T("encoding=\"") );
-				if ( pszEncoding && pszEncoding < pszElement )
-				{
-					pszEncoding += 10;
-					LPCTSTR pszEncodingEnd = _tcschr( pszEncoding, _T('\"') );
-					if ( pszEncodingEnd && pszEncodingEnd < pszElement )
-					{
-						pEncoding->Append( pszEncoding, (int)( pszEncodingEnd - pszEncoding ) );
-					}
-				}
-			}
-			pszXML = pszElement + 2;
-		}
-		else if ( bHeader )
+		const CStringA sUTF8( CW2A( pszXML, CP_UTF8 ) );
+
+		tinyxml2::XMLDocument oDocument;
+
+		if ( oDocument.Parse( sUTF8.GetString(), sUTF8.GetLength() ) != tinyxml2::XML_SUCCESS )
 			return NULL;
 
-		while ( ParseMatch( pszXML, _T("<!--") ) )
+		// 声明必须是文档首个节点，与原解析器一致
+		const tinyxml2::XMLNode* pFirst = oDocument.FirstChild();
+		const tinyxml2::XMLDeclaration* pDeclaration = pFirst ? pFirst->ToDeclaration() : NULL;
+
+		if ( bHeader && pDeclaration == NULL )
+			return NULL;
+
+		if ( pEncoding && pDeclaration && pDeclaration->Value() )
 		{
-			pszElement = _tcsstr( pszXML, _T("-->") );
-			if ( !pszElement || *pszElement != '-' )
-				return FALSE;
-			pszXML = pszElement + 3;
+			const CString sDeclaration( CA2W( pDeclaration->Value(), CP_UTF8 ) );
+			int nEncoding = sDeclaration.Find( _T("encoding=\"") );
+			if ( nEncoding >= 0 )
+			{
+				nEncoding += 10;
+				const int nEnd = sDeclaration.Find( _T('\"'), nEncoding );
+				if ( nEnd > nEncoding )
+					pEncoding->Append( sDeclaration.Mid( nEncoding, nEnd - nEncoding ) );
+			}
 		}
 
-		while ( ParseMatch( pszXML, _T("<?xml") ) )
-		{
-			pszElement = _tcsstr( pszXML, _T("?>") );
-			if ( !pszElement )
-				return FALSE;
-			pszXML = pszElement + 2;
-		}
-
-		if ( ParseMatch( pszXML, _T("<!DOCTYPE") ) )
-		{
-			pszElement = _tcsstr( pszXML, _T(">") );
-			if ( !pszElement )
-				return FALSE;
-			pszXML = pszElement + 1;
-		}
-
-		while ( ParseMatch( pszXML, _T("<!--") ) )
-		{
-			pszElement = _tcsstr( pszXML, _T("-->") );
-			if ( !pszElement || *pszElement != '-' )
-				return FALSE;
-			pszXML = pszElement + 3;
-		}
+		const tinyxml2::XMLElement* pRoot = oDocument.RootElement();
+		if ( pRoot == NULL )
+			return NULL;
 
 		pElement = new CXMLElement();
-
-		if ( !pElement->ParseString( pszXML ) )
-		{
-			delete pElement;
-			pElement = NULL;
-		}
+		pElement->SetName( CA2W( pRoot->Name(), CP_UTF8 ) );
+		BuildElementTree( pRoot, pElement );
 	}
 	catch ( CException* pException )
 	{
@@ -406,109 +394,13 @@ CXMLElement* CXMLElement::FromString(LPCTSTR pszXML, BOOL bHeader, CString* pEnc
 		delete pElement;
 		pElement = NULL;
 	}
+	catch ( ... )
+	{
+		delete pElement;
+		pElement = NULL;
+	}
 
 	return pElement;
-}
-
-BOOL CXMLElement::ParseString(LPCTSTR& strXML)
-{
-	if ( !ParseMatch( strXML, _T("<") ) )
-		return FALSE;
-
-	if ( !ParseIdentifier( strXML, m_sName ) )
-		return FALSE;
-	ASSERT( m_sName.GetLength() );
-
-	while ( ! ParseMatch( strXML, _T(">") ) )
-	{
-		if ( ParseMatch( strXML, _T("/") ) )
-		{
-			return ParseMatch( strXML, _T(">") );
-		}
-
-		if ( !*strXML )
-			return FALSE;
-
-		CXMLAttribute* pAttribute = new CXMLAttribute( this );
-		if ( pAttribute && pAttribute->ParseString( strXML ) )
-		{
-			CString strNameLC( pAttribute->m_sName );
-			strNameLC.MakeLower();
-
-			// Delete the old attribute if one exists
-			CXMLAttribute* pExisting;
-			if ( m_pAttributes.Lookup( strNameLC, pExisting ) )
-				delete pExisting;
-
-			m_pAttributes.SetAt( strNameLC, pAttribute );
-		}
-		else
-		{
-			delete pAttribute;
-			return FALSE;
-		}
-	}
-
-	CString strClose = _T("</");
-	strClose += m_sName + '>';
-
-	for (;;)
-	{
-		if ( !*strXML )
-			return FALSE;
-
-		LPCTSTR pszElement = _tcschr( strXML, '<' );
-		if ( !pszElement || *pszElement != '<' )
-			return FALSE;
-
-		if ( ParseMatch( strXML, _T("<![CDATA[") ) )
-		{
-			pszElement = _tcsstr( strXML, _T("]]>") );
-			if ( !pszElement || *pszElement != ']' )
-				return FALSE;
-			if ( m_sValue.GetLength() && m_sValue.Right( 1 ) != ' ' )
-				m_sValue += ' ';
-			m_sValue += Unescape( strXML, (int)( pszElement - strXML ) );
-			pszElement += 3;
-			strXML = pszElement;
-		}
-
-		if ( pszElement > strXML )
-		{
-			if ( m_sValue.GetLength() && m_sValue.Right( 1 ) != ' ' )
-				m_sValue += ' ';
-			m_sValue += Unescape( strXML, (int)( pszElement - strXML ) );
-			strXML = pszElement;
-		}
-
-		if ( ParseMatch( strXML, strClose ) )
-		{
-			break;
-		}
-		else if ( ParseMatch( strXML, _T("<!--") ) )
-		{
-			pszElement = _tcsstr( strXML, _T("-->") );
-			if ( !pszElement || *pszElement != '-' )
-				return FALSE;
-			strXML = pszElement + 3;
-		}
-		else
-		{
-			CXMLElement* pElement = new CXMLElement( this );
-
-			if ( pElement->ParseString( strXML ) )
-			{
-				m_pElements.AddTail( pElement );
-			}
-			else
-			{
-				delete pElement;
-				return FALSE;
-			}
-		}
-	}
-
-	return TRUE;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -869,46 +761,6 @@ CXMLAttribute* CXMLAttribute::Clone(CXMLElement* pParent) const
 void CXMLAttribute::ToString(CString& strXML) const
 {
 	strXML += m_sName + _T("=\"") + Escape( m_sValue ) + _T('\"');
-}
-
-//////////////////////////////////////////////////////////////////////
-// CXMLAttribute from string
-
-BOOL CXMLAttribute::ParseString(LPCTSTR& strXML)
-{
-	if ( !ParseIdentifier( strXML, m_sName ) )
-		return FALSE;
-	ASSERT( m_sName.GetLength() );
-
-	if ( !ParseMatch( strXML, _T("=") ) )
-		return FALSE;
-
-	if ( ParseMatch( strXML, _T("\"") ) )
-	{
-		LPCTSTR pszQuote = _tcschr( strXML,  '\"' );
-		if ( !pszQuote || *pszQuote != '\"' )
-			return FALSE;
-
-		m_sValue = Unescape( strXML, (int)( pszQuote - strXML ) );
-		strXML = pszQuote;
-
-		return ParseMatch( strXML, _T("\"") );
-	}
-	else if ( ParseMatch( strXML, _T("'") ) )
-	{
-		LPCTSTR pszQuote = _tcschr( strXML,  '\'' );
-		if ( !pszQuote || *pszQuote != '\'' )
-			return FALSE;
-
-		m_sValue = Unescape( strXML, (int)( pszQuote - strXML ) );
-		strXML = pszQuote;
-
-		return ParseMatch( strXML, _T("\'") );
-	}
-	else
-	{
-		return FALSE;
-	}
 }
 
 //////////////////////////////////////////////////////////////////////
