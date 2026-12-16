@@ -130,7 +130,6 @@ CLibraryListItem& CLibraryListItem::operator = (const CLibraryListItem& val)
 IMPLEMENT_DYNAMIC(CLibraryList, CComObject)
 
 BEGIN_INTERFACE_MAP(CLibraryList, CComObject)
-	INTERFACE_PART(CLibraryList, IID_IGenericView, GenericView)
 	INTERFACE_PART(CLibraryList, IID_IEnumVARIANT, EnumVARIANT)
 END_INTERFACE_MAP()
 
@@ -171,88 +170,6 @@ INT_PTR CLibraryList::Merge(const CLibraryList* pList)
 }
 
 //////////////////////////////////////////////////////////////////////
-// CLibraryList IGenericView
-
-IMPLEMENT_DISPATCH(CLibraryList, GenericView)
-
-STDMETHODIMP CLibraryList::XGenericView::get_Name(BSTR FAR* psName)
-{
-	METHOD_PROLOGUE( CLibraryList, GenericView )
-	*psName = CComBSTR( _T("CLibraryFileView") ).Detach();
-	return S_OK;
-}
-
-STDMETHODIMP CLibraryList::XGenericView::get_Unknown(IUnknown FAR* FAR* /*ppUnknown*/)
-{
-	METHOD_PROLOGUE( CLibraryList, GenericView )
-	return E_NOTIMPL;
-}
-
-STDMETHODIMP CLibraryList::XGenericView::get_Param(LONG FAR* /*pnParam*/)
-{
-	METHOD_PROLOGUE( CLibraryList, GenericView )
-	return E_NOTIMPL;
-}
-
-STDMETHODIMP CLibraryList::XGenericView::get__NewEnum(IUnknown FAR* FAR* ppEnum)
-{
-	METHOD_PROLOGUE( CLibraryList, GenericView )
-
-	*ppEnum = &pThis->m_xEnumVARIANT;
-	pThis->m_xEnumVARIANT.m_pos = pThis->GetHeadPosition();
-	AddRef();
-
-	return S_OK;
-}
-
-STDMETHODIMP CLibraryList::XGenericView::get_Item(VARIANT vIndex, VARIANT FAR* pvItem)
-{
-	METHOD_PROLOGUE( CLibraryList, GenericView )
-
-	VARIANT va;
-	VariantInit( &va );
-	VariantClear( pvItem );
-
-	if ( FAILED( VariantChangeType( &va, (VARIANT FAR*)&vIndex, 0, VT_I4 ) ) )
-		return E_INVALIDARG;
-
-	if ( va.lVal < 0 || va.lVal >= pThis->GetCount() ) return S_OK;
-
-	for ( POSITION pos = pThis->GetHeadPosition() ; pos ; )
-	{
-		CLibraryListItem Item = pThis->GetNext( pos );
-		if ( Item.Type == CLibraryListItem::LibraryFile )
-		{
-			if ( va.lVal-- == 0 )
-			{
-				pvItem->vt		= VT_I4;
-				pvItem->lVal	= (DWORD) Item;
-				break;
-			}
-		}
-	}
-
-	return S_OK;
-}
-
-STDMETHODIMP CLibraryList::XGenericView::get_Count(LONG FAR* pnCount)
-{
-	METHOD_PROLOGUE( CLibraryList, GenericView )
-
-	*pnCount = 0;
-	for ( POSITION pos = pThis->GetHeadPosition() ; pos ; )
-	{
-		CLibraryListItem Item = pThis->GetNext( pos );
-		if ( Item.Type == CLibraryListItem::LibraryFile )
-		{
-			(*pnCount) ++;
-		}
-	}
-
-	return S_OK;
-}
-
-/////////////////////////////////////////////////////////////////////////////
 // CLibraryList IEnumVARIANT enumerator
 
 IMPLEMENT_UNKNOWN(CLibraryList, EnumVARIANT)

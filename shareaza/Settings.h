@@ -8,6 +8,13 @@ enum
 	bits = 1, Bytes = 8, Kilobits = 1024, KiloBytes = 8192
 };
 
+// 播放器缩放模式（原 Shareaza.idl 中的 MediaZoom）
+typedef enum
+{
+	smaDefault = 0,
+	smzDistort = -1, smzFill = 0, smzOne = 1, smzDouble = 2,
+} MediaZoom;
+
 class CSettingsItem;
 
 class CSettings

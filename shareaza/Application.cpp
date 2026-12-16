@@ -16,7 +16,6 @@ IMPLEMENT_OLECREATE_FLAGS(CApplication, CLIENT_NAME _T(".Application"),
 
 BEGIN_INTERFACE_MAP(CApplication, CComObject)
 	INTERFACE_PART(CApplication, IID_IApplication, Application)
-	INTERFACE_PART(CApplication, IID_IUserInterface, UserInterface)
 	INTERFACE_PART(CApplication, IID_ISettings, Settings)
 END_INTERFACE_MAP()
 
@@ -27,7 +26,6 @@ END_INTERFACE_MAP()
 CApplication::CApplication()
 {
 	EnableDispatch( IID_IApplication );
-	EnableDispatch( IID_IUserInterface );
 	EnableDispatch( IID_ISettings );
 }
 
@@ -47,17 +45,6 @@ HRESULT CApplication::GetApp(IApplication** ppIApplication) throw()
 		return E_OUTOFMEMORY;
 	*ppIApplication = static_cast< IApplication* >( pApp->GetInterface( IID_IApplication ) );
 	return *ppIApplication ? S_OK : E_NOINTERFACE;
-}
-
-HRESULT CApplication::GetUI(IUserInterface** ppIUserInterface) throw()
-{
-	if ( ! ppIUserInterface )
-		return E_POINTER;
-	CApplication* pApp = new CApplication;
-	if ( ! pApp )
-		return E_OUTOFMEMORY;
-	*ppIUserInterface = static_cast< IUserInterface* >( pApp->GetInterface( IID_IUserInterface ) );
-	return *ppIUserInterface ? S_OK : E_NOINTERFACE;
 }
 
 HRESULT CApplication::GetSettings(ISettings** ppISettings) throw()
@@ -118,14 +105,6 @@ STDMETHODIMP CApplication::XApplication::CreateXML(ISXMLElement FAR* FAR* ppXML)
 	return S_OK;
 }
 
-STDMETHODIMP CApplication::XApplication::get_UserInterface(IUserInterface FAR* FAR* ppUserInterface)
-{
-	METHOD_PROLOGUE( CApplication, Application )
-	if ( ppUserInterface == NULL ) return E_INVALIDARG;
-	*ppUserInterface = (IUserInterface*)pThis->GetInterface( IID_IUserInterface, TRUE );
-	return S_OK;
-}
-
 STDMETHODIMP CApplication::XApplication::get_Library(ILibrary FAR* FAR* ppLibrary)
 {
 	METHOD_PROLOGUE( CApplication, Application )
@@ -182,158 +161,4 @@ STDMETHODIMP CApplication::XSettings::GetValue(VARIANT* value)
 		return S_OK;
 
 	return E_FAIL;
-}
-
-/////////////////////////////////////////////////////////////////////////////
-// CApplication IUserInterface
-
-IMPLEMENT_DISPATCH(CApplication, UserInterface)
-
-STDMETHODIMP CApplication::XUserInterface::get_Application(IApplication FAR* FAR* ppApplication)
-{
-	METHOD_PROLOGUE( CApplication, UserInterface )
-	if ( ppApplication == NULL ) return E_INVALIDARG;
-	*ppApplication = (IApplication*)pThis->GetInterface( IID_IApplication, TRUE );
-	return S_OK;
-}
-
-STDMETHODIMP CApplication::XUserInterface::get_UserInterface(IUserInterface FAR* FAR* ppUserInterface)
-{
-	METHOD_PROLOGUE( CApplication, UserInterface )
-	if ( ppUserInterface == NULL ) return E_INVALIDARG;
-	*ppUserInterface = (IUserInterface*)pThis->GetInterface( IID_IUserInterface, TRUE );
-	return S_OK;
-}
-
-STDMETHODIMP CApplication::XUserInterface::NewWindow(BSTR bsName, IPluginWindowOwner FAR* pOwner, IPluginWindow FAR* FAR* ppWindow)
-{
-	METHOD_PROLOGUE( CApplication, UserInterface )
-
-	UNREFERENCED_PARAMETER( bsName );
-	UNREFERENCED_PARAMETER( pOwner );
-
-	if ( ppWindow == NULL ) return E_INVALIDARG;
-	*ppWindow = NULL;
-
-	// 界面已剥离：不再创建插件窗口。
-	return E_NOTIMPL;
-}
-
-STDMETHODIMP CApplication::XUserInterface::get_MainWindowHwnd(HWND FAR* phWnd)
-{
-	METHOD_PROLOGUE( CApplication, UserInterface )
-	if ( phWnd == NULL ) return E_INVALIDARG;
-	CWnd* pMainWnd = theApp.SafeMainWnd();
-	if ( pMainWnd == NULL ) return E_UNEXPECTED;
-	*phWnd = pMainWnd->GetSafeHwnd();
-	return S_OK;
-}
-
-STDMETHODIMP CApplication::XUserInterface::get_ActiveView(IGenericView FAR* FAR* ppView)
-{
-	METHOD_PROLOGUE( CApplication, UserInterface )
-
-	if ( ppView == NULL ) return E_INVALIDARG;
-	*ppView = NULL;
-
-	// 界面已剥离：没有活动视图窗口。
-	if ( theApp.SafeMainWnd() == NULL ) return E_UNEXPECTED;
-	return S_FALSE;
-}
-
-STDMETHODIMP CApplication::XUserInterface::RegisterCommand(BSTR bsName, HICON hIcon, UINT* pnCommandID)
-{
-	METHOD_PROLOGUE( CApplication, UserInterface )
-	if ( pnCommandID == NULL ) return E_INVALIDARG;
-	UNREFERENCED_PARAMETER( bsName );
-	UNREFERENCED_PARAMETER( hIcon );
-
-	*pnCommandID = 0;
-	return S_OK;
-}
-
-STDMETHODIMP CApplication::XUserInterface::AddFromString(BSTR sXML)
-{
-	METHOD_PROLOGUE( CApplication, UserInterface )
-	UNREFERENCED_PARAMETER( sXML );
-	// 界面已剥离：皮肤加载已移除。
-	return E_NOTIMPL;
-}
-
-STDMETHODIMP CApplication::XUserInterface::AddFromResource(HINSTANCE hInstance, UINT nID)
-{
-	METHOD_PROLOGUE( CApplication, UserInterface )
-	UNREFERENCED_PARAMETER( hInstance );
-	UNREFERENCED_PARAMETER( nID );
-	// 界面已剥离：皮肤加载已移除。
-	return E_NOTIMPL;
-}
-
-STDMETHODIMP CApplication::XUserInterface::AddFromXML(ISXMLElement FAR* pXML)
-{
-	METHOD_PROLOGUE( CApplication, UserInterface )
-	UNREFERENCED_PARAMETER( pXML );
-	// 界面已剥离：皮肤加载已移除。
-	return E_NOTIMPL;
-}
-
-STDMETHODIMP CApplication::XUserInterface::GetMenu(BSTR bsName, VARIANT_BOOL bCreate, ISMenu FAR* FAR* ppMenu)
-{
-	METHOD_PROLOGUE( CApplication, UserInterface )
-
-	UNREFERENCED_PARAMETER( bsName );
-	UNREFERENCED_PARAMETER( bCreate );
-
-	if ( ppMenu == NULL ) return E_INVALIDARG;
-	*ppMenu = NULL;
-
-	// 界面已剥离：菜单不再提供。
-	return E_NOTIMPL;
-}
-
-STDMETHODIMP CApplication::XUserInterface::GetToolbar(BSTR bsName, VARIANT_BOOL bCreate, ISToolbar FAR* FAR* ppToolbar)
-{
-	METHOD_PROLOGUE( CApplication, UserInterface )
-
-	UNREFERENCED_PARAMETER( bsName );
-	UNREFERENCED_PARAMETER( bCreate );
-
-	if ( ppToolbar == NULL ) return E_INVALIDARG;
-	*ppToolbar = NULL;
-
-	// 界面已剥离：工具栏不再提供。
-	return E_NOTIMPL;
-}
-
-STDMETHODIMP CApplication::XUserInterface::NameToID(BSTR bsName, UINT* pnCommandID)
-{
-	METHOD_PROLOGUE( CApplication, UserInterface )
-	if ( pnCommandID == NULL ) return E_INVALIDARG;
-	UNREFERENCED_PARAMETER( bsName );
-
-	*pnCommandID = 0;
-	return S_OK;
-}
-
-STDMETHODIMP CApplication::XUserInterface::AddString(UINT nStringID, BSTR sText)
-{
-	METHOD_PROLOGUE( CApplication, UserInterface )
-	UNREFERENCED_PARAMETER( nStringID );
-	UNREFERENCED_PARAMETER( sText );
-	// 界面已剥离：字符串表无法动态添加。
-	return E_NOTIMPL;
-}
-
-STDMETHODIMP CApplication::XUserInterface::LoadString(UINT nStringID, BSTR* psText)
-{
-	METHOD_PROLOGUE( CApplication, UserInterface )
-	if ( psText == NULL ) return E_INVALIDARG;
-	CString sText;
-	if ( ::LoadString( sText, nStringID ) )
-	{
-		*psText = CComBSTR( sText ).Detach();
-		return S_OK;
-	}
-	else
-		return E_FAIL;
 }

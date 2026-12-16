@@ -148,123 +148,6 @@ library Shareaza
 	};
 
 	//
-	// Window Plugin
-	//
-
-	interface ISToolbar;
-
-	[ uuid(ADDB77AE-3483-4a15-B391-AE31563BD7E3), oleautomation ]
-	interface IPluginWindow : IUnknown
-	{
-		HRESULT ListenForSingleMessage( [in] UINT nMessage );
-		HRESULT ListenForMultipleMessages( [in] SAFEARRAY(UINT) pMessages );
-		HRESULT Create1( [in] BSTR bsCaption, [in] HICON hIcon, [in] VARIANT_BOOL bPanel, [in] VARIANT_BOOL bTabbed );
-		HRESULT Create2( [in] UINT nCommandID, [in] VARIANT_BOOL bPanel, [in] VARIANT_BOOL bTabbed );
-		HRESULT GetHwnd( [out] HWND* phWnd );
-		HRESULT HandleMessage( [out] LRESULT* plResult );
-		HRESULT LoadState( [in] VARIANT_BOOL bMaximise );
-		HRESULT SaveState();
-		HRESULT ThrowMenu( [in] BSTR sName, [in] LONG nDefaultID, [in] POINT* pPoint );
-		HRESULT AddToolbar( [in] BSTR sName, [in] LONG nPosition, [out] HWND* phWnd, [out,retval] ISToolbar** ppToolbar );
-		HRESULT AdjustWindowRect( [in,out] RECT* pRect, [in] VARIANT_BOOL bClientToWindow );
-	};
-
-	[ uuid(C6631461-2654-4572-BB3C-54F52F0FF1B9), oleautomation ]
-	interface IPluginWindowOwner : IUnknown
-	{
-		HRESULT OnTranslate( [in] MSG* pMessage );
-		HRESULT OnMessage( [in] UINT nMessage, [in] WPARAM wParam, [in] LPARAM lParam, [out] LRESULT* plResult );
-		HRESULT OnUpdate( [in] UINT nCommandID, [in,out] TRISTATE* pbVisible, [in,out] TRISTATE* pbEnabled, [in,out] TRISTATE* pbChecked );
-		HRESULT OnCommand( [in] UINT nCommandID );
-	};
-
-	//
-	// MediaPlayer Plugin
-	//
-
-	interface IAudioVisPlugin;
-
-	typedef enum
-	{
-		smsNull, smsOpen, smsPaused, smsPlaying
-	} MediaState;
-
-	typedef enum
-	{
-		smaDefault = 0,
-		smzDistort = -1, smzFill = 0, smzOne = 1, smzDouble = 2,
-	} MediaZoom;
-
-	[ uuid(59978299-C8AC-4818-83F4-C382BB611D5C), oleautomation, pointer_default(unique) ]
-	interface IMediaPlayer : IUnknown
-	{
-		HRESULT Create( [in] LONG_PTR hWnd );
-		HRESULT Destroy();
-		HRESULT Reposition( [in] long Left, [in] long Top, [in] long Width, [in] long Height );
-		HRESULT IsWindowVisible( [out] VARIANT_BOOL* pbVisible );
-
-		HRESULT GetVolume( [out] DOUBLE* pnVolume );
-		HRESULT SetVolume( [in] DOUBLE nVolume );
-		HRESULT GetZoom( [out] MediaZoom* pnZoom );
-		HRESULT SetZoom( [in] MediaZoom nZoom );
-		HRESULT GetAspect( [out] DOUBLE* pnAspect );
-		HRESULT SetAspect( [in] DOUBLE nAspect );
-
-		HRESULT Open( [in] BSTR sFilename );
-		HRESULT Close();
-
-		HRESULT Play();
-		HRESULT Pause();
-		HRESULT Stop();
-		HRESULT GetState( [out] MediaState* pnState );
-
-		HRESULT GetLength( [out] LONGLONG* pnLength );
-		HRESULT GetPosition( [out] LONGLONG* pnPosition );
-		HRESULT SetPosition( [in] LONGLONG nPosition );
-		HRESULT GetSpeed( [out] DOUBLE* pnSpeed );
-		HRESULT SetSpeed( [in] DOUBLE nSpeed );
-
-		HRESULT GetPlugin( [out] IAudioVisPlugin** ppPlugin );
-		HRESULT SetPlugin( [in] IAudioVisPlugin* pPlugin );
-		HRESULT GetPluginSize( [out] LONG* pnSize );
-		HRESULT SetPluginSize( [in] LONG nSize );
-	};
-
-	//
-	// Audio Visualisation Plugin
-	//
-
-	typedef struct
-	{
-		DWORD	nTime;
-		BYTE	nWaveform[2][512];
-		BYTE	nSpectrum[2][512];
-	} SHAREAZAVISCHUNK;
-
-	[ uuid(E788D125-4D41-4a35-A436-D1A1FD0C8EC9), oleautomation ]
-	interface IAudioVisPlugin : IUnknown
-	{
-		HRESULT Configure();
-		HRESULT Create( [in] HWND hWnd );
-		HRESULT Destroy();
-		HRESULT Reposition( [in] RECT* prcWnd );
-
-		HRESULT OnTrackOpen( [in] BSTR sName, [in] DWORD nLength );
-		HRESULT OnTrackClose();
-		HRESULT OnPlayStart();
-		HRESULT OnPlayStop();
-		HRESULT OnChunk( [in] SHAREAZAVISCHUNK* pChunk );
-	};
-
-	[ uuid(71045028-F95C-4c03-AB09-6D906DBFC731), oleautomation ]
-	interface IWrappedPluginControl : IUnknown
-	{
-		HRESULT Load( [in] BSTR sDLL, [in] LONG nIndex );
-		HRESULT Unload();
-		HRESULT Enumerate( [out] LPSAFEARRAY* ppArray );
-	};
-
-	//
 	// Shareaza Object Model
 	//
 	
@@ -287,7 +170,6 @@ library Shareaza
 	cpp_quote("#define MSG_TRAY					0x0010")
 
 	interface IApplication;
-	interface IUserInterface;
 	interface ILibrary;
 	interface ISettings;
 
@@ -300,7 +182,6 @@ library Shareaza
 		[id(10)] HRESULT CheckVersion( [in] BSTR sVersion );
 		[id(11)] HRESULT CreateXML( [out,retval] ISXMLElement** ppXML );
 
-		[id(20),propget] HRESULT UserInterface( [out,retval] IUserInterface** ppUserInterface );
 		[id(21),propget] HRESULT Library( [out,retval] ILibrary** ppLibrary );
 		[id(22),propget] HRESULT Settings( [out,retval] ISettings** ppSettings );
 
@@ -308,126 +189,10 @@ library Shareaza
 		[id(41)] HRESULT Message( [in] WORD nType, [in] BSTR bsMessage );
 	};
 
-	//
-	// User Interface Object Model
-	//
-
-	interface ISMenu;
-	interface ISToolbar;
-	interface ISToolbarItem;
-	interface IGenericView;
-
-	[ uuid(FCDE733E-DDA0-4849-AD83-D02B0F4D1DA3), dual, oleautomation ]
-	interface IUserInterface : IDispatch
-	{
-		[id(1),propget] HRESULT Application( [out,retval] IApplication** ppApplication );
-		[id(2),propget] HRESULT UserInterface( [out,retval] IUserInterface** ppUserInterface );
-
-		[id(10)] HRESULT NewWindow( [in] BSTR bsName, [in] IPluginWindowOwner* pOwner, [out,retval] IPluginWindow** ppWindow );
-		[id(11),propget] HRESULT MainWindowHwnd( [out,retval] HWND* phWnd );
-		[id(12),propget] HRESULT ActiveView( [out,retval] IGenericView** ppView );
-
-		[id(20)] HRESULT RegisterCommand( [in] BSTR bsName, [in] HICON hIcon, [out,retval] UINT* pnCommandID );
-		[id(21)] HRESULT AddFromString( [in] BSTR sXML );
-		[id(22)] HRESULT AddFromResource( [in] HINSTANCE hInstance, [in] UINT nID );
-		[id(23)] HRESULT AddFromXML( [in] ISXMLElement* pXML );
-
-		[id(31)] HRESULT GetMenu( [in] BSTR bsName, [in] VARIANT_BOOL bCreate, [out,retval] ISMenu** ppMenu );
-		[id(32)] HRESULT GetToolbar( [in] BSTR bsName, [in] VARIANT_BOOL bCreate, [out,retval] ISToolbar** ppToolbar );
-
-		[id(40)] HRESULT NameToID( [in] BSTR bsName, [out,retval] UINT* pnCommandID );
-		[id(41)] HRESULT AddString( [in] UINT nStringID, [in] BSTR sText );
-		[id(42)] HRESULT LoadString( [in] UINT nStringID, [out,retval] BSTR* psText );
-	};
-
-	typedef enum
-	{
-		guiWindowed, guiTabbed, guiBasic
-	} GuiMode;
-
 	[ uuid(FDDC655E-6CA6-4575-A167-1FD48AAC54EF), dual, oleautomation ]
 	interface ISettings : IDispatch
 	{
 		[id(1)] HRESULT GetValue([in, out] VARIANT* value);
-	};
-
-	typedef enum
-	{
-		mnuMenu, mnuSeparator, mnuCommand
-	} SMenuType;
-
-	[ uuid(D8C3C592-5AF4-44cf-8AA8-59038FE38812), dual, oleautomation ]
-	interface ISMenu : IDispatch
-	{
-		[id(1),propget] HRESULT Application( [out,retval] IApplication** ppApplication );
-		[id(2),propget] HRESULT UserInterface( [out,retval] IUserInterface** ppUserInterface );
-
-		[id(-4),propget,restricted] HRESULT _NewEnum( [out,retval] IUnknown** ppEnum );
-		[id(0),propget] HRESULT Item( [in] VARIANT vIndex, [out,retval] ISMenu** ppMenu );
-		[id(3),propget] HRESULT Count( [out,retval] LONG* pnCount );
-
-		[id(10),propget] HRESULT ItemType( [out,retval] SMenuType* pnType );
-		[id(11),propget] HRESULT CommandID( [out,retval] LONG* pnCommandID );
-		[id(11),propput] HRESULT CommandID( [in] LONG nCommandID );
-		[id(12),propget] HRESULT Text( [out,retval] BSTR* psText );
-		[id(12),propput] HRESULT Text( [in] BSTR sText );
-		[id(13),propget] HRESULT HotKey( [out,retval] BSTR* psText );
-		[id(13),propput] HRESULT HotKey( [in] BSTR sText );
-
-		[id(30)] HRESULT Remove();
-		[id(31)] HRESULT InsertSeparator( [in] LONG nPosition );
-		[id(32)] HRESULT InsertMenu( [in] LONG nPosition, [in] BSTR sText, [out,retval] ISMenu** ppMenu );
-		[id(33)] HRESULT InsertCommand( [in] LONG nPosition, [in] LONG nCommandID, [in] BSTR sText, [out,retval] ISMenu** ppMenu );
-
-		[id(40),propget] HRESULT Position( [out,retval] LONG* pnCommandID );
-		[id(41),propget] HRESULT Parent( [out,retval] ISMenu** ppMenu );
-	};
-
-	typedef enum
-	{
-		tbSeparator, tbButton, tbControl
-	} SToolbarType;
-
-	[ uuid(E02F505E-9649-4eb1-AB3F-56FFDFF5B92C), dual, oleautomation ]
-	interface ISToolbar : IDispatch
-	{
-		[id(1),propget] HRESULT Application( [out,retval] IApplication** ppApplication );
-		[id(2),propget] HRESULT UserInterface( [out,retval] IUserInterface** ppUserInterface );
-
-		[id(-4),propget,restricted] HRESULT _NewEnum( [out,retval] IUnknown** ppEnum );
-		[id(0),propget] HRESULT Item( [in] VARIANT vIndex, [out,retval] ISToolbarItem** ppItem );
-		[id(3),propget] HRESULT Count( [out,retval] LONG* pnCount );
-
-		[id(4)] HRESULT InsertSeparator( [in] LONG nPosition );
-		[id(5)] HRESULT InsertButton( [in] LONG nPosition, [in] LONG nCommandID, [in] BSTR sText, [out,retval] ISToolbarItem** ppItem );
-	};
-
-	[ uuid(3A82A3A3-5560-4ece-B38A-D56E1E74642A), dual, oleautomation ]
-	interface ISToolbarItem : IDispatch
-	{
-		[id(1),propget] HRESULT Application( [out,retval] IApplication** ppApplication );
-		[id(2),propget] HRESULT UserInterface( [out,retval] IUserInterface** ppUserInterface );
-		[id(3),propget] HRESULT Toolbar( [out,retval] ISToolbar** ppToolbar );
-
-		[id(10),propget] HRESULT ItemType( [out,retval] SToolbarType* pnType );
-		[id(11),propget] HRESULT CommandID( [out,retval] LONG* pnCommandID );
-		[id(11),propput] HRESULT CommandID( [in] LONG nCommandID );
-		[id(12),propget] HRESULT Text( [out,retval] BSTR* psText );
-		[id(12),propput] HRESULT Text( [in] BSTR sText );
-
-		[id(20)] HRESULT Remove();
-	};
-
-	[ uuid(EBAD02A1-E1B0-4961-9415-83267B2A5010), dual, oleautomation ]
-	interface IGenericView : IDispatch
-	{
-		[id(1),propget] HRESULT Name( [out,retval] BSTR* psName );
-		[id(2),propget] HRESULT Unknown( [out,retval] IUnknown** ppUnknown );
-		[id(3),propget] HRESULT Param( [out,retval] LONG* pnParam );
-
-		[id(4),propget] HRESULT Count( [out,retval] LONG* pnCount );
-		[id(0),propget] HRESULT Item( [in] VARIANT vIndex, [out,retval] VARIANT* pvItem );
-		[id(-4),propget,restricted] HRESULT _NewEnum( [out,retval] IUnknown** ppEnum );
 	};
 
 	//
@@ -551,24 +316,6 @@ library Shareaza
 	};
 
 	//
-	// Web Object Models
-	//
-
-	[ uuid(CF66956E-901F-44D0-B5C6-FC6A436A030D), dual, oleautomation ]
-	interface ICollectionHtmlView : IDispatch
-	{
-		[id(1),propget] HRESULT Application( [out,retval] IApplication** ppApplication );
-
-		[id(11)] HRESULT Detect( [in] BSTR sURN, [out,retval] BSTR* psState );
-		[id(12)] HRESULT Hover( [in] BSTR sURN );
-		[id(13)] HRESULT Open( [in] BSTR sURN, [out,retval] VARIANT_BOOL* pbResult );
-		[id(14)] HRESULT Enqueue( [in] BSTR sURN, [out,retval] VARIANT_BOOL* pbResult );
-		[id(15)] HRESULT Download( [in] BSTR sMagnet, [out,retval] VARIANT_BOOL* pbResult );
-		[id(16)] HRESULT DownloadAll();
-		[id(17),propget] HRESULT MissingCount( [out,retval] LONG* pnCount );
-	}
-
-	//
 	//  Shareaza Application
 	//
 
@@ -576,7 +323,6 @@ library Shareaza
 	coclass ShareazaApplication
 	{
 		[default] interface IApplication;
-		interface IUserInterface;
 		interface ISettings;
 	};
 

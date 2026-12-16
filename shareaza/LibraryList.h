@@ -134,16 +134,6 @@ public:
 public:
 	DECLARE_INTERFACE_MAP()
 
-	BEGIN_INTERFACE_PART(GenericView, IGenericView)
-		DECLARE_DISPATCH()
-		STDMETHOD(get_Name)(BSTR FAR* psName);
-		STDMETHOD(get_Unknown)(IUnknown FAR* FAR* ppUnknown);
-		STDMETHOD(get_Param)(LONG FAR* pnParam);
-		STDMETHOD(get_Count)(LONG FAR* pnCount);
-		STDMETHOD(get_Item)(VARIANT vIndex, VARIANT FAR* pvItem);
-		STDMETHOD(get__NewEnum)(IUnknown FAR* FAR* ppEnum);
-	END_INTERFACE_PART(GenericView)
-
 	BEGIN_INTERFACE_PART(EnumVARIANT, IEnumVARIANT)
 		XEnumVARIANT();
 		STDMETHOD(Next)(DWORD celt, VARIANT* rgvar, DWORD* pceltFetched);
