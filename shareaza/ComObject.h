@@ -1,105 +1,21 @@
 #pragma once
 
-
+// COM 自动化层已移除；保留 CCmdTarget 派生与引用计数，
+// 因为 CQuerySearchPtr / CSearchPtr / CLibraryListPtr 等智能指针仍依赖其生命周期管理。
 class CComObject : public CCmdTarget
 {
-	DECLARE_DYNAMIC(CComObject)
-
 public:
-	BOOL		EnableDispatch(REFIID pIID);
-	LPUNKNOWN	GetInterface(REFIID pIID, BOOL bAddRef = FALSE);
-	LPDISPATCH	GetDispatch(BOOL bAddRef = FALSE);
-
-	STDMETHOD_(ULONG, ComAddRef)(LPUNKNOWN);
-	STDMETHOD_(ULONG, ComRelease)(LPUNKNOWN);
-	STDMETHOD(ComQueryInterface)(LPUNKNOWN, REFIID, LPVOID*);
-	STDMETHOD(ComGetTypeInfoCount)(LPUNKNOWN, UINT FAR*);
-	STDMETHOD(ComGetTypeInfo)(LPUNKNOWN, UINT, LCID, LPTYPEINFO FAR*);
-	STDMETHOD(ComGetIDsOfNames)(LPUNKNOWN, REFIID, OLECHAR FAR* FAR*, UINT, LCID lcid, DISPID FAR*);
-	STDMETHOD(ComInvoke)(LPUNKNOWN, DISPID, REFIID, LCID, WORD, DISPPARAMS FAR*, VARIANT FAR*, EXCEPINFO FAR*, UINT FAR*);
-
-	DECLARE_OLETYPELIB(CComObject)
+	STDMETHOD_(ULONG, ComAddRef)(LPUNKNOWN) { return ExternalAddRef(); }
+	STDMETHOD_(ULONG, ComRelease)(LPUNKNOWN) { return ExternalRelease(); }
 
 protected:
-	CComObject();
-	virtual ~CComObject();
-
-	const CLSID*	m_pCLSID;
-	CMap< LPUNKNOWN, LPUNKNOWN, const IID*, const IID* > m_pDispatchMap;
+	CComObject() {}
+	virtual ~CComObject() {}
 
 private:
 	CComObject(const CComObject&);
 	CComObject& operator=(const CComObject&);
 };
-
-#define DECLARE_DISPATCH() \
-    STDMETHOD(GetTypeInfoCount)(UINT FAR*); \
-    STDMETHOD(GetTypeInfo)(UINT, LCID, LPTYPEINFO FAR*); \
-    STDMETHOD(GetIDsOfNames)(REFIID, OLECHAR FAR* FAR*, UINT, LCID lcid, DISPID FAR*); \
-    STDMETHOD(Invoke)(DISPID, REFIID, LCID, WORD, DISPPARAMS FAR*, VARIANT FAR*, EXCEPINFO FAR*, UINT FAR*);
-
-#define IMPLEMENT_UNKNOWN(theClass, localClass)					\
-	STDMETHODIMP_(ULONG) theClass :: X##localClass ::AddRef()	\
-	{															\
-	   METHOD_PROLOGUE(theClass, localClass)					\
-	   return pThis->ExternalAddRef();							\
-	}															\
-	STDMETHODIMP_(ULONG) theClass :: X##localClass ::Release()	\
-	{															\
-	   METHOD_PROLOGUE(theClass, localClass)					\
-	   return pThis->ExternalRelease();							\
-	}															\
-	STDMETHODIMP theClass :: X##localClass ::QueryInterface(REFIID iid, LPVOID* ppvObj)	\
-	{															\
-	   METHOD_PROLOGUE(theClass, localClass)					\
-	   return pThis->ExternalQueryInterface( &iid, ppvObj );	\
-	}
-
-#define IMPLEMENT_DISPATCH_UNKNOWN(theClass, localClass)		\
-	STDMETHODIMP_(ULONG) theClass :: X##localClass ::AddRef()	\
-	{															\
-	   METHOD_PROLOGUE(theClass, localClass)					\
-	   return pThis->ComAddRef( this );							\
-	}															\
-	STDMETHODIMP_(ULONG) theClass :: X##localClass ::Release()	\
-	{															\
-	   METHOD_PROLOGUE(theClass, localClass)					\
-	   return pThis->ComRelease( this );						\
-	}															\
-	STDMETHODIMP theClass :: X##localClass ::QueryInterface(REFIID iid, LPVOID* ppvObj)	\
-	{															\
-	   METHOD_PROLOGUE(theClass, localClass)					\
-	   return pThis->ComQueryInterface( this, iid, ppvObj );	\
-	}
-
-#define IMPLEMENT_DISPATCH_DISPATCH(theClass, localClass) \
-	STDMETHODIMP theClass :: X##localClass ::GetTypeInfoCount(UINT FAR* pctinfo) \
-	{ \
-		METHOD_PROLOGUE(theClass, localClass) \
-		return pThis->ComGetTypeInfoCount( this, pctinfo ); \
-	} \
-	STDMETHODIMP theClass :: X##localClass ::GetTypeInfo(UINT itinfo, LCID lcid, ITypeInfo FAR* FAR* pptinfo) \
-	{ \
-		METHOD_PROLOGUE(theClass, localClass) \
-		return pThis->ComGetTypeInfo( this, itinfo, lcid, pptinfo ); \
-	} \
-	STDMETHODIMP theClass :: X##localClass ::GetIDsOfNames(REFIID riid, OLECHAR FAR* FAR* rgszNames, UINT cNames, LCID lcid, DISPID FAR* rgdispid) \
-	{ \
-		METHOD_PROLOGUE(theClass, localClass) \
-		return pThis->ComGetIDsOfNames( this, riid, rgszNames, cNames, lcid, rgdispid ); \
-	} \
-	STDMETHODIMP theClass :: X##localClass ::Invoke(DISPID dispidMember, REFIID riid, LCID lcid, WORD wFlags, DISPPARAMS FAR* pdispparams, VARIANT FAR* pvarResult, EXCEPINFO FAR* pexcepinfo, UINT FAR* puArgErr) \
-	{ \
-		METHOD_PROLOGUE(theClass, localClass) \
-		return pThis->ComInvoke( this, dispidMember, riid, lcid, wFlags, pdispparams, pvarResult, pexcepinfo, puArgErr ); \
-	} \
-
-#define IMPLEMENT_DISPATCH(theClass, localClass) \
-	IMPLEMENT_DISPATCH_UNKNOWN(theClass, localClass) \
-	IMPLEMENT_DISPATCH_DISPATCH(theClass, localClass)
-
-#define INTERFACE_TO_CLASS(icClass, icInterface, icIn, icOut)	\
-	icClass * icOut = (icClass *)( (BYTE*) icIn - offsetof( icClass, m_x##icInterface ) );
 
 
 // To prevent direct method calling of object held by CComObjectPtr

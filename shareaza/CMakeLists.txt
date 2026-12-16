@@ -61,7 +61,6 @@ set(SHAREAZA_SOURCES
     BTPacket.cpp
     BTTrackerRequest.cpp
     Buffer.cpp
-    ComObject.cpp
     Connection.cpp
     CrawlSession.cpp
     Datagram.cpp
