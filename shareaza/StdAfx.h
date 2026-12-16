@@ -310,8 +310,6 @@ typedef enum
 // Show message in tray also
 #define MSG_TRAY					0x0010
 
-#include "ShareazaOM.h"
-
 //
 // Smaller type check fix (/RTCc)
 //

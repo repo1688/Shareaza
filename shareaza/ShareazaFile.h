@@ -2,8 +2,6 @@
 
 #pragma once
 
-#include "ShareazaOM.h"
-
 typedef CMap< CString, const CString&, FILETIME, FILETIME& > CMapStringToFILETIME;
 
 class CShareazaFile : public CComObject

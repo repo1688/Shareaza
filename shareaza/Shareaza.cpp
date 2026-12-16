@@ -726,9 +726,6 @@ void CShareazaApp::WinHelp(DWORD_PTR /*dwData*/, UINT /*nCmd*/)
 
 BOOL CShareazaApp::Register()
 {
-	COleObjectFactory::UpdateRegistryAll();
-	AfxOleRegisterTypeLib( AfxGetInstanceHandle(), LIBID_Shareaza );
-
 	CShareazaURL::Register( TRUE, TRUE );
 
 	if ( theApp.m_bIs7OrNewer )
@@ -779,13 +776,6 @@ BOOL CShareazaApp::Register()
 BOOL CShareazaApp::Unregister()
 {
 	CShareazaURL::Register( FALSE, TRUE );
-
-	AfxOleUnregisterTypeLib( LIBID_Shareaza );
-	AfxOleUnregisterTypeLib( LIBID_Shareaza );
-	AfxOleUnregisterTypeLib( LIBID_Shareaza );
-	COleObjectFactory::UpdateRegistryAll( FALSE );
-	COleObjectFactory::UpdateRegistryAll( FALSE );
-	COleObjectFactory::UpdateRegistryAll( FALSE );
 
 	return TRUE; // Don't call CWinApp::Unregister(), it removes Shareaza settings
 }
