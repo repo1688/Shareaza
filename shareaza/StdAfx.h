@@ -284,6 +284,32 @@ AFX_INLINE UINT AFXAPI HashKey( LPUNKNOWN key )
 
 #include "Resource.h"
 
+// 原 Shareaza.idl 中通过 cpp_quote 输出的日志级别与三态枚举，迁出以避免核心代码依赖 IDL。
+typedef enum
+{
+	TRI_UNKNOWN = 0,
+	TRI_FALSE   = 1,
+	TRI_TRUE    = 2
+} TRISTATE;
+
+// Log severity (log level)
+#define MSG_SEVERITY_MASK		0x000f
+#define MSG_ERROR				0x0000
+#define MSG_WARNING				0x0001
+#define MSG_NOTICE				0x0002
+#define MSG_INFO					0x0003
+#define MSG_DEBUG				0x0004
+
+// Log facility
+#define MSG_FACILITY_MASK		0xff00
+#define MSG_FACILITY_DEFAULT		0x0000
+#define MSG_FACILITY_SEARCH		0x0100
+#define MSG_FACILITY_INCOMING	0x0200
+#define MSG_FACILITY_OUTGOING	0x0300
+
+// Show message in tray also
+#define MSG_TRAY					0x0010
+
 #include "ShareazaOM.h"
 
 //

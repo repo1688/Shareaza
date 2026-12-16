@@ -157,8 +157,8 @@ protected:
 		STDMETHOD(get_Application)(IApplication FAR* FAR* ppApplication);
 		STDMETHOD(get_Library)(ILibrary FAR* FAR* ppLibrary);
 		STDMETHOD(get_Folder)(ILibraryFolder FAR* FAR* ppFolder);
-		STDMETHOD(get_Shared)(TRISTATE FAR* pnValue);
-		STDMETHOD(put_Shared)(TRISTATE nValue);
+		STDMETHOD(get_Shared)(long FAR* pnValue);
+		STDMETHOD(put_Shared)(long nValue);
 		STDMETHOD(get_EffectiveShared)(VARIANT_BOOL FAR* pbValue);
 		STDMETHOD(get_Index)(LONG FAR* pnIndex);
 		STDMETHOD(get_MetadataAuto)(VARIANT_BOOL FAR* pbValue);

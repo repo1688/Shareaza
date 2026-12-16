@@ -92,8 +92,8 @@ protected:
 		STDMETHOD(get_Parent)(ILibraryFolder FAR* FAR* ppFolder);
 		STDMETHOD(get_Path)(BSTR FAR* psPath);
 		STDMETHOD(get_Name)(BSTR FAR* psPath);
-		STDMETHOD(get_Shared)(TRISTATE FAR* pnValue);
-		STDMETHOD(put_Shared)(TRISTATE nValue);
+		STDMETHOD(get_Shared)(long FAR* pnValue);
+		STDMETHOD(put_Shared)(long nValue);
 		STDMETHOD(get_EffectiveShared)(VARIANT_BOOL FAR* pbValue);
 		STDMETHOD(get_Folders)(ILibraryFolders FAR* FAR* ppFolders);
 		STDMETHOD(get_Files)(ILibraryFiles FAR* FAR* ppFiles);

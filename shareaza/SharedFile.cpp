@@ -1624,17 +1624,17 @@ STDMETHODIMP CLibraryFile::XLibraryFile::get_Name(BSTR FAR* psName)
 	return pThis->m_xShareazaFile.get_Name( psName );
 }
 
-STDMETHODIMP CLibraryFile::XLibraryFile::get_Shared(TRISTATE FAR* pnValue)
+STDMETHODIMP CLibraryFile::XLibraryFile::get_Shared(long FAR* pnValue)
 {
 	METHOD_PROLOGUE( CLibraryFile, LibraryFile )
 	*pnValue = pThis->m_bShared;
 	return S_OK;
 }
 
-STDMETHODIMP CLibraryFile::XLibraryFile::put_Shared(TRISTATE nValue)
+STDMETHODIMP CLibraryFile::XLibraryFile::put_Shared(long nValue)
 {
 	METHOD_PROLOGUE( CLibraryFile, LibraryFile )
-	pThis->m_bShared = nValue;
+	pThis->m_bShared = (TRISTATE)nValue;
 	return S_OK;
 }
 

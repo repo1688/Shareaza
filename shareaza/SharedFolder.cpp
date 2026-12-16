@@ -898,17 +898,17 @@ STDMETHODIMP CLibraryFolder::XLibraryFolder::get_Name(BSTR FAR* psPath)
 	return S_OK;
 }
 
-STDMETHODIMP CLibraryFolder::XLibraryFolder::get_Shared(TRISTATE FAR* pnValue)
+STDMETHODIMP CLibraryFolder::XLibraryFolder::get_Shared(long FAR* pnValue)
 {
 	METHOD_PROLOGUE( CLibraryFolder, LibraryFolder )
 	*pnValue = pThis->m_bShared;
 	return S_OK;
 }
 
-STDMETHODIMP CLibraryFolder::XLibraryFolder::put_Shared(TRISTATE nValue)
+STDMETHODIMP CLibraryFolder::XLibraryFolder::put_Shared(long nValue)
 {
 	METHOD_PROLOGUE( CLibraryFolder, LibraryFolder )
-	pThis->m_bShared = nValue;
+	pThis->m_bShared = (TRISTATE)nValue;
 	return S_OK;
 }
 

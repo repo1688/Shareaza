@@ -31,17 +31,6 @@ library Shareaza
 	interface IApplication;
 
 	//
-	// Common Data Types
-	//
-
-	typedef enum
-	{
-		TRI_UNKNOWN = 0,
-		TRI_FALSE   = 1,
-		TRI_TRUE    = 2
-	} TRISTATE;
-
-	//
 	// XML Object Model
 	//
 
@@ -150,24 +139,6 @@ library Shareaza
 	//
 	// Shareaza Object Model
 	//
-	
-	// Log severity (log level)
-	cpp_quote("#define MSG_SEVERITY_MASK		0x000f")
-	cpp_quote("#define MSG_ERROR				0x0000")
-	cpp_quote("#define MSG_WARNING				0x0001")
-	cpp_quote("#define MSG_NOTICE				0x0002")
-	cpp_quote("#define MSG_INFO					0x0003")
-	cpp_quote("#define MSG_DEBUG				0x0004")
-
-	// Log facility
-	cpp_quote("#define MSG_FACILITY_MASK		0xff00")
-	cpp_quote("#define MSG_FACILITY_DEFAULT		0x0000")
-	cpp_quote("#define MSG_FACILITY_SEARCH		0x0100")
-	cpp_quote("#define MSG_FACILITY_INCOMING	0x0200")
-	cpp_quote("#define MSG_FACILITY_OUTGOING	0x0300")
-
-	// Show message in tray also
-	cpp_quote("#define MSG_TRAY					0x0010")
 
 	interface IApplication;
 	interface ILibrary;
@@ -252,8 +223,8 @@ library Shareaza
 		[id(10),propget] HRESULT Parent( [out,retval] ILibraryFolder** ppFolder );
 		[id(11),propget] HRESULT Path( [out,retval] BSTR* psPath );
 		[id(12),propget] HRESULT Name( [out,retval] BSTR* psPath );
-		[id(13),propget] HRESULT Shared( [out,retval] TRISTATE* pnValue );
-		[id(13),propput] HRESULT Shared( [in] TRISTATE nValue );
+		[id(13),propget] HRESULT Shared( [out,retval] long* pnValue );
+		[id(13),propput] HRESULT Shared( [in] long nValue );
 		[id(14),propget] HRESULT EffectiveShared( [out,retval] VARIANT_BOOL* pbValue );
 
 		[id(20),propget] HRESULT Folders( [out,retval] ILibraryFolders** ppFolders );
@@ -296,8 +267,8 @@ library Shareaza
 		[id(2),propget] HRESULT Library( [out,retval] ILibrary** ppLibrary );
 
 		[id(10),propget] HRESULT Folder( [out,retval] ILibraryFolder** ppFolder );
-		[id(13),propget] HRESULT Shared( [out,retval] TRISTATE* pnValue );
-		[id(13),propput] HRESULT Shared( [in] TRISTATE nValue );
+		[id(13),propget] HRESULT Shared( [out,retval] long* pnValue );
+		[id(13),propput] HRESULT Shared( [in] long nValue );
 		[id(14),propget] HRESULT EffectiveShared( [out,retval] VARIANT_BOOL* pbValue );
 
 		[id(21),propget] HRESULT Index( [out,retval] LONG* pnIndex );
