@@ -386,7 +386,7 @@ BOOL CManagedSearch::ExecuteSources(const DWORD tTicks, const DWORD tSecs)
 {
 	ASSUME_LOCK( SearchManager.m_pSection );
 
-	CSingleLock pTransfersLock( &Transfers.m_pSection );
+	CRazaSingleLock pTransfersLock( &Transfers.m_pSection );
 	if ( ! pTransfersLock.Lock( 0 ) )
 		return FALSE;
 

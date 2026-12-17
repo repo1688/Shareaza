@@ -89,7 +89,7 @@ protected:
 
 	int					m_nColumns;
 	CLiveItemMap		m_pItems;
-	CCriticalSection	m_pSection;
+	CRazaCriticalSection	m_pSection;
 
 	void				Clear();
 };

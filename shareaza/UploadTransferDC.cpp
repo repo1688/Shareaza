@@ -242,7 +242,7 @@ BOOL CUploadTransferDC::OnUpload(const std::string& strType, const std::string& 
 			Hashes::TigerHash oTiger;
 			if ( oTiger.fromString( CA2W( strFilename.substr( 4 ).c_str() ) ) )
 			{
-				CSingleLock oLock( &Library.m_pSection );
+				CRazaSingleLock oLock( &Library.m_pSection );
 				if ( oLock.Lock( 1000 ) )
 				{
 					if ( CLibraryFile* pFile = LibraryMaps.LookupFileByTiger( oTiger, TRUE, TRUE ) )
@@ -268,7 +268,7 @@ BOOL CUploadTransferDC::OnUpload(const std::string& strType, const std::string& 
 			Hashes::TigerHash oTiger;
 			if ( oTiger.fromString( CA2W( strFilename.substr( 4 ).c_str() ) ) )
 			{
-				CSingleLock oLock( &Library.m_pSection );
+				CRazaSingleLock oLock( &Library.m_pSection );
 				if ( oLock.Lock( 1000 ) )
 				{
 					if ( CLibraryFile* pFile = LibraryMaps.LookupFileByTiger( oTiger, TRUE, TRUE ) )

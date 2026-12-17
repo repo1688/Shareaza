@@ -74,7 +74,7 @@ CString CNeighbours::GetNick(const CNeighbour* pNeighbour) const
 
 CString CNeighbours::GetNeighbourList(LPCTSTR szFormat) const
 {
-	CSingleLock pLock( &Network.m_pSection );
+	CRazaSingleLock pLock( &Network.m_pSection );
 	if ( ! pLock.Lock( 100 ) )
 		return CString();
 

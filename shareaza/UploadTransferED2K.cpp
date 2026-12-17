@@ -59,7 +59,7 @@ BOOL CUploadTransferED2K::Request(const Hashes::Ed2kHash& oED2K)
 
 	Cleanup( ! bSame );
 
-	CSingleLock oLock( &Library.m_pSection );
+	CRazaSingleLock oLock( &Library.m_pSection );
 	BOOL bLocked = oLock.Lock( 1000 );
 	if ( CLibraryFile* pFile = ( bLocked ? LibraryMaps.LookupFileByED2K( oED2K, TRUE, TRUE ) : NULL ) )
 	{
@@ -755,7 +755,7 @@ BOOL CUploadTransferED2K::CheckRanking()
 
 		{
 			// Send a queue rank packet
-			CSingleLock pLock( &UploadQueues.m_pSection, TRUE );
+			CRazaSingleLock pLock( &UploadQueues.m_pSection, TRUE );
 
 			if ( UploadQueues.Check( m_pQueue ) )
 			{

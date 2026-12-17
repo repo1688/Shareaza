@@ -26,7 +26,7 @@ CTransferFiles::~CTransferFiles()
 
 CTransferFile* CTransferFiles::Open(LPCTSTR pszFile, BOOL bWrite)
 {
-	CSingleLock pLock( &m_pSection, TRUE );
+	CRazaSingleLock pLock( &m_pSection, TRUE );
 
 	CTransferFile* pFile = NULL;
 	if ( m_pMap.Lookup( pszFile, pFile ) )
@@ -60,7 +60,7 @@ CTransferFile* CTransferFiles::Open(LPCTSTR pszFile, BOOL bWrite)
 
 void CTransferFiles::CommitDeferred()
 {
-	CSingleLock pLock( &m_pSection, TRUE );
+	CRazaSingleLock pLock( &m_pSection, TRUE );
 
 	for ( POSITION pos = m_pDeferred.GetHeadPosition() ; pos ; )
 	{
@@ -76,7 +76,7 @@ void CTransferFiles::CommitDeferred()
 
 void CTransferFiles::QueueDeferred(CTransferFile* pFile)
 {
-	CSingleLock pLock( &m_pSection, TRUE );
+	CRazaSingleLock pLock( &m_pSection, TRUE );
 
 	if ( NULL == m_pDeferred.Find( pFile ) )
 		m_pDeferred.AddTail( pFile );
@@ -87,7 +87,7 @@ void CTransferFiles::QueueDeferred(CTransferFile* pFile)
 
 void CTransferFiles::Remove(CTransferFile* pFile)
 {
-	CSingleLock pLock( &m_pSection, TRUE );
+	CRazaSingleLock pLock( &m_pSection, TRUE );
 
 	TRACE( "Transfer Files : Closed \"%s\"\n", (LPCSTR)CT2A( pFile->m_sPath ) );
 
@@ -138,7 +138,7 @@ ULONG CTransferFile::Release()
 	if ( ref_count )
 		return ref_count;
 
-	CSingleLock pLock( &TransferFiles.m_pSection, TRUE );
+	CRazaSingleLock pLock( &TransferFiles.m_pSection, TRUE );
 	TransferFiles.Remove( this );
 	delete this;
 	return 0;
@@ -149,7 +149,7 @@ ULONG CTransferFile::Release()
 
 HANDLE CTransferFile::GetHandle(BOOL bWrite)
 {
-	CSingleLock pLock( &TransferFiles.m_pSection, TRUE );
+	CRazaSingleLock pLock( &TransferFiles.m_pSection, TRUE );
 
 	if ( bWrite && ! m_bWrite ) return INVALID_HANDLE_VALUE;
 	if ( m_nDeferred > 0 ) DeferredWrite();
@@ -261,7 +261,7 @@ BOOL CTransferFile::CloseWrite()
 
 BOOL CTransferFile::Read(QWORD nOffset, LPVOID pBuffer, QWORD nBuffer, QWORD* pnRead)
 {
-	CSingleLock pLock( &TransferFiles.m_pSection, TRUE );
+	CRazaSingleLock pLock( &TransferFiles.m_pSection, TRUE );
 
 	*pnRead = 0;
 	if ( m_hFile == INVALID_HANDLE_VALUE ) return IsFolder();
@@ -287,7 +287,7 @@ BOOL CTransferFile::Read(QWORD nOffset, LPVOID pBuffer, QWORD nBuffer, QWORD* pn
 
 BOOL CTransferFile::Write(QWORD nOffset, LPCVOID pBuffer, QWORD nBuffer, QWORD* pnWritten)
 {
-	CSingleLock pLock( &TransferFiles.m_pSection, TRUE );
+	CRazaSingleLock pLock( &TransferFiles.m_pSection, TRUE );
 
 	*pnWritten = 0;
 	if ( m_hFile == INVALID_HANDLE_VALUE ) return IsFolder();

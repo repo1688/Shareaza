@@ -93,7 +93,7 @@ QWORD CDownloadWithFile::GetCompleted(DWORD nIndex) const
 }
 
 // Select subfile (with user interaction)
-int CDownloadWithFile::SelectFile(CSingleLock* pLock) const
+int CDownloadWithFile::SelectFile(CRazaSingleLock* pLock) const
 {
 	return m_pFile.get() ? m_pFile->SelectFile( pLock ) : -1;
 }

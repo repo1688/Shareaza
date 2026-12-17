@@ -2033,6 +2033,14 @@ void CQueryHit::Serialize(CArchive& ar, int nVersion /* MATCHLIST_SER_VERSION */
 
 		ar >> m_nHitSources;
 		ar >> m_nPartial;
+		if ( nVersion < 18 )
+		{
+			// 版本 18 移除了预览字段；旧归档仍带有 m_bPreview/m_sPreview，读取并丢弃以保持流对齐
+			BOOL bPreview = FALSE;
+			CString sPreview;
+			ar >> bPreview;
+			ar >> sPreview;
+		}
 		if ( nVersion >= 11 ) ar >> m_bCollection;
 
 		CString sSchemaURI, sSchemaPlural;

@@ -16,7 +16,7 @@ public:
 	void				CommitDeferred();
 
 protected:
-	CCriticalSection	m_pSection;
+	CRazaCriticalSection	m_pSection;
 	CTransferFileMap	m_pMap;
 	CTransferFileList	m_pDeferred;
 

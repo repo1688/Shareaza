@@ -104,7 +104,7 @@ void CLibrary::RemoveFile(CLibraryFile* pFile)
 
 bool CLibrary::OnQueryHits(const CQueryHit* pHits)
 {
-	CSingleLock oLock( &m_pSection );
+	CRazaSingleLock oLock( &m_pSection );
 	if ( ! oLock.Lock( 250 ) )
 		return false;
 
@@ -159,7 +159,7 @@ CFileList* CLibrary::Search(const CQuerySearch* pSearch, int nMaximum, bool bLoc
 
 void CLibrary::Clear()
 {
-	CSingleLock pLock( &m_pSection, TRUE );
+	CRazaSingleLock pLock( &m_pSection, TRUE );
 
 	LibraryHistory.Clear();
 	LibraryDictionary.Clear();
@@ -222,7 +222,7 @@ BOOL CLibrary::SafeSerialize(CArchive& ar) throw()
 
 BOOL CLibrary::Load()
 {
-	CSingleLock pLock( &m_pSection, TRUE );
+	CRazaSingleLock pLock( &m_pSection, TRUE );
 
 #ifdef _DEBUG
 	__int64 nStart = GetMicroCount();
@@ -318,7 +318,7 @@ BOOL CLibrary::Load()
 
 BOOL CLibrary::Save()
 {
-	CSingleLock pLock( &m_pSection, TRUE );
+	CRazaSingleLock pLock( &m_pSection, TRUE );
 
 	//CAutoPtr< CXMLElement > pXML( LibraryFolders.CreateXML( _T("/"), TRUE, xmlDC ) );
 	//CString strXML( pXML->ToString( TRUE, TRUE, TRUE, TRI_TRUE ) );
@@ -434,7 +434,7 @@ BOOL CLibrary::ThreadScan()
 	// Do not start scanning until app is loaded
 	if ( ! theApp.m_bLive || theApp.m_bClosing ) return FALSE;
 
-	CSingleLock pLock( &m_pSection );
+	CRazaSingleLock pLock( &m_pSection );
 	if ( ! pLock.Lock( 100 ) )
 	{
 		Wakeup();	// skip default delay

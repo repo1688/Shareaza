@@ -236,7 +236,7 @@ BOOL CDownloadWithTorrent::SubmitData(QWORD nOffset, LPBYTE pData, QWORD nLength
 {
 	if ( IsTorrentSet() )
 	{
-		CSingleLock oLock( &Transfers.m_pSection );
+		CRazaSingleLock oLock( &Transfers.m_pSection );
 		if ( oLock.Lock( 250 ) )
 		{
 			for ( CDownloadTransfer* pTransfer = GetFirstTransfer() ; pTransfer ; pTransfer = pTransfer->m_pDlNext )

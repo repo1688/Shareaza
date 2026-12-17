@@ -68,7 +68,7 @@ public:
 	BOOL OnPacket(const SOCKADDR_IN* pHost, CEDPacket* pPacket);
 
 protected:
-	CCriticalSection m_pSection;
+	CRazaCriticalSection m_pSection;
 
 	BOOL Send(const SOCKADDR_IN* pHost, CEDPacket* pPacket);
 	BOOL Send(const SOCKADDR_IN6* pHost, CEDPacket* pPacket);

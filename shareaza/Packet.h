@@ -471,7 +471,7 @@ protected:
 protected:
 
 	// Used to make sure only one thread can access this object at a time
-	CCriticalSection m_pSection;
+	CRazaCriticalSection m_pSection;
 
 	// An array of pointers, each of which points to an array of 256 packets
 	CArray< CPacket* > m_pPools;

@@ -105,7 +105,7 @@ CEDNeighbour* CNeighboursWithED2K::GetDonkeyServer() const
 // Calls Close() on all the eDonkey2000 computers in the list of neighbours we're connected to
 void CNeighboursWithED2K::CloseDonkeys()
 {
-	CSingleLock pLock( &Network.m_pSection, TRUE );
+	CRazaSingleLock pLock( &Network.m_pSection, TRUE );
 
 	// Loop through the list of neighbours
 	for ( POSITION pos = GetIterator() ; pos ; )
@@ -125,7 +125,7 @@ void CNeighboursWithED2K::CloseDonkeys()
 // Tells all the eDonkey2000 computers we're connected to about it
 void CNeighboursWithED2K::SendDonkeyDownload(const CDownloadWithTiger* pDownload)
 {
-	CSingleLock pLock( &Network.m_pSection, TRUE );
+	CRazaSingleLock pLock( &Network.m_pSection, TRUE );
 
 	// Loop through the list of neighbours
 	for ( POSITION pos = GetIterator() ; pos ; )
@@ -150,7 +150,7 @@ void CNeighboursWithED2K::SendDonkeyDownload(const CDownloadWithTiger* pDownload
 // Returns true if we sent the packet, false if we couldn't find the computer
 BOOL CNeighboursWithED2K::PushDonkey(DWORD nClientID, const IN_ADDR& pServerAddress, WORD) // Was named nServerPort (do)
 {
-	CSingleLock oNetworkLock( &Network.m_pSection );
+	CRazaSingleLock oNetworkLock( &Network.m_pSection );
 	if ( !oNetworkLock.Lock( 250 ) )
 		return FALSE;
 

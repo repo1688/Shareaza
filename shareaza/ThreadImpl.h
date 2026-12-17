@@ -22,9 +22,9 @@ public:
 	}
 
 private:
-	CEvent			m_pCancel;		// Thread cancel event (signaled if abort requested)
+	CRazaEvent			m_pCancel;		// Thread cancel event (signaled if abort requested)
 	DWORD			m_nThreadID;	// Thread ID
-	CEvent			m_pWakeup;		// Thread wakeup event (optional)
+	CRazaEvent			m_pWakeup;		// Thread wakeup event (optional)
 	volatile LONG	m_bCanceling;	// Thread is canceling
 
 	static UINT ThreadStart(LPVOID pParam)

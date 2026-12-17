@@ -218,7 +218,7 @@ public:
 
 	PROTOCOLID			m_nProtocol;
 	DWORD				m_nCookie;
-	mutable CMutex		m_pSection;
+	mutable CRazaMutex		m_pSection;
 
 	CHostCacheHostPtr	Add(const IN_ADDR* pAddress, WORD nPort, const IN_ADDR* pFromAddress = NULL, DWORD tSeen = 0, LPCTSTR pszVendor = NULL, DWORD nUptime = 0, DWORD nCurrentLeaves = 0, DWORD nLeafLimit = 0, LPCTSTR szAddress = NULL);
 	CHostCacheHostPtr	AddIPv6(const IN6_ADDR* pAddress, WORD nPort, const IN6_ADDR* pFromAddress = NULL, DWORD tSeen = 0, LPCTSTR pszVendor = NULL, DWORD nUptime = 0, DWORD nCurrentLeaves = 0, DWORD nLeafLimit = 0, LPCTSTR szAddress = NULL);
@@ -416,7 +416,7 @@ public:
 
 protected:
 	CList< CHostCacheList* >	m_pList;
-	mutable CCriticalSection	m_pSection;
+	mutable CRazaCriticalSection	m_pSection;
 	DWORD						m_tLastPruneTime;
 
 	void				Serialize(CArchive& ar);

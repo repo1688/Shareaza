@@ -93,7 +93,7 @@ void CSearchManager::OnRun()
 	// Don't run if we aren't connected
 	if ( ! Network.IsWellConnected() ) return;
 
-	CSingleLock pLock( &m_pSection );
+	CRazaSingleLock pLock( &m_pSection );
 	if ( ! pLock.Lock( 100 ) )
 		return;
 
@@ -277,7 +277,7 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Ha
 		}
 	}
 	
-	CSingleLock oLock( &m_pSection );
+	CRazaSingleLock oLock( &m_pSection );
 	if ( ! oLock.Lock( 100 ) )
 	{
 		theApp.Message( MSG_ERROR | MSG_FACILITY_SEARCH,
@@ -313,7 +313,7 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Ha
 
 BOOL CSearchManager::OnQueryHits(const CQueryHit* pHits)
 {
-	CSingleLock oLock( &m_pSection );
+	CRazaSingleLock oLock( &m_pSection );
 	if ( ! oLock.Lock( 100 ) )
 	{
 		theApp.Message( MSG_ERROR | MSG_FACILITY_SEARCH,
@@ -346,7 +346,7 @@ BOOL CSearchManager::OnQueryHits(const CQueryHit* pHits)
 
 WORD CSearchManager::OnQueryStatusRequest(const Hashes::Guid& oGUID)
 {
-	CSingleLock pLock( &m_pSection );
+	CRazaSingleLock pLock( &m_pSection );
 	if ( pLock.Lock( 100 ) )
 	{
 		if ( CSearchPtr pSearch = Find( oGUID ) )

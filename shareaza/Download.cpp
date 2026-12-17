@@ -674,7 +674,7 @@ void CDownload::OnDownloaded()
 
 void CDownload::OnMoved()
 {
-	CSingleLock pTransfersLock( &Transfers.m_pSection, TRUE );
+	CRazaSingleLock pTransfersLock( &Transfers.m_pSection, TRUE );
 
 	// We just completed torrent
 	if ( IsTorrent() )
@@ -912,7 +912,7 @@ BOOL CDownload::Load(LPCTSTR pszName)
 
 BOOL CDownload::Save(BOOL bFlush)
 {
-	CSingleLock pTransfersLock( &Transfers.m_pSection, TRUE );
+	CRazaSingleLock pTransfersLock( &Transfers.m_pSection, TRUE );
 
 	if ( m_sPath.IsEmpty() )
 	{
@@ -1133,7 +1133,7 @@ void CDownload::ForceComplete()
 	OnDownloaded();
 }
 
-BOOL CDownload::Launch(int nIndex, CSingleLock* pLock, BOOL bForceOriginal)
+BOOL CDownload::Launch(int nIndex, CRazaSingleLock* pLock, BOOL bForceOriginal)
 {
 	UNREFERENCED_PARAMETER( nIndex );
 	UNREFERENCED_PARAMETER( pLock );
@@ -1143,7 +1143,7 @@ BOOL CDownload::Launch(int nIndex, CSingleLock* pLock, BOOL bForceOriginal)
 	return FALSE;
 }
 
-BOOL CDownload::Enqueue(int nIndex, CSingleLock* pLock)
+BOOL CDownload::Enqueue(int nIndex, CRazaSingleLock* pLock)
 {
 	UNREFERENCED_PARAMETER( nIndex );
 	UNREFERENCED_PARAMETER( pLock );

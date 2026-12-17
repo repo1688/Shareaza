@@ -28,7 +28,7 @@ CDCClients::~CDCClients()
 
 void CDCClients::Clear()
 {
-	CSingleLock oLock( &m_pSection, TRUE );
+	CRazaSingleLock oLock( &m_pSection, TRUE );
 
 	while ( ! m_pList.IsEmpty() )
 	{
@@ -67,7 +67,7 @@ int CDCClients::GetCount() const
 
 void CDCClients::OnRun()
 {
-	CSingleLock oLock( &m_pSection, TRUE );
+	CRazaSingleLock oLock( &m_pSection, TRUE );
 
 	for ( POSITION pos = m_pList.GetHeadPosition(); pos; )
 	{
@@ -78,7 +78,7 @@ void CDCClients::OnRun()
 			oLock.Unlock();
 
 			{
-				CSingleLock oTransfersLock( &Transfers.m_pSection, FALSE );
+				CRazaSingleLock oTransfersLock( &Transfers.m_pSection, FALSE );
 				if ( ! oTransfersLock.Lock( 250 ) )
 					return;
 
@@ -161,7 +161,7 @@ void CDCClients::CreateGUID(const CString& sNick, Hashes::Guid& oGUID)
 
 BOOL CDCClients::ConnectTo(const IN_ADDR* pAddress, WORD nPort, CDCNeighbour* pHub, const CString& sRemoteNick)
 {
-	CSingleLock oDCLock( &m_pSection, FALSE );
+	CRazaSingleLock oDCLock( &m_pSection, FALSE );
 	if ( ! oDCLock.Lock( 250 ) )
 		// DC++ core overload
 		return FALSE;
@@ -192,12 +192,12 @@ BOOL CDCClients::Connect(const IN_ADDR* pHubAddress, WORD nHubPort, const CStrin
 	if ( pHubAddress->s_addr == INADDR_ANY || nHubPort == 0 || sRemoteNick.IsEmpty() )
 		return FALSE;
 
-	CSingleLock oNetLock( &Network.m_pSection, FALSE );
+	CRazaSingleLock oNetLock( &Network.m_pSection, FALSE );
 	if ( ! oNetLock.Lock( 250 ) )
 		// Network core overload
 		return FALSE;
 
-	CSingleLock oDCLock( &m_pSection, FALSE );
+	CRazaSingleLock oDCLock( &m_pSection, FALSE );
 	if ( ! oDCLock.Lock( 250 ) )
 		// DC++ core overload
 		return FALSE;
@@ -234,10 +234,10 @@ BOOL CDCClients::OnAccept(CConnection* pConnection)
 		return FALSE;
 	}
 
-	CSingleLock oTransfersLock( &Transfers.m_pSection );
+	CRazaSingleLock oTransfersLock( &Transfers.m_pSection );
 	if ( oTransfersLock.Lock( 250 ) )
 	{
-		CSingleLock oDCLock( &m_pSection );
+		CRazaSingleLock oDCLock( &m_pSection );
 		if ( oDCLock.Lock( 250 ) )
 		{
 			if ( CDCClient* pClient = new CDCClient() )

@@ -36,7 +36,6 @@ public:
 	void		Clean(int nMaxLength = 128);
 	void		ComputeWidth(CDC* pDC, int& nKeyWidth, int& nValueWidth);
 	CMetaItem*	HitTest(const CPoint& point, BOOL bLinksOnly = FALSE);
-	BOOL		OnSetCursor(CWnd* pWnd);
 	BOOL		IsMusicBrainz() const;
 	void		Paint(CDC* pDC, const CRect* prcArea);
 	int			Layout(CDC* pDC, int nWidth);

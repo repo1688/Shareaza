@@ -197,7 +197,95 @@
 
 #pragma warning ( pop )
 
+//
+// MFC 移除阶段 1：诊断宏自实现（替换 MFC 版 TRACE/ASSERT/VERIFY/ASSERT_VALID/DEBUG_ONLY）
+//
+// MFC 版依赖 AFX 线程本地状态（AFX_MODULE_THREAD_STATE）与 MFC 内部调试实现；
+// 阶段 3 线程模型替换后工作线程不再是 CWinThread，须先提供等价诊断能力。
+// 语义与 MFC 对齐：Release 下 ASSERT/TRACE/ASSERT_VALID 不求值参数，VERIFY 恒求值，DEBUG_ONLY 丢弃代码。
+//
+
+#include <stdio.h>
+#include <tchar.h>
+
+#ifdef _DEBUG
+	inline void RazaReportAssert(LPCTSTR pszExpr, LPCTSTR pszFile, int nLine)
+	{
+		TCHAR szBuffer[2048];
+		_sntprintf_s( szBuffer, _countof(szBuffer), _TRUNCATE,
+			_T("Assertion failed: %s\n  file: %s\n  line: %d\n"), pszExpr, pszFile, nLine );
+		::OutputDebugString( szBuffer );
+		__debugbreak();
+	}
+#endif
+
+	inline void __cdecl RazaTrace(LPCSTR pszFormat, ...)
+	{
+		char szBuffer[2048];
+		va_list pArgs;
+		va_start( pArgs, pszFormat );
+		_vsnprintf_s( szBuffer, _countof(szBuffer), _TRUNCATE, pszFormat, pArgs );
+		va_end( pArgs );
+		::OutputDebugStringA( szBuffer );
+	}
+
+	inline void __cdecl RazaTrace(LPCWSTR pszFormat, ...)
+	{
+		WCHAR szBuffer[2048];
+		va_list pArgs;
+		va_start( pArgs, pszFormat );
+		_vsnwprintf_s( szBuffer, _countof(szBuffer), _TRUNCATE, pszFormat, pArgs );
+		va_end( pArgs );
+		::OutputDebugStringW( szBuffer );
+	}
+
+	// 替代 AfxIsValidAddress：Release 恒为 true（与 MFC 一致），Debug 用 VirtualQuery 检查
+	inline bool RazaIsValidAddress(const void* pAddress, size_t nLength, bool bWrite = false)
+	{
+#ifdef _DEBUG
+		if ( pAddress == NULL )
+			return false;
+		MEMORY_BASIC_INFORMATION mbi = {};
+		if ( ::VirtualQuery( pAddress, &mbi, sizeof( mbi ) ) == 0 )
+			return false;
+		if ( mbi.State != MEM_COMMIT || mbi.Protect == PAGE_NOACCESS )
+			return false;
+		if ( bWrite && ! ( mbi.Protect & ( PAGE_READWRITE | PAGE_WRITECOPY |
+			PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY ) ) )
+			return false;
+		return ( reinterpret_cast< const BYTE* >( pAddress ) + nLength <=
+			reinterpret_cast< const BYTE* >( mbi.BaseAddress ) + mbi.RegionSize );
+#else
+		( void )pAddress; ( void )nLength; ( void )bWrite;
+		return true;
+#endif
+	}
+
+#undef TRACE
+#undef ASSERT
+#undef VERIFY
+#undef ASSERT_VALID
+#undef DEBUG_ONLY
+
+#ifdef _DEBUG
+	#define TRACE				::RazaTrace
+	#define ASSERT(expr)		do { if ( !(expr) ) ::RazaReportAssert( _T(#expr), _T(__FILE__), __LINE__ ); } while (0)
+	#define VERIFY(expr)		ASSERT( expr )
+	#define ASSERT_VALID(pOb)	do { ASSERT( (pOb) != NULL ); if ( (pOb) != NULL ) (pOb)->AssertValid(); } while (0)
+	#define DEBUG_ONLY(code)	code
+#else
+	#define TRACE(...)			((void)0)
+	#define ASSERT(expr)		((void)0)
+	#define VERIFY(expr)		((void)(expr))
+	#define ASSERT_VALID(pOb)	((void)0)
+	#define DEBUG_ONLY(code)
+#endif
+
 #include "MinMax.hpp"
+
+// MFC 移除阶段 3.1：原生同步原语（替代 afxmt.h 的 CSyncObject/CCriticalSection/CMutex/CEvent/CSingleLock）
+// 注意：必须在诊断宏块之后包含，SyncPrimitives.h 内的 ASSERT 才能命中本文件的自有实现。
+#include "SyncPrimitives.h"
 
 #include "augment/augment.hpp"
 using augment::implicit_cast;
@@ -448,10 +536,11 @@ inline CArchive& operator>>(CArchive& ar, PROTOCOLID& rhs)
 class CQuickLock
 {
 public:
-	explicit CQuickLock(CSyncObject& oMutex) : m_oMutex( oMutex ) { oMutex.Lock(); }
+	// MFC 移除阶段 3.1：签名从 CRazaSyncObject& 解绑，改为自有同步原语基类
+	explicit CQuickLock(CRazaSyncObject& oMutex) : m_oMutex( oMutex ) { oMutex.Lock(); }
 	~CQuickLock() { m_oMutex.Unlock(); }
 private:
-	CSyncObject& m_oMutex;
+	CRazaSyncObject& m_oMutex;
 	CQuickLock(const CQuickLock&);
 	CQuickLock& operator=(const CQuickLock&);
 	static void* operator new(std::size_t);
@@ -480,14 +569,14 @@ public:
 		return m_oValue;
 	}
 private:
-	mutable CCriticalSection m_oSection;
+	mutable CRazaCriticalSection m_oSection;
 	T m_oValue;
 
 	CGuarded* operator&() const; // too unsafe
 	CGuarded& operator=(const CGuarded&);
 };
 
-typedef boost::shared_ptr< CCriticalSection > CCriticalSectionPtr;
+typedef boost::shared_ptr< CRazaCriticalSection > CCriticalSectionPtr;
 
 template< typename T, typename L >
 class CLocked
@@ -535,24 +624,24 @@ private:
 	// Assume we already entered to this lock
 	#define ASSUME_LOCK(lock) \
 	if ( (lock).m_nEnterCount < 1 || (lock).m_nThreadId != (LONG)GetCurrentThreadId() ) { \
-		static char BUF[1024] = {}; \
-		strcpy_s(BUF,1024,THIS_FILE); \
-		strcat_s(BUF,1024,"\n\nThis code must be protected by " #lock "!"); \
-		if ( ::AfxAssertFailedLine(BUF, __LINE__) ) AfxDebugBreak(); }
+		TCHAR szAssumeBuf[1024] = {}; \
+		_sntprintf_s( szAssumeBuf, _countof(szAssumeBuf), _TRUNCATE, \
+			_T("%hs\n\nThis code must be protected by " #lock "!"), __FILE__ ); \
+		::RazaReportAssert( szAssumeBuf, _T(__FILE__), __LINE__ ); }
 
 	// Assume we already entered to this lock only once
 	#define ASSUME_SINGLE_LOCK(lock) \
 	if ( (lock).m_nEnterCount != 1 || (lock).m_nThreadId != (LONG)GetCurrentThreadId() ) { \
-		static char BUF[1024] = {}; \
-		strcpy_s(BUF,1024,THIS_FILE); \
-		strcat_s(BUF,1024,"\n\nThis code must be protected by " #lock "!"); \
-		if ( ::AfxAssertFailedLine(BUF, __LINE__) ) AfxDebugBreak(); }
+		TCHAR szAssumeBuf[1024] = {}; \
+		_sntprintf_s( szAssumeBuf, _countof(szAssumeBuf), _TRUNCATE, \
+			_T("%hs\n\nThis code must be protected by " #lock "!"), __FILE__ ); \
+		::RazaReportAssert( szAssumeBuf, _T(__FILE__), __LINE__ ); }
 
-	class CMutexEx : public CMutex
+	class CMutexEx : public CRazaMutex
 	{
 	public:
 		CMutexEx(BOOL bInitiallyOwn = FALSE, LPCTSTR lpszName = NULL, LPSECURITY_ATTRIBUTES lpsaAttribute = NULL)
-			: CMutex( bInitiallyOwn, lpszName, lpsaAttribute )
+			: CRazaMutex( bInitiallyOwn, lpszName, lpsaAttribute )
 			, m_nThreadId( 0 )
 			, m_nEnterCount( 0 )
 		{
@@ -560,7 +649,7 @@ private:
 
 		virtual BOOL Lock(DWORD dwTimeout = INFINITE)
 		{
-			if ( CMutex::Lock( dwTimeout ) )
+			if ( CRazaMutex::Lock( dwTimeout ) )
 			{
 				InterlockedIncrement( &m_nEnterCount );
 				InterlockedCompareExchange( &m_nThreadId, (LONG)GetCurrentThreadId(), 0 );
@@ -574,7 +663,7 @@ private:
 		{
 			if ( m_nThreadId && InterlockedDecrement( &m_nEnterCount ) == 0 )
 				InterlockedExchange( &m_nThreadId, 0 );
-			return CMutex::Unlock();
+			return CRazaMutex::Unlock();
 		}
 
 		volatile LONG m_nThreadId;		// Owner thread
@@ -589,7 +678,7 @@ private:
 
 	#define ASSUME_LOCK(lock) ((void)0)
 	#define ASSUME_SINGLE_LOCK(lock) ((void)0)
-	typedef CMutex CMutexEx;
+	typedef CRazaMutex CMutexEx;
 
 #endif	// _DEBUG
 

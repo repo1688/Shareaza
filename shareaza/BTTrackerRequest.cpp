@@ -472,7 +472,7 @@ void CBTTrackerRequest::OnTrackerEvent(bool bSuccess, LPCTSTR pszReason, LPCTSTR
 
 	if ( m_pOnTrackerEvent )
 	{
-		CSingleLock oLock( &Transfers.m_pSection, FALSE );
+		CRazaSingleLock oLock( &Transfers.m_pSection, FALSE );
 		while ( ! oLock.Lock( 100 ) ) { if ( ! IsThreadEnabled() ) return; }
 		if ( ! IsThreadEnabled() || ! Downloads.Check( m_pDownload ) || ! m_pOnTrackerEvent ) return;
 

@@ -104,7 +104,7 @@ void CQueryHashMaster::Build()
 		if ( tNow - m_nCookie < 20000 ) return;
 	}
 
-	CSingleLock oLibraryLock( &Library.m_pSection );
+	CRazaSingleLock oLibraryLock( &Library.m_pSection );
 	if ( !oLibraryLock.Lock( 500 ) )
 		return;
 
@@ -123,7 +123,7 @@ void CQueryHashMaster::Build()
 		Merge( pGroup );
 	}
 
-	CSingleLock oTransfersLock( &Transfers.m_pSection );
+	CRazaSingleLock oTransfersLock( &Transfers.m_pSection );
 	if ( oTransfersLock.Lock( 100 ) )
 	{
 		for ( POSITION pos = Downloads.GetIterator() ; pos ; )

@@ -44,34 +44,17 @@ const LPCTSTR RT_XSL = _T("XSL");
 
 /////////////////////////////////////////////////////////////////////////////
 // Hidden message window (headless application has no visible UI)
+// MFC 移除阶段 3.3：裸窗口过程替代 CWnd + ON_MESSAGE 映射（消息集合封闭，见线程审计 F4）
 
-class CShareazaHiddenWnd : public CWnd
+LRESULT CALLBACK HiddenWndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
-public:
-	CShareazaHiddenWnd() {}
-	virtual ~CShareazaHiddenWnd() {}
-
-	BOOL CreateHidden()
+	switch ( uMsg )
 	{
-		WNDCLASS wc = {};
-		wc.style = 0;
-		wc.lpfnWndProc = ::DefWindowProc;
-		wc.hInstance = AfxGetInstanceHandle();
-		wc.lpszClassName = CLIENT_HWND;
-		if ( ! AfxRegisterClass( &wc ) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS )
-			return FALSE;
-
-		return CreateEx( 0, CLIENT_HWND, CLIENT_HWND, WS_OVERLAPPED, 0, 0, 0, 0, NULL, NULL );
-	}
-
-protected:
-	afx_msg LRESULT OnWinsockMessage(WPARAM wParam, LPARAM lParam)
-	{
+	case WM_WINSOCK:
 		Network.OnWinsock( wParam, lParam );
 		return 0;
-	}
 
-	afx_msg LRESULT OnSanityCheckMessage(WPARAM, LPARAM)
+	case WM_SANITY_CHECK:
 	{
 		// Remove extra messages
 		MSG msg;
@@ -82,14 +65,12 @@ protected:
 		return 0;
 	}
 
-	afx_msg LRESULT OnUrlMessage(WPARAM wParam, LPARAM)
-	{
+	case WM_URL:
 		// 界面已剥离：URL 动作对话框不再创建，仅释放传入对象。
 		delete (CShareazaURL*)wParam;
 		return 0;
-	}
 
-	afx_msg LRESULT OnTorrentMessage(WPARAM wParam, LPARAM)
+	case WM_TORRENT:
 	{
 		LPTSTR pszPath = (LPTSTR)wParam;
 		CString strPath( pszPath );
@@ -99,7 +80,7 @@ protected:
 		return 0;
 	}
 
-	afx_msg LRESULT OnImportMessage(WPARAM wParam, LPARAM)
+	case WM_IMPORT:
 	{
 		LPTSTR pszPath = (LPTSTR)wParam;
 		HostCache.Import( pszPath );
@@ -107,7 +88,7 @@ protected:
 		return 0;
 	}
 
-	afx_msg LRESULT OnNowUploadingMessage(WPARAM, LPARAM lParam)
+	case WM_NOWUPLOADING:
 	{
 		CAutoPtr< CString > pFilename( (CString*)lParam );
 		if ( pFilename && ! pFilename->IsEmpty() )
@@ -123,7 +104,7 @@ protected:
 		return 0;
 	}
 
-	afx_msg LRESULT OnCopyData(WPARAM, LPARAM lParam)
+	case WM_COPYDATA:
 	{
 		COPYDATASTRUCT* pCD = (COPYDATASTRUCT*)lParam;
 		if ( pCD != NULL )
@@ -144,41 +125,46 @@ protected:
 		return TRUE;
 	}
 
-	afx_msg BOOL OnQueryEndSession()
-	{
+	case WM_QUERYENDSESSION:
 		return FALSE;
-	}
 
-	afx_msg void OnEndSession(BOOL bEnding)
-	{
-		if ( bEnding )
+	case WM_ENDSESSION:
+		if ( wParam )
 		{
 			AfxOleSetUserCtrl( TRUE );    // keeps from randomly shutting down
-			SendMessage( WM_CLOSE );
+			SendMessage( hWnd, WM_CLOSE, 0, 0 );
 		}
-	}
+		return 0;
 
-	afx_msg void OnClose()
-	{
-		theApp.m_pSafeWnd = NULL;
+	case WM_CLOSE:
+		g_hMainWnd = NULL;
 		PostQuitMessage( 0 );
+		return 0;
 	}
 
-	DECLARE_MESSAGE_MAP()
-};
+	return DefWindowProc( hWnd, uMsg, wParam, lParam );
+}
 
-BEGIN_MESSAGE_MAP(CShareazaHiddenWnd, CWnd)
-	ON_MESSAGE(WM_WINSOCK, &CShareazaHiddenWnd::OnWinsockMessage)
-	ON_MESSAGE(WM_SANITY_CHECK, &CShareazaHiddenWnd::OnSanityCheckMessage)
-	ON_MESSAGE(WM_URL, &CShareazaHiddenWnd::OnUrlMessage)
-	ON_MESSAGE(WM_TORRENT, &CShareazaHiddenWnd::OnTorrentMessage)
-	ON_MESSAGE(WM_IMPORT, &CShareazaHiddenWnd::OnImportMessage)
-	ON_MESSAGE(WM_NOWUPLOADING, &CShareazaHiddenWnd::OnNowUploadingMessage)
-	ON_MESSAGE(WM_COPYDATA, &CShareazaHiddenWnd::OnCopyData)
-	ON_WM_QUERYENDSESSION()
-	ON_WM_ENDSESSION()
-	ON_WM_CLOSE()
-END_MESSAGE_MAP()
+BOOL CreateHiddenWnd()
+{
+	HINSTANCE hInstance = GetModuleHandle( NULL );
+
+	WNDCLASS wc = {};
+	wc.style = 0;
+	wc.lpfnWndProc = HiddenWndProc;
+	wc.hInstance = hInstance;
+	wc.lpszClassName = CLIENT_HWND;
+	if ( ! RegisterClass( &wc ) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS )
+		return FALSE;
+
+	HWND hWnd = CreateWindowEx( 0, CLIENT_HWND, CLIENT_HWND, WS_OVERLAPPED,
+		0, 0, 0, 0, NULL, NULL, hInstance, NULL );
+	if ( hWnd == NULL )
+		return FALSE;
+
+	g_hMainWnd = hWnd;
+	return TRUE;
+}
 
 void AFXAPI AfxOleTermOrFreeLibSafe(BOOL bTerm, BOOL bJustRevoke)
 {
@@ -270,14 +256,15 @@ CShareazaApp		theApp;
 OSVERSIONINFOEX		Windows = { sizeof( OSVERSIONINFOEX ) };
 SYSTEM_INFO			System = {};
 
+// MFC 移除阶段 3.0：主窗口裸句柄，供跨线程投递与消息泵使用（不依赖 MFC 窗口映射）
+HWND				g_hMainWnd = NULL;
+
 /////////////////////////////////////////////////////////////////////////////
 // CShareazaApp construction
 
 CShareazaApp::CShareazaApp()
 	:	m_pMutex				( NULL )
 	,	m_nFontQuality			( DEFAULT_QUALITY )
-	,	m_pSafeWnd				( NULL )
-	,	m_bBusy					( 0 )
 	,	m_bInteractive			( false )
 	,	m_bLive					( false )
 	,	m_bClosing				( false )
@@ -501,16 +488,12 @@ BOOL CShareazaApp::InitInstance()
 	SplashStep( L"Discovery Services" );
 		DiscoveryServices.Load();
 	SplashStep( L"GUI" );
-		CShareazaHiddenWnd* pHiddenWnd = new CShareazaHiddenWnd();
-		if ( ! pHiddenWnd->CreateHidden() )
+		if ( ! CreateHiddenWnd() )
 		{
-			delete pHiddenWnd;
 			SplashAbort();
 			AfxMessageBox( _T("Failed to create application window."), MB_ICONHAND | MB_OK );
 			return FALSE;
 		}
-		m_pMainWnd = pHiddenWnd;
-		m_pSafeWnd = pHiddenWnd;
 
 	SplashStep( L"Download Manager" );
 		Downloads.Load();
@@ -582,16 +565,11 @@ int CShareazaApp::ExitInstance()
 
 	SchemaCache.Clear();
 
-	if ( m_pMainWnd != NULL )
+	if ( g_hMainWnd != NULL )
 	{
-		m_pSafeWnd = NULL;
-		m_pMainWnd->DestroyWindow();
-		delete m_pMainWnd;
-		m_pMainWnd = NULL;
-	}
-	else
-	{
-		m_pSafeWnd = NULL;
+		HWND hWnd = g_hMainWnd;
+		g_hMainWnd = NULL;
+		DestroyWindow( hWnd );
 	}
 
 	if ( m_hTheme != NULL )
@@ -832,7 +810,7 @@ BOOL CShareazaApp::Open(LPCTSTR lpszFileName, BOOL bDoIt, BOOL bDisplay)
 
 BOOL CShareazaApp::DisplayFile(LPCTSTR lpszFileName, BOOL bDoIt)
 {
-	CSingleLock pLibraryLock( &Library.m_pSection, TRUE );
+	CRazaSingleLock pLibraryLock( &Library.m_pSection, TRUE );
 	if ( LibraryMaps.LookupFileByPath( lpszFileName ) != NULL )
 		return TRUE;
 
@@ -941,7 +919,7 @@ BOOL CShareazaApp::OpenDownload(LPCTSTR lpszFileName, BOOL bDoIt)
 
 	const CString strSDName = PathFindFileName( strFileName );
 
-	CSingleLock pLock( &Transfers.m_pSection, TRUE );
+	CRazaSingleLock pLock( &Transfers.m_pSection, TRUE );
 
 	// Check for already loaded file
 	if ( Downloads.FindBySDName( strSDName ) == NULL )
@@ -1117,11 +1095,31 @@ HINSTANCE CShareazaApp::CustomLoadLibrary(LPCTSTR pszFileName)
 
 /////////////////////////////////////////////////////////////////////////////
 // CShareazaApp safe main window
+// MFC 移除阶段 3.3：返回裸句柄（原 CWnd* 版本随 m_pSafeWnd 成员一并移除）
 
-CWnd* CShareazaApp::SafeMainWnd() const
+HWND CShareazaApp::SafeMainWnd() const
 {
-	if ( m_pSafeWnd == NULL ) return NULL;
-	return IsWindow( m_pSafeWnd->m_hWnd ) ? m_pSafeWnd : NULL;
+	return ( g_hMainWnd != NULL && IsWindow( g_hMainWnd ) ) ? g_hMainWnd : NULL;
+}
+
+/////////////////////////////////////////////////////////////////////////////
+// CShareazaApp main message pump
+// MFC 移除阶段 3.3：裸 GetMessage 循环替代 CWinThread::Run。
+// CShareazaApp 未重写 OnIdle（全项目唯一 OnIdle 消费者 SafeMessageLoop 亦已移除），
+// MFC 空闲处理无实质工作（线程审计 F4/F5）。
+
+int CShareazaApp::Run()
+{
+	MSG msg = {};
+	while ( GetMessage( &msg, NULL, 0, 0 ) > 0 )
+	{
+		TranslateMessage( &msg );
+		DispatchMessage( &msg );
+	}
+
+	// MFC 约定（thrdcore.cpp）：CWinThread::Run 在收到 WM_QUIT 后必须调用 ExitInstance 并返回其值。
+	// 漏调会导致 ExitInstance 的保存序列不执行、全局对象静态析构在无锁状态下互删。
+	return ExitInstance();
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -1379,7 +1377,7 @@ void ReportError(DWORD dwError)
 
 BOOL CShareazaApp::InternalURI(LPCTSTR pszURI)
 {
-	CWnd* pMainWnd = SafeMainWnd();
+	HWND pMainWnd = SafeMainWnd();
 	if ( pMainWnd == NULL ) return FALSE;
 
 	CString strURI( pszURI );
@@ -1404,67 +1402,67 @@ BOOL CShareazaApp::InternalURI(LPCTSTR pszURI)
 				strURI.Find( _T("dchub://") ) == 0 ||
 				strURI.Find( _T("sig2dat:") ) == 0 )
 	{
-		ShellExecute( pMainWnd->GetSafeHwnd(), _T("open"), strURI,
+		ShellExecute( pMainWnd, _T("open"), strURI,
 			NULL, NULL, SW_SHOWNORMAL );
 	}
 	else if ( strURI == _T("raza:connect") )
 	{
-		pMainWnd->PostMessage( WM_COMMAND, ID_NETWORK_CONNECT );
+		::PostMessage( pMainWnd, WM_COMMAND, ID_NETWORK_CONNECT, 0 );
 	}
 	else if ( strURI == _T("raza:disconnect") )
 	{
-		pMainWnd->PostMessage( WM_COMMAND, ID_NETWORK_DISCONNECT );
+		::PostMessage( pMainWnd, WM_COMMAND, ID_NETWORK_DISCONNECT, 0 );
 	}
 	else if ( strURI == _T("raza:search") )
 	{
-		pMainWnd->PostMessage( WM_COMMAND, ID_TAB_SEARCH );
+		::PostMessage( pMainWnd, WM_COMMAND, ID_TAB_SEARCH, 0 );
 	}
 	else if ( strURI == _T("raza:neighbours") )
 	{
-		pMainWnd->PostMessage( WM_COMMAND, ID_VIEW_NEIGHBOURS );
+		::PostMessage( pMainWnd, WM_COMMAND, ID_VIEW_NEIGHBOURS, 0 );
 	}
 	else if ( strURI == _T("raza:downloads") )
 	{
-		pMainWnd->PostMessage( WM_COMMAND, ID_VIEW_DOWNLOADS );
+		::PostMessage( pMainWnd, WM_COMMAND, ID_VIEW_DOWNLOADS, 0 );
 	}
 	else if ( strURI == _T("raza:uploads") )
 	{
-		pMainWnd->PostMessage( WM_COMMAND, ID_VIEW_UPLOADS );
+		::PostMessage( pMainWnd, WM_COMMAND, ID_VIEW_UPLOADS, 0 );
 	}
 	else if ( strURI == _T("raza:shell:downloads") )
 	{
-		ShellExecute( pMainWnd->GetSafeHwnd(), _T("open"),
+		ShellExecute( pMainWnd, _T("open"),
 			Settings.Downloads.CompletePath, NULL, NULL, SW_SHOWNORMAL );
 	}
 	else if ( strURI == _T("raza:options") )
 	{
-		pMainWnd->PostMessage( WM_COMMAND, ID_TOOLS_SETTINGS );
+		::PostMessage( pMainWnd, WM_COMMAND, ID_TOOLS_SETTINGS, 0 );
 	}
 	else if ( strURI == _T("raza:options:skins") )
 	{
-		pMainWnd->PostMessage( WM_COMMAND, ID_TOOLS_SKIN );
+		::PostMessage( pMainWnd, WM_COMMAND, ID_TOOLS_SKIN, 0 );
 	}
 	else if ( strURI == _T("raza:wizard") )
 	{
-		pMainWnd->PostMessage( WM_COMMAND, ID_TOOLS_WIZARD );
+		::PostMessage( pMainWnd, WM_COMMAND, ID_TOOLS_WIZARD, 0 );
 	}
 	else if ( strURI == _T("raza:library") )
 	{
-		pMainWnd->PostMessage( WM_COMMAND, ID_VIEW_LIBRARY );
+		::PostMessage( pMainWnd, WM_COMMAND, ID_VIEW_LIBRARY, 0 );
 	}
 	else if ( strURI == _T("raza:library:downloads") )
 	{
-		pMainWnd->PostMessage( WM_COMMAND, ID_VIEW_LIBRARY );
+		::PostMessage( pMainWnd, WM_COMMAND, ID_VIEW_LIBRARY, 0 );
 	}
 	else if ( strURI == _T("raza:library:history") )
 	{
-		pMainWnd->PostMessage( WM_COMMAND, ID_VIEW_LIBRARY );
-		//pMainWnd->PostMessage( WM_COMMAND, ID_LIBRARY_TREE_VIRTUAL );
+		::PostMessage( pMainWnd, WM_COMMAND, ID_VIEW_LIBRARY, 0 );
+		//::PostMessage( pMainWnd, WM_COMMAND, ID_LIBRARY_TREE_VIRTUAL, 0 );
 	}
 	else if ( strURI.Find( _T("raza:library:/") ) == 0 )
 	{
-		pMainWnd->PostMessage( WM_COMMAND, ID_VIEW_LIBRARY );
-		//pMainWnd->PostMessage( WM_COMMAND, ID_LIBRARY_TREE_VIRTUAL );
+		::PostMessage( pMainWnd, WM_COMMAND, ID_VIEW_LIBRARY, 0 );
+		//::PostMessage( pMainWnd, WM_COMMAND, ID_LIBRARY_TREE_VIRTUAL, 0 );
 	}
 	else
 		return FALSE;
@@ -1474,7 +1472,7 @@ BOOL CShareazaApp::InternalURI(LPCTSTR pszURI)
 
 BOOL CShareazaApp::SetClipboardText(const CString& strText)
 {
-	if ( ! m_pMainWnd || ! m_pMainWnd->OpenClipboard() )
+	if ( g_hMainWnd == NULL || ! ::OpenClipboard( g_hMainWnd ) )
 		return FALSE;
 
 	EmptyClipboard();
@@ -1506,29 +1504,6 @@ BOOL IsRunAsAdmin()
 		FreeSid( pAdministratorsGroup );
 	}
 	return bIsRunAsAdmin;
-}
-
-/////////////////////////////////////////////////////////////////////////////
-// Runtime class lookup
-
-CRuntimeClass* AfxClassForName(LPCTSTR pszClass)
-{
-	AFX_MODULE_STATE* pModuleState = AfxGetModuleState();
-
-	AfxLockGlobals( 0 );
-
-	for ( CRuntimeClass* pClass = pModuleState->m_classList ; pClass != NULL ; pClass = pClass->m_pNextClass )
-	{
-		if ( CString( pClass->m_lpszClassName ).CompareNoCase( pszClass ) == 0 )
-		{
-			AfxUnlockGlobals( 0 );
-			return pClass;
-		}
-	}
-
-	AfxUnlockGlobals( 0 );
-
-	return NULL;
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -2857,7 +2832,7 @@ CString ResolveShortcut(LPCTSTR lpszFileName)
 		pIPersistFile = pIShellLink;
 		if ( pIPersistFile &&
 			SUCCEEDED( pIPersistFile->Load( CComBSTR( lpszFileName ), STGM_READ ) ) &&
-			SUCCEEDED( pIShellLink->Resolve( AfxGetMainWnd()->GetSafeHwnd(), SLR_NO_UI |
+			SUCCEEDED( pIShellLink->Resolve( g_hMainWnd, SLR_NO_UI |
 			SLR_NOUPDATE | SLR_NOSEARCH | SLR_NOTRACK | SLR_NOLINKINFO ) ) )
 		{
 			CString sPath;
@@ -2936,7 +2911,7 @@ CString BrowseForFolder(LPCTSTR szTitle, LPCTSTR szInitialPath, HWND hWnd)
 
 	TCHAR szDisplayName[ MAX_PATH ] = {};
 	BROWSEINFO pBI = {};
-	pBI.hwndOwner = hWnd ? hWnd : AfxGetMainWnd()->GetSafeHwnd();
+	pBI.hwndOwner = hWnd ? hWnd : g_hMainWnd;
 	pBI.pszDisplayName = szDisplayName;
 	pBI.lpszTitle = szTitle;
 	pBI.ulFlags = BIF_RETURNONLYFSDIRS | BIF_EDITBOX | BIF_NEWDIALOGSTYLE;
@@ -2964,15 +2939,16 @@ CString BrowseForFolder(LPCTSTR szTitle, LPCTSTR szInitialPath, HWND hWnd)
 
 BOOL PostMainWndMessage(UINT Msg, WPARAM wParam, LPARAM lParam)
 {
-	if ( CWnd* pWnd = theApp.SafeMainWnd() )
-		return pWnd->PostMessage( Msg, wParam, lParam );
+	if ( HWND hWnd = g_hMainWnd )
+		return ::PostMessage( hWnd, Msg, wParam, lParam );
 	else
 		return FALSE;
 }
 
 void SafeMessageLoop()
 {
-	InterlockedIncrement( &theApp.m_bBusy );
+	// MFC 移除阶段 3.3：移除 AfxGetApp()->OnIdle（无重写者，无实质工作）与 m_bBusy（无其他读者）。
+	// 保留 PeekMessage 结构——主线程在 CloseThread 等待期间仍需泵自己的消息（线程审计 F17）。
 	__try
 	{
 		MSG msg;
@@ -2981,18 +2957,10 @@ void SafeMessageLoop()
 			TranslateMessage( &msg );
 			DispatchMessage( &msg );
 		}
-
-		if ( GetWindowThreadProcessId( AfxGetMainWnd()->GetSafeHwnd(), NULL ) ==
-			GetCurrentThreadId() )
-		{
-			LONG lIdle = 0;
-			while ( AfxGetApp()->OnIdle( lIdle++ ) );
-		}
 	}
 	__except( EXCEPTION_EXECUTE_HANDLER )
 	{
 	}
-	InterlockedDecrement( &theApp.m_bBusy );
 }
 
 BOOL IsUserUsingFullscreen()
@@ -3141,7 +3109,8 @@ CProgressDialog::CProgressDialog(LPCTSTR szTitle, DWORD dwFlags)
 	{
 		p->SetTitle( MOD_CLIENT_NAME_T );
 		p->SetLine( 1, szTitle, FALSE, NULL );
-		p->StartProgressDialog( theApp.SafeMainWnd() ? theApp.SafeMainWnd()->GetSafeHwnd() : GetDesktopWindow(), NULL, dwFlags, NULL );
+		HWND hWndMain = theApp.SafeMainWnd();
+	p->StartProgressDialog( hWndMain ? hWndMain : GetDesktopWindow(), NULL, dwFlags, NULL );
 	}
 }
 

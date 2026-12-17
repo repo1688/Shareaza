@@ -187,7 +187,7 @@ void CDHT::Search(const Hashes::BtHash& oBTH, bool bSeed, bool bAnnounce )
 	if ( ! Settings.BitTorrent.EnableToday || ! Settings.BitTorrent.EnableDHT )
 		return;
 
-	CSingleLock oLock( &Network.m_pSection, FALSE );
+	CRazaSingleLock oLock( &Network.m_pSection, FALSE );
 	if ( oLock.Lock( 250 ) )
 	{
 		dht_search( &oBTH[ 0 ], ( bAnnounce ? Network.GetPort() : 0 ), bSeed, bSeed, AF_INET6, &CDHT::OnEvent, NULL );
@@ -200,12 +200,12 @@ bool CDHT::Ping(const IN_ADDR* pAddress, WORD nPort)
 	if ( ! m_bConnected || ! Settings.BitTorrent.EnableToday || ! Settings.BitTorrent.EnableDHT )
 		return false;
 
-	CSingleLock oNetworkLock( &Network.m_pSection, FALSE );
+	CRazaSingleLock oNetworkLock( &Network.m_pSection, FALSE );
 	if ( ! oNetworkLock.Lock( 250 ) )
 		return false;
 	
 	{
-		CSingleLock oLock( &HostCache.BitTorrent.m_pSection, FALSE );
+		CRazaSingleLock oLock( &HostCache.BitTorrent.m_pSection, FALSE );
 		if ( oLock.Lock( 250 ) )
 		{
 			if ( CHostCacheHostPtr pCache = HostCache.BitTorrent.Add( pAddress, nPort ) )
@@ -228,12 +228,12 @@ bool CDHT::Ping(const IN6_ADDR* pAddress, WORD nPort)
 	if ( ! m_bConnected || ! Settings.BitTorrent.EnableToday || ! Settings.BitTorrent.EnableDHT )
 		return false;
 
-	CSingleLock oNetworkLock( &Network.m_pSection, FALSE );
+	CRazaSingleLock oNetworkLock( &Network.m_pSection, FALSE );
 	if ( ! oNetworkLock.Lock( 250 ) )
 		return false;
 	
 	{
-		CSingleLock oLock( &HostCache.BitTorrent.m_pSection, FALSE );
+		CRazaSingleLock oLock( &HostCache.BitTorrent.m_pSection, FALSE );
 		if ( oLock.Lock( 250 ) )
 		{
 			if ( CHostCacheHostPtr pCache = HostCache.BitTorrent.AddIPv6( pAddress, nPort ) )
@@ -276,7 +276,7 @@ void CDHT::OnRun()
 	if ( nNodes == 0 )
 	{
 		// Need a node
-		CSingleLock oLock( &HostCache.BitTorrent.m_pSection, FALSE );
+		CRazaSingleLock oLock( &HostCache.BitTorrent.m_pSection, FALSE );
 		if ( oLock.Lock( 250 ) )
 		{
 			DWORD tNow = static_cast< DWORD >( time( NULL ) );
@@ -431,7 +431,7 @@ void CDHT::OnEvent(void* /*closure*/, int evt, const unsigned char* info_hash, c
 
 	case DHT_EVENT_VALUES:
 		{
-			CSingleLock oLock( &Transfers.m_pSection, FALSE );
+			CRazaSingleLock oLock( &Transfers.m_pSection, FALSE );
 			if ( oLock.Lock( 250 ) )
 			{
 				Hashes::BtHash oHash;
@@ -452,7 +452,7 @@ void CDHT::OnEvent(void* /*closure*/, int evt, const unsigned char* info_hash, c
 		break;
 	case DHT_EVENT_VALUES6:
 		{
-			CSingleLock oLock( &Transfers.m_pSection, FALSE );
+			CRazaSingleLock oLock( &Transfers.m_pSection, FALSE );
 			if ( oLock.Lock( 250 ) )
 			{
 				Hashes::BtHash oHash;

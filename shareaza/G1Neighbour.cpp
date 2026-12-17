@@ -370,7 +370,7 @@ BOOL CG1Neighbour::SendPing(const Hashes::Guid& oGUID)
 // Always returns true
 BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 {
-	CSingleLock pLock( &Network.m_pSection, TRUE );
+	CRazaSingleLock pLock( &Network.m_pSection, TRUE );
 
 	Statistics.Current.Gnutella1.PingsReceived++;
 
@@ -600,7 +600,7 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 // Always returns true
 BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 {
-	CSingleLock pLock( &Network.m_pSection, TRUE );
+	CRazaSingleLock pLock( &Network.m_pSection, TRUE );
 
 	Statistics.Current.Gnutella1.PongsReceived++;
 

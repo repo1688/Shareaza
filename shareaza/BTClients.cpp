@@ -27,7 +27,7 @@ CBTClients::~CBTClients()
 
 void CBTClients::Clear()
 {
-	CSingleLock oLock( &m_pListSection, TRUE );
+	CRazaSingleLock oLock( &m_pListSection, TRUE );
 	while ( ! m_pList.IsEmpty() )
 	{
 		oLock.Unlock();
@@ -47,7 +47,7 @@ BOOL CBTClients::OnAccept(CConnection* pConnection)
 		return FALSE;
 	}
 
-	CSingleLock pLock( &Transfers.m_pSection );
+	CRazaSingleLock pLock( &Transfers.m_pSection );
 	if ( pLock.Lock( 250 ) )
 	{
 		if ( CBTClient* pClient = new CBTClient() )

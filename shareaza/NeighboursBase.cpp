@@ -109,7 +109,7 @@ CNeighbour* CNeighboursBase::GetNewest(PROTOCOLID nProtocol, int nState, int nNo
 // Counts the number of neighbours in the list that match these criteria, pass -1 to count them all
 DWORD CNeighboursBase::GetCount(PROTOCOLID nProtocol, int nState, int nNodeType) const
 {
-	CSingleLock pLock( &Network.m_pSection );
+	CRazaSingleLock pLock( &Network.m_pSection );
 	if ( ! pLock.Lock( 100 ) )
 		return 0;
 
@@ -140,7 +140,7 @@ DWORD CNeighboursBase::GetCount(PROTOCOLID nProtocol, int nState, int nNodeType)
 // Determines if there is at least 1 neighbour in the list that matches these criteria
 /*BOOL CNeighboursBase::NeighbourExists(PROTOCOLID nProtocol, int nState, int nNodeType) const
 {
-	CSingleLock pLock( &Network.m_pSection, FALSE );
+	CRazaSingleLock pLock( &Network.m_pSection, FALSE );
 	if ( pLock.Lock( 200 ) )
 	{
 		for ( POSITION pos = GetIterator() ; pos ; )
@@ -207,7 +207,7 @@ void CNeighboursBase::OnRun()
 	while ( bUpdated && GetTickCount() < nStop )
 	{
 		// Make sure this thread is the only one accessing the network object
-		CSingleLock pLock( &Network.m_pSection );
+		CRazaSingleLock pLock( &Network.m_pSection );
 		if ( ! pLock.Lock( 100 ) )
 			continue;
 

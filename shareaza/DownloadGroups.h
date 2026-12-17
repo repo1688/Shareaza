@@ -13,7 +13,7 @@ public:
 
 // Attributes
 public:
-	mutable CCriticalSection	m_pSection;
+	mutable CRazaCriticalSection	m_pSection;
 
 protected:
 	CList< CDownloadGroup* > m_pList;

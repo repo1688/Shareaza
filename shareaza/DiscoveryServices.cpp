@@ -89,7 +89,7 @@ DWORD CDiscoveryServices::GetCount(CDiscoveryService::Type nType, PROTOCOLID nPr
 
 BOOL CDiscoveryServices::Add(LPCTSTR pszAddress, CDiscoveryService::Type nType, PROTOCOLID nProtocol)
 {
-	CSingleLock pLock( &Network.m_pSection, FALSE );
+	CRazaSingleLock pLock( &Network.m_pSection, FALSE );
 	if ( ! pLock.Lock( 250 ) )
 		return FALSE;
 
@@ -273,7 +273,7 @@ BOOL CDiscoveryServices::CheckWebCacheValid(LPCTSTR pszAddress)
 	if ( _tcsclen( pszAddress ) < 12 )
 		return FALSE;
 
-	CSingleLock pLock( &Network.m_pSection, FALSE );
+	CRazaSingleLock pLock( &Network.m_pSection, FALSE );
 	if ( ! pLock.Lock( 250 ) )
 		return FALSE;
 
@@ -561,7 +561,7 @@ BOOL CDiscoveryServices::EnoughServices() const
 	int nWebCacheCount = 0, nServerMetCount = 0, nDCHubList = 0;	// Types of services
 	int nG1Count = 0, nG2Count = 0;					// Protocols
 
-	CSingleLock pLock( &Network.m_pSection, FALSE );
+	CRazaSingleLock pLock( &Network.m_pSection, FALSE );
 	if ( ! pLock.Lock( 250 ) )
 		return TRUE;
 
@@ -867,7 +867,7 @@ BOOL CDiscoveryServices::Update()
 	if ( Neighbours.GetCount( nProtocol, -1, ntNode ) < 4 ) return FALSE;
 #endif // LAN_MODE
 
-	CSingleLock pLock( &Network.m_pSection, FALSE );
+	CRazaSingleLock pLock( &Network.m_pSection, FALSE );
 	if ( ! pLock.Lock( 250 ) )
 		return FALSE;
 
@@ -904,7 +904,7 @@ BOOL CDiscoveryServices::Execute(PROTOCOLID nProtocol, USHORT nForceDiscovery)
 			2 - Unlimited discovery. No time limit but there is the check if it is needed ( Only from QuickStart Wizard )
 	*/
 
-	CSingleLock pLock( &Network.m_pSection, FALSE );
+	CRazaSingleLock pLock( &Network.m_pSection, FALSE );
 	if ( ! pLock.Lock( 250 ) )
 		return FALSE;
 
@@ -1019,7 +1019,7 @@ int CDiscoveryServices::ExecuteBootstraps(int nCount, BOOL bUDP, PROTOCOLID nPro
 	if ( nCount < 1 )
 		return 0;
 
-	CSingleLock pLock( &Network.m_pSection, FALSE );
+	CRazaSingleLock pLock( &Network.m_pSection, FALSE );
 	if ( ! pLock.Lock( 250 ) )
 		return 0;
 
@@ -1212,7 +1212,7 @@ BOOL CDiscoveryServices::RequestWebCache(BOOL bForced, CDiscoveryService* pServi
 
 	Stop();
 
-	CSingleLock pLock( &Network.m_pSection, FALSE );
+	CRazaSingleLock pLock( &Network.m_pSection, FALSE );
 	if ( ! pLock.Lock( 250 ) )
 		return FALSE;
 
@@ -1313,7 +1313,7 @@ void CDiscoveryServices::OnRun()
 		bSuccess = RunWebCacheGet( FALSE );
 		if ( bSuccess )
 		{
-			CSingleLock pLock( &Network.m_pSection, FALSE );
+			CRazaSingleLock pLock( &Network.m_pSection, FALSE );
 			if ( pLock.Lock( 250 ) )
 			{
 				if ( m_bFirstTime || ( GetCount( CDiscoveryService::dsWebCache ) < Settings.Discovery.Lowpoint ) )
@@ -1358,7 +1358,7 @@ void CDiscoveryServices::OnRun()
 			m_nLastQueryProtocol = PROTOCOL_NULL;
 		}
 
-		CSingleLock pLock( &Network.m_pSection );
+		CRazaSingleLock pLock( &Network.m_pSection );
 		if ( pLock.Lock( 250 ) && Check( m_pWebCache ) )
 			m_pWebCache->OnFailure();
 	}
@@ -1371,7 +1371,7 @@ void CDiscoveryServices::OnRun()
 
 BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 {
-	CSingleLock pLock( &Network.m_pSection, FALSE );
+	CRazaSingleLock pLock( &Network.m_pSection, FALSE );
 	if ( ! pLock.Lock( 250 ) )
 		return FALSE;
 
@@ -1780,7 +1780,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 
 BOOL CDiscoveryServices::RunWebCacheUpdate()
 {
-	CSingleLock pLock( &Network.m_pSection, FALSE );
+	CRazaSingleLock pLock( &Network.m_pSection, FALSE );
 	if ( ! pLock.Lock( 250 ) )
 		return FALSE;
 
@@ -1937,7 +1937,7 @@ BOOL CDiscoveryServices::SendWebCacheRequest(const CString& strURL)
 
 BOOL CDiscoveryServices::RunWebCacheFile()
 {
-	CSingleLock pLock( &Network.m_pSection, FALSE );
+	CRazaSingleLock pLock( &Network.m_pSection, FALSE );
 	if ( ! pLock.Lock( 250 ) )
 		return FALSE;
 
@@ -2042,7 +2042,7 @@ void CDiscoveryServices::OnResolve(PROTOCOLID nProtocol, LPCTSTR szAddress, cons
 		CString strAddress( ( nProtocol == PROTOCOL_G1 ) ? _T( DSGnutellaUDPHC ) : _T( DSGnutella2UDPKHL ) );
 		strAddress += szAddress;
 
-		CSingleLock pLock( &Network.m_pSection, TRUE );
+		CRazaSingleLock pLock( &Network.m_pSection, TRUE );
 
 		CDiscoveryService* pService = GetByAddress( strAddress );
 		if ( pService == NULL )

@@ -136,7 +136,7 @@ void CLibraryBuilder::Remove(LPCTSTR szPath)
 	DWORD nIndex = 0;
 
 	{
-		CSingleLock oLibraryLock( &Library.m_pSection );
+		CRazaSingleLock oLibraryLock( &Library.m_pSection );
 		if ( oLibraryLock.Lock( 100 ) )
 		{
 			if ( const CLibraryFile* pFile = LibraryMaps.LookupFileByPath( szPath ) )
@@ -182,7 +182,7 @@ CString CLibraryBuilder::GetCurrent() const
 
 	// else first file from queue
 	{
-		CSingleLock oLibraryLock( &Library.m_pSection );
+		CRazaSingleLock oLibraryLock( &Library.m_pSection );
 		if ( oLibraryLock.Lock( 100 ) )
 		{
 			if ( const CLibraryFile* pFile = LibraryMaps.LookupFile( nIndex ) )
@@ -214,7 +214,7 @@ void CLibraryBuilder::RequestPriority(LPCTSTR pszPath)
 	DWORD nIndex = 0;
 
 	{
-		CSingleLock oLibraryLock( &Library.m_pSection );
+		CRazaSingleLock oLibraryLock( &Library.m_pSection );
 		if ( oLibraryLock.Lock( 100 ) )
 		{
 			if ( const CLibraryFile* pFile = LibraryMaps.LookupFileByPath( pszPath ) )
@@ -298,7 +298,7 @@ DWORD CLibraryBuilder::GetNextFileToHash()
 
 	if ( nIndex )
 	{
-		CSingleLock oLibraryLock( &Library.m_pSection );
+		CRazaSingleLock oLibraryLock( &Library.m_pSection );
 		if ( oLibraryLock.Lock( 100 ) )
 		{
 			const CLibraryFile* pFile = LibraryMaps.LookupFile( nIndex );
@@ -608,7 +608,7 @@ bool CLibraryBuilder::HashFile(LPCTSTR szPath, HANDLE hFile)
 	pFileHash->Finish();
 
 	// Get associated download (if any)
-	CSingleLock oTransfersLock( &Transfers.m_pSection );
+	CRazaSingleLock oTransfersLock( &Transfers.m_pSection );
 	for ( int i = 0; ! oTransfersLock.Lock( 100 ); ++i )
 	{
 		if ( i > 10 || IsSkipped() )
@@ -618,7 +618,7 @@ bool CLibraryBuilder::HashFile(LPCTSTR szPath, HANDLE hFile)
 	if ( ! pDownload )
 		oTransfersLock.Unlock();
 
-	CSingleLock oLibraryLock( &Library.m_pSection );
+	CRazaSingleLock oLibraryLock( &Library.m_pSection );
 	for ( int i = 0; ! oLibraryLock.Lock( 100 ); ++i )
 	{
 		if ( i > 10 || IsSkipped() )

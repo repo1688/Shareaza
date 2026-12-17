@@ -35,8 +35,8 @@ CConnection::CConnection(PROTOCOLID nProtocol)
 	m_pHostIPv6.sin6_family = AF_INET6;
 	ZeroMemory( &m_mInput, sizeof( m_mInput ) );
 	ZeroMemory( &m_mOutput, sizeof( m_mOutput ) );
-	m_pInputSection.reset( new CCriticalSection() );
-	m_pOutputSection.reset( new CCriticalSection() );
+	m_pInputSection.reset( new CRazaCriticalSection() );
+	m_pOutputSection.reset( new CRazaCriticalSection() );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -48,7 +48,7 @@ void CConnection::AttachTo(CConnection* pConnection)
 {
 	// Make sure the socket isn't valid yet
 	ASSERT( ! IsValid() );								// Make sure the socket here isn't valid yet
-	ASSERT( AfxIsValidAddress( pConnection, sizeof( *pConnection ) ) );
+	ASSERT( RazaIsValidAddress( pConnection, sizeof( *pConnection ) ) );
 	ASSERT( pConnection->IsValid() );					// And make sure its socket exists
 
 	DestroyBuffers();
@@ -627,7 +627,7 @@ void CConnection::Close(UINT nError)
 {
 	// Make sure this object exists, and is located entirely within the program's memory space
 	ASSERT( this != NULL );
-	ASSERT( AfxIsValidAddress( this, sizeof(*this) ) );
+	ASSERT( RazaIsValidAddress( this, sizeof(*this) ) );
 
 	if ( nError )
 	{

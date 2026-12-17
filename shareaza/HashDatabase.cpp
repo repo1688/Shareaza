@@ -28,7 +28,7 @@ CHashDatabase::~CHashDatabase()
 
 BOOL CHashDatabase::Create()
 {
-	CSingleLock pLock( &m_pSection, TRUE );
+	CRazaSingleLock pLock( &m_pSection, TRUE );
 
 	Close();
 
@@ -113,7 +113,7 @@ BOOL CHashDatabase::Create()
 
 void CHashDatabase::Close()
 {
-	CSingleLock pLock( &m_pSection, TRUE );
+	CRazaSingleLock pLock( &m_pSection, TRUE );
 
 	delete [] m_pIndex;
 
@@ -267,7 +267,7 @@ BOOL CHashDatabase::Commit()
 
 BOOL CHashDatabase::DeleteAll(DWORD nIndex)
 {
-	CSingleLock pLock( &m_pSection, TRUE );
+	CRazaSingleLock pLock( &m_pSection, TRUE );
 	if ( m_bOpen == FALSE ) return FALSE;
 	if ( nIndex == 0 ) return FALSE;
 
@@ -294,7 +294,7 @@ BOOL CHashDatabase::GetTiger(DWORD nIndex, CTigerTree* pTree)
 {
 	pTree->Clear();
 
-	CSingleLock pLock( &m_pSection, TRUE );
+	CRazaSingleLock pLock( &m_pSection, TRUE );
 	if ( m_bOpen == FALSE ) return FALSE;
 
 	HASHDB_INDEX* pIndex = Lookup( nIndex, HASH_TIGERTREE );
@@ -356,7 +356,7 @@ void CHashDatabase::Serialize(CArchive& ar, CTigerTree* pTree)
 
 BOOL CHashDatabase::StoreTiger(DWORD nIndex, CTigerTree* pTree)
 {
-	CSingleLock pLock( &m_pSection, TRUE );
+	CRazaSingleLock pLock( &m_pSection, TRUE );
 	if ( m_bOpen == FALSE ) return FALSE;
 
 	HASHDB_INDEX* pIndex = PrepareToStore( nIndex, HASH_TIGERTREE,
@@ -397,7 +397,7 @@ BOOL CHashDatabase::StoreTiger(DWORD nIndex, CTigerTree* pTree)
 
 BOOL CHashDatabase::DeleteTiger(DWORD nIndex)
 {
-	CSingleLock pLock( &m_pSection, TRUE );
+	CRazaSingleLock pLock( &m_pSection, TRUE );
 	if ( m_bOpen == FALSE ) return FALSE;
 	return Erase( nIndex, HASH_TIGERTREE );
 }
@@ -409,7 +409,7 @@ BOOL CHashDatabase::GetED2K(DWORD nIndex, CED2K* pSet)
 {
 	pSet->Clear();
 
-	CSingleLock pLock( &m_pSection, TRUE );
+	CRazaSingleLock pLock( &m_pSection, TRUE );
 	if ( m_bOpen == FALSE ) return FALSE;
 
 	HASHDB_INDEX* pIndex = Lookup( nIndex, HASH_ED2K );
@@ -471,7 +471,7 @@ void CHashDatabase::Serialize(CArchive& ar, CED2K* pSet)
 
 BOOL CHashDatabase::StoreED2K(DWORD nIndex, CED2K* pSet)
 {
-	CSingleLock pLock( &m_pSection, TRUE );
+	CRazaSingleLock pLock( &m_pSection, TRUE );
 	if ( m_bOpen == FALSE ) return FALSE;
 
 	HASHDB_INDEX* pIndex = PrepareToStore( nIndex, HASH_ED2K,
@@ -512,7 +512,7 @@ BOOL CHashDatabase::StoreED2K(DWORD nIndex, CED2K* pSet)
 
 BOOL CHashDatabase::DeleteED2K(DWORD nIndex)
 {
-	CSingleLock pLock( &m_pSection, TRUE );
+	CRazaSingleLock pLock( &m_pSection, TRUE );
 	if ( m_bOpen == FALSE ) return FALSE;
 	return Erase( nIndex, HASH_ED2K );
 }

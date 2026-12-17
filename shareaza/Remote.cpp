@@ -564,7 +564,7 @@ void CRemote::PageDownloads()
 {
 	if ( CheckCookie() ) return;
 	
-	CSingleLock pLock( &DownloadGroups.m_pSection, TRUE );
+	CRazaSingleLock pLock( &DownloadGroups.m_pSection, TRUE );
 	CString str;
 	
 	Prepare();
@@ -833,7 +833,7 @@ void CRemote::PageNetwork()
 {
 	if ( CheckCookie() ) return;
 	
-	CSingleLock pLock( &Network.m_pSection );
+	CRazaSingleLock pLock( &Network.m_pSection );
 	if ( ! pLock.Lock( 1000 ) ) return;
 	
 	DWORD nNeighbourID = 0;

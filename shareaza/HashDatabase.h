@@ -39,7 +39,7 @@ public:
 	static void Serialize(CArchive& ar, CED2K* pSet);
 
 protected:
-	CCriticalSection m_pSection;
+	CRazaCriticalSection m_pSection;
 	CString			m_sPath;
 	CFile			m_pFile;
 	BOOL			m_bOpen;

@@ -841,7 +841,7 @@ CString	CDownloadWithSources::GetTopFailedSources(int nMaximum, PROTOCOLID nProt
 	if ( nProtocol != PROTOCOL_G1 )
 		return CString();
 
-	CSingleLock oLock( &Transfers.m_pSection );
+	CRazaSingleLock oLock( &Transfers.m_pSection );
 	if ( ! oLock.Lock( 100 ) )
 		return CString();
 
@@ -896,7 +896,7 @@ BOOL CDownloadWithSources::OnQueryHits(const CQueryHit* pHits)
 
 void CDownloadWithSources::RemoveOverlappingSources(QWORD nOffset, QWORD nLength)
 {
-	CSingleLock oLock( &Transfers.m_pSection );
+	CRazaSingleLock oLock( &Transfers.m_pSection );
 	if ( ! oLock.Lock( 100 ) )
 		return;
 
@@ -931,7 +931,7 @@ void CDownloadWithSources::RemoveOverlappingSources(QWORD nOffset, QWORD nLength
 // votes compose 2/3 of the total number of votes.
 CFailedSource* CDownloadWithSources::LookupFailedSource(LPCTSTR pszUrl, bool bReliable)
 {
-	CSingleLock oLock( &Transfers.m_pSection );
+	CRazaSingleLock oLock( &Transfers.m_pSection );
 	if ( ! oLock.Lock( 100 ) )
 		return NULL;
 
@@ -1208,7 +1208,7 @@ COLORREF CDownloadWithSources::GetSourceColour()
 			( abs( r - g ) < 24 && abs( r - b ) < 24 ) );	// Too gray
 		int d = min( min( r, g ), b );
 
-		CSingleLock oLock( &Transfers.m_pSection );
+		CRazaSingleLock oLock( &Transfers.m_pSection );
 		if ( oLock.Lock( 100 ) )
 		{
 			for ( POSITION posSource = GetIterator() ; posSource ; )

@@ -306,7 +306,7 @@ BOOL CEDPartImporter::ImportFile(LPCTSTR pszPath, LPCTSTR pszFile)
 
 	Message( IDS_ED2K_EPI_COPY_FINISHED );
 
-	CSingleLock pLock( &Transfers.m_pSection, TRUE );
+	CRazaSingleLock pLock( &Transfers.m_pSection, TRUE );
 
 	CDownload* pDownload = Downloads.Add();
 	if ( ! pDownload )

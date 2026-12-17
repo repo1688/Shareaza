@@ -363,7 +363,7 @@ public:
 protected:
 	typedef CMap< DWORD, DWORD, CBTTrackerRequest*, CBTTrackerRequest* > CBTTrackerRequestMap;
 
-	mutable CCriticalSection	m_pSection;
+	mutable CRazaCriticalSection	m_pSection;
 	CBTTrackerRequestMap		m_pTrackerRequests;	// Tracker ID to tracker pointer map
 
 	void Remove(DWORD nTransactionID);

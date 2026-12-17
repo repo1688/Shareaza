@@ -27,7 +27,7 @@ protected:
 	SOCKET m_hSocket;					// Our one listening socket
 	SOCKET m_hSocketIPv6;				// Our one listening socket
 	CList< CHandshake* > m_pList;		// The list of pointers to CHandshake objects
-	mutable CMutex m_pSection;			// Use to make sure only one thread accesses the list at a time
+	mutable CRazaMutex m_pSection;			// Use to make sure only one thread accesses the list at a time
 
 	void Add(CHandshake* pHandshake);	// Add a CHandshake object to the list
 	void Remove(CHandshake* pHandshake);// Remove a CHandshake object from the list

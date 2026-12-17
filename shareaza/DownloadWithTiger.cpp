@@ -557,7 +557,7 @@ bool CDownloadWithTiger::RunMergeFile(LPCTSTR szFilename, BOOL bMergeValidation,
 
 void CDownloadWithTiger::RunValidation()
 {
-	CSingleLock oLock( &m_pTigerSection );
+	CRazaSingleLock oLock( &m_pTigerSection );
 	if ( ! oLock.Lock( 50 ) )
 		return;
 
@@ -972,7 +972,7 @@ Fragments::List CDownloadWithTiger::GetHashableFragmentList() const
 
 Fragments::List CDownloadWithTiger::GetWantedFragmentList() const
 {
-	CSingleLock oLock( &m_pTigerSection );
+	CRazaSingleLock oLock( &m_pTigerSection );
 	if ( ! oLock.Lock( 100 ) )
 		return Fragments::List( 0 );
 

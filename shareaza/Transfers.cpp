@@ -37,7 +37,7 @@ INT_PTR CTransfers::GetActiveCount() const
 
 BOOL CTransfers::IsConnectedTo(const IN_ADDR* pAddress) const
 {
-	CSingleLock pLock( &m_pSection );
+	CRazaSingleLock pLock( &m_pSection );
 	if ( ! pLock.Lock( 250 ) )
 		return FALSE;
 
@@ -52,7 +52,7 @@ BOOL CTransfers::IsConnectedTo(const IN_ADDR* pAddress) const
 
 BOOL CTransfers::IsConnectedTo(const IN6_ADDR* pAddress) const
 {
-	CSingleLock pLock( &m_pSection );
+	CRazaSingleLock pLock( &m_pSection );
 	if ( ! pLock.Lock( 250 ) )
 		return FALSE;
 
@@ -174,7 +174,7 @@ void CTransfers::OnRunTransfers()
 
 	// Spend here no more than 250 ms at once
 	DWORD nBegin = GetTickCount();
-	CSingleLock oLock( &m_pSection, FALSE );
+	CRazaSingleLock oLock( &m_pSection, FALSE );
 	if ( ! oLock.Lock( 250 ) )
 		return;
 
@@ -194,7 +194,7 @@ void CTransfers::OnCheckExit()
 	// Quick check to avoid locking
 	if ( m_pList.IsEmpty() )
 	{
-		CSingleLock oLock( &m_pSection, FALSE );
+		CRazaSingleLock oLock( &m_pSection, FALSE );
 		if ( oLock.Lock( 250 ) )
 		{
 			if ( m_pList.GetCount() == 0 &&

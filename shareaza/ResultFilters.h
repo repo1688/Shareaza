@@ -45,7 +45,7 @@ public:
 	DWORD				m_nDefault; // the index of the default filter options
 
 private:
-	mutable CCriticalSection m_pSection;
+	mutable CRazaCriticalSection m_pSection;
 
 	void Clear();
 	void Serialize(CArchive& ar);

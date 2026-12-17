@@ -46,7 +46,7 @@ public:
 	virtual ~CMatchList();
 	
 public:
-	CMutex			m_pSection;
+	CRazaMutex			m_pSection;
 	CString			m_sFilter;
 	BOOL			m_bFilterBusy;
 	BOOL			m_bFilterComments;

@@ -23,7 +23,7 @@ public:
 
 // Attributes
 public:
-	mutable CCriticalSection	m_pSection;
+	mutable CRazaCriticalSection	m_pSection;
 	BOOL						m_bDenyPolicy;
 	static LPCTSTR				xmlns;
 

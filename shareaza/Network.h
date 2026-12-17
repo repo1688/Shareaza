@@ -59,7 +59,7 @@ public:
 
 protected:
 	CStringA		m_sHostName;
-	mutable CCriticalSection	m_pHASection;
+	mutable CRazaCriticalSection	m_pHASection;
 	CList< ULONG >	m_pHostAddresses;
 
 	struct ipv6_compare {
@@ -92,7 +92,7 @@ protected:
 	typedef CMap< HANDLE, HANDLE, ResolveStruct*, ResolveStruct* > CResolveMap;
 
 	CResolveMap					m_pLookups;
-	mutable CCriticalSection	m_pLookupsSection;
+	mutable CRazaCriticalSection	m_pLookupsSection;
 
 	class CJob
 	{
@@ -146,7 +146,7 @@ protected:
 		void*	m_pData;
 		int		m_nStage;
 	};
-	CCriticalSection	m_pJobSection;	// m_oJobs synchronization
+	CRazaCriticalSection	m_pJobSection;	// m_oJobs synchronization
 	CList< CJob >		m_oJobs;
 
 	// Process asynchronous jobs (hits, searches, etc.)

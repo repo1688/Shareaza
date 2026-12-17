@@ -311,21 +311,6 @@ CMetaItem* CMetaList::HitTest(const CPoint& point, BOOL bLinksOnly)
 	return NULL;
 }
 
-//////////////////////////////////////////////////////////////////////
-// CMetaList pre-built set cursor handler
-
-BOOL CMetaList::OnSetCursor(CWnd* pWnd)
-{
-	CPoint point;
-	GetCursorPos( &point );
-	pWnd->ScreenToClient( &point );
-	
-	if ( HitTest( point, TRUE ) == NULL ) return FALSE;
-	
-	SetCursor( AfxGetApp()->LoadCursor( IDC_HAND ) );
-	return TRUE;
-}
-
 int CMetaList::Layout(CDC* pDC, int nWidth)
 {
 	int nSmall	= ( nWidth >= 400 ) ? nWidth / 2 - METAPANEL_KEY_WIDTH - 3 : 0;
@@ -634,7 +619,7 @@ BOOL CMetaItem::CreateLink()
 	
 		if ( ! m_pMember->m_sLinkURI.IsEmpty() && ! m_pMember->m_sLinkName.IsEmpty() )
 		{
-			CSingleLock pLock( &Library.m_pSection );
+			CRazaSingleLock pLock( &Library.m_pSection );
 			if ( pLock.Lock( 100 ) )
 			{
 				if ( LibraryFolders.GetAlbumTarget( m_pMember->m_sLinkURI, m_pMember->m_sLinkName, m_sValue ) != NULL )
@@ -662,12 +647,12 @@ CAlbumFolder* CMetaItem::GetLinkTarget(BOOL bHTTP) const
 			 StartsWith( m_sLink, _PT("https://") ) ||
 			 StartsWith( m_sLink, _PT("magnet:?") ) )
 		{
-			ShellExecute( AfxGetMainWnd()->GetSafeHwnd(), _T("open"), m_sLink, NULL, NULL, SW_SHOWNORMAL );
+			ShellExecute( g_hMainWnd, _T("open"), m_sLink, NULL, NULL, SW_SHOWNORMAL );
 			return NULL;
 		}
 		else if ( StartsWith( m_sLink, _PT("www.") ) )
 		{
-			ShellExecute( AfxGetMainWnd()->GetSafeHwnd(), _T("open"), _T("http://") + m_sLink, NULL, NULL, SW_SHOWNORMAL );
+			ShellExecute( g_hMainWnd, _T("open"), _T("http://") + m_sLink, NULL, NULL, SW_SHOWNORMAL );
 			return NULL;
 		}
 	}

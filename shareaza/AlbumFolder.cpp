@@ -1042,6 +1042,13 @@ void CAlbumFolder::Serialize(CArchive& ar, int nVersion)
 			m_pXML->Serialize( ar );
 		}
 
+		if ( nVersion >= 19 && nVersion < 31 )
+		{
+			// 版本 31 移除了 collection 支持；旧归档仍带有 collection SHA1，读取并丢弃以保持流对齐
+			Hashes::Sha1Hash oCollSHA1;
+			SerializeIn( ar, oCollSHA1, nVersion );
+		}
+
 		if ( nVersion >= 24 )
 		{
 			SerializeIn( ar, m_oGUID, nVersion );
@@ -1091,10 +1098,23 @@ void CAlbumFolder::Clear()
 {
 	ASSUME_LOCK( Library.m_pSection );
 
+	// #region debug-point dbg-clear (release-exit-crash)
+	// Bug A（release 退出期 ~CAlbumFolder UAF）未定位，此打点经 E1/E2 实验证实为
+	// 崩溃的唯一抑制因子（在→10/10 稳定，删→5/5 崩溃），保留为临时稳定措施。
+	// 根因定位并修复后可移除。详见 debug-release-exit-crash.md
+	::RazaTrace( _T( "[dbg-clear] enter this=%p folders=%d" ),
+		( void* )this, (int)GetFolderCount() );
+	// #endregion
+
 	for ( POSITION pos = GetFolderIterator() ; pos ; )
 	{
 		delete GetNextFolder( pos );
 	}
+
+	// #region debug-point dbg-clear (release-exit-crash)
+	::RazaTrace( _T( "[dbg-clear] subfolders-done this=%p" ),
+		( void* )this );
+	// #endregion
 
 	m_pFolders.RemoveAll();
 	m_pFiles.RemoveAll();

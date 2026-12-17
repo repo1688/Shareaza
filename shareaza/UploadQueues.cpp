@@ -85,10 +85,10 @@ int CUploadQueues::GetPosition(CUploadTransfer* pUpload, BOOL bStart)
 {
 	ASSERT( pUpload != NULL );
 
-	CSingleLock oLock1( &Network.m_pSection );
+	CRazaSingleLock oLock1( &Network.m_pSection );
 	if ( oLock1.Lock( 250 ) )
 	{
-		CSingleLock oLock2( &m_pSection );
+		CRazaSingleLock oLock2( &m_pSection );
 		if ( oLock2.Lock( 250 ) )
 		{
 			if ( Check( pUpload->m_pQueue ) )

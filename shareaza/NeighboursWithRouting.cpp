@@ -34,7 +34,7 @@ void CNeighboursWithRouting::Connect()
 int CNeighboursWithRouting::Broadcast(CPacket* pPacket, CNeighbour* pExcept, BOOL bGGEP)
 {
 	// Have this thread get exclusive access to the network object (do)
-	CSingleLock pLock( &Network.m_pSection ); // When this method returns, pLock will go out of scope and release access
+	CRazaSingleLock pLock( &Network.m_pSection ); // When this method returns, pLock will go out of scope and release access
 	if ( ! pLock.Lock( 100 ) )
 		return 0;
 

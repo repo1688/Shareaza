@@ -51,7 +51,7 @@ public:
 	virtual ~CShareazaApp();
 
 	HANDLE				m_pMutex;
-	CMutex				m_pSection;
+	CRazaMutex				m_pSection;
 	WORD				m_nVersion[4];
 	BYTE				m_pBTVersion[4];			// SZxx
 	CString				m_sVersion;					// x.x.x.x
@@ -63,8 +63,7 @@ public:
 	CFont				m_gdiFont;
 	CFont				m_gdiFontBold;
 	CFont				m_gdiFontLine;
-	CWnd*				m_pSafeWnd;
-	volatile LONG		m_bBusy;					// Shareaza is busy
+	// MFC 移除阶段 3.3：m_pSafeWnd/m_bBusy 已移除，主窗口句柄统一由全局 g_hMainWnd 承载
 	volatile bool		m_bInteractive;				// Shareaza begins initialization
 	volatile bool		m_bLive;					// Shareaza fully initialized
 	volatile bool		m_bClosing;					// Shareaza begins closing
@@ -115,12 +114,13 @@ public:
 	HINSTANCE			m_hLibGFL;
 
 	HINSTANCE			CustomLoadLibrary(LPCTSTR);
-	CWnd*				SafeMainWnd() const;
+	HWND				SafeMainWnd() const;
 	BOOL				InternalURI(LPCTSTR pszURI);
+	virtual int			Run();		// MFC 移除阶段 3.3：裸 GetMessage 主循环
 
 	// Logging functions
 	CLogMessageList		m_oMessages;	// Log temporary storage
-	CCriticalSection	m_csMessage;	// m_oMessages guard
+	CRazaCriticalSection	m_csMessage;	// m_oMessages guard
 	bool				IsLogDisabled(WORD nType) const;
 	void				ShowStartupText();
 	void				Message(WORD nType, UINT nID, ...);
@@ -214,7 +214,8 @@ BOOL IsRunAsAdmin();
 // Post message to main window in safe way
 BOOL PostMainWndMessage(UINT Msg, WPARAM wParam = NULL, LPARAM lParam = NULL);
 
-CRuntimeClass* AfxClassForName(LPCTSTR pszClass);
+// MFC 移除阶段 3.0：全局主窗口句柄，替代 AfxGetMainWnd()/SafeMainWnd() 的逐步迁移载体
+extern HWND g_hMainWnd;
 
 BOOL	LoadString(CString& str, UINT nID);
 CString	LoadString(UINT nID);

@@ -23,7 +23,7 @@ public:
 private:
 	typedef CAtlMap< CString, int, CStringElementTraitsI< CString > > CIconMap;
 
-	CCriticalSection	m_pSection;
+	CRazaCriticalSection	m_pSection;
 	CImageList			m_i16;
 	CImageList			m_i32;
 	CImageList			m_i48;

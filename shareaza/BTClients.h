@@ -17,7 +17,7 @@ public:
 
 protected:
 	CList< CBTClient* >	m_pList;
-	CMutex				m_pListSection;	// m_pList guard
+	CRazaMutex				m_pListSection;	// m_pList guard
 
 private:
 	CBTClients(const CBTClients&);

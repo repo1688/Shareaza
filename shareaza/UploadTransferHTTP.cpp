@@ -396,7 +396,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		LPCTSTR pszURN = (LPCTSTR)m_sRequest + 22;
 
 		{
-			CSingleLock oLock( &Library.m_pSection );
+			CRazaSingleLock oLock( &Library.m_pSection );
 			if ( oLock.Lock( 1000 ) )
 			{
 				if ( CLibraryFile* pShared = LibraryMaps.LookupFileByURN( pszURN, TRUE, TRUE ) )
@@ -444,7 +444,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		{
 			LPCTSTR pszURN = (LPCTSTR)m_sRequest + 13;
 
-			CSingleLock oLock( &Library.m_pSection );
+			CRazaSingleLock oLock( &Library.m_pSection );
 			if ( oLock.Lock( 1000 ) )
 			{
 				if ( CLibraryFile* pFile = LibraryMaps.LookupFileByURN( pszURN, TRUE, TRUE ) )
@@ -472,7 +472,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		LPCTSTR pszURN = (LPCTSTR)m_sRequest + 23;
 
 		{
-			CSingleLock oLock( &Library.m_pSection );
+			CRazaSingleLock oLock( &Library.m_pSection );
 			if ( oLock.Lock( 1000 ) )
 			{
 				if ( CLibraryFile* pShared = LibraryMaps.LookupFileByURN( pszURN, TRUE, TRUE ) )
@@ -507,7 +507,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		const bool bHashset = ( _tcsistr( m_sRequest, _T("ed2k=1") ) != NULL ) && Settings.Uploads.ShareHashset;
 
 		{
-			CSingleLock oLock( &Library.m_pSection );
+			CRazaSingleLock oLock( &Library.m_pSection );
 			if ( oLock.Lock( 1000 ) )
 			{
 				if ( CLibraryFile* pShared = LibraryMaps.LookupFileByURN( pszURN, TRUE, TRUE ) )
@@ -537,7 +537,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		LPCTSTR pszURN = (LPCTSTR)m_sRequest + 13;
 
 		{
-			CSingleLock oLock( &Library.m_pSection );
+			CRazaSingleLock oLock( &Library.m_pSection );
 			if ( oLock.Lock( 1000 ) )
 			{
 				if ( CLibraryFile* pShared = LibraryMaps.LookupFileByURN( pszURN, TRUE, TRUE ) )
@@ -560,7 +560,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 			nChar > 0 && nChar < strFile.GetLength() - 1 );
 		strFile = strFile.Mid( nChar + 1 );
 
-		CSingleLock oLock( &Library.m_pSection );
+		CRazaSingleLock oLock( &Library.m_pSection );
 		if ( oLock.Lock( 1000 ) )
 		{
 			CLibraryFile* pFile = NULL;
@@ -582,7 +582,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 	{
 		CString strFile = m_sRequest.Mid( 1 );
 
-		CSingleLock oLock( &Library.m_pSection );
+		CRazaSingleLock oLock( &Library.m_pSection );
 		if ( oLock.Lock( 1000 ) )
 		{
 			if ( CLibraryFile* pFile = LibraryMaps.LookupFileByName( strFile, m_nSize, TRUE, TRUE ) )
@@ -626,7 +626,7 @@ BOOL CUploadTransferHTTP::IsNetworkDisabled()
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferHTTP request a shared file
 
-BOOL CUploadTransferHTTP::RequestSharedFile(CLibraryFile* pFile, CSingleLock& oLibraryLock)
+BOOL CUploadTransferHTTP::RequestSharedFile(CLibraryFile* pFile, CRazaSingleLock& oLibraryLock)
 {
 	ASSERT( pFile != NULL );
 
@@ -880,7 +880,7 @@ BOOL CUploadTransferHTTP::QueueRequest()
 		m_nReaskMultiplier=( nPosition <= 9 ) ? ( (nPosition+1) / 2 ) : 5;
 		DWORD nTimeScale = 1000 / m_nReaskMultiplier;
 
-		CSingleLock pLock( &UploadQueues.m_pSection, TRUE );
+		CRazaSingleLock pLock( &UploadQueues.m_pSection, TRUE );
 
 		if ( UploadQueues.Check( m_pQueue ) )
 		{
@@ -1087,7 +1087,7 @@ BOOL CUploadTransferHTTP::OpenFileSendHeaders()
 		return TRUE;
 	}
 
-	CSingleLock pLock( &UploadQueues.m_pSection, TRUE );
+	CRazaSingleLock pLock( &UploadQueues.m_pSection, TRUE );
 
 	if ( m_pQueue != NULL && UploadQueues.Check( m_pQueue ) && m_pQueue->m_bRotate )
 	{

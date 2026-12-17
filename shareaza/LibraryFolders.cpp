@@ -62,7 +62,7 @@ CXMLElement* CLibraryFolders::CreateXML(LPCTSTR szRoot, BOOL bSharedOnly, XmlTyp
 		// Out of memory
 		return NULL;
 
-	CSingleLock oLock( &Library.m_pSection, TRUE );
+	CRazaSingleLock oLock( &Library.m_pSection, TRUE );
 
 	if ( _tcsicmp( szRoot, _T("/") ) == 0 )
 	{

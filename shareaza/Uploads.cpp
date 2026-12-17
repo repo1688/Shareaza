@@ -322,11 +322,11 @@ BOOL CUploads::EnforcePerHostLimit(CUploadTransfer* pHit, BOOL bRequest)
 
 void CUploads::OnRun()
 {
-	CSingleLock oTransfersLock( &Transfers.m_pSection );
+	CRazaSingleLock oTransfersLock( &Transfers.m_pSection );
 	if ( ! oTransfersLock.Lock( 250 ) )
 		return;
 
-	CSingleLock oUploadQueuesLock( &UploadQueues.m_pSection );
+	CRazaSingleLock oUploadQueuesLock( &UploadQueues.m_pSection );
 	if ( ! oUploadQueuesLock.Lock( 250 ) )
 		return;
 
@@ -400,7 +400,7 @@ void CUploads::OnRun()
 
 BOOL CUploads::OnAccept(CConnection* pConnection)
 {
-	CSingleLock oTransfersLock( &Transfers.m_pSection );
+	CRazaSingleLock oTransfersLock( &Transfers.m_pSection );
 	if ( oTransfersLock.Lock( 250 ) )
 	{
 		if ( pConnection->StartsWith( _P("GET /remote/") ) ||

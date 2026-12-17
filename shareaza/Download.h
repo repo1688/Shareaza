@@ -76,8 +76,8 @@ public:
 	BOOL		Save(BOOL bFlush = FALSE);
 	void		OnRun();
 	void		ForceComplete();
-	BOOL		Launch(int nIndex, CSingleLock* pLock, BOOL bForceOriginal);
-	BOOL		Enqueue(int nIndex, CSingleLock* pLock);
+	BOOL		Launch(int nIndex, CRazaSingleLock* pLock, BOOL bForceOriginal);
+	BOOL		Enqueue(int nIndex, CRazaSingleLock* pLock);
 	BOOL		OpenDownload();
 	BOOL		SeedTorrent();
 	BOOL		PrepareFile();

@@ -69,7 +69,7 @@ private:
 	};
 	typedef std::list< CFileInfo > CFileInfoList;
 
-	mutable CMutex				m_pSection;			// Guarding
+	mutable CRazaMutex				m_pSection;			// Guarding
 	CFileInfoList				m_pFiles;			// File list
 	bool						m_bPriority;
 	CString						m_sPath;			// Hashing filename
@@ -78,7 +78,7 @@ private:
 	LARGE_INTEGER				m_nFreq;			// (Hz)
 	QWORD						m_nReaded;			// (bytes)
 	__int64						m_nElapsed;			// (mks)
-	CEvent						m_oSkip;			// Request to skip hashing file
+	CRazaEvent						m_oSkip;			// Request to skip hashing file
 
 	void		Remove(DWORD nIndex);				// Remove file from list
 	void		Skip(DWORD nIndex);					// Move file to the end of list

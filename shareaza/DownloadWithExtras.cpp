@@ -268,6 +268,16 @@ void CDownloadWithExtras::Serialize(CArchive& ar, int nVersion)
 	}
 	else
 	{
+		if ( nVersion < 45 )
+		{
+			// 版本 45 移除了 m_pPreviews；旧归档仍带有预览文件列表，读取并丢弃以保持流对齐
+			for ( DWORD_PTR nCount = ar.ReadCount() ; nCount ; nCount-- )
+			{
+				CString str;
+				ar >> str;
+			}
+		}
+
 		if ( nVersion >= 32 )
 		{
 

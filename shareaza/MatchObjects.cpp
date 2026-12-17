@@ -170,7 +170,7 @@ void CMatchList::UpdateStats()
 
 void CMatchList::AddHits(const CQueryHit* pHits, const CQuerySearch* pFilter)
 {
-	CSingleLock pLock( &m_pSection, TRUE );
+	CRazaSingleLock pLock( &m_pSection, TRUE );
 	CMatchFile** pMap = NULL;
 	for ( const CQueryHit* pNext = pHits; pNext; pNext = pNext->m_pNext )
 	{
@@ -525,7 +525,7 @@ void CMatchList::InsertSorted(CMatchFile* pFile)
 
 DWORD CMatchList::FileToItem(CMatchFile* pFile)
 {
-	CSingleLock pLock( &m_pSection, TRUE );
+	CRazaSingleLock pLock( &m_pSection, TRUE );
 
 	CMatchFile** pLoop = m_pFiles;
 
@@ -542,7 +542,7 @@ DWORD CMatchList::FileToItem(CMatchFile* pFile)
 
 void CMatchList::Clear()
 {
-	CSingleLock pLock( &m_pSection, TRUE );
+	CRazaSingleLock pLock( &m_pSection, TRUE );
 
 	m_pSelectedFiles.RemoveAll();
 	m_pSelectedHits.RemoveAll();
@@ -646,7 +646,7 @@ INT_PTR CMatchList::GetSelectedCount() const
 
 BOOL CMatchList::ClearSelection()
 {
-	CSingleLock pLock( &m_pSection, TRUE );
+	CRazaSingleLock pLock( &m_pSection, TRUE );
 
 	CMatchFile** pLoop = m_pFiles;
 	BOOL bChanged = FALSE;
@@ -677,7 +677,7 @@ CString CMatchList::CreateRegExpFilter(const CString& strPattern)
 
 void CMatchList::Filter()
 {
-	CSingleLock pLock( &m_pSection, TRUE );
+	CRazaSingleLock pLock( &m_pSection, TRUE );
 
 	Settings.Search.FilterMask = 0;
 
@@ -837,7 +837,7 @@ BOOL CMatchList::FilterHit(CQueryHit* pHit)
 
 void CMatchList::SelectSchema(CSchemaPtr pSchema, CSchemaMemberList* pColumns)
 {
-	CSingleLock pLock( &m_pSection, TRUE );
+	CRazaSingleLock pLock( &m_pSection, TRUE );
 
 	CMatchFile** pLoop = m_pFiles;
 
@@ -1027,7 +1027,7 @@ void CMatchList::ClearUpdated()
 
 void CMatchList::ClearNew()
 {
-	CSingleLock pLock( &m_pSection, TRUE );
+	CRazaSingleLock pLock( &m_pSection, TRUE );
 
 	for ( DWORD nFile = 0 ; nFile < m_nFiles ; nFile++ )
 	{
@@ -1527,7 +1527,7 @@ BOOL CMatchFile::Add(CQueryHit* pHit, BOOL bForce)
 
 	if ( ! m_bDownload && GetLibraryStatus() == TRI_UNKNOWN && HasHash() )
 	{
-		CSingleLock pLock2( &Transfers.m_pSection );
+		CRazaSingleLock pLock2( &Transfers.m_pSection );
 
 		if ( pLock2.Lock( 50 ) )
 		{
@@ -1994,6 +1994,19 @@ void CMatchFile::Serialize(CArchive& ar, int nVersion /* MATCHLIST_SER_VERSION *
 		ar >> m_bDownload;
 		ar >> m_bOneValid;
 
+		if ( nVersion < 18 )
+		{
+			// 版本 18 移除了预览数据；旧归档仍带有预览字节，读取并丢弃以保持流对齐
+			DWORD_PTR nPreview = ar.ReadCount();
+			BYTE pBuffer[ 4096 ];
+			while ( nPreview > 0 )
+			{
+				DWORD_PTR nChunk = ( nPreview < sizeof( pBuffer ) ) ? nPreview : sizeof( pBuffer );
+				ReadArchive( ar, pBuffer, (UINT)nChunk );
+				nPreview -= nChunk;
+			}
+		}
+
 		m_nTotal = static_cast< DWORD >( ar.ReadCount() );
 
 		for ( int nCount = m_nTotal ; nCount > 0 ; nCount-- )
@@ -2307,7 +2320,7 @@ TRISTATE CMatchFile::GetLibraryStatus()
 {
 	// TODO: Is some cache needed?
 
-	CSingleLock pLock( &Library.m_pSection );
+	CRazaSingleLock pLock( &Library.m_pSection );
 	if (  pLock.Lock( 100 ) )
 	{
 		CLibraryFile* pExisting;

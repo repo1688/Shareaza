@@ -146,7 +146,7 @@ bool CLocalSearch::Execute(INT_PTR nMaximum, bool bPartial, bool bShared)
 
 bool CLocalSearch::ExecutePartialFiles(INT_PTR nMaximum, INT_PTR& nHits)
 {
-	CSingleLock pLock( &Transfers.m_pSection );
+	CRazaSingleLock pLock( &Transfers.m_pSection );
 	if ( ! pLock.Lock( 100 ) )
 		return false;
 
@@ -179,7 +179,7 @@ bool CLocalSearch::ExecutePartialFiles(INT_PTR nMaximum, INT_PTR& nHits)
 
 bool CLocalSearch::ExecuteSharedFiles(INT_PTR nMaximum, INT_PTR& nHits)
 {
-	CSingleLock oLock( &Library.m_pSection );
+	CRazaSingleLock oLock( &Library.m_pSection );
 	if ( ! oLock.Lock( 250 ) )
 		return false;
 
@@ -933,7 +933,7 @@ CG2Packet* CLocalSearch::CreatePacketG2()
 	}
 
 	{
-		CSingleLock pNetLock( &Network.m_pSection );
+		CRazaSingleLock pNetLock( &Network.m_pSection );
 
 		if ( pNetLock.Lock( 50 ) )
 		{
@@ -954,7 +954,7 @@ CG2Packet* CLocalSearch::CreatePacketG2()
 
 	if ( ! Uploads.m_bStable ) pPacket->WritePacket( G2_PACKET_PEER_UNSTABLE, 0 );
 
-	CSingleLock pQueueLock( &UploadQueues.m_pSection );
+	CRazaSingleLock pQueueLock( &UploadQueues.m_pSection );
 	int nQueue = 1;
 
 	if ( pQueueLock.Lock() )

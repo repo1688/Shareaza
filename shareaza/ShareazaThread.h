@@ -9,17 +9,24 @@
 #endif
 
 
-class CRazaThread : public CWinThread
-{
-	DECLARE_DYNAMIC(CRazaThread)
+// MFC 移除阶段 3.2：CRazaThread 改为 _beginthreadex 原生实现，不再继承 CWinThread。
+// 必须复刻的语义（见 docs/mfc-thread-message-pump-audit.md F6/F7/F13）：
+// - 线程过程包装（外部过程跳板，死代码回退分支已删除）；
+// - OleInitialize/OleUninitialize 成对（含 __try/__except 保护）；
+// - 对象自释放：等价于 MFC m_bAutoDelete=TRUE——线程过程返回后 delete this（析构内 Remove 注册表条目 + CloseHandle）；
+// - 全局线程注册表：「条目存在 = 已启动且未回收」，IsThreadAlive/DeleteThread/DetachThread 均以此为准；
+// - CloseThread 等待循环继续泵调用者（主线程）消息（F17），超时才 TerminateThread + DeleteThread。
 
+class CRazaThread
+{
 public:
-	CRazaThread(AFX_THREADPROC pfnThreadProc = NULL, LPVOID pParam = NULL);
+	typedef UINT (__cdecl *CRazaThreadProc)(LPVOID);
+
+	CRazaThread(CRazaThreadProc pfnThreadProc = NULL, LPVOID pParam = NULL);
 	virtual ~CRazaThread();
 
 	virtual HANDLE CreateThread(LPCSTR pszName, int nPriority, DWORD dwCreateFlags, UINT nStackSize, LPSECURITY_ATTRIBUTES lpSecurityAttrs, DWORD* pnThreadID);
-	virtual BOOL InitInstance();
-	virtual int Run();
+	int Run();
 
 	static void Add(CRazaThread* pThread, LPCSTR pszName);
 	static void Remove(DWORD nThreadID);
@@ -28,7 +35,7 @@ public:
 	static HANDLE GetHandle(DWORD nThreadID);
 	static void DeleteThread(DWORD nThreadID);
 	static void DetachThread(DWORD nThreadID);
-	static HANDLE BeginThread(LPCSTR pszName, AFX_THREADPROC pfnThreadProc,
+	static HANDLE BeginThread(LPCSTR pszName, CRazaThreadProc pfnThreadProc,
 							  LPVOID pParam, int nPriority = THREAD_PRIORITY_NORMAL, UINT nStackSize = 0,
 							  DWORD dwCreateFlags = 0, LPSECURITY_ATTRIBUTES lpSecurityAttrs = NULL, DWORD* pnThreadID = NULL);
 	static void CloseThread(DWORD nThreadID, DWORD dwTimeout = ALMOST_INFINITE);
@@ -42,10 +49,15 @@ protected:
 
 	typedef CMap< DWORD, DWORD, CThreadTag, const CThreadTag& > CThreadMap;
 
-	static CCriticalSection	m_ThreadMapSection;	// Guarding of m_ThreadMap
+	static CRazaCriticalSection	m_ThreadMapSection;	// Guarding of m_ThreadMap
 	static CThreadMap		m_ThreadMap;		// Map of running threads
-	AFX_THREADPROC			m_pfnThreadProcExt;
+	CRazaThreadProc			m_pfnThreadProcExt;
+	LPVOID					m_pThreadParams;
 	LPDWORD					m_pnOwnerThreadID;
+	HANDLE					m_hThread;
+	DWORD					m_nThreadID;
+
+	static UINT __stdcall ThreadEntry(LPVOID pParam);
 
 private:
 	CRazaThread(const CRazaThread&);

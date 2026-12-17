@@ -115,7 +115,7 @@ CLibraryRecent* CLibraryHistory::GetByPath(LPCTSTR pszPath) const
 
 void CLibraryHistory::Add(LPCTSTR pszPath, const CDownload* pDownload)
 {
-	CSingleLock pLock( &Library.m_pSection, TRUE );
+	CRazaSingleLock pLock( &Library.m_pSection, TRUE );
 
 	CLibraryRecent* pRecent = GetByPath( pszPath );
 	if ( pRecent == NULL )
@@ -134,7 +134,7 @@ void CLibraryHistory::Add(LPCTSTR pszPath, const CDownload* pDownload)
 
 void CLibraryHistory::Submit(CLibraryFile* pFile)
 {
-	CSingleLock pLock( &Library.m_pSection, TRUE );
+	CRazaSingleLock pLock( &Library.m_pSection, TRUE );
 
 	if ( CLibraryRecent* pRecent = GetByPath( pFile->GetPath() ) )
 	{
@@ -183,7 +183,7 @@ void CLibraryHistory::Prune()
 
 void CLibraryHistory::OnFileDelete(CLibraryFile* pFile)
 {
-	CSingleLock pLock( &Library.m_pSection, TRUE );
+	CRazaSingleLock pLock( &Library.m_pSection, TRUE );
 
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{

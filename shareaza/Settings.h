@@ -784,8 +784,6 @@ public:
 		}
 	}
 
-	BOOL	LoadWindow(LPCTSTR pszName, CWnd* pWindow);
-	void	SaveWindow(LPCTSTR pszName, CWnd* pWindow);
 	BOOL	LoadList(LPCTSTR pszName, CListCtrl* pCtrl, int nSort = 0);
 	void	SaveList(LPCTSTR pszName, CListCtrl* pCtrl);
 

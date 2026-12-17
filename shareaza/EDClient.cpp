@@ -732,7 +732,7 @@ void CEDClient::SendHello(BYTE nType)
 	}
 
 	CEDNeighbour* pServer = NULL;
-	CSingleLock oNetworkLock( &Network.m_pSection );
+	CRazaSingleLock oNetworkLock( &Network.m_pSection );
 	if ( oNetworkLock.Lock( 250 ) )
 		pServer = Neighbours.GetDonkeyServer();
 
@@ -1321,7 +1321,7 @@ BOOL CEDClient::OnFileRequest(CEDPacket* pPacket)
 		return TRUE;
 	}
 
-	CSingleLock oLock( &Library.m_pSection );
+	CRazaSingleLock oLock( &Library.m_pSection );
 	if ( oLock.Lock( 1000 ) )
 	{
 		CLibraryFile* pFile = LibraryMaps.LookupFileByED2K( m_oUpED2K, TRUE, TRUE );
@@ -1388,7 +1388,7 @@ BOOL CEDClient::OnFileStatusRequest(CEDPacket* pPacket)
 	BOOL bOk = FALSE;
 
 	{
-		CSingleLock oLock( &Library.m_pSection, FALSE );
+		CRazaSingleLock oLock( &Library.m_pSection, FALSE );
 		if ( oLock.Lock( 1000 ) )
 		{
 			if ( CLibraryFile* pFile = LibraryMaps.LookupFileByED2K( m_oUpED2K, TRUE, TRUE ) )
@@ -1449,7 +1449,7 @@ BOOL CEDClient::OnHashsetRequest(CEDPacket* pPacket)
 	CString strName;
 
 	{
-		CSingleLock oLock( &Library.m_pSection, FALSE );
+		CRazaSingleLock oLock( &Library.m_pSection, FALSE );
 		if ( oLock.Lock( 1000 ) )
 		{
 			if ( CLibraryFile* pFile = LibraryMaps.LookupFileByED2K( oHash, TRUE, TRUE ) )
@@ -1527,7 +1527,7 @@ BOOL CEDClient::OnAskSharedDirs(CEDPacket* /*pPacket*/)
 {
 	if ( Settings.Community.ServeFiles )
 	{
-		CSingleLock oLock( &Library.m_pSection );
+		CRazaSingleLock oLock( &Library.m_pSection );
 		if ( oLock.Lock( 1000 ) )
 		{
 			CList< CString > oFolderPath;
@@ -1586,7 +1586,7 @@ BOOL CEDClient::OnViewSharedDir(CEDPacket* pPacket)
 
 	if ( Settings.Community.ServeFiles )
 	{
-		CSingleLock oLock( &Library.m_pSection );
+		CRazaSingleLock oLock( &Library.m_pSection );
 		if ( oLock.Lock( 1000 ) )
 		{
 			CLibraryFolder* pFolder = LibraryFolders.GetFolderByName( sDir );

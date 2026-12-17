@@ -350,7 +350,7 @@ BOOL CNetwork::Connect(BOOL bAutoConnect)
 	if ( theApp.m_bClosing )
 		return FALSE;
 
-	CSingleLock pLock( &m_pSection, TRUE );
+	CRazaSingleLock pLock( &m_pSection, TRUE );
 
 	if ( bAutoConnect )
 	{
@@ -372,7 +372,7 @@ BOOL CNetwork::Connect(BOOL bAutoConnect)
 
 void CNetwork::Disconnect()
 {
-	CSingleLock pLock( &m_pSection, TRUE );
+	CRazaSingleLock pLock( &m_pSection, TRUE );
 
 	if ( !IsConnected() )
 		return;
@@ -633,7 +633,7 @@ BOOL CNetwork::AsyncResolve(LPCTSTR pszAddress, WORD nPort, PROTOCOLID nProtocol
 		pResolve->m_nPort = nPort;
 		pResolve->m_nCommand = nCommand;
 
-		HANDLE hAsync = WSAAsyncGetHostByName( AfxGetMainWnd()->GetSafeHwnd(), WM_WINSOCK,
+		HANDLE hAsync = WSAAsyncGetHostByName( g_hMainWnd, WM_WINSOCK,
 			CT2CA( pszAddress ), pResolve->m_pBuffer, MAXGETHOSTSTRUCT );
 		if ( hAsync )
 		{
@@ -1229,7 +1229,7 @@ void CNetwork::OnRun()
 				}
 			}
 
-			CSingleLock oLock( &m_pSection, FALSE );
+			CRazaSingleLock oLock( &m_pSection, FALSE );
 			if ( oLock.Lock( 100 ) )
 			{
 				if ( ! bListen )
@@ -1448,7 +1448,7 @@ BOOL CNetwork::RoutePacket(CG2Packet* pPacket)
 
 BOOL CNetwork::SendPush(const Hashes::Guid& oGUID, DWORD nIndex)
 {
-	CSingleLock pLock( &m_pSection );
+	CRazaSingleLock pLock( &m_pSection );
 	if ( ! pLock.Lock( 250 ) ) return TRUE;
 
 	if ( ! IsListening() ) return FALSE;
@@ -1617,7 +1617,7 @@ void CNetwork::RunJobs()
 	// Spend here no more than 250 ms at once
 	DWORD nStop = GetTickCount() + 250;
 
-	CSingleLock oJobLock( &m_pJobSection, TRUE );
+	CRazaSingleLock oJobLock( &m_pJobSection, TRUE );
 
 	while ( ! m_oJobs.IsEmpty() && GetTickCount() < nStop )
 	{
@@ -1625,7 +1625,7 @@ void CNetwork::RunJobs()
 		oJobLock.Unlock();
 
 		bool bKeep = true;
-		CSingleLock oNetworkLock( &m_pSection, FALSE );
+		CRazaSingleLock oNetworkLock( &m_pSection, FALSE );
 		if ( oNetworkLock.Lock( 250 ) )
 		{
 			switch ( oJob.GetType() )

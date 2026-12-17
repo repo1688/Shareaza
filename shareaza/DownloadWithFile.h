@@ -52,7 +52,7 @@ public:
 	CString				GetPath(DWORD nIndex) const;
 	CString				GetName(DWORD nIndex) const;
 	QWORD				GetCompleted(DWORD nIndex) const;
-	int					SelectFile(CSingleLock* pLock) const;
+	int					SelectFile(CRazaSingleLock* pLock) const;
 	DWORD				GetFileError() const;
 	const CString&		GetFileErrorString() const;
 	void				SetFileError(DWORD nFileError, LPCTSTR szFileError);

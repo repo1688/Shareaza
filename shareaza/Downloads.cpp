@@ -105,7 +105,7 @@ CDownload* CDownloads::Add(BOOL bAddToHead)
 
 CDownload* CDownloads::Add(CQueryHit* pHit, BOOL bAddToHead)
 {
-	CSingleLock pLock( &Transfers.m_pSection, TRUE );
+	CRazaSingleLock pLock( &Transfers.m_pSection, TRUE );
 
 	CDownload* pDownload = NULL;
 	BOOL bNew = TRUE;
@@ -160,7 +160,7 @@ CDownload* CDownloads::Add(CQueryHit* pHit, BOOL bAddToHead)
 
 CDownload* CDownloads::Add(CMatchFile* pFile, BOOL bAddToHead)
 {
-	CSingleLock pLock( &Transfers.m_pSection, TRUE );
+	CRazaSingleLock pLock( &Transfers.m_pSection, TRUE );
 
 	CDownload* pDownload = NULL;
 	BOOL bNew = TRUE;
@@ -221,7 +221,7 @@ CDownload* CDownloads::Add(const CShareazaURL& oURL, BOOL bAddToHead)
 	if ( oURL.m_nAction != CShareazaURL::uriDownload &&
 		 oURL.m_nAction != CShareazaURL::uriSource ) return NULL;
 
-	CSingleLock pLock( &Transfers.m_pSection, TRUE );
+	CRazaSingleLock pLock( &Transfers.m_pSection, TRUE );
 
 	CDownload* pDownload = NULL;
 	BOOL bNew = TRUE;
@@ -813,7 +813,7 @@ bool CDownloads::AllowMoreTransfers(IN_ADDR* pAddress, bool bFirstAttempt) const
 {
 	DWORD nCount = 0, nLimit = 0;
 
-	CSingleLock oLock( &Transfers.m_pSection );
+	CRazaSingleLock oLock( &Transfers.m_pSection );
 	if ( ! oLock.Lock( 100 ) )
 		return false;
 
@@ -878,7 +878,7 @@ BOOL CDownloads::IsSpaceAvailable(QWORD nVolume, int nPath)
 
 void CDownloads::OnRun()
 {
-	CSingleLock oLock( &Transfers.m_pSection );
+	CRazaSingleLock oLock( &Transfers.m_pSection );
 	if ( ! oLock.Lock( 250 ) )
 		return;
 
@@ -1086,7 +1086,7 @@ void CDownloads::OnRun()
 
 bool CDownloads::OnQueryHits(const CQueryHit* pHits)
 {
-	CSingleLock pLock( &Transfers.m_pSection );
+	CRazaSingleLock pLock( &Transfers.m_pSection );
 	if ( ! pLock.Lock( 250 ) )
 		return false;
 
@@ -1105,7 +1105,7 @@ bool CDownloads::OnQueryHits(const CQueryHit* pHits)
 
 BOOL CDownloads::OnPush(const Hashes::Guid& oGUID, CConnection* pConnection)
 {
-	CSingleLock pLock( &Transfers.m_pSection );
+	CRazaSingleLock pLock( &Transfers.m_pSection );
 	if ( ! pLock.Lock( 250 ) ) return FALSE;
 
 	for ( POSITION pos = GetIterator() ; pos ; )
@@ -1122,7 +1122,7 @@ BOOL CDownloads::OnPush(const Hashes::Guid& oGUID, CConnection* pConnection)
 
 BOOL CDownloads::OnDonkeyCallback(CEDClient* pClient, CDownloadSource* pExcept)
 {
-	CSingleLock pLock( &Transfers.m_pSection );
+	CRazaSingleLock pLock( &Transfers.m_pSection );
 	if ( ! pLock.Lock( 250 ) ) return FALSE;
 
 	if ( m_bClosing ) return FALSE;
@@ -1141,7 +1141,7 @@ BOOL CDownloads::OnDonkeyCallback(CEDClient* pClient, CDownloadSource* pExcept)
 
 void CDownloads::OnVerify(const CLibraryFile* pFile, TRISTATE bVerified)
 {
-	CSingleLock pLock( &Transfers.m_pSection );
+	CRazaSingleLock pLock( &Transfers.m_pSection );
 	if ( ! pLock.Lock( 500 ) ) return;
 
 	for ( POSITION pos = GetIterator() ; pos ; )
@@ -1172,7 +1172,7 @@ void CDownloads::Load()
 	m_nLimitGeneric = Settings.Bandwidth.Downloads;
 	m_nLimitDonkey = Settings.Bandwidth.Downloads;
 
-	CSingleLock pLock( &Transfers.m_pSection, TRUE );
+	CRazaSingleLock pLock( &Transfers.m_pSection, TRUE );
 
 	DownloadGroups.CreateDefault();
 	LoadFromCompoundFiles();
@@ -1232,7 +1232,7 @@ CDownload* CDownloads::Load(const CString& strPath)
 
 void CDownloads::Save(BOOL bForce)
 {
-	CSingleLock pLock( &Transfers.m_pSection, TRUE );
+	CRazaSingleLock pLock( &Transfers.m_pSection, TRUE );
 
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{

@@ -1120,6 +1120,12 @@ void CLibraryFile::Serialize(CArchive& ar, int nVersion)
 
 		ar >> m_nHitsTotal;
 		ar >> m_nUploadsTotal;
+		if ( nVersion >= 14 && nVersion < 30 )
+		{
+			// 版本 30 移除了 m_bCachedPreview；旧归档仍带有该字段，读取并丢弃以保持流对齐
+			BOOL bCachedPreview = FALSE;
+			ar >> bCachedPreview;
+		}
 		if ( nVersion >= 20 ) ar >> m_bBogus;
 
 		if ( nVersion >= 2 )

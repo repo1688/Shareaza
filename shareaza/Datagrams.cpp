@@ -609,7 +609,7 @@ BOOL CDatagrams::Send(const SOCKADDR_IN6* pHost, CPacket* pPacket, BOOL bRelease
 
 void CDatagrams::PurgeToken(LPVOID pToken)
 {
-	CSingleLock pLock( &Network.m_pSection );
+	CRazaSingleLock pLock( &Network.m_pSection );
 	if ( ! pLock.Lock( 100 ) ) return;
 
 	int nCount = 0;
@@ -1129,7 +1129,7 @@ BOOL CDatagrams::OnDatagram(const SOCKADDR_IN* pHost, const BYTE* pBuffer, DWORD
 				Hashes::BtHash oHash;
 				if ( oHash.fromString< Hashes::base16Encoding >( CString( pNext + 9, (int)nPart - 9 ).Trim() ) )
 				{
-					CSingleLock oLock( &Transfers.m_pSection, FALSE );
+					CRazaSingleLock oLock( &Transfers.m_pSection, FALSE );
 					if ( oLock.Lock( 250 ) )
 					{
 						if ( CDownload* pDownload = Downloads.FindByBTH( oHash ) )

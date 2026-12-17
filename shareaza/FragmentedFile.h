@@ -120,7 +120,7 @@ protected:
 		}
 	};
 
-	mutable CCriticalSection	m_pSection;
+	mutable CRazaCriticalSection	m_pSection;
 	CVirtualFile				m_oFile;
 	QWORD						m_nUnflushed;
 	Fragments::List				m_oFList;
@@ -199,7 +199,7 @@ public:
 	void SetPath(DWORD nIndex, LPCTSTR szPath);
 
 	// Select subfile (with user interaction)
-	int SelectFile(CSingleLock* pLock = NULL) const;
+	int SelectFile(CRazaSingleLock* pLock = NULL) const;
 
 	// Get subfile original name
 	CString GetName(DWORD nIndex) const;

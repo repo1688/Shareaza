@@ -18,7 +18,7 @@ private:
 
 // Attributes
 public:
-	mutable CMutex	m_pSection;	// EDClients Guard
+	mutable CRazaMutex	m_pSection;	// EDClients Guard
 private:
 	CEDClient*		m_pFirst;
 	CEDClient*		m_pLast;

@@ -84,7 +84,7 @@ CNeighbour* CNeighboursWithConnect::ConnectTo(
 	if ( bAutomatic && Network.IsFirewalledAddress( &pAddress, TRUE ) )
 		return NULL;
 	
-	CSingleLock pLock( &Network.m_pSection );
+	CRazaSingleLock pLock( &Network.m_pSection );
 	if ( ! pLock.Lock( 100 ) )
 		return NULL;
 
@@ -218,7 +218,7 @@ CNeighbour* CNeighboursWithConnect::ConnectTo(
 	if ( bAutomatic && Network.IsFirewalledAddress( &pAddress, TRUE ) )
 		return NULL;
 	
-	CSingleLock pLock( &Network.m_pSection );
+	CRazaSingleLock pLock( &Network.m_pSection );
 	if ( ! pLock.Lock( 100 ) )
 		return NULL;
 
@@ -335,7 +335,7 @@ CNeighbour* CNeighboursWithConnect::ConnectTo(
 // Returns a pointer to the CShakeNeighbour object
 BOOL CNeighboursWithConnect::OnAccept(CConnection* pConnection)
 {
-	CSingleLock pLock( &Network.m_pSection );
+	CRazaSingleLock pLock( &Network.m_pSection );
 	if ( ! pLock.Lock( 100 ) )
 		// Try later
 		return TRUE;
@@ -940,7 +940,7 @@ void CNeighboursWithConnect::OnRun()
 {
 	CNeighboursWithRouting::OnRun();
 
-	CSingleLock pLock( &Network.m_pSection );
+	CRazaSingleLock pLock( &Network.m_pSection );
 	if ( ! pLock.Lock( 100 ) )
 		return;
 
@@ -1203,7 +1203,7 @@ void CNeighboursWithConnect::Maintain()
 
 			CHostCacheList* pCache = HostCache.ForProtocol( (PROTOCOLID)nProtocol );
 
-			CSingleLock oLock( &pCache->m_pSection, FALSE );
+			CRazaSingleLock oLock( &pCache->m_pSection, FALSE );
 			if ( ! oLock.Lock( 250 ) )
 				return;
 

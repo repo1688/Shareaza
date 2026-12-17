@@ -253,7 +253,7 @@ BOOL CFragmentedFile::Open(const CShareazaFile* pSHFile, BOOL bWrite)
 	else
 	{
 		// Open existing file from library
-		CSingleLock oLock( &Library.m_pSection, TRUE );
+		CRazaSingleLock oLock( &Library.m_pSection, TRUE );
 		if ( CLibraryFile* pFile = LibraryMaps.LookupFileByHash( pSHFile, FALSE, TRUE ) )
 		{
 			strSource = pFile->GetPath();
@@ -503,7 +503,7 @@ QWORD CFragmentedFile::GetCompleted(DWORD nIndex) const
 		GetCompleted( m_oFile[ nIndex ].m_nOffset, m_oFile[ nIndex ].m_nSize ) : 0;
 }
 
-int CFragmentedFile::SelectFile(CSingleLock* pLock) const
+int CFragmentedFile::SelectFile(CRazaSingleLock* pLock) const
 {
 	int nCount = GetCount();
 	if ( nCount == 1 )
@@ -956,7 +956,7 @@ BOOL CFragmentedFile::Read(QWORD nOffset, LPVOID pData, QWORD nLength, QWORD* pn
 BOOL CFragmentedFile::VirtualRead(QWORD nOffset, char* pBuffer, QWORD nBuffer, QWORD* pnRead)
 {
 	ASSERT( nBuffer != 0 && nBuffer != SIZE_UNKNOWN );
-	ASSERT( pBuffer != NULL && AfxIsValidAddress( pBuffer, (UINT_PTR)nBuffer ) );
+	ASSERT( pBuffer != NULL && RazaIsValidAddress( pBuffer, (UINT_PTR)nBuffer ) );
 
 	// Find first file
 	CVirtualFile::const_iterator i = std::find_if( m_oFile.begin(), m_oFile.end(),
@@ -1008,7 +1008,7 @@ BOOL CFragmentedFile::VirtualRead(QWORD nOffset, char* pBuffer, QWORD nBuffer, Q
 BOOL CFragmentedFile::VirtualWrite(QWORD nOffset, const char* pBuffer, QWORD nBuffer, QWORD* pnWritten)
 {
 	ASSERT( nBuffer != 0 && nBuffer != SIZE_UNKNOWN );
-	ASSERT( pBuffer != NULL && AfxIsValidAddress( pBuffer, (UINT_PTR)nBuffer ) );
+	ASSERT( pBuffer != NULL && RazaIsValidAddress( pBuffer, (UINT_PTR)nBuffer ) );
 
 	// Find first file
 	CVirtualFile::const_iterator i = std::find_if( m_oFile.begin(), m_oFile.end(),

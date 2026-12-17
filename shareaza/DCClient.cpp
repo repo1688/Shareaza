@@ -121,7 +121,7 @@ BOOL CDCClient::Connect()
 
 	DCClients.Add( this );
 
-	CSingleLock oLock( &Network.m_pSection );
+	CRazaSingleLock oLock( &Network.m_pSection );
 	if ( ! oLock.Lock( 250 ) )
 		return FALSE;
 
@@ -868,7 +868,7 @@ void CDCClient::AttachDownload(CDownloadTransferDC* pTransfer)
 	pTransfer->m_tConnected = m_tConnected;
 
 	// Get nick from connected hub
-	CSingleLock oLock( &Network.m_pSection );
+	CRazaSingleLock oLock( &Network.m_pSection );
 	if ( oLock.Lock( 250 ) )
 	{
 		if ( CDownloadSource* pSource = pTransfer->GetSource() )

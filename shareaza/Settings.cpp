@@ -68,7 +68,7 @@ void CSettings::Load()
 	Add( _T(""), _T("Path"), &General.Path );
 	Add( _T(""), _T("LogLevel"), &General.LogLevel, MSG_INFO, 1, MSG_ERROR, MSG_DEBUG, _T(" level") );
 	Add( _T(""), _T("SearchLog"), &General.SearchLog, true );
-	Add( _T(""), _T("UserPath"), &General.UserPath );
+	Add( _T("General"), _T("UserPath"), &General.UserPath );
 	Add( _T(""), _T("DialogScan"), &General.DialogScan, false );
 	Add( _T(""), _T("UnlimitedSettings"), &General.UnlimitedSettings, false );
 
@@ -1193,69 +1193,6 @@ void CSettings::OnChangeConnectionSpeed()
 
 		General.ItWasLimited			= false;
 	}
-}
-
-//////////////////////////////////////////////////////////////////////
-// CSettings window position persistance
-
-BOOL CSettings::LoadWindow(LPCTSTR pszName, CWnd* pWindow)
-{
-	CString strEntry;
-
-	if ( pszName != NULL )
-		strEntry = pszName;
-	else
-		strEntry = pWindow->GetRuntimeClass()->m_lpszClassName;
-
-	int nShowCmd = CRegistry::GetInt( _T("Windows"), strEntry + _T(".ShowCmd"), -1 );
-	if ( nShowCmd == -1 ) return FALSE;
-
-	WINDOWPLACEMENT pPos = {};
-	pPos.length = sizeof(pPos);
-
-	pPos.rcNormalPosition.left		= CRegistry::GetInt( _T("Windows"), strEntry + _T(".Left"), 0 );
-	pPos.rcNormalPosition.top		= CRegistry::GetInt( _T("Windows"), strEntry + _T(".Top"), 0 );
-	pPos.rcNormalPosition.right		= CRegistry::GetInt( _T("Windows"), strEntry + _T(".Right"), 0 );
-	pPos.rcNormalPosition.bottom	= CRegistry::GetInt( _T("Windows"), strEntry + _T(".Bottom"), 0 );
-
-	if ( pPos.rcNormalPosition.right && pPos.rcNormalPosition.bottom )
-	{
-		pPos.showCmd = 0;
-		pWindow->SetWindowPlacement( &pPos );
-	}
-
-	if ( Live.LoadWindowState && nShowCmd == SW_SHOWMINIMIZED )
-	{
-		pWindow->PostMessage( WM_SYSCOMMAND, SC_MINIMIZE );
-	}
-	else if ( ! Live.LoadWindowState && nShowCmd == SW_SHOWMAXIMIZED )
-	{
-		pWindow->PostMessage( WM_SYSCOMMAND, SC_MAXIMIZE );
-	}
-
-	return TRUE;
-}
-
-void CSettings::SaveWindow(LPCTSTR pszName, CWnd* pWindow)
-{
-	WINDOWPLACEMENT pPos;
-	CString strEntry;
-
-	if ( pszName != NULL )
-		strEntry = pszName;
-	else
-		strEntry = pWindow->GetRuntimeClass()->m_lpszClassName;
-
-	pWindow->GetWindowPlacement( &pPos );
-
-	CRegistry::SetInt(  _T("Windows"), strEntry + _T(".ShowCmd"), pPos.showCmd );
-
-	if ( pPos.showCmd != SW_SHOWNORMAL ) return;
-
-	CRegistry::SetInt(  _T("Windows"), strEntry + _T(".Left"), pPos.rcNormalPosition.left );
-	CRegistry::SetInt(  _T("Windows"), strEntry + _T(".Top"), pPos.rcNormalPosition.top );
-	CRegistry::SetInt(  _T("Windows"), strEntry + _T(".Right"), pPos.rcNormalPosition.right );
-	CRegistry::SetInt(  _T("Windows"), strEntry + _T(".Bottom"), pPos.rcNormalPosition.bottom );
 }
 
 //////////////////////////////////////////////////////////////////////

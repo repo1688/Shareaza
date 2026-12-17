@@ -286,7 +286,7 @@ void CUploadTransfer::LongTermAverage(DWORD tNow)
 
 void CUploadTransfer::RotatingQueue(DWORD tNow)
 {
-	CSingleLock pLock( &UploadQueues.m_pSection );
+	CRazaSingleLock pLock( &UploadQueues.m_pSection );
 	if ( ! pLock.Lock( 250 ) )
 		return;
 

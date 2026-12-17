@@ -310,11 +310,11 @@ void CEDClients::OnRun()
 	if ( tNow - m_tLastRun < Settings.eDonkey.PacketThrottle )
 		return;
 
-	CSingleLock oCTranfersLock( &Transfers.m_pSection );
+	CRazaSingleLock oCTranfersLock( &Transfers.m_pSection );
 	if ( ! oCTranfersLock.Lock( 250 ) )
 		return;
 
-	CSingleLock oCEDClientsLock( &m_pSection );
+	CRazaSingleLock oCEDClientsLock( &m_pSection );
 	if ( ! oCEDClientsLock.Lock( 250 ) )
 		return;
 
@@ -339,10 +339,10 @@ BOOL CEDClients::OnAccept(CConnection* pConnection)
 		return FALSE;
 	}
 
-	CSingleLock oTransfersLock( &Transfers.m_pSection );
+	CRazaSingleLock oTransfersLock( &Transfers.m_pSection );
 	if ( oTransfersLock.Lock( 250 ) )
 	{
-		CSingleLock oEDClientsLock( &m_pSection );
+		CRazaSingleLock oEDClientsLock( &m_pSection );
 		if ( oEDClientsLock.Lock( 250 ) )
 		{
 			if ( IsFull() )
@@ -402,7 +402,7 @@ BOOL CEDClients::OnPacket(const SOCKADDR_IN* pHost, CEDPacket* pPacket)
 	}
 	else
 	{
-		CSingleLock pLock( &Transfers.m_pSection );
+		CRazaSingleLock pLock( &Transfers.m_pSection );
 		if ( ! pLock.Lock( 250 ) )
 		{
 			theApp.Message( MSG_ERROR, _T("Rejecting %s connection from %s, network core overloaded."), protocolNames[ PROTOCOL_ED2K ], (LPCTSTR)CString( inet_ntoa( (IN_ADDR&)pHost->sin_addr ) ) );

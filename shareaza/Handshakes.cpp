@@ -42,7 +42,7 @@ BOOL CHandshakes::Listen()
 		return TRUE;
 
 	// Make sure only one thread can execute the code of this method at a time
-	CSingleLock pLock( &m_pSection, TRUE ); // When the method exits, local pLock will be destructed, and the lock released
+	CRazaSingleLock pLock( &m_pSection, TRUE ); // When the method exits, local pLock will be destructed, and the lock released
 
 	m_hSocket = socket( PF_INET, SOCK_STREAM, IPPROTO_TCP );
 	if ( ! IsValid() )	// Now, make sure it has been created
@@ -95,7 +95,7 @@ BOOL CHandshakes::Listen()
 	// Set it up so that when a remote computer connects to us, the m_pWakeup event is fired
 	WSAEventSelect(		// Specify an event object to associate with the specified set of FD_XXX network events
 		m_hSocket,		// Our listening socket
-		GetWakeupEvent(),		// Our event, a CEvent object member variable
+		GetWakeupEvent(),		// Our event, an event object member variable
 		FD_ACCEPT );	// The network event to trigger this is us accepting a remote computer's connection
 
 	// Have the socket wait, listening for remote computer on the Internet to connect to it
@@ -132,7 +132,7 @@ BOOL CHandshakes::ListenIPv6()
 		// Set it up so that when a remote computer connects to us, the m_pWakeup event is fired
 	WSAEventSelect(		// Specify an event object to associate with the specified set of FD_XXX network events
 		m_hSocketIPv6,		// Our listening socket
-		GetWakeupEvent(),		// Our event, a CEvent object member variable
+		GetWakeupEvent(),		// Our event, an event object member variable
 		FD_ACCEPT );	// The network event to trigger this is us accepting a remote computer's connection
 
 	// Have the socket wait, listening for remote computer on the Internet to connect to it
@@ -157,7 +157,7 @@ void CHandshakes::Disconnect()
 	CloseThread();
 
 	// Make sure only one thread can execute the remaining code of this method at a time
-	CSingleLock pLock( &m_pSection, TRUE ); // When the method exits, local pLock will be destructed, and the lock released
+	CRazaSingleLock pLock( &m_pSection, TRUE ); // When the method exits, local pLock will be destructed, and the lock released
 
 	// Zero the statistics about how many connections we've received
 	m_nStableCount	= 0; // Reset our count of how many connections we've accepted
@@ -177,7 +177,7 @@ void CHandshakes::Disconnect()
 // Returns true if the connection is made, false if we couldn't connect
 BOOL CHandshakes::PushTo(IN_ADDR* pAddress, WORD nPort, DWORD nIndex)
 {
-	CSingleLock pLock1( &Transfers.m_pSection );
+	CRazaSingleLock pLock1( &Transfers.m_pSection );
 	if ( pLock1.Lock( 250 ) && Uploads.AllowMoreTo( pAddress ) )
 	{
 		pLock1.Unlock();
@@ -202,7 +202,7 @@ BOOL CHandshakes::PushTo(IN_ADDR* pAddress, WORD nPort, DWORD nIndex)
 
 BOOL CHandshakes::PushTo(IN6_ADDR* pAddress, WORD nPort, DWORD nIndex)
 {
-	CSingleLock pLock1( &Transfers.m_pSection );
+	CRazaSingleLock pLock1( &Transfers.m_pSection );
 	if ( pLock1.Lock( 250 ) && Uploads.AllowMoreTo( pAddress ) )
 	{
 		pLock1.Unlock();
@@ -233,7 +233,7 @@ BOOL CHandshakes::PushTo(IN6_ADDR* pAddress, WORD nPort, DWORD nIndex)
 // Returns true if its in the list, false if we couldn't find it
 BOOL CHandshakes::IsConnectedTo(const IN_ADDR* pAddress) const
 {
-	CSingleLock pLock( &m_pSection, TRUE );
+	CRazaSingleLock pLock( &m_pSection, TRUE );
 
 	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
 	{
@@ -250,7 +250,7 @@ BOOL CHandshakes::IsConnectedTo(const IN_ADDR* pAddress) const
 
 BOOL CHandshakes::IsConnectedTo(const IN6_ADDR* pAddress) const
 {
-	CSingleLock pLock( &m_pSection, TRUE );
+	CRazaSingleLock pLock( &m_pSection, TRUE );
 
 	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
 	{
@@ -270,7 +270,7 @@ BOOL CHandshakes::IsConnectedTo(const IN6_ADDR* pAddress) const
 
 void CHandshakes::Add(CHandshake* pHandshake)
 {
-	CSingleLock pLock( &m_pSection, TRUE );
+	CRazaSingleLock pLock( &m_pSection, TRUE );
 
 	ASSERT( m_pList.Find( pHandshake ) == NULL );
 	m_pList.AddTail( pHandshake );
@@ -280,7 +280,7 @@ void CHandshakes::Add(CHandshake* pHandshake)
 // Removes the pointer from the list and deletes the object
 void CHandshakes::Remove(CHandshake* pHandshake)
 {
-	CSingleLock pLock( &m_pSection, TRUE );
+	CRazaSingleLock pLock( &m_pSection, TRUE );
 
 	POSITION pos = m_pList.Find( pHandshake );
 	ASSERT( pos != NULL );
@@ -321,7 +321,7 @@ void CHandshakes::OnRun()
 void CHandshakes::RunHandshakes()
 {
 	// Make sure only one thread can execute the code of this method at a time
-	CSingleLock pLock( &m_pSection );
+	CRazaSingleLock pLock( &m_pSection );
 	if ( ! pLock.Lock( 250 ) )
 		return;
 
