@@ -1000,11 +1000,6 @@ BEGIN
     ID_TOOLS_DOWNLOAD       "Start downloading a new file or BitTorrent torrent..."
 END
 
-STRINGTABLE 
-BEGIN
-    ID_LIBRARY_DELETE       "Delete the selected files permanently."
-END
-
 
 
 

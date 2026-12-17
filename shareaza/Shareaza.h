@@ -195,15 +195,6 @@ extern CShareazaApp			theApp;						// Shareaza Application
 extern SYSTEM_INFO			System;						// System Information
 
 
-class CProgressDialog : public CComPtr< IProgressDialog >
-{
-public:
-	CProgressDialog(LPCTSTR szTitle, DWORD dwFlags = PROGDLG_NOCANCEL | PROGDLG_AUTOTIME);
-	virtual ~CProgressDialog();
-
-	void Progress(LPCTSTR szText, QWORD nCompleted = 0, QWORD nTotal = 0);
-};
-
 //
 // Utility Functions
 //
@@ -248,9 +239,6 @@ CString SafeFilename(CString strName, bool bPath = false);
 
 // Create directory. If one or more of the intermediate folders do not exist, they are created as well.
 BOOL CreateDirectory(LPCTSTR szPath);
-
-// Delete file(s) with user confirmation
-void DeleteFiles(CStringList& pList);
 
 // Delete file in many ways
 BOOL DeleteFileEx(LPCTSTR szFileName, BOOL bShared, BOOL bToRecycleBin, BOOL bEnableDelayed);

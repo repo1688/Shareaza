@@ -2247,37 +2247,6 @@ BOOL CreateDirectory(LPCTSTR szPath)
 	return CreateDirectory( CString( _T("\\\\?\\") ) + szPath, NULL );
 }
 
-void DeleteFiles(CStringList& pList)
-{
-	DWORD nTotal = (DWORD)pList.GetCount();
-
-	CProgressDialog dlgProgress( LoadString( ID_LIBRARY_DELETE ) + _T("..") );
-
-	while ( ! pList.IsEmpty() )
-	{
-		CString strPath = pList.RemoveHead();
-
-		dlgProgress.Progress( strPath, nTotal - pList.GetCount(), nTotal );
-
-		{
-			CQuickLock pTransfersLock( Transfers.m_pSection ); // Can clear uploads and downloads
-			{
-				CQuickLock pLibraryLock( Library.m_pSection );
-				if ( CLibraryFile* pFile = LibraryMaps.LookupFileByPath( strPath ) )
-				{
-					// It's library file
-					pFile->Delete();
-					continue;
-				}
-			}
-		}
-
-		// It's wild file
-		BOOL bToRecycleBin = ( ( GetAsyncKeyState( VK_SHIFT ) & 0x8000 ) == 0 );
-		DeleteFileEx( strPath, TRUE, bToRecycleBin, TRUE );
-	}
-}
-
 BOOL DeleteFileEx(LPCTSTR szFileName, BOOL bShared, BOOL bToRecycleBin, BOOL bEnableDelayed)
 {
 	// Should be double zeroed long path
@@ -3098,36 +3067,4 @@ void AddAndSelect(CComboBox& wndBox, const CString& sText)
 		}
 	}
 	wndBox.SetCurSel( wndBox.AddString( sText ) );
-}
-
-/////////////////////////////////////////////////////////////////////////////
-// CProgressDialog
-
-CProgressDialog::CProgressDialog(LPCTSTR szTitle, DWORD dwFlags)
-{
-	if ( SUCCEEDED( CoCreateInstance( CLSID_ProgressDialog ) ) )
-	{
-		p->SetTitle( MOD_CLIENT_NAME_T );
-		p->SetLine( 1, szTitle, FALSE, NULL );
-		HWND hWndMain = theApp.SafeMainWnd();
-	p->StartProgressDialog( hWndMain ? hWndMain : GetDesktopWindow(), NULL, dwFlags, NULL );
-	}
-}
-
-CProgressDialog::~CProgressDialog()
-{
-	if ( p )
-	{
-		p->StopProgressDialog();
-	}
-}
-
-void CProgressDialog::Progress(LPCTSTR szText, QWORD nCompleted, QWORD nTotal)
-{
-	if ( p )
-	{
-		p->SetLine( 2,  szText, TRUE, NULL );
-		if ( nCompleted || nTotal )
-			p->SetProgress64( nCompleted, nTotal );
-	}
 }

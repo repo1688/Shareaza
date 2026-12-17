@@ -366,7 +366,6 @@
 #define ID_TOOLS_WIZARD                 32867
 #define ID_TRAY_OPEN                    32879
 #define ID_TOOLS_DOWNLOAD               32890
-#define ID_LIBRARY_DELETE               32906
 #define ID_TOOLS_SKIN                   32965
 #define ID_LIBRARY_TREE_VIRTUAL         32984
 #define ID_TAB_SEARCH                   33033
