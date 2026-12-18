@@ -51,7 +51,7 @@ public:
 	bool			IsExtended(LPCTSTR pszCode) const;
 
 protected:
-	typedef CAtlMap< CString, CVendorPtr, CStringElementTraitsI< CString > > CVendorMap;
+	typedef CAtlMapCompat<CString, CVendorPtr> CVendorMap;
 
 	// Vendor code map
 	CVendorMap m_pCodeMap;

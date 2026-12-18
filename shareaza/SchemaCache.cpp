@@ -15,9 +15,9 @@ CSchemaCache SchemaCache;
 CSchemaCache::CSchemaCache()
 {
 	// experimental values
-	m_pURIs.InitHashTable( 61 );
-	m_pNames.InitHashTable( 61 );
-	m_pTypeFilters.InitHashTable( 1021 );
+	m_pURIs.reserve( 61 );
+	m_pNames.reserve( 61 );
+	m_pTypeFilters.reserve( 1021 );
 }
 
 CSchemaCache::~CSchemaCache()

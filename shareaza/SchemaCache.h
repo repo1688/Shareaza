@@ -70,7 +70,7 @@ public:
 	bool Normalize(CSchemaPtr& pSchema, CXMLElement*& pXML) const;
 
 private:
-	typedef CAtlMap< CString, CSchemaPtr, CStringElementTraitsI< CString > > CSSMap;
+	typedef CAtlMapCompat<CString, CSchemaPtr> CSSMap;
 	CSSMap	m_pURIs;
 	CSSMap	m_pNames;
 	CSSMap	m_pTypeFilters;	// Combined "file type":"schema" map

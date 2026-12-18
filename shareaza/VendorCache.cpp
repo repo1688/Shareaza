@@ -14,8 +14,8 @@ CVendorCache::CVendorCache() :
 	m_pNull( new CVendor() )
 {
 	// experimental values
-	m_pCodeMap.InitHashTable( 83 );
-	m_pNameMap.InitHashTable( 83 );
+	m_pCodeMap.reserve( 83 );
+	m_pNameMap.reserve( 83 );
 }
 
 CVendorCache::~CVendorCache()

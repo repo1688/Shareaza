@@ -348,7 +348,7 @@ void CLibraryDictionary::Serialize(CArchive& ar, const int nVersion)
 			DWORD nWordsCount = 0u;
 			ar >> nWordsCount;
 			// Phase 3: CMap InitHashTable 注释掉 — std::map 是有序树，不需要桶预分配
-			// m_oWordMap.InitHashTable( GetBestHashTableSize( nWordsCount ) );
+			// m_oWordMap.reserve( GetBestHashTableSize( nWordsCount ) );
 		}
 	}
 }
