@@ -4,6 +4,15 @@
 namespace augment
 {
 
+	// 调试跟踪用：把 IID 转成可读字符串（替代已移除的 MFC OLE 辅助函数 AfxGetIIDString）
+	inline CString GetIIDString(const IID& iid)
+	{
+		WCHAR szGUID[64] = {};
+		if ( StringFromGUID2( iid, szGUID, (int)_countof( szGUID ) ) )
+			return CString( szGUID );
+		return CString();
+	}
+
 	struct NoInterface : public IUnknown {};
 
 	template<typename I0, typename I1, typename I2, typename I3, typename I4,
@@ -79,7 +88,7 @@ namespace augment
 		{
 #ifndef NDEBUG
 			ATLTRACE2( atlTraceCOM, 1, "%s(%p)::ctor()\n", \
-				(LPCSTR)CT2A( AfxGetIIDString( __uuidof( I0 ) ) ), this );
+				(LPCSTR)CT2A( GetIIDString( __uuidof( I0 ) ) ), this );
 #endif
 		}
 		virtual ~IUnknownImplementation() {}
@@ -104,7 +113,7 @@ namespace augment
 		{
 #ifndef NDEBUG
 			ATLTRACE2( atlTraceQI, 1, "%s(%p)->QueryInterface(%s)\n", \
-				(LPCSTR)CT2A( AfxGetIIDString( __uuidof( I0 ) ) ), this, (LPCSTR)CT2A( AfxGetIIDString( iid ) ) );
+				(LPCSTR)CT2A( GetIIDString( __uuidof( I0 ) ) ), this, (LPCSTR)CT2A( GetIIDString( iid ) ) );
 #endif
 			if ( !ppvObject )
 				return E_POINTER;
@@ -129,7 +138,7 @@ namespace augment
 			ULONG ref_count = ULONG( InterlockedIncrement( &ref_count_ ) );
 #ifndef NDEBUG
 			ATLTRACE2( atlTraceRefcount, 1, "%s(%p)->AddRef - ref_count = %lu\n", \
-				(LPCSTR)CT2A( AfxGetIIDString( __uuidof( I0 ) ) ), this, ref_count );
+				(LPCSTR)CT2A( GetIIDString( __uuidof( I0 ) ) ), this, ref_count );
 #endif
 			return ref_count;
 		}
@@ -138,7 +147,7 @@ namespace augment
 			ULONG ref_count = ULONG( InterlockedDecrement( &ref_count_ ) );
 #ifndef NDEBUG
 			ATLTRACE2( atlTraceRefcount, 1, "%s(%p)->Release - ref_count = %lu\n", \
-				(LPCSTR)CT2A( AfxGetIIDString( __uuidof( I0 ) ) ), this, ref_count );
+				(LPCSTR)CT2A( GetIIDString( __uuidof( I0 ) ) ), this, ref_count );
 #endif
 			if ( ref_count != 0 )
 				return ref_count;

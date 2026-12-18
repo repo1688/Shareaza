@@ -177,22 +177,10 @@ int CShellIcons::Get(LPCTSTR pszFile, int nSize)
 		DWORD dwFlags = ( szFilename ? 0 : SHGFI_USEFILEATTRIBUTES ) | SHGFI_ICON | ( ( nSize == 16 ) ? SHGFI_SMALLICON : SHGFI_LARGEICON );
 		if ( SHGetFileInfo( ( szFilename ? szFilename : szType ), FILE_ATTRIBUTE_NORMAL, &sfi, sizeof( SHFILEINFO ), dwFlags ) )
 		{
-			dwFlags = ( nSize == 16 ) ? SHIL_SMALL : ( ( nSize == 32 ) ? SHIL_LARGE : SHIL_EXTRALARGE );
-			CComPtr< IImageList > pImageList;
-			if ( theApp.m_pfnSHGetImageList &&
-				 SUCCEEDED( theApp.m_pfnSHGetImageList( dwFlags, IID_IImageList, (void**)&pImageList ) ) &&
-				 SUCCEEDED( pImageList->GetIcon( sfi.iIcon, ILD_NORMAL, &hShellIcon ) ) )
+			// 注：彻底去 COM 后不再走 SHGetImageList(IImageList) 分支，直接使用 SHGetFileInfo 返回的 hIcon。
+			if ( sfi.hIcon )
 			{
-				DestroyIcon( sfi.hIcon );
-			}
-			else
-				// Use previously loaded one
-				hShellIcon = sfi.hIcon;
-
-			if ( sfi.iIcon )
-			{
-				hIcon = hShellIcon;
-				hShellIcon = NULL;
+				hIcon = sfi.hIcon;
 			}
 		}
 	}

@@ -98,18 +98,12 @@ public:
 
 	HINSTANCE			m_hShell32;
 	HRESULT		(WINAPI *m_pfnSHGetFolderPathW)(__reserved HWND hwnd, __in int csidl, __in_opt HANDLE hToken, __in DWORD dwFlags, __out_ecount(MAX_PATH) LPWSTR pszPath);
-	HRESULT		(WINAPI *m_pfnSHGetKnownFolderPath)(__in REFKNOWNFOLDERID rfid, __in DWORD /* KNOWN_FOLDER_FLAG */ dwFlags, __in_opt HANDLE hToken, __deref_out PWSTR *ppszPath);
-	HRESULT		(WINAPI *m_pfnSHCreateItemFromParsingName)(__in PCWSTR pszPath, __in_opt IBindCtx *pbc, __in REFIID riid, __deref_out void **ppv);
-	HRESULT		(WINAPI *m_pfnSHGetPropertyStoreFromParsingName)(__in PCWSTR pszPath, __in_opt IBindCtx *pbc, __in GETPROPERTYSTOREFLAGS flags, __in REFIID riid, __deref_out void **ppv);
 	HRESULT		(WINAPI *m_pfnSetCurrentProcessExplicitAppUserModelID)(__in PCWSTR pszAppID);
-	HRESULT		(WINAPI *m_pfnSHGetImageList)(__in int iImageList, __in REFIID riid, __out void **ppv);
 
 	HINSTANCE			m_hUser32;
 	BOOL		(WINAPI *m_pfnChangeWindowMessageFilter)(UINT message, DWORD dwFlag);
 	BOOL		(WINAPI *m_pfnShutdownBlockReasonCreate)(_In_ HWND hWnd, _In_ LPCWSTR pwszReason);
 	BOOL		(WINAPI *m_pfnShutdownBlockReasonDestroy)(_In_ HWND hWnd);
-
-	BOOL GetPropertyStoreFromParsingName( LPCWSTR pszPath, IPropertyStore**ppv );
 
 	HINSTANCE			m_hLibGFL;
 
@@ -139,8 +133,6 @@ public:
 	BOOL				DisplayFile(LPCTSTR lpszFileName, BOOL bDoIt);
 	// Open host list file
 	BOOL				OpenImport(LPCTSTR lpszFileName, BOOL bDoIt);
-	// Open .lnk file
-	BOOL				OpenShellShortcut(LPCTSTR lpszFileName, BOOL bDoIt);
 	// Open .url file
 	BOOL				OpenInternetShortcut(LPCTSTR lpszFileName, BOOL bDoIt);
 	// Open .torrent file
@@ -265,9 +257,6 @@ bool LoadGUID(const CString& sFilename, Hashes::Guid& oGUID);
 // Save GUID to NTFS stream of file
 bool SaveGUID(const CString& sFilename, const Hashes::Guid& oGUID);
 
-// Resolve shell shortcut (.lnk file)
-CString ResolveShortcut(LPCTSTR lpszFileName);
-
 // Get Win32 API error description
 CString GetErrorString(DWORD dwError = GetLastError());
 
@@ -286,9 +275,6 @@ BOOL IsUserUsingFullscreen();
 
 // Start Windows service
 BOOL AreServiceHealthy(LPCTSTR szService);
-
-// Creates shell link
-IShellLink* CreateShellLink(LPCWSTR szTargetExecutablePath, LPCWSTR szCommandLineArgs, LPCWSTR szTitle, LPCWSTR szIconPath, int nIconIndex, LPCWSTR szDescription);
 
 // Select existing string of ComboBox, or add and select a new one
 void AddAndSelect(CComboBox& wndBox, const CString& sText);

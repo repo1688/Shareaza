@@ -99,20 +99,10 @@ HANDLE CRazaThread::CreateThread(LPCSTR pszName, int nPriority, DWORD dwCreateFl
 
 int CRazaThread::Run()
 {
-	BOOL bCOM = SUCCEEDED( OleInitialize( NULL ) );
+	// 彻底去 COM 后不再自动初始化每个工作线程的 COM STA（tiers 1/2 UPnP、
+	// Shell PropertyStore、ShellLink 等 COM 调用点均已移除/降级）
 
 	int ret = ( *m_pfnThreadProcExt )( m_pThreadParams );
-
-	if ( bCOM )
-	{
-		__try
-		{
-			OleUninitialize();
-		}
-		__except( EXCEPTION_EXECUTE_HANDLER )
-		{
-		}
-	}
 
 	if ( m_pnOwnerThreadID )
 	{

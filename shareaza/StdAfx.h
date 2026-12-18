@@ -104,7 +104,6 @@
 #include <afxhtml.h>		// MFC HTML
 #include <afxmt.h>			// MFC threads
 #include <afxocc.h>			// MDC OCC
-#include <afxole.h>			// MFC OLE
 #include <afxpriv.h>		// MFC internals
 #include <afxtempl.h>		// MFC templates
 #include <../src/mfc/afximpl.h>
@@ -116,13 +115,11 @@
 #include <atlcoll.h>		// Collection classes
 #include <atlfile.h>		// Thin file classes
 #include <atltime.h>		// Time classes
-#include <atlsafe.h>		// CComSafeArray class
 
 //
 // WIN32
 //
 
-#include <commoncontrols.h>	// IImageList interfaces
 #include <dde.h>			// DDE
 #include <ddeml.h>			// DDE
 #include <exdispid.h>		// Internet Explorer DISPIDs
@@ -132,16 +129,12 @@
 #include <msidefs.h>		// Windows Installer
 #include <msiquery.h>		// Windows Installer
 #include <mstask.h>			// Task Scheduler 1.0 interfaces
-#include <natupnp.h>		// NAT UPnP interfaces
 #include <netfw.h>			// Windows Firewall interfaces
 #include <powrprof.h>		// The power policy applicator
-#include <propkey.h>
-#include <propvarutil.h>
 #include <ras.h>
 #include <security.h>		// For security aware components
 #include <shlwapi.h>		// Windows Shell API
 #include <taskschd.h>		// Task Scheduler 2.0 interfaces
-#include <upnp.h>			// Control Point API
 #include <wincrypt.h>		// Cryptographic API
 #include <wininet.h>		// Internet
 #include <winioctl.h>		// Sparse files support
@@ -777,38 +770,7 @@ private:
 	CTimeAverage& operator=(const CTimeAverage&);
 };
 
-// Simple PROPVARIANT wrapper
-class CComPropVariant : public PROPVARIANT
-{
-public:
-	inline CComPropVariant()
-	{
-		::PropVariantInit( this );
-	}
 
-	inline ~CComPropVariant()
-	{
-		Clear();
-	}
-
-	inline HRESULT Clear()
-	{
-		return ::PropVariantClear( this );
-	}
-};
-
-template< class T >
-inline void SafeRelease(CComPtr< T >& pObj) throw()
-{
-	__try
-	{
-		pObj.Release();
-	}
-	__except( EXCEPTION_EXECUTE_HANDLER )
-	{
-		pObj.Detach();
-	}
-}
 
 inline bool IsFileNewerThan(LPCTSTR pszFile, const QWORD nMilliseconds)
 {

@@ -131,7 +131,6 @@ LRESULT CALLBACK HiddenWndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPara
 	case WM_ENDSESSION:
 		if ( wParam )
 		{
-			AfxOleSetUserCtrl( TRUE );    // keeps from randomly shutting down
 			SendMessage( hWnd, WM_CLOSE, 0, 0 );
 		}
 		return 0;
@@ -164,17 +163,6 @@ BOOL CreateHiddenWnd()
 
 	g_hMainWnd = hWnd;
 	return TRUE;
-}
-
-void AFXAPI AfxOleTermOrFreeLibSafe(BOOL bTerm, BOOL bJustRevoke)
-{
-	__try
-	{
-		AfxOleTermOrFreeLib( bTerm, bJustRevoke );
-	}
-	__except( EXCEPTION_EXECUTE_HANDLER )
-	{
-	}
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -295,11 +283,7 @@ CShareazaApp::CShareazaApp()
 
 	,	m_hShell32									( NULL )
 	,	m_pfnSHGetFolderPathW						( NULL )
-	,	m_pfnSHGetKnownFolderPath					( NULL )
-	,	m_pfnSHCreateItemFromParsingName			( NULL )
-	,	m_pfnSHGetPropertyStoreFromParsingName		( NULL )
 	,	m_pfnSetCurrentProcessExplicitAppUserModelID( NULL )
-	,	m_pfnSHGetImageList							( NULL )
 
 	,	m_hUser32									( NULL )
 	,	m_pfnChangeWindowMessageFilter				( NULL )
@@ -382,11 +366,7 @@ BOOL CShareazaApp::InitInstance()
 
 	SetRegistryKey( CLIENT_NAME_T );
 
-	AfxOleInit();									// Initializes OLE support for the application.
-	AfxGetThread()->m_lpfnOleTermOrFreeLib = AfxOleTermOrFreeLibSafe;
-	CoInitializeSecurity( NULL, -1, NULL, NULL, RPC_C_AUTHN_LEVEL_PKT, RPC_C_IMP_LEVEL_IMPERSONATE, NULL, EOAC_NONE, NULL );
 
-	AfxEnableControlContainer();
 	InitResources();			// Loads theApp settings.
 	Settings.Load();			// Loads settings. Depends on InitResources().
 
@@ -601,6 +581,7 @@ int CShareazaApp::ExitInstance()
 			delete m_oMessages.RemoveHead();
 	}
 
+
 	return CWinApp::ExitInstance();
 }
 
@@ -706,48 +687,6 @@ BOOL CShareazaApp::Register()
 {
 	CShareazaURL::Register( TRUE, TRUE );
 
-	if ( theApp.m_bIs7OrNewer )
-	{
-		// For VS2010:
-		//	CJumpList oTasks;
-		//	oTasks.ClearAllDestinations();
-		//	oTasks.AddKnownCategory( KDC_RECENT );
-		//	oTasks.AddTask( _T("shareaza:command:search"), _T(""), LoadString( IDS_SEARCH_TASK ) + _T("..."), theApp.m_strBinaryPath, - IDR_SEARCHFRAME );
-		//	oTasks.AddTask( _T("shareaza:command:download"), _T(""), LoadString( IDS_DOWNLOAD_TASK ) + _T("..."), theApp.m_strBinaryPath, - IDR_DOWNLOADSFRAME );
-
-		/*/ For VS2008:
-		CComPtr< ICustomDestinationList > pList;
-		if ( SUCCEEDED( pList.CoCreateInstance( CLSID_DestinationList ) ) )
-		{
-			VERIFY( SUCCEEDED( pList->SetAppID( CLIENT_NAME_T ) ) );
-			UINT nMinSlots;
-			CComPtr< IObjectArray > pRemoved;
-			VERIFY( SUCCEEDED( pList->BeginList( &nMinSlots, IID_IObjectArray, (LPVOID*)&pRemoved ) ) );
-			VERIFY( SUCCEEDED( pList->AppendKnownCategory( KDC_RECENT ) ) );
-
-			CComPtr< IObjectCollection > pTasks;
-			if ( SUCCEEDED( pTasks.CoCreateInstance( CLSID_EnumerableObjectCollection ) ) )
-			{
-				CComPtr< IShellLink > pSearch = CreateShellLink( _T("shareaza:command:search"), _T(""),
-					LoadString( IDS_SEARCH_TASK ) + _T("..."), theApp.m_strBinaryPath, - IDR_SEARCHFRAME, _T("") );
-				ASSERT( pSearch );
-				if ( pSearch )
-					VERIFY( SUCCEEDED( pTasks->AddObject( pSearch ) ) );
-
-				CComPtr< IShellLink > pDownload = CreateShellLink( _T("shareaza:command:download"), _T(""),
-					LoadString( IDS_DOWNLOAD_TASK ) + _T("..."), theApp.m_strBinaryPath, - IDR_DOWNLOADSFRAME, _T("") );
-				ASSERT( pDownload );
-				if ( pDownload )
-					VERIFY( SUCCEEDED( pTasks->AddObject( pDownload ) ) );
-
-				VERIFY( SUCCEEDED( pList->AddUserTasks( pTasks ) ) );
-			}
-
-			VERIFY( SUCCEEDED( pList->CommitList() ) );
-		}
-		//*/
-	}
-
 	return CWinApp::Register();
 }
 
@@ -761,21 +700,6 @@ BOOL CShareazaApp::Unregister()
 void CShareazaApp::AddToRecentFileList(LPCTSTR lpszPathName)
 {
 	SHAddToRecentDocs( SHARD_PATHW, lpszPathName );
-
-/*/ 
-	if ( Windows.dwMajorVersion > 6 || ( Windows.dwMajorVersion == 6 && Windows.dwMinorVersion >= 1 ) )
-	{
-	if ( m_pfnSHCreateItemFromParsingName )
-	{
-		CComPtr< IShellItem > pItem;
-		if ( SUCCEEDED( m_pfnSHCreateItemFromParsingName( lpszPathName, NULL, IID_IShellItem, (LPVOID*)&pItem ) ) )
-		{
-			SHARDAPPIDINFO info = { pItem, CLIENT_NAME_T };
-			SHAddToRecentDocs( SHARD_APPIDINFO, &info );
-		}
-	}
-}
-//*/
 }
 
 CDocument* CShareazaApp::OpenDocumentFile(LPCTSTR lpszFileName)
@@ -800,8 +724,6 @@ BOOL CShareazaApp::Open(LPCTSTR lpszFileName, BOOL bDoIt, BOOL bDisplay)
 		return OpenImport( lpszFileName, bDoIt );
 	else if ( nLength > 4  && ! _tcsicmp( lpszFileName + nLength - 4,  _T(".dat") ) )
 		return OpenImport( lpszFileName, bDoIt );
-	else if ( nLength > 4  && ! _tcsicmp( lpszFileName + nLength - 4,  _T(".lnk") ) )
-		return OpenShellShortcut( lpszFileName, bDoIt );
 	else if ( bDisplay && DisplayFile( lpszFileName, bDoIt ) )
 		return TRUE;
 
@@ -834,12 +756,6 @@ BOOL CShareazaApp::OpenImport(LPCTSTR lpszFileName, BOOL bDoIt)
 	}
 
 	return FALSE;
-}
-
-BOOL CShareazaApp::OpenShellShortcut(LPCTSTR lpszFileName, BOOL bDoIt)
-{
-	CString sPath( ResolveShortcut( lpszFileName ) );
-	return sPath.GetLength() && Open( sPath, bDoIt );
 }
 
 BOOL CShareazaApp::OpenInternetShortcut(LPCTSTR lpszFileName, BOOL bDoIt)
@@ -953,10 +869,25 @@ BOOL CShareazaApp::OpenDownload(LPCTSTR lpszFileName, BOOL bDoIt)
 
 void CShareazaApp::InitResources()
 {
-	// Set Build Date
-	COleDateTime tCompileTime;
-	tCompileTime.ParseDateTime( _T(__DATE__), LOCALE_NOUSEROVERRIDE, 1033 );
-	m_sBuildDate = tCompileTime.Format( _T("%Y%m%d") );
+	// Set Build Date：解析编译器 __DATE__（"Mmm dd yyyy"）生成 YYYYMMDD，替代 MFC COleDateTime
+	{
+		char szMonth[4] = {};
+		int nDay = 0;
+		int nYear = 0;
+		if ( sscanf_s( __DATE__, "%3s %d %d", szMonth, (unsigned)sizeof( szMonth ), &nDay, &nYear ) == 3 )
+		{
+			static const char* szMonths[] = { "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+				"Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
+			for ( int i = 0; i < 12; ++i )
+			{
+				if ( strcmp( szMonth, szMonths[i] ) == 0 )
+				{
+					m_sBuildDate.Format( _T("%04d%02d%02d"), nYear, i + 1, nDay );
+					break;
+				}
+			}
+		}
+	}
 
 	// Get .exe-file name
 	GetModuleFileName( NULL, m_strBinaryPath.GetBuffer( MAX_PATH ), MAX_PATH );
@@ -1040,11 +971,7 @@ void CShareazaApp::InitResources()
 	if ( ( m_hShell32 = LoadLibrary( _T("shell32.dll") ) ) != NULL )
 	{
 		(FARPROC&)m_pfnSHGetFolderPathW = GetProcAddress( m_hShell32, "SHGetFolderPathW" );
-		(FARPROC&)m_pfnSHGetKnownFolderPath = GetProcAddress( m_hShell32, "SHGetKnownFolderPath" );
-		(FARPROC&)m_pfnSHCreateItemFromParsingName = GetProcAddress( m_hShell32, "SHCreateItemFromParsingName" );
-		(FARPROC&)m_pfnSHGetPropertyStoreFromParsingName  = GetProcAddress( m_hShell32, "SHGetPropertyStoreFromParsingName" );
 		(FARPROC&)m_pfnSetCurrentProcessExplicitAppUserModelID = GetProcAddress( m_hShell32, "SetCurrentProcessExplicitAppUserModelID" );
-		(FARPROC&)m_pfnSHGetImageList = GetProcAddress( m_hShell32, MAKEINTRESOURCEA(727) );
 	}
 
 	if ( ( m_hUser32 = LoadLibrary( _T("user32.dll") ) ) != NULL )
@@ -1904,37 +1831,7 @@ HBITMAP CreateMirroredBitmap(HBITMAP hbmOrig)
 
 CString CShareazaApp::GetWindowsFolder() const
 {
-	HRESULT hr;
 	CString sWindows;
-
-	// Vista way
-	if ( m_pfnSHGetKnownFolderPath )
-	{
-		PWSTR pPath = NULL;
-		hr = m_pfnSHGetKnownFolderPath( FOLDERID_Windows, KF_FLAG_DONT_VERIFY, NULL, &pPath );
-		if ( pPath )
-		{
-			sWindows = pPath;
-			CoTaskMemFree( pPath );
-		}
-		if ( SUCCEEDED( hr ) && ! sWindows.IsEmpty() )
-		{
-			return sWindows;
-		}
-	}
-
-	// Win2K/XP way
-	if ( m_pfnSHGetFolderPathW )
-	{
-		hr = m_pfnSHGetFolderPathW( NULL, CSIDL_WINDOWS, NULL, NULL, sWindows.GetBuffer( MAX_PATH ) );
-		sWindows.ReleaseBuffer();
-		if ( SUCCEEDED( hr  ) && ! sWindows.IsEmpty() )
-		{
-			return sWindows;
-		}
-	}
-
-	// Legacy way
 	GetWindowsDirectory( sWindows.GetBuffer( MAX_PATH ), MAX_PATH );
 	sWindows.ReleaseBuffer();
 	return sWindows;
@@ -1942,232 +1839,95 @@ CString CShareazaApp::GetWindowsFolder() const
 
 CString CShareazaApp::GetProgramFilesFolder64() const
 {
-	HRESULT hr;
 	CString sProgramFiles;
-
-	// 64-bit way
-	if ( m_pfnSHGetKnownFolderPath )
-	{
-		PWSTR pPath = NULL;
-		hr = m_pfnSHGetKnownFolderPath( FOLDERID_ProgramFilesX64, KF_FLAG_DONT_VERIFY, NULL, &pPath );
-		if ( pPath )
-		{
-			sProgramFiles = pPath;
-			CoTaskMemFree( pPath );
-		}
-		if ( SUCCEEDED( hr ) && ! sProgramFiles.IsEmpty() )
-		{
-			return sProgramFiles;
-		}
-	}
-
-	// 32-bit way
 	ExpandEnvironmentStrings( _T("%ProgramW6432%"), sProgramFiles.GetBuffer( MAX_PATH ), MAX_PATH );
 	sProgramFiles.ReleaseBuffer();
 	sProgramFiles.Trim();
 	sProgramFiles.TrimRight( _T( "\\" ) );
 	if ( ! sProgramFiles.IsEmpty() )
-	{
 		return sProgramFiles;
-	}
 
 	return GetProgramFilesFolder();
 }
 
 CString CShareazaApp::GetProgramFilesFolder() const
 {
-	HRESULT hr;
 	CString sProgramFiles;
-
-	// Vista way
-	if ( m_pfnSHGetKnownFolderPath )
-	{
-		PWSTR pPath = NULL;
-		hr = m_pfnSHGetKnownFolderPath( FOLDERID_ProgramFilesX86, KF_FLAG_DONT_VERIFY, NULL, &pPath );
-		if ( pPath )
-		{
-			sProgramFiles = pPath;
-			CoTaskMemFree( pPath );
-		}
-		if ( SUCCEEDED( hr ) && ! sProgramFiles.IsEmpty() )
-		{
-			return sProgramFiles;
-		}
-	}
-
-	// Win2K/XP way
 	if ( m_pfnSHGetFolderPathW )
 	{
-		hr = m_pfnSHGetFolderPathW( NULL, CSIDL_PROGRAM_FILES, NULL, NULL, sProgramFiles.GetBuffer( MAX_PATH ) );
+		HRESULT hr = m_pfnSHGetFolderPathW( NULL, CSIDL_PROGRAM_FILES, NULL, NULL, sProgramFiles.GetBuffer( MAX_PATH ) );
 		sProgramFiles.ReleaseBuffer();
-		if ( SUCCEEDED( hr  ) && ! sProgramFiles.IsEmpty() )
-		{
+		if ( SUCCEEDED( hr ) && ! sProgramFiles.IsEmpty() )
 			return sProgramFiles;
-		}
 	}
 
-	// Legacy way
 	sProgramFiles = GetWindowsFolder().Left( 1 ) + _T(":\\Program Files");
-
 	return sProgramFiles;
 }
 
 CString CShareazaApp::GetDocumentsFolder() const
 {
-	HRESULT hr;
 	CString sDocuments;
-
-	// Vista way
-	if ( m_pfnSHGetKnownFolderPath )
-	{
-		PWSTR pPath = NULL;
-		hr = m_pfnSHGetKnownFolderPath( FOLDERID_Documents,
-			KF_FLAG_CREATE | KF_FLAG_INIT, NULL, &pPath );
-		if ( pPath )
-		{
-			sDocuments = pPath;
-			CoTaskMemFree( pPath );
-		}
-		if ( SUCCEEDED( hr ) && ! sDocuments.IsEmpty() )
-		{
-			return sDocuments;
-		}
-	}
-
-	// Win2K/XP way
 	if ( m_pfnSHGetFolderPathW )
 	{
-		hr = m_pfnSHGetFolderPathW( NULL, CSIDL_PERSONAL, NULL, NULL,
-			sDocuments.GetBuffer( MAX_PATH ) );
+		HRESULT hr = m_pfnSHGetFolderPathW( NULL, CSIDL_PERSONAL, NULL, NULL, sDocuments.GetBuffer( MAX_PATH ) );
 		sDocuments.ReleaseBuffer();
-		if ( SUCCEEDED( hr  ) && ! sDocuments.IsEmpty() )
-		{
+		if ( SUCCEEDED( hr ) && ! sDocuments.IsEmpty() )
 			return sDocuments;
-		}
 	}
 
-	// Legacy way
 	sDocuments = CRegistry::GetString( _T("Shell Folders"), _T("Personal"),
 		_T(""), _T("Software\\Microsoft\\Windows\\CurrentVersion\\Explorer") );
-
 	return sDocuments;
 }
 
 CString CShareazaApp::GetDownloadsFolder() const
 {
-	HRESULT hr;
-	CString sDownloads;
-
-	// Vista way
-	if ( m_pfnSHGetKnownFolderPath )
+	TCHAR szProfile[ MAX_PATH ] = {};
+	if ( GetEnvironmentVariable( _T("USERPROFILE"), szProfile, MAX_PATH ) )
 	{
-		PWSTR pPath = NULL;
-		hr = m_pfnSHGetKnownFolderPath( FOLDERID_Downloads,
-			KF_FLAG_CREATE | KF_FLAG_INIT, NULL, &pPath );
-		if ( pPath )
-		{
-			sDownloads = pPath;
-			CoTaskMemFree( pPath );
-		}
-		if ( SUCCEEDED( hr ) && ! sDownloads.IsEmpty() )
-		{
-			return sDownloads;
-		}
+		CString sDownloads( szProfile );
+		sDownloads.TrimRight( _T( "\\" ) );
+		return sDownloads + _T("\\Downloads");
 	}
 
-	// Winx2K/XP or legacy way
-	sDownloads = GetDocumentsFolder() + _T("\\") CLIENT_NAME_T _T(" Downloads");
-
-	return sDownloads;
+	return GetDocumentsFolder() + _T("\\") CLIENT_NAME_T _T(" Downloads");
 }
 
 CString CShareazaApp::GetAppDataFolder() const
 {
-	HRESULT hr;
 	CString sAppData;
-
-	// Vista way
-	if ( m_pfnSHGetKnownFolderPath )
-	{
-		PWSTR pPath = NULL;
-		hr = m_pfnSHGetKnownFolderPath( FOLDERID_RoamingAppData,
-			KF_FLAG_CREATE | KF_FLAG_INIT, NULL, &pPath );
-		if ( pPath )
-		{
-			sAppData = pPath;
-			CoTaskMemFree( pPath );
-		}
-		if ( SUCCEEDED( hr ) && ! sAppData.IsEmpty() )
-		{
-			return sAppData;
-		}
-	}
-
-	// Win2K/XP way
 	if ( m_pfnSHGetFolderPathW )
 	{
-		hr = m_pfnSHGetFolderPathW( NULL, CSIDL_APPDATA, NULL, NULL,
-			sAppData.GetBuffer( MAX_PATH ) );
+		HRESULT hr = m_pfnSHGetFolderPathW( NULL, CSIDL_APPDATA, NULL, NULL, sAppData.GetBuffer( MAX_PATH ) );
 		sAppData.ReleaseBuffer();
 		if ( SUCCEEDED( hr ) && ! sAppData.IsEmpty() )
-		{
 			return sAppData;
-		}
 	}
 
-	// Legacy way
 	sAppData = CRegistry::GetString( _T("Shell Folders"), _T("AppData"),
 		_T(""), _T("Software\\Microsoft\\Windows\\CurrentVersion\\Explorer") );
-
 	return sAppData;
 }
 
 CString CShareazaApp::GetLocalAppDataFolder() const
 {
-	HRESULT hr;
 	CString sLocalAppData;
-
-	// Vista way
-	if ( m_pfnSHGetKnownFolderPath )
-	{
-		PWSTR pPath = NULL;
-		hr = m_pfnSHGetKnownFolderPath( FOLDERID_LocalAppData,
-			KF_FLAG_CREATE | KF_FLAG_INIT, NULL, &pPath );
-		if ( pPath )
-		{
-			sLocalAppData = pPath;
-			CoTaskMemFree( pPath );
-		}
-		if ( SUCCEEDED( hr ) && ! sLocalAppData.IsEmpty() )
-		{
-			return sLocalAppData;
-		}
-	}
-
-	// Win2K/XP way
 	if ( m_pfnSHGetFolderPathW )
 	{
-		hr = m_pfnSHGetFolderPathW( NULL, CSIDL_LOCAL_APPDATA, NULL, NULL,
-			sLocalAppData.GetBuffer( MAX_PATH ) );
+		HRESULT hr = m_pfnSHGetFolderPathW( NULL, CSIDL_LOCAL_APPDATA, NULL, NULL, sLocalAppData.GetBuffer( MAX_PATH ) );
 		sLocalAppData.ReleaseBuffer();
 		if ( SUCCEEDED( hr ) && ! sLocalAppData.IsEmpty() )
-		{
 			return sLocalAppData;
-		}
 	}
 
-	// Legacy way
 	sLocalAppData = CRegistry::GetString( _T("Shell Folders"), _T("Local AppData"),
 		_T(""), _T("Software\\Microsoft\\Windows\\CurrentVersion\\Explorer") );
 	if ( ! sLocalAppData.IsEmpty() )
-	{
 		return sLocalAppData;
-	}
 
-	// Prehistoric way
 	return GetAppDataFolder();
 }
-
 void CShareazaApp::OnRename(LPCTSTR pszSource, LPCTSTR pszTarget)
 {
 	LibraryBuilder.Remove( pszSource );
@@ -2180,21 +1940,6 @@ void CShareazaApp::OnRename(LPCTSTR pszSource, LPCTSTR pszTarget)
 CDatabase* CShareazaApp::GetDatabase() const
 {
 	return new CDatabase( Settings.General.UserPath + _T("\\Data\\") CLIENT_NAME_T _T(".db3") );
-}
-
-BOOL CShareazaApp::GetPropertyStoreFromParsingName( LPCWSTR pszPath, IPropertyStore**ppv )
-{
-	if ( m_pfnSHGetPropertyStoreFromParsingName )
-	{
-		__try
-		{
-			return SUCCEEDED( m_pfnSHGetPropertyStoreFromParsingName( pszPath, NULL, GPS_BESTEFFORT, __uuidof( IPropertyStore ), (void**)ppv ) );
-		}
-		__except ( EXCEPTION_EXECUTE_HANDLER )
-		{
-		}
-	}
-	return FALSE;
 }
 
 CString SafeFilename(CString strName, bool bPath)
@@ -2792,29 +2537,6 @@ bool SaveGUID(const CString& sFilename, const Hashes::Guid& oGUID)
 	return bSuccess;
 }
 
-CString ResolveShortcut(LPCTSTR lpszFileName)
-{
-	CComPtr< IShellLink > pIShellLink;
-	if ( SUCCEEDED( pIShellLink.CoCreateInstance( CLSID_ShellLink ) ) )
-	{
-		CComPtr< IPersistFile > pIPersistFile;
-		pIPersistFile = pIShellLink;
-		if ( pIPersistFile &&
-			SUCCEEDED( pIPersistFile->Load( CComBSTR( lpszFileName ), STGM_READ ) ) &&
-			SUCCEEDED( pIShellLink->Resolve( g_hMainWnd, SLR_NO_UI |
-			SLR_NOUPDATE | SLR_NOSEARCH | SLR_NOTRACK | SLR_NOLINKINFO ) ) )
-		{
-			CString sPath;
-			BOOL bResult = SUCCEEDED( pIShellLink->GetPath( sPath.GetBuffer( MAX_PATH ),
-				MAX_PATH, NULL, 0 ) );
-			sPath.ReleaseBuffer();
-			if ( bResult )
-				return sPath;
-		}
-	}
-	return CString();
-}
-
 // BrowseCallbackProc - BrowseForFolder callback function
 static int CALLBACK BrowseCallbackProc(HWND hWnd, UINT uMsg, LPARAM lParam, LPARAM lpData)
 {
@@ -2893,9 +2615,7 @@ CString BrowseForFolder(LPCTSTR szTitle, LPCTSTR szInitialPath, HWND hWnd)
 	TCHAR szPath[ MAX_PATH ] = {};
 	BOOL bResult = SHGetPathFromIDList( pPath, szPath );
 
-	CComPtr< IMalloc > pMalloc;
-	if ( SUCCEEDED( SHGetMalloc( &pMalloc ) ) )
-		pMalloc->Free( pPath );
+	ILFree( pPath );
 
 	if ( ! bResult )
 		return CString();
@@ -3012,33 +2732,6 @@ BOOL AreServiceHealthy(LPCTSTR szService)
 	}
 
 	return bResult;
-}
-
-IShellLink* CreateShellLink(LPCWSTR szTargetExecutablePath, LPCWSTR szCommandLineArgs, LPCWSTR szTitle, LPCWSTR szIconPath, int nIconIndex, LPCWSTR szDescription)
-{
-	CComPtr< IShellLink > pLink;
-	if ( SUCCEEDED( pLink.CoCreateInstance( CLSID_ShellLink ) ) )
-	{
-		pLink->SetPath( szTargetExecutablePath );
-		pLink->SetArguments( szCommandLineArgs );
-		pLink->SetIconLocation( szIconPath, nIconIndex );
-		pLink->SetDescription( szDescription );
-
-		CComQIPtr< IPropertyStore > pProp( pLink );
-		if ( pProp )
-		{
-			PROPVARIANT var;
-			if ( SUCCEEDED( InitPropVariantFromString( szTitle, &var ) ) )
-			{
-				if ( SUCCEEDED( pProp->SetValue( PKEY_Title, var ) ) )
-				{
-					pProp->Commit();
-				}
-				PropVariantClear( &var );
-			}
-		}
-	}
-	return pLink.Detach();
 }
 
 INT_PTR MsgBox(LPCTSTR lpszText, UINT nType, UINT nIDHelp, DWORD* pnDefault, DWORD nTimer)

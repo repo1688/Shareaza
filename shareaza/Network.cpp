@@ -24,9 +24,8 @@
 #include "Transfers.h"
 
 #include "MiniUPnP.h"		// UPnP tier 0 - MiniUPnPc library
-#include "UPnPNAT.h"		// UPnP tier 1 - Windows modern
-#include "UPnPFinder.h"		// UPnP tier 2 - Windows legacy
-#define UPNP_MAX		2	// UPnP max tier number (0,1,2)
+// 彻底去 COM 后禁用 tiers 1/2（UPnPNAT / UPnPFinder 依赖 COM），仅保留 MiniUPnPc
+#define UPNP_MAX		0	// UPnP max tier number (0 only, tiers 1/2 disabled)
 
 inline bool IsValidDomainSymbol(TCHAR c)
 {
@@ -1952,12 +1951,7 @@ void CNetwork::MapPorts()
 		case 0:
 			UPnPFinder.Attach( new CMiniUPnP() );
 			break;
-		case 1:
-			UPnPFinder.Attach( new CUPnPNAT() );
-			break;
-		case 2:
-			UPnPFinder.Attach( new CUPnPFinder() );
-			break;
+		// tiers 1/2 已禁用（依赖 COM 的 UPnPNAT / UPnPFinder）
 		}
 	}
 

@@ -12,7 +12,7 @@
 // MFC 移除阶段 3.2：CRazaThread 改为 _beginthreadex 原生实现，不再继承 CWinThread。
 // 必须复刻的语义（见 docs/mfc-thread-message-pump-audit.md F6/F7/F13）：
 // - 线程过程包装（外部过程跳板，死代码回退分支已删除）；
-// - OleInitialize/OleUninitialize 成对（含 __try/__except 保护）；
+// - 彻底去 COM 后已不再做 CoInitializeEx/CoUninitialize 包装；
 // - 对象自释放：等价于 MFC m_bAutoDelete=TRUE——线程过程返回后 delete this（析构内 Remove 注册表条目 + CloseHandle）；
 // - 全局线程注册表：「条目存在 = 已启动且未回收」，IsThreadAlive/DeleteThread/DetachThread 均以此为准；
 // - CloseThread 等待循环继续泵调用者（主线程）消息（F17），超时才 TerminateThread + DeleteThread。
