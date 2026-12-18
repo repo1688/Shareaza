@@ -555,7 +555,7 @@ BOOL CG2Neighbour::OnPing(CG2Packet* pPacket, BOOL bTCP)
 		*pRelay++ = 'R'; *pRelay++ = 'E'; *pRelay++ = 'L';
 		*pRelay++ = 'A'; *pRelay++ = 'Y';
 
-		CArray< CG2Neighbour* > pG2Nodes;
+		std::vector< CG2Neighbour* > pG2Nodes;
 
 		for ( POSITION pos = Neighbours.GetIterator() ; pos ; )
 		{
@@ -568,25 +568,25 @@ BOOL CG2Neighbour::OnPing(CG2Packet* pPacket, BOOL bTCP)
 					 !pNeighbour2->m_bFirewalled &&
 					 tNow - pNeighbour2->m_tLastRelayedPingOut >= Settings.Gnutella2.PingRate )
 				{
-					pG2Nodes.Add(  pNeighbour2 );
+					pG2Nodes.push_back(  pNeighbour2 );
 				}
 			}
 		}
 
 		int nRelayTo = Settings.Gnutella2.PingRelayLimit;
 
-		INT_PTR nCount = pG2Nodes.GetCount();
+		INT_PTR nCount = pG2Nodes.size();
 
 		for ( INT_PTR nCur( 0 ) ; nCur < nCount && nCur < nRelayTo ; ++nCur )
 		{
-			INT_PTR nRand( GetRandomNum< INT_PTR >( 0, pG2Nodes.GetCount() - 1 ) );
+			INT_PTR nRand( GetRandomNum< INT_PTR >( 0, pG2Nodes.size() - 1 ) );
 
-			CG2Neighbour* pNeighbour( pG2Nodes.GetAt( nRand ) );
+			CG2Neighbour* pNeighbour( pG2Nodes[nRand] );
 			pNeighbour->Send( pPacket, FALSE );
 			pNeighbour->m_tLastRelayedPingOut = tNow;
 			++pNeighbour->m_nCountRelayedPingOut;
 			++Statistics.Current.Gnutella2.PingsSent;
-			pG2Nodes.RemoveAt( nRand );
+			pG2Nodes.erase( pG2Nodes.begin() + nRand );
 		}
 	}
 

@@ -121,7 +121,7 @@ public:
 	// $meta:magnet$	- file magnet-link
 	// $meta:number$	- file number in string array
 	// Unknown variables will be replaced by "N/A" string.
-	BOOL			PrepareDoc(LPCTSTR pszTemplate, CArray< CString >& oDocs) const;
+	BOOL			PrepareDoc(LPCTSTR pszTemplate, std::vector< CString >& oDocs) const;
 
 	inline QWORD GetBase() const
 	{

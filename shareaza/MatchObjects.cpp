@@ -1944,17 +1944,17 @@ void CMatchFile::Serialize(CArchive& ar, int nVersion /* MATCHLIST_SER_VERSION *
 		ar << m_bOneValid;
 
 		ar.WriteCount( m_nTotal );
-		CArray< CQueryHit* > pHits;
+		std::vector< CQueryHit* > pHits;
 
 		CQueryHit* pHit = m_pHits;
 		for ( ; pHit ; pHit = pHit->m_pNext )
 		{
-			pHits.Add( pHit );
+			pHits.push_back( pHit );
 		}
 
 		for ( int nHit = m_nTotal - 1 ; nHit >= 0 ; nHit-- )
 		{
-			pHit = pHits.GetAt( nHit );
+			pHit = pHits[nHit];
 			pHit->Serialize( ar, nVersion );
 		}
 

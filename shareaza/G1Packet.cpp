@@ -270,7 +270,7 @@ int CG1Packet::GGEPReadCachedHosts(const CGGEPBlock& pGGEP)
 
 void CG1Packet::GGEPWriteRandomCache(CGGEPBlock& pGGEP, LPCTSTR pszID)
 {
-	CArray< SOCKADDR_IN > pHosts;
+	std::vector< SOCKADDR_IN > pHosts;
 
 	if ( _tcsicmp( pszID, GGEP_HEADER_PACKED_IPPORTS ) == 0 )
 	{
@@ -288,7 +288,7 @@ void CG1Packet::GGEPWriteRandomCache(CGGEPBlock& pGGEP, LPCTSTR pszID)
 				! ( pHost->m_pVendor && pHost->m_pVendor->m_sCode == L"GDNA" ) )
 			{
 				SOCKADDR_IN tmp = { AF_INET, pHost->m_nPort, pHost->m_pAddress };
-				pHosts.Add( tmp );
+				pHosts.push_back( tmp );
 			}
 		}
 	}
@@ -309,24 +309,24 @@ void CG1Packet::GGEPWriteRandomCache(CGGEPBlock& pGGEP, LPCTSTR pszID)
 				( pHost->m_pVendor && pHost->m_pVendor->m_sCode == L"GDNA" ) )
 			{
 				SOCKADDR_IN tmp = { AF_INET, pHost->m_nPort, pHost->m_pAddress };
-				pHosts.Add( tmp );
+				pHosts.push_back( tmp );
 			}
 		}
 	}
 
-	if ( ! pHosts.GetCount() )
+	if ( ! pHosts.size() )
 		return;
 
-	while ( (DWORD)pHosts.GetCount() > Settings.Gnutella1.MaxHostsInPongs )
-		pHosts.RemoveAt( GetRandomNum( 0, (int)pHosts.GetCount() - 1 ) );
+	while ( (DWORD)pHosts.size() > Settings.Gnutella1.MaxHostsInPongs )
+		pHosts.erase( pHosts.begin() + GetRandomNum( 0, (int )pHosts.size() - 1 ) );
 
 	if ( CGGEPItem* pItem = pGGEP.Add( pszID ) )
 	{
-		for ( int i = 0; i < pHosts.GetCount(); i++ )
+		for ( int i = 0; i < pHosts.size(); i++ )
 		{
-			pItem->Write( (void*)&pHosts.GetAt( i ).sin_addr.s_addr, 4 );
-			pItem->Write( (void*)&pHosts.GetAt( i ).sin_port, 2 );
-			DEBUG_ONLY( theApp.Message( MSG_DEBUG, _T("[G1] Sending host through pong (%s)"), (LPCTSTR)HostToString( &pHosts.GetAt( i ) ) ) );
+			pItem->Write( (void*)&pHosts[i].sin_addr.s_addr, 4 );
+			pItem->Write( (void*)&pHosts[i].sin_port, 2 );
+			DEBUG_ONLY( theApp.Message( MSG_DEBUG, _T("[G1] Sending host through pong (%s)"), (LPCTSTR)HostToString( &pHosts[i] ) ) );
 		}
 	}
 }

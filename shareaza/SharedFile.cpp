@@ -1341,7 +1341,7 @@ BOOL CLibraryFile::OnVerifyDownload(const CLibraryRecent* pRecent)
 	return TRUE;
 }
 
-BOOL CLibraryFile::PrepareDoc(LPCTSTR pszTemplate, CArray< CString >& oDocs) const
+BOOL CLibraryFile::PrepareDoc(LPCTSTR pszTemplate, std::vector< CString >& oDocs) const
 {
 	ASSUME_LOCK( Library.m_pSection );
 
@@ -1475,7 +1475,7 @@ BOOL CLibraryFile::PrepareDoc(LPCTSTR pszTemplate, CArray< CString >& oDocs) con
 		ReplaceNoCase( strDoc, _T("$meta:comments$"), m_sComments );
 
 	CString strNumber;
-	strNumber.Format( _T("%d"), (int)oDocs.GetCount() + 1 );
+	strNumber.Format( _T("%d"), (int)oDocs.size() + 1 );
 	ReplaceNoCase( strDoc, _T("$meta:number$"), strNumber );
 
 	// Replace all "$meta:xxx$" which were left in the file to "N/A"
@@ -1487,7 +1487,7 @@ BOOL CLibraryFile::PrepareDoc(LPCTSTR pszTemplate, CArray< CString >& oDocs) con
 			break;
 	}
 
-	oDocs.Add( strDoc );
+	oDocs.push_back( strDoc );
 
 	return TRUE;
 }

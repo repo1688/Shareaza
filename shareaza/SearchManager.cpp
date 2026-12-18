@@ -146,7 +146,7 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Ha
 	DWORD tNow = static_cast< DWORD >( time( NULL ) );
 	DWORD nHubs = 0, nLeaves = 0, nSuggestedHubs = 0;
 	DWORD nRetryAfter = 0;
-	CArray< DWORD > pDone;
+	std::vector< DWORD > pDone;
 
 	G2_PACKET nType;
 	DWORD nLength;
@@ -160,7 +160,7 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Ha
 			if ( nLength == 4 || nLength == 4 + 2 || nLength == 4 + 2 + 2 )
 			{
 				DWORD nAddress = pPacket->ReadLongLE();
-				pDone.Add( nAddress );
+				pDone.push_back( nAddress );
 
 				if ( nLength == 4 + 2 )
 				{
@@ -179,7 +179,7 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Ha
 			{
 				IN6_ADDR nAddress = {};
 				pPacket->Read( &nAddress, sizeof(IN6_ADDR) );
-				pDone.Add( CManagedSearch::Compress( nAddress ) );
+				pDone.push_back( CManagedSearch::Compress( nAddress ) );
 
 				if ( nLength == 16 + 2 )
 				{
@@ -295,9 +295,9 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Ha
 		// (technically not required, but..)
 		pSearch->OnHostAcknowledge( nFromIP ? nFromIP : CManagedSearch::Compress( nFromIPv6 ) );
 
-		for ( int nItem = 0 ; nItem < pDone.GetSize() ; nItem++ )
+		for ( int nItem = 0 ; nItem < pDone.size() ; nItem++ )
 		{
-			DWORD nAddress = pDone.GetAt( nItem );
+			DWORD nAddress = pDone[nItem];
 			pSearch->OnHostAcknowledge( nAddress );
 		}
 

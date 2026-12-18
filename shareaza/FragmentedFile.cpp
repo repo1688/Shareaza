@@ -486,7 +486,7 @@ int CFragmentedFile::SelectFile(CRazaSingleLock* pLock) const
 	else if ( nCount > 1 )
 	{
 		CStringArray pNames;
-		CArray< int, int > pIndexes;
+		std::vector< int> pIndexes;
 
 		{
 			CQuickLock oLock( m_pSection );
@@ -495,7 +495,7 @@ int CFragmentedFile::SelectFile(CRazaSingleLock* pLock) const
 				if ( GetCompleted( (*i).m_nOffset, (*i).m_nSize ) > 0 )
 				{
 					pNames.Add( (*i).m_sName );
-					pIndexes.Add( index );
+					pIndexes.push_back( index );
 				}
 		}
 

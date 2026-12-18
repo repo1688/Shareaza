@@ -198,7 +198,7 @@ BOOL CEDPartImporter::ImportFile(LPCTSTR pszPath, LPCTSTR pszFile)
 		return FALSE;
 
 	CMap< int, int, QWORD, QWORD > pGapStart, pGapStop;
-	CArray< int > pGapIndex;
+	std::vector< int > pGapIndex;
 	BOOL bPaused = FALSE;
 	CString strName, strPartName;
 	QWORD nSize = 0;
@@ -235,7 +235,7 @@ BOOL CEDPartImporter::ImportFile(LPCTSTR pszPath, LPCTSTR pszFile)
 				int nPart = 0;
 				_stscanf( (LPCTSTR)pTag.m_sKey + 1, _T("%i"), &nPart );
 				pGapStart.SetAt( nPart, pTag.m_nValue );
-				pGapIndex.Add( nPart );
+				pGapIndex.push_back( nPart );
 			}
 			else if ( pTag.m_sKey.GetAt( 0 ) == 0x0A )	// End of gap
 			{
@@ -252,12 +252,12 @@ BOOL CEDPartImporter::ImportFile(LPCTSTR pszPath, LPCTSTR pszFile)
 
 	// Test gap list
 	Fragments::List oGaps( nSize );
-	for ( int nGap = 0 ; nGap < pGapIndex.GetSize() ; nGap++ )
+	for ( int nGap = 0 ; nGap < pGapIndex.size() ; nGap++ )
 	{
 		if ( ! IsThreadEnabled() )
 			return FALSE;
 
-		int nPart = pGapIndex.GetAt( nGap );
+		int nPart = pGapIndex[nGap];
 		QWORD nStart, nStop;
 		if ( ! pGapStart.Lookup( nPart, nStart ) )
 			return FALSE;
