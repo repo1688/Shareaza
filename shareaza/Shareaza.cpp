@@ -1707,6 +1707,20 @@ CString	TimeToString(FILETIME* pTime)
 }
 
 /////////////////////////////////////////////////////////////////////////////
+// MFC 移除阶段 5：CListBox/CComboBox::GetLBText(int, CString&) 的依赖 MFC CString
+// 重载改用原生 LB_GETTEXT 消息读取到自实现 CString，避免 MFC CString& 边界。
+
+static void RazaGetLBText(HWND hWnd, int nIndex, CString& str)
+{
+	if ( hWnd == NULL ) { str.Empty(); return; }
+	const int nLen = (int)::SendMessage( hWnd, LB_GETTEXTLEN, (WPARAM)nIndex, 0 );
+	if ( nLen == LB_ERR || nLen < 0 ) { str.Empty(); return; }
+	LPTSTR psz = str.GetBuffer( nLen );
+	::SendMessage( hWnd, LB_GETTEXT, (WPARAM)nIndex, (LPARAM)psz );
+	str.ReleaseBuffer( nLen );
+}
+
+/////////////////////////////////////////////////////////////////////////////
 // Automatic dropdown list width adjustment (to fit translations)
 // Use in CBN_DROPDOWN events
 
@@ -1724,7 +1738,7 @@ void RecalcDropWidth(CComboBox* pWnd, int nMargin)
 	const int nNumEntries = pWnd->GetCount();
 	for ( int nEntry = 0; nEntry < nNumEntries; ++nEntry )
 	{
-		pWnd->GetLBText( nEntry, str );
+		RazaGetLBText( pWnd->GetSafeHwnd(), nEntry, str );
 		nWidth = max( nWidth, pDC->GetTextExtent( str ).cx );
 	}
 
@@ -2827,7 +2841,7 @@ void AddAndSelect(CComboBox& wndBox, const CString& sText)
 	for ( int i = 0; i < nCount; ++i )
 	{
 		CString sTemp;
-		wndBox.GetLBText( i, sTemp );
+		RazaGetLBText( wndBox.GetSafeHwnd(), i, sTemp );
 		if ( sText.CompareNoCase( sTemp ) == 0 )
 		{
 			wndBox.SetCurSel( i );

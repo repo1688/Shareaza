@@ -204,6 +204,35 @@ private:
 };
 
 // ---------------------------------------------------------------------------
+// CRazaStdioFile：CStdioFile 的 Win32 文本行读取实现
+// 只实现工程用到的 ReadString(CString&)。StdAfx.h 在包含本文件前已把 CString
+// 重定向到自实现类型，因此这里的 CString 即 CRazaString，不引用 MFC 字符串。
+// ---------------------------------------------------------------------------
+class CRazaStdioFile : public CRazaFile
+{
+public:
+	// 逐字节读取一行，行尾 \r\n 按 MFC 文本模式语义丢弃（\n 终止、\r 忽略）。
+	// EOF 且未读到任何字符时返回 FALSE，与 MFC CStdioFile::ReadString 一致。
+	BOOL ReadString( CString& rString )
+	{
+		rString.Empty();
+		if ( m_hFile == INVALID_HANDLE_VALUE ) return FALSE;
+
+		char ch;
+		UINT nRead = 0;
+		BOOL bAny = FALSE;
+		while ( ( nRead = Read( &ch, 1 ) ) == 1 )
+		{
+			if ( ch == '\n' ) break;
+			if ( ch == '\r' ) continue;
+			bAny = TRUE;
+			rString += (TCHAR)(unsigned char)ch;
+		}
+		return bAny || ( nRead == 1 && ch == '\n' );
+	}
+};
+
+// ---------------------------------------------------------------------------
 // CRazaMemFile：CMemFile 的内存文件实现（DiscoveryServices 的 WebCache 导入用）
 // ---------------------------------------------------------------------------
 class CRazaMemFile : public CRazaFile

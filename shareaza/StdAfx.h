@@ -279,6 +279,21 @@
 // 注意：必须在诊断宏块之后包含，SyncPrimitives.h 内的 ASSERT 才能命中本文件的自有实现。
 #include "SyncPrimitives.h"
 
+// MFC 移除阶段 5：自实现 CString 兼容层（纯 ATL 头文件模板，不引用 uafxcw）
+// MFC 的 CString 即 CStringT<TCHAR, StrTraitMFC_DLL<TCHAR>>；本兼容层用等价的
+// 纯头文件 traits 替换掉两个引用 MFC 全局态的入口。必须放在 ArchiveCompat.h
+// 之前，使归档层的 CString 序列化运算符也绑定到自实现类型；所有 MFC 头已在此前
+// 完整包含，其自身声明不受宏影响。CFileFind::GetFilePath() 等返回的 MFC CString
+// 由 CStringT 自带的跨 CSimpleStringT 转换构造隐式转换，调用点无需改动。
+#include "StringCompat.h"
+
+#ifndef RAZA_STRING_ALIAS
+#define RAZA_STRING_ALIAS
+#define CString  CRazaString
+#define CStringW CRazaStringW
+#define CStringA CRazaStringA
+#endif
+
 // MFC 移除阶段 4：自实现归档层（逐字节复刻 MFC CArchive 落盘格式）
 // 放在诊断宏与 SyncPrimitives 之后，使内部 ASSERT/VERIFY 命中自有实现。
 // 重定向紧随包含之后：本文件后续的内联运算符（TRISTATE/PROTOCOLID）与
@@ -290,9 +305,10 @@
 // 等其它符号是独立 token，不受这两个宏影响。
 #ifndef RAZA_ARCHIVE_ALIAS
 #define RAZA_ARCHIVE_ALIAS
-#define CArchive CRazaArchive
-#define CFile    CRazaFile
-#define CMemFile CRazaMemFile
+#define CArchive    CRazaArchive
+#define CFile       CRazaFile
+#define CMemFile    CRazaMemFile
+#define CStdioFile  CRazaStdioFile
 #endif
 
 #include "augment/augment.hpp"
