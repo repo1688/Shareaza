@@ -10,16 +10,31 @@ class CBTInfo;
 class CDownload;
 
 
-class CFragmentedFile : public CObject
+class CFragmentedFile
 {
-	DECLARE_DYNCREATE( CFragmentedFile )
+	// Phase 1：去掉 CObject 基类 + DECLARE_DYNCREATE（无 CRuntimeClass 依赖）
+	// 原：class CFragmentedFile : public CObject + DECLARE_DYNCREATE(CFragmentedFile)
+	// 注意：Serialize(CArchive&, int) 是独立成员函数（非 CObject::Serialize override），保留给 Phase 2 处理
 
 public:
 	CFragmentedFile();
 
 #ifdef _DEBUG
-	virtual void AssertValid() const;
-	virtual void Dump(CDumpContext& dc) const;
+	// Phase 1：非 virtual，取代原 CObject::AssertValid()
+	void AssertValid() const
+	{
+		if ( m_oFile.size() != 0 )
+		{
+			ASSERT( m_oFile.front().m_nOffset == 0 );
+			auto j = m_oFile.begin();
+			for ( auto i = m_oFile.begin(); i != m_oFile.end(); ++i )
+			{
+				if ( i != m_oFile.begin() )
+					ASSERT( (*j).m_nOffset + (*j).m_nSize == (*i).m_nOffset );
+				j = i;
+			}
+		}
+	}
 #endif
 
 	// Download priority

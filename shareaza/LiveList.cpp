@@ -5,8 +5,7 @@
 
 //////////////////////////////////////////////////////////////////////
 // CLiveList construction
-
-IMPLEMENT_DYNAMIC( CLiveList, CObject )
+// Phase 1：去掉 IMPLEMENT_DYNAMIC(CLiveList, CObject)
 
 CLiveList::CLiveList(int nColumns, UINT nHash) :
 	m_nColumns ( nColumns )
@@ -118,8 +117,7 @@ void CLiveList::Apply(CListCtrl* pCtrl, BOOL bSort)
 
 //////////////////////////////////////////////////////////////////////
 // CLiveItem construction
-
-IMPLEMENT_DYNAMIC( CLiveItem, CObject )
+// Phase 1：去掉 IMPLEMENT_DYNAMIC(CLiveItem, CObject)
 
 CLiveItem::CLiveItem(int nColumns, DWORD_PTR nParam) :
 	m_bModified		( true ),

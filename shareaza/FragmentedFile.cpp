@@ -8,7 +8,7 @@
 #include "SharedFile.h"
 #include "TransferFile.h"
 
-IMPLEMENT_DYNCREATE( CFragmentedFile, CObject )
+// Phase 1：去掉 IMPLEMENT_DYNCREATE(CFragmentedFile, CObject)
 
 CFragmentedFile::CVirtualFilePart::CVirtualFilePart() :
 	m_pFile( NULL ),
@@ -87,38 +87,10 @@ ULONG CFragmentedFile::Release()
 	return 0;
 }
 
-#ifdef _DEBUG
-
-void CFragmentedFile::AssertValid() const
-{
-	CObject::AssertValid();
-
-	if ( m_oFile.size() != 0 )
-	{
-		ASSERT( m_oFile.front().m_nOffset == 0 );
-		CVirtualFile::const_iterator j;
-		for ( CVirtualFile::const_iterator i = m_oFile.begin(); i != m_oFile.end(); ++i )
-		{
-			if ( i != m_oFile.begin() )
-				ASSERT( (*j).m_nOffset + (*j).m_nSize == (*i).m_nOffset );
-			j = i;
-		}
-	}
-}
-
-void CFragmentedFile::Dump(CDumpContext& dc) const
-{
-	CObject::Dump( dc );
-
-	int n = 1;
-	for ( CVirtualFile::const_iterator i = m_oFile.begin(); i != m_oFile.end(); ++i, ++n )
-		dc << n << _T(". File offset ") << (*i).m_nOffset << _T(", ")
-			<< (*i).m_nSize << _T(" bytes, ")
-			<< ( (*i).m_bWrite ? _T("RW") : _T("RO") )
-			<< _T(" \"") << (*i).m_sPath << _T("\"\n");
-}
-
-#endif
+// Phase 1：删掉 _DEBUG 下的 AssertValid() + Dump() override（CObject 基类已移除）
+// 原：#ifdef _DEBUG 块包含 AssertValid/Dump 两个虚函数，都调 CObject::AssertValid()/Dump()
+//
+// 可独立保留 Validate m_oFile 连续性的检查逻辑（非虚函数），以后有需要再加
 
 //////////////////////////////////////////////////////////////////////
 // CFragmentedFile open

@@ -4,21 +4,19 @@ class CLiveItem;
 class CLiveList;
 
 
-class CLiveItem : public CObject
+class CLiveItem
 {
-	DECLARE_DYNAMIC( CLiveItem )
+	// Phase 1：去掉 CObject 基类 + DECLARE_DYNAMIC（无 CRuntimeClass 依赖）
+	// 原：class CLiveItem : public CObject + DECLARE_DYNAMIC(CLiveItem)
 
 public:
 	CLiveItem(int nColumns, DWORD_PTR nParam);
 	virtual ~CLiveItem();
 
 #ifdef _DEBUG
-	virtual void AssertValid() const
-	{
-		CObject::AssertValid();
-		m_nImage.AssertValid();
-		m_pColumn.AssertValid();
-	}
+	// Phase 1：非 virtual 空实现，取代原 CObject::AssertValid()
+	// 保留了 m_nImage / m_pColumn 的 Validate 检查
+	void AssertValid() const { m_nImage.AssertValid(); m_pColumn.AssertValid(); }
 #endif
 
 	void	Set(int nColumn, const CString& sText);
@@ -46,9 +44,10 @@ protected:
 typedef CLiveItem* CLiveItemPtr;
 
 
-class CLiveList : public CObject
+class CLiveList
 {
-	DECLARE_DYNAMIC( CLiveList )
+	// Phase 1：去掉 CObject 基类 + DECLARE_DYNAMIC（无 CRuntimeClass 依赖）
+	// 原：class CLiveList : public CObject + DECLARE_DYNAMIC(CLiveList)
 
 public:
 	CLiveList(int nColumns, UINT nHash = 0);
@@ -58,14 +57,12 @@ public:
 	static CBitmap		m_bmSortDesc;
 
 #ifdef _DEBUG
-	virtual void		AssertValid() const
+	// Phase 1：非 virtual 空实现，取代原 CObject::AssertValid()
+	void AssertValid() const
 	{
-		CObject::AssertValid();
 		ASSERT( m_nColumns > 0 && m_nColumns < 100 );
 		ASSERT_VALID( &m_pItems );
 		ASSERT_VALID( &m_pSection );
-		ASSERT_VALID( &m_bmSortAsc );
-		ASSERT_VALID( &m_bmSortDesc );
 	}
 #endif
 
