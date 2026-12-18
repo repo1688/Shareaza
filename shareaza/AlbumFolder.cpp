@@ -1098,23 +1098,15 @@ void CAlbumFolder::Clear()
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	// #region debug-point dbg-clear (release-exit-crash)
-	// Bug A（release 退出期 ~CAlbumFolder UAF）未定位，此打点经 E1/E2 实验证实为
-	// 崩溃的唯一抑制因子（在→10/10 稳定，删→5/5 崩溃），保留为临时稳定措施。
-	// 根因定位并修复后可移除。详见 debug-release-exit-crash.md
-	::RazaTrace( _T( "[dbg-clear] enter this=%p folders=%d" ),
-		( void* )this, (int)GetFolderCount() );
-	// #endregion
+	// 防御性断开：避免递归 delete 子文件夹时
+	// 任何路径访问悬空的 m_pSchema / m_pParent
+	m_pSchema = NULL;
+	m_pParent = NULL;
 
 	for ( POSITION pos = GetFolderIterator() ; pos ; )
 	{
 		delete GetNextFolder( pos );
 	}
-
-	// #region debug-point dbg-clear (release-exit-crash)
-	::RazaTrace( _T( "[dbg-clear] subfolders-done this=%p" ),
-		( void* )this );
-	// #endregion
 
 	m_pFolders.RemoveAll();
 	m_pFiles.RemoveAll();
