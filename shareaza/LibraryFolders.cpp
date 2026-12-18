@@ -226,103 +226,10 @@ CLibraryFolder* CLibraryFolders::AddFolder(LPCTSTR pszPath, BOOL bShared)
 }
 
 //////////////////////////////////////////////////////////////////////
-// CLibraryFolders add a shared folder to a List Control
-
-bool CLibraryFolders::AddSharedFolder(CListCtrl& oList)
-{
-	// Store the last path selected
-	static CString strLastPath;
-	if ( strLastPath.IsEmpty() )
-		strLastPath = oList.GetItemText( 0, 0 );
-
-	// Let user select a path to share
-	CString strPath( BrowseForFolder( _T("Select folder to share:"), strLastPath ) );
-	strPath.Trim();
-	strPath.TrimRight( _T("\\") );
-	const int nLength = strPath.GetLength();
-	if ( ! nLength )
-		return false;
-
-	strLastPath = strPath;
-
-	// Check if path is valid
-	if ( ! IsShareable( strPath ) )
-	{
-			return false;
-	}
-
-	// Check if path is already shared
-	bool bForceAdd = false;
-	for ( int nItem = 0 ; nItem < oList.GetItemCount() ; ++nItem )
-	{
-		bool bSubFolder = false;
-		const CString strOld = oList.GetItemText( nItem, 0 );
-		const int nOldLength = strOld.GetLength();
-
-		if ( nLength == nOldLength && strPath.CompareNoCase( strOld ) == 0 )
-		{
-			// Matches exactly
-		}
-		else if ( nLength > nOldLength )
-		{
-			if ( strPath.GetAt( nOldLength ) != _T('\\') ||
-				 strPath.Left( nOldLength ).CompareNoCase( strOld ) != 0 )
-				continue;
-		}
-		else if ( nLength < nOldLength )
-		{
-			bSubFolder = true;
-			if ( strOld.GetAt( nLength ) != _T('\\') ||
-				 strOld.Left( nLength ).CompareNoCase( strPath ) != 0 )
-				continue;
-		}
-		else
-		{
-			continue;
-		}
-
-		if ( bSubFolder )
-		{
-			CString strMessage;
-			strMessage.Format( LoadString( IDS_LIBRARY_SUBFOLDER_IN_LIBRARY ), (LPCTSTR)strPath );
-
-			if ( bForceAdd || AfxMessageBox( strMessage, MB_ICONQUESTION|MB_YESNO ) == IDYES )
-			{
-				// Don't bother asking again- remove all sub-folders
-				bForceAdd = true;
-
-				// Remove the sub-folder
-				oList.DeleteItem( nItem );
-				--nItem;
-			}
-			else
-			{
-				return false;
-			}
-		}
-		else
-		{
-			CString strMessage;
-			strMessage.Format( LoadString( IDS_WIZARD_SHARE_ALREADY ), (LPCTSTR)strOld );
-			AfxMessageBox( strMessage, MB_ICONINFORMATION );
-			return false;
-		}
-	}
-
-	//Add path to shared list
-	oList.InsertItem( LVIF_TEXT|LVIF_IMAGE, oList.GetItemCount(), strPath, 0,
-		0, SHI_FOLDER_OPEN, 0 );
-
-	// Return success
-	return true;
-}
-
-//////////////////////////////////////////////////////////////////////
 // CLibraryFolders remove a root physical folder
 
 BOOL CLibraryFolders::RemoveFolder(CLibraryFolder* pFolder)
 {
-	CWaitCursor pCursor;
 	CQuickLock pLock( Library.m_pSection );
 
 	POSITION pos = m_pFolders.Find( pFolder );

@@ -128,7 +128,7 @@ public:
 	inline void Read(LPVOID pData, int nLength)
 	{
 		// Make sure the requested length doesn't poke beyond the end of the packet
-		if ( m_nPosition + nLength > m_nLength ) AfxThrowUserException();
+		if ( m_nPosition + nLength > m_nLength ) RazaThrowUserException();
 
 		// Copy memory from the packet to the given buffer
 		CopyMemory(
@@ -145,7 +145,7 @@ public:
 	inline BYTE ReadByte()
 	{
 		// Make sure the position isn't at the end or beyond it, where there is no byte to read
-		if ( m_nPosition >= m_nLength ) AfxThrowUserException();
+		if ( m_nPosition >= m_nLength ) RazaThrowUserException();
 
 		// Read one byte, return it, and move our position in this packet beyond it
 		return m_pBuffer[ m_nPosition++ ];
@@ -171,7 +171,7 @@ public:
 	inline BYTE PeekByte()
 	{
 		// Make sure the position isn't at the end or beyond it, where there is no byte to read
-		if ( m_nPosition >= m_nLength ) AfxThrowUserException();
+		if ( m_nPosition >= m_nLength ) RazaThrowUserException();
 
 		// Read one byte, return it, but don't move our position in this packet beyond it
 		return m_pBuffer[ m_nPosition ];
@@ -182,7 +182,7 @@ public:
 	inline WORD ReadShortLE()
 	{
 		// Make sure there are at least 2 bytes of data at our position in the packet
-		if ( m_nPosition + 2 > m_nLength ) AfxThrowUserException();
+		if ( m_nPosition + 2 > m_nLength ) RazaThrowUserException();
 
 		// Read the 2 bytes at the position, and move the position past them
 		WORD nValue = *(WORD*)( m_pBuffer + m_nPosition ); // Look at the pointer as a 2 byte word
@@ -197,7 +197,7 @@ public:
 	inline WORD ReadShortBE()
 	{
 		// Make sure there are at least 2 bytes of data at our position in the packet
-		if ( m_nPosition + 2 > m_nLength ) AfxThrowUserException();
+		if ( m_nPosition + 2 > m_nLength ) RazaThrowUserException();
 
 		// Read the 2 bytes at the position, move the position past them, and return them
 		WORD nValue = *(WORD*)( m_pBuffer + m_nPosition ); // Look at the pointer as a 2 byte word
@@ -212,7 +212,7 @@ public:
 	inline DWORD ReadLongLE()
 	{
 		// Make sure there are at least 4 bytes of data at our position in the packet
-		if ( m_nPosition + 4 > m_nLength ) AfxThrowUserException();
+		if ( m_nPosition + 4 > m_nLength ) RazaThrowUserException();
 
 		// Read the 4 bytes at the position, and move the position past them
 		DWORD nValue = *(DWORD*)( m_pBuffer + m_nPosition ); // Look at the pointer as a 4 byte DWORD
@@ -227,7 +227,7 @@ public:
 	inline DWORD ReadLongBE()
 	{
 		// Make sure there are at least 4 bytes of data at our position in the packet
-		if ( m_nPosition + 4 > m_nLength ) AfxThrowUserException();
+		if ( m_nPosition + 4 > m_nLength ) RazaThrowUserException();
 
 		// Read the 4 bytes at the position, and move the position past them
 		DWORD nValue = *(DWORD*)( m_pBuffer + m_nPosition ); // Look at the pointer as a 4 byte DWORD
@@ -242,7 +242,7 @@ public:
 	inline QWORD ReadInt64()
 	{
 		// Make sure there are at least 8 bytes of data at our position in the packet
-		if ( m_nPosition + 8 > m_nLength ) AfxThrowUserException();
+		if ( m_nPosition + 8 > m_nLength ) RazaThrowUserException();
 
 		// Read the 8 bytes at the position, and move the position past them
 		QWORD nValue = *(QWORD*)( m_pBuffer + m_nPosition ); // Look at the pointer as a 8 byte QWORD
@@ -314,7 +314,7 @@ public:
 	void Write(const Hashes::Hash< Descriptor, StoragePolicy,
 			CheckingPolicy, ValidationPolicy >& oHash)
 	{
-		if ( !oHash.isValid() ) AfxThrowUserException();
+		if ( !oHash.isValid() ) RazaThrowUserException();
 		Write( &oHash[ 0 ], oHash.byteCount );
 	}
 

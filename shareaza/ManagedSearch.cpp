@@ -80,7 +80,7 @@ void CManagedSearch::Serialize(CArchive& ar)
 	else
 	{
 		ar >> nVersion;
-		if ( nVersion < 2 ) AfxThrowUserException();
+		if ( nVersion < 2 ) RazaThrowUserException();
 
 		m_pSearch->Serialize( ar );
 

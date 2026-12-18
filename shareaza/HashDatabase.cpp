@@ -73,7 +73,7 @@ BOOL CHashDatabase::Create()
 			// Wrong Magic
 			m_pFile.Close();
 		}
-		catch ( CException* pException )
+		catch ( CRazaException* pException )
 		{
 			m_pFile.Abort();
 			pException->Delete();
@@ -97,7 +97,7 @@ BOOL CHashDatabase::Create()
 
 			return TRUE;
 		}
-		catch ( CException* pException )
+		catch ( CRazaException* pException )
 		{
 			m_pFile.Abort();
 			pException->Delete();
@@ -123,7 +123,7 @@ void CHashDatabase::Close()
 		{
 			m_pFile.Close();
 		}
-		catch ( CException* pException )
+		catch ( CRazaException* pException )
 		{
 			m_pFile.Abort();
 			pException->Delete();
@@ -252,7 +252,7 @@ BOOL CHashDatabase::Commit()
 		m_pFile.Write( m_pIndex, sizeof(HASHDB_INDEX) * m_nIndex );
 		m_pFile.Flush();
 	}
-	catch ( CException* pException )
+	catch ( CRazaException* pException )
 	{
 		m_pFile.Abort();
 		pException->Delete();
@@ -310,7 +310,7 @@ BOOL CHashDatabase::GetTiger(DWORD nIndex, CTigerTree* pTree)
 			Serialize( ar, pTree );
 			ar.Close();
 		}
-		catch ( CException* pException )
+		catch ( CRazaException* pException )
 		{
 			ar.Abort();
 			m_pFile.Abort();
@@ -318,7 +318,7 @@ BOOL CHashDatabase::GetTiger(DWORD nIndex, CTigerTree* pTree)
 			return FALSE;
 		}
 	}
-	catch ( CException* pException )
+	catch ( CRazaException* pException )
 	{
 		m_pFile.Abort();
 		pException->Delete();
@@ -373,7 +373,7 @@ BOOL CHashDatabase::StoreTiger(DWORD nIndex, CTigerTree* pTree)
 			Serialize( ar, pTree );
 			ar.Close();
 		}
-		catch ( CException* pException )
+		catch ( CRazaException* pException )
 		{
 			ar.Abort();
 			m_pFile.Abort();
@@ -383,7 +383,7 @@ BOOL CHashDatabase::StoreTiger(DWORD nIndex, CTigerTree* pTree)
 
 		m_pFile.Flush();
 	}
-	catch ( CException* pException )
+	catch ( CRazaException* pException )
 	{
 		m_pFile.Abort();
 		pException->Delete();
@@ -425,7 +425,7 @@ BOOL CHashDatabase::GetED2K(DWORD nIndex, CED2K* pSet)
 			Serialize( ar, pSet );
 			ar.Close();
 		}
-		catch ( CException* pException )
+		catch ( CRazaException* pException )
 		{
 			ar.Abort();
 			m_pFile.Abort();
@@ -433,7 +433,7 @@ BOOL CHashDatabase::GetED2K(DWORD nIndex, CED2K* pSet)
 			return FALSE;
 		}
 	}
-	catch ( CException* pException )
+	catch ( CRazaException* pException )
 	{
 		m_pFile.Abort();
 		pException->Delete();
@@ -488,7 +488,7 @@ BOOL CHashDatabase::StoreED2K(DWORD nIndex, CED2K* pSet)
 			Serialize( ar, pSet );
 			ar.Close();
 		}
-		catch ( CException* pException )
+		catch ( CRazaException* pException )
 		{
 			ar.Abort();
 			m_pFile.Abort();
@@ -498,7 +498,7 @@ BOOL CHashDatabase::StoreED2K(DWORD nIndex, CED2K* pSet)
 
 		m_pFile.Flush();
 	}
-	catch ( CException* pException )
+	catch ( CRazaException* pException )
 	{
 		m_pFile.Abort();
 		pException->Delete();

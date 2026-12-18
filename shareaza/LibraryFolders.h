@@ -36,7 +36,6 @@ public:
 	CLibraryFolder*	GetFolderByName(LPCTSTR pszName) const;
 	CLibraryFolder*	AddFolder(LPCTSTR pszPath);
 	CLibraryFolder*	AddFolder(LPCTSTR pszPath, BOOL bShared);
-	bool			AddSharedFolder(CListCtrl& oList);
 	BOOL			RemoveFolder(CLibraryFolder* pFolder);
 	CLibraryFolder*	IsFolderShared(const CString& strPath) const;
 	CLibraryFolder*	IsSubFolderShared(const CString& strPath) const;

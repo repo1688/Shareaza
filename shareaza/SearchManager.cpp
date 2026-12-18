@@ -132,7 +132,7 @@ void CSearchManager::OnRun()
 BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Hashes::Guid& oGUID)
 {
 	if ( ! pPacket->m_bCompound )
-		AfxThrowUserException();
+		RazaThrowUserException();
 
 	SOCKADDR_IN* pAddressIPv4 = pAddress->sa_family == AF_INET ? ( SOCKADDR_IN* ) pAddress: NULL;
 	SOCKADDR_IN6* pAddressIPv6 = pAddress->sa_family == AF_INET6 ? ( SOCKADDR_IN6* ) pAddress: NULL;
@@ -248,7 +248,7 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Ha
 	}
 
 	if ( pPacket->GetRemaining() < 16 )
-		AfxThrowUserException();
+		RazaThrowUserException();
 
 	pPacket->Read( oGUID );
 

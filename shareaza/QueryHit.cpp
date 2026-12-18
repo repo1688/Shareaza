@@ -104,7 +104,7 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int* pnHops)
 		if ( ! nCount )
 		{
 			theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G1] Got hit packet with zero hit counter") );
-			AfxThrowUserException();
+			RazaThrowUserException();
 		}
 		WORD nPort = pPacket->ReadShortLE();
 		DWORD nAddress = pPacket->ReadLongLE();
@@ -115,7 +115,7 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int* pnHops)
 		{
 			CAutoPtr< CQueryHit > pHit( new CQueryHit( PROTOCOL_G1, oQueryID ) );
 			if ( ! pHit )
-				AfxThrowMemoryException();
+				RazaThrowMemoryException();
 
 			pHit->m_pAddress	= (IN_ADDR&)nAddress;
 			pHit->m_nPort		= nPort;
@@ -139,7 +139,7 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int* pnHops)
 			if ( Security.IsVendorBlocked( szVendor ) )
 			{
 				theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G1] Got hit packet from invalid client") );
-				AfxThrowUserException();
+				RazaThrowUserException();
 			}
 			pVendor = VendorCache.Lookup( szVendor );
 			if ( pVendor )
@@ -159,7 +159,7 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int* pnHops)
 		if ( pPacket->GetRemaining() < Hashes::Guid::byteCount + nPublicSize )
 		{
 			theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G1] Got hit packet with invalid size of public data") );
-			AfxThrowUserException();
+			RazaThrowUserException();
 		}
 
 		BYTE nFlags[2] = { 0, 0 };
@@ -199,13 +199,13 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int* pnHops)
 				if ( Hashes::Guid::byteCount > pPacket->GetRemaining() )
 				{
 					theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G1] Got hit packet without GUID") );
-					AfxThrowUserException();
+					RazaThrowUserException();
 				}
 			}
 			else
 			{
 				theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G1] Got hit packet with malformed GGEP (main part)") );
-				AfxThrowUserException();
+				RazaThrowUserException();
 			}
 		}
 
@@ -250,7 +250,7 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int* pnHops)
 			}
 		}
 	}
-	catch ( CException* pException )
+	catch ( CRazaException* pException )
 	{
 		pException->Delete();
 		if ( pXML ) delete pXML;
@@ -330,7 +330,7 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int* pnHops)
 				{
 					CAutoPtr< CQueryHit > pHit( new CQueryHit( PROTOCOL_G2 ) );
 					if ( ! pHit )
-						AfxThrowMemoryException();
+						RazaThrowMemoryException();
 
 					pHit->ReadG2Packet( pPacket, nLength );
 
@@ -480,7 +480,7 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int* pnHops)
 					if ( Security.IsVendorBlocked( strVendor ) )
 					{
 						theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G2] Got hit packet from invalid client") );
-						AfxThrowUserException();
+						RazaThrowUserException();
 					}
 
 					pVendor = VendorCache.Lookup( strVendor );
@@ -560,12 +560,12 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int* pnHops)
 		if ( ! oClientID )
 		{
 			theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G2] Hit Error: Node guid missed") );
-			AfxThrowUserException();
+			RazaThrowUserException();
 		}
 		if ( pPacket->GetRemaining() < 17 )
 		{
 			theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G2] Hit Error: Too short packet (remaining %u bytes)"), pPacket->GetRemaining() );
-			AfxThrowUserException();
+			RazaThrowUserException();
 		}
 
 		BYTE nHops = pPacket->ReadByte() + 1;
@@ -574,7 +574,7 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int* pnHops)
 
 		pPacket->Read( oSearchID );
 	}
-	catch ( CException* pException )
+	catch ( CRazaException* pException )
 	{
 		pException->Delete();
 		if ( pXML ) delete pXML;
@@ -676,7 +676,7 @@ CQueryHit* CQueryHit::FromEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServe
 			if ( pPacket->m_nType == ED2K_S2C_SEARCHRESULTS )
 			{
 				if ( pPacket->GetRemaining() < 4 )
-					AfxThrowUserException();
+					RazaThrowUserException();
 				nCount = pPacket->ReadLongLE();
 			}
 
@@ -684,7 +684,7 @@ CQueryHit* CQueryHit::FromEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServe
 			{
 				CAutoPtr< CQueryHit >pHit( new CQueryHit( PROTOCOL_ED2K, oSearchID ) );
 				if ( ! pHit )
-					AfxThrowMemoryException();
+					RazaThrowMemoryException();
 
 				pHit->m_bBrowseHost = TRUE;
 				pHit->m_pVendor = VendorCache.Lookup( _T("ED2K") );
@@ -710,7 +710,7 @@ CQueryHit* CQueryHit::FromEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServe
 					pPacket->m_nType == ED2K_S2CG_FOUNDSOURCES )
 		{
 			if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount + 1 )
-				AfxThrowUserException();
+				RazaThrowUserException();
 			pPacket->Read( oHash );
 
 			BYTE nCount = pPacket->ReadByte();
@@ -719,7 +719,7 @@ CQueryHit* CQueryHit::FromEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServe
 			{
 				CAutoPtr< CQueryHit >pHit( new CQueryHit( PROTOCOL_ED2K, oSearchID ) );
 				if ( ! pHit )
-					AfxThrowMemoryException();
+					RazaThrowMemoryException();
 
 				pHit->m_bBrowseHost = TRUE;
 				pHit->m_oED2K = oHash;
@@ -737,7 +737,7 @@ CQueryHit* CQueryHit::FromEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServe
 			}
 		}
 	}
-	catch ( CException* pException )
+	catch ( CRazaException* pException )
 	{
 		pException->Delete();
 		if ( pFirstHit ) pFirstHit->Delete();
@@ -1236,7 +1236,7 @@ void CQueryHit::ReadGGEP(CG1Packet* pPacket)
 	{
 		// Fatal error
 		theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G1] Got hit packet with malformed GGEP") );
-		AfxThrowUserException();
+		RazaThrowUserException();
 	}
 }
 
@@ -1287,7 +1287,7 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, DWORD nLength)
 				if ( strURN.GetLength() == (int)nPacket )
 				{
 					theApp.Message( MSG_DEBUG, _T("[G2] Hit Error: Got malformed URN (%s)"), (LPCTSTR)strURN );
-					AfxThrowUserException();
+					RazaThrowUserException();
 				}
 				nPacket -= strURN.GetLength() + 1;
 				if ( nPacket >= 20 && strURN == _T("sha1") )
@@ -1326,7 +1326,7 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, DWORD nLength)
 				else
 				{
 					theApp.Message( MSG_DEBUG, _T("[G2] Hit Error: Got unknown URN (%s)"), (LPCTSTR)strURN );
-					AfxThrowUserException();
+					RazaThrowUserException();
 				}
 			}
 			break;
@@ -1356,7 +1356,7 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, DWORD nLength)
 			else
 			{
 				theApp.Message( MSG_DEBUG, _T("[G2] Hit Error: Got invalid descriptive name") );
-				AfxThrowUserException();
+				RazaThrowUserException();
 			}
 			break;
 
@@ -1367,7 +1367,7 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, DWORD nLength)
 				if ( strXML.GetLength() != (int)nPacket )
 				{
 					theApp.Message( MSG_DEBUG, _T("[G2] Hit Error: Got too short metadata (%s)"), (LPCTSTR)strXML );
-					AfxThrowUserException();
+					RazaThrowUserException();
 				}
 				if ( m_pXML )
 				{
@@ -1385,7 +1385,7 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, DWORD nLength)
 				else
 				{
 					theApp.Message( MSG_DEBUG, _T("[G2] Hit Error: Got invalid metadata (%s)"), (LPCTSTR)strXML );
-					AfxThrowUserException();
+					RazaThrowUserException();
 				}
 			}
 			else
@@ -1451,7 +1451,7 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, DWORD nLength)
 				if ( strXML.GetLength() != (int)nPacket )
 				{
 					theApp.Message( MSG_DEBUG, _T("[G2] Hit Error: Got too short comment (%s)"), (LPCTSTR)strXML );
-					AfxThrowUserException();
+					RazaThrowUserException();
 				}
 				if ( CXMLElement* pComment = CXMLElement::FromString( strXML ) )
 				{
@@ -1465,7 +1465,7 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, DWORD nLength)
 				else
 				{
 					theApp.Message( MSG_DEBUG, _T("[G2] Hit Error: Got invalid comment (%s)"), (LPCTSTR)strXML );
-					AfxThrowUserException();
+					RazaThrowUserException();
 				}
 			}
 			break;
@@ -1488,7 +1488,7 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, DWORD nLength)
 	}
 
 	if ( ! HasHash() )
-		AfxThrowUserException();
+		RazaThrowUserException();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1509,11 +1509,11 @@ void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServer, BOO
 	while ( nTags-- > 0 )
 	{
 		if ( pPacket->GetRemaining() < 1 )
-			AfxThrowUserException();
+			RazaThrowUserException();
 
 		CEDTag pTag;
 		if ( ! pTag.Read( pPacket, bUnicode ) )
-			AfxThrowUserException();
+			RazaThrowUserException();
 
 		if ( pTag.m_nKey == ED2K_FT_FILENAME )
 		{
@@ -1714,7 +1714,7 @@ void CQueryHit::ReadEDAddress(CEDPacket* pPacket, const SOCKADDR_IN* pServer)
 {
 	DWORD nAddress = m_pAddress.S_un.S_addr = pPacket->ReadLongLE();
 	if ( ! CEDPacket::IsLowID( nAddress ) && Security.IsDenied( (IN_ADDR*)&nAddress ) )
-		AfxThrowUserException();
+		RazaThrowUserException();
 
 	m_nPort = pPacket->ReadShortLE();
 
@@ -1930,7 +1930,7 @@ void CQueryHit::Serialize(CArchive& ar, int nVersion /* MATCHLIST_SER_VERSION */
 	if ( ar.IsStoring() )
 	{
 		ASSERT( m_pVendor );
-		if (m_pVendor == NULL) AfxThrowUserException();
+		if (m_pVendor == NULL) RazaThrowUserException();
 
 		ar.Write( &m_oSearchID[ 0 ], Hashes::Guid::byteCount );
 

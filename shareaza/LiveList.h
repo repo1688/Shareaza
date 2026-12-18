@@ -1,5 +1,9 @@
 #pragma once
 
+// MFC 移除阶段 6：CLiveList / CLiveItem 的界面成员（CListCtrl 绑定、拖放图像、
+// 排序回调）已删除——本工程已无界面，仅保留数据模型与 SortProc 比较函数
+// （MatchObjects 与 CSecureRule/CSecurity 使用）。
+
 class CLiveItem;
 class CLiveList;
 
@@ -28,10 +32,6 @@ public:
 	void	SetMaskOverlay(UINT nMaskOverlay);
 	void	Format(int nColumn, LPCTSTR pszFormat, ...);
 
-	int		Add(CListCtrl* pCtrl, int nItem, int nColumns);
-	BOOL	Update(CListCtrl* pCtrl, int nItem, int nColumns);
-	BOOL	SetImage(CListCtrl* pCtrl, LPARAM nParam, int nColumn, int nImageIndex);
-
 protected:
 	DWORD_PTR	m_nParam;
 	bool		m_bModified;	// Is data modified?
@@ -58,9 +58,6 @@ public:
 	CLiveList(int nColumns, UINT nHash = 0);
 	virtual ~CLiveList();
 
-	static CBitmap		m_bmSortAsc;
-	static CBitmap		m_bmSortDesc;
-
 #ifdef _DEBUG
 	// Phase 1：非 virtual 空实现，取代原 CObject::AssertValid()
 	void AssertValid() const
@@ -74,18 +71,10 @@ public:
 
 	CLiveItem*			Add(DWORD_PTR nParam);
 	CLiveItem*			Add(LPVOID pParam);
-	void				Apply(CListCtrl* pCtrl, BOOL bSort = FALSE);
 
 // Sort Helpers
-	static void			Sort(CListCtrl* pCtrl, int nColumn = -1, BOOL bGraphic = TRUE);
-	static int CALLBACK	SortCallback(LPARAM lParam1, LPARAM lParam2, LPARAM lParamSort);
-	static bool			Less(const CLiveItemPtr& _Left, const CLiveItemPtr& _Right, int nSortColumn);
 	static int			SortProc(LPCTSTR sA, LPCTSTR sB, BOOL bNumeric = FALSE);
 	static inline BOOL	IsNumber(LPCTSTR pszString);
-
-// Drag Helpers
-	static HBITMAP		CreateDragImage(CListCtrl* pList, const CPoint& ptMouse, CPoint& ptMiddle);
-	static CImageList*	CreateDragImage(CListCtrl* pList, const CPoint& ptMouse);
 
 protected:
 	// Phase 3: CMap<DWORD_PTR,DWORD_PTR&,CLiveItem*,CLiveItem*&> → std::unordered_map
@@ -97,43 +86,3 @@ protected:
 
 	void				Clear();
 };
-
-
-#ifndef CDRF_NOTIFYSUBITEMDRAW
-
-#define LVS_EX_DOUBLEBUFFER 	0x00010000
-#define LVS_EX_NOHSCROLL        0x10000000
-#define LVS_EX_FLATSB			0x00000100
-#define LVS_EX_REGIONAL			0x00000200
-#define LVS_EX_INFOTIP			0x00000400
-#define LVS_EX_LABELTIP			0x00004000
-#define LVS_EX_UNDERLINEHOT		0x00000800
-#define LVS_EX_UNDERLINECOLD	0x00001000
-#define LVS_EX_MULTIWORKAREAS	0x00002000
-
-#define CDRF_NOTIFYSUBITEMDRAW  0x00000020
-#define CDDS_SUBITEM            0x00020000
-
-#define LVM_GETSUBITEMRECT      (LVM_FIRST + 56)
-#define ListView_GetSubItemRect(hwnd, iItem, iSubItem, code, prc) \
-        (BOOL)SNDMSG((hwnd), LVM_GETSUBITEMRECT, (WPARAM)(int)(iItem), \
-                ((prc) ? ((((LPRECT)(prc))->top = iSubItem), (((LPRECT)(prc))->left = code), (LPARAM)(prc)) : (LPARAM)(LPRECT)NULL))
-
-/*
-typedef struct tagLVHITTESTINFOEX
-{
-    POINT pt;
-    UINT flags;
-    int iItem;
-    int iSubItem;
-} LVHITTESTINFOEX, FAR* LPLVHITTESTINFOEX;
-
-#define LVM_SUBITEMHITTEST      (LVM_FIRST + 57)
-#define ListView_SubItemHitTest(hwnd, plvhti) \
-        (int)SNDMSG((hwnd), LVM_SUBITEMHITTEST, 0, (LPARAM)(LPLVHITTESTINFOEX)(plvhti))
-*/
-
-#endif
-
-
-

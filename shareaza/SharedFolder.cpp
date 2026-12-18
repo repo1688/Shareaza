@@ -362,7 +362,7 @@ void CLibraryFolder::Serialize(CArchive& ar, int nVersion)
 		{
 			CAutoPtr< CLibraryFile > pFile( new CLibraryFile( this ) );
 			if ( ! pFile )
-				AfxThrowMemoryException();
+				RazaThrowMemoryException();
 
 			pFile->Serialize( ar, nVersion );
 

@@ -426,7 +426,7 @@ BOOL CUploadQueues::Load()
 
 				ar.Close();
 			}
-			catch ( CException* pException )
+			catch ( CRazaException* pException )
 			{
 				ar.Abort();
 				pFile.Abort();
@@ -435,7 +435,7 @@ BOOL CUploadQueues::Load()
 			}
 			pFile.Close();
 		}
-		catch ( CException* pException )
+		catch ( CRazaException* pException )
 		{
 			pFile.Abort();
 			pException->Delete();
@@ -476,7 +476,7 @@ BOOL CUploadQueues::Save()
 
 			ar.Close();
 		}
-		catch ( CException* pException )
+		catch ( CRazaException* pException )
 		{
 			ar.Abort();
 			pFile.Abort();
@@ -487,7 +487,7 @@ BOOL CUploadQueues::Save()
 		}
 		pFile.Close();
 	}
-	catch ( CException* pException )
+	catch ( CRazaException* pException )
 	{
 		pFile.Abort();
 		pException->Delete();
@@ -531,7 +531,7 @@ void CUploadQueues::Serialize(CArchive& ar)
 		Clear();
 
 		ar >> nVersion;
-		if ( nVersion < 2 ) AfxThrowUserException();
+		if ( nVersion < 2 ) RazaThrowUserException();
 
 		for ( DWORD_PTR nCount = ar.ReadCount() ; nCount > 0 ; nCount-- )
 		{

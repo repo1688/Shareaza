@@ -141,7 +141,7 @@ BOOL CResultFilters::Load()
 
 			ar.Close();
 		}
-		catch ( CException* pException )
+		catch ( CRazaException* pException )
 		{
 			ar.Abort();
 			pFile.Abort();
@@ -151,7 +151,7 @@ BOOL CResultFilters::Load()
 		}
 		pFile.Close();
 	}
-	catch ( CException* pException )
+	catch ( CRazaException* pException )
 	{
 		pFile.Abort();
 		pException->Delete();
@@ -192,7 +192,7 @@ BOOL CResultFilters::Save()
 
 			ar.Close();
 		}
-		catch ( CException* pException )
+		catch ( CRazaException* pException )
 		{
 			ar.Abort();
 			pFile.Abort();
@@ -202,7 +202,7 @@ BOOL CResultFilters::Save()
 		}
 		pFile.Close();
 	}
-	catch ( CException* pException )
+	catch ( CRazaException* pException )
 	{
 		pFile.Abort();
 		pException->Delete();

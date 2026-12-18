@@ -83,10 +83,8 @@ void Split(const CString& strSource, TCHAR cDelimiter, std::vector<CString>& pAd
 // StartsWith("hello world", "hello") is true
 BOOL StartsWith(const CString& sInput, LPCTSTR pszText, size_t nLen);
 
-#ifdef __AFX_H__
 // Load all text from file (Unicode-compatible)
 CString LoadFile(LPCTSTR pszPath);
-#endif // __AFX_H__
 
 // Replaces a substring with another (case-insensitive)
 BOOL ReplaceNoCase(CString& sInStr, LPCTSTR pszOldStr, LPCTSTR pszNewStr);

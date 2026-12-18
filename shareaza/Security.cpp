@@ -848,7 +848,7 @@ BOOL CSecurity::Load()
 
 				ar.Close();
 			}
-			catch ( CException* pException )
+			catch ( CRazaException* pException )
 			{
 				ar.Abort();
 				pFile.Abort();
@@ -858,7 +858,7 @@ BOOL CSecurity::Load()
 			}
 			pFile.Close();
 		}
-		catch ( CException* pException )
+		catch ( CRazaException* pException )
 		{
 			pFile.Abort();
 			pException->Delete();
@@ -899,7 +899,7 @@ BOOL CSecurity::Save()
 
 			ar.Close();
 		}
-		catch ( CException* pException )
+		catch ( CRazaException* pException )
 		{
 			ar.Abort();
 			pFile.Abort();
@@ -910,7 +910,7 @@ BOOL CSecurity::Save()
 		}
 		pFile.Close();
 	}
-	catch ( CException* pException )
+	catch ( CRazaException* pException )
 	{
 		pFile.Abort();
 		pException->Delete();
@@ -1373,7 +1373,7 @@ void CAdultFilter::Load()
 			CBuffer pBuffer;
 			DWORD nLen = (DWORD)pFile.GetLength();
 			if ( !pBuffer.EnsureBuffer( nLen ) )
-				AfxThrowUserException();
+				RazaThrowUserException();
 
 			pBuffer.m_nLength = (DWORD)pFile.GetLength();
 			pFile.Read( pBuffer.m_pBuffer, pBuffer.m_nLength );
@@ -1389,7 +1389,7 @@ void CAdultFilter::Load()
 			if ( strChildWords.GetLength() && strChildWords.GetAt( 0 ) == '#' )
 				strChildWords.Empty();
 		}
-		catch ( CException* pException )
+		catch ( CRazaException* pException )
 		{
 			if (pFile.m_hFile != CFile::hFileNull) pFile.Close(); //Check if file is still open, if yes close
 			pException->Delete();

@@ -65,7 +65,7 @@ BOOL CHostCache::Load()
 
 				ar.Close();
 			}
-			catch ( CException* pException )
+			catch ( CRazaException* pException )
 			{
 				ar.Abort();
 				pFile.Abort();
@@ -74,7 +74,7 @@ BOOL CHostCache::Load()
 			}
 			pFile.Close();
 		}
-		catch ( CException* pException )
+		catch ( CRazaException* pException )
 		{
 			pFile.Abort();
 			pException->Delete();
@@ -118,7 +118,7 @@ BOOL CHostCache::Save()
 
 			ar.Close();
 		}
-		catch ( CException* pException )
+		catch ( CRazaException* pException )
 		{
 			ar.Abort();
 			pFile.Abort();
@@ -129,7 +129,7 @@ BOOL CHostCache::Save()
 		}
 		pFile.Close();
 	}
-	catch ( CException* pException )
+	catch ( CRazaException* pException )
 	{
 		pFile.Abort();
 		pException->Delete();
@@ -1000,17 +1000,23 @@ int CHostCache::Import(LPCTSTR pszFile, BOOL bFreshOnly)
 
 	theApp.Message( MSG_DEBUG, _T( "Looking for: %s" ), pszFile );
 
-	CFileFind ff;
-	BOOL res = ff.FindFile( pszFile );
-	while ( res )
+	// 原 CFileFind 枚举 → Win32 FindFirstFile（MFC 移除阶段 6）。
+	WIN32_FIND_DATA wfd;
+	HANDLE hFind = ::FindFirstFile( pszFile, &wfd );
+	if ( hFind != INVALID_HANDLE_VALUE )
 	{
-		res = ff.FindNextFile();
+		CString strDir( pszFile );
+		int nSlash = strDir.ReverseFind( _T('\\') );
+		if ( nSlash < 0 ) nSlash = strDir.ReverseFind( _T('/') );
+		strDir = ( nSlash >= 0 ) ? strDir.Left( nSlash + 1 ) : CString();
 
-		if ( ff.IsDirectory() )
-			continue;
+		do
+		{
+			if ( wfd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY )
+				continue;
 
-		const CString strPath = ff.GetFilePath();
-		LPCTSTR szExt = PathFindExtension( strPath );
+			const CString strPath = strDir + wfd.cFileName;
+			LPCTSTR szExt = PathFindExtension( strPath );
 
 		// Ignore too old file
 		if ( bFreshOnly && ! IsFileNewerThan( strPath, 90ull * 24 * 60 * 60 * 1000 ) ) // 90 days
@@ -1044,6 +1050,9 @@ int CHostCache::Import(LPCTSTR pszFile, BOOL bFreshOnly)
 
 			nImported = ImportNodes( &pFile );
 		}
+		}
+		while ( ::FindNextFile( hFind, &wfd ) );
+		::FindClose( hFind );
 	}
 
 	if ( nImported )

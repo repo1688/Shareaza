@@ -802,7 +802,7 @@ void CLibraryMaps::Serialize2(CArchive& ar, int nVersion)
 		{
 			CAutoPtr< CLibraryFile > pFile( new CLibraryFile( NULL ) );
 			if ( ! pFile )
-				AfxThrowMemoryException();
+				RazaThrowMemoryException();
 
 			pFile->Serialize( ar, nVersion );
 

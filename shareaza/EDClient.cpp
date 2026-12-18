@@ -506,7 +506,7 @@ BOOL CEDClient::OnRead()
 		{
 			bSuccess = OnPacket( pPacket );
 		}
-		catch ( CException* pException )
+		catch ( CRazaException* pException )
 		{
 			pException->Delete();
 			if ( ! m_oGUID ) bSuccess = FALSE;

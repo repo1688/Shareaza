@@ -284,7 +284,7 @@ BOOL CBTClient::OnRead()
 			{
 				bSuccess = OnPacket( pPacket );
 			}
-			catch ( CException* pException )
+			catch ( CRazaException* pException )
 			{
 				pException->Delete();
 				if ( ! m_bOnline )

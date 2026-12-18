@@ -314,7 +314,7 @@ void CBTInfo::Serialize(CArchive& ar)
 	{
 		ar >> nVersion;
 		if ( nVersion < 1 )
-			AfxThrowUserException();
+			RazaThrowUserException();
 
 		SerializeIn( ar, m_oBTH, nVersion );
 		if ( !m_oBTH )
@@ -367,7 +367,7 @@ void CBTInfo::Serialize(CArchive& ar)
 			CAutoPtr< CBTFile >pBTFile( new CBTFile( this ) );
 			if ( ! pBTFile )
 				// Out Of Memory
-				AfxThrowUserException();
+				RazaThrowUserException();
 
 			pBTFile->Serialize( ar, nVersion );
 

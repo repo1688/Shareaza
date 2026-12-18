@@ -199,7 +199,7 @@ BOOL CG2Packet::ReadPacket(G2_PACKET& nType, DWORD& nLength, BOOL* pbCompound)
 	BYTE nTypeLen	= ( nInput & 0x38 ) >> 3;
 	BYTE nFlags		= ( nInput & 0x07 );
 
-	if ( GetRemaining() < nTypeLen + nLenLen + 1u ) AfxThrowUserException();
+	if ( GetRemaining() < nTypeLen + nLenLen + 1u ) RazaThrowUserException();
 
 	if ( m_bBigEndian )
 	{
@@ -215,7 +215,7 @@ BOOL CG2Packet::ReadPacket(G2_PACKET& nType, DWORD& nLength, BOOL* pbCompound)
 		Read( &nLength, nLenLen );
 	}
 
-	if ( GetRemaining() < nLength + nTypeLen + 1u ) AfxThrowUserException();
+	if ( GetRemaining() < nLength + nTypeLen + 1u ) RazaThrowUserException();
 
 	nType = G2_PACKET_NULL;
 	Read( &nType, nTypeLen + 1 );
@@ -260,7 +260,7 @@ BOOL CG2Packet::SkipCompound(DWORD& nLength, DWORD nRemaining)
 		BYTE nTypeLen	= ( nInput & 0x38 ) >> 3;
 //		BYTE nFlags		= ( nInput & 0x07 );
 
-		if ( m_nPosition + nTypeLen + nLenLen + 1 > nEnd ) AfxThrowUserException();
+		if ( m_nPosition + nTypeLen + nLenLen + 1 > nEnd ) RazaThrowUserException();
 
 		DWORD nPacket = 0;
 
@@ -277,13 +277,13 @@ BOOL CG2Packet::SkipCompound(DWORD& nLength, DWORD nRemaining)
 			Read( &nPacket, nLenLen );
 		}
 
-		if ( m_nPosition + nTypeLen + 1 + nPacket > nEnd ) AfxThrowUserException();
+		if ( m_nPosition + nTypeLen + 1 + nPacket > nEnd ) RazaThrowUserException();
 
 		m_nPosition += nPacket + nTypeLen + 1;
 	}
 
 	nEnd = m_nPosition - nStart;
-	if ( nEnd > nLength ) AfxThrowUserException();
+	if ( nEnd > nLength ) RazaThrowUserException();
 	nLength -= nEnd;
 
 	return nRemaining ? nLength >= nRemaining : TRUE;
@@ -509,7 +509,7 @@ CString CG2Packet::ToASCII() const
 	{
 		sASCII = const_cast< CG2Packet* >( this )->Dump( m_nLength );
 	}
-	catch ( CException* pException )
+	catch ( CRazaException* pException )
 	{
 		pException->Delete();
 	}

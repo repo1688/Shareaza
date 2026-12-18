@@ -969,7 +969,7 @@ BOOL CDatagrams::OnDatagram(const SOCKADDR_IN* pHost, const BYTE* pBuffer, DWORD
 
 					bHandled = pPacket->OnPacket( pHost );
 				}
-				catch ( CException* pException )
+				catch ( CRazaException* pException )
 				{
 					pException->Delete();
 					DEBUG_ONLY( pPacket->Debug( _T("Malformed packet.") ) );
@@ -1024,7 +1024,7 @@ BOOL CDatagrams::OnDatagram(const SOCKADDR_IN* pHost, const BYTE* pBuffer, DWORD
 
 					bHandled = pPacket->OnPacket( pHost );
 				}
-				catch ( CException* pException )
+				catch ( CRazaException* pException )
 				{
 					pException->Delete();
 					DEBUG_ONLY( pPacket->Debug( _T("Malformed packet.") ) );
@@ -1262,7 +1262,7 @@ BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pHeade
 
 						pPacket->OnPacket( pHost );
 					}
-					catch ( CException* pException )
+					catch ( CRazaException* pException )
 					{
 						pException->Delete();
 						DEBUG_ONLY( pPacket->Debug( _T("Malformed packet.") ) );
@@ -1308,7 +1308,7 @@ BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pHeade
 
 				pPacket->OnPacket( pHost );
 			}
-			catch ( CException* pException )
+			catch ( CRazaException* pException )
 			{
 				pException->Delete();
 				DEBUG_ONLY( pPacket->Debug( _T("Malformed packet.") ) );
@@ -1403,7 +1403,7 @@ BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN6* pHost, const SGP_HEADER* pHead
 
 						pPacket->OnPacket( pHost );
 					}
-					catch ( CException* pException )
+					catch ( CRazaException* pException )
 					{
 						pException->Delete();
 						DEBUG_ONLY( pPacket->Debug( _T("Malformed packet.") ) );
@@ -1449,7 +1449,7 @@ BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN6* pHost, const SGP_HEADER* pHead
 
 				pPacket->OnPacket( pHost );
 			}
-			catch ( CException* pException )
+			catch ( CRazaException* pException )
 			{
 				pException->Delete();
 				DEBUG_ONLY( pPacket->Debug( _T("Malformed packet.") ) );

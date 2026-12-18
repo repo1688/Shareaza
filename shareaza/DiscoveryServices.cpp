@@ -424,7 +424,7 @@ BOOL CDiscoveryServices::Load()
 
 				ar.Close();
 			}
-			catch ( CException* pException )
+			catch ( CRazaException* pException )
 			{
 				ar.Abort();
 				pFile.Abort();
@@ -433,7 +433,7 @@ BOOL CDiscoveryServices::Load()
 			}
 			pFile.Close();
 		}
-		catch ( CException* pException )
+		catch ( CRazaException* pException )
 		{
 			pFile.Abort();
 			pException->Delete();
@@ -477,7 +477,7 @@ BOOL CDiscoveryServices::Save()
 
 			ar.Close();
 		}
-		catch ( CException* pException )
+		catch ( CRazaException* pException )
 		{
 			ar.Abort();
 			pFile.Abort();
@@ -488,7 +488,7 @@ BOOL CDiscoveryServices::Save()
 		}
 		pFile.Close();
 	}
-	catch ( CException* pException )
+	catch ( CRazaException* pException )
 	{
 		pFile.Abort();
 		pException->Delete();
@@ -544,7 +544,7 @@ void CDiscoveryServices::Serialize(CArchive& ar)
 				pService->Serialize( ar, nVersion );
 				m_pList.push_back( pService.release() );
 			}
-			catch ( CException* pException )
+			catch ( CRazaException* pException )
 			{
 				pException->Delete();
 			}
@@ -667,7 +667,7 @@ void CDiscoveryServices::AddDefaults()
 
 			theApp.Message( MSG_DEBUG, _T( "[DiscoveryServices] Loaded %d services." ), nCount );
 		}
-		catch ( CException* pException )
+		catch ( CRazaException* pException )
 		{
 			pFile.Abort();
 			pException->Delete();

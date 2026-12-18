@@ -1490,7 +1490,7 @@ BOOL CShareazaURL::RegisterShellType(LPCTSTR pszRoot, LPCTSTR pszProtocol, LPCTS
 									 LPCTSTR pszType, LPCTSTR pszApplication, LPCTSTR pszTopic,
 									 UINT nIDIcon, BOOL bOverwrite)
 {
-	HKEY hRootKey = AfxGetPerUserRegistration() ? HKEY_CURRENT_USER : HKEY_LOCAL_MACHINE;
+	HKEY hRootKey = RazaGetPerUserRegistration() ? HKEY_CURRENT_USER : HKEY_LOCAL_MACHINE;
 	LPCTSTR szRootKey = _T("Software\\Classes");
 
 	HKEY hKey, hSub1, hSub2, hSub3, hSub4;
@@ -1653,7 +1653,7 @@ BOOL CShareazaURL::RegisterShellType(LPCTSTR pszRoot, LPCTSTR pszProtocol, LPCTS
 
 BOOL CShareazaURL::UnregisterShellType(LPCTSTR pszRoot)
 {
-	HKEY hRootKey = AfxGetPerUserRegistration() ? HKEY_CURRENT_USER : HKEY_LOCAL_MACHINE;
+	HKEY hRootKey = RazaGetPerUserRegistration() ? HKEY_CURRENT_USER : HKEY_LOCAL_MACHINE;
 	LPCTSTR szRootKey = _T("Software\\Classes");
 
 	CString strSubKey = szRootKey, strOldKey;

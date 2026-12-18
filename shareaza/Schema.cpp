@@ -867,38 +867,6 @@ BOOL CSchemaColumns::SaveColumns(CSchemaPtr pSchema, CSchemaMemberList* pColumns
 	return TRUE;
 }
 
-CMenu* CSchemaColumns::BuildColumnMenu(CSchemaPtr pSchema, CSchemaMemberList* pColumns)
-{
-	if ( ! pSchema ) return NULL;
-
-	CMenu* pMenu = new CMenu();
-
-	pMenu->CreatePopupMenu();
-
-	UINT nID = ID_SCHEMA_MENU_MIN;
-
-	for ( POSITION pos = pSchema->GetMemberIterator() ; pos ; nID++ )
-	{
-		CSchemaMemberPtr pMember = pSchema->GetNextMember( pos );
-
-		if ( !pMember->m_bHidden )
-		{
-			UINT nFlags = MF_STRING;
-
-			if ( nID > ID_SCHEMA_MENU_MIN && ( ( nID - ID_SCHEMA_MENU_MIN ) % 16 ) == 0 )
-				nFlags |= MF_MENUBREAK;
-			if ( pColumns && pColumns->Find( pMember ) != NULL )
-				nFlags |= MF_CHECKED;
-
-			pMenu->AppendMenu( nFlags, nID, pMember->m_sTitle );
-		}
-		else
-			nID--;
-	}
-
-	return pMenu;
-}
-
 BOOL CSchemaColumns::ToggleColumnHelper(CSchemaPtr pSchema, CSchemaMemberList* pSource, CSchemaMemberList* pTarget, UINT nToggleID, BOOL bSave)
 {
 	if ( ! pSchema ) return FALSE;

@@ -718,7 +718,7 @@ CQuerySearchPtr CQuerySearch::FromPacket(CPacket* pPacket, const SOCKADDR* pEndp
 				return pSearch;
 		}
 	}
-	catch ( CException* pException )
+	catch ( CRazaException* pException )
 	{
 		pException->Delete();
 	}
@@ -1982,7 +1982,7 @@ void CQuerySearch::Serialize(CArchive& ar)
 	else
 	{
 		ar >> nVersion;
-		if ( nVersion < 4 ) AfxThrowUserException();
+		if ( nVersion < 4 ) RazaThrowUserException();
 
 		ReadArchive( ar, &m_oGUID[ 0 ], Hashes::Guid::byteCount );
 

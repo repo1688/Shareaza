@@ -651,15 +651,23 @@ void CSettings::Load()
 		CString strInstaller = CRegistry::GetString( _T(""), _T("Installer") );
 		if ( PathFileExists( strInstaller ) )
 		{
-			// Delete old Shareaza installers
-			CFileFind ff;
-			BOOL res = ff.FindFile( Downloads.CompletePath + _T("\\") MOD_CLIENT_NAME_T _T("_*.exe") );
-			while ( res )
+			// Delete old Shareaza installers（原 CFileFind 枚举 → Win32 FindFirstFile）
+			CString strPattern = Downloads.CompletePath + _T("\\") MOD_CLIENT_NAME_T _T("_*.exe");
+			WIN32_FIND_DATA wfd;
+			HANDLE hFind = ::FindFirstFile( strPattern, &wfd );
+			if ( hFind != INVALID_HANDLE_VALUE )
 			{
-				res = ff.FindNextFile();
-				CString strPath = ff.GetFilePath();
-				if ( strPath.CompareNoCase( strInstaller ) != 0 )	// Keep ourself
-					DeleteFile( strPath );
+				do
+				{
+					if ( ! ( wfd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY ) )
+					{
+						CString strPath = Downloads.CompletePath + _T("\\") + wfd.cFileName;
+						if ( strPath.CompareNoCase( strInstaller ) != 0 )	// Keep ourself
+							DeleteFile( strPath );
+					}
+				}
+				while ( ::FindNextFile( hFind, &wfd ) );
+				::FindClose( hFind );
 			}
 
 			CString strNewPath = Downloads.CompletePath + _T("\\") + PathFindFileName( strInstaller );
@@ -705,7 +713,7 @@ void CSettings::Load()
 	{
 		CString strMessage;
 		LoadString( strMessage, IDS_SETTINGS_FILEPATH_NOT_SAME );
-		AfxMessageBox( strMessage, MB_ICONEXCLAMATION );
+		MsgBox( strMessage, MB_ICONEXCLAMATION );
 		// Downloads.IncompletePath = General.Path + _T("\\Incomplete");
 	}
 
@@ -1195,83 +1203,6 @@ void CSettings::OnChangeConnectionSpeed()
 }
 
 //////////////////////////////////////////////////////////////////////
-// CSettings list header persistance
-
-BOOL CSettings::LoadList(LPCTSTR pszName, CListCtrl* pCtrl, int nSort)
-{
-	LV_COLUMN pColumn;
-
-	pColumn.mask = LVCF_FMT;
-	int nColumns = 0;
-	for ( ; pCtrl->GetColumn( nColumns, &pColumn ) ; nColumns++ );
-
-	CString strOrdering, strWidths, strItem;
-	BOOL bSuccess = FALSE;
-
-	strItem.Format( _T("%s.Ordering"), pszName );
-	strOrdering = CRegistry::GetString( _T("ListStates"), strItem );
-	strItem.Format( _T("%s.Widths"), pszName );
-	strWidths = CRegistry::GetString( _T("ListStates"), strItem );
-	strItem.Format( _T("%s.Sort"), pszName );
-	nSort = CRegistry::GetInt( _T("ListStates"), strItem, nSort );
-
-	if ( strOrdering.GetLength() == nColumns * 2 &&
-		 strWidths.GetLength() == nColumns * 4 )
-	{
-		UINT* pOrdering = new UINT[ nColumns ];
-
-		for ( int nColumn = 0 ; nColumn < nColumns ; nColumn++ )
-		{
-			_stscanf( strWidths.Mid( nColumn * 4, 4 ), _T("%x"), &pOrdering[ nColumn ] );
-			pCtrl->SetColumnWidth( nColumn, pOrdering[ nColumn ] );
-			_stscanf( strOrdering.Mid( nColumn * 2, 2 ), _T("%x"), &pOrdering[ nColumn ] );
-		}
-
-		pCtrl->SendMessage( LVM_SETCOLUMNORDERARRAY, nColumns, (LPARAM)pOrdering );
-		delete [] pOrdering;
-		bSuccess = TRUE;
-	}
-
-	SetWindowLongPtr( pCtrl->GetSafeHwnd(), GWLP_USERDATA, nSort );
-
-	return bSuccess;
-}
-
-void CSettings::SaveList(LPCTSTR pszName, CListCtrl* pCtrl)
-{
-	LV_COLUMN pColumn;
-
-	pColumn.mask = LVCF_FMT;
-	int nColumns = 0;
-	for ( ; pCtrl->GetColumn( nColumns, &pColumn ) ; nColumns++ );
-
-	UINT* pOrdering = new UINT[ nColumns ];
-	ZeroMemory( pOrdering, nColumns * sizeof(UINT) );
-	pCtrl->SendMessage( LVM_GETCOLUMNORDERARRAY, nColumns, (LPARAM)pOrdering );
-
-	CString strOrdering, strWidths, strItem;
-
-	for ( int nColumn = 0 ; nColumn < nColumns ; nColumn++ )
-	{
-		strItem.Format( _T("%.2x"), pOrdering[ nColumn ] );
-		strOrdering += strItem;
-		strItem.Format( _T("%.4x"), pCtrl->GetColumnWidth( nColumn ) );
-		strWidths += strItem;
-	}
-
-	delete [] pOrdering;
-
-	int nSort = (int)GetWindowLongPtr( pCtrl->GetSafeHwnd(), GWLP_USERDATA );
-
-	strItem.Format( _T("%s.Ordering"), pszName );
-	CRegistry::SetString( _T("ListStates"), strItem, strOrdering);
-	strItem.Format( _T("%s.Widths"), pszName );
-	CRegistry::SetString( _T("ListStates"), strItem, strWidths);
-	strItem.Format( _T("%s.Sort"), pszName );
-	CRegistry::SetInt( _T("ListStates"), strItem, nSort );
-}
-
-//////////////////////////////////////////////////////////////////////
 // CSettings startup
 
 BOOL CSettings::CheckStartup()
@@ -1623,30 +1554,4 @@ void CSettings::Item::SetDefault()
 		*m_pString = m_StringDefault;
 	else
 		LoadSet( m_pSet, m_StringDefault );
-}
-
-template<>
-void CSettings::Item::SetRange< CSpinButtonCtrl >(CSpinButtonCtrl& pCtrl)
-{
-	if ( m_pBool )
-	{
-		pCtrl.SetRange32( 0, 1 );
-	}
-	else if ( m_pDword )
-	{
-		pCtrl.SetRange32( m_nMin, m_nMax );
-	}
-}
-
-template<>
-void CSettings::Item::SetRange< CSliderCtrl >(CSliderCtrl& pCtrl)
-{
-	if ( m_pBool )
-	{
-		pCtrl.SetRange( 0, 1 );
-	}
-	else if ( m_pDword )
-	{
-		pCtrl.SetRange( m_nMin, m_nMax );
-	}
 }

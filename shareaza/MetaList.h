@@ -18,8 +18,6 @@ public:
 protected:
 	CListCompat< CMetaItem* >	m_pItems;
 	BOOL				m_bMusicBrainz;
-	CBitmap				m_bmMusicBrainz;
-	int					m_nHeight;
 
 // Operations
 public:
@@ -34,12 +32,7 @@ public:
 	void		Vote();
 	void		CreateLinks();
 	void		Clean(int nMaxLength = 128);
-	void		ComputeWidth(CDC* pDC, int& nKeyWidth, int& nValueWidth);
-	CMetaItem*	HitTest(const CPoint& point, BOOL bLinksOnly = FALSE);
 	BOOL		IsMusicBrainz() const;
-	void		Paint(CDC* pDC, const CRect* prcArea);
-	int			Layout(CDC* pDC, int nWidth);
-	BOOL		OnClick(const CPoint& point);
 
 // Inline Operations
 public:
@@ -63,16 +56,10 @@ public:
 		return m_pItems.empty() ? NULL : m_pItems.GetHead();
 	}
 
-	inline int GetHeight() const
-	{
-		return m_nHeight;
-	}
-
-	INT_PTR	GetCount(BOOL bVisibleOnly) const;
 };
 
 
-class CMetaItem : public CRect
+class CMetaItem
 {
 // Construction
 public:
@@ -89,8 +76,6 @@ public:
 	BOOL			m_bLink;
 	CString			m_sLink;
 	CString			m_sLinkName;
-	BOOL			m_bFullWidth;
-	int				m_nHeight;
 	
 // Operations
 public:

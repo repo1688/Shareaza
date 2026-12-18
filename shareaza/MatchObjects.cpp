@@ -1078,7 +1078,7 @@ void CMatchList::Serialize(CArchive& ar, int nVersion /* MATCHLIST_SER_VERSION *
 	else
 	{
 		ar >> nVersion;
-		if ( nVersion < 8 || nVersion > MATCHLIST_SER_VERSION ) AfxThrowUserException();
+		if ( nVersion < 8 || nVersion > MATCHLIST_SER_VERSION ) RazaThrowUserException();
 
 		ar >> m_sFilter;
 		ar >> m_bFilterBusy;

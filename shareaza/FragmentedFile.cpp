@@ -805,7 +805,7 @@ void CFragmentedFile::SaveLoad(CArchive& ar, int nVersion)
 			if ( ! Open( sPath, 0, m_pDownload->m_nSize, TRUE, m_pDownload->m_sName ) )
 			{
 				theApp.Message( MSG_ERROR, IDS_DOWNLOAD_FILE_OPEN_ERROR, (LPCTSTR)sPath );
-				AfxThrowFileException( CFileException::fileNotFound );
+				RazaThrowFileException( CRazaFileException::fileNotFound );
 			}
 		}
 		else
@@ -834,12 +834,12 @@ void CFragmentedFile::SaveLoad(CArchive& ar, int nVersion)
 					bWrite < FALSE || bWrite > TRUE ||
 					sName.IsEmpty() ||
 					nPriority < prNotWanted || nPriority > prHigh )
-					AfxThrowArchiveException( CArchiveException::genericException );
+					RazaThrowArchiveException( CRazaArchiveException::genericException );
 
 				if ( ! Open( sPath, nOffset, nLength, bWrite, sName, nPriority ) )
 				{
 					theApp.Message( MSG_ERROR, IDS_DOWNLOAD_FILE_OPEN_ERROR, (LPCTSTR)sPath );
-					AfxThrowFileException( CFileException::fileNotFound );
+					RazaThrowFileException( CRazaFileException::fileNotFound );
 				}
 			}
 

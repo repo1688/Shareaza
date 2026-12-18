@@ -854,50 +854,54 @@ BOOL CDownload::Load(LPCTSTR pszName)
 	CFile pFile;
 	if ( pFile.Open( _T("\\\\?\\") + m_sPath, CFile::modeRead ) )
 	{
-		TRY
+		try
 		{
 			CArchive ar( &pFile, CArchive::load, 32768 );	// 32 KB buffer
 			Serialize( ar, 0 );
 			bSuccess = TRUE;
 		}
-		CATCH( CFileException, pException )
+		catch ( CRazaFileException* pException )
 		{
-			if ( pException->m_cause == CFileException::fileNotFound )
+			if ( pException->m_cause == CRazaFileException::fileNotFound )
 			{
+				pException->Delete();
 				// Subfile missing
 				return FALSE;
 			}
+			pException->Delete();
 		}
-		AND_CATCH_ALL( pException )
+		catch ( CRazaException* pException )
 		{
+			pException->Delete();
 			theApp.Message( MSG_ERROR, IDS_DOWNLOAD_FILE_OPEN_ERROR, (LPCTSTR)m_sPath );
 		}
-		END_CATCH_ALL
 
 		pFile.Close();
 	}
 
 	if ( ! bSuccess && pFile.Open( _T("\\\\?\\") + m_sPath + _T(".sav"), CFile::modeRead ) )
 	{
-		TRY
+		try
 		{
 			CArchive ar( &pFile, CArchive::load, 32768 );	// 32 KB buffer
 			Serialize( ar, 0 );
 			bSuccess = TRUE;
 		}
-		CATCH( CFileException, pException )
+		catch ( CRazaFileException* pException )
 		{
-			if ( pException->m_cause == CFileException::fileNotFound )
+			if ( pException->m_cause == CRazaFileException::fileNotFound )
 			{
+				pException->Delete();
 				// Subfile missing
 				return FALSE;
 			}
+			pException->Delete();
 		}
-		AND_CATCH_ALL( pException )
+		catch ( CRazaException* pException )
 		{
+			pException->Delete();
 			theApp.Message( MSG_ERROR, IDS_DOWNLOAD_FILE_OPEN_ERROR, (LPCTSTR)( m_sPath + _T(".sav") ) );
 		}
-		END_CATCH_ALL
 
 		pFile.Close();
 
@@ -945,7 +949,7 @@ BOOL CDownload::Save(BOOL bFlush)
 			Serialize( ar, 0 );
 			ar.Close();
 		}
-		catch ( CException* pException )
+		catch ( CRazaException* pException )
 		{
 			ar.Abort();
 			pFile.Abort();
@@ -960,7 +964,7 @@ BOOL CDownload::Save(BOOL bFlush)
 		pFile.Read( szID, 3 );
 		pFile.Close();
 	}
-	catch ( CException* pException )
+	catch ( CRazaException* pException )
 	{
 		pFile.Abort();
 		pException->Delete();
@@ -1033,9 +1037,9 @@ void CDownload::Serialize(CArchive& ar, int nVersion /* DOWNLOAD_SER_VERSION */)
 		{
 			CHAR szID[3];
 			ReadArchive( ar, szID, 3 );
-			if ( strncmp( szID, "SDL", 3 ) != 0 ) AfxThrowUserException();
+			if ( strncmp( szID, "SDL", 3 ) != 0 ) RazaThrowUserException();
 			ar >> nVersion;
-			if ( nVersion <= 0 || nVersion > DOWNLOAD_SER_VERSION ) AfxThrowUserException();
+			if ( nVersion <= 0 || nVersion > DOWNLOAD_SER_VERSION ) RazaThrowUserException();
 		}
 	}
 	else if ( nVersion < 11 && ar.IsLoading() )

@@ -461,7 +461,7 @@ CXMLElement* CXMLElement::FromString(LPCTSTR pszXML, BOOL bHeader, CString* pEnc
 		pElement->SetName( CA2W( pRoot->Name(), CP_UTF8 ) );
 		BuildElementTree( pRoot, pElement );
 	}
-	catch ( CException* pException )
+	catch ( CRazaException* pException )
 	{
 		pException->Delete();
 		delete pElement;

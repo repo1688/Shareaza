@@ -1281,7 +1281,7 @@ BOOL CDownloads::LoadFromCompoundFile(LPCTSTR pszFile)
 		CArchive ar( &pFile, CArchive::load );
 		SerializeCompound( ar );
 	}
-	catch ( CException* pException )
+	catch ( CRazaException* pException )
 	{
 		pException->Delete();
 		Clear();
@@ -1321,7 +1321,7 @@ BOOL CDownloads::LoadFromTimePair()
 		SerializeCompound( ar );
 		ar.Close();
 	}
-	catch ( CException* pException )
+	catch ( CRazaException* pException )
 	{
 		pException->Delete();
 		Clear();
@@ -1341,7 +1341,7 @@ BOOL CDownloads::LoadFromTimePair()
 				SerializeCompound( ar );
 				ar.Close();
 			}
-			catch ( CException* pException )
+			catch ( CRazaException* pException )
 			{
 				pException->Delete();
 				Clear();

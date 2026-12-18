@@ -7,16 +7,6 @@ class CXMLElement;
 typedef const CSchema* CSchemaPtr;
 typedef const CSchemaChild* CSchemaChildPtr;
 
-#ifdef _WIN64
-
-template<>
-AFX_INLINE UINT AFXAPI HashKey( CSchemaPtr key )
-{
-	return HashKey< __int64 >( (__int64)key );
-}
-
-#endif // _WIN64
-
 #include "SchemaMember.h"
 
 // 结果列配置的读写辅助（由原“列选择”对话框剥离出的无界面逻辑）。
@@ -25,7 +15,6 @@ class CSchemaColumns
 public:
 	static BOOL		LoadColumns(CSchemaPtr pSchema, CSchemaMemberList* pColumns);
 	static BOOL		SaveColumns(CSchemaPtr pSchema, CSchemaMemberList* pColumns);
-	static CMenu*	BuildColumnMenu(CSchemaPtr pSchema, CSchemaMemberList* pColumns = NULL);
 	static BOOL		ToggleColumnHelper(CSchemaPtr pSchema, CSchemaMemberList* pSource, CSchemaMemberList* pTarget, UINT nToggleID, BOOL bSave = FALSE);
 };
 

@@ -224,7 +224,7 @@ BOOL CDownloadGroups::Load()
 
 				ar.Close();
 			}
-			catch ( CException* pException )
+			catch ( CRazaException* pException )
 			{
 				ar.Abort();
 				pFile.Abort();
@@ -233,7 +233,7 @@ BOOL CDownloadGroups::Load()
 			}
 			pFile.Close();
 		}
-		catch ( CException* pException )
+		catch ( CRazaException* pException )
 		{
 			pFile.Abort();
 			pException->Delete();
@@ -278,7 +278,7 @@ BOOL CDownloadGroups::Save(BOOL bForce)
 
 			ar.Close();
 		}
-		catch ( CException* pException )
+		catch ( CRazaException* pException )
 		{
 			ar.Abort();
 			pFile.Abort();
@@ -288,7 +288,7 @@ BOOL CDownloadGroups::Save(BOOL bForce)
 		}
 		pFile.Close();
 	}
-	catch ( CException* pException )
+	catch ( CRazaException* pException )
 	{
 		pFile.Abort();
 		pException->Delete();
@@ -349,7 +349,7 @@ void CDownloadGroups::Serialize(CArchive& ar)
 	else
 	{
 		ar >> nVersion;
-		if ( nVersion <= 1 || nVersion > GROUPS_SER_VERSION ) AfxThrowUserException();
+		if ( nVersion <= 1 || nVersion > GROUPS_SER_VERSION ) RazaThrowUserException();
 
 		DWORD_PTR nCount = ar.ReadCount();
 

@@ -23,7 +23,6 @@ if(MSVC)
     include_directories("D:/Windows Kits/10/include/10.0.26100.0/winrt")
     include_directories("D:/Windows Kits/10/include/10.0.26100.0/cppwinrt")
     
-    link_directories("D:/tools/dev/ide/Community/VC/Tools/MSVC/14.52.37025/ATLMFC/lib/x64")
     link_directories("D:/tools/dev/ide/Community/VC/Tools/MSVC/14.52.37025/lib/x64")
     link_directories("D:/Windows Kits/10/lib/10.0.26100.0/ucrt/x64")
     link_directories("D:/Windows Kits/10/lib/10.0.26100.0/um/x64")
@@ -36,7 +35,8 @@ endif()
 project(Shareaza)
 
 if(MSVC)
-    # Static CRT (/MT) is required by static MFC and the x64-windows-static packages.
+    # Static CRT (/MT) is required by the x64-windows-static packages and keeps
+    # the executable free of runtime DLL dependencies (MFC no longer linked).
     # Warning level is rewritten in place to avoid D9025 ("overriding /W3 with /W0").
     foreach(_cfg DEBUG RELEASE RELWITHDEBINFO MINSIZEREL)
         string(REPLACE "/MDd" "/MTd" CMAKE_CXX_FLAGS_${_cfg} "${CMAKE_CXX_FLAGS_${_cfg}}")

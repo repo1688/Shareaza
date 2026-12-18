@@ -355,7 +355,7 @@ BOOL CLibrary::Save()
 			Serialize( ar );
 			ar.Close();
 		}
-		catch ( CException* pException )
+		catch ( CRazaException* pException )
 		{
 			ar.Abort();
 			pFile.Abort();
@@ -370,7 +370,7 @@ BOOL CLibrary::Save()
 		pFile.Write( &pFileTime, sizeof( FILETIME ) );
 		pFile.Close();
 	}
-	catch ( CException* pException )
+	catch ( CRazaException* pException )
 	{
 		pFile.Abort();
 		pException->Delete();
@@ -397,7 +397,7 @@ void CLibrary::Serialize(CArchive& ar)
 	else
 	{
 		ar >> nVersion;
-		if ( nVersion < 1 || nVersion > LIBRARY_SER_VERSION ) AfxThrowUserException();
+		if ( nVersion < 1 || nVersion > LIBRARY_SER_VERSION ) RazaThrowUserException();
 	}
 
 	LibraryDictionary.Serialize( ar, nVersion );

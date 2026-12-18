@@ -166,6 +166,103 @@ BOOL CreateHiddenWnd()
 }
 
 /////////////////////////////////////////////////////////////////////////////
+// CRazaCommandLineInfo（MFC CCommandLineInfo 的最小等价实现，语义见 Shareaza.h）
+
+CRazaCommandLineInfo::CRazaCommandLineInfo()
+	: m_bShowSplash		( TRUE )
+	, m_bRunEmbedded	( FALSE )
+	, m_bRunAutomated	( FALSE )
+	, m_bRegisterPerUser( FALSE )
+{
+	m_nShellCommand = FileNew;
+}
+
+void CRazaCommandLineInfo::ParseParam(const TCHAR* pszParam, BOOL bFlag, BOOL bLast)
+{
+	if ( bFlag )
+	{
+		const CStringA strParam( pszParam );
+		ParseParamFlag( strParam.GetString() );
+	}
+	else
+	{
+		ParseParamNotFlag( pszParam );
+	}
+	ParseLast( bLast );
+}
+
+void CRazaCommandLineInfo::ParseParamFlag(const char* pszParam)
+{
+	if ( lstrcmpA( pszParam, "pt" ) == 0 )
+		m_nShellCommand = FilePrintTo;
+	else if ( lstrcmpA( pszParam, "p" ) == 0 )
+		m_nShellCommand = FilePrint;
+	else if ( _stricmp( pszParam, "Register" ) == 0 ||
+		_stricmp( pszParam, "Regserver" ) == 0 )
+		m_nShellCommand = AppRegister;
+	else if ( _stricmp( pszParam, "RegisterPerUser" ) == 0 ||
+		_stricmp( pszParam, "RegserverPerUser" ) == 0 )
+	{
+		m_nShellCommand = AppRegister;
+		m_bRegisterPerUser = TRUE;
+	}
+	else if ( _stricmp( pszParam, "Unregister" ) == 0 ||
+		_stricmp( pszParam, "Unregserver" ) == 0 )
+		m_nShellCommand = AppUnregister;
+	else if ( _stricmp( pszParam, "UnregisterPerUser" ) == 0 ||
+		_stricmp( pszParam, "UnregserverPerUser" ) == 0 )
+	{
+		m_nShellCommand = AppUnregister;
+		m_bRegisterPerUser = TRUE;
+	}
+	else if ( _strnicmp( pszParam, "RestartByRestartManager", 23 ) == 0 )
+	{
+		CString strParam( pszParam );
+		if ( strParam.GetLength() == 23 + 36 )
+		{
+			m_nShellCommand = RestartByRestartManager;
+			m_strRestartIdentifier = strParam.Right( 36 );
+		}
+	}
+	else if ( lstrcmpA( pszParam, "ddenoshow" ) == 0 )
+		m_nShellCommand = FileDDENoShow;
+	else if ( lstrcmpA( pszParam, "dde" ) == 0 )
+		m_nShellCommand = FileDDE;
+	else if ( _stricmp( pszParam, "Embedding" ) == 0 )
+	{
+		m_bRunEmbedded = TRUE;
+		m_bShowSplash = FALSE;
+	}
+	else if ( _stricmp( pszParam, "Automation" ) == 0 )
+	{
+		m_bRunAutomated = TRUE;
+		m_bShowSplash = FALSE;
+	}
+}
+
+void CRazaCommandLineInfo::ParseParamNotFlag(const TCHAR* pszParam)
+{
+	if ( m_strFileName.IsEmpty() )
+		m_strFileName = pszParam;
+	else if ( m_nShellCommand == FilePrintTo && m_strPrinterName.IsEmpty() )
+		m_strPrinterName = pszParam;
+	else if ( m_nShellCommand == FilePrintTo && m_strDriverName.IsEmpty() )
+		m_strDriverName = pszParam;
+	else if ( m_nShellCommand == FilePrintTo && m_strPortName.IsEmpty() )
+		m_strPortName = pszParam;
+}
+
+void CRazaCommandLineInfo::ParseLast(BOOL bLast)
+{
+	if ( bLast )
+	{
+		if ( m_nShellCommand == FileNew && ! m_strFileName.IsEmpty() )
+			m_nShellCommand = FileOpen;
+		m_bShowSplash = ! m_bRunEmbedded && ! m_bRunAutomated;
+	}
+}
+
+/////////////////////////////////////////////////////////////////////////////
 // CShareazaCommandLineInfo
 
 CShareazaCommandLineInfo::CShareazaCommandLineInfo()
@@ -229,7 +326,7 @@ void CShareazaCommandLineInfo::ParseParam(const TCHAR* pszParam, BOOL bFlag, BOO
 			return;
 		}
 	}
-	CCommandLineInfo::ParseParam( pszParam, bFlag, bLast );
+	CRazaCommandLineInfo::ParseParam( pszParam, bFlag, bLast );
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -383,7 +480,7 @@ BOOL CShareazaApp::InitInstance()
 
 	if ( m_cmdInfo.m_bHelp )
 	{
-		AfxMessageBox( IDS_COMMANDLINE, MB_ICONINFORMATION | MB_OK );
+		MsgBox( IDS_COMMANDLINE, MB_ICONINFORMATION | MB_OK );
 		return FALSE;
 	}
 
@@ -408,7 +505,7 @@ BOOL CShareazaApp::InitInstance()
 		if ( ! Network.Init() )
 		{
 			SplashAbort();
-			AfxMessageBox( _T("Failed to initialize Windows Sockets."), MB_ICONHAND | MB_OK );
+			MsgBox( _T("Failed to initialize Windows Sockets."), MB_ICONHAND | MB_OK );
 			return FALSE;
 		}
 	SplashStep( L"Database" );
@@ -419,7 +516,7 @@ BOOL CShareazaApp::InitInstance()
 		if ( SchemaCache.Load() < 46 )
 		{
 			SplashAbort();
-			AfxMessageBox( IDS_SCHEMA_LOAD_ERROR, MB_ICONHAND | MB_OK );
+			MsgBox( IDS_SCHEMA_LOAD_ERROR, MB_ICONHAND | MB_OK );
 			return FALSE;
 		}
 		if ( ! Settings.MediaPlayer.FileTypes.size() )
@@ -472,7 +569,7 @@ BOOL CShareazaApp::InitInstance()
 		if ( ! CreateHiddenWnd() )
 		{
 			SplashAbort();
-			AfxMessageBox( _T("Failed to create application window."), MB_ICONHAND | MB_OK );
+			MsgBox( _T("Failed to create application window."), MB_ICONHAND | MB_OK );
 			return FALSE;
 		}
 
@@ -489,7 +586,7 @@ BOOL CShareazaApp::InitInstance()
 	// MFC 移除 phase 0：ProcessShellCommand 已移除，自己处理命令行文件打开
 	// 正常启动 ShellCommand == FileNew 或 FileNewNoUI（什么都不做，等用户打开）
 	// 如果是 FileOpen，打开命令行传入的文件
-	if ( m_cmdInfo.m_nShellCommand == CCommandLineInfo::FileOpen && ! m_cmdInfo.m_strFileName.IsEmpty() )
+	if ( m_cmdInfo.m_nShellCommand == CRazaCommandLineInfo::FileOpen && ! m_cmdInfo.m_strFileName.IsEmpty() )
 		Open( m_cmdInfo.m_strFileName, TRUE, FALSE );
 	// ProcessShellCommand( m_cmdInfo );
 
@@ -611,21 +708,21 @@ BOOL CShareazaApp::ParseCommandLine()
 		m_cmdInfo.ParseParam( __targv[i], (__targv[i][0] == _T('-') || __targv[i][0] == _T('/')), ( i == __argc - 1 ) );
 	m_cmdInfo.ParseParam( NULL, FALSE, TRUE );
 
-	AfxSetPerUserRegistration( m_cmdInfo.m_bRegisterPerUser || ! IsRunAsAdmin() );
+	RazaSetPerUserRegistration( m_cmdInfo.m_bRegisterPerUser || ! IsRunAsAdmin() );
 
-	if ( m_cmdInfo.m_nShellCommand == CCommandLineInfo::AppUnregister ||
-		 m_cmdInfo.m_nShellCommand == CCommandLineInfo::AppRegister )
+	if ( m_cmdInfo.m_nShellCommand == CRazaCommandLineInfo::AppUnregister ||
+		 m_cmdInfo.m_nShellCommand == CRazaCommandLineInfo::AppRegister )
 	{
 		m_cmdInfo.m_bRunEmbedded = TRUE; // Suppress dialog
 
 		// MFC 移除 phase 0：ProcessShellCommand 已移除，自己处理 AppRegister/AppUnregister
 		switch ( m_cmdInfo.m_nShellCommand )
 		{
-		case CCommandLineInfo::AppRegister:
+		case CRazaCommandLineInfo::AppRegister:
 			Register();
 			Unregister(); // Register 比 Unregister 多做一件事：重注册 Schema
 			break;
-		case CCommandLineInfo::AppUnregister:
+		case CRazaCommandLineInfo::AppUnregister:
 			Unregister();
 			break;
 		}
@@ -673,7 +770,7 @@ BOOL CShareazaApp::ParseCommandLine()
 	{
 		if ( hwndFirst )
 		{
-			if ( m_cmdInfo.m_nShellCommand == CCommandLineInfo::FileOpen )
+			if ( m_cmdInfo.m_nShellCommand == CRazaCommandLineInfo::FileOpen )
 			{
 				// Pass command line to first instance
 				m_cmdInfo.m_strFileName.Trim( _T(" \t\r\n\"") );
@@ -740,16 +837,16 @@ void CShareazaApp::AddToRecentFileList(LPCTSTR lpszPathName)
 /////////////////////////////////////////////////////////////////////////////
 // MFC 移除 phase 0：LoadIcon / LoadCursor
 // 原 CWinApp 资源加载成员函数，内部调 LoadImageW 从进程资源加载
-// AfxGetInstanceHandle() 返回 HINSTANCE（进程资源句柄），暂时仍可用
+// ::GetModuleHandle( NULL ) 返回 HINSTANCE（进程资源句柄），暂时仍可用
 
 HICON CShareazaApp::LoadIcon(UINT nIcon)
 {
-	return (HICON)::LoadImageW( AfxGetInstanceHandle(), MAKEINTRESOURCEW(nIcon), IMAGE_ICON, 0, 0, LR_DEFAULTSIZE | LR_SHARED );
+	return (HICON)::LoadImageW( ::GetModuleHandle( NULL ), MAKEINTRESOURCEW(nIcon), IMAGE_ICON, 0, 0, LR_DEFAULTSIZE | LR_SHARED );
 }
 
 HCURSOR CShareazaApp::LoadCursor(UINT nCursor)
 {
-	return (HCURSOR)::LoadImageW( AfxGetInstanceHandle(), MAKEINTRESOURCEW(nCursor), IMAGE_CURSOR, 0, 0, LR_DEFAULTSIZE | LR_SHARED );
+	return (HCURSOR)::LoadImageW( ::GetModuleHandle( NULL ), MAKEINTRESOURCEW(nCursor), IMAGE_CURSOR, 0, 0, LR_DEFAULTSIZE | LR_SHARED );
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -816,14 +913,6 @@ BOOL CShareazaApp::WriteProfileString(LPCTSTR lpszSection, LPCTSTR lpszEntry, LP
 
 // MFC 移除 phase 0：OpenDocumentFile 已移除（CWinApp 文档/视图入口），
 // ProcessShellCommand 替换为内联 switch 后无调用方。
-/*
-CDocument* CShareazaApp::OpenDocumentFile(LPCTSTR lpszFileName)
-{
-	if ( lpszFileName )
-		Open( lpszFileName, TRUE );
-	return NULL;
-}
-*/
 
 BOOL CShareazaApp::Open(LPCTSTR lpszFileName, BOOL bDoIt, BOOL bDisplay)
 {
@@ -1412,7 +1501,7 @@ void ReportError(DWORD dwError)
 {
 	CString sError = GetErrorString( dwError );
 	theApp.Message( MSG_ERROR, _T("%s"), (LPCTSTR)sError );
-	AfxMessageBox( sError, MB_OK | MB_ICONEXCLAMATION );
+	MsgBox( sError, MB_OK | MB_ICONEXCLAMATION );
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -1706,51 +1795,6 @@ CString	TimeToString(FILETIME* pTime)
 	return str;
 }
 
-/////////////////////////////////////////////////////////////////////////////
-// MFC 移除阶段 5：CListBox/CComboBox::GetLBText(int, CString&) 的依赖 MFC CString
-// 重载改用原生 LB_GETTEXT 消息读取到自实现 CString，避免 MFC CString& 边界。
-
-static void RazaGetLBText(HWND hWnd, int nIndex, CString& str)
-{
-	if ( hWnd == NULL ) { str.Empty(); return; }
-	const int nLen = (int)::SendMessage( hWnd, LB_GETTEXTLEN, (WPARAM)nIndex, 0 );
-	if ( nLen == LB_ERR || nLen < 0 ) { str.Empty(); return; }
-	LPTSTR psz = str.GetBuffer( nLen );
-	::SendMessage( hWnd, LB_GETTEXT, (WPARAM)nIndex, (LPARAM)psz );
-	str.ReleaseBuffer( nLen );
-}
-
-/////////////////////////////////////////////////////////////////////////////
-// Automatic dropdown list width adjustment (to fit translations)
-// Use in CBN_DROPDOWN events
-
-void RecalcDropWidth(CComboBox* pWnd, int nMargin)
-{
-	int nWidth = 0;
-
-	CDC* pDC = pWnd->GetDC();
-	CFont* pOldFont = pDC->SelectObject( pWnd->GetFont() );
-
-	TEXTMETRIC tm;
-	pDC->GetTextMetrics( &tm );
-
-	CString str;
-	const int nNumEntries = pWnd->GetCount();
-	for ( int nEntry = 0; nEntry < nNumEntries; ++nEntry )
-	{
-		RazaGetLBText( pWnd->GetSafeHwnd(), nEntry, str );
-		nWidth = max( nWidth, pDC->GetTextExtent( str ).cx );
-	}
-
-	pDC->SelectObject( pOldFont );
-	pWnd->ReleaseDC( pDC );
-
-	// Add margin space to the calculations
-	nWidth += tm.tmAveCharWidth + ::GetSystemMetrics( SM_CXVSCROLL ) + 2 * ::GetSystemMetrics( SM_CXEDGE ) + nMargin;
-
-	pWnd->SetDroppedWidth( nWidth );
-}
-
 BOOL LoadIcon(LPCTSTR szFilename, HICON* phSmallIcon, HICON* phLargeIcon, HICON* phHugeIcon, int nIcon)
 {
 	CString strIcon( szFilename );
@@ -1824,24 +1868,6 @@ HICON LoadCLSIDIcon(LPCTSTR szCLSID)
 		return NULL;
 
 	return hSmallIcon;
-}
-
-int AddIcon(UINT nIcon, CImageList& gdiImageList)
-{
-	return AddIcon( theApp.LoadIcon( nIcon ), gdiImageList );
-}
-
-int AddIcon(HICON hIcon, CImageList& gdiImageList)
-{
-	int num = -1;
-	if ( hIcon )
-	{
-		if ( Settings.General.LanguageRTL )
-			hIcon = CreateMirroredIcon( hIcon );
-		num = gdiImageList.Add( hIcon );
-		VERIFY( DestroyIcon( hIcon ) );
-	}
-	return num;
 }
 
 HICON CreateMirroredIcon(HICON hIconOrig, BOOL bDestroyOriginal)
@@ -2361,7 +2387,7 @@ bool ResourceRequest(const CString& strPath, CBuffer& pResponse, CString& sHeade
 	{
 		if ( strPath.Compare( WebResources[ i ].szPath ) == 0 )
 		{
-			HMODULE hModule = AfxGetResourceHandle();
+			HMODULE hModule = ::GetModuleHandle( NULL );
 			if ( HRSRC hRes = FindResource( hModule,
 				MAKEINTRESOURCE( WebResources[ i ].nID ), WebResources[ i ].szType ) )
 			{
@@ -2827,28 +2853,13 @@ INT_PTR MsgBox(LPCTSTR lpszText, UINT nType, UINT nIDHelp, DWORD* pnDefault, DWO
 {
 	if ( pnDefault != NULL )
 		*pnDefault = MB_OK;
-	return AfxMessageBox( lpszText, nType, nIDHelp );
+	// MFC 移除阶段 6：原 AfxMessageBox 由 MFC 静态库提供，改为直接调 Win32 MessageBox。
+	return ::MessageBox( g_hMainWnd, lpszText, CLIENT_NAME_T, nType );
 }
 
 INT_PTR MsgBox(UINT nIDPrompt, UINT nType, UINT nIDHelp, DWORD* pnDefault, DWORD nTimer)
 {
 	return MsgBox( LoadString( nIDPrompt ), nType, nIDHelp, pnDefault, nTimer );
-}
-
-void AddAndSelect(CComboBox& wndBox, const CString& sText)
-{
-	const int nCount = wndBox.GetCount();
-	for ( int i = 0; i < nCount; ++i )
-	{
-		CString sTemp;
-		RazaGetLBText( wndBox.GetSafeHwnd(), i, sTemp );
-		if ( sText.CompareNoCase( sTemp ) == 0 )
-		{
-			wndBox.SetCurSel( i );
-			return;
-		}
-	}
-	wndBox.SetCurSel( wndBox.AddString( sText ) );
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -2860,12 +2871,11 @@ void AddAndSelect(CComboBox& wndBox, const CString& sText)
 
 extern "C" INT WINAPI _tWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPTSTR lpCmdLine, int nCmdShow)
 {
-	// 初始化 MFC 模块状态（StdAfx.h 仍保留 afxwin.h，静态 MFC 库仍链接）
-	// 后续 phase 彻底移除 MFC 链接后可去除此调用
-	AfxWinInit( hInstance, NULL, lpCmdLine, nCmdShow );
-
-	// 记录实例句柄供 InitResources / LoadIcon 等使用
-	// 暂用全局 AfxGetInstanceHandle() 获取
+	// MFC 移除阶段 6：原 AfxWinInit 仅做错误模式设置与 MFC 模块/线程状态初始化。
+	// MFC 全局态已不再使用，模块/资源句柄统一由 ::GetModuleHandle( NULL ) 获取；
+	// 这里只保留原 AfxWinInit 的错误模式设置（避免 Windows 弹出系统错误框）。
+	::SetErrorMode( ::SetErrorMode( 0 ) | SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX );
+	(void)hInstance; (void)lpCmdLine; (void)nCmdShow;
 
 	if ( ! theApp.InitInstance() )
 	{

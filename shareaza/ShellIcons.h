@@ -1,5 +1,47 @@
 #pragma once
 
+// MFC 移除阶段 6：CImageList 的最小 Win32 等价包装（仅实现本工程用到的接口）。
+// MFC CImageList 是 HIMAGELIST 的句柄包装，这里直接调 commctrl 的 ImageList_* API；
+// 布局保留 m_hImageList 成员名以对应原有判空/初始化检查。
+class CRazaImageList
+{
+public:
+	HIMAGELIST m_hImageList;
+
+	CRazaImageList() : m_hImageList( NULL ) {}
+	~CRazaImageList() { DeleteImageList(); }
+
+	BOOL Create( int cx, int cy, UINT nFlags, int nInitial, int nGrow )
+	{
+		HIMAGELIST h = ::ImageList_Create( cx, cy, nFlags, nInitial, nGrow );
+		if ( h == NULL ) return FALSE;
+		m_hImageList = h;
+		return TRUE;
+	}
+	BOOL DeleteImageList()
+	{
+		if ( m_hImageList == NULL ) return FALSE;
+		BOOL bResult = ::ImageList_Destroy( m_hImageList );
+		m_hImageList = NULL;
+		return bResult;
+	}
+	int Add( HICON hIcon )
+	{
+		ASSERT( m_hImageList != NULL );
+		return ::ImageList_AddIcon( m_hImageList, hIcon );
+	}
+	HICON ExtractIcon( int nImage )
+	{
+		ASSERT( m_hImageList != NULL );
+		return ::ImageList_ExtractIcon( NULL, m_hImageList, nImage );
+	}
+	BOOL SetOverlayImage( int nImage, int nOverlay )
+	{
+		ASSERT( m_hImageList != NULL );
+		return ::ImageList_SetOverlayImage( m_hImageList, nImage, nOverlay );
+	}
+	HIMAGELIST GetSafeHandle() const { return m_hImageList; }
+};
 
 class CShellIcons
 {
@@ -16,17 +58,14 @@ public:
 	CString	GetTypeString(LPCTSTR pszFile);
 	CString	GetMIME(LPCTSTR pszType);
 	CString	GetName(LPCTSTR pszType);
-	void	AttachTo(CListCtrl* const pList, int nSize) const;
-	void	AttachTo(CTreeCtrl* const pTree) const;
-	BOOL	Draw(CDC* pDC, int nIcon, int nSize, int nX, int nY, COLORREF crBack = CLR_NONE, BOOL bSelected = FALSE) const;
 
 private:
 	typedef CAtlMapCompat<CString, int> CIconMap;
 
 	CRazaCriticalSection	m_pSection;
-	CImageList			m_i16;
-	CImageList			m_i32;
-	CImageList			m_i48;
+	CRazaImageList		m_i16;
+	CRazaImageList		m_i32;
+	CRazaImageList		m_i48;
 	CIconMap			m_m16;
 	CIconMap			m_m32;
 	CIconMap			m_m48;

@@ -93,33 +93,22 @@
 
 
 //
-// MFC
+// ATL（仅纯头文件模板；MFC 阶段 6 后不再包含任何 afx*.h）
 //
 
-#include <afxwin.h>			// MFC core and standard components
-#include <afxglobals.h>		// MFC afxGlobalData
-#include <afxcmn.h>			// MFC support for Windows Common Controls
-#include <afxdtctl.h>		// MFC date & time controls
-#include <afxext.h>			// MFC extensions
-#include <afxhtml.h>		// MFC HTML
-#include <afxmt.h>			// MFC threads
-#include <afxocc.h>			// MDC OCC
-#include <afxpriv.h>		// MFC internals
-#include <afxtempl.h>		// MFC templates
-#include <../src/mfc/afximpl.h>
-
-//
-// ATL
-//
-
-#include <atlcoll.h>		// Collection classes
-#include <atlfile.h>		// Thin file classes
-#include <atltime.h>		// Time classes
+#include <atlbase.h>		// CAutoPtr / CAutoVectorPtr 等（纯头文件模板）
+#include <atlcoll.h>		// Collection classes（同时定义 POSITION）
+#include <atlfile.h>		// Thin file classes（CAtlFile）
+#include <atltime.h>		// Time classes（CTime / CTimeSpan）
+#include <atltypes.h>		// CPoint / CSize / CRect（ATL 版本）
 
 //
 // WIN32
 //
 
+#include <commctrl.h>		// Common Controls（ImageList API）
+#include <shellapi.h>		// ShellExecute 等 Shell API
+#include <shlobj.h>			// Shell 文件夹 / 路径 API（替代 afxwin.h 传递包含）
 #include <dde.h>			// DDE
 #include <ddeml.h>			// DDE
 #include <exdispid.h>		// Internet Explorer DISPIDs
@@ -188,6 +177,24 @@
 #include "zlib.h"
 
 #pragma warning ( pop )
+
+// 原 MFC afx.h 提供的参数未使用标记宏（阶段 6 后自行定义）
+#ifndef UNUSED_ALWAYS
+	#define UNUSED_ALWAYS(x) UNREFERENCED_PARAMETER(x)
+#endif
+
+#ifndef UNUSED
+	#ifdef _DEBUG
+		#define UNUSED(x) UNREFERENCED_PARAMETER(x)
+	#else
+		#define UNUSED(x)
+	#endif
+#endif
+
+// 原 MFC 头文件（afx.h/afxcom_.h）传递包含的边界常量
+#ifndef SIZE_T_MAX
+	#define SIZE_T_MAX ((size_t)-1)
+#endif
 
 //
 // MFC 移除阶段 1：诊断宏自实现（替换 MFC 版 TRACE/ASSERT/VERIFY/ASSERT_VALID/DEBUG_ONLY）
@@ -263,7 +270,8 @@
 	#define TRACE				::RazaTrace
 	#define ASSERT(expr)		do { if ( !(expr) ) ::RazaReportAssert( _T(#expr), _T(__FILE__), __LINE__ ); } while (0)
 	#define VERIFY(expr)		ASSERT( expr )
-	#define ASSERT_VALID(pOb)	do { ASSERT( (pOb) != NULL ); if ( (pOb) != NULL ) (pOb)->AssertValid(); } while (0)
+	// 阶段 6：无 CObject 基类后不再对所有类型调用 AssertValid()，仅保留非空断言
+	#define ASSERT_VALID(pOb)	do { ASSERT( (pOb) != NULL ); } while (0)
 	#define DEBUG_ONLY(code)	code
 #else
 	#define TRACE(...)			((void)0)
@@ -294,6 +302,12 @@
 #define CStringA CRazaStringA
 #endif
 
+// MFC 移除阶段 6：自实现异常类型（替换 uafxcw 的 CException/CFileException/
+// CArchiveException）。必须在 ArchiveCompat.h 之前，使归档层抛出的异常类型
+// 与调用方 catch(CRazaException*) 匹配。代码里的异常捕获与抛出已逐处改名为
+// CRaza* / RazaThrow*，不再依赖任何 MFC 符号。
+#include "ExceptionCompat.h"
+
 // MFC 移除阶段 4：自实现归档层（逐字节复刻 MFC CArchive 落盘格式）
 // 放在诊断宏与 SyncPrimitives 之后，使内部 ASSERT/VERIFY 命中自有实现。
 // 重定向紧随包含之后：本文件后续的内联运算符（TRISTATE/PROTOCOLID）与
@@ -301,7 +315,7 @@
 #include "ArchiveCompat.h"
 
 // MFC 移除阶段 4：把工程内的 CArchive/CFile 名字重定向到自实现。
-// MFC 头已在此前完整包含，其自身声明不受影响；CArchiveException/CFileStatus
+// MFC 头已在此前完整包含，其自身声明不受影响；CRazaArchiveException/CFileStatus
 // 等其它符号是独立 token，不受这两个宏影响。
 #ifndef RAZA_ARCHIVE_ALIAS
 #define RAZA_ARCHIVE_ALIAS
@@ -761,59 +775,24 @@ typedef CAtlMapCompat< CString, CString > CStringIMap;
 typedef CListCompat< CString > CStringIList;
 #define CStringList CListCompat<CString>
 
-//! \brief Hash function needed for CMap with const CString& as ARG_KEY.
-
-template<>
-AFX_INLINE UINT AFXAPI HashKey(const CStringW& key)
+// MFC 移除阶段 6：替代 afxstate.cpp 的 _afxRedirectRegistration（每用户注册开关）。
+// 原 MFC 实现是静态 BOOL 全局，默认 FALSE；AfxSetAfxPerUserRegistration 在
+// Shareaza.cpp 的 InitInstance 尾部设置，ShareazaURL.cpp 的注册表根键选择读取。
+inline BOOL& RazaPerUserRegistrationFlag()
 {
-	UINT nHash = 0;
-	const wchar_t* pszKey = key;
-	for ( int nSize = key.GetLength(); nSize; ++pszKey, --nSize )
-	{
-		nHash = ( nHash << 5 ) + nHash + *pszKey;
-	}
-	return nHash;
+	static BOOL bPerUser = FALSE;
+	return bPerUser;
 }
 
-template<>
-AFX_INLINE UINT AFXAPI HashKey(const CStringA& key)
+inline void RazaSetPerUserRegistration(BOOL bPerUser)
 {
-	UINT nHash = 0;
-	const char* pszKey = key;
-	for ( int nSize = key.GetLength(); nSize; ++pszKey, --nSize )
-	{
-		nHash = ( nHash << 5 ) + nHash + *pszKey;
-	}
-	return nHash;
+	RazaPerUserRegistrationFlag() = bPerUser;
 }
 
-template<>
-AFX_INLINE BOOL AFXAPI CompareElements(const IN_ADDR* pElement1, const IN_ADDR* pElement2)
+inline BOOL RazaGetPerUserRegistration()
 {
-	return pElement1->s_addr == pElement2->s_addr;
+	return RazaPerUserRegistrationFlag();
 }
-
-template<>
-AFX_INLINE UINT AFXAPI HashKey(const IN_ADDR& key)
-{
-	return key.s_addr;
-}
-
-#ifdef _WIN64
-
-template<>
-AFX_INLINE UINT AFXAPI HashKey( void* key )
-{
-	return HashKey< __int64 >( (__int64)key );
-}
-
-template<>
-AFX_INLINE UINT AFXAPI HashKey( HICON key )
-{
-	return HashKey< __int64 >( (__int64)key );
-}
-
-#endif // _WIN64
 
 #include "Hashes.hpp"
 
@@ -874,13 +853,13 @@ const QWORD SIZE_UNKNOWN = ~0ull;
 #define	MAKEDWORD(a,b)	((DWORD) (((a)) | ((DWORD) ((b))) << 16))
 #define	MAKEQWORD(a,b)	((QWORD) (((a)) | ((QWORD) ((b))) << 32))
 
-inline CArchive& AFXAPI operator<<(CArchive& ar, const TRISTATE& n)
+inline CArchive& operator<<(CArchive& ar, const TRISTATE& n)
 {
 	int tmp = static_cast< int >( n );
 	return ar << tmp;
 }
 
-inline CArchive& AFXAPI operator>>(CArchive& ar, TRISTATE& n)
+inline CArchive& operator>>(CArchive& ar, TRISTATE& n)
 {
 	int tmp;
 	ar >> tmp;
@@ -978,7 +957,7 @@ inline CArchive& operator>>(CArchive& ar, PROTOCOLID& rhs)
 	int value;
 	ar >> value;
 	if ( !( value >= PROTOCOL_ANY && value < PROTOCOL_LAST ) )
-		AfxThrowUserException();
+		RazaThrowUserException();
 	rhs = ( value >= PROTOCOL_ANY && value < PROTOCOL_LAST ) ?
 		PROTOCOLID( value ) : PROTOCOL_NULL;
 	return ar;
@@ -1177,7 +1156,7 @@ inline UINT ReadArchive(CArchive& ar, void* lpBuf, const UINT nMax)
 {
 	UINT nReaded = ar.Read( lpBuf, nMax );
 	if ( nReaded != nMax )
-		AfxThrowArchiveException( CArchiveException::endOfFile );
+		RazaThrowArchiveException( CRazaArchiveException::endOfFile );
 	return nReaded;
 }
 
@@ -1257,7 +1236,7 @@ inline QWORD GetFileSize(LPCTSTR pszFile)
 		return SIZE_UNKNOWN;
 }
 
-// Powered version of AfxMessageBox()
+// Powered version of MsgBox()
 // nType				| *pnDefault
 // MB_OK				| 0 - ask, 1 - IDOK
 // MB_OKCANCEL			| 0 - ask, 1 - IDOK, 2 - IDCANCEL
@@ -1268,8 +1247,6 @@ inline QWORD GetFileSize(LPCTSTR pszFile)
 // MB_CANCELTRYCONTINUE	| 0 - ask, 1 - IDCANCEL, 2 - IDTRYAGAIN, 3 - IDCONTINUE
 INT_PTR MsgBox(LPCTSTR lpszText, UINT nType = MB_OK, UINT nIDHelp = 0, DWORD* pnDefault = NULL, DWORD nTimer = 0);
 INT_PTR MsgBox(UINT nIDPrompt, UINT nType = MB_OK, UINT nIDHelp = 0, DWORD* pnDefault = NULL, DWORD nTimer = 0);
-#undef AfxMessageBox
-#define AfxMessageBox MsgBox
 
 #undef  _stscanf
 #define _stscanf _stscanf_s	// Don't forget that %s, %c and [ requires buffer size parameter.

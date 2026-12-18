@@ -171,21 +171,6 @@ public:
 			RazaThrowFileException( ::GetLastError() );
 	}
 
-	BOOL GetStatus( CFileStatus& rStatus ) const
-	{
-		BY_HANDLE_FILE_INFORMATION info;
-		if ( m_hFile == INVALID_HANDLE_VALUE ||
-			! ::GetFileInformationByHandle( m_hFile, &info ) ) return FALSE;
-		rStatus.m_size = (LONGLONG)( ( (ULONGLONG)info.nFileSizeHigh << 32 ) | info.nFileSizeLow );
-		FILETIME ft;
-		::FileTimeToLocalFileTime( &info.ftCreationTime, &ft );
-		rStatus.m_ctime = CTime( ft );
-		::FileTimeToLocalFileTime( &info.ftLastWriteTime, &ft );
-		rStatus.m_mtime = CTime( ft );
-		rStatus.m_attribute = 0;
-		return TRUE;
-	}
-
 	operator HANDLE() const throw() { return m_hFile; }
 
 	HANDLE  m_hFile;
@@ -197,9 +182,9 @@ private:
 
 	static void RazaThrowFileException( DWORD dwError )
 	{
-		// 保留 MFC 异常类型，使调用方的 catch(CException*) 继续工作；
+		// 保留 MFC 异常类型，使调用方的 catch(CRazaException*) 继续工作；
 		// 异常宏本身属去 MFC 的独立后续阶段。
-		CFileException::ThrowOsError( (LONG)dwError );
+		CRazaFileException::ThrowOsError( (LONG)dwError );
 	}
 };
 
@@ -395,7 +380,7 @@ public:
 		ATL::CTempBuffer< wchar_t > buf( (UINT)nLength );
 		UINT nBytes = nCharSize == sizeof( wchar_t )
 			? (UINT)nLength * sizeof( wchar_t ) : (UINT)nLength;
-		if ( Read( buf, nBytes ) != nBytes ) ThrowArchive( CArchiveException::endOfFile );
+		if ( Read( buf, nBytes ) != nBytes ) ThrowArchive( CRazaArchiveException::endOfFile );
 		str = CString( (LPCWSTR)buf, (int)nLength );
 		return *this;
 	}
@@ -421,15 +406,15 @@ private:
 
 	void RequireStoring() const
 	{
-		if ( ! IsStoring() ) ThrowArchive( CArchiveException::readOnly );
+		if ( ! IsStoring() ) ThrowArchive( CRazaArchiveException::readOnly );
 	}
 	void RequireLoading() const
 	{
-		if ( ! IsLoading() ) ThrowArchive( CArchiveException::writeOnly );
+		if ( ! IsLoading() ) ThrowArchive( CRazaArchiveException::writeOnly );
 	}
 	static void ThrowArchive( int nCause )
 	{
-		AfxThrowArchiveException( nCause );
+		RazaThrowArchiveException( nCause );
 	}
 
 	template< class T >
@@ -438,7 +423,7 @@ private:
 		if ( IsStoring() )
 			m_pFile->Write( &value, sizeof( T ) );
 		else if ( m_pFile->Read( &value, sizeof( T ) ) != sizeof( T ) )
-			ThrowArchive( CArchiveException::endOfFile );
+			ThrowArchive( CRazaArchiveException::endOfFile );
 	}
 
 	void WriteStringLength( UINT_PTR nLength, BOOL bUnicode )

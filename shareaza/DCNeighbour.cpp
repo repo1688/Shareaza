@@ -161,7 +161,7 @@ BOOL CDCNeighbour::ProcessPackets(CBuffer* pInput)
 		{
 			bSuccess = OnPacket( pPacket );
 		}
-		catch ( CException* pException )
+		catch ( CRazaException* pException )
 		{
 			pException->Delete();
 		}

@@ -1269,7 +1269,7 @@ void CDownloadWithSources::Serialize(CArchive& ar, int nVersion /* DOWNLOAD_SER_
 			// Create new source
 			CAutoPtr< CDownloadSource > pSource( new CDownloadSource( static_cast< CDownload* >( this ) ) );
 			if ( ! pSource )
-				AfxThrowMemoryException();
+				RazaThrowMemoryException();
 
 			// Load details from disk
 			pSource->Serialize( ar, nVersion );
@@ -1291,7 +1291,7 @@ void CDownloadWithSources::Serialize(CArchive& ar, int nVersion /* DOWNLOAD_SER_
 		{
 			m_pXML = new CXMLElement();
 			if ( ! m_pXML )
-				AfxThrowMemoryException();
+				RazaThrowMemoryException();
 
 			m_pXML->Serialize( ar );
 		}

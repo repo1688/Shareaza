@@ -442,7 +442,7 @@ void CLibraryBuilder::OnRun()
 					{
 						ExtractMetadata( nIndex, m_sPath, hFile );
 					}
-					catch ( CException* pException )
+					catch ( CRazaException* pException )
 					{
 						pException->Delete();
 					}
@@ -747,7 +747,6 @@ bool CLibraryBuilder::DetectVirtualFile(LPCTSTR szPath, HANDLE hFile, QWORD& nOf
 
 bool CLibraryBuilder::RefreshMetadata(const CString& sPath)
 {
-	CWaitCursor wc;
 	DWORD nIndex;
 
 	{
@@ -776,7 +775,7 @@ bool CLibraryBuilder::RefreshMetadata(const CString& sPath)
 		{
 			bResult |= ExtractMetadata( nIndex, sPath, hFile );
 		}
-		catch ( CException* pException )
+		catch ( CRazaException* pException )
 		{
 			pException->Delete();
 		}

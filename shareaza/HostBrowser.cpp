@@ -782,7 +782,7 @@ BOOL CHostBrowser::StreamPacketsG1()
 		{
 			bSuccess = OnPacket( pPacketObject );
 		}
-		catch ( CException* pException )
+		catch ( CRazaException* pException )
 		{
 			pException->Delete();
 		}
@@ -810,7 +810,7 @@ BOOL CHostBrowser::StreamPacketsG2()
 		{
 			bSuccess = OnPacket( pPacket );
 		}
-		catch ( CException* pException )
+		catch ( CRazaException* pException )
 		{
 			pException->Delete();
 		}

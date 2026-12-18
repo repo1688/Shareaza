@@ -21,7 +21,40 @@ public:
 typedef CListCompat< CLogMessage* > CLogMessageList;
 
 
-class CShareazaCommandLineInfo : public CCommandLineInfo
+// MFC 移除阶段 6：CCommandLineInfo 的最小等价实现（替换 MFC 同名基类）。
+// 语义对齐 MFC appcore.cpp：默认 m_nShellCommand=FileNew、m_bShowSplash=TRUE；
+// ParseParamFlag 识别注册/注销/打印/DDE/嵌入/自动化开关（OLE 开关不再存在，
+// 对应分支仅保留命令状态设置）；最后一个参数到达时 FileNew+文件名 → FileOpen。
+class CRazaCommandLineInfo
+{
+public:
+	CRazaCommandLineInfo();
+	virtual ~CRazaCommandLineInfo() {}
+
+	virtual void ParseParam(const TCHAR* pszParam, BOOL bFlag, BOOL bLast);
+
+	BOOL m_bShowSplash;
+	BOOL m_bRunEmbedded;
+	BOOL m_bRunAutomated;
+	BOOL m_bRegisterPerUser;
+	enum
+	{
+		FileNew, FileOpen, FilePrint, FilePrintTo, FileDDE, FileDDENoShow,
+		AppRegister, AppUnregister, RestartByRestartManager, FileNothing = -1
+	} m_nShellCommand;
+	CString m_strFileName;
+	CString m_strPrinterName;
+	CString m_strDriverName;
+	CString m_strPortName;
+	CString m_strRestartIdentifier;
+
+protected:
+	void ParseParamFlag(const char* pszParam);
+	void ParseParamNotFlag(const TCHAR* pszParam);
+	void ParseLast(BOOL bLast);
+};
+
+class CShareazaCommandLineInfo : public CRazaCommandLineInfo
 {
 public:
 	CShareazaCommandLineInfo();
@@ -62,9 +95,6 @@ public:
 	CString				m_sBuildDate;
 	CString				m_strBinaryPath;			// Shareaza.exe path
 	BYTE				m_nFontQuality;
-	CFont				m_gdiFont;
-	CFont				m_gdiFontBold;
-	CFont				m_gdiFontLine;
 	// MFC 移除阶段 3.3：m_pSafeWnd/m_bBusy 已移除，主窗口句柄统一由全局 g_hMainWnd 承载
 	volatile bool		m_bInteractive;				// Shareaza begins initialization
 	volatile bool		m_bLive;					// Shareaza fully initialized
@@ -222,15 +252,10 @@ CString	TimeToString(time_t tVal);
 BOOL	TimeFromString(LPCTSTR psz, FILETIME* pTime);
 CString	TimeToString(FILETIME* pTime);
 
-void	RecalcDropWidth(CComboBox* pWnd, int nMargin = 0);
 // Load 16x16, 32x32, 48x48 icons from .ico, .exe, .dll files
 BOOL LoadIcon(LPCTSTR szFilename, HICON* phSmallIcon, HICON* phLargeIcon, HICON* phHugeIcon, int nIcon = 0);
 // Load 16x16 icon from module pointed by its CLSID
 HICON LoadCLSIDIcon(LPCTSTR szCLSID);
-// Load and add icon to CImageList, mirrored if needed
-int		AddIcon(UINT nIcon, CImageList& gdiImageList);
-// Add icon to CImageList, mirrored if needed
-int		AddIcon(HICON hIcon, CImageList& gdiImageList);
 // Create mirrored icon. Returns:
 // mirrored icon (original destroyed if needed) if succeed or original icon otherwise
 HICON	CreateMirroredIcon(HICON hIconOrig, BOOL bDestroyOriginal = TRUE);
@@ -286,9 +311,6 @@ void SafeMessageLoop();
 // Detect full screen application
 BOOL IsUserUsingFullscreen();
 
-// Select existing string of ComboBox, or add and select a new one
-void AddAndSelect(CComboBox& wndBox, const CString& sText);
-
 struct CompareNums
 {
 	bool operator()(WORD lhs, WORD rhs) const
@@ -298,6 +320,7 @@ struct CompareNums
 };
 
 // Use with whole numbers only
+
 template <typename T>
 inline T GetRandomNum(const T& min, const T& max)
 {

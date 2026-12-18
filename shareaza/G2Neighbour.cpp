@@ -351,7 +351,7 @@ BOOL CG2Neighbour::ProcessPackets(CBuffer* pInput)
 		{
 			bSuccess = OnPacket( pPacket );
 		}
-		catch ( CException* pException )
+		catch ( CRazaException* pException )
 		{
 			pException->Delete();
 			// bSuccess = FALSE;		// SHOULD THIS BE LIKE THIS?

@@ -104,7 +104,6 @@ set(SHAREAZA_SOURCES
     EDClients.cpp
     EDNeighbour.cpp
     EDPacket.cpp
-    EDPartImporter.cpp
     FragmentedFile.cpp
     G1Neighbour.cpp
     G1Packet.cpp
@@ -208,8 +207,6 @@ if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/revision.h")
     )
 endif()
 
-set(CMAKE_MFC_FLAG 1)
-
 add_executable(Shareaza WIN32
     ${SHAREAZA_SOURCES}
     Shareaza.rc
@@ -291,13 +288,11 @@ target_link_libraries(Shareaza PRIVATE
     msi
     powrprof
     windowscodecs
+    comctl32
 )
 
-if(MSVC AND CMAKE_MFC_FLAG EQUAL 1)
-    # Static Unicode MFC provides wWinMain, so the CRT entry must match it.
-    target_link_libraries(Shareaza PRIVATE
-        $<$<CONFIG:Debug>:uafxcwd>
-        $<$<NOT:$<CONFIG:Debug>>:uafxcw>
-    )
+if(MSVC)
+    # 去 MFC 阶段 6：不再链接静态 MFC (uafxcw/uafxcwd)。入口由 Shareaza.cpp 的
+    # _tWinMain（UNICODE 下即 wWinMain）提供，显式指定 CRT 入口与之匹配。
     target_link_options(Shareaza PRIVATE "/ENTRY:wWinMainCRTStartup")
 endif()

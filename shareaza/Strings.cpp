@@ -644,7 +644,6 @@ BOOL StartsWith(const CString& sInput, LPCTSTR pszText, size_t nLen)
 		! _tcsnicmp( (LPCTSTR)sInput, pszText, nLen );
 }
 
-#ifdef __AFX_H__
 CString LoadFile(LPCTSTR pszPath)
 {
 	CString strXML;
@@ -668,7 +667,7 @@ CString LoadFile(LPCTSTR pszPath)
 	{
 		pFile.Read( pBuf, nByte );
 	}
-	catch ( CException* pException )
+	catch ( CRazaException* pException )
 	{
 		// File read error
 		pFile.Abort();
@@ -714,7 +713,6 @@ CString LoadFile(LPCTSTR pszPath)
 
 	return strXML;
 }
-#endif // __AFX_H__
 
 BOOL ReplaceNoCase(CString& sInStr, LPCTSTR pszOldStr, LPCTSTR pszNewStr)
 {

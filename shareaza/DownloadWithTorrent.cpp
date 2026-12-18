@@ -180,16 +180,16 @@ void CDownloadWithTorrent::Serialize(CArchive& ar, int nVersion)
 			// Create a bunch of new empty files
 			auto_ptr< CFragmentedFile > pFragFile( GetFile() );
 			if ( ! pFragFile.get() )
-				AfxThrowMemoryException();
+				RazaThrowMemoryException();
 			if ( ! pFragFile->Open( m_pTorrent, ! IsSeeding() ) )
-				AfxThrowFileException( CFileException::genericException );
+				RazaThrowFileException( CRazaFileException::genericException );
 
 			if ( ! IsSeeding() )
 			{
 				// Check for free space
 				if ( ! Downloads.IsSpaceAvailable( m_pTorrent.m_nSize,
 					Downloads.dlPathIncomplete ) )
-					AfxThrowFileException( CFileException::diskFull );
+					RazaThrowFileException( CRazaFileException::diskFull );
 
 				// Open old file
 				CFile oSource( sServingFileName,
@@ -199,7 +199,7 @@ void CDownloadWithTorrent::Serialize(CArchive& ar, int nVersion)
 				const QWORD BUFFER_SIZE = 4ul * 1024ul * 1024ul;	// 4 MB
 				auto_array< BYTE > pBuffer( new BYTE[ BUFFER_SIZE ] );
 				if ( ! pBuffer.get() )
-					AfxThrowMemoryException();
+					RazaThrowMemoryException();
 				// TODO: Optimize this by reading only available data
 				QWORD nTotal = 0ull;
 				for ( QWORD nLength = m_pTorrent.m_nSize; nLength; )
@@ -209,7 +209,7 @@ void CDownloadWithTorrent::Serialize(CArchive& ar, int nVersion)
 					if ( nRead )
 					{
 						if ( ! pFragFile->Write( nTotal, pBuffer.get(), nRead ) )
-							AfxThrowFileException( CFileException::genericException );
+							RazaThrowFileException( CRazaFileException::genericException );
 					}
 					if ( nRead != nBuffer )
 						// EOF

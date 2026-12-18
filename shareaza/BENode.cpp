@@ -410,7 +410,7 @@ CBENode* CBENode::Decode(LPCBYTE pBuffer, DWORD nLength, DWORD *pnReaden)
 
 		return pNode.Detach();
 	}
-	catch ( CException* pException )
+	catch ( CRazaException* pException )
 	{
 		pException->Delete();
 		return NULL;
@@ -422,7 +422,7 @@ void CBENode::Decode(LPCBYTE& pInput, DWORD& nInput, DWORD nSize)
 	ASSERT( m_nType == beNull );
 
 	if ( nInput < 1 )
-		AfxThrowUserException();
+		RazaThrowUserException();
 
 	m_nPosition = nSize - nInput;
 
@@ -434,15 +434,15 @@ void CBENode::Decode(LPCBYTE& pInput, DWORD& nInput, DWORD nSize)
 		for ( ; nSeek < 40 ; nSeek++ )
 		{
 			if ( nSeek >= nInput )
-				AfxThrowUserException();
+				RazaThrowUserException();
 			if ( pInput[nSeek] == 'e' )
 				break;
 		}
 
-		if ( nSeek >= 40 ) AfxThrowUserException();
+		if ( nSeek >= 40 ) RazaThrowUserException();
 
 		if ( ! atoin( (LPCSTR)pInput, nSeek, m_nValue ) )
-			AfxThrowUserException();
+			RazaThrowUserException();
 
 		INC( nSeek + 1 );
 		m_nType = beInt;
@@ -455,7 +455,7 @@ void CBENode::Decode(LPCBYTE& pInput, DWORD& nInput, DWORD nSize)
 		for (;;)
 		{
 			if ( nInput < 1 )
-				AfxThrowUserException();
+				RazaThrowUserException();
 			if ( *pInput == 'e' )
 				break;
 			Add()->Decode( pInput, nInput, nSize );
@@ -471,7 +471,7 @@ void CBENode::Decode(LPCBYTE& pInput, DWORD& nInput, DWORD nSize)
 		for (;;)
 		{
 			if ( nInput < 1 )
-				AfxThrowUserException();
+				RazaThrowUserException();
 			if ( *pInput == 'e' )
 				break;
 
@@ -495,7 +495,7 @@ void CBENode::Decode(LPCBYTE& pInput, DWORD& nInput, DWORD nSize)
 	}
 	else
 	{
-		AfxThrowUserException();
+		RazaThrowUserException();
 	}
 
 	m_nSize = nSize - nInput - m_nPosition;
@@ -507,20 +507,20 @@ int CBENode::DecodeLen(LPCBYTE& pInput, DWORD& nInput)
 	for ( ; nSeek < 32 ; nSeek++ )
 	{
 		if ( nSeek >= nInput )
-			AfxThrowUserException();
+			RazaThrowUserException();
 		if ( pInput[ nSeek ] == ':' )
 			break;
 	}
 
 	if ( nSeek >= 32 )
-		AfxThrowUserException();
+		RazaThrowUserException();
 	__int64 nLen;
 	if ( ! atoin( (LPCSTR)pInput, nSeek, nLen ) || nLen < 0 )
-		AfxThrowUserException();
+		RazaThrowUserException();
 	INC( nSeek + 1 );
 
 	if ( nInput < (DWORD)nLen )
-		AfxThrowUserException();
+		RazaThrowUserException();
 
 	return (int)nLen;
 }

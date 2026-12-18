@@ -12,8 +12,22 @@ CShellIcons ShellIcons;
 static HICON LoadAppIcon(UINT nID, BOOL /*bMirrored*/, int nImageListType)
 {
 	const int cx = ( nImageListType == LVSIL_SMALL ) ? 16 : ( nImageListType == LVSIL_NORMAL ) ? 32 : 48;
-	return (HICON)::LoadImage( AfxGetResourceHandle(), MAKEINTRESOURCE( nID ),
+	return (HICON)::LoadImage( ::GetModuleHandle( NULL ), MAKEINTRESOURCE( nID ),
 		IMAGE_ICON, cx, cx, LR_DEFAULTCOLOR );
+}
+
+// 原全局 AddIcon(HICON, CImageList&) 的本地等价实现：RTL 镜像 + 加入列表 + 销毁源图标
+static int AddListIcon(CRazaImageList& list, HICON hIcon)
+{
+	int n = -1;
+	if ( hIcon )
+	{
+		if ( Settings.General.LanguageRTL )
+			hIcon = CreateMirroredIcon( hIcon );
+		n = list.Add( hIcon );
+		VERIFY( DestroyIcon( hIcon ) );
+	}
+	return n;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -59,34 +73,34 @@ void CShellIcons::Clear()
 	m_i48.Create( 48, 48, ILC_COLOR16|ILC_MASK, 0, 16 );
 
 	// SHI_FILE = 0
-	VERIFY( AddIcon( LoadAppIcon( IDI_FILE, FALSE, LVSIL_SMALL) , m_i16 ) == SHI_FILE );
-	VERIFY( AddIcon( LoadAppIcon( IDI_FILE, FALSE, LVSIL_NORMAL), m_i32 ) == SHI_FILE );
-	VERIFY( AddIcon( LoadAppIcon( IDI_FILE, FALSE, LVSIL_BIG), m_i48 ) == SHI_FILE );
+	VERIFY( AddListIcon( m_i16, LoadAppIcon( IDI_FILE, FALSE, LVSIL_SMALL) ) == SHI_FILE );
+	VERIFY( AddListIcon( m_i32, LoadAppIcon( IDI_FILE, FALSE, LVSIL_NORMAL) ) == SHI_FILE );
+	VERIFY( AddListIcon( m_i48, LoadAppIcon( IDI_FILE, FALSE, LVSIL_BIG) ) == SHI_FILE );
 
 	// SHI_EXECUTABLE = 1
-	VERIFY( AddIcon( LoadAppIcon( IDI_EXECUTABLE, FALSE, LVSIL_SMALL), m_i16 ) == SHI_EXECUTABLE );
-	VERIFY( AddIcon( LoadAppIcon( IDI_EXECUTABLE, FALSE, LVSIL_NORMAL), m_i32 ) == SHI_EXECUTABLE );
-	VERIFY( AddIcon( LoadAppIcon( IDI_EXECUTABLE, FALSE, LVSIL_BIG), m_i48 ) == SHI_EXECUTABLE );
+	VERIFY( AddListIcon( m_i16, LoadAppIcon( IDI_EXECUTABLE, FALSE, LVSIL_SMALL) ) == SHI_EXECUTABLE );
+	VERIFY( AddListIcon( m_i32, LoadAppIcon( IDI_EXECUTABLE, FALSE, LVSIL_NORMAL) ) == SHI_EXECUTABLE );
+	VERIFY( AddListIcon( m_i48, LoadAppIcon( IDI_EXECUTABLE, FALSE, LVSIL_BIG) ) == SHI_EXECUTABLE );
 
 	// SHI_COMPUTER = 2
-	VERIFY( AddIcon( LoadAppIcon( IDI_COMPUTER, FALSE, LVSIL_SMALL), m_i16 ) == SHI_COMPUTER );
-	VERIFY( AddIcon( LoadAppIcon( IDI_COMPUTER, FALSE, LVSIL_NORMAL), m_i32 ) == SHI_COMPUTER );
-	VERIFY( AddIcon( LoadAppIcon( IDI_COMPUTER, FALSE, LVSIL_BIG), m_i48 ) == SHI_COMPUTER );
+	VERIFY( AddListIcon( m_i16, LoadAppIcon( IDI_COMPUTER, FALSE, LVSIL_SMALL) ) == SHI_COMPUTER );
+	VERIFY( AddListIcon( m_i32, LoadAppIcon( IDI_COMPUTER, FALSE, LVSIL_NORMAL) ) == SHI_COMPUTER );
+	VERIFY( AddListIcon( m_i48, LoadAppIcon( IDI_COMPUTER, FALSE, LVSIL_BIG) ) == SHI_COMPUTER );
 
 	// SHI_FOLDER_CLOSED = 3
-	VERIFY( AddIcon( LoadAppIcon( IDI_FOLDER_CLOSED, FALSE, LVSIL_SMALL), m_i16 ) == SHI_FOLDER_CLOSED );
-	VERIFY( AddIcon( LoadAppIcon( IDI_FOLDER_CLOSED, FALSE, LVSIL_NORMAL), m_i32 ) == SHI_FOLDER_CLOSED );
-	VERIFY( AddIcon( LoadAppIcon( IDI_FOLDER_CLOSED, FALSE, LVSIL_BIG), m_i48 ) == SHI_FOLDER_CLOSED );
+	VERIFY( AddListIcon( m_i16, LoadAppIcon( IDI_FOLDER_CLOSED, FALSE, LVSIL_SMALL) ) == SHI_FOLDER_CLOSED );
+	VERIFY( AddListIcon( m_i32, LoadAppIcon( IDI_FOLDER_CLOSED, FALSE, LVSIL_NORMAL) ) == SHI_FOLDER_CLOSED );
+	VERIFY( AddListIcon( m_i48, LoadAppIcon( IDI_FOLDER_CLOSED, FALSE, LVSIL_BIG) ) == SHI_FOLDER_CLOSED );
 
 	// SHI_FOLDER_OPEN = 4
-	VERIFY( AddIcon( LoadAppIcon( IDI_FOLDER_OPEN, FALSE, LVSIL_SMALL), m_i16 ) == SHI_FOLDER_OPEN );
-	VERIFY( AddIcon( LoadAppIcon( IDI_FOLDER_OPEN, FALSE, LVSIL_NORMAL), m_i32 ) == SHI_FOLDER_OPEN );
-	VERIFY( AddIcon( LoadAppIcon( IDI_FOLDER_OPEN, FALSE, LVSIL_BIG), m_i48 ) == SHI_FOLDER_OPEN );
+	VERIFY( AddListIcon( m_i16, LoadAppIcon( IDI_FOLDER_OPEN, FALSE, LVSIL_SMALL) ) == SHI_FOLDER_OPEN );
+	VERIFY( AddListIcon( m_i32, LoadAppIcon( IDI_FOLDER_OPEN, FALSE, LVSIL_NORMAL) ) == SHI_FOLDER_OPEN );
+	VERIFY( AddListIcon( m_i48, LoadAppIcon( IDI_FOLDER_OPEN, FALSE, LVSIL_BIG) ) == SHI_FOLDER_OPEN );
 
 	// SHI_LOCKED = 5 (overlay)
-	VERIFY( AddIcon( LoadAppIcon( IDI_LOCKED, FALSE, LVSIL_SMALL), m_i16 ) == SHI_LOCKED );
-//	VERIFY( AddIcon( LoadAppIcon( IDI_LOCKED, FALSE, LVSIL_NORMAL), m_i32 ) == SHI_LOCKED );
-//	VERIFY( AddIcon( LoadAppIcon( IDI_LOCKED, FALSE, LVSIL_BIG), m_i48 ) == SHI_LOCKED );
+	VERIFY( AddListIcon( m_i16, LoadAppIcon( IDI_LOCKED, FALSE, LVSIL_SMALL) ) == SHI_LOCKED );
+//	VERIFY( AddListIcon( m_i32, LoadAppIcon( IDI_LOCKED, FALSE, LVSIL_NORMAL) ) == SHI_LOCKED );
+//	VERIFY( AddListIcon( m_i48, LoadAppIcon( IDI_LOCKED, FALSE, LVSIL_BIG) ) == SHI_LOCKED );
 	m_i16.SetOverlayImage( SHI_LOCKED, SHI_O_LOCKED );
 //	m_i32.SetOverlayImage( SHI_LOCKED, SHI_O_LOCKED );
 //	m_i48.SetOverlayImage( SHI_LOCKED, SHI_O_LOCKED );
@@ -105,7 +119,7 @@ void CShellIcons::Clear()
 
 int CShellIcons::Get(LPCTSTR pszFile, int nSize)
 {
-	CImageList* pImage;
+	CRazaImageList* pImage;
 	CIconMap* pIndex;
 	switch ( nSize )
 	{
@@ -438,46 +452,4 @@ BOOL CShellIcons::Lookup(LPCTSTR pszType, HICON* phSmallIcon, HICON* phLargeIcon
 	}
 
 	return TRUE;
-}
-
-//////////////////////////////////////////////////////////////////////
-// CShellIcons attach image list to controls
-
-void CShellIcons::AttachTo(CListCtrl* const pList, int nSize) const
-{
-	if ( nSize == 16 )
-		pList->SetImageList( const_cast< CImageList* >( &m_i16 ), LVSIL_SMALL );
-	else if ( nSize == 32 )
-		pList->SetImageList( const_cast< CImageList* >( &m_i32 ), LVSIL_NORMAL );
-}
-
-void CShellIcons::AttachTo(CTreeCtrl* const pTree) const
-{
-	pTree->SetImageList( const_cast< CImageList* >( &m_i16 ), LVSIL_NORMAL );
-}
-
-//////////////////////////////////////////////////////////////////////
-// CShellIcons draw icon
-
-BOOL CShellIcons::Draw(CDC* pDC, int nIcon, int nSize, int nX, int nY, COLORREF crBack, BOOL bSelected) const
-{
-	HIMAGELIST hImages;
-	switch ( nSize )
-	{
-	case 16:
-		hImages = m_i16.GetSafeHandle();
-		break;
-	case 32:
-		hImages = m_i32.GetSafeHandle();
-		break;
-	case 48:
-		hImages = m_i48.GetSafeHandle();
-		break;
-	default:
-		return FALSE;
-	}
-	return ImageList_DrawEx( hImages, nIcon, pDC->GetSafeHdc(),
-		nX, nY, nSize, nSize, crBack,
-		( bSelected ? ::GetSysColor( COLOR_HIGHLIGHT ) : CLR_NONE ),
-		( bSelected ? ILD_SELECTED : ILD_NORMAL ) );
 }

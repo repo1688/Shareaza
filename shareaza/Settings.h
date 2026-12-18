@@ -721,7 +721,6 @@ public:
 		void	Normalize();
 		bool	IsDefault() const;
 		void	SetDefault();
-		template< class T > void	SetRange(T& pCtrl);
 
 		const LPCTSTR		m_szSection;
 		const LPCTSTR		m_szName;
@@ -778,23 +777,6 @@ public:
 	void	Normalize(LPVOID pSetting);
 	bool	IsDefault(LPVOID pSetting) const;
 	void	SetDefault(LPVOID pSetting);
-
-	template< class T >
-	void	SetRange(LPVOID pSetting, T& pCtrl)
-	{
-		for ( auto it = m_pItems.begin() ; it != m_pItems.end() ; ++it )
-		{
-			Item* pItem = *it;
-			if ( *pItem == pSetting )
-			{
-				pItem->SetRange< T >( pCtrl );
-				break;
-			}
-		}
-	}
-
-	BOOL	LoadList(LPCTSTR pszName, CListCtrl* pCtrl, int nSort = 0);
-	void	SaveList(LPCTSTR pszName, CListCtrl* pCtrl);
 
 	const CString	SmartSpeed(QWORD nVolume, int nVolumeUnits = Bytes, bool bTruncate = false) const;	// Convert speeds into formatted strings
 	const CString	SmartVolume(QWORD nVolume, int nVolumeUnits = Bytes, bool bTruncate = false) const;	// Convert sizes into formatted strings

@@ -1062,7 +1062,7 @@ void CLibraryFile::Serialize(CArchive& ar, int nVersion)
 			}
 			m_pMetadata = new CXMLElement();
 			if ( ! m_pMetadata )
-				AfxThrowMemoryException();
+				RazaThrowMemoryException();
 			m_pMetadata->Serialize( ar );
 			m_pSchema = SchemaCache.Get( strURI );
 			if ( m_pSchema == NULL )

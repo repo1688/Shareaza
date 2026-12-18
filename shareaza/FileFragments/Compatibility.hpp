@@ -18,7 +18,7 @@ inline Ranges::Range< uint64 > SerializeIn(CArchive& ar, int version)
 			uint64 begin, length;
 			ar >> begin >> length;
 			if ( begin + length < begin )
-				AfxThrowArchiveException( CArchiveException::genericException );
+				RazaThrowArchiveException( CRazaArchiveException::genericException );
 
 			return Ranges::Range< uint64 >( begin, begin + length );
 		}
@@ -27,14 +27,14 @@ inline Ranges::Range< uint64 > SerializeIn(CArchive& ar, int version)
 			uint32 begin, length;
 			ar >> begin >> length;
 			if ( begin + length < begin )
-				AfxThrowArchiveException( CArchiveException::genericException );
+				RazaThrowArchiveException( CRazaArchiveException::genericException );
 
 			return Ranges::Range< uint64 >( begin, begin + length );
 		}
 	}
 	catch ( Exception& )
 	{
-		AfxThrowArchiveException( CArchiveException::genericException );
+		RazaThrowArchiveException( CRazaArchiveException::genericException );
 	}
 }
 
@@ -72,17 +72,17 @@ inline void SerializeIn1(CArchive& ar,
 			{
 				const Ranges::Range< uint64 >& fragment = SerializeIn( ar, version );
 				if ( fragment.end() > nTotal )
-					AfxThrowArchiveException( CArchiveException::genericException );
+					RazaThrowArchiveException( CRazaArchiveException::genericException );
 
 				in.insert( in.end(), fragment );
 			}
 			// Sanity check
 			if ( in.length_sum() != nRemaining )
-				AfxThrowArchiveException( CArchiveException::genericException );
+				RazaThrowArchiveException( CRazaArchiveException::genericException );
 		}
 		catch ( Exception& )
 		{
-			AfxThrowArchiveException( CArchiveException::genericException );
+			RazaThrowArchiveException( CRazaArchiveException::genericException );
 		}
 	}
 	else
@@ -100,17 +100,17 @@ inline void SerializeIn1(CArchive& ar,
 			{
 				const Ranges::Range< uint64 >& fragment = SerializeIn( ar, version );
 				if ( fragment.end() > nTotal )
-					AfxThrowArchiveException( CArchiveException::genericException );
+					RazaThrowArchiveException( CRazaArchiveException::genericException );
 
 				in.insert( in.end(), fragment );
 			}
 			// Sanity check
 			if ( in.length_sum() != nRemaining )
-				AfxThrowArchiveException( CArchiveException::genericException );
+				RazaThrowArchiveException( CRazaArchiveException::genericException );
 		}
 		catch ( Exception& )
 		{
-			AfxThrowArchiveException( CArchiveException::genericException );
+			RazaThrowArchiveException( CRazaArchiveException::genericException );
 		}
 	}
 }
@@ -139,7 +139,7 @@ inline void SerializeIn2(CArchive& ar,
 			{
 				const Ranges::Range< uint64 >& fragment = SerializeIn( ar, version );
 				if ( fragment.end() > in.limit() )
-					AfxThrowArchiveException( CArchiveException::genericException );
+					RazaThrowArchiveException( CRazaArchiveException::genericException );
 				in.insert( in.end(), fragment );
 			}
 		}
@@ -149,14 +149,14 @@ inline void SerializeIn2(CArchive& ar,
 			{
 				const Ranges::Range< uint64 >& fragment = SerializeIn( ar, version );
 				if ( fragment.end() > in.limit() )
-					AfxThrowArchiveException( CArchiveException::genericException );
+					RazaThrowArchiveException( CRazaArchiveException::genericException );
 				in.insert( in.end(), fragment );
 			}
 		}
 	}
 	catch ( Exception& )
 	{
-		AfxThrowArchiveException( CArchiveException::genericException );
+		RazaThrowArchiveException( CRazaArchiveException::genericException );
 	}
 }
 
