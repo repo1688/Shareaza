@@ -47,7 +47,7 @@ CUploadQueue::~CUploadQueue()
 
 	for ( DWORD nPosition = 0 ; nPosition < GetQueuedCount() ; nPosition++ )
 	{
-		CUploadTransfer* pUpload = m_pQueued.GetAt( nPosition );
+		CUploadTransfer* pUpload = m_pQueued[ nPosition ];
 		pUpload->m_pQueue = NULL;
 	}
 }
@@ -160,7 +160,7 @@ BOOL CUploadQueue::Enqueue(CUploadTransfer* pUpload, BOOL bForce, BOOL bStart)
 		}
 	}
 
-	m_pQueued.Add( pUpload );
+	m_pQueued.push_back( pUpload );
 	pUpload->m_pQueue = this;
 
 	if ( bStart )
@@ -194,10 +194,10 @@ BOOL CUploadQueue::Dequeue(CUploadTransfer* pUpload)
 
 	for ( DWORD nPosition = 0 ; nPosition < GetQueuedCount() ; nPosition++ )
 	{
-		if ( m_pQueued.GetAt( nPosition ) == pUpload )
+		if ( m_pQueued[ nPosition ] == pUpload )
 		{
 			pUpload->m_pQueue = NULL;
-			m_pQueued.RemoveAt( nPosition );
+			m_pQueued.erase( m_pQueued.begin() + nPosition );
 			return TRUE;
 		}
 	}
@@ -217,7 +217,7 @@ int CUploadQueue::GetPosition(CUploadTransfer* pUpload, BOOL bStart)
 
 	for ( DWORD nPosition = 0 ; nPosition < GetQueuedCount() ; nPosition++ )
 	{
-		if ( m_pQueued.GetAt( nPosition ) == pUpload )
+		if ( m_pQueued[ nPosition ] == pUpload )
 		{
 			if ( nPosition == 0 && Start( pUpload, ! bStart ) ) return 0;
 			return nPosition + 1;
@@ -248,9 +248,9 @@ BOOL CUploadQueue::StealPosition(CUploadTransfer* pTarget, CUploadTransfer* pSou
 
 	for ( DWORD nPosition = 0 ; nPosition < GetQueuedCount() ; nPosition++ )
 	{
-		if ( m_pQueued.GetAt( nPosition ) == pSource )
+		if ( m_pQueued[ nPosition ] == pSource )
 		{
-			m_pQueued.SetAt( nPosition, pTarget );
+			m_pQueued[ nPosition ] = pTarget;
 			pTarget->m_pQueue = this;
 			pSource->m_pQueue = NULL;
 			return TRUE;

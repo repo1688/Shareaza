@@ -918,8 +918,8 @@ BOOL CBTPacket::OnPacket(const SOCKADDR_IN* pHost)
 		const CBENode* pToken = pResponse->GetNode( BT_DICT_TOKEN );
 		if ( pToken && pToken->IsType( CBENode::beString ) )
 		{
-			pCache->m_Token.SetSize( (INT_PTR)pToken->m_nValue );
-			CopyMemory( pCache->m_Token.GetData(), pToken->m_pValue, (size_t)pToken->m_nValue );
+			pCache->m_Token.resize( (size_t)pToken->m_nValue );
+			CopyMemory( pCache->m_Token.data(), pToken->m_pValue, (size_t)pToken->m_nValue );
 		}
 
 		const CBENode* pPeers = pResponse->GetNode( BT_DICT_VALUES );

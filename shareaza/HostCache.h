@@ -67,7 +67,8 @@ public:
 	// Attributes: DHT
 	BOOL			m_bDHT;			// Host is DHT capable (UNUSED)
 	Hashes::BtGuid	m_oBtGUID;		// Host GUID (160 bit)
-	CArray< BYTE >	m_Token;		// Host access token
+	// Phase 3: CArray<BYTE> → std::vector<BYTE>
+	std::vector< BYTE >	m_Token;		// Host access token
 
 	// Attributes: Kademlia
 	Hashes::Guid	m_oGUID;		// Host GUID (128 bit)

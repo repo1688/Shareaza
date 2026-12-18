@@ -13,7 +13,8 @@ public:
 // Attributes
 protected:
 	CList< CUploadTransfer* >	m_pActive;
-	CArray< CUploadTransfer* >	m_pQueued;
+	// Phase 3: CArray<CUploadTransfer*> → std::vector（只用顺序访问 + Add/RemoveAt）
+	std::vector< CUploadTransfer* >	m_pQueued;
 public:
 	int			m_nIndex;
 	CString		m_sName;
@@ -85,12 +86,12 @@ public:
 
 	inline CUploadTransfer* GetQueuedAt(INT_PTR nPos) const
 	{
-		return m_pQueued.GetAt( nPos );
+		return m_pQueued[ nPos ];
 	}
 
 	inline DWORD GetQueuedCount() const
 	{
-		return (DWORD)m_pQueued.GetCount();
+		return (DWORD)m_pQueued.size();
 	}
 
 	inline bool IsFull() const
