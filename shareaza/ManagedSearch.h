@@ -16,7 +16,9 @@ class CManagedSearch : public CComObject
 public:
 	CManagedSearch(CQuerySearch* pSearch = NULL, int nPriority = 0);
 
-	typedef CMap< DWORD, DWORD, DWORD, DWORD > CDwordDwordMap;
+	// Phase 3: CMap<DWORD,DWORD,DWORD,DWORD> → std::unordered_map<DWORD,DWORD>
+	// MFC CMap 四参数模板 (K, KRef, V, VRef) 简化为 STL 两参数
+	typedef std::unordered_map< DWORD, DWORD > CDwordDwordMap;
 	
 	enum { spHighest, spMedium, spLowest, spMax };
 

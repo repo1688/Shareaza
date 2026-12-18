@@ -121,7 +121,7 @@ void CManagedSearch::Start()
 		m_tLastED2K		= 0;
 		m_tMoreResults	= 0;
 		m_nQueryCount	= 0;
-		m_pNodes.RemoveAll();
+		m_pNodes.clear();
 	}
 }
 
@@ -247,7 +247,7 @@ BOOL CManagedSearch::ExecuteNeighbours(const DWORD tTicks, const DWORD tSecs)
 			pNeighbour->m_oMoreResultsGUID.clear();
 			// Set timer
 			m_tMoreResults = tTicks;
-			m_pNodes.SetAt( nAddress, tSecs );
+			m_pNodes[ nAddress ] = tSecs;
 			// Display message in system window
 			theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH,
 				_T("Asking ed2k neighbour for additional search results") );
@@ -288,7 +288,9 @@ BOOL CManagedSearch::ExecuteNeighbours(const DWORD tTicks, const DWORD tSecs)
 		if ( pNeighbour->m_nProtocol == PROTOCOL_G1 )
 		{
 			DWORD nTTL;
-			BOOL bKnownHost = m_pG1Nodes.Lookup( nAddress, nTTL );
+			auto itG1 = m_pG1Nodes.find( nAddress );
+			BOOL bKnownHost = ( itG1 != m_pG1Nodes.end() );
+			if ( bKnownHost ) nTTL = itG1->second;
 			if ( pNeighbour->m_bExtProbes )
 			{
 				// Neighbour supports X-Ext-Probes
@@ -316,7 +318,7 @@ BOOL CManagedSearch::ExecuteNeighbours(const DWORD tTicks, const DWORD tSecs)
 					nTTL = pNeighbour->GetMaxTTL();
 			}
 
-			m_pG1Nodes.SetAt( nAddress, nTTL );
+			m_pG1Nodes[ nAddress ] = nTTL;
 			pPacket = m_pSearch->ToG1Packet( nTTL );
 		}
 		else if ( pNeighbour->m_nProtocol == PROTOCOL_G2 )
@@ -346,7 +348,7 @@ BOOL CManagedSearch::ExecuteNeighbours(const DWORD tTicks, const DWORD tSecs)
 		if ( pPacket != NULL )
 		{
 			// Set the last query time for this host for this search
-			m_pNodes.SetAt( nAddress, tSecs );
+			m_pNodes[ nAddress ] = tSecs;
 
 			if ( pNeighbour->SendQuery( m_pSearch, pPacket, TRUE ) )
 			{
@@ -412,8 +414,10 @@ BOOL CManagedSearch::ExecuteSources(const DWORD tTicks, const DWORD tSecs)
 
 				DWORD tLastQuery;
 
-				if ( m_pNodes.Lookup( bIPv6 ? Compress( pSource->m_pAddressIPv6 ) : pSource->m_pAddress.s_addr, tLastQuery ) )
+				auto itN = m_pNodes.find( bIPv6 ? Compress( pSource->m_pAddressIPv6 ) : pSource->m_pAddress.s_addr );
+				if ( itN != m_pNodes.end() )
 				{
+					tLastQuery = itN->second;
 					if ( !pHost || tLastQuery > pHost->m_tKeyTime )
 					{
 						// Check per-hub re-query time
@@ -448,9 +452,9 @@ BOOL CManagedSearch::ExecuteSources(const DWORD tTicks, const DWORD tSecs)
 							: (LPCTSTR)CString( inet_ntoa( pSource->m_pAddress ) ) );
 
 						if ( pSource->IsIPv6Source() )
-							m_pNodes.SetAt( Compress( pSource->m_pAddressIPv6 ), tSecs );
+							m_pNodes[ Compress( pSource->m_pAddressIPv6 ) ] = tSecs;
 						else
-							m_pNodes.SetAt( pSource->m_pAddress.s_addr, tSecs );
+							m_pNodes[ pSource->m_pAddress.s_addr ] = tSecs;
 
 						pSource->m_tLastQuery = tSecs;
 
@@ -544,8 +548,10 @@ BOOL CManagedSearch::ExecuteG2Mesh(const DWORD /*tTicks*/, const DWORD tSecs)
 				if ( CNeighbour* pNeighbour = bIPv6KH ? Neighbours.Get( pHost->m_nKeyHostIPv6 ) : Neighbours.Get( *(IN_ADDR*)&pHost->m_nKeyHost ) )
 				{
 					DWORD nTemp;
-					if ( m_pNodes.Lookup( bIPv6KH ? Compress( pHost->m_nKeyHostIPv6 ) :  pHost->m_nKeyHost, nTemp ) )
+					auto itN = m_pNodes.find( bIPv6KH ? Compress( pHost->m_nKeyHostIPv6 ) :  pHost->m_nKeyHost );
+					if ( itN != m_pNodes.end() )
 					{
+						nTemp = itN->second;
 						if ( pNeighbour->IsIPv6Host() )
 							pReceiverIPv6 = &pNeighbour->m_pHostIPv6;
 						else
@@ -568,8 +574,10 @@ BOOL CManagedSearch::ExecuteG2Mesh(const DWORD /*tTicks*/, const DWORD tSecs)
 
 			// Lookup the host
 
-			if ( m_pNodes.Lookup( pHost->IsIPv6Host() ? Compress( pHost->m_pAddressIPv6 ) : pHost->m_pAddress.s_addr, tLastQuery ) )
+			auto itN = m_pNodes.find( pHost->IsIPv6Host() ? Compress( pHost->m_pAddressIPv6 ) : pHost->m_pAddress.s_addr );
+			if ( itN != m_pNodes.end() )
 			{
+				tLastQuery = itN->second;
 				if ( tLastQuery > pHost->m_tKeyTime )
 				{
 					// Check per-hub re-query time
@@ -593,9 +601,9 @@ BOOL CManagedSearch::ExecuteG2Mesh(const DWORD /*tTicks*/, const DWORD tSecs)
 			// Set the last query time for this host for this search
 
 			if ( pHost->IsIPv6Host() )
-				m_pNodes.SetAt( Compress( pHost->m_pAddressIPv6 ), tSecs );
+				m_pNodes[ Compress( pHost->m_pAddressIPv6 ) ] = tSecs;
 			else
-				m_pNodes.SetAt( pHost->m_pAddress.s_addr, tSecs );
+				m_pNodes[ pHost->m_pAddress.s_addr ] = tSecs;
 
 			// Record the query time on the host, for all searches
 
@@ -647,8 +655,10 @@ BOOL CManagedSearch::ExecuteG2Mesh(const DWORD /*tTicks*/, const DWORD tSecs)
 						Compress( pCacheHub->m_pHostIPv6.sin6_addr )
 						: pCacheHub->m_pHost.sin_addr.s_addr;
 
-					if ( m_pNodes.Lookup( nAddress, nTemp ) )
+					auto itN = m_pNodes.find( nAddress );
+					if ( itN != m_pNodes.end() )
 					{
+						nTemp = itN->second;
 						if ( pCacheHub->m_nProtocol == PROTOCOL_G2 &&
 							 pCacheHub->m_nNodeType == ntHub )
 						{
@@ -766,14 +776,13 @@ BOOL CManagedSearch::ExecuteDonkeyMesh(const DWORD /*tTicks*/, const DWORD tSecs
 			continue;
 
 		// Never re-query eDonkey2000 servers
-		DWORD tLastQuery;
 		DWORD nAddressLookup = pHost->IsIPv6Host() ? Compress( pHost->m_pAddressIPv6 )  : pHost->m_pAddress.s_addr;
 
-		if ( m_pNodes.Lookup( nAddressLookup, tLastQuery ) )
+		if ( m_pNodes.find( nAddressLookup ) != m_pNodes.end() )
 			continue;
 
 		// Set the last query time for this host for this search
-		m_pNodes.SetAt( nAddressLookup, tSecs );
+		m_pNodes[ nAddressLookup ] = tSecs;
 
 		// Record the query time on the host, for all searches
 		pHost->m_tQuery = tSecs;
@@ -804,7 +813,7 @@ void CManagedSearch::OnHostAcknowledge(DWORD nAddress)
 {
 	ASSUME_LOCK( SearchManager.m_pSection );
 
-	m_pNodes.SetAt( nAddress, static_cast< DWORD >( time( NULL ) ) );
+	m_pNodes[ nAddress ] = static_cast< DWORD >( time( NULL ) );
 }
 
 //////////////////////////////////////////////////////////////////////
