@@ -34,7 +34,7 @@ public:
 	Hashes::BtGuid		m_oBTC;
 
 	// Parse URL list
-	BOOL	Parse(const CString& sText, CList< CString >& pURLs, BOOL bResolve = FALSE);
+	BOOL	Parse(const CString& sText, CListCompat< CString >& pURLs, BOOL bResolve = FALSE);
 	// Parse single URL
 	BOOL	Parse(LPCTSTR pszURL, BOOL bResolve = TRUE);
 	// Construct CQuerySearch object

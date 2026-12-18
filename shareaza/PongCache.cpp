@@ -30,7 +30,7 @@ void CPongCache::Clear()
 		delete pItem;
 	}
 
-	m_pCache.RemoveAll();
+	m_pCache.clear();
 
 	m_nTime = GetTickCount();
 }
@@ -89,7 +89,7 @@ CPongItem* CPongCache::Add(CNeighbour* pNeighbour, IN_ADDR* pAddress, WORD nPort
 
 	CPongItem* pItem = new CPongItem( pNeighbour, pAddress, nPort, nHops, nFiles, nVolume );
 
-	m_pCache.AddTail( pItem );
+	m_pCache.push_back( pItem );
 
 	return pItem;
 }
@@ -97,7 +97,7 @@ CPongItem* CPongCache::Add(CNeighbour* pNeighbour, IN_ADDR* pAddress, WORD nPort
 //////////////////////////////////////////////////////////////////////
 // CPongCache lookup
 
-CPongItem* CPongCache::Lookup(CNeighbour* pNotFrom, BYTE nHops, CList< CPongItem* >* pIgnore) const
+CPongItem* CPongCache::Lookup(CNeighbour* pNotFrom, BYTE nHops, CListCompat< CPongItem* >* pIgnore) const
 {
 	ASSUME_LOCK( Network.m_pSection );
 

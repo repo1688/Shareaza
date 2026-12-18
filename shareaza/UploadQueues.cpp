@@ -138,9 +138,9 @@ CUploadQueue* CUploadQueues::Create(LPCTSTR pszName, BOOL bTop)
 	pQueue->m_bEnable = ! bTop;
 
 	if ( bTop )
-		m_pList.AddHead( pQueue );
+		m_pList.push_front( pQueue );
 	else
-		m_pList.AddTail( pQueue );
+		m_pList.push_back( pQueue );
 
 	return pQueue;
 }
@@ -175,7 +175,7 @@ BOOL CUploadQueues::Reorder(CUploadQueue* pQueue, CUploadQueue* pBefore)
 	else
 	{
 		m_pList.RemoveAt( pos1 );
-		m_pList.AddTail( pQueue );
+		m_pList.push_back( pQueue );
 	}
 
 	return TRUE;
@@ -395,7 +395,7 @@ void CUploadQueues::Clear()
 		delete GetNext( pos );
 	}
 
-	m_pList.RemoveAll();
+	m_pList.clear();
 }
 
 //////////////////////////////////////////////////////////////////////

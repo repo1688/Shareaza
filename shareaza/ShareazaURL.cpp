@@ -95,17 +95,17 @@ void CShareazaURL::Clear()
 //////////////////////////////////////////////////////////////////////
 // Parse URL list
 
-BOOL CShareazaURL::Parse(const CString& sText, CList< CString >& pURLs, BOOL bResolve)
+BOOL CShareazaURL::Parse(const CString& sText, CListCompat< CString >& pURLs, BOOL bResolve)
 {
-	pURLs.RemoveAll();
+	pURLs.clear();
 
 	// Split text to reverse string list
 	CString sPart;
 	int curPos = 0;
-	CList< CString > oReverse;
+	CListCompat< CString > oReverse;
 	while ( ( sPart = sText.Tokenize( _T("\n"), curPos ) ).GetLength() )
 	{
-		oReverse.AddHead( sPart.Trim( _T("\r\n\t ><�") ) ); // second space is #160
+		oReverse.push_front( sPart.Trim( _T("\r\n\t ><�") ) ); // second space is #160
 	}
 
 	CString sBuf;
@@ -122,13 +122,13 @@ BOOL CShareazaURL::Parse(const CString& sText, CList< CString >& pURLs, BOOL bRe
 			if ( Parse( sBuf, bResolve ) )
 			{
 				// OK, new URL found
-				pURLs.AddTail( sBuf );
+				pURLs.push_back( sBuf );
 				sBuf.Empty();
 			}
 		}
 	}
 
-	return ! pURLs.IsEmpty();
+	return ! pURLs.empty();
 }
 
 //////////////////////////////////////////////////////////////////////

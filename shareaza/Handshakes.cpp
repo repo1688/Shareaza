@@ -28,7 +28,7 @@ CHandshakes::~CHandshakes()
 {
 	// Make sure it set the socket to invalid, and the thread to null
 	ASSERT( ! IsValid() );
-	ASSERT( m_pList.GetCount() == 0 );
+	ASSERT( m_pList.size() == 0 );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -166,7 +166,7 @@ void CHandshakes::Disconnect()
 	// Delete all the handshake objects in the list, and the list itself
 	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
 		delete m_pList.GetNext( pos );	// Delete each handshake object
-	m_pList.RemoveAll();				// Remove all the pointers
+	m_pList.clear();				// Remove all the pointers
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -273,7 +273,7 @@ void CHandshakes::Add(CHandshake* pHandshake)
 	CRazaSingleLock pLock( &m_pSection, TRUE );
 
 	ASSERT( m_pList.Find( pHandshake ) == NULL );
-	m_pList.AddTail( pHandshake );
+	m_pList.push_back( pHandshake );
 }
 
 // Takes a pointer to a handshake object in the list

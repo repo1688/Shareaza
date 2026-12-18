@@ -44,7 +44,7 @@ void CDownloadTask::Construct(dtask nTask)
 	m_bSuccess = false;
 	m_sDestination.Empty();
 	m_nFileError = NO_ERROR;
-	m_oMergeFiles.RemoveAll();
+	m_oMergeFiles.clear();
 	m_bMergeValidation = FALSE;
 	m_fProgress = 0;
 }
@@ -65,11 +65,11 @@ void CDownloadTask::Copy()
 	VERIFY( BeginThread( "Download Task : Copy" ) );
 }
 
-void CDownloadTask::MergeFile(CList< CString >* pFiles, BOOL bValidation, const Fragments::List* pGaps)
+void CDownloadTask::MergeFile(CListCompat< CString >* pFiles, BOOL bValidation, const Fragments::List* pGaps)
 {
 	Construct( dtaskMergeFile );
 
-	m_oMergeFiles.AddTail( pFiles );
+	m_oMergeFiles = *pFiles;
 	if ( pGaps )
 		m_oMergeGaps = *pGaps;
 	else

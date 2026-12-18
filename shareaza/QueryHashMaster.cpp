@@ -62,7 +62,7 @@ void CQueryHashMaster::Add(CQueryHashTable* pTable)
 	}
 
 	CQueryHashGroup* pGroup = new CQueryHashGroup( pTable->m_nHash );
-	m_pGroups.AddTail( pGroup );
+	m_pGroups.push_back( pGroup );
 	pGroup->Add( pTable );
 	m_bValid = FALSE;
 }

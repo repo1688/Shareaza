@@ -36,7 +36,7 @@ void CDownloadGroups::GetFolders(CStringIList& oFolders) const
 		const CDownloadGroup* pGroup = GetNext( pos );
 
 		if ( ! pGroup->m_sFolder.IsEmpty() && oFolders.Find( pGroup->m_sFolder ) == NULL )
-			oFolders.AddTail( pGroup->m_sFolder );
+			oFolders.push_back( pGroup->m_sFolder );
 	}
 }
 
@@ -80,7 +80,7 @@ CDownloadGroup* CDownloadGroups::Add(LPCTSTR pszName, BOOL bTemporary, BOOL bUse
 	}
 
 	CDownloadGroup* pGroup = new CDownloadGroup( pszName, bTemporary );
-	m_pList.AddTail( pGroup );
+	m_pList.push_back( pGroup );
 
 	m_nBaseCookie ++;
 	m_nGroupCookie ++;
@@ -195,7 +195,7 @@ void CDownloadGroups::Clear()
 
 	for ( POSITION pos = GetIterator() ; pos ; )
 		delete GetNext( pos );
-	m_pList.RemoveAll();
+	m_pList.clear();
 
 	m_pSuper = NULL;
 	m_nBaseCookie ++;

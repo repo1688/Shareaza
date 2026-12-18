@@ -38,7 +38,7 @@ public:
 	void			Serialize(CArchive& ar, int nVersion);
 
 protected:
-	CList< CLibraryRecent* > m_pList;
+	CListCompat< CLibraryRecent* > m_pList;
 
 	CLibraryRecent*	GetByPath(LPCTSTR pszPath) const;
 	void			Prune();

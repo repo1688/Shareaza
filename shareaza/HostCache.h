@@ -416,7 +416,7 @@ public:
 	}
 
 protected:
-	CList< CHostCacheList* >	m_pList;
+	CListCompat< CHostCacheList* >	m_pList;
 	mutable CRazaCriticalSection	m_pSection;
 	DWORD						m_tLastPruneTime;
 

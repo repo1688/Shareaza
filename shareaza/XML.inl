@@ -78,39 +78,54 @@ inline CXMLElement* CXMLElement::Detach()
 inline CXMLElement* CXMLElement::AddElement(CXMLElement* pElement)
 {
 	if ( pElement->m_pParent ) return NULL;
-	m_pElements.AddTail( pElement );
+	m_pElements.push_back( pElement );
 	pElement->m_pParent = this;
 	return pElement;
 }
 
 inline INT_PTR CXMLElement::GetElementCount() const
 {
-	return m_pElements.GetCount();
+	return (INT_PTR)m_pElements.size();
 }
 
 inline CXMLElement* CXMLElement::GetFirstElement() const
 {
-	if ( this == NULL ) return NULL;
-	return m_pElements.GetCount() ? m_pElements.GetHead() : NULL;
+	if ( this == NULL || m_pElements.empty() ) return NULL;
+	return m_pElements.front();
 }
 
 inline POSITION CXMLElement::GetElementIterator() const
 {
-	return m_pElements.GetHeadPosition();
+	if ( m_pElements.empty() ) return NULL;
+	auto pIt = new CListCompat<CXMLElement*>::const_iterator( m_pElements.begin() );
+	return (POSITION)pIt;
 }
 
 inline CXMLElement* CXMLElement::GetNextElement(POSITION& pos) const
 {
-	return m_pElements.GetNext( pos );
+	auto pIt = (CListCompat<CXMLElement*>::const_iterator*)pos;
+	if ( *pIt != m_pElements.end() )
+	{
+		CXMLElement* pElement = *(*pIt);
+		++(*pIt);
+		if ( *pIt == m_pElements.end() )
+		{
+			delete pIt;
+			pos = NULL;
+		}
+		return pElement;
+	}
+	delete pIt;
+	pos = NULL;
+	return NULL;
 }
 
 inline CXMLElement* CXMLElement::GetElementByName(LPCTSTR pszName) const
 {
 	ASSERT( pszName && *pszName );
-	for ( POSITION pos = GetElementIterator() ; pos ; )
+	for ( auto it = m_pElements.begin() ; it != m_pElements.end() ; ++it )
 	{
-		CXMLElement* pElement = GetNextElement( pos );
-		if ( pElement->GetName().CompareNoCase( pszName ) == 0 ) return pElement;
+		if ( (*it)->GetName().CompareNoCase( pszName ) == 0 ) return *it;
 	}
 	return NULL;
 }
@@ -118,10 +133,9 @@ inline CXMLElement* CXMLElement::GetElementByName(LPCTSTR pszName) const
 inline CXMLElement* CXMLElement::GetElementByName(LPCTSTR pszName, BOOL bCreate)
 {
 	ASSERT( pszName && *pszName );
-	for ( POSITION pos = GetElementIterator() ; pos ; )
+	for ( auto it = m_pElements.begin() ; it != m_pElements.end() ; ++it )
 	{
-		CXMLElement* pElement = GetNextElement( pos );
-		if ( pElement->GetName().CompareNoCase( pszName ) == 0 ) return pElement;
+		if ( (*it)->GetName().CompareNoCase( pszName ) == 0 ) return *it;
 	}
 
 	return bCreate ? AddElement( pszName ) : NULL;
@@ -129,14 +143,15 @@ inline CXMLElement* CXMLElement::GetElementByName(LPCTSTR pszName, BOOL bCreate)
 
 inline void CXMLElement::RemoveElement(CXMLElement* pElement)
 {
-	POSITION pos = m_pElements.Find( pElement );
-	if ( pos ) m_pElements.RemoveAt( pos );
+	auto it = std::find( m_pElements.begin(), m_pElements.end(), pElement );
+	if ( it != m_pElements.end() )
+		m_pElements.erase( it );
 }
 
 //////////////////////////////////////////////////////////////////////
 // CXMLElement attribute access
 
-// Phase 3: CMap → std::map, POSITION hack 用堆分配 const_iterator
+// Phase 3: CMap -> std::map, POSITION hack uses heap-allocated const_iterator
 inline int CXMLElement::GetAttributeCount() const
 {
 	return (int)m_pAttributes.size();

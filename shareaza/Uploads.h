@@ -22,7 +22,7 @@ public:
 	BOOL		m_bStable;			// Stable flag
 	DWORD		m_nBestSpeed;		// Best speed
 protected:
-	CList< CUploadTransfer* >	m_pList;
+	CListCompat< CUploadTransfer* >	m_pList;
 
 // Operations
 public:
@@ -53,17 +53,27 @@ public:
 public:
 	inline POSITION GetIterator() const
 	{
-		return m_pList.GetHeadPosition();
+		if ( m_pList.empty() ) return NULL;
+		auto pIt = new CListCompat<CUploadTransfer*>::const_iterator( m_pList.begin() );
+		return (POSITION)pIt;
 	}
 
 	inline CUploadTransfer* GetNext(POSITION& pos) const
 	{
-		return m_pList.GetNext( pos );
+		auto pIt = (CListCompat<CUploadTransfer*>::const_iterator*)pos;
+		CUploadTransfer* p = *(*pIt);
+		++(*pIt);
+		if ( *pIt == m_pList.end() )
+		{
+			delete pIt;
+			pos = NULL;
+		}
+		return p;
 	}
 
 	inline BOOL Check(CUploadTransfer* pUpload) const
 	{
-		return m_pList.Find( pUpload ) != NULL;
+		return std::find( m_pList.begin(), m_pList.end(), pUpload ) != m_pList.end();
 	}
 
 	inline INT_PTR GetTransferCount() const

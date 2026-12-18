@@ -338,7 +338,7 @@ void CLibraryFolder::Serialize(CArchive& ar, int nVersion)
 
 		UINT nCount = (UINT)ar.ReadCount();
 
-		m_pFolders.InitHashTable( GetBestHashTableSize( nCount ) );
+		m_pFolders.reserve( GetBestHashTableSize( nCount ) );
 
 		for ( ; nCount > 0 ; nCount-- )
 		{
@@ -356,7 +356,7 @@ void CLibraryFolder::Serialize(CArchive& ar, int nVersion)
 		}
 
 		nCount = (UINT)ar.ReadCount();
-		m_pFiles.InitHashTable( GetBestHashTableSize( nCount ) );
+		m_pFiles.reserve( GetBestHashTableSize( nCount ) );
 
 		for ( ; nCount > 0 ; nCount-- )
 		{
@@ -473,25 +473,25 @@ BOOL CLibraryFolder::ThreadScan(DWORD nScanCookie)
 
 	if ( ! Library.IsThreadEnabled() ) return FALSE;
 
-	CList< CLibraryFolder* > pExtraFolders;
+	CListCompat< CLibraryFolder* > pExtraFolders;
 	for ( POSITION pos = GetFolderIterator() ; pos ; )
 	{
 		CLibraryFolder* pFolder = GetNextFolder( pos );
 
 		if ( pFolder->m_nScanCookie != nScanCookie )
 		{
-			pExtraFolders.AddTail( pFolder );
+			pExtraFolders.push_back( pFolder );
 		}
 	}
 
-	CList< CLibraryFile* > pExtraFiles;
+	CListCompat< CLibraryFile* > pExtraFiles;
 	for ( POSITION pos = GetFileIterator(); pos; )
 	{
 		CLibraryFile* pFile = GetNextFile( pos );
 
 		if ( pFile->m_nScanCookie != nScanCookie )
 		{
-			pExtraFiles.AddTail( pFile );
+			pExtraFiles.push_back( pFile );
 		}
 	}
 

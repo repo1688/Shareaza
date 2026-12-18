@@ -865,12 +865,12 @@ CSharedSource* CLibraryFile::AddAlternateSource(LPCTSTR pszURL, const FILETIME* 
 	}
 
 	CSharedSource* pSource = new CSharedSource( strURL, bSeen ? tSeen : NULL );
-	m_pSources.AddTail( pSource );
+	m_pSources.push_back( pSource );
 
 	return pSource;
 }
 
-CString CLibraryFile::GetAlternateSources(CList< CString >* pState, int nMaximum, PROTOCOLID nProtocol)
+CString CLibraryFile::GetAlternateSources(CListCompat< CString >* pState, int nMaximum, PROTOCOLID nProtocol)
 {
 	CString strSources;
 	SYSTEMTIME stNow;
@@ -966,7 +966,7 @@ void CLibraryFile::Serialize(CArchive& ar, int nVersion)
 		ar << m_nUploadsTotal;
 		ar << m_bBogus;
 
-		ar.WriteCount( m_pSources.GetCount() );
+		ar.WriteCount( m_pSources.size() );
 
 		for ( POSITION pos = m_pSources.GetHeadPosition() ; pos ; )
 		{
@@ -1146,7 +1146,7 @@ void CLibraryFile::Serialize(CArchive& ar, int nVersion)
 				if ( pSource->IsExpired( ftNow ) )
 					delete pSource;
 				else
-					m_pSources.AddTail( pSource );
+					m_pSources.push_back( pSource );
 			}
 		}
 

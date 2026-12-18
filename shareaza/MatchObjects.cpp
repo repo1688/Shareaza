@@ -544,8 +544,8 @@ void CMatchList::Clear()
 {
 	CRazaSingleLock pLock( &m_pSection, TRUE );
 
-	m_pSelectedFiles.RemoveAll();
-	m_pSelectedHits.RemoveAll();
+	m_pSelectedFiles.clear();
+	m_pSelectedHits.clear();
 
 	ZeroMemory( m_pSizeMap, MAP_SIZE * sizeof *m_pSizeMap );
 	ZeroMemory( m_pMapSHA1, MAP_SIZE * sizeof *m_pMapSHA1 );
@@ -581,7 +581,7 @@ BOOL CMatchList::Select(CMatchFile* pFile, CQueryHit* pHit, BOOL bSelected)
 		pHit->m_bSelected = bSelected;
 
 		if ( bSelected )
-			m_pSelectedHits.AddTail( pHit );
+			m_pSelectedHits.push_back( pHit );
 		else
 			m_pSelectedHits.RemoveAt( m_pSelectedHits.Find( pHit ) );
 	}
@@ -591,7 +591,7 @@ BOOL CMatchList::Select(CMatchFile* pFile, CQueryHit* pHit, BOOL bSelected)
 		pFile->m_bSelected = bSelected;
 
 		if ( bSelected )
-			m_pSelectedFiles.AddTail( pFile );
+			m_pSelectedFiles.push_back( pFile );
 		else
 			m_pSelectedFiles.RemoveAt( m_pSelectedFiles.Find( pFile ) );
 	}
@@ -607,7 +607,7 @@ BOOL CMatchList::Select(CMatchFile* pFile, CQueryHit* pHit, BOOL bSelected)
 
 CMatchFile* CMatchList::GetSelectedFile(BOOL bFromHit) const
 {
-	if ( m_pSelectedFiles.GetCount() != 1 )
+	if ( m_pSelectedFiles.size() != 1 )
 	{
 		if ( bFromHit == FALSE ) return NULL;
 
@@ -629,9 +629,9 @@ CMatchFile* CMatchList::GetSelectedFile(BOOL bFromHit) const
 
 CQueryHit* CMatchList::GetSelectedHit() const
 {
-	if ( m_pSelectedHits.GetCount() != 1 )
+	if ( m_pSelectedHits.size() != 1 )
 	{
-		if ( m_pSelectedFiles.GetCount() != 1 ) return NULL;
+		if ( m_pSelectedFiles.size() != 1 ) return NULL;
 		CMatchFile* pFile = m_pSelectedFiles.GetHead();
 		return ( pFile->m_nFiltered == 1 ) ? pFile->GetHits() : NULL;
 	}
@@ -641,7 +641,7 @@ CQueryHit* CMatchList::GetSelectedHit() const
 
 INT_PTR CMatchList::GetSelectedCount() const
 {
-	return m_pSelectedFiles.GetCount() + m_pSelectedHits.GetCount();
+	return m_pSelectedFiles.size() + m_pSelectedHits.size();
 }
 
 BOOL CMatchList::ClearSelection()
@@ -660,8 +660,8 @@ BOOL CMatchList::ClearSelection()
 		}
 	}
 
-	m_pSelectedFiles.RemoveAll();
-	m_pSelectedHits.RemoveAll();
+	m_pSelectedFiles.clear();
+	m_pSelectedHits.clear();
 
 	return bChanged;
 }
@@ -710,7 +710,7 @@ void CMatchList::Filter()
 			BOOL bQuote = FALSE;
 			BOOL bNot = FALSE;
 
-			CList< CString > pWords;
+			CListCompat< CString > pWords;
 
 			int nStart = 0, nPos = 0;
 			for ( ; *pszPtr ; nPos++, pszPtr++ )
@@ -719,7 +719,7 @@ void CMatchList::Filter()
 				{
 					if ( nStart < nPos )
 					{
-						pWords.AddTail( ( bNot ? '-' : '+' ) + m_sFilter.Mid( nStart, nPos - nStart ) );
+						pWords.push_back( ( bNot ? '-' : '+' ) + m_sFilter.Mid( nStart, nPos - nStart ) );
 						nWordLen += ( nPos - nStart ) + 2;
 					}
 
@@ -740,7 +740,7 @@ void CMatchList::Filter()
 
 			if ( nStart < nPos )
 			{
-				pWords.AddTail( ( bNot ? '-' : '+' ) + m_sFilter.Mid( nStart, nPos - nStart ) );
+				pWords.push_back( ( bNot ? '-' : '+' ) + m_sFilter.Mid( nStart, nPos - nStart ) );
 				nWordLen += ( nPos - nStart ) + 2;
 			}
 
@@ -1398,7 +1398,7 @@ void CMatchFile::RefreshStatus()
 	// Phase 3: CMap<CString,DWORD> → std::map（CString 有 operator<）
 	std::map< CString, DWORD > oNameRatings;
 	// InitHashTable 注释掉 — std::map 是有序树
-	// oNameRatings.InitHashTable( GetBestHashTableSize( m_nTotal ) );
+	// oNameRatings.reserve( GetBestHashTableSize( m_nTotal ) );
 
 	DWORD nBestVote = 0;
 	for ( CQueryHit* pHit = m_pHits ; pHit ; pHit = pHit->m_pNext )

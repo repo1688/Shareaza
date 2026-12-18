@@ -47,7 +47,7 @@ public:
 	virtual ~CXMLElement();
 
 protected:
-	CList< CXMLElement* > m_pElements;
+	CListCompat< CXMLElement* > m_pElements;
 	// Phase 3: CMap<CString,...> → std::map<CString, CXMLAttribute*>（CString 有 operator<）
 	std::map< CString, CXMLAttribute* > m_pAttributes;
 

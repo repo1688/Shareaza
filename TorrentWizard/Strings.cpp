@@ -619,24 +619,23 @@ bool atoin(__in_bcount(nLen) const char* pszString, __in size_t nLen, __int64& n
 	return true;
 }
 
-#ifdef __AFXCOLL_H__
-void Split(const CString& strSource, TCHAR cDelimiter, CStringArray& pAddIt, BOOL bAddFirstEmpty)
+// Split string using delimiter to string vector（原 CStringArray → std::vector<CString>）
+void Split(const CString& strSource, TCHAR cDelimiter, std::vector<CString>& pAddIt, BOOL bAddFirstEmpty)
 {
 	for ( LPCTSTR start = strSource; *start; start++ )
 	{
 		LPCTSTR c = _tcschr( start, cDelimiter );
 		int len = c ? (int) ( c - start ) : (int) _tcslen( start );
 		if ( len > 0 )
-			pAddIt.Add( CString( start, len ) );
+			pAddIt.push_back( CString( start, len ) );
 		else
 			if ( bAddFirstEmpty && ( start == strSource ) )
-				pAddIt.Add( CString() );
+				pAddIt.push_back( CString() );
 		if ( ! c )
 			break;
 		start = c;
 	}
 }
-#endif // __AFXCOLL_H__
 
 BOOL StartsWith(const CString& sInput, LPCTSTR pszText, size_t nLen)
 {

@@ -68,7 +68,7 @@ void CTransferFiles::CommitDeferred()
 		pFile->DeferredWrite( TRUE );
 	}
 
-	m_pDeferred.RemoveAll();
+	m_pDeferred.clear();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -79,7 +79,7 @@ void CTransferFiles::QueueDeferred(CTransferFile* pFile)
 	CRazaSingleLock pLock( &m_pSection, TRUE );
 
 	if ( NULL == m_pDeferred.Find( pFile ) )
-		m_pDeferred.AddTail( pFile );
+		m_pDeferred.push_back( pFile );
 }
 
 //////////////////////////////////////////////////////////////////////

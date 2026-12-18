@@ -21,7 +21,7 @@ CSchema::CSchema()
 	, m_nIcon32			( -1 )
 	, m_nIcon48			( -1 )
 {
-	m_pTypeFilters.InitHashTable( 127 );
+	m_pTypeFilters.reserve( 127 );
 }
 
 CSchema::~CSchema()
@@ -108,12 +108,12 @@ CSchemaMember* CSchema::GetWritableMember(LPCTSTR pszName) const
 
 INT_PTR CSchema::GetMemberCount() const
 {
-	return m_pMembers.GetCount();
+	return m_pMembers.size();
 }
 
 CString CSchema::GetFirstMemberName() const
 {
-	if ( m_pMembers.GetCount() )
+	if ( m_pMembers.size() )
 	{
 		CSchemaMemberPtr pMember = m_pMembers.GetHead();
 		return pMember->m_sName;
@@ -137,8 +137,8 @@ void CSchema::Clear()
 		delete m_pContains.GetNext( pos );
 	}
 
-	m_pMembers.RemoveAll();
-	m_pContains.RemoveAll();
+	m_pMembers.clear();
+	m_pContains.clear();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -263,7 +263,7 @@ BOOL CSchema::LoadPrimary(const CXMLElement* pRoot, const CXMLElement* pType)
 
 			if ( pMember->LoadSchema( pRoot, pElement ) )
 			{
-				m_pMembers.AddTail( pMember );
+				m_pMembers.push_back( pMember );
 			}
 			else
 			{
@@ -457,7 +457,7 @@ void CSchema::LoadDescriptorExtends(const CXMLElement* pElement)
 		if ( pExtend->IsNamed( _T("schema") ) )
 		{
 			CString strURI = pExtend->GetAttributeValue( _T("location") );
-			if ( strURI.GetLength() ) m_pExtends.AddTail( strURI );
+			if ( strURI.GetLength() ) m_pExtends.push_back( strURI );
 		}
 	}
 }
@@ -474,7 +474,7 @@ void CSchema::LoadDescriptorContains(const CXMLElement* pElement)
 
 			if ( pChild && pChild->Load( pExtend ) )
 			{
-				m_pContains.AddTail( pChild );
+				m_pContains.push_back( pChild );
 			}
 			else
 			{
@@ -906,7 +906,7 @@ BOOL CSchemaColumns::ToggleColumnHelper(CSchemaPtr pSchema, CSchemaMemberList* p
 	UINT nID = ID_SCHEMA_MENU_MIN;
 
 	pTarget->RemoveAll();
-	pTarget->AddTail( pSource );
+	pTarget->insert( pTarget->end(), pSource->begin(), pSource->end() );
 
 	for ( POSITION pos = pSchema->GetMemberIterator() ; pos ; nID++ )
 	{

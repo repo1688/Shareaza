@@ -16,7 +16,7 @@ public:
 	
 // Attributes
 protected:
-	CList< CUploadFile* >	m_pList;
+	CListCompat< CUploadFile* >	m_pList;
 
 // Operations
 public:
@@ -40,7 +40,7 @@ public:
 	
 	inline INT_PTR GetCount() const
 	{
-		return m_pList.GetCount();
+		return m_pList.size();
 	}
 
 	inline BOOL Check(CUploadFile* pFile) const

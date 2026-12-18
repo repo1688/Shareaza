@@ -48,52 +48,78 @@ public:
 
 	inline INT_PTR GetCount() const
 	{
-		return m_List.GetCount();
+		return (INT_PTR)m_List.size();
 	}
 
 	inline BOOL IsEmpty() const
 	{
-		return m_List.IsEmpty();
+		return m_List.empty();
 	}
 
 	inline const CLibraryListItem& GetHead()const 
 	{
-		return m_List.GetHead();
+		return m_List.front();
 	}
 
 	inline CLibraryListItem& GetTail()
 	{
-		return m_List.GetTail();
+		return m_List.back();
 	}
 
 	inline POSITION GetHeadPosition() const
 	{
-		return m_List.GetHeadPosition();
+		// POSITION hack: 堆分配 iterator 存成 void*
+		if ( m_List.empty() ) return NULL;
+		auto pIt = new CListCompat<CLibraryListItem>::const_iterator( m_List.begin() );
+		return (POSITION)pIt;
 	}
 
 	inline POSITION GetTailPosition() const
 	{
-		return m_List.GetTailPosition();
+		if ( m_List.empty() ) return NULL;
+		auto pIt = new CListCompat<CLibraryListItem>::const_iterator( std::prev( m_List.end() ) );
+		return (POSITION)pIt;
 	}
 
 	inline CLibraryListItem GetPrev(POSITION& pos) const
 	{
-		return m_List.GetPrev( pos );
+		// GetPrev: 先 -- 再取值（MFC CList::GetPrev 语义）
+		auto pIt = (CListCompat<CLibraryListItem>::const_iterator*)pos;
+		--(*pIt);
+		CLibraryListItem val = *(*pIt);
+		if ( *pIt == m_List.begin() )
+		{
+			delete pIt;
+			pos = NULL;
+		}
+		return val;
 	}
 
 	inline CLibraryListItem GetNext(POSITION& pos) const
 	{
-		return m_List.GetNext( pos );
+		auto pIt = (CListCompat<CLibraryListItem>::const_iterator*)pos;
+		CLibraryListItem val = *(*pIt);
+		++(*pIt);
+		if ( *pIt == m_List.end() )
+		{
+			delete pIt;
+			pos = NULL;
+		}
+		return val;
 	}
 
 	inline POSITION AddHead(CLibraryListItem nItem)
 	{
-		return m_List.AddHead( nItem );
+		m_List.push_front( nItem );
+		auto pIt = new CListCompat<CLibraryListItem>::const_iterator( m_List.begin() );
+		return (POSITION)pIt;
 	}
 
 	inline POSITION AddTail(CLibraryListItem nItem)
 	{
-		return m_List.AddTail( nItem );
+		m_List.push_back( nItem );
+		auto pIt = new CListCompat<CLibraryListItem>::const_iterator( std::prev( m_List.end() ) );
+		return (POSITION)pIt;
 	}
 
 	inline POSITION CheckAndAdd(CLibraryListItem nItem)
@@ -103,27 +129,38 @@ public:
 
 	inline CLibraryListItem RemoveHead()
 	{
-		return m_List.RemoveHead();
+		CLibraryListItem val = m_List.front();
+		m_List.pop_front();
+		return val;
 	}
 
 	inline CLibraryListItem RemoveTail()
 	{
-		return m_List.RemoveTail();
+		CLibraryListItem val = m_List.back();
+		m_List.pop_back();
+		return val;
 	}
 
 	inline void RemoveAt(POSITION pos)
 	{
-		m_List.RemoveAt( pos );
+		auto pIt = (CListCompat<CLibraryListItem>::iterator*)pos;
+		m_List.erase( *pIt );
+		delete pIt;
 	}
 
 	inline void RemoveAll()
 	{
-		m_List.RemoveAll();
+		// 注意：所有悬空的 POSITION 里存的 iterator* 都指向堆对象，
+		// 但调用 RemoveAll 后这些 POSITION 都不再使用了（外部应该清空）
+		m_List.clear();
 	}
 
 	inline POSITION Find(CLibraryListItem nItem) const
 	{
-		return m_List.Find( nItem );
+		auto it = std::find( m_List.begin(), m_List.end(), nItem );
+		if ( it == m_List.end() ) return NULL;
+		auto pIt = new CListCompat<CLibraryListItem>::const_iterator( it );
+		return (POSITION)pIt;
 	}
 
 	CLibraryFile*	GetNextFile(POSITION& pos);
@@ -132,7 +169,7 @@ public:
 protected:
 	virtual ~CLibraryList();
 
-	CList < CLibraryListItem, CLibraryListItem > m_List;
+	CListCompat<CLibraryListItem> m_List;
 
 private:
 	CLibraryList(const CLibraryList&);

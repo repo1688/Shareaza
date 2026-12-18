@@ -22,11 +22,11 @@ static HICON LoadAppIcon(UINT nID, BOOL /*bMirrored*/, int nImageListType)
 CShellIcons::CShellIcons()
 {
 	// experimental values
-	m_m16.InitHashTable( 31 );
-	m_m32.InitHashTable( 31 );
-	m_m48.InitHashTable( 31 );
-	m_MIME.InitHashTable( 31 );
-	m_Name.InitHashTable( 31 );
+	m_m16.reserve( 31 );
+	m_m32.reserve( 31 );
+	m_m48.reserve( 31 );
+	m_MIME.reserve( 31 );
+	m_Name.reserve( 31 );
 }
 
 //////////////////////////////////////////////////////////////////////

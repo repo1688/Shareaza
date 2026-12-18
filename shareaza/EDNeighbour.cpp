@@ -550,14 +550,15 @@ BOOL CEDNeighbour::OnCallbackRequested(CEDPacket* pPacket)
 
 BOOL CEDNeighbour::OnSearchResults(CEDPacket* pPacket)
 {
-	if ( m_pQueries.GetCount() == 0 )
+	if ( m_pQueries.size() == 0 )
 	{
 		Statistics.Current.eDonkey.Dropped++;
 		m_nDropCount++;
 		return TRUE;
 	}
 
-	Hashes::Guid oGUID = m_pQueries.RemoveHead();
+	Hashes::Guid oGUID = m_pQueries.front();
+	m_pQueries.pop_front();
 	CQueryHit* pHits = CQueryHit::FromEDPacket( pPacket, &m_pHost, m_nTCPFlags & ED2K_SERVER_TCP_UNICODE, oGUID );
 
 	if ( pHits == NULL )
@@ -574,7 +575,7 @@ BOOL CEDNeighbour::OnSearchResults(CEDPacket* pPacket)
 	}
 
 	// Process the 'more results available' packet.
-	if ( pPacket->m_nType == ED2K_S2C_SEARCHRESULTS && pPacket->GetRemaining() == 1 && m_pQueries.IsEmpty() )
+	if ( pPacket->m_nType == ED2K_S2C_SEARCHRESULTS && pPacket->GetRemaining() == 1 && m_pQueries.empty() )
 	{
 		if ( pPacket->ReadByte() == TRUE )
 		{	// This will be remembered by the neighbour, and if the search continues, more results can be requested.
@@ -806,7 +807,7 @@ BOOL CEDNeighbour::SendQuery(const CQuerySearch* pSearch, CPacket* pPacket, BOOL
 
 	// Don't add the GUID for GetSources
 	if ( ( ! pSearch->m_oED2K ) || ( pSearch->m_bWantDN && Settings.eDonkey.MagnetSearch ) )
-		m_pQueries.AddTail( pSearch->m_oGUID );
+		m_pQueries.push_back( pSearch->m_oGUID );
 
 	return CNeighbour::SendQuery( pSearch, pPacket, bLocal );
 }

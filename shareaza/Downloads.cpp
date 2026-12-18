@@ -93,9 +93,9 @@ CDownload* CDownloads::Add(BOOL bAddToHead)
 		return NULL;
 
 	if ( bAddToHead )
-		m_pList.AddHead( pDownload );
+		m_pList.push_front( pDownload );
 	else
-		m_pList.AddTail( pDownload );
+		m_pList.push_back( pDownload );
 
 	return pDownload;
 }
@@ -318,7 +318,7 @@ void CDownloads::Clear(bool bShutdown)
 		Remove( GetNext( pos ) );
 	}
 
-	m_pList.RemoveAll();
+	m_pList.clear();
 	m_bClosing = bShutdown;
 }
 
@@ -381,7 +381,7 @@ int CDownloads::GetActiveTorrentCount() const
 INT_PTR CDownloads::GetCount(BOOL bActiveOnly) const
 {
 	if ( ! bActiveOnly )
-		return m_pList.GetCount();
+		return m_pList.size();
 
 	INT_PTR nCount = 0;
 
@@ -744,7 +744,7 @@ BOOL CDownloads::Reorder(CDownload* pDownload, CDownload* pBefore)
 	else
 	{
 		m_pList.RemoveAt( pos1 );
-		m_pList.AddTail( pDownload );
+		m_pList.push_back( pDownload );
 	}
 
 	DownloadGroups.IncBaseCookie();
@@ -937,7 +937,7 @@ void CDownloads::OnRun()
 		BOOL bDonkeyRatioActive		= FALSE;
 
 		{	// Lock transfers section
-			CList<CDownloadTransfer*> pTransfersToLimit;
+			CListCompat<CDownloadTransfer*> pTransfersToLimit;
 			++m_nRunCookie;
 
 			// Run all the downloads, select the transfers that need bandwidth limiting
@@ -978,7 +978,7 @@ void CDownloads::OnRun()
 						nTotalBandwidth += nSpeed;
 						++nActiveTransfers;
 						++nRunningTransfers;
-						pTransfersToLimit.AddTail( pTransfer );
+						pTransfersToLimit.push_back( pTransfer );
 						if ( pTransfer->m_nProtocol == PROTOCOL_ED2K )
 						{
 							nTotalBandwidthED2K += nSpeed;
@@ -1019,7 +1019,7 @@ void CDownloads::OnRun()
 
 				if ( nTotalBandwidth == 0 )
 				{
-					nLimit = nBandwidthAvailable / (DWORD)pTransfersToLimit.GetCount();
+					nLimit = nBandwidthAvailable / (DWORD)pTransfersToLimit.size();
 				}
 				else
 				{
@@ -1220,7 +1220,7 @@ CDownload* CDownloads::Load(const CString& strPath)
 			pDownload->m_bComplete = true;
 			pDownload->m_bVerify = TRI_TRUE;
 		}
-		m_pList.AddTail( pDownload );
+		m_pList.push_back( pDownload );
 		return pDownload.Detach();
 	}
 	else

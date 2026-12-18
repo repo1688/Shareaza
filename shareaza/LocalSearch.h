@@ -41,7 +41,7 @@ protected:
 
 	bool		ExecuteSharedFiles(INT_PTR nMaximum, INT_PTR& nHits);
 	bool		ExecutePartialFiles(INT_PTR nMaximum, INT_PTR& nHits);
-	template< typename T > void SendHits(const CList< T * >& oFiles);
+	template< typename T > void SendHits(const CListCompat< T * >& oFiles);
 	template< typename T > void AddHit(CPacket* pPacket, CSchemaMap& pSchemas, T * pHit, int nIndex);
 	void		AddHitG1(CG1Packet* pPacket, CSchemaMap& pSchemas, CLibraryFile* pFile, int nIndex);
 	void		AddHitG2(CG2Packet* pPacket, CSchemaMap& pSchemas, CLibraryFile* pFile, int nIndex);

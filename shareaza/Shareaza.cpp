@@ -1305,10 +1305,10 @@ void CShareazaApp::PrintMessage(WORD nType, const CString& strLog)
 	CQuickLock pLock( m_csMessage );
 
 	// Max 1000 lines
-	if ( m_oMessages.GetCount() >= 1000 )
+	if ( m_oMessages.size() >= 1000 )
 		delete m_oMessages.RemoveHead();
 
-	m_oMessages.AddTail( pMsg.Detach() );
+	m_oMessages.push_back( pMsg.Detach() );
 
 	if ( ! Settings.General.DebugLog )
 		return;
@@ -2186,7 +2186,7 @@ void PurgeDeletes()
 		REGISTRY_KEY _T("\\Delete"), 0, KEY_ALL_ACCESS, &hKey );
 	if ( ERROR_SUCCESS == nResult )
 	{
-		CList< CString > pRemove;
+		CListCompat< CString > pRemove;
 		for ( DWORD nIndex = 0 ; ; ++nIndex )
 		{
 			DWORD nPath = MAX_PATH * 2;
@@ -2203,7 +2203,7 @@ void PurgeDeletes()
 			BOOL bToRecycleBin = ( nType == REG_SZ ) && ( szMode[ 1 ] == '1' );
 			if ( DeleteFileEx( szPath, bShared, bToRecycleBin, TRUE ) )
 			{
-				pRemove.AddTail( szPath );
+				pRemove.push_back( szPath );
 			}
 		}
 

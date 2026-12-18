@@ -86,7 +86,7 @@ public:
 	void		SetStartFrom(QWORD nStartFrom = 0);
 	void		Allocate();
 	void		Copy();
-	void		MergeFile(CList< CString >* pFiles, BOOL bValidation = TRUE, const Fragments::List* pGaps = NULL);
+	void		MergeFile(CListCompat< CString >* pFiles, BOOL bValidation = TRUE, const Fragments::List* pGaps = NULL);
 
 private:
 	void		StartTrying();

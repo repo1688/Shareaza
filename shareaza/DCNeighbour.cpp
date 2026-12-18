@@ -514,16 +514,16 @@ BOOL CDCNeighbour::OnSupports(LPSTR szParams)
 
 	m_bExtended = TRUE;
 
-	m_oFeatures.RemoveAll();
+	m_oFeatures.clear();
 	for ( CString strFeatures( szParams ); ! strFeatures.IsEmpty(); )
 	{
 		CString strFeature = strFeatures.SpanExcluding( _T(" ") );
 		strFeatures = strFeatures.Mid( strFeature.GetLength() + 1 );
 		if ( strFeature.IsEmpty() )
 			continue;
-		if ( m_oFeatures.Find( strFeature ) == NULL )
+		if ( std::find( m_oFeatures.begin(), m_oFeatures.end(), strFeature ) == m_oFeatures.end() )
 		{
-			m_oFeatures.AddTail( strFeature );
+			m_oFeatures.push_back( strFeature );
 		}				
 	}
 

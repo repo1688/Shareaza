@@ -21,7 +21,7 @@ public:
 	BOOL	Draw(CDC* pDC, int nIcon, int nSize, int nX, int nY, COLORREF crBack = CLR_NONE, BOOL bSelected = FALSE) const;
 
 private:
-	typedef CAtlMap< CString, int, CStringElementTraitsI< CString > > CIconMap;
+	typedef CAtlMapCompat<CString, int> CIconMap;
 
 	CRazaCriticalSection	m_pSection;
 	CImageList			m_i16;

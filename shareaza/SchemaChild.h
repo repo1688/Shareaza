@@ -19,14 +19,14 @@ public:
 	CSchema::Type	m_nType;
 	CString			m_sURI;
 
-	inline INT_PTR GetCount() const { return m_pMap.GetCount(); }
+	inline INT_PTR GetCount() const { return m_pMap.size(); }
 
 	BOOL		Load(const CXMLElement* pXML);
 	BOOL		MemberCopy(CXMLElement* pLocal, CXMLElement* pRemote, BOOL bToRemote = FALSE, BOOL bAggressive = FALSE) const;
 
 protected:
 	CSchemaPtr					m_pSchema;
-	CList< CSchemaChildMapPtr >	m_pMap;
+	CListCompat< CSchemaChildMapPtr >	m_pMap;
 
 	void		Clear();
 

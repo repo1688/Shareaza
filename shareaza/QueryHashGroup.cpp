@@ -40,7 +40,7 @@ void CQueryHashGroup::Add(CQueryHashTable* pTable)
 	ASSERT( m_pTables.Find( pTable ) == NULL );
 
 	pTable->m_pGroup = this;
-	m_pTables.AddTail( pTable );
+	m_pTables.push_back( pTable );
 
 	Operate( pTable, TRUE );
 	QueryHashMaster.Invalidate();

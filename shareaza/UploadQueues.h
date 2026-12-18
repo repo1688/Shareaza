@@ -49,26 +49,36 @@ public:
 	inline POSITION GetIterator() const
 	{
 		ASSUME_LOCK( m_pSection );
-		return m_pList.GetHeadPosition();
+		if ( m_pList.empty() ) return NULL;
+		auto pIt = new CListCompat<CUploadQueue*>::const_iterator( m_pList.begin() );
+		return (POSITION)pIt;
 	}
 
 	inline CUploadQueue* GetNext(POSITION& pos) const
 	{
 		ASSUME_LOCK( m_pSection );
-		return m_pList.GetNext( pos );
+		auto pIt = (CListCompat<CUploadQueue*>::const_iterator*)pos;
+		CUploadQueue* p = *(*pIt);
+		++(*pIt);
+		if ( *pIt == m_pList.end() )
+		{
+			delete pIt;
+			pos = NULL;
+		}
+		return p;
 	}
 
 	inline INT_PTR GetCount() const
 	{
 		CQuickLock oLock( m_pSection );
-		return m_pList.GetCount();
+		return (INT_PTR)m_pList.size();
 	}
 
 	inline bool Check(CUploadQueue* pQueue) const
 	{
 		CQuickLock oLock( m_pSection );
 		if ( pQueue == NULL ) return FALSE;
-		return m_pList.Find( pQueue ) != NULL;
+		return std::find( m_pList.begin(), m_pList.end(), pQueue ) != m_pList.end();
 	}
 
 	inline BOOL	IsDonkeyRatioActive() const 
@@ -77,7 +87,7 @@ public:
 	}
 
 protected:
-	CList< CUploadQueue* >	m_pList;
+	CListCompat< CUploadQueue* >	m_pList;
 	BOOL					m_bDonkeyLimited;
 
 	void	Serialize(CArchive& ar);

@@ -22,7 +22,7 @@ public:
 
 	inline BOOL IsEmpty() const
 	{
-		return m_pTransfers.IsEmpty();
+		return m_pTransfers.empty();
 	}
 
 public:
@@ -32,7 +32,7 @@ public:
 	BOOL						m_bSelected;
 
 protected:
-	CList< CUploadTransfer* >	m_pTransfers;
+	CListCompat< CUploadTransfer* >	m_pTransfers;
 };
 
 #endif // !defined(AFX_UPLOADFILE_H__D2D194F0_8528_482F_A4DA_DE1D9C496335__INCLUDED_)

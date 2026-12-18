@@ -290,9 +290,420 @@ using augment::auto_array;
 
 typedef CString StringType;
 
-// Case insensitive string to string map
-typedef CAtlMap< CString, CString, CStringElementTraitsI< CString > > CStringIMap;
-typedef CAtlList< CString, CStringElementTraitsI< CString > > CStringIList;
+// CStringIMap typedef 已移到 CAtlMapCompat 类定义之后（line ~658）
+
+// Phase 4: CListCompat<T> - 继承 std::list<T>，实现 MFC CList 兼容 API
+// 这样 ~100 个文件残留的 POSITION API 代码（GetHeadPosition/GetNext/Find/RemoveAt 等）
+// 全部不用改，同时也统一了底层容器实现为 std::list。
+template<typename T>
+class CListCompat : public std::list<T>
+{
+public:
+	using Base = std::list<T>;
+
+	// === POSITION 接口 ===
+	// POSITION 是 MFC 定义的 void*，这里存 heap-allocated iterator*
+
+	inline POSITION GetHeadPosition()
+	{
+		if ( Base::empty() ) return NULL;
+		auto pIt = new typename Base::iterator( Base::begin() );
+		return (POSITION)pIt;
+	}
+	inline POSITION GetHeadPosition() const
+	{
+		if ( Base::empty() ) return NULL;
+		auto pIt = new typename Base::const_iterator( Base::begin() );
+		return (POSITION)pIt;
+	}
+
+	inline POSITION GetTailPosition()
+	{
+		if ( Base::empty() ) return NULL;
+		auto pIt = new typename Base::iterator( std::prev( Base::end() ) );
+		return (POSITION)pIt;
+	}
+	inline POSITION GetTailPosition() const
+	{
+		if ( Base::empty() ) return NULL;
+		auto pIt = new typename Base::const_iterator( std::prev( Base::end() ) );
+		return (POSITION)pIt;
+	}
+
+	inline T& GetNext(POSITION& pos)
+	{
+		auto pIt = (typename Base::iterator*)pos;
+		T& val = *(*pIt);
+		++(*pIt);
+		if ( *pIt == Base::end() ) { delete pIt; pos = NULL; }
+		return val;
+	}
+	inline const T& GetNext(POSITION& pos) const
+	{
+		auto pIt = (typename Base::const_iterator*)pos;
+		const T& val = *(*pIt);
+		++(*pIt);
+		if ( *pIt == Base::end() ) { delete pIt; pos = NULL; }
+		return val;
+	}
+
+	inline T& GetPrev(POSITION& pos)
+	{
+		auto pIt = (typename Base::iterator*)pos;
+		--(*pIt);
+		T& val = *(*pIt);
+		if ( *pIt == Base::begin() ) { delete pIt; pos = NULL; }
+		return val;
+	}
+	inline const T& GetPrev(POSITION& pos) const
+	{
+		auto pIt = (typename Base::const_iterator*)pos;
+		--(*pIt);
+		const T& val = *(*pIt);
+		if ( *pIt == Base::begin() ) { delete pIt; pos = NULL; }
+		return val;
+	}
+
+	inline T& GetAt(POSITION pos) { return *(*(typename Base::iterator*)pos); }
+	inline const T& GetAt(POSITION pos) const { return *(*(typename Base::const_iterator*)pos); }
+
+	inline void SetAt(POSITION pos, const T& val) { *(*(typename Base::iterator*)pos) = val; }
+
+	// === 插入/删除 ===
+
+	inline POSITION InsertBefore(POSITION pos, const T& val)
+	{
+		auto pIt = (typename Base::iterator*)pos;
+		auto newIt = Base::insert( *pIt, val );
+		*pIt = newIt; // 让原 iterator 也指向新位置
+		return pos;
+	}
+
+	inline POSITION InsertAfter(POSITION pos, const T& val)
+	{
+		auto pIt = (typename Base::iterator*)pos;
+		auto nextIt = std::next( *pIt );
+		auto newIt = Base::insert( nextIt, val );
+		auto pNewIt = new typename Base::iterator( newIt );
+		return (POSITION)pNewIt;
+	}
+
+	inline POSITION AddHead(const T& val)
+	{
+		Base::push_front( val );
+		auto pIt = new typename Base::iterator( Base::begin() );
+		return (POSITION)pIt;
+	}
+
+	inline POSITION AddTail(const T& val)
+	{
+		Base::push_back( val );
+		auto pIt = new typename Base::iterator( std::prev( Base::end() ) );
+		return (POSITION)pIt;
+	}
+
+	inline T RemoveHead()
+	{
+		T val = Base::front();
+		Base::pop_front();
+		return val;
+	}
+
+	inline T RemoveTail()
+	{
+		T val = Base::back();
+		Base::pop_back();
+		return val;
+	}
+
+	inline void RemoveAt(POSITION pos)
+	{
+		auto pIt = (typename Base::iterator*)pos;
+		Base::erase( *pIt );
+		delete pIt;
+	}
+
+	// === 查找 ===
+
+	inline POSITION Find(const T& val)
+	{
+		auto it = std::find( Base::begin(), Base::end(), val );
+		if ( it == Base::end() ) return NULL;
+		auto pIt = new typename Base::iterator( it );
+		return (POSITION)pIt;
+	}
+	inline POSITION Find(const T& val) const
+	{
+		auto it = std::find( Base::begin(), Base::end(), val );
+		if ( it == Base::end() ) return NULL;
+		auto pIt = new typename Base::const_iterator( it );
+		return (POSITION)pIt;
+	}
+
+	// === 首尾访问（非 const 返回引用，const 返回 const 引用） ===
+
+	inline T& GetHead() { return Base::front(); }
+	inline const T& GetHead() const { return Base::front(); }
+	inline T& GetTail() { return Base::back(); }
+	inline const T& GetTail() const { return Base::back(); }
+
+	// 兼容 CList::GetCount() / CList::IsEmpty() / CList::RemoveAll()
+	inline INT_PTR GetCount() const { return (INT_PTR)Base::size(); }
+	inline BOOL IsEmpty() const { return Base::empty(); }
+	inline void RemoveAll() { Base::clear(); }
+};
+
+// ============================================================
+// Phase 5: CAtlMapCompat - 继承 std::unordered_map，实现 MFC CAtlMap 兼容 API
+// POSITION 遍历、SetAt/GetAt/RemoveKey/Lookup/GetCount/IsEmpty/RemoveAll
+// 对于 CString key 自动使用大小写不敏感 hash/equal（CStringElementTraitsI）
+// ============================================================
+
+// 辅助：大小写不敏感 CString hash（用 CStringElementTraitsI::Hash）
+struct CStringHashI
+{
+	size_t operator()(const CString& s) const
+	{
+		return (size_t)CStringElementTraitsI<CString>::Hash(s);
+	}
+};
+
+// 辅助：大小写不敏感 CString equal（用 CStringElementTraitsI::CompareElements）
+struct CStringEqualI
+{
+	bool operator()(const CString& a, const CString& b) const
+	{
+		return CStringElementTraitsI<CString>::CompareElements(a, b);
+	}
+};
+
+// 主模板：通用 CAtlMapCompat<K, V>，可指定自定义 Hash/Equal
+template<typename K, typename V,
+		 typename Hash = std::hash<K>,
+		 typename Equal = std::equal_to<K>>
+class CAtlMapCompat : public std::unordered_map<K, V, Hash, Equal>
+{
+public:
+	using Base = std::unordered_map<K, V, Hash, Equal>;
+
+	// === POSITION 接口 ===
+	// POSITION 是 MFC 定义的 void*，这里存 heap-allocated iterator*
+
+	// 返回第一个元素的 POSITION（hash map 无序，取 begin()）
+	POSITION GetStartPosition() const
+	{
+		if (Base::empty()) return NULL;
+		auto pIt = new typename Base::const_iterator(Base::begin());
+		return (POSITION)pIt;
+	}
+
+	// 遍历下一个，同时返回 key 和 value
+	void GetNextAssoc(POSITION& pos, K& key, V& value) const
+	{
+		auto pIt = (typename Base::const_iterator*)pos;
+		const auto& entry = *(*pIt);
+		key = entry.first;
+		value = entry.second;
+		++(*pIt);
+		if (*pIt == Base::end())
+		{
+			delete pIt;
+			pos = NULL;
+		}
+	}
+
+	// 遍历下一个，只返回 value（MFC CAtlMap 风格简化版）
+	V& GetNext(POSITION& pos)
+	{
+		auto pIt = (typename Base::iterator*)pos;
+		V& val = (*(*pIt)).second;
+		++(*pIt);
+		if (*pIt == Base::end())
+		{
+			delete pIt;
+			pos = NULL;
+		}
+		return val;
+	}
+	const V& GetNext(POSITION& pos) const
+	{
+		auto pIt = (typename Base::const_iterator*)pos;
+		const V& val = (*(*pIt)).second;
+		++(*pIt);
+		if (*pIt == Base::end())
+		{
+			delete pIt;
+			pos = NULL;
+		}
+		return val;
+	}
+
+	// 只返回 value（CAtlMap 风格）
+	V GetNextValue(POSITION& pos)
+	{
+		auto pIt = (typename Base::iterator*)pos;
+		V val = (*(*pIt)).second;
+		++(*pIt);
+		if (*pIt == Base::end())
+		{
+			delete pIt;
+			pos = NULL;
+		}
+		return val;
+	}
+	V GetNextValue(POSITION& pos) const
+	{
+		auto pIt = (typename Base::const_iterator*)pos;
+		V val = (*(*pIt)).second;
+		++(*pIt);
+		if (*pIt == Base::end())
+		{
+			delete pIt;
+			pos = NULL;
+		}
+		return val;
+	}
+
+	// === MFC CAtlMap 风格操作 ===
+
+	// 设置/插入键值对
+	void SetAt(const K& key, const V& value)
+	{
+		(*this)[key] = value;
+	}
+
+	// 获取元素引用（key 必须存在）
+	V& GetAt(const K& key)
+	{
+		return (*this)[key];
+	}
+	const V& GetAt(const K& key) const
+	{
+		return Base::at(key);
+	}
+
+	// 删除指定 key
+	BOOL RemoveKey(const K& key)
+	{
+		return Base::erase(key) > 0;
+	}
+
+	// 查找 key，成功则 value 引用更新
+	BOOL Lookup(const K& key, V& value) const
+	{
+		auto it = Base::find(key);
+		if (it != Base::end())
+		{
+			value = it->second;
+			return TRUE;
+		}
+		return FALSE;
+	}
+
+	// === 兼容 CAtlMap::GetCount() / CAtlMap::IsEmpty() / CAtlMap::RemoveAll() ===
+	// 基类 std::unordered_map 已有 size/empty/clear，这里提供 MFC 风格别名
+	INT_PTR GetCount() const { return (INT_PTR)Base::size(); }
+	BOOL IsEmpty() const { return Base::empty(); }
+	void RemoveAll() { Base::clear(); }
+};
+
+// CString key 特化：自动大小写不敏感（CStringHashI + CStringEqualI）
+template<typename V>
+class CAtlMapCompat<CString, V>
+	: public std::unordered_map<CString, V, CStringHashI, CStringEqualI>
+{
+public:
+	using Base = std::unordered_map<CString, V, CStringHashI, CStringEqualI>;
+
+	// POSITION 接口
+	POSITION GetStartPosition() const
+	{
+		if (Base::empty()) return NULL;
+		auto pIt = new typename Base::const_iterator(Base::begin());
+		return (POSITION)pIt;
+	}
+
+	void GetNextAssoc(POSITION& pos, CString& key, V& value) const
+	{
+		auto pIt = (typename Base::const_iterator*)pos;
+		const auto& entry = *(*pIt);
+		key = entry.first;
+		value = entry.second;
+		++(*pIt);
+		if (*pIt == Base::end())
+		{
+			delete pIt;
+			pos = NULL;
+		}
+	}
+
+	V& GetNext(POSITION& pos)
+	{
+		auto pIt = (typename Base::iterator*)pos;
+		V& val = (*(*pIt)).second;
+		++(*pIt);
+		if (*pIt == Base::end())
+		{
+			delete pIt;
+			pos = NULL;
+		}
+		return val;
+	}
+	const V& GetNext(POSITION& pos) const
+	{
+		auto pIt = (typename Base::const_iterator*)pos;
+		const V& val = (*(*pIt)).second;
+		++(*pIt);
+		if (*pIt == Base::end())
+		{
+			delete pIt;
+			pos = NULL;
+		}
+		return val;
+	}
+
+	// 只返回 value（CAtlMap 风格）
+	V GetNextValue(POSITION& pos)
+	{
+		auto pIt = (typename Base::iterator*)pos;
+		V val = (*(*pIt)).second;
+		++(*pIt);
+		if (*pIt == Base::end()) { delete pIt; pos = NULL; }
+		return val;
+	}
+	V GetNextValue(POSITION& pos) const
+	{
+		auto pIt = (typename Base::const_iterator*)pos;
+		V val = (*(*pIt)).second;
+		++(*pIt);
+		if (*pIt == Base::end()) { delete pIt; pos = NULL; }
+		return val;
+	}
+
+	// MFC CAtlMap 风格操作
+	void SetAt(const CString& key, const V& value) { (*this)[key] = value; }
+	V& GetAt(const CString& key) { return (*this)[key]; }
+	const V& GetAt(const CString& key) const { return Base::at(key); }
+	BOOL RemoveKey(const CString& key) { return Base::erase(key) > 0; }
+	BOOL Lookup(const CString& key, V& value) const
+	{
+		auto it = Base::find(key);
+		if (it != Base::end()) { value = it->second; return TRUE; }
+		return FALSE;
+	}
+
+	// 兼容 CAtlMap::GetCount() / IsEmpty() / RemoveAll()
+	INT_PTR GetCount() const { return (INT_PTR)Base::size(); }
+	BOOL IsEmpty() const { return Base::empty(); }
+	void RemoveAll() { Base::clear(); }
+};
+
+// Case insensitive string to string map（Phase 5: CAtlMapCompat 替代 CAtlMap）
+typedef CAtlMapCompat< CString, CString > CStringIMap;
+
+// Phase 4: CStringList/CStringIList -> CListCompat
+typedef CListCompat< CString > CStringIList;
+#define CStringList CListCompat<CString>
 
 //! \brief Hash function needed for CMap with const CString& as ARG_KEY.
 
@@ -759,7 +1170,7 @@ public:
 
 protected:
 	typedef std::pair< T, DWORD > CAveragePair;
-	typedef std::list< CAveragePair > CAverageList;
+	typedef CListCompat< CAveragePair > CAverageList;
 	CAverageList m_Data;
 
 private:

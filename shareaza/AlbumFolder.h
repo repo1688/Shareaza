@@ -64,8 +64,8 @@ public:
 
 protected:
 	CAlbumFolder*			m_pParent;
-	CList< CAlbumFolder* >	m_pFolders;
-	CList< CLibraryFile* >	m_pFiles;
+	CListCompat< CAlbumFolder* >	m_pFolders;
+	CListCompat< CLibraryFile* >	m_pFiles;
 
 	CXMLElement*	CopyMetadata(CXMLElement* pMetadata) const;
 

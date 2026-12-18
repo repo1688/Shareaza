@@ -91,7 +91,7 @@ public:
 	};
 
 protected:
-	CList< CDiscoveryService* > m_pList;
+	CListCompat< CDiscoveryService* > m_pList;
 	CHttpRequest		m_pRequest;
 	CDiscoveryService*	m_pWebCache;
 	Mode				m_nWebCache;

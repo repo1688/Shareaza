@@ -16,7 +16,7 @@ CUploadFile::CUploadFile(CUploadTransfer* pUpload)
 	, m_oFragments( pUpload->m_nSize )
 	, m_bSelected( FALSE )
 {
-	m_pTransfers.AddTail( pUpload );
+	m_pTransfers.push_back( pUpload );
 }
 
 CUploadFile::~CUploadFile()
@@ -28,7 +28,7 @@ CUploadFile::~CUploadFile()
 
 void CUploadFile::Add(CUploadTransfer* pUpload)
 {
-	if ( m_pTransfers.Find( pUpload ) == NULL ) m_pTransfers.AddTail( pUpload );
+	if ( m_pTransfers.Find( pUpload ) == NULL ) m_pTransfers.push_back( pUpload );
 }
 
 BOOL CUploadFile::Remove(CUploadTransfer* pUpload)

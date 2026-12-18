@@ -43,7 +43,7 @@ public:
 	DWORD			m_tDateAdded;				// The time file was added in the downloads
 
 private:
-	CList< CDownload* >	m_pList;
+	CListCompat< CDownload* >	m_pList;
 	// Phase 3: CMap<ULONG,ULONG,DWORD,DWORD> → std::unordered_map
 	std::unordered_map< ULONG, DWORD > m_pHostLimits;
 	int				m_nRunCookie;

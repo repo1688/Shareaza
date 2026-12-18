@@ -34,7 +34,7 @@ void CDownloadGroup::Add(CDownload* pDownload)
 {
 	if ( m_pDownloads.Find( pDownload ) == NULL )
 	{
-		m_pDownloads.AddTail( pDownload );
+		m_pDownloads.push_back( pDownload );
 		DownloadGroups.IncBaseCookie();
 	}
 }
@@ -50,7 +50,7 @@ void CDownloadGroup::Remove(CDownload* pDownload)
 
 void CDownloadGroup::Clear()
 {
-	m_pDownloads.RemoveAll();
+	m_pDownloads.clear();
 	DownloadGroups.IncBaseCookie();
 }
 
@@ -68,11 +68,11 @@ void CDownloadGroup::SetCookie(int nCookie)
 //////////////////////////////////////////////////////////////////////
 // CDownloadGroup list copy
 
-void CDownloadGroup::CopyList(CList< CDownload* >& pList)
+void CDownloadGroup::CopyList(CListCompat< CDownload* >& pList)
 {
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
-		pList.AddTail( GetNext( pos ) );
+		pList.push_back( GetNext( pos ) );
 	}
 }
 
@@ -99,7 +99,7 @@ BOOL CDownloadGroup::Link(CDownload* pDownload)
 		return TRUE;
 	}
 
-	if ( m_pFilters.IsEmpty() )
+	if ( m_pFilters.empty() )
 		return FALSE;
 
 	for ( POSITION pos = m_pFilters.GetHeadPosition() ; pos ; )
@@ -167,16 +167,16 @@ int CDownloadGroup::LinkAll()
 
 void CDownloadGroup::AddFilter(const CString& strFilter)
 {
-	if ( ! strFilter.IsEmpty () )
+	if ( ! strFilter.IsEmpty() )
 	{
 		if ( m_pFilters.Find( strFilter ) == NULL )
-			m_pFilters.AddTail( strFilter );
+			m_pFilters.push_back( strFilter );
 	}
 }
 
 void CDownloadGroup::RemoveFilter(const CString& strFilter)
 {
-	if ( ! strFilter.IsEmpty () )
+	if ( ! strFilter.IsEmpty() )
 	{
 		while ( POSITION pos = m_pFilters.Find( strFilter ) )
 			m_pFilters.RemoveAt( pos );
@@ -191,7 +191,7 @@ void CDownloadGroup::SetSchema(LPCTSTR pszURI, BOOL bRemoveOldFilters)
 	if ( m_sSchemaURI != pszURI )
 	{
 		// Remove auto filters only
-		if ( bRemoveOldFilters && ! m_pFilters.IsEmpty() )
+		if ( bRemoveOldFilters && ! m_pFilters.empty() )
 		{
 			if ( CSchemaPtr pOldSchema = SchemaCache.Get( m_sSchemaURI ) )
 			{
@@ -260,7 +260,7 @@ void CDownloadGroup::Serialize(CArchive& ar, int nVersion)
 		ar << m_sSchemaURI;
 		ar << m_sFolder;
 
-		ar.WriteCount( m_pFilters.GetCount() );
+		ar.WriteCount( m_pFilters.size() );
 
 		for ( POSITION pos = m_pFilters.GetHeadPosition() ; pos ; )
 		{

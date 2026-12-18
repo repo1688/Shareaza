@@ -16,7 +16,7 @@ public:
 	void		Remove(CBTClient* pClient);
 
 protected:
-	CList< CBTClient* >	m_pList;
+	CListCompat< CBTClient* >	m_pList;
 	CRazaMutex				m_pListSection;	// m_pList guard
 
 private:

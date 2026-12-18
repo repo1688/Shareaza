@@ -101,7 +101,8 @@ BOOL CG2Neighbour::OnWrite()
 
 	while ( pOutput->m_nLength == 0 && m_nOutbound > 0 )
 	{
-		CG2Packet* pPacket = m_pOutbound.RemoveHead();
+		CG2Packet* pPacket = m_pOutbound.front();
+		m_pOutbound.pop_front();
 		m_nOutbound--;
 
 		pPacket->ToBuffer( pOutput );
@@ -209,14 +210,15 @@ BOOL CG2Neighbour::Send(CPacket* pPacket, BOOL bRelease, BOOL bBuffered)
 		{
 			if ( m_nOutbound >= Settings.Gnutella1.PacketBufferSize )
 			{
-				CG2Packet* pRemove = m_pOutbound.RemoveTail();
+				CG2Packet* pRemove = m_pOutbound.back();
+				m_pOutbound.pop_back();
 				pRemove->Release();
 				m_nOutbound--;
 				Statistics.Current.Gnutella2.Lost++;
 			}
 
 			pPacket->AddRef();
-			m_pOutbound.AddHead( static_cast< CG2Packet* >( pPacket ) );
+			m_pOutbound.push_front( static_cast< CG2Packet* >( pPacket ) );
 			m_nOutbound++;
 		}
 		else

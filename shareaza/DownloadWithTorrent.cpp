@@ -797,7 +797,7 @@ CBTPacket* CDownloadWithTorrent::CreateBitfieldPacket()
 void CDownloadWithTorrent::AddUpload(CUploadTransferBT* pUpload)
 {
 	if ( m_pTorrentUploads.Find( pUpload ) == NULL )
-		m_pTorrentUploads.AddTail( pUpload );
+		m_pTorrentUploads.push_back( pUpload );
 }
 
 void CDownloadWithTorrent::RemoveUpload(CUploadTransferBT* pUpload)
@@ -822,7 +822,7 @@ void CDownloadWithTorrent::ChokeTorrent(DWORD tNow)
 {
 	BOOL bChooseRandom = TRUE;
 	int nTotalRandom = 0;
-	CList< void* > pSelected;
+	CListCompat< void* > pSelected;
 
 	if ( ! tNow ) tNow = GetTickCount();
 	if ( tNow > m_tTorrentChoke && tNow - m_tTorrentChoke < 2000 ) return;
@@ -832,8 +832,8 @@ void CDownloadWithTorrent::ChokeTorrent(DWORD tNow)
 	if ( IsSeeding() )
 	{
 		// We might need to 'push' a connection if we don't have enough upload connections
-		if ( (DWORD)m_pTorrentUploads.GetCount() < Settings.BitTorrent.UploadCount * 2 &&
-			(DWORD)m_pTorrentUploads.GetCount() != GetBTSourceCount() &&
+		if ( (DWORD)m_pTorrentUploads.size() < Settings.BitTorrent.UploadCount * 2 &&
+			(DWORD)m_pTorrentUploads.size() != GetBTSourceCount() &&
 			CanStartTransfers( tNow ) )
 		{
 			theApp.Message( MSG_DEBUG, _T("Attempting to push-start a BitTorrent upload for %s"), (LPCTSTR)m_pTorrent.m_sName );
@@ -879,7 +879,7 @@ void CDownloadWithTorrent::ChokeTorrent(DWORD tNow)
 			{
 				pTransfer->m_nRandomUnchoke = 2;
 				pTransfer->m_tRandomUnchoke = tNow;
-				pSelected.AddTail( pTransfer );
+				pSelected.push_back( pTransfer );
 				break;
 			}
 			else
@@ -889,7 +889,7 @@ void CDownloadWithTorrent::ChokeTorrent(DWORD tNow)
 		}
 	}
 
-	while ( (DWORD)pSelected.GetCount() < Settings.BitTorrent.UploadCount )
+	while ( (DWORD)pSelected.size() < Settings.BitTorrent.UploadCount )
 	{
 		CUploadTransferBT* pBest = NULL;
 		DWORD nBest = 0;
@@ -909,10 +909,10 @@ void CDownloadWithTorrent::ChokeTorrent(DWORD tNow)
 		}
 
 		if ( pBest == NULL ) break;
-		pSelected.AddTail( pBest->m_pClient );
+		pSelected.push_back( pBest->m_pClient );
 	}
 
-	while ( (DWORD)pSelected.GetCount() < Settings.BitTorrent.UploadCount )
+	while ( (DWORD)pSelected.size() < Settings.BitTorrent.UploadCount )
 	{
 		CDownloadTransferBT* pBest = NULL;
 		DWORD nBest = 0;
@@ -932,7 +932,7 @@ void CDownloadWithTorrent::ChokeTorrent(DWORD tNow)
 		}
 
 		if ( pBest == NULL ) break;
-		pSelected.AddTail( pBest->m_pClient );
+		pSelected.push_back( pBest->m_pClient );
 	}
 
 	for ( POSITION pos = m_pTorrentUploads.GetHeadPosition() ; pos ; )

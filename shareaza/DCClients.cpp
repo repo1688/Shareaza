@@ -30,9 +30,9 @@ void CDCClients::Clear()
 {
 	CRazaSingleLock oLock( &m_pSection, TRUE );
 
-	while ( ! m_pList.IsEmpty() )
+	while ( ! m_pList.empty() )
 	{
-		CDCClient* pClient = m_pList.GetHead();
+		CDCClient* pClient = m_pList.front();
 
 		oLock.Unlock();
 
@@ -46,32 +46,33 @@ void CDCClients::Add(CDCClient* pClient)
 {
 	CQuickLock oLock( m_pSection );
 
-	if ( m_pList.Find( pClient ) == NULL )
-		m_pList.AddTail( pClient );
+	if ( std::find( m_pList.begin(), m_pList.end(), pClient ) == m_pList.end() )
+		m_pList.push_back( pClient );
 }
 
 void CDCClients::Remove(CDCClient* pClient)
 {
 	CQuickLock oLock( m_pSection );
 
-	if ( POSITION pos = m_pList.Find( pClient ) )
-		m_pList.RemoveAt( pos );
+	auto it = std::find( m_pList.begin(), m_pList.end(), pClient );
+	if ( it != m_pList.end() )
+		m_pList.erase( it );
 }
 
 int CDCClients::GetCount() const
 {
 	CQuickLock oLock( m_pSection );
 
-	return (int)m_pList.GetCount();
+	return (int)m_pList.size();
 }
 
 void CDCClients::OnRun()
 {
 	CRazaSingleLock oLock( &m_pSection, TRUE );
 
-	for ( POSITION pos = m_pList.GetHeadPosition(); pos; )
+	for ( auto it = m_pList.begin() ; it != m_pList.end() ; ++it )
 	{
-		CDCClient* pClient = m_pList.GetNext( pos );
+		CDCClient* pClient = *it;
 
 		if ( ! pClient->IsValid() )
 		{
@@ -121,9 +122,9 @@ CDCClient* CDCClients::GetClient(const CString& sNick) const
 	Hashes::Guid oGUID;
 	CDCClients::CreateGUID( sNick, oGUID );
 
-	for ( POSITION pos = m_pList.GetHeadPosition(); pos; )
+	for ( auto it = m_pList.begin() ; it != m_pList.end() ; ++it )
 	{
-		CDCClient* pClient = m_pList.GetNext( pos );
+		CDCClient* pClient = *it;
 
 		if ( validAndEqual( pClient->m_oGUID, oGUID ) )
 		{
@@ -258,9 +259,9 @@ BOOL CDCClients::Merge(CDCClient* pClient)
 {
 	CQuickLock oLock( m_pSection );
 
-	for ( POSITION pos = m_pList.GetHeadPosition(); pos; )
+	for ( auto it = m_pList.begin() ; it != m_pList.end() ; ++it )
 	{
-		CDCClient* pOther = m_pList.GetNext( pos );
+		CDCClient* pOther = *it;
 
 		if ( pOther != pClient && validAndEqual( pOther->m_oGUID, pClient->m_oGUID ) )
 		{

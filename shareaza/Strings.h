@@ -77,10 +77,8 @@ LPCTSTR _tcsnistr(LPCTSTR pszString, LPCTSTR pszSubString, size_t nlen);
 // Convert string to integer (64-bit, decimal only, with sign, no spaces allowed). Returns false on error.
 bool atoin(__in_bcount(nLen) const char* pszString, __in size_t nLen, __int64& nNum);
 
-#ifdef __AFXCOLL_H__
-// Split string using delimiter to string array
-void Split(const CString& strSource, TCHAR cDelimiter, CStringArray& pAddIt, BOOL bAddFirstEmpty = FALSE);
-#endif // __AFXCOLL_H__
+// Split string using delimiter to string vector
+void Split(const CString& strSource, TCHAR cDelimiter, std::vector<CString>& pAddIt, BOOL bAddFirstEmpty = FALSE);
 
 // StartsWith("hello world", "hello") is true
 BOOL StartsWith(const CString& sInput, LPCTSTR pszText, size_t nLen);

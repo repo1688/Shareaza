@@ -485,7 +485,7 @@ int CFragmentedFile::SelectFile(CRazaSingleLock* pLock) const
 	}
 	else if ( nCount > 1 )
 	{
-		CStringArray pNames;
+		std::vector< CString > pNames;
 		std::vector< int> pIndexes;
 
 		{
@@ -494,7 +494,7 @@ int CFragmentedFile::SelectFile(CRazaSingleLock* pLock) const
 			for( CVirtualFile::const_iterator i = m_oFile.begin(); i != m_oFile.end(); ++i, ++index )
 				if ( GetCompleted( (*i).m_nOffset, (*i).m_nSize ) > 0 )
 				{
-					pNames.Add( (*i).m_sName );
+					pNames.push_back( (*i).m_sName );
 					pIndexes.push_back( index );
 				}
 		}

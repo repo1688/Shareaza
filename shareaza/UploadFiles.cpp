@@ -52,7 +52,7 @@ CUploadFile* CUploadFiles::GetFile(CUploadTransfer* pUpload)
 	}
 	
 	CUploadFile* pFile = new CUploadFile( pUpload );
-	m_pList.AddTail( pFile );
+	m_pList.push_back( pFile );
 	
 	return pFile;
 }
@@ -88,7 +88,7 @@ void CUploadFiles::MoveToHead(CUploadTransfer* pTransfer)
 		if ( pFile->GetActive() == pTransfer )
 		{
 			m_pList.RemoveAt( posThis );
-			m_pList.AddHead( pFile );
+			m_pList.push_front( pFile );
 			return;
 		}
 	}
@@ -104,7 +104,7 @@ void CUploadFiles::MoveToTail(CUploadTransfer* pTransfer)
 		if ( pFile->GetActive() == pTransfer )
 		{
 			m_pList.RemoveAt( posThis );
-			m_pList.AddTail( pFile );
+			m_pList.push_back( pFile );
 			return;
 		}
 	}

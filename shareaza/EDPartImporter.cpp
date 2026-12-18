@@ -27,7 +27,7 @@ CEDPartImporter::~CEDPartImporter()
 
 void CEDPartImporter::AddFolder(LPCTSTR pszFolder)
 {
-	m_pFolders.AddTail( pszFolder );
+	m_pFolders.push_back( pszFolder );
 }
 
 void CEDPartImporter::Start(CEdit* pCtrl)
@@ -337,8 +337,8 @@ BOOL CEDPartImporter::ImportFile(LPCTSTR pszPath, LPCTSTR pszFile)
 
 	Message( IDS_ED2K_EPI_COPY_START, (LPCTSTR)strPath, (LPCTSTR)pDownload->m_sPath );
 
-	CList < CString > oFiles;
-	oFiles.AddHead( strPath );
+	CListCompat< CString > oFiles;
+	oFiles.push_front( strPath );
 
 	pDownload->MergeFile( &oFiles, FALSE, &oGaps );
 

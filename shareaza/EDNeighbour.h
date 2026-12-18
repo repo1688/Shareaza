@@ -21,7 +21,7 @@ public:
 	DWORD		m_nFileLimit;
 	DWORD		m_nTCPFlags;
 	DWORD		m_nUDPFlags;
-	CList< Hashes::Guid > m_pQueries;
+	CListCompat< Hashes::Guid > m_pQueries;
 	DWORD		m_nFilesSent;
 
 // Operations

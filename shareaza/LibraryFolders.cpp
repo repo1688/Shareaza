@@ -204,7 +204,7 @@ CLibraryFolder* CLibraryFolders::AddFolder(LPCTSTR pszPath)
 		}
 	}
 
-	if ( ! bAdded ) m_pFolders.AddTail( pFolder );
+	if ( ! bAdded ) m_pFolders.push_back( pFolder );
 
 	pFolder->Maintain( TRUE );
 
@@ -600,7 +600,7 @@ void CLibraryFolders::Clear()
 
 	for ( POSITION pos = GetFolderIterator() ; pos ; )
 		delete GetNextFolder( pos );
-	m_pFolders.RemoveAll();
+	m_pFolders.clear();
 }
 
 void CLibraryFolders::ClearGhosts(BOOL bAll)
@@ -615,7 +615,7 @@ void CLibraryFolders::ClearGhosts(BOOL bAll)
 
 			if ( pGhosts->GetFileCount() > nLimit )
 			{
-				std::list< CLibraryFile* > pList;
+				CListCompat< CLibraryFile* > pList;
 
 				for ( POSITION pos = pGhosts->GetFileIterator(); pos; )
 				{
@@ -720,7 +720,7 @@ void CLibraryFolders::Serialize(CArchive& ar, int nVersion)
 		{
 			CLibraryFolder* pFolder = new CLibraryFolder( NULL );
 			pFolder->Serialize( ar, nVersion );
-			m_pFolders.AddTail( pFolder );
+			m_pFolders.push_back( pFolder );
 		}
 	}
 

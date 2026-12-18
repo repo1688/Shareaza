@@ -100,7 +100,7 @@ void CTransfers::Add(CTransfer* pTransfer)
 	POSITION pos = m_pList.Find( pTransfer );
 	ASSERT( pos == NULL );
 	if ( pos == NULL )
-		m_pList.AddHead( pTransfer );
+		m_pList.push_front( pTransfer );
 
 	StartThread();
 }
@@ -169,7 +169,7 @@ void CTransfers::OnRun()
 void CTransfers::OnRunTransfers()
 {
 	// Quick check to avoid locking
-	if ( m_pList.IsEmpty() )
+	if ( m_pList.empty() )
 		return;
 
 	// Spend here no more than 250 ms at once
@@ -180,10 +180,11 @@ void CTransfers::OnRunTransfers()
 
 	++m_nRunCookie;
 
-	while ( ! m_pList.IsEmpty() && GetTickCount() - nBegin < 250 && m_pList.GetHead()->m_nRunCookie != m_nRunCookie )
+	while ( ! m_pList.empty() && GetTickCount() - nBegin < 250 && m_pList.GetHead()->m_nRunCookie != m_nRunCookie )
 	{
-		CTransfer* pTransfer = m_pList.RemoveHead();
-		m_pList.AddTail( pTransfer );
+		CTransfer* pTransfer = m_pList.front();
+		m_pList.pop_front();
+		m_pList.push_back( pTransfer );
 		pTransfer->m_nRunCookie = m_nRunCookie;
 		pTransfer->DoRun();
 	}
@@ -192,12 +193,12 @@ void CTransfers::OnRunTransfers()
 void CTransfers::OnCheckExit()
 {
 	// Quick check to avoid locking
-	if ( m_pList.IsEmpty() )
+	if ( m_pList.empty() )
 	{
 		CRazaSingleLock oLock( &m_pSection, FALSE );
 		if ( oLock.Lock( 250 ) )
 		{
-			if ( m_pList.GetCount() == 0 &&
+			if ( m_pList.size() == 0 &&
 				Downloads.GetCount() == 0 &&
 				EDClients.GetCount() == 0 &&
 				DCClients.GetCount() == 0 )

@@ -79,8 +79,8 @@ public:
 	BOOL			m_bUpdated;
 	DWORD			m_nUpdateMin;
 	DWORD			m_nUpdateMax;
-	CList< CMatchFile* > m_pSelectedFiles;
-	CList< CQueryHit* > m_pSelectedHits;
+	CListCompat< CMatchFile* > m_pSelectedFiles;
+	CListCompat< CQueryHit* > m_pSelectedHits;
 protected:
 	DWORD			m_nBuffer;
 	CMatchFile**	m_pSizeMap;

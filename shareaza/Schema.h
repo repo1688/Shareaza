@@ -46,9 +46,9 @@ public:
 	BOOL		m_bPrivate;
 	CString		m_sDonkeyType;
 
-	CList< CSchemaMember* >	m_pMembers;
-	CList< CString >		m_pExtends;
-	CList< CSchemaChildPtr >m_pContains;
+	CListCompat< CSchemaMember* >	m_pMembers;
+	CListCompat< CString >		m_pExtends;
+	CListCompat< CSchemaChildPtr >m_pContains;
 	CString		m_sDefaultColumns;
 	CString		m_sLibraryView;
 	CString		m_sHeaderTitle;
@@ -84,7 +84,7 @@ public:
 
 protected:
 	CString			m_sURI;
-	typedef CAtlMap < CString, BOOL, CStringElementTraitsI< CString > > CSBMap;
+	typedef CAtlMapCompat<CString, BOOL> CSBMap;
 	CSBMap			m_pTypeFilters;
 
 	BOOL			LoadSchema(LPCTSTR pszFile);
@@ -118,10 +118,9 @@ public:
 	{
 		if ( ! pszURI ) return false;
 		if ( m_sURI.CompareNoCase( pszURI ) == 0 ) return true;
-		for ( POSITION pos = m_pExtends.GetHeadPosition() ; pos ; )
+		for ( auto it = m_pExtends.begin() ; it != m_pExtends.end() ; ++it )
 		{
-			const CString strURI = m_pExtends.GetNext( pos );
-			if ( strURI.CompareNoCase( pszURI ) == 0 ) return true;
+			if ( it->CompareNoCase( pszURI ) == 0 ) return true;
 		}
 		return false;
 	}

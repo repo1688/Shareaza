@@ -38,9 +38,25 @@ public:
 	CString		m_sLinkURI;
 	CString		m_sLinkName;
 
-	inline POSITION GetItemIterator() const { return m_pItems.GetHeadPosition(); }
-	inline CString GetNextItem(POSITION& pos) const { return m_pItems.GetNext( pos ); }
-	inline INT_PTR GetItemCount() const { return m_pItems.GetCount(); }
+	inline POSITION GetItemIterator() const
+	{
+		if ( m_pItems.empty() ) return NULL;
+		auto pIt = new CListCompat<CString>::const_iterator( m_pItems.begin() );
+		return (POSITION)pIt;
+	}
+	inline CString GetNextItem(POSITION& pos) const
+	{
+		auto pIt = (CListCompat<CString>::const_iterator*)pos;
+		CString val = *(*pIt);
+		++(*pIt);
+		if ( *pIt == m_pItems.end() )
+		{
+			delete pIt;
+			pos = NULL;
+		}
+		return val;
+	}
+	inline INT_PTR GetItemCount() const { return m_pItems.size(); }
 	inline bool IsEqual(CSchemaPtr pSchema) const { return ( pSchema == m_pSchema ); }
 
 	BOOL		LoadSchema(const CXMLElement* pRoot, const CXMLElement* pElement);
@@ -50,7 +66,7 @@ public:
 
 protected:
 	CSchema*			m_pSchema;
-	CList< CString >	m_pItems;
+	CListCompat< CString >	m_pItems;
 
 	void		AddItem(const CString& strItem);
 	BOOL		LoadType(const CXMLElement* pType);
@@ -63,7 +79,7 @@ private:
 
 typedef const CSchemaMember* CSchemaMemberPtr;
 
-typedef CList< CSchemaMemberPtr > CSchemaMemberList;
+typedef CListCompat< CSchemaMemberPtr > CSchemaMemberList;
 
 #ifdef _WIN64
 

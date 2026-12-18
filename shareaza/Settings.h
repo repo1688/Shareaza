@@ -748,7 +748,7 @@ public:
 	};
 
 protected:
-	CList< Item* >	m_pItems;
+	CListCompat< Item* >	m_pItems;
 
 	typedef std::map< CString, Item* > CSettingsMap;
 	CSettingsMap m_pSettingsTable;
@@ -759,11 +759,21 @@ public:
 	void	Save(BOOL bShutdown = FALSE);
 	inline POSITION	GetHeadPosition() const
 	{
-		return m_pItems.GetHeadPosition();
+		if ( m_pItems.empty() ) return NULL;
+		auto pIt = new CListCompat<Item*>::const_iterator( m_pItems.begin() );
+		return (POSITION)pIt;
 	}
 	inline Item*	GetNext(POSITION& rPosition) const
 	{
-		return m_pItems.GetNext( rPosition );
+		auto pIt = (CListCompat<Item*>::const_iterator*)rPosition;
+		Item* pItem = *(*pIt);
+		++(*pIt);
+		if ( *pIt == m_pItems.end() )
+		{
+			delete pIt;
+			rPosition = NULL;
+		}
+		return pItem;
 	}
 	void	Normalize(LPVOID pSetting);
 	bool	IsDefault(LPVOID pSetting) const;
@@ -772,9 +782,9 @@ public:
 	template< class T >
 	void	SetRange(LPVOID pSetting, T& pCtrl)
 	{
-		for ( POSITION pos = m_pItems.GetHeadPosition() ; pos ; )
+		for ( auto it = m_pItems.begin() ; it != m_pItems.end() ; ++it )
 		{
-			Item* pItem = m_pItems.GetNext( pos );
+			Item* pItem = *it;
 			if ( *pItem == pSetting )
 			{
 				pItem->SetRange< T >( pCtrl );
@@ -804,27 +814,27 @@ public:
 protected:
 	inline void Add(const LPCTSTR szSection, const LPCTSTR szName, bool* const pBool, const bool bDefault, const bool bHidden = false) throw()
 	{
-		m_pItems.AddTail( new Item( szSection, szName, pBool, bDefault, bHidden ) );
+		m_pItems.push_back( new Item( szSection, szName, pBool, bDefault, bHidden ) );
 	}
 
 	inline void Add(const LPCTSTR szSection, const LPCTSTR szName, DWORD* const pDword, const DWORD nDefault, DWORD nScale = 0, DWORD nMin = 0, DWORD nMax = 0, LPCTSTR szSuffix = NULL, const bool bHidden = false) throw()
 	{
-		m_pItems.AddTail( new Item( szSection, szName, pDword, nDefault, nScale, nMin, nMax, szSuffix, bHidden ) );
+		m_pItems.push_back( new Item( szSection, szName, pDword, nDefault, nScale, nMin, nMax, szSuffix, bHidden ) );
 	}
 
 	inline void Add(const LPCTSTR szSection, const LPCTSTR szName, DOUBLE* const pDouble, const DOUBLE dDefault, const bool bHidden = false) throw()
 	{
-		m_pItems.AddTail( new Item( szSection, szName, pDouble, dDefault, bHidden ) );
+		m_pItems.push_back( new Item( szSection, szName, pDouble, dDefault, bHidden ) );
 	}
 
 	inline void Add(const LPCTSTR szSection, const LPCTSTR szName, CString* const pString, const LPCTSTR szDefault = NULL, const bool bHidden = false, const Type nType = setString) throw()
 	{
-		m_pItems.AddTail( new Item( szSection, szName, pString, szDefault, bHidden, nType ) );
+		m_pItems.push_back( new Item( szSection, szName, pString, szDefault, bHidden, nType ) );
 	}
 
 	inline void Add(const LPCTSTR szSection, const LPCTSTR szName, string_set* const pSet, const LPCTSTR szDefault, const bool bHidden = false) throw()
 	{
-		m_pItems.AddTail( new Item( szSection, szName, pSet, szDefault, bHidden ) );
+		m_pItems.push_back( new Item( szSection, szName, pSet, szDefault, bHidden ) );
 	}
 
 	void	SmartUpgrade();

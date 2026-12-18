@@ -226,7 +226,7 @@ void CSecureRule::SetContentWords(const CString& strContent)
 
 	LPTSTR pszContent	= (LPTSTR)(LPCTSTR)strContent;
 	int nTotalLength	= 3;
-	CList< CString > pWords;
+	CListCompat< CString > pWords;
 
 	int nStart = 0, nPos = 0;
 	for ( ; *pszContent ; nPos++, pszContent++ )
@@ -235,7 +235,7 @@ void CSecureRule::SetContentWords(const CString& strContent)
 		{
 			if ( nStart < nPos )
 			{
-				pWords.AddTail( strContent.Mid( nStart, nPos - nStart ) );
+				pWords.push_back( strContent.Mid( nStart, nPos - nStart ) );
 				nTotalLength += nPos - nStart + 1;
 			}
 			nStart = nPos + 1;
@@ -244,7 +244,7 @@ void CSecureRule::SetContentWords(const CString& strContent)
 
 	if ( nStart < nPos )
 	{
-		pWords.AddTail( strContent.Mid( nStart, nPos - nStart ) );
+		pWords.push_back( strContent.Mid( nStart, nPos - nStart ) );
 		nTotalLength += nPos - nStart + 1;
 	}
 
@@ -255,7 +255,7 @@ void CSecureRule::SetContentWords(const CString& strContent)
 		m_nContentLength = 0;
 	}
 
-	if ( pWords.IsEmpty() ) return;
+	if ( pWords.empty() ) return;
 
 	m_pContent	= new TCHAR[ m_nContentLength = nTotalLength ];
 	pszContent	= m_pContent;

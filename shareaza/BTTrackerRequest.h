@@ -174,7 +174,7 @@ public:
 	SOCKADDR_IN6	m_pAddressIPv6;
 };
 
-typedef CList< CBTTrackerSource > CBTTrackerSourceList;
+typedef CListCompat< CBTTrackerSource > CBTTrackerSourceList;
 
 //
 // BitTorrent tracker packet
@@ -272,8 +272,24 @@ public:
 	inline DWORD GetInterval() const { return min( max( m_nInterval, 60ul * 2ul ), 60ul * 60ul ); }
 
 	// Retrieve peers
-	inline POSITION GetSources() const { return m_pSources.GetHeadPosition(); }
-	inline const CBTTrackerSource& GetNextSource(POSITION& rPosition) const { return m_pSources.GetNext( rPosition ); }
+	inline POSITION GetSources() const
+	{
+		if ( m_pSources.empty() ) return NULL;
+		auto pIt = new CListCompat<CBTTrackerSource>::const_iterator( m_pSources.begin() );
+		return (POSITION)pIt;
+	}
+	inline const CBTTrackerSource& GetNextSource(POSITION& rPosition) const
+	{
+		auto pIt = (CListCompat<CBTTrackerSource>::const_iterator*)rPosition;
+		const CBTTrackerSource& val = *(*pIt);
+		++(*pIt);
+		if ( *pIt == m_pSources.end() )
+		{
+			delete pIt;
+			rPosition = NULL;
+		}
+		return val;
+	}
 
     static CString Escape(const Hashes::BtHash& oBTH);
     static CString Escape(const Hashes::BtGuid& oGUID);

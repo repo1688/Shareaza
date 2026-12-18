@@ -26,13 +26,13 @@ CHostCache::CHostCache() :
 	DC( PROTOCOL_DC ),
 	m_tLastPruneTime( 0 )
 {
-	m_pList.AddTail( &Gnutella1 );
-	m_pList.AddTail( &Gnutella2 );
-	m_pList.AddTail( &eDonkey );
-	m_pList.AddTail( &G1DNA );
-	m_pList.AddTail( &BitTorrent );
-	m_pList.AddTail( &Kademlia );
-	m_pList.AddTail( &DC );
+	m_pList.push_back( &Gnutella1 );
+	m_pList.push_back( &Gnutella2 );
+	m_pList.push_back( &eDonkey );
+	m_pList.push_back( &G1DNA );
+	m_pList.push_back( &BitTorrent );
+	m_pList.push_back( &Kademlia );
+	m_pList.push_back( &DC );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -155,7 +155,7 @@ void CHostCache::Serialize(CArchive& ar)
 	if ( ar.IsStoring() )
 	{
 		ar << nVersion;
-		ar.WriteCount( m_pList.GetCount() );
+		ar.WriteCount( m_pList.size() );
 
 		for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
 		{

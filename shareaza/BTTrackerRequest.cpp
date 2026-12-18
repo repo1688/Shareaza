@@ -648,11 +648,11 @@ void CBTTrackerRequest::Process(const CBENode* pRoot)
 				{
 					Hashes::BtGuid tmp( *static_cast< const Hashes::BtGuid::RawStorage* >( pID->m_pValue ) );
 					if ( validAndUnequal( tmp, m_pPeerID ) )
-						m_pSources.AddTail( CBTTrackerSource( tmp, saPeer ) );
+						m_pSources.push_back( CBTTrackerSource( tmp, saPeer ) );
 				}
 				else
 				{
-					m_pSources.AddTail( CBTTrackerSource( Hashes::BtGuid(), saPeer ) );
+					m_pSources.push_back( CBTTrackerSource( Hashes::BtGuid(), saPeer ) );
 				}
 			}
 		}
@@ -666,7 +666,7 @@ void CBTTrackerRequest::Process(const CBENode* pRoot)
 				{
 					saPeer.sin_addr = *(const IN_ADDR*)pPointer;
 					saPeer.sin_port = *(const WORD*)( pPointer + 4 );
-					m_pSources.AddTail( CBTTrackerSource( Hashes::BtGuid(), saPeer ) );
+					m_pSources.push_back( CBTTrackerSource( Hashes::BtGuid(), saPeer ) );
 				}
 			}
 		}
@@ -681,14 +681,14 @@ void CBTTrackerRequest::Process(const CBENode* pRoot)
 				{
 					saPeerIPv6.sin6_addr = *(const IN6_ADDR*)pPointer;
 					saPeerIPv6.sin6_port = *(const WORD*)( pPointer + 16 );
-					m_pSources.AddTail( CBTTrackerSource( Hashes::BtGuid(), saPeerIPv6 ) );
+					m_pSources.push_back( CBTTrackerSource( Hashes::BtGuid(), saPeerIPv6 ) );
 				}
 			}
 		}
 	}
 
 	CString strError;
-	strError.Format( LoadString( IDS_BT_TRACK_SUCCESS ), (LPCTSTR)m_sName, m_pSources.GetCount() );
+	strError.Format( LoadString( IDS_BT_TRACK_SUCCESS ), (LPCTSTR)m_sName, m_pSources.size() );
 	OnTrackerEvent( true, strError );
 }
 
@@ -781,11 +781,11 @@ BOOL CBTTrackerRequest::OnAnnounce(CBTTrackerPacket* pPacket)
 	{
 		saPeer.sin_addr.s_addr = pPacket->ReadLongLE();
 		saPeer.sin_port = pPacket->ReadShortLE();
-		m_pSources.AddTail( CBTTrackerSource( Hashes::BtGuid(), saPeer ) );
+		m_pSources.push_back( CBTTrackerSource( Hashes::BtGuid(), saPeer ) );
 	}
 
 	CString strError;
-	strError.Format( LoadString( IDS_BT_TRACK_SUCCESS ), (LPCTSTR)m_sName, m_pSources.GetCount() );
+	strError.Format( LoadString( IDS_BT_TRACK_SUCCESS ), (LPCTSTR)m_sName, m_pSources.size() );
 	OnTrackerEvent( true, strError );
 	Cancel();
 

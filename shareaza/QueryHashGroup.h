@@ -19,7 +19,7 @@ public:
 	DWORD		m_nHash;
 	DWORD		m_nCount;
 protected:
-	CList< CQueryHashTable* > m_pTables;
+	CListCompat< CQueryHashTable* > m_pTables;
 
 // Operations
 public:
@@ -42,7 +42,7 @@ public:
 
 	inline INT_PTR GetCount() const
 	{
-		return m_pTables.GetCount();
+		return m_pTables.size();
 	}
 };
 

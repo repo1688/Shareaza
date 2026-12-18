@@ -9,8 +9,8 @@ public:
 	CTransferFiles();
 	~CTransferFiles();
 
-	typedef CAtlMap< CString, CTransferFile*, CStringElementTraitsI< CString > > CTransferFileMap;
-	typedef CList< CTransferFile* > CTransferFileList;
+	typedef CAtlMapCompat<CString, CTransferFile*> CTransferFileMap;
+	typedef CListCompat< CTransferFile* > CTransferFileList;
 
 	CTransferFile*		Open(LPCTSTR pszFile, BOOL bWrite);
 	void				CommitDeferred();

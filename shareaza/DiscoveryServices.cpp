@@ -249,7 +249,7 @@ BOOL CDiscoveryServices::Add(CDiscoveryService* pService)
 	// Add the service to the list if it's not there already
 	if ( m_pList.Find( pService ) == NULL )
 	{
-		m_pList.AddTail( pService );
+		m_pList.push_back( pService );
 		MergeURLs();
 	}
 
@@ -391,7 +391,7 @@ void CDiscoveryServices::Clear()
 		delete m_pList.GetNext( pos );
 	}
 
-	m_pList.RemoveAll();
+	m_pList.clear();
 }
 
 void CDiscoveryServices::Stop()
@@ -522,7 +522,7 @@ void CDiscoveryServices::Serialize(CArchive& ar)
 	{
 		ar << nVersion;
 
-		ar.WriteCount( (DWORD)m_pList.GetCount() );
+		ar.WriteCount( (DWORD)m_pList.size() );
 
 		for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
 		{
@@ -542,7 +542,7 @@ void CDiscoveryServices::Serialize(CArchive& ar)
 			try
 			{
 				pService->Serialize( ar, nVersion );
-				m_pList.AddTail( pService.release() );
+				m_pList.push_back( pService.release() );
 			}
 			catch ( CException* pException )
 			{
@@ -794,33 +794,33 @@ void CDiscoveryServices::MergeURLs()
 	if ( !G1URLs.empty() || !G2URLs.empty() || !MultiURLs.empty() || !OtherURLs.empty() )
 	{
 		//Updating the list...
-		m_pList.RemoveAll();
+		m_pList.clear();
 		if ( !G1URLs.empty() )
 		{
 			for ( int g1_index = 0; g1_index < G1URLs.size(); g1_index++ )
 			{
-				m_pList.AddTail( G1URLs[g1_index] );
+				m_pList.push_back( G1URLs[g1_index] );
 			}
 		}
 		if ( !G2URLs.empty() )
 		{
 			for ( int g2_index = 0; g2_index < G2URLs.size(); g2_index++ )
 			{
-				m_pList.AddTail( G2URLs[g2_index] );
+				m_pList.push_back( G2URLs[g2_index] );
 			}
 		}
 		if ( !MultiURLs.empty() )
 		{
 			for ( int multi_index = 0; multi_index < MultiURLs.size(); multi_index++ )
 			{
-				m_pList.AddTail( MultiURLs[multi_index] );
+				m_pList.push_back( MultiURLs[multi_index] );
 			}
 		}
 		if ( !OtherURLs.empty() )
 		{
 			for ( int other_index = 0; other_index < OtherURLs.size(); other_index++ )
 			{
-				m_pList.AddTail( OtherURLs[other_index] );
+				m_pList.push_back( OtherURLs[other_index] );
 			}
 		}
 	}

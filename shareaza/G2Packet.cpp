@@ -529,7 +529,7 @@ CString CG2Packet::Dump(DWORD nTotal)
 	{
 		DWORD nOffset = m_nPosition + nLength;
 
-		if ( ! sASCII.IsEmpty() ) sASCII += _T(", ");
+		if ( ! sASCII.empty() ) sASCII += _T(", ");
 
 		CStringA sType;
 		sType.Append( (LPCSTR)&nType, G2_TYPE_LEN( nType ) );

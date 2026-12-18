@@ -40,7 +40,7 @@ CSecureRule* CSecurity::GetNext(POSITION& pos) const
 
 INT_PTR CSecurity::GetCount() const
 {
-	return m_pRules.GetCount() + m_pIPRules.size();
+	return m_pRules.size() + m_pIPRules.size();
 }
 
 BOOL CSecurity::Check(CSecureRule* pRule) const
@@ -141,7 +141,7 @@ void CSecurity::Add(CSecureRule* pRule)
 			CSecureRule* pExistingRule = GetGUID( pRule->m_pGUID );
 			if ( pExistingRule == NULL )
 			{
-				m_pRules.AddHead( pRule );
+				m_pRules.push_front( pRule );
 			}
 			else if ( pExistingRule != pRule )
 			{
@@ -234,7 +234,7 @@ void CSecurity::Clear()
 		delete GetNext( pos );
 	}
 
-	m_pRules.RemoveAll();
+	m_pRules.clear();
 
 	for ( CAddressRuleMap::const_iterator i = m_pIPRules.begin(); i != m_pIPRules.end(); ++i )
 	{
@@ -991,7 +991,7 @@ void CSecurity::Serialize(CArchive& ar)
 				}
 				else
 				{
-					m_pRules.AddTail( pRule );
+					m_pRules.push_back( pRule );
 				}
 			}
 		}
@@ -1071,7 +1071,7 @@ BOOL CSecurity::FromXML(CXMLElement* pXML)
 					}
 					else
 					{
-						m_pRules.AddTail( pRule );
+						m_pRules.push_back( pRule );
 					}
 				}
 				nCount++;
@@ -1135,7 +1135,7 @@ BOOL CSecurity::Import(LPCTSTR pszFile)
 				}
 				else
 				{
-					m_pRules.AddTail( pRule );
+					m_pRules.push_back( pRule );
 				}
 
 				bResult = TRUE;
@@ -1413,7 +1413,7 @@ void CAdultFilter::Load()
 	{
 		LPCTSTR pszPtr = strBlockedWords;
 		int nWordLen = 3;
-		CList< CString > pWords;
+		CListCompat< CString > pWords;
 
 		int nStart = 0, nPos = 0;
 		for ( ; *pszPtr ; nPos++, pszPtr++ )
@@ -1422,7 +1422,7 @@ void CAdultFilter::Load()
 			{
 				if ( nStart < nPos )
 				{
-					pWords.AddTail( strBlockedWords.Mid( nStart, nPos - nStart ) );
+					pWords.push_back( strBlockedWords.Mid( nStart, nPos - nStart ) );
 					nWordLen += ( nPos - nStart ) + 1;
 				}
 				nStart = nPos + 1;
@@ -1432,7 +1432,7 @@ void CAdultFilter::Load()
 
 		if ( nStart < nPos )
 		{
-			pWords.AddTail( strBlockedWords.Mid( nStart, nPos - nStart ) );
+			pWords.push_back( strBlockedWords.Mid( nStart, nPos - nStart ) );
 			nWordLen += ( nPos - nStart ) + 1;
 		}
 
@@ -1457,7 +1457,7 @@ void CAdultFilter::Load()
 	{
 		LPCTSTR pszPtr = strDubiousWords;
 		int nWordLen = 3;
-		CList< CString > pWords;
+		CListCompat< CString > pWords;
 
 		int nStart = 0, nPos = 0;
 		for ( ; *pszPtr ; nPos++, pszPtr++ )
@@ -1466,7 +1466,7 @@ void CAdultFilter::Load()
 			{
 				if ( nStart < nPos )
 				{
-					pWords.AddTail( strDubiousWords.Mid( nStart, nPos - nStart ) );
+					pWords.push_back( strDubiousWords.Mid( nStart, nPos - nStart ) );
 					nWordLen += ( nPos - nStart ) + 1;
 				}
 				nStart = nPos + 1;
@@ -1475,7 +1475,7 @@ void CAdultFilter::Load()
 
 		if ( nStart < nPos )
 		{
-			pWords.AddTail( strDubiousWords.Mid( nStart, nPos - nStart ) );
+			pWords.push_back( strDubiousWords.Mid( nStart, nPos - nStart ) );
 			nWordLen += ( nPos - nStart ) + 1;
 		}
 
@@ -1500,7 +1500,7 @@ void CAdultFilter::Load()
 	{
 		LPCTSTR pszPtr = strChildWords;
 		int nWordLen = 3;
-		CList< CString > pWords;
+		CListCompat< CString > pWords;
 
 		int nStart = 0, nPos = 0;
 		for ( ; *pszPtr ; nPos++, pszPtr++ )
@@ -1509,7 +1509,7 @@ void CAdultFilter::Load()
 			{
 				if ( nStart < nPos )
 				{
-					pWords.AddTail( strChildWords.Mid( nStart, nPos - nStart ) );
+					pWords.push_back( strChildWords.Mid( nStart, nPos - nStart ) );
 					nWordLen += ( nPos - nStart ) + 1;
 				}
 				nStart = nPos + 1;
@@ -1518,7 +1518,7 @@ void CAdultFilter::Load()
 
 		if ( nStart < nPos )
 		{
-			pWords.AddTail( strChildWords.Mid( nStart, nPos - nStart ) );
+			pWords.push_back( strChildWords.Mid( nStart, nPos - nStart ) );
 			nWordLen += ( nPos - nStart ) + 1;
 		}
 

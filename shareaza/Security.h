@@ -36,7 +36,7 @@ protected:
 	// Phase 3: CMap<DWORD,DWORD,CComplain*,CComplain*> → std::unordered_map
 	typedef std::unordered_map< DWORD, CComplain* > CComplainMap;
 
-	CList< CSecureRule* >		m_pRules;
+	CListCompat< CSecureRule* >		m_pRules;
 	CComplainMap				m_Complains;
 
 	typedef std::set< DWORD > CAddressMap;

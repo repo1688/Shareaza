@@ -509,7 +509,7 @@ BOOL CNetwork::AcquireLocalAddress(const IN_ADDR& pAddress, WORD nPort, const IN
 
 		// Add new address to address list
 		if ( ! m_pHostAddresses.Find( pAddress.s_addr ) )
-			m_pHostAddresses.AddTail( pAddress.s_addr );
+			m_pHostAddresses.push_back( pAddress.s_addr );
 
 		if ( IsFirewalledAddress( &pAddress ) )
 			return FALSE;
@@ -521,7 +521,7 @@ BOOL CNetwork::AcquireLocalAddress(const IN_ADDR& pAddress, WORD nPort, const IN
 		if ( nMyNet >= nNet )
 		{
 			if ( ! m_pHostAddresses.Find( m_pHost.sin_addr.s_addr ) )
-				m_pHostAddresses.AddTail( m_pHost.sin_addr.s_addr );
+				m_pHostAddresses.push_back( m_pHost.sin_addr.s_addr );
 
 			m_pHost.sin_addr.s_addr = pAddress.s_addr;
 		}
@@ -1314,7 +1314,7 @@ void CNetwork::PostRun()
 	UPnPFinder.Free();
 
 	CQuickLock oHALock( m_pHASection );
-	m_pHostAddresses.RemoveAll();
+	m_pHostAddresses.clear();
 
 	// Act like regular application
 	SetThreadExecutionState( ES_CONTINUOUS );
@@ -1601,7 +1601,7 @@ void CNetwork::OnQuerySearch(CLocalSearch* pSearch)
 
 	// TODO: Add overload protection code
 
-	m_oJobs.AddTail( CJob( CJob::Search, pSearch ) );
+	m_oJobs.push_back( CJob( CJob::Search, pSearch ) );
 }
 
 void CNetwork::OnQueryHits(CQueryHit* pHits)
@@ -1610,7 +1610,7 @@ void CNetwork::OnQueryHits(CQueryHit* pHits)
 
 	// TODO: Add overload protection code
 
-	m_oJobs.AddTail( CJob( CJob::Hit, pHits ) );
+	m_oJobs.push_back( CJob( CJob::Hit, pHits ) );
 }
 
 void CNetwork::RunJobs()
@@ -1620,9 +1620,10 @@ void CNetwork::RunJobs()
 
 	CRazaSingleLock oJobLock( &m_pJobSection, TRUE );
 
-	while ( ! m_oJobs.IsEmpty() && GetTickCount() < nStop )
+	while ( ! m_oJobs.empty() && GetTickCount() < nStop )
 	{
-		CJob oJob = m_oJobs.RemoveHead();
+		CJob oJob = m_oJobs.front();
+		m_oJobs.pop_front();
 		oJobLock.Unlock();
 
 		bool bKeep = true;
@@ -1649,7 +1650,7 @@ void CNetwork::RunJobs()
 		if ( bKeep )
 		{
 			// Go to next iteration
-			m_oJobs.AddTail( oJob );
+			m_oJobs.push_back( oJob );
 		}
 	}
 }
@@ -1658,9 +1659,10 @@ void CNetwork::ClearJobs()
 {
 	CQuickLock oLock( m_pJobSection );
 
-	while ( ! m_oJobs.IsEmpty() )
+	while ( ! m_oJobs.empty() )
 	{
-		CJob oJob = m_oJobs.RemoveHead();
+		CJob oJob = m_oJobs.front();
+		m_oJobs.pop_front();
 
 		switch ( oJob.GetType() )
 		{

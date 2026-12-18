@@ -29,12 +29,12 @@ CCrawlSession::~CCrawlSession()
 
 void CCrawlSession::Clear()
 {
-	for ( POSITION pos = m_pNodes.GetHeadPosition() ; pos ; )
+	for ( auto it = m_pNodes.begin() ; it != m_pNodes.end() ; ++it )
 	{
-		delete m_pNodes.GetNext( pos );
+		delete *it;
 	}
 
-	m_pNodes.RemoveAll();
+	m_pNodes.clear();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -78,9 +78,9 @@ int CCrawlSession::GetHubCount()
 {
 	int nCount = 0;
 
-	for ( POSITION pos = m_pNodes.GetHeadPosition() ; pos ; )
+	for ( auto it = m_pNodes.begin() ; it != m_pNodes.end() ; ++it )
 	{
-		CCrawlNode* pNode = m_pNodes.GetNext( pos );
+		CCrawlNode* pNode = *it;
 		if ( pNode->m_nType == CCrawlNode::ntHub ) nCount ++;
 	}
 
@@ -91,9 +91,9 @@ int CCrawlSession::GetLeafCount()
 {
 	int nCount = 0;
 
-	for ( POSITION pos = m_pNodes.GetHeadPosition() ; pos ; )
+	for ( auto it = m_pNodes.begin() ; it != m_pNodes.end() ; ++it )
 	{
-		CCrawlNode* pNode = m_pNodes.GetNext( pos );
+		CCrawlNode* pNode = *it;
 		if ( pNode->m_nType == CCrawlNode::ntLeaf ) nCount ++;
 	}
 
@@ -109,9 +109,10 @@ void CCrawlSession::OnRun()
 
 	DWORD tNow = static_cast< DWORD >( time( NULL ) );
 
-	for ( POSITION pos = m_pNodes.GetTailPosition() ; pos ; )
+	// 反向遍历: GetTailPosition()/GetPrev() 语义
+	for ( auto it = std::prev( m_pNodes.end() ) ; ; --it )
 	{
-		CCrawlNode* pNode = m_pNodes.GetPrev( pos );
+		CCrawlNode* pNode = *it;
 
 		if ( pNode->m_nType == CCrawlNode::ntHub &&
 			 pNode->m_tResponse == 0 &&
@@ -121,6 +122,8 @@ void CCrawlSession::OnRun()
 			SendCrawl( &pNode->m_pHost );
 			break;
 		}
+
+		if ( it == m_pNodes.begin() ) break;
 	}
 }
 
@@ -146,20 +149,29 @@ void CCrawlSession::OnCrawl(const SOCKADDR_IN* pHost, CG2Packet* pPacket)
 
 CCrawlNode* CCrawlSession::Find(const IN_ADDR* pAddress, BOOL bCreate)
 {
-	for ( POSITION pos = m_pNodes.GetTailPosition() ; pos ; )
+	// 反向遍历: GetTailPosition()/GetPrev() 语义
+	if ( ! m_pNodes.empty() )
 	{
-		CCrawlNode* pNode = m_pNodes.GetPrev( pos );
-
-		if ( pNode->m_pHost.sin_addr.S_un.S_addr == pAddress->S_un.S_addr )
+		for ( auto it = std::prev( m_pNodes.end() ) ; ; --it )
 		{
-			return pNode;
+			CCrawlNode* pNode = *it;
+
+			if ( pNode->m_pHost.sin_addr.S_un.S_addr == pAddress->S_un.S_addr )
+			{
+				return pNode;
+			}
+
+			if ( it == m_pNodes.begin() ) break;
 		}
 	}
 
 	if ( ! bCreate ) return NULL;
 
 	CCrawlNode* pNode = new CCrawlNode();
-	pNode->m_nUnique = m_pNodes.AddTail( pNode );
+	m_pNodes.push_back( pNode );
+	// Phase 4: POSITION hack - 保存最后插入的 iterator* 作为唯一标识
+	auto pIt = new CListCompat<CCrawlNode*>::const_iterator( std::prev( m_pNodes.end() ) );
+	pNode->m_nUnique = (POSITION)pIt;
 
 	return pNode;
 }
@@ -180,7 +192,7 @@ CCrawlNode::CCrawlNode()
 	m_tDiscovered	= static_cast< DWORD >( time( NULL ) );
 	m_tCrawled		= 0;
 	m_tResponse		= 0;
-	m_nUnique		= 0;
+	m_nUnique		= NULL;
 }
 
 CCrawlNode::~CCrawlNode()
@@ -296,9 +308,9 @@ void CCrawlNode::OnNode(CCrawlSession* pSession, CG2Packet* pPacket, DWORD /*nPa
 			pNode->m_nLongitude	= nLongitude;
 		}
 
-		if ( m_pNeighbours.Find( pNode ) == NULL )
+		if ( std::find( m_pNeighbours.begin(), m_pNeighbours.end(), pNode ) == m_pNeighbours.end() )
 		{
-			m_pNeighbours.AddTail( pNode );
+			m_pNeighbours.push_back( pNode );
 		}
 
 		theApp.Message( MSG_DEBUG, _T("CRAWL:    %s, %s(%i), \"%s\", lat: %.3f, lon: %.3f"),

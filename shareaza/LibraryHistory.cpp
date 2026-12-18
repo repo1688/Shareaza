@@ -32,7 +32,7 @@ CLibraryHistory::CLibraryHistory()
 
 CLibraryHistory::~CLibraryHistory()
 {
-	ASSERT( m_pList.IsEmpty() );
+	ASSERT( m_pList.empty() );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -56,7 +56,7 @@ INT_PTR CLibraryHistory::GetCount() const
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	return m_pList.GetCount();
+	return m_pList.size();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -68,7 +68,7 @@ void CLibraryHistory::Clear()
 
 	for ( POSITION pos = GetIterator() ; pos ; )
 		delete GetNext( pos );
-	m_pList.RemoveAll();
+	m_pList.clear();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -123,7 +123,7 @@ void CLibraryHistory::Add(LPCTSTR pszPath, const CDownload* pDownload)
 		pRecent = new CLibraryRecent( pszPath, pDownload );
 		if ( pRecent )
 		{
-			m_pList.AddHead( pRecent );
+			m_pList.push_front( pRecent );
 			Prune();
 		}
 	}
@@ -246,7 +246,7 @@ void CLibraryHistory::Serialize(CArchive& ar, int nVersion)
 			pRecent->Serialize( ar, nVersion );
 			if ( pRecent->m_pFile )
 			{
-				m_pList.AddTail( pRecent.Detach() );
+				m_pList.push_back( pRecent.Detach() );
 			}
 		}
 

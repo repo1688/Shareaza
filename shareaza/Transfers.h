@@ -25,7 +25,7 @@ public:
 	INT_PTR		GetActiveCount() const;
 
 private:
-	CList< CTransfer* >	m_pList;
+	CListCompat< CTransfer* >	m_pList;
 	DWORD				m_nRunCookie;
 
 	void		OnRun();

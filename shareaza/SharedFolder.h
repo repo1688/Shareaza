@@ -25,8 +25,8 @@ public:
 	QWORD			m_nVolume;
 
 protected:
-	typedef CAtlMap< CString, CLibraryFile*, CStringElementTraitsI< CString > > CFileMap;
-	typedef CAtlMap< CString, CLibraryFolder*, CStringElementTraitsI< CString > > CFolderMap;
+	typedef CAtlMapCompat<CString, CLibraryFile*> CFileMap;
+	typedef CAtlMapCompat<CString, CLibraryFolder*> CFolderMap;
 
 	DWORD			m_nScanCookie;
 	TRISTATE		m_bShared;

@@ -26,7 +26,7 @@ CSearchManager::CSearchManager()
 
 CSearchManager::~CSearchManager()
 {
-	ASSERT( m_pList.IsEmpty() );
+	ASSERT( m_pList.empty() );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -42,7 +42,7 @@ bool CSearchManager::Add(CManagedSearch* pSearch)
 		return false;
 
 	pSearch->ComAddRef( NULL );
-	m_pList.AddHead( pSearch );
+	m_pList.push_front( pSearch );
 
 	return true;
 }
@@ -115,7 +115,7 @@ void CSearchManager::OnRun()
 			if ( pSearch->Execute( m_nPriorityClass ) )
 			{
 				m_pList.RemoveAt( posCur );
-				m_pList.AddTail( pSearch );
+				m_pList.push_back( pSearch );
 				m_nPriorityCount++;
 				return;
 			}

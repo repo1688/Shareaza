@@ -57,12 +57,12 @@ BOOL CPackagePage::OnSetActive()
 	if ( ! theApp.m_sCommandLineSourceFile.IsEmpty() )
 	{
 		CStringList oDirs;
-		oDirs.AddTail( theApp.m_sCommandLineSourceFile );
+		oDirs.push_back( theApp.m_sCommandLineSourceFile );
 		theApp.m_sCommandLineSourceFile.Empty();
 
-		while ( ! oDirs.IsEmpty() )
+		while ( ! oDirs.empty() )
 		{
-			CString strFolder = oDirs.RemoveHead() + _T("\\");
+			CString strFolder = oDirs.pop_front() + _T("\\");
 			CFileFind finder;
 			BOOL bWorking = finder.FindFile( strFolder + _T("*.*") );
 			while ( bWorking )
@@ -72,7 +72,7 @@ BOOL CPackagePage::OnSetActive()
 				{
 					CString sFilename = strFolder + finder.GetFileName();
 					if ( finder.IsDirectory() )
-						oDirs.AddTail( sFilename );
+						oDirs.push_back( sFilename );
 					else
 						AddFile( sFilename );
 				}

@@ -18,11 +18,11 @@ public:
 	void		ClearNeighbour(CNeighbour* pNeighbour);
 	BOOL		ClearIfOld();
 	CPongItem*	Add(CNeighbour* pNeighbour, IN_ADDR* pAddress, WORD nPort, BYTE nHops, DWORD nFiles, DWORD nVolume);
-	CPongItem*	Lookup(CNeighbour* pNotFrom, BYTE nHops, CList< CPongItem* >* pIgnore) const;
+	CPongItem*	Lookup(CNeighbour* pNotFrom, BYTE nHops, CListCompat< CPongItem* >* pIgnore) const;
 	CPongItem*	Lookup(CNeighbour* pFrom) const;
 
 protected:
-	CList< CPongItem* >	m_pCache;
+	CListCompat< CPongItem* >	m_pCache;
 	DWORD				m_nTime;
 };
 

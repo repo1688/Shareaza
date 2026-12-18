@@ -36,8 +36,8 @@ protected:
 	virtual ~CDownloadWithSources();
 	
 private:
-	CList< CDownloadSource* >	m_pSources;			// Download sources
-	CList< CFailedSource* >		m_pFailedSources;	// Failed source with a timestamp when added
+	CListCompat< CDownloadSource* >	m_pSources;			// Download sources
+	CListCompat< CFailedSource* >		m_pFailedSources;	// Failed source with a timestamp when added
 	int					m_nG1SourceCount;
 	int					m_nG2SourceCount;
 	int					m_nEdSourceCount;
@@ -49,7 +49,7 @@ private:
 public:
 	CXMLElement*		m_pXML;
 
-	CString				GetSourceURLs(CList< CString >* pState = NULL, int nMaximum = 0, PROTOCOLID nProtocol = PROTOCOL_NULL, CDownloadSource* pExcept = NULL) const;
+	CString				GetSourceURLs(CListCompat< CString >* pState = NULL, int nMaximum = 0, PROTOCOLID nProtocol = PROTOCOL_NULL, CDownloadSource* pExcept = NULL) const;
 	CString				GetTopFailedSources(int nMaximum, PROTOCOLID nProtocol);
 	DWORD				GetEffectiveSourceCount() const;
 	DWORD				GetSourceCount(BOOL bNoPush = FALSE, BOOL bSane = FALSE) const;

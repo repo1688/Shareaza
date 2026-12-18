@@ -17,7 +17,7 @@ public:
 
 // Attributes
 protected:
-	CList< CQueryHashGroup* > m_pGroups;
+	CListCompat< CQueryHashGroup* > m_pGroups;
 	int			m_nPerGroup;
 	BOOL		m_bValid;
 
@@ -42,7 +42,7 @@ public:
 
 	inline INT_PTR GetCount() const
 	{
-		return m_pGroups.GetCount();
+		return m_pGroups.size();
 	}
 
 	inline void Invalidate()

@@ -63,14 +63,14 @@ void CAlbumFolder::AddFolder(CAlbumFolder* pFolder)
 
 	ASSERT( pFolder->m_pParent == this );
 
-	if ( m_pFolders.Find( pFolder ) )
+	if ( std::find( m_pFolders.begin(), m_pFolders.end(), pFolder ) != m_pFolders.end() )
 		// Already added
 		return;
 
 	// Change album GUID to avoid duplicates
 	pFolder->RenewGUID();
 
-	m_pFolders.AddTail( pFolder );
+	m_pFolders.push_back( pFolder );
 
 	m_nUpdateCookie++;
 }
@@ -88,7 +88,7 @@ CAlbumFolder* CAlbumFolder::AddFolder(LPCTSTR pszSchemaURI, LPCTSTR pszName, BOO
 
 	CAlbumFolder* pFolder = new CAlbumFolder( this, pszSchemaURI, pszName, bAutoDelete );
 
-	m_pFolders.AddTail( pFolder );
+	m_pFolders.push_back( pFolder );
 
 	m_nUpdateCookie++;
 
@@ -99,21 +99,31 @@ DWORD CAlbumFolder::GetFolderCount() const
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	return (DWORD)m_pFolders.GetCount();
+	return (DWORD)m_pFolders.size();
 }
 
 POSITION CAlbumFolder::GetFolderIterator() const
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	return m_pFolders.GetHeadPosition();
+	if ( m_pFolders.empty() ) return NULL;
+	auto pIt = new CListCompat<CAlbumFolder*>::const_iterator( m_pFolders.begin() );
+	return (POSITION)pIt;
 }
 
 CAlbumFolder* CAlbumFolder::GetNextFolder(POSITION& pos) const
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	return m_pFolders.GetNext( pos );
+	auto pIt = (CListCompat<CAlbumFolder*>::const_iterator*)pos;
+	CAlbumFolder* pFolder = *(*pIt);
+	++(*pIt);
+	if ( *pIt == m_pFolders.end() )
+	{
+		delete pIt;
+		pos = NULL;
+	}
+	return pFolder;
 }
 
 CAlbumFolder* CAlbumFolder::GetParent() const
@@ -201,10 +211,9 @@ CAlbumFolder* CAlbumFolder::FindFolder(const Hashes::Guid& oGUID)
 	}
 
 	// Find between childrens
-	POSITION pos = m_pFolders.GetHeadPosition();
-	while ( pos )
+	for ( auto it = m_pFolders.begin() ; it != m_pFolders.end() ; ++it )
 	{
-		CAlbumFolder* pTemp = m_pFolders.GetNext( pos )->FindFolder( oGUID );
+		CAlbumFolder* pTemp = (*it)->FindFolder( oGUID );
 		if ( pTemp )
 		{
 			// Found
@@ -222,8 +231,9 @@ bool CAlbumFolder::OnFolderDelete(CAlbumFolder* pFolder)
 	pFolder->m_pParent = NULL;
 
 	// Find by pointer (direct)
-	if ( POSITION pos = m_pFolders.Find( pFolder ) )
-		m_pFolders.RemoveAt( pos );
+	auto itFolder = std::find( m_pFolders.begin(), m_pFolders.end(), pFolder );
+	if ( itFolder != m_pFolders.end() )
+		m_pFolders.erase( itFolder );
 	else
 		return false;
 
@@ -246,10 +256,9 @@ void CAlbumFolder::AddFile(CLibraryFile* pFile)
 
 	if ( pFile == NULL ) return;
 
-	POSITION pos = m_pFiles.Find( pFile );
-	if ( pos != NULL ) return;
+	if ( std::find( m_pFiles.begin(), m_pFiles.end(), pFile ) != m_pFiles.end() ) return;
 
-	m_pFiles.AddTail( pFile );
+	m_pFiles.push_back( pFile );
 
 	m_nUpdateCookie++;
 	Library.Update();
@@ -259,21 +268,31 @@ POSITION CAlbumFolder::GetFileIterator() const
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	return m_pFiles.GetHeadPosition();
+	if ( m_pFiles.empty() ) return NULL;
+	auto pIt = new CListCompat<CLibraryFile*>::const_iterator( m_pFiles.begin() );
+	return (POSITION)pIt;
 }
 
 CLibraryFile* CAlbumFolder::GetNextFile(POSITION& pos) const
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	return m_pFiles.GetNext( pos );
+	auto pIt = (CListCompat<CLibraryFile*>::const_iterator*)pos;
+	CLibraryFile* pFile = *(*pIt);
+	++(*pIt);
+	if ( *pIt == m_pFiles.end() )
+	{
+		delete pIt;
+		pos = NULL;
+	}
+	return pFile;
 }
 
 DWORD CAlbumFolder::GetFileCount(BOOL bRecursive) const
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	DWORD nCount = (DWORD)m_pFiles.GetCount();
+	DWORD nCount = (DWORD)m_pFiles.size();
 
 	if ( bRecursive )
 	{
@@ -346,9 +365,10 @@ void CAlbumFolder::RemoveFile(CLibraryFile* pFile)
 	ASSUME_LOCK( Library.m_pSection );
 	ASSERT_VALID( pFile );
 
-	if ( POSITION pos = m_pFiles.Find( pFile ) )
+	auto itFile = std::find( m_pFiles.begin(), m_pFiles.end(), pFile );
+	if ( itFile != m_pFiles.end() )
 	{
-		m_pFiles.RemoveAt( pos );
+		m_pFiles.erase( itFile );
 		m_nUpdateCookie++;
 		Library.Update();
 		Delete( TRUE );
@@ -376,7 +396,7 @@ const CAlbumFolder* CAlbumFolder::FindFile(const CLibraryFile* pFile) const
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	if ( m_pFiles.Find( const_cast< CLibraryFile* >( pFile ) ) != NULL )
+	if ( std::find( m_pFiles.begin(), m_pFiles.end(), const_cast< CLibraryFile* >( pFile ) ) != m_pFiles.end() )
 		return this;
 
 	POSITION pos = GetFolderIterator();
@@ -1066,7 +1086,7 @@ void CAlbumFolder::Serialize(CArchive& ar, int nVersion)
 		{
 			auto_ptr< CAlbumFolder > pFolder( new CAlbumFolder( this, NULL, (LPCTSTR)1 ) );
 			pFolder->Serialize( ar, nVersion );
-			m_pFolders.AddTail( pFolder.release() );
+			m_pFolders.push_back( pFolder.release() );
 		}
 
 		nCount = ar.ReadCount();
@@ -1078,9 +1098,8 @@ void CAlbumFolder::Serialize(CArchive& ar, int nVersion)
 
 			if ( CLibraryFile* pFile = Library.LookupFile( nIndex ) )
 			{
-				POSITION pos = m_pFiles.Find( pFile );
-				if ( pos == NULL )
-					m_pFiles.AddTail( pFile );
+				if ( std::find( m_pFiles.begin(), m_pFiles.end(), pFile ) == m_pFiles.end() )
+					m_pFiles.push_back( pFile );
 			}
 		}
 	}
@@ -1108,8 +1127,8 @@ void CAlbumFolder::Clear()
 		delete GetNextFolder( pos );
 	}
 
-	m_pFolders.RemoveAll();
-	m_pFiles.RemoveAll();
+	m_pFolders.clear();
+	m_pFiles.clear();
 
 	delete m_pXML;
 	m_pXML = NULL;

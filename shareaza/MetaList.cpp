@@ -38,7 +38,7 @@ void CMetaList::Clear()
 	}
 
 	m_bMusicBrainz = FALSE;
-	m_pItems.RemoveAll();
+	m_pItems.clear();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -49,7 +49,7 @@ CMetaItem* CMetaList::Add(LPCTSTR pszKey, LPCTSTR pszValue)
 	CMetaItem* pItem = new CMetaItem( NULL );
 	pItem->m_sKey	= pszKey;
 	pItem->m_sValue	= pszValue;
-	m_pItems.AddTail( pItem );
+	m_pItems.push_back( pItem );
 	return pItem;
 }
 
@@ -109,9 +109,9 @@ void CMetaList::Remove(LPCTSTR pszKey)
 
 void CMetaList::Shuffle()
 {
-	if ( m_pItems.GetCount() < 2 ) return;
+	if ( m_pItems.size() < 2 ) return;
 	
-	CMetaItem* pItem = (CMetaItem*)m_pItems.RemoveHead();
+	CMetaItem* pItem = m_pItems.RemoveHead();
 	m_pItems.AddTail( pItem );
 }
 
@@ -127,7 +127,7 @@ void CMetaList::Setup(CSchemaPtr pSchema, BOOL bClear)
 	for ( POSITION pos = pSchema->GetMemberIterator() ; pos ; )
 	{
 		CSchemaMemberPtr pMember = pSchema->GetNextMember( pos );
-		m_pItems.AddTail( new CMetaItem( pMember ) );
+		m_pItems.push_back( new CMetaItem( pMember ) );
 	}
 
 	for ( POSITION pos = GetIterator() ; pos ; )
@@ -157,7 +157,7 @@ void CMetaList::Setup(const CMetaList* pMetaList)
 				pItem = new CMetaItem( pItemOther->m_pMember );
 				pItem->m_sKey	= pItemOther->m_sKey;
 				pItem->m_sValue	= pItemOther->m_sValue;
-				m_pItems.AddTail( pItem );
+				m_pItems.push_back( pItem );
 			}
 		}
 		else

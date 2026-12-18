@@ -514,7 +514,7 @@ void CLibraryMaps::OnFileAdd(CLibraryFile* pFile)
 	}
 	else if ( m_pDeleted.Find( pFile ) == NULL )
 	{
-		m_pDeleted.AddTail( pFile );
+		m_pDeleted.push_back( pFile );
 	}
 
 	if ( pFile->m_oSHA1 )
@@ -770,15 +770,15 @@ void CLibraryMaps::Serialize1(CArchive& ar, int nVersion)
 		{
 			DWORD nIndexMapCount = 0;
 			ar >> nIndexMapCount;
-			m_pIndexMap.InitHashTable( GetBestHashTableSize( nIndexMapCount ) );
+			m_pIndexMap.reserve( GetBestHashTableSize( nIndexMapCount ) );
 
 			DWORD nNameMapCount = 0;
 			ar >> nNameMapCount;
-			m_pNameMap.InitHashTable( GetBestHashTableSize( nNameMapCount ) );
+			m_pNameMap.reserve( GetBestHashTableSize( nNameMapCount ) );
 
 			DWORD nPathMapCount = 0;
 			ar >> nPathMapCount;
-			m_pPathMap.InitHashTable( GetBestHashTableSize( nPathMapCount ) );
+			m_pPathMap.reserve( GetBestHashTableSize( nPathMapCount ) );
 		}
 	}
 }
@@ -789,7 +789,7 @@ void CLibraryMaps::Serialize2(CArchive& ar, int nVersion)
 
 	if ( ar.IsStoring() )
 	{
-		ar.WriteCount( m_pDeleted.GetCount() );
+		ar.WriteCount( m_pDeleted.size() );
 
 		for ( POSITION pos = m_pDeleted.GetHeadPosition() ; pos ; )
 		{

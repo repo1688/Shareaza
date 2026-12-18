@@ -21,7 +21,7 @@ protected:
 	CString				m_sResponse;
 	CBuffer				m_pResponse;
 	CStringIMap			m_pKeys;
-	static CList<int>	m_pCookies;
+	static CListCompat<int>	m_pCookies;
 
 // Operations
 public:

@@ -39,7 +39,7 @@ protected:
 	DWORD		m_nTorrentSize;
 	CAutoVectorPtr< BYTE >		m_pTorrentBlock;
 private:
-	CList< CUploadTransferBT* >	m_pTorrentUploads;
+	CListCompat< CUploadTransferBT* >	m_pTorrentUploads;
 	DWORD						m_tTorrentChoke;
 	bool						m_bZerosBlocksChecked;
 

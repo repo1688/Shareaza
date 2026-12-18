@@ -940,7 +940,7 @@ void CQueryHashTable::MakeKeywords(const CString& strWord, WORD nWordType, CStri
 	if ( ! nLength )
 		return;
 
-	oKeywords.AddTail( strWord );
+	oKeywords.push_back( strWord );
 
 	if ( nWordType & C3_HIRAGANA )
 	{
@@ -951,37 +951,37 @@ void CQueryHashTable::MakeKeywords(const CString& strWord, WORD nWordType, CStri
 			return;
 
 		// take off last 1 char
-		oKeywords.AddTail( strWord.Left( nLength - 1 ) );
+		oKeywords.push_back( strWord.Left( nLength - 1 ) );
 
 		// take off first 1 char
-		oKeywords.AddTail( strWord.Right( nLength - 1 ) );
+		oKeywords.push_back( strWord.Right( nLength - 1 ) );
 
 		if ( nLength < 4 )
 			return;
 
 		// take off last 2 chars
-		oKeywords.AddTail( strWord.Left( nLength - 2 ) );
+		oKeywords.push_back( strWord.Left( nLength - 2 ) );
 
 		// take off first 2 chars
-		oKeywords.AddTail( strWord.Right( nLength - 2 ) );
+		oKeywords.push_back( strWord.Right( nLength - 2 ) );
 
 		// take off first 1 & last 1 chars
-		oKeywords.AddTail( strWord.Mid( 1, nLength - 2 ) );
+		oKeywords.push_back( strWord.Mid( 1, nLength - 2 ) );
 
 		if ( nLength < 5 )
 			return;
 
 		// take off first 1 & last 2 chars
-		oKeywords.AddTail( strWord.Mid( 1, nLength - 3 ) );
+		oKeywords.push_back( strWord.Mid( 1, nLength - 3 ) );
 
 		// take off first 2 & last 1 chars
-		oKeywords.AddTail( strWord.Mid( 2, nLength - 3 ) );
+		oKeywords.push_back( strWord.Mid( 2, nLength - 3 ) );
 
 		if ( nLength < 6 )
 			return;
 
 		// take off first 2 & last 2 chars
-		oKeywords.AddTail( strWord.Mid( 2, nLength - 4 ) );
+		oKeywords.push_back( strWord.Mid( 2, nLength - 4 ) );
 
 		return;
 	}
@@ -1000,8 +1000,8 @@ void CQueryHashTable::MakeKeywords(const CString& strWord, WORD nWordType, CStri
 
 		for ( int nLen = 2 ; nLen < nLength ; ++nLen )
 		{
-			oKeywords.AddTail( strWord.Left( nLen ) );
-			oKeywords.AddTail( strWord.Right( nLen ) );
+			oKeywords.push_back( strWord.Left( nLen ) );
+			oKeywords.push_back( strWord.Right( nLen ) );
 		}
 
 		return;
@@ -1021,8 +1021,8 @@ void CQueryHashTable::MakeKeywords(const CString& strWord, WORD nWordType, CStri
 
 		for ( int nLen = 1 ; nLen < nLength ; ++nLen )
 		{
-			oKeywords.AddTail( strWord.Left( nLen ) );
-			oKeywords.AddTail( strWord.Right( nLen ) );
+			oKeywords.push_back( strWord.Left( nLen ) );
+			oKeywords.push_back( strWord.Right( nLen ) );
 		}
 
 		return;
@@ -1030,8 +1030,8 @@ void CQueryHashTable::MakeKeywords(const CString& strWord, WORD nWordType, CStri
 
 	if ( nLength >= 5 && IsWord( strWord, 0, nLength ) )
 	{
-		oKeywords.AddTail( strWord.Left( nLength - 1 ) );
-		oKeywords.AddTail( strWord.Left( nLength - 2 ) );
+		oKeywords.push_back( strWord.Left( nLength - 1 ) );
+		oKeywords.push_back( strWord.Left( nLength - 2 ) );
 	}
 }
 

@@ -28,10 +28,10 @@ CBTClients::~CBTClients()
 void CBTClients::Clear()
 {
 	CRazaSingleLock oLock( &m_pListSection, TRUE );
-	while ( ! m_pList.IsEmpty() )
+	while ( ! m_pList.empty() )
 	{
 		oLock.Unlock();
-		m_pList.GetHead()->Close();
+		m_pList.front()->Close();
 		oLock.Lock();
 	}
 }
@@ -68,15 +68,15 @@ void CBTClients::Add(CBTClient* pClient)
 {
 	CQuickLock oLock( m_pListSection );
 
-	ASSERT( m_pList.Find( pClient ) == NULL );
-	m_pList.AddHead( pClient );
+	ASSERT( std::find( m_pList.begin(), m_pList.end(), pClient ) == m_pList.end() );
+	m_pList.push_front( pClient );
 }
 
 void CBTClients::Remove(CBTClient* pClient)
 {
 	CQuickLock oLock( m_pListSection );
 
-	POSITION pos = m_pList.Find( pClient );
-	ASSERT( pos != NULL );
-	m_pList.RemoveAt( pos );
+	auto it = std::find( m_pList.begin(), m_pList.end(), pClient );
+	ASSERT( it != m_pList.end() );
+	m_pList.erase( it );
 }

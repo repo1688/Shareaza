@@ -532,7 +532,7 @@ BOOL CDCClient::OnSupports(const std::string& strParams)
 
 	m_bExtended = TRUE;
 
-	m_oFeatures.RemoveAll();
+	m_oFeatures.clear();
 	for ( CString strFeatures( strParams.c_str() ); ! strFeatures.IsEmpty(); )
 	{
 		CString strFeature = strFeatures.SpanExcluding( _T(" ") );
@@ -540,9 +540,9 @@ BOOL CDCClient::OnSupports(const std::string& strParams)
 		if ( strFeature.IsEmpty() )
 			continue;
 		strFeature.MakeLower();
-		if ( m_oFeatures.Find( strFeature ) == NULL )
+		if ( std::find( m_oFeatures.begin(), m_oFeatures.end(), strFeature ) == m_oFeatures.end() )
 		{
-			m_oFeatures.AddTail( strFeature );
+			m_oFeatures.push_back( strFeature );
 		}				
 	}
 

@@ -31,7 +31,7 @@
 #include "GProfile.h"
 #include "ShareazaURL.h"
 
-CList<int> CRemote::m_pCookies;
+CListCompat<int> CRemote::m_pCookies;
 
 static BOOL IsDownloadExpandable(CDownload* pDownload)
 {
@@ -317,7 +317,7 @@ void CRemote::Output(LPCTSTR pszName)
 	}
 	strBody = UTF8Decode( pBody, nBytes );
 
-	CList<BOOL> pDisplayStack;
+	CListCompat<BOOL> pDisplayStack;
 	
 	for ( BOOL bDisplay = TRUE ; ; )
 	{
@@ -359,7 +359,7 @@ void CRemote::Output(LPCTSTR pszName)
 			
 			if ( strKey.IsEmpty() )
 			{
-				if ( ! pDisplayStack.IsEmpty() ) bDisplay = pDisplayStack.RemoveTail();
+				if ( ! pDisplayStack.IsEmpty() ) { bDisplay = pDisplayStack.back(); pDisplayStack.pop_back(); }
 			}
 			else
 			{
@@ -368,13 +368,13 @@ void CRemote::Output(LPCTSTR pszName)
 					strKey = strKey.Mid( 1 );
 					strKey.Trim();
 					if ( ! m_pKeys.Lookup( strKey, strValue ) ) strValue.Empty();
-					pDisplayStack.AddTail( bDisplay );
+					pDisplayStack.push_back( bDisplay );
 					bDisplay = bDisplay && strValue.IsEmpty();
 				}
 				else
 				{
 					if ( ! m_pKeys.Lookup( strKey, strValue ) ) strValue.Empty();
-					pDisplayStack.AddTail( bDisplay );
+					pDisplayStack.push_back( bDisplay );
 					bDisplay = bDisplay && ! strValue.IsEmpty();
 				}
 			}
@@ -461,7 +461,7 @@ void CRemote::PageLogin()
 		 Settings.Remote.Password.GetLength() > 0 )
 	{
 		__int32 nCookie = GetRandomNum( 0i32, _I32_MAX );
-		m_pCookies.AddTail( nCookie );
+		m_pCookies.push_back( nCookie );
 		m_sHeader.Format( _T("Set-Cookie: ShareazaRemote=%i; path=/remote\r\n"), nCookie );
 		m_sRedirect.Format( _T("/remote/home?%i"), GetRandomNum( 0i32, _I32_MAX ) );
 	}

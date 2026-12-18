@@ -560,7 +560,7 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 	Neighbours.OnG1Ping();
 
 	// Make a local CPtrList, the MFC collection class
-	CList< CPongItem* > pIgnore;
+	CListCompat< CPongItem* > pIgnore;
 
 	// Zero the 32 bytes of the m_nPongNeeded buffer
 	ZeroMemory( m_nPongNeeded, PONG_NEEDED_BUFFER );
@@ -583,7 +583,7 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 			Statistics.Current.Gnutella1.PongsSent++;
 
 			// Add this pong item to the ignore list, and adjust the value in the pong needed array (do)
-			pIgnore.AddTail( pCache ); // Add a pointer to this CPongItem to the local pointer list of them
+			pIgnore.push_back( pCache ); // Add a pointer to this CPongItem to the local pointer list of them
 			m_nPongNeeded[ nHops ]--;  // Record there is one less pong needed for packets of this hops count (do)
 		}
 	}

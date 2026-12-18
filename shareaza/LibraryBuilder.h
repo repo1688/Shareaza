@@ -67,7 +67,7 @@ private:
 		DWORD		nIndex;							// Library file index
 		QWORD		nNextAccessTime;				// Next access time
 	};
-	typedef std::list< CFileInfo > CFileInfoList;
+	typedef CListCompat< CFileInfo > CFileInfoList;
 
 	mutable CRazaMutex				m_pSection;			// Guarding
 	CFileInfoList				m_pFiles;			// File list

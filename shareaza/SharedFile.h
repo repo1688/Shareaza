@@ -46,7 +46,7 @@ public:
 	DWORD			m_nUploadsToday;
 	DWORD			m_nUploadsTotal;
 	BOOL			m_bBogus;
-	CList< CSharedSource* >		m_pSources;
+	CListCompat< CSharedSource* >		m_pSources;
 	// Search helper variables
 	DWORD			m_nHitsToday;
 	DWORD			m_nHitsTotal;
@@ -96,7 +96,7 @@ public:
 	CED2K*			GetED2K();
 	CSharedSource*	AddAlternateSource(LPCTSTR pszURL, const FILETIME* tSeen = NULL);
 	CSharedSource*	AddAlternateSources(LPCTSTR pszURL);
-	CString			GetAlternateSources(CList< CString >* pState, int nMaximum, PROTOCOLID nProtocol);
+	CString			GetAlternateSources(CListCompat< CString >* pState, int nMaximum, PROTOCOLID nProtocol);
 	BOOL			OnVerifyDownload(const CLibraryRecent* pRecent);
 
 	// Adds file data to string array using template. Supported template variables:
@@ -154,7 +154,7 @@ private:
 };
 
 
-typedef CList< CLibraryFile* > CFileList;
+typedef CListCompat< CLibraryFile* > CFileList;
 
 
 struct Earlier : public std::binary_function < CLibraryFile*, CLibraryFile*, bool >

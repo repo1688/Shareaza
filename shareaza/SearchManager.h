@@ -18,7 +18,7 @@ public:
 	WORD			OnQueryStatusRequest(const Hashes::Guid& oGUID);
 
 protected:
-	typedef CList< CManagedSearch* > CSearchList;
+	typedef CListCompat< CManagedSearch* > CSearchList;
 
 	CMutexEx		m_pSection;
 	CSearchList		m_pList;

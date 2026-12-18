@@ -119,7 +119,7 @@ CXMLElement* CXMLElement::AddElement(LPCTSTR pszName)
 {
 	CXMLElement* pElement = new CXMLElement( this, pszName );
 	if ( ! pElement ) return NULL; // Out of memory
-	m_pElements.AddTail( pElement );
+	m_pElements.push_back( pElement );
 	return pElement;
 }
 
@@ -150,7 +150,7 @@ CXMLElement* CXMLElement::Clone(CXMLElement* pParent) const
 	for ( POSITION pos = GetElementIterator() ; pos ; )
 	{
 		const CXMLElement* pElement = GetNextElement( pos );
-		pClone->m_pElements.AddTail( pElement->Clone( pClone ) );
+		pClone->m_pElements.push_back( pElement->Clone( pClone ) );
 	}
 
 	ASSERT( pClone->m_sName.GetLength() );
@@ -174,9 +174,9 @@ CXMLElement* CXMLElement::Prefix(const CString& sPrefix, CXMLElement* pParent) c
 
 		// 属性的 SetName 会在属性映射中移动条目（RemoveKey + SetAt），
 		// 必须先快照指针再改名，避免迭代中修改映射导致重名项被二次加前缀或被跳过
-		CList< CXMLAttribute* > pAttributes;
+		CListCompat< CXMLAttribute* > pAttributes;
 		for ( POSITION pos = pCloned->GetAttributeIterator() ; pos ; )
-			pAttributes.AddTail( pCloned->GetNextAttribute( pos ) );
+			pAttributes.push_back( pCloned->GetNextAttribute( pos ) );
 
 		for ( POSITION pos = pAttributes.GetHeadPosition() ; pos ; )
 		{
@@ -196,7 +196,7 @@ void CXMLElement::DeleteAllElements()
 	{
 		delete m_pElements.GetNext( pos );
 	}
-	m_pElements.RemoveAll();
+	m_pElements.clear();
 }
 
 void CXMLElement::DeleteAllAttributes()
@@ -741,7 +741,7 @@ void CXMLElement::Serialize(CArchive& ar)
 		{
 			CXMLElement* pElement = new CXMLElement( this );
 			pElement->Serialize( ar );
-			m_pElements.AddTail( pElement );
+			m_pElements.push_back( pElement );
 		}
 	}
 }

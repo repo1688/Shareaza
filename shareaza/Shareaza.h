@@ -18,7 +18,7 @@ public:
 	CTime	m_Time;
 };
 
-typedef CList< CLogMessage* > CLogMessageList;
+typedef CListCompat< CLogMessage* > CLogMessageList;
 
 
 class CShareazaCommandLineInfo : public CCommandLineInfo

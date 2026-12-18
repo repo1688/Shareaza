@@ -47,7 +47,7 @@ CDownloadWithSources::~CDownloadWithSources()
 
 	for ( POSITION pos = m_pFailedSources.GetHeadPosition() ; pos ; )
 		delete m_pFailedSources.GetNext( pos );
-	m_pFailedSources.RemoveAll();
+	m_pFailedSources.clear();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -71,7 +71,7 @@ INT_PTR CDownloadWithSources::GetCount() const
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	return m_pSources.GetCount();
+	return m_pSources.size();
 }
 
 bool CDownloadWithSources::HasMetadata() const
@@ -221,7 +221,7 @@ void CDownloadWithSources::ClearSources()
 
 		pSource->Remove();
 	}
-	m_pSources.RemoveAll();
+	m_pSources.clear();
 
 	m_nG1SourceCount	= 0;
 	m_nG2SourceCount	= 0;
@@ -774,7 +774,7 @@ BOOL CDownloadWithSources::AddSourceInternal(CDownloadSource* pSource)
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithSources query for URLs
 
-CString CDownloadWithSources::GetSourceURLs(CList< CString >* pState, int nMaximum, PROTOCOLID nProtocol, CDownloadSource* pExcept) const
+CString CDownloadWithSources::GetSourceURLs(CListCompat< CString >* pState, int nMaximum, PROTOCOLID nProtocol, CDownloadSource* pExcept) const
 {
 	CQuickLock pLock( Transfers.m_pSection );
 
@@ -986,8 +986,8 @@ void CDownloadWithSources::AddFailedSource(LPCTSTR pszUrl, bool bLocal, bool bOf
 	{
 		if ( CFailedSource* pBadSource = new CFailedSource( pszUrl, bLocal, bOffline ) )
 		{
-			m_pFailedSources.AddTail( pBadSource );
-			theApp.Message( MSG_DEBUG, L"Bad sources count for \"%s\": %i. URL: %s", (LPCTSTR)m_sName, m_pFailedSources.GetCount(), pszUrl );
+			m_pFailedSources.push_back( pBadSource );
+			theApp.Message( MSG_DEBUG, L"Bad sources count for \"%s\": %i. URL: %s", (LPCTSTR)m_sName, m_pFailedSources.size(), pszUrl );
 		}
 	}
 }
@@ -1046,7 +1046,7 @@ void CDownloadWithSources::InternalAdd(CDownloadSource* pSource)
 	ASSUME_LOCK( Transfers.m_pSection );
 
 	ASSERT( m_pSources.Find( pSource ) == NULL );
-	m_pSources.AddTail( pSource );
+	m_pSources.push_back( pSource );
 
 	switch ( pSource->m_nProtocol )
 	{
@@ -1138,7 +1138,7 @@ void CDownloadWithSources::SortSource(CDownloadSource* pSource, BOOL bTop)
 {
 	CQuickLock pLock( Transfers.m_pSection );
 
-	if ( m_pSources.GetCount() == 1 )
+	if ( m_pSources.size() == 1 )
 		// No sorting
 		return;
 
@@ -1148,9 +1148,9 @@ void CDownloadWithSources::SortSource(CDownloadSource* pSource, BOOL bTop)
 	m_pSources.RemoveAt( posSource );
 
 	if ( bTop )
-		m_pSources.AddHead( pSource );
+		m_pSources.push_front( pSource );
 	else
-		m_pSources.AddTail( pSource );
+		m_pSources.push_back( pSource );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1160,7 +1160,7 @@ void CDownloadWithSources::SortSource(CDownloadSource* pSource)
 {
 	CQuickLock pLock( Transfers.m_pSection );
 
-	if ( m_pSources.GetCount() == 1 )
+	if ( m_pSources.size() == 1 )
 		// No sorting
 		return;
 

@@ -14,7 +14,7 @@ public:
 	void	Stop();
 
 protected:
-	CList< CString >	m_pFolders;
+	CListCompat< CString >	m_pFolders;
 	CEdit*	m_pTextCtrl;
 	int		m_nCount;
 

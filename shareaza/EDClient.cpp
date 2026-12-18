@@ -1530,31 +1530,32 @@ BOOL CEDClient::OnAskSharedDirs(CEDPacket* /*pPacket*/)
 		CRazaSingleLock oLock( &Library.m_pSection );
 		if ( oLock.Lock( 1000 ) )
 		{
-			CList< CString > oFolderPath;
-			CList< CLibraryFolder* > oFolders;
+			CListCompat< CString > oFolderPath;
+			CListCompat< CLibraryFolder* > oFolders;
 			for ( POSITION pos = LibraryFolders.GetFolderIterator() ; pos ; )
 			{
-				oFolders.AddTail( LibraryFolders.GetNextFolder( pos ) );
+				oFolders.push_back( LibraryFolders.GetNextFolder( pos ) );
 			}
-			while ( ! oFolders.IsEmpty() )
+			while ( ! oFolders.empty() )
 			{
-				CLibraryFolder* pFolder = oFolders.RemoveHead();
+				CLibraryFolder* pFolder = oFolders.front();
+				oFolders.pop_front();
 
 				if ( pFolder->IsShared() )
 				{
-					oFolderPath.AddTail( pFolder->GetRelativeName() );
+					oFolderPath.push_back( pFolder->GetRelativeName() );
 				}
 
 				for ( POSITION pos = pFolder->GetFolderIterator(); pos ; )
 				{
-					oFolders.AddTail( pFolder->GetNextFolder( pos ) );
+					oFolders.push_back( pFolder->GetNextFolder( pos ) );
 				}
 			}
 			oLock.Unlock();
 
 			if ( CEDPacket* pReply = CEDPacket::New( ED2K_C2C_ASKSHAREDDIRSANSWER ) )
 			{
-				pReply->WriteLongLE( (DWORD)oFolderPath.GetCount() );
+				pReply->WriteLongLE( (DWORD)oFolderPath.size() );
 
 				for ( POSITION pos = oFolderPath.GetHeadPosition(); pos ; )
 				{

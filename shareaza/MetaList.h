@@ -16,7 +16,7 @@ public:
 
 // Attributes
 protected:
-	CList< CMetaItem* >	m_pItems;
+	CListCompat< CMetaItem* >	m_pItems;
 	BOOL				m_bMusicBrainz;
 	CBitmap				m_bmMusicBrainz;
 	int					m_nHeight;
@@ -55,12 +55,12 @@ public:
 
 	inline INT_PTR GetCount() const
 	{
-		return m_pItems.GetCount();
+		return m_pItems.size();
 	}
 
 	inline CMetaItem* GetFirst() const
 	{
-		return m_pItems.IsEmpty() ? NULL : m_pItems.GetHead();
+		return m_pItems.empty() ? NULL : m_pItems.GetHead();
 	}
 
 	inline int GetHeight() const

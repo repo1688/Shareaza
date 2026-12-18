@@ -99,7 +99,7 @@ BOOL CTorrentBuilder::AddFile(LPCTSTR pszPath)
 {
 	CSingleLock pLock( &m_pSection, TRUE );
 	if ( m_bActive ) return FALSE;
-	m_pFiles.AddTail( pszPath );
+	m_pFiles.push_back( pszPath );
 	return TRUE;
 }
 
@@ -143,7 +143,7 @@ BOOL CTorrentBuilder::Start()
 	if ( m_hThread != NULL ) Stop();
 	
 	if ( m_sName.IsEmpty() || m_sOutput.IsEmpty() ) return FALSE;
-	if ( m_pFiles.GetCount() == 0 ) return FALSE;
+	if ( m_pFiles.size() == 0 ) return FALSE;
 	
 	m_bActive	= TRUE;
 	m_bFinished	= FALSE;
@@ -301,7 +301,7 @@ BOOL CTorrentBuilder::ScanFiles()
 	m_pSection.Unlock();
 	
 	delete [] m_pFileSize;
-	m_pFileSize = new QWORD[ m_pFiles.GetCount() ];
+	m_pFileSize = new QWORD[ m_pFiles.size() ];
 	int nFile = 0;
 	
 	for ( POSITION pos = m_pFiles.GetHeadPosition() ; pos && ! m_bAbort ; nFile++ )
@@ -371,19 +371,19 @@ BOOL CTorrentBuilder::ProcessFiles()
 
 	delete [] m_pFileSHA1;
 	m_pFileSHA1 = NULL;
-	if ( m_bSHA1 ) m_pFileSHA1	= new CSHA[ m_pFiles.GetCount() ];
+	if ( m_bSHA1 ) m_pFileSHA1	= new CSHA[ m_pFiles.size() ];
 
 	delete [] m_pFileED2K;
 	m_pFileED2K = NULL;
-	if ( m_bED2K ) m_pFileED2K	= new CED2K[ m_pFiles.GetCount() ];
+	if ( m_bED2K ) m_pFileED2K	= new CED2K[ m_pFiles.size() ];
 	
 	delete [] m_pFileTTH;
 	m_pFileTTH = NULL;
-	if ( m_bTTH ) m_pFileTTH	= new CTigerTree[ m_pFiles.GetCount() ];
+	if ( m_bTTH ) m_pFileTTH	= new CTigerTree[ m_pFiles.size() ];
 	
 	delete [] m_pFileMD5;
 	m_pFileMD5 = NULL;
-	if ( m_bMD5 ) m_pFileMD5	= new CMD5[ m_pFiles.GetCount() ];
+	if ( m_bMD5 ) m_pFileMD5	= new CMD5[ m_pFiles.size() ];
 
 	int nFile = 0;
 	
@@ -509,7 +509,7 @@ BOOL CTorrentBuilder::WriteOutput()
 	if ( CBENode* pInfo = pRoot.Add( "info" ) )
 	{
 		CString strFirst = m_pFiles.GetHead();
-		if ( m_pFiles.GetCount() == 1 )
+		if ( m_pFiles.size() == 1 )
 		{
 			int nPos = strFirst.ReverseFind( '\\' );
 			if ( nPos >= 0 ) strFirst = strFirst.Mid( nPos + 1 );

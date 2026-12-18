@@ -16,7 +16,7 @@ public:
 	mutable CRazaCriticalSection	m_pSection;
 
 protected:
-	CList< CDownloadGroup* > m_pList;
+	CListCompat< CDownloadGroup* > m_pList;
 	CDownloadGroup*		m_pSuper;
 	int					m_nBaseCookie;
 	int					m_nSaveCookie;
@@ -46,22 +46,32 @@ protected:
 public:
 	inline POSITION GetIterator() const
 	{
-		return m_pList.GetHeadPosition();
+		if ( m_pList.empty() ) return NULL;
+		auto pIt = new CListCompat<CDownloadGroup*>::const_iterator( m_pList.begin() );
+		return (POSITION)pIt;
 	}
 
 	inline CDownloadGroup* GetNext(POSITION& pos) const
 	{
-		return m_pList.GetNext( pos );
+		auto pIt = (CListCompat<CDownloadGroup*>::const_iterator*)pos;
+		CDownloadGroup* p = *(*pIt);
+		++(*pIt);
+		if ( *pIt == m_pList.end() )
+		{
+			delete pIt;
+			pos = NULL;
+		}
+		return p;
 	}
 
 	inline INT_PTR GetCount() const
 	{
-		return m_pList.GetCount();
+		return (INT_PTR)m_pList.size();
 	}
 
 	inline BOOL Check(CDownloadGroup* pGroup) const
 	{
-		return m_pList.Find( pGroup ) != NULL;
+		return std::find( m_pList.begin(), m_pList.end(), pGroup ) != m_pList.end();
 	}
 
 	inline int GetGroupCookie() const

@@ -12,7 +12,7 @@ public:
 
 // Attributes
 protected:
-	CList< CDownload* >	m_pDownloads;		// List of linked downloads
+	CListCompat< CDownload* >	m_pDownloads;		// List of linked downloads
 
 	// Temporary group: TRI_UNKNOWN	- Persistent group;
 	//                  TRI_FALSE	- Temporary group, not completed yet;
@@ -23,7 +23,7 @@ public:
 	CString				m_sName;			// Group name
 	CString				m_sSchemaURI;		// Default schema (used to fill filters list)
 	CString				m_sFolder;			// Folder for completed downloads
-	CList< CString >	m_pFilters;			// Filters list
+	CListCompat< CString >	m_pFilters;			// Filters list
 	int					m_nImage;			// 16x16 group icon
 	BOOL				m_bRemoteSelected;	// Active(selected) group for Remote Interface
 	BOOL				m_bTorrent;			// Filter BitTorrent downloads
@@ -34,7 +34,7 @@ public:
 	void		Remove(CDownload* pDownload);
 	void		Clear();
 	void		SetCookie(int nCookie);
-	void		CopyList(CList< CDownload* >& pList);
+	void		CopyList(CListCompat< CDownload* >& pList);
 	BOOL		Link(CDownload* pDownload);
 	int			LinkAll();
 	void		AddFilter(const CString& strFilter);
@@ -64,6 +64,6 @@ public:
 
 	inline INT_PTR GetCount() const
 	{
-		return m_pDownloads.GetCount();
+		return m_pDownloads.size();
 	}
 };

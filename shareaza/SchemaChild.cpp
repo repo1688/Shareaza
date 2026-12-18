@@ -48,7 +48,7 @@ BOOL CSchemaChild::Load(const CXMLElement* pXML)
 
 			if ( pMap->Load( pElement ) )
 			{
-				m_pMap.AddTail( pMap );
+				m_pMap.push_back( pMap );
 			}
 			else
 			{
@@ -70,7 +70,7 @@ void CSchemaChild::Clear()
 	{
 		delete m_pMap.GetNext( pos );
 	}
-	m_pMap.RemoveAll();
+	m_pMap.clear();
 }
 
 //////////////////////////////////////////////////////////////////////

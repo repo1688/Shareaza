@@ -90,17 +90,17 @@ const CString& CBTInfo::CBTFile::FindFile()
 	CStringIList mFolders;
 
 	// Try complete folder
-	mFolders.AddTail( Settings.Downloads.CompletePath );
+	mFolders.push_back( Settings.Downloads.CompletePath );
 
 	// Try all possible download folders
 	DownloadGroups.GetFolders( mFolders );
 
 	// Try folder of original .torrent
-	mFolders.AddTail( m_pInfo->m_sPath.Left( m_pInfo->m_sPath.ReverseFind( _T('\\') ) ) );
+	mFolders.push_back( m_pInfo->m_sPath.Left( m_pInfo->m_sPath.ReverseFind( _T('\\') ) ) );
 
-	for ( POSITION pos = mFolders.GetHeadPosition(); pos; )
+	for ( auto it = mFolders.begin() ; it != mFolders.end() ; ++it )
 	{
-		const CString sFolder = mFolders.GetNext( pos );
+		const CString& sFolder = *it;
 
 		CString strFile = sFolder + _T("\\") + m_sPath;
 		if ( GetFileSize( strFile ) == m_nSize )
@@ -164,8 +164,8 @@ void CBTInfo::Clear()
 	m_sURL.Empty();
 	m_nSize				= SIZE_UNKNOWN;
 
-	m_oNodes.RemoveAll();
-	m_sURLs.RemoveAll();
+	m_oNodes.clear();
+	m_sURLs.clear();
 
 	m_nBlockSize		= 0;
 	m_nBlockCount		= 0;
@@ -175,9 +175,9 @@ void CBTInfo::Clear()
 	m_nTotalUpload		= 0;
 	m_nTotalDownload	= 0;
 
-	for ( POSITION pos = m_pFiles.GetHeadPosition(); pos; )
-		delete m_pFiles.GetNext( pos );
-	m_pFiles.RemoveAll();
+	for ( auto it = m_pFiles.begin() ; it != m_pFiles.end() ; ++it )
+		delete *it;
+	m_pFiles.clear();
 
 	m_nEncoding			= Settings.BitTorrent.TorrentCodePage;
 	m_sComment.Empty();
@@ -205,8 +205,8 @@ CBTInfo& CBTInfo::operator=(const CBTInfo& oSource)
 
 	CShareazaFile::operator=( oSource );
 
-	for ( POSITION pos = oSource.m_sURLs.GetHeadPosition(); pos; )
-		m_sURLs.AddTail( oSource.m_sURLs.GetNext( pos ) );
+	for ( auto it = oSource.m_sURLs.begin() ; it != oSource.m_sURLs.end() ; ++it )
+		m_sURLs.push_back( *it );
 
 	m_nBlockSize		= oSource.m_nBlockSize;
 	m_nBlockCount		= oSource.m_nBlockCount;
@@ -220,8 +220,8 @@ CBTInfo& CBTInfo::operator=(const CBTInfo& oSource)
 	m_nTotalUpload		= oSource.m_nTotalUpload;
 	m_nTotalDownload	= oSource.m_nTotalDownload;
 
-	for ( POSITION pos = oSource.m_pFiles.GetHeadPosition(); pos; )
-		m_pFiles.AddTail( new CBTFile( this, oSource.m_pFiles.GetNext( pos ) ) );
+	for ( auto it = oSource.m_pFiles.begin() ; it != oSource.m_pFiles.end() ; ++it )
+		m_pFiles.push_back( new CBTFile( this, *it ) );
 
 	m_nEncoding			= oSource.m_nEncoding;
 	m_sComment			= oSource.m_sComment;
@@ -233,8 +233,8 @@ CBTInfo& CBTInfo::operator=(const CBTInfo& oSource)
 	for ( INT_PTR i = 0; i < oSource.m_oTrackers.size(); ++i )
 		m_oTrackers.push_back( oSource.m_oTrackers[ i ] );
 
-	for ( POSITION pos = oSource.m_oNodes.GetHeadPosition(); pos; )
-		m_oNodes.AddTail( oSource.m_oNodes.GetNext( pos ) );
+	for ( auto it = oSource.m_oNodes.begin() ; it != oSource.m_oNodes.end() ; ++it )
+		m_oNodes.push_back( *it );
 
 	m_nTrackerIndex		= oSource.m_nTrackerIndex;
 	m_nTrackerMode		= oSource.m_nTrackerMode;
@@ -288,9 +288,9 @@ void CBTInfo::Serialize(CArchive& ar)
 		ar << m_sCreatedBy;
 		ar << m_bPrivate;
 
-		ar.WriteCount( m_pFiles.GetCount() );
-		for ( POSITION pos = m_pFiles.GetHeadPosition(); pos ; )
-			m_pFiles.GetNext( pos )->Serialize( ar, nVersion );
+		ar.WriteCount( m_pFiles.size() );
+		for ( auto it = m_pFiles.begin() ; it != m_pFiles.end() ; ++it )
+			(*it)->Serialize( ar, nVersion );
 
 		ar << m_nTrackerIndex;
 		ar << m_nTrackerMode;
@@ -374,7 +374,7 @@ void CBTInfo::Serialize(CArchive& ar)
 			pBTFile->m_nOffset = nOffset;
 			nOffset += pBTFile->m_nSize;
 
-			m_pFiles.AddTail( pBTFile.Detach() );
+			m_pFiles.push_back( pBTFile.Detach() );
 		}
 
 		if ( nVersion < 7 )
@@ -789,7 +789,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 				{
 					CString sHost;
 					sHost.Format( _T("%s:%u"), (LPCTSTR)pHost->GetString(), (WORD)pPort->GetInt() );
-					m_oNodes.AddTail( sHost );
+					m_oNodes.push_back( sHost );
 				}
 			}
 		}
@@ -808,7 +808,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 			const CBENode* pSubList = pAnnounceList->GetNode( nTier );
 			if ( ( pSubList ) && ( pSubList->IsType( CBENode::beList ) ) )
 			{
-				CList< CString > pTrackers;
+				CListCompat< CString > pTrackers;
 				// Read in the trackers
 				for ( int nTracker = 0 ; nTracker < pSubList->GetCount() ; nTracker++ )
 				{
@@ -823,42 +823,44 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 							 StartsWith( strTracker, _PT("udp://") ) )
 						{
 							// Store HTTP tracker
-							pTrackers.AddTail( strTracker );
+							pTrackers.push_back( strTracker );
 						}
 						//else unknown tracker
 					}
 				}
 
-				if ( ! pTrackers.IsEmpty() )
+				if ( ! pTrackers.empty() )
 				{
 					// Randomize the tracker order in this tier
-					if ( pTrackers.GetCount() > 1 )
+					if ( pTrackers.size() > 1 )
 					{
-						for ( POSITION pos = pTrackers.GetHeadPosition() ; pos ; )
+						for ( auto it = pTrackers.begin() ; it != pTrackers.end() ; )
 						{
 							if ( GetRandomNum( 0, 1 ) )
 							{
-								CString strTemp;
-								strTemp = pTrackers.GetAt( pos );
-								pTrackers.RemoveAt( pos );
+								CString strTemp = *it;
+								it = pTrackers.erase( it );
 
 								if ( GetRandomNum( 0, 1 ) )
-									pTrackers.AddHead( strTemp );
+									pTrackers.push_front( strTemp );
 								else
-									pTrackers.AddTail( strTemp );
+									pTrackers.push_back( strTemp );
 							}
-							pTrackers.GetNext( pos );
+							else
+							{
+								++it;
+							}
 						}
 					}
 
 					// Store the trackers
-					for ( POSITION pos = pTrackers.GetHeadPosition() ; pos ; )
+					for ( auto it = pTrackers.begin() ; it != pTrackers.end() ; ++it )
 					{
 						// Create the tracker and add it to the list
-						AddTracker( CBTTracker( pTrackers.GetNext( pos ), nTier ) );
+						AddTracker( CBTTracker( *it, nTier ) );
 					}
 					// Delete temporary storage
-					pTrackers.RemoveAll();
+					pTrackers.clear();
 				}
 			}
 		}
@@ -990,7 +992,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 		pBTFile->m_oTiger = m_oTiger;
 		pBTFile->m_oED2K = m_oED2K;
 		pBTFile->m_oMD5 = m_oMD5;
-		m_pFiles.AddTail( pBTFile.Detach() );
+		m_pFiles.push_back( pBTFile.Detach() );
 
 		// Add sources from torrents - DWK
 		if ( const CBENode* pSources = pRoot->GetNode( "sources" ) )
@@ -1002,7 +1004,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 				{
 					if ( const CBENode* pSource = pSources->GetNode( nSource ) )
 						if( pSource->IsType(CBENode::beString) )
-							m_sURLs.AddTail( pSource->GetString() );
+							m_sURLs.push_back( pSource->GetString() );
 				}
 			}
 		}
@@ -1018,7 +1020,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 				{
 					if ( const CBENode* pUrl = pUrlList->GetNode( nUrl ) )
 						if ( pUrl->IsType( CBENode::beString ) )
-							m_sURLs.AddTail( pUrl->GetString() );
+							m_sURLs.push_back( pUrl->GetString() );
 				}
 			}
 		}
@@ -1192,7 +1194,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 			m_nSize += pBTFile->m_nSize;
 			nOffset += pBTFile->m_nSize;
 
-			m_pFiles.AddTail( pBTFile.Detach() );
+			m_pFiles.push_back( pBTFile.Detach() );
 		}
 
 		if ( nFiles == 1 )
@@ -1203,7 +1205,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 			m_sName = strPath;
 
 			// Set data/file hashes (if they aren't)
-			CBTFile* pSingleFile = m_pFiles.GetHead();
+			CBTFile* pSingleFile = m_pFiles.front();
 			if ( pSingleFile->m_oSHA1 )
 			{
 				m_oSHA1 = pSingleFile->m_oSHA1;
@@ -1280,9 +1282,9 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 
 BOOL CBTInfo::CheckFiles()
 {
-	for ( POSITION pos = m_pFiles.GetHeadPosition(); pos ; )
+	for ( auto it = m_pFiles.begin() ; it != m_pFiles.end() ; ++it )
 	{
-		CBTFile* pBTFile = m_pFiles.GetNext( pos );
+		CBTFile* pBTFile = *it;
 		pBTFile->m_sPath.Trim();
 
 		LPCTSTR pszPath = pBTFile->m_sPath;
@@ -1294,7 +1296,7 @@ BOOL CBTInfo::CheckFiles()
 		if ( _tcsstr( pszPath, _T("../") ) != NULL ) return FALSE;
 	}
 
-	return m_pFiles.GetCount() > 0;
+	return m_pFiles.size() > 0;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1519,7 +1521,7 @@ void CBTInfo::SetTracker(const CString& sTracker)
 
 void CBTInfo::SetNode(const CString& sNode)
 {
-	m_oNodes.AddTail( sNode );
+	m_oNodes.push_back( sNode );
 }
 
 void CBTInfo::SetTrackerMode(int nTrackerMode)

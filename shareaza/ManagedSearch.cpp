@@ -242,7 +242,7 @@ BOOL CManagedSearch::ExecuteNeighbours(const DWORD tTicks, const DWORD tSecs)
 		{
 			// Request more results
 			pNeighbour->Send( CEDPacket::New(  ED2K_C2S_MORERESULTS ) );
-			((CEDNeighbour*)pNeighbour)->m_pQueries.AddTail( pNeighbour->m_oMoreResultsGUID );
+			((CEDNeighbour*)pNeighbour)->m_pQueries.push_back( pNeighbour->m_oMoreResultsGUID );
 			// Reset "more results" indicator
 			pNeighbour->m_oMoreResultsGUID.clear();
 			// Set timer

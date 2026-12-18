@@ -25,7 +25,7 @@ void CNeighboursWithRouting::Connect()
 {
 	CNeighboursWithED2K::Connect();
 
-	m_pQueries.RemoveAll();
+	m_pQueries.clear();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -97,7 +97,7 @@ bool CNeighboursWithRouting::CheckQuery(const CQuerySearch* pSearch)
 		}
 	}
 
-	m_pQueries.AddHead( pThisQuery );
+	m_pQueries.push_front( pThisQuery );
 
 	return true;
 }

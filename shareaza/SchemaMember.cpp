@@ -50,7 +50,7 @@ void CSchemaMember::AddItem(const CString& strItem)
 				return;
 			}
 		}
-		m_pItems.AddTail( strItem );
+		m_pItems.push_back( strItem );
 	}
 }
 

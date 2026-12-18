@@ -14,7 +14,7 @@ public:
 // Attributes
 public:
 	BOOL		m_bActive;
-	CList< CCrawlNode*, CCrawlNode* > m_pNodes;
+	CListCompat<CCrawlNode*> m_pNodes;
 
 // Operations
 public:
@@ -49,7 +49,7 @@ public:
 	float			m_nLatitude;
 	float			m_nLongitude;
 public:
-	CList< CCrawlNode* > m_pNeighbours;
+	CListCompat< CCrawlNode* > m_pNeighbours;
 public:
 	POSITION		m_nUnique;
 	DWORD			m_tDiscovered;

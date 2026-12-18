@@ -55,7 +55,7 @@ void CUploads::Clear(BOOL bMessage)
 
 DWORD CUploads::GetCount(CUploadTransfer* pExcept, int nState) const
 {
-	if ( pExcept == NULL && nState == -1 ) return (DWORD)m_pList.GetCount();
+	if ( pExcept == NULL && nState == -1 ) return (DWORD)m_pList.size();
 
 	DWORD nCount = 0;
 
@@ -459,7 +459,7 @@ void CUploads::Add(CUploadTransfer* pUpload)
 {
 	POSITION pos = m_pList.Find( pUpload );
 	ASSERT( pos == NULL );
-	m_pList.AddHead( pUpload );
+	m_pList.push_front( pUpload );
 	UNUSED_ALWAYS( pos );
 }
 

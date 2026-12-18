@@ -154,22 +154,22 @@ bool CLocalSearch::ExecutePartialFiles(INT_PTR nMaximum, INT_PTR& nHits)
 		// Browse request, or no partials requested, or non Gnutella 2 request
 		return true;
 
-	CList< CDownload* > oFilesInPacket;
+	CListCompat< CDownload* > oFilesInPacket;
 
 	for ( POSITION pos = Downloads.GetIterator() ;
-		pos && ( ! nMaximum || ( nHits + oFilesInPacket.GetCount() < nMaximum ) ); )
+		pos && ( ! nMaximum || ( nHits + oFilesInPacket.size() < nMaximum ) ); )
 	{
 		CDownload* pDownload = Downloads.GetNext( pos );
 
 		if ( IsValidForHit( pDownload ) )
 		{
-			oFilesInPacket.AddTail( pDownload );
+			oFilesInPacket.push_back( pDownload );
 		}
 	}
 
 	SendHits( oFilesInPacket );
 
-	nHits += oFilesInPacket.GetCount();
+	nHits += oFilesInPacket.size();
 
 	return true;
 }
@@ -203,26 +203,26 @@ bool CLocalSearch::ExecuteSharedFiles(INT_PTR nMaximum, INT_PTR& nHits)
 		CFileList oFilesInPacket;
 
 		for ( POSITION pos = pFiles->GetHeadPosition() ;
-			pos && ( ! nMaximum || ( nHits + oFilesInPacket.GetCount() < nMaximum ) ); )
+			pos && ( ! nMaximum || ( nHits + oFilesInPacket.size() < nMaximum ) ); )
 		{
 			CLibraryFile* pFile = pFiles->GetNext( pos );
 
 			if ( IsValidForHit( pFile ) )
 			{
-				oFilesInPacket.AddTail( pFile );
+				oFilesInPacket.push_back( pFile );
 			}
 		}
 
 		SendHits( oFilesInPacket );
 
-		nHits += oFilesInPacket.GetCount();
+		nHits += oFilesInPacket.size();
 	}
 
 	return true;
 }
 
 template< typename T >
-void CLocalSearch::SendHits(const CList< T* >& oFiles)
+void CLocalSearch::SendHits(const CListCompat< T* >& oFiles)
 {
 	CPacket* pPacket = NULL;
 	CSchemaMap pSchemas;
@@ -355,7 +355,7 @@ void CLocalSearch::AddHitG1(CG1Packet* pPacket, CSchemaMap& pSchemas, CLibraryFi
 			}
 		}
 
-		if ( pFile->m_pSources.GetCount() )
+		if ( pFile->m_pSources.size() )
 		{
 			if ( CGGEPItem* pItem = pBlock.Add( GGEP_HEADER_ALTS ) )
 			{
@@ -554,7 +554,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 			else
 				pPacket->WritePacket( G2_PACKET_URL, 0 );
 
-			if ( INT_PTR nCount = pFile->m_pSources.GetCount() )
+			if ( INT_PTR nCount = pFile->m_pSources.size() )
 			{
 				if ( bCalculate )
 					nGroup += G2_PACKET_LEN( G2_PACKET_CACHED_SOURCES, sizeof( WORD ) );

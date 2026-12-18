@@ -127,7 +127,7 @@ void CDownload::Copy()
 	m_pTask.Copy();
 }
 
-void CDownload::MergeFile(CList< CString >* pFiles, BOOL bValidation, const Fragments::List* pGaps)
+void CDownload::MergeFile(CListCompat< CString >* pFiles, BOOL bValidation, const Fragments::List* pGaps)
 {
 	m_pTask.MergeFile( pFiles, bValidation, pGaps );
 }

@@ -93,7 +93,7 @@ public:
 	Hashes::BtPureHash* m_pBlockBTH;
 	QWORD		m_nTotalUpload;			// Total amount uploaded
 	QWORD		m_nTotalDownload;		// Total amount downloaded
-	CList< CBTFile* > m_pFiles;			// List of files
+	CListCompat< CBTFile* > m_pFiles;			// List of files
 	UINT		m_nEncoding;
 	CString		m_sComment;
 	DWORD		m_tCreationDate;
@@ -152,7 +152,7 @@ public:
 	// Count of files
 	inline INT_PTR GetCount() const
 	{
-		return m_pFiles.GetCount();
+		return m_pFiles.size();
 	}
 
 	inline bool IsAvailable() const
