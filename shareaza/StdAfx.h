@@ -279,6 +279,22 @@
 // 注意：必须在诊断宏块之后包含，SyncPrimitives.h 内的 ASSERT 才能命中本文件的自有实现。
 #include "SyncPrimitives.h"
 
+// MFC 移除阶段 4：自实现归档层（逐字节复刻 MFC CArchive 落盘格式）
+// 放在诊断宏与 SyncPrimitives 之后，使内部 ASSERT/VERIFY 命中自有实现。
+// 重定向紧随包含之后：本文件后续的内联运算符（TRISTATE/PROTOCOLID）与
+// 全部业务代码的 Serialize(CArchive&) 都会改用自实现类型。
+#include "ArchiveCompat.h"
+
+// MFC 移除阶段 4：把工程内的 CArchive/CFile 名字重定向到自实现。
+// MFC 头已在此前完整包含，其自身声明不受影响；CArchiveException/CFileStatus
+// 等其它符号是独立 token，不受这两个宏影响。
+#ifndef RAZA_ARCHIVE_ALIAS
+#define RAZA_ARCHIVE_ALIAS
+#define CArchive CRazaArchive
+#define CFile    CRazaFile
+#define CMemFile CRazaMemFile
+#endif
+
 #include "augment/augment.hpp"
 using augment::implicit_cast;
 using augment::auto_ptr;
