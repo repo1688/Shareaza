@@ -171,7 +171,10 @@ public:
 	// Set new file size
 	BOOL	SetSize(QWORD nSize);
 	BOOL	MakeComplete();
-	void	Serialize(CArchive& ar, int nVersion);
+	// Phase 2：独立成员函数，非 CObject::Serialize override
+	// 主入口是 SaveLoad，Serialize 只是薄壳代理（向后兼容调用方）
+	void	SaveLoad(CArchive& ar, int nVersion);
+	void	Serialize(CArchive& ar, int nVersion) { SaveLoad(ar, nVersion); }
 	BOOL	EnsureWrite();
 	// Delete all subfiles
 	void	Delete();

@@ -769,8 +769,9 @@ BOOL CFragmentedFile::MakeComplete()
 
 //////////////////////////////////////////////////////////////////////
 // CFragmentedFile serialize
+// Phase 2：主入口 SaveLoad，Serialize 是薄壳代理
 
-void CFragmentedFile::Serialize(CArchive& ar, int nVersion)
+void CFragmentedFile::SaveLoad(CArchive& ar, int nVersion)
 {
 	CQuickLock oLock( m_pSection );
 
