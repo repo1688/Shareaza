@@ -128,13 +128,11 @@
 #include <mmsystem.h>		// Multimedia
 #include <msidefs.h>		// Windows Installer
 #include <msiquery.h>		// Windows Installer
-#include <mstask.h>			// Task Scheduler 1.0 interfaces
 #include <netfw.h>			// Windows Firewall interfaces
 #include <powrprof.h>		// The power policy applicator
 #include <ras.h>
 #include <security.h>		// For security aware components
 #include <shlwapi.h>		// Windows Shell API
-#include <taskschd.h>		// Task Scheduler 2.0 interfaces
 #include <wincrypt.h>		// Cryptographic API
 #include <wininet.h>		// Internet
 #include <winioctl.h>		// Sparse files support
@@ -284,7 +282,6 @@
 using augment::implicit_cast;
 using augment::auto_ptr;
 using augment::auto_array;
-using augment::IUnknownImplementation;
 
 #include "../HashLib/HashLib.h"
 

@@ -14,4 +14,5 @@ namespace augment
 
 #include "auto_ptr.hpp"
 #include "auto_array.hpp"
-#include "IUnknownImplementation.hpp"
+
+// 注：IUnknownImplementation.hpp 已删除（随 UPnPFinder tier 1/2 COM 方案废弃）

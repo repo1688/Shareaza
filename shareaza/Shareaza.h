@@ -273,9 +273,6 @@ void SafeMessageLoop();
 // Detect full screen application
 BOOL IsUserUsingFullscreen();
 
-// Start Windows service
-BOOL AreServiceHealthy(LPCTSTR szService);
-
 // Select existing string of ComboBox, or add and select a new one
 void AddAndSelect(CComboBox& wndBox, const CString& sText);
 

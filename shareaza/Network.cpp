@@ -1935,12 +1935,6 @@ void CNetwork::MapPorts()
 
 	m_bUPnPPortsForwarded = TRI_UNKNOWN;
 
-	// UPnP Device Host Service
-	AreServiceHealthy( _T("upnphost") );
-
-	// Simple Service Discovery Protocol Service
-	AreServiceHealthy( _T("SSDPSRV") );
-
 	if ( ! UPnPFinder )
 	{
 		if ( m_nUPnPTier > UPNP_MAX )

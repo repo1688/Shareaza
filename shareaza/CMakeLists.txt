@@ -290,7 +290,6 @@ target_link_libraries(Shareaza PRIVATE
     iphlpapi
     msi
     powrprof
-    mstask
     windowscodecs
 )
 
