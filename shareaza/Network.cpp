@@ -637,8 +637,8 @@ BOOL CNetwork::AsyncResolve(LPCTSTR pszAddress, WORD nPort, PROTOCOLID nProtocol
 		if ( hAsync )
 		{
 			CQuickLock pLock( m_pLookupsSection );
-			m_pLookups.SetAt( hAsync, pResolve.release() );
-			DEBUG_ONLY( theApp.Message( MSG_DEBUG, _T("Network name resolver has %u pending requests."), m_pLookups.GetCount() ) );
+			m_pLookups[ hAsync ] = pResolve.release();
+			DEBUG_ONLY( theApp.Message( MSG_DEBUG, _T("Network name resolver has %u pending requests."), m_pLookups.size() ) );
 			return TRUE;
 		}
 	}
@@ -652,7 +652,7 @@ UINT CNetwork::GetResolveCount() const
 {
 	CQuickLock pLock( m_pLookupsSection );
 
-	return (UINT)m_pLookups.GetCount();
+	return (UINT)m_pLookups.size();
 }
 
 CNetwork::ResolveStruct* CNetwork::GetResolve(HANDLE hAsync)
@@ -660,10 +660,14 @@ CNetwork::ResolveStruct* CNetwork::GetResolve(HANDLE hAsync)
 	CQuickLock pLock( m_pLookupsSection );
 
 	ResolveStruct* pResolve = NULL;
-	if ( m_pLookups.Lookup( hAsync, pResolve ) )
-		m_pLookups.RemoveKey( hAsync );
+	auto itL = m_pLookups.find( hAsync );
+	if ( itL != m_pLookups.end() )
+	{
+		pResolve = itL->second;
+		m_pLookups.erase( hAsync );
+	}
 
-	DEBUG_ONLY( theApp.Message( MSG_DEBUG, _T("Network name resolver has %u pending requests."), m_pLookups.GetCount() ) );
+	DEBUG_ONLY( theApp.Message( MSG_DEBUG, _T("Network name resolver has %u pending requests."), m_pLookups.size() ) );
 
 	return pResolve;
 }
@@ -672,15 +676,13 @@ void CNetwork::ClearResolve()
 {
 	CQuickLock pLock( m_pLookupsSection );
 
-	for ( POSITION pos = m_pLookups.GetStartPosition() ; pos ; )
+	// Phase 3: CMap POSITION 遍历 → range-for（遍历中不 erase map，安全）
+	for ( auto& [hAsync, pResolve] : m_pLookups )
 	{
-		HANDLE pAsync;
-		ResolveStruct* pResolve;
-		m_pLookups.GetNextAssoc( pos, pAsync, pResolve );
-		WSACancelAsyncRequest( pAsync );
+		WSACancelAsyncRequest( hAsync );
 		delete pResolve;
 	}
-	m_pLookups.RemoveAll();
+	m_pLookups.clear();
 }
 
 BOOL CNetwork::IsValidAddressFor(const IN_ADDR* pForAddress, const IN_ADDR* pAddress) const

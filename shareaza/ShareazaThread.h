@@ -47,7 +47,8 @@ protected:
 		LPCSTR			pszName;	// Thread name
 	} CThreadTag;
 
-	typedef CMap< DWORD, DWORD, CThreadTag, const CThreadTag& > CThreadMap;
+	// Phase 3: CMap<DWORD,DWORD,CThreadTag,const CThreadTag&> → std::unordered_map
+	typedef std::unordered_map< DWORD, CThreadTag > CThreadMap;
 
 	static CRazaCriticalSection	m_ThreadMapSection;	// Guarding of m_ThreadMap
 	static CThreadMap		m_ThreadMap;		// Map of running threads

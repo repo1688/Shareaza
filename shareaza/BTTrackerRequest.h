@@ -361,7 +361,8 @@ public:
 	void Clear();
 
 protected:
-	typedef CMap< DWORD, DWORD, CBTTrackerRequest*, CBTTrackerRequest* > CBTTrackerRequestMap;
+	// Phase 3: CMap<DWORD,DWORD,CBTTrackerRequest*,CBTTrackerRequest*> → std::unordered_map
+	typedef std::unordered_map< DWORD, CBTTrackerRequest* > CBTTrackerRequestMap;
 
 	mutable CRazaCriticalSection	m_pSection;
 	CBTTrackerRequestMap		m_pTrackerRequests;	// Tracker ID to tracker pointer map

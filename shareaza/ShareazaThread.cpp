@@ -126,9 +126,9 @@ void CRazaThread::Add(CRazaThread* pThread, LPCSTR pszName)
 	}
 
 	CThreadTag tag = { pThread, pszName };
-	m_ThreadMap.SetAt( pThread->m_nThreadID, tag );
+	m_ThreadMap[ pThread->m_nThreadID ] = tag;
 
-	TRACE( _T("Creating '%hs' thread (0x%x). Count: %d\n"), ( pszName ? pszName : "unnamed" ), pThread->m_nThreadID, m_ThreadMap.GetCount() );
+	TRACE( _T("Creating '%hs' thread (0x%x). Count: %d\n"), ( pszName ? pszName : "unnamed" ), pThread->m_nThreadID, m_ThreadMap.size() );
 }
 
 void CRazaThread::Remove(DWORD nThreadID)
@@ -139,11 +139,13 @@ void CRazaThread::Remove(DWORD nThreadID)
 	CRazaSingleLock oLock( &m_ThreadMapSection, TRUE );
 
 	CThreadTag tag;
-	if ( m_ThreadMap.Lookup( nThreadID, tag ) )
+	auto itTM = m_ThreadMap.find( nThreadID );
+	if ( itTM != m_ThreadMap.end() )
 	{
-		m_ThreadMap.RemoveKey( nThreadID );
+		tag = itTM->second;
+		m_ThreadMap.erase( nThreadID );
 
-		TRACE( _T("Removing '%hs' thread (0x%x). Count: %d\n"), ( tag.pszName ? tag.pszName : "unnamed" ), nThreadID, m_ThreadMap.GetCount() );
+		TRACE( _T("Removing '%hs' thread (0x%x). Count: %d\n"), ( tag.pszName ? tag.pszName : "unnamed" ), nThreadID, m_ThreadMap.size() );
 	}
 }
 
@@ -154,8 +156,8 @@ bool CRazaThread::IsThreadAlive(DWORD nThreadID)
 
 	CRazaSingleLock oLock( &m_ThreadMapSection, TRUE );
 
-	CThreadTag tag;
-	return ( m_ThreadMap.Lookup( nThreadID, tag ) != FALSE );
+	auto itTM = m_ThreadMap.find( nThreadID );
+	return ( itTM != m_ThreadMap.end() );
 }
 
 bool CRazaThread::SetThreadPriority(DWORD nThreadID, int nPriority)
@@ -165,8 +167,8 @@ bool CRazaThread::SetThreadPriority(DWORD nThreadID, int nPriority)
 
 	CRazaSingleLock oLock( &m_ThreadMapSection, TRUE );
 
-	CThreadTag tag;
-	return ( m_ThreadMap.Lookup( nThreadID, tag ) && ( ::SetThreadPriority( tag.pThread->m_hThread, nPriority ) != FALSE ) );
+	auto itTM = m_ThreadMap.find( nThreadID );
+	return ( itTM != m_ThreadMap.end() && ( ::SetThreadPriority( itTM->second.pThread->m_hThread, nPriority ) != FALSE ) );
 }
 
 HANDLE CRazaThread::GetHandle(DWORD nThreadID)
@@ -176,8 +178,8 @@ HANDLE CRazaThread::GetHandle(DWORD nThreadID)
 
 	CRazaSingleLock oLock( &m_ThreadMapSection, TRUE );
 
-	CThreadTag tag;
-	return ( m_ThreadMap.Lookup( nThreadID, tag ) ? tag.pThread->m_hThread : NULL );
+	auto itTM = m_ThreadMap.find( nThreadID );
+	return ( itTM != m_ThreadMap.end() ? itTM->second.pThread->m_hThread : NULL );
 }
 
 void CRazaThread::DeleteThread(DWORD nThreadID)
@@ -187,9 +189,9 @@ void CRazaThread::DeleteThread(DWORD nThreadID)
 
 	CRazaSingleLock oLock( &m_ThreadMapSection, TRUE );
 
-	CThreadTag tag;
-	if ( m_ThreadMap.Lookup( nThreadID, tag ) )
-		delete tag.pThread;
+	auto itTM = m_ThreadMap.find( nThreadID );
+	if ( itTM != m_ThreadMap.end() )
+		delete itTM->second.pThread;
 }
 
 void CRazaThread::DetachThread(DWORD nThreadID)
@@ -199,9 +201,9 @@ void CRazaThread::DetachThread(DWORD nThreadID)
 
 	CRazaSingleLock oLock( &m_ThreadMapSection, TRUE );
 
-	CThreadTag tag;
-	if ( m_ThreadMap.Lookup( nThreadID, tag ) )
-		tag.pThread->m_pnOwnerThreadID = NULL;
+	auto itTM = m_ThreadMap.find( nThreadID );
+	if ( itTM != m_ThreadMap.end() )
+		itTM->second.pThread->m_pnOwnerThreadID = NULL;
 }
 
 HANDLE CRazaThread::BeginThread(LPCSTR pszName, CRazaThreadProc pfnThreadProc, LPVOID pParam, int nPriority, UINT nStackSize, DWORD dwCreateFlags, LPSECURITY_ATTRIBUTES lpSecurityAttrs, DWORD* pnThreadID)

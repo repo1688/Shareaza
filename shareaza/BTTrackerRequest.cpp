@@ -861,10 +861,10 @@ DWORD CBTTrackerRequests::Request(CDownload* pDownload, BTTrackerEvent nEvent, D
 	for (;;)
 	{
 		DWORD nTransactionID = GetRandomNum( 1ui32, _UI32_MAX );
-		if ( m_pTrackerRequests.PLookup( nTransactionID ) == NULL )
+		if ( m_pTrackerRequests.find( nTransactionID ) == m_pTrackerRequests.end() )
 		{
 			pRequest->m_nTransactionID = nTransactionID;
-			m_pTrackerRequests.SetAt( nTransactionID, pRequest.Detach() );
+			m_pTrackerRequests[ nTransactionID ] = pRequest.Detach();
 			return nTransactionID;
 		}
 	}
@@ -874,7 +874,7 @@ void CBTTrackerRequests::Remove(DWORD nTransactionID)
 {
 	CQuickLock oLock( m_pSection );
 
-	m_pTrackerRequests.RemoveKey( nTransactionID );
+	m_pTrackerRequests.erase( nTransactionID );
 }
 
 CBTTrackerRequest* CBTTrackerRequests::Lookup(DWORD nTransactionID) const
@@ -882,8 +882,12 @@ CBTTrackerRequest* CBTTrackerRequests::Lookup(DWORD nTransactionID) const
 	CQuickLock oLock( m_pSection );
 
 	CBTTrackerRequest* pRequest = NULL;
-	if ( m_pTrackerRequests.Lookup( nTransactionID, pRequest ) )
+	auto itTR = m_pTrackerRequests.find( nTransactionID );
+	if ( itTR != m_pTrackerRequests.end() )
+	{
+		pRequest = itTR->second;
 		pRequest->AddRef();
+	}
 
 	return pRequest;
 }
@@ -892,11 +896,12 @@ CBTTrackerRequest* CBTTrackerRequests::GetFirst() const
 {
 	CQuickLock oLock( m_pSection );
 
+	// Phase 3: GetStartPosition/GetNextAssoc → unordered_map iterator
 	CBTTrackerRequest* pRequest = NULL;
-	if ( POSITION pos = m_pTrackerRequests.GetStartPosition() )
+	auto itFirst = m_pTrackerRequests.begin();
+	if ( itFirst != m_pTrackerRequests.end() )
 	{
-		DWORD nTransactionID;
-		m_pTrackerRequests.GetNextAssoc( pos, nTransactionID, pRequest );
+		pRequest = itFirst->second;
 		pRequest->AddRef();
 	}
 
@@ -907,7 +912,7 @@ BOOL CBTTrackerRequests::Check(DWORD nTransactionID) const
 {
 	CQuickLock oLock( m_pSection );
 
-	return ( m_pTrackerRequests.PLookup( nTransactionID ) != NULL );
+	return ( m_pTrackerRequests.find( nTransactionID ) != m_pTrackerRequests.end() );
 }
 
 void CBTTrackerRequests::Cancel(DWORD nTransactionID)

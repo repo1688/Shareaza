@@ -89,7 +89,8 @@ protected:
 		};
 	} ResolveStruct;
 
-	typedef CMap< HANDLE, HANDLE, ResolveStruct*, ResolveStruct* > CResolveMap;
+	// Phase 3: CMap<HANDLE,HANDLE,ResolveStruct*,ResolveStruct*> → std::unordered_map
+	typedef std::unordered_map< HANDLE, ResolveStruct* > CResolveMap;
 
 	CResolveMap					m_pLookups;
 	mutable CRazaCriticalSection	m_pLookupsSection;
