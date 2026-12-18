@@ -505,7 +505,9 @@ int CShareazaApp::ExitInstance()
 {
 	if ( m_bInteractive )
 	{
-		CWaitCursor pCursor;
+		// Bug A 修复：headless 模式下不需要等待光标 UI 反馈，直接移除。
+		// Release 下 MFC CWaitCursor 构造函数依赖 CWinApp 状态，phase 0 后崩溃。
+		// CWaitCursor pCursor;
 
 		SplashStep( L"Disconnecting" );
 		DiscoveryServices.Stop();
