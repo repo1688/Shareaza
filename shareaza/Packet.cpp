@@ -481,21 +481,18 @@ void CPacketPool::Clear()
 {
 	// Loop from the end of the pointer array back to the start
 	for (
-		INT_PTR nIndex = m_pPools.GetSize() - 1; // GetSize returns the number of pointers in the array, start nIndex on the last one
-		nIndex >= 0;                         // If nIndex reaches 0, loop one more time, when it's -1, don't do the loop anymore
-		nIndex-- )                           // Move back one index in the pointer array
+		INT_PTR nIndex = (INT_PTR)m_pPools.size() - 1; // Phase 3: CArray → vector, GetSize→size
+		nIndex >= 0;
+		nIndex-- )
 	{
-		// Point pPool at the packet pool at that position in the array
-		CPacket* pPool = m_pPools.GetAt( nIndex );
+		CPacket* pPool = m_pPools[ nIndex ];
 
-		// Delete the packet pool, freeing the memory of the 256 packets in it
-		FreePoolImpl( pPool ); // Calls up higher on the inheritance tree
+		FreePoolImpl( pPool );
 	}
 
-	// Clear all the member variables of this packet pool object
-	m_pPools.RemoveAll(); // Remove all the pointers from the MFC CPtrArray structure
-	m_pFree = NULL;       // There are no packets to point to anymore
-	m_nFree = 0;          // This packet pool has 0 packets now
+	m_pPools.clear(); // Phase 3: RemoveAll → clear
+	m_pFree = NULL;
+	m_nFree = 0;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -513,7 +510,7 @@ void CPacketPool::NewPool()
 		nPitch ); // NewPoolImpl will save the size in bytes of each packet in the array here
 
 	// Add the new packet pool to m_pPools, this CPacketPool object's list of them
-	m_pPools.Add( pPool );
+	m_pPools.push_back( pPool );
 
 	// Link the packets in the new pool so m_pFree points at the last one, they each point to the one before, and the first points to what m_pFree used to
 	BYTE* pBytes = (BYTE*)pPool; // Start the pBytes pointer at the start of our new packet pool

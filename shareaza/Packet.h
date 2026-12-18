@@ -473,8 +473,8 @@ protected:
 	// Used to make sure only one thread can access this object at a time
 	CRazaCriticalSection m_pSection;
 
-	// An array of pointers, each of which points to an array of 256 packets
-	CArray< CPacket* > m_pPools;
+	// Phase 3: CArray<CPacket*> → std::vector（指向 256 packet 池数组）
+	std::vector< CPacket* > m_pPools;
 
 protected:
 

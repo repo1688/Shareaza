@@ -102,7 +102,8 @@ public:
 	int			m_nStartDownloads;		// When do we start downloads for this torrent
 
 private:
-	CArray< CBTTracker > m_oTrackers;	// Tracker list
+	// Phase 3: CArray<CBTTracker> → std::vector（bt tracker 列表，102 处 API 调用）
+	std::vector< CBTTracker > m_oTrackers;
 	int			m_nTrackerIndex;		// The tracker we are currently using
 	int			m_nTrackerMode;			// The current tracker situation
 	bool		m_bEncodingError;		// Torrent has encoding errors
@@ -171,12 +172,12 @@ public:
 
 	inline bool IsMultiTracker() const
 	{
-		return ( m_nTrackerMode > tSingle ) && m_oTrackers.GetCount() > 1;
+		return ( m_nTrackerMode > tSingle ) && m_oTrackers.size() > 1;
 	}
 
 	inline bool HasTracker() const
 	{
-		return ( m_nTrackerMode != tNull ) && ! m_oTrackers.IsEmpty();
+		return ( m_nTrackerMode != tNull ) && ! m_oTrackers.empty();
 	}
 
 	inline int GetTrackerIndex() const
@@ -197,7 +198,7 @@ public:
 
 	inline int GetTrackerCount() const
 	{
-		return (int)m_oTrackers.GetCount();
+		return (int)m_oTrackers.size();
 	}
 
 	// Returns hex-encoded SHA1 string of all tracker URLs for "lt_tex" extension

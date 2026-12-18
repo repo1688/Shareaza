@@ -185,7 +185,7 @@ void CBTInfo::Clear()
 	m_sCreatedBy.Empty();
 	m_bPrivate			= FALSE;
 	m_nStartDownloads	= dtAlways;
-	m_oTrackers.RemoveAll();
+	m_oTrackers.clear();
 	m_nTrackerIndex		= -1;
 	m_nTrackerMode		= tNull;
 	m_bEncodingError	= false;
@@ -230,8 +230,8 @@ CBTInfo& CBTInfo::operator=(const CBTInfo& oSource)
 	m_bPrivate			= oSource.m_bPrivate;
 	m_nStartDownloads	= oSource.m_nStartDownloads;
 
-	for ( INT_PTR i = 0; i < oSource.m_oTrackers.GetCount(); ++i )
-		m_oTrackers.Add( oSource.m_oTrackers[ i ] );
+	for ( INT_PTR i = 0; i < oSource.m_oTrackers.size(); ++i )
+		m_oTrackers.push_back( oSource.m_oTrackers[ i ] );
 
 	for ( POSITION pos = oSource.m_oNodes.GetHeadPosition(); pos; )
 		m_oNodes.AddTail( oSource.m_oNodes.GetNext( pos ) );
@@ -295,7 +295,7 @@ void CBTInfo::Serialize(CArchive& ar)
 		ar << m_nTrackerIndex;
 		ar << m_nTrackerMode;
 
-		int nTrackers = (int)m_oTrackers.GetCount();
+		int nTrackers = (int)m_oTrackers.size();
 		ar.WriteCount( nTrackers );
 		for ( int nTracker = 0 ; nTracker < nTrackers ; nTracker++ )
 			m_oTrackers[ nTracker ].Serialize( ar, nVersion );
@@ -878,7 +878,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 			 StartsWith( strTracker, _PT("udp://") ) )
 		{
 			// Announce node is ignored by multi-tracker torrents
-			if ( m_oTrackers.IsEmpty() )
+			if ( m_oTrackers.empty() )
 			{
 				// Set the torrent to be a single-tracker torrent
 				m_nTrackerMode = tSingle;
@@ -1342,10 +1342,10 @@ BOOL CBTInfo::FinishBlockTest(DWORD nBlock)
 void CBTInfo::SetTrackerAccess(DWORD tNow)
 {
 	// Check that there should be a tracker
-	if ( m_oTrackers.IsEmpty() )
+	if ( m_oTrackers.empty() )
 		return;
 
-	ASSERT( m_nTrackerIndex >= 0 && m_nTrackerIndex < m_oTrackers.GetCount() );
+	ASSERT( m_nTrackerIndex >= 0 && m_nTrackerIndex < m_oTrackers.size() );
 
 	// Set the current tracker's access time
 	m_oTrackers[ m_nTrackerIndex ].m_tLastAccess = tNow;
@@ -1354,10 +1354,10 @@ void CBTInfo::SetTrackerAccess(DWORD tNow)
 void CBTInfo::SetTrackerSucceeded(DWORD tNow)
 {
 	// Check that there should be a tracker
-	if ( m_oTrackers.IsEmpty() )
+	if ( m_oTrackers.empty() )
 		return;
 
-	ASSERT( m_nTrackerIndex >= 0 && m_nTrackerIndex < m_oTrackers.GetCount() );
+	ASSERT( m_nTrackerIndex >= 0 && m_nTrackerIndex < m_oTrackers.size() );
 
 	// Set the current tracker's success time
 	m_oTrackers[ m_nTrackerIndex ].m_tLastSuccess = tNow;
@@ -1372,7 +1372,7 @@ void CBTInfo::SetTrackerRetry(DWORD tTime)
 	if ( ! HasTracker() )
 		return;
 
-	ASSERT( m_nTrackerIndex >= 0 && m_nTrackerIndex < m_oTrackers.GetCount() );
+	ASSERT( m_nTrackerIndex >= 0 && m_nTrackerIndex < m_oTrackers.size() );
 
 	// Set the current tracker's next allowable access attempt time
 	m_oTrackers[ m_nTrackerIndex ].m_tNextTry = tTime;
@@ -1380,7 +1380,7 @@ void CBTInfo::SetTrackerRetry(DWORD tTime)
 
 void CBTInfo::SetTrackerNext(DWORD tTime)
 {
-	if ( m_oTrackers.IsEmpty() )
+	if ( m_oTrackers.empty() )
 	{
 		m_nTrackerMode = tNull;
 		m_nTrackerIndex = -1;
@@ -1391,7 +1391,7 @@ void CBTInfo::SetTrackerNext(DWORD tTime)
 		return;
 
 	// Make sure this is a multitracker torrent
-	if ( m_oTrackers.GetCount() < 2 )
+	if ( m_oTrackers.size() < 2 )
 	{
 		m_nTrackerMode = tSingle;
 		m_nTrackerIndex = 0;
@@ -1410,7 +1410,7 @@ void CBTInfo::SetTrackerNext(DWORD tTime)
 
 	// Search through the list for an available tracker or the first one that
 	// will become available
-	for ( int nTracker = 0; nTracker < m_oTrackers.GetCount(); ++nTracker )
+	for ( int nTracker = 0; nTracker < m_oTrackers.size(); ++nTracker )
 	{
 		// Get the next tracker in the list
 		CBTTracker& oTracker = m_oTrackers[ nTracker ];
@@ -1431,7 +1431,7 @@ DWORD CBTInfo::GetTrackerFailures() const
 	if ( ! HasTracker() )
 		return 0;
 
-	ASSERT( m_nTrackerIndex >= 0 && m_nTrackerIndex < m_oTrackers.GetCount() );
+	ASSERT( m_nTrackerIndex >= 0 && m_nTrackerIndex < m_oTrackers.size() );
 
 	// Return the # of failures
 	return m_oTrackers[ m_nTrackerIndex ].m_nFailures;
@@ -1439,7 +1439,7 @@ DWORD CBTInfo::GetTrackerFailures() const
 
 CString CBTInfo::GetTrackerAddress(int nTrackerIndex) const
 {
-	if ( m_oTrackers.IsEmpty() )
+	if ( m_oTrackers.empty() )
 		return CString();
 
 	if ( nTrackerIndex == -1 )
@@ -1448,14 +1448,14 @@ CString CBTInfo::GetTrackerAddress(int nTrackerIndex) const
 	if ( nTrackerIndex == -1 )
 		return CString();
 
-	ASSERT( nTrackerIndex >= 0 && nTrackerIndex < m_oTrackers.GetCount() );
+	ASSERT( nTrackerIndex >= 0 && nTrackerIndex < m_oTrackers.size() );
 
 	return m_oTrackers[ nTrackerIndex ].m_sAddress;
 }
 
 TRISTATE CBTInfo::GetTrackerStatus(int nTrackerIndex) const
 {
-	if ( m_oTrackers.IsEmpty() )
+	if ( m_oTrackers.empty() )
 		return TRI_UNKNOWN;
 
 	if ( nTrackerIndex == -1 )
@@ -1464,7 +1464,7 @@ TRISTATE CBTInfo::GetTrackerStatus(int nTrackerIndex) const
 	if ( nTrackerIndex == -1 )
 		return TRI_UNKNOWN;
 
-	ASSERT( nTrackerIndex >= 0 && nTrackerIndex < m_oTrackers.GetCount() );
+	ASSERT( nTrackerIndex >= 0 && nTrackerIndex < m_oTrackers.size() );
 
 	if ( ! m_oTrackers[ nTrackerIndex ].m_tNextTry &&
 		 ! m_oTrackers[ nTrackerIndex ].m_tLastSuccess )
@@ -1478,7 +1478,7 @@ TRISTATE CBTInfo::GetTrackerStatus(int nTrackerIndex) const
 
 int CBTInfo::GetTrackerTier(int nTrackerIndex) const
 {
-	if ( m_oTrackers.IsEmpty() )
+	if ( m_oTrackers.empty() )
 		return 0;
 
 	if ( nTrackerIndex == -1 )
@@ -1487,7 +1487,7 @@ int CBTInfo::GetTrackerTier(int nTrackerIndex) const
 	if ( nTrackerIndex == -1 )
 		return 0;
 
-	ASSERT( nTrackerIndex >= 0 && nTrackerIndex < m_oTrackers.GetCount() );
+	ASSERT( nTrackerIndex >= 0 && nTrackerIndex < m_oTrackers.size() );
 
 	return m_oTrackers[ nTrackerIndex ].m_nTier;
 }
@@ -1497,7 +1497,7 @@ DWORD CBTInfo::GetTrackerNextTry() const
 	if ( ! HasTracker() )
 		return (DWORD)-1;
 
-	ASSERT( m_nTrackerIndex >= 0 && m_nTrackerIndex < m_oTrackers.GetCount() );
+	ASSERT( m_nTrackerIndex >= 0 && m_nTrackerIndex < m_oTrackers.size() );
 
 	return m_oTrackers[ m_nTrackerIndex ].m_tNextTry;
 }
@@ -1507,7 +1507,7 @@ void CBTInfo::OnTrackerFailure()
 	if ( ! HasTracker() )
 		return;
 
-	ASSERT( m_nTrackerIndex >= 0 && m_nTrackerIndex < m_oTrackers.GetCount() );
+	ASSERT( m_nTrackerIndex >= 0 && m_nTrackerIndex < m_oTrackers.size() );
 
 	m_oTrackers[ m_nTrackerIndex ].m_nFailures++;
 }
@@ -1525,7 +1525,7 @@ void CBTInfo::SetNode(const CString& sNode)
 void CBTInfo::SetTrackerMode(int nTrackerMode)
 {
 	// Check it's valid
-	INT_PTR nCount = m_oTrackers.GetCount();
+	INT_PTR nCount = m_oTrackers.size();
 	if ( ( nTrackerMode == CBTInfo::tMultiFound		&& nCount > 1 ) ||
 		 ( nTrackerMode == CBTInfo::tMultiFinding	&& nCount > 1 ) ||
 		 ( nTrackerMode == CBTInfo::tSingle			&& nCount > 0 ) ||
@@ -1542,26 +1542,27 @@ void CBTInfo::SetTrackerMode(int nTrackerMode)
 
 int CBTInfo::AddTracker(const CBTTracker& oTracker)
 {
-	for ( int i = 0; i < (int)m_oTrackers.GetCount(); ++i )
+	for ( int i = 0; i < (int)m_oTrackers.size(); ++i )
 		if ( m_oTrackers[ i ] == oTracker )
 			// Already have
 			return i;
 
-	return (int)m_oTrackers.Add( oTracker );
+	m_oTrackers.push_back( oTracker );
+	return (int)m_oTrackers.size() - 1;
 }
 
 void CBTInfo::RemoveAllTrackers()
 {
 	m_nTrackerIndex = -1;
 	m_nTrackerMode = CBTInfo::tNull;
-	m_oTrackers.RemoveAll();
+	m_oTrackers.clear();
 }
 
 CString CBTInfo::GetTrackerHash() const
 {
 	// Get concatenated tracker URLs list sorted in alphabetical order
 	string_set oAddr;
-	int nCount = (int)m_oTrackers.GetCount();
+	int nCount = (int)m_oTrackers.size();
 	for ( int i = 0; i < nCount; ++i )
 		oAddr.insert( m_oTrackers[ i ].m_sAddress );
 	CStringA sAddress;
