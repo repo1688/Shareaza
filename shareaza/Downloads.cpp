@@ -825,7 +825,10 @@ bool CDownloads::AllowMoreTransfers(IN_ADDR* pAddress, bool bFirstAttempt) const
 		nLimit = Settings.Downloads.MaxTransfers;
 	}
 	else
-		m_pHostLimits.Lookup( pAddress->S_un.S_addr, nLimit );
+	{
+		auto it = m_pHostLimits.find( pAddress->S_un.S_addr );
+		if ( it != m_pHostLimits.end() ) nLimit = it->second;
+	}
 
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
@@ -842,7 +845,7 @@ bool CDownloads::AllowMoreTransfers(IN_ADDR* pAddress, bool bFirstAttempt) const
 
 void CDownloads::SetPerHostLimit(IN_ADDR* pAddress, DWORD nLimit)
 {
-	m_pHostLimits.SetAt( pAddress->S_un.S_addr, nLimit );
+	m_pHostLimits[ pAddress->S_un.S_addr ] = nLimit;
 }
 
 //////////////////////////////////////////////////////////////////////

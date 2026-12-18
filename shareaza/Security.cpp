@@ -222,14 +222,12 @@ void CSecurity::Clear()
 {
 	CQuickLock oLock( m_pSection );
 
-	for ( POSITION pos = m_Complains.GetStartPosition() ; pos ; )
+	// Phase 3: CMap POSITION 遍历 → unordered_map iterator
+	for ( auto& [key, pComplain] : m_Complains )
 	{
-		DWORD pAddress;
-		CComplain* pComplain;
-		m_Complains.GetNextAssoc( pos, pAddress, pComplain );
 		delete pComplain;
 	}
-	m_Complains.RemoveAll();
+	m_Complains.clear();
 
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
@@ -498,8 +496,10 @@ bool CSecurity::Complain(const IN_ADDR* pAddress, int nBanLength, int nExpire, i
 	DWORD nNow = static_cast< DWORD >( time( NULL ) );
 
 	CComplain* pComplain = NULL;
-	if ( m_Complains.Lookup( pAddress->s_addr, pComplain ) )
+	auto itC = m_Complains.find( pAddress->s_addr );
+	if ( itC != m_Complains.end() )
 	{
+		pComplain = itC->second;
 		if ( pComplain->m_nExpire < nNow )
 		{
 			pComplain->m_nScore = 1;
@@ -509,7 +509,7 @@ bool CSecurity::Complain(const IN_ADDR* pAddress, int nBanLength, int nExpire, i
 			pComplain->m_nScore ++;
 			if ( pComplain->m_nScore > nCount )
 			{
-				m_Complains.RemoveKey( pAddress->s_addr );
+				m_Complains.erase( pAddress->s_addr );
 				delete pComplain;
 				Ban( pAddress, nBanLength );
 				return true;
@@ -520,7 +520,7 @@ bool CSecurity::Complain(const IN_ADDR* pAddress, int nBanLength, int nExpire, i
 	{
 		pComplain = new CComplain;
 		pComplain->m_nScore = 1;
-		m_Complains.SetAt( pAddress->s_addr, pComplain );
+		m_Complains[ pAddress->s_addr ] = pComplain;
 	}
 	pComplain->m_nExpire = nNow + nExpire;
 	return false;
@@ -784,15 +784,21 @@ void CSecurity::Expire()
 
 	DWORD nNow = static_cast< DWORD >( time( NULL ) );
 
-	for ( POSITION pos = m_Complains.GetStartPosition() ; pos ; )
+	// Phase 3: CMap POSITION 遍历 → unordered_map iterator
+	// 注意：遍历中 erase 会使当前 iterator 失效，必须手动保存 next
+	for ( auto it = m_Complains.begin() ; it != m_Complains.end() ; )
 	{
-		DWORD pAddress;
-		CComplain* pComplain;
-		m_Complains.GetNextAssoc( pos, pAddress, pComplain );
+		auto pComplain = it->second;
 		if ( pComplain->m_nExpire < nNow )
 		{
-			m_Complains.RemoveKey( pAddress );
+			auto itNext = std::next( it );
+			m_Complains.erase( it );
 			delete pComplain;
+			it = itNext;
+		}
+		else
+		{
+			++it;
 		}
 	}
 

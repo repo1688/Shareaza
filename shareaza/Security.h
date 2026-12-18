@@ -33,7 +33,8 @@ protected:
 		DWORD	m_nExpire;
 		BYTE	m_nScore;
 	} CComplain;
-	typedef CMap< DWORD, DWORD, CComplain*, CComplain* > CComplainMap;
+	// Phase 3: CMap<DWORD,DWORD,CComplain*,CComplain*> → std::unordered_map
+	typedef std::unordered_map< DWORD, CComplain* > CComplainMap;
 
 	CList< CSecureRule* >		m_pRules;
 	CComplainMap				m_Complains;

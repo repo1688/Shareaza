@@ -44,7 +44,8 @@ public:
 
 private:
 	CList< CDownload* >	m_pList;
-	CMap< ULONG, ULONG, DWORD, DWORD > m_pHostLimits;
+	// Phase 3: CMap<ULONG,ULONG,DWORD,DWORD> → std::unordered_map
+	std::unordered_map< ULONG, DWORD > m_pHostLimits;
 	int				m_nRunCookie;
 	DWORD			m_tBandwidthLastCalc;		// The last time the bandwidth was calculated
 	DWORD			m_nLimitGeneric;
