@@ -39,9 +39,9 @@ CUploadQueue::CUploadQueue() :
 
 CUploadQueue::~CUploadQueue()
 {
-	for ( POSITION pos = m_pActive.GetHeadPosition() ; pos ; )
+	for ( auto it = m_pActive.begin() ; it != m_pActive.end() ; ++it )
 	{
-		CUploadTransfer* pUpload = m_pActive.GetNext( pos );
+		CUploadTransfer* pUpload = *it;
 		pUpload->m_pQueue = NULL;
 	}
 
@@ -184,10 +184,10 @@ BOOL CUploadQueue::Dequeue(CUploadTransfer* pUpload)
 	ASSERT( pUpload != NULL );
 	ASSERT( pUpload->m_pQueue == this );
 
-	if ( POSITION pos = m_pActive.Find( pUpload ) )
+	if ( auto it = std::find( m_pActive.begin(), m_pActive.end(), pUpload ) ; it != m_pActive.end() )
 	{
 		pUpload->m_pQueue = NULL;
-		m_pActive.RemoveAt( pos );
+		m_pActive.erase( it );
 		RescaleBandwidth();
 		return TRUE;
 	}
@@ -213,7 +213,7 @@ int CUploadQueue::GetPosition(CUploadTransfer* pUpload, BOOL bStart)
 	ASSERT( pUpload != NULL );
 	ASSERT( pUpload->m_pQueue == this );
 
-	if ( m_pActive.Find( pUpload ) ) return 0;
+	if ( std::find( m_pActive.begin(), m_pActive.end(), pUpload ) != m_pActive.end() ) return 0;
 
 	for ( DWORD nPosition = 0 ; nPosition < GetQueuedCount() ; nPosition++ )
 	{
@@ -237,9 +237,9 @@ BOOL CUploadQueue::StealPosition(CUploadTransfer* pTarget, CUploadTransfer* pSou
 	ASSERT( pTarget->m_pQueue == NULL );
 	ASSERT( pSource->m_pQueue == this );
 
-	if ( POSITION pos = m_pActive.Find( pSource ) )
+	if ( auto it = std::find( m_pActive.begin(), m_pActive.end(), pSource ) ; it != m_pActive.end() )
 	{
-		m_pActive.SetAt( pos, pTarget );
+		*it = pTarget;
 		pTarget->m_pQueue = this;
 		pSource->m_pQueue = NULL;
 		pTarget->m_nBandwidth = pSource->m_nBandwidth;
@@ -267,7 +267,7 @@ BOOL CUploadQueue::Start(CUploadTransfer* pUpload, BOOL bPeek)
 {
 	ASSERT( pUpload != NULL );
 	ASSERT( pUpload->m_pQueue == this );
-	ASSERT( m_pActive.Find( pUpload ) == NULL );
+	ASSERT( std::find( m_pActive.begin(), m_pActive.end(), pUpload ) == m_pActive.end() );
 
 	DWORD nTransfers = GetTransferCount();
 	if ( nTransfers >= m_nMaxTransfers ) return FALSE;
@@ -300,7 +300,7 @@ void CUploadQueue::StartImpl(CUploadTransfer* pUpload)
 	ASSERT( pUpload != NULL );
 	ASSERT( pUpload->m_pQueue == this );
 	Dequeue( pUpload );
-	m_pActive.AddTail( pUpload );
+	m_pActive.push_back( pUpload );
 	pUpload->m_pQueue = this;
 	if ( pUpload->m_nProtocol == PROTOCOL_ED2K )
 	{
@@ -353,9 +353,9 @@ DWORD CUploadQueue::GetAvailableBandwidth() const
 	DWORD nTotal = GetBandwidthLimit();
 	DWORD nUsed = 0;
 
-	for ( POSITION pos = m_pActive.GetHeadPosition() ; pos ; )
+	for ( auto it = m_pActive.begin() ; it != m_pActive.end() ; ++it )
 	{
-		CUploadTransfer* pActive = m_pActive.GetNext( pos );
+		CUploadTransfer* pActive = *it;
 		// If newly queued host is set as "Next", don't count allocated bandwidth
 		// Max speed in such case is zero.
 		nUsed += pActive->GetMaxSpeed();
@@ -389,9 +389,9 @@ void CUploadQueue::SpreadBandwidth()
 		return;
 
 	const DWORD nLimit = GetBandwidthLimit() / nCount;
-	for ( POSITION pos = m_pActive.GetHeadPosition() ; pos ; )
+	for ( auto it = m_pActive.begin() ; it != m_pActive.end() ; ++it )
 	{
-		CUploadTransfer* pActive = m_pActive.GetNext( pos );
+		CUploadTransfer* pActive = *it;
 		pActive->SetSpeedLimit( nLimit );
 	}
 }
@@ -414,9 +414,9 @@ void CUploadQueue::RescaleBandwidth()
 		return;
 
 	DWORD nAllocated = 0;
-	for ( POSITION pos = m_pActive.GetHeadPosition() ; pos ; )
+	for ( auto it = m_pActive.begin() ; it != m_pActive.end() ; ++it )
 	{
-		CUploadTransfer* pActive = m_pActive.GetNext( pos );
+		CUploadTransfer* pActive = *it;
 		// If newly queued host is set as "Next", don't count allocated bandwidth
 		// Max speed in such case is zero.
 		nAllocated += pActive->GetMaxSpeed();
@@ -429,9 +429,9 @@ void CUploadQueue::RescaleBandwidth()
 	}
 
 	const double nScale = (double)nTotal / nAllocated;
-	for ( POSITION pos = m_pActive.GetHeadPosition() ; pos ; )
+	for ( auto it = m_pActive.begin() ; it != m_pActive.end() ; ++it )
 	{
-		CUploadTransfer* pActive = m_pActive.GetNext( pos );
+		CUploadTransfer* pActive = *it;
 		pActive->SetSpeedLimit( (DWORD)( nScale * pActive->GetMaxSpeed() ) );
 	}
 }

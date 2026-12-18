@@ -12,7 +12,8 @@ public:
 
 // Attributes
 protected:
-	CList< CUploadTransfer* >	m_pActive;
+	// Phase 4: CList → std::vector（纯 AddTail + Find/RemoveAt，无 AddHead/Insert）
+	std::vector< CUploadTransfer* >	m_pActive;
 	// Phase 3: vector 替代原 MFC 动态数组（只用顺序访问 + push_back/erase）
 	std::vector< CUploadTransfer* >	m_pQueued;
 public:
@@ -65,23 +66,42 @@ protected:
 public:
 	inline DWORD GetTransferCount(BOOL bMax = FALSE) const
 	{
-		const DWORD nActive = (DWORD)m_pActive.GetCount();
+		// Phase 4: GetCount() → size()
+		const DWORD nActive = (DWORD)m_pActive.size();
 		return bMax ? max( nActive, m_nMinTransfers ) : nActive;
 	}
 
 	inline DWORD GetActiveCount() const
 	{
-		return (DWORD)m_pActive.GetCount();
+		// Phase 4: GetCount() → size()
+		return (DWORD)m_pActive.size();
 	}
 
 	inline POSITION GetActiveIterator() const
 	{
-		return m_pActive.GetHeadPosition();
+		// Phase 4: CList POSITION → heap-allocated vector iterator
+		auto pIt = new decltype(m_pActive)::const_iterator( m_pActive.begin() );
+		return (POSITION)pIt;
 	}
 
 	inline CUploadTransfer* GetNextActive(POSITION& nPos) const
 	{
-		return m_pActive.GetNext( nPos );
+		// Phase 4: CList GetNext → iterator 解引用 + 推进
+		auto pIt = (decltype(m_pActive)::const_iterator*)nPos;
+		if ( *pIt != m_pActive.end() )
+		{
+			CUploadTransfer* p = *(*pIt);
+			++(*pIt);
+			if ( *pIt == m_pActive.end() )
+			{
+				delete pIt;
+				nPos = NULL;
+			}
+			return p;
+		}
+		delete pIt;
+		nPos = NULL;
+		return NULL;
 	}
 
 	inline CUploadTransfer* GetQueuedAt(INT_PTR nPos) const
@@ -101,7 +121,8 @@ public:
 
 	inline bool IsActive(const CUploadTransfer* pUpload) const
 	{
-		return m_pActive.Find( (CUploadTransfer*)pUpload ) != NULL;
+		// Phase 4: Find → std::find
+		return std::find( m_pActive.begin(), m_pActive.end(), (CUploadTransfer*)pUpload ) != m_pActive.end();
 	}
 
 	inline DWORD GetMeasuredSpeed() const
