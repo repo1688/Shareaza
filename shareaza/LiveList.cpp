@@ -10,7 +10,7 @@
 CLiveList::CLiveList(int nColumns, UINT nHash) :
 	m_nColumns ( nColumns )
 {
-	m_pItems.InitHashTable( GetBestHashTableSize( nHash ) );
+	m_pItems.reserve( GetBestHashTableSize( nHash ) );
 }
 
 CLiveList::~CLiveList()
@@ -27,16 +27,13 @@ void CLiveList::Clear()
 
 	CQuickLock oLock( m_pSection );
 
-	for ( POSITION pos = m_pItems.GetStartPosition() ; pos ; )
+	// Phase 3: CMap POSITION 遍历 → range-for
+	for ( auto& [key, pItem] : m_pItems )
 	{
-		CLiveItem* pItem;
-		DWORD_PTR nParam;
-
-		m_pItems.GetNextAssoc( pos, nParam, pItem );
 		ASSERT_VALID( pItem );
 		delete pItem;
 	}
-	m_pItems.RemoveAll();
+	m_pItems.clear();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -48,7 +45,7 @@ CLiveItem* CLiveList::Add(DWORD_PTR nParam)
 
 	CLiveItem* pItem = new CLiveItem( m_nColumns, nParam );
 	ASSERT_VALID( pItem );
-	m_pItems.SetAt( nParam, pItem );
+	m_pItems[ nParam ] = pItem;
 	return pItem;
 }
 
@@ -77,13 +74,15 @@ void CLiveList::Apply(CListCtrl* pCtrl, BOOL bSort)
 		DWORD nParam		= (DWORD)pCtrl->GetItemData( nItem );
 		CLiveItem* pItem;
 
-		if ( m_pItems.Lookup( nParam, pItem ) )
+		auto itI = m_pItems.find( nParam );
+		if ( itI != m_pItems.end() )
 		{
+			CLiveItem* pItem = itI->second;
 			ASSERT_VALID( pItem );
 			if ( pItem->Update( pCtrl, nItem, m_nColumns ) ) bModified = TRUE;
 
+			m_pItems.erase( itI );
 			delete pItem;
-			m_pItems.RemoveKey( nParam );
 		}
 		else
 		{
@@ -94,12 +93,9 @@ void CLiveList::Apply(CListCtrl* pCtrl, BOOL bSort)
 
 	int nCount = pCtrl->GetItemCount();
 
-	for ( POSITION pos = m_pItems.GetStartPosition() ; pos ; )
+	// Phase 3: CMap POSITION 遍历 → range-for
+	for ( auto& [key, pItem] : m_pItems )
 	{
-		CLiveItem* pItem;
-		DWORD_PTR nParam;
-
-		m_pItems.GetNextAssoc( pos, nParam, pItem );
 		ASSERT_VALID( pItem );
 		pItem->Add( pCtrl, nCount++, m_nColumns );
 		bModified = TRUE;
@@ -107,7 +103,7 @@ void CLiveList::Apply(CListCtrl* pCtrl, BOOL bSort)
 		delete pItem;
 	}
 
-	m_pItems.RemoveAll();
+	m_pItems.clear();
 
 	if ( bModified && bSort ) Sort( pCtrl, -1 );
 

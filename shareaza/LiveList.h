@@ -66,7 +66,8 @@ public:
 	void AssertValid() const
 	{
 		ASSERT( m_nColumns > 0 && m_nColumns < 100 );
-		ASSERT_VALID( &m_pItems );
+		// Phase 3: ASSERT_VALID(&m_pItems) — unordered_map 没有 AssertValid，改为简单 size 检查
+		ASSERT( m_pItems.size() < 1000000 );
 		ASSERT_VALID( &m_pSection );
 	}
 #endif
@@ -87,7 +88,8 @@ public:
 	static CImageList*	CreateDragImage(CListCtrl* pList, const CPoint& ptMouse);
 
 protected:
-	typedef CMap< DWORD_PTR, const DWORD_PTR&, CLiveItem*, CLiveItem*& > CLiveItemMap;
+	// Phase 3: CMap<DWORD_PTR,DWORD_PTR&,CLiveItem*,CLiveItem*&> → std::unordered_map
+	typedef std::unordered_map< DWORD_PTR, CLiveItem* > CLiveItemMap;
 
 	int					m_nColumns;
 	CLiveItemMap		m_pItems;

@@ -38,9 +38,17 @@ private:
 		}
 	};
 
-	typedef CMap< IN_ADDR, const IN_ADDR&, CNeighbour*, CNeighbour*& > CAMap;
+	// Phase 3: CMap → STL
+	// CAMap (IN_ADDR) 用 std::map + IN_ADDR 比较器（与 CA6Map 风格一致）
+	struct in_addr_compare {
+		inline bool operator()(const IN_ADDR& _Left, const IN_ADDR& _Right) const throw()
+		{
+			return ( memcmp( &_Left, &_Right, sizeof( IN_ADDR ) ) > 0 );
+		}
+	};
+	typedef std::map< IN_ADDR, CNeighbour*, in_addr_compare > CAMap;
 	typedef std::map< IN6_ADDR, CNeighbour*, ipv6_compare > CA6Map;
-	typedef CMap< DWORD_PTR, const DWORD_PTR&, CNeighbour*, CNeighbour*& > CNMap;
+	typedef std::unordered_map< DWORD_PTR, CNeighbour* > CNMap;
 
 	CAMap	m_pNeighbours;	// The list of remote computers we are connected to
 	CA6Map	m_pNeighboursIPv6;// The list of remote computers we are connected to

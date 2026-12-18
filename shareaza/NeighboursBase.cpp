@@ -12,34 +12,52 @@
 CNeighboursBase::CNeighboursBase()
 	: m_nRunCookie    ( 5 ) // Start the run cookie as 5, OnRun will make it 6, 7, 8 and so on
 {
-	m_pNeighbours.InitHashTable( GetBestHashTableSize( 300 ) );
-	m_pIndex.InitHashTable( GetBestHashTableSize( 300 ) );
+	// Phase 3: CMap → STL
+	// CAMap 是 std::map，没有 reserve/InitHashTable（有序容器不需要桶预分配）
+	// CNMap 是 unordered_map，用 reserve 替代 InitHashTable
+	m_pIndex.reserve( GetBestHashTableSize( 300 ) );
 }
 
 CNeighboursBase::~CNeighboursBase()
 {
-	ASSERT( m_pNeighbours.IsEmpty() );
-	ASSERT( m_pIndex.IsEmpty() );
+	ASSERT( m_pNeighbours.empty() );
+	ASSERT( m_pIndex.empty() );
 }
 
 //////////////////////////////////////////////////////////////////////
 // CNeighboursBase list access
+// Phase 3: POSITION → heap-allocated CNMap::const_iterator
+// POSITION 本质是 void*，存 iterator 对象指针
+// GetIterator new iterator，GetNext 在 end 时 delete
+// 注意: GetIterator 是 const 方法，所以用 const_iterator
 
 POSITION CNeighboursBase::GetIterator() const
 {
 	ASSUME_LOCK( Network.m_pSection );
 
-	return m_pIndex.GetStartPosition();
+	auto pIt = new CNMap::const_iterator( m_pIndex.begin() );
+	return (POSITION)pIt;
 }
 
 CNeighbour* CNeighboursBase::GetNext(POSITION& pos) const
 {
 	ASSUME_LOCK( Network.m_pSection );
 
-	DWORD_PTR nKey = 0;
-	CNeighbour* pNeighbour = NULL;
-	m_pIndex.GetNextAssoc( pos, nKey, pNeighbour );
-	return pNeighbour;
+	auto pIt = (CNMap::const_iterator*)pos;
+	if ( *pIt != m_pIndex.end() )
+	{
+		CNeighbour* pNeighbour = (*pIt)->second;
+		++(*pIt);
+		if ( *pIt == m_pIndex.end() )
+		{
+			delete pIt;
+			pos = NULL;
+		}
+		return pNeighbour;
+	}
+	delete pIt;
+	pos = NULL;
+	return NULL;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -49,9 +67,9 @@ CNeighbour* CNeighboursBase::Get(DWORD_PTR nUnique) const
 {
 	ASSUME_LOCK( Network.m_pSection );
 
-	CNeighbour* pNeighbour;
-	if ( m_pIndex.Lookup( nUnique, pNeighbour ) )
-		return pNeighbour;
+	auto it = m_pIndex.find( nUnique );
+	if ( it != m_pIndex.end() )
+		return it->second;
 
 	return NULL;
 }
@@ -60,9 +78,9 @@ CNeighbour* CNeighboursBase::Get(const IN_ADDR& pAddress) const
 {
 	ASSUME_LOCK( Network.m_pSection );
 
-	CNeighbour* pNeighbour;
-	if ( m_pNeighbours.Lookup( pAddress, pNeighbour ) )
-		return pNeighbour;
+	auto it = m_pNeighbours.find( pAddress );
+	if ( it != m_pNeighbours.end() )
+		return it->second;
 
 	return NULL;
 }
@@ -256,12 +274,12 @@ void CNeighboursBase::Add(CNeighbour* pNeighbour)
 		ASSERT( pNeighbour->m_pHost.sin_addr.s_addr != INADDR_ANY );
 		ASSERT( pNeighbour->m_pHost.sin_addr.s_addr != INADDR_NONE );
 		ASSERT( Get( pNeighbour->m_pHost.sin_addr ) == NULL );
-		m_pNeighbours.SetAt( pNeighbour->m_pHost.sin_addr, pNeighbour );
+		m_pNeighbours[ pNeighbour->m_pHost.sin_addr ] = pNeighbour;
 	}
 
 	ASSERT( Get( (DWORD_PTR)pNeighbour ) == NULL );
 
-	m_pIndex.SetAt( (DWORD_PTR)pNeighbour, pNeighbour );
+	m_pIndex[ (DWORD_PTR)pNeighbour ] = pNeighbour;
 }
 
 // Takes a pointer to a neighbour object
@@ -274,28 +292,25 @@ void CNeighboursBase::Remove(CNeighbour* pNeighbour)
 	Network.QueryRoute->Remove( pNeighbour );
 	Network.NodeRoute->Remove( pNeighbour );
 
-	// Remove the neighbour object from the map
-	for ( POSITION pos = m_pNeighbours.GetStartPosition(); pos; )
+	// Phase 3: CMap POSITION 遍历 → std::map iterator（找到即 break）
+	for ( auto it = m_pNeighbours.begin(); it != m_pNeighbours.end(); ++it )
 	{
-		CNeighbour* pCurNeighbour = NULL;
-		IN_ADDR nCurAddress = {};
-		m_pNeighbours.GetNextAssoc( pos, nCurAddress, pCurNeighbour );
-		if ( pNeighbour == pCurNeighbour )
+		if ( it->second == pNeighbour )
 		{
-			VERIFY( m_pNeighbours.RemoveKey( nCurAddress ) );
+			m_pNeighbours.erase( it );
 			break;
 		}
 	}
 
-	for ( CA6Map::iterator pos = m_pNeighboursIPv6.begin(); pos != m_pNeighboursIPv6.end(); )
+	for ( auto it = m_pNeighboursIPv6.begin(); it != m_pNeighboursIPv6.end(); )
 	{
-		if ( pos->second == pNeighbour )
+		if ( it->second == pNeighbour )
 		{
-			pos = m_pNeighboursIPv6.erase( pos );
+			it = m_pNeighboursIPv6.erase( it );
 			break;
 		}
 		else
-			pos++;
+			++it;
 	}
-	VERIFY( m_pIndex.RemoveKey( (DWORD_PTR)pNeighbour ) );
+	VERIFY( m_pIndex.erase( (DWORD_PTR)pNeighbour ) == 1 );
 }
