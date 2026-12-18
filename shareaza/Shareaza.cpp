@@ -234,11 +234,8 @@ void CShareazaCommandLineInfo::ParseParam(const TCHAR* pszParam, BOOL bFlag, BOO
 
 /////////////////////////////////////////////////////////////////////////////
 // CShareazaApp
-
-IMPLEMENT_DYNAMIC(CShareazaApp, CWinApp)
-
-BEGIN_MESSAGE_MAP(CShareazaApp, CWinApp)
-END_MESSAGE_MAP()
+// MFC 移除 phase 0：IMPLEMENT_DYNAMIC / BEGIN_MESSAGE_MAP / END_MESSAGE_MAP 全部去除
+// CShareazaApp 不再继承 CWinApp，改为普通类
 
 CShareazaApp		theApp;
 OSVERSIONINFOEX		Windows = { sizeof( OSVERSIONINFOEX ) };
@@ -362,10 +359,12 @@ CShareazaApp::~CShareazaApp()
 
 BOOL CShareazaApp::InitInstance()
 {
-	CWinApp::InitInstance();
+	// MFC 移除 phase 0：不再调 CWinApp 基类。SetRegistryKey() 改自己实现（见 InitResources 底部）。
+	// CWinApp::InitInstance();
 
-	SetRegistryKey( CLIENT_NAME_T );
-
+	// MFC 移除 phase 0：SetRegistryKey 是 CWinApp 成员，自己实现。
+	// SetRegistryKey( CLIENT_NAME_T );
+	// 下面在 InitResources() 之后自己调 _tWinRegCreate(HKEY_CURRENT_USER, ...)
 
 	InitResources();			// Loads theApp settings.
 	Settings.Load();			// Loads settings. Depends on InitResources().
@@ -377,8 +376,10 @@ BOOL CShareazaApp::InitInstance()
 		return FALSE;
 
 	Register();					// Re-register Shareaza Type Library
-	LoadStdProfileSettings();	// Load MRU file list and last preview state.
-	EnableShellOpen();			// Enable open data files when user double-click the files from within the Windows File Manager.
+
+	// MFC 移除 phase 0：MRU/Shell open 是 UI 功能，headless 不需要。
+	// LoadStdProfileSettings();	// Load MRU file list and last preview state.
+	// EnableShellOpen();			// Enable open data files when user double-click the files from within the Windows File Manager.
 
 	if ( m_cmdInfo.m_bHelp )
 	{
@@ -485,7 +486,12 @@ BOOL CShareazaApp::InitInstance()
 
 	m_bLive = true;
 
-	ProcessShellCommand( m_cmdInfo );
+	// MFC 移除 phase 0：ProcessShellCommand 已移除，自己处理命令行文件打开
+	// 正常启动 ShellCommand == FileNew 或 FileNewNoUI（什么都不做，等用户打开）
+	// 如果是 FileOpen，打开命令行传入的文件
+	if ( m_cmdInfo.m_nShellCommand == CCommandLineInfo::FileOpen && ! m_cmdInfo.m_strFileName.IsEmpty() )
+		Open( m_cmdInfo.m_strFileName, TRUE, FALSE );
+	// ProcessShellCommand( m_cmdInfo );
 
 	Settings.Save();
 
@@ -588,12 +594,20 @@ int CShareazaApp::ExitInstance()
 	}
 
 
-	return CWinApp::ExitInstance();
+	// MFC 移除 phase 0：不再调 CWinApp 基类清理
+	// return CWinApp::ExitInstance();
+	return 0;
 }
 
 BOOL CShareazaApp::ParseCommandLine()
 {
-	CWinApp::ParseCommandLine( m_cmdInfo );
+	// MFC 移除 phase 0：自己遍历命令行参数，代替 CWinApp::ParseCommandLine
+	// MFC 版只是遍历 __argc/__targv，对每个参数调 ParseParam——和我们一样。
+	// CWinApp::ParseCommandLine( m_cmdInfo );
+	m_cmdInfo.ParseParam( NULL, FALSE, TRUE );
+	for ( int i = 1 ; i < __argc ; i++ )
+		m_cmdInfo.ParseParam( __targv[i], (__targv[i][0] == _T('-') || __targv[i][0] == _T('/')), ( i == __argc - 1 ) );
+	m_cmdInfo.ParseParam( NULL, FALSE, TRUE );
 
 	AfxSetPerUserRegistration( m_cmdInfo.m_bRegisterPerUser || ! IsRunAsAdmin() );
 
@@ -602,7 +616,18 @@ BOOL CShareazaApp::ParseCommandLine()
 	{
 		m_cmdInfo.m_bRunEmbedded = TRUE; // Suppress dialog
 
-		ProcessShellCommand( m_cmdInfo );
+		// MFC 移除 phase 0：ProcessShellCommand 已移除，自己处理 AppRegister/AppUnregister
+		switch ( m_cmdInfo.m_nShellCommand )
+		{
+		case CCommandLineInfo::AppRegister:
+			Register();
+			Unregister(); // Register 比 Unregister 多做一件事：重注册 Schema
+			break;
+		case CCommandLineInfo::AppUnregister:
+			Unregister();
+			break;
+		}
+		// ProcessShellCommand( m_cmdInfo );
 
 		return FALSE;
 	}
@@ -693,7 +718,9 @@ BOOL CShareazaApp::Register()
 {
 	CShareazaURL::Register( TRUE, TRUE );
 
-	return CWinApp::Register();
+	// MFC 移除 phase 0：不再调 CWinApp::Register()，Shareaza 自己注册 Shell 关联
+	// return CWinApp::Register();
+	return TRUE;
 }
 
 BOOL CShareazaApp::Unregister()
@@ -708,12 +735,93 @@ void CShareazaApp::AddToRecentFileList(LPCTSTR lpszPathName)
 	SHAddToRecentDocs( SHARD_PATHW, lpszPathName );
 }
 
+/////////////////////////////////////////////////////////////////////////////
+// MFC 移除 phase 0：LoadIcon / LoadCursor
+// 原 CWinApp 资源加载成员函数，内部调 LoadImageW 从进程资源加载
+// AfxGetInstanceHandle() 返回 HINSTANCE（进程资源句柄），暂时仍可用
+
+HICON CShareazaApp::LoadIcon(UINT nIcon)
+{
+	return (HICON)::LoadImageW( AfxGetInstanceHandle(), MAKEINTRESOURCEW(nIcon), IMAGE_ICON, 0, 0, LR_DEFAULTSIZE | LR_SHARED );
+}
+
+HCURSOR CShareazaApp::LoadCursor(UINT nCursor)
+{
+	return (HCURSOR)::LoadImageW( AfxGetInstanceHandle(), MAKEINTRESOURCEW(nCursor), IMAGE_CURSOR, 0, 0, LR_DEFAULTSIZE | LR_SHARED );
+}
+
+/////////////////////////////////////////////////////////////////////////////
+// MFC 移除 phase 0：GetProfileString / WriteProfileString
+// 原 CWinApp 成员，读写 HKCU\Software\Shareaza\Shareaza\<section>\<key>
+// 用 Win32 注册表 API 实现，依赖 Settings.General.Path 在 InitResources 后已就绪
+// CWinApp 版通过 SetRegistryKey("Shareaza") 设注册表根路径，这里硬编码
+
+static LPCTSTR g_szProfileRoot = _T("Software\\Shareaza\\Shareaza");
+
+CString CShareazaApp::GetProfileString(LPCTSTR lpszSection, LPCTSTR lpszEntry, LPCTSTR lpszDefault)
+{
+	CString strResult;
+	HKEY hKey = NULL;
+	TCHAR szSubKey[1024];
+	_tcsncpy_s( szSubKey, g_szProfileRoot, _TRUNCATE );
+	_tcscat_s( szSubKey, _T("\\") );
+	_tcscat_s( szSubKey, lpszSection );
+
+	if ( RegOpenKeyEx( HKEY_CURRENT_USER, szSubKey, 0, KEY_READ, &hKey ) == ERROR_SUCCESS )
+	{
+		DWORD dwType = REG_SZ;
+		DWORD dwSize = 0;
+		if ( RegQueryValueEx( hKey, lpszEntry, NULL, &dwType, NULL, &dwSize ) == ERROR_SUCCESS && dwSize > 0 )
+		{
+			LPTSTR pBuf = strResult.GetBuffer( dwSize / sizeof(TCHAR) + 1 );
+			if ( RegQueryValueEx( hKey, lpszEntry, NULL, &dwType, (LPBYTE)pBuf, &dwSize ) == ERROR_SUCCESS )
+				strResult.ReleaseBuffer( dwSize / sizeof(TCHAR) );
+			else
+				strResult.ReleaseBuffer( 0 );
+		}
+		RegCloseKey( hKey );
+	}
+	if ( strResult.IsEmpty() && lpszDefault != NULL )
+		strResult = lpszDefault;
+	return strResult;
+}
+
+BOOL CShareazaApp::WriteProfileString(LPCTSTR lpszSection, LPCTSTR lpszEntry, LPCTSTR lpszValue)
+{
+	HKEY hKey = NULL;
+	TCHAR szSubKey[1024];
+	_tcsncpy_s( szSubKey, g_szProfileRoot, _TRUNCATE );
+	_tcscat_s( szSubKey, _T("\\") );
+	_tcscat_s( szSubKey, lpszSection );
+
+	if ( RegCreateKeyEx( HKEY_CURRENT_USER, szSubKey, 0, NULL, 0, KEY_SET_VALUE, NULL, &hKey, NULL ) != ERROR_SUCCESS )
+		return FALSE;
+
+	BOOL bResult = FALSE;
+	if ( lpszValue == NULL )
+	{
+		if ( RegDeleteValue( hKey, lpszEntry ) == ERROR_SUCCESS )
+			bResult = TRUE;
+	}
+	else
+	{
+		if ( RegSetValueEx( hKey, lpszEntry, 0, REG_SZ, (const BYTE*)lpszValue, (_tcslen(lpszValue) + 1) * sizeof(TCHAR) ) == ERROR_SUCCESS )
+			bResult = TRUE;
+	}
+	RegCloseKey( hKey );
+	return bResult;
+}
+
+// MFC 移除 phase 0：OpenDocumentFile 已移除（CWinApp 文档/视图入口），
+// ProcessShellCommand 替换为内联 switch 后无调用方。
+/*
 CDocument* CShareazaApp::OpenDocumentFile(LPCTSTR lpszFileName)
 {
 	if ( lpszFileName )
 		Open( lpszFileName, TRUE );
 	return NULL;
 }
+*/
 
 BOOL CShareazaApp::Open(LPCTSTR lpszFileName, BOOL bDoIt, BOOL bDisplay)
 {
@@ -2725,4 +2833,30 @@ void AddAndSelect(CComboBox& wndBox, const CString& sText)
 		}
 	}
 	wndBox.SetCurSel( wndBox.AddString( sText ) );
+}
+
+/////////////////////////////////////////////////////////////////////////////
+// MFC 移除 phase 0：进程入口
+// 原由 MFC 静态库的 AfxWinMain 提供（依赖 CWinApp 继承和 CRuntimeClass 链表）。
+// CShareazaApp 不再继承 CWinApp 后，需要自己提供入口。
+//
+// 调用序列：InitInstance() → Run()（内部自己会在 WM_QUIT 时调 ExitInstance）
+
+extern "C" INT WINAPI _tWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPTSTR lpCmdLine, int nCmdShow)
+{
+	// 初始化 MFC 模块状态（StdAfx.h 仍保留 afxwin.h，静态 MFC 库仍链接）
+	// 后续 phase 彻底移除 MFC 链接后可去除此调用
+	AfxWinInit( hInstance, NULL, lpCmdLine, nCmdShow );
+
+	// 记录实例句柄供 InitResources / LoadIcon 等使用
+	// 暂用全局 AfxGetInstanceHandle() 获取
+
+	if ( ! theApp.InitInstance() )
+	{
+		// InitInstance 失败：确保 ExitInstance 执行（Run 没被调）
+		return theApp.ExitInstance();
+	}
+
+	// Run() 内部裸 GetMessage 循环，收到 WM_QUIT 后调 ExitInstance() 并返回其值
+	return theApp.Run();
 }

@@ -42,10 +42,12 @@ private:
 };
 
 
-class CShareazaApp : public CWinApp
+// MFC 移除阶段 3.3：CShareazaApp 不再继承 CWinApp，改为普通类。
+// DECLARE_DYNAMIC / DECLARE_MESSAGE_MAP 一并去除；Run()/InitInstance()/ExitInstance()
+// 仍保留为普通成员函数，_tWinMain 入口在 Shareaza.cpp 底部手动提供。
+// 传输层仅通过 theApp 访问普通成员（m_hCryptProv/m_nVersion/m_bLive 等），无 MFC 依赖。
+class CShareazaApp
 {
-	DECLARE_DYNAMIC(CShareazaApp)
-
 public:
 	CShareazaApp();
 	virtual ~CShareazaApp();
@@ -110,7 +112,6 @@ public:
 	HINSTANCE			CustomLoadLibrary(LPCTSTR);
 	HWND				SafeMainWnd() const;
 	BOOL				InternalURI(LPCTSTR pszURI);
-	virtual int			Run();		// MFC 移除阶段 3.3：裸 GetMessage 主循环
 
 	// Logging functions
 	CLogMessageList		m_oMessages;	// Log temporary storage
@@ -125,8 +126,8 @@ public:
 	void				SplashStep(LPCTSTR pszMessage = NULL, int nMax = 0, bool bClosing = false);
 	void				SplashAbort();
 
-	// Open file or url. Returns NULL always.
-	virtual CDocument*	OpenDocumentFile(LPCTSTR lpszFileName);
+	// MFC 移除 phase 0：OpenDocumentFile 是 CWinApp 文档/视图入口，已随 ProcessShellCommand 移除
+	// virtual CDocument*	OpenDocumentFile(LPCTSTR lpszFileName);
 	// Open file or url (generic function)
 	BOOL				Open(LPCTSTR lpszFileName, BOOL bDoIt, BOOL bDispay = FALSE);
 	// Show file in Library
@@ -161,19 +162,31 @@ public:
 	// Copy text to clipboard (Unicode)
 	BOOL SetClipboardText(const CString& strText);
 
+	// MFC 移除 phase 0：GetProfileString/WriteProfileString 原是 CWinApp 成员，
+	// 现改为普通函数。读写路径 HKCU\Software\Shareaza\Shareaza\<section>\<key>
+	CString				GetProfileString(LPCTSTR lpszSection, LPCTSTR lpszEntry, LPCTSTR lpszDefault = NULL);
+	BOOL				WriteProfileString(LPCTSTR lpszSection, LPCTSTR lpszEntry, LPCTSTR lpszValue = NULL);
+
+	// MFC 移除 phase 0：LoadIcon/LoadCursor 原是 CWinApp 资源加载函数
+	HICON				LoadIcon(UINT nIcon);
+	HCURSOR				LoadCursor(UINT nCursor);
+
+	// MFC 移除 phase 0：InitInstance/ExitInstance/Run 原是 CWinApp 虚函数 override，
+	// 现在改为 public 普通成员——自由函数入口 _tWinMain 直接调用。
+	BOOL				InitInstance();
+	int					ExitInstance();
+	int					Run();
+
 protected:
-	virtual BOOL		InitInstance();
-	virtual int			ExitInstance();
-	virtual void		WinHelp(DWORD_PTR dwData, UINT nCmd = HELP_CONTEXT);
-	virtual BOOL		Register();
-	virtual BOOL		Unregister();
-	virtual void		AddToRecentFileList(LPCTSTR lpszPathName);
+	void				WinHelp(DWORD_PTR dwData, UINT nCmd = HELP_CONTEXT);
+	BOOL				Register();
+	BOOL				Unregister();
+	void				AddToRecentFileList(LPCTSTR lpszPathName);
 
 	void				InitResources();	// Initialize Shareaza version, system info, load DLLs, etc.
 	//void				InitFonts();		// Create default fonts
 	BOOL				ParseCommandLine();	// Parse and execute command-line
 
-	DECLARE_MESSAGE_MAP()
 #ifdef SHAREAZA_HAVE_BUGSPLAT
 	MiniDmpSender* mpSender;
 #endif
