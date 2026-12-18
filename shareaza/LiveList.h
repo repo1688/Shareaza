@@ -15,8 +15,12 @@ public:
 
 #ifdef _DEBUG
 	// Phase 1：非 virtual 空实现，取代原 CObject::AssertValid()
-	// 保留了 m_nImage / m_pColumn 的 Validate 检查
-	void AssertValid() const { m_nImage.AssertValid(); m_pColumn.AssertValid(); }
+	// Phase 3: m_nImage/m_pColumn 已从 CArray 替换为 std::vector，vector 无 AssertValid
+	void AssertValid() const
+	{
+		// 基础检查：vector 元素数量一致性（不依赖外部 m_nColumns，避免跨类耦合）
+		ASSERT( m_nImage.size() == m_pColumn.size() );
+	}
 #endif
 
 	void	Set(int nColumn, const CString& sText);
@@ -35,8 +39,9 @@ protected:
 	bool		m_bOld;			// Is item old? (marked to deletion)
 	UINT		m_nMaskOverlay;
 	UINT		m_nMaskState;
-	CArray< int >		m_nImage;		// Image for each column (-1 : no image, 0..N : image index)
-	CArray< CString >	m_pColumn;		// Text for each column
+	// Phase 3: CArray → std::vector（简单 size/resize/operator[] 语义）
+	std::vector< int >		m_nImage;		// Image for each column (-1 : no image, 0..N : image index)
+	std::vector< CString >	m_pColumn;		// Text for each column
 
 	friend class CLiveList;
 };

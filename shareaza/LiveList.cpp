@@ -127,8 +127,8 @@ CLiveItem::CLiveItem(int nColumns, DWORD_PTR nParam) :
 	m_nMaskState	( 0 ),
 	m_bOld			( false )
 {
-	m_nImage.SetSize( nColumns );
-	m_pColumn.SetSize( nColumns );
+	m_nImage.resize( nColumns );
+	m_pColumn.resize( nColumns );
 
 	for ( int i = 0; i < nColumns; ++i )
 		m_nImage[ i ] = -1;
@@ -144,7 +144,7 @@ CLiveItem::~CLiveItem()
 void CLiveItem::Set(int nColumn, const CString& sText)
 {
 	ASSERT_VALID( this );
-	ASSERT( nColumn >= 0 && nColumn < m_pColumn.GetSize() );
+	ASSERT( nColumn >= 0 && nColumn < (int)m_pColumn.size() );
 
 	if ( m_pColumn[ nColumn ] != sText )
 	{
@@ -157,7 +157,7 @@ void CLiveItem::Set(int nColumn, const CString& sText)
 void CLiveItem::SetImage(int nColumn, int nImage)
 {
 	ASSERT_VALID( this );
-	ASSERT( nColumn >= 0 && nColumn < m_nImage.GetSize() );
+	ASSERT( nColumn >= 0 && nColumn < (int)m_nImage.size() );
 
 	m_bModified = ( m_nImage[ nColumn ] != nImage );
 	m_nImage[ nColumn ] = nImage;
@@ -178,7 +178,7 @@ void CLiveItem::Format(int nColumn, LPCTSTR pszFormat, ...)
 {
 	ASSERT_VALID( this );
 	ASSERT( pszFormat );
-	ASSERT( nColumn >= 0 && nColumn < m_pColumn.GetSize() );
+	ASSERT( nColumn >= 0 && nColumn < (int)m_pColumn.size() );
 
 	TCHAR szBuffer[1024];
 	va_list pArgs;
