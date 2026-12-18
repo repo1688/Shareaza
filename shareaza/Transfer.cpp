@@ -100,14 +100,14 @@ void CTransfer::Close(UINT nError)
 
 void CTransfer::ClearHeaders()
 {
-	m_pHeaderName.RemoveAll();
-	m_pHeaderValue.RemoveAll();
+	m_pHeaderName.clear();
+	m_pHeaderValue.clear();
 }
 
 BOOL CTransfer::OnHeaderLine(CString& strHeader, CString& strValue)
 {
-	m_pHeaderName.Add( strHeader );
-	m_pHeaderValue.Add( strValue );
+	m_pHeaderName.push_back( strHeader );
+	m_pHeaderValue.push_back( strValue );
 
 	return CConnection::OnHeaderLine( strHeader, strValue );
 }

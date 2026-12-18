@@ -15,8 +15,9 @@ public:
 	CString				m_sRemoteNick;		// Remote user nick
 	DWORD				m_nRunCookie;
 	CList< CString >	m_pSourcesSent;
-	CArray< CString >	m_pHeaderName;
-	CArray< CString >	m_pHeaderValue;
+	// Phase 3: CArray<CString> → std::vector<CString>（无需 POSITION/Find 语义）
+	std::vector< CString >	m_pHeaderName;
+	std::vector< CString >	m_pHeaderValue;
 	int					m_nState;			// Common state code
 	DWORD				m_nBandwidth;		// Bandwidth allocated
 	QWORD				m_nOffset;			// Fragment offset

@@ -220,11 +220,11 @@ CString CRemote::GetKey(LPCTSTR pszName)
 
 BOOL CRemote::CheckCookie()
 {
-	for ( INT_PTR nHeader = 0 ; nHeader < m_pHeaderName.GetSize() ; nHeader ++ )
+	for ( INT_PTR nHeader = 0 ; nHeader < (INT_PTR)m_pHeaderName.size() ; nHeader ++ )
 	{
-		if ( m_pHeaderName.GetAt( nHeader ).CompareNoCase( _T("Cookie") ) == 0 )
+		if ( m_pHeaderName[ nHeader ].CompareNoCase( _T("Cookie") ) == 0 )
 		{
-			if ( LPCTSTR szPos = _tcsistr( m_pHeaderValue.GetAt( nHeader ), _T("shareazaremote=") ) )
+			if ( LPCTSTR szPos = _tcsistr( m_pHeaderValue[ nHeader ], _T("shareazaremote=") ) )
 			{
 				int nCookie = 0;
 				_stscanf( szPos + 15, _T("%i"), &nCookie );
@@ -241,11 +241,11 @@ BOOL CRemote::CheckCookie()
 // and removes it from the cookie list.
 BOOL CRemote::RemoveCookie()
 {
-	for ( INT_PTR nHeader = 0 ; nHeader < m_pHeaderName.GetSize() ; nHeader ++ )
+	for ( INT_PTR nHeader = 0 ; nHeader < (INT_PTR)m_pHeaderName.size() ; nHeader ++ )
 	{
-		if ( m_pHeaderName.GetAt( nHeader ).CompareNoCase( _T("Cookie") ) == 0 )
+		if ( m_pHeaderName[ nHeader ].CompareNoCase( _T("Cookie") ) == 0 )
 		{
-			if ( LPCTSTR szPos = _tcsistr( m_pHeaderValue.GetAt( nHeader ), _T("shareazaremote=") ) )
+			if ( LPCTSTR szPos = _tcsistr( m_pHeaderValue[ nHeader ], _T("shareazaremote=") ) )
 			{
 				int nCookie = 0;
 				_stscanf( szPos + 15, _T("%i"), &nCookie );
