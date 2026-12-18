@@ -565,12 +565,9 @@ int CDownloadWithSources::AddSourceURLs(LPCTSTR pszURLs, BOOL bFailed, BOOL bPar
 	CMapStringToFILETIME oUrls;
 	SplitStringToURLs( pszURLs, oUrls );
 
-	for ( POSITION pos = oUrls.GetStartPosition(); pos; )
+	// Phase 3: CMap POSITION 遍历 → range-for
+	for ( auto& [strURL, tSeen] : oUrls )
 	{
-		CString strURL;
-		FILETIME tSeen = {};
-		oUrls.GetNextAssoc( pos, strURL, tSeen );
-
 		if ( AddSourceURL( strURL, ( tSeen.dwLowDateTime | tSeen.dwHighDateTime ) ? &tSeen : NULL, 0, bFailed, 0, bPartialSame ) )
 		{
 			if ( bFailed )

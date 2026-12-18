@@ -136,31 +136,44 @@ inline void CXMLElement::RemoveElement(CXMLElement* pElement)
 //////////////////////////////////////////////////////////////////////
 // CXMLElement attribute access
 
+// Phase 3: CMap → std::map, POSITION hack 用堆分配 const_iterator
 inline int CXMLElement::GetAttributeCount() const
 {
-	return (int)m_pAttributes.GetCount();
+	return (int)m_pAttributes.size();
 }
 
 inline POSITION CXMLElement::GetAttributeIterator() const
 {
-	return m_pAttributes.GetStartPosition();
+	auto pIt = new decltype(m_pAttributes)::const_iterator( m_pAttributes.begin() );
+	return (POSITION)pIt;
 }
 
 inline CXMLAttribute* CXMLElement::GetNextAttribute(POSITION& pos) const
 {
-	CXMLAttribute* pAttribute;
-	CString strName;
-	m_pAttributes.GetNextAssoc( pos, strName, pAttribute );
-	return pAttribute;
+	auto pIt = (decltype(m_pAttributes)::const_iterator*)pos;
+	if ( *pIt != m_pAttributes.end() )
+	{
+		CXMLAttribute* pAttribute = (*pIt)->second;
+		++(*pIt);
+		if ( *pIt == m_pAttributes.end() )
+		{
+			delete pIt;
+			pos = NULL;
+		}
+		return pAttribute;
+	}
+	delete pIt;
+	pos = NULL;
+	return NULL;
 }
 
 inline CXMLAttribute* CXMLElement::GetAttribute(LPCTSTR pszName) const
 {
 	ASSERT( pszName && *pszName );
-	CXMLAttribute* pAttribute;
 	CString strNameLC( pszName );
 	strNameLC.MakeLower();
-	return m_pAttributes.Lookup( strNameLC, pAttribute ) ? pAttribute : NULL;
+	auto it = m_pAttributes.find( strNameLC );
+	return ( it != m_pAttributes.end() ) ? it->second : NULL;
 }
 
 inline CString CXMLElement::GetAttributeValue(LPCTSTR pszName, LPCTSTR pszDefault) const
@@ -178,7 +191,7 @@ inline void CXMLElement::RemoveAttribute(CXMLAttribute* pAttribute)
 {
 	CString strNameLC( pAttribute->m_sName );
 	strNameLC.MakeLower();
-	m_pAttributes.RemoveKey( strNameLC );
+	m_pAttributes.erase( strNameLC );
 }
 
 inline void CXMLElement::DeleteAttribute(LPCTSTR pszName)

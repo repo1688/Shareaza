@@ -295,11 +295,11 @@ bool CShareazaFile::SplitStringToURLs(LPCTSTR pszURLs, CMapStringToFILETIME& oUr
 		if ( strURL.GetLength() )
 		{
 			strURL.Replace( _T("%2C"), _T(",") );
-			oUrls.SetAt( strURL, tSeen );
+			oUrls[ strURL ] = tSeen;
 		}
 	}
 
-	return ! oUrls.IsEmpty();
+	return ! oUrls.empty();
 }
 	
 //////////////////////////////////////////////////////////////////////

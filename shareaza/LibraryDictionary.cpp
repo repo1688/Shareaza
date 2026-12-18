@@ -29,7 +29,7 @@ CLibraryDictionary::CLibraryDictionary() :
 
 CLibraryDictionary::~CLibraryDictionary()
 {
-	ASSERT( m_oWordMap.IsEmpty() );
+	ASSERT( m_oWordMap.empty() );
 	delete m_pTable;
 }
 
@@ -92,7 +92,11 @@ void CLibraryDictionary::ProcessWord(const CLibraryFile* pFile, const CString& s
 	ASSUME_LOCK( Library.m_pSection );
 
 	CFileList* pList = NULL;
-	if ( m_oWordMap.Lookup( strWord, pList ) )
+	auto itW = m_oWordMap.find( strWord );
+	if ( itW != m_oWordMap.end() )
+		pList = itW->second;
+
+	if ( pList )
 	{
 		if ( POSITION pos = pList->Find( const_cast< CLibraryFile* >( pFile ) ) )
 		{
@@ -103,7 +107,7 @@ void CLibraryDictionary::ProcessWord(const CLibraryFile* pFile, const CString& s
 				{
 					delete pList;
 
-					VERIFY( m_oWordMap.RemoveKey( strWord ) );
+					VERIFY( m_oWordMap.erase( strWord ) == 1 );
 
 					if ( bCanUpload && m_bValid )
 						Invalidate();
@@ -127,7 +131,7 @@ void CLibraryDictionary::ProcessWord(const CLibraryFile* pFile, const CString& s
 		if ( pList )
 		{
 			pList->AddTail( const_cast< CLibraryFile* >( pFile ) );
-			m_oWordMap.SetAt( strWord, pList );
+			m_oWordMap[ strWord ] = pList;
 
 			if ( bCanUpload && m_bValid )
 				m_pTable->AddExactString( strWord );
@@ -157,14 +161,11 @@ void CLibraryDictionary::BuildHashTable()
 	m_pTable->Clear();
 
 	// Add words to hash table
-	//TRACE( _T("[LD] Dictionary size: %d words\n"), m_oWordMap.GetCount() );
+	//TRACE( _T("[LD] Dictionary size: %d words\n"), m_oWordMap.size() );
 	//TRACE( _T("[LD] Hash table size: %d\n"), m_oWordMap.GetHashTableSize() );
-	for ( POSITION pos1 = m_oWordMap.GetStartPosition() ; pos1 ; )
+	// Phase 3: CMap POSITION 遍历 → range-for
+	for ( auto& [strWord, pList] : m_oWordMap )
 	{
-		CString strWord;
-		CFileList* pList = NULL;
-		m_oWordMap.GetNextAssoc( pos1, strWord, pList );
-
 		//TRACE( _T("[LD] Word \"%hs\" found %d time(s) in %d file(s)\n"), (LPCSTR)CT2A( strWord ), oWord.m_nCount, oWord.m_pList->GetCount() );
 		for ( POSITION pos2 = pList->GetHeadPosition() ; pos2 ; )
 		{
@@ -224,14 +225,12 @@ void CLibraryDictionary::Clear()
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	for ( POSITION pos = m_oWordMap.GetStartPosition() ; pos ; )
+	// Phase 3: CMap POSITION 遍历 → range-for
+	for ( auto& [strWord, pList] : m_oWordMap )
 	{
-		CString strWord;
-		CFileList* pList = NULL;
-		m_oWordMap.GetNextAssoc( pos, strWord, pList );
 		delete pList;
 	}
-	m_oWordMap.RemoveAll();
+	m_oWordMap.clear();
 
 	if ( m_pTable )
 	{
@@ -271,8 +270,9 @@ CFileList* CLibraryDictionary::Search(
 			continue;
 
 		CString strWord( pWordEntry->first, static_cast< int >( pWordEntry->second ) );
-		CFileList* pList = NULL;
-		if ( m_oWordMap.Lookup( strWord, pList ) )
+		auto itW = m_oWordMap.find( strWord );
+		CFileList* pList = ( itW != m_oWordMap.end() ) ? itW->second : NULL;
+		if ( pList )
 		{
 			for ( POSITION pos = pList->GetHeadPosition() ; pos ; )
 			{
@@ -339,7 +339,7 @@ void CLibraryDictionary::Serialize(CArchive& ar, const int nVersion)
 
 	if ( ar.IsStoring() )
 	{
-		ar << (DWORD)m_oWordMap.GetCount();
+		ar << (DWORD)m_oWordMap.size();
 	}
 	else
 	{
@@ -347,7 +347,8 @@ void CLibraryDictionary::Serialize(CArchive& ar, const int nVersion)
 		{
 			DWORD nWordsCount = 0u;
 			ar >> nWordsCount;
-			m_oWordMap.InitHashTable( GetBestHashTableSize( nWordsCount ) );
+			// Phase 3: CMap InitHashTable 注释掉 — std::map 是有序树，不需要桶预分配
+			// m_oWordMap.InitHashTable( GetBestHashTableSize( nWordsCount ) );
 		}
 	}
 }

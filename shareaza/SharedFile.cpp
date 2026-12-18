@@ -810,11 +810,9 @@ CSharedSource* CLibraryFile::AddAlternateSources(LPCTSTR pszURLs)
 	CMapStringToFILETIME oUrls;
 	SplitStringToURLs( pszURLs, oUrls );
 
-	for ( POSITION pos = oUrls.GetStartPosition(); pos; )
+	// Phase 3: CMap POSITION 遍历 → range-for
+	for ( auto& [strURL, tSeen] : oUrls )
 	{
-		CString strURL;
-		FILETIME tSeen = {};
-		oUrls.GetNextAssoc( pos, strURL, tSeen );
 		if ( CSharedSource* pSource = AddAlternateSource( strURL, &tSeen ) )
 		{
 			pFirst = pSource;

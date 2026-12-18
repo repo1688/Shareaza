@@ -120,24 +120,30 @@ public:
 			{ ED2K_C2C_UDP_PORTTEST,		ED2K_PROTOCOL_EMULE,	FALSE,	TRUE,	_T("PortTest") }
 		};
 
-		m_oTypes.InitHashTable( GetBestHashTableSize( _countof( pszTypes ) ) );
+		// Phase 3: InitHashTable → reserve（unordered_map 支持）
+		m_oTypes.reserve( _countof( pszTypes ) );
 
 		for ( int i = 0; i < _countof( pszTypes ); ++i )
 		{
-			m_oTypes.SetAt( MAKEDWORD( MAKEWORD( pszTypes[ i ].nType, pszTypes[ i ].nProtocol ), MAKEWORD( pszTypes[ i ].bUDP, pszTypes[ i ].bServer ) ), pszTypes[ i ].pszName );
+			m_oTypes[ MAKEDWORD( MAKEWORD( pszTypes[ i ].nType, pszTypes[ i ].nProtocol ), MAKEWORD( pszTypes[ i ].bUDP, pszTypes[ i ].bServer ) ) ] = pszTypes[ i ].pszName;
 		}
 	}
 
 	inline CString GetAt(BYTE nType, BYTE nProtocol, BOOL bUDP, BOOL bServer) const throw()
 	{
+		// Phase 3: CMap Lookup → find/end（找不到才用默认值）
+		DWORD nKey = MAKEDWORD( MAKEWORD( nType, ( ( bServer && nProtocol == ED2K_PROTOCOL_EMULE ) ? ED2K_PROTOCOL_EDONKEY : nProtocol ) ), MAKEWORD( bUDP, bServer ) );
+		auto it = m_oTypes.find( nKey );
+		if ( it != m_oTypes.end() )
+			return it->second;
 		CString sType;
-		if ( ! m_oTypes.Lookup( MAKEDWORD( MAKEWORD( nType, ( ( bServer && nProtocol == ED2K_PROTOCOL_EMULE ) ? ED2K_PROTOCOL_EDONKEY : nProtocol ) ), MAKEWORD( bUDP, bServer ) ), sType ) )
-			sType.Format( _T("0x%02x-0x%02x"), nType, nProtocol );
+		sType.Format( _T("0x%02x-0x%02x"), nType, nProtocol );
 		return sType;
 	}
 
 private:
-	CMap< DWORD, DWORD, CString, const CString& > m_oTypes;
+	// Phase 3: CMap<DWORD, CString> → std::unordered_map（DWORD 有默认 hash）
+	std::unordered_map< DWORD, CString > m_oTypes;
 };
 
 static const CEDPacketTypes PacketTypes;

@@ -67,7 +67,7 @@ public:
 	// Attributes: DHT
 	BOOL			m_bDHT;			// Host is DHT capable (UNUSED)
 	Hashes::BtGuid	m_oBtGUID;		// Host GUID (160 bit)
-	// Phase 3: CArray<BYTE> → std::vector<BYTE>
+	// Phase 3: vector<BYTE> 替代原 MFC 动态字节数组
 	std::vector< BYTE >	m_Token;		// Host access token
 
 	// Attributes: Kademlia

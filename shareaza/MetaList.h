@@ -84,7 +84,8 @@ public:
 	CString			m_sKey;
 	CString			m_sValue;
 	BOOL			m_bValueDefined;
-	CMap< CString, const CString&, int, int > m_pVote;
+	// Phase 3: CMap<CString,...> → std::map<CString, int>（CString 有 operator<）
+	std::map< CString, int > m_pVote;
 	BOOL			m_bLink;
 	CString			m_sLink;
 	CString			m_sLinkName;

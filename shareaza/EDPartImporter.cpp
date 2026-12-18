@@ -197,7 +197,8 @@ BOOL CEDPartImporter::ImportFile(LPCTSTR pszPath, LPCTSTR pszFile)
 	if ( nCount > 2048 )
 		return FALSE;
 
-	CMap< int, int, QWORD, QWORD > pGapStart, pGapStop;
+	// Phase 3: CMap<int, QWORD> → std::unordered_map（int 有默认 hash）
+	std::unordered_map< int, QWORD > pGapStart, pGapStop;
 	std::vector< int > pGapIndex;
 	BOOL bPaused = FALSE;
 	CString strName, strPartName;
@@ -234,20 +235,20 @@ BOOL CEDPartImporter::ImportFile(LPCTSTR pszPath, LPCTSTR pszFile)
 			{
 				int nPart = 0;
 				_stscanf( (LPCTSTR)pTag.m_sKey + 1, _T("%i"), &nPart );
-				pGapStart.SetAt( nPart, pTag.m_nValue );
+				pGapStart[ nPart ] = pTag.m_nValue;;
 				pGapIndex.push_back( nPart );
 			}
 			else if ( pTag.m_sKey.GetAt( 0 ) == 0x0A )	// End of gap
 			{
 				int nPart = 0;
 				_stscanf( (LPCTSTR)pTag.m_sKey + 1, _T("%i"), &nPart );
-				pGapStop.SetAt( nPart, pTag.m_nValue );
+				pGapStop[ nPart ] = pTag.m_nValue;;
 			}
 		}
 	}
 
 	if ( strName.IsEmpty() || nSize == SIZE_UNKNOWN || nSize == 0 ||
-		pGapStart.IsEmpty() )
+		pGapStart.empty() )
 		return FALSE;
 
 	// Test gap list
@@ -258,15 +259,19 @@ BOOL CEDPartImporter::ImportFile(LPCTSTR pszPath, LPCTSTR pszFile)
 			return FALSE;
 
 		int nPart = pGapIndex[nGap];
-		QWORD nStart, nStop;
-		if ( ! pGapStart.Lookup( nPart, nStart ) )
+		// Phase 3: CMap Lookup → find/end
+		auto itS = pGapStart.find( nPart );
+		if ( itS == pGapStart.end() )
 			return FALSE;
+		QWORD nStart = itS->second;
 
 		if ( nStart >= nSize )
 			return FALSE;
 
-		if ( ! pGapStop.Lookup( nPart, nStop ) )
+		auto itT = pGapStop.find( nPart );
+		if ( itT == pGapStop.end() )
 			return FALSE;
+		QWORD nStop = itT->second;
 
 		if ( nStop > nSize || nStop <= nStart )
 			return FALSE;

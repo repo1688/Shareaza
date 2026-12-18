@@ -43,7 +43,8 @@ public:
 	bool			Bind(int nIndex, LPCVOID pData, int nLength);
 
 protected:
-	typedef CMap< CString, const CString&, int, int > CRaw;
+	// Phase 3: CMap<CString, int> → std::map（CString 有 operator<）
+	typedef std::map< CString, int > CRaw;
 
 	sqlite3*		m_db;			// Handle to SQL database
 	sqlite3_stmt*	m_st;			// SQL statement handle

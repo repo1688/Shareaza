@@ -1395,8 +1395,10 @@ void CMatchFile::RefreshStatus()
 	m_nSpeed = 0;
 	m_sSpeed.Empty();
 
-	CMap< CString, const CString&, DWORD, DWORD > oNameRatings;
-	oNameRatings.InitHashTable( GetBestHashTableSize( m_nTotal ) );
+	// Phase 3: CMap<CString,DWORD> → std::map（CString 有 operator<）
+	std::map< CString, DWORD > oNameRatings;
+	// InitHashTable 注释掉 — std::map 是有序树
+	// oNameRatings.InitHashTable( GetBestHashTableSize( m_nTotal ) );
 
 	DWORD nBestVote = 0;
 	for ( CQueryHit* pHit = m_pHits ; pHit ; pHit = pHit->m_pNext )
@@ -1413,8 +1415,10 @@ void CMatchFile::RefreshStatus()
 		m_nSources = max( m_nSources, pHit->GetSources() );
 		m_nSpeed += pHit->m_nSpeed;
 
+		// Phase 3: CMap Lookup → find/end
 		DWORD nVote = 0;
-		oNameRatings.Lookup( pHit->m_sName, nVote );
+		auto itN = oNameRatings.find( pHit->m_sName );
+		if ( itN != oNameRatings.end() ) nVote = itN->second;
 		oNameRatings [pHit->m_sName] = ++nVote;
 		if ( nVote > nBestVote )
 		{

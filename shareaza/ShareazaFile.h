@@ -2,7 +2,8 @@
 
 #pragma once
 
-typedef CMap< CString, const CString&, FILETIME, FILETIME& > CMapStringToFILETIME;
+// Phase 3: CMap<CString, FILETIME> → std::map（CString 有 operator<，FILETIME 默认比较）
+typedef std::map< CString, FILETIME > CMapStringToFILETIME;
 
 class CShareazaFile : public CComObject
 {

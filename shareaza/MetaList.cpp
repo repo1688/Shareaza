@@ -537,9 +537,10 @@ BOOL CMetaItem::Combine(const CXMLElement* pXML)
 	}
 	
 	m_bValueDefined = TRUE;
-	int nVote = 1;
-	if ( m_pVote.Lookup( strValue, nVote ) ) nVote ++;
-	m_pVote.SetAt( strValue, nVote );
+	// Phase 3: CMap::Lookup + SetAt → find + []
+	auto itV = m_pVote.find( strValue );
+	int nVote = ( itV != m_pVote.end() ) ? itV->second + 1 : 1;
+	m_pVote[ strValue ] = nVote;
 	
 	return TRUE;
 }
@@ -553,13 +554,9 @@ void CMetaItem::Vote()
 	
 	int nBest = 0;
 	
-	for ( POSITION pos = m_pVote.GetStartPosition() ; pos ; )
+	// Phase 3: CMap POSITION 遍历 → range-for
+	for ( auto& [strValue, nVote] : m_pVote )
 	{
-		CString strValue;
-		int nVote;
-		
-		m_pVote.GetNextAssoc( pos, strValue, nVote );
-		
 		if ( nVote > nBest )
 		{
 			nBest = nVote;
@@ -567,7 +564,7 @@ void CMetaItem::Vote()
 		}
 	}
 	
-	m_pVote.RemoveAll();
+	m_pVote.clear();
 }
 
 //////////////////////////////////////////////////////////////////////

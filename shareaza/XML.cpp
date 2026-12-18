@@ -139,12 +139,12 @@ CXMLElement* CXMLElement::Clone(CXMLElement* pParent) const
 		CString strNameLC( pAttribute->m_sName );
 		strNameLC.MakeLower();
 
-		// Delete the old attribute if one exists
-		CXMLAttribute* pExisting;
-		if ( pClone->m_pAttributes.Lookup( strNameLC, pExisting ) )
-			delete pExisting;
+		// Phase 3: CMap::Lookup → std::map::find + it->second
+		auto itP = pClone->m_pAttributes.find( strNameLC );
+		if ( itP != pClone->m_pAttributes.end() )
+			delete itP->second;
 
-		pClone->m_pAttributes.SetAt( strNameLC, pAttribute );
+		pClone->m_pAttributes[ strNameLC ] = pAttribute;
 	}
 
 	for ( POSITION pos = GetElementIterator() ; pos ; )
@@ -201,15 +201,12 @@ void CXMLElement::DeleteAllElements()
 
 void CXMLElement::DeleteAllAttributes()
 {
-	for ( POSITION pos = m_pAttributes.GetStartPosition() ; pos ; )
+	// Phase 3: CMap POSITION 遍历 → range-for
+	for ( auto& [name, pAttribute] : m_pAttributes )
 	{
-		CXMLAttribute* pAttribute;
-		CString strName;
-
-		m_pAttributes.GetNextAssoc( pos, strName, pAttribute );
 		delete pAttribute;
 	}
-	m_pAttributes.RemoveAll();
+	m_pAttributes.clear();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -732,12 +729,12 @@ void CXMLElement::Serialize(CArchive& ar)
 			CString strNameLC( pAttribute->m_sName );
 			strNameLC.MakeLower();
 
-			// Delete the old attribute if one exists
-			CXMLAttribute* pExisting;
-			if ( m_pAttributes.Lookup( strNameLC, pExisting ) )
-				delete pExisting;
+			// Phase 3: CMap::Lookup → std::map::find
+			auto itP = m_pAttributes.find( strNameLC );
+			if ( itP != m_pAttributes.end() )
+				delete itP->second;
 
-			m_pAttributes.SetAt( strNameLC, pAttribute );
+			m_pAttributes[ strNameLC ] = pAttribute;
 		}
 
 		for ( int nCount = (int)ar.ReadCount() ; nCount > 0 ; nCount-- )
@@ -781,12 +778,12 @@ CXMLAttribute* CXMLElement::AddAttribute(LPCTSTR pszName, LPCTSTR pszValue)
 		CString strNameLC( pszName );
 		strNameLC.MakeLower();
 
-		// Delete the old attribute if one exists
-		CXMLAttribute* pExisting;
-		if ( m_pAttributes.Lookup( strNameLC, pExisting ) )
-			delete pExisting;
+		// Phase 3: CMap::Lookup → std::map::find
+		auto itP = m_pAttributes.find( strNameLC );
+		if ( itP != m_pAttributes.end() )
+			delete itP->second;
 
-		m_pAttributes.SetAt( strNameLC, pAttribute );
+		m_pAttributes[ strNameLC ] = pAttribute;
 	}
 
 	if ( pszValue ) pAttribute->SetValue( pszValue );
@@ -808,12 +805,12 @@ CXMLAttribute* CXMLElement::AddAttribute(CXMLAttribute* pAttribute)
 	CString strNameLC( pAttribute->m_sName );
 	strNameLC.MakeLower();
 
-	// Delete the old attribute if one exists
-	CXMLAttribute* pExisting;
-	if ( m_pAttributes.Lookup( strNameLC, pExisting ) )
-		delete pExisting;
+	// Phase 3: CMap::Lookup → std::map::find
+	auto itP = m_pAttributes.find( strNameLC );
+	if ( itP != m_pAttributes.end() )
+		delete itP->second;
 
-	m_pAttributes.SetAt( strNameLC, pAttribute );
+	m_pAttributes[ strNameLC ] = pAttribute;
 
 	pAttribute->m_pParent = this;
 	return pAttribute;

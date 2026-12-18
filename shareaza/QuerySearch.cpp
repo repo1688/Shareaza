@@ -1340,30 +1340,33 @@ BOOL CQuerySearch::CheckOverflow(const CString& sSearch)
 
 	DWORD nNow = static_cast< DWORD >( time( NULL ) );
 
-	if ( m_oSearchHistory.GetCount() > OVERFLOW_HISTORY )
+	if ( m_oSearchHistory.size() > OVERFLOW_HISTORY )
 	{
-		for ( const CSDMap::CPair* pData = m_oSearchHistory.PGetFirstAssoc(); pData; pData = m_oSearchHistory.PGetNextAssoc( pData ) )
+		// Phase 3: CMap::PGetFirstAssoc/PGetNextAssoc → std::map iterator
+		// 找到第一个超时条目，删除后 break
+		for ( auto it = m_oSearchHistory.begin(); it != m_oSearchHistory.end(); ++it )
 		{
-			if ( nNow - pData->value > OVERFLOW_TIMEOUT )
+			if ( nNow - it->second > OVERFLOW_TIMEOUT )
 			{
-				// In range
-				m_oSearchHistory.RemoveKey( pData->key );
+				m_oSearchHistory.erase( it );
 				break;
 			}
 		}
 	}
 
-	if ( const CSDMap::CPair* pData = m_oSearchHistory.PLookup( sSearch ) )
+	// Phase 3: CMap::PLookup → std::map::find + iterator
+	auto itS = m_oSearchHistory.find( sSearch );
+	if ( itS != m_oSearchHistory.end() )
 	{
-		if ( nNow - pData->value < OVERFLOW_TIMEOUT )
+		if ( nNow - itS->second < OVERFLOW_TIMEOUT )
 		{
 			// Too often
-			m_oSearchHistory.SetAt( sSearch, nNow );
+			m_oSearchHistory[ sSearch ] = nNow;
 			return FALSE;
 		}
 	}
 
-	m_oSearchHistory.SetAt( sSearch, nNow );
+	m_oSearchHistory[ sSearch ] = nNow;
 	return TRUE;
 }
 

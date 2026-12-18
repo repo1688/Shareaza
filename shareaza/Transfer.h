@@ -15,7 +15,7 @@ public:
 	CString				m_sRemoteNick;		// Remote user nick
 	DWORD				m_nRunCookie;
 	CList< CString >	m_pSourcesSent;
-	// Phase 3: CArray<CString> → std::vector<CString>（无需 POSITION/Find 语义）
+	// Phase 3: vector<CString> 替代原 MFC 动态数组（无需 POSITION/Find 语义）
 	std::vector< CString >	m_pHeaderName;
 	std::vector< CString >	m_pHeaderValue;
 	int					m_nState;			// Common state code

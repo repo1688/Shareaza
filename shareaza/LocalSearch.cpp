@@ -269,7 +269,7 @@ void CLocalSearch::SendHits(const CList< T* >& oFiles)
 	}
 
 	ASSERT( pPacket == NULL );
-	ASSERT( pSchemas.IsEmpty() );
+	ASSERT( pSchemas.empty() );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -393,12 +393,13 @@ void CLocalSearch::AddHitG1(CG1Packet* pPacket, CSchemaMap& pSchemas, CLibraryFi
 		( ! m_pSearch || m_pSearch->m_bWantXML ) )
 	{
 		CXMLElement* pGroup = NULL;
- 		if ( ! pSchemas.Lookup( pFile->m_pSchema, pGroup ) )
+ 		// Phase 3: !Lookup(k) → find(k) == end()（找不到才创建新条目）
+ 		if ( pSchemas.find( pFile->m_pSchema ) == pSchemas.end() )
 		{
 			pGroup = pFile->m_pSchema->Instantiate();
 			if ( ! pGroup )
 				return;
-			pSchemas.SetAt( pFile->m_pSchema, pGroup );
+			pSchemas[ pFile->m_pSchema ] = pGroup;
 		}
 		if ( CXMLElement* pXML = pFile->m_pMetadata->Clone() )
 		{
@@ -1023,15 +1024,13 @@ void CLocalSearch::WriteTrailerG1(CG1Packet* pPacket, CSchemaMap& pSchemas, BYTE
 {
 	// Prepare XML
 	CStringA sXML;
-	for ( POSITION pos1 = pSchemas.GetStartPosition() ; pos1 ; )
+	// Phase 3: CMap POSITION 遍历 → range-for
+	for ( auto& [pSchema, pGroup] : pSchemas )
 	{
-		CXMLElement* pGroup;
-		CSchemaPtr pSchema;
-		pSchemas.GetNextAssoc( pos1, pSchema, pGroup );
 		sXML += UTF8Encode( pGroup->ToString( TRUE, FALSE ) );
 		delete pGroup;
 	}
-	pSchemas.RemoveAll();
+	pSchemas.clear();
 
 	// Compress XML
 	DWORD nXMLLength = sXML.GetLength();

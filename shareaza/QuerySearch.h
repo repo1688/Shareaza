@@ -90,7 +90,8 @@ private:
 	WordTable			m_oWords;
 	WordTable			m_oNegWords;
 
-	typedef CMap< CString, const CString&, DWORD, DWORD& > CSDMap;
+	// Phase 3: CMap<CString, DWORD> → std::map<CString, DWORD>（CString 有 operator<）
+	typedef std::map< CString, DWORD > CSDMap;
 	static CSDMap		m_oSearchHistory;
 
 // Packet Operations

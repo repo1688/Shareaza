@@ -36,7 +36,8 @@ protected:
 	CBuffer*		m_pBuffer;		// Save packets to this buffer
 	Hashes::Guid	m_oGUID;
 	PROTOCOLID		m_nProtocol;
-	typedef CMap< CSchemaPtr, CSchemaPtr, CXMLElement*, CXMLElement* > CSchemaMap;
+	// Phase 3: CMap<CSchemaPtr, CXMLElement*> → std::map（智能指针有 operator<）
+	typedef std::map< CSchemaPtr, CXMLElement* > CSchemaMap;
 
 	bool		ExecuteSharedFiles(INT_PTR nMaximum, INT_PTR& nHits);
 	bool		ExecutePartialFiles(INT_PTR nMaximum, INT_PTR& nHits);

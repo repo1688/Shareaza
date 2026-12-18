@@ -51,7 +51,7 @@ bool CDatabase::IsBusy() const throw()
 
 int CDatabase::GetCount() const throw()
 {
-	return (int)m_raw.GetCount();
+	return (int)m_raw.size();
 }
 
 bool CDatabase::Exec(LPCTSTR szQuery)
@@ -133,7 +133,7 @@ void CDatabase::Finalize()
 	}
 
 	m_bBusy = false;
-	m_raw.RemoveAll();
+	m_raw.clear();
 }
 
 bool CDatabase::Step()
@@ -145,7 +145,7 @@ bool CDatabase::Step()
 		return false;
 
 	m_bBusy = false;
-	m_raw.RemoveAll();
+	m_raw.clear();
 
 	switch ( sqlite3_step( m_st ) )
 	{
@@ -170,18 +170,18 @@ bool CDatabase::Step()
 	int count = sqlite3_data_count( m_st );
 	for ( int i = 0; i < count; i++ )
 	{
-		m_raw.SetAt( (LPCTSTR)CW2CT( (LPCWSTR)sqlite3_column_name16( m_st, i ) ), i );
+		m_raw[ (LPCTSTR)CW2CT( (LPCWSTR)sqlite3_column_name16( m_st, i ) ) ] = i;
 	}
 	return true;
 }
 
 int CDatabase::GetColumn(LPCTSTR szName) const
 {
-	int column;
+	auto it = m_raw.find( szName );
 	return ( m_st &&
-		m_raw.Lookup( szName, column ) &&
-		column >= 0 &&
-		column < sqlite3_data_count( m_st ) ) ? column : -1;
+		it != m_raw.end() &&
+		it->second >= 0 &&
+		it->second < sqlite3_data_count( m_st ) ) ? it->second : -1;
 }
 
 int CDatabase::GetType(LPCTSTR pszName) const

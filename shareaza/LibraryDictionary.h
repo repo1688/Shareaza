@@ -21,10 +21,11 @@ public:
 	CFileList*				Search(const CQuerySearch* pSearch, int nMaximum = 0, bool bLocal = false, bool bAvailableOnly = true);
 	void					Serialize(CArchive& ar, int nVersion);
 
-	INT_PTR					GetWordCount() const { return m_oWordMap.GetCount(); }
+	INT_PTR					GetWordCount() const { return m_oWordMap.size(); }
 
 private:
-	typedef CMap< CString, const CString&, CFileList*, CFileList*& > CWordMap;
+	// Phase 3: CMap<CString, CFileList*> → std::map（CString 有 operator<）
+	typedef std::map< CString, CFileList* > CWordMap;
 
 	CWordMap			m_oWordMap;
 	CQueryHashTable*	m_pTable;

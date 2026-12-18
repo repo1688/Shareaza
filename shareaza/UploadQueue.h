@@ -13,7 +13,7 @@ public:
 // Attributes
 protected:
 	CList< CUploadTransfer* >	m_pActive;
-	// Phase 3: CArray<CUploadTransfer*> → std::vector（只用顺序访问 + Add/RemoveAt）
+	// Phase 3: vector 替代原 MFC 动态数组（只用顺序访问 + push_back/erase）
 	std::vector< CUploadTransfer* >	m_pQueued;
 public:
 	int			m_nIndex;

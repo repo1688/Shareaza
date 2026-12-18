@@ -48,7 +48,8 @@ public:
 
 protected:
 	CList< CXMLElement* > m_pElements;
-	CMap< CString, const CString&, CXMLAttribute*, CXMLAttribute* > m_pAttributes;	// Lowercased name of attribute  <-> attribute pointer
+	// Phase 3: CMap<CString,...> → std::map<CString, CXMLAttribute*>（CString 有 operator<）
+	std::map< CString, CXMLAttribute* > m_pAttributes;
 
 	void			AddRecursiveWords(CString& strWords) const;
 	void			ToString(CString& strXML, BOOL bNewline) const;
