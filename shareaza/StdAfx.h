@@ -288,6 +288,30 @@ using augment::auto_array;
 
 #include "RegExpHelper.h"
 
+// Pure Win32 GUID v4 generator (replaces COM CoCreateGuid).
+// Uses CryptoAPI via advapi32, which is already linked by the project.
+inline BOOL ShareazaCreateGuid(GUID* pGuid)
+{
+	if ( pGuid == NULL ) return FALSE;
+
+	HCRYPTPROV hProv = 0;
+	if ( ! CryptAcquireContext( &hProv, NULL, NULL, PROV_RSA_FULL,
+		CRYPT_VERIFYCONTEXT | CRYPT_SILENT ) )
+		return FALSE;
+
+	BOOL bResult = CryptGenRandom( hProv, sizeof( GUID ), reinterpret_cast< BYTE* >( pGuid ) );
+	CryptReleaseContext( hProv, 0 );
+
+	if ( ! bResult ) return FALSE;
+
+	// Set UUID version 4 (Data3 high byte = offset 7 on little-endian)
+	// and RFC 4122 variant bits (Data4[0] = offset 8)
+	BYTE* pBytes = reinterpret_cast< BYTE* >( pGuid );
+	pBytes[7] = ( pBytes[7] & 0x0F ) | 0x40;
+	pBytes[8] = ( pBytes[8] & 0x3F ) | 0x80;
+	return TRUE;
+}
+
 typedef CString StringType;
 
 // CStringIMap typedef 已移到 CAtlMapCompat 类定义之后（line ~658）
@@ -753,12 +777,6 @@ AFX_INLINE UINT AFXAPI HashKey( void* key )
 
 template<>
 AFX_INLINE UINT AFXAPI HashKey( HICON key )
-{
-	return HashKey< __int64 >( (__int64)key );
-}
-
-template<>
-AFX_INLINE UINT AFXAPI HashKey( LPUNKNOWN key )
 {
 	return HashKey< __int64 >( (__int64)key );
 }

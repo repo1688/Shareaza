@@ -5,8 +5,8 @@
 class CComObject : public CCmdTarget
 {
 public:
-	STDMETHOD_(ULONG, ComAddRef)(LPUNKNOWN) { return ExternalAddRef(); }
-	STDMETHOD_(ULONG, ComRelease)(LPUNKNOWN) { return ExternalRelease(); }
+	ULONG ComAddRef() { return ExternalAddRef(); }
+	ULONG ComRelease() { return ExternalRelease(); }
 
 protected:
 	CComObject() {}
@@ -23,8 +23,8 @@ template < class T >
 class _StrictCComObjectPtr : public T
 {
 private:
-	STDMETHOD_(ULONG, ComAddRef)(LPUNKNOWN) = 0;
-	STDMETHOD_(ULONG, ComRelease)(LPUNKNOWN) = 0;
+	virtual ULONG ComAddRef() = 0;
+	virtual ULONG ComRelease() = 0;
 };
 
 
@@ -42,14 +42,14 @@ public:
 		: p( p2 )
 	{
 		if ( p )
-			p->ComAddRef( NULL );
+			p->ComAddRef();
 	}
 
 	CComObjectPtr(const CComObjectPtr& pObjectPtr) throw()
 		: p( pObjectPtr.p )
 	{
 		if ( p )
-			p->ComAddRef( NULL );
+			p->ComAddRef();
 	}
 
 	~CComObjectPtr() throw()
@@ -62,7 +62,7 @@ public:
 		if ( *this != pObjectPtr )
 		{
 			if ( pObjectPtr.p )
-				pObjectPtr.p->ComAddRef( NULL );
+				pObjectPtr.p->ComAddRef();
 			Attach( pObjectPtr.p );
 		}
 		return *this;
@@ -131,7 +131,7 @@ public:
 		if ( pTemp )
 		{
 			p = NULL;
-			pTemp->ComRelease( NULL );
+			pTemp->ComRelease();
 		}
 	}
 

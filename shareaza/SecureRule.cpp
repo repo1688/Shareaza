@@ -26,7 +26,7 @@ CSecureRule::CSecureRule(BOOL bCreate)
 	m_pContent	= NULL;
 	m_nContentLength = 0;
 
-	if ( bCreate ) CoCreateGuid( &m_pGUID );
+	if ( bCreate ) ShareazaCreateGuid( &m_pGUID );
 }
 
 CSecureRule::CSecureRule(const CSecureRule& pRule)
@@ -340,7 +340,7 @@ void CSecureRule::Serialize(CArchive& ar, int nVersion)
 		if ( nVersion >= 4 )
 			ReadArchive( ar, &m_pGUID, sizeof(GUID) );
 		else
-			CoCreateGuid( &m_pGUID );
+			ShareazaCreateGuid( &m_pGUID );
 
 		ar >> m_nExpire;
 		ar >> m_nEver;
@@ -497,9 +497,14 @@ CXMLElement* CSecureRule::ToXML()
 		pXML->AddAttribute( _T("expire"), strValue );
 	}
 
-	wchar_t szGUID[39];
-	szGUID[ StringFromGUID2( *(GUID*)&m_pGUID, szGUID, 39 ) - 2 ] = 0;
-	pXML->AddAttribute( _T("guid"), (CString)&szGUID[1] );
+	// Format GUID directly instead of OLEAUT32!StringFromGUID2
+	const GUID& guid = reinterpret_cast< const GUID& >( m_pGUID );
+	CString strGUID;
+	strGUID.Format( _T("%08lX-%04X-%04X-%02X%02X-%02X%02X%02X%02X%02X%02X"),
+		guid.Data1, guid.Data2, guid.Data3,
+		guid.Data4[0], guid.Data4[1], guid.Data4[2], guid.Data4[3],
+		guid.Data4[4], guid.Data4[5], guid.Data4[6], guid.Data4[7] );
+	pXML->AddAttribute( _T("guid"), strGUID );
 
 	return pXML;
 }

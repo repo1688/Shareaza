@@ -734,7 +734,7 @@ typedef struct
 
 #pragma pack( pop )
 
-bool CLibraryBuilderInternals::ReadFLVVariable(HANDLE hFile, DWORD& nRemaning, VARIANT& varData, CXMLElement* pXML)
+bool CLibraryBuilderInternals::ReadFLVVariable(HANDLE hFile, DWORD& nRemaning, CFlvValue& varData, CXMLElement* pXML)
 {
 	DWORD nRead;
 
@@ -752,8 +752,7 @@ bool CLibraryBuilderInternals::ReadFLVVariable(HANDLE hFile, DWORD& nRemaning, V
 			double dData;
 			if ( ! ReadFLVDouble( hFile, nRemaning, dData ) )
 				return false;
-			varData.vt = VT_R8;
-			varData.dblVal = dData;
+			varData.SetDouble( dData );
 			return true;
 		}
 
@@ -762,8 +761,7 @@ bool CLibraryBuilderInternals::ReadFLVVariable(HANDLE hFile, DWORD& nRemaning, V
 			bool bData;
 			if ( ! ReadFLVBool( hFile, nRemaning, bData ) )
 				return false;
-			varData.vt = VT_BOOL;
-			varData.boolVal = bData ? VARIANT_TRUE : VARIANT_FALSE;
+			varData.SetBool( bData );
 			return true;
 		}
 
@@ -775,8 +773,7 @@ bool CLibraryBuilderInternals::ReadFLVVariable(HANDLE hFile, DWORD& nRemaning, V
 			CStringA strString;
 			if ( ! ReadFLVString( hFile, nRemaning, FALSE, strString ) )
 				return false;
-			varData.vt = VT_BSTR;
-			varData.bstrVal = strString.AllocSysString();
+			varData.SetString( CString( CA2W( strString ) ) );
 			return true;
 		}
 
@@ -785,8 +782,7 @@ bool CLibraryBuilderInternals::ReadFLVVariable(HANDLE hFile, DWORD& nRemaning, V
 			CStringA strString;
 			if ( ! ReadFLVString( hFile, nRemaning, TRUE, strString ) )
 				return false;
-			varData.vt = VT_BSTR;
-			varData.bstrVal = strString.AllocSysString();
+			varData.SetString( CString( CA2W( strString ) ) );
 			return true;
 		}
 
@@ -884,33 +880,34 @@ bool CLibraryBuilderInternals::ReadFLVEMCA(HANDLE hFile, DWORD& nRemaning, CXMLE
 		if ( ! ReadFLVString( hFile, nRemaning, FALSE, strName ) )
 			return false;
 
-		CComVariant varValue;
+		CFlvValue varValue;
 		if ( ! ReadFLVVariable( hFile, nRemaning, varValue ) )
 			return false;
 
 #ifdef _DEBUG
-		CComVariant varDebug;
-		varDebug.ChangeType( VT_BSTR, &varValue );
-		TRACE( "FLV EMCA %2u : %s = \"%s\"\n", i + 1, (LPCSTR)strName, (LPCSTR)CW2A( (LPCWSTR)varDebug.bstrVal ) );
+		TRACE( "FLV EMCA %2u : %s = \"%s\"\n", i + 1, (LPCSTR)strName, (LPCSTR)CW2A( varValue.ToString() ) );
 #endif
 
 		if ( pXML )
 		{
+			DWORD nUInt;
+			double fDouble;
+
 			if ( strName.CompareNoCase( "width" ) == 0 )
 			{
-				if ( SUCCEEDED( varValue.ChangeType( VT_UI4 ) ) )
+				if ( varValue.ToUInt32( nUInt ) )
 				{
 					CString strItem;
-					strItem.Format( _T("%lu"), varValue.ulVal );
+					strItem.Format( _T("%lu"), nUInt );
 					pXML->AddAttribute( _T("width"), strItem );
 				}
 			}
 			else if ( strName.CompareNoCase( "height" ) == 0 )
 			{
-				if ( SUCCEEDED( varValue.ChangeType( VT_UI4 ) ) )
+				if ( varValue.ToUInt32( nUInt ) )
 				{
 					CString strItem;
-					strItem.Format( _T("%lu"), varValue.ulVal );
+					strItem.Format( _T("%lu"), nUInt );
 					pXML->AddAttribute( _T("height"), strItem );
 				}
 			}
@@ -918,29 +915,29 @@ bool CLibraryBuilderInternals::ReadFLVEMCA(HANDLE hFile, DWORD& nRemaning, CXMLE
 			{
 				if ( pXML->GetName() == _T("video") )
 				{
-					if ( SUCCEEDED( varValue.ChangeType( VT_R8 ) ) )
+					if ( varValue.ToDouble( fDouble ) )
 					{
 						CString strItem;
-						strItem.Format( _T("%.3f"), varValue.dblVal / 60 );
+						strItem.Format( _T("%.3f"), fDouble / 60 );
 						pXML->AddAttribute( _T("minutes"), strItem );
 					}
 				}
 				else
 				{
-					if ( SUCCEEDED( varValue.ChangeType( VT_UI4 ) ) )
+					if ( varValue.ToUInt32( nUInt ) )
 					{
 						CString strItem;
-						strItem.Format( _T("%lu"), varValue.ulVal );
+						strItem.Format( _T("%lu"), nUInt );
 						pXML->AddAttribute( _T("seconds"), strItem );
 					}
 				}
 			}
 			else if ( strName.CompareNoCase( "framerate" ) == 0 )
 			{
-				if ( SUCCEEDED( varValue.ChangeType( VT_R8 ) ) )
+				if ( varValue.ToDouble( fDouble ) )
 				{
 					CString strItem;
-					strItem.Format( _T("%.2f"), varValue.dblVal );
+					strItem.Format( _T("%.2f"), fDouble );
 					pXML->AddAttribute( _T("frameRate"), strItem );
 				}
 			}
@@ -1014,11 +1011,11 @@ bool CLibraryBuilderInternals::ReadFLV(DWORD nIndex, HANDLE hFile)
 
 			for ( DWORD nRemaning = nDataSize; nRemaning > 3; )	// Except last SCRIPTDATAOBJECTEND(UI24) == 0x000009
 			{
-				CComVariant var;
+				CFlvValue var;
 				if ( ! ReadFLVVariable( hFile, nRemaning, var, pXML ) )
 					return false;
 
-				if ( var.vt == VT_BSTR && _wcsicmp( var.bstrVal, L"onMetaData" ) == 0 )
+				if ( var.StringEquals( _T("onMetaData") ) )
 				{
 					bMetadata = TRUE;
 				}

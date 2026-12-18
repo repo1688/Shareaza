@@ -41,7 +41,7 @@ bool CSearchManager::Add(CManagedSearch* pSearch)
 		// Already started
 		return false;
 
-	pSearch->ComAddRef( NULL );
+	pSearch->ComAddRef();
 	m_pList.push_front( pSearch );
 
 	return true;
@@ -57,7 +57,7 @@ bool CSearchManager::Remove(CManagedSearch* pSearch)
 		return false;
 
 	m_pList.RemoveAt( pos );
-	pSearch->ComRelease( NULL );
+	pSearch->ComRelease();
 
 	return true;
 }

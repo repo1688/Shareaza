@@ -63,7 +63,7 @@ void CGProfile::Create()
 {
 	// Generate new Gnutella GUID
 	Hashes::Guid tmp;
-	VERIFY( SUCCEEDED( CoCreateGuid( reinterpret_cast< GUID* > ( &tmp[0] ) ) ) );
+	VERIFY( ShareazaCreateGuid( reinterpret_cast< GUID* > ( &tmp[0] ) ) );
 	
 	VERIFY( tmp.validate() );
 	oGUID = tmp;

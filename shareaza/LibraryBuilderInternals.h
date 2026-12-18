@@ -2,6 +2,71 @@
 
 class CXMLElement;
 
+// Lightweight VARIANT replacement for FLV metadata parsing.
+// Holds a double, a boolean or a string; no COM/OLE dependency (no BSTR,
+// no VariantChangeType, no SysAllocString).
+class CFlvValue
+{
+public:
+	enum Type { typeEmpty, typeDouble, typeBool, typeString };
+
+	CFlvValue() : m_nType( typeEmpty ), m_fDouble( 0 ), m_bBool( false ) {}
+
+	void			SetDouble( double f )		{ m_nType = typeDouble; m_fDouble = f; }
+	void			SetBool( bool b )			{ m_nType = typeBool; m_bBool = b; }
+	void			SetString( const CString& s )	{ m_nType = typeString; m_sString = s; }
+
+	bool			IsString() const			{ return m_nType == typeString; }
+	bool			IsEmpty() const				{ return m_nType == typeEmpty; }
+	bool			StringEquals( LPCTSTR psz ) const
+	{
+		return m_nType == typeString && m_sString.CompareNoCase( psz ) == 0;
+	}
+
+	// Mirrors CComVariant::ChangeType(VT_UI4) followed by .ulVal.
+	bool			ToUInt32( DWORD& nOut ) const
+	{
+		switch ( m_nType )
+		{
+		case typeDouble:	nOut = (DWORD)m_fDouble; return true;
+		case typeBool:		nOut = m_bBool ? 0xFFFFFFFFu : 0u; return true;	// VARIANT_TRUE(-1) -> ULONG_MAX
+		case typeString:	nOut = (DWORD)_tcstoul( m_sString, NULL, 10 ); return true;
+		default:			return false;
+		}
+	}
+
+	// Mirrors CComVariant::ChangeType(VT_R8) followed by .dblVal.
+	bool			ToDouble( double& fOut ) const
+	{
+		switch ( m_nType )
+		{
+		case typeDouble:	fOut = m_fDouble; return true;
+		case typeBool:		fOut = m_bBool ? -1.0 : 0.0; return true;	// VARIANT_TRUE == -1
+		case typeString:	fOut = _tcstod( m_sString, NULL ); return true;
+		default:			return false;
+		}
+	}
+
+	CString			ToString() const
+	{
+		CString s;
+		switch ( m_nType )
+		{
+		case typeDouble:	s.Format( _T("%g"), m_fDouble ); break;
+		case typeBool:		s = m_bBool ? _T("-1") : _T("0"); break;
+		case typeString:	s = m_sString; break;
+		default:			break;
+		}
+		return s;
+	}
+
+private:
+	Type			m_nType;
+	double			m_fDouble;
+	bool			m_bBool;
+	CString			m_sString;
+};
+
 #pragma pack(1)
 
 typedef struct
@@ -109,7 +174,7 @@ private:
 
 	// General Media
 	bool		ReadFLV(DWORD nIndex, HANDLE hFile);
-	bool		ReadFLVVariable(HANDLE hFile, DWORD& nRemaning, VARIANT& varData, CXMLElement* pXML = NULL);
+	bool		ReadFLVVariable(HANDLE hFile, DWORD& nRemaning, CFlvValue& varData, CXMLElement* pXML = NULL);
 	bool		ReadFLVDouble(HANDLE hFile, DWORD& nRemaning, double& dValue);
 	bool		ReadFLVBool(HANDLE hFile, DWORD& nRemaning, bool& bValue);
 	bool		ReadFLVString(HANDLE hFile, DWORD& nRemaning, BOOL bLong, CStringA& strValue);

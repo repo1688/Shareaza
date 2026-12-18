@@ -522,14 +522,14 @@ bool CDownloadWithTiger::RunMergeFile(LPCTSTR szFilename, BOOL bMergeValidation,
 
 		// Calculate file offset if any
 		QWORD qwFileOffset = ( qwOffset > qwSourceOffset ) ? qwOffset - qwSourceOffset : 0;
-		if ( FAILED( oSource.Seek( qwFileOffset, FILE_BEGIN ) ) )
+		if ( oSource.Seek( qwFileOffset, FILE_BEGIN ) < 0 )
 			continue;
 
 		DWORD dwToRead;
 		while ( ( dwToRead = (DWORD)min( qwLength, (QWORD)nBufferLength ) ) != 0 && pTask->IsThreadEnabled() )
 		{
 			DWORD dwReaded = 0;
-			if ( SUCCEEDED( oSource.Read( pBuf, dwToRead, dwReaded ) ) && dwReaded )
+			if ( oSource.Read( pBuf, dwToRead, dwReaded ) >= 0 && dwReaded )
 			{
 				SubmitData( qwOffset, pBuf, (QWORD)dwReaded );
 

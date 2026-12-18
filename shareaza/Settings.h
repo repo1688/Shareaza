@@ -804,8 +804,6 @@ public:
 	void	SetStartup(BOOL bStartup);
 	void	ClearSearches();
 
-	bool	GetValue(LPCTSTR pszPath, VARIANT* value);
-
 	void	OnChangeConnectionSpeed();
 
 	static void LoadSet(string_set* pSet, LPCTSTR pszString);

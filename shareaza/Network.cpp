@@ -566,7 +566,7 @@ BOOL CNetwork::AcquireLocalAddress(const IN6_ADDR& pAddress, WORD nPort, const I
 
 void CNetwork::CreateID(Hashes::Guid& oID)
 {
-	VERIFY( SUCCEEDED( CoCreateGuid( reinterpret_cast<GUID*>( &oID[ 0 ] ) ) ) );
+	VERIFY( ShareazaCreateGuid( reinterpret_cast<GUID*>( &oID[ 0 ] ) ) );
 	VERIFY( oID.validate() );
 }
 
