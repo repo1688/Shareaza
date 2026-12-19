@@ -14,6 +14,7 @@
 #include "HostCache.h"
 #include "Library.h"
 #include "LibraryBuilder.h"
+#include "ManagedSearch.h"
 #include "Neighbours.h"
 #include "Network.h"
 #include "QueryHashMaster.h"
@@ -42,6 +43,11 @@ const LPCTSTR RT_XSL = _T("XSL");
 // double scaleY = 1;
 
 /////////////////////////////////////////////////////////////////////////////
+// Headless URL handling / AddDownload API (definitions near the end of this file)
+static BOOL AddParsedDownload(CShareazaURL* pURL, LPCTSTR pszDestDir);
+static BOOL AddDownloadString(const CString& strURL, const CString& strDestDir);
+
+/////////////////////////////////////////////////////////////////////////////
 // Hidden message window (headless application has no visible UI)
 // MFC 移除阶段 3.3：裸窗口过程替代 CWnd + ON_MESSAGE 映射（消息集合封闭，见线程审计 F4）
 
@@ -65,9 +71,16 @@ LRESULT CALLBACK HiddenWndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPara
 	}
 
 	case WM_URL:
-		// 界面已剥离：URL 动作对话框不再创建，仅释放传入对象。
-		delete (CShareazaURL*)wParam;
+	{
+		// 无界面：原 CURLActionDlg 对话框已移除，直接执行 URL 的默认动作（下载 / 搜索等）。
+		CShareazaURL* pURL = (CShareazaURL*)wParam;
+		if ( pURL != NULL )
+		{
+			AddParsedDownload( pURL, NULL );
+			delete pURL;
+		}
 		return 0;
+	}
 
 	case WM_TORRENT:
 	{
@@ -119,6 +132,23 @@ LRESULT CALLBACK HiddenWndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPara
 				theApp.Open( CString( (LPCTSTR)pCD->lpData,
 					(int)( pCD->cbData / sizeof( TCHAR ) ) ), TRUE );
 				break;
+
+			case COPYDATA_ADDDOWNLOAD:
+			{
+				// lpData: url\0destdir\0 (UTF-16 string pair)
+				const TCHAR* pszData = (const TCHAR*)pCD->lpData;
+				const int nCount = (int)( pCD->cbData / sizeof( TCHAR ) );
+				if ( pszData != NULL && nCount > 0 )
+				{
+					CString strURL( pszData );
+					CString strDest;
+					const int nLen = strURL.GetLength();
+					if ( nLen + 1 < nCount )
+						strDest = pszData + nLen + 1;
+					AddDownloadString( strURL, strDest );
+				}
+				break;
+			}
 			}
 		}
 		return TRUE;
@@ -586,7 +616,14 @@ BOOL CShareazaApp::InitInstance()
 	// 正常启动 ShellCommand == FileNew 或 FileNewNoUI（什么都不做，等用户打开）
 	// 如果是 FileOpen，打开命令行传入的文件
 	if ( m_cmdInfo.m_nShellCommand == CRazaCommandLineInfo::FileOpen && ! m_cmdInfo.m_strFileName.IsEmpty() )
-		Open( m_cmdInfo.m_strFileName, TRUE, FALSE );
+	{
+		// 命令行带 -destdir 时直接按 URL 下载（磁力链/HTTP/ed2k 等），否则沿用原有 Open 流程
+		if ( m_cmdInfo.m_sDestDir.IsEmpty() ||
+			 ! AddDownloadString( m_cmdInfo.m_strFileName, m_cmdInfo.m_sDestDir ) )
+		{
+			Open( m_cmdInfo.m_strFileName, TRUE, FALSE );
+		}
+	}
 	// ProcessShellCommand( m_cmdInfo );
 
 	Settings.Save();
@@ -703,8 +740,28 @@ BOOL CShareazaApp::ParseCommandLine()
 	// MFC 版只是遍历 __argc/__targv，对每个参数调 ParseParam——和我们一样。
 	// CWinApp::ParseCommandLine( m_cmdInfo );
 	m_cmdInfo.ParseParam( NULL, FALSE, TRUE );
+
+	// 预扫描 -destdir/-dest <folder>：从参数序列中剥离，避免文件夹被当成文件名。
+	std::vector< int > oArgs;
 	for ( int i = 1 ; i < __argc ; i++ )
-		m_cmdInfo.ParseParam( __targv[i], (__targv[i][0] == _T('-') || __targv[i][0] == _T('/')), ( i == __argc - 1 ) );
+	{
+		if ( ! _tcsicmp( __targv[i], _T("-destdir") ) ||
+			 ! _tcsicmp( __targv[i], _T("--destdir") ) ||
+			 ! _tcsicmp( __targv[i], _T("-dest") ) )
+		{
+			if ( i + 1 < __argc )
+				m_cmdInfo.m_sDestDir = __targv[ ++i ];
+			continue;
+		}
+		oArgs.push_back( i );
+	}
+	for ( size_t k = 0 ; k < oArgs.size() ; k++ )
+	{
+		const TCHAR* pszArg = __targv[ oArgs[ k ] ];
+		m_cmdInfo.ParseParam( pszArg,
+			( pszArg[0] == _T('-') || pszArg[0] == _T('/') ),
+			( k + 1 == oArgs.size() ) );
+	}
 	m_cmdInfo.ParseParam( NULL, FALSE, TRUE );
 
 	RazaSetPerUserRegistration( m_cmdInfo.m_bRegisterPerUser || ! IsRunAsAdmin() );
@@ -773,14 +830,33 @@ BOOL CShareazaApp::ParseCommandLine()
 			{
 				// Pass command line to first instance
 				m_cmdInfo.m_strFileName.Trim( _T(" \t\r\n\"") );
-				COPYDATASTRUCT cd =
-				{
-					COPYDATA_OPEN,
-					m_cmdInfo.m_strFileName.GetLength() * sizeof( TCHAR ),
-					(PVOID)(LPCTSTR)m_cmdInfo.m_strFileName
-				};
 				DWORD_PTR dwResult;
-				SendMessageTimeout( hwndFirst, WM_COPYDATA, NULL, (WPARAM)&cd, SMTO_NORMAL, 250, &dwResult );
+				if ( ! m_cmdInfo.m_sDestDir.IsEmpty() )
+				{
+					// url\0destdir\0
+					const int nLen1 = m_cmdInfo.m_strFileName.GetLength() + 1;
+					const int nLen2 = m_cmdInfo.m_sDestDir.GetLength() + 1;
+					std::vector< TCHAR > oData( nLen1 + nLen2 );
+					memcpy( &oData[0], (LPCTSTR)m_cmdInfo.m_strFileName, nLen1 * sizeof( TCHAR ) );
+					memcpy( &oData[0] + nLen1, (LPCTSTR)m_cmdInfo.m_sDestDir, nLen2 * sizeof( TCHAR ) );
+					COPYDATASTRUCT cd =
+					{
+						COPYDATA_ADDDOWNLOAD,
+						(nLen1 + nLen2) * sizeof( TCHAR ),
+						(PVOID)&oData[0]
+					};
+					SendMessageTimeout( hwndFirst, WM_COPYDATA, NULL, (WPARAM)&cd, SMTO_NORMAL, 1000, &dwResult );
+				}
+				else
+				{
+					COPYDATASTRUCT cd =
+					{
+						COPYDATA_OPEN,
+						m_cmdInfo.m_strFileName.GetLength() * sizeof( TCHAR ),
+						(PVOID)(LPCTSTR)m_cmdInfo.m_strFileName
+					};
+					SendMessageTimeout( hwndFirst, WM_COPYDATA, NULL, (WPARAM)&cd, SMTO_NORMAL, 250, &dwResult );
+				}
 			}
 			else
 			{
@@ -2854,6 +2930,150 @@ INT_PTR MsgBox(LPCTSTR lpszText, UINT nType, UINT nIDHelp, DWORD* pnDefault, DWO
 INT_PTR MsgBox(UINT nIDPrompt, UINT nType, UINT nIDHelp, DWORD* pnDefault, DWORD nTimer)
 {
 	return MsgBox( LoadString( nIDPrompt ), nType, nIDHelp, pnDefault, nTimer );
+}
+
+/////////////////////////////////////////////////////////////////////////////
+// Headless URL handling and AddDownload API
+// 原 MFC 版 WM_URL 由 CURLActionDlg 弹窗询问用户“下载/搜索/打开”；无界面版直接执行默认动作。
+
+static BOOL PrepareTargetFolder(CString& strDir)
+{
+	if ( strDir.IsEmpty() )
+		return FALSE;
+
+	TCHAR szFull[ MAX_PATH * 4 ];
+	DWORD nFull = ::GetFullPathName( strDir, _countof( szFull ), szFull, NULL );
+	if ( nFull > 0 && nFull < _countof( szFull ) )
+		strDir = szFull;
+
+	while ( strDir.GetLength() > 3 &&
+		( strDir.GetAt( strDir.GetLength() - 1 ) == _T( '\\' ) ||
+		  strDir.GetAt( strDir.GetLength() - 1 ) == _T( '/' ) ) )
+		strDir = strDir.Left( strDir.GetLength() - 1 );
+
+	if ( ::PathIsDirectory( strDir ) )
+		return TRUE;
+
+	int nError = ::SHCreateDirectoryEx( NULL, strDir, NULL );
+	return ( nError == ERROR_SUCCESS || nError == ERROR_ALREADY_EXISTS || nError == ERROR_FILE_EXISTS );
+}
+
+static BOOL AddParsedDownload(CShareazaURL* pURL, LPCTSTR pszDestDir)
+{
+	if ( pURL == NULL )
+		return FALSE;
+
+	switch ( pURL->m_nAction )
+	{
+	case CShareazaURL::uriDownload:
+	case CShareazaURL::uriSource:
+		{
+			CString strTarget;
+			if ( pszDestDir != NULL && *pszDestDir != 0 )
+			{
+				strTarget = pszDestDir;
+				if ( ! PrepareTargetFolder( strTarget ) )
+				{
+					theApp.Message( MSG_WARNING, _T("AddDownload: cannot create target folder \"%s\"."), pszDestDir );
+					strTarget.Empty();
+				}
+			}
+
+			if ( ! Network.IsWellConnected() )
+				Network.Connect( TRUE );
+
+			CDownload* pDownload = Downloads.Add( *pURL, TRUE,
+				strTarget.IsEmpty() ? NULL : (LPCTSTR)strTarget );
+			if ( pDownload == NULL )
+			{
+				theApp.Message( MSG_ERROR, _T("AddDownload: failed to add download.") );
+				return FALSE;
+			}
+
+			theApp.Message( MSG_NOTICE, _T("AddDownload: \"%s\""), (LPCTSTR)pDownload->GetDisplayName() );
+			return TRUE;
+		}
+
+	case CShareazaURL::uriSearch:
+		{
+			CQuerySearchPtr pQuery = pURL->ToQuery();
+			if ( ! pQuery )
+				return FALSE;
+
+			CSearchPtr pSearch = new CManagedSearch( pQuery );
+			if ( ! pSearch )
+				return FALSE;
+
+			pSearch->Start();
+			return TRUE;
+		}
+
+	case CShareazaURL::uriDiscovery:
+		DiscoveryServices.Add( pURL->m_sURL, (CDiscoveryService::Type)(int)pURL->m_nSize, pURL->m_nProtocol );
+		return TRUE;
+
+	case CShareazaURL::uriHost:
+		Network.ConnectTo( pURL->m_sName, pURL->m_nPort, pURL->m_nProtocol );
+		return TRUE;
+
+	default:
+		break;
+	}
+
+	return FALSE;
+}
+
+static BOOL AddDownloadString(const CString& strURL, const CString& strDestDir)
+{
+	if ( strURL.IsEmpty() )
+		return FALSE;
+
+	CAutoPtr< CShareazaURL > pURL( new CShareazaURL() );
+	if ( ! pURL || ! pURL->Parse( strURL ) )
+	{
+		theApp.Message( MSG_NOTICE, IDS_URL_PARSE_ERROR );
+		return FALSE;
+	}
+
+	return AddParsedDownload( pURL, strDestDir.IsEmpty() ? NULL : (LPCTSTR)strDestDir );
+}
+
+static CString NativeStringFromAnsiOrUtf8(const char* pszText)
+{
+	CString strResult;
+	if ( pszText == NULL || *pszText == 0 )
+		return strResult;
+
+	const int nLength = (int)strlen( pszText );
+	UINT nCodePage = CP_UTF8;
+	DWORD nFlags = MB_ERR_INVALID_CHARS;
+	int nWide = ::MultiByteToWideChar( nCodePage, nFlags, pszText, nLength, NULL, 0 );
+	if ( nWide <= 0 )
+	{
+		nCodePage = CP_ACP;
+		nFlags = 0;
+		nWide = ::MultiByteToWideChar( nCodePage, nFlags, pszText, nLength, NULL, 0 );
+	}
+	if ( nWide <= 0 )
+		return strResult;
+
+	LPWSTR pszBuf = strResult.GetBuffer( nWide );
+	::MultiByteToWideChar( nCodePage, nFlags, pszText, nLength, pszBuf, nWide );
+	strResult.ReleaseBuffer( nWide );
+	return strResult;
+}
+
+extern "C" __declspec(dllexport) BOOL AddDownload(const char* url, const char* destdir)
+{
+	if ( url == NULL || *url == 0 )
+		return FALSE;
+
+	const CString strURL = NativeStringFromAnsiOrUtf8( url );
+	if ( strURL.IsEmpty() )
+		return FALSE;
+
+	const CString strDestDir = NativeStringFromAnsiOrUtf8( destdir );
+	return AddDownloadString( strURL, strDestDir );
 }
 
 /////////////////////////////////////////////////////////////////////////////

@@ -1,8 +1,9 @@
 #pragma once
 
-#define DOWNLOAD_SER_VERSION	45
+#define DOWNLOAD_SER_VERSION	46
 // History:
 // 45 - Removed CMatchFile preview list from CDownloadWithExtras
+// 46 - added m_sTargetFolder to CDownload (per-download completed folder override)
 // 33 - added m_sSearchKeyword to CDownloadBase (CyberBob)
 // 34 - added m_bSeeding and m_sServingFileName to CDownloadWithTorrent (Rolandas)
 // 35 - added m_sCountry to CDownloadSource (dcat)
@@ -33,6 +34,7 @@ public:
 	BOOL		m_bSelected;
 	DWORD		m_tCompleted;
 	DWORD		m_tAdded;		// The time this download was added to the client queue
+	CString		m_sTargetFolder;	// Optional override for folder of completed file(s), empty = default
 	int			m_nRunCookie;
 	int			m_nGroupCookie;
 	QWORD		m_nStartFrom;

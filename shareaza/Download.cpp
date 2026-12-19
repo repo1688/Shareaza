@@ -1059,6 +1059,7 @@ void CDownload::Serialize(CArchive& ar, int nVersion /* DOWNLOAD_SER_VERSION */)
 
 		ar << m_nSerID;
 		ar << m_tAdded;
+		ar << m_sTargetFolder;
 	}
 	else
 	{
@@ -1073,6 +1074,7 @@ void CDownload::Serialize(CArchive& ar, int nVersion /* DOWNLOAD_SER_VERSION */)
 
 		if (nVersion >= 44) ar >> m_tAdded;
 
+		if ( nVersion >= 46 ) ar >> m_sTargetFolder;
 
 		if ( nVersion == 32 )
 		{

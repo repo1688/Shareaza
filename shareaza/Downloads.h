@@ -58,7 +58,7 @@ public:
 	CDownload*	Add(BOOL bAddToHead = FALSE);
 	CDownload*	Add(CQueryHit* pHit, BOOL bAddToHead = FALSE);
 	CDownload*	Add(CMatchFile* pFile, BOOL bAddToHead = FALSE);
-	CDownload*	Add(const CShareazaURL& oURL, BOOL bAddToHead = FALSE);
+	CDownload*	Add(const CShareazaURL& oURL, BOOL bAddToHead = FALSE, LPCTSTR pszTargetFolder = NULL);
 	void		PauseAll();
 	void		ClearCompleted();
 	void		ClearPaused();

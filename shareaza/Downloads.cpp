@@ -216,7 +216,7 @@ CDownload* CDownloads::Add(CMatchFile* pFile, BOOL bAddToHead)
 //////////////////////////////////////////////////////////////////////
 // CDownloads add download from a URL
 
-CDownload* CDownloads::Add(const CShareazaURL& oURL, BOOL bAddToHead)
+CDownload* CDownloads::Add(const CShareazaURL& oURL, BOOL bAddToHead, LPCTSTR pszTargetFolder)
 {
 	if ( oURL.m_nAction != CShareazaURL::uriDownload &&
 		 oURL.m_nAction != CShareazaURL::uriSource ) return NULL;
@@ -249,6 +249,9 @@ CDownload* CDownloads::Add(const CShareazaURL& oURL, BOOL bAddToHead)
 		if ( ! pDownload )
 			return NULL;
 	}
+
+	if ( pszTargetFolder != NULL && *pszTargetFolder )
+		pDownload->m_sTargetFolder = pszTargetFolder;
 
 	pDownload->AddSourceHit( oURL, bNew );
 

@@ -4,7 +4,6 @@
 #include "ComObject.h"
 
 class CBuffer;
-class CDatabase;
 
 class CShareazaFile;
 
@@ -68,6 +67,7 @@ public:
 	BOOL	m_bHelp;
 	CString	m_sTask;
 	BOOL	m_bWait;
+	CString	m_sDestDir;	// -destdir <path>: target folder for AddDownload (URL/magnet on command line)
 
 private:
 	CShareazaCommandLineInfo(const CShareazaCommandLineInfo&);
@@ -257,6 +257,12 @@ HICON LoadCLSIDIcon(LPCTSTR szCLSID);
 HICON	CreateMirroredIcon(HICON hIconOrig, BOOL bDestroyOriginal = TRUE);
 HBITMAP	CreateMirroredBitmap(HBITMAP hbmOrig);
 
+// Add a download from an URL (magnet:, ed2k:, http://, ftp://, btc://, foxy: etc.).
+// url     - URL string (UTF-8, falls back to ANSI if not valid UTF-8)
+// destdir - optional target folder for the completed file(s), NULL/empty = default
+// Returns TRUE if the URL parsed and the download was added to the queue.
+extern "C" __declspec(dllexport) BOOL AddDownload(const char* url, const char* destdir);
+
 //LRESULT CALLBACK KbdHook(int nCode, WPARAM wParam, LPARAM lParam);
 //LRESULT CALLBACK MouseHook(int nCode, WPARAM wParam, LPARAM lParam);
 
@@ -360,6 +366,7 @@ __int64 GetRandomNum<__int64>(const __int64& min, const __int64& max);
 // WM_COPYDATA types
 #define COPYDATA_SCHEDULER	0				// Scheduler task ( lpData: LPCTSTR szTaskData - encoded string )
 #define COPYDATA_OPEN		1				// Open file ( lpData: LPCTSTR szFilename - file name or URL )
+#define COPYDATA_ADDDOWNLOAD	2			// Add download ( lpData: url\0destdir\0 - UTF-16 string pair )
 
 #define ID_PLUGIN_FIRST	27000
 #define ID_PLUGIN_LAST	27999

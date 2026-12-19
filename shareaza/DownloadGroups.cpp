@@ -172,6 +172,10 @@ CString CDownloadGroups::GetCompletedPath(CDownload* pDownload) const
 {
 	CQuickLock pLock( m_pSection );
 
+	// Per-download target folder (AddDownload destdir / magnet API)
+	if ( pDownload != NULL && ! pDownload->m_sTargetFolder.IsEmpty() )
+		return pDownload->m_sTargetFolder;
+
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
 		const CDownloadGroup* pGroup = GetNext( pos );
