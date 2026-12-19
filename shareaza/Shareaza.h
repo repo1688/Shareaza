@@ -185,10 +185,6 @@ public:
 	// pszTarget == 0 - delete file; pszTarget == 1 - release file.
 	void				OnRename(LPCTSTR strSource, LPCTSTR pszTarget = (LPCTSTR)1);
 
-	// Get database handler
-	// Must be freed by "delete" operator.
-	CDatabase*			GetDatabase() const;
-
 	// Copy text to clipboard (Unicode)
 	BOOL SetClipboardText(const CString& strText);
 

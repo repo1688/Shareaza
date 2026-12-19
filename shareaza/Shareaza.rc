@@ -25,13 +25,7 @@ LANGUAGE LANG_ENGLISH, SUBLANG_NEUTRAL
 #pragma code_page(1252)
 #endif //_WIN32
 
-/////////////////////////////////////////////////////////////////////////////
-//
-// XSL
-//
-
-IDR_XSL_ShareazaFileListStyle XSL                     "Res\\ShareazaFileListStyle.xsl"
-IDR_XSL_DCFileListStyle XSL                     "Res\\DCFileListStyle.xsl"
+// XSL 资源已随 Web UI 移除（无引用），不再打包。
 
 #ifdef APSTUDIO_INVOKED
 /////////////////////////////////////////////////////////////////////////////
@@ -88,12 +82,6 @@ IDR_MAINFRAME           ICON                    "Res\\Shareaza.ico"
 
 
 
-
-IDR_SEARCHFRAME         ICON                    "Res\\Search.ico"
-
-IDR_DOWNLOADSFRAME      ICON                    "Res\\Downloads.ico"
-
-IDR_LIBRARYFRAME        ICON                    "Res\\Library.ico"
 
 
 
@@ -226,17 +214,11 @@ END
 // Bitmap
 //
 
-IDB_SORT_ASC            BITMAP                  "Res\\SortAsc.bmp"
-
-IDB_SORT_DESC           BITMAP                  "Res\\SortDesc.bmp"
 
 
 
 
 
-
-
-IDB_MUSICBRAINZ_LOGO    BITMAP                  "Res\\MusicBrainz.bmp"
 
 
 

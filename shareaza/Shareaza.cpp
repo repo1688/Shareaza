@@ -26,7 +26,6 @@
 #include "ShareazaURL.h"
 #include "SharedFile.h"
 #include "ShellIcons.h"
-#include "SQLite.h"
 #include "Transfers.h"
 #include "UploadQueues.h"
 #include "Uploads.h"
@@ -2091,11 +2090,6 @@ void CShareazaApp::OnRename(LPCTSTR pszSource, LPCTSTR pszTarget)
 	Uploads.OnRename( pszSource, pszTarget );
 
 	Downloads.OnRename( pszSource, pszTarget );
-}
-
-CDatabase* CShareazaApp::GetDatabase() const
-{
-	return new CDatabase( Settings.General.UserPath + _T("\\Data\\") CLIENT_NAME_T _T(".db3") );
 }
 
 CString SafeFilename(CString strName, bool bPath)

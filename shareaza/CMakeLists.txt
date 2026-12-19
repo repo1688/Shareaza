@@ -55,7 +55,6 @@ find_package(Boost CONFIG REQUIRED COMPONENTS
 )
 find_package(BZip2 REQUIRED)
 find_package(ZLIB CONFIG REQUIRED COMPONENTS static)
-find_package(unofficial-sqlite3 CONFIG REQUIRED)
 find_package(miniupnpc CONFIG REQUIRED)
 find_package(tinyxml2 CONFIG REQUIRED)
 find_package(OpenSSL REQUIRED)
@@ -174,7 +173,6 @@ set(SHAREAZA_SOURCES
     SharedFile.cpp
     SharedFolder.cpp
     ShellIcons.cpp
-    SQLite.cpp
     Statistics.cpp
     StdAfx.cpp
     Strings.cpp
@@ -225,6 +223,15 @@ if(MSVC)
     target_link_options(Shareaza PRIVATE "/OPT:REF" "/OPT:ICF")
 endif()
 
+# MinSizeRel 体积压缩：clang-cl 下使用 -Oz（比 /O1 的 -Os 更激进地优化体积）
+# 并启用 thin LTO，让链接器跨翻译单元内联/去重/裁剪不可达函数。
+# 通过 CMAKE_CXX_FLAGS 注入，避免 RC 编译器收到 C/C++ 专用参数。
+if(MSVC AND CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND
+   CMAKE_BUILD_TYPE STREQUAL "MinSizeRel")
+    string(APPEND CMAKE_CXX_FLAGS " -flto=thin /clang:-Oz /GR-")
+    add_link_options("-flto=thin")
+endif()
+
 target_precompile_headers(Shareaza PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/StdAfx.h"
 )
@@ -269,7 +276,6 @@ target_link_libraries(Shareaza PRIVATE
     Boost::utility
     BZip2::BZip2
     ZLIB::ZLIBSTATIC
-    unofficial::sqlite3::sqlite3
     miniupnpc::miniupnpc
     tinyxml2::tinyxml2
     OpenSSL::SSL
