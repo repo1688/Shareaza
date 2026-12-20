@@ -1358,7 +1358,7 @@ BOOL CDownloads::LoadFromTimePair()
 
 void CDownloads::SerializeCompound(CArchive& ar)
 {
-	ASSERT( ar.IsLoading() );
+	assert( ar.IsLoading() );
 
 	int nVersion;
 	ar >> nVersion;

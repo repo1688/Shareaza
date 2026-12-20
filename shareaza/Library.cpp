@@ -120,13 +120,13 @@ CFileList* CLibrary::Search(const CQuerySearch* pSearch, int nMaximum, bool bLoc
 	if ( pSearch == NULL )
 	{
 		// Host browsing
-		ASSERT( ! bLocal );
+		assert( ! bLocal );
 		return LibraryMaps.Browse( nMaximum );
 	}
 	else if ( pSearch->m_bWhatsNew )
 	{
 		// "Whats New" search
-		ASSERT( ! bLocal );
+		assert( ! bLocal );
 		return LibraryMaps.WhatsNew( pSearch, nMaximum );
 	}
 	else

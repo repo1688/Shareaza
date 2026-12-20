@@ -47,7 +47,7 @@ void CUploads::Clear(BOOL bMessage)
 		GetNext( pos )->Remove( bMessage );
 	}
 
-	ASSERT( GetCount( NULL, -1 ) == 0 );
+	assert( GetCount( NULL, -1 ) == 0 );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -458,7 +458,7 @@ void CUploads::OnRename(LPCTSTR pszSource, LPCTSTR pszTarget)
 void CUploads::Add(CUploadTransfer* pUpload)
 {
 	POSITION pos = m_pList.Find( pUpload );
-	ASSERT( pos == NULL );
+	assert( pos == NULL );
 	m_pList.push_front( pUpload );
 	UNUSED_ALWAYS( pos );
 }
@@ -466,7 +466,7 @@ void CUploads::Add(CUploadTransfer* pUpload)
 void CUploads::Remove(CUploadTransfer* pUpload)
 {
 	POSITION pos = m_pList.Find( pUpload );
-	ASSERT( pos != NULL );
+	assert( pos != NULL );
 	m_pList.RemoveAt( pos );
 	UNUSED_ALWAYS( pos );
 }

@@ -44,7 +44,7 @@ CPacket::~CPacket()
 void CPacket::Reset()
 {
 	// Make sure Reset is only called when nothing is referencing this packet object
-	ASSERT( m_nReference == 0 );
+	assert( m_nReference == 0 );
 
 	// Reset the member variables to null and 0 defaults
 	m_pNext      = NULL;

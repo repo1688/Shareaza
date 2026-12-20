@@ -119,7 +119,7 @@ public:
 	inline DWORD GetRemaining() const
 	{
 		// Return the number of bytes of packet data at and beyond our position in the packet
-		ASSERT( m_nLength >= m_nPosition );
+		assert( m_nLength >= m_nPosition );
 		return m_nLength - m_nPosition;
 	}
 
@@ -418,7 +418,7 @@ public:
 	// Tell this packet object that one less thing needs it
 	inline void Release()
 	{
-		ASSERT( m_nReference > 0 && this );
+		assert( m_nReference > 0 && this );
 		if ( this != NULL && ! InterlockedDecrement( &m_nReference ) )
 			Delete();
 	}
@@ -499,7 +499,7 @@ public:
 
 		// If there aren't any packet pools yet, make one
 		if ( m_nFree == 0 ) NewPool(); // Now, m_pFree will point to the last packet in that pool, and the first packet will point to null
-		ASSERT( m_nFree > 0 );         // Make sure this caused the count of packets to go up, it should go to 256
+		assert( m_nFree > 0 );         // Make sure this caused the count of packets to go up, it should go to 256
 
 		// Remove the last linked packet in the most recently added packet pool from the linked list of free packets
 		CPacket* pPacket = m_pFree; // Point pPacket at the last packet in the newest pool
@@ -522,7 +522,7 @@ public:
 	inline void Delete(CPacket* pPacket)
 	{
 		// Make sure the pointer points to a packet, and that packet doesn't still have a reference count
-		ASSERT( pPacket->m_nReference == 0 );
+		assert( pPacket->m_nReference == 0 );
 
 		// Make sure this is the only thread accessing this CPacketPool object at this time
 		m_pSection.Lock();

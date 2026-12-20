@@ -29,7 +29,7 @@ void CUploadFiles::Clear()
 		GetNext( pos )->Remove();
 	}
 	
-	ASSERT( GetCount() == 0 );
+	assert( GetCount() == 0 );
 }
 
 //////////////////////////////////////////////////////////////////////

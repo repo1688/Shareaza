@@ -169,7 +169,7 @@ void CDownloadWithTorrent::Serialize(CArchive& ar, int nVersion)
 			// Convert old multifile torrent to new file system
 
 			// Get old file name
-			ASSERT( GetFileCount() == 1 );
+			assert( GetFileCount() == 1 );
 			CString sPath = GetPath( 0 );
 			if ( sServingFileName.IsEmpty() )
 				sServingFileName = sPath;
@@ -527,7 +527,7 @@ BOOL CDownloadWithTorrent::GenerateTorrentDownloadID()
 	theApp.Message( MSG_DEBUG, _T("Creating BitTorrent Peer ID") );
 
 	//Check ID is not in use
-	ASSERT( !m_pPeerID );
+	assert( !m_pPeerID );
 	if ( m_pPeerID )
 	{
 		theApp.Message( MSG_ERROR, _T("Attempted to re-create an in-use Peer ID") );
@@ -952,7 +952,7 @@ BOOL CDownloadWithTorrent::FindMoreSources()
 {
 	if ( m_bTorrentRequested )
 	{
-		ASSERT( IsTorrent() );
+		assert( IsTorrent() );
 
 		if ( GetTickCount() > m_tTorrentSources + 15000 )
 		{

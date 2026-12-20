@@ -24,7 +24,7 @@ CTransfer::CTransfer(PROTOCOLID nProtocol)
 
 CTransfer::~CTransfer()
 {
-	ASSERT( ! IsValid() );
+	assert( ! IsValid() );
 	if ( IsValid() ) Close();
 }
 

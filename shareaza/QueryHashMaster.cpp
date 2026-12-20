@@ -23,7 +23,7 @@ CQueryHashMaster::CQueryHashMaster()
 
 CQueryHashMaster::~CQueryHashMaster()
 {
-	ASSERT( GetCount() == 0 );
+	assert( GetCount() == 0 );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -44,9 +44,9 @@ void CQueryHashMaster::Create()
 
 void CQueryHashMaster::Add(CQueryHashTable* pTable)
 {
-	ASSERT( m_nPerGroup > 0 );
-	ASSERT( pTable->m_nHash > 0 );
-	ASSERT( pTable->m_pGroup == NULL );
+	assert( m_nPerGroup > 0 );
+	assert( pTable->m_nHash > 0 );
+	assert( pTable->m_pGroup == NULL );
 
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
@@ -80,7 +80,7 @@ void CQueryHashMaster::Remove(CQueryHashTable* pTable)
 	if ( pGroup->GetCount() == 0 )
 	{
 		POSITION pos = m_pGroups.Find( pGroup );
-		ASSERT( pos != NULL );
+		assert( pos != NULL );
 		m_pGroups.RemoveAt( pos );
 		delete pGroup;
 	}

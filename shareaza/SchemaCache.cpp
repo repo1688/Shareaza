@@ -161,7 +161,7 @@ CString CSchemaCache::GetFilter(LPCTSTR pszURI) const
 			pszURIType = NULL;
 		else
 		{
-			ASSERT( FALSE );
+			assert( FALSE );
 			return CString();
 		}
 

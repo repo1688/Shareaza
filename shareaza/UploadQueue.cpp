@@ -136,8 +136,8 @@ BOOL CUploadQueue::CanAccept(PROTOCOLID nProtocol, LPCTSTR pszName, QWORD nSize,
 
 BOOL CUploadQueue::Enqueue(CUploadTransfer* pUpload, BOOL bForce, BOOL bStart)
 {
-	ASSERT( pUpload != NULL );
-	ASSERT( pUpload->m_pQueue == NULL );
+	assert( pUpload != NULL );
+	assert( pUpload->m_pQueue == NULL );
 
 	if ( ! bForce && ! bStart )	//If this upload isn't forced, check to see if it's valid to queue
 	{
@@ -181,8 +181,8 @@ BOOL CUploadQueue::Enqueue(CUploadTransfer* pUpload, BOOL bForce, BOOL bStart)
 
 BOOL CUploadQueue::Dequeue(CUploadTransfer* pUpload)
 {
-	ASSERT( pUpload != NULL );
-	ASSERT( pUpload->m_pQueue == this );
+	assert( pUpload != NULL );
+	assert( pUpload->m_pQueue == this );
 
 	if ( auto it = std::find( m_pActive.begin(), m_pActive.end(), pUpload ) ; it != m_pActive.end() )
 	{
@@ -210,8 +210,8 @@ BOOL CUploadQueue::Dequeue(CUploadTransfer* pUpload)
 
 int CUploadQueue::GetPosition(CUploadTransfer* pUpload, BOOL bStart)
 {
-	ASSERT( pUpload != NULL );
-	ASSERT( pUpload->m_pQueue == this );
+	assert( pUpload != NULL );
+	assert( pUpload->m_pQueue == this );
 
 	if ( std::find( m_pActive.begin(), m_pActive.end(), pUpload ) != m_pActive.end() ) return 0;
 
@@ -232,10 +232,10 @@ int CUploadQueue::GetPosition(CUploadTransfer* pUpload, BOOL bStart)
 
 BOOL CUploadQueue::StealPosition(CUploadTransfer* pTarget, CUploadTransfer* pSource)
 {
-	ASSERT( pTarget != NULL );
-	ASSERT( pSource != NULL );
-	ASSERT( pTarget->m_pQueue == NULL );
-	ASSERT( pSource->m_pQueue == this );
+	assert( pTarget != NULL );
+	assert( pSource != NULL );
+	assert( pTarget->m_pQueue == NULL );
+	assert( pSource->m_pQueue == this );
 
 	if ( auto it = std::find( m_pActive.begin(), m_pActive.end(), pSource ) ; it != m_pActive.end() )
 	{
@@ -265,9 +265,9 @@ BOOL CUploadQueue::StealPosition(CUploadTransfer* pTarget, CUploadTransfer* pSou
 
 BOOL CUploadQueue::Start(CUploadTransfer* pUpload, BOOL bPeek)
 {
-	ASSERT( pUpload != NULL );
-	ASSERT( pUpload->m_pQueue == this );
-	ASSERT( std::find( m_pActive.begin(), m_pActive.end(), pUpload ) == m_pActive.end() );
+	assert( pUpload != NULL );
+	assert( pUpload->m_pQueue == this );
+	assert( std::find( m_pActive.begin(), m_pActive.end(), pUpload ) == m_pActive.end() );
 
 	DWORD nTransfers = GetTransferCount();
 	if ( nTransfers >= m_nMaxTransfers ) return FALSE;
@@ -297,8 +297,8 @@ BOOL CUploadQueue::Start(CUploadTransfer* pUpload, BOOL bPeek)
 
 void CUploadQueue::StartImpl(CUploadTransfer* pUpload)
 {
-	ASSERT( pUpload != NULL );
-	ASSERT( pUpload->m_pQueue == this );
+	assert( pUpload != NULL );
+	assert( pUpload->m_pQueue == this );
 	Dequeue( pUpload );
 	m_pActive.push_back( pUpload );
 	pUpload->m_pQueue = this;

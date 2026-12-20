@@ -38,7 +38,7 @@ CDownloadTransfer::~CDownloadTransfer()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	ASSERT( m_pSource == NULL );
+	assert( m_pSource == NULL );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -119,14 +119,14 @@ DWORD CDownloadTransfer::GetMeasuredSpeed()
 CDownload* CDownloadTransfer::GetDownload() const
 {
 	ASSUME_LOCK( Transfers.m_pSection );
-	ASSERT( Downloads.Check( m_pDownload ) );
+	assert( Downloads.Check( m_pDownload ) );
 	return m_pDownload;
 }
 
 CDownloadSource* CDownloadTransfer::GetSource() const
 {
 	ASSUME_LOCK( Transfers.m_pSection );
-	ASSERT( ! m_pSource || GetDownload()->CheckSource( m_pSource ) );
+	assert( ! m_pSource || GetDownload()->CheckSource( m_pSource ) );
 	return m_pSource;
 }
 
@@ -310,7 +310,7 @@ bool CDownloadTransfer::ChunkifyRequest(QWORD* pnOffset, QWORD* pnLength, DWORD 
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	ASSERT( pnOffset != NULL && pnLength != NULL );
+	assert( pnOffset != NULL && pnLength != NULL );
 
 	if ( m_pSource->m_bCloseConn ) return m_bWantBackwards;
 

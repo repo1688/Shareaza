@@ -574,7 +574,7 @@ void CHostBrowser::SendRequest()
 
 BOOL CHostBrowser::ReadResponseLine()
 {
-	ASSERT( m_nProtocol != PROTOCOL_ED2K && m_nProtocol != PROTOCOL_DC );
+	assert( m_nProtocol != PROTOCOL_ED2K && m_nProtocol != PROTOCOL_DC );
 
 	CString strLine, strCode, strMessage;
 
@@ -633,7 +633,7 @@ BOOL CHostBrowser::OnHeaderLine(CString& strHeader, CString& strValue)
 {
 	CQuickLock oTransfersLock( Transfers.m_pSection );
 
-	ASSERT( m_nProtocol != PROTOCOL_ED2K && m_nProtocol != PROTOCOL_DC );
+	assert( m_nProtocol != PROTOCOL_ED2K && m_nProtocol != PROTOCOL_DC );
 
 	if ( ! CTransfer::OnHeaderLine( strHeader, strValue ) )
 		return FALSE;
@@ -757,7 +757,7 @@ BOOL CHostBrowser::ReadContent()
 BOOL CHostBrowser::StreamPacketsG1()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
-	ASSERT( m_nProtocol == PROTOCOL_G1 );
+	assert( m_nProtocol == PROTOCOL_G1 );
 
 	BOOL bSuccess = TRUE;
 	for ( ; bSuccess ; )
@@ -800,7 +800,7 @@ BOOL CHostBrowser::StreamPacketsG1()
 BOOL CHostBrowser::StreamPacketsG2()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
-	ASSERT( m_nProtocol == PROTOCOL_G2 );
+	assert( m_nProtocol == PROTOCOL_G2 );
 
 	while ( CG2Packet* pPacket = CG2Packet::ReadBuffer( m_pBuffer ) )
 	{
@@ -923,7 +923,7 @@ void CHostBrowser::OnProfilePacket(CG2Packet* pPacket)
 BOOL CHostBrowser::StreamHTML()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
-	ASSERT( m_nProtocol == PROTOCOL_NULL );
+	assert( m_nProtocol == PROTOCOL_NULL );
 
 	CString strLine;
 

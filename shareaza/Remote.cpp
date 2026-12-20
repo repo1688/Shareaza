@@ -717,7 +717,7 @@ void CRemote::PageDownloads()
 			{
 				CDownloadSource* pSource = pDownload->GetNext( posSource );
 
-				ASSERT( pSource->m_pDownload == pDownload );
+				assert( pSource->m_pDownload == pDownload );
 
 				CString source_id;
 				source_id.Format( _T("%p"), pSource );

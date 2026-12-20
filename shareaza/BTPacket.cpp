@@ -508,7 +508,7 @@ void CBTPacket::Reset()
 CBTPacket* CBTPacket::New(BYTE nType, BYTE nExtension, const BYTE* pBuffer, DWORD nLength)
 {
 	CBTPacket* pPacket = (CBTPacket*)POOL.New();
-	ASSERT( pPacket && pPacket->m_pNode.get() );
+	assert( pPacket && pPacket->m_pNode.get() );
 	if ( pPacket )
 	{
 		pPacket->m_nType = nType;
@@ -596,7 +596,7 @@ void CBTPacket::ToBuffer(CBuffer* pBuffer, bool /*bTCP*/)
 			swapEndianess( pBuffer->m_nLength - nOldLength );
 	}
 
-	ASSERT( pBuffer->m_nLength );
+	assert( pBuffer->m_nLength );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -784,8 +784,8 @@ CString CBTPacket::ToASCII() const
 
 BOOL CBTPacket::OnPacket(const SOCKADDR_IN* pHost)
 {
-	ASSERT( m_nType == BT_PACKET_EXTENSION );
-	ASSERT( m_nExtension == BT_EXTENSION_NOP );
+	assert( m_nType == BT_PACKET_EXTENSION );
+	assert( m_nExtension == BT_EXTENSION_NOP );
 
 	Statistics.Current.BitTorrent.Incoming++;
 
@@ -950,8 +950,8 @@ BOOL CBTPacket::OnPacket(const SOCKADDR_IN* pHost)
 
 BOOL CBTPacket::OnPacket(const SOCKADDR_IN6* pHost)
 {
-	ASSERT( m_nType == BT_PACKET_EXTENSION );
-	ASSERT( m_nExtension == BT_EXTENSION_NOP );
+	assert( m_nType == BT_PACKET_EXTENSION );
+	assert( m_nExtension == BT_EXTENSION_NOP );
 
 	Statistics.Current.BitTorrent.Incoming++;
 
@@ -990,7 +990,7 @@ BOOL CBTPacket::OnPacket(const SOCKADDR_IN6* pHost)
 			// Port
 			u_short* pPort = ( (u_short*) pYourIPPort->m_pValue ) + 8;
 
-			ASSERT( *pPort == Network.m_pHostIPv6.sin6_port );
+			assert( *pPort == Network.m_pHostIPv6.sin6_port );
 		}
 	}
 
@@ -1043,7 +1043,7 @@ BOOL CBTPacket::OnPacket(const SOCKADDR_IN6* pHost)
 //
 //	CBTPacket* pPacket = CBTPacket::New();
 //	CBENode* pRoot = pPacket->m_pNode.get();
-//	ASSERT( pRoot );
+//	assert( pRoot );
 //
 //	pRoot->Add( BT_DICT_RESPONSE )->Add( BT_DICT_ID )->SetString( MyProfile.oGUIDBT );
 //	pRoot->Add( BT_DICT_TYPE )->SetString( BT_DICT_RESPONSE );

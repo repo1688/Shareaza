@@ -94,11 +94,11 @@ void CTransfers::Add(CTransfer* pTransfer)
 {
 	CQuickLock oLock( m_pSection );
 
-	ASSERT( pTransfer->IsValid() );
+	assert( pTransfer->IsValid() );
 	WSAEventSelect( pTransfer->m_hSocket, GetWakeupEvent(), FD_CONNECT|FD_READ|FD_WRITE|FD_CLOSE );
 
 	POSITION pos = m_pList.Find( pTransfer );
-	ASSERT( pos == NULL );
+	assert( pos == NULL );
 	if ( pos == NULL )
 		m_pList.push_front( pTransfer );
 

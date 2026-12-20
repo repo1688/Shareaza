@@ -41,7 +41,7 @@ CDatagramOut::~CDatagramOut()
 
 void CDatagramOut::Create(const SOCKADDR_IN* pHost, CG2Packet* pPacket, WORD nSequence, CBuffer* pBuffer, BOOL bAck)
 {
-	ASSERT( m_pBuffer == NULL );
+	assert( m_pBuffer == NULL );
 
 	m_pHost		= *pHost;
 	m_nSequence	= nSequence;
@@ -89,7 +89,7 @@ void CDatagramOut::Create(const SOCKADDR_IN* pHost, CG2Packet* pPacket, WORD nSe
 
 void CDatagramOut::Create(const SOCKADDR_IN6* pHost, CG2Packet* pPacket, WORD nSequence, CBuffer* pBuffer, BOOL bAck)
 {
-	ASSERT( m_pBuffer == NULL );
+	assert( m_pBuffer == NULL );
 
 	m_pHostIPv6	= *pHost;
 	m_nSequence	= nSequence;

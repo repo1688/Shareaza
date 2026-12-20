@@ -68,8 +68,8 @@ CLibraryFile* CLibraryMaps::LookupFile(DWORD nIndex, BOOL bSharedOnly, BOOL bAva
 
 CLibraryFile* CLibraryMaps::LookupFileByName(LPCTSTR pszName, QWORD nSize, BOOL bSharedOnly, BOOL bAvailableOnly) const
 {
-	ASSERT_VALID(this);
-	ASSERT( pszName && *pszName );
+	assert( (this) != NULL );
+	assert( pszName && *pszName );
 
 	CQuickLock oLock( Library.m_pSection );
 
@@ -80,8 +80,8 @@ CLibraryFile* CLibraryMaps::LookupFileByName(LPCTSTR pszName, QWORD nSize, BOOL 
 
 CLibraryFile* CLibraryMaps::LookupFileByPath(LPCTSTR pszPath, BOOL bSharedOnly, BOOL bAvailableOnly) const
 {
-	ASSERT_VALID(this);
-	ASSERT( pszPath && *pszPath );
+	assert( (this) != NULL );
+	assert( pszPath && *pszPath );
 
 	CQuickLock oLock( Library.m_pSection );
 
@@ -95,8 +95,8 @@ CLibraryFile* CLibraryMaps::LookupFileByPath(LPCTSTR pszPath, BOOL bSharedOnly, 
 
 CLibraryFile* CLibraryMaps::LookupFileByURN(LPCTSTR pszURN, BOOL bSharedOnly, BOOL bAvailableOnly) const
 {
-	ASSERT_VALID(this);
-	ASSERT( pszURN && *pszURN );
+	assert( (this) != NULL );
+	assert( pszURN && *pszURN );
 
 	CLibraryFile* pFile = NULL;
 	Hashes::TigerHash oTiger;
@@ -416,8 +416,8 @@ void CLibraryMaps::Clear()
 {
 	while ( POSITION pos = GetFileIterator() ) delete GetNextFile( pos );
 
-	ASSERT( m_pNameMap.IsEmpty() );
-	ASSERT( m_pPathMap.IsEmpty() );
+	assert( m_pNameMap.IsEmpty() );
+	assert( m_pPathMap.IsEmpty() );
 #ifdef _DEBUG
 	for ( POSITION p = m_pPathMap.GetStartPosition() ; p ; )
 	{
@@ -435,11 +435,11 @@ void CLibraryMaps::Clear()
 	}
 	for ( int i = 0; i < FILE_HASH_SIZE; ++i )
 	{
-		ASSERT( m_pSHA1Map[ i ] == NULL );
-		ASSERT( m_pTigerMap[ i ] == NULL );
-		ASSERT( m_pED2KMap[ i ] == NULL );
-		ASSERT( m_pBTHMap[ i ] == NULL );
-		ASSERT( m_pMD5Map[ i ] == NULL );
+		assert( m_pSHA1Map[ i ] == NULL );
+		assert( m_pTigerMap[ i ] == NULL );
+		assert( m_pED2KMap[ i ] == NULL );
+		assert( m_pBTHMap[ i ] == NULL );
+		assert( m_pMD5Map[ i ] == NULL );
 	}
 #endif
 
@@ -449,9 +449,9 @@ void CLibraryMaps::Clear()
 	ZeroMemory( m_pBTHMap, sizeof( m_pBTHMap ) );
 	ZeroMemory( m_pMD5Map, sizeof( m_pMD5Map ) );
 
-	ASSERT( m_nFiles == 0 );
+	assert( m_nFiles == 0 );
 	m_nFiles  = 0;
-	ASSERT( m_nVolume == 0 );
+	assert( m_nVolume == 0 );
 	m_nVolume = 0;
 }
 

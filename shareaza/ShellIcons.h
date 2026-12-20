@@ -27,17 +27,17 @@ public:
 	}
 	int Add( HICON hIcon )
 	{
-		ASSERT( m_hImageList != NULL );
+		assert( m_hImageList != NULL );
 		return ::ImageList_AddIcon( m_hImageList, hIcon );
 	}
 	HICON ExtractIcon( int nImage )
 	{
-		ASSERT( m_hImageList != NULL );
+		assert( m_hImageList != NULL );
 		return ::ImageList_ExtractIcon( NULL, m_hImageList, nImage );
 	}
 	BOOL SetOverlayImage( int nImage, int nOverlay )
 	{
-		ASSERT( m_hImageList != NULL );
+		assert( m_hImageList != NULL );
 		return ::ImageList_SetOverlayImage( m_hImageList, nImage, nOverlay );
 	}
 	HIMAGELIST GetSafeHandle() const { return m_hImageList; }

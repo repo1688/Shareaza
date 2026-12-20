@@ -82,13 +82,13 @@ CBENode* CBENode::Add(LPCBYTE pKey, size_t nKey)
 		m_nValue	= 0;
 		break;
 	case beList:
-		ASSERT( pKey == NULL && nKey == 0 );
+		assert( pKey == NULL && nKey == 0 );
 		break;
 	case beDict:
-		ASSERT( pKey != NULL );
+		assert( pKey != NULL );
 		break;
 	default:
-		ASSERT( FALSE );
+		assert( FALSE );
 		break;
 	}
 
@@ -104,7 +104,7 @@ CBENode* CBENode::Add(LPCBYTE pKey, size_t nKey)
 	if ( m_nType == beList )
 	{
 		// Overflow check
-		ASSERT( nValue + 1 <= SIZE_T_MAX );
+		assert( nValue + 1 <= SIZE_T_MAX );
 		CAutoVectorPtr< CBENode* > pList( new CBENode*[ nValue + 1 ] );
 		if ( ! pList )
 			// Out of memory
@@ -113,7 +113,7 @@ CBENode* CBENode::Add(LPCBYTE pKey, size_t nKey)
 		if ( m_pValue )
 		{
 			// Overflow check
-			ASSERT( nValue * sizeof( CBENode* ) <= SIZE_T_MAX );
+			assert( nValue * sizeof( CBENode* ) <= SIZE_T_MAX );
 			memcpy( pList, m_pValue, nValue * sizeof( CBENode* ) );
 
 			delete [] (CBENode**)m_pValue;
@@ -127,7 +127,7 @@ CBENode* CBENode::Add(LPCBYTE pKey, size_t nKey)
 	else
 	{
 		// Overflow check
-		ASSERT( nValue * 2 + 2 <= SIZE_T_MAX );
+		assert( nValue * 2 + 2 <= SIZE_T_MAX );
 		CAutoVectorPtr< CBENode* > pList( new CBENode*[ nValue * 2 + 2 ] );
 		if ( ! pList )
 			// Out of memory
@@ -136,7 +136,7 @@ CBENode* CBENode::Add(LPCBYTE pKey, size_t nKey)
 		if ( m_pValue )
 		{
 			// Overflow check
-			ASSERT( 2 * nValue * sizeof( CBENode* ) <= SIZE_T_MAX );
+			assert( 2 * nValue * sizeof( CBENode* ) <= SIZE_T_MAX );
 			memcpy( pList, m_pValue, 2 * nValue * sizeof( CBENode* ) );
 
 			delete [] (CBENode**)m_pValue;
@@ -251,7 +251,7 @@ CString CBENode::GetStringFromSubNode(int nItem, UINT nEncoding) const
 
 CSHA CBENode::GetSHA1() const
 {
-	ASSERT( this != NULL );
+	assert( this != NULL );
 
 	CBuffer pBuffer;
 	Encode( &pBuffer );
@@ -310,7 +310,7 @@ void CBENode::Encode(CBuffer* pBuffer) const
 	}
 	else
 	{
-		ASSERT( FALSE );
+		assert( FALSE );
 	}
 }
 
@@ -419,7 +419,7 @@ CBENode* CBENode::Decode(LPCBYTE pBuffer, DWORD nLength, DWORD *pnReaden)
 
 void CBENode::Decode(LPCBYTE& pInput, DWORD& nInput, DWORD nSize)
 {
-	ASSERT( m_nType == beNull );
+	assert( m_nType == beNull );
 
 	if ( nInput < 1 )
 		RazaThrowUserException();

@@ -33,7 +33,7 @@ CDownloadTransferED2K::CDownloadTransferED2K(CDownloadSource* pSource)
 	, m_nInflateRead	( 0ull )
 	, m_nInflateWritten	( 0ull )
 {
-	ASSERT( m_pDownload->m_oED2K );
+	assert( m_pDownload->m_oED2K );
 }
 
 CDownloadTransferED2K::~CDownloadTransferED2K()
@@ -46,8 +46,8 @@ CDownloadTransferED2K::~CDownloadTransferED2K()
 	ClearRequests();
 	delete m_pInflateBuffer;
 
-	ASSERT( m_pClient == NULL );
-	ASSERT( ! EDClients.IsMyDownload( this ) );
+	assert( m_pClient == NULL );
+	assert( ! EDClients.IsMyDownload( this ) );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -55,8 +55,8 @@ CDownloadTransferED2K::~CDownloadTransferED2K()
 
 BOOL CDownloadTransferED2K::Initiate()
 {
-	ASSERT( m_pClient == NULL );
-	ASSERT( m_nState == dtsNull );
+	assert( m_pClient == NULL );
+	assert( m_nState == dtsNull );
 
     if ( ! m_pDownload->m_oED2K || m_pDownload->m_nSize == SIZE_UNKNOWN )
 	{
@@ -194,8 +194,8 @@ BOOL CDownloadTransferED2K::OnRunEx(DWORD tNow)
 
 BOOL CDownloadTransferED2K::OnConnected()
 {
-	ASSERT( m_pClient != NULL );
-	ASSERT( m_pSource != NULL );
+	assert( m_pClient != NULL );
+	assert( m_pSource != NULL );
 
 	m_pHost		= m_pClient->m_pHost;
 	m_sAddress	= m_pClient->m_sAddress;
@@ -619,8 +619,8 @@ BOOL CDownloadTransferED2K::OnCompressedPart(CEDPacket* pPacket)
 
 void CDownloadTransferED2K::Send(CEDPacket* pPacket, BOOL bRelease)
 {
-	ASSERT( m_nState > dtsConnecting );
-	ASSERT( m_pClient != NULL );
+	assert( m_nState > dtsConnecting );
+	assert( m_pClient != NULL );
 	m_pClient->Send( pPacket, bRelease );
 }
 
@@ -629,7 +629,7 @@ void CDownloadTransferED2K::Send(CEDPacket* pPacket, BOOL bRelease)
 
 BOOL CDownloadTransferED2K::SendPrimaryRequest()
 {
-	ASSERT( m_pClient != NULL );
+	assert( m_pClient != NULL );
 	DWORD tNow = GetTickCount();
 
 	/*
@@ -696,9 +696,9 @@ BOOL CDownloadTransferED2K::SendPrimaryRequest()
 
 BOOL CDownloadTransferED2K::SendSecondaryRequest()
 {
-	ASSERT( m_pClient != NULL );
-	ASSERT( m_nState > dtsConnecting );
-	// ASSERT( m_nState == dtsRequesting || m_nState == dtsHashset );
+	assert( m_pClient != NULL );
+	assert( m_nState > dtsConnecting );
+	// assert( m_nState == dtsRequesting || m_nState == dtsHashset );
 
 	if ( ! m_pDownload->PrepareFile() )
 	{
@@ -745,7 +745,7 @@ bool CDownloadTransferED2K::SendFragmentRequests()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	ASSERT( m_pClient != NULL );
+	assert( m_pClient != NULL );
 
 	if ( m_nState != dtsDownloading )
 		return true;
@@ -921,8 +921,8 @@ BOOL CDownloadTransferED2K::SubtractRequested(Fragments::List& ppFragments) cons
 
 BOOL CDownloadTransferED2K::RunQueued(DWORD tNow)
 {
-	ASSERT( m_pClient != NULL );
-	ASSERT( m_nState == dtsQueued );
+	assert( m_pClient != NULL );
+	assert( m_nState == dtsQueued );
 
 	if ( Settings.Downloads.QueueLimit > 0 && m_nQueuePos > Settings.Downloads.QueueLimit )
 	{

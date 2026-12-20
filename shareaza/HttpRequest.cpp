@@ -220,8 +220,8 @@ void CHttpRequest::Cancel()
 
 void CHttpRequest::OnRun()
 {
-	ASSERT( m_sURL.GetLength() );
-	ASSERT( m_pResponse == NULL );
+	assert( m_sURL.GetLength() );
+	assert( m_pResponse == NULL );
 
 	m_hInternet = CNetwork::InternetOpen();
 	if ( m_hInternet )

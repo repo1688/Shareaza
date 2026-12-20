@@ -82,9 +82,9 @@ CEDClient::CEDClient()
 
 CEDClient::~CEDClient()
 {
-	ASSERT( ! IsValid() );
-	ASSERT( m_pUploadTransfer == NULL );
-	ASSERT( m_pDownloadTransfer == NULL );
+	assert( ! IsValid() );
+	assert( m_pUploadTransfer == NULL );
+	assert( m_pDownloadTransfer == NULL );
 
 	EDClients.Remove( this );
 }
@@ -100,7 +100,7 @@ DWORD CEDClient::GetID() const
 
 BOOL CEDClient::ConnectTo(DWORD nClientID, WORD nClientPort, IN_ADDR* pServerAddress, WORD nServerPort, const Hashes::Guid& oGUID)
 {
-	ASSERT( m_nClientID == 0 );
+	assert( m_nClientID == 0 );
 
 	m_nClientID = nClientID;
 	m_oGUID = oGUID;
@@ -128,8 +128,8 @@ BOOL CEDClient::ConnectTo(DWORD nClientID, WORD nClientPort, IN_ADDR* pServerAdd
 
 BOOL CEDClient::Equals(CEDClient* pClient)
 {
-	ASSERT( this != NULL );
-	ASSERT( pClient != NULL );
+	assert( this != NULL );
+	assert( pClient != NULL );
 
 	if ( m_oGUID && pClient->m_oGUID ) return m_oGUID == pClient->m_oGUID;
 
@@ -188,7 +188,7 @@ BOOL CEDClient::Connect()
 
 void CEDClient::Remove()
 {
-	ASSERT( this != NULL );
+	assert( this != NULL );
 
 	Close();
 
@@ -205,7 +205,7 @@ void CEDClient::Remove()
 
 void CEDClient::Merge(CEDClient* pClient)
 {
-	ASSERT( pClient != NULL );
+	assert( pClient != NULL );
 
 	if ( pClient->m_pDownloadTransfer != NULL )
 	{
@@ -234,7 +234,7 @@ void CEDClient::Merge(CEDClient* pClient)
 
 void CEDClient::CopyCapabilities(CEDClient* pClient)
 {
-	ASSERT( pClient != NULL );
+	assert( pClient != NULL );
 
 	// Copy client capabilities. (This should not be necessary)
 	if ( ! m_nEmVersion )		m_nEmVersion = pClient->m_nEmVersion;
@@ -291,7 +291,7 @@ void CEDClient::Send(CPacket* pPacket, BOOL bRelease)
 
 void CEDClient::AttachTo(CConnection* pConnection)
 {
-	ASSERT( ! IsValid() );
+	assert( ! IsValid() );
 	CTransfer::AttachTo( pConnection );
 	theApp.Message( MSG_INFO, IDS_ED2K_CLIENT_ACCEPTED, (LPCTSTR)m_sAddress );
 }
@@ -301,7 +301,7 @@ void CEDClient::AttachTo(CConnection* pConnection)
 
 void CEDClient::Close(UINT nError)
 {
-	ASSERT( this != NULL );
+	assert( this != NULL );
 	CTransfer::Close( nError );
 	m_bConnected = m_bLogin = FALSE;
 
@@ -354,7 +354,7 @@ void CEDClient::DetachDownload()
 {
 	m_bSeeking = TRUE;
 	if ( m_pDownloadTransfer != NULL ) m_pDownloadTransfer->Close( TRI_UNKNOWN );
-	ASSERT( m_pDownloadTransfer == NULL );
+	assert( m_pDownloadTransfer == NULL );
 	m_bSeeking = FALSE;
 }
 
@@ -367,7 +367,7 @@ void CEDClient::OnUploadClose()
 void CEDClient::DetachUpload()
 {
 	if ( m_pUploadTransfer != NULL ) m_pUploadTransfer->Close();
-	ASSERT( m_pUploadTransfer == NULL );
+	assert( m_pUploadTransfer == NULL );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1735,7 +1735,7 @@ BOOL CEDClient::OnViewSharedDirAnswer(CEDPacket* pPacket)
 		}
 	}
 
-	ASSERT( m_nDirsWaiting );
+	assert( m_nDirsWaiting );
 	if ( --m_nDirsWaiting == 0 )
 	{
 		// Browse complete
@@ -1866,8 +1866,8 @@ BOOL CEDClient::OnSourceAnswer(CEDPacket* pPacket)
 
 CString CEDClient::GetSourceURL()
 {
-	ASSERT( bool( m_oGUID ) );
-	ASSERT( m_oUpED2K );
+	assert( bool( m_oGUID ) );
+	assert( m_oUpED2K );
 
 	CString str;
 

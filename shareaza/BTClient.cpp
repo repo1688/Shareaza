@@ -58,10 +58,10 @@ CBTClient::CBTClient()
 
 CBTClient::~CBTClient()
 {
-	ASSERT( ! IsValid() );
-	ASSERT( m_pDownloadTransfer == NULL );
-	ASSERT( m_pDownload == NULL );
-	ASSERT( m_pUploadTransfer == NULL );
+	assert( ! IsValid() );
+	assert( m_pDownloadTransfer == NULL );
+	assert( m_pDownload == NULL );
+	assert( m_pUploadTransfer == NULL );
 
 	if ( Settings.General.DebugBTSources )
 		theApp.Message( MSG_DEBUG, L"Removing BT client from collection: %s", (LPCTSTR)m_sAddress );
@@ -77,8 +77,8 @@ BOOL CBTClient::Connect(CDownloadTransferBT* pDownloadTransfer)
 	ASSUME_LOCK( Transfers.m_pSection );
 
 	if ( m_bClosing ) return FALSE;
-	ASSERT( ! IsValid() );
-	ASSERT( m_pDownload == NULL );
+	assert( ! IsValid() );
+	assert( m_pDownload == NULL );
 
 	const CDownloadSource* pSource = pDownloadTransfer->GetSource();
 
@@ -102,13 +102,13 @@ BOOL CBTClient::Connect(CDownloadTransferBT* pDownloadTransfer)
 void CBTClient::AttachTo(CConnection* pConnection)
 {
 	if ( m_bClosing ) return;
-	ASSERT( ! IsValid() );
+	assert( ! IsValid() );
 
 	CTransfer::AttachTo( pConnection );
 	if ( Settings.General.DebugBTSources )
 		theApp.Message( MSG_DEBUG, L"Attaching new BT client connection: %s", (LPCTSTR)m_sAddress );
 
-	ASSERT( m_mInput.pLimit != NULL );
+	assert( m_mInput.pLimit != NULL );
 	m_tConnected = GetTickCount();
 	theApp.Message( MSG_INFO, IDS_BT_CLIENT_ACCEPTED, (LPCTSTR)m_sAddress );
 }
@@ -118,7 +118,7 @@ void CBTClient::AttachTo(CConnection* pConnection)
 
 void CBTClient::Close(UINT nError)
 {
-	ASSERT( this != NULL );
+	assert( this != NULL );
 
 	m_mInput.pLimit = NULL;
 	m_mOutput.pLimit = NULL;
@@ -130,7 +130,7 @@ void CBTClient::Close(UINT nError)
 		theApp.Message( MSG_DEBUG, L"Deleting BT client: %s", (LPCTSTR)m_sAddress );
 
 	if ( m_pUploadTransfer != NULL ) m_pUploadTransfer->Close();
-	ASSERT( m_pUploadTransfer == NULL );
+	assert( m_pUploadTransfer == NULL );
 
 	if ( m_pDownloadTransfer != NULL )
 	{
@@ -139,7 +139,7 @@ void CBTClient::Close(UINT nError)
 		else
 			m_pDownloadTransfer->Close( TRI_UNKNOWN );
 	}
-	ASSERT( m_pDownloadTransfer == NULL );
+	assert( m_pDownloadTransfer == NULL );
 
 	m_pDownload = NULL;
 
@@ -153,12 +153,12 @@ void CBTClient::Close(UINT nError)
 
 void CBTClient::Send(CBTPacket* pPacket, BOOL bRelease)
 {
-	ASSERT( IsValid() );
-	ASSERT( m_bOnline );
+	assert( IsValid() );
+	assert( m_bOnline );
 
 	if ( pPacket != NULL )
 	{
-		ASSERT( pPacket->m_nProtocol == PROTOCOL_BT );
+		assert( pPacket->m_nProtocol == PROTOCOL_BT );
 
 		Statistics.Current.BitTorrent.Outgoing++;
 
@@ -212,7 +212,7 @@ BOOL CBTClient::OnRun()
 			m_tLastKeepAlive = tNow;
 		}
 
-		ASSERT( m_pUploadTransfer != NULL );
+		assert( m_pUploadTransfer != NULL );
 		if ( tNow > m_tLastUtPex + Settings.BitTorrent.UtPexPeriod )
 		{
 			SendUtPex( m_tLastUtPex );
@@ -324,7 +324,7 @@ void CBTClient::SendHandshake(BOOL bPart1, BOOL bPart2)
 	if ( m_bClosing )
 		return;
 
-	ASSERT( m_pDownload != NULL );
+	assert( m_pDownload != NULL );
 
 	if ( bPart1 )
 	{
@@ -348,8 +348,8 @@ void CBTClient::SendHandshake(BOOL bPart1, BOOL bPart2)
 BOOL CBTClient::OnHandshake1()
 {
 	// First part of the handshake
-	ASSERT( ! m_bOnline );
-	ASSERT( ! m_bShake );
+	assert( ! m_bOnline );
+	assert( ! m_bShake );
 
 	// Read in the BT protocol header
 	if ( ! StartsWith( BT_PROTOCOL_HEADER, BT_PROTOCOL_HEADER_LEN ) )
@@ -373,7 +373,7 @@ BOOL CBTClient::OnHandshake1()
 
 	if ( m_pDownload != NULL )	// If we initiated download (download has associated, which means we initiated download)
 	{
-		ASSERT( m_pDownloadTransfer != NULL );
+		assert( m_pDownloadTransfer != NULL );
 
 		if ( validAndUnequal( oFileHash, m_pDownload->m_oBTH ) )
 		{	//Display an error and exit
@@ -388,7 +388,7 @@ BOOL CBTClient::OnHandshake1()
 	}
 	else	// otherwise download has initiated from other side (no download has associated, which means connection initiated by G2 PUSH)
 	{
-		ASSERT( m_pDownloadTransfer == NULL );
+		assert( m_pDownloadTransfer == NULL );
 
 		// Find the requested file
 		m_pDownload = Downloads.FindByBTH( oFileHash, TRUE );
@@ -431,8 +431,8 @@ BOOL CBTClient::OnHandshake1()
 	}
 
 	// Verify a download and hash
-	ASSERT( m_pDownload != NULL );
-	ASSERT( validAndEqual( m_pDownload->m_oBTH, oFileHash ) );
+	assert( m_pDownload != NULL );
+	assert( validAndEqual( m_pDownload->m_oBTH, oFileHash ) );
 
 	// If we didn't start the connection, then send a handshake
 	if ( ! m_bInitiated )
@@ -458,7 +458,7 @@ BOOL CBTClient::OnHandshake2()
 		return FALSE;
 	}
 
-	ASSERT( m_pDownload != NULL );
+	assert( m_pDownload != NULL );
 
 	if ( CDownloadSource* pSource = GetSource() )	// Transfer exist, so must be initiated from this side
 	{
@@ -483,7 +483,7 @@ BOOL CBTClient::OnHandshake2()
 
 		if ( ! m_pDownload->IsMoving() && ! m_pDownload->IsPaused() )
 		{
-			ASSERT( m_pDownloadTransfer == NULL );
+			assert( m_pDownloadTransfer == NULL );
 
 			// Download from uploaders, unless the user has turned off downloading for this torrent
 			if ( m_pDownload->m_pTorrent.m_nStartDownloads != CBTInfo::dtNever )
@@ -502,7 +502,7 @@ BOOL CBTClient::OnHandshake2()
 		}
 	}
 
-	ASSERT( m_pUploadTransfer == NULL );
+	assert( m_pUploadTransfer == NULL );
 	if ( Settings.General.DebugBTSources )
 		theApp.Message( MSG_DEBUG, L"Creating new BT upload: %s", (LPCTSTR)m_sAddress );
 	m_pUploadTransfer = new CUploadTransferBT( this, m_pDownload );
@@ -1058,7 +1058,7 @@ void CBTClient::SendBeHandshake()
 	// Send extended handshake (for G2 capable clients)
 	CBTPacket* pPacket = CBTPacket::New( BT_PACKET_HANDSHAKE );
 	CBENode* pRoot = pPacket->m_pNode.get();
-	ASSERT( pRoot );
+	assert( pRoot );
 
 	CString strNick = MyProfile.GetNick().Left( 255 ); // Truncate to 255 characters
 	if ( strNick.GetLength() )
@@ -1075,7 +1075,7 @@ BOOL CBTClient::OnBeHandshake(CBTPacket* pPacket)
 	ASSUME_LOCK( Transfers.m_pSection );
 
 	const CBENode* pRoot = pPacket->m_pNode.get();
-	ASSERT( pRoot );
+	assert( pRoot );
 
 	if ( const CBENode* pAgent = pRoot->GetNode( BT_DICT_USER_AGENT ) )
 	{
@@ -1133,7 +1133,7 @@ BOOL CBTClient::OnSourceRequest(CBTPacket* /*pPacket*/)
 
 	CBTPacket* pResponse = CBTPacket::New( BT_PACKET_SOURCE_RESPONSE );
 	CBENode* pRoot = pResponse->m_pNode.get();
-	ASSERT( pRoot );
+	assert( pRoot );
 
 	CBENode* pPeers = pRoot->Add( BT_DICT_PEERS );
 	for ( POSITION posSource = m_pDownload->GetIterator(); posSource ; )
@@ -1411,11 +1411,11 @@ BOOL CBTClient::OnExtendedHandshake(CBTPacket* pPacket)
 
 void CBTClient::SendMetadataRequest(QWORD nPiece)
 {
-	ASSERT( m_nUtMetadataID );
+	assert( m_nUtMetadataID );
 
 	CBTPacket* pResponse = CBTPacket::New( BT_PACKET_EXTENSION, m_nUtMetadataID );
 	CBENode* pRoot = pResponse->m_pNode.get();
-	ASSERT( pRoot );
+	assert( pRoot );
 
 	pRoot->Add( BT_DICT_PIECE )->SetInt( nPiece );
 
@@ -1474,7 +1474,7 @@ BOOL CBTClient::OnMetadataRequest(CBTPacket* pPacket)
 				if ( CBENode* pTotalSize = pRoot->GetNode( BT_DICT_TOTAL_SIZE ) )
 				{
 					QWORD nTotalSize = (QWORD)pTotalSize->GetInt();
-					ASSERT( ! ( m_nUtMetadataSize && m_nUtMetadataSize != nTotalSize ) );
+					assert( ! ( m_nUtMetadataSize && m_nUtMetadataSize != nTotalSize ) );
 					if ( ! m_nUtMetadataSize )
 						m_nUtMetadataSize = nTotalSize;
 				}
@@ -1488,7 +1488,7 @@ BOOL CBTClient::OnMetadataRequest(CBTPacket* pPacket)
 					else
 					{
 						int nNextPiece = m_pDownload->m_pTorrent.NextInfoPiece();
-						ASSERT( nNextPiece > nPiece );
+						assert( nNextPiece > nPiece );
 						if ( nNextPiece >= 0 && m_nUtMetadataID )
 							SendInfoRequest( nNextPiece );
 					}

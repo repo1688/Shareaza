@@ -39,8 +39,8 @@ void CEDClients::Add(CEDClient* pClient)
 {
 	CQuickLock oLock( m_pSection );
 
-	ASSERT( pClient->m_pEdPrev == NULL );
-	ASSERT( pClient->m_pEdNext == NULL );
+	assert( pClient->m_pEdPrev == NULL );
+	assert( pClient->m_pEdNext == NULL );
 
 	pClient->m_pEdPrev = m_pLast;
 	pClient->m_pEdNext = NULL;
@@ -62,7 +62,7 @@ void CEDClients::Remove(CEDClient* pClient)
 {
 	CQuickLock oLock( m_pSection );
 
-	ASSERT( m_nCount > 0 );
+	assert( m_nCount > 0 );
 
 	if ( pClient->m_pEdPrev != NULL )
 		pClient->m_pEdPrev->m_pEdNext = pClient->m_pEdNext;
@@ -88,9 +88,9 @@ void CEDClients::Clear()
 		pClient = pNext;
 	}
 
-	ASSERT( m_pFirst == NULL );
-	ASSERT( m_pLast == NULL );
-	ASSERT( m_nCount == 0 );
+	assert( m_pFirst == NULL );
+	assert( m_pLast == NULL );
+	assert( m_nCount == 0 );
 }
 
 int CEDClients::GetCount() const
@@ -223,7 +223,7 @@ BOOL CEDClients::Merge(CEDClient* pClient)
 {
 	CQuickLock oLock( m_pSection );
 
-	ASSERT( pClient != NULL );
+	assert( pClient != NULL );
 
 	for ( CEDClient* pOther = m_pFirst ; pOther ; pOther = pOther->m_pEdNext )
 	{

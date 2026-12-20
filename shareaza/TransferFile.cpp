@@ -17,8 +17,8 @@ CTransferFiles::CTransferFiles()
 
 CTransferFiles::~CTransferFiles()
 {
-	ASSERT( m_pMap.IsEmpty() );
-	ASSERT( m_pDeferred.IsEmpty() );
+	assert( m_pMap.IsEmpty() );
+	assert( m_pDeferred.IsEmpty() );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -113,7 +113,7 @@ CTransferFile::CTransferFile(LPCTSTR pszPath) :
 
 CTransferFile::~CTransferFile()
 {
-	ASSERT( m_nRefCount == 0 );
+	assert( m_nRefCount == 0 );
 
 	DeferredWrite();
 

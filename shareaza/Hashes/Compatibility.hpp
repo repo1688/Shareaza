@@ -30,7 +30,7 @@ namespace Hashes
 	void SerializeOut(CArchive& ar, const Hash< Descriptor, StoragePolicy,
 			CheckingPolicy, Policies::NoValidation >& out)
 	{
-		ASSERT( ar.IsStoring() );
+		assert( ar.IsStoring() );
 		ar.Write( &*out.begin(), out.byteCount );
 	}
 
@@ -43,7 +43,7 @@ namespace Hashes
 	void SerializeOut(CArchive& ar, const Hash< Descriptor, StoragePolicy,
 			CheckingPolicy, Policies::BasicValidation >& out)
 	{
-		ASSERT( ar.IsStoring() );
+		assert( ar.IsStoring() );
 		uint32 bValid = bool( out );
 		ar << bValid;
 		if ( bValid )
@@ -59,7 +59,7 @@ namespace Hashes
 	void SerializeOut(CArchive& ar, const Hash< Descriptor, StoragePolicy,
 			CheckingPolicy, Policies::ExtendedValidation >& out)
 	{
-		ASSERT( ar.IsStoring() );
+		assert( ar.IsStoring() );
 		uint32 bValid = bool( out );
 		ar << bValid;
 		if ( bValid )
@@ -88,7 +88,7 @@ namespace Hashes
 	void SerializeIn(CArchive& ar, Hash< Descriptor, StoragePolicy,
 			CheckingPolicy, Policies::NoValidation >& in, int /*version*/)
 	{
-		ASSERT( ar.IsLoading() );
+		assert( ar.IsLoading() );
 		ReadArchive( ar, &*in.begin(), in.byteCount );
 	}
 
@@ -101,7 +101,7 @@ namespace Hashes
 	void SerializeIn(CArchive& ar, Hash< Descriptor, StoragePolicy,
 			CheckingPolicy, Policies::BasicValidation >& in, int /*version*/)
 	{
-		ASSERT( ar.IsLoading() );
+		assert( ar.IsLoading() );
 		uint32 bValid;
 		ar >> bValid;
 		if ( bValid )
@@ -124,7 +124,7 @@ namespace Hashes
 	void SerializeIn(CArchive& ar, Hash< Descriptor, StoragePolicy,
 			CheckingPolicy, Policies::ExtendedValidation >& in, int version)
 	{
-		ASSERT( ar.IsLoading() );
+		assert( ar.IsLoading() );
 		uint32 bValid;
 		ar >> bValid;
 		if ( bValid )

@@ -129,7 +129,7 @@ BOOL CGGEPBlock::ReadInternal()
 
 BYTE CGGEPBlock::ReadByte()
 {
-	ASSERT( m_nInput );
+	assert( m_nInput );
 	m_nInput--;
 	return *m_pInput ++;
 }
@@ -365,7 +365,7 @@ CString CGGEPItem::ToString() const
 
 void CGGEPItem::WriteTo(CPacket* pPacket)
 {
-	ASSERT( ! ( m_sID.IsEmpty() || m_sID.GetLength() > 15 ) );
+	assert( ! ( m_sID.IsEmpty() || m_sID.GetLength() > 15 ) );
 	if ( m_sID.IsEmpty() || m_sID.GetLength() > 15 )
 		return;
 
@@ -435,7 +435,7 @@ BOOL CGGEPItem::Encode()
 		{
 			if ( pRange )
 			{
-				ASSERT( nRange > 0 && nRange < 254 );
+				assert( nRange > 0 && nRange < 254 );
 				*pOut++ = (BYTE)( nRange + 1 );
 				CopyMemory( pOut, pRange, nRange );
 				pOut += nRange;
@@ -467,7 +467,7 @@ BOOL CGGEPItem::Encode()
 
 	if ( pRange )
 	{
-		ASSERT( nRange > 0 && nRange < 254 );
+		assert( nRange > 0 && nRange < 254 );
 		*pOut++ = (BYTE)( nRange + 1 );
 		CopyMemory( pOut, pRange, nRange );
 		pOut += nRange;
@@ -484,7 +484,7 @@ BOOL CGGEPItem::Encode()
 
 BOOL CGGEPItem::Decode()
 {
-	ASSERT( m_nLength );
+	assert( m_nLength );
 
 	// Calculate decoded data size
 	const BYTE* pIn = m_pBuffer;
@@ -566,8 +566,8 @@ BOOL CGGEPItem::Deflate()
 
 BOOL CGGEPItem::Inflate()
 {
-	ASSERT( m_pBuffer );
-	ASSERT( m_nLength );
+	assert( m_pBuffer );
+	assert( m_nLength );
 
 	DWORD nCompressed = 0;
 	auto_array< BYTE > pCompressed( CZLib::Decompress( m_pBuffer, m_nLength, &nCompressed ) );

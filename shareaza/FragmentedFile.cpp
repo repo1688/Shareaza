@@ -65,7 +65,7 @@ void CFragmentedFile::SetDownload(const CDownload* pDownload)
 
 CFragmentedFile::~CFragmentedFile()
 {
-	ASSERT( m_dwRef == 0 );
+	assert( m_dwRef == 0 );
 
 	Close();
 }
@@ -196,7 +196,7 @@ BOOL CFragmentedFile::Open(LPCTSTR pszFile, QWORD nOffset, QWORD nLength, BOOL b
 		// Remove empty fragment (if any) for complete file
 		m_oFList.erase( Fragments::Fragment( nOffset, nOffset + nRealLength ) );
 
-	ASSERT_VALID(this);
+	assert( (this) != NULL );
 
 	return pFile && ( m_nFileError == ERROR_SUCCESS );
 }
@@ -274,7 +274,7 @@ BOOL CFragmentedFile::Open(const CBTInfo& oInfo, BOOL bWrite)
 	for ( POSITION pos = oInfo.m_pFiles.GetHeadPosition() ; pos ; ++i )
 	{
 		CBTInfo::CBTFile* pBTFile = oInfo.m_pFiles.GetNext( pos );
-		ASSERT( pBTFile->m_nSize != SIZE_UNKNOWN );
+		assert( pBTFile->m_nSize != SIZE_UNKNOWN );
 
 		CString strSource;
 		if ( i < nCount )
@@ -571,7 +571,7 @@ DWORD CFragmentedFile::Move(DWORD nIndex, LPCTSTR pszDestination, LPPROGRESS_ROU
 		m_oFile[ nIndex ].m_bWrite = FALSE;
 	}
 
-	ASSERT( ! sName.IsEmpty() );
+	assert( ! sName.IsEmpty() );
 
 	CString strTarget( CString( pszDestination ) + _T("\\") + sName );
 	CString strTargetDir = strTarget.Left( strTarget.ReverseFind( _T('\\') ) + 1 );
@@ -664,7 +664,7 @@ BOOL CFragmentedFile::Flush()
 		// File not opened
 		return FALSE;
 
-	ASSERT_VALID(this);
+	assert( (this) != NULL );
 
 	std::for_each( m_oFile.begin(), m_oFile.end(), Flusher() );
 
@@ -725,16 +725,16 @@ BOOL CFragmentedFile::SetSize(QWORD nSize)
 
 		if ( file.m_nSize == SIZE_UNKNOWN )
 		{
-			ASSERT( nFileSize < nSize );	// Too short?
+			assert( nFileSize < nSize );	// Too short?
 			if ( nFileSize < nSize )
 				file.m_nSize = nSize - nFileSize;
-			ASSERT( ++i == m_oFile.end() ); // Last file only
+			assert( ++i == m_oFile.end() ); // Last file only
 			break;
 		}
 		nFileSize += file.m_nSize;
 	}
 
-	ASSERT_VALID(this);
+	assert( (this) != NULL );
 
 	return TRUE;
 }
@@ -746,7 +746,7 @@ BOOL CFragmentedFile::MakeComplete()
 {
 	CQuickLock oLock( m_pSection );
 
-	ASSERT_VALID(this);
+	assert( (this) != NULL );
 
 	if ( m_oFList.empty() )
 		// No incomplete parts left
@@ -783,12 +783,12 @@ void CFragmentedFile::SaveLoad(CArchive& ar, int nVersion)
 		for ( CVirtualFile::const_iterator i = m_oFile.begin();
 			i != m_oFile.end(); ++i )
 		{
-			ASSERT( ! (*i).m_sPath.IsEmpty() );
+			assert( ! (*i).m_sPath.IsEmpty() );
 			ar << (*i).m_sPath;
 			ar << (*i).m_nOffset;
 			ar << (*i).m_nSize;
 			ar << (*i).m_bWrite;
-			ASSERT( ! (*i).m_sName.IsEmpty() );
+			assert( ! (*i).m_sName.IsEmpty() );
 			ar << (*i).m_sName;
 			ar << (*i).m_nPriority;
 		}
@@ -843,7 +843,7 @@ void CFragmentedFile::SaveLoad(CArchive& ar, int nVersion)
 				}
 			}
 
-			ASSERT_VALID(this);
+			assert( (this) != NULL );
 		}
 	}
 }
@@ -859,7 +859,7 @@ BOOL CFragmentedFile::Write(QWORD nOffset, LPCVOID pData, QWORD nLength, QWORD* 
 
 	CQuickLock oLock( m_pSection );
 
-	ASSERT_VALID(this);
+	assert( (this) != NULL );
 
 	Fragments::Fragment oMatch( nOffset, nOffset + nLength );
 	Fragments::List::const_iterator_pair pMatches = m_oFList.equal_range( oMatch );
@@ -917,7 +917,7 @@ BOOL CFragmentedFile::Read(QWORD nOffset, LPVOID pData, QWORD nLength, QWORD* pn
 
 	CQuickLock oLock( m_pSection );
 
-	ASSERT_VALID(this);
+	assert( (this) != NULL );
 
 	if ( DoesRangeOverlap( nOffset, nLength ) )
 		// No data available yet
@@ -928,8 +928,8 @@ BOOL CFragmentedFile::Read(QWORD nOffset, LPVOID pData, QWORD nLength, QWORD* pn
 
 BOOL CFragmentedFile::VirtualRead(QWORD nOffset, char* pBuffer, QWORD nBuffer, QWORD* pnRead)
 {
-	ASSERT( nBuffer != 0 && nBuffer != SIZE_UNKNOWN );
-	ASSERT( pBuffer != NULL && RazaIsValidAddress( pBuffer, (UINT_PTR)nBuffer ) );
+	assert( nBuffer != 0 && nBuffer != SIZE_UNKNOWN );
+	assert( pBuffer != NULL && RazaIsValidAddress( pBuffer, (UINT_PTR)nBuffer ) );
 
 	// Find first file
 	CVirtualFile::const_iterator i = std::find_if( m_oFile.begin(), m_oFile.end(),
@@ -980,8 +980,8 @@ BOOL CFragmentedFile::VirtualRead(QWORD nOffset, char* pBuffer, QWORD nBuffer, Q
 
 BOOL CFragmentedFile::VirtualWrite(QWORD nOffset, const char* pBuffer, QWORD nBuffer, QWORD* pnWritten)
 {
-	ASSERT( nBuffer != 0 && nBuffer != SIZE_UNKNOWN );
-	ASSERT( pBuffer != NULL && RazaIsValidAddress( pBuffer, (UINT_PTR)nBuffer ) );
+	assert( nBuffer != 0 && nBuffer != SIZE_UNKNOWN );
+	assert( pBuffer != NULL && RazaIsValidAddress( pBuffer, (UINT_PTR)nBuffer ) );
 
 	// Find first file
 	CVirtualFile::const_iterator i = std::find_if( m_oFile.begin(), m_oFile.end(),

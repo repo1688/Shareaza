@@ -197,15 +197,15 @@
 #endif
 
 //
-// MFC 移除阶段 1：诊断宏自实现（替换 MFC 版 TRACE/ASSERT/VERIFY/ASSERT_VALID/DEBUG_ONLY）
+// 诊断宏：ASSERT 调用点已全部改为标准 <cassert> 的 assert()；TRACE/VERIFY/DEBUG_ONLY 仍为兼容宏
 //
-// MFC 版依赖 AFX 线程本地状态（AFX_MODULE_THREAD_STATE）与 MFC 内部调试实现；
-// 阶段 3 线程模型替换后工作线程不再是 CWinThread，须先提供等价诊断能力。
-// 语义与 MFC 对齐：Release 下 ASSERT/TRACE/ASSERT_VALID 不求值参数，VERIFY 恒求值，DEBUG_ONLY 丢弃代码。
+// assert() 由 NDEBUG 控制：Debug 求值并触发 CRT 断言，Release 完全不求值。
+// VERIFY 保留自定义实现，确保 Release 下仍求值参数（如 setsockopt、RemoveKey 等副作用调用）。
 //
 
 #include <stdio.h>
 #include <tchar.h>
+#include <cassert>
 
 #ifdef _DEBUG
 	inline void RazaReportAssert(LPCTSTR pszExpr, LPCTSTR pszFile, int nLine)
@@ -263,28 +263,22 @@
 #undef TRACE
 #undef ASSERT
 #undef VERIFY
-#undef ASSERT_VALID
 #undef DEBUG_ONLY
 
 #ifdef _DEBUG
 	#define TRACE				::RazaTrace
-	#define ASSERT(expr)		do { if ( !(expr) ) ::RazaReportAssert( _T(#expr), _T(__FILE__), __LINE__ ); } while (0)
-	#define VERIFY(expr)		ASSERT( expr )
-	// 阶段 6：无 CObject 基类后不再对所有类型调用 AssertValid()，仅保留非空断言
-	#define ASSERT_VALID(pOb)	do { ASSERT( (pOb) != NULL ); } while (0)
+	#define VERIFY(expr)		assert( expr )
 	#define DEBUG_ONLY(code)	code
 #else
 	#define TRACE(...)			((void)0)
-	#define ASSERT(expr)		((void)0)
 	#define VERIFY(expr)		((void)(expr))
-	#define ASSERT_VALID(pOb)	((void)0)
 	#define DEBUG_ONLY(code)
 #endif
 
 #include "MinMax.hpp"
 
 // MFC 移除阶段 3.1：原生同步原语（替代 afxmt.h 的 CSyncObject/CCriticalSection/CMutex/CEvent/CSingleLock）
-// 注意：必须在诊断宏块之后包含，SyncPrimitives.h 内的 ASSERT 才能命中本文件的自有实现。
+// 注意：<cassert> 已在诊断宏块之前包含，SyncPrimitives.h 内的 assert() 可直接命中标准实现。
 #include "SyncPrimitives.h"
 
 // MFC 移除阶段 5：自实现 CString 兼容层（纯 ATL 头文件模板，不引用 uafxcw）
@@ -309,7 +303,7 @@
 #include "ExceptionCompat.h"
 
 // MFC 移除阶段 4：自实现归档层（逐字节复刻 MFC CArchive 落盘格式）
-// 放在诊断宏与 SyncPrimitives 之后，使内部 ASSERT/VERIFY 命中自有实现。
+// 放在诊断宏与 SyncPrimitives 之后，使内部 assert/VERIFY 命中标准实现与兼容宏。
 // 重定向紧随包含之后：本文件后续的内联运算符（TRISTATE/PROTOCOLID）与
 // 全部业务代码的 Serialize(CArchive&) 都会改用自实现类型。
 #include "ArchiveCompat.h"
@@ -816,18 +810,18 @@ typedef enum
 #define MSG_ERROR				0x0000
 #define MSG_WARNING				0x0001
 #define MSG_NOTICE				0x0002
-#define MSG_INFO					0x0003
+#define MSG_INFO				0x0003
 #define MSG_DEBUG				0x0004
 
 // Log facility
 #define MSG_FACILITY_MASK		0xff00
-#define MSG_FACILITY_DEFAULT		0x0000
+#define MSG_FACILITY_DEFAULT	0x0000
 #define MSG_FACILITY_SEARCH		0x0100
 #define MSG_FACILITY_INCOMING	0x0200
 #define MSG_FACILITY_OUTGOING	0x0300
 
 // Show message in tray also
-#define MSG_TRAY					0x0010
+#define MSG_TRAY				0x0010
 
 //
 // Smaller type check fix (/RTCc)
@@ -934,14 +928,14 @@ extern const WORD protocolPorts[];
 
 inline PROTOCOLID& operator++(PROTOCOLID& arg)
 {
-	ASSERT( arg < PROTOCOL_LAST );
+	assert( arg < PROTOCOL_LAST );
 	arg = PROTOCOLID( arg + 1 );
 	return arg;
 }
 
 inline PROTOCOLID& operator--(PROTOCOLID& arg)
 {
-	ASSERT( arg > PROTOCOL_ANY );
+	assert( arg > PROTOCOL_ANY );
 	arg = PROTOCOLID( arg - 1 );
 	return arg;
 }

@@ -272,8 +272,8 @@ void CDownload::StopTrying()
 
 void CDownload::StartTrying()
 {
-	ASSERT( !IsCompleted() || IsSeeding() );
-	ASSERT( !IsPaused() );
+	assert( !IsCompleted() || IsSeeding() );
+	assert( !IsPaused() );
 	if ( IsTrying() || IsPaused() || ( IsCompleted() && !IsSeeding() ) )
 		return;
 
@@ -648,7 +648,7 @@ void CDownload::OnRun()
 
 void CDownload::OnDownloaded()
 {
-//	ASSERT( m_bComplete == false );
+//	assert( m_bComplete == false );
 
 	theApp.Message( MSG_NOTICE, IDS_DOWNLOAD_COMPLETED, (LPCTSTR)GetDisplayName() );
 
@@ -704,7 +704,7 @@ void CDownload::OnMoved()
 	else
 		StopTrying();
 
-	ASSERT( ! m_sPath.IsEmpty() );
+	assert( ! m_sPath.IsEmpty() );
 	DeleteFileEx( m_sPath + _T(".png"), FALSE, FALSE, TRUE );
 	DeleteFileEx( m_sPath + _T(".sav"), FALSE, FALSE, TRUE );
 	DeleteFileEx( m_sPath, FALSE, FALSE, TRUE );
@@ -769,11 +769,11 @@ BOOL CDownload::SeedTorrent()
 	if ( IsMoving() || IsCompleted() )
 		return FALSE;
 
-	ASSERT( IsFileOpen() == FALSE );
+	assert( IsFileOpen() == FALSE );
 	if ( IsFileOpen() )
 		return FALSE;
 
-	ASSERT( m_pTorrent.GetCount() );
+	assert( m_pTorrent.GetCount() );
 
 	auto_ptr< CFragmentedFile > pFragmentedFile( new CFragmentedFile );
 	if ( ! pFragmentedFile.get() )
@@ -847,7 +847,7 @@ BOOL CDownload::SeedTorrent()
 
 BOOL CDownload::Load(LPCTSTR pszName)
 {
-	ASSERT( m_sPath.IsEmpty() );
+	assert( m_sPath.IsEmpty() );
 	m_sPath = pszName;
 
 	BOOL bSuccess = FALSE;
@@ -1019,7 +1019,7 @@ BOOL CDownload::OnVerify(const CLibraryFile* pFile, TRISTATE bVerified)
 
 void CDownload::Serialize(CArchive& ar, int nVersion /* DOWNLOAD_SER_VERSION */)
 {
-	ASSERT( ! m_bComplete || m_bSeeding );
+	assert( ! m_bComplete || m_bSeeding );
 
 	if ( !Settings.BitTorrent.AutoSeed && m_bSeeding )
 		return;
@@ -1092,7 +1092,7 @@ void CDownload::Serialize(CArchive& ar, int nVersion /* DOWNLOAD_SER_VERSION */)
 
 void CDownload::SerializeOld(CArchive& ar, int nVersion /* DOWNLOAD_SER_VERSION */)
 {
-	ASSERT( ar.IsLoading() );
+	assert( ar.IsLoading() );
 
 	ar >> m_sPath;
 	m_sPath += _T(".sd");

@@ -2544,8 +2544,8 @@ bool ResourceRequest(const CString& strPath, CBuffer& pResponse, CString& sHeade
 
 BOOL SaveIcon(HICON hIcon, CBuffer& oBuffer, int colors)
 {
-	ASSERT( hIcon );
-	ASSERT( colors == -1 || colors == 1 || colors == 4 || colors == 8 || colors == 16 || colors == 24 || colors == 32 );
+	assert( hIcon );
+	assert( colors == -1 || colors == 1 || colors == 4 || colors == 8 || colors == 16 || colors == 24 || colors == 32 );
 
 	ICONINFO ii = {};
 	if ( ! GetIconInfo( hIcon, &ii ) )

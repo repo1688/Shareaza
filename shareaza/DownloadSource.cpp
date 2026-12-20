@@ -190,7 +190,7 @@ CDownloadSource::CDownloadSource(const CDownload* pDownload, LPCTSTR pszURL,
 {
 	Construct( pDownload );
 
-	ASSERT( pszURL != NULL );
+	assert( pszURL != NULL );
 
 	m_sURL			= pszURL;
 	m_bHashAuth		= bHashAuth;
@@ -212,7 +212,7 @@ CDownloadSource::CDownloadSource(const CDownload* pDownload, LPCTSTR pszURL,
 void CDownloadSource::Construct(const CDownload* pDownload)
 {
 	ASSUME_LOCK( Transfers.m_pSection );
-	ASSERT( pDownload != NULL );
+	assert( pDownload != NULL );
 
 	m_pTransfer				= NULL;
 	m_pDownload				= const_cast< CDownload* >( pDownload );
@@ -252,7 +252,7 @@ void CDownloadSource::Construct(const CDownload* pDownload)
 CDownloadSource::~CDownloadSource()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
-	ASSERT( m_pTransfer == NULL );
+	assert( m_pTransfer == NULL );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -466,7 +466,7 @@ void CDownloadSource::Serialize(CArchive& ar, int nVersion /* DOWNLOAD_SER_VERSI
 CDownloadTransfer* CDownloadSource::CreateTransfer(LPVOID pParam)
 {
 	ASSUME_LOCK( Transfers.m_pSection );
-	ASSERT( m_pTransfer == NULL );
+	assert( m_pTransfer == NULL );
 	
 	switch ( m_nProtocol )
 	{
@@ -585,12 +585,12 @@ void CDownloadSource::Remove(BOOL bCloseTransfer, BOOL bBan, DWORD nRetryAfter)
 		if ( bCloseTransfer )
 		{
 			Close( nRetryAfter );
-			ASSERT( m_pTransfer == NULL );
+			assert( m_pTransfer == NULL );
 		}
 		else
 		{
 			// Transfer already closed
-			ASSERT( m_pTransfer->GetSource() == NULL );
+			assert( m_pTransfer->GetSource() == NULL );
 			m_pTransfer = NULL;
 		}
 	}
@@ -610,7 +610,7 @@ void CDownloadSource::OnFailure(BOOL bNondestructive, DWORD nRetryAfter)
 	if ( m_pTransfer != NULL )
 	{
 		// Transfer already closed
-		ASSERT( m_pTransfer->GetSource() == NULL );
+		assert( m_pTransfer->GetSource() == NULL );
 		m_pTransfer = NULL;
 	}
 
@@ -682,7 +682,7 @@ void CDownloadSource::OnResumeClosed()
 	if ( m_pTransfer != NULL )
 	{
 		// Transfer already closed
-		ASSERT( m_pTransfer->GetSource() == NULL );
+		assert( m_pTransfer->GetSource() == NULL );
 		m_pTransfer = NULL;
 	}
 
@@ -999,7 +999,7 @@ void CDownloadSource::Close(DWORD nRetryAfter)
 	if ( m_pTransfer )
 	{
 		m_pTransfer->Close( TRI_TRUE, nRetryAfter );
-		ASSERT( m_pTransfer == NULL );
+		assert( m_pTransfer == NULL );
 	}
 }
 

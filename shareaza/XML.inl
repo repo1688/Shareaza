@@ -31,19 +31,19 @@ inline CXMLElement* CXMLNode::GetParent() const
 
 inline CString CXMLNode::GetName() const
 {
-	ASSERT( m_sName.GetLength() );
+	assert( m_sName.GetLength() );
 	return m_sName;
 }
 
 inline void CXMLNode::SetName(LPCTSTR pszName)
 {
-	ASSERT( pszName && *pszName );
+	assert( pszName && *pszName );
 	m_sName = pszName;
 }
 
 inline BOOL CXMLNode::IsNamed(LPCTSTR pszName) const
 {
-	ASSERT( pszName && *pszName );
+	assert( pszName && *pszName );
 	if ( this == NULL ) return FALSE;
 	return m_sName.CompareNoCase( pszName ) == 0;
 }
@@ -58,7 +58,7 @@ inline CString CXMLNode::GetValue() const
 
 inline void CXMLNode::SetValue(const CString& strValue)
 {
-	ASSERT( m_sName.GetLength() );
+	assert( m_sName.GetLength() );
 	m_sValue = strValue;
 }
 
@@ -122,7 +122,7 @@ inline CXMLElement* CXMLElement::GetNextElement(POSITION& pos) const
 
 inline CXMLElement* CXMLElement::GetElementByName(LPCTSTR pszName) const
 {
-	ASSERT( pszName && *pszName );
+	assert( pszName && *pszName );
 	for ( auto it = m_pElements.begin() ; it != m_pElements.end() ; ++it )
 	{
 		if ( (*it)->GetName().CompareNoCase( pszName ) == 0 ) return *it;
@@ -132,7 +132,7 @@ inline CXMLElement* CXMLElement::GetElementByName(LPCTSTR pszName) const
 
 inline CXMLElement* CXMLElement::GetElementByName(LPCTSTR pszName, BOOL bCreate)
 {
-	ASSERT( pszName && *pszName );
+	assert( pszName && *pszName );
 	for ( auto it = m_pElements.begin() ; it != m_pElements.end() ; ++it )
 	{
 		if ( (*it)->GetName().CompareNoCase( pszName ) == 0 ) return *it;
@@ -184,7 +184,7 @@ inline CXMLAttribute* CXMLElement::GetNextAttribute(POSITION& pos) const
 
 inline CXMLAttribute* CXMLElement::GetAttribute(LPCTSTR pszName) const
 {
-	ASSERT( pszName && *pszName );
+	assert( pszName && *pszName );
 	CString strNameLC( pszName );
 	strNameLC.MakeLower();
 	auto it = m_pAttributes.find( strNameLC );
@@ -193,7 +193,7 @@ inline CXMLAttribute* CXMLElement::GetAttribute(LPCTSTR pszName) const
 
 inline CString CXMLElement::GetAttributeValue(LPCTSTR pszName, LPCTSTR pszDefault) const
 {
-	ASSERT( pszName && *pszName );
+	assert( pszName && *pszName );
 	if ( const CXMLAttribute* pAttribute = GetAttribute( pszName ) )
 		return pAttribute->m_sValue;
 	else if ( pszDefault )
@@ -211,7 +211,7 @@ inline void CXMLElement::RemoveAttribute(CXMLAttribute* pAttribute)
 
 inline void CXMLElement::DeleteAttribute(LPCTSTR pszName)
 {
-	ASSERT( pszName && *pszName );
+	assert( pszName && *pszName );
 	CXMLAttribute* pAttribute = GetAttribute( pszName );
 	if ( pAttribute ) pAttribute->Delete();
 }
@@ -221,7 +221,7 @@ inline void CXMLElement::DeleteAttribute(LPCTSTR pszName)
 
 inline void CXMLAttribute::SetName(LPCTSTR pszName)
 {
-	ASSERT( pszName && *pszName );
+	assert( pszName && *pszName );
 	if ( CXMLElement* pParent = m_pParent )
 	{
 		pParent->RemoveAttribute( this );

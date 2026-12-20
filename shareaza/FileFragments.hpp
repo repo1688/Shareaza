@@ -51,7 +51,7 @@ protected:
 	range_size_type merge_and_replace(container_type& set,
 		iterator_pair sequence, const range_type& new_range)
 	{
-		ASSERT( sequence.first != sequence.second );
+		assert( sequence.first != sequence.second );
 		if ( sequence.first->begin() <= new_range.begin()
 			&& sequence.first->end() >= new_range.end() ) return 0;
 		range_size_type old_sum = m_length_sum;

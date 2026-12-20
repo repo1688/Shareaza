@@ -55,7 +55,7 @@ CUploadTransfer::~CUploadTransfer()
 
 void CUploadTransfer::Remove(BOOL bMessage, UINT nError)
 {
-	ASSERT( this != NULL );
+	assert( this != NULL );
 
 	if ( bMessage && m_sName.GetLength() > 0 )
 	{
@@ -391,7 +391,7 @@ void CUploadTransfer::ClearRequest()
 
 BOOL CUploadTransfer::RequestComplete(const CLibraryFile* pFile)
 {
-	ASSERT( pFile != NULL );
+	assert( pFile != NULL );
 
 	// Check all hashes except m_oBTH
 	if ( validAndUnequal( m_oSHA1, pFile->m_oSHA1 ) ) return FALSE;
@@ -417,7 +417,7 @@ BOOL CUploadTransfer::RequestComplete(const CLibraryFile* pFile)
 
 BOOL CUploadTransfer::RequestPartial(CDownload* pDownload)
 {
-	ASSERT( pDownload != NULL );
+	assert( pDownload != NULL );
 
 	// Check all hashes except m_oBTH
 	if ( validAndUnequal( m_oSHA1, pDownload->m_oSHA1 ) ) return FALSE;

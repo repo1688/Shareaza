@@ -41,7 +41,7 @@ void CBuffer::SetTo(BYTE* pData, DWORD nSize)
 
 void CBuffer::Align()
 {
-	ASSERT( m_pMBlock + m_nRemoved == m_pBuffer );
+	assert( m_pMBlock + m_nRemoved == m_pBuffer );
 	if ( m_nRemoved > 0 )
 	{
 		MoveMemory( m_pMBlock, m_pBuffer, m_nLength );
@@ -75,7 +75,7 @@ void CBuffer::Add(const void* __restrict pData, const size_t nLength) throw()
 // Inserts the memory there, shifting anything after it further to the right
 void CBuffer::Insert(const DWORD nOffset, const void* __restrict pData, const size_t nLength)
 {
-	ASSERT( pData );
+	assert( pData );
 	if ( pData == NULL ) return;
 
 	if ( ! EnsureBuffer( nLength ) ) return;
@@ -105,12 +105,12 @@ void CBuffer::Remove(const size_t nLength) throw()
 {
 	if ( nLength >= m_nLength )
 	{
-		ASSERT( nLength == m_nLength );
+		assert( nLength == m_nLength );
 		Clear();
 	}
 	else if ( nLength )
 	{
-		ASSERT( m_pMBlock + m_nRemoved == m_pBuffer );
+		assert( m_pMBlock + m_nRemoved == m_pBuffer );
 		m_nLength -= static_cast< DWORD >( nLength );
 		m_nRemoved += static_cast< DWORD >( nLength );
 		m_pBuffer = m_pMBlock + m_nRemoved; // Move pointer not memory
@@ -125,7 +125,7 @@ void CBuffer::Remove(const size_t nLength) throw()
 // Returns the number of bytes moved
 DWORD CBuffer::AddBuffer(CBuffer* pBuffer, const size_t nLength)
 {
-	ASSERT( pBuffer && pBuffer != this );
+	assert( pBuffer && pBuffer != this );
 	if ( pBuffer == NULL || pBuffer == this )
 		return 0;
 
@@ -143,7 +143,7 @@ DWORD CBuffer::AddBuffer(CBuffer* pBuffer, const size_t nLength)
 
 void CBuffer::Attach(CBuffer* pBuffer)
 {
-	ASSERT( pBuffer && pBuffer != this );
+	assert( pBuffer && pBuffer != this );
 	if ( pBuffer == NULL || pBuffer == this )
 		return;
 
@@ -161,7 +161,7 @@ void CBuffer::Attach(CBuffer* pBuffer)
 // Adds them to this buffer, except in reverse order
 void CBuffer::AddReversed(const void *pData, const size_t nLength)
 {
-	ASSERT( pData );
+	assert( pData );
 	if ( pData == NULL ) return;
 
 	// Make sure this buffer has enough memory allocated to hold another nLength bytes
@@ -239,7 +239,7 @@ void CBuffer::Print(const LPCWSTR pszText, const size_t nLength, const UINT nCod
 	if ( nLength > INT_MAX ) return;
 
 	// If the text is blank or no memory, don't do anything
-	ASSERT( pszText );
+	assert( pszText );
 	if ( pszText == NULL ) return;
 
 	// Find out the required buffer size, in bytes, for the translated string

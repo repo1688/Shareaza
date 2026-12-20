@@ -95,13 +95,13 @@ public:
 
 	T& operator*() const throw()
 	{
-		ASSERT( p != NULL );
+		assert( p != NULL );
 		return *p;
 	}
 
 	_StrictCComObjectPtr< T >* operator->() const throw()
 	{
-		ASSERT( p != NULL );
+		assert( p != NULL );
 		return (_StrictCComObjectPtr< T >*)p;
 	}
 

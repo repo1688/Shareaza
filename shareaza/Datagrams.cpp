@@ -376,7 +376,7 @@ BOOL CDatagrams::Send(const IN6_ADDR* pAddress, WORD nPort, CPacket* pPacket, BO
 
 BOOL CDatagrams::Send(const SOCKADDR_IN* pHost, CPacket* pPacket, BOOL bRelease, LPVOID pToken, BOOL bAck)
 {
-	ASSERT( pHost != NULL && pPacket != NULL );
+	assert( pHost != NULL && pPacket != NULL );
 
 	if ( ! IsValid() || Security.IsDenied( &pHost->sin_addr ) )
 	{
@@ -488,7 +488,7 @@ BOOL CDatagrams::Send(const SOCKADDR_IN* pHost, CPacket* pPacket, BOOL bRelease,
 
 BOOL CDatagrams::Send(const SOCKADDR_IN6* pHost, CPacket* pPacket, BOOL bRelease, LPVOID pToken, BOOL bAck)
 {
-	ASSERT( pHost != NULL && pPacket != NULL );
+	assert( pHost != NULL && pPacket != NULL );
 
 	if ( pPacket->m_nProtocol != PROTOCOL_G2 )
 	{
@@ -1292,7 +1292,7 @@ BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pHeade
 
 	for ( WORD nPart = 0 ; nPart < pDG->m_nCount ; nPart++ )
 	{
-		ASSERT( pDG->m_pBuffer[ nPart ] == NULL );
+		assert( pDG->m_pBuffer[ nPart ] == NULL );
 		pDG->m_pBuffer[ nPart ] = m_pBufferFree;
 		m_pBufferFree = m_pBufferFree->m_pNext;
 		m_nBufferFree--;
@@ -1433,7 +1433,7 @@ BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN6* pHost, const SGP_HEADER* pHead
 
 	for ( WORD nPart = 0 ; nPart < pDG->m_nCount ; nPart++ )
 	{
-		ASSERT( pDG->m_pBuffer[ nPart ] == NULL );
+		assert( pDG->m_pBuffer[ nPart ] == NULL );
 		pDG->m_pBuffer[ nPart ] = m_pBufferFree;
 		m_pBufferFree = m_pBufferFree->m_pNext;
 		m_nBufferFree--;

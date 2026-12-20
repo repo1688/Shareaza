@@ -83,7 +83,7 @@ CLibraryFile::~CLibraryFile()
 		delete m_pSources.GetNext( pos );
 	}
 
-	ASSERT( Library.LookupFile( m_nIndex ) == NULL );
+	assert( Library.LookupFile( m_nIndex ) == NULL );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -135,7 +135,7 @@ CString CLibraryFile::GetSearchName() const
 	}
 	else
 	{
-		ASSERT( m_pFolder->m_sPath.GetLength() > nBase );
+		assert( m_pFolder->m_sPath.GetLength() > nBase );
 		str = m_pFolder->m_sPath.Mid( nBase + 1 ) + _T('\\') + m_sName;
 	}
 
@@ -925,7 +925,7 @@ void CLibraryFile::Serialize(CArchive& ar, int nVersion)
 {
 	if ( ar.IsStoring() )
 	{
-		ASSERT( m_sName.GetLength() );
+		assert( m_sName.GetLength() );
 		ar << m_sName;
 		ar << m_nIndex;
 		ar << m_nSize;
@@ -976,7 +976,7 @@ void CLibraryFile::Serialize(CArchive& ar, int nVersion)
 	else
 	{
 		ar >> m_sName;
-		ASSERT( m_sName.GetLength() );
+		assert( m_sName.GetLength() );
 
 		ar >> m_nIndex;
 
@@ -1167,7 +1167,7 @@ void CLibraryFile::Serialize(CArchive& ar, int nVersion)
 BOOL CLibraryFile::ThreadScan(DWORD nScanCookie, QWORD nSize, FILETIME* pTime/*, LPCTSTR pszMetaData*/)
 {
 	ASSUME_LOCK( Library.m_pSection );
-	ASSERT( m_pFolder );
+	assert( m_pFolder );
 
 	m_nScanCookie = nScanCookie;
 
@@ -1293,8 +1293,8 @@ void CLibraryFile::Ghost()
 
 BOOL CLibraryFile::OnVerifyDownload(const CLibraryRecent* pRecent)
 {
-	ASSERT( IsAvailable() );
-	ASSERT( IsHashed() );
+	assert( IsAvailable() );
+	assert( IsHashed() );
 
 	if ( Settings.Downloads.VerifyFiles && m_bVerify == TRI_UNKNOWN && m_nVirtualSize == 0 )
 	{

@@ -23,7 +23,7 @@ public:
 	void AssertValid() const
 	{
 		// 基础检查：vector 元素数量一致性（不依赖外部 m_nColumns，避免跨类耦合）
-		ASSERT( m_nImage.size() == m_pColumn.size() );
+		assert( m_nImage.size() == m_pColumn.size() );
 	}
 #endif
 
@@ -62,10 +62,10 @@ public:
 	// Phase 1：非 virtual 空实现，取代原 CObject::AssertValid()
 	void AssertValid() const
 	{
-		ASSERT( m_nColumns > 0 && m_nColumns < 100 );
-		// Phase 3: 原 ASSERT_VALID(&m_pItems) — unordered_map 没有 AssertValid，改为简单 size 检查
-		ASSERT( m_pItems.size() < 1000000 );
-		ASSERT_VALID(&m_pSection);
+		assert( m_nColumns > 0 && m_nColumns < 100 );
+		// Phase 3: 原 assert( (&m_pItems) != NULL ) — unordered_map 没有 AssertValid，改为简单 size 检查
+		assert( m_pItems.size() < 1000000 );
+		assert( (&m_pSection) != NULL );
 	}
 #endif
 

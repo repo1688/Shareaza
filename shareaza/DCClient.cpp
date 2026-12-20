@@ -50,9 +50,9 @@ CDCClient::~CDCClient()
 {
 	TRACE( "[DC++] Destroying client 0x%08x\n", (LPVOID)this );
 
-	ASSERT( ! IsValid() );
-	ASSERT( m_pUploadTransfer == NULL );
-	ASSERT( m_pDownloadTransfer == NULL );
+	assert( ! IsValid() );
+	assert( m_pUploadTransfer == NULL );
+	assert( m_pDownloadTransfer == NULL );
 
 	DCClients.Remove( this );
 }
@@ -64,7 +64,7 @@ CString CDCClient::GetUserAgent()
 
 void CDCClient::Merge(CDCClient* pClient)
 {
-	ASSERT( pClient != NULL );
+	assert( pClient != NULL );
 
 	TRACE( "[DC++] Merging client 0x%08x to 0x%08x\n", (LPVOID)pClient, (LPVOID)this );
 
@@ -843,8 +843,8 @@ BOOL CDCClient::OnError(const std::string& strParams)
 
 BOOL CDCClient::Greetings()
 {
-	ASSERT( IsValid() );
-	ASSERT( ! m_sNick.IsEmpty() );
+	assert( IsValid() );
+	assert( ! m_sNick.IsEmpty() );
 
 	Write( _P("$MyNick ") );
 	Write( m_sNick );
@@ -927,7 +927,7 @@ void CDCClient::DetachDownload()
 	if ( m_pDownloadTransfer != NULL )
 	{
 		m_pDownloadTransfer->Close( TRI_UNKNOWN );
-		ASSERT( m_pDownloadTransfer == NULL );
+		assert( m_pDownloadTransfer == NULL );
 	}
 }
 
@@ -936,7 +936,7 @@ void CDCClient::DetachUpload()
 	if ( m_pUploadTransfer != NULL )
 	{
 		m_pUploadTransfer->Close();
-		ASSERT( m_pUploadTransfer == NULL );
+		assert( m_pUploadTransfer == NULL );
 	}
 }
 

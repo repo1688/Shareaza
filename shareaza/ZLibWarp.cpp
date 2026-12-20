@@ -26,7 +26,7 @@ auto_array< BYTE > CZLib::Compress(LPCVOID pInput, DWORD nInput, DWORD* pnOutput
 	if ( nRes != Z_OK )
 	{
 		// The compress function reported error
-		ASSERT( Z_BUF_ERROR != nRes );	// TODO
+		assert( Z_BUF_ERROR != nRes );	// TODO
 		*pnOutput = 0;
 		return auto_array< BYTE >();
 	}
@@ -57,7 +57,7 @@ BYTE* CZLib::Compress2(LPCVOID pInput, DWORD nInput, DWORD* pnOutput, DWORD nSug
 	if ( nRes != Z_OK )
 	{
 		// The compress function reported error
-		ASSERT( Z_BUF_ERROR != nRes );	// TODO
+		assert( Z_BUF_ERROR != nRes );	// TODO
 		free( pBuffer );
 		*pnOutput = 0;
 		return NULL;

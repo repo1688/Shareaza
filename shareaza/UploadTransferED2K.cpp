@@ -30,7 +30,7 @@ CUploadTransferED2K::CUploadTransferED2K(CEDClient* pClient)
 	, m_tRankingCheck	( 0 )
 	, m_tLastRun		( 0 )
 {
-	ASSERT( pClient != NULL );
+	assert( pClient != NULL );
 
 	m_pHost				= pClient->m_pHost;
 	m_sAddress			= pClient->m_sAddress;
@@ -46,7 +46,7 @@ CUploadTransferED2K::CUploadTransferED2K(CEDClient* pClient)
 
 CUploadTransferED2K::~CUploadTransferED2K()
 {
-	ASSERT( m_pClient == NULL );
+	assert( m_pClient == NULL );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -54,7 +54,7 @@ CUploadTransferED2K::~CUploadTransferED2K()
 
 BOOL CUploadTransferED2K::Request(const Hashes::Ed2kHash& oED2K)
 {
-	ASSERT( oED2K );
+	assert( oED2K );
 	BOOL bSame = validAndEqual( m_oED2K, oED2K );
 
 	Cleanup( ! bSame );
@@ -143,7 +143,7 @@ void CUploadTransferED2K::Close(UINT nError)
 
 	Cleanup();
 
-	ASSERT( m_pClient != NULL );
+	assert( m_pClient != NULL );
 	m_pClient->OnUploadClose();
 	m_pClient = NULL;
 
@@ -380,7 +380,7 @@ void CUploadTransferED2K::Cleanup(BOOL bDequeue)
 
 	if ( m_nState == upsUploading )
 	{
-		ASSERT( m_pBaseFile != NULL );
+		assert( m_pBaseFile != NULL );
 		if ( m_nLength < SIZE_UNKNOWN )
 			m_pBaseFile->AddFragment( m_nOffset, m_nPosition );
 
@@ -402,8 +402,8 @@ void CUploadTransferED2K::Cleanup(BOOL bDequeue)
 
 void CUploadTransferED2K::Send(CEDPacket* pPacket, BOOL bRelease)
 {
-	ASSERT( m_nState != upsNull );
-	ASSERT( m_pClient != NULL );
+	assert( m_nState != upsNull );
+	assert( m_pClient != NULL );
 	m_pClient->Send( pPacket, bRelease );
 }
 
@@ -412,7 +412,7 @@ void CUploadTransferED2K::Send(CEDPacket* pPacket, BOOL bRelease)
 
 void CUploadTransferED2K::AddRequest(QWORD nOffset, QWORD nLength)
 {
-	ASSERT( m_pBaseFile != NULL );
+	assert( m_pBaseFile != NULL );
 
 	Fragments::Fragment oRequest( nOffset, nOffset + nLength );
 
@@ -436,7 +436,7 @@ BOOL CUploadTransferED2K::ServeRequests()
 	if ( m_pClient->GetOutputLength() > 512000ul ) // 500 KB
 		return TRUE;
 
-	ASSERT( m_pBaseFile != NULL );
+	assert( m_pBaseFile != NULL );
 
 	if ( m_nLength == SIZE_UNKNOWN )
 	{
@@ -472,8 +472,8 @@ BOOL CUploadTransferED2K::ServeRequests()
 			}
 		}
 
-		ASSERT( m_nState == upsRequest || m_nState == upsUploading );
-		ASSERT( m_pBaseFile != NULL );
+		assert( m_nState == upsRequest || m_nState == upsUploading );
+		assert( m_pBaseFile != NULL );
 
 		if ( ! OpenFile() )
 		{
@@ -520,8 +520,8 @@ BOOL CUploadTransferED2K::ServeRequests()
 
 BOOL CUploadTransferED2K::StartNextRequest()
 {
-	ASSERT( m_nState == upsUploading || m_nState == upsRequest );
-	ASSERT( IsFileOpen() );
+	assert( m_nState == upsUploading || m_nState == upsRequest );
+	assert( IsFileOpen() );
 
 	while ( !m_oRequested.empty() && m_nLength == SIZE_UNKNOWN )
 	{
@@ -566,13 +566,13 @@ BOOL CUploadTransferED2K::StartNextRequest()
 
 BOOL CUploadTransferED2K::DispatchNextChunk()
 {
-	ASSERT( m_nState == upsUploading );
+	assert( m_nState == upsUploading );
 
 	if ( ! IsFileOpen() )
 		return FALSE;
 
-	ASSERT( m_nLength < SIZE_UNKNOWN );
-	ASSERT( m_nPosition < m_nLength );
+	assert( m_nLength < SIZE_UNKNOWN );
+	assert( m_nPosition < m_nLength );
 
 	QWORD nPacket = min( m_nLength - m_nPosition, 1024000ull ); // 1000 KB
 
@@ -679,7 +679,7 @@ BOOL CUploadTransferED2K::DispatchNextChunk()
 
 BOOL CUploadTransferED2K::CheckFinishedRequest()
 {
-	ASSERT( m_nState == upsUploading );
+	assert( m_nState == upsUploading );
 
 	if ( m_nPosition < m_nLength &&
 		( Settings.eDonkey.EnableToday ||

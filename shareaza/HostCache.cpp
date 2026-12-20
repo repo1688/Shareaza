@@ -375,7 +375,7 @@ CHostCacheHostPtr CHostCacheList::Add(LPCTSTR pszHost, WORD nPort, const IN_ADDR
 
 CHostCacheHostPtr CHostCacheList::Add(const IN_ADDR* pAddress, WORD nPort, const IN_ADDR* pFromAddress, DWORD tSeen, LPCTSTR pszVendor, DWORD nUptime, DWORD nCurrentLeaves, DWORD nLeafLimit, LPCTSTR szAddress)
 {
-	ASSERT( pAddress || szAddress );
+	assert( pAddress || szAddress );
 
 	if ( ! pAddress )
 	{
@@ -475,14 +475,14 @@ CHostCacheHostPtr CHostCacheList::Add(const IN_ADDR* pAddress, WORD nPort, const
 		Update( pHost, nPort, tSeen, pszVendor, nUptime, nCurrentLeaves, nLeafLimit );
 	}
 
-	ASSERT( m_Hosts.size() + m_HostsIPv6.size() == m_HostsTime.size() );
+	assert( m_Hosts.size() + m_HostsIPv6.size() == m_HostsTime.size() );
 
 	return pHost;
 }
 
 CHostCacheHostPtr CHostCacheList::AddIPv6(const IN6_ADDR* pAddress, WORD nPort, const IN6_ADDR* pFromAddress, DWORD tSeen, LPCTSTR pszVendor, DWORD nUptime, DWORD nCurrentLeaves, DWORD nLeafLimit, LPCTSTR szAddress)
 {
-	ASSERT( pAddress );
+	assert( pAddress );
 
 	if ( ! nPort )
 		// Use default port
@@ -540,7 +540,7 @@ void CHostCacheList::Update(CHostCacheHostPtr pHost, WORD nPort, DWORD tSeen, LP
 {
 	CQuickLock oLock( m_pSection );
 
-	ASSERT( m_Hosts.size() + m_HostsIPv6.size() == m_HostsTime.size() );
+	assert( m_Hosts.size() + m_HostsIPv6.size() == m_HostsTime.size() );
 
 	// Update host
 	if ( pHost->Update( nPort, tSeen, pszVendor, nUptime, nCurrentLeaves, nLeafLimit ) )
@@ -552,7 +552,7 @@ void CHostCacheList::Update(CHostCacheHostPtr pHost, WORD nPort, DWORD tSeen, LP
 		// Add host to new sorted position
 		m_HostsTime.insert( pHost );
 
-		ASSERT( m_Hosts.size() + m_HostsIPv6.size() == m_HostsTime.size() );
+		assert( m_Hosts.size() + m_HostsIPv6.size() == m_HostsTime.size() );
 	}
 
 	m_nCookie++;
@@ -587,7 +587,7 @@ CHostCacheIterator CHostCacheList::Remove(CHostCacheHostPtr pHost)
 	delete pHost;
 	m_nCookie++;
 
-	ASSERT( m_Hosts.size() + m_HostsIPv6.size() == m_HostsTime.size() );
+	assert( m_Hosts.size() + m_HostsIPv6.size() == m_HostsTime.size() );
 
 	return j;
 }
@@ -677,7 +677,7 @@ void CHostCacheList::OnResolve(LPCTSTR szAddress, const IN_ADDR* pAddress, WORD 
 
 			m_nCookie++;
 
-			ASSERT( m_Hosts.size() + m_HostsIPv6.size() == m_HostsTime.size() );
+			assert( m_Hosts.size() + m_HostsIPv6.size() == m_HostsTime.size() );
 		}
 		else
 		{
@@ -931,7 +931,7 @@ void CHostCacheList::PruneHosts()
 		m_nCookie++;
 	}
 
-	ASSERT( m_Hosts.size() + m_HostsIPv6.size() == m_HostsTime.size() );
+	assert( m_Hosts.size() + m_HostsIPv6.size() == m_HostsTime.size() );
 }
 
 //////////////////////////////////////////////////////////////////////

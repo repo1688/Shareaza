@@ -29,7 +29,7 @@ CLibraryDictionary::CLibraryDictionary() :
 
 CLibraryDictionary::~CLibraryDictionary()
 {
-	ASSERT( m_oWordMap.empty() );
+	assert( m_oWordMap.empty() );
 	delete m_pTable;
 }
 
@@ -305,7 +305,7 @@ CFileList* CLibraryDictionary::Search(
 	CFileList* pHits = NULL;
 	for ( ; pHit ; pHit = pHit->m_pNextHit )
 	{
-		ASSERT( pHit->m_nSearchCookie == m_nSearchCookie );
+		assert( pHit->m_nSearchCookie == m_nSearchCookie );
 
 		if ( pHit->m_nSearchWords < nLowerBound )
 			continue;

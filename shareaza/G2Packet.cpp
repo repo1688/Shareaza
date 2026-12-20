@@ -144,8 +144,8 @@ void CG2Packet::WritePacket(CG2Packet* pPacket)
 
 void CG2Packet::WritePacket(G2_PACKET nType, DWORD nLength, BOOL bCompound)
 {
-	ASSERT( G2_TYPE_LEN( nType ) > 0 && G2_TYPE_LEN( nType ) < 9 );
-	ASSERT( nLength <= 0xFFFFFF );
+	assert( G2_TYPE_LEN( nType ) > 0 && G2_TYPE_LEN( nType ) < 9 );
+	assert( nLength <= 0xFFFFFF );
 
 	BYTE nTypeLen	= (BYTE)( G2_TYPE_LEN( nType ) - 1 ) & 0x07;	// 0..7
 	BYTE nLenLen	= 1;	// 1, 2, 3
@@ -392,7 +392,7 @@ int CG2Packet::GetStringLen(LPCTSTR pszString) const
 
 void CG2Packet::ToBuffer(CBuffer* pBuffer, bool /*bTCP*/)
 {
-	ASSERT( G2_TYPE_LEN( m_nType ) > 0 );
+	assert( G2_TYPE_LEN( m_nType ) > 0 );
 
 	BYTE nLenLen	= 1;
 	BYTE nTypeLen	= (BYTE)( G2_TYPE_LEN( m_nType ) - 1 ) & 0x07;

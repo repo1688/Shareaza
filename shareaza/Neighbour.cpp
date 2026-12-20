@@ -134,7 +134,7 @@ CNeighbour::CNeighbour(PROTOCOLID nProtocol, CNeighbour* pBase)
 // Delete this CNeighbour object
 CNeighbour::~CNeighbour()
 {
-	ASSERT( Neighbours.Get( (DWORD_PTR)this ) == NULL );
+	assert( Neighbours.Get( (DWORD_PTR)this ) == NULL );
 
 	CBuffer::DeflateStreamCleanup( m_pZSOutput );
 	CBuffer::InflateStreamCleanup( m_pZSInput );
@@ -155,7 +155,7 @@ CNeighbour::~CNeighbour()
 void CNeighbour::Close(UINT nError)
 {
 	// Make sure that the socket stored in this CNeighbour object is valid
-	ASSERT( IsValid() );
+	assert( IsValid() );
 
 	// Remove this neighbour from the list of them
 	Neighbours.Remove( this );
@@ -200,7 +200,7 @@ BOOL CNeighbour::Send(CPacket* pPacket, BOOL bRelease, BOOL /*bBuffered*/)
 
 BOOL CNeighbour::SendQuery(const CQuerySearch* pSearch, CPacket* pPacket, BOOL bLocal)
 {
-	ASSERT( pSearch );
+	assert( pSearch );
 	if ( ! pSearch )
 		return FALSE;
 
@@ -459,7 +459,7 @@ BOOL CNeighbour::OnCommonHit(CPacket* pPacket)
 	}
 	else
 	{
-		ASSERT( FALSE );
+		assert( FALSE );
 	}
 
 	if ( pHits == NULL )

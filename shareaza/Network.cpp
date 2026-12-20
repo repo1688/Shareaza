@@ -687,7 +687,7 @@ void CNetwork::ClearResolve()
 
 BOOL CNetwork::IsValidAddressFor(const IN_ADDR* pForAddress, const IN_ADDR* pAddress) const
 {
-	ASSERT( pForAddress && pAddress );
+	assert( pForAddress && pAddress );
 
 	if ( pForAddress == NULL || pAddress == NULL )
 		return FALSE;
@@ -1675,7 +1675,7 @@ void CNetwork::ClearJobs()
 			break;
 
 		default:
-			ASSERT( FALSE );
+			assert( FALSE );
 		}
 	}
 }

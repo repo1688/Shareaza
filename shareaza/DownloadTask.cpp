@@ -36,9 +36,9 @@ CDownloadTask::~CDownloadTask()
 
 void CDownloadTask::Construct(dtask nTask)
 {
-	ASSERT_VALID(m_pDownload);
-	ASSERT( m_nTask == dtaskNone );
-	ASSERT( ! IsThreadAlive() );
+	assert( (m_pDownload) != NULL );
+	assert( m_nTask == dtaskNone );
+	assert( ! IsThreadAlive() );
 
 	m_nTask = nTask;
 	m_bSuccess = false;

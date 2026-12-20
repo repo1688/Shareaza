@@ -23,14 +23,14 @@ CLiveList::~CLiveList()
 
 void CLiveList::Clear()
 {
-	ASSERT_VALID(this);
+	assert( (this) != NULL );
 
 	CQuickLock oLock( m_pSection );
 
 	// Phase 3: CMap POSITION 遍历 → range-for
 	for ( auto& [key, pItem] : m_pItems )
 	{
-		ASSERT_VALID(pItem);
+		assert( (pItem) != NULL );
 		delete pItem;
 	}
 	m_pItems.clear();
@@ -41,17 +41,17 @@ void CLiveList::Clear()
 
 CLiveItem* CLiveList::Add(DWORD_PTR nParam)
 {
-	ASSERT_VALID(this);
+	assert( (this) != NULL );
 
 	CLiveItem* pItem = new CLiveItem( m_nColumns, nParam );
-	ASSERT_VALID(pItem);
+	assert( (pItem) != NULL );
 	m_pItems[ nParam ] = pItem;
 	return pItem;
 }
 
 CLiveItem* CLiveList::Add(LPVOID pParam)
 {
-	ASSERT_VALID(this);
+	assert( (this) != NULL );
 
 	return Add( (DWORD_PTR)pParam );
 }
@@ -84,8 +84,8 @@ CLiveItem::~CLiveItem()
 
 void CLiveItem::Set(int nColumn, const CString& sText)
 {
-	ASSERT_VALID(this);
-	ASSERT( nColumn >= 0 && nColumn < (int)m_pColumn.size() );
+	assert( (this) != NULL );
+	assert( nColumn >= 0 && nColumn < (int)m_pColumn.size() );
 
 	if ( m_pColumn[ nColumn ] != sText )
 	{
@@ -97,8 +97,8 @@ void CLiveItem::Set(int nColumn, const CString& sText)
 
 void CLiveItem::SetImage(int nColumn, int nImage)
 {
-	ASSERT_VALID(this);
-	ASSERT( nColumn >= 0 && nColumn < (int)m_nImage.size() );
+	assert( (this) != NULL );
+	assert( nColumn >= 0 && nColumn < (int)m_nImage.size() );
 
 	m_bModified = ( m_nImage[ nColumn ] != nImage );
 	m_nImage[ nColumn ] = nImage;
@@ -106,7 +106,7 @@ void CLiveItem::SetImage(int nColumn, int nImage)
 
 void CLiveItem::SetMaskOverlay(UINT nMaskOverlay)
 {
-	ASSERT_VALID(this);
+	assert( (this) != NULL );
 
 	m_bModified = ( m_nMaskOverlay != nMaskOverlay );
 	m_nMaskOverlay = nMaskOverlay;
@@ -117,9 +117,9 @@ void CLiveItem::SetMaskOverlay(UINT nMaskOverlay)
 
 void CLiveItem::Format(int nColumn, LPCTSTR pszFormat, ...)
 {
-	ASSERT_VALID(this);
-	ASSERT( pszFormat );
-	ASSERT( nColumn >= 0 && nColumn < (int)m_pColumn.size() );
+	assert( (this) != NULL );
+	assert( pszFormat );
+	assert( nColumn >= 0 && nColumn < (int)m_pColumn.size() );
 
 	TCHAR szBuffer[1024];
 	va_list pArgs;

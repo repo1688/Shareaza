@@ -36,11 +36,11 @@ BOOL CUploadQueues::Enqueue(CUploadTransfer* pUpload, BOOL bForce)
 {
 	CQuickLock oLock( m_pSection );
 
-	ASSERT( pUpload != NULL );
+	assert( pUpload != NULL );
 
 	Dequeue( pUpload );
 
-	ASSERT( pUpload->m_pQueue == NULL );
+	assert( pUpload->m_pQueue == NULL );
 
 	if ( pUpload->m_nSize == 0 ) return FALSE;
 
@@ -65,7 +65,7 @@ BOOL CUploadQueues::Dequeue(CUploadTransfer* pUpload)
 {
 	CQuickLock oLock( m_pSection );
 
-	ASSERT( pUpload != NULL );
+	assert( pUpload != NULL );
 
 	if ( Check( pUpload->m_pQueue ) )
 	{
@@ -83,7 +83,7 @@ BOOL CUploadQueues::Dequeue(CUploadTransfer* pUpload)
 
 int CUploadQueues::GetPosition(CUploadTransfer* pUpload, BOOL bStart)
 {
-	ASSERT( pUpload != NULL );
+	assert( pUpload != NULL );
 
 	CRazaSingleLock oLock1( &Network.m_pSection );
 	if ( oLock1.Lock( 250 ) )
@@ -116,8 +116,8 @@ BOOL CUploadQueues::StealPosition(CUploadTransfer* pTarget, CUploadTransfer* pSo
 {
 	CQuickLock oLock( m_pSection );
 
-	ASSERT( pTarget != NULL );
-	ASSERT( pSource != NULL );
+	assert( pTarget != NULL );
+	assert( pSource != NULL );
 
 	Dequeue( pTarget );
 

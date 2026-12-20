@@ -120,7 +120,7 @@ int CNeighboursWithRouting::RouteQuery(const CQuerySearch* pSearch, CPacket* pPa
 	CG2Packet* pG2Q2 = NULL;
 
 	// Make sure that the packet is either for Gnutella or Gnutella2, and one of the pointers points to it
-	ASSERT( pG1 || pG2 );
+	assert( pG1 || pG2 );
 
 	// It's a Gnutella2 packet
 	if ( pG2 )

@@ -628,7 +628,7 @@ BOOL CUploadTransferHTTP::IsNetworkDisabled()
 
 BOOL CUploadTransferHTTP::RequestSharedFile(CLibraryFile* pFile, CRazaSingleLock& oLibraryLock)
 {
-	ASSERT( pFile != NULL );
+	assert( pFile != NULL );
 
 	if ( ! RequestComplete( pFile ) )
 	{
@@ -699,8 +699,8 @@ BOOL CUploadTransferHTTP::RequestSharedFile(CLibraryFile* pFile, CRazaSingleLock
 
 BOOL CUploadTransferHTTP::RequestPartialFile(CDownload* pDownload)
 {
-	ASSERT( pDownload != NULL );
-	ASSERT( pDownload->IsStarted() );
+	assert( pDownload != NULL );
+	assert( pDownload->IsStarted() );
 
 	if ( ! RequestPartial( pDownload ) )
 	{
@@ -710,7 +710,7 @@ BOOL CUploadTransferHTTP::RequestPartialFile(CDownload* pDownload)
 		return TRUE;
 	}
 
-	ASSERT( m_nFileBase == 0 );
+	assert( m_nFileBase == 0 );
 
 	m_bTigerTree	= ( m_oTiger && pDownload->GetTigerTree() != NULL );
 	m_bHashset		= ( m_oED2K && pDownload->GetHashset() != NULL );
@@ -808,7 +808,7 @@ BOOL CUploadTransferHTTP::QueueRequest()
 	{
 		if ( ( nPosition = UploadQueues.GetPosition( this, TRUE ) ) >= 0 )
 		{
-			ASSERT( m_pQueue != NULL );
+			assert( m_pQueue != NULL );
 
 			// If the queue can't accept this file
 			if ( ! m_pQueue->CanAccept( m_nProtocol, m_sName, m_nSize,
@@ -817,7 +817,7 @@ BOOL CUploadTransferHTTP::QueueRequest()
 				theApp.Message( MSG_DEBUG, _T("File queue error- Partial may have recently completed") );
 
 				// Might as well allow the upload... so don't do anything.
-				//ASSERT( FALSE );
+				//assert( FALSE );
 			}
 
 			if ( nPosition == 0 )
@@ -832,8 +832,8 @@ BOOL CUploadTransferHTTP::QueueRequest()
 		}
 		else if ( UploadQueues.Enqueue( this ) )
 		{
-			ASSERT( m_pQueue != NULL );
-			ASSERT( m_pQueue->CanAccept( m_nProtocol, m_sName, m_nSize,
+			assert( m_pQueue != NULL );
+			assert( m_pQueue->CanAccept( m_nProtocol, m_sName, m_nSize,
 				( m_bFilePartial ? CUploadQueue::ulqPartial : CUploadQueue::ulqLibrary ), m_sFileTags ) );
 
 			nPosition = UploadQueues.GetPosition( this, TRUE );
@@ -850,7 +850,7 @@ BOOL CUploadTransferHTTP::QueueRequest()
 			{
 				// Client can't queue, so dequeue and return busy
 				UploadQueues.Dequeue( this );
-				ASSERT( m_pQueue == NULL );
+				assert( m_pQueue == NULL );
 			}
 		}
 		else
@@ -863,7 +863,7 @@ BOOL CUploadTransferHTTP::QueueRequest()
 		// Too many from this host
 
 		UploadQueues.Dequeue( this );
-		ASSERT( m_pQueue == NULL );
+		assert( m_pQueue == NULL );
 
 		nError = IDS_UPLOAD_BUSY_HOST;
 	}
@@ -1308,7 +1308,7 @@ void CUploadTransferHTTP::OnDropped()
 
 BOOL CUploadTransferHTTP::RequestMetadata(CXMLElement* pMetadata)
 {
-	ASSERT( pMetadata != NULL );
+	assert( pMetadata != NULL );
 	CStringA strXML = UTF8Encode( pMetadata->ToString( TRUE, TRUE ) );
 	delete pMetadata;
 

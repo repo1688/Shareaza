@@ -68,7 +68,7 @@ void CBTClients::Add(CBTClient* pClient)
 {
 	CQuickLock oLock( m_pListSection );
 
-	ASSERT( std::find( m_pList.begin(), m_pList.end(), pClient ) == m_pList.end() );
+	assert( std::find( m_pList.begin(), m_pList.end(), pClient ) == m_pList.end() );
 	m_pList.push_front( pClient );
 }
 
@@ -77,6 +77,6 @@ void CBTClients::Remove(CBTClient* pClient)
 	CQuickLock oLock( m_pListSection );
 
 	auto it = std::find( m_pList.begin(), m_pList.end(), pClient );
-	ASSERT( it != m_pList.end() );
+	assert( it != m_pList.end() );
 	m_pList.erase( it );
 }

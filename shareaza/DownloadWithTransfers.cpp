@@ -372,7 +372,7 @@ void CDownloadWithTransfers::CloseTransfers()
 		pTransfer = pNext;
 	}
 
-	ASSERT( m_nTransferCount == 0 );
+	assert( m_nTransferCount == 0 );
 
 	Downloads.m_bClosing = bBackup;
 }
@@ -484,7 +484,7 @@ BOOL CDownloadWithTransfers::OnDonkeyCallback(const CEDClient* pClient, CDownloa
 	}
 
 	CDownloadTransferED2K* pTransfer = (CDownloadTransferED2K*)pSource->CreateTransfer();
-	ASSERT( pTransfer->m_nProtocol == PROTOCOL_ED2K );
+	assert( pTransfer->m_nProtocol == PROTOCOL_ED2K );
 	return pTransfer->Initiate();
 }
 
@@ -512,7 +512,7 @@ void CDownloadWithTransfers::RemoveTransfer(CDownloadTransfer* pTransfer)
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	ASSERT( m_nTransferCount > 0 );
+	assert( m_nTransferCount > 0 );
 	m_nTransferCount --;
 
 	if ( pTransfer->m_pDlPrev != NULL )

@@ -26,7 +26,7 @@ CUploadTransferDC::CUploadTransferDC(CDCClient* pClient)
 	, m_tRankingCheck	( 0 )
 	, m_bGet			( FALSE )
 {
-	ASSERT( pClient != NULL );
+	assert( pClient != NULL );
 
 	m_pServer = pClient->m_pServer;
 	m_sRemoteNick = pClient->m_sRemoteNick;
@@ -34,7 +34,7 @@ CUploadTransferDC::CUploadTransferDC(CDCClient* pClient)
 
 CUploadTransferDC::~CUploadTransferDC()
 {
-	ASSERT( m_pClient == NULL );
+	assert( m_pClient == NULL );
 }
 
 BOOL CUploadTransferDC::IsIdle() const
@@ -149,7 +149,7 @@ BOOL CUploadTransferDC::OnRun()
 BOOL CUploadTransferDC::OnWrite()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
-	ASSERT( m_pClient );
+	assert( m_pClient );
 
 	m_mOutput.tLast = m_pClient->m_mOutput.tLast;
 
@@ -159,7 +159,7 @@ BOOL CUploadTransferDC::OnWrite()
 
 	if ( m_nState == upsUploading )
 	{
-		ASSERT( m_nLength != SIZE_UNKNOWN );
+		assert( m_nLength != SIZE_UNKNOWN );
 
 		// No file data left to transfer
 		if ( m_nPosition >= m_nLength )
@@ -208,7 +208,7 @@ BOOL CUploadTransferDC::OnWrite()
 
 BOOL CUploadTransferDC::OnUpload(const std::string& strType, const std::string& strFilename, QWORD nOffset, QWORD nLength, const std::string& strOptions)
 {
-	ASSERT( m_pClient );
+	assert( m_pClient );
 
 	if ( m_nState >= upsUploading )
 	{
@@ -329,7 +329,7 @@ BOOL CUploadTransferDC::OnUpload(const std::string& strType, const std::string& 
 
 BOOL CUploadTransferDC::CheckRanking()
 {
-	ASSERT( m_nState == upsQueued );
+	assert( m_nState == upsQueued );
 
 	m_tRankingCheck = GetTickCount();
 
@@ -361,7 +361,7 @@ BOOL CUploadTransferDC::RequestFile(CLibraryFile* pFile, QWORD nOffset, QWORD nL
 
 	if ( ! RequestComplete( pFile ) )
 	{
-		ASSERT( FALSE );
+		assert( FALSE );
 		return FALSE;
 	}
 
@@ -441,7 +441,7 @@ BOOL CUploadTransferDC::RequestFile(CLibraryFile* pFile, QWORD nOffset, QWORD nL
 	{
 		// Unable to queue anywhere
 		UploadQueues.Dequeue( this );
-		ASSERT( m_pQueue == NULL );
+		assert( m_pQueue == NULL );
 
 		theApp.Message( MSG_ERROR, IDS_UPLOAD_BUSY_QUEUE,
 			(LPCTSTR)m_sName, (LPCTSTR)m_sAddress, (LPCTSTR)m_sUserAgent );
@@ -495,7 +495,7 @@ BOOL CUploadTransferDC::RequestTigerTree(CLibraryFile* pFile, QWORD nOffset, QWO
 
 	if ( ! RequestComplete( pFile ) )
 	{
-		ASSERT( FALSE );
+		assert( FALSE );
 		return FALSE;
 	}
 

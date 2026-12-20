@@ -26,7 +26,7 @@ CSearchManager::CSearchManager()
 
 CSearchManager::~CSearchManager()
 {
-	ASSERT( m_pList.empty() );
+	assert( m_pList.empty() );
 }
 
 //////////////////////////////////////////////////////////////////////

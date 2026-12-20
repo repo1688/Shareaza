@@ -753,7 +753,7 @@ bool CQueryHashTable::OnPatch(CPacket* pPacket)
 						if ( bGroup )
 						{
 #ifdef _DEBUG
-							ASSERT( *pGroup < 255 );
+							assert( *pGroup < 255 );
 							if ( *pGroup == 0 )
 								++m_pGroup->m_nCount;
 #endif
@@ -768,7 +768,7 @@ bool CQueryHashTable::OnPatch(CPacket* pPacket)
 						if ( bGroup )
 						{
 #ifdef _DEBUG
-							ASSERT( *pGroup );
+							assert( *pGroup );
 							if ( *pGroup == 1 )
 								--m_pGroup->m_nCount;
 #endif

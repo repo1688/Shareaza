@@ -19,14 +19,14 @@ CLibraryListItem::CLibraryListItem(DWORD val) :
 	Type ( CLibraryListItem::LibraryFile ),
 	dwLibraryFile ( val )
 {
-	ASSERT( val > 0 && val < 0x00100000 );
+	assert( val > 0 && val < 0x00100000 );
 }
 
 CLibraryListItem::CLibraryListItem(const CLibraryFile* val) :
 	Type( CLibraryListItem::LibraryFile ),
 	dwLibraryFile( val->m_nIndex )
 {
-	ASSERT_VALID(val);
+	assert( (val) != NULL );
 }
 
 CLibraryListItem::CLibraryListItem(CLibraryFolder* val) :
@@ -43,7 +43,7 @@ CLibraryListItem::CLibraryListItem(const CLibraryListItem& val) :
 
 CLibraryListItem::operator DWORD () const
 {
-	ASSERT( Type == CLibraryListItem::LibraryFile );
+	assert( Type == CLibraryListItem::LibraryFile );
 	if ( Type == CLibraryListItem::LibraryFile )
 		return dwLibraryFile;
 	return 0;		// error happened
@@ -51,7 +51,7 @@ CLibraryListItem::operator DWORD () const
 
 CLibraryListItem::operator CLibraryFile* () const
 {
-	ASSERT( Type == CLibraryListItem::LibraryFile );
+	assert( Type == CLibraryListItem::LibraryFile );
 	if ( Type == CLibraryListItem::LibraryFile )
 		return Library.LookupFile( dwLibraryFile );
 	return 0;		// file was removed or error happened
@@ -59,7 +59,7 @@ CLibraryListItem::operator CLibraryFile* () const
 
 CLibraryListItem::operator CLibraryFolder* () const
 {
-	ASSERT( Type == CLibraryListItem::LibraryFolder );
+	assert( Type == CLibraryListItem::LibraryFolder );
 	if ( Type == CLibraryListItem::LibraryFolder )
 		return pLibraryFolder;
 	return NULL;	// error happened
@@ -119,7 +119,7 @@ CLibraryList::~CLibraryList()
 
 CLibraryFile* CLibraryList::GetNextFile(POSITION& pos)
 {
-	ASSERT( pos != NULL );
+	assert( pos != NULL );
 	return GetNext( pos );
 }
 
@@ -128,7 +128,7 @@ CLibraryFile* CLibraryList::GetNextFile(POSITION& pos)
 
 INT_PTR CLibraryList::Merge(const CLibraryList* pList)
 {
-	ASSERT( pList != NULL );
+	assert( pList != NULL );
 	if ( pList == NULL )
 		return 0;
 

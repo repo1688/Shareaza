@@ -644,7 +644,7 @@ BOOL CDownloadWithSources::AddSourceInternal(CDownloadSource* pSource)
 		{
 			CDownloadSource* pExisting = GetNext( posSource );
 
-			ASSERT( pSource != pExisting );
+			assert( pSource != pExisting );
 			if ( pExisting->Equals( pSource ) ) // IPs and ports are equal
 			{
 				bool bExistingHTTPSource = pExisting->IsHTTPSource() || pExisting->IsSSLSource();
@@ -1045,7 +1045,7 @@ void CDownloadWithSources::InternalAdd(CDownloadSource* pSource)
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	ASSERT( m_pSources.Find( pSource ) == NULL );
+	assert( m_pSources.Find( pSource ) == NULL );
 	m_pSources.push_back( pSource );
 
 	switch ( pSource->m_nProtocol )
@@ -1073,7 +1073,7 @@ void CDownloadWithSources::InternalAdd(CDownloadSource* pSource)
 		m_nDCSourceCount++;
 		break;
 	default:
-		ASSERT( FALSE );
+		assert( FALSE );
 	}
 }
 
@@ -1082,7 +1082,7 @@ void CDownloadWithSources::InternalRemove(CDownloadSource* pSource)
 	ASSUME_LOCK( Transfers.m_pSection );
 
 	POSITION posSource = m_pSources.Find( pSource );
-	ASSERT( posSource != NULL );
+	assert( posSource != NULL );
 	m_pSources.RemoveAt( posSource );
 
 	switch ( pSource->m_nProtocol )
@@ -1143,7 +1143,7 @@ void CDownloadWithSources::SortSource(CDownloadSource* pSource, BOOL bTop)
 		return;
 
 	POSITION posSource = m_pSources.Find( pSource );
-	ASSERT( posSource );
+	assert( posSource );
 
 	m_pSources.RemoveAt( posSource );
 
@@ -1165,7 +1165,7 @@ void CDownloadWithSources::SortSource(CDownloadSource* pSource)
 		return;
 
 	POSITION posSource = m_pSources.Find( pSource );
-	ASSERT( posSource );
+	assert( posSource );
 
 	m_pSources.RemoveAt( posSource );
 

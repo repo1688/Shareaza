@@ -552,7 +552,7 @@ BOOL CBTInfo::SaveTorrentFile(const CString& sFolder)
 #define MAX_PIECE_SIZE (16 * 1024)
 BOOL CBTInfo::LoadInfoPiece(BYTE *pPiece, DWORD nPieceSize, DWORD nInfoSize, DWORD nInfoPiece)
 {
-	ASSERT( nPieceSize <= MAX_PIECE_SIZE );
+	assert( nPieceSize <= MAX_PIECE_SIZE );
 	if ( nPieceSize > MAX_PIECE_SIZE )
 		return FALSE;
 
@@ -625,7 +625,7 @@ DWORD CBTInfo::GetInfoSize() const
 
 BOOL CBTInfo::CheckInfoData()
 {
-	ASSERT( m_pSource.m_nLength );
+	assert( m_pSource.m_nLength );
 
 	if ( ! m_pSource.m_nLength ) return FALSE;
 
@@ -675,7 +675,7 @@ BOOL CBTInfo::LoadTorrentBuffer(const CBuffer* pBuffer)
 
 BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 {
-	ASSERT( ! m_pBlockBTH );
+	assert( ! m_pBlockBTH );
 
 	theApp.Message( MSG_DEBUG,
 		_T("[BT] Loading torrent tree: %s"), (LPCTSTR)pRoot->Encode() );
@@ -1304,8 +1304,8 @@ BOOL CBTInfo::CheckFiles()
 
 void CBTInfo::BeginBlockTest()
 {
-	ASSERT( IsAvailable() );
-	ASSERT( m_pBlockBTH != NULL );
+	assert( IsAvailable() );
+	assert( m_pBlockBTH != NULL );
 
 	m_pTestSHA1.Reset();
 	m_nTestByte = 0;
@@ -1315,9 +1315,9 @@ void CBTInfo::AddToTest(LPCVOID pInput, DWORD nLength)
 {
 	if ( nLength == 0 ) return;
 
-	ASSERT( IsAvailable() );
-	ASSERT( m_pBlockBTH != NULL );
-	ASSERT( m_nTestByte + nLength <= m_nBlockSize );
+	assert( IsAvailable() );
+	assert( m_pBlockBTH != NULL );
+	assert( m_nTestByte + nLength <= m_nBlockSize );
 
 	m_pTestSHA1.Add( pInput, nLength );
 	m_nTestByte += nLength;
@@ -1325,7 +1325,7 @@ void CBTInfo::AddToTest(LPCVOID pInput, DWORD nLength)
 
 BOOL CBTInfo::FinishBlockTest(DWORD nBlock)
 {
-	ASSERT( IsAvailable() );
+	assert( IsAvailable() );
 
 	if ( m_pBlockBTH == NULL || nBlock >= m_nBlockCount )
 		 return FALSE;
@@ -1347,7 +1347,7 @@ void CBTInfo::SetTrackerAccess(DWORD tNow)
 	if ( m_oTrackers.empty() )
 		return;
 
-	ASSERT( m_nTrackerIndex >= 0 && m_nTrackerIndex < m_oTrackers.size() );
+	assert( m_nTrackerIndex >= 0 && m_nTrackerIndex < m_oTrackers.size() );
 
 	// Set the current tracker's access time
 	m_oTrackers[ m_nTrackerIndex ].m_tLastAccess = tNow;
@@ -1359,7 +1359,7 @@ void CBTInfo::SetTrackerSucceeded(DWORD tNow)
 	if ( m_oTrackers.empty() )
 		return;
 
-	ASSERT( m_nTrackerIndex >= 0 && m_nTrackerIndex < m_oTrackers.size() );
+	assert( m_nTrackerIndex >= 0 && m_nTrackerIndex < m_oTrackers.size() );
 
 	// Set the current tracker's success time
 	m_oTrackers[ m_nTrackerIndex ].m_tLastSuccess = tNow;
@@ -1374,7 +1374,7 @@ void CBTInfo::SetTrackerRetry(DWORD tTime)
 	if ( ! HasTracker() )
 		return;
 
-	ASSERT( m_nTrackerIndex >= 0 && m_nTrackerIndex < m_oTrackers.size() );
+	assert( m_nTrackerIndex >= 0 && m_nTrackerIndex < m_oTrackers.size() );
 
 	// Set the current tracker's next allowable access attempt time
 	m_oTrackers[ m_nTrackerIndex ].m_tNextTry = tTime;
@@ -1433,7 +1433,7 @@ DWORD CBTInfo::GetTrackerFailures() const
 	if ( ! HasTracker() )
 		return 0;
 
-	ASSERT( m_nTrackerIndex >= 0 && m_nTrackerIndex < m_oTrackers.size() );
+	assert( m_nTrackerIndex >= 0 && m_nTrackerIndex < m_oTrackers.size() );
 
 	// Return the # of failures
 	return m_oTrackers[ m_nTrackerIndex ].m_nFailures;
@@ -1450,7 +1450,7 @@ CString CBTInfo::GetTrackerAddress(int nTrackerIndex) const
 	if ( nTrackerIndex == -1 )
 		return CString();
 
-	ASSERT( nTrackerIndex >= 0 && nTrackerIndex < m_oTrackers.size() );
+	assert( nTrackerIndex >= 0 && nTrackerIndex < m_oTrackers.size() );
 
 	return m_oTrackers[ nTrackerIndex ].m_sAddress;
 }
@@ -1466,7 +1466,7 @@ TRISTATE CBTInfo::GetTrackerStatus(int nTrackerIndex) const
 	if ( nTrackerIndex == -1 )
 		return TRI_UNKNOWN;
 
-	ASSERT( nTrackerIndex >= 0 && nTrackerIndex < m_oTrackers.size() );
+	assert( nTrackerIndex >= 0 && nTrackerIndex < m_oTrackers.size() );
 
 	if ( ! m_oTrackers[ nTrackerIndex ].m_tNextTry &&
 		 ! m_oTrackers[ nTrackerIndex ].m_tLastSuccess )
@@ -1489,7 +1489,7 @@ int CBTInfo::GetTrackerTier(int nTrackerIndex) const
 	if ( nTrackerIndex == -1 )
 		return 0;
 
-	ASSERT( nTrackerIndex >= 0 && nTrackerIndex < m_oTrackers.size() );
+	assert( nTrackerIndex >= 0 && nTrackerIndex < m_oTrackers.size() );
 
 	return m_oTrackers[ nTrackerIndex ].m_nTier;
 }
@@ -1499,7 +1499,7 @@ DWORD CBTInfo::GetTrackerNextTry() const
 	if ( ! HasTracker() )
 		return (DWORD)-1;
 
-	ASSERT( m_nTrackerIndex >= 0 && m_nTrackerIndex < m_oTrackers.size() );
+	assert( m_nTrackerIndex >= 0 && m_nTrackerIndex < m_oTrackers.size() );
 
 	return m_oTrackers[ m_nTrackerIndex ].m_tNextTry;
 }
@@ -1509,7 +1509,7 @@ void CBTInfo::OnTrackerFailure()
 	if ( ! HasTracker() )
 		return;
 
-	ASSERT( m_nTrackerIndex >= 0 && m_nTrackerIndex < m_oTrackers.size() );
+	assert( m_nTrackerIndex >= 0 && m_nTrackerIndex < m_oTrackers.size() );
 
 	m_oTrackers[ m_nTrackerIndex ].m_nFailures++;
 }

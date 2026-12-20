@@ -139,7 +139,7 @@ int CShellIcons::Get(LPCTSTR pszFile, int nSize)
 		break;
 
 	default:
-		ASSERT( FALSE );
+		assert( FALSE );
 		return SHI_FILE;
 	}
 
@@ -254,7 +254,7 @@ int CShellIcons::Add(HICON hIcon, int nSize)
 	case 48:
 		return m_i48.Add( hIcon );
 	default:
-		ASSERT( FALSE );
+		assert( FALSE );
 		return -1;
 	}
 }

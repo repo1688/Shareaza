@@ -37,7 +37,7 @@ BOOL CDCNeighbour::ConnectToMe(const CString& sNick)
 		// Too early
 		return FALSE;
 
-	ASSERT( ! sNick.IsEmpty() );
+	assert( ! sNick.IsEmpty() );
 
 	CString strRequest;
 
@@ -744,7 +744,7 @@ BOOL CDCNeighbour::OnZOn()
 	// ZLib stream compression enabled
 	// $ZOn|
 
-	ASSERT( m_pZInput == NULL );
+	assert( m_pZInput == NULL );
 	m_pZInput  = new CBuffer();
 
 	return TRUE;

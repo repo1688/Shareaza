@@ -1425,39 +1425,39 @@ void CSettings::Item::Load()
 {
 	if ( m_pBool )
 	{
-		ASSERT( ! m_pDword && ! m_pFloat && ! m_pString && ! m_pSet );
-		ASSERT( m_nScale == 1 && m_nMin == 0 && m_nMax == 1 );
+		assert( ! m_pDword && ! m_pFloat && ! m_pString && ! m_pSet );
+		assert( m_nScale == 1 && m_nMin == 0 && m_nMax == 1 );
 		*m_pBool = CRegistry::GetBool( m_szSection, m_szName, m_BoolDefault );
 	}
 	else if ( m_pDword )
 	{
-		ASSERT( ! m_pFloat && ! m_pString && ! m_pSet );
-		ASSERT( ( m_nScale == 0 && m_nMin == 0 && m_nMax == 0 ) \
+		assert( ! m_pFloat && ! m_pString && ! m_pSet );
+		assert( ( m_nScale == 0 && m_nMin == 0 && m_nMax == 0 ) \
 			|| ( m_nScale && m_nMin < m_nMax ) );
 		*m_pDword = CRegistry::GetDword( m_szSection, m_szName, m_DwordDefault );
 		if ( ! Settings.General.UnlimitedSettings && m_nScale && m_nMin < m_nMax )
 		{
-			ASSERT( ( m_DwordDefault >= m_nMin * m_nScale ) \
+			assert( ( m_DwordDefault >= m_nMin * m_nScale ) \
 				&& ( m_DwordDefault <= m_nMax * m_nScale ) );
 			*m_pDword = max( min( *m_pDword, m_nMax * m_nScale ), m_nMin * m_nScale );
 		}
 	}
 	else if ( m_pFloat )
 	{
-		ASSERT( ! m_pString && ! m_pSet );
-		ASSERT( m_nScale == 0 && m_nMin == 0 && m_nMax == 0 );
+		assert( ! m_pString && ! m_pSet );
+		assert( m_nScale == 0 && m_nMin == 0 && m_nMax == 0 );
 		*m_pFloat = CRegistry::GetFloat( m_szSection, m_szName, m_FloatDefault );
 	}
 	else if ( m_pString )
 	{
-		ASSERT( ! m_pSet );
-		ASSERT( m_nScale == 0 && m_nMin == 0 && m_nMax == 0 );
+		assert( ! m_pSet );
+		assert( m_nScale == 0 && m_nMin == 0 && m_nMax == 0 );
 		*m_pString = CRegistry::GetString( m_szSection, m_szName, m_StringDefault );
 	}
 	else
 	{
-		ASSERT( m_pSet );
-		ASSERT( m_nScale == 0 && m_nMin == 0 && m_nMax == 0 );
+		assert( m_pSet );
+		assert( m_nScale == 0 && m_nMin == 0 && m_nMax == 0 );
 		CString tmp( CRegistry::GetString( m_szSection, m_szName ) );
 		LoadSet( m_pSet, tmp.IsEmpty() ? m_StringDefault : (LPCTSTR)tmp );
 	}

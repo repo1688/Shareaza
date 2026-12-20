@@ -180,7 +180,7 @@ BOOL CDownloadTransferFTP::StartNextFragment()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	ASSERT( this != NULL );
+	assert( this != NULL );
 	if ( this == NULL )
 		return FALSE;
 
@@ -442,7 +442,7 @@ BOOL CDownloadTransferFTP::OnHeaderLine( CString& strHeader, CString& strValue )
 			if ( _stscanf( strValue, _T("%I64u"), &nTotal ) != 1 || nTotal == 0 )
 			{
 				// Wrong SIZE reply format
-				ASSERT( FALSE );
+				assert( FALSE );
 				// Ban
 				Close( TRI_FALSE );
 				return FALSE;
@@ -507,7 +507,7 @@ BOOL CDownloadTransferFTP::OnHeaderLine( CString& strHeader, CString& strValue )
 				if ( ! ParsePASVArgs( strValue, host ) )
 				{
 					// Wrong PASV reply format
-					ASSERT( FALSE );
+					assert( FALSE );
 					Close( TRI_FALSE );
 					return FALSE;
 				}
@@ -543,7 +543,7 @@ BOOL CDownloadTransferFTP::OnHeaderLine( CString& strHeader, CString& strValue )
 			if ( size == SIZE_UNKNOWN )
 			{
 				// Wrong LIST reply format
-				ASSERT( FALSE );
+				assert( FALSE );
 				// Ban
 				Close( TRI_FALSE );
 				return FALSE;
@@ -603,7 +603,7 @@ BOOL CDownloadTransferFTP::OnHeaderLine( CString& strHeader, CString& strValue )
 				if ( ! ParsePASVArgs( strValue, host ) )
 				{
 					// Wrong PASV reply format
-					ASSERT( FALSE );
+					assert( FALSE );
 					Close( TRI_FALSE );
 					return FALSE;
 				}
@@ -673,7 +673,7 @@ BOOL CDownloadTransferFTP::OnHeaderLine( CString& strHeader, CString& strValue )
 
 	default:
 		// Really unexpected errors
-		ASSERT( FALSE );
+		assert( FALSE );
 	}
 
 	theApp.Message( MSG_ERROR, IDS_DOWNLOAD_HTTPCODE,

@@ -117,8 +117,8 @@ void CRazaThread::Add(CRazaThread* pThread, LPCSTR pszName)
 {
 	CRazaSingleLock oLock( &m_ThreadMapSection, TRUE );
 
-	ASSERT( pThread->m_nThreadID );
-	ASSERT( ! IsThreadAlive( pThread->m_nThreadID ) );
+	assert( pThread->m_nThreadID );
+	assert( ! IsThreadAlive( pThread->m_nThreadID ) );
 
 	if ( pszName )
 	{

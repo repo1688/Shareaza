@@ -27,8 +27,8 @@ CHandshakes::CHandshakes() :
 CHandshakes::~CHandshakes()
 {
 	// Make sure it set the socket to invalid, and the thread to null
-	ASSERT( ! IsValid() );
-	ASSERT( m_pList.size() == 0 );
+	assert( ! IsValid() );
+	assert( m_pList.size() == 0 );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -272,7 +272,7 @@ void CHandshakes::Add(CHandshake* pHandshake)
 {
 	CRazaSingleLock pLock( &m_pSection, TRUE );
 
-	ASSERT( m_pList.Find( pHandshake ) == NULL );
+	assert( m_pList.Find( pHandshake ) == NULL );
 	m_pList.push_back( pHandshake );
 }
 
@@ -283,7 +283,7 @@ void CHandshakes::Remove(CHandshake* pHandshake)
 	CRazaSingleLock pLock( &m_pSection, TRUE );
 
 	POSITION pos = m_pList.Find( pHandshake );
-	ASSERT( pos != NULL );
+	assert( pos != NULL );
 	if ( pos )
 		m_pList.RemoveAt( pos );
 

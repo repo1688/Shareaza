@@ -178,7 +178,7 @@ BOOL CDiscoveryServices::Add(LPCTSTR pszAddress, CDiscoveryService::Type nType, 
 		break;
 
 	case CDiscoveryService::dsNull:
-		ASSERT( nType != CDiscoveryService::dsNull );
+		assert( nType != CDiscoveryService::dsNull );
 		break;
 	}
 
@@ -1179,7 +1179,7 @@ CDiscoveryService* CDiscoveryServices::GetRandomWebCache(PROTOCOLID nProtocol, B
 									pWebCaches.push_back( pService );
 								break;
 							default:
-								ASSERT( FALSE );
+								assert( FALSE );
 								return NULL;
 						}
 					}
@@ -1206,7 +1206,7 @@ CDiscoveryService* CDiscoveryServices::GetRandomWebCache(PROTOCOLID nProtocol, B
 
 BOOL CDiscoveryServices::RequestWebCache(BOOL bForced, CDiscoveryService* pService, Mode nMode, PROTOCOLID nProtocol)
 {
-	ASSERT( pService != NULL );
+	assert( pService != NULL );
 	if ( pService == NULL )
 		return FALSE;
 
@@ -1228,12 +1228,12 @@ BOOL CDiscoveryServices::RequestWebCache(BOOL bForced, CDiscoveryService* pServi
 	{
 	case PROTOCOL_G1:
 		nHosts = HostCache.Gnutella1.GetCount();
-		ASSERT( nMode != wcmServerMet && nMode != wcmDCHubList );
+		assert( nMode != wcmServerMet && nMode != wcmDCHubList );
 		break;
 
 	case PROTOCOL_G2:
 		nHosts = HostCache.Gnutella2.GetCount();
-		ASSERT( nMode != wcmServerMet && nMode != wcmDCHubList );
+		assert( nMode != wcmServerMet && nMode != wcmDCHubList );
 		break;
 
 	case PROTOCOL_ED2K:
@@ -1245,7 +1245,7 @@ BOOL CDiscoveryServices::RequestWebCache(BOOL bForced, CDiscoveryService* pServi
 		break;
 
 	default:
-		ASSERT( FALSE );
+		assert( FALSE );
 		return FALSE;
 	}
 
@@ -1288,7 +1288,7 @@ BOOL CDiscoveryServices::RequestWebCache(BOOL bForced, CDiscoveryService* pServi
 		break;
 
 	default:
-		ASSERT( FALSE );
+		assert( FALSE );
 		return FALSE;
 	}
 

@@ -34,7 +34,7 @@ CDownloadTransferBT::CDownloadTransferBT(CDownloadSource* pSource, CBTClient* pC
 CDownloadTransferBT::~CDownloadTransferBT()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
-	ASSERT( m_pClient == NULL );
+	assert( m_pClient == NULL );
 
 	// This never happens
 	if ( m_pClient ) m_pClient->m_mInput.pLimit = m_pClient->m_mOutput.pLimit = NULL;
@@ -46,8 +46,8 @@ CDownloadTransferBT::~CDownloadTransferBT()
 BOOL CDownloadTransferBT::Initiate()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
-	ASSERT( m_pClient == NULL );
-	ASSERT( m_nState == dtsNull );
+	assert( m_pClient == NULL );
+	assert( m_nState == dtsNull );
 
 	theApp.Message( MSG_DEBUG, _T("Connecting to BitTorrent host %s..."),
 		(LPCTSTR) m_pSource->m_sURL );
@@ -199,8 +199,8 @@ BOOL CDownloadTransferBT::OnRun()
 BOOL CDownloadTransferBT::OnConnected()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
-	ASSERT( m_pClient != NULL );
-	ASSERT( m_pSource != NULL );
+	assert( m_pClient != NULL );
+	assert( m_pSource != NULL );
 
 	SetState( dtsTorrent );
 	m_pHost		= m_pClient->m_pHost;
@@ -427,7 +427,7 @@ bool CDownloadTransferBT::SendFragmentRequests()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	ASSERT( m_nState == dtsTorrent || m_nState == dtsRequesting || m_nState == dtsDownloading );
+	assert( m_nState == dtsTorrent || m_nState == dtsRequesting || m_nState == dtsDownloading );
 	if ( m_bChoked || ! m_bInterested )
 	{
 		if ( m_oRequested.empty() )
@@ -453,7 +453,7 @@ bool CDownloadTransferBT::SendFragmentRequests()
 		return true;
 
 	QWORD nBlockSize = m_pDownload->m_pTorrent.m_nBlockSize;
-	ASSERT( nBlockSize != 0 );
+	assert( nBlockSize != 0 );
 	if ( !nBlockSize )
 		return true;
 
@@ -573,7 +573,7 @@ bool CDownloadTransferBT::UnrequestRange(QWORD nOffset, QWORD nLength, bool bSen
 	if ( m_oRequested.empty() )
 		return false;
 
-	ASSERT( m_pDownload->m_pTorrent.m_nBlockSize != 0 );
+	assert( m_pDownload->m_pTorrent.m_nBlockSize != 0 );
 	if ( m_pDownload->m_pTorrent.m_nBlockSize == 0 )
 		return false;
 
@@ -624,7 +624,7 @@ BOOL CDownloadTransferBT::OnPiece(CBTPacket* pPacket)
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	ASSERT( m_pClient != NULL );
+	assert( m_pClient != NULL );
 	if ( pPacket->GetRemaining() < 8 ) return TRUE;
 	if ( m_nState != dtsRequesting && m_nState != dtsDownloading ) return TRUE;
 	SetState( dtsDownloading );
@@ -638,7 +638,7 @@ BOOL CDownloadTransferBT::OnPiece(CBTPacket* pPacket)
 	m_pSource->AddFragment( nOffset, nLength );
 	m_pSource->SetValid();
  
-	ASSERT( nLength <= Settings.BitTorrent.RequestSize );
+	assert( nLength <= Settings.BitTorrent.RequestSize );
 
 	UnrequestRange( nOffset, nLength, false );
 

@@ -401,7 +401,7 @@ void CDownloadGroups::CleanTemporary()
 		CDownloadGroup* pGroup = GetNext( pos );
 		if ( pGroup->IsTemporary() )
 		{
-			ASSERT( pGroup != m_pSuper );
+			assert( pGroup != m_pSuper );
 
 			m_pList.RemoveAt( posCurrent );
 			delete pGroup;

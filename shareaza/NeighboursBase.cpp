@@ -20,8 +20,8 @@ CNeighboursBase::CNeighboursBase()
 
 CNeighboursBase::~CNeighboursBase()
 {
-	ASSERT( m_pNeighbours.empty() );
-	ASSERT( m_pIndex.empty() );
+	assert( m_pNeighbours.empty() );
+	assert( m_pIndex.empty() );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -266,18 +266,18 @@ void CNeighboursBase::Add(CNeighbour* pNeighbour)
 	ASSUME_LOCK( Network.m_pSection );
 	if ( pNeighbour->IsIPv6Host() )
 	{
-		ASSERT( Get( pNeighbour->m_pHostIPv6.sin6_addr ) == NULL );
+		assert( Get( pNeighbour->m_pHostIPv6.sin6_addr ) == NULL );
 		m_pNeighboursIPv6[pNeighbour->m_pHostIPv6.sin6_addr] = pNeighbour;
 	}
 	else
 	{
-		ASSERT( pNeighbour->m_pHost.sin_addr.s_addr != INADDR_ANY );
-		ASSERT( pNeighbour->m_pHost.sin_addr.s_addr != INADDR_NONE );
-		ASSERT( Get( pNeighbour->m_pHost.sin_addr ) == NULL );
+		assert( pNeighbour->m_pHost.sin_addr.s_addr != INADDR_ANY );
+		assert( pNeighbour->m_pHost.sin_addr.s_addr != INADDR_NONE );
+		assert( Get( pNeighbour->m_pHost.sin_addr ) == NULL );
 		m_pNeighbours[ pNeighbour->m_pHost.sin_addr ] = pNeighbour;
 	}
 
-	ASSERT( Get( (DWORD_PTR)pNeighbour ) == NULL );
+	assert( Get( (DWORD_PTR)pNeighbour ) == NULL );
 
 	m_pIndex[ (DWORD_PTR)pNeighbour ] = pNeighbour;
 }

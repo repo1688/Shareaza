@@ -142,7 +142,7 @@ void CHashDatabase::Close()
 
 HASHDB_INDEX* CHashDatabase::Lookup(DWORD nIndex, DWORD nType) const
 {
-	ASSERT( m_bOpen );
+	assert( m_bOpen );
 	HASHDB_INDEX* pIndex = m_pIndex;
 
 	for ( DWORD nCount = m_nIndex ; nCount ; nCount--, pIndex++ )
@@ -158,7 +158,7 @@ HASHDB_INDEX* CHashDatabase::Lookup(DWORD nIndex, DWORD nType) const
 
 HASHDB_INDEX* CHashDatabase::PrepareToStore(DWORD nIndex, DWORD nType, DWORD nLength)
 {
-	ASSERT( m_bOpen );
+	assert( m_bOpen );
 	HASHDB_INDEX* pIndex = Lookup( nIndex, nType );
 
 	if ( pIndex != NULL && pIndex->nLength != nLength )
@@ -224,7 +224,7 @@ HASHDB_INDEX* CHashDatabase::PrepareToStore(DWORD nIndex, DWORD nType, DWORD nLe
 
 BOOL CHashDatabase::Erase(DWORD nIndex, DWORD nType)
 {
-	ASSERT( m_bOpen );
+	assert( m_bOpen );
 
 	HASHDB_INDEX* pIndex = Lookup( nIndex, nType );
 	if ( pIndex == NULL ) return FALSE;
@@ -239,7 +239,7 @@ BOOL CHashDatabase::Erase(DWORD nIndex, DWORD nType)
 
 BOOL CHashDatabase::Commit()
 {
-	ASSERT( m_bOpen );
+	assert( m_bOpen );
 
 	try
 	{

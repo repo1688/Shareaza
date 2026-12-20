@@ -1929,7 +1929,7 @@ void CQueryHit::Serialize(CArchive& ar, int nVersion /* MATCHLIST_SER_VERSION */
 {
 	if ( ar.IsStoring() )
 	{
-		ASSERT( m_pVendor );
+		assert( m_pVendor );
 		if (m_pVendor == NULL) RazaThrowUserException();
 
 		ar.Write( &m_oSearchID[ 0 ], Hashes::Guid::byteCount );

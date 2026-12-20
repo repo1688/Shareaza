@@ -1439,7 +1439,7 @@ void CMatchFile::RefreshStatus()
 	if ( m_nFiltered && m_nSpeed )
 		m_sSpeed = Settings.SmartSpeed( m_nSpeed / m_nFiltered, KiloBytes );
 
-	ASSERT( m_nTotal == nTotal );
+	assert( m_nTotal == nTotal );
 }
 
 //////////////////////////////////////////////////////////////////////

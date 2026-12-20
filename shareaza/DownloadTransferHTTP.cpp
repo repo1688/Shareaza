@@ -211,7 +211,7 @@ BOOL CDownloadTransferHTTP::StartNextFragment()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	ASSERT( this != NULL );
+	assert( this != NULL );
 	if ( this == NULL ) return FALSE;
 
 	m_nOffset			= SIZE_UNKNOWN;
@@ -1358,8 +1358,8 @@ BOOL CDownloadTransferHTTP::ReadContent()
 				break;
 
 			case Body:
-				ASSERT( m_nChunkLength != 0 );
-				ASSERT( m_nChunkLength != SIZE_UNKNOWN );
+				assert( m_nChunkLength != 0 );
+				assert( m_nChunkLength != SIZE_UNKNOWN );
 
 				if ( nLength > m_nChunkLength )
 				{
@@ -1377,7 +1377,7 @@ BOOL CDownloadTransferHTTP::ReadContent()
 				break;
 
 			case BodyEnd:
-				ASSERT( m_nChunkLength == SIZE_UNKNOWN );
+				assert( m_nChunkLength == SIZE_UNKNOWN );
 
 				// Looking for "<CR><LF>"
 				if ( pInput->m_nLength >= 2 )
@@ -1405,7 +1405,7 @@ BOOL CDownloadTransferHTTP::ReadContent()
 				break;
 
 			case Footer:
-				ASSERT( m_nChunkLength == 0 );
+				assert( m_nChunkLength == 0 );
 
 				// Bypass footer
 				pInput->Clear();

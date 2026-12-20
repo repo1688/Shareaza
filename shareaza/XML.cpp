@@ -13,7 +13,7 @@ CXMLNode::CXMLNode(CXMLElement* pParent, LPCTSTR pszName)
 {
 	if ( pszName )
 	{
-		ASSERT( *pszName );
+		assert( *pszName );
 		m_sName = pszName;
 	}
 }
@@ -153,7 +153,7 @@ CXMLElement* CXMLElement::Clone(CXMLElement* pParent) const
 		pClone->m_pElements.push_back( pElement->Clone( pClone ) );
 	}
 
-	ASSERT( pClone->m_sName.GetLength() );
+	assert( pClone->m_sName.GetLength() );
 	pClone->m_sValue = m_sValue;
 
 	return pClone;
@@ -765,7 +765,7 @@ CXMLAttribute::~CXMLAttribute()
 
 CXMLAttribute* CXMLElement::AddAttribute(LPCTSTR pszName, LPCTSTR pszValue)
 {
-	ASSERT( pszName && *pszName );
+	assert( pszName && *pszName );
 
 	CXMLAttribute* pAttribute = GetAttribute( pszName );
 
@@ -823,7 +823,7 @@ CXMLAttribute* CXMLAttribute::Clone(CXMLElement* pParent) const
 {
 	CXMLAttribute* pClone = new CXMLAttribute( pParent, m_sName );
 	if ( ! pClone ) return NULL; // Out of memory
-	ASSERT( pClone->m_sName.GetLength() );
+	assert( pClone->m_sName.GetLength() );
 	pClone->m_sValue = m_sValue;
 	return pClone;
 }

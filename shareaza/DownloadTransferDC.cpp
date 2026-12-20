@@ -25,7 +25,7 @@ CDownloadTransferDC::CDownloadTransferDC(CDownloadSource* pSource, CDCClient* pC
 
 CDownloadTransferDC::~CDownloadTransferDC()
 {
-	ASSERT( m_pClient == NULL );
+	assert( m_pClient == NULL );
 }
 
 BOOL CDownloadTransferDC::IsIdle() const
@@ -36,7 +36,7 @@ BOOL CDownloadTransferDC::IsIdle() const
 void CDownloadTransferDC::AttachTo(CConnection* pConnection)
 {
 	ASSUME_LOCK( Transfers.m_pSection );
-	ASSERT( m_pClient == NULL );
+	assert( m_pClient == NULL );
 
 	m_pClient = static_cast< CDCClient* >( pConnection );
 
@@ -55,8 +55,8 @@ void CDownloadTransferDC::AttachTo(CConnection* pConnection)
 BOOL CDownloadTransferDC::Initiate()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
-	ASSERT( m_pClient == NULL );
-	ASSERT( m_nState == dtsNull );
+	assert( m_pClient == NULL );
+	assert( m_nState == dtsNull );
 
 	/*theApp.Message( MSG_INFO, IDS_DOWNLOAD_CONNECTING,
 		(LPCTSTR)CString( inet_ntoa( m_pSource->m_pServerAddress ) ),
@@ -122,8 +122,8 @@ BOOL CDownloadTransferDC::SubtractRequested(Fragments::List& ppFragments) const
 BOOL CDownloadTransferDC::OnConnected()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
-	ASSERT( m_pClient != NULL );
-	ASSERT( m_pSource != NULL );
+	assert( m_pClient != NULL );
+	assert( m_pSource != NULL );
 
 	m_sUserAgent	= m_pClient->GetUserAgent();
 	m_pHost			= m_pClient->m_pHost;
@@ -220,7 +220,7 @@ BOOL CDownloadTransferDC::OnRun()
 BOOL CDownloadTransferDC::OnRead()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
-	ASSERT( m_pClient );
+	assert( m_pClient );
 
 	m_mInput.tLast = m_pClient->m_mInput.tLast;
 
@@ -279,7 +279,7 @@ BOOL CDownloadTransferDC::ReadContent()
 
 BOOL CDownloadTransferDC::ReadTiger()
 {
-	ASSERT( m_nTigerLength != 0 && m_nTigerLength != SIZE_UNKNOWN );
+	assert( m_nTigerLength != 0 && m_nTigerLength != SIZE_UNKNOWN );
 
 	CLockedBuffer pInput( m_pClient->GetInput() );
 
@@ -302,7 +302,7 @@ BOOL CDownloadTransferDC::ReadTiger()
 
 BOOL CDownloadTransferDC::OnDownload(const std::string& strType, const std::string& strFilename, QWORD nOffset, QWORD nLength, const std::string& strOptions)
 {
-	ASSERT( m_pClient );
+	assert( m_pClient );
 
 	m_pClient->m_mInput.pLimit = &m_nBandwidth;
 	m_pClient->m_mOutput.pLimit	= &Settings.Bandwidth.Request;
@@ -373,7 +373,7 @@ BOOL CDownloadTransferDC::OnDownload(const std::string& strType, const std::stri
 
 BOOL CDownloadTransferDC::OnQueue(int nQueue)
 {
-	ASSERT( m_pClient );
+	assert( m_pClient );
 
 	m_pSource->SetLastSeen();
 
@@ -403,7 +403,7 @@ BOOL CDownloadTransferDC::OnQueue(int nQueue)
 
 BOOL CDownloadTransferDC::OnBusy()
 {
-	ASSERT( m_pClient );
+	assert( m_pClient );
 
 	m_pSource->SetLastSeen();
 	m_pSource->m_nBusyCount++;
@@ -416,7 +416,7 @@ BOOL CDownloadTransferDC::OnBusy()
 
 BOOL CDownloadTransferDC::OnError()
 {
-	ASSERT( m_pClient );
+	assert( m_pClient );
 
 	theApp.Message( MSG_ERROR, IDS_DOWNLOAD_FILENOTFOUND,
 		(LPCTSTR)m_sAddress, (LPCTSTR)m_pDownload->GetDisplayName() );
@@ -427,9 +427,9 @@ BOOL CDownloadTransferDC::OnError()
 BOOL CDownloadTransferDC::StartNextFragment()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
-	ASSERT( m_pClient );
+	assert( m_pClient );
 
-	ASSERT( this != NULL );
+	assert( this != NULL );
 	if ( this == NULL ) return FALSE;
 
 	m_nOffset = SIZE_UNKNOWN;

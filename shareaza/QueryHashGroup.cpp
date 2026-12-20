@@ -24,7 +24,7 @@ CQueryHashGroup::~CQueryHashGroup()
 
 	for ( DWORD nHash = m_nHash ; nHash ; nHash-- )
 	{
-		ASSERT( *pTest++ == 0 );
+		assert( *pTest++ == 0 );
 	}
 #endif
 
@@ -36,8 +36,8 @@ CQueryHashGroup::~CQueryHashGroup()
 
 void CQueryHashGroup::Add(CQueryHashTable* pTable)
 {
-	ASSERT( pTable->m_pGroup == NULL );
-	ASSERT( m_pTables.Find( pTable ) == NULL );
+	assert( pTable->m_pGroup == NULL );
+	assert( m_pTables.Find( pTable ) == NULL );
 
 	pTable->m_pGroup = this;
 	m_pTables.push_back( pTable );
@@ -51,10 +51,10 @@ void CQueryHashGroup::Add(CQueryHashTable* pTable)
 
 void CQueryHashGroup::Remove(CQueryHashTable* pTable)
 {
-	ASSERT( pTable->m_pGroup == this );
+	assert( pTable->m_pGroup == this );
 
 	POSITION pos = m_pTables.Find( pTable );
-	ASSERT( pos != NULL );
+	assert( pos != NULL );
 
 	m_pTables.RemoveAt( pos );
 	pTable->m_pGroup = NULL;
@@ -68,10 +68,10 @@ void CQueryHashGroup::Remove(CQueryHashTable* pTable)
 
 void CQueryHashGroup::Operate(CQueryHashTable* pTable, BOOL bAdd)
 {
-	ASSERT( m_pHash != NULL );
-	ASSERT( pTable->m_nHash == m_nHash );
+	assert( m_pHash != NULL );
+	assert( pTable->m_nHash == m_nHash );
 	//ToDo: Check this
-	//ASSERT( pTable->m_nInfinity == 1 ); //This causes problems with G1 leaves
+	//assert( pTable->m_nInfinity == 1 ); //This causes problems with G1 leaves
 
 	BYTE* pSource = pTable->m_pHash;
 	BYTE* pTarget = m_pHash;

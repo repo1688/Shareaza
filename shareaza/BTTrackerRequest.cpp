@@ -90,7 +90,7 @@ CBTTrackerPacket* CBTTrackerPacket::New(DWORD nAction, DWORD nTransactionID, QWO
 
 CBTTrackerPacket* CBTTrackerPacket::New(const BYTE* pBuffer, DWORD nLength)
 {
-	ASSERT( pBuffer && nLength );
+	assert( pBuffer && nLength );
 
 	DWORD nAction = ntohl( ((DWORD*)pBuffer)[ 0 ] );
 	if ( nAction > BTA_TRACKER_ERROR || nLength < nMinResponseSize[ nAction ] )
@@ -217,7 +217,7 @@ BOOL CBTTrackerPacket::OnPacket(const SOCKADDR_IN* pHost)
 			return pRequest->OnError( this );
 
 		default:
-			ASSERT( FALSE );
+			assert( FALSE );
 		}
 	}
 
@@ -249,8 +249,8 @@ CBTTrackerRequest::CBTTrackerRequest(CDownload* pDownload, BTTrackerEvent nEvent
 	, m_nInterval			( 0 )
 {
 	ASSUME_LOCK( Transfers.m_pSection );
-	ASSERT( nEvent <= BTE_TRACKER_SCRAPE );
-	ASSERT( pDownload && pDownload->IsTorrent() );
+	assert( nEvent <= BTE_TRACKER_SCRAPE );
+	assert( pDownload && pDownload->IsTorrent() );
 
 	ZeroMemory( &m_pHost, sizeof( m_pHost ) );
 	m_pHost.sin_family = AF_INET;
@@ -352,7 +352,7 @@ CBTTrackerRequest::CBTTrackerRequest(CDownload* pDownload, BTTrackerEvent nEvent
 
 CBTTrackerRequest::~CBTTrackerRequest()
 {
-	ASSERT( m_dwRef == 0 );
+	assert( m_dwRef == 0 );
 
 	TrackerRequests.Remove( m_nTransactionID );
 }

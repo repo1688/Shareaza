@@ -21,7 +21,7 @@ CGProfile	MyProfile;
 CGProfile::CGProfile() :
 	m_pXML( new CXMLElement( NULL, _T("gProfile") ) )
 {
-	ASSERT( m_pXML );
+	assert( m_pXML );
 	VERIFY( m_pXML->AddAttribute( _T("xmlns"), xmlns ) );
 }
 

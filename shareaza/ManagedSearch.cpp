@@ -50,7 +50,7 @@ CManagedSearch::CManagedSearch(CQuerySearch* pSearch, int nPriority) :
 CManagedSearch::~CManagedSearch()
 {
 	DEBUG_ONLY( CQuickLock( SearchManager.m_pSection ) );
-	ASSERT( SearchManager.m_pList.Find( this ) == NULL );
+	assert( SearchManager.m_pList.Find( this ) == NULL );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -505,7 +505,7 @@ BOOL CManagedSearch::ExecuteG2Mesh(const DWORD /*tTicks*/, const DWORD tSecs)
 		CHostCacheHostPtr pHost = (*i);
 		// Must be Gnutella2
 
-		ASSERT( pHost->m_nProtocol == PROTOCOL_G2 );
+		assert( pHost->m_nProtocol == PROTOCOL_G2 );
 
 		// If this host is a neighbour, don't UDP to it
 		if ( Neighbours.Get( pHost->m_pAddress ) )
@@ -570,7 +570,7 @@ BOOL CManagedSearch::ExecuteG2Mesh(const DWORD /*tTicks*/, const DWORD tSecs)
 		if ( pHost->m_nKeyValue != 0 )
 		{
 			DWORD tLastQuery;
-			// ASSERT( pReceiver != NULL );
+			// assert( pReceiver != NULL );
 
 			// Lookup the host
 
@@ -765,7 +765,7 @@ BOOL CManagedSearch::ExecuteDonkeyMesh(const DWORD /*tTicks*/, const DWORD tSecs
 	{
 		CHostCacheHostPtr pHost = (*i);
 
-		ASSERT( pHost->m_nProtocol == PROTOCOL_ED2K );
+		assert( pHost->m_nProtocol == PROTOCOL_ED2K );
 
 		// If this host is a neighbour, don't UDP to it
 		if ( Neighbours.Get( pHost->m_pAddress ) )

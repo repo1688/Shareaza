@@ -732,8 +732,8 @@ BOOL CDownloadWithTiger::FindNewValidationBlock(int nHash)
 
 void CDownloadWithTiger::ContinueValidation()
 {
-	ASSERT( m_nVerifyHash > HASH_NULL );
-	ASSERT( m_nVerifyBlock < 0xFFFFFFFF );
+	assert( m_nVerifyHash > HASH_NULL );
+	assert( m_nVerifyBlock < 0xFFFFFFFF );
 
 	auto_array< BYTE > pChunk( new BYTE[ 256 * 1024ull ] );
 
@@ -751,7 +751,7 @@ void CDownloadWithTiger::ContinueValidation()
 		else if ( m_nVerifyHash == HASH_TORRENT )
 			m_pTorrent.AddToTest( pChunk.get(), (DWORD)nChunk );
 		else
-			ASSERT( FALSE );
+			assert( FALSE );
 
 		m_nVerifyOffset += nChunk;
 		m_nVerifyLength -= nChunk;
@@ -1060,7 +1060,7 @@ BOOL CDownloadWithTiger::GetFragment(CDownloadTransfer* pTransfer)
 
 	if ( oLargest.begin() == SIZE_UNKNOWN )
 	{
-		ASSERT( oPossible.empty() );
+		assert( oPossible.empty() );
 		return FALSE;
 	}
 

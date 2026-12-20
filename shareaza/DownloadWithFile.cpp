@@ -195,7 +195,7 @@ void CDownloadWithFile::AttachFile(CFragmentedFile* pFile)
 
 void CDownloadWithFile::DeleteFile()
 {
-	ASSERT( ! IsTasking() );
+	assert( ! IsTasking() );
 
 	if ( m_pFile.get() )
 	{
@@ -253,7 +253,7 @@ bool CDownloadWithFile::Rename(const CString& strName)
 // Move file(s) to destination. Returns 0 on success or file error number.
 DWORD CDownloadWithFile::MoveFile(LPCTSTR pszDestination, LPPROGRESS_ROUTINE lpProgressRoutine, CDownloadTask* pTask)
 {
-	ASSERT( IsMoving() );
+	assert( IsMoving() );
 
 	DWORD ret = ERROR_SUCCESS;
 	if ( m_pFile.get() )

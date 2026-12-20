@@ -339,7 +339,7 @@ bool CG1Packet::ReadHUGE(CShareazaFile* pFile)
 		return false;
 
 	const BYTE* p = GetCurrent();
-	ASSERT( *p == 'u' );
+	assert( *p == 'u' );
 
 	// Find length of extension (till packet end, G1_PACKET_HIT_SEP or null bytes)
 	DWORD len = 0;
@@ -390,7 +390,7 @@ bool CG1Packet::ReadXML(CSchemaPtr& pSchema, CXMLElement*& pXML)
 		return false;
 
 	const BYTE* p = GetCurrent();
-	ASSERT( *p == '<' || *p == '{' );
+	assert( *p == '<' || *p == '{' );
 
 	// Find length of extension (till packet end, G1_PACKET_HIT_SEP or null bytes)
 	DWORD len = 0;

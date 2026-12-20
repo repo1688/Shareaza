@@ -228,7 +228,7 @@ void CEDPacket::WriteLongEDString(LPCTSTR psz, BOOL bUnicode)
 void CEDPacket::WriteFile(const CShareazaFile* pShareazaFile, QWORD nSize,
 	const CEDClient* pClient, const CEDNeighbour* pServer, bool bPartial)
 {
-	ASSERT( ( pClient && ! pServer ) || ( ! pClient && pServer ) );
+	assert( ( pClient && ! pServer ) || ( ! pClient && pServer ) );
 
 	const CLibraryFile* pFile = bPartial ?
 		NULL : static_cast< const CLibraryFile* >( pShareazaFile );
@@ -1277,14 +1277,14 @@ void CEDTag::Write(CEDPacket* pPacket, BOOL bUnicode, BOOL bSmallTags)
 		}
 		else
 		{	// Use a normal int
-			ASSERT( m_nValue <= 0xFFFFFFFF );
+			assert( m_nValue <= 0xFFFFFFFF );
 			// Write a DWORD
 			pPacket->WriteLongLE( (DWORD)m_nValue );
 		}
 	}
 	else
 	{
-		ASSERT( FALSE ); // Unsupported tag
+		assert( FALSE ); // Unsupported tag
 	}
 }
 

@@ -279,7 +279,7 @@ CString CSecureRule::GetContentWords() const
 	if ( m_nType == srContentRegExp )
 		return CString( m_pContent );
 
-	ASSERT( m_nType != srAddress );
+	assert( m_nType != srAddress );
 
 	CString strWords;
 	for ( LPCTSTR pszFilter = m_pContent ; *pszFilter ; )
@@ -379,7 +379,7 @@ void CSecureRule::Serialize(CArchive& ar, int nVersion)
 		{
 			if ( nVersion < 5 )
 			{
-				ASSERT( m_nType == srContentAny );
+				assert( m_nType == srContentAny );
 
 				BYTE foo;
 				ar >> foo;

@@ -209,7 +209,7 @@ DWORD CLibraryBuilder::GetProgress() const
 
 void CLibraryBuilder::RequestPriority(LPCTSTR pszPath)
 {
-	ASSERT( pszPath );
+	assert( pszPath );
 
 	DWORD nIndex = 0;
 
@@ -243,7 +243,7 @@ void CLibraryBuilder::RequestPriority(LPCTSTR pszPath)
 
 void CLibraryBuilder::Skip(DWORD nIndex)
 {
-	ASSERT( nIndex );
+	assert( nIndex );
 
 	CQuickLock oLock( m_pSection );
 	CFileInfoList::iterator i = std::find( m_pFiles.begin(), m_pFiles.end(), nIndex );

@@ -25,12 +25,12 @@ public:
 	{
 		if ( m_oFile.size() != 0 )
 		{
-			ASSERT( m_oFile.front().m_nOffset == 0 );
+			assert( m_oFile.front().m_nOffset == 0 );
 			auto j = m_oFile.begin();
 			for ( auto i = m_oFile.begin(); i != m_oFile.end(); ++i )
 			{
 				if ( i != m_oFile.begin() )
-					ASSERT( (*j).m_nOffset + (*j).m_nSize == (*i).m_nOffset );
+					assert( (*j).m_nOffset + (*j).m_nSize == (*i).m_nOffset );
 				j = i;
 			}
 		}

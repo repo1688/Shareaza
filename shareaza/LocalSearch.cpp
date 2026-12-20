@@ -95,7 +95,7 @@ bool CLocalSearch::IsValidForHit< CLibraryFile >(const CLibraryFile* pFile) cons
 			// Real file
 			pFile->IsAvailable();
 	default:
-		ASSERT( FALSE );
+		assert( FALSE );
 	}
 	return false;
 }
@@ -105,7 +105,7 @@ bool CLocalSearch::IsValidForHit< CLibraryFile >(const CLibraryFile* pFile) cons
 
 bool CLocalSearch::Execute(INT_PTR nMaximum, bool bPartial, bool bShared)
 {
-	ASSERT( bPartial || bShared );
+	assert( bPartial || bShared );
 
 	if ( nMaximum < 0 )
 		nMaximum = Settings.Gnutella.MaxHits;
@@ -135,7 +135,7 @@ bool CLocalSearch::Execute(INT_PTR nMaximum, bool bPartial, bool bShared)
 		}
 	}
 
-	ASSERT( ! nMaximum || nHits <= nMaximum );
+	assert( ! nMaximum || nHits <= nMaximum );
 
 	return true;
 }
@@ -244,7 +244,7 @@ void CLocalSearch::SendHits(const CListCompat< T* >& oFiles)
 			bSend = true;
 			break;
 		default:
-			ASSERT( FALSE );
+			assert( FALSE );
 		}
 
 		// Send full packet
@@ -264,8 +264,8 @@ void CLocalSearch::SendHits(const CListCompat< T* >& oFiles)
 		pPacket = NULL;
 	}
 
-	ASSERT( pPacket == NULL );
-	ASSERT( pSchemas.empty() );
+	assert( pPacket == NULL );
+	assert( pSchemas.empty() );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -274,7 +274,7 @@ void CLocalSearch::SendHits(const CListCompat< T* >& oFiles)
 template<>
 void CLocalSearch::AddHit< CLibraryFile >(CPacket* pPacket, CSchemaMap& pSchemas, CLibraryFile* pFile, int nIndex)
 {
-	ASSERT( pPacket != NULL );
+	assert( pPacket != NULL );
 
 	switch ( m_nProtocol )
 	{
@@ -288,7 +288,7 @@ void CLocalSearch::AddHit< CLibraryFile >(CPacket* pPacket, CSchemaMap& pSchemas
 		AddHitDC( static_cast< CDCPacket* >( pPacket ), pSchemas, pFile, nIndex );
 		break;
 	default:
-		ASSERT( FALSE );
+		assert( FALSE );
 	}
 }
 
@@ -685,7 +685,7 @@ void CLocalSearch::AddHitDC(CDCPacket* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 template<>
 void CLocalSearch::AddHit< CDownload >(CPacket* pPacket, CSchemaMap& pSchemas, CDownload* pDownload, int nIndex)
 {
-	ASSERT( pPacket != NULL );
+	assert( pPacket != NULL );
 
 	switch ( m_nProtocol )
 	{
@@ -699,7 +699,7 @@ void CLocalSearch::AddHit< CDownload >(CPacket* pPacket, CSchemaMap& pSchemas, C
 		AddHitDC( static_cast< CDCPacket* >( pPacket ), pSchemas, pDownload, nIndex );
 		break;
 	default:
-		ASSERT( FALSE );
+		assert( FALSE );
 	}
 }
 
@@ -880,7 +880,7 @@ CPacket* CLocalSearch::CreatePacket()
 	case PROTOCOL_DC:
 		return static_cast< CPacket* >( CreatePacketDC() );
 	default:
-		ASSERT( FALSE );
+		assert( FALSE );
 	}
 	return NULL;
 }
@@ -998,7 +998,7 @@ CDCPacket* CLocalSearch::CreatePacketDC()
 
 void CLocalSearch::WriteTrailer(CPacket* pPacket, CSchemaMap& pSchemas, BYTE nHits)
 {
-	ASSERT( pPacket != NULL );
+	assert( pPacket != NULL );
 
 	switch ( m_nProtocol )
 	{
@@ -1012,7 +1012,7 @@ void CLocalSearch::WriteTrailer(CPacket* pPacket, CSchemaMap& pSchemas, BYTE nHi
 		WriteTrailerDC( static_cast< CDCPacket* >( pPacket ), pSchemas, nHits );
 		break;
 	default:
-		ASSERT( FALSE );
+		assert( FALSE );
 	}
 }
 

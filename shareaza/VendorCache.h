@@ -17,7 +17,7 @@ public:
 	// Lookup 4-bytes vendor code (ASCII without terminating null)
 	inline CVendorPtr Lookup(LPCSTR pszCode) const
 	{
-		ASSERT( pszCode );
+		assert( pszCode );
 		if ( pszCode && pszCode[ 0 ] && pszCode[ 1 ] && pszCode[ 2 ] && pszCode[ 3 ] )
 		{
 			const WCHAR szCode[5] = { (WCHAR)pszCode[0], (WCHAR)pszCode[1], (WCHAR)pszCode[2], (WCHAR)pszCode[3], 0 };
@@ -31,7 +31,7 @@ public:
 	// Lookup 4-chars vendor code (with terminating null)
 	inline CVendorPtr Lookup(LPCWSTR pszCode) const
 	{
-		ASSERT( pszCode );
+		assert( pszCode );
 		if ( pszCode && pszCode[0] && pszCode[1] && pszCode[2] && pszCode[3] && ! pszCode[4] )
 		{
 			CVendorPtr pVendor;

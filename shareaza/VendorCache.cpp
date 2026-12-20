@@ -29,7 +29,7 @@ CVendorCache::~CVendorCache()
 
 CVendorPtr CVendorCache::LookupByName(LPCTSTR pszName) const
 {
-	ASSERT( pszName );
+	assert( pszName );
 
 	if ( ! pszName || ! *pszName )
 		return NULL;
@@ -127,7 +127,7 @@ BOOL CVendorCache::LoadFrom(const CXMLElement* pXML)
 
 bool CVendorCache::IsExtended(LPCTSTR pszCode) const
 {
-	ASSERT( pszCode );
+	assert( pszCode );
 
 	// Find by product name (Server or User-Agent HTTP-headers)
 	CVendorPtr pVendor = LookupByName( pszCode );

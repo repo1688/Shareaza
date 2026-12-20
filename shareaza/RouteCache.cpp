@@ -126,9 +126,9 @@ CRouteCacheItem* CRouteCache::Lookup(const Hashes::Guid& oGUID, CNeighbour** ppN
 			return NULL;
 		}
 
-		ASSERT( oGUID.isValid() );
-		ASSERT( pItem->m_oGUID.isValid() );
-		ASSERT( validAndEqual( oGUID, pItem->m_oGUID ) );
+		assert( oGUID.isValid() );
+		assert( pItem->m_oGUID.isValid() );
+		assert( validAndEqual( oGUID, pItem->m_oGUID ) );
 
 		// This needs to be done, because CRouteCache::Add() can cause m_pHistory cache table deleted.
 		// thus need to copy data member of CRouteCacheItem if it is in m_pHistory, before it gets deleted.
@@ -284,17 +284,17 @@ void CRouteCacheTable::Resize(DWORD nSize)
 
 		m_nBuffer = nSize;
 		m_pBuffer = nSize ? ( new CRouteCacheItem[ m_nBuffer ] ) : NULL;
-		ASSERT( m_pBuffer != NULL );
+		assert( m_pBuffer != NULL );
 		if ( m_pBuffer == NULL )
 		{
 			m_nBuffer = nPrevSize;
 			m_pBuffer = new CRouteCacheItem[ m_nBuffer ];
-			ASSERT( m_pBuffer != NULL );
+			assert( m_pBuffer != NULL );
 			if ( m_pBuffer == NULL )
 			{
 				m_nBuffer = ( ( MIN_BUFFER_SIZE + BUFFER_BLOCK_SIZE - 1 ) / BUFFER_BLOCK_SIZE * BUFFER_BLOCK_SIZE );
 				m_pBuffer = new CRouteCacheItem[ m_nBuffer ];
-				ASSERT( m_pBuffer != NULL ); // Buffer memory Allocation error (serious problem should abort running and restart)
+				assert( m_pBuffer != NULL ); // Buffer memory Allocation error (serious problem should abort running and restart)
 			}
 		}
 	}

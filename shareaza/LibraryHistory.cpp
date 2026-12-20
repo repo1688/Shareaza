@@ -32,7 +32,7 @@ CLibraryHistory::CLibraryHistory()
 
 CLibraryHistory::~CLibraryHistory()
 {
-	ASSERT( m_pList.empty() );
+	assert( m_pList.empty() );
 }
 
 //////////////////////////////////////////////////////////////////////

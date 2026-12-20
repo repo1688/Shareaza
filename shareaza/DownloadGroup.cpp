@@ -275,7 +275,7 @@ void CDownloadGroup::Serialize(CArchive& ar, int nVersion)
 			ar << nDownload;
 		}
 
-		ASSERT( m_bTemporary == TRI_UNKNOWN || m_bTemporary == TRI_FALSE );
+		assert( m_bTemporary == TRI_UNKNOWN || m_bTemporary == TRI_FALSE );
 		ar << m_bTemporary;
 
 		ar << m_bTorrent;
@@ -320,7 +320,7 @@ void CDownloadGroup::Serialize(CArchive& ar, int nVersion)
 		if ( nVersion >= 4 )
 		{
 			ar >> m_bTemporary;
-			ASSERT( m_bTemporary == TRI_UNKNOWN || m_bTemporary == TRI_FALSE );
+			assert( m_bTemporary == TRI_UNKNOWN || m_bTemporary == TRI_FALSE );
 		}
 
 		if ( nVersion >= 7 )

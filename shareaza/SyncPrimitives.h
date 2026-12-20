@@ -26,7 +26,7 @@ public:
 	virtual BOOL Unlock() = 0;
 
 #ifdef _DEBUG
-	// 替代经 MFC CObject 继承获得的 AssertValid，供 ASSERT_VALID(&syncObj) 使用
+	// 替代经 MFC CObject 继承获得的 AssertValid，供 assert( (&syncObj) != NULL ) 使用
 	virtual void AssertValid() const { }
 #endif
 
@@ -144,7 +144,7 @@ public:
 		: m_pObject( pObject )
 		, m_bAcquired( FALSE )
 	{
-		ASSERT( m_pObject != NULL );
+		assert( m_pObject != NULL );
 		if ( m_pObject != NULL && bInitialLock )
 			Lock( INFINITE );
 	}
@@ -156,7 +156,7 @@ public:
 
 	BOOL Lock( DWORD dwTimeout = INFINITE )
 	{
-		ASSERT( m_pObject != NULL );
+		assert( m_pObject != NULL );
 		if ( m_pObject != NULL && ! m_bAcquired )
 			m_bAcquired = m_pObject->Lock( dwTimeout );
 		return m_bAcquired;

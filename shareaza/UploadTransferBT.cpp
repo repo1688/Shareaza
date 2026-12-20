@@ -28,8 +28,8 @@ CUploadTransferBT::CUploadTransferBT(CBTClient* pClient, CDownload* pDownload)
 	, m_nRandomUnchoke	( 0 )
 	, m_tRandomUnchoke	( 0 )
 {
-	ASSERT( pClient != NULL );
-	ASSERT( pDownload != NULL );
+	assert( pClient != NULL );
+	assert( pDownload != NULL );
 
 	m_pHost				= pClient->m_pHost;
 	m_sAddress			= pClient->m_sAddress;
@@ -45,8 +45,8 @@ CUploadTransferBT::CUploadTransferBT(CBTClient* pClient, CDownload* pDownload)
 
 CUploadTransferBT::~CUploadTransferBT()
 {
-	ASSERT( m_pClient == NULL );
-	ASSERT( m_pDownload == NULL );
+	assert( m_pClient == NULL );
+	assert( m_pDownload == NULL );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -242,8 +242,8 @@ BOOL CUploadTransferBT::OnCancel(CBTPacket* pPacket)
 
 BOOL CUploadTransferBT::OpenFile()
 {
-	ASSERT( m_nState == upsRequest || m_nState == upsUploading );
-	ASSERT( m_pBaseFile != NULL );
+	assert( m_nState == upsRequest || m_nState == upsUploading );
+	assert( m_pBaseFile != NULL );
 
 	if ( m_pClient && Downloads.Check( m_pClient->m_pDownload ) )
 	{
@@ -283,8 +283,8 @@ BOOL CUploadTransferBT::OpenFile()
 
 BOOL CUploadTransferBT::ServeRequests()
 {
-	ASSERT( m_nState == upsRequest || m_nState == upsUploading );
-	ASSERT( m_pBaseFile != NULL );
+	assert( m_nState == upsRequest || m_nState == upsUploading );
+	assert( m_pBaseFile != NULL );
 
 	if ( m_bChoked ) return TRUE;
 	if ( m_pClient->GetOutputLength() > Settings.BitTorrent.RequestSize / 3 ) return TRUE;

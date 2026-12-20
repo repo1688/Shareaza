@@ -969,7 +969,7 @@ BOOL CG2Neighbour::ParseKHLPacket(CG2Packet* pPacket, const SOCKADDR* pHost)
 		pHostIPv6 = (SOCKADDR_IN6*) pHost;
 	else
 	{
-		ASSERT( pHost->sa_family == AF_INET );
+		assert( pHost->sa_family == AF_INET );
 		pHostIPv4 = (SOCKADDR_IN*) pHost;
 	}
 

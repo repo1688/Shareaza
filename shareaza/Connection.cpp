@@ -47,9 +47,9 @@ CConnection::CConnection(PROTOCOLID nProtocol)
 void CConnection::AttachTo(CConnection* pConnection)
 {
 	// Make sure the socket isn't valid yet
-	ASSERT( ! IsValid() );								// Make sure the socket here isn't valid yet
-	ASSERT( RazaIsValidAddress( pConnection, sizeof( *pConnection ) ) );
-	ASSERT( pConnection->IsValid() );					// And make sure its socket exists
+	assert( ! IsValid() );								// Make sure the socket here isn't valid yet
+	assert( RazaIsValidAddress( pConnection, sizeof( *pConnection ) ) );
+	assert( pConnection->IsValid() );					// And make sure its socket exists
 
 	DestroyBuffers();
 
@@ -564,7 +564,7 @@ BOOL CConnection::SSLConnectTo(const IN6_ADDR* pAddress, WORD nPort)
 void CConnection::AcceptFrom(SOCKET hSocket, SOCKADDR_IN* pHost)
 {
 	// Make sure the newly accepted socket is valid
-	ASSERT( ! IsValid() );
+	assert( ! IsValid() );
 
 	// Record the connection information here
 	m_hSocket		= hSocket;							// Keep the socket here
@@ -573,8 +573,8 @@ void CConnection::AcceptFrom(SOCKET hSocket, SOCKADDR_IN* pHost)
 
 
 	// Make new input and output buffer objects
-	ASSERT( m_pInput == NULL );
-	ASSERT( m_pOutput == NULL );
+	assert( m_pInput == NULL );
+	assert( m_pOutput == NULL );
 	CreateBuffers();
 
 	// Facts about the connection
@@ -593,7 +593,7 @@ void CConnection::AcceptFrom(SOCKET hSocket, SOCKADDR_IN* pHost)
 void CConnection::AcceptFrom(SOCKET hSocket, SOCKADDR_IN6* pHost)
 {
 	// Make sure the newly accepted socket is valid
-	ASSERT( ! IsValid() );
+	assert( ! IsValid() );
 
 	// Record the connection information here
 	m_hSocket		= hSocket;							// Keep the socket here
@@ -602,8 +602,8 @@ void CConnection::AcceptFrom(SOCKET hSocket, SOCKADDR_IN6* pHost)
 
 
 	// Make new input and output buffer objects
-	ASSERT( m_pInput == NULL );
-	ASSERT( m_pOutput == NULL );
+	assert( m_pInput == NULL );
+	assert( m_pOutput == NULL );
 	CreateBuffers();
 
 	// Facts about the connection
@@ -626,8 +626,8 @@ void CConnection::AcceptFrom(SOCKET hSocket, SOCKADDR_IN6* pHost)
 void CConnection::Close(UINT nError)
 {
 	// Make sure this object exists, and is located entirely within the program's memory space
-	ASSERT( this != NULL );
-	ASSERT( RazaIsValidAddress( this, sizeof(*this) ) );
+	assert( this != NULL );
+	assert( RazaIsValidAddress( this, sizeof(*this) ) );
 
 	if ( nError )
 	{
@@ -661,7 +661,7 @@ void CConnection::Close(UINT nError)
 // Takes the reason we're closing the connection, or 0 by default
 void CConnection::DelayClose(UINT nError)
 {
-	ASSERT( nError );
+	assert( nError );
 
 	// Clear input buffer
 	{

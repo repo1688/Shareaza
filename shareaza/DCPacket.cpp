@@ -128,7 +128,7 @@ void CDCPacket::Reset()
 
 void CDCPacket::ToBuffer(CBuffer* pBuffer, bool /*bTCP*/)
 {
-	ASSERT( m_pBuffer && m_nLength );
+	assert( m_pBuffer && m_nLength );
 
 	pBuffer->Add( m_pBuffer, m_nLength );
 }
