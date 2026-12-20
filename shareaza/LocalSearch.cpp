@@ -1,7 +1,6 @@
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "Settings.h"
-#include "AlbumFolder.h"
 #include "BTClients.h"
 #include "Buffer.h"
 #include "DCNeighbour.h"
@@ -186,9 +185,6 @@ bool CLocalSearch::ExecuteSharedFiles(INT_PTR nMaximum, INT_PTR& nHits)
 	// Is it a browser request?
 	if ( ! m_pSearch && m_nProtocol == PROTOCOL_G2 && Settings.Gnutella2.EnableToday )
 	{
-		// Send virtual tree		
-		DispatchPacket( AlbumToPacket( Library.GetAlbumRoot() ) );
-
 		// Send physical tree
 		DispatchPacket( FoldersToPacket() );
 	}
@@ -1196,61 +1192,7 @@ void CLocalSearch::DispatchPacket(CPacket* pPacket)
 }
 
 //////////////////////////////////////////////////////////////////////
-// CLocalSearch physical and virtual folder tree
-
-CG2Packet* CLocalSearch::AlbumToPacket(CAlbumFolder* pFolder)
-{
-	if ( pFolder == NULL ) return NULL;
-	if ( pFolder->m_pSchema != NULL && pFolder->m_pSchema->m_bPrivate ) return NULL;
-	if ( pFolder->GetSharedCount( TRUE ) == 0 ) return NULL;
-
-	CG2Packet* pPacket = CG2Packet::New( G2_PACKET_VIRTUAL_FOLDER, TRUE );
-	if ( ! pPacket ) return NULL;
-
-	if ( pFolder->m_pSchema != NULL )
-	{
-		auto_ptr< CXMLElement > pXML( pFolder->m_pSchema->Instantiate( TRUE ) );
-		if ( ! pXML.get() ) return NULL;
-
-		if ( pFolder->m_pXML != NULL )
-		{
-			pXML->AddElement( pFolder->m_pXML->Clone() );
-		}
-		else
-		{
-			if ( CXMLElement* pBody = pXML->AddElement( pFolder->m_pSchema->m_sSingular ) )
-			{
-				pBody->AddAttribute( pFolder->m_pSchema->GetFirstMemberName(), pFolder->m_sName );
-			}
-		}
-
-		CString strXML = pXML->ToString();
-		pPacket->WritePacket( G2_PACKET_METADATA, pPacket->GetStringLen( strXML ) );
-		pPacket->WriteString( strXML, FALSE );
-	}
-
-	for ( POSITION pos = pFolder->GetFolderIterator() ; pos ; )
-	{
-		if ( CG2Packet* pChild = AlbumToPacket( pFolder->GetNextFolder( pos ) ) )
-		{
-			pPacket->WritePacket( pChild );
-			pChild->Release();
-		}
-	}
-
-	if ( DWORD nFiles = pFolder->GetSharedCount( FALSE ) )
-	{
-		pPacket->WritePacket( G2_PACKET_FILES, nFiles * 4u );
-
-		for ( POSITION pos = pFolder->GetFileIterator() ; pos ; )
-		{
-			const CLibraryFile* pFile = pFolder->GetNextFile( pos );
-			if ( pFile->IsShared() ) pPacket->WriteLongBE( pFile->m_nIndex );
-		}
-	}
-
-	return pPacket;
-}
+// CLocalSearch physical folder tree
 
 CG2Packet* CLocalSearch::FoldersToPacket()
 {

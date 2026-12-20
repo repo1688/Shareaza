@@ -4,7 +4,6 @@
 
 class CNeighbour;
 class CLibraryFile;
-class CAlbumFolder;
 class CLibraryFolder;
 class CXMLElement;
 class CBuffer;
@@ -60,7 +59,6 @@ protected:
 	void		WriteTrailerG2(CG2Packet* pPacket, CSchemaMap& pSchemas, BYTE nHits);
 	void		WriteTrailerDC(CDCPacket* pPacket, CSchemaMap& pSchemas, BYTE nHits);
 	void		DispatchPacket(CPacket* pPacket);
-	CG2Packet*	AlbumToPacket(CAlbumFolder* pFolder);
 	CG2Packet*	FoldersToPacket();
 	CG2Packet*	FolderToPacket(CLibraryFolder* pFolder);
 

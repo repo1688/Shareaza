@@ -683,13 +683,10 @@ int CShareazaApp::ExitInstance()
 		SplashStep();
 	}
 
-	// 无条件清 Library，确保 CLibraryFolders::delete m_pAlbumRoot
-	// 发生在 SchemaCache.Clear() 之前（避免 CAlbumFolder 析构时 m_pSchema 悬空）
 	Library.Clear();
 
-	// 不手动清 SchemaCache：进程退出时 OS 回收所有内存。
-	// 如果先 Clear SchemaCache 再析构 Library → m_pSchema 悬空 → UAF
-	// 让 OS 回收 CSchema 对象避免静态析构顺序问题。
+	// 不手动清 SchemaCache：进程退出时 OS 回收所有内存，
+	// 避免静态析构顺序问题。
 	// SchemaCache.Clear();
 
 	if ( g_hMainWnd != NULL )

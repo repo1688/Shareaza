@@ -3,7 +3,6 @@
 class CLibraryList;
 class CLibraryFile;
 class CLibraryFolder;
-class CAlbumFolder;
 
 
 class CLibraryListItem
@@ -12,26 +11,23 @@ public:
 	CLibraryListItem();
 	CLibraryListItem(DWORD val);
 	CLibraryListItem(const CLibraryFile* val);
-	CLibraryListItem(CAlbumFolder* val);
 	CLibraryListItem(CLibraryFolder* val);
 	CLibraryListItem(const CLibraryListItem& val);
 	bool operator == (const CLibraryListItem& val) const;
 	bool operator != (const CLibraryListItem& val) const;
 	operator DWORD () const;
 	operator CLibraryFile* () const;
-	operator CAlbumFolder* () const;
 	operator CLibraryFolder* () const;
 	CLibraryListItem& operator = (const CLibraryListItem& val);
 
 public:
 	enum {
-		Empty = 0, LibraryFile, AlbumFolder, LibraryFolder
+		Empty = 0, LibraryFile, LibraryFolder
 	}					Type;
 
 protected:
 	union {
 		DWORD			dwLibraryFile;
-		CAlbumFolder*	pAlbumFolder;
 		CLibraryFolder*	pLibraryFolder;
 	};
 };

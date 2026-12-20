@@ -212,7 +212,7 @@ BOOL CBTClient::OnRun()
 			m_tLastKeepAlive = tNow;
 		}
 
-		ASSERT ( m_pUploadTransfer != NULL );
+		ASSERT( m_pUploadTransfer != NULL );
 		if ( tNow > m_tLastUtPex + Settings.BitTorrent.UtPexPeriod )
 		{
 			SendUtPex( m_tLastUtPex );

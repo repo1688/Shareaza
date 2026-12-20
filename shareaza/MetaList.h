@@ -5,7 +5,6 @@
 class CMetaList;
 class CMetaItem;
 class CXMLElement;
-class CAlbumFolder;
 
 class CMetaList  
 {
@@ -83,7 +82,6 @@ public:
 	void			Vote();
 	BOOL			Limit(int nMaxLength);
 	BOOL			CreateLink();
-	CAlbumFolder*	GetLinkTarget(BOOL bHTTP = TRUE) const;
 	CString			GetMusicBrainzLink() const;
 
 	inline CString GetDisplayValue() const

@@ -196,7 +196,7 @@ BOOL CFragmentedFile::Open(LPCTSTR pszFile, QWORD nOffset, QWORD nLength, BOOL b
 		// Remove empty fragment (if any) for complete file
 		m_oFList.erase( Fragments::Fragment( nOffset, nOffset + nRealLength ) );
 
-	ASSERT_VALID( this );
+	ASSERT_VALID(this);
 
 	return pFile && ( m_nFileError == ERROR_SUCCESS );
 }
@@ -664,7 +664,7 @@ BOOL CFragmentedFile::Flush()
 		// File not opened
 		return FALSE;
 
-	ASSERT_VALID( this );
+	ASSERT_VALID(this);
 
 	std::for_each( m_oFile.begin(), m_oFile.end(), Flusher() );
 
@@ -734,7 +734,7 @@ BOOL CFragmentedFile::SetSize(QWORD nSize)
 		nFileSize += file.m_nSize;
 	}
 
-	ASSERT_VALID( this );
+	ASSERT_VALID(this);
 
 	return TRUE;
 }
@@ -746,7 +746,7 @@ BOOL CFragmentedFile::MakeComplete()
 {
 	CQuickLock oLock( m_pSection );
 
-	ASSERT_VALID( this );
+	ASSERT_VALID(this);
 
 	if ( m_oFList.empty() )
 		// No incomplete parts left
@@ -843,7 +843,7 @@ void CFragmentedFile::SaveLoad(CArchive& ar, int nVersion)
 				}
 			}
 
-			ASSERT_VALID( this );
+			ASSERT_VALID(this);
 		}
 	}
 }
@@ -859,7 +859,7 @@ BOOL CFragmentedFile::Write(QWORD nOffset, LPCVOID pData, QWORD nLength, QWORD* 
 
 	CQuickLock oLock( m_pSection );
 
-	ASSERT_VALID( this );
+	ASSERT_VALID(this);
 
 	Fragments::Fragment oMatch( nOffset, nOffset + nLength );
 	Fragments::List::const_iterator_pair pMatches = m_oFList.equal_range( oMatch );
@@ -917,7 +917,7 @@ BOOL CFragmentedFile::Read(QWORD nOffset, LPVOID pData, QWORD nLength, QWORD* pn
 
 	CQuickLock oLock( m_pSection );
 
-	ASSERT_VALID( this );
+	ASSERT_VALID(this);
 
 	if ( DoesRangeOverlap( nOffset, nLength ) )
 		// No data available yet

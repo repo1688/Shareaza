@@ -3,13 +3,11 @@
 
 #include "LibraryFolders.h"
 
-#include "AlbumFolder.h"
 #include "GProfile.h"
 #include "Settings.h"
 #include "Library.h"
 #include "LibraryMaps.h"
 #include "Schema.h"
-#include "SchemaCache.h"
 #include "SharedFile.h"
 #include "SharedFolder.h"
 #include "ShellIcons.h"
@@ -22,14 +20,12 @@ CLibraryFolders LibraryFolders;
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolders construction
 
-CLibraryFolders::CLibraryFolders() :
-	m_pAlbumRoot( NULL )
+CLibraryFolders::CLibraryFolders()
 {
 }
 
 CLibraryFolders::~CLibraryFolders()
 {
-	delete m_pAlbumRoot;
 }
 
 CXMLElement* CLibraryFolders::CreateXML(LPCTSTR szRoot, BOOL bSharedOnly, XmlType nType) const
@@ -343,150 +339,13 @@ bool CLibraryFolders::IsShareable(const CString& strPath)
 }
 
 //////////////////////////////////////////////////////////////////////
-// CLibraryFolders virtual album list access
-
-CAlbumFolder* CLibraryFolders::GetAlbumRoot() const
-{
-	ASSUME_LOCK( Library.m_pSection );
-
-	return m_pAlbumRoot;
-}
-
-BOOL CLibraryFolders::CheckAlbum(CAlbumFolder* pFolder) const
-{
-	ASSUME_LOCK( Library.m_pSection );
-
-	return m_pAlbumRoot && m_pAlbumRoot->CheckFolder( pFolder, TRUE );
-}
-
-//////////////////////////////////////////////////////////////////////
-// CLibraryFolders virtual album target search
-
-CAlbumFolder* CLibraryFolders::GetAlbumTarget(LPCTSTR pszSchemaURI, LPCTSTR pszMember, LPCTSTR pszValue) const
-{
-	ASSUME_LOCK( Library.m_pSection );
-
-	if ( m_pAlbumRoot == NULL ) return NULL;
-
-	CSchemaPtr pSchema = SchemaCache.Get( pszSchemaURI );
-	if ( pSchema == NULL ) return NULL;
-
-	CSchemaMemberPtr pMember = pSchema->GetMember( pszMember );
-
-	if ( pMember == NULL )
-	{
-		if ( pSchema->GetMemberCount() == 0 ) return NULL;
-		POSITION pos = pSchema->GetMemberIterator();
-		pMember = pSchema->GetNextMember( pos );
-	}
-
-	if ( pszValue != NULL )
-	{
-		CString strValue( pszValue );
-		CXMLNode::UniformString( strValue );
-		return m_pAlbumRoot->GetTarget( pMember, strValue );
-	}
-	else
-	{
-		return m_pAlbumRoot->GetTarget( pMember, NULL );
-	}
-}
-
-//////////////////////////////////////////////////////////////////////
-// CLibraryFolders virtual album default tree
-
-CAlbumFolder* CLibraryFolders::CreateAlbumTree()
-{
-	ASSUME_LOCK( Library.m_pSection );
-
-	if ( m_pAlbumRoot == NULL )
-		m_pAlbumRoot = new CAlbumFolder( NULL, CSchema::uriLibrary );
-
-	DWORD nCount = m_pAlbumRoot->GetFolderCount();
-
-	if ( m_pAlbumRoot->GetFolderByURI( CSchema::uriAllFiles ) == NULL )
-	{
-		/*CAlbumFolder* pAllFiles		=*/ m_pAlbumRoot->AddFolder( CSchema::uriAllFiles );
-	}
-
-	if ( m_pAlbumRoot->GetFolderByURI( CSchema::uriApplicationRoot ) == NULL )
-	{
-		CAlbumFolder* pAppRoot		= m_pAlbumRoot->AddFolder( CSchema::uriApplicationRoot );
-		/*CAlbumFolder* pAppAll		=*/ pAppRoot->AddFolder( CSchema::uriApplicationAll );
-	}
-
-	if ( m_pAlbumRoot->GetFolderByURI( CSchema::uriBookRoot ) == NULL )
-	{
-		CAlbumFolder* pBookRoot		= m_pAlbumRoot->AddFolder( CSchema::uriBookRoot );
-		/*CAlbumFolder* pBookAll		=*/ pBookRoot->AddFolder( CSchema::uriBookAll );
-	}
-
-	if ( m_pAlbumRoot->GetFolderByURI( CSchema::uriImageRoot ) == NULL )
-	{
-		CAlbumFolder* pImageRoot	= m_pAlbumRoot->AddFolder( CSchema::uriImageRoot );
-		/*CAlbumFolder* pImageAll		=*/ pImageRoot->AddFolder( CSchema::uriImageAll );
-	}
-
-	if ( m_pAlbumRoot->GetFolderByURI( CSchema::uriMusicRoot ) == NULL )
-	{
-		CAlbumFolder* pMusicRoot	= m_pAlbumRoot->AddFolder( CSchema::uriMusicRoot );
-		/*CAlbumFolder* pMusicAll		=*/ pMusicRoot->AddFolder( CSchema::uriMusicAll );
-		/*CAlbumFolder* pMusicAlbum	=*/ pMusicRoot->AddFolder( CSchema::uriMusicAlbumCollection );
-		/*CAlbumFolder* pMusicArtist	=*/ pMusicRoot->AddFolder( CSchema::uriMusicArtistCollection );
-		/*CAlbumFolder* pMusicGenre	=*/ pMusicRoot->AddFolder( CSchema::uriMusicGenreCollection );
-	}
-
-	if ( m_pAlbumRoot->GetFolderByURI( CSchema::uriVideoRoot ) == NULL )
-	{
-		CAlbumFolder* pVideoRoot	= m_pAlbumRoot->AddFolder( CSchema::uriVideoRoot );
-		/*CAlbumFolder* pVideoAll		=*/ pVideoRoot->AddFolder( CSchema::uriVideoAll );
-		/*CAlbumFolder* pVideoSeries	=*/ pVideoRoot->AddFolder( CSchema::uriVideoSeriesCollection );
-		/*CAlbumFolder* pVideoFilm	=*/ pVideoRoot->AddFolder( CSchema::uriVideoFilmCollection );
-		/*CAlbumFolder* pVideoMusic	=*/ pVideoRoot->AddFolder( CSchema::uriVideoMusicCollection );
-	}
-
-	if ( m_pAlbumRoot->GetFolderByURI( CSchema::uriFavouritesFolder ) == NULL )
-	{
-		/*CAlbumFolder* pFavourites	=*/ m_pAlbumRoot->AddFolder( CSchema::uriFavouritesFolder );
-	}
-
-	if ( m_pAlbumRoot->GetFolderByURI( CSchema::uriCollectionsFolder ) == NULL )
-	{
-		/*CAlbumFolder* pCollections	=*/ m_pAlbumRoot->AddFolder( CSchema::uriCollectionsFolder );
-	}
-
-	if ( m_pAlbumRoot->GetFolderByURI( CSchema::uriDocumentRoot ) == NULL )
-	{
-		CAlbumFolder* pDocumentRoot		= m_pAlbumRoot->AddFolder( CSchema::uriDocumentRoot );
-		/*CAlbumFolder* pDocumentAll		=*/ pDocumentRoot->AddFolder( CSchema::uriDocumentAll );
-	}
-
-	if ( m_pAlbumRoot->GetFolderByURI( CSchema::uriGhostFolder ) == NULL )
-	{
-		/*CAlbumFolder* pGhostFolder	=*/ m_pAlbumRoot->AddFolder( CSchema::uriGhostFolder );
-	}
-
-	if ( m_pAlbumRoot->GetFolderCount() != nCount )
-	{
-		for ( POSITION pos = LibraryMaps.GetFileIterator() ; pos ; )
-		{
-			CLibraryFile* pFile = LibraryMaps.GetNextFile( pos );
-			if ( pFile->IsAvailable() ) m_pAlbumRoot->OrganiseFile( pFile );
-		}
-	}
-
-	return m_pAlbumRoot;
-}
-
-//////////////////////////////////////////////////////////////////////
 // CLibraryFolders file delete handler
 
 BOOL CLibraryFolders::OnFileDelete(CLibraryFile* pFile, BOOL bDeleteGhost)
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	if ( m_pAlbumRoot )
-		m_pAlbumRoot->OnFileDelete( pFile, bDeleteGhost );
+	UNUSED( bDeleteGhost );
 
 	for ( POSITION pos = GetFolderIterator() ; pos ; )
 		if ( GetNextFolder( pos )->OnFileDelete( pFile ) )
@@ -502,59 +361,37 @@ void CLibraryFolders::Clear()
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	delete m_pAlbumRoot;
-	m_pAlbumRoot = NULL;
-
 	for ( POSITION pos = GetFolderIterator() ; pos ; )
 		delete GetNextFolder( pos );
 	m_pFolders.clear();
 }
 
+// Ghost 文件（m_pFolder == NULL，已不在磁盘上）原本由虚拟专辑树的 GhostFolder 承载。
+// 专辑树移除后改为直接扫描 LibraryMaps，语义等价：超过 GhostLimit 时按时间删最旧的。
 void CLibraryFolders::ClearGhosts(BOOL bAll)
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	if ( m_pAlbumRoot )
+	const DWORD nLimit = bAll ? 0 : Settings.Library.GhostLimit;
+
+	CListCompat< CLibraryFile* > pList;
+	for ( POSITION pos = LibraryMaps.GetFileIterator() ; pos ; )
 	{
-		if ( CAlbumFolder* pGhosts = m_pAlbumRoot->GetFolderByURI( CSchema::uriGhostFolder ) )
-		{
-			const DWORD nLimit = bAll ? 0 : Settings.Library.GhostLimit;
+		CLibraryFile* pFile = LibraryMaps.GetNextFile( pos );
+		if ( pFile && ! pFile->IsAvailable() )
+			pList.push_back( pFile );
+	}
 
-			if ( pGhosts->GetFileCount() > nLimit )
-			{
-				CListCompat< CLibraryFile* > pList;
+	if ( pList.size() <= nLimit ) return;
 
-				for ( POSITION pos = pGhosts->GetFileIterator(); pos; )
-				{
-					CLibraryFile* pFile = pGhosts->GetNextFile( pos );
-					ASSERT( !pFile->IsAvailable() );
-					pList.push_back( pFile );
-				}
+	if ( ! bAll )
+		pList.sort( Earlier() );
 
-				if ( ! bAll )
-				{
-					pList.sort( Earlier() );
-				}
-
-				while ( pList.size() > nLimit )
-				{
-					CLibraryFile* pFile = pList.front();
-					pList.pop_front();
-#ifdef _DEBUG
-					CString strDate, strTime;
-					SYSTEMTIME pTime;
-					FileTimeToSystemTime( &pFile->m_pTime, &pTime );
-					SystemTimeToTzSpecificLocalTime( NULL, &pTime, &pTime );
-					GetDateFormat( LOCALE_USER_DEFAULT, DATE_LONGDATE, &pTime, NULL, strDate.GetBuffer( 64 ), 64 );
-					GetTimeFormat( LOCALE_USER_DEFAULT, TIME_FORCE24HOURFORMAT, &pTime, NULL, strTime.GetBuffer( 64 ), 64 );
-					strDate.ReleaseBuffer();
-					strTime.ReleaseBuffer();
-					TRACE( "Removed extra ghost file \"%s\" %s %s\n", (LPCSTR)CT2A( (LPCTSTR)pFile->m_sName ), (LPCSTR)CT2A( (LPCTSTR)strDate ), (LPCSTR)CT2A( (LPCTSTR)strTime ) );
-#endif
-					pFile->Delete( TRUE );
-				}
-			}
-		}
+	while ( pList.size() > nLimit )
+	{
+		CLibraryFile* pFile = pList.front();
+		pList.pop_front();
+		pFile->Delete( TRUE );
 	}
 }
 
@@ -562,15 +399,14 @@ DWORD CLibraryFolders::GetGhostCount() const
 {
 	CQuickLock oLock( Library.m_pSection );
 
-	if ( m_pAlbumRoot )
+	DWORD nCount = 0;
+	for ( POSITION pos = LibraryMaps.GetFileIterator() ; pos ; )
 	{
-		if ( CAlbumFolder* pGhosts = m_pAlbumRoot->GetFolderByURI( CSchema::uriGhostFolder ) )
-		{
-			return pGhosts->GetFileCount();
-		}
+		CLibraryFile* pFile = LibraryMaps.GetNextFile( pos );
+		if ( pFile && ! pFile->IsAvailable() ) nCount++;
 	}
 
-	return 0;
+	return nCount;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -605,12 +441,58 @@ BOOL CLibraryFolders::ThreadScan(const BOOL bForce)
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolders serialize
 
+// 吞掉旧版本 Library.dat 里遗留的虚拟专辑树数据，保持后续读流对齐。
+// 读法与旧 CAlbumFolder::Serialize(CArchive&, int) 严格一致：
+//   schemaURI + XML(count=1 时读一个 CXMLElement) + [v19..30 collection SHA1]
+//   + [v>=24 GUID] + name + expanded + autoDelete + [v>=9 bestView]
+//   + 子文件夹(count 个递归) + 文件索引(count 个 DWORD)
+// 不再构建任何 CAlbumFolder 对象，从根源上移除退出时的递归析构 UAF。
+static void SkipAlbumFolder(CArchive& ar, int nVersion)
+{
+	CString str;
+	ar >> str;
+
+	if ( ar.ReadCount() )
+	{
+		auto_ptr< CXMLElement > pXML( new CXMLElement() );
+		pXML->Serialize( ar );
+	}
+
+	if ( nVersion >= 19 && nVersion < 31 )
+	{
+		Hashes::Sha1Hash oCollSHA1;
+		SerializeIn( ar, oCollSHA1, nVersion );
+	}
+
+	if ( nVersion >= 24 )
+	{
+		Hashes::Guid oGUID;
+		SerializeIn( ar, oGUID, nVersion );
+	}
+
+	BOOL bExpanded, bAutoDelete;
+	ar >> str;					// name
+	ar >> bExpanded;			// expanded
+	ar >> bAutoDelete;			// autoDelete
+
+	if ( nVersion >= 9 )
+		ar >> str;				// bestView
+
+	for ( DWORD_PTR nCount = ar.ReadCount() ; nCount > 0 ; nCount-- )
+	{
+		SkipAlbumFolder( ar, nVersion );
+	}
+
+	for ( DWORD_PTR nCount = ar.ReadCount() ; nCount > 0 ; nCount-- )
+	{
+		DWORD nIndex;
+		ar >> nIndex;
+	}
+}
+
 void CLibraryFolders::Serialize(CArchive& ar, int nVersion)
 {
 	ASSUME_LOCK( Library.m_pSection );
-
-	if ( m_pAlbumRoot == NULL )
-		m_pAlbumRoot = new CAlbumFolder( NULL, CSchema::uriLibrary );
 
 	if ( ar.IsStoring() )
 	{
@@ -631,8 +513,29 @@ void CLibraryFolders::Serialize(CArchive& ar, int nVersion)
 		}
 	}
 
+	// 磁盘格式保持不变（v31）：写一个最小空树，读时吞掉旧档残留数据。
+	// 存储时 m_oGUID 为默认 GUID；CXMLElement 为 "0"，避免任何悬空引用。
 	if ( nVersion >= 6 )
-		m_pAlbumRoot->Serialize( ar, nVersion );
+	{
+		if ( ar.IsStoring() )
+		{
+			CString strSchemaURI, strName, strBestView;
+			Hashes::Guid oGUID;
+			ar << strSchemaURI;
+			ar.WriteCount( 0 );
+			SerializeOut( ar, oGUID );
+			ar << strName;
+			ar << (BOOL)TRUE;		// expanded
+			ar << (BOOL)FALSE;		// autoDelete
+			ar << strBestView;
+			ar.WriteCount( 0 );		// folders
+			ar.WriteCount( 0 );		// files
+		}
+		else
+		{
+			SkipAlbumFolder( ar, nVersion );
+		}
+	}
 }
 
 void CLibraryFolders::Maintain()

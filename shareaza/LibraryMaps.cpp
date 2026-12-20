@@ -68,7 +68,7 @@ CLibraryFile* CLibraryMaps::LookupFile(DWORD nIndex, BOOL bSharedOnly, BOOL bAva
 
 CLibraryFile* CLibraryMaps::LookupFileByName(LPCTSTR pszName, QWORD nSize, BOOL bSharedOnly, BOOL bAvailableOnly) const
 {
-	ASSERT_VALID( this );
+	ASSERT_VALID(this);
 	ASSERT( pszName && *pszName );
 
 	CQuickLock oLock( Library.m_pSection );
@@ -80,7 +80,7 @@ CLibraryFile* CLibraryMaps::LookupFileByName(LPCTSTR pszName, QWORD nSize, BOOL 
 
 CLibraryFile* CLibraryMaps::LookupFileByPath(LPCTSTR pszPath, BOOL bSharedOnly, BOOL bAvailableOnly) const
 {
-	ASSERT_VALID( this );
+	ASSERT_VALID(this);
 	ASSERT( pszPath && *pszPath );
 
 	CQuickLock oLock( Library.m_pSection );
@@ -95,7 +95,7 @@ CLibraryFile* CLibraryMaps::LookupFileByPath(LPCTSTR pszPath, BOOL bSharedOnly, 
 
 CLibraryFile* CLibraryMaps::LookupFileByURN(LPCTSTR pszURN, BOOL bSharedOnly, BOOL bAvailableOnly) const
 {
-	ASSERT_VALID( this );
+	ASSERT_VALID(this);
 	ASSERT( pszURN && *pszURN );
 
 	CLibraryFile* pFile = NULL;

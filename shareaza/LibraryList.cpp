@@ -5,14 +5,13 @@
 #include "LibraryList.h"
 #include "SharedFile.h"
 #include "SharedFolder.h"
-#include "AlbumFolder.h"
 
 //////////////////////////////////////////////////////////////////////
 // CLibraryListItem
 
 CLibraryListItem::CLibraryListItem() :
 	Type( CLibraryListItem::Empty ),
-	pAlbumFolder( NULL )
+	pLibraryFolder( NULL )
 {
 }
 
@@ -27,13 +26,7 @@ CLibraryListItem::CLibraryListItem(const CLibraryFile* val) :
 	Type( CLibraryListItem::LibraryFile ),
 	dwLibraryFile( val->m_nIndex )
 {
-	ASSERT_VALID( val );
-}
-
-CLibraryListItem::CLibraryListItem(CAlbumFolder* val) :
-	Type( CLibraryListItem::AlbumFolder ),
-	pAlbumFolder( val )
-{
+	ASSERT_VALID(val);
 }
 
 CLibraryListItem::CLibraryListItem(CLibraryFolder* val) :
@@ -44,7 +37,7 @@ CLibraryListItem::CLibraryListItem(CLibraryFolder* val) :
 
 CLibraryListItem::CLibraryListItem(const CLibraryListItem& val) :
 	Type( val.Type ),
-	pAlbumFolder( val.pAlbumFolder )
+	pLibraryFolder( val.pLibraryFolder )
 {
 }
 
@@ -62,14 +55,6 @@ CLibraryListItem::operator CLibraryFile* () const
 	if ( Type == CLibraryListItem::LibraryFile )
 		return Library.LookupFile( dwLibraryFile );
 	return 0;		// file was removed or error happened
-}
-
-CLibraryListItem::operator CAlbumFolder* () const
-{
-	ASSERT( Type == CLibraryListItem::AlbumFolder );
-	if ( Type == CLibraryListItem::AlbumFolder )
-		return pAlbumFolder;
-	return NULL;	// error happened
 }
 
 CLibraryListItem::operator CLibraryFolder* () const
@@ -94,13 +79,6 @@ bool CLibraryListItem::operator == (const CLibraryListItem& val) const
 			// Same file library number
 			return dwLibraryFile == val.dwLibraryFile;
 		
-		case CLibraryListItem::AlbumFolder:
-			// Same object or...
-			return ( pAlbumFolder == val.pAlbumFolder ) ||
-				// Same parent album and same album name
-				( ( pAlbumFolder->GetParent() == val.pAlbumFolder->GetParent() ) &&
-				( pAlbumFolder->m_sName == val.pAlbumFolder->m_sName ) );
-		
 		case CLibraryListItem::LibraryFolder:
 			// Same object or...
 			return ( pLibraryFolder == val.pLibraryFolder ) ||
@@ -119,7 +97,7 @@ bool CLibraryListItem::operator != (const CLibraryListItem& val) const
 CLibraryListItem& CLibraryListItem::operator = (const CLibraryListItem& val)
 {
 	Type = val.Type;
-	pAlbumFolder = val.pAlbumFolder;
+	pLibraryFolder = val.pLibraryFolder;
 	return *this;
 }
 

@@ -1288,7 +1288,7 @@ BOOL CDiscoveryServices::RequestWebCache(BOOL bForced, CDiscoveryService* pServi
 		break;
 
 	default:
-		ASSERT ( FALSE );
+		ASSERT( FALSE );
 		return FALSE;
 	}
 

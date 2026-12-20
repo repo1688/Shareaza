@@ -793,7 +793,7 @@ CString IPv4Or6ToString(IN_ADDR* pIPv4, IN6_ADDR* pIPv6)
 
 CString IPv6ToString(const IN6_ADDR* pAddress, bool bForUrl)
 {
-	// #TODO: check why this ASSERT fails
+	// #TODO: check why this assert fails
 	// ASSERT( pAddress );
 	SOCKADDR_IN6 pHost = { AF_INET6 };
 	pHost.sin6_addr = (*pAddress);

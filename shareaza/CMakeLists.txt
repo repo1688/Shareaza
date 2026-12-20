@@ -60,7 +60,6 @@ find_package(tinyxml2 CONFIG REQUIRED)
 find_package(OpenSSL REQUIRED)
 
 set(SHAREAZA_SOURCES
-    AlbumFolder.cpp
     BENode.cpp
     BTClient.cpp
     BTClients.cpp

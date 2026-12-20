@@ -359,51 +359,9 @@ BOOL CMetaItem::CreateLink()
 			return TRUE;
 		}
 	
-		if ( ! m_pMember->m_sLinkURI.IsEmpty() && ! m_pMember->m_sLinkName.IsEmpty() )
-		{
-			CRazaSingleLock pLock( &Library.m_pSection );
-			if ( pLock.Lock( 100 ) )
-			{
-				if ( LibraryFolders.GetAlbumTarget( m_pMember->m_sLinkURI, m_pMember->m_sLinkName, m_sValue ) != NULL )
-				{
-					m_bLink = TRUE;
-					m_sLink = m_sValue;
-
-					return TRUE;
-				}
-			}
-		}
 	}
 
 	return FALSE;
-}
-
-//////////////////////////////////////////////////////////////////////
-// CMetaItem link targets
-
-CAlbumFolder* CMetaItem::GetLinkTarget(BOOL bHTTP) const
-{
-	if ( bHTTP )
-	{
-		if ( StartsWith( m_sLink, _PT("http://") ) ||
-			 StartsWith( m_sLink, _PT("https://") ) ||
-			 StartsWith( m_sLink, _PT("magnet:?") ) )
-		{
-			ShellExecute( g_hMainWnd, _T("open"), m_sLink, NULL, NULL, SW_SHOWNORMAL );
-			return NULL;
-		}
-		else if ( StartsWith( m_sLink, _PT("www.") ) )
-		{
-			ShellExecute( g_hMainWnd, _T("open"), _T("http://") + m_sLink, NULL, NULL, SW_SHOWNORMAL );
-			return NULL;
-		}
-	}
-
-	if ( m_pMember == NULL || ! m_bLink ) return NULL;
-	if ( m_pMember->m_sLinkURI.IsEmpty() ) return NULL;
-	if ( m_pMember->m_sLinkName.IsEmpty() ) return NULL;
-
-	return LibraryFolders.GetAlbumTarget( m_pMember->m_sLinkURI, m_pMember->m_sLinkName, m_sLink );
 }
 
 CString CMetaItem::GetMusicBrainzLink() const

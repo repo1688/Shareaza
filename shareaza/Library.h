@@ -7,7 +7,6 @@
 class CQueryHit;
 class CQuerySearch;
 class CLibraryFolder;
-class CAlbumFolder;
 
 #define LIBRARY_SER_VERSION	31
 // History:
@@ -72,7 +71,6 @@ public:
 // File and Folder Operations
 public:
 	CLibraryFile*	LookupFile(DWORD nIndex, BOOL bSharedOnly = FALSE, BOOL bAvailableOnly = FALSE) const;
-	CAlbumFolder*	GetAlbumRoot();
 	void			AddFile(CLibraryFile* pFile);
 	void			RemoveFile(CLibraryFile* pFile);
 

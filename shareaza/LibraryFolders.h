@@ -1,7 +1,6 @@
 #pragma once
 
 class CLibraryFolder;
-class CAlbumFolder;
 class CLibraryFile;
 class CXMLElement;
 
@@ -23,7 +22,6 @@ public:
 // Attributes
 protected:
 	CListCompat< CLibraryFolder* > m_pFolders;
-	CAlbumFolder*	m_pAlbumRoot;
 
 // Physical Folder Operations
 public:
@@ -42,13 +40,9 @@ public:
 	static bool		IsShareable(const CString& strPath);
 	void			Maintain();
 
-// Virtual Album Operations
-	CAlbumFolder*	GetAlbumRoot() const;
-	BOOL			CheckAlbum(CAlbumFolder* pFolder) const;
-	CAlbumFolder*	GetAlbumTarget(LPCTSTR pszSchemaURI, LPCTSTR pszMember, LPCTSTR pszValue) const;
-	// Remove file from all albums and folders
+// Ghost / file operations
+	// Remove file from all folders
 	BOOL			OnFileDelete(CLibraryFile* pFile, BOOL bDeleteGhost = FALSE);
-	CAlbumFolder* 	CreateAlbumTree();
 	// Remove all ghost files
 	void			ClearGhosts(BOOL bAll = TRUE);
 	// Get total amount of ghost files

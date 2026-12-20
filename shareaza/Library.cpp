@@ -10,7 +10,6 @@
 #include "HashDatabase.h"
 #include "SharedFolder.h"
 #include "SharedFile.h"
-#include "AlbumFolder.h"
 
 #include "QueryHit.h"
 #include "QuerySearch.h"
@@ -50,11 +49,6 @@ CLibraryFile* CLibrary::LookupFile(DWORD nIndex, BOOL bSharedOnly, BOOL bAvailab
 	return LibraryMaps.LookupFile( nIndex, bSharedOnly, bAvailableOnly );
 }
 
-CAlbumFolder* CLibrary::GetAlbumRoot()
-{
-	return LibraryFolders.GetAlbumRoot();
-}
-
 void CLibrary::AddFile(CLibraryFile* pFile)
 {
 	LibraryMaps.OnFileAdd( pFile );
@@ -70,8 +64,6 @@ void CLibrary::AddFile(CLibraryFile* pFile)
 		{
 			LibraryHistory.Submit( pFile );
 
-			GetAlbumRoot()->OrganiseFile( pFile );
-
 			if ( pFile->IsNewFile() ) // the new file was hashed
 			{
 				pFile->m_bNewFile = FALSE;
@@ -83,10 +75,6 @@ void CLibrary::AddFile(CLibraryFile* pFile)
 		{
 			LibraryBuilder.Add( pFile ); // hash the file and add it again
 		}
-	}
-	else
-	{
-		GetAlbumRoot()->OrganiseFile( pFile );
 	}
 }
 
@@ -215,8 +203,6 @@ BOOL CLibrary::SafeSerialize(CArchive& ar) throw()
 	{
 	}
 
-	LibraryFolders.CreateAlbumTree();
-
 	return FALSE;
 }
 
@@ -287,7 +273,6 @@ BOOL CLibrary::Load()
 		LibraryFolders.AddFolder( Settings.Downloads.TorrentPath );
 	}
 
-	LibraryFolders.CreateAlbumTree();
 	LibraryFolders.Maintain();
 
 	LibraryHashDB.Create();

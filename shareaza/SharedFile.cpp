@@ -3,7 +3,6 @@
 #include "Settings.h"
 #include "SharedFile.h"
 #include "SharedFolder.h"
-#include "AlbumFolder.h"
 #include "Library.h"
 #include "LibraryBuilder.h"
 #include "LibraryDictionary.h"

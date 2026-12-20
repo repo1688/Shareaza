@@ -63,9 +63,9 @@ public:
 	void AssertValid() const
 	{
 		ASSERT( m_nColumns > 0 && m_nColumns < 100 );
-		// Phase 3: ASSERT_VALID(&m_pItems) — unordered_map 没有 AssertValid，改为简单 size 检查
+		// Phase 3: 原 ASSERT_VALID(&m_pItems) — unordered_map 没有 AssertValid，改为简单 size 检查
 		ASSERT( m_pItems.size() < 1000000 );
-		ASSERT_VALID( &m_pSection );
+		ASSERT_VALID(&m_pSection);
 	}
 #endif
 
