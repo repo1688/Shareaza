@@ -137,7 +137,7 @@ CLibraryFolder* CLibraryFolders::GetFolderByName(LPCTSTR pszName) const
 	LPCTSTR szNextName = _tcschr( pszName, _T( '\\' ) );
 	if ( szNextName )
 	{
-		CString strName( pszName, (int)( szNextName - pszName ) );
+		CString strName( pszName, (int32_t)( szNextName - pszName ) );
 
 		for ( POSITION pos = GetFolderIterator(); pos; )
 		{
@@ -250,13 +250,13 @@ CLibraryFolder* CLibraryFolders::IsFolderShared(const CString& strPath) const
 {
 	CQuickLock oLock( Library.m_pSection );
 
-	const int nLength = strPath.GetLength();
+	const int32_t nLength = strPath.GetLength();
 
 	for ( POSITION pos = GetFolderIterator() ; pos ; )
 	{
 		CLibraryFolder* pFolder = GetNextFolder( pos );
 
-		const int nOldLength = pFolder->m_sPath.GetLength();
+		const int32_t nOldLength = pFolder->m_sPath.GetLength();
 		if ( nLength > nOldLength )
 		{
 			if ( strPath.GetAt( nOldLength ) == _T('\\') &&
@@ -280,13 +280,13 @@ CLibraryFolder* CLibraryFolders::IsSubFolderShared(const CString& strPath) const
 {
 	CQuickLock oLock( Library.m_pSection );
 
-	const int nLength = strPath.GetLength();
+	const int32_t nLength = strPath.GetLength();
 
 	for ( POSITION pos = GetFolderIterator() ; pos ; )
 	{
 		CLibraryFolder* pFolder = GetNextFolder( pos );
 
-		const int nOldLength = pFolder->m_sPath.GetLength();
+		const int32_t nOldLength = pFolder->m_sPath.GetLength();
 		if ( nLength < nOldLength )
 		{
 			if ( pFolder->m_sPath.GetAt( nLength ) == _T('\\') &&
@@ -447,7 +447,7 @@ BOOL CLibraryFolders::ThreadScan(const BOOL bForce)
 //   + [v>=24 GUID] + name + expanded + autoDelete + [v>=9 bestView]
 //   + 子文件夹(count 个递归) + 文件索引(count 个 DWORD)
 // 不再构建任何 CAlbumFolder 对象，从根源上移除退出时的递归析构 UAF。
-static void SkipAlbumFolder(CArchive& ar, int nVersion)
+static void SkipAlbumFolder(CArchive& ar, int32_t nVersion)
 {
 	CString str;
 	ar >> str;
@@ -490,7 +490,7 @@ static void SkipAlbumFolder(CArchive& ar, int nVersion)
 	}
 }
 
-void CLibraryFolders::Serialize(CArchive& ar, int nVersion)
+void CLibraryFolders::Serialize(CArchive& ar, int32_t nVersion)
 {
 	ASSUME_LOCK( Library.m_pSection );
 

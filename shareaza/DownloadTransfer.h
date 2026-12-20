@@ -40,7 +40,7 @@ protected:
 
 // Operations
 public:
-	void				SetState(int nState);
+	void				SetState(int32_t nState);
 	CDownload*			GetDownload() const;	// Get owner download
 	CDownloadSource*	GetSource() const;		// Get associated source
 

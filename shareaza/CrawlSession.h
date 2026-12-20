@@ -21,8 +21,8 @@ public:
 	void		Clear();
 	void		Bootstrap();
 	void		SendCrawl(SOCKADDR_IN* pHost);
-	int			GetHubCount();
-	int			GetLeafCount();
+	int32_t			GetHubCount();
+	int32_t			GetLeafCount();
 public:
 	void		OnRun();
 	void		OnCrawl(const SOCKADDR_IN* pHost, CG2Packet* pPacket);
@@ -43,8 +43,8 @@ public:
 // Attributes
 public:
 	SOCKADDR_IN		m_pHost;
-	int				m_nType;
-	int				m_nLeaves;
+	int32_t				m_nType;
+	int32_t				m_nLeaves;
 	CString			m_sNick;
 	float			m_nLatitude;
 	float			m_nLongitude;
@@ -62,7 +62,7 @@ public:
 public:
 	void	OnCrawl(CCrawlSession* pSession, CG2Packet* pPacket);
 protected:
-	void	OnNode(CCrawlSession* pSession, CG2Packet* pPacket, DWORD nPacket, int nType);
+	void	OnNode(CCrawlSession* pSession, CG2Packet* pPacket, DWORD nPacket, int32_t nType);
 
 	enum { parseSelf, parseHub, parseLeaf };
 };

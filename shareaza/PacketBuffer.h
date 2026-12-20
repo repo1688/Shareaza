@@ -22,8 +22,8 @@ public:
 public:
 
 	// Total counts of packets in the arrays
-	int m_nTotal;   // The number of packets Add added without overwriting any
-	int m_nDropped; // The number of packets Add overwrote
+	int32_t m_nTotal;   // The number of packets Add added without overwriting any
+	int32_t m_nDropped; // The number of packets Add overwrote
 
 protected:
 
@@ -31,8 +31,8 @@ protected:
 	CBuffer* m_pBuffer;
 
 	// Arrays of packets, one for each type
-	int                  m_nCycle;   // The type of packet to send next, like 1 ping array, 2 pong array, and so on
-	int                  m_nIterate; // The number of packets of this type we've recently sent
+	int32_t                  m_nCycle;   // The type of packet to send next, like 1 ping array, 2 pong array, and so on
+	int32_t                  m_nIterate; // The number of packets of this type we've recently sent
 	CG1PacketBufferType* m_pType;    // An array of 9 pointers to arrays of 64 packets each, one array for each packet type
 
 public:
@@ -62,15 +62,15 @@ protected:
 	DWORD*      m_pTime;   // The time each packet will expire, which is 1 minute after it is added
 
 	// Indices and counts for those arrays
-	int m_nHead;     // The index in the array where we added information about a packet most recently
-	int m_nCount;    // The number of spots in the array filled with a packet pointer and time
-	int m_nCapacity; // The size of the arrays we allocated from settings, 64 by default
+	int32_t m_nHead;     // The index in the array where we added information about a packet most recently
+	int32_t m_nCount;    // The number of spots in the array filled with a packet pointer and time
+	int32_t m_nCapacity; // The size of the arrays we allocated from settings, 64 by default
 
 public:
 
 	// Add a packet to the array, get one out, and clear them all
 	BOOL       Add(CG1Packet* pPacket);
-	CG1Packet* Get(DWORD dwExpire = 0, int* pnTotal = NULL, int* pnDropped = NULL);
+	CG1Packet* Get(DWORD dwExpire = 0, int32_t* pnTotal = NULL, int32_t* pnDropped = NULL);
 	void       Clear();
 };
 

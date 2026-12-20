@@ -123,7 +123,7 @@ BOOL CUploadTransferHTTP::ReadRequest()
 		}
 	}
 
-	int nChar = strLine.Find( _T(" HTTP/") );
+	int32_t nChar = strLine.Find( _T(" HTTP/") );
 
 	if ( strLine.GetLength() < 14 || nChar < 5 ||
 		 ( strLine.Left( 4 ) != _T("GET ") && strLine.Left( 5 ) != _T("HEAD ") ) )
@@ -555,7 +555,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 	{
 		DWORD nIndex = 0;
 		CString strFile	= m_sRequest.Mid( 5 );
-		int nChar = strFile.Find( '/' );
+		int32_t nChar = strFile.Find( '/' );
 		bool bByIndex = ( _stscanf( strFile, _T("%lu/"), &nIndex ) == 1 &&
 			nChar > 0 && nChar < strFile.GetLength() - 1 );
 		strFile = strFile.Mid( nChar + 1 );
@@ -791,7 +791,7 @@ BOOL CUploadTransferHTTP::QueueRequest()
 	AllocateBaseFile();
 
 	UINT nError		= 0;
-	int nPosition	= 0;
+	int32_t nPosition	= 0;
 
 	if ( m_bStopTransfer )
 	{
@@ -1416,7 +1416,7 @@ BOOL CUploadTransferHTTP::RequestTigerTreeRaw(const CTigerTree* pTigerTree, BOOL
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferHTTP request a tiger tree hash, DIME format
 
-BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int nDepth, const CED2K* pHashset, BOOL bDelete)
+BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int32_t nDepth, const CED2K* pHashset, BOOL bDelete)
 {
 	DWORD nSerialTree = 0;
 	BYTE* pSerialTree = NULL;
@@ -1435,7 +1435,7 @@ BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int
 			pUUID.Data4[0], pUUID.Data4[1], pUUID.Data4[2], pUUID.Data4[3],
 			pUUID.Data4[4], pUUID.Data4[5], pUUID.Data4[6], pUUID.Data4[7] );
 
-		if ( nDepth < 1 || nDepth > (int)pTigerTree->GetHeight() )
+		if ( nDepth < 1 || nDepth > (int32_t)pTigerTree->GetHeight() )
 			nDepth = pTigerTree->GetHeight();
 
 		strXML.Format(	_T("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n")
@@ -1449,7 +1449,7 @@ BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int
 
 		CStringA strXMLUTF8 = UTF8Encode( strXML );
 
-		int nUUID = WideCharToMultiByte( CP_ACP, 0, strUUID, -1, NULL, 0, NULL, NULL );
+		int32_t nUUID = WideCharToMultiByte( CP_ACP, 0, strUUID, -1, NULL, 0, NULL, NULL );
 		LPSTR pszUUID = new CHAR[ nUUID ];
 		WideCharToMultiByte( CP_ACP, 0, strUUID, -1, pszUUID, nUUID, NULL, NULL );
 

@@ -23,8 +23,8 @@ protected:
 	CMutexEx		m_pSection;
 	CSearchList		m_pList;
 	DWORD			m_tLastTick;
-	int				m_nPriorityClass;
-	int				m_nPriorityCount;
+	int32_t				m_nPriorityClass;
+	int32_t				m_nPriorityCount;
 	Hashes::Guid	m_oLastSearch;
 
 	bool			Add(CManagedSearch* pSearch);

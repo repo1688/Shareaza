@@ -95,7 +95,7 @@ ULONG CFragmentedFile::Release()
 //////////////////////////////////////////////////////////////////////
 // CFragmentedFile open
 
-BOOL CFragmentedFile::Open(LPCTSTR pszFile, QWORD nOffset, QWORD nLength, BOOL bWrite, LPCTSTR pszName, int nPriority)
+BOOL CFragmentedFile::Open(LPCTSTR pszFile, QWORD nOffset, QWORD nLength, BOOL bWrite, LPCTSTR pszName, int32_t nPriority)
 {
 	if ( ! pszFile || ! *pszFile )
 	{
@@ -395,14 +395,14 @@ void CFragmentedFile::SetName(DWORD nIndex, LPCTSTR szName)
 		m_oFile[ nIndex ].m_sName = SafeFilename( szName, true );
 }
 
-int CFragmentedFile::GetPriority(DWORD nIndex) const
+int32_t CFragmentedFile::GetPriority(DWORD nIndex) const
 {
 	CQuickLock oLock( m_pSection );
 
 	return ( nIndex < m_oFile.size() ) ? m_oFile[ nIndex ].m_nPriority : prNotWanted;
 }
 
-void CFragmentedFile::SetPriority(DWORD nIndex, int nPriority)
+void CFragmentedFile::SetPriority(DWORD nIndex, int32_t nPriority)
 {
 	CQuickLock oLock( m_pSection );
 
@@ -475,9 +475,9 @@ QWORD CFragmentedFile::GetCompleted(DWORD nIndex) const
 		GetCompleted( m_oFile[ nIndex ].m_nOffset, m_oFile[ nIndex ].m_nSize ) : 0;
 }
 
-int CFragmentedFile::SelectFile(CRazaSingleLock* pLock) const
+int32_t CFragmentedFile::SelectFile(CRazaSingleLock* pLock) const
 {
-	int nCount = GetCount();
+	int32_t nCount = GetCount();
 	if ( nCount == 1 )
 	{
 		// Single file download
@@ -486,11 +486,11 @@ int CFragmentedFile::SelectFile(CRazaSingleLock* pLock) const
 	else if ( nCount > 1 )
 	{
 		std::vector< CString > pNames;
-		std::vector< int> pIndexes;
+		std::vector< int32_t> pIndexes;
 
 		{
 			CQuickLock oLock( m_pSection );
-			int index = 0;
+			int32_t index = 0;
 			for( CVirtualFile::const_iterator i = m_oFile.begin(); i != m_oFile.end(); ++i, ++index )
 				if ( GetCompleted( (*i).m_nOffset, (*i).m_nSize ) > 0 )
 				{
@@ -501,7 +501,7 @@ int CFragmentedFile::SelectFile(CRazaSingleLock* pLock) const
 
 		if ( pLock ) pLock->Unlock();
 
-		int nResult = -1;
+		int32_t nResult = -1;
 
 		if ( pLock ) pLock->Lock();
 
@@ -598,10 +598,10 @@ DWORD CFragmentedFile::Move(DWORD nIndex, LPCTSTR pszDestination, LPPROGRESS_ROU
 			bSuccess = DeleteFileEx( sPath, FALSE, TRUE, TRUE );
 		else
 		{
-			int nDot = sName.ReverseFind( _T('.') );
+			int32_t nDot = sName.ReverseFind( _T('.') );
 			
 			if (Settings.Downloads.RenameIfExists)
-				for (int index = 0; GetFileAttributes( strTarget ) != INVALID_FILE_ATTRIBUTES; index++ )
+				for (int32_t index = 0; GetFileAttributes( strTarget ) != INVALID_FILE_ATTRIBUTES; index++ )
 				{
 					if (nDot > 0)
 						strTarget.Format( _T("%s\\%s_%u%s"), pszDestination, (LPCTSTR)sName.Left( nDot ), index, (LPCTSTR)sName.Right( sName.GetLength() - nDot ) );
@@ -771,7 +771,7 @@ BOOL CFragmentedFile::MakeComplete()
 // CFragmentedFile serialize
 // Phase 2：主入口 SaveLoad，Serialize 是薄壳代理
 
-void CFragmentedFile::SaveLoad(CArchive& ar, int nVersion)
+void CFragmentedFile::SaveLoad(CArchive& ar, int32_t nVersion)
 {
 	CQuickLock oLock( m_pSection );
 
@@ -823,7 +823,7 @@ void CFragmentedFile::SaveLoad(CArchive& ar, int nVersion)
 				BOOL bWrite = FALSE;
 				ar >> bWrite;
 				CString sName( m_pDownload ? m_pDownload->m_sName : CString() );
-				int nPriority = prNormal;
+				int32_t nPriority = prNormal;
 				if ( nVersion >= 41 )
 				{
 					ar >> sName;
@@ -1094,5 +1094,5 @@ BOOL CFragmentedFile::EnsureWrite()
 	CQuickLock oLock( m_pSection );
 
 	return ( std::count_if( m_oFile.begin(), m_oFile.end(),
-		EnsureWriter() ) == (int)m_oFile.size() );
+		EnsureWriter() ) == (int32_t)m_oFile.size() );
 }

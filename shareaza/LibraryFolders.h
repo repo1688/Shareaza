@@ -52,7 +52,7 @@ public:
 protected:
 	void			Clear();
 	BOOL			ThreadScan(const BOOL bForce = FALSE);
-	void			Serialize(CArchive& ar, int nVersion);
+	void			Serialize(CArchive& ar, int32_t nVersion);
 
 	friend class CLibrary;
 };

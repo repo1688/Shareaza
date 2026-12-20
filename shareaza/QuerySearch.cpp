@@ -107,7 +107,7 @@ CG1Packet* CQuerySearch::ToG1Packet(DWORD nTTL) const
 		strFullQuery = strQuery;
 
 		strQuery = strQuery.Left( OLD_LW_MAX_QUERY_FIELD_LEN );
-		int nPos = strQuery.ReverseFind( _T(' ') );
+		int32_t nPos = strQuery.ReverseFind( _T(' ') );
 		if ( nPos > 0 )
 			strQuery = strQuery.Left( nPos );
 	}
@@ -566,7 +566,7 @@ BOOL CQuerySearch::WriteHashesToEDPacket(CEDPacket* pPacket, BOOL bUDP, BOOL bLa
 	CRazaSingleLock pLock( &Transfers.m_pSection );
 	if ( ! pLock.Lock( 250 ) ) return FALSE;
 
-	int nFiles = 1; // There's one hash in the packet to begin with
+	int32_t nFiles = 1; // There's one hash in the packet to begin with
 	DWORD tNow = GetTickCount();
 
 	// Run through all active downloads
@@ -633,7 +633,7 @@ CDCPacket* CQuerySearch::ToDCPacket() const
 	// Passive user
 	// $Search Hub:Nick (F|T)?(F|T)?Size?Type?String|
 
-	int nType = 1;
+	int32_t nType = 1;
 	if ( m_oTiger )
 		nType = 9;
 	else if ( m_pSchema )
@@ -1075,7 +1075,7 @@ BOOL CQuerySearch::ReadG2Packet(CG2Packet* pPacket, const SOCKADDR * pEndpoint)
 				// TODO: Implement /QH2/H/ALT - Alternate Locations
 				// else if ( str == _T("A") )	m_bWantALT = TRUE;
 
-				if ( str.GetLength() + 1 >= (int)nLength )
+				if ( str.GetLength() + 1 >= (int32_t)nLength )
 					break;
 				nLength -= str.GetLength() + 1;
 			}
@@ -1083,7 +1083,7 @@ BOOL CQuerySearch::ReadG2Packet(CG2Packet* pPacket, const SOCKADDR * pEndpoint)
 		else if ( nType == G2_PACKET_URN )
 		{
 			CString strURN = pPacket->ReadString( nLength );
-			if ( strURN.GetLength() + 1 >= (int)nLength )
+			if ( strURN.GetLength() + 1 >= (int32_t)nLength )
 				return FALSE;
 			nLength -= strURN.GetLength() + 1;
 
@@ -1228,7 +1228,7 @@ BOOL CQuerySearch::ReadDCPacket(CDCPacket* pPacket, const SOCKADDR_IN* pEndpoint
 
 	IN_ADDR nAddress;
 	nAddress.s_addr = inet_addr( szAddress );
-	int nPort = atoi( szPort );
+	int32_t nPort = atoi( szPort );
 	if ( nAddress.s_addr == INADDR_NONE || nPort <= 0 || nPort > USHRT_MAX )
 	{
 		// Passive user request (send answer via TCP)
@@ -1252,7 +1252,7 @@ BOOL CQuerySearch::ReadDCPacket(CDCPacket* pPacket, const SOCKADDR_IN* pEndpoint
 	QWORD nSize = 0;
 	if ( sscanf_s( szSize, "%I64u", &nSize ) != 1 )
 		return FALSE;
-	int nType = atoi( szType );
+	int32_t nType = atoi( szType );
 	if ( nType < 1 )
 		return FALSE;
 
@@ -1475,7 +1475,7 @@ BOOL CQuerySearch::CheckValid(bool bExpression)
 
 			if ( nValidCharacters > 2 ) // if char is longer than 3byte in utf8 (Gnutella standard)
 			{
-				if ( SchemaCache.IsFilter( CString( pWord->first, (int)pWord->second ) ) )
+				if ( SchemaCache.IsFilter( CString( pWord->first, (int32_t)pWord->second ) ) )
 					// Common term. Don't count it as valid keywords, instead count it as common keywords
 					nCommonWords++;
 				else
@@ -1591,7 +1591,7 @@ BOOL CQuerySearch::Match(LPCTSTR pszFilename, LPCTSTR pszSchemaURI, const CXMLEl
 					BOOL bNegative = FALSE;
 					if ( m_sKeywords.GetLength() > 1 )
 					{
-						int nMinusPos = -1;
+						int32_t nMinusPos = -1;
 						while ( !bNegative )
 						{
 							nMinusPos = m_sKeywords.Find( '-', nMinusPos + 1 );
@@ -1626,7 +1626,7 @@ TRISTATE CQuerySearch::MatchMetadata(LPCTSTR pszSchemaURI, const CXMLElement* pX
 	if ( ! m_pSchema->CheckURI( pszSchemaURI ) ) return TRI_FALSE;
 
 	const CXMLElement* pRoot = m_pXML->GetFirstElement();
-	int nCount = 0;
+	int32_t nCount = 0;
 
 	for ( POSITION pos = m_pSchema->GetMemberIterator() ; pos ; )
 	{
@@ -1705,7 +1705,7 @@ BOOL CQuerySearch::WordMatch(LPCTSTR pszString, LPCTSTR pszFind, bool* bReject)
 	BOOL bQuote		= FALSE;
 	BOOL bNegate	= FALSE;
 	BOOL bSpace		= TRUE;
-	int nCount		= 0;
+	int32_t nCount		= 0;
 
 	for ( ; *pszPtr ; pszPtr++ )
 	{
@@ -1783,7 +1783,7 @@ BOOL CQuerySearch::NumberMatch(const CString& strValue, const CString& strRange)
 
 	if ( _stscanf( strValue, _T("%lf"), &nValue ) != 1 ) return FALSE;
 
-	int nPos = strRange.Find( '-' );
+	int32_t nPos = strRange.Find( '-' );
 
 	if ( nPos < 0 )
 	{
@@ -1878,7 +1878,7 @@ void CQuerySearch::BuildWordList(bool bExpression, bool /* bLocal */ )
 		}
 		if ( ! bHash )
 			break;
-		int nFirstSpace = m_sSearch.Find( _T(" ") );
+		int32_t nFirstSpace = m_sSearch.Find( _T(" ") );
 		if ( nFirstSpace != -1 )
 		{
 			m_sSearch = m_sSearch.Mid( nFirstSpace + 1 );
@@ -1919,7 +1919,7 @@ void CQuerySearch::BuildWordList(bool bExpression, bool /* bLocal */ )
 	// create string with positive keywords.
 	for ( const_iterator pWord = begin(); pWord != end(); ++pWord )
 	{
-		m_sPosKeywords.Append( pWord->first, int(pWord->second) );
+		m_sPosKeywords.Append( pWord->first, int32_t(pWord->second) );
 		m_sPosKeywords += _T(' ');
 	}
 
@@ -1930,7 +1930,7 @@ void CQuerySearch::BuildWordList(bool bExpression, bool /* bLocal */ )
 	for ( const_iterator pWord = beginNeg(); pWord != endNeg(); ++pWord )
 	{
 		m_sG2Keywords += _T('-');
-		m_sG2Keywords.Append( pWord->first, int(pWord->second) );
+		m_sG2Keywords.Append( pWord->first, int32_t(pWord->second) );
 		m_sG2Keywords += _T(' ');
 	}
 	m_sG2Keywords.TrimRight();		// trim off extra space char at the end of string.
@@ -1943,7 +1943,7 @@ void CQuerySearch::Serialize(CArchive& ar)
 {
 	// History:
 	// 8 - added m_nMinSize and m_nMaxSize (ryo-oh-ki)
-	int nVersion = 8;
+	int32_t nVersion = 8;
 
 	CString strURI;
 
@@ -2046,7 +2046,7 @@ CString CQuerySearch::BuildRegExp(const CString& strPattern) const
 {
 	bool bChanged = false;
 	CString strFilter;
-	int nTotal = 0;
+	int32_t nTotal = 0;
 	for ( LPCTSTR pszPattern = strPattern; *pszPattern; ++pszPattern )
 	{
 		LPCTSTR pszLt = _tcschr( pszPattern, _T('<') );
@@ -2054,7 +2054,7 @@ CString CQuerySearch::BuildRegExp(const CString& strPattern) const
 		{
 			bChanged = true;
 
-			int nLength = (int)( pszLt - pszPattern );
+			int32_t nLength = (int32_t)( pszLt - pszPattern );
 			if ( nLength )
 			{
 				strFilter.Append( pszPattern, nLength );
@@ -2079,25 +2079,25 @@ CString CQuerySearch::BuildRegExp(const CString& strPattern) const
 					for ( CQuerySearch::const_iterator i = begin(); i != end(); ++i )
 					{
 						strFilter.AppendFormat( L"%s\\s*",
-							(LPCTSTR)CString( i->first, (int)( i->second ) ) );
+							(LPCTSTR)CString( i->first, (int32_t)( i->second ) ) );
 					}
 				}
 				else
 				{
 					pszPattern--; // Go back
-					int nNumber = 0;
+					int32_t nNumber = 0;
 
 					// Numbers from 1 to 9, no more
 					if ( _stscanf( &pszPattern[0], L"%i", &nNumber ) != 1 )
 						nNumber = ++nTotal;
 
-					int nWord = 1;
+					int32_t nWord = 1;
 					for ( CQuerySearch::const_iterator i = begin(); i != end(); ++i, ++nWord )
 					{
 						if ( nWord == nNumber )
 						{
 							strFilter.AppendFormat( L"%s\\s*",
-								(LPCTSTR)CString( i->first, (int)( i->second ) ) );
+								(LPCTSTR)CString( i->first, (int32_t)( i->second ) ) );
 							break;
 						}
 					}

@@ -24,7 +24,7 @@ public:
 	CString				m_sSchemaURI;		// Default schema (used to fill filters list)
 	CString				m_sFolder;			// Folder for completed downloads
 	CListCompat< CString >	m_pFilters;			// Filters list
-	int					m_nImage;			// 16x16 group icon
+	int32_t					m_nImage;			// 16x16 group icon
 	BOOL				m_bRemoteSelected;	// Active(selected) group for Remote Interface
 	BOOL				m_bTorrent;			// Filter BitTorrent downloads
 
@@ -33,15 +33,15 @@ public:
 	void		Add(CDownload* pDownload);
 	void		Remove(CDownload* pDownload);
 	void		Clear();
-	void		SetCookie(int nCookie);
+	void		SetCookie(int32_t nCookie);
 	void		CopyList(CListCompat< CDownload* >& pList);
 	BOOL		Link(CDownload* pDownload);
-	int			LinkAll();
+	int32_t			LinkAll();
 	void		AddFilter(const CString& strFilter);
 	void		RemoveFilter(const CString& strFilter);
 	void		SetSchema(LPCTSTR pszURI, BOOL bRemoveOldFilters = FALSE);
 	void		SetFolder(LPCTSTR pszFolder);
-	void		Serialize(CArchive& ar, const int nVersion);
+	void		Serialize(CArchive& ar, const int32_t nVersion);
 	BOOL		IsTemporary();
 	void		SetDefaultFilters();	// Load file extensions from schema
 

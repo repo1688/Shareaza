@@ -243,7 +243,7 @@ void CLibraryDictionary::Clear()
 // CLibraryDictionary search
 
 CFileList* CLibraryDictionary::Search(
-	const CQuerySearch* pSearch, const int nMaximum, const bool bLocal,
+	const CQuerySearch* pSearch, const int32_t nMaximum, const bool bLocal,
 	const bool bAvailableOnly)
 {
 	ASSUME_LOCK( Library.m_pSection );
@@ -269,7 +269,7 @@ CFileList* CLibraryDictionary::Search(
 		if ( pWordEntry->first[ 0 ] == _T('-') )
 			continue;
 
-		CString strWord( pWordEntry->first, static_cast< int >( pWordEntry->second ) );
+		CString strWord( pWordEntry->first, static_cast< int32_t >( pWordEntry->second ) );
 		auto itW = m_oWordMap.find( strWord );
 		CFileList* pList = ( itW != m_oWordMap.end() ) ? itW->second : NULL;
 		if ( pList )
@@ -333,7 +333,7 @@ CFileList* CLibraryDictionary::Search(
 	return pHits;
 }
 
-void CLibraryDictionary::Serialize(CArchive& ar, const int nVersion)
+void CLibraryDictionary::Serialize(CArchive& ar, const int32_t nVersion)
 {
 	ASSUME_LOCK( Library.m_pSection );
 

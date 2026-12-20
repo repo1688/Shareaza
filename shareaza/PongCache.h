@@ -39,5 +39,5 @@ public:
 	DWORD			m_nFiles;
 	DWORD			m_nVolume;
 
-	CG1Packet*		ToPacket(int nTTL, const Hashes::Guid& oGUID) const;
+	CG1Packet*		ToPacket(int32_t nTTL, const Hashes::Guid& oGUID) const;
 };

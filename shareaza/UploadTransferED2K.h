@@ -16,7 +16,7 @@ public:
 // Attributes
 public:
 	CEDClient*		m_pClient;					// The remote client.
-	int				m_nRanking;					// The last queue position the remote client was sent.
+	int32_t				m_nRanking;					// The last queue position the remote client was sent.
 	DWORD			m_tRankingSent;				// The time a queue ranking packet was last sent.
 	DWORD			m_tRankingCheck;			// The time the queue position was last checked.
 	DWORD			m_tLastRun;					// The time the transfer was last run

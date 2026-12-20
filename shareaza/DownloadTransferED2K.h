@@ -41,7 +41,7 @@ public:
 	BOOL	OnFinishUpload(CEDPacket* pPacket);
 	BOOL	OnSendingPart(CEDPacket* pPacket);
 	BOOL	OnCompressedPart(CEDPacket* pPacket);
-	void	SetQueueRank(int nRank);
+	void	SetQueueRank(int32_t nRank);
 	BOOL	OnSendingPart64(CEDPacket* pPacket);
 	BOOL	OnCompressedPart64(CEDPacket* pPacket);
 protected:

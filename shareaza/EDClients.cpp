@@ -93,7 +93,7 @@ void CEDClients::Clear()
 	assert( m_nCount == 0 );
 }
 
-int CEDClients::GetCount() const
+int32_t CEDClients::GetCount() const
 {
 	CQuickLock oLock( m_pSection );
 

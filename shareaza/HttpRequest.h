@@ -23,7 +23,7 @@ public:
 	void		SetPostData(LPCVOID pBody, DWORD nBody);
 	void		LimitContentLength(DWORD nLimit);
 	void		SetNotify(HWND hWnd, UINT nMsg, WPARAM wParam = 0);
-	int			GetStatusCode() const;
+	int32_t			GetStatusCode() const;
 	bool		GetStatusSuccess() const;
 	CString		GetStatusString() const;
 	CString		GetHeader(LPCTSTR pszName) const;
@@ -42,7 +42,7 @@ protected:
 	CString		m_sURL;
 	CString		m_sRequestHeaders;
 	DWORD		m_nLimit;
-	int			m_nStatusCode;
+	int32_t			m_nStatusCode;
 	CString		m_sStatusString;
 //	CBuffer*	m_pPost;
 	CBuffer*	m_pResponse;

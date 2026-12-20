@@ -101,7 +101,7 @@ CG2Packet* CDatagramIn::ToG2Packet()
 {
 	if ( m_nCount != 1 )
 	{
-		for ( int nPart = 1 ; nPart < m_nCount ; nPart++ )
+		for ( int32_t nPart = 1 ; nPart < m_nCount ; nPart++ )
 		{
 			m_pBuffer[0]->AddBuffer( m_pBuffer[ nPart ] );
 		}

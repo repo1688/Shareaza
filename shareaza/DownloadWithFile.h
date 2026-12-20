@@ -52,7 +52,7 @@ public:
 	CString				GetPath(DWORD nIndex) const;
 	CString				GetName(DWORD nIndex) const;
 	QWORD				GetCompleted(DWORD nIndex) const;
-	int					SelectFile(CRazaSingleLock* pLock) const;
+	int32_t					SelectFile(CRazaSingleLock* pLock) const;
 	DWORD				GetFileError() const;
 	const CString&		GetFileErrorString() const;
 	void				SetFileError(DWORD nFileError, LPCTSTR szFileError);
@@ -77,7 +77,7 @@ protected:
 	BOOL				FlushFile();
 	BOOL				ReadFile(QWORD nOffset, LPVOID pData, QWORD nLength, QWORD* pnRead = NULL);
 	BOOL				WriteFile(QWORD nOffset, LPCVOID pData, QWORD nLength, QWORD* pnWritten = NULL);
-	void				SerializeFile(CArchive& ar, int nVersion);
+	void				SerializeFile(CArchive& ar, int32_t nVersion);
 	// File was hashed and verified in the Library
 	virtual BOOL		OnVerify(const CLibraryFile* pFile, TRISTATE bVerified);
 
@@ -85,5 +85,5 @@ protected:
 //	BOOL				AppendMetadata();
 //	BOOL				AppendMetadataID3v1(HANDLE hFile, CXMLElement* pXML);
 
-	virtual void	Serialize(CArchive& ar, int nVersion);
+	virtual void	Serialize(CArchive& ar, int32_t nVersion);
 };

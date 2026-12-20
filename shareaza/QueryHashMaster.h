@@ -18,7 +18,7 @@ public:
 // Attributes
 protected:
 	CListCompat< CQueryHashGroup* > m_pGroups;
-	int			m_nPerGroup;
+	int32_t			m_nPerGroup;
 	BOOL		m_bValid;
 
 // Operations

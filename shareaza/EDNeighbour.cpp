@@ -464,7 +464,7 @@ BOOL CEDNeighbour::OnServerIdent(CEDPacket* pPacket)
 		default:
 			CString str;
 			str.Format( _T("Unrecognised Server Ident packet opcode 0x%x:0x%x from %s"),
-				int( pTag.m_nKey ), int( pTag.m_nType ), LPCTSTR( m_sAddress ) );
+				int32_t( pTag.m_nKey ), int32_t( pTag.m_nType ), LPCTSTR( m_sAddress ) );
 			pPacket->Debug( str );
 #endif // _DEBUG
 		}

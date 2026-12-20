@@ -413,7 +413,7 @@ void CSchema::LoadDescriptorIcons(const CXMLElement* pElement)
 
 		if ( pIcon->IsNamed( _T("icon") ) )
 		{
-			int nSlash = m_sIcon.ReverseFind( '\\' );
+			int32_t nSlash = m_sIcon.ReverseFind( '\\' );
 			if ( nSlash >= 0 ) m_sIcon = m_sIcon.Left( nSlash + 1 );
 			m_sIcon += pIcon->GetAttributeValue( _T("path") );
 		}
@@ -646,7 +646,7 @@ BOOL CSchema::Validate(CXMLElement* pXML, BOOL bFix) const
 		}
 		else if ( pMember->m_bYear )
 		{
-			int nYear = 0;
+			int32_t nYear = 0;
 			if ( _stscanf( str, L"%i", &nYear ) != 1 || nYear < 1000 || nYear > 9999 )
 			{
 				if ( !bFix ) return FALSE;
@@ -745,9 +745,9 @@ void CSchema::ResolveTokens(CString& str, CXMLElement* pXML) const
 {
 	for ( ;; )
 	{
-		int nOpen = str.Find( '{' );
+		int32_t nOpen = str.Find( '{' );
 		if ( nOpen < 0 ) break;
-		int nClose = str.Find( '}' );
+		int32_t nClose = str.Find( '}' );
 		if ( nClose <= nOpen ) break;
 		
 		CString strMember = str.Mid( nOpen + 1, nClose - nOpen - 1 );

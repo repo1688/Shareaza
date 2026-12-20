@@ -14,7 +14,7 @@ class CManagedSearch : public CComObject
 {
 
 public:
-	CManagedSearch(CQuerySearch* pSearch = NULL, int nPriority = 0);
+	CManagedSearch(CQuerySearch* pSearch = NULL, int32_t nPriority = 0);
 
 	// Phase 3: CMap<DWORD,DWORD,DWORD,DWORD> → std::unordered_map<DWORD,DWORD>
 	// MFC CMap 四参数模板 (K, KRef, V, VRef) 简化为 STL 两参数
@@ -47,12 +47,12 @@ public:
 		InterlockedExchange( (LONG*)&m_bActive, bActive );
 	}
 
-	inline void SetPriority(int nPriority)
+	inline void SetPriority(int32_t nPriority)
 	{
 		InterlockedExchange( (LONG*)&m_nPriority, nPriority );
 	}
 
-	inline int GetPriority()
+	inline int32_t GetPriority()
 	{
 		return m_nPriority;
 	}
@@ -66,7 +66,7 @@ public:
 	void	Serialize(CArchive& ar);
 	void	Start();
 	void	Stop();
-	BOOL	Execute(int nPriorityClass);		// Run search of specified priority class
+	BOOL	Execute(int32_t nPriorityClass);		// Run search of specified priority class
 	void	OnHostAcknowledge(DWORD nAddress);
 	BOOL	IsLastSearch();						// Check GUID of latest text search on ED2K and DC++ networks
 	void	CreateGUID();
@@ -86,7 +86,7 @@ public:
 protected:
 	virtual ~CManagedSearch();
 
-	int				m_nPriority;
+	int32_t				m_nPriority;
 	BOOL			m_bActive;
 	DWORD			m_tLastG1;					// Time a G1 multicast search was sent
 	DWORD			m_tLastG2;					// Time a G2 hub was last searched

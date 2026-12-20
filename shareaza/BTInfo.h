@@ -54,7 +54,7 @@ public:
 		CString			m_sBestPath;		// Best existing file on disk for this file (cached)
 
 		CBTFile(const CBTInfo* pInfo, const CBTFile* pFile = NULL);
-		void Serialize(CArchive& ar, int nVersion);
+		void Serialize(CArchive& ar, int32_t nVersion);
 
 		friend class CBTInfo;
 	};
@@ -79,7 +79,7 @@ public:
 		INT			m_nTier;
 		INT			m_nType;
 
-		void Serialize(CArchive& ar, int nVersion);
+		void Serialize(CArchive& ar, int32_t nVersion);
 
 		friend class CBTInfo;
 	};
@@ -99,13 +99,13 @@ public:
 	DWORD		m_tCreationDate;
 	CString		m_sCreatedBy;
 	BOOL		m_bPrivate;
-	int			m_nStartDownloads;		// When do we start downloads for this torrent
+	int32_t			m_nStartDownloads;		// When do we start downloads for this torrent
 
 private:
 	// Phase 3: CArray<CBTTracker> → std::vector（bt tracker 列表，102 处 API 调用）
 	std::vector< CBTTracker > m_oTrackers;
-	int			m_nTrackerIndex;		// The tracker we are currently using
-	int			m_nTrackerMode;			// The current tracker situation
+	int32_t			m_nTrackerIndex;		// The tracker we are currently using
+	int32_t			m_nTrackerMode;			// The current tracker situation
 	bool		m_bEncodingError;		// Torrent has encoding errors
 	CSHA		m_pTestSHA1;
 	DWORD		m_nTestByte;
@@ -121,7 +121,7 @@ public:
 	void		Serialize(CArchive& ar);
 
 	BOOL		LoadInfoPiece(BYTE *pPiece, DWORD nPieceSize, DWORD nInfoSize, DWORD nInfoPiece);
-	int			NextInfoPiece() const;
+	int32_t			NextInfoPiece() const;
 	DWORD		GetInfoPiece(DWORD nPiece, BYTE **pInfoPiece) const;
 	DWORD		GetInfoSize() const;
 	BOOL		CheckInfoData();
@@ -134,16 +134,16 @@ public:
 	void		AddToTest(LPCVOID pInput, DWORD nLength);
 	BOOL		FinishBlockTest(DWORD nBlock);
 
-	int			AddTracker(const CBTTracker& oTracker);
+	int32_t			AddTracker(const CBTTracker& oTracker);
 	void		RemoveAllTrackers();
 	void		SetTrackerAccess(DWORD tNow);
 	void		SetTrackerSucceeded(DWORD tNow);
 	void		SetTrackerRetry(DWORD tTime);
 	void		SetTrackerNext(DWORD tTime = 0);
 	DWORD		GetTrackerFailures() const;
-	CString		GetTrackerAddress(int nTrackerIndex = -1) const;
-	TRISTATE	GetTrackerStatus(int nTrackerIndex = -1) const;
-	int			GetTrackerTier(int nTrackerIndex = -1) const;
+	CString		GetTrackerAddress(int32_t nTrackerIndex = -1) const;
+	TRISTATE	GetTrackerStatus(int32_t nTrackerIndex = -1) const;
+	int32_t			GetTrackerTier(int32_t nTrackerIndex = -1) const;
 	DWORD		GetTrackerNextTry() const;
 	void		OnTrackerFailure();
 
@@ -180,7 +180,7 @@ public:
 		return ( m_nTrackerMode != tNull ) && ! m_oTrackers.empty();
 	}
 
-	inline int GetTrackerIndex() const
+	inline int32_t GetTrackerIndex() const
 	{
 		return m_nTrackerIndex;
 	}
@@ -189,16 +189,16 @@ public:
 
 	void SetNode(const CString& sNode);
 
-	inline int GetTrackerMode() const
+	inline int32_t GetTrackerMode() const
 	{
 		return m_nTrackerMode;
 	}
 
-	void SetTrackerMode(int nTrackerMode);
+	void SetTrackerMode(int32_t nTrackerMode);
 
-	inline int GetTrackerCount() const
+	inline int32_t GetTrackerCount() const
 	{
-		return (int)m_oTrackers.size();
+		return (int32_t)m_oTrackers.size();
 	}
 
 	// Returns hex-encoded SHA1 string of all tracker URLs for "lt_tex" extension

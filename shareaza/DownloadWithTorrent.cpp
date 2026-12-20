@@ -41,7 +41,7 @@ CDownloadWithTorrent::CDownloadWithTorrent() :
 ,	m_tTorrentSourcesDHT	( 0 )
 {
 	// Generate random Key value
-	for ( int nChar = 1 ; nChar < 6 ; nChar++ )
+	for ( int32_t nChar = 1 ; nChar < 6 ; nChar++ )
 	{
 		m_sKey += GenerateCharacter();
 	}
@@ -88,7 +88,7 @@ TCHAR CDownloadWithTorrent::GenerateCharacter() const
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTorrent serialize
 
-void CDownloadWithTorrent::Serialize(CArchive& ar, int nVersion)
+void CDownloadWithTorrent::Serialize(CArchive& ar, int32_t nVersion)
 {
 	CDownloadWithFile::Serialize( ar, nVersion );
 
@@ -546,7 +546,7 @@ BOOL CDownloadWithTorrent::GenerateTorrentDownloadID()
 	m_pPeerID[ 7 ] = '-';
 
 	// Random characters for the rest of the Client ID
-	for ( int nByte = 8 ; nByte < 20 ; nByte++ )
+	for ( int32_t nByte = 8 ; nByte < 20 ; nByte++ )
 	{
 		m_pPeerID[ nByte ] = GetRandomNum( 0ui8, _UI8_MAX );
 	}
@@ -767,13 +767,13 @@ CBTPacket* CDownloadWithTorrent::CreateBitfieldPacket()
 		return NULL;
 
 	CBTPacket* pPacket = CBTPacket::New( BT_PACKET_BITFIELD );
-	int nCount = 0;
+	int32_t nCount = 0;
 
 	for ( QWORD nBlock = 0 ; nBlock < m_nTorrentBlock ; )
 	{
 		BYTE nByte = 0;
 
-		for ( int nBit = 7 ; nBit >= 0 && nBlock < m_nTorrentBlock ; nBit--, nBlock++ )
+		for ( int32_t nBit = 7 ; nBit >= 0 && nBlock < m_nTorrentBlock ; nBit--, nBlock++ )
 		{
 			if ( m_pTorrentBlock[ nBlock ] == TRI_TRUE )
 			{
@@ -821,7 +821,7 @@ void CDownloadWithTorrent::CloseTorrentUploads()
 void CDownloadWithTorrent::ChokeTorrent(DWORD tNow)
 {
 	BOOL bChooseRandom = TRUE;
-	int nTotalRandom = 0;
+	int32_t nTotalRandom = 0;
 	CListCompat< void* > pSelected;
 
 	if ( ! tNow ) tNow = GetTickCount();
@@ -873,7 +873,7 @@ void CDownloadWithTorrent::ChokeTorrent(DWORD tNow)
 			if ( pTransfer->m_nProtocol != PROTOCOL_BT ) continue;
 			if ( pTransfer->m_bInterested == FALSE ) continue;
 
-			int nWeight = ( pTransfer->m_nRandomUnchoke == 0 ) ? 3 : 1;
+			int32_t nWeight = ( pTransfer->m_nRandomUnchoke == 0 ) ? 3 : 1;
 
 			if ( nTotalRandom < nWeight )
 			{

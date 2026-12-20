@@ -26,14 +26,14 @@ public:
 	BOOL		m_bHidden;
 	BOOL		m_bBoolean;
 
-	int			m_nMinOccurs;
-	int			m_nMaxOccurs;
-	int			m_nMaxLength;
+	int32_t			m_nMinOccurs;
+	int32_t			m_nMaxOccurs;
+	int32_t			m_nMaxLength;
 
 	BOOL		m_bPrompt;
 	Format		m_nFormat;
-	int			m_nColumnWidth;
-	int			m_nColumnAlign;
+	int32_t			m_nColumnWidth;
+	int32_t			m_nColumnAlign;
 
 	CString		m_sLinkURI;
 	CString		m_sLinkName;

@@ -123,7 +123,7 @@ public:
 		// Phase 3: InitHashTable → reserve（unordered_map 支持）
 		m_oTypes.reserve( _countof( pszTypes ) );
 
-		for ( int i = 0; i < _countof( pszTypes ); ++i )
+		for ( int32_t i = 0; i < _countof( pszTypes ); ++i )
 		{
 			m_oTypes[ MAKEDWORD( MAKEWORD( pszTypes[ i ].nType, pszTypes[ i ].nProtocol ), MAKEWORD( pszTypes[ i ].bUDP, pszTypes[ i ].bServer ) ) ] = pszTypes[ i ].pszName;
 		}
@@ -990,7 +990,7 @@ void CEDPacket::Debug(LPCTSTR pszReason) const
 	if ( m_nType == ED2K_C2C_COMPRESSEDPART ) return;
 
 	CString strOutput;
-	strOutput.Format( L"[ED2K] %s Proto: 0x%x Type: %s", pszReason, int( m_nEdProtocol ), (LPCTSTR)GetType() );
+	strOutput.Format( L"[ED2K] %s Proto: 0x%x Type: %s", pszReason, int32_t( m_nEdProtocol ), (LPCTSTR)GetType() );
 	CPacket::Debug( strOutput );
 }
 
@@ -1199,7 +1199,7 @@ void CEDTag::Write(CEDPacket* pPacket, BOOL bUnicode, BOOL bSmallTags)
 
 	pPacket->WriteByte( m_nType );
 
-	if ( int nKeyLen = m_sKey.GetLength() )
+	if ( int32_t nKeyLen = m_sKey.GetLength() )
 	{
 		pPacket->WriteEDString( m_sKey, bUnicode );
 	}
@@ -1213,7 +1213,7 @@ void CEDTag::Write(CEDPacket* pPacket, BOOL bUnicode, BOOL bSmallTags)
 	{
 		if ( bSmallTags )// If we're supporting small tags
 		{
-			int nLength;
+			int32_t nLength;
 			if ( bUnicode )
 				nLength = pPacket->GetStringLenUTF8( m_sValue );
 			else

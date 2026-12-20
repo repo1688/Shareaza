@@ -261,7 +261,7 @@ CGGEPItem::~CGGEPItem()
 //////////////////////////////////////////////////////////////////////
 // CGGEPItem reading and writing
 
-void CGGEPItem::Read(LPVOID pData, int nLength)
+void CGGEPItem::Read(LPVOID pData, int32_t nLength)
 {
 	if ( m_nPosition + (DWORD)nLength > m_nLength )
 		nLength = m_nLength;
@@ -276,7 +276,7 @@ BYTE CGGEPItem::ReadByte()
 	return nByte;
 }
 
-void CGGEPItem::Write(LPCVOID pData, int nLength)
+void CGGEPItem::Write(LPCVOID pData, int32_t nLength)
 {
 	BYTE* pNew = new BYTE[ m_nLength + (DWORD)nLength ];
 
@@ -323,7 +323,7 @@ void CGGEPItem::WriteUTF8(const CString& strText)
 
 void CGGEPItem::WriteVary(QWORD nValue)
 {
-	int nLength;
+	int32_t nLength;
 	if      ( nValue & 0xff00000000000000ui64 )
 		nLength = 8;
 	else if ( nValue & 0x00ff000000000000ui64 )

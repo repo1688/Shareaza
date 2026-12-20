@@ -143,7 +143,7 @@ BOOL CDatagramOut::GetPacket(DWORD tNow, BYTE** ppPacket, DWORD* pnPacket, BOOL 
 	if ( ! m_pLocked )
 		return FALSE;
 
-    int nPart = 0;
+    int32_t nPart = 0;
 	for ( ; nPart < m_nCount ; nPart++ )
 	{
 		if ( m_pLocked[ nPart ] < 0xFFFFFFFF )

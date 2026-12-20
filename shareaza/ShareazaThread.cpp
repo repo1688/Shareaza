@@ -57,14 +57,14 @@ UINT CRazaThread::ThreadEntry(LPVOID pParam)
 	CRazaThread* pThread = static_cast< CRazaThread* >( pParam );
 
 	// 复刻 MFC m_bAutoDelete=TRUE：过程返回后自删除（析构内 Remove 注册表条目并关闭句柄）
-	int ret = pThread->Run();
+	int32_t ret = pThread->Run();
 	delete pThread;
 	return (UINT)ret;
 }
 
-HANDLE CRazaThread::CreateThread(LPCSTR pszName, int nPriority, DWORD dwCreateFlags, UINT nStackSize, LPSECURITY_ATTRIBUTES lpSecurityAttrs, DWORD* pnThreadID)
+HANDLE CRazaThread::CreateThread(LPCSTR pszName, int32_t nPriority, DWORD dwCreateFlags, UINT nStackSize, LPSECURITY_ATTRIBUTES lpSecurityAttrs, DWORD* pnThreadID)
 {
-	unsigned nThreadId = 0;
+	uint32_t nThreadId = 0;
 
 	m_hThread = (HANDLE)_beginthreadex( lpSecurityAttrs, nStackSize, ThreadEntry, this,
 		dwCreateFlags | CREATE_SUSPENDED, &nThreadId );
@@ -97,12 +97,12 @@ HANDLE CRazaThread::CreateThread(LPCSTR pszName, int nPriority, DWORD dwCreateFl
 	return NULL;
 }
 
-int CRazaThread::Run()
+int32_t CRazaThread::Run()
 {
 	// 彻底去 COM 后不再自动初始化每个工作线程的 COM STA（tiers 1/2 UPnP、
 	// Shell PropertyStore、ShellLink 等 COM 调用点均已移除/降级）
 
-	int ret = ( *m_pfnThreadProcExt )( m_pThreadParams );
+	int32_t ret = ( *m_pfnThreadProcExt )( m_pThreadParams );
 
 	if ( m_pnOwnerThreadID )
 	{
@@ -160,7 +160,7 @@ bool CRazaThread::IsThreadAlive(DWORD nThreadID)
 	return ( itTM != m_ThreadMap.end() );
 }
 
-bool CRazaThread::SetThreadPriority(DWORD nThreadID, int nPriority)
+bool CRazaThread::SetThreadPriority(DWORD nThreadID, int32_t nPriority)
 {
 	if ( ! nThreadID )
 		return false;
@@ -206,7 +206,7 @@ void CRazaThread::DetachThread(DWORD nThreadID)
 		itTM->second.pThread->m_pnOwnerThreadID = NULL;
 }
 
-HANDLE CRazaThread::BeginThread(LPCSTR pszName, CRazaThreadProc pfnThreadProc, LPVOID pParam, int nPriority, UINT nStackSize, DWORD dwCreateFlags, LPSECURITY_ATTRIBUTES lpSecurityAttrs, DWORD* pnThreadID)
+HANDLE CRazaThread::BeginThread(LPCSTR pszName, CRazaThreadProc pfnThreadProc, LPVOID pParam, int32_t nPriority, UINT nStackSize, DWORD dwCreateFlags, LPSECURITY_ATTRIBUTES lpSecurityAttrs, DWORD* pnThreadID)
 {
 	if ( CRazaThread* pThread = new CRazaThread( pfnThreadProc, pParam ) )
 	{

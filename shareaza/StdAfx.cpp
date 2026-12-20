@@ -60,10 +60,10 @@ const WORD protocolPorts[] =
 	0
 };
 
-__int64 GetMicroCount()
+int64_t GetMicroCount()
 {
-	static __int64 Freq = 0;
-	static __int64 FirstCount = 0;
+	static int64_t Freq = 0;
+	static int64_t FirstCount = 0;
 	if ( Freq < 0 )
 	{
 		return GetTickCount() * 1000;
@@ -77,7 +77,7 @@ __int64 GetMicroCount()
 		}
 		QueryPerformanceCounter( (LARGE_INTEGER*)&FirstCount );
 	}
-	__int64 Count = 0;
+	int64_t Count = 0;
 	QueryPerformanceCounter( (LARGE_INTEGER*)&Count );
 	return ( 1000000 * ( Count - FirstCount ) ) / Freq;
 }
@@ -124,7 +124,7 @@ private:
 	{
 	}
 
-	static int __cdecl OutOfMemoryHandler(size_t /* nSize */) throw()
+	static int32_t __cdecl OutOfMemoryHandler(size_t /* nSize */) throw()
 	{
 		return 0;
 	}

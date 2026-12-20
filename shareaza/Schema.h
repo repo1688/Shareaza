@@ -46,9 +46,9 @@ public:
 	CString		m_sTileLine2;
 
 	CString		m_sIcon;
-	int			m_nIcon16;
-	int			m_nIcon32;
-	int			m_nIcon48;
+	int32_t			m_nIcon16;
+	int32_t			m_nIcon32;
+	int32_t			m_nIcon48;
 
 	POSITION		GetFilterIterator() const;
 	void			GetNextFilter(POSITION& pos, CString& sType, BOOL& bResult) const;

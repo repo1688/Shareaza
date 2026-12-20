@@ -196,7 +196,7 @@ BOOL CSecureRule::Match(const CQuerySearch* pQuery, const CString& strContent) c
 
 void CSecureRule::SetIPv6(const CString& strIPv6)
 {
-	int nSl = strIPv6.Find( _T("/") );
+	int32_t nSl = strIPv6.Find( _T("/") );
 	if ( nSl > 0 )
 	{
 		_stscanf( strIPv6.Mid( nSl + 1 ), _T("%d"), &m_nIPv6PrefixLen );
@@ -225,10 +225,10 @@ void CSecureRule::SetContentWords(const CString& strContent)
 	}
 
 	LPTSTR pszContent	= (LPTSTR)(LPCTSTR)strContent;
-	int nTotalLength	= 3;
+	int32_t nTotalLength	= 3;
 	CListCompat< CString > pWords;
 
-	int nStart = 0, nPos = 0;
+	int32_t nStart = 0, nPos = 0;
 	for ( ; *pszContent ; nPos++, pszContent++ )
 	{
 		if ( *pszContent == ' ' || *pszContent == '\t' )
@@ -296,13 +296,13 @@ CString CSecureRule::GetContentWords() const
 //////////////////////////////////////////////////////////////////////
 // CSecureRule serialize
 
-void CSecureRule::Serialize(CArchive& ar, int nVersion)
+void CSecureRule::Serialize(CArchive& ar, int32_t nVersion)
 {
 	CString strTemp;
 
 	if ( ar.IsStoring() )
 	{
-		ar << (int)m_nType;
+		ar << (int32_t)m_nType;
 		ar << m_nAction;
 		ar << m_sComment;
 
@@ -331,7 +331,7 @@ void CSecureRule::Serialize(CArchive& ar, int nVersion)
 	}
 	else
 	{
-		int nType;
+		int32_t nType;
 		ar >> nType;
 		ar >> m_nAction;
 
@@ -517,7 +517,7 @@ BOOL CSecureRule::FromXML(CXMLElement* pXML)
 
 	if ( strType.CompareNoCase( _T("address") ) == 0 )
 	{
-		int x[4];
+		int32_t x[4];
 
 		m_nType = srAddress;
 
@@ -611,7 +611,7 @@ CString CSecureRule::ToGnucleusString() const
 	{
 		BYTE nFrom[4], nTo[4];
 
-		for ( int nByte = 0 ; nByte < 4 ; ++nByte )
+		for ( int32_t nByte = 0 ; nByte < 4 ; ++nByte )
 		{
 			nFrom[ nByte ]	= m_nIP[ nByte ] & m_nMask[ nByte ];
 			nTo[ nByte ]	= m_nIP[ nByte ] | ( ~m_nMask[ nByte ] );
@@ -631,7 +631,7 @@ CString CSecureRule::ToGnucleusString() const
 
 BOOL CSecureRule::FromGnucleusString(CString& str)
 {
-	int nPos, x[4];
+	int32_t nPos, x[4];
 
 	nPos = str.Find( ':' );
 	if ( nPos < 1 ) return FALSE;
@@ -654,7 +654,7 @@ BOOL CSecureRule::FromGnucleusString(CString& str)
 		if ( _stscanf( strAddress, _T("%d.%d.%d.%d"), &x[0], &x[1], &x[2], &x[3] ) != 4 )
 			return FALSE;
 
-		for ( int nByte = 0 ; nByte < 4 ; nByte++ )
+		for ( int32_t nByte = 0 ; nByte < 4 ; nByte++ )
 		{
 			BYTE nTop = (BYTE)x[ nByte ], nBase = (BYTE)x[ nByte ];
 
@@ -683,13 +683,13 @@ void  CSecureRule::MaskFix()
 	{ //IPv4
 		DWORD nNetwork = 0 , nOldMask  = 0 , nNewMask = 0;
 
-		for ( int nByte = 0 ; nByte < 4 ; nByte++ )		// convert the byte arrays to dwords
+		for ( int32_t nByte = 0 ; nByte < 4 ; nByte++ )		// convert the byte arrays to dwords
 		{
 			BYTE nMaskByte = 0;
 			BYTE nNetByte = 0;
 			nNetByte = m_nIP[ nByte ];
 			nMaskByte = m_nMask[ nByte ];
-			for ( int nBits = 0 ; nBits < 8 ; nBits++ )
+			for ( int32_t nBits = 0 ; nBits < 8 ; nBits++ )
 			{
 				nNetwork <<= 1;
 				if ( nNetByte & 0x80 )
@@ -709,7 +709,7 @@ void  CSecureRule::MaskFix()
 
 		DWORD nTempMask = nOldMask;
 
-		for ( int nBits = 0 ; nBits < 32 ; nBits++ )	// get upper contiguous bits from subnet mask
+		for ( int32_t nBits = 0 ; nBits < 32 ; nBits++ )	// get upper contiguous bits from subnet mask
 		{
 			if ( nTempMask & 0x80000000 )					// check the high bit
 			{
@@ -731,10 +731,10 @@ void  CSecureRule::MaskFix()
 
 		nNetwork &= nNewMask;		// do the & now so we don't have to each time there's a match
 
-		for ( int nByte = 0 ; nByte < 4 ; nByte++ )		// convert the dwords back to byte arrays
+		for ( int32_t nByte = 0 ; nByte < 4 ; nByte++ )		// convert the dwords back to byte arrays
 		{
 			BYTE nNetByte = 0;
-			for ( int nBits = 0 ; nBits < 8 ; nBits++ )
+			for ( int32_t nBits = 0 ; nBits < 8 ; nBits++ )
 			{
 				nNetByte <<= 1;
 				if ( nNetwork & 0x80000000 )
@@ -767,13 +767,13 @@ void  CSecureRule::MaskFix()
 				nIndex++;
 			}
 
-			for (int i = nIndex; i < 16; i++)
+			for (int32_t i = nIndex; i < 16; i++)
 				m_nIPv6.u.Byte[i] = 0;
 		}
 	}
 }
 
-void CSecureRule::ToList(CLiveList* pLiveList, int nCount, DWORD tNow) const
+void CSecureRule::ToList(CLiveList* pLiveList, int32_t nCount, DWORD tNow) const
 {
 	CLiveItem* pItem = pLiveList->Add( (LPVOID)this );
 

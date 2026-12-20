@@ -688,7 +688,7 @@ BOOL CEDClient::OnPacket(CEDPacket* pPacket)
 //////////////////////////////////////////////////////////////////////
 // CEDClient get comments
 
-BOOL CEDClient::SendCommentsPacket(int nRating, LPCTSTR pszComments)
+BOOL CEDClient::SendCommentsPacket(int32_t nRating, LPCTSTR pszComments)
 {
 	// If we have not sent comments yet, and this client supports comments
 	if ( ( ! m_bCommentSent ) && ( m_bEmComments > 0 ) && ( m_bEmule ) )
@@ -867,7 +867,7 @@ BOOL CEDClient::OnHello(CEDPacket* pPacket)
 			{
 				m_bEmule = TRUE;
 				m_nSoftwareVersion = pTag.m_nValue & 0x00FFFFFF;
-				m_nEmCompatible = (int)( pTag.m_nValue >> 24 );
+				m_nEmCompatible = (int32_t)( pTag.m_nValue >> 24 );
 			}
 			break;
 		case ED2K_CT_MOREFEATUREVERSIONS:
@@ -909,7 +909,7 @@ BOOL CEDClient::OnHello(CEDPacket* pPacket)
 #ifdef _DEBUG
 				CString str;
 				str.Format( _T("Unrecognised Hello packet opcode 0x%x:0x%x from %s."),
-					int( pTag.m_nKey ), int( pTag.m_nType ), (LPCTSTR)m_sAddress );
+					int32_t( pTag.m_nKey ), int32_t( pTag.m_nType ), (LPCTSTR)m_sAddress );
 				pPacket->Debug( str );
 #endif // _DEBUG
 			}
@@ -1068,7 +1068,7 @@ BOOL CEDClient::OnEmuleInfo(CEDPacket* pPacket)
 		default:
 			CString str;
 			str.Format( _T("Unrecognised packet opcode 0x%x:0x%x from %s."),
-				int( pTag.m_nKey ), int( pTag.m_nType ), (LPCTSTR)m_sAddress );
+				int32_t( pTag.m_nKey ), int32_t( pTag.m_nType ), (LPCTSTR)m_sAddress );
 			pPacket->Debug( str );
 #endif // _DEBUG
 		}
@@ -1287,7 +1287,7 @@ void CEDClient::DetermineUserAgent()
 
 BOOL CEDClient::OnFileRequest(CEDPacket* pPacket)
 {
-	int nRating;
+	int32_t nRating;
 	CString strComments;
 
 	if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount )
@@ -1474,7 +1474,7 @@ BOOL CEDClient::OnHashsetRequest(CEDPacket* pPacket)
 	{
 		CEDPacket* pReply = CEDPacket::New( ED2K_C2C_HASHSETANSWER );
 		pReply->Write( oHash );
-		int nBlocks = pHashset->GetBlockCount();
+		int32_t nBlocks = pHashset->GetBlockCount();
 		if ( nBlocks <= 1 ) nBlocks = 0;
 		pReply->WriteShortLE( (WORD)nBlocks );
 		// ToDo: make this nicer
@@ -1774,7 +1774,7 @@ BOOL CEDClient::OnSourceRequest(CEDPacket* pPacket)
 	pPacket->Read( oHash );
 
 	CEDPacket* pReply = CEDPacket::New( ED2K_C2C_ANSWERSOURCES, ED2K_PROTOCOL_EMULE );
-	int nCount = 0;
+	int32_t nCount = 0;
 
 	if ( CDownload* pDownload = Downloads.FindByED2K( oHash, TRUE ))
 	{
@@ -1962,7 +1962,7 @@ BOOL CEDClient::OnUdpReaskAck(CEDPacket* pPacket)
 	if ( pPacket->GetRemaining() < 2 ) return FALSE;
 	if ( m_pDownloadTransfer == NULL ) return FALSE;
 
-	int nRank = pPacket->ReadShortLE();
+	int32_t nRank = pPacket->ReadShortLE();
 	m_pDownloadTransfer->SetQueueRank( nRank );
 
 	return TRUE;

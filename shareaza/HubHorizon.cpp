@@ -134,9 +134,9 @@ CHubHorizonHub* CHubHorizonPool::Find(IN_ADDR* pAddress)
 //////////////////////////////////////////////////////////////////////
 // CHubHorizonPool add hubs to packet
 
-int CHubHorizonPool::AddHorizonHubs(CG2Packet* pPacket)
+int32_t CHubHorizonPool::AddHorizonHubs(CG2Packet* pPacket)
 {
-	int nCount = 0;
+	int32_t nCount = 0;
 
 	for ( CHubHorizonHub* pHub = m_pActive ; pHub ; pHub = pHub->m_pNext )
 	{

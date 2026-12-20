@@ -74,9 +74,9 @@ void CCrawlSession::SendCrawl(SOCKADDR_IN* pHost)
 //////////////////////////////////////////////////////////////////////
 // CCrawlSession counts
 
-int CCrawlSession::GetHubCount()
+int32_t CCrawlSession::GetHubCount()
 {
-	int nCount = 0;
+	int32_t nCount = 0;
 
 	for ( auto it = m_pNodes.begin() ; it != m_pNodes.end() ; ++it )
 	{
@@ -87,9 +87,9 @@ int CCrawlSession::GetHubCount()
 	return nCount;
 }
 
-int CCrawlSession::GetLeafCount()
+int32_t CCrawlSession::GetLeafCount()
 {
-	int nCount = 0;
+	int32_t nCount = 0;
 
 	for ( auto it = m_pNodes.begin() ; it != m_pNodes.end() ; ++it )
 	{
@@ -235,13 +235,13 @@ void CCrawlNode::OnCrawl(CCrawlSession* pSession, CG2Packet* pPacket)
 //////////////////////////////////////////////////////////////////////
 // CCrawlNode process a crawl reply node
 
-void CCrawlNode::OnNode(CCrawlSession* pSession, CG2Packet* pPacket, DWORD /*nPacket*/, int nType)
+void CCrawlNode::OnNode(CCrawlSession* pSession, CG2Packet* pPacket, DWORD /*nPacket*/, int32_t nType)
 {
 	SOCKADDR_IN pHost = { 0 };
 	pHost.sin_family = PF_INET + 1;
 
 	BOOL bHub = FALSE;
-	int nLeafs = 0;
+	int32_t nLeafs = 0;
 
 	CString strNick;
 	float nLatitude = 0;
@@ -263,7 +263,7 @@ void CCrawlNode::OnNode(CCrawlSession* pSession, CG2Packet* pPacket, DWORD /*nPa
 		else if ( nInnerType == G2_PACKET_HUB_STATUS && nLength >= 2 )
 		{
 			bHub = TRUE;
-			nLeafs = (int)pPacket->ReadShortBE();
+			nLeafs = (int32_t)pPacket->ReadShortBE();
 		}
 		else if ( nInnerType == G2_PACKET_NAME )
 		{

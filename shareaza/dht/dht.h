@@ -1,6 +1,6 @@
 typedef void
-dht_callback(void *closure, int event,
-             const unsigned char *info_hash,
+dht_callback(void *closure, int32_t event,
+             const uint8_t *info_hash,
              const void *data, size_t data_len);
 
 #define DHT_EVENT_NONE 0
@@ -15,28 +15,28 @@ dht_callback(void *closure, int event,
 
 extern FILE *dht_debug;
 
-int dht_init(int s, int s6, const unsigned char *id, const unsigned char *v);
-int dht_insert_node(const unsigned char *id, struct sockaddr *sa, int salen);
-int dht_ping_node(struct sockaddr *sa, int salen);
-int dht_periodic(const unsigned char *buf, size_t buflen,
-                 const struct sockaddr *from, int fromlen,
+int32_t dht_init(int32_t s, int32_t s6, const uint8_t *id, const uint8_t *v);
+int32_t dht_insert_node(const uint8_t *id, struct sockaddr *sa, int32_t salen);
+int32_t dht_ping_node(struct sockaddr *sa, int32_t salen);
+int32_t dht_periodic(const uint8_t *buf, size_t buflen,
+                 const struct sockaddr *from, int32_t fromlen,
                  time_t *tosleep, dht_callback *callback, void *closure);
-int dht_search(const unsigned char *id, int port, bool seed, bool noseed, int af,
+int32_t dht_search(const uint8_t *id, int32_t port, bool seed, bool noseed, int32_t af,
                dht_callback *callback, void *closure);
-int dht_nodes(int af,
-              int *good_return, int *dubious_return, int *cached_return,
-              int *incoming_return);
+int32_t dht_nodes(int32_t af,
+              int32_t *good_return, int32_t *dubious_return, int32_t *cached_return,
+              int32_t *incoming_return);
 //void dht_dump_tables(FILE *f);
-int dht_get_nodes(struct sockaddr_in *sin, unsigned char* id, int *num,
-                  struct sockaddr_in6 *sin6, unsigned char* id6, int *num6);
-int dht_uninit(void);
+int32_t dht_get_nodes(struct sockaddr_in *sin, uint8_t* id, int32_t *num,
+                  struct sockaddr_in6 *sin6, uint8_t* id6, int32_t *num6);
+int32_t dht_uninit(void);
 
 /* This must be provided by the user. */
-int dht_blacklisted(const struct sockaddr *sa, int salen);
-void dht_hash(void *hash_return, int hash_size,
-              const void *v1, int len1,
-              const void *v2, int len2,
-              const void *v3, int len3);
-int dht_random_bytes(void *buf, size_t size);
-int dht_sendto(int s, const void *buf, int len, int flags,
-               const struct sockaddr *to, int tolen);
+int32_t dht_blacklisted(const struct sockaddr *sa, int32_t salen);
+void dht_hash(void *hash_return, int32_t hash_size,
+              const void *v1, int32_t len1,
+              const void *v2, int32_t len2,
+              const void *v3, int32_t len3);
+int32_t dht_random_bytes(void *buf, size_t size);
+int32_t dht_sendto(int32_t s, const void *buf, int32_t len, int32_t flags,
+               const struct sockaddr *to, int32_t tolen);

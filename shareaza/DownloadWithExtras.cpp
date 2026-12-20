@@ -23,7 +23,7 @@ CDownloadWithExtras::~CDownloadWithExtras()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithExtras review file management
 
-BOOL CDownloadWithExtras::AddReview(IN_ADDR* pIP, int nClientID, int nRating, LPCTSTR pszUserName, LPCTSTR pszComment)
+BOOL CDownloadWithExtras::AddReview(IN_ADDR* pIP, int32_t nClientID, int32_t nRating, LPCTSTR pszUserName, LPCTSTR pszComment)
 {
 	// If we have too may reviews, then exit
 	if ( m_nReviewCount > Settings.Downloads.MaxReviews )
@@ -190,7 +190,7 @@ CDownloadReview* CDownloadWithExtras::FindReview(LPCTSTR pszUserName) const
 }
 
 // Find a review given a rating/name/comment
-CDownloadReview* CDownloadWithExtras::FindReview(int nRating, LPCTSTR pszName, LPCTSTR pszComment) const
+CDownloadReview* CDownloadWithExtras::FindReview(int32_t nRating, LPCTSTR pszName, LPCTSTR pszComment) const
 {
 	CDownloadReview *pReview = m_pReviewFirst;
 	CString strName, strComment;
@@ -210,9 +210,9 @@ CDownloadReview* CDownloadWithExtras::FindReview(int nRating, LPCTSTR pszName, L
 }
 
 // Get the average rating of all reviews
-int CDownloadWithExtras::GetReviewAverage() const
+int32_t CDownloadWithExtras::GetReviewAverage() const
 {
-	int nAverageRating = 0, nCount = 0;
+	int32_t nAverageRating = 0, nCount = 0;
 
 	CDownloadReview *pNext = NULL, *pReview = m_pReviewFirst;
 
@@ -249,7 +249,7 @@ BOOL CDownloadWithExtras::IsMonitorVisible() const
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithExtras serialize
 
-void CDownloadWithExtras::Serialize(CArchive& ar, int nVersion)
+void CDownloadWithExtras::Serialize(CArchive& ar, int32_t nVersion)
 {
 	CDownloadWithSearch::Serialize( ar, nVersion );
 
@@ -303,7 +303,7 @@ CDownloadReview::CDownloadReview()
 	m_nFileRating	= 0;
 }
 
-CDownloadReview::CDownloadReview(in_addr *pIP, int nUserPicture, int nRating, LPCTSTR pszUserName, LPCTSTR pszComment)
+CDownloadReview::CDownloadReview(in_addr *pIP, int32_t nUserPicture, int32_t nRating, LPCTSTR pszUserName, LPCTSTR pszComment)
 {
 	m_pNext			= NULL;
 	m_pPrev			= NULL;
@@ -335,7 +335,7 @@ CDownloadReview::~CDownloadReview()
 //////////////////////////////////////////////////////////////////////
 // CDownloadReview serialize
 
-void CDownloadReview::Serialize(CArchive& ar, int /*nVersion*/)
+void CDownloadReview::Serialize(CArchive& ar, int32_t /*nVersion*/)
 {
 	if ( ar.IsStoring() )
 	{

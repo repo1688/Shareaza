@@ -31,7 +31,7 @@
 #include "GProfile.h"
 #include "ShareazaURL.h"
 
-CListCompat<int> CRemote::m_pCookies;
+CListCompat<int32_t> CRemote::m_pCookies;
 
 static BOOL IsDownloadExpandable(CDownload* pDownload)
 {
@@ -155,7 +155,7 @@ BOOL CRemote::OnHeadersComplete()
 		CString strLength;
 		Prepare();
 		Output( _T("commonFooter") );
-		int nBytes = WideCharToMultiByte( CP_UTF8, 0, m_sResponse, m_sResponse.GetLength(), NULL, 0, NULL, NULL );
+		int32_t nBytes = WideCharToMultiByte( CP_UTF8, 0, m_sResponse, m_sResponse.GetLength(), NULL, 0, NULL, NULL );
 		strLength.Format( _T("Content-Length: %i\r\n"), nBytes );
 		Write( _P("HTTP/1.1 200 OK\r\n") );
 		Write( _P("Content-Type: text/html; charset=UTF-8\r\n") );
@@ -195,7 +195,7 @@ BOOL CRemote::OnHeadersComplete()
 
 CString CRemote::GetKey(LPCTSTR pszName)
 {
-	int nStart = 0;
+	int32_t nStart = 0;
 	CString strPair = m_sHandshake.Tokenize( _T("&?"), nStart );
 	
 	while ( ! strPair.IsEmpty() )
@@ -226,7 +226,7 @@ BOOL CRemote::CheckCookie()
 		{
 			if ( LPCTSTR szPos = _tcsistr( m_pHeaderValue[ nHeader ], _T("shareazaremote=") ) )
 			{
-				int nCookie = 0;
+				int32_t nCookie = 0;
 				_stscanf( szPos + 15, _T("%i"), &nCookie );
 				if ( m_pCookies.Find( nCookie ) != NULL ) return FALSE;
 			}
@@ -247,7 +247,7 @@ BOOL CRemote::RemoveCookie()
 		{
 			if ( LPCTSTR szPos = _tcsistr( m_pHeaderValue[ nHeader ], _T("shareazaremote=") ) )
 			{
-				int nCookie = 0;
+				int32_t nCookie = 0;
 				_stscanf( szPos + 15, _T("%i"), &nCookie );
 				POSITION pos = m_pCookies.Find( nCookie );
 				if ( pos != NULL ) 
@@ -304,7 +304,7 @@ void CRemote::Output(LPCTSTR pszName)
 	strValue = Settings.General.Path + _T("\\Remote\\") + pszName + _T(".htm");
 	if ( ! hFile.Open( strValue, CFile::modeRead ) ) return;
 	
-	int nBytes		= (int)hFile.GetLength();
+	int32_t nBytes		= (int32_t)hFile.GetLength();
 	CAutoVectorPtr< BYTE > pBytes ( new BYTE[ nBytes ] );
 	hFile.Read( pBytes, nBytes );
 	hFile.Close();
@@ -321,7 +321,7 @@ void CRemote::Output(LPCTSTR pszName)
 	
 	for ( BOOL bDisplay = TRUE ; ; )
 	{
-		int nStart = strBody.Find( _T("<%") );
+		int32_t nStart = strBody.Find( _T("<%") );
 		
 		if ( nStart < 0 )
 		{
@@ -334,7 +334,7 @@ void CRemote::Output(LPCTSTR pszName)
 			strBody = strBody.Mid( nStart + 2 );
 		}
 		
-		int nEnd = strBody.Find( _T("%>") );
+		int32_t nEnd = strBody.Find( _T("%>") );
 		if ( nEnd < 0 ) break;
 		
 		CString strKey = strBody.Left( nEnd );
@@ -460,7 +460,7 @@ void CRemote::PageLogin()
 		 Settings.Remote.Username.GetLength() > 0 &&
 		 Settings.Remote.Password.GetLength() > 0 )
 	{
-		__int32 nCookie = GetRandomNum( 0i32, _I32_MAX );
+		int32_t nCookie = GetRandomNum( 0i32, _I32_MAX );
 		m_pCookies.push_back( nCookie );
 		m_sHeader.Format( _T("Set-Cookie: ShareazaRemote=%i; path=/remote\r\n"), nCookie );
 		m_sRedirect.Format( _T("/remote/home?%i"), GetRandomNum( 0i32, _I32_MAX ) );
@@ -522,7 +522,7 @@ void CRemote::PageSearch()
 	Output( _T("searchFooter") );
 }
 
-void CRemote::PageSearchHeaderColumn(int nColumnID, LPCTSTR pszCaption, LPCTSTR pszAlign)
+void CRemote::PageSearchHeaderColumn(int32_t nColumnID, LPCTSTR pszCaption, LPCTSTR pszAlign)
 {
 	CString str;
 	str.Format( _T("%i"), nColumnID );
@@ -533,7 +533,7 @@ void CRemote::PageSearchHeaderColumn(int nColumnID, LPCTSTR pszCaption, LPCTSTR 
 	Prepare( _T("column_") );
 }
 
-void CRemote::PageSearchRowColumn(int nColumnID, CMatchFile* pFile, LPCTSTR pszValue, LPCTSTR pszAlign)
+void CRemote::PageSearchRowColumn(int32_t nColumnID, CMatchFile* pFile, LPCTSTR pszValue, LPCTSTR pszAlign)
 {
 	CString str;
 	str.Format( _T("%i"), nColumnID );
@@ -686,7 +686,7 @@ void CRemote::PageDownloads()
 		Add( _T("download_filename"), pDownload->GetDisplayName() );
 		Add( _T("download_size"), ( pDownload->m_nSize == SIZE_UNKNOWN ) ?
 			LoadString( IDS_STATUS_UNKNOWN ) : Settings.SmartVolume( pDownload->m_nSize ) );
-		int nProgress = int( pDownload->GetProgress() );
+		int32_t nProgress = int32_t( pDownload->GetProgress() );
 		str.Format( _T("%i"), nProgress );
 		Add( _T("download_percent"), str );
 		str.Format( _T("%i"), 100 - nProgress );
@@ -863,7 +863,7 @@ void CRemote::PageNetwork()
 	Output( _T("networkFooter") );
 }
 
-void CRemote::PageNetworkNetwork(int nID, bool* pbConnect, LPCTSTR pszName)
+void CRemote::PageNetworkNetwork(int32_t nID, bool* pbConnect, LPCTSTR pszName)
 {
 	CString str;
 	

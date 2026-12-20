@@ -54,7 +54,7 @@ DWORD CDownloadWithTiger::GetValidationCookie() const
 	return m_nVerifyCookie;
 }
 
-DWORD CDownloadWithTiger::GetVerifyLength(PROTOCOLID nProtocol, int nHash) const
+DWORD CDownloadWithTiger::GetVerifyLength(PROTOCOLID nProtocol, int32_t nHash) const
 {
 	CQuickLock oLock( m_pTigerSection );
 
@@ -83,7 +83,7 @@ DWORD CDownloadWithTiger::GetVerifyLength(PROTOCOLID nProtocol, int nHash) const
 	return 0;
 }
 
-BOOL CDownloadWithTiger::GetNextVerifyRange(QWORD& nOffset, QWORD& nLength, BOOL& bSuccess, int nHash) const
+BOOL CDownloadWithTiger::GetNextVerifyRange(QWORD& nOffset, QWORD& nLength, BOOL& bSuccess, int32_t nHash) const
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 	CQuickLock oLock( m_pTigerSection );
@@ -584,7 +584,7 @@ void CDownloadWithTiger::RunValidation()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTiger validation setup
 
-BOOL CDownloadWithTiger::FindNewValidationBlock(int nHash)
+BOOL CDownloadWithTiger::FindNewValidationBlock(int32_t nHash)
 {
 	DWORD nBlockCount;
 	QWORD nBlockSize;
@@ -737,7 +737,7 @@ void CDownloadWithTiger::ContinueValidation()
 
 	auto_array< BYTE > pChunk( new BYTE[ 256 * 1024ull ] );
 
-	for ( int nRound = IsComplete() ? 10 : 2 ; nRound > 0 && m_nVerifyLength > 0 ; nRound-- )
+	for ( int32_t nRound = IsComplete() ? 10 : 2 ; nRound > 0 && m_nVerifyLength > 0 ; nRound-- )
 	{
 		QWORD nChunk = min( m_nVerifyLength, 256 * 1024ull );
 
@@ -933,7 +933,7 @@ Fragments::List CDownloadWithTiger::GetHashableFragmentList() const
 		return oList;
 
 	// Select hash with smallest parts
-	int nHash = HASH_NULL;
+	int32_t nHash = HASH_NULL;
 	DWORD nSmallest = 0xffffffff;
 	if ( IsTorrentSet() )
 	{
@@ -1375,7 +1375,7 @@ void CDownloadWithTiger::ClearVerification()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTiger serialize
 
-void CDownloadWithTiger::Serialize(CArchive& ar, int nVersion)
+void CDownloadWithTiger::Serialize(CArchive& ar, int32_t nVersion)
 {
 	CQuickLock oLock( m_pTigerSection );
 

@@ -21,7 +21,7 @@ protected:
 	CString				m_sResponse;
 	CBuffer				m_pResponse;
 	CStringIMap			m_pKeys;
-	static CListCompat<int>	m_pCookies;
+	static CListCompat<int32_t>	m_pCookies;
 
 // Operations
 public:
@@ -54,7 +54,7 @@ protected:
 
 // Utilities
 protected:
-	void	PageSearchHeaderColumn(int nColumnID, LPCTSTR pszCaption, LPCTSTR pszAlign);
-	void	PageSearchRowColumn(int nColumnID, CMatchFile* pFile, LPCTSTR pszValue, LPCTSTR pszAlign = _T("center"));
-	void	PageNetworkNetwork(int nID, bool* pbConnect, LPCTSTR pszName);
+	void	PageSearchHeaderColumn(int32_t nColumnID, LPCTSTR pszCaption, LPCTSTR pszAlign);
+	void	PageSearchRowColumn(int32_t nColumnID, CMatchFile* pFile, LPCTSTR pszValue, LPCTSTR pszAlign = _T("center"));
+	void	PageNetworkNetwork(int32_t nID, bool* pbConnect, LPCTSTR pszName);
 };

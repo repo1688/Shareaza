@@ -407,7 +407,7 @@ CString CDownload::GetDateAdded() const
 CString CDownload::GetDownloadStatus() const
 {
 	CString strText;
-	int nSources = GetEffectiveSourceCount();
+	int32_t nSources = GetEffectiveSourceCount();
 
 	if ( IsCompleted() )
 	{
@@ -467,15 +467,15 @@ CString CDownload::GetDownloadStatus() const
 	return strText;
 }
 
-int CDownload::GetClientStatus() const
+int32_t CDownload::GetClientStatus() const
 {
-	return IsCompleted() ? -1 : (int)GetEffectiveSourceCount();
+	return IsCompleted() ? -1 : (int32_t)GetEffectiveSourceCount();
 }
 
 CString CDownload::GetDownloadSources() const
 {
-	int nTotalSources = GetSourceCount();
-	int nSources = GetEffectiveSourceCount();
+	int32_t nTotalSources = GetSourceCount();
+	int32_t nSources = GetEffectiveSourceCount();
 
 	CString strText;
 	if ( IsCompleted() )
@@ -1017,7 +1017,7 @@ BOOL CDownload::OnVerify(const CLibraryFile* pFile, TRISTATE bVerified)
 //////////////////////////////////////////////////////////////////////
 // CDownload serialize
 
-void CDownload::Serialize(CArchive& ar, int nVersion /* DOWNLOAD_SER_VERSION */)
+void CDownload::Serialize(CArchive& ar, int32_t nVersion /* DOWNLOAD_SER_VERSION */)
 {
 	assert( ! m_bComplete || m_bSeeding );
 
@@ -1090,7 +1090,7 @@ void CDownload::Serialize(CArchive& ar, int nVersion /* DOWNLOAD_SER_VERSION */)
 	}
 }
 
-void CDownload::SerializeOld(CArchive& ar, int nVersion /* DOWNLOAD_SER_VERSION */)
+void CDownload::SerializeOld(CArchive& ar, int32_t nVersion /* DOWNLOAD_SER_VERSION */)
 {
 	assert( ar.IsLoading() );
 
@@ -1139,7 +1139,7 @@ void CDownload::ForceComplete()
 	OnDownloaded();
 }
 
-BOOL CDownload::Launch(int nIndex, CRazaSingleLock* pLock, BOOL bForceOriginal)
+BOOL CDownload::Launch(int32_t nIndex, CRazaSingleLock* pLock, BOOL bForceOriginal)
 {
 	UNREFERENCED_PARAMETER( nIndex );
 	UNREFERENCED_PARAMETER( pLock );
@@ -1149,7 +1149,7 @@ BOOL CDownload::Launch(int nIndex, CRazaSingleLock* pLock, BOOL bForceOriginal)
 	return FALSE;
 }
 
-BOOL CDownload::Enqueue(int nIndex, CRazaSingleLock* pLock)
+BOOL CDownload::Enqueue(int32_t nIndex, CRazaSingleLock* pLock)
 {
 	UNREFERENCED_PARAMETER( nIndex );
 	UNREFERENCED_PARAMETER( pLock );

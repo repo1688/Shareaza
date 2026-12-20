@@ -27,14 +27,14 @@ public:
 	BOOL			m_bMustPush;
 	DWORD			m_tPushed;
 	BOOL			m_bConnect;
-	int				m_nHits;
+	int32_t				m_nHits;
 	CString			m_sServer;
 
 	enum { hbsNull, hbsConnecting, hbsRequesting, hbsHeaders, hbsContent };
 
 // Operations
 public:
-	void		Serialize(CArchive& ar, int nVersion /* BROWSER_SER_VERSION */);
+	void		Serialize(CArchive& ar, int32_t nVersion /* BROWSER_SER_VERSION */);
 	BOOL		Browse();
 	void		Stop(BOOL bCompleted = FALSE);
 	BOOL		IsBrowsing() const;

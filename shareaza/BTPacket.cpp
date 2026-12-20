@@ -36,7 +36,7 @@ extern "C"
 
 	// Callback functions:
 
-	int dht_blacklisted(const struct sockaddr *sa, int salen)
+	int32_t dht_blacklisted(const struct sockaddr *sa, int32_t salen)
 	{
 		if ( salen != sizeof( SOCKADDR_IN ) )
 		{
@@ -54,7 +54,7 @@ extern "C"
 			Security.IsDenied( &pHost->sin_addr ) ) ? 1 : 0;
 	}
 
-	void dht_hash(void *hash_return, int hash_size, const void *v1, int len1, const void *v2, int len2, const void *v3, int len3)
+	void dht_hash(void *hash_return, int32_t hash_size, const void *v1, int32_t len1, const void *v2, int32_t len2, const void *v3, int32_t len3)
 	{
 		CMD5 md5;
 		md5.Add( v1, len1);
@@ -62,18 +62,18 @@ extern "C"
 		md5.Add( v3, len3);
 		md5.Finish();
 		CMD5::Digest pDataMD5;
-		md5.GetHash( (unsigned char*)&pDataMD5[ 0 ] );
+		md5.GetHash( (uint8_t*)&pDataMD5[ 0 ] );
 		if ( hash_size > 16 )
 			memset( (char*)hash_return + 16, 0, hash_size - 16 );
 		memcpy( hash_return, &pDataMD5[ 0 ], ( hash_size > 16 ) ? 16 : hash_size );
 	}
 
-	int dht_random_bytes(void *buf, size_t size)
+	int32_t dht_random_bytes(void *buf, size_t size)
 	{
 		return CryptGenRandom( theApp.m_hCryptProv, (DWORD)size, (BYTE*)buf ) ? 0 : -1;
 	}
 
-	int dht_sendto(int /*s*/, const void *buf, int len, int /*flags*/, const struct sockaddr *to, int tolen)
+	int32_t dht_sendto(int32_t /*s*/, const void *buf, int32_t len, int32_t /*flags*/, const struct sockaddr *to, int32_t tolen)
 	{
 		if ( tolen != sizeof( SOCKADDR_IN ) )
 		{
@@ -115,7 +115,7 @@ void CDHT::Connect()
 	{
 		CQuickLock oLock( HostCache.BitTorrent.m_pSection );
 
-		int nCount = 0;
+		int32_t nCount = 0;
 		for ( CHostCacheRIterator i = HostCache.BitTorrent.RBegin() ; i != HostCache.BitTorrent.REnd(); ++i )
 		{
 			CHostCacheHostPtr pCache = (*i);
@@ -144,7 +144,7 @@ void CDHT::Connect()
 
 				SOCKADDR_IN sa;
 				if ( Network.Resolve( pCache->Address(), pCache->m_nPort, &sa ) ){
-					unsigned char tid[4];
+					uint8_t tid[4];
 					make_tid(tid, "fn", 0);
 					send_find_node( (sockaddr*)&sa, sizeof( SOCKADDR_IN ), tid, 4, &oID[ 0 ], 3, 0 );
 				}
@@ -160,14 +160,14 @@ void CDHT::Disconnect()
 
 	if ( m_bConnected )
 	{
-		int nCount = 100, nZero = 0;
+		int32_t nCount = 100, nZero = 0;
 		CAutoVectorPtr< SOCKADDR_IN > pHosts( new SOCKADDR_IN[ nCount ] );
-		CAutoVectorPtr< unsigned char > pIDs( new unsigned char[ nCount * Hashes::BtGuid::byteCount ] );
+		CAutoVectorPtr< uint8_t > pIDs( new uint8_t[ nCount * Hashes::BtGuid::byteCount ] );
 		if ( dht_get_nodes( pHosts, pIDs, &nCount, NULL, NULL, &nZero ) >= 0 )
 		{
 			CQuickLock oLock( HostCache.BitTorrent.m_pSection );
 
-			for ( int i = 0; i < nCount; ++i )
+			for ( int32_t i = 0; i < nCount; ++i )
 			{
 				if ( CHostCacheHostPtr pCache = HostCache.BitTorrent.Add( &pHosts[ i ].sin_addr, pHosts[ i].sin_port ) )
 				{
@@ -272,7 +272,7 @@ void CDHT::OnRun()
 		}
 	}
 
-	int nNodes = dht_nodes( AF_INET, NULL, NULL, NULL, NULL );
+	int32_t nNodes = dht_nodes( AF_INET, NULL, NULL, NULL, NULL );
 	if ( nNodes == 0 )
 	{
 		// Need a node
@@ -331,7 +331,7 @@ void CDHT::OnPacket(const SOCKADDR_IN6* pHost, CBTPacket* pPacket)
 	dht_periodic( pBufffer.m_pBuffer, pBufffer.m_nLength - 1, (sockaddr*)pHost, sizeof( SOCKADDR_IN6 ), &tosleep, &CDHT::OnEvent, NULL );
 }
 
-void CDHT::OnEvent(void* /*closure*/, int evt, const unsigned char* info_hash, const void* data, size_t data_len)
+void CDHT::OnEvent(void* /*closure*/, int32_t evt, const uint8_t* info_hash, const void* data, size_t data_len)
 {
 	switch ( evt )
 	{

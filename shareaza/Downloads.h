@@ -46,7 +46,7 @@ private:
 	CListCompat< CDownload* >	m_pList;
 	// Phase 3: CMap<ULONG,ULONG,DWORD,DWORD> → std::unordered_map
 	std::unordered_map< ULONG, DWORD > m_pHostLimits;
-	int				m_nRunCookie;
+	int32_t				m_nRunCookie;
 	DWORD			m_tBandwidthLastCalc;		// The last time the bandwidth was calculated
 	DWORD			m_nLimitGeneric;
 	DWORD			m_nLimitDonkey;
@@ -65,13 +65,13 @@ public:
 	void		Clear(bool bClosing = false);
 	void		CloseTransfers();
 
-	int			GetSeedCount() const;
+	int32_t			GetSeedCount() const;
 	INT_PTR		GetCount(BOOL bActiveOnly = FALSE) const;
 	DWORD		GetTryingCount(bool bTorrentsOnly = false, DWORD nLimit = 0) const;
 	DWORD		GetConnectingTransferCount(DWORD nLimit = 0) const;
 	BOOL		Check(CDownloadSource* pSource) const;
-	bool		CheckActive(CDownload* pDownload, int nScope) const;
-	BOOL		Move(CDownload* pDownload, int nDelta);
+	bool		CheckActive(CDownload* pDownload, int32_t nScope) const;
+	BOOL		Move(CDownload* pDownload, int32_t nDelta);
 	BOOL		Reorder(CDownload* pDownload, CDownload* pBefore);
 	QWORD		GetAmountDownloadedFrom(IN_ADDR* pAddress);
 
@@ -100,7 +100,7 @@ public:
 	// pszTarget == 0 - delete file; pszTarget == 1 - release file.
 	void		OnRename(LPCTSTR pszSource, LPCTSTR pszTarget);
 	void		SetPerHostLimit(IN_ADDR* pAddress, DWORD nLimit);
-	BOOL		IsSpaceAvailable(QWORD nVolume, int nPath = dlPathNull);
+	BOOL		IsSpaceAvailable(QWORD nVolume, int32_t nPath = dlPathNull);
 
 	void		UpdateAllows();
 	bool		AllowMoreDownloads() const;
@@ -114,7 +114,7 @@ public:
 	CDownload*	GetPrevious(POSITION& pos) const;
 	BOOL		Check(CDownload* pDownload) const;
 private:
-	int			GetActiveTorrentCount() const;
+	int32_t			GetActiveTorrentCount() const;
 //	DWORD		GetTransferCount() const;
 	BOOL		Swap(CDownload* p1, CDownload* p2);
 	DWORD		GetBandwidth() const;

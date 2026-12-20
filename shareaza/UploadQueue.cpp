@@ -208,7 +208,7 @@ BOOL CUploadQueue::Dequeue(CUploadTransfer* pUpload)
 //////////////////////////////////////////////////////////////////////
 // CUploadQueue position lookup (and optional start)
 
-int CUploadQueue::GetPosition(CUploadTransfer* pUpload, BOOL bStart)
+int32_t CUploadQueue::GetPosition(CUploadTransfer* pUpload, BOOL bStart)
 {
 	assert( pUpload != NULL );
 	assert( pUpload->m_pQueue == this );
@@ -439,7 +439,7 @@ void CUploadQueue::RescaleBandwidth()
 //////////////////////////////////////////////////////////////////////
 // CUploadQueue serialize
 
-void CUploadQueue::Serialize(CArchive& ar, int nVersion)
+void CUploadQueue::Serialize(CArchive& ar, int32_t nVersion)
 {
 	if ( ar.IsStoring() )
 	{

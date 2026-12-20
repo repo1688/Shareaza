@@ -98,7 +98,7 @@ std::string CDCClient::GenerateLock() const
 	return cLock;
 }
 
-int CDCClient::GenerateNumber() const
+int32_t CDCClient::GenerateNumber() const
 {
 	return GetRandomNum( 0u, 0x7FFFu );
 }

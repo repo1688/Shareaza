@@ -51,7 +51,7 @@ private:
 	CBuffer*			m_pInput;			// Data from the remote computer, will be compressed if the remote computer is sending compressed data
 	CCriticalSectionPtr	m_pOutputSection;
 	CBuffer*			m_pOutput;			// Data to send to the remote computer, will be compressed if we are sending the remote computer compressed data
-	int			m_nQueuedRun;				// The queued run state of 0, 1, or 2 (do)
+	int32_t			m_nQueuedRun;				// The queued run state of 0, 1, or 2 (do)
 	UINT		m_nDelayCloseReason;		// Reason for DelayClose()
 
 	CConnection(const CConnection&);
@@ -93,7 +93,7 @@ public:
 	{
 		if ( m_pHost.sin_addr.s_addr == INADDR_ANY || m_pHost.sin_addr.s_addr == INADDR_NONE )
 		{
-			int i = 0;
+			int32_t i = 0;
 
 			for (; i < 8 && m_pHostIPv6.sin6_addr.u.Word[i] == 0 ; i++ );
 

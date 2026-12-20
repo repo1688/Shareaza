@@ -549,7 +549,7 @@ BOOL CBTClient::OnHandshake2()
 //////////////////////////////////////////////////////////////////////
 // CBTClient online handler
 
-int charint( BYTE ch )
+int32_t charint( BYTE ch )
 {
 	if ( '0' <= ch && ch <= '9' )
 		return ch - '0';
@@ -560,12 +560,12 @@ int charint( BYTE ch )
 	return 0;
 }
 
-int strint( LPCBYTE pch, int span )
+int32_t strint( LPCBYTE pch, int32_t span )
 {
 	char tmp[ 64 ];
 	memcpy( tmp, pch, span );
 	tmp[ span ] = '\0';
-	return (int)strtol( tmp, NULL, 0 );
+	return (int32_t)strtol( tmp, NULL, 0 );
 }
 
 LPCTSTR getMnemonicEnd( BYTE ch )
@@ -606,7 +606,7 @@ CString CBTClient::GetAzureusStyleUserAgent(const BYTE* pVendor, size_t nVendor)
 {
 	struct azureusStyleEntry
 	{
-		int style;
+		int32_t style;
 		BYTE signature[ 2 ];
 		LPCTSTR client;
 	};
@@ -775,7 +775,7 @@ void CBTClient::DetermineUserAgent( const Hashes::BtGuid& oGUID )
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	int nNickStart = 0, nNickEnd = 13;
+	int32_t nNickStart = 0, nNickEnd = 13;
 	CString sNick, sUserAgent;
 
 	BOOL bClientExtended = isExtendedBtGuid( oGUID );
@@ -921,7 +921,7 @@ void CBTClient::DetermineUserAgent( const Hashes::BtGuid& oGUID )
 	}
 
 	if ( nNickStart > 0 )
-		for ( int i = nNickStart; i <= nNickEnd; i++ )	// Extract nick from oGUID
+		for ( int32_t i = nNickStart; i <= nNickEnd; i++ )	// Extract nick from oGUID
 		{
 			if ( oGUID[i] == NULL ) break;
 
@@ -1370,7 +1370,7 @@ BOOL CBTClient::OnExtendedHandshake(CBTPacket* pPacket)
 			m_nUtMetadataID = (BYTE)pUtMetadata->GetInt();
 			if ( m_nUtMetadataID && ! m_pDownload->m_pTorrent.m_pBlockBTH ) // Send first info request
 			{
-				int nNextPiece = m_pDownload->m_pTorrent.NextInfoPiece();
+				int32_t nNextPiece = m_pDownload->m_pTorrent.NextInfoPiece();
 				if ( nNextPiece >= 0 )
 					SendInfoRequest( nNextPiece );
 			}
@@ -1487,7 +1487,7 @@ BOOL CBTClient::OnMetadataRequest(CBTPacket* pPacket)
 					}
 					else
 					{
-						int nNextPiece = m_pDownload->m_pTorrent.NextInfoPiece();
+						int32_t nNextPiece = m_pDownload->m_pTorrent.NextInfoPiece();
 						assert( nNextPiece > nPiece );
 						if ( nNextPiece >= 0 && m_nUtMetadataID )
 							SendInfoRequest( nNextPiece );
@@ -1653,7 +1653,7 @@ BOOL CBTClient::OnUtPex(CBTPacket* pPacket)
 				WORD nPort = htons( pSource->m_nPort );
 				BYTE* pPointer = (BYTE*)pPeersAddIPv6->m_pValue;
 
-				for ( int nPeer = (int)pPeersAddIPv6->m_nValue / 18 ; nPeer > 0 ; nPeer --, pPointer += 18 )
+				for ( int32_t nPeer = (int32_t)pPeersAddIPv6->m_nValue / 18 ; nPeer > 0 ; nPeer --, pPointer += 18 )
 				{
 					if ( memcmp( &pSource->m_pAddressIPv6, pPointer, 16 ) == 0
 						 && memcmp( &nPort, (pPointer + 16), 2 ) == 0 )
@@ -1672,7 +1672,7 @@ BOOL CBTClient::OnUtPex(CBTPacket* pPacket)
 				WORD nPort = htons( pSource->m_nPort );
 				BYTE* pPointer = (BYTE*)pPeersAdd->m_pValue;
 
-				for ( int nPeer = (int)pPeersAdd->m_nValue / 6 ; nPeer > 0 ; nPeer --, pPointer += 6 )
+				for ( int32_t nPeer = (int32_t)pPeersAdd->m_nValue / 6 ; nPeer > 0 ; nPeer --, pPointer += 6 )
 				{
 					if ( memcmp( &pSource->m_pAddress, pPointer, 4 ) == 0
 						 && memcmp( &nPort, (pPointer + 4), 2 ) == 0 )
@@ -1692,7 +1692,7 @@ BOOL CBTClient::OnUtPex(CBTPacket* pPacket)
 				WORD nPort = htons( pSource->m_nPort );
 				const BYTE* pPointer = (const BYTE*)pPeersDropIPv6->m_pValue;
 
-				for ( int nPeer = (int)pPeersDropIPv6->m_nValue / 18 ; nPeer > 0 ; nPeer --, pPointer += 18 )
+				for ( int32_t nPeer = (int32_t)pPeersDropIPv6->m_nValue / 18 ; nPeer > 0 ; nPeer --, pPointer += 18 )
 				{
 					if ( memcmp( &pSource->m_pAddressIPv6, pPointer, 16 ) == 0
 						 && memcmp( &nPort, (pPointer + 16), 2 ) == 0 )
@@ -1712,7 +1712,7 @@ BOOL CBTClient::OnUtPex(CBTPacket* pPacket)
 				WORD nPort = htons( pSource->m_nPort );
 				const BYTE* pPointer = (const BYTE*)pPeersDrop->m_pValue;
 
-				for ( int nPeer = (int)pPeersDrop->m_nValue / 6 ; nPeer > 0 ; nPeer --, pPointer += 6 )
+				for ( int32_t nPeer = (int32_t)pPeersDrop->m_nValue / 6 ; nPeer > 0 ; nPeer --, pPointer += 6 )
 				{
 					if ( memcmp( &pSource->m_pAddress, pPointer, 4 ) == 0
 						 && memcmp( &nPort, (pPointer + 4), 2 ) == 0 )
@@ -1731,7 +1731,7 @@ BOOL CBTClient::OnUtPex(CBTPacket* pPacket)
 	{
 		const BYTE* pPointer = (const BYTE*)pPeersAdd->m_pValue;
 
-		for ( int nPeer = (int)pPeersAdd->m_nValue / 6 ; nPeer > 0; nPeer --, pPointer += 6 )
+		for ( int32_t nPeer = (int32_t)pPeersAdd->m_nValue / 6 ; nPeer > 0; nPeer --, pPointer += 6 )
 		{
 			const IN_ADDR* pAddress = (const IN_ADDR*)pPointer;
 			WORD nPort = *(const WORD*)( pPointer + 4 );
@@ -1743,7 +1743,7 @@ BOOL CBTClient::OnUtPex(CBTPacket* pPacket)
 	{
 		const BYTE* pPointer = (const BYTE*)pPeersAddIPv6->m_pValue;
 
-		for ( int nPeer = (int)pPeersAddIPv6->m_nValue / 18 ; nPeer > 0; nPeer --, pPointer += 18 )
+		for ( int32_t nPeer = (int32_t)pPeersAddIPv6->m_nValue / 18 ; nPeer > 0; nPeer --, pPointer += 18 )
 		{
 			const IN6_ADDR* pAddress = (const IN6_ADDR*)pPointer;
 			WORD nPort = *(const WORD*)( pPointer + 16 );
@@ -1764,7 +1764,7 @@ void CBTClient::SendLtTex()
 		// Don't send private tracker URLs
 		return;
 
-	int nCount = m_pDownload->m_pTorrent.GetTrackerCount();
+	int32_t nCount = m_pDownload->m_pTorrent.GetTrackerCount();
 	if ( nCount == 0 )
 		return;
 
@@ -1772,7 +1772,7 @@ void CBTClient::SendLtTex()
 	CBENode* pRoot = pResponse->m_pNode.get();
 
 	CBENode* pList = pRoot->Add( BT_DICT_ADDED )->Add();
-	for ( int i = 0; i < nCount; i++ )
+	for ( int32_t i = 0; i < nCount; i++ )
 	{
 		pList->Add()->SetString(
 			m_pDownload->m_pTorrent.GetTrackerAddress( i ) );
@@ -1787,8 +1787,8 @@ BOOL CBTClient::OnLtTex(CBTPacket* pPacket)
 
 	if ( CBENode* pTrackerList = pRoot->GetNode( BT_DICT_ADDED ) )
 	{
-		int nCount = pTrackerList->GetCount();
-		for ( int i = 0; i < nCount; ++i )
+		int32_t nCount = pTrackerList->GetCount();
+		for ( int32_t i = 0; i < nCount; ++i )
 		{
 			if ( CBENode* pTracker = pTrackerList->GetNode( i ) )
 			{

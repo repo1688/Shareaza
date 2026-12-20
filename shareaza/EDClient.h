@@ -83,7 +83,7 @@ public:
 	CString	GetSourceURL();
 	void	WritePartStatus(CEDPacket* pPacket, CDownload* pDownload);
 	BOOL	SeekNewDownload(CDownloadSource* pExcept = NULL);
-	BOOL	SendCommentsPacket(int nRating, LPCTSTR pszComments);
+	BOOL	SendCommentsPacket(int32_t nRating, LPCTSTR pszComments);
 
 protected:
 	virtual ~CEDClient();

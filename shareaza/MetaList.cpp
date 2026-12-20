@@ -211,7 +211,7 @@ void CMetaList::CreateLinks()
 		CMetaItem* pItem = GetNext( pos );
 		pItem->CreateLink();
 		
-		int nLink = pItem->m_sKey.Find( _T("Link") );
+		int32_t nLink = pItem->m_sKey.Find( _T("Link") );
 
 		if ( nLink > 0 )
 		{
@@ -235,7 +235,7 @@ void CMetaList::CreateLinks()
 //////////////////////////////////////////////////////////////////////
 // CMetaList clean (remove empty)
 
-void CMetaList::Clean(int nMaxLength)
+void CMetaList::Clean(int32_t nMaxLength)
 {
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
@@ -284,7 +284,7 @@ BOOL CMetaItem::Combine(const CXMLElement* pXML)
 	m_bValueDefined = TRUE;
 	// Phase 3: CMap::Lookup + SetAt → find + []
 	auto itV = m_pVote.find( strValue );
-	int nVote = ( itV != m_pVote.end() ) ? itV->second + 1 : 1;
+	int32_t nVote = ( itV != m_pVote.end() ) ? itV->second + 1 : 1;
 	m_pVote[ strValue ] = nVote;
 	
 	return TRUE;
@@ -297,7 +297,7 @@ void CMetaItem::Vote()
 {
 	if ( m_sValue != LoadString( IDS_MULTIPLE ) ) return;
 	
-	int nBest = 0;
+	int32_t nBest = 0;
 	
 	// Phase 3: CMap POSITION 遍历 → range-for
 	for ( auto& [strValue, nVote] : m_pVote )
@@ -315,7 +315,7 @@ void CMetaItem::Vote()
 //////////////////////////////////////////////////////////////////////
 // CMetaItem cleaning
 
-BOOL CMetaItem::Limit(int nMaxLength)
+BOOL CMetaItem::Limit(int32_t nMaxLength)
 {
 	if ( m_sValue.IsEmpty() )
 	{
@@ -340,7 +340,7 @@ BOOL CMetaItem::CreateLink()
 	{
 		m_bLink = TRUE;
 
-		int curPos = 0;
+		int32_t curPos = 0;
 		m_sLink = m_sValue.Tokenize( _T("|"), curPos );
 		if ( curPos != -1 )
 			m_sLinkName = m_sValue.Tokenize( _T("|"), curPos );

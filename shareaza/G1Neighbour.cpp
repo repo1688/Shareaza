@@ -417,7 +417,7 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 			if ( pPacket->Hop() ) // Calling Hop makes sure TTL is 2+ and then moves a count from TTL to hops
 			{
 				// Broadcast the packet to the computers we are connected to
-				int nCount = Neighbours.Broadcast( pPacket, this, TRUE );
+				int32_t nCount = Neighbours.Broadcast( pPacket, this, TRUE );
 				if ( nCount )
 				{
 					Statistics.Current.Gnutella1.Routed++; // Record we routed one more packet
@@ -629,7 +629,7 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 	DWORD nUptime = 0;
 	bool bUltrapeer = false;
 	bool bGDNA = false;
-	int nCachedHostsCount = -1;
+	int32_t nCachedHostsCount = -1;
 
 	if ( pPacket->m_nLength > 14 && m_bGGEP )
 	{
@@ -783,7 +783,7 @@ BOOL CG1Neighbour::OnBye(CG1Packet* pPacket)
 	}
 
 	// Loop the index nChar for each character in the text
-	for ( int nChar = 0 ; nChar < strReason.GetLength() ; nChar++ )
+	for ( int32_t nChar = 0 ; nChar < strReason.GetLength() ; nChar++ )
 	{
 		// If this character has a value less than 32, it's a special character, like tab
 		if ( strReason[nChar] < 32 )

@@ -268,7 +268,7 @@ CG2Packet* CGProfile::CreateAvatar() const
 	if ( ! pFile.Open( strPath, CFile::modeRead ) )
 		return NULL;
 
-	int nPos = strPath.ReverseFind( '\\' );
+	int32_t nPos = strPath.ReverseFind( '\\' );
 	if ( nPos >= 0 )
 		strPath = strPath.Mid( nPos + 1 );
 
@@ -291,7 +291,7 @@ CG2Packet* CGProfile::CreateAvatar() const
 //////////////////////////////////////////////////////////////////////
 // CGProfile serialize
 
-void CGProfile::Serialize(CArchive& ar, int /*nVersion*/ /* BROWSER_SER_VERSION */)
+void CGProfile::Serialize(CArchive& ar, int32_t /*nVersion*/ /* BROWSER_SER_VERSION */)
 {
 	BOOL bXMLPresent = FALSE;
 

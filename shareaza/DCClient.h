@@ -61,8 +61,8 @@ protected:
 	CStringList		m_oFeatures;			// Remote client supported features
 	TRISTATE		m_bDirection;			// Got $Direction command: TRI_TRUE - remote client want download, TRI_FALSE - upload.
 	BOOL			m_bNumberSent;			// My $Direction number sent
-	int				m_nNumber;				// My $Direction number (0...0x7fff)
-	int				m_nRemoteNumber;		// Remote client $Direction number (0...0x7fff), -1 - unknown.
+	int32_t				m_nNumber;				// My $Direction number (0...0x7fff)
+	int32_t				m_nRemoteNumber;		// Remote client $Direction number (0...0x7fff), -1 - unknown.
 	BOOL			m_bLogin;				// Got $Lock command
 	BOOL			m_bKey;					// Got $Key command
 
@@ -100,7 +100,7 @@ protected:
 	// Generating challenge for this client
 	std::string		GenerateLock() const;
 	// Generating direction number
-	int				GenerateNumber() const;
+	int32_t				GenerateNumber() const;
 	// First part of handshaking - Send $MyNick, $Lock
 	BOOL			Greetings();
 	// Can Shareaza start download?

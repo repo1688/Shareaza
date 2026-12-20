@@ -30,7 +30,7 @@ public:
 	void		Combine(const CXMLElement* pXML);
 	void		Vote();
 	void		CreateLinks();
-	void		Clean(int nMaxLength = 128);
+	void		Clean(int32_t nMaxLength = 128);
 	BOOL		IsMusicBrainz() const;
 
 // Inline Operations
@@ -71,7 +71,7 @@ public:
 	CString			m_sValue;
 	BOOL			m_bValueDefined;
 	// Phase 3: CMap<CString,...> → std::map<CString, int>（CString 有 operator<）
-	std::map< CString, int > m_pVote;
+	std::map< CString, int32_t > m_pVote;
 	BOOL			m_bLink;
 	CString			m_sLink;
 	CString			m_sLinkName;
@@ -80,7 +80,7 @@ public:
 public:
 	BOOL			Combine(const CXMLElement* pXML);
 	void			Vote();
-	BOOL			Limit(int nMaxLength);
+	BOOL			Limit(int32_t nMaxLength);
 	BOOL			CreateLink();
 	CString			GetMusicBrainzLink() const;
 

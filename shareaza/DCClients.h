@@ -18,7 +18,7 @@ public:
 	// Remove all clients
 	void		Clear();
 	// Get client count
-	int			GetCount() const;
+	int32_t			GetCount() const;
 	// Maintain not-connected (queued) clients
 	void		OnRun();
 	// Find client by GUID

@@ -197,22 +197,22 @@ BOOL CRelatedSearch::RunSearchForSeries()
 
 CString CRelatedSearch::Tokenise(LPCTSTR psz)
 {
-	int nChars = 0;
+	int32_t nChars = 0;
 	CString str, strTemp(psz);
 
 	// remove diacritics
-	int nSource = FoldString( MAP_COMPOSITE, psz, -1, NULL, 0 ); //_tcslen( psz );
+	int32_t nSource = FoldString( MAP_COMPOSITE, psz, -1, NULL, 0 ); //_tcslen( psz );
 	FoldString( MAP_COMPOSITE, psz, -1, strTemp.GetBuffer( nSource ), nSource );
 	strTemp.ReleaseBuffer( nSource );
 	psz = strTemp.GetBuffer( nSource );
 
-	int nLastPoint = strTemp.ReverseFind( '.' );
+	int32_t nLastPoint = strTemp.ReverseFind( '.' );
 	if ( nLastPoint > 0 )
 		nLastPoint = strTemp.GetLength() - nLastPoint - 1;
 
 	for ( ; *psz ; psz++ )
 	{
-		if ( *psz == '.' && int( _tcslen( psz ) ) == nLastPoint )
+		if ( *psz == '.' && int32_t( _tcslen( psz ) ) == nLastPoint )
 		{
 			break;
 		}

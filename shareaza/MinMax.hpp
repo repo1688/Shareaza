@@ -17,21 +17,21 @@ namespace min_max_detail
 {
 	//! \brief	Helper template to remove __w64 qualifier from a type
 	template<typename T> struct RemoveWarning64 { typedef T type; };
-	template<> struct RemoveWarning64< int >
+	template<> struct RemoveWarning64< int32_t >
 	{
-		typedef int type;
+		typedef int32_t type;
 	};
-	template<> struct RemoveWarning64< const int >
+	template<> struct RemoveWarning64< const int32_t >
 	{
-		typedef const int type;
+		typedef const int32_t type;
 	};
-	template<> struct RemoveWarning64< volatile int >
+	template<> struct RemoveWarning64< volatile int32_t >
 	{
-		typedef volatile int type;
+		typedef volatile int32_t type;
 	};
-	template<> struct RemoveWarning64< const volatile int >
+	template<> struct RemoveWarning64< const volatile int32_t >
 	{
-		typedef const volatile int type;
+		typedef const volatile int32_t type;
 	};
 	template<> struct RemoveWarning64< long >
 	{

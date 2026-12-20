@@ -64,7 +64,7 @@ public:
 protected:
 	QWORD	m_tSeconds;
 
-	static void Add(LPVOID pTarget, LPCVOID pSource, int nCount);
+	static void Add(LPVOID pTarget, LPCVOID pSource, int32_t nCount);
 };
 
 extern CStatistics Statistics;

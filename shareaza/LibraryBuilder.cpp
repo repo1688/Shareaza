@@ -324,7 +324,7 @@ DWORD CLibraryBuilder::GetNextFileToHash()
 			WIN32_FILE_ATTRIBUTE_DATA wfad;
 			if ( GetFileAttributesEx( sPath, GetFileExInfoStandard, &wfad ) )
 			{
-				int nSlash = sPath.ReverseFind( _T('\\') );
+				int32_t nSlash = sPath.ReverseFind( _T('\\') );
 				if ( CLibrary::IsBadFile( sPath.Mid( nSlash + 1 ), sPath.Left( nSlash ), wfad.dwFileAttributes ) )
 				{
 					// Remove bad file
@@ -408,7 +408,7 @@ bool CLibraryBuilder::GetBoostPriority() const
 
 void CLibraryBuilder::OnRun()
 {
-	int nAttempts = 0;
+	int32_t nAttempts = 0;
 
 	while ( IsThreadEnabled() )
 	{
@@ -609,7 +609,7 @@ bool CLibraryBuilder::HashFile(LPCTSTR szPath, HANDLE hFile)
 
 	// Get associated download (if any)
 	CRazaSingleLock oTransfersLock( &Transfers.m_pSection );
-	for ( int i = 0; ! oTransfersLock.Lock( 100 ); ++i )
+	for ( int32_t i = 0; ! oTransfersLock.Lock( 100 ); ++i )
 	{
 		if ( i > 10 || IsSkipped() )
 			return false;
@@ -619,7 +619,7 @@ bool CLibraryBuilder::HashFile(LPCTSTR szPath, HANDLE hFile)
 		oTransfersLock.Unlock();
 
 	CRazaSingleLock oLibraryLock( &Library.m_pSection );
-	for ( int i = 0; ! oLibraryLock.Lock( 100 ); ++i )
+	for ( int32_t i = 0; ! oLibraryLock.Lock( 100 ); ++i )
 	{
 		if ( i > 10 || IsSkipped() )
 			return false;
@@ -670,7 +670,7 @@ bool CLibraryBuilder::HashFile(LPCTSTR szPath, HANDLE hFile)
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilder metadata submission (threaded)
 
-int CLibraryBuilder::SubmitMetadata(DWORD nIndex, LPCTSTR pszSchemaURI, CXMLElement* pXMLElement)
+int32_t CLibraryBuilder::SubmitMetadata(DWORD nIndex, LPCTSTR pszSchemaURI, CXMLElement* pXMLElement)
 {
 	if ( ! pXMLElement )
 		return 0;
@@ -695,7 +695,7 @@ int CLibraryBuilder::SubmitMetadata(DWORD nIndex, LPCTSTR pszSchemaURI, CXMLElem
 	if ( ! bValid )
 		return 0;
 
-	int nAttributeCount = pXML->GetAttributeCount();
+	int32_t nAttributeCount = pXML->GetAttributeCount();
 
 	CQuickLock oLibraryLock( Library.m_pSection );
 	if ( CLibraryFile* pFile = Library.LookupFile( nIndex ) )

@@ -43,17 +43,17 @@ public:
 	BOOL			m_bBrowseHost;
 	CString			m_sNick;
 public:
-	int				m_nGroup;
+	int32_t				m_nGroup;
 	DWORD			m_nIndex;
 	BOOL			m_bSize;
 	DWORD			m_nPartial;
-	int				m_nUpSlots;
-	int				m_nUpQueue;
+	int32_t				m_nUpSlots;
+	int32_t				m_nUpQueue;
 	BOOL			m_bCollection;
 public:
 	CSchemaPtr		m_pSchema;
 	CXMLElement*	m_pXML;
-	int				m_nRating;
+	int32_t				m_nRating;
 	CString			m_sComments;
 public:
 	BOOL			m_bBogus;
@@ -69,20 +69,20 @@ protected:
 
 // Static Decode Operations
 public:
-	static CQueryHit*	FromG1Packet(CG1Packet* pPacket, int* pnHops = NULL);
-	static CQueryHit*	FromG2Packet(CG2Packet* pPacket, int* pnHops = NULL);
+	static CQueryHit*	FromG1Packet(CG1Packet* pPacket, int32_t* pnHops = NULL);
+	static CQueryHit*	FromG2Packet(CG2Packet* pPacket, int32_t* pnHops = NULL);
 	static CQueryHit*	FromEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServer, BOOL bUnicode, const Hashes::Guid& pSearchID = Hashes::Guid());
 	static CQueryHit*	FromDCPacket(CDCPacket* pPacket);
 protected:
-	static CXMLElement*	ReadXML(CG1Packet* pPacket, int nSize);
+	static CXMLElement*	ReadXML(CG1Packet* pPacket, int32_t nSize);
 
 // Operations
 public:
 	CQueryHit&	operator=(const CQueryHit& pOther);
 	void		Delete();
-	int			GetRating();
-	void		Serialize(CArchive& ar, int nVersion /* MATCHLIST_SER_VERSION */);
-	void		Ban(int nBanLength);	// Ban by host IP only
+	int32_t			GetRating();
+	void		Serialize(CArchive& ar, int32_t nVersion /* MATCHLIST_SER_VERSION */);
+	void		Ban(int32_t nBanLength);	// Ban by host IP only
 	void		Resolve();
 	void		ReadEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServer, BOOL bUnicode);
 protected:
@@ -116,7 +116,7 @@ public:
 	{
 		if ( m_pAddress.s_addr == 0 )
 		{
-			int i = 0;
+			int32_t i = 0;
 
 			for (; i < 8 && m_pAddressIPv6.u.Word[i] == 0 ; i++ );
 

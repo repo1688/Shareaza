@@ -36,7 +36,7 @@ protected:
 	BOOL			m_bStopTransfer;// Should this transfer stop? (to allow queue rotation, etc)
 	DWORD			m_tRotateTime;
 	DWORD			m_tAverageTime;
-	int				m_nAveragePos;
+	int32_t				m_nAveragePos;
 	DWORD			m_nAverageRate[ULA_SLOTS];
 	DWORD			m_nMaxRate;		// Maximum average speed we got
 	DWORD			m_tRatingTime;	// When rating was last calculated
@@ -72,7 +72,7 @@ protected:
 	void		ClearRequest();
 	BOOL		RequestComplete(const CLibraryFile* pFile);
 	BOOL		RequestPartial(CDownload* pDownload);
-	void		StartSending(int nState);
+	void		StartSending(int32_t nState);
 	void		AllocateBaseFile();
 	void		AttachFile(CFragmentedFile* pFile);
 

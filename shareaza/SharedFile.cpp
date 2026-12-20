@@ -114,7 +114,7 @@ CString CLibraryFile::GetPath() const
 
 CString CLibraryFile::GetSearchName() const
 {
-	int nBase = 0;
+	int32_t nBase = 0;
 	CString str;
 
 	if ( m_pFolder && m_pFolder->m_pParent )
@@ -832,7 +832,7 @@ CSharedSource* CLibraryFile::AddAlternateSource(LPCTSTR pszURL, const FILETIME* 
 	FILETIME tSeenLocal = {};
 	BOOL bSeen = tSeen && tSeen->dwLowDateTime && tSeen->dwHighDateTime;
 
-	int nPos = strURL.ReverseFind( ' ' );
+	int32_t nPos = strURL.ReverseFind( ' ' );
 	if ( nPos > 0 )
 	{
 		CString strTime = strURL.Mid( nPos + 1 );
@@ -869,7 +869,7 @@ CSharedSource* CLibraryFile::AddAlternateSource(LPCTSTR pszURL, const FILETIME* 
 	return pSource;
 }
 
-CString CLibraryFile::GetAlternateSources(CListCompat< CString >* pState, int nMaximum, PROTOCOLID nProtocol)
+CString CLibraryFile::GetAlternateSources(CListCompat< CString >* pState, int32_t nMaximum, PROTOCOLID nProtocol)
 {
 	CString strSources;
 	SYSTEMTIME stNow;
@@ -921,7 +921,7 @@ CString CLibraryFile::GetAlternateSources(CListCompat< CString >* pState, int nM
 //////////////////////////////////////////////////////////////////////
 // CLibraryFile serialize
 
-void CLibraryFile::Serialize(CArchive& ar, int nVersion)
+void CLibraryFile::Serialize(CArchive& ar, int32_t nVersion)
 {
 	if ( ar.IsStoring() )
 	{
@@ -1358,10 +1358,10 @@ BOOL CLibraryFile::PrepareDoc(LPCTSTR pszTemplate, std::vector< CString >& oDocs
 			{
 				double nTotalSecs = ( str == _T("minutes") ) ?
 					_tstof( (LPCTSTR)strReplace ) * 60 : _tstof( (LPCTSTR)strReplace );
-				int nSecs = int( nTotalSecs );
-				int nHours = nSecs / 3600;
+				int32_t nSecs = int32_t( nTotalSecs );
+				int32_t nHours = nSecs / 3600;
 				nSecs -= nHours * 3600;
-				int nMins = nSecs / 60;
+				int32_t nMins = nSecs / 60;
 				nSecs -= nMins * 60;
 
 				str.Format( _T("%d"), nHours );
@@ -1379,7 +1379,7 @@ BOOL CLibraryFile::PrepareDoc(LPCTSTR pszTemplate, std::vector< CString >& oDocs
 			}
 			else if ( str == "track" )
 			{
-				int nTrack = _ttoi( (LPCTSTR)strReplace );
+				int32_t nTrack = _ttoi( (LPCTSTR)strReplace );
 				str.Format( _T("%d"), nTrack );
 				ReplaceNoCase( strDoc, _T("$meta:track$"), str );
 			}
@@ -1472,14 +1472,14 @@ BOOL CLibraryFile::PrepareDoc(LPCTSTR pszTemplate, std::vector< CString >& oDocs
 		ReplaceNoCase( strDoc, _T("$meta:comments$"), m_sComments );
 
 	CString strNumber;
-	strNumber.Format( _T("%d"), (int)oDocs.size() + 1 );
+	strNumber.Format( _T("%d"), (int32_t)oDocs.size() + 1 );
 	ReplaceNoCase( strDoc, _T("$meta:number$"), strNumber );
 
 	// Replace all "$meta:xxx$" which were left in the file to "N/A"
 	while ( LPCTSTR szStart = StrStrI( strDoc, _T("$meta:") ) )
 	{
 		if ( LPCTSTR szEnd = StrChr( szStart + 6, _T('$') ) )
-			strDoc.Replace( CString( szStart, (int)( szEnd - szStart + 1 ) ), _T("N/A") );
+			strDoc.Replace( CString( szStart, (int32_t)( szEnd - szStart + 1 ) ), _T("N/A") );
 		else
 			break;
 	}
@@ -1503,7 +1503,7 @@ CSharedSource::CSharedSource(LPCTSTR pszURL, const FILETIME* pTime)
 	}
 }
 
-void CSharedSource::Serialize(CArchive& ar, int nVersion)
+void CSharedSource::Serialize(CArchive& ar, int32_t nVersion)
 {
 	if ( ar.IsStoring() )
 	{

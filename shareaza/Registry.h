@@ -12,9 +12,9 @@ struct CRegistry
 		return ( GetDword( pszSection, pszName, ( bDefault ? 1 : 0 ), pszSubKey ) != 0 );
 	}
 
-	inline static int GetInt(LPCTSTR pszSection, LPCTSTR pszName, int nDefault = 0, LPCTSTR pszSubKey = NULL)
+	inline static int32_t GetInt(LPCTSTR pszSection, LPCTSTR pszName, int32_t nDefault = 0, LPCTSTR pszSubKey = NULL)
 	{
-		return (int)GetDword( pszSection, pszName, (DWORD)nDefault, pszSubKey );
+		return (int32_t)GetDword( pszSection, pszName, (DWORD)nDefault, pszSubKey );
 	}
 
 	inline static double GetFloat(LPCTSTR pszSection, LPCTSTR pszName, double fDefault = 0.0f, LPCTSTR pszSubKey = NULL)
@@ -33,7 +33,7 @@ struct CRegistry
 		return SetDword( pszSection, pszName, ( bValue ? 1 : 0 ), pszSubKey );
 	}
 
-	inline static BOOL SetInt(LPCTSTR pszSection, LPCTSTR pszName, int nValue, LPCTSTR pszSubKey = NULL)
+	inline static BOOL SetInt(LPCTSTR pszSection, LPCTSTR pszName, int32_t nValue, LPCTSTR pszSubKey = NULL)
 	{
 		return SetDword( pszSection, pszName, (DWORD)nValue, pszSubKey );
 	}

@@ -59,11 +59,11 @@ void CDCClients::Remove(CDCClient* pClient)
 		m_pList.erase( it );
 }
 
-int CDCClients::GetCount() const
+int32_t CDCClients::GetCount() const
 {
 	CQuickLock oLock( m_pSection );
 
-	return (int)m_pList.size();
+	return (int32_t)m_pList.size();
 }
 
 void CDCClients::OnRun()

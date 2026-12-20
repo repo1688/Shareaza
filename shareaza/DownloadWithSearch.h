@@ -14,7 +14,7 @@ public:
 	DWORD			m_tLastED2KLocal;	// Time the last ed2k TCP GetSources was done on this download
 
 	virtual BOOL	FindMoreSources();
-	BOOL			IsSearching(int* pPriority = NULL) const;
+	BOOL			IsSearching(int32_t* pPriority = NULL) const;
 
 protected:
 	CDownloadWithSearch();

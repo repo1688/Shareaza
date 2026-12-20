@@ -9,7 +9,7 @@ public:
 	CSchemaCache();
 	~CSchemaCache();
 
-	int			Load();
+	int32_t			Load();
 	void		Clear();
 
 	POSITION GetIterator() const

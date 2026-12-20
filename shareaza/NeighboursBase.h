@@ -18,11 +18,11 @@ public:
 	CNeighbour* Get(DWORD_PTR nUnique) const;	// Lookup a neighbour by its unique number, like 2, 3, 4, and so on
 	CNeighbour* Get(const IN_ADDR& pAddress) const;	// Lookup a neighbour by the remote computer's IP address
 	CNeighbour* Get(const IN6_ADDR& pAddress) const;	// Lookup a neighbour by the remote computer's IPv6 address
-	CNeighbour* GetNewest(PROTOCOLID nProtocol, int nState, int nNodeType) const;	// Finds the newest neighbour object
+	CNeighbour* GetNewest(PROTOCOLID nProtocol, int32_t nState, int32_t nNodeType) const;	// Finds the newest neighbour object
 
 	// Count how many computers we are connected to, specifying various filtering characteristics
 	// pass -1 to not filter by protocol, state, or node type
-	DWORD GetCount(PROTOCOLID nProtocol, int nState, int nNodeType) const;
+	DWORD GetCount(PROTOCOLID nProtocol, int32_t nState, int32_t nNodeType) const;
 	//BOOL NeighbourExists(PROTOCOLID nProtocol, int nState, int nNodeType) const; // Use this if you just want to know if there are any or not
 
 	// Add and remove neighbour objects from the list

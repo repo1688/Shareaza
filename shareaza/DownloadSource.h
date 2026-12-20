@@ -16,7 +16,7 @@ public:
 	CDownloadSource(const CDownload* pDownload, DWORD nClientID, WORD nClientPort, DWORD nServerIP, WORD nServerPort, const Hashes::Guid& oGUID);
     CDownloadSource(const CDownload* pDownload, const Hashes::BtGuid& oGUID, const IN_ADDR* pAddress, WORD nPort);
 	CDownloadSource(const CDownload* pDownload, const Hashes::BtGuid& oGUID, const IN6_ADDR* pAddress, WORD nPort);
-	CDownloadSource(const CDownload* pDownload, LPCTSTR pszURL, BOOL bHashAuth = FALSE, FILETIME* pLastSeen = NULL, int nRedirectionCount = 0, BOOL bPartialSame = FALSE);
+	CDownloadSource(const CDownload* pDownload, LPCTSTR pszURL, BOOL bHashAuth = FALSE, FILETIME* pLastSeen = NULL, int32_t nRedirectionCount = 0, BOOL bPartialSame = FALSE);
 	~CDownloadSource();
 
 private:
@@ -55,7 +55,7 @@ public:
 	BOOL				m_bReadContent;
 	FILETIME			m_tLastSeen;
 	DWORD				m_tLastQuery;
-	int					m_nGnutella;			// Gnutella functionality:
+	int32_t					m_nGnutella;			// Gnutella functionality:
 												// 0 - Pure HTTP
 												// 1 - Pure G1
 												// 2 - Pure G2
@@ -75,7 +75,7 @@ public:
 
 public:
 	BOOL		ResolveURL();
-	void		Serialize(CArchive& ar, int nVersion /* DOWNLOAD_SER_VERSION */);
+	void		Serialize(CArchive& ar, int32_t nVersion /* DOWNLOAD_SER_VERSION */);
 	BOOL		CanInitiate(BOOL bNetwork, BOOL bEstablished, bool bFirstAttempt = false);
 	// Remove source from download, add it to failed sources if bBan == TRUE, and destroy source itself
 	void		Remove(BOOL bCloseTransfer = TRUE, BOOL bBan = FALSE, DWORD nRetryAfter = 0);
@@ -85,7 +85,7 @@ public:
 	void		OnResumeClosed();
 	void		SetValid();
 	void		SetLastSeen();
-	void		SetGnutella(int nGnutella);
+	void		SetGnutella(int32_t nGnutella);
     BOOL		CheckHash(const Hashes::Sha1Hash& oSHA1);
     BOOL		CheckHash(const Hashes::TigerHash& oTiger);
     BOOL		CheckHash(const Hashes::Ed2kHash& oED2K);
@@ -154,7 +154,7 @@ public:
 	{
 		if ( m_pAddress.s_addr == 0 )
 		{
-			int i = 0;
+			int32_t i = 0;
 
 			for (; i < 8 && m_pAddressIPv6.u.Word[i] == 0 ; i++ );
 
@@ -184,7 +184,7 @@ public:
 	}
 
 	// Source transfer state
-	inline int GetState() const
+	inline int32_t GetState() const
 	{
 		ASSUME_LOCK( Transfers.m_pSection );
 		return ( m_pTransfer ? m_pTransfer->m_nState : dtsNull );

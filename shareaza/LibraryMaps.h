@@ -28,7 +28,7 @@ public:
 	CLibraryFile*	LookupFileByPath(LPCTSTR pszPath, BOOL bSharedOnly = FALSE, BOOL bAvailableOnly = FALSE) const;
 	CLibraryFile*	LookupFileByURN(LPCTSTR pszURN, BOOL bSharedOnly = FALSE, BOOL bAvailableOnly = FALSE) const;
 	CLibraryFile*	LookupFileByHash(const CShareazaFile* pFilter, BOOL bSharedOnly = FALSE, BOOL bAvailableOnly = FALSE) const;
-	CFileList*		LookupFilesByHash(const CShareazaFile* pFilter, BOOL bSharedOnly = FALSE, BOOL bAvailableOnly = FALSE, int nMaximum = 1) const;
+	CFileList*		LookupFilesByHash(const CShareazaFile* pFilter, BOOL bSharedOnly = FALSE, BOOL bAvailableOnly = FALSE, int32_t nMaximum = 1) const;
 	CLibraryFile*	LookupFileBySHA1(const Hashes::Sha1Hash& oSHA1, BOOL bSharedOnly = FALSE, BOOL bAvailableOnly = FALSE) const;
 	CLibraryFile*	LookupFileByTiger(const Hashes::TigerHash& oTiger, BOOL bSharedOnly = FALSE, BOOL bAvailableOnly = FALSE) const;
 	CLibraryFile*	LookupFileByED2K(const Hashes::Ed2kHash& oED2K, BOOL bSharedOnly = FALSE, BOOL bAvailableOnly = FALSE) const;
@@ -57,10 +57,10 @@ protected:
 	void			OnFileAdd(CLibraryFile* pFile);
 	void			OnFileRemove(CLibraryFile* pFile);
 	void			CullDeletedFiles(CLibraryFile* pMatch);
-	CFileList*		Browse(int nMaximum) const;
-	CFileList*		WhatsNew(const CQuerySearch* pSearch, int nMaximum) const;
-	void			Serialize1(CArchive& ar, int nVersion);
-	void			Serialize2(CArchive& ar, int nVersion);
+	CFileList*		Browse(int32_t nMaximum) const;
+	CFileList*		WhatsNew(const CQuerySearch* pSearch, int32_t nMaximum) const;
+	void			Serialize1(CArchive& ar, int32_t nVersion);
+	void			Serialize2(CArchive& ar, int32_t nVersion);
 
 	friend class CLibrary;
 	friend class CLibraryBuilder;

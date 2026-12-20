@@ -79,7 +79,7 @@ protected:
 	BOOL 			CheckTorrentRatio() const;
 	virtual BOOL	FindMoreSources();
 	void			OnFinishedTorrentBlock(DWORD nBlock);
-	virtual void	Serialize(CArchive& ar, int nVersion);
+	virtual void	Serialize(CArchive& ar, int32_t nVersion);
 private:
 	DWORD			GetRetryTime() const;
 	void			SendStarted(DWORD nNumWant);

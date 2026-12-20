@@ -65,7 +65,7 @@ protected:
 		CTransferFile*	m_pFile;	// Opened file handler
 		QWORD			m_nOffset;	// File offset (0 - for first/single file)
 		BOOL			m_bWrite;	// File opened for write
-		int				m_nPriority;// Download priority (NotWanted, Low, Normal or High)
+		int32_t				m_nPriority;// Download priority (NotWanted, Low, Normal or High)
 	};
 
 	typedef std::vector< CVirtualFilePart > CVirtualFile;
@@ -152,7 +152,7 @@ protected:
 	QWORD GetCompleted(QWORD nOffset, QWORD nLength) const;
 
 	// Open file from disk
-	BOOL	Open(LPCTSTR pszFile, QWORD nOffset = 0, QWORD nLength = SIZE_UNKNOWN, BOOL bWrite = FALSE, LPCTSTR pszName = NULL, int nPriority = prNormal );
+	BOOL	Open(LPCTSTR pszFile, QWORD nOffset = 0, QWORD nLength = SIZE_UNKNOWN, BOOL bWrite = FALSE, LPCTSTR pszName = NULL, int32_t nPriority = prNormal );
 
 public:
 	void	SetDownload(const CDownload* pDownload);
@@ -173,8 +173,8 @@ public:
 	BOOL	MakeComplete();
 	// Phase 2：独立成员函数，非 CObject::Serialize override
 	// 主入口是 SaveLoad，Serialize 只是薄壳代理（向后兼容调用方）
-	void	SaveLoad(CArchive& ar, int nVersion);
-	void	Serialize(CArchive& ar, int nVersion) { SaveLoad(ar, nVersion); }
+	void	SaveLoad(CArchive& ar, int32_t nVersion);
+	void	Serialize(CArchive& ar, int32_t nVersion) { SaveLoad(ar, nVersion); }
 	BOOL	EnsureWrite();
 	// Delete all subfiles
 	void	Delete();
@@ -217,7 +217,7 @@ public:
 	void SetPath(DWORD nIndex, LPCTSTR szPath);
 
 	// Select subfile (with user interaction)
-	int SelectFile(CRazaSingleLock* pLock = NULL) const;
+	int32_t SelectFile(CRazaSingleLock* pLock = NULL) const;
 
 	// Get subfile original name
 	CString GetName(DWORD nIndex) const;
@@ -226,10 +226,10 @@ public:
 	void SetName(DWORD nIndex, LPCTSTR szName);
 
 	// Get subfile priority
-	int GetPriority(DWORD nIndex) const;
+	int32_t GetPriority(DWORD nIndex) const;
 
 	// Set subfile priority
-	void SetPriority(DWORD nIndex, int nPriority);
+	void SetPriority(DWORD nIndex, int32_t nPriority);
 
 	// Get last file/disk error
 	inline DWORD GetFileError() const

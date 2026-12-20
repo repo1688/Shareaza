@@ -61,7 +61,7 @@ CDatagrams::CDatagrams()
 	, m_mOutput			()
 	, m_pReadBuffer		()
 {
-	for ( int i = 0; i < _countof( m_hSocket ); ++i )
+	for ( int32_t i = 0; i < _countof( m_hSocket ); ++i )
 		m_hSocket[ i ] = INVALID_SOCKET;
 }
 
@@ -195,7 +195,7 @@ BOOL CDatagrams::Listen()
 			nPorts[ 4 ] = htons( DEFAULT_BT_MCAST_PORT );
 		}
 
-		for ( int i = 2; i < _countof( m_hSocket ); ++i )
+		for ( int32_t i = 2; i < _countof( m_hSocket ); ++i )
 		{
 			if ( nPorts[ i ] )
 			{
@@ -326,7 +326,7 @@ void CDatagrams::Disconnect()
 
 	DHT.Disconnect();
 
-	for ( int i = 0; i < _countof( m_hSocket ); ++i )
+	for ( int32_t i = 0; i < _countof( m_hSocket ); ++i )
 		CNetwork::CloseSocket( m_hSocket[ i ], false );
 
 	CNetwork::CloseSocket( m_hSocketIPv6, false );
@@ -612,7 +612,7 @@ void CDatagrams::PurgeToken(LPVOID pToken)
 	CRazaSingleLock pLock( &Network.m_pSection );
 	if ( ! pLock.Lock( 100 ) ) return;
 
-	int nCount = 0;
+	int32_t nCount = 0;
 
 	for ( CDatagramOut* pDG = m_pOutputLast ; pDG ; )
 	{
@@ -643,7 +643,7 @@ void CDatagrams::OnRun()
 	TryWrite();
 	ManageOutput();
 
-	for ( int i = 0; i < _countof( m_hSocket ); ++i )
+	for ( int32_t i = 0; i < _countof( m_hSocket ); ++i )
 	{
 		do
 		{
@@ -668,7 +668,7 @@ void CDatagrams::Measure()
 	DWORD nInput		= 0;
 	DWORD nOutput		= 0;
 
-	for ( int tNow = METER_LENGTH ; tNow ; tNow-- )
+	for ( int32_t tNow = METER_LENGTH ; tNow ; tNow-- )
 	{
 		if ( *pInTime >= tCutoff ) nInput += *pInHistory;
 		if ( *pOutTime >= tCutoff ) nOutput += *pOutHistory;
@@ -696,7 +696,7 @@ BOOL CDatagrams::TryWrite()
 		DWORD* pTime	= m_mOutput.pTimes;
 		DWORD nUsed		= 0;
 
-		for ( int nSeek = METER_LENGTH ; nSeek ; nSeek--, pHistory++, pTime++ )
+		for ( int32_t nSeek = METER_LENGTH ; nSeek ; nSeek--, pHistory++, pTime++ )
 		{
 			if ( *pTime >= tCutoff ) nUsed += *pHistory;
 		}
@@ -844,13 +844,13 @@ void CDatagrams::Remove(CDatagramOut* pDG)
 //////////////////////////////////////////////////////////////////////
 // CDatagrams read datagram
 
-BOOL CDatagrams::TryRead(int nIndex)
+BOOL CDatagrams::TryRead(int32_t nIndex)
 {
 	if ( m_hSocket[ nIndex ] == INVALID_SOCKET )
 		return FALSE;
 
 	SOCKADDR_IN pFrom = {};
-	int nLength	= CNetwork::RecvFrom( m_hSocket[ nIndex ], (char*)m_pReadBuffer, sizeof( m_pReadBuffer ) - 1, &pFrom );
+	int32_t nLength	= CNetwork::RecvFrom( m_hSocket[ nIndex ], (char*)m_pReadBuffer, sizeof( m_pReadBuffer ) - 1, &pFrom );
 
 	if ( nLength < 1 )
 		return FALSE;
@@ -884,7 +884,7 @@ BOOL CDatagrams::TryRead(int nIndex)
 	{
 		// Report unknown packets
 		CString strText;
-		for ( int i = 0; i < nLength && i < 80; i++ )
+		for ( int32_t i = 0; i < nLength && i < 80; i++ )
 		{
 			strText += ( ( m_pReadBuffer[ i ] < ' ' ) ? '.' : (char)m_pReadBuffer[ i ] );
 		}
@@ -905,7 +905,7 @@ BOOL CDatagrams::TryReadIPv6()
 		return FALSE;
 
 	SOCKADDR_IN6 pFrom = {};
-	int nLength	= CNetwork::RecvFrom( m_hSocketIPv6, (char*)m_pReadBuffer, sizeof( m_pReadBuffer ) - 1, &pFrom );
+	int32_t nLength	= CNetwork::RecvFrom( m_hSocketIPv6, (char*)m_pReadBuffer, sizeof( m_pReadBuffer ) - 1, &pFrom );
 
 	if ( nLength < 1 )
 		return FALSE;
@@ -933,7 +933,7 @@ BOOL CDatagrams::TryReadIPv6()
 	{
 		// Report unknown packets
 		CString strText;
-		for ( int i = 0; i < nLength && i < 80; i++ )
+		for ( int32_t i = 0; i < nLength && i < 80; i++ )
 		{
 			strText += ( ( m_pReadBuffer[ i ] < ' ' ) ? '.' : (char)m_pReadBuffer[ i ] );
 		}
@@ -1127,7 +1127,7 @@ BOOL CDatagrams::OnDatagram(const SOCKADDR_IN* pHost, const BYTE* pBuffer, DWORD
 			else if ( nPort && nPart >= 9 + 40 && _strnicmp( pNext, _P("infohash:") ) == 0 )
 			{
 				Hashes::BtHash oHash;
-				if ( oHash.fromString< Hashes::base16Encoding >( CString( pNext + 9, (int)nPart - 9 ).Trim() ) )
+				if ( oHash.fromString< Hashes::base16Encoding >( CString( pNext + 9, (int32_t)nPart - 9 ).Trim() ) )
 				{
 					CRazaSingleLock oLock( &Transfers.m_pSection, FALSE );
 					if ( oLock.Lock( 250 ) )
@@ -1579,7 +1579,7 @@ void CDatagrams::ManagePartials()
 
 void CDatagrams::Remove(CDatagramIn* pDG, BOOL bReclaimOnly)
 {
-	for ( int nPart = 0 ; nPart < pDG->m_nCount ; nPart++ )
+	for ( int32_t nPart = 0 ; nPart < pDG->m_nCount ; nPart++ )
 	{
 		if ( pDG->m_pBuffer[ nPart ] )
 		{

@@ -243,14 +243,14 @@ void CBuffer::Print(const LPCWSTR pszText, const size_t nLength, const UINT nCod
 	if ( pszText == NULL ) return;
 
 	// Find out the required buffer size, in bytes, for the translated string
-	int nBytes = WideCharToMultiByte( nCodePage, 0, pszText,
-		static_cast< int >( nLength ), NULL, 0, NULL, NULL );
+	int32_t nBytes = WideCharToMultiByte( nCodePage, 0, pszText,
+		static_cast< int32_t >( nLength ), NULL, 0, NULL, NULL );
 
 	// Make sure the buffer is big enough for this, making it larger if necessary
 	if ( ! EnsureBuffer( nBytes ) ) return;
 
 	// Convert the Unicode string into ASCII characters in the buffer
-	WideCharToMultiByte( nCodePage, 0, pszText, static_cast< int >( nLength ),
+	WideCharToMultiByte( nCodePage, 0, pszText, static_cast< int32_t >( nLength ),
 		(LPSTR)( m_pBuffer + m_nLength ), nBytes, NULL, NULL );
 	m_nLength += nBytes;
 }
@@ -267,10 +267,10 @@ CString CBuffer::ReadString(const size_t nBytes, const UINT nCodePage) const
 	CString str;
 
 	// Set nSource to whichever is smaller, the number of bytes in the buffer, or the number we can look at there
-	int nSource = (int)( nBytes < m_nLength ? nBytes : m_nLength );
+	int32_t nSource = (int32_t)( nBytes < m_nLength ? nBytes : m_nLength );
 
 	// Find out how many wide characters a buffer must be able to hold to convert this text to Unicode, null terminator not included
-	int nLength = MultiByteToWideChar( // If the bytes "hello" are in the buffer, and nSource is 5, nLength will be 5 also
+	int32_t nLength = MultiByteToWideChar( // If the bytes "hello" are in the buffer, and nSource is 5, nLength will be 5 also
 		nCodePage,                     // Code page to use, CP_ACP ANSI code page for ASCII text, the default
 		0,                             // No special options about difficult to translate characters
 		(LPCSTR)m_pBuffer,             // Use the start of this buffer as the source, where the ASCII text is
@@ -509,7 +509,7 @@ BOOL CBuffer::Ungzip()
 		pStream->avail_out = static_cast< uInt >( pOutput.GetBufferSize() );	// Tell ZLib it has this much space, it makes this smaller to show how much space is left
 
 		// Call ZLib inflate to decompress all the data, and see if it returns Z_STREAM_END
-		int nRes = Inflate( pStream, Z_FINISH );
+		int32_t nRes = Inflate( pStream, Z_FINISH );
 
 		// The inflate call returned Z_STREAM_END
 		if ( Z_STREAM_END == nRes )
@@ -540,7 +540,7 @@ BOOL CBuffer::Ungzip()
 	}
 }
 
-int CBuffer::Inflate(z_streamp pStream, int nFlush)
+int32_t CBuffer::Inflate(z_streamp pStream, int32_t nFlush)
 {
 	__try
 	{
@@ -552,7 +552,7 @@ int CBuffer::Inflate(z_streamp pStream, int nFlush)
 	}
 }
 
-int CBuffer::Deflate(z_streamp pStream, int nFlush)
+int32_t CBuffer::Deflate(z_streamp pStream, int32_t nFlush)
 {
 	__try
 	{
@@ -598,7 +598,7 @@ bool CBuffer::InflateStreamTo(CBuffer& oBuffer, z_streamp& pStream, BOOL* pbEndO
 	pStream->avail_in  = (uInt)min( (size_t)m_nLength, (size_t)UINT_MAX );
 
 	// Record inflation state
-	int nResult = Z_OK;
+	int32_t nResult = Z_OK;
 
 	// Run inflate until all compressed data is consumed or there is an error
 	do
@@ -704,7 +704,7 @@ BOOL CBuffer::BZip()
 			// Out of memory
 			return FALSE;
 
-		int err = BZ2_bzBuffToBuffCompress( (char*)pOutBuf.m_pBuffer, &nOutSize,
+		int32_t err = BZ2_bzBuffToBuffCompress( (char*)pOutBuf.m_pBuffer, &nOutSize,
 			(char*)m_pBuffer, m_nLength, 9, 0, 30 );
 
 		if ( err == BZ_OK )
@@ -736,7 +736,7 @@ BOOL CBuffer::UnBZip()
 			// Out of memory
 			return FALSE;
 
-		int err = BZ2_bzBuffToBuffDecompress( (char*)pOutBuf.m_pBuffer, &nOutSize,
+		int32_t err = BZ2_bzBuffToBuffDecompress( (char*)pOutBuf.m_pBuffer, &nOutSize,
 			(char*)m_pBuffer, m_nLength, 0, 0 );
 
 		if ( err == BZ_OK )

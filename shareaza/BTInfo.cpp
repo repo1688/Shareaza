@@ -83,7 +83,7 @@ CBTInfo::CBTFile::CBTFile(const CBTInfo* pInfo, const CBTFile* pBTFile)
 const CString& CBTInfo::CBTFile::FindFile()
 {
 	CString strShortPath;
-	int nSlash = m_sPath.Find( _T('\\') );
+	int32_t nSlash = m_sPath.Find( _T('\\') );
 	if ( nSlash != -1 )
 		strShortPath = m_sPath.Mid( nSlash + 1 );
 
@@ -261,7 +261,7 @@ CBTInfo& CBTInfo::operator=(const CBTInfo& oSource)
 
 void CBTInfo::Serialize(CArchive& ar)
 {
-	int nVersion = BTINFO_SER_VERSION;
+	int32_t nVersion = BTINFO_SER_VERSION;
 
 	if ( ar.IsStoring() )
 	{
@@ -295,9 +295,9 @@ void CBTInfo::Serialize(CArchive& ar)
 		ar << m_nTrackerIndex;
 		ar << m_nTrackerMode;
 
-		int nTrackers = (int)m_oTrackers.size();
+		int32_t nTrackers = (int32_t)m_oTrackers.size();
 		ar.WriteCount( nTrackers );
-		for ( int nTracker = 0 ; nTracker < nTrackers ; nTracker++ )
+		for ( int32_t nTracker = 0 ; nTracker < nTrackers ; nTracker++ )
 			m_oTrackers[ nTracker ].Serialize( ar, nVersion );
 
 		if ( m_pSource.m_nLength && m_nInfoSize )
@@ -360,9 +360,9 @@ void CBTInfo::Serialize(CArchive& ar)
 		if ( nVersion >= 5 )
 			ar >> m_bPrivate;
 
-		int nFiles = (int)ar.ReadCount();
+		int32_t nFiles = (int32_t)ar.ReadCount();
 		QWORD nOffset = 0;
-		for ( int nFile = 0 ; nFile < nFiles ; nFile++ )
+		for ( int32_t nFile = 0 ; nFile < nFiles ; nFile++ )
 		{
 			CAutoPtr< CBTFile >pBTFile( new CBTFile( this ) );
 			if ( ! pBTFile )
@@ -391,7 +391,7 @@ void CBTInfo::Serialize(CArchive& ar)
 
 			if ( nVersion < 7 )
 			{
-				int nTrackers = (int)ar.ReadCount();
+				int32_t nTrackers = (int32_t)ar.ReadCount();
 				if ( nTrackers )
 				{
 					CBTTracker oTracker;
@@ -400,10 +400,10 @@ void CBTInfo::Serialize(CArchive& ar)
 				}
 			}
 
-			int nTrackers = (int)ar.ReadCount();
+			int32_t nTrackers = (int32_t)ar.ReadCount();
 			if ( nTrackers )
 			{
-				for ( int nTracker = 0 ; nTracker < nTrackers ; nTracker++ )
+				for ( int32_t nTracker = 0 ; nTracker < nTrackers ; nTracker++ )
 				{
 					CBTTracker oTracker;
 					oTracker.Serialize( ar, nVersion );
@@ -440,7 +440,7 @@ void CBTInfo::Serialize(CArchive& ar)
 //////////////////////////////////////////////////////////////////////
 // CBTInfo::CBTFile serialize
 
-void CBTInfo::CBTFile::Serialize(CArchive& ar, int nVersion)
+void CBTInfo::CBTFile::Serialize(CArchive& ar, int32_t nVersion)
 {
 	if ( ar.IsStoring() )
 	{
@@ -481,7 +481,7 @@ void CBTInfo::CBTFile::Serialize(CArchive& ar, int nVersion)
 			SerializeIn( ar, m_oTiger, nVersion );
 			if ( nVersion < 8 )
 			{
-				int nFilePriority;
+				int32_t nFilePriority;
 				ar >> nFilePriority;
 			}
 		}
@@ -566,7 +566,7 @@ BOOL CBTInfo::LoadInfoPiece(BYTE *pPiece, DWORD nPieceSize, DWORD nInfoSize, DWO
 			if ( GetTrackerCount() > 1 )
 			{
 				CBENode* pList = oRoot.Add("announce-list")->Add();
-				for ( int i = 0; i < GetTrackerCount(); i++ )
+				for ( int32_t i = 0; i < GetTrackerCount(); i++ )
 				{
 					pList->Add()->SetString(GetTrackerAddress( i ));
 				}
@@ -594,7 +594,7 @@ BOOL CBTInfo::LoadInfoPiece(BYTE *pPiece, DWORD nPieceSize, DWORD nInfoSize, DWO
 	return FALSE;
 }
 
-int CBTInfo::NextInfoPiece() const
+int32_t CBTInfo::NextInfoPiece() const
 {
 	if ( m_pSource.m_nLength == 0 )
 		return 0;
@@ -778,7 +778,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 	const CBENode* pNodeList = pRoot->GetNode( "nodes" );
 	if ( pNodeList && pNodeList->IsType( CBENode::beList ) )
 	{
-		for ( int i = 0 ; i < pNodeList->GetCount() ; ++i )
+		for ( int32_t i = 0 ; i < pNodeList->GetCount() ; ++i )
 		{
 			const CBENode* pNode = pNodeList->GetNode( i );
 			if ( pNode && pNode->IsType( CBENode::beList ) && pNode->GetCount() == 2 )
@@ -803,14 +803,14 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 		m_nTrackerMode = tMultiFinding;
 
 		// Loop through all the tiers
-		for ( int nTier = 0 ; nTier < pAnnounceList->GetCount() ; nTier++ )
+		for ( int32_t nTier = 0 ; nTier < pAnnounceList->GetCount() ; nTier++ )
 		{
 			const CBENode* pSubList = pAnnounceList->GetNode( nTier );
 			if ( ( pSubList ) && ( pSubList->IsType( CBENode::beList ) ) )
 			{
 				CListCompat< CString > pTrackers;
 				// Read in the trackers
-				for ( int nTracker = 0 ; nTracker < pSubList->GetCount() ; nTracker++ )
+				for ( int32_t nTracker = 0 ; nTracker < pSubList->GetCount() ; nTracker++ )
 				{
 					const CBENode* pTracker = pSubList->GetNode( nTracker );
 					if ( ( pTracker ) &&  ( pTracker->IsType( CBENode::beString )  ) )
@@ -956,7 +956,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 		else if ( pMD5->m_nValue == Hashes::Md5Hash::byteCount * 2 )
 		{
 			CStringA tmp;
-			tmp.Append( (const char*)pMD5->m_pValue, (int)pMD5->m_nValue );
+			tmp.Append( (const char*)pMD5->m_pValue, (int32_t)pMD5->m_nValue );
 			m_oMD5.fromString( CA2W( tmp ) );
 		}
 		else
@@ -999,8 +999,8 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 		{
 			if( pSources->IsType( CBENode::beList ) )
 			{
-				const int nSources = pSources->GetCount();
-				for ( int nSource = 0 ; nSource < nSources; ++nSource )
+				const int32_t nSources = pSources->GetCount();
+				for ( int32_t nSource = 0 ; nSource < nSources; ++nSource )
 				{
 					if ( const CBENode* pSource = pSources->GetNode( nSource ) )
 						if( pSource->IsType(CBENode::beString) )
@@ -1015,8 +1015,8 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 		{
 			if ( pUrlList->IsType( CBENode::beList ) )
 			{
-				const int nUrls = pUrlList->GetCount();
-				for ( int nUrl = 0; nUrl < nUrls; ++nUrl )
+				const int32_t nUrls = pUrlList->GetCount();
+				for ( int32_t nUrl = 0; nUrl < nUrls; ++nUrl )
 				{
 					if ( const CBENode* pUrl = pUrlList->GetNode( nUrl ) )
 						if ( pUrl->IsType( CBENode::beString ) )
@@ -1030,13 +1030,13 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 		CString strPath;
 
 		if ( ! pFiles->IsType( CBENode::beList ) ) return FALSE;
-		int nFiles = pFiles->GetCount();
+		int32_t nFiles = pFiles->GetCount();
 		if ( ! nFiles || nFiles > 8192 * 8 ) return FALSE;
 
 		m_nSize = 0;
 
 		QWORD nOffset = 0;
-		for ( int nFile = 0 ; nFile < nFiles ; nFile++ )
+		for ( int32_t nFile = 0 ; nFile < nFiles ; nFile++ )
 		{
 			CAutoPtr< CBTFile > pBTFile( new CBTFile( this ) );
 			if ( ! pBTFile )
@@ -1109,12 +1109,12 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 			// Hack to prefix all
 			pBTFile->m_sPath = SafeFilename( m_sName );
 
-			for ( int nPath = 0 ; nPath < pPath->GetCount() ; nPath++ )
+			for ( int32_t nPath = 0 ; nPath < pPath->GetCount() ; nPath++ )
 			{
 				const CBENode* pPart = pPath->GetNode( nPath );
 				if ( ! pPart || ! pPart->IsType( CBENode::beString ) ) return FALSE;
 
-				const int nPathLength = pBTFile->m_sPath.GetLength();
+				const int32_t nPathLength = pBTFile->m_sPath.GetLength();
 				if ( nPathLength && pBTFile->m_sPath.GetAt( nPathLength - 1 ) != _T('\\') )
 					pBTFile->m_sPath += _T('\\');
 
@@ -1143,7 +1143,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 				else if ( pSHA1->m_nValue == Hashes::Sha1Hash::byteCount * 2 )
 				{
 					CStringA tmp;
-					tmp.Append( (const char*)pSHA1->m_pValue, (int)pSHA1->m_nValue );
+					tmp.Append( (const char*)pSHA1->m_pValue, (int32_t)pSHA1->m_nValue );
 					pBTFile->m_oSHA1.fromString( CA2W( tmp ) );
 				}
 				else
@@ -1174,7 +1174,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 				else if ( pMD5->m_nValue == Hashes::Md5Hash::byteCount * 2 )
 				{
 					CStringA tmp;
-					tmp.Append( (const char*)pMD5->m_pValue, (int)pMD5->m_nValue );
+					tmp.Append( (const char*)pMD5->m_pValue, (int32_t)pMD5->m_nValue );
 					pBTFile->m_oMD5.fromString( CA2W( tmp ) );
 				}
 				else
@@ -1412,7 +1412,7 @@ void CBTInfo::SetTrackerNext(DWORD tTime)
 
 	// Search through the list for an available tracker or the first one that
 	// will become available
-	for ( int nTracker = 0; nTracker < m_oTrackers.size(); ++nTracker )
+	for ( int32_t nTracker = 0; nTracker < m_oTrackers.size(); ++nTracker )
 	{
 		// Get the next tracker in the list
 		CBTTracker& oTracker = m_oTrackers[ nTracker ];
@@ -1439,7 +1439,7 @@ DWORD CBTInfo::GetTrackerFailures() const
 	return m_oTrackers[ m_nTrackerIndex ].m_nFailures;
 }
 
-CString CBTInfo::GetTrackerAddress(int nTrackerIndex) const
+CString CBTInfo::GetTrackerAddress(int32_t nTrackerIndex) const
 {
 	if ( m_oTrackers.empty() )
 		return CString();
@@ -1455,7 +1455,7 @@ CString CBTInfo::GetTrackerAddress(int nTrackerIndex) const
 	return m_oTrackers[ nTrackerIndex ].m_sAddress;
 }
 
-TRISTATE CBTInfo::GetTrackerStatus(int nTrackerIndex) const
+TRISTATE CBTInfo::GetTrackerStatus(int32_t nTrackerIndex) const
 {
 	if ( m_oTrackers.empty() )
 		return TRI_UNKNOWN;
@@ -1478,7 +1478,7 @@ TRISTATE CBTInfo::GetTrackerStatus(int nTrackerIndex) const
 		return TRI_TRUE;
 }
 
-int CBTInfo::GetTrackerTier(int nTrackerIndex) const
+int32_t CBTInfo::GetTrackerTier(int32_t nTrackerIndex) const
 {
 	if ( m_oTrackers.empty() )
 		return 0;
@@ -1524,7 +1524,7 @@ void CBTInfo::SetNode(const CString& sNode)
 	m_oNodes.push_back( sNode );
 }
 
-void CBTInfo::SetTrackerMode(int nTrackerMode)
+void CBTInfo::SetTrackerMode(int32_t nTrackerMode)
 {
 	// Check it's valid
 	INT_PTR nCount = m_oTrackers.size();
@@ -1542,15 +1542,15 @@ void CBTInfo::SetTrackerMode(int nTrackerMode)
 	}
 }
 
-int CBTInfo::AddTracker(const CBTTracker& oTracker)
+int32_t CBTInfo::AddTracker(const CBTTracker& oTracker)
 {
-	for ( int i = 0; i < (int)m_oTrackers.size(); ++i )
+	for ( int32_t i = 0; i < (int32_t)m_oTrackers.size(); ++i )
 		if ( m_oTrackers[ i ] == oTracker )
 			// Already have
 			return i;
 
 	m_oTrackers.push_back( oTracker );
-	return (int)m_oTrackers.size() - 1;
+	return (int32_t)m_oTrackers.size() - 1;
 }
 
 void CBTInfo::RemoveAllTrackers()
@@ -1564,8 +1564,8 @@ CString CBTInfo::GetTrackerHash() const
 {
 	// Get concatenated tracker URLs list sorted in alphabetical order
 	string_set oAddr;
-	int nCount = (int)m_oTrackers.size();
-	for ( int i = 0; i < nCount; ++i )
+	int32_t nCount = (int32_t)m_oTrackers.size();
+	for ( int32_t i = 0; i < nCount; ++i )
 		oAddr.insert( m_oTrackers[ i ].m_sAddress );
 	CStringA sAddress;
 	for( string_set::const_iterator i = oAddr.begin(); i != oAddr.end(); ++i )
@@ -1633,7 +1633,7 @@ BOOL CBTInfo::IsZeroBlock(uint32 nBlock) const
 		{ 0x3B23FB7F, 0x3206283B, 0x8BFB7181, 0x489F205C, 0x725B09DC }
 	};
 
-	int i = 0;
+	int32_t i = 0;
 	for(; m_nBlockSize > ( (uint64) 16384 << i ); i++)
 		if ( i > 21 )
 			return FALSE;
@@ -1687,7 +1687,7 @@ bool CBTInfo::CBTTracker::operator==(const CBTTracker& oSource)
 //////////////////////////////////////////////////////////////////////
 // CBTInfo::CBTTracker serialize
 
-void CBTInfo::CBTTracker::Serialize(CArchive& ar, int /*nVersion*/)
+void CBTInfo::CBTTracker::Serialize(CArchive& ar, int32_t /*nVersion*/)
 {
 	if ( ar.IsStoring() )
 	{

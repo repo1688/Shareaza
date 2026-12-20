@@ -42,7 +42,7 @@ inline bool IsValidDomain(LPCTSTR pszHost)
 		// Empty
 		return false;
 
-	int dot = 0;
+	int32_t dot = 0;
 	for ( LPCTSTR p = pszHost; *p; ++p )
 	{
 		if ( ! IsValidDomainSymbol( *p ) )
@@ -103,7 +103,7 @@ BOOL CNetwork::Init()
 {
 	// Start Windows Sockets 1.1
 	WSADATA wsaData = {};
-	for ( int i = 1; i <= 2; i++ )
+	for ( int32_t i = 1; i <= 2; i++ )
 	{
 		if ( WSAStartup( MAKEWORD( 1, 1 ), &wsaData ) )
 			return FALSE;
@@ -263,7 +263,7 @@ bool CNetwork::IsStableIPv6() const
 #endif // LAN_MODE
 }
 
-BOOL CNetwork::IsFirewalled(int nCheck) const
+BOOL CNetwork::IsFirewalled(int32_t nCheck) const
 {
 #ifdef LAN_MODE
 	UNUSED_ALWAYS( nCheck );
@@ -390,7 +390,7 @@ void CNetwork::Disconnect()
 //////////////////////////////////////////////////////////////////////
 // CNetwork host connection
 
-BOOL CNetwork::ConnectTo(LPCTSTR pszAddress, int nPort, PROTOCOLID nProtocol, BOOL bNoUltraPeer)
+BOOL CNetwork::ConnectTo(LPCTSTR pszAddress, int32_t nPort, PROTOCOLID nProtocol, BOOL bNoUltraPeer)
 {
 	if ( nPort <= 0 || nPort > USHRT_MAX )
 	{
@@ -437,7 +437,7 @@ BOOL CNetwork::AcquireLocalAddress(SOCKET hSocket, bool bPort, const IN_ADDR* pF
 {
 	// Ask the socket what it thinks our IP address on this end is
 	SOCKADDR_IN pAddress = {};
-	int nSockLen = sizeof( pAddress );
+	int32_t nSockLen = sizeof( pAddress );
 	if ( getsockname( hSocket, (SOCKADDR*)&pAddress, &nSockLen ) != 0 )
 	{
 		SOCKADDR_IN6 pAddress = {};
@@ -456,7 +456,7 @@ BOOL CNetwork::AcquireLocalAddress(SOCKET hSocket, bool bPort, const IN_ADDR* pF
 
 BOOL CNetwork::AcquireLocalAddress(LPCTSTR pszHeader, WORD nPort, const IN_ADDR* pFromAddress, const IN6_ADDR* pFromIPv6Address)
 {
-	int nIPb1, nIPb2, nIPb3, nIPb4;
+	int32_t nIPb1, nIPb2, nIPb3, nIPb4;
 	if ( _stscanf( pszHeader, _T("%i.%i.%i.%i"), &nIPb1, &nIPb2, &nIPb3, &nIPb4 ) != 4 ||
 		nIPb1 < 0 || nIPb1 > 255 ||
 		nIPb2 < 0 || nIPb2 > 255 ||
@@ -496,7 +496,7 @@ BOOL CNetwork::AcquireLocalAddress(const IN_ADDR& pAddress, WORD nPort, const IN
 		if ( pFromAddress != NULL && ! IsValidAddressFor( pFromAddress, &pAddress ) )
 			return FALSE;
 
-		int nNet = GetNetworkLevel( &pAddress );
+		int32_t nNet = GetNetworkLevel( &pAddress );
 
 		if ( nNet == 1 ) // local area network
 			m_bHomeNetworkNAT = TRUE;
@@ -516,7 +516,7 @@ BOOL CNetwork::AcquireLocalAddress(const IN_ADDR& pAddress, WORD nPort, const IN
 
 		// Allow real IP only
 
-		int nMyNet = GetNetworkLevel( &m_pHost.sin_addr );
+		int32_t nMyNet = GetNetworkLevel( &m_pHost.sin_addr );
 
 		if ( nMyNet >= nNet )
 		{
@@ -536,9 +536,9 @@ BOOL CNetwork::AcquireLocalAddress(const IN6_ADDR& pAddress, WORD nPort, const I
 	if ( nPort )
 		m_pHostIPv6.sin6_port = htons( nPort );
 
-	int nFromNet = GetNetworkLevel( pFromAddress );
-	int nNet = GetNetworkLevel( &pAddress );
-	int nMyNet = GetNetworkLevel( &m_pHostIPv6.sin6_addr );
+	int32_t nFromNet = GetNetworkLevel( pFromAddress );
+	int32_t nNet = GetNetworkLevel( &pAddress );
+	int32_t nMyNet = GetNetworkLevel( &m_pHostIPv6.sin6_addr );
 
 	if ( ! pFromAddress || ( nFromNet < 4 && nFromNet >= nNet ) )
 	{
@@ -573,7 +573,7 @@ void CNetwork::CreateID(Hashes::Guid& oID)
 //////////////////////////////////////////////////////////////////////
 // CNetwork name resolution
 
-BOOL CNetwork::Resolve(LPCTSTR pszHost, int nPort, SOCKADDR_IN* pHost, BOOL bNames)
+BOOL CNetwork::Resolve(LPCTSTR pszHost, int32_t nPort, SOCKADDR_IN* pHost, BOOL bNames)
 {
 	ZeroMemory( pHost, sizeof(*pHost) );
 	pHost->sin_family	= PF_INET;
@@ -583,7 +583,7 @@ BOOL CNetwork::Resolve(LPCTSTR pszHost, int nPort, SOCKADDR_IN* pHost, BOOL bNam
 
 	CString strHost( pszHost );
 
-	int nColon = strHost.Find( ':' );
+	int32_t nColon = strHost.Find( ':' );
 
 	if ( nColon >= 0 )
 	{
@@ -736,7 +736,7 @@ BOOL CNetwork::IsValidAddressFor(const IN6_ADDR* pForAddress, const IN6_ADDR* pA
 	return TRUE;
 }
 
-int CNetwork::GetNetworkLevel( const IN_ADDR* pAddress ) const
+int32_t CNetwork::GetNetworkLevel( const IN_ADDR* pAddress ) const
 {
 	if ( pAddress == NULL )
 		return 5; // null
@@ -756,7 +756,7 @@ int CNetwork::GetNetworkLevel( const IN_ADDR* pAddress ) const
 	return 0; // internet
 }
 
-int CNetwork::GetNetworkLevel( const IN6_ADDR* pAddress ) const
+int32_t CNetwork::GetNetworkLevel( const IN6_ADDR* pAddress ) const
 {
 	if ( pAddress == NULL )
 		return 5; // null
@@ -783,7 +783,7 @@ IN_ADDR CNetwork::GetMyAddressFor( const IN_ADDR* pAddress ) const
 	IN_ADDR nMyInternetAddress = { 0 };
 
 
-	int nNet = GetNetworkLevel( pAddress );
+	int32_t nNet = GetNetworkLevel( pAddress );
 
 	if ( nNet <= 1 && IsSelfIP( *pAddress ) )
 		nNet++;
@@ -868,7 +868,7 @@ IN6_ADDR CNetwork::GetMyAddressFor( const IN6_ADDR* pAddress ) const
 	IN6_ADDR nMyInternetAddress = {};
 
 
-	int nNet = GetNetworkLevel( pAddress );
+	int32_t nNet = GetNetworkLevel( pAddress );
 
 	if ( nNet <= 1 && IsSelfIP( *pAddress ) )
 		nNet++;
@@ -1060,7 +1060,7 @@ WORD CNetwork::GetPort() const
 BOOL CNetwork::IsReserved(const IN_ADDR* pAddress) const
 {
 	char *ip = (char*)&(pAddress->s_addr);
-	unsigned char i1 = ip[ 0 ], i2 = ip[ 1 ], i3 = ip[ 2 ], i4 = ip[ 3 ];
+	uint8_t i1 = ip[ 0 ], i2 = ip[ 1 ], i3 = ip[ 2 ], i4 = ip[ 3 ];
 
 	switch ( i1 )
 	{
@@ -1457,7 +1457,7 @@ BOOL CNetwork::SendPush(const Hashes::Guid& oGUID, DWORD nIndex)
 	Hashes::Guid oGUID2 = oGUID;
 	SOCKADDR_IN pEndpoint;
 	CNeighbour* pOrigin;
-	int nCount = 0;
+	int32_t nCount = 0;
 
 	while ( GetNodeRoute( oGUID2, &pOrigin, &pEndpoint ) )
 	{
@@ -1761,7 +1761,7 @@ SOCKET CNetwork::AcceptSocket(SOCKET hSocket, SOCKADDR_IN* addr, LPCONDITIONPROC
 {
 	__try	// Fix against stupid firewalls like (iS3 Anti-Spyware or Norman Virus Control)
 	{
-		int len = sizeof( SOCKADDR_IN );
+		int32_t len = sizeof( SOCKADDR_IN );
 		return WSAAccept( hSocket, (SOCKADDR*)addr, &len, lpfnCondition, dwCallbackData );
 	}
 	__except( EXCEPTION_EXECUTE_HANDLER )
@@ -1774,7 +1774,7 @@ SOCKET CNetwork::AcceptSocket(SOCKET hSocket, SOCKADDR_IN6* addr, LPCONDITIONPRO
 {
 	__try	// Fix against stupid firewalls like (iS3 Anti-Spyware or Norman Virus Control)
 	{
-		int len = sizeof( SOCKADDR_IN6 );
+		int32_t len = sizeof( SOCKADDR_IN6 );
 		return WSAAccept( hSocket, (SOCKADDR*)addr, &len, lpfnCondition, dwCallbackData );
 	}
 	__except( EXCEPTION_EXECUTE_HANDLER )
@@ -1807,7 +1807,7 @@ void CNetwork::CloseSocket(SOCKET& hSocket, const bool bForce)
 	}
 }
 
-int CNetwork::SSLSend(SSL *s, const char* buf, int len)
+int32_t CNetwork::SSLSend(SSL *s, const char* buf, int32_t len)
 {
 	__try	// Fix against stupid firewalls like (iS3 Anti-Spyware or Norman Virus Control)
 	{
@@ -1820,7 +1820,7 @@ int CNetwork::SSLSend(SSL *s, const char* buf, int len)
 }
 
 
-int CNetwork::Send(SOCKET s, const char* buf, int len)
+int32_t CNetwork::Send(SOCKET s, const char* buf, int32_t len)
 {
 	__try	// Fix against stupid firewalls like (iS3 Anti-Spyware or Norman Virus Control)
 	{
@@ -1832,7 +1832,7 @@ int CNetwork::Send(SOCKET s, const char* buf, int len)
 	}
 }
 
-int CNetwork::SendTo(SOCKET s, const char* buf, int len, const SOCKADDR_IN* pTo)
+int32_t CNetwork::SendTo(SOCKET s, const char* buf, int32_t len, const SOCKADDR_IN* pTo)
 {
 	__try	// Fix against stupid firewalls like (iS3 Anti-Spyware or Norman Virus Control)
 	{
@@ -1844,7 +1844,7 @@ int CNetwork::SendTo(SOCKET s, const char* buf, int len, const SOCKADDR_IN* pTo)
 	}
 }
 
-int CNetwork::SendTo(SOCKET s, const char* buf, int len, const SOCKADDR_IN6* pTo)
+int32_t CNetwork::SendTo(SOCKET s, const char* buf, int32_t len, const SOCKADDR_IN6* pTo)
 {
 	__try	// Fix against stupid firewalls like (iS3 Anti-Spyware or Norman Virus Control)
 	{
@@ -1856,7 +1856,7 @@ int CNetwork::SendTo(SOCKET s, const char* buf, int len, const SOCKADDR_IN6* pTo
 	}
 }
 
-int CNetwork::Recv(SOCKET s, char* buf, int len)
+int32_t CNetwork::Recv(SOCKET s, char* buf, int32_t len)
 {
 	__try	// Fix against stupid firewalls like (iS3 Anti-Spyware or Norman Virus Control)
 	{
@@ -1868,7 +1868,7 @@ int CNetwork::Recv(SOCKET s, char* buf, int len)
 	}
 }
 
-int CNetwork::SSLRecv(SSL* s, char* buf, int len)
+int32_t CNetwork::SSLRecv(SSL* s, char* buf, int32_t len)
 {
 	__try	// Fix against stupid firewalls like (iS3 Anti-Spyware or Norman Virus Control)
 	{
@@ -1881,11 +1881,11 @@ int CNetwork::SSLRecv(SSL* s, char* buf, int len)
 }
 
 
-int CNetwork::RecvFrom(SOCKET s, char* buf, int len, SOCKADDR_IN* pFrom)
+int32_t CNetwork::RecvFrom(SOCKET s, char* buf, int32_t len, SOCKADDR_IN* pFrom)
 {
 	__try	// Fix against stupid firewalls like (iS3 Anti-Spyware or Norman Virus Control)
 	{
-		int nFromLen = sizeof( SOCKADDR_IN );
+		int32_t nFromLen = sizeof( SOCKADDR_IN );
 		return recvfrom( s, buf, len, 0, (SOCKADDR*)pFrom, &nFromLen );
 	}
 	__except( EXCEPTION_EXECUTE_HANDLER )
@@ -1894,11 +1894,11 @@ int CNetwork::RecvFrom(SOCKET s, char* buf, int len, SOCKADDR_IN* pFrom)
 	}
 }
 
-int CNetwork::RecvFrom(SOCKET s, char* buf, int len, SOCKADDR_IN6* pFrom)
+int32_t CNetwork::RecvFrom(SOCKET s, char* buf, int32_t len, SOCKADDR_IN6* pFrom)
 {
 	__try	// Fix against stupid firewalls like (iS3 Anti-Spyware or Norman Virus Control)
 	{
-		int nFromLen = sizeof( SOCKADDR_IN6 );
+		int32_t nFromLen = sizeof( SOCKADDR_IN6 );
 		return recvfrom( s, buf, len, 0, (SOCKADDR*)pFrom, &nFromLen );
 	}
 	__except( EXCEPTION_EXECUTE_HANDLER )

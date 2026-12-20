@@ -184,7 +184,7 @@ CDownloadSource::CDownloadSource(const CDownload* pDownload,
 // CDownloadSource construction from URL
 
 CDownloadSource::CDownloadSource(const CDownload* pDownload, LPCTSTR pszURL,
-	BOOL bHashAuth, FILETIME* pLastSeen, int nRedirectionCount, BOOL bPartialSame)
+	BOOL bHashAuth, FILETIME* pLastSeen, int32_t nRedirectionCount, BOOL bPartialSame)
 	: m_oAvailable		( pDownload->m_nSize )
 	, m_oPastFragments	( pDownload->m_nSize )
 {
@@ -314,7 +314,7 @@ BOOL CDownloadSource::ResolveURL()
 //////////////////////////////////////////////////////////////////////
 // CDownloadSource serialize
 
-void CDownloadSource::Serialize(CArchive& ar, int nVersion /* DOWNLOAD_SER_VERSION */)
+void CDownloadSource::Serialize(CArchive& ar, int32_t nVersion /* DOWNLOAD_SER_VERSION */)
 {
 	if ( ar.IsStoring() )
 	{
@@ -710,7 +710,7 @@ void CDownloadSource::SetLastSeen()
 	m_pDownload->SetModified();
 }
 
-void CDownloadSource::SetGnutella(int nGnutella)
+void CDownloadSource::SetGnutella(int32_t nGnutella)
 {
 	m_nGnutella |= nGnutella;
 	m_pDownload->SetModified();

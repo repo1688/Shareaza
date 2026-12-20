@@ -29,10 +29,10 @@ CSchemaCache::~CSchemaCache()
 //////////////////////////////////////////////////////////////////////
 // CSchemaCache load
 
-int CSchemaCache::Load()
+int32_t CSchemaCache::Load()
 {
 #ifdef _DEBUG
-	__int64 nStartTotal = GetMicroCount();
+	int64_t nStartTotal = GetMicroCount();
 #endif
 
 	Clear();
@@ -45,11 +45,11 @@ int CSchemaCache::Load()
 	if ( hSearch == INVALID_HANDLE_VALUE )
 		return 0;
 
-	int nCount = 0;
+	int32_t nCount = 0;
 	do
 	{
 #ifdef _DEBUG
-		__int64 nStart = GetMicroCount();
+		int64_t nStart = GetMicroCount();
 #endif
 		strPath.Format( _T("%s\\Schemas\\%s"), (LPCTSTR)Settings.General.Path, pFind.cFileName );
 
@@ -79,7 +79,7 @@ int CSchemaCache::Load()
 		}
 
 #ifdef _DEBUG
-		__int64 nEnd = GetMicroCount();
+		int64_t nEnd = GetMicroCount();
 		TRACE( "Schema \"%s\" load time : %I64i ms : %s\n", (LPCSTR)CT2A( strPath ),
 			( nEnd - nStart ) / 1000, pSchema ? "SUCCESS" : "FAILED" );
 #endif
@@ -89,7 +89,7 @@ int CSchemaCache::Load()
 	FindClose( hSearch );
 
 #ifdef _DEBUG
-	__int64 nEndTotal = GetMicroCount();
+	int64_t nEndTotal = GetMicroCount();
 	TRACE( _T("Schemas load time : %I64i ms. Found %d types.\n"),
 		( nEndTotal - nStartTotal ) / 1000, m_pTypeFilters.GetCount() );
 #endif

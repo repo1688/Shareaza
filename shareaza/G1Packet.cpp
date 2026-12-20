@@ -60,7 +60,7 @@ void CG1Packet::Reset()
 // Takes a packet type like ping, a TTL number, and a GUID for the packet
 // Makes a new packet with these values
 // Returns a pointer to it
-CG1Packet* CG1Packet::New(int nType, DWORD nTTL, const Hashes::Guid& oGUID)
+CG1Packet* CG1Packet::New(int32_t nType, DWORD nTTL, const Hashes::Guid& oGUID)
 {
 	// Get a pointer to a packet in the single global Gnutella packet pool
 	CG1Packet* pPacket = (CG1Packet*)POOL.New(); // Calls CPacketPool::New, defined in Packet.h
@@ -98,7 +98,7 @@ CG1Packet* CG1Packet::New(int nType, DWORD nTTL, const Hashes::Guid& oGUID)
 
 // Takes the byte in a Gnutella packet that describes what type it is, like ping or pong
 // Returns the corresponding enumerantion index number, like 0, 1, 2, the program uses to mean the same thing
-int CG1Packet::GnutellaTypeToIndex(BYTE nType)
+int32_t CG1Packet::GnutellaTypeToIndex(BYTE nType)
 {
 	// Sort by the type byte, and return the corresponding index number which means the same thing
 	switch ( nType )
@@ -220,9 +220,9 @@ void CG1Packet::Debug(LPCTSTR pszReason) const
 
 #endif // _DEBUG
 
-int CG1Packet::GGEPReadCachedHosts(const CGGEPBlock& pGGEP)
+int32_t CG1Packet::GGEPReadCachedHosts(const CGGEPBlock& pGGEP)
 {
-	int nCount = -1;
+	int32_t nCount = -1;
 
 	CGGEPItem* pIPPs = pGGEP.Find( GGEP_HEADER_PACKED_IPPORTS, 6 );
 	if ( pIPPs && ( pIPPs->m_nLength - pIPPs->m_nPosition ) % 6 == 0 )
@@ -318,11 +318,11 @@ void CG1Packet::GGEPWriteRandomCache(CGGEPBlock& pGGEP, LPCTSTR pszID)
 		return;
 
 	while ( (DWORD)pHosts.size() > Settings.Gnutella1.MaxHostsInPongs )
-		pHosts.erase( pHosts.begin() + GetRandomNum( 0, (int )pHosts.size() - 1 ) );
+		pHosts.erase( pHosts.begin() + GetRandomNum( 0, (int32_t )pHosts.size() - 1 ) );
 
 	if ( CGGEPItem* pItem = pGGEP.Add( pszID ) )
 	{
-		for ( int i = 0; i < pHosts.size(); i++ )
+		for ( int32_t i = 0; i < pHosts.size(); i++ )
 		{
 			pItem->Write( (void*)&pHosts[i].sin_addr.s_addr, 4 );
 			pItem->Write( (void*)&pHosts[i].sin_port, 2 );
@@ -471,10 +471,10 @@ CXMLElement* CG1Packet::AutoDetectSchema(LPCTSTR pszInfo)
 
 CXMLElement* CG1Packet::AutoDetectAudio(LPCTSTR pszInfo)
 {
-	int nBitrate	= 0;
-	int nFrequency	= 0;
-	int nMinutes	= 0;
-	int nSeconds	= 0;
+	int32_t nBitrate	= 0;
+	int32_t nFrequency	= 0;
+	int32_t nMinutes	= 0;
+	int32_t nSeconds	= 0;
 	BOOL bVariable	= FALSE;
 
 	if ( _stscanf( pszInfo, _T("%i Kbps %i kHz %i:%i"), &nBitrate, &nFrequency,
@@ -666,7 +666,7 @@ BOOL CG1Packet::OnPong(const SOCKADDR_IN* pHost)
 	DWORD nUptime = 0;
 	bool bUltrapeer = false;
 	bool bGDNA = false;
-	int nCachedHostsCount = -1;
+	int32_t nCachedHostsCount = -1;
 
 	if ( m_nLength > 14 && Settings.Gnutella1.EnableGGEP )
 	{
@@ -820,7 +820,7 @@ BOOL CG1Packet::OnCommonHit(const SOCKADDR_IN* pHost)
 		return TRUE;
 	}
 
-	int nHops = 0;
+	int32_t nHops = 0;
 	CQueryHit* pHits = CQueryHit::FromG1Packet( this, &nHops );
 
 	if ( pHits == NULL )
@@ -841,7 +841,7 @@ BOOL CG1Packet::OnCommonHit(const SOCKADDR_IN* pHost)
 	if ( ! pHits->m_bBogus )
 	{
 		// Don't route exceeded hits
-		if ( nHops <= (int)Settings.Gnutella1.MaximumTTL &&
+		if ( nHops <= (int32_t)Settings.Gnutella1.MaximumTTL &&
 			SearchManager.OnQueryHits( pHits ) )
 		{
 			Network.RouteHits( pHits, this );

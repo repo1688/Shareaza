@@ -139,7 +139,7 @@ namespace Hashes
 		const size_t base32Chars = ( byteCount * CHAR_BIT + 4 ) / 5;
 		wchar result[ ( maxByteCount * CHAR_BIT + 4 ) / 5 + 1 ];
 
-		int shift = 11;
+		int32_t shift = 11;
 		size_t i = 0, ch = 0;
 		do
 		{
@@ -165,12 +165,12 @@ namespace Hashes
 	{
 		const size_t base32Chars = ( byteCount * CHAR_BIT + 4 ) / 5;
 
-		int shift = 11;
+		int32_t shift = 11;
 		size_t ch = 0, i = 0;
-		unsigned carry = 0;
+		uint32_t carry = 0;
 		do
 		{
-			unsigned tmp;
+			uint32_t tmp;
 			if ( ( tmp = input[ ch ] - 'A' ) < 26 )
 				carry |= tmp << shift;
 			else if ( ( tmp = input[ ch ] - 'a' ) < 26 )

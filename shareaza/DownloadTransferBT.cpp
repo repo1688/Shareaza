@@ -259,7 +259,7 @@ BOOL CDownloadTransferBT::OnBitfield(CBTPacket* pPacket)
 	{
 		BYTE nByte = pPacket->ReadByte();
 
-		for ( int nBit = 7 ; nBit >= 0 && nBlock < nBlockCount ; nBit--, nBlock++ )
+		for ( int32_t nBit = 7 ; nBit >= 0 && nBlock < nBlockCount ; nBit--, nBlock++ )
 		{
 			if ( nByte & ( 1 << nBit ) )
 			{
@@ -436,7 +436,7 @@ bool CDownloadTransferBT::SendFragmentRequests()
 		return true;
 	}
 
-	QWORD nRequestPipe = m_pClient->m_nRequestPipe ? m_pClient->m_nRequestPipe : (int)Settings.BitTorrent.RequestPipe;
+	QWORD nRequestPipe = m_pClient->m_nRequestPipe ? m_pClient->m_nRequestPipe : (int32_t)Settings.BitTorrent.RequestPipe;
 
 	if ( m_pClient->m_nRequested >= nRequestPipe )
 	{
@@ -666,9 +666,9 @@ BOOL CDownloadTransferBT::OnSourceResponse(CBTPacket* pPacket)
 		return TRUE;
 	}
 
-	int nCount = 0;
+	int32_t nCount = 0;
 
-	for ( int nPeer = 0 ; nPeer < pPeers->GetCount(); nPeer++ )
+	for ( int32_t nPeer = 0 ; nPeer < pPeers->GetCount(); nPeer++ )
 	{
 		const CBENode* pPeer = pPeers->GetNode( nPeer );
 		if ( ! pPeer->IsType( CBENode::beDict ) ) continue;
@@ -688,7 +688,7 @@ BOOL CDownloadTransferBT::OnSourceResponse(CBTPacket* pPacket)
 			if ( ! pPort->IsType( CBENode::beInt ) ) continue;
 
 			SOCKADDR_IN saPeer = {};
-			if ( ! Network.Resolve( pIP->GetString(), (int)pPort->GetInt(), &saPeer ) ) continue;
+			if ( ! Network.Resolve( pIP->GetString(), (int32_t)pPort->GetInt(), &saPeer ) ) continue;
 
 			theApp.Message( MSG_DEBUG, _T("CDownloadTransferBT::OnSourceResponse(): %s: %s:%i"),
 				(LPCTSTR)m_sAddress,

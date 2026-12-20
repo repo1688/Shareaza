@@ -14,7 +14,7 @@ class CLiveItem
 	// 原：class CLiveItem : public CObject + DECLARE_DYNAMIC(CLiveItem)
 
 public:
-	CLiveItem(int nColumns, DWORD_PTR nParam);
+	CLiveItem(int32_t nColumns, DWORD_PTR nParam);
 	virtual ~CLiveItem();
 
 #ifdef _DEBUG
@@ -27,10 +27,10 @@ public:
 	}
 #endif
 
-	void	Set(int nColumn, const CString& sText);
-	void	SetImage(int nColumn, int nImage);
+	void	Set(int32_t nColumn, const CString& sText);
+	void	SetImage(int32_t nColumn, int32_t nImage);
 	void	SetMaskOverlay(UINT nMaskOverlay);
-	void	Format(int nColumn, LPCTSTR pszFormat, ...);
+	void	Format(int32_t nColumn, LPCTSTR pszFormat, ...);
 
 protected:
 	DWORD_PTR	m_nParam;
@@ -40,7 +40,7 @@ protected:
 	UINT		m_nMaskOverlay;
 	UINT		m_nMaskState;
 	// Phase 3: CArray → std::vector（简单 size/resize/operator[] 语义）
-	std::vector< int >		m_nImage;		// Image for each column (-1 : no image, 0..N : image index)
+	std::vector< int32_t >		m_nImage;		// Image for each column (-1 : no image, 0..N : image index)
 	std::vector< CString >	m_pColumn;		// Text for each column
 
 	friend class CLiveList;
@@ -55,7 +55,7 @@ class CLiveList
 	// 原：class CLiveList : public CObject + DECLARE_DYNAMIC(CLiveList)
 
 public:
-	CLiveList(int nColumns, UINT nHash = 0);
+	CLiveList(int32_t nColumns, UINT nHash = 0);
 	virtual ~CLiveList();
 
 #ifdef _DEBUG
@@ -73,14 +73,14 @@ public:
 	CLiveItem*			Add(LPVOID pParam);
 
 // Sort Helpers
-	static int			SortProc(LPCTSTR sA, LPCTSTR sB, BOOL bNumeric = FALSE);
+	static int32_t			SortProc(LPCTSTR sA, LPCTSTR sB, BOOL bNumeric = FALSE);
 	static inline BOOL	IsNumber(LPCTSTR pszString);
 
 protected:
 	// Phase 3: CMap<DWORD_PTR,DWORD_PTR&,CLiveItem*,CLiveItem*&> → std::unordered_map
 	typedef std::unordered_map< DWORD_PTR, CLiveItem* > CLiveItemMap;
 
-	int					m_nColumns;
+	int32_t					m_nColumns;
 	CLiveItemMap		m_pItems;
 	CRazaCriticalSection	m_pSection;
 

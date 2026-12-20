@@ -88,7 +88,7 @@ CG2Packet* CNeighboursWithG2::CreateQueryWeb(const Hashes::Guid& oGUID, bool bWi
 			}
 
 			// If the caller didn't give us a computer to ignore, make nCount 3, if it did give us an except, make nCount 25
-			int nCount = ( pExcept == NULL ) ? 3 : 25; // Will put up to 3 or 25 IP addresses in the packet
+			int32_t nCount = ( pExcept == NULL ) ? 3 : 25; // Will put up to 3 or 25 IP addresses in the packet
 
 			CQuickLock oLock( HostCache.Gnutella2.m_pSection );
 

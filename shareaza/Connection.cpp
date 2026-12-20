@@ -225,7 +225,7 @@ BOOL CConnection::ConnectTo(const IN_ADDR* pAddress, WORD nPort)
 		NULL, NULL, NULL, NULL ) )	// No advanced features
 	{
 		// If no error occurs, WSAConnect returns 0, so if we're here an error happened
-		int nError = WSAGetLastError(); // Get the last Windows Sockets error number
+		int32_t nError = WSAGetLastError(); // Get the last Windows Sockets error number
 
 		// An error of "would block" is normal because connections can't be made instantly and this is a non-blocking socket
 		if ( nError != WSAEWOULDBLOCK )
@@ -308,7 +308,7 @@ BOOL CConnection::ConnectTo(const IN6_ADDR* pAddress, WORD nPort)
 		NULL, NULL, NULL, NULL ) )	// No advanced features
 	{
 		// If no error occurs, WSAConnect returns 0, so if we're here an error happened
-		int nError = WSAGetLastError(); // Get the last Windows Sockets error number
+		int32_t nError = WSAGetLastError(); // Get the last Windows Sockets error number
 
 		// An error of "would block" is normal because connections can't be made instantly and this is a non-blocking socket
 		if ( nError != WSAEWOULDBLOCK )
@@ -423,7 +423,7 @@ BOOL CConnection::SSLConnectTo(const IN_ADDR* pAddress, WORD nPort)
 		NULL, NULL, NULL, NULL))	// No advanced features
 	{
 		// If no error occurs, WSAConnect returns 0, so if we're here an error happened
-		int nError = WSAGetLastError(); // Get the last Windows Sockets error number
+		int32_t nError = WSAGetLastError(); // Get the last Windows Sockets error number
 
 		// An error of "would block" is normal because connections can't be made instantly and this is a non-blocking socket
 		if (nError != WSAEWOULDBLOCK)
@@ -448,7 +448,7 @@ BOOL CConnection::SSLConnectTo(const IN_ADDR* pAddress, WORD nPort)
 
 	// Create an SSL structure for the connection
 	sslConnection = SSL_new(ctx);
-	SSL_set_fd(sslConnection, (int)m_hSocket);
+	SSL_set_fd(sslConnection, (int32_t)m_hSocket);
 
 	// Perform the SSL/TLS handshake
 	if (SSL_connect(sslConnection) != 1) {
@@ -529,7 +529,7 @@ BOOL CConnection::SSLConnectTo(const IN6_ADDR* pAddress, WORD nPort)
 		NULL, NULL, NULL, NULL))	// No advanced features
 	{
 		// If no error occurs, WSAConnect returns 0, so if we're here an error happened
-		int nError = WSAGetLastError(); // Get the last Windows Sockets error number
+		int32_t nError = WSAGetLastError(); // Get the last Windows Sockets error number
 
 		// An error of "would block" is normal because connections can't be made instantly and this is a non-blocking socket
 		if (nError != WSAEWOULDBLOCK)
@@ -854,7 +854,7 @@ BOOL CConnection::OnRead()
 			break;
 
 		// Read the bytes from the socket and record how many are actually read
-		int nRead = CNetwork::Recv( m_hSocket, (char*)m_pInput->GetDataEnd(), (int)nLength );
+		int32_t nRead = CNetwork::Recv( m_hSocket, (char*)m_pInput->GetDataEnd(), (int32_t)nLength );
 
 		// Exit loop if nothing is left or an error occurs
 		if ( nRead <= 0 )
@@ -921,7 +921,7 @@ BOOL CConnection::OnSSLRead()
 			break;
 
 		// Read the bytes from the socket and record how many are actually read
-		int nRead = CNetwork::SSLRecv(sslConnection, (char*)m_pInput->GetDataEnd(), (int)nLength);
+		int32_t nRead = CNetwork::SSLRecv(sslConnection, (char*)m_pInput->GetDataEnd(), (int32_t)nLength);
 
 		// Exit loop if nothing is left or an error occurs
 		if (nRead <= 0)
@@ -983,7 +983,7 @@ BOOL CConnection::OnWrite()
 	while ( nLimit )
 	{
 		// Send the bytes to the socket and record how many are actually sent
-		int nSend = CNetwork::Send( m_hSocket, (const char*)pData, (int)nLimit );
+		int32_t nSend = CNetwork::Send( m_hSocket, (const char*)pData, (int32_t)nLimit );
 
 		// Exit loop if nothing is left or an error occurs
 		if ( nSend <= 0 )
@@ -1043,7 +1043,7 @@ BOOL CConnection::OnSSLWrite()
 	while (nLimit)
 	{
 		// Send the bytes to the socket and record how many are actually sent
-		int nSend = CNetwork::SSLSend(sslConnection, (const char*)pData, (int)nLimit);
+		int32_t nSend = CNetwork::SSLSend(sslConnection, (const char*)pData, (int32_t)nLimit);
 
 		// Exit loop if nothing is left or an error occurs
 		if (nSend <= 0)
@@ -1115,7 +1115,7 @@ BOOL CConnection::ReadHeaders()
 		if ( strLine.GetLength() > 256 * 1024 ) strLine = _T("#LINE_TOO_LONG#");
 
 		// Find the first colon in the line
-		int nPos = strLine.Find( _T(":") );
+		int32_t nPos = strLine.Find( _T(":") );
 
 		// The line is empty, it's just a \n character
 		if ( strLine.IsEmpty() )
@@ -1193,7 +1193,7 @@ BOOL CConnection::OnHeaderLine(CString& strHeader, CString& strValue)
 			|| strHeader.CompareNoCase( _T("Node") ) == 0 )
 	{
 		// Find another colon in the value
-		int nColon = strValue.Find( _T("]:") );
+		int32_t nColon = strValue.Find( _T("]:") );
 		if ( nColon > 0 )
 			nColon++;
 		else
@@ -1203,7 +1203,7 @@ BOOL CConnection::OnHeaderLine(CString& strHeader, CString& strValue)
 		if ( ! m_bInitiated && nColon > 0 )
 		{
 			// Read the number after the colon into nPort
-			int nPort = protocolPorts[ PROTOCOL_G2 ];
+			int32_t nPort = protocolPorts[ PROTOCOL_G2 ];
 			if ( _stscanf( strValue.Mid( nColon + 1 ), _T("%d"), &nPort ) == 1 // Make sure 1 number was found
 				&& nPort != 0 ) // Make sure the found number isn't 0
 			{

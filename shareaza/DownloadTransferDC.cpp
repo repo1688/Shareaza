@@ -371,7 +371,7 @@ BOOL CDownloadTransferDC::OnDownload(const std::string& strType, const std::stri
 	return FALSE;
 }
 
-BOOL CDownloadTransferDC::OnQueue(int nQueue)
+BOOL CDownloadTransferDC::OnQueue(int32_t nQueue)
 {
 	assert( m_pClient );
 

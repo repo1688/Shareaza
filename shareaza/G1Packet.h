@@ -39,7 +39,7 @@ public:
 	BYTE  m_nHops; // The number of hops this packet has travelled across the Internet to get here
 
 	// Data about the packet
-	int   m_nTypeIndex; // Packet type like ping or pong, except as an enumeration this program defines instead of the byte code 
+	int32_t   m_nTypeIndex; // Packet type like ping or pong, except as an enumeration this program defines instead of the byte code 
 						// used by the packet itself
 	DWORD m_nHash;      // Used by CacheHash, but doesn't seem to ever get a hash written into it (do)
 
@@ -62,12 +62,12 @@ public:
 #endif // _DEBUG
 
 	// Convert between the various ways the program expresses packet types, like ping and pong
-	static int     GnutellaTypeToIndex(BYTE nType); // Turn a type byte, like 0x30, into index 4, both describe a query route packet
+	static int32_t     GnutellaTypeToIndex(BYTE nType); // Turn a type byte, like 0x30, into index 4, both describe a query route packet
 	static LPCTSTR m_pszPackets[9];                 // Turn a type index, like 4, into text like "QRP" for query route packet
 
 	// Read IP/IPP/DIP/DIPP hosts from GGEP and add to cache.
 	// Returns amount of successfully added or updated hosts and -1 on errors.
-	static int GGEPReadCachedHosts(const CGGEPBlock& pGGEP);
+	static int32_t GGEPReadCachedHosts(const CGGEPBlock& pGGEP);
 
 	// Received SCP GGEP, send 5 random hosts from the cache
 	// Since we do not provide leaves, ignore the preference data
@@ -97,7 +97,7 @@ protected:
 	protected:
 
 		// Create a new array of packets, and free one
-		virtual void NewPoolImpl(int nSize, CPacket*& pPool, int& nPitch); // Allocate a new array of 256 packets
+		virtual void NewPoolImpl(int32_t nSize, CPacket*& pPool, int32_t& nPitch); // Allocate a new array of 256 packets
 		virtual void FreePoolImpl(CPacket* pPool);                         // Free an array of 256 packets
 	};
 
@@ -107,7 +107,7 @@ protected:
 public:
 
 	// Get a new packet from the global packet pool called POOL, fill it with these values, and return a pointer to it
-	static CG1Packet* New(int nType = 0, DWORD nTTL = 0, const Hashes::Guid& oGUID = Hashes::Guid());
+	static CG1Packet* New(int32_t nType = 0, DWORD nTTL = 0, const Hashes::Guid& oGUID = Hashes::Guid());
 
 	// Takes a Gnutella packet header structure
 	// Gets a new packet from the pool and fills it with values from the header structure
@@ -163,7 +163,7 @@ private:
 
 // Takes nSize, the number of CG1Packet objects we want
 // Sets nPitch to the size of each one, and points pPool at a new array of that many of them
-inline void CG1Packet::CG1PacketPool::NewPoolImpl(int nSize, CPacket*& pPool, int& nPitch)
+inline void CG1Packet::CG1PacketPool::NewPoolImpl(int32_t nSize, CPacket*& pPool, int32_t& nPitch)
 {
 	// Set nPitch to the size in bytes of each CG1Packet object
 	nPitch = sizeof(CG1Packet);

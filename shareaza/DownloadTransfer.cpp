@@ -206,7 +206,7 @@ BOOL CDownloadTransfer::OnRun()
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransfer state management
 
-void CDownloadTransfer::SetState(int nState)
+void CDownloadTransfer::SetState(int32_t nState)
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 

@@ -41,7 +41,7 @@ public:
 	size_t		GetRemaining() const;				// Hashing queue size
 	DWORD		GetProgress() const;				// Hashing file progress (0..100%)
 
-	int			SubmitMetadata(DWORD nIndex, LPCTSTR pszSchemaURI, CXMLElement* pXML);
+	int32_t			SubmitMetadata(DWORD nIndex, LPCTSTR pszSchemaURI, CXMLElement* pXML);
 	bool		SubmitCorrupted(DWORD nIndex);
 
 	bool		RefreshMetadata(const CString& sPath);
@@ -77,7 +77,7 @@ private:
 	LARGE_INTEGER				m_nLastCall;		// (ticks)
 	LARGE_INTEGER				m_nFreq;			// (Hz)
 	QWORD						m_nReaded;			// (bytes)
-	__int64						m_nElapsed;			// (mks)
+	int64_t						m_nElapsed;			// (mks)
 	CRazaEvent						m_oSkip;			// Request to skip hashing file
 
 	void		Remove(DWORD nIndex);				// Remove file from list
@@ -95,9 +95,9 @@ private:
 
 	inline bool	IsSkipped() { return WaitForSingleObject( m_oSkip, 0 ) != WAIT_TIMEOUT; }
 
-	inline int	GetVbrHeaderOffset(int nId, int nMode)
+	inline int32_t	GetVbrHeaderOffset(int32_t nId, int32_t nMode)
 	{
-		int nOffset = 0;
+		int32_t nOffset = 0;
 		if ( nId ) // MPEG1
 		{
 			if ( nMode != 3 )

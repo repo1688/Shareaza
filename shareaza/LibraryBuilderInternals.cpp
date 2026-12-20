@@ -208,7 +208,7 @@ bool CLibraryBuilderInternals::ScanMP3Frame(CXMLElement* pXML, HANDLE hFile, DWO
 		{ 0, 0, 0, 0 }
 	};
 
-	static const int nChannelTable[4]	= { 2, 2, 2, 1 };
+	static const int32_t nChannelTable[4]	= { 2, 2, 2, 1 };
 	static const CString strSoundType[4]=
 	{
 		_T("Stereo"),
@@ -219,10 +219,10 @@ bool CLibraryBuilderInternals::ScanMP3Frame(CXMLElement* pXML, HANDLE hFile, DWO
 
 	BYTE nLayer					= 0;
 	bool bVariable				= false;
-	__int64 nTotalBitrate		= 0;
+	int64_t nTotalBitrate		= 0;
 	DWORD nBaseBitrate			= 0;
 	DWORD nBaseFrequency		= 0;
-	int nBaseChannel			= 0;
+	int32_t nBaseChannel			= 0;
 	CString strBaseSoundType;
 	DWORD nFrameCount			= 0;
 	DWORD nFrameSize			= 0;
@@ -266,7 +266,7 @@ bool CLibraryBuilderInternals::ScanMP3Frame(CXMLElement* pXML, HANDLE hFile, DWO
 			bool bCopyRight = ( nHeader & 0x00000008 ) ? true: false;	//                     1000
 			UNUSED_ALWAYS( bCopyRight );
 
-			int nBitColumn = 0;
+			int32_t nBitColumn = 0;
 
 			if ( nVersion == 3 )
 			{
@@ -357,7 +357,7 @@ bool CLibraryBuilderInternals::ScanMP3Frame(CXMLElement* pXML, HANDLE hFile, DWO
 	}
 
 	DWORD nFrameTime	= ( nLayer == 3 ? 384 : 1152 ) * 100000 / nBaseFrequency;
-	DWORD nTotalTime	= (DWORD)( (__int64)nFrameCount * (__int64)nFrameTime / 100000 );
+	DWORD nTotalTime	= (DWORD)( (int64_t)nFrameCount * (int64_t)nFrameTime / 100000 );
 
 	CString strValue;
 
@@ -433,7 +433,7 @@ bool CLibraryBuilderInternals::CopyVersionField(CXMLElement* pXML, LPCTSTR pszAt
 
 	pXML->AddAttribute( pszAttribute, strValue );
 
-	int nPos = strValue.Find( L"Shareaza" );
+	int32_t nPos = strValue.Find( L"Shareaza" );
 	bool bOurProduct = false;
 	if ( nPos != -1 )
 	{
@@ -598,7 +598,7 @@ bool CLibraryBuilderInternals::ReadMSI(DWORD nIndex, LPCTSTR pszPath)
 {
 	PMSIHANDLE hSummaryInfo;
 
-	int nError = MsiGetSummaryInformation( NULL, pszPath, 0, &hSummaryInfo );
+	int32_t nError = MsiGetSummaryInformation( NULL, pszPath, 0, &hSummaryInfo );
 
 	if ( nError == ERROR_INSTALL_PACKAGE_INVALID )
 		return LibraryBuilder.SubmitCorrupted( nIndex );
@@ -1203,7 +1203,7 @@ bool CLibraryBuilderInternals::ReadASF(DWORD nIndex, HANDLE hFile)
 			if ( nRead != sizeof(nStrLen) )
 				break;
 
-			for ( int nStr = 0 ; nStr < 5 ; nStr++ )
+			for ( int32_t nStr = 0 ; nStr < 5 ; nStr++ )
 			{
 				if ( !nStrLen[ nStr ] || nStrLen[ nStr ] & 1 )
 					continue;
@@ -1417,7 +1417,7 @@ bool CLibraryBuilderInternals::ReadMPEG(DWORD nIndex, HANDLE hFile)
 	pXML->AddAttribute( _T("codec"), _T("MPEG") );
 
 	LPCTSTR pszFPS[] = { _T("23.976"), _T("24"), _T("25"), _T("29.97"), _T("30"), _T("50"), _T("59.94"), _T("60") };
-	int nFrameIndex = ( nBuffer[3] & 0x0F );
+	int32_t nFrameIndex = ( nBuffer[3] & 0x0F );
 
 	if ( nFrameIndex >= 1 && nFrameIndex < 9 )
 		pXML->AddAttribute( _T("frameRate"), pszFPS[ nFrameIndex - 1 ] );
@@ -1487,7 +1487,7 @@ bool CLibraryBuilderInternals::ReadOGG(DWORD nIndex, HANDLE hFile)
 		if ( !ReadOGGString( pOGG, nOGG, strComment ) )
 			break;
 
-		int nEquals = strComment.Find( '=' );
+		int32_t nEquals = strComment.Find( '=' );
 		if ( nEquals <= 0 )
 			continue;
 
@@ -1499,9 +1499,9 @@ bool CLibraryBuilderInternals::ReadOGG(DWORD nIndex, HANDLE hFile)
 		strKey.ReleaseBuffer();
 
 		// decode UTF-8 string
-		int nLength = strValue.GetLength();
+		int32_t nLength = strValue.GetLength();
 		auto_array< CHAR > pszDest( new CHAR[ nLength ] );
-		for ( int nLen = 0 ; nLen < nLength ; nLen++ )
+		for ( int32_t nLen = 0 ; nLen < nLength ; nLen++ )
 			pszDest[ nLen ] = (CHAR)strValue.GetAt( nLen );
 		strValue = UTF8Decode( pszDest.get(), nLength );
 		strValue.Trim();
@@ -1734,7 +1734,7 @@ bool CLibraryBuilderInternals::ReadAPE(DWORD nIndex, HANDLE hFile, bool bPreferF
 	CString strTotalDiscsField, strTotalTracksField, strKeyWords, strArtist;
 	CString strDiscField, strTrackField;
 
-	for ( int nTag = 0 ; nTag < pFooter.nFields ; nTag++ )
+	for ( int32_t nTag = 0 ; nTag < pFooter.nFields ; nTag++ )
 	{
 		DWORD nLength, nFlags;
 
@@ -1807,7 +1807,7 @@ bool CLibraryBuilderInternals::ReadAPE(DWORD nIndex, HANDLE hFile, bool bPreferF
 			else if ( strKey == L"track" )
 			{
 				bHasTrackField = true;
-				int intSlashPosition = strValue.Find( L"/" );
+				int32_t intSlashPosition = strValue.Find( L"/" );
 				if ( strValue.Find( L"/" ) != -1 )
 				{
 					bHasTotalTracksField = true;
@@ -1869,7 +1869,7 @@ bool CLibraryBuilderInternals::ReadAPE(DWORD nIndex, HANDLE hFile, bool bPreferF
 			else if ( strKey == L"disc" )
 			{
 				bHasDiscField = true;
-				int intSlashPosition = strValue.Find( L"/" );
+				int32_t intSlashPosition = strValue.Find( L"/" );
 				if ( intSlashPosition != -1 )
 				{
 					bHasTotalDiscsField = true;
@@ -2017,7 +2017,7 @@ bool CLibraryBuilderInternals::ReadAPE(DWORD nIndex, HANDLE hFile, bool bPreferF
 	SetFilePointer( hFile, 0, NULL, FILE_BEGIN );
 	APE_HEADER pAPE = {0};
 	APE_HEADER_NEW pNewAPE = {0};
-	int nValidSize = sizeof(pAPE);
+	int32_t nValidSize = sizeof(pAPE);
 
 	if ( ! ReadFile( hFile, &pAPE, nValidSize, &nRead, NULL ) )
 		return false;
@@ -2055,7 +2055,7 @@ bool CLibraryBuilderInternals::ReadAPE(DWORD nIndex, HANDLE hFile, bool bPreferF
 
 	bool bValidSignature = bMAC || bMPC;
 
-	if ( (int)nRead != nValidSize || !bValidSignature || pNewAPE.nSampleRate == 0 || bPreferFooter )
+	if ( (int32_t)nRead != nValidSize || !bValidSignature || pNewAPE.nSampleRate == 0 || bPreferFooter )
 	{
 		// APE tags in MP3 or MPC footer
 		if ( pFooter.nFields > 0 && bPreferFooter )
@@ -2399,7 +2399,7 @@ bool CLibraryBuilderInternals::ReadPDF(DWORD nIndex, HANDLE hFile, LPCTSTR pszPa
 	nCount = 0;
 	while ( ! strLine.IsEmpty() && nCount < 9 && nVersion > 1 ) //read dictionary entries only from 8 lines max
 	{
-		int nData = strLine.Find( _T(" ") );
+		int32_t nData = strLine.Find( _T(" ") );
 		if ( nData > 0 )
 		{
 			CString strEntry = strLine.Left( nData );
@@ -2490,7 +2490,7 @@ bool CLibraryBuilderInternals::ReadPDF(DWORD nIndex, HANDLE hFile, LPCTSTR pszPa
 		if ( ! strLine.IsEmpty() )
 			return false;
 
-		int nLines;
+		int32_t nLines;
 		for ( nLines = 10 ; nLines; --nLines )
 		{
 			strLine = ReadPDFLine( hFile, true );
@@ -2518,7 +2518,7 @@ bool CLibraryBuilderInternals::ReadPDF(DWORD nIndex, HANDLE hFile, LPCTSTR pszPa
 		strLine = ReadPDFLine( hFile, false, true );
 	while ( ! strLine.IsEmpty() )
 	{
-		int nData = strLine.Find( _T(" ") );
+		int32_t nData = strLine.Find( _T(" ") );
 		if ( nData > 0 )
 		{
 			CString strEntry = strLine.Left( nData );
@@ -2616,7 +2616,7 @@ bool CLibraryBuilderInternals::ReadPDF(DWORD nIndex, HANDLE hFile, LPCTSTR pszPa
 			strLine = ReadPDFLine( hFile, false, true );
 		while ( ! strLine.IsEmpty() )
 		{
-			int nData = strLine.Find( _T(" ") );
+			int32_t nData = strLine.Find( _T(" ") );
 			if ( nData > 0 )
 			{
 				CString strEntry = strLine.Left( nData );
@@ -2730,7 +2730,7 @@ bool CLibraryBuilderInternals::ReadPDF(DWORD nIndex, HANDLE hFile, LPCTSTR pszPa
 	// No page number in info, count manually
 	if ( nPages == 0 )
 	{
-		int nObjPos = 0;
+		int32_t nObjPos = 0;
 		for ( nOffset = 0 ; nOffset < nCount ; nOffset++ )
 		{
 			if ( pOffset[ nOffset ] == 0 )
@@ -2785,7 +2785,7 @@ bool CLibraryBuilderInternals::ReadPDF(DWORD nIndex, HANDLE hFile, LPCTSTR pszPa
 			while ( ! strLine.IsEmpty() )
 			{
 				CString strEntry;
-				int nData = strLine.Find( _T("(") );
+				int32_t nData = strLine.Find( _T("(") );
 				if ( nData > 0 )
 				{
 					strEntry = strLine.Left( nData ).Trim();
@@ -2827,7 +2827,7 @@ bool CLibraryBuilderInternals::ReadPDF(DWORD nIndex, HANDLE hFile, LPCTSTR pszPa
 							CString strNextLine = ReadPDFLine(hFile, false, true);
 
 							// Workaround for string with embedded zero bytes
-							for (int i = 0; i < strNextLine.GetLength(); i++)
+							for (int32_t i = 0; i < strNextLine.GetLength(); i++)
 								strLine += strNextLine.GetAt(i);
 
 							if (strLine.GetAt(strLine.GetLength() - 1) == _T(')'))
@@ -3000,7 +3000,7 @@ CString	CLibraryBuilderInternals::DecodePDFText(CString strInput)
 				else
 				{
 					// Octal encoding tests
-					int nWChar = 0;
+					int32_t nWChar = 0;
 					if ( nChar + 3 < nByte &&
 						_stscanf( strInput.Mid( nChar + 1, 3 ), _T("%o"), &nWChar ) == 1 )
 					{
@@ -3039,7 +3039,7 @@ CString	CLibraryBuilderInternals::DecodePDFText(CString strInput)
 		nByte -= nShift;
 	}
 
-	short bCharsToMove = 0;
+	int16_t bCharsToMove = 0;
 	if ( nByte > 2 )
 	{
 		if ( pByte[ 0 ] == 0xFEFF )	// UTF-16, big endian
@@ -3070,13 +3070,13 @@ CString	CLibraryBuilderInternals::DecodePDFText(CString strInput)
 
 	// strip off language and country codes
 	// could be useful in the future...
-	int nEscapeStart = 0;
+	int32_t nEscapeStart = 0;
 	do
 	{
 		nEscapeStart = strResult.Find( L"\x001B" );
 		if ( nEscapeStart != -1 )
 		{
-			int nEscapeEnd = strResult.Find( L"\x001B", nEscapeStart + 1 );
+			int32_t nEscapeEnd = strResult.Find( L"\x001B", nEscapeStart + 1 );
 			if ( nEscapeEnd != -1 )
 				strResult = strResult.Left( nEscapeStart - 1 ) + strResult.Mid( nEscapeEnd + 1 );
 			else
@@ -3287,7 +3287,7 @@ bool CLibraryBuilderInternals::ReadCHM(DWORD nIndex, HANDLE hFile, LPCTSTR pszPa
 	CHAR szFragment[16] = {}; // // "HA Version" string
 	bool bCorrupted = false;
 	bool bHFound = false;
-	int nFragmentPos = 0;
+	int32_t nFragmentPos = 0;
 
 	for ( nPos = 0; ReadFile( hFile, &szByte, 1, &nRead, NULL ) && nPos++ < MAX_LENGTH_ALLOWED ; )
 	{
@@ -3397,7 +3397,7 @@ bool CLibraryBuilderInternals::ReadCHM(DWORD nIndex, HANDLE hFile, LPCTSTR pszPa
 	}
 	SetFilePointer( hFile, nPos, NULL, FILE_BEGIN );
 
-	for ( int nCount = 1 ; nCount < 5 && !bCorrupted ; nCount++ ) // nCount may be up to 6
+	for ( int32_t nCount = 1 ; nCount < 5 && !bCorrupted ; nCount++ ) // nCount may be up to 6
 	{
 		// Unknown data
 		if ( ! ReadFile( hFile, &nData, sizeof(nData), &nRead, NULL ) )
@@ -3425,14 +3425,14 @@ bool CLibraryBuilderInternals::ReadCHM(DWORD nIndex, HANDLE hFile, LPCTSTR pszPa
 			continue;
 
 		// Convert meta data string from ANSI to unicode
-		int nWide = MultiByteToWideChar( nCodePage, 0, szMetadata.get(), nData, NULL, 0 );
+		int32_t nWide = MultiByteToWideChar( nCodePage, 0, szMetadata.get(), nData, NULL, 0 );
 		LPWSTR pszOutput = strLine.GetBuffer( nWide + 1 );
 		MultiByteToWideChar( nCodePage, 0, szMetadata.get(), nData, pszOutput, nWide );
 		pszOutput[ nWide ] = 0;
 		strLine.ReleaseBuffer();
 		strLine.Trim();
 
-		int n;
+		int32_t n;
 
 		switch ( nCount )
 		{

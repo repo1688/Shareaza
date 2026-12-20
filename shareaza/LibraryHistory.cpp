@@ -74,7 +74,7 @@ void CLibraryHistory::Clear()
 //////////////////////////////////////////////////////////////////////
 // CLibraryHistory check
 
-BOOL CLibraryHistory::Check(CLibraryRecent* pRecent, int nScope) const
+BOOL CLibraryHistory::Check(CLibraryRecent* pRecent, int32_t nScope) const
 {
 	ASSUME_LOCK( Library.m_pSection );
 
@@ -170,7 +170,7 @@ void CLibraryHistory::Prune()
 			 MAKEQWORD( pRecent->m_tAdded.dwLowDateTime, pRecent->m_tAdded.dwHighDateTime ) ) / 
 			 ( 10000000ull * 60 * 60 * 24 ) );
 		if ( nDays > Settings.Library.HistoryDays ||
-			GetCount() > (int)Settings.Library.HistoryTotal )
+			GetCount() > (int32_t)Settings.Library.HistoryTotal )
 		{
 			delete pRecent;
 			m_pList.RemoveAt( posCur );
@@ -202,7 +202,7 @@ void CLibraryHistory::OnFileDelete(CLibraryFile* pFile)
 //////////////////////////////////////////////////////////////////////
 // CLibraryHistory serialize
 
-void CLibraryHistory::Serialize(CArchive& ar, int nVersion)
+void CLibraryHistory::Serialize(CArchive& ar, int32_t nVersion)
 {
 	ASSUME_LOCK( Library.m_pSection );
 
@@ -301,7 +301,7 @@ CLibraryRecent::CLibraryRecent(LPCTSTR pszPath, const CDownload* pDownload)
 //////////////////////////////////////////////////////////////////////
 // CLibraryRecent serialize
 
-void CLibraryRecent::Serialize(CArchive& ar, int /*nVersion*/)
+void CLibraryRecent::Serialize(CArchive& ar, int32_t /*nVersion*/)
 {
 	if ( ar.IsStoring() )
 	{

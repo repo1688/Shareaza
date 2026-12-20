@@ -6,7 +6,7 @@ class CFilterOptions
 public:
 	CFilterOptions();
 
-	void Serialize(CArchive& ar, int nVersion);
+	void Serialize(CArchive& ar, int32_t nVersion);
 
 	CString m_sName; // the options set name
 	CString	m_sFilter;
@@ -38,7 +38,7 @@ public:
 	void Remove(DWORD index);
 	BOOL Load();
 	BOOL Save();
-	int Search(const CString& strName) const;
+	int32_t Search(const CString& strName) const;
 
 	DWORD				m_nFilters; // count of filter options
 	CFilterOptions **	m_pFilters; // the array of filter options

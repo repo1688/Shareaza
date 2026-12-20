@@ -198,7 +198,7 @@ BOOL CNeighboursWithED2K::FindDonkeySources(const Hashes::Ed2kHash& oED2K, IN_AD
 	if ( ! Network.IsListening() ) return FALSE;
 
 	// Start out nHash as the lowest byte 0xff of the IP address
-	int nHash = (int)pServerAddress->S_un.S_un_b.s_b4 & 255;
+	int32_t nHash = (int32_t)pServerAddress->S_un.S_un_b.s_b4 & 255;
 
 	// Number of milliseconds since the user turned the computer on
 	DWORD tNow = GetTickCount();

@@ -73,7 +73,7 @@ CQueryHit::~CQueryHit()
 //////////////////////////////////////////////////////////////////////
 // CQueryHit from G1 packet
 
-CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int* pnHops)
+CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int32_t* pnHops)
 {
 	CQueryHit* pFirstHit	= NULL;
 	CQueryHit* pLastHit		= NULL;
@@ -266,7 +266,7 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int* pnHops)
 //////////////////////////////////////////////////////////////////////
 // CQueryHit from G2 packet
 
-CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int* pnHops)
+CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 {
 	if ( pPacket->IsType( G2_PACKET_HIT_WRAP ) )
 	{
@@ -366,7 +366,7 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int* pnHops)
 
 					if ( pPacket->m_nPosition < nSkip && nSpeed > 0 )
 					{
-						int nGroup = pPacket->ReadByte();
+						int32_t nGroup = pPacket->ReadByte();
 
 						if ( nGroup >= 0 && nGroup < 8 )
 						{
@@ -785,10 +785,10 @@ CQueryHit* CQueryHit::FromDCPacket(CDCPacket* pPacket)
 		return NULL;
 	*szAddress++ = 0;
 
-	int nFreeSlots = atoi( szFreeSlots );
+	int32_t nFreeSlots = atoi( szFreeSlots );
 	if ( nFreeSlots < 0 )
 		return NULL;
-	int nTotalSlots = atoi( szTotalSlots );
+	int32_t nTotalSlots = atoi( szTotalSlots );
 	if ( nTotalSlots < 0 || nFreeSlots > nTotalSlots )
 		return NULL;
 	QWORD nSize = 0;
@@ -796,7 +796,7 @@ CQueryHit* CQueryHit::FromDCPacket(CDCPacket* pPacket)
 		return NULL;
 
 	IN_ADDR nHubAddress = {};
-	int nHubPort = protocolPorts[ PROTOCOL_DC ];
+	int32_t nHubPort = protocolPorts[ PROTOCOL_DC ];
 	if ( *szAddress == '(' )
 	{
 		if ( *++szAddress != ')' )
@@ -889,7 +889,7 @@ CQueryHit* CQueryHit::FromDCPacket(CDCPacket* pPacket)
 //////////////////////////////////////////////////////////////////////
 // CQueryHit XML metadata reader
 
-CXMLElement* CQueryHit::ReadXML(CG1Packet* pPacket, int nSize)
+CXMLElement* CQueryHit::ReadXML(CG1Packet* pPacket, int32_t nSize)
 {
 	if ( nSize < 2 )
 		// Empty packet
@@ -915,7 +915,7 @@ CXMLElement* CQueryHit::ReadXML(CG1Packet* pPacket, int nSize)
 		pRaw = pText;
 
 		pszXML = pRaw.get();
-		nSize = (int)nRealSize;
+		nSize = (int32_t)nRealSize;
 	}
 	else if ( nSize >= 11 && strncmp( (LPCSTR)pRaw.get(), "{plaintext}", 11 ) == 0 )
 	{
@@ -994,7 +994,7 @@ BOOL CQueryHit::CheckValid() const
 	// These files always must have metadata in Shareaza clients
 	if ( m_pVendor && m_pVendor->m_bExtended && ! m_pXML && ! m_sName.IsEmpty() )
 	{
-		int nPos = m_sName.ReverseFind( _T('.') );
+		int32_t nPos = m_sName.ReverseFind( _T('.') );
 		if ( nPos >= 0 )
 		{
 			CString sExt = m_sName.Mid( nPos + 1 );
@@ -1008,7 +1008,7 @@ BOOL CQueryHit::CheckValid() const
 		}
 	}
 
-	int nCurWord = 0, nWords = 1;
+	int32_t nCurWord = 0, nWords = 1;
 	for ( LPCTSTR pszName = m_sName ; *pszName ; pszName++ )
 	{
 		if ( _istgraph( *pszName ) && *pszName != _T('_') && *pszName != _T(',') && *pszName != _T('.') && *pszName != _T('[') && *pszName != _T(']') )
@@ -1284,7 +1284,7 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, DWORD nLength)
 		case G2_PACKET_URN:
 			{
 				CString strURN = pPacket->ReadString( nPacket ); // Null terminated
-				if ( strURN.GetLength() == (int)nPacket )
+				if ( strURN.GetLength() == (int32_t)nPacket )
 				{
 					theApp.Message( MSG_DEBUG, _T("[G2] Hit Error: Got malformed URN (%s)"), (LPCTSTR)strURN );
 					RazaThrowUserException();
@@ -1364,7 +1364,7 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, DWORD nLength)
 			if ( nPacket > 0 )
 			{
 				CString strXML = pPacket->ReadString( nPacket ); // Not null terminated
-				if ( strXML.GetLength() != (int)nPacket )
+				if ( strXML.GetLength() != (int32_t)nPacket )
 				{
 					theApp.Message( MSG_DEBUG, _T("[G2] Hit Error: Got too short metadata (%s)"), (LPCTSTR)strXML );
 					RazaThrowUserException();
@@ -1448,7 +1448,7 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, DWORD nLength)
 		case G2_PACKET_COMMENT:
 			{
 				CString strXML = pPacket->ReadString( nPacket ); // Not null terminated
-				if ( strXML.GetLength() != (int)nPacket )
+				if ( strXML.GetLength() != (int32_t)nPacket )
 				{
 					theApp.Message( MSG_DEBUG, _T("[G2] Hit Error: Got too short comment (%s)"), (LPCTSTR)strXML );
 					RazaThrowUserException();
@@ -1824,7 +1824,7 @@ BOOL CQueryHit::ParseXML(CXMLElement* pMetaData, DWORD nRealIndex)
 			CXMLElement* pHit = pXML->GetNextElement( pos2 );
 
 			CString sIndex = pHit->GetAttributeValue( _T("index"), _T("-1") );
-			if ( _tstoi( sIndex ) == (int)nRealIndex )
+			if ( _tstoi( sIndex ) == (int32_t)nRealIndex )
 			{
 				if ( m_pXML ) m_pXML->Delete();
 				m_pXML = NULL;
@@ -1911,9 +1911,9 @@ void CQueryHit::Delete()
 //////////////////////////////////////////////////////////////////////
 // CQueryHit rating
 
-int CQueryHit::GetRating()
+int32_t CQueryHit::GetRating()
 {
-	int nRating = 0;
+	int32_t nRating = 0;
 
 	if ( m_bPush != TRI_TRUE ) nRating += 4;
 	if ( m_bBusy != TRI_TRUE ) nRating += 2;
@@ -1925,7 +1925,7 @@ int CQueryHit::GetRating()
 //////////////////////////////////////////////////////////////////////
 // CQueryHit serialize
 
-void CQueryHit::Serialize(CArchive& ar, int nVersion /* MATCHLIST_SER_VERSION */)
+void CQueryHit::Serialize(CArchive& ar, int32_t nVersion /* MATCHLIST_SER_VERSION */)
 {
 	if ( ar.IsStoring() )
 	{
@@ -2066,7 +2066,7 @@ void CQueryHit::Serialize(CArchive& ar, int nVersion /* MATCHLIST_SER_VERSION */
 	}
 }
 
-void CQueryHit::Ban(int nBanLength)
+void CQueryHit::Ban(int32_t nBanLength)
 {
 	if ( IsIPv6Hit() )
 		Security.Ban( &m_pAddressIPv6, nBanLength );

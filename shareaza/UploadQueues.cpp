@@ -81,7 +81,7 @@ BOOL CUploadQueues::Dequeue(CUploadTransfer* pUpload)
 //////////////////////////////////////////////////////////////////////
 // CUploadQueues position lookup and optional start
 
-int CUploadQueues::GetPosition(CUploadTransfer* pUpload, BOOL bStart)
+int32_t CUploadQueues::GetPosition(CUploadTransfer* pUpload, BOOL bStart)
 {
 	assert( pUpload != NULL );
 
@@ -197,7 +197,7 @@ CUploadQueue* CUploadQueues::SelectQueue(PROTOCOLID nProtocol, CDownload const *
 CUploadQueue* CUploadQueues::SelectQueue(PROTOCOLID nProtocol, LPCTSTR pszName, QWORD nSize, DWORD nFileState, LPCTSTR pszShareTags)
 {
 	CQuickLock oLock( m_pSection );
-	int nIndex = 0;
+	int32_t nIndex = 0;
 
 	for ( POSITION pos = GetIterator() ; pos ; nIndex++ )
 	{
@@ -513,7 +513,7 @@ void CUploadQueues::Serialize(CArchive& ar)
 {
 	ASSUME_LOCK( m_pSection );
 
-	int nVersion = 6;
+	int32_t nVersion = 6;
 
 	if ( ar.IsStoring() )
 	{

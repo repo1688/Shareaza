@@ -101,7 +101,7 @@ CG2Packet* CG2Packet::New(BYTE* pSource)
 //////////////////////////////////////////////////////////////////////
 // CG2Packet construct wrapping G1 packet
 
-CG2Packet* CG2Packet::New(G2_PACKET nType, CG1Packet* pWrap, int nMinTTL)
+CG2Packet* CG2Packet::New(G2_PACKET nType, CG1Packet* pWrap, int32_t nMinTTL)
 {
 	CG2Packet* pPacket = New( nType, FALSE );
 
@@ -356,7 +356,7 @@ void CG2Packet::WriteString(LPCTSTR pszString, BOOL bNull)
 		return;
 	}
 
-	CStringA strUTF8 = UTF8Encode( pszString, (int)_tcslen( pszString ) );
+	CStringA strUTF8 = UTF8Encode( pszString, (int32_t)_tcslen( pszString ) );
 
 	if ( bNull )
 	{
@@ -374,15 +374,15 @@ void CG2Packet::WriteString(LPCSTR pszString, BOOL bNull)
 		return;
 	}
 
-	Write( pszString, static_cast< int >( strlen(pszString) + ( bNull ? 1 : 0 ) ) );
+	Write( pszString, static_cast< int32_t >( strlen(pszString) + ( bNull ? 1 : 0 ) ) );
 }
 
-int CG2Packet::GetStringLen(LPCTSTR pszString) const
+int32_t CG2Packet::GetStringLen(LPCTSTR pszString) const
 {
 	if ( *pszString == 0 )
 		return 0;
 
-	int nLength = WideCharToMultiByte( CP_UTF8, 0, pszString, -1, NULL, 0, NULL, NULL );
+	int32_t nLength = WideCharToMultiByte( CP_UTF8, 0, pszString, -1, NULL, 0, NULL, NULL );
 
 	return ( nLength > 0 ) ? ( nLength - 1 ) : 0;
 }
@@ -993,7 +993,7 @@ BOOL CG2Packet::OnQueryAck(const SOCKADDR_IN* pHost)
 
 BOOL CG2Packet::OnCommonHit(const SOCKADDR_IN* pHost)
 {
-	int nHops = 0;
+	int32_t nHops = 0;
 	CQueryHit* pHits = CQueryHit::FromG2Packet( this, &nHops );
 
 	if ( pHits == NULL )
@@ -1036,7 +1036,7 @@ BOOL CG2Packet::OnCommonHit(const SOCKADDR_IN* pHost)
 		Network.NodeRoute->Add( pHits->m_oClientID,(SOCKADDR*) pHost );
 
 		// Don't route exceeded hits
-		if ( nHops <= (int)Settings.Gnutella1.MaximumTTL &&
+		if ( nHops <= (int32_t)Settings.Gnutella1.MaximumTTL &&
 			SearchManager.OnQueryHits( pHits ) )
 		{
 			Network.RouteHits( pHits, this );
@@ -1370,7 +1370,7 @@ BOOL CG2Packet::OnCrawlRequest(const SOCKADDR_IN* pHost)
 		CNeighbour* pNeighbour = Neighbours.GetNext( pos );
 		if ( pNeighbour->m_nState < nrsConnected ) continue;
 
-		int nExtraLen = 0;
+		int32_t nExtraLen = 0;
 		strNick.Empty();
 		nGPS = 0;
 
@@ -1499,7 +1499,7 @@ BOOL CG2Packet::OnKHLA(const SOCKADDR_IN* pHost)
 	DWORD nLength, nInnerLength;
 	LONG tAdjust = 0;
 	BOOL bCompound;
-	int nCount = 0;
+	int32_t nCount = 0;
 
 	DWORD tNow = static_cast< DWORD >( time( NULL ) );
 
@@ -1645,7 +1645,7 @@ BOOL CG2Packet::OnKHLR(const SOCKADDR_IN* pHost)
 		}
 	}
 
-	int nCount = Settings.Gnutella2.KHLHubCount;
+	int32_t nCount = Settings.Gnutella2.KHLHubCount;
 	DWORD tNow = static_cast< DWORD >( time( NULL ) );
 
 	pKHLA->WritePacket( G2_PACKET_TIMESTAMP, 4 );

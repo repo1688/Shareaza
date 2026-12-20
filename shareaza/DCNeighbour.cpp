@@ -378,7 +378,7 @@ BOOL CDCNeighbour::OnUnknown(CDCPacket* pPacket)
 {
 	theApp.Message( MSG_DEBUG | MSG_FACILITY_INCOMING, _T("%s >> UNKNOWN COMMAND: %s"),
 		(LPCTSTR)HostToString( &m_pHost ),
-		(LPCTSTR)CString( (LPCSTR)pPacket->m_pBuffer, (int)pPacket->m_nLength ) );
+		(LPCTSTR)CString( (LPCSTR)pPacket->m_pBuffer, (int32_t)pPacket->m_nLength ) );
 
 	return TRUE;
 }
@@ -571,7 +571,7 @@ BOOL CDCNeighbour::OnHubName(CDCPacket *pPacket)
 	// $HubName Title [Description]|
 
 	CString sDescription;
-	int nHubInfo = pPacket->Find( ' ', 9 );
+	int32_t nHubInfo = pPacket->Find( ' ', 9 );
 	if ( nHubInfo != -1 )
 	{
 		m_sServerName = UTF8Decode( (LPCSTR)&pPacket->m_pBuffer[ 9 ], nHubInfo - 9 );
@@ -676,7 +676,7 @@ BOOL CDCNeighbour::OnConnectToMe(LPSTR szParams)
 			if ( LPSTR szPort = strchr( szAddress, ':' ) )
 			{
 				*szPort++ = 0;
-				int nPort = atoi( szPort );
+				int32_t nPort = atoi( szPort );
 				IN_ADDR nAddress;
 				nAddress.s_addr = inet_addr( szAddress );
 				if ( m_sNick == sMyNick )
@@ -702,7 +702,7 @@ BOOL CDCNeighbour::OnForceMove(LPSTR szParams)
 
 	if ( LPSTR szAddress = szParams )
 	{
-		int nPort = protocolPorts[ PROTOCOL_DC ];
+		int32_t nPort = protocolPorts[ PROTOCOL_DC ];
 		if ( LPSTR szPort = strchr( szAddress, ':' ) )
 		{
 			*szPort++ = 0;

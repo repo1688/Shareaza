@@ -7,7 +7,7 @@
 // CLiveList construction
 // Phase 1：去掉 IMPLEMENT_DYNAMIC(CLiveList, CObject)
 
-CLiveList::CLiveList(int nColumns, UINT nHash) :
+CLiveList::CLiveList(int32_t nColumns, UINT nHash) :
 	m_nColumns ( nColumns )
 {
 	m_pItems.reserve( GetBestHashTableSize( nHash ) );
@@ -60,7 +60,7 @@ CLiveItem* CLiveList::Add(LPVOID pParam)
 // CLiveItem construction
 // Phase 1：去掉 IMPLEMENT_DYNAMIC(CLiveItem, CObject)
 
-CLiveItem::CLiveItem(int nColumns, DWORD_PTR nParam) :
+CLiveItem::CLiveItem(int32_t nColumns, DWORD_PTR nParam) :
 	m_bModified		( true ),
 	m_nModified		( 0xffffffff ),
 	m_nParam		( nParam ),
@@ -71,7 +71,7 @@ CLiveItem::CLiveItem(int nColumns, DWORD_PTR nParam) :
 	m_nImage.resize( nColumns );
 	m_pColumn.resize( nColumns );
 
-	for ( int i = 0; i < nColumns; ++i )
+	for ( int32_t i = 0; i < nColumns; ++i )
 		m_nImage[ i ] = -1;
 }
 
@@ -82,10 +82,10 @@ CLiveItem::~CLiveItem()
 //////////////////////////////////////////////////////////////////////
 // CLiveItem set
 
-void CLiveItem::Set(int nColumn, const CString& sText)
+void CLiveItem::Set(int32_t nColumn, const CString& sText)
 {
 	assert( (this) != NULL );
-	assert( nColumn >= 0 && nColumn < (int)m_pColumn.size() );
+	assert( nColumn >= 0 && nColumn < (int32_t)m_pColumn.size() );
 
 	if ( m_pColumn[ nColumn ] != sText )
 	{
@@ -95,10 +95,10 @@ void CLiveItem::Set(int nColumn, const CString& sText)
 	m_pColumn[ nColumn ] = sText;
 }
 
-void CLiveItem::SetImage(int nColumn, int nImage)
+void CLiveItem::SetImage(int32_t nColumn, int32_t nImage)
 {
 	assert( (this) != NULL );
-	assert( nColumn >= 0 && nColumn < (int)m_nImage.size() );
+	assert( nColumn >= 0 && nColumn < (int32_t)m_nImage.size() );
 
 	m_bModified = ( m_nImage[ nColumn ] != nImage );
 	m_nImage[ nColumn ] = nImage;
@@ -115,11 +115,11 @@ void CLiveItem::SetMaskOverlay(UINT nMaskOverlay)
 //////////////////////////////////////////////////////////////////////
 // CLiveItem format
 
-void CLiveItem::Format(int nColumn, LPCTSTR pszFormat, ...)
+void CLiveItem::Format(int32_t nColumn, LPCTSTR pszFormat, ...)
 {
 	assert( (this) != NULL );
 	assert( pszFormat );
-	assert( nColumn >= 0 && nColumn < (int)m_pColumn.size() );
+	assert( nColumn >= 0 && nColumn < (int32_t)m_pColumn.size() );
 
 	TCHAR szBuffer[1024];
 	va_list pArgs;
@@ -176,7 +176,7 @@ inline BOOL atoip (LPCTSTR c, DWORD& addr)
 	return FALSE;					// invalid symbol
 }
 
-int CLiveList::SortProc(LPCTSTR sA, LPCTSTR sB, BOOL bNumeric)
+int32_t CLiveList::SortProc(LPCTSTR sA, LPCTSTR sB, BOOL bNumeric)
 {
 	DWORD ipA, ipB;
 	if ( atoip( sA, ipA ) && atoip( sB, ipB ) )
@@ -243,7 +243,7 @@ BOOL CLiveList::IsNumber(LPCTSTR pszString)
 	if ( *pszString == 'Q' && _istdigit( pszString[1] ) ) return TRUE;
 
 	BOOL bSpace = FALSE;
-	int nNonDigit = 0;
+	int32_t nNonDigit = 0;
 
 	for ( ; *pszString ; pszString++ )
 	{

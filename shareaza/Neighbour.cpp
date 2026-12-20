@@ -416,7 +416,7 @@ BOOL CNeighbour::OnWrite()
 		m_pZOutput->Remove( m_pZOutput->m_nLength - m_pZSOutput->avail_in );
 
 		// Set nOutput to the size of the new compressed block in the output buffer between the data already there, and the empty space afterwards
-		int nOutput = ( pOutput->GetBufferSize() - pOutput->m_nLength ) - m_pZSOutput->avail_out;
+		int32_t nOutput = ( pOutput->GetBufferSize() - pOutput->m_nLength ) - m_pZSOutput->avail_out;
 
 		// Zlib compressed something
 		if ( nOutput )
@@ -447,7 +447,7 @@ BOOL CNeighbour::OnWrite()
 BOOL CNeighbour::OnCommonHit(CPacket* pPacket)
 {
 	CQueryHit* pHits = NULL;
-	int nHops = 0;
+	int32_t nHops = 0;
 
 	if ( pPacket->m_nProtocol == PROTOCOL_G1 )
 	{
@@ -489,7 +489,7 @@ BOOL CNeighbour::OnCommonHit(CPacket* pPacket)
 	Network.NodeRoute->Add( pHits->m_oClientID, this );
 
 	// Don't route exceeded hits
-	if ( nHops <= (int)Settings.Gnutella1.MaximumTTL &&
+	if ( nHops <= (int32_t)Settings.Gnutella1.MaximumTTL &&
 		SearchManager.OnQueryHits( pHits ) )
 	{
 		Network.RouteHits( pHits, pPacket );

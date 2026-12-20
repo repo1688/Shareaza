@@ -27,8 +27,8 @@ protected:
 // Operations
 public:
 	void		Clear(BOOL bMessage = TRUE);
-	DWORD		GetCount(CUploadTransfer* pExcept, int nState = -1) const;
-	DWORD		GetTorrentCount(int nState) const;
+	DWORD		GetCount(CUploadTransfer* pExcept, int32_t nState = -1) const;
+	DWORD		GetTorrentCount(int32_t nState) const;
 public:
 	BOOL		AllowMoreTo(const IN_ADDR* pAddress) const;
 	BOOL		AllowMoreTo(const IN6_ADDR* pAddress) const;

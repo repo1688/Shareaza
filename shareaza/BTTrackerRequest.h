@@ -205,7 +205,7 @@ protected:
 	public:
 		virtual ~CBTTrackerPacketPool() { Clear(); }
 	protected:
-		virtual void NewPoolImpl(int nSize, CPacket*& pPool, int& nPitch);
+		virtual void NewPoolImpl(int32_t nSize, CPacket*& pPool, int32_t& nPitch);
 		virtual void FreePoolImpl(CPacket* pPool);
 	};
 
@@ -231,7 +231,7 @@ private:
 	CBTTrackerPacket& operator=(const CBTTrackerPacket&);
 };
 
-inline void CBTTrackerPacket::CBTTrackerPacketPool::NewPoolImpl(int nSize, CPacket*& pPool, int& nPitch)
+inline void CBTTrackerPacket::CBTTrackerPacketPool::NewPoolImpl(int32_t nSize, CPacket*& pPool, int32_t& nPitch)
 {
 	nPitch	= sizeof( CBTTrackerPacket );
 	pPool	= new CBTTrackerPacket[ nSize ];

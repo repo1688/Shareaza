@@ -53,7 +53,7 @@ void CUploads::Clear(BOOL bMessage)
 //////////////////////////////////////////////////////////////////////
 // CUploads counting
 
-DWORD CUploads::GetCount(CUploadTransfer* pExcept, int nState) const
+DWORD CUploads::GetCount(CUploadTransfer* pExcept, int32_t nState) const
 {
 	if ( pExcept == NULL && nState == -1 ) return (DWORD)m_pList.size();
 
@@ -83,7 +83,7 @@ DWORD CUploads::GetCount(CUploadTransfer* pExcept, int nState) const
 	return nCount;
 }
 
-DWORD CUploads::GetTorrentCount(int nState) const
+DWORD CUploads::GetTorrentCount(int32_t nState) const
 {
 	DWORD nCount = 0;
 

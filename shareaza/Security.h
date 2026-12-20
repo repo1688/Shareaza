@@ -70,11 +70,11 @@ public:
 	void			MoveUp(CSecureRule* pRule);
 	void			MoveDown(CSecureRule* pRule);
 
-	void			Ban(const IN_ADDR* pAddress, int nBanLength, BOOL bMessage = TRUE, LPCTSTR szComment = NULL);
-	void			Ban(const IN6_ADDR* pAddress, int nBanLength, BOOL bMessage = TRUE, LPCTSTR szComment = NULL);
-	void			Ban(const CShareazaFile* pFile, int nBanLength, BOOL bMessage = TRUE, LPCTSTR szComment = NULL);
+	void			Ban(const IN_ADDR* pAddress, int32_t nBanLength, BOOL bMessage = TRUE, LPCTSTR szComment = NULL);
+	void			Ban(const IN6_ADDR* pAddress, int32_t nBanLength, BOOL bMessage = TRUE, LPCTSTR szComment = NULL);
+	void			Ban(const CShareazaFile* pFile, int32_t nBanLength, BOOL bMessage = TRUE, LPCTSTR szComment = NULL);
 
-	bool			Complain(const IN_ADDR* pAddress, int nBanLength = ban5Mins, int nExpire = 10, int nCount = 3);
+	bool			Complain(const IN_ADDR* pAddress, int32_t nBanLength = ban5Mins, int32_t nExpire = 10, int32_t nCount = 3);
 	void			Clear();
 	BOOL			IsDenied(const IN_ADDR* pAddress);
 	BOOL			IsDenied(const IN6_ADDR* pAddress);

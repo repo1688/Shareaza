@@ -40,7 +40,7 @@ public:
 	BOOL			m_bMetadataAuto;		// Metadata is auto-generated
 	FILETIME		m_pMetadataTime;		// Metadata time
 	BOOL			m_bMetadataModified;	// Metadata must be saved
-	int				m_nRating;
+	int32_t				m_nRating;
 	CString			m_sComments;
 	CString			m_sShareTags;
 	DWORD			m_nUploadsToday;
@@ -53,7 +53,7 @@ public:
 	DWORD			m_nSearchCookie;
 	DWORD			m_nSearchWords;
 	CLibraryFile*	m_pNextHit;
-	int				m_nIcon16;
+	int32_t				m_nIcon16;
 	BOOL			m_bNewFile;
 
 	// Get folder path only
@@ -96,7 +96,7 @@ public:
 	CED2K*			GetED2K();
 	CSharedSource*	AddAlternateSource(LPCTSTR pszURL, const FILETIME* tSeen = NULL);
 	CSharedSource*	AddAlternateSources(LPCTSTR pszURL);
-	CString			GetAlternateSources(CListCompat< CString >* pState, int nMaximum, PROTOCOLID nProtocol);
+	CString			GetAlternateSources(CListCompat< CString >* pState, int32_t nMaximum, PROTOCOLID nProtocol);
 	BOOL			OnVerifyDownload(const CLibraryRecent* pRecent);
 
 	// Adds file data to string array using template. Supported template variables:
@@ -139,7 +139,7 @@ protected:
 	CLibraryFolder*	m_pFolder;		// NULL for Ghost files
 	DWORD			m_tCreateTime;	// Cached network wide file creation time (seconds, as time())
 
-	void			Serialize(CArchive& ar, int nVersion);
+	void			Serialize(CArchive& ar, int32_t nVersion);
 	BOOL			ThreadScan(DWORD nScanCookie, QWORD nSize, FILETIME* pTime/*, LPCTSTR pszMetaData*/);
 	void			OnDelete(BOOL bDeleteGhost = FALSE, TRISTATE bCreateGhost = TRI_UNKNOWN);
 	void			Ghost();
@@ -179,7 +179,7 @@ public:
 
 // Operations
 public:
-	void	Serialize(CArchive& ar, int nVersion);
+	void	Serialize(CArchive& ar, int32_t nVersion);
 	void	Freshen(const FILETIME* pTime = NULL);
 	BOOL	IsExpired(FILETIME& tNow) const;
 

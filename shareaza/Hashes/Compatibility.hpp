@@ -77,7 +77,7 @@ namespace Hashes
 		template<typename> class ValidationPolicy
 	>
 	void SerializeIn(CArchive& ar, Hash< Descriptor, StoragePolicy,
-			CheckingPolicy, ValidationPolicy >& in, int version);
+			CheckingPolicy, ValidationPolicy >& in, int32_t version);
 
 	template
 	<
@@ -86,7 +86,7 @@ namespace Hashes
 		template<typename> class CheckingPolicy
 	>
 	void SerializeIn(CArchive& ar, Hash< Descriptor, StoragePolicy,
-			CheckingPolicy, Policies::NoValidation >& in, int /*version*/)
+			CheckingPolicy, Policies::NoValidation >& in, int32_t /*version*/)
 	{
 		assert( ar.IsLoading() );
 		ReadArchive( ar, &*in.begin(), in.byteCount );
@@ -99,7 +99,7 @@ namespace Hashes
 		template<typename> class CheckingPolicy
 	>
 	void SerializeIn(CArchive& ar, Hash< Descriptor, StoragePolicy,
-			CheckingPolicy, Policies::BasicValidation >& in, int /*version*/)
+			CheckingPolicy, Policies::BasicValidation >& in, int32_t /*version*/)
 	{
 		assert( ar.IsLoading() );
 		uint32 bValid;
@@ -122,7 +122,7 @@ namespace Hashes
 		template<typename> class CheckingPolicy
 	>
 	void SerializeIn(CArchive& ar, Hash< Descriptor, StoragePolicy,
-			CheckingPolicy, Policies::ExtendedValidation >& in, int version)
+			CheckingPolicy, Policies::ExtendedValidation >& in, int32_t version)
 	{
 		assert( ar.IsLoading() );
 		uint32 bValid;

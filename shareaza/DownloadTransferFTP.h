@@ -69,9 +69,9 @@ protected:
 		{
 			TRACE( "Extracting file size from:\n%ls\n", (LPCSTR)CT2A( m_sData ) );
 			CString in( m_sData ), out;
-			for ( int n = 0; Split( in, _T(' '), out ); ++n )
+			for ( int32_t n = 0; Split( in, _T(' '), out ); ++n )
 			{
-                int i = 0;
+                int32_t i = 0;
 				for ( ; i < out.GetLength(); ++i )
 					if ( !isdigit( out [i] ) )
 						break;
@@ -97,7 +97,7 @@ protected:
 				out.Empty();
 				return false;
 			}
-			int p = in.ReverseFind( token );
+			int32_t p = in.ReverseFind( token );
 			if ( p != -1)
 			{
 				out = in.Mid( p + 1 );

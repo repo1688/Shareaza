@@ -21,7 +21,7 @@ public:
 public:
 	BOOL			m_bInterested;
 	BOOL			m_bChoked;
-	int				m_nRandomUnchoke;
+	int32_t				m_nRandomUnchoke;
 	DWORD			m_tRandomUnchoke;
 private:
 	Fragments::Queue m_oRequested;

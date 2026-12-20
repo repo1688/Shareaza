@@ -59,7 +59,7 @@ public:
 	CHubHorizonHub*		Add(IN_ADDR* pAddress, WORD nPort);
 	void				Remove(CHubHorizonHub* pHub);
 	CHubHorizonHub*		Find(IN_ADDR* pAddress);
-	int					AddHorizonHubs(CG2Packet* pPacket);
+	int32_t					AddHorizonHubs(CG2Packet* pPacket);
 
 };
 

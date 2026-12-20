@@ -4,7 +4,7 @@
 
 const DWORD MIN_BUFFER_SIZE = 1024u;
 const DWORD MAX_BUFFER_SIZE = 40960u;
-const unsigned BUFFER_BLOCK_SIZE = 1024u;
+const uint32_t BUFFER_BLOCK_SIZE = 1024u;
 
 CRouteCacheItem::CRouteCacheItem()
 	: m_pNext		( NULL )
@@ -187,7 +187,7 @@ CRouteCacheTable::~CRouteCacheTable()
 CRouteCacheItem* CRouteCacheTable::Find(const Hashes::Guid& oGUID)
 {
 	WORD nGUID = 0, *ppGUID = (WORD*)&oGUID[ 0 ];
-	for ( int nIt = 8 ; nIt ; nIt-- ) nGUID = WORD( ( nGUID + *ppGUID++ ) & 0xffff );
+	for ( int32_t nIt = 8 ; nIt ; nIt-- ) nGUID = WORD( ( nGUID + *ppGUID++ ) & 0xffff );
 
 	CRouteCacheItem* pItem = *( m_pHash + ( nGUID & ROUTE_HASH_MASK ) );
 
@@ -208,7 +208,7 @@ CRouteCacheItem* CRouteCacheTable::Add(const Hashes::Guid& oGUID, const CNeighbo
 	
 	WORD nGUID = 0;
 	WORD *ppGUID = (WORD*)&oGUID[ 0 ];
-	for ( int nIt = 8 ; nIt ; nIt-- ) nGUID = WORD( ( nGUID + *ppGUID++ ) & 0xffff );
+	for ( int32_t nIt = 8 ; nIt ; nIt-- ) nGUID = WORD( ( nGUID + *ppGUID++ ) & 0xffff );
 
 	CRouteCacheItem** pHash = m_pHash + ( nGUID & ROUTE_HASH_MASK );
 
@@ -245,7 +245,7 @@ void CRouteCacheTable::Remove(CNeighbour* pNeighbour)
 {
 	CRouteCacheItem** pHash = m_pHash;
 
-	for ( int nHash = 0 ; nHash < ROUTE_HASH_SIZE ; nHash++, pHash++ )
+	for ( int32_t nHash = 0 ; nHash < ROUTE_HASH_SIZE ; nHash++, pHash++ )
 	{
 		CRouteCacheItem** pLast = pHash;
 

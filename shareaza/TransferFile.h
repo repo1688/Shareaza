@@ -80,7 +80,7 @@ protected:
 	BOOL		m_bWrite;			// File opened for write operations
 	volatile LONG m_nRefCount;
 	DefWrite	m_pDeferred[DEFERRED_MAX];
-	int			m_nDeferred;
+	int32_t			m_nDeferred;
 
 	BOOL		Open(BOOL bWrite);
 	BOOL		CloseWrite();

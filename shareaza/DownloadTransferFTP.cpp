@@ -18,10 +18,10 @@
 inline void MakePORTArgs(const SOCKADDR_IN& host, CString& strValue)
 {
 	strValue.Format( _T("%u,%u,%u,%u,%hu,%hu"),
-		unsigned( host.sin_addr.S_un.S_un_b.s_b1 ),
-		unsigned( host.sin_addr.S_un.S_un_b.s_b2 ),
-		unsigned( host.sin_addr.S_un.S_un_b.s_b3 ),
-		unsigned( host.sin_addr.S_un.S_un_b.s_b4 ),
+		uint32_t( host.sin_addr.S_un.S_un_b.s_b1 ),
+		uint32_t( host.sin_addr.S_un.S_un_b.s_b2 ),
+		uint32_t( host.sin_addr.S_un.S_un_b.s_b3 ),
+		uint32_t( host.sin_addr.S_un.S_un_b.s_b4 ),
 		(BYTE)(   host.sin_port       & 0xff ),
 		(BYTE)( ( host.sin_port >> 8) & 0xff ) );
 }
@@ -29,46 +29,46 @@ inline void MakePORTArgs(const SOCKADDR_IN& host, CString& strValue)
 inline bool ParsePASVArgs(const CString& args, SOCKADDR_IN& host)
 {
 	CString strValue (args);
-	int begin = strValue.Find (_T('('));
-	int end = strValue.Find (_T(')'));
+	int32_t begin = strValue.Find (_T('('));
+	int32_t end = strValue.Find (_T(')'));
 	if (begin == -1 || end == -1 || end - begin < 12)
 		return false;
 	strValue = strValue.Mid (begin + 1, end - begin - 1);
 	ZeroMemory (&host, sizeof (host));
 	host.sin_family = AF_INET;
-	int d;
+	int32_t d;
 	// h1
 	d = strValue.Find (_T(','));
 	if (d == -1)
 		return false;
-	host.sin_addr.S_un.S_un_b.s_b1 = (unsigned char) (_tstoi (strValue.Mid (0, d)) & 0xff);
+	host.sin_addr.S_un.S_un_b.s_b1 = (uint8_t) (_tstoi (strValue.Mid (0, d)) & 0xff);
 	strValue = strValue.Mid (d + 1);
 	// h2
 	d = strValue.Find (_T(','));
 	if (d == -1)
 		return false;
-	host.sin_addr.S_un.S_un_b.s_b2 = (unsigned char) (_tstoi (strValue.Mid (0, d)) & 0xff);
+	host.sin_addr.S_un.S_un_b.s_b2 = (uint8_t) (_tstoi (strValue.Mid (0, d)) & 0xff);
 	strValue = strValue.Mid (d + 1);
 	// h3
 	d = strValue.Find (_T(','));
 	if (d == -1)
 		return false;
-	host.sin_addr.S_un.S_un_b.s_b3 = (unsigned char) (_tstoi (strValue.Mid (0, d)) & 0xff);
+	host.sin_addr.S_un.S_un_b.s_b3 = (uint8_t) (_tstoi (strValue.Mid (0, d)) & 0xff);
 	strValue = strValue.Mid (d + 1);
 	// h4
 	d = strValue.Find (_T(','));
 	if (d == -1)
 		return false;
-	host.sin_addr.S_un.S_un_b.s_b4 = (unsigned char) (_tstoi (strValue.Mid (0, d)) & 0xff);
+	host.sin_addr.S_un.S_un_b.s_b4 = (uint8_t) (_tstoi (strValue.Mid (0, d)) & 0xff);
 	strValue = strValue.Mid (d + 1);
 	// p1
 	d = strValue.Find (_T(','));
 	if (d == -1)
 		return false;
-	host.sin_port = (unsigned char) (_tstoi (strValue.Mid (0, d)) & 0xff);
+	host.sin_port = (uint8_t) (_tstoi (strValue.Mid (0, d)) & 0xff);
 	strValue = strValue.Mid (d + 1);
 	// p2
-	host.sin_port += (unsigned char) (_tstoi (strValue) & 0xff) * 256;
+	host.sin_port += (uint8_t) (_tstoi (strValue) & 0xff) * 256;
 	return true;
 }
 

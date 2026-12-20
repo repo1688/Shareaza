@@ -346,9 +346,9 @@ void CDownloads::CloseTransfers()
 //////////////////////////////////////////////////////////////////////
 // CDownloads list access
 
-int CDownloads::GetSeedCount() const
+int32_t CDownloads::GetSeedCount() const
 {
-	int nCount = 0;
+	int32_t nCount = 0;
 
 	CQuickLock pLock( Transfers.m_pSection );
 
@@ -362,9 +362,9 @@ int CDownloads::GetSeedCount() const
 	return nCount;
 }
 
-int CDownloads::GetActiveTorrentCount() const
+int32_t CDownloads::GetActiveTorrentCount() const
 {
-	int nCount = 0;
+	int32_t nCount = 0;
 
 	CQuickLock pLock( Transfers.m_pSection );
 
@@ -488,7 +488,7 @@ BOOL CDownloads::Check(CDownloadSource* pSource) const
 	return FALSE;
 }
 
-bool CDownloads::CheckActive(CDownload* pDownload, int nScope) const
+bool CDownloads::CheckActive(CDownload* pDownload, int32_t nScope) const
 {
 	for ( POSITION pos = GetReverseIterator() ; pos && nScope > 0 ; )
 	{
@@ -683,7 +683,7 @@ DWORD CDownloads::GetFreeSID()
 //////////////////////////////////////////////////////////////////////
 // CDownloads ordering
 
-BOOL CDownloads::Move(CDownload* pDownload, int nDelta)
+BOOL CDownloads::Move(CDownload* pDownload, int32_t nDelta)
 {
 	CQuickLock pLock( Transfers.m_pSection );
 
@@ -854,7 +854,7 @@ void CDownloads::SetPerHostLimit(IN_ADDR* pAddress, DWORD nLimit)
 //////////////////////////////////////////////////////////////////////
 // CDownloads disk space helper
 
-BOOL CDownloads::IsSpaceAvailable(QWORD nVolume, int nPath)
+BOOL CDownloads::IsSpaceAvailable(QWORD nVolume, int32_t nPath)
 {
 	QWORD nMargin = 10485760;
 
@@ -953,7 +953,7 @@ void CDownloads::OnRun()
 				if ( pDownload->IsCompleted() )
 					continue;
 
-				int nTemp = 0;
+				int32_t nTemp = 0;
 
 				for ( CDownloadTransfer* pTransfer = pDownload->GetFirstTransfer() ; pTransfer ; pTransfer = pTransfer->m_pDlNext )
 				{
@@ -1360,7 +1360,7 @@ void CDownloads::SerializeCompound(CArchive& ar)
 {
 	assert( ar.IsLoading() );
 
-	int nVersion;
+	int32_t nVersion;
 	ar >> nVersion;
 	if ( nVersion < 4 ) return;
 

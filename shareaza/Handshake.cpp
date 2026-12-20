@@ -172,10 +172,10 @@ BOOL CHandshake::OnConnected()
 	strGIV.Format(
 		_T("GIV %u:%.2X%.2X%.2X%.2X%.2X%.2X%.2X%.2X%.2X%.2X%.2X%.2X%.2X%.2X%.2X%.2X/\n\n"),
 		m_nIndex,
-		int( oID[0] ),  int( oID[1] ),  int( oID[2] ),  int( oID[3] ),
-		int( oID[4] ),  int( oID[5] ),  int( oID[6] ),  int( oID[7] ),
-		int( oID[8] ),  int( oID[9] ),  int( oID[10] ), int( oID[11] ),
-		int( oID[12] ), int( oID[13] ), int( oID[14] ), int( oID[15] ) );
+		int32_t( oID[0] ),  int32_t( oID[1] ),  int32_t( oID[2] ),  int32_t( oID[3] ),
+		int32_t( oID[4] ),  int32_t( oID[5] ),  int32_t( oID[6] ),  int32_t( oID[7] ),
+		int32_t( oID[8] ),  int32_t( oID[9] ),  int32_t( oID[10] ), int32_t( oID[11] ),
+		int32_t( oID[12] ), int32_t( oID[13] ), int32_t( oID[14] ), int32_t( oID[15] ) );
 
 	Write( strGIV );
 
@@ -316,9 +316,9 @@ BOOL CHandshake::OnAcceptPush()
 
 	// Read the 16 hexadecimal digits of the GUID, copying it into pGUID
 	Hashes::Guid oGUID;
-	for ( int nByte = 0 ; nByte < 16 ; nByte++ )
+	for ( int32_t nByte = 0 ; nByte < 16 ; nByte++ )
 	{
-		int nValue;
+		int32_t nValue;
 		if ( _stscanf( strLine.Mid( 10 + nByte * 2, 2 ), _T("%X"), &nValue ) != 1 )
 		{
 			Write( _P("GNUTELLA/0.6 503 Bad push\r\n\r\n") );
@@ -355,7 +355,7 @@ BOOL CHandshake::OnAcceptGive()
 
 	// If there is a slash in the line
 	CString strClient, strFile;
-	int nPos = strLine.Find( _T('/') );
+	int32_t nPos = strLine.Find( _T('/') );
 	if ( nPos > 0 )
 	{
 		// Clip out the part of the line after the slash, URL decode it to turn %20 into spaces, and save that in strFile
@@ -385,7 +385,7 @@ BOOL CHandshake::OnAcceptGive()
 
 	// The client id text is a 16-byte guid written in 32 characters with text like "00" through "ff" for each byte, read it into pClientID
 	Hashes::Guid oGUID;
-	for ( int nByte = 0 ; nByte < 16 ; nByte++ )
+	for ( int32_t nByte = 0 ; nByte < 16 ; nByte++ )
 	{
 		// Convert one set of characters like "00" or "ff" into that byte in pClientID
 		if ( _stscanf( strClient.Mid( nByte * 2, 2 ), _T("%X"), &nPos ) != 1 )

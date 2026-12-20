@@ -18,7 +18,7 @@ public:
 	// Phase 3: vector<CString> 替代原 MFC 动态数组（无需 POSITION/Find 语义）
 	std::vector< CString >	m_pHeaderName;
 	std::vector< CString >	m_pHeaderValue;
-	int					m_nState;			// Common state code
+	int32_t					m_nState;			// Common state code
 	DWORD				m_nBandwidth;		// Bandwidth allocated
 	QWORD				m_nOffset;			// Fragment offset
 	QWORD				m_nLength;			// Fragment length

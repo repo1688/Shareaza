@@ -424,7 +424,7 @@ BOOL CDownloadWithSources::AddSourceHit(const CMatchFile* pMatchFile, BOOL bForc
 	return bRet;
 }
 
-BOOL CDownloadWithSources::AddSourceHit(const CShareazaURL& oURL, BOOL bForce, int nRedirectionCount)
+BOOL CDownloadWithSources::AddSourceHit(const CShareazaURL& oURL, BOOL bForce, int32_t nRedirectionCount)
 {
 	CQuickLock oLock( Transfers.m_pSection );
 
@@ -482,7 +482,7 @@ BOOL CDownloadWithSources::AddSourceBT(const Hashes::BtGuid& oGUID, const IN6_AD
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithSources add a single URL source
 
-BOOL CDownloadWithSources::AddSourceURL(LPCTSTR pszURL, FILETIME* pLastSeen, int nRedirectionCount, BOOL bFailed, BOOL bForce, BOOL bPartialSame )
+BOOL CDownloadWithSources::AddSourceURL(LPCTSTR pszURL, FILETIME* pLastSeen, int32_t nRedirectionCount, BOOL bFailed, BOOL bForce, BOOL bPartialSame )
 {
 	if ( pszURL == NULL || *pszURL == 0 )
 		return FALSE;
@@ -532,7 +532,7 @@ BOOL CDownloadWithSources::AddSourceURL(LPCTSTR pszURL, FILETIME* pLastSeen, int
 	{
 		// Add a positive vote, add to the downloads if the negative votes compose
 		// less than 2/3 of total.
-		int nTotal = pBadSource->m_nPositiveVotes + pBadSource->m_nNegativeVotes + 1;
+		int32_t nTotal = pBadSource->m_nPositiveVotes + pBadSource->m_nNegativeVotes + 1;
 		if ( bFailed )
 			pBadSource->m_nNegativeVotes++;
 		else
@@ -558,9 +558,9 @@ BOOL CDownloadWithSources::AddSourceURL(LPCTSTR pszURL, FILETIME* pLastSeen, int
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithSources add several URL sources
 
-int CDownloadWithSources::AddSourceURLs(LPCTSTR pszURLs, BOOL bFailed, BOOL bPartialSame)
+int32_t CDownloadWithSources::AddSourceURLs(LPCTSTR pszURLs, BOOL bFailed, BOOL bPartialSame)
 {
-	int nCount = 0;
+	int32_t nCount = 0;
 
 	CMapStringToFILETIME oUrls;
 	SplitStringToURLs( pszURLs, oUrls );
@@ -774,7 +774,7 @@ BOOL CDownloadWithSources::AddSourceInternal(CDownloadSource* pSource)
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithSources query for URLs
 
-CString CDownloadWithSources::GetSourceURLs(CListCompat< CString >* pState, int nMaximum, PROTOCOLID nProtocol, CDownloadSource* pExcept) const
+CString CDownloadWithSources::GetSourceURLs(CListCompat< CString >* pState, int32_t nMaximum, PROTOCOLID nProtocol, CDownloadSource* pExcept) const
 {
 	CQuickLock pLock( Transfers.m_pSection );
 
@@ -832,7 +832,7 @@ CString CDownloadWithSources::GetSourceURLs(CListCompat< CString >* pState, int 
 }
 
 // Returns a string containing the most recent failed sources
-CString	CDownloadWithSources::GetTopFailedSources(int nMaximum, PROTOCOLID nProtocol)
+CString	CDownloadWithSources::GetTopFailedSources(int32_t nMaximum, PROTOCOLID nProtocol)
 {
 	// Currently we return only the string for G1, in X-NAlt format
 	if ( nProtocol != PROTOCOL_G1 )
@@ -853,10 +853,10 @@ CString	CDownloadWithSources::GetTopFailedSources(int nMaximum, PROTOCOLID nProt
 		{
 			if ( _tcsistr( pResult->m_sURL, _T("http://") ) != NULL )
 			{
-				int nPos = pResult->m_sURL.Find( ':', 8 );
+				int32_t nPos = pResult->m_sURL.Find( ':', 8 );
 				if ( nPos < 0 ) continue;
 				str = pResult->m_sURL.Mid( 7, nPos - 7 );
-				int nPosSlash = pResult->m_sURL.Find( '/', nPos );
+				int32_t nPosSlash = pResult->m_sURL.Find( '/', nPos );
 				if ( nPosSlash < 0 ) continue;
 
 				if ( strSources.GetLength() )
@@ -1188,10 +1188,10 @@ void CDownloadWithSources::SortSource(CDownloadSource* pSource)
 
 COLORREF CDownloadWithSources::GetSourceColour()
 {
-	int r = 0, g = 0, b = 0;
+	int32_t r = 0, g = 0, b = 0;
 
 	BOOL bGood = FALSE;
-	for ( int i = 0; ! bGood && i < 100; ++i )
+	for ( int32_t i = 0; ! bGood && i < 100; ++i )
 	{
 		bGood = TRUE;
 
@@ -1203,7 +1203,7 @@ COLORREF CDownloadWithSources::GetSourceColour()
 		}
 		while ( r + g + b < 96 || r + g + b > 224 * 3 ||	// Too dark or too bright
 			( abs( r - g ) < 24 && abs( r - b ) < 24 ) );	// Too gray
-		int d = min( min( r, g ), b );
+		int32_t d = min( min( r, g ), b );
 
 		CRazaSingleLock oLock( &Transfers.m_pSection );
 		if ( oLock.Lock( 100 ) )
@@ -1214,10 +1214,10 @@ COLORREF CDownloadWithSources::GetSourceColour()
 
 				if ( pSource->m_crColour )
 				{
-					int sr = GetRValue( pSource->m_crColour );
-					int sg = GetGValue( pSource->m_crColour );
-					int sb = GetBValue( pSource->m_crColour );
-					int sd = min( min( sr, sg ), sb );
+					int32_t sr = GetRValue( pSource->m_crColour );
+					int32_t sg = GetGValue( pSource->m_crColour );
+					int32_t sb = GetBValue( pSource->m_crColour );
+					int32_t sd = min( min( sr, sg ), sb );
 					sr -= sd;
 					sg -= sd;
 					sb -= sd;
@@ -1240,7 +1240,7 @@ COLORREF CDownloadWithSources::GetSourceColour()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithSources serialize
 
-void CDownloadWithSources::Serialize(CArchive& ar, int nVersion /* DOWNLOAD_SER_VERSION */)
+void CDownloadWithSources::Serialize(CArchive& ar, int32_t nVersion /* DOWNLOAD_SER_VERSION */)
 {
 	CDownloadBase::Serialize( ar, nVersion );
 

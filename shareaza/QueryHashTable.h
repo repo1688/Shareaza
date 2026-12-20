@@ -55,7 +55,7 @@ public:
 	// Hash string (MUST BE LOWERCASED)
 	DWORD	HashWord(LPCTSTR pszString, size_t nStart, size_t nLength) const;
 	bool	CheckHash(const DWORD nHash) const;
-	int		GetPercent() const;
+	int32_t		GetPercent() const;
 	void	Draw(HDC hDC, const RECT* pRC);
 protected:
 	bool	OnReset(CPacket* pPacket);

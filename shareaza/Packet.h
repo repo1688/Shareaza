@@ -54,7 +54,7 @@ public:
 public:
 
 	// Set the position the given distance from the given end
-	void Seek(DWORD nPosition, int nRelative = seekStart);	
+	void Seek(DWORD nPosition, int32_t nRelative = seekStart);	
 	// Shorten the packet to the given number of bytes
 	void Shorten(DWORD nLength);
 	// Remove data from packet start
@@ -62,7 +62,7 @@ public:
 	// Compare (case-sensetive) content of packet buffer with string at specified offset
 	BOOL Compare(const void* szString, DWORD nLength, DWORD nOffset = 0) const;
 	// Find character inside packet buffer. Returns character offset or -1 if not found.
-	int Find(BYTE c, DWORD nOffset = 0) const;
+	int32_t Find(BYTE c, DWORD nOffset = 0) const;
 	// Get character at specified (range-safe) offset from packet buffer
 	BYTE GetAt(DWORD nOffset) const;
 
@@ -73,14 +73,14 @@ public:
 	virtual void    WriteString(LPCTSTR pszString, BOOL bNull = TRUE); // Write ASCII text and a null terminator into the end of the packet
 
 	// String utility, not at all related to the packet
-	virtual int GetStringLen(LPCTSTR pszString) const; // Takes a string, and determines how long it would be as ASCII text
+	virtual int32_t GetStringLen(LPCTSTR pszString) const; // Takes a string, and determines how long it would be as ASCII text
 
 	// Read and write ASCII text in the packet, using the UTF8 code page
 	virtual CString ReadStringUTF8(DWORD nMaximum = 0xFFFFFFFF);           // Read null terminated ASCII text at our position in the packet
 	virtual void    WriteStringUTF8(LPCTSTR pszString, BOOL bNull = TRUE); // Write ASCII text and a null terminator into the end of the packet
 
 	// String utility, not at all related to the packet
-	virtual int GetStringLenUTF8(LPCTSTR pszString) const; // Takes a string, and determines how long it would be as ASCII text converted UTF8
+	virtual int32_t GetStringLenUTF8(LPCTSTR pszString) const; // Takes a string, and determines how long it would be as ASCII text converted UTF8
 
 	// Insert data into the packet
 	BYTE* WriteGetPointer(DWORD nLength, DWORD nOffset = 0xFFFFFFFF); // Makes room at the given spot, and returns a pointer to it
@@ -125,7 +125,7 @@ public:
 
 	// Takes a pointer to a buffer, and the number of bytes we want written there
 	// Copies this number of bytes from the packet, and moves the packet's position beyond them
-	inline void Read(LPVOID pData, int nLength)
+	inline void Read(LPVOID pData, int32_t nLength)
 	{
 		// Make sure the requested length doesn't poke beyond the end of the packet
 		if ( m_nPosition + nLength > m_nLength ) RazaThrowUserException();
@@ -485,7 +485,7 @@ protected:
 protected:
 
 	// Methods inheriting classes implement to allocate and free arrays of 256 packets
-	virtual void NewPoolImpl(int nSize, CPacket*& pPool, int& nPitch) = 0; // Allocate a new array of 256 packets
+	virtual void NewPoolImpl(int32_t nSize, CPacket*& pPool, int32_t& nPitch) = 0; // Allocate a new array of 256 packets
 	virtual void FreePoolImpl(CPacket* pPool) = 0;                         // Free an array of 256 packets
 
 public:

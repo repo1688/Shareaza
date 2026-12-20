@@ -100,7 +100,7 @@ protected:
 	public:
 		enum JobType { Null, Hit, Search };
 
-		CJob(JobType nType = Null, void* pData = NULL, int nStage = 0)
+		CJob(JobType nType = Null, void* pData = NULL, int32_t nStage = 0)
 			: m_nType( nType )
 			, m_pData( pData )
 			, m_nStage( nStage )
@@ -137,7 +137,7 @@ protected:
 			return m_pData;
 		}
 
-		int GetStage() const
+		int32_t GetStage() const
 		{
 			return m_nStage;
 		}
@@ -145,7 +145,7 @@ protected:
 	protected:
 		JobType	m_nType;
 		void*	m_pData;
-		int		m_nStage;
+		int32_t		m_nStage;
 	};
 	CRazaCriticalSection	m_pJobSection;	// m_oJobs synchronization
 	CListCompat< CJob >		m_oJobs;
@@ -188,7 +188,7 @@ public:
 	bool		IsWellConnected() const;
 	bool		IsStable() const;
 	bool		IsStableIPv6() const;
-	BOOL		IsFirewalled(int nCheck = CHECK_UDP) const;
+	BOOL		IsFirewalled(int32_t nCheck = CHECK_UDP) const;
 	DWORD		GetStableTime() const;
 	BOOL		IsConnectedTo(const IN_ADDR* pAddress) const;
 	BOOL		IsConnectedTo(const IN6_ADDR* pAddress) const;
@@ -196,12 +196,12 @@ public:
 
 	BOOL		Connect(BOOL bAutoConnect = FALSE);
 	void		Disconnect();
-	BOOL		ConnectTo(LPCTSTR pszAddress, int nPort = 0, PROTOCOLID nProtocol = PROTOCOL_NULL, BOOL bNoUltraPeer = FALSE);
+	BOOL		ConnectTo(LPCTSTR pszAddress, int32_t nPort = 0, PROTOCOLID nProtocol = PROTOCOL_NULL, BOOL bNoUltraPeer = FALSE);
 	BOOL		AcquireLocalAddress(SOCKET hSocket, bool bPort = false, const IN_ADDR* pFromAddress = NULL, const IN6_ADDR* pFromIPv6Address = NULL);
 	BOOL		AcquireLocalAddress(LPCTSTR pszHeader, WORD nPort = 0, const IN_ADDR* pFromAddress = NULL, const IN6_ADDR* pFromIPv6Address = NULL);
 	BOOL		AcquireLocalAddress(const IN_ADDR& pAddress, WORD nPort = 0, const IN_ADDR* pFromAddress = NULL);
 	BOOL		AcquireLocalAddress(const IN6_ADDR& pAddress, WORD nPort = 0, const IN6_ADDR* pFromAddress = NULL);
-	static BOOL	Resolve(LPCTSTR pszHost, int nPort, SOCKADDR_IN* pHost, BOOL bNames = TRUE);
+	static BOOL	Resolve(LPCTSTR pszHost, int32_t nPort, SOCKADDR_IN* pHost, BOOL bNames = TRUE);
 	BOOL		AsyncResolve(LPCTSTR pszAddress, WORD nPort, PROTOCOLID nProtocol, BYTE nCommand);
 	// Pending network name resolves queue size
 	UINT		GetResolveCount() const;
@@ -215,8 +215,8 @@ public:
 	BOOL		IsValidAddressFor(const IN6_ADDR* pForAddress, const IN6_ADDR* pAddress) const;
 	BOOL		IsHomeNetwork(const IN_ADDR* pAddress) const;
 	BOOL		IsLocalAreaNetwork(const IN_ADDR* pAddress) const;
-	int			GetNetworkLevel(const IN_ADDR* pAddress) const;
-	int			GetNetworkLevel(const IN6_ADDR* pAddress) const;
+	int32_t			GetNetworkLevel(const IN_ADDR* pAddress) const;
+	int32_t			GetNetworkLevel(const IN6_ADDR* pAddress) const;
 	IN_ADDR		GetMyAddressFor(const IN_ADDR* pAddress) const;
 	IN6_ADDR	GetMyAddressFor(const IN6_ADDR* pAddress) const;
 	WORD		GetPort() const;
@@ -243,17 +243,17 @@ public:
 	// Safe way to close socket
 	static void	CloseSocket(SOCKET& hSocket, const bool bForce);
 	// Safe way to send TCP data
-	static int Send(SOCKET s, const char* buf, int len);
-	static int SSLSend(SSL* s, const char* buf, int len);
+	static int32_t Send(SOCKET s, const char* buf, int32_t len);
+	static int32_t SSLSend(SSL* s, const char* buf, int32_t len);
 	// Safe way to send UDP data
-	static int SendTo(SOCKET s, const char* buf, int len, const SOCKADDR_IN* pTo);
-	static int SendTo(SOCKET s, const char* buf, int len, const SOCKADDR_IN6* pTo);
+	static int32_t SendTo(SOCKET s, const char* buf, int32_t len, const SOCKADDR_IN* pTo);
+	static int32_t SendTo(SOCKET s, const char* buf, int32_t len, const SOCKADDR_IN6* pTo);
 	// Safe way to receive TCP data
-	static int Recv(SOCKET s, char* buf, int len);
-	static int SSLRecv(SSL* s, char* buf, int len);
+	static int32_t Recv(SOCKET s, char* buf, int32_t len);
+	static int32_t SSLRecv(SSL* s, char* buf, int32_t len);
 	// Safe way to receive UDP data
-	static int RecvFrom(SOCKET s, char* buf, int len, SOCKADDR_IN* pFrom);
-	static int RecvFrom(SOCKET s, char* buf, int len, SOCKADDR_IN6* pFrom);
+	static int32_t RecvFrom(SOCKET s, char* buf, int32_t len, SOCKADDR_IN* pFrom);
+	static int32_t RecvFrom(SOCKET s, char* buf, int32_t len, SOCKADDR_IN6* pFrom);
 	// Safe way to call InternetOpen
 	static HINTERNET InternetOpen();
 	// Safe way to call InternetOpenUrl

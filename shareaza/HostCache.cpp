@@ -150,7 +150,7 @@ BOOL CHostCache::Save()
 
 void CHostCache::Serialize(CArchive& ar)
 {
-	int nVersion = HOSTCACHE_SER_VERSION;
+	int32_t nVersion = HOSTCACHE_SER_VERSION;
 
 	if ( ar.IsStoring() )
 	{
@@ -359,7 +359,7 @@ CHostCacheHostPtr CHostCacheList::Add(LPCTSTR pszHost, WORD nPort, const IN_ADDR
 {
 	CString strHost( pszHost );
 	strHost.Trim();
-	int nPos = strHost.ReverseFind( _T(' ') );
+	int32_t nPos = strHost.ReverseFind( _T(' ') );
 	if ( nPos > 0 )
 	{
 		CString strTime = strHost.Mid( nPos + 1 );
@@ -937,7 +937,7 @@ void CHostCacheList::PruneHosts()
 //////////////////////////////////////////////////////////////////////
 // CHostCacheList serialize
 
-void CHostCacheList::Serialize(CArchive& ar, int nVersion)
+void CHostCacheList::Serialize(CArchive& ar, int32_t nVersion)
 {
 	CQuickLock oLock( m_pSection );
 
@@ -994,9 +994,9 @@ void CHostCacheList::Serialize(CArchive& ar, int nVersion)
 	}
 }
 
-int CHostCache::Import(LPCTSTR pszFile, BOOL bFreshOnly)
+int32_t CHostCache::Import(LPCTSTR pszFile, BOOL bFreshOnly)
 {
-	int nImported = 0;
+	int32_t nImported = 0;
 
 	theApp.Message( MSG_DEBUG, _T( "Looking for: %s" ), pszFile );
 
@@ -1006,7 +1006,7 @@ int CHostCache::Import(LPCTSTR pszFile, BOOL bFreshOnly)
 	if ( hFind != INVALID_HANDLE_VALUE )
 	{
 		CString strDir( pszFile );
-		int nSlash = strDir.ReverseFind( _T('\\') );
+		int32_t nSlash = strDir.ReverseFind( _T('\\') );
 		if ( nSlash < 0 ) nSlash = strDir.ReverseFind( _T('/') );
 		strDir = ( nSlash >= 0 ) ? strDir.Left( nSlash + 1 ) : CString();
 
@@ -1061,7 +1061,7 @@ int CHostCache::Import(LPCTSTR pszFile, BOOL bFreshOnly)
 	return nImported;
 }
 
-int CHostCache::ImportHubList(CFile* pFile)
+int32_t CHostCache::ImportHubList(CFile* pFile)
 {
 	DWORD nSize = (DWORD)pFile->GetLength();
 
@@ -1099,7 +1099,7 @@ int CHostCache::ImportHubList(CFile* pFile)
 		// Invalid XML file format
 		return FALSE;
 
-	int nHubs = 0;
+	int32_t nHubs = 0;
 	for ( POSITION pos = pHubs->GetElementIterator() ; pos ; )
 	{
 		CXMLElement* pHub = pHubs->GetNextElement( pos );
@@ -1115,8 +1115,8 @@ int CHostCache::ImportHubList(CFile* pFile)
 				// Skip ADCS-hubs
 				continue;
 
-			int nUsers = _tstoi( pHub->GetAttributeValue( _T("Users") ) );
-			int nMaxusers = _tstoi( pHub->GetAttributeValue( _T("Maxusers") ) );
+			int32_t nUsers = _tstoi( pHub->GetAttributeValue( _T("Users") ) );
+			int32_t nMaxusers = _tstoi( pHub->GetAttributeValue( _T("Maxusers") ) );
 
 			CQuickLock oLock( DC.m_pSection );
 			CHostCacheHostPtr pServer = DC.Add( NULL, protocolPorts[ PROTOCOL_DC ], NULL, 0,
@@ -1133,7 +1133,7 @@ int CHostCache::ImportHubList(CFile* pFile)
 	return nHubs;
 }
 
-int CHostCache::ImportMET(CFile* pFile)
+int32_t CHostCache::ImportMET(CFile* pFile)
 {
 	BYTE nVersion = 0;
 	pFile->Read( &nVersion, sizeof(nVersion) );
@@ -1141,7 +1141,7 @@ int CHostCache::ImportMET(CFile* pFile)
 		 nVersion != ED2K_MET &&
 		 nVersion != ED2K_MET_I64TAGS ) return 0;
 
-	int nServers = 0;
+	int32_t nServers = 0;
 	DWORD nCount = 0;
 
 	pFile->Read( &nCount, sizeof(nCount) );
@@ -1193,9 +1193,9 @@ int CHostCache::ImportMET(CFile* pFile)
 	return nServers;
 }
 
-int CHostCache::ImportNodes(CFile* pFile)
+int32_t CHostCache::ImportNodes(CFile* pFile)
 {
-	int nServers = 0;
+	int32_t nServers = 0;
 	DWORD nVersion = 0;
 
 	DWORD nCount;
@@ -1340,7 +1340,7 @@ bool CHostCache::CheckMinimumServers(PROTOCOLID nProtocol)
 		return true;
 
 	// Load default server list (if necessary)
-	int nImported = LoadDefaultServers( nProtocol );
+	int32_t nImported = LoadDefaultServers( nProtocol );
 
 	const static CString sRootPathes[] =
 	{
@@ -1366,8 +1366,8 @@ bool CHostCache::CheckMinimumServers(PROTOCOLID nProtocol)
 			{ _T( "\\hebMule\\server.met" ) }
 		};
 
-		for ( int i = 0; i < _countof( sRootPathes ); ++i )
-			for ( int j = 0; j < _countof( sServerMetPathes ); ++j )
+		for ( int32_t i = 0; i < _countof( sRootPathes ); ++i )
+			for ( int32_t j = 0; j < _countof( sServerMetPathes ); ++j )
 				nImported += Import( sRootPathes[ i ] + sServerMetPathes[ j ], TRUE );
 	}
 	// Get the hub list from DC++ (mods) if possible
@@ -1383,8 +1383,8 @@ bool CHostCache::CheckMinimumServers(PROTOCOLID nProtocol)
 			{ _T( "\\PeLinkDC\\Settings\\HubLists\\*.xml.bz2" ) }
 		};
 
-		for ( int i = 0; i < _countof( sRootPathes ); ++i )
-			for ( int j = 0; j < _countof( sHubListPathes ); ++j )
+		for ( int32_t i = 0; i < _countof( sRootPathes ); ++i )
+			for ( int32_t j = 0; j < _countof( sHubListPathes ); ++j )
 				nImported += Import( sRootPathes[ i ] + sHubListPathes[ j ], TRUE );
 	}
 
@@ -1396,9 +1396,9 @@ bool CHostCache::CheckMinimumServers(PROTOCOLID nProtocol)
 //////////////////////////////////////////////////////////////////////
 // CHostCache Default servers import
 
-int CHostCache::LoadDefaultServers(PROTOCOLID nProtocol)
+int32_t CHostCache::LoadDefaultServers(PROTOCOLID nProtocol)
 {
-	int nServers = 0;
+	int32_t nServers = 0;
 	CString strFile = Settings.General.Path + _T("\\Data\\DefaultServers.dat");
 
 	CStdioFile pFile;
@@ -1551,7 +1551,7 @@ CString CHostCacheHost::Address() const
 //////////////////////////////////////////////////////////////////////
 // CHostCacheHost serialize
 
-void CHostCacheHost::Serialize(CArchive& ar, int nVersion)
+void CHostCacheHost::Serialize(CArchive& ar, int32_t nVersion)
 {
 	if ( ar.IsStoring() )
 	{

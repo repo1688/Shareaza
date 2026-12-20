@@ -18,9 +18,9 @@ public:
 protected:
 	CListCompat< CDownloadGroup* > m_pList;
 	CDownloadGroup*		m_pSuper;
-	int					m_nBaseCookie;
-	int					m_nSaveCookie;
-	int					m_nGroupCookie;
+	int32_t					m_nBaseCookie;
+	int32_t					m_nSaveCookie;
+	int32_t					m_nGroupCookie;
 
 // Operations
 public:
@@ -74,7 +74,7 @@ public:
 		return std::find( m_pList.begin(), m_pList.end(), pGroup ) != m_pList.end();
 	}
 
-	inline int GetGroupCookie() const
+	inline int32_t GetGroupCookie() const
 	{
 		return m_nGroupCookie;
 	}

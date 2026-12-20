@@ -99,7 +99,7 @@ void CDownloadWithSearch::StartManualSearch()
 	m_pSearch->Start();
 }
 
-BOOL CDownloadWithSearch::IsSearching(int* pPriority) const
+BOOL CDownloadWithSearch::IsSearching(int32_t* pPriority) const
 {
 	if ( m_pSearch )
 	{

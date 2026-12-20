@@ -26,7 +26,7 @@ private:
 	DWORD		m_nHashsetSuccess;
 
 	DWORD		m_nVerifyCookie;
-	int			m_nVerifyHash;
+	int32_t			m_nVerifyHash;
 	DWORD		m_nVerifyBlock;
 	QWORD		m_nVerifyOffset;
 	QWORD		m_nVerifyLength;
@@ -39,7 +39,7 @@ private:
 
 // Operations
 public:
-	BOOL		GetNextVerifyRange(QWORD& nOffset, QWORD& nLength, BOOL& bSuccess, int nHash = HASH_NULL) const;
+	BOOL		GetNextVerifyRange(QWORD& nOffset, QWORD& nLength, BOOL& bSuccess, int32_t nHash = HASH_NULL) const;
 	BOOL		NeedTigerTree() const;
 	BOOL		SetTigerTree(BYTE* pTiger, DWORD nTiger, BOOL bLevel1 = FALSE);
 	const CTigerTree* GetTigerTree() const;
@@ -54,7 +54,7 @@ public:
 	void		ResetVerification();
 	void		ClearVerification();
 	void		RunValidation();
-	DWORD		GetVerifyLength(PROTOCOLID nProtocol = PROTOCOL_ANY, int nHash = HASH_NULL) const;
+	DWORD		GetVerifyLength(PROTOCOLID nProtocol = PROTOCOL_ANY, int32_t nHash = HASH_NULL) const;
 
 	// Get list of empty fragments we really want to download
 	Fragments::List GetWantedFragmentList() const;
@@ -81,11 +81,11 @@ public:
 protected:
 	bool		IsFullyVerified() const;
 
-	virtual void	Serialize(CArchive& ar, int nVersion);
+	virtual void	Serialize(CArchive& ar, int32_t nVersion);
 
 private:
 	DWORD		GetValidationCookie() const;
-	BOOL		FindNewValidationBlock(int nHash);
+	BOOL		FindNewValidationBlock(int32_t nHash);
 	void		ContinueValidation();
 	void		FinishValidation();
 	void		SubtractHelper(Fragments::List& ppCorrupted, BYTE* pBlock, QWORD nBlock, QWORD nSize);

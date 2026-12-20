@@ -28,7 +28,7 @@ protected:
 	// 0 - unknown;
 	// 1 - Gnutella 1 (application/x-gnutella-packets);
 	// 2 - Gnutella 2 (application/x-gnutella2 or application/x-shareaza).
-	int			m_nAccept;
+	int32_t			m_nAccept;
 	BOOL		m_bDeflate;
 	BOOL		m_bBackwards;
 	BOOL		m_bRange;
@@ -39,8 +39,8 @@ protected:
 	// 1 - Pure G1
 	// 2 - Pure G2
 	// 3 - Mixed G1/G2
-	int			m_nGnutella;
-	int			m_nReaskMultiplier; //Last re-ask time multiplier used
+	int32_t			m_nGnutella;
+	int32_t			m_nReaskMultiplier; //Last re-ask time multiplier used
 	BOOL		m_bTigerTree;		// Is TigerTree hashset present?
 	BOOL		m_bHashset;			// Is eDonkey2000 hashset present?
 	BOOL		m_bMetadata;
@@ -51,7 +51,7 @@ protected:
 	BOOL	RequestSharedFile(CLibraryFile* pFile, CRazaSingleLock& oLibraryLock);
 	BOOL	RequestPartialFile(CDownload* pFile);
 	BOOL	RequestTigerTreeRaw(const CTigerTree* pTigerTree, BOOL bDelete);
-	BOOL	RequestTigerTreeDIME(const CTigerTree* pTigerTree, int nDepth, const CED2K* pHashset, BOOL bDelete);
+	BOOL	RequestTigerTreeDIME(const CTigerTree* pTigerTree, int32_t nDepth, const CED2K* pHashset, BOOL bDelete);
 	BOOL	RequestMetadata(CXMLElement* pMetadata);
 	BOOL	RequestHostBrowse();
 

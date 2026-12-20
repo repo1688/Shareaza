@@ -8,7 +8,7 @@
 
 void CScheduler::Execute(const CString& sTaskData)
 {
-	int nAction, nLimitDown, nLimitUp, nDisabled, nEnabled;
+	int32_t nAction, nLimitDown, nLimitUp, nDisabled, nEnabled;
 	if ( _stscanf( sTaskData, _T("%d:%d:%d:%d:%d"),
 		&nAction, &nLimitDown, &nLimitUp, &nDisabled, &nEnabled ) != 5 ||
 		nAction < BANDWIDTH_FULLSPEED || nAction > SYSTEM_START ||
@@ -125,7 +125,7 @@ void CScheduler::Execute(HWND hWnd, const CString& sTaskData)
 	DWORD_PTR dwResult;
 
 	// Execute the selected scheduled task
-	int nAction = _tstoi( sTaskData );
+	int32_t nAction = _tstoi( sTaskData );
 	switch ( nAction )
 	{
 	case SYSTEM_DIALUP_DC:
@@ -232,7 +232,7 @@ void CScheduler::HangUpConnection()
 
 bool  CScheduler::ShutDownComputer()
 {
-	int ShutdownSuccess = 0;
+	int32_t ShutdownSuccess = 0;
 	
 	// Try 2000/XP way first
 	ShutdownSuccess = InitiateSystemShutdownEx( NULL,_T("Shareaza Scheduled Shutdown\n\nA system shutdown was scheduled using Shareaza. The system will now shut down."), 30, FALSE, FALSE, SHTDN_REASON_FLAG_USER_DEFINED );

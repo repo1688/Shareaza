@@ -20,7 +20,7 @@
 #include <tchar.h>
 
 // 前置声明：CRazaFileException::ThrowOsError 内部调用
-inline void __declspec(noreturn) RazaThrowFileException( int nCause,
+inline void __declspec(noreturn) RazaThrowFileException( int32_t nCause,
 	LONG lOsError, LPCTSTR lpszFileName );
 
 
@@ -62,7 +62,7 @@ public:
 		endOfFile
 	};
 
-	explicit CRazaFileException( int nCause = none, LONG lOsError = -1,
+	explicit CRazaFileException( int32_t nCause = none, LONG lOsError = -1,
 		LPCTSTR lpszFileName = NULL )
 		: m_cause( nCause )
 		, m_lOsError( lOsError )
@@ -71,7 +71,7 @@ public:
 	}
 
 	// 与 MFC CFileException::OsErrorToException 逐条一致（filex.cpp）
-	static int OsErrorToException( LONG lOsErr )
+	static int32_t OsErrorToException( LONG lOsErr )
 	{
 		switch ( (UINT)lOsErr )
 		{
@@ -121,7 +121,7 @@ public:
 			RazaThrowFileException( OsErrorToException( lOsError ), lOsError, lpszFileName );
 	}
 
-	int     m_cause;
+	int32_t     m_cause;
 	LONG    m_lOsError;
 	CString m_strFileName;
 };
@@ -146,13 +146,13 @@ public:
 		bufferFull
 	};
 
-	explicit CRazaArchiveException( int nCause = none, LPCTSTR lpszArchiveName = NULL )
+	explicit CRazaArchiveException( int32_t nCause = none, LPCTSTR lpszArchiveName = NULL )
 		: m_cause( nCause )
 		, m_strFileName( lpszArchiveName ? lpszArchiveName : _T("") )
 	{
 	}
 
-	int     m_cause;
+	int32_t     m_cause;
 	CString m_strFileName;
 };
 
@@ -170,13 +170,13 @@ inline void __declspec(noreturn) RazaThrowMemoryException()
 	throw new CRazaException();
 }
 
-inline void __declspec(noreturn) RazaThrowFileException( int nCause,
+inline void __declspec(noreturn) RazaThrowFileException( int32_t nCause,
 	LONG lOsError = -1, LPCTSTR lpszFileName = NULL )
 {
 	throw new CRazaFileException( nCause, lOsError, lpszFileName );
 }
 
-inline void __declspec(noreturn) RazaThrowArchiveException( int nCause,
+inline void __declspec(noreturn) RazaThrowArchiveException( int32_t nCause,
 	LPCTSTR lpszArchiveName = NULL )
 {
 	throw new CRazaArchiveException( nCause, lpszArchiveName );

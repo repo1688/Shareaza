@@ -42,7 +42,7 @@ public:
 
 	CDiscoveryService::Type	GetDiscoveryService() const
 	{
-		return (CDiscoveryService::Type)(int)m_nSize;
+		return (CDiscoveryService::Type)(int32_t)m_nSize;
 	}
 
 protected:
@@ -76,7 +76,7 @@ protected:
 	BOOL	ParseShareaza(LPCTSTR pszURL);
 	BOOL	ParseShareazaHost(LPCTSTR pszURL, BOOL bBrowse = FALSE, PROTOCOLID nProtocol = PROTOCOL_G2);
 	BOOL	ParseShareazaFile(LPCTSTR pszURL);
-	BOOL	ParseDiscovery(LPCTSTR pszURL, int nType);
+	BOOL	ParseDiscovery(LPCTSTR pszURL, int32_t nType);
 	// ed2k://|file|{name}|{size}|{md4_hash}|/
 	// ed2k://|server|{address}|{port}|/
 	// ed2k://|search|{query}|/

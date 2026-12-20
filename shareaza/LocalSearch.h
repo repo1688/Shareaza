@@ -41,13 +41,13 @@ protected:
 	bool		ExecuteSharedFiles(INT_PTR nMaximum, INT_PTR& nHits);
 	bool		ExecutePartialFiles(INT_PTR nMaximum, INT_PTR& nHits);
 	template< typename T > void SendHits(const CListCompat< T * >& oFiles);
-	template< typename T > void AddHit(CPacket* pPacket, CSchemaMap& pSchemas, T * pHit, int nIndex);
-	void		AddHitG1(CG1Packet* pPacket, CSchemaMap& pSchemas, CLibraryFile* pFile, int nIndex);
-	void		AddHitG2(CG2Packet* pPacket, CSchemaMap& pSchemas, CLibraryFile* pFile, int nIndex);
-	void		AddHitDC(CDCPacket* pPacket, CSchemaMap& pSchemas, CLibraryFile* pFile, int nIndex);
-	void		AddHitG1(CG1Packet* pPacket, CSchemaMap& pSchemas, CDownload* pDownload, int nIndex);
-	void		AddHitG2(CG2Packet* pPacket, CSchemaMap& pSchemas, CDownload* pDownload, int nIndex);
-	void		AddHitDC(CDCPacket* pPacket, CSchemaMap& pSchemas, CDownload* pDownload, int nIndex);
+	template< typename T > void AddHit(CPacket* pPacket, CSchemaMap& pSchemas, T * pHit, int32_t nIndex);
+	void		AddHitG1(CG1Packet* pPacket, CSchemaMap& pSchemas, CLibraryFile* pFile, int32_t nIndex);
+	void		AddHitG2(CG2Packet* pPacket, CSchemaMap& pSchemas, CLibraryFile* pFile, int32_t nIndex);
+	void		AddHitDC(CDCPacket* pPacket, CSchemaMap& pSchemas, CLibraryFile* pFile, int32_t nIndex);
+	void		AddHitG1(CG1Packet* pPacket, CSchemaMap& pSchemas, CDownload* pDownload, int32_t nIndex);
+	void		AddHitG2(CG2Packet* pPacket, CSchemaMap& pSchemas, CDownload* pDownload, int32_t nIndex);
+	void		AddHitDC(CDCPacket* pPacket, CSchemaMap& pSchemas, CDownload* pDownload, int32_t nIndex);
 	template< typename T > bool IsValidForHit(const T * pHit) const;
 
 	CPacket*	CreatePacket();

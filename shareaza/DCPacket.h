@@ -28,7 +28,7 @@ protected:
 	public:
 		virtual ~CDCPacketPool() { Clear(); }
 	protected:
-		virtual void NewPoolImpl(int nSize, CPacket*& pPool, int& nPitch);
+		virtual void NewPoolImpl(int32_t nSize, CPacket*& pPool, int32_t& nPitch);
 		virtual void FreePoolImpl(CPacket* pPool);
 	};
 
@@ -65,7 +65,7 @@ private:
 	CDCPacket& operator=(const CDCPacket&);
 };
 
-inline void CDCPacket::CDCPacketPool::NewPoolImpl(int nSize, CPacket*& pPool, int& nPitch)
+inline void CDCPacket::CDCPacketPool::NewPoolImpl(int32_t nSize, CPacket*& pPool, int32_t& nPitch)
 {
 	nPitch	= sizeof(CDCPacket);
 	pPool	= new CDCPacket[ nSize ];

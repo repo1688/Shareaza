@@ -242,7 +242,7 @@ void CUploadTransfer::LongTermAverage(DWORD tNow)
 
 	DWORD nAverage = 0;
 
-	for ( int nPos = 0 ; nPos < ULA_SLOTS ; nPos++ )
+	for ( int32_t nPos = 0 ; nPos < ULA_SLOTS ; nPos++ )
 	{
 		if ( m_nAverageRate[ nPos ] == 0 ) return;
 		nAverage += m_nAverageRate[ nPos ];
@@ -490,7 +490,7 @@ BOOL CUploadTransfer::RequestPartial(CDownload* pDownload)
 //////////////////////////////////////////////////////////////////////
 // CUploadTransfer file utilities
 
-void CUploadTransfer::StartSending(int nState)
+void CUploadTransfer::StartSending(int32_t nState)
 {
 	m_nState	= nState;
 	m_nPosition	= 0;

@@ -154,7 +154,7 @@ protected:
 	public:
 		virtual ~CBTPacketPool() { Clear(); }
 	protected:
-		virtual void NewPoolImpl(int nSize, CPacket*& pPool, int& nPitch);
+		virtual void NewPoolImpl(int32_t nSize, CPacket*& pPool, int32_t& nPitch);
 		virtual void FreePoolImpl(CPacket* pPool);
 	};
 
@@ -183,7 +183,7 @@ private:
 	CBTPacket& operator=(const CBTPacket&);
 };
 
-inline void CBTPacket::CBTPacketPool::NewPoolImpl(int nSize, CPacket*& pPool, int& nPitch)
+inline void CBTPacket::CBTPacketPool::NewPoolImpl(int32_t nSize, CPacket*& pPool, int32_t& nPitch)
 {
 	nPitch	= sizeof(CBTPacket);
 	pPool	= new CBTPacket[ nSize ];
@@ -238,7 +238,7 @@ public:
 protected:
 	bool	m_bConnected;
 
-	static void OnEvent(void* closure, int evt, const unsigned char* info_hash, const void* data, size_t data_len);
+	static void OnEvent(void* closure, int32_t evt, const uint8_t* info_hash, const void* data, size_t data_len);
 };
 
 extern CDHT DHT;

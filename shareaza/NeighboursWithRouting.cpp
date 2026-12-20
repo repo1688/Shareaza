@@ -31,7 +31,7 @@ void CNeighboursWithRouting::Connect()
 //////////////////////////////////////////////////////////////////////
 // CNeighboursWithRouting packet broadcasting
 
-int CNeighboursWithRouting::Broadcast(CPacket* pPacket, CNeighbour* pExcept, BOOL bGGEP)
+int32_t CNeighboursWithRouting::Broadcast(CPacket* pPacket, CNeighbour* pExcept, BOOL bGGEP)
 {
 	// Have this thread get exclusive access to the network object (do)
 	CRazaSingleLock pLock( &Network.m_pSection ); // When this method returns, pLock will go out of scope and release access
@@ -39,7 +39,7 @@ int CNeighboursWithRouting::Broadcast(CPacket* pPacket, CNeighbour* pExcept, BOO
 		return 0;
 
 	// Count how many neighbours we will send this packet to
-	int nCount = 0;
+	int32_t nCount = 0;
 	bool bSend = true;
 
 	if ( ! Settings.Gnutella1.EnableGGEP && bGGEP ) 
@@ -105,10 +105,10 @@ bool CNeighboursWithRouting::CheckQuery(const CQuerySearch* pSearch)
 //////////////////////////////////////////////////////////////////////
 // CNeighboursWithRouting query dispatch
 
-int CNeighboursWithRouting::RouteQuery(const CQuerySearch* pSearch, CPacket* pPacket, CNeighbour* pFrom, BOOL bToHubs)
+int32_t CNeighboursWithRouting::RouteQuery(const CQuerySearch* pSearch, CPacket* pPacket, CNeighbour* pFrom, BOOL bToHubs)
 {
 	BOOL bHubLoop = FALSE; // We'll set this to true if this is a Gnutella Q2 packet and we found at least one Gnutella2 computer
-	int nCount = 0;        // We'll count how many neighbours we send the packet to
+	int32_t nCount = 0;        // We'll count how many neighbours we send the packet to
 	POSITION pos;          // Position used looping down the list of neighbours
 
 	// If the given packet is a Gnutella packet, point pG1 at it, otherwise make pG1 NULL, and do the same for pG2

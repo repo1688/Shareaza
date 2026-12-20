@@ -288,7 +288,7 @@ BOOL CDownloadTransferED2K::OnFileStatus(CEDPacket* pPacket)
 		{
 			BYTE nByte = pPacket->ReadByte();
 
-			for ( int nBit = 0 ; nBit < 8 && nBlock < nBlocks ; nBit++, nBlock++ )
+			for ( int32_t nBit = 0 ; nBit < 8 && nBlock < nBlocks ; nBit++, nBlock++ )
 			{
 				if ( nByte & ( 1 << nBit ) )
 				{
@@ -750,7 +750,7 @@ bool CDownloadTransferED2K::SendFragmentRequests()
 	if ( m_nState != dtsDownloading )
 		return true;
 
-	if ( m_oRequested.size() >= (int)Settings.eDonkey.RequestPipe )
+	if ( m_oRequested.size() >= (int32_t)Settings.eDonkey.RequestPipe )
 		return true;
 
 	Fragments::List oPossible( m_pDownload->GetEmptyFragmentList() );
@@ -772,7 +772,7 @@ bool CDownloadTransferED2K::SendFragmentRequests()
 	typedef std::map<QWORD ,Fragments::Fragment> _TRequest;
 	typedef _TRequest::iterator _TRequestIndex;
 	_TRequest oRequesting;
-	while ( m_oRequested.size() < (int)Settings.eDonkey.RequestPipe )
+	while ( m_oRequested.size() < (int32_t)Settings.eDonkey.RequestPipe )
 	{
 		QWORD nOffset, nLength;
 
@@ -865,7 +865,7 @@ bool CDownloadTransferED2K::SendFragmentRequests()
 
 		while ( nCount-- )
 		{
-			int nType = ( m_nDownloaded == 0 || ( nOffsetBegin[nCount] % ED2K_PART_SIZE ) == 0 )
+			int32_t nType = ( m_nDownloaded == 0 || ( nOffsetBegin[nCount] % ED2K_PART_SIZE ) == 0 )
 				? MSG_INFO : MSG_DEBUG;
 
 			theApp.Message( (WORD)nType, IDS_DOWNLOAD_FRAGMENT_REQUEST,
@@ -968,7 +968,7 @@ BOOL CDownloadTransferED2K::RunQueued(DWORD tNow)
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferED2K queue rank update
 
-void CDownloadTransferED2K::SetQueueRank(int nRank)
+void CDownloadTransferED2K::SetQueueRank(int32_t nRank)
 {
 	m_tRequest	= m_tRanking = GetTickCount();
 	m_nQueuePos	= nRank;

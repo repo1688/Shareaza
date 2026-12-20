@@ -91,7 +91,7 @@ public:
 	{
 		if ( m_pAddress.s_addr == 0 )
 		{
-			int i = 0;
+			int32_t i = 0;
 
 			for (; i < 8 && m_pAddressIPv6.u.Word[i] == 0 ; i++ );
 
@@ -105,7 +105,7 @@ public:
 	{
 		if ( m_nKeyHost == 0 )
 		{
-			int i = 0;
+			int32_t i = 0;
 
 			for (; i < 8 && m_nKeyHostIPv6.u.Word[i] == 0 ; i++ );
 
@@ -120,7 +120,7 @@ protected:
 
 	// Return: true - if tSeen changed, false - otherwise.
 	bool		Update(WORD nPort, DWORD tSeen = 0, LPCTSTR pszVendor = NULL, DWORD nUptime = 0, DWORD nCurrentLeaves = 0, DWORD nLeafLimit = 0);
-	void		Serialize(CArchive& ar, int nVersion);
+	void		Serialize(CArchive& ar, int32_t nVersion);
 
 	friend class CHostCacheList;
 
@@ -238,7 +238,7 @@ public:
 	CHostCacheHostPtr 	OnSuccess(const IN6_ADDR* pAddress, WORD nPort, bool bUpdate = true);
 	void				PruneOldHosts(DWORD tNow);
 	void				Clear();
-	void				Serialize(CArchive& ar, int nVersion);
+	void				Serialize(CArchive& ar, int32_t nVersion);
 
 	inline CHostCacheIterator Begin() const throw()
 	{
@@ -349,13 +349,13 @@ public:
 	void				Clear();
 
 	// Import DC++, ED2K or Kademlia file. Returns imported host count.
-	int					Import(LPCTSTR pszFile, BOOL bFreshOnly = FALSE);
+	int32_t					Import(LPCTSTR pszFile, BOOL bFreshOnly = FALSE);
 	// Import DC++ hub list .xml.bz2-file. Returns imported host count.
-	int					ImportHubList(CFile* pFile);
+	int32_t					ImportHubList(CFile* pFile);
 	// Import eDonkey2000 servers .met-file. Returns imported host count.
-	int					ImportMET(CFile* pFile);
+	int32_t					ImportMET(CFile* pFile);
 	// Import Kademlia nodes .dat-file. Returns imported host count.
-	int					ImportNodes(CFile* pFile);
+	int32_t					ImportNodes(CFile* pFile);
 
 	bool				CheckMinimumServers(PROTOCOLID nProtocol);
 	CHostCacheHostPtr	Find(const IN_ADDR* pAddress) const;
@@ -421,7 +421,7 @@ protected:
 	DWORD						m_tLastPruneTime;
 
 	void				Serialize(CArchive& ar);
-	int					LoadDefaultServers(PROTOCOLID nProtocol);
+	int32_t					LoadDefaultServers(PROTOCOLID nProtocol);
 };
 
 extern CHostCache HostCache;

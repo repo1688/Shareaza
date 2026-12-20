@@ -40,7 +40,7 @@ void CSchemaMember::AddItem(const CString& strItem)
 			POSITION posCmp = pos;
 			const CString strExisting = m_pItems.GetNext( pos );
 
-			int nCmp = strExisting.Compare( strItem );
+			int32_t nCmp = strExisting.Compare( strItem );
 			if ( nCmp == 0 )
 				// Duplicate
 				return;
@@ -90,7 +90,7 @@ CString CSchemaMember::GetValueFrom(const CXMLElement* pBase, LPCTSTR pszDefault
 		}
 		else if ( m_bYear )
 		{
-			int nYear = 0;
+			int32_t nYear = 0;
 			if ( _stscanf( strValue, L"%i", &nYear ) != 1 || nYear < 1000 || nYear > 9999 ) 
 				strValue = ( pszDefault ? pszDefault : _T("") );
 		}

@@ -347,7 +347,7 @@ CDiscoveryService* CDiscoveryServices::GetByAddress(LPCTSTR pszAddress) const
 	{
 		CDiscoveryService* pService = m_pList.GetNext( pos );
 
-		int nLen = pService->m_sAddress.GetLength();
+		int32_t nLen = pService->m_sAddress.GetLength();
 		if ( nLen > 45 )
 		{
 			// If it's a long webcache address, ignore the last few characters when checking
@@ -516,7 +516,7 @@ void CDiscoveryServices::Serialize(CArchive& ar)
 
 	// History:
 	// 7 - Added m_nTotalHosts, m_nURLs, m_nTotalURLs and m_sPong (Coolg)
-	int nVersion = 7;
+	int32_t nVersion = 7;
 
 	if ( ar.IsStoring() )
 	{
@@ -558,8 +558,8 @@ void CDiscoveryServices::Serialize(CArchive& ar)
 
 BOOL CDiscoveryServices::EnoughServices() const
 {
-	int nWebCacheCount = 0, nServerMetCount = 0, nDCHubList = 0;	// Types of services
-	int nG1Count = 0, nG2Count = 0;					// Protocols
+	int32_t nWebCacheCount = 0, nServerMetCount = 0, nDCHubList = 0;	// Types of services
+	int32_t nG1Count = 0, nG2Count = 0;					// Protocols
 
 	CRazaSingleLock pLock( &Network.m_pSection, FALSE );
 	if ( ! pLock.Lock( 250 ) )
@@ -611,7 +611,7 @@ void CDiscoveryServices::AddDefaults()
 
 		try
 		{
-			int nCount = 0;
+			int32_t nCount = 0;
 
 			CBuffer pBuffer;
 			pBuffer.EnsureBuffer( (DWORD)pFile.GetLength() );
@@ -714,9 +714,9 @@ void CDiscoveryServices::MergeURLs()
 
 	if ( !MultiURLs.empty() )
 	{
-		for ( int index = 0; index < MultiURLs.size(); index++ )
+		for ( int32_t index = 0; index < MultiURLs.size(); index++ )
 		{
-			for ( int dup_index = 0; dup_index < MultiURLs.size(); dup_index++ )
+			for ( int32_t dup_index = 0; dup_index < MultiURLs.size(); dup_index++ )
 			{
 				//Checking for identical duplicate.
 				if ( MultiURLs[index]->m_sAddress == MultiURLs[dup_index]->m_sAddress && index != dup_index )
@@ -727,7 +727,7 @@ void CDiscoveryServices::MergeURLs()
 			if ( !G1URLs.empty() )
 			{
 				//Remove G1 service if it matches that of a multi.
-				for ( int index2 = 0; index2 < G1URLs.size(); index2++ )
+				for ( int32_t index2 = 0; index2 < G1URLs.size(); index2++ )
 				{
 					if ( MultiURLs[index]->m_sAddress == G1URLs[index2]->m_sAddress )
 					{
@@ -738,7 +738,7 @@ void CDiscoveryServices::MergeURLs()
 			if ( !G2URLs.empty() )
 			{
 				//Remove G2 service if it matches that of a multi.
-				for ( int index3 = 0; index3 < G2URLs.size(); index3++ )
+				for ( int32_t index3 = 0; index3 < G2URLs.size(); index3++ )
 				{
 					if ( MultiURLs[index]->m_sAddress == G2URLs[index3]->m_sAddress )
 					{
@@ -750,9 +750,9 @@ void CDiscoveryServices::MergeURLs()
 	}
 	if ( !G1URLs.empty() )
 	{
-		for (int index4 = 0; index4 < G1URLs.size(); index4++)
+		for (int32_t index4 = 0; index4 < G1URLs.size(); index4++)
 		{
-			for ( int dup_index2 = 0; dup_index2 < G1URLs.size(); dup_index2++ )
+			for ( int32_t dup_index2 = 0; dup_index2 < G1URLs.size(); dup_index2++ )
 			{
 				//Checking for identical duplicate.
 				if ( G1URLs[index4]->m_sAddress == G1URLs[dup_index2]->m_sAddress && index4 != dup_index2 )
@@ -763,7 +763,7 @@ void CDiscoveryServices::MergeURLs()
 			if ( !G2URLs.empty() )
 			{
 				//If G1 and G2 of the same URL exist, drop one and upgrade the other to multi status.
-				for ( int index5 = 0; index5 < G2URLs.size(); index5++ )
+				for ( int32_t index5 = 0; index5 < G2URLs.size(); index5++ )
 				{
 					if ( G1URLs[index4]->m_sAddress == G2URLs[index5]->m_sAddress )
 					{
@@ -778,9 +778,9 @@ void CDiscoveryServices::MergeURLs()
 	}
 	if ( !G2URLs.empty() )
 	{
-		for (int index6 = 0; index6 < G2URLs.size(); index6++)
+		for (int32_t index6 = 0; index6 < G2URLs.size(); index6++)
 		{
-			for ( int dup_index3 = 0; dup_index3 < G2URLs.size(); dup_index3++ )
+			for ( int32_t dup_index3 = 0; dup_index3 < G2URLs.size(); dup_index3++ )
 			{
 				//Checking for identical duplicate
 				if ( G2URLs[index6]->m_sAddress == G2URLs[dup_index3]->m_sAddress && index6 != dup_index3 )
@@ -797,28 +797,28 @@ void CDiscoveryServices::MergeURLs()
 		m_pList.clear();
 		if ( !G1URLs.empty() )
 		{
-			for ( int g1_index = 0; g1_index < G1URLs.size(); g1_index++ )
+			for ( int32_t g1_index = 0; g1_index < G1URLs.size(); g1_index++ )
 			{
 				m_pList.push_back( G1URLs[g1_index] );
 			}
 		}
 		if ( !G2URLs.empty() )
 		{
-			for ( int g2_index = 0; g2_index < G2URLs.size(); g2_index++ )
+			for ( int32_t g2_index = 0; g2_index < G2URLs.size(); g2_index++ )
 			{
 				m_pList.push_back( G2URLs[g2_index] );
 			}
 		}
 		if ( !MultiURLs.empty() )
 		{
-			for ( int multi_index = 0; multi_index < MultiURLs.size(); multi_index++ )
+			for ( int32_t multi_index = 0; multi_index < MultiURLs.size(); multi_index++ )
 			{
 				m_pList.push_back( MultiURLs[multi_index] );
 			}
 		}
 		if ( !OtherURLs.empty() )
 		{
-			for ( int other_index = 0; other_index < OtherURLs.size(); other_index++ )
+			for ( int32_t other_index = 0; other_index < OtherURLs.size(); other_index++ )
 			{
 				m_pList.push_back( OtherURLs[other_index] );
 			}
@@ -994,10 +994,10 @@ void CDiscoveryServices::ExecuteBootstraps(PROTOCOLID nProtocol)
 		ExecuteBootstraps( Settings.Discovery.BootstrapCount, FALSE, PROTOCOL_G1 );
 }
 
-int CDiscoveryServices::ExecuteBootstraps(int nCount, BOOL bUDP, PROTOCOLID nProtocol)
+int32_t CDiscoveryServices::ExecuteBootstraps(int32_t nCount, BOOL bUDP, PROTOCOLID nProtocol)
 {
 	std::vector< CDiscoveryService* > pRandom;
-	int nSuccess;
+	int32_t nSuccess;
 	BOOL bGnutella1, bGnutella2;
 	const DWORD tNow = static_cast< DWORD >( time( NULL ) );
 
@@ -1422,7 +1422,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 	if ( ! Check( m_pWebCache ) )
 		return FALSE;
 
-	int nHosts = 0, nCaches = 0;
+	int32_t nHosts = 0, nCaches = 0;
 
 	// Split answer to lines
 	while ( strOutput.GetLength() )
@@ -1449,8 +1449,8 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 			{
 				// Get host and age fields
 				DWORD nAddress = INADDR_NONE;
-				int nPort = 0, nSeconds = 0;
-				int nPos = oParts[ 1 ].Find( _T(':') );
+				int32_t nPort = 0, nSeconds = 0;
+				int32_t nPos = oParts[ 1 ].Find( _T(':') );
 				if ( nPos > 6 &&
 					( nAddress = inet_addr( CT2CA( (LPCTSTR)oParts[ 1 ].Left( nPos ) ) ) ) != INADDR_NONE &&
 					_stscanf( oParts[ 1 ].Mid( nPos + 1 ), _T("%i"), &nPort ) == 1 &&
@@ -1466,7 +1466,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 					DWORD nCurrentLeaves = 0;
 					if ( oParts.size() >= 5 && ! oParts[ 4 ].IsEmpty() )
 					{
-						int nCurrentLeavesTmp;
+						int32_t nCurrentLeavesTmp;
 						if ( _stscanf( oParts[ 4 ], _T("%i"), &nCurrentLeavesTmp ) == 1 &&
 							nCurrentLeavesTmp >= 0 && nCurrentLeavesTmp < 2048 )
 						{
@@ -1492,7 +1492,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 					DWORD tUptime = 0;
 					if ( oParts.size() >= 7 && ! oParts[ 6 ].IsEmpty() )
 					{
-						int tUptimeTmp;
+						int32_t tUptimeTmp;
 						if ( _stscanf( oParts[ 6 ], _T("%i"), &tUptimeTmp ) == 1 &&
 							tUptimeTmp > 60 && tUptimeTmp < 60 * 60 * 24 * 365 )
 						{
@@ -1507,7 +1507,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 					DWORD nLeafLimit = 0;
 					if ( oParts.size() >= 8 && ! oParts[ 7 ].IsEmpty() )
 					{
-						int nLeafLimitTmp;
+						int32_t nLeafLimitTmp;
 						if ( _stscanf( oParts[ 7 ], _T("%i"), &nLeafLimitTmp ) == 1 &&
 							nLeafLimitTmp >= 0 && nLeafLimitTmp < 2048 )
 						{
@@ -1624,7 +1624,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 						if ( oParts.size() >= 4 )
 						{
 							BOOL IsNetwork = FALSE;
-							for ( int i = 0 ; ; )
+							for ( int32_t i = 0 ; ; )
 							{
 								CString sNetwork = oParts[ 3 ].Tokenize( _T("-"), i );
 								if ( i == -1 )
@@ -1684,7 +1684,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 					if ( oParts.size() >= 3 )
 					{
 						BOOL IsNetwork = FALSE;
-						for ( int i = 2 ; i < oParts.size(); i++ )
+						for ( int32_t i = 2 ; i < oParts.size(); i++ )
 						{
 							if ( ( ! oParts[ i ].CompareNoCase( _T("gnutella2") ) && m_nLastQueryProtocol == PROTOCOL_G2 ) ||
 								 ( ! oParts[ i ].CompareNoCase( _T("gnutella") )  && m_nLastQueryProtocol != PROTOCOL_G2 ) )
@@ -1703,7 +1703,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 					if ( oParts.size() >= 3 )
 					{
 						BOOL IsNetwork = FALSE;
-						for ( int i = 0 ; ; )
+						for ( int32_t i = 0 ; ; )
 						{
 							if ( i == -1 )
 								break;
@@ -1816,7 +1816,7 @@ BOOL CDiscoveryServices::RunWebCacheUpdate()
 
 		CString strSubmit( m_pSubmit->m_sAddress );
 
-		for ( int nSubmit = 0 ; nSubmit < strSubmit.GetLength() ; nSubmit ++ )
+		for ( int32_t nSubmit = 0 ; nSubmit < strSubmit.GetLength() ; nSubmit ++ )
 		{
 			if ( (WORD)strSubmit.GetAt( nSubmit ) > 127 )
 			{
@@ -1981,7 +1981,7 @@ BOOL CDiscoveryServices::RunWebCacheFile()
 	if ( ! Check( m_pWebCache, nType ) )
 		return FALSE;
 
-	int nHosts;
+	int32_t nHosts;
 	switch ( m_nWebCache )
 	{
 	case wcmServerMet:
@@ -2131,7 +2131,7 @@ void CDiscoveryService::Remove(BOOL bCheck)
 //////////////////////////////////////////////////////////////////////
 // CDiscoveryService serialize
 
-void CDiscoveryService::Serialize(CArchive& ar, int nVersion)
+void CDiscoveryService::Serialize(CArchive& ar, int32_t nVersion)
 {
 
 	if ( ar.IsStoring() )
@@ -2156,7 +2156,7 @@ void CDiscoveryService::Serialize(CArchive& ar, int nVersion)
 	}
 	else
 	{
-		ar >> (int&)m_nType;
+		ar >> (int32_t&)m_nType;
 		ar >> m_sAddress;
 		ar >> m_bGnutella2;
 		ar >> m_bGnutella1;
@@ -2221,8 +2221,8 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 		return FALSE;
 
 	CString strHost	= m_sAddress;
-	int nSkip = 0;
-	int nPort = 0;
+	int32_t nSkip = 0;
+	int32_t nPort = 0;
 	OnGivenHosts();
 
 	// Check it has a valid protocol
@@ -2261,7 +2261,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 
 	if (m_nSubType == dsOldBootStrap)
 	{
-		int nPos = strHost.Find( ':' );
+		int32_t nPos = strHost.Find( ':' );
 		if ( nPos >= 0 && _stscanf( strHost.Mid( nPos + 1 ), _T("%i"), &nPort ) == 1 )
 			strHost = strHost.Left( nPos );
 
@@ -2274,7 +2274,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 	else if (m_nSubType == dsGnutellaTCP)
 	{
 		strHost = strHost.Mid( nSkip );
-		int nPos		= strHost.Find( ':');
+		int32_t nPos		= strHost.Find( ':');
 		if ( nPos >= 0 && _stscanf( strHost.Mid( nPos + 1 ), _T("%i"), &nPort ) == 1 )
 			strHost = strHost.Left( nPos );
 
@@ -2287,7 +2287,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 	else if (m_nSubType == dsGnutella2TCP)
 	{
 		strHost = strHost.Mid( nSkip );
-		int nPos		= strHost.Find( ':');
+		int32_t nPos		= strHost.Find( ':');
 		if ( nPos >= 0 && _stscanf( strHost.Mid( nPos + 1 ), _T("%i"), &nPort ) == 1 )
 			strHost = strHost.Left( nPos );
 
@@ -2300,7 +2300,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 	else if (m_nSubType == dsGnutellaUDPHC)
 	{
 		strHost = strHost.Mid( nSkip );
-		int nPos		= strHost.Find( ':');
+		int32_t nPos		= strHost.Find( ':');
 		if ( nPos >= 0 && _stscanf( strHost.Mid( nPos + 1 ), _T("%i"), &nPort ) == 1 )
 			strHost = strHost.Left( nPos );
 
@@ -2313,7 +2313,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 	else if (m_nSubType == dsGnutella2UDPKHL)
 	{
 		strHost = strHost.Mid( nSkip );
-		int nPos		= strHost.Find( ':');
+		int32_t nPos		= strHost.Find( ':');
 		if ( nPos >= 0 && _stscanf( strHost.Mid( nPos + 1 ), _T("%i"), &nPort ) == 1 )
 			strHost = strHost.Left( nPos );
 
@@ -2345,7 +2345,7 @@ void CDiscoveryService::OnGivenHosts()
 	m_nURLs = 0;	//Shareaza should reset URL count stats every time a cache is called.
 }
 
-void CDiscoveryService::OnHostAdd(int nCount)
+void CDiscoveryService::OnHostAdd(int32_t nCount)
 {
 	//Host count tracking...
 	m_nHosts += nCount;
@@ -2359,7 +2359,7 @@ void CDiscoveryService::OnCopyGiven()
 	m_nTotalHosts += m_nHosts;
 }
 
-void CDiscoveryService::OnURLAdd(int nCount)
+void CDiscoveryService::OnURLAdd(int32_t nCount)
 {
 	//URL count tracking...
 	m_nURLs += nCount;

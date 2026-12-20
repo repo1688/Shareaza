@@ -931,7 +931,7 @@ BOOL CHostBrowser::StreamHTML()
 
 	while ( m_pBuffer->ReadLine( strLine ) )
 	{
-		int nPosHTTP = strLine.Find( _T("http://") );
+		int32_t nPosHTTP = strLine.Find( _T("http://") );
 
 		while ( nPosHTTP >= 0 && strLine.Find( _T("/get/") ) > nPosHTTP )
 		{
@@ -939,7 +939,7 @@ BOOL CHostBrowser::StreamHTML()
 			CString strName;
 			DWORD nSize = 0;
 
-			int nPosSize = strLine.Find( _T("<TD NOWRAP>") );
+			int32_t nPosSize = strLine.Find( _T("<TD NOWRAP>") );
 
 			if ( nPosSize >= 0 && nPosSize < nPosHTTP )
 			{
@@ -961,7 +961,7 @@ BOOL CHostBrowser::StreamHTML()
 
 			strLine = strLine.Mid( nPosHTTP + strURI.GetLength() );
 
-			int nPosName = strLine.Find( _T(">") );
+			int32_t nPosName = strLine.Find( _T(">") );
 
 			if ( nPosName >= 0 )
 			{
@@ -1008,7 +1008,7 @@ BOOL CHostBrowser::StreamHTML()
 /////////////////////////////////////////////////////////////////////////////
 // CHostBrowser serialize
 
-void CHostBrowser::Serialize(CArchive& ar, int nVersion /* BROWSER_SER_VERSION */)
+void CHostBrowser::Serialize(CArchive& ar, int32_t nVersion /* BROWSER_SER_VERSION */)
 {
 	BOOL bProfilePresent = FALSE;
 

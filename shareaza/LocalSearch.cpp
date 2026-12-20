@@ -190,7 +190,7 @@ bool CLocalSearch::ExecuteSharedFiles(INT_PTR nMaximum, INT_PTR& nHits)
 	}
 
 	auto_ptr< CFileList > pFiles( Library.Search(
-		m_pSearch, (int)nMaximum, FALSE,
+		m_pSearch, (int32_t)nMaximum, FALSE,
 		// Ghost files only for G2
 		m_nProtocol != PROTOCOL_G2 ) );
 
@@ -272,7 +272,7 @@ void CLocalSearch::SendHits(const CListCompat< T* >& oFiles)
 // CLocalSearch add file hit
 
 template<>
-void CLocalSearch::AddHit< CLibraryFile >(CPacket* pPacket, CSchemaMap& pSchemas, CLibraryFile* pFile, int nIndex)
+void CLocalSearch::AddHit< CLibraryFile >(CPacket* pPacket, CSchemaMap& pSchemas, CLibraryFile* pFile, int32_t nIndex)
 {
 	assert( pPacket != NULL );
 
@@ -292,7 +292,7 @@ void CLocalSearch::AddHit< CLibraryFile >(CPacket* pPacket, CSchemaMap& pSchemas
 	}
 }
 
-void CLocalSearch::AddHitG1(CG1Packet* pPacket, CSchemaMap& pSchemas, CLibraryFile* pFile, int nIndex)
+void CLocalSearch::AddHitG1(CG1Packet* pPacket, CSchemaMap& pSchemas, CLibraryFile* pFile, int32_t nIndex)
 {
 	QWORD nFileSize = pFile->GetSize();
 
@@ -407,7 +407,7 @@ void CLocalSearch::AddHitG1(CG1Packet* pPacket, CSchemaMap& pSchemas, CLibraryFi
 	}
 }
 
-void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibraryFile* pFile, int /*nIndex*/)
+void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibraryFile* pFile, int32_t /*nIndex*/)
 {
 	// Pass 1: Calculate child group size
 	// Pass 2: Write the child packet
@@ -632,7 +632,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 	while( bCalculate );
 }
 
-void CLocalSearch::AddHitDC(CDCPacket* pPacket, CSchemaMap& /*pSchemas*/, CLibraryFile* pFile, int /*nIndex*/)
+void CLocalSearch::AddHitDC(CDCPacket* pPacket, CSchemaMap& /*pSchemas*/, CLibraryFile* pFile, int32_t /*nIndex*/)
 {
 	// Active user:
 	// $SR Nick FileName<0x05>FileSize FreeSlots/TotalSlots<0x05>HubName (HubIP:HubPort)|
@@ -644,9 +644,9 @@ void CLocalSearch::AddHitDC(CDCPacket* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 
 	CUploadQueue* pQueue = UploadQueues.SelectQueue(
 		PROTOCOL_DC, NULL, 0, CUploadQueue::ulqBoth, NULL );
-	int nTotalSlots = pQueue ? pQueue->m_nMaxTransfers : 0;
-	int nActiveSlots = pQueue ? pQueue->GetActiveCount() : 0;
-	int nFreeSlots = nTotalSlots > nActiveSlots ? ( nTotalSlots - nActiveSlots ) : 0;
+	int32_t nTotalSlots = pQueue ? pQueue->m_nMaxTransfers : 0;
+	int32_t nActiveSlots = pQueue ? pQueue->GetActiveCount() : 0;
+	int32_t nFreeSlots = nTotalSlots > nActiveSlots ? ( nTotalSlots - nActiveSlots ) : 0;
 
 	CString sHubName;
 	if ( pFile->m_oTiger )
@@ -683,7 +683,7 @@ void CLocalSearch::AddHitDC(CDCPacket* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 // CLocalSearch add download hit
 
 template<>
-void CLocalSearch::AddHit< CDownload >(CPacket* pPacket, CSchemaMap& pSchemas, CDownload* pDownload, int nIndex)
+void CLocalSearch::AddHit< CDownload >(CPacket* pPacket, CSchemaMap& pSchemas, CDownload* pDownload, int32_t nIndex)
 {
 	assert( pPacket != NULL );
 
@@ -703,12 +703,12 @@ void CLocalSearch::AddHit< CDownload >(CPacket* pPacket, CSchemaMap& pSchemas, C
 	}
 }
 
-void CLocalSearch::AddHitG1(CG1Packet* /*pPacket*/, CSchemaMap& /*pSchemas*/, CDownload* /*pDownload*/, int /*nIndex*/)
+void CLocalSearch::AddHitG1(CG1Packet* /*pPacket*/, CSchemaMap& /*pSchemas*/, CDownload* /*pDownload*/, int32_t /*nIndex*/)
 {
 	// TODO
 }
 
-void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CDownload* pDownload, int /*nIndex*/)
+void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CDownload* pDownload, int32_t /*nIndex*/)
 {
 	// Pass 1: Calculate child group size
 	// Pass 2: Write the child packet
@@ -861,7 +861,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CDownl
 	while( bCalculate );
 }
 
-void CLocalSearch::AddHitDC(CDCPacket* /*pPacket*/, CSchemaMap& /*pSchemas*/, CDownload* /*pDownload*/, int /*nIndex*/)
+void CLocalSearch::AddHitDC(CDCPacket* /*pPacket*/, CSchemaMap& /*pSchemas*/, CDownload* /*pDownload*/, int32_t /*nIndex*/)
 {
 	// TODO
 }
@@ -952,7 +952,7 @@ CG2Packet* CLocalSearch::CreatePacketG2()
 	if ( ! Uploads.m_bStable ) pPacket->WritePacket( G2_PACKET_PEER_UNSTABLE, 0 );
 
 	CRazaSingleLock pQueueLock( &UploadQueues.m_pSection );
-	int nQueue = 1;
+	int32_t nQueue = 1;
 
 	if ( pQueueLock.Lock() )
 	{
@@ -976,7 +976,7 @@ CG2Packet* CLocalSearch::CreatePacketG2()
 
 	if ( strNick.GetLength() )
 	{
-		int nNick = pPacket->GetStringLen( strNick );
+		int32_t nNick = pPacket->GetStringLen( strNick );
 		pPacket->WritePacket( G2_PACKET_PROFILE, nNick + 6, TRUE );
 		pPacket->WritePacket( G2_PACKET_NICK, nNick );
 		pPacket->WriteString( strNick, FALSE );

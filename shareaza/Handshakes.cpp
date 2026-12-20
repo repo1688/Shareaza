@@ -403,7 +403,7 @@ BOOL CHandshakes::AcceptConnectionIPv6()
 		Add( pHandshake );
 
 		SOCKADDR_IN6 pAddress;
-		int nSockLen = sizeof( pAddress );
+		int32_t nSockLen = sizeof( pAddress );
 
 		if ( getsockname( hSocket, (SOCKADDR*)&pAddress, &nSockLen ) != 0 )
 			return TRUE;
@@ -422,7 +422,7 @@ BOOL CHandshakes::AcceptConnectionIPv6()
 // This is the WSAAccept condition function, that's why it has so many weird parameters
 // Makes sure we know the remote IP address, and it's not on the security watch list
 // Returns CF_ACCEPT or CF_REJECT to tell WSAAccept what to do
-int CALLBACK CHandshakes::AcceptCheck(IN LPWSABUF lpCallerId,
+int32_t CALLBACK CHandshakes::AcceptCheck(IN LPWSABUF lpCallerId,
 	IN LPWSABUF /*lpCallerData*/, IN OUT LPQOS /*lpSQOS*/, IN OUT LPQOS /*lpGQOS*/,
 	IN LPWSABUF /*lpCalleeId*/, IN LPWSABUF /*lpCalleeData*/, OUT GROUP FAR * /*g*/,
 	IN DWORD_PTR /*dwCallbackData*/)

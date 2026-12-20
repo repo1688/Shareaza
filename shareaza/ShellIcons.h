@@ -11,7 +11,7 @@ public:
 	CRazaImageList() : m_hImageList( NULL ) {}
 	~CRazaImageList() { DeleteImageList(); }
 
-	BOOL Create( int cx, int cy, UINT nFlags, int nInitial, int nGrow )
+	BOOL Create( int32_t cx, int32_t cy, UINT nFlags, int32_t nInitial, int32_t nGrow )
 	{
 		HIMAGELIST h = ::ImageList_Create( cx, cy, nFlags, nInitial, nGrow );
 		if ( h == NULL ) return FALSE;
@@ -25,17 +25,17 @@ public:
 		m_hImageList = NULL;
 		return bResult;
 	}
-	int Add( HICON hIcon )
+	int32_t Add( HICON hIcon )
 	{
 		assert( m_hImageList != NULL );
 		return ::ImageList_AddIcon( m_hImageList, hIcon );
 	}
-	HICON ExtractIcon( int nImage )
+	HICON ExtractIcon( int32_t nImage )
 	{
 		assert( m_hImageList != NULL );
 		return ::ImageList_ExtractIcon( NULL, m_hImageList, nImage );
 	}
-	BOOL SetOverlayImage( int nImage, int nOverlay )
+	BOOL SetOverlayImage( int32_t nImage, int32_t nOverlay )
 	{
 		assert( m_hImageList != NULL );
 		return ::ImageList_SetOverlayImage( m_hImageList, nImage, nOverlay );
@@ -52,15 +52,15 @@ public:
 // Operations
 public:
 	void	Clear();
-	int		Get(LPCTSTR pszFile, int nSize);
-	int		Add(HICON hIcon, int nSize);
-	HICON	ExtractIcon(int nIndex, int nSize);
+	int32_t		Get(LPCTSTR pszFile, int32_t nSize);
+	int32_t		Add(HICON hIcon, int32_t nSize);
+	HICON	ExtractIcon(int32_t nIndex, int32_t nSize);
 	CString	GetTypeString(LPCTSTR pszFile);
 	CString	GetMIME(LPCTSTR pszType);
 	CString	GetName(LPCTSTR pszType);
 
 private:
-	typedef CAtlMapCompat<CString, int> CIconMap;
+	typedef CAtlMapCompat<CString, int32_t> CIconMap;
 
 	CRazaCriticalSection	m_pSection;
 	CRazaImageList		m_i16;

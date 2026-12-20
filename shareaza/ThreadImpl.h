@@ -40,7 +40,7 @@ private:
 protected:
 	virtual void OnRun() = 0;
 
-	inline bool BeginThread(LPCSTR szName = NULL, int nPriority = THREAD_PRIORITY_NORMAL) throw()
+	inline bool BeginThread(LPCSTR szName = NULL, int32_t nPriority = THREAD_PRIORITY_NORMAL) throw()
 	{
 		if ( IsThreadAlive() )
 			return true;
@@ -115,7 +115,7 @@ public:
 		m_pCancel.SetEvent();
 	}
 
-	inline bool SetThreadPriority(int nPriority) throw()
+	inline bool SetThreadPriority(int32_t nPriority) throw()
 	{
 		return CRazaThread::SetThreadPriority( m_nThreadID, nPriority );
 	}

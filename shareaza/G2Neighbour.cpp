@@ -575,7 +575,7 @@ BOOL CG2Neighbour::OnPing(CG2Packet* pPacket, BOOL bTCP)
 			}
 		}
 
-		int nRelayTo = Settings.Gnutella2.PingRelayLimit;
+		int32_t nRelayTo = Settings.Gnutella2.PingRelayLimit;
 
 		INT_PTR nCount = pG2Nodes.size();
 
@@ -829,7 +829,7 @@ void CG2Neighbour::SendKHL()
 CG2Packet* CG2Neighbour::CreateKHLPacket(CG2Neighbour* pOwner)
 {
 	CG2Packet* pPacket = CG2Packet::New( G2_PACKET_KHL, TRUE );
-	int nCount = Settings.Gnutella2.KHLHubCount;
+	int32_t nCount = Settings.Gnutella2.KHLHubCount;
 	DWORD tNow = static_cast< DWORD >( time( NULL ) );
 
 	bool bForIPv6Neighbour = pOwner->IsIPv6Host();
@@ -901,12 +901,12 @@ CG2Packet* CG2Neighbour::CreateKHLPacket(CG2Neighbour* pOwner)
 					! Network.IsSelfIP( pHost->m_pAddress ) &&
 					Network.IsValidAddressFor( &pOwner->m_pHost.sin_addr , &pHost->m_pAddress ) ) )
 		{
-			int nAddressInfoLength = 4 + 2 + 4;
+			int32_t nAddressInfoLength = 4 + 2 + 4;
 
 			if ( bIPv6Host )
 				nAddressInfoLength = 16 + 2 + 4;
 
-			int nLength = nAddressInfoLength;
+			int32_t nLength = nAddressInfoLength;
 
 			if ( pHost->m_pVendor && pHost->m_pVendor->m_sCode.GetLength() == 4 )
 				nLength += 7;

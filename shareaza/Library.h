@@ -38,7 +38,7 @@ protected:
 	volatile LONG	m_nForcedUpdate;		// Forced update request
 	volatile LONG	m_nSaveCookie;			// Library last save cookie (ms)
 	volatile DWORD	m_nSaveTime;			// Library last save time (ms)
-	int				m_nFileSwitch;			// Library next save slot number
+	int32_t				m_nFileSwitch;			// Library next save slot number
 
 // Sync Operations
 public:
@@ -78,7 +78,7 @@ public:
 public:
 	// Update library files alternate sources
 	bool			OnQueryHits(const CQueryHit* pHits);
-	CFileList*		Search(const CQuerySearch* pSearch, int nMaximum = 0, bool bLocal = false, bool bAvailableOnly = false);
+	CFileList*		Search(const CQuerySearch* pSearch, int32_t nMaximum = 0, bool bLocal = false, bool bAvailableOnly = false);
 	void			Clear();
 	BOOL			Load();
 	BOOL			Save();

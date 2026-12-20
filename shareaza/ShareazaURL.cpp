@@ -101,7 +101,7 @@ BOOL CShareazaURL::Parse(const CString& sText, CListCompat< CString >& pURLs, BO
 
 	// Split text to reverse string list
 	CString sPart;
-	int curPos = 0;
+	int32_t curPos = 0;
 	CListCompat< CString > oReverse;
 	while ( ( sPart = sText.Tokenize( _T("\n"), curPos ) ).GetLength() )
 	{
@@ -229,7 +229,7 @@ BOOL CShareazaURL::ParseHTTP(LPCTSTR pszURL, BOOL bResolve)
 
 	CString strURL = pszURL;
 
-	int nSlash = strURL.Find( _T('/') );
+	int32_t nSlash = strURL.Find( _T('/') );
 
 	if ( nSlash >= 0 )
 	{
@@ -242,7 +242,7 @@ BOOL CShareazaURL::ParseHTTP(LPCTSTR pszURL, BOOL bResolve)
 		m_sPath = _T("/");
 	}
 
-	int nAt = m_sAddress.Find( _T('@') );
+	int32_t nAt = m_sAddress.Find( _T('@') );
 	if ( nAt >= 0 ) m_sAddress = m_sAddress.Mid( nAt + 1 );
 
 	if ( m_sAddress.IsEmpty() ) return FALSE;
@@ -306,7 +306,7 @@ BOOL CShareazaURL::ParseHTTPS(LPCTSTR pszURL, BOOL bResolve)
 
 	CString strURL = pszURL;
 
-	int nSlash = strURL.Find(_T('/'));
+	int32_t nSlash = strURL.Find(_T('/'));
 
 	if (nSlash >= 0)
 	{
@@ -319,7 +319,7 @@ BOOL CShareazaURL::ParseHTTPS(LPCTSTR pszURL, BOOL bResolve)
 		m_sPath = _T("/");
 	}
 
-	int nAt = m_sAddress.Find(_T('@'));
+	int32_t nAt = m_sAddress.Find(_T('@'));
 	if (nAt >= 0) m_sAddress = m_sAddress.Mid(nAt + 1);
 
 	if (m_sAddress.IsEmpty()) return FALSE;
@@ -387,7 +387,7 @@ BOOL CShareazaURL::ParseFTP(LPCTSTR pszURL, BOOL bResolve)
 
 	CString strURL = pszURL;
 
-	int nSlash = strURL.Find( _T('/') );
+	int32_t nSlash = strURL.Find( _T('/') );
 
 	if ( nSlash >= 0 )
 	{
@@ -400,13 +400,13 @@ BOOL CShareazaURL::ParseFTP(LPCTSTR pszURL, BOOL bResolve)
 		m_sPath = _T("/");
 	}
 
-	int nAt = m_sAddress.Find( _T('@') );
+	int32_t nAt = m_sAddress.Find( _T('@') );
 	if ( nAt >= 0 )
 	{
 		m_sLogin = m_sAddress.Left( nAt );
 		m_sAddress = m_sAddress.Mid( nAt + 1 );
 
-		int nColon = m_sLogin.Find( _T(':') );
+		int32_t nColon = m_sLogin.Find( _T(':') );
 		if ( nColon >= 0 )
 		{
 			m_sPassword = m_sLogin.Mid( nColon + 1 );
@@ -423,7 +423,7 @@ BOOL CShareazaURL::ParseFTP(LPCTSTR pszURL, BOOL bResolve)
 		return FALSE;
 
 	//add fix set name
-	int nPos = m_sPath.ReverseFind( '/' );
+	int32_t nPos = m_sPath.ReverseFind( '/' );
 	if ( !m_sName.GetLength() && nPos >= 0 )
 	{
 		CString sName( URLDecode(
@@ -458,7 +458,7 @@ BOOL CShareazaURL::ParseED2KFTP(LPCTSTR pszURL, BOOL bResolve)
 	CString strURL = pszURL;
 	BOOL bPush = FALSE;
 
-	int nSlash = strURL.Find( _T('/') );
+	int32_t nSlash = strURL.Find( _T('/') );
 	if ( nSlash < 7 ) return FALSE;
 
 	m_sAddress	= strURL.Left( nSlash );
@@ -518,13 +518,13 @@ BOOL CShareazaURL::ParseDCHub(LPCTSTR pszURL, BOOL bResolve)
 
 	CString strURL = pszURL;
 
-	int nSlash = strURL.Find( _T('/') );
+	int32_t nSlash = strURL.Find( _T('/') );
 	if ( nSlash != -1 )
 	{
 		m_sAddress	= strURL.Left( nSlash );
 		strURL		= strURL.Mid( nSlash + 1 ).TrimLeft( _T("/") );
 
-		int nAt = m_sAddress.Find( _T('@') );
+		int32_t nAt = m_sAddress.Find( _T('@') );
 		if ( nAt >= 0 )
 		{
 			m_sLogin = URLDecode( m_sAddress.Left( nAt ) );
@@ -539,7 +539,7 @@ BOOL CShareazaURL::ParseDCHub(LPCTSTR pszURL, BOOL bResolve)
 	}
 
 	// Full version - file URL
-	int nHash = strURL.Find( _T("TTH:") );
+	int32_t nHash = strURL.Find( _T("TTH:") );
 	if ( nHash != -1 )
 	{
 		CString strHash = strURL.Mid( nHash + 4, 39 );
@@ -578,7 +578,7 @@ BOOL CShareazaURL::ParseBTC(LPCTSTR pszURL, BOOL bResolve)
 
 	CString strURL = pszURL;
 
-	int nSlash = strURL.Find( _T('/') );
+	int32_t nSlash = strURL.Find( _T('/') );
 	if ( nSlash < 7 ) return FALSE;
 
 	m_sAddress	= strURL.Left( nSlash );
@@ -646,7 +646,7 @@ BOOL CShareazaURL::ParseMagnet(LPCTSTR pszURL)
 		CString strPart = strURL.SpanExcluding( _T("&") );
 		strURL = strURL.Mid( strPart.GetLength() + 1 );
 
-		int nEquals = strPart.Find( _T('=') );
+		int32_t nEquals = strPart.Find( _T('=') );
 		if ( nEquals < 0 )
 			continue;
 
@@ -658,7 +658,7 @@ BOOL CShareazaURL::ParseMagnet(LPCTSTR pszURL)
 
 		// Parse numbered keys
 		DWORD nNumber = 0;
-		int nDot = strKey.Find( _T('.') );
+		int32_t nDot = strKey.Find( _T('.') );
 		if ( nDot > 0 )
 		{
 			if ( _istdigit( strKey.GetAt( nDot + 1 ) ) )
@@ -816,7 +816,7 @@ BOOL CShareazaURL::ParseShareaza(LPCTSTR pszURL)
 {
 	Clear();
 
-	int nIP[4];
+	int32_t nIP[4];
 
 	if ( _stscanf( pszURL, _T("%i.%i.%i.%i"), &nIP[0], &nIP[1], &nIP[2], &nIP[3] ) == 4 )
 	{
@@ -890,7 +890,7 @@ BOOL CShareazaURL::ParseShareazaHost(LPCTSTR pszURL, BOOL bBrowse, PROTOCOLID nP
 	m_sName = m_sName.SpanExcluding( _T("/\\") );
 	m_nPort = protocolPorts[ nProtocol ];
 
-	int nPos = m_sName.Find( ':' );
+	int32_t nPos = m_sName.Find( ':' );
 
 	if ( nPos >= 0 )
 	{
@@ -898,7 +898,7 @@ BOOL CShareazaURL::ParseShareazaHost(LPCTSTR pszURL, BOOL bBrowse, PROTOCOLID nP
 		m_sName = m_sName.Left( nPos );
 	}
 
-	int nAt = m_sName.Find( _T('@') );
+	int32_t nAt = m_sName.Find( _T('@') );
 	if ( nAt >= 0 )
 	{
 		m_sLogin = URLDecode( m_sName.Left( nAt ) );
@@ -1030,7 +1030,7 @@ BOOL CShareazaURL::ParseDonkey(LPCTSTR pszURL)
 
 		CString sURL( pszURL + 8 );
 
-		int nSep = sURL.Find( _T('|') );
+		int32_t nSep = sURL.Find( _T('|') );
 		if ( nSep <= 0 )
 			return FALSE;
 
@@ -1055,7 +1055,7 @@ BOOL CShareazaURL::ParseDonkey(LPCTSTR pszURL)
 BOOL CShareazaURL::ParseDonkeyFile(LPCTSTR pszURL)
 {
 	CString strURL( pszURL ), strPart;
-	int nSep;
+	int32_t nSep;
 
 	// Name
 	nSep = strURL.Find( '|' );
@@ -1164,7 +1164,7 @@ BOOL CShareazaURL::ParseDonkeyServer(LPCTSTR pszURL)
 	if ( _stscanf( pszPort + 1, _T("%hu"), &m_nPort ) != 1 ) return FALSE;
 
 	m_sName = pszURL;
-	m_sName = m_sName.Left( static_cast< int >( pszPort - pszURL ) );
+	m_sName = m_sName.Left( static_cast< int32_t >( pszPort - pszURL ) );
 
 	m_sName.TrimLeft();
 	m_sName.TrimRight();
@@ -1209,7 +1209,7 @@ BOOL CShareazaURL::ParsePiolet(LPCTSTR pszURL)
 BOOL CShareazaURL::ParsePioletFile(LPCTSTR pszURL)
 {
 	CString strURL( pszURL ), strPart;
-	int nSep;
+	int32_t nSep;
 
 	nSep = strURL.Find( '|' );
 	if ( nSep < 0 ) return FALSE;
@@ -1240,7 +1240,7 @@ BOOL CShareazaURL::ParsePioletFile(LPCTSTR pszURL)
 //////////////////////////////////////////////////////////////////////
 // CShareazaURL parse discovery service URL
 
-BOOL CShareazaURL::ParseDiscovery(LPCTSTR pszURL, int nType)
+BOOL CShareazaURL::ParseDiscovery(LPCTSTR pszURL, int32_t nType)
 {
 	if ( _tcsncmp( pszURL, _T("http://"), 7 ) != 0 &&
 		 _tcsncmp( pszURL, _T("https://"), 8 ) != 0 &&
@@ -1249,7 +1249,7 @@ BOOL CShareazaURL::ParseDiscovery(LPCTSTR pszURL, int nType)
 		 _tcsncmp( pszURL, _PT( DSGnutellaTCP ) ) != 0 &&
 		 _tcsncmp( pszURL, _PT( DSGnutella2TCP ) ) != 0 ) return FALSE;
 
-	int nPos;
+	int32_t nPos;
 	CString strURL, strNets, strTemp = pszURL;
 	m_nProtocol = PROTOCOL_NULL;
 

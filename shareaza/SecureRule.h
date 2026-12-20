@@ -44,12 +44,12 @@ public:
 	void			SetIPv6(const CString& strIPv6);
 	void			SetContentWords(const CString& strContent);
 	CString			GetContentWords() const;
-	void			Serialize(CArchive& ar, int nVersion);
+	void			Serialize(CArchive& ar, int32_t nVersion);
 	CXMLElement*	ToXML();
 	BOOL			FromXML(CXMLElement* pXML);
 	CString			ToGnucleusString() const;
 	BOOL			FromGnucleusString(CString& str);
 
 	// Adds new item to CLiveList object
-	void			ToList(CLiveList* pLiveList, int nCount, DWORD tNow) const;
+	void			ToList(CLiveList* pLiveList, int32_t nCount, DWORD tNow) const;
 };

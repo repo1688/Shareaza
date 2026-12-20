@@ -64,7 +64,7 @@ public:
 	QWORD			m_nFilterMinSize;
 	QWORD			m_nFilterMaxSize;
 	DWORD			m_nFilterSources;
-	int				m_nSortColumn;
+	int32_t				m_nSortColumn;
 	BOOL			m_bSortDir;
 	CSchemaPtr		m_pSchema;
 	BOOL			m_bNew;
@@ -91,7 +91,7 @@ protected:
 	CMatchFile**	m_pMapMD5;
 	LPTSTR			m_pszFilter;
 	CSchemaMemberPtr* m_pColumns;
-	int				m_nColumns;
+	int32_t				m_nColumns;
 
 	enum findType
 	{
@@ -116,11 +116,11 @@ public:
 	void		Filter();
 	CString		CreateRegExpFilter(const CString& strPattern);
 	void		SelectSchema(CSchemaPtr pSchema, CSchemaMemberList* pColumns);
-	void		SetSortColumn(int nColumn = -1, BOOL bDirection = FALSE);
+	void		SetSortColumn(int32_t nColumn = -1, BOOL bDirection = FALSE);
 	void		UpdateRange(DWORD nMin = 0, DWORD nMax = 0xFFFFFFFF);
 	void		ClearUpdated();
 	void		ClearNew();
-	void		Serialize(CArchive& ar, int nVersion = MATCHLIST_SER_VERSION);
+	void		Serialize(CArchive& ar, int32_t nVersion = MATCHLIST_SER_VERSION);
 	void		SanityCheck();
 
 protected:
@@ -157,8 +157,8 @@ public:
 	TRISTATE	m_bStable;
 	DWORD		m_nSpeed;
 	CString		m_sSpeed;
-	int			m_nRating;				// Total value of all ratings
-	int			m_nRated;				// Number of ratings received
+	int32_t			m_nRating;				// Total value of all ratings
+	int32_t			m_nRated;				// Number of ratings received
 	BOOL		m_bDRM;					// Appears to have DRM
 	BOOL		m_bSuspicious;			// Appears to be a suspicious file (small exe, vbs, etc)
 	BOOL		m_bCollection;			// Appears to be a collection
@@ -168,17 +168,17 @@ public:
 	BOOL		m_bDownload;
 	BOOL		m_bNew;
 	BOOL		m_bOneValid;
-	int			m_nShellIndex;
+	int32_t			m_nShellIndex;
 	CString*	m_pColumns;
-	int			m_nColumns;
+	int32_t			m_nColumns;
 	CTime		m_pTime;				// Found time
 
 	BOOL		Add(CQueryHit* pHit, BOOL bForce = FALSE);
 	BOOL		Check(CQueryHit* pHit) const;
 	BOOL		Expand(BOOL bExpand = TRUE);
-	inline int	Compare(CMatchFile* pFile) const;
-	void		Serialize(CArchive& ar, int nVersion /* MATCHLIST_SER_VERSION */);
-	void		Ban(int nBanLength);	// Ban by hashes and by hit host IPs
+	inline int32_t	Compare(CMatchFile* pFile) const;
+	void		Serialize(CArchive& ar, int32_t nVersion /* MATCHLIST_SER_VERSION */);
+	void		Ban(int32_t nBanLength);	// Ban by hashes and by hit host IPs
 	
 	inline DWORD GetFilteredCount()
 	{
@@ -243,7 +243,7 @@ public:
 	DWORD		GetBestPartial() const;
 	
 	// Get rating of best Hit
-	int			GetBestRating() const;
+	int32_t			GetBestRating() const;
 
 	// Get address of best Hit
 	IN_ADDR		GetBestAddress() const;

@@ -81,7 +81,7 @@ void CG1PacketBuffer::Add(CG1Packet* pPacket, BOOL bBuffered)
 CG1Packet* CG1PacketBuffer::GetPacketToSend(DWORD dwExpire)
 {
 	// Let the loop send as many as
-	static int nVolumeByType[ G1_PACKTYPE_MAX ] = {
+	static int32_t nVolumeByType[ G1_PACKTYPE_MAX ] = {
 		0,   // 0 unknown packets at a time
 		1,   // 1 pign packet at a time
 		2,   // 2 pong packets at a time
@@ -96,7 +96,7 @@ CG1Packet* CG1PacketBuffer::GetPacketToSend(DWORD dwExpire)
 	for (
 
 		// Start nCycle as 18
-		int nCycle = G1_PACKTYPE_MAX * 2; // The local variable nCycle isn't used in the loop, just up here
+		int32_t nCycle = G1_PACKTYPE_MAX * 2; // The local variable nCycle isn't used in the loop, just up here
 
 		// Stop if nCycle is 0
 		nCycle; // This would mean we've looped 18 times
@@ -141,7 +141,7 @@ CG1Packet* CG1PacketBuffer::GetPacketToSend(DWORD dwExpire)
 void CG1PacketBuffer::Clear()
 {
 	// Loop through the 9 arrays of 64 packets, one array for each packet type
-	for ( int nType = 0 ; nType < G1_PACKTYPE_MAX ; nType++ )
+	for ( int32_t nType = 0 ; nType < G1_PACKTYPE_MAX ; nType++ )
 	{
 		// Clear this array
 		m_pType[ nType ].Clear();
@@ -229,7 +229,7 @@ BOOL CG1PacketBufferType::Add(CG1Packet* pPacket)
 // Takes an expiration time, and access to 2 integers to write statistics
 // Gets the packet we added most recently that hasn't expired, and moves head forward and decrements count
 // Returns a pointer to it
-CG1Packet* CG1PacketBufferType::Get(DWORD dwExpire, int* pnTotal, int* pnDropped)
+CG1Packet* CG1PacketBufferType::Get(DWORD dwExpire, int32_t* pnTotal, int32_t* pnDropped)
 {
 	// Local variables
 	CG1Packet* pPacket; // A pointer to a packet copied from the array of packet pointers

@@ -25,7 +25,7 @@ public:
 	// Save local profile to file
 	BOOL			Save();
 	// Load/Save browsed host profile
-	void			Serialize(CArchive& ar, int nVersion /* BROWSER_SER_VERSION */);
+	void			Serialize(CArchive& ar, int32_t nVersion /* BROWSER_SER_VERSION */);
 
 	BOOL			IsValid() const;
 

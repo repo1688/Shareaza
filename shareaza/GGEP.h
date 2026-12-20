@@ -75,9 +75,9 @@ public:
 		return ( m_sID == pszID );
 	}
 
-	void		Read(LPVOID pData, int nLength);
+	void		Read(LPVOID pData, int32_t nLength);
 	BYTE		ReadByte();
-	void		Write(LPCVOID pData, int nLength);
+	void		Write(LPCVOID pData, int32_t nLength);
 	void		WriteByte(BYTE nValue);
 	void		WriteShort(WORD nValue);
 	void		WriteLong(DWORD nValue);

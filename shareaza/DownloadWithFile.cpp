@@ -93,7 +93,7 @@ QWORD CDownloadWithFile::GetCompleted(DWORD nIndex) const
 }
 
 // Select subfile (with user interaction)
-int CDownloadWithFile::SelectFile(CRazaSingleLock* pLock) const
+int32_t CDownloadWithFile::SelectFile(CRazaSingleLock* pLock) const
 {
 	return m_pFile.get() ? m_pFile->SelectFile( pLock ) : -1;
 }
@@ -226,7 +226,7 @@ bool CDownloadWithFile::Rename(const CString& strName)
 			CString strFragmentName = m_pFile->GetName( nIndex ), strLeftover;
 			if ( ! strFragmentName.IsEmpty() )
 			{
-				int nPos = strFragmentName.Find( _T('\\') );
+				int32_t nPos = strFragmentName.Find( _T('\\') );
 				if ( nPos != -1 )
 				{
 					strLeftover = strFragmentName.Mid( nPos );
@@ -618,7 +618,7 @@ BOOL CDownloadWithFile::AppendMetadataID3v1(HANDLE hFile, CXMLElement* pXML)
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithFile serialize
 
-void CDownloadWithFile::Serialize(CArchive& ar, int nVersion)
+void CDownloadWithFile::Serialize(CArchive& ar, int32_t nVersion)
 {
 	CDownloadWithTransfers::Serialize( ar, nVersion );
 
@@ -672,7 +672,7 @@ void CDownloadWithFile::Serialize(CArchive& ar, int nVersion)
 	}
 }
 
-void CDownloadWithFile::SerializeFile(CArchive& ar, int nVersion)
+void CDownloadWithFile::SerializeFile(CArchive& ar, int32_t nVersion)
 {
 	if ( m_pFile.get() )
 		m_pFile->Serialize( ar, nVersion );

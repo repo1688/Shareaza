@@ -31,11 +31,11 @@ public:
 	INT_PTR			GetCount() const;
 	void			Clear();
 
-	BOOL			Check(CLibraryRecent* pRecent, int nScope = 0) const;
+	BOOL			Check(CLibraryRecent* pRecent, int32_t nScope = 0) const;
     void			Add(LPCTSTR pszPath, const CDownload* pDownload = NULL);
 	void			Submit(CLibraryFile* pFile);
 	void			OnFileDelete(CLibraryFile* pFile);
-	void			Serialize(CArchive& ar, int nVersion);
+	void			Serialize(CArchive& ar, int32_t nVersion);
 
 protected:
 	CListCompat< CLibraryRecent* > m_pList;
@@ -63,7 +63,7 @@ protected:
 	CLibraryRecent(LPCTSTR pszPath, const CDownload* pDownload = NULL);
 
 	void	RunVerify(CLibraryFile* pFile);
-	void	Serialize(CArchive& ar, int nVersion);
+	void	Serialize(CArchive& ar, int32_t nVersion);
 
 	friend class CLibraryHistory;
 };

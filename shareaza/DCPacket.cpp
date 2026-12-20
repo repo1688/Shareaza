@@ -31,7 +31,7 @@ CString CDCPacket::GetType() const
 		{
 			const BYTE* p = m_pBuffer;
 			for ( DWORD n = m_nLength; n && *p != ' ' && *p != '|' ; ++p, --n );
-			return CString( (LPCSTR)&m_pBuffer[ 1 ], (int)( p - m_pBuffer - 1 ) );
+			return CString( (LPCSTR)&m_pBuffer[ 1 ], (int32_t)( p - m_pBuffer - 1 ) );
 		}
 	}
 	return CString();
@@ -66,7 +66,7 @@ CString CDCPacket::ToHex() const
 	for ( DWORD i = 0 ; i < n ; i++ )
 	{
 		// Copy the byte at i into an integer called nChar
-		int nChar = p[i];
+		int32_t nChar = p[i];
 
 		// If this isn't the very start, write a space into the text
 		if ( i ) *pszDump++ = ' '; // Write a space at pszDump, then move the pszDump pointer forward to the next character
@@ -109,7 +109,7 @@ CString CDCPacket::ToASCII() const
 	for ( DWORD i = 0 ; i < n ; i++ )
 	{
 		// Copy the byte at i into an integer called nChar
-		int nChar = p[i];
+		int32_t nChar = p[i];
 
 		// If the byte is 32 or greater, read it as an ASCII character and copy that character into the string
 		*pszDump++ = CHAR( nChar >= 32 ? nChar : '.' ); // If it's 0-31, copy in a period instead

@@ -9,17 +9,17 @@ CShellIcons ShellIcons;
 #define LVSIL_BIG	2
 #endif
 
-static HICON LoadAppIcon(UINT nID, BOOL /*bMirrored*/, int nImageListType)
+static HICON LoadAppIcon(UINT nID, BOOL /*bMirrored*/, int32_t nImageListType)
 {
-	const int cx = ( nImageListType == LVSIL_SMALL ) ? 16 : ( nImageListType == LVSIL_NORMAL ) ? 32 : 48;
+	const int32_t cx = ( nImageListType == LVSIL_SMALL ) ? 16 : ( nImageListType == LVSIL_NORMAL ) ? 32 : 48;
 	return (HICON)::LoadImage( ::GetModuleHandle( NULL ), MAKEINTRESOURCE( nID ),
 		IMAGE_ICON, cx, cx, LR_DEFAULTCOLOR );
 }
 
 // 原全局 AddIcon(HICON, CImageList&) 的本地等价实现：RTL 镜像 + 加入列表 + 销毁源图标
-static int AddListIcon(CRazaImageList& list, HICON hIcon)
+static int32_t AddListIcon(CRazaImageList& list, HICON hIcon)
 {
-	int n = -1;
+	int32_t n = -1;
 	if ( hIcon )
 	{
 		if ( Settings.General.LanguageRTL )
@@ -117,7 +117,7 @@ void CShellIcons::Clear()
 //////////////////////////////////////////////////////////////////////
 // CShellIcons get
 
-int CShellIcons::Get(LPCTSTR pszFile, int nSize)
+int32_t CShellIcons::Get(LPCTSTR pszFile, int32_t nSize)
 {
 	CRazaImageList* pImage;
 	CIconMap* pIndex;
@@ -157,7 +157,7 @@ int CShellIcons::Get(LPCTSTR pszFile, int nSize)
 		Clear();
 
 	HICON hIcon = NULL;
-	int nIndex = SHI_FILE;
+	int32_t nIndex = SHI_FILE;
 
 	if ( ! szFilename )
 	{
@@ -238,7 +238,7 @@ int CShellIcons::Get(LPCTSTR pszFile, int nSize)
 //////////////////////////////////////////////////////////////////////
 // CShellIcons add icon
 
-int CShellIcons::Add(HICON hIcon, int nSize)
+int32_t CShellIcons::Add(HICON hIcon, int32_t nSize)
 {
 	CQuickLock oLock( m_pSection );
 
@@ -262,7 +262,7 @@ int CShellIcons::Add(HICON hIcon, int nSize)
 //////////////////////////////////////////////////////////////////////
 // CShellIcons icon extractor
 
-HICON CShellIcons::ExtractIcon(int nIndex, int nSize)
+HICON CShellIcons::ExtractIcon(int32_t nIndex, int32_t nSize)
 {
 	CQuickLock oLock( m_pSection );
 

@@ -36,7 +36,7 @@ void CResultFilters::Clear()
 
 void CResultFilters::Serialize(CArchive & ar)
 {
-	int nVersion = 3;
+	int32_t nVersion = 3;
 
 	if ( ar.IsStoring() )
 	{
@@ -88,7 +88,7 @@ void CResultFilters::Add(CFilterOptions *pOptions)
 }
 
 // Search for (first) filter with name strName, return index if found, -1 (NONE) otherwise
-int CResultFilters::Search(const CString& strName) const
+int32_t CResultFilters::Search(const CString& strName) const
 {
 	CQuickLock oLock( m_pSection );
 
@@ -242,7 +242,7 @@ CFilterOptions::CFilterOptions()
 	m_nFilterSources	= 1;
 }
 
-void CFilterOptions::Serialize(CArchive & ar, int nVersion)
+void CFilterOptions::Serialize(CArchive & ar, int32_t nVersion)
 {
 	if ( ar.IsStoring() ) // saving
 	{

@@ -17,7 +17,7 @@ protected:
 	// Phase 3: vector 替代原 MFC 动态数组（只用顺序访问 + push_back/erase）
 	std::vector< CUploadTransfer* >	m_pQueued;
 public:
-	int			m_nIndex;
+	int32_t			m_nIndex;
 	CString		m_sName;
 	BOOL		m_bEnable;
 	DWORD		m_nProtocols;
@@ -44,12 +44,12 @@ public:
 // Operations
 public:
 	CString		GetCriteriaString() const;
-	void		Serialize(CArchive& ar, int nVersion);
+	void		Serialize(CArchive& ar, int32_t nVersion);
 public:
 	BOOL		CanAccept(PROTOCOLID nProtocol, LPCTSTR pszName, QWORD nSize, DWORD nFileState, LPCTSTR pszShareTags = NULL) const;
 	BOOL		Enqueue(CUploadTransfer* pUpload, BOOL bForce = FALSE, BOOL bStart = FALSE);
 	BOOL		Dequeue(CUploadTransfer* pUpload);
-	int			GetPosition(CUploadTransfer* pUpload, BOOL bStart);
+	int32_t			GetPosition(CUploadTransfer* pUpload, BOOL bStart);
 	BOOL		StealPosition(CUploadTransfer* pTarget, CUploadTransfer* pSource);
 	BOOL		Start(CUploadTransfer* pUpload, BOOL bPeek = FALSE);
 public:

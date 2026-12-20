@@ -25,18 +25,18 @@ public:
 	CRazaThread(CRazaThreadProc pfnThreadProc = NULL, LPVOID pParam = NULL);
 	virtual ~CRazaThread();
 
-	virtual HANDLE CreateThread(LPCSTR pszName, int nPriority, DWORD dwCreateFlags, UINT nStackSize, LPSECURITY_ATTRIBUTES lpSecurityAttrs, DWORD* pnThreadID);
-	int Run();
+	virtual HANDLE CreateThread(LPCSTR pszName, int32_t nPriority, DWORD dwCreateFlags, UINT nStackSize, LPSECURITY_ATTRIBUTES lpSecurityAttrs, DWORD* pnThreadID);
+	int32_t Run();
 
 	static void Add(CRazaThread* pThread, LPCSTR pszName);
 	static void Remove(DWORD nThreadID);
 	static bool IsThreadAlive(DWORD nThreadID);
-	static bool SetThreadPriority(DWORD nThreadID, int nPriority);
+	static bool SetThreadPriority(DWORD nThreadID, int32_t nPriority);
 	static HANDLE GetHandle(DWORD nThreadID);
 	static void DeleteThread(DWORD nThreadID);
 	static void DetachThread(DWORD nThreadID);
 	static HANDLE BeginThread(LPCSTR pszName, CRazaThreadProc pfnThreadProc,
-							  LPVOID pParam, int nPriority = THREAD_PRIORITY_NORMAL, UINT nStackSize = 0,
+							  LPVOID pParam, int32_t nPriority = THREAD_PRIORITY_NORMAL, UINT nStackSize = 0,
 							  DWORD dwCreateFlags = 0, LPSECURITY_ATTRIBUTES lpSecurityAttrs = NULL, DWORD* pnThreadID = NULL);
 	static void CloseThread(DWORD nThreadID, DWORD dwTimeout = ALMOST_INFINITE);
 

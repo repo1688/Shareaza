@@ -55,8 +55,8 @@ public:
 	virtual BOOL	OnVerify(const CLibraryFile* pFile, TRISTATE bVerified) = 0;
 
 protected:
-	int				m_nCookie;
-	int				m_nSaveCookie;
+	int32_t				m_nCookie;
+	int32_t				m_nSaveCookie;
 
-	virtual void	Serialize(CArchive& ar, int nVersion);
+	virtual void	Serialize(CArchive& ar, int32_t nVersion);
 };

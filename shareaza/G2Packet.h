@@ -214,7 +214,7 @@ public:
 	CG2Packet*		Clone() const;
 	virtual CString	ReadString(DWORD nMaximum = 0xFFFFFFFF);
 	virtual void	WriteString(LPCTSTR pszString, BOOL bNull = TRUE);
-	virtual int		GetStringLen(LPCTSTR pszString) const;
+	virtual int32_t		GetStringLen(LPCTSTR pszString) const;
 	virtual void	ToBuffer(CBuffer* pBuffer, bool bTCP = true);
 
 #ifdef _DEBUG
@@ -247,7 +247,7 @@ protected:
 	public:
 		virtual ~CG2PacketPool() { Clear(); }
 	protected:
-		virtual void NewPoolImpl(int nSize, CPacket*& pPool, int& nPitch);
+		virtual void NewPoolImpl(int32_t nSize, CPacket*& pPool, int32_t& nPitch);
 		virtual void FreePoolImpl(CPacket* pPool);
 	};
 
@@ -270,7 +270,7 @@ public:
 	}
 
 	static CG2Packet* New(BYTE* pSource);
-	static CG2Packet* New(G2_PACKET nType, CG1Packet* pWrap, int nMinTTL = 255);
+	static CG2Packet* New(G2_PACKET nType, CG1Packet* pWrap, int32_t nMinTTL = 255);
 
 	inline virtual void Delete()
 	{
@@ -306,7 +306,7 @@ private:
 	CG2Packet& operator=(const CG2Packet&);
 };
 
-inline void CG2Packet::CG2PacketPool::NewPoolImpl(int nSize, CPacket*& pPool, int& nPitch)
+inline void CG2Packet::CG2PacketPool::NewPoolImpl(int32_t nSize, CPacket*& pPool, int32_t& nPitch)
 {
 	nPitch	= sizeof(CG2Packet);
 	pPool	= new CG2Packet[ nSize ];

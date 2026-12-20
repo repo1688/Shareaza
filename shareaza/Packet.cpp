@@ -61,7 +61,7 @@ void CPacket::Reset()
 
 // Takes a distance in bytes into the packet, and seekStart if that's forwards from the front, seekEnd if that's backwards from the end
 // Moves the position this packet object remembers to that distance from the start or end
-void CPacket::Seek(DWORD nPosition, int nRelative)
+void CPacket::Seek(DWORD nPosition, int32_t nRelative)
 {
 	// Set the position forwards from the start
 	if ( nRelative == seekStart )
@@ -116,7 +116,7 @@ BOOL CPacket::Compare(const void* szString, DWORD nLength, DWORD nOffset) const
 	return ( memcmp( m_pBuffer + nOffset, szString, nLength ) == 0 );
 }
 
-int CPacket::Find(BYTE c, DWORD nOffset) const
+int32_t CPacket::Find(BYTE c, DWORD nOffset) const
 {
 	if ( nOffset >= m_nLength )
 		return -1;
@@ -125,7 +125,7 @@ int CPacket::Find(BYTE c, DWORD nOffset) const
 	if ( ! p )
 		return -1;
 
-	return (int)( p - m_pBuffer );
+	return (int32_t)( p - m_pBuffer );
 }
 
 BYTE CPacket::GetAt(DWORD nOffset) const
@@ -167,7 +167,7 @@ CString CPacket::ReadString(UINT cp, DWORD nMaximum)
 	}
 
 	// Find out how many wide characters the ANSI bytes will become when converted
-	int nWide = MultiByteToWideChar(
+	int32_t nWide = MultiByteToWideChar(
 		cp,   // Use the code page for ANSI
 		0,        // No character type options
 		pszInput, // Pointer to ASCII text in the packet
@@ -202,7 +202,7 @@ CString CPacket::ReadStringASCII(DWORD nMaximum)
 void CPacket::WriteString(LPCTSTR pszString, BOOL bNull)
 {
 	// Find out how many ANSI bytes the wide characters will become when converted
-	int nByte = WideCharToMultiByte( CP_ACP, 0, pszString, -1, NULL, 0, NULL, NULL );
+	int32_t nByte = WideCharToMultiByte( CP_ACP, 0, pszString, -1, NULL, 0, NULL, NULL );
 
 	auto_array< CHAR > pszByte( new CHAR[ nByte ] );
 	if ( pszByte.get() == NULL )
@@ -218,13 +218,13 @@ void CPacket::WriteString(LPCTSTR pszString, BOOL bNull)
 // Takes text
 // Determines how many bytes of ANSI text it would turn into when converted
 // Returns the number, 5 for "hello", that does not include a null terminator
-int CPacket::GetStringLen(LPCTSTR pszString) const
+int32_t CPacket::GetStringLen(LPCTSTR pszString) const
 {
 	// If the text is blank, the length is 0
 	if ( *pszString == 0 ) return 0;
 
 	// Find the number of characters in the text
-	int nLength = static_cast< int >( _tcslen( pszString ) ); // Same as lstrlen, doesn't include null terminator
+	int32_t nLength = static_cast< int32_t >( _tcslen( pszString ) ); // Same as lstrlen, doesn't include null terminator
 
 	// Find out how many ANSI bytes the text would convert into, and return that number
 	nLength = WideCharToMultiByte( CP_ACP, 0, pszString, nLength, NULL, 0, NULL, NULL );
@@ -247,7 +247,7 @@ CString CPacket::ReadStringUTF8(DWORD nMaximum)
 void CPacket::WriteStringUTF8(LPCTSTR pszString, BOOL bNull)
 {
 	// Find out how many bytes of ASCII text the wide characters will become when converted with the UTF8 code page
-	int nByte = WideCharToMultiByte( CP_UTF8, 0, pszString, -1, NULL, 0, NULL, NULL );
+	int32_t nByte = WideCharToMultiByte( CP_UTF8, 0, pszString, -1, NULL, 0, NULL, NULL );
 
 	auto_array< CHAR > pszByte( new CHAR[ nByte ] );
 	if ( pszByte.get() == NULL )
@@ -263,13 +263,13 @@ void CPacket::WriteStringUTF8(LPCTSTR pszString, BOOL bNull)
 // Takes text
 // Determines how many bytes of ASCII text it would turn into when converted with the UTF8 code page
 // Returns the number, which does not include a null terminator
-int CPacket::GetStringLenUTF8(LPCTSTR pszString) const
+int32_t CPacket::GetStringLenUTF8(LPCTSTR pszString) const
 {
 	// If the text is blank, the length is 0
 	if ( *pszString == 0 ) return 0;
 
 	// Find the number of characters in the text
-	int nLength = static_cast< int >( _tcslen( pszString ) ); // Same as lstrlen, doesn't include null terminator
+	int32_t nLength = static_cast< int32_t >( _tcslen( pszString ) ); // Same as lstrlen, doesn't include null terminator
 
 	// Find out how many ASCII bytes the text would convert into using the UTF8 code page, and return that number
 	nLength = WideCharToMultiByte( CP_UTF8, 0, pszString, nLength, NULL, 0, NULL, NULL );
@@ -348,7 +348,7 @@ CString CPacket::ToHex() const
 	for ( DWORD i = 0 ; i < nLength ; i++ )
 	{
 		// Copy the byte at i into an integer called nChar
-		int nChar = m_pBuffer[i];
+		int32_t nChar = m_pBuffer[i];
 
 		// If this isn't the very start, write a space into the text
 		if ( i ) *pszDump++ = ' '; // Write a space at pszDump, then move the pszDump pointer forward to the next character
@@ -385,7 +385,7 @@ CString CPacket::ToASCII() const
 	for ( DWORD i = 0 ; i < nLength ; i++ )
 	{
 		// Copy the byte at i into an integer called nChar
-		int nChar = m_pBuffer[i];
+		int32_t nChar = m_pBuffer[i];
 
 		// If the byte is 32 or greater, read it as an ASCII character and copy that character into the string
 		*pszDump++ = TCHAR( nChar >= 32 ? nChar : '.' ); // If it's 0-31, copy in a period instead
@@ -503,7 +503,7 @@ void CPacketPool::NewPool()
 {
 	// Allocate an array of 256 packets, this is a new packet pool
 	CPacket* pPool = NULL;
-	int nPitch = 0, nSize = 256;
+	int32_t nPitch = 0, nSize = 256;
 	NewPoolImpl(  // NewPoolImpl allocates an array of packets for this packet pool object
 		nSize,    // The number of packets the array will hold, we want 256
 		pPool,    // NewPoolImpl will save a pointer to the allocated array here

@@ -67,7 +67,7 @@ public:
 	BOOL			IsOffline() const;
 	BOOL			SetOffline();
 	BOOL			SetOnline();
-	void			Serialize(CArchive& ar, int nVersion);
+	void			Serialize(CArchive& ar, int32_t nVersion);
 	BOOL			ThreadScan(DWORD nScanCookie = 0);
 	// Manage filesystem change notification. Returns TRUE if changes detected.
 	BOOL			IsChanged();

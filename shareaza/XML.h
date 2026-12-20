@@ -12,7 +12,7 @@ public:
 	virtual ~CXMLNode();
 
 protected:
-	int				m_nNode;
+	int32_t				m_nNode;
 	CXMLElement*	m_pParent;
 	CString			m_sName;
 	CString			m_sValue;
@@ -22,7 +22,7 @@ protected:
 	void			Serialize(CArchive& ar);
 
 public:
-	int				GetType() const;
+	int32_t				GetType() const;
 	CXMLNode*		AsNode() const;
 	CXMLElement*	AsElement() const;
 	CXMLAttribute*	AsAttribute() const;
@@ -70,9 +70,9 @@ public:
 	void			RemoveElement(CXMLElement* pElement);
 	void			DeleteAllElements();
 	CXMLAttribute*	AddAttribute(LPCTSTR pszName, LPCTSTR pszValue = NULL);
-	CXMLAttribute*	AddAttribute(LPCTSTR pszName, __int64 nValue);
+	CXMLAttribute*	AddAttribute(LPCTSTR pszName, int64_t nValue);
 	CXMLAttribute*	AddAttribute(CXMLAttribute* pAttribute);
-	int				GetAttributeCount() const;
+	int32_t				GetAttributeCount() const;
 	POSITION		GetAttributeIterator() const;
 	CXMLAttribute*	GetNextAttribute(POSITION& pos) const;
 	CXMLAttribute*	GetAttribute(LPCTSTR pszName) const;

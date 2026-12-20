@@ -32,24 +32,24 @@ class CRazaFile
 public:
 	static const HANDLE hFileNull;
 	enum OpenFlags {
-		modeRead         = (int)0x00000,
-		modeWrite        = (int)0x00001,
-		modeReadWrite    = (int)0x00002,
-		shareCompat      = (int)0x00000,
-		shareExclusive   = (int)0x00010,
-		shareDenyWrite   = (int)0x00020,
-		shareDenyRead    = (int)0x00030,
-		shareDenyNone    = (int)0x00040,
-		modeNoInherit    = (int)0x00080,
-		typeUnicode      = (int)0x00400,
-		modeCreate       = (int)0x01000,
-		modeNoTruncate   = (int)0x02000,
-		typeText         = (int)0x04000,
-		typeBinary       = (int)0x08000,
-		osNoBuffer       = (int)0x10000,
-		osWriteThrough   = (int)0x20000,
-		osRandomAccess   = (int)0x40000,
-		osSequentialScan = (int)0x80000,
+		modeRead         = (int32_t)0x00000,
+		modeWrite        = (int32_t)0x00001,
+		modeReadWrite    = (int32_t)0x00002,
+		shareCompat      = (int32_t)0x00000,
+		shareExclusive   = (int32_t)0x00010,
+		shareDenyWrite   = (int32_t)0x00020,
+		shareDenyRead    = (int32_t)0x00030,
+		shareDenyNone    = (int32_t)0x00040,
+		modeNoInherit    = (int32_t)0x00080,
+		typeUnicode      = (int32_t)0x00400,
+		modeCreate       = (int32_t)0x01000,
+		modeNoTruncate   = (int32_t)0x02000,
+		typeText         = (int32_t)0x04000,
+		typeBinary       = (int32_t)0x08000,
+		osNoBuffer       = (int32_t)0x10000,
+		osWriteThrough   = (int32_t)0x20000,
+		osRandomAccess   = (int32_t)0x40000,
+		osSequentialScan = (int32_t)0x80000,
 	};
 	enum SeekPosition { begin = FILE_BEGIN, current = FILE_CURRENT, end = FILE_END };
 
@@ -211,7 +211,7 @@ public:
 			if ( ch == '\n' ) break;
 			if ( ch == '\r' ) continue;
 			bAny = TRUE;
-			rString += (TCHAR)(unsigned char)ch;
+			rString += (TCHAR)(uint8_t)ch;
 		}
 		return bAny || ( nRead == 1 && ch == '\n' );
 	}
@@ -342,9 +342,9 @@ public:
 	CRazaArchive& operator<<( ULONGLONG qw )    { Raw( qw ); return *this; }
 	CRazaArchive& operator<<( float f )         { Raw( f ); return *this; }
 	CRazaArchive& operator<<( double d )        { Raw( d ); return *this; }
-	CRazaArchive& operator<<( int i )           { return *this << (LONG)i; }
-	CRazaArchive& operator<<( unsigned u )      { return *this << (LONG)u; }
-	CRazaArchive& operator<<( short w )         { return *this << (WORD)w; }
+	CRazaArchive& operator<<( int32_t i )           { return *this << (LONG)i; }
+	CRazaArchive& operator<<( uint32_t u )      { return *this << (LONG)u; }
+	CRazaArchive& operator<<( int16_t w )         { return *this << (WORD)w; }
 	CRazaArchive& operator<<( char ch )         { return *this << (BYTE)ch; }
 	CRazaArchive& operator<<( wchar_t ch )      { return *this << (WORD)ch; }
 	CRazaArchive& operator<<( bool b )          { return *this << (BYTE)( b ? 1 : 0 ); }
@@ -357,9 +357,9 @@ public:
 	CRazaArchive& operator>>( ULONGLONG& qw )   { Raw( qw ); return *this; }
 	CRazaArchive& operator>>( float& f )        { Raw( f ); return *this; }
 	CRazaArchive& operator>>( double& d )       { Raw( d ); return *this; }
-	CRazaArchive& operator>>( int& i )          { return *this >> (LONG&)i; }
-	CRazaArchive& operator>>( unsigned& u )     { return *this >> (LONG&)u; }
-	CRazaArchive& operator>>( short& w )        { return *this >> (WORD&)w; }
+	CRazaArchive& operator>>( int32_t& i )          { return *this >> (LONG&)i; }
+	CRazaArchive& operator>>( uint32_t& u )     { return *this >> (LONG&)u; }
+	CRazaArchive& operator>>( int16_t& w )        { return *this >> (WORD&)w; }
 	CRazaArchive& operator>>( char& ch )        { return *this >> (BYTE&)ch; }
 	CRazaArchive& operator>>( wchar_t& ch )     { return *this >> (WORD&)ch; }
 	CRazaArchive& operator>>( bool& b )         { BYTE by = 0; *this >> by; b = ( by != 0 ); return *this; }
@@ -375,13 +375,13 @@ public:
 	CRazaArchive& operator>>( CString& str )
 	{
 		RequireLoading();
-		int nCharSize = sizeof( wchar_t );
+		int32_t nCharSize = sizeof( wchar_t );
 		UINT_PTR nLength = ReadStringLength( nCharSize );
 		ATL::CTempBuffer< wchar_t > buf( (UINT)nLength );
 		UINT nBytes = nCharSize == sizeof( wchar_t )
 			? (UINT)nLength * sizeof( wchar_t ) : (UINT)nLength;
 		if ( Read( buf, nBytes ) != nBytes ) ThrowArchive( CRazaArchiveException::endOfFile );
-		str = CString( (LPCWSTR)buf, (int)nLength );
+		str = CString( (LPCWSTR)buf, (int32_t)nLength );
 		return *this;
 	}
 
@@ -412,7 +412,7 @@ private:
 	{
 		if ( ! IsLoading() ) ThrowArchive( CRazaArchiveException::writeOnly );
 	}
-	static void ThrowArchive( int nCause )
+	static void ThrowArchive( int32_t nCause )
 	{
 		RazaThrowArchiveException( nCause );
 	}
@@ -439,7 +439,7 @@ private:
 		else                                 { *this << (BYTE)0xFF; *this << (WORD)0xFFFF; *this << (DWORD)0xFFFFFFFF; *this << (ULONGLONG)nLength; }
 	}
 
-	UINT_PTR ReadStringLength( int& nCharSize )
+	UINT_PTR ReadStringLength( int32_t& nCharSize )
 	{
 		nCharSize = sizeof( char );
 		BYTE b = 0;

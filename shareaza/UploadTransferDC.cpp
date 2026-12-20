@@ -333,7 +333,7 @@ BOOL CUploadTransferDC::CheckRanking()
 
 	m_tRankingCheck = GetTickCount();
 
-	int nPosition = UploadQueues.GetPosition( this, TRUE );
+	int32_t nPosition = UploadQueues.GetPosition( this, TRUE );
 	if ( nPosition < 0 )
 	{
 		// Invalid queue position, or queue deleted
@@ -404,7 +404,7 @@ BOOL CUploadTransferDC::RequestFile(CLibraryFile* pFile, QWORD nOffset, QWORD nL
 			pQueue->Dequeue( this );
 	}
 
-	int nPosition = UploadQueues.GetPosition( this, TRUE );
+	int32_t nPosition = UploadQueues.GetPosition( this, TRUE );
 	if ( nPosition < 0 && UploadQueues.Enqueue( this ) )
 	{
 		nPosition = UploadQueues.GetPosition( this, TRUE );

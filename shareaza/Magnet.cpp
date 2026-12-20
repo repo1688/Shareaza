@@ -26,7 +26,7 @@ void MagnetResolve(CShareazaFile& pFile, CString& sTracker, CString& sWebSeed)
 		pFile = pTorrent;
 
 		// Get trackers
-		for ( int i = 0; i < pTorrent.GetTrackerCount(); ++i )
+		for ( int32_t i = 0; i < pTorrent.GetTrackerCount(); ++i )
 		{
 			if ( sTracker.GetLength() ) sTracker += _T("&");
 			sTracker += _T("tr=") + URLEncode( pTorrent.GetTrackerAddress( i ) );
@@ -61,7 +61,7 @@ void MagnetResolve(CShareazaFile& pFile, CString& sTracker, CString& sWebSeed)
 			// Get trackers
 			if ( sTracker.IsEmpty() && pDownload->IsTorrent() )
 			{
-				for ( int i = 0; i < pDownload->m_pTorrent.GetTrackerCount(); ++i )
+				for ( int32_t i = 0; i < pDownload->m_pTorrent.GetTrackerCount(); ++i )
 				{
 					if ( sTracker.GetLength() ) sTracker += _T("&");
 					sTracker += _T("tr=") + URLEncode( pDownload->m_pTorrent.GetTrackerAddress( i ) );

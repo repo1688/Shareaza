@@ -25,7 +25,7 @@
 //////////////////////////////////////////////////////////////////////
 // CManagedSearch construction
 
-CManagedSearch::CManagedSearch(CQuerySearch* pSearch, int nPriority) :
+CManagedSearch::CManagedSearch(CQuerySearch* pSearch, int32_t nPriority) :
 	m_pSearch		( pSearch ? pSearch : new CQuerySearch() ),
 	m_nPriority		( nPriority ),
 	m_bAllowG2		( TRUE ),
@@ -62,7 +62,7 @@ void CManagedSearch::Serialize(CArchive& ar)
 
 	// History:
 	// 4 - added m_bAllowDC (ryo-oh-ki)
-	int nVersion = 4;
+	int32_t nVersion = 4;
 
 	if ( ar.IsStoring() )
 	{
@@ -144,7 +144,7 @@ void CManagedSearch::CreateGUID()
 //////////////////////////////////////////////////////////////////////
 // CManagedSearch execute
 
-BOOL CManagedSearch::Execute(int nPriorityClass)
+BOOL CManagedSearch::Execute(int32_t nPriorityClass)
 {
 	ASSUME_LOCK( SearchManager.m_pSection );
 
@@ -213,7 +213,7 @@ BOOL CManagedSearch::ExecuteNeighbours(const DWORD tTicks, const DWORD tSecs)
 {
 	ASSUME_LOCK( SearchManager.m_pSection );
 
-	int nCount = 0;
+	int32_t nCount = 0;
 	for ( POSITION pos = Neighbours.GetIterator() ; pos ; )
 	{
 		CNeighbour* pNeighbour = Neighbours.GetNext( pos );

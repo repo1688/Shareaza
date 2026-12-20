@@ -10,22 +10,22 @@ class CDownloadReview
 // Construction
 public:
 	CDownloadReview();
-	CDownloadReview(in_addr *pIP, int nUserPicture, int nRating, LPCTSTR pszUserName, LPCTSTR pszComment);
+	CDownloadReview(in_addr *pIP, int32_t nUserPicture, int32_t nRating, LPCTSTR pszUserName, LPCTSTR pszComment);
 	~CDownloadReview();
 
 // Attributes
 public:
 	in_addr				m_pUserIP;			// To prevent duplicate reviews
-	int					m_nUserPicture;		// Picture to display. 2 = G2, 3 = ED2K
+	int32_t					m_nUserPicture;		// Picture to display. 2 = G2, 3 = ED2K
 	CString				m_sUserName;		// User who made comments
-	int					m_nFileRating;		// 0 = Unrated, 1 = Fake, 1-6 = Num Stars
+	int32_t					m_nFileRating;		// 0 = Unrated, 1 = Fake, 1-6 = Num Stars
 	CString				m_sFileComments;	// The review/comments
 
 	CDownloadReview*	m_pNext;			// Next review in list (or NULL for the last)
 	CDownloadReview*	m_pPrev;			// PRevious review in list (or NULL for the first)
 
 // Operations
-	void Serialize(CArchive& ar, int nVersion);
+	void Serialize(CArchive& ar, int32_t nVersion);
 
 	friend class		CDownloadWithExtras;
 };
@@ -46,20 +46,20 @@ protected:
 // Operations
 public:
 	void		ShowMonitor();
-	BOOL		AddReview(IN_ADDR* pIP, int nUserPicture, int nRating, LPCTSTR pszUserName, LPCTSTR pszComment);
+	BOOL		AddReview(IN_ADDR* pIP, int32_t nUserPicture, int32_t nRating, LPCTSTR pszUserName, LPCTSTR pszComment);
 	BOOL		AddReview(CDownloadReview* pReview);
 	void		DeleteReviews();
 	void		DeleteReview(CDownloadReview* pReview);
-	int			GetReviewCount() const { return m_nReviewCount; }
-	int			GetReviewAverage() const;
+	int32_t			GetReviewCount() const { return m_nReviewCount; }
+	int32_t			GetReviewAverage() const;
 protected:
-	virtual void Serialize(CArchive& ar, int nVersion);
+	virtual void Serialize(CArchive& ar, int32_t nVersion);
 public:
 	CDownloadReview* GetFirstReview() const { return m_pReviewFirst; }
 private:
 	CDownloadReview* FindReview(IN_ADDR* pIP) const;
 	CDownloadReview* FindReview(LPCTSTR pszUserName) const;
-	CDownloadReview* FindReview(int nRating, LPCTSTR pszName, LPCTSTR pszComment) const;
+	CDownloadReview* FindReview(int32_t nRating, LPCTSTR pszName, LPCTSTR pszComment) const;
 
 public:
 	BOOL		IsMonitorVisible() const;

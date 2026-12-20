@@ -122,7 +122,7 @@ CLibraryFolder* CLibraryFolder::GetFolderByName(LPCTSTR pszName) const
 	LPCTSTR szNextName = _tcschr( pszName, _T( '\\' ) );
 	if ( szNextName )
 	{
-		CString strName( pszName, (int)( szNextName - pszName ) );
+		CString strName( pszName, (int32_t)( szNextName - pszName ) );
 		if ( m_pFolders.Lookup( strName, pOutput ) )
 			return pOutput->GetFolderByName( szNextName + 1 );
 	}
@@ -289,7 +289,7 @@ void CLibraryFolder::Clear()
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolder serialize
 
-void CLibraryFolder::Serialize(CArchive& ar, int nVersion)
+void CLibraryFolder::Serialize(CArchive& ar, int32_t nVersion)
 {
 	if ( ar.IsStoring() )
 	{
@@ -766,7 +766,7 @@ void CLibraryFolder::Maintain(BOOL bAdd)
 {
 	CString sIconIndex, sIconFile;
 	CString sIconResource = theApp.m_strBinaryPath + _T(",0");
-	int nPos = sIconResource.ReverseFind( _T(',') );
+	int32_t nPos = sIconResource.ReverseFind( _T(',') );
 	if ( nPos != -1 && nPos > sIconResource.ReverseFind( _T('\\') ) )
 	{
 		sIconIndex = sIconResource.Mid( nPos + 1 );

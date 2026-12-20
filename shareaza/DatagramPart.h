@@ -32,7 +32,7 @@ public:
 	{
 		if ( m_pHost.sin_addr.s_addr == INADDR_ANY || m_pHost.sin_addr.s_addr == INADDR_NONE )
 		{
-			int i = 0;
+			int32_t i = 0;
 
 			for (; i < 8 && m_pHostIPv6.sin6_addr.u.Word[i] == 0 ; i++ );
 

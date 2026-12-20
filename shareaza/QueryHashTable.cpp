@@ -119,8 +119,8 @@ bool CQueryHashTable::Merge(const CQueryHashTable* pSource)
 	}
 	else
 	{
-		int nDestScale		= 1;
-		int nSourceScale	= 1;
+		int32_t nDestScale		= 1;
+		int32_t nSourceScale	= 1;
 
 		if ( m_nHash > pSource->m_nHash )
 		{
@@ -150,7 +150,7 @@ bool CQueryHashTable::Merge(const CQueryHashTable* pSource)
 		{
 			bool bValue = true;
 
-			for ( int nSample = 0 ; nSample < nSourceScale ; ++nSample, ++nSource )
+			for ( int32_t nSample = 0 ; nSample < nSourceScale ; ++nSample, ++nSource )
 			{
 				if ( ( *pSourcePtr & nSourceMask ) == 0 )
 					bValue = false;
@@ -166,7 +166,7 @@ bool CQueryHashTable::Merge(const CQueryHashTable* pSource)
 				}
 			}
 
-			for ( int nSample = 0 ; nSample < nDestScale ; ++nSample, ++nDest )
+			for ( int32_t nSample = 0 ; nSample < nDestScale ; ++nSample, ++nDest )
 			{
 				if ( ! bValue && ( *pDestPtr & nDestMask ) )
 				{
@@ -222,8 +222,8 @@ bool CQueryHashTable::Merge(const CQueryHashGroup* pSource)
 	}
 	else
 	{
-		int nDestScale		= 1;
-		int nSourceScale	= 1;
+		int32_t nDestScale		= 1;
+		int32_t nSourceScale	= 1;
 
 		if ( m_nHash > pSource->m_nHash )
 		{
@@ -252,13 +252,13 @@ bool CQueryHashTable::Merge(const CQueryHashGroup* pSource)
 		{
 			bool bValue = true;
 
-			for ( int nSample = 0 ; nSample < nSourceScale ; nSample++, nSource++ )
+			for ( int32_t nSample = 0 ; nSample < nSourceScale ; nSample++, nSource++ )
 			{
 				if ( *pSourcePtr++ )
 					bValue = false;
 			}
 
-			for ( int nSample = 0 ; nSample < nDestScale ; ++nSample, ++nDest )
+			for ( int32_t nSample = 0 ; nSample < nDestScale ; ++nSample, ++nDest )
 			{
 				if ( ! bValue && ( *pDestPtr & nDestMask ) )
 				{
@@ -889,7 +889,7 @@ void CQueryHashTable::MakeKeywords(const CString& strPhrase, CStringList& oKeywo
 
 	WORD boundary[ 2 ] = { C3_NOTAPPLICABLE, C3_NOTAPPLICABLE };
 	WORD nKanaType[ 2 ] = { C3_NOTAPPLICABLE, C3_NOTAPPLICABLE };
-	int nPos = 0, nNextWord = 0;
+	int32_t nPos = 0, nNextWord = 0;
 
 	for ( ; nPos < strPhrase.GetLength() ; ++nPos )
 	{
@@ -936,7 +936,7 @@ void CQueryHashTable::MakeKeywords(const CString& strPhrase, CStringList& oKeywo
 
 void CQueryHashTable::MakeKeywords(const CString& strWord, WORD nWordType, CStringList& oKeywords)
 {
-	const int nLength = strWord.GetLength();
+	const int32_t nLength = strWord.GetLength();
 	if ( ! nLength )
 		return;
 
@@ -998,7 +998,7 @@ void CQueryHashTable::MakeKeywords(const CString& strWord, WORD nWordType, CStri
 		if ( nLength < 3 )
 			return;
 
-		for ( int nLen = 2 ; nLen < nLength ; ++nLen )
+		for ( int32_t nLen = 2 ; nLen < nLength ; ++nLen )
 		{
 			oKeywords.push_back( strWord.Left( nLen ) );
 			oKeywords.push_back( strWord.Right( nLen ) );
@@ -1019,7 +1019,7 @@ void CQueryHashTable::MakeKeywords(const CString& strWord, WORD nWordType, CStri
 		if ( nLength < 2 )
 			return;
 
-		for ( int nLen = 1 ; nLen < nLength ; ++nLen )
+		for ( int32_t nLen = 1 ; nLen < nLength ; ++nLen )
 		{
 			oKeywords.push_back( strWord.Left( nLen ) );
 			oKeywords.push_back( strWord.Right( nLen ) );
@@ -1163,7 +1163,7 @@ bool CQueryHashTable::Check(const CQuerySearch* pSearch) const
 DWORD CQueryHashTable::HashWord(LPCTSTR pszString, size_t nStart, size_t nLength, DWORD nBits)
 {
 	DWORD nNumber	= 0;
-	int nByte		= 0;
+	int32_t nByte		= 0;
 
 	for ( pszString += nStart; nLength ; --nLength, ++pszString )
 	{
@@ -1178,7 +1178,7 @@ DWORD CQueryHashTable::HashWord(LPCTSTR pszString, size_t nStart, size_t nLength
 //////////////////////////////////////////////////////////////////////
 // CQueryHashTable calculate percent full
 
-int CQueryHashTable::GetPercent() const
+int32_t CQueryHashTable::GetPercent() const
 {
 	if ( !m_pHash || !m_nHash )
 		return 0;

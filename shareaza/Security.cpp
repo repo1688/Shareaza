@@ -249,7 +249,7 @@ void CSecurity::Clear()
 //////////////////////////////////////////////////////////////////////
 // CSecurity ban
 
-void CSecurity::Ban(const CShareazaFile* pFile, int nBanLength, BOOL bMessage, LPCTSTR szComment)
+void CSecurity::Ban(const CShareazaFile* pFile, int32_t nBanLength, BOOL bMessage, LPCTSTR szComment)
 {
 	CQuickLock oLock( m_pSection );
 
@@ -337,7 +337,7 @@ void CSecurity::Ban(const CShareazaFile* pFile, int nBanLength, BOOL bMessage, L
 		theApp.Message( MSG_NOTICE, IDS_SECURITY_BLOCKED, (LPCTSTR)pFile->m_sName );
 }
 
-void CSecurity::Ban(const IN_ADDR* pAddress, int nBanLength, BOOL bMessage, LPCTSTR szComment)
+void CSecurity::Ban(const IN_ADDR* pAddress, int32_t nBanLength, BOOL bMessage, LPCTSTR szComment)
 {
 	CQuickLock oLock( m_pSection );
 
@@ -411,7 +411,7 @@ void CSecurity::Ban(const IN_ADDR* pAddress, int nBanLength, BOOL bMessage, LPCT
 	}
 }
 
-void CSecurity::Ban(const IN6_ADDR* pAddress, int nBanLength, BOOL bMessage, LPCTSTR szComment)
+void CSecurity::Ban(const IN6_ADDR* pAddress, int32_t nBanLength, BOOL bMessage, LPCTSTR szComment)
 {
 	CQuickLock oLock( m_pSection );
 
@@ -489,7 +489,7 @@ void CSecurity::Ban(const IN6_ADDR* pAddress, int nBanLength, BOOL bMessage, LPC
 //////////////////////////////////////////////////////////////////////
 // CSecurity complain
 
-bool CSecurity::Complain(const IN_ADDR* pAddress, int nBanLength, int nExpire, int nCount)
+bool CSecurity::Complain(const IN_ADDR* pAddress, int32_t nBanLength, int32_t nExpire, int32_t nCount)
 {
 	CQuickLock oLock( m_pSection );
 
@@ -934,7 +934,7 @@ BOOL CSecurity::Save()
 
 void CSecurity::Serialize(CArchive& ar)
 {
-	int nVersion = SECURITY_SER_VERSION;
+	int32_t nVersion = SECURITY_SER_VERSION;
 
 	if ( ar.IsStoring() )
 	{
@@ -1028,7 +1028,7 @@ BOOL CSecurity::FromXML(CXMLElement* pXML)
 {
 	if ( ! pXML->IsNamed( _T("security") ) ) return FALSE;
 
-	int nCount = 0;
+	int32_t nCount = 0;
 
 	for ( POSITION pos = pXML->GetElementIterator() ; pos ; )
 	{
@@ -1308,7 +1308,7 @@ CLiveList* CSecurity::GetList() const
 
 	DWORD tNow = static_cast< DWORD >( time( NULL ) );
 
-	int nCount = 1;
+	int32_t nCount = 1;
 	for ( POSITION pos = GetIterator() ; pos ; ++nCount )
 	{
 		GetNext( pos )->ToList( pLiveList, nCount, tNow );
@@ -1412,10 +1412,10 @@ void CAdultFilter::Load()
 	if ( strBlockedWords.GetLength() > 3 )
 	{
 		LPCTSTR pszPtr = strBlockedWords;
-		int nWordLen = 3;
+		int32_t nWordLen = 3;
 		CListCompat< CString > pWords;
 
-		int nStart = 0, nPos = 0;
+		int32_t nStart = 0, nPos = 0;
 		for ( ; *pszPtr ; nPos++, pszPtr++ )
 		{
 			if ( *pszPtr == ' ' )
@@ -1456,10 +1456,10 @@ void CAdultFilter::Load()
 	if ( strDubiousWords.GetLength() > 3 )
 	{
 		LPCTSTR pszPtr = strDubiousWords;
-		int nWordLen = 3;
+		int32_t nWordLen = 3;
 		CListCompat< CString > pWords;
 
-		int nStart = 0, nPos = 0;
+		int32_t nStart = 0, nPos = 0;
 		for ( ; *pszPtr ; nPos++, pszPtr++ )
 		{
 			if ( *pszPtr == ' ' )
@@ -1499,10 +1499,10 @@ void CAdultFilter::Load()
 	if ( strChildWords.GetLength() > 3 )
 	{
 		LPCTSTR pszPtr = strChildWords;
-		int nWordLen = 3;
+		int32_t nWordLen = 3;
 		CListCompat< CString > pWords;
 
-		int nStart = 0, nPos = 0;
+		int32_t nStart = 0, nPos = 0;
 		for ( ; *pszPtr ; nPos++, pszPtr++ )
 		{
 			if ( *pszPtr == ' ' )
@@ -1565,7 +1565,7 @@ BOOL CAdultFilter::Censor(CString& sText) const
 	// Check and replace blocked words
 	for ( LPCTSTR pszWord = m_pszBlockedWords ; pszWord && *pszWord ; )
 	{
-		int nWordLen = (int)_tcslen( pszWord );
+		int32_t nWordLen = (int32_t)_tcslen( pszWord );
 		if ( ReplaceNoCase( sText, pszWord, CString( _T('*'), nWordLen ) ) )
 			bModified = TRUE;
 		pszWord += nWordLen + 1;
@@ -1616,7 +1616,7 @@ BOOL CAdultFilter::IsFiltered(LPCTSTR pszText) const
 		// Check dubious words
 		if ( m_pszDubiousWords )
 		{
-			size_t nDubiousWords = 0, nWordsPermitted = min( (int)_tcslen( pszText ) / 8, 4 );
+			size_t nDubiousWords = 0, nWordsPermitted = min( (int32_t)_tcslen( pszText ) / 8, 4 );
 
 			for ( pszWord = m_pszDubiousWords ; *pszWord ; )
 			{

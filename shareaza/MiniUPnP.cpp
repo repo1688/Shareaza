@@ -35,7 +35,7 @@ void CMiniUPnP::StopAsyncFind()
 
 void CMiniUPnP::DeletePorts()
 {
-	int result;
+	int32_t result;
 	CStringA sPort;
 
 	if ( m_nExternalTCPPort )
@@ -68,10 +68,10 @@ bool CMiniUPnP::IsAsyncFindRunning()
 
 void CMiniUPnP::OnRun()
 {
-	int result;
+	int32_t result;
 	BOOL bSuccess = FALSE;
 
-	int error = 0;
+	int32_t error = 0;
 	if ( UPNPDev* pDevList = upnpDiscover( Settings.Connection.UPnPTimeout, NULL, NULL, UPNP_LOCAL_PORT_ANY, FALSE, 2, &error ) )
 	{
 		for ( UPNPDev* pDevice = pDevList; ! bSuccess && pDevice && IsThreadEnabled(); pDevice = pDevice->pNext )
@@ -112,7 +112,7 @@ void CMiniUPnP::OnRun()
 						nPort = Network.RandomPort();
 
 					// Try to map both ports
-					for ( int i = 0; IsThreadEnabled() && i < 5; ++i )
+					for ( int32_t i = 0; IsThreadEnabled() && i < 5; ++i )
 					{
 						CStringA sPort;
 						sPort.Format( "%u", nPort );

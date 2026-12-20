@@ -57,7 +57,7 @@ void CDownloadGroup::Clear()
 //////////////////////////////////////////////////////////////////////
 // CDownloadGroup set selection cookie
 
-void CDownloadGroup::SetCookie(int nCookie)
+void CDownloadGroup::SetCookie(int32_t nCookie)
 {
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
@@ -109,7 +109,7 @@ BOOL CDownloadGroup::Link(CDownload* pDownload)
 		if ( strFilter.GetAt( 0 ) == _T('.') )
 		{
 			// Filter by extension
-			const int nPos = pDownload->m_sName.ReverseFind( _T('.') );
+			const int32_t nPos = pDownload->m_sName.ReverseFind( _T('.') );
 			if ( nPos != -1 && ! strFilter.CompareNoCase( pDownload->m_sName.Mid( nPos ) ) )
 			{
 				Add( pDownload );
@@ -128,8 +128,8 @@ BOOL CDownloadGroup::Link(CDownload* pDownload)
 			// Filter by BitTorrent tracker URL
 			if ( pDownload->IsTorrent() )
 			{
-				const int nTrackerCount = pDownload->m_pTorrent.GetTrackerCount();
-				for ( int i = 0; i < nTrackerCount; ++i )
+				const int32_t nTrackerCount = pDownload->m_pTorrent.GetTrackerCount();
+				for ( int32_t i = 0; i < nTrackerCount; ++i )
 				{
 					const CString strTracker = pDownload->m_pTorrent.GetTrackerAddress( i );
 					if ( _tcsistr( strTracker, strFilter ) != NULL )
@@ -148,9 +148,9 @@ BOOL CDownloadGroup::Link(CDownload* pDownload)
 //////////////////////////////////////////////////////////////////////
 // CDownloadGroup conditional add all downloads
 
-int CDownloadGroup::LinkAll()
+int32_t CDownloadGroup::LinkAll()
 {
-	int nCount = 0;
+	int32_t nCount = 0;
 
 	ASSUME_LOCK( Transfers.m_pSection );
 
@@ -252,7 +252,7 @@ void CDownloadGroup::SetDefaultFilters()
 //////////////////////////////////////////////////////////////////////
 // CDownloadGroup serialize
 
-void CDownloadGroup::Serialize(CArchive& ar, int nVersion)
+void CDownloadGroup::Serialize(CArchive& ar, int32_t nVersion)
 {
 	if ( ar.IsStoring() )
 	{

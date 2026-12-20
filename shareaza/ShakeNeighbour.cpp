@@ -534,7 +534,7 @@ void CShakeNeighbour::SendHostHeaders(LPCSTR pszMessage, size_t nLength)
 	{
 		// The remote computer accepts Gnutella2 packets, sends them, or is Shareaza too
 
-		int nCount = Settings.Gnutella2.HostCount;		// Set max length of list
+		int32_t nCount = Settings.Gnutella2.HostCount;		// Set max length of list
 
 		CQuickLock oLock( HostCache.Gnutella2.m_pSection );
 
@@ -565,7 +565,7 @@ void CShakeNeighbour::SendHostHeaders(LPCSTR pszMessage, size_t nLength)
 	{
 		// This computer is running Gnutella
 
-		int nCount = Settings.Gnutella1.HostCount;		// Set max length of list
+		int32_t nCount = Settings.Gnutella1.HostCount;		// Set max length of list
 
 		CQuickLock oLock( HostCache.Gnutella1.m_pSection );
 
@@ -727,7 +727,7 @@ BOOL CShakeNeighbour::OnHeaderLine(CString& strHeader, CString& strValue)
 				strHeader.CompareNoCase( _T("Node") ) == 0 )
 	{
 		// Find the index of the first colon in the text
-		int nColon = strValue.Find( _T("]:") );
+		int32_t nColon = strValue.Find( _T("]:") );
 		if ( nColon > 0 )
 			nColon++;
 		else
@@ -736,7 +736,7 @@ BOOL CShakeNeighbour::OnHeaderLine(CString& strHeader, CString& strValue)
 		if ( nColon > 0 ) // There is a colon and it's not at the start of the text
 		{
 			// Save the default Gnutella port, 6346, in nPort to use it if we can't read the port number from the header value text
-			int nPort = protocolPorts[ PROTOCOL_G2 ];
+			int32_t nPort = protocolPorts[ PROTOCOL_G2 ];
 
 			// Mid clips the strValue text from beyond the colon to the end
 			// _stscanf is like scanf, and %1u means read the text as a long unsigned number
@@ -824,13 +824,13 @@ BOOL CShakeNeighbour::OnHeaderLine(CString& strHeader, CString& strValue)
 	}
 	else if ( strHeader.CompareNoCase( _T("X-Degree") ) == 0 )
 	{
-		int nValue = _tstoi( strValue );
+		int32_t nValue = _tstoi( strValue );
 		if ( nValue > 0 && nValue < 256 )
 			m_nDegree = (DWORD)nValue;
 	}
 	else if ( strHeader.CompareNoCase( _T("X-Max-TTL") ) == 0 )
 	{
-		int nValue = _tstoi( strValue );
+		int32_t nValue = _tstoi( strValue );
 		if ( nValue > 0 && nValue < 10 )
 			m_nMaxTTL = (DWORD)nValue;
 	}
@@ -917,10 +917,10 @@ BOOL CShakeNeighbour::OnHeadersComplete()
 	}
 	else if ( m_sTryDNAHubs.GetLength() )
 	{	// The remote computer is giving us a list GnucDNA G2 hubs
-		int nCount = 0;
+		int32_t nCount = 0;
 		for ( m_sTryDNAHubs += ',' ; ; )
 		{
-			int nPos = m_sTryDNAHubs.Find( ',' );		// Set nPos to the distance in characters from the start to the comma
+			int32_t nPos = m_sTryDNAHubs.Find( ',' );		// Set nPos to the distance in characters from the start to the comma
 			if ( nPos < 0 ) break;					// If no comma was found, leave the loop
 			CString strHost = m_sTryDNAHubs.Left( nPos );// Copy the text up to the comma into strHost
 			m_sTryDNAHubs = m_sTryDNAHubs.Mid( nPos + 1 );    // Clip that text and the comma off the start of strValue
@@ -935,10 +935,10 @@ BOOL CShakeNeighbour::OnHeadersComplete()
 	}
 	else if ( m_sTryHubs.GetLength() )
 	{	// The remote computer is giving us a list G2 hubs
-		int nCount = 0;
+		int32_t nCount = 0;
 		for ( m_sTryHubs += ',' ; ; )
 		{
-			int nPos = m_sTryHubs.Find( ',' );		// Set nPos to the distance in characters from the start to the comma
+			int32_t nPos = m_sTryHubs.Find( ',' );		// Set nPos to the distance in characters from the start to the comma
 			if ( nPos < 0 ) break;					// If no comma was found, leave the loop
 			CString strHost = m_sTryHubs.Left( nPos );// Copy the text up to the comma into strHost
 			m_sTryHubs = m_sTryHubs.Mid( nPos + 1 );    // Clip that text and the comma off the start of strValue
@@ -956,12 +956,12 @@ BOOL CShakeNeighbour::OnHeadersComplete()
 
 		// TODO: Clean this up once there are very few of the older clients around
 
-		int nCount = 0;
+		int32_t nCount = 0;
 		// Append a comma onto the end of the value text once, and then loop forever
 		for ( m_sTryUltrapeers += ',' ; ; ) // for (;;) is the same thing as forever
 		{
 			// Find the first comma in the value text
-			int nPos = m_sTryUltrapeers.Find( ',' ); // Set nPos to the distance in characters from the start to the comma
+			int32_t nPos = m_sTryUltrapeers.Find( ',' ); // Set nPos to the distance in characters from the start to the comma
 			if ( nPos < 0 ) break;           // If no comma was found, leave the loop
 
 			// Move the text before the comma from the value string to a new string for the host

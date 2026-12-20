@@ -51,7 +51,7 @@ void CStatistics::Update()
 //////////////////////////////////////////////////////////////////////
 // CStatistics adder
 
-void CStatistics::Add(LPVOID pTarget, LPCVOID pSource, int nCount)
+void CStatistics::Add(LPVOID pTarget, LPCVOID pSource, int32_t nCount)
 {
 	QWORD* pqwTarget = (QWORD*)pTarget;
 	QWORD* pqwSource = (QWORD*)pSource;

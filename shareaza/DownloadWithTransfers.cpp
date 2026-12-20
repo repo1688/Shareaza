@@ -70,7 +70,7 @@ bool CDownloadWithTransfers::ValidTransfer(const IN_ADDR* pAddress, const CDownl
 		( pTransfer->m_nProtocol != PROTOCOL_ED2K || pTransfer->m_nState != dtsQueued );
 }
 
-DWORD CDownloadWithTransfers::GetTransferCount(int nState, const IN_ADDR* pAddress, DWORD nLimit) const
+DWORD CDownloadWithTransfers::GetTransferCount(int32_t nState, const IN_ADDR* pAddress, DWORD nLimit) const
 {
 	DWORD nCount = 0;
 

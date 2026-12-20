@@ -95,7 +95,7 @@ CNeighbour* CNeighboursBase::Get(const IN6_ADDR& pAddress) const
 }
 
 // Finds the newest neighbour object
-CNeighbour* CNeighboursBase::GetNewest(PROTOCOLID nProtocol, int nState, int nNodeType) const
+CNeighbour* CNeighboursBase::GetNewest(PROTOCOLID nProtocol, int32_t nState, int32_t nNodeType) const
 {
 	ASSUME_LOCK( Network.m_pSection );
 
@@ -125,7 +125,7 @@ CNeighbour* CNeighboursBase::GetNewest(PROTOCOLID nProtocol, int nState, int nNo
 
 // Takes a protocol, like Gnutella, a state, like connecting, and a node connection type, like we are both ultrapeers
 // Counts the number of neighbours in the list that match these criteria, pass -1 to count them all
-DWORD CNeighboursBase::GetCount(PROTOCOLID nProtocol, int nState, int nNodeType) const
+DWORD CNeighboursBase::GetCount(PROTOCOLID nProtocol, int32_t nState, int32_t nNodeType) const
 {
 	CRazaSingleLock pLock( &Network.m_pSection );
 	if ( ! pLock.Lock( 100 ) )

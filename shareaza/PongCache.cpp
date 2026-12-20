@@ -165,7 +165,7 @@ CPongItem::CPongItem(CNeighbour* pNeighbour, IN_ADDR* pAddress, WORD nPort, BYTE
 //////////////////////////////////////////////////////////////////////
 // CPongItem packet conversion
 
-CG1Packet* CPongItem::ToPacket(int nTTL, const Hashes::Guid& oGUID) const
+CG1Packet* CPongItem::ToPacket(int32_t nTTL, const Hashes::Guid& oGUID) const
 {
 	CG1Packet* pPong = CG1Packet::New( G1_PACKET_PONG, nTTL, oGUID );
 

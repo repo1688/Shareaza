@@ -17,14 +17,14 @@ protected:
 private:
 	CDownloadTransfer*	m_pTransferFirst;
 	CDownloadTransfer*	m_pTransferLast;
-	int					m_nTransferCount;
+	int32_t					m_nTransferCount;
 	DWORD				m_tTransferStart;
 
 // Operations
 public:
 	bool		HasActiveTransfers() const;
 	DWORD		GetTransferCount() const;
-	DWORD		GetTransferCount(int nState, const IN_ADDR* pAddress = NULL, DWORD nLimit = 0) const;
+	DWORD		GetTransferCount(int32_t nState, const IN_ADDR* pAddress = NULL, DWORD nLimit = 0) const;
 	QWORD		GetAmountDownloadedFrom(const IN_ADDR* pAddress) const;
 	void		CloseTransfers();
 	DWORD		GetAverageSpeed() const;

@@ -322,7 +322,7 @@ BOOL CDownloadGroups::Save(BOOL bForce)
 
 void CDownloadGroups::Serialize(CArchive& ar)
 {
-	int nVersion = GROUPS_SER_VERSION;
+	int32_t nVersion = GROUPS_SER_VERSION;
 	BYTE nState;
 
 	if ( ar.IsStoring() )

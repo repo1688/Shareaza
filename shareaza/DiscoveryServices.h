@@ -66,9 +66,9 @@ public:
 private:
 	void		OnAccess();
 	void		OnGivenHosts();
-	void		OnHostAdd(int nCount = 1);
-	void		OnURLAdd(int nCount = 1);
-	void		Serialize(CArchive& ar, int nVersion);
+	void		OnHostAdd(int32_t nCount = 1);
+	void		OnURLAdd(int32_t nCount = 1);
+	void		Serialize(CArchive& ar, int32_t nVersion);
 	BOOL		ResolveGnutella(BOOL bForced);
 
 	friend class CDiscoveryServices;	
@@ -128,7 +128,7 @@ protected:
 	void				Remove(CDiscoveryService* pService, BOOL bCheck = TRUE);
 	DWORD				GetCount(CDiscoveryService::Type nType = CDiscoveryService::dsNull, PROTOCOLID nProtocol = PROTOCOL_NULL) const;
 	BOOL				CheckWebCacheValid(LPCTSTR pszAddress);
-	int					ExecuteBootstraps(int nCount, BOOL bUDP = FALSE, PROTOCOLID nProtocol = PROTOCOL_NULL);
+	int32_t					ExecuteBootstraps(int32_t nCount, BOOL bUDP = FALSE, PROTOCOLID nProtocol = PROTOCOL_NULL);
 	void				Serialize(CArchive& ar);
 	BOOL				RequestRandomService(PROTOCOLID nProtocol);	
 	CDiscoveryService*  GetRandomService(PROTOCOLID nProtocol);

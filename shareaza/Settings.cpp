@@ -1246,7 +1246,7 @@ void CSettings::SetStartup(BOOL bStartup)
 
 void CSettings::ClearSearches()
 {
-	for ( int i = 0; ; i++ )
+	for ( int32_t i = 0; ; i++ )
 	{
 		CString strEntry;
 		strEntry.Format( _T("Search.%.2i"), i + 1 );
@@ -1262,11 +1262,11 @@ void CSettings::ClearSearches()
 //
 //	Returns a nicely formatted string displaying a given transfer speed
 
-const CString CSettings::SmartSpeed(QWORD nVolume, int nVolumeUnits, bool bTruncate) const
+const CString CSettings::SmartSpeed(QWORD nVolume, int32_t nVolumeUnits, bool bTruncate) const
 {
 	CString strVolume;
 	CString strUnit( _T("b/s") );
-	int nUnits = bits;
+	int32_t nUnits = bits;
 
 	// Convert to bits or bytes
 	nVolume *= nVolumeUnits;
@@ -1312,7 +1312,7 @@ const CString CSettings::SmartSpeed(QWORD nVolume, int nVolumeUnits, bool bTrunc
 //
 //	Returns a nicely formatted string displaying a given volume
 
-const CString CSettings::SmartVolume(QWORD nVolume, int nVolumeUnits, bool bTruncate) const
+const CString CSettings::SmartVolume(QWORD nVolume, int32_t nVolumeUnits, bool bTruncate) const
 {
 	LPCTSTR szUnit = ( ! General.RatesInBytes && nVolumeUnits == bits ) ? _T("b") : _T("B");
 	CString strVolume;
@@ -1365,7 +1365,7 @@ const CString CSettings::SmartVolume(QWORD nVolume, int nVolumeUnits, bool bTrun
 	return Settings.General.LanguageRTL ? _T("\x200E") + strVolume : strVolume;
 }
 
-QWORD CSettings::ParseVolume(const CString& strVolume, int nReturnUnits) const
+QWORD CSettings::ParseVolume(const CString& strVolume, int32_t nReturnUnits) const
 {
 	double val = 0;
 	CString strSize( strVolume );
@@ -1493,7 +1493,7 @@ void CSettings::LoadSet(string_set* pSet, LPCTSTR pszString)
 	for( LPCTSTR start = pszString; start && *start; start++ )
 	{
 		LPCTSTR c = _tcschr( start, _T('|') );
-		int len = c ? (int) ( c - start ) : (int) _tcslen( start );
+		int32_t len = c ? (int32_t) ( c - start ) : (int32_t) _tcslen( start );
 		if ( len > 0 )
 		{
 			CString tmp;

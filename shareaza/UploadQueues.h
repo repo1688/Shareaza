@@ -19,7 +19,7 @@ public:
 
 	BOOL	Enqueue(CUploadTransfer* pUpload, BOOL bForce = FALSE);
 	BOOL	Dequeue(CUploadTransfer* pUpload);
-	int		GetPosition(CUploadTransfer* pUpload, BOOL bStart);
+	int32_t		GetPosition(CUploadTransfer* pUpload, BOOL bStart);
 	BOOL	StealPosition(CUploadTransfer* pTarget, CUploadTransfer* pSource);
 
 	CUploadQueue*	Create(LPCTSTR pszName = NULL, BOOL bTop = FALSE);

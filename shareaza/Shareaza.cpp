@@ -125,24 +125,24 @@ LRESULT CALLBACK HiddenWndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPara
 			{
 			case COPYDATA_SCHEDULER:
 				CScheduler::Execute( CString( (LPCTSTR)pCD->lpData,
-					(int)( pCD->cbData / sizeof( TCHAR ) ) ) );
+					(int32_t)( pCD->cbData / sizeof( TCHAR ) ) ) );
 				break;
 
 			case COPYDATA_OPEN:
 				theApp.Open( CString( (LPCTSTR)pCD->lpData,
-					(int)( pCD->cbData / sizeof( TCHAR ) ) ), TRUE );
+					(int32_t)( pCD->cbData / sizeof( TCHAR ) ) ), TRUE );
 				break;
 
 			case COPYDATA_ADDDOWNLOAD:
 			{
 				// lpData: url\0destdir\0 (UTF-16 string pair)
 				const TCHAR* pszData = (const TCHAR*)pCD->lpData;
-				const int nCount = (int)( pCD->cbData / sizeof( TCHAR ) );
+				const int32_t nCount = (int32_t)( pCD->cbData / sizeof( TCHAR ) );
 				if ( pszData != NULL && nCount > 0 )
 				{
 					CString strURL( pszData );
 					CString strDest;
-					const int nLen = strURL.GetLength();
+					const int32_t nLen = strURL.GetLength();
 					if ( nLen + 1 < nCount )
 						strDest = pszData + nLen + 1;
 					AddDownloadString( strURL, strDest );
@@ -557,7 +557,7 @@ BOOL CShareazaApp::InitInstance()
 				CSchema::uriVideo,
 				NULL
 			};
-			for ( int i = 0; szTypes[ i ]; ++ i )
+			for ( int32_t i = 0; szTypes[ i ]; ++ i )
 				if ( CSchemaPtr pSchema = SchemaCache.Get( szTypes[ i ] ) )
 					sTypeFilter += pSchema->GetFilterSet();
 			CSettings::LoadSet( &Settings.MediaPlayer.FileTypes, sTypeFilter );
@@ -576,7 +576,7 @@ BOOL CShareazaApp::InitInstance()
 				CSchema::uriBitTorrent,
 				NULL
 			};
-			for ( int i = 0; szTypes[ i ]; ++ i )
+			for ( int32_t i = 0; szTypes[ i ]; ++ i )
 				if ( CSchemaPtr pSchema = SchemaCache.Get( szTypes[ i ] ) )
 					sTypeFilter += pSchema->GetFilterSet();
 			CSettings::LoadSet( &Settings.Library.SafeExecute, sTypeFilter );
@@ -634,7 +634,7 @@ BOOL CShareazaApp::InitInstance()
 /////////////////////////////////////////////////////////////////////////////
 // CShareazaApp termination
 
-int CShareazaApp::ExitInstance()
+int32_t CShareazaApp::ExitInstance()
 {
 	if ( m_bInteractive )
 	{
@@ -739,8 +739,8 @@ BOOL CShareazaApp::ParseCommandLine()
 	m_cmdInfo.ParseParam( NULL, FALSE, TRUE );
 
 	// 预扫描 -destdir/-dest <folder>：从参数序列中剥离，避免文件夹被当成文件名。
-	std::vector< int > oArgs;
-	for ( int i = 1 ; i < __argc ; i++ )
+	std::vector< int32_t > oArgs;
+	for ( int32_t i = 1 ; i < __argc ; i++ )
 	{
 		if ( ! _tcsicmp( __targv[i], _T("-destdir") ) ||
 			 ! _tcsicmp( __targv[i], _T("--destdir") ) ||
@@ -831,8 +831,8 @@ BOOL CShareazaApp::ParseCommandLine()
 				if ( ! m_cmdInfo.m_sDestDir.IsEmpty() )
 				{
 					// url\0destdir\0
-					const int nLen1 = m_cmdInfo.m_strFileName.GetLength() + 1;
-					const int nLen2 = m_cmdInfo.m_sDestDir.GetLength() + 1;
+					const int32_t nLen1 = m_cmdInfo.m_strFileName.GetLength() + 1;
+					const int32_t nLen2 = m_cmdInfo.m_sDestDir.GetLength() + 1;
 					std::vector< TCHAR > oData( nLen1 + nLen2 );
 					memcpy( &oData[0], (LPCTSTR)m_cmdInfo.m_strFileName, nLen1 * sizeof( TCHAR ) );
 					memcpy( &oData[0] + nLen1, (LPCTSTR)m_cmdInfo.m_sDestDir, nLen2 * sizeof( TCHAR ) );
@@ -1149,13 +1149,13 @@ void CShareazaApp::InitResources()
 	// Set Build Date：解析编译器 __DATE__（"Mmm dd yyyy"）生成 YYYYMMDD，替代 MFC COleDateTime
 	{
 		char szMonth[4] = {};
-		int nDay = 0;
-		int nYear = 0;
-		if ( sscanf_s( __DATE__, "%3s %d %d", szMonth, (unsigned)sizeof( szMonth ), &nDay, &nYear ) == 3 )
+		int32_t nDay = 0;
+		int32_t nYear = 0;
+		if ( sscanf_s( __DATE__, "%3s %d %d", szMonth, (uint32_t)sizeof( szMonth ), &nDay, &nYear ) == 3 )
 		{
 			static const char* szMonths[] = { "Jan", "Feb", "Mar", "Apr", "May", "Jun",
 				"Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
-			for ( int i = 0; i < 12; ++i )
+			for ( int32_t i = 0; i < 12; ++i )
 			{
 				if ( strcmp( szMonth, szMonths[i] ) == 0 )
 				{
@@ -1312,7 +1312,7 @@ HWND CShareazaApp::SafeMainWnd() const
 // CShareazaApp 未重写 OnIdle（全项目唯一 OnIdle 消费者 SafeMessageLoop 亦已移除），
 // MFC 空闲处理无实质工作（线程审计 F4/F5）。
 
-int CShareazaApp::Run()
+int32_t CShareazaApp::Run()
 {
 	MSG msg = {};
 	while ( GetMessage( &msg, NULL, 0, 0 ) > 0 )
@@ -1396,7 +1396,7 @@ void CShareazaApp::SplashAbort()
 {
 }
 
-void CShareazaApp::SplashStep(LPCTSTR pszMessage, int /*nMax*/, bool /*bClosing*/)
+void CShareazaApp::SplashStep(LPCTSTR pszMessage, int32_t /*nMax*/, bool /*bClosing*/)
 {
 	TRACE( _T("Step: %s\n"), pszMessage ? pszMessage : _T("Done") );
 }
@@ -1546,7 +1546,7 @@ CString GetErrorString(DWORD dwError)
 		_T("ntdsbmsg.dll"),
 		NULL
 	};
-	for ( int i = 0; szModules[ i ]; i++ )
+	for ( int32_t i = 0; szModules[ i ]; i++ )
 	{
 		HMODULE hModule = LoadLibraryEx( szModules[ i ], NULL, LOAD_LIBRARY_AS_DATAFILE );
 		if ( hModule )
@@ -1775,7 +1775,7 @@ DWORD TimeFromString(LPCTSTR pszTime)
 	if ( pszTime[10] != 'T' || pszTime[13] != ':' || pszTime[16] != 'Z' ) return 0;
 
 	LPCTSTR psz;
-	int nTemp;
+	int32_t nTemp;
 
 	tm pTime = {};
 
@@ -1831,7 +1831,7 @@ BOOL TimeFromString(LPCTSTR pszTime, FILETIME* pTime)
 	if ( pszTime[10] != 'T' || pszTime[13] != ':' || pszTime[16] != 'Z' ) return FALSE;
 
 	LPCTSTR psz;
-	int nTemp;
+	int32_t nTemp;
 
 	SYSTEMTIME pOut = {};
 
@@ -1867,7 +1867,7 @@ CString	TimeToString(FILETIME* pTime)
 	return str;
 }
 
-BOOL LoadIcon(LPCTSTR szFilename, HICON* phSmallIcon, HICON* phLargeIcon, HICON* phHugeIcon, int nIcon)
+BOOL LoadIcon(LPCTSTR szFilename, HICON* phSmallIcon, HICON* phLargeIcon, HICON* phHugeIcon, int32_t nIcon)
 {
 	CString strIcon( szFilename );
 
@@ -1878,7 +1878,7 @@ BOOL LoadIcon(LPCTSTR szFilename, HICON* phSmallIcon, HICON* phLargeIcon, HICON*
 	if ( phHugeIcon )
 		*phHugeIcon = NULL;
 
-	int nIndex = strIcon.ReverseFind( _T(',') );
+	int32_t nIndex = strIcon.ReverseFind( _T(',') );
 	if ( nIndex != -1 )
 	{
 		if ( _stscanf( strIcon.Mid( nIndex + 1 ), _T("%i"), &nIcon ) == 1 )
@@ -2173,7 +2173,7 @@ CString SafeFilename(CString strName, bool bPath)
 	// Replace incompatible symbols
 	for ( ;; )
 	{
-		int nChar = strName.FindOneOf( bPath ? _T("/:*?\"<>|") : _T("\\/:*?\"<>|") );
+		int32_t nChar = strName.FindOneOf( bPath ? _T("/:*?\"<>|") : _T("\\/:*?\"<>|") );
 
 		if ( nChar == -1 )
 			break;
@@ -2199,9 +2199,9 @@ BOOL CreateDirectory(LPCTSTR szPath)
 		( dwAttr & FILE_ATTRIBUTE_DIRECTORY ) )
 		return TRUE;
 
-	for ( int nStart = 3; ; )
+	for ( int32_t nStart = 3; ; )
 	{
-		int nSlash = strDir.Find( _T('\\'), nStart );
+		int32_t nSlash = strDir.Find( _T('\\'), nStart );
 		if ( ( nSlash == -1 ) || ( nSlash == strDir.GetLength() - 1 ) )
 			break;
 		CString strSubDir( strDir.Left( nSlash + 1 ) );
@@ -2351,7 +2351,7 @@ CString LoadHTML(HINSTANCE hInstance, UINT nResourceID)
 					buf.Add( pszInput, nSize );
 					if ( buf.Ungzip() )
 					{
-						int nWide = MultiByteToWideChar( 0, 0, (LPCSTR)buf.m_pBuffer, buf.m_nLength, NULL, 0 );
+						int32_t nWide = MultiByteToWideChar( 0, 0, (LPCSTR)buf.m_pBuffer, buf.m_nLength, NULL, 0 );
 						LPTSTR pszOutput = strBody.GetBuffer( nWide + 1 );
 						MultiByteToWideChar( 0, 0, (LPCSTR)buf.m_pBuffer, buf.m_nLength, pszOutput, nWide );
 						pszOutput[ nWide ] = _T('\0');
@@ -2360,7 +2360,7 @@ CString LoadHTML(HINSTANCE hInstance, UINT nResourceID)
 				}
 				else
 				{
-					int nWide = MultiByteToWideChar( 0, 0, pszInput, nSize, NULL, 0 );
+					int32_t nWide = MultiByteToWideChar( 0, 0, pszInput, nSize, NULL, 0 );
 					LPTSTR pszOutput = strBody.GetBuffer( nWide + 1 );
 					MultiByteToWideChar( 0, 0, pszInput, nSize, pszOutput, nWide );
 					pszOutput[ nWide ] = _T('\0');
@@ -2378,7 +2378,7 @@ CString LoadRichHTML(UINT nResourceID, CString& strResponse, CShareazaFile* pFil
 	CString strBody = LoadHTML( GetModuleHandle( NULL ), nResourceID );
 
 	bool bWindowsEOL = true;
-	int nBreak = strBody.Find( _T("\r\n") );
+	int32_t nBreak = strBody.Find( _T("\r\n") );
 	if ( nBreak == -1 )
 	{
 		nBreak = strBody.Find( _T("\n") );
@@ -2389,10 +2389,10 @@ CString LoadRichHTML(UINT nResourceID, CString& strResponse, CShareazaFile* pFil
 
 	for (;;)
 	{
-		int nStart = strBody.Find( _T("<%") );
+		int32_t nStart = strBody.Find( _T("<%") );
 		if ( nStart < 0 ) break;
 
-		int nEnd = strBody.Find( _T("%>") );
+		int32_t nEnd = strBody.Find( _T("%>") );
 		if ( nEnd < nStart ) break;
 
 		CString strReplace = strBody.Mid( nStart + 2, nEnd - nStart - 2 );
@@ -2450,7 +2450,7 @@ const struct
 bool ResourceRequest(const CString& strPath, CBuffer& pResponse, CString& sHeader)
 {
 	bool ret = false;
-	for ( int i = 0; WebResources[ i ].szPath; i++ )
+	for ( int32_t i = 0; WebResources[ i ].szPath; i++ )
 	{
 		if ( strPath.Compare( WebResources[ i ].szPath ) == 0 )
 		{
@@ -2542,7 +2542,7 @@ bool ResourceRequest(const CString& strPath, CBuffer& pResponse, CString& sHeade
 	return ret;
 }
 
-BOOL SaveIcon(HICON hIcon, CBuffer& oBuffer, int colors)
+BOOL SaveIcon(HICON hIcon, CBuffer& oBuffer, int32_t colors)
 {
 	assert( hIcon );
 	assert( colors == -1 || colors == 1 || colors == 4 || colors == 8 || colors == 16 || colors == 24 || colors == 32 );
@@ -2555,10 +2555,10 @@ BOOL SaveIcon(HICON hIcon, CBuffer& oBuffer, int colors)
 	if ( GetObject( ii.hbmColor, sizeof( BITMAP ), &biColor ) != sizeof( BITMAP ) )
 		return FALSE;
 
-	int cx = biColor.bmWidth;
+	int32_t cx = biColor.bmWidth;
 	if ( colors == -1 )
 		colors = biColor.bmBitsPixel;
-	int palette = ( colors == 8 ) ? 256 : ( ( colors == 4 ) ? 16 : ( ( colors == 1 ) ? 2 : 0 ) );
+	int32_t palette = ( colors == 8 ) ? 256 : ( ( colors == 4 ) ? 16 : ( ( colors == 1 ) ? 2 : 0 ) );
 
 	CAutoVectorPtr< char >pHeader( new char[ sizeof( BITMAPINFOHEADER ) + sizeof( RGBQUAD ) * 256 ] );
 	if ( ! pHeader )
@@ -2761,7 +2761,7 @@ bool SaveGUID(const CString& sFilename, const Hashes::Guid& oGUID)
 }
 
 // BrowseCallbackProc - BrowseForFolder callback function
-static int CALLBACK BrowseCallbackProc(HWND hWnd, UINT uMsg, LPARAM lParam, LPARAM lpData)
+static int32_t CALLBACK BrowseCallbackProc(HWND hWnd, UINT uMsg, LPARAM lParam, LPARAM lpData)
 {
 	switch ( uMsg )
 	{
@@ -2893,27 +2893,27 @@ BOOL IsUserUsingFullscreen()
 }
 
 template <>
-__int8 GetRandomNum<__int8>(const __int8& min, const __int8& max)
+int8_t GetRandomNum<int8_t>(const int8_t& min, const int8_t& max)
 {
-	return (__int8)GetRandomNum<unsigned __int8>( min, max );
+	return (int8_t)GetRandomNum<uint8_t>( min, max );
 }
 
 template <>
-__int16 GetRandomNum<__int16>(const __int16& min, const __int16& max)
+int16_t GetRandomNum<int16_t>(const int16_t& min, const int16_t& max)
 {
-	return (__int16)GetRandomNum<unsigned __int16>( min, max );
+	return (int16_t)GetRandomNum<uint16_t>( min, max );
 }
 
 template <>
-__int32 GetRandomNum<__int32>(const __int32& min, const __int32& max)
+int32_t GetRandomNum<int32_t>(const int32_t& min, const int32_t& max)
 {
-	return (__int32)GetRandomNum<unsigned __int32>( min, max );
+	return (int32_t)GetRandomNum<uint32_t>( min, max );
 }
 
 template <>
-__int64 GetRandomNum<__int64>(const __int64& min, const __int64& max)
+int64_t GetRandomNum<int64_t>(const int64_t& min, const int64_t& max)
 {
-	return (__int64)GetRandomNum<unsigned __int64>( min, max );
+	return (int64_t)GetRandomNum<uint64_t>( min, max );
 }
 
 INT_PTR MsgBox(LPCTSTR lpszText, UINT nType, UINT nIDHelp, DWORD* pnDefault, DWORD nTimer)
@@ -2951,7 +2951,7 @@ static BOOL PrepareTargetFolder(CString& strDir)
 	if ( ::PathIsDirectory( strDir ) )
 		return TRUE;
 
-	int nError = ::SHCreateDirectoryEx( NULL, strDir, NULL );
+	int32_t nError = ::SHCreateDirectoryEx( NULL, strDir, NULL );
 	return ( nError == ERROR_SUCCESS || nError == ERROR_ALREADY_EXISTS || nError == ERROR_FILE_EXISTS );
 }
 
@@ -3006,7 +3006,7 @@ static BOOL AddParsedDownload(CShareazaURL* pURL, LPCTSTR pszDestDir)
 		}
 
 	case CShareazaURL::uriDiscovery:
-		DiscoveryServices.Add( pURL->m_sURL, (CDiscoveryService::Type)(int)pURL->m_nSize, pURL->m_nProtocol );
+		DiscoveryServices.Add( pURL->m_sURL, (CDiscoveryService::Type)(int32_t)pURL->m_nSize, pURL->m_nProtocol );
 		return TRUE;
 
 	case CShareazaURL::uriHost:
@@ -3041,10 +3041,10 @@ static CString NativeStringFromAnsiOrUtf8(const char* pszText)
 	if ( pszText == NULL || *pszText == 0 )
 		return strResult;
 
-	const int nLength = (int)strlen( pszText );
+	const int32_t nLength = (int32_t)strlen( pszText );
 	UINT nCodePage = CP_UTF8;
 	DWORD nFlags = MB_ERR_INVALID_CHARS;
-	int nWide = ::MultiByteToWideChar( nCodePage, nFlags, pszText, nLength, NULL, 0 );
+	int32_t nWide = ::MultiByteToWideChar( nCodePage, nFlags, pszText, nLength, NULL, 0 );
 	if ( nWide <= 0 )
 	{
 		nCodePage = CP_ACP;
@@ -3080,7 +3080,7 @@ extern "C" __declspec(dllexport) BOOL AddDownload(const char* url, const char* d
 //
 // 调用序列：InitInstance() → Run()（内部自己会在 WM_QUIT 时调 ExitInstance）
 
-extern "C" INT WINAPI _tWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPTSTR lpCmdLine, int nCmdShow)
+extern "C" INT WINAPI _tWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPTSTR lpCmdLine, int32_t nCmdShow)
 {
 	// MFC 移除阶段 6：原 AfxWinInit 仅做错误模式设置与 MFC 模块/线程状态初始化。
 	// MFC 全局态已不再使用，模块/资源句柄统一由 ::GetModuleHandle( NULL ) 获取；

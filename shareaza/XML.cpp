@@ -65,9 +65,9 @@ void CXMLNode::UniformString(CString& str)
 	str.Trim();
 	BOOL bSpace = TRUE;
 
-	for ( int nPos = 0 ; nPos < str.GetLength() ; nPos++ )
+	for ( int32_t nPos = 0 ; nPos < str.GetLength() ; nPos++ )
 	{
-		int nChar = (int)(unsigned short)str.GetAt( nPos );
+		int32_t nChar = (int32_t)(uint16_t)str.GetAt( nPos );
 
 		if ( nChar <= 32 )
 		{
@@ -300,7 +300,7 @@ static CStringA SanitizeAmpersands(const char* pszIn, size_t nLength)
 		{
 			const char* pszEnd = strstr( pszIn + i, "]]>" );
 			const size_t nStop = pszEnd ? (size_t)(pszEnd + 3 - pszIn) : nLength;
-			sOut.Append( pszIn + i, (int)(nStop - i) );
+			sOut.Append( pszIn + i, (int32_t)(nStop - i) );
 			i = nStop;
 			continue;
 		}
@@ -319,24 +319,24 @@ static CStringA SanitizeAmpersands(const char* pszIn, size_t nLength)
 			const bool bHex = ( j < nLength && (pszIn[j] == 'x' || pszIn[j] == 'X') );
 			if ( bHex ) ++j;
 			const size_t nDigits0 = j;
-			while ( j < nLength && (bHex ? isxdigit( (unsigned char)pszIn[j] ) : isdigit( (unsigned char)pszIn[j] )) )
+			while ( j < nLength && (bHex ? isxdigit( (uint8_t)pszIn[j] ) : isdigit( (uint8_t)pszIn[j] )) )
 				++j;
 			if ( j > nDigits0 && j < nLength && pszIn[j] == ';' )
 			{
-				sOut.Append( pszIn + i, (int)(j + 1 - i) );
+				sOut.Append( pszIn + i, (int32_t)(j + 1 - i) );
 				i = j + 1;
 				continue;
 			}
 		}
 		else
 		{
-			for ( int k = 0 ; k < 6 ; k++ )
+			for ( int32_t k = 0 ; k < 6 ; k++ )
 			{
 				const size_t nName = strlen( pszKnown[k] );
 				if ( nLength - (i + 1) >= nName && ! _strnicmp( pszIn + i + 1, pszKnown[k], nName ) )
 				{
 					sOut += '&';
-					sOut.Append( pszKnown[k], (int)nName );
+					sOut.Append( pszKnown[k], (int32_t)nName );
 					i = i + 1 + nName;
 					goto next;
 				}
@@ -360,8 +360,8 @@ next:
 static CString FoldXMLText(const CString& strIn)
 {
 	CString strOut;
-	const int nLength = strIn.GetLength();
-	int nPos = 0;
+	const int32_t nLength = strIn.GetLength();
+	int32_t nPos = 0;
 
 	while ( nPos < nLength )
 	{
@@ -443,11 +443,11 @@ CXMLElement* CXMLElement::FromString(LPCTSTR pszXML, BOOL bHeader, CString* pEnc
 		if ( pEncoding && pDeclaration && pDeclaration->Value() )
 		{
 			const CString sDeclaration( CA2W( pDeclaration->Value(), CP_UTF8 ) );
-			int nEncoding = sDeclaration.Find( _T("encoding=\"") );
+			int32_t nEncoding = sDeclaration.Find( _T("encoding=\"") );
 			if ( nEncoding >= 0 )
 			{
 				nEncoding += 10;
-				const int nEnd = sDeclaration.Find( _T('\"'), nEncoding );
+				const int32_t nEnd = sDeclaration.Find( _T('\"'), nEncoding );
 				if ( nEnd > nEncoding )
 					pEncoding->Append( sDeclaration.Mid( nEncoding, nEnd - nEncoding ) );
 			}
@@ -714,7 +714,7 @@ void CXMLElement::Serialize(CArchive& ar)
 	}
 	else
 	{
-		for ( int nCount = (int)ar.ReadCount() ; nCount > 0 ; nCount-- )
+		for ( int32_t nCount = (int32_t)ar.ReadCount() ; nCount > 0 ; nCount-- )
 		{
 			CXMLAttribute* pAttribute = new CXMLAttribute( this );
 			pAttribute->Serialize( ar );
@@ -737,7 +737,7 @@ void CXMLElement::Serialize(CArchive& ar)
 			m_pAttributes[ strNameLC ] = pAttribute;
 		}
 
-		for ( int nCount = (int)ar.ReadCount() ; nCount > 0 ; nCount-- )
+		for ( int32_t nCount = (int32_t)ar.ReadCount() ; nCount > 0 ; nCount-- )
 		{
 			CXMLElement* pElement = new CXMLElement( this );
 			pElement->Serialize( ar );
@@ -791,7 +791,7 @@ CXMLAttribute* CXMLElement::AddAttribute(LPCTSTR pszName, LPCTSTR pszValue)
 	return pAttribute;
 }
 
-CXMLAttribute* CXMLElement::AddAttribute(LPCTSTR pszName, __int64 nValue)
+CXMLAttribute* CXMLElement::AddAttribute(LPCTSTR pszName, int64_t nValue)
 {
 	CString strValue;
 	strValue.Format( _T("%I64d"), nValue );

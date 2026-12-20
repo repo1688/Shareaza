@@ -4,7 +4,7 @@
 
 static bool Decode(UINT nCodePage, LPCSTR szFrom, CString& strTo)
 {
-	int nLength = MultiByteToWideChar( nCodePage, MB_ERR_INVALID_CHARS,
+	int32_t nLength = MultiByteToWideChar( nCodePage, MB_ERR_INVALID_CHARS,
 		szFrom, -1, NULL, 0 );
 	if ( nLength > 0 )
 	{
@@ -177,7 +177,7 @@ CBENode* CBENode::GetNode(LPCSTR pszKey) const
 	return NULL;
 }
 
-CBENode* CBENode::GetNode(const LPBYTE pKey, int nKey) const
+CBENode* CBENode::GetNode(const LPBYTE pKey, int32_t nKey) const
 {
 	if ( m_nType != beDict ) return NULL;
 
@@ -224,7 +224,7 @@ CString CBENode::GetStringFromSubNode(LPCSTR pszKey, UINT nEncoding) const
 
 // CBENode Extract a string from a list/dictionary
 
-CString CBENode::GetStringFromSubNode(int nItem, UINT nEncoding) const
+CString CBENode::GetStringFromSubNode(int32_t nItem, UINT nEncoding) const
 {
 	CString strValue;
 
@@ -475,7 +475,7 @@ void CBENode::Decode(LPCBYTE& pInput, DWORD& nInput, DWORD nSize)
 			if ( *pInput == 'e' )
 				break;
 
-			int nLen = DecodeLen( pInput, nInput );
+			int32_t nLen = DecodeLen( pInput, nInput );
 			LPCBYTE pKey = pInput;
 			INC( nLen );
 			Add( pKey, nLen )->Decode( pInput, nInput, nSize );
@@ -501,7 +501,7 @@ void CBENode::Decode(LPCBYTE& pInput, DWORD& nInput, DWORD nSize)
 	m_nSize = nSize - nInput - m_nPosition;
 }
 
-int CBENode::DecodeLen(LPCBYTE& pInput, DWORD& nInput)
+int32_t CBENode::DecodeLen(LPCBYTE& pInput, DWORD& nInput)
 {
 	DWORD nSeek = 1;
 	for ( ; nSeek < 32 ; nSeek++ )
@@ -514,7 +514,7 @@ int CBENode::DecodeLen(LPCBYTE& pInput, DWORD& nInput)
 
 	if ( nSeek >= 32 )
 		RazaThrowUserException();
-	__int64 nLen;
+	int64_t nLen;
 	if ( ! atoin( (LPCSTR)pInput, nSeek, nLen ) || nLen < 0 )
 		RazaThrowUserException();
 	INC( nSeek + 1 );
@@ -522,7 +522,7 @@ int CBENode::DecodeLen(LPCBYTE& pInput, DWORD& nInput)
 	if ( nInput < (DWORD)nLen )
 		RazaThrowUserException();
 
-	return (int)nLen;
+	return (int32_t)nLen;
 }
 
 CString CBENode::GetString() const

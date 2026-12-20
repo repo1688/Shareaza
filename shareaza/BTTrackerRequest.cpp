@@ -258,7 +258,7 @@ CBTTrackerRequest::CBTTrackerRequest(CDownload* pDownload, BTTrackerEvent nEvent
 	if ( Settings.BitTorrent.PeerID.GetLength() >= 6 )
 	{
 		// uTorrent 1.6.1.0
-		for ( int i = 0; i < 6; ++i )
+		for ( int32_t i = 0; i < 6; ++i )
 			m_pPeerID[ i + 1 ] = (BYTE)Settings.BitTorrent.PeerID.GetAt( i );
 	}
 
@@ -339,7 +339,7 @@ CBTTrackerRequest::CBTTrackerRequest(CDownload* pDownload, BTTrackerEvent nEvent
 		// UDP Tracker Protocol for BitTorrent (http://bittorrent.org/beps/bep_0015.html)
 
 		m_sURL = m_sAddress.Mid( 4 ).Trim( _T("/") ); // Skip 'udp://'
-		int nSlash = m_sURL.Find( _T('/') );
+		int32_t nSlash = m_sURL.Find( _T('/') );
 		if ( nSlash != -1 )
 		{
 			m_sURL = m_sURL.Left( nSlash );
@@ -381,9 +381,9 @@ CString CBTTrackerRequest::Escape(const Hashes::BtHash& oBTH)
 	CString str;
     LPTSTR psz = str.GetBuffer( Hashes::BtHash::byteCount * 3 + 1 );
 
-	for ( int nByte = 0 ; nByte < Hashes::BtHash::byteCount ; nByte++ )
+	for ( int32_t nByte = 0 ; nByte < Hashes::BtHash::byteCount ; nByte++ )
 	{
-		int nValue = oBTH[ nByte ];
+		int32_t nValue = oBTH[ nByte ];
 
 		if (	( nValue >= '0' && nValue <= '9' ) ||
 				( nValue >= 'a' && nValue <= 'z' ) ||
@@ -412,9 +412,9 @@ CString CBTTrackerRequest::Escape(const Hashes::BtGuid& oGUID)
 	CString str;
     LPTSTR psz = str.GetBuffer( Hashes::BtGuid::byteCount * 3 + 1 );
 
-	for ( int nByte = 0 ; nByte < Hashes::BtGuid::byteCount ; nByte++ )
+	for ( int32_t nByte = 0 ; nByte < Hashes::BtGuid::byteCount ; nByte++ )
 	{
-		int nValue = oGUID[ nByte ];
+		int32_t nValue = oGUID[ nByte ];
 
 		if (	( nValue >= '0' && nValue <= '9' ) ||
 				( nValue >= 'a' && nValue <= 'z' ) ||
@@ -624,7 +624,7 @@ void CBTTrackerRequest::Process(const CBENode* pRoot)
 
 		if ( pPeers && pPeers->IsType( CBENode::beList ) )
 		{
-			for ( int nPeer = 0 ; nPeer < pPeers->GetCount() ; nPeer++ )
+			for ( int32_t nPeer = 0 ; nPeer < pPeers->GetCount() ; nPeer++ )
 			{
 				const CBENode* pPeer = pPeers->GetNode( nPeer );
 				if ( ! pPeer || ! pPeer->IsType( CBENode::beDict ) )
@@ -641,7 +641,7 @@ void CBTTrackerRequest::Process(const CBENode* pRoot)
 					continue;
 
 				if ( ! IPv6FromString( pIP->GetString(), &saPeerIPv6 ) &&
-					 ! Network.Resolve( pIP->GetString(), (int)pPort->GetInt(), &saPeer ) )
+					 ! Network.Resolve( pIP->GetString(), (int32_t)pPort->GetInt(), &saPeer ) )
 					continue;
 
 				if ( pID && pID->IsType( CBENode::beString ) && pID->m_nValue == Hashes::BtGuid::byteCount )
@@ -662,7 +662,7 @@ void CBTTrackerRequest::Process(const CBENode* pRoot)
 			{
 				const BYTE* pPointer = (const BYTE*)pPeers->m_pValue;
 
-				for ( int nPeer = (int)pPeers->m_nValue / 6 ; nPeer > 0 ; nPeer --, pPointer += 6 )
+				for ( int32_t nPeer = (int32_t)pPeers->m_nValue / 6 ; nPeer > 0 ; nPeer --, pPointer += 6 )
 				{
 					saPeer.sin_addr = *(const IN_ADDR*)pPointer;
 					saPeer.sin_port = *(const WORD*)( pPointer + 4 );
@@ -677,7 +677,7 @@ void CBTTrackerRequest::Process(const CBENode* pRoot)
 			{
 				const BYTE* pPointer = (const BYTE*)pPeers->m_pValue;
 
-				for ( int nPeer = (int)pPeers->m_nValue / 18 ; nPeer > 0 ; nPeer --, pPointer += 18 )
+				for ( int32_t nPeer = (int32_t)pPeers->m_nValue / 18 ; nPeer > 0 ; nPeer --, pPointer += 18 )
 				{
 					saPeerIPv6.sin6_addr = *(const IN6_ADDR*)pPointer;
 					saPeerIPv6.sin6_port = *(const WORD*)( pPointer + 16 );

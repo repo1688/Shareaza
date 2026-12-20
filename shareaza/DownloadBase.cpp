@@ -37,7 +37,7 @@ void CDownloadBase::SetModified()
 //////////////////////////////////////////////////////////////////////
 // CDownloadBase serialize
 
-void CDownloadBase::Serialize(CArchive& ar, int nVersion)
+void CDownloadBase::Serialize(CArchive& ar, int32_t nVersion)
 {
 	if ( ar.IsStoring() )
 	{

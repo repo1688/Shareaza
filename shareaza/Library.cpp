@@ -113,7 +113,7 @@ bool CLibrary::OnQueryHits(const CQueryHit* pHits)
 //////////////////////////////////////////////////////////////////////
 // CLibrary search
 
-CFileList* CLibrary::Search(const CQuerySearch* pSearch, int nMaximum, bool bLocal, bool bAvailableOnly)
+CFileList* CLibrary::Search(const CQuerySearch* pSearch, int32_t nMaximum, bool bLocal, bool bAvailableOnly)
 {
 	ASSUME_LOCK( m_pSection );
 
@@ -211,7 +211,7 @@ BOOL CLibrary::Load()
 	CRazaSingleLock pLock( &m_pSection, TRUE );
 
 #ifdef _DEBUG
-	__int64 nStart = GetMicroCount();
+	int64_t nStart = GetMicroCount();
 #endif
 
 	FILETIME pFileTime1 = { 0, 0 }, pFileTime2 = { 0, 0 };
@@ -279,7 +279,7 @@ BOOL CLibrary::Load()
 	LibraryBuilder.BoostPriority( Settings.Library.HighPriorityHash );
 
 #ifdef _DEBUG
-	__int64 nEnd = GetMicroCount();
+	int64_t nEnd = GetMicroCount();
 	theApp.Message( MSG_DEBUG, _T("Library load time : %I64i ms. Files: %d, Keywords: %d, Names: %d, Paths: %d\n"),
 		( nEnd - nStart ) / 1000,
 		LibraryMaps.GetFileCount(),
@@ -373,7 +373,7 @@ BOOL CLibrary::Save()
 
 void CLibrary::Serialize(CArchive& ar)
 {
-	int nVersion = LIBRARY_SER_VERSION;
+	int32_t nVersion = LIBRARY_SER_VERSION;
 
 	if ( ar.IsStoring() )
 	{

@@ -9,7 +9,7 @@ inline void SerializeOut(CArchive& ar, const Ranges::Range< uint64 >& out)
 	ar << out.begin() << out.size();
 }
 
-inline Ranges::Range< uint64 > SerializeIn(CArchive& ar, int version)
+inline Ranges::Range< uint64 > SerializeIn(CArchive& ar, int32_t version)
 {
 	try
 	{
@@ -55,7 +55,7 @@ inline void SerializeOut1(CArchive& ar,
 }
 
 inline void SerializeIn1(CArchive& ar,
-	Ranges::List< Ranges::Range< uint64 >, ListTraits >& in, int version)
+	Ranges::List< Ranges::Range< uint64 >, ListTraits >& in, int32_t version)
 {
 	if ( version >= 29 )
 	{
@@ -129,7 +129,7 @@ inline void SerializeOut2(CArchive& ar,
 }
 
 inline void SerializeIn2(CArchive& ar,
-	Ranges::List< Ranges::Range< uint64 >, ListTraits >& in, int version)
+	Ranges::List< Ranges::Range< uint64 >, ListTraits >& in, int32_t version)
 {
 	try
 	{

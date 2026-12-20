@@ -121,15 +121,15 @@ public:
 	BOOL		(WINAPI *m_pfnIsThemeActive)(VOID);
 	HANDLE		(WINAPI *m_pfnOpenThemeData)(HWND, LPCWSTR);
 	HRESULT		(WINAPI *m_pfnCloseThemeData)(HANDLE);
-	HRESULT		(WINAPI *m_pfnDrawThemeBackground)(HANDLE, HDC, int, int, const RECT*, const RECT*);
-	HRESULT		(WINAPI *m_pfnGetThemeSysFont)(HTHEME, int, __out LOGFONTW* );
+	HRESULT		(WINAPI *m_pfnDrawThemeBackground)(HANDLE, HDC, int32_t, int32_t, const RECT*, const RECT*);
+	HRESULT		(WINAPI *m_pfnGetThemeSysFont)(HTHEME, int32_t, __out LOGFONTW* );
 
 	// Shell functions
 	HINSTANCE			m_hShlWapi;
 	BOOL		(WINAPI *m_pfnAssocIsDangerous)(LPCWSTR);
 
 	HINSTANCE			m_hShell32;
-	HRESULT		(WINAPI *m_pfnSHGetFolderPathW)(__reserved HWND hwnd, __in int csidl, __in_opt HANDLE hToken, __in DWORD dwFlags, __out_ecount(MAX_PATH) LPWSTR pszPath);
+	HRESULT		(WINAPI *m_pfnSHGetFolderPathW)(__reserved HWND hwnd, __in int32_t csidl, __in_opt HANDLE hToken, __in DWORD dwFlags, __out_ecount(MAX_PATH) LPWSTR pszPath);
 	HRESULT		(WINAPI *m_pfnSetCurrentProcessExplicitAppUserModelID)(__in PCWSTR pszAppID);
 
 	HINSTANCE			m_hUser32;
@@ -153,7 +153,7 @@ public:
 	// Log to file and to system window
 	void				PrintMessage(WORD nType, const CString& strLog);
 
-	void				SplashStep(LPCTSTR pszMessage = NULL, int nMax = 0, bool bClosing = false);
+	void				SplashStep(LPCTSTR pszMessage = NULL, int32_t nMax = 0, bool bClosing = false);
 	void				SplashAbort();
 
 	// MFC 移除 phase 0：OpenDocumentFile 是 CWinApp 文档/视图入口，已随 ProcessShellCommand 移除
@@ -200,8 +200,8 @@ public:
 	// MFC 移除 phase 0：InitInstance/ExitInstance/Run 原是 CWinApp 虚函数 override，
 	// 现在改为 public 普通成员——自由函数入口 _tWinMain 直接调用。
 	BOOL				InitInstance();
-	int					ExitInstance();
-	int					Run();
+	int32_t					ExitInstance();
+	int32_t					Run();
 
 protected:
 	void				WinHelp(DWORD_PTR dwData, UINT nCmd = HELP_CONTEXT);
@@ -249,7 +249,7 @@ BOOL	TimeFromString(LPCTSTR psz, FILETIME* pTime);
 CString	TimeToString(FILETIME* pTime);
 
 // Load 16x16, 32x32, 48x48 icons from .ico, .exe, .dll files
-BOOL LoadIcon(LPCTSTR szFilename, HICON* phSmallIcon, HICON* phLargeIcon, HICON* phHugeIcon, int nIcon = 0);
+BOOL LoadIcon(LPCTSTR szFilename, HICON* phSmallIcon, HICON* phLargeIcon, HICON* phHugeIcon, int32_t nIcon = 0);
 // Load 16x16 icon from module pointed by its CLSID
 HICON LoadCLSIDIcon(LPCTSTR szCLSID);
 // Create mirrored icon. Returns:
@@ -283,7 +283,7 @@ CString LoadHTML(HINSTANCE hInstance, UINT nResourceID);
 CString LoadRichHTML(UINT nResourceID, CString& strResponse, CShareazaFile* pFile = NULL);
 
 // Save icon in .ico-format to buffer
-BOOL SaveIcon(HICON hIcon, CBuffer& oBuffer, int colors = -1);
+BOOL SaveIcon(HICON hIcon, CBuffer& oBuffer, int32_t colors = -1);
 
 // Loads well-known resource for HTTP-uploading
 bool ResourceRequest(const CString& strPath, CBuffer& pResponse, CString& sHeader);
@@ -338,16 +338,16 @@ inline T GetRandomNum(const T& min, const T& max)
 }
 
 template <>
-__int8 GetRandomNum<__int8>(const __int8& min, const __int8& max);
+int8_t GetRandomNum<int8_t>(const int8_t& min, const int8_t& max);
 
 template <>
-__int16 GetRandomNum<__int16>(const __int16& min, const __int16& max);
+int16_t GetRandomNum<int16_t>(const int16_t& min, const int16_t& max);
 
 template <>
-__int32 GetRandomNum<__int32>(const __int32& min, const __int32& max);
+int32_t GetRandomNum<int32_t>(const int32_t& min, const int32_t& max);
 
 template <>
-__int64 GetRandomNum<__int64>(const __int64& min, const __int64& max);
+int64_t GetRandomNum<int64_t>(const int64_t& min, const int64_t& max);
 
 #define WM_WINSOCK			(WM_APP+101)	// Winsock messages proxy to Network object ( used by WSAAsyncGetHostByName() function )
 #define WM_TRAY				(WM_APP+104)	// Tray icon notification ( WPARAM: unused, LPARAM: uMouseMessage )

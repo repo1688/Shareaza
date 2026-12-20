@@ -241,7 +241,7 @@ bool CShareazaFile::SplitStringToURLs(LPCTSTR pszURLs, CMapStringToFILETIME& oUr
 
 	// Temporary replace quoted commas
 	bool bQuote = false;
-	for ( int nScan = 0 ; nScan < strURLs.GetLength() ; nScan++ )
+	for ( int32_t nScan = 0 ; nScan < strURLs.GetLength() ; nScan++ )
 	{
 		if ( strURLs[ nScan ] == '\"' )
 		{
@@ -254,7 +254,7 @@ bool CShareazaFile::SplitStringToURLs(LPCTSTR pszURLs, CMapStringToFILETIME& oUr
 		}
 	}
 
-	int nStart = 0;
+	int32_t nStart = 0;
 	for (;;)
 	{
 		CString strURL = strURLs.Tokenize( _T(","), nStart );
@@ -265,7 +265,7 @@ bool CShareazaFile::SplitStringToURLs(LPCTSTR pszURLs, CMapStringToFILETIME& oUr
 
 		// Get time
 		FILETIME tSeen = { 0, 0 };
-		int nPos = strURL.ReverseFind( ' ' );
+		int32_t nPos = strURL.ReverseFind( ' ' );
 		if ( nPos > 8 && TimeFromString( strURL.Mid( nPos + 1 ).TrimLeft(), &tSeen ) )
 		{
 			strURL = strURL.Left( nPos ).TrimRight();
@@ -276,7 +276,7 @@ bool CShareazaFile::SplitStringToURLs(LPCTSTR pszURLs, CMapStringToFILETIME& oUr
 		if ( nPos > 6 && strURL.GetLength() > nPos + 1 &&
 			strURL.GetAt( nPos + 1 ) != '/' )
 		{
-			int nPort;
+			int32_t nPort;
 			if ( _stscanf( strURL.Mid( nPos + 1 ), _T("%i"), &nPort ) != 1 )
 				nPort = 0;
 			DWORD nAddress = inet_addr( CT2CA( strURL.Left( nPos ) ) );

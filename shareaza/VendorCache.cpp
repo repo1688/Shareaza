@@ -35,7 +35,7 @@ CVendorPtr CVendorCache::LookupByName(LPCTSTR pszName) const
 		return NULL;
 
 	CString sName( pszName );
-	int n = sName.FindOneOf( _T("/ \t\r\n\\") );
+	int32_t n = sName.FindOneOf( _T("/ \t\r\n\\") );
 	if ( n > 0 )
 		sName = sName.Left( n );
 

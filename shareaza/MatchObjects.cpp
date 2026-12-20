@@ -31,9 +31,9 @@ CMatchList::CMatchList()
 	m_pResultFilters = new CResultFilters;
 	m_pResultFilters->Load();
 
-	int nDefaultFilter = m_pResultFilters->m_nDefault;
+	int32_t nDefaultFilter = m_pResultFilters->m_nDefault;
 
-	if ( ( nDefaultFilter != NONE ) && ( (int)m_pResultFilters->m_nFilters >= nDefaultFilter + 1 ) )
+	if ( ( nDefaultFilter != NONE ) && ( (int32_t)m_pResultFilters->m_nFilters >= nDefaultFilter + 1 ) )
 	{
 		m_sFilter			= m_pResultFilters->m_pFilters[nDefaultFilter]->m_sFilter;
 		m_bFilterBusy		= m_pResultFilters->m_pFilters[nDefaultFilter]->m_bFilterBusy;
@@ -499,8 +499,8 @@ CMatchFile* CMatchList::FindFileAndAddHit(CQueryHit* pHit, const findType nFindF
 
 void CMatchList::InsertSorted(CMatchFile* pFile)
 {
-	int nFirst = 0;
-	for ( int nLast = m_nFiles - 1 ; nLast >= nFirst ; )
+	int32_t nFirst = 0;
+	for ( int32_t nLast = m_nFiles - 1 ; nLast >= nFirst ; )
 	{
 		DWORD nMiddle = ( nFirst + nLast ) >> 1;
 
@@ -705,14 +705,14 @@ void CMatchList::Filter()
 		}
 		else
 		{
-			int nWordLen = 3;
+			int32_t nWordLen = 3;
 			LPCTSTR pszPtr = m_sFilter;
 			BOOL bQuote = FALSE;
 			BOOL bNot = FALSE;
 
 			CListCompat< CString > pWords;
 
-			int nStart = 0, nPos = 0;
+			int32_t nStart = 0, nPos = 0;
 			for ( ; *pszPtr ; nPos++, pszPtr++ )
 			{
 				if ( *pszPtr == '\"' || ( ! bQuote && ( *pszPtr == ' ' || *pszPtr == '\t' || *pszPtr == '-' ) ) )
@@ -871,25 +871,25 @@ void CMatchList::SelectSchema(CSchemaPtr pSchema, CSchemaMemberList* pColumns)
 //////////////////////////////////////////////////////////////////////
 // CMatchList sort column selection
 
-void CMatchList::SetSortColumn(int nColumn, BOOL bDirection)
+void CMatchList::SetSortColumn(int32_t nColumn, BOOL bDirection)
 {
 	m_nSortColumn	= nColumn;
 	m_bSortDir		= bDirection ? -1 : 1;
 
 	if ( m_nSortColumn < 0 || ! m_nFiles ) return;
 
-	int nFirst		= 0;
-	int nLast		= m_nFiles - 1;
+	int32_t nFirst		= 0;
+	int32_t nLast		= m_nFiles - 1;
 	DWORD nStack	= 0;
 
-	int nStackFirst[128];
-	int nStackLast[128];
+	int32_t nStackFirst[128];
+	int32_t nStackLast[128];
 
 	for ( ; ; )
 	{
 		if ( nLast - nFirst <= 16 )
 		{
-			int nIndex;
+			int32_t nIndex;
 			CMatchFile* pPrevious = m_pFiles[ nFirst ];
 			CMatchFile* pCurrent;
 
@@ -899,7 +899,7 @@ void CMatchList::SetSortColumn(int nColumn, BOOL bDirection)
 
 				if ( pPrevious->Compare( pCurrent ) == m_bSortDir )
 				{
-					int nIndex2;
+					int32_t nIndex2;
 					m_pFiles[ nIndex ] = pPrevious;
 
 					for ( nIndex2 = nIndex - 1 ; nIndex2 > nFirst ; )
@@ -1040,7 +1040,7 @@ void CMatchList::ClearNew()
 //////////////////////////////////////////////////////////////////////
 // CMatchList serialize
 
-void CMatchList::Serialize(CArchive& ar, int nVersion /* MATCHLIST_SER_VERSION */)
+void CMatchList::Serialize(CArchive& ar, int32_t nVersion /* MATCHLIST_SER_VERSION */)
 {
 	if ( ar.IsStoring() )
 	{
@@ -1681,7 +1681,7 @@ void CMatchFile::Added(CQueryHit* pHit)
 		CSchemaMemberPtr* pMember = m_pList->m_pColumns;
 		CString strValue;
 
-		for ( int nCount = 0 ; nCount < m_nColumns ; nCount ++, pMember ++ )
+		for ( int32_t nCount = 0 ; nCount < m_nColumns ; nCount ++, pMember ++ )
 		{
 			if ( _tcsicmp( (*pMember)->m_sName, _T("SHA1") ) == 0 )
 			{
@@ -1734,7 +1734,7 @@ void CMatchFile::Added(CQueryHit* pHit)
 	}
 
 	// Get extention
-	if ( int nExt = pHit->m_sName.ReverseFind( _T('.') ) + 1 )
+	if ( int32_t nExt = pHit->m_sName.ReverseFind( _T('.') ) + 1 )
 	{
 		LPCTSTR pszExt = (LPCTSTR)pHit->m_sName + nExt;
 
@@ -1807,10 +1807,10 @@ void CMatchFile::ClearNew()
 //////////////////////////////////////////////////////////////////////
 // CMatchFile compare (for sort)
 
-int CMatchFile::Compare(CMatchFile* pFile) const
+int32_t CMatchFile::Compare(CMatchFile* pFile) const
 {
 	LPCTSTR pszA, pszB;
-	register int x, y;
+	register int32_t x, y;
 
 	switch ( m_pList->m_nSortColumn )
 	{
@@ -1925,7 +1925,7 @@ int CMatchFile::Compare(CMatchFile* pFile) const
 //////////////////////////////////////////////////////////////////////
 // CMatchFile serialize
 
-void CMatchFile::Serialize(CArchive& ar, int nVersion /* MATCHLIST_SER_VERSION */)
+void CMatchFile::Serialize(CArchive& ar, int32_t nVersion /* MATCHLIST_SER_VERSION */)
 {
 	if ( ar.IsStoring() )
 	{
@@ -1956,7 +1956,7 @@ void CMatchFile::Serialize(CArchive& ar, int nVersion /* MATCHLIST_SER_VERSION *
 			pHits.push_back( pHit );
 		}
 
-		for ( int nHit = m_nTotal - 1 ; nHit >= 0 ; nHit-- )
+		for ( int32_t nHit = m_nTotal - 1 ; nHit >= 0 ; nHit-- )
 		{
 			pHit = pHits[nHit];
 			pHit->Serialize( ar, nVersion );
@@ -2013,7 +2013,7 @@ void CMatchFile::Serialize(CArchive& ar, int nVersion /* MATCHLIST_SER_VERSION *
 
 		m_nTotal = static_cast< DWORD >( ar.ReadCount() );
 
-		for ( int nCount = m_nTotal ; nCount > 0 ; nCount-- )
+		for ( int32_t nCount = m_nTotal ; nCount > 0 ; nCount-- )
 		{
 			CQueryHit* pNext = new CQueryHit( PROTOCOL_NULL );
 			pNext->m_pNext = m_pHits;
@@ -2153,7 +2153,7 @@ DWORD CMatchFile::GetBestPartial() const
 	return ( m_pBest ? m_pBest->m_nPartial : 0 );
 }
 
-int CMatchFile::GetBestRating() const
+int32_t CMatchFile::GetBestRating() const
 {
 	return ( m_pBest ? m_pBest->m_nRating : 0 );
 }
@@ -2289,7 +2289,7 @@ void CMatchFile::GetStatusTip( CString& sStatus, COLORREF& crStatus)
 					sStatus += pExisting->m_sComments;
 					sStatus.Replace( L"\r\n", L"; " );
 
-					int nLen = sStatus.GetLength();
+					int32_t nLen = sStatus.GetLength();
 					if ( nLen > 150 )
 					{
 						// Truncate string including the last word
@@ -2392,7 +2392,7 @@ void CMatchFile::SanityCheck()
 	RefreshStatus();
 }
 
-void CMatchFile::Ban(int nBanLength)
+void CMatchFile::Ban(int32_t nBanLength)
 {
 	// Ban by hit host IPs
 	for ( CQueryHit* pHit = m_pHits ; pHit ; pHit = pHit->m_pNext )

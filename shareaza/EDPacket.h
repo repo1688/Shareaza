@@ -109,7 +109,7 @@ protected:
 	public:
 		virtual ~CEDPacketPool() { Clear(); }
 	protected:
-		virtual void NewPoolImpl(int nSize, CPacket*& pPool, int& nPitch);
+		virtual void NewPoolImpl(int32_t nSize, CPacket*& pPool, int32_t& nPitch);
 		virtual void FreePoolImpl(CPacket* pPool);
 	};
 	
@@ -172,7 +172,7 @@ private:
 	CEDPacket& operator=(const CEDPacket&);
 };
 
-inline void CEDPacket::CEDPacketPool::NewPoolImpl(int nSize, CPacket*& pPool, int& nPitch)
+inline void CEDPacket::CEDPacketPool::NewPoolImpl(int32_t nSize, CPacket*& pPool, int32_t& nPitch)
 {
 	nPitch	= sizeof(CEDPacket);
 	pPool	= new CEDPacket[ nSize ];

@@ -407,7 +407,7 @@ BOOL CDownloadTransferHTTP::SendRequest()
 	
 	if ( m_pSource->m_nPort == INTERNET_DEFAULT_HTTP_PORT )
 	{
-		int nSlash = m_pSource->m_sURL.ReverseFind( '/' );
+		int32_t nSlash = m_pSource->m_sURL.ReverseFind( '/' );
 		if ( nSlash > 0 )
 		{
 			Write( _P("Referrer: ") );
@@ -889,7 +889,7 @@ BOOL CDownloadTransferHTTP::OnHeaderLine(CString& strHeader, CString& strValue)
 		Hashes::BtHash oBTH;
 		Hashes::Md5Hash oMD5;
 		CString strURNs = strValue + ',';
-		for ( int nPos = strURNs.Find( ',' ); nPos >= 0 && ! m_pSource->m_bPartialSame; nPos = strURNs.Find( ',' ) )
+		for ( int32_t nPos = strURNs.Find( ',' ); nPos >= 0 && ! m_pSource->m_bPartialSame; nPos = strURNs.Find( ',' ) )
 		{
 			strValue = strURNs.Left( nPos ).TrimLeft();
 			strURNs = strURNs.Mid( nPos + 1 );
@@ -963,7 +963,7 @@ BOOL CDownloadTransferHTTP::OnHeaderLine(CString& strHeader, CString& strValue)
 		m_bQueueFlag = TRUE;
 		ToLower( strValue );
 		
-		int nPos = strValue.Find( _T("position=") );
+		int32_t nPos = strValue.Find( _T("position=") );
 		if ( nPos >= 0 ) _stscanf( strValue.Mid( nPos + 9 ), _T("%lu"), &m_nQueuePos );
 		
 		nPos = strValue.Find( _T("length=") );
@@ -1052,7 +1052,7 @@ BOOL CDownloadTransferHTTP::OnHeaderLine(CString& strHeader, CString& strValue)
 	{
 		if ( ! m_pDownload->HasStableName() )
 		{ 
-			const int nPos = strValue.Find( _T("filename=") );
+			const int32_t nPos = strValue.Find( _T("filename=") );
 			if ( nPos >= 0 )
 			{
 				// If exactly, it should follow RFC 2184 rules

@@ -1,4 +1,4 @@
-inline int CXMLNode::GetType() const
+inline int32_t CXMLNode::GetType() const
 {
 	return m_nNode;
 }
@@ -152,9 +152,9 @@ inline void CXMLElement::RemoveElement(CXMLElement* pElement)
 // CXMLElement attribute access
 
 // Phase 3: CMap -> std::map, POSITION hack uses heap-allocated const_iterator
-inline int CXMLElement::GetAttributeCount() const
+inline int32_t CXMLElement::GetAttributeCount() const
 {
-	return (int)m_pAttributes.size();
+	return (int32_t)m_pAttributes.size();
 }
 
 inline POSITION CXMLElement::GetAttributeIterator() const

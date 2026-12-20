@@ -18,8 +18,8 @@ public:
 	void					Invalidate();						// Force dictionary and hash table to re-build
 	const CQueryHashTable*	GetHashTable();
 	void					Clear();
-	CFileList*				Search(const CQuerySearch* pSearch, int nMaximum = 0, bool bLocal = false, bool bAvailableOnly = true);
-	void					Serialize(CArchive& ar, int nVersion);
+	CFileList*				Search(const CQuerySearch* pSearch, int32_t nMaximum = 0, bool bLocal = false, bool bAvailableOnly = true);
+	void					Serialize(CArchive& ar, int32_t nVersion);
 
 	INT_PTR					GetWordCount() const { return m_oWordMap.size(); }
 

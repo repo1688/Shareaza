@@ -72,20 +72,20 @@ private:
 typedef struct
 {
 	char cID[4];							// should equal 'MAC '
-	unsigned __int16 nVersion;				// version number * 1000 (3.81 = 3810)
-	unsigned __int16 nCompressionLevel;		// the compression level
-	unsigned __int16 nFormatFlags;			// any format flags (for future use)
-	unsigned __int16 nChannels;				// the number of channels (1 or 2)
-	unsigned __int32 nSampleRate;			// the sample rate (typically 44100)
-	unsigned __int32 nHeaderBytes;			// the bytes after the MAC header that compose the WAV header
-	unsigned __int32 nTerminatingBytes;		// the bytes after that raw data (for extended info)
-	unsigned __int32 nTotalFrames;			// the number of frames in the file
-	unsigned __int32 nFinalFrameBlocks;		// the number of samples in the final frame
+	uint16_t nVersion;				// version number * 1000 (3.81 = 3810)
+	uint16_t nCompressionLevel;		// the compression level
+	uint16_t nFormatFlags;			// any format flags (for future use)
+	uint16_t nChannels;				// the number of channels (1 or 2)
+	uint32_t nSampleRate;			// the sample rate (typically 44100)
+	uint32_t nHeaderBytes;			// the bytes after the MAC header that compose the WAV header
+	uint32_t nTerminatingBytes;		// the bytes after that raw data (for extended info)
+	uint32_t nTotalFrames;			// the number of frames in the file
+	uint32_t nFinalFrameBlocks;		// the number of samples in the final frame
 
 	// That data are optional their availability is stored in the nFormatFlags
 	// Anyway, we suppose that at least 2 __int32's are required for the plain audio :)
-	unsigned __int32 nPeakLevel;
-	unsigned __int32 nSeekElements;
+	uint32_t nPeakLevel;
+	uint32_t nSeekElements;
 } APE_HEADER;
 
 #define APE2_VERSION 3980
@@ -93,33 +93,33 @@ typedef struct
 typedef struct
 {
 	char cID[4];                             // should equal 'MAC '
-	unsigned __int16 nVersion;               // version number * 1000 (3.81 = 3810)
-	unsigned __int16 nPadding;               // padding/reserved (always empty)
-	unsigned __int32 nDescriptorBytes;       // the number of descriptor bytes (allows later expansion of this header)
-	unsigned __int32 nHeaderBytes;           // the number of header APE_HEADER bytes
-	unsigned __int32 nSeekTableBytes;        // the number of bytes of the seek table
-	unsigned __int32 nHeaderDataBytes;       // the number of header data bytes (from original file)
-	unsigned __int32 nAPEFrameDataBytes;     // the number of bytes of APE frame data
-	unsigned __int32 nAPEFrameDataBytesHigh; // the high order number of APE frame data bytes
-	unsigned __int32 nTerminatingDataBytes;  // the terminating data of the file (not including tag data)
+	uint16_t nVersion;               // version number * 1000 (3.81 = 3810)
+	uint16_t nPadding;               // padding/reserved (always empty)
+	uint32_t nDescriptorBytes;       // the number of descriptor bytes (allows later expansion of this header)
+	uint32_t nHeaderBytes;           // the number of header APE_HEADER bytes
+	uint32_t nSeekTableBytes;        // the number of bytes of the seek table
+	uint32_t nHeaderDataBytes;       // the number of header data bytes (from original file)
+	uint32_t nAPEFrameDataBytes;     // the number of bytes of APE frame data
+	uint32_t nAPEFrameDataBytesHigh; // the high order number of APE frame data bytes
+	uint32_t nTerminatingDataBytes;  // the terminating data of the file (not including tag data)
 	char cFileMD5[16];                       // the MD5 hash of the file
-	unsigned __int16 nCompressionLevel;      // the compression level
-	unsigned __int16 nFormatFlags;           // any format flags (for future use)
-	unsigned __int32 nBlocksPerFrame;        // the number of audio blocks in one frame
-	unsigned __int32 nFinalFrameBlocks;      // the number of audio blocks in the final frame
-	unsigned __int32 nTotalFrames;           // the number of frames in the file
-	unsigned __int16 nBitsPerSample;         // the bits per sample (typically 16)
-	unsigned __int16 nChannels;              // the number of channels (1 or 2)
-	unsigned __int32 nSampleRate;            // the sample rate (typically 44100)
+	uint16_t nCompressionLevel;      // the compression level
+	uint16_t nFormatFlags;           // any format flags (for future use)
+	uint32_t nBlocksPerFrame;        // the number of audio blocks in one frame
+	uint32_t nFinalFrameBlocks;      // the number of audio blocks in the final frame
+	uint32_t nTotalFrames;           // the number of frames in the file
+	uint16_t nBitsPerSample;         // the bits per sample (typically 16)
+	uint16_t nChannels;              // the number of channels (1 or 2)
+	uint32_t nSampleRate;            // the sample rate (typically 44100)
 } APE_HEADER_NEW;
 
 typedef struct
 {
 	char cID[8];			// should equal 'APETAGEX'
-	int nVersion;			// equals CURRENT_APE_TAG_VERSION
-	int nSize;				// the complete size of the tag, including this footer
-	int nFields;			// the number of fields in the tag
-	int nFlags;				// the tag flags (none currently defined)
+	int32_t nVersion;			// equals CURRENT_APE_TAG_VERSION
+	int32_t nSize;				// the complete size of the tag, including this footer
+	int32_t nFields;			// the number of fields in the tag
+	int32_t nFlags;				// the tag flags (none currently defined)
 	char cReserved[8];		// reserved for later use
 } APE_TAG_FOOTER;
 

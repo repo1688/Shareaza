@@ -148,7 +148,7 @@ CLibraryFile* CLibraryMaps::LookupFileByHash(const CShareazaFile* pFilter, BOOL 
 	return const_cast< CLibraryFile* >( pFile );
 }
 
-CFileList* CLibraryMaps::LookupFilesByHash(const CShareazaFile* pFilter, BOOL bSharedOnly, BOOL bAvailableOnly, int nMaximum) const
+CFileList* CLibraryMaps::LookupFilesByHash(const CShareazaFile* pFilter, BOOL bSharedOnly, BOOL bAvailableOnly, int32_t nMaximum) const
 {
 	CQuickLock oLock( Library.m_pSection );
 
@@ -433,7 +433,7 @@ void CLibraryMaps::Clear()
 		m_pNameMap.GetNextAssoc( p, k, v );
 		TRACE( _T( "m_pNameMap lost : %ls = 0x%08x\n" ), (LPCTSTR)k, v );
 	}
-	for ( int i = 0; i < FILE_HASH_SIZE; ++i )
+	for ( int32_t i = 0; i < FILE_HASH_SIZE; ++i )
 	{
 		assert( m_pSHA1Map[ i ] == NULL );
 		assert( m_pTigerMap[ i ] == NULL );
@@ -696,7 +696,7 @@ void CLibraryMaps::CullDeletedFiles(CLibraryFile* pMatch)
 //////////////////////////////////////////////////////////////////////
 // CLibraryMaps search
 
-CFileList* CLibraryMaps::Browse(int nMaximum) const
+CFileList* CLibraryMaps::Browse(int32_t nMaximum) const
 {
 	ASSUME_LOCK( Library.m_pSection );
 
@@ -717,7 +717,7 @@ CFileList* CLibraryMaps::Browse(int nMaximum) const
 	return pHits;
 }
 
-CFileList* CLibraryMaps::WhatsNew(const CQuerySearch* pSearch, int nMaximum) const
+CFileList* CLibraryMaps::WhatsNew(const CQuerySearch* pSearch, int32_t nMaximum) const
 {
 	ASSUME_LOCK( Library.m_pSection );
 
@@ -750,7 +750,7 @@ CFileList* CLibraryMaps::WhatsNew(const CQuerySearch* pSearch, int nMaximum) con
 //////////////////////////////////////////////////////////////////////
 // CLibraryMaps serialize
 
-void CLibraryMaps::Serialize1(CArchive& ar, int nVersion)
+void CLibraryMaps::Serialize1(CArchive& ar, int32_t nVersion)
 {
 	if ( ar.IsStoring() )
 	{
@@ -783,7 +783,7 @@ void CLibraryMaps::Serialize1(CArchive& ar, int nVersion)
 	}
 }
 
-void CLibraryMaps::Serialize2(CArchive& ar, int nVersion)
+void CLibraryMaps::Serialize2(CArchive& ar, int32_t nVersion)
 {
 	if ( nVersion < 18 ) return;
 

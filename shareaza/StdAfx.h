@@ -206,9 +206,10 @@
 #include <stdio.h>
 #include <tchar.h>
 #include <cassert>
+#include <cstdint>		// int8_t/int16_t/int32_t/int64_t 及对应无符号定宽整数类型
 
 #ifdef _DEBUG
-	inline void RazaReportAssert(LPCTSTR pszExpr, LPCTSTR pszFile, int nLine)
+	inline void RazaReportAssert(LPCTSTR pszExpr, LPCTSTR pszFile, int32_t nLine)
 	{
 		TCHAR szBuffer[2048];
 		_sntprintf_s( szBuffer, _countof(szBuffer), _TRUNCATE,
@@ -840,7 +841,7 @@ typedef enum
 // 64-bit type
 //
 
-typedef unsigned __int64 QWORD;
+typedef uint64_t QWORD;
 
 const QWORD SIZE_UNKNOWN = ~0ull;
 
@@ -849,13 +850,13 @@ const QWORD SIZE_UNKNOWN = ~0ull;
 
 inline CArchive& operator<<(CArchive& ar, const TRISTATE& n)
 {
-	int tmp = static_cast< int >( n );
+	int32_t tmp = static_cast< int32_t >( n );
 	return ar << tmp;
 }
 
 inline CArchive& operator>>(CArchive& ar, TRISTATE& n)
 {
-	int tmp;
+	int32_t tmp;
 	ar >> tmp;
 	n = static_cast< TRISTATE >( tmp );
 	return ar;
@@ -942,13 +943,13 @@ inline PROTOCOLID& operator--(PROTOCOLID& arg)
 
 inline CArchive& operator<<(CArchive& ar, const PROTOCOLID& rhs)
 {
-	int value = rhs;
+	int32_t value = rhs;
 	return ar << value;
 }
 
 inline CArchive& operator>>(CArchive& ar, PROTOCOLID& rhs)
 {
-	int value;
+	int32_t value;
 	ar >> value;
 	if ( !( value >= PROTOCOL_ANY && value < PROTOCOL_LAST ) )
 		RazaThrowUserException();
@@ -1156,7 +1157,7 @@ inline UINT ReadArchive(CArchive& ar, void* lpBuf, const UINT nMax)
 
 // The GetMicroCount function retrieves the number of microseconds that have elapsed
 // since the application was started.
-__int64 GetMicroCount();
+int64_t GetMicroCount();
 
 // Produces the best hash table size for CMap::InitHashTable use
 UINT GetBestHashTableSize(UINT nCount);

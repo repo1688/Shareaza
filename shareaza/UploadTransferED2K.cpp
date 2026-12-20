@@ -343,7 +343,7 @@ BOOL CUploadTransferED2K::OnRequestParts(CEDPacket* pPacket)
 	DWORD nOffset[2][3];
 	pPacket->Read( nOffset, sizeof(DWORD) * 2 * 3 );
 
-	for ( int nRequest = 0 ; nRequest < 3 ; nRequest++ )
+	for ( int32_t nRequest = 0 ; nRequest < 3 ; nRequest++ )
 	{
 		if ( nOffset[1][nRequest] <= m_nSize )
 		{
@@ -452,7 +452,7 @@ BOOL CUploadTransferED2K::ServeRequests()
 				pQueue->Enqueue( this, TRUE, FALSE );
 			}
 
-			int nQpos = UploadQueues.GetPosition( this, TRUE );
+			int32_t nQpos = UploadQueues.GetPosition( this, TRUE );
 			if ( nQpos != 0 )
 			{
 				if ( m_pBaseFile != NULL && m_pClient->IsOnline() )
@@ -702,7 +702,7 @@ BOOL CUploadTransferED2K::CheckFinishedRequest()
 BOOL CUploadTransferED2K::CheckRanking()
 {
 	DWORD tNow = GetTickCount();
-	int nPosition = UploadQueues.GetPosition( this, TRUE );
+	int32_t nPosition = UploadQueues.GetPosition( this, TRUE );
 
 	if ( nPosition < 0 )
 	{
@@ -800,7 +800,7 @@ BOOL CUploadTransferED2K::OnReask()
 {
 	if ( m_nState != upsQueued ) return FALSE;
 
-	int nPosition = UploadQueues.GetPosition( this, TRUE );
+	int32_t nPosition = UploadQueues.GetPosition( this, TRUE );
 	if ( nPosition < 0 ) return FALSE;
 
 	CEDPacket* pPacket = CEDPacket::New( ED2K_C2C_UDP_REASKACK, ED2K_PROTOCOL_EMULE );
@@ -843,7 +843,7 @@ BOOL CUploadTransferED2K::OnRequestParts64(CEDPacket* pPacket)
 	QWORD nOffset[2][3];
 	pPacket->Read( nOffset, sizeof(QWORD) * 2 * 3 );
 
-	for ( int nRequest = 0 ; nRequest < 3 ; nRequest++ )
+	for ( int32_t nRequest = 0 ; nRequest < 3 ; nRequest++ )
 	{
 		if ( nOffset[1][nRequest] <= m_nSize )
 		{

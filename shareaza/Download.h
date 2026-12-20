@@ -35,8 +35,8 @@ public:
 	DWORD		m_tCompleted;
 	DWORD		m_tAdded;		// The time this download was added to the client queue
 	CString		m_sTargetFolder;	// Optional override for folder of completed file(s), empty = default
-	int			m_nRunCookie;
-	int			m_nGroupCookie;
+	int32_t			m_nRunCookie;
+	int32_t			m_nGroupCookie;
 	QWORD		m_nStartFrom;
 
 private:
@@ -72,14 +72,14 @@ public:
 	CString		GetDownloadStatus() const;
 	CString		GetDateAdded() const;
 	DWORD		GetDateAddedInSeconds() const;
-	int			GetClientStatus() const;
+	int32_t			GetClientStatus() const;
 	CString		GetDownloadSources() const;
 	BOOL		Load(LPCTSTR pszPath);
 	BOOL		Save(BOOL bFlush = FALSE);
 	void		OnRun();
 	void		ForceComplete();
-	BOOL		Launch(int nIndex, CRazaSingleLock* pLock, BOOL bForceOriginal);
-	BOOL		Enqueue(int nIndex, CRazaSingleLock* pLock);
+	BOOL		Launch(int32_t nIndex, CRazaSingleLock* pLock, BOOL bForceOriginal);
+	BOOL		Enqueue(int32_t nIndex, CRazaSingleLock* pLock);
 	BOOL		OpenDownload();
 	BOOL		SeedTorrent();
 	BOOL		PrepareFile();
@@ -95,7 +95,7 @@ private:
 	void		StopTrying();
 	DWORD		GetStartTimer() const;
 	void		OnDownloaded();
-	void		SerializeOld(CArchive& ar, int nVersion /* DOWNLOAD_SER_VERSION */);
+	void		SerializeOld(CArchive& ar, int32_t nVersion /* DOWNLOAD_SER_VERSION */);
 
 	// Cancel currently running task
 	void		AbortTask();
@@ -130,7 +130,7 @@ public:
 	// File was hashed and verified in the Library
 	virtual BOOL	OnVerify(const CLibraryFile* pFile, TRISTATE bVerified);
 
-	virtual void	Serialize(CArchive& ar, int nVersion /* DOWNLOAD_SER_VERSION */);
+	virtual void	Serialize(CArchive& ar, int32_t nVersion /* DOWNLOAD_SER_VERSION */);
 
 	friend class CDownloadTransfer;		// GetVerifyLength
 	friend class CDownloadWithTorrent;	// m_bComplete

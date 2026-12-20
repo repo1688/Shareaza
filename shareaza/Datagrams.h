@@ -134,7 +134,7 @@ protected:
 	void	ManageOutput();
 	void	Remove(CDatagramOut* pDG);
 
-	BOOL	TryRead(int nIndex);
+	BOOL	TryRead(int32_t nIndex);
 	BOOL	TryReadIPv6();
 	BOOL	OnDatagram(const SOCKADDR_IN* pHost, const BYTE* pBuffer, DWORD nLength);
 	BOOL	OnDatagram(const SOCKADDR_IN6* pHost, const BYTE* pBuffer, DWORD nLength);

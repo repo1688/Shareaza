@@ -110,7 +110,7 @@ void CHttpRequest::SetNotify(HWND hWnd, UINT nMsg, WPARAM wParam)
 //////////////////////////////////////////////////////////////////////
 // CHttpRequest response attributes
 
-int CHttpRequest::GetStatusCode() const
+int32_t CHttpRequest::GetStatusCode() const
 {
 	return IsPending() ? 0 : m_nStatusCode;
 }
@@ -265,7 +265,7 @@ void CHttpRequest::OnRun()
 						{
 							CString strHeader( pszHeader );
 							pszHeader += strHeader.GetLength() + 1;
-							int nColon = strHeader.Find( ':' );
+							int32_t nColon = strHeader.Find( ':' );
 							if ( nColon > 0 )
 							{
 								CString strValue, strName = strHeader.Left( nColon );

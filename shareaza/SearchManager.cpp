@@ -97,7 +97,7 @@ void CSearchManager::OnRun()
 	if ( ! pLock.Lock( 100 ) )
 		return;
 
-	const int nPriorityFactor[ 3 ] = { 8, 4, 1 };
+	const int32_t nPriorityFactor[ 3 ] = { 8, 4, 1 };
 
 	if ( m_nPriorityCount >= nPriorityFactor[ m_nPriorityClass ] )
 	{
@@ -105,7 +105,7 @@ void CSearchManager::OnRun()
 		m_nPriorityClass = ( m_nPriorityClass + 1 ) % CManagedSearch::spMax;
 	}
 
-	for ( int nClass = 0 ; nClass <= CManagedSearch::spMax ; nClass++ )
+	for ( int32_t nClass = 0 ; nClass <= CManagedSearch::spMax ; nClass++ )
 	{
 		for ( POSITION pos = m_pList.GetHeadPosition(); pos ; )
 		{
@@ -295,7 +295,7 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Ha
 		// (technically not required, but..)
 		pSearch->OnHostAcknowledge( nFromIP ? nFromIP : CManagedSearch::Compress( nFromIPv6 ) );
 
-		for ( int nItem = 0 ; nItem < pDone.size() ; nItem++ )
+		for ( int32_t nItem = 0 ; nItem < pDone.size() ; nItem++ )
 		{
 			DWORD nAddress = pDone[nItem];
 			pSearch->OnHostAcknowledge( nAddress );

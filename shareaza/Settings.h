@@ -778,9 +778,9 @@ public:
 	bool	IsDefault(LPVOID pSetting) const;
 	void	SetDefault(LPVOID pSetting);
 
-	const CString	SmartSpeed(QWORD nVolume, int nVolumeUnits = Bytes, bool bTruncate = false) const;	// Convert speeds into formatted strings
-	const CString	SmartVolume(QWORD nVolume, int nVolumeUnits = Bytes, bool bTruncate = false) const;	// Convert sizes into formatted strings
-	QWORD	ParseVolume(const CString& strVolume, int nReturnUnits = Bytes) const;					// Convert size string into desired units
+	const CString	SmartSpeed(QWORD nVolume, int32_t nVolumeUnits = Bytes, bool bTruncate = false) const;	// Convert speeds into formatted strings
+	const CString	SmartVolume(QWORD nVolume, int32_t nVolumeUnits = Bytes, bool bTruncate = false) const;	// Convert sizes into formatted strings
+	QWORD	ParseVolume(const CString& strVolume, int32_t nReturnUnits = Bytes) const;					// Convert size string into desired units
 	DWORD	GetOutgoingBandwidth() const;																// Returns available outgoing bandwidth in KB/s
 	BOOL	CheckStartup();
 	void	SetStartup(BOOL bStartup);

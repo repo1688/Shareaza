@@ -13,9 +13,9 @@ public:
 
 // Attributes
 public:
-	int			m_nType;
+	int32_t			m_nType;
 	LPVOID		m_pValue;
-	__int64		m_nValue;
+	int64_t		m_nValue;
 	QWORD		m_nPosition;
 	QWORD		m_nSize;
 
@@ -28,33 +28,33 @@ public:
 	void		Clear();
 	CBENode*	Add(LPCBYTE pKey, size_t nKey);
 	CBENode*	GetNode(LPCSTR pszKey) const;
-	CBENode*	GetNode(const LPBYTE pKey, int nKey) const;
+	CBENode*	GetNode(const LPBYTE pKey, int32_t nKey) const;
 	CSHA		GetSHA1() const;
 	CString		GetStringFromSubNode(LPCSTR pszKey, UINT nEncoding) const;
-	CString		GetStringFromSubNode(int nItem, UINT nEncoding) const;
+	CString		GetStringFromSubNode(int32_t nItem, UINT nEncoding) const;
 	void		Encode(CBuffer* pBuffer) const;
 	void		Decode(LPCBYTE& pInput, DWORD& nInput, DWORD nSize);
 	static CBENode*	Decode(const CBuffer* pBuffer, DWORD *pnReaden = NULL);
 	static CBENode* Decode(LPCBYTE pBuffer, DWORD nLength, DWORD *pnReaden = NULL);
 
 private:
-	static int	DecodeLen(LPCBYTE& pInput, DWORD& nInput);
+	static int32_t	DecodeLen(LPCBYTE& pInput, DWORD& nInput);
 
 // Inline
 public:
-	inline bool IsType(int nType) const
+	inline bool IsType(int32_t nType) const
 	{
 		if ( this == NULL ) return false;
 		return m_nType == nType;
 	}
 
-	inline __int64 GetInt() const
+	inline int64_t GetInt() const
 	{
 		if ( m_nType != beInt ) return 0;
 		return m_nValue;
 	}
 
-	inline void SetInt(__int64 nValue)
+	inline void SetInt(int64_t nValue)
 	{
 		Clear();
 		m_nType		= beInt;
@@ -77,7 +77,7 @@ public:
 	{
 		Clear();
 		m_nType		= beString;
-		m_nValue	= (__int64)nLength;
+		m_nValue	= (int64_t)nLength;
 		m_pValue	= new BYTE[ nLength + ( bNull ? 1 : 0 ) ];
 		CopyMemory( m_pValue, pString, nLength + ( bNull ? 1 : 0 ) );
 	}
@@ -98,13 +98,13 @@ public:
 		return Add( (LPBYTE)pszKey, pszKey != NULL ? strlen( pszKey ) : 0 );
 	}
 
-	inline int GetCount() const
+	inline int32_t GetCount() const
 	{
 		if ( m_nType != beList && m_nType != beDict ) return 0;
-		return (int)m_nValue;
+		return (int32_t)m_nValue;
 	}
 
-	inline CBENode* GetNode(int nItem) const
+	inline CBENode* GetNode(int32_t nItem) const
 	{
 		if ( m_nType != beList && m_nType != beDict ) return NULL;
 		if ( m_nType == beDict ) nItem *= 2;
