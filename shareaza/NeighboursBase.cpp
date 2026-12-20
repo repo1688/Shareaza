@@ -35,6 +35,15 @@ POSITION CNeighboursBase::GetIterator() const
 {
 	ASSUME_LOCK( Network.m_pSection );
 
+	// MFC CMap::GetStartPosition() returns NULL for an empty map. Restore that
+	// contract: callers use "for ( pos = GetIterator(); pos; )" and assume a
+	// non-NULL POSITION means a valid element is available. Returning an
+	// iterator object even when m_pIndex is empty made GetNext() hand back a
+	// NULL neighbour, which OnRun() then dereferenced -> 0xC0000005 on exit
+	// when the last neighbour was removed during shutdown.
+	if ( m_pIndex.empty() )
+		return NULL;
+
 	auto pIt = new CNMap::const_iterator( m_pIndex.begin() );
 	return (POSITION)pIt;
 }
