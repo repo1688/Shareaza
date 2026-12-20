@@ -207,6 +207,8 @@ endif()
 add_executable(Shareaza WIN32
     ${SHAREAZA_SOURCES}
     Shareaza.rc
+        DL.cpp
+        DL.h
 )
 
 if(CMAKE_GENERATOR MATCHES "Visual Studio")
