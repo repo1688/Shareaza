@@ -48,9 +48,9 @@ bool CDownloadWithTransfers::HasActiveTransfers() const
 	return false;
 }
 
-DWORD CDownloadWithTransfers::GetTransferCount() const
+uint32_t CDownloadWithTransfers::GetTransferCount() const
 {
-	DWORD nCount = 0;
+	uint32_t nCount = 0;
 
 	for ( CDownloadTransfer* pTransfer = m_pTransferFirst; pTransfer; pTransfer = pTransfer->m_pDlNext )
 	{
@@ -70,9 +70,9 @@ bool CDownloadWithTransfers::ValidTransfer(const IN_ADDR* pAddress, const CDownl
 		( pTransfer->m_nProtocol != PROTOCOL_ED2K || pTransfer->m_nState != dtsQueued );
 }
 
-DWORD CDownloadWithTransfers::GetTransferCount(int32_t nState, const IN_ADDR* pAddress, DWORD nLimit) const
+uint32_t CDownloadWithTransfers::GetTransferCount(int32_t nState, const IN_ADDR* pAddress, uint32_t nLimit) const
 {
-	DWORD nCount = 0;
+	uint32_t nCount = 0;
 
 	switch ( nState )
 	{
@@ -168,7 +168,7 @@ QWORD CDownloadWithTransfers::GetAmountDownloadedFrom(const IN_ADDR* pAddress) c
 // CDownloadWithTransfers consider starting more transfers
 
 // This function checks if it's okay to try opening a new download. (Download throttle, etc)
-BOOL CDownloadWithTransfers::CanStartTransfers(DWORD tNow)
+BOOL CDownloadWithTransfers::CanStartTransfers(uint32_t tNow)
 {
 	if ( tNow == 0 ) tNow = GetTickCount();
 
@@ -192,7 +192,7 @@ BOOL CDownloadWithTransfers::CanStartTransfers(DWORD tNow)
 }
 
 // This functions starts a new download transfer if needed and allowed.
-BOOL CDownloadWithTransfers::StartTransfersIfNeeded(DWORD tNow)
+BOOL CDownloadWithTransfers::StartTransfersIfNeeded(uint32_t tNow)
 {
 	if ( tNow == 0 ) tNow = GetTickCount();
 
@@ -206,7 +206,7 @@ BOOL CDownloadWithTransfers::StartTransfersIfNeeded(DWORD tNow)
 		if ( ( GetTransferCount( dtsCountTorrentAndActive ) ) > Settings.BitTorrent.DownloadConnections ) return FALSE;
 	}
 
-	DWORD nTransfers = GetTransferCount( dtsDownloading );
+	uint32_t nTransfers = GetTransferCount( dtsDownloading );
 
 	if ( nTransfers < Settings.Downloads.MaxFileTransfers &&
 		 ( ! Settings.Downloads.StaggardStart ||
@@ -238,7 +238,7 @@ BOOL CDownloadWithTransfers::StartTransfersIfNeeded(DWORD tNow)
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTransfers start a new transfer
 
-BOOL CDownloadWithTransfers::StartNewTransfer(DWORD tNow)
+BOOL CDownloadWithTransfers::StartNewTransfer(uint32_t tNow)
 {
 	if ( tNow == 0 ) tNow = GetTickCount();
 
@@ -380,9 +380,9 @@ void CDownloadWithTransfers::CloseTransfers()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTransfers average speed
 
-DWORD CDownloadWithTransfers::GetAverageSpeed() const
+uint32_t CDownloadWithTransfers::GetAverageSpeed() const
 {
-	DWORD nSpeed = 0;
+	uint32_t nSpeed = 0;
 
 	for ( CDownloadTransfer* pTransfer = m_pTransferFirst ; pTransfer ; pTransfer = pTransfer->m_pDlNext )
 	{
@@ -395,9 +395,9 @@ DWORD CDownloadWithTransfers::GetAverageSpeed() const
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTransfers measured speed
 
-DWORD CDownloadWithTransfers::GetMeasuredSpeed() const
+uint32_t CDownloadWithTransfers::GetMeasuredSpeed() const
 {
-	DWORD nSpeed = 0;
+	uint32_t nSpeed = 0;
 
 	for ( CDownloadTransfer* pTransfer = m_pTransferFirst ; pTransfer ; pTransfer = pTransfer->m_pDlNext )
 	{

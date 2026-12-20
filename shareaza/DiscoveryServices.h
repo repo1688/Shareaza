@@ -2,6 +2,8 @@
 
 #include "HttpRequest.h"
 
+namespace tinyxml2 { class XMLElement; }
+
 
 #define DSGnutellaTCP		"gnutella1:host:"
 #define DSGnutella2TCP		"gnutella2:host:"
@@ -41,34 +43,35 @@ public:
 	CString		m_sAddress;
 	BOOL		m_bGnutella2;			// Webcache supports Gnutella 2
 	BOOL		m_bGnutella1;			// Webcache supports Gnutella
-	DWORD		m_tCreated;
-	DWORD		m_tAccessed;
-	DWORD		m_nAccesses;
-	DWORD		m_tUpdated;
-	DWORD		m_nUpdates;
-	DWORD		m_nHosts;
-	DWORD		m_nTotalHosts;
-	DWORD		m_nURLs;
-	DWORD		m_nTotalURLs;
-	DWORD		m_nFailures;
-	DWORD		m_nAccessPeriod;
-	DWORD		m_nUpdatePeriod;
+	uint32_t		m_tCreated;
+	uint32_t		m_tAccessed;
+	uint32_t		m_nAccesses;
+	uint32_t		m_tUpdated;
+	uint32_t		m_nUpdates;
+	uint32_t		m_nHosts;
+	uint32_t		m_nTotalHosts;
+	uint32_t		m_nURLs;
+	uint32_t		m_nTotalURLs;
+	uint32_t		m_nFailures;
+	uint32_t		m_nAccessPeriod;
+	uint32_t		m_nUpdatePeriod;
 	SubType		m_nSubType;
 	IN_ADDR		m_pAddress;
-	WORD		m_nPort;
+	uint16_t		m_nPort;
 	CString		m_sPong;
 
 	void		Remove(BOOL bCheck = TRUE);
 	void		OnSuccess();
 	void		OnFailure();
 	void		OnCopyGiven();			//Used in Datagrams.cpp
+	void		ToXML(tinyxml2::XMLElement* pNode) const;
+	void		FromXML(const tinyxml2::XMLElement* pNode);
 
 private:
 	void		OnAccess();
 	void		OnGivenHosts();
 	void		OnHostAdd(int32_t nCount = 1);
 	void		OnURLAdd(int32_t nCount = 1);
-	void		Serialize(CArchive& ar, int32_t nVersion);
 	BOOL		ResolveGnutella(BOOL bForced);
 
 	friend class CDiscoveryServices;	
@@ -97,11 +100,11 @@ protected:
 	Mode				m_nWebCache;
 	CDiscoveryService*	m_pSubmit;
 	PROTOCOLID			m_nLastQueryProtocol;		// Protocol that was queried most recently
-	DWORD				m_tUpdated;					// Time a webcache was last updated
+	uint32_t				m_tUpdated;					// Time a webcache was last updated
 	PROTOCOLID			m_nLastUpdateProtocol;		// Protocol that had a service update most recently
 	BOOL				m_bFirstTime;
-	DWORD				m_tExecute;					// Time the Execute() function was last run
-	DWORD				m_tQueried;					// Time a webcache/MET was last queried
+	uint32_t				m_tExecute;					// Time the Execute() function was last run
+	uint32_t				m_tQueried;					// Time a webcache/MET was last queried
 
 public:
 	POSITION			GetIterator() const;
@@ -111,25 +114,26 @@ public:
 	BOOL				Add(LPCTSTR pszAddress, CDiscoveryService::Type nType, PROTOCOLID nProtocol = PROTOCOL_NULL);
 	BOOL				CheckMinimumServices();
 //	DWORD				MetQueried() const;
-	DWORD				LastExecute() const;
+	uint32_t				LastExecute() const;
 	CDiscoveryService*	GetByAddress(LPCTSTR pszAddress) const;
-	CDiscoveryService*	GetByAddress(const IN_ADDR* pAddress, WORD nPort, CDiscoveryService::SubType nSubType );
+	CDiscoveryService*	GetByAddress(const IN_ADDR* pAddress, uint16_t nPort, CDiscoveryService::SubType nSubType );
 	BOOL				Load();
 	BOOL				Save();
+	void			ToXML(tinyxml2::XMLElement* pNode);
+	bool			FromXML(const tinyxml2::XMLElement* pNode);
 	BOOL				Update();
 	BOOL				Execute(PROTOCOLID nProtocol = PROTOCOL_NULL, USHORT nForceDiscovery = FALSE);
 	void				ExecuteBootstraps(PROTOCOLID nProtocol = PROTOCOL_NULL);
 	void				Stop();
 	void				Clear();
 	BOOL				Query(CDiscoveryService* pService, Mode nMode);
-	void				OnResolve(PROTOCOLID nProtocol, LPCTSTR szAddress, const IN_ADDR* pAddress = NULL, WORD nPort = 0);
+	void				OnResolve(PROTOCOLID nProtocol, LPCTSTR szAddress, const IN_ADDR* pAddress = NULL, uint16_t nPort = 0);
 
 protected:
 	void				Remove(CDiscoveryService* pService, BOOL bCheck = TRUE);
-	DWORD				GetCount(CDiscoveryService::Type nType = CDiscoveryService::dsNull, PROTOCOLID nProtocol = PROTOCOL_NULL) const;
+	uint32_t				GetCount(CDiscoveryService::Type nType = CDiscoveryService::dsNull, PROTOCOLID nProtocol = PROTOCOL_NULL) const;
 	BOOL				CheckWebCacheValid(LPCTSTR pszAddress);
 	int32_t					ExecuteBootstraps(int32_t nCount, BOOL bUDP = FALSE, PROTOCOLID nProtocol = PROTOCOL_NULL);
-	void				Serialize(CArchive& ar);
 	BOOL				RequestRandomService(PROTOCOLID nProtocol);	
 	CDiscoveryService*  GetRandomService(PROTOCOLID nProtocol);
 	CDiscoveryService*	GetRandomWebCache(PROTOCOLID nProtocol, BOOL bWorkingOnly, CDiscoveryService* pExclude = NULL, BOOL bForUpdate = FALSE);

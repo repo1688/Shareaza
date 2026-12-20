@@ -12,31 +12,31 @@ public:
 
 	struct HASHLIB_API Digest // 160 bit
 	{
-		uint32& operator[](size_t i) { return data[ i ]; }
-		const uint32& operator[](size_t i) const { return data[ i ]; }
-		uint32 data[ 5 ];
+		uint32_t& operator[](size_t i) { return data[ i ]; }
+		const uint32_t& operator[](size_t i) const { return data[ i ]; }
+		uint32_t data[ 5 ];
 	};
 
-	void GetHash(__in_bcount(20) uchar* pHash) const;
+	void GetHash(__in_bcount(20) uint8_t* pHash) const;
 
 #ifndef HASHLIB_USE_ASM
 	struct TransformArray
 	{
-		__forceinline TransformArray(const uint32* const buffer);
-		__forceinline uint32 operator[](uint32 index) const
+		__forceinline TransformArray(const uint32_t* const buffer);
+		__forceinline uint32_t operator[](uint32_t index) const
 		{
 			return m_buffer[ index ];
 		}
-		uint32 m_buffer[ 80 ];
+		uint32_t m_buffer[ 80 ];
 	};
 #endif
 
 	struct SHA1State
 	{
 		static const size_t	blockSize = 64;
-		uint64	m_nCount;
-		uint32	m_nState[ 5 ];
-		uchar	m_oBuffer[ blockSize ];
+		uint64_t	m_nCount;
+		uint32_t	m_nState[ 5 ];
+		uint8_t	m_oBuffer[ blockSize ];
 	};
 
 private:

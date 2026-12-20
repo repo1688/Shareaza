@@ -12,8 +12,8 @@ public:
 
 // Attributes
 protected:
-	DWORD			m_nRequests;
-	DWORD			m_tContent;
+	uint32_t			m_nRequests;
+	uint32_t			m_tContent;
 	BOOL			m_bBadResponse;
 	BOOL			m_bBusyFault;
 	BOOL			m_bRangeFault;
@@ -28,8 +28,8 @@ protected:
 	BOOL			m_bQueueFlag;
 	QWORD			m_nContentLength;
 	CString			m_sContentType;
-	DWORD			m_nRetryDelay;      // Delay for queuing
-	DWORD			m_nRetryAfter;      // Got "Retry-After: x" seconds
+	uint32_t			m_nRetryDelay;      // Delay for queuing
+	uint32_t			m_nRetryAfter;      // Got "Retry-After: x" seconds
 	BOOL			m_bRedirect;
 	CString			m_sRedirectionURL;
 	BOOL			m_bGzip;			// Got "Content-Encoding: gzip" or x-gzip
@@ -50,9 +50,9 @@ protected:
 public:
 	virtual BOOL	Initiate();
 	virtual void	AttachTo(CConnection* pConnection);
-	virtual void	Close(TRISTATE bKeepSource, DWORD nRetryAfter = 0);
+	virtual void	Close(TRISTATE bKeepSource, uint32_t nRetryAfter = 0);
 	virtual void	Boost();
-	virtual DWORD	GetAverageSpeed();
+	virtual uint32_t	GetAverageSpeed();
 	virtual BOOL	SubtractRequested(Fragments::List& ppFragments) const;
 	virtual BOOL	OnRun();
 

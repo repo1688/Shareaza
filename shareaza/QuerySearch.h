@@ -21,7 +21,7 @@ class CQuerySearch : public CShareazaFile
 public:
 	CQuerySearch(BOOL bGUID = TRUE);
 
-	typedef std::vector<DWORD>					Hash32List;
+	typedef std::vector<uint32_t>					Hash32List;
 
 // Attributes
 public:
@@ -42,11 +42,11 @@ public:
 	BOOL				m_bWantCOM;		// G2: Comments request
 	BOOL				m_bWantPFS;		// G2: Partial Files Search request
 	BOOL				m_bAndG1;
-	BYTE				m_nHops;		// G1: Received packet hops
+	uint8_t				m_nHops;		// G1: Received packet hops
 	BOOL				m_bUDP;			// G2: Packet received over UDP
 	SOCKADDR_IN			m_pEndpoint;	// G1,G2: Packet received from this host
 	SOCKADDR_IN6		m_pEndpointIPv6;// G1,G2: Packet received from this ipv6 host
-	DWORD				m_nKey;			// G2: Hub query key
+	uint32_t				m_nKey;			// G2: Hub query key
 	bool				m_bFirewall;	// G1: Firewalled host
 	bool				m_bDynamic;		// G1: Leaf Guided Dynamic Query
 	bool				m_bBinHash;		// G1: GGEP "H" allowed
@@ -91,14 +91,14 @@ private:
 	WordTable			m_oNegWords;
 
 	// Phase 3: CMap<CString, DWORD> → std::map<CString, DWORD>（CString 有 operator<）
-	typedef std::map< CString, DWORD > CSDMap;
+	typedef std::map< CString, uint32_t > CSDMap;
 	static CSDMap		m_oSearchHistory;
 
 // Packet Operations
 public:
-	CG1Packet*				ToG1Packet(DWORD nTTL = 0) const;
-	CG2Packet*				ToG2Packet(SOCKADDR* pUDP, DWORD nKey) const;
-	CEDPacket*				ToEDPacket(BOOL bUDP, DWORD nServerFlags = 0) const;
+	CG1Packet*				ToG1Packet(uint32_t nTTL = 0) const;
+	CG2Packet*				ToG2Packet(SOCKADDR* pUDP, uint32_t nKey) const;
+	CEDPacket*				ToEDPacket(BOOL bUDP, uint32_t nServerFlags = 0) const;
 	CDCPacket*				ToDCPacket() const;
 private:
 	BOOL					ReadG1Packet(CG1Packet* pPacket, const SOCKADDR_IN* pEndpoint = NULL);
@@ -114,7 +114,6 @@ public:
 	TRISTATE				MatchMetadata(LPCTSTR pszSchemaURI, const CXMLElement* pXML) const;
 	BOOL					MatchMetadataShallow(LPCTSTR pszSchemaURI, const CXMLElement* pXML, bool* bReject = NULL) const;
 	void					BuildWordList(bool bExpression = true, bool bLocal=false);
-	void					Serialize(CArchive& ar);
 	BOOL					CheckValid(bool bExpression = true);
 	void					PrepareCheck();
 

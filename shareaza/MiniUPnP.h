@@ -14,8 +14,8 @@ public:
 	virtual bool IsAsyncFindRunning();
 
 protected:
-	WORD		m_nExternalTCPPort;
-	WORD		m_nExternalUDPPort;
+	uint16_t		m_nExternalTCPPort;
+	uint16_t		m_nExternalUDPPort;
 	CStringA	m_sControlURL;
 	CStringA	m_sServiceType;
 	CStringA	m_sExternalAddress;

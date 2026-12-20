@@ -40,19 +40,6 @@ void CXMLNode::Delete()
 //////////////////////////////////////////////////////////////////////
 // CXMLNode serialize
 
-void CXMLNode::Serialize(CArchive& ar)
-{
-	if ( ar.IsStoring() )
-	{
-		ar << m_sName;
-		ar << m_sValue;
-	}
-	else
-	{
-		ar >> m_sName;
-		ar >> m_sValue;
-	}
-}
 
 //////////////////////////////////////////////////////////////////////
 // CXMLNode string helper
@@ -479,7 +466,7 @@ CXMLElement* CXMLElement::FromString(LPCTSTR pszXML, BOOL bHeader, CString* pEnc
 //////////////////////////////////////////////////////////////////////
 // CXMLElement from bytes
 
-CXMLElement* CXMLElement::FromBytes(BYTE* pByte, DWORD nByte, BOOL bHeader)
+CXMLElement* CXMLElement::FromBytes(uint8_t* pByte, uint32_t nByte, BOOL bHeader)
 {
 	CString strXML;
 
@@ -491,7 +478,7 @@ CXMLElement* CXMLElement::FromBytes(BYTE* pByte, DWORD nByte, BOOL bHeader)
 		{
 			pByte += 2;
 
-			for ( DWORD nSwap = 0 ; nSwap < nByte ; nSwap ++ )
+			for ( uint32_t nSwap = 0 ; nSwap < nByte ; nSwap ++ )
 			{
 				register CHAR nTemp = pByte[ ( nSwap << 1 ) + 0 ];
 				pByte[ ( nSwap << 1 ) + 0 ] = pByte[ ( nSwap << 1 ) + 1 ];
@@ -537,12 +524,12 @@ CXMLElement* CXMLElement::FromFile(LPCTSTR pszPath, BOOL bHeader)
 
 CXMLElement* CXMLElement::FromFile(HANDLE hFile, BOOL bHeader)
 {
-	DWORD nByte = GetFileSize( hFile, NULL );
+	uint32_t nByte = GetFileSize( hFile, NULL );
 	if ( nByte > 4096*1024 ) return FALSE;
 
-	auto_array< BYTE > pByte( new BYTE[ nByte ] );
+	auto_array< uint8_t > pByte( new uint8_t[ nByte ] );
 
-	if ( ! ReadFile( hFile, pByte.get(), nByte, &nByte, NULL ) ) return FALSE;
+	if ( ! ReadFile( hFile, pByte.get(), nByte, (LPDWORD)&nByte, NULL ) ) return FALSE;
 
 	return FromBytes( pByte.get(), nByte, bHeader );
 }
@@ -692,59 +679,6 @@ void CXMLElement::AddRecursiveWords(CString& strWords) const
 //////////////////////////////////////////////////////////////////////
 // CXMLElement serialize
 
-void CXMLElement::Serialize(CArchive& ar)
-{
-	CXMLNode::Serialize( ar );
-
-	if ( ar.IsStoring() )
-	{
-		ar.WriteCount( GetAttributeCount() );
-
-		for ( POSITION pos = GetAttributeIterator() ; pos ; )
-		{
-			GetNextAttribute( pos )->Serialize( ar );
-		}
-
-		ar.WriteCount( GetElementCount() );
-
-		for ( POSITION pos = GetElementIterator() ; pos ; )
-		{
-			GetNextElement( pos )->Serialize( ar );
-		}
-	}
-	else
-	{
-		for ( int32_t nCount = (int32_t)ar.ReadCount() ; nCount > 0 ; nCount-- )
-		{
-			CXMLAttribute* pAttribute = new CXMLAttribute( this );
-			pAttribute->Serialize( ar );
-
-			// Skip attribute if name is missing
-			if ( pAttribute->m_sName.IsEmpty() )
-			{
-				delete pAttribute;
-				continue;
-			}
-
-			CString strNameLC( pAttribute->m_sName );
-			strNameLC.MakeLower();
-
-			// Phase 3: CMap::Lookup → std::map::find
-			auto itP = m_pAttributes.find( strNameLC );
-			if ( itP != m_pAttributes.end() )
-				delete itP->second;
-
-			m_pAttributes[ strNameLC ] = pAttribute;
-		}
-
-		for ( int32_t nCount = (int32_t)ar.ReadCount() ; nCount > 0 ; nCount-- )
-		{
-			CXMLElement* pElement = new CXMLElement( this );
-			pElement->Serialize( ar );
-			m_pElements.push_back( pElement );
-		}
-	}
-}
 
 
 //////////////////////////////////////////////////////////////////////
@@ -853,7 +787,3 @@ BOOL CXMLAttribute::Equals(const CXMLAttribute* pXML) const
 //////////////////////////////////////////////////////////////////////
 // CXMLAttribute serialize
 
-void CXMLAttribute::Serialize(CArchive& ar)
-{
-	CXMLNode::Serialize( ar );
-}

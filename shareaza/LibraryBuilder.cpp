@@ -21,7 +21,7 @@ CFileHash::CFileHash(QWORD nFileSize)
 	m_pED2K.BeginFile( nFileSize );
 }
 
-void CFileHash::Add(const void* pBuffer, DWORD nBlock)
+void CFileHash::Add(const void* pBuffer, uint32_t nBlock)
 {
 	m_pSHA1.Add( pBuffer, nBlock );
 	m_pMD5.Add( pBuffer, nBlock );
@@ -72,7 +72,7 @@ CLibraryBuilder::CLibraryBuilder()
 
 bool CLibraryBuilder::Add(const CLibraryFile* pFile)
 {
-	const DWORD nIndex = pFile->m_nIndex;
+	const uint32_t nIndex = pFile->m_nIndex;
 	const CString sPath = pFile->GetPath();
 
 	if ( pFile->IsReadable() )
@@ -94,7 +94,7 @@ bool CLibraryBuilder::Add(const CLibraryFile* pFile)
 	return false;
 }
 
-void CLibraryBuilder::Remove(DWORD nIndex)
+void CLibraryBuilder::Remove(uint32_t nIndex)
 {
 	if ( nIndex )
 	{
@@ -133,7 +133,7 @@ void CLibraryBuilder::Remove(const CLibraryFile* pFile)
 
 void CLibraryBuilder::Remove(LPCTSTR szPath)
 {
-	DWORD nIndex = 0;
+	uint32_t nIndex = 0;
 
 	{
 		CRazaSingleLock oLibraryLock( &Library.m_pSection );
@@ -167,7 +167,7 @@ void CLibraryBuilder::Remove(LPCTSTR szPath)
 
 CString CLibraryBuilder::GetCurrent() const
 {
-	DWORD nIndex = 0;
+	uint32_t nIndex = 0;
 
 	// Return currently hashing file
 	{
@@ -201,7 +201,7 @@ size_t CLibraryBuilder::GetRemaining() const
 	return m_pFiles.size();
 }
 
-DWORD CLibraryBuilder::GetProgress() const
+uint32_t CLibraryBuilder::GetProgress() const
 {
 	CQuickLock oLock( m_pSection );
 	return m_nProgress;
@@ -211,7 +211,7 @@ void CLibraryBuilder::RequestPriority(LPCTSTR pszPath)
 {
 	assert( pszPath );
 
-	DWORD nIndex = 0;
+	uint32_t nIndex = 0;
 
 	{
 		CRazaSingleLock oLibraryLock( &Library.m_pSection );
@@ -241,7 +241,7 @@ void CLibraryBuilder::RequestPriority(LPCTSTR pszPath)
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilder rotate queue
 
-void CLibraryBuilder::Skip(DWORD nIndex)
+void CLibraryBuilder::Skip(uint32_t nIndex)
 {
 	assert( nIndex );
 
@@ -264,9 +264,9 @@ void CLibraryBuilder::Skip(DWORD nIndex)
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilder get best file to hash
 
-DWORD CLibraryBuilder::GetNextFileToHash()
+uint32_t CLibraryBuilder::GetNextFileToHash()
 {
-	DWORD nIndex = 0;
+	uint32_t nIndex = 0;
 	CString sPath;
 
 	FILETIME ftCurrentTime;
@@ -346,7 +346,7 @@ DWORD CLibraryBuilder::GetNextFileToHash()
 			}
 			else
 			{
-				DWORD err = GetLastError();
+				uint32_t err = GetLastError();
 				if ( err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND )
 				{
 					// Remove if error is fatal
@@ -420,7 +420,7 @@ void CLibraryBuilder::OnRun()
 			continue;
 		}
 
-		if ( DWORD nIndex = GetNextFileToHash() )
+		if ( uint32_t nIndex = GetNextFileToHash() )
 		{
 			HANDLE hFile = CreateFile( CString( _T("\\\\?\\") ) + m_sPath, GENERIC_READ,
 				FILE_SHARE_READ | FILE_SHARE_DELETE, NULL,
@@ -465,7 +465,7 @@ void CLibraryBuilder::OnRun()
 			}
 			else
 			{
-				DWORD err = GetLastError();
+				uint32_t err = GetLastError();
 				if ( err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND )
 					// Fatal error
 					Remove( nIndex );
@@ -498,8 +498,8 @@ void CLibraryBuilder::OnRun()
 
 bool CLibraryBuilder::HashFile(LPCTSTR szPath, HANDLE hFile)
 {
-	DWORD nSizeHigh	= 0;
-	DWORD nSizeLow	= GetFileSize( hFile, &nSizeHigh );
+	uint32_t nSizeHigh	= 0;
+	uint32_t nSizeLow	= GetFileSize( hFile, (LPDWORD)&nSizeHigh );
 	QWORD nFileSize	= (QWORD)nSizeLow | ( (QWORD)nSizeHigh << 32 );
 	QWORD nFileBase	= 0;
 
@@ -508,8 +508,8 @@ bool CLibraryBuilder::HashFile(LPCTSTR szPath, HANDLE hFile)
 	if ( Settings.Library.VirtualFiles )
 		bVirtual = DetectVirtualFile( szPath, hFile, nFileBase, nFileSize );
 
-	nSizeLow	= (DWORD)( nFileBase & 0xFFFFFFFF );
-	nSizeHigh	= (DWORD)( nFileBase >> 32 );
+	nSizeLow	= (uint32_t)( nFileBase & 0xFFFFFFFF );
+	nSizeHigh	= (uint32_t)( nFileBase >> 32 );
 	SetFilePointer( hFile, nSizeLow, (PLONG)&nSizeHigh, FILE_BEGIN );
 
 	auto_ptr< CFileHash > pFileHash( new CFileHash( nFileSize ) );
@@ -533,24 +533,24 @@ bool CLibraryBuilder::HashFile(LPCTSTR szPath, HANDLE hFile)
 	if ( theApp.m_bIsVistaOrNewer && ! m_bPriority )
 		::SetThreadPriority( GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN );
 
-	DWORD nBlock;
+	uint32_t nBlock;
 	QWORD nLength = nFileSize;
 	while ( nLength )
 	{
-		nBlock	= (DWORD)min( nLength, (QWORD)MAX_HASH_BUFFER_SIZE );
+		nBlock	= (uint32_t)min( nLength, (QWORD)MAX_HASH_BUFFER_SIZE );
 
 		{
 			// Calculate % done (nResult = 0 -> 100)
 			CQuickLock pLock( m_pSection );
 			QWORD nResult = ( ( nFileSize - nLength ) * 100ull ) / nFileSize;
-			m_nProgress = static_cast< DWORD >( nResult );
+			m_nProgress = static_cast< uint32_t >( nResult );
 		}
 
 		if ( ! IsThreadEnabled() || IsSkipped() )
 			break;
 
 		// Exit loop on read error
-		if( !::ReadFile( hFile, pBuffer, nBlock, &nBlock, NULL ) )
+		if( !::ReadFile( hFile, pBuffer, nBlock, (LPDWORD)&nBlock, NULL ) )
 			break;
 
 		QueryPerformanceCounter( &count1 );
@@ -568,7 +568,7 @@ bool CLibraryBuilder::HashFile(LPCTSTR szPath, HANDLE hFile)
 				Settings.Library.LowPriorityHashing );				// B/s
 			if ( nMaxSpeed && nSpeed > nMaxSpeed )
 			{
-				DWORD nDelay = (DWORD) ( ( ( ( nSpeed * m_nElapsed ) / nMaxSpeed ) -
+				uint32_t nDelay = (uint32_t) ( ( ( ( nSpeed * m_nElapsed ) / nMaxSpeed ) -
 					m_nElapsed ) / 1000ull );	// ms
 				if ( nDelay > 1000 )
 					nDelay = 1000;	// 1 s
@@ -670,7 +670,7 @@ bool CLibraryBuilder::HashFile(LPCTSTR szPath, HANDLE hFile)
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilder metadata submission (threaded)
 
-int32_t CLibraryBuilder::SubmitMetadata(DWORD nIndex, LPCTSTR pszSchemaURI, CXMLElement* pXMLElement)
+int32_t CLibraryBuilder::SubmitMetadata(uint32_t nIndex, LPCTSTR pszSchemaURI, CXMLElement* pXMLElement)
 {
 	if ( ! pXMLElement )
 		return 0;
@@ -715,7 +715,7 @@ int32_t CLibraryBuilder::SubmitMetadata(DWORD nIndex, LPCTSTR pszSchemaURI, CXML
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilder bogus/corrupted state submission (threaded)
 
-bool CLibraryBuilder::SubmitCorrupted(DWORD nIndex)
+bool CLibraryBuilder::SubmitCorrupted(uint32_t nIndex)
 {
 	CQuickLock oLibraryLock( Library.m_pSection );
 	if ( CLibraryFile* pFile = Library.LookupFile( nIndex ) )
@@ -747,7 +747,7 @@ bool CLibraryBuilder::DetectVirtualFile(LPCTSTR szPath, HANDLE hFile, QWORD& nOf
 
 bool CLibraryBuilder::RefreshMetadata(const CString& sPath)
 {
-	DWORD nIndex;
+	uint32_t nIndex;
 
 	{
 		CQuickLock oLibraryLock( Library.m_pSection );

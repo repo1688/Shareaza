@@ -14,10 +14,10 @@ protected:
 // Attributes
 public:
 	TRISTATE		m_bVerify;			// Verify status (TRI_TRUE - verified, TRI_FALSE - failed, TRI_UNKNOWN - not yet)
-	DWORD			m_tReceived;
+	uint32_t			m_tReceived;
 private:
 	auto_ptr< CFragmentedFile >	m_pFile;// File(s)
-	DWORD			m_nFileError;		// Last file/disk error
+	uint32_t			m_nFileError;		// Last file/disk error
 	CString			m_sFileError;		// More info about error
 
 // Operations
@@ -25,7 +25,7 @@ public:
 	virtual float		GetProgress() const;
 	QWORD				GetVolumeComplete() const;
 	QWORD				GetVolumeRemaining() const;
-	DWORD				GetTimeRemaining() const;
+	uint32_t				GetTimeRemaining() const;
 	CString				GetDisplayName() const;
 	BOOL				IsValid() const;
 	BOOL				IsFileOpen() const;
@@ -46,20 +46,20 @@ public:
 	Fragments::List		GetEmptyFragmentList() const;
 	CFragmentedFile*	GetFile();
 	BOOL				FindByPath(const CString& sPath) const;
-	DWORD				GetFileCount() const;
-	QWORD				GetOffset(DWORD nIndex) const;
-	QWORD				GetLength(DWORD nIndex) const;
-	CString				GetPath(DWORD nIndex) const;
-	CString				GetName(DWORD nIndex) const;
-	QWORD				GetCompleted(DWORD nIndex) const;
+	uint32_t				GetFileCount() const;
+	QWORD				GetOffset(uint32_t nIndex) const;
+	QWORD				GetLength(uint32_t nIndex) const;
+	CString				GetPath(uint32_t nIndex) const;
+	CString				GetName(uint32_t nIndex) const;
+	QWORD				GetCompleted(uint32_t nIndex) const;
 	int32_t					SelectFile(CRazaSingleLock* pLock) const;
-	DWORD				GetFileError() const;
+	uint32_t				GetFileError() const;
 	const CString&		GetFileErrorString() const;
-	void				SetFileError(DWORD nFileError, LPCTSTR szFileError);
+	void				SetFileError(uint32_t nFileError, LPCTSTR szFileError);
 	void				ClearFileError();
 	// Set download new (and safe) name
 	virtual bool		Rename(const CString& strName);
-	DWORD				MoveFile(LPCTSTR pszDestination, LPPROGRESS_ROUTINE lpProgressRoutine = NULL, CDownloadTask* pTask = NULL);
+	uint32_t				MoveFile(LPCTSTR pszDestination, LPPROGRESS_ROUTINE lpProgressRoutine = NULL, CDownloadTask* pTask = NULL);
 
 protected:
 	// Open files of this download
@@ -77,7 +77,6 @@ protected:
 	BOOL				FlushFile();
 	BOOL				ReadFile(QWORD nOffset, LPVOID pData, QWORD nLength, QWORD* pnRead = NULL);
 	BOOL				WriteFile(QWORD nOffset, LPCVOID pData, QWORD nLength, QWORD* pnWritten = NULL);
-	void				SerializeFile(CArchive& ar, int32_t nVersion);
 	// File was hashed and verified in the Library
 	virtual BOOL		OnVerify(const CLibraryFile* pFile, TRISTATE bVerified);
 
@@ -85,5 +84,7 @@ protected:
 //	BOOL				AppendMetadata();
 //	BOOL				AppendMetadataID3v1(HANDLE hFile, CXMLElement* pXML);
 
-	virtual void	Serialize(CArchive& ar, int32_t nVersion);
+public:
+	void			ToXML(tinyxml2::XMLElement* pNode);
+	bool			FromXML(const tinyxml2::XMLElement* pNode);
 };

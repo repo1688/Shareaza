@@ -8,10 +8,10 @@
 typedef struct
 {
 	CHAR	szTag[3];
-	BYTE	nFlags;
-	WORD	nSequence;
-	BYTE	nPart;
-	BYTE	nCount;
+	uint8_t	nFlags;
+	uint16_t	nSequence;
+	uint8_t	nPart;
+	uint8_t	nCount;
 } SGP_HEADER;
 
 #pragma pack(pop)
@@ -23,14 +23,14 @@ typedef struct
 
 typedef struct
 {
-	DWORD		nTotal;
-	DWORD		tLast;
-	DWORD		nMeasure;
-	DWORD		pHistory[24];
-	DWORD		pTimes[24];
-	DWORD		nPosition;
-	DWORD		tLastAdd;
-	DWORD		tLastSlot;
+	uint32_t		nTotal;
+	uint32_t		tLast;
+	uint32_t		nMeasure;
+	uint32_t		pHistory[24];
+	uint32_t		pTimes[24];
+	uint32_t		nPosition;
+	uint32_t		tLastAdd;
+	uint32_t		tLastSlot;
 } UDPBandwidthMeter;
 
 class CBuffer;
@@ -45,13 +45,13 @@ public:
 	CDatagrams();
 	~CDatagrams();
 
-	DWORD				m_nInBandwidth;
-	DWORD				m_nInFrags;
-	DWORD				m_nInPackets;
+	uint32_t				m_nInBandwidth;
+	uint32_t				m_nInFrags;
+	uint32_t				m_nInPackets;
 
-	DWORD				m_nOutBandwidth;
-	DWORD				m_nOutFrags;
-	DWORD				m_nOutPackets;
+	uint32_t				m_nOutBandwidth;
+	uint32_t				m_nOutFrags;
+	uint32_t				m_nOutPackets;
 
 	BOOL	Listen();
 	BOOL	ListenIPv6();
@@ -82,8 +82,8 @@ public:
 		m_bStableIPv6 = bStable;
 	}
 
-	BOOL	Send(const IN_ADDR* pAddress, WORD nPort, CPacket* pPacket, BOOL bRelease = TRUE, LPVOID pToken = NULL, BOOL bAck = TRUE);
-	BOOL	Send(const IN6_ADDR* pAddress, WORD nPort, CPacket* pPacket, BOOL bRelease = TRUE, LPVOID pToken = NULL, BOOL bAck = TRUE);
+	BOOL	Send(const IN_ADDR* pAddress, uint16_t nPort, CPacket* pPacket, BOOL bRelease = TRUE, LPVOID pToken = NULL, BOOL bAck = TRUE);
+	BOOL	Send(const IN6_ADDR* pAddress, uint16_t nPort, CPacket* pPacket, BOOL bRelease = TRUE, LPVOID pToken = NULL, BOOL bAck = TRUE);
 	
 	BOOL	Send(const SOCKADDR_IN* pHost, CPacket* pPacket, BOOL bRelease = TRUE, LPVOID pToken = NULL, BOOL bAck = TRUE);
 	BOOL	Send(const SOCKADDR_IN6* pHost, CPacket* pPacket, BOOL bRelease = TRUE, LPVOID pToken = NULL, BOOL bAck = TRUE);
@@ -98,25 +98,25 @@ protected:
 										// [ 2 ] - eD2K multi-cast port: 224.0.0.1:5000
 										// [ 3 ] - G1 LimeWire multi-cast port: 234.21.81.1:6347
 										// [ 4 ] - BitTorrent multi-cast port (http://bittorrent.org/beps/bep_0014.html): 239.192.152.143:6771
-	WORD			m_nSequence;
+	uint16_t			m_nSequence;
 	BOOL			m_bStable;
 	BOOL			m_bStableIPv6;
-	DWORD			m_tLastWrite;
+	uint32_t			m_tLastWrite;
 
 	CBuffer*		m_pBufferBuffer;	// Output buffers
-	DWORD			m_nBufferBuffer;	// Number of output buffers (Settings.Gnutella2.UdpBuffers)
+	uint32_t			m_nBufferBuffer;	// Number of output buffers (Settings.Gnutella2.UdpBuffers)
 	CBuffer*		m_pBufferFree;		// List of free output buffers
-	DWORD			m_nBufferFree;		// Number of items in list of free output buffers
+	uint32_t			m_nBufferFree;		// Number of items in list of free output buffers
 
 	CDatagramIn*	m_pInputBuffer;
-	DWORD			m_nInputBuffer;
+	uint32_t			m_nInputBuffer;
 	CDatagramIn*	m_pInputFree;
 	CDatagramIn*	m_pInputFirst;
 	CDatagramIn*	m_pInputLast;
 	CDatagramIn*	m_pInputHash[ DATAGRAM_HASH_SIZE ];
 
 	CDatagramOut*	m_pOutputBuffer;
-	DWORD			m_nOutputBuffer;
+	uint32_t			m_nOutputBuffer;
 	CDatagramOut*	m_pOutputFree;
 	CDatagramOut*	m_pOutputFirst;
 	CDatagramOut*	m_pOutputLast;
@@ -127,7 +127,7 @@ protected:
 
 	// Buffer for current incoming UDP packet. It's global since CDatagrams
 	// process one packet at once only. Maximal UDP size 64KB + 1. Zero terminated.
-	BYTE			m_pReadBuffer[ 65537 ];
+	uint8_t			m_pReadBuffer[ 65537 ];
 
 	void	Measure();
 	BOOL	TryWrite();
@@ -136,12 +136,12 @@ protected:
 
 	BOOL	TryRead(int32_t nIndex);
 	BOOL	TryReadIPv6();
-	BOOL	OnDatagram(const SOCKADDR_IN* pHost, const BYTE* pBuffer, DWORD nLength);
-	BOOL	OnDatagram(const SOCKADDR_IN6* pHost, const BYTE* pBuffer, DWORD nLength);
-	BOOL	OnReceiveSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pHeader, DWORD nLength);
-	BOOL	OnReceiveSGP(const SOCKADDR_IN6* pHost, const SGP_HEADER* pHeader, DWORD nLength);
-	BOOL	OnAcknowledgeSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pHeader, DWORD nLength);
-	BOOL	OnAcknowledgeSGP(const SOCKADDR_IN6* pHost, const SGP_HEADER* pHeader, DWORD nLength);
+	BOOL	OnDatagram(const SOCKADDR_IN* pHost, const uint8_t* pBuffer, uint32_t nLength);
+	BOOL	OnDatagram(const SOCKADDR_IN6* pHost, const uint8_t* pBuffer, uint32_t nLength);
+	BOOL	OnReceiveSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pHeader, uint32_t nLength);
+	BOOL	OnReceiveSGP(const SOCKADDR_IN6* pHost, const SGP_HEADER* pHeader, uint32_t nLength);
+	BOOL	OnAcknowledgeSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pHeader, uint32_t nLength);
+	BOOL	OnAcknowledgeSGP(const SOCKADDR_IN6* pHost, const SGP_HEADER* pHeader, uint32_t nLength);
 	void	ManagePartials();
 	void	Remove(CDatagramIn* pDG, BOOL bReclaimOnly = FALSE);
 };

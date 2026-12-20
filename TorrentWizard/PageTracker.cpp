@@ -33,9 +33,9 @@ BOOL CTrackerPage::OnInitDialog()
 {
 	CWizardPage::OnInitDialog();
 	
-	int nCount = theApp.GetProfileInt( _T("Trackers"), _T("Count"), 0 );
+	int32_t nCount = theApp.GetProfileInt( _T("Trackers"), _T("Count"), 0 );
 	
-	for ( int nItem = 0 ; nItem < nCount ; nItem++ )
+	for ( int32_t nItem = 0 ; nItem < nCount ; nItem++ )
 	{
 		CString strName, strURL;
 		strName.Format( _T("%.3i.URL"), nItem + 1 );
@@ -122,7 +122,7 @@ void CTrackerPage::SaveTrackers()
 		m_wndTracker.AddString( m_sTracker );
 		
 		CString strName;
-		int nCount = theApp.GetProfileInt( _T("Trackers"), _T("Count"), 0 );
+		int32_t nCount = theApp.GetProfileInt( _T("Trackers"), _T("Count"), 0 );
 		strName.Format( _T("%.3i.URL"), ++nCount );
 		theApp.WriteProfileInt( _T("Trackers"), _T("Count"), nCount );
 		theApp.WriteProfileString( _T("Trackers"), strName, m_sTracker );

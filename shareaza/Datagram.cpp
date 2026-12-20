@@ -25,7 +25,7 @@ CDatagramIn::~CDatagramIn()
 //////////////////////////////////////////////////////////////////////
 // CDatagramIn prepare to handle a datagram
 
-void CDatagramIn::Create(const SOCKADDR_IN* pHost, BYTE nFlags, WORD nSequence, BYTE nCount)
+void CDatagramIn::Create(const SOCKADDR_IN* pHost, uint8_t nFlags, uint16_t nSequence, uint8_t nCount)
 {
 	CopyMemory( &m_pHost, pHost, sizeof(SOCKADDR_IN) );
 
@@ -50,7 +50,7 @@ void CDatagramIn::Create(const SOCKADDR_IN* pHost, BYTE nFlags, WORD nSequence, 
 	ZeroMemory( m_pLocked, sizeof(BOOL) * m_nBuffer );
 }
 
-void CDatagramIn::Create(const SOCKADDR_IN6* pHost, BYTE nFlags, WORD nSequence, BYTE nCount)
+void CDatagramIn::Create(const SOCKADDR_IN6* pHost, uint8_t nFlags, uint16_t nSequence, uint8_t nCount)
 {
 	CopyMemory( &m_pHostIPv6, pHost, sizeof(SOCKADDR_IN6) );
 
@@ -78,7 +78,7 @@ void CDatagramIn::Create(const SOCKADDR_IN6* pHost, BYTE nFlags, WORD nSequence,
 //////////////////////////////////////////////////////////////////////
 // CDatagramIn add a datagram part
 
-BOOL CDatagramIn::Add(BYTE nPart, LPCVOID pData, DWORD nLength)
+BOOL CDatagramIn::Add(uint8_t nPart, LPCVOID pData, uint32_t nLength)
 {
 	if ( nPart < 1 || nPart > m_nCount ) return FALSE;
 	if ( m_nLeft == 0 ) return FALSE;

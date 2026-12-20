@@ -17,12 +17,12 @@ private:
 	{
 	}
 
-	static int __cdecl OutOfMemoryHandler(size_t /* nSize */) throw()
+	static int32_t __cdecl OutOfMemoryHandler(size_t /* nSize */) throw()
 	{
 		return 0;
 	}
 
-	static int __cdecl OutOfMemoryHandlerAfx(size_t /* nSize */) throw()
+	static int32_t __cdecl OutOfMemoryHandlerAfx(size_t /* nSize */) throw()
 	{
 		return 0;
 	}

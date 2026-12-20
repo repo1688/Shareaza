@@ -108,8 +108,8 @@ CNeighbour* CNeighboursBase::GetNewest(PROTOCOLID nProtocol, int32_t nState, int
 {
 	ASSUME_LOCK( Network.m_pSection );
 
-	DWORD tCurrent = GetTickCount();
-	DWORD tMinTime = 0xffffffff;
+	uint32_t tCurrent = GetTickCount();
+	uint32_t tMinTime = 0xffffffff;
 	CNeighbour* pMinNeighbour = NULL;
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
@@ -118,7 +118,7 @@ CNeighbour* CNeighboursBase::GetNewest(PROTOCOLID nProtocol, int32_t nState, int
 			 ( nState < 0 || nState == pNeighbour->m_nState ) &&
 			 ( nNodeType < 0 || nNodeType == pNeighbour->m_nNodeType ) )
 		{
-			DWORD tTime = tCurrent - pNeighbour->m_tConnected;
+			uint32_t tTime = tCurrent - pNeighbour->m_tConnected;
 			if ( tTime < tMinTime )
 			{
 				tMinTime = tTime;
@@ -134,13 +134,13 @@ CNeighbour* CNeighboursBase::GetNewest(PROTOCOLID nProtocol, int32_t nState, int
 
 // Takes a protocol, like Gnutella, a state, like connecting, and a node connection type, like we are both ultrapeers
 // Counts the number of neighbours in the list that match these criteria, pass -1 to count them all
-DWORD CNeighboursBase::GetCount(PROTOCOLID nProtocol, int32_t nState, int32_t nNodeType) const
+uint32_t CNeighboursBase::GetCount(PROTOCOLID nProtocol, int32_t nState, int32_t nNodeType) const
 {
 	CRazaSingleLock pLock( &Network.m_pSection );
 	if ( ! pLock.Lock( 100 ) )
 		return 0;
 
-	DWORD nCount = 0;
+	uint32_t nCount = 0;
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
 		const CNeighbour* pNeighbour = GetNext( pos );
@@ -224,7 +224,7 @@ void CNeighboursBase::Close()
 void CNeighboursBase::OnRun()
 {
 	// Spend here no more than 100 ms at once
-	DWORD nStop = GetTickCount() + 100;
+	uint32_t nStop = GetTickCount() + 100;
 
 	// Have the loop test each neighbour's run cookie count against the next number
 	m_nRunCookie++;			// The first time this runs, it will take the value from 5 to 6

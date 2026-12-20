@@ -107,7 +107,7 @@ void CDownloadTransferHTTPS::AttachTo(CConnection* pConnection)
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferHTTPS close
 
-void CDownloadTransferHTTPS::Close( TRISTATE bKeepSource, DWORD nRetryAfter )
+void CDownloadTransferHTTPS::Close( TRISTATE bKeepSource, uint32_t nRetryAfter )
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
@@ -178,15 +178,15 @@ void CDownloadTransferHTTPS::Boost()
 	m_mInput.pLimit = m_mOutput.pLimit = NULL;
 }
 
-DWORD CDownloadTransferHTTPS::GetAverageSpeed()
+uint32_t CDownloadTransferHTTPS::GetAverageSpeed()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
 	if ( m_nState == dtsDownloading )
 	{
-		DWORD nTime = GetTickCount() - m_tContent;
+		uint32_t nTime = GetTickCount() - m_tContent;
 		if ( nTime )
-			m_pSource->m_nSpeed = (DWORD)( ( m_nPosition * 1000 ) / nTime );
+			m_pSource->m_nSpeed = (uint32_t)( ( m_nPosition * 1000 ) / nTime );
 	}
 	
 	return m_AverageSpeed( m_pSource->m_nSpeed );
@@ -539,7 +539,7 @@ BOOL CDownloadTransferHTTPS::OnRun()
 
 	CDownloadTransfer::OnRun();
 	
-	DWORD tNow = GetTickCount();
+	uint32_t tNow = GetTickCount();
 	
 	switch ( m_nState )
 	{
@@ -969,7 +969,7 @@ BOOL CDownloadTransferHTTPS::OnHeaderLine(CString& strHeader, CString& strValue)
 		nPos = strValue.Find( _T("length=") );
 		if ( nPos >= 0 ) _stscanf( strValue.Mid( nPos + 7 ), _T("%lu"), &m_nQueueLen );
 		
-		DWORD nLimit = 0;
+		uint32_t nLimit = 0;
 		
 		nPos = strValue.Find( _T("pollmin=") );
 		if ( nPos >= 0 && _stscanf( strValue.Mid( nPos + 8 ), _T("%lu"), &nLimit ) == 1 )
@@ -1002,7 +1002,7 @@ BOOL CDownloadTransferHTTPS::OnHeaderLine(CString& strHeader, CString& strValue)
 	}
 	else if ( strHeader.CompareNoCase( _T("Retry-After") ) == 0 )
 	{
-		DWORD nLimit = 0;
+		uint32_t nLimit = 0;
 
 		if ( _stscanf( strValue, _T("%lu"), &nLimit ) == 1 )
 		{
@@ -1012,7 +1012,7 @@ BOOL CDownloadTransferHTTPS::OnHeaderLine(CString& strHeader, CString& strValue)
 	else if (	strHeader.CompareNoCase( _T("X-PerHost") ) == 0 ||
 				strHeader.CompareNoCase( _T("X-Gnutella-maxSlotsPerHost") ) == 0 )
 	{
-		DWORD nLimit = 0;
+		uint32_t nLimit = 0;
 		
 		if ( _stscanf( strValue, _T("%lu"), &nLimit ) != 1 )
 		{
@@ -1310,7 +1310,7 @@ BOOL CDownloadTransferHTTPS::ReadContent()
 				if ( pInput->m_nLength >= 3 )
 				{
 					// Looking for "Length<CR><LF>"
-					DWORD i = 1;
+					uint32_t i = 1;
 					for ( ; i < pInput->m_nLength - 1; i++ )
 					{
 						if ( pInput->m_pBuffer[ i ]     == 0x0d &&
@@ -1418,7 +1418,7 @@ BOOL CDownloadTransferHTTPS::ReadContent()
 
 		if ( m_bRecvBackwards )
 		{
-			CAutoVectorPtr< BYTE >pBuffer( new BYTE[ (size_t)nLength ] );
+			CAutoVectorPtr< uint8_t >pBuffer( new uint8_t[ (size_t)nLength ] );
 			if ( ! pBuffer )
 			{
 				// Out of memory
@@ -1474,7 +1474,7 @@ BOOL CDownloadTransferHTTPS::ReadMetadata()
 
 	if ( pInput->m_nLength < m_nLength ) return TRUE;
 	
-	CString strXML = pInput->ReadString( (DWORD)m_nLength, CP_UTF8 );
+	CString strXML = pInput->ReadString( (uint32_t)m_nLength, CP_UTF8 );
 	
 	if ( CXMLElement* pXML = CXMLElement::FromString( strXML, TRUE ) )
 	{
@@ -1482,7 +1482,7 @@ BOOL CDownloadTransferHTTPS::ReadMetadata()
 		delete pXML;
 	}
 	
-	pInput->Remove( (DWORD)m_nLength );
+	pInput->Remove( (uint32_t)m_nLength );
 	
 	return StartNextFragment();
 }
@@ -1505,16 +1505,16 @@ BOOL CDownloadTransferHTTPS::ReadTiger(bool bDropped)
 	
 	if ( m_sContentType.CompareNoCase( _T("application/tigertree-breadthfirst") ) == 0 )
 	{
-		if ( m_pDownload->SetTigerTree( pInput->m_pBuffer, (DWORD)m_nLength ) )
+		if ( m_pDownload->SetTigerTree( pInput->m_pBuffer, (uint32_t)m_nLength ) )
 			m_pDownload->FindZerosRangesTreeTiger();
 
-		pInput->Remove( (DWORD)m_nLength );
+		pInput->Remove( (uint32_t)m_nLength );
 	}
 	else if ( m_sContentType.CompareNoCase( _T("application/dime") ) == 0 ||
 			  m_sContentType.CompareNoCase( _T("application/binary") ) == 0 )
 	{
 		CString strID, strType, strUUID = _T("x");
-		DWORD nFlags, nBody;
+		uint32_t nFlags, nBody;
 		
 		while ( pInput->ReadDIME( &nFlags, &strID, &strType, &nBody ) )
 		{

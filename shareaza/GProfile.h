@@ -25,7 +25,6 @@ public:
 	// Save local profile to file
 	BOOL			Save();
 	// Load/Save browsed host profile
-	void			Serialize(CArchive& ar, int32_t nVersion /* BROWSER_SER_VERSION */);
 
 	BOOL			IsValid() const;
 
@@ -33,7 +32,7 @@ public:
 	CString			GetNick() const;
 	CString			GetContact(LPCTSTR pszType) const;
 	CString			GetLocation() const;
-	DWORD			GetPackedGPS() const;
+	uint32_t			GetPackedGPS() const;
 
 	CG2Packet*		CreateAvatar() const;
 

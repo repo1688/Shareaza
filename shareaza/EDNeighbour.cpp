@@ -42,7 +42,7 @@ CEDNeighbour::~CEDNeighbour()
 {
 }
 
-DWORD CEDNeighbour::GetID() const
+uint32_t CEDNeighbour::GetID() const
 {
 	return CEDPacket::IsLowID( m_nClientID ) ? m_nClientID :
 		( Network.IsConnected() ? Network.m_pHost.sin_addr.s_addr : 0 );
@@ -51,7 +51,7 @@ DWORD CEDNeighbour::GetID() const
 //////////////////////////////////////////////////////////////////////
 // CEDNeighbour connect to
 
-BOOL CEDNeighbour::ConnectTo(const IN_ADDR* pAddress, WORD nPort, BOOL bAutomatic)
+BOOL CEDNeighbour::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, BOOL bAutomatic)
 {
 	if ( CConnection::ConnectTo( pAddress, nPort ) )
 	{
@@ -75,7 +75,7 @@ BOOL CEDNeighbour::ConnectTo(const IN_ADDR* pAddress, WORD nPort, BOOL bAutomati
 	return TRUE;
 }
 
-BOOL CEDNeighbour::ConnectTo(const IN6_ADDR* pAddress, WORD nPort, BOOL bAutomatic)
+BOOL CEDNeighbour::ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort, BOOL bAutomatic)
 {
 	if ( CConnection::ConnectTo( pAddress, nPort ) )
 	{
@@ -138,7 +138,7 @@ BOOL CEDNeighbour::OnRun()
 	if ( ! CNeighbour::OnRun() )
 		return FALSE;
 
-	DWORD tNow = GetTickCount();
+	uint32_t tNow = GetTickCount();
 
 	if ( m_nState == nrsConnected )
 	{
@@ -324,7 +324,7 @@ BOOL CEDNeighbour::OnIdChange(CEDPacket* pPacket)
 {
 	if ( pPacket->GetRemaining() < 4 ) return TRUE;
 
-	DWORD nClientID = pPacket->ReadLongLE();
+	uint32_t nClientID = pPacket->ReadLongLE();
 
 	if ( nClientID == 0 )
 	{
@@ -378,13 +378,13 @@ BOOL CEDNeighbour::OnServerList(CEDPacket* pPacket)
 {
 	if ( pPacket->GetRemaining() < 1 ) return TRUE;
 
-	DWORD nCount = pPacket->ReadByte();
+	uint32_t nCount = pPacket->ReadByte();
 	if ( pPacket->GetRemaining() < nCount * 6u ) return TRUE;
 
 	while ( nCount-- > 0 )
 	{
-		DWORD nAddress	= pPacket->ReadLongLE();
-		WORD nPort		= pPacket->ReadShortLE();
+		uint32_t nAddress	= pPacket->ReadLongLE();
+		uint16_t nPort		= pPacket->ReadShortLE();
 
 		theApp.Message( MSG_DEBUG, _T("CEDNeighbour::OnServerList(): %s: %s:%i"),
 			(LPCTSTR)m_sAddress,
@@ -429,7 +429,7 @@ BOOL CEDNeighbour::OnServerIdent(CEDPacket* pPacket)
 	pPacket->ReadLongLE();	// IP
 	pPacket->ReadShortLE();	// Port
 
-	DWORD nTags = pPacket->ReadLongLE();
+	uint32_t nTags = pPacket->ReadLongLE();
 	CString strDescription;
 
 	while ( nTags-- > 0 && pPacket->GetRemaining() > 1 )
@@ -449,7 +449,7 @@ BOOL CEDNeighbour::OnServerIdent(CEDPacket* pPacket)
 			strDescription = pTag.m_sValue;
 			break;
 		case ED2K_ST_MAXUSERS:
-			m_nUserLimit = (DWORD)pTag.m_nValue;
+			m_nUserLimit = (uint32_t)pTag.m_nValue;
 			break;
 /*
 		case ED2K_ST_MAXFILES:
@@ -515,8 +515,8 @@ BOOL CEDNeighbour::OnCallbackRequested(CEDPacket* pPacket)
 	}
 
 	// Get IP address and port
-	DWORD nAddress	= pPacket->ReadLongLE();
-	WORD nPort		= pPacket->ReadShortLE();
+	uint32_t nAddress	= pPacket->ReadLongLE();
+	uint16_t nPort		= pPacket->ReadShortLE();
 
 	// Check the security list to make sure the IP address isn't on it
 	if ( Security.IsDenied( (IN_ADDR*)&nAddress ) )
@@ -750,7 +750,7 @@ BOOL CEDNeighbour::SendSharedFiles()
 		}
 	}
 
-	*(DWORD*)pPacket->m_pBuffer = m_nFilesSent;	// Correct the number of files sent
+	*(uint32_t*)pPacket->m_pBuffer = m_nFilesSent;	// Correct the number of files sent
 
 	// Compress if the server supports it
 	pPacket->m_bDeflate = bDeflate;

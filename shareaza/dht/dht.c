@@ -43,8 +43,8 @@
 #undef EAFNOSUPPORT
 #define EAFNOSUPPORT WSAEAFNOSUPPORT
 
-static int
-set_nonblocking(int fd, int nonblocking)
+static int32_t
+set_nonblocking(int32_t fd, int32_t nonblocking)
 {
 /*
     int rc;
@@ -60,7 +60,7 @@ set_nonblocking(int fd, int nonblocking)
     return 0;
 }
 
-static int
+static int32_t
 random(void)
 {
     return rand();
@@ -68,7 +68,7 @@ random(void)
 
 /* Windows Vista and later already provide the implementation. */
 #if _WIN32_WINNT < 0x0600
-extern const char *inet_ntop(int, const void *, char *, socklen_t);
+extern const char *inet_ntop(int32_t, const void *, char *, socklen_t);
 #endif
 
 #ifdef _MSC_VER
@@ -78,10 +78,10 @@ extern const char *inet_ntop(int, const void *, char *, socklen_t);
 
 #else
 
-static int
-set_nonblocking(int fd, int nonblocking)
+static int32_t
+set_nonblocking(int32_t fd, int32_t nonblocking)
 {
-    int rc;
+    int32_t rc;
     rc = fcntl(fd, F_GETFL, 0);
     if(rc < 0)
         return -1;
@@ -103,21 +103,21 @@ struct timeval64 {
 };
 
 struct timezone {
-    int tz_minuteswest;	/* minutes W of Greenwich */
-    int tz_dsttime;		/* type of dst correction */
+    int32_t tz_minuteswest;	/* minutes W of Greenwich */
+    int32_t tz_dsttime;		/* type of dst correction */
 };
 
-static int
+static int32_t
 gettimeofday(struct timeval64 *tv, struct timezone *tz)
 {
     FILETIME ft;
-    unsigned __int64 tmpres;
-    long zone = 0;
-    int daylight = 0;
+    uint64_t tmpres;
+    LONG zone = 0;
+    int32_t daylight = 0;
 
     if(tv) {
         GetSystemTimeAsFileTime(&ft);
-        tmpres = ((((unsigned __int64)ft.dwHighDateTime << 32) | ft.dwLowDateTime) - 11644473600000000ULL) / 10ULL;
+        tmpres = ((((uint64_t)ft.dwHighDateTime << 32) | ft.dwLowDateTime) - 11644473600000000ULL) / 10ULL;
         tv->tv_sec = (tmpres / 1000000ULL);
         tv->tv_usec = (tmpres % 1000000ULL);
     }
@@ -158,38 +158,38 @@ gettimeofday(struct timeval64 *tv, struct timezone *tz)
 #define MIN(x, y) ((x) <= (y) ? (x) : (y))
 
 struct node {
-    unsigned char id[20];
+    uint8_t id[20];
     struct sockaddr_storage ss;
-    int sslen;
+    int32_t sslen;
     time_t time;                /* time of last message received */
     time_t reply_time;          /* time of last correct reply received */
     time_t pinged_time;         /* time of last request */
-    int pinged;                 /* how many requests we sent since last reply */
+    int32_t pinged;                 /* how many requests we sent since last reply */
     struct node *next;
 };
 
 struct bucket {
-    int af;
-    unsigned char first[20];
-    int count;                  /* number of nodes */
+    int32_t af;
+    uint8_t first[20];
+    int32_t count;                  /* number of nodes */
     time_t time;                /* time of last reply in this bucket */
     struct node *nodes;
     struct sockaddr_storage cached;  /* the address of a likely candidate */
-    int cachedlen;
+    int32_t cachedlen;
     struct bucket *next;
 };
 
 struct search_node {
-    unsigned char id[20];
+    uint8_t id[20];
     struct sockaddr_storage ss;
-    int sslen;
+    int32_t sslen;
     time_t request_time;        /* the time of the last unanswered request */
     time_t reply_time;          /* the time of the last reply */
-    int pinged;
-    unsigned char token[40];
-    int token_len;
-    int replied;                /* whether we have received a reply */
-    int acked;                  /* whether they acked our announcement */
+    int32_t pinged;
+    uint8_t token[40];
+    int32_t token_len;
+    int32_t replied;                /* whether we have received a reply */
+    int32_t acked;                  /* whether they acked our announcement */
 };
 
 /* When performing a search, we search for up to SEARCH_NODES closest nodes
@@ -198,24 +198,24 @@ struct search_node {
 #define SEARCH_NODES 14
 
 struct search {
-    unsigned short tid;
-    int af;
+    uint16_t tid;
+    int32_t af;
     time_t step_time;           /* the time of the last search_step */
-    unsigned char id[20];
-    unsigned short port;        /* 0 for pure searches */
+    uint8_t id[20];
+    uint16_t port;        /* 0 for pure searches */
     bool seed;                  /* announce we are seed */
     bool noseed;                /* search only peers */
-    int done;
+    int32_t done;
     struct search_node nodes[SEARCH_NODES];
-    int numnodes;
+    int32_t numnodes;
     struct search *next;
 };
 
 struct peer {
     time_t time;
-    unsigned char ip[16];
-    unsigned short len;
-    unsigned short port;
+    uint8_t ip[16];
+    uint16_t len;
+    uint16_t port;
     bool seed;
 };
 
@@ -240,45 +240,45 @@ struct peer {
 #endif
 
 struct storage {
-    unsigned char id[20];
-    int numpeers, maxpeers;
+    uint8_t id[20];
+    int32_t numpeers, maxpeers;
     struct peer *peers;
     struct storage *next;
 };
 
-static struct storage * find_storage(const unsigned char *id);
+static struct storage * find_storage(const uint8_t *id);
 static void flush_search_node(struct search_node *n, struct search *sr);
 
-static int send_ping(const struct sockaddr *sa, int salen,
-                     const unsigned char *tid, int tid_len);
-static int send_pong(const struct sockaddr *sa, int salen,
-                     const unsigned char *tid, int tid_len);
-static int send_find_node(const struct sockaddr *sa, int salen,
-                          const unsigned char *tid, int tid_len,
-                          const unsigned char *target, int want, int confirm);
-static int send_nodes_peers(const struct sockaddr *sa, int salen,
-                            const unsigned char *tid, int tid_len,
-                            const unsigned char *nodes, int nodes_len,
-                            const unsigned char *nodes6, int nodes6_len,
-                            bool noseed, int af, struct storage *st,
-                            const unsigned char *token, int token_len);
-static int send_closest_nodes(const struct sockaddr *sa, int salen,
-                              const unsigned char *tid, int tid_len,
-                              const unsigned char *id, int want, bool noseed,
-                              int af, struct storage *st,
-                              const unsigned char *token, int token_len);
-static int send_get_peers(const struct sockaddr *sa, int salen,
-                          unsigned char *tid, int tid_len,
-                          unsigned char *infohash, int want, int confirm, bool noseed);
-static int send_announce_peer(const struct sockaddr *sa, int salen,
-                              unsigned char *tid, int tid_len,
-                              unsigned char *infohas, unsigned short port, bool seed,
-                              unsigned char *token, int token_len, int confirm);
-static int send_peer_announced(const struct sockaddr *sa, int salen,
-                               unsigned char *tid, int tid_len);
-static int send_error(const struct sockaddr *sa, int salen,
-                      unsigned char *tid, int tid_len,
-                      int code, const char *message);
+static int32_t send_ping(const struct sockaddr *sa, int32_t salen,
+                     const uint8_t *tid, int32_t tid_len);
+static int32_t send_pong(const struct sockaddr *sa, int32_t salen,
+                     const uint8_t *tid, int32_t tid_len);
+static int32_t send_find_node(const struct sockaddr *sa, int32_t salen,
+                          const uint8_t *tid, int32_t tid_len,
+                          const uint8_t *target, int32_t want, int32_t confirm);
+static int32_t send_nodes_peers(const struct sockaddr *sa, int32_t salen,
+                            const uint8_t *tid, int32_t tid_len,
+                            const uint8_t *nodes, int32_t nodes_len,
+                            const uint8_t *nodes6, int32_t nodes6_len,
+                            bool noseed, int32_t af, struct storage *st,
+                            const uint8_t *token, int32_t token_len);
+static int32_t send_closest_nodes(const struct sockaddr *sa, int32_t salen,
+                              const uint8_t *tid, int32_t tid_len,
+                              const uint8_t *id, int32_t want, bool noseed,
+                              int32_t af, struct storage *st,
+                              const uint8_t *token, int32_t token_len);
+static int32_t send_get_peers(const struct sockaddr *sa, int32_t salen,
+                          uint8_t *tid, int32_t tid_len,
+                          uint8_t *infohash, int32_t want, int32_t confirm, bool noseed);
+static int32_t send_announce_peer(const struct sockaddr *sa, int32_t salen,
+                              uint8_t *tid, int32_t tid_len,
+                              uint8_t *infohas, uint16_t port, bool seed,
+                              uint8_t *token, int32_t token_len, int32_t confirm);
+static int32_t send_peer_announced(const struct sockaddr *sa, int32_t salen,
+                               uint8_t *tid, int32_t tid_len);
+static int32_t send_error(const struct sockaddr *sa, int32_t salen,
+                      uint8_t *tid, int32_t tid_len,
+                      int32_t code, const char *message);
 
 #define ERROR 0
 #define REPLY 1
@@ -290,51 +290,51 @@ static int send_error(const struct sockaddr *sa, int salen,
 #define WANT4 1
 #define WANT6 2
 
-static int parse_message(const unsigned char *buf, int buflen,
-                         unsigned char *tid_return, int *tid_len,
-                         unsigned char *id_return,
-                         unsigned char *info_hash_return,
-                         unsigned char *target_return,
-                         unsigned short *port_return,
-                         unsigned char *token_return, int *token_len,
-                         unsigned char *nodes_return, int *nodes_len,
-                         unsigned char *nodes6_return, int *nodes6_len,
-                         unsigned char *values_return, int *values_len,
-                         unsigned char *values6_return, int *values6_len,
-                         int *want_return, unsigned short *seed_return,
-                         unsigned short *noseed_return );
+static int32_t parse_message(const uint8_t *buf, int32_t buflen,
+                         uint8_t *tid_return, int32_t *tid_len,
+                         uint8_t *id_return,
+                         uint8_t *info_hash_return,
+                         uint8_t *target_return,
+                         uint16_t *port_return,
+                         uint8_t *token_return, int32_t *token_len,
+                         uint8_t *nodes_return, int32_t *nodes_len,
+                         uint8_t *nodes6_return, int32_t *nodes6_len,
+                         uint8_t *values_return, int32_t *values_len,
+                         uint8_t *values6_return, int32_t *values6_len,
+                         int32_t *want_return, uint16_t *seed_return,
+                         uint16_t *noseed_return );
 
-static const unsigned char zeroes[20] = {0};
-static const unsigned char ones[20] = {
+static const uint8_t zeroes[20] = {0};
+static const uint8_t ones[20] = {
     0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
     0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
     0xFF, 0xFF, 0xFF, 0xFF
 };
-static const unsigned char v4prefix[16] = {
+static const uint8_t v4prefix[16] = {
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xFF, 0, 0, 0, 0
 };
 
-static int dht_socket = -1;
-static int dht_socket6 = -1;
+static int32_t dht_socket = -1;
+static int32_t dht_socket6 = -1;
 
 static time_t search_time;
 static time_t confirm_nodes_time;
 static time_t rotate_secrets_time;
 
-static unsigned char myid[20];
-static int have_v = 0;
-static unsigned char my_v[9];
-static unsigned char secret[8];
-static unsigned char oldsecret[8];
+static uint8_t myid[20];
+static int32_t have_v = 0;
+static uint8_t my_v[9];
+static uint8_t secret[8];
+static uint8_t oldsecret[8];
 
 static struct bucket *buckets = NULL;
 static struct bucket *buckets6 = NULL;
 static struct storage *storage;
-static int numstorage;
+static int32_t numstorage;
 
 static struct search *searches = NULL;
-static int numsearches;
-static unsigned short search_id;
+static int32_t numsearches;
+static uint16_t search_id;
 
 /* The maximum number of nodes that we snub.  There is probably little
    reason to increase this value. */
@@ -342,7 +342,7 @@ static unsigned short search_id;
 #define DHT_MAX_BLACKLISTED 10
 #endif
 static struct sockaddr_storage blacklist[DHT_MAX_BLACKLISTED];
-int next_blacklisted;
+int32_t next_blacklisted;
 
 static struct timeval64 now;
 static time_t mybucket_grow_time, mybucket6_grow_time;
@@ -350,7 +350,7 @@ static time_t expire_stuff_time;
 
 #define MAX_TOKEN_BUCKET_TOKENS 400
 static time_t token_bucket_time;
-static int token_bucket_tokens;
+static int32_t token_bucket_tokens;
 
 FILE *dht_debug = NULL;
 
@@ -370,9 +370,9 @@ debugf(const char *format, ...)
 }
 
 static void
-debug_printable(const unsigned char *buf, int buflen)
+debug_printable(const uint8_t *buf, int32_t buflen)
 {
-    int i;
+    int32_t i;
     if(dht_debug) {
         for(i = 0; i < buflen; i++)
             putc(buf[i] >= 32 && buf[i] <= 126 ? buf[i] : '.', dht_debug);
@@ -380,20 +380,20 @@ debug_printable(const unsigned char *buf, int buflen)
 }
 
 static void
-print_hex(FILE *f, const unsigned char *buf, int buflen)
+print_hex(FILE *f, const uint8_t *buf, int32_t buflen)
 {
-    int i;
+    int32_t i;
     for(i = 0; i < buflen; i++)
         fprintf(f, "%02x", buf[i]);
 }
 
-static int
+static int32_t
 is_martian(const struct sockaddr *sa)
 {
     switch(sa->sa_family) {
     case AF_INET: {
         struct sockaddr_in *sin = (struct sockaddr_in*)sa;
-        const unsigned char *address = (const unsigned char*)&sin->sin_addr;
+        const uint8_t *address = (const uint8_t*)&sin->sin_addr;
         return sin->sin_port == 0 ||
             (address[0] == 0) ||
             (address[0] == 127) ||
@@ -401,7 +401,7 @@ is_martian(const struct sockaddr *sa)
     }
     case AF_INET6: {
         struct sockaddr_in6 *sin6 = (struct sockaddr_in6*)sa;
-        const unsigned char *address = (const unsigned char*)&sin6->sin6_addr;
+        const uint8_t *address = (const uint8_t*)&sin6->sin6_addr;
         return sin6->sin6_port == 0 ||
             (address[0] == 0xFF) ||
             (address[0] == 0xFE && (address[1] & 0xC0) == 0x80) ||
@@ -418,18 +418,18 @@ is_martian(const struct sockaddr *sa)
 /* Forget about the ``XOR-metric''.  An id is just a path from the
    root of the tree, so bits are numbered from the start. */
 
-static int
-id_cmp(const unsigned char *restrict id1, const unsigned char *restrict id2)
+static int32_t
+id_cmp(const uint8_t *restrict id1, const uint8_t *restrict id2)
 {
     /* Memcmp is guaranteed to perform an unsigned comparison. */
     return memcmp(id1, id2, 20);
 }
 
 /* Find the lowest 1 bit in an id. */
-static int
-lowbit(const unsigned char *id)
+static int32_t
+lowbit(const uint8_t *id)
 {
-    int i, j;
+    int32_t i, j;
     for(i = 19; i >= 0; i--)
         if(id[i] != 0)
             break;
@@ -445,11 +445,11 @@ lowbit(const unsigned char *id)
 }
 
 /* Find how many bits two ids have in common. */
-static int
-common_bits(const unsigned char *id1, const unsigned char *id2)
+static int32_t
+common_bits(const uint8_t *id1, const uint8_t *id2)
 {
-    int i, j;
-    unsigned char xorv;
+    int32_t i, j;
+    uint8_t xorv;
     for(i = 0; i < 20; i++) {
         if(id1[i] != id2[i])
             break;
@@ -470,13 +470,13 @@ common_bits(const unsigned char *id1, const unsigned char *id2)
 }
 
 /* Determine whether id1 or id2 is closer to ref */
-static int
-xorcmp(const unsigned char *id1, const unsigned char *id2,
-       const unsigned char *ref)
+static int32_t
+xorcmp(const uint8_t *id1, const uint8_t *id2,
+       const uint8_t *ref)
 {
-    int i;
+    int32_t i;
     for(i = 0; i < 20; i++) {
-        unsigned char xor1, xor2;
+        uint8_t xor1, xor2;
         if(id1[i] == id2[i])
             continue;
         xor1 = id1[i] ^ ref[i];
@@ -491,15 +491,15 @@ xorcmp(const unsigned char *id1, const unsigned char *id2,
 
 /* We keep buckets in a sorted linked list.  A bucket b ranges from
    b->first inclusive up to b->next->first exclusive. */
-static int
-in_bucket(const unsigned char *id, struct bucket *b)
+static int32_t
+in_bucket(const uint8_t *id, struct bucket *b)
 {
     return id_cmp(b->first, id) <= 0 &&
         (b->next == NULL || id_cmp(id, b->next->first) < 0);
 }
 
 static struct bucket *
-find_bucket(unsigned const char *id, int af)
+find_bucket(const uint8_t *id, int32_t af)
 {
     struct bucket *b = af == AF_INET ? buckets : buckets6;
 
@@ -534,7 +534,7 @@ previous_bucket(struct bucket *b)
 
 /* Every bucket contains an unordered list of nodes. */
 static struct node *
-find_node(const unsigned char *id, int af)
+find_node(const uint8_t *id, int32_t af)
 {
     struct bucket *b = find_bucket(id, af);
     struct node *n;
@@ -556,7 +556,7 @@ static struct node *
 random_node(struct bucket *b)
 {
     struct node *n;
-    int nn;
+    int32_t nn;
 
     if(b->count == 0)
         return NULL;
@@ -571,12 +571,12 @@ random_node(struct bucket *b)
 }
 
 /* Return the middle id of a bucket. */
-static int
-bucket_middle(struct bucket *b, unsigned char *id_return)
+static int32_t
+bucket_middle(struct bucket *b, uint8_t *id_return)
 {
-    int bit1 = lowbit(b->first);
-    int bit2 = b->next ? lowbit(b->next->first) : -1;
-    int bit = MAX(bit1, bit2) + 1;
+    int32_t bit1 = lowbit(b->first);
+    int32_t bit2 = b->next ? lowbit(b->next->first) : -1;
+    int32_t bit = MAX(bit1, bit2) + 1;
 
     if(bit >= 160)
         return -1;
@@ -587,13 +587,13 @@ bucket_middle(struct bucket *b, unsigned char *id_return)
 }
 
 /* Return a random id within a bucket. */
-static int
-bucket_random(struct bucket *b, unsigned char *id_return)
+static int32_t
+bucket_random(struct bucket *b, uint8_t *id_return)
 {
-    int bit1 = lowbit(b->first);
-    int bit2 = b->next ? lowbit(b->next->first) : -1;
-    int bit = MAX(bit1, bit2) + 1;
-    int i;
+    int32_t bit1 = lowbit(b->first);
+    int32_t bit2 = b->next ? lowbit(b->next->first) : -1;
+    int32_t bit = MAX(bit1, bit2) + 1;
+    int32_t i;
 
     if(bit >= 160) {
         memcpy(id_return, b->first, 20);
@@ -624,7 +624,7 @@ insert_node(struct node *node)
 }
 
 /* This is our definition of a known-good node. */
-static int
+static int32_t
 node_good(struct node *node)
 {
     return
@@ -638,16 +638,16 @@ node_good(struct node *node)
    host order. */
 
 static void
-make_tid(unsigned char *tid_return, const char *prefix, unsigned short seqno)
+make_tid(uint8_t *tid_return, const char *prefix, uint16_t seqno)
 {
     tid_return[0] = prefix[0] & 0xFF;
     tid_return[1] = prefix[1] & 0xFF;
     memcpy(tid_return + 2, &seqno, 2);
 }
 
-static int
-tid_match(const unsigned char *tid, const char *prefix,
-          unsigned short *seqno_return)
+static int32_t
+tid_match(const uint8_t *tid, const char *prefix,
+          uint16_t *seqno_return)
 {
     if(tid[0] == (prefix[0] & 0xFF) && tid[1] == (prefix[1] & 0xFF)) {
         if(seqno_return)
@@ -658,11 +658,11 @@ tid_match(const unsigned char *tid, const char *prefix,
 }
 
 /* Every bucket caches the address of a likely node.  Ping it. */
-static int
+static int32_t
 send_cached_ping(struct bucket *b)
 {
-    unsigned char tid[4];
-    int rc;
+    uint8_t tid[4];
+    int32_t rc;
     /* We set family to 0 when there's no cached node. */
     if(b->cached.ss_family == 0)
         return 0;
@@ -689,9 +689,9 @@ pinged(struct node *n, struct bucket *b)
 /* The internal blacklist is an LRU cache of nodes that have sent
    incorrect messages. */
 static void
-blacklist_node(const unsigned char *id, const struct sockaddr *sa, int salen)
+blacklist_node(const uint8_t *id, const struct sockaddr *sa, int32_t salen)
 {
-    int i;
+    int32_t i;
 
     debugf("Blacklisting broken node.\n");
 
@@ -718,12 +718,12 @@ blacklist_node(const unsigned char *id, const struct sockaddr *sa, int salen)
     next_blacklisted = (next_blacklisted + 1) % DHT_MAX_BLACKLISTED;
 }
 
-static int
-node_blacklisted(const struct sockaddr *sa, int salen)
+static int32_t
+node_blacklisted(const struct sockaddr *sa, int32_t salen)
 {
-    int i;
+    int32_t i;
 
-    if((unsigned)salen > sizeof(struct sockaddr_storage))
+    if((uint32_t)salen > sizeof(struct sockaddr_storage))
         abort();
 
     if(dht_blacklisted(sa, salen))
@@ -743,8 +743,8 @@ split_bucket(struct bucket *b)
 {
     struct bucket *newb;
     struct node *nodes;
-    int rc;
-    unsigned char new_id[20];
+    int32_t rc;
+    uint8_t new_id[20];
 
     rc = bucket_middle(b, new_id);
     if(rc < 0)
@@ -778,12 +778,12 @@ split_bucket(struct bucket *b)
 /* We just learnt about a node, not necessarily a new one.  Confirm is 1 if
    the node sent a message, 2 if it sent us a reply. */
 static struct node *
-new_node(const unsigned char *id, const struct sockaddr *sa, int salen,
-         int confirm, dht_callback *callback, void *closure)
+new_node(const uint8_t *id, const struct sockaddr *sa, int32_t salen,
+         int32_t confirm, dht_callback *callback, void *closure)
 {
     struct bucket *b = find_bucket(id, sa->sa_family);
     struct node *n;
-    int mybucket, split;
+    int32_t mybucket, split;
 
     if(b == NULL)
         return NULL;
@@ -858,7 +858,7 @@ new_node(const unsigned char *id, const struct sockaddr *sa, int salen,
 
     if(b->count >= 8) {
         /* Bucket full.  Ping a dubious node */
-        int dubious = 0;
+        int32_t dubious = 0;
         n = b->nodes;
         while(n) {
             /* Pick the first dubious node that we haven't pinged in the
@@ -868,7 +868,7 @@ new_node(const unsigned char *id, const struct sockaddr *sa, int salen,
             if(!node_good(n)) {
                 dubious = 1;
                 if(n->pinged_time < now.tv_sec - 15) {
-                    unsigned char tid[4];
+                    uint8_t tid[4];
                     debugf("Sending ping to dubious node.\n");
                     make_tid(tid, "pn", 0);
                     send_ping((struct sockaddr*)&n->ss, n->sslen,
@@ -926,12 +926,12 @@ new_node(const unsigned char *id, const struct sockaddr *sa, int salen,
 /* Called periodically to purge known-bad nodes.  Note that we're very
    conservative here: broken nodes in the table don't do much harm, we'll
    recover as soon as we find better ones. */
-static int
+static int32_t
 expire_buckets(struct bucket *b, dht_callback *callback, void *closure)
 {
     while(b) {
         struct node *n, *p;
-        int changed = 0;
+        int32_t changed = 0;
 
         while(b->nodes && b->nodes->pinged >= 4) {
             n = b->nodes;
@@ -972,7 +972,7 @@ expire_buckets(struct bucket *b, dht_callback *callback, void *closure)
    transaction id of the protocol packets). */
 
 static struct search *
-find_search(unsigned short tid, int af)
+find_search(uint16_t tid, int32_t af)
 {
     struct search *sr = searches;
     while(sr) {
@@ -987,14 +987,14 @@ find_search(unsigned short tid, int af)
    target.  We just got a new candidate, insert it at the right spot or
    discard it. */
 
-static int
-insert_search_node(unsigned char *id,
-                   const struct sockaddr *sa, int salen,
-                   struct search *sr, int replied,
-                   unsigned char *token, int token_len)
+static int32_t
+insert_search_node(uint8_t *id,
+                   const struct sockaddr *sa, int32_t salen,
+                   struct search *sr, int32_t replied,
+                   uint8_t *token, int32_t token_len)
 {
     struct search_node *n;
-    int i, j;
+    int32_t i, j;
 
     if(sa->sa_family != sr->af) {
         debugf("Attempted to insert node in the wrong family.\n");
@@ -1050,7 +1050,7 @@ found:
 static void
 flush_search_node(struct search_node *n, struct search *sr)
 {
-    int i = n - sr->nodes, j;
+    int32_t i = n - sr->nodes, j;
     for(j = i; j < sr->numnodes - 1; j++)
         sr->nodes[j] = sr->nodes[j + 1];
     sr->numnodes--;
@@ -1078,14 +1078,14 @@ expire_searches(void)
 }
 
 /* This must always return 0 or 1, never -1, not even on failure (see below). */
-static int
+static int32_t
 search_send_get_peers(struct search *sr, struct search_node *n)
 {
     struct node *node;
-    unsigned char tid[4];
+    uint8_t tid[4];
 
     if(n == NULL) {
-        int i;
+        int32_t i;
         for(i = 0; i < sr->numnodes; i++) {
             if(sr->nodes[i].pinged < 3 && !sr->nodes[i].replied &&
                sr->nodes[i].request_time < now.tv_sec - 15)
@@ -1115,8 +1115,8 @@ search_send_get_peers(struct search *sr, struct search_node *n)
 static void
 search_step(struct search *sr, dht_callback *callback, void *closure)
 {
-    int i, j;
-    int all_done = 1;
+    int32_t i, j;
+    int32_t all_done = 1;
 
     /* Check if the first 8 live nodes have replied. */
     j = 0;
@@ -1135,12 +1135,12 @@ search_step(struct search *sr, dht_callback *callback, void *closure)
         if(sr->port == 0) {
             goto done;
         } else {
-            int all_acked = 1;
+            int32_t all_acked = 1;
             j = 0;
             for(i = 0; i < sr->numnodes && j < 8; i++) {
                 struct search_node *n = &sr->nodes[i];
                 struct node *node;
-                unsigned char tid[4];
+                uint8_t tid[4];
                 if(n->pinged >= 3)
                     continue;
                 /* A proposed extension to the protocol consists in
@@ -1242,8 +1242,8 @@ insert_search_bucket(struct bucket *b, struct search *sr)
 
 /* Start a search.  If port is non-zero, perform an announce when the
    search is complete. */
-int
-dht_search(const unsigned char *id, int port, bool seed, bool noseed, int af,
+int32_t
+dht_search(const uint8_t *id, int32_t port, bool seed, bool noseed, int32_t af,
            dht_callback *callback, void *closure)
 {
     struct search *sr;
@@ -1262,9 +1262,9 @@ dht_search(const unsigned char *id, int port, bool seed, bool noseed, int af,
     if(callback) {
         st = find_storage(id);
         if(st) {
-            unsigned short swapped;
-            unsigned char buf[18];
-            int i;
+            uint16_t swapped;
+            uint8_t buf[18];
+            int32_t i;
 
             debugf("Found local data (%d peers).\n", st->numpeers);
 
@@ -1297,7 +1297,7 @@ dht_search(const unsigned char *id, int port, bool seed, bool noseed, int af,
     if(sr) {
         /* We're reusing data from an old search.  Reusing the same tid
            means that we can merge replies for both searches. */
-        int i;
+        int32_t i;
         sr->done = 0;
         sr->seed = seed;
         sr->noseed = noseed;
@@ -1331,7 +1331,7 @@ dht_search(const unsigned char *id, int port, bool seed, bool noseed, int af,
         sr->noseed = noseed;
     }
 
-    sr->port = (unsigned short)port;
+    sr->port = (uint16_t)port;
 
     insert_search_bucket(b, sr);
 
@@ -1354,7 +1354,7 @@ dht_search(const unsigned char *id, int port, bool seed, bool noseed, int af,
    hash. */
 
 static struct storage *
-find_storage(const unsigned char *id)
+find_storage(const uint8_t *id)
 {
     struct storage *st = storage;
 
@@ -1366,21 +1366,21 @@ find_storage(const unsigned char *id)
     return st;
 }
 
-static int
-storage_store(const unsigned char *id,
-              const struct sockaddr *sa, unsigned short port, bool seed)
+static int32_t
+storage_store(const uint8_t *id,
+              const struct sockaddr *sa, uint16_t port, bool seed)
 {
-    int i, len;
+    int32_t i, len;
     struct storage *st;
-    unsigned char *ip;
+    uint8_t *ip;
 
     if(sa->sa_family == AF_INET) {
         struct sockaddr_in *sin = (struct sockaddr_in*)sa;
-        ip = (unsigned char*)&sin->sin_addr;
+        ip = (uint8_t*)&sin->sin_addr;
         len = 4;
     } else if(sa->sa_family == AF_INET6) {
         struct sockaddr_in6 *sin6 = (struct sockaddr_in6*)sa;
-        ip = (unsigned char*)&sin6->sin6_addr;
+        ip = (uint8_t*)&sin6->sin6_addr;
         len = 16;
     } else {
         return -1;
@@ -1415,7 +1415,7 @@ storage_store(const unsigned char *id,
         if(i >= st->maxpeers) {
             /* Need to expand the array. */
             struct peer *new_peers;
-            int n;
+            int32_t n;
             if(st->maxpeers >= DHT_MAX_PEERS)
                 return 0;
             n = st->maxpeers == 0 ? 2 : 2 * st->maxpeers;
@@ -1428,7 +1428,7 @@ storage_store(const unsigned char *id,
         }
         p = &st->peers[st->numpeers++];
         p->time = now.tv_sec;
-        p->len = (unsigned short)len;
+        p->len = (uint16_t)len;
         memcpy(p->ip, ip, len);
         p->port = port;
         p->seed = seed;
@@ -1436,12 +1436,12 @@ storage_store(const unsigned char *id,
     }
 }
 
-static int
+static int32_t
 expire_storage(void)
 {
     struct storage *st = storage, *previous = NULL;
     while(st) {
-        int i = 0;
+        int32_t i = 0;
         while(i < st->numpeers) {
             if(st->peers[i].time < now.tv_sec - 32 * 60) {
                 if(i != st->numpeers - 1)
@@ -1476,10 +1476,10 @@ expire_storage(void)
     return 1;
 }
 
-static int
+static int32_t
 rotate_secrets(void)
 {
-    int rc;
+    int32_t rc;
 
     rotate_secrets_time = now.tv_sec + 900 + random() % 1800;
 
@@ -1497,11 +1497,11 @@ rotate_secrets(void)
 #endif
 
 static void
-make_token(const struct sockaddr *sa, int old, unsigned char *token_return)
+make_token(const struct sockaddr *sa, int32_t old, uint8_t *token_return)
 {
     void *ip;
-    int iplen;
-    unsigned short port;
+    int32_t iplen;
+    uint16_t port;
 
     if(sa->sa_family == AF_INET) {
         struct sockaddr_in *sin = (struct sockaddr_in*)sa;
@@ -1519,13 +1519,13 @@ make_token(const struct sockaddr *sa, int old, unsigned char *token_return)
 
     dht_hash(token_return, TOKEN_SIZE,
              old ? oldsecret : secret, sizeof(secret),
-             ip, iplen, (unsigned char*)&port, 2);
+             ip, iplen, (uint8_t*)&port, 2);
 }
-static int
-token_match(const unsigned char *token, int token_len,
+static int32_t
+token_match(const uint8_t *token, int32_t token_len,
             const struct sockaddr *sa)
 {
-    unsigned char t[TOKEN_SIZE];
+    uint8_t t[TOKEN_SIZE];
     if(token_len != TOKEN_SIZE)
         return 0;
     make_token(sa, 0, t);
@@ -1537,11 +1537,11 @@ token_match(const unsigned char *token, int token_len,
     return 0;
 }
 
-int
-dht_nodes(int af, int *good_return, int *dubious_return, int *cached_return,
-          int *incoming_return)
+int32_t
+dht_nodes(int32_t af, int32_t *good_return, int32_t *dubious_return, int32_t *cached_return,
+          int32_t *incoming_return)
 {
-    int good = 0, dubious = 0, cached = 0, incoming = 0;
+    int32_t good = 0, dubious = 0, cached = 0, incoming = 0;
     struct bucket *b = af == AF_INET ? buckets : buckets6;
 
     while(b) {
@@ -1604,11 +1604,11 @@ dump_bucket(FILE *f, struct bucket *b)
         else
             fprintf(f, " %s:%d ", buf, port);
         if(n->time != n->reply_time)
-            fprintf(f, "age %ld, %ld",
-                    (long)(now.tv_sec - n->time),
-                    (long)(now.tv_sec - n->reply_time));
+            fprintf(f, "age %d, %d",
+                    (int32_t)(now.tv_sec - n->time),
+                    (int32_t)(now.tv_sec - n->reply_time));
         else
-            fprintf(f, "age %ld", (long)(now.tv_sec - n->time));
+            fprintf(f, "age %d", (int32_t)(now.tv_sec - n->time));
         if(n->pinged)
             fprintf(f, " (%d)", n->pinged);
         if(node_good(n))
@@ -1682,9 +1682,9 @@ dht_dump_tables(FILE *f)
             } else {
                 strcpy(buf, "???");
             }
-            fprintf(f, " %s:%u (%ld)",
+            fprintf(f, " %s:%u (%d)",
                     buf, st->peers[i].port,
-                    (long)(now.tv_sec - st->peers[i].time));
+                    (int32_t)(now.tv_sec - st->peers[i].time));
         }
         st = st->next;
     }
@@ -1693,10 +1693,10 @@ dht_dump_tables(FILE *f)
     fflush(f);
 }*/
 
-int
-dht_init(int s, int s6, const unsigned char *id, const unsigned char *v)
+int32_t
+dht_init(int32_t s, int32_t s6, const uint8_t *id, const uint8_t *v)
 {
-    int rc;
+    int32_t rc;
 
     if(dht_socket >= 0 || dht_socket6 >= 0 || buckets || buckets6) {
         errno = EBUSY;
@@ -1775,7 +1775,7 @@ dht_init(int s, int s6, const unsigned char *id, const unsigned char *v)
     return -1;
 }
 
-int
+int32_t
 dht_uninit()
 {
     if(dht_socket < 0 && dht_socket6 < 0) {
@@ -1826,7 +1826,7 @@ dht_uninit()
 
 /* Rate control for requests we receive. */
 
-static int
+static int32_t
 token_bucket(void)
 {
     if(token_bucket_tokens == 0) {
@@ -1842,10 +1842,10 @@ token_bucket(void)
     return 1;
 }
 
-static int
-neighbourhood_maintenance(int af)
+static int32_t
+neighbourhood_maintenance(int32_t af)
 {
-    unsigned char id[20];
+    uint8_t id[20];
     struct bucket *b = find_bucket(myid, af);
     struct bucket *q;
     struct node *n;
@@ -1868,10 +1868,10 @@ neighbourhood_maintenance(int af)
     if(q) {
         /* Since our node-id is the same in both DHTs, it's probably
            profitable to query both families. */
-        int want = ((dht_socket >= 0) ? WANT4 : 0) | ((dht_socket6 >= 0) ? WANT6 : 0);
+        int32_t want = ((dht_socket >= 0) ? WANT4 : 0) | ((dht_socket6 >= 0) ? WANT6 : 0);
         n = random_node(q);
         if(n) {
-            unsigned char tid[4];
+            uint8_t tid[4];
             debugf("Sending find_node for%s neighborhood maintenance.\n",
                    af == AF_INET6 ? " IPv6" : "");
             make_tid(tid, "fn", 0);
@@ -1885,8 +1885,8 @@ neighbourhood_maintenance(int af)
     return 0;
 }
 
-static int
-bucket_maintenance(int af)
+static int32_t
+bucket_maintenance(int32_t af)
 {
     struct bucket *b;
 
@@ -1898,9 +1898,9 @@ bucket_maintenance(int af)
             /* This bucket hasn't seen any positive confirmation for a long
                time.  Pick a random id in this bucket's range, and send
                a request to a random node. */
-            unsigned char id[20];
+            uint8_t id[20];
             struct node *n;
-            int rc;
+            int32_t rc;
 
             rc = bucket_random(b, id);
             if(rc < 0)
@@ -1922,8 +1922,8 @@ bucket_maintenance(int af)
             if(q) {
                 n = random_node(q);
                 if(n) {
-                    unsigned char tid[4];
-                    int want = -1;
+                    uint8_t tid[4];
+                    int32_t want = -1;
 
                     if(dht_socket >= 0 || dht_socket6 >= 0) {
                         struct bucket *otherbucket;
@@ -1959,27 +1959,27 @@ bucket_maintenance(int af)
     return 0;
 }
 
-int
-dht_periodic(const unsigned char *buf, size_t buflen,
-             const struct sockaddr *from, int fromlen,
+int32_t
+dht_periodic(const uint8_t *buf, size_t buflen,
+             const struct sockaddr *from, int32_t fromlen,
              time_t *tosleep,
              dht_callback *callback, void *closure)
 {
     gettimeofday(&now, NULL);
 
     if(buflen > 0) {
-        int message;
-        unsigned char tid[16], id[20], info_hash[20], target[20];
-        unsigned char nodes[26*16], nodes6[38*16], token[128];
-        int tid_len = 16, token_len = 128;
-        int nodes_len = 26*16, nodes6_len = 38*16;
-        unsigned short port;
-        unsigned short seed;
-        unsigned short noseed;
-        unsigned char values[2048], values6[2048];
-        int values_len = 2048, values6_len = 2048;
-        int want;
-        unsigned short ttid;
+        int32_t message;
+        uint8_t tid[16], id[20], info_hash[20], target[20];
+        uint8_t nodes[26*16], nodes6[38*16], token[128];
+        int32_t tid_len = 16, token_len = 128;
+        int32_t nodes_len = 26*16, nodes6_len = 38*16;
+        uint16_t port;
+        uint16_t seed;
+        uint16_t noseed;
+        uint8_t values[2048], values6[2048];
+        int32_t values_len = 2048, values6_len = 2048;
+        int32_t want;
+        uint16_t ttid;
 
         if(is_martian(from))
             goto dontread;
@@ -2038,7 +2038,7 @@ dht_periodic(const unsigned char *buf, size_t buflen,
                 new_node(id, from, fromlen, 2, callback, closure);
             } else if(tid_match(tid, "fn", NULL) ||
                       tid_match(tid, "gp", NULL)) {
-                int gp = 0;
+                int32_t gp = 0;
                 struct search *sr = NULL;
                 if(tid_match(tid, "gp", &ttid)) {
                     gp = 1;
@@ -2053,10 +2053,10 @@ dht_periodic(const unsigned char *buf, size_t buflen,
                     debugf("Unknown search!\n");
                     new_node(id, from, fromlen, 1, callback, closure);
                 } else {
-                    int i;
+                    int32_t i;
                     new_node(id, from, fromlen, 2, callback, closure);
                     for(i = 0; i < nodes_len / 26; i++) {
-                        unsigned char *ni = nodes + i * 26;
+                        uint8_t *ni = nodes + i * 26;
                         struct sockaddr_in sin;
                         if(id_cmp(ni, myid) == 0)
                             continue;
@@ -2073,7 +2073,7 @@ dht_periodic(const unsigned char *buf, size_t buflen,
                         }
                     }
                     for(i = 0; i < nodes6_len / 38; i++) {
-                        unsigned char *ni = nodes6 + i * 38;
+                        uint8_t *ni = nodes6 + i * 38;
                         struct sockaddr_in6 sin6;
                         if(id_cmp(ni, myid) == 0)
                             continue;
@@ -2120,7 +2120,7 @@ dht_periodic(const unsigned char *buf, size_t buflen,
                     debugf("Unknown search!\n");
                     new_node(id, from, fromlen, 1, callback, closure);
                 } else {
-                    int i;
+                    int32_t i;
                     new_node(id, from, fromlen, 2, callback, closure);
                     for(i = 0; i < sr->numnodes; i++)
                         if(id_cmp(sr->nodes[i].id, id) == 0) {
@@ -2163,7 +2163,7 @@ dht_periodic(const unsigned char *buf, size_t buflen,
                 break;
             } else {
                 struct storage *st = find_storage(info_hash);
-                unsigned char token[TOKEN_SIZE];
+                uint8_t token[TOKEN_SIZE];
                 make_token(from, 0, token);
                 if(st && st->numpeers > 0) {
                      debugf("Sending found%s peers.\n",
@@ -2246,7 +2246,7 @@ dht_periodic(const unsigned char *buf, size_t buflen,
     }
 
     if(now.tv_sec >= confirm_nodes_time) {
-        int soon = 0;
+        int32_t soon = 0;
 
         soon |= bucket_maintenance(AF_INET);
         soon |= bucket_maintenance(AF_INET6);
@@ -2283,11 +2283,11 @@ dht_periodic(const unsigned char *buf, size_t buflen,
     return 1;
 }
 
-int
-dht_get_nodes(struct sockaddr_in *sin, unsigned char* id, int *num,
-              struct sockaddr_in6 *sin6, unsigned char* id6, int *num6)
+int32_t
+dht_get_nodes(struct sockaddr_in *sin, uint8_t* id, int32_t *num,
+              struct sockaddr_in6 *sin6, uint8_t* id6, int32_t *num6)
 {
-    int i, j;
+    int32_t i, j;
     struct bucket *b;
     struct node *n;
 
@@ -2366,8 +2366,8 @@ dht_get_nodes(struct sockaddr_in *sin, unsigned char* id, int *num,
     return i + j;
 }
 
-int
-dht_insert_node(const unsigned char *id, struct sockaddr *sa, int salen)
+int32_t
+dht_insert_node(const uint8_t *id, struct sockaddr *sa, int32_t salen)
 {
     struct node *n;
 
@@ -2380,10 +2380,10 @@ dht_insert_node(const unsigned char *id, struct sockaddr *sa, int salen)
     return !!n;
 }
 
-int
-dht_ping_node(struct sockaddr *sa, int salen)
+int32_t
+dht_ping_node(struct sockaddr *sa, int32_t salen)
 {
-    unsigned char tid[4];
+    uint8_t tid[4];
 
     debugf("Sending ping.\n");
     make_tid(tid, "pn", 0);
@@ -2410,11 +2410,11 @@ dht_ping_node(struct sockaddr *sa, int salen)
         COPY(buf, offset, my_v, sizeof(my_v), size);    \
     }
 
-static int
-dht_send(const void *buf, size_t len, int flags,
-         const struct sockaddr *sa, int salen)
+static int32_t
+dht_send(const void *buf, size_t len, int32_t flags,
+         const struct sockaddr *sa, int32_t salen)
 {
-    int s;
+    int32_t s;
 
     if(salen == 0)
         abort();
@@ -2440,12 +2440,12 @@ dht_send(const void *buf, size_t len, int flags,
     return dht_sendto(s, buf, len, flags, sa, salen);
 }
 
-int
-send_ping(const struct sockaddr *sa, int salen,
-          const unsigned char *tid, int tid_len)
+int32_t
+send_ping(const struct sockaddr *sa, int32_t salen,
+          const uint8_t *tid, int32_t tid_len)
 {
     char buf[512];
-    int i = 0, rc;
+    int32_t i = 0, rc;
     rc = snprintf(buf + i, 512 - i, "d1:ad2:id20:"); INC(i, rc, 512);
     COPY(buf, i, myid, 20, 512);
     rc = snprintf(buf + i, 512 - i, "e1:q4:ping1:t%d:", tid_len);
@@ -2460,12 +2460,12 @@ send_ping(const struct sockaddr *sa, int salen,
     return -1;
 }
 
-int
-send_pong(const struct sockaddr *sa, int salen,
-          const unsigned char *tid, int tid_len)
+int32_t
+send_pong(const struct sockaddr *sa, int32_t salen,
+          const uint8_t *tid, int32_t tid_len)
 {
     char buf[512];
-    int i = 0, rc;
+    int32_t i = 0, rc;
     rc = snprintf(buf + i, 512 - i, "d1:rd2:id20:"); INC(i, rc, 512);
     COPY(buf, i, myid, 20, 512);
     rc = snprintf(buf + i, 512 - i, "e1:t%d:", tid_len); INC(i, rc, 512);
@@ -2479,13 +2479,13 @@ send_pong(const struct sockaddr *sa, int salen,
     return -1;
 }
 
-int
-send_find_node(const struct sockaddr *sa, int salen,
-               const unsigned char *tid, int tid_len,
-               const unsigned char *target, int want, int confirm)
+int32_t
+send_find_node(const struct sockaddr *sa, int32_t salen,
+               const uint8_t *tid, int32_t tid_len,
+               const uint8_t *target, int32_t want, int32_t confirm)
 {
     char buf[512];
-    int i = 0, rc;
+    int32_t i = 0, rc;
     rc = snprintf(buf + i, 512 - i, "d1:ad2:id20:"); INC(i, rc, 512);
     COPY(buf, i, myid, 20, 512);
     rc = snprintf(buf + i, 512 - i, "6:target20:"); INC(i, rc, 512);
@@ -2508,16 +2508,16 @@ send_find_node(const struct sockaddr *sa, int salen,
     return -1;
 }
 
-int
-send_nodes_peers(const struct sockaddr *sa, int salen,
-                 const unsigned char *tid, int tid_len,
-                 const unsigned char *nodes, int nodes_len,
-                 const unsigned char *nodes6, int nodes6_len,
-                 bool noseed, int af, struct storage *st,
-                 const unsigned char *token, int token_len)
+int32_t
+send_nodes_peers(const struct sockaddr *sa, int32_t salen,
+                 const uint8_t *tid, int32_t tid_len,
+                 const uint8_t *nodes, int32_t nodes_len,
+                 const uint8_t *nodes6, int32_t nodes6_len,
+                 bool noseed, int32_t af, struct storage *st,
+                 const uint8_t *token, int32_t token_len)
 {
     char buf[2048];
-    int i = 0, rc, j0, j, k, len;
+    int32_t i = 0, rc, j0, j, k, len;
 
     rc = snprintf(buf + i, 2048 - i, "d1:rd2:id20:"); INC(i, rc, 2048);
     COPY(buf, i, myid, 20, 2048);
@@ -2551,7 +2551,7 @@ send_nodes_peers(const struct sockaddr *sa, int salen,
         do {
             if(st->peers[j].len == len && 
                 ( noseed ? !st->peers[j].seed : true ) ) {
-                unsigned short swapped;
+                uint16_t swapped;
                 swapped = htons(st->peers[j].port);
                 rc = snprintf(buf + i, 2048 - i, "%d:", len + 2);
                 INC(i, rc, 2048);
@@ -2576,11 +2576,11 @@ send_nodes_peers(const struct sockaddr *sa, int salen,
     return -1;
 }
 
-static int
-insert_closest_node(unsigned char *nodes, int numnodes,
-                    const unsigned char *id, struct node *n)
+static int32_t
+insert_closest_node(uint8_t *nodes, int32_t numnodes,
+                    const uint8_t *id, struct node *n)
 {
-    int i, size;
+    int32_t i, size;
 
     if(n->ss.ss_family == AF_INET)
         size = 26;
@@ -2623,9 +2623,9 @@ insert_closest_node(unsigned char *nodes, int numnodes,
     return numnodes;
 }
 
-static int
-buffer_closest_nodes(unsigned char *nodes, int numnodes,
-                     const unsigned char *id, struct bucket *b)
+static int32_t
+buffer_closest_nodes(uint8_t *nodes, int32_t numnodes,
+                     const uint8_t *id, struct bucket *b)
 {
     struct node *n = b->nodes;
     while(n) {
@@ -2636,16 +2636,16 @@ buffer_closest_nodes(unsigned char *nodes, int numnodes,
     return numnodes;
 }
 
-int
-send_closest_nodes(const struct sockaddr *sa, int salen,
-                   const unsigned char *tid, int tid_len,
-                   const unsigned char *id, int want, bool noseed,
-                   int af, struct storage *st,
-                   const unsigned char *token, int token_len)
+int32_t
+send_closest_nodes(const struct sockaddr *sa, int32_t salen,
+                   const uint8_t *tid, int32_t tid_len,
+                   const uint8_t *id, int32_t want, bool noseed,
+                   int32_t af, struct storage *st,
+                   const uint8_t *token, int32_t token_len)
 {
-    unsigned char nodes[8 * 26];
-    unsigned char nodes6[8 * 38];
-    int numnodes = 0, numnodes6 = 0;
+    uint8_t nodes[8 * 26];
+    uint8_t nodes6[8 * 38];
+    int32_t numnodes = 0, numnodes6 = 0;
     struct bucket *b;
 
     if(want < 0)
@@ -2683,13 +2683,13 @@ send_closest_nodes(const struct sockaddr *sa, int salen,
                             af, st, token, token_len);
 }
 
-int
-send_get_peers(const struct sockaddr *sa, int salen,
-               unsigned char *tid, int tid_len, unsigned char *infohash,
-               int want, int confirm, bool noseed)
+int32_t
+send_get_peers(const struct sockaddr *sa, int32_t salen,
+               uint8_t *tid, int32_t tid_len, uint8_t *infohash,
+               int32_t want, int32_t confirm, bool noseed)
 {
     char buf[512];
-    int i = 0, rc;
+    int32_t i = 0, rc;
 
     rc = snprintf(buf + i, 512 - i, "d1:ad2:id20:"); INC(i, rc, 512);
     COPY(buf, i, myid, 20, 512);
@@ -2716,20 +2716,20 @@ send_get_peers(const struct sockaddr *sa, int salen,
     return -1;
 }
 
-int
-send_announce_peer(const struct sockaddr *sa, int salen,
-                   unsigned char *tid, int tid_len,
-                   unsigned char *infohash, unsigned short port, bool seed,
-                   unsigned char *token, int token_len, int confirm)
+int32_t
+send_announce_peer(const struct sockaddr *sa, int32_t salen,
+                   uint8_t *tid, int32_t tid_len,
+                   uint8_t *infohash, uint16_t port, bool seed,
+                   uint8_t *token, int32_t token_len, int32_t confirm)
 {
     char buf[512];
-    int i = 0, rc;
+    int32_t i = 0, rc;
 
     rc = snprintf(buf + i, 512 - i, "d1:ad2:id20:"); INC(i, rc, 512);
     COPY(buf, i, myid, 20, 512);
     rc = snprintf(buf + i, 512 - i, "9:info_hash20:"); INC(i, rc, 512);
     COPY(buf, i, infohash, 20, 512);
-    rc = snprintf(buf + i, 512 - i, "4:porti%ue5:token%d:", (unsigned)port,
+    rc = snprintf(buf + i, 512 - i, "4:porti%ue5:token%d:", (uint32_t)port,
                   token_len);
     INC(i, rc, 512);
     COPY(buf, i, token, token_len, 512);
@@ -2749,12 +2749,12 @@ send_announce_peer(const struct sockaddr *sa, int salen,
     return -1;
 }
 
-static int
-send_peer_announced(const struct sockaddr *sa, int salen,
-                    unsigned char *tid, int tid_len)
+static int32_t
+send_peer_announced(const struct sockaddr *sa, int32_t salen,
+                    uint8_t *tid, int32_t tid_len)
 {
     char buf[512];
-    int i = 0, rc;
+    int32_t i = 0, rc;
 
     rc = snprintf(buf + i, 512 - i, "d1:rd2:id20:"); INC(i, rc, 512);
     COPY(buf, i, myid, 20, 512);
@@ -2770,15 +2770,15 @@ send_peer_announced(const struct sockaddr *sa, int salen,
     return -1;
 }
 
-static int
-send_error(const struct sockaddr *sa, int salen,
-           unsigned char *tid, int tid_len,
-           int code, const char *message)
+static int32_t
+send_error(const struct sockaddr *sa, int32_t salen,
+           uint8_t *tid, int32_t tid_len,
+           int32_t code, const char *message)
 {
     char buf[512];
-    int i = 0, rc, message_len;
+    int32_t i = 0, rc, message_len;
 
-    message_len = (int)strlen(message);
+    message_len = (int32_t)strlen(message);
     rc = snprintf(buf + i, 512 - i, "d1:eli%de%d:", code, message_len);
     INC(i, rc, 512);
     COPY(buf, i, message, message_len, 512);
@@ -2830,20 +2830,20 @@ dht_memmem(const void *haystack, size_t haystacklen,
 
 #endif
 
-static int
-parse_message(const unsigned char *buf, int buflen,
-              unsigned char *tid_return, int *tid_len,
-              unsigned char *id_return, unsigned char *info_hash_return,
-              unsigned char *target_return, unsigned short *port_return,
-              unsigned char *token_return, int *token_len,
-              unsigned char *nodes_return, int *nodes_len,
-              unsigned char *nodes6_return, int *nodes6_len,
-              unsigned char *values_return, int *values_len,
-              unsigned char *values6_return, int *values6_len,
-              int *want_return, unsigned short *seed_return,
-              unsigned short *noseed_return )
+static int32_t
+parse_message(const uint8_t *buf, int32_t buflen,
+              uint8_t *tid_return, int32_t *tid_len,
+              uint8_t *id_return, uint8_t *info_hash_return,
+              uint8_t *target_return, uint16_t *port_return,
+              uint8_t *token_return, int32_t *token_len,
+              uint8_t *nodes_return, int32_t *nodes_len,
+              uint8_t *nodes6_return, int32_t *nodes6_len,
+              uint8_t *values_return, int32_t *values_len,
+              uint8_t *values6_return, int32_t *values6_len,
+              int32_t *want_return, uint16_t *seed_return,
+              uint16_t *noseed_return )
 {
-    const unsigned char *p;
+    const uint8_t *p;
 
     /* This code will happily crash if the buffer is not NUL-terminated. */
     if(buf[buflen] != '\0') {
@@ -2852,12 +2852,12 @@ parse_message(const unsigned char *buf, int buflen,
     }
 
 #define CHECK(ptr, len)                                                 \
-    if(((unsigned char*)ptr) + (len) > (buf) + (buflen)) goto overflow;
+    if(((uint8_t*)ptr) + (len) > (buf) + (buflen)) goto overflow;
 
     if(tid_return) {
-        p = (const unsigned char*)dht_memmem(buf, buflen, "1:t", 3);
+        p = (const uint8_t*)dht_memmem(buf, buflen, "1:t", 3);
         if(p) {
-            long l;
+            int32_t l;
             char *q;
             l = strtol((char*)p + 3, &q, 10);
             if(q && *q == ':' && l > 0 && l < *tid_len) {
@@ -2869,7 +2869,7 @@ parse_message(const unsigned char *buf, int buflen,
         }
     }
     if(id_return) {
-        p = (const unsigned char*)dht_memmem(buf, buflen, "2:id20:", 7);
+        p = (const uint8_t*)dht_memmem(buf, buflen, "2:id20:", 7);
         if(p) {
             CHECK(p + 7, 20);
             memcpy(id_return, p + 7, 20);
@@ -2878,7 +2878,7 @@ parse_message(const unsigned char *buf, int buflen,
         }
     }
     if(info_hash_return) {
-        p = (const unsigned char*)dht_memmem(buf, buflen, "9:info_hash20:", 14);
+        p = (const uint8_t*)dht_memmem(buf, buflen, "9:info_hash20:", 14);
         if(p) {
             CHECK(p + 14, 20);
             memcpy(info_hash_return, p + 14, 20);
@@ -2887,46 +2887,46 @@ parse_message(const unsigned char *buf, int buflen,
         }
     }
     if(port_return) {
-        p = (const unsigned char*)dht_memmem(buf, buflen, "porti", 5);
+        p = (const uint8_t*)dht_memmem(buf, buflen, "porti", 5);
         if(p) {
-            long l;
+            int32_t l;
             char *q;
             l = strtol((char*)p + 5, &q, 10);
             if(q && *q == 'e' && l > 0 && l < 0x10000)
-                *port_return = (unsigned short)l;
+                *port_return = (uint16_t)l;
             else
                 *port_return = 0;
         } else
             *port_return = 0;
     }
     if(seed_return) {
-        p = (const unsigned char*)dht_memmem(buf, buflen, "4:seedi", 7);
+        p = (const uint8_t*)dht_memmem(buf, buflen, "4:seedi", 7);
         if(p) {
-            long l;
+            int32_t l;
             char *q;
             l = strtol((char*)p + 7, &q, 10);
             if(q && *q == 'e' && l > 0 && l < 0x10000)
-                *seed_return = (unsigned short)l;
+                *seed_return = (uint16_t)l;
             else
                 *seed_return = 0;
         } else
             *seed_return = 0;
     }
     if(noseed_return) {
-        p = (const unsigned char*)dht_memmem(buf, buflen, "6:noseedi", 9);
+        p = (const uint8_t*)dht_memmem(buf, buflen, "6:noseedi", 9);
         if(p) {
-            long l;
+            int32_t l;
             char *q;
             l = strtol((char*)p + 9, &q, 10);
             if(q && *q == 'e' && l > 0 && l < 0x10000)
-                *noseed_return = (unsigned short)l;
+                *noseed_return = (uint16_t)l;
             else
                 *noseed_return = 0;
         } else
             *noseed_return = 0;
     }
     if(target_return) {
-        p = (const unsigned char*)dht_memmem(buf, buflen, "6:target20:", 11);
+        p = (const uint8_t*)dht_memmem(buf, buflen, "6:target20:", 11);
         if(p) {
             CHECK(p + 11, 20);
             memcpy(target_return, p + 11, 20);
@@ -2935,9 +2935,9 @@ parse_message(const unsigned char *buf, int buflen,
         }
     }
     if(token_return) {
-        p = (const unsigned char*)dht_memmem(buf, buflen, "5:token", 7);
+        p = (const uint8_t*)dht_memmem(buf, buflen, "5:token", 7);
         if(p) {
-            long l;
+            int32_t l;
             char *q;
             l = strtol((char*)p + 7, &q, 10);
             if(q && *q == ':' && l > 0 && l < *token_len) {
@@ -2951,9 +2951,9 @@ parse_message(const unsigned char *buf, int buflen,
     }
 
     if(nodes_len) {
-        p = (const unsigned char*)dht_memmem(buf, buflen, "5:nodes", 7);
+        p = (const uint8_t*)dht_memmem(buf, buflen, "5:nodes", 7);
         if(p) {
-            long l;
+            int32_t l;
             char *q;
             l = strtol((char*)p + 7, &q, 10);
             if(q && *q == ':' && l > 0 && l <= *nodes_len) {
@@ -2967,9 +2967,9 @@ parse_message(const unsigned char *buf, int buflen,
     }
 
     if(nodes6_len) {
-        p = (const unsigned char*)dht_memmem(buf, buflen, "6:nodes6", 8);
+        p = (const uint8_t*)dht_memmem(buf, buflen, "6:nodes6", 8);
         if(p) {
-            long l;
+            int32_t l;
             char *q;
             l = strtol((char*)p + 8, &q, 10);
             if(q && *q == ':' && l > 0 && l <= *nodes6_len) {
@@ -2983,12 +2983,12 @@ parse_message(const unsigned char *buf, int buflen,
     }
 
     if(values_len || values6_len) {
-        p = (const unsigned char*)dht_memmem(buf, buflen, "6:valuesl", 9);
+        p = (const uint8_t*)dht_memmem(buf, buflen, "6:valuesl", 9);
         if(p) {
-            int i = p - buf + 9;
-            int j = 0, j6 = 0;
+            int32_t i = p - buf + 9;
+            int32_t j = 0, j6 = 0;
             while(1) {
-                long l;
+                int32_t l;
                 char *q;
                 l = strtol((char*)buf + i, &q, 10);
                 if(q && *q == ':' && l > 0) {
@@ -3005,7 +3005,7 @@ parse_message(const unsigned char *buf, int buflen,
                         memcpy((char*)values6_return + j6, q + 1, l);
                         j6 += l;
                     } else {
-                        debugf("Received weird value -- %d bytes.\n", (int)l);
+                        debugf("Received weird value -- %d bytes.\n", (int32_t)l);
                     }
                 } else {
                     break;
@@ -3026,9 +3026,9 @@ parse_message(const unsigned char *buf, int buflen,
     }
 
     if(want_return) {
-        p = (const unsigned char*)dht_memmem(buf, buflen, "4:wantl", 7);
+        p = (const uint8_t*)dht_memmem(buf, buflen, "4:wantl", 7);
         if(p) {
-            int i = p - buf + 7;
+            int32_t i = p - buf + 7;
             *want_return = 0;
             while(buf[i] > '0' && buf[i] <= '9' && buf[i + 1] == ':' &&
                   i + 2 + buf[i] - '0' < buflen) {

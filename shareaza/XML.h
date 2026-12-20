@@ -19,7 +19,6 @@ protected:
 
 	enum { xmlNode, xmlElement, xmlAttribute };
 
-	void			Serialize(CArchive& ar);
 
 public:
 	int32_t				GetType() const;
@@ -85,10 +84,9 @@ public:
 	// Add missing elements and attributes from pInput, preserve or overwrite existing
 	BOOL			Merge(const CXMLElement* pInput, BOOL bOverwrite = FALSE);
 	CString			GetRecursiveWords() const;
-	void			Serialize(CArchive& ar);
 
 	static CXMLElement*	FromString(LPCTSTR pszXML, BOOL bHeader = FALSE, CString* pEncoding = NULL);
-	static CXMLElement* FromBytes(BYTE* pByte, DWORD nByte, BOOL bHeader = FALSE);
+	static CXMLElement* FromBytes(uint8_t* pByte, uint32_t nByte, BOOL bHeader = FALSE);
 	static CXMLElement* FromFile(LPCTSTR pszPath, BOOL bHeader = FALSE);
 	static CXMLElement* FromFile(HANDLE hFile, BOOL bHeader = FALSE);
 };
@@ -107,7 +105,6 @@ public:
 	CXMLAttribute*	Clone(CXMLElement* pParent = NULL) const;
 	void			ToString(CString& strXML) const;
 	BOOL			Equals(const CXMLAttribute* pXML) const;
-	void			Serialize(CArchive& ar);
 	virtual void	SetName(LPCTSTR pszValue);
 };
 

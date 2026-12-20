@@ -29,7 +29,7 @@
 #include <shlobj.h>			// Shell objects
 #include <shlwapi.h>
 
-typedef unsigned __int64 QWORD;
+typedef uint64_t QWORD;
 
 #ifndef BIF_NEWDIALOGSTYLE
 	#define BIF_NEWDIALOGSTYLE	0x0040

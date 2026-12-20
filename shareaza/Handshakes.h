@@ -16,14 +16,14 @@ public:
 	BOOL ListenIPv6();					// Listen on the socket
 	void Disconnect();					// Stop listening
 
-	BOOL PushTo(IN_ADDR* pAddress, WORD nPort, DWORD nIndex = 0);	// Connect to the given IP
-	BOOL PushTo(IN6_ADDR* pAddress, WORD nPort, DWORD nIndex = 0);	// Connect to the given IP
+	BOOL PushTo(IN_ADDR* pAddress, uint16_t nPort, uint32_t nIndex = 0);	// Connect to the given IP
+	BOOL PushTo(IN6_ADDR* pAddress, uint16_t nPort, uint32_t nIndex = 0);	// Connect to the given IP
 	BOOL IsConnectedTo(const IN_ADDR* pAddress) const;				// Looks for the IP in the handshake objects list
 	BOOL IsConnectedTo(const IN6_ADDR* pAddress) const;				// Looks for the IP in the handshake objects list
 
 protected:
-	DWORD m_nStableCount;				// The number of connections our listening socket has received
-	DWORD m_tStableTime;				// The time at least one has been connected (do)
+	uint32_t m_nStableCount;				// The number of connections our listening socket has received
+	uint32_t m_tStableTime;				// The time at least one has been connected (do)
 	SOCKET m_hSocket;					// Our one listening socket
 	SOCKET m_hSocketIPv6;				// Our one listening socket
 	CListCompat< CHandshake* > m_pList;		// The list of pointers to CHandshake objects
@@ -52,9 +52,9 @@ public:
 	}
 
 	// The time at least one has been connected (seconds)
-	inline DWORD GetStableTime() const
+	inline uint32_t GetStableTime() const
 	{
-		const DWORD tNow = static_cast< DWORD >( time( NULL ) );
+		const uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 		return ( m_tStableTime && tNow > m_tStableTime ) ? ( tNow - m_tStableTime ) : 0;
 	}
 };

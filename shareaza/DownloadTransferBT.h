@@ -20,7 +20,7 @@ public:
 	BOOL			m_bInterested;
 public:
 	BOOL			m_bAvailable;
-	DWORD			m_tRunThrottle;
+	uint32_t			m_tRunThrottle;
 
 // Operations
 public:
@@ -30,16 +30,16 @@ public:
 	BOOL	OnUnchoked(CBTPacket* pPacket);
 	BOOL	OnPiece(CBTPacket* pPacket);
 	BOOL	OnSourceResponse(CBTPacket* pPacket);
-	void	SendFinishedBlock(DWORD nBlock);
+	void	SendFinishedBlock(uint32_t nBlock);
 protected:
 	BOOL	ShowInterest(Fragments::List* oPossible = NULL);
 
 // Overides
 public:
 	virtual BOOL	Initiate();
-	virtual void	Close(TRISTATE bKeepSource, DWORD nRetryAfter = 0);
+	virtual void	Close(TRISTATE bKeepSource, uint32_t nRetryAfter = 0);
 	virtual void	Boost();
-	virtual DWORD	GetMeasuredSpeed();
+	virtual uint32_t	GetMeasuredSpeed();
 	virtual CString	GetStateText(BOOL bLong);
 	virtual BOOL	OnRun();
 	virtual BOOL	OnConnected();

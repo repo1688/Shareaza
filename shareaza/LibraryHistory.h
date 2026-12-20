@@ -6,6 +6,8 @@ class CDownload;
 class CLibraryRecent;
 class CLibraryFile;
 
+namespace tinyxml2 { class XMLElement; }
+
 
 class CLibraryHistory
 {
@@ -18,7 +20,7 @@ public:
 		CString			m_sName;
 		CString			m_sPath;
 		Hashes::BtHash  m_oBTH;
-		DWORD			m_tLastSeeded;
+		uint32_t			m_tLastSeeded;
 		QWORD			m_nUploaded;
 		QWORD			m_nDownloaded;
 	};
@@ -35,7 +37,8 @@ public:
     void			Add(LPCTSTR pszPath, const CDownload* pDownload = NULL);
 	void			Submit(CLibraryFile* pFile);
 	void			OnFileDelete(CLibraryFile* pFile);
-	void			Serialize(CArchive& ar, int32_t nVersion);
+	void			ToXML(tinyxml2::XMLElement* pNode);
+	bool			FromXML(const tinyxml2::XMLElement* pNode);
 
 protected:
 	CListCompat< CLibraryRecent* > m_pList;
@@ -63,7 +66,8 @@ protected:
 	CLibraryRecent(LPCTSTR pszPath, const CDownload* pDownload = NULL);
 
 	void	RunVerify(CLibraryFile* pFile);
-	void	Serialize(CArchive& ar, int32_t nVersion);
+	void	ToXML(tinyxml2::XMLElement* pNode) const;
+	bool	FromXML(const tinyxml2::XMLElement* pNode);
 
 	friend class CLibraryHistory;
 };

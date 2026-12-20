@@ -10,17 +10,17 @@ public:
 
 // Attributes
 protected:
-	DWORD	m_nBits;
-	DWORD*	m_pTable;
-	DWORD	m_nTable;
-	DWORD*	m_pMap;
+	uint32_t	m_nBits;
+	uint32_t*	m_pTable;
+	uint32_t	m_nTable;
+	uint32_t*	m_pMap;
 
 	void	Alloc();
 
 // Operations
 public:
-	DWORD	Create(DWORD nAddress);
-	DWORD	Create(IN6_ADDR nAddress);
-	BOOL	Check(DWORD nAddress, DWORD nKey);
-	BOOL	Check(IN6_ADDR nAddress, DWORD nKey);
+	uint32_t	Create(uint32_t nAddress);
+	uint32_t	Create(IN6_ADDR nAddress);
+	BOOL	Check(uint32_t nAddress, uint32_t nKey);
+	BOOL	Check(IN6_ADDR nAddress, uint32_t nKey);
 };

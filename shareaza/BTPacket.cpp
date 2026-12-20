@@ -70,7 +70,7 @@ extern "C"
 
 	int32_t dht_random_bytes(void *buf, size_t size)
 	{
-		return CryptGenRandom( theApp.m_hCryptProv, (DWORD)size, (BYTE*)buf ) ? 0 : -1;
+		return CryptGenRandom( theApp.m_hCryptProv, (uint32_t)size, (uint8_t*)buf ) ? 0 : -1;
 	}
 
 	int32_t dht_sendto(int32_t /*s*/, const void *buf, int32_t len, int32_t /*flags*/, const struct sockaddr *to, int32_t tolen)
@@ -83,7 +83,7 @@ extern "C"
 			const SOCKADDR_IN6* pHost = (const SOCKADDR_IN6*)to;
 			
 			// TODO: Remove extra copy
-			CBTPacket* pPacket = CBTPacket::New( BT_PACKET_EXTENSION, BT_EXTENSION_NOP, (const BYTE*)buf, len );
+			CBTPacket* pPacket = CBTPacket::New( BT_PACKET_EXTENSION, BT_EXTENSION_NOP, (const uint8_t*)buf, len );
 
 			return Datagrams.Send( pHost, pPacket ) ?  len : -1;
 		}
@@ -92,7 +92,7 @@ extern "C"
 		const SOCKADDR_IN* pHost = (const SOCKADDR_IN*)to;
 
 		// TODO: Remove extra copy
-		CBTPacket* pPacket = CBTPacket::New( BT_PACKET_EXTENSION, BT_EXTENSION_NOP, (const BYTE*)buf, len );
+		CBTPacket* pPacket = CBTPacket::New( BT_PACKET_EXTENSION, BT_EXTENSION_NOP, (const uint8_t*)buf, len );
 
 		return Datagrams.Send( pHost, pPacket ) ?  len : -1;
 	}
@@ -195,7 +195,7 @@ void CDHT::Search(const Hashes::BtHash& oBTH, bool bSeed, bool bAnnounce )
 	}
 }
 
-bool CDHT::Ping(const IN_ADDR* pAddress, WORD nPort)
+bool CDHT::Ping(const IN_ADDR* pAddress, uint16_t nPort)
 {
 	if ( ! m_bConnected || ! Settings.BitTorrent.EnableToday || ! Settings.BitTorrent.EnableDHT )
 		return false;
@@ -210,7 +210,7 @@ bool CDHT::Ping(const IN_ADDR* pAddress, WORD nPort)
 		{
 			if ( CHostCacheHostPtr pCache = HostCache.BitTorrent.Add( pAddress, nPort ) )
 			{
-				pCache->m_tConnect = static_cast< DWORD >( time( NULL ) );
+				pCache->m_tConnect = static_cast< uint32_t >( time( NULL ) );
 				if ( pCache->m_tAck == 0 )
 					pCache->m_tAck = pCache->m_tConnect;
 
@@ -223,7 +223,7 @@ bool CDHT::Ping(const IN_ADDR* pAddress, WORD nPort)
 	return dht_ping_node( (sockaddr*)&sa, sizeof( sa ) ) != -1;
 }
 
-bool CDHT::Ping(const IN6_ADDR* pAddress, WORD nPort)
+bool CDHT::Ping(const IN6_ADDR* pAddress, uint16_t nPort)
 {
 	if ( ! m_bConnected || ! Settings.BitTorrent.EnableToday || ! Settings.BitTorrent.EnableDHT )
 		return false;
@@ -238,7 +238,7 @@ bool CDHT::Ping(const IN6_ADDR* pAddress, WORD nPort)
 		{
 			if ( CHostCacheHostPtr pCache = HostCache.BitTorrent.AddIPv6( pAddress, nPort ) )
 			{
-				pCache->m_tConnect = static_cast< DWORD >( time( NULL ) );
+				pCache->m_tConnect = static_cast< uint32_t >( time( NULL ) );
 				if ( pCache->m_tAck == 0 )
 					pCache->m_tAck = pCache->m_tConnect;
 
@@ -279,7 +279,7 @@ void CDHT::OnRun()
 		CRazaSingleLock oLock( &HostCache.BitTorrent.m_pSection, FALSE );
 		if ( oLock.Lock( 250 ) )
 		{
-			DWORD tNow = static_cast< DWORD >( time( NULL ) );
+			uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
 			// Ping most recent node
 			for ( CHostCacheIterator i = HostCache.BitTorrent.Begin(); i != HostCache.BitTorrent.End(); ++i )
@@ -444,7 +444,7 @@ void CDHT::OnEvent(void* /*closure*/, int32_t evt, const uint8_t* info_hash, con
 					for ( size_t i = 0; i < nCount; ++i )
 					{
 						const char* p = &((const char*)data)[ i * 6 ];
-						pDownload->AddSourceBT( Hashes::BtGuid(), (IN_ADDR*)p, ntohs( *(WORD*)(p + 4) ) );
+						pDownload->AddSourceBT( Hashes::BtGuid(), (IN_ADDR*)p, ntohs( *(uint16_t*)(p + 4) ) );
 					}
 				}
 			}
@@ -465,7 +465,7 @@ void CDHT::OnEvent(void* /*closure*/, int32_t evt, const uint8_t* info_hash, con
 					for ( size_t i = 0; i < nCount; ++i )
 					{
 						const char* p = &((const char*)data)[ i * 18 ];
-						pDownload->AddSourceBT( Hashes::BtGuid(), (IN6_ADDR*)p, ntohs( *(WORD*)(p + 16) ) );
+						pDownload->AddSourceBT( Hashes::BtGuid(), (IN6_ADDR*)p, ntohs( *(uint16_t*)(p + 16) ) );
 					}
 				}
 			}
@@ -505,7 +505,7 @@ void CBTPacket::Reset()
 	m_pNode.reset	( new CBENode() );
 }
 
-CBTPacket* CBTPacket::New(BYTE nType, BYTE nExtension, const BYTE* pBuffer, DWORD nLength)
+CBTPacket* CBTPacket::New(uint8_t nType, uint8_t nExtension, const uint8_t* pBuffer, uint32_t nLength)
 {
 	CBTPacket* pPacket = (CBTPacket*)POOL.New();
 	assert( pPacket && pPacket->m_pNode.get() );
@@ -515,7 +515,7 @@ CBTPacket* CBTPacket::New(BYTE nType, BYTE nExtension, const BYTE* pBuffer, DWOR
 		pPacket->m_nExtension = nExtension;
 		if ( pBuffer && nLength )
 		{
-			DWORD nRead = 0;
+			uint32_t nRead = 0;
 			if ( IsEncoded( nType ) )
 			{
 				pPacket->m_pNode.reset( CBENode::Decode( pBuffer, nLength, &nRead ) );
@@ -552,7 +552,7 @@ void CBTPacket::ToBuffer(CBuffer* pBuffer, bool /*bTCP*/)
 	if ( m_nType == BT_PACKET_KEEPALIVE )
 	{
 		// Keep-Alive packet
-		DWORD nZero = 0;
+		uint32_t nZero = 0;
 		pBuffer->Add( &nZero, 4 );
 	}
 	else if ( m_nType == BT_PACKET_EXTENSION && m_nExtension == BT_EXTENSION_NOP )
@@ -569,9 +569,9 @@ void CBTPacket::ToBuffer(CBuffer* pBuffer, bool /*bTCP*/)
 		// Full packet
 
 		// Reserve memory for packet length field
-		DWORD nZero = 0;
+		uint32_t nZero = 0;
 		pBuffer->Add( &nZero, 4 );
-		DWORD nOldLength = pBuffer->m_nLength;
+		uint32_t nOldLength = pBuffer->m_nLength;
 
 		// Add packet type
 		pBuffer->Add( &m_nType, 1 );
@@ -592,7 +592,7 @@ void CBTPacket::ToBuffer(CBuffer* pBuffer, bool /*bTCP*/)
 		pBuffer->Add( m_pBuffer, m_nLength );
 
 		// Set packet total length
-		*(DWORD*)( pBuffer->m_pBuffer + nOldLength - 4 ) =
+		*(uint32_t*)( pBuffer->m_pBuffer + nOldLength - 4 ) =
 			swapEndianess( pBuffer->m_nLength - nOldLength );
 	}
 
@@ -604,19 +604,19 @@ void CBTPacket::ToBuffer(CBuffer* pBuffer, bool /*bTCP*/)
 
 CBTPacket* CBTPacket::ReadBuffer(CBuffer* pBuffer)
 {
-	DWORD nLength = (DWORD) - 1;
+	uint32_t nLength = (uint32_t) - 1;
 	bool bKeepAlive = false;
 	bool bValid = true;
 
 	// Skip subsequent keep-alive packets
 	do
 	{
-		if ( pBuffer->m_nLength < sizeof( DWORD ) )
+		if ( pBuffer->m_nLength < sizeof( uint32_t ) )
 			bValid = false;
 		else
 		{
 			nLength = transformFromBE( pBuffer->ReadDWORD() );
-			if ( pBuffer->m_nLength - sizeof( DWORD ) < nLength )
+			if ( pBuffer->m_nLength - sizeof( uint32_t ) < nLength )
 				bValid = false;
 		}
 
@@ -624,7 +624,7 @@ CBTPacket* CBTPacket::ReadBuffer(CBuffer* pBuffer)
 			bKeepAlive = true;
 
 		if ( bValid )
-			pBuffer->Remove( sizeof( DWORD ) );		// remove size marker
+			pBuffer->Remove( sizeof( uint32_t ) );		// remove size marker
 	}
 	while ( bKeepAlive && bValid && nLength == 0 );
 
@@ -768,7 +768,7 @@ CString CBTPacket::ToASCII() const
 	case BT_PACKET_DHT_PORT:
 		{
 			CString sPort;
-			sPort.Format( _T("port: %u"), ntohs( *(WORD*)m_pBuffer ) );
+			sPort.Format( _T("port: %u"), ntohs( *(uint16_t*)m_pBuffer ) );
 			return sPort;
 		}
 	case BT_PACKET_BITFIELD:
@@ -812,7 +812,7 @@ BOOL CBTPacket::OnPacket(const SOCKADDR_IN* pHost)
 			{
 				CQuickLock oLock( HostCache.BitTorrent.m_pSection );
 				CHostCacheHostPtr pCache = HostCache.BitTorrent.Find( &pHost->sin_addr );
-				DWORD tNow = static_cast< DWORD >( time( NULL ) );
+				uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 				//If we firewaled than we can't get udp packed from host that we don't send it
 				if ( ! pCache )
 					Datagrams.SetStable();

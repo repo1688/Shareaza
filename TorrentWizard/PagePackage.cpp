@@ -144,7 +144,7 @@ void CPackagePage::OnAddFile()
 		OFN_HIDEREADONLY|OFN_ALLOWMULTISELECT|OFN_ENABLESIZING,
 		_T("All Files|*.*||"), this );
 	
-	const DWORD nFilesSize = 81920;
+	const uint32_t nFilesSize = 81920;
 	LPTSTR szFiles = new TCHAR [ nFilesSize ];
 	ZeroMemory( szFiles, nFilesSize * sizeof( TCHAR ) );
 	dlg.m_ofn.lpstrFile	= szFiles;
@@ -177,7 +177,7 @@ void CPackagePage::OnRemoveFile()
 {
 	CWaitCursor wc;
 
-	for ( int nItem = m_wndList.GetItemCount() - 1 ; nItem >= 0 ; nItem-- )
+	for ( int32_t nItem = m_wndList.GetItemCount() - 1 ; nItem >= 0 ; nItem-- )
 	{
 		if ( m_wndList.GetItemState( nItem, LVIS_SELECTED ) )
 		{
@@ -200,7 +200,7 @@ void CPackagePage::AddFile(LPCTSTR pszFile)
 		return;
 	}
 	
-	DWORD nLow, nHigh;
+	uint32_t nLow, nHigh;
 	nLow = GetFileSize( hFile, &nHigh );
 	QWORD nSize = ( (QWORD)nHigh << 32 ) + (QWORD)nLow;
 	CloseHandle( hFile );
@@ -219,7 +219,7 @@ void CPackagePage::AddFile(LPCTSTR pszFile)
 		pTemp.Detach();
 	}
 	
-	int nItem = m_wndList.InsertItem( LVIF_TEXT|LVIF_IMAGE, m_wndList.GetItemCount(),
+	int32_t nItem = m_wndList.InsertItem( LVIF_TEXT|LVIF_IMAGE, m_wndList.GetItemCount(),
 		pszFile, 0, 0, pInfo.iIcon, NULL );
 	
 	m_wndList.SetItemText( nItem, 1, SmartSize( nSize ) );
@@ -227,7 +227,7 @@ void CPackagePage::AddFile(LPCTSTR pszFile)
 	UpdateWindow();
 }
 
-void CPackagePage::AddFolder(LPCTSTR pszPath, int nRecursive)
+void CPackagePage::AddFolder(LPCTSTR pszPath, int32_t nRecursive)
 {
 	WIN32_FIND_DATA pFind;
 	CString strPath;

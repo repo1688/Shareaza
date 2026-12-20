@@ -53,7 +53,7 @@ BOOL COutputPage::OnInitDialog()
 {
 	CWizardPage::OnInitDialog();
 	
-	int nCount = theApp.GetProfileInt( _T("Folders"), _T("Count"), 0 );
+	int32_t nCount = theApp.GetProfileInt( _T("Folders"), _T("Count"), 0 );
 	m_bAutoPieces = theApp.GetProfileInt( _T("Folders"), _T("AutoPieceSize"), TRUE );
 	m_nPieceIndex = theApp.GetProfileInt( _T("Folders"), _T("PieceSize"), 0 );
 	m_bSHA1 = theApp.GetProfileInt( _T("Folders"), _T("SHA1"), TRUE );
@@ -61,7 +61,7 @@ BOOL COutputPage::OnInitDialog()
 	m_bMD5 = theApp.GetProfileInt( _T("Folders"), _T("MD5"), TRUE );
 	m_bTTH = theApp.GetProfileInt( _T("Folders"), _T("TTH"), TRUE );
 
-	for ( int nItem = 0 ; nItem < nCount ; nItem++ )
+	for ( int32_t nItem = 0 ; nItem < nCount ; nItem++ )
 	{
 		CString strName, strURL;
 		strName.Format( _T("%.3i.Path"), nItem + 1 );
@@ -101,7 +101,7 @@ BOOL COutputPage::OnSetActive()
 			m_sName += _T(".torrent");
 			
 			if ( m_sFolder.IsEmpty() ) 
-				m_sFolder = strFile.Left( (int)( pszSlash - strFile ) );
+				m_sFolder = strFile.Left( (int32_t)( pszSlash - strFile ) );
 		}
 	}
 	else
@@ -111,13 +111,13 @@ BOOL COutputPage::OnSetActive()
 		CString sName = pPackage->m_wndList.GetItemText( 0, 0 );
 		
 		// Get same part of first and last files
-		int nCount = pPackage->m_wndList.GetItemCount();
+		int32_t nCount = pPackage->m_wndList.GetItemCount();
 		if ( nCount > 1 )
 		{
 			CString sName2 = pPackage->m_wndList.GetItemText( nCount - 1, 0 );
 			LPCTSTR pszName1 = sName;
 			LPCTSTR pszName2 = sName2;
-			for ( int i = 0; *pszName1 && *pszName2; ++pszName1, ++pszName2, ++i )
+			for ( int32_t i = 0; *pszName1 && *pszName2; ++pszName1, ++pszName2, ++i )
 			{
 				if ( *pszName1 != *pszName2 )
 				{
@@ -128,7 +128,7 @@ BOOL COutputPage::OnSetActive()
 		}
 
 		// Use parent folder name as torrent name
-		int nSlash = sName.ReverseFind( _T('\\') );
+		int32_t nSlash = sName.ReverseFind( _T('\\') );
 		if ( nSlash != -1 )
 		{
 			sName = sName.Left( nSlash );
@@ -282,7 +282,7 @@ LRESULT COutputPage::OnWizardNext()
 		m_wndFolders.AddString( m_sFolder );
 		
 		CString strName;
-		int nCount = theApp.GetProfileInt( _T("Folders"), _T("Count"), 0 );
+		int32_t nCount = theApp.GetProfileInt( _T("Folders"), _T("Count"), 0 );
 		strName.Format( _T("%.3i.Path"), ++nCount );
 		theApp.WriteProfileInt( _T("Folders"), _T("Count"), nCount );
 		theApp.WriteProfileString( _T("Folders"), strName, m_sFolder );

@@ -4,7 +4,7 @@
 
 bool IsCharacter(const WCHAR nChar)
 {
-	WORD nCharType = 0;
+	uint16_t nCharType = 0;
 
 	if ( GetStringTypeW( CT_CTYPE3, &nChar, 1, &nCharType ) )
 		return ( nCharType & C3_ALPHA
@@ -16,7 +16,7 @@ bool IsCharacter(const WCHAR nChar)
 
 bool IsHiragana(const WCHAR nChar)
 {
-	WORD nCharType = 0;
+	uint16_t nCharType = 0;
 
 	if ( GetStringTypeW( CT_CTYPE3, &nChar, 1, &nCharType ) )
 		return ( nCharType & C3_HIRAGANA ) != 0;
@@ -26,7 +26,7 @@ bool IsHiragana(const WCHAR nChar)
 
 bool IsKatakana(const WCHAR nChar)
 {
-	WORD nCharType = 0;
+	uint16_t nCharType = 0;
 
 	if ( GetStringTypeW( CT_CTYPE3, &nChar, 1, &nCharType ) )
 		return ( nCharType & C3_KATAKANA ) != 0;
@@ -36,7 +36,7 @@ bool IsKatakana(const WCHAR nChar)
 
 bool IsKanji(const WCHAR nChar)
 {
-	WORD nCharType = 0;
+	uint16_t nCharType = 0;
 
 	if ( GetStringTypeW( CT_CTYPE3, &nChar, 1, &nCharType ) )
 		return ( nCharType & C3_IDEOGRAPH ) != 0;
@@ -583,7 +583,7 @@ LPCTSTR _tcsnistr(LPCTSTR pszString, LPCTSTR pszSubString, size_t nlen)
 		if ( !*pszString )
 			return NULL;
 
-		DWORD i = 0;
+		uint32_t i = 0;
 		while ( ++i < nlen )
 		{
 			if ( const TCHAR cStringChar = ToLower( pszString[ i ] ) )
@@ -653,12 +653,12 @@ CString LoadFile(LPCTSTR pszPath)
 		// File open error
 		return strXML;
 
-	DWORD nByte = (DWORD)pFile.GetLength();
+	uint32_t nByte = (uint32_t)pFile.GetLength();
 	if ( nByte > 4096 * 1024 )
 		// Too big file (> 4 MB)
 		return strXML;
 
-	CAutoVectorPtr< BYTE >pBuf( new BYTE[ nByte ] );
+	CAutoVectorPtr< uint8_t >pBuf( new uint8_t[ nByte ] );
 	if ( ! pBuf )
 		// Out of memory
 		return strXML;
@@ -676,7 +676,7 @@ CString LoadFile(LPCTSTR pszPath)
 	}
 	pFile.Close();
 
-	BYTE* pByte = pBuf;
+	uint8_t* pByte = pBuf;
 	if ( nByte >= 2 &&
 		( ( pByte[0] == 0xFE && pByte[1] == 0xFF ) ||
 		  ( pByte[0] == 0xFF && pByte[1] == 0xFE ) ) )
@@ -685,9 +685,9 @@ CString LoadFile(LPCTSTR pszPath)
 		if ( pByte[0] == 0xFE && pByte[1] == 0xFF )
 		{
 			pByte += 2;
-			for ( DWORD nSwap = 0 ; nSwap < nByte ; nSwap ++ )
+			for ( uint32_t nSwap = 0 ; nSwap < nByte ; nSwap ++ )
 			{
-				register BYTE nTemp = pByte[ ( nSwap << 1 ) + 0 ];
+				register uint8_t nTemp = pByte[ ( nSwap << 1 ) + 0 ];
 				pByte[ ( nSwap << 1 ) + 0 ] = pByte[ ( nSwap << 1 ) + 1 ];
 				pByte[ ( nSwap << 1 ) + 1 ] = nTemp;
 			}
@@ -717,19 +717,19 @@ CString LoadFile(LPCTSTR pszPath)
 BOOL ReplaceNoCase(CString& sInStr, LPCTSTR pszOldStr, LPCTSTR pszNewStr)
 {
 	BOOL bModified = FALSE;
-	DWORD nInLength = sInStr.GetLength();
+	uint32_t nInLength = sInStr.GetLength();
 	LPCTSTR pszInStr = sInStr;
 
 	CString result;
 	result.Preallocate( nInLength );
 
 	TCHAR nOldChar = pszOldStr[ 0 ];
-	for ( DWORD nPos = 0; nPos < nInLength; )
+	for ( uint32_t nPos = 0; nPos < nInLength; )
 	{
 		TCHAR nChar = pszInStr[ nPos ];
 		if ( ToLower( nChar ) == nOldChar )
 		{
-			DWORD nOffset = 0;
+			uint32_t nOffset = 0;
 			while ( TCHAR nChar2 = pszOldStr[ ++nOffset ] )
 			{
 				if ( nChar2 != ToLower( pszInStr[ nPos + nOffset ] ) ) goto fail;
@@ -828,9 +828,9 @@ CString HostToString(const SOCKADDR_IN6* pHost)
 	CString sIPv6;
 
 	LPWSTR pBuffer = sIPv6.GetBuffer( IP6_ADDRESS_STRING_LENGTH + 1);
-	unsigned long nBuffer = ( IP6_ADDRESS_STRING_LENGTH + 1 ) * sizeof(WCHAR) ;
+	uint32_t nBuffer = ( IP6_ADDRESS_STRING_LENGTH + 1 ) * sizeof(WCHAR) ;
 	
-	WSAAddressToString( (struct sockaddr *) pHost, sizeof( SOCKADDR_IN6 ), NULL, pBuffer, &nBuffer );
+	WSAAddressToString( (struct sockaddr *) pHost, sizeof( SOCKADDR_IN6 ), NULL, pBuffer, (LPDWORD)&nBuffer );
 
 	sIPv6.ReleaseBuffer();
 	return sIPv6;
@@ -1092,13 +1092,13 @@ CString Escape(const CString& strValue)
 		default:
 			if ( *pszValue < 32 || *pszValue > 127 )
 			{
-				unsigned long nCode = *pszValue;
+				uint32_t nCode = *pszValue;
 
 				if ( nCode >= 0xD800 && nCode <= 0xDFFF ) // Surrogate Pairs
 				{
 					if ( nCode <= 0xDBFF )
 					{
-						unsigned long nPair = *( pszValue + 1 );
+						uint32_t nPair = *( pszValue + 1 );
 						
 						if ( nPair >= 0xDC00 && nPair <= 0xDFFF )
 						{

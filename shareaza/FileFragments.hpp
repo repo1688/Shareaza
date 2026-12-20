@@ -82,7 +82,7 @@ private:
 
 using Ranges::Exception;
 
-typedef Ranges::Range< uint64 > Fragment;
+typedef Ranges::Range< uint64_t > Fragment;
 typedef Ranges::RangeError< Fragment > FragmentError;
 typedef Ranges::ListError< Fragment > ListError;
 typedef Ranges::List< Fragment, ListTraits > List;
@@ -96,6 +96,5 @@ typedef Ranges::Queue< Fragment > Queue;
 
 } // namespace Fragments
 
-#include "FileFragments/Compatibility.hpp"
 
 #endif // #ifndef FILEFRAGMENTS_HPP_INCLUDED

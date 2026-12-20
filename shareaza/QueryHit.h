@@ -32,8 +32,8 @@ public:
 	IN_ADDR			m_pAddress;
 	IN6_ADDR		m_pAddressIPv6;
 	CString			m_sCountry;
-	WORD			m_nPort;
-	DWORD			m_nSpeed;
+	uint16_t			m_nPort;
+	uint32_t			m_nSpeed;
 	CString			m_sSpeed;
 	CVendorPtr		m_pVendor;
 	TRISTATE		m_bPush;
@@ -44,9 +44,9 @@ public:
 	CString			m_sNick;
 public:
 	int32_t				m_nGroup;
-	DWORD			m_nIndex;
+	uint32_t			m_nIndex;
 	BOOL			m_bSize;
-	DWORD			m_nPartial;
+	uint32_t			m_nPartial;
 	int32_t				m_nUpSlots;
 	int32_t				m_nUpQueue;
 	BOOL			m_bCollection;
@@ -65,7 +65,7 @@ public:
 	BOOL			m_bSelected;
 protected:
 	BOOL			m_bResolveURL;
-	DWORD			m_nHitSources;
+	uint32_t			m_nHitSources;
 
 // Static Decode Operations
 public:
@@ -81,18 +81,17 @@ public:
 	CQueryHit&	operator=(const CQueryHit& pOther);
 	void		Delete();
 	int32_t			GetRating();
-	void		Serialize(CArchive& ar, int32_t nVersion /* MATCHLIST_SER_VERSION */);
 	void		Ban(int32_t nBanLength);	// Ban by host IP only
 	void		Resolve();
 	void		ReadEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServer, BOOL bUnicode);
 protected:
-	void		ParseAttributes(const Hashes::Guid& pClientID, CVendorPtr pVendor, BYTE* nFlags, BOOL bBrowseHost);
+	void		ParseAttributes(const Hashes::Guid& pClientID, CVendorPtr pVendor, uint8_t* nFlags, BOOL bBrowseHost);
 	void		ReadG1Packet(CG1Packet* pPacket);
 	void		ReadGGEP(CG1Packet* pPacket);
 	BOOL		CheckValid() const;
-	void		ReadG2Packet(CG2Packet* pPacket, DWORD nLength);
+	void		ReadG2Packet(CG2Packet* pPacket, uint32_t nLength);
 	void		ReadEDAddress(CEDPacket* pPacket, const SOCKADDR_IN* pServer);
-	BOOL		ParseXML(CXMLElement* pXML, DWORD nRealIndex);
+	BOOL		ParseXML(CXMLElement* pXML, uint32_t nRealIndex);
 
 // Inlines
 
@@ -104,7 +103,7 @@ protected:
 			return CString( inet_ntoa( m_pAddress ) );
 	}
 public:
-	inline DWORD GetSources() const
+	inline uint32_t GetSources() const
 	{
 		return m_nHitSources;
 	}

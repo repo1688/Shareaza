@@ -15,7 +15,7 @@ CLibraryListItem::CLibraryListItem() :
 {
 }
 
-CLibraryListItem::CLibraryListItem(DWORD val) :
+CLibraryListItem::CLibraryListItem(uint32_t val) :
 	Type ( CLibraryListItem::LibraryFile ),
 	dwLibraryFile ( val )
 {
@@ -41,7 +41,7 @@ CLibraryListItem::CLibraryListItem(const CLibraryListItem& val) :
 {
 }
 
-CLibraryListItem::operator DWORD () const
+CLibraryListItem::operator uint32_t () const
 {
 	assert( Type == CLibraryListItem::LibraryFile );
 	if ( Type == CLibraryListItem::LibraryFile )

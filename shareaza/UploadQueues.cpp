@@ -7,6 +7,8 @@
 #include "SharedFile.h"
 #include "Download.h"
 #include "Network.h"
+#include <tinyxml2.h>
+#include "ValueConv.h"
 
 CUploadQueues UploadQueues;
 
@@ -194,7 +196,7 @@ CUploadQueue* CUploadQueues::SelectQueue(PROTOCOLID nProtocol, CDownload const *
 	return SelectQueue( nProtocol, pFile->m_sName, pFile->m_nSize, CUploadQueue::ulqPartial );
 }
 
-CUploadQueue* CUploadQueues::SelectQueue(PROTOCOLID nProtocol, LPCTSTR pszName, QWORD nSize, DWORD nFileState, LPCTSTR pszShareTags)
+CUploadQueue* CUploadQueues::SelectQueue(PROTOCOLID nProtocol, LPCTSTR pszName, QWORD nSize, uint32_t nFileState, LPCTSTR pszShareTags)
 {
 	CQuickLock oLock( m_pSection );
 	int32_t nIndex = 0;
@@ -212,10 +214,10 @@ CUploadQueue* CUploadQueues::SelectQueue(PROTOCOLID nProtocol, LPCTSTR pszName, 
 //////////////////////////////////////////////////////////////////////
 // CUploadQueues counting
 
-DWORD CUploadQueues::GetTotalBandwidthPoints( BOOL ActiveOnly )
+uint32_t CUploadQueues::GetTotalBandwidthPoints( BOOL ActiveOnly )
 {
 	CQuickLock oLock( m_pSection );
-	DWORD nCount = 0;
+	uint32_t nCount = 0;
 	CUploadQueue *pQptr;
 
 	for ( POSITION pos = GetIterator() ; pos ; )
@@ -304,16 +306,16 @@ BOOL CUploadQueues::IsTransferAvailable()
 	return FALSE;
 }
 
-DWORD CUploadQueues::GetMinimumDonkeyBandwidth()
+uint32_t CUploadQueues::GetMinimumDonkeyBandwidth()
 {
 	CQuickLock oLock( m_pSection );
 
 	// Check ED2K ratio limiter
-	DWORD nTotal = Settings.Connection.OutSpeed * 128;
-	DWORD nLimit = Settings.Bandwidth.Uploads;
-	DWORD nDonkeyPoints = 0;
-	DWORD nTotalPoints = 0;
-	DWORD nBandwidth = 0;
+	uint32_t nTotal = Settings.Connection.OutSpeed * 128;
+	uint32_t nLimit = Settings.Bandwidth.Uploads;
+	uint32_t nDonkeyPoints = 0;
+	uint32_t nTotalPoints = 0;
+	uint32_t nBandwidth = 0;
 
 	if ( nLimit == 0 || nLimit > nTotal ) nLimit = nTotal;
 
@@ -335,11 +337,11 @@ DWORD CUploadQueues::GetMinimumDonkeyBandwidth()
 	return nBandwidth;
 }
 
-DWORD CUploadQueues::GetCurrentDonkeyBandwidth()
+uint32_t CUploadQueues::GetCurrentDonkeyBandwidth()
 {
 	CQuickLock oLock( m_pSection );
 
-	DWORD nBandwidth = 0;
+	uint32_t nBandwidth = 0;
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
 		CUploadQueue* pQueue = GetNext( pos );
@@ -412,38 +414,24 @@ BOOL CUploadQueues::Load()
 
 	CString strFile = Settings.General.UserPath + _T("\\Data\\UploadQueues.dat");
 
-	CFile pFile;
-	if ( pFile.Open( strFile, CFile::modeRead | CFile::shareDenyWrite | CFile::osSequentialScan ) )
+	if ( PathFileExists( strFile ) )
 	{
-		try
+		tinyxml2::XMLDocument* pDoc = ( [&]() -> tinyxml2::XMLDocument* { tinyxml2::XMLDocument* pXmlDoc = new tinyxml2::XMLDocument(); if ( pXmlDoc->LoadFile( CStringA( CString( strFile ) ) ) != tinyxml2::XML_SUCCESS || pXmlDoc->RootElement() == NULL ) { delete pXmlDoc; return NULL; } return pXmlDoc; }() );
+		if ( pDoc != NULL )
 		{
-			CArchive ar( &pFile, CArchive::load );	// 4 KB buffer
 			try
 			{
 				CQuickLock oLock( m_pSection );
-
-				Serialize( ar );
-
-				ar.Close();
+				FromXML( pDoc->RootElement() );
 			}
 			catch ( CRazaException* pException )
 			{
-				ar.Abort();
-				pFile.Abort();
 				pException->Delete();
 				theApp.Message( MSG_ERROR, _T("Failed to load upload queues: %s"), (LPCTSTR)strFile );
 			}
-			pFile.Close();
-		}
-		catch ( CRazaException* pException )
-		{
-			pFile.Abort();
-			pException->Delete();
-			theApp.Message( MSG_ERROR, _T("Failed to load upload queues: %s"), (LPCTSTR)strFile );
+			delete pDoc;
 		}
 	}
-	else
-		theApp.Message( MSG_ERROR, _T("Failed to load upload queues: %s"), (LPCTSTR)strFile );
 
 	if ( GetCount() == 0 ) CreateDefault();
 
@@ -457,40 +445,28 @@ BOOL CUploadQueues::Save()
 	CString strTemp = Settings.General.UserPath + _T("\\Data\\UploadQueues.tmp");
 	CString strFile = Settings.General.UserPath + _T("\\Data\\UploadQueues.dat");
 
-	CFile pFile;
-	if ( ! pFile.Open( strTemp, CFile::modeWrite | CFile::modeCreate | CFile::shareExclusive | CFile::osSequentialScan ) )
+	tinyxml2::XMLDocument oDoc;
+	oDoc.Clear();
+	oDoc.InsertEndChild( oDoc.NewDeclaration( "xml version=\"1.0\" encoding=\"utf-8\"" ) );
+	tinyxml2::XMLElement* pRoot = oDoc.NewElement( "uploadQueues" );
+	oDoc.InsertEndChild( pRoot );
+
+	try
 	{
+		CQuickLock oLock( m_pSection );
+
+		ToXML( pRoot );
+	}
+	catch ( CRazaException* pException )
+	{
+		pException->Delete();
 		DeleteFile( strTemp );
 		theApp.Message( MSG_ERROR, _T("Failed to save upload queues: %s"), (LPCTSTR)strTemp );
 		return FALSE;
 	}
 
-	try
+	if ( ! ( [&]() -> bool { tinyxml2::XMLPrinter oPrinter( NULL, false, 0 ); oDoc.Print( &oPrinter ); size_t nXmlSize = oPrinter.CStrSize(); if ( nXmlSize > 0 && oPrinter.CStr()[ nXmlSize - 1 ] == 0 ) nXmlSize--; CFile pXmlFile; if ( ! pXmlFile.Open( strTemp, CFile::modeWrite | CFile::modeCreate | CFile::osWriteThrough ) ) return false; try { if ( nXmlSize ) pXmlFile.Write( oPrinter.CStr(), (UINT)nXmlSize ); pXmlFile.Close(); } catch ( CRazaException* pException ) { pXmlFile.Abort(); pException->Delete(); return false; } return true; }() ) )
 	{
-		CArchive ar( &pFile, CArchive::store );	// 4 KB buffer
-		try
-		{
-			CQuickLock oLock( m_pSection );
-
-			Serialize( ar );
-
-			ar.Close();
-		}
-		catch ( CRazaException* pException )
-		{
-			ar.Abort();
-			pFile.Abort();
-			pException->Delete();
-			DeleteFile( strTemp );
-			theApp.Message( MSG_ERROR, _T("Failed to save upload queues: %s"), (LPCTSTR)strTemp );
-			return FALSE;
-		}
-		pFile.Close();
-	}
-	catch ( CRazaException* pException )
-	{
-		pFile.Abort();
-		pException->Delete();
 		DeleteFile( strTemp );
 		theApp.Message( MSG_ERROR, _T("Failed to save upload queues: %s"), (LPCTSTR)strTemp );
 		return FALSE;
@@ -504,40 +480,6 @@ BOOL CUploadQueues::Save()
 	}
 
 	return TRUE;
-}
-
-//////////////////////////////////////////////////////////////////////
-// CUploadQueues serialize
-
-void CUploadQueues::Serialize(CArchive& ar)
-{
-	ASSUME_LOCK( m_pSection );
-
-	int32_t nVersion = 6;
-
-	if ( ar.IsStoring() )
-	{
-		ar << nVersion;
-
-		ar.WriteCount( GetCount() );
-
-		for ( POSITION pos = GetIterator() ; pos ; )
-		{
-			GetNext( pos )->Serialize( ar, nVersion );
-		}
-	}
-	else
-	{
-		Clear();
-
-		ar >> nVersion;
-		if ( nVersion < 2 ) RazaThrowUserException();
-
-		for ( DWORD_PTR nCount = ar.ReadCount() ; nCount > 0 ; nCount-- )
-		{
-			Create()->Serialize( ar, nVersion );
-		}
-	}
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1010,4 +952,36 @@ void CUploadQueues::Validate()
 	{
 		m_bDonkeyLimited = FALSE;
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////
+// CUploadQueues XML persistence
+
+void CUploadQueues::ToXML(tinyxml2::XMLElement* pNode)
+{
+	ASSUME_LOCK( m_pSection );
+
+	for ( POSITION pos = GetIterator() ; pos ; )
+		GetNext( pos )->ToXML( (pNode)->InsertNewChildElement( "queue" ) );
+}
+
+bool CUploadQueues::FromXML(const tinyxml2::XMLElement* pNode)
+{
+	if ( pNode == NULL || strcmp( pNode->Name(), "uploadQueues" ) != 0 )
+		return false;
+
+	ASSUME_LOCK( m_pSection );
+
+	Clear();
+
+	for ( const tinyxml2::XMLElement* pQueueElem = pNode->FirstChildElement( "queue" ) ;
+		pQueueElem != NULL ; pQueueElem = pQueueElem->NextSiblingElement( "queue" ) )
+	{
+		CUploadQueue* pQueue = Create();
+		if ( pQueue != NULL )
+			pQueue->FromXML( pQueueElem );
+	}
+
+	return true;
 }

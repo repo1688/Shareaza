@@ -11,6 +11,7 @@
     "boost-utility",
     "bzip2",
     "tinyxml2",
+    "expat",
     "libuv",
     "sqlite3",
     "miniupnpc",

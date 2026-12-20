@@ -21,20 +21,20 @@ public:
 	SOCKADDR_IN		m_pHost;
 	SOCKADDR_IN6	m_pHostIPv6;
 	BOOL			m_bCompressed;
-	WORD			m_nSequence;
-	BYTE			m_nCount;
-	BYTE			m_nLeft;
-	DWORD			m_tStarted;
+	uint16_t			m_nSequence;
+	uint8_t			m_nCount;
+	uint8_t			m_nLeft;
+	uint32_t			m_tStarted;
 public:
 	CBuffer**		m_pBuffer;
 	BOOL*			m_pLocked;
-	BYTE			m_nBuffer;
+	uint8_t			m_nBuffer;
 
 // Operations
 public:
-	void		Create(const SOCKADDR_IN* pHost, BYTE nFlags, WORD nSequence, BYTE nCount);
-	void		Create(const SOCKADDR_IN6* pHost, BYTE nFlags, WORD nSequence, BYTE nCount);
-	BOOL		Add(BYTE nPart, LPCVOID pData, DWORD nLength);
+	void		Create(const SOCKADDR_IN* pHost, uint8_t nFlags, uint16_t nSequence, uint8_t nCount);
+	void		Create(const SOCKADDR_IN6* pHost, uint8_t nFlags, uint16_t nSequence, uint8_t nCount);
+	BOOL		Add(uint8_t nPart, LPCVOID pData, uint32_t nLength);
 	CG2Packet*	ToG2Packet();
 
 };

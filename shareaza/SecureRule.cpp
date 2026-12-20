@@ -14,7 +14,7 @@
 CSecureRule::CSecureRule(BOOL bCreate)
 {
 	m_nType		= srAddress;
-	m_nAction	= BYTE( Security.m_bDenyPolicy ? srAccept : srDeny );
+	m_nAction	= uint8_t( Security.m_bDenyPolicy ? srAccept : srDeny );
 	m_nExpire	= srIndefinite;
 	m_nToday	= 0;
 	m_nEver		= 0;
@@ -84,7 +84,7 @@ void CSecureRule::Reset()
 //////////////////////////////////////////////////////////////////////
 // CSecureRule expiry check
 
-BOOL CSecureRule::IsExpired(DWORD nNow, BOOL bSession) const
+BOOL CSecureRule::IsExpired(uint32_t nNow, BOOL bSession) const
 {
 	if ( m_nExpire == srIndefinite ) return FALSE;
 	if ( m_nExpire == srSession ) return bSession;
@@ -98,8 +98,8 @@ BOOL CSecureRule::Match(const IN6_ADDR* pAddress) const
 {
 	if ( ( m_nType == srAddressIPv6 ) && pAddress )
 	{
-		BYTE nIndex = 16;
-		BYTE nMask = 0;
+		uint8_t nIndex = 16;
+		uint8_t nMask = 0;
 		if ( m_nIPv6PrefixLen < 128 )
 		{
 			nIndex = m_nIPv6PrefixLen / 8;
@@ -120,7 +120,7 @@ BOOL CSecureRule::Match(const IN6_ADDR* pAddress) const
 BOOL CSecureRule::Match(const IN_ADDR* pAddress) const
 {
 	return ( m_nType == srAddress ) && pAddress &&
-		( pAddress->s_addr & *(DWORD*)m_nMask ) == *(DWORD*)m_nIP;
+		( pAddress->s_addr & *(uint32_t*)m_nMask ) == *(uint32_t*)m_nIP;
 }
 
 BOOL CSecureRule::Match(LPCTSTR pszContent) const
@@ -296,123 +296,6 @@ CString CSecureRule::GetContentWords() const
 //////////////////////////////////////////////////////////////////////
 // CSecureRule serialize
 
-void CSecureRule::Serialize(CArchive& ar, int32_t nVersion)
-{
-	CString strTemp;
-
-	if ( ar.IsStoring() )
-	{
-		ar << (int32_t)m_nType;
-		ar << m_nAction;
-		ar << m_sComment;
-
-		ar.Write( &m_pGUID, sizeof(GUID) );
-
-		ar << m_nExpire;
-		ar << m_nEver;
-
-		switch ( m_nType )
-		{
-		case srAddress:
-			ar.Write( m_nIP, 4 );
-			ar.Write( m_nMask, 4 );
-			break;
-		case srAddressIPv6:
-			ar.Write( &m_nIPv6, sizeof( IN6_ADDR ) );
-			ar << m_nIPv6PrefixLen;
-			break;
-		case srContentAny:
-		case srContentAll:
-		case srContentRegExp:
-			strTemp = GetContentWords();
-			ar << strTemp;
-			break;
-		}
-	}
-	else
-	{
-		int32_t nType;
-		ar >> nType;
-		ar >> m_nAction;
-
-		if ( nVersion >= 2 ) ar >> m_sComment;
-
-		if ( nVersion >= 4 )
-			ReadArchive( ar, &m_pGUID, sizeof(GUID) );
-		else
-			ShareazaCreateGuid( &m_pGUID );
-
-		ar >> m_nExpire;
-		ar >> m_nEver;
-
-		switch ( nType )
-		{
-		case 0:
-			m_nType = srAddress;
-			break;
-		case 1:
-			m_nType = srContentAny;
-			break;
-		case 2:
-			m_nType = srContentAll;
-			break;
-		case 3:
-			m_nType = srContentRegExp;
-			break;
-		case 4:
-			m_nType = srAddressIPv6;
-			break;
-		}
-
-		if ( m_nType == srAddress )
-		{
-			ReadArchive( ar, m_nIP, 4 );
-			ReadArchive( ar, m_nMask, 4 );
-			MaskFix();				// Make sure old rules are updated to new format
-		}
-		else if ( m_nType == srAddressIPv6 )
-		{
-			ReadArchive( ar, &m_nIPv6, sizeof( IN6_ADDR ) );
-			ar >> m_nIPv6PrefixLen;
-		}
-		else
-		{
-			if ( nVersion < 5 )
-			{
-				assert( m_nType == srContentAny );
-
-				BYTE foo;
-				ar >> foo;
-				switch ( foo )
-				{
-				case 1:
-					m_nType = srContentAll;
-					break;
-				case 2:
-					m_nType = srContentRegExp;
-					break;
-				}
-			}
-
-			if ( nVersion < 3 )
-			{
-				for ( DWORD_PTR nCount = ar.ReadCount() ; nCount > 0 ; nCount-- )
-				{
-					CString strWord;
-					ar >> strWord;
-
-					strTemp += ' ';
-					strTemp += strWord;
-				}
-			}
-			else
-			{
-				ar >> strTemp;
-			}
-			SetContentWords( strTemp );
-		}
-	}
-}
 
 //////////////////////////////////////////////////////////////////////
 // CSecureRule XML
@@ -434,7 +317,7 @@ CXMLElement* CSecureRule::ToXML()
 		strValue.Format( _T("%lu.%lu.%lu.%lu"),
 			m_nIP[0], m_nIP[1], m_nIP[2], m_nIP[3] );
 		pXML->AddAttribute( _T("address"), strValue );
-		if ( *(DWORD*)m_nMask != 0xFFFFFFFF )
+		if ( *(uint32_t*)m_nMask != 0xFFFFFFFF )
 		{
 			strValue.Format( _T("%lu.%lu.%lu.%lu"),
 				m_nMask[0], m_nMask[1], m_nMask[2], m_nMask[3] );
@@ -524,15 +407,15 @@ BOOL CSecureRule::FromXML(CXMLElement* pXML)
 		CString strAddress = pXML->GetAttributeValue( _T("address") );
 		if ( _stscanf( strAddress, _T("%d.%d.%d.%d"), &x[0], &x[1], &x[2], &x[3] ) == 4 )
 		{
-			m_nIP[0] = (BYTE)x[0]; m_nIP[1] = (BYTE)x[1];
-			m_nIP[2] = (BYTE)x[2]; m_nIP[3] = (BYTE)x[3];
+			m_nIP[0] = (uint8_t)x[0]; m_nIP[1] = (uint8_t)x[1];
+			m_nIP[2] = (uint8_t)x[2]; m_nIP[3] = (uint8_t)x[3];
 		}
 
 		CString strMask = pXML->GetAttributeValue( _T("mask") );
 		if ( _stscanf( strMask, _T("%d.%d.%d.%d"), &x[0], &x[1], &x[2], &x[3] ) == 4 )
 		{
-			m_nMask[0] = (BYTE)x[0]; m_nMask[1] = (BYTE)x[1];
-			m_nMask[2] = (BYTE)x[2]; m_nMask[3] = (BYTE)x[3];
+			m_nMask[0] = (uint8_t)x[0]; m_nMask[1] = (uint8_t)x[1];
+			m_nMask[2] = (uint8_t)x[2]; m_nMask[3] = (uint8_t)x[3];
 		}
 	}
 	else if ( strType.CompareNoCase( _T("ipv6address") ) == 0 )
@@ -602,14 +485,14 @@ CString CSecureRule::ToGnucleusString() const
 	if ( m_nType != srAddress ) return strRule;
 	if ( m_nAction != srDeny ) return strRule;
 
-	if ( *(DWORD*)m_nMask == 0xFFFFFFFF )
+	if ( *(uint32_t*)m_nMask == 0xFFFFFFFF )
 	{
 		strRule.Format( _T("%lu.%lu.%lu.%lu"),
 			m_nIP[0], m_nIP[1], m_nIP[2], m_nIP[3] );
 	}
 	else
 	{
-		BYTE nFrom[4], nTo[4];
+		uint8_t nFrom[4], nTo[4];
 
 		for ( int32_t nByte = 0 ; nByte < 4 ; ++nByte )
 		{
@@ -642,8 +525,8 @@ BOOL CSecureRule::FromGnucleusString(CString& str)
 	if ( _stscanf( strAddress, _T("%d.%d.%d.%d"), &x[0], &x[1], &x[2], &x[3] ) != 4 )
 		return FALSE;
 
-	m_nIP[0] = (BYTE)x[0]; m_nIP[1] = (BYTE)x[1];
-	m_nIP[2] = (BYTE)x[2]; m_nIP[3] = (BYTE)x[3];
+	m_nIP[0] = (uint8_t)x[0]; m_nIP[1] = (uint8_t)x[1];
+	m_nIP[2] = (uint8_t)x[2]; m_nIP[3] = (uint8_t)x[3];
 
 	nPos = strAddress.Find( '-' );
 
@@ -656,9 +539,9 @@ BOOL CSecureRule::FromGnucleusString(CString& str)
 
 		for ( int32_t nByte = 0 ; nByte < 4 ; nByte++ )
 		{
-			BYTE nTop = (BYTE)x[ nByte ], nBase = (BYTE)x[ nByte ];
+			uint8_t nTop = (uint8_t)x[ nByte ], nBase = (uint8_t)x[ nByte ];
 
-			for ( BYTE nValue = m_nIP[ nByte ] ; nValue < nTop ; nValue++ )
+			for ( uint8_t nValue = m_nIP[ nByte ] ; nValue < nTop ; nValue++ )
 			{
 				m_nMask[ nByte ] &= ~( nValue ^ nBase );
 			}
@@ -681,12 +564,12 @@ void  CSecureRule::MaskFix()
 {
 	if ( m_nType == srAddress )
 	{ //IPv4
-		DWORD nNetwork = 0 , nOldMask  = 0 , nNewMask = 0;
+		uint32_t nNetwork = 0 , nOldMask  = 0 , nNewMask = 0;
 
 		for ( int32_t nByte = 0 ; nByte < 4 ; nByte++ )		// convert the byte arrays to dwords
 		{
-			BYTE nMaskByte = 0;
-			BYTE nNetByte = 0;
+			uint8_t nMaskByte = 0;
+			uint8_t nNetByte = 0;
 			nNetByte = m_nIP[ nByte ];
 			nMaskByte = m_nMask[ nByte ];
 			for ( int32_t nBits = 0 ; nBits < 8 ; nBits++ )
@@ -707,7 +590,7 @@ void  CSecureRule::MaskFix()
 			}
 		}
 
-		DWORD nTempMask = nOldMask;
+		uint32_t nTempMask = nOldMask;
 
 		for ( int32_t nBits = 0 ; nBits < 32 ; nBits++ )	// get upper contiguous bits from subnet mask
 		{
@@ -733,7 +616,7 @@ void  CSecureRule::MaskFix()
 
 		for ( int32_t nByte = 0 ; nByte < 4 ; nByte++ )		// convert the dwords back to byte arrays
 		{
-			BYTE nNetByte = 0;
+			uint8_t nNetByte = 0;
 			for ( int32_t nBits = 0 ; nBits < 8 ; nBits++ )
 			{
 				nNetByte <<= 1;
@@ -749,8 +632,8 @@ void  CSecureRule::MaskFix()
 	else if ( m_nType == srAddressIPv6 )
 	{ // IPv6
 		
-		BYTE nIndex = 16;
-		BYTE nMask = 0;
+		uint8_t nIndex = 16;
+		uint8_t nMask = 0;
 		if ( m_nIPv6PrefixLen < 128 )
 		{
 			nIndex = m_nIPv6PrefixLen / 8;
@@ -773,7 +656,7 @@ void  CSecureRule::MaskFix()
 	}
 }
 
-void CSecureRule::ToList(CLiveList* pLiveList, int32_t nCount, DWORD tNow) const
+void CSecureRule::ToList(CLiveList* pLiveList, int32_t nCount, uint32_t tNow) const
 {
 	CLiveItem* pItem = pLiveList->Add( (LPVOID)this );
 
@@ -781,7 +664,7 @@ void CSecureRule::ToList(CLiveList* pLiveList, int32_t nCount, DWORD tNow) const
 
 	if ( m_nType == CSecureRule::srAddress )
 	{
-		if ( *(DWORD*)m_nMask == 0xFFFFFFFF )
+		if ( *(uint32_t*)m_nMask == 0xFFFFFFFF )
 		{
 			pItem->Format( 0, _T("%u.%u.%u.%u"),
 				m_nIP[0], m_nIP[1], m_nIP[2], m_nIP[3] );
@@ -828,7 +711,7 @@ void CSecureRule::ToList(CLiveList* pLiveList, int32_t nCount, DWORD tNow) const
 	}
 	else if ( m_nExpire >= tNow )
 	{
-		DWORD nTime = ( m_nExpire - tNow );
+		uint32_t nTime = ( m_nExpire - tNow );
 		pItem->Format( 2, _T("%ud %uh %um"),
 			nTime / 86400u, (nTime % 86400u) / 3600u, ( nTime % 3600u ) / 60u );
 	}

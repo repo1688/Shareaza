@@ -5,6 +5,8 @@
 #include "ShareazaFile.h"
 #include "TransferFile.h"
 
+namespace tinyxml2 { class XMLElement; }
+
 class CShareazaFile;
 class CBTInfo;
 class CDownload;
@@ -14,7 +16,6 @@ class CFragmentedFile
 {
 	// Phase 1：去掉 CObject 基类 + DECLARE_DYNCREATE（无 CRuntimeClass 依赖）
 	// 原：class CFragmentedFile : public CObject + DECLARE_DYNCREATE(CFragmentedFile)
-	// 注意：Serialize(CArchive&, int) 是独立成员函数（非 CObject::Serialize override），保留给 Phase 2 处理
 
 public:
 	CFragmentedFile();
@@ -139,7 +140,7 @@ protected:
 	CVirtualFile				m_oFile;
 	QWORD						m_nUnflushed;
 	Fragments::List				m_oFList;
-	DWORD						m_nFileError;
+	uint32_t						m_nFileError;
 	CString						m_sFileError;
 	volatile LONG				m_dwRef;
 	const CDownload*			m_pDownload;	// Reference download object (optional)
@@ -173,13 +174,13 @@ public:
 	BOOL	MakeComplete();
 	// Phase 2：独立成员函数，非 CObject::Serialize override
 	// 主入口是 SaveLoad，Serialize 只是薄壳代理（向后兼容调用方）
-	void	SaveLoad(CArchive& ar, int32_t nVersion);
-	void	Serialize(CArchive& ar, int32_t nVersion) { SaveLoad(ar, nVersion); }
+	void	ToXML(tinyxml2::XMLElement* pNode);
+	bool	FromXML(const tinyxml2::XMLElement* pNode);
 	BOOL	EnsureWrite();
 	// Delete all subfiles
 	void	Delete();
 	// Move file to destination. Returns 0 on success or file error number.
-	DWORD	Move(DWORD nIndex, LPCTSTR pszDestination, LPPROGRESS_ROUTINE lpProgressRoutine = NULL, CDownloadTask* pTask = NULL);
+	uint32_t	Move(uint32_t nIndex, LPCTSTR pszDestination, LPPROGRESS_ROUTINE lpProgressRoutine = NULL, CDownloadTask* pTask = NULL);
 	BOOL	Write(QWORD nOffset, LPCVOID pData, QWORD nLength, QWORD* pnWritten = NULL);
 	BOOL	Read(QWORD nOffset, LPVOID pData, QWORD nLength, QWORD* pnRead = NULL);
 	QWORD	InvalidateRange(QWORD nOffset, QWORD nLength);
@@ -187,13 +188,13 @@ public:
 	BOOL	FindByPath(const CString& sPath) const;
 
 	// Get amount of files
-	inline DWORD GetCount() const
+	inline uint32_t GetCount() const
 	{
-		return (DWORD)m_oFile.size();
+		return (uint32_t)m_oFile.size();
 	}
 
 	// Get subfile
-	inline const CShareazaFile* GetAt(DWORD nIndex) const
+	inline const CShareazaFile* GetAt(uint32_t nIndex) const
 	{
 		CQuickLock oLock( m_pSection );
 
@@ -205,34 +206,34 @@ public:
 	BOOL IsOpen() const;
 	
 	// Get subfile offset
-	QWORD GetOffset(DWORD nIndex) const;
+	QWORD GetOffset(uint32_t nIndex) const;
 	
 	// Get subfile length
-	QWORD GetLength(DWORD nIndex) const;
+	QWORD GetLength(uint32_t nIndex) const;
 
 	// Get subfile path
-	CString GetPath(DWORD nIndex) const;
+	CString GetPath(uint32_t nIndex) const;
 	
 	// Set subfile path
-	void SetPath(DWORD nIndex, LPCTSTR szPath);
+	void SetPath(uint32_t nIndex, LPCTSTR szPath);
 
 	// Select subfile (with user interaction)
 	int32_t SelectFile(CRazaSingleLock* pLock = NULL) const;
 
 	// Get subfile original name
-	CString GetName(DWORD nIndex) const;
+	CString GetName(uint32_t nIndex) const;
 
 	// Set subfile original name
-	void SetName(DWORD nIndex, LPCTSTR szName);
+	void SetName(uint32_t nIndex, LPCTSTR szName);
 
 	// Get subfile priority
-	int32_t GetPriority(DWORD nIndex) const;
+	int32_t GetPriority(uint32_t nIndex) const;
 
 	// Set subfile priority
-	void SetPriority(DWORD nIndex, int32_t nPriority);
+	void SetPriority(uint32_t nIndex, int32_t nPriority);
 
 	// Get last file/disk error
-	inline DWORD GetFileError() const
+	inline uint32_t GetFileError() const
 	{
 		return m_nFileError;
 	}
@@ -249,7 +250,7 @@ public:
 	}
 	
 	// Returns file download progress ( < 0 - unknown or 0..100% )
-	float GetProgress(DWORD nIndex) const;
+	float GetProgress(uint32_t nIndex) const;
 
 	// Get total size of whole file (in bytes)
 	inline QWORD GetTotal() const
@@ -312,7 +313,7 @@ public:
 	}
 
 	// Get completed size of subfile (in bytes)
-	QWORD GetCompleted(DWORD nIndex) const;
+	QWORD GetCompleted(uint32_t nIndex) const;
 	
 	// Is download complete?
 	inline bool IsComplete() const

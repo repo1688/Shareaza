@@ -17,16 +17,16 @@ public:
 
 	SOCKADDR_IN		m_pHost;
 	SOCKADDR_IN6	m_pHostIPv6;
-	WORD			m_nSequence;
+	uint16_t			m_nSequence;
 	CBuffer*		m_pBuffer;
 	LPVOID			m_pToken;
-	DWORD			m_tSent;
+	uint32_t			m_tSent;
 	BOOL			m_bAck;
 
-	void	Create(const SOCKADDR_IN* pHost, CG2Packet* pPacket, WORD nSequence, CBuffer* pBuffer, BOOL bAck);
-	void	Create(const SOCKADDR_IN6* pHost, CG2Packet* pPacket, WORD nSequence, CBuffer* pBuffer, BOOL bAck);
-	BOOL	GetPacket(DWORD tNow, BYTE** ppPacket, DWORD* pnPacket, BOOL bResend);
-	BOOL	Acknowledge(BYTE nPart);
+	void	Create(const SOCKADDR_IN* pHost, CG2Packet* pPacket, uint16_t nSequence, CBuffer* pBuffer, BOOL bAck);
+	void	Create(const SOCKADDR_IN6* pHost, CG2Packet* pPacket, uint16_t nSequence, CBuffer* pBuffer, BOOL bAck);
+	BOOL	GetPacket(uint32_t tNow, uint8_t** ppPacket, uint32_t* pnPacket, BOOL bResend);
+	BOOL	Acknowledge(uint8_t nPart);
 
 	inline bool IsIPv6DG() const throw()
 	{
@@ -44,9 +44,9 @@ public:
 
 protected:
 	BOOL			m_bCompressed;
-	DWORD			m_nPacket;
-	BYTE			m_nCount;
-	BYTE			m_nAcked;
-	DWORD*			m_pLocked;
-	BYTE			m_nLocked;
+	uint32_t			m_nPacket;
+	uint8_t			m_nCount;
+	uint8_t			m_nAcked;
+	uint32_t*			m_pLocked;
+	uint8_t			m_nLocked;
 };

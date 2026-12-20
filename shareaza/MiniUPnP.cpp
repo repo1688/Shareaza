@@ -105,7 +105,7 @@ void CMiniUPnP::OnRun()
 				m_sExternalAddress = externalIPAddress;
 				if ( result == UPNPCOMMAND_SUCCESS && ! m_sExternalAddress.IsEmpty() )
 				{
-					WORD nPort = (WORD)Settings.Connection.InPort;
+					uint16_t nPort = (uint16_t)Settings.Connection.InPort;
 					bool bRandomPort = Settings.Connection.RandomPort;
 
 					if ( nPort == 0 ) // random port
@@ -126,7 +126,7 @@ void CMiniUPnP::OnRun()
 							result = UPNP_GetSpecificPortMappingEntry( m_sControlURL, m_sServiceType, sPort, "TCP", NULL, internalIPAddress, sRealPort, NULL, NULL, NULL );
 							if ( result == UPNPCOMMAND_SUCCESS )
 							{
-								m_nExternalTCPPort = (WORD)atoi( sRealPort );
+								m_nExternalTCPPort = (uint16_t)atoi( sRealPort );
 								theApp.Message( MSG_DEBUG, _T("UPnP successfully mapped TCP port %u."), m_nExternalTCPPort );
 
 								strInfo.Format( _T("%s at %s:%u"), CLIENT_NAME_T _T(" UDP"), (LPCTSTR)CA2T( internalIPAddress ), nPort );
@@ -137,7 +137,7 @@ void CMiniUPnP::OnRun()
 									result = UPNP_GetSpecificPortMappingEntry( m_sControlURL, m_sServiceType, sPort, "UDP", NULL, internalIPAddress, sRealPort, NULL, NULL, NULL );
 									if ( result == UPNPCOMMAND_SUCCESS )
 									{
-										m_nExternalUDPPort = (WORD)atoi( sRealPort );
+										m_nExternalUDPPort = (uint16_t)atoi( sRealPort );
 										theApp.Message( MSG_DEBUG, _T("UPnP successfully mapped UDP port %u."), m_nExternalUDPPort );
 
 										bSuccess =  ( m_nExternalTCPPort != 0 ) &&

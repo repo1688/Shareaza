@@ -60,20 +60,20 @@ void CG2Packet::Reset()
 //////////////////////////////////////////////////////////////////////
 // CG2Packet construct from byte source
 
-CG2Packet* CG2Packet::New(BYTE* pSource)
+CG2Packet* CG2Packet::New(uint8_t* pSource)
 {
 	CG2Packet* pPacket = New();
 
-	BYTE nInput		= *pSource++;
+	uint8_t nInput		= *pSource++;
 
-	BYTE nLenLen	= ( nInput & 0xC0 ) >> 6;
-	BYTE nTypeLen	= ( nInput & 0x38 ) >> 3;
-	BYTE nFlags		= ( nInput & 0x07 );
+	uint8_t nLenLen	= ( nInput & 0xC0 ) >> 6;
+	uint8_t nTypeLen	= ( nInput & 0x38 ) >> 3;
+	uint8_t nFlags		= ( nInput & 0x07 );
 
 	pPacket->m_bCompound	= ( nFlags & G2_FLAG_COMPOUND ) ? TRUE : FALSE;
 	pPacket->m_bBigEndian	= ( nFlags & G2_FLAG_BIG_ENDIAN ) ? TRUE : FALSE;
 
-	DWORD nLength = 0;
+	uint32_t nLength = 0;
 
 	if ( pPacket->m_bBigEndian )
 	{
@@ -85,7 +85,7 @@ CG2Packet* CG2Packet::New(BYTE* pSource)
 	}
 	else
 	{
-		BYTE* pLenOut = (BYTE*)&nLength;
+		uint8_t* pLenOut = (uint8_t*)&nLength;
 		while ( nLenLen-- ) *pLenOut++ = *pSource++;
 	}
 
@@ -109,7 +109,7 @@ CG2Packet* CG2Packet::New(G2_PACKET nType, CG1Packet* pWrap, int32_t nMinTTL)
 
 	pHeader.m_oGUID		= pWrap->m_oGUID.storage();
 	pHeader.m_nType		= pWrap->m_nType;
-	pHeader.m_nTTL		= min( pWrap->m_nTTL, BYTE(nMinTTL) );
+	pHeader.m_nTTL		= min( pWrap->m_nTTL, uint8_t(nMinTTL) );
 	pHeader.m_nHops		= pWrap->m_nHops;
 	pHeader.m_nLength	= (LONG)pWrap->m_nLength;
 
@@ -142,13 +142,13 @@ void CG2Packet::WritePacket(CG2Packet* pPacket)
 //////////////////////////////////////////////////////////////////////
 // CG2Packet sub-packet write
 
-void CG2Packet::WritePacket(G2_PACKET nType, DWORD nLength, BOOL bCompound)
+void CG2Packet::WritePacket(G2_PACKET nType, uint32_t nLength, BOOL bCompound)
 {
 	assert( G2_TYPE_LEN( nType ) > 0 && G2_TYPE_LEN( nType ) < 9 );
 	assert( nLength <= 0xFFFFFF );
 
-	BYTE nTypeLen	= (BYTE)( G2_TYPE_LEN( nType ) - 1 ) & 0x07;	// 0..7
-	BYTE nLenLen	= 1;	// 1, 2, 3
+	uint8_t nTypeLen	= (uint8_t)( G2_TYPE_LEN( nType ) - 1 ) & 0x07;	// 0..7
+	uint8_t nLenLen	= 1;	// 1, 2, 3
 
 	if ( nLength > 0xFF )
 	{
@@ -156,7 +156,7 @@ void CG2Packet::WritePacket(G2_PACKET nType, DWORD nLength, BOOL bCompound)
 		if ( nLength > 0xFFFF ) nLenLen++;
 	}
 
-	BYTE nFlags = ( nLenLen << 6 ) + ( nTypeLen << 3 );
+	uint8_t nFlags = ( nLenLen << 6 ) + ( nTypeLen << 3 );
 
 	if ( bCompound ) nFlags |= G2_FLAG_COMPOUND;
 	if ( m_bBigEndian ) nFlags |= G2_FLAG_BIG_ENDIAN;
@@ -168,11 +168,11 @@ void CG2Packet::WritePacket(G2_PACKET nType, DWORD nLength, BOOL bCompound)
 		switch ( nLenLen )
 		{
 		case 3:
-			WriteByte( (BYTE)( ( nLength >> 16 ) & 0xFF ) );
+			WriteByte( (uint8_t)( ( nLength >> 16 ) & 0xFF ) );
 		case 2:
-			WriteByte( (BYTE)( ( nLength >> 8 ) & 0xFF ) );
+			WriteByte( (uint8_t)( ( nLength >> 8 ) & 0xFF ) );
 		case 1:
-			WriteByte( (BYTE)( nLength & 0xFF ) );
+			WriteByte( (uint8_t)( nLength & 0xFF ) );
 		}
 	}
 	else
@@ -188,16 +188,16 @@ void CG2Packet::WritePacket(G2_PACKET nType, DWORD nLength, BOOL bCompound)
 //////////////////////////////////////////////////////////////////////
 // CG2Packet sub-packet read
 
-BOOL CG2Packet::ReadPacket(G2_PACKET& nType, DWORD& nLength, BOOL* pbCompound)
+BOOL CG2Packet::ReadPacket(G2_PACKET& nType, uint32_t& nLength, BOOL* pbCompound)
 {
 	if ( GetRemaining() == 0 ) return FALSE;
 
-	BYTE nInput = ReadByte();
+	uint8_t nInput = ReadByte();
 	if ( nInput == 0 ) return FALSE;
 
-	BYTE nLenLen	= ( nInput & 0xC0 ) >> 6;
-	BYTE nTypeLen	= ( nInput & 0x38 ) >> 3;
-	BYTE nFlags		= ( nInput & 0x07 );
+	uint8_t nLenLen	= ( nInput & 0xC0 ) >> 6;
+	uint8_t nTypeLen	= ( nInput & 0x38 ) >> 3;
+	uint8_t nFlags		= ( nInput & 0x07 );
 
 	if ( GetRemaining() < nTypeLen + nLenLen + 1u ) RazaThrowUserException();
 
@@ -239,30 +239,30 @@ BOOL CG2Packet::SkipCompound()
 {
 	if ( m_bCompound )
 	{
-		DWORD nLength = m_nLength;
+		uint32_t nLength = m_nLength;
 		if ( ! SkipCompound( nLength ) ) return FALSE;
 	}
 
 	return TRUE;
 }
 
-BOOL CG2Packet::SkipCompound(DWORD& nLength, DWORD nRemaining)
+BOOL CG2Packet::SkipCompound(uint32_t& nLength, uint32_t nRemaining)
 {
-	DWORD nStart	= m_nPosition;
-	DWORD nEnd		= m_nPosition + nLength;
+	uint32_t nStart	= m_nPosition;
+	uint32_t nEnd		= m_nPosition + nLength;
 
 	while ( m_nPosition < nEnd )
 	{
-		BYTE nInput = ReadByte();
+		uint8_t nInput = ReadByte();
 		if ( nInput == 0 ) break;
 
-		BYTE nLenLen	= ( nInput & 0xC0 ) >> 6;
-		BYTE nTypeLen	= ( nInput & 0x38 ) >> 3;
+		uint8_t nLenLen	= ( nInput & 0xC0 ) >> 6;
+		uint8_t nTypeLen	= ( nInput & 0x38 ) >> 3;
 //		BYTE nFlags		= ( nInput & 0x07 );
 
 		if ( m_nPosition + nTypeLen + nLenLen + 1 > nEnd ) RazaThrowUserException();
 
-		DWORD nPacket = 0;
+		uint32_t nPacket = 0;
 
 		if ( m_bBigEndian )
 		{
@@ -297,7 +297,7 @@ BOOL CG2Packet::GetTo(Hashes::Guid& oGUID)
 	if ( m_bCompound == FALSE ) return FALSE;
 	if ( GetRemaining() < 4 + 16 ) return FALSE;
 
-	BYTE* pTest = m_pBuffer + m_nPosition;
+	uint8_t* pTest = m_pBuffer + m_nPosition;
 
 	if ( pTest[0] != 0x48 ) return FALSE;
 	if ( pTest[1] != 0x10 ) return FALSE;
@@ -320,13 +320,13 @@ BOOL CG2Packet::SeekToWrapped()
 	if ( GetRemaining() < sizeof(GNUTELLAPACKET) ) return FALSE;
 
 	GNUTELLAPACKET* pHead = (GNUTELLAPACKET*)( m_pBuffer + m_nPosition );
-	return (DWORD)GetRemaining() >= sizeof(GNUTELLAPACKET) + pHead->m_nLength;
+	return (uint32_t)GetRemaining() >= sizeof(GNUTELLAPACKET) + pHead->m_nLength;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CG2Packet strings with UTF-8 encoding
 
-CString CG2Packet::ReadString(DWORD nMaximum)
+CString CG2Packet::ReadString(uint32_t nMaximum)
 {
 	CString strString;
 
@@ -337,7 +337,7 @@ CString CG2Packet::ReadString(DWORD nMaximum)
 	LPCSTR pszScan	= pszInput;
 //	BOOL bEncoded	= FALSE;
 
-    DWORD nLength = 0;
+    uint32_t nLength = 0;
 	for ( ; nLength < nMaximum ; nLength++ )
 	{
 		m_nPosition++;
@@ -394,8 +394,8 @@ void CG2Packet::ToBuffer(CBuffer* pBuffer, bool /*bTCP*/)
 {
 	assert( G2_TYPE_LEN( m_nType ) > 0 );
 
-	BYTE nLenLen	= 1;
-	BYTE nTypeLen	= (BYTE)( G2_TYPE_LEN( m_nType ) - 1 ) & 0x07;
+	uint8_t nLenLen	= 1;
+	uint8_t nTypeLen	= (uint8_t)( G2_TYPE_LEN( m_nType ) - 1 ) & 0x07;
 
 	if ( m_nLength > 0xFF )
 	{
@@ -403,7 +403,7 @@ void CG2Packet::ToBuffer(CBuffer* pBuffer, bool /*bTCP*/)
 		if ( m_nLength > 0xFFFF ) nLenLen++;
 	}
 
-	BYTE nFlags = ( nLenLen << 6 ) + ( nTypeLen << 3 );
+	uint8_t nFlags = ( nLenLen << 6 ) + ( nTypeLen << 3 );
 
 	if ( m_bCompound ) nFlags |= G2_FLAG_COMPOUND;
 	if ( m_bBigEndian ) nFlags |= G2_FLAG_BIG_ENDIAN;
@@ -416,12 +416,12 @@ void CG2Packet::ToBuffer(CBuffer* pBuffer, bool /*bTCP*/)
 
 	if ( m_bBigEndian )
 	{
-		BYTE* pOut = pBuffer->m_pBuffer + pBuffer->m_nLength;
+		uint8_t* pOut = pBuffer->m_pBuffer + pBuffer->m_nLength;
 		pBuffer->m_nLength += nLenLen;
 
-		if ( nLenLen >= 3 ) *pOut++ = (BYTE)( ( m_nLength >> 16 ) & 0xFF );
-		if ( nLenLen >= 2 ) *pOut++ = (BYTE)( ( m_nLength >> 8 ) & 0xFF );
-		*pOut++ = (BYTE)( m_nLength & 0xFF );
+		if ( nLenLen >= 3 ) *pOut++ = (uint8_t)( ( m_nLength >> 16 ) & 0xFF );
+		if ( nLenLen >= 2 ) *pOut++ = (uint8_t)( ( m_nLength >> 8 ) & 0xFF );
+		*pOut++ = (uint8_t)( m_nLength & 0xFF );
 	}
 	else
 	{
@@ -441,7 +441,7 @@ CG2Packet* CG2Packet::ReadBuffer(CBuffer* pBuffer)
 	if ( pBuffer == NULL ) return NULL;
 
 	if ( pBuffer->m_nLength == 0 ) return NULL;
-	BYTE nInput = *(pBuffer->m_pBuffer);
+	uint8_t nInput = *(pBuffer->m_pBuffer);
 
 	if ( nInput == 0 )
 	{
@@ -449,19 +449,19 @@ CG2Packet* CG2Packet::ReadBuffer(CBuffer* pBuffer)
 		return NULL;
 	}
 
-	BYTE nLenLen	= ( nInput & 0xC0 ) >> 6;
-	BYTE nTypeLen	= ( nInput & 0x38 ) >> 3;
-	BYTE nFlags		= ( nInput & 0x07 );
+	uint8_t nLenLen	= ( nInput & 0xC0 ) >> 6;
+	uint8_t nTypeLen	= ( nInput & 0x38 ) >> 3;
+	uint8_t nFlags		= ( nInput & 0x07 );
 
-	if ( (DWORD)pBuffer->m_nLength < (DWORD)nLenLen + nTypeLen + 2 ) return NULL;
+	if ( (uint32_t)pBuffer->m_nLength < (uint32_t)nLenLen + nTypeLen + 2 ) return NULL;
 
-	DWORD nLength = 0;
+	uint32_t nLength = 0;
 
 	if ( nFlags & G2_FLAG_BIG_ENDIAN )
 	{
-		BYTE* pLenIn = pBuffer->m_pBuffer + 1;
+		uint8_t* pLenIn = pBuffer->m_pBuffer + 1;
 
-		for ( BYTE nIt = nLenLen ; nIt ; nIt-- )
+		for ( uint8_t nIt = nLenLen ; nIt ; nIt-- )
 		{
 			nLength <<= 8;
 			nLength |= *pLenIn++;
@@ -469,12 +469,12 @@ CG2Packet* CG2Packet::ReadBuffer(CBuffer* pBuffer)
 	}
 	else
 	{
-		BYTE* pLenIn	= pBuffer->m_pBuffer + 1;
-		BYTE* pLenOut	= (BYTE*)&nLength;
-		for ( BYTE nLenCnt = nLenLen ; nLenCnt-- ; ) *pLenOut++ = *pLenIn++;
+		uint8_t* pLenIn	= pBuffer->m_pBuffer + 1;
+		uint8_t* pLenOut	= (uint8_t*)&nLength;
+		for ( uint8_t nLenCnt = nLenLen ; nLenCnt-- ; ) *pLenOut++ = *pLenIn++;
 	}
 
-	if ( (DWORD)pBuffer->m_nLength < (DWORD)nLength + nLenLen + nTypeLen + 2 )
+	if ( (uint32_t)pBuffer->m_nLength < (uint32_t)nLength + nLenLen + nTypeLen + 2 )
 		return NULL;
 
 	CG2Packet* pPacket = CG2Packet::New( pBuffer->m_pBuffer );
@@ -503,7 +503,7 @@ CString CG2Packet::ToASCII() const
 
 	CString sASCII;
 
-	DWORD nOrigPosition = m_nPosition;
+	uint32_t nOrigPosition = m_nPosition;
 	const_cast< CG2Packet* >( this )->m_nPosition = 0;
 	try
 	{
@@ -518,16 +518,16 @@ CString CG2Packet::ToASCII() const
 	return sASCII;
 }
 
-CString CG2Packet::Dump(DWORD nTotal)
+CString CG2Packet::Dump(uint32_t nTotal)
 {
 	CString sASCII;
 
 	G2_PACKET nType;
-	DWORD nLength;
+	uint32_t nLength;
 	BOOL bCompound;
 	while ( m_nPosition < nTotal && ReadPacket( nType, nLength, &bCompound ) )
 	{
-		DWORD nOffset = m_nPosition + nLength;
+		uint32_t nOffset = m_nPosition + nLength;
 
 		if ( ! sASCII.empty() ) sASCII += _T(", ");
 
@@ -545,24 +545,24 @@ CString CG2Packet::Dump(DWORD nTotal)
 				sASCII += _T("{ ") + Dump( m_nPosition + nLength ) + _T(" }");
 			else if ( nType == G2_PACKET_HUB_STATUS )
 			{
-				WORD nLeafCount = ReadShortBE();
-				WORD nLeafLimit = ReadShortBE();
+				uint16_t nLeafCount = ReadShortBE();
+				uint16_t nLeafLimit = ReadShortBE();
 				sTmp.Format( _T("%u/%u"), nLeafCount, nLeafLimit );
 				sASCII += sTmp;
 			}
 			else if ( nType == G2_PACKET_TIMESTAMP )
 			{
-				DWORD tSeen = ReadLongBE();
+				uint32_t tSeen = ReadLongBE();
 				sTmp.Format( _T("%u"), tSeen );
 				sASCII += sTmp;
 			}
 			else if ( nType == G2_PACKET_QUERY_DONE )
 			{
-				DWORD nAddress = ReadLongLE();
-				WORD nPort = 0;
+				uint32_t nAddress = ReadLongLE();
+				uint16_t nPort = 0;
 				if ( nLength >= 6 )
 					nPort = ReadShortBE();
-				WORD nLeaves = 0;
+				uint16_t nLeaves = 0;
 				if ( nLength >= 8 )
 					nLeaves = ReadShortBE();
 				sTmp.Format( _T("%hs:%u/%u"), inet_ntoa( *(IN_ADDR*)&nAddress ), nPort, nLeaves );
@@ -570,9 +570,9 @@ CString CG2Packet::Dump(DWORD nTotal)
 			}
 			else if ( nType == G2_PACKET_QUERY_SEARCH )
 			{
-				DWORD nAddress = ReadLongLE();
-				WORD nPort = ReadShortBE();
-				DWORD tSeen = 0;
+				uint32_t nAddress = ReadLongLE();
+				uint16_t nPort = ReadShortBE();
+				uint32_t tSeen = 0;
 				if ( nLength >= 10 )
 					tSeen = ReadLongBE();
 				sTmp.Format( _T("%hs:%u+%u"), inet_ntoa( *(IN_ADDR*)&nAddress ), nPort, tSeen );
@@ -580,16 +580,16 @@ CString CG2Packet::Dump(DWORD nTotal)
 			}
 			else if ( nType == G2_PACKET_LIBRARY_STATUS )
 			{
-				DWORD nFileCount = ReadLongBE();
-				DWORD nFileVolume = ReadLongBE();
+				uint32_t nFileCount = ReadLongBE();
+				uint32_t nFileVolume = ReadLongBE();
 				sTmp.Format( _T("%lu/%lu"), nFileCount, nFileVolume );
 				sASCII += sTmp;
 			}
 			else if ( nType == G2_PACKET_NODE_ADDRESS ||
 				nType == G2_PACKET_UDP )
 			{
-				DWORD nAddress = ReadLongLE();
-				WORD nPort = ReadShortBE();
+				uint32_t nAddress = ReadLongLE();
+				uint16_t nPort = ReadShortBE();
 				sTmp.Format( _T("%hs:%u"), inet_ntoa( *(IN_ADDR*)&nAddress ), nPort );
 				sASCII += sTmp;
 			}
@@ -597,7 +597,7 @@ CString CG2Packet::Dump(DWORD nTotal)
 			{
 				CStringA sDump;
 				char* c = sDump.GetBuffer( nLength );
-				for ( DWORD i = 0; i < nLength; ++i )
+				for ( uint32_t i = 0; i < nLength; ++i )
 				{
 					c[ i ] = ( m_pBuffer[ m_nPosition + i ] < ' ' ) ? '.' : m_pBuffer[ m_nPosition + i ];
 				}
@@ -785,11 +785,11 @@ BOOL CG2Packet::OnPong(const SOCKADDR_IN* pHost)
 
 	BOOL bRelayed = FALSE;
 	G2_PACKET nType;
-	DWORD nLength;
+	uint32_t nLength;
 
 	while ( ReadPacket( nType, nLength ) )
 	{
-		DWORD nOffset = m_nPosition + nLength;
+		uint32_t nOffset = m_nPosition + nLength;
 		if ( nType == G2_PACKET_RELAY ) bRelayed = TRUE;
 		m_nPosition = nOffset;
 	}
@@ -798,7 +798,7 @@ BOOL CG2Packet::OnPong(const SOCKADDR_IN* pHost)
 
 	if ( bRelayed && ! Datagrams.IsStable() && ! Network.IsConnectedTo( &pHost->sin_addr ) ){
 		CHostCacheHostPtr pCache = HostCache.Gnutella2.Find( &pHost->sin_addr );
-		DWORD tNow = static_cast< DWORD >( time( NULL ) );
+		uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 		//If we firewaled than we can't get udp packed from host that we don't send it
 		if ( ! pCache )
 			Datagrams.SetStable();
@@ -815,11 +815,11 @@ BOOL CG2Packet::OnPong(const SOCKADDR_IN6* pHost)
 
 	BOOL bRelayed = FALSE;
 	G2_PACKET nType;
-	DWORD nLength;
+	uint32_t nLength;
 
 	while ( ReadPacket( nType, nLength ) )
 	{
-		DWORD nOffset = m_nPosition + nLength;
+		uint32_t nOffset = m_nPosition + nLength;
 		if ( nType == G2_PACKET_RELAY ) bRelayed = TRUE;
 		m_nPosition = nOffset;
 	}
@@ -828,7 +828,7 @@ BOOL CG2Packet::OnPong(const SOCKADDR_IN6* pHost)
 
 	if ( bRelayed && ! Datagrams.IsStable( true ) && ! Network.IsConnectedTo( &pHost->sin6_addr ) ){
 		CHostCacheHostPtr pCache = HostCache.Gnutella2.Find( &pHost->sin6_addr );
-		DWORD tNow = static_cast< DWORD >( time( NULL ) );
+		uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 		//If we firewaled than we can't get udp packed from host that we don't send it
 		if ( ! pCache )
 			Datagrams.SetStableIPv6();
@@ -869,7 +869,7 @@ BOOL CG2Packet::OnQuery(const SOCKADDR* pHost)
 		! Network.QueryKeys->Check( pSearch->m_pEndpointIPv6.sin6_addr, pSearch->m_nKey )
 		: ! Network.QueryKeys->Check( pSearch->m_pEndpoint.sin_addr.S_un.S_addr, pSearch->m_nKey ) )
 	{
-		DWORD nKey = pSearch->IsIPv6Endpoint() ? 
+		uint32_t nKey = pSearch->IsIPv6Endpoint() ? 
 			Network.QueryKeys->Create( pSearch->m_pEndpointIPv6.sin6_addr )
 			: Network.QueryKeys->Create( pSearch->m_pEndpoint.sin_addr.S_un.S_addr );
 
@@ -1059,18 +1059,18 @@ BOOL CG2Packet::OnQueryKeyRequest(const SOCKADDR_IN* pHost)
 		return FALSE;
 	}
 
-	DWORD nRequestedAddress = pHost->sin_addr.S_un.S_addr;
-	WORD nRequestedPort = ntohs( pHost->sin_port );
-	DWORD nSendingAddress = pHost->sin_addr.S_un.S_addr;
+	uint32_t nRequestedAddress = pHost->sin_addr.S_un.S_addr;
+	uint16_t nRequestedPort = ntohs( pHost->sin_port );
+	uint32_t nSendingAddress = pHost->sin_addr.S_un.S_addr;
 
 	if ( m_bCompound )
 	{
 		G2_PACKET nType;
-		DWORD nLength;
+		uint32_t nLength;
 
 		while ( ReadPacket( nType, nLength ) )
 		{
-			DWORD nOffset = m_nPosition + nLength;
+			uint32_t nOffset = m_nPosition + nLength;
 
 			if ( nType == G2_PACKET_REQUEST_ADDRESS && nLength >= 6 )
 			{
@@ -1090,7 +1090,7 @@ BOOL CG2Packet::OnQueryKeyRequest(const SOCKADDR_IN* pHost)
 		! nRequestedPort )
 		return TRUE;
 
-	DWORD nKey = Network.QueryKeys->Create( nRequestedAddress );
+	uint32_t nKey = Network.QueryKeys->Create( nRequestedAddress );
 
 	CG2Packet* pAnswer = CG2Packet::New( G2_PACKET_QUERY_KEY_ANS, TRUE );
 
@@ -1123,16 +1123,16 @@ BOOL CG2Packet::OnQueryKeyAnswer(const SOCKADDR_IN* pHost)
 		return FALSE;
 	}
 
-	DWORD nKey = 0;
+	uint32_t nKey = 0;
 	IN_ADDR nAddress = {};
 	IN6_ADDR nAddressIPv6 = {};
 
 	G2_PACKET nType;
-	DWORD nLength;
+	uint32_t nLength;
 
 	while ( ReadPacket( nType, nLength ) )
 	{
-		DWORD nOffset = m_nPosition + nLength;
+		uint32_t nOffset = m_nPosition + nLength;
 
 		if ( nType == G2_PACKET_QUERY_KEY && nLength >= 4 )
 		{
@@ -1169,7 +1169,7 @@ BOOL CG2Packet::OnQueryKeyAnswer(const SOCKADDR_IN* pHost)
 	{
 		if ( CNeighbour* pNeighbour = Neighbours.Get( nAddress ) )
 		{
-			BYTE* pOut = WriteGetPointer( 11, 0 );
+			uint8_t* pOut = WriteGetPointer( 11, 0 );
 
 			if ( pOut == NULL )
 			{
@@ -1188,13 +1188,13 @@ BOOL CG2Packet::OnQueryKeyAnswer(const SOCKADDR_IN* pHost)
 
 			if ( m_bBigEndian )
 			{
-				*pOut++ = (BYTE)( pHost->sin_port & 0xFF );
-				*pOut++ = (BYTE)( pHost->sin_port >> 8 );
+				*pOut++ = (uint8_t)( pHost->sin_port & 0xFF );
+				*pOut++ = (uint8_t)( pHost->sin_port >> 8 );
 			}
 			else
 			{
-				*pOut++ = (BYTE)( pHost->sin_port >> 8 );
-				*pOut++ = (BYTE)( pHost->sin_port & 0xFF );
+				*pOut++ = (uint8_t)( pHost->sin_port >> 8 );
+				*pOut++ = (uint8_t)( pHost->sin_port & 0xFF );
 			}
 
 			pNeighbour->Send( this, FALSE, FALSE );
@@ -1209,7 +1209,7 @@ BOOL CG2Packet::OnQueryKeyAnswer(const SOCKADDR_IN* pHost)
 
 BOOL CG2Packet::OnPush(const SOCKADDR* pHost)
 {
-	DWORD nLength = GetRemaining();
+	uint32_t nLength = GetRemaining();
 
 	if ( ! SkipCompound( nLength, 6 ) )
 	{
@@ -1223,8 +1223,8 @@ BOOL CG2Packet::OnPush(const SOCKADDR* pHost)
 
 	if ( nLength == 6 || nLength == 6 + 18 )
 	{
-		DWORD nAddress	= ReadLongLE();
-		WORD nPort		= ReadShortBE();
+		uint32_t nAddress	= ReadLongLE();
+		uint16_t nPort		= ReadShortBE();
 
 		if ( !nPort || Network.IsReserved( (IN_ADDR*) &nAddress ) ||
 			 Security.IsDenied( (IN_ADDR*)&nAddress ) ||
@@ -1241,7 +1241,7 @@ BOOL CG2Packet::OnPush(const SOCKADDR* pHost)
 	{
 		IN6_ADDR nAddress	= IN6ADDR_ANY_INIT;
 		Read( &nAddress, sizeof( IN6_ADDR ) );
-		WORD nPort		= ReadShortBE();
+		uint16_t nPort		= ReadShortBE();
 
 		if ( !nPort || Network.IsReserved( &nAddress ) || 
 			 Security.IsDenied( &nAddress ) ||
@@ -1276,11 +1276,11 @@ BOOL CG2Packet::OnCrawlRequest(const SOCKADDR_IN* pHost)
 	BOOL bIsHub			= ( ! Neighbours.IsG2Leaf() ) && ( Neighbours.IsG2Hub() || Neighbours.IsG2HubCapable() );
 
 	G2_PACKET nType;
-	DWORD nLength;
+	uint32_t nLength;
 
 	while ( ReadPacket( nType, nLength ) )
 	{
-		DWORD nNext = m_nPosition + nLength;
+		uint32_t nNext = m_nPosition + nLength;
 
 		if ( nType == G2_PACKET_CRAWL_RLEAF )
 		{
@@ -1305,7 +1305,7 @@ BOOL CG2Packet::OnCrawlRequest(const SOCKADDR_IN* pHost)
 	CG2Packet* pPacket = CG2Packet::New( G2_PACKET_CRAWL_ANS, TRUE );
 
 	CString strNick;
-	DWORD nGPS = 0;
+	uint32_t nGPS = 0;
 	CString vendorCode;
 	CString currentVersion;
 
@@ -1332,7 +1332,7 @@ BOOL CG2Packet::OnCrawlRequest(const SOCKADDR_IN* pHost)
 	pPacket->WriteShortBE( htons( Network.m_pHost.sin_port ) );
 
 	pPacket->WritePacket( G2_PACKET_HUB_STATUS, 2 );
-	pPacket->WriteShortBE( WORD( Neighbours.GetCount( PROTOCOL_G2, -1, ntLeaf ) ) );
+	pPacket->WriteShortBE( uint16_t( Neighbours.GetCount( PROTOCOL_G2, -1, ntLeaf ) ) );
 
 	if ( strNick.GetLength() )
 	{
@@ -1397,7 +1397,7 @@ BOOL CG2Packet::OnCrawlRequest(const SOCKADDR_IN* pHost)
 			pPacket->WriteShortBE( htons( pNeighbour->m_pHost.sin_port ) );
 
 			pPacket->WritePacket( G2_PACKET_HUB_STATUS, 2 );
-			pPacket->WriteShortBE( (WORD)((CG2Neighbour*)pNeighbour)->m_nLeafCount );
+			pPacket->WriteShortBE( (uint16_t)((CG2Neighbour*)pNeighbour)->m_nLeafCount );
 		}
 		else if ( pNeighbour->m_nNodeType == ntLeaf && bWantLeaves )
 		{
@@ -1455,7 +1455,7 @@ BOOL CG2Packet::OnDiscovery(const SOCKADDR_IN* pHost)
 			pKHL->WriteByte( 0 );										// 1
 			pKHL->WriteLongLE( Network.m_pHost.sin_addr.S_un.S_addr );	// 4
 			pKHL->WriteShortBE( htons( Network.m_pHost.sin_port ) );	// 2
-			pKHL->WriteLongBE( static_cast< DWORD >( time( NULL ) ) );	// 4
+			pKHL->WriteLongBE( static_cast< uint32_t >( time( NULL ) ) );	// 4
 		}
 
 		pKHL->WritePacket( G2_PACKET_YOURIP, 4 );
@@ -1496,31 +1496,31 @@ BOOL CG2Packet::OnKHLA(const SOCKADDR_IN* pHost)
 	}
 
 	G2_PACKET nType, nInner;
-	DWORD nLength, nInnerLength;
+	uint32_t nLength, nInnerLength;
 	LONG tAdjust = 0;
 	BOOL bCompound;
 	int32_t nCount = 0;
 
-	DWORD tNow = static_cast< DWORD >( time( NULL ) );
+	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
 	while ( ReadPacket( nType, nLength, &bCompound ) )
 	{
-		DWORD nNext = m_nPosition + nLength;
+		uint32_t nNext = m_nPosition + nLength;
 
 		if ( nType == G2_PACKET_NEIGHBOUR_HUB ||
 			nType == G2_PACKET_CACHED_HUB )
 		{
-			DWORD nAddress = 0, tSeen = tNow;
-			WORD nPort = 0;
+			uint32_t nAddress = 0, tSeen = tNow;
+			uint16_t nPort = 0;
 			IN6_ADDR nAddressIPv6 = {};
-			WORD nPortIPv6 = 0;
+			uint16_t nPortIPv6 = 0;
 			CString strVendor;
 
 			if ( bCompound || G2_PACKET_NEIGHBOUR_HUB == nType )
 			{
 				while ( m_nPosition < nNext && ReadPacket( nInner, nInnerLength ) )
 				{
-					DWORD nNextX = m_nPosition + nInnerLength;
+					uint32_t nNextX = m_nPosition + nInnerLength;
 
 					if ( nInner == G2_PACKET_NODE_ADDRESS )
 					{
@@ -1626,8 +1626,8 @@ BOOL CG2Packet::OnKHLR(const SOCKADDR_IN* pHost)
 			{
 				pKHLA->WritePacket( G2_PACKET_NEIGHBOUR_HUB, 16 + 6, TRUE );// 4
 				pKHLA->WritePacket( G2_PACKET_HUB_STATUS, 4 );				// 4
-				pKHLA->WriteShortBE( (WORD)pNeighbour->m_nLeafCount );		// 2
-				pKHLA->WriteShortBE( (WORD)pNeighbour->m_nLeafLimit );		// 2
+				pKHLA->WriteShortBE( (uint16_t)pNeighbour->m_nLeafCount );		// 2
+				pKHLA->WriteShortBE( (uint16_t)pNeighbour->m_nLeafLimit );		// 2
 				pKHLA->WritePacket( G2_PACKET_VENDOR, 4 );					// 3
 				pKHLA->WriteString( pNeighbour->m_pVendor->m_sCode );		// 5
 			}
@@ -1635,8 +1635,8 @@ BOOL CG2Packet::OnKHLR(const SOCKADDR_IN* pHost)
 			{
 				pKHLA->WritePacket( G2_PACKET_NEIGHBOUR_HUB, 9 + 6, TRUE );	// 4
 				pKHLA->WritePacket( G2_PACKET_HUB_STATUS, 4 );				// 4
-				pKHLA->WriteShortBE( (WORD)pNeighbour->m_nLeafCount );		// 2
-				pKHLA->WriteShortBE( (WORD)pNeighbour->m_nLeafLimit );		// 2
+				pKHLA->WriteShortBE( (uint16_t)pNeighbour->m_nLeafCount );		// 2
+				pKHLA->WriteShortBE( (uint16_t)pNeighbour->m_nLeafLimit );		// 2
 				pKHLA->WriteByte( 0 );										// 1
 			}
 
@@ -1646,7 +1646,7 @@ BOOL CG2Packet::OnKHLR(const SOCKADDR_IN* pHost)
 	}
 
 	int32_t nCount = Settings.Gnutella2.KHLHubCount;
-	DWORD tNow = static_cast< DWORD >( time( NULL ) );
+	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
 	pKHLA->WritePacket( G2_PACKET_TIMESTAMP, 4 );
 	pKHLA->WriteLongBE( tNow );

@@ -5,8 +5,10 @@
 class CLibrary;
 class CQuerySearch;
 
+namespace tinyxml2 { class XMLElement; }
+
 #define FILE_HASH_SIZE	512
-#define FILE_INDEX(x)	( *(WORD*)(&(x)[0]) & 511 )
+#define FILE_INDEX(x)	( *(uint16_t*)(&(x)[0]) & 511 )
 
 
 class CLibraryMaps : public CComObject
@@ -21,9 +23,9 @@ public:
 	INT_PTR			GetFileCount() const { return m_pIndexMap.GetCount(); }
 	INT_PTR			GetNameCount() const { return m_pNameMap.GetCount(); }
 	INT_PTR			GetPathCount() const { return m_pPathMap.GetCount(); }
-	void			GetStatistics(DWORD* pnFiles, QWORD* pnVolume);
+	void			GetStatistics(uint32_t* pnFiles, QWORD* pnVolume);
 
-	CLibraryFile*	LookupFile(DWORD nIndex, BOOL bSharedOnly = FALSE, BOOL bAvailableOnly = FALSE) const;
+	CLibraryFile*	LookupFile(uint32_t nIndex, BOOL bSharedOnly = FALSE, BOOL bAvailableOnly = FALSE) const;
 	CLibraryFile*	LookupFileByName(LPCTSTR pszName, QWORD nSize, BOOL bSharedOnly = FALSE, BOOL bAvailableOnly = FALSE) const;
 	CLibraryFile*	LookupFileByPath(LPCTSTR pszPath, BOOL bSharedOnly = FALSE, BOOL bAvailableOnly = FALSE) const;
 	CLibraryFile*	LookupFileByURN(LPCTSTR pszURN, BOOL bSharedOnly = FALSE, BOOL bAvailableOnly = FALSE) const;
@@ -36,7 +38,7 @@ public:
 	CLibraryFile*	LookupFileByMD5(const Hashes::Md5Hash& oMD5, BOOL bSharedOnly = FALSE, BOOL bAvailableOnly = FALSE) const;
 
 protected:
-	typedef CAtlMapCompat< DWORD, CLibraryFile* > CIndexMap;
+	typedef CAtlMapCompat< uint32_t, CLibraryFile* > CIndexMap;
 	typedef CAtlMapCompat<CString, CLibraryFile*> CFileMap;
 
 	CIndexMap			m_pIndexMap;
@@ -48,19 +50,19 @@ protected:
 	CLibraryFile*		m_pBTHMap[ FILE_HASH_SIZE ];
 	CLibraryFile*		m_pMD5Map[ FILE_HASH_SIZE ];
 	CFileList			m_pDeleted;
-	DWORD				m_nNextIndex;
-	DWORD				m_nFiles;
+	uint32_t				m_nNextIndex;
+	uint32_t				m_nFiles;
 	QWORD				m_nVolume;
 
 	void			Clear();
-	DWORD			AllocateIndex();
+	uint32_t			AllocateIndex();
 	void			OnFileAdd(CLibraryFile* pFile);
 	void			OnFileRemove(CLibraryFile* pFile);
 	void			CullDeletedFiles(CLibraryFile* pMatch);
 	CFileList*		Browse(int32_t nMaximum) const;
 	CFileList*		WhatsNew(const CQuerySearch* pSearch, int32_t nMaximum) const;
-	void			Serialize1(CArchive& ar, int32_t nVersion);
-	void			Serialize2(CArchive& ar, int32_t nVersion);
+	void			ToXML(tinyxml2::XMLElement* pRoot);
+	bool			FromXML(const tinyxml2::XMLElement* pRoot);
 
 	friend class CLibrary;
 	friend class CLibraryBuilder;

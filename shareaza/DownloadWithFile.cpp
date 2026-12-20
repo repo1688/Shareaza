@@ -7,6 +7,8 @@
 #include "Library.h"
 #include "LibraryBuilder.h"
 #include "LibraryHistory.h"
+#include <tinyxml2.h>
+#include "ValueConv.h"
 
 
 //////////////////////////////////////////////////////////////////////
@@ -57,37 +59,37 @@ BOOL CDownloadWithFile::FindByPath(const CString& sPath) const
 }
 
 // Get amount of subfiles
-DWORD CDownloadWithFile::GetFileCount() const
+uint32_t CDownloadWithFile::GetFileCount() const
 {
 	return m_pFile.get() ? m_pFile->GetCount() : 0;
 }
 
 // Get subfile offset
-QWORD CDownloadWithFile::GetOffset(DWORD nIndex) const
+QWORD CDownloadWithFile::GetOffset(uint32_t nIndex) const
 {
 	return m_pFile.get() ? m_pFile->GetOffset( nIndex ) : 0;
 }
 
 // Get subfile length
-QWORD CDownloadWithFile::GetLength(DWORD nIndex) const
+QWORD CDownloadWithFile::GetLength(uint32_t nIndex) const
 {
 	return m_pFile.get() ? m_pFile->GetLength( nIndex ) : SIZE_UNKNOWN;
 }
 
 // Get path of subfile
-CString CDownloadWithFile::GetPath(DWORD nIndex) const
+CString CDownloadWithFile::GetPath(uint32_t nIndex) const
 {
 	return m_pFile.get() ? m_pFile->GetPath( nIndex ) : CString();
 }
 
 // Get original name of subfile
-CString CDownloadWithFile::GetName(DWORD nIndex) const
+CString CDownloadWithFile::GetName(uint32_t nIndex) const
 {
 	return m_pFile.get() ? m_pFile->GetName( nIndex ) : CString();
 }
 
 // Get completed size of subfile (in bytes)
-QWORD CDownloadWithFile::GetCompleted(DWORD nIndex) const
+QWORD CDownloadWithFile::GetCompleted(uint32_t nIndex) const
 {
 	return m_pFile.get() ? m_pFile->GetCompleted( nIndex ) : 0;
 }
@@ -99,7 +101,7 @@ int32_t CDownloadWithFile::SelectFile(CRazaSingleLock* pLock) const
 }
 
 // Get last file/disk operation error
-DWORD CDownloadWithFile::GetFileError() const
+uint32_t CDownloadWithFile::GetFileError() const
 {
 	return m_nFileError;
 }
@@ -111,7 +113,7 @@ const CString& CDownloadWithFile::GetFileErrorString() const
 }
 
 // Set file/disk error status
-void CDownloadWithFile::SetFileError(DWORD nFileError, LPCTSTR szFileError)
+void CDownloadWithFile::SetFileError(uint32_t nFileError, LPCTSTR szFileError)
 {
 	m_nFileError = nFileError;
 	m_sFileError = szFileError;
@@ -220,8 +222,8 @@ bool CDownloadWithFile::Rename(const CString& strName)
 	// Rename fragmented files
 	if ( m_pFile.get() )
 	{
-		const DWORD nCount = m_pFile->GetCount();
-		for( DWORD nIndex = 0; nIndex < nCount; ++nIndex )
+		const uint32_t nCount = m_pFile->GetCount();
+		for( uint32_t nIndex = 0; nIndex < nCount; ++nIndex )
 		{
 			CString strFragmentName = m_pFile->GetName( nIndex ), strLeftover;
 			if ( ! strFragmentName.IsEmpty() )
@@ -251,15 +253,15 @@ bool CDownloadWithFile::Rename(const CString& strName)
 }
 
 // Move file(s) to destination. Returns 0 on success or file error number.
-DWORD CDownloadWithFile::MoveFile(LPCTSTR pszDestination, LPPROGRESS_ROUTINE lpProgressRoutine, CDownloadTask* pTask)
+uint32_t CDownloadWithFile::MoveFile(LPCTSTR pszDestination, LPPROGRESS_ROUTINE lpProgressRoutine, CDownloadTask* pTask)
 {
 	assert( IsMoving() );
 
-	DWORD ret = ERROR_SUCCESS;
+	uint32_t ret = ERROR_SUCCESS;
 	if ( m_pFile.get() )
 	{
-		DWORD nCount = m_pFile->GetCount();
-		for( DWORD nIndex = 0; nIndex < nCount; ++nIndex )
+		uint32_t nCount = m_pFile->GetCount();
+		for( uint32_t nIndex = 0; nIndex < nCount; ++nIndex )
 		{
 			ret = m_pFile->Move( nIndex, pszDestination, lpProgressRoutine, pTask );
 			if ( ret != ERROR_SUCCESS )
@@ -368,13 +370,13 @@ QWORD CDownloadWithFile::GetVolumeRemaining() const
 	return 0;
 }
 
-DWORD CDownloadWithFile::GetTimeRemaining() const
+uint32_t CDownloadWithFile::GetTimeRemaining() const
 {
 	QWORD nRemaining	= GetVolumeRemaining();
-	DWORD nSpeed		= GetAverageSpeed();
+	uint32_t nSpeed		= GetAverageSpeed();
 	if ( nSpeed == 0 || nRemaining == SIZE_UNKNOWN ) return 0xFFFFFFFF;
 	QWORD nTimeRemaining = nRemaining / nSpeed;
-	return ( ( nTimeRemaining > 0xFFFFFFFF ) ? 0xFFFFFFFF : (DWORD)nTimeRemaining );
+	return ( ( nTimeRemaining > 0xFFFFFFFF ) ? 0xFFFFFFFF : (uint32_t)nTimeRemaining );
 }
 
 CString CDownloadWithFile::GetDisplayName() const
@@ -618,65 +620,7 @@ BOOL CDownloadWithFile::AppendMetadataID3v1(HANDLE hFile, CXMLElement* pXML)
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithFile serialize
 
-void CDownloadWithFile::Serialize(CArchive& ar, int32_t nVersion)
-{
-	CDownloadWithTransfers::Serialize( ar, nVersion );
 
-	if ( ar.IsStoring() )
-	{
-		ar.WriteCount( m_pFile.get() != NULL );
-
-		// Restore original filename added in nVersion == 41
-		{
-			DWORD nIndex = 0;
-			if ( static_cast< CDownload* >( this )->IsTorrent() )
-			{
-				CBTInfo& oInfo = static_cast< CDownload* >( this )->m_pTorrent;
-				for ( POSITION pos = oInfo.m_pFiles.GetHeadPosition() ; pos ; ++nIndex )
-				{
-					CBTInfo::CBTFile* pBTFile = oInfo.m_pFiles.GetNext( pos );
-					if ( m_pFile.get() && m_pFile->GetName( nIndex ).IsEmpty() )
-						m_pFile->SetName( nIndex, pBTFile->m_sPath );
-				}
-			}
-			else
-				if ( m_pFile.get() && m_pFile->GetName( nIndex ).IsEmpty() )
-					m_pFile->SetName( nIndex, m_sName );
-		}
-
-		SerializeFile( ar, nVersion );
-	}
-	else
-	{
-		if ( nVersion < 28 )
-		{
-			CString strLocalName;
-			ar >> strLocalName;
-
-			if ( strLocalName.GetLength() )
-			{
-				if ( m_sPath.GetLength() )
-					::MoveFile( m_sPath, strLocalName + _T(".sd") );
-				m_sPath = strLocalName + _T(".sd");
-			}
-		}
-
-		if ( nVersion < 25 || ar.ReadCount() )
-		{
-			SerializeFile( ar, nVersion );
-		}
-		else
-		{
-			CloseFile();
-		}
-	}
-}
-
-void CDownloadWithFile::SerializeFile(CArchive& ar, int32_t nVersion)
-{
-	if ( m_pFile.get() )
-		m_pFile->Serialize( ar, nVersion );
-}
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithFile verification handler
@@ -692,4 +636,54 @@ BOOL CDownloadWithFile::OnVerify(const CLibraryFile* pFile, TRISTATE bVerified)
 	SetModified();
 
 	return TRUE;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+// CDownloadWithFile XML persistence
+
+void CDownloadWithFile::ToXML(tinyxml2::XMLElement* pNode)
+{
+	CDownloadWithSources::ToXML( pNode );
+
+	if ( m_pFile.get() == NULL )
+		return;
+
+	// Restore original filename added in nVersion == 41
+	{
+		uint32_t nIndex = 0;
+		if ( static_cast< CDownload* >( this )->IsTorrent() )
+		{
+			CBTInfo& oInfo = static_cast< CDownload* >( this )->m_pTorrent;
+			for ( POSITION pos = oInfo.m_pFiles.GetHeadPosition() ; pos ; ++nIndex )
+			{
+				CBTInfo::CBTFile* pBTFile = oInfo.m_pFiles.GetNext( pos );
+				if ( m_pFile.get() && m_pFile->GetName( nIndex ).IsEmpty() )
+					m_pFile->SetName( nIndex, pBTFile->m_sPath );
+			}
+		}
+		else
+			if ( m_pFile.get() && m_pFile->GetName( nIndex ).IsEmpty() )
+				m_pFile->SetName( nIndex, m_sName );
+	}
+
+	m_pFile->ToXML( (pNode)->InsertNewChildElement( "file" ) );
+}
+
+bool CDownloadWithFile::FromXML(const tinyxml2::XMLElement* pNode)
+{
+	if ( ! CDownloadWithSources::FromXML( pNode ) )
+		return false;
+
+	if ( const tinyxml2::XMLElement* pFile = (pNode)->FirstChildElement( "file" ) )
+	{
+		if ( m_pFile.get() == NULL || ! m_pFile->FromXML( pFile ) )
+			return false;
+	}
+	else
+	{
+		CloseFile();
+	}
+
+	return true;
 }

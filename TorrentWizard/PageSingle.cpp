@@ -85,7 +85,7 @@ void CSinglePage::Update()
 	
 	if ( hFile != INVALID_HANDLE_VALUE )
 	{
-		DWORD nLow, nHigh;
+		uint32_t nLow, nHigh;
 		nLow = GetFileSize( hFile, &nHigh );
 		CloseHandle( hFile );
 		

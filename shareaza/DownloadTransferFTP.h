@@ -12,9 +12,9 @@ public:
 	CDownloadTransferFTP(CDownloadSource* pSource);
 	virtual ~CDownloadTransferFTP() {}
 	virtual BOOL	Initiate();
-	virtual void	Close(TRISTATE bKeepSource = TRI_TRUE, DWORD nRetryAfter = FTP_RETRY_DELAY);
+	virtual void	Close(TRISTATE bKeepSource = TRI_TRUE, uint32_t nRetryAfter = FTP_RETRY_DELAY);
 	virtual void	Boost();
-	virtual DWORD	GetMeasuredSpeed();
+	virtual uint32_t	GetMeasuredSpeed();
 	virtual BOOL	SubtractRequested(Fragments::List& ppFragments) const;
 	virtual BOOL	OnRun();
 	virtual BOOL	OnRead();
@@ -159,10 +159,10 @@ protected:
 					m_pOwner->m_nPosition += nLength;
 					m_pOwner->m_nDownloaded += nLength;
 					// Measuring speed
-					DWORD nCurrent = GetTickCount();
+					uint32_t nCurrent = GetTickCount();
 					if ( nCurrent - m_tContent != 0) {
 						m_pOwner->GetSource()->m_nSpeed =
-							(DWORD) ( ( ( pInput->m_nLength + m_nTotal ) /
+							(uint32_t) ( ( ( pInput->m_nLength + m_nTotal ) /
 							( nCurrent - m_tContent ) ) * 1000 );
 						m_tContent = nCurrent;
 						m_nTotal = 0;
@@ -184,7 +184,7 @@ protected:
 
 	protected:
 		CDownloadTransferFTP*	m_pOwner;	// Owner object
-		DWORD					m_tContent;	// Last Receive time
+		uint32_t					m_tContent;	// Last Receive time
 		QWORD					m_nTotal;	// Received bytes by m_tContent time
 	};
 

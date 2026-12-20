@@ -6,7 +6,7 @@
 extern "C" void __stdcall MD4_Add_p5(CMD4::MD4State*, const void* pData, std::size_t nLength);
 #endif
 
-const unsigned char hashPadding[ 64 ] = {
+const uint8_t hashPadding[ 64 ] = {
 	0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 	   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 };
@@ -17,11 +17,11 @@ CMD4::CMD4()
 	Reset();
 }
 
-void CMD4::GetHash(__in_bcount(16) uchar* pHash) const
+void CMD4::GetHash(__in_bcount(16) uint8_t* pHash) const
 {
 	std::transform( m_State.m_nState,
 		m_State.m_nState + sizeof( m_State.m_nState ) / sizeof( m_State.m_nState[ 0 ] ),
-		(uint32*)pHash, transformToLE< uint32 > );
+		(uint32_t*)pHash, transformToLE< uint32_t > );
 }
 
 void CMD4::Reset()
@@ -37,9 +37,9 @@ void CMD4::Reset()
 void CMD4::Finish()
 {
 	// Save number of bits
-	uint64 bits = transformToLE( m_State.m_nCount * 8 );
+	uint64_t bits = transformToLE( m_State.m_nCount * 8 );
 	// Pad out to 56 mod 64.
-	uint32 index = static_cast< uint32 >( m_State.m_nCount % m_State.blockSize );
+	uint32_t index = static_cast< uint32_t >( m_State.m_nCount % m_State.blockSize );
 	Add( hashPadding, m_State.blockSize - sizeof( bits ) - index
 		+ ( index < m_State.blockSize - sizeof( bits ) ? 0 : m_State.blockSize ) );
 	Add( &bits, sizeof( bits ) );
@@ -57,58 +57,58 @@ void CMD4::Add(const void* pData, std::size_t nLength)
 namespace
 {
 	// Constants for MD4 Transform
-	template< uint32 tier, uint32 stage > struct S;
-	template<> struct S< 0, 0 > { static const uint32 value = 3; };
-	template<> struct S< 0, 1 > { static const uint32 value = 7; };
-	template<> struct S< 0, 2 > { static const uint32 value = 11; };
-	template<> struct S< 0, 3 > { static const uint32 value = 19; };
-	template<> struct S< 1, 0 > { static const uint32 value = 3; };
-	template<> struct S< 1, 1 > { static const uint32 value = 5; };
-	template<> struct S< 1, 2 > { static const uint32 value = 9; };
-	template<> struct S< 1, 3 > { static const uint32 value = 13; };
-	template<> struct S< 2, 0 > { static const uint32 value = 3; };
-	template<> struct S< 2, 1 > { static const uint32 value = 9; };
-	template<> struct S< 2, 2 > { static const uint32 value = 11; };
-	template<> struct S< 2, 3 > { static const uint32 value = 15; };
+	template< uint32_t tier, uint32_t stage > struct S;
+	template<> struct S< 0, 0 > { static const uint32_t value = 3; };
+	template<> struct S< 0, 1 > { static const uint32_t value = 7; };
+	template<> struct S< 0, 2 > { static const uint32_t value = 11; };
+	template<> struct S< 0, 3 > { static const uint32_t value = 19; };
+	template<> struct S< 1, 0 > { static const uint32_t value = 3; };
+	template<> struct S< 1, 1 > { static const uint32_t value = 5; };
+	template<> struct S< 1, 2 > { static const uint32_t value = 9; };
+	template<> struct S< 1, 3 > { static const uint32_t value = 13; };
+	template<> struct S< 2, 0 > { static const uint32_t value = 3; };
+	template<> struct S< 2, 1 > { static const uint32_t value = 9; };
+	template<> struct S< 2, 2 > { static const uint32_t value = 11; };
+	template<> struct S< 2, 3 > { static const uint32_t value = 15; };
 
 
 	// F transformation
-	template< uint32 round >
-	__forceinline void F(const uint32* data, uint32& a, uint32 b, uint32 c, uint32 d)
+	template< uint32_t round >
+	__forceinline void F(const uint32_t* data, uint32_t& a, uint32_t b, uint32_t c, uint32_t d)
 	{
-		static const uint32 x = round;
-		static const uint8 s = S< 0, round % 4 >::value;
+		static const uint32_t x = round;
+		static const uint8_t s = S< 0, round % 4 >::value;
 		a += ( d ^ ( b & ( c ^ d ) ) ) + transformFromLE( data[ x ] );
 		a = rotateLeft( a, s );
 	}
 	// G transformation
-	template< uint32 round >
-	__forceinline void G(const uint32* data, uint32& a, uint32 b, uint32 c, uint32 d)
+	template< uint32_t round >
+	__forceinline void G(const uint32_t* data, uint32_t& a, uint32_t b, uint32_t c, uint32_t d)
 	{
-		static const uint32 x = ( round % 4 ) * 4 + ( round / 4 );
-		static const uint8 s = S< 1, round % 4 >::value;
+		static const uint32_t x = ( round % 4 ) * 4 + ( round / 4 );
+		static const uint8_t s = S< 1, round % 4 >::value;
 		a += ( ( b & c ) | ( d & ( b | c ) ) ) + transformFromLE( data[ x ] ) + 0x5a827999u;
 		a = rotateLeft( a, s );
 	}
 	// H transformation
-	template< uint32 round >
-	__forceinline void H(const uint32* data, uint32& a, uint32 b, uint32 c, uint32 d)
+	template< uint32_t round >
+	__forceinline void H(const uint32_t* data, uint32_t& a, uint32_t b, uint32_t c, uint32_t d)
 	{
-		static const uint32 x = ( round % 2 ) * 8 + ( round / 2 % 2 ) * 4
+		static const uint32_t x = ( round % 2 ) * 8 + ( round / 2 % 2 ) * 4
 			+ ( round / 4 % 2 ) * 2 + ( round / 8 );
-		static const uint8 s = S< 2, round % 4 >::value;
+		static const uint8_t s = S< 2, round % 4 >::value;
 		a += ( b ^ c ^ d ) + transformFromLE( data[ x ] ) + 0x6ed9eba1u;
 		a = rotateLeft( a, s );
 	}
 } // namespace
 
 // MD4 basic transformation. Transforms state based on block.
-void CMD4::Transform(const uint32* data)
+void CMD4::Transform(const uint32_t* data)
 {
-	uint32 a = m_State.m_nState[ 0 ];
-	uint32 b = m_State.m_nState[ 1 ];
-	uint32 c = m_State.m_nState[ 2 ];
-	uint32 d = m_State.m_nState[ 3 ];
+	uint32_t a = m_State.m_nState[ 0 ];
+	uint32_t b = m_State.m_nState[ 1 ];
+	uint32_t c = m_State.m_nState[ 2 ];
+	uint32_t d = m_State.m_nState[ 3 ];
 
 	F<  0 >( data, a, b, c, d );
 	F<  1 >( data, d, a, b, c );
@@ -172,7 +172,7 @@ void CMD4::Add(const void* pData, std::size_t nLength)
 	// Update number of bytes
 	const char* input = static_cast< const char* >( pData );
 	{
-		uint32 index = static_cast< uint32 >( m_State.m_nCount % m_State.blockSize );
+		uint32_t index = static_cast< uint32_t >( m_State.m_nCount % m_State.blockSize );
 		m_State.m_nCount += nLength;
 		if ( index )
 		{
@@ -186,14 +186,14 @@ void CMD4::Add(const void* pData, std::size_t nLength)
 			std::memcpy( m_State.m_oBuffer + index, input, m_State.blockSize - index );
 			nLength -= m_State.blockSize - index;
 			input += m_State.blockSize - index;
-			Transform( reinterpret_cast< const uint32* >( m_State.m_oBuffer ) );
+			Transform( reinterpret_cast< const uint32_t* >( m_State.m_oBuffer ) );
 		}
 	}
 	// Transform as many times as possible using the original data stream
 	const char* const end = input + nLength - nLength % m_State.blockSize;
 	nLength %= m_State.blockSize;
 	for ( ; input != end; input += m_State.blockSize )
-		Transform( reinterpret_cast< const uint32* >( input ) );
+		Transform( reinterpret_cast< const uint32_t* >( input ) );
 	// Buffer remaining input
 	if ( nLength )
 		std::memcpy( m_State.m_oBuffer, input, nLength );

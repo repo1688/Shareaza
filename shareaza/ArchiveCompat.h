@@ -1,25 +1,3 @@
-#pragma once
-
-//
-// ArchiveCompat.h — 去 MFC 阶段 4：自实现归档层与文件包装
-//
-// 目标：在不改变上层 Serialize(CArchive&) 调用形态的前提下，彻底替换 MFC 的
-//       CArchive / CFile，并逐字节复刻 MFC CArchive 的落盘格式（见
-//       docs/archive-baseline.md）。本文件由 StdAfx.h 在 MFC 头之后包含，
-//       随后通过宏把 CArchive/CFile 重定向到这里的实现。
-//
-// 字节格式基准（VS2026 14.52 / afx.inl + arccore.cpp）：
-//   - 标量按本机小端原样写入（BYTE=1, WORD=2, LONG/DWORD/int=4,
-//     LONGLONG/ULONGLONG=8, float=4, double=8）
-//   - bool → BYTE(0/1)；wchar_t → WORD；int/unsigned → LONG；short → WORD
-//   - CString(Unicode) → FF FF FE(WORD) + 长度编码 + UTF-16LE 字符数据（无 NUL）
-//     长度编码：n<255 → 1 字节；n<0xFFFE → FF + WORD；
-//               n<0xFFFFFFFF → FF + FFFF + DWORD；更大 → FF+FFFF+FFFFFFFF+QWORD
-//   - WriteCount(n)：n<0xFFFF → WORD；否则 FFFF + DWORD（_WIN64 下
-//     >=0xFFFFFFFF 再追加 QWORD）
-//   - CTime → ULONGLONG(__time64_t)
-//
-
 #include <windows.h>
 #include <tchar.h>
 
@@ -68,7 +46,7 @@ public:
 	{
 		if ( m_hFile != INVALID_HANDLE_VALUE ) Close();
 
-		DWORD dwAccess;
+		uint32_t dwAccess;
 		switch ( nOpenFlags & 3 )
 		{
 		case modeRead:      dwAccess = GENERIC_READ; break;
@@ -77,7 +55,7 @@ public:
 		default:            dwAccess = GENERIC_READ; break;
 		}
 
-		DWORD dwShare;
+		uint32_t dwShare;
 		switch ( nOpenFlags & 0x70 )
 		{
 		case shareDenyWrite: dwShare = FILE_SHARE_READ; break;
@@ -86,13 +64,13 @@ public:
 		default:             dwShare = 0; break;
 		}
 
-		DWORD dwCreate;
+		uint32_t dwCreate;
 		if ( nOpenFlags & modeCreate )
 			dwCreate = ( nOpenFlags & modeNoTruncate ) ? OPEN_ALWAYS : CREATE_ALWAYS;
 		else
 			dwCreate = OPEN_EXISTING;
 
-		DWORD dwFlags = FILE_ATTRIBUTE_NORMAL;
+		uint32_t dwFlags = FILE_ATTRIBUTE_NORMAL;
 		if ( nOpenFlags & osNoBuffer )       dwFlags |= FILE_FLAG_NO_BUFFERING;
 		if ( nOpenFlags & osWriteThrough )   dwFlags |= FILE_FLAG_WRITE_THROUGH;
 		if ( nOpenFlags & osRandomAccess )   dwFlags |= FILE_FLAG_RANDOM_ACCESS;
@@ -124,8 +102,8 @@ public:
 	virtual UINT Read( void* lpBuf, UINT nCount )
 	{
 		if ( nCount == 0 || m_hFile == INVALID_HANDLE_VALUE ) return 0;
-		DWORD dwRead = 0;
-		if ( ! ::ReadFile( m_hFile, lpBuf, nCount, &dwRead, NULL ) )
+		uint32_t dwRead = 0;
+		if ( ! ::ReadFile( m_hFile, lpBuf, nCount, (LPDWORD)&dwRead, NULL ) )
 			RazaThrowFileException( ::GetLastError() );
 		return (UINT)dwRead;
 	}
@@ -133,8 +111,8 @@ public:
 	virtual void Write( const void* lpBuf, UINT nCount )
 	{
 		if ( nCount == 0 || m_hFile == INVALID_HANDLE_VALUE ) return;
-		DWORD dwWritten = 0;
-		if ( ! ::WriteFile( m_hFile, lpBuf, nCount, &dwWritten, NULL ) ||
+		uint32_t dwWritten = 0;
+		if ( ! ::WriteFile( m_hFile, lpBuf, nCount, (LPDWORD)&dwWritten, NULL ) ||
 			dwWritten != nCount )
 			RazaThrowFileException( ::GetLastError() );
 	}
@@ -143,7 +121,7 @@ public:
 	{
 		LARGE_INTEGER li;
 		li.QuadPart = lOff;
-		if ( ! ::SetFilePointerEx( m_hFile, li, &li, (DWORD)nFrom ) )
+		if ( ! ::SetFilePointerEx( m_hFile, li, &li, (uint32_t)nFrom ) )
 			RazaThrowFileException( ::GetLastError() );
 		return (ULONGLONG)li.QuadPart;
 	}
@@ -180,7 +158,7 @@ private:
 	CRazaFile( const CRazaFile& );
 	CRazaFile& operator=( const CRazaFile& );
 
-	static void RazaThrowFileException( DWORD dwError )
+	static void RazaThrowFileException( uint32_t dwError )
 	{
 		// 保留 MFC 异常类型，使调用方的 catch(CRazaException*) 继续工作；
 		// 异常宏本身属去 MFC 的独立后续阶段。
@@ -235,7 +213,7 @@ public:
 	}
 	virtual void Write( const void* lpBuf, UINT nCount )
 	{
-		const BYTE* p = (const BYTE*)lpBuf;
+		const uint8_t* p = (const uint8_t*)lpBuf;
 		m_oData.insert( m_oData.end(), p, p + nCount );
 	}
 	virtual ULONGLONG Seek( LONGLONG lOff, UINT nFrom )
@@ -256,215 +234,8 @@ public:
 	virtual void Abort() {}
 
 private:
-	std::vector< BYTE > m_oData;
+	std::vector< uint8_t > m_oData;
 	size_t              m_nPos;
-};
-
-// ---------------------------------------------------------------------------
-// RazaArchive：CArchive 的逐字节兼容实现
-// ---------------------------------------------------------------------------
-class CRazaArchive
-{
-public:
-	// 与 MFC CArchive::Mode 完全一致（store=0, load=1）
-	enum Mode { store = 0, load = 1, bNoFlushOnDelete = 2, bNoByteSwap = 4 };
-
-	CRazaArchive()
-		: m_pFile( NULL ), m_nMode( store ), m_nBufSize( 0 )
-	{}
-	CRazaArchive( CRazaFile* pFile, INT nMode, UINT nBufSize = 4096 )
-		: m_pFile( pFile ), m_nMode( nMode ), m_nBufSize( nBufSize )
-	{}
-	~CRazaArchive() {}
-
-	BOOL IsStoring() const { return m_nMode == store; }
-	BOOL IsLoading() const { return m_nMode == load; }
-	CRazaFile* GetFile() const { return m_pFile; }
-	void Flush() {}
-	BOOL IsBufferEmpty() const { return TRUE; }
-
-	void Close()
-	{
-		if ( m_pFile && IsStoring() ) m_pFile->Flush();
-		m_pFile = NULL;
-	}
-	void Abort() { m_pFile = NULL; }
-
-	UINT Read( void* lpBuf, UINT nMax )
-	{
-		RequireLoading();
-		UINT nRead = m_pFile->Read( lpBuf, nMax );
-		// MFC CArchive::Read 允许短读（返回实际字节数），只有标量 operator>> 在
-		// FillBuffer 不足时才抛 endOfFile；这里保持一致。
-		return nRead;
-	}
-	void Write( const void* lpBuf, UINT nMax )
-	{
-		RequireStoring();
-		if ( nMax ) m_pFile->Write( lpBuf, nMax );
-	}
-
-	void WriteCount( DWORD_PTR dwCount )
-	{
-		if ( dwCount < 0xFFFF )
-			*this << (WORD)dwCount;
-		else
-		{
-			*this << (WORD)0xFFFF;
-			if ( dwCount < 0xFFFFFFFF )
-				*this << (DWORD)dwCount;
-			else
-			{
-				*this << (DWORD)0xFFFFFFFF;
-				*this << (ULONGLONG)dwCount;
-			}
-		}
-	}
-	DWORD_PTR ReadCount()
-	{
-		WORD w = 0;
-		*this >> w;
-		if ( w != 0xFFFF ) return w;
-		DWORD dw = 0;
-		*this >> dw;
-		if ( dw != 0xFFFFFFFF ) return dw;
-		ULONGLONG qw = 0;
-		*this >> qw;
-		return (DWORD_PTR)qw;
-	}
-
-	// ---- 标量：与 MFC afx.inl 完全一致的字节宽度 ----
-	CRazaArchive& operator<<( BYTE by )         { Raw( by ); return *this; }
-	CRazaArchive& operator<<( WORD w )          { Raw( w ); return *this; }
-	CRazaArchive& operator<<( LONG l )          { Raw( l ); return *this; }
-	CRazaArchive& operator<<( DWORD dw )        { Raw( dw ); return *this; }
-	CRazaArchive& operator<<( LONGLONG qw )     { Raw( qw ); return *this; }
-	CRazaArchive& operator<<( ULONGLONG qw )    { Raw( qw ); return *this; }
-	CRazaArchive& operator<<( float f )         { Raw( f ); return *this; }
-	CRazaArchive& operator<<( double d )        { Raw( d ); return *this; }
-	CRazaArchive& operator<<( int32_t i )           { return *this << (LONG)i; }
-	CRazaArchive& operator<<( uint32_t u )      { return *this << (LONG)u; }
-	CRazaArchive& operator<<( int16_t w )         { return *this << (WORD)w; }
-	CRazaArchive& operator<<( char ch )         { return *this << (BYTE)ch; }
-	CRazaArchive& operator<<( wchar_t ch )      { return *this << (WORD)ch; }
-	CRazaArchive& operator<<( bool b )          { return *this << (BYTE)( b ? 1 : 0 ); }
-
-	CRazaArchive& operator>>( BYTE& by )        { Raw( by ); return *this; }
-	CRazaArchive& operator>>( WORD& w )         { Raw( w ); return *this; }
-	CRazaArchive& operator>>( LONG& l )         { Raw( l ); return *this; }
-	CRazaArchive& operator>>( DWORD& dw )       { Raw( dw ); return *this; }
-	CRazaArchive& operator>>( LONGLONG& qw )    { Raw( qw ); return *this; }
-	CRazaArchive& operator>>( ULONGLONG& qw )   { Raw( qw ); return *this; }
-	CRazaArchive& operator>>( float& f )        { Raw( f ); return *this; }
-	CRazaArchive& operator>>( double& d )       { Raw( d ); return *this; }
-	CRazaArchive& operator>>( int32_t& i )          { return *this >> (LONG&)i; }
-	CRazaArchive& operator>>( uint32_t& u )     { return *this >> (LONG&)u; }
-	CRazaArchive& operator>>( int16_t& w )        { return *this >> (WORD&)w; }
-	CRazaArchive& operator>>( char& ch )        { return *this >> (BYTE&)ch; }
-	CRazaArchive& operator>>( wchar_t& ch )     { return *this >> (WORD&)ch; }
-	CRazaArchive& operator>>( bool& b )         { BYTE by = 0; *this >> by; b = ( by != 0 ); return *this; }
-
-	// ---- CString（Unicode）：复刻 AfxWriteStringLength/AfxReadStringLength ----
-	CRazaArchive& operator<<( const CString& str )
-	{
-		RequireStoring();
-		WriteStringLength( (UINT_PTR)str.GetLength(), TRUE );
-		Write( (LPCWSTR)str, (UINT)str.GetLength() * sizeof( wchar_t ) );
-		return *this;
-	}
-	CRazaArchive& operator>>( CString& str )
-	{
-		RequireLoading();
-		int32_t nCharSize = sizeof( wchar_t );
-		UINT_PTR nLength = ReadStringLength( nCharSize );
-		ATL::CTempBuffer< wchar_t > buf( (UINT)nLength );
-		UINT nBytes = nCharSize == sizeof( wchar_t )
-			? (UINT)nLength * sizeof( wchar_t ) : (UINT)nLength;
-		if ( Read( buf, nBytes ) != nBytes ) ThrowArchive( CRazaArchiveException::endOfFile );
-		str = CString( (LPCWSTR)buf, (int32_t)nLength );
-		return *this;
-	}
-
-	// ---- CTime：MFC 以 __time64_t (8 字节) 落盘 ----
-	CRazaArchive& operator<<( const CTime& t )
-	{
-		__time64_t tt = t.GetTime();
-		return *this << (ULONGLONG)tt;
-	}
-	CRazaArchive& operator>>( CTime& t )
-	{
-		ULONGLONG tt = 0;
-		*this >> tt;
-		t = CTime( (__time64_t)tt );
-		return *this;
-	}
-
-private:
-	CRazaFile* m_pFile;
-	INT        m_nMode;
-	UINT       m_nBufSize;
-
-	void RequireStoring() const
-	{
-		if ( ! IsStoring() ) ThrowArchive( CRazaArchiveException::readOnly );
-	}
-	void RequireLoading() const
-	{
-		if ( ! IsLoading() ) ThrowArchive( CRazaArchiveException::writeOnly );
-	}
-	static void ThrowArchive( int32_t nCause )
-	{
-		RazaThrowArchiveException( nCause );
-	}
-
-	template< class T >
-	void Raw( T& value )
-	{
-		if ( IsStoring() )
-			m_pFile->Write( &value, sizeof( T ) );
-		else if ( m_pFile->Read( &value, sizeof( T ) ) != sizeof( T ) )
-			ThrowArchive( CRazaArchiveException::endOfFile );
-	}
-
-	void WriteStringLength( UINT_PTR nLength, BOOL bUnicode )
-	{
-		if ( bUnicode )
-		{
-			*this << (BYTE)0xFF;
-			*this << (WORD)0xFFFE;
-		}
-		if ( nLength < 255 )                 *this << (BYTE)nLength;
-		else if ( nLength < 0xFFFE )         { *this << (BYTE)0xFF; *this << (WORD)nLength; }
-		else if ( nLength < 0xFFFFFFFFull )  { *this << (BYTE)0xFF; *this << (WORD)0xFFFF; *this << (DWORD)nLength; }
-		else                                 { *this << (BYTE)0xFF; *this << (WORD)0xFFFF; *this << (DWORD)0xFFFFFFFF; *this << (ULONGLONG)nLength; }
-	}
-
-	UINT_PTR ReadStringLength( int32_t& nCharSize )
-	{
-		nCharSize = sizeof( char );
-		BYTE b = 0;
-		*this >> b;
-		if ( b < 0xFF ) return b;
-
-		WORD w = 0;
-		*this >> w;
-		if ( w == 0xFFFE )
-		{
-			nCharSize = sizeof( wchar_t );
-			*this >> b;
-			if ( b < 0xFF ) return b;
-			*this >> w;
-		}
-		if ( w < 0xFFFF ) return w;
-
-		DWORD dw = 0;
-		*this >> dw;
-		if ( dw != 0xFFFFFFFF ) return dw;
-
-		ULONGLONG qw = 0;
-		*this >> qw;
-		return (UINT_PTR)qw;
-	}
 };
 
 // static 数据成员定义（头文件内，inline 变量语义由 selectany 保证单实例）

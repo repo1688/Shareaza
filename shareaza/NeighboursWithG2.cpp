@@ -46,7 +46,7 @@ CG2Packet* CNeighboursWithG2::CreateQueryWeb(const Hashes::Guid& oGUID, bool bWi
 		return NULL;
 
 	// Start it with the text "TS" and the time now
-	DWORD tNow = static_cast< DWORD >( time( NULL ) ); // Number of seconds since 1970
+	uint32_t tNow = static_cast< uint32_t >( time( NULL ) ); // Number of seconds since 1970
 	pPacket->WritePacket( G2_PACKET_TIMESTAMP, 4 );
 	pPacket->WriteLongBE( tNow );
 
@@ -64,7 +64,7 @@ CG2Packet* CNeighboursWithG2::CreateQueryWeb(const Hashes::Guid& oGUID, bool bWi
 
 		if ( bWithHubs )
 		{
-			WORD nLeafs = (WORD)GetCount( PROTOCOL_G2, nrsConnected, ntLeaf );
+			uint16_t nLeafs = (uint16_t)GetCount( PROTOCOL_G2, nrsConnected, ntLeaf );
 			pPacket->WriteShortBE( nLeafs );
 
 			// Loop through the connected computers
@@ -83,7 +83,7 @@ CG2Packet* CNeighboursWithG2::CreateQueryWeb(const Hashes::Guid& oGUID, bool bWi
 					pPacket->WritePacket( G2_PACKET_QUERY_DONE, 8 );
 					pPacket->WriteLongLE( pNeighbour->m_pHost.sin_addr.S_un.S_addr );
 					pPacket->WriteShortBE( htons( pNeighbour->m_pHost.sin_port ) );
-					pPacket->WriteShortBE( (WORD)pNeighbour->m_nLeafCount );
+					pPacket->WriteShortBE( (uint16_t)pNeighbour->m_nLeafCount );
 				}
 			}
 

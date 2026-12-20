@@ -25,8 +25,8 @@ public:
 	{
 		static const struct
 		{
-			BYTE	nType;
-			BYTE	nProtocol;							// ED2K_PROTOCOL_EDONKEY or ED2K_PROTOCOL_EMULE
+			uint8_t	nType;
+			uint8_t	nProtocol;							// ED2K_PROTOCOL_EDONKEY or ED2K_PROTOCOL_EMULE
 			BOOL	bServer;							// TRUE : client <-> server, FALSE : client <-> client
 			BOOL	bUDP;								// TRUE: UDP, FALSE: TCP
 			LPCTSTR	pszName;
@@ -129,10 +129,10 @@ public:
 		}
 	}
 
-	inline CString GetAt(BYTE nType, BYTE nProtocol, BOOL bUDP, BOOL bServer) const throw()
+	inline CString GetAt(uint8_t nType, uint8_t nProtocol, BOOL bUDP, BOOL bServer) const throw()
 	{
 		// Phase 3: CMap Lookup → find/end（找不到才用默认值）
-		DWORD nKey = MAKEDWORD( MAKEWORD( nType, ( ( bServer && nProtocol == ED2K_PROTOCOL_EMULE ) ? ED2K_PROTOCOL_EDONKEY : nProtocol ) ), MAKEWORD( bUDP, bServer ) );
+		uint32_t nKey = MAKEDWORD( MAKEWORD( nType, ( ( bServer && nProtocol == ED2K_PROTOCOL_EMULE ) ? ED2K_PROTOCOL_EDONKEY : nProtocol ) ), MAKEWORD( bUDP, bServer ) );
 		auto it = m_oTypes.find( nKey );
 		if ( it != m_oTypes.end() )
 			return it->second;
@@ -143,7 +143,7 @@ public:
 
 private:
 	// Phase 3: CMap<DWORD, CString> → std::unordered_map（DWORD 有默认 hash）
-	std::unordered_map< DWORD, CString > m_oTypes;
+	std::unordered_map< uint32_t, CString > m_oTypes;
 };
 
 static const CEDPacketTypes PacketTypes;
@@ -177,7 +177,7 @@ void CEDPacket::Reset()
 
 CString CEDPacket::ReadEDString(BOOL bUnicode)
 {
-	WORD nLen = ReadShortLE();
+	uint16_t nLen = ReadShortLE();
 	if ( bUnicode )
 		return ReadStringUTF8( nLen );
 	else
@@ -188,13 +188,13 @@ void CEDPacket::WriteEDString(LPCTSTR psz, BOOL bUnicode)
 {
 	if ( bUnicode )
 	{
-		WORD nLen = (WORD)GetStringLenUTF8( psz );
+		uint16_t nLen = (uint16_t)GetStringLenUTF8( psz );
 		WriteShortLE( nLen );
 		WriteStringUTF8( psz, FALSE );
 	}
 	else
 	{
-		WORD nLen = (WORD)GetStringLen( psz );
+		uint16_t nLen = (uint16_t)GetStringLen( psz );
 		WriteShortLE( nLen );
 		WriteString( psz, FALSE );
 	}
@@ -202,7 +202,7 @@ void CEDPacket::WriteEDString(LPCTSTR psz, BOOL bUnicode)
 
 CString CEDPacket::ReadLongEDString(BOOL bUnicode)
 {
-	DWORD nLen = ReadLongLE();
+	uint32_t nLen = ReadLongLE();
 	if ( bUnicode )
 		return ReadStringUTF8( nLen );
 	else
@@ -213,13 +213,13 @@ void CEDPacket::WriteLongEDString(LPCTSTR psz, BOOL bUnicode)
 {
 	if ( bUnicode )
 	{
-		DWORD nLen = GetStringLenUTF8( psz );
+		uint32_t nLen = GetStringLenUTF8( psz );
 		WriteLongLE( nLen );
 		WriteStringUTF8( psz, FALSE );
 	}
 	else
 	{
-		DWORD nLen = GetStringLen( psz );
+		uint32_t nLen = GetStringLen( psz );
 		WriteLongLE( nLen );
 		WriteString( psz, FALSE );
 	}
@@ -243,8 +243,8 @@ void CEDPacket::WriteFile(const CShareazaFile* pShareazaFile, QWORD nSize,
 	Write( pShareazaFile->m_oED2K );
 
 	// Send client ID + port
-	DWORD nClientID;
-	WORD nClientPort;
+	uint32_t nClientID;
+	uint16_t nClientPort;
 	if ( pServer )
 	{
 		// If we have a 'new' ed2k server
@@ -279,8 +279,8 @@ void CEDPacket::WriteFile(const CShareazaFile* pShareazaFile, QWORD nSize,
 
 	// Load metadata
 	CString strType, strTitle, strArtist, strAlbum, strCodec;
-	DWORD nBitrate = 0, nLength = 0;
-	BYTE nRating = 0;
+	uint32_t nBitrate = 0, nLength = 0;
+	uint8_t nRating = 0;
 	if ( bSmlTags && pFile )
 	{
 		if ( pFile->m_pSchema && pFile->m_pSchema->m_sDonkeyType.GetLength() )
@@ -323,7 +323,7 @@ void CEDPacket::WriteFile(const CShareazaFile* pShareazaFile, QWORD nSize,
 					{
 						double nMins = 0.0;
 						_stscanf( pFile->m_pMetadata->GetAttributeValue( _T("minutes") ), _T("%lf"), &nMins );
-						nLength = (DWORD)( nMins * (double)60 );	// Convert to seconds
+						nLength = (uint32_t)( nMins * (double)60 );	// Convert to seconds
 					}
 				}
 			}
@@ -331,11 +331,11 @@ void CEDPacket::WriteFile(const CShareazaFile* pShareazaFile, QWORD nSize,
 
 		// File rating
 		if ( pFile->m_nRating )
-			nRating = (BYTE)min( pFile->m_nRating, 5 );
+			nRating = (uint8_t)min( pFile->m_nRating, 5 );
 	}
 
 	// Set the number of tags present
-	DWORD nTags = 2; // File name and size are always present
+	uint32_t nTags = 2; // File name and size are always present
 	if ( nSize > MAX_SIZE_32BIT ) nTags++;
 	if ( pClient ) nTags += 2; //3;
 	if ( strType.GetLength() ) nTags++;
@@ -352,9 +352,9 @@ void CEDPacket::WriteFile(const CShareazaFile* pShareazaFile, QWORD nSize,
 	CEDTag( ED2K_FT_FILENAME, pShareazaFile->m_sName ).Write( this, bUnicode, bSmlTags );
 
 	// File size
-	CEDTag( ED2K_FT_FILESIZE, (DWORD)nSize ).Write( this, bUnicode, bSmlTags );
+	CEDTag( ED2K_FT_FILESIZE, (uint32_t)nSize ).Write( this, bUnicode, bSmlTags );
 	if ( nSize > MAX_SIZE_32BIT )
-		CEDTag( ED2K_FT_FILESIZE_HI,(DWORD)( nSize >> 32 ) ).Write( this, bUnicode, bSmlTags );
+		CEDTag( ED2K_FT_FILESIZE_HI,(uint32_t)( nSize >> 32 ) ).Write( this, bUnicode, bSmlTags );
 
 	// Sources
 	//if ( pClient )
@@ -452,8 +452,8 @@ BOOL CEDPacket::Deflate()
 		 m_nEdProtocol != ED2K_PROTOCOL_EMULE )
 		 return FALSE;
 
-	DWORD nOutput = 0;
-	auto_array< BYTE > pOutput( CZLib::Compress( m_pBuffer, m_nLength, &nOutput ) );
+	uint32_t nOutput = 0;
+	auto_array< uint8_t > pOutput( CZLib::Compress( m_pBuffer, m_nLength, &nOutput ) );
 	if ( ! pOutput.get() )
 		return FALSE;
 
@@ -478,8 +478,8 @@ BOOL CEDPacket::Inflate()
 		 m_nEdProtocol != ED2K_PROTOCOL_REVCONNECT_PACKED )
 		return TRUE;
 
-	DWORD nOutput = 0;
-	auto_array< BYTE > pOutput( CZLib::Decompress( m_pBuffer, m_nLength, &nOutput ) );
+	uint32_t nOutput = 0;
+	auto_array< uint8_t > pOutput( CZLib::Decompress( m_pBuffer, m_nLength, &nOutput ) );
 	if ( ! pOutput.get() )
 		return FALSE;
 
@@ -528,7 +528,7 @@ CString CEDPacket::ToASCII() const
 			case ED2K_C2SG_SERVERSTATUSREQUEST:
 				if ( m_nLength >= 4 )
 				{
-					const DWORD& nChallenge = *(const DWORD*)( m_pBuffer );
+					const uint32_t& nChallenge = *(const uint32_t*)( m_pBuffer );
 					strOutput.Format( _T("id: 0x%08x"), nChallenge );
 				}
 				break;
@@ -536,35 +536,35 @@ CString CEDPacket::ToASCII() const
 			case ED2K_S2CG_SERVERSTATUS:
 				if ( m_nLength >= 4 )
 				{
-					const DWORD& nChallenge = *(const DWORD*)( m_pBuffer );
+					const uint32_t& nChallenge = *(const uint32_t*)( m_pBuffer );
 					strOutput.Format( _T("id: 0x%08x"), nChallenge );
 					if ( m_nLength >= 12 )
 					{
-						const DWORD& nUsers = *(const DWORD*)( m_pBuffer + 4 );
-						const DWORD& nFiles = *(const DWORD*)( m_pBuffer + 8 );
+						const uint32_t& nUsers = *(const uint32_t*)( m_pBuffer + 4 );
+						const uint32_t& nFiles = *(const uint32_t*)( m_pBuffer + 8 );
 						strOutput.AppendFormat( _T(", users: %u, files: %u"), nUsers, nFiles );
 						if ( m_nLength >= 16 )
 						{
-							const DWORD& nMaxUsers = *(const DWORD*)( m_pBuffer + 12 );
+							const uint32_t& nMaxUsers = *(const uint32_t*)( m_pBuffer + 12 );
 							strOutput.AppendFormat( _T(", max users: %u"), nMaxUsers );
 							if ( m_nLength >= 24 )
 							{
-								const DWORD& nSoftLimit = *(const DWORD*)( m_pBuffer + 16 );
-								const DWORD& nHardLimit = *(const DWORD*)( m_pBuffer + 20 );
+								const uint32_t& nSoftLimit = *(const uint32_t*)( m_pBuffer + 16 );
+								const uint32_t& nHardLimit = *(const uint32_t*)( m_pBuffer + 20 );
 								strOutput.AppendFormat( _T(", soft limit: %u, hard limit: %u"), nSoftLimit, nHardLimit );
 								if ( m_nLength >= 28 )
 								{
-									const DWORD& nUDPFlags = *(const DWORD*)( m_pBuffer + 24 );
+									const uint32_t& nUDPFlags = *(const uint32_t*)( m_pBuffer + 24 );
 									strOutput.AppendFormat( _T(", udp flags: %s"), (LPCTSTR)GetED2KServerUDPFlags( nUDPFlags ) );
 									if ( m_nLength >= 32 )
 									{
-										const DWORD& nLowID = *(const DWORD*)( m_pBuffer + 28 );
+										const uint32_t& nLowID = *(const uint32_t*)( m_pBuffer + 28 );
 										strOutput.AppendFormat( _T(", low id: %u"), nLowID );
 										if ( m_nLength >= 40 )
 										{
-											const WORD& nUDPPort = *(const WORD*)( m_pBuffer + 32 );
-											const WORD& nTCPPort = *(const WORD*)( m_pBuffer + 34 );
-											const DWORD& nKey = *(const DWORD*)( m_pBuffer + 36 );
+											const uint16_t& nUDPPort = *(const uint16_t*)( m_pBuffer + 32 );
+											const uint16_t& nTCPPort = *(const uint16_t*)( m_pBuffer + 34 );
+											const uint32_t& nKey = *(const uint32_t*)( m_pBuffer + 36 );
 											strOutput.AppendFormat( _T(", udp obf.port: %u, tcp obf.port: %u, server key: 0x%08x"), nUDPPort, nTCPPort, nKey );
 										}
 									}
@@ -580,7 +580,7 @@ CString CEDPacket::ToASCII() const
 				{
 					const Hashes::Ed2kHash oMD4( *(const Hashes::Ed2kHash::RawStorage*)( m_pBuffer ));
 					const IN_ADDR& nID = *(const IN_ADDR*)( m_pBuffer+ Hashes::Ed2kHash::byteCount );
-					const WORD& nPort = *(const WORD*)( m_pBuffer + Hashes::Ed2kHash::byteCount + 4 );
+					const uint16_t& nPort = *(const uint16_t*)( m_pBuffer + Hashes::Ed2kHash::byteCount + 4 );
 					strOutput.AppendFormat( _T("hash: %s, id: %u, port: %u, tags: %s"), (LPCTSTR)oMD4.toString(), nID.s_addr, nPort,
 						(LPCTSTR)CEDTag::ToString( m_pBuffer + Hashes::Ed2kHash::byteCount + 4 + 2, m_nLength - ( Hashes::Ed2kHash::byteCount + 4 + 2 ) ) );
 				}
@@ -590,7 +590,7 @@ CString CEDPacket::ToASCII() const
 				if ( m_nLength >= Hashes::Ed2kHash::byteCount + 4 )
 				{
 					const Hashes::Ed2kHash oMD4( *(const Hashes::Ed2kHash::RawStorage*)m_pBuffer );
-					const DWORD& nSize = *(const DWORD*)( m_pBuffer + Hashes::Ed2kHash::byteCount );
+					const uint32_t& nSize = *(const uint32_t*)( m_pBuffer + Hashes::Ed2kHash::byteCount );
 					if ( nSize == 0 && m_nLength >= Hashes::Ed2kHash::byteCount + 4 + 8 )
 					{
 						const QWORD& nSize64 = *(const QWORD*)( m_pBuffer + Hashes::Ed2kHash::byteCount + 4 );
@@ -613,12 +613,12 @@ CString CEDPacket::ToASCII() const
 				if ( m_nLength >= Hashes::Ed2kHash::byteCount + 1 )
 				{
 					const Hashes::Ed2kHash oMD4( *(const Hashes::Ed2kHash::RawStorage*)m_pBuffer );
-					const BYTE& nCount = *(const BYTE*)( m_pBuffer + Hashes::Ed2kHash::byteCount );
+					const uint8_t& nCount = *(const uint8_t*)( m_pBuffer + Hashes::Ed2kHash::byteCount );
 					strOutput.Format( _T("hash: %s, number: %u"), (LPCTSTR)oMD4.toString(), nCount );
 					if ( nCount && m_nLength >= Hashes::Ed2kHash::byteCount + 1 + 4 + 2 )
 					{
 						const IN_ADDR& nID = *(const IN_ADDR*)( m_pBuffer + Hashes::Ed2kHash::byteCount + 1 );
-						const WORD& nPort = *(const WORD*)( m_pBuffer + Hashes::Ed2kHash::byteCount + 1 + 4 );
+						const uint16_t& nPort = *(const uint16_t*)( m_pBuffer + Hashes::Ed2kHash::byteCount + 1 + 4 );
 						strOutput.AppendFormat( _T(" -> id: %u, port: %u"), nID.s_addr, nPort );
 					}
 				}
@@ -633,8 +633,8 @@ CString CEDPacket::ToASCII() const
 				if ( m_nLength >= Hashes::Guid::byteCount + 4 + 2 + 4 )
 				{
 					const Hashes::Guid oGUID( *(const Hashes::Guid::RawStorage*)( m_pBuffer ));
-					const DWORD& nClientID = *(const DWORD*)( m_pBuffer + Hashes::Guid::byteCount );
-					const WORD& nPort = *(const WORD*)( m_pBuffer + Hashes::Guid::byteCount + 4 );
+					const uint32_t& nClientID = *(const uint32_t*)( m_pBuffer + Hashes::Guid::byteCount );
+					const uint16_t& nPort = *(const uint16_t*)( m_pBuffer + Hashes::Guid::byteCount + 4 );
 					strOutput.Format( _T("guid: %s, id: %u, port: %u, tags: %s"), (LPCTSTR)oGUID.toString(), nClientID, nPort,
 						(LPCTSTR)CEDTag::ToString( m_pBuffer + Hashes::Guid::byteCount + 4 + 2, m_nLength - ( Hashes::Guid::byteCount + 4 + 2 ) ) );
 				}
@@ -645,7 +645,7 @@ CString CEDPacket::ToASCII() const
 				{
 					const Hashes::Guid oGUID( *(const Hashes::Guid::RawStorage*)( m_pBuffer ));
 					const IN_ADDR& nIP = *(const IN_ADDR*)( m_pBuffer + Hashes::Guid::byteCount );
-					const WORD& nPort = *(const WORD*)( m_pBuffer + Hashes::Guid::byteCount + 4 );
+					const uint16_t& nPort = *(const uint16_t*)( m_pBuffer + Hashes::Guid::byteCount + 4 );
 					strOutput.Format( _T("guid: %s, address: %s:%u, tags: %s"), (LPCTSTR)oGUID.toString(), (LPCTSTR)CString( inet_ntoa( nIP ) ), nPort,
 						(LPCTSTR)CEDTag::ToString( m_pBuffer + Hashes::Guid::byteCount + 4 + 2, m_nLength - ( Hashes::Guid::byteCount + 4 + 2 ) ) );
 				}
@@ -654,7 +654,7 @@ CString CEDPacket::ToASCII() const
 			case ED2K_C2S_CALLBACKREQUEST:
 				if ( m_nLength >= 4 )
 				{
-					const DWORD& nID = *(const DWORD*)( m_pBuffer );
+					const uint32_t& nID = *(const uint32_t*)( m_pBuffer );
 					strOutput.Format( _T("id: %u"), nID );
 				}
 				break;
@@ -663,7 +663,7 @@ CString CEDPacket::ToASCII() const
 				if ( m_nLength >= 4 + 2 )
 				{
 					const IN_ADDR& nIP = *(const IN_ADDR*)( m_pBuffer );
-					const WORD& nPort = *(const WORD*)( m_pBuffer + 4 );
+					const uint16_t& nPort = *(const uint16_t*)( m_pBuffer + 4 );
 					strOutput.Format( _T("address: %s:%u"), (LPCTSTR)CString( inet_ntoa( nIP ) ), nPort );
 				}
 				break;
@@ -680,12 +680,12 @@ CString CEDPacket::ToASCII() const
 				if ( m_nLength >= Hashes::Ed2kHash::byteCount + 1 )
 				{
 					const Hashes::Ed2kHash oMD4( *(const Hashes::Ed2kHash::RawStorage*)m_pBuffer );
-					const BYTE& nCount = *(const BYTE*)( m_pBuffer + Hashes::Ed2kHash::byteCount );
+					const uint8_t& nCount = *(const uint8_t*)( m_pBuffer + Hashes::Ed2kHash::byteCount );
 					strOutput.Format( _T("hash: %s, number: %u"), (LPCTSTR)oMD4.toString(), nCount );
 					if ( nCount && m_nLength >= Hashes::Ed2kHash::byteCount + 1 + 4 + 2 )
 					{
 						const IN_ADDR& nID = *(const IN_ADDR*)( m_pBuffer + Hashes::Ed2kHash::byteCount + 1 );
-						const WORD& nPort = *(const WORD*)( m_pBuffer + Hashes::Ed2kHash::byteCount + 1 + 4 );
+						const uint16_t& nPort = *(const uint16_t*)( m_pBuffer + Hashes::Ed2kHash::byteCount + 1 + 4 );
 						strOutput.AppendFormat( _T(" -> id: %u, port: %u"), nID.s_addr, nPort );
 					}
 				}
@@ -694,19 +694,19 @@ CString CEDPacket::ToASCII() const
 			case ED2K_S2C_IDCHANGE:
 				if ( m_nLength >= 4 )
 				{
-					const DWORD& nClientID = *(const DWORD*)( m_pBuffer );
+					const uint32_t& nClientID = *(const uint32_t*)( m_pBuffer );
 					strOutput.Format( _T("new id: %u"), nClientID );
 					if ( m_nLength >= 8 )
 					{
-						const DWORD& nFlags = *(const DWORD*)( m_pBuffer + 4 );
+						const uint32_t& nFlags = *(const uint32_t*)( m_pBuffer + 4 );
 						strOutput.AppendFormat( _T(", tcp flags: %s"), (LPCTSTR)GetED2KServerTCPFlags( nFlags ) );
 						if ( m_nLength >= 12 )
 						{
-							const DWORD& nTCPPort = *(const DWORD*)( m_pBuffer + 8 );
+							const uint32_t& nTCPPort = *(const uint32_t*)( m_pBuffer + 8 );
 							strOutput.AppendFormat( _T(", tcp port: %u"), nTCPPort );
 							if ( m_nLength >= 16 )
 							{
-								const DWORD& nIP = *(const DWORD*)( m_pBuffer + 12 );
+								const uint32_t& nIP = *(const uint32_t*)( m_pBuffer + 12 );
 								strOutput.AppendFormat( _T(", client ip: %u"), nIP );
 							}
 						}
@@ -717,7 +717,7 @@ CString CEDPacket::ToASCII() const
 			case ED2K_S2C_SERVERLIST:
 				if ( m_nLength >= 1 )
 				{
-					const BYTE& nCount = *(const BYTE*)( m_pBuffer );
+					const uint8_t& nCount = *(const uint8_t*)( m_pBuffer );
 					strOutput.Format( _T("count: %u"), nCount );
 				}
 				break;
@@ -725,7 +725,7 @@ CString CEDPacket::ToASCII() const
 			case ED2K_S2C_SERVERMESSAGE:
 				if ( m_nLength >= 4 )
 				{
-					const WORD& nLen = *(const WORD*)( m_pBuffer );
+					const uint16_t& nLen = *(const uint16_t*)( m_pBuffer );
 					strOutput.Format( _T("\"%s\" (%u bytes)"), (LPCTSTR)UTF8Decode( (char*)m_pBuffer + 2, nLen ), nLen );
 				}
 				break;
@@ -734,14 +734,14 @@ CString CEDPacket::ToASCII() const
 			case ED2K_C2S_OFFERFILES:
 				if ( m_nLength >= 4 )
 				{
-					const DWORD& nCount = *(DWORD*)( m_pBuffer );
+					const uint32_t& nCount = *(uint32_t*)( m_pBuffer );
 					strOutput.Format( _T("number: %u"), nCount );
 					if ( nCount && m_nLength >= 4 + Hashes::Ed2kHash::byteCount + 4 + 2 + 4 )
 					{
 						// First hit only
 						const Hashes::Ed2kHash oMD4( *(const Hashes::Ed2kHash::RawStorage*)( m_pBuffer + 4 ));
 						const IN_ADDR& nID = *(const IN_ADDR*)( m_pBuffer + 4 + Hashes::Ed2kHash::byteCount );
-						const WORD& nPort = *(const WORD*)( m_pBuffer + 4 + Hashes::Ed2kHash::byteCount + 4 );
+						const uint16_t& nPort = *(const uint16_t*)( m_pBuffer + 4 + Hashes::Ed2kHash::byteCount + 4 );
 						strOutput.AppendFormat( _T(" -> hash: %s, id: %u, port: %u, tags: %s%s"), (LPCTSTR)oMD4.toString(), nID.s_addr, nPort,
 							(LPCTSTR)CEDTag::ToString( m_pBuffer + 4 + Hashes::Ed2kHash::byteCount + 4 + 2, m_nLength - ( 4 + Hashes::Ed2kHash::byteCount + 4 + 2 ) ),
 							( nCount > 1 ) ? _T("...") : _T("") );
@@ -752,8 +752,8 @@ CString CEDPacket::ToASCII() const
 			case ED2K_S2C_SERVERSTATUS:
 				if ( m_nLength >= 4 + 4 )
 				{
-					const DWORD& nUsers = *(const DWORD*)( m_pBuffer );
-					const DWORD& nFiles = *(const DWORD*)( m_pBuffer + 4 );
+					const uint32_t& nUsers = *(const uint32_t*)( m_pBuffer );
+					const uint32_t& nFiles = *(const uint32_t*)( m_pBuffer + 4 );
 					strOutput.Format( _T("users: %u, files: %u"), nUsers, nFiles );
 				}
 				break;
@@ -777,8 +777,8 @@ CString CEDPacket::ToASCII() const
 			case ED2K_C2C_UDP_REASKACK:
 				if ( m_nLength >= 2 + 2 )
 				{
-					const WORD& position = *(const WORD*)( m_pBuffer );
-					const WORD& length = *(const WORD*)( m_pBuffer + 2 );
+					const uint16_t& position = *(const uint16_t*)( m_pBuffer );
+					const uint16_t& length = *(const uint16_t*)( m_pBuffer + 2 );
 					strOutput.Format( _T("position: %u, length: %u"), position, length );
 				}
 				break;
@@ -794,8 +794,8 @@ CString CEDPacket::ToASCII() const
 					if ( m_nLength >= 1 + Hashes::Guid::byteCount + 4 + 2 + 4 )
 					{
 						const Hashes::Guid oGUID( *(const Hashes::Guid::RawStorage*)(m_pBuffer + 1) );
-						const DWORD& nClientID = *(const DWORD*)( m_pBuffer + 1 + Hashes::Guid::byteCount );
-						const WORD& nPort = *(const WORD*)( m_pBuffer + 1 + Hashes::Guid::byteCount + 4 );
+						const uint32_t& nClientID = *(const uint32_t*)( m_pBuffer + 1 + Hashes::Guid::byteCount );
+						const uint16_t& nPort = *(const uint16_t*)( m_pBuffer + 1 + Hashes::Guid::byteCount + 4 );
 						strOutput.Format( _T("guid: %s, id: %u, port: %u, tags: %s"), (LPCTSTR)oGUID.toString(), nClientID, nPort,
 							(LPCTSTR)CEDTag::ToString( m_pBuffer + 1 + Hashes::Guid::byteCount + 4 + 2, m_nLength - ( 1 + Hashes::Guid::byteCount + 4 + 2 ) ) );
 					}
@@ -805,10 +805,10 @@ CString CEDPacket::ToASCII() const
 					if ( m_nLength >= Hashes::Guid::byteCount + 4 + 2 + 4 + 2 + 4 )
 					{
 						const Hashes::Guid oGUID( *(const Hashes::Guid::RawStorage*)(m_pBuffer) );
-						const DWORD& nClientID = *(const DWORD*)( m_pBuffer + Hashes::Guid::byteCount );
-						const WORD& nPort = *(const WORD*)( m_pBuffer + Hashes::Guid::byteCount + 4 );
+						const uint32_t& nClientID = *(const uint32_t*)( m_pBuffer + Hashes::Guid::byteCount );
+						const uint16_t& nPort = *(const uint16_t*)( m_pBuffer + Hashes::Guid::byteCount + 4 );
 						const IN_ADDR& nServerIP = *(const IN_ADDR*)( m_pBuffer + m_nLength - 2 - 4 );
-						const WORD& nServerPort = *(const WORD*)( m_pBuffer + m_nLength - 2 );
+						const uint16_t& nServerPort = *(const uint16_t*)( m_pBuffer + m_nLength - 2 );
 						strOutput.Format( _T("guid: %s, id: %u, port: %u, tags: %s, server: %s:%u"), (LPCTSTR)oGUID.toString(), nClientID, nPort,
 							(LPCTSTR)CEDTag::ToString( m_pBuffer + Hashes::Guid::byteCount + 4 + 2, m_nLength - ( Hashes::Guid::byteCount + 4 + 2 ) ),
 							(LPCTSTR)CString( inet_ntoa( nServerIP ) ), nServerPort );
@@ -820,7 +820,7 @@ CString CEDPacket::ToASCII() const
 				case ED2K_C2C_VIEWSHAREDDIRANSWER:
 					if ( m_nLength >= 2 )
 					{
-						const WORD& nLen = *(const WORD*)( m_pBuffer );
+						const uint16_t& nLen = *(const uint16_t*)( m_pBuffer );
 						if ( m_nLength >= 2u + nLen )
 						{
 							strOutput.Format( _T("\"%s\" (%u bytes)"), (LPCTSTR)UTF8Decode( (char*)m_pBuffer + 2, nLen ), nLen );
@@ -832,7 +832,7 @@ CString CEDPacket::ToASCII() const
 					if ( m_nLength >= Hashes::Ed2kHash::byteCount + 2 )
 					{
 						const Hashes::Ed2kHash oMD4( *(const Hashes::Ed2kHash::RawStorage*)m_pBuffer );
-						const WORD& nLen = *(const WORD*)( m_pBuffer + Hashes::Ed2kHash::byteCount );
+						const uint16_t& nLen = *(const uint16_t*)( m_pBuffer + Hashes::Ed2kHash::byteCount );
 						if ( m_nLength >= Hashes::Ed2kHash::byteCount + 2u + nLen )
 						{
 							strOutput.Format( _T("hash: %s, name: \"%s\" (%u bytes)"), (LPCTSTR)oMD4.toString(), (LPCTSTR)UTF8Decode( (char*)m_pBuffer + Hashes::Ed2kHash::byteCount + 2, nLen ), nLen );
@@ -857,7 +857,7 @@ CString CEDPacket::ToASCII() const
 					if ( m_nLength >= Hashes::Ed2kHash::byteCount + 2 )
 					{
 						const Hashes::Ed2kHash oMD4( *(const Hashes::Ed2kHash::RawStorage*)m_pBuffer );
-						const WORD& nBlocks = *(const WORD*)( m_pBuffer + Hashes::Ed2kHash::byteCount );
+						const uint16_t& nBlocks = *(const uint16_t*)( m_pBuffer + Hashes::Ed2kHash::byteCount );
 						strOutput.Format( _T("hash: %s, blocks: %u"), (LPCTSTR)oMD4.toString(), nBlocks );
 					}
 					break;
@@ -867,7 +867,7 @@ CString CEDPacket::ToASCII() const
 				case ED2K_C2C_QUEUERANK:
 					if ( m_nLength >= 4 )
 					{
-						const DWORD& nCount = *(const DWORD*)( m_pBuffer );
+						const uint32_t& nCount = *(const uint32_t*)( m_pBuffer );
 						strOutput.Format( _T("number: %u"), nCount );
 					}
 					break;
@@ -876,7 +876,7 @@ CString CEDPacket::ToASCII() const
 					if ( m_nLength >= Hashes::Ed2kHash::byteCount + 4 * 6 )
 					{
 						const Hashes::Ed2kHash oMD4( *(const Hashes::Ed2kHash::RawStorage*)m_pBuffer );
-						const DWORD* offset = (const DWORD*)( m_pBuffer + Hashes::Ed2kHash::byteCount );
+						const uint32_t* offset = (const uint32_t*)( m_pBuffer + Hashes::Ed2kHash::byteCount );
 						strOutput.Format( _T("hash: %s, offsets: %u-%u, %u-%u, %u-%u"), (LPCTSTR)oMD4.toString(), offset[0], offset[3], offset[1], offset[4], offset[2], offset[5] );
 					}
 					break;
@@ -885,7 +885,7 @@ CString CEDPacket::ToASCII() const
 					if ( m_nLength >= Hashes::Ed2kHash::byteCount + 4 * 2 )
 					{
 						const Hashes::Ed2kHash oMD4( *(const Hashes::Ed2kHash::RawStorage*)m_pBuffer );
-						const DWORD* offset = (const DWORD*)( m_pBuffer + Hashes::Ed2kHash::byteCount );
+						const uint32_t* offset = (const uint32_t*)( m_pBuffer + Hashes::Ed2kHash::byteCount );
 						strOutput.Format( _T("hash: %s, offsets: %u, length: %u bytes"), (LPCTSTR)oMD4.toString(), offset[0], offset[1] - offset[0] );
 					}
 					break;
@@ -899,8 +899,8 @@ CString CEDPacket::ToASCII() const
 				case ED2K_C2C_EMULEINFOANSWER:
 					if ( m_nLength >= 1 + 1 + 4 )
 					{
-						const BYTE& nVers = *(const BYTE*)( m_pBuffer );
-						const BYTE& nProto = *(const BYTE*)( m_pBuffer + 1 );
+						const uint8_t& nVers = *(const uint8_t*)( m_pBuffer );
+						const uint8_t& nProto = *(const uint8_t*)( m_pBuffer + 1 );
 						strOutput.Format( _T("version: %u, protocol: %u, tags: %s"), nVers, nProto,
 							(LPCTSTR)CEDTag::ToString( m_pBuffer + 1 + 1, m_nLength - ( 1 + 1 ) ) );
 					}
@@ -909,8 +909,8 @@ CString CEDPacket::ToASCII() const
 				case ED2K_C2C_QUEUERANKING:
 					if ( m_nLength >= 2 + 2 )
 					{
-						const WORD& position = *(const WORD*)( m_pBuffer );
-						const WORD& length = *(const WORD*)( m_pBuffer + 2 );
+						const uint16_t& position = *(const uint16_t*)( m_pBuffer );
+						const uint16_t& length = *(const uint16_t*)( m_pBuffer + 2 );
 						strOutput.Format( _T("position: %u, length: %u"), position, length );
 					}
 					break;
@@ -919,7 +919,7 @@ CString CEDPacket::ToASCII() const
 					if ( m_nLength >= Hashes::Ed2kHash::byteCount + 2 )
 					{
 						const Hashes::Ed2kHash oMD4( *(const Hashes::Ed2kHash::RawStorage*)m_pBuffer );
-						const WORD& nLen = *(const WORD*)( m_pBuffer + 16 );
+						const uint16_t& nLen = *(const uint16_t*)( m_pBuffer + 16 );
 						if ( m_nLength >= Hashes::Ed2kHash::byteCount + 2 + nLen )
 						{
 							strOutput.Format( _T("hash: %s, desc: \"%s\" (%u bytes)"), (LPCTSTR)oMD4.toString(), (LPCTSTR)UTF8Decode( (char*)m_pBuffer + 16 + 2, nLen ), nLen );
@@ -949,8 +949,8 @@ CString CEDPacket::ToASCII() const
 					if ( m_nLength >= Hashes::Ed2kHash::byteCount + 4 + 4 )
 					{
 						const Hashes::Ed2kHash oMD4( *(const Hashes::Ed2kHash::RawStorage*)m_pBuffer );
-						const DWORD& offset = *(const DWORD*)( m_pBuffer + Hashes::Ed2kHash::byteCount );
-						const DWORD& length = *(const DWORD*)( m_pBuffer + Hashes::Ed2kHash::byteCount + 4 );
+						const uint32_t& offset = *(const uint32_t*)( m_pBuffer + Hashes::Ed2kHash::byteCount );
+						const uint32_t& length = *(const uint32_t*)( m_pBuffer + Hashes::Ed2kHash::byteCount + 4 );
 						strOutput.Format( _T("hash: %s, offset: %u, length: %u bytes"), (LPCTSTR)oMD4.toString(), offset, length );
 					}
 					break;
@@ -960,7 +960,7 @@ CString CEDPacket::ToASCII() const
 					{
 						const Hashes::Ed2kHash oMD4( *(const Hashes::Ed2kHash::RawStorage*)m_pBuffer );
 						const QWORD& offset = *(const QWORD*)( m_pBuffer + Hashes::Ed2kHash::byteCount );
-						const DWORD& length = *(const DWORD*)( m_pBuffer + Hashes::Ed2kHash::byteCount + 8 );
+						const uint32_t& length = *(const uint32_t*)( m_pBuffer + Hashes::Ed2kHash::byteCount + 8 );
 						strOutput.Format( _T("hash: %s, offset: %I64u, length: %u bytes"), (LPCTSTR)oMD4.toString(), offset, length );
 					}
 					break;
@@ -1016,7 +1016,7 @@ CEDTag::CEDTag(const CEDTag& t)
 {
 }
 
-CEDTag::CEDTag(BYTE nKey, const Hashes::Ed2kHash& oHash)
+CEDTag::CEDTag(uint8_t nKey, const Hashes::Ed2kHash& oHash)
 	: m_nType	( ED2K_TAG_HASH )
 	, m_nKey	( nKey )
 	, m_nValue	( 0 )
@@ -1024,14 +1024,14 @@ CEDTag::CEDTag(BYTE nKey, const Hashes::Ed2kHash& oHash)
 {
 }
 
-CEDTag::CEDTag(BYTE nKey, QWORD nValue)
+CEDTag::CEDTag(uint8_t nKey, QWORD nValue)
 	: m_nType	( ED2K_TAG_INT )
 	, m_nKey	( nKey )
 	, m_nValue	( nValue )
 {
 }
 
-CEDTag::CEDTag(BYTE nKey, LPCTSTR pszValue)
+CEDTag::CEDTag(uint8_t nKey, LPCTSTR pszValue)
 	: m_nType	( ED2K_TAG_STRING )
 	, m_nKey	( nKey )
 	, m_nValue	( 0 )
@@ -1155,10 +1155,10 @@ CString CEDTag::ToString() const
 	case ED2K_TAG_INT:
 		if ( m_nKey == 0xFB )
 			strOutput.AppendFormat( _T("%u.%u.%u.%u"),
-				(BYTE)( ( m_nValue >> 17 ) & 0x7f ),
-				(BYTE)( ( m_nValue >> 10 ) & 0x7f ),
-				(BYTE)( ( m_nValue >> 7  ) & 0x07 ),
-				(BYTE)(   m_nValue         & 0x7f ) );
+				(uint8_t)( ( m_nValue >> 17 ) & 0x7f ),
+				(uint8_t)( ( m_nValue >> 10 ) & 0x7f ),
+				(uint8_t)( ( m_nValue >> 7  ) & 0x07 ),
+				(uint8_t)(   m_nValue         & 0x7f ) );
 		else
 			strOutput.AppendFormat( _T("%I64u"), m_nValue );
 		break;
@@ -1169,15 +1169,15 @@ CString CEDTag::ToString() const
 	return strOutput;
 }
 
-CString CEDTag::ToString(const BYTE* pData, DWORD nLength)
+CString CEDTag::ToString(const uint8_t* pData, uint32_t nLength)
 {
 	CString strOutput;
 	if ( pData && nLength )
 	{
-		if ( CEDPacket* pTempPacket = CEDPacket::New( (BYTE)0 ) )
+		if ( CEDPacket* pTempPacket = CEDPacket::New( (uint8_t)0 ) )
 		{
 			pTempPacket->Write( pData, nLength );
-			for ( DWORD nTags = pTempPacket->ReadLongLE(); nTags > 0 && pTempPacket->GetRemaining() > 1; --nTags )
+			for ( uint32_t nTags = pTempPacket->ReadLongLE(); nTags > 0 && pTempPacket->GetRemaining() > 1; --nTags )
 			{
 				CEDTag pTag;
 				if ( ! pTag.Read( pTempPacket, TRUE ) )
@@ -1195,7 +1195,7 @@ CString CEDTag::ToString(const BYTE* pData, DWORD nLength)
 
 void CEDTag::Write(CEDPacket* pPacket, BOOL bUnicode, BOOL bSmallTags)
 {
-	DWORD nPos = pPacket->m_nLength;
+	uint32_t nPos = pPacket->m_nLength;
 
 	pPacket->WriteByte( m_nType );
 
@@ -1223,7 +1223,7 @@ void CEDTag::Write(CEDPacket* pPacket, BOOL bUnicode, BOOL bSmallTags)
 			{
 				// We should use a 'short' string tag
 				// Correct the packet type
-				pPacket->m_pBuffer[nPos] = BYTE( 0x80 | ( ( ED2K_TAG_SHORTSTRING - 1 ) + nLength ) );
+				pPacket->m_pBuffer[nPos] = uint8_t( 0x80 | ( ( ED2K_TAG_SHORTSTRING - 1 ) + nLength ) );
 
 				// Write the string
 				if ( bUnicode )
@@ -1254,19 +1254,19 @@ void CEDTag::Write(CEDPacket* pPacket, BOOL bUnicode, BOOL bSmallTags)
 			{	// Use a 8 bit int
 				pPacket->m_pBuffer[nPos] = 0x80 | ED2K_TAG_UINT8;
 				// Write a byte
-				pPacket->WriteByte( (BYTE)m_nValue );
+				pPacket->WriteByte( (uint8_t)m_nValue );
 			}
 			else if ( m_nValue <= 0xFFFF )
 			{	// Use a 16 bit int
 				pPacket->m_pBuffer[nPos] = 0x80 | ED2K_TAG_UINT16;
 				// Write a word
-				pPacket->WriteShortLE( (WORD)m_nValue );
+				pPacket->WriteShortLE( (uint16_t)m_nValue );
 			}
 			else if ( m_nValue <= 0xFFFFFFFF )
 			{	// Use a 32 bit int
 				pPacket->m_pBuffer[nPos] = 0x80 | ED2K_TAG_INT;
 				// Write a DWORD
-				pPacket->WriteLongLE( (DWORD)m_nValue );
+				pPacket->WriteLongLE( (uint32_t)m_nValue );
 			}
 			else
 			{	// Use a 64 bit int
@@ -1279,7 +1279,7 @@ void CEDTag::Write(CEDPacket* pPacket, BOOL bUnicode, BOOL bSmallTags)
 		{	// Use a normal int
 			assert( m_nValue <= 0xFFFFFFFF );
 			// Write a DWORD
-			pPacket->WriteLongLE( (DWORD)m_nValue );
+			pPacket->WriteLongLE( (uint32_t)m_nValue );
 		}
 	}
 	else
@@ -1293,7 +1293,7 @@ void CEDTag::Write(CEDPacket* pPacket, BOOL bUnicode, BOOL bSmallTags)
 
 BOOL CEDTag::Read(CEDPacket* pPacket, BOOL bUnicode)
 {
-	WORD nLen;
+	uint16_t nLen;
 
 	Clear();
 
@@ -1346,7 +1346,7 @@ BOOL CEDTag::Read(CEDPacket* pPacket, BOOL bUnicode)
 	case ED2K_TAG_BLOB:
 		if ( pPacket->GetRemaining() < 4 ) return FALSE;
 		{
-			DWORD nLenBlob = pPacket->ReadLongLE();
+			uint32_t nLenBlob = pPacket->ReadLongLE();
 			if ( pPacket->GetRemaining() < nLenBlob ) return FALSE;
 			m_sValue = pPacket->ReadStringASCII( nLenBlob );
 		}
@@ -1406,7 +1406,7 @@ BOOL CEDTag::Read(CEDPacket* pPacket, BOOL bUnicode)
 
 BOOL CEDTag::Read(CFile* pFile)
 {
-	WORD nLen;
+	uint16_t nLen;
 
 	Clear();
 
@@ -1463,7 +1463,7 @@ BOOL CEDTag::Read(CFile* pFile)
 
 	case ED2K_TAG_BLOB:
 		{
-			DWORD nBlolbLen;
+			uint32_t nBlolbLen;
 			if ( pFile->Read( &nBlolbLen, sizeof(nBlolbLen) ) != sizeof(nBlolbLen) )
 				return FALSE;
 			auto_array< CHAR > psz( new CHAR[ nBlolbLen ] );
@@ -1479,7 +1479,7 @@ BOOL CEDTag::Read(CFile* pFile)
 	case ED2K_TAG_INT:
 	case ED2K_TAG_FLOAT:
 		{
-			DWORD nValue;
+			uint32_t nValue;
 			if ( pFile->Read( &nValue, sizeof(nValue) ) != sizeof(nValue) )
 				return FALSE;
 			m_nValue = nValue;
@@ -1488,7 +1488,7 @@ BOOL CEDTag::Read(CFile* pFile)
 
 	case ED2K_TAG_UINT16:
 		{
-			WORD nValue;
+			uint16_t nValue;
 			if ( pFile->Read( &nValue, sizeof(nValue) ) != sizeof(nValue) )
 				return FALSE;
 			m_nValue = nValue;
@@ -1498,7 +1498,7 @@ BOOL CEDTag::Read(CFile* pFile)
 
 	case ED2K_TAG_UINT8:
 		{
-			BYTE nValue;
+			uint8_t nValue;
 			if ( pFile->Read( &nValue, sizeof(nValue) ) != sizeof(nValue) )
 				return FALSE;
 			m_nValue = nValue;

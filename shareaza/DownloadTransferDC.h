@@ -14,8 +14,8 @@ public:
 
 	virtual void	AttachTo(CConnection* pConnection);
 	virtual BOOL	Initiate();
-	virtual void	Close(TRISTATE bKeepSource, DWORD nRetryAfter = 0);
-	virtual DWORD	GetMeasuredSpeed();
+	virtual void	Close(TRISTATE bKeepSource, uint32_t nRetryAfter = 0);
+	virtual uint32_t	GetMeasuredSpeed();
 	virtual BOOL	OnConnected();
 	virtual void	OnDropped();
 	virtual BOOL	OnRun();

@@ -13,7 +13,6 @@
 #include "Hashes/StoragePolicies.hpp"
 #include "Hashes/CheckingPolicies.hpp"
 #include "Hashes/ValidationPolicies.hpp"
-#include "Hashes/Compatibility.hpp"
 
 //! \brief Contains all definitions related to the Hash class template.
 //!

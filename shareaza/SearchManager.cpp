@@ -86,7 +86,7 @@ CSearchPtr CSearchManager::Find(const Hashes::Guid& oGUID) const
 void CSearchManager::OnRun()
 {
 	// Don't run too often to avoid excess CPU use (and router flooding)
-	DWORD tNow = GetTickCount();
+	uint32_t tNow = GetTickCount();
 	if ( ( tNow - m_tLastTick ) < 125 ) return;
 	m_tLastTick = tNow;
 
@@ -137,34 +137,34 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Ha
 	SOCKADDR_IN* pAddressIPv4 = pAddress->sa_family == AF_INET ? ( SOCKADDR_IN* ) pAddress: NULL;
 	SOCKADDR_IN6* pAddressIPv6 = pAddress->sa_family == AF_INET6 ? ( SOCKADDR_IN6* ) pAddress: NULL;
 
-	DWORD nFromIP = pAddressIPv4 ? pAddressIPv4->sin_addr.S_un.S_addr: 0;
+	uint32_t nFromIP = pAddressIPv4 ? pAddressIPv4->sin_addr.S_un.S_addr: 0;
 	IN6_ADDR nFromIPv6 = {};
 	if ( pAddressIPv6 )
 		nFromIPv6 = pAddressIPv6->sin6_addr;
 
 	LONG tAdjust = 0;
-	DWORD tNow = static_cast< DWORD >( time( NULL ) );
-	DWORD nHubs = 0, nLeaves = 0, nSuggestedHubs = 0;
-	DWORD nRetryAfter = 0;
-	std::vector< DWORD > pDone;
+	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
+	uint32_t nHubs = 0, nLeaves = 0, nSuggestedHubs = 0;
+	uint32_t nRetryAfter = 0;
+	std::vector< uint32_t > pDone;
 
 	G2_PACKET nType;
-	DWORD nLength;
+	uint32_t nLength;
 
 	while ( pPacket->ReadPacket( nType, nLength ) )
 	{
-		DWORD nOffset = pPacket->m_nPosition + nLength;
+		uint32_t nOffset = pPacket->m_nPosition + nLength;
 
 		if ( nType == G2_PACKET_QUERY_DONE )
 		{
 			if ( nLength == 4 || nLength == 4 + 2 || nLength == 4 + 2 + 2 )
 			{
-				DWORD nAddress = pPacket->ReadLongLE();
+				uint32_t nAddress = pPacket->ReadLongLE();
 				pDone.push_back( nAddress );
 
 				if ( nLength == 4 + 2 )
 				{
-					WORD nPort = pPacket->ReadShortBE();
+					uint16_t nPort = pPacket->ReadShortBE();
 					if ( nAddress )
 						HostCache.Gnutella2.Add( (IN_ADDR*)&nAddress, nPort, &pAddressIPv4->sin_addr, tNow );
 				}
@@ -183,7 +183,7 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Ha
 
 				if ( nLength == 16 + 2 )
 				{
-					WORD nPort = pPacket->ReadShortBE();
+					uint16_t nPort = pPacket->ReadShortBE();
 
 					HostCache.Gnutella2.AddIPv6( &nAddress, nPort, &pAddressIPv6->sin6_addr, tNow );
 				}
@@ -199,10 +199,10 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Ha
 			if ( nLength == 6 || nLength == 6 + 4 || nLength == 6 + 18 
 				|| nLength == 6 + 4 + 18 || nLength == 6 + 4 + 18 + 4 )
 			{
-				DWORD nAddress	= pPacket->ReadLongLE();
-				WORD nPort		= pPacket->ReadShortBE();
-				DWORD tSeen		= ( nLength == 6 + 4 || nLength == 6 + 4 + 18 || nLength == 6 + 4 + 18 + 4  ) ?
-					(DWORD)( (LONG)pPacket->ReadLongBE() + tAdjust ) : tNow;
+				uint32_t nAddress	= pPacket->ReadLongLE();
+				uint16_t nPort		= pPacket->ReadShortBE();
+				uint32_t tSeen		= ( nLength == 6 + 4 || nLength == 6 + 4 + 18 || nLength == 6 + 4 + 18 + 4  ) ?
+					(uint32_t)( (LONG)pPacket->ReadLongBE() + tAdjust ) : tNow;
 				if ( nAddress )
 					HostCache.Gnutella2.Add( (IN_ADDR*)&nAddress, nPort, &pAddressIPv4->sin_addr, min( tNow, tSeen ) );
 			}
@@ -212,9 +212,9 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Ha
 			{
 				IN6_ADDR nAddressIPv6 = {};
 				pPacket->Read( &nAddressIPv6, sizeof( IN6_ADDR ) );
-				WORD nPort = pPacket->ReadShortBE();
-				DWORD tSeen		= ( nLength == 18 + 4 || nLength == 6 + 4 + 18 + 4 ) ?
-					(DWORD)( (LONG)pPacket->ReadLongBE() + tAdjust ) : tNow;
+				uint16_t nPort = pPacket->ReadShortBE();
+				uint32_t tSeen		= ( nLength == 18 + 4 || nLength == 6 + 4 + 18 + 4 ) ?
+					(uint32_t)( (LONG)pPacket->ReadLongBE() + tAdjust ) : tNow;
 				HostCache.Gnutella2.AddIPv6( &nAddressIPv6, nPort, &pAddressIPv6->sin6_addr, min( tNow, tSeen ) );
 			}
 
@@ -297,7 +297,7 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Ha
 
 		for ( int32_t nItem = 0 ; nItem < pDone.size() ; nItem++ )
 		{
-			DWORD nAddress = pDone[nItem];
+			uint32_t nAddress = pDone[nItem];
 			pSearch->OnHostAcknowledge( nAddress );
 		}
 
@@ -326,7 +326,7 @@ BOOL CSearchManager::OnQueryHits(const CQueryHit* pHits)
 		if ( pHits->IsIPv6Hit() )
 			pSearch->OnHostAcknowledge( CManagedSearch::Compress( pHits->m_pAddressIPv6 ) );
 		else
-			pSearch->OnHostAcknowledge( *(DWORD*)&pHits->m_pAddress );
+			pSearch->OnHostAcknowledge( *(uint32_t*)&pHits->m_pAddress );
 
 		while ( pHits != NULL )
 		{
@@ -344,14 +344,14 @@ BOOL CSearchManager::OnQueryHits(const CQueryHit* pHits)
 //////////////////////////////////////////////////////////////////////
 // CSearchManager query status request
 
-WORD CSearchManager::OnQueryStatusRequest(const Hashes::Guid& oGUID)
+uint16_t CSearchManager::OnQueryStatusRequest(const Hashes::Guid& oGUID)
 {
 	CRazaSingleLock pLock( &m_pSection );
 	if ( pLock.Lock( 100 ) )
 	{
 		if ( CSearchPtr pSearch = Find( oGUID ) )
 		{
-			return (WORD)min( DWORD(0xFFFE), pSearch->m_nHits );
+			return (uint16_t)min( uint32_t(0xFFFE), pSearch->m_nHits );
 		}
 	}
 	return 0xFFFF;

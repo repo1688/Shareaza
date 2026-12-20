@@ -57,8 +57,8 @@ namespace Hashes
 				ZeroMemory( &*begin(), byteCount );
 			}
 
-			uchar& operator[](size_t index) { return m_storage[ index ]; }
-			const uchar& operator[](size_t index) const
+			uint8_t& operator[](size_t index) { return m_storage[ index ]; }
+			const uint8_t& operator[](size_t index) const
 			{
 				return m_storage[ index ];
 			}
@@ -121,8 +121,8 @@ namespace Hashes
 			}
 			void clear() {}
 
-			uchar& operator[](size_t index) { return m_storage[ index ]; }
-			const uchar& operator[](size_t index) const
+			uint8_t& operator[](size_t index) { return m_storage[ index ]; }
+			const uint8_t& operator[](size_t index) const
 			{
 				return m_storage[ index ];
 			}

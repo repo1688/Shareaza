@@ -19,23 +19,23 @@ public:
 	enum { srIndefinite = 0, srSession = 1 };
 
 	RuleType	m_nType;
-	BYTE		m_nAction;
+	uint8_t		m_nAction;
 	CString		m_sComment;
 	GUID		m_pGUID;
-	DWORD		m_nExpire;
-	DWORD		m_nToday;
-	DWORD		m_nEver;
-	BYTE		m_nIP[4];
-	BYTE		m_nMask[4];
+	uint32_t		m_nExpire;
+	uint32_t		m_nToday;
+	uint32_t		m_nEver;
+	uint8_t		m_nIP[4];
+	uint8_t		m_nMask[4];
 	IN6_ADDR	m_nIPv6;
-	BYTE		m_nIPv6PrefixLen;
+	uint8_t		m_nIPv6PrefixLen;
 	TCHAR*		m_pContent;
-	DWORD		m_nContentLength;
+	uint32_t		m_nContentLength;
 
 	void			Remove();
 	void			Reset();
 	void			MaskFix();
-	BOOL			IsExpired(DWORD nNow, BOOL bSession = FALSE) const;
+	BOOL			IsExpired(uint32_t nNow, BOOL bSession = FALSE) const;
 	BOOL			Match(const IN6_ADDR* pAddress) const;
 	BOOL			Match(const IN_ADDR* pAddress) const;
 	BOOL			Match(LPCTSTR pszContent) const;
@@ -44,12 +44,11 @@ public:
 	void			SetIPv6(const CString& strIPv6);
 	void			SetContentWords(const CString& strContent);
 	CString			GetContentWords() const;
-	void			Serialize(CArchive& ar, int32_t nVersion);
 	CXMLElement*	ToXML();
 	BOOL			FromXML(CXMLElement* pXML);
 	CString			ToGnucleusString() const;
 	BOOL			FromGnucleusString(CString& str);
 
 	// Adds new item to CLiveList object
-	void			ToList(CLiveList* pLiveList, int32_t nCount, DWORD tNow) const;
+	void			ToList(CLiveList* pLiveList, int32_t nCount, uint32_t tNow) const;
 };

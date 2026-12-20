@@ -121,7 +121,7 @@ CString CSchemaMember::GetValueFrom(const CXMLElement* pBase, LPCTSTR pszDefault
 	{
 		if ( m_nFormat == smfTimeMMSS )
 		{
-			DWORD nSeconds = 0;
+			uint32_t nSeconds = 0;
 			if ( _stscanf( strValue, L"%lu", &nSeconds ) == 1 )
 				strValue.Format( L"%.2u:%.2u", nSeconds / 60, nSeconds % 60 );
 			else
@@ -132,7 +132,7 @@ CString CSchemaMember::GetValueFrom(const CXMLElement* pBase, LPCTSTR pszDefault
 			float nMinutes = 0;
 			if ( _stscanf( strValue, L"%f", &nMinutes ) == 1 )
 			{
-				DWORD nSeconds = (DWORD)floor( nMinutes * 60 + 0.5 );
+				uint32_t nSeconds = (uint32_t)floor( nMinutes * 60 + 0.5 );
 				strValue.Format( L"%.2u:%.2u:%.2u", nSeconds / 3600, ( nSeconds / 60 ) % 60, nSeconds % 60 );
 			}
 			else
@@ -140,7 +140,7 @@ CString CSchemaMember::GetValueFrom(const CXMLElement* pBase, LPCTSTR pszDefault
 		}
 		else if ( m_nFormat == smfFrequency )
 		{
-			DWORD nRate = 0;
+			uint32_t nRate = 0;
 			if ( _stscanf( strValue, L"%lu", &nRate ) == 1 )
 				strValue.Format( L"%.1f kHz", nRate / 1000.0 );
 			else
@@ -149,7 +149,7 @@ CString CSchemaMember::GetValueFrom(const CXMLElement* pBase, LPCTSTR pszDefault
 		else if ( m_nFormat == smfBitrate )
 		{
 			BOOL bVariable = _tcschr( strValue, '~' ) != NULL;
-			DWORD nBitrate = 0;
+			uint32_t nBitrate = 0;
 			if ( _stscanf( strValue, L"%lu", &nBitrate ) == 1 )
 				strValue.Format( bVariable ? L"%luk~" : L"%luk", nBitrate );
 			else
@@ -181,7 +181,7 @@ void CSchemaMember::SetValueTo(CXMLElement* pBase, const CString& strValue, BOOL
 	{
 		CString strNewValue = strValue;
 		strNewValue.Trim();
-		DWORD a, b, c;
+		uint32_t a, b, c;
 		float f;
 		switch ( m_nFormat )
 		{
@@ -228,7 +228,7 @@ void CSchemaMember::SetValueTo(CXMLElement* pBase, const CString& strValue, BOOL
 			strNewValue.TrimRight( _T( "kHz" ) );
 			if ( _stscanf( strNewValue, _T( "%f" ), &f ) == 1 )
 			{
-				strNewValue.Format( _T( "%lu" ), (DWORD)( f * 1000 ) ); // kHZ -> Hz
+				strNewValue.Format( _T( "%lu" ), (uint32_t)( f * 1000 ) ); // kHZ -> Hz
 				SetValueTo( pBase, strNewValue );
 				return;
 			}

@@ -9,10 +9,10 @@
 //////////////////////////////////////////////////////////////////////
 // CQueryHashGroup construction
 
-CQueryHashGroup::CQueryHashGroup(DWORD nHash)
+CQueryHashGroup::CQueryHashGroup(uint32_t nHash)
 {
 	m_nHash = nHash ? nHash : 1u << Settings.Library.QueryRouteSize;
-	m_pHash = new BYTE[ m_nHash ];
+	m_pHash = new uint8_t[ m_nHash ];
 	ZeroMemory( m_pHash, m_nHash );
 	m_nCount = 0;
 }
@@ -20,9 +20,9 @@ CQueryHashGroup::CQueryHashGroup(DWORD nHash)
 CQueryHashGroup::~CQueryHashGroup()
 {
 #ifdef _DEBUG
-	BYTE* pTest = m_pHash;
+	uint8_t* pTest = m_pHash;
 
-	for ( DWORD nHash = m_nHash ; nHash ; nHash-- )
+	for ( uint32_t nHash = m_nHash ; nHash ; nHash-- )
 	{
 		assert( *pTest++ == 0 );
 	}
@@ -73,14 +73,14 @@ void CQueryHashGroup::Operate(CQueryHashTable* pTable, BOOL bAdd)
 	//ToDo: Check this
 	//assert( pTable->m_nInfinity == 1 ); //This causes problems with G1 leaves
 
-	BYTE* pSource = pTable->m_pHash;
-	BYTE* pTarget = m_pHash;
+	uint8_t* pSource = pTable->m_pHash;
+	uint8_t* pTarget = m_pHash;
 
 	if ( bAdd )
 	{
-		for ( DWORD nHash = m_nHash >> 3 ; nHash ; nHash-- )
+		for ( uint32_t nHash = m_nHash >> 3 ; nHash ; nHash-- )
 		{
-			register BYTE nSource = *pSource++;
+			register uint8_t nSource = *pSource++;
 
 			if ( ( nSource & 0x01 ) == 0 ) (*pTarget++) ++; else pTarget++;
 			if ( ( nSource & 0x02 ) == 0 ) (*pTarget++) ++; else pTarget++;
@@ -94,9 +94,9 @@ void CQueryHashGroup::Operate(CQueryHashTable* pTable, BOOL bAdd)
 	}
 	else
 	{
-		for ( DWORD nHash = m_nHash >> 3 ; nHash ; nHash-- )
+		for ( uint32_t nHash = m_nHash >> 3 ; nHash ; nHash-- )
 		{
-			register BYTE nSource = *pSource++;
+			register uint8_t nSource = *pSource++;
 
 			if ( ( nSource & 0x01 ) == 0 ) (*pTarget++) --; else pTarget++;
 			if ( ( nSource & 0x02 ) == 0 ) (*pTarget++) --; else pTarget++;

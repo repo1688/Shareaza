@@ -14,7 +14,7 @@
 #include "Network.h"
 #include "Buffer.h"
 
-const DWORD BUFFER_SIZE = 8192;
+const uint32_t BUFFER_SIZE = 8192;
 
 
 //////////////////////////////////////////////////////////////////////
@@ -101,7 +101,7 @@ BOOL CDownloadTransferED2K::Initiate()
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferED2K close
 
-void CDownloadTransferED2K::Close(TRISTATE bKeepSource, DWORD nRetryAfter)
+void CDownloadTransferED2K::Close(TRISTATE bKeepSource, uint32_t nRetryAfter)
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
@@ -125,7 +125,7 @@ void CDownloadTransferED2K::Boost()
 	m_pClient->m_mInput.pLimit = NULL;
 }
 
-DWORD CDownloadTransferED2K::GetMeasuredSpeed()
+uint32_t CDownloadTransferED2K::GetMeasuredSpeed()
 {
 	// Return if there is no client
 	if ( m_pClient == NULL ) return 0;
@@ -145,7 +145,7 @@ BOOL CDownloadTransferED2K::OnRun()
 	return OnRunEx( GetTickCount() );
 }
 
-BOOL CDownloadTransferED2K::OnRunEx(DWORD tNow)
+BOOL CDownloadTransferED2K::OnRunEx(uint32_t tNow)
 {
 	if ( !Network.IsConnected() || ( !Settings.eDonkey.EnableToday && Settings.Connection.RequireForTransfers ) )
 	{
@@ -276,17 +276,17 @@ BOOL CDownloadTransferED2K::OnFileStatus(CEDPacket* pPacket)
 		return TRUE;
 	}
 
-	DWORD nBlocks = pPacket->ReadShortLE();
+	uint32_t nBlocks = pPacket->ReadShortLE();
 
-	if ( nBlocks == (DWORD)( ( m_pDownload->m_nSize + ED2K_PART_SIZE - 1 ) / ED2K_PART_SIZE ) )
+	if ( nBlocks == (uint32_t)( ( m_pDownload->m_nSize + ED2K_PART_SIZE - 1 ) / ED2K_PART_SIZE ) )
 	{
         m_pSource->m_oAvailable.clear();
 
 		m_pAvailable.assign( nBlocks, false );
 
-		for ( DWORD nBlock = 0 ; nBlock < nBlocks && pPacket->GetRemaining() ; )
+		for ( uint32_t nBlock = 0 ; nBlock < nBlocks && pPacket->GetRemaining() ; )
 		{
-			BYTE nByte = pPacket->ReadByte();
+			uint8_t nByte = pPacket->ReadByte();
 
 			for ( int32_t nBit = 0 ; nBit < 8 && nBlock < nBlocks ; nBit++, nBlock++ )
 			{
@@ -345,7 +345,7 @@ BOOL CDownloadTransferED2K::OnHashsetAnswer(CEDPacket* pPacket)
 
 	m_bHashset = TRUE;
 
-	DWORD nBlocks = pPacket->ReadShortLE();
+	uint32_t nBlocks = pPacket->ReadShortLE();
 	bool bNullBlock = ( m_pDownload->m_nSize % ED2K_PART_SIZE == 0 && m_pDownload->m_nSize );
 	QWORD nBlocksFromSize = ( m_pDownload->m_nSize + ED2K_PART_SIZE - 1 ) / ED2K_PART_SIZE;
 
@@ -416,8 +416,8 @@ BOOL CDownloadTransferED2K::OnRankingInfo(CEDPacket* pPacket)
 
 BOOL CDownloadTransferED2K::OnFileComment(CEDPacket* pPacket)
 {
-	BYTE nFileRating;
-	DWORD nLength;
+	uint8_t nFileRating;
+	uint32_t nLength;
 	CString sFileComment;
 
 	// Read in the file rating
@@ -564,7 +564,7 @@ BOOL CDownloadTransferED2K::OnCompressedPart(CEDPacket* pPacket)
 
 	m_pInflateBuffer->Add( pPacket->m_pBuffer + pPacket->m_nPosition, pPacket->GetRemaining() );
 
-	auto_array< BYTE > pBuffer( new BYTE[ BUFFER_SIZE ] );
+	auto_array< uint8_t > pBuffer( new uint8_t[ BUFFER_SIZE ] );
 
 	if ( m_pInflateBuffer->m_nLength > 0 && m_nInflateRead < m_nInflateLength )
 	{
@@ -630,7 +630,7 @@ void CDownloadTransferED2K::Send(CEDPacket* pPacket, BOOL bRelease)
 BOOL CDownloadTransferED2K::SendPrimaryRequest()
 {
 	assert( m_pClient != NULL );
-	DWORD tNow = GetTickCount();
+	uint32_t tNow = GetTickCount();
 
 	/*
 	if ( m_pDownload->GetVolumeRemaining() == 0 )
@@ -661,7 +661,7 @@ BOOL CDownloadTransferED2K::SendPrimaryRequest()
 	//It's not very accurate
 	if ( Settings.eDonkey.ExtendedRequest >= 2 && m_pClient->m_bEmRequest >= 2 )
 	{
-		pPacket->WriteShortLE( (WORD) m_pDownload->GetED2KCompleteSourceCount() );
+		pPacket->WriteShortLE( (uint16_t) m_pDownload->GetED2KCompleteSourceCount() );
 	}
 
 	Send( pPacket );
@@ -796,7 +796,7 @@ bool CDownloadTransferED2K::SendFragmentRequests()
 
 	while ( !oRequesting.empty() )
 	{
-		DWORD nCount=0;
+		uint32_t nCount=0;
 		QWORD nOffsetBegin[3]={0,0,0}, nOffsetEnd[3]={0,0,0};
 		bool  bI64Offset = false;
 
@@ -868,7 +868,7 @@ bool CDownloadTransferED2K::SendFragmentRequests()
 			int32_t nType = ( m_nDownloaded == 0 || ( nOffsetBegin[nCount] % ED2K_PART_SIZE ) == 0 )
 				? MSG_INFO : MSG_DEBUG;
 
-			theApp.Message( (WORD)nType, IDS_DOWNLOAD_FRAGMENT_REQUEST,
+			theApp.Message( (uint16_t)nType, IDS_DOWNLOAD_FRAGMENT_REQUEST,
 				nOffsetBegin[nCount], nOffsetEnd[nCount],
 				(LPCTSTR)m_pDownload->GetDisplayName(), (LPCTSTR)m_sAddress );
 		}
@@ -919,7 +919,7 @@ BOOL CDownloadTransferED2K::SubtractRequested(Fragments::List& ppFragments) cons
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferED2K run queued state
 
-BOOL CDownloadTransferED2K::RunQueued(DWORD tNow)
+BOOL CDownloadTransferED2K::RunQueued(uint32_t tNow)
 {
 	assert( m_pClient != NULL );
 	assert( m_nState == dtsQueued );
@@ -1102,7 +1102,7 @@ BOOL CDownloadTransferED2K::OnCompressedPart64(CEDPacket* pPacket)
 
 	m_pInflateBuffer->Add( pPacket->m_pBuffer + pPacket->m_nPosition, pPacket->GetRemaining() );
 
-	auto_array< BYTE > pBuffer( new BYTE[ BUFFER_SIZE ] );
+	auto_array< uint8_t > pBuffer( new uint8_t[ BUFFER_SIZE ] );
 
 	if ( m_pInflateBuffer->m_nLength > 0 && m_nInflateRead < m_nInflateLength )
 	{

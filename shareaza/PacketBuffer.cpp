@@ -78,7 +78,7 @@ void CG1PacketBuffer::Add(CG1Packet* pPacket, BOOL bBuffered)
 // Takes an expiration time
 // Gets a packet to send, choosing one added recently and of a different type than the one before
 // Returns the packet
-CG1Packet* CG1PacketBuffer::GetPacketToSend(DWORD dwExpire)
+CG1Packet* CG1PacketBuffer::GetPacketToSend(uint32_t dwExpire)
 {
 	// Let the loop send as many as
 	static int32_t nVolumeByType[ G1_PACKTYPE_MAX ] = {
@@ -162,7 +162,7 @@ CG1PacketBufferType::CG1PacketBufferType()
 
 	// Make the arrays of packet pointers and times
 	m_pBuffer = new CG1Packet*[ m_nCapacity ]; // Allocate an array of 64 pointers to Gnutella packets, and point m_pBuffer at this array
-	m_pTime   = new DWORD[ m_nCapacity ];      // Make an array of 64 DWORDs to record the time each packet will expire
+	m_pTime   = new uint32_t[ m_nCapacity ];      // Make an array of 64 DWORDs to record the time each packet will expire
 
 	// Start packet indices and counts at 0
 	m_nHead  = 0; // This is the index where we will add a packet to the array, initialize to 0 even though we'll add them back to front
@@ -229,11 +229,11 @@ BOOL CG1PacketBufferType::Add(CG1Packet* pPacket)
 // Takes an expiration time, and access to 2 integers to write statistics
 // Gets the packet we added most recently that hasn't expired, and moves head forward and decrements count
 // Returns a pointer to it
-CG1Packet* CG1PacketBufferType::Get(DWORD dwExpire, int32_t* pnTotal, int32_t* pnDropped)
+CG1Packet* CG1PacketBufferType::Get(uint32_t dwExpire, int32_t* pnTotal, int32_t* pnDropped)
 {
 	// Local variables
 	CG1Packet* pPacket; // A pointer to a packet copied from the array of packet pointers
-	DWORD dwPacket;     // The expiration time of that packet
+	uint32_t dwPacket;     // The expiration time of that packet
 
 	// Loop until we find a packet that hasn't expired
 	do

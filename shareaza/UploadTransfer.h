@@ -21,25 +21,25 @@ public:
 public:
 	CUploadQueue*	m_pQueue;		// Queue reference
 	CUploadFile*	m_pBaseFile;	// Reference file
-	DWORD			m_nUserRating;	// Has the downloader uploaded anything?
+	uint32_t			m_nUserRating;	// Has the downloader uploaded anything?
 
 	QWORD			m_nFileBase;	// Base offset in requested file
 	BOOL			m_bFilePartial;	// Partial file flag
 	CString			m_sFileTags;	// File sharing tags
 
 	BOOL			m_bLive;		// Live connection tag
-	DWORD			m_nRequests;	// Request count
+	uint32_t			m_nRequests;	// Request count
 	QWORD			m_nUploaded;	// Bytes uploaded
-	DWORD			m_tContent;		// Send start timestamp
+	uint32_t			m_tContent;		// Send start timestamp
 
 protected:
 	BOOL			m_bStopTransfer;// Should this transfer stop? (to allow queue rotation, etc)
-	DWORD			m_tRotateTime;
-	DWORD			m_tAverageTime;
+	uint32_t			m_tRotateTime;
+	uint32_t			m_tAverageTime;
 	int32_t				m_nAveragePos;
-	DWORD			m_nAverageRate[ULA_SLOTS];
-	DWORD			m_nMaxRate;		// Maximum average speed we got
-	DWORD			m_tRatingTime;	// When rating was last calculated
+	uint32_t			m_nAverageRate[ULA_SLOTS];
+	uint32_t			m_nMaxRate;		// Maximum average speed we got
+	uint32_t			m_tRatingTime;	// When rating was last calculated
 
 private:
 	auto_ptr< CFragmentedFile > m_pFile;	// Disk file
@@ -53,10 +53,10 @@ public:
 	virtual BOOL	OnRename(LPCTSTR pszSource, LPCTSTR pszTarget);
 
 	virtual float	GetProgress() const;
-	virtual DWORD	GetAverageSpeed();
-	virtual DWORD	GetMeasuredSpeed();
-	virtual DWORD	GetMaxSpeed() const;
-	virtual void	SetSpeedLimit(DWORD nLimit);
+	virtual uint32_t	GetAverageSpeed();
+	virtual uint32_t	GetMeasuredSpeed();
+	virtual uint32_t	GetMaxSpeed() const;
+	virtual void	SetSpeedLimit(uint32_t nLimit);
 
 protected:
 	virtual BOOL	OnRun();
@@ -64,9 +64,9 @@ protected:
 	virtual BOOL	OnWrite();
 	virtual void	OnQueueKick() {};
 
-	void		LongTermAverage(DWORD tNow);
-	void		RotatingQueue(DWORD tNow);
-	void		CalculateRating(DWORD tNow);
+	void		LongTermAverage(uint32_t tNow);
+	void		RotatingQueue(uint32_t tNow);
+	void		CalculateRating(uint32_t tNow);
 	void		ClearHashes();
 	BOOL		HashesFromURN(LPCTSTR pszURN);
 	void		ClearRequest();

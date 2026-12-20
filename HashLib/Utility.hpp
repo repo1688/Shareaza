@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdlib.h>
+#include <cstdint>
 
 // Work-around for Microsoft double declaration
 #define _interlockedbittestandset _ms_set
@@ -12,33 +13,6 @@
 #undef _interlockedbittestandreset
 #undef _interlockedbittestandset
 #undef _interlockedbittestandreset
-
-//! \brief platform independent signed 8 bit integer type.
-typedef char int8;
-//! \brief platform independent signed 16 bit integer type.
-typedef short int16;
-//! \brief platform independent signed 32 bit integer type.
-typedef long int32;
-//! \brief platform independent signed 64 bit integer type.
-typedef __int64 int64;
-
-//! \brief platform independent unsigned 8 bit integer type.
-typedef unsigned char uint8;
-//! \brief platform independent unsigned 16 bit integer type.
-typedef unsigned short uint16;
-//! \brief platform independent unsigned 32 bit integer type.
-typedef unsigned long uint32;
-//! \brief platform independent unsigned 64 bit integer type.
-typedef unsigned __int64 uint64;
-
-//! \brief alias for unsigned char.
-typedef unsigned char uchar;
-//! \brief alias for signed char.
-typedef signed char schar;
-//! \brief alias for wchar_t.
-typedef wchar_t wchar;
-//! \brief unsigned integer type of the same size as a wchar_t
-typedef uint16 uwchar;
 
 //! \brief enumeration to specify the byte ordering of a sequence.
 enum Endianess
@@ -61,56 +35,56 @@ namespace Machine
 
 	inline bool SupportsMMX()
 	{
-		int CPUInfo[ 4 ] = {};
+		int32_t CPUInfo[ 4 ] = {};
 		__cpuid( CPUInfo, 1 );
 		return ( CPUInfo[ 3 ] & 0x00800000 ) != 0;
 	}
 
 	inline bool SupportsSSE()
 	{
-		int CPUInfo[ 4 ] = {};
+		int32_t CPUInfo[ 4 ] = {};
 		__cpuid( CPUInfo, 1 );
 		return ( CPUInfo[ 3 ] & 0x02000000 ) != 0;
 	}
 
 	inline bool SupportsSSE2()
 	{
-		int CPUInfo[ 4 ] = {};
+		int32_t CPUInfo[ 4 ] = {};
 		__cpuid( CPUInfo, 1 );
 		return ( CPUInfo[ 3 ] & 0x04000000 ) != 0;
 	}
 
 	inline bool SupportsSSE3()
 	{
-		int CPUInfo[ 4 ] = {};
+		int32_t CPUInfo[ 4 ] = {};
 		__cpuid( CPUInfo, 1 );
 		return ( CPUInfo[ 2 ] & 0x00000001 ) != 0;
 	}
 
 	inline bool SupportsSSSE3()
 	{
-		int CPUInfo[ 4 ] = {};
+		int32_t CPUInfo[ 4 ] = {};
 		__cpuid( CPUInfo, 1 );
 		return ( CPUInfo[ 2 ] & 0x00000200 ) != 0;
 	}
 
 	inline bool SupportsSSE41()
 	{
-		int CPUInfo[ 4 ] = {};
+		int32_t CPUInfo[ 4 ] = {};
 		__cpuid( CPUInfo, 1 );
 		return ( CPUInfo[ 2 ] & 0x00080000 ) != 0;
 	}
 
 	inline bool SupportsSSE42()
 	{
-		int CPUInfo[ 4 ] = {};
+		int32_t CPUInfo[ 4 ] = {};
 		__cpuid( CPUInfo, 1 );
 		return ( CPUInfo[ 2 ] & 0x00100000 ) != 0;
 	}
 
 	inline bool SupportsSSE4A()
 	{
-		int CPUInfo[ 4 ] = {};
+		int32_t CPUInfo[ 4 ] = {};
 		__cpuid( CPUInfo, 0x80000000 );
 		if ( CPUInfo[ 0 ] >= 0x80000001 )
 		{
@@ -122,7 +96,7 @@ namespace Machine
 
 	inline bool SupportsSSE5()
 	{
-		int CPUInfo[ 4 ] = {};
+		int32_t CPUInfo[ 4 ] = {};
 		__cpuid( CPUInfo, 0x80000000 );
 		if ( CPUInfo[ 0 ] >= 0x80000001 )
 		{
@@ -134,7 +108,7 @@ namespace Machine
 
 	inline bool Supports3DNOW()
 	{
-		int CPUInfo[ 4 ] = {};
+		int32_t CPUInfo[ 4 ] = {};
 		__cpuid( CPUInfo, 0x80000000 );
 		if ( CPUInfo[ 0 ] >= 0x80000001 )
 		{
@@ -146,7 +120,7 @@ namespace Machine
 
 	inline bool Supports3DNOWEXT()
 	{
-		int CPUInfo[ 4 ] = {};
+		int32_t CPUInfo[ 4 ] = {};
 		__cpuid( CPUInfo, 0x80000000 );
 		if ( CPUInfo[ 0 ] >= 0x80000001 )
 		{
@@ -165,31 +139,41 @@ namespace Machine
 template<typename T>
 struct SwapEndianess {};
 
-template<> struct SwapEndianess< uint8 >
+template<> struct SwapEndianess< uint8_t >
 {
-	uint8 operator()(uint8 value) const { return value; }
+	uint8_t operator()(uint8_t value) const { return value; }
 };
-template<> struct SwapEndianess< uint16 >
+template<> struct SwapEndianess< uint16_t >
 {
-	uint16 operator()(uint16 value) const
+	uint16_t operator()(uint16_t value) const
 	{
 		return _byteswap_ushort( value );
 	}
 };
 
-template<> struct SwapEndianess< uint32 >
+template<> struct SwapEndianess< uint32_t >
 {
-	uint32 operator()(uint32 value) const
+	uint32_t operator()(uint32_t value) const
 	{
 		return _byteswap_ulong( value );
 	}
 };
 
-template<> struct SwapEndianess< uint64 >
+template<> struct SwapEndianess< uint64_t >
 {
-	uint64 operator()(uint64 value) const
+	uint64_t operator()(uint64_t value) const
 	{
 		return _byteswap_uint64( value );
+	}
+};
+
+//! \brief Win32 DWORD/ULONG typedefs are 'unsigned long' (distinct from uint32_t on MSVC)
+template<> struct SwapEndianess< unsigned long >
+{
+	unsigned long operator()(unsigned long value) const
+	{
+		static_assert( sizeof( unsigned long ) == 4, "uint32_t-compatible unsigned long required" );
+		return _byteswap_ulong( value );
 	}
 };
 
@@ -252,24 +236,24 @@ template<typename T> inline T transformFromBE(T value)
 }
 
 template<typename T, T v> struct StaticSwapEndianess;
-template<uint8 v> struct StaticSwapEndianess< uint8, v >
+template<uint8_t v> struct StaticSwapEndianess< uint8_t, v >
 {
-	static const uint8 value = v;
+	static const uint8_t value = v;
 };
-template<uint16 v> struct StaticSwapEndianess< uint16, v >
+template<uint16_t v> struct StaticSwapEndianess< uint16_t, v >
 {
-	static const uint16 value = ( v << 8 ) | ( v >> 8 );
+	static const uint16_t value = ( v << 8 ) | ( v >> 8 );
 };
-template<uint32 v> struct StaticSwapEndianess< uint32, v >
+template<uint32_t v> struct StaticSwapEndianess< uint32_t, v >
 {
-	static const uint32 value = ( v << 24 ) | ( ( v & 0xff00 ) << 8 )
+	static const uint32_t value = ( v << 24 ) | ( ( v & 0xff00 ) << 8 )
 			| ( ( v & 0xff0000 ) >> 8 ) | ( v >> 24 );
 };
-template<uint64 v> struct StaticSwapEndianess< uint64, v >
+template<uint64_t v> struct StaticSwapEndianess< uint64_t, v >
 {
-	static const uint64 value
-			= StaticSwapEndianess< uint32, ( v >> 32 ) >::value
-			| ( uint64( StaticSwapEndianess< uint32, v >::value ) << 32 );
+	static const uint64_t value
+			= StaticSwapEndianess< uint32_t, ( v >> 32 ) >::value
+			| ( uint64_t( StaticSwapEndianess< uint32_t, v >::value ) << 32 );
 };
 
 template<typename T, T v, Endianess> struct StaticTransformTo
@@ -298,21 +282,21 @@ inline void for_each_if(InputIterator first, InputIterator last,
 }
 
 //! Helper function to rotate the bits of a given unsigned value.
-template<typename T> inline T rotateLeft(T value, uint8 shift);
-template<> inline uint8 rotateLeft(uint8 value, uint8 shift)
+template<typename T> inline T rotateLeft(T value, uint8_t shift);
+template<> inline uint8_t rotateLeft(uint8_t value, uint8_t shift)
 {
-	return uint8( value << shift | value >> ( 8 - shift ) );
+	return uint8_t( value << shift | value >> ( 8 - shift ) );
 }
-template<> inline uint16 rotateLeft(uint16 value, uint8 shift)
+template<> inline uint16_t rotateLeft(uint16_t value, uint8_t shift)
 {
-	return uint16( value << shift | value >> ( 16 - shift ) );
+	return uint16_t( value << shift | value >> ( 16 - shift ) );
 }
-template<> inline uint32 rotateLeft(uint32 value, uint8 shift)
+template<> inline uint32_t rotateLeft(uint32_t value, uint8_t shift)
 {
-	return uint32( value << shift | value >> ( 32 - shift ) );
+	return uint32_t( value << shift | value >> ( 32 - shift ) );
 }
-template<> inline uint64 rotateLeft(uint64 value, uint8 shift)
+template<> inline uint64_t rotateLeft(uint64_t value, uint8_t shift)
 {
-	return uint64( value << shift | value >> ( 64 - shift ) );
+	return uint64_t( value << shift | value >> ( 64 - shift ) );
 }
 

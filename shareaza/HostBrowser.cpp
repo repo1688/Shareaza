@@ -24,7 +24,7 @@
 //////////////////////////////////////////////////////////////////////
 // CHostBrowser construction
 
-CHostBrowser::CHostBrowser(PROTOCOLID nProtocol, IN_ADDR* pAddress, WORD nPort, BOOL bMustPush, const Hashes::Guid& oClientID, const CString& sNick)
+CHostBrowser::CHostBrowser(PROTOCOLID nProtocol, IN_ADDR* pAddress, uint16_t nPort, BOOL bMustPush, const Hashes::Guid& oClientID, const CString& sNick)
 	: m_pProfile	( NULL )
 	, m_bNewBrowse	( FALSE )
 	, m_nPort		( nPort )
@@ -310,7 +310,7 @@ BOOL CHostBrowser::OnRun()
 
 	CTransfer::OnRun();
 
-	DWORD nNow = GetTickCount();
+	uint32_t nNow = GetTickCount();
 
 	switch ( m_nState )
 	{
@@ -704,7 +704,7 @@ BOOL CHostBrowser::ReadContent()
 		{
 			CLockedBuffer pInput( GetInput() );
 
-			DWORD nVolume = min( m_nLength - m_nReceived, pInput->m_nLength );
+			uint32_t nVolume = min( m_nLength - m_nReceived, pInput->m_nLength );
 			m_nReceived += nVolume;
 
 			if ( m_bDeflate )
@@ -765,9 +765,9 @@ BOOL CHostBrowser::StreamPacketsG1()
 		GNUTELLAPACKET* pPacket = (GNUTELLAPACKET*)m_pBuffer->m_pBuffer;
 		if ( m_pBuffer->m_nLength < sizeof(*pPacket) ) break;
 
-		DWORD nLength = sizeof(*pPacket) + pPacket->m_nLength;
+		uint32_t nLength = sizeof(*pPacket) + pPacket->m_nLength;
 
-		if ( pPacket->m_nLength < 0 || nLength >= (DWORD)Settings.Gnutella.MaximumPacket * 8 )
+		if ( pPacket->m_nLength < 0 || nLength >= (uint32_t)Settings.Gnutella.MaximumPacket * 8 )
 		{
 			theApp.Message( MSG_ERROR, IDS_BROWSE_PACKET_ERROR, (LPCTSTR)m_sAddress );
 			Stop();
@@ -891,11 +891,11 @@ BOOL CHostBrowser::OnPacket(CG2Packet* pPacket)
 void CHostBrowser::OnProfilePacket(CG2Packet* pPacket)
 {
 	G2_PACKET nType;
-	DWORD nLength;
+	uint32_t nLength;
 
 	while ( pPacket->ReadPacket( nType, nLength ) )
 	{
-		DWORD nOffset = pPacket->m_nPosition + nLength;
+		uint32_t nOffset = pPacket->m_nPosition + nLength;
 
 		if ( nType == G2_PACKET_XML )
 		{
@@ -937,7 +937,7 @@ BOOL CHostBrowser::StreamHTML()
 		{
 			CString strURI = strLine.Mid( nPosHTTP ).SpanExcluding( _T("?&\"'<>") );
 			CString strName;
-			DWORD nSize = 0;
+			uint32_t nSize = 0;
 
 			int32_t nPosSize = strLine.Find( _T("<TD NOWRAP>") );
 
@@ -955,7 +955,7 @@ BOOL CHostBrowser::StreamHTML()
 					else if ( strSize.Find( _T(" KB") ) >= 0 )
 						nFloat *= 1024;
 
-					nSize = (DWORD)ceil( nFloat );
+					nSize = (uint32_t)ceil( nFloat );
 				}
 			}
 
@@ -1008,56 +1008,3 @@ BOOL CHostBrowser::StreamHTML()
 /////////////////////////////////////////////////////////////////////////////
 // CHostBrowser serialize
 
-void CHostBrowser::Serialize(CArchive& ar, int32_t nVersion /* BROWSER_SER_VERSION */)
-{
-	BOOL bProfilePresent = FALSE;
-
-	if ( ar.IsStoring() )
-	{
-		ar << m_bNewBrowse;
-		ar << m_pAddress.S_un.S_addr;
-		ar << m_nPort;
-		ar << m_bMustPush;
-		ar << m_bCanPush;
-		SerializeOut( ar, m_oPushID );
-		SerializeOut( ar, m_oClientID );
-		ar << m_nHits;
-		ar << m_sServer;
-		ar << m_nProtocol;
-		ar << (DWORD)m_nLength;
-		ar << m_nReceived;
-		ar << m_sNick;
-
-		bProfilePresent = ( m_pProfile != NULL );
-		ar << bProfilePresent;
-	}
-	else
-	{
-		Stop();
-
-		ar >> m_bNewBrowse;
-		ar >> m_pAddress.S_un.S_addr;
-		ar >> m_nPort;
-		ar >> m_bMustPush;
-		ar >> m_bCanPush;
-		SerializeIn( ar, m_oPushID, 31 );
-		SerializeIn( ar, m_oClientID, 31 );
-		ar >> m_nHits;
-		ar >> m_sServer;
-		ar >> m_nProtocol;
-		DWORD nLength = 0;
-		ar >> nLength;
-		m_nLength = nLength;
-		ar >> m_nReceived;
-		if ( nVersion >= 2 ) ar >> m_sNick;
-
-		m_pVendor = VendorCache.LookupByName( m_sServer );
-
-		ar >> bProfilePresent;
-	}
-	if ( bProfilePresent )
-	{
-		if ( m_pProfile == NULL ) m_pProfile = new CGProfile();
-		if ( m_pProfile ) m_pProfile->Serialize( ar, nVersion );
-	}
-}

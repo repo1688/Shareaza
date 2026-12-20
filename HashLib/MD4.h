@@ -12,25 +12,25 @@ public:
 	
 	struct HASHLIB_API Digest // 128 bit
 	{
-		uint32& operator[](size_t i) { return data[ i ]; }
-		const uint32& operator[](size_t i) const { return data[ i ]; }
-		uint32 data[ 4 ];
+		uint32_t& operator[](size_t i) { return data[ i ]; }
+		const uint32_t& operator[](size_t i) const { return data[ i ]; }
+		uint32_t data[ 4 ];
 	};
 
-	void GetHash(__in_bcount(16) uchar* pHash) const;
+	void GetHash(__in_bcount(16) uint8_t* pHash) const;
 
 	struct MD4State
 	{
 		static const size_t blockSize = 64;
-		uint64	m_nCount;
-		uint32	m_nState[ 4 ];
-		uchar	m_oBuffer[ blockSize ];
+		uint64_t	m_nCount;
+		uint32_t	m_nState[ 4 ];
+		uint8_t	m_oBuffer[ blockSize ];
 	};
 
 private:
 	MD4State m_State;
 
 #ifndef HASHLIB_USE_ASM
-	__forceinline void Transform(const uint32* data);
+	__forceinline void Transform(const uint32_t* data);
 #endif
 };

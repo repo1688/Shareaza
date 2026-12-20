@@ -84,7 +84,7 @@ BOOL CDownloadTransferDC::Initiate()
 	return FALSE;
 }
 
-void CDownloadTransferDC::Close(TRISTATE bKeepSource, DWORD nRetryAfter)
+void CDownloadTransferDC::Close(TRISTATE bKeepSource, uint32_t nRetryAfter)
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
@@ -98,7 +98,7 @@ void CDownloadTransferDC::Close(TRISTATE bKeepSource, DWORD nRetryAfter)
 	CDownloadTransfer::Close( bKeepSource, nRetryAfter );
 }
 
-DWORD CDownloadTransferDC::GetMeasuredSpeed()
+uint32_t CDownloadTransferDC::GetMeasuredSpeed()
 {
 	if ( m_pClient == NULL )
 		return 0;
@@ -165,7 +165,7 @@ BOOL CDownloadTransferDC::OnRun()
 	if ( ! CDownloadTransfer::OnRun() )
 		return FALSE;
 
-	DWORD tNow = GetTickCount();
+	uint32_t tNow = GetTickCount();
 
 	switch ( m_nState )
 	{

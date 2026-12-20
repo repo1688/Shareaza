@@ -15,6 +15,8 @@
 #include "QuerySearch.h"
 
 #include "XML.h"
+#include <tinyxml2.h>
+#include "ValueConv.h"
 #include "Schema.h"
 #include "SchemaCache.h"
 
@@ -44,7 +46,7 @@ CLibrary::~CLibrary()
 //////////////////////////////////////////////////////////////////////
 // CLibrary file and folder operations
 
-CLibraryFile* CLibrary::LookupFile(DWORD nIndex, BOOL bSharedOnly, BOOL bAvailableOnly) const
+CLibraryFile* CLibrary::LookupFile(uint32_t nIndex, BOOL bSharedOnly, BOOL bAvailableOnly) const
 {
 	return LibraryMaps.LookupFile( nIndex, bSharedOnly, bAvailableOnly );
 }
@@ -164,48 +166,6 @@ void CLibrary::StopThread()
 //////////////////////////////////////////////////////////////////////
 // CLibrary load from disk
 
-BOOL CLibrary::SafeReadTime(CFile& pFile, FILETIME* pFileTime) throw()
-{
-	__try
-	{
-		return pFile.Read( pFileTime, sizeof(FILETIME) ) == sizeof(FILETIME);
-	}
-	__except( EXCEPTION_EXECUTE_HANDLER )
-	{
-	}
-	return FALSE;
-}
-
-BOOL CLibrary::SafeSerialize(CArchive& ar) throw()
-{
-	CFile* fp = ar.GetFile();
-
-	__try
-	{
-		Serialize( ar );
-
-		ar.Close();
-		fp->Close();
-
-		return TRUE;
-	}
-	__except( EXCEPTION_EXECUTE_HANDLER )
-	{
-	}
-	__try
-	{
-		ar.Close();
-		fp->Close();
-
-		Clear();
-	}
-	__except( EXCEPTION_EXECUTE_HANDLER )
-	{
-	}
-
-	return FALSE;
-}
-
 BOOL CLibrary::Load()
 {
 	CRazaSingleLock pLock( &m_pSection, TRUE );
@@ -214,57 +174,83 @@ BOOL CLibrary::Load()
 	int64_t nStart = GetMicroCount();
 #endif
 
-	FILETIME pFileTime1 = { 0, 0 }, pFileTime2 = { 0, 0 };
-	CFile pFile1, pFile2;
-	BOOL bFile1, bFile2;
-	CString strFile;
+	BOOL bLoaded = FALSE;
+	CString strBase;
 
-	strFile = Settings.General.UserPath + _T("\\Data\\Library");
+	strBase = Settings.General.UserPath + _T("\\Data\\Library");
 
-	bFile1 = pFile1.Open( strFile + _T("1.dat"), CFile::modeRead );
-	bFile2 = pFile2.Open( strFile + _T("2.dat"), CFile::modeRead );
+	// Library is stored in two alternating files (Library1.dat / Library2.dat);
+	// Library.dat is the legacy single-file location. Both XML and legacy
+	// binary files are accepted, newest file first.
+	CString astrCandidates[2];
+	FILETIME aftCandidates[2] = { { 0, 0 }, { 0, 0 } };
+	int32_t nCandidateCount = 0;
 
-	if ( bFile1 || bFile2 )
+	for ( int32_t nSlot = 1 ; nSlot <= 2 ; nSlot++ )
 	{
-		if ( bFile1 )
+		CString strPath;
+		strPath.Format( _T("%s%i.dat"), (LPCTSTR)strBase, nSlot );
+
+		WIN32_FILE_ATTRIBUTE_DATA oInfo;
+		if ( GetFileAttributesEx( strPath, GetFileExInfoStandard, &oInfo ) )
 		{
-			bFile1 = SafeReadTime( pFile1, &pFileTime1 );
-		}
-		if ( bFile2 )
-		{
-			bFile2 = SafeReadTime( pFile2, &pFileTime2 );
+			astrCandidates[ nCandidateCount ] = strPath;
+			aftCandidates[ nCandidateCount ] = oInfo.ftLastWriteTime;
+			nCandidateCount++;
 		}
 	}
-	else
+
+	if ( nCandidateCount == 0 )
 	{
-		bFile1 = pFile1.Open( strFile + _T(".dat"), CFile::modeRead );
-		pFileTime1.dwHighDateTime++;
+		CString strPath = strBase + _T(".dat");
+
+		WIN32_FILE_ATTRIBUTE_DATA oInfo;
+		if ( GetFileAttributesEx( strPath, GetFileExInfoStandard, &oInfo ) )
+		{
+			astrCandidates[0] = strPath;
+			aftCandidates[0] = oInfo.ftLastWriteTime;
+			nCandidateCount = 1;
+		}
 	}
 
-	if ( bFile1 || bFile2 )
+	if ( nCandidateCount == 2 && CompareFileTime( &aftCandidates[0], &aftCandidates[1] ) < 0 )
 	{
-		CFile* pNewest	=  ( bFile1 && bFile2 ) ?
-			( ( CompareFileTime( &pFileTime1, &pFileTime2 ) >= 0 ) ? &pFile1 : &pFile2 ) :
-			( bFile1 ? &pFile1 : &pFile2 );
+		CString strSwap = astrCandidates[0];
+		astrCandidates[0] = astrCandidates[1];
+		astrCandidates[1] = strSwap;
 
-		CArchive ar1( pNewest, CArchive::load, 262144 );	// 256 KB buffer
-		if ( ! SafeSerialize( ar1 ) )
+		FILETIME ftSwap = aftCandidates[0];
+		aftCandidates[0] = aftCandidates[1];
+		aftCandidates[1] = ftSwap;
+	}
+
+	for ( int32_t nCandidate = 0 ; nCandidate < nCandidateCount && ! bLoaded ; nCandidate++ )
+	{
+		const CString& strPath = astrCandidates[ nCandidate ];
+
+		if ( PathFileExists( strPath ) )
 		{
-			if ( pNewest == &pFile1 && bFile2 )
-				pNewest = &pFile2;
-			else if ( pNewest == &pFile2 && bFile1 )
-				pNewest = &pFile1;
-			else
-				pNewest = NULL;
-
-			if ( pNewest != NULL )
+			tinyxml2::XMLDocument* pDoc = ( [&]() -> tinyxml2::XMLDocument* { tinyxml2::XMLDocument* pXmlDoc = new tinyxml2::XMLDocument(); if ( pXmlDoc->LoadFile( CStringA( CString( strPath ) ) ) != tinyxml2::XML_SUCCESS || pXmlDoc->RootElement() == NULL ) { delete pXmlDoc; return NULL; } return pXmlDoc; }() );
+			if ( pDoc != NULL )
 			{
-				CArchive ar2( pNewest, CArchive::load, 262144 );	// 256 KB buffer
-				SafeSerialize( ar2 );
+				try
+				{
+					bLoaded = FromXML( pDoc->RootElement() ) ? TRUE : FALSE;
+				}
+				catch ( CRazaException* pException )
+				{
+					pException->Delete();
+					bLoaded = FALSE;
+				}
+				delete pDoc;
+
+				if ( ! bLoaded )
+					Clear();
 			}
 		}
 	}
-	else
+
+	if ( nCandidateCount == 0 )
 	{
 		CreateDirectory( Settings.Downloads.CompletePath );
 		LibraryFolders.AddFolder( Settings.Downloads.CompletePath );
@@ -278,15 +264,7 @@ BOOL CLibrary::Load()
 	LibraryHashDB.Create();
 	LibraryBuilder.BoostPriority( Settings.Library.HighPriorityHash );
 
-#ifdef _DEBUG
-	int64_t nEnd = GetMicroCount();
-	theApp.Message( MSG_DEBUG, _T("Library load time : %I64i ms. Files: %d, Keywords: %d, Names: %d, Paths: %d\n"),
-		( nEnd - nStart ) / 1000,
-		LibraryMaps.GetFileCount(),
-		LibraryDictionary.GetWordCount(),
-		LibraryMaps.GetNameCount(),
-		LibraryMaps.GetPathCount() );
-#endif
+
 
 	Update();
 
@@ -305,15 +283,6 @@ BOOL CLibrary::Save()
 {
 	CRazaSingleLock pLock( &m_pSection, TRUE );
 
-	//CAutoPtr< CXMLElement > pXML( LibraryFolders.CreateXML( _T("/"), TRUE, xmlDC ) );
-	//CString strXML( pXML->ToString( TRUE, TRUE, TRUE, TRI_TRUE ) );
-	//CString strXMLFile;
-	//strXMLFile.Format( _T("%s\\Data\\files.xml"), (LPCTSTR)Settings.General.UserPath );
-	//CStdioFile pXMLFile;
-	//pXMLFile.Open( strXMLFile, CFile::modeWrite|CFile::modeCreate );
-	//pXMLFile.WriteString( strXML );
-	//pXMLFile.Close();
-
 	CString strFile;
 	strFile.Format( _T("%s\\Data\\Library%i.dat"),
 		(LPCTSTR)Settings.General.UserPath, m_nFileSwitch + 1 );
@@ -321,43 +290,23 @@ BOOL CLibrary::Save()
 	m_nFileSwitch = ( m_nFileSwitch == 0 ) ? 1 : 0;
 	m_nSaveTime = GetTickCount();
 
-	CFile pFile;
-	if ( ! pFile.Open( strFile, CFile::modeWrite|CFile::modeCreate ) )
-	{
-		theApp.Message( MSG_ERROR, _T("Library save error to: %s"), (LPCTSTR)strFile );
-		return FALSE;
-	}
-
 	try
 	{
-		FILETIME pFileTime = {};
-		pFile.Write( &pFileTime, sizeof( FILETIME ) );
-		pFile.Flush();
+		tinyxml2::XMLDocument oDoc;
+		oDoc.Clear();
+		oDoc.InsertEndChild( oDoc.NewDeclaration( "xml version=\"1.0\" encoding=\"utf-8\"" ) );
+		tinyxml2::XMLElement* pRoot = oDoc.NewElement( "library" );
+		oDoc.InsertEndChild( pRoot );
+		ToXML( pRoot );
 
-		CArchive ar( &pFile, CArchive::store, 262144 );	// 256 KB buffer
-		try
+		if ( ! ( [&]() -> bool { tinyxml2::XMLPrinter oPrinter( NULL, false, 0 ); oDoc.Print( &oPrinter ); size_t nXmlSize = oPrinter.CStrSize(); if ( nXmlSize > 0 && oPrinter.CStr()[ nXmlSize - 1 ] == 0 ) nXmlSize--; CFile pXmlFile; if ( ! pXmlFile.Open( strFile, CFile::modeWrite | CFile::modeCreate | CFile::osWriteThrough ) ) return false; try { if ( nXmlSize ) pXmlFile.Write( oPrinter.CStr(), (UINT)nXmlSize ); pXmlFile.Close(); } catch ( CRazaException* pException ) { pXmlFile.Abort(); pException->Delete(); return false; } return true; }() ) )
 		{
-			Serialize( ar );
-			ar.Close();
-		}
-		catch ( CRazaException* pException )
-		{
-			ar.Abort();
-			pFile.Abort();
-			pException->Delete();
 			theApp.Message( MSG_ERROR, _T("Library save error to: %s"), (LPCTSTR)strFile );
 			return FALSE;
 		}
-
-		pFile.Flush();
-		GetSystemTimeAsFileTime( &pFileTime );
-		pFile.Seek( 0, 0 );
-		pFile.Write( &pFileTime, sizeof( FILETIME ) );
-		pFile.Close();
 	}
 	catch ( CRazaException* pException )
 	{
-		pFile.Abort();
 		pException->Delete();
 		theApp.Message( MSG_ERROR, _T("Library save error to: %s"), (LPCTSTR)strFile );
 		return FALSE;
@@ -369,27 +318,38 @@ BOOL CLibrary::Save()
 }
 
 //////////////////////////////////////////////////////////////////////
-// CLibrary serialize
+// CLibrary XML serialization
 
-void CLibrary::Serialize(CArchive& ar)
+void CLibrary::ToXML(tinyxml2::XMLElement* pRoot)
 {
-	int32_t nVersion = LIBRARY_SER_VERSION;
+	{ std::string strVal = Conv::Utf8( _T("shareaza-library") ); if ( !strVal.empty() ) (pRoot)->SetAttribute( "format", strVal.c_str() ); };
+	(pRoot)->SetAttribute( "nextIndex", (uint32_t)LibraryMaps.m_nNextIndex );
 
-	if ( ar.IsStoring() )
-	{
-		ar << nVersion;
-	}
-	else
-	{
-		ar >> nVersion;
-		if ( nVersion < 1 || nVersion > LIBRARY_SER_VERSION ) RazaThrowUserException();
-	}
+	tinyxml2::XMLElement* pFolders = (pRoot)->InsertNewChildElement( "folders" );
+	LibraryFolders.ToXML( pFolders );
 
-	LibraryDictionary.Serialize( ar, nVersion );
-	LibraryMaps.Serialize1( ar, nVersion );
-	LibraryFolders.Serialize( ar, nVersion );
-	LibraryHistory.Serialize( ar, nVersion );
-	LibraryMaps.Serialize2( ar, nVersion );
+	tinyxml2::XMLElement* pHistory = (pRoot)->InsertNewChildElement( "history" );
+	LibraryHistory.ToXML( pHistory );
+
+	LibraryMaps.ToXML( pRoot );
+}
+
+bool CLibrary::FromXML(const tinyxml2::XMLElement* pRoot)
+{
+	if ( pRoot == NULL || _stricmp( pRoot->Name(), "library" ) != 0 )
+		return false;
+
+	LibraryMaps.m_nNextIndex = (uint32_t)(pRoot)->UnsignedAttribute( "nextIndex" );
+
+	if ( const tinyxml2::XMLElement* pFolders = pRoot->FirstChildElement( "folders" ) )
+		LibraryFolders.FromXML( pFolders );
+
+	if ( const tinyxml2::XMLElement* pHistory = pRoot->FirstChildElement( "history" ) )
+		LibraryHistory.FromXML( pHistory );
+
+	LibraryMaps.FromXML( pRoot );
+
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -431,7 +391,7 @@ BOOL CLibrary::ThreadScan()
 
 	// If folders not watched then scan them at periodic basis
 	// (default is one time per 5 seconds)
-	const DWORD nNow = GetTickCount();
+	const uint32_t nNow = GetTickCount();
 	BOOL bPeriodicScan = ! Settings.Library.WatchFolders &&
 		( nNow < m_nScanTime || nNow - m_nScanTime > Settings.Library.WatchFoldersTimeout * 1000 );
 
@@ -459,7 +419,7 @@ BOOL CLibrary::ThreadScan()
 	return bChanged;
 }
 
-BOOL CLibrary::IsBadFile(LPCTSTR pszFilenameOnly, LPCTSTR pszPathOnly, DWORD dwFileAttributes)
+BOOL CLibrary::IsBadFile(LPCTSTR pszFilenameOnly, LPCTSTR pszPathOnly, uint32_t dwFileAttributes)
 {
 	// Ignore error files (probably access denied)
 	if ( dwFileAttributes == INVALID_FILE_ATTRIBUTES ) return TRUE;

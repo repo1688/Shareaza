@@ -38,7 +38,7 @@ void CNeighboursWithED2K::OnRun()
 
 void CNeighboursWithED2K::RunGlobalStatsRequests()
 {
-	DWORD tSecs	= static_cast< DWORD >( time( NULL ) );
+	uint32_t tSecs	= static_cast< uint32_t >( time( NULL ) );
 
 	CQuickLock oLock( HostCache.eDonkey.m_pSection );
 
@@ -148,7 +148,7 @@ void CNeighboursWithED2K::SendDonkeyDownload(const CDownloadWithTiger* pDownload
 // Takes a client ID (do), the IP address of an eDonkey2000 computer we're connected to, nServerPort unused (do)
 // Finds the computer we're connected to with that IP address, and sends it a call back request with the client ID
 // Returns true if we sent the packet, false if we couldn't find the computer
-BOOL CNeighboursWithED2K::PushDonkey(DWORD nClientID, const IN_ADDR& pServerAddress, WORD) // Was named nServerPort (do)
+BOOL CNeighboursWithED2K::PushDonkey(uint32_t nClientID, const IN_ADDR& pServerAddress, uint16_t) // Was named nServerPort (do)
 {
 	CRazaSingleLock oNetworkLock( &Network.m_pSection );
 	if ( !oNetworkLock.Lock( 250 ) )
@@ -192,7 +192,7 @@ BOOL CNeighboursWithED2K::PushDonkey(DWORD nClientID, const IN_ADDR& pServerAddr
 // Takes the MD4 hash, IP address, and port number from a query hit (do), nServerPort unused (do)
 // Updates the hash in the hash and time arrays, and sends an eDonkey2000 get sources packet to the given IP address
 // Returns true if we sent a packet, false if we didn't because of the arrays (do)
-BOOL CNeighboursWithED2K::FindDonkeySources(const Hashes::Ed2kHash& oED2K, IN_ADDR* pServerAddress, WORD nServerPort)
+BOOL CNeighboursWithED2K::FindDonkeySources(const Hashes::Ed2kHash& oED2K, IN_ADDR* pServerAddress, uint16_t nServerPort)
 {
 	// If we don't have a socket listening for incoming connections, leave now
 	if ( ! Network.IsListening() ) return FALSE;
@@ -201,7 +201,7 @@ BOOL CNeighboursWithED2K::FindDonkeySources(const Hashes::Ed2kHash& oED2K, IN_AD
 	int32_t nHash = (int32_t)pServerAddress->S_un.S_un_b.s_b4 & 255;
 
 	// Number of milliseconds since the user turned the computer on
-	DWORD tNow = GetTickCount();
+	uint32_t tNow = GetTickCount();
 
 	// Make sure nHash is between 0 and 255
 	if ( nHash < 0 ) nHash = 0;

@@ -8,7 +8,8 @@ class CQueryHit;
 class CQuerySearch;
 class CLibraryFolder;
 
-#define LIBRARY_SER_VERSION	31
+namespace tinyxml2 { class XMLElement; }
+
 // History:
 // 31 - Removed collection support (album folder collection hash, library file collection index)
 // 30 - Removed CLibraryFile m_bCachedPreview
@@ -33,26 +34,26 @@ public:
 protected:
 	volatile LONG	m_nUpdateCookie;		// Library cookie (ms)
 	volatile LONG	m_nScanCookie;			// Used by CLibraryFolder::ThreadScan()
-	volatile DWORD	m_nScanCount;			// Library scan counter
-	volatile DWORD	m_nScanTime;			// Last library scan time (ms)
+	volatile uint32_t	m_nScanCount;			// Library scan counter
+	volatile uint32_t	m_nScanTime;			// Last library scan time (ms)
 	volatile LONG	m_nForcedUpdate;		// Forced update request
 	volatile LONG	m_nSaveCookie;			// Library last save cookie (ms)
-	volatile DWORD	m_nSaveTime;			// Library last save time (ms)
+	volatile uint32_t	m_nSaveTime;			// Library last save time (ms)
 	int32_t				m_nFileSwitch;			// Library next save slot number
 
 // Sync Operations
 public:
-	inline DWORD GetCookie() const
+	inline uint32_t GetCookie() const
 	{
 		return m_nUpdateCookie;
 	}
 
-	inline DWORD GetScanCookie()
+	inline uint32_t GetScanCookie()
 	{
-		return (DWORD)InterlockedIncrement( &m_nScanCookie );
+		return (uint32_t)InterlockedIncrement( &m_nScanCookie );
 	}
 
-	inline DWORD GetScanCount() const
+	inline uint32_t GetScanCount() const
 	{
 		return m_nScanCount;
 	}
@@ -70,7 +71,7 @@ public:
 
 // File and Folder Operations
 public:
-	CLibraryFile*	LookupFile(DWORD nIndex, BOOL bSharedOnly = FALSE, BOOL bAvailableOnly = FALSE) const;
+	CLibraryFile*	LookupFile(uint32_t nIndex, BOOL bSharedOnly = FALSE, BOOL bAvailableOnly = FALSE) const;
 	void			AddFile(CLibraryFile* pFile);
 	void			RemoveFile(CLibraryFile* pFile);
 
@@ -83,14 +84,13 @@ public:
 	BOOL			Load();
 	BOOL			Save();
 	void			StopThread();
-	static BOOL		IsBadFile(LPCTSTR szFilenameOnly, LPCTSTR szPathOnly = NULL, DWORD dwFileAttributes = 0);
+	static BOOL		IsBadFile(LPCTSTR szFilenameOnly, LPCTSTR szPathOnly = NULL, uint32_t dwFileAttributes = 0);
 
 protected:
 	void			OnRun();
-	void			Serialize(CArchive& ar);
+	void			ToXML(tinyxml2::XMLElement* pRoot);
+	bool			FromXML(const tinyxml2::XMLElement* pRoot);
 	BOOL			ThreadScan();
-	BOOL			SafeReadTime(CFile& pFile, FILETIME* pFileTime) throw();
-	BOOL			SafeSerialize(CArchive& ar) throw();
 };
 
 extern CLibrary Library;

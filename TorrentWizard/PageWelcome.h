@@ -12,7 +12,7 @@ public:
 
 	enum { IDD = IDD_WELCOME_PAGE };
 
-	int		m_nType;
+	int32_t		m_nType;
 
 	virtual void OnReset();
 	virtual BOOL OnSetActive();

@@ -10,8 +10,8 @@ class CHubHorizonHub
 {
 public:
 	IN_ADDR			m_pAddress;
-	WORD			m_nPort;
-	DWORD			m_nReference;
+	uint16_t			m_nPort;
+	uint32_t			m_nReference;
 	CHubHorizonHub*	m_pNext;
 };
 
@@ -26,12 +26,12 @@ public:
 // Attributes
 protected:
 	CHubHorizonHub**	m_pList;
-	DWORD				m_nCount;
-	DWORD				m_nBuffer;
+	uint32_t				m_nCount;
+	uint32_t				m_nBuffer;
 
 // Operations
 public:
-	void		Add(IN_ADDR* pAddress, WORD nPort);
+	void		Add(IN_ADDR* pAddress, uint16_t nPort);
 	void		Clear();
 
 };
@@ -47,16 +47,16 @@ public:
 // Attributes
 protected:
 	CHubHorizonHub*		m_pBuffer;
-	DWORD				m_nBuffer;
+	uint32_t				m_nBuffer;
 	CHubHorizonHub*		m_pFree;
 	CHubHorizonHub*		m_pActive;
-	DWORD				m_nActive;
+	uint32_t				m_nActive;
 
 // Operations
 public:
 	void				Setup();
 	void				Clear();
-	CHubHorizonHub*		Add(IN_ADDR* pAddress, WORD nPort);
+	CHubHorizonHub*		Add(IN_ADDR* pAddress, uint16_t nPort);
 	void				Remove(CHubHorizonHub* pHub);
 	CHubHorizonHub*		Find(IN_ADDR* pAddress);
 	int32_t					AddHorizonHubs(CG2Packet* pPacket);

@@ -137,7 +137,7 @@ namespace Hashes
 		//! string is not wellformed or the hash ist blacklisted, the hash will
 		//! be cleared.
 		template<Encoding encoding>
-		bool fromString(const wchar* input)
+		bool fromString(const wchar_t* input)
 		{
 			if ( !HashFromString< encoding, byteCount >()( &( *this )[ 0 ], input ) )
 				return false;
@@ -147,7 +147,7 @@ namespace Hashes
 		}
 		//! \brief Generates hash from hash string using the default encoding
 		//!        for this hash type.
-		bool fromString(const wchar* input)
+		bool fromString(const wchar_t* input)
 		{
 			return fromString< encoding >( input );
 		}
@@ -159,7 +159,7 @@ namespace Hashes
 		//!       Currently the compilation fails but the error message does not
 		//!       show the point of instantiation.
 		template<Encoding encoding>
-		bool fromUrn(const wchar* input)
+		bool fromUrn(const wchar_t* input)
 		{
 			size_t inputLen = _tcslen( input );
 			for ( size_t i = 0; i < numUrns; ++i )
@@ -175,7 +175,7 @@ namespace Hashes
 		}
 		//! \brief Generates hash from urn using the default encoding
 		//!        for this hash type.
-		bool fromUrn(const wchar* input)
+		bool fromUrn(const wchar_t* input)
 		{
 			return fromUrn< encoding >( input );
 		}

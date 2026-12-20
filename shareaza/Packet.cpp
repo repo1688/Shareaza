@@ -61,7 +61,7 @@ void CPacket::Reset()
 
 // Takes a distance in bytes into the packet, and seekStart if that's forwards from the front, seekEnd if that's backwards from the end
 // Moves the position this packet object remembers to that distance from the start or end
-void CPacket::Seek(DWORD nPosition, int32_t nRelative)
+void CPacket::Seek(uint32_t nPosition, int32_t nRelative)
 {
 	// Set the position forwards from the start
 	if ( nRelative == seekStart )
@@ -83,14 +83,14 @@ void CPacket::Seek(DWORD nPosition, int32_t nRelative)
 
 // Takes a number of bytes
 // Shortens the packet to that length
-void CPacket::Shorten(DWORD nLength)
+void CPacket::Shorten(uint32_t nLength)
 {
 	// If the given length is within the data of the packet, shorten the packet and our position in it
 	m_nLength	= min( m_nLength, nLength );     // Record that there are only nLength bytes of packet data written in the buffer
 	m_nPosition	= min( m_nPosition, m_nLength ); // Make sure this doesn't move our position beyond the bytes of the packet
 }
 
-void CPacket::Remove(DWORD nLength)
+void CPacket::Remove(uint32_t nLength)
 {
 	if ( nLength >= m_nLength )
 	{
@@ -108,7 +108,7 @@ void CPacket::Remove(DWORD nLength)
 	}
 }
 
-BOOL CPacket::Compare(const void* szString, DWORD nLength, DWORD nOffset) const
+BOOL CPacket::Compare(const void* szString, uint32_t nLength, uint32_t nOffset) const
 {
 	if ( nOffset + nLength > m_nLength )
 		return FALSE;
@@ -116,19 +116,19 @@ BOOL CPacket::Compare(const void* szString, DWORD nLength, DWORD nOffset) const
 	return ( memcmp( m_pBuffer + nOffset, szString, nLength ) == 0 );
 }
 
-int32_t CPacket::Find(BYTE c, DWORD nOffset) const
+int32_t CPacket::Find(uint8_t c, uint32_t nOffset) const
 {
 	if ( nOffset >= m_nLength )
 		return -1;
 
-	BYTE* p = (BYTE*)memchr( m_pBuffer + nOffset, c, m_nLength - nOffset );
+	uint8_t* p = (uint8_t*)memchr( m_pBuffer + nOffset, c, m_nLength - nOffset );
 	if ( ! p )
 		return -1;
 
 	return (int32_t)( p - m_pBuffer );
 }
 
-BYTE CPacket::GetAt(DWORD nOffset) const
+uint8_t CPacket::GetAt(uint32_t nOffset) const
 {
 	if ( nOffset >= m_nLength )
 		return 0;
@@ -142,7 +142,7 @@ BYTE CPacket::GetAt(DWORD nOffset) const
 // Takes the number of bytes to look at from our position in the packet as ASCII text
 // Reads those up to the next null terminator as text
 // Returns a string
-CString CPacket::ReadString(UINT cp, DWORD nMaximum)
+CString CPacket::ReadString(UINT cp, uint32_t nMaximum)
 {
 	// We'll convert the ANSI text in the packet into wide characters, and return them in this string
 	CString strString;
@@ -156,7 +156,7 @@ CString CPacket::ReadString(UINT cp, DWORD nMaximum)
 	LPCSTR pszScan  = pszInput;                        // Start out pszScan at the same spot, it will find the next null terminator
 
 	// Loop for each byte in the packet at and beyond our position in it, searching for a null terminator
-    DWORD nLength = 0; // When this loop is done, nLength will be the number of ANSI bytes we moved over before finding the null terminator
+    uint32_t nLength = 0; // When this loop is done, nLength will be the number of ANSI bytes we moved over before finding the null terminator
 	for ( ; nLength < nMaximum ; nLength++ )
 	{
 		// Move the position pointer in this CPacket object to the next byte
@@ -192,7 +192,7 @@ CString CPacket::ReadString(UINT cp, DWORD nMaximum)
 // Takes the number of bytes to look at from our position in the packet as ANSI text
 // Reads those up to the next null terminator as text
 // Returns a string
-CString CPacket::ReadStringASCII(DWORD nMaximum)
+CString CPacket::ReadStringASCII(uint32_t nMaximum)
 {
 	return ReadString(CP_ACP, nMaximum);
 }
@@ -237,7 +237,7 @@ int32_t CPacket::GetStringLen(LPCTSTR pszString) const
 // Takes the number of bytes to look at from our position in the packet as ASCII text
 // Converts those up to the next null terminator into wide characters using the UTF8 code page
 // Returns the string of converted Unicode wide characters
-CString CPacket::ReadStringUTF8(DWORD nMaximum)
+CString CPacket::ReadStringUTF8(uint32_t nMaximum)
 {
 	return ReadString(CP_UTF8, nMaximum);
 }
@@ -282,7 +282,7 @@ int32_t CPacket::GetStringLenUTF8(LPCTSTR pszString) const
 // Takes the number of bytes to write, nLength, and where we want to write them, nOffset
 // Increases the size of the buffer and makes a gap to hold that many bytes there
 // Returns a pointer to the gap where the caller can insert the new data
-BYTE* CPacket::WriteGetPointer(DWORD nLength, DWORD nOffset)
+uint8_t* CPacket::WriteGetPointer(uint32_t nLength, uint32_t nOffset)
 {
 	// If the caller didn't specify an nOffset, the method's default is -1, make nOffset the end of the packet
 	if ( nOffset == 0xFFFFFFFF ) nOffset = m_nLength;
@@ -292,7 +292,7 @@ BYTE* CPacket::WriteGetPointer(DWORD nLength, DWORD nOffset)
 	{
 		// Increase the size of the buffer by the needed length, or 128 bytes, whichever is bigger
 		m_nBuffer += max( nLength, PACKET_GROW );		// Packet grow is 128 bytes
-		LPBYTE pNew = new BYTE[ m_nBuffer ];			// Allocate a new buffer of that size
+		LPBYTE pNew = new uint8_t[ m_nBuffer ];			// Allocate a new buffer of that size
 		if ( pNew == NULL )
 			return NULL;
 		if ( m_pBuffer )
@@ -338,14 +338,14 @@ CString CPacket::ToHex() const
 	// Setup the alphabet to use when endoing each byte in two hexadecimal characters, 0-9 and A-F
 	const LPCTSTR pszHex = _T("0123456789ABCDEF");
 
-	const DWORD nLength = min( m_nLength, 84ul );
+	const uint32_t nLength = min( m_nLength, 84ul );
 
 	// Make a string and open it to write the characters in it directly, for speed
 	CString strDump;
 	LPTSTR pszDump = strDump.GetBuffer( nLength * 3 + 4 ); // Each byte will become 3 characters
 
 	// Loop i down each byte in the packet
-	for ( DWORD i = 0 ; i < nLength ; i++ )
+	for ( uint32_t i = 0 ; i < nLength ; i++ )
 	{
 		// Copy the byte at i into an integer called nChar
 		int32_t nChar = m_pBuffer[i];
@@ -375,14 +375,14 @@ CString CPacket::ToHex() const
 // Returns a string like "abc..fgh.i"
 CString CPacket::ToASCII() const
 {
-	const DWORD nLength = min( m_nLength, 252ul );
+	const uint32_t nLength = min( m_nLength, 252ul );
 
 	// Make a string and get direct access to its memory buffer
 	CString strDump;
 	LPTSTR pszDump = strDump.GetBuffer( nLength + 4 ); // We'll write a character for each byte, and 1 more for the null terminator
 
 	// Loop i down each byte in the packet
-	for ( DWORD i = 0 ; i < nLength ; i++ )
+	for ( uint32_t i = 0 ; i < nLength ; i++ )
 	{
 		// Copy the byte at i into an integer called nChar
 		int32_t nChar = m_pBuffer[i];
@@ -513,7 +513,7 @@ void CPacketPool::NewPool()
 	m_pPools.push_back( pPool );
 
 	// Link the packets in the new pool so m_pFree points at the last one, they each point to the one before, and the first points to what m_pFree used to
-	BYTE* pBytes = (BYTE*)pPool; // Start the pBytes pointer at the start of our new packet pool
+	uint8_t* pBytes = (uint8_t*)pPool; // Start the pBytes pointer at the start of our new packet pool
 	while ( nSize-- > 0 )        // Loop 256 times, once for each packet in the new pool
 	{
 		// Link this packet to the one before it

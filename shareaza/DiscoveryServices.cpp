@@ -15,6 +15,8 @@
 #include "Packet.h"
 #include "Security.h"
 #include "VendorCache.h"
+#include <tinyxml2.h>
+#include "ValueConv.h"
 
 CDiscoveryServices DiscoveryServices;
 
@@ -63,11 +65,11 @@ BOOL CDiscoveryServices::Check(const CDiscoveryService* pService, CDiscoveryServ
 		( ( nType == CDiscoveryService::dsNull ) || ( pService->m_nType == nType ) );
 }
 
-DWORD CDiscoveryServices::GetCount(CDiscoveryService::Type nType, PROTOCOLID nProtocol) const
+uint32_t CDiscoveryServices::GetCount(CDiscoveryService::Type nType, PROTOCOLID nProtocol) const
 {
 	ASSUME_LOCK( Network.m_pSection );
 
-	DWORD nCount = 0;
+	uint32_t nCount = 0;
 	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
 	{
 		const CDiscoveryService* ptr = m_pList.GetNext( pos );
@@ -334,7 +336,7 @@ BOOL CDiscoveryServices::CheckMinimumServices()
 //	return m_tMetQueried;
 //}
 
-DWORD CDiscoveryServices::LastExecute() const
+uint32_t CDiscoveryServices::LastExecute() const
 {
 	return m_tExecute;
 }
@@ -364,7 +366,7 @@ CDiscoveryService* CDiscoveryServices::GetByAddress(LPCTSTR pszAddress) const
 	return NULL;
 }
 
-CDiscoveryService* CDiscoveryServices::GetByAddress(const IN_ADDR* pAddress, WORD nPort, CDiscoveryService::SubType nSubType)
+CDiscoveryService* CDiscoveryServices::GetByAddress(const IN_ADDR* pAddress, uint16_t nPort, CDiscoveryService::SubType nSubType)
 {
 	ASSUME_LOCK( Network.m_pSection );
 
@@ -410,38 +412,24 @@ BOOL CDiscoveryServices::Load()
 {
 	CString strFile = Settings.General.UserPath + _T("\\Data\\Discovery.dat");
 
-	CFile pFile;
-	if ( pFile.Open( strFile, CFile::modeRead | CFile::shareDenyWrite | CFile::osSequentialScan ) )
+	if ( PathFileExists( strFile ) )
 	{
-		try
+		tinyxml2::XMLDocument* pDoc = ( [&]() -> tinyxml2::XMLDocument* { tinyxml2::XMLDocument* pXmlDoc = new tinyxml2::XMLDocument(); if ( pXmlDoc->LoadFile( CStringA( CString( strFile ) ) ) != tinyxml2::XML_SUCCESS || pXmlDoc->RootElement() == NULL ) { delete pXmlDoc; return NULL; } return pXmlDoc; }() );
+		if ( pDoc != NULL )
 		{
-			CArchive ar( &pFile, CArchive::load, 16384 );	// 16 KB buffer
 			try
 			{
 				CQuickLock pLock( Network.m_pSection );
-
-				Serialize( ar );
-
-				ar.Close();
+				FromXML( pDoc->RootElement() );
 			}
 			catch ( CRazaException* pException )
 			{
-				ar.Abort();
-				pFile.Abort();
 				pException->Delete();
 				theApp.Message( MSG_ERROR, _T("Failed to load discovery service list: %s"), (LPCTSTR)strFile );
 			}
-			pFile.Close();
-		}
-		catch ( CRazaException* pException )
-		{
-			pFile.Abort();
-			pException->Delete();
-			theApp.Message( MSG_ERROR, _T("Failed to load discovery service list: %s"), (LPCTSTR)strFile );
+			delete pDoc;
 		}
 	}
-	else
-		theApp.Message( MSG_ERROR, _T("Failed to load discovery service list: %s"), (LPCTSTR)strFile );
 
 	// Check we have the minimum number of services (in case of file corruption, etc)
 	if ( ! EnoughServices() )
@@ -458,40 +446,27 @@ BOOL CDiscoveryServices::Save()
 	CString strTemp = Settings.General.UserPath + _T("\\Data\\Discovery.tmp");
 	CString strFile = Settings.General.UserPath + _T("\\Data\\Discovery.dat");
 
-	CFile pFile;
-	if ( ! pFile.Open( strTemp, CFile::modeWrite | CFile::modeCreate | CFile::shareExclusive | CFile::osSequentialScan ) )
+	tinyxml2::XMLDocument oDoc;
+	oDoc.Clear();
+	oDoc.InsertEndChild( oDoc.NewDeclaration( "xml version=\"1.0\" encoding=\"utf-8\"" ) );
+	tinyxml2::XMLElement* pRoot = oDoc.NewElement( "discovery" );
+	oDoc.InsertEndChild( pRoot );
+
+	try
 	{
+		CQuickLock pLock( Network.m_pSection );
+		ToXML( pRoot );
+	}
+	catch ( CRazaException* pException )
+	{
+		pException->Delete();
 		DeleteFile( strTemp );
 		theApp.Message( MSG_ERROR, _T("Failed to save discovery service list: %s"), (LPCTSTR)strTemp );
 		return FALSE;
 	}
 
-	try
+	if ( ! ( [&]() -> bool { tinyxml2::XMLPrinter oPrinter( NULL, false, 0 ); oDoc.Print( &oPrinter ); size_t nXmlSize = oPrinter.CStrSize(); if ( nXmlSize > 0 && oPrinter.CStr()[ nXmlSize - 1 ] == 0 ) nXmlSize--; CFile pXmlFile; if ( ! pXmlFile.Open( strTemp, CFile::modeWrite | CFile::modeCreate | CFile::osWriteThrough ) ) return false; try { if ( nXmlSize ) pXmlFile.Write( oPrinter.CStr(), (UINT)nXmlSize ); pXmlFile.Close(); } catch ( CRazaException* pException ) { pXmlFile.Abort(); pException->Delete(); return false; } return true; }() ) )
 	{
-		CArchive ar( &pFile, CArchive::store, 16384 );	// 16 KB buffer
-		try
-		{
-			CQuickLock pLock( Network.m_pSection );
-
-			Serialize( ar );
-
-			ar.Close();
-		}
-		catch ( CRazaException* pException )
-		{
-			ar.Abort();
-			pFile.Abort();
-			pException->Delete();
-			DeleteFile( strTemp );
-			theApp.Message( MSG_ERROR, _T("Failed to save discovery service list: %s"), (LPCTSTR)strTemp );
-			return FALSE;
-		}
-		pFile.Close();
-	}
-	catch ( CRazaException* pException )
-	{
-		pFile.Abort();
-		pException->Delete();
 		DeleteFile( strTemp );
 		theApp.Message( MSG_ERROR, _T("Failed to save discovery service list: %s"), (LPCTSTR)strTemp );
 		return FALSE;
@@ -505,51 +480,6 @@ BOOL CDiscoveryServices::Save()
 	}
 
 	return TRUE;
-}
-
-//////////////////////////////////////////////////////////////////////
-// CDiscoveryServices serialize
-
-void CDiscoveryServices::Serialize(CArchive& ar)
-{
-	ASSUME_LOCK( Network.m_pSection );
-
-	// History:
-	// 7 - Added m_nTotalHosts, m_nURLs, m_nTotalURLs and m_sPong (Coolg)
-	int32_t nVersion = 7;
-
-	if ( ar.IsStoring() )
-	{
-		ar << nVersion;
-
-		ar.WriteCount( (DWORD)m_pList.size() );
-
-		for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
-		{
-			m_pList.GetNext( pos )->Serialize( ar, nVersion );
-		}
-	}
-	else
-	{
-		Clear();
-
-		ar >> nVersion;
-		if ( nVersion < 6 ) return;
-
-		for ( DWORD_PTR nCount = ar.ReadCount() ; nCount > 0 ; nCount-- )
-		{
-			auto_ptr< CDiscoveryService > pService( new CDiscoveryService() );
-			try
-			{
-				pService->Serialize( ar, nVersion );
-				m_pList.push_back( pService.release() );
-			}
-			catch ( CRazaException* pException )
-			{
-				pException->Delete();
-			}
-		}
-	}
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -603,7 +533,77 @@ BOOL CDiscoveryServices::EnoughServices() const
 void CDiscoveryServices::AddDefaults()
 {
 	CString strFile = Settings.General.Path + _T("\\Data\\DefaultServices.dat");
+	int32_t nCount = 0;
 
+	auto AddServiceByType = [&]( TCHAR chType, const CString& strService ) -> void
+	{
+		switch ( chType )
+		{
+		case '1':
+			if ( Add( strService, CDiscoveryService::dsWebCache, PROTOCOL_G1 ) )	// G1 service
+				nCount ++;
+			break;
+		case '2':
+			if ( Add( strService, CDiscoveryService::dsWebCache, PROTOCOL_G2 ) )	// G2 service
+				nCount ++;
+			break;
+		case 'M':
+			if ( Add( strService, CDiscoveryService::dsWebCache ) )					// Multi-network service
+				nCount ++;
+			break;
+		case 'D':
+			if ( Add( strService, CDiscoveryService::dsServerMet, PROTOCOL_ED2K ) )	// eDonkey service
+				nCount ++;
+			break;
+		case 'C':
+			if ( Add( strService, CDiscoveryService::dsDCHubList, PROTOCOL_DC ) )	// DC++ service
+				nCount ++;
+			break;
+		case 'U':
+			if ( Add( strService, CDiscoveryService::dsGnutella ) )					// Bootstrap and UDP Discovery Service
+				nCount ++;
+			break;
+		case 'X':
+			if ( Add( strService, CDiscoveryService::dsBlocked ) )					// Blocked service
+				nCount ++;
+			break;
+		case '#':																	// Comment line
+			break;
+		default:
+			theApp.Message( MSG_ERROR, _T("Error line in discovery service list: %s"), (LPCTSTR)strService );
+		}
+	};
+
+	// New format: semantic XML document
+	if ( PathFileExists( strFile ) )
+	{
+		tinyxml2::XMLDocument oDoc;
+		if ( oDoc.LoadFile( CStringA( strFile ) ) == tinyxml2::XML_SUCCESS )
+		{
+			const tinyxml2::XMLElement* pRoot = oDoc.RootElement();
+			if ( pRoot != NULL && _stricmp( pRoot->Name(), "discoveryServices" ) == 0 )
+			{
+				theApp.Message( MSG_NOTICE, _T("Loading default discovery service list: %s"), (LPCTSTR)strFile );
+
+				for ( const tinyxml2::XMLElement* pElem = pRoot->FirstChildElement( "service" ) ; pElem ; pElem = pElem->NextSiblingElement( "service" ) )
+				{
+					const char* pszType = pElem->Attribute( "type" );
+					const char* pszUrl = pElem->Attribute( "url" );
+					if ( pszUrl == NULL )
+						pszUrl = pElem->GetText();
+					if ( pszType == NULL || !*pszType || pszUrl == NULL || !*pszUrl )
+						continue;
+
+					AddServiceByType( (TCHAR)pszType[ 0 ], Conv::Wide( pszUrl ) );
+				}
+
+				theApp.Message( MSG_DEBUG, _T( "[DiscoveryServices] Loaded %d services." ), nCount );
+				return;
+			}
+		}
+	}
+
+	// Legacy text format
 	CFile pFile;
 	if ( pFile.Open( strFile, CFile::modeRead ) )			// Load default list from file if possible
 	{
@@ -611,11 +611,9 @@ void CDiscoveryServices::AddDefaults()
 
 		try
 		{
-			int32_t nCount = 0;
-
 			CBuffer pBuffer;
-			pBuffer.EnsureBuffer( (DWORD)pFile.GetLength() );
-			pBuffer.m_nLength = (DWORD)pFile.GetLength();
+			pBuffer.EnsureBuffer( (uint32_t)pFile.GetLength() );
+			pBuffer.m_nLength = (uint32_t)pFile.GetLength();
 			pFile.Read( pBuffer.m_pBuffer, pBuffer.m_nLength );
 
 			CString strLine;
@@ -627,42 +625,7 @@ void CDiscoveryServices::AddDefaults()
 					continue;
 
 				const CString strService = strLine.Right( strLine.GetLength() - 2 );
-
-				switch( strLine.GetAt( 0 ) )
-				{
-				case '1':
-					if ( Add( strService, CDiscoveryService::dsWebCache, PROTOCOL_G1 ) )	// G1 service
-						nCount ++;
-					break;
-				case '2':
-					if ( Add( strService, CDiscoveryService::dsWebCache, PROTOCOL_G2 ) )	// G2 service
-						nCount ++;
-					break;
-				case 'M':
-					if ( Add( strService, CDiscoveryService::dsWebCache ) )					// Multi-network service
-						nCount ++;
-					break;
-				case 'D':
-					if ( Add( strService, CDiscoveryService::dsServerMet, PROTOCOL_ED2K ) )	// eDonkey service
-						nCount ++;
-					break;
-				case 'C':
-					if ( Add( strService, CDiscoveryService::dsDCHubList, PROTOCOL_DC ) )	// DC++ service
-						nCount ++;
-					break;
-				case 'U':
-					if ( Add( strService, CDiscoveryService::dsGnutella ) )					// Bootstrap and UDP Discovery Service
-						nCount ++;
-					break;
-				case 'X':
-					if ( Add( strService, CDiscoveryService::dsBlocked ) )					// Blocked service
-						nCount ++;
-					break;
-				case '#':																	// Comment line
-					break;
-				default:
-					theApp.Message( MSG_ERROR, _T("Error line in discovery service list: %s"), (LPCTSTR)strLine );
-				}
+				AddServiceByType( strLine.GetAt( 0 ), strService );
 			}
 
 			theApp.Message( MSG_DEBUG, _T( "[DiscoveryServices] Loaded %d services." ), nCount );
@@ -832,7 +795,7 @@ void CDiscoveryServices::MergeURLs()
 BOOL CDiscoveryServices::Update()
 {
 	// Don't update too frequently
-	const DWORD tNow = static_cast< DWORD >( time( NULL ) );
+	const uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 	if ( tNow < Settings.Discovery.DefaultUpdate + m_tUpdated )
 		return FALSE;
 
@@ -911,7 +874,7 @@ BOOL CDiscoveryServices::Execute(PROTOCOLID nProtocol, USHORT nForceDiscovery)
 	if ( m_pRequest.IsPending() )
 		return FALSE;
 
-	const DWORD tNow = static_cast< DWORD >( time( NULL ) );
+	const uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 	if ( m_tExecute != 0 && tNow - m_tExecute < 10 && nForceDiscovery < 2 ) return FALSE;
 	if ( m_tQueried != 0 && tNow - m_tQueried < 60 && nForceDiscovery == 0 ) return FALSE;
 	if ( nForceDiscovery > 0 && nProtocol == PROTOCOL_NULL ) return FALSE;
@@ -999,7 +962,7 @@ int32_t CDiscoveryServices::ExecuteBootstraps(int32_t nCount, BOOL bUDP, PROTOCO
 	std::vector< CDiscoveryService* > pRandom;
 	int32_t nSuccess;
 	BOOL bGnutella1, bGnutella2;
-	const DWORD tNow = static_cast< DWORD >( time( NULL ) );
+	const uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
 	switch(nProtocol)
 	{
@@ -1088,7 +1051,7 @@ CDiscoveryService* CDiscoveryServices::GetRandomService(PROTOCOLID nProtocol)
 	ASSUME_LOCK( Network.m_pSection );
 
 	std::vector< CDiscoveryService* > pServices;
-	const DWORD tNow = static_cast< DWORD >( time( NULL ) );
+	const uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
 	// Loops through all services
 	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
@@ -1154,7 +1117,7 @@ CDiscoveryService* CDiscoveryServices::GetRandomWebCache(PROTOCOLID nProtocol, B
 
 	// Select a random webcache (G1/G2 only)
 	std::vector< CDiscoveryService* > pWebCaches;
-	const DWORD tNow = static_cast< DWORD >( time( NULL ) );
+	const uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
 	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
 	{
@@ -1216,8 +1179,8 @@ BOOL CDiscoveryServices::RequestWebCache(BOOL bForced, CDiscoveryService* pServi
 	if ( ! pLock.Lock( 250 ) )
 		return FALSE;
 
-	const DWORD tNow = static_cast< DWORD >( time( NULL ) );
-	DWORD nHosts = 0;
+	const uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
+	uint32_t nHosts = 0;
 
 	if ( nMode == wcmServerMet )
 		nProtocol = PROTOCOL_ED2K;
@@ -1414,7 +1377,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 	CString strOutput = m_pRequest.GetResponseString();
 	theApp.Message( MSG_DEBUG | MSG_FACILITY_INCOMING, _T( "[DiscoveryServices] Response:\n%s" ), (LPCTSTR)strOutput );
 
-	const DWORD tNow = static_cast< DWORD >( time( NULL ) );
+	const uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
 	if ( ! pLock.Lock( 250 ) )
 		return FALSE;
@@ -1448,7 +1411,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 			if ( oParts.size() >= 3 )
 			{
 				// Get host and age fields
-				DWORD nAddress = INADDR_NONE;
+				uint32_t nAddress = INADDR_NONE;
 				int32_t nPort = 0, nSeconds = 0;
 				int32_t nPos = oParts[ 1 ].Find( _T(':') );
 				if ( nPos > 6 &&
@@ -1458,12 +1421,12 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 					_stscanf( oParts[ 2 ], _T("%i"), &nSeconds ) == 1 )
 				{
 					nSeconds = max( min( nSeconds, 60 * 60 * 24 * 365 ), 0 );
-					DWORD tSeen	= tNow - nSeconds;
+					uint32_t tSeen	= tNow - nSeconds;
 
 					// Skip cluster field
 
 					// Get current leaves field
-					DWORD nCurrentLeaves = 0;
+					uint32_t nCurrentLeaves = 0;
 					if ( oParts.size() >= 5 && ! oParts[ 4 ].IsEmpty() )
 					{
 						int32_t nCurrentLeavesTmp;
@@ -1489,7 +1452,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 					}
 
 					// Get uptime field
-					DWORD tUptime = 0;
+					uint32_t tUptime = 0;
 					if ( oParts.size() >= 7 && ! oParts[ 6 ].IsEmpty() )
 					{
 						int32_t tUptimeTmp;
@@ -1504,7 +1467,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 					}
 
 					// Get leaf limit field
-					DWORD nLeafLimit = 0;
+					uint32_t nLeafLimit = 0;
 					if ( oParts.size() >= 8 && ! oParts[ 7 ].IsEmpty() )
 					{
 						int32_t nLeafLimitTmp;
@@ -1519,10 +1482,10 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 					}
 
 					if ( ( m_nLastQueryProtocol == PROTOCOL_G2 ) ?
-						HostCache.Gnutella2.Add( (IN_ADDR*)&nAddress, (WORD)nPort, NULL,
+						HostCache.Gnutella2.Add( (IN_ADDR*)&nAddress, (uint16_t)nPort, NULL,
 							tSeen, ( pVendor ? (LPCTSTR)pVendor->m_sCode : NULL ),
 							tUptime, nCurrentLeaves, nLeafLimit ) :
-						HostCache.Gnutella1.Add( (IN_ADDR*)&nAddress, (WORD)nPort, NULL,
+						HostCache.Gnutella1.Add( (IN_ADDR*)&nAddress, (uint16_t)nPort, NULL,
 							tSeen, ( pVendor ? (LPCTSTR)pVendor->m_sCode : NULL ),
 							tUptime,nCurrentLeaves, nLeafLimit ) )
 					{
@@ -1647,7 +1610,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 						! oParts[ 2 ].CompareNoCase( _T("period") ) )
 					{
 						// "i|access|period|access period"
-						DWORD nAccessPeriod;
+						uint32_t nAccessPeriod;
 						if ( _stscanf( oParts[ 3 ], _T("%lu"), &nAccessPeriod ) == 1 )
 						{
 							m_pWebCache->m_nAccessPeriod = nAccessPeriod;
@@ -1818,7 +1781,7 @@ BOOL CDiscoveryServices::RunWebCacheUpdate()
 
 		for ( int32_t nSubmit = 0 ; nSubmit < strSubmit.GetLength() ; nSubmit ++ )
 		{
-			if ( (WORD)strSubmit.GetAt( nSubmit ) > 127 )
+			if ( (uint16_t)strSubmit.GetAt( nSubmit ) > 127 )
 			{
 				strSubmit = strSubmit.Left( nSubmit );
 				break;
@@ -1851,7 +1814,7 @@ BOOL CDiscoveryServices::RunWebCacheUpdate()
 	CString strOutput = m_pRequest.GetResponseString();
 	theApp.Message( MSG_DEBUG | MSG_FACILITY_INCOMING, _T( "[DiscoveryServices] Response:\n%s" ), (LPCTSTR)strOutput );
 
-	const DWORD tNow = static_cast< DWORD >( time( NULL ) );
+	const uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
 	if ( ! pLock.Lock( 250 ) )
 		return FALSE;
@@ -1891,7 +1854,7 @@ BOOL CDiscoveryServices::RunWebCacheUpdate()
 		}
 		else if ( _tcsnicmp( strLine, _T("i|access|period|"), 16 ) == 0 )
 		{
-			DWORD nAccessPeriod;
+			uint32_t nAccessPeriod;
 			if ( _stscanf( (LPCTSTR)strLine + 16, _T("%lu"), &nAccessPeriod ) == 1 )
 			{
 				m_pWebCache->m_nAccessPeriod = nAccessPeriod;
@@ -1899,7 +1862,7 @@ BOOL CDiscoveryServices::RunWebCacheUpdate()
 		}
 		else if ( _tcsnicmp( strLine, _T("i|update|period|"), 16 ) == 0 )
 		{
-			DWORD nUpdatePeriod;
+			uint32_t nUpdatePeriod;
 			if ( _stscanf( (LPCTSTR)strLine + 16, _T("%lu"), &nUpdatePeriod ) == 1 )
 			{
 				m_pWebCache->m_nUpdatePeriod = nUpdatePeriod;
@@ -2034,7 +1997,7 @@ BOOL CDiscoveryServices::Query(CDiscoveryService* pService, Mode nMode)
 	}
 }
 
-void CDiscoveryServices::OnResolve(PROTOCOLID nProtocol, LPCTSTR szAddress, const IN_ADDR* pAddress, WORD nPort)
+void CDiscoveryServices::OnResolve(PROTOCOLID nProtocol, LPCTSTR szAddress, const IN_ADDR* pAddress, uint16_t nPort)
 {
 	// code to invoke UDPHC/UDPKHL Sender.
 	if ( nProtocol == PROTOCOL_G1 || nProtocol == PROTOCOL_G2 )
@@ -2098,7 +2061,7 @@ CDiscoveryService::CDiscoveryService(Type nType, LPCTSTR pszAddress) :
 	m_sAddress		( pszAddress ? pszAddress : _T("") ),
 	m_bGnutella2	( FALSE ),
 	m_bGnutella1	( FALSE ),
-	m_tCreated		( static_cast< DWORD >( time( NULL ) ) ),
+	m_tCreated		( static_cast< uint32_t >( time( NULL ) ) ),
 	m_tAccessed		( 0 ),
 	m_nAccesses		( 0 ),
 	m_tUpdated		( 0 ),
@@ -2129,86 +2092,6 @@ void CDiscoveryService::Remove(BOOL bCheck)
 }
 
 //////////////////////////////////////////////////////////////////////
-// CDiscoveryService serialize
-
-void CDiscoveryService::Serialize(CArchive& ar, int32_t nVersion)
-{
-
-	if ( ar.IsStoring() )
-	{
-		ar << m_nType;
-		ar << m_sAddress;
-		ar << m_bGnutella2;
-		ar << m_bGnutella1;
-		ar << m_tCreated;
-		ar << m_tAccessed;
-		ar << m_nAccesses;
-		ar << m_tUpdated;
-		ar << m_nUpdates;
-		ar << m_nFailures;
-		ar << m_nHosts;
-		ar << m_nTotalHosts;
-		ar << m_nURLs;
-		ar << m_nTotalURLs;
-		ar << m_nAccessPeriod;
-		ar << m_nUpdatePeriod;
-		ar << m_sPong;
-	}
-	else
-	{
-		ar >> (int32_t&)m_nType;
-		ar >> m_sAddress;
-		ar >> m_bGnutella2;
-		ar >> m_bGnutella1;
-		ar >> m_tCreated;
-		ar >> m_tAccessed;
-		ar >> m_nAccesses;
-		ar >> m_tUpdated;
-		ar >> m_nUpdates;
-		ar >> m_nFailures;
-		ar >> m_nHosts;
-		if ( nVersion > 6 )
-		{
-			ar >> m_nTotalHosts;
-			ar >> m_nURLs;
-			ar >> m_nTotalURLs;
-		}
-		ar >> m_nAccessPeriod;
-		ar >> m_nUpdatePeriod;
-		if ( nVersion > 6 )
-		{
-			ar >> m_sPong;
-		}
-
-		// Check it has a valid protocol
-		if ( _tcsnicmp( m_sAddress, _PT( DSGnutellaTCP ) ) == 0 )
-		{
-			m_bGnutella1 = TRUE;
-			m_bGnutella2 = FALSE;
-			m_nSubType = dsGnutellaTCP;
-		}
-		else if ( _tcsnicmp( m_sAddress, _PT( DSGnutella2TCP ) ) == 0 )
-		{
-			m_bGnutella1 = FALSE;
-			m_bGnutella2 = TRUE;
-			m_nSubType = dsGnutella2TCP;
-		}
-		else if ( _tcsnicmp( m_sAddress, _PT( DSGnutellaUDPHC ) ) == 0 )
-		{
-			m_bGnutella1 = TRUE;
-			m_bGnutella2 = FALSE;
-			m_nSubType = dsGnutellaUDPHC;
-		}
-		else if ( _tcsnicmp( m_sAddress, _PT( DSGnutella2UDPKHL ) ) == 0 )
-		{
-			m_bGnutella1 = FALSE;
-			m_bGnutella2 = TRUE;
-			m_nSubType = dsGnutella2UDPKHL;
-		}
-	}
-}
-
-//////////////////////////////////////////////////////////////////////
 // CDiscoveryService resolve a gnutella node
 
 BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
@@ -2216,7 +2099,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 	if ( ! Network.Connect( FALSE ) )
 		return FALSE;
 
-	const DWORD tNow = static_cast< DWORD >( time( NULL ) );
+	const uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 	if ( ! bForced && tNow < 300 + m_tAccessed )
 		return FALSE;
 
@@ -2265,7 +2148,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 		if ( nPos >= 0 && _stscanf( strHost.Mid( nPos + 1 ), _T("%i"), &nPort ) == 1 )
 			strHost = strHost.Left( nPos );
 
-		if ( Network.AsyncResolve( strHost, (WORD)nPort, PROTOCOL_G1, RESOLVE_ONLY ) )
+		if ( Network.AsyncResolve( strHost, (uint16_t)nPort, PROTOCOL_G1, RESOLVE_ONLY ) )
 		{
 			OnSuccess();
 			return TRUE;
@@ -2278,7 +2161,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 		if ( nPos >= 0 && _stscanf( strHost.Mid( nPos + 1 ), _T("%i"), &nPort ) == 1 )
 			strHost = strHost.Left( nPos );
 
-		if ( Network.AsyncResolve( strHost, (WORD)nPort, PROTOCOL_G1, RESOLVE_CONNECT_ULTRAPEER ) )
+		if ( Network.AsyncResolve( strHost, (uint16_t)nPort, PROTOCOL_G1, RESOLVE_CONNECT_ULTRAPEER ) )
 		{
 			OnAccess();
 			return TRUE;
@@ -2291,7 +2174,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 		if ( nPos >= 0 && _stscanf( strHost.Mid( nPos + 1 ), _T("%i"), &nPort ) == 1 )
 			strHost = strHost.Left( nPos );
 
-		if ( Network.AsyncResolve( strHost, (WORD)nPort, PROTOCOL_G2, RESOLVE_CONNECT_ULTRAPEER ) )
+		if ( Network.AsyncResolve( strHost, (uint16_t)nPort, PROTOCOL_G2, RESOLVE_CONNECT_ULTRAPEER ) )
 		{
 			OnAccess();
 			return TRUE;
@@ -2304,7 +2187,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 		if ( nPos >= 0 && _stscanf( strHost.Mid( nPos + 1 ), _T("%i"), &nPort ) == 1 )
 			strHost = strHost.Left( nPos );
 
-		if ( Network.AsyncResolve( strHost, (WORD)nPort, PROTOCOL_G1, RESOLVE_DISCOVERY ) )
+		if ( Network.AsyncResolve( strHost, (uint16_t)nPort, PROTOCOL_G1, RESOLVE_DISCOVERY ) )
 		{
 			OnAccess();
 			return TRUE;
@@ -2317,7 +2200,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 		if ( nPos >= 0 && _stscanf( strHost.Mid( nPos + 1 ), _T("%i"), &nPort ) == 1 )
 			strHost = strHost.Left( nPos );
 
-		if ( Network.AsyncResolve( strHost, (WORD)nPort, PROTOCOL_G2, RESOLVE_DISCOVERY ) )
+		if ( Network.AsyncResolve( strHost, (uint16_t)nPort, PROTOCOL_G2, RESOLVE_DISCOVERY ) )
 		{
 			OnAccess();
 			return TRUE;
@@ -2334,7 +2217,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 
 void CDiscoveryService::OnAccess()
 {
-	m_tAccessed = static_cast< DWORD >( time( NULL ) );
+	m_tAccessed = static_cast< uint32_t >( time( NULL ) );
 	m_nAccesses ++;
 }
 
@@ -2389,4 +2272,109 @@ void CDiscoveryService::OnFailure()
 		theApp.Message( MSG_ERROR, IDS_DISCOVERY_FAIL_REMOVE, (LPCTSTR)m_sAddress, m_nFailures );
 		Remove();
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////
+// Discovery services XML persistence
+
+void CDiscoveryService::ToXML(tinyxml2::XMLElement* pNode) const
+{
+	(pNode)->SetAttribute( "type", (int32_t)m_nType );
+	{ std::string strVal = Conv::Utf8( m_sAddress ); if ( !strVal.empty() ) (pNode)->SetAttribute( "address", strVal.c_str() ); };
+	(pNode)->SetAttribute( "gnutella1", m_bGnutella1 != FALSE );
+	(pNode)->SetAttribute( "gnutella2", m_bGnutella2 != FALSE );
+	(pNode)->SetAttribute( "created", (uint32_t)m_tCreated );
+	(pNode)->SetAttribute( "accessed", (uint32_t)m_tAccessed );
+	(pNode)->SetAttribute( "accesses", (uint32_t)m_nAccesses );
+	(pNode)->SetAttribute( "updated", (uint32_t)m_tUpdated );
+	(pNode)->SetAttribute( "updates", (uint32_t)m_nUpdates );
+	(pNode)->SetAttribute( "failures", (uint32_t)m_nFailures );
+	(pNode)->SetAttribute( "hosts", (uint32_t)m_nHosts );
+	(pNode)->SetAttribute( "totalHosts", (uint32_t)m_nTotalHosts );
+	(pNode)->SetAttribute( "urls", (uint32_t)m_nURLs );
+	(pNode)->SetAttribute( "totalUrls", (uint32_t)m_nTotalURLs );
+	(pNode)->SetAttribute( "accessPeriod", (uint32_t)m_nAccessPeriod );
+	(pNode)->SetAttribute( "updatePeriod", (uint32_t)m_nUpdatePeriod );
+	(pNode)->SetAttribute( "subType", (int32_t)m_nSubType );
+	{ std::string strVal = Conv::Utf8( m_sPong ); if ( !strVal.empty() ) (pNode)->SetAttribute( "pong", strVal.c_str() ); };
+}
+
+void CDiscoveryService::FromXML(const tinyxml2::XMLElement* pNode)
+{
+	if ( pNode == NULL )
+		return;
+
+	m_nType = (Type)(int32_t)(pNode)->IntAttribute( "type", (int32_t)dsNull );
+	m_sAddress = Conv::Wide( (pNode)->Attribute( "address" ) );
+	m_bGnutella1 = (pNode)->BoolAttribute( "gnutella1", false ) ? TRUE : FALSE;
+	m_bGnutella2 = (pNode)->BoolAttribute( "gnutella2", false ) ? TRUE : FALSE;
+	m_tCreated = (uint32_t)(pNode)->UnsignedAttribute( "created" );
+	m_tAccessed = (uint32_t)(pNode)->UnsignedAttribute( "accessed" );
+	m_nAccesses = (uint32_t)(pNode)->UnsignedAttribute( "accesses" );
+	m_tUpdated = (uint32_t)(pNode)->UnsignedAttribute( "updated" );
+	m_nUpdates = (uint32_t)(pNode)->UnsignedAttribute( "updates" );
+	m_nFailures = (uint32_t)(pNode)->UnsignedAttribute( "failures" );
+	m_nHosts = (uint32_t)(pNode)->UnsignedAttribute( "hosts" );
+	m_nTotalHosts = (uint32_t)(pNode)->UnsignedAttribute( "totalHosts" );
+	m_nURLs = (uint32_t)(pNode)->UnsignedAttribute( "urls" );
+	m_nTotalURLs = (uint32_t)(pNode)->UnsignedAttribute( "totalUrls" );
+	m_nAccessPeriod = (uint32_t)(pNode)->UnsignedAttribute( "accessPeriod" );
+	m_nUpdatePeriod = (uint32_t)(pNode)->UnsignedAttribute( "updatePeriod" );
+	m_nSubType = (SubType)(int32_t)(pNode)->IntAttribute( "subType", (int32_t)dsOldBootStrap );
+	m_sPong = Conv::Wide( (pNode)->Attribute( "pong" ) );
+
+	// Check it has a valid protocol
+	if ( _tcsnicmp( m_sAddress, _PT( DSGnutellaTCP ) ) == 0 )
+	{
+		m_bGnutella1 = TRUE;
+		m_bGnutella2 = FALSE;
+		m_nSubType = dsGnutellaTCP;
+	}
+	else if ( _tcsnicmp( m_sAddress, _PT( DSGnutella2TCP ) ) == 0 )
+	{
+		m_bGnutella1 = FALSE;
+		m_bGnutella2 = TRUE;
+		m_nSubType = dsGnutella2TCP;
+	}
+	else if ( _tcsnicmp( m_sAddress, _PT( DSGnutellaUDPHC ) ) == 0 )
+	{
+		m_bGnutella1 = TRUE;
+		m_bGnutella2 = FALSE;
+		m_nSubType = dsGnutellaUDPHC;
+	}
+	else if ( _tcsnicmp( m_sAddress, _PT( DSGnutella2UDPKHL ) ) == 0 )
+	{
+		m_bGnutella1 = FALSE;
+		m_bGnutella2 = TRUE;
+		m_nSubType = dsGnutella2UDPKHL;
+	}
+}
+
+void CDiscoveryServices::ToXML(tinyxml2::XMLElement* pNode)
+{
+	ASSUME_LOCK( Network.m_pSection );
+
+	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
+		m_pList.GetNext( pos )->ToXML( (pNode)->InsertNewChildElement( "service" ) );
+}
+
+bool CDiscoveryServices::FromXML(const tinyxml2::XMLElement* pNode)
+{
+	if ( pNode == NULL || strcmp( pNode->Name(), "discovery" ) != 0 )
+		return false;
+
+	ASSUME_LOCK( Network.m_pSection );
+
+	Clear();
+
+	for ( const tinyxml2::XMLElement* pServiceElem = pNode->FirstChildElement( "service" ) ;
+		pServiceElem != NULL ; pServiceElem = pServiceElem->NextSiblingElement( "service" ) )
+	{
+		auto_ptr< CDiscoveryService > pService( new CDiscoveryService() );
+		pService->FromXML( pServiceElem );
+		m_pList.push_back( pService.release() );
+	}
+
+	return true;
 }

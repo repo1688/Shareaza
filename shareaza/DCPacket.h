@@ -36,7 +36,7 @@ protected:
 
 // Allocation
 public:
-	inline static CDCPacket* New(const BYTE* pBuffer = NULL, DWORD nLength = 0)
+	inline static CDCPacket* New(const uint8_t* pBuffer = NULL, uint32_t nLength = 0)
 	{
 		if ( CDCPacket* pPacket = (CDCPacket*)POOL.New() )
 		{

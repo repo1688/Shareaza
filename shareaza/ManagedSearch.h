@@ -18,7 +18,7 @@ public:
 
 	// Phase 3: CMap<DWORD,DWORD,DWORD,DWORD> → std::unordered_map<DWORD,DWORD>
 	// MFC CMap 四参数模板 (K, KRef, V, VRef) 简化为 STL 两参数
-	typedef std::unordered_map< DWORD, DWORD > CDwordDwordMap;
+	typedef std::unordered_map< uint32_t, uint32_t > CDwordDwordMap;
 	
 	enum { spHighest, spMedium, spLowest, spMax };
 
@@ -57,17 +57,16 @@ public:
 		return m_nPriority;
 	}
 
-	inline static DWORD Compress(const IN6_ADDR nAddress)
+	inline static uint32_t Compress(const IN6_ADDR nAddress)
 	{
-		const DWORD* n = (DWORD*) &nAddress;
+		const uint32_t* n = (uint32_t*) &nAddress;
 		return n[0] ^ n[1] ^ n[2] ^ n[3];
 	}
 
-	void	Serialize(CArchive& ar);
 	void	Start();
 	void	Stop();
 	BOOL	Execute(int32_t nPriorityClass);		// Run search of specified priority class
-	void	OnHostAcknowledge(DWORD nAddress);
+	void	OnHostAcknowledge(uint32_t nAddress);
 	BOOL	IsLastSearch();						// Check GUID of latest text search on ED2K and DC++ networks
 	void	CreateGUID();
 
@@ -76,30 +75,30 @@ public:
 	BOOL			m_bAllowED2K;				// eDonkey2000 search enabled
 	BOOL			m_bAllowDC;					// DC++ search enabled
 	BOOL			m_bReceive;
-	DWORD			m_nHits;					// Total hits
-	DWORD			m_nHubs;					// Number of G2 hubs searched
-	DWORD			m_nLeaves;					// Number of G2 leaves searched
-	DWORD			m_nQueryCount;				// Total Gnutella2 queries sent
-	DWORD			m_tLastED2K;				// Time an ed2k server was last searched
-	DWORD			m_tMoreResults;				// Time more results were requested from an ed2k server
+	uint32_t			m_nHits;					// Total hits
+	uint32_t			m_nHubs;					// Number of G2 hubs searched
+	uint32_t			m_nLeaves;					// Number of G2 leaves searched
+	uint32_t			m_nQueryCount;				// Total Gnutella2 queries sent
+	uint32_t			m_tLastED2K;				// Time an ed2k server was last searched
+	uint32_t			m_tMoreResults;				// Time more results were requested from an ed2k server
 
 protected:
 	virtual ~CManagedSearch();
 
 	int32_t				m_nPriority;
 	BOOL			m_bActive;
-	DWORD			m_tLastG1;					// Time a G1 multicast search was sent
-	DWORD			m_tLastG2;					// Time a G2 hub was last searched
+	uint32_t			m_tLastG1;					// Time a G1 multicast search was sent
+	uint32_t			m_tLastG2;					// Time a G2 hub was last searched
 	CQuerySearchPtr m_pSearch;					// Search handler	
 	CDwordDwordMap	m_pNodes;					// Pair of IPv4 or Compress( IPv6 ) and query time (s)
 	CDwordDwordMap	m_pG1Nodes;					// Pair of IP and last sent packet TTL
-	DWORD			m_tExecute;					// Search execute time (ticks)
+	uint32_t			m_tExecute;					// Search execute time (ticks)
 
-	BOOL	ExecuteNeighbours(const DWORD tTicks, const DWORD tSecs);
-	BOOL	ExecuteSources(const DWORD tTicks, const DWORD tSecs);
-	BOOL	ExecuteG1Mesh(const DWORD tTicks, const DWORD tSecs);
-	BOOL	ExecuteG2Mesh(const DWORD tTicks, const DWORD tSecs);
-	BOOL	ExecuteDonkeyMesh(const DWORD tTicks, const DWORD tSecs);
+	BOOL	ExecuteNeighbours(const uint32_t tTicks, const uint32_t tSecs);
+	BOOL	ExecuteSources(const uint32_t tTicks, const uint32_t tSecs);
+	BOOL	ExecuteG1Mesh(const uint32_t tTicks, const uint32_t tSecs);
+	BOOL	ExecuteG2Mesh(const uint32_t tTicks, const uint32_t tSecs);
+	BOOL	ExecuteDonkeyMesh(const uint32_t tTicks, const uint32_t tSecs);
 
 private:
 	CManagedSearch(const CManagedSearch&);

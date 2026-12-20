@@ -2,6 +2,8 @@
 
 class CUploadTransfer;
 
+namespace tinyxml2 { class XMLElement; }
+
 
 class CUploadQueue
 {
@@ -20,43 +22,44 @@ public:
 	int32_t			m_nIndex;
 	CString		m_sName;
 	BOOL		m_bEnable;
-	DWORD		m_nProtocols;
+	uint32_t		m_nProtocols;
 	QWORD		m_nMinSize;
 	QWORD		m_nMaxSize;
-	DWORD		m_nFileStateFlag;
+	uint32_t		m_nFileStateFlag;
 	CString		m_sShareTag;
 	CString		m_sNameMatch;
 public:
-	DWORD		m_nCapacity;
-	DWORD		m_nMinTransfers;
-	DWORD		m_nMaxTransfers;
-	DWORD		m_nBandwidthPoints;
+	uint32_t		m_nCapacity;
+	uint32_t		m_nMinTransfers;
+	uint32_t		m_nMaxTransfers;
+	uint32_t		m_nBandwidthPoints;
 	BOOL		m_bRotate;
-	DWORD		m_nRotateTime;
-	DWORD		m_nRotateChunk;
+	uint32_t		m_nRotateTime;
+	uint32_t		m_nRotateChunk;
 	BOOL		m_bRewardUploaders;
 public:
 	BOOL		m_bExpanded;
 	BOOL		m_bSelected;
-	DWORD		m_nMeasured;
+	uint32_t		m_nMeasured;
 
 	enum		{ ulqNull = 0, ulqPartial = 1, ulqLibrary = 2, ulqBoth = 3 };
 // Operations
 public:
 	CString		GetCriteriaString() const;
-	void		Serialize(CArchive& ar, int32_t nVersion);
+	void		ToXML(tinyxml2::XMLElement* pNode) const;
+	void		FromXML(const tinyxml2::XMLElement* pNode);
 public:
-	BOOL		CanAccept(PROTOCOLID nProtocol, LPCTSTR pszName, QWORD nSize, DWORD nFileState, LPCTSTR pszShareTags = NULL) const;
+	BOOL		CanAccept(PROTOCOLID nProtocol, LPCTSTR pszName, QWORD nSize, uint32_t nFileState, LPCTSTR pszShareTags = NULL) const;
 	BOOL		Enqueue(CUploadTransfer* pUpload, BOOL bForce = FALSE, BOOL bStart = FALSE);
 	BOOL		Dequeue(CUploadTransfer* pUpload);
 	int32_t			GetPosition(CUploadTransfer* pUpload, BOOL bStart);
 	BOOL		StealPosition(CUploadTransfer* pTarget, CUploadTransfer* pSource);
 	BOOL		Start(CUploadTransfer* pUpload, BOOL bPeek = FALSE);
 public:
-	DWORD		GetBandwidthPoints(DWORD nTransfers = (DWORD)-1) const;
-	DWORD		GetBandwidthLimit(DWORD nTransfers = (DWORD)-1) const;
-	DWORD		GetAvailableBandwidth() const;
-	DWORD		GetPredictedBandwidth() const;
+	uint32_t		GetBandwidthPoints(uint32_t nTransfers = (uint32_t)-1) const;
+	uint32_t		GetBandwidthLimit(uint32_t nTransfers = (uint32_t)-1) const;
+	uint32_t		GetAvailableBandwidth() const;
+	uint32_t		GetPredictedBandwidth() const;
 	void		SpreadBandwidth();
 	void		RescaleBandwidth();
 protected:
@@ -64,17 +67,17 @@ protected:
 
 // Utilities
 public:
-	inline DWORD GetTransferCount(BOOL bMax = FALSE) const
+	inline uint32_t GetTransferCount(BOOL bMax = FALSE) const
 	{
 		// Phase 4: GetCount() → size()
-		const DWORD nActive = (DWORD)m_pActive.size();
+		const uint32_t nActive = (uint32_t)m_pActive.size();
 		return bMax ? max( nActive, m_nMinTransfers ) : nActive;
 	}
 
-	inline DWORD GetActiveCount() const
+	inline uint32_t GetActiveCount() const
 	{
 		// Phase 4: GetCount() → size()
-		return (DWORD)m_pActive.size();
+		return (uint32_t)m_pActive.size();
 	}
 
 	inline POSITION GetActiveIterator() const
@@ -109,9 +112,9 @@ public:
 		return m_pQueued[ nPos ];
 	}
 
-	inline DWORD GetQueuedCount() const
+	inline uint32_t GetQueuedCount() const
 	{
-		return (DWORD)m_pQueued.size();
+		return (uint32_t)m_pQueued.size();
 	}
 
 	inline bool IsFull() const
@@ -125,7 +128,7 @@ public:
 		return std::find( m_pActive.begin(), m_pActive.end(), (CUploadTransfer*)pUpload ) != m_pActive.end();
 	}
 
-	inline DWORD GetMeasuredSpeed() const
+	inline uint32_t GetMeasuredSpeed() const
 	{
 		return m_nMeasured;
 	}

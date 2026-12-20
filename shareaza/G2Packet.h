@@ -203,16 +203,16 @@ public:
 // Operations
 public:
 	void	WritePacket(CG2Packet* pPacket);
-	void	WritePacket(G2_PACKET nType, DWORD nLength, BOOL bCompound = FALSE);
-	BOOL	ReadPacket(G2_PACKET& nType, DWORD& nLength, BOOL* pbCompound = NULL);
+	void	WritePacket(G2_PACKET nType, uint32_t nLength, BOOL bCompound = FALSE);
+	BOOL	ReadPacket(G2_PACKET& nType, uint32_t& nLength, BOOL* pbCompound = NULL);
 	BOOL	SkipCompound();
-	BOOL	SkipCompound(DWORD& nLength, DWORD nRemaining = 0);
+	BOOL	SkipCompound(uint32_t& nLength, uint32_t nRemaining = 0);
 	BOOL	GetTo(Hashes::Guid& oGUID);
 	BOOL	SeekToWrapped();
 public:
 	virtual void	Reset();
 	CG2Packet*		Clone() const;
-	virtual CString	ReadString(DWORD nMaximum = 0xFFFFFFFF);
+	virtual CString	ReadString(uint32_t nMaximum = 0xFFFFFFFF);
 	virtual void	WriteString(LPCTSTR pszString, BOOL bNull = TRUE);
 	virtual int32_t		GetStringLen(LPCTSTR pszString) const;
 	virtual void	ToBuffer(CBuffer* pBuffer, bool bTCP = true);
@@ -237,7 +237,7 @@ public:
 
 #ifdef DEBUG_G2
 	virtual CString ToASCII() const;
-	CString Dump(DWORD nTotal);
+	CString Dump(uint32_t nTotal);
 #endif // DEBUG_G2
 
 // Packet Pool
@@ -269,7 +269,7 @@ public:
 		return pPacket;
 	}
 
-	static CG2Packet* New(BYTE* pSource);
+	static CG2Packet* New(uint8_t* pSource);
 	static CG2Packet* New(G2_PACKET nType, CG1Packet* pWrap, int32_t nMinTTL = 255);
 
 	inline virtual void Delete()

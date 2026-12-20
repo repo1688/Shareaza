@@ -333,22 +333,3 @@ CFileList* CLibraryDictionary::Search(
 	return pHits;
 }
 
-void CLibraryDictionary::Serialize(CArchive& ar, const int32_t nVersion)
-{
-	ASSUME_LOCK( Library.m_pSection );
-
-	if ( ar.IsStoring() )
-	{
-		ar << (DWORD)m_oWordMap.size();
-	}
-	else
-	{
-		if ( nVersion >= 29 )
-		{
-			DWORD nWordsCount = 0u;
-			ar >> nWordsCount;
-			// Phase 3: CMap InitHashTable 注释掉 — std::map 是有序树，不需要桶预分配
-			// m_oWordMap.reserve( GetBestHashTableSize( nWordsCount ) );
-		}
-	}
-}

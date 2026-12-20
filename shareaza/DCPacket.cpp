@@ -29,8 +29,8 @@ CString CDCPacket::GetType() const
 			return _T("Ping");
 		else if ( *m_pBuffer == '$' )
 		{
-			const BYTE* p = m_pBuffer;
-			for ( DWORD n = m_nLength; n && *p != ' ' && *p != '|' ; ++p, --n );
+			const uint8_t* p = m_pBuffer;
+			for ( uint32_t n = m_nLength; n && *p != ' ' && *p != '|' ; ++p, --n );
 			return CString( (LPCSTR)&m_pBuffer[ 1 ], (int32_t)( p - m_pBuffer - 1 ) );
 		}
 	}
@@ -39,8 +39,8 @@ CString CDCPacket::GetType() const
 
 CString CDCPacket::ToHex() const
 {
-	const BYTE* p = m_pBuffer;
-	DWORD n = m_nLength;
+	const uint8_t* p = m_pBuffer;
+	uint32_t n = m_nLength;
 	if ( n )
 	{
 		if ( *p == '$' )
@@ -63,7 +63,7 @@ CString CDCPacket::ToHex() const
 	LPTSTR pszDump = strDump.GetBuffer( n * 3 ); // Each byte will become 3 characters
 
 	// Loop i down each byte in the packet
-	for ( DWORD i = 0 ; i < n ; i++ )
+	for ( uint32_t i = 0 ; i < n ; i++ )
 	{
 		// Copy the byte at i into an integer called nChar
 		int32_t nChar = p[i];
@@ -84,8 +84,8 @@ CString CDCPacket::ToHex() const
 
 CString CDCPacket::ToASCII() const
 {
-	const BYTE* p = m_pBuffer;
-	DWORD n = m_nLength;
+	const uint8_t* p = m_pBuffer;
+	uint32_t n = m_nLength;
 	if ( n )
 	{
 		if ( *p == '$' )
@@ -106,7 +106,7 @@ CString CDCPacket::ToASCII() const
 	LPSTR pszDump = strDump.GetBuffer( n + 1 ); // We'll write a character for each byte, and 1 more for the null terminator
 
 	// Loop i down each byte in the packet
-	for ( DWORD i = 0 ; i < n ; i++ )
+	for ( uint32_t i = 0 ; i < n ; i++ )
 	{
 		// Copy the byte at i into an integer called nChar
 		int32_t nChar = p[i];
@@ -142,7 +142,7 @@ CDCPacket* CDCPacket::ReadBuffer(CBuffer* pBuffer)
 		  pBuffer->m_pBuffer[ 0 ] == '<' ||
 		  pBuffer->m_pBuffer[ 0 ] == '|' ) )
 	{
-		for ( DWORD i = 0; i < pBuffer->m_nLength ; ++i )
+		for ( uint32_t i = 0; i < pBuffer->m_nLength ; ++i )
 		{
 			if ( pBuffer->m_pBuffer[ i ] == '|' )
 			{

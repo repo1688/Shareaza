@@ -17,9 +17,11 @@
 #include "Transfers.h"
 #include "Uploads.h"
 #include "XML.h"
+#include <tinyxml2.h>
+#include "ValueConv.h"
 #include <chrono>
 
-DWORD GetCurrentTimeInSeconds() {
+uint32_t GetCurrentTimeInSeconds() {
 	// Get the current system time
 	SYSTEMTIME st;
 	GetSystemTime(&st);
@@ -42,7 +44,7 @@ DWORD GetCurrentTimeInSeconds() {
 	uli.QuadPart /= 10000000;
 
 	// Cast to DWORD. Note: This will overflow in 2106.
-	return static_cast<DWORD>(uli.QuadPart);
+	return static_cast<uint32_t>(uli.QuadPart);
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -292,7 +294,7 @@ void CDownload::StartTrying()
 
 QWORD CDownload::GetRealSpeed()
 {
-	DWORD tTime = GetTickCount() - m_tBegan;
+	uint32_t tTime = GetTickCount() - m_tBegan;
 	if ( tTime > 0 )
 		return ( GetVolumeComplete() - m_nCompletedAtBegan ) * 1000 / tTime;
 	return 0;
@@ -324,7 +326,7 @@ QWORD CDownload::GetNonRandomEnd(bool bForce)
 //////////////////////////////////////////////////////////////////////
 // CDownload control : GetStartTimer
 
-DWORD CDownload::GetStartTimer() const
+uint32_t CDownload::GetStartTimer() const
 {
 	return m_tBegan ;
 }
@@ -377,7 +379,7 @@ bool CDownload::IsShared() const
 		( Settings.BitTorrent.EnableToday && IsTorrent() && ( IsSeeding() || IsStarted() ) );
 }
 
-DWORD CDownload::GetDateAddedInSeconds() const
+uint32_t CDownload::GetDateAddedInSeconds() const
 {
 	return m_tAdded;
 }
@@ -437,7 +439,7 @@ CString CDownload::GetDownloadStatus() const
 		LoadString( strText, IDS_STATUS_VERIFYING );
 	else if ( IsDownloading() )
 	{
-		DWORD nTime = GetTimeRemaining();
+		uint32_t nTime = GetTimeRemaining();
 
 		if ( nTime == 0xFFFFFFFF )
 			LoadString( strText, IDS_STATUS_ACTIVE );
@@ -511,7 +513,7 @@ void CDownload::OnRun()
 	// (Used to optimize display in Ctrl/Wnd functions)
 	m_bDownloading = false;
 
-	DWORD tNow = GetTickCount();
+	uint32_t tNow = GetTickCount();
 
 	if ( ! IsPaused() )
 	{
@@ -537,7 +539,7 @@ void CDownload::OnRun()
 			if ( ! IsCompleted() && ( tNow - GetStartTimer() ) > ( 3 * 60 * 60 * 1000 )  )
 			{	//If it's not complete, and we've been trying for at least 3 hours
 
-				DWORD tHoursToTry = min( ( GetEffectiveSourceCount() + 49u ) / 50u, 9lu ) + Settings.Downloads.StarveGiveUp;
+				uint32_t tHoursToTry = min( ( GetEffectiveSourceCount() + 49u ) / 50u, 9lu ) + Settings.Downloads.StarveGiveUp;
 
 				if (  ( tNow - m_tReceived ) > ( tHoursToTry * 60 * 60 * 1000 ) )
 				{	//And have had no new data for 5-14 hours
@@ -851,67 +853,66 @@ BOOL CDownload::Load(LPCTSTR pszName)
 	m_sPath = pszName;
 
 	BOOL bSuccess = FALSE;
-	CFile pFile;
-	if ( pFile.Open( _T("\\\\?\\") + m_sPath, CFile::modeRead ) )
+
+	int32_t nResult = LoadFile( m_sPath );
+	if ( nResult == 1 )
+		bSuccess = TRUE;
+	else if ( nResult < 0 )
+		return FALSE;
+
+	if ( ! bSuccess )
 	{
-		try
+		nResult = LoadFile( m_sPath + _T(".sav") );
+		if ( nResult == 1 )
 		{
-			CArchive ar( &pFile, CArchive::load, 32768 );	// 32 KB buffer
-			Serialize( ar, 0 );
 			bSuccess = TRUE;
-		}
-		catch ( CRazaFileException* pException )
-		{
-			if ( pException->m_cause == CRazaFileException::fileNotFound )
-			{
-				pException->Delete();
-				// Subfile missing
-				return FALSE;
-			}
-			pException->Delete();
-		}
-		catch ( CRazaException* pException )
-		{
-			pException->Delete();
-			theApp.Message( MSG_ERROR, IDS_DOWNLOAD_FILE_OPEN_ERROR, (LPCTSTR)m_sPath );
-		}
-
-		pFile.Close();
-	}
-
-	if ( ! bSuccess && pFile.Open( _T("\\\\?\\") + m_sPath + _T(".sav"), CFile::modeRead ) )
-	{
-		try
-		{
-			CArchive ar( &pFile, CArchive::load, 32768 );	// 32 KB buffer
-			Serialize( ar, 0 );
-			bSuccess = TRUE;
-		}
-		catch ( CRazaFileException* pException )
-		{
-			if ( pException->m_cause == CRazaFileException::fileNotFound )
-			{
-				pException->Delete();
-				// Subfile missing
-				return FALSE;
-			}
-			pException->Delete();
-		}
-		catch ( CRazaException* pException )
-		{
-			pException->Delete();
-			theApp.Message( MSG_ERROR, IDS_DOWNLOAD_FILE_OPEN_ERROR, (LPCTSTR)( m_sPath + _T(".sav") ) );
-		}
-
-		pFile.Close();
-
-		if ( bSuccess )
 			Save();
+		}
+		else if ( nResult < 0 )
+		{
+			return FALSE;
+		}
 	}
 
 	m_nSaveCookie = m_nCookie;
 
 	return bSuccess;
+}
+
+int32_t CDownload::LoadFile(LPCTSTR pszPath)
+{
+	// New format: semantic XML document
+	if ( PathFileExists( pszPath ) )
+	{
+		tinyxml2::XMLDocument* pDoc = ( [&]() -> tinyxml2::XMLDocument* { tinyxml2::XMLDocument* pXmlDoc = new tinyxml2::XMLDocument(); if ( pXmlDoc->LoadFile( CStringA( CString( pszPath ) ) ) != tinyxml2::XML_SUCCESS || pXmlDoc->RootElement() == NULL ) { delete pXmlDoc; return NULL; } return pXmlDoc; }() );
+		if ( pDoc != NULL )
+		{
+			bool bLoaded = false;
+			try
+			{
+				const tinyxml2::XMLElement* pRoot = pDoc->RootElement();
+				if ( pRoot != NULL && strcmp( pRoot->Name(), "download" ) == 0 )
+					bLoaded = FromXML( pRoot );
+			}
+			catch ( CRazaException* pException )
+			{
+				pException->Delete();
+			}
+
+			delete pDoc;
+
+			if ( bLoaded )
+				return 1;
+
+			theApp.Message( MSG_ERROR, IDS_DOWNLOAD_FILE_OPEN_ERROR, pszPath );
+			return 0;
+		}
+		// Not valid XML
+		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_FILE_OPEN_ERROR, pszPath );
+		return 0;
+	}
+
+	return 0;
 }
 
 BOOL CDownload::Save(BOOL bFlush)
@@ -935,50 +936,40 @@ BOOL CDownload::Save(BOOL bFlush)
 
 	DeleteFileEx( m_sPath + _T(".sav"), FALSE, FALSE, FALSE );
 
-	CFile pFile;
-	if ( ! pFile.Open( _T("\\\\?\\") + m_sPath + _T(".sav"),
-		CFile::modeReadWrite|CFile::modeCreate|CFile::osWriteThrough ) )
-		return FALSE;
+	tinyxml2::XMLDocument oDoc;
+	oDoc.Clear();
+	oDoc.InsertEndChild( oDoc.NewDeclaration( "xml version=\"1.0\" encoding=\"utf-8\"" ) );
+	tinyxml2::XMLElement* pRoot = oDoc.NewElement( "download" );
+	oDoc.InsertEndChild( pRoot );
+	{ std::string strVal = Conv::Utf8( _T("shareaza-download") ); if ( !strVal.empty() ) (pRoot)->SetAttribute( "format", strVal.c_str() ); };
 
-	CHAR szID[3] = { 0, 0, 0 };
 	try
 	{
-		CArchive ar( &pFile, CArchive::store, 32768 );	// 32 KB buffer
-		try
-		{
-			Serialize( ar, 0 );
-			ar.Close();
-		}
-		catch ( CRazaException* pException )
-		{
-			ar.Abort();
-			pFile.Abort();
-			pException->Delete();
-			return FALSE;
-		}
-
-		if ( Settings.Downloads.FlushSD || bFlush )
-			pFile.Flush();
-
-		pFile.SeekToBegin();
-		pFile.Read( szID, 3 );
-		pFile.Close();
+		ToXML( pRoot );
 	}
 	catch ( CRazaException* pException )
 	{
-		pFile.Abort();
 		pException->Delete();
+		DeleteFileEx( m_sPath + _T(".sav"), FALSE, FALSE, FALSE );
 		return FALSE;
 	}
 
-	BOOL bSuccess = FALSE;
-	if ( szID[0] == 'S' && szID[1] == 'D' && szID[2] == 'L' )
+	const CString strSav = CString( _T("\\\\?\\") ) + m_sPath + _T(".sav");
+
+	// Data is written with FILE_FLAG_WRITE_THROUGH, so no extra flush is needed
+	UNREFERENCED_PARAMETER( bFlush );
+
+	if ( ! ( [&]() -> bool { tinyxml2::XMLPrinter oPrinter( NULL, false, 0 ); oDoc.Print( &oPrinter ); size_t nXmlSize = oPrinter.CStrSize(); if ( nXmlSize > 0 && oPrinter.CStr()[ nXmlSize - 1 ] == 0 ) nXmlSize--; CFile pXmlFile; if ( ! pXmlFile.Open( strSav, CFile::modeWrite | CFile::modeCreate | CFile::osWriteThrough ) ) return false; try { if ( nXmlSize ) pXmlFile.Write( oPrinter.CStr(), (UINT)nXmlSize ); pXmlFile.Close(); } catch ( CRazaException* pException ) { pXmlFile.Abort(); pException->Delete(); return false; } return true; }() ) || ! PathFileExists( strSav ) )
 	{
-		bSuccess = ::MoveFileEx( CString( _T("\\\\?\\") ) + m_sPath + _T(".sav"),
-			CString( _T("\\\\?\\") ) + m_sPath,
-			MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH );
+		DeleteFileEx( m_sPath + _T(".sav"), FALSE, FALSE, FALSE );
+		return FALSE;
 	}
-	else
+
+	BOOL bSuccess = ::MoveFileEx( strSav,
+		CString( _T("\\\\?\\") ) + m_sPath,
+		MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH );
+
+	if ( ! bSuccess )
 		DeleteFileEx( m_sPath + _T(".sav"), FALSE, FALSE, FALSE );
 
 	return bSuccess;
@@ -1017,116 +1008,7 @@ BOOL CDownload::OnVerify(const CLibraryFile* pFile, TRISTATE bVerified)
 //////////////////////////////////////////////////////////////////////
 // CDownload serialize
 
-void CDownload::Serialize(CArchive& ar, int32_t nVersion /* DOWNLOAD_SER_VERSION */)
-{
-	assert( ! m_bComplete || m_bSeeding );
 
-	if ( !Settings.BitTorrent.AutoSeed && m_bSeeding )
-		return;
-
-	if ( nVersion == 0 )
-	{
-		nVersion = DOWNLOAD_SER_VERSION;
-
-		if ( ar.IsStoring() )
-		{
-			ar.Write( "SDL", 3 );
-			ar << nVersion;
-		}
-		else
-		{
-			CHAR szID[3];
-			ReadArchive( ar, szID, 3 );
-			if ( strncmp( szID, "SDL", 3 ) != 0 ) RazaThrowUserException();
-			ar >> nVersion;
-			if ( nVersion <= 0 || nVersion > DOWNLOAD_SER_VERSION ) RazaThrowUserException();
-		}
-	}
-	else if ( nVersion < 11 && ar.IsLoading() )
-	{
-		SerializeOld( ar, nVersion );
-		return;
-	}
-
-	CDownloadWithExtras::Serialize( ar, nVersion );
-
-	if ( ar.IsStoring() )
-	{
-		ar << m_bExpanded;
-		ar << m_bPaused;
-		ar << m_bBoosted;
-		ar << m_bShared;
-
-		ar << m_nSerID;
-		ar << m_tAdded;
-		ar << m_sTargetFolder;
-	}
-	else
-	{
-		ar >> m_bExpanded;
-		ar >> m_bPaused;
-		m_bTempPaused = m_bPaused;
-		ar >> m_bBoosted;
-		if ( nVersion >= 14 ) ar >> m_bShared;
-		if ( nVersion >= 26 ) ar >> m_nSerID;
-
-		DownloadGroups.Link( this );
-
-		if (nVersion >= 44) ar >> m_tAdded;
-
-		if ( nVersion >= 46 ) ar >> m_sTargetFolder;
-
-		if ( nVersion == 32 )
-		{
-			// Compatibility for CB Branch.
-			if ( ! ar.IsBufferEmpty() )
-			{
-				CString sSearchKeyword;
-				ar >> sSearchKeyword;
-			}
-		}
-
-
-	}
-}
-
-void CDownload::SerializeOld(CArchive& ar, int32_t nVersion /* DOWNLOAD_SER_VERSION */)
-{
-	assert( ar.IsLoading() );
-
-	ar >> m_sPath;
-	m_sPath += _T(".sd");
-	ar >> m_sName;
-
-	DWORD nSize;
-	ar >> nSize;
-	m_nSize = nSize;
-
-	Hashes::Sha1Hash oSHA1;
-	SerializeIn( ar, oSHA1, nVersion );
-	m_oSHA1 = oSHA1;
-	m_bSHA1Trusted = true;
-
-	ar >> m_bPaused;
-	ar >> m_bExpanded;
-	if ( nVersion >= 6 ) ar >> m_bBoosted;
-
-	CDownloadWithFile::SerializeFile( ar, nVersion );
-
-	for ( DWORD_PTR nSources = ar.ReadCount() ; nSources ; nSources-- )
-	{
-		CDownloadSource* pSource = new CDownloadSource( this );
-		pSource->Serialize( ar, nVersion );
-		AddSourceInternal( pSource );
-	}
-
-	if ( nVersion >= 3 && ar.ReadCount() )
-	{
-		auto_ptr< CXMLElement > pXML( new CXMLElement() );
-		pXML->Serialize( ar );
-		MergeMetadata( pXML.get() );
-	}
-}
 
 void CDownload::ForceComplete()
 {
@@ -1176,6 +1058,43 @@ bool CDownload::Resize(QWORD nNewSize)
 	}
 
 	SetSize( nNewSize );
+
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+// CDownload XML persistence
+
+void CDownload::ToXML(tinyxml2::XMLElement* pNode)
+{
+	CDownloadWithExtras::ToXML( pNode );
+
+	(pNode)->SetAttribute( "expanded", m_bExpanded != FALSE );
+	(pNode)->SetAttribute( "paused", m_bPaused != FALSE );
+	(pNode)->SetAttribute( "boosted", m_bBoosted != FALSE );
+	(pNode)->SetAttribute( "shared", m_bShared != FALSE );
+	(pNode)->SetAttribute( "serialId", (uint32_t)m_nSerID );
+	(pNode)->SetAttribute( "added", (uint32_t)m_tAdded );
+	{ std::string strVal = Conv::Utf8( m_sTargetFolder ); if ( !strVal.empty() ) (pNode)->SetAttribute( "targetFolder", strVal.c_str() ); };
+}
+
+bool CDownload::FromXML(const tinyxml2::XMLElement* pNode)
+{
+	if ( ! CDownloadWithExtras::FromXML( pNode ) )
+		return false;
+
+	m_bExpanded = (pNode)->BoolAttribute( "expanded", false ) ? TRUE : FALSE;
+	m_bPaused = (pNode)->BoolAttribute( "paused", false ) ? TRUE : FALSE;
+	m_bTempPaused = m_bPaused;
+	m_bBoosted = (pNode)->BoolAttribute( "boosted", false ) ? TRUE : FALSE;
+	m_bShared = (pNode)->BoolAttribute( "shared", false ) ? TRUE : FALSE;
+	m_nSerID = (uint32_t)(pNode)->UnsignedAttribute( "serialId" );
+
+	DownloadGroups.Link( this );
+
+	m_tAdded = (uint32_t)(pNode)->UnsignedAttribute( "added" );
+	m_sTargetFolder = Conv::Wide( (pNode)->Attribute( "targetFolder" ) );
 
 	return true;
 }

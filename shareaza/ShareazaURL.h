@@ -25,10 +25,10 @@ public:
 	CString				m_sAddress;
 	IN_ADDR				m_pAddress;
 	IN6_ADDR			m_pAddressIPv6;
-	WORD				m_nPort;
+	uint16_t				m_nPort;
 	IN_ADDR				m_pServerAddress;
 	IN6_ADDR			m_pIPv6ServerAddress;
-	WORD				m_nServerPort;
+	uint16_t				m_nServerPort;
 	CString				m_sLogin;
 	CString				m_sPassword;
 	Hashes::BtGuid		m_oBTC;
@@ -86,14 +86,4 @@ protected:
 	// mp2p://[|]file|{name}|{size}|{sha1_hash}/
 	BOOL	ParsePiolet(LPCTSTR pszURL);
 	BOOL	ParsePioletFile(LPCTSTR pszURL);
-
-// Registration Operations
-public:
-	static void	Register(BOOL bRegister = TRUE, BOOL bOnStartup = FALSE);
-
-protected:
-	static BOOL	RegisterShellType(LPCTSTR pszRoot, LPCTSTR pszProtocol, 
-		LPCTSTR pszName, LPCTSTR pszType, LPCTSTR pszApplication, LPCTSTR pszTopic, UINT nIDIcon, BOOL bOverwrite = TRUE);
-	static BOOL	RegisterMagnetHandler(LPCTSTR pszID, LPCTSTR pszName, LPCTSTR pszDescription, LPCTSTR pszApplication, UINT nIDIcon);
-	static BOOL	UnregisterShellType(LPCTSTR pszRoot);
 };

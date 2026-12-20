@@ -20,22 +20,22 @@ public:
 protected:
 
 	// The tick count when something last happened
-	DWORD m_tLastInPing;  // When the remote computer last sent us a ping packet
-	DWORD m_tLastPingOut; // When we last sent a ping packet to the remote computer
-	DWORD m_tClusterHost; // When we last called SendClusterAdvisor (do)
-	DWORD m_tClusterSent; // When that method last sent a vendor specific cluster advisor packet
+	uint32_t m_tLastInPing;  // When the remote computer last sent us a ping packet
+	uint32_t m_tLastPingOut; // When we last sent a ping packet to the remote computer
+	uint32_t m_tClusterHost; // When we last called SendClusterAdvisor (do)
+	uint32_t m_tClusterSent; // When that method last sent a vendor specific cluster advisor packet
 
 protected:
 
 	// (do)
-	BYTE m_nPongNeeded[PONG_NEEDED_BUFFER]; // This is just an array of 32 bytes
+	uint8_t m_nPongNeeded[PONG_NEEDED_BUFFER]; // This is just an array of 32 bytes
 
 	// Information about the most recent ping packet the remote computer has sent us
 	Hashes::Guid m_pLastPingID;   // The GUID of the most recent ping packet the remote computer has sent us
-	BYTE  m_nLastPingHops; // The number of hops that packet has travelled, adding 1 (do)
+	uint8_t  m_nLastPingHops; // The number of hops that packet has travelled, adding 1 (do)
 
 	// A hops flow byte specific to BearShare (do)
-	BYTE  m_nHopsFlow;
+	uint8_t  m_nHopsFlow;
 
 protected:
 

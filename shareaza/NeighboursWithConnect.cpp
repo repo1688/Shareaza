@@ -60,7 +60,7 @@ void CNeighboursWithConnect::Close()
 // Returns a pointer to the new neighbour in the connected list, or null if no connection was made
 CNeighbour* CNeighboursWithConnect::ConnectTo(
 	const IN_ADDR& pAddress, // IP address from the host cache to connect to, like 67.163.208.23
-	WORD       nPort,        // Port number that goes with that IP address, like 6346
+	uint16_t       nPort,        // Port number that goes with that IP address, like 6346
 	PROTOCOLID nProtocol,    // Protocol name, like PROTOCOL_G1 for Gnutella
 	BOOL       bAutomatic,   // True to (do)
 	BOOL       bNoUltraPeer) // By default, false to not (do)
@@ -194,7 +194,7 @@ CNeighbour* CNeighboursWithConnect::ConnectTo(
 
 CNeighbour* CNeighboursWithConnect::ConnectTo(
 	const IN6_ADDR& pAddress, // IPv6 address from the host cache to connect to, like 67.163.208.23
-	WORD       nPort,        // Port number that goes with that IP address, like 6346
+	uint16_t       nPort,        // Port number that goes with that IP address, like 6346
 	PROTOCOLID nProtocol,    // Protocol name, like PROTOCOL_G1 for Gnutella
 	BOOL       bAutomatic,   // True to (do)
 	BOOL       bNoUltraPeer) // By default, false to not (do)
@@ -424,10 +424,10 @@ bool CNeighboursWithConnect::IsG2Hub() const
 // Takes true if we are running the program in debug mode, and this method should write out debug information
 // Determines if the computer and Internet connection here are strong enough for this program to run as a Gnutella2 hub
 // Returns false, which is 0, if we can't be a hub, or a number 1+ that is higher the better hub we'd be
-DWORD CNeighboursWithConnect::IsG2HubCapable(BOOL bIgnoreTime, BOOL bDebug) const
+uint32_t CNeighboursWithConnect::IsG2HubCapable(BOOL bIgnoreTime, BOOL bDebug) const
 {
 	// Start the rating at 0, which means we can't be a hub
-	DWORD nRating = 0; // We'll make this number bigger if we find signs we can be a hub
+	uint32_t nRating = 0; // We'll make this number bigger if we find signs we can be a hub
 
 	// If the caller wants us to report debugging information, start out with a header line
 	if ( bDebug ) theApp.Message( MSG_DEBUG, _T("Is %s hub capable?"), protocolNames[ PROTOCOL_G2 ] );
@@ -611,10 +611,10 @@ bool CNeighboursWithConnect::IsG1Ultrapeer() const
 // Takes true if we are running the program in debug mode, and this method should write out debug information
 // Determines if the computer and Internet connection here are strong enough for this program to run as a Gnutella ultrapeer
 // Returns false, which is 0, if we can't be an ultrapeer, or a number 1+ that is higher the better ultrapeer we'd be
-DWORD CNeighboursWithConnect::IsG1UltrapeerCapable(BOOL bIgnoreTime, BOOL bDebug) const
+uint32_t CNeighboursWithConnect::IsG1UltrapeerCapable(BOOL bIgnoreTime, BOOL bDebug) const
 {
 	// Start out the rating as 0, meaning we can't be a Gnutella ultrapeer
-	DWORD nRating = 0; // If we can be an ultrapeer, we'll set this to 1, and then make it higher if we'd be an even better ultrapeer
+	uint32_t nRating = 0; // If we can be an ultrapeer, we'll set this to 1, and then make it higher if we'd be an even better ultrapeer
 
 	// If the caller requested we write out debugging information, start out by titling that the messages that follow come from this method
 	if ( bDebug ) theApp.Message( MSG_DEBUG, _T("Is %s ultrapeer capable?"), protocolNames[ PROTOCOL_G1 ] );
@@ -804,7 +804,7 @@ bool CNeighboursWithConnect::NeedMoreHubs(PROTOCOLID nProtocol) const
 		return false;
 	}
 
-	DWORD nConnected[ PROTOCOL_LAST ] = {};
+	uint32_t nConnected[ PROTOCOL_LAST ] = {};
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
 		const CNeighbour* pNeighbour = GetNext( pos );
@@ -853,7 +853,7 @@ bool CNeighboursWithConnect::NeedMoreLeafs(PROTOCOLID nProtocol) const
 		return false;
 	}
 
-	DWORD nConnected[ PROTOCOL_LAST ] = {};
+	uint32_t nConnected[ PROTOCOL_LAST ] = {};
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
 		const CNeighbour* pNeighbour = GetNext( pos );
@@ -963,10 +963,10 @@ void CNeighboursWithConnect::MaintainNodeStatus()
 	BOOL bG2Hub			= FALSE;
 	BOOL bG1Leaf		= FALSE;
 	BOOL bG1Ultrapeer	= FALSE;
-	DWORD nStableCount	= 0;
-	DWORD tEstablish	= GetTickCount() - 1500;
-	DWORD nBandwidthIn	= 0;
-	DWORD nBandwidthOut	= 0;
+	uint32_t nStableCount	= 0;
+	uint32_t tEstablish	= GetTickCount() - 1500;
+	uint32_t nBandwidthIn	= 0;
+	uint32_t nBandwidthOut	= 0;
 
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
@@ -1017,14 +1017,14 @@ void CNeighboursWithConnect::MaintainNodeStatus()
 void CNeighboursWithConnect::Maintain()
 {
 	// Get the time
-	DWORD tTimer = GetTickCount();							// The time (in ticks)
-	DWORD tNow   = static_cast< DWORD >( time( NULL ) );	// The time (in seconds)
+	uint32_t tTimer = GetTickCount();							// The time (in ticks)
+	uint32_t tNow   = static_cast< uint32_t >( time( NULL ) );	// The time (in seconds)
 
 	// Don't initiate neighbour connections too quickly if connections are limited
 	if ( Settings.Connection.ConnectThrottle && tTimer >= m_tLastConnect && tTimer <= m_tLastConnect + Settings.Connection.ConnectThrottle )
 		return;
 
-	DWORD nCount[ PROTOCOL_LAST ][3] = {}, nLimit[ PROTOCOL_LAST ][3] = {};
+	uint32_t nCount[ PROTOCOL_LAST ][3] = {}, nLimit[ PROTOCOL_LAST ][3] = {};
 
 	// Loop down the list of connected neighbours, sorting each by network and role and counting it
 	for ( POSITION pos = GetIterator() ; pos ; ) // We'll also prune leaf to leaf connections, which shouldn't happen
@@ -1175,7 +1175,7 @@ void CNeighboursWithConnect::Maintain()
 			}
 
 			// We are going to try to connect to a computer running Gnutella or Gnutella2 software
-			DWORD nAttempt;
+			uint32_t nAttempt;
 			if ( nProtocol == PROTOCOL_ED2K )
 			{
 				// For ed2k we try one attempt at a time to begin with, but we can step up to
@@ -1273,7 +1273,7 @@ void CNeighboursWithConnect::Maintain()
 			// If we don't have any handshaking connections for this network, and we've been connected to a hub for more than 30 seconds
 			if ( nCount[ nProtocol ][ ntNode ] == 0 || tNow > m_tPresent[ nProtocol ] + 30 )
 			{
-				DWORD tDiscoveryLastExecute = DiscoveryServices.LastExecute();
+				uint32_t tDiscoveryLastExecute = DiscoveryServices.LastExecute();
 
 				// We're looping for Gnutella2 right now
 				if ( nProtocol == PROTOCOL_G2 && Settings.Gnutella2.EnableToday )
@@ -1345,9 +1345,9 @@ void CNeighboursWithConnect::Maintain()
 	}
 }
 
-DWORD CNeighboursWithConnect::CalculateSystemPerformanceScore(BOOL bDebug) const
+uint32_t CNeighboursWithConnect::CalculateSystemPerformanceScore(BOOL bDebug) const
 {
-	DWORD nRating = 0;
+	uint32_t nRating = 0;
 	
 	MEMORYSTATUSEX pMemory = { sizeof( MEMORYSTATUSEX ) };
 	GlobalMemoryStatusEx( &pMemory );

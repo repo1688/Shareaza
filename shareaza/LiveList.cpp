@@ -141,10 +141,10 @@ void CLiveItem::Format(int32_t nColumn, LPCTSTR pszFormat, ...)
 // Parse IP addresses like "xxx.xxx.xxx.xxx\0" and "xxx.xxx.xxx.xxx/"
 // (IP stored in host byte order)
 
-inline BOOL atoip (LPCTSTR c, DWORD& addr)
+inline BOOL atoip (LPCTSTR c, uint32_t& addr)
 {
-	DWORD digit = 0;
-	DWORD num = 0;
+	uint32_t digit = 0;
+	uint32_t num = 0;
 	addr = 0;
 	for ( ; ; c++ )
 	{
@@ -178,12 +178,12 @@ inline BOOL atoip (LPCTSTR c, DWORD& addr)
 
 int32_t CLiveList::SortProc(LPCTSTR sA, LPCTSTR sB, BOOL bNumeric)
 {
-	DWORD ipA, ipB;
+	uint32_t ipA, ipB;
 	if ( atoip( sA, ipA ) && atoip( sB, ipB ) )
 	{
 		TCHAR* pA = (TCHAR*)_tcschr( sA, '/' );
 		TCHAR* pB = (TCHAR*)_tcschr( sB, '/' );
-		DWORD maskA = 0xffffffff, maskB = 0xffffffff;
+		uint32_t maskA = 0xffffffff, maskB = 0xffffffff;
 		if ( ( ! pA || atoip( pA + 1, maskA ) ) && 
 			 ( ! pB || atoip( pB + 1, maskB ) ) )
 		{

@@ -60,17 +60,17 @@ void CG1Packet::Reset()
 // Takes a packet type like ping, a TTL number, and a GUID for the packet
 // Makes a new packet with these values
 // Returns a pointer to it
-CG1Packet* CG1Packet::New(int32_t nType, DWORD nTTL, const Hashes::Guid& oGUID)
+CG1Packet* CG1Packet::New(int32_t nType, uint32_t nTTL, const Hashes::Guid& oGUID)
 {
 	// Get a pointer to a packet in the single global Gnutella packet pool
 	CG1Packet* pPacket = (CG1Packet*)POOL.New(); // Calls CPacketPool::New, defined in Packet.h
 
 	// Copy the given type and corresponding type index into it
-	pPacket->m_nType      = (BYTE)nType;
+	pPacket->m_nType      = (uint8_t)nType;
 	pPacket->m_nTypeIndex = GnutellaTypeToIndex( pPacket->m_nType );
 
 	// Set the TTL and hops counts
-	pPacket->m_nTTL  = (BYTE)( nTTL > 0 ? nTTL : Settings.Gnutella1.DefaultTTL ); // If the given TTL is 0, use the default instead
+	pPacket->m_nTTL  = (uint8_t)( nTTL > 0 ? nTTL : Settings.Gnutella1.DefaultTTL ); // If the given TTL is 0, use the default instead
 	pPacket->m_nHops = 0; // This packet hasn't travelled across the Internet at all yet
 
 	// No hash yet
@@ -98,7 +98,7 @@ CG1Packet* CG1Packet::New(int32_t nType, DWORD nTTL, const Hashes::Guid& oGUID)
 
 // Takes the byte in a Gnutella packet that describes what type it is, like ping or pong
 // Returns the corresponding enumerantion index number, like 0, 1, 2, the program uses to mean the same thing
-int32_t CG1Packet::GnutellaTypeToIndex(BYTE nType)
+int32_t CG1Packet::GnutellaTypeToIndex(uint8_t nType)
 {
 	// Sort by the type byte, and return the corresponding index number which means the same thing
 	switch ( nType )
@@ -141,13 +141,13 @@ BOOL CG1Packet::Hop()
 void CG1Packet::CacheHash()
 {
 	// Point pInput at the packet's buffer, where the bytes of the packet are stored
-	BYTE* pInput = m_pBuffer;
+	uint8_t* pInput = m_pBuffer;
 
 	// Start out with the packet's hash set to 0
 	m_nHash = 0;
 
 	// Loop once for every byte in the packet
-	for ( DWORD nPosition = m_nLength ; nPosition ; nPosition-- ) // If there are 10 bytes in the packet, loops 10 times, the loop doesn't use this index
+	for ( uint32_t nPosition = m_nLength ; nPosition ; nPosition-- ) // If there are 10 bytes in the packet, loops 10 times, the loop doesn't use this index
 	{
 		// Use the byte under pInput to adjust a simple 4 byte hash of the packet
 		m_nHash = ( m_nHash << 8 ) | ( ( m_nHash >> 24 ) ^ *pInput++ ); // After reading the byte under pInput, move to the next one
@@ -230,8 +230,8 @@ int32_t CG1Packet::GGEPReadCachedHosts(const CGGEPBlock& pGGEP)
 		nCount = 0;
 		while ( pIPPs->m_nPosition != pIPPs->m_nLength )
 		{
-			DWORD nAddress = 0;
-			WORD nPort = 0;
+			uint32_t nAddress = 0;
+			uint16_t nPort = 0;
 			pIPPs->Read( (void*)&nAddress, 4 );
 			pIPPs->Read( (void*)&nPort, 2 );
 			DEBUG_ONLY( theApp.Message( MSG_DEBUG, _T("[G1] Got host %s:%i"), (LPCTSTR)CString( inet_ntoa( *(IN_ADDR*)&nAddress ) ), nPort ) );
@@ -252,8 +252,8 @@ int32_t CG1Packet::GGEPReadCachedHosts(const CGGEPBlock& pGGEP)
 			if ( nCount == -1 ) nCount = 0;
 			while ( pGDNAs->m_nPosition != pGDNAs->m_nLength )
 			{
-				DWORD nAddress = 0;
-				WORD nPort = 0;
+				uint32_t nAddress = 0;
+				uint16_t nPort = 0;
 				pGDNAs->Read( (void*)&nAddress, 4 );
 				pGDNAs->Read( (void*)&nPort, 2 );
 				DEBUG_ONLY( theApp.Message( MSG_DEBUG, _T("Got GDNA host %s:%i"), (LPCTSTR)CString( inet_ntoa( *(IN_ADDR*)&nAddress ) ), nPort ) );
@@ -317,7 +317,7 @@ void CG1Packet::GGEPWriteRandomCache(CGGEPBlock& pGGEP, LPCTSTR pszID)
 	if ( ! pHosts.size() )
 		return;
 
-	while ( (DWORD)pHosts.size() > Settings.Gnutella1.MaxHostsInPongs )
+	while ( (uint32_t)pHosts.size() > Settings.Gnutella1.MaxHostsInPongs )
 		pHosts.erase( pHosts.begin() + GetRandomNum( 0, (int32_t )pHosts.size() - 1 ) );
 
 	if ( CGGEPItem* pItem = pGGEP.Add( pszID ) )
@@ -333,16 +333,16 @@ void CG1Packet::GGEPWriteRandomCache(CGGEPBlock& pGGEP, LPCTSTR pszID)
 
 bool CG1Packet::ReadHUGE(CShareazaFile* pFile)
 {
-	DWORD rem = GetRemaining();
+	uint32_t rem = GetRemaining();
 	if ( rem == 0 )
 		// End of packet
 		return false;
 
-	const BYTE* p = GetCurrent();
+	const uint8_t* p = GetCurrent();
 	assert( *p == 'u' );
 
 	// Find length of extension (till packet end, G1_PACKET_HIT_SEP or null bytes)
-	DWORD len = 0;
+	uint32_t len = 0;
 	for ( ; *p != G1_PACKET_HIT_SEP && *p && len < rem; ++p, ++len );
 
 	p = GetCurrent();
@@ -384,22 +384,22 @@ bool CG1Packet::ReadHUGE(CShareazaFile* pFile)
 
 bool CG1Packet::ReadXML(CSchemaPtr& pSchema, CXMLElement*& pXML)
 {
-	DWORD rem = GetRemaining();
+	uint32_t rem = GetRemaining();
 	if ( rem == 0 )
 		// End of packet
 		return false;
 
-	const BYTE* p = GetCurrent();
+	const uint8_t* p = GetCurrent();
 	assert( *p == '<' || *p == '{' );
 
 	// Find length of extension (till packet end, G1_PACKET_HIT_SEP or null bytes)
-	DWORD len = 0;
+	uint32_t len = 0;
 	for ( ; *p != G1_PACKET_HIT_SEP && *p && len < rem; ++p, ++len );
 
 	p = GetCurrent();
 	Seek( len, seekCurrent );
 
-	auto_array< BYTE > pTmp;
+	auto_array< uint8_t > pTmp;
 	if ( len >= 9 && memcmp( p, "{deflate}", 9 ) == 0 )
 	{
 		// Compressed text
@@ -407,7 +407,7 @@ bool CG1Packet::ReadXML(CSchemaPtr& pSchema, CXMLElement*& pXML)
 		len -= 9;
 
 		// Deflate data
-		DWORD nRealSize;
+		uint32_t nRealSize;
 		pTmp = CZLib::Decompress( p, len, &nRealSize );
 		if ( ! pTmp.get() )
 			// Invalid data
@@ -567,7 +567,7 @@ BOOL CG1Packet::OnPing(const SOCKADDR_IN* pHost)
 
 	// Get statistics about how many files we are sharing
 	QWORD nMyVolume = 0;
-	DWORD nMyFiles = 0;
+	uint32_t nMyFiles = 0;
 	LibraryMaps.GetStatistics( &nMyFiles, &nMyVolume );
 
 	// Make a new pong packet, the response to a ping
@@ -576,7 +576,7 @@ BOOL CG1Packet::OnPing(const SOCKADDR_IN* pHost)
 	pPong->WriteShortLE( htons( Network.m_pHost.sin_port ) );
 	pPong->WriteLongLE( Network.m_pHost.sin_addr.S_un.S_addr );
 	pPong->WriteLongLE( nMyFiles );
-	pPong->WriteLongLE( (DWORD)nMyVolume );
+	pPong->WriteLongLE( (uint32_t)nMyVolume );
 
 	if ( Settings.Gnutella1.EnableGGEP )
 	{
@@ -610,7 +610,7 @@ BOOL CG1Packet::OnPing(const SOCKADDR_IN* pHost)
 		if ( CGGEPItem* pItem = pGGEP.Add( GGEP_HEADER_VENDOR_INFO ) )
 		{
 			pItem->Write( VENDOR_CODE, 4 );
-			pItem->WriteByte( (BYTE)( ( theApp.m_nVersion[ 0 ] << 4 ) | theApp.m_nVersion[ 1 ] ) );
+			pItem->WriteByte( (uint8_t)( ( theApp.m_nVersion[ 0 ] << 4 ) | theApp.m_nVersion[ 1 ] ) );
 		}
 
 		if ( bSCP )
@@ -647,10 +647,10 @@ BOOL CG1Packet::OnPong(const SOCKADDR_IN* pHost)
 		return FALSE;
 	}
 
-	WORD nPort     = ReadShortLE(); // 2 bytes, port number (do) of us? the remote computer? the computer that sent the packet?
-	DWORD nAddress = ReadLongLE();  // 4 bytes, IP address
-	DWORD nFiles   = ReadLongLE();  // 4 bytes, the number of files the source computer is sharing
-	DWORD nVolume  = ReadLongLE();  // 4 bytes, the total size of all those files
+	uint16_t nPort     = ReadShortLE(); // 2 bytes, port number (do) of us? the remote computer? the computer that sent the packet?
+	uint32_t nAddress = ReadLongLE();  // 4 bytes, IP address
+	uint32_t nFiles   = ReadLongLE();  // 4 bytes, the number of files the source computer is sharing
+	uint32_t nVolume  = ReadLongLE();  // 4 bytes, the total size of all those files
 
 	if ( Security.IsDenied( (IN_ADDR*)&nAddress ) )
 	{
@@ -663,7 +663,7 @@ BOOL CG1Packet::OnPong(const SOCKADDR_IN* pHost)
 
 	CString strVendorCode;
 	CHAR nVersion[ 4 ] = {};
-	DWORD nUptime = 0;
+	uint32_t nUptime = 0;
 	bool bUltrapeer = false;
 	bool bGDNA = false;
 	int32_t nCachedHostsCount = -1;
@@ -681,7 +681,7 @@ BOOL CG1Packet::OnPong(const SOCKADDR_IN* pHost)
 				strVendorCode = szaVendor;
 				if ( pVC->m_nLength == 5 )
 				{
-					BYTE nVersionPacked = pVC->ReadByte();
+					uint8_t nVersionPacked = pVC->ReadByte();
 					nVersion[ 0 ] = ( nVersionPacked >> 4 ) & 0x0f;
 					nVersion[ 1 ] = nVersionPacked & 0x0f;
 				}
@@ -740,9 +740,9 @@ BOOL CG1Packet::OnVendor(const SOCKADDR_IN* pHost)
 	}
 
 	// Read the vendor, function, and version numbers from the packet payload
-	DWORD nVendor  = ReadLongBE();  // 4 bytes, vendor code in ASCII characters, like "RAZA" (do)
-	WORD nFunction = ReadShortLE(); // 2 bytes, function (do)
-	WORD nVersion  = ReadShortLE(); // 2 bytes, version (do)
+	uint32_t nVendor  = ReadLongBE();  // 4 bytes, vendor code in ASCII characters, like "RAZA" (do)
+	uint16_t nFunction = ReadShortLE(); // 2 bytes, function (do)
+	uint16_t nVersion  = ReadShortLE(); // 2 bytes, version (do)
 
 	if ( nVendor == 'LIME' )
 	{
@@ -864,9 +864,9 @@ BOOL CG1Packet::OnPush(const SOCKADDR_IN* pHost)
 
 	Hashes::Guid oClientID;
 	Read( oClientID );
-	DWORD nFileIndex = ReadLongLE();  // 4 bytes, the file index
-	DWORD nAddress   = ReadLongLE();  // 4 bytes, the IP address of
-	WORD nPort       = ReadShortLE(); // 2 bytes, the port number
+	uint32_t nFileIndex = ReadLongLE();  // 4 bytes, the file index
+	uint32_t nAddress   = ReadLongLE();  // 4 bytes, the IP address of
+	uint16_t nPort       = ReadShortLE(); // 2 bytes, the port number
 
 	if ( Security.IsDenied( (IN_ADDR*)&nAddress ) )
 	{

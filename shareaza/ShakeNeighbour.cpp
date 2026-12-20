@@ -51,7 +51,7 @@ CShakeNeighbour::~CShakeNeighbour()
 // Takes an IP address and port number to connect to, the automatic setting (do), and true if (do)
 // Connects the socket in this object to the remote computer
 // Returns false if the connection could not be made
-BOOL CShakeNeighbour::ConnectTo(const IN_ADDR* pAddress, WORD nPort, BOOL bAutomatic, BOOL bNoUltraPeer)
+BOOL CShakeNeighbour::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, BOOL bAutomatic, BOOL bNoUltraPeer)
 {
 	// Connect the socket in this object to the given ip address and port number
 	if ( CConnection::ConnectTo( pAddress, nPort ) )
@@ -84,7 +84,7 @@ BOOL CShakeNeighbour::ConnectTo(const IN_ADDR* pAddress, WORD nPort, BOOL bAutom
 	return TRUE;
 }
 
-BOOL CShakeNeighbour::ConnectTo(const IN6_ADDR* pAddress, WORD nPort, BOOL bAutomatic, BOOL bNoUltraPeer)
+BOOL CShakeNeighbour::ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort, BOOL bAutomatic, BOOL bNoUltraPeer)
 {
 	// Connect the socket in this object to the given ip address and port number
 	if ( CConnection::ConnectTo( pAddress, nPort ) )
@@ -514,7 +514,7 @@ void CShakeNeighbour::SendPrivateHeaders()
 void CShakeNeighbour::SendHostHeaders(LPCSTR pszMessage, size_t nLength)
 {
 	// Local variables
-	DWORD nTime = static_cast< DWORD >( time( NULL ) );	// The number of seconds since midnight on January 1, 1970
+	uint32_t nTime = static_cast< uint32_t >( time( NULL ) );	// The number of seconds since midnight on January 1, 1970
 
 	// If this method was given a message
 	if ( pszMessage )
@@ -826,13 +826,13 @@ BOOL CShakeNeighbour::OnHeaderLine(CString& strHeader, CString& strValue)
 	{
 		int32_t nValue = _tstoi( strValue );
 		if ( nValue > 0 && nValue < 256 )
-			m_nDegree = (DWORD)nValue;
+			m_nDegree = (uint32_t)nValue;
 	}
 	else if ( strHeader.CompareNoCase( _T("X-Max-TTL") ) == 0 )
 	{
 		int32_t nValue = _tstoi( strValue );
 		if ( nValue > 0 && nValue < 10 )
-			m_nMaxTTL = (DWORD)nValue;
+			m_nMaxTTL = (uint32_t)nValue;
 	}
 	else if ( strHeader.CompareNoCase( _T("X-Dynamic-Querying") ) == 0 )
 	{

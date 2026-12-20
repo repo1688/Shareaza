@@ -31,7 +31,7 @@ CTransfer::~CTransfer()
 //////////////////////////////////////////////////////////////////////
 // CTransfer operations
 
-BOOL CTransfer::ConnectTo(const IN_ADDR* pAddress, WORD nPort)
+BOOL CTransfer::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 {
 	m_nState = 0;
 
@@ -44,7 +44,7 @@ BOOL CTransfer::ConnectTo(const IN_ADDR* pAddress, WORD nPort)
 	return FALSE;
 }
 
-BOOL CTransfer::ConnectToIPv6(const IN6_ADDR* pAddress, WORD nPort)
+BOOL CTransfer::ConnectToIPv6(const IN6_ADDR* pAddress, uint16_t nPort)
 {
 	m_nState = 0;
 
@@ -57,7 +57,7 @@ BOOL CTransfer::ConnectToIPv6(const IN6_ADDR* pAddress, WORD nPort)
 	return FALSE;
 }
 
-BOOL CTransfer::SSLConnectTo(const IN_ADDR* pAddress, WORD nPort)
+BOOL CTransfer::SSLConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 {
 	m_nState = 0;
 
@@ -70,7 +70,7 @@ BOOL CTransfer::SSLConnectTo(const IN_ADDR* pAddress, WORD nPort)
 	return FALSE;
 }
 
-BOOL CTransfer::SSLConnectToIPv6(const IN6_ADDR* pAddress, WORD nPort)
+BOOL CTransfer::SSLConnectToIPv6(const IN6_ADDR* pAddress, uint16_t nPort)
 {
 	m_nState = 0;
 

@@ -13,6 +13,8 @@ class CSharedSource;
 class CTigerTree;
 class CXMLElement;
 
+namespace tinyxml2 { class XMLElement; }
+
 
 class CLibraryFile : public CShareazaFile
 {
@@ -26,11 +28,11 @@ public:
 	CLibraryFile*	m_pNextED2K;
 	CLibraryFile*	m_pNextBTH;
 	CLibraryFile*	m_pNextMD5;
-	DWORD			m_nScanCookie;
-	DWORD			m_nUpdateCookie;
-	DWORD			m_nSelectCookie;
-	DWORD			m_nListCookie;
-	DWORD			m_nIndex;
+	uint32_t			m_nScanCookie;
+	uint32_t			m_nUpdateCookie;
+	uint32_t			m_nSelectCookie;
+	uint32_t			m_nListCookie;
+	uint32_t			m_nIndex;
 	FILETIME		m_pTime;
 	QWORD			m_nVirtualBase;
 	QWORD			m_nVirtualSize;
@@ -43,15 +45,15 @@ public:
 	int32_t				m_nRating;
 	CString			m_sComments;
 	CString			m_sShareTags;
-	DWORD			m_nUploadsToday;
-	DWORD			m_nUploadsTotal;
+	uint32_t			m_nUploadsToday;
+	uint32_t			m_nUploadsTotal;
 	BOOL			m_bBogus;
 	CListCompat< CSharedSource* >		m_pSources;
 	// Search helper variables
-	DWORD			m_nHitsToday;
-	DWORD			m_nHitsTotal;
-	DWORD			m_nSearchCookie;
-	DWORD			m_nSearchWords;
+	uint32_t			m_nHitsToday;
+	uint32_t			m_nHitsTotal;
+	uint32_t			m_nSearchCookie;
+	uint32_t			m_nSearchWords;
 	CLibraryFile*	m_pNextHit;
 	int32_t				m_nIcon16;
 	BOOL			m_bNewFile;
@@ -66,9 +68,9 @@ public:
 	void			SetShared(bool bShared, bool bOverride = false);
 	bool			IsPrivateTorrent() const;
 	// Get network wide file creation time (seconds, as time())
-	DWORD			GetCreationTime();
+	uint32_t			GetCreationTime();
 	// Set network wide file creation time (seconds, as time())
-	BOOL			SetCreationTime(DWORD tTime);
+	BOOL			SetCreationTime(uint32_t tTime);
 	BOOL			CheckFileAttributes(QWORD nSize, BOOL bSharedOnly, BOOL bAvailableOnly) const;
 	inline BOOL		IsSharedOverride() const { return m_bShared != TRI_UNKNOWN; }
 	// Is it a real file (i.e. not a ghost file)?
@@ -137,10 +139,11 @@ public:
 protected:
 	TRISTATE		m_bShared;
 	CLibraryFolder*	m_pFolder;		// NULL for Ghost files
-	DWORD			m_tCreateTime;	// Cached network wide file creation time (seconds, as time())
+	uint32_t			m_tCreateTime;	// Cached network wide file creation time (seconds, as time())
 
-	void			Serialize(CArchive& ar, int32_t nVersion);
-	BOOL			ThreadScan(DWORD nScanCookie, QWORD nSize, FILETIME* pTime/*, LPCTSTR pszMetaData*/);
+	void			ToXML(tinyxml2::XMLElement* pNode);
+	bool			FromXML(const tinyxml2::XMLElement* pNode);
+	BOOL			ThreadScan(uint32_t nScanCookie, QWORD nSize, FILETIME* pTime/*, LPCTSTR pszMetaData*/);
 	void			OnDelete(BOOL bDeleteGhost = FALSE, TRISTATE bCreateGhost = TRI_UNKNOWN);
 	void			Ghost();
 
@@ -179,7 +182,8 @@ public:
 
 // Operations
 public:
-	void	Serialize(CArchive& ar, int32_t nVersion);
+	void	ToXML(tinyxml2::XMLElement* pNode) const;
+	bool	FromXML(const tinyxml2::XMLElement* pNode);
 	void	Freshen(const FILETIME* pTime = NULL);
 	BOOL	IsExpired(FILETIME& tNow) const;
 

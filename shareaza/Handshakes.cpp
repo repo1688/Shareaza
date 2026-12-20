@@ -175,7 +175,7 @@ void CHandshakes::Disconnect()
 // Takes an IP address and port number, and the Gnutella index (do)
 // Connects to the remote computer, and makes a CHandshake object about it in m_pList
 // Returns true if the connection is made, false if we couldn't connect
-BOOL CHandshakes::PushTo(IN_ADDR* pAddress, WORD nPort, DWORD nIndex)
+BOOL CHandshakes::PushTo(IN_ADDR* pAddress, uint16_t nPort, uint32_t nIndex)
 {
 	CRazaSingleLock pLock1( &Transfers.m_pSection );
 	if ( pLock1.Lock( 250 ) && Uploads.AllowMoreTo( pAddress ) )
@@ -200,7 +200,7 @@ BOOL CHandshakes::PushTo(IN_ADDR* pAddress, WORD nPort, DWORD nIndex)
 	return FALSE;
 }
 
-BOOL CHandshakes::PushTo(IN6_ADDR* pAddress, WORD nPort, DWORD nIndex)
+BOOL CHandshakes::PushTo(IN6_ADDR* pAddress, uint16_t nPort, uint32_t nIndex)
 {
 	CRazaSingleLock pLock1( &Transfers.m_pSection );
 	if ( pLock1.Lock( 250 ) && Uploads.AllowMoreTo( pAddress ) )
@@ -454,7 +454,7 @@ void CHandshakes::RunStableUpdate()
 	if ( m_nStableCount > 0 )
 	{
 		// If there isn't a record of when we first connected yet, set it to the current time.
-		const DWORD tNow = static_cast< DWORD >( time( NULL ) );
+		const uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 		if ( m_tStableTime == 0 || tNow < m_tStableTime ) m_tStableTime = tNow;
 
 		// Update the discovery services (do)

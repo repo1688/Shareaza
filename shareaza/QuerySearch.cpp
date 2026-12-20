@@ -72,7 +72,7 @@ CQuerySearch::~CQuerySearch()
 //////////////////////////////////////////////////////////////////////
 // CQuerySearch to G1 packet
 
-CG1Packet* CQuerySearch::ToG1Packet(DWORD nTTL) const
+CG1Packet* CQuerySearch::ToG1Packet(uint32_t nTTL) const
 {
 	CG1Packet* pPacket = CG1Packet::New( G1_PACKET_QUERY,
 		( nTTL ? min( nTTL, Settings.Gnutella1.SearchTTL ) : Settings.Gnutella1.SearchTTL ),
@@ -82,7 +82,7 @@ CG1Packet* CQuerySearch::ToG1Packet(DWORD nTTL) const
 	BOOL bOOB = ( Settings.Gnutella1.EnableOOB && ! Network.IsFirewalled( CHECK_UDP ) );
 	BOOL bFirewall = Network.IsFirewalled( CHECK_TCP );
 
-	WORD nFlags = G1_QF_TAG | G1_QF_BIN_HASH | G1_QF_DYNAMIC;
+	uint16_t nFlags = G1_QF_TAG | G1_QF_BIN_HASH | G1_QF_DYNAMIC;
 	if ( bFirewall )
 		nFlags |= G1_QF_FIREWALLED;
 	// TODO: nFlags |= G1_QF_FWTRANS;
@@ -187,7 +187,7 @@ CG1Packet* CQuerySearch::ToG1Packet(DWORD nTTL) const
 
 		if ( m_pSchema )
 		{
-			BYTE nMeta = 0;
+			uint8_t nMeta = 0;
 			if ( m_pSchema->CheckURI( CSchema::uriAudio ) )
 				nMeta = GGEP_META_AUDIO;
 			else if ( m_pSchema->CheckURI( CSchema::uriVideo ) )
@@ -273,7 +273,7 @@ CG1Packet* CQuerySearch::ToG1Packet(DWORD nTTL) const
 //////////////////////////////////////////////////////////////////////
 // CQuerySearch to G2 packet
 
-CG2Packet* CQuerySearch::ToG2Packet(SOCKADDR* pUDP,  DWORD nKey) const
+CG2Packet* CQuerySearch::ToG2Packet(SOCKADDR* pUDP,  uint32_t nKey) const
 {
 	CG2Packet* pPacket = CG2Packet::New( G2_PACKET_QUERY, TRUE );
 
@@ -380,8 +380,8 @@ CG2Packet* CQuerySearch::ToG2Packet(SOCKADDR* pUDP,  DWORD nKey) const
 			if ( m_nMinSize < 0xFFFFFFFF && ( m_nMaxSize < 0xFFFFFFFF || m_nMaxSize == SIZE_UNKNOWN ) )
 			{
 				pPacket->WritePacket( G2_PACKET_SIZE_RESTRICTION, 8 );
-				pPacket->WriteLongBE( DWORD( m_nMinSize & 0xfffffffffff00000 ) );
-				pPacket->WriteLongBE( m_nMaxSize == SIZE_UNKNOWN ? 0xFFFFFFFF : DWORD( m_nMaxSize | 0x00000000000fffff ) );
+				pPacket->WriteLongBE( uint32_t( m_nMinSize & 0xfffffffffff00000 ) );
+				pPacket->WriteLongBE( m_nMaxSize == SIZE_UNKNOWN ? 0xFFFFFFFF : uint32_t( m_nMaxSize | 0x00000000000fffff ) );
 			}
 			else
 			{
@@ -395,8 +395,8 @@ CG2Packet* CQuerySearch::ToG2Packet(SOCKADDR* pUDP,  DWORD nKey) const
 			if ( m_nMinSize < 0xFFFFFFFF && ( m_nMaxSize < 0xFFFFFFFF || m_nMaxSize == SIZE_UNKNOWN ) )
 			{
 				pPacket->WritePacket( G2_PACKET_SIZE_RESTRICTION, 8 );
-				pPacket->WriteLongBE( (DWORD)m_nMinSize );
-				pPacket->WriteLongBE( m_nMaxSize == SIZE_UNKNOWN ? 0xFFFFFFFF : (DWORD)m_nMaxSize );
+				pPacket->WriteLongBE( (uint32_t)m_nMinSize );
+				pPacket->WriteLongBE( m_nMaxSize == SIZE_UNKNOWN ? 0xFFFFFFFF : (uint32_t)m_nMaxSize );
 			}
 			else
 			{
@@ -433,7 +433,7 @@ CG2Packet* CQuerySearch::ToG2Packet(SOCKADDR* pUDP,  DWORD nKey) const
 //////////////////////////////////////////////////////////////////////
 // CQuerySearch to ED2K packet
 
-CEDPacket* CQuerySearch::ToEDPacket(BOOL bUDP, DWORD nServerFlags) const
+CEDPacket* CQuerySearch::ToEDPacket(BOOL bUDP, uint32_t nServerFlags) const
 {
 	BOOL bUTF8, bGetS2, bLargeFiles;
 
@@ -481,7 +481,7 @@ CEDPacket* CQuerySearch::ToEDPacket(BOOL bUDP, DWORD nServerFlags) const
 				}
 				else
 				{
-					pPacket->WriteLongLE( (DWORD)m_nMaxSize );
+					pPacket->WriteLongLE( (uint32_t)m_nMaxSize );
 				}
 
 				// Add any other hashes that need to be searched for.
@@ -510,14 +510,14 @@ CEDPacket* CQuerySearch::ToEDPacket(BOOL bUDP, DWORD nServerFlags) const
 
 			// Size limit (min)
 			pPacket->WriteByte( 3 );
-			pPacket->WriteLongLE( (DWORD)m_nMinSize );
+			pPacket->WriteLongLE( (uint32_t)m_nMinSize );
 			pPacket->WriteByte( 1 );
 			pPacket->WriteShortLE( 1 );
 			pPacket->WriteByte( ED2K_FT_FILESIZE );
 
 			// Size limit (max)
 			pPacket->WriteByte( 3 );
-			pPacket->WriteLongLE( (DWORD)min( m_nMaxSize, (QWORD)0xFFFFFFFF ) );
+			pPacket->WriteLongLE( (uint32_t)min( m_nMaxSize, (QWORD)0xFFFFFFFF ) );
 			pPacket->WriteByte( 2 );
 			pPacket->WriteShortLE( 1 );
 			pPacket->WriteByte( ED2K_FT_FILESIZE );
@@ -567,7 +567,7 @@ BOOL CQuerySearch::WriteHashesToEDPacket(CEDPacket* pPacket, BOOL bUDP, BOOL bLa
 	if ( ! pLock.Lock( 250 ) ) return FALSE;
 
 	int32_t nFiles = 1; // There's one hash in the packet to begin with
-	DWORD tNow = GetTickCount();
+	uint32_t tNow = GetTickCount();
 
 	// Run through all active downloads
 	for ( POSITION pos = Downloads.GetIterator() ; pos ; )
@@ -583,11 +583,11 @@ BOOL CQuerySearch::WriteHashesToEDPacket(CEDPacket* pPacket, BOOL bUDP, BOOL bLa
 			 validAndUnequal( pDownload->m_oED2K, m_oED2K ) )// Must not be already added to packet
 		{
 			// If a download is allowed to ask for more sources
-			DWORD tNextQuery = bUDP ? pDownload->m_tLastED2KGlobal + Settings.eDonkey.QueryFileThrottle : pDownload->m_tLastED2KLocal + Settings.eDonkey.QueryFileThrottle;
+			uint32_t tNextQuery = bUDP ? pDownload->m_tLastED2KGlobal + Settings.eDonkey.QueryFileThrottle : pDownload->m_tLastED2KLocal + Settings.eDonkey.QueryFileThrottle;
 			if ( tNow > tNextQuery )
 			{
 				// If we want more sources for this file
-				DWORD nSources = pDownload->GetSourceCount( FALSE, TRUE );
+				uint32_t nSources = pDownload->GetSourceCount( FALSE, TRUE );
 				if ( nSources < ( Settings.Downloads.SourcesWanted / 4u ) )
 				{
 					BOOL bFewSources = nSources < Settings.Downloads.MinSources;
@@ -605,7 +605,7 @@ BOOL CQuerySearch::WriteHashesToEDPacket(CEDPacket* pPacket, BOOL bUDP, BOOL bLa
 						}
 						else
 						{
-							pPacket->WriteLongLE( (DWORD)pDownload->m_nSize );
+							pPacket->WriteLongLE( (uint32_t)pDownload->m_nSize );
 						}
 
 						if ( bUDP )
@@ -757,7 +757,7 @@ BOOL CQuerySearch::ReadG1Packet(CG1Packet* pPacket, const SOCKADDR_IN* pEndpoint
 		return FALSE;
 	}
 
-	WORD nFlags = pPacket->ReadShortLE();
+	uint16_t nFlags = pPacket->ReadShortLE();
 	m_bFirewall	= ( nFlags & G1_QF_TAG ) && ( nFlags & G1_QF_FIREWALLED );
 	m_bWantXML	= ( nFlags & G1_QF_TAG ) && ( nFlags & G1_QF_XML );
 	m_bDynamic	= ( nFlags & G1_QF_TAG ) && ( nFlags & G1_QF_DYNAMIC );
@@ -782,7 +782,7 @@ BOOL CQuerySearch::ReadG1Packet(CG1Packet* pPacket, const SOCKADDR_IN* pEndpoint
 
 	while ( pPacket->GetRemaining() )
 	{
-		BYTE nPeek = pPacket->PeekByte();
+		uint8_t nPeek = pPacket->PeekByte();
 
 		if ( nPeek == GGEP_MAGIC )
 		{
@@ -790,7 +790,7 @@ BOOL CQuerySearch::ReadG1Packet(CG1Packet* pPacket, const SOCKADDR_IN* pEndpoint
 			ReadGGEP( pPacket );
 
 			// Must be last ...
-			if ( DWORD nLength = pPacket->GetRemaining() )
+			if ( uint32_t nLength = pPacket->GetRemaining() )
 				// ... but skip one extra null byte
 				if ( nLength != 1 || pPacket->PeekByte() != 0 )
 					theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G1] Got query packet with extra bytes after GGEP (%d bytes)"), pPacket->GetRemaining() );
@@ -840,7 +840,7 @@ void CQuerySearch::ReadGGEP(CG1Packet* pPacket)
 		Hashes::Md5Hash		oMD5;
 
 		CGGEPItem* pItemPos = pGGEP.GetFirst();
-		for ( BYTE nItemCount = 0; pItemPos && nItemCount < pGGEP.GetCount();
+		for ( uint8_t nItemCount = 0; pItemPos && nItemCount < pGGEP.GetCount();
 			nItemCount++, pItemPos = pItemPos->m_pNext )
 		{
 			if ( pItemPos->IsNamed( GGEP_HEADER_HASH ) )
@@ -976,7 +976,7 @@ BOOL CQuerySearch::ReadG2Packet(CG2Packet* pPacket, const SOCKADDR * pEndpoint)
 		return FALSE;
 
 	G2_PACKET nType;
-	DWORD nLength;
+	uint32_t nLength;
 
 	m_bAndG1 = FALSE;
 
@@ -985,7 +985,7 @@ BOOL CQuerySearch::ReadG2Packet(CG2Packet* pPacket, const SOCKADDR * pEndpoint)
 
 	while ( pPacket->ReadPacket( nType, nLength ) )
 	{
-		DWORD nOffset = pPacket->m_nPosition + nLength;
+		uint32_t nOffset = pPacket->m_nPosition + nLength;
 
 		if ( nType == G2_PACKET_QKY && nLength >= 4 )
 		{
@@ -1004,7 +1004,7 @@ BOOL CQuerySearch::ReadG2Packet(CG2Packet* pPacket, const SOCKADDR * pEndpoint)
 			m_bUDP = m_bUDP || ! Network.IsFirewalledAddress( &m_pEndpointIPv6.sin6_addr );
 
 			m_nKey = pPacket->ReadLongBE();
-			DWORD* pZero = (DWORD*)( pPacket->m_pBuffer + pPacket->m_nPosition - 4 );
+			uint32_t* pZero = (uint32_t*)( pPacket->m_pBuffer + pPacket->m_nPosition - 4 );
 			*pZero = 0;
 		}
 		else if ( nType == G2_PACKET_UDP )	
@@ -1031,7 +1031,7 @@ BOOL CQuerySearch::ReadG2Packet(CG2Packet* pPacket, const SOCKADDR * pEndpoint)
 			if ( nLength == 6 + 4 || nLength == 6 + 4 + 18 || nLength == 6 + 4 + 18 + 4 ) // Key
 			{
 				m_nKey = pPacket->ReadLongBE();
-				DWORD* pZero = (DWORD*)( pPacket->m_pBuffer + pPacket->m_nPosition - 4 );
+				uint32_t* pZero = (uint32_t*)( pPacket->m_pBuffer + pPacket->m_nPosition - 4 );
 				*pZero = 0;
 			}
 		
@@ -1055,7 +1055,7 @@ BOOL CQuerySearch::ReadG2Packet(CG2Packet* pPacket, const SOCKADDR * pEndpoint)
 			if ( nLength == 18 + 4 || nLength == 6 + 4 + 18 + 4) // Key
 			{
 				m_nKey = pPacket->ReadLongBE();
-				DWORD* pZero = (DWORD*)( pPacket->m_pBuffer + pPacket->m_nPosition - 4 );
+				uint32_t* pZero = (uint32_t*)( pPacket->m_pBuffer + pPacket->m_nPosition - 4 );
 				*pZero = 0;
 			}
 		}
@@ -1241,7 +1241,7 @@ BOOL CQuerySearch::ReadDCPacket(CDCPacket* pPacket, const SOCKADDR_IN* pEndpoint
 		m_bUDP = TRUE;
 		m_sUserNick.Empty();
 		m_pEndpoint.sin_addr = nAddress;
-		m_pEndpoint.sin_port = htons( (WORD)nPort );
+		m_pEndpoint.sin_port = htons( (uint16_t)nPort );
 	}
 
 	bool bSizeRestriced = ( *szFlag1 == 'T' );
@@ -1338,7 +1338,7 @@ BOOL CQuerySearch::CheckOverflow(const CString& sSearch)
 	if ( sSearch.IsEmpty() )
 		return TRUE;
 
-	DWORD nNow = static_cast< DWORD >( time( NULL ) );
+	uint32_t nNow = static_cast< uint32_t >( time( NULL ) );
 
 	if ( m_oSearchHistory.size() > OVERFLOW_HISTORY )
 	{
@@ -1420,8 +1420,8 @@ BOOL CQuerySearch::CheckValid(bool bExpression)
 
 	if ( ! m_oWords.empty() )
 	{
-		DWORD nValidWords = 0;
-		DWORD nCommonWords = 0;
+		uint32_t nValidWords = 0;
+		uint32_t nCommonWords = 0;
 
 		// Check we aren't just searching for broad terms - set counters, etc
 		for ( const_iterator pWord = begin(); pWord != end(); ++pWord )
@@ -1481,7 +1481,7 @@ BOOL CQuerySearch::CheckValid(bool bExpression)
 				else
 					nValidWords++;	// count any 3char or longer as valid keywords
 
-				DWORD nHash = CQueryHashTable::HashWord( pWord->first, 0, pWord->second, 32 );
+				uint32_t nHash = CQueryHashTable::HashWord( pWord->first, 0, pWord->second, 32 );
 				m_oKeywordHashList.push_back( nHash );
 			}
 		}
@@ -1939,92 +1939,6 @@ void CQuerySearch::BuildWordList(bool bExpression, bool /* bLocal */ )
 //////////////////////////////////////////////////////////////////////
 // CQuerySearch serialization
 
-void CQuerySearch::Serialize(CArchive& ar)
-{
-	// History:
-	// 8 - added m_nMinSize and m_nMaxSize (ryo-oh-ki)
-	int32_t nVersion = 8;
-
-	CString strURI;
-
-	if ( ar.IsStoring() )
-	{
-		ar << nVersion;
-
-		ar.Write( &m_oGUID[ 0 ], Hashes::Guid::byteCount );
-
-		ar << m_sSearch;
-
-		SerializeOut( ar, m_oSHA1 );
-		SerializeOut( ar, m_oTiger );
-		SerializeOut( ar, m_oED2K );
-		SerializeOut( ar, m_oBTH );
-		SerializeOut( ar, m_oMD5 );
-
-		if ( m_pSchema != NULL && m_pXML != NULL )
-		{
-			ar << m_pSchema->GetURI();
-			m_pXML->Serialize( ar );
-		}
-		else
-		{
-			ar << strURI;
-		}
-
-		ar << m_bWantURL;
-		ar << m_bWantDN;
-		ar << m_bWantXML;
-		ar << m_bWantCOM;
-		ar << m_bWantPFS;
-		ar << m_nMinSize;
-		ar << m_nMaxSize;
-	}
-	else
-	{
-		ar >> nVersion;
-		if ( nVersion < 4 ) RazaThrowUserException();
-
-		ReadArchive( ar, &m_oGUID[ 0 ], Hashes::Guid::byteCount );
-
-		ar >> m_sSearch;
-
-		SerializeIn( ar, m_oSHA1, nVersion );
-		SerializeIn( ar, m_oTiger, nVersion );
-		SerializeIn( ar, m_oED2K, nVersion );
-		SerializeIn( ar, m_oBTH, nVersion );
-
-		if ( nVersion >= 7 )
-		{
-			SerializeIn( ar, m_oMD5, nVersion );
-		}
-
-		ar >> strURI;
-
-		if ( strURI.GetLength() )
-		{
-			m_pSchema = SchemaCache.Get( strURI );
-			m_pXML = new CXMLElement();
-			m_pXML->Serialize( ar );
-		}
-
-		if ( nVersion >= 5 )
-		{
-			ar >> m_bWantURL;
-			ar >> m_bWantDN;
-			ar >> m_bWantXML;
-			ar >> m_bWantCOM;
-			ar >> m_bWantPFS;
-		}
-
-		if ( nVersion >= 8 )
-		{
-			ar >> m_nMinSize;
-			ar >> m_nMaxSize;
-		}
-
-		BuildWordList();
-	}
-}
 
 //////////////////////////////////////////////////////////////////////
 // CQuerySearch open window

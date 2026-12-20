@@ -27,7 +27,7 @@ CDownloadWithSearch::~CDownloadWithSearch()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithSearch Can Find Sources
 
-BOOL CDownloadWithSearch::FindSourcesAllowed(DWORD tNow) const
+BOOL CDownloadWithSearch::FindSourcesAllowed(uint32_t tNow) const
 {
 	if ( tNow > m_tSearchTime + 15*1000 )
 		return TRUE;
@@ -44,7 +44,7 @@ BOOL CDownloadWithSearch::FindMoreSources()
 	
 	if ( CanSearch() )
 	{
-		DWORD tNow = GetTickCount();
+		uint32_t tNow = GetTickCount();
 		if ( tNow > m_tSearchTime + Settings.Downloads.SearchPeriod / 4 )
 		{
 			m_tSearchTime = tNow;
@@ -59,7 +59,7 @@ BOOL CDownloadWithSearch::FindMoreSources()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithSearch run process
 
-void CDownloadWithSearch::RunSearch(DWORD tNow)
+void CDownloadWithSearch::RunSearch(uint32_t tNow)
 {
 	if ( ! CanSearch() )
 	{

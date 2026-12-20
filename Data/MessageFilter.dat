@@ -1,1 +1,26 @@
-﻿Your client is connecting too fast|Join the L33cher Team|PeerFactor|Your client is making too many connections|ZamBoR 2|AUTOMATED MESSAGE:|eMule FX the BEST eMule ever|DI-Emule|http://dvdrig.com|Want to know what my favorite site|robot from RIAA|agent from PeerFactor|bot from MPAA|FXeMule|fastest eMule ever|ftp.picshare.info|download HyperMule|eMule PRO Ultra2|[te@m projekt|[Sangue-Suga]|---> ed2k://|file|Ketamine
+<?xml version="1.0" encoding="utf-8"?>
+<messageFilter format="shareaza-message-filter">
+    <pattern>Your client is connecting too fast</pattern>
+    <pattern>Join the L33cher Team</pattern>
+    <pattern>PeerFactor</pattern>
+    <pattern>Your client is making too many connections</pattern>
+    <pattern>ZamBoR 2</pattern>
+    <pattern>AUTOMATED MESSAGE:</pattern>
+    <pattern>eMule FX the BEST eMule ever</pattern>
+    <pattern>DI-Emule</pattern>
+    <pattern>http://dvdrig.com</pattern>
+    <pattern>Want to know what my favorite site</pattern>
+    <pattern>robot from RIAA</pattern>
+    <pattern>agent from PeerFactor</pattern>
+    <pattern>bot from MPAA</pattern>
+    <pattern>FXeMule</pattern>
+    <pattern>fastest eMule ever</pattern>
+    <pattern>ftp.picshare.info</pattern>
+    <pattern>download HyperMule</pattern>
+    <pattern>eMule PRO Ultra2</pattern>
+    <pattern>[te@m projekt</pattern>
+    <pattern>[Sangue-Suga]</pattern>
+    <pattern>---&gt; ed2k://</pattern>
+    <pattern>file</pattern>
+    <pattern>Ketamine</pattern>
+</messageFilter>

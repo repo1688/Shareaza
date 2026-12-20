@@ -16,16 +16,16 @@ class CXMLElement;
 class CHostBrowser : public CTransfer
 {
 public:
-	CHostBrowser(PROTOCOLID nProtocol = PROTOCOL_ANY, IN_ADDR* pAddress = NULL, WORD nPort = 0, BOOL bMustPush = FALSE, const Hashes::Guid& pClientID = Hashes::Guid(), const CString& sNick = CString());
+	CHostBrowser(PROTOCOLID nProtocol = PROTOCOL_ANY, IN_ADDR* pAddress = NULL, uint16_t nPort = 0, BOOL bMustPush = FALSE, const Hashes::Guid& pClientID = Hashes::Guid(), const CString& sNick = CString());
 	virtual ~CHostBrowser();
 
 	CGProfile*		m_pProfile;
 	IN_ADDR			m_pAddress;
 	IN6_ADDR		m_pAddressIPv6;
-	WORD			m_nPort;
+	uint16_t			m_nPort;
 	Hashes::Guid	m_oClientID;
 	BOOL			m_bMustPush;
-	DWORD			m_tPushed;
+	uint32_t			m_tPushed;
 	BOOL			m_bConnect;
 	int32_t				m_nHits;
 	CString			m_sServer;
@@ -34,7 +34,6 @@ public:
 
 // Operations
 public:
-	void		Serialize(CArchive& ar, int32_t nVersion /* BROWSER_SER_VERSION */);
 	BOOL		Browse();
 	void		Stop(BOOL bCompleted = FALSE);
 	BOOL		IsBrowsing() const;
@@ -53,7 +52,7 @@ protected:
 	BOOL			m_bCanPush;
 	CVendorPtr		m_pVendor;
 	BOOL			m_bDeflate;
-	DWORD			m_nReceived;
+	uint32_t			m_nReceived;
 	CBuffer*		m_pBuffer;
 	z_streamp		m_pInflate;
 	CString			m_sNick;

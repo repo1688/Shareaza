@@ -415,7 +415,7 @@ INT_PTR CDownloads::GetCount(BOOL bActiveOnly) const
 	return nCount;
 }*/
 
-DWORD CDownloads::GetTryingCount(bool bTorrentsOnly, DWORD nLimit) const
+uint32_t CDownloads::GetTryingCount(bool bTorrentsOnly, uint32_t nLimit) const
 {
 	if ( !bTorrentsOnly )
 	{
@@ -425,7 +425,7 @@ DWORD CDownloads::GetTryingCount(bool bTorrentsOnly, DWORD nLimit) const
 			return m_nTryingCount;
 	}
 
-	DWORD nCount = 0;
+	uint32_t nCount = 0;
 
 	CQuickLock pLock( Transfers.m_pSection );
 
@@ -443,9 +443,9 @@ DWORD CDownloads::GetTryingCount(bool bTorrentsOnly, DWORD nLimit) const
 	return nCount;
 }
 
-DWORD CDownloads::GetConnectingTransferCount(DWORD nLimit) const
+uint32_t CDownloads::GetConnectingTransferCount(uint32_t nLimit) const
 {
-	DWORD nCount = 0;
+	uint32_t nCount = 0;
 
 	CQuickLock pLock( Transfers.m_pSection );
 
@@ -650,7 +650,7 @@ CDownload* CDownloads::FindByMD5(const Hashes::Md5Hash& oMD5, BOOL bSharedOnly) 
 //////////////////////////////////////////////////////////////////////
 // CDownloads serialization ID
 
-CDownload* CDownloads::FindBySID(DWORD nSerID) const
+CDownload* CDownloads::FindBySID(uint32_t nSerID) const
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
@@ -663,13 +663,13 @@ CDownload* CDownloads::FindBySID(DWORD nSerID) const
 	return NULL;
 }
 
-DWORD CDownloads::GetFreeSID()
+uint32_t CDownloads::GetFreeSID()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
 	for ( ;; )
 	{
-		DWORD nSerID = GetRandomNum( 0ui32, _UI32_MAX );
+		uint32_t nSerID = GetRandomNum( 0ui32, _UI32_MAX );
 		for ( POSITION pos = GetIterator() ; pos ; )
 		{
 			CDownload* pDownload = GetNext( pos );
@@ -779,9 +779,9 @@ QWORD CDownloads::GetAmountDownloadedFrom(IN_ADDR* pAddress)
 //////////////////////////////////////////////////////////////////////
 // CDownloads bandwidth
 
-DWORD CDownloads::GetBandwidth() const
+uint32_t CDownloads::GetBandwidth() const
 {
-	DWORD nTotal = 0;
+	uint32_t nTotal = 0;
 
 	CQuickLock pLock( Transfers.m_pSection );
 
@@ -814,7 +814,7 @@ bool CDownloads::AllowMoreTransfers() const
 
 bool CDownloads::AllowMoreTransfers(IN_ADDR* pAddress, bool bFirstAttempt) const
 {
-	DWORD nCount = 0, nLimit = 0;
+	uint32_t nCount = 0, nLimit = 0;
 
 	CRazaSingleLock oLock( &Transfers.m_pSection );
 	if ( ! oLock.Lock( 100 ) )
@@ -846,7 +846,7 @@ bool CDownloads::AllowMoreTransfers(IN_ADDR* pAddress, bool bFirstAttempt) const
 	return true;
 }
 
-void CDownloads::SetPerHostLimit(IN_ADDR* pAddress, DWORD nLimit)
+void CDownloads::SetPerHostLimit(IN_ADDR* pAddress, uint32_t nLimit)
 {
 	m_pHostLimits[ pAddress->S_un.S_addr ] = nLimit;
 }
@@ -888,7 +888,7 @@ void CDownloads::OnRun()
 	if ( ! oLock.Lock( 250 ) )
 		return;
 
-	DWORD tNow = GetTickCount();
+	uint32_t tNow = GetTickCount();
 
 	m_nTryingNoSourcesCount = 0;
 
@@ -925,18 +925,18 @@ void CDownloads::OnRun()
 		// Run downloads, update bandwidth settings and allows
 		m_tBandwidthLastCalc = tNow;
 
-		DWORD nActiveDownloads		= 0;	// Number of downloads that are doing something
-		DWORD nActiveTransfers		= 0;	// Number of transfers that are in the downloading state
-		DWORD nTotalTransfers		= 0;	// Total transfers
-		DWORD nTotalBandwidth		= 0;	// Total bandwidth in use
-		DWORD nRunningTransfers		= 0;	// Number of transfers that are downloading and transfering data
-		DWORD nRunningTransfersED2K	= 0;	// Number of ed2k transfers that are downloading and transfering data
-		DWORD nTotalBandwidthED2K	= 0;	// Total ed2k bandwidth in use.
+		uint32_t nActiveDownloads		= 0;	// Number of downloads that are doing something
+		uint32_t nActiveTransfers		= 0;	// Number of transfers that are in the downloading state
+		uint32_t nTotalTransfers		= 0;	// Total transfers
+		uint32_t nTotalBandwidth		= 0;	// Total bandwidth in use
+		uint32_t nRunningTransfers		= 0;	// Number of transfers that are downloading and transfering data
+		uint32_t nRunningTransfersED2K	= 0;	// Number of ed2k transfers that are downloading and transfering data
+		uint32_t nTotalBandwidthED2K	= 0;	// Total ed2k bandwidth in use.
 
-		DWORD nBandwidthAvailable	= min( ( Settings.Bandwidth.Downloads ?
+		uint32_t nBandwidthAvailable	= min( ( Settings.Bandwidth.Downloads ?
 			Settings.Bandwidth.Downloads : 0xffffffffu ),
 			Settings.Connection.InSpeed * Kilobits / Bytes );
-		DWORD nBandwidthAvailableED2K = 0;
+		uint32_t nBandwidthAvailableED2K = 0;
 		BOOL bDonkeyRatioActive		= FALSE;
 
 		{	// Lock transfers section
@@ -977,7 +977,7 @@ void CDownloads::OnRun()
 
 					if ( pTransfer->m_nState == dtsDownloading )
 					{
-						DWORD nSpeed = pTransfer->GetMeasuredSpeed();
+						uint32_t nSpeed = pTransfer->GetMeasuredSpeed();
 						nTotalBandwidth += nSpeed;
 						++nActiveTransfers;
 						++nRunningTransfers;
@@ -1017,24 +1017,24 @@ void CDownloads::OnRun()
 			{
 				CDownloadTransfer* pTransfer = pTransfersToLimit.GetNext( pos );
 
-				DWORD nCurrentSpeed = pTransfer->GetMeasuredSpeed();
-				DWORD nLimit;
+				uint32_t nCurrentSpeed = pTransfer->GetMeasuredSpeed();
+				uint32_t nLimit;
 
 				if ( nTotalBandwidth == 0 )
 				{
-					nLimit = nBandwidthAvailable / (DWORD)pTransfersToLimit.size();
+					nLimit = nBandwidthAvailable / (uint32_t)pTransfersToLimit.size();
 				}
 				else
 				{
 					double nPercentageUsed = (double)nCurrentSpeed / (double)nTotalBandwidth;
 					nPercentageUsed = min(nPercentageUsed, 0.90);
-					nLimit = (DWORD)(nBandwidthAvailable * nPercentageUsed);
+					nLimit = (uint32_t)(nBandwidthAvailable * nPercentageUsed);
 				}
 
 				// eDonkey ratio
 				if ( bDonkeyRatioActive && ( pTransfer->m_nProtocol == PROTOCOL_ED2K ) )
 				{
-					DWORD nLimitED2K;
+					uint32_t nLimitED2K;
 					if ( nRunningTransfersED2K == 0 )
 					{
 						nLimitED2K = nBandwidthAvailableED2K;
@@ -1047,7 +1047,7 @@ void CDownloads::OnRun()
 					{
 						double nPercentageUsed = (double)nCurrentSpeed / (double)nTotalBandwidthED2K;
 						nPercentageUsed = min(nPercentageUsed, 0.90);
-						nLimitED2K = (DWORD)(nBandwidthAvailableED2K * nPercentageUsed );
+						nLimitED2K = (uint32_t)(nBandwidthAvailableED2K * nPercentageUsed );
 					}
 
 					if ( nLimit ) nLimit = min( nLimit, nLimitED2K );
@@ -1181,7 +1181,6 @@ void CDownloads::Load()
 	CRazaSingleLock pLock( &Transfers.m_pSection, TRUE );
 
 	DownloadGroups.CreateDefault();
-	LoadFromCompoundFiles();
 
 	const CString strRootPath = Settings.Downloads.IncompletePath + _T("\\");
 
@@ -1247,129 +1246,3 @@ void CDownloads::Save(BOOL bForce)
 			pDownload->Save( TRUE );
 	}
 }
-
-//////////////////////////////////////////////////////////////////////
-// CDownloads load all the old compound file formats
-
-void CDownloads::LoadFromCompoundFiles()
-{
-	if ( LoadFromCompoundFile( Settings.Downloads.IncompletePath + _T("\\Shareaza Downloads.dat") ) )
-	{
-		// Good
-	}
-	else if ( LoadFromCompoundFile( Settings.Downloads.IncompletePath + _T("\\Shareaza Downloads.bak") ) )
-	{
-		// Good
-	}
-	else if ( LoadFromTimePair() )
-	{
-		// Good
-	}
-
-	DeleteFileEx( Settings.Downloads.IncompletePath + _T("\\Shareaza Downloads.dat"), FALSE, TRUE, TRUE );
-	DeleteFileEx( Settings.Downloads.IncompletePath + _T("\\Shareaza Downloads.bak"), FALSE, TRUE, TRUE );
-	DeleteFileEx( Settings.Downloads.IncompletePath + _T("\\Shareaza.dat"), FALSE, TRUE, TRUE );
-	DeleteFileEx( Settings.Downloads.IncompletePath + _T("\\Shareaza1.dat"), FALSE, TRUE, TRUE );
-	DeleteFileEx( Settings.Downloads.IncompletePath + _T("\\Shareaza2.dat"), FALSE, TRUE, TRUE );
-}
-
-BOOL CDownloads::LoadFromCompoundFile(LPCTSTR pszFile)
-{
-	CFile pFile;
-
-	if ( ! pFile.Open( pszFile, CFile::modeRead ) ) return FALSE;
-
-	try
-	{
-		CArchive ar( &pFile, CArchive::load );
-		SerializeCompound( ar );
-	}
-	catch ( CRazaException* pException )
-	{
-		pException->Delete();
-		Clear();
-		return FALSE;
-	}
-
-	return TRUE;
-}
-
-BOOL CDownloads::LoadFromTimePair()
-{
-	FILETIME pFileTime1 = { 0, 0 }, pFileTime2 = { 0, 0 };
-	CFile pFile1, pFile2;
-	BOOL bFile1, bFile2;
-	CString strFile;
-
-	strFile	= Settings.Downloads.IncompletePath + _T("\\Shareaza");
-	bFile1	= pFile1.Open( strFile + _T("1.dat"), CFile::modeRead );
-	bFile2	= pFile2.Open( strFile + _T("2.dat"), CFile::modeRead );
-
-	if ( bFile1 || bFile2 )
-	{
-		if ( bFile1 ) bFile1 = pFile1.Read( &pFileTime1, sizeof(FILETIME) ) == sizeof(FILETIME);
-		if ( bFile2 ) bFile2 = pFile2.Read( &pFileTime2, sizeof(FILETIME) ) == sizeof(FILETIME);
-	}
-	else
-	{
-		if ( ! pFile1.Open( strFile + _T(".dat"), CFile::modeRead ) ) return FALSE;
-		pFileTime1.dwHighDateTime++;
-	}
-
-	CFile* pNewest = ( CompareFileTime( &pFileTime1, &pFileTime2 ) >= 0 ) ? &pFile1 : &pFile2;
-
-	try
-	{
-		CArchive ar( pNewest, CArchive::load );
-		SerializeCompound( ar );
-		ar.Close();
-	}
-	catch ( CRazaException* pException )
-	{
-		pException->Delete();
-		Clear();
-
-		if ( pNewest == &pFile1 && bFile2 )
-			pNewest = &pFile2;
-		else if ( pNewest == &pFile2 && bFile1 )
-			pNewest = &pFile1;
-		else
-			pNewest = NULL;
-
-		if ( pNewest != NULL )
-		{
-			try
-			{
-				CArchive ar( pNewest, CArchive::load );
-				SerializeCompound( ar );
-				ar.Close();
-			}
-			catch ( CRazaException* pException )
-			{
-				pException->Delete();
-				Clear();
-				return FALSE;
-			}
-		}
-	}
-
-	return TRUE;
-}
-
-void CDownloads::SerializeCompound(CArchive& ar)
-{
-	assert( ar.IsLoading() );
-
-	int32_t nVersion;
-	ar >> nVersion;
-	if ( nVersion < 4 ) return;
-
-	for ( DWORD_PTR nCount = ar.ReadCount() ; nCount > 0 ; nCount-- )
-	{
-		if ( CDownload* pDownload = Add() )
-		{
-			pDownload->Serialize( ar, nVersion );
-		}
-	}
-}
-

@@ -3,38 +3,38 @@
 #include "Settings.h"
 #include "ZLibWarp.h"
 
-auto_array< BYTE > CZLib::Compress(LPCVOID pInput, DWORD nInput, DWORD* pnOutput, DWORD nSuggest)
+auto_array< uint8_t > CZLib::Compress(LPCVOID pInput, uint32_t nInput, uint32_t* pnOutput, uint32_t nSuggest)
 {
 	if ( ! nInput )
 	{
 		*pnOutput = 0;
-		return auto_array< BYTE >();
+		return auto_array< uint8_t >();
 	}
 
 	*pnOutput = nSuggest ? nSuggest : compressBound( nInput );
 
 	// Allocate a new buffer of pnOutput bytes
-	auto_array< BYTE >pBuffer( new BYTE[ *pnOutput ] );
+	auto_array< uint8_t >pBuffer( new uint8_t[ *pnOutput ] );
 	if ( ! pBuffer.get() )
 	{
 		*pnOutput = 0;
-		return auto_array< BYTE >();
+		return auto_array< uint8_t >();
 	}
 
 	// Compress the data at pInput into pBuffer, putting how many bytes it wrote under pnOutput
-	int32_t nRes = compress2( pBuffer.get(), pnOutput, (const BYTE *)pInput, nInput, Settings.Connection.ZLibCompressionLevel );
+	int32_t nRes = compress2( pBuffer.get(), (uLongf*)pnOutput, (const uint8_t *)pInput, (uLong)nInput, Settings.Connection.ZLibCompressionLevel );
 	if ( nRes != Z_OK )
 	{
 		// The compress function reported error
 		assert( Z_BUF_ERROR != nRes );	// TODO
 		*pnOutput = 0;
-		return auto_array< BYTE >();
+		return auto_array< uint8_t >();
 	}
 
 	return pBuffer;
 }
 
-BYTE* CZLib::Compress2(LPCVOID pInput, DWORD nInput, DWORD* pnOutput, DWORD nSuggest)
+uint8_t* CZLib::Compress2(LPCVOID pInput, uint32_t nInput, uint32_t* pnOutput, uint32_t nSuggest)
 {
 	if ( ! nInput )
 	{
@@ -45,7 +45,7 @@ BYTE* CZLib::Compress2(LPCVOID pInput, DWORD nInput, DWORD* pnOutput, DWORD nSug
 	*pnOutput = nSuggest ? nSuggest : compressBound( nInput );
 
 	// Allocate a new buffer of pnOutput bytes
-	BYTE* pBuffer = (BYTE*)malloc( *pnOutput );
+	uint8_t* pBuffer = (uint8_t*)malloc( *pnOutput );
 	if ( ! pBuffer )
 	{
 		*pnOutput = 0;
@@ -53,7 +53,7 @@ BYTE* CZLib::Compress2(LPCVOID pInput, DWORD nInput, DWORD* pnOutput, DWORD nSug
 	}
 
 	// Compress the data at pInput into pBuffer, putting how many bytes it wrote under pnOutput
-	int32_t nRes = compress2( pBuffer, pnOutput, (const BYTE *)pInput, nInput, Settings.Connection.ZLibCompressionLevel );
+	int32_t nRes = compress2( pBuffer, (uLongf*)pnOutput, (const uint8_t *)pInput, (uLong)nInput, Settings.Connection.ZLibCompressionLevel );
 	if ( nRes != Z_OK )
 	{
 		// The compress function reported error
@@ -66,23 +66,23 @@ BYTE* CZLib::Compress2(LPCVOID pInput, DWORD nInput, DWORD* pnOutput, DWORD nSug
 	return pBuffer;
 }
 
-auto_array< BYTE > CZLib::Decompress(LPCVOID pInput, DWORD nInput, DWORD* pnOutput)
+auto_array< uint8_t > CZLib::Decompress(LPCVOID pInput, uint32_t nInput, uint32_t* pnOutput)
 {
 	// Guess how big the data will be decompressed, use nSuggest, or just guess it will be 3 times as big
-	for ( DWORD nSuggest = nInput * 3; ; nSuggest *= 2 )
+	for ( uint32_t nSuggest = nInput * 3; ; nSuggest *= 2 )
 	{
 		*pnOutput = nSuggest;
 
-		auto_array< BYTE > pBuffer( new BYTE[ *pnOutput ] );
+		auto_array< uint8_t > pBuffer( new uint8_t[ *pnOutput ] );
 		if ( ! pBuffer.get() )
 		{
 			// Out of memory
 			*pnOutput = 0;
-			return auto_array< BYTE >();
+			return auto_array< uint8_t >();
 		}
 
 		// Uncompress the data from pInput into pBuffer, writing how big it is now in pnOutput
-		int32_t nRes = uncompress( pBuffer.get(), pnOutput, (const BYTE *)pInput, nInput );
+		int32_t nRes = uncompress( pBuffer.get(), (uLongf*)pnOutput, (const uint8_t *)pInput, (uLong)nInput );
 		if ( Z_OK == nRes )
 			return pBuffer;
 
@@ -90,21 +90,21 @@ auto_array< BYTE > CZLib::Decompress(LPCVOID pInput, DWORD nInput, DWORD* pnOutp
 		{
 			// Decompression error
 			*pnOutput = 0;
-			return auto_array< BYTE >();
+			return auto_array< uint8_t >();
 		}
 	}
 }
 
-BYTE* CZLib::Decompress2(LPCVOID pInput, DWORD nInput, DWORD* pnOutput)
+uint8_t* CZLib::Decompress2(LPCVOID pInput, uint32_t nInput, uint32_t* pnOutput)
 {
-	BYTE* pBuffer = NULL;
+	uint8_t* pBuffer = NULL;
 
 	// Guess how big the data will be decompressed, use nSuggest, or just guess it will be 3 times as big
-	for ( DWORD nSuggest = nInput * 3; ; nSuggest *= 2 )
+	for ( uint32_t nSuggest = nInput * 3; ; nSuggest *= 2 )
 	{
 		*pnOutput = nSuggest;
 
-		BYTE* pNewBuffer = (BYTE*)realloc( pBuffer, *pnOutput );
+		uint8_t* pNewBuffer = (uint8_t*)realloc( pBuffer, *pnOutput );
 		if ( ! pNewBuffer )
 		{
 			// Out of memory
@@ -115,7 +115,7 @@ BYTE* CZLib::Decompress2(LPCVOID pInput, DWORD nInput, DWORD* pnOutput)
 		pBuffer = pNewBuffer;
 
 		// Uncompress the data from pInput into pBuffer, writing how big it is now in pnOutput
-		int32_t nRes = uncompress( pBuffer, pnOutput, (const BYTE *)pInput, nInput );
+		int32_t nRes = uncompress( pBuffer, (uLongf*)pnOutput, (const uint8_t *)pInput, (uLong)nInput );
 		if ( Z_OK == nRes )
 			return pBuffer;
 

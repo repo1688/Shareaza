@@ -33,14 +33,14 @@ protected:
 	BOOL					m_bShake;
 	BOOL					m_bOnline;
 	BOOL					m_bClosing;
-	DWORD					m_tLastKeepAlive;
-	DWORD					m_tLastUtPex;
-	BYTE					m_nUtMetadataID;
+	uint32_t					m_tLastKeepAlive;
+	uint32_t					m_tLastUtPex;
+	uint8_t					m_nUtMetadataID;
 	QWORD					m_nUtMetadataSize;
-	BYTE					m_nUtPexID;
-	BYTE					m_nLtTexID;
+	uint8_t					m_nUtPexID;
+	uint8_t					m_nLtTexID;
 	CString					m_sLtTexTrackers;
-	BYTE					m_nSrcExchangeID;
+	uint8_t					m_nSrcExchangeID;
 
 // Operations
 public:
@@ -53,7 +53,7 @@ public:
 		return m_bOnline;
 	}
 
-	static CString	GetAzureusStyleUserAgent(const BYTE* pVendor, size_t nVendor);
+	static CString	GetAzureusStyleUserAgent(const uint8_t* pVendor, size_t nVendor);
 
 	BOOL			OnPacket(CBTPacket* pPacket);
 	void			SendExtendedHandshake();
@@ -61,7 +61,7 @@ public:
 	void			SendMetadataRequest(QWORD nPiece);
 	void			SendInfoRequest(QWORD nPiece);
 	BOOL			OnMetadataRequest(CBTPacket* pPacket);
-	void			SendUtPex(DWORD tConnectedAfter = 0);
+	void			SendUtPex(uint32_t tConnectedAfter = 0);
 	BOOL			OnUtPex(CBTPacket* pPacket);
 	void			SendLtTex();
 	BOOL			OnLtTex(CBTPacket* pPacket);
@@ -78,10 +78,10 @@ public:
 	void			UnChoke();
 	void			Interested();
 	void			NotInterested();
-	void			Request(DWORD nBlock, DWORD nOffset, DWORD nLength);
-	void			Cancel(DWORD nBlock, DWORD nOffset, DWORD nLength);
-	void			Have(DWORD nBlock);
-	void			Piece(DWORD nBlock, DWORD nOffset, DWORD nLength, LPCVOID pBuffer);
+	void			Request(uint32_t nBlock, uint32_t nOffset, uint32_t nLength);
+	void			Cancel(uint32_t nBlock, uint32_t nOffset, uint32_t nLength);
+	void			Have(uint32_t nBlock);
+	void			Piece(uint32_t nBlock, uint32_t nOffset, uint32_t nLength, LPCVOID pBuffer);
 	void			DetermineUserAgent( const Hashes::BtGuid& oGUID );	// Figure out the other client name/version from the peer ID
 	void			SetUserAgent( const CString& sUserAgent, BOOL bClientExtended = FALSE, const CString& sNick = CString() );
 

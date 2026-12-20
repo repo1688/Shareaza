@@ -46,7 +46,7 @@ const UINT protocolIDs[] =
 };
 
 // Protocol default ports
-const WORD protocolPorts[] =
+const uint16_t protocolPorts[] =
 {
 	6346,	// Unknown
 	6346,	// Gnutella

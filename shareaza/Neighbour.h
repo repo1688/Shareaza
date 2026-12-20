@@ -36,7 +36,7 @@ typedef enum NeighbourNodeEnum
 } NrsNode;
 
 // Make the m_nPongNeeded buffer an array of 32 bytes
-const BYTE PONG_NEEDED_BUFFER = 32;
+const uint8_t PONG_NEEDED_BUFFER = 32;
 
 // Define the CNeighbour class to inherit from CConnection, picking up a socket and methods to connect it and read data through it
 class CNeighbour : public CConnection
@@ -50,7 +50,7 @@ protected:
 
 // Attributes: State
 public:
-	DWORD			m_nRunCookie;		// The number of times this neighbour has been run, CNeighboursBase::OnRun uses this to run each neighbour in the list once
+	uint32_t			m_nRunCookie;		// The number of times this neighbour has been run, CNeighboursBase::OnRun uses this to run each neighbour in the list once
 	NrsState		m_nState;			// Neighbour state, like connecting, handshake 1, 2, or 3, or rejected
 	CVendorPtr		m_pVendor;
 	CString			m_sServerName;		// Server name primarily for eD2K and DC++ hubs
@@ -66,11 +66,11 @@ public:
 	BOOL    m_bPongCaching;
 	BOOL    m_bVendorMsg;      // True if the remote computer told us it supports vendor-specific messages
 	BOOL    m_bGGEP;
-	DWORD   m_tLastQuery;      // The time we last got a query packet, recorded as the number of seconds since 1970
+	uint32_t   m_tLastQuery;      // The time we last got a query packet, recorded as the number of seconds since 1970
 	BOOL    m_bBadClient;		// Is the remote client running a 'bad' client- GPL rip, buggy, etc. (not banned, though)
 
-	DWORD	m_nDegree;					// "X-Degree: n" (-1 if not set)
-	DWORD	m_nMaxTTL;					// "X-Max-TTL: n" (-1 if not set)
+	uint32_t	m_nDegree;					// "X-Degree: n" (-1 if not set)
+	uint32_t	m_nMaxTTL;					// "X-Max-TTL: n" (-1 if not set)
 	BOOL	m_bDynamicQuerying;			// "X-Dynamic-Querying: 0.1" (default: false)
 	BOOL	m_bUltrapeerQueryRouting;	// "X-Ultrapeer-Query-Routing: 0.1" (default: false)
 	CString	m_sLocalePref;				// "X-Locale-Pref: en" ("" if not set)
@@ -79,15 +79,15 @@ public:
 
 // Attributes: Statistics
 public:
-	DWORD m_nInputCount;
-	DWORD m_nOutputCount;
-	DWORD m_nDropCount;
-	DWORD m_nLostCount;
-	DWORD m_nOutbound;
+	uint32_t m_nInputCount;
+	uint32_t m_nOutputCount;
+	uint32_t m_nDropCount;
+	uint32_t m_nLostCount;
+	uint32_t m_nOutbound;
 
 	// If the remote computer sends us a pong packet it made, copy the sharing statistics here
-	DWORD m_nFileCount;  // The number of files the remote computer is sharing, according to the pong packet it sent us
-	DWORD m_nFileVolume; // The total size of all of those files, according to the same pong packet
+	uint32_t m_nFileCount;  // The number of files the remote computer is sharing, according to the pong packet it sent us
+	uint32_t m_nFileVolume; // The total size of all of those files, according to the same pong packet
 
 // Attributes: Query Hash Tables
 public:
@@ -96,21 +96,21 @@ public:
 
 // Attributes: Internals
 protected:
-	DWORD		m_tLastPacket;	// The time that we received the last packet
+	uint32_t		m_tLastPacket;	// The time that we received the last packet
 	CBuffer*	m_pZInput;		// The remote computer is sending compressed data, we'll save it in m_pInput, and then decompress it to here
 	CBuffer*	m_pZOutput;		// We are sending the remote computer compressed data, we're writing it here, and then compressing it to m_pOutput
-	DWORD		m_nZInput;		// The number of decompressed bytes of data the remote computer sent us
-	DWORD		m_nZOutput;		// The number of not yet compressed bytes of data we've sent the remote computer
+	uint32_t		m_nZInput;		// The number of decompressed bytes of data the remote computer sent us
+	uint32_t		m_nZOutput;		// The number of not yet compressed bytes of data we've sent the remote computer
 	z_streamp	m_pZSInput;		// Pointer to the zlib z_stream structure for decompression
 	z_streamp	m_pZSOutput;	// Pointer to the zlib z_stream structure for compression
 	BOOL		m_bZFlush;		// True to flush the compressed output buffer to the remote computer
-	DWORD		m_tZOutput;		// The time that Zlib last compressed something
+	uint32_t		m_tZOutput;		// The time that Zlib last compressed something
 	BOOL		m_bZInputEOS;	// Got End Of Stream while decompressing incoming data
 
 // Operations
 public:
-	virtual BOOL	ConnectTo(const IN_ADDR* pAddress, WORD nPort, BOOL bAutomatic);
-	virtual BOOL	ConnectTo(const IN6_ADDR* pAddress, WORD nPort, BOOL bAutomatic);
+	virtual BOOL	ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, BOOL bAutomatic);
+	virtual BOOL	ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort, BOOL bAutomatic);
 	virtual BOOL	Send(CPacket* pPacket, BOOL bRelease = TRUE, BOOL bBuffered = FALSE);
 	virtual void	Close(UINT nError = IDS_CONNECTION_CLOSED);
 
@@ -121,10 +121,10 @@ public:
 	virtual BOOL	SendQuery(const CQuerySearch* pSearch, CPacket* pPacket, BOOL bLocal);
 
 	// Returns hub/server leaf/user count
-	virtual DWORD	GetUserCount() const { return 0; }
+	virtual uint32_t	GetUserCount() const { return 0; }
 
 	// Returns hub/server leaf/user limit
-	virtual DWORD	GetUserLimit() const { return 0; }
+	virtual uint32_t	GetUserLimit() const { return 0; }
 
 	// Process packets from input buffer
 	virtual BOOL	ProcessPackets(CBuffer* /*pInput*/) { return TRUE; }
@@ -143,7 +143,7 @@ protected:
 
 public:
 	// Get maximum TTL which is safe for both sides
-	DWORD GetMaxTTL() const;
+	uint32_t GetMaxTTL() const;
 	// Calculate the average compression rate in either direction for this connection
 	void GetCompression(float& nInRate, float& nOutRate) const;
 };

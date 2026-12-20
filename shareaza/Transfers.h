@@ -26,7 +26,7 @@ public:
 
 private:
 	CListCompat< CTransfer* >	m_pList;
-	DWORD				m_nRunCookie;
+	uint32_t				m_nRunCookie;
 
 	void		OnRun();
 	void		OnRunTransfers();

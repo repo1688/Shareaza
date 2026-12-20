@@ -6,7 +6,7 @@
 extern "C" void __stdcall SHA1_Add_p5(CSHA::SHA1State*, const void* pData, std::size_t nLength);
 #endif
 
-const unsigned char hashPadding[ 64 ] = {
+const uint8_t hashPadding[ 64 ] = {
 	0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 	   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 };
@@ -17,11 +17,11 @@ CSHA::CSHA()
 	Reset();
 }
 
-void CSHA::GetHash(__in_bcount(20) uchar* pHash) const
+void CSHA::GetHash(__in_bcount(20) uint8_t* pHash) const
 {
 	std::transform( m_State.m_nState,
 		m_State.m_nState + sizeof( m_State.m_nState ) / sizeof( m_State.m_nState[ 0 ] ),
-		(uint32*)pHash, transformToBE< uint32 > );
+		(uint32_t*)pHash, transformToBE< uint32_t > );
 }
 
 void CSHA::Reset()
@@ -37,9 +37,9 @@ void CSHA::Reset()
 void CSHA::Finish()
 {
 	// Save number of bits
-	uint64 bits = transformToBE( m_State.m_nCount * 8 );
+	uint64_t bits = transformToBE( m_State.m_nCount * 8 );
 	// Pad out to 56 mod 64.
-	uint32 index = static_cast< uint32 >( m_State.m_nCount % m_State.blockSize );
+	uint32_t index = static_cast< uint32_t >( m_State.m_nCount % m_State.blockSize );
 	Add( hashPadding, m_State.blockSize - sizeof( bits ) - index
 		+ ( index < m_State.blockSize - sizeof( bits ) ? 0 : m_State.blockSize ) );
 	Add( &bits, sizeof( bits ) );
@@ -54,7 +54,7 @@ void CSHA::Add(const void* pData, std::size_t nLength)
 
 #else // HASHLIB_USE_ASM
 
-CSHA::TransformArray::TransformArray(const uint32* const buffer)
+CSHA::TransformArray::TransformArray(const uint32_t* const buffer)
 {
 	m_buffer[  0 ] = transformFromBE( buffer[  0 ] ),
 	m_buffer[  1 ] = transformFromBE( buffer[  1 ] ),
@@ -145,32 +145,32 @@ CSHA::TransformArray::TransformArray(const uint32* const buffer)
 namespace
 {
 	// ch transformation
-	template< uint32 round >
-	__forceinline void F(const CSHA::TransformArray& data, uint32& a, uint32& b, uint32 c, uint32 d, uint32 e, uint32& t)
+	template< uint32_t round >
+	__forceinline void F(const CSHA::TransformArray& data, uint32_t& a, uint32_t& b, uint32_t c, uint32_t d, uint32_t e, uint32_t& t)
 	{
 		t = a;
 		a = rotateLeft( a, 5 ) + e + data[ round ] + 0x5a827999 + ( d ^ ( b & ( c ^ d ) ) );
 		b = rotateLeft( b, 30 );
 	}
 	// parity transformation
-	template< uint32 round >
-	__forceinline void G(const CSHA::TransformArray& data, uint32& a, uint32& b, uint32 c, uint32 d, uint32 e, uint32& t)
+	template< uint32_t round >
+	__forceinline void G(const CSHA::TransformArray& data, uint32_t& a, uint32_t& b, uint32_t c, uint32_t d, uint32_t e, uint32_t& t)
 	{
 		t = a;
 		a = rotateLeft( a, 5 ) + e + data[ round + 20 ] + 0x6ed9eba1 + ( b ^ c ^ d );
 		b = rotateLeft( b, 30 );
 	}
 	// maj transformation
-	template< uint32 round >
-	__forceinline void H(const CSHA::TransformArray& data, uint32& a, uint32& b, uint32 c, uint32 d, uint32 e, uint32& t )
+	template< uint32_t round >
+	__forceinline void H(const CSHA::TransformArray& data, uint32_t& a, uint32_t& b, uint32_t c, uint32_t d, uint32_t e, uint32_t& t )
 	{
 		t = a;
 		a = rotateLeft( a, 5 ) + e + data[ round + 40 ] + 0x8f1bbcdc + ( ( c & d ) ^ ( b & ( c ^ d ) ) );
 		b = rotateLeft( b, 30 );
 	}
 	// parity transformation
-	template< uint32 round >
-	__forceinline void I(const CSHA::TransformArray& data, uint32& a, uint32& b, uint32 c, uint32 d, uint32 e, uint32& t )
+	template< uint32_t round >
+	__forceinline void I(const CSHA::TransformArray& data, uint32_t& a, uint32_t& b, uint32_t c, uint32_t d, uint32_t e, uint32_t& t )
 	{
 		t = a;
 		a = rotateLeft( a, 5 ) + e + data[ round + 60 ] + 0xca62c1d6 + ( b ^ c ^ d );
@@ -180,12 +180,12 @@ namespace
 
 void CSHA::Transform(TransformArray w)
 {
-	uint32 a = m_State.m_nState[ 0 ];
-	uint32 b = m_State.m_nState[ 1 ];
-	uint32 c = m_State.m_nState[ 2 ];
-	uint32 d = m_State.m_nState[ 3 ];
-	uint32 e = m_State.m_nState[ 4 ];
-	uint32 t;
+	uint32_t a = m_State.m_nState[ 0 ];
+	uint32_t b = m_State.m_nState[ 1 ];
+	uint32_t c = m_State.m_nState[ 2 ];
+	uint32_t d = m_State.m_nState[ 3 ];
+	uint32_t e = m_State.m_nState[ 4 ];
+	uint32_t t;
 
 	F<  0 >( w, a, b, c, d, e, t );
 	F<  1 >( w, a, t, b, c, d, e );
@@ -283,7 +283,7 @@ void CSHA::Add(const void* pData, std::size_t nLength)
 	// Update number of bytes
 	const char* input = static_cast< const char* >( pData );
 	{
-		uint32 index = static_cast< uint32 >( m_State.m_nCount % m_State.blockSize );
+		uint32_t index = static_cast< uint32_t >( m_State.m_nCount % m_State.blockSize );
 		m_State.m_nCount += nLength;
 		if ( index )
 		{
@@ -297,7 +297,7 @@ void CSHA::Add(const void* pData, std::size_t nLength)
 			std::memcpy( m_State.m_oBuffer + index, input, m_State.blockSize - index );
 			nLength -= m_State.blockSize - index;
 			input += m_State.blockSize - index;
-			Transform( reinterpret_cast< const uint32* >( m_State.m_oBuffer ) );
+			Transform( reinterpret_cast< const uint32_t* >( m_State.m_oBuffer ) );
 		}
 	}
 	// Transform as many times as possible using the original data stream
@@ -305,7 +305,7 @@ void CSHA::Add(const void* pData, std::size_t nLength)
 	nLength %= m_State.blockSize;
 	for ( ; input != end; input += m_State.blockSize )
 	{
-		Transform( reinterpret_cast< const uint32* >( input ) );
+		Transform( reinterpret_cast< const uint32_t* >( input ) );
 	}
 	// Buffer remaining input
 	if ( nLength )

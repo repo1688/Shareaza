@@ -139,9 +139,9 @@ void CMatchList::UpdateStats()
 	m_nGnutellaHits = 0;
 	m_nED2KHits = 0;
 
-	for ( DWORD i = 0 ; i < m_nFiles ; ++i )
+	for ( uint32_t i = 0 ; i < m_nFiles ; ++i )
 	{
-		if ( DWORD nItemCount = m_pFiles[ i ]->GetItemCount() )
+		if ( uint32_t nItemCount = m_pFiles[ i ]->GetItemCount() )
 		{
 			m_nItems += nItemCount;
 			m_nFilteredFiles ++;
@@ -281,7 +281,7 @@ void CMatchList::AddHits(const CQueryHit* pHits, const CQuerySearch* pFilter)
 		{
 			// New hit for the existing file
 			pMap = m_pFiles;
-			for ( DWORD nCount = m_nFiles ; nCount ; nCount--, pMap++ )
+			for ( uint32_t nCount = m_nFiles ; nCount ; nCount--, pMap++ )
 			{
 				if ( *pMap == pFile )
 				{
@@ -333,7 +333,7 @@ void CMatchList::AddHits(const CQueryHit* pHits, const CQuerySearch* pFilter)
 				}
 			}
 
-			pMap = m_pSizeMap + (DWORD)( pFile->m_nSize & 0xFF );
+			pMap = m_pSizeMap + (uint32_t)( pFile->m_nSize & 0xFF );
 			pFile->m_pNextSize = *pMap;
 			*pMap = pFile;
 
@@ -405,7 +405,7 @@ CMatchFile* CMatchList::FindFileAndAddHit(CQueryHit* pHit, const findType nFindF
 		pMap = m_pMapMD5 + pHit->m_oMD5[ 0 ];
 		break;
 	case fSize:
-		pMap = m_pSizeMap + (DWORD)( pHit->m_nSize & 0xFF );
+		pMap = m_pSizeMap + (uint32_t)( pHit->m_nSize & 0xFF );
 		break;
 	default:
 		return NULL;
@@ -502,7 +502,7 @@ void CMatchList::InsertSorted(CMatchFile* pFile)
 	int32_t nFirst = 0;
 	for ( int32_t nLast = m_nFiles - 1 ; nLast >= nFirst ; )
 	{
-		DWORD nMiddle = ( nFirst + nLast ) >> 1;
+		uint32_t nMiddle = ( nFirst + nLast ) >> 1;
 
 		if ( pFile->Compare( m_pFiles[ nMiddle ] ) == m_bSortDir )
 		{
@@ -523,13 +523,13 @@ void CMatchList::InsertSorted(CMatchFile* pFile)
 //////////////////////////////////////////////////////////////////////
 // CMatchList searching
 
-DWORD CMatchList::FileToItem(CMatchFile* pFile)
+uint32_t CMatchList::FileToItem(CMatchFile* pFile)
 {
 	CRazaSingleLock pLock( &m_pSection, TRUE );
 
 	CMatchFile** pLoop = m_pFiles;
 
-	for ( DWORD nCount = 0 ; nCount < m_nFiles ; nCount++, pLoop++ )
+	for ( uint32_t nCount = 0 ; nCount < m_nFiles ; nCount++, pLoop++ )
 	{
 		if ( *pLoop == pFile ) return nCount;
 	}
@@ -558,7 +558,7 @@ void CMatchList::Clear()
 	{
 		CMatchFile** pLoop = m_pFiles;
 
-		for ( DWORD nCount = m_nFiles ; nCount ; nCount--, pLoop++ )
+		for ( uint32_t nCount = m_nFiles ; nCount ; nCount--, pLoop++ )
 		{
 			if ( *pLoop ) delete (*pLoop);
 		}
@@ -598,7 +598,7 @@ BOOL CMatchList::Select(CMatchFile* pFile, CQueryHit* pHit, BOOL bSelected)
 
 	if ( pFile != NULL )
 	{
-		DWORD nIndex = FileToItem( pFile );
+		uint32_t nIndex = FileToItem( pFile );
 		UpdateRange( nIndex, nIndex );
 	}
 
@@ -616,7 +616,7 @@ CMatchFile* CMatchList::GetSelectedFile(BOOL bFromHit) const
 
 		CMatchFile** pLoop = m_pFiles;
 
-		for ( DWORD nCount = m_nFiles ; nCount ; nCount--, pLoop++ )
+		for ( uint32_t nCount = m_nFiles ; nCount ; nCount--, pLoop++ )
 		{
 			if ( (*pLoop)->Check( pHit ) ) return *pLoop;
 		}
@@ -651,7 +651,7 @@ BOOL CMatchList::ClearSelection()
 	CMatchFile** pLoop = m_pFiles;
 	BOOL bChanged = FALSE;
 
-	for ( DWORD nCount = 0 ; nCount < m_nFiles ; nCount++, pLoop++ )
+	for ( uint32_t nCount = 0 ; nCount < m_nFiles ; nCount++, pLoop++ )
 	{
 		bChanged = (*pLoop)->ClearSelection();
 		if ( bChanged )
@@ -759,7 +759,7 @@ void CMatchList::Filter()
 		}
 	}
 
-	for ( DWORD i = 0 ; i < m_nFiles ; ++i )
+	for ( uint32_t i = 0 ; i < m_nFiles ; ++i )
 	{
 		if ( ! m_pFiles[ i ]->Filter() )
 		{
@@ -841,7 +841,7 @@ void CMatchList::SelectSchema(CSchemaPtr pSchema, CSchemaMemberList* pColumns)
 
 	CMatchFile** pLoop = m_pFiles;
 
-	for ( DWORD nCount = m_nFiles ; nCount ; nCount--, pLoop++ )
+	for ( uint32_t nCount = m_nFiles ; nCount ; nCount--, pLoop++ )
 	{
 		if ( (*pLoop)->m_pColumns )
 		{
@@ -880,7 +880,7 @@ void CMatchList::SetSortColumn(int32_t nColumn, BOOL bDirection)
 
 	int32_t nFirst		= 0;
 	int32_t nLast		= m_nFiles - 1;
-	DWORD nStack	= 0;
+	uint32_t nStack	= 0;
 
 	int32_t nStackFirst[128];
 	int32_t nStackLast[128];
@@ -925,7 +925,7 @@ void CMatchList::SetSortColumn(int32_t nColumn, BOOL bDirection)
 			CMatchFile* pPivot;
 			{
 				CMatchFile* pTemp;
-				DWORD nMiddle = ( nFirst + nLast ) >> 1;
+				uint32_t nMiddle = ( nFirst + nLast ) >> 1;
 
 				pTemp = m_pFiles[ nFirst ];
 				if ( pTemp->Compare( m_pFiles[ nLast ] ) == m_bSortDir )
@@ -947,9 +947,9 @@ void CMatchList::SetSortColumn(int32_t nColumn, BOOL bDirection)
 				pPivot = m_pFiles[ nMiddle ];
 			}
 			{
-				DWORD nUp;
+				uint32_t nUp;
 				{
-					DWORD nDown = nFirst;
+					uint32_t nDown = nFirst;
 					nUp = nLast;
 
 					for ( ; ; )
@@ -1008,7 +1008,7 @@ void CMatchList::SetSortColumn(int32_t nColumn, BOOL bDirection)
 //////////////////////////////////////////////////////////////////////
 // CMatchList updates
 
-void CMatchList::UpdateRange(DWORD nMin, DWORD nMax)
+void CMatchList::UpdateRange(uint32_t nMin, uint32_t nMax)
 {
 	m_nUpdateMin = min( m_nUpdateMin, nMin );
 	m_nUpdateMax = max( m_nUpdateMax, nMax );
@@ -1029,7 +1029,7 @@ void CMatchList::ClearNew()
 {
 	CRazaSingleLock pLock( &m_pSection, TRUE );
 
-	for ( DWORD nFile = 0 ; nFile < m_nFiles ; nFile++ )
+	for ( uint32_t nFile = 0 ; nFile < m_nFiles ; nFile++ )
 	{
 		if ( m_pFiles[ nFile ] ) m_pFiles[ nFile ]->ClearNew();
 	}
@@ -1040,137 +1040,10 @@ void CMatchList::ClearNew()
 //////////////////////////////////////////////////////////////////////
 // CMatchList serialize
 
-void CMatchList::Serialize(CArchive& ar, int32_t nVersion /* MATCHLIST_SER_VERSION */)
-{
-	if ( ar.IsStoring() )
-	{
-		ar << nVersion;
-
-		ar << m_sFilter;
-		ar << m_bFilterBusy;
-		ar << m_bFilterPush;
-		ar << m_bFilterUnstable;
-		ar << m_bFilterReject;
-		ar << m_bFilterLocal;
-		ar << m_bFilterBogus;
-		ar << m_bFilterDRM;
-		ar << m_bFilterAdult;
-		ar << m_bFilterSuspicious;
-		ar << m_bRegExp;
-
-		ar << m_bFilterComments;
-		ar << m_bFilterPartial;
-
-		ar << m_nFilterMinSize;
-		ar << m_nFilterMaxSize;
-		ar << m_nFilterSources;
-		ar << m_nSortColumn;
-		ar << m_bSortDir;
-
-		ar.WriteCount( m_nFiles );
-
-		for ( DWORD nFile = 0 ; nFile < m_nFiles ; nFile++ )
-		{
-			CMatchFile* pFile = m_pFiles[ nFile ];
-			pFile->Serialize( ar, nVersion );
-		}
-	}
-	else
-	{
-		ar >> nVersion;
-		if ( nVersion < 8 || nVersion > MATCHLIST_SER_VERSION ) RazaThrowUserException();
-
-		ar >> m_sFilter;
-		ar >> m_bFilterBusy;
-		ar >> m_bFilterPush;
-		ar >> m_bFilterUnstable;
-		ar >> m_bFilterReject;
-		ar >> m_bFilterLocal;
-		ar >> m_bFilterBogus;
-
-		if ( nVersion >= 12 )
-		{
-			ar >> m_bFilterDRM;
-			ar >> m_bFilterAdult;
-			ar >> m_bFilterSuspicious;
-			ar >> m_bRegExp;
-		}
-
-		if ( nVersion >= 17 )
-		{
-			ar >> m_bFilterComments;
-			ar >> m_bFilterPartial;
-		}
-
-		if ( nVersion >= 10 )
-		{
-			ar >> m_nFilterMinSize;
-			ar >> m_nFilterMaxSize;
-		}
-		else
-		{
-			DWORD nInt32;
-			ar >> nInt32; m_nFilterMinSize = nInt32;
-			ar >> nInt32; m_nFilterMaxSize = nInt32;
-		}
-
-		ar >> m_nFilterSources;
-		ar >> m_nSortColumn;
-		ar >> m_bSortDir;
-
-		m_nFiles = m_nBuffer = static_cast< DWORD >( ar.ReadCount() );
-		m_pFiles = new CMatchFile*[ m_nFiles ];
-		ZeroMemory( m_pFiles, sizeof(CMatchFile*) * m_nFiles );
-
-		for ( DWORD nFile = 0 ; nFile < m_nFiles ; nFile++ )
-		{
-			CMatchFile* pFile = new CMatchFile( this );
-			m_pFiles[ nFile ] = pFile;
-			pFile->Serialize( ar, nVersion );
-
-			CMatchFile** pMap = m_pSizeMap + (DWORD)( pFile->m_nSize & 0xFF );
-			pFile->m_pNextSize = *pMap;
-			*pMap = pFile;
-
-			if ( pFile->m_oSHA1 )
-			{
-				pMap = m_pMapSHA1 + pFile->m_oSHA1[ 0 ];
-				pFile->m_pNextSHA1 = *pMap;
-				*pMap = pFile;
-			}
-			if ( pFile->m_oTiger )
-			{
-				pMap = m_pMapTiger + pFile->m_oTiger[ 0 ];
-				pFile->m_pNextTiger = *pMap;
-				*pMap = pFile;
-			}
-			if ( pFile->m_oED2K )
-			{
-				pMap = m_pMapED2K + ( pFile->m_oED2K[ 0 ] );
-				pFile->m_pNextED2K = *pMap;
-				*pMap = pFile;
-			}
-			if ( pFile->m_oBTH )
-			{
-				pMap = m_pMapBTH + ( pFile->m_oBTH[ 0 ] );
-				pFile->m_pNextBTH = *pMap;
-				*pMap = pFile;
-			}
-			if ( pFile->m_oMD5 )
-			{
-				pMap = m_pMapMD5 + ( pFile->m_oMD5[ 0 ] );
-				pFile->m_pNextMD5 = *pMap;
-				*pMap = pFile;
-			}
-		}
-
-		Filter();
-	}
-}
 
 void CMatchList::SanityCheck()
 {
-	for ( DWORD nFile = 0 ; nFile < m_nFiles ; )
+	for ( uint32_t nFile = 0 ; nFile < m_nFiles ; )
 	{
 		CMatchFile* pFile = m_pFiles[ nFile ];
 
@@ -1246,7 +1119,7 @@ CMatchFile::~CMatchFile()
 	// Remove file form Size Map
 	if ( m_pList && m_pList->m_pSizeMap )
 	{
-		CMatchFile** pMap = m_pList->m_pSizeMap + (DWORD)( m_nSize & 0xFF );
+		CMatchFile** pMap = m_pList->m_pSizeMap + (uint32_t)( m_nSize & 0xFF );
 		CMatchFile* pPrevFile = NULL;
 		for ( CMatchFile* pFile = *pMap; pFile; pFile = pFile->m_pNextSize )
 		{
@@ -1385,7 +1258,7 @@ CMatchFile::~CMatchFile()
 void CMatchFile::RefreshStatus()
 {
 #ifdef _DEBUG
-	DWORD nTotal = 0;
+	uint32_t nTotal = 0;
 #endif // _DEBUG
 
 	m_nRating = 0;
@@ -1396,11 +1269,11 @@ void CMatchFile::RefreshStatus()
 	m_sSpeed.Empty();
 
 	// Phase 3: CMap<CString,DWORD> → std::map（CString 有 operator<）
-	std::map< CString, DWORD > oNameRatings;
+	std::map< CString, uint32_t > oNameRatings;
 	// InitHashTable 注释掉 — std::map 是有序树
 	// oNameRatings.reserve( GetBestHashTableSize( m_nTotal ) );
 
-	DWORD nBestVote = 0;
+	uint32_t nBestVote = 0;
 	for ( CQueryHit* pHit = m_pHits ; pHit ; pHit = pHit->m_pNext )
 	{
 		if ( pHit->m_nRating )
@@ -1416,7 +1289,7 @@ void CMatchFile::RefreshStatus()
 		m_nSpeed += pHit->m_nSpeed;
 
 		// Phase 3: CMap Lookup → find/end
-		DWORD nVote = 0;
+		uint32_t nVote = 0;
 		auto itN = oNameRatings.find( pHit->m_sName );
 		if ( itN != oNameRatings.end() ) nVote = itN->second;
 		oNameRatings [pHit->m_sName] = ++nVote;
@@ -1607,7 +1480,7 @@ BOOL CMatchFile::Expand(BOOL bExpand)
 //////////////////////////////////////////////////////////////////////
 // CMatchFile filter
 
-DWORD CMatchFile::Filter()
+uint32_t CMatchFile::Filter()
 {
 	m_bBusy			= TRI_UNKNOWN;
 	m_bPush			= TRI_UNKNOWN;
@@ -1711,8 +1584,8 @@ void CMatchFile::Added(CQueryHit* pHit)
 	}
 
 	// cross-packet spam filtering
-	DWORD nBogusCount = 0;
-	DWORD nTotal = 0;
+	uint32_t nBogusCount = 0;
+	uint32_t nTotal = 0;
 	for ( CQueryHit* pFileHits = m_pHits; pFileHits ;
 			pFileHits = pFileHits->m_pNext, nTotal++ )
 	{
@@ -1925,110 +1798,6 @@ int32_t CMatchFile::Compare(CMatchFile* pFile) const
 //////////////////////////////////////////////////////////////////////
 // CMatchFile serialize
 
-void CMatchFile::Serialize(CArchive& ar, int32_t nVersion /* MATCHLIST_SER_VERSION */)
-{
-	if ( ar.IsStoring() )
-	{
-		ar << m_nSize;
-		ar << m_sSize;
-		SerializeOut( ar, m_oSHA1 );
-		SerializeOut( ar, m_oTiger );
-		SerializeOut( ar, m_oED2K );
-		SerializeOut( ar, m_oBTH );
-		SerializeOut( ar, m_oMD5 );
-
-		ar << m_bBusy;
-		ar << m_bPush;
-		ar << m_bStable;
-		ar << m_nSpeed;
-		ar << m_sSpeed;
-		ar << m_bExpanded;
-		ar << m_bExisting;
-		ar << m_bDownload;
-		ar << m_bOneValid;
-
-		ar.WriteCount( m_nTotal );
-		std::vector< CQueryHit* > pHits;
-
-		CQueryHit* pHit = m_pHits;
-		for ( ; pHit ; pHit = pHit->m_pNext )
-		{
-			pHits.push_back( pHit );
-		}
-
-		for ( int32_t nHit = m_nTotal - 1 ; nHit >= 0 ; nHit-- )
-		{
-			pHit = pHits[nHit];
-			pHit->Serialize( ar, nVersion );
-		}
-
-		ar << m_pTime;
-	}
-	else
-	{
-		if ( nVersion >= 10 )
-		{
-			ar >> m_nSize;
-		}
-		else
-		{
-			DWORD nSize;
-			ar >> nSize;
-			m_nSize = nSize;
-		}
-
-		ar >> m_sSize;
-		SerializeIn( ar, m_oSHA1, nVersion );
-		SerializeIn( ar, m_oTiger, nVersion );
-		SerializeIn( ar, m_oED2K, nVersion );
-
-		if ( nVersion >= 13 )
-		{
-			SerializeIn( ar, m_oBTH, nVersion  );
-			SerializeIn( ar, m_oMD5, nVersion  );
-		}
-
-		ar >> m_bBusy;
-		ar >> m_bPush;
-		ar >> m_bStable;
-		ar >> m_nSpeed;
-		ar >> m_sSpeed;
-		ar >> m_bExpanded;
-		ar >> m_bExisting;
-		ar >> m_bDownload;
-		ar >> m_bOneValid;
-
-		if ( nVersion < 18 )
-		{
-			// 版本 18 移除了预览数据；旧归档仍带有预览字节，读取并丢弃以保持流对齐
-			DWORD_PTR nPreview = ar.ReadCount();
-			BYTE pBuffer[ 4096 ];
-			while ( nPreview > 0 )
-			{
-				DWORD_PTR nChunk = ( nPreview < sizeof( pBuffer ) ) ? nPreview : sizeof( pBuffer );
-				ReadArchive( ar, pBuffer, (UINT)nChunk );
-				nPreview -= nChunk;
-			}
-		}
-
-		m_nTotal = static_cast< DWORD >( ar.ReadCount() );
-
-		for ( int32_t nCount = m_nTotal ; nCount > 0 ; nCount-- )
-		{
-			CQueryHit* pNext = new CQueryHit( PROTOCOL_NULL );
-			pNext->m_pNext = m_pHits;
-			m_pHits = pNext;
-			m_pHits->Serialize( ar, nVersion );
-		}
-
-		if ( nVersion >= 14 )
-		{
-			ar >> m_pTime;
-		}
-
-		RefreshStatus();
-	}
-}
 
 CQueryHit* CMatchFile::GetHits() const
 {
@@ -2051,9 +1820,9 @@ CQueryHit*	CMatchFile::GetBest() const
 	return nRating;
 }*/
 
-DWORD CMatchFile::GetBogusHitsCount() const
+uint32_t CMatchFile::GetBogusHitsCount() const
 {
-	DWORD nBogusCount = 0;
+	uint32_t nBogusCount = 0;
 	for ( CQueryHit* pHits = m_pHits; pHits ; pHits = pHits->m_pNext )
 	{
 		if ( pHits->m_bBogus )
@@ -2062,12 +1831,12 @@ DWORD CMatchFile::GetBogusHitsCount() const
 	return nBogusCount;
 }
 
-DWORD CMatchFile::GetTotalHitsCount() const
+uint32_t CMatchFile::GetTotalHitsCount() const
 {
 	return m_nTotal;
 }
 
-DWORD CMatchFile::GetTotalHitsSpeed() const
+uint32_t CMatchFile::GetTotalHitsSpeed() const
 {
 	return m_nSpeed;
 }
@@ -2148,7 +1917,7 @@ BOOL CMatchFile::IsValid() const
 	return ( m_pBest != NULL );
 }
 
-DWORD CMatchFile::GetBestPartial() const
+uint32_t CMatchFile::GetBestPartial() const
 {
 	return ( m_pBest ? m_pBest->m_nPartial : 0 );
 }

@@ -1,60 +1,331 @@
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "Registry.h"
+#include "ValueConv.h"
+
+#include <tinyxml2.h>
+
+//////////////////////////////////////////////////////////////////////
+// reg.xml backed registry store (all settings are stored in AppData\reg.xml)
+
+namespace
+{
+	class CRegistryStore
+	{
+	public:
+		CRegistryStore() : m_bLoaded( false ), m_bDirty( false ), m_nBatch( 0 ) {}
+
+		bool EnsureLoaded()
+		{
+			if ( m_bLoaded )
+				return m_pRoot != NULL;
+
+			m_bLoaded = true;
+
+			CString strFile = GetRegistryFilePath();
+			if ( m_oDoc.LoadFile( CStringA( strFile ) ) == tinyxml2::XML_SUCCESS )
+			{
+				m_pRoot = m_oDoc.FirstChildElement( "registry" );
+			}
+
+			if ( m_pRoot == NULL )
+			{
+				m_oDoc.Clear();
+				m_oDoc.InsertEndChild( m_oDoc.NewDeclaration( "xml version=\"1.0\" encoding=\"utf-8\"" ) );
+				m_pRoot = m_oDoc.NewElement( "registry" );
+				m_pRoot->SetAttribute( "root", "HKEY_CURRENT_USER\\Software\\Shareaza" );
+				m_oDoc.InsertEndChild( m_pRoot );
+			}
+
+			return true;
+		}
+
+		struct KeyRef
+		{
+			tinyxml2::XMLElement* pKey;
+			bool bFound;
+		};
+
+		static CString GetRegistryFilePath()
+		{
+			return GetShareazaAppDataPath() + _T("\\reg.xml");
+		}
+
+		static CString BuildKeyPath(LPCTSTR pszSection, LPCTSTR pszSubKey)
+		{
+			CString strPath;
+			if ( pszSubKey && *pszSubKey )
+			{
+				if ( _tcsnicmp( pszSubKey, _T("HKEY_"), 5 ) == 0 )
+					strPath = pszSubKey;
+				else
+					strPath = CString( _T("HKEY_CURRENT_USER\\") ) + pszSubKey;
+			}
+			else
+			{
+				strPath = CString( _T("HKEY_CURRENT_USER\\") ) + REGISTRY_KEY;
+			}
+
+			if ( pszSection && *pszSection )
+			{
+				strPath += _T("\\");
+				strPath += pszSection;
+			}
+			return strPath;
+		}
+
+		static tinyxml2::XMLElement* FindKeyRecursive(tinyxml2::XMLElement* pParent, const CString& strPath)
+		{
+			if ( pParent == NULL )
+				return NULL;
+
+			for ( tinyxml2::XMLElement* pKey = pParent->FirstChildElement( "key" ) ; pKey ; pKey = pKey->NextSiblingElement( "key" ) )
+			{
+				const char* pszPath = pKey->Attribute( "path" );
+				if ( pszPath && _tcsicmp( Conv::Wide( pszPath ), strPath ) == 0 )
+					return pKey;
+
+				tinyxml2::XMLElement* pFound = FindKeyRecursive( pKey, strPath );
+				if ( pFound )
+					return pFound;
+			}
+			return NULL;
+		}
+
+		tinyxml2::XMLElement* FindKey(const CString& strPath)
+		{
+			EnsureLoaded();
+			return FindKeyRecursive( m_pRoot, strPath );
+		}
+
+		tinyxml2::XMLElement* GetOrCreateKey(const CString& strPath)
+		{
+			tinyxml2::XMLElement* pKey = FindKey( strPath );
+			if ( pKey )
+				return pKey;
+
+			// Attach under the closest existing parent key; otherwise under <registry>
+			tinyxml2::XMLElement* pParentKey = NULL;
+			CString strParent = strPath;
+			for ( ;; )
+			{
+				int32_t nSlash = strParent.ReverseFind( '\\' );
+				if ( nSlash <= 0 )
+					break;
+				strParent = strParent.Left( nSlash );
+				pParentKey = FindKey( strParent );
+				if ( pParentKey )
+					break;
+			}
+			if ( pParentKey == NULL )
+				pParentKey = m_pRoot;
+
+			pKey = m_oDoc.NewElement( "key" );
+			pKey->SetAttribute( "path", Conv::Utf8( strPath ).c_str() );
+			pParentKey->InsertEndChild( pKey );
+			m_bDirty = true;
+			return pKey;
+		}
+
+		tinyxml2::XMLElement* FindValue(tinyxml2::XMLElement* pKey, LPCTSTR pszName) const
+		{
+			if ( pKey == NULL )
+				return NULL;
+			for ( tinyxml2::XMLElement* pValue = pKey->FirstChildElement( "value" ) ; pValue ; pValue = pValue->NextSiblingElement( "value" ) )
+			{
+				const char* pszValueName = pValue->Attribute( "name" );
+				if ( pszValueName && _tcsicmp( Conv::Wide( pszValueName ), pszName ) == 0 )
+					return pValue;
+			}
+			return NULL;
+		}
+
+		CString GetString(LPCTSTR pszSection, LPCTSTR pszName, LPCTSTR pszDefault, LPCTSTR pszSubKey)
+		{
+			CString strKeyPath = BuildKeyPath( pszSection, pszSubKey );
+			tinyxml2::XMLElement* pKey = FindKey( strKeyPath );
+			tinyxml2::XMLElement* pValue = FindValue( pKey, pszName );
+			if ( pValue )
+			{
+				const char* pszType = pValue->Attribute( "type" );
+				if ( pszType == NULL || _stricmp( pszType, "REG_SZ" ) == 0 || _stricmp( pszType, "REG_EXPAND_SZ" ) == 0 )
+				{
+					const char* pszText = pValue->GetText();
+					return pszText ? Conv::Wide( pszText ) : CString();
+				}
+			}
+			return pszDefault ? CString( pszDefault ) : CString();
+		}
+
+		uint32_t GetDword(LPCTSTR pszSection, LPCTSTR pszName, uint32_t nDefault, LPCTSTR pszSubKey)
+		{
+			CString strKeyPath = BuildKeyPath( pszSection, pszSubKey );
+			tinyxml2::XMLElement* pKey = FindKey( strKeyPath );
+			tinyxml2::XMLElement* pValue = FindValue( pKey, pszName );
+			if ( pValue )
+			{
+				const char* pszType = pValue->Attribute( "type" );
+				if ( pszType && _stricmp( pszType, "REG_DWORD" ) == 0 )
+				{
+					const char* pszText = pValue->GetText();
+					if ( pszText && *pszText )
+						return (uint32_t)_tcstoul( Conv::Wide( pszText ), NULL, 10 );
+				}
+			}
+			return nDefault;
+		}
+
+		BOOL SetString(LPCTSTR pszSection, LPCTSTR pszName, LPCTSTR pszValue, LPCTSTR pszSubKey)
+		{
+			CString strKeyPath = BuildKeyPath( pszSection, pszSubKey );
+			tinyxml2::XMLElement* pKey = GetOrCreateKey( strKeyPath );
+			if ( pKey == NULL )
+				return FALSE;
+
+			tinyxml2::XMLElement* pValue = FindValue( pKey, pszName );
+			if ( pValue == NULL )
+			{
+				pValue = m_oDoc.NewElement( "value" );
+				pValue->SetAttribute( "name", Conv::Utf8( pszName ).c_str() );
+				pKey->InsertEndChild( pValue );
+			}
+			pValue->SetAttribute( "type", "REG_SZ" );
+			pValue->SetText( pszValue ? Conv::Utf8( pszValue ).c_str() : "" );
+			m_bDirty = true;
+			AutoFlush();
+			return TRUE;
+		}
+
+		BOOL SetDword(LPCTSTR pszSection, LPCTSTR pszName, uint32_t nValue, LPCTSTR pszSubKey)
+		{
+			CString strKeyPath = BuildKeyPath( pszSection, pszSubKey );
+			tinyxml2::XMLElement* pKey = GetOrCreateKey( strKeyPath );
+			if ( pKey == NULL )
+				return FALSE;
+
+			tinyxml2::XMLElement* pValue = FindValue( pKey, pszName );
+			if ( pValue == NULL )
+			{
+				pValue = m_oDoc.NewElement( "value" );
+				pValue->SetAttribute( "name", Conv::Utf8( pszName ).c_str() );
+				pKey->InsertEndChild( pValue );
+			}
+			pValue->SetAttribute( "type", "REG_DWORD" );
+			CString strValue;
+			strValue.Format( _T("%u"), (uint32_t)nValue );
+			pValue->SetText( Conv::Utf8( strValue ).c_str() );
+			m_bDirty = true;
+			AutoFlush();
+			return TRUE;
+		}
+
+		BOOL DeleteValue(LPCTSTR pszSection, LPCTSTR pszName, LPCTSTR pszSubKey)
+		{
+			CString strKeyPath = BuildKeyPath( pszSection, pszSubKey );
+			tinyxml2::XMLElement* pKey = FindKey( strKeyPath );
+			tinyxml2::XMLElement* pValue = FindValue( pKey, pszName );
+			if ( pValue == NULL )
+				return FALSE;
+
+			pKey->DeleteChild( pValue );
+			m_bDirty = true;
+			AutoFlush();
+			return TRUE;
+		}
+
+		void GetValueNames(LPCTSTR pszSection, CListCompat<CString>& oNames, LPCTSTR pszSubKey)
+		{
+			CString strKeyPath = BuildKeyPath( pszSection, pszSubKey );
+			tinyxml2::XMLElement* pKey = FindKey( strKeyPath );
+			if ( pKey == NULL )
+				return;
+
+			for ( tinyxml2::XMLElement* pValue = pKey->FirstChildElement( "value" ) ; pValue ; pValue = pValue->NextSiblingElement( "value" ) )
+			{
+				const char* pszName = pValue->Attribute( "name" );
+				if ( pszName )
+					oNames.push_back( Conv::Wide( pszName ) );
+			}
+		}
+
+		void BeginBatch() { m_nBatch++; }
+
+		void EndBatch()
+		{
+			if ( m_nBatch > 0 )
+				m_nBatch--;
+			if ( m_nBatch == 0 )
+				Flush();
+		}
+
+		void Flush()
+		{
+			if ( ! m_bLoaded || ! m_bDirty || m_pRoot == NULL )
+				return;
+			Save();
+		}
+
+		void AutoFlush()
+		{
+			if ( m_nBatch == 0 )
+				Flush();
+		}
+
+		void Save()
+		{
+			tinyxml2::XMLPrinter oPrinter( NULL, false, 0 );
+			m_oDoc.Print( &oPrinter );
+
+			size_t nSize = oPrinter.CStrSize();
+			if ( nSize > 0 && oPrinter.CStr()[ nSize - 1 ] == 0 )
+				nSize--;
+
+			CString strFile = GetRegistryFilePath();
+			CString strTemp = strFile + _T(".tmp");
+
+			HANDLE hFile = CreateFile( strTemp, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL );
+			if ( hFile == INVALID_HANDLE_VALUE )
+				return;
+
+			uint32_t nWritten = 0;
+			BOOL bOk = WriteFile( hFile, oPrinter.CStr(), (uint32_t)nSize, (LPDWORD)&nWritten, NULL );
+			CloseHandle( hFile );
+
+			if ( bOk && nWritten == (uint32_t)nSize )
+			{
+				if ( MoveFileEx( strTemp, strFile, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH ) )
+					m_bDirty = false;
+			}
+		}
+
+		tinyxml2::XMLDocument m_oDoc;
+		tinyxml2::XMLElement* m_pRoot;
+		bool m_bLoaded;
+		bool m_bDirty;
+		int32_t m_nBatch;
+	};
+
+	CRegistryStore& GetStore()
+	{
+		static CRegistryStore s_oStore;
+		return s_oStore;
+	}
+}
 
 //////////////////////////////////////////////////////////////////////
 // CRegistry read a string value
 
-CString CRegistry::GetString(LPCTSTR pszSection, LPCTSTR pszName, LPCTSTR pszDefault, LPCTSTR pszSubKey, BOOL bIgnoreHKCU)
+CString CRegistry::GetString(LPCTSTR pszSection, LPCTSTR pszName, LPCTSTR pszDefault, LPCTSTR pszSubKey, BOOL /*bIgnoreHKCU*/)
 {
-	CString strSection( pszSubKey ? pszSubKey : REGISTRY_KEY );
-	if ( pszSection && *pszSection )
-	{
-		strSection += _T("\\");
-		strSection += pszSection;
-	}
-
-	// Read from HKCU then from HKLM
-	DWORD nType = 0, nSize = 0;
-	LONG nErrorCode = SHRegGetUSValue( (LPCTSTR)strSection, pszName, &nType,
-		NULL, &nSize, bIgnoreHKCU, NULL, 0 );
-	if ( nErrorCode == ERROR_SUCCESS && nType == REG_SZ && nSize >= sizeof( TCHAR ) &&
-		( nSize & 1 ) == 0 )
-	{
-		CString strValue;
-		nErrorCode = SHRegGetUSValue( (LPCTSTR)strSection, pszName, &nType,
-			strValue.GetBuffer( nSize / sizeof( TCHAR ) ), &nSize, bIgnoreHKCU, NULL, 0 );
-		strValue.ReleaseBuffer( nSize / sizeof( TCHAR ) - 1 );
-		if ( nErrorCode == ERROR_SUCCESS )
-			return strValue;
-	}
-
-	return pszDefault ? CString( pszDefault ) : CString();
+	return GetStore().GetString( pszSection, pszName, pszDefault, pszSubKey );
 }
 
 //////////////////////////////////////////////////////////////////////
 // CRegistry read an integer value
 
-DWORD CRegistry::GetDword(LPCTSTR pszSection, LPCTSTR pszName, DWORD nDefault, LPCTSTR pszSubKey)
+uint32_t CRegistry::GetDword(LPCTSTR pszSection, LPCTSTR pszName, uint32_t nDefault, LPCTSTR pszSubKey)
 {
-	CString strSection( pszSubKey ? pszSubKey : REGISTRY_KEY );
-	if ( pszSection && *pszSection )
-	{
-		strSection += _T("\\");
-		strSection += pszSection;
-	}
-
-	// Read from HKCU then from HKLM
-	DWORD nValue = 0;
-	DWORD nType = 0, nSize = sizeof( nValue );
-	LONG nErrorCode = SHRegGetUSValue( (LPCTSTR)strSection, pszName, &nType,
-		(PBYTE)&nValue, &nSize, FALSE, NULL, 0 );
-	if ( nErrorCode == ERROR_SUCCESS && nType == REG_DWORD && nSize == sizeof( nValue ) )
-	{
-		return nValue;
-	}
-
-	return nDefault;
+	return GetStore().GetDword( pszSection, pszName, nDefault, pszSubKey );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -62,32 +333,38 @@ DWORD CRegistry::GetDword(LPCTSTR pszSection, LPCTSTR pszName, DWORD nDefault, L
 
 BOOL CRegistry::SetString(LPCTSTR pszSection, LPCTSTR pszName, LPCTSTR pszValue, LPCTSTR pszSubKey)
 {
-	CString strSection( pszSubKey ? pszSubKey : REGISTRY_KEY );
-	if ( pszSection && *pszSection )
-	{
-		strSection += _T("\\");
-		strSection += pszSection;
-	}
-
-	LONG nErrorCode = SHRegSetUSValue( (LPCTSTR)strSection, pszName, REG_SZ,
-		(LPCVOID)pszValue, ( lstrlen( pszValue ) + 1 ) * sizeof( TCHAR ),
-		SHREGSET_FORCE_HKCU );
-	return ( nErrorCode == ERROR_SUCCESS );
+	return GetStore().SetString( pszSection, pszName, pszValue, pszSubKey );
 }
 
 //////////////////////////////////////////////////////////////////////
 // CRegistry write an int value
 
-BOOL CRegistry::SetDword(LPCTSTR pszSection, LPCTSTR pszName, DWORD nValue, LPCTSTR pszSubKey)
+BOOL CRegistry::SetDword(LPCTSTR pszSection, LPCTSTR pszName, uint32_t nValue, LPCTSTR pszSubKey)
 {
-	CString strSection( pszSubKey ? pszSubKey : REGISTRY_KEY );
-	if ( pszSection && *pszSection )
-	{
-		strSection += _T("\\");
-		strSection += pszSection;
-	}
+	return GetStore().SetDword( pszSection, pszName, nValue, pszSubKey );
+}
 
-	LONG nErrorCode = SHRegSetUSValue( (LPCTSTR)strSection, pszName, REG_DWORD,
-		(LPCVOID)&nValue, sizeof( nValue ), SHREGSET_FORCE_HKCU );
-	return ( nErrorCode == ERROR_SUCCESS );
+BOOL CRegistry::DeleteValue(LPCTSTR pszSection, LPCTSTR pszName, LPCTSTR pszSubKey)
+{
+	return GetStore().DeleteValue( pszSection, pszName, pszSubKey );
+}
+
+void CRegistry::GetValueNames(LPCTSTR pszSection, CListCompat<CString>& oNames, LPCTSTR pszSubKey)
+{
+	GetStore().GetValueNames( pszSection, oNames, pszSubKey );
+}
+
+void CRegistry::BeginBatch()
+{
+	GetStore().BeginBatch();
+}
+
+void CRegistry::EndBatch()
+{
+	GetStore().EndBatch();
+}
+
+void CRegistry::Flush()
+{
+	GetStore().Flush();
 }

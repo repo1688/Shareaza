@@ -213,7 +213,7 @@ void CSettings::Load()
 	Add( _T("MediaPlayer"), _T("VisSoniqueCLSID"), &MediaPlayer.VisSoniqueCLSID, _T("{D07E630D-A850-4f11-AD29-3D3848B67EFE}") );
 	Add( _T("MediaPlayer"), _T("VisWrapperCLSID"), &MediaPlayer.VisWrapperCLSID, _T("{C3B7B25C-6B8B-481A-BC48-59F9A6F7B69A}") );
 	Add( _T("MediaPlayer"), _T("Volume"), &MediaPlayer.Volume, 1.0f );
-	Add( _T("MediaPlayer"), _T("Zoom"), (DWORD*)&MediaPlayer.Zoom, smzFill );
+	Add( _T("MediaPlayer"), _T("Zoom"), (uint32_t*)&MediaPlayer.Zoom, smzFill );
 
 	Add( _T("Web"), _T("ED2K"), &Web.ED2K, true );
 	Add( _T("Web"), _T("Gnutella"), &Web.Gnutella, true );
@@ -530,17 +530,17 @@ void CSettings::Load()
 
 	Add( _T("WINE"), _T("MenuFix"), &WINE.MenuFix, true );
 
-	Add( _T("IRC"), _T("Colors[0]"), &IRC.Colors[0], RGB(244,0,0) );
-	Add( _T("IRC"), _T("Colors[1]"), &IRC.Colors[1], RGB(0,0,0) );
-	Add( _T("IRC"), _T("Colors[2]"), &IRC.Colors[2], RGB(0,0,244) );
-	Add( _T("IRC"), _T("Colors[3]"), &IRC.Colors[3], RGB(200,100,120) );
-	Add( _T("IRC"), _T("Colors[4]"), &IRC.Colors[4], RGB(0,144,0) );
-	Add( _T("IRC"), _T("Colors[5]"), &IRC.Colors[5], RGB(244,0,0) );
-	Add( _T("IRC"), _T("Colors[6]"), &IRC.Colors[6], RGB(230,230,230) );
-	Add( _T("IRC"), _T("Colors[7]"), &IRC.Colors[7], RGB(0xF8,0xF8,0xF8) );
-	Add( _T("IRC"), _T("Colors[8]"), &IRC.Colors[8], RGB(0,0,0) );
-	Add( _T("IRC"), _T("Colors[9]"), &IRC.Colors[9], RGB(200,30,30) );
-	Add( _T("IRC"), _T("Colors[10]"), &IRC.Colors[10], RGB(200,130,230) );
+	Add( _T("IRC"), _T("Colors[0]"), (uint32_t*)&IRC.Colors[0], (uint32_t)RGB(244,0,0) );
+	Add( _T("IRC"), _T("Colors[1]"), (uint32_t*)&IRC.Colors[1], (uint32_t)RGB(0,0,0) );
+	Add( _T("IRC"), _T("Colors[2]"), (uint32_t*)&IRC.Colors[2], (uint32_t)RGB(0,0,244) );
+	Add( _T("IRC"), _T("Colors[3]"), (uint32_t*)&IRC.Colors[3], (uint32_t)RGB(200,100,120) );
+	Add( _T("IRC"), _T("Colors[4]"), (uint32_t*)&IRC.Colors[4], (uint32_t)RGB(0,144,0) );
+	Add( _T("IRC"), _T("Colors[5]"), (uint32_t*)&IRC.Colors[5], (uint32_t)RGB(244,0,0) );
+	Add( _T("IRC"), _T("Colors[6]"), (uint32_t*)&IRC.Colors[6], (uint32_t)RGB(230,230,230) );
+	Add( _T("IRC"), _T("Colors[7]"), (uint32_t*)&IRC.Colors[7], (uint32_t)RGB(0xF8,0xF8,0xF8) );
+	Add( _T("IRC"), _T("Colors[8]"), (uint32_t*)&IRC.Colors[8], (uint32_t)RGB(0,0,0) );
+	Add( _T("IRC"), _T("Colors[9]"), (uint32_t*)&IRC.Colors[9], (uint32_t)RGB(200,30,30) );
+	Add( _T("IRC"), _T("Colors[10]"), (uint32_t*)&IRC.Colors[10], (uint32_t)RGB(200,130,230) );
 	Add( _T("IRC"), _T("Show"), &IRC.Show, true );
 	Add( _T("IRC"), _T("FloodEnable"), &IRC.FloodEnable, true );
 	Add( _T("IRC"), _T("Nick"), &IRC.Nick );
@@ -576,43 +576,20 @@ void CSettings::Load()
 			FreeLibrary( hMSI );
 	}
 
-	// Set default program and user paths
-	if ( General.Path.IsEmpty() || ! PathFileExists( General.Path ) )
-	{
-		General.Path = theApp.GetProgramFilesFolder() + _T("\\") CLIENT_NAME_T;
-		if ( ! PathFileExists( General.Path ) )
-		{
-			General.Path = theApp.GetProgramFilesFolder64() + _T( "\\" ) CLIENT_NAME_T;
-			if ( ! PathFileExists( General.Path ) )
-			{
-				General.Path = theApp.m_strBinaryPath.Left( theApp.m_strBinaryPath.ReverseFind( '\\' ) );
-			}
-		}
-	}
+	// 程序只使用项目 AppData 目录作为唯一数据根目录（忽略注册表/历史路径设置）
+	CString strAppData = GetShareazaAppDataPath();
+	CreateDirectory( strAppData, NULL );
+	CreateDirectory( strAppData + _T("\\Data"), NULL );
+	CreateDirectory( strAppData + _T("\\Complete"), NULL );
+	CreateDirectory( strAppData + _T("\\Incomplete"), NULL );
+	CreateDirectory( strAppData + _T("\\Torrents"), NULL );
+	CreateDirectory( strAppData + _T("\\Collections"), NULL );
 
-	if ( General.UserPath.IsEmpty() || ! CreateDirectory( General.UserPath + _T("\\Data") ) )
-	{
-		General.UserPath = theApp.GetAppDataFolder() + _T("\\") CLIENT_NAME_T;
-		CreateDirectory( General.UserPath + _T("\\Data") );
-	}
-
-	if ( Downloads.IncompletePath.IsEmpty() || ! CreateDirectory( Downloads.IncompletePath ) )
-	{
-		Downloads.IncompletePath = theApp.GetLocalAppDataFolder() + _T("\\") CLIENT_NAME_T _T("\\Incomplete");
-		CreateDirectory( Downloads.IncompletePath );
-	}
-
-	if ( Downloads.CompletePath.IsEmpty() || ! CreateDirectory( Downloads.CompletePath ) )
-	{
-		Downloads.CompletePath = theApp.GetDownloadsFolder() + _T("\\Shareaza");
-		CreateDirectory( Downloads.CompletePath );
-	}
-
-	if ( Downloads.TorrentPath.IsEmpty() || ! CreateDirectory( Downloads.TorrentPath ) )
-	{
-		Downloads.TorrentPath = General.UserPath + _T("\\Torrents");
-		CreateDirectory( Downloads.TorrentPath );
-	}
+	General.Path = strAppData;
+	General.UserPath = strAppData;
+	Downloads.IncompletePath = strAppData + _T("\\Incomplete");
+	Downloads.CompletePath = strAppData + _T("\\Complete");
+	Downloads.TorrentPath = strAppData + _T("\\Torrents");
 
 	CString sTorrent;
 	GetFullPathName( BitTorrent.TorrentCreatorPath, MAX_PATH, sTorrent.GetBuffer( MAX_PATH ), NULL );
@@ -744,11 +721,13 @@ void CSettings::Save(BOOL bShutdown)
 {
 	General.Running = ! bShutdown;
 
+	CRegistry::BeginBatch();
 	for ( POSITION pos = m_pItems.GetHeadPosition() ; pos ; )
 	{
 		Item* pItem = m_pItems.GetNext( pos );
 		pItem->Save();
 	}
+	CRegistry::EndBatch();
 }
 
 void CSettings::Normalize(LPVOID pSetting)
@@ -1006,8 +985,7 @@ void CSettings::SmartUpgrade()
 		if ( General.SmartVersion < 57 )
 		{
 			// Delete old values
-			SHDeleteValue( HKEY_CURRENT_USER,
-				REGISTRY_KEY _T("\\Toolbars"), _T("CRemoteWnd") );
+			CRegistry::DeleteValue( _T("Toolbars"), _T("CRemoteWnd") );
 		}
 
 		if ( General.SmartVersion < 58 )
@@ -1207,41 +1185,24 @@ void CSettings::OnChangeConnectionSpeed()
 
 BOOL CSettings::CheckStartup()
 {
-	BOOL bStartup;
-	HKEY hKey;
-
-	if ( RegOpenKeyEx( HKEY_CURRENT_USER,
-		_T("SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run"), 0, KEY_QUERY_VALUE, &hKey )
-		!= ERROR_SUCCESS ) return FALSE;
-
-	bStartup = ( RegQueryValueEx( hKey, CLIENT_NAME_T, NULL, NULL, NULL, NULL ) == ERROR_SUCCESS );
-
-	RegCloseKey( hKey );
-
-	return bStartup;
+	return ! CRegistry::GetString( NULL, CLIENT_NAME_T, _T(""),
+		_T("Software\\Microsoft\\Windows\\CurrentVersion\\Run") ).IsEmpty();
 }
 
 void CSettings::SetStartup(BOOL bStartup)
 {
-	HKEY hKey;
-
-	if ( RegOpenKeyEx( HKEY_CURRENT_USER,
-		_T("SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run"), 0, KEY_ALL_ACCESS, &hKey )
-		!= ERROR_SUCCESS ) return;
-
 	if ( bStartup )
 	{
 		CString strCommand;
 		strCommand.Format( _T("\"%s\" -tray"), (LPCTSTR)theApp.m_strBinaryPath );
-		RegSetValueEx( hKey, CLIENT_NAME_T, 0, REG_SZ, (const BYTE*)(LPCTSTR)strCommand,
-			( strCommand.GetLength() + 1 ) * sizeof(TCHAR) );
+		CRegistry::SetString( NULL, CLIENT_NAME_T, strCommand,
+			_T("Software\\Microsoft\\Windows\\CurrentVersion\\Run") );
 	}
 	else
 	{
-		RegDeleteValue( hKey, CLIENT_NAME_T );
+		CRegistry::DeleteValue( NULL, CLIENT_NAME_T,
+			_T("Software\\Microsoft\\Windows\\CurrentVersion\\Run") );
 	}
-
-	RegCloseKey( hKey );
 }
 
 void CSettings::ClearSearches()
@@ -1410,7 +1371,7 @@ QWORD CSettings::ParseVolume(const CString& strVolume, int32_t nReturnUnits) con
 //////////////////////////////////////////////////////////////////////
 // CSettings::CheckBandwidth
 
-DWORD CSettings::GetOutgoingBandwidth() const
+uint32_t CSettings::GetOutgoingBandwidth() const
 {	// This returns the available (Affected by limit) outgoing bandwidth in KB/s
 	if ( Settings.Bandwidth.Uploads == 0 )
 		return ( Settings.Connection.OutSpeed / 8 );

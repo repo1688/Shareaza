@@ -7,6 +7,8 @@
 #include "ShareazaFile.h"
 #include "QuerySearch.h"
 #include "XML.h"
+#include <tinyxml2.h>
+#include "ValueConv.h"
 
 CSecurity Security;
 CAdultFilter AdultFilter;
@@ -82,9 +84,9 @@ void CSecurity::Add(CSecureRule* pRule)
 		// erase does support ranges but this should cover auto bans and get reasonable performance without tripping on incorrect masks
 		if ( pRule->m_nType == CSecureRule::srAddress )
 		{
-			if ( *(DWORD*)pRule->m_nMask == 0xffffffff )
+			if ( *(uint32_t*)pRule->m_nMask == 0xffffffff )
 			{
-				m_Cache.erase( *(DWORD*)pRule->m_nIP );
+				m_Cache.erase( *(uint32_t*)pRule->m_nIP );
 			}
 			else
 			{
@@ -105,12 +107,12 @@ void CSecurity::Add(CSecureRule* pRule)
 
 		// special treatment for single IP security rules
 		if ( pRule->m_nType == CSecureRule::srAddress &&
-			*(DWORD*)pRule->m_nMask == 0xffffffff )
+			*(uint32_t*)pRule->m_nMask == 0xffffffff )
 		{
-			CAddressRuleMap::iterator i = m_pIPRules.find( *(DWORD*)pRule->m_nIP );
+			CAddressRuleMap::iterator i = m_pIPRules.find( *(uint32_t*)pRule->m_nIP );
 			if ( i == m_pIPRules.end() )
 			{
-				m_pIPRules[ *(DWORD*)pRule->m_nIP ] = pRule;
+				m_pIPRules[ *(uint32_t*)pRule->m_nIP ] = pRule;
 			}
 			else if ( (*i).second != pRule )
 			{
@@ -171,9 +173,9 @@ void CSecurity::Remove(CSecureRule* pRule)
 		pRule->MaskFix();
 
 		if ( pRule->m_nType == CSecureRule::srAddress &&
-			*(DWORD*)pRule->m_nMask == 0xffffffff )
+			*(uint32_t*)pRule->m_nMask == 0xffffffff )
 		{
-			CAddressRuleMap::const_iterator i = m_pIPRules.find( *(DWORD*)pRule->m_nIP );
+			CAddressRuleMap::const_iterator i = m_pIPRules.find( *(uint32_t*)pRule->m_nIP );
 			if ( i != m_pIPRules.end() )
 			{
 				m_pIPRules.erase( i );
@@ -253,7 +255,7 @@ void CSecurity::Ban(const CShareazaFile* pFile, int32_t nBanLength, BOOL bMessag
 {
 	CQuickLock oLock( m_pSection );
 
-	DWORD tNow = static_cast< DWORD >( time( NULL ) );
+	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
@@ -341,9 +343,9 @@ void CSecurity::Ban(const IN_ADDR* pAddress, int32_t nBanLength, BOOL bMessage, 
 {
 	CQuickLock oLock( m_pSection );
 
-	DWORD tNow = static_cast< DWORD >( time( NULL ) );
+	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
-	CAddressRuleMap::const_iterator i = m_pIPRules.find( *(DWORD*)pAddress );
+	CAddressRuleMap::const_iterator i = m_pIPRules.find( *(uint32_t*)pAddress );
 	if ( i != m_pIPRules.end() )
 	{
 		CSecureRule* pIPRule = (*i).second;
@@ -415,7 +417,7 @@ void CSecurity::Ban(const IN6_ADDR* pAddress, int32_t nBanLength, BOOL bMessage,
 {
 	CQuickLock oLock( m_pSection );
 
-	DWORD tNow = static_cast< DWORD >( time( NULL ) );
+	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 	
 	CAddressIPv6RuleMap::const_iterator i = m_pIPv6Rules.find( *pAddress );
 	if ( i != m_pIPv6Rules.end() )
@@ -493,7 +495,7 @@ bool CSecurity::Complain(const IN_ADDR* pAddress, int32_t nBanLength, int32_t nE
 {
 	CQuickLock oLock( m_pSection );
 
-	DWORD nNow = static_cast< DWORD >( time( NULL ) );
+	uint32_t nNow = static_cast< uint32_t >( time( NULL ) );
 
 	CComplain* pComplain = NULL;
 	auto itC = m_Complains.find( pAddress->s_addr );
@@ -533,10 +535,10 @@ BOOL CSecurity::IsDenied(const IN_ADDR* pAddress)
 {
 	CQuickLock oLock( m_pSection );
 
-	DWORD nNow = static_cast< DWORD >( time( NULL ) );
+	uint32_t nNow = static_cast< uint32_t >( time( NULL ) );
 
 	// First check the fast IP lookup map.
-	CAddressRuleMap::const_iterator i = m_pIPRules.find( *(DWORD*)pAddress );
+	CAddressRuleMap::const_iterator i = m_pIPRules.find( *(uint32_t*)pAddress );
 	if ( i != m_pIPRules.end() )
 	{
 		CSecureRule* pIPRule = (*i).second;
@@ -562,7 +564,7 @@ BOOL CSecurity::IsDenied(const IN_ADDR* pAddress)
 
 	// Second, check the miss cache if the IP has already been checked and found to be OK.
 	// if the address is in cache, it is a miss and no lookup is needed
-	if ( m_Cache.count( *(DWORD*) pAddress ) )
+	if ( m_Cache.count( *(uint32_t*) pAddress ) )
 		return m_bDenyPolicy;
 
 	// Third, check whether the IP is still stored in one of the old rules or the IP range blocking rules.
@@ -593,7 +595,7 @@ BOOL CSecurity::IsDenied(const IN_ADDR* pAddress)
 	}
 
 	// If the IP is clean, add it to the miss cache
-	m_Cache.insert( *(DWORD*) pAddress );
+	m_Cache.insert( *(uint32_t*) pAddress );
 
 	// In this case, return our default policy
 	return m_bDenyPolicy;
@@ -603,7 +605,7 @@ BOOL CSecurity::IsDenied(const IN6_ADDR* pAddress)
 {
 	CQuickLock oLock( m_pSection );
 
-	DWORD nNow = static_cast< DWORD >( time( NULL ) );
+	uint32_t nNow = static_cast< uint32_t >( time( NULL ) );
 
 	// First check the fast IP lookup map.
 	CAddressIPv6RuleMap::const_iterator i = m_pIPv6Rules.find( *pAddress );
@@ -673,7 +675,7 @@ BOOL CSecurity::IsDenied(LPCTSTR pszContent)
 {
 	CQuickLock oLock( m_pSection );
 
-	DWORD tNow = static_cast< DWORD >( time( NULL ) );
+	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
@@ -712,7 +714,7 @@ BOOL CSecurity::IsDenied(const CShareazaFile* pFile)
 {
 	CQuickLock oLock( m_pSection );
 
-	DWORD tNow = static_cast< DWORD >( time( NULL ) );
+	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
@@ -748,7 +750,7 @@ BOOL CSecurity::IsDenied(const CQuerySearch* pQuery, const CString& strContent)
 {
 	CQuickLock oLock( m_pSection );
 
-	DWORD tNow = static_cast< DWORD >( time( NULL ) );
+	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
@@ -782,7 +784,7 @@ void CSecurity::Expire()
 {
 	CQuickLock oLock( m_pSection );
 
-	DWORD nNow = static_cast< DWORD >( time( NULL ) );
+	uint32_t nNow = static_cast< uint32_t >( time( NULL ) );
 
 	// Phase 3: CMap POSITION 遍历 → unordered_map iterator
 	// 注意：遍历中 erase 会使当前 iterator 失效，必须手动保存 next
@@ -834,45 +836,34 @@ BOOL CSecurity::Load()
 {
 	CString strFile = Settings.General.UserPath + _T("\\Data\\Security.dat");
 
-	CFile pFile;
-	if ( pFile.Open( strFile, CFile::modeRead | CFile::shareDenyWrite | CFile::osSequentialScan ) )
+	// New format: semantic XML document
+	if ( PathFileExists( strFile ) )
 	{
-		try
+		tinyxml2::XMLDocument* pDoc = ( [&]() -> tinyxml2::XMLDocument* { tinyxml2::XMLDocument* pXmlDoc = new tinyxml2::XMLDocument(); if ( pXmlDoc->LoadFile( CStringA( CString( strFile ) ) ) != tinyxml2::XML_SUCCESS || pXmlDoc->RootElement() == NULL ) { delete pXmlDoc; return NULL; } return pXmlDoc; }() );
+		if ( pDoc != NULL )
 		{
-			CArchive ar( &pFile, CArchive::load, 131072 );	// 128 KB buffer
+			bool bLoaded = false;
 			try
 			{
-				CQuickLock oLock( m_pSection );
-
-				Serialize( ar );
-
-				ar.Close();
+				bLoaded = FromXML( pDoc->RootElement() );
 			}
 			catch ( CRazaException* pException )
 			{
-				ar.Abort();
-				pFile.Abort();
 				pException->Delete();
-				theApp.Message( MSG_ERROR, _T("Failed to load security rules: %s"), (LPCTSTR)strFile );
-				return FALSE;
 			}
-			pFile.Close();
+
+			delete pDoc;
+
+			if ( ! bLoaded )
+				theApp.Message( MSG_ERROR, _T("Failed to load security rules: %s"), (LPCTSTR)strFile );
+
+			return bLoaded ? TRUE : FALSE;
 		}
-		catch ( CRazaException* pException )
-		{
-			pFile.Abort();
-			pException->Delete();
-			theApp.Message( MSG_ERROR, _T("Failed to load security rules: %s"), (LPCTSTR)strFile );
-			return FALSE;
-		}
-	}
-	else
-	{
-		theApp.Message( MSG_ERROR, _T("Failed to load security rules: %s"), (LPCTSTR)strFile );
-		return FALSE;
 	}
 
-	return TRUE;
+	// Not valid XML
+	theApp.Message( MSG_ERROR, _T("Failed to load security rules: %s"), (LPCTSTR)strFile );
+	return FALSE;
 }
 
 BOOL CSecurity::Save()
@@ -880,40 +871,27 @@ BOOL CSecurity::Save()
 	CString strTemp = Settings.General.UserPath + _T("\\Data\\Security.tmp");
 	CString strFile = Settings.General.UserPath + _T("\\Data\\Security.dat");
 
-	CFile pFile;
-	if ( ! pFile.Open( strTemp, CFile::modeWrite | CFile::modeCreate | CFile::shareExclusive | CFile::osSequentialScan ) )
+	tinyxml2::XMLDocument oDoc;
+	oDoc.Clear();
+	oDoc.InsertEndChild( oDoc.NewDeclaration( "xml version=\"1.0\" encoding=\"utf-8\"" ) );
+	tinyxml2::XMLElement* pRoot = oDoc.NewElement( "security" );
+	oDoc.InsertEndChild( pRoot );
+
+	try
 	{
+		CQuickLock oLock( m_pSection );
+		ToXML( pRoot );
+	}
+	catch ( CRazaException* pException )
+	{
+		pException->Delete();
 		DeleteFile( strTemp );
 		theApp.Message( MSG_ERROR, _T("Failed to save security rules: %s"), (LPCTSTR)strTemp );
 		return FALSE;
 	}
 
-	try
+	if ( ! ( [&]() -> bool { tinyxml2::XMLPrinter oPrinter( NULL, false, 0 ); oDoc.Print( &oPrinter ); size_t nXmlSize = oPrinter.CStrSize(); if ( nXmlSize > 0 && oPrinter.CStr()[ nXmlSize - 1 ] == 0 ) nXmlSize--; CFile pXmlFile; if ( ! pXmlFile.Open( strTemp, CFile::modeWrite | CFile::modeCreate | CFile::osWriteThrough ) ) return false; try { if ( nXmlSize ) pXmlFile.Write( oPrinter.CStr(), (UINT)nXmlSize ); pXmlFile.Close(); } catch ( CRazaException* pException ) { pXmlFile.Abort(); pException->Delete(); return false; } return true; }() ) )
 	{
-		CArchive ar( &pFile, CArchive::store, 131072 );	// 128 KB buffer
-		try
-		{
-			CQuickLock oLock( m_pSection );
-
-			Serialize( ar );
-
-			ar.Close();
-		}
-		catch ( CRazaException* pException )
-		{
-			ar.Abort();
-			pFile.Abort();
-			pException->Delete();
-			DeleteFile( strTemp );
-			theApp.Message( MSG_ERROR, _T("Failed to save security rules: %s"), (LPCTSTR)strTemp );
-			return FALSE;
-		}
-		pFile.Close();
-	}
-	catch ( CRazaException* pException )
-	{
-		pFile.Abort();
-		pException->Delete();
 		DeleteFile( strTemp );
 		theApp.Message( MSG_ERROR, _T("Failed to save security rules: %s"), (LPCTSTR)strTemp );
 		return FALSE;
@@ -927,75 +905,6 @@ BOOL CSecurity::Save()
 	}
 
 	return TRUE;
-}
-
-//////////////////////////////////////////////////////////////////////
-// CSecurity serialize
-
-void CSecurity::Serialize(CArchive& ar)
-{
-	int32_t nVersion = SECURITY_SER_VERSION;
-
-	if ( ar.IsStoring() )
-	{
-		ar << nVersion;
-		ar << m_bDenyPolicy;
-
-		ar.WriteCount( GetCount() );
-
-		for ( POSITION pos = GetIterator() ; pos ; )
-		{
-			GetNext( pos )->Serialize( ar, nVersion );
-		}
-
-		for ( CAddressRuleMap::const_iterator i = m_pIPRules.begin(); i != m_pIPRules.end(); ++i )
-		{
-			(*i).second->Serialize( ar, nVersion );
-		}
-
-		for ( CAddressIPv6RuleMap::const_iterator i = m_pIPv6Rules.begin(); i != m_pIPv6Rules.end(); ++i )
-		{
-			(*i).second->Serialize( ar, nVersion );
-		}
-	}
-	else
-	{
-		Clear();
-
-		ar >> nVersion;
-		ar >> m_bDenyPolicy;
-
-		DWORD nNow = static_cast< DWORD >( time( NULL ) );
-
-		for ( DWORD_PTR nCount = ar.ReadCount() ; nCount > 0 ; nCount-- )
-		{
-			CSecureRule* pRule = new CSecureRule( FALSE );
-			pRule->Serialize( ar, nVersion );
-
-			if ( pRule->IsExpired( nNow, TRUE ) )
-				delete pRule;
-			else
-			{
-				pRule->MaskFix();
-
-				// special treatment for single IP security rules
-				if ( pRule->m_nType == CSecureRule::srAddress &&
-					*(DWORD*)pRule->m_nMask == 0xffffffff )
-				{
-					m_pIPRules[ *(DWORD*)pRule->m_nIP ] = pRule;
-				}
-				else if( pRule->m_nType == CSecureRule::srAddressIPv6 &&
-					pRule->m_nIPv6PrefixLen == 128 )
-				{
-					m_pIPv6Rules[ pRule->m_nIPv6 ] = pRule;
-				}
-				else
-				{
-					m_pRules.push_back( pRule );
-				}
-			}
-		}
-	}
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1065,9 +974,9 @@ BOOL CSecurity::FromXML(CXMLElement* pXML)
 
 					// special treatment for single IP security rules
 					if ( pRule->m_nType == CSecureRule::srAddress &&
-						*(DWORD*)pRule->m_nMask == 0xffffffff )
+						*(uint32_t*)pRule->m_nMask == 0xffffffff )
 					{
-						m_pIPRules[ *(DWORD*)pRule->m_nIP ] = pRule;
+						m_pIPRules[ *(uint32_t*)pRule->m_nIP ] = pRule;
 					}
 					else
 					{
@@ -1095,8 +1004,8 @@ BOOL CSecurity::Import(LPCTSTR pszFile)
 	CFile pFile;
 
 	if ( ! pFile.Open( pszFile, CFile::modeRead ) ) return FALSE;
-	pBuffer.EnsureBuffer( (DWORD)pFile.GetLength() );
-	pBuffer.m_nLength = (DWORD)pFile.GetLength();
+	pBuffer.EnsureBuffer( (uint32_t)pFile.GetLength() );
+	pBuffer.m_nLength = (uint32_t)pFile.GetLength();
 	pFile.Read( pBuffer.m_pBuffer, pBuffer.m_nLength );
 	pFile.Close();
 
@@ -1129,9 +1038,9 @@ BOOL CSecurity::Import(LPCTSTR pszFile)
 
 				// special treatment for single IP security rules
 				if ( pRule->m_nType == CSecureRule::srAddress &&
-					*(DWORD*)pRule->m_nMask == 0xffffffff )
+					*(uint32_t*)pRule->m_nMask == 0xffffffff )
 				{
-					m_pIPRules[ *(DWORD*) pRule->m_nIP ] = pRule;
+					m_pIPRules[ *(uint32_t*) pRule->m_nIP ] = pRule;
 				}
 				else
 				{
@@ -1306,7 +1215,7 @@ CLiveList* CSecurity::GetList() const
 		pDefault->SetImage( 0, m_bDenyPolicy ? 2 : 1 );
 	}
 
-	DWORD tNow = static_cast< DWORD >( time( NULL ) );
+	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
 	int32_t nCount = 1;
 	for ( POSITION pos = GetIterator() ; pos ; ++nCount )
@@ -1365,17 +1274,39 @@ void CAdultFilter::Load()
 	if ( m_pszChildWords ) delete [] m_pszChildWords;
 	m_pszChildWords = NULL;
 
-	// Load the adult filter from disk
-	if (  pFile.Open( strFile, CFile::modeRead ) )
+	bool bXmlLoaded = false;
+
+	// New format: semantic XML document
+	if ( PathFileExists( strFile ) )
+	{
+		tinyxml2::XMLDocument oDoc;
+		if ( oDoc.LoadFile( CStringA( strFile ) ) == tinyxml2::XML_SUCCESS )
+		{
+			const tinyxml2::XMLElement* pRoot = oDoc.RootElement();
+			if ( pRoot != NULL && _stricmp( pRoot->Name(), "adultFilter" ) == 0 )
+			{
+				if ( const tinyxml2::XMLElement* pElem = pRoot->FirstChildElement( "blocked" ) )
+					if ( const char* pszText = pElem->GetText() ) strBlockedWords = Conv::Wide( pszText );
+				if ( const tinyxml2::XMLElement* pElem = pRoot->FirstChildElement( "dubious" ) )
+					if ( const char* pszText = pElem->GetText() ) strDubiousWords = Conv::Wide( pszText );
+				if ( const tinyxml2::XMLElement* pElem = pRoot->FirstChildElement( "child" ) )
+					if ( const char* pszText = pElem->GetText() ) strChildWords = Conv::Wide( pszText );
+				bXmlLoaded = true;
+			}
+		}
+	}
+
+	// Load the adult filter from disk (legacy text format)
+	if ( ! bXmlLoaded && pFile.Open( strFile, CFile::modeRead ) )
 	{
 		try
 		{
 			CBuffer pBuffer;
-			DWORD nLen = (DWORD)pFile.GetLength();
+			uint32_t nLen = (uint32_t)pFile.GetLength();
 			if ( !pBuffer.EnsureBuffer( nLen ) )
 				RazaThrowUserException();
 
-			pBuffer.m_nLength = (DWORD)pFile.GetLength();
+			pBuffer.m_nLength = (uint32_t)pFile.GetLength();
 			pFile.Read( pBuffer.m_pBuffer, pBuffer.m_nLength );
 			pFile.Close();
 
@@ -1630,3 +1561,204 @@ BOOL CAdultFilter::IsFiltered(LPCTSTR pszText) const
 	return FALSE;
 }
 
+
+
+//////////////////////////////////////////////////////////////////////
+// CSecurity XML persistence (semantic .dat format)
+
+static void SecureRuleToXML(const CSecureRule* pRule, tinyxml2::XMLElement* pParent)
+{
+	tinyxml2::XMLElement* pNode = (pParent)->InsertNewChildElement( "rule" );
+
+	{ std::string strVal = Conv::Utf8( pRule->m_sComment ); if ( !strVal.empty() ) (pNode)->SetAttribute( "comment", strVal.c_str() ); };
+
+	switch ( pRule->m_nType )
+	{
+	case CSecureRule::srAddress:
+		{
+			{ std::string strVal = Conv::Utf8( _T("address") ); if ( !strVal.empty() ) (pNode)->SetAttribute( "type", strVal.c_str() ); };
+			CString strValue;
+			strValue.Format( _T("%u.%u.%u.%u"),
+				pRule->m_nIP[0], pRule->m_nIP[1], pRule->m_nIP[2], pRule->m_nIP[3] );
+			{ std::string strVal = Conv::Utf8( strValue ); if ( !strVal.empty() ) (pNode)->SetAttribute( "address", strVal.c_str() ); };
+			strValue.Format( _T("%u.%u.%u.%u"),
+				pRule->m_nMask[0], pRule->m_nMask[1], pRule->m_nMask[2], pRule->m_nMask[3] );
+			{ std::string strVal = Conv::Utf8( strValue ); if ( !strVal.empty() ) (pNode)->SetAttribute( "mask", strVal.c_str() ); };
+			break;
+		}
+	case CSecureRule::srAddressIPv6:
+		{
+			{ std::string strVal = Conv::Utf8( _T("ipv6address") ); if ( !strVal.empty() ) (pNode)->SetAttribute( "type", strVal.c_str() ); };
+			{ std::string strVal = Conv::Utf8( IPv6ToString( &pRule->m_nIPv6, false ) ); if ( !strVal.empty() ) (pNode)->SetAttribute( "address", strVal.c_str() ); }
+			(pNode)->SetAttribute( "prefixLength", (uint32_t)pRule->m_nIPv6PrefixLen );
+			break;
+		}
+	case CSecureRule::srContentAny:
+	case CSecureRule::srContentAll:
+	case CSecureRule::srContentRegExp:
+		{
+			{ std::string strVal = Conv::Utf8( _T("content") ); if ( !strVal.empty() ) (pNode)->SetAttribute( "type", strVal.c_str() ); };
+			LPCTSTR pszMatch = _T("any");
+			if ( pRule->m_nType == CSecureRule::srContentAll )
+				pszMatch = _T("all");
+			else if ( pRule->m_nType == CSecureRule::srContentRegExp )
+				pszMatch = _T("regexp");
+			{ std::string strVal = Conv::Utf8( pszMatch ); if ( !strVal.empty() ) (pNode)->SetAttribute( "match", strVal.c_str() ); };
+			{ std::string strVal = Conv::Utf8( pRule->GetContentWords() ); if ( !strVal.empty() ) (pNode)->SetAttribute( "content", strVal.c_str() ); };
+			break;
+		}
+	}
+
+	LPCTSTR pszAction = _T("null");
+	if ( pRule->m_nAction == CSecureRule::srAccept )
+		pszAction = _T("accept");
+	else if ( pRule->m_nAction == CSecureRule::srDeny )
+		pszAction = _T("deny");
+	{ std::string strVal = Conv::Utf8( pszAction ); if ( !strVal.empty() ) (pNode)->SetAttribute( "action", strVal.c_str() ); };
+
+	(pNode)->SetAttribute( "expire", (uint32_t)pRule->m_nExpire );
+	(pNode)->SetAttribute( "ever", (uint32_t)pRule->m_nEver );
+
+	const GUID& guid = pRule->m_pGUID;
+	{ std::string strVal = Conv::Utf8( CString( Hashes::toGuid( (const uint8_t*)&guid ) ) ); if ( !strVal.empty() ) (pNode)->SetAttribute( "guid", strVal.c_str() ); };
+}
+
+static bool SecureRuleFromXML(const tinyxml2::XMLElement* pNode, CSecureRule* pRule)
+{
+	pRule->m_sComment = Conv::Wide( (pNode)->Attribute( "comment" ) );
+
+	CString strType = Conv::Wide( (pNode)->Attribute( "type" ) );
+
+	if ( strType.CompareNoCase( _T("address") ) == 0 )
+	{
+		pRule->m_nType = CSecureRule::srAddress;
+
+		uint32_t x[4];
+		if ( _stscanf( Conv::Wide( (pNode)->Attribute( "address" ) ), _T("%u.%u.%u.%u"),
+			&x[0], &x[1], &x[2], &x[3] ) == 4 )
+		{
+			pRule->m_nIP[0] = (uint8_t)x[0]; pRule->m_nIP[1] = (uint8_t)x[1];
+			pRule->m_nIP[2] = (uint8_t)x[2]; pRule->m_nIP[3] = (uint8_t)x[3];
+		}
+
+		if ( _stscanf( Conv::Wide( (pNode)->Attribute( "mask" ) ), _T("%u.%u.%u.%u"),
+			&x[0], &x[1], &x[2], &x[3] ) == 4 )
+		{
+			pRule->m_nMask[0] = (uint8_t)x[0]; pRule->m_nMask[1] = (uint8_t)x[1];
+			pRule->m_nMask[2] = (uint8_t)x[2]; pRule->m_nMask[3] = (uint8_t)x[3];
+		}
+		else
+		{
+			memset( pRule->m_nMask, 0xFF, sizeof( pRule->m_nMask ) );
+		}
+	}
+	else if ( strType.CompareNoCase( _T("ipv6address") ) == 0 )
+	{
+		pRule->m_nType = CSecureRule::srAddressIPv6;
+		pRule->m_nIPv6 = IN6_ADDR();
+		IPv6FromString( Conv::Wide( (pNode)->Attribute( "address" ) ), &pRule->m_nIPv6 );
+		pRule->m_nIPv6PrefixLen = (uint8_t)(uint32_t)(pNode)->UnsignedAttribute( "prefixLength", 128 );
+	}
+	else if ( strType.CompareNoCase( _T("content") ) == 0 )
+	{
+		pRule->m_nType = CSecureRule::srContentAny;
+
+		CString strMatch = Conv::Wide( (pNode)->Attribute( "match" ) );
+		if ( strMatch.CompareNoCase( _T("all") ) == 0 )
+			pRule->m_nType = CSecureRule::srContentAll;
+		else if ( strMatch.CompareNoCase( _T("regexp") ) == 0 )
+			pRule->m_nType = CSecureRule::srContentRegExp;
+
+		pRule->SetContentWords( Conv::Wide( (pNode)->Attribute( "content" ) ) );
+		if ( pRule->m_pContent == NULL )
+			return false;
+	}
+	else
+	{
+		return false;
+	}
+
+	CString strAction = Conv::Wide( (pNode)->Attribute( "action" ) );
+	if ( strAction.CompareNoCase( _T("null") ) == 0 )
+		pRule->m_nAction = CSecureRule::srNull;
+	else if ( strAction.CompareNoCase( _T("accept") ) == 0 )
+		pRule->m_nAction = CSecureRule::srAccept;
+	else if ( strAction.CompareNoCase( _T("deny") ) == 0 || strAction.IsEmpty() )
+		pRule->m_nAction = CSecureRule::srDeny;
+	else
+		return false;
+
+	pRule->m_nExpire = (uint32_t)(pNode)->UnsignedAttribute( "expire" );
+	pRule->m_nEver = (uint32_t)(pNode)->UnsignedAttribute( "ever" );
+
+	if ( ! Hashes::fromGuid( Conv::Wide( (pNode)->Attribute( "guid" ) ), &pRule->m_pGUID ) )
+		ShareazaCreateGuid( &pRule->m_pGUID );
+
+	pRule->MaskFix();
+
+	return true;
+}
+
+void CSecurity::ToXML(tinyxml2::XMLElement* pNode)
+{
+	(pNode)->SetAttribute( "denyPolicy", m_bDenyPolicy != FALSE );
+
+	for ( POSITION pos = GetIterator() ; pos ; )
+		SecureRuleToXML( GetNext( pos ), pNode );
+
+	for ( CAddressRuleMap::const_iterator i = m_pIPRules.begin() ; i != m_pIPRules.end() ; ++i )
+		SecureRuleToXML( ( *i ).second, pNode );
+
+	for ( CAddressIPv6RuleMap::const_iterator i = m_pIPv6Rules.begin() ; i != m_pIPv6Rules.end() ; ++i )
+		SecureRuleToXML( ( *i ).second, pNode );
+}
+
+bool CSecurity::FromXML(const tinyxml2::XMLElement* pNode)
+{
+	if ( pNode == NULL || strcmp( pNode->Name(), "security" ) != 0 )
+		return false;
+
+	CQuickLock oLock( m_pSection );
+
+	Clear();
+
+	m_bDenyPolicy = (pNode)->BoolAttribute( "denyPolicy", false ) ? TRUE : FALSE;
+
+	uint32_t nNow = static_cast< uint32_t >( time( NULL ) );
+
+	for ( const tinyxml2::XMLElement* pRuleElem = pNode->FirstChildElement( "rule" ) ;
+		pRuleElem != NULL ; pRuleElem = pRuleElem->NextSiblingElement( "rule" ) )
+	{
+		CSecureRule* pRule = new CSecureRule( FALSE );
+		if ( ! SecureRuleFromXML( pRuleElem, pRule ) )
+		{
+			delete pRule;
+			continue;
+		}
+
+		if ( pRule->IsExpired( nNow, TRUE ) )
+		{
+			delete pRule;
+		}
+		else
+		{
+			// special treatment for single IP security rules
+			if ( pRule->m_nType == CSecureRule::srAddress &&
+				*(uint32_t*)pRule->m_nMask == 0xffffffff )
+			{
+				m_pIPRules[ *(uint32_t*)pRule->m_nIP ] = pRule;
+			}
+			else if ( pRule->m_nType == CSecureRule::srAddressIPv6 &&
+				pRule->m_nIPv6PrefixLen == 128 )
+			{
+				m_pIPv6Rules[ pRule->m_nIPv6 ] = pRule;
+			}
+			else
+			{
+				m_pRules.push_back( pRule );
+			}
+		}
+	}
+
+	return true;
+}

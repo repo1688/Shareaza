@@ -3,6 +3,8 @@
 class CDownload;
 class CDownloadGroup;
 
+namespace tinyxml2 { class XMLElement; }
+
 
 class CDownloadGroups
 {
@@ -39,7 +41,8 @@ public:
 	BOOL				Save(BOOL bForce = TRUE);
 
 protected:
-	void				Serialize(CArchive& ar);
+	void				ToXML(tinyxml2::XMLElement* pNode);
+	bool				FromXML(const tinyxml2::XMLElement* pNode);
 	void				CleanTemporary();
 
 // Inlines

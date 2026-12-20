@@ -16,6 +16,8 @@
 #include "Network.h"
 #include "UploadTransferBT.h"
 #include "Uploads.h"
+#include <tinyxml2.h>
+#include "ValueConv.h"
 
 
 //////////////////////////////////////////////////////////////////////
@@ -88,146 +90,6 @@ TCHAR CDownloadWithTorrent::GenerateCharacter() const
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTorrent serialize
 
-void CDownloadWithTorrent::Serialize(CArchive& ar, int32_t nVersion)
-{
-	CDownloadWithFile::Serialize( ar, nVersion );
-
-	if ( nVersion < 22 )
-		return;
-
-	m_pTorrent.Serialize( ar );
-
-	if ( nVersion < 23 )
-		return;
-
-	if ( ! IsTorrent() )
-		return;
-
-	if ( ar.IsStoring() )
-	{
-		ar << m_nTorrentSuccess;
-		if ( m_pTorrentBlock )
-		{
-			ar.Write( m_pTorrentBlock, sizeof(BYTE) * m_nTorrentBlock );
-		}
-		ar << BOOL( m_bSeeding && Settings.BitTorrent.AutoSeed );
-	}
-	else
-	{
-		CString sServingFileName;
-
-		m_nTorrentSize	= m_pTorrent.m_nBlockSize;
-		m_nTorrentBlock	= m_pTorrent.m_nBlockCount;
-
-		ar >> m_nTorrentSuccess;
-		m_pTorrentBlock.Free();
-		if ( m_nTorrentBlock )
-		{
-			m_pTorrentBlock.Attach( new BYTE[ m_nTorrentBlock ] );
-			memset( m_pTorrentBlock, TRI_UNKNOWN, m_nTorrentBlock );
-			ReadArchive( ar, m_pTorrentBlock, sizeof(BYTE) * m_nTorrentBlock );
-		}
-		if ( nVersion >= 34 )
-		{
-			ar >> m_bSeeding;
-
-			if ( nVersion < 41 )
-			{
-				ar >> sServingFileName;
-			}
-		}
-		GenerateTorrentDownloadID();
-
-		if ( ! m_oTiger && m_pTorrent.m_oTiger )
-		{
-			m_oTiger = m_pTorrent.m_oTiger;
-			m_bTigerTrusted = true;
-		}
-		if ( ! m_oSHA1 && m_pTorrent.m_oSHA1 )
-		{
-			m_oSHA1 = m_pTorrent.m_oSHA1;
-			m_bSHA1Trusted = true;
-		}
-		if ( ! m_oED2K && m_pTorrent.m_oED2K )
-		{
-			m_oED2K = m_pTorrent.m_oED2K;
-			m_bED2KTrusted = true;
-		}
-		if ( ! m_oMD5 && m_pTorrent.m_oMD5 )
-		{
-			m_oMD5 = m_pTorrent.m_oMD5;
-			m_bMD5Trusted = true;
-		}
-		if ( ! m_oBTH && m_pTorrent.m_oBTH )
-		{
-			m_oBTH = m_pTorrent.m_oBTH;
-			m_bBTHTrusted = true;
-		}
-
-		if ( nVersion < 40 )
-		{
-			// Convert old multifile torrent to new file system
-
-			// Get old file name
-			assert( GetFileCount() == 1 );
-			CString sPath = GetPath( 0 );
-			if ( sServingFileName.IsEmpty() )
-				sServingFileName = sPath;
-
-			// Close old files
-			ClearFile();
-
-			// Create a bunch of new empty files
-			auto_ptr< CFragmentedFile > pFragFile( GetFile() );
-			if ( ! pFragFile.get() )
-				RazaThrowMemoryException();
-			if ( ! pFragFile->Open( m_pTorrent, ! IsSeeding() ) )
-				RazaThrowFileException( CRazaFileException::genericException );
-
-			if ( ! IsSeeding() )
-			{
-				// Check for free space
-				if ( ! Downloads.IsSpaceAvailable( m_pTorrent.m_nSize,
-					Downloads.dlPathIncomplete ) )
-					RazaThrowFileException( CRazaFileException::diskFull );
-
-				// Open old file
-				CFile oSource( sServingFileName,
-					CFile::modeRead | CFile::shareDenyWrite | CFile::osSequentialScan );
-
-				// Copy data from old file to new files
-				const QWORD BUFFER_SIZE = 4ul * 1024ul * 1024ul;	// 4 MB
-				auto_array< BYTE > pBuffer( new BYTE[ BUFFER_SIZE ] );
-				if ( ! pBuffer.get() )
-					RazaThrowMemoryException();
-				// TODO: Optimize this by reading only available data
-				QWORD nTotal = 0ull;
-				for ( QWORD nLength = m_pTorrent.m_nSize; nLength; )
-				{
-					DWORD nBuffer = (DWORD)min( nLength, BUFFER_SIZE );
-					DWORD nRead = oSource.Read( pBuffer.get(), nBuffer );
-					if ( nRead )
-					{
-						if ( ! pFragFile->Write( nTotal, pBuffer.get(), nRead ) )
-							RazaThrowFileException( CRazaFileException::genericException );
-					}
-					if ( nRead != nBuffer )
-						// EOF
-						break;
-					nLength -= nBuffer;
-					nTotal += nBuffer;
-
-					Sleep( 50 );
-				}
-			}
-
-			// Delete old files
-			DeleteFileEx( sServingFileName, FALSE, FALSE, TRUE );
-			if ( sServingFileName != sPath )
-				DeleteFileEx( sPath, FALSE, FALSE, TRUE );
-		}
-	}
-}
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTorrent submit data
@@ -345,7 +207,7 @@ BOOL CDownloadWithTorrent::SetTorrent(const CBTInfo* pTorrent)
 		if ( m_nTorrentBlock )
 		{
 			m_pTorrentBlock.Free();
-			m_pTorrentBlock.Attach( new BYTE[ m_nTorrentBlock ] );
+			m_pTorrentBlock.Attach( new uint8_t[ m_nTorrentBlock ] );
 			memset( m_pTorrentBlock, TRI_UNKNOWN, m_nTorrentBlock );
 		}
 	}
@@ -389,7 +251,7 @@ void CDownloadWithTorrent::FindZerosRangesTorrent()
 		QWORD nOffset = 0;
 		QWORD nLength = 0;
 
-		for ( uint32 i = 0; i < m_nTorrentBlock; i++ )
+		for ( uint32_t i = 0; i < m_nTorrentBlock; i++ )
 		{
 			if ( !m_pTorrentBlock[i] && m_pTorrent.IsZeroBlock( i ) )
 			{
@@ -418,7 +280,7 @@ void CDownloadWithTorrent::FindZerosRangesTorrent()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTorrent run
 
-void CDownloadWithTorrent::RunTorrent(DWORD tNow)
+void CDownloadWithTorrent::RunTorrent(uint32_t tNow)
 {
 	if ( ! IsTorrent() || ! Network.IsConnected() || ! Settings.BitTorrent.EnableToday )
 		return;
@@ -441,9 +303,9 @@ void CDownloadWithTorrent::RunTorrent(DWORD tNow)
 	}
 
 	// Store some values for later
-	DWORD nSourcesCount = 0ul;
-	DWORD nSourcesMax = 0ul;
-	DWORD nSourcesWanted = 0ul;
+	uint32_t nSourcesCount = 0ul;
+	uint32_t nSourcesMax = 0ul;
+	uint32_t nSourcesWanted = 0ul;
 
 	// Check if a tracker has already been locked onto
 	if ( ! m_bTorrentStarted )
@@ -539,10 +401,10 @@ BOOL CDownloadWithTorrent::GenerateTorrentDownloadID()
 	m_pPeerID[ 0 ] = '-';
 	m_pPeerID[ 1 ] = BT_ID1;
 	m_pPeerID[ 2 ] = BT_ID2;
-	m_pPeerID[ 3 ] = static_cast< BYTE >( '0' + theApp.m_nVersion[0] );
-	m_pPeerID[ 4 ] = static_cast< BYTE >( '0' + theApp.m_nVersion[1] );
-	m_pPeerID[ 5 ] = static_cast< BYTE >( '0' + theApp.m_nVersion[2] );
-	m_pPeerID[ 6 ] = static_cast< BYTE >( '0' + theApp.m_nVersion[3] );
+	m_pPeerID[ 3 ] = static_cast< uint8_t >( '0' + theApp.m_nVersion[0] );
+	m_pPeerID[ 4 ] = static_cast< uint8_t >( '0' + theApp.m_nVersion[1] );
+	m_pPeerID[ 5 ] = static_cast< uint8_t >( '0' + theApp.m_nVersion[2] );
+	m_pPeerID[ 6 ] = static_cast< uint8_t >( '0' + theApp.m_nVersion[3] );
 	m_pPeerID[ 7 ] = '-';
 
 	// Random characters for the rest of the Client ID
@@ -557,7 +419,7 @@ BOOL CDownloadWithTorrent::GenerateTorrentDownloadID()
 /////////////////////////////////////////////////////////////////////////////
 // Send BT Tracker Request actions
 
-void CDownloadWithTorrent::SendStarted(DWORD nNumWant)
+void CDownloadWithTorrent::SendStarted(uint32_t nNumWant)
 {
 	if ( ! Network.IsConnected() || ! Settings.BitTorrent.EnableToday )
 		return;
@@ -576,7 +438,7 @@ void CDownloadWithTorrent::SendStarted(DWORD nNumWant)
 	TrackerRequests.Request( static_cast< CDownload* >( this ), BTE_TRACKER_STARTED, nNumWant, this );
 }
 
-void CDownloadWithTorrent::SendUpdate(DWORD nNumWant)
+void CDownloadWithTorrent::SendUpdate(uint32_t nNumWant)
 {
 	if ( ! Network.IsConnected() || ! Settings.BitTorrent.EnableToday )
 		return;
@@ -629,7 +491,7 @@ void CDownloadWithTorrent::OnTrackerEvent(bool bSuccess, LPCTSTR pszReason, LPCT
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	DWORD tNow = GetTickCount();
+	uint32_t tNow = GetTickCount();
 
 	if ( bSuccess )
 	{
@@ -696,10 +558,10 @@ void CDownloadWithTorrent::OnTrackerEvent(bool bSuccess, LPCTSTR pszReason, LPCT
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTorrent tracker retry calculation
 
-DWORD CDownloadWithTorrent::GetRetryTime() const
+uint32_t CDownloadWithTorrent::GetRetryTime() const
 {
 	// 0..2 - 1 min, 3..5 - 4 min, 6..8 - 9 min, ..., > 20 - 1 hour
-	DWORD tRetryTime = m_pTorrent.GetTrackerFailures() / 3ul + 1ul;
+	uint32_t tRetryTime = m_pTorrent.GetTrackerFailures() / 3ul + 1ul;
 	tRetryTime *= tRetryTime * 60ul * 1000ul;
 	if ( tRetryTime > 60ul * 60ul * 1000ul )
 		tRetryTime = 60ul * 60ul * 1000ul;
@@ -747,7 +609,7 @@ CDownloadTransferBT* CDownloadWithTorrent::CreateTorrentTransfer(CBTClient* pCli
 	return (CDownloadTransferBT*)pSource->CreateTransfer( pClient );
 }
 
-void CDownloadWithTorrent::OnFinishedTorrentBlock(DWORD nBlock)
+void CDownloadWithTorrent::OnFinishedTorrentBlock(uint32_t nBlock)
 {
 	for ( CDownloadTransferBT* pTransfer = (CDownloadTransferBT*)GetFirstTransfer() ; pTransfer ; pTransfer = (CDownloadTransferBT*)pTransfer->m_pDlNext )
 	{
@@ -771,7 +633,7 @@ CBTPacket* CDownloadWithTorrent::CreateBitfieldPacket()
 
 	for ( QWORD nBlock = 0 ; nBlock < m_nTorrentBlock ; )
 	{
-		BYTE nByte = 0;
+		uint8_t nByte = 0;
 
 		for ( int32_t nBit = 7 ; nBit >= 0 && nBlock < m_nTorrentBlock ; nBit--, nBlock++ )
 		{
@@ -818,7 +680,7 @@ void CDownloadWithTorrent::CloseTorrentUploads()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTorrent choking
 
-void CDownloadWithTorrent::ChokeTorrent(DWORD tNow)
+void CDownloadWithTorrent::ChokeTorrent(uint32_t tNow)
 {
 	BOOL bChooseRandom = TRUE;
 	int32_t nTotalRandom = 0;
@@ -832,8 +694,8 @@ void CDownloadWithTorrent::ChokeTorrent(DWORD tNow)
 	if ( IsSeeding() )
 	{
 		// We might need to 'push' a connection if we don't have enough upload connections
-		if ( (DWORD)m_pTorrentUploads.size() < Settings.BitTorrent.UploadCount * 2 &&
-			(DWORD)m_pTorrentUploads.size() != GetBTSourceCount() &&
+		if ( (uint32_t)m_pTorrentUploads.size() < Settings.BitTorrent.UploadCount * 2 &&
+			(uint32_t)m_pTorrentUploads.size() != GetBTSourceCount() &&
 			CanStartTransfers( tNow ) )
 		{
 			theApp.Message( MSG_DEBUG, _T("Attempting to push-start a BitTorrent upload for %s"), (LPCTSTR)m_pTorrent.m_sName );
@@ -889,10 +751,10 @@ void CDownloadWithTorrent::ChokeTorrent(DWORD tNow)
 		}
 	}
 
-	while ( (DWORD)pSelected.size() < Settings.BitTorrent.UploadCount )
+	while ( (uint32_t)pSelected.size() < Settings.BitTorrent.UploadCount )
 	{
 		CUploadTransferBT* pBest = NULL;
-		DWORD nBest = 0;
+		uint32_t nBest = 0;
 
 		for ( POSITION pos = m_pTorrentUploads.GetHeadPosition() ; pos ; )
 		{
@@ -912,10 +774,10 @@ void CDownloadWithTorrent::ChokeTorrent(DWORD tNow)
 		pSelected.push_back( pBest->m_pClient );
 	}
 
-	while ( (DWORD)pSelected.size() < Settings.BitTorrent.UploadCount )
+	while ( (uint32_t)pSelected.size() < Settings.BitTorrent.UploadCount )
 	{
 		CDownloadTransferBT* pBest = NULL;
-		DWORD nBest = 0;
+		uint32_t nBest = 0;
 
 		for ( CDownloadTransferBT* pTransfer = (CDownloadTransferBT*)GetFirstTransfer()
 				; pTransfer ; pTransfer = (CDownloadTransferBT*)pTransfer->m_pDlNext )
@@ -1046,4 +908,87 @@ BOOL CDownloadWithTorrent::UploadExists(const Hashes::BtGuid& oGUID) const
 			return TRUE;
 	}
 	return FALSE;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+// CDownloadWithTorrent XML persistence
+
+void CDownloadWithTorrent::ToXML(tinyxml2::XMLElement* pNode)
+{
+	CDownloadWithFile::ToXML( pNode );
+
+	tinyxml2::XMLElement* pTorrent = (pNode)->InsertNewChildElement( "torrent" );
+	m_pTorrent.ToXML( pTorrent );
+
+	if ( ! IsTorrent() )
+		return;
+
+	(pTorrent)->SetAttribute( "success", (uint32_t)m_nTorrentSuccess );
+	if ( m_pTorrentBlock && m_nTorrentBlock )
+		(pTorrent)->SetAttribute( "blockState", Conv::Base64Encode( (const uint8_t*)m_pTorrentBlock, m_nTorrentBlock ).c_str() );
+	(pTorrent)->SetAttribute( "seeding", ( m_bSeeding && Settings.BitTorrent.AutoSeed ) ? true : false );
+}
+
+bool CDownloadWithTorrent::FromXML(const tinyxml2::XMLElement* pNode)
+{
+	if ( ! CDownloadWithFile::FromXML( pNode ) )
+		return false;
+
+	const tinyxml2::XMLElement* pTorrent = (pNode)->FirstChildElement( "torrent" );
+	if ( pTorrent != NULL )
+	{
+		if ( ! m_pTorrent.FromXML( pTorrent ) )
+			return false;
+	}
+
+	if ( ! IsTorrent() )
+		return true;
+
+	m_nTorrentSize = m_pTorrent.m_nBlockSize;
+	m_nTorrentBlock = m_pTorrent.m_nBlockCount;
+	m_nTorrentSuccess = (uint32_t)(pTorrent)->UnsignedAttribute( "success" );
+
+	m_pTorrentBlock.Free();
+	if ( m_nTorrentBlock )
+	{
+		m_pTorrentBlock.Attach( new uint8_t[ m_nTorrentBlock ] );
+		memset( m_pTorrentBlock, TRI_UNKNOWN, m_nTorrentBlock );
+
+		std::vector< uint8_t > oState;
+		if ( Conv::Base64Decode( (pTorrent)->Attribute( "blockState" ), oState ) && oState.size() >= m_nTorrentBlock )
+			memcpy( (uint8_t*)m_pTorrentBlock, &oState[0], m_nTorrentBlock );
+	}
+
+	m_bSeeding = (pTorrent)->BoolAttribute( "seeding", false ) ? TRUE : FALSE;
+
+	GenerateTorrentDownloadID();
+
+	if ( ! m_oTiger && m_pTorrent.m_oTiger )
+	{
+		m_oTiger = m_pTorrent.m_oTiger;
+		m_bTigerTrusted = true;
+	}
+	if ( ! m_oSHA1 && m_pTorrent.m_oSHA1 )
+	{
+		m_oSHA1 = m_pTorrent.m_oSHA1;
+		m_bSHA1Trusted = true;
+	}
+	if ( ! m_oED2K && m_pTorrent.m_oED2K )
+	{
+		m_oED2K = m_pTorrent.m_oED2K;
+		m_bED2KTrusted = true;
+	}
+	if ( ! m_oMD5 && m_pTorrent.m_oMD5 )
+	{
+		m_oMD5 = m_pTorrent.m_oMD5;
+		m_bMD5Trusted = true;
+	}
+	if ( ! m_oBTH && m_pTorrent.m_oBTH )
+	{
+		m_oBTH = m_pTorrent.m_oBTH;
+		m_bBTHTrusted = true;
+	}
+
+	return true;
 }

@@ -123,8 +123,8 @@ protected:
 	virtual ~CBTPacket();
 
 public:
-	BYTE				m_nType;
-	BYTE				m_nExtension;	// Extension type if packet type is a BT_PACKET_EXTENSION
+	uint8_t				m_nType;
+	uint8_t				m_nExtension;	// Extension type if packet type is a BT_PACKET_EXTENSION
 	auto_ptr< CBENode > m_pNode;		// Extension decoded data
 
 	virtual void		Reset();
@@ -136,7 +136,7 @@ public:
 	virtual CString		ToHex()   const;
 	virtual CString		ToASCII() const;
 
-	inline static bool IsEncoded(BYTE nType)
+	inline static bool IsEncoded(uint8_t nType)
 	{
 		return
 			nType == BT_PACKET_EXTENSION ||
@@ -162,7 +162,7 @@ protected:
 
 // Allocation
 public:
-	static CBTPacket* New(BYTE nType = BT_PACKET_EXTENSION, BYTE nExtension = BT_EXTENSION_NOP, const BYTE* pBuffer = NULL, DWORD nLength = 0);
+	static CBTPacket* New(uint8_t nType = BT_PACKET_EXTENSION, uint8_t nExtension = BT_EXTENSION_NOP, const uint8_t* pBuffer = NULL, uint32_t nLength = 0);
 
 	inline virtual void Delete()
 	{
@@ -198,10 +198,10 @@ inline void CBTPacket::CBTPacketPool::FreePoolImpl(CPacket* pPacket)
 
 typedef struct
 {
-	DWORD	nLength;
-	BYTE	nType;
-	DWORD	nPiece;
-	DWORD	nOffset;
+	uint32_t	nLength;
+	uint8_t	nType;
+	uint32_t	nPiece;
+	uint32_t	nOffset;
 } BT_PIECE_HEADER;
 
 #pragma pack(pop)
@@ -225,8 +225,8 @@ public:
 	void Search(const Hashes::BtHash& oBTH, bool bSeed = false, bool bAnnounce = true );
 
 	// Ping this host
-	bool Ping(const IN_ADDR* pAddress, WORD nPort);
-	bool Ping(const IN6_ADDR* pAddress, WORD nPort);
+	bool Ping(const IN_ADDR* pAddress, uint16_t nPort);
+	bool Ping(const IN6_ADDR* pAddress, uint16_t nPort);
 
 	// Run this periodically
 	void OnRun();

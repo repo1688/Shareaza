@@ -221,7 +221,7 @@ int32_t CNeighboursWithRouting::RouteQuery(const CQuerySearch* pSearch, CPacket*
 			if ( pG2Q2 != pPacket ) pG2Q2->Release();
 			pG2Q2 = pG2;
 
-			BYTE* pPtr = pG2->WriteGetPointer( 5 + 6, 0 );
+			uint8_t* pPtr = pG2->WriteGetPointer( 5 + 6, 0 );
 
 			if ( pPtr == NULL )
 			{
@@ -239,13 +239,13 @@ int32_t CNeighboursWithRouting::RouteQuery(const CQuerySearch* pSearch, CPacket*
 			*pPtr++ = Network.m_pHost.sin_addr.S_un.S_un_b.s_b4;
 			if ( pPacket->m_bBigEndian )
 			{
-				*pPtr++ = (BYTE)( Network.m_pHost.sin_port & 0xFF );
-				*pPtr++ = (BYTE)( ( Network.m_pHost.sin_port >> 8 ) & 0xFF );
+				*pPtr++ = (uint8_t)( Network.m_pHost.sin_port & 0xFF );
+				*pPtr++ = (uint8_t)( ( Network.m_pHost.sin_port >> 8 ) & 0xFF );
 			}
 			else
 			{
-				*pPtr++ = (BYTE)( ( Network.m_pHost.sin_port >> 8 ) & 0xFF );
-				*pPtr++ = (BYTE)( Network.m_pHost.sin_port & 0xFF );
+				*pPtr++ = (uint8_t)( ( Network.m_pHost.sin_port >> 8 ) & 0xFF );
+				*pPtr++ = (uint8_t)( Network.m_pHost.sin_port & 0xFF );
 			}
 		}
 

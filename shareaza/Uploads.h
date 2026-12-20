@@ -15,20 +15,20 @@ public:
 
 // Attributes
 public:
-	DWORD		m_nCount;			// Active count
-	DWORD		m_nBandwidth;		// Total speed
-	DWORD		m_nTorrentSpeed;	// BitTorrent clamp
+	uint32_t		m_nCount;			// Active count
+	uint32_t		m_nBandwidth;		// Total speed
+	uint32_t		m_nTorrentSpeed;	// BitTorrent clamp
 public:
 	BOOL		m_bStable;			// Stable flag
-	DWORD		m_nBestSpeed;		// Best speed
+	uint32_t		m_nBestSpeed;		// Best speed
 protected:
 	CListCompat< CUploadTransfer* >	m_pList;
 
 // Operations
 public:
 	void		Clear(BOOL bMessage = TRUE);
-	DWORD		GetCount(CUploadTransfer* pExcept, int32_t nState = -1) const;
-	DWORD		GetTorrentCount(int32_t nState) const;
+	uint32_t		GetCount(CUploadTransfer* pExcept, int32_t nState = -1) const;
+	uint32_t		GetTorrentCount(int32_t nState) const;
 public:
 	BOOL		AllowMoreTo(const IN_ADDR* pAddress) const;
 	BOOL		AllowMoreTo(const IN6_ADDR* pAddress) const;
@@ -36,10 +36,10 @@ public:
 	BOOL		CanUploadFileTo(const IN6_ADDR* pAddress, const CShareazaFile* pFile) const;
 	BOOL		EnforcePerHostLimit(CUploadTransfer* pUpload, BOOL bRequest = FALSE);
 public:
-	void		SetStable(DWORD nSpeed);
-	DWORD		GetBandwidth() const;
+	void		SetStable(uint32_t nSpeed);
+	uint32_t		GetBandwidth() const;
 	// Calculate upload limit (Bytes/s)
-	DWORD		GetBandwidthLimit() const;
+	uint32_t		GetBandwidthLimit() const;
 	void		OnRun();
 	BOOL		OnAccept(CConnection* pConnection);
 	// Rename, delete or release uploading file.
@@ -81,12 +81,12 @@ public:
 		return GetCount( NULL, -2 );
 	}
 
-	inline DWORD GetTorrentTransferCount() const
+	inline uint32_t GetTorrentTransferCount() const
 	{
 		return GetTorrentCount( -2 );
 	}
 
-	inline DWORD GetTorrentUploadCount() const
+	inline uint32_t GetTorrentUploadCount() const
 	{
 		return GetTorrentCount( -3 );
 	}

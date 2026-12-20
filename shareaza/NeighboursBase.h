@@ -22,7 +22,7 @@ public:
 
 	// Count how many computers we are connected to, specifying various filtering characteristics
 	// pass -1 to not filter by protocol, state, or node type
-	DWORD GetCount(PROTOCOLID nProtocol, int32_t nState, int32_t nNodeType) const;
+	uint32_t GetCount(PROTOCOLID nProtocol, int32_t nState, int32_t nNodeType) const;
 	//BOOL NeighbourExists(PROTOCOLID nProtocol, int nState, int nNodeType) const; // Use this if you just want to know if there are any or not
 
 	// Add and remove neighbour objects from the list
@@ -53,5 +53,5 @@ private:
 	CAMap	m_pNeighbours;	// The list of remote computers we are connected to
 	CA6Map	m_pNeighboursIPv6;// The list of remote computers we are connected to
 	CNMap	m_pIndex;		// Additional index
-	DWORD	m_nRunCookie;	// OnRun uses this to run each neighbour once even if GetNext returns the same one more than once in the loop
+	uint32_t	m_nRunCookie;	// OnRun uses this to run each neighbour once even if GetNext returns the same one more than once in the loop
 };

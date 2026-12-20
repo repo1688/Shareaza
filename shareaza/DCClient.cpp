@@ -16,7 +16,7 @@
 #include "UploadTransferDC.h"
 #include "VendorCache.h"
 
-CDCClient::CDCClient(const IN_ADDR* pHubAddress, WORD nHubPort, LPCTSTR szNick, LPCTSTR szRemoteNick)
+CDCClient::CDCClient(const IN_ADDR* pHubAddress, uint16_t nHubPort, LPCTSTR szNick, LPCTSTR szRemoteNick)
 	: CTransfer				( PROTOCOL_DC )
 	, m_sNick				( DCClients.CreateNick( szNick ) )
 	, m_bExtended			( FALSE )
@@ -166,7 +166,7 @@ BOOL CDCClient::Connect()
 	return FALSE;
 }
 
-BOOL CDCClient::ConnectTo(const IN_ADDR* pAddress, WORD nPort)
+BOOL CDCClient::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 {
 	CString sHost( inet_ntoa( *pAddress ) );
 
@@ -365,7 +365,7 @@ BOOL CDCClient::ReadCommand(std::string& strLine)
 	if ( ! pInput->m_nLength )
 		return FALSE;
 
-	DWORD nLength = 0;
+	uint32_t nLength = 0;
 	for ( ; nLength < pInput->m_nLength ; nLength++ )
 	{
 		if ( pInput->m_pBuffer[ nLength ] == '|' )

@@ -18,20 +18,20 @@ void CQueryKeys::Alloc()
 {
 	m_nBits		= 12;
 	m_nTable	= 1u << m_nBits;
-	m_pTable	= new DWORD[ m_nTable ];
-	m_pMap		= new DWORD[ m_nBits * 2 ];
+	m_pTable	= new uint32_t[ m_nTable ];
+	m_pMap		= new uint32_t[ m_nBits * 2 ];
 
-	DWORD* pMap = m_pMap;
+	uint32_t* pMap = m_pMap;
 
-	for ( DWORD nCount = m_nBits ; nCount ; nCount-- )
+	for ( uint32_t nCount = m_nBits ; nCount ; nCount-- )
 	{
 		*pMap++ = 1 << GetRandomNum( 0, 31 );
 		*pMap++ = 1 << GetRandomNum( 0, 31 );
 	}
 
-	BYTE* pFill = (BYTE*)m_pTable;
+	uint8_t* pFill = (uint8_t*)m_pTable;
 
-	for ( DWORD nCount = m_nTable ; nCount ; nCount-- )
+	for ( uint32_t nCount = m_nTable ; nCount ; nCount-- )
 	{
 		*pFill++ = GetRandomNum( 0ui8, _UI8_MAX );
 		*pFill++ = GetRandomNum( 0ui8, _UI8_MAX );
@@ -51,15 +51,15 @@ CQueryKeys::~CQueryKeys()
 //////////////////////////////////////////////////////////////////////
 // CQueryKeys create or lookup
 
-DWORD CQueryKeys::Create(DWORD nAddress)
+uint32_t CQueryKeys::Create(uint32_t nAddress)
 {
 	if ( ! m_pTable )
 		Alloc();
 
-	const DWORD* pMap = m_pMap;
-	DWORD nHash = 0;
+	const uint32_t* pMap = m_pMap;
+	uint32_t nHash = 0;
 
-	for ( DWORD nCount = m_nBits, nBit = 1 ; nCount ; nCount--, nBit <<= 1 )
+	for ( uint32_t nCount = m_nBits, nBit = 1 ; nCount ; nCount--, nBit <<= 1 )
 	{
 		BOOL bOne = ( nAddress & (*pMap++) ) != 0;
 		BOOL bTwo = ( nAddress & (*pMap++) ) != 0;
@@ -69,9 +69,9 @@ DWORD CQueryKeys::Create(DWORD nAddress)
 	return m_pTable[ nHash & ( m_nTable - 1 ) ];
 }
 
-DWORD CQueryKeys::Create(IN6_ADDR nAddress)
+uint32_t CQueryKeys::Create(IN6_ADDR nAddress)
 {
-	DWORD* n = (DWORD*) &nAddress;
+	uint32_t* n = (uint32_t*) &nAddress;
 	return Create( n[0] ^ n[1] ^ n[2] ^ n[3] );
 }
 
@@ -79,12 +79,12 @@ DWORD CQueryKeys::Create(IN6_ADDR nAddress)
 //////////////////////////////////////////////////////////////////////
 // CQueryKeys check
 
-BOOL CQueryKeys::Check(DWORD nAddress, DWORD nKey)
+BOOL CQueryKeys::Check(uint32_t nAddress, uint32_t nKey)
 {
 	return nKey == Create( nAddress );
 }
 
-BOOL CQueryKeys::Check(IN6_ADDR nAddress, DWORD nKey)
+BOOL CQueryKeys::Check(IN6_ADDR nAddress, uint32_t nKey)
 {
 	return nKey == Create( nAddress );
 }

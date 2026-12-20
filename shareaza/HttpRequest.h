@@ -20,8 +20,8 @@ public:
 	CString		GetURL() const;
 	BOOL		SetURL(LPCTSTR pszURL);
 	void		AddHeader(LPCTSTR pszKey, LPCTSTR pszValue);
-	void		SetPostData(LPCVOID pBody, DWORD nBody);
-	void		LimitContentLength(DWORD nLimit);
+	void		SetPostData(LPCVOID pBody, uint32_t nBody);
+	void		LimitContentLength(uint32_t nLimit);
 	void		SetNotify(HWND hWnd, UINT nMsg, WPARAM wParam = 0);
 	int32_t			GetStatusCode() const;
 	bool		GetStatusSuccess() const;
@@ -41,7 +41,7 @@ protected:
 	HINTERNET	m_hInternet;
 	CString		m_sURL;
 	CString		m_sRequestHeaders;
-	DWORD		m_nLimit;
+	uint32_t		m_nLimit;
 	int32_t			m_nStatusCode;
 	CString		m_sStatusString;
 //	CBuffer*	m_pPost;

@@ -31,25 +31,25 @@ public:
 
 // Attributes
 public:
-	DWORD			m_tBandwidthAtMax;			// The last time download bandwidth was all in use
-	DWORD			m_tBandwidthAtMaxED2K;		// The last time all ed2k bandwidth was used
-	DWORD			m_nTransfers;
-	DWORD			m_nBandwidth;
-	DWORD			m_nTryingCount;
-	DWORD			m_nTryingNoSourcesCount;
+	uint32_t			m_tBandwidthAtMax;			// The last time download bandwidth was all in use
+	uint32_t			m_tBandwidthAtMaxED2K;		// The last time all ed2k bandwidth was used
+	uint32_t			m_nTransfers;
+	uint32_t			m_nBandwidth;
+	uint32_t			m_nTryingCount;
+	uint32_t			m_nTryingNoSourcesCount;
 	bool			m_bClosing;
 	QWORD			m_nComplete;				// The last complete size of incomplete downloads
 	QWORD			m_nTotal;					// The last total size of incomplete downloads
-	DWORD			m_tDateAdded;				// The time file was added in the downloads
+	uint32_t			m_tDateAdded;				// The time file was added in the downloads
 
 private:
 	CListCompat< CDownload* >	m_pList;
 	// Phase 3: CMap<ULONG,ULONG,DWORD,DWORD> → std::unordered_map
-	std::unordered_map< ULONG, DWORD > m_pHostLimits;
+	std::unordered_map< ULONG, uint32_t > m_pHostLimits;
 	int32_t				m_nRunCookie;
-	DWORD			m_tBandwidthLastCalc;		// The last time the bandwidth was calculated
-	DWORD			m_nLimitGeneric;
-	DWORD			m_nLimitDonkey;
+	uint32_t			m_tBandwidthLastCalc;		// The last time the bandwidth was calculated
+	uint32_t			m_nLimitGeneric;
+	uint32_t			m_nLimitDonkey;
 	bool			m_bAllowMoreDownloads;
 	bool			m_bAllowMoreTransfers;
 
@@ -67,8 +67,8 @@ public:
 
 	int32_t			GetSeedCount() const;
 	INT_PTR		GetCount(BOOL bActiveOnly = FALSE) const;
-	DWORD		GetTryingCount(bool bTorrentsOnly = false, DWORD nLimit = 0) const;
-	DWORD		GetConnectingTransferCount(DWORD nLimit = 0) const;
+	uint32_t		GetTryingCount(bool bTorrentsOnly = false, uint32_t nLimit = 0) const;
+	uint32_t		GetConnectingTransferCount(uint32_t nLimit = 0) const;
 	BOOL		Check(CDownloadSource* pSource) const;
 	bool		CheckActive(CDownload* pDownload, int32_t nScope) const;
 	BOOL		Move(CDownload* pDownload, int32_t nDelta);
@@ -83,8 +83,8 @@ public:
 	CDownload*	FindByED2K(const Hashes::Ed2kHash& oED2K, BOOL bSharedOnly = FALSE) const;
 	CDownload*	FindByBTH(const Hashes::BtHash& oBTH, BOOL bSharedOnly = FALSE) const;
 	CDownload*	FindByMD5(const Hashes::Md5Hash& oMD5, BOOL bSharedOnly = FALSE) const;
-	CDownload*	FindBySID(DWORD nSerID) const;
-	DWORD		GetFreeSID();
+	CDownload*	FindBySID(uint32_t nSerID) const;
+	uint32_t		GetFreeSID();
 
 	// Load all available .sd-files from Incomplete folder
 	void		Load();
@@ -99,7 +99,7 @@ public:
 	// Rename, delete or release downloading file.
 	// pszTarget == 0 - delete file; pszTarget == 1 - release file.
 	void		OnRename(LPCTSTR pszSource, LPCTSTR pszTarget);
-	void		SetPerHostLimit(IN_ADDR* pAddress, DWORD nLimit);
+	void		SetPerHostLimit(IN_ADDR* pAddress, uint32_t nLimit);
 	BOOL		IsSpaceAvailable(QWORD nVolume, int32_t nPath = dlPathNull);
 
 	void		UpdateAllows();
@@ -117,12 +117,8 @@ private:
 	int32_t			GetActiveTorrentCount() const;
 //	DWORD		GetTransferCount() const;
 	BOOL		Swap(CDownload* p1, CDownload* p2);
-	DWORD		GetBandwidth() const;
+	uint32_t		GetBandwidth() const;
 	BOOL		OnDonkeyCallback(CEDClient* pClient, CDownloadSource* pExcept = NULL);
-	void		LoadFromCompoundFiles();
-	BOOL		LoadFromCompoundFile(LPCTSTR pszFile);
-	BOOL		LoadFromTimePair();
-	void		SerializeCompound(CArchive& ar);
 
 	CDownloads(const CDownloads&);
 	CDownloads& operator=(const CDownloads&);

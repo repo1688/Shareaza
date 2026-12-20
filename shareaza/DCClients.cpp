@@ -160,7 +160,7 @@ void CDCClients::CreateGUID(const CString& sNick, Hashes::Guid& oGUID)
 	oGUID.validate();
 }
 
-BOOL CDCClients::ConnectTo(const IN_ADDR* pAddress, WORD nPort, CDCNeighbour* pHub, const CString& sRemoteNick)
+BOOL CDCClients::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, CDCNeighbour* pHub, const CString& sRemoteNick)
 {
 	CRazaSingleLock oDCLock( &m_pSection, FALSE );
 	if ( ! oDCLock.Lock( 250 ) )
@@ -186,7 +186,7 @@ BOOL CDCClients::ConnectTo(const IN_ADDR* pAddress, WORD nPort, CDCNeighbour* pH
 	return FALSE;
 }
 
-BOOL CDCClients::Connect(const IN_ADDR* pHubAddress, WORD nHubPort, const CString& sRemoteNick, BOOL& bSuccess)
+BOOL CDCClients::Connect(const IN_ADDR* pHubAddress, uint16_t nHubPort, const CString& sRemoteNick, BOOL& bSuccess)
 {
 	bSuccess = FALSE;
 
@@ -278,29 +278,29 @@ std::string CDCClients::MakeKey(const std::string& aLock)
 	if ( aLock.size() < 3 )
 		return std::string();
 
-	auto_array< BYTE > temp( new BYTE[ aLock.size() ] );
+	auto_array< uint8_t > temp( new uint8_t[ aLock.size() ] );
 	size_t extra = 0;
-	BYTE v1 = (BYTE)( (BYTE)aLock[ 0 ] ^ 5 );
-	v1 = (BYTE)( ( ( v1 >> 4 ) | ( v1 << 4 ) ) & 0xff );
+	uint8_t v1 = (uint8_t)( (uint8_t)aLock[ 0 ] ^ 5 );
+	v1 = (uint8_t)( ( ( v1 >> 4 ) | ( v1 << 4 ) ) & 0xff );
 	temp[ 0 ] = v1;
 	for ( size_t i = 1; i < aLock.size(); i++ )
 	{
-		v1 = (BYTE)( (BYTE)aLock[ i ] ^ (BYTE)aLock[ i - 1 ] );
-		v1 = (BYTE)( ( ( v1 >> 4 ) | ( v1 << 4 ) ) & 0xff );
+		v1 = (uint8_t)( (uint8_t)aLock[ i ] ^ (uint8_t)aLock[ i - 1 ] );
+		v1 = (uint8_t)( ( ( v1 >> 4 ) | ( v1 << 4 ) ) & 0xff );
 		temp[ i ] = v1;
 		if ( IsExtra( temp[ i ] ) )
 			extra++;
 	}
-	temp[ 0 ] = (BYTE)( temp[ 0 ] ^ temp[ aLock.size() - 1 ] );
+	temp[ 0 ] = (uint8_t)( temp[ 0 ] ^ temp[ aLock.size() - 1 ] );
 	if ( IsExtra( temp[ 0 ] ) )
 		extra++;
 
 	return KeySubst( &temp[ 0 ], aLock.size(), extra );
 }
 
-std::string CDCClients::KeySubst(const BYTE* aKey, size_t len, size_t n)
+std::string CDCClients::KeySubst(const uint8_t* aKey, size_t len, size_t n)
 {
-	auto_array< BYTE > temp( new BYTE[ len + n * 9 ] );
+	auto_array< uint8_t > temp( new uint8_t[ len + n * 9 ] );
 	size_t j = 0;	
 	for ( size_t i = 0; i < len; i++ )
 	{
@@ -325,7 +325,7 @@ std::string CDCClients::KeySubst(const BYTE* aKey, size_t len, size_t n)
 	return std::string( (const char*)&temp[ 0 ], j );
 }
 
-BOOL CDCClients::IsExtra(BYTE b)
+BOOL CDCClients::IsExtra(uint8_t b)
 {
 	return ( b == 0 || b == 5 || b == 124 || b == 96 || b == 126 || b == 36 );
 }

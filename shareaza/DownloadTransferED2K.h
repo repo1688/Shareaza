@@ -17,7 +17,7 @@ public:
 public:
 	CEDClient*		m_pClient;
 	bool			m_bHashset;
-	DWORD			m_tRanking;				//When queue ranking was last received
+	uint32_t			m_tRanking;				//When queue ranking was last received
 	bool			m_bUDP;
 protected:
 	z_streamp		m_pInflatePtr;
@@ -29,7 +29,7 @@ protected:
 
 // Operations
 public:
-	BOOL	OnRunEx(DWORD tNow);
+	BOOL	OnRunEx(uint32_t tNow);
 	BOOL	OnFileReqAnswer(CEDPacket* pPacket);
 	BOOL	OnFileNotFound(CEDPacket* pPacket);
 	BOOL	OnFileStatus(CEDPacket* pPacket);
@@ -49,14 +49,14 @@ protected:
 	BOOL	SendPrimaryRequest();
 	BOOL	SendSecondaryRequest();
 	void	ClearRequests();
-	BOOL	RunQueued(DWORD tNow);
+	BOOL	RunQueued(uint32_t tNow);
 
 // Overides
 public:
 	virtual BOOL	Initiate();
-	virtual void	Close(TRISTATE bKeepSource, DWORD nRetryAfter = 0);
+	virtual void	Close(TRISTATE bKeepSource, uint32_t nRetryAfter = 0);
 	virtual void	Boost();
-	virtual DWORD	GetMeasuredSpeed();
+	virtual uint32_t	GetMeasuredSpeed();
 	virtual BOOL	SubtractRequested(Fragments::List& ppFragments) const;
 	virtual BOOL	OnRun();
 	virtual BOOL	OnConnected();

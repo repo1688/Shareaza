@@ -42,8 +42,8 @@ CNeighbour::CNeighbour(PROTOCOLID nProtocol) :
 	m_bVendorMsg	( FALSE ),	// The remote computer hasn't told us it supports the vendor-specific messages yet
 	m_bGGEP			( FALSE ),	// The remote computer hasn't told us it supports the GGEP block yet
 	m_bBadClient	( FALSE ),	//
-	m_nDegree		( (DWORD)-1 ),
-	m_nMaxTTL		( (DWORD)-1 ),
+	m_nDegree		( (uint32_t)-1 ),
+	m_nMaxTTL		( (uint32_t)-1 ),
 	m_bDynamicQuerying		( FALSE ),
 	m_bUltrapeerQueryRouting( FALSE ),
 	m_bRequeries	( TRUE ),
@@ -174,12 +174,12 @@ void CNeighbour::DelayClose(UINT nError)
 	CConnection::DelayClose( nError );
 }
 
-BOOL CNeighbour::ConnectTo(const IN6_ADDR* /*pAddress*/, WORD /*nPort*/, BOOL /*bAutomatic*/)
+BOOL CNeighbour::ConnectTo(const IN6_ADDR* /*pAddress*/, uint16_t /*nPort*/, BOOL /*bAutomatic*/)
 {
 	return FALSE;
 }
 
-BOOL CNeighbour::ConnectTo(const IN_ADDR* /*pAddress*/, WORD /*nPort*/, BOOL /*bAutomatic*/)
+BOOL CNeighbour::ConnectTo(const IN_ADDR* /*pAddress*/, uint16_t /*nPort*/, BOOL /*bAutomatic*/)
 {
 	return FALSE;
 }
@@ -225,7 +225,7 @@ BOOL CNeighbour::SendQuery(const CQuerySearch* pSearch, CPacket* pPacket, BOOL b
 
 	// If this is local (do), set the last query time this CG1Neighbour object remembers to now
 	if ( bLocal )
-		m_tLastQuery = static_cast< DWORD >( time( NULL ) );
+		m_tLastQuery = static_cast< uint32_t >( time( NULL ) );
 
 	// Send the packet to the remote computer
 	Send( pPacket, FALSE, ! bLocal ); // Submit !bLocal as the value for bBuffered (do)
@@ -243,7 +243,7 @@ BOOL CNeighbour::OnRun()
 	if ( ! CConnection::OnRun() )
 		return FALSE;
 
-	DWORD tNow = GetTickCount();
+	uint32_t tNow = GetTickCount();
 
 	if ( m_nState == nrsConnecting )
 	{
@@ -307,8 +307,8 @@ BOOL CNeighbour::OnRun()
 void CNeighbour::OnDropped()
 {
 	// Find out how many seconds it's been since this neighbour connected, and since it received the last packet
-	DWORD nTime1 = ( GetTickCount() - m_tConnected ) / 1000;	// Time since connected in seconds
-	DWORD nTime2 = ( GetTickCount() - m_tLastPacket ) / 1000;	// Time since last packet received in seconds
+	uint32_t nTime1 = ( GetTickCount() - m_tConnected ) / 1000;	// Time since connected in seconds
+	uint32_t nTime2 = ( GetTickCount() - m_tLastPacket ) / 1000;	// Time since last packet received in seconds
 
 	// Report these times in a message about the connection being dropped
 	theApp.Message( MSG_DEBUG, _T("Dropped neighbour %s (%s), conn: %.2i:%.2i, packet: %.2i:%.2i"),
@@ -338,7 +338,7 @@ BOOL CNeighbour::OnRead()
 		return TRUE;
 
 	// Store original buffer size
-	DWORD nLength = m_pZInput->m_nLength;
+	uint32_t nLength = m_pZInput->m_nLength;
 
 	// Try to decompress the stream
 	m_bZInputEOS = FALSE;
@@ -389,7 +389,7 @@ BOOL CNeighbour::OnWrite()
 	}
 
 	// If it's been more than 2 seconds since we've flushed the compressed output buffer to the remote computer, set the flag to do it next
-	DWORD tNow = GetTickCount();
+	uint32_t tNow = GetTickCount();
 	if ( tNow - m_tZOutput >= Z_TIMER ) m_bZFlush = TRUE;
 
 	// Loop until all the data in ZOutput has been compressed into Output
@@ -569,8 +569,8 @@ void CNeighbour::GetCompression(float& nInRate, float& nOutRate) const
 	}
 }
 
-DWORD CNeighbour::GetMaxTTL() const
+uint32_t CNeighbour::GetMaxTTL() const
 {
-	return ( m_nMaxTTL != (DWORD)-1 ) ? min( m_nMaxTTL, Settings.Gnutella1.SearchTTL ) :
+	return ( m_nMaxTTL != (uint32_t)-1 ) ? min( m_nMaxTTL, Settings.Gnutella1.SearchTTL ) :
 		Settings.Gnutella1.SearchTTL;
 }

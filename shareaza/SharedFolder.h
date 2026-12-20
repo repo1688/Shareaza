@@ -5,6 +5,8 @@
 class CLibraryList;
 class CXMLElement;
 
+namespace tinyxml2 { class XMLElement; }
+
 
 class CLibraryFolder : public CComObject
 {
@@ -15,20 +17,20 @@ public:
 
 // Attributes
 public:
-	DWORD			m_nUpdateCookie;
-	DWORD			m_nSelectCookie;
+	uint32_t			m_nUpdateCookie;
+	uint32_t			m_nSelectCookie;
 	CLibraryFolder*	m_pParent;
 	CString			m_sPath;
 	LPCTSTR			m_sName;			// Points to name part of m_sPath
 	BOOL			m_bExpanded;
-	DWORD			m_nFiles;
+	uint32_t			m_nFiles;
 	QWORD			m_nVolume;
 
 protected:
 	typedef CAtlMapCompat<CString, CLibraryFile*> CFileMap;
 	typedef CAtlMapCompat<CString, CLibraryFolder*> CFolderMap;
 
-	DWORD			m_nScanCookie;
+	uint32_t			m_nScanCookie;
 	TRISTATE		m_bShared;
 	CFileMap		m_pFiles;
 	CFolderMap		m_pFolders;
@@ -45,7 +47,7 @@ public:
 	CLibraryFolder*	GetFolderByName(LPCTSTR pszName) const;
 	CLibraryFolder*	GetFolderByPath(const CString& strPath) const;
 	BOOL			CheckFolder(CLibraryFolder* pFolder, BOOL bRecursive = FALSE) const;
-	DWORD			GetFolderCount() const;
+	uint32_t			GetFolderCount() const;
 	// Add new or get existing file
 	CLibraryFile*	AddFile(LPCTSTR szName, BOOL& bNew);
 	// Remove existing file recursively
@@ -54,9 +56,9 @@ public:
 	POSITION		GetFileIterator() const;
 	CLibraryFile*	GetNextFile(POSITION& pos) const;
 	CLibraryFile*	GetFile(LPCTSTR pszName) const;
-	DWORD			GetFileCount() const;
-	DWORD			GetFileList(CLibraryList* pList, BOOL bRecursive) const;
-	DWORD			GetSharedCount(BOOL bRecursive) const;
+	uint32_t			GetFileCount() const;
+	uint32_t			GetFileList(CLibraryList* pList, BOOL bRecursive) const;
+	uint32_t			GetSharedCount(BOOL bRecursive) const;
 	CString			GetRelativeName() const;
 
 	void			Scan();
@@ -67,8 +69,9 @@ public:
 	BOOL			IsOffline() const;
 	BOOL			SetOffline();
 	BOOL			SetOnline();
-	void			Serialize(CArchive& ar, int32_t nVersion);
-	BOOL			ThreadScan(DWORD nScanCookie = 0);
+	void			ToXML(tinyxml2::XMLElement* pNode);
+	bool			FromXML(const tinyxml2::XMLElement* pNode);
+	BOOL			ThreadScan(uint32_t nScanCookie = 0);
 	// Manage filesystem change notification. Returns TRUE if changes detected.
 	BOOL			IsChanged();
 	void			OnDelete(TRISTATE bCreateGhost = TRI_UNKNOWN);

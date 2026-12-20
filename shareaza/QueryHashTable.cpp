@@ -54,7 +54,7 @@ void CQueryHashTable::Create()
 	m_nCookie	= GetTickCount() + 1;
 	m_nBits		= Settings.Library.QueryRouteSize;
 	m_nHash		= 1u << m_nBits;
-	m_pHash		= new BYTE[ ( m_nHash + 31 ) / 8 ];
+	m_pHash		= new uint8_t[ ( m_nHash + 31 ) / 8 ];
 	m_nCount	= 0;
 
 	FillMemory( m_pHash, ( m_nHash + 31 ) / 8, 0xFF );
@@ -97,10 +97,10 @@ bool CQueryHashTable::Merge(const CQueryHashTable* pSource)
 		LPBYTE pSourcePtr	= pSource->m_pHash;
 		LPBYTE pDestPtr		= m_pHash;
 
-		for ( DWORD nPosition = m_nHash >> 3 ; nPosition ; --nPosition )
+		for ( uint32_t nPosition = m_nHash >> 3 ; nPosition ; --nPosition )
 		{
-			register BYTE nSourceByte = *pSourcePtr;
-			register BYTE nDestByte = *pDestPtr;
+			register uint8_t nSourceByte = *pSourcePtr;
+			register uint8_t nDestByte = *pDestPtr;
 
 #define DO_MERGE(MASKVAL) \
 			if ( ! ( nSourceByte & MASKVAL ) && ( nDestByte & MASKVAL ) ) \
@@ -124,7 +124,7 @@ bool CQueryHashTable::Merge(const CQueryHashTable* pSource)
 
 		if ( m_nHash > pSource->m_nHash )
 		{
-			DWORD nIterate = pSource->m_nHash;
+			uint32_t nIterate = pSource->m_nHash;
 			for ( ; nIterate < m_nHash ; nIterate *= 2 )
 				++nDestScale;
 
@@ -133,7 +133,7 @@ bool CQueryHashTable::Merge(const CQueryHashTable* pSource)
 		}
 		else if ( m_nHash < pSource->m_nHash )
 		{
-			DWORD nIterate = m_nHash;
+			uint32_t nIterate = m_nHash;
 			for ( ; nIterate < pSource->m_nHash ; nIterate *= 2 )
 				++nSourceScale;
 
@@ -143,10 +143,10 @@ bool CQueryHashTable::Merge(const CQueryHashTable* pSource)
 
 		LPBYTE pSourcePtr	= pSource->m_pHash;
 		LPBYTE pDestPtr		= m_pHash;
-		BYTE nSourceMask	= 0x01;
-		BYTE nDestMask		= 0x01;
+		uint8_t nSourceMask	= 0x01;
+		uint8_t nDestMask		= 0x01;
 
-		for ( DWORD nDest = 0, nSource = 0 ; nDest < m_nHash && nSource < pSource->m_nHash ; )
+		for ( uint32_t nDest = 0, nSource = 0 ; nDest < m_nHash && nSource < pSource->m_nHash ; )
 		{
 			bool bValue = true;
 
@@ -202,9 +202,9 @@ bool CQueryHashTable::Merge(const CQueryHashGroup* pSource)
 		LPBYTE pSourcePtr	= pSource->m_pHash;
 		LPBYTE pDestPtr		= m_pHash;
 
-		for ( DWORD nPosition = m_nHash >> 3 ; nPosition ; --nPosition )
+		for ( uint32_t nPosition = m_nHash >> 3 ; nPosition ; --nPosition )
 		{
-			register BYTE nDestByte = *pDestPtr;
+			register uint8_t nDestByte = *pDestPtr;
 
 #define DO_MERGE(MASKVAL) \
 			if ( *pSourcePtr++ && ( nDestByte & MASKVAL ) ) \
@@ -227,7 +227,7 @@ bool CQueryHashTable::Merge(const CQueryHashGroup* pSource)
 
 		if ( m_nHash > pSource->m_nHash )
 		{
-			DWORD nIterate = pSource->m_nHash;
+			uint32_t nIterate = pSource->m_nHash;
 			for ( ; nIterate < m_nHash ; nIterate *= 2 )
 				++nDestScale;
 
@@ -236,7 +236,7 @@ bool CQueryHashTable::Merge(const CQueryHashGroup* pSource)
 		}
 		else if ( m_nHash < pSource->m_nHash )
 		{
-			DWORD nIterate = m_nHash;
+			uint32_t nIterate = m_nHash;
 			for ( ; nIterate < pSource->m_nHash ; nIterate *= 2 )
 				++nSourceScale;
 
@@ -246,9 +246,9 @@ bool CQueryHashTable::Merge(const CQueryHashGroup* pSource)
 
 		LPBYTE pSourcePtr	= pSource->m_pHash;
 		LPBYTE pDestPtr		= m_pHash;
-		BYTE nDestMask		= 0x01;
+		uint8_t nDestMask		= 0x01;
 
-		for ( DWORD nDest = 0, nSource = 0 ; nDest < m_nHash && nSource < pSource->m_nHash ; )
+		for ( uint32_t nDest = 0, nSource = 0 ; nDest < m_nHash && nSource < pSource->m_nHash ; )
 		{
 			bool bValue = true;
 
@@ -308,7 +308,7 @@ bool CQueryHashTable::PatchTo(const CQueryHashTable* pTarget,
 
 		m_nBits		= pTarget->m_nBits;
 		m_nHash		= pTarget->m_nHash;
-		m_pHash		= new BYTE[ ( m_nHash + 31 ) / 8 ];
+		m_pHash		= new uint8_t[ ( m_nHash + 31 ) / 8 ];
 
 		FillMemory( m_pHash, ( m_nHash + 31 ) / 8, 0xFF );
 
@@ -332,7 +332,7 @@ bool CQueryHashTable::PatchTo(const CQueryHashTable* pTarget,
 		bChanged = true;
 	}
 
-	BYTE nBits = 4;
+	uint8_t nBits = 4;
 
 	if ( pNeighbour->m_nProtocol == PROTOCOL_G2 )
 	{
@@ -358,14 +358,14 @@ bool CQueryHashTable::PatchTo(const CQueryHashTable* pTarget,
 		}
 	}
 
-	BYTE* pBuffer	= new BYTE[ ( m_nHash + 31 ) / ( 8 / nBits ) ];
-	BYTE* pHashT	= pTarget->m_pHash;
-	BYTE* pHashS	= m_pHash;
+	uint8_t* pBuffer	= new uint8_t[ ( m_nHash + 31 ) / ( 8 / nBits ) ];
+	uint8_t* pHashT	= pTarget->m_pHash;
+	uint8_t* pHashS	= m_pHash;
 //	BYTE  nMask		= 1;
 
 	if ( nBits == 4 )
 	{
-		static const DWORD changed[ 256 ] =
+		static const uint32_t changed[ 256 ] =
 		{
 			0x00000000,0x000000f0,0x0000000f,0x000000ff,0x0000f000,0x0000f0f0,0x0000f00f,0x0000f0ff,
 			0x00000f00,0x00000ff0,0x00000f0f,0x00000fff,0x0000ff00,0x0000fff0,0x0000ff0f,0x0000ffff,
@@ -400,7 +400,7 @@ bool CQueryHashTable::PatchTo(const CQueryHashTable* pTarget,
 			0xffff0000,0xffff00f0,0xffff000f,0xffff00ff,0xfffff000,0xfffff0f0,0xfffff00f,0xfffff0ff,
 			0xffff0f00,0xffff0ff0,0xffff0f0f,0xffff0fff,0xffffff00,0xfffffff0,0xffffff0f,0xffffffff
 		};
-		static const DWORD changeFlag[ 256 ] =
+		static const uint32_t changeFlag[ 256 ] =
 		{
 			0x11111111,0x111111f1,0x1111111f,0x111111ff,0x1111f111,0x1111f1f1,0x1111f11f,0x1111f1ff,
 			0x11111f11,0x11111ff1,0x11111f1f,0x11111fff,0x1111ff11,0x1111fff1,0x1111ff1f,0x1111ffff,
@@ -435,9 +435,9 @@ bool CQueryHashTable::PatchTo(const CQueryHashTable* pTarget,
 			0xffff1111,0xffff11f1,0xffff111f,0xffff11ff,0xfffff111,0xfffff1f1,0xfffff11f,0xfffff1ff,
 			0xffff1f11,0xffff1ff1,0xffff1f1f,0xffff1fff,0xffffff11,0xfffffff1,0xffffff1f,0xffffffff
 		};
-		DWORD* const pDwordBuffer = reinterpret_cast< DWORD* >( pBuffer );
-		const DWORD nEnd = ( m_nHash + 7 ) / 8;
-		for ( DWORD nPosition = 0 ; nPosition < nEnd ; ++nPosition )
+		uint32_t* const pDwordBuffer = reinterpret_cast< uint32_t* >( pBuffer );
+		const uint32_t nEnd = ( m_nHash + 7 ) / 8;
+		for ( uint32_t nPosition = 0 ; nPosition < nEnd ; ++nPosition )
 		{
 			if ( ( pDwordBuffer[ nPosition ] = changeFlag[ pHashS[ nPosition ] ]
 				& changed[ pHashT[ nPosition ] ^ pHashS[ nPosition ] ] ) != 0 )
@@ -450,11 +450,11 @@ bool CQueryHashTable::PatchTo(const CQueryHashTable* pTarget,
 	}
 	else
 	{
-		const DWORD nEnd = ( m_nHash + 31 ) / 32;
-		DWORD* const pDwordBuffer = reinterpret_cast< DWORD* >( pBuffer );
-		const DWORD* const pDwordHashS = reinterpret_cast< DWORD* >( pHashS );
-		const DWORD* const pDwordHashT = reinterpret_cast< DWORD* >( pHashT );
-		for ( DWORD nPosition = 0; nPosition < nEnd; ++nPosition )
+		const uint32_t nEnd = ( m_nHash + 31 ) / 32;
+		uint32_t* const pDwordBuffer = reinterpret_cast< uint32_t* >( pBuffer );
+		const uint32_t* const pDwordHashS = reinterpret_cast< uint32_t* >( pHashS );
+		const uint32_t* const pDwordHashT = reinterpret_cast< uint32_t* >( pHashT );
+		for ( uint32_t nPosition = 0; nPosition < nEnd; ++nPosition )
 		{
 			if ( ( pDwordBuffer[ nPosition ]
 				= pDwordHashS[ nPosition ] ^ pDwordHashT[ nPosition ] ) != 0 )
@@ -472,23 +472,23 @@ bool CQueryHashTable::PatchTo(const CQueryHashTable* pTarget,
 		return false;
 	}
 
-	DWORD nCompress = 0;
-	auto_array< BYTE > pCompress( CZLib::Compress( pBuffer, m_nHash / ( 8 / nBits ), &nCompress ) );
+	uint32_t nCompress = 0;
+	auto_array< uint8_t > pCompress( CZLib::Compress( pBuffer, m_nHash / ( 8 / nBits ), &nCompress ) );
 
 	delete [] pBuffer;
 
 	if ( !pCompress.get() )
 		return false;
 
-	DWORD nPacketSize	= 1024;
-	BYTE nSequenceMax	= (BYTE)( nCompress / nPacketSize );
+	uint32_t nPacketSize	= 1024;
+	uint8_t nSequenceMax	= (uint8_t)( nCompress / nPacketSize );
 
 	if ( nCompress % nPacketSize )
 		++nSequenceMax;
 
 	pBuffer = pCompress.get();
 
-	for ( BYTE nSequence = 1 ; nSequence <= nSequenceMax ; ++nSequence )
+	for ( uint8_t nSequence = 1 ; nSequence <= nSequenceMax ; ++nSequence )
 	{
 		CPacket* pPatch = NULL;
 
@@ -503,7 +503,7 @@ bool CQueryHashTable::PatchTo(const CQueryHashTable* pTarget,
 		pPatch->WriteByte( 1 );
 		pPatch->WriteByte( nBits );
 
-		DWORD nPacket = min( nCompress, nPacketSize );
+		uint32_t nPacket = min( nCompress, nPacketSize );
 
 		pPatch->Write( pBuffer, nPacket );
 
@@ -521,29 +521,29 @@ bool CQueryHashTable::PatchTo(const CQueryHashTable* pTarget,
 bool CQueryHashTable::PatchToOldShareaza(const CQueryHashTable* pTarget,
 	CNeighbour* pNeighbour)
 {
-	const DWORD nPacketSize = 4096;
+	const uint32_t nPacketSize = 4096;
 
-	BYTE* pBuffer	= new BYTE[ nPacketSize ];
-	BYTE* pHashT	= pTarget->m_pHash;
-	BYTE* pHashS	= m_pHash;
-	DWORD nPosition	= 0;
+	uint8_t* pBuffer	= new uint8_t[ nPacketSize ];
+	uint8_t* pHashT	= pTarget->m_pHash;
+	uint8_t* pHashS	= m_pHash;
+	uint32_t nPosition	= 0;
 
-	for ( BYTE nSequence = 1 ; nPosition < m_nHash ; ++nSequence )
+	for ( uint8_t nSequence = 1 ; nPosition < m_nHash ; ++nSequence )
 	{
 		CG1Packet* pPatch = CG1Packet::New( G1_PACKET_QUERY_ROUTE, 1 );
 
 		pPatch->WriteByte( 1 );
 		pPatch->WriteByte( nSequence );
-		pPatch->WriteByte( (BYTE)( m_nHash / nPacketSize ) );
+		pPatch->WriteByte( (uint8_t)( m_nHash / nPacketSize ) );
 		pPatch->WriteByte( 1 );
 		pPatch->WriteByte( 4 );
 
-		BYTE nMask = 1;
+		uint8_t nMask = 1;
 
-		DWORD nCount = 0;
+		uint32_t nCount = 0;
 		for ( ; nCount < nPacketSize ; ++nCount, ++nPosition )
 		{
-			BYTE nPatch = ( *pHashT & nMask ) != ( *pHashS & nMask ) ? 7 : 0;
+			uint8_t nPatch = ( *pHashT & nMask ) != ( *pHashS & nMask ) ? 7 : 0;
 
 			*pHashS = ( *pHashS & ~nMask ) | ( *pHashT & nMask );
 
@@ -564,8 +564,8 @@ bool CQueryHashTable::PatchToOldShareaza(const CQueryHashTable* pTarget,
 			}
 		}
 
-		DWORD nOutput = 0;
-		BYTE* pOutput = CZLib::Compress2( pBuffer, nCount / 2, &nOutput );
+		uint32_t nOutput = 0;
+		uint8_t* pOutput = CZLib::Compress2( pBuffer, nCount / 2, &nOutput );
 		if ( pOutput )
 		{
 			pPatch->Write( pOutput, nOutput );
@@ -601,12 +601,12 @@ bool CQueryHashTable::OnPacket(CPacket* pPacket)
 	else
 	{
 		CG2Packet* pG2 = (CG2Packet*)pPacket;
-		DWORD nLength = pG2->m_nLength;
+		uint32_t nLength = pG2->m_nLength;
 		if ( pG2->m_bCompound )
 			pG2->SkipCompound( nLength );
 	}
 
-	BYTE nVariant = pPacket->ReadByte();
+	uint8_t nVariant = pPacket->ReadByte();
 
 	if ( nVariant == 0 )
 	{
@@ -628,7 +628,7 @@ bool CQueryHashTable::OnReset(CPacket* pPacket)
 	if ( pPacket->m_nLength != 6 )
 		return false;
 
-	DWORD nHashSize	= 0;
+	uint32_t nHashSize	= 0;
 
 	const bool bGrouped = ( m_pGroup != NULL );
 	if ( bGrouped )
@@ -663,7 +663,7 @@ bool CQueryHashTable::OnReset(CPacket* pPacket)
 		if ( m_nBits > 24 )
 			return false;
 
-		m_pHash	= new BYTE[ ( m_nHash + 31 ) / 8 ];
+		m_pHash	= new uint8_t[ ( m_nHash + 31 ) / 8 ];
 	}
 
 	FillMemory( m_pHash, ( m_nHash + 31 ) / 8, 0xFF );
@@ -694,10 +694,10 @@ bool CQueryHashTable::OnPatch(CPacket* pPacket)
 	if ( !m_pBuffer )
 		return false;
 
-	BYTE nSequence		= pPacket->ReadByte();
-	BYTE nMaximum		= pPacket->ReadByte();
-	BYTE nCompression	= pPacket->ReadByte();
-	BYTE nBits			= pPacket->ReadByte();
+	uint8_t nSequence		= pPacket->ReadByte();
+	uint8_t nMaximum		= pPacket->ReadByte();
+	uint8_t nCompression	= pPacket->ReadByte();
+	uint8_t nBits			= pPacket->ReadByte();
 
 	if ( nBits != 1 && nBits != 4 && nBits != 8 )
 		return false;
@@ -732,17 +732,17 @@ bool CQueryHashTable::OnPatch(CPacket* pPacket)
 		return false;
 	}
 
-	BYTE* pData		= m_pBuffer->m_pBuffer;
-	BYTE* pHash		= m_pHash;
+	uint8_t* pData		= m_pBuffer->m_pBuffer;
+	uint8_t* pHash		= m_pHash;
 
 	const bool bGroup = ( m_pGroup && m_pGroup->m_nHash == m_nHash );
-	BYTE* pGroup	= bGroup ? m_pGroup->m_pHash : NULL;
+	uint8_t* pGroup	= bGroup ? m_pGroup->m_pHash : NULL;
 
 	if ( nBits == 1 )
 	{
-		for ( DWORD nPosition = ( m_nHash >> 3 ) ; nPosition ; --nPosition, ++pHash, ++pData )
+		for ( uint32_t nPosition = ( m_nHash >> 3 ) ; nPosition ; --nPosition, ++pHash, ++pData )
 		{
-			for ( BYTE nMask = 1 ; ; nMask <<= 1 )
+			for ( uint8_t nMask = 1 ; ; nMask <<= 1 )
 			{
 				if ( *pData & nMask )
 				{
@@ -786,9 +786,9 @@ bool CQueryHashTable::OnPatch(CPacket* pPacket)
 	}
 	else
 	{
-		BYTE nMask = 1;
+		uint8_t nMask = 1;
 
-		for ( DWORD nPosition = 0 ; nPosition < m_nHash ; ++nPosition, ++pData, ++pGroup )
+		for ( uint32_t nPosition = 0 ; nPosition < m_nHash ; ++nPosition, ++pData, ++pGroup )
 		{
 			if ( nBits == 8 )
 			{
@@ -887,8 +887,8 @@ void CQueryHashTable::MakeKeywords(const CString& strPhrase, CStringList& oKeywo
 	if ( strPhrase.IsEmpty() )
 		return;
 
-	WORD boundary[ 2 ] = { C3_NOTAPPLICABLE, C3_NOTAPPLICABLE };
-	WORD nKanaType[ 2 ] = { C3_NOTAPPLICABLE, C3_NOTAPPLICABLE };
+	uint16_t boundary[ 2 ] = { C3_NOTAPPLICABLE, C3_NOTAPPLICABLE };
+	uint16_t nKanaType[ 2 ] = { C3_NOTAPPLICABLE, C3_NOTAPPLICABLE };
 	int32_t nPos = 0, nNextWord = 0;
 
 	for ( ; nPos < strPhrase.GetLength() ; ++nPos )
@@ -934,7 +934,7 @@ void CQueryHashTable::MakeKeywords(const CString& strPhrase, CStringList& oKeywo
 	MakeKeywords( strPhrase.Right( nPos - nNextWord ), boundary[ 0 ], oKeywords );
 }
 
-void CQueryHashTable::MakeKeywords(const CString& strWord, WORD nWordType, CStringList& oKeywords)
+void CQueryHashTable::MakeKeywords(const CString& strWord, uint16_t nWordType, CStringList& oKeywords)
 {
 	const int32_t nLength = strWord.GetLength();
 	if ( ! nLength )
@@ -1086,9 +1086,9 @@ void CQueryHashTable::AddExactString(const CString& strString)
 	if ( ! m_pHash || strString.IsEmpty() )
 		return;
 
-	DWORD nHash	= HashWord( strString, 0, strString.GetLength() );
-	BYTE* pHash	= m_pHash + ( nHash >> 3 );
-	BYTE nMask	= BYTE( 1 << ( nHash & 7 ) );
+	uint32_t nHash	= HashWord( strString, 0, strString.GetLength() );
+	uint8_t* pHash	= m_pHash + ( nHash >> 3 );
+	uint8_t nMask	= uint8_t( 1 << ( nHash & 7 ) );
 	if ( *pHash & nMask )
 	{
 		m_nCookie = GetTickCount();
@@ -1097,19 +1097,19 @@ void CQueryHashTable::AddExactString(const CString& strString)
 	}
 }
 
-DWORD CQueryHashTable::HashWord(LPCTSTR pszString, size_t nStart, size_t nLength) const
+uint32_t CQueryHashTable::HashWord(LPCTSTR pszString, size_t nStart, size_t nLength) const
 {
 	return HashWord( pszString, nStart, nLength, m_nBits );
 }
 
-bool CQueryHashTable::CheckHash(const DWORD nHash) const
+bool CQueryHashTable::CheckHash(const uint32_t nHash) const
 {
 	if ( !m_bLive || !m_pHash )
 		return true;
 
-	DWORD lHash	= nHash >> (32 - m_nBits);
-	BYTE* pHash	= m_pHash + ( lHash >> 3 );
-	BYTE nMask	= BYTE( 1 << ( lHash & 7 ) );
+	uint32_t lHash	= nHash >> (32 - m_nBits);
+	uint8_t* pHash	= m_pHash + ( lHash >> 3 );
+	uint8_t nMask	= uint8_t( 1 << ( lHash & 7 ) );
 
 	return ! ( *pHash & nMask );
 }
@@ -1135,8 +1135,8 @@ bool CQueryHashTable::Check(const CQuerySearch* pSearch) const
 		return false;
 	}
 
-	DWORD nWordHits		= 0;
-	DWORD nWords		= 0;
+	uint32_t nWordHits		= 0;
+	uint32_t nWords		= 0;
 
 	if ( ! pSearch->m_oKeywordHashList.empty() )
 	{
@@ -1160,9 +1160,9 @@ bool CQueryHashTable::Check(const CQuerySearch* pSearch) const
 //////////////////////////////////////////////////////////////////////
 // CQueryHashTable hash functions
 
-DWORD CQueryHashTable::HashWord(LPCTSTR pszString, size_t nStart, size_t nLength, DWORD nBits)
+uint32_t CQueryHashTable::HashWord(LPCTSTR pszString, size_t nStart, size_t nLength, uint32_t nBits)
 {
-	DWORD nNumber	= 0;
+	uint32_t nNumber	= 0;
 	int32_t nByte		= 0;
 
 	for ( pszString += nStart; nLength ; --nLength, ++pszString )

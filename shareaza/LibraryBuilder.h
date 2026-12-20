@@ -11,7 +11,7 @@ class CFileHash
 public:
 	CFileHash(QWORD nFileSize);
 
-	void Add(const void* pBuffer, DWORD nBlock);
+	void Add(const void* pBuffer, uint32_t nBlock);
 	void Finish();
 	void CopyTo(CLibraryFile* pFile) const;
 
@@ -39,10 +39,10 @@ public:
 
 	CString		GetCurrent() const;					// Hashing filename
 	size_t		GetRemaining() const;				// Hashing queue size
-	DWORD		GetProgress() const;				// Hashing file progress (0..100%)
+	uint32_t		GetProgress() const;				// Hashing file progress (0..100%)
 
-	int32_t			SubmitMetadata(DWORD nIndex, LPCTSTR pszSchemaURI, CXMLElement* pXML);
-	bool		SubmitCorrupted(DWORD nIndex);
+	int32_t			SubmitMetadata(uint32_t nIndex, LPCTSTR pszSchemaURI, CXMLElement* pXML);
+	bool		SubmitCorrupted(uint32_t nIndex);
 
 	bool		RefreshMetadata(const CString& sPath);
 
@@ -50,7 +50,7 @@ private:
 	class CFileInfo
 	{
 	public:
-		CFileInfo(DWORD index = 0ul) :
+		CFileInfo(uint32_t index = 0ul) :
 			nIndex			( index )
 		,	nNextAccessTime	( 0ull )
 		{
@@ -64,7 +64,7 @@ private:
 		{
 			return ( nIndex == oFileInfo.nIndex );
 		}
-		DWORD		nIndex;							// Library file index
+		uint32_t		nIndex;							// Library file index
 		QWORD		nNextAccessTime;				// Next access time
 	};
 	typedef CListCompat< CFileInfo > CFileInfoList;
@@ -73,18 +73,18 @@ private:
 	CFileInfoList				m_pFiles;			// File list
 	bool						m_bPriority;
 	CString						m_sPath;			// Hashing filename
-	DWORD						m_nProgress;		// Hashing file progress (0..100%)
+	uint32_t						m_nProgress;		// Hashing file progress (0..100%)
 	LARGE_INTEGER				m_nLastCall;		// (ticks)
 	LARGE_INTEGER				m_nFreq;			// (Hz)
 	QWORD						m_nReaded;			// (bytes)
 	int64_t						m_nElapsed;			// (mks)
 	CRazaEvent						m_oSkip;			// Request to skip hashing file
 
-	void		Remove(DWORD nIndex);				// Remove file from list
-	void		Skip(DWORD nIndex);					// Move file to the end of list
+	void		Remove(uint32_t nIndex);				// Remove file from list
+	void		Skip(uint32_t nIndex);					// Move file to the end of list
 	// Get next file from list doing all possible tests
 	// Returns 0 if no file available, sets m_sPath to current file and m_bThread to false if no files left.
-	DWORD		GetNextFileToHash();
+	uint32_t		GetNextFileToHash();
 	void		OnRun();
 	bool		HashFile(LPCTSTR szPath, HANDLE hFile);
 	bool		DetectVirtualFile(LPCTSTR szPath, HANDLE hFile, QWORD& nOffset, QWORD& nLength);

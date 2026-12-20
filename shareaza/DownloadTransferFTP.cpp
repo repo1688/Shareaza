@@ -22,8 +22,8 @@ inline void MakePORTArgs(const SOCKADDR_IN& host, CString& strValue)
 		uint32_t( host.sin_addr.S_un.S_un_b.s_b2 ),
 		uint32_t( host.sin_addr.S_un.S_un_b.s_b3 ),
 		uint32_t( host.sin_addr.S_un.S_un_b.s_b4 ),
-		(BYTE)(   host.sin_port       & 0xff ),
-		(BYTE)( ( host.sin_port >> 8) & 0xff ) );
+		(uint8_t)(   host.sin_port       & 0xff ),
+		(uint8_t)( ( host.sin_port >> 8) & 0xff ) );
 }
 
 inline bool ParsePASVArgs(const CString& args, SOCKADDR_IN& host)
@@ -125,7 +125,7 @@ BOOL CDownloadTransferFTP::Initiate()
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferFTP close
 
-void CDownloadTransferFTP::Close (TRISTATE bKeepSource, DWORD nRetryAfter)
+void CDownloadTransferFTP::Close (TRISTATE bKeepSource, uint32_t nRetryAfter)
 {
 	if ( m_pSource != NULL && m_nState == dtsDownloading && m_FtpState == ftpRETR)
 		m_pSource->AddFragment( m_nOffset, m_nPosition );
@@ -149,7 +149,7 @@ void CDownloadTransferFTP::Boost()
 		m_RETR.m_mInput.pLimit = m_RETR.m_mOutput.pLimit = NULL;
 }
 
-DWORD CDownloadTransferFTP::GetMeasuredSpeed()
+uint32_t CDownloadTransferFTP::GetMeasuredSpeed()
 {
 	// Calculate Input
 	MeasureIn();		
@@ -254,7 +254,7 @@ BOOL CDownloadTransferFTP::OnRun()
 {
 	CDownloadTransfer::OnRun();
 	
-	DWORD tNow = GetTickCount();
+	uint32_t tNow = GetTickCount();
 	
 	switch ( m_nState )
 	{

@@ -2,7 +2,7 @@
 
 class CBuffer;
 
-typedef const BYTE *LPCBYTE;
+typedef const uint8_t *LPCBYTE;
 
 class CBENode
 {
@@ -33,12 +33,12 @@ public:
 	CString		GetStringFromSubNode(LPCSTR pszKey, UINT nEncoding) const;
 	CString		GetStringFromSubNode(int32_t nItem, UINT nEncoding) const;
 	void		Encode(CBuffer* pBuffer) const;
-	void		Decode(LPCBYTE& pInput, DWORD& nInput, DWORD nSize);
-	static CBENode*	Decode(const CBuffer* pBuffer, DWORD *pnReaden = NULL);
-	static CBENode* Decode(LPCBYTE pBuffer, DWORD nLength, DWORD *pnReaden = NULL);
+	void		Decode(LPCBYTE& pInput, uint32_t& nInput, uint32_t nSize);
+	static CBENode*	Decode(const CBuffer* pBuffer, uint32_t *pnReaden = NULL);
+	static CBENode* Decode(LPCBYTE pBuffer, uint32_t nLength, uint32_t *pnReaden = NULL);
 
 private:
-	static int32_t	DecodeLen(LPCBYTE& pInput, DWORD& nInput);
+	static int32_t	DecodeLen(LPCBYTE& pInput, uint32_t& nInput);
 
 // Inline
 public:
@@ -78,7 +78,7 @@ public:
 		Clear();
 		m_nType		= beString;
 		m_nValue	= (int64_t)nLength;
-		m_pValue	= new BYTE[ nLength + ( bNull ? 1 : 0 ) ];
+		m_pValue	= new uint8_t[ nLength + ( bNull ? 1 : 0 ) ];
 		CopyMemory( m_pValue, pString, nLength + ( bNull ? 1 : 0 ) );
 	}
 

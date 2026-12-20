@@ -124,7 +124,7 @@ BOOL CG2Neighbour::OnRun()
 	if ( ! CNeighbour::OnRun() )
 		return FALSE;
 
-	DWORD tNow = GetTickCount();
+	uint32_t tNow = GetTickCount();
 
 	// Check incoming LNI traffic
 	if ( m_nCountLNIIn == 0 && tNow - m_tConnected > Settings.Gnutella2.LNIPeriod * 3 )
@@ -301,7 +301,7 @@ BOOL CG2Neighbour::ProcessPackets(CBuffer* pInput)
 	BOOL bSuccess = TRUE;
 	while ( bSuccess && pInput->m_nLength )
 	{
-		BYTE nInput = *(pInput->m_pBuffer);
+		uint8_t nInput = *(pInput->m_pBuffer);
 
 		if ( nInput == 0 )
 		{
@@ -309,20 +309,20 @@ BOOL CG2Neighbour::ProcessPackets(CBuffer* pInput)
 			continue;
 		}
 
-		BYTE nLenLen	= ( nInput & 0xC0 ) >> 6;
-		BYTE nTypeLen	= ( nInput & 0x38 ) >> 3;
-		BYTE nFlags		= ( nInput & 0x07 );
+		uint8_t nLenLen	= ( nInput & 0xC0 ) >> 6;
+		uint8_t nTypeLen	= ( nInput & 0x38 ) >> 3;
+		uint8_t nFlags		= ( nInput & 0x07 );
 
 		if ( pInput->m_nLength < nLenLen + nTypeLen + 2ul )
 			break;
 
-		DWORD nLength = 0;
+		uint32_t nLength = 0;
 
 		if ( nFlags & G2_FLAG_BIG_ENDIAN )
 		{
-			BYTE* pLenIn = pInput->m_pBuffer + 1;
+			uint8_t* pLenIn = pInput->m_pBuffer + 1;
 
-			for ( BYTE nIt = nLenLen ; nIt ; nIt-- )
+			for ( uint8_t nIt = nLenLen ; nIt ; nIt-- )
 			{
 				nLength <<= 8;
 				nLength |= *pLenIn++;
@@ -330,9 +330,9 @@ BOOL CG2Neighbour::ProcessPackets(CBuffer* pInput)
 		}
 		else
 		{
-			BYTE* pLenIn	= pInput->m_pBuffer + 1;
-			BYTE* pLenOut	= (BYTE*)&nLength;
-			for ( BYTE nLenCnt = nLenLen ; nLenCnt-- ; )
+			uint8_t* pLenIn	= pInput->m_pBuffer + 1;
+			uint8_t* pLenOut	= (uint8_t*)&nLength;
+			for ( uint8_t nLenCnt = nLenLen ; nLenCnt-- ; )
 				*pLenOut++ = *pLenIn++;
 		}
 
@@ -436,20 +436,20 @@ BOOL CG2Neighbour::OnPing(CG2Packet* pPacket, BOOL bTCP)
 {
 	Statistics.Current.Gnutella2.PingsReceived++;
 
-	DWORD tNow = GetTickCount();
+	uint32_t tNow = GetTickCount();
 	BOOL bRelay = FALSE;
 	BOOL bUDP = FALSE;
 	IN6_ADDR nAddressIPv6 = IN6ADDR_ANY_INIT;
-	DWORD nAddress = 0;
-	WORD nPort = 0;
+	uint32_t nAddress = 0;
+	uint16_t nPort = 0;
 
 	if ( pPacket->m_bCompound )
 	{
 		G2_PACKET nType;
-		DWORD nLength;
+		uint32_t nLength;
 		while ( pPacket->ReadPacket( nType, nLength ) )
 		{
-			DWORD nNext = pPacket->m_nPosition + nLength;
+			uint32_t nNext = pPacket->m_nPosition + nLength;
 			if ( nType == G2_PACKET_UDP )
 			{
 				if ( nLength == 6 || nLength == 6 + 18 )
@@ -546,7 +546,7 @@ BOOL CG2Neighbour::OnPing(CG2Packet* pPacket, BOOL bTCP)
 		m_tLastRelayPingIn = tNow;
 		m_nCountRelayPingIn++;
 
-		BYTE* pRelay = pPacket->WriteGetPointer( 7, 0 );
+		uint8_t* pRelay = pPacket->WriteGetPointer( 7, 0 );
 		if ( pRelay == NULL )
 		{
 			return TRUE;
@@ -606,10 +606,10 @@ BOOL CG2Neighbour::OnPong(CG2Packet* pPacket, BOOL bTCP)
 	if ( pPacket->m_bCompound )
 	{
 		G2_PACKET nType;
-		DWORD nLength;
+		uint32_t nLength;
 		while ( pPacket->ReadPacket( nType, nLength ) )
 		{
-			DWORD nOffset = pPacket->m_nPosition + nLength;
+			uint32_t nOffset = pPacket->m_nPosition + nLength;
 			if ( nType == G2_PACKET_RELAY )
 				bRelayed = TRUE;
 			pPacket->m_nPosition = nOffset;
@@ -638,10 +638,10 @@ CG2Packet* CG2Neighbour::CreateLNIPacket(CG2Neighbour* pOwner)
 	CG2Packet* pPacket = CG2Packet::New( G2_PACKET_LNI, TRUE );
 
 	QWORD nMyVolume = 0;
-	DWORD nMyFiles = 0;
+	uint32_t nMyFiles = 0;
 	LibraryMaps.GetStatistics( &nMyFiles, &nMyVolume );
 
-	WORD nLeafs = 0;
+	uint16_t nLeafs = 0;
 
 	for ( POSITION pos = Neighbours.GetIterator() ; pos ; )
 	{
@@ -679,8 +679,8 @@ CG2Packet* CG2Neighbour::CreateLNIPacket(CG2Neighbour* pOwner)
 	pPacket->WriteString( VENDOR_CODE, FALSE );
 
 	pPacket->WritePacket( G2_PACKET_LIBRARY_STATUS, 8 );
-	pPacket->WriteLongBE( (DWORD)nMyFiles );
-	pPacket->WriteLongBE( (DWORD)nMyVolume );
+	pPacket->WriteLongBE( (uint32_t)nMyFiles );
+	pPacket->WriteLongBE( (uint32_t)nMyVolume );
 	if ( pOwner->IsIPv6Host() ? Network.IsFirewalled( CHECK_UDP6 ) : Network.IsFirewalled())
 	{
 		theApp.Message( MSG_DEBUG, _T("Sending LNI/FW") );
@@ -691,7 +691,7 @@ CG2Packet* CG2Neighbour::CreateLNIPacket(CG2Neighbour* pOwner)
 	{
 		pPacket->WritePacket( G2_PACKET_HUB_STATUS, 4 );
 		pPacket->WriteShortBE( nLeafs );
-		pPacket->WriteShortBE( WORD( Settings.Gnutella2.NumLeafs ) );
+		pPacket->WriteShortBE( uint16_t( Settings.Gnutella2.NumLeafs ) );
 
 		pPacket->WritePacket( G2_PACKET_QUERY_KEY, 0 );
 	}
@@ -710,21 +710,21 @@ BOOL CG2Neighbour::OnLNI(CG2Packet* pPacket)
 	m_nCountLNIIn ++;
 
 	G2_PACKET nType;
-	DWORD nLength;
+	uint32_t nLength;
 	m_bFirewalled = FALSE; // Node may report /LNI/FW flag initially and later discover firewall status and not send it.
 
 	m_nLeafCount = 0;
 
 	while ( pPacket->ReadPacket( nType, nLength ) )
 	{
-		DWORD nNext = pPacket->m_nPosition + nLength;
+		uint32_t nNext = pPacket->m_nPosition + nLength;
 
 		if ( nType == G2_PACKET_NODE_ADDRESS )
 		{
 			if ( nLength == 6 || nLength == 6 + 18 )
 			{
-				DWORD nAddress = pPacket->ReadLongLE();
-				WORD nPort = pPacket->ReadShortBE();
+				uint32_t nAddress = pPacket->ReadLongLE();
+				uint16_t nPort = pPacket->ReadShortBE();
 				if ( nPort && nAddress ) // skip 0.0.0.0:0
 				{
 					// m_pHost.sin_addr.s_addr = nAddress; // We allready know it
@@ -738,7 +738,7 @@ BOOL CG2Neighbour::OnLNI(CG2Packet* pPacket)
 			{
 				IN6_ADDR nAddress = {};
 				pPacket->Read( &nAddress, sizeof( nAddress ) );
-				WORD nPort = pPacket->ReadShortBE();
+				uint16_t nPort = pPacket->ReadShortBE();
 				if ( nPort && ! IN6_IS_ADDR_UNSPECIFIED( &nAddress ) ) // skip [::]:0
 				{
 					// m_pHostIPv6.sin6_addr = nAddress;  // We allready know it
@@ -830,7 +830,7 @@ CG2Packet* CG2Neighbour::CreateKHLPacket(CG2Neighbour* pOwner)
 {
 	CG2Packet* pPacket = CG2Packet::New( G2_PACKET_KHL, TRUE );
 	int32_t nCount = Settings.Gnutella2.KHLHubCount;
-	DWORD tNow = static_cast< DWORD >( time( NULL ) );
+	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
 	bool bForIPv6Neighbour = pOwner->IsIPv6Host();
 
@@ -851,8 +851,8 @@ CG2Packet* CG2Neighbour::CreateKHLPacket(CG2Neighbour* pOwner)
 			{
 				pPacket->WritePacket( G2_PACKET_NEIGHBOUR_HUB, bIPv6Neighbour ? 16 + 18 : 16 + 6, TRUE );	// 4
 				pPacket->WritePacket( G2_PACKET_HUB_STATUS, 4 );				// 4
-				pPacket->WriteShortBE( (WORD)pNeighbour->m_nLeafCount );		// 2
-				pPacket->WriteShortBE( (WORD)pNeighbour->m_nLeafLimit );		// 2
+				pPacket->WriteShortBE( (uint16_t)pNeighbour->m_nLeafCount );		// 2
+				pPacket->WriteShortBE( (uint16_t)pNeighbour->m_nLeafLimit );		// 2
 				pPacket->WritePacket( G2_PACKET_VENDOR, 4 );					// 3
 				pPacket->WriteString( pNeighbour->m_pVendor->m_sCode );			// 5
 			}
@@ -860,8 +860,8 @@ CG2Packet* CG2Neighbour::CreateKHLPacket(CG2Neighbour* pOwner)
 			{
 				pPacket->WritePacket( G2_PACKET_NEIGHBOUR_HUB, bIPv6Neighbour ? 9 + 18 : 9 + 6, TRUE );	// 4
 				pPacket->WritePacket( G2_PACKET_HUB_STATUS, 4 );				// 4
-				pPacket->WriteShortBE( (WORD)pNeighbour->m_nLeafCount );		// 2
-				pPacket->WriteShortBE( (WORD)pNeighbour->m_nLeafLimit );		// 2
+				pPacket->WriteShortBE( (uint16_t)pNeighbour->m_nLeafCount );		// 2
+				pPacket->WriteShortBE( (uint16_t)pNeighbour->m_nLeafLimit );		// 2
 				pPacket->WriteByte( 0 );										// 1
 			}
 
@@ -985,23 +985,23 @@ BOOL CG2Neighbour::ParseKHLPacket(CG2Packet* pPacket, const SOCKADDR* pHost)
 	if ( pPacket->m_bCompound )
 	{
 		G2_PACKET nType, nInnerType;
-		DWORD nLength, nInner;
+		uint32_t nLength, nInner;
 		BOOL bCompound;
 		LONG tAdjust = ( pOwner ) ? pOwner->m_tAdjust : 0;
-		DWORD tNow = static_cast< DWORD >( time( NULL ) );
+		uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
 		if ( pOwner && pOwner->m_pHubGroup ) pOwner->m_pHubGroup->Clear();
 
 		while ( pPacket->ReadPacket( nType, nLength, &bCompound ) )
 		{
-			DWORD nNext = pPacket->m_nPosition + nLength;
+			uint32_t nNext = pPacket->m_nPosition + nLength;
 
 			if (	nType == G2_PACKET_NEIGHBOUR_HUB ||
 					nType == G2_PACKET_CACHED_HUB )
 			{
 				IN6_ADDR nAddressIPv6 = IN6ADDR_ANY_INIT;
-				DWORD nAddress = 0, nKey = 0, tSeen = tNow;
-				WORD nPort = 0, nLeafs = 0, nLeafLimit = 0;
+				uint32_t nAddress = 0, nKey = 0, tSeen = tNow;
+				uint16_t nPort = 0, nLeafs = 0, nLeafLimit = 0;
 				CString strVendor;
 				//Hashes::Guid oNodeID;
 				//DWORD nFileCount = 0, nFileVolume = 0;
@@ -1010,7 +1010,7 @@ BOOL CG2Neighbour::ParseKHLPacket(CG2Packet* pPacket, const SOCKADDR* pHost)
 				{
 					while ( pPacket->m_nPosition < nNext && pPacket->ReadPacket( nInnerType, nInner ) )
 					{
-						DWORD nNextX = pPacket->m_nPosition + nInner;
+						uint32_t nNextX = pPacket->m_nPosition + nInner;
 
 						if ( nInnerType == G2_PACKET_NODE_ADDRESS && nInner == 6  ) // IPv4
 						{
@@ -1181,7 +1181,7 @@ void CG2Neighbour::SendHAW()
 {
 	CG2Packet* pPacket = CG2Packet::New( G2_PACKET_HAW, TRUE );
 
-	WORD nLeafs = 0;
+	uint16_t nLeafs = 0;
 	Hashes::Guid oGUID;
 
 	Network.CreateID( oGUID );
@@ -1243,16 +1243,16 @@ BOOL CG2Neighbour::OnHAW(CG2Packet* pPacket)
 
 	CString strVendor;
 	G2_PACKET nType;
-	DWORD nLength;
+	uint32_t nLength;
 
 	IN6_ADDR nAddressIPv6 = IN6ADDR_ANY_INIT;
-	WORD nPortIPv6	= 0;
-	DWORD nAddress	= 0;
-	WORD nPort		= 0;
+	uint16_t nPortIPv6	= 0;
+	uint32_t nAddress	= 0;
+	uint16_t nPort		= 0;
 
 	while ( pPacket->ReadPacket( nType, nLength ) )
 	{
-		DWORD nNext = pPacket->m_nPosition + nLength;
+		uint32_t nNext = pPacket->m_nPosition + nLength;
 
 		if ( nType == G2_PACKET_VENDOR && nLength >= 4 )
 		{
@@ -1293,9 +1293,9 @@ BOOL CG2Neighbour::OnHAW(CG2Packet* pPacket)
 	if ( IN6_IS_ADDR_UNSPECIFIED( &nAddressIPv6 ) && ! nAddress )
 		return TRUE;
 
-	BYTE* pPtr	= pPacket->m_pBuffer + pPacket->m_nPosition;
-	BYTE nTTL	= pPacket->ReadByte();
-	BYTE nHops	= pPacket->ReadByte();
+	uint8_t* pPtr	= pPacket->m_pBuffer + pPacket->m_nPosition;
+	uint8_t nTTL	= pPacket->ReadByte();
+	uint8_t nHops	= pPacket->ReadByte();
 
 	Hashes::Guid oGUID;
 	pPacket->Read( oGUID );
@@ -1336,7 +1336,7 @@ BOOL CG2Neighbour::SendQuery(const CQuerySearch* pSearch, CPacket* pPacket, BOOL
 
 BOOL CG2Neighbour::OnQuery(CG2Packet* pPacket)
 {
-	DWORD tPrevQueryIn = m_tLastQueryIn;
+	uint32_t tPrevQueryIn = m_tLastQueryIn;
 	m_tLastQueryIn = GetTickCount();
 	m_nCountQueryIn ++;
 	Statistics.Current.Gnutella2.Queries++;
@@ -1445,16 +1445,16 @@ BOOL CG2Neighbour::OnQueryKeyReq(CG2Packet* pPacket)
 	if ( ! pPacket->m_bCompound ) return TRUE;
 	if ( m_nNodeType != ntLeaf ) return TRUE;
 
-	DWORD nLength, nAddress = 0;
+	uint32_t nLength, nAddress = 0;
 	IN6_ADDR nAddressIPv6 = {};
 	BOOL bCacheOkay = TRUE;
 	G2_PACKET nType;
-	WORD nPort = 0;
-	WORD nPortIPv6 = 0;
+	uint16_t nPort = 0;
+	uint16_t nPortIPv6 = 0;
 
 	while ( pPacket->ReadPacket( nType, nLength ) )
 	{
-		DWORD nOffset = pPacket->m_nPosition + nLength;
+		uint32_t nOffset = pPacket->m_nPosition + nLength;
 
 		if ( nType == G2_PACKET_QUERY_ADDRESS )
 		{
@@ -1564,15 +1564,15 @@ BOOL CG2Neighbour::OnQueryKeyAns(CG2Packet* pPacket)
 	if ( m_nNodeType != ntHub ) return TRUE;
 
 	IN6_ADDR nAddressIPv6 = IN6ADDR_ANY_INIT;
-	DWORD nKey = 0, nAddress = 0;
-	WORD nPort = 0;
+	uint32_t nKey = 0, nAddress = 0;
+	uint16_t nPort = 0;
 
 	G2_PACKET nType;
-	DWORD nLength;
+	uint32_t nLength;
 
 	while ( pPacket->ReadPacket( nType, nLength ) )
 	{
-		DWORD nOffset = pPacket->m_nPosition + nLength;
+		uint32_t nOffset = pPacket->m_nPosition + nLength;
 
 		if ( nType == G2_PACKET_QUERY_KEY && nLength >= 4 )
 		{
@@ -1631,7 +1631,7 @@ bool CG2Neighbour::OnPush(CG2Packet* pPacket)
 	if ( !pPacket->m_bCompound )
 		return true;
 
-	DWORD nLength = pPacket->GetRemaining(); 
+	uint32_t nLength = pPacket->GetRemaining(); 
 
 	// Check if packet is too small
 	if ( !pPacket->SkipCompound( nLength, 6 ) )
@@ -1651,8 +1651,8 @@ bool CG2Neighbour::OnPush(CG2Packet* pPacket)
 	if ( nLength == 6 || nLength == 6 + 18 )
 	{
 		// Get IP address and port
-		DWORD nAddress	= pPacket->ReadLongLE();
-		WORD nPort		= pPacket->ReadShortBE();
+		uint32_t nAddress	= pPacket->ReadLongLE();
+		uint16_t nPort		= pPacket->ReadShortBE();
 
 		// Check the security list to make sure the IP address isn't on it
 		if ( Security.IsDenied( (IN_ADDR*)&nAddress ) )
@@ -1686,7 +1686,7 @@ bool CG2Neighbour::OnPush(CG2Packet* pPacket)
 		// Get IPv6 address and port
 		IN6_ADDR nAddress	= IN6ADDR_ANY_INIT;
 		pPacket->Read( &nAddress, sizeof( IN6_ADDR ) );
-		WORD nPort		= pPacket->ReadShortBE();
+		uint16_t nPort		= pPacket->ReadShortBE();
 
 
 		// Check the security list to make sure the IP address isn't on it
@@ -1748,11 +1748,11 @@ BOOL CG2Neighbour::OnProfileDelivery(CG2Packet* pPacket)
 	if ( ! pPacket->m_bCompound ) return TRUE;
 
 	G2_PACKET nType;
-	DWORD nLength;
+	uint32_t nLength;
 
 	while ( pPacket->ReadPacket( nType, nLength ) )
 	{
-		DWORD nOffset = pPacket->m_nPosition + nLength;
+		uint32_t nOffset = pPacket->m_nPosition + nLength;
 
 		if ( nType == G2_PACKET_XML )
 		{

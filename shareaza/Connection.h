@@ -32,7 +32,7 @@ public:
 	CString		m_sCountryName;	// The full name of the country
 	BOOL		m_bInitiated;	// True if we initiated the connection, false if the remote computer connected to us
 	BOOL		m_bConnected;	// True when the socket is connected
-	DWORD		m_tConnected;	// The tick count when the socket connection was made
+	uint32_t		m_tConnected;	// The tick count when the socket connection was made
 	SOCKET		m_hSocket;		// The actual Windows socket for the Internet connection to the remote computer
 	CString		m_sUserAgent;	// The name of the program the remote computer is running
 	BOOL		m_bClientExtended;// Does the remote computer support extended functions i.e. running under Shareaza or compatible mod? In practice, this means can we use chat, browse, etc...
@@ -117,14 +117,14 @@ public:
 		return ( m_pInput != NULL );
 	}
 
-	inline DWORD GetOutputLength() const throw()
+	inline uint32_t GetOutputLength() const throw()
 	{
 		CQuickLock oOutputLock( *m_pOutputSection );
 
 		return m_pOutput->m_nLength;
 	}
 
-	inline DWORD GetInputLength() const throw()
+	inline uint32_t GetInputLength() const throw()
 	{
 		CQuickLock oOutputLock( *m_pInputSection );
 
@@ -224,7 +224,7 @@ public:
 		m_pInput->Prefix( pszText, nLength );
 	}
 
-	inline BYTE PeekAt(const size_t nPos) const throw()
+	inline uint8_t PeekAt(const size_t nPos) const throw()
 	{
 		CQuickLock oInputLock( *m_pInputSection );
 
@@ -271,10 +271,10 @@ public:
 	// Make a connection, accept a connection, copy a connection, and close a connection
 	virtual BOOL ConnectTo(const SOCKADDR_IN* pHost);                  // Connect to an IP address and port number
 	virtual BOOL ConnectTo(const SOCKADDR_IN6* pHost);
-	virtual BOOL ConnectTo(const IN_ADDR* pAddress, WORD nPort);
-	virtual BOOL ConnectTo(const IN6_ADDR* pAddress, WORD nPort);
-	virtual BOOL SSLConnectTo(const IN_ADDR* pAddress, WORD nPort);
-	virtual BOOL SSLConnectTo(const IN6_ADDR* pAddress, WORD nPort);
+	virtual BOOL ConnectTo(const IN_ADDR* pAddress, uint16_t nPort);
+	virtual BOOL ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort);
+	virtual BOOL SSLConnectTo(const IN_ADDR* pAddress, uint16_t nPort);
+	virtual BOOL SSLConnectTo(const IN6_ADDR* pAddress, uint16_t nPort);
 	virtual void AcceptFrom(SOCKET hSocket, SOCKADDR_IN* pHost); // Accept a connection from a remote computer
 	virtual void AcceptFrom(SOCKET hSocket, SOCKADDR_IN6* pHost); // Accept a connection from a remote computer
 	virtual void AttachTo(CConnection* pConnection);             // Copy a connection (do)
@@ -295,34 +295,34 @@ public:
 // Statics
 public:
 	// Hard-coded settings for the bandwidth transfer meter
-	static const DWORD	METER_SECOND	= 1000ul;						// 1000 milliseconds is 1 second
-	static const DWORD	METER_MINIMUM	= METER_SECOND / 10ul;			// Granuality of bandwidth meter, 1/10th of a second
-	static const DWORD	METER_LENGTH	= 60ul;							// Number of slots in the bandwidth meter
-	static const DWORD	METER_PERIOD	= METER_MINIMUM * METER_LENGTH;	// The time that the bandwidth meter keeps information for
+	static const uint32_t	METER_SECOND	= 1000ul;						// 1000 milliseconds is 1 second
+	static const uint32_t	METER_MINIMUM	= METER_SECOND / 10ul;			// Granuality of bandwidth meter, 1/10th of a second
+	static const uint32_t	METER_LENGTH	= 60ul;							// Number of slots in the bandwidth meter
+	static const uint32_t	METER_PERIOD	= METER_MINIMUM * METER_LENGTH;	// The time that the bandwidth meter keeps information for
 
 	// Keep track of how fast we are reading or writing bytes to a socket
 	typedef struct
 	{
 		// Options to limit bandwidth
-		DWORD*	pLimit;		// Points to a DWORD that holds the limit for this bandwidth meter
+		uint32_t*	pLimit;		// Points to a DWORD that holds the limit for this bandwidth meter
 
 		// Transfer statistics
-		DWORD	nTotal;		// The total number of bytes read or written
-		DWORD	tLast;		// The time the last read or write happened
-		DWORD	nMeasure;	// The average speed in bytes per second over the last METER_PERIOD
+		uint32_t	nTotal;		// The total number of bytes read or written
+		uint32_t	tLast;		// The time the last read or write happened
+		uint32_t	nMeasure;	// The average speed in bytes per second over the last METER_PERIOD
 
 		// The arrays of byte counts and times
-		DWORD			pHistory[METER_LENGTH];	// Records of a number of bytes transferred
-		DWORD			pTimes[METER_LENGTH];	// The times each of these transfers happened
-		DWORD			nPosition;				// The next spot in the array to use
-		mutable DWORD	tLastLimit;				// When we last calculated the limit
-		DWORD			tLastSlot;				// When we started using this time slot
+		uint32_t			pHistory[METER_LENGTH];	// Records of a number of bytes transferred
+		uint32_t			pTimes[METER_LENGTH];	// The times each of these transfers happened
+		uint32_t			nPosition;				// The next spot in the array to use
+		mutable uint32_t	tLastLimit;				// When we last calculated the limit
+		uint32_t			tLastSlot;				// When we started using this time slot
 
-		void	Add(const DWORD nBytes, const DWORD tNow);					// Add to History and Time arrays
-		DWORD	CalculateLimit (DWORD tNow, bool bMaxMode = true) const;	// Work out the limit
-		DWORD	CalculateUsage (DWORD tTime ) const;						// Work out the meter usage from a given time
+		void	Add(const uint32_t nBytes, const uint32_t tNow);					// Add to History and Time arrays
+		uint32_t	CalculateLimit (uint32_t tNow, bool bMaxMode = true) const;	// Work out the limit
+		uint32_t	CalculateUsage (uint32_t tTime ) const;						// Work out the meter usage from a given time
 																			// ( optimal for time periods more than METER_LENGTH / 2 )
-		DWORD	CalculateUsage (DWORD tTime, bool bShortPeriod ) const;		// Work out the meter usage from a given time
+		uint32_t	CalculateUsage (uint32_t tTime, bool bShortPeriod ) const;		// Work out the meter usage from a given time
 																			// ( optimal for time periods less than METER_LENGTH / 2 )
 	} TCPBandwidthMeter;
 

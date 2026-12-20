@@ -17,6 +17,8 @@
 #include "Buffer.h"
 
 #include "XML.h"
+#include <tinyxml2.h>
+#include "ValueConv.h"
 #include "Schema.h"
 #include "SchemaCache.h"
 
@@ -278,7 +280,7 @@ bool CLibraryFile::IsPrivateTorrent() const
 		m_pMetadata->GetAttributeValue( _T("privateflag"), _T("true") ).CompareNoCase( _T("true") ) == 0 );
 }
 
-DWORD CLibraryFile::GetCreationTime()
+uint32_t CLibraryFile::GetCreationTime()
 {
 	if ( m_tCreateTime )
 		return m_tCreateTime;
@@ -300,13 +302,13 @@ DWORD CLibraryFile::GetCreationTime()
 	if ( ! bResult )
 		return 0;
 
-	return m_tCreateTime = (DWORD)( ( MAKEQWORD( ftLastWriteTime.dwLowDateTime,
+	return m_tCreateTime = (uint32_t)( ( MAKEQWORD( ftLastWriteTime.dwLowDateTime,
 		ftLastWriteTime.dwHighDateTime ) ) / 10000000ui64 - 11644473600ui64 );
 }
 
-BOOL CLibraryFile::SetCreationTime(DWORD tTime)
+BOOL CLibraryFile::SetCreationTime(uint32_t tTime)
 {
-	if ( tTime > static_cast< DWORD >( time( NULL ) ) )
+	if ( tTime > static_cast< uint32_t >( time( NULL ) ) )
 		return FALSE;
 
 	m_tCreateTime = tTime;
@@ -321,7 +323,7 @@ BOOL CLibraryFile::SetCreationTime(DWORD tTime)
 		return FALSE;
 
 	QWORD t = ( (QWORD)m_tCreateTime + 11644473600ui64 ) * 10000000ui64;
-	FILETIME ftLastWriteTime = { (DWORD)t, (DWORD)( t >> 32 ) };
+	FILETIME ftLastWriteTime = { (uint32_t)t, (uint32_t)( t >> 32 ) };
 	BOOL bResult = SetFileTime( hFile, NULL, NULL, &ftLastWriteTime );
 
 	CloseHandle( hFile );
@@ -919,252 +921,228 @@ CString CLibraryFile::GetAlternateSources(CListCompat< CString >* pState, int32_
 }
 
 //////////////////////////////////////////////////////////////////////
-// CLibraryFile serialize
+// CLibraryFile XML serialization
 
-void CLibraryFile::Serialize(CArchive& ar, int32_t nVersion)
+//////////////////////////////////////////////////////////////////////
+// CXMLElement <-> tinyxml2 conversion for metadata trees
+
+static CXMLElement* ImportXmlElement(const tinyxml2::XMLElement* pSrc)
 {
-	if ( ar.IsStoring() )
+	if ( pSrc == NULL )
+		return NULL;
+
+	CXMLElement* pElem = new CXMLElement( NULL, Conv::Wide( pSrc->Name() ) );
+
+	for ( const tinyxml2::XMLAttribute* pAttr = pSrc->FirstAttribute() ; pAttr ; pAttr = pAttr->Next() )
+		pElem->AddAttribute( Conv::Wide( pAttr->Name() ), Conv::Wide( pAttr->Value() ) );
+
+	for ( const tinyxml2::XMLNode* pChild = pSrc->FirstChild() ; pChild ; pChild = pChild->NextSibling() )
 	{
-		assert( m_sName.GetLength() );
-		ar << m_sName;
-		ar << m_nIndex;
-		ar << m_nSize;
-		ar.Write( &m_pTime, sizeof(m_pTime) );
-		ar << m_bShared;
-
-		ar << m_nVirtualSize;
-		if ( m_nVirtualSize > 0 ) ar << m_nVirtualBase;
-
-		SerializeOut( ar, m_oSHA1 );
-		SerializeOut( ar, m_oTiger );
-		SerializeOut( ar, m_oMD5 );
-		SerializeOut( ar, m_oED2K );
-		SerializeOut( ar, m_oBTH );
-		ar << m_bVerify;
-
-		if ( m_pSchema != NULL && m_pMetadata != NULL )
+		if ( const tinyxml2::XMLText* pText = pChild->ToText() )
 		{
-			ar << m_pSchema->GetURI();
-			m_pMetadata->Serialize( ar );
+			CString strValue = pElem->GetValue();
+			strValue += Conv::Wide( pText->Value() );
+			pElem->SetValue( strValue );
 		}
-		else
+		else if ( const tinyxml2::XMLElement* pSub = pChild->ToElement() )
 		{
-			CString strURI;
-			ar << strURI;
-		}
-
-		ar << m_nRating;
-		ar << m_sComments;
-		ar << m_sShareTags;
-
-		ar << m_bMetadataAuto;
-		ar.Write( &m_pMetadataTime, sizeof( m_pMetadataTime ) );
-		m_bMetadataModified = FALSE;
-
-		ar << m_nHitsTotal;
-		ar << m_nUploadsTotal;
-		ar << m_bBogus;
-
-		ar.WriteCount( m_pSources.size() );
-
-		for ( POSITION pos = m_pSources.GetHeadPosition() ; pos ; )
-		{
-			CSharedSource* pSource = m_pSources.GetNext( pos );
-			pSource->Serialize( ar, nVersion );
+			CXMLElement* pChildElem = ImportXmlElement( pSub );
+			if ( pChildElem )
+				pElem->AddElement( pChildElem );
 		}
 	}
-	else
+
+	return pElem;
+}
+
+static void ExportXmlElement(const CXMLElement* pSrc, tinyxml2::XMLDocument& oDoc, tinyxml2::XMLElement* pParent)
+{
+	if ( pSrc == NULL || pParent == NULL )
+		return;
+
+	tinyxml2::XMLElement* pElem = oDoc.NewElement( Conv::Utf8( pSrc->GetName() ).c_str() );
+	if ( pElem == NULL )
+		return;
+	pParent->InsertEndChild( pElem );
+
+	for ( POSITION pos = pSrc->GetAttributeIterator() ; pos ; )
 	{
-		ar >> m_sName;
-		assert( m_sName.GetLength() );
+		const CXMLAttribute* pAttr = pSrc->GetNextAttribute( pos );
+		pElem->SetAttribute( Conv::Utf8( pAttr->GetName() ).c_str(), Conv::Utf8( pAttr->GetValue() ).c_str() );
+	}
 
-		ar >> m_nIndex;
+	CString strValue = pSrc->GetValue();
+	if ( ! strValue.IsEmpty() )
+		pElem->SetText( Conv::Utf8( strValue ).c_str() );
 
-		if ( nVersion >= 17 )
-		{
-			ar >> m_nSize;
-		}
-		else
-		{
-			DWORD nSize;
-			ar >> nSize;
-			m_nSize = nSize;
-		}
+	for ( POSITION pos = pSrc->GetElementIterator() ; pos ; )
+		ExportXmlElement( pSrc->GetNextElement( pos ), oDoc, pElem );
+}
 
-		ReadArchive( ar, &m_pTime, sizeof(m_pTime) );
+//////////////////////////////////////////////////////////////////////
 
-		if ( nVersion >= 5 )
-		{
-			ar >> m_bShared;
-		}
-		else
-		{
-			BYTE bShared;
-			ar >> bShared;
-			m_bShared = bShared ? TRI_UNKNOWN : TRI_FALSE;
-		}
+void CLibraryFile::ToXML(tinyxml2::XMLElement* pNode)
+{
+	{ std::string strVal = Conv::Utf8( m_sName ); if ( !strVal.empty() ) (pNode)->SetAttribute( "name", strVal.c_str() ); };
+	(pNode)->SetAttribute( "index", (uint32_t)m_nIndex );
+	(pNode)->SetAttribute( "size", (uint64_t)m_nSize );
+	{ std::string strTime = Conv::FileTimeToIso( m_pTime ); if ( !strTime.empty() ) (pNode)->SetAttribute( "modified", strTime.c_str() ); };
+	(pNode)->SetAttribute( "shared", Conv::TriToStr( m_bShared ) );
 
-		if ( nVersion >= 21 )
-		{
-			ar >> m_nVirtualSize;
-			if ( m_nVirtualSize > 0 ) ar >> m_nVirtualBase;
-		}
+	(pNode)->SetAttribute( "virtualSize", (uint64_t)m_nVirtualSize );
+	if ( m_nVirtualSize > 0 )
+		(pNode)->SetAttribute( "virtualBase", (uint64_t)m_nVirtualBase );
 
-		SerializeIn( ar, m_oSHA1, nVersion );
-		if ( nVersion >= 8 )
-		{
-			SerializeIn( ar, m_oTiger, nVersion );
-		}
-		else
-		{
-			m_oTiger.clear();
-		}
-		if ( nVersion >= 11 )
-		{
-			SerializeIn( ar, m_oMD5, nVersion );
-		}
-		else
-		{
-			m_oMD5.clear();
-		}
-		if ( nVersion >= 11 )
-		{
-			SerializeIn( ar, m_oED2K, nVersion );
-		}
-		else
-		{
-			m_oED2K.clear();
-		}
-		if ( nVersion >= 26 )
-		{
-			SerializeIn( ar, m_oBTH, nVersion );
-		}
-		else
-		{
-			m_oBTH.clear();
-		}
+	if ( m_oSHA1 ) (pNode)->SetAttribute( "sha1", Conv::Utf8( (m_oSHA1).toString< Hashes::base16Encoding >() ).c_str() );
+	if ( m_oTiger ) (pNode)->SetAttribute( "tiger", Conv::Utf8( (m_oTiger).toString< Hashes::base16Encoding >() ).c_str() );
+	if ( m_oMD5 ) (pNode)->SetAttribute( "md5", Conv::Utf8( (m_oMD5).toString< Hashes::base16Encoding >() ).c_str() );
+	if ( m_oED2K ) (pNode)->SetAttribute( "ed2k", Conv::Utf8( (m_oED2K).toString< Hashes::base16Encoding >() ).c_str() );
+	if ( m_oBTH ) (pNode)->SetAttribute( "bth", Conv::Utf8( (m_oBTH).toString< Hashes::base16Encoding >() ).c_str() );
+	(pNode)->SetAttribute( "verify", Conv::TriToStr( m_bVerify ) );
 
-		if ( nVersion >= 4 ) ar >> m_bVerify;
+	if ( m_pSchema != NULL && m_pMetadata != NULL )
+	{
+		{ std::string strVal = Conv::Utf8( m_pSchema->GetURI() ); if ( !strVal.empty() ) (pNode)->SetAttribute( "schema", strVal.c_str() ); };
+		tinyxml2::XMLElement* pMetadata = (pNode)->InsertNewChildElement( "metadata" );
+		ExportXmlElement( m_pMetadata, *pNode->GetDocument(), pMetadata );
+	}
 
-		CString strURI;
-		ar >> strURI;
+	(pNode)->SetAttribute( "rating", m_nRating );
+	{ std::string strVal = Conv::Utf8( m_sComments ); if ( !strVal.empty() ) (pNode)->SetAttribute( "comments", strVal.c_str() ); };
+	{ std::string strVal = Conv::Utf8( m_sShareTags ); if ( !strVal.empty() ) (pNode)->SetAttribute( "shareTags", strVal.c_str() ); };
+	(pNode)->SetAttribute( "metadataAuto", m_bMetadataAuto != FALSE );
+	{ std::string strTime = Conv::FileTimeToIso( m_pMetadataTime ); if ( !strTime.empty() ) (pNode)->SetAttribute( "metadataTime", strTime.c_str() ); };
+	m_bMetadataModified = FALSE;
 
-		if ( strURI.GetLength() )
+	(pNode)->SetAttribute( "hitsTotal", (uint32_t)m_nHitsTotal );
+	(pNode)->SetAttribute( "uploadsTotal", (uint32_t)m_nUploadsTotal );
+	(pNode)->SetAttribute( "bogus", m_bBogus != FALSE );
+
+	if ( ! m_pSources.empty() )
+	{
+		tinyxml2::XMLElement* pSources = (pNode)->InsertNewChildElement( "sources" );
+		for ( POSITION pos = m_pSources.GetHeadPosition() ; pos ; )
 		{
-			if ( nVersion < 27 )
-			{
-				ar >> m_bMetadataAuto;
-				if ( ! m_bMetadataAuto )
-				{
-					ReadArchive( ar, &m_pMetadataTime, sizeof(m_pMetadataTime) );
-				}
-			}
-			m_pMetadata = new CXMLElement();
-			if ( ! m_pMetadata )
+			m_pSources.GetNext( pos )->ToXML( (pSources)->InsertNewChildElement( "source" ) );
+		}
+	}
+}
+
+bool CLibraryFile::FromXML(const tinyxml2::XMLElement* pNode)
+{
+	if ( pNode == NULL )
+		return false;
+
+	m_sName = Conv::Wide( (pNode)->Attribute( "name" ) );
+	if ( m_sName.IsEmpty() )
+		return false;
+
+	m_nIndex = (uint32_t)(pNode)->UnsignedAttribute( "index" );
+	m_nSize = (pNode)->Unsigned64Attribute( "size" );
+	Conv::IsoToFileTime( (pNode)->Attribute( "modified" ), m_pTime );
+	m_bShared = Conv::StrToTri( (pNode)->Attribute( "shared" ), TRI_UNKNOWN );
+
+	m_nVirtualSize = (pNode)->Unsigned64Attribute( "virtualSize" );
+	m_nVirtualBase = ( m_nVirtualSize > 0 ) ? (pNode)->Unsigned64Attribute( "virtualBase" ) : 0;
+
+	m_oSHA1.clear();
+	{ const char* pszHash = (pNode)->Attribute( "sha1" ); if ( pszHash && *pszHash ) (m_oSHA1).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ) ); };
+	m_oTiger.clear();
+	{ const char* pszHash = (pNode)->Attribute( "tiger" ); if ( pszHash && *pszHash ) (m_oTiger).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ) ); };
+	m_oMD5.clear();
+	{ const char* pszHash = (pNode)->Attribute( "md5" ); if ( pszHash && *pszHash ) (m_oMD5).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ) ); };
+	m_oED2K.clear();
+	{ const char* pszHash = (pNode)->Attribute( "ed2k" ); if ( pszHash && *pszHash ) (m_oED2K).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ) ); };
+	m_oBTH.clear();
+	{ const char* pszHash = (pNode)->Attribute( "bth" ); if ( pszHash && *pszHash ) (m_oBTH).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ) ); };
+	m_bVerify = Conv::StrToTri( (pNode)->Attribute( "verify" ), TRI_UNKNOWN );
+
+	const CString strURI = Conv::Wide( (pNode)->Attribute( "schema" ) );
+	const tinyxml2::XMLElement* pMetadata = pNode->FirstChildElement( "metadata" );
+	if ( ! strURI.IsEmpty() && pMetadata != NULL )
+	{
+		const tinyxml2::XMLElement* pMetaRoot = pMetadata->FirstChildElement();
+		if ( pMetaRoot != NULL )
+		{
+			m_pMetadata = ImportXmlElement( pMetaRoot );
+			if ( m_pMetadata == NULL )
 				RazaThrowMemoryException();
-			m_pMetadata->Serialize( ar );
 			m_pSchema = SchemaCache.Get( strURI );
 			if ( m_pSchema == NULL )
 			{
 				delete m_pMetadata;
 				m_pMetadata = NULL;
 			}
-			else
+			else if ( m_nBitrate == 0 )
 			{
-					if ( m_nBitrate == 0 && m_pMetadata ){
-						QWORD nLength = 0;
-						CString sMinutes = m_pMetadata->GetAttributeValue(L"minutes");
-						CString sSeconds = m_pMetadata->GetAttributeValue(L"seconds");
-						if (!sMinutes.IsEmpty())
-						{
-							double nMins = 0.0;
-							_stscanf( sMinutes, _T("%lf"), &nMins );
-							nLength = (QWORD)( nMins * (double)60 );	// Convert to seconds
-						}
-						if (!sSeconds.IsEmpty())
-							_stscanf( sSeconds, _T("%I64i"), &nLength );
-						
-						if (m_nSize > 0 && nLength > 0)
-							m_nBitrate = (m_nSize / nLength) * 8;
-					}
-			}
-			// else schema URI changed
-		}
-		if ( m_pSchema == NULL )
-		{
-			m_pSchema = SchemaCache.GuessByFilename( m_sName );
-		}
-
-		if ( nVersion >= 13 )
-		{
-			ar >> m_nRating;
-			ar >> m_sComments;
-			if ( nVersion >= 16 ) ar >> m_sShareTags;
-			if ( nVersion >= 27 )
-			{
-				ar >> m_bMetadataAuto;
-				ReadArchive( ar, &m_pMetadataTime, sizeof(m_pMetadataTime) );
-			}
-			else
-			{
-				if ( m_bMetadataAuto && IsRated() )
+				QWORD nLength = 0;
+				CString sMinutes = m_pMetadata->GetAttributeValue( L"minutes" );
+				CString sSeconds = m_pMetadata->GetAttributeValue( L"seconds" );
+				if ( ! sMinutes.IsEmpty() )
 				{
-					ReadArchive( ar, &m_pMetadataTime, sizeof(m_pMetadataTime) );
+					double nMins = 0.0;
+					_stscanf( sMinutes, _T("%lf"), &nMins );
+					nLength = (QWORD)( nMins * (double)60 );	// Convert to seconds
 				}
+				if ( ! sSeconds.IsEmpty() )
+					_stscanf( sSeconds, _T("%I64i"), &nLength );
+
+				if ( m_nSize > 0 && nLength > 0 )
+					m_nBitrate = ( m_nSize / nLength ) * 8;
 			}
-		}
-		m_bMetadataModified = FALSE;
-
-		ar >> m_nHitsTotal;
-		ar >> m_nUploadsTotal;
-		if ( nVersion >= 14 && nVersion < 30 )
-		{
-			// 版本 30 移除了 m_bCachedPreview；旧归档仍带有该字段，读取并丢弃以保持流对齐
-			BOOL bCachedPreview = FALSE;
-			ar >> bCachedPreview;
-		}
-		if ( nVersion >= 20 ) ar >> m_bBogus;
-
-		if ( nVersion >= 2 )
-		{
-			SYSTEMTIME stNow;
-			FILETIME ftNow;
-
-			GetSystemTime( &stNow );
-			SystemTimeToFileTime( &stNow, &ftNow );
-
-			for ( DWORD_PTR nSources = ar.ReadCount() ; nSources > 0 ; nSources-- )
-			{
-				CSharedSource* pSource = new CSharedSource();
-				if ( pSource == NULL )
-				{
-					break;
-				}
-				pSource->Serialize( ar, nVersion );
-
-				if ( pSource->IsExpired( ftNow ) )
-					delete pSource;
-				else
-					m_pSources.push_back( pSource );
-			}
-		}
-
-		// Rehash pre-version-22 audio files
-
-		if ( nVersion < 22 && m_pSchema != NULL && m_pSchema->CheckURI( CSchema::uriAudio ) )
-		{
-			m_oSHA1.clear();
-			m_oTiger.clear();
-			m_oMD5.clear();
-			m_oED2K.clear();
 		}
 	}
+	if ( m_pSchema == NULL )
+	{
+		m_pSchema = SchemaCache.GuessByFilename( m_sName );
+	}
+
+	m_nRating = (int32_t)(pNode)->IntAttribute( "rating" );
+	m_sComments = Conv::Wide( (pNode)->Attribute( "comments" ) );
+	m_sShareTags = Conv::Wide( (pNode)->Attribute( "shareTags" ) );
+	m_bMetadataAuto = (pNode)->BoolAttribute( "metadataAuto", false ) ? TRUE : FALSE;
+	Conv::IsoToFileTime( (pNode)->Attribute( "metadataTime" ), m_pMetadataTime );
+	m_bMetadataModified = FALSE;
+
+	m_nHitsTotal = (uint32_t)(pNode)->UnsignedAttribute( "hitsTotal" );
+	m_nUploadsTotal = (uint32_t)(pNode)->UnsignedAttribute( "uploadsTotal" );
+	m_bBogus = (pNode)->BoolAttribute( "bogus", false ) ? TRUE : FALSE;
+
+	SYSTEMTIME stNow;
+	FILETIME ftNow;
+	GetSystemTime( &stNow );
+	SystemTimeToFileTime( &stNow, &ftNow );
+
+	for ( const tinyxml2::XMLElement* pSources = pNode->FirstChildElement( "sources" ) ; pSources ; pSources = pSources->NextSiblingElement( "sources" ) )
+	{
+		for ( const tinyxml2::XMLElement* pSourceElem = pSources->FirstChildElement( "source" ) ; pSourceElem ; pSourceElem = pSourceElem->NextSiblingElement( "source" ) )
+		{
+			CSharedSource* pSource = new CSharedSource();
+			if ( pSource == NULL )
+				break;
+			if ( ! pSource->FromXML( pSourceElem ) )
+			{
+				delete pSource;
+				continue;
+			}
+			if ( pSource->IsExpired( ftNow ) )
+				delete pSource;
+			else
+				m_pSources.push_back( pSource );
+		}
+	}
+
+	return true;
 }
+
+//////////////////////////////////////////////////////////////////////
+// CLibraryFile serialize
+
 
 //////////////////////////////////////////////////////////////////////
 // CLibraryFile threaded scan
 
-BOOL CLibraryFile::ThreadScan(DWORD nScanCookie, QWORD nSize, FILETIME* pTime/*, LPCTSTR pszMetaData*/)
+BOOL CLibraryFile::ThreadScan(uint32_t nScanCookie, QWORD nSize, FILETIME* pTime/*, LPCTSTR pszMetaData*/)
 {
 	ASSUME_LOCK( Library.m_pSection );
 	assert( m_pFolder );
@@ -1503,29 +1481,27 @@ CSharedSource::CSharedSource(LPCTSTR pszURL, const FILETIME* pTime)
 	}
 }
 
-void CSharedSource::Serialize(CArchive& ar, int32_t nVersion)
+void CSharedSource::ToXML(tinyxml2::XMLElement* pNode) const
 {
-	if ( ar.IsStoring() )
-	{
-		ar << m_sURL;
-		ar.Write( &m_pTime, sizeof(FILETIME) );
-	}
-	else
-	{
-		ar >> m_sURL;
-
-		if ( nVersion >= 10 )
-		{
-			ReadArchive( ar, &m_pTime, sizeof(FILETIME) );
-		}
-		else
-		{
-			DWORD nTemp;
-			ar >> nTemp;
-			Freshen();
-		}
-	}
+	{ std::string strVal = Conv::Utf8( m_sURL ); if ( !strVal.empty() ) (pNode)->SetAttribute( "url", strVal.c_str() ); };
+	{ std::string strTime = Conv::FileTimeToIso( m_pTime ); if ( !strTime.empty() ) (pNode)->SetAttribute( "seen", strTime.c_str() ); };
 }
+
+bool CSharedSource::FromXML(const tinyxml2::XMLElement* pNode)
+{
+	if ( pNode == NULL )
+		return false;
+
+	m_sURL = Conv::Wide( (pNode)->Attribute( "url" ) );
+	if ( m_sURL.IsEmpty() )
+		return false;
+
+	if ( ! Conv::IsoToFileTime( (pNode)->Attribute( "seen" ), m_pTime ) )
+		Freshen();
+
+	return true;
+}
+
 
 void CSharedSource::Freshen(const FILETIME* pTime)
 {

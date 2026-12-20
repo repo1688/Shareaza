@@ -85,7 +85,7 @@ CHandshake::~CHandshake()
 // Open a connection to a new remote computer
 // Takes the IP address and port number of the remote computer, as well as the index (do)
 // Connects this socket to the new computer, but does not make any communications yet
-BOOL CHandshake::Push(IN_ADDR* pAddress, WORD nPort, DWORD nIndex)
+BOOL CHandshake::Push(IN_ADDR* pAddress, uint16_t nPort, uint32_t nIndex)
 {
 	// Report we are about to push open a connection to the given IP address and port number now
 	theApp.Message( MSG_INFO, IDS_UPLOAD_CONNECT, (LPCTSTR)CString( inet_ntoa( *pAddress ) ), _T("") );
@@ -111,7 +111,7 @@ BOOL CHandshake::Push(IN_ADDR* pAddress, WORD nPort, DWORD nIndex)
 	return TRUE;
 }
 
-BOOL CHandshake::Push(IN6_ADDR* pAddress, WORD nPort, DWORD nIndex)
+BOOL CHandshake::Push(IN6_ADDR* pAddress, uint16_t nPort, uint32_t nIndex)
 {
 	// Report we are about to push open a connection to the given IP address and port number now
 	theApp.Message( MSG_INFO, IDS_UPLOAD_CONNECT, (LPCTSTR)IPv6ToString( pAddress ), _T("") );
@@ -209,7 +209,7 @@ BOOL CHandshake::OnRead()
 	if ( ! CConnection::OnRead() )
 		return FALSE;
 
-	DWORD nLength = GetInputLength();
+	uint32_t nLength = GetInputLength();
 
 	if ( nLength < 3 )
 		// Not enough information yet, leave now returning true
@@ -326,7 +326,7 @@ BOOL CHandshake::OnAcceptPush()
 			DelayClose( IDS_DOWNLOAD_BAD_PUSH );
 			return TRUE;
 		}
-		oGUID[ nByte ] = (BYTE)nValue;
+		oGUID[ nByte ] = (uint8_t)nValue;
 	}
 	oGUID.validate();
 
@@ -364,7 +364,7 @@ BOOL CHandshake::OnAcceptGive()
 	}
 
 	// If there is a colon in the line more than 4 character widths in, like "GIV 123:client32characterslong----------"
-	DWORD nFileIndex = 0xFFFFFFFF;
+	uint32_t nFileIndex = 0xFFFFFFFF;
 	nPos = strLine.Find( _T(':') );
 	if ( nPos > 4 )
 	{
@@ -395,7 +395,7 @@ BOOL CHandshake::OnAcceptGive()
 			DelayClose( IDS_DOWNLOAD_BAD_PUSH );
 			return TRUE;
 		}
-		oGUID[ nByte ] = (BYTE)nPos;
+		oGUID[ nByte ] = (uint8_t)nPos;
 	}
 	oGUID.validate();
 

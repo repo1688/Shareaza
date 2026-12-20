@@ -21,7 +21,7 @@ public:
 	{
 	}
 
-	DWORD	m_nTimeAdded;
+	uint32_t	m_nTimeAdded;
 	int32_t		m_nPositiveVotes;
 	int32_t		m_nNegativeVotes;
 	CString	m_sURL;
@@ -51,10 +51,10 @@ public:
 
 	CString				GetSourceURLs(CListCompat< CString >* pState = NULL, int32_t nMaximum = 0, PROTOCOLID nProtocol = PROTOCOL_NULL, CDownloadSource* pExcept = NULL) const;
 	CString				GetTopFailedSources(int32_t nMaximum, PROTOCOLID nProtocol);
-	DWORD				GetEffectiveSourceCount() const;
-	DWORD				GetSourceCount(BOOL bNoPush = FALSE, BOOL bSane = FALSE) const;
-	DWORD				GetBTSourceCount(BOOL bNoPush = FALSE) const;
-	DWORD				GetED2KCompleteSourceCount() const;
+	uint32_t				GetEffectiveSourceCount() const;
+	uint32_t				GetSourceCount(BOOL bNoPush = FALSE, BOOL bSane = FALSE) const;
+	uint32_t				GetBTSourceCount(BOOL bNoPush = FALSE) const;
+	uint32_t				GetED2KCompleteSourceCount() const;
 	BOOL				CheckSource(CDownloadSource* pSource) const;
 	bool				IsFewOnlineSources() const;
 	void				AddFailedSource(const CDownloadSource* pSource, bool bLocal = true, bool bOffline = false);
@@ -67,16 +67,17 @@ public:
 	BOOL				AddSourceHit(const CQueryHit* pHit, BOOL bForce = FALSE);
 	BOOL				AddSourceHit(const CMatchFile* pMatchFile, BOOL bForce = FALSE);
 	BOOL				AddSourceHit(const CShareazaURL& oURL, BOOL bForce = FALSE, int32_t nRedirectionCount = 0);
-	BOOL				AddSourceED2K(DWORD nClientID, WORD nClientPort, DWORD nServerIP, WORD nServerPort, const Hashes::Guid& oGUID);
-    BOOL				AddSourceBT(const Hashes::BtGuid& oGUID, const IN_ADDR* pAddress, WORD nPort, BOOL bIgnoreLocalIP = FALSE);
-	BOOL				AddSourceBT(const Hashes::BtGuid& oGUID, const IN6_ADDR* pAddress, WORD nPort, BOOL bIgnoreLocalIP = FALSE);
+	BOOL				AddSourceED2K(uint32_t nClientID, uint16_t nClientPort, uint32_t nServerIP, uint16_t nServerPort, const Hashes::Guid& oGUID);
+    BOOL				AddSourceBT(const Hashes::BtGuid& oGUID, const IN_ADDR* pAddress, uint16_t nPort, BOOL bIgnoreLocalIP = FALSE);
+	BOOL				AddSourceBT(const Hashes::BtGuid& oGUID, const IN6_ADDR* pAddress, uint16_t nPort, BOOL bIgnoreLocalIP = FALSE);
 	BOOL				AddSourceURL(LPCTSTR pszURL, FILETIME* pLastSeen = NULL, int32_t nRedirectionCount = 0, BOOL bFailed = FALSE, BOOL bForce = FALSE, BOOL bPartialSame = FALSE);
 	int32_t					AddSourceURLs(LPCTSTR pszURLs, BOOL bFailed = FALSE, BOOL bPartialSame = FALSE);
 	// Remove source from list, add it to failed sources if bBan == TRUE
 	void				RemoveSource(CDownloadSource* pSource, BOOL bBan);
 
 	virtual BOOL		OnQueryHits(const CQueryHit* pHits);
-	virtual void		Serialize(CArchive& ar, int32_t nVersion /* DOWNLOAD_SER_VERSION */);
+	void				ToXML(tinyxml2::XMLElement* pNode);
+	bool				FromXML(const tinyxml2::XMLElement* pNode);
 	COLORREF			GetSourceColour();
 	// Get source iterator (first source position)
 	POSITION			GetIterator() const;

@@ -29,21 +29,21 @@ namespace Hashes
 	};
 
 	//! \brief Encodes a uchar array as guid string without "{}".
-	StringType toGuid(const uchar* hash);
+	StringType toGuid(const uint8_t* hash);
 	//! \brief Encodes a CLSID as guid string with or without "{}".
 	StringType toGuid(REFCLSID hash, bool enclosed = true);
 	//! \brief Encodes a uchar array of given range as hex string.
-	StringType toBase16(const uchar* hash, size_t byteCount);
+	StringType toBase16(const uint8_t* hash, size_t byteCount);
 	//! \brief Encodes a uchar array of given range as Base32 string.
-	StringType toBase32(const uchar* hash, size_t byteCount);
+	StringType toBase32(const uint8_t* hash, size_t byteCount);
 	//! \brief Reads from a guid encoded string with or without "{}" into a uchar array.
-	bool fromGuid(uchar* hash, const wchar* input);
+	bool fromGuid(uint8_t* hash, const wchar_t* input);
 	//! \brief Reads from a guid encoded string with or without "{}" into a CLSID.
 	bool fromGuid(LPCTSTR input, LPVOID hash);
 	//! \brief Reads from a hex encoded string into a uchar array.
-	bool fromBase16(uchar* hash, const wchar* input, size_t byteCount);
+	bool fromBase16(uint8_t* hash, const wchar_t* input, size_t byteCount);
 	//! \brief Reads from a Base32 encoded string into a uchar array.
-	bool fromBase32(uchar* hash, const wchar* input, size_t byteCount);
+	bool fromBase32(uint8_t* hash, const wchar_t* input, size_t byteCount);
 
 	template<Encoding encoding, size_t byteCount> struct HashToString;
 	template<Encoding encoding, size_t byteCount> struct HashFromString;
@@ -54,7 +54,7 @@ namespace Hashes
 	struct HashToString< guidEncoding, byteCount >
 	{
 		BOOST_STATIC_ASSERT( byteCount <= maxByteCount );
-		inline StringType operator()(const uchar* hash) const
+		inline StringType operator()(const uint8_t* hash) const
 		{
 			return toGuid( hash );
 		}
@@ -66,7 +66,7 @@ namespace Hashes
 	struct HashToString< base16Encoding, byteCount >
 	{
 		BOOST_STATIC_ASSERT( byteCount <= maxByteCount );
-		inline StringType operator()(const uchar* hash) const
+		inline StringType operator()(const uint8_t* hash) const
 		{
 			return toBase16( hash, byteCount );
 		}
@@ -78,7 +78,7 @@ namespace Hashes
 	struct HashToString< base32Encoding, byteCount >
 	{
 		BOOST_STATIC_ASSERT( byteCount <= maxByteCount );
-		inline StringType operator()(const uchar* hash) const
+		inline StringType operator()(const uint8_t* hash) const
 		{
 			return toBase32( hash, byteCount );
 		}
@@ -89,7 +89,7 @@ namespace Hashes
 	template<size_t byteCount>
 	struct HashFromString< guidEncoding, byteCount >
 	{
-		inline bool operator()(uchar* hash, const wchar* input) const
+		inline bool operator()(uint8_t* hash, const wchar_t* input) const
 		{
 			return fromGuid( hash, input );
 		}
@@ -100,7 +100,7 @@ namespace Hashes
 	template<size_t byteCount>
 	struct HashFromString< base16Encoding, byteCount >
 	{
-		inline bool operator()(uchar* hash, const wchar* input) const
+		inline bool operator()(uint8_t* hash, const wchar_t* input) const
 		{
 			return fromBase16( hash, input, byteCount );
 		}
@@ -111,7 +111,7 @@ namespace Hashes
 	template<size_t byteCount>
 	struct HashFromString< base32Encoding, byteCount >
 	{
-		inline bool operator()(uchar* hash, const wchar* input) const
+		inline bool operator()(uint8_t* hash, const wchar_t* input) const
 		{
 			return fromBase32( hash, input, byteCount );
 		}

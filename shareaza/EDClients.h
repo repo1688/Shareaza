@@ -23,8 +23,8 @@ private:
 	CEDClient*		m_pFirst;
 	CEDClient*		m_pLast;
 	int32_t				m_nCount;
-	DWORD			m_tLastRun;
-	DWORD			m_tLastMaxClients;
+	uint32_t			m_tLastRun;
+	uint32_t			m_tLastMaxClients;
 
 // Operations
 public:
@@ -32,10 +32,10 @@ public:
 	void			Remove(CEDClient* pClient);
 	void			Clear();
 	int32_t				GetCount() const;
-	bool			PushTo(DWORD nClientID, WORD nClientPort);
+	bool			PushTo(uint32_t nClientID, uint16_t nClientPort);
 	CEDClient*		GetByIP(const IN_ADDR* pAddress) const;
 	// Connect to new or known eD2K-client (nClientPort and nServerPort must be in host byte order)
-	CEDClient*		Connect(DWORD nClientID, WORD nClientPort, IN_ADDR* pServerAddress, WORD nServerPort, const Hashes::Guid& oGUID);
+	CEDClient*		Connect(uint32_t nClientID, uint16_t nClientPort, IN_ADDR* pServerAddress, uint16_t nServerPort, const Hashes::Guid& oGUID);
 	BOOL			Merge(CEDClient* pClient);
 	void			OnRun();
 	BOOL			OnAccept(CConnection* pConnection);
@@ -45,7 +45,7 @@ public:
 	BOOL			IsMyDownload(const CDownloadTransferED2K* pDownload) const;
 
 protected:
-	CEDClient*		GetByID(DWORD nClientID, IN_ADDR* pServer, const Hashes::Guid& oGUID) const;
+	CEDClient*		GetByID(uint32_t nClientID, IN_ADDR* pServer, const Hashes::Guid& oGUID) const;
 	CEDClient*		GetByGUID(const Hashes::Guid& oGUID) const;
 
 	// Server status packet received

@@ -5,6 +5,8 @@
 #include "Library.h"
 #include "LibraryHistory.h"
 #include "SharedFile.h"
+#include <tinyxml2.h>
+#include "ValueConv.h"
 
 CLibraryHistory LibraryHistory;
 
@@ -157,23 +159,23 @@ void CLibraryHistory::Prune()
 	FILETIME tNow;
 	GetSystemTimeAsFileTime( &tNow );
 
-	for ( POSITION pos = m_pList.GetTailPosition() ; pos ; )
+	for ( auto it = m_pList.end() ; it != m_pList.begin() ; )
 	{
-		POSITION posCur = pos;
-		CLibraryRecent* pRecent = m_pList.GetPrev( pos );
+		--it;
+		CLibraryRecent* pRecent = *it;
 
 		if ( ! pRecent->m_pFile )
 			// Keep not verified files
 			continue;
 
-		DWORD nDays = (DWORD)( ( MAKEQWORD( tNow.dwLowDateTime, tNow.dwHighDateTime ) -
+		uint32_t nDays = (uint32_t)( ( MAKEQWORD( tNow.dwLowDateTime, tNow.dwHighDateTime ) -
 			 MAKEQWORD( pRecent->m_tAdded.dwLowDateTime, pRecent->m_tAdded.dwHighDateTime ) ) / 
 			 ( 10000000ull * 60 * 60 * 24 ) );
 		if ( nDays > Settings.Library.HistoryDays ||
 			GetCount() > (int32_t)Settings.Library.HistoryTotal )
 		{
 			delete pRecent;
-			m_pList.RemoveAt( posCur );
+			it = m_pList.erase( it );
 		}
 	}
 }
@@ -202,71 +204,64 @@ void CLibraryHistory::OnFileDelete(CLibraryFile* pFile)
 //////////////////////////////////////////////////////////////////////
 // CLibraryHistory serialize
 
-void CLibraryHistory::Serialize(CArchive& ar, int32_t nVersion)
+
+
+//////////////////////////////////////////////////////////////////////
+// CLibraryHistory XML serialization
+
+void CLibraryHistory::ToXML(tinyxml2::XMLElement* pNode)
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	if ( nVersion < 7 ) return;
-
-	DWORD_PTR nCount = 0;
-	POSITION pos;
-
-	if ( ar.IsStoring() )
+	for ( POSITION pos = GetIterator() ; pos ; )
 	{
-		for ( pos = GetIterator() ; pos ; )
-		{
-			CLibraryRecent* pRecent = GetNext( pos );
-			if ( pRecent->m_pFile != NULL ) nCount ++;
-		}
-
-		ar.WriteCount( nCount );
-
-		for ( pos = GetIterator() ; pos ; )
-		{
-			CLibraryRecent* pRecent = GetNext( pos );
-			if ( pRecent->m_pFile != NULL ) pRecent->Serialize( ar, nVersion );
-		}
-
-		ar << LastSeededTorrent.m_sPath;
-		if ( LastSeededTorrent.m_sPath.GetLength() )
-		{
-			ar << LastSeededTorrent.m_sName;
-			ar << LastSeededTorrent.m_tLastSeeded;
-			Hashes::BtPureHash tmp( LastSeededTorrent.m_oBTH );
-			SerializeOut( ar, tmp );
-		}
+		CLibraryRecent* pRecent = GetNext( pos );
+		if ( pRecent->m_pFile != NULL )
+			pRecent->ToXML( (pNode)->InsertNewChildElement( "recent" ) );
 	}
-	else
+
+	if ( ! LastSeededTorrent.m_sPath.IsEmpty() )
 	{
-		Clear();
-
-		for ( nCount = ar.ReadCount() ; nCount > 0 ; nCount-- )
-		{
-			CAutoPtr< CLibraryRecent > pRecent( new CLibraryRecent() );
-			pRecent->Serialize( ar, nVersion );
-			if ( pRecent->m_pFile )
-			{
-				m_pList.push_back( pRecent.Detach() );
-			}
-		}
-
-		if ( nVersion > 22 )
-		{
-			ar >> LastSeededTorrent.m_sPath;
-			if ( LastSeededTorrent.m_sPath.GetLength() )
-			{
-				ar >> LastSeededTorrent.m_sName;
-				ar >> LastSeededTorrent.m_tLastSeeded;
-				Hashes::BtPureHash tmp;
-				SerializeIn( ar, tmp, nVersion );
-				LastSeededTorrent.m_oBTH = tmp;
-			}
-		}
-
-		Prune();
+		tinyxml2::XMLElement* pElem = (pNode)->InsertNewChildElement( "seededTorrent" );
+		{ std::string strVal = Conv::Utf8( LastSeededTorrent.m_sPath ); if ( !strVal.empty() ) (pElem)->SetAttribute( "path", strVal.c_str() ); };
+		{ std::string strVal = Conv::Utf8( LastSeededTorrent.m_sName ); if ( !strVal.empty() ) (pElem)->SetAttribute( "name", strVal.c_str() ); };
+		{ std::string strTime = Conv::UnixTimeToIso( LastSeededTorrent.m_tLastSeeded ); if ( !strTime.empty() ) (pElem)->SetAttribute( "lastSeeded", strTime.c_str() ); };
+		if ( LastSeededTorrent.m_oBTH ) (pElem)->SetAttribute( "bth", Conv::Utf8( (LastSeededTorrent.m_oBTH).toString< Hashes::base16Encoding >() ).c_str() );
 	}
 }
 
+bool CLibraryHistory::FromXML(const tinyxml2::XMLElement* pNode)
+{
+	ASSUME_LOCK( Library.m_pSection );
+
+	if ( pNode == NULL )
+		return false;
+
+	Clear();
+
+	for ( const tinyxml2::XMLElement* pRecentElem = pNode->FirstChildElement( "recent" ) ; pRecentElem ; pRecentElem = pRecentElem->NextSiblingElement( "recent" ) )
+	{
+		CAutoPtr< CLibraryRecent > pRecent( new CLibraryRecent() );
+		if ( ! pRecent )
+			RazaThrowMemoryException();
+		if ( pRecent->FromXML( pRecentElem ) && pRecent->m_pFile )
+			m_pList.push_back( pRecent.Detach() );
+	}
+
+	if ( const tinyxml2::XMLElement* pElem = pNode->FirstChildElement( "seededTorrent" ) )
+	{
+		LastSeededTorrent.m_sPath = Conv::Wide( (pElem)->Attribute( "path" ) );
+		LastSeededTorrent.m_sName = Conv::Wide( (pElem)->Attribute( "name" ) );
+		LastSeededTorrent.m_tLastSeeded = Conv::IsoToUnixTime( (pElem)->Attribute( "lastSeeded" ) );
+		Hashes::BtPureHash tmp;
+		{ const char* pszHash = (pElem)->Attribute( "bth" ); if ( pszHash && *pszHash ) (tmp).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ) ); };
+		LastSeededTorrent.m_oBTH = tmp;
+	}
+
+	Prune();
+
+	return true;
+}
 
 //////////////////////////////////////////////////////////////////////
 // CLibraryRecent construction
@@ -299,30 +294,35 @@ CLibraryRecent::CLibraryRecent(LPCTSTR pszPath, const CDownload* pDownload)
 }
 
 //////////////////////////////////////////////////////////////////////
+// CLibraryRecent XML serialization
+
+void CLibraryRecent::ToXML(tinyxml2::XMLElement* pNode) const
+{
+	{ std::string strTime = Conv::FileTimeToIso( m_tAdded ); if ( !strTime.empty() ) (pNode)->SetAttribute( "added", strTime.c_str() ); };
+	(pNode)->SetAttribute( "index", (uint32_t)m_pFile->m_nIndex );
+}
+
+bool CLibraryRecent::FromXML(const tinyxml2::XMLElement* pNode)
+{
+	if ( pNode == NULL )
+		return false;
+
+	Conv::IsoToFileTime( (pNode)->Attribute( "added" ), m_tAdded );
+
+	const uint32_t nIndex = (uint32_t)(pNode)->UnsignedAttribute( "index" );
+	if ( ( m_pFile = Library.LookupFile( nIndex ) ) != NULL )
+	{
+		m_sPath = m_pFile->GetPath();
+		m_oSHA1 = m_pFile->m_oSHA1;
+		m_oTiger = m_pFile->m_oTiger;
+		m_oED2K = m_pFile->m_oED2K;
+		m_oBTH = m_pFile->m_oBTH;
+		m_oMD5 = m_pFile->m_oMD5;
+	}
+
+	return true;
+}
+
+//////////////////////////////////////////////////////////////////////
 // CLibraryRecent serialize
 
-void CLibraryRecent::Serialize(CArchive& ar, int32_t /*nVersion*/)
-{
-	if ( ar.IsStoring() )
-	{
-		ar.Write( &m_tAdded, sizeof(FILETIME) );
-		ar << m_pFile->m_nIndex;
-	}
-	else
-	{
-		DWORD nIndex;
-
-		ReadArchive( ar, &m_tAdded, sizeof(FILETIME) );
-		ar >> nIndex;
-
-		if ( ( m_pFile = Library.LookupFile( nIndex ) ) != NULL )
-		{
-			m_sPath = m_pFile->GetPath();
-			m_oSHA1 = m_pFile->m_oSHA1;
-			m_oTiger = m_pFile->m_oTiger;
-			m_oED2K = m_pFile->m_oED2K;
-			m_oBTH = m_pFile->m_oBTH;
-			m_oMD5 = m_pFile->m_oMD5;
-		}
-	}
-}

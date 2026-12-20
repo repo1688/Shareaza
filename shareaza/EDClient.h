@@ -19,17 +19,17 @@ public:
 	CEDClient*	m_pEdNext;
 
 	Hashes::Guid m_oGUID;
-	DWORD		m_nClientID;
-	WORD		m_nUDP;
+	uint32_t		m_nClientID;
+	uint16_t		m_nUDP;
 	SOCKADDR_IN	m_pServer;
 
 	CString		m_sNick;
-	DWORD		m_nVersion;
+	uint32_t		m_nVersion;
 	BOOL		m_bEmule;
 
-	DWORD		m_nEmVersion;
-	DWORD		m_nEmCompatible;
-	DWORD		m_nSoftwareVersion;
+	uint32_t		m_nEmVersion;
+	uint32_t		m_nEmCompatible;
+	uint32_t		m_nSoftwareVersion;
 
 	// Client capabilities 1
 	BOOL		m_bEmAICH;					// Not supported
@@ -62,20 +62,20 @@ public:
 	CUploadTransferED2K*	m_pUploadTransfer;
 	bool					m_bCallbackRequested;
 	BOOL					m_bSeeking;
-	DWORD					m_nRunExCookie;
+	uint32_t					m_nRunExCookie;
 
 	BOOL		m_bCommentSent;
 
-	DWORD		m_nDirsWaiting;
+	uint32_t		m_nDirsWaiting;
 
-	BOOL	ConnectTo(DWORD nClientID, WORD nClientPort, IN_ADDR* pServerAddress, WORD nServerPort, const Hashes::Guid& oGUID);
+	BOOL	ConnectTo(uint32_t nClientID, uint16_t nClientPort, IN_ADDR* pServerAddress, uint16_t nServerPort, const Hashes::Guid& oGUID);
 	BOOL	Equals(CEDClient* pClient);
 	BOOL	Connect();
 	void	Remove();
 	void	Merge(CEDClient* pClient);
 	void	CopyCapabilities(CEDClient* pClient);
 	void	Send(CPacket* pPacket, BOOL bRelease = TRUE);
-	void	OnRunEx(DWORD tNow);
+	void	OnRunEx(uint32_t tNow);
 
 	BOOL	AttachDownload(CDownloadTransferED2K* pDownload);
 	void	OnDownloadClose();
@@ -110,9 +110,9 @@ protected:
 	virtual BOOL	OnRead();
 
 	BOOL	OnPacket(CEDPacket* pPacket);
-	void	SendHello(BYTE nType);
+	void	SendHello(uint8_t nType);
 	BOOL	OnHello(CEDPacket* pPacket);
-	void	SendEmuleInfo(BYTE nType);
+	void	SendEmuleInfo(uint8_t nType);
 	BOOL	OnEmuleInfo(CEDPacket* pPacket);
 	BOOL	OnFileRequest(CEDPacket* pPacket);
 	BOOL	OnFileStatusRequest(CEDPacket* pPacket);
@@ -136,5 +136,5 @@ public:
 
 	inline BOOL IsOnline() const { return m_bConnected && m_bLogin; }
 
-	DWORD GetID() const;
+	uint32_t GetID() const;
 };

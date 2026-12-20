@@ -13,7 +13,7 @@ protected:
 
 	typedef struct
 	{
-		DWORD	m_nTime;
+		uint32_t	m_nTime;
 		IN_ADDR	m_pAddress;
 		IN6_ADDR m_pAddressIPv6;
 	} CIPTime;

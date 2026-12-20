@@ -22,7 +22,7 @@ protected:
 	virtual BOOL OnInitDialog();
 
 	afx_msg void OnPaint();
-	afx_msg void OnSize(UINT nType, int cx, int cy);
+	afx_msg void OnSize(UINT nType, int32_t cx, int32_t cy);
 
 	DECLARE_MESSAGE_MAP()
 };
@@ -42,11 +42,11 @@ public:
 	void			Next();
 	CWizardSheet*	GetSheet();
 	CWizardPage*	GetPage(CRuntimeClass* pClass);
-	void			SetWizardButtons(DWORD dwFlags);
+	void			SetWizardButtons(uint32_t dwFlags);
 	void			StaticReplace(LPCTSTR pszSearch, LPCTSTR pszReplace);
 
 protected:
-	afx_msg void OnSize(UINT nType, int cx, int cy);
+	afx_msg void OnSize(UINT nType, int32_t cx, int32_t cy);
 	afx_msg HBRUSH OnCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlColor);
 	afx_msg LRESULT OnPressButton(WPARAM wParam, LPARAM lParam);
 

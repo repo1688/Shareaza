@@ -32,12 +32,12 @@ BOOL CKademlia::Send(const SOCKADDR_IN6* pHost, CEDPacket* pPacket)
 	return Datagrams.Send( pHost, pPacket );
 }
 
-BOOL CKademlia::Send(const SOCKADDR_IN* pHost, BYTE nType)
+BOOL CKademlia::Send(const SOCKADDR_IN* pHost, uint8_t nType)
 {
 	return Send( pHost, CEDPacket::New( nType, ED2K_PROTOCOL_KAD ) );
 }
 
-BOOL CKademlia::Send(const SOCKADDR_IN6* pHost, BYTE nType)
+BOOL CKademlia::Send(const SOCKADDR_IN6* pHost, uint8_t nType)
 {
 	return Send( pHost, CEDPacket::New( nType, ED2K_PROTOCOL_KAD ) );
 }
@@ -66,7 +66,7 @@ BOOL CKademlia::Bootstrap(const SOCKADDR_IN6* pHost, bool bKad2)
 	}
 }
 
-BOOL CKademlia::SendMyDetails(const SOCKADDR_IN* pHost, BYTE nType, bool bKad2)
+BOOL CKademlia::SendMyDetails(const SOCKADDR_IN* pHost, uint8_t nType, bool bKad2)
 {
 	CEDPacket* pPacket = CEDPacket::New( nType, ED2K_PROTOCOL_KAD );
 	if ( ! pPacket )
@@ -93,7 +93,7 @@ BOOL CKademlia::SendMyDetails(const SOCKADDR_IN* pHost, BYTE nType, bool bKad2)
 	}
 }
 
-BOOL CKademlia::SendMyDetails(const SOCKADDR_IN6* pHost, BYTE nType, bool bKad2)
+BOOL CKademlia::SendMyDetails(const SOCKADDR_IN6* pHost, uint8_t nType, bool bKad2)
 {
 	CEDPacket* pPacket = CEDPacket::New( nType, ED2K_PROTOCOL_KAD );
 	if ( ! pPacket )
@@ -221,8 +221,8 @@ BOOL CKademlia::OnPacket_KADEMLIA_BOOTSTRAP_RES(const SOCKADDR_IN* pHost, CEDPac
 {
 	Hashes::Guid oGUID;
 	IN_ADDR pAddress;
-	WORD nUDPPort, nTCPPort;
-	WORD nCount;
+	uint16_t nUDPPort, nTCPPort;
+	uint16_t nCount;
 
 	if ( pPacket->GetRemaining() < 2 )
 		return FALSE;
@@ -235,7 +235,7 @@ BOOL CKademlia::OnPacket_KADEMLIA_BOOTSTRAP_RES(const SOCKADDR_IN* pHost, CEDPac
 	while( nCount-- )
 	{
 		pPacket->Read( oGUID );
-		*(DWORD*)&pAddress = ntohl( pPacket->ReadLongLE() );
+		*(uint32_t*)&pAddress = ntohl( pPacket->ReadLongLE() );
 		nUDPPort = pPacket->ReadShortLE();
 		nTCPPort = pPacket->ReadShortLE();
 		pPacket->ReadByte();	// skip
@@ -258,9 +258,9 @@ BOOL CKademlia::OnPacket_KADEMLIA2_BOOTSTRAP_RES(const SOCKADDR_IN* pHost, CEDPa
 {
 	Hashes::Guid oGUID;
 	IN_ADDR pAddress;
-	WORD nUDPPort, nTCPPort;
-	BYTE nVersion;
-	WORD nCount;
+	uint16_t nUDPPort, nTCPPort;
+	uint8_t nVersion;
+	uint16_t nCount;
 
 	if ( pPacket->GetRemaining() < ( 16 + 2 + 1 + 2 ) )
 		return FALSE;
@@ -292,7 +292,7 @@ BOOL CKademlia::OnPacket_KADEMLIA2_BOOTSTRAP_RES(const SOCKADDR_IN* pHost, CEDPa
 	while( nCount-- )
 	{
 		pPacket->Read( oGUID );
-		*(DWORD*)&pAddress = ntohl( pPacket->ReadLongLE() );
+		*(uint32_t*)&pAddress = ntohl( pPacket->ReadLongLE() );
 		nUDPPort = pPacket->ReadShortLE();
 		nTCPPort = pPacket->ReadShortLE();
 		nVersion = pPacket->ReadByte();

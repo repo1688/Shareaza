@@ -10,14 +10,14 @@ class CQueryHashGroup
 {
 // Construction
 public:
-	CQueryHashGroup(DWORD nHash = 0);
+	CQueryHashGroup(uint32_t nHash = 0);
 	virtual ~CQueryHashGroup();
 
 // Attributes
 public:
-	BYTE*		m_pHash;
-	DWORD		m_nHash;
-	DWORD		m_nCount;
+	uint8_t*		m_pHash;
+	uint32_t		m_nHash;
+	uint32_t		m_nCount;
 protected:
 	CListCompat< CQueryHashTable* > m_pTables;
 

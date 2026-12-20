@@ -223,7 +223,7 @@ void CLocalSearch::SendHits(const CListCompat< T* >& oFiles)
 	CPacket* pPacket = NULL;
 	CSchemaMap pSchemas;
 
-	BYTE nHits = 0;
+	uint8_t nHits = 0;
 	for ( POSITION pos = oFiles.GetHeadPosition(); pos; )
 	{
 		if ( ! pPacket )
@@ -297,7 +297,7 @@ void CLocalSearch::AddHitG1(CG1Packet* pPacket, CSchemaMap& pSchemas, CLibraryFi
 	QWORD nFileSize = pFile->GetSize();
 
 	pPacket->WriteLongLE( pFile->m_nIndex );
-	pPacket->WriteLongLE( (DWORD)min( nFileSize, (QWORD)0xFFFFFFFF ) );
+	pPacket->WriteLongLE( (uint32_t)min( nFileSize, (QWORD)0xFFFFFFFF ) );
 
 	if ( Settings.Gnutella1.QueryHitUTF8 ) //Support UTF-8 Query
 	{
@@ -370,7 +370,7 @@ void CLocalSearch::AddHitG1(CG1Packet* pPacket, CSchemaMap& pSchemas, CLibraryFi
 		}
 
 		// Network wide file creation time (seconds)
-		if ( DWORD nCreationTime = pFile->GetCreationTime() )
+		if ( uint32_t nCreationTime = pFile->GetCreationTime() )
 		{
 			if ( CGGEPItem* pItem = pBlock.Add( GGEP_HEADER_CREATE_TIME ) )
 			{
@@ -411,7 +411,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 {
 	// Pass 1: Calculate child group size
 	// Pass 2: Write the child packet
-	DWORD nGroup = 0;
+	uint32_t nGroup = 0;
 	bool bCalculate = false;
 	do
 	{
@@ -504,11 +504,11 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 			if ( pFile->GetSize() <= 0xFFFFFFFF )
 			{
 				if ( bCalculate )
-					nGroup += G2_PACKET_LEN( G2_PACKET_DESCRIPTIVE_NAME, sizeof( DWORD ) + pPacket->GetStringLen( pFile->m_sName ) );
+					nGroup += G2_PACKET_LEN( G2_PACKET_DESCRIPTIVE_NAME, sizeof( uint32_t ) + pPacket->GetStringLen( pFile->m_sName ) );
 				else
 				{
-					pPacket->WritePacket( G2_PACKET_DESCRIPTIVE_NAME, sizeof( DWORD ) + pPacket->GetStringLen( pFile->m_sName ) );
-					pPacket->WriteLongBE( (DWORD)pFile->GetSize() );
+					pPacket->WritePacket( G2_PACKET_DESCRIPTIVE_NAME, sizeof( uint32_t ) + pPacket->GetStringLen( pFile->m_sName ) );
+					pPacket->WriteLongBE( (uint32_t)pFile->GetSize() );
 					pPacket->WriteString( pFile->m_sName, FALSE );
 				}
 			}
@@ -553,11 +553,11 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 			if ( INT_PTR nCount = pFile->m_pSources.size() )
 			{
 				if ( bCalculate )
-					nGroup += G2_PACKET_LEN( G2_PACKET_CACHED_SOURCES, sizeof( WORD ) );
+					nGroup += G2_PACKET_LEN( G2_PACKET_CACHED_SOURCES, sizeof( uint16_t ) );
 				else
 				{
-					pPacket->WritePacket( G2_PACKET_CACHED_SOURCES, sizeof( WORD ) );
-					pPacket->WriteShortBE( (WORD)nCount );
+					pPacket->WritePacket( G2_PACKET_CACHED_SOURCES, sizeof( uint16_t ) );
+					pPacket->WriteShortBE( (uint16_t)nCount );
 				}
 			}
 		}
@@ -578,11 +578,11 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 			CQuickLock pQueueLock( UploadQueues.m_pSection );
 			CUploadQueue* pQueue = UploadQueues.SelectQueue( PROTOCOL_HTTP, pFile );
 			if ( bCalculate )
-				nGroup += G2_PACKET_LEN( G2_PACKET_GROUP_ID, sizeof( BYTE ) );
+				nGroup += G2_PACKET_LEN( G2_PACKET_GROUP_ID, sizeof( uint8_t ) );
 			else
 			{
-				pPacket->WritePacket( G2_PACKET_GROUP_ID, sizeof( BYTE ) );
-				pPacket->WriteByte( BYTE( pQueue ? pQueue->m_nIndex + 1 : 0 ) );
+				pPacket->WritePacket( G2_PACKET_GROUP_ID, sizeof( uint8_t ) );
+				pPacket->WriteByte( uint8_t( pQueue ? pQueue->m_nIndex + 1 : 0 ) );
 			}
 		}
 
@@ -621,10 +621,10 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 		if ( ! m_pSearch )
 		{
 			if ( bCalculate )
-				nGroup += G2_PACKET_LEN( G2_PACKET_OBJECT_ID, sizeof( DWORD ) );
+				nGroup += G2_PACKET_LEN( G2_PACKET_OBJECT_ID, sizeof( uint32_t ) );
 			else
 			{
-				pPacket->WritePacket( G2_PACKET_OBJECT_ID, sizeof( DWORD ) );
+				pPacket->WritePacket( G2_PACKET_OBJECT_ID, sizeof( uint32_t ) );
 				pPacket->WriteLongBE( pFile->m_nIndex );
 			}
 		}
@@ -712,7 +712,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CDownl
 {
 	// Pass 1: Calculate child group size
 	// Pass 2: Write the child packet
-	DWORD nGroup = 0;
+	uint32_t nGroup = 0;
 	bool bCalculate = false;
 	do
 	{
@@ -805,11 +805,11 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CDownl
 			if ( pDownload->m_nSize <= 0xFFFFFFFF )
 			{
 				if ( bCalculate )
-					nGroup += G2_PACKET_LEN( G2_PACKET_DESCRIPTIVE_NAME, sizeof( DWORD ) + pPacket->GetStringLen( pDownload->m_sName ) );
+					nGroup += G2_PACKET_LEN( G2_PACKET_DESCRIPTIVE_NAME, sizeof( uint32_t ) + pPacket->GetStringLen( pDownload->m_sName ) );
 				else
 				{
-					pPacket->WritePacket( G2_PACKET_DESCRIPTIVE_NAME, sizeof( DWORD ) + pPacket->GetStringLen( pDownload->m_sName ) );
-					pPacket->WriteLongBE( (DWORD)pDownload->m_nSize );
+					pPacket->WritePacket( G2_PACKET_DESCRIPTIVE_NAME, sizeof( uint32_t ) + pPacket->GetStringLen( pDownload->m_sName ) );
+					pPacket->WriteLongBE( (uint32_t)pDownload->m_nSize );
 					pPacket->WriteString( pDownload->m_sName, FALSE );
 				}
 			}
@@ -840,11 +840,11 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CDownl
 		if ( nComplete <= 0xFFFFFFFF )
 		{
 			if ( bCalculate )
-				nGroup += G2_PACKET_LEN( G2_PACKET_PARTIAL, sizeof( DWORD ) );
+				nGroup += G2_PACKET_LEN( G2_PACKET_PARTIAL, sizeof( uint32_t ) );
 			else
 			{
-				pPacket->WritePacket( G2_PACKET_PARTIAL, sizeof( DWORD ) );
-				pPacket->WriteLongBE( (DWORD)nComplete );
+				pPacket->WritePacket( G2_PACKET_PARTIAL, sizeof( uint32_t ) );
+				pPacket->WriteLongBE( (uint32_t)nComplete );
 			}
 		}
 		else
@@ -887,7 +887,7 @@ CPacket* CLocalSearch::CreatePacket()
 
 CG1Packet* CLocalSearch::CreatePacketG1()
 {
-	DWORD nTTL = m_bUDP ? 1 :
+	uint32_t nTTL = m_bUDP ? 1 :
 		( m_pSearch ? ( m_pSearch->m_nHops + 2 ) : Settings.Gnutella1.SearchTTL );
 
 	CG1Packet* pPacket = CG1Packet::New( G1_PACKET_HIT, nTTL, m_oGUID );
@@ -961,11 +961,11 @@ CG2Packet* CLocalSearch::CreatePacketG2()
 			CUploadQueue* pQueue = UploadQueues.GetNext( pos );
 			pPacket->WritePacket( G2_PACKET_HIT_GROUP, ( 4 + 7 ) + 2, TRUE );
 			pPacket->WritePacket( G2_PACKET_PEER_STATUS, 7 );
-			pPacket->WriteShortBE( WORD( pQueue->GetQueuedCount() + pQueue->GetTransferCount() ) );
-			pPacket->WriteByte( BYTE( pQueue->GetTransferCount( TRUE ) ) );
+			pPacket->WriteShortBE( uint16_t( pQueue->GetQueuedCount() + pQueue->GetTransferCount() ) );
+			pPacket->WriteByte( uint8_t( pQueue->GetTransferCount( TRUE ) ) );
 			pPacket->WriteLongBE( pQueue->GetPredictedBandwidth() * 8 / 1024 );
 			pPacket->WriteByte( 0 );
-			pPacket->WriteByte( BYTE( nQueue ) );
+			pPacket->WriteByte( uint8_t( nQueue ) );
 		}
 
 		pQueueLock.Unlock();
@@ -996,7 +996,7 @@ CDCPacket* CLocalSearch::CreatePacketDC()
 //////////////////////////////////////////////////////////////////////
 // CLocalSearch core trailer
 
-void CLocalSearch::WriteTrailer(CPacket* pPacket, CSchemaMap& pSchemas, BYTE nHits)
+void CLocalSearch::WriteTrailer(CPacket* pPacket, CSchemaMap& pSchemas, uint8_t nHits)
 {
 	assert( pPacket != NULL );
 
@@ -1016,7 +1016,7 @@ void CLocalSearch::WriteTrailer(CPacket* pPacket, CSchemaMap& pSchemas, BYTE nHi
 	}
 }
 
-void CLocalSearch::WriteTrailerG1(CG1Packet* pPacket, CSchemaMap& pSchemas, BYTE nHits)
+void CLocalSearch::WriteTrailerG1(CG1Packet* pPacket, CSchemaMap& pSchemas, uint8_t nHits)
 {
 	// Prepare XML
 	CStringA sXML;
@@ -1029,9 +1029,9 @@ void CLocalSearch::WriteTrailerG1(CG1Packet* pPacket, CSchemaMap& pSchemas, BYTE
 	pSchemas.clear();
 
 	// Compress XML
-	DWORD nXMLLength = sXML.GetLength();
-	DWORD nCompressedXMLLength = 0;
-	auto_array< BYTE > pCompressedXML;
+	uint32_t nXMLLength = sXML.GetLength();
+	uint32_t nCompressedXMLLength = 0;
+	auto_array< uint8_t > pCompressedXML;
 	if ( nXMLLength )
 	{
 		pCompressedXML = CZLib::Compress( (LPCSTR)sXML, nXMLLength, &nCompressedXMLLength );
@@ -1039,7 +1039,7 @@ void CLocalSearch::WriteTrailerG1(CG1Packet* pPacket, CSchemaMap& pSchemas, BYTE
 
 	// Flags: 'I understand' first byte, 'Yes/No' - second byte
 	// REMEMBER THAT THE PUSH BIT IS SET OPPOSITE THAN THE OTHERS
-	BYTE nFlags[ 2 ] =
+	uint8_t nFlags[ 2 ] =
 	{
 		G1_QHD_BUSY | G1_QHD_STABLE | G1_QHD_SPEED | G1_QHD_GGEP,
 		G1_QHD_PUSH
@@ -1068,12 +1068,12 @@ void CLocalSearch::WriteTrailerG1(CG1Packet* pPacket, CSchemaMap& pSchemas, BYTE
 	if ( pCompressedXML.get() && nCompressedXMLLength + 9 < nXMLLength + 2 )
 	{
 		// "{deflate}" (9 bytes) + NUL
-		pPacket->WriteShortLE( (WORD)( nCompressedXMLLength + 9 + 1 ) );
+		pPacket->WriteShortLE( (uint16_t)( nCompressedXMLLength + 9 + 1 ) );
 	}
 	else if ( nXMLLength )
 	{
 		// "{}" (2 bytes) + NUL
-		pPacket->WriteShortLE( WORD( nXMLLength + 2 + 1 ) );
+		pPacket->WriteShortLE( uint16_t( nXMLLength + 2 + 1 ) );
 
 		pCompressedXML.reset();
 		nCompressedXMLLength = 0;
@@ -1081,7 +1081,7 @@ void CLocalSearch::WriteTrailerG1(CG1Packet* pPacket, CSchemaMap& pSchemas, BYTE
 	else
 	{
 		// NUL
-		pPacket->WriteShortLE( WORD( 1 ) );
+		pPacket->WriteShortLE( uint16_t( 1 ) );
 	}
 
 	// Write Chat flag
@@ -1138,7 +1138,7 @@ void CLocalSearch::WriteTrailerG1(CG1Packet* pPacket, CSchemaMap& pSchemas, BYTE
 #endif // _DEBUG
 }
 
-void CLocalSearch::WriteTrailerG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, BYTE /*nHits*/)
+void CLocalSearch::WriteTrailerG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, uint8_t /*nHits*/)
 {
 	pPacket->WriteByte( 0 );	// End of packet
 	pPacket->WriteByte( 0 );	// nHops
@@ -1156,7 +1156,7 @@ void CLocalSearch::WriteTrailerG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, 
 #endif // _DEBUG
 }
 
-void CLocalSearch::WriteTrailerDC(CDCPacket* /*pPacket*/, CSchemaMap& /*pSchemas*/, BYTE /*nHits*/)
+void CLocalSearch::WriteTrailerDC(CDCPacket* /*pPacket*/, CSchemaMap& /*pSchemas*/, uint8_t /*nHits*/)
 {
 }
 
@@ -1231,7 +1231,7 @@ CG2Packet* CLocalSearch::FolderToPacket(CLibraryFolder* pFolder)
 		}
 	}
 
-	if ( DWORD nFiles = pFolder->GetSharedCount( FALSE ) )
+	if ( uint32_t nFiles = pFolder->GetSharedCount( FALSE ) )
 	{
 		pPacket->WritePacket( G2_PACKET_FILES, nFiles * 4u );
 

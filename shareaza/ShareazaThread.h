@@ -25,20 +25,20 @@ public:
 	CRazaThread(CRazaThreadProc pfnThreadProc = NULL, LPVOID pParam = NULL);
 	virtual ~CRazaThread();
 
-	virtual HANDLE CreateThread(LPCSTR pszName, int32_t nPriority, DWORD dwCreateFlags, UINT nStackSize, LPSECURITY_ATTRIBUTES lpSecurityAttrs, DWORD* pnThreadID);
+	virtual HANDLE CreateThread(LPCSTR pszName, int32_t nPriority, uint32_t dwCreateFlags, UINT nStackSize, LPSECURITY_ATTRIBUTES lpSecurityAttrs, uint32_t* pnThreadID);
 	int32_t Run();
 
 	static void Add(CRazaThread* pThread, LPCSTR pszName);
-	static void Remove(DWORD nThreadID);
-	static bool IsThreadAlive(DWORD nThreadID);
-	static bool SetThreadPriority(DWORD nThreadID, int32_t nPriority);
-	static HANDLE GetHandle(DWORD nThreadID);
-	static void DeleteThread(DWORD nThreadID);
-	static void DetachThread(DWORD nThreadID);
+	static void Remove(uint32_t nThreadID);
+	static bool IsThreadAlive(uint32_t nThreadID);
+	static bool SetThreadPriority(uint32_t nThreadID, int32_t nPriority);
+	static HANDLE GetHandle(uint32_t nThreadID);
+	static void DeleteThread(uint32_t nThreadID);
+	static void DetachThread(uint32_t nThreadID);
 	static HANDLE BeginThread(LPCSTR pszName, CRazaThreadProc pfnThreadProc,
 							  LPVOID pParam, int32_t nPriority = THREAD_PRIORITY_NORMAL, UINT nStackSize = 0,
-							  DWORD dwCreateFlags = 0, LPSECURITY_ATTRIBUTES lpSecurityAttrs = NULL, DWORD* pnThreadID = NULL);
-	static void CloseThread(DWORD nThreadID, DWORD dwTimeout = ALMOST_INFINITE);
+							  uint32_t dwCreateFlags = 0, LPSECURITY_ATTRIBUTES lpSecurityAttrs = NULL, uint32_t* pnThreadID = NULL);
+	static void CloseThread(uint32_t nThreadID, uint32_t dwTimeout = ALMOST_INFINITE);
 
 protected:
 	typedef struct
@@ -48,15 +48,15 @@ protected:
 	} CThreadTag;
 
 	// Phase 3: CMap<DWORD,DWORD,CThreadTag,const CThreadTag&> → std::unordered_map
-	typedef std::unordered_map< DWORD, CThreadTag > CThreadMap;
+	typedef std::unordered_map< uint32_t, CThreadTag > CThreadMap;
 
 	static CRazaCriticalSection	m_ThreadMapSection;	// Guarding of m_ThreadMap
 	static CThreadMap		m_ThreadMap;		// Map of running threads
 	CRazaThreadProc			m_pfnThreadProcExt;
 	LPVOID					m_pThreadParams;
-	LPDWORD					m_pnOwnerThreadID;
+	uint32_t*				m_pnOwnerThreadID;
 	HANDLE					m_hThread;
-	DWORD					m_nThreadID;
+	uint32_t					m_nThreadID;
 
 	static UINT __stdcall ThreadEntry(LPVOID pParam);
 

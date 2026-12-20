@@ -121,7 +121,7 @@ BOOL CG1Neighbour::OnWrite()
 	CBuffer* pOutput = m_pZOutput ? m_pZOutput : (CBuffer*)pOutputLocked; // If we're sending compressed data, we'll put readable bytes in m_pZOutput and then compress them to m_pOutput
 
 	// Record when OnWrite was called
-	DWORD nExpire = GetTickCount();
+	uint32_t nExpire = GetTickCount();
 
 	// Call CNeighbour::OnWrite to compress the data, and then CConnection::OnWrite to send it into the socket
 	CNeighbour::OnWrite();
@@ -163,7 +163,7 @@ BOOL CG1Neighbour::OnRun()
 	if ( ! CNeighbour::OnRun() )
 		return FALSE;
 
-	DWORD tNow = GetTickCount();
+	uint32_t tNow = GetTickCount();
 	if ( tNow > m_tLastPingOut + Settings.Gnutella1.PingRate )
 	{
 		SendPing();
@@ -238,7 +238,7 @@ BOOL CG1Neighbour::ProcessPackets(CBuffer* pInput)
 		if ( pInput->m_nLength < sizeof(*pPacket) ) break;            // If there aren't enough bytes in the buffer for a packet, leave the loop
 
 		// Calculate how big this packet is
-		DWORD nLength =
+		uint32_t nLength =
 			sizeof(*pPacket) +  // The size of a Gnutella packet header, which is the same for all Gnutella packets, plus
 			pPacket->m_nLength; // The length written in the packet
 
@@ -290,7 +290,7 @@ BOOL CG1Neighbour::OnPacket(CG1Packet* pPacket)
 		pPacket->m_nTTL != 0 &&
 
 		// The packet's time to live and hops numbers added together are bigger than settings allow, and
-		(DWORD)pPacket->m_nTTL + pPacket->m_nHops > Settings.Gnutella1.MaximumTTL &&
+		(uint32_t)pPacket->m_nTTL + pPacket->m_nHops > Settings.Gnutella1.MaximumTTL &&
 
 		// This isn't a push or hit packet
 		pPacket->m_nType != G1_PACKET_PUSH && pPacket->m_nType != G1_PACKET_HIT )
@@ -387,7 +387,7 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 	BOOL bIsKeepAlive = ( pPacket->m_nTTL == 1 && pPacket->m_nHops == 0 );
 
 	// If we got the most recent ping less than 3 seconds ago, and this isn't a keep alive packet
-	DWORD dwNow = GetTickCount();
+	uint32_t dwNow = GetTickCount();
 	if ( dwNow - m_tLastInPing < Settings.Gnutella1.PingFlood && ! bIsKeepAlive )
 	{
 		// Drop it, but stay connected
@@ -469,7 +469,7 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 	if ( CGGEPItem* pItem = pGGEP.Add( GGEP_HEADER_VENDOR_INFO ) )
 	{
 		pItem->Write( VENDOR_CODE, 4 );
-		pItem->WriteByte( (BYTE)( ( theApp.m_nVersion[ 0 ] << 4 ) | theApp.m_nVersion[ 1 ] ) );
+		pItem->WriteByte( (uint8_t)( ( theApp.m_nVersion[ 0 ] << 4 ) | theApp.m_nVersion[ 1 ] ) );
 	}
 
 	if ( bSCP )
@@ -484,7 +484,7 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 
 	// Get statistics about how many files we are sharing
 	QWORD nMyVolume = 0;
-	DWORD nMyFiles = 0;
+	uint32_t nMyFiles = 0;
 	LibraryMaps.GetStatistics( &nMyFiles, &nMyVolume );
 
 	// Save information from this ping packet in the CG1Neighbour object
@@ -511,7 +511,7 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 
 			// Then, write in the information about how many files we are sharing
 			pPong->WriteLongLE( nMyFiles );
-			pPong->WriteLongLE( (DWORD)nMyVolume );
+			pPong->WriteLongLE( (uint32_t)nMyVolume );
 
 			if ( ! pGGEP.IsEmpty() && m_bGGEP )
 				pGGEP.Write( pPong ); // write GGEP stuff
@@ -538,7 +538,7 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 
 		// Then, write in the information about how many files we are sharing
 		pPong->WriteLongLE( nMyFiles );
-		pPong->WriteLongLE( (DWORD)nMyVolume );
+		pPong->WriteLongLE( (uint32_t)nMyVolume );
 
 		if ( ! pGGEP.IsEmpty() && m_bGGEP )
 			pGGEP.Write( pPong ); // write GGEP stuff
@@ -566,10 +566,10 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 	ZeroMemory( m_nPongNeeded, PONG_NEEDED_BUFFER );
 
 	// Loop nHops from 1 through the packet's TTL
-	for ( BYTE nHops = 1 ; nHops <= pPacket->m_nTTL ; nHops++ )
+	for ( uint8_t nHops = 1 ; nHops <= pPacket->m_nTTL ; nHops++ )
 	{
 		// Store ratios in the pong needed array based on the ping's TTL (do)
-		m_nPongNeeded[ nHops ] = BYTE(     // Set the byte at the nHops position in the array to
+		m_nPongNeeded[ nHops ] = uint8_t(     // Set the byte at the nHops position in the array to
 			Settings.Gnutella1.PongCount / // 10 by default
 			pPacket->m_nTTL );             // The number of more hops this packet can travel
 
@@ -612,10 +612,10 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 		return TRUE;
 	}
 
-	WORD nPort     = pPacket->ReadShortLE(); // 2 bytes, port number (do) of us? the remote computer? the computer that sent the packet?
-	DWORD nAddress = pPacket->ReadLongLE();  // 4 bytes, IP address
-	DWORD nFiles   = pPacket->ReadLongLE();  // 4 bytes, the number of files the source computer is sharing
-	DWORD nVolume  = pPacket->ReadLongLE();  // 4 bytes, the total size of all those files
+	uint16_t nPort     = pPacket->ReadShortLE(); // 2 bytes, port number (do) of us? the remote computer? the computer that sent the packet?
+	uint32_t nAddress = pPacket->ReadLongLE();  // 4 bytes, IP address
+	uint32_t nFiles   = pPacket->ReadLongLE();  // 4 bytes, the number of files the source computer is sharing
+	uint32_t nVolume  = pPacket->ReadLongLE();  // 4 bytes, the total size of all those files
 
 	if ( Security.IsDenied( (IN_ADDR*)&nAddress ) )
 	{
@@ -626,7 +626,7 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 
 	CString strVendorCode;
 	CHAR nVersion[ 4 ] = {};
-	DWORD nUptime = 0;
+	uint32_t nUptime = 0;
 	bool bUltrapeer = false;
 	bool bGDNA = false;
 	int32_t nCachedHostsCount = -1;
@@ -644,7 +644,7 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 				strVendorCode = szaVendor;
 				if ( pVC->m_nLength == 5 )
 				{
-					BYTE nVersionPacked = pVC->ReadByte();
+					uint8_t nVersionPacked = pVC->ReadByte();
 					nVersion[ 0 ] = ( nVersionPacked >> 4 ) & 0x0f;
 					nVersion[ 1 ] = nVersionPacked & 0x0f;
 				}
@@ -738,7 +738,7 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 	}
 
 	// Tell the neighbours object about this pong packet (do)
-	BYTE nHops = (BYTE)min( pPacket->m_nHops + 1, PONG_NEEDED_BUFFER - 1 );
+	uint8_t nHops = (uint8_t)min( pPacket->m_nHops + 1, PONG_NEEDED_BUFFER - 1 );
 	if ( ! bLocal )
 		Neighbours.OnG1Pong( this, (IN_ADDR*)&nAddress, nPort, nHops + 1, nFiles, nVolume );
 
@@ -772,7 +772,7 @@ BOOL CG1Neighbour::OnBye(CG1Packet* pPacket)
 {
 	// Setup local variables
 	CString strReason; // The reason the remote computer must disconnect, we'll read this from the byte packet it sent us
-	WORD nReason = 0;  // A number code that goes along with the reason
+	uint16_t nReason = 0;  // A number code that goes along with the reason
 
 	// If the packet has a payload 3 bytes long or longer
 	if ( pPacket->m_nLength >= 3 )
@@ -822,9 +822,9 @@ BOOL CG1Neighbour::OnVendor(CG1Packet* pPacket)
 	}
 
 	// Read the vendor, function, and version numbers from the packet payload
-	DWORD nVendor  = pPacket->ReadLongBE();  // 4 bytes, vendor code in ASCII characters, like "RAZA" (do)
-	WORD nFunction = pPacket->ReadShortLE(); // 2 bytes, function (do)
-	WORD nVersion  = pPacket->ReadShortLE(); // 2 bytes, version (do)
+	uint32_t nVendor  = pPacket->ReadLongBE();  // 4 bytes, vendor code in ASCII characters, like "RAZA" (do)
+	uint16_t nFunction = pPacket->ReadShortLE(); // 2 bytes, function (do)
+	uint16_t nVersion  = pPacket->ReadShortLE(); // 2 bytes, version (do)
 
 	// If the packet has 0 for the vendor and function (do)
 	if ( nVendor == 0 && nFunction == 0 )
@@ -913,7 +913,7 @@ BOOL CG1Neighbour::OnVendor(CG1Packet* pPacket)
 			if ( nVersion <= 1 && pPacket->GetRemaining() >= 8 )
 			{
 				// Read those 8 bytes (do)
-				WORD nFooVersion[4];
+				uint16_t nFooVersion[4];
 				nFooVersion[0] = pPacket->ReadShortLE();
 				nFooVersion[1] = pPacket->ReadShortLE();
 				nFooVersion[2] = pPacket->ReadShortLE();
@@ -1023,9 +1023,9 @@ void CG1Neighbour::SendClusterAdvisor()
 		return;
 
 	// Setup local variables
-	DWORD tNow = static_cast< DWORD >( time( NULL ) ); // The time now, when this method was called, which won't change as the loop runs
+	uint32_t tNow = static_cast< uint32_t >( time( NULL ) ); // The time now, when this method was called, which won't change as the loop runs
 	CG1Packet* pPacket = NULL; // A pointer to a Gnutella packet (do)
-	WORD nCount = 0;           // Loop up to 20 times
+	uint16_t nCount = 0;           // Loop up to 20 times
 
 	{
 		CQuickLock oLock( HostCache.Gnutella1.m_pSection );
@@ -1071,7 +1071,7 @@ void CG1Neighbour::SendClusterAdvisor()
 	{
 		// Finish the cluster advisor packet and send it
 		m_tClusterSent = m_tClusterHost;         // Record that we sent this remote computer a cluster packet now
-		((WORD*)pPacket->m_pBuffer)[4] = nCount; // Write the number of IP addresses into the packet
+		((uint16_t*)pPacket->m_pBuffer)[4] = nCount; // Write the number of IP addresses into the packet
 		pPacket->RazaSign();                     // Does nothing (do)
 		Send( pPacket, TRUE, TRUE );             // Send the packet to the remote computer
 	}
@@ -1086,7 +1086,7 @@ BOOL CG1Neighbour::OnClusterAdvisor(CG1Packet* pPacket)
 	if ( ! pPacket->RazaVerify() ) return FALSE;
 
 	// Find out how many IP addresses and port numbers are in this packet
-	WORD nCount = pPacket->ReadShortLE();                          // The first 2 bytes are the number of hosts described
+	uint16_t nCount = pPacket->ReadShortLE();                          // The first 2 bytes are the number of hosts described
 	if ( pPacket->GetRemaining() < nCount * 6u + 20u ) return FALSE; // Make sure the payload is long enough for that many
 
 	// Reply to this cluster advisor packet with one of our own
@@ -1096,8 +1096,8 @@ BOOL CG1Neighbour::OnClusterAdvisor(CG1Packet* pPacket)
 	while ( nCount-- )
 	{
 		// Read the IP address and port number from the packet, and add them to the Gnutella host cache
-		DWORD nAddress = pPacket->ReadLongLE();
-		WORD nPort     = pPacket->ReadShortLE();
+		uint32_t nAddress = pPacket->ReadLongLE();
+		uint16_t nPort     = pPacket->ReadShortLE();
 		HostCache.Gnutella1.Add( (IN_ADDR*)&nAddress, nPort, &m_pHost.sin_addr, 0, _T( VENDOR_CODE ) );
 	}
 
@@ -1126,9 +1126,9 @@ BOOL CG1Neighbour::OnPush(CG1Packet* pPacket)
 
 	Hashes::Guid oClientID;
 	pPacket->Read( oClientID );
-	DWORD nFileIndex = pPacket->ReadLongLE();  // 4 bytes, the file index (do)
-	DWORD nAddress   = pPacket->ReadLongLE();  // 4 bytes, the IP address of (do)
-	WORD nPort       = pPacket->ReadShortLE(); // 2 bytes, the port number
+	uint32_t nFileIndex = pPacket->ReadLongLE();  // 4 bytes, the file index (do)
+	uint32_t nAddress   = pPacket->ReadLongLE();  // 4 bytes, the IP address of (do)
+	uint16_t nPort       = pPacket->ReadShortLE(); // 2 bytes, the port number
 
 	if ( Security.IsDenied( (IN_ADDR*)&nAddress ) )
 	{
@@ -1217,8 +1217,8 @@ void CG1Neighbour::SendG2Push(const Hashes::Guid& oGUID, CPacket* pPacket)
 	if ( pPacket->GetRemaining() < 6 ) return;
 
 	// Read 6 bytes, the IP address and port number
-	DWORD nAddress = pPacket->ReadLongLE();
-	WORD nPort     = pPacket->ReadShortLE();
+	uint32_t nAddress = pPacket->ReadLongLE();
+	uint16_t nPort     = pPacket->ReadShortLE();
 
 	// Make a new Gnutella push packet, fill it with the same information, and send it to the remote computer
 	pPacket = CG1Packet::New( G1_PACKET_PUSH, Settings.Gnutella1.MaximumTTL - 1 );

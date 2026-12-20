@@ -38,7 +38,7 @@ void CHubHorizonPool::Setup()
 	m_nActive	= 0;
 	m_pFree		= m_pBuffer;
 
-	for ( DWORD nItem = 0 ; nItem < m_nBuffer ; nItem++ )
+	for ( uint32_t nItem = 0 ; nItem < m_nBuffer ; nItem++ )
 	{
 		m_pBuffer[ nItem ].m_pNext	= ( nItem < m_nBuffer - 1 )
 									? &m_pBuffer[ nItem + 1 ] : NULL;
@@ -54,7 +54,7 @@ void CHubHorizonPool::Clear()
 	m_nActive	= 0;
 	m_pFree		= m_pBuffer;
 
-	for ( DWORD nItem = 0 ; nItem < m_nBuffer ; nItem++ )
+	for ( uint32_t nItem = 0 ; nItem < m_nBuffer ; nItem++ )
 	{
 		m_pBuffer[ nItem ].m_pNext	= ( nItem < m_nBuffer - 1 )
 									? &m_pBuffer[ nItem + 1 ] : NULL;
@@ -64,7 +64,7 @@ void CHubHorizonPool::Clear()
 //////////////////////////////////////////////////////////////////////
 // CHubHorizonPool add
 
-CHubHorizonHub* CHubHorizonPool::Add(IN_ADDR* pAddress, WORD nPort)
+CHubHorizonHub* CHubHorizonPool::Add(IN_ADDR* pAddress, uint16_t nPort)
 {
     CHubHorizonHub* pHub = m_pActive;
 	for ( ; pHub ; pHub = pHub->m_pNext )
@@ -172,11 +172,11 @@ CHubHorizonGroup::~CHubHorizonGroup()
 //////////////////////////////////////////////////////////////////////
 // CHubHorizonGroup add
 
-void CHubHorizonGroup::Add(IN_ADDR* pAddress, WORD nPort)
+void CHubHorizonGroup::Add(IN_ADDR* pAddress, uint16_t nPort)
 {
 	CHubHorizonHub** ppHub = m_pList;
 
-	for ( DWORD nCount = m_nCount ; nCount ; nCount--, ppHub++ )
+	for ( uint32_t nCount = m_nCount ; nCount ; nCount--, ppHub++ )
 	{
 		if ( (*ppHub)->m_pAddress.S_un.S_addr == pAddress->S_un.S_addr )
 		{
@@ -210,7 +210,7 @@ void CHubHorizonGroup::Clear()
 {
 	CHubHorizonHub** ppHub = m_pList;
 
-	for ( DWORD nCount = m_nCount ; nCount ; nCount--, ppHub++ )
+	for ( uint32_t nCount = m_nCount ; nCount ; nCount--, ppHub++ )
 	{
 		if ( -- ( (*ppHub)->m_nReference ) == 0 )
 		{

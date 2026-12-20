@@ -3,6 +3,8 @@
 #include "SharedFile.h"
 #include "DownloadTask.h"
 
+namespace tinyxml2 { class XMLElement; }
+
 
 class CDownloadBase : public CShareazaFile
 {
@@ -20,6 +22,10 @@ public:
 
 	void			SetModified();
 	bool			IsModified() const;
+
+	// Semantic XML persistence (used by .sd files)
+	void			ToXML(tinyxml2::XMLElement* pNode);
+	bool			FromXML(const tinyxml2::XMLElement* pNode);
 
 	virtual BOOL	SubmitData(QWORD nOffset, LPBYTE pData, QWORD nLength) = 0;
 
@@ -58,5 +64,4 @@ protected:
 	int32_t				m_nCookie;
 	int32_t				m_nSaveCookie;
 
-	virtual void	Serialize(CArchive& ar, int32_t nVersion);
 };

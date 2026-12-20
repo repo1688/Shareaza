@@ -13,14 +13,14 @@ protected:
 
 public:
 	// All neighbours average incoming speed (bytes/second)
-	DWORD BandwidthIn() const { return m_nBandwidthIn; }
+	uint32_t BandwidthIn() const { return m_nBandwidthIn; }
 
 	// All neighbours average outgoing speed (bytes/second)
-	DWORD BandwidthOut() const { return m_nBandwidthOut; }
+	uint32_t BandwidthOut() const { return m_nBandwidthOut; }
 
 	// Connect to a computer at an IP address, and accept a connection from a computer that has connected to us
-	CNeighbour* ConnectTo(const IN_ADDR& pAddress, WORD nPort, PROTOCOLID nProtocol, BOOL bAutomatic = FALSE, BOOL bNoUltraPeer = FALSE);
-	CNeighbour* ConnectTo(const IN6_ADDR& pAddress, WORD nPort, PROTOCOLID nProtocol, BOOL bAutomatic = FALSE, BOOL bNoUltraPeer = FALSE);
+	CNeighbour* ConnectTo(const IN_ADDR& pAddress, uint16_t nPort, PROTOCOLID nProtocol, BOOL bAutomatic = FALSE, BOOL bNoUltraPeer = FALSE);
+	CNeighbour* ConnectTo(const IN6_ADDR& pAddress, uint16_t nPort, PROTOCOLID nProtocol, BOOL bAutomatic = FALSE, BOOL bNoUltraPeer = FALSE);
 	
 	BOOL OnAccept(CConnection* pConnection);
 
@@ -30,18 +30,18 @@ public:
 	// Determine our role on the Gnutella2 network
 	bool  IsG2Leaf() const;							// Returns true if we are acting as a Gnutella2 leaf on at least one connection
 	bool  IsG2Hub() const;							// Returns true if we are acting as a Gnutella2 hub on at least one connection
-	DWORD IsG2HubCapable(BOOL bIgnoreTime = FALSE, BOOL bDebug = FALSE) const; // Returns true if we have a computer and Internet connection powerful enough to become a Gnutella2 hub
+	uint32_t IsG2HubCapable(BOOL bIgnoreTime = FALSE, BOOL bDebug = FALSE) const; // Returns true if we have a computer and Internet connection powerful enough to become a Gnutella2 hub
 
 	// Determine our role on the Gnutella network
 	bool  IsG1Leaf() const;							// Returns true if we are acting as a Gnutella leaf on at least one connection
 	bool  IsG1Ultrapeer() const;					// Returns true if we are acting as a Gnutella ultrapeer on at least one connection
-	DWORD IsG1UltrapeerCapable(BOOL bIgnoreTime = FALSE, BOOL bDebug = FALSE) const; // Returns true if we have a computer and Internet connection powerful enough to become a Gnutella ultrapeer
+	uint32_t IsG1UltrapeerCapable(BOOL bIgnoreTime = FALSE, BOOL bDebug = FALSE) const; // Returns true if we have a computer and Internet connection powerful enough to become a Gnutella ultrapeer
 
 	// The number of connections we have older than 1.5 seconds and finished with the handshake
-	DWORD GetStableCount() const { return m_nStableCount; }
+	uint32_t GetStableCount() const { return m_nStableCount; }
 
 	// The last time a neighbour connection attempt was made (in ticks)
-	DWORD LastConnect() const { return m_tLastConnect; }
+	uint32_t LastConnect() const { return m_tLastConnect; }
 
 	// Determine our needs on the given network, Gnutella or Gnutella2
 	bool NeedMoreHubs(PROTOCOLID nProtocol) const;	// Returns true if we need more hub connections on the given network
@@ -51,21 +51,21 @@ public:
 	void PeerPrune(PROTOCOLID nProtocol);	// Close hub to hub connections when we get demoted to the leaf role (do)
 
 private:
-	DWORD m_nBandwidthIn;					// All neighbours average incoming speed (bytes/second)
-	DWORD m_nBandwidthOut;					// All neighbours average outgoing speed (bytes/second)
+	uint32_t m_nBandwidthIn;					// All neighbours average incoming speed (bytes/second)
+	uint32_t m_nBandwidthOut;					// All neighbours average outgoing speed (bytes/second)
 	// Member variables that tell our current role on the Gnutella and Gnutella2 networks
 	BOOL m_bG2Leaf;							// True if we are a leaf to at least one computer on the Gnutella2 network
 	BOOL m_bG2Hub;							// True if we are a hub to at least one computer on the Gnutella2 network
 	BOOL m_bG1Leaf;							// True if we are a leaf to at least one computer on the Gnutella network
 	BOOL m_bG1Ultrapeer;					// True if we are an ultrapeer to at least one computer on the Gnutella network
-	DWORD m_nStableCount;					// The number of connections we have older than 1.5 seconds and finished with the handshake
-	DWORD m_tHubG2Promotion;				// Time we were promoted to a G2 hub (in seconds)
-	DWORD m_tPresent[ PROTOCOL_LAST ];		// The time when we last connected to a hub for each network (in seconds)
-	DWORD m_tPriority[ PROTOCOL_LAST ];		// The time when we last connected to priority server to make delay between priority and regular servers (in seconds)
-	DWORD m_tLastConnect;					// The last time a neighbour connection attempt was made (in ticks)
+	uint32_t m_nStableCount;					// The number of connections we have older than 1.5 seconds and finished with the handshake
+	uint32_t m_tHubG2Promotion;				// Time we were promoted to a G2 hub (in seconds)
+	uint32_t m_tPresent[ PROTOCOL_LAST ];		// The time when we last connected to a hub for each network (in seconds)
+	uint32_t m_tPriority[ PROTOCOL_LAST ];		// The time when we last connected to priority server to make delay between priority and regular servers (in seconds)
+	uint32_t m_tLastConnect;					// The last time a neighbour connection attempt was made (in ticks)
 
 	// Make new connections and close existing ones
 	void MaintainNodeStatus();				// Determine our node status
 	void Maintain();						// Count how many connections we have, and initiate or close them to match the ideal numbers in settings
-	DWORD CalculateSystemPerformanceScore(BOOL bDebug) const;
+	uint32_t CalculateSystemPerformanceScore(BOOL bDebug) const;
 };

@@ -6,33 +6,33 @@
 namespace Hashes
 {
 
-	const wchar base16[] = L"0123456789abcdef";
-	const wchar base32[] = L"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567=";
+	const wchar_t base16[] = L"0123456789abcdef";
+	const wchar_t base32[] = L"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567=";
 
-	bool Unhex(LPCTSTR psz, uchar* pOut)
+	bool Unhex(LPCTSTR psz, uint8_t* pOut)
 	{
 		register TCHAR c = *psz++;
 		if ( c >= '0' && c <= '9' )
-			*pOut = uchar( ( c - '0' ) << 4 );
+			*pOut = uint8_t( ( c - '0' ) << 4 );
 		else if ( c >= 'A' && c <= 'F' )
-			*pOut = uchar( ( c - 'A' + 10 ) << 4 );
+			*pOut = uint8_t( ( c - 'A' + 10 ) << 4 );
 		else if ( c >= 'a' && c <= 'f' )
-			*pOut = uchar( ( c - 'a' + 10 ) << 4 );
+			*pOut = uint8_t( ( c - 'a' + 10 ) << 4 );
 		else
 			return false;
 		c = *psz;
 		if ( c >= '0' && c <= '9' )
-			*pOut |= uchar( c - '0' );
+			*pOut |= uint8_t( c - '0' );
 		else if ( c >= 'A' && c <= 'F' )
-			*pOut |= uchar( c - 'A' + 10 );
+			*pOut |= uint8_t( c - 'A' + 10 );
 		else if ( c >= 'a' && c <= 'f' )
-			*pOut |= uchar( c - 'a' + 10 );
+			*pOut |= uint8_t( c - 'a' + 10 );
 		else
 			return false;
 		return true;
 	}
 
-	StringType toGuid(const uchar* hash)
+	StringType toGuid(const uint8_t* hash)
 	{
 		return toGuid( *reinterpret_cast< const CLSID* >( hash ), false );
 	}
@@ -53,7 +53,7 @@ namespace Hashes
 		return str;
 	}
 
-	bool fromGuid(uchar* hash, LPCTSTR input)
+	bool fromGuid(uint8_t* hash, LPCTSTR input)
 	{
 		if ( input == NULL ) return false;
 
@@ -93,12 +93,12 @@ namespace Hashes
 
 	bool fromGuid(LPCTSTR input, LPVOID hash)
 	{
-		return fromGuid( reinterpret_cast< uchar* >( hash ), input );
+		return fromGuid( reinterpret_cast< uint8_t* >( hash ), input );
 	}
 
-	StringType toBase16(const uchar* hash, size_t byteCount)
+	StringType toBase16(const uint8_t* hash, size_t byteCount)
 	{
-		wchar result[ maxByteCount * 2 + 1 ];
+		wchar_t result[ maxByteCount * 2 + 1 ];
 		for ( size_t i = 0; i < byteCount; ++i )
 		{
 			result[ i * 2     ] = base16[ hash[ i ] / 16 ];
@@ -108,17 +108,17 @@ namespace Hashes
 		return result;
 	}
 
-	bool fromBase16(uchar* hash, const wchar* input, size_t byteCount)
+	bool fromBase16(uint8_t* hash, const wchar_t* input, size_t byteCount)
 	{
 		for ( size_t i = 0; i < byteCount; ++i )
 		{
-			uwchar tmp = input[ i * 2 ];
+			uint16_t tmp = input[ i * 2 ];
 			if ( tmp - '0' < 10u )
-				hash[ i ] = uchar( ( tmp - '0' ) * 16 );
+				hash[ i ] = uint8_t( ( tmp - '0' ) * 16 );
 			else if ( tmp - 'A' < 6u )
-				hash[ i ] = uchar( ( tmp - 'A' + 10 ) * 16 );
+				hash[ i ] = uint8_t( ( tmp - 'A' + 10 ) * 16 );
 			else if ( tmp - 'a' < 6u )
-				hash[ i ] = uchar( ( tmp - 'a' + 10 ) * 16 );
+				hash[ i ] = uint8_t( ( tmp - 'a' + 10 ) * 16 );
 			else
 				return false;
 			tmp = input[ i * 2 + 1 ];
@@ -134,10 +134,10 @@ namespace Hashes
 		return true;
 	}
 
-	StringType toBase32(const uchar* hash, size_t byteCount)
+	StringType toBase32(const uint8_t* hash, size_t byteCount)
 	{
 		const size_t base32Chars = ( byteCount * CHAR_BIT + 4 ) / 5;
-		wchar result[ ( maxByteCount * CHAR_BIT + 4 ) / 5 + 1 ];
+		wchar_t result[ ( maxByteCount * CHAR_BIT + 4 ) / 5 + 1 ];
 
 		int32_t shift = 11;
 		size_t i = 0, ch = 0;
@@ -161,7 +161,7 @@ namespace Hashes
 		return result;
 	}
 
-	bool fromBase32(uchar* hash, const wchar* input, size_t byteCount)
+	bool fromBase32(uint8_t* hash, const wchar_t* input, size_t byteCount)
 	{
 		const size_t base32Chars = ( byteCount * CHAR_BIT + 4 ) / 5;
 
@@ -183,12 +183,12 @@ namespace Hashes
 			if ( shift < 0 )
 			{
 				shift += 8;
-				hash[ i++ ] = uchar( carry >> 8 & 0xff );
+				hash[ i++ ] = uint8_t( carry >> 8 & 0xff );
 				carry <<= 8;
 			}
 		}
 		while ( ++ch < base32Chars );
-		hash[ i ] = uchar( carry >> 8 & 0xff );
+		hash[ i ] = uint8_t( carry >> 8 & 0xff );
 		return true;
 	}
 

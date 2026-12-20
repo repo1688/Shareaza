@@ -106,7 +106,7 @@ int32_t CEDClients::GetCount() const
 // This function is a callback from the Network thread. Destruction of the
 // object is called from the Tranfers thread.
 
-bool CEDClients::PushTo(DWORD nClientID, WORD nClientPort)
+bool CEDClients::PushTo(uint32_t nClientID, uint16_t nClientPort)
 {
 	// Lock this object until we are finished with it
 	CQuickLock oCEDClientsLock( m_pSection );
@@ -131,7 +131,7 @@ bool CEDClients::PushTo(DWORD nClientID, WORD nClientPort)
 //////////////////////////////////////////////////////////////////////
 // CEDClients connection setup
 
-CEDClient* CEDClients::Connect(DWORD nClientID, WORD nClientPort, IN_ADDR* pServerAddress, WORD nServerPort, const Hashes::Guid& oGUID)
+CEDClient* CEDClients::Connect(uint32_t nClientID, uint16_t nClientPort, IN_ADDR* pServerAddress, uint16_t nServerPort, const Hashes::Guid& oGUID)
 {
 	CEDClient* pClient = NULL;
 
@@ -189,7 +189,7 @@ CEDClient* CEDClients::GetByIP(const IN_ADDR* pAddress) const
 	return NULL;
 }
 
-CEDClient* CEDClients::GetByID(DWORD nClientID, IN_ADDR* pServer, const Hashes::Guid& oGUID) const
+CEDClient* CEDClients::GetByID(uint32_t nClientID, IN_ADDR* pServer, const Hashes::Guid& oGUID) const
 {
 	for ( CEDClient* pClient = m_pFirst ; pClient ; pClient = pClient->m_pEdNext )
 	{
@@ -246,7 +246,7 @@ bool CEDClients::IsFull(const CEDClient* pCheckThis)
 	CQuickLock oLock( m_pSection );
 
 	// Count the number of connected clients
-	DWORD nCount = 0;
+	uint32_t nCount = 0;
 	for ( CEDClient* pClient = m_pFirst ; pClient ; pClient = pClient->m_pEdNext )
 	{
 		if ( pClient->IsValid() )
@@ -254,7 +254,7 @@ bool CEDClients::IsFull(const CEDClient* pCheckThis)
 	}
 
 	// Get the current time
-	DWORD tNow = GetTickCount();
+	uint32_t tNow = GetTickCount();
 
 	// If there are more clients current connected than there should be, set the full timer
 	if ( nCount >= Settings.eDonkey.MaxLinks )
@@ -276,7 +276,7 @@ BOOL CEDClients::IsOverloaded() const
 {
 	CQuickLock oLock( m_pSection );
 
-	DWORD nCount = 0;
+	uint32_t nCount = 0;
 
 	for ( CEDClient* pClient = m_pFirst ; pClient ; pClient = pClient->m_pEdNext )
 	{
@@ -303,7 +303,7 @@ BOOL CEDClients::IsMyDownload(const CDownloadTransferED2K* pDownload) const
 
 void CEDClients::OnRun()
 {
-	DWORD tNow = GetTickCount();
+	uint32_t tNow = GetTickCount();
 
 	// Delay to limit the rate of ed2k packets being sent.
 	// keep ed2k transfers under 10 KB/s per source
@@ -397,7 +397,7 @@ BOOL CEDClients::OnPacket(const SOCKADDR_IN* pHost, CEDPacket* pPacket)
 			CString tmp;
 			tmp.Format( _T("Unknown packet from %s:%u."), (LPCTSTR)CString( inet_ntoa( pHost->sin_addr ) ), htons( pHost->sin_port ) );
 			pPacket->Debug( tmp );
-	#endif // _DEBUG
+#endif // _DEBUG
 		}
 	}
 	else
@@ -466,12 +466,12 @@ BOOL CEDClients::OnPacket(const SOCKADDR_IN* pHost, CEDPacket* pPacket)
 
 BOOL CEDClients::OnServerStatus(const SOCKADDR_IN* pHost, CEDPacket* pPacket)
 {
-	DWORD nLen = pPacket->GetRemaining();
+	uint32_t nLen = pPacket->GetRemaining();
 	if ( nLen < 4 )
 		return FALSE;
 
 	// Read in and check the key value to make sure we requested this update
-	DWORD nKey = pPacket->ReadLongLE();
+	uint32_t nKey = pPacket->ReadLongLE();
 
 	CQuickLock oLock( HostCache.eDonkey.m_pSection );
 
@@ -491,7 +491,7 @@ BOOL CEDClients::OnServerStatus(const SOCKADDR_IN* pHost, CEDPacket* pPacket)
 	Datagrams.SetStable();
 
 	// Read in the status packet
-	DWORD nUsers = 0, nFiles = 0, nMaxUsers = 0, nFileLimit = 1000, nUDPFlags = 0;
+	uint32_t nUsers = 0, nFiles = 0, nMaxUsers = 0, nFileLimit = 1000, nUDPFlags = 0;
 	if ( nLen >= 12 )
 	{
 		// Current users and files indexed
@@ -569,7 +569,7 @@ BOOL CEDClients::OnServerSearchResult(const SOCKADDR_IN* pHost, CEDPacket* pPack
 	pAddress.sin_port = htons( pServer->m_nPort + 4 );
 
 	// Check server details in host cache
-	DWORD nServerFlags = ( pServer && pServer->m_nUDPFlags ) ? pServer->m_nUDPFlags : Settings.eDonkey.DefaultServerFlags;
+	uint32_t nServerFlags = ( pServer && pServer->m_nUDPFlags ) ? pServer->m_nUDPFlags : Settings.eDonkey.DefaultServerFlags;
 
 	// Decode packet and create hits
 	if ( CQueryHit* pHits = CQueryHit::FromEDPacket( pPacket, &pAddress, nServerFlags ) )

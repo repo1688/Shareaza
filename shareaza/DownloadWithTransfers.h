@@ -18,23 +18,23 @@ private:
 	CDownloadTransfer*	m_pTransferFirst;
 	CDownloadTransfer*	m_pTransferLast;
 	int32_t					m_nTransferCount;
-	DWORD				m_tTransferStart;
+	uint32_t				m_tTransferStart;
 
 // Operations
 public:
 	bool		HasActiveTransfers() const;
-	DWORD		GetTransferCount() const;
-	DWORD		GetTransferCount(int32_t nState, const IN_ADDR* pAddress = NULL, DWORD nLimit = 0) const;
+	uint32_t		GetTransferCount() const;
+	uint32_t		GetTransferCount(int32_t nState, const IN_ADDR* pAddress = NULL, uint32_t nLimit = 0) const;
 	QWORD		GetAmountDownloadedFrom(const IN_ADDR* pAddress) const;
 	void		CloseTransfers();
-	DWORD		GetAverageSpeed() const;
-	DWORD		GetMeasuredSpeed() const;
+	uint32_t		GetAverageSpeed() const;
+	uint32_t		GetMeasuredSpeed() const;
 	BOOL		OnAcceptPush(const Hashes::Guid& oClientID, CConnection* pConnection);
 	BOOL		OnDonkeyCallback(const CEDClient* pClient, CDownloadSource* pExcept = NULL);
-	BOOL		StartNewTransfer(DWORD tNow = 0);
-	BOOL		CanStartTransfers(DWORD tNow);
+	BOOL		StartNewTransfer(uint32_t tNow = 0);
+	BOOL		CanStartTransfers(uint32_t tNow);
 protected:
-	BOOL		StartTransfersIfNeeded(DWORD tNow = 0);
+	BOOL		StartTransfersIfNeeded(uint32_t tNow = 0);
 private:
 	void		AddTransfer(CDownloadTransfer* pTransfer);
 	void		RemoveTransfer(CDownloadTransfer* pTransfer);

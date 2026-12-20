@@ -33,22 +33,6 @@ namespace min_max_detail
 	{
 		typedef const volatile int32_t type;
 	};
-	template<> struct RemoveWarning64< long >
-	{
-		typedef long type;
-	};
-	template<> struct RemoveWarning64< const long >
-	{
-		typedef const long type;
-	};
-	template<> struct RemoveWarning64< volatile long >
-	{
-		typedef volatile long type;
-	};
-	template<> struct RemoveWarning64< const volatile long >
-	{
-		typedef const volatile long type;
-	};
 
 	//! \brief	Helper template which applies all cv qualifiers of two given
 	//!         types to the first type.

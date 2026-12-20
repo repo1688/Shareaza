@@ -24,13 +24,13 @@ public:
 	}
 
 	// Mirrors CComVariant::ChangeType(VT_UI4) followed by .ulVal.
-	bool			ToUInt32( DWORD& nOut ) const
+	bool			ToUInt32( uint32_t& nOut ) const
 	{
 		switch ( m_nType )
 		{
-		case typeDouble:	nOut = (DWORD)m_fDouble; return true;
+		case typeDouble:	nOut = (uint32_t)m_fDouble; return true;
 		case typeBool:		nOut = m_bBool ? 0xFFFFFFFFu : 0u; return true;	// VARIANT_TRUE(-1) -> ULONG_MAX
-		case typeString:	nOut = (DWORD)_tcstoul( m_sString, NULL, 10 ); return true;
+		case typeString:	nOut = (uint32_t)_tcstoul( m_sString, NULL, 10 ); return true;
 		default:			return false;
 		}
 	}
@@ -125,20 +125,20 @@ typedef struct
 
 typedef struct
 {
-	DWORD		dwMicroSecPerFrame;	// frame display rate (or 0L)
-	DWORD		dwMaxBytesPerSec;	// max. transfer rate
-	DWORD		dwPaddingGranularity;	// pad to multiples of this
+	uint32_t		dwMicroSecPerFrame;	// frame display rate (or 0L)
+	uint32_t		dwMaxBytesPerSec;	// max. transfer rate
+	uint32_t		dwPaddingGranularity;	// pad to multiples of this
 												// size; normally 2K.
-	DWORD		dwFlags;		// the ever-present flags
-	DWORD		dwTotalFrames;		// # frames in file
-	DWORD		dwInitialFrames;
-	DWORD		dwStreams;
-	DWORD		dwSuggestedBufferSize;
+	uint32_t		dwFlags;		// the ever-present flags
+	uint32_t		dwTotalFrames;		// # frames in file
+	uint32_t		dwInitialFrames;
+	uint32_t		dwStreams;
+	uint32_t		dwSuggestedBufferSize;
 
-	DWORD		dwWidth;
-	DWORD		dwHeight;
+	uint32_t		dwWidth;
+	uint32_t		dwHeight;
 
-	DWORD		dwReserved[4];
+	uint32_t		dwReserved[4];
 } AVI_HEADER;
 
 #pragma pack()
@@ -147,58 +147,58 @@ class CLibraryBuilderInternals
 {
 // Operations
 public:
-	bool		ExtractMetadata(DWORD nIndex, const CString& strPath, HANDLE hFile);
+	bool		ExtractMetadata(uint32_t nIndex, const CString& strPath, HANDLE hFile);
 
 	// Windows properties
-	bool		ExtractProperties(DWORD nIndex, const CString& strPath);
+	bool		ExtractProperties(uint32_t nIndex, const CString& strPath);
 
 // Implementation
 private:
 	// MP3
-	bool		ReadMP3Frames(DWORD nIndex, HANDLE hFile);
-	bool		ScanMP3Frame(CXMLElement* pXML, HANDLE hFile, DWORD nIgnore);
+	bool		ReadMP3Frames(uint32_t nIndex, HANDLE hFile);
+	bool		ScanMP3Frame(CXMLElement* pXML, HANDLE hFile, uint32_t nIgnore);
 
 	// Module Version
-	bool		ReadVersion(DWORD nIndex, LPCTSTR pszPath);
-	bool		CopyVersionField(CXMLElement* pXML, LPCTSTR pszAttribute, BYTE* pBuffer, LPCTSTR pszKey, DWORD nLangId, bool bCommaToDot = false);
-	CString		GetVersionKey(BYTE* pBuffer, LPCTSTR pszKey, DWORD nLangId);
-	DWORD		GetBestLanguageId(LPVOID pBuffer);
-	bool		GetLanguageId(LPVOID pBuffer, UINT nSize, WORD nLangId, DWORD &nId, bool bOnlyPrimary = false);
+	bool		ReadVersion(uint32_t nIndex, LPCTSTR pszPath);
+	bool		CopyVersionField(CXMLElement* pXML, LPCTSTR pszAttribute, uint8_t* pBuffer, LPCTSTR pszKey, uint32_t nLangId, bool bCommaToDot = false);
+	CString		GetVersionKey(uint8_t* pBuffer, LPCTSTR pszKey, uint32_t nLangId);
+	uint32_t		GetBestLanguageId(LPVOID pBuffer);
+	bool		GetLanguageId(LPVOID pBuffer, UINT nSize, uint16_t nLangId, uint32_t &nId, bool bOnlyPrimary = false);
 
 	// Module Manifest Validation
 	bool		ValidateManifest(LPCTSTR pszPath);
 
 	// Windows Installer
-	bool		ReadMSI(DWORD nIndex, LPCTSTR pszPath);
+	bool		ReadMSI(uint32_t nIndex, LPCTSTR pszPath);
 	CString		GetSummaryField(MSIHANDLE hSummaryInfo, UINT nProperty);
 
 	// General Media
-	bool		ReadFLV(DWORD nIndex, HANDLE hFile);
-	bool		ReadFLVVariable(HANDLE hFile, DWORD& nRemaning, CFlvValue& varData, CXMLElement* pXML = NULL);
-	bool		ReadFLVDouble(HANDLE hFile, DWORD& nRemaning, double& dValue);
-	bool		ReadFLVBool(HANDLE hFile, DWORD& nRemaning, bool& bValue);
-	bool		ReadFLVString(HANDLE hFile, DWORD& nRemaning, BOOL bLong, CStringA& strValue);
-	bool		ReadFLVEMCA(HANDLE hFile, DWORD& nRemaning, CXMLElement* pXML = NULL);
+	bool		ReadFLV(uint32_t nIndex, HANDLE hFile);
+	bool		ReadFLVVariable(HANDLE hFile, uint32_t& nRemaning, CFlvValue& varData, CXMLElement* pXML = NULL);
+	bool		ReadFLVDouble(HANDLE hFile, uint32_t& nRemaning, double& dValue);
+	bool		ReadFLVBool(HANDLE hFile, uint32_t& nRemaning, bool& bValue);
+	bool		ReadFLVString(HANDLE hFile, uint32_t& nRemaning, BOOL bLong, CStringA& strValue);
+	bool		ReadFLVEMCA(HANDLE hFile, uint32_t& nRemaning, CXMLElement* pXML = NULL);
 
-	bool		ReadASF(DWORD nIndex, HANDLE hFile);
+	bool		ReadASF(uint32_t nIndex, HANDLE hFile);
 
-	bool		ReadAVI(DWORD nIndex, HANDLE hFile);
+	bool		ReadAVI(uint32_t nIndex, HANDLE hFile);
 
-	bool		ReadMPEG(DWORD nIndex, HANDLE hFile);
+	bool		ReadMPEG(uint32_t nIndex, HANDLE hFile);
 
-	bool		ReadOGG(DWORD nIndex, HANDLE hFile);
-	BYTE*		ReadOGGPage(HANDLE hFile, DWORD& nBuffer, BYTE nFlags, DWORD nSequence, DWORD nMinSize = 0);
-	bool		ReadOGGString(BYTE*& pOGG, DWORD& nOGG, CString& str);
+	bool		ReadOGG(uint32_t nIndex, HANDLE hFile);
+	uint8_t*		ReadOGGPage(HANDLE hFile, uint32_t& nBuffer, uint8_t nFlags, uint32_t nSequence, uint32_t nMinSize = 0);
+	bool		ReadOGGString(uint8_t*& pOGG, uint32_t& nOGG, CString& str);
 
-	bool		ReadAPE(DWORD nIndex, HANDLE hFile, bool bPreferFooter);
+	bool		ReadAPE(uint32_t nIndex, HANDLE hFile, bool bPreferFooter);
 
-	bool		ReadPDF(DWORD nIndex, HANDLE hFile, LPCTSTR pszPath);
+	bool		ReadPDF(uint32_t nIndex, HANDLE hFile, LPCTSTR pszPath);
 	CString		ReadPDFLine(HANDLE hFile, bool bReverse, bool bComplex = false, bool bSplitter = true);
 	CString		DecodePDFText(CString strInput);
 
-	bool		ReadCHM(DWORD nIndex, HANDLE hFile, LPCTSTR pszPath);
+	bool		ReadCHM(uint32_t nIndex, HANDLE hFile, LPCTSTR pszPath);
 
-	bool		ReadTorrent(DWORD nIndex, HANDLE hFile, LPCTSTR pszPath);
+	bool		ReadTorrent(uint32_t nIndex, HANDLE hFile, LPCTSTR pszPath);
 
-	bool		ReadDJVU(DWORD nIndex, HANDLE hFile);
+	bool		ReadDJVU(uint32_t nIndex, HANDLE hFile);
 };

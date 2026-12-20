@@ -54,7 +54,7 @@ public:
 	
 	BOOL			m_bAutoConnect;
 	volatile bool	m_bConnected;				// Network has finished initializing and is connected
-	DWORD			m_tStartedConnecting;		// The time Shareaza started trying to connect
+	uint32_t			m_tStartedConnecting;		// The time Shareaza started trying to connect
 	TRISTATE		m_bUPnPPortsForwarded;		// UPnP values are assigned when the discovery is complete
 
 protected:
@@ -72,16 +72,16 @@ protected:
 	typedef std::set< IN6_ADDR, ipv6_compare > ipv6_set;
 	ipv6_set m_pHostAddressesIPv6;
 
-	DWORD			m_nUPnPTier;				// UPnP tier number (0..UPNP_MAX)
-	DWORD			m_tUPnPMap;					// Time of last UPnP port mapping
+	uint32_t			m_nUPnPTier;				// UPnP tier number (0..UPNP_MAX)
+	uint32_t			m_tUPnPMap;					// Time of last UPnP port mapping
 	BOOL			m_bHomeNetworkNAT;				// Home network NAT> LAN NAT> Internet
 
 	typedef struct
 	{
 		CString		m_sAddress;
 		PROTOCOLID	m_nProtocol;
-		WORD		m_nPort;
-		BYTE		m_nCommand;
+		uint16_t		m_nPort;
+		uint8_t		m_nCommand;
 		union
 		{
 			char	m_pBuffer[ MAXGETHOSTSTRUCT ];
@@ -189,25 +189,25 @@ public:
 	bool		IsStable() const;
 	bool		IsStableIPv6() const;
 	BOOL		IsFirewalled(int32_t nCheck = CHECK_UDP) const;
-	DWORD		GetStableTime() const;
+	uint32_t		GetStableTime() const;
 	BOOL		IsConnectedTo(const IN_ADDR* pAddress) const;
 	BOOL		IsConnectedTo(const IN6_ADDR* pAddress) const;
-	BOOL		ReadyToTransfer(DWORD tNow) const;		// Are we ready to start downloading?
+	BOOL		ReadyToTransfer(uint32_t tNow) const;		// Are we ready to start downloading?
 
 	BOOL		Connect(BOOL bAutoConnect = FALSE);
 	void		Disconnect();
 	BOOL		ConnectTo(LPCTSTR pszAddress, int32_t nPort = 0, PROTOCOLID nProtocol = PROTOCOL_NULL, BOOL bNoUltraPeer = FALSE);
 	BOOL		AcquireLocalAddress(SOCKET hSocket, bool bPort = false, const IN_ADDR* pFromAddress = NULL, const IN6_ADDR* pFromIPv6Address = NULL);
-	BOOL		AcquireLocalAddress(LPCTSTR pszHeader, WORD nPort = 0, const IN_ADDR* pFromAddress = NULL, const IN6_ADDR* pFromIPv6Address = NULL);
-	BOOL		AcquireLocalAddress(const IN_ADDR& pAddress, WORD nPort = 0, const IN_ADDR* pFromAddress = NULL);
-	BOOL		AcquireLocalAddress(const IN6_ADDR& pAddress, WORD nPort = 0, const IN6_ADDR* pFromAddress = NULL);
+	BOOL		AcquireLocalAddress(LPCTSTR pszHeader, uint16_t nPort = 0, const IN_ADDR* pFromAddress = NULL, const IN6_ADDR* pFromIPv6Address = NULL);
+	BOOL		AcquireLocalAddress(const IN_ADDR& pAddress, uint16_t nPort = 0, const IN_ADDR* pFromAddress = NULL);
+	BOOL		AcquireLocalAddress(const IN6_ADDR& pAddress, uint16_t nPort = 0, const IN6_ADDR* pFromAddress = NULL);
 	static BOOL	Resolve(LPCTSTR pszHost, int32_t nPort, SOCKADDR_IN* pHost, BOOL bNames = TRUE);
-	BOOL		AsyncResolve(LPCTSTR pszAddress, WORD nPort, PROTOCOLID nProtocol, BYTE nCommand);
+	BOOL		AsyncResolve(LPCTSTR pszAddress, uint16_t nPort, PROTOCOLID nProtocol, uint8_t nCommand);
 	// Pending network name resolves queue size
 	UINT		GetResolveCount() const;
 	BOOL		IsReserved(const IN_ADDR* pAddress) const;
 	BOOL		IsReserved(const IN6_ADDR* pAddress) const;
-	WORD		RandomPort() const;
+	uint16_t		RandomPort() const;
 	void		CreateID(Hashes::Guid& oID);
 	BOOL		IsFirewalledAddress(const IN_ADDR* pAddress, BOOL bIncludeSelf = FALSE, BOOL bIgnoreLocalIP = Settings.Connection.IgnoreLocalIP) const;
 	BOOL		IsFirewalledAddress(const IN6_ADDR* pAddress, BOOL bIncludeSelf = FALSE, BOOL bIgnoreLocalIP = Settings.Connection.IgnoreLocalIP) const;
@@ -219,11 +219,11 @@ public:
 	int32_t			GetNetworkLevel(const IN6_ADDR* pAddress) const;
 	IN_ADDR		GetMyAddressFor(const IN_ADDR* pAddress) const;
 	IN6_ADDR	GetMyAddressFor(const IN6_ADDR* pAddress) const;
-	WORD		GetPort() const;
+	uint16_t		GetPort() const;
 
 	BOOL		GetNodeRoute(const Hashes::Guid& oGUID, CNeighbour** ppNeighbour, SOCKADDR_IN* pEndpoint);
 	BOOL		RoutePacket(CG2Packet* pPacket);
-	BOOL		SendPush(const Hashes::Guid& oGUID, DWORD nIndex = 0);
+	BOOL		SendPush(const Hashes::Guid& oGUID, uint32_t nIndex = 0);
 	BOOL		RouteHits(CQueryHit* pHits, CPacket* pPacket);
 	void		OnWinsock(WPARAM wParam, LPARAM lParam);
 
@@ -257,7 +257,7 @@ public:
 	// Safe way to call InternetOpen
 	static HINTERNET InternetOpen();
 	// Safe way to call InternetOpenUrl
-	static HINTERNET InternetOpenUrl(HINTERNET hInternet, LPCWSTR lpszUrl, LPCWSTR lpszHeaders, DWORD dwHeadersLength, DWORD dwFlags);
+	static HINTERNET InternetOpenUrl(HINTERNET hInternet, LPCWSTR lpszUrl, LPCWSTR lpszHeaders, uint32_t dwHeadersLength, uint32_t dwFlags);
 	// Safe way to call WSACleanup
 	static void Cleanup();
 

@@ -23,13 +23,13 @@ public:
 
 	// Member variables for push operations and the Gnutella index (do)
 	BOOL  m_bPushing; // True if we connected to the remote computer as part of a push
-	DWORD m_nIndex;   // (do)
+	uint32_t m_nIndex;   // (do)
 
 public:
 
 	// Push open a connection to the remote computer with the given IP address
-	virtual BOOL Push(IN_ADDR* pAddress, WORD nPort, DWORD nIndex);
-	virtual BOOL Push(IN6_ADDR* pAddress, WORD nPort, DWORD nIndex);
+	virtual BOOL Push(IN_ADDR* pAddress, uint16_t nPort, uint32_t nIndex);
+	virtual BOOL Push(IN6_ADDR* pAddress, uint16_t nPort, uint32_t nIndex);
 
 protected:
 

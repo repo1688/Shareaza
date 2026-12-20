@@ -73,7 +73,7 @@ BOOL CDownloadTransferBT::Initiate()
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferBT close
 
-void CDownloadTransferBT::Close(TRISTATE bKeepSource, DWORD nRetryAfter)
+void CDownloadTransferBT::Close(TRISTATE bKeepSource, uint32_t nRetryAfter)
 {
 	if ( m_pClient != NULL )
 	{
@@ -105,7 +105,7 @@ void CDownloadTransferBT::Boost()
 	m_pClient->m_mInput.pLimit = NULL;
 }
 
-DWORD CDownloadTransferBT::GetMeasuredSpeed()
+uint32_t CDownloadTransferBT::GetMeasuredSpeed()
 {
 	// Return if there is no client
 	if ( m_pClient == NULL ) return 0;
@@ -145,11 +145,11 @@ CString CDownloadTransferBT::GetStateText(BOOL bLong)
 
 BOOL CDownloadTransferBT::OnRun()
 {
-	DWORD tNow = GetTickCount();
+	uint32_t tNow = GetTickCount();
 	BOOL bShowInterest	= ( tNow - m_tRunThrottle >= 2000 );
 
 	QWORD nBlockSize	= m_pDownload->m_pTorrent.m_nBlockSize;
-	DWORD nBlockCount	= m_pDownload->m_pTorrent.m_nBlockCount;
+	uint32_t nBlockCount	= m_pDownload->m_pTorrent.m_nBlockCount;
 
 	if ( ! m_bAvailable && nBlockSize && nBlockCount && ! m_pAvailable.empty() )
 	{
@@ -160,7 +160,7 @@ BOOL CDownloadTransferBT::OnRun()
 			m_pAvailable.resize( nBlockCount, false );
 		}
 
-		for ( DWORD nBlock = 0; nBlock < nBlockCount; nBlock++ )
+		for ( uint32_t nBlock = 0; nBlock < nBlockCount; nBlock++ )
 		{
 			if ( m_pAvailable[ nBlock ] )
 			{
@@ -240,7 +240,7 @@ BOOL CDownloadTransferBT::OnBitfield(CBTPacket* pPacket)
 	ASSUME_LOCK( Transfers.m_pSection );
 
 	QWORD nBlockSize	= m_pDownload->m_pTorrent.m_nBlockSize;
-	DWORD nBlockCount	= m_pDownload->m_pTorrent.m_nBlockCount;
+	uint32_t nBlockCount	= m_pDownload->m_pTorrent.m_nBlockCount;
 
 	m_pSource->m_oAvailable.clear();
 
@@ -255,9 +255,9 @@ BOOL CDownloadTransferBT::OnBitfield(CBTPacket* pPacket)
 	m_bAvailable = ( nBlockSize > 0 );
 	m_pAvailable.assign( nBlockCount, false );
 
-	for ( DWORD nBlock = 0 ; nBlock < nBlockCount && pPacket->GetRemaining() ; )
+	for ( uint32_t nBlock = 0 ; nBlock < nBlockCount && pPacket->GetRemaining() ; )
 	{
-		BYTE nByte = pPacket->ReadByte();
+		uint8_t nByte = pPacket->ReadByte();
 
 		for ( int32_t nBit = 7 ; nBit >= 0 && nBlock < nBlockCount ; nBit--, nBlock++ )
 		{
@@ -282,7 +282,7 @@ BOOL CDownloadTransferBT::OnBitfield(CBTPacket* pPacket)
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferBT have block updates
 
-void CDownloadTransferBT::SendFinishedBlock(DWORD nBlock)
+void CDownloadTransferBT::SendFinishedBlock(uint32_t nBlock)
 {
 	if ( ! m_pClient || ! m_pClient->IsOnline() )
 		return;
@@ -298,8 +298,8 @@ BOOL CDownloadTransferBT::OnHave(CBTPacket* pPacket)
 		return TRUE;
 
 	QWORD nBlockSize	= m_pDownload->m_pTorrent.m_nBlockSize;
-	DWORD nBlockCount	= m_pDownload->m_pTorrent.m_nBlockCount;
-	DWORD nBlock		= pPacket->ReadLongBE();
+	uint32_t nBlockCount	= m_pDownload->m_pTorrent.m_nBlockCount;
+	uint32_t nBlock		= pPacket->ReadLongBE();
 
 	if ( nBlockCount == 0 )
 		nBlockCount = nBlock + 1;
@@ -353,7 +353,7 @@ BOOL CDownloadTransferBT::ShowInterest(Fragments::List* oPossible)
 			QWORD nEnd = ( pItr->end() - 1 ) / nBlockSize;
 			for ( ; nBlock <= nEnd ; ++nBlock )
 			{
-				if ( nBlock < m_pAvailable.size() && m_pAvailable[ (DWORD)nBlock ] )
+				if ( nBlock < m_pAvailable.size() && m_pAvailable[ (uint32_t)nBlock ] )
 				{
 					bInterested = TRUE;
 					break;
@@ -482,14 +482,14 @@ bool CDownloadTransferBT::SendFragmentRequests()
 		QWORD nOffset, nLength;
 		if ( SelectFragment( oPossible, nOffset, nLength, m_pDownload->m_bTorrentEndgame ) )
 		{
-			DWORD nFreePipe = nRequestPipe - m_pClient->m_nRequested;
+			uint32_t nFreePipe = nRequestPipe - m_pClient->m_nRequested;
 
 			if ( nLength <= Settings.BitTorrent.RequestSize ) 
 			{ // Can request all fragment in one chunk
 				m_pClient->Request(
-					(DWORD)( nOffset / nBlockSize ),
-					(DWORD)( nOffset % nBlockSize ),
-					(DWORD)( nLength ) );
+					(uint32_t)( nOffset / nBlockSize ),
+					(uint32_t)( nOffset % nBlockSize ),
+					(uint32_t)( nLength ) );
 			}
 			else  
 			{ // Can request several chunks
@@ -497,8 +497,8 @@ bool CDownloadTransferBT::SendFragmentRequests()
 				if ( nFreePipe < nLength / Settings.BitTorrent.RequestSize )
 					ChunkifyRequest( &nOffset, &nLength, Settings.BitTorrent.RequestSize * nFreePipe, FALSE );
 
-				DWORD nChunkLength = Settings.BitTorrent.RequestSize;
-				DWORD nChunkStart = nOffset;
+				uint32_t nChunkLength = Settings.BitTorrent.RequestSize;
+				uint32_t nChunkStart = nOffset;
 
 				for (;nFreePipe && nOffset + nLength > nChunkStart; nFreePipe--, nChunkStart += nChunkLength )
 				{
@@ -506,9 +506,9 @@ bool CDownloadTransferBT::SendFragmentRequests()
 						nChunkLength = nOffset + nLength - nChunkStart;
 
 					m_pClient->Request(
-						(DWORD)( nChunkStart / nBlockSize ),
-						(DWORD)( nChunkStart % nBlockSize ),
-						(DWORD)( nChunkLength ) );
+						(uint32_t)( nChunkStart / nBlockSize ),
+						(uint32_t)( nChunkStart % nBlockSize ),
+						(uint32_t)( nChunkLength ) );
 				}
 			}
 			
@@ -607,9 +607,9 @@ bool CDownloadTransferBT::UnrequestRange(QWORD nOffset, QWORD nLength, bool bSen
 		if ( bSendCancel )
 			for (;UnrequestStart < UnrequestEnd; UnrequestStart += Settings.BitTorrent.RequestSize)
 				m_pClient->Cancel(
-					(DWORD)( UnrequestStart / m_pDownload->m_pTorrent.m_nBlockSize ),
-					(DWORD)( UnrequestStart % m_pDownload->m_pTorrent.m_nBlockSize ),
-					(DWORD)( min( Settings.BitTorrent.RequestSize, ( UnrequestEnd - UnrequestStart ) ) ) );
+					(uint32_t)( UnrequestStart / m_pDownload->m_pTorrent.m_nBlockSize ),
+					(uint32_t)( UnrequestStart % m_pDownload->m_pTorrent.m_nBlockSize ),
+					(uint32_t)( min( Settings.BitTorrent.RequestSize, ( UnrequestEnd - UnrequestStart ) ) ) );
 	}
 
 
@@ -628,7 +628,7 @@ BOOL CDownloadTransferBT::OnPiece(CBTPacket* pPacket)
 	if ( pPacket->GetRemaining() < 8 ) return TRUE;
 	if ( m_nState != dtsRequesting && m_nState != dtsDownloading ) return TRUE;
 	SetState( dtsDownloading );
-	DWORD nBlock	= pPacket->ReadLongBE();
+	uint32_t nBlock	= pPacket->ReadLongBE();
 	QWORD nOffset	= pPacket->ReadLongBE();
 	QWORD nLength	= pPacket->GetRemaining();
 	nOffset += (QWORD)nBlock * m_pDownload->m_pTorrent.m_nBlockSize;

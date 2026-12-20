@@ -7,6 +7,8 @@
 #include "Download.h"
 #include "Schema.h"
 #include "Transfers.h"
+#include <tinyxml2.h>
+#include "ValueConv.h"
 
 CDownloadGroups DownloadGroups;
 
@@ -213,39 +215,29 @@ BOOL CDownloadGroups::Load()
 {
 	CString strFile = Settings.General.UserPath + _T("\\Data\\DownloadGroups.dat");
 
-	CFile pFile;
-	if ( pFile.Open( strFile, CFile::modeRead | CFile::shareDenyWrite | CFile::osSequentialScan ) )
+	if ( PathFileExists( strFile ) )
 	{
-		try
+		tinyxml2::XMLDocument* pDoc = ( [&]() -> tinyxml2::XMLDocument* { tinyxml2::XMLDocument* pXmlDoc = new tinyxml2::XMLDocument(); if ( pXmlDoc->LoadFile( CStringA( CString( strFile ) ) ) != tinyxml2::XML_SUCCESS || pXmlDoc->RootElement() == NULL ) { delete pXmlDoc; return NULL; } return pXmlDoc; }() );
+		if ( pDoc != NULL )
 		{
-			CArchive ar( &pFile, CArchive::load );	// 4 KB buffer
+			bool bOk = false;
 			try
 			{
 				CQuickLock pTransfersLock( Transfers.m_pSection );
 				CQuickLock pLock( m_pSection );
 
-				Serialize( ar );
-
-				ar.Close();
+				bOk = FromXML( pDoc->RootElement() );
 			}
 			catch ( CRazaException* pException )
 			{
-				ar.Abort();
-				pFile.Abort();
 				pException->Delete();
-				theApp.Message( MSG_ERROR, _T("Failed to load download groups: %s"), (LPCTSTR)strFile );
 			}
-			pFile.Close();
-		}
-		catch ( CRazaException* pException )
-		{
-			pFile.Abort();
-			pException->Delete();
-			theApp.Message( MSG_ERROR, _T("Failed to load download groups: %s"), (LPCTSTR)strFile );
+			delete pDoc;
+
+			if ( ! bOk )
+				theApp.Message( MSG_ERROR, _T("Failed to load download groups: %s"), (LPCTSTR)strFile );
 		}
 	}
-	else
-		theApp.Message( MSG_ERROR, _T("Failed to load download groups: %s"), (LPCTSTR)strFile );
 
 	m_nSaveCookie = m_nBaseCookie;
 
@@ -260,42 +252,31 @@ BOOL CDownloadGroups::Save(BOOL bForce)
 	CString strTemp = Settings.General.UserPath + _T("\\Data\\DownloadGroups.tmp");
 	CString strFile = Settings.General.UserPath + _T("\\Data\\DownloadGroups.dat");
 
-	CFile pFile;
-	if ( ! pFile.Open( strTemp, CFile::modeWrite | CFile::modeCreate | CFile::shareExclusive | CFile::osSequentialScan ) )
-	{
-		DeleteFile( strTemp );
-		theApp.Message( MSG_ERROR, _T("Failed to save download groups: %s"), (LPCTSTR)strTemp );
-		return FALSE;
-	}
-
 	try
 	{
-		CArchive ar( &pFile, CArchive::store );	// 4 KB buffer
-		try
+		CQuickLock pTransfersLock( Transfers.m_pSection );
+		CQuickLock pLock( m_pSection );
+
+		tinyxml2::XMLDocument oDoc;
+		oDoc.Clear();
+		oDoc.InsertEndChild( oDoc.NewDeclaration( "xml version=\"1.0\" encoding=\"utf-8\"" ) );
+		tinyxml2::XMLElement* pRoot = oDoc.NewElement( "downloadGroups" );
+		oDoc.InsertEndChild( pRoot );
+		ToXML( pRoot );
+
+		if ( ! ( [&]() -> bool { tinyxml2::XMLPrinter oPrinter( NULL, false, 0 ); oDoc.Print( &oPrinter ); size_t nXmlSize = oPrinter.CStrSize(); if ( nXmlSize > 0 && oPrinter.CStr()[ nXmlSize - 1 ] == 0 ) nXmlSize--; CFile pXmlFile; if ( ! pXmlFile.Open( strTemp, CFile::modeWrite | CFile::modeCreate | CFile::osWriteThrough ) ) return false; try { if ( nXmlSize ) pXmlFile.Write( oPrinter.CStr(), (UINT)nXmlSize ); pXmlFile.Close(); } catch ( CRazaException* pException ) { pXmlFile.Abort(); pException->Delete(); return false; } return true; }() ) )
 		{
-			CQuickLock pTransfersLock( Transfers.m_pSection );
-			CQuickLock pLock( m_pSection );
-
-			Serialize( ar );
-
-			m_nSaveCookie = m_nBaseCookie;
-
-			ar.Close();
-		}
-		catch ( CRazaException* pException )
-		{
-			ar.Abort();
-			pFile.Abort();
-			pException->Delete();
+			DeleteFile( strTemp );
 			theApp.Message( MSG_ERROR, _T("Failed to save download groups: %s"), (LPCTSTR)strTemp );
 			return FALSE;
 		}
-		pFile.Close();
+
+		m_nSaveCookie = m_nBaseCookie;
 	}
 	catch ( CRazaException* pException )
 	{
-		pFile.Abort();
 		pException->Delete();
+		DeleteFile( strTemp );
 		theApp.Message( MSG_ERROR, _T("Failed to save download groups: %s"), (LPCTSTR)strTemp );
 		return FALSE;
 	}
@@ -311,86 +292,66 @@ BOOL CDownloadGroups::Save(BOOL bForce)
 }
 
 //////////////////////////////////////////////////////////////////////
-// CDownloadGroups serialize
+// CDownloadGroups XML serialization
 
-#define GROUPS_SER_VERSION	7
-// History:
-// 4 - Added m_bTemporary (ryo-oh-ki)
-// 5 - New download groups added (i.e. Image, Collection)
-// 6 - ???
-// 7 - Added m_bTorrent (ryo-oh-ki), fixed collection schema
-
-void CDownloadGroups::Serialize(CArchive& ar)
+void CDownloadGroups::ToXML(tinyxml2::XMLElement* pNode)
 {
-	int32_t nVersion = GROUPS_SER_VERSION;
-	BYTE nState;
-
-	if ( ar.IsStoring() )
+	// Downloads order (newest first)
+	if ( Downloads.GetCount() > 0 )
 	{
-		CleanTemporary();
-
-		ar << nVersion;
-
-		ar.WriteCount( Downloads.GetCount() );
-
+		tinyxml2::XMLElement* pDownloads = (pNode)->InsertNewChildElement( "downloads" );
 		for ( POSITION pos = Downloads.GetIterator() ; pos ; )
 		{
-			ar << Downloads.GetNext( pos )->m_nSerID;
-		}
-
-		ar.WriteCount( GetCount() );
-
-		for ( POSITION pos = GetIterator() ; pos ; )
-		{
-			CDownloadGroup* pGroup = GetNext( pos );
-
-			nState = ( pGroup == m_pSuper ) ? 1 : 0;
-			ar << nState;
-
-			pGroup->Serialize( ar, nVersion );
+			CDownload* pDownload = Downloads.GetNext( pos );
+			((pDownloads)->InsertNewChildElement( "download" ))->SetAttribute( "serial", (uint32_t)pDownload->m_nSerID );
 		}
 	}
-	else
+
+	for ( POSITION pos = GetIterator() ; pos ; )
 	{
-		ar >> nVersion;
-		if ( nVersion <= 1 || nVersion > GROUPS_SER_VERSION ) RazaThrowUserException();
+		CDownloadGroup* pGroup = GetNext( pos );
+		tinyxml2::XMLElement* pElem = (pNode)->InsertNewChildElement( "group" );
+		if ( pGroup == m_pSuper )
+			(pElem)->SetAttribute( "super", true );
+		pGroup->ToXML( pElem );
+	}
+}
 
-		DWORD_PTR nCount = ar.ReadCount();
+bool CDownloadGroups::FromXML(const tinyxml2::XMLElement* pNode)
+{
+	if ( pNode == NULL || _stricmp( pNode->Name(), "downloadGroups" ) != 0 )
+		return false;
 
-		for ( ; nCount > 0 ; nCount-- )
+	for ( const tinyxml2::XMLElement* pDownloads = pNode->FirstChildElement( "downloads" ) ; pDownloads ; pDownloads = pDownloads->NextSiblingElement( "downloads" ) )
+	{
+		for ( const tinyxml2::XMLElement* pDownload = pDownloads->FirstChildElement( "download" ) ; pDownload ; pDownload = pDownload->NextSiblingElement( "download" ) )
 		{
-			DWORD nDownload;
-			ar >> nDownload;
-			if ( CDownload* pDownload = Downloads.FindBySID( nDownload ) )
-				Downloads.Reorder( pDownload, NULL );
-		}
-
-		if ( ( nCount = ar.ReadCount() ) != 0 ) Clear();
-
-		for ( ; nCount > 0 ; nCount-- )
-		{
-			CDownloadGroup* pGroup = Add();
-
-			ar >> nState;
-			if ( nState == 1 ) m_pSuper = pGroup;
-
-			pGroup->Serialize( ar, nVersion );
-		}
-
-		if ( nVersion < 5 )
-		{
-			CDownloadGroup* pGroup = Add( _T("Image") );
-			pGroup->SetSchema( CSchema::uriImage );
-			pGroup->SetDefaultFilters();
-		}
-
-		GetSuperGroup();
-
-		for ( POSITION pos = Downloads.GetIterator() ; pos ; )
-		{
-			m_pSuper->Add( Downloads.GetNext( pos ) );
+			const uint32_t nDownload = (uint32_t)(uint32_t)(pDownload)->UnsignedAttribute( "serial" );
+			if ( CDownload* pFound = Downloads.FindBySID( nDownload ) )
+				Downloads.Reorder( pFound, NULL );
 		}
 	}
+
+	Clear();
+
+	for ( const tinyxml2::XMLElement* pGroup = pNode->FirstChildElement( "group" ) ; pGroup ; pGroup = pGroup->NextSiblingElement( "group" ) )
+	{
+		CDownloadGroup* pNew = Add();
+
+		if ( (pGroup)->BoolAttribute( "super", false ) )
+			m_pSuper = pNew;
+
+		pNew->FromXML( pGroup );
+	}
+
+	GetSuperGroup();
+
+	for ( POSITION pos = Downloads.GetIterator() ; pos ; )
+	{
+		m_pSuper->Add( Downloads.GetNext( pos ) );
+	}
+
+	return true;
 }
 
 void CDownloadGroups::CleanTemporary()

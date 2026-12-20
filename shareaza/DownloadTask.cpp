@@ -84,7 +84,7 @@ bool CDownloadTask::HasSucceeded() const
 	return m_bSuccess;
 }
 
-DWORD CDownloadTask::GetFileError() const
+uint32_t CDownloadTask::GetFileError() const
 {
 	return m_nFileError;
 }
@@ -163,23 +163,23 @@ void CDownloadTask::RunAllocate()
 		 m_pDownload->m_nSize != SIZE_UNKNOWN &&
 		 m_pDownload->m_nSize >= Settings.Downloads.SparseThreshold * 1024 )
 	{
-		DWORD dwOut = 0;
-		if ( ! DeviceIoControl( hFile, FSCTL_SET_SPARSE, NULL, 0, NULL, 0, &dwOut, NULL ) )
+		uint32_t dwOut = 0;
+		if ( ! DeviceIoControl( hFile, FSCTL_SET_SPARSE, NULL, 0, NULL, 0, (LPDWORD)&dwOut, NULL ) )
 		{
-			DWORD nError = GetLastError();
+			uint32_t nError = GetLastError();
 			theApp.Message( MSG_ERROR, _T("Unable to set sparse file: \"%s\", Win32 error %x."), (LPCTSTR)m_pDownload->m_sPath, nError );
 		}
 	}
 
 	if ( m_pDownload->m_nSize > 0 && m_pDownload->m_nSize != SIZE_UNKNOWN )
 	{
-		DWORD nOffsetLow	= (DWORD)( ( m_pDownload->m_nSize - 1 ) & 0x00000000FFFFFFFF );
-		DWORD nOffsetHigh	= (DWORD)( ( ( m_pDownload->m_nSize - 1 ) & 0xFFFFFFFF00000000 ) >> 32 );
+		uint32_t nOffsetLow	= (uint32_t)( ( m_pDownload->m_nSize - 1 ) & 0x00000000FFFFFFFF );
+		uint32_t nOffsetHigh	= (uint32_t)( ( ( m_pDownload->m_nSize - 1 ) & 0xFFFFFFFF00000000 ) >> 32 );
 		SetFilePointer( hFile, nOffsetLow, (PLONG)&nOffsetHigh, FILE_BEGIN );
 
-		BYTE bZero = 0;
-		DWORD nSize = 0;
-		WriteFile( hFile, &bZero, 1, &nSize, NULL );
+		uint8_t bZero = 0;
+		uint32_t nSize = 0;
+		WriteFile( hFile, &bZero, 1, (LPDWORD)&nSize, NULL );
 	}
 
 	CloseHandle( hFile );

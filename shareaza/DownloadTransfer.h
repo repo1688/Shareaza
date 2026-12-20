@@ -21,8 +21,8 @@ public:
 	CDownloadTransfer*	m_pDlPrev;
 	CDownloadTransfer*	m_pDlNext;
 
-	DWORD				m_nQueuePos;
-	DWORD				m_nQueueLen;
+	uint32_t				m_nQueuePos;
+	uint32_t				m_nQueueLen;
 	CString				m_sQueueName;
 
 	QWORD				m_nDownloaded;
@@ -32,10 +32,10 @@ public:
 protected:
 	CDownload*					m_pDownload;
 	CDownloadSource*			m_pSource;
-	CTimeAverage< DWORD, 2000 >	m_AverageSpeed;
+	CTimeAverage< uint32_t, 2000 >	m_AverageSpeed;
 	std::vector< bool >			m_pAvailable;
 
-	DWORD				m_tSourceRequest;		// When source request was last sent (ms)
+	uint32_t				m_tSourceRequest;		// When source request was last sent (ms)
 	Fragments::Queue	m_oRequested;			// List of requested fragments (eDonkey2K and BitTorrent)
 
 // Operations
@@ -45,7 +45,7 @@ public:
 	CDownloadSource*	GetSource() const;		// Get associated source
 
 protected:
-	bool				ChunkifyRequest(QWORD* pnOffset, QWORD* pnLength, DWORD nChunk, BOOL bVerifyLock) const;
+	bool				ChunkifyRequest(QWORD* pnOffset, QWORD* pnLength, uint32_t nChunk, BOOL bVerifyLock) const;
 	bool				SelectFragment(const Fragments::List& oPossible, QWORD& nOffset, QWORD& nLength, bool bEndGame = false) const;
 private:
 	blockPair			SelectBlock(const Fragments::List& oPossible, const std::vector< bool >& pAvailable, bool bEndGame) const;
@@ -55,10 +55,10 @@ private:
 // Overides
 public:
 	virtual BOOL	Initiate() = 0;
-	virtual void	Close(TRISTATE bKeepSource, DWORD nRetryAfter = 0);
+	virtual void	Close(TRISTATE bKeepSource, uint32_t nRetryAfter = 0);
 	virtual void	Boost();
-	virtual DWORD	GetAverageSpeed();
-	virtual DWORD	GetMeasuredSpeed();
+	virtual uint32_t	GetAverageSpeed();
+	virtual uint32_t	GetMeasuredSpeed();
 	virtual BOOL	SubtractRequested(Fragments::List& ppFragments) const = 0;
 	virtual bool	UnrequestRange(QWORD /*nOffset*/, QWORD /*nLength*/, bool /* bSendCancel */ = true);
 	virtual CString	GetStateText(BOOL bLong);

@@ -26,9 +26,9 @@ public:
 	// Find hub by user nick
 	CDCNeighbour* GetHub(const CString& sNick) const;
 	// Initiate connection to hub
-	BOOL 		Connect(const IN_ADDR* pHubAddress, WORD nHubPort, const CString& sRemoteNick, BOOL& bSuccess);
+	BOOL 		Connect(const IN_ADDR* pHubAddress, uint16_t nHubPort, const CString& sRemoteNick, BOOL& bSuccess);
 	// Initiate connection to client
-	BOOL		ConnectTo(const IN_ADDR* pAddress, WORD nPort, CDCNeighbour* pHub, const CString& sRemoteNick);
+	BOOL		ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, CDCNeighbour* pHub, const CString& sRemoteNick);
 	// Accept incoming TCP connection
 	BOOL		OnAccept(CConnection* pConnection);
 	// Merge same connections into one
@@ -44,8 +44,8 @@ private:
 	CListCompat< CDCClient* >	m_pList;
 	mutable CMutexEx	m_pSection;	// Object guard
 
-	static std::string KeySubst(const BYTE* aKey, size_t len, size_t n);
-	static BOOL IsExtra(BYTE b);
+	static std::string KeySubst(const uint8_t* aKey, size_t len, size_t n);
+	static BOOL IsExtra(uint8_t b);
 };
 
 extern CDCClients DCClients;

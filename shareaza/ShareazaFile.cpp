@@ -121,17 +121,17 @@ bool CShareazaFile::operator!=(const CShareazaFile& pFile) const
 	return false;
 }
 
-CString CShareazaFile::GetURL(const IN_ADDR& nAddress, WORD nPort) const
+CString CShareazaFile::GetURL(const IN_ADDR& nAddress, uint16_t nPort) const
 {
 	return GetURL( CString( inet_ntoa( nAddress ) ), nPort );
 }
 
-CString CShareazaFile::GetURL(const IN6_ADDR& nAddress, WORD nPort) const
+CString CShareazaFile::GetURL(const IN6_ADDR& nAddress, uint16_t nPort) const
 {
 	return GetURL( IPv6ToString( &nAddress, true), nPort );
 }
 
-CString CShareazaFile::GetURL(CString sAddress, WORD nPort) const
+CString CShareazaFile::GetURL(CString sAddress, uint16_t nPort) const
 {
 	CString strURL;
 	if ( m_oSHA1 )
@@ -279,12 +279,12 @@ bool CShareazaFile::SplitStringToURLs(LPCTSTR pszURLs, CMapStringToFILETIME& oUr
 			int32_t nPort;
 			if ( _stscanf( strURL.Mid( nPos + 1 ), _T("%i"), &nPort ) != 1 )
 				nPort = 0;
-			DWORD nAddress = inet_addr( CT2CA( strURL.Left( nPos ) ) );
+			uint32_t nAddress = inet_addr( CT2CA( strURL.Left( nPos ) ) );
 			if ( nPort > 0 && nPort <= USHRT_MAX && nAddress != INADDR_NONE &&
 				! Network.IsFirewalledAddress( (IN_ADDR*)&nAddress, TRUE ) &&
 				! Network.IsReserved( (IN_ADDR*)&nAddress ) )
 			{
-				strURL = GetURL( *(IN_ADDR*)&nAddress, static_cast< WORD >( nPort ) );
+				strURL = GetURL( *(IN_ADDR*)&nAddress, static_cast< uint16_t >( nPort ) );
 			}
 			else
 			{

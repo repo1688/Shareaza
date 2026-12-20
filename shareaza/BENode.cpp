@@ -142,7 +142,7 @@ CBENode* CBENode::Add(LPCBYTE pKey, size_t nKey)
 			delete [] (CBENode**)m_pValue;
 		}
 
-		CAutoVectorPtr< BYTE > pxKey( new BYTE[ nKey + 1 ] );
+		CAutoVectorPtr< uint8_t > pxKey( new uint8_t[ nKey + 1 ] );
 		if ( ! pxKey )
 			// Out of memory
 			return NULL;
@@ -169,7 +169,7 @@ CBENode* CBENode::GetNode(LPCSTR pszKey) const
 
 	CBENode** pNode = (CBENode**)m_pValue;
 
-	for ( DWORD nNode = (DWORD)m_nValue ; nNode ; nNode--, pNode += 2 )
+	for ( uint32_t nNode = (uint32_t)m_nValue ; nNode ; nNode--, pNode += 2 )
 	{
 		if ( strcmp( pszKey, (LPCSTR)pNode[1] ) == 0 ) return *pNode;
 	}
@@ -183,7 +183,7 @@ CBENode* CBENode::GetNode(const LPBYTE pKey, int32_t nKey) const
 
 	CBENode** pNode = (CBENode**)m_pValue;
 
-	for ( DWORD nNode = (DWORD)m_nValue ; nNode ; nNode--, pNode += 2 )
+	for ( uint32_t nNode = (uint32_t)m_nValue ; nNode ; nNode--, pNode += 2 )
 	{
 		if ( memcmp( pKey, (LPBYTE)pNode[1], nKey ) == 0 ) return *pNode;
 	}
@@ -272,7 +272,7 @@ void CBENode::Encode(CBuffer* pBuffer) const
 	if ( m_nType == beString )
 	{
 		pBuffer->Print( szBuffer, sprintf_s( szBuffer, _countof( szBuffer ), "%I64i:", m_nValue ) );
-		pBuffer->Add( m_pValue, (DWORD)m_nValue );
+		pBuffer->Add( m_pValue, (uint32_t)m_nValue );
 	}
 	else if ( m_nType == beInt )
 	{
@@ -284,7 +284,7 @@ void CBENode::Encode(CBuffer* pBuffer) const
 
 		pBuffer->Print( _P("l") );
 
-		for ( DWORD nItem = 0 ; nItem < (DWORD)m_nValue ; nItem++, pNode++ )
+		for ( uint32_t nItem = 0 ; nItem < (uint32_t)m_nValue ; nItem++, pNode++ )
 		{
 			(*pNode)->Encode( pBuffer );
 		}
@@ -297,11 +297,11 @@ void CBENode::Encode(CBuffer* pBuffer) const
 
 		pBuffer->Print( _P("d") );
 
-		for ( DWORD nItem = 0 ; nItem < (DWORD)m_nValue ; nItem++, pNode += 2 )
+		for ( uint32_t nItem = 0 ; nItem < (uint32_t)m_nValue ; nItem++, pNode += 2 )
 		{
 			LPCSTR pszKey = (LPCSTR)pNode[1];
 			size_t nKeyLength = strlen( pszKey );
-			pBuffer->Print( szBuffer, sprintf_s( szBuffer, _countof( szBuffer ), "%lu:", (DWORD)nKeyLength ) );
+			pBuffer->Print( szBuffer, sprintf_s( szBuffer, _countof( szBuffer ), "%lu:", (uint32_t)nKeyLength ) );
 			pBuffer->Print( pszKey, nKeyLength );
 			(*pNode)->Encode( pBuffer );
 		}
@@ -326,8 +326,8 @@ const CString CBENode::Encode() const
 	case beString:
 		{
 			sOutput += _T('\"');
-			DWORD nLen = (DWORD)min( m_nValue, 100ll );
-			for ( DWORD n = 0; n < nLen; n++ )
+			uint32_t nLen = (uint32_t)min( m_nValue, 100ll );
+			for ( uint32_t n = 0; n < nLen; n++ )
 				sOutput += ( ( ( (LPSTR)m_pValue )[ n ] < ' ' ) ? '.' : ( (LPSTR)m_pValue )[ n ] );
 			sOutput += _T('\"');
 			sOutput.AppendFormat( _T("[%I64i]"), m_nValue );
@@ -342,7 +342,7 @@ const CString CBENode::Encode() const
 		sOutput += _T("{");
 		{
 			CBENode** pNode = (CBENode**)m_pValue;
-			for (DWORD n = 0 ; n < (DWORD)m_nValue ; n++, pNode++ )
+			for (uint32_t n = 0 ; n < (uint32_t)m_nValue ; n++, pNode++ )
 			{
 				if ( n )
 					sOutput += _T(", ");
@@ -356,7 +356,7 @@ const CString CBENode::Encode() const
 		sOutput += _T("{");
 		{
 			CBENode** pNode = (CBENode**)m_pValue;
-			for (DWORD n = 0 ; n < (DWORD)m_nValue ; n++, pNode += 2 )
+			for (uint32_t n = 0 ; n < (uint32_t)m_nValue ; n++, pNode += 2 )
 			{
 				if ( n )
 					sOutput += _T(", ");
@@ -375,12 +375,12 @@ const CString CBENode::Encode() const
 //////////////////////////////////////////////////////////////////////
 // CBENode decoding
 
-CBENode* CBENode::Decode(const CBuffer* pBuffer, DWORD *pnReaden)
+CBENode* CBENode::Decode(const CBuffer* pBuffer, uint32_t *pnReaden)
 {
 	return Decode( pBuffer->m_pBuffer, pBuffer->m_nLength, pnReaden );
 }
 
-CBENode* CBENode::Decode(LPCBYTE pBuffer, DWORD nLength, DWORD *pnReaden)
+CBENode* CBENode::Decode(LPCBYTE pBuffer, uint32_t nLength, uint32_t *pnReaden)
 {
 	if ( pnReaden )
 		*pnReaden = 0;
@@ -393,7 +393,7 @@ CBENode* CBENode::Decode(LPCBYTE pBuffer, DWORD nLength, DWORD *pnReaden)
 			return NULL;
 
 		LPCBYTE pInput	= pBuffer;
-		DWORD nInput	= nLength;
+		uint32_t nInput	= nLength;
 
 		if ( nInput > 1 && pInput[0] == '\r' && pInput[1] == '\n' )
 		{
@@ -417,7 +417,7 @@ CBENode* CBENode::Decode(LPCBYTE pBuffer, DWORD nLength, DWORD *pnReaden)
 	}
 }
 
-void CBENode::Decode(LPCBYTE& pInput, DWORD& nInput, DWORD nSize)
+void CBENode::Decode(LPCBYTE& pInput, uint32_t& nInput, uint32_t nSize)
 {
 	assert( m_nType == beNull );
 
@@ -430,7 +430,7 @@ void CBENode::Decode(LPCBYTE& pInput, DWORD& nInput, DWORD nSize)
 	{
 		INC( 1 );
 
-		DWORD nSeek = 1;
+		uint32_t nSeek = 1;
 		for ( ; nSeek < 40 ; nSeek++ )
 		{
 			if ( nSeek >= nInput )
@@ -487,11 +487,11 @@ void CBENode::Decode(LPCBYTE& pInput, DWORD& nInput, DWORD nSize)
 	{
 		m_nType		= beString;
 		m_nValue	= DecodeLen( pInput, nInput );
-		m_pValue	= new CHAR[ (DWORD)m_nValue + 1 ];
-		CopyMemory( m_pValue, pInput, (DWORD)m_nValue );
-		((LPBYTE)m_pValue)[ (DWORD)m_nValue ] = 0;
+		m_pValue	= new CHAR[ (uint32_t)m_nValue + 1 ];
+		CopyMemory( m_pValue, pInput, (uint32_t)m_nValue );
+		((LPBYTE)m_pValue)[ (uint32_t)m_nValue ] = 0;
 
-		INC( (DWORD)m_nValue );
+		INC( (uint32_t)m_nValue );
 	}
 	else
 	{
@@ -501,9 +501,9 @@ void CBENode::Decode(LPCBYTE& pInput, DWORD& nInput, DWORD nSize)
 	m_nSize = nSize - nInput - m_nPosition;
 }
 
-int32_t CBENode::DecodeLen(LPCBYTE& pInput, DWORD& nInput)
+int32_t CBENode::DecodeLen(LPCBYTE& pInput, uint32_t& nInput)
 {
-	DWORD nSeek = 1;
+	uint32_t nSeek = 1;
 	for ( ; nSeek < 32 ; nSeek++ )
 	{
 		if ( nSeek >= nInput )
@@ -519,7 +519,7 @@ int32_t CBENode::DecodeLen(LPCBYTE& pInput, DWORD& nInput)
 		RazaThrowUserException();
 	INC( nSeek + 1 );
 
-	if ( nInput < (DWORD)nLen )
+	if ( nInput < (uint32_t)nLen )
 		RazaThrowUserException();
 
 	return (int32_t)nLen;

@@ -173,7 +173,7 @@ void CTransfers::OnRunTransfers()
 		return;
 
 	// Spend here no more than 250 ms at once
-	DWORD nBegin = GetTickCount();
+	uint32_t nBegin = GetTickCount();
 	CRazaSingleLock oLock( &m_pSection, FALSE );
 	if ( ! oLock.Lock( 250 ) )
 		return;

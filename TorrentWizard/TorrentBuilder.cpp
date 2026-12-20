@@ -55,7 +55,7 @@ BOOL CTorrentBuilder::SetName(LPCTSTR pszName)
 	return TRUE;
 }
 
-void CTorrentBuilder::SetPieceSize(int nPieceIndex)
+void CTorrentBuilder::SetPieceSize(int32_t nPieceIndex)
 {
 	CSingleLock pLock( &m_pSection, TRUE );
 	if ( nPieceIndex == -1 )
@@ -85,7 +85,7 @@ BOOL CTorrentBuilder::SetOutputFile(LPCTSTR pszPath)
 		{
 			m_sName = pszSlash + 1;
 			
-			int nPos = m_sName.ReverseFind( '.' );
+			int32_t nPos = m_sName.ReverseFind( '.' );
 			if ( nPos >= 0 ) m_sName = m_sName.Left( nPos );
 			nPos = m_sName.ReverseFind( '.' );
 			if ( nPos >= 0 ) m_sName = m_sName.Left( nPos );
@@ -160,10 +160,10 @@ void CTorrentBuilder::Stop()
 	if ( m_hThread == NULL ) return;
 	m_bAbort = TRUE;
 	
-	int nAttempt = 5;
+	int32_t nAttempt = 5;
 	for ( nAttempt ; nAttempt > 0 ; nAttempt-- )
 	{
-		DWORD nCode = 0;
+		uint32_t nCode = 0;
 		if ( ! GetExitCodeThread( m_hThread, &nCode ) || nCode != STILL_ACTIVE ) break;
 		Sleep( 1000 );
 	}
@@ -184,7 +184,7 @@ void CTorrentBuilder::Stop()
 	}
 }
 
-BOOL CTorrentBuilder::SetPriority(int nPriority)
+BOOL CTorrentBuilder::SetPriority(int32_t nPriority)
 {
 	if ( m_hThread != NULL )
 	{
@@ -210,12 +210,12 @@ BOOL CTorrentBuilder::IsFinished()
 	return ! m_bActive && m_bFinished;
 }
 
-BOOL CTorrentBuilder::GetTotalProgress(DWORD& nPosition, DWORD& nScale)
+BOOL CTorrentBuilder::GetTotalProgress(uint32_t& nPosition, uint32_t& nScale)
 {
 	CSingleLock pLock( &m_pSection, TRUE );
 	// if ( ! m_bActive ) return FALSE;
-	nPosition	= (DWORD)( (double)(__int64)m_nTotalPos / (double)(__int64)m_nTotalSize * 26000.0f );
-	nScale		= (DWORD)26000;
+	nPosition	= (uint32_t)( (double)(int64_t)m_nTotalPos / (double)(int64_t)m_nTotalSize * 26000.0f );
+	nScale		= (uint32_t)26000;
 	return TRUE;
 }
 
@@ -238,7 +238,7 @@ BOOL CTorrentBuilder::GetMessageString(CString& strMessage)
 /////////////////////////////////////////////////////////////////////////////
 // CTorrentBuilder run
 
-int CTorrentBuilder::Run() 
+int32_t CTorrentBuilder::Run() 
 {
 	if ( m_pSection.Lock() )
 	{
@@ -302,7 +302,7 @@ BOOL CTorrentBuilder::ScanFiles()
 	
 	delete [] m_pFileSize;
 	m_pFileSize = new QWORD[ m_pFiles.size() ];
-	int nFile = 0;
+	int32_t nFile = 0;
 	
 	for ( POSITION pos = m_pFiles.GetHeadPosition() ; pos && ! m_bAbort ; nFile++ )
 	{
@@ -321,7 +321,7 @@ BOOL CTorrentBuilder::ScanFiles()
 			break;
 		}
 		
-		DWORD nLow, nHigh;
+		uint32_t nLow, nHigh;
 		nLow = GetFileSize( hFile, &nHigh );
 		CloseHandle( hFile );
 		
@@ -348,7 +348,7 @@ BOOL CTorrentBuilder::ScanFiles()
 	}
 
 	m_nBuffer = m_nPieceSize;
-	m_pBuffer = new BYTE[ m_nBuffer ];
+	m_pBuffer = new uint8_t[ m_nBuffer ];
 	m_pSection.Unlock();
 	
 	return m_bAbort == FALSE;
@@ -363,7 +363,7 @@ BOOL CTorrentBuilder::ProcessFiles()
 
 	m_nPieceUsed	= 0;
 	m_nPiecePos		= 0;
-	m_nPieceCount	= (DWORD)( ( m_nTotalSize + (QWORD)m_nPieceSize - 1 ) / (QWORD)m_nPieceSize );
+	m_nPieceCount	= (uint32_t)( ( m_nTotalSize + (QWORD)m_nPieceSize - 1 ) / (QWORD)m_nPieceSize );
 
 	
 	delete [] m_pPieceSHA1;
@@ -385,7 +385,7 @@ BOOL CTorrentBuilder::ProcessFiles()
 	m_pFileMD5 = NULL;
 	if ( m_bMD5 ) m_pFileMD5	= new CMD5[ m_pFiles.size() ];
 
-	int nFile = 0;
+	int32_t nFile = 0;
 	
 	for ( POSITION pos = m_pFiles.GetHeadPosition() ; pos && ! m_bAbort ; nFile++ )
 	{
@@ -416,7 +416,7 @@ BOOL CTorrentBuilder::ProcessFiles()
 /////////////////////////////////////////////////////////////////////////////
 // CTorrentBuilder run : process a single file
 
-BOOL CTorrentBuilder::ProcessFile(DWORD nFile, LPCTSTR pszFile)
+BOOL CTorrentBuilder::ProcessFile(uint32_t nFile, LPCTSTR pszFile)
 {
 	m_pSection.Lock();
 	m_sThisFile = pszFile;
@@ -426,7 +426,7 @@ BOOL CTorrentBuilder::ProcessFile(DWORD nFile, LPCTSTR pszFile)
 	if ( hFile == INVALID_HANDLE_VALUE )
 		return FALSE;
 	
-	DWORD nLow, nHigh;
+	uint32_t nLow, nHigh;
 	nLow = GetFileSize( hFile, &nHigh );
 	QWORD nSize = ( (QWORD)nHigh << 32 ) + (QWORD)nLow;
 
@@ -437,8 +437,8 @@ BOOL CTorrentBuilder::ProcessFile(DWORD nFile, LPCTSTR pszFile)
 	
 	while ( nSize > 0 && ! m_bAbort )
 	{
-		DWORD nLimit	= min( m_nBuffer, m_nPieceSize - m_nPieceUsed );
-		DWORD nRead		= ( nSize > (QWORD)nLimit ) ? nLimit : (DWORD)nSize;
+		uint32_t nLimit	= min( m_nBuffer, m_nPieceSize - m_nPieceUsed );
+		uint32_t nRead		= ( nSize > (QWORD)nLimit ) ? nLimit : (uint32_t)nSize;
 		
 		if ( ! ReadFile( hFile, m_pBuffer, nRead, &nRead, NULL ) || nRead == 0 )
 			break;
@@ -511,13 +511,13 @@ BOOL CTorrentBuilder::WriteOutput()
 		CString strFirst = m_pFiles.GetHead();
 		if ( m_pFiles.size() == 1 )
 		{
-			int nPos = strFirst.ReverseFind( '\\' );
+			int32_t nPos = strFirst.ReverseFind( '\\' );
 			if ( nPos >= 0 ) strFirst = strFirst.Mid( nPos + 1 );
 		
 			if ( m_bED2K )
 			{
 				CMD4::Digest pFileED2K;
-				m_pFileED2K[ 0 ].GetRoot( (uchar*)&pFileED2K[ 0 ] );
+				m_pFileED2K[ 0 ].GetRoot( (uint8_t*)&pFileED2K[ 0 ] );
 				pInfo->Add( "ed2k" )->SetString( &pFileED2K, sizeof CMD4::Digest );
 			}
 
@@ -526,7 +526,7 @@ BOOL CTorrentBuilder::WriteOutput()
 			if ( m_bMD5 )
 			{
 				CMD5::Digest pFileMD5;
-				m_pFileMD5[ 0 ].GetHash( (uchar*)&pFileMD5[ 0 ] );
+				m_pFileMD5[ 0 ].GetHash( (uint8_t*)&pFileMD5[ 0 ] );
 				pInfo->Add( "md5sum" )->SetString( &pFileMD5, sizeof CMD5::Digest );
 			}
 
@@ -536,8 +536,8 @@ BOOL CTorrentBuilder::WriteOutput()
 
 			{
 				CAutoVectorPtr< CSHA::Digest > pPieceSHA1( new CSHA::Digest[ m_nPieceCount ] );
-				for ( DWORD i = 0 ; i < m_nPieceCount; ++i )
-					m_pPieceSHA1[ i ].GetHash( (uchar*)&pPieceSHA1[ i ][ 0 ] );
+				for ( uint32_t i = 0 ; i < m_nPieceCount; ++i )
+					m_pPieceSHA1[ i ].GetHash( (uint8_t*)&pPieceSHA1[ i ][ 0 ] );
 				pInfo->Add( "pieces" )->SetString( pPieceSHA1, m_nPieceCount * sizeof CSHA::Digest );
 			}
 
@@ -547,7 +547,7 @@ BOOL CTorrentBuilder::WriteOutput()
 			if ( m_bSHA1 )
 			{
 				CSHA::Digest pFileSHA1;
-				m_pFileSHA1[ 0 ].GetHash( (uchar*)&pFileSHA1[ 0 ] );
+				m_pFileSHA1[ 0 ].GetHash( (uint8_t*)&pFileSHA1[ 0 ] );
 				pInfo->Add( "sha1" )->SetString( &pFileSHA1, sizeof CSHA::Digest );
 			}
 
@@ -557,7 +557,7 @@ BOOL CTorrentBuilder::WriteOutput()
 			if ( m_bTTH )
 			{
 				CTigerTree::TigerTreeDigest pFileTTH;
-				m_pFileTTH[ 0 ].GetRoot( (uchar*)&pFileTTH[ 0 ] );
+				m_pFileTTH[ 0 ].GetRoot( (uint8_t*)&pFileTTH[ 0 ] );
 				pInfo->Add( "tiger" )->SetString( &pFileTTH, sizeof CTigerTree::TigerTreeDigest );
 		}
 		}
@@ -565,8 +565,8 @@ BOOL CTorrentBuilder::WriteOutput()
 		{
 			if ( CBENode* pFiles = pInfo->Add( "files" ) )
 			{
-				int nCommonPath = 32000;
-				int nFile = 0;		
+				int32_t nCommonPath = 32000;
+				int32_t nFile = 0;		
 				POSITION pos = m_pFiles.GetHeadPosition();
 				for ( ; pos ; nFile++ )
 				{
@@ -578,7 +578,7 @@ BOOL CTorrentBuilder::WriteOutput()
 					LPCTSTR pszFirst	= strFirst;
 					LPCTSTR pszThis		= strThis;
 			
-					for ( int nPos = 0, nSlash = 0 ; nPos < nCommonPath ; nPos++ )
+					for ( int32_t nPos = 0, nSlash = 0 ; nPos < nCommonPath ; nPos++ )
 					{
 						if ( pszThis[nPos] != pszFirst[nPos] ||
 							 pszThis[nPos] == 0 || pszFirst[nPos] == 0 )
@@ -601,7 +601,7 @@ BOOL CTorrentBuilder::WriteOutput()
 						if ( m_bED2K )
 						{
 							CMD4::Digest pFileED2K;
-							m_pFileED2K[ nFile ].GetRoot( (uchar*)&pFileED2K[ 0 ] );
+							m_pFileED2K[ nFile ].GetRoot( (uint8_t*)&pFileED2K[ 0 ] );
 							pFile->Add( "ed2k" )->SetString( &pFileED2K, sizeof CMD4::Digest );
 						}
 
@@ -610,7 +610,7 @@ BOOL CTorrentBuilder::WriteOutput()
 						if ( m_bMD5 )
 						{
 							CMD5::Digest pFileMD5;
-							m_pFileMD5[ nFile ].GetHash( (uchar*)&pFileMD5[ 0 ] );
+							m_pFileMD5[ nFile ].GetHash( (uint8_t*)&pFileMD5[ 0 ] );
 							pFile->Add( "md5sum" )->SetString( &pFileMD5, sizeof CMD5::Digest );
 						}
 				
@@ -632,14 +632,14 @@ BOOL CTorrentBuilder::WriteOutput()
 						if ( m_bSHA1 )
 						{
 							CSHA::Digest pFileSHA1;
-							m_pFileSHA1[ nFile ].GetHash( (uchar*)&pFileSHA1[ 0 ] );
+							m_pFileSHA1[ nFile ].GetHash( (uint8_t*)&pFileSHA1[ 0 ] );
 							pFile->Add( "sha1" )->SetString( &pFileSHA1, sizeof CSHA::Digest );
 						}
 
 						if ( m_bTTH )
 						{
 							CTigerTree::TigerTreeDigest pFileTTH;
-							m_pFileTTH[ nFile ].GetRoot( (uchar*)&pFileTTH[ 0 ] );
+							m_pFileTTH[ nFile ].GetRoot( (uint8_t*)&pFileTTH[ 0 ] );
 							pFile->Add( "tiger" )->SetString( &pFileTTH, sizeof CTigerTree::TigerTreeDigest );
 					}
 				}
@@ -652,8 +652,8 @@ BOOL CTorrentBuilder::WriteOutput()
 
 			{
 				CAutoVectorPtr< CSHA::Digest > pPieceSHA1( new CSHA::Digest[ m_nPieceCount ] );
-				for ( DWORD i = 0 ; i < m_nPieceCount; ++i )
-					m_pPieceSHA1[ i ].GetHash( (uchar*)&pPieceSHA1[ i ][ 0 ] );
+				for ( uint32_t i = 0 ; i < m_nPieceCount; ++i )
+					m_pPieceSHA1[ i ].GetHash( (uint8_t*)&pPieceSHA1[ i ][ 0 ] );
 				pInfo->Add( "pieces" )->SetString( pPieceSHA1, m_nPieceCount * sizeof CSHA::Digest );
 			}
 
@@ -680,7 +680,7 @@ BOOL CTorrentBuilder::WriteOutput()
 		return FALSE;
 	}
 	
-	DWORD nWrote = 0;
+	uint32_t nWrote = 0;
 	WriteFile( hFile, pOutput.m_pBuffer, pOutput.m_nLength, &nWrote, NULL );
 	CloseHandle( hFile );
 	

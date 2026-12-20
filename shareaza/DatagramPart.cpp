@@ -39,7 +39,7 @@ CDatagramOut::~CDatagramOut()
 //////////////////////////////////////////////////////////////////////
 // CDatagramOut create
 
-void CDatagramOut::Create(const SOCKADDR_IN* pHost, CG2Packet* pPacket, WORD nSequence, CBuffer* pBuffer, BOOL bAck)
+void CDatagramOut::Create(const SOCKADDR_IN* pHost, CG2Packet* pPacket, uint16_t nSequence, CBuffer* pBuffer, BOOL bAck)
 {
 	assert( m_pBuffer == NULL );
 
@@ -52,7 +52,7 @@ void CDatagramOut::Create(const SOCKADDR_IN* pHost, CG2Packet* pPacket, WORD nSe
 	m_bCompressed = m_pBuffer->Deflate( TRUE );
 
 	m_nPacket	= Settings.Gnutella2.UdpMTU;
-	m_nCount	= (BYTE)( ( m_pBuffer->m_nLength + m_nPacket - 1 ) / m_nPacket );
+	m_nCount	= (uint8_t)( ( m_pBuffer->m_nLength + m_nPacket - 1 ) / m_nPacket );
 	m_nAcked	= m_nCount;
 
 	SGP_HEADER pHeader;
@@ -65,10 +65,10 @@ void CDatagramOut::Create(const SOCKADDR_IN* pHost, CG2Packet* pPacket, WORD nSe
 	pHeader.nSequence	= m_nSequence;
 	pHeader.nCount		= m_nCount;
 
-	DWORD nOffset = 0;
-	DWORD nPacket = m_nPacket + sizeof(SGP_HEADER);
+	uint32_t nOffset = 0;
+	uint32_t nPacket = m_nPacket + sizeof(SGP_HEADER);
 
-	for ( BYTE nPart = 0 ; nPart < m_nCount && m_pBuffer ; nPart++, nOffset += nPacket )
+	for ( uint8_t nPart = 0 ; nPart < m_nCount && m_pBuffer ; nPart++, nOffset += nPacket )
 	{
 		pHeader.nPart = nPart + 1;
 		m_pBuffer->Insert( nOffset, &pHeader, sizeof(pHeader) );
@@ -79,15 +79,15 @@ void CDatagramOut::Create(const SOCKADDR_IN* pHost, CG2Packet* pPacket, WORD nSe
 		if ( m_pLocked ) delete [] m_pLocked;
 
 		m_nLocked	= m_nCount;
-		m_pLocked	= new DWORD[ m_nLocked ];
+		m_pLocked	= new uint32_t[ m_nLocked ];
 	}
 
-	ZeroMemory( m_pLocked, sizeof(DWORD) * m_nCount );
+	ZeroMemory( m_pLocked, sizeof(uint32_t) * m_nCount );
 
 	m_tSent = GetTickCount();
 }
 
-void CDatagramOut::Create(const SOCKADDR_IN6* pHost, CG2Packet* pPacket, WORD nSequence, CBuffer* pBuffer, BOOL bAck)
+void CDatagramOut::Create(const SOCKADDR_IN6* pHost, CG2Packet* pPacket, uint16_t nSequence, CBuffer* pBuffer, BOOL bAck)
 {
 	assert( m_pBuffer == NULL );
 
@@ -100,7 +100,7 @@ void CDatagramOut::Create(const SOCKADDR_IN6* pHost, CG2Packet* pPacket, WORD nS
 	m_bCompressed = m_pBuffer->Deflate( TRUE );
 
 	m_nPacket	= Settings.Gnutella2.UdpMTU;
-	m_nCount	= (BYTE)( ( m_pBuffer->m_nLength + m_nPacket - 1 ) / m_nPacket );
+	m_nCount	= (uint8_t)( ( m_pBuffer->m_nLength + m_nPacket - 1 ) / m_nPacket );
 	m_nAcked	= m_nCount;
 
 	SGP_HEADER pHeader;
@@ -113,10 +113,10 @@ void CDatagramOut::Create(const SOCKADDR_IN6* pHost, CG2Packet* pPacket, WORD nS
 	pHeader.nSequence	= m_nSequence;
 	pHeader.nCount		= m_nCount;
 
-	DWORD nOffset = 0;
-	DWORD nPacket = m_nPacket + sizeof(SGP_HEADER);
+	uint32_t nOffset = 0;
+	uint32_t nPacket = m_nPacket + sizeof(SGP_HEADER);
 
-	for ( BYTE nPart = 0 ; nPart < m_nCount && m_pBuffer ; nPart++, nOffset += nPacket )
+	for ( uint8_t nPart = 0 ; nPart < m_nCount && m_pBuffer ; nPart++, nOffset += nPacket )
 	{
 		pHeader.nPart = nPart + 1;
 		m_pBuffer->Insert( nOffset, &pHeader, sizeof(pHeader) );
@@ -127,10 +127,10 @@ void CDatagramOut::Create(const SOCKADDR_IN6* pHost, CG2Packet* pPacket, WORD nS
 		if ( m_pLocked ) delete [] m_pLocked;
 
 		m_nLocked	= m_nCount;
-		m_pLocked	= new DWORD[ m_nLocked ];
+		m_pLocked	= new uint32_t[ m_nLocked ];
 	}
 
-	ZeroMemory( m_pLocked, sizeof(DWORD) * m_nCount );
+	ZeroMemory( m_pLocked, sizeof(uint32_t) * m_nCount );
 
 	m_tSent = GetTickCount();
 }
@@ -138,7 +138,7 @@ void CDatagramOut::Create(const SOCKADDR_IN6* pHost, CG2Packet* pPacket, WORD nS
 //////////////////////////////////////////////////////////////////////
 // CDatagramOut fragment packet selection
 
-BOOL CDatagramOut::GetPacket(DWORD tNow, BYTE** ppPacket, DWORD* pnPacket, BOOL bResend)
+BOOL CDatagramOut::GetPacket(uint32_t tNow, uint8_t** ppPacket, uint32_t* pnPacket, BOOL bResend)
 {
 	if ( ! m_pLocked )
 		return FALSE;
@@ -166,7 +166,7 @@ BOOL CDatagramOut::GetPacket(DWORD tNow, BYTE** ppPacket, DWORD* pnPacket, BOOL 
 
 	m_pLocked[ nPart ] = bResend ? tNow : 0xFFFFFFFF;
 
-	DWORD nPacket = m_nPacket + sizeof(SGP_HEADER);
+	uint32_t nPacket = m_nPacket + sizeof(SGP_HEADER);
 
 	*ppPacket = m_pBuffer->m_pBuffer + ( nPart * nPacket );
 	*pnPacket = min( nPacket, m_pBuffer->m_nLength - ( nPart * nPacket ) );
@@ -177,7 +177,7 @@ BOOL CDatagramOut::GetPacket(DWORD tNow, BYTE** ppPacket, DWORD* pnPacket, BOOL 
 //////////////////////////////////////////////////////////////////////
 // CDatagramOut fragment acknowledgement
 
-BOOL CDatagramOut::Acknowledge(BYTE nPart)
+BOOL CDatagramOut::Acknowledge(uint8_t nPart)
 {
 	if ( nPart > 0 && nPart <= m_nCount && m_nAcked > 0 )
 	{

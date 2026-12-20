@@ -13,9 +13,9 @@ class CDownloadSource
 public:
 	CDownloadSource(const CDownload* pDownload);
 	CDownloadSource(const CDownload* pDownload, const CQueryHit* pHit);
-	CDownloadSource(const CDownload* pDownload, DWORD nClientID, WORD nClientPort, DWORD nServerIP, WORD nServerPort, const Hashes::Guid& oGUID);
-    CDownloadSource(const CDownload* pDownload, const Hashes::BtGuid& oGUID, const IN_ADDR* pAddress, WORD nPort);
-	CDownloadSource(const CDownload* pDownload, const Hashes::BtGuid& oGUID, const IN6_ADDR* pAddress, WORD nPort);
+	CDownloadSource(const CDownload* pDownload, uint32_t nClientID, uint16_t nClientPort, uint32_t nServerIP, uint16_t nServerPort, const Hashes::Guid& oGUID);
+    CDownloadSource(const CDownload* pDownload, const Hashes::BtGuid& oGUID, const IN_ADDR* pAddress, uint16_t nPort);
+	CDownloadSource(const CDownload* pDownload, const Hashes::BtGuid& oGUID, const IN6_ADDR* pAddress, uint16_t nPort);
 	CDownloadSource(const CDownload* pDownload, LPCTSTR pszURL, BOOL bHashAuth = FALSE, FILETIME* pLastSeen = NULL, int32_t nRedirectionCount = 0, BOOL bPartialSame = FALSE);
 	~CDownloadSource();
 
@@ -32,14 +32,14 @@ public:
 	Hashes::Guid		m_oGUID;
 	IN_ADDR				m_pAddress;
 	IN6_ADDR			m_pAddressIPv6;
-	WORD				m_nPort;
+	uint16_t				m_nPort;
 	IN_ADDR				m_pServerAddress;
 	IN6_ADDR			m_pIPv6ServerAddress;
-	WORD				m_nServerPort;
+	uint16_t				m_nServerPort;
 	CString				m_sCountry;
 	CString				m_sCountryName;
 	CString				m_sName;
-	DWORD				m_nIndex;
+	uint32_t				m_nIndex;
 	BOOL				m_bHashAuth;
 	BOOL				m_bSHA1;
 	BOOL				m_bTiger;
@@ -49,38 +49,39 @@ public:
 	BOOL				m_bPartialSame;
 	CString				m_sServer;
 	CString				m_sNick;
-	DWORD				m_nSpeed;
+	uint32_t				m_nSpeed;
 	BOOL				m_bPushOnly;
 	BOOL				m_bCloseConn;
 	BOOL				m_bReadContent;
 	FILETIME			m_tLastSeen;
-	DWORD				m_tLastQuery;
+	uint32_t				m_tLastQuery;
 	int32_t					m_nGnutella;			// Gnutella functionality:
 												// 0 - Pure HTTP
 												// 1 - Pure G1
 												// 2 - Pure G2
 												// 3 - Mixed G1/G2
 	BOOL				m_bClientExtended;		// Does the user support extended (G2) functions? (In practice, this means can we use G2 chat, browse, etc...)
-	DWORD				m_nSortOrder;			// How should this source be sorted in the list?
+	uint32_t				m_nSortOrder;			// How should this source be sorted in the list?
 	COLORREF			m_crColour;
-	DWORD				m_tAttempt;
-	DWORD				m_tDropped;
+	uint32_t				m_tAttempt;
+	uint32_t				m_tDropped;
 	BOOL				m_bKeep;				// Source keeped by NeverDrop == TRUE flag
-	DWORD				m_nFailures;			// failure count.
-	DWORD				m_nBusyCount;			// busy count. (used for incrementing RetryDelay)
-	DWORD				m_nRedirectionCount;
+	uint32_t				m_nFailures;			// failure count.
+	uint32_t				m_nBusyCount;			// busy count. (used for incrementing RetryDelay)
+	uint32_t				m_nRedirectionCount;
 	Fragments::List		m_oAvailable;
 	Fragments::List		m_oPastFragments;
 	BOOL				m_bMetaIgnore;			// Ignore metadata from this source (for example already got)
 
 public:
 	BOOL		ResolveURL();
-	void		Serialize(CArchive& ar, int32_t nVersion /* DOWNLOAD_SER_VERSION */);
+	void		ToXML(tinyxml2::XMLElement* pNode) const;
+	bool		FromXML(const tinyxml2::XMLElement* pNode);
 	BOOL		CanInitiate(BOOL bNetwork, BOOL bEstablished, bool bFirstAttempt = false);
 	// Remove source from download, add it to failed sources if bBan == TRUE, and destroy source itself
-	void		Remove(BOOL bCloseTransfer = TRUE, BOOL bBan = FALSE, DWORD nRetryAfter = 0);
-	void		OnFailure(BOOL bNondestructive, DWORD nRetryAfter = 0);
-	DWORD		CalcFailureDelay(DWORD nRetryAfter = 0) const;
+	void		Remove(BOOL bCloseTransfer = TRUE, BOOL bBan = FALSE, uint32_t nRetryAfter = 0);
+	void		OnFailure(BOOL bNondestructive, uint32_t nRetryAfter = 0);
+	uint32_t		CalcFailureDelay(uint32_t nRetryAfter = 0) const;
 	void		OnResume();
 	void		OnResumeClosed();
 	void		SetValid();
@@ -101,7 +102,7 @@ public:
 	COLORREF	GetColour();
 
 	// Close source transfer
-	void		Close(DWORD nRetryAfter = 0);
+	void		Close(uint32_t nRetryAfter = 0);
 
 	// Draw complete source or draw transfer bar only
 
@@ -198,7 +199,7 @@ public:
 	};
 
 	// Source transfer speed
-	inline DWORD GetMeasuredSpeed() const
+	inline uint32_t GetMeasuredSpeed() const
 	{
 		ASSUME_LOCK( Transfers.m_pSection );
 		return ( m_pTransfer ? m_pTransfer->GetMeasuredSpeed() : 0 );
@@ -212,7 +213,7 @@ public:
 	}
 
 	// Source transfer host port (in network byte order)
-	inline WORD GetPort() const
+	inline uint16_t GetPort() const
 	{
 		ASSUME_LOCK( Transfers.m_pSection );
 		if ( m_pTransfer ? m_pTransfer->IsIPv6Host() : 0 )
@@ -237,7 +238,7 @@ public:
 	}
 
 	// Source transfer current limit (zero - no limit)
-	inline DWORD GetLimit() const
+	inline uint32_t GetLimit() const
 	{
 		ASSUME_LOCK( Transfers.m_pSection );
 		return ( ( m_pTransfer && m_pTransfer->m_mInput.pLimit ) ?

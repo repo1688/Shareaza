@@ -14,7 +14,7 @@ public:
 public:
 	BOOL	SetName(LPCTSTR pszName);
 	BOOL	SetOutputFile(LPCTSTR pszPath);
-	void	SetPieceSize(int nPieceIndex);
+	void	SetPieceSize(int32_t nPieceIndex);
 	void	Enable(BOOL bSHA1, BOOL bED2K, BOOL bMD5, BOOL TTH);
 	BOOL	AddFile(LPCTSTR pszPath);
 	BOOL	AddTrackerURL(LPCTSTR pszURL);
@@ -24,16 +24,16 @@ public:
 public:
 	BOOL	Start();
 	void	Stop();
-	BOOL	SetPriority(int nPriority);
+	BOOL	SetPriority(int32_t nPriority);
 	BOOL	IsRunning();
 	BOOL	IsFinished();
-	BOOL	GetTotalProgress(DWORD& nPosition, DWORD& nScale);
+	BOOL	GetTotalProgress(uint32_t& nPosition, uint32_t& nScale);
 	BOOL	GetCurrentFile(CString& strFile);
 	BOOL	GetMessageString(CString& strMessage);
 protected:
 	BOOL	ScanFiles();
 	BOOL	ProcessFiles();
-	BOOL	ProcessFile(DWORD nFile, LPCTSTR pszFile);
+	BOOL	ProcessFile(uint32_t nFile, LPCTSTR pszFile);
 	BOOL	WriteOutput();
 	
 // Attributes
@@ -64,18 +64,18 @@ protected:
 	CTigerTree*			m_pFileTTH;		// TTH per file
 	CSHA*				m_pPieceSHA1;	// BitTorrent SHA1 per piece
 	CSHA				m_oPieceSHA1;	// BitTorrent piece SHA1 (temporary)
-	DWORD				m_nPieceSize;
-	DWORD				m_nPieceCount;
-	DWORD				m_nPiecePos;
-	DWORD				m_nPieceUsed;
+	uint32_t				m_nPieceSize;
+	uint32_t				m_nPieceCount;
+	uint32_t				m_nPiecePos;
+	uint32_t				m_nPieceUsed;
 	BOOL				m_bAutoPieces;
-	BYTE*				m_pBuffer;
-	DWORD				m_nBuffer;
+	uint8_t*				m_pBuffer;
+	uint32_t				m_nBuffer;
 	
 // Overrides
 public:
 	virtual BOOL InitInstance() { return TRUE; }
-	virtual int Run();
+	virtual int32_t Run();
 	
 	DECLARE_MESSAGE_MAP()
 };

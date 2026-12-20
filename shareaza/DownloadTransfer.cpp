@@ -50,7 +50,7 @@ CDownloadTransfer::~CDownloadTransfer()
 // TRI_UNKNOWN - keeps the source and will be dropped after several retries, will be
 //            - added to m_pFailedSources when removed
 
-void CDownloadTransfer::Close(TRISTATE bKeepSource, DWORD nRetryAfter)
+void CDownloadTransfer::Close(TRISTATE bKeepSource, uint32_t nRetryAfter)
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
@@ -100,14 +100,14 @@ void CDownloadTransfer::Boost()
 	m_mInput.pLimit = m_mOutput.pLimit = NULL;
 }
 
-DWORD CDownloadTransfer::GetAverageSpeed()
+uint32_t CDownloadTransfer::GetAverageSpeed()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
 	return m_AverageSpeed( m_pSource->m_nSpeed = GetMeasuredSpeed() );
 }
 
-DWORD CDownloadTransfer::GetMeasuredSpeed()
+uint32_t CDownloadTransfer::GetMeasuredSpeed()
 {
 	// Calculate Input
 	MeasureIn();
@@ -227,7 +227,7 @@ void CDownloadTransfer::SetState(int32_t nState)
 		if ( Settings.Downloads.SortSources )
 		{	//Proper sort
 
-			static BYTE StateSortOrder[14]={ 
+			static uint8_t StateSortOrder[14]={ 
 				14  //dtsNull
 				,13 //dtsKeepSource
 				,12 //dtsConnecting
@@ -244,7 +244,7 @@ void CDownloadTransfer::SetState(int32_t nState)
 				,9  //dtsTorrent
 			};
 
-			DWORD nOldSortOrder = m_pSource->m_nSortOrder;
+			uint32_t nOldSortOrder = m_pSource->m_nSortOrder;
 
 			//Assemble the sort order DWORD
 			m_pSource->m_nSortOrder = StateSortOrder[ max( min( nState, 14 ), 0 ) ];          //Get state sort order
@@ -306,7 +306,7 @@ void CDownloadTransfer::SetState(int32_t nState)
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransfer fragment size management
 
-bool CDownloadTransfer::ChunkifyRequest(QWORD* pnOffset, QWORD* pnLength, DWORD nChunk, BOOL bVerifyLock) const
+bool CDownloadTransfer::ChunkifyRequest(QWORD* pnOffset, QWORD* pnLength, uint32_t nChunk, BOOL bVerifyLock) const
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
@@ -318,7 +318,7 @@ bool CDownloadTransfer::ChunkifyRequest(QWORD* pnOffset, QWORD* pnLength, DWORD 
 
 	if ( bVerifyLock )
 	{
-		if ( DWORD nVerify = m_pDownload->GetVerifyLength() )
+		if ( uint32_t nVerify = m_pDownload->GetVerifyLength() )
 		{
 			nVerify = nVerify * 3 / 2;
 			nChunk = max( nChunk, nVerify );
@@ -406,7 +406,7 @@ blockPair CDownloadTransfer::SelectBlock(const Fragments::List& oPossible, const
 			min( pItr->end() - pItr->begin(), (QWORD)Settings.Downloads.ChunkStrap ) );
 	}
 
-	DWORD nBlockSize = m_pDownload->GetVerifyLength( m_nProtocol );
+	uint32_t nBlockSize = m_pDownload->GetVerifyLength( m_nProtocol );
 	if ( !nBlockSize )
 		return std::make_pair( pItr->begin(), pItr->end() - pItr->begin() );
 
@@ -445,7 +445,7 @@ blockPair CDownloadTransfer::SelectBlock(const Fragments::List& oPossible, const
 
 		// The start of a block is complete, but part is missing
 		if ( nPart[0] % nBlockSize
-			&& ( nBlockBegin >= pAvailable.size() || pAvailable[ (DWORD)nBlockBegin ] ) )
+			&& ( nBlockBegin >= pAvailable.size() || pAvailable[ (uint32_t)nBlockBegin ] ) )
 		{
 			nPart[1] = min( pItr->end(), nBlockSize * ( nBlockBegin + 1ull ) );
 			nPart[1] -= nPart[0];
@@ -455,7 +455,7 @@ blockPair CDownloadTransfer::SelectBlock(const Fragments::List& oPossible, const
 		// The end of a block is complete, but part is missing
 		if ( ( !nPart[1] || nBlockBegin != nBlockEnd )
 			&& pItr->end() % nBlockSize
-			&& ( nBlockEnd >= pAvailable.size() || pAvailable[ (DWORD)nBlockEnd ] ) )
+			&& ( nBlockEnd >= pAvailable.size() || pAvailable[ (uint32_t)nBlockEnd ] ) )
 		{
 			nPart[0] = nBlockEnd * nBlockSize;
 			nPart[1] = pItr->end() - nPart[0];
@@ -484,7 +484,7 @@ blockPair CDownloadTransfer::SelectBlock(const Fragments::List& oPossible, const
 			{
 				QWORD nBlock = GetRandomNum< size_t >( nBlockBegin, nBlockEnd );
 
-				if ( nBlock >= pAvailable.size() || pAvailable[ (DWORD)nBlock ] )
+				if ( nBlock >= pAvailable.size() || pAvailable[ (uint32_t)nBlock ] )
 				{
 					nPartStart = max( nPartStart, nBlock * nBlockSize );
 
@@ -508,7 +508,7 @@ blockPair CDownloadTransfer::SelectBlock(const Fragments::List& oPossible, const
 			{
 				QWORD nBlock = GetRandomNum< size_t >( nBlockBegin, nBlockEnd );
 
-				if ( nBlock >= pAvailable.size() || pAvailable[ (DWORD)nBlock ] )
+				if ( nBlock >= pAvailable.size() || pAvailable[ (uint32_t)nBlock ] )
 				{
 					nPartStart = max( nPartStart, nBlock * nBlockSize );
 

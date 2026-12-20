@@ -56,54 +56,6 @@ CManagedSearch::~CManagedSearch()
 //////////////////////////////////////////////////////////////////////
 // CManagedSearch serialize
 
-void CManagedSearch::Serialize(CArchive& ar)
-{
-	CQuickLock oLock( SearchManager.m_pSection );
-
-	// History:
-	// 4 - added m_bAllowDC (ryo-oh-ki)
-	int32_t nVersion = 4;
-
-	if ( ar.IsStoring() )
-	{
-		ar << nVersion;
-
-		m_pSearch->Serialize( ar );
-		ar << m_nPriority;
-		ar << m_bActive;
-		ar << m_bReceive;
-		ar << m_bAllowG2;
-		ar << m_bAllowG1;
-		ar << m_bAllowED2K;
-		ar << m_bAllowDC;
-	}
-	else
-	{
-		ar >> nVersion;
-		if ( nVersion < 2 ) RazaThrowUserException();
-
-		m_pSearch->Serialize( ar );
-
-		ar >> m_nPriority;
-		ar >> m_bActive;
-		ar >> m_bReceive;
-
-		// Auto-start search ability turned off
-		m_bActive = m_bReceive = FALSE;
-
-		if ( nVersion >= 3 )
-		{
-			ar >> m_bAllowG2;
-			ar >> m_bAllowG1;
-			ar >> m_bAllowED2K;
-		}
-
-		if ( nVersion >= 4 )
-		{
-			ar >> m_bAllowDC;
-		}
-	}
-}
 
 //////////////////////////////////////////////////////////////////////
 // CManagedSearch start and stop
@@ -152,14 +104,14 @@ BOOL CManagedSearch::Execute(int32_t nPriorityClass)
 		return FALSE;
 
 	// Throttle this individual search (so it doesn't take up too many resources)
-	DWORD nThrottle = Settings.Search.GeneralThrottle;
+	uint32_t nThrottle = Settings.Search.GeneralThrottle;
 	if ( m_nPriority == spLowest )
 		nThrottle += Settings.Search.LowestPriorityThrottle; // + 30 s
 	else if ( m_nPriority == spMedium )
 		nThrottle += Settings.Search.MediumPriorityThrottle; // + 800 ms
 
-	const DWORD tTicks = GetTickCount();
-	const DWORD tSecs = static_cast< DWORD >( time( NULL ) );
+	const uint32_t tTicks = GetTickCount();
+	const uint32_t tSecs = static_cast< uint32_t >( time( NULL ) );
 
 	if ( tTicks - m_tExecute < nThrottle )
 		return FALSE;
@@ -209,7 +161,7 @@ BOOL CManagedSearch::Execute(int32_t nPriorityClass)
 //////////////////////////////////////////////////////////////////////
 // CManagedSearch execute the search on neighbours
 
-BOOL CManagedSearch::ExecuteNeighbours(const DWORD tTicks, const DWORD tSecs)
+BOOL CManagedSearch::ExecuteNeighbours(const uint32_t tTicks, const uint32_t tSecs)
 {
 	ASSUME_LOCK( SearchManager.m_pSection );
 
@@ -218,7 +170,7 @@ BOOL CManagedSearch::ExecuteNeighbours(const DWORD tTicks, const DWORD tSecs)
 	{
 		CNeighbour* pNeighbour = Neighbours.GetNext( pos );
 
-		const DWORD& nAddress = pNeighbour->IsIPv6Host() ? Compress( pNeighbour->m_pHostIPv6.sin6_addr ) : pNeighbour->m_pHost.sin_addr.S_un.S_addr;
+		const uint32_t& nAddress = pNeighbour->IsIPv6Host() ? Compress( pNeighbour->m_pHostIPv6.sin6_addr ) : pNeighbour->m_pHost.sin_addr.S_un.S_addr;
 
 		// Must be connected
 		if ( pNeighbour->m_nState != nrsConnected )
@@ -287,7 +239,7 @@ BOOL CManagedSearch::ExecuteNeighbours(const DWORD tTicks, const DWORD tSecs)
 		CPacket* pPacket = NULL;
 		if ( pNeighbour->m_nProtocol == PROTOCOL_G1 )
 		{
-			DWORD nTTL;
+			uint32_t nTTL;
 			auto itG1 = m_pG1Nodes.find( nAddress );
 			BOOL bKnownHost = ( itG1 != m_pG1Nodes.end() );
 			if ( bKnownHost ) nTTL = itG1->second;
@@ -384,7 +336,7 @@ BOOL CManagedSearch::ExecuteNeighbours(const DWORD tTicks, const DWORD tSecs)
 	return ( nCount > 0 );
 }
 
-BOOL CManagedSearch::ExecuteSources(const DWORD tTicks, const DWORD tSecs)
+BOOL CManagedSearch::ExecuteSources(const uint32_t tTicks, const uint32_t tSecs)
 {
 	ASSUME_LOCK( SearchManager.m_pSection );
 
@@ -412,7 +364,7 @@ BOOL CManagedSearch::ExecuteSources(const DWORD tTicks, const DWORD tSecs)
 				if ( pHost && !pHost->CanQuery( tSecs ) ) 
 					continue;
 
-				DWORD tLastQuery;
+				uint32_t tLastQuery;
 
 				auto itN = m_pNodes.find( bIPv6 ? Compress( pSource->m_pAddressIPv6 ) : pSource->m_pAddress.s_addr );
 				if ( itN != m_pNodes.end() )
@@ -421,7 +373,7 @@ BOOL CManagedSearch::ExecuteSources(const DWORD tTicks, const DWORD tSecs)
 					if ( !pHost || tLastQuery > pHost->m_tKeyTime )
 					{
 						// Check per-hub re-query time
-						DWORD nFrequency;
+						uint32_t nFrequency;
 
 						if ( m_nPriority >=  spLowest )
 						{
@@ -477,7 +429,7 @@ BOOL CManagedSearch::ExecuteSources(const DWORD tTicks, const DWORD tSecs)
 //////////////////////////////////////////////////////////////////////
 // CManagedSearch execute the search on the G1 multicast
 
-BOOL CManagedSearch::ExecuteG1Mesh(const DWORD /*tTicks*/, const DWORD /*tSecs*/)
+BOOL CManagedSearch::ExecuteG1Mesh(const uint32_t /*tTicks*/, const uint32_t /*tSecs*/)
 {
 	ASSUME_LOCK( SearchManager.m_pSection );
 
@@ -491,7 +443,7 @@ BOOL CManagedSearch::ExecuteG1Mesh(const DWORD /*tTicks*/, const DWORD /*tSecs*/
 //////////////////////////////////////////////////////////////////////
 // CManagedSearch execute the search on the G2 mesh
 
-BOOL CManagedSearch::ExecuteG2Mesh(const DWORD /*tTicks*/, const DWORD tSecs)
+BOOL CManagedSearch::ExecuteG2Mesh(const uint32_t /*tTicks*/, const uint32_t tSecs)
 {
 	ASSUME_LOCK( SearchManager.m_pSection );
 
@@ -547,7 +499,7 @@ BOOL CManagedSearch::ExecuteG2Mesh(const DWORD /*tTicks*/, const DWORD tSecs)
 			{
 				if ( CNeighbour* pNeighbour = bIPv6KH ? Neighbours.Get( pHost->m_nKeyHostIPv6 ) : Neighbours.Get( *(IN_ADDR*)&pHost->m_nKeyHost ) )
 				{
-					DWORD nTemp;
+					uint32_t nTemp;
 					auto itN = m_pNodes.find( bIPv6KH ? Compress( pHost->m_nKeyHostIPv6 ) :  pHost->m_nKeyHost );
 					if ( itN != m_pNodes.end() )
 					{
@@ -569,7 +521,7 @@ BOOL CManagedSearch::ExecuteG2Mesh(const DWORD /*tTicks*/, const DWORD tSecs)
 
 		if ( pHost->m_nKeyValue != 0 )
 		{
-			DWORD tLastQuery;
+			uint32_t tLastQuery;
 			// assert( pReceiver != NULL );
 
 			// Lookup the host
@@ -581,7 +533,7 @@ BOOL CManagedSearch::ExecuteG2Mesh(const DWORD /*tTicks*/, const DWORD tSecs)
 				if ( tLastQuery > pHost->m_tKeyTime )
 				{
 					// Check per-hub re-query time
-					DWORD nFrequency;
+					uint32_t nFrequency;
 
 					if ( m_nPriority >=  spLowest )
 					{
@@ -649,9 +601,9 @@ BOOL CManagedSearch::ExecuteG2Mesh(const DWORD /*tTicks*/, const DWORD tSecs)
 				for ( POSITION pos = Neighbours.GetIterator() ; pos ; pCacheHub = NULL )
 				{
 					pCacheHub = Neighbours.GetNext( pos );
-					DWORD nTemp;
+					uint32_t nTemp;
 
-					DWORD nAddress = pCacheHub->IsIPv6Host() ? 
+					uint32_t nAddress = pCacheHub->IsIPv6Host() ? 
 						Compress( pCacheHub->m_pHostIPv6.sin6_addr )
 						: pCacheHub->m_pHost.sin_addr.s_addr;
 
@@ -755,7 +707,7 @@ BOOL CManagedSearch::ExecuteG2Mesh(const DWORD /*tTicks*/, const DWORD tSecs)
 //////////////////////////////////////////////////////////////////////
 // CManagedSearch execute the search on eDonkey2000 servers
 
-BOOL CManagedSearch::ExecuteDonkeyMesh(const DWORD /*tTicks*/, const DWORD tSecs)
+BOOL CManagedSearch::ExecuteDonkeyMesh(const uint32_t /*tTicks*/, const uint32_t tSecs)
 {
 	ASSUME_LOCK( SearchManager.m_pSection );
 
@@ -776,7 +728,7 @@ BOOL CManagedSearch::ExecuteDonkeyMesh(const DWORD /*tTicks*/, const DWORD tSecs
 			continue;
 
 		// Never re-query eDonkey2000 servers
-		DWORD nAddressLookup = pHost->IsIPv6Host() ? Compress( pHost->m_pAddressIPv6 )  : pHost->m_pAddress.s_addr;
+		uint32_t nAddressLookup = pHost->IsIPv6Host() ? Compress( pHost->m_pAddressIPv6 )  : pHost->m_pAddress.s_addr;
 
 		if ( m_pNodes.find( nAddressLookup ) != m_pNodes.end() )
 			continue;
@@ -809,11 +761,11 @@ BOOL CManagedSearch::ExecuteDonkeyMesh(const DWORD /*tTicks*/, const DWORD tSecs
 //////////////////////////////////////////////////////////////////////
 // CManagedSearch host acknowledgment
 
-void CManagedSearch::OnHostAcknowledge(DWORD nAddress)
+void CManagedSearch::OnHostAcknowledge(uint32_t nAddress)
 {
 	ASSUME_LOCK( SearchManager.m_pSection );
 
-	m_pNodes[ nAddress ] = static_cast< DWORD >( time( NULL ) );
+	m_pNodes[ nAddress ] = static_cast< uint32_t >( time( NULL ) );
 }
 
 //////////////////////////////////////////////////////////////////////

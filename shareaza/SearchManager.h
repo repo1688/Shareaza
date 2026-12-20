@@ -15,14 +15,14 @@ public:
 	void			OnRun();
 	BOOL			OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Hashes::Guid& oGUID);
 	BOOL			OnQueryHits(const CQueryHit* pHits);
-	WORD			OnQueryStatusRequest(const Hashes::Guid& oGUID);
+	uint16_t			OnQueryStatusRequest(const Hashes::Guid& oGUID);
 
 protected:
 	typedef CListCompat< CManagedSearch* > CSearchList;
 
 	CMutexEx		m_pSection;
 	CSearchList		m_pList;
-	DWORD			m_tLastTick;
+	uint32_t			m_tLastTick;
 	int32_t				m_nPriorityClass;
 	int32_t				m_nPriorityCount;
 	Hashes::Guid	m_oLastSearch;

@@ -22,9 +22,9 @@ public:
 	CBTInfo		m_pTorrent;
 	BOOL		m_bTorrentRequested;
 	BOOL		m_bTorrentStarted;
-	DWORD		m_tTorrentTracker;
-	DWORD		m_tTorrentSources;
-	DWORD		m_tTorrentSourcesDHT;
+	uint32_t		m_tTorrentTracker;
+	uint32_t		m_tTorrentSources;
+	uint32_t		m_tTorrentSourcesDHT;
 	QWORD		m_nTorrentUploaded;
 	QWORD		m_nTorrentDownloaded;
 	BOOL		m_bTorrentTrackerError;
@@ -34,13 +34,13 @@ public:
 	bool		m_bTorrentEndgame;
 protected:
 	BOOL		m_bSeeding;
-	DWORD		m_nTorrentBlock;
-	DWORD		m_nTorrentSuccess;
-	DWORD		m_nTorrentSize;
-	CAutoVectorPtr< BYTE >		m_pTorrentBlock;
+	uint32_t		m_nTorrentBlock;
+	uint32_t		m_nTorrentSuccess;
+	uint32_t		m_nTorrentSize;
+	CAutoVectorPtr< uint8_t >		m_pTorrentBlock;
 private:
 	CListCompat< CUploadTransferBT* >	m_pTorrentUploads;
-	DWORD						m_tTorrentChoke;
+	uint32_t						m_tTorrentChoke;
 	bool						m_bZerosBlocksChecked;
 
 // Operations
@@ -55,7 +55,7 @@ public:
 	BOOL			UploadExists(in6_addr* pIPv6) const;
 	BOOL			UploadExists(const Hashes::BtGuid& oGUID) const;
 	virtual void	OnTrackerEvent(bool bSuccess, LPCTSTR pszReason, LPCTSTR pszTip, CBTTrackerRequest* pEvent);
-	void			ChokeTorrent(DWORD tNow = 0);
+	void			ChokeTorrent(uint32_t tNow = 0);
 	CDownloadTransferBT*	CreateTorrentTransfer(CBTClient* pClient);
 	CBTPacket*		CreateBitfieldPacket();
 	// Apply new .torrent file to download or update from existing one
@@ -72,18 +72,20 @@ public:
 	}
 
 protected:
-	void			RunTorrent(DWORD tNow);
+	void			RunTorrent(uint32_t tNow);
 	void			SendCompleted();
 	void			CloseTorrent();
 	void			CloseTorrentUploads();
 	BOOL 			CheckTorrentRatio() const;
 	virtual BOOL	FindMoreSources();
-	void			OnFinishedTorrentBlock(DWORD nBlock);
-	virtual void	Serialize(CArchive& ar, int32_t nVersion);
+	void			OnFinishedTorrentBlock(uint32_t nBlock);
+public:
+	void			ToXML(tinyxml2::XMLElement* pNode);
+	bool			FromXML(const tinyxml2::XMLElement* pNode);
 private:
-	DWORD			GetRetryTime() const;
-	void			SendStarted(DWORD nNumWant);
-	void			SendUpdate(DWORD nNumWant);
+	uint32_t			GetRetryTime() const;
+	void			SendStarted(uint32_t nNumWant);
+	void			SendUpdate(uint32_t nNumWant);
 	void			SendStopped();
 	TCHAR			GenerateCharacter() const;
 };

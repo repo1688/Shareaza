@@ -88,7 +88,7 @@ BOOL CTorrentWizardApp::InitInstance()
 void CTorrentWizardApp::InitEnvironment()
 {
 	TCHAR szPath[260];
-	DWORD dwSize = 0;
+	uint32_t dwSize = 0;
 
 	m_nVersion[0] = m_nVersion[1] = m_nVersion[2] = m_nVersion[3] = 0;
 
@@ -100,7 +100,7 @@ void CTorrentWizardApp::InitEnvironment()
 
 	if ( dwSize > 0 )
 	{
-		BYTE* pBuffer = new BYTE[ dwSize ];
+		uint8_t* pBuffer = new uint8_t[ dwSize ];
 		
 		if ( GetFileVersionInfo( szPath, NULL, dwSize, pBuffer ) )
 		{
@@ -108,10 +108,10 @@ void CTorrentWizardApp::InitEnvironment()
 			
 			if ( VerQueryValue( pBuffer, _T("\\"), (VOID**)&pTable, (UINT*)&dwSize ) )
 			{
-				m_nVersion[0] = (WORD)( pTable->dwFileVersionMS >> 16 );
-				m_nVersion[1] = (WORD)( pTable->dwFileVersionMS & 0xFFFF );
-				m_nVersion[2] = (WORD)( pTable->dwFileVersionLS >> 16 );
-				m_nVersion[3] = (WORD)( pTable->dwFileVersionLS & 0xFFFF );
+				m_nVersion[0] = (uint16_t)( pTable->dwFileVersionMS >> 16 );
+				m_nVersion[1] = (uint16_t)( pTable->dwFileVersionMS & 0xFFFF );
+				m_nVersion[2] = (uint16_t)( pTable->dwFileVersionLS >> 16 );
+				m_nVersion[3] = (uint16_t)( pTable->dwFileVersionLS & 0xFFFF );
 			}
 		}
 		
@@ -160,7 +160,7 @@ CString SmartSize(QWORD nVolume)
 	
 	if ( nVolume < 1024 )
 	{
-		strVolume.Format( _T("%lu %s"), (DWORD)nVolume, pszUnit );
+		strVolume.Format( _T("%lu %s"), (uint32_t)nVolume, pszUnit );
 		return strVolume;
 	}
 	
@@ -168,19 +168,19 @@ CString SmartSize(QWORD nVolume)
 	
 	if ( nVolume < 1024 )
 	{
-		strVolume.Format( _T("%lu K%s"), (DWORD)nVolume, pszUnit );
+		strVolume.Format( _T("%lu K%s"), (uint32_t)nVolume, pszUnit );
 	}
 	else if ( nVolume < 1024*1024 )
 	{
-		strVolume.Format( _T("%.2lf M%s"), (double)(__int64)nVolume / 1024, pszUnit );
+		strVolume.Format( _T("%.2lf M%s"), (double)(int64_t)nVolume / 1024, pszUnit );
 	}
 	else if ( nVolume < 1024*1024*1024 )
 	{
-		strVolume.Format( _T("%.3lf G%s"), (double)(__int64)nVolume / (1024*1024), pszUnit );
+		strVolume.Format( _T("%.3lf G%s"), (double)(int64_t)nVolume / (1024*1024), pszUnit );
 	}
 	else
 	{
-		strVolume.Format( _T("%.3lf T%s"), (double)(__int64)nVolume / (1024*1024*1024), pszUnit );
+		strVolume.Format( _T("%.3lf T%s"), (double)(int64_t)nVolume / (1024*1024*1024), pszUnit );
 	}
 	
 	return strVolume;

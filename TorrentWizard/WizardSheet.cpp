@@ -32,7 +32,7 @@ CWizardSheet::CWizardSheet(CWnd *pParentWnd, UINT iSelectPage)
 
 CWizardPage* CWizardSheet::GetPage(CRuntimeClass* pClass)
 {
-	for ( int nPage = 0 ; nPage < GetPageCount() ; nPage++ )
+	for ( int32_t nPage = 0 ; nPage < GetPageCount() ; nPage++ )
 	{
 		CWizardPage* pPage = (CWizardPage*)CPropertySheet::GetPage( nPage );
 		ASSERT_KINDOF(CWizardPage, pPage);
@@ -44,7 +44,7 @@ CWizardPage* CWizardSheet::GetPage(CRuntimeClass* pClass)
 
 void CWizardSheet::DoReset()
 {
-	for ( int nPage = 0 ; nPage < GetPageCount() ; nPage++ )
+	for ( int32_t nPage = 0 ; nPage < GetPageCount() ; nPage++ )
 	{
 		CWizardPage* pPage = (CWizardPage*)CPropertySheet::GetPage( nPage );
 		ASSERT_KINDOF(CWizardPage, pPage);
@@ -138,7 +138,7 @@ BOOL CWizardSheet::OnChildNotify(UINT message, WPARAM wParam, LPARAM lParam, LRE
 	return CPropertySheet::OnChildNotify( message, wParam, lParam, pLResult );
 }
 
-void CWizardSheet::OnSize(UINT nType, int cx, int cy) 
+void CWizardSheet::OnSize(UINT nType, int32_t cx, int32_t cy) 
 {
 	CPropertySheet::OnSize( nType, cx, cy );
 	
@@ -236,7 +236,7 @@ HBRUSH CWizardPage::OnCtlColor(CDC* pDC, CWnd* pWnd, UINT /*nCtlColor*/)
 	return (HBRUSH)m_brWhite.GetSafeHandle();
 }
 
-void CWizardPage::OnSize(UINT nType, int cx, int cy) 
+void CWizardPage::OnSize(UINT nType, int32_t cx, int32_t cy) 
 {
 	CPropertyPage::OnSize(nType, cx, cy);
 	
@@ -262,7 +262,7 @@ LRESULT CWizardPage::OnPressButton(WPARAM wParam, LPARAM /*lParam*/)
 
 	Sleep( 250 );
 
-	GetSheet()->PressButton( (int)wParam );
+	GetSheet()->PressButton( (int32_t)wParam );
 
 	return 0;
 }
@@ -277,7 +277,7 @@ CWizardPage* CWizardPage::GetPage(CRuntimeClass* pClass)
 	return GetSheet()->GetPage( pClass );
 }
 
-void CWizardPage::SetWizardButtons(DWORD dwFlags)
+void CWizardPage::SetWizardButtons(uint32_t dwFlags)
 {
 	GetSheet()->SetWizardButtons( dwFlags );
 }
@@ -296,10 +296,10 @@ void CWizardPage::StaticReplace(LPCTSTR pszSearch, LPCTSTR pszReplace)
 		
 		for (;;)
 		{
-			int nPos = strText.Find( pszSearch );
+			int32_t nPos = strText.Find( pszSearch );
 			if ( nPos < 0 ) break;
 			strText	= strText.Left( nPos ) + CString( pszReplace )
-					+ strText.Mid( nPos + static_cast< int >( _tcslen( pszSearch ) ) );
+					+ strText.Mid( nPos + static_cast< int32_t >( _tcslen( pszSearch ) ) );
 		}
 		
 		pChild->SetWindowText( strText );

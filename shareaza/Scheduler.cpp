@@ -166,7 +166,7 @@ void CScheduler::Execute(HWND hWnd, const CString& sTaskData)
 		COPYDATASTRUCT cd =
 		{
 			COPYDATA_SCHEDULER,
-			sTaskData.GetLength() * sizeof( TCHAR ),
+			(DWORD)( sTaskData.GetLength() * sizeof( TCHAR ) ),
 			(PVOID)(LPCTSTR)sTaskData
 		};
 		SendMessageTimeout( hWnd, WM_COPYDATA, NULL, (WPARAM)&cd, SMTO_NORMAL, 250, &dwResult );
@@ -175,8 +175,8 @@ void CScheduler::Execute(HWND hWnd, const CString& sTaskData)
 
 void CScheduler::HangUpConnection()
 {
-	DWORD dwCb = sizeof( RASCONN );
-	DWORD dwConnections = 0;
+	uint32_t dwCb = sizeof( RASCONN );
+	uint32_t dwConnections = 0;
 	RASCONN* lpRasConn = NULL;
 	LPRASCONNSTATUS RasConStatus = 0;
 
@@ -199,7 +199,7 @@ void CScheduler::HangUpConnection()
 		lpRasConn->dwSize = sizeof( RASCONN );
 
 		// Call the RAS API 
-		DWORD ret = RasEnumConnections( lpRasConn, &dwCb, &dwConnections );
+		uint32_t ret = RasEnumConnections( lpRasConn, (LPDWORD)&dwCb, (LPDWORD)&dwConnections );
 		if ( ret == 0 )
 			// Ok
 			break;
@@ -210,8 +210,8 @@ void CScheduler::HangUpConnection()
 		return;
 	}
 
-	DWORD loop = 0;
-	for ( DWORD i = 0; i < dwConnections; ++i ) // Loop through all current connections
+	uint32_t loop = 0;
+	for ( uint32_t i = 0; i < dwConnections; ++i ) // Loop through all current connections
 	{
 		RasHangUp( lpRasConn[i].hrasconn ); // Hang up the connection
 		while( ( RasGetConnectStatus( lpRasConn[i].hrasconn,RasConStatus ) || ( loop > 10 ) ) )
@@ -241,7 +241,7 @@ bool  CScheduler::ShutDownComputer()
 	if ( !ShutdownSuccess && GetLastError() != ERROR_SHUTDOWN_IN_PROGRESS )
 	{
 		UINT ShutdownFlags = EWX_POWEROFF; 
-		DWORD dReason;
+		uint32_t dReason;
 		dReason = ( SHTDN_REASON_MAJOR_OTHER | SHTDN_REASON_MINOR_OTHER | SHTDN_REASON_FLAG_PLANNED );
 		ShutdownSuccess = ExitWindowsEx( ShutdownFlags, dReason );
 	}

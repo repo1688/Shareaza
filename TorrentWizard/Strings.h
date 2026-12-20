@@ -49,18 +49,18 @@ extern const CLowerCaseTable ToLower;
 
 // Encode Unicode text to UTF-8 text
 CStringA UTF8Encode(__in const CStringW& strInput);
-CStringA UTF8Encode(__in_bcount(nInput) LPCWSTR psInput, __in int nInput);
+CStringA UTF8Encode(__in_bcount(nInput) LPCWSTR psInput, __in int32_t nInput);
 
 // Decode UTF-8 text to Unicode text
 CStringW UTF8Decode(__in const CStringA& strInput);
-CStringW UTF8Decode(__in_bcount(nInput) LPCSTR psInput, __in int nInput);
+CStringW UTF8Decode(__in_bcount(nInput) LPCSTR psInput, __in int32_t nInput);
 
 // Encode "hello world" into "hello%20world"
 CString URLEncode(LPCTSTR pszInput);
 
 // Decode "hello%20world" back to "hello world"
 CString URLDecode(LPCTSTR pszInput);
-CString URLDecode(__in_bcount(nInput) LPCSTR psInput, __in int nInput);
+CString URLDecode(__in_bcount(nInput) LPCSTR psInput, __in int32_t nInput);
 CString URLDecode(__in const CStringA& strInput);
 
 // Decodes properly encoded URLs
@@ -74,7 +74,7 @@ LPCTSTR _tcsistr(LPCTSTR pszString, LPCTSTR pszSubString);
 LPCTSTR _tcsnistr(LPCTSTR pszString, LPCTSTR pszSubString, size_t nlen);
 
 // Convert string to integer (64-bit, decimal only, with sign, no spaces allowed). Returns false on error.
-bool atoin(__in_bcount(nLen) const char* pszString, __in size_t nLen, __int64& nNum);
+bool atoin(__in_bcount(nLen) const char* pszString, __in size_t nLen, int64_t& nNum);
 
 // Split string using delimiter to string vector
 void Split(const CString& strSource, TCHAR cDelimiter, std::vector<CString>& pAddIt, BOOL bAddFirstEmpty = FALSE);
@@ -110,7 +110,7 @@ struct CompareWordEntries
 {
 	bool operator()(const WordEntry& lhs, const WordEntry& rhs) const
 	{
-		int cmp = _tcsnicmp( lhs.first, rhs.first, min( lhs.second, rhs.second ) );
+		int32_t cmp = _tcsnicmp( lhs.first, rhs.first, min( lhs.second, rhs.second ) );
 		return ( cmp < 0 || cmp == 0 && lhs.second < rhs.second );
 	}
 };
@@ -120,7 +120,7 @@ typedef std::set< WordEntry, CompareWordEntries > WordTable;
 void BuildWordTable(LPCTSTR pszWord, WordTable& oWords, WordTable& oNegWords);
 
 // Skip slashes starting from nAdd position
-LPCTSTR SkipSlashes(LPCTSTR pszURL, int nAdd = 0);
+LPCTSTR SkipSlashes(LPCTSTR pszURL, int32_t nAdd = 0);
 
 // Replace all symbols with code less than space by underscore symbols
 void SafeString(CString& strInput);
@@ -129,4 +129,4 @@ void SafeString(CString& strInput);
 CString Escape(const CString& strValue);
 
 // Unescape unsafe symbols
-CString Unescape(const TCHAR* __restrict pszXML, int nLength = -1);
+CString Unescape(const TCHAR* __restrict pszXML, int32_t nLength = -1);

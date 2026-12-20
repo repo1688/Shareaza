@@ -22,6 +22,8 @@
 #include "ShareazaURL.h"
 #include "Transfers.h"
 #include "VendorCache.h"
+#include <tinyxml2.h>
+#include "ValueConv.h"
 
 
 //////////////////////////////////////////////////////////////////////
@@ -93,8 +95,8 @@ CDownloadSource::CDownloadSource(const CDownload* pDownload, const CQueryHit* pH
 //////////////////////////////////////////////////////////////////////
 // CDownloadSource construction from eDonkey source transfer
 
-CDownloadSource::CDownloadSource(const CDownload* pDownload, DWORD nClientID,
-	WORD nClientPort, DWORD nServerIP, WORD nServerPort, const Hashes::Guid& oGUID)
+CDownloadSource::CDownloadSource(const CDownload* pDownload, uint32_t nClientID,
+	uint16_t nClientPort, uint32_t nServerIP, uint16_t nServerPort, const Hashes::Guid& oGUID)
 	: m_oAvailable		( pDownload->m_nSize )
 	, m_oPastFragments	( pDownload->m_nSize )
 {
@@ -125,7 +127,7 @@ CDownloadSource::CDownloadSource(const CDownload* pDownload, DWORD nClientID,
 // CDownloadSource construction from BitTorrent
 
 CDownloadSource::CDownloadSource(const CDownload* pDownload,
-	const Hashes::BtGuid& oGUID, const IN_ADDR* pAddress, WORD nPort)
+	const Hashes::BtGuid& oGUID, const IN_ADDR* pAddress, uint16_t nPort)
 	: m_oAvailable		( pDownload->m_nSize )
 	, m_oPastFragments	( pDownload->m_nSize )
 {
@@ -153,7 +155,7 @@ CDownloadSource::CDownloadSource(const CDownload* pDownload,
 }
 
 CDownloadSource::CDownloadSource(const CDownload* pDownload,
-	const Hashes::BtGuid& oGUID, const IN6_ADDR* pAddress, WORD nPort)
+	const Hashes::BtGuid& oGUID, const IN6_ADDR* pAddress, uint16_t nPort)
 	: m_oAvailable		( pDownload->m_nSize )
 	, m_oPastFragments	( pDownload->m_nSize )
 {
@@ -314,151 +316,6 @@ BOOL CDownloadSource::ResolveURL()
 //////////////////////////////////////////////////////////////////////
 // CDownloadSource serialize
 
-void CDownloadSource::Serialize(CArchive& ar, int32_t nVersion /* DOWNLOAD_SER_VERSION */)
-{
-	if ( ar.IsStoring() )
-	{
-		ar << m_sURL;
-		ar << m_nProtocol;
-		
-		SerializeOut( ar, m_oGUID );
-		
-		ar << m_nPort;
-		if ( m_nPort ) 
-		{
-			ar.Write( &m_pAddress, sizeof(m_pAddress) );
-			ar.Write( &m_pAddressIPv6, sizeof(m_pAddressIPv6) );
-		}
-		ar << m_nServerPort;
-		if ( m_nServerPort )
-		{
-			ar.Write( &m_pServerAddress, sizeof(m_pServerAddress) );
-			ar.Write( &m_pServerAddress, sizeof(m_pIPv6ServerAddress) );
-		}
-		
-		ar << m_sName;
-		ar << m_nIndex;
-		ar << m_bHashAuth;
-		ar << m_bSHA1;
-		ar << m_bTiger;
-		ar << m_bED2K;
-		ar << m_bBTH;
-		ar << m_bMD5;
-		
-		ar << m_sServer;
-		ar << m_sNick;
-		ar << m_sCountry;
-		ar << m_sCountryName;
-		ar << m_nSpeed;
-		ar << m_bPushOnly;
-		ar << m_bCloseConn;
-		ar << m_bReadContent;
-		ar.Write( &m_tLastSeen, sizeof(FILETIME) );
-		
-        SerializeOut2( ar, m_oPastFragments );
-
-		ar << m_bClientExtended;
-		ar << m_bMetaIgnore;
-	}
-	else if ( nVersion >= 21 )
-	{
-		ar >> m_sURL;
-		ar >> m_nProtocol;
-		
-		SerializeIn( ar, m_oGUID, nVersion);
-		
-		ar >> m_nPort;
-		if ( m_nPort )
-		{ 
-			ReadArchive( ar, &m_pAddress, sizeof(m_pAddress) );
-			if ( nVersion >= 43 ) ReadArchive( ar, &m_pAddressIPv6, sizeof(m_pAddressIPv6) );
-
-		}
-
-		ar >> m_nServerPort;
-		if ( m_nServerPort )
-		{
-			ReadArchive( ar, &m_pServerAddress, sizeof(m_pServerAddress) );
-			if ( nVersion >= 43 ) ReadArchive( ar, &m_pIPv6ServerAddress, sizeof(m_pIPv6ServerAddress) );
-		}
-		ar >> m_sName;
-		ar >> m_nIndex;
-		ar >> m_bHashAuth;
-		ar >> m_bSHA1;
-		ar >> m_bTiger;
-		ar >> m_bED2K;
-		if ( nVersion >= 37 )
-		{
-			ar >> m_bBTH;
-			ar >> m_bMD5;
-		}
-		
-		ar >> m_sServer;
-		if ( nVersion >= 24 )
-			ar >> m_sNick;
-
-		if ( nVersion >= 36 )
-			ar >> m_sCountry;
-
-		if ( nVersion >= 38 )
-			ar >> m_sCountryName;
-
-		ar >> m_nSpeed;
-		ar >> m_bPushOnly;
-		ar >> m_bCloseConn;
-		ar >> m_bReadContent;
-		ReadArchive( ar, &m_tLastSeen, sizeof(FILETIME) );
-		
-        SerializeIn2( ar, m_oPastFragments, nVersion );
-
-		if ( nVersion >= 39 )
-			ar >> m_bClientExtended;
-		else
-			m_bClientExtended = VendorCache.IsExtended( m_sServer );
-
-		if ( nVersion >= 42 )
-			ar >> m_bMetaIgnore;
-	}
-	else
-	{
-		DWORD nIndex;
-		ReadArchive( ar, &m_pAddress, sizeof(m_pAddress) );
-		ar >> m_nPort;
-		ar >> m_nSpeed;
-		ar >> nIndex;
-		ar >> m_sName;
-		if ( nVersion >= 4 ) ar >> m_sURL;
-		if ( nVersion >= 21 ) ar >> m_nProtocol;
-		ar >> m_bSHA1;
-		if ( nVersion >= 13 ) ar >> m_bTiger;
-		if ( nVersion >= 13 ) ar >> m_bED2K;
-		if ( nVersion >= 10 ) ar >> m_bHashAuth;
-		
-		if ( nVersion == 8 )
-		{
-			DWORD nV;
-			ar >> nV;
-			m_sServer.Format( _T("%c%c%c%c"), nV & 0xFF, ( nV >> 8 ) & 0xFF, ( nV >> 16 ) & 0xFF, nV >> 24 );
-		}
-		else if ( nVersion >= 9 )
-		{
-			ar >> m_sServer;
-		}
-		
-		ar >> m_bPushOnly;
-		ar >> m_bReadContent;
-		if ( nVersion >= 7 ) ar >> m_bCloseConn;
-		if ( nVersion >= 12 ) ReadArchive( ar, &m_tLastSeen, sizeof(FILETIME) );
-		
-		ReadArchive( ar, &m_oGUID[ 0 ], Hashes::Guid::byteCount );
-		ReadArchive( ar, &m_oGUID[ 0 ], Hashes::Guid::byteCount );
-		m_oGUID.validate();
-		
-        SerializeIn2( ar, m_oPastFragments, nVersion );
-		
-		ResolveURL();
-	}
-}
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadSource create transfer
@@ -576,7 +433,7 @@ BOOL CDownloadSource::CanInitiate(BOOL bNetwork, BOOL bEstablished, bool bFirstA
 //////////////////////////////////////////////////////////////////////
 // CDownloadSource remove
 
-void CDownloadSource::Remove(BOOL bCloseTransfer, BOOL bBan, DWORD nRetryAfter)
+void CDownloadSource::Remove(BOOL bCloseTransfer, BOOL bBan, uint32_t nRetryAfter)
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
@@ -603,7 +460,7 @@ void CDownloadSource::Remove(BOOL bCloseTransfer, BOOL bBan, DWORD nRetryAfter)
 //////////////////////////////////////////////////////////////////////
 // CDownloadSource failure handler
 
-void CDownloadSource::OnFailure(BOOL bNondestructive, DWORD nRetryAfter)
+void CDownloadSource::OnFailure(BOOL bNondestructive, uint32_t nRetryAfter)
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
@@ -633,9 +490,9 @@ void CDownloadSource::OnFailure(BOOL bNondestructive, DWORD nRetryAfter)
 	}
 }
 
-DWORD CDownloadSource::CalcFailureDelay(DWORD nRetryAfter) const
+uint32_t CDownloadSource::CalcFailureDelay(uint32_t nRetryAfter) const
 {
-	DWORD nDelay;
+	uint32_t nDelay;
 
 	if ( nRetryAfter )
 	{
@@ -647,7 +504,7 @@ DWORD CDownloadSource::CalcFailureDelay(DWORD nRetryAfter) const
 	}
 	else
 	{
-		DWORD nDelayFactor = max( ( m_nBusyCount ? m_nBusyCount - 1 : 0 ), m_nFailures );
+		uint32_t nDelayFactor = max( ( m_nBusyCount ? m_nBusyCount - 1 : 0 ), m_nFailures );
 		nDelay = Settings.Downloads.RetryDelay * ( 1u << nDelayFactor );
 		if ( nDelayFactor < 20 )
 		{
@@ -992,7 +849,7 @@ COLORREF CDownloadSource::GetColour()
 	return m_crColour;
 }
 
-void CDownloadSource::Close(DWORD nRetryAfter)
+void CDownloadSource::Close(uint32_t nRetryAfter)
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
@@ -1003,3 +860,155 @@ void CDownloadSource::Close(DWORD nRetryAfter)
 	}
 }
 
+
+
+//////////////////////////////////////////////////////////////////////
+// CDownloadSource XML persistence
+
+static CString FormatIPv4Address(const IN_ADDR& addr)
+{
+	const uint8_t* pBytes = (const uint8_t*)&addr;
+	CString strValue;
+	strValue.Format( _T("%u.%u.%u.%u"), pBytes[0], pBytes[1], pBytes[2], pBytes[3] );
+	return strValue;
+}
+
+static void ParseIPv4Address(const CString& strValue, IN_ADDR& addr)
+{
+	uint32_t nA = 0, nB = 0, nC = 0, nD = 0;
+	if ( _stscanf( strValue, _T("%u.%u.%u.%u"), &nA, &nB, &nC, &nD ) == 4 &&
+		nA < 256 && nB < 256 && nC < 256 && nD < 256 )
+	{
+		uint8_t* pBytes = (uint8_t*)&addr;
+		pBytes[0] = (uint8_t)nA;
+		pBytes[1] = (uint8_t)nB;
+		pBytes[2] = (uint8_t)nC;
+		pBytes[3] = (uint8_t)nD;
+	}
+	else
+	{
+		addr.s_addr = 0;
+	}
+}
+
+void CDownloadSource::ToXML(tinyxml2::XMLElement* pNode) const
+{
+	{ std::string strVal = Conv::Utf8( m_sURL ); if ( !strVal.empty() ) (pNode)->SetAttribute( "url", strVal.c_str() ); };
+	(pNode)->SetAttribute( "protocol", (int32_t)m_nProtocol );
+	if ( m_oGUID ) (pNode)->SetAttribute( "guid", Conv::Utf8( (m_oGUID).toString< Hashes::base16Encoding >() ).c_str() );
+
+	(pNode)->SetAttribute( "port", (uint32_t)m_nPort );
+	if ( m_nPort )
+	{
+		{ std::string strVal = Conv::Utf8( FormatIPv4Address( m_pAddress ) ); if ( !strVal.empty() ) (pNode)->SetAttribute( "address", strVal.c_str() ); };
+		{ std::string strVal = Conv::Utf8( IPv6ToString( &m_pAddressIPv6, false ) ); if ( !strVal.empty() ) (pNode)->SetAttribute( "address6", strVal.c_str() ); };
+	}
+
+	(pNode)->SetAttribute( "serverPort", (uint32_t)m_nServerPort );
+	if ( m_nServerPort )
+	{
+		{ std::string strVal = Conv::Utf8( FormatIPv4Address( m_pServerAddress ) ); if ( !strVal.empty() ) (pNode)->SetAttribute( "serverAddress", strVal.c_str() ); };
+		{ std::string strVal = Conv::Utf8( IPv6ToString( &m_pIPv6ServerAddress, false ) ); if ( !strVal.empty() ) (pNode)->SetAttribute( "serverAddress6", strVal.c_str() ); };
+	}
+
+	{ std::string strVal = Conv::Utf8( m_sName ); if ( !strVal.empty() ) (pNode)->SetAttribute( "name", strVal.c_str() ); };
+	(pNode)->SetAttribute( "index", (uint32_t)m_nIndex );
+	(pNode)->SetAttribute( "hashAuth", m_bHashAuth != FALSE );
+	(pNode)->SetAttribute( "sha1", m_bSHA1 != FALSE );
+	(pNode)->SetAttribute( "tiger", m_bTiger != FALSE );
+	(pNode)->SetAttribute( "ed2k", m_bED2K != FALSE );
+	(pNode)->SetAttribute( "bth", m_bBTH != FALSE );
+	(pNode)->SetAttribute( "md5", m_bMD5 != FALSE );
+
+	{ std::string strVal = Conv::Utf8( m_sServer ); if ( !strVal.empty() ) (pNode)->SetAttribute( "server", strVal.c_str() ); };
+	{ std::string strVal = Conv::Utf8( m_sNick ); if ( !strVal.empty() ) (pNode)->SetAttribute( "nick", strVal.c_str() ); };
+	{ std::string strVal = Conv::Utf8( m_sCountry ); if ( !strVal.empty() ) (pNode)->SetAttribute( "country", strVal.c_str() ); };
+	{ std::string strVal = Conv::Utf8( m_sCountryName ); if ( !strVal.empty() ) (pNode)->SetAttribute( "countryName", strVal.c_str() ); };
+	(pNode)->SetAttribute( "speed", (uint32_t)m_nSpeed );
+	(pNode)->SetAttribute( "pushOnly", m_bPushOnly != FALSE );
+	(pNode)->SetAttribute( "closeConn", m_bCloseConn != FALSE );
+	(pNode)->SetAttribute( "readContent", m_bReadContent != FALSE );
+	{ std::string strTime = Conv::FileTimeToIso( m_tLastSeen ); if ( !strTime.empty() ) (pNode)->SetAttribute( "lastSeen", strTime.c_str() ); };
+
+	if ( ! m_oPastFragments.empty() )
+	{
+		tinyxml2::XMLElement* pPast = (pNode)->InsertNewChildElement( "pastFragments" );
+
+		for ( auto i = m_oPastFragments.begin() ; i != m_oPastFragments.end() ; ++i )
+		{
+			tinyxml2::XMLElement* pRange = (pPast)->InsertNewChildElement( "range" );
+			(pRange)->SetAttribute( "begin", (uint64_t)((uint64_t)(*i).begin()) );
+			(pRange)->SetAttribute( "length", (uint64_t)((uint64_t)(*i).size()) );
+		}
+	}
+
+	(pNode)->SetAttribute( "clientExtended", m_bClientExtended != FALSE );
+	(pNode)->SetAttribute( "metaIgnore", m_bMetaIgnore != FALSE );
+}
+
+bool CDownloadSource::FromXML(const tinyxml2::XMLElement* pNode)
+{
+	if ( pNode == NULL )
+		return false;
+
+	m_sURL = Conv::Wide( (pNode)->Attribute( "url" ) );
+	m_nProtocol = (PROTOCOLID)(int32_t)(pNode)->IntAttribute( "protocol", 0 );
+	{ const char* pszHash = (pNode)->Attribute( "guid" ); if ( pszHash && *pszHash ) (m_oGUID).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ) ); };
+
+	m_nPort = (uint16_t)(uint32_t)(pNode)->UnsignedAttribute( "port" );
+	if ( m_nPort )
+	{
+		ParseIPv4Address( Conv::Wide( (pNode)->Attribute( "address" ) ), m_pAddress );
+		m_pAddressIPv6 = IN6_ADDR();
+		IPv6FromString( Conv::Wide( (pNode)->Attribute( "address6" ) ), &m_pAddressIPv6 );
+	}
+
+	m_nServerPort = (uint16_t)(uint32_t)(pNode)->UnsignedAttribute( "serverPort" );
+	if ( m_nServerPort )
+	{
+		ParseIPv4Address( Conv::Wide( (pNode)->Attribute( "serverAddress" ) ), m_pServerAddress );
+		m_pIPv6ServerAddress = IN6_ADDR();
+		IPv6FromString( Conv::Wide( (pNode)->Attribute( "serverAddress6" ) ), &m_pIPv6ServerAddress );
+	}
+
+	m_sName = Conv::Wide( (pNode)->Attribute( "name" ) );
+	m_nIndex = (uint32_t)(pNode)->UnsignedAttribute( "index" );
+	m_bHashAuth = (pNode)->BoolAttribute( "hashAuth", false ) ? TRUE : FALSE;
+	m_bSHA1 = (pNode)->BoolAttribute( "sha1", false ) ? TRUE : FALSE;
+	m_bTiger = (pNode)->BoolAttribute( "tiger", false ) ? TRUE : FALSE;
+	m_bED2K = (pNode)->BoolAttribute( "ed2k", false ) ? TRUE : FALSE;
+	m_bBTH = (pNode)->BoolAttribute( "bth", false ) ? TRUE : FALSE;
+	m_bMD5 = (pNode)->BoolAttribute( "md5", false ) ? TRUE : FALSE;
+
+	m_sServer = Conv::Wide( (pNode)->Attribute( "server" ) );
+	m_sNick = Conv::Wide( (pNode)->Attribute( "nick" ) );
+	m_sCountry = Conv::Wide( (pNode)->Attribute( "country" ) );
+	m_sCountryName = Conv::Wide( (pNode)->Attribute( "countryName" ) );
+	m_nSpeed = (uint32_t)(pNode)->UnsignedAttribute( "speed" );
+	m_bPushOnly = (pNode)->BoolAttribute( "pushOnly", false ) ? TRUE : FALSE;
+	m_bCloseConn = (pNode)->BoolAttribute( "closeConn", false ) ? TRUE : FALSE;
+	m_bReadContent = (pNode)->BoolAttribute( "readContent", false ) ? TRUE : FALSE;
+
+	ZeroMemory( &m_tLastSeen, sizeof( m_tLastSeen ) );
+	Conv::IsoToFileTime( (pNode)->Attribute( "lastSeen" ), m_tLastSeen );
+
+	if ( const tinyxml2::XMLElement* pPast = (pNode)->FirstChildElement( "pastFragments" ) )
+	{
+		for ( const tinyxml2::XMLElement* pRange = pPast->FirstChildElement( "range" ) ;
+			pRange != NULL ; pRange = pRange->NextSiblingElement( "range" ) )
+		{
+			uint64_t nBegin = (pRange)->Unsigned64Attribute( "begin" );
+			uint64_t nLength = (pRange)->Unsigned64Attribute( "length" );
+			if ( nLength == 0 || nBegin + nLength < nBegin )
+				continue;
+
+			m_oPastFragments.insert( m_oPastFragments.end(),
+				Ranges::Range< uint64_t >( nBegin, nBegin + nLength ) );
+		}
+	}
+
+	m_bClientExtended = (pNode)->BoolAttribute( "clientExtended", false ) ? TRUE : FALSE;
+	m_bMetaIgnore = (pNode)->BoolAttribute( "metaIgnore", false ) ? TRUE : FALSE;
+
+	return true;
+}

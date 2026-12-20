@@ -14,7 +14,7 @@ public:
 	CDCClient*		m_pClient;			// Upload owner
 
 	virtual void	Close(UINT nError = 0);
-	virtual DWORD	GetMeasuredSpeed();
+	virtual uint32_t	GetMeasuredSpeed();
 	virtual void	OnDropped();
 	virtual BOOL	OnRun();
 	virtual BOOL	OnWrite();
@@ -26,7 +26,7 @@ public:
 	BOOL			IsIdle() const;
 
 protected:
-	DWORD			m_tRankingCheck;	// The time the queue position was last checked
+	uint32_t			m_tRankingCheck;	// The time the queue position was last checked
 	BOOL			m_bGet;				// Client uses $Get
 	CBuffer			m_pXML;				// Cached library file list
 

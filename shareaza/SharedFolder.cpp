@@ -7,6 +7,8 @@
 #include "LibraryDictionary.h"
 #include "LibraryFolders.h"
 #include "XML.h"
+#include <tinyxml2.h>
+#include "ValueConv.h"
 
 
 //////////////////////////////////////////////////////////////////////
@@ -175,11 +177,11 @@ BOOL CLibraryFolder::CheckFolder(CLibraryFolder* pFolder, BOOL bRecursive) const
 	return FALSE;
 }
 
-DWORD CLibraryFolder::GetFolderCount() const
+uint32_t CLibraryFolder::GetFolderCount() const
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	return (DWORD)m_pFolders.GetCount();
+	return (uint32_t)m_pFolders.GetCount();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -207,16 +209,16 @@ CLibraryFile* CLibraryFolder::GetFile(LPCTSTR pszName) const
 	return ( m_pFiles.Lookup( pszName, pOutput ) ) ? pOutput : NULL;
 }
 
-DWORD CLibraryFolder::GetFileCount() const
+uint32_t CLibraryFolder::GetFileCount() const
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	return (DWORD)m_pFiles.GetCount();
+	return (uint32_t)m_pFiles.GetCount();
 }
 
-DWORD CLibraryFolder::GetFileList(CLibraryList* pList, BOOL bRecursive) const
+uint32_t CLibraryFolder::GetFileList(CLibraryList* pList, BOOL bRecursive) const
 {
-	DWORD nCount = 0;
+	uint32_t nCount = 0;
 
 	for ( POSITION pos = GetFileIterator() ; pos ; )
 	{
@@ -237,11 +239,11 @@ DWORD CLibraryFolder::GetFileList(CLibraryList* pList, BOOL bRecursive) const
 	return nCount;
 }
 
-DWORD CLibraryFolder::GetSharedCount(BOOL bRecursive) const
+uint32_t CLibraryFolder::GetSharedCount(BOOL bRecursive) const
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	DWORD nCount = 0;
+	uint32_t nCount = 0;
 
 	for ( POSITION pos = GetFileIterator() ; pos ; )
 	{
@@ -289,91 +291,78 @@ void CLibraryFolder::Clear()
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolder serialize
 
-void CLibraryFolder::Serialize(CArchive& ar, int32_t nVersion)
+
+//////////////////////////////////////////////////////////////////////
+// CLibraryFolder XML serialization
+
+void CLibraryFolder::ToXML(tinyxml2::XMLElement* pNode)
 {
-	if ( ar.IsStoring() )
+	SaveGUID( m_sPath, m_oGUID );
+
+	{ std::string strVal = Conv::Utf8( m_sPath ); if ( !strVal.empty() ) (pNode)->SetAttribute( "path", strVal.c_str() ); };
+	(pNode)->SetAttribute( "shared", Conv::TriToStr( m_bShared ) );
+	(pNode)->SetAttribute( "expanded", m_bExpanded != FALSE );
+
+	for ( POSITION pos = GetFolderIterator() ; pos ; )
 	{
-		SaveGUID( m_sPath, m_oGUID );
-
-		ar << m_sPath;
-		ar << m_bShared;
-		ar << m_bExpanded;
-
-		ar.WriteCount( GetFolderCount() );
-
-		for ( POSITION pos = GetFolderIterator() ; pos ; )
-		{
-			GetNextFolder( pos )->Serialize( ar, nVersion );
-		}
-
-		ar.WriteCount( GetFileCount() );
-
-		for ( POSITION pos = GetFileIterator() ; pos ; )
-		{
-			GetNextFile( pos )->Serialize( ar, nVersion );
-		}
+		GetNextFolder( pos )->ToXML( (pNode)->InsertNewChildElement( "folder" ) );
 	}
-	else
+
+	for ( POSITION pos = GetFileIterator() ; pos ; )
 	{
-		Clear();
-
-		ar >> m_sPath;
-		m_sName = PathFindFileName( m_sPath );
-
-		LoadGUID( m_sPath, m_oGUID );
-
-		if ( nVersion >= 5 )
-		{
-			ar >> m_bShared;
-		}
-		else
-		{
-			BYTE bShared;
-			ar >> bShared;
-			m_bShared = bShared ? TRI_UNKNOWN : TRI_FALSE;
-		}
-
-		if ( nVersion >= 3 )
-			ar >> m_bExpanded;
-
-		UINT nCount = (UINT)ar.ReadCount();
-
-		m_pFolders.reserve( GetBestHashTableSize( nCount ) );
-
-		for ( ; nCount > 0 ; nCount-- )
-		{
-			CLibraryFolder* pFolder = new CLibraryFolder( this );
-			if ( pFolder == NULL )
-			{
-				break;
-			}
-			pFolder->Serialize( ar, nVersion );
-
-			m_pFolders.SetAt( pFolder->m_sName, pFolder );
-
-			m_nFiles	+= pFolder->m_nFiles;
-			m_nVolume	+= pFolder->m_nVolume;
-		}
-
-		nCount = (UINT)ar.ReadCount();
-		m_pFiles.reserve( GetBestHashTableSize( nCount ) );
-
-		for ( ; nCount > 0 ; nCount-- )
-		{
-			CAutoPtr< CLibraryFile > pFile( new CLibraryFile( this ) );
-			if ( ! pFile )
-				RazaThrowMemoryException();
-
-			pFile->Serialize( ar, nVersion );
-
-			m_pFiles.SetAt( pFile->m_sName, pFile );
-
-			m_nFiles	++;
-			m_nVolume	+= pFile->m_nSize;
-
-			Library.AddFile( pFile.Detach() );
-		}
+		GetNextFile( pos )->ToXML( (pNode)->InsertNewChildElement( "file" ) );
 	}
+}
+
+bool CLibraryFolder::FromXML(const tinyxml2::XMLElement* pNode)
+{
+	if ( pNode == NULL )
+		return false;
+
+	Clear();
+
+	m_sPath = Conv::Wide( (pNode)->Attribute( "path" ) );
+	m_sName = PathFindFileName( m_sPath );
+
+	LoadGUID( m_sPath, m_oGUID );
+
+	m_bShared = Conv::StrToTri( (pNode)->Attribute( "shared" ), TRI_UNKNOWN );
+	m_bExpanded = (pNode)->BoolAttribute( "expanded", false ) ? TRUE : FALSE;
+
+	for ( const tinyxml2::XMLElement* pSub = pNode->FirstChildElement( "folder" ) ; pSub ; pSub = pSub->NextSiblingElement( "folder" ) )
+	{
+		CLibraryFolder* pFolder = new CLibraryFolder( this );
+		if ( pFolder == NULL )
+			break;
+		if ( ! pFolder->FromXML( pSub ) )
+		{
+			delete pFolder;
+			continue;
+		}
+
+		m_pFolders.SetAt( pFolder->m_sName, pFolder );
+
+		m_nFiles	+= pFolder->m_nFiles;
+		m_nVolume	+= pFolder->m_nVolume;
+	}
+
+	for ( const tinyxml2::XMLElement* pFileElem = pNode->FirstChildElement( "file" ) ; pFileElem ; pFileElem = pFileElem->NextSiblingElement( "file" ) )
+	{
+		CAutoPtr< CLibraryFile > pFile( new CLibraryFile( this ) );
+		if ( ! pFile )
+			RazaThrowMemoryException();
+		if ( ! pFile->FromXML( pFileElem ) )
+			continue;
+
+		m_pFiles.SetAt( pFile->m_sName, pFile );
+
+		m_nFiles	++;
+		m_nVolume	+= pFile->m_nSize;
+
+		Library.AddFile( pFile.Detach() );
+	}
+
+	return true;
 }
 
 CString CLibraryFolder::GetRelativeName() const
@@ -387,7 +376,7 @@ CString CLibraryFolder::GetRelativeName() const
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolder threaded scan
 
-BOOL CLibraryFolder::ThreadScan(DWORD nScanCookie)
+BOOL CLibraryFolder::ThreadScan(uint32_t nScanCookie)
 {
 	ASSUME_LOCK( Library.m_pSection );
 
@@ -781,7 +770,7 @@ void CLibraryFolder::Maintain(BOOL bAdd)
 	CString sTip = LoadString( IDS_FOLDER_TIP );
 
 	CString sDesktopINI( m_sPath + _T("\\desktop.ini") );
-	DWORD dwDesktopINIAttr = GetFileAttributes( sDesktopINI );
+	uint32_t dwDesktopINIAttr = GetFileAttributes( sDesktopINI );
 	BOOL bPresent = ( dwDesktopINIAttr != INVALID_FILE_ATTRIBUTES );
 
 	if ( ! Settings.Library.UseCustomFolders )
@@ -791,7 +780,7 @@ void CLibraryFolder::Maintain(BOOL bAdd)
 	{
 		// Unicode file
 		CFile file;
-		WORD wMark = 0xfeff;
+		uint16_t wMark = 0xfeff;
 		if ( file.Open( sDesktopINI, CFile::modeCreate | CFile::modeWrite ) )
 		{
 			file.Write( &wMark, 2 );

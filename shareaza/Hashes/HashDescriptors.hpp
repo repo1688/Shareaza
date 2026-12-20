@@ -49,7 +49,7 @@ namespace Hashes
 			//!
 			//! A pointer to the urn prefix (should be a string literal).
 			//!
-			const wchar* signature;
+			const wchar_t* signature;
 		};
 		//! \brief  A model of \ref hashdescriptorpage "Hash Descriptor" for
 		//!         SHA1 hashes.
@@ -59,13 +59,13 @@ namespace Hashes
 		//! (RFC 3174).
 		struct Sha1Descriptor
 		{
-			typedef uint32 WordType;
+			typedef uint32_t WordType;
 			static const size_t wordCount = 5;
 			static const size_t byteCount = wordCount * sizeof( WordType );
 			static const size_t numUrns = 4;
 			static const UrnString urns[ numUrns ];
 			static const Encoding encoding = base32Encoding;
-			typedef boost::array< uchar, byteCount > RawStorage;
+			typedef boost::array< uint8_t, byteCount > RawStorage;
 			typedef boost::array< WordType, wordCount > AlignedStorage;
 			static std::vector< AlignedStorage > blackList;
 		};
@@ -80,13 +80,13 @@ namespace Hashes
 		//! \sa http://www.cs.technion.ac.il/~biham/Reports/Tiger/
 		struct TigerDescriptor
 		{
-			typedef uint64 WordType;
+			typedef uint64_t WordType;
 			static const size_t wordCount = 3;
 			static const size_t byteCount = wordCount * sizeof( WordType );
 			static const size_t numUrns = 7;
 			static const UrnString urns[ numUrns ];
 			static const Encoding encoding = base32Encoding;
-			typedef boost::array< uchar, byteCount > RawStorage;
+			typedef boost::array< uint8_t, byteCount > RawStorage;
 			typedef boost::array< WordType, wordCount > AlignedStorage;
 			static std::vector< AlignedStorage > blackList;
 		};
@@ -103,13 +103,13 @@ namespace Hashes
 		//! 4GB this hash type shall not be used to identify such files.
 		struct Ed2kDescriptor
 		{
-			typedef uint32 WordType;
+			typedef uint32_t WordType;
 			static const size_t wordCount = 4;
 			static const size_t byteCount = wordCount * sizeof( WordType );
 			static const size_t numUrns = 4;
 			static const UrnString urns[ numUrns ];
 			static const Encoding encoding = base16Encoding;
-			typedef boost::array< uchar, byteCount > RawStorage;
+			typedef boost::array< uint8_t, byteCount > RawStorage;
 			typedef boost::array< WordType, wordCount > AlignedStorage;
 			static std::vector< AlignedStorage > blackList;
 		};
@@ -119,13 +119,13 @@ namespace Hashes
 		//! MD5 is a basic hash discribed in RFC 1321.
 		struct Md5Descriptor
 		{
-			typedef uint32 WordType;
+			typedef uint32_t WordType;
 			static const size_t wordCount = 4;
 			static const size_t byteCount = wordCount * sizeof( WordType );
 			static const size_t numUrns = 2;
 			static const UrnString urns[ numUrns ];
 			static const Encoding encoding = base16Encoding;
-			typedef boost::array< uchar, byteCount > RawStorage;
+			typedef boost::array< uint8_t, byteCount > RawStorage;
 			typedef boost::array< WordType, wordCount > AlignedStorage;
 			static std::vector< AlignedStorage > blackList;
 		};
@@ -144,13 +144,13 @@ namespace Hashes
 		//! place.
 		struct BthDescriptor
 		{
-			typedef uint32 WordType;
+			typedef uint32_t WordType;
 			static const size_t wordCount = 5;
 			static const size_t byteCount = wordCount * sizeof( WordType );
 			static const size_t numUrns = 2;
 			static const UrnString urns[ numUrns ];
 			static const Encoding encoding = base32Encoding;
-			typedef boost::array< uchar, byteCount > RawStorage;
+			typedef boost::array< uint8_t, byteCount > RawStorage;
 			typedef boost::array< WordType, wordCount > AlignedStorage;
 			static std::vector< AlignedStorage > blackList;
 		};
@@ -165,12 +165,12 @@ namespace Hashes
 		//! type of hash.
 		struct GuidDescriptor
 		{
-			typedef uint32 WordType;
+			typedef uint32_t WordType;
 			static const size_t wordCount = 4;
 			static const size_t byteCount = wordCount * sizeof( WordType );
 			static const Encoding encoding = guidEncoding;
 			static const size_t numUrns = 0;
-			typedef boost::array< uchar, byteCount > RawStorage;
+			typedef boost::array< uint8_t, byteCount > RawStorage;
 			typedef boost::array< WordType, wordCount > AlignedStorage;
 			static std::vector< AlignedStorage > blackList;
 		};
@@ -185,12 +185,12 @@ namespace Hashes
 		//! this type of hash.
 		struct BtGuidDescriptor
 		{
-			typedef uint32 WordType;
+			typedef uint32_t WordType;
 			static const size_t wordCount = 5;
 			static const size_t byteCount = wordCount * sizeof( WordType );
 			static const Encoding encoding = base16Encoding;
 			static const size_t numUrns = 0;
-			typedef boost::array< uchar, byteCount > RawStorage;
+			typedef boost::array< uint8_t, byteCount > RawStorage;
 			typedef boost::array< WordType, wordCount > AlignedStorage;
 			static std::vector< AlignedStorage > blackList;
 		};

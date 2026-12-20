@@ -12,31 +12,31 @@ public:
 	~CBuffer();
 
 	CBuffer*	m_pNext;	// A pointer to the next CBuffer object, letting them be linked together in a list
-	BYTE*		m_pBuffer;	// A pointer to ( m_pMBlock + m_nRemoved )
-	DWORD		m_nLength;	// The #bytes written into the block
+	uint8_t*		m_pBuffer;	// A pointer to ( m_pMBlock + m_nRemoved )
+	uint32_t		m_nLength;	// The #bytes written into the block
 
 private:
-	DWORD		m_nRemoved; // The #bytes removed from the block
-	BYTE*		m_pMBlock;	// The block of allocated memory
-	DWORD		m_nMBlock;	// The size of the allocated block
+	uint32_t		m_nRemoved; // The #bytes removed from the block
+	uint8_t*		m_pMBlock;	// The block of allocated memory
+	uint32_t		m_nMBlock;	// The size of the allocated block
 
 	CBuffer(const CBuffer&);
 	CBuffer& operator=(const CBuffer&);
 
 // Accessors
 public:
-	inline DWORD GetBufferSize() const { return m_nMBlock - m_nRemoved; }				// Return the total size of the buffer
-	inline BYTE* GetData() const { return m_pBuffer; }						// Return a pointer to the start of the data in the buffer
-	inline DWORD GetCount() const { return m_nLength; }						// Return the filled size of the buffer
-	inline BYTE* GetDataEnd() const { return m_pBuffer + m_nLength; }		// Return a pointer to the end of the data in the buffer
-	inline DWORD GetBufferFree() const { return m_nMBlock - ( m_nLength + m_nRemoved ); }	// Return the unused #bytes in the buffer
+	inline uint32_t GetBufferSize() const { return m_nMBlock - m_nRemoved; }				// Return the total size of the buffer
+	inline uint8_t* GetData() const { return m_pBuffer; }						// Return a pointer to the start of the data in the buffer
+	inline uint32_t GetCount() const { return m_nLength; }						// Return the filled size of the buffer
+	inline uint8_t* GetDataEnd() const { return m_pBuffer + m_nLength; }		// Return a pointer to the end of the data in the buffer
+	inline uint32_t GetBufferFree() const { return m_nMBlock - ( m_nLength + m_nRemoved ); }	// Return the unused #bytes in the buffer
 
 // Operations
 public:
 	void	Add(const void* __restrict pData, const size_t nLength) throw();		// Add data to the end of the buffer
-	void	Insert(const DWORD nOffset, const void* __restrict pData, const size_t nLength);	// Insert the data into the buffer
+	void	Insert(const uint32_t nOffset, const void* __restrict pData, const size_t nLength);	// Insert the data into the buffer
 	void	Remove(const size_t nLength) throw();									// Removes data from the start of the buffer
-	DWORD	AddBuffer(CBuffer* pBuffer, const size_t nLength);						// Copy all or part of the data in another CBuffer object into this one
+	uint32_t	AddBuffer(CBuffer* pBuffer, const size_t nLength);						// Copy all or part of the data in another CBuffer object into this one
 	bool	EnsureBuffer(const size_t nLength) throw();								// Tell the buffer to prepare to receive this number of additional bytes
 	void	AddReversed(const void* pData, const size_t nLength);					// Add data to this buffer, but with the bytes in reverse order
 	void	Attach(CBuffer* pBuffer);												// Get ownership of another CBuffer object data
@@ -44,9 +44,9 @@ public:
 	// Convert Unicode text to ASCII and add it to the buffer
 	void	Print(const LPCWSTR pszText, const size_t nLength, const UINT nCodePage = CP_ACP);
 
-	inline DWORD ReadDWORD() const throw()
+	inline uint32_t ReadDWORD() const throw()
 	{
-		return ( m_nLength >= 4 ) ? *reinterpret_cast< DWORD* >( m_pBuffer ) : 0;
+		return ( m_nLength >= 4 ) ? *reinterpret_cast< uint32_t* >( m_pBuffer ) : 0;
 	}
 
 	// Read the data in the buffer as text
@@ -75,8 +75,8 @@ public:
 #endif // _BZLIB_H
 
 	// Read and write a DIME message in the buffer
-	void	WriteDIME(DWORD nFlags, LPCSTR pszID, size_t nIDLength, LPCSTR pszType, size_t nTypeLength, LPCVOID pBody, size_t nBody);
-	BOOL	ReadDIME(DWORD* pnFlags, CString* psID, CString* psType, DWORD* pnBody);
+	void	WriteDIME(uint32_t nFlags, LPCSTR pszID, size_t nIDLength, LPCSTR pszType, size_t nTypeLength, LPCVOID pBody, size_t nBody);
+	BOOL	ReadDIME(uint32_t* pnFlags, CString* psID, CString* psType, uint32_t* pnBody);
 
 // Inlines
 public:
@@ -89,7 +89,7 @@ public:
 	}
 
 	// Copy all or part of the data in another CBuffer object into this one
-	DWORD	AddBuffer(CBuffer* pBuffer) { return AddBuffer( pBuffer, pBuffer->m_nLength ); }
+	uint32_t	AddBuffer(CBuffer* pBuffer) { return AddBuffer( pBuffer, pBuffer->m_nLength ); }
 
 	// Add ASCII text to the buffer
 	void	Print(const LPCSTR pszText, const size_t nLength) { Add( (void*)pszText, nLength ); }
@@ -107,6 +107,6 @@ public:
 	// Static means you can call CBuffer::ReverseBuffer without having a CBuffer object at all
 	static void ReverseBuffer(const void* pInput, void* pOutput, size_t nLength);
 private:
-	void SetTo(BYTE* pData, DWORD nSize);
+	void SetTo(uint8_t* pData, uint32_t nSize);
 	void Align();
 };

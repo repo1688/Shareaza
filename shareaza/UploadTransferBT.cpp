@@ -110,7 +110,7 @@ void CUploadTransferBT::Close(UINT nError)
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferBT bandwidth
 
-DWORD CUploadTransferBT::GetMeasuredSpeed()
+uint32_t CUploadTransferBT::GetMeasuredSpeed()
 {
 	// Return if there is no client
 	if ( m_pClient == NULL ) return 0;
@@ -317,11 +317,11 @@ BOOL CUploadTransferBT::ServeRequests()
 		QWORD nRead = 0;
 		if ( ! ReadFile( m_nOffset + m_nPosition, pBuffer.m_pBuffer, m_nLength, &nRead ) )
 			return FALSE;
-		pBuffer.m_nLength = (DWORD)nRead;
+		pBuffer.m_nLength = (uint32_t)nRead;
 
 		m_pClient->Piece(
-			(DWORD)( m_nOffset / m_pDownload->m_pTorrent.m_nBlockSize ),
-			(DWORD)( m_nOffset % m_pDownload->m_pTorrent.m_nBlockSize ),
+			(uint32_t)( m_nOffset / m_pDownload->m_pTorrent.m_nBlockSize ),
+			(uint32_t)( m_nOffset % m_pDownload->m_pTorrent.m_nBlockSize ),
 			pBuffer.m_nLength, pBuffer.m_pBuffer );
 
 		m_nPosition += m_nLength;

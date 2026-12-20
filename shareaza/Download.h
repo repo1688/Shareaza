@@ -1,6 +1,5 @@
 #pragma once
 
-#define DOWNLOAD_SER_VERSION	46
 // History:
 // 45 - Removed CMatchFile preview list from CDownloadWithExtras
 // 46 - added m_sTargetFolder to CDownload (per-download completed folder override)
@@ -29,11 +28,11 @@ public:
 
 // Attributes
 public:
-	DWORD		m_nSerID;
+	uint32_t		m_nSerID;
 	BOOL		m_bExpanded;
 	BOOL		m_bSelected;
-	DWORD		m_tCompleted;
-	DWORD		m_tAdded;		// The time this download was added to the client queue
+	uint32_t		m_tCompleted;
+	uint32_t		m_tAdded;		// The time this download was added to the client queue
 	CString		m_sTargetFolder;	// Optional override for folder of completed file(s), empty = default
 	int32_t			m_nRunCookie;
 	int32_t			m_nGroupCookie;
@@ -45,10 +44,10 @@ private:
 	BOOL		m_bBoosted;
 	BOOL		m_bShared;
 	bool		m_bComplete;
-	DWORD		m_tSaved;
-	DWORD		m_tBegan;		// The time when this download began trying to download (Started
+	uint32_t		m_tSaved;
+	uint32_t		m_tBegan;		// The time when this download began trying to download (Started
 								// searching, etc). 0 means has not tried this session.
-	DWORD		m_tStartFromSet;
+	uint32_t		m_tStartFromSet;
 	QWORD		m_nCompletedAtBegan;
 	bool		m_bDownloading;	// This is used to store if a download is downloading. (Performance tweak)
 								// You should count the transfers if you need a 100% current answer.
@@ -71,7 +70,7 @@ public:
 	bool		IsShared() const;
 	CString		GetDownloadStatus() const;
 	CString		GetDateAdded() const;
-	DWORD		GetDateAddedInSeconds() const;
+	uint32_t		GetDateAddedInSeconds() const;
 	int32_t			GetClientStatus() const;
 	CString		GetDownloadSources() const;
 	BOOL		Load(LPCTSTR pszPath);
@@ -93,9 +92,8 @@ public:
 private:
 	void		StartTrying();
 	void		StopTrying();
-	DWORD		GetStartTimer() const;
+	uint32_t		GetStartTimer() const;
 	void		OnDownloaded();
-	void		SerializeOld(CArchive& ar, int32_t nVersion /* DOWNLOAD_SER_VERSION */);
 
 	// Cancel currently running task
 	void		AbortTask();
@@ -130,7 +128,9 @@ public:
 	// File was hashed and verified in the Library
 	virtual BOOL	OnVerify(const CLibraryFile* pFile, TRISTATE bVerified);
 
-	virtual void	Serialize(CArchive& ar, int32_t nVersion /* DOWNLOAD_SER_VERSION */);
+	void		ToXML(tinyxml2::XMLElement* pNode);
+	bool		FromXML(const tinyxml2::XMLElement* pNode);
+	int32_t			LoadFile(LPCTSTR pszPath);
 
 	friend class CDownloadTransfer;		// GetVerifyLength
 	friend class CDownloadWithTorrent;	// m_bComplete

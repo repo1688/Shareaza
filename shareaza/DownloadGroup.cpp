@@ -9,6 +9,8 @@
 #include "ShellIcons.h"
 #include "QuerySearch.h"
 #include "Transfers.h"
+#include <tinyxml2.h>
+#include "ValueConv.h"
 
 
 //////////////////////////////////////////////////////////////////////
@@ -250,95 +252,84 @@ void CDownloadGroup::SetDefaultFilters()
 }
 
 //////////////////////////////////////////////////////////////////////
-// CDownloadGroup serialize
+// CDownloadGroup XML serialization
 
-void CDownloadGroup::Serialize(CArchive& ar, int32_t nVersion)
+void CDownloadGroup::ToXML(tinyxml2::XMLElement* pNode) const
 {
-	if ( ar.IsStoring() )
+	{ std::string strVal = Conv::Utf8( m_sName ); if ( !strVal.empty() ) (pNode)->SetAttribute( "name", strVal.c_str() ); };
+	{ std::string strVal = Conv::Utf8( m_sSchemaURI ); if ( !strVal.empty() ) (pNode)->SetAttribute( "schema", strVal.c_str() ); };
+	{ std::string strVal = Conv::Utf8( m_sFolder ); if ( !strVal.empty() ) (pNode)->SetAttribute( "folder", strVal.c_str() ); };
+	(pNode)->SetAttribute( "temporary", Conv::TriToStr( m_bTemporary ) );
+	(pNode)->SetAttribute( "torrent", m_bTorrent != FALSE );
+	(pNode)->SetAttribute( "image", m_nImage );
+	(pNode)->SetAttribute( "remoteSelected", m_bRemoteSelected != FALSE );
+
+	if ( ! m_pFilters.empty() )
 	{
-		ar << m_sName;
-		ar << m_sSchemaURI;
-		ar << m_sFolder;
-
-		ar.WriteCount( m_pFilters.size() );
-
+		tinyxml2::XMLElement* pFilters = (pNode)->InsertNewChildElement( "filters" );
 		for ( POSITION pos = m_pFilters.GetHeadPosition() ; pos ; )
 		{
-			ar << m_pFilters.GetNext( pos );
+			{ std::string strVal = Conv::Utf8( m_pFilters.GetNext( pos ) ); if ( !strVal.empty() ) ((pFilters)->InsertNewChildElement( "filter" ))->SetAttribute( "value", strVal.c_str() ); };
 		}
+	}
 
-		ar.WriteCount( GetCount() );
-
+	if ( ! m_pDownloads.empty() )
+	{
+		tinyxml2::XMLElement* pDownloads = (pNode)->InsertNewChildElement( "downloads" );
 		for ( POSITION pos = GetIterator() ; pos ; )
 		{
-			DWORD nDownload = GetNext( pos )->m_nSerID;
-			ar << nDownload;
+			CDownload* pDownload = GetNext( pos );
+			((pDownloads)->InsertNewChildElement( "download" ))->SetAttribute( "serial", (uint32_t)pDownload->m_nSerID );
 		}
-
-		assert( m_bTemporary == TRI_UNKNOWN || m_bTemporary == TRI_FALSE );
-		ar << m_bTemporary;
-
-		ar << m_bTorrent;
 	}
-	else
+}
+
+bool CDownloadGroup::FromXML(const tinyxml2::XMLElement* pNode)
+{
+	if ( pNode == NULL )
+		return false;
+
+	m_sName = Conv::Wide( (pNode)->Attribute( "name" ) );
+	m_sSchemaURI = Conv::Wide( (pNode)->Attribute( "schema" ) );
+	m_sFolder = Conv::Wide( (pNode)->Attribute( "folder" ) );
+
+	for ( const tinyxml2::XMLElement* pFilters = pNode->FirstChildElement( "filters" ) ; pFilters ; pFilters = pFilters->NextSiblingElement( "filters" ) )
 	{
-		ar >> m_sName;
-		ar >> m_sSchemaURI;
-		ar >> m_sFolder;
-
-		if ( nVersion >= 3 )
+		for ( const tinyxml2::XMLElement* pFilter = pFilters->FirstChildElement( "filter" ) ; pFilter ; pFilter = pFilter->NextSiblingElement( "filter" ) )
 		{
-			for ( DWORD_PTR nCount = ar.ReadCount() ; nCount > 0 ; nCount-- )
-			{
-				CString strFilter;
-				ar >> strFilter;
-				AddFilter( strFilter );
-			}
+			AddFilter( Conv::Wide( (pFilter)->Attribute( "value" ) ) );
 		}
-		else
-		{
-			CString strFilters;
-			ar >> strFilters;
-
-			for ( strFilters += '|' ; strFilters.GetLength() ; )
-			{
-				CString strFilter = strFilters.SpanExcluding( _T(" |") );
-				strFilters = strFilters.Mid( strFilter.GetLength() + 1 );
-				strFilter.TrimLeft(); strFilter.TrimRight();
-				if ( strFilter.GetLength() ) AddFilter( strFilter );
-			}
-		}
-
-		for ( DWORD_PTR nCount = ar.ReadCount() ; nCount > 0 ; nCount-- )
-		{
-			DWORD nDownload;
-			ar >> nDownload;
-			if ( CDownload* pDownload = Downloads.FindBySID( nDownload ) )
-				Add( pDownload );
-		}
-
-		if ( nVersion >= 4 )
-		{
-			ar >> m_bTemporary;
-			assert( m_bTemporary == TRI_UNKNOWN || m_bTemporary == TRI_FALSE );
-		}
-
-		if ( nVersion >= 7 )
-		{
-			ar >> m_bTorrent;
-		}
-
-		// Restore default folder for Torrents
-		if ( CheckURI( m_sSchemaURI, CSchema::uriBitTorrent ) )
-		{
-			if ( m_sFolder.IsEmpty() || ! PathIsDirectory( m_sFolder ) )
-			{
-				m_sFolder = Settings.Downloads.TorrentPath;
-			}
-		}
-
-		SetSchema( m_sSchemaURI );
 	}
+
+	for ( const tinyxml2::XMLElement* pDownloads = pNode->FirstChildElement( "downloads" ) ; pDownloads ; pDownloads = pDownloads->NextSiblingElement( "downloads" ) )
+	{
+		for ( const tinyxml2::XMLElement* pDownload = pDownloads->FirstChildElement( "download" ) ; pDownload ; pDownload = pDownload->NextSiblingElement( "download" ) )
+		{
+			const uint32_t nDownload = (uint32_t)(uint32_t)(pDownload)->UnsignedAttribute( "serial" );
+			if ( CDownload* pFound = Downloads.FindBySID( nDownload ) )
+				Add( pFound );
+		}
+	}
+
+	m_bTemporary = Conv::StrToTri( (pNode)->Attribute( "temporary" ), TRI_UNKNOWN );
+	m_bTorrent = (pNode)->BoolAttribute( "torrent", false ) ? TRUE : FALSE;
+	m_bRemoteSelected = (pNode)->BoolAttribute( "remoteSelected", true ) ? TRUE : FALSE;
+
+	// Restore default folder for Torrents
+	if ( CheckURI( m_sSchemaURI, CSchema::uriBitTorrent ) )
+	{
+		if ( m_sFolder.IsEmpty() || ! PathIsDirectory( m_sFolder ) )
+		{
+			m_sFolder = Settings.Downloads.TorrentPath;
+		}
+	}
+
+	SetSchema( m_sSchemaURI );
+
+	if ( pNode->Attribute( "image" ) != NULL )
+		m_nImage = (int32_t)(pNode)->IntAttribute( "image", m_nImage );
+
+	return true;
 }
 
 BOOL CDownloadGroup::IsTemporary()

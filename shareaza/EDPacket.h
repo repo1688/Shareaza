@@ -7,32 +7,32 @@
 
 typedef struct
 {
-	BYTE	nProtocol;
-	DWORD	nLength;
-	BYTE	nType;
+	uint8_t	nProtocol;
+	uint32_t	nLength;
+	uint8_t	nType;
 } ED2K_TCP_HEADER;
 
 typedef struct
 {
-	BYTE	nProtocol;
-	BYTE	nType;
+	uint8_t	nProtocol;
+	uint8_t	nType;
 } ED2K_UDP_HEADER;
 
 typedef struct
 {
-	BYTE	nProtocol;
-	DWORD	nLength;
-	BYTE	nType;
+	uint8_t	nProtocol;
+	uint32_t	nLength;
+	uint8_t	nType;
 	Hashes::Ed2kHash::RawStorage pMD4;
-	DWORD	nOffset1;
-	DWORD	nOffset2;
+	uint32_t	nOffset1;
+	uint32_t	nOffset2;
 } ED2K_PART_HEADER;
 
 typedef struct
 {
-	BYTE	nProtocol;
-	DWORD	nLength;
-	BYTE	nType;
+	uint8_t	nProtocol;
+	uint32_t	nLength;
+	uint8_t	nType;
 	Hashes::Ed2kHash::RawStorage pMD4;
 	QWORD	nOffset1;
 	QWORD	nOffset2;
@@ -76,8 +76,8 @@ protected:
 	
 // Attributes
 public:
-	BYTE	m_nEdProtocol;
-	BYTE	m_nType;
+	uint8_t	m_nEdProtocol;
+	uint8_t	m_nType;
 	BOOL	m_bDeflate;		// Deflate packet before sending
 	
 // Operations
@@ -100,7 +100,7 @@ public:
 	virtual void		Debug(LPCTSTR pszReason) const;
 #endif // _DEBUG
 
-	inline static bool IsLowID(DWORD nID) { return nID > 0 && nID < 16777216; }
+	inline static bool IsLowID(uint32_t nID) { return nID > 0 && nID < 16777216; }
 
 // Packet Pool
 protected:
@@ -117,7 +117,7 @@ protected:
 
 // Construction
 public:
-	static CEDPacket* New(BYTE nType, BYTE nProtocol = ED2K_PROTOCOL_EDONKEY)
+	static CEDPacket* New(uint8_t nType, uint8_t nProtocol = ED2K_PROTOCOL_EDONKEY)
 	{
 		if ( CEDPacket* pPacket = (CEDPacket*)POOL.New() )
 		{
@@ -141,7 +141,7 @@ public:
 		return NULL;
 	}
 
-	static CEDPacket* New(const ED2K_UDP_HEADER* pHeader, DWORD nLength)
+	static CEDPacket* New(const ED2K_UDP_HEADER* pHeader, uint32_t nLength)
 	{
 		if ( CEDPacket* pPacket = (CEDPacket*)POOL.New() )
 		{
@@ -322,7 +322,7 @@ inline void CEDPacket::CEDPacketPool::FreePoolImpl(CPacket* pPacket)
 #define ED2K_SERVER_TCP_64BITSIZE		0x00000100
 #define ED2K_SERVER_TCP_TCPOBFUSCATION	0x00000400
 
-inline CString GetED2KServerTCPFlags(DWORD nTCPFlags)
+inline CString GetED2KServerTCPFlags(uint32_t nTCPFlags)
 {
 	CString strServerFlags;
 	strServerFlags.Format( _T( "0x%08x ->%s%s%s%s%s%s%s%s" ), nTCPFlags,
@@ -347,7 +347,7 @@ inline CString GetED2KServerTCPFlags(DWORD nTCPFlags)
 #define ED2K_SERVER_UDP_UDPOBFUSCATION	0x00000200
 #define ED2K_SERVER_UDP_TCPOBFUSCATION	0x00000400
 
-inline CString GetED2KServerUDPFlags(DWORD nUDPFlags)
+inline CString GetED2KServerUDPFlags(uint32_t nUDPFlags)
 {
 	CString strServerFlags;
 	strServerFlags.Format( _T( "0x%08x -> %s%s%s%s%s%s%s%s" ), nUDPFlags,
@@ -368,18 +368,18 @@ class CEDTag
 public:
 	explicit CEDTag();
 	explicit CEDTag(const CEDTag&);
-	explicit CEDTag(BYTE nKey, const Hashes::Ed2kHash& oHash);
-	explicit CEDTag(BYTE nKey, QWORD nValue);
-	explicit CEDTag(BYTE nKey, LPCTSTR pszValue);
+	explicit CEDTag(uint8_t nKey, const Hashes::Ed2kHash& oHash);
+	explicit CEDTag(uint8_t nKey, QWORD nValue);
+	explicit CEDTag(uint8_t nKey, LPCTSTR pszValue);
 	explicit CEDTag(LPCTSTR pszKey, QWORD nValue);
 	explicit CEDTag(LPCTSTR pszKey, LPCTSTR pszValue);
 	CEDTag& operator=(const CEDTag& t);
 
 // Attributes
 public:
-	BYTE				m_nType;
+	uint8_t				m_nType;
 	CString				m_sKey;
-	BYTE				m_nKey;
+	uint8_t				m_nKey;
 	CString				m_sValue;	// ED2K_TAG_STRING
 	QWORD				m_nValue;	// ED2K_TAG_INT
 	Hashes::Ed2kHash	m_oValue;	// ED2K_TAG_HASH
@@ -392,11 +392,11 @@ public:
 	BOOL	Read(CFile* pFile);
 
 	CString ToString() const;
-	static CString ToString(const BYTE* pData, DWORD nLength);
+	static CString ToString(const uint8_t* pData, uint32_t nLength);
 
 // Inlines
 public:
-	inline BOOL Check(BYTE nKey, BYTE nType) const
+	inline BOOL Check(uint8_t nKey, uint8_t nType) const
 	{
 		return m_nKey == nKey && m_nType == nType;
 	}

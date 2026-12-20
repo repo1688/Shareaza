@@ -22,7 +22,7 @@ public:
 	BOOL			m_bInterested;
 	BOOL			m_bChoked;
 	int32_t				m_nRandomUnchoke;
-	DWORD			m_tRandomUnchoke;
+	uint32_t			m_tRandomUnchoke;
 private:
 	Fragments::Queue m_oRequested;
 	Fragments::Queue m_oServed;
@@ -31,7 +31,7 @@ private:
 public:
 	void			SetChoke(BOOL bChoke);
 	virtual void	Close(UINT nError = 0);
-	virtual DWORD	GetMeasuredSpeed();
+	virtual uint32_t	GetMeasuredSpeed();
 	virtual BOOL	OnConnected();
 	virtual BOOL	OnRun();
 public:

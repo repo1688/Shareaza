@@ -1,7 +1,7 @@
 #pragma once
 
 // When the allocated block of memory needs to be bigger, make it 128 bytes bigger
-const DWORD PACKET_GROW = 128u;
+const uint32_t PACKET_GROW = 128u;
 
 // Tell the compiler these classes exist, and it will find out more about them soon
 class CBuffer;
@@ -30,10 +30,10 @@ public:
 public:
 
 	// Packet data
-	BYTE* m_pBuffer;    // A pointer to memory we allocated to hold the bytes of the payload of the packet, this is not a CBuffer object
-	DWORD m_nBuffer;    // The size of the allocated block of memory that holds the payload
-	DWORD m_nLength;    // The number of bytes of data we've written into the allocated block of memory
-	DWORD m_nPosition;  // What byte we are on, this position index is remembered by the packet between calls to methods
+	uint8_t* m_pBuffer;    // A pointer to memory we allocated to hold the bytes of the payload of the packet, this is not a CBuffer object
+	uint32_t m_nBuffer;    // The size of the allocated block of memory that holds the payload
+	uint32_t m_nLength;    // The number of bytes of data we've written into the allocated block of memory
+	uint32_t m_nPosition;  // What byte we are on, this position index is remembered by the packet between calls to methods
 	BOOL  m_bBigEndian; // True if the bytes of the packet are in big endian format, which is the default
 	
 	BOOL  m_bUDP;
@@ -54,36 +54,36 @@ public:
 public:
 
 	// Set the position the given distance from the given end
-	void Seek(DWORD nPosition, int32_t nRelative = seekStart);	
+	void Seek(uint32_t nPosition, int32_t nRelative = seekStart);	
 	// Shorten the packet to the given number of bytes
-	void Shorten(DWORD nLength);
+	void Shorten(uint32_t nLength);
 	// Remove data from packet start
-	void Remove(DWORD nLength);
+	void Remove(uint32_t nLength);
 	// Compare (case-sensetive) content of packet buffer with string at specified offset
-	BOOL Compare(const void* szString, DWORD nLength, DWORD nOffset = 0) const;
+	BOOL Compare(const void* szString, uint32_t nLength, uint32_t nOffset = 0) const;
 	// Find character inside packet buffer. Returns character offset or -1 if not found.
-	int32_t Find(BYTE c, DWORD nOffset = 0) const;
+	int32_t Find(uint8_t c, uint32_t nOffset = 0) const;
 	// Get character at specified (range-safe) offset from packet buffer
-	BYTE GetAt(DWORD nOffset) const;
+	uint8_t GetAt(uint32_t nOffset) const;
 
-	virtual CString ReadString(UINT cp, DWORD nMaximum = 0xFFFFFFFF);
+	virtual CString ReadString(UINT cp, uint32_t nMaximum = 0xFFFFFFFF);
 
 	// Read and write ASCII text in the packet
-	virtual CString ReadStringASCII(DWORD nMaximum = 0xFFFFFFFF);      // Read null terminated ASCII text at our position in the packet
+	virtual CString ReadStringASCII(uint32_t nMaximum = 0xFFFFFFFF);      // Read null terminated ASCII text at our position in the packet
 	virtual void    WriteString(LPCTSTR pszString, BOOL bNull = TRUE); // Write ASCII text and a null terminator into the end of the packet
 
 	// String utility, not at all related to the packet
 	virtual int32_t GetStringLen(LPCTSTR pszString) const; // Takes a string, and determines how long it would be as ASCII text
 
 	// Read and write ASCII text in the packet, using the UTF8 code page
-	virtual CString ReadStringUTF8(DWORD nMaximum = 0xFFFFFFFF);           // Read null terminated ASCII text at our position in the packet
+	virtual CString ReadStringUTF8(uint32_t nMaximum = 0xFFFFFFFF);           // Read null terminated ASCII text at our position in the packet
 	virtual void    WriteStringUTF8(LPCTSTR pszString, BOOL bNull = TRUE); // Write ASCII text and a null terminator into the end of the packet
 
 	// String utility, not at all related to the packet
 	virtual int32_t GetStringLenUTF8(LPCTSTR pszString) const; // Takes a string, and determines how long it would be as ASCII text converted UTF8
 
 	// Insert data into the packet
-	BYTE* WriteGetPointer(DWORD nLength, DWORD nOffset = 0xFFFFFFFF); // Makes room at the given spot, and returns a pointer to it
+	uint8_t* WriteGetPointer(uint32_t nLength, uint32_t nOffset = 0xFFFFFFFF); // Makes room at the given spot, and returns a pointer to it
 
 public:
 
@@ -110,13 +110,13 @@ public:
 
 public:
 	// Get current position
-	inline const BYTE* GetCurrent() const
+	inline const uint8_t* GetCurrent() const
 	{
 		return m_pBuffer + m_nPosition;
 	}
 
 	// Get the length beyond our position in the packet
-	inline DWORD GetRemaining() const
+	inline uint32_t GetRemaining() const
 	{
 		// Return the number of bytes of packet data at and beyond our position in the packet
 		assert( m_nLength >= m_nPosition );
@@ -142,7 +142,7 @@ public:
 
 	// Read the next byte in the packet, moving the position beyond it
 	// Returns the byte
-	inline BYTE ReadByte()
+	inline uint8_t ReadByte()
 	{
 		// Make sure the position isn't at the end or beyond it, where there is no byte to read
 		if ( m_nPosition >= m_nLength ) RazaThrowUserException();
@@ -168,7 +168,7 @@ public:
 
 	// Get the next byte in the packet, not moving the position beyond it
 	// Returns the byte
-	inline BYTE PeekByte()
+	inline uint8_t PeekByte()
 	{
 		// Make sure the position isn't at the end or beyond it, where there is no byte to read
 		if ( m_nPosition >= m_nLength ) RazaThrowUserException();
@@ -179,13 +179,13 @@ public:
 
 	// Read the next 2 bytes in the packet, moving the position beyond them
 	// Returns the bytes in a word, and assumes little endian order which we don't need to change
-	inline WORD ReadShortLE()
+	inline uint16_t ReadShortLE()
 	{
 		// Make sure there are at least 2 bytes of data at our position in the packet
 		if ( m_nPosition + 2 > m_nLength ) RazaThrowUserException();
 
 		// Read the 2 bytes at the position, and move the position past them
-		WORD nValue = *(WORD*)( m_pBuffer + m_nPosition ); // Look at the pointer as a 2 byte word
+		uint16_t nValue = *(uint16_t*)( m_pBuffer + m_nPosition ); // Look at the pointer as a 2 byte word
 		m_nPosition += 2;                                  // Move the position beyond it
 
 		// Return the 2 bytes in a word
@@ -194,13 +194,13 @@ public:
 
 	// Read the next 2 bytes in the packet, moving the position beyond them
 	// Returns the bytes in a word, switching their order if the packet thinks its contents are in big endian order
-	inline WORD ReadShortBE()
+	inline uint16_t ReadShortBE()
 	{
 		// Make sure there are at least 2 bytes of data at our position in the packet
 		if ( m_nPosition + 2 > m_nLength ) RazaThrowUserException();
 
 		// Read the 2 bytes at the position, move the position past them, and return them
-		WORD nValue = *(WORD*)( m_pBuffer + m_nPosition ); // Look at the pointer as a 2 byte word
+		uint16_t nValue = *(uint16_t*)( m_pBuffer + m_nPosition ); // Look at the pointer as a 2 byte word
 		m_nPosition += 2;                                  // Move the position beyond it
 
 		// If the packet is in big endian, reverse the order of the 2 bytes before returning them in a word
@@ -209,13 +209,13 @@ public:
 
 	// Read the next 4 bytes in the packet, moving the position beyond them
 	// Returns the bytes in a DWORD, and assumes little endian order which we don't need to change
-	inline DWORD ReadLongLE()
+	inline uint32_t ReadLongLE()
 	{
 		// Make sure there are at least 4 bytes of data at our position in the packet
 		if ( m_nPosition + 4 > m_nLength ) RazaThrowUserException();
 
 		// Read the 4 bytes at the position, and move the position past them
-		DWORD nValue = *(DWORD*)( m_pBuffer + m_nPosition ); // Look at the pointer as a 4 byte DWORD
+		uint32_t nValue = *(uint32_t*)( m_pBuffer + m_nPosition ); // Look at the pointer as a 4 byte DWORD
 		m_nPosition += 4;                                    // Move the position beyond it
 
 		// Return the 4 bytes in a DWORD
@@ -224,13 +224,13 @@ public:
 
 	// Read the next 4 bytes in the packet, moving the position beyond them
 	// Returns the bytes in a DWORD, reversing their order if the packet thinks its contents are in big endian order
-	inline DWORD ReadLongBE()
+	inline uint32_t ReadLongBE()
 	{
 		// Make sure there are at least 4 bytes of data at our position in the packet
 		if ( m_nPosition + 4 > m_nLength ) RazaThrowUserException();
 
 		// Read the 4 bytes at the position, and move the position past them
-		DWORD nValue = *(DWORD*)( m_pBuffer + m_nPosition ); // Look at the pointer as a 4 byte DWORD
+		uint32_t nValue = *(uint32_t*)( m_pBuffer + m_nPosition ); // Look at the pointer as a 4 byte DWORD
 		m_nPosition += 4;                                    // Move the position beyond it
 
 		// If the packet is in big endian, reverse the order of the 4 bytes before returning them in a DWORD
@@ -254,14 +254,14 @@ public:
 
 	// Takes a length of bytes we would like to add to the packet
 	// Ensures the allocated block of memory is big enough for them, making it bigger if necessary
-	inline BOOL Ensure(DWORD nLength)
+	inline BOOL Ensure(uint32_t nLength)
 	{
 		// If the buffer isn't big enough to hold that many more new bytes
 		if ( m_nLength + nLength > m_nBuffer )
 		{
 			// Switch to a new bigger one
 			m_nBuffer += max( nLength, PACKET_GROW );	// Size the buffer larger by the requested amount, or the packet grow size of 128 bytes
-			LPBYTE pNew = new (std::nothrow) BYTE[ m_nBuffer ];		// Allocate a new block of memory of that size
+			LPBYTE pNew = new (std::nothrow) uint8_t[ m_nBuffer ];		// Allocate a new block of memory of that size
 			if ( pNew == NULL )							// Check for out of memory error
 				return FALSE;
 			if ( m_pBuffer )
@@ -276,14 +276,14 @@ public:
 
 	// Takes a pointer to data and the number of bytes there
 	// Adds them to the end of the buffer
-	inline BOOL Write(LPCVOID pData, DWORD nLength)
+	inline BOOL Write(LPCVOID pData, uint32_t nLength)
 	{
 		// If the allocated block of memory doesn't have enough extra space to hold the new data
 		if ( m_nLength + nLength > m_nBuffer )
 		{
 			// Make it bigger
 			m_nBuffer += max( nLength, PACKET_GROW );	// Calculate the new size to be nLength or 128 bytes bigger
-			LPBYTE pNew = new (std::nothrow) BYTE[ m_nBuffer ];		// Allocate a new buffer of that size
+			LPBYTE pNew = new (std::nothrow) uint8_t[ m_nBuffer ];		// Allocate a new buffer of that size
 			if ( pNew == NULL )							// Check for out of memory error
 				return FALSE;
 			if ( m_pBuffer )
@@ -320,7 +320,7 @@ public:
 
 	// Takes a byte
 	// Writes it into the end of the packet
-	inline void WriteByte(BYTE nValue)
+	inline void WriteByte(uint8_t nValue)
 	{
 		// Make sure there is room for the byte
 		if ( m_nLength + sizeof( nValue ) > m_nBuffer )
@@ -334,7 +334,7 @@ public:
 
 	// Takes 2 bytes in a word
 	// Writes them into the end of the packet, keeping them in the same order
-	inline void WriteShortLE(WORD nValue)
+	inline void WriteShortLE(uint16_t nValue)
 	{
 		// Make sure there is room for the 2 bytes
 		if ( m_nLength + sizeof(nValue) > m_nBuffer )
@@ -343,13 +343,13 @@ public:
 		}
 
 		// Write the two bytes as a word at the end of the packet, and record that it is there
-		*(WORD*)( m_pBuffer + m_nLength ) = nValue;
+		*(uint16_t*)( m_pBuffer + m_nLength ) = nValue;
 		m_nLength += sizeof(nValue);
 	}
 
 	// Takes 2 bytes in a word
 	// Writes them into the end of the packet, reversing their order if the packet is in big endian order
-	inline void WriteShortBE(WORD nValue)
+	inline void WriteShortBE(uint16_t nValue)
 	{
 		// Make sure there is room for the 2 bytes
 		if ( m_nLength + sizeof(nValue) > m_nBuffer )
@@ -358,13 +358,13 @@ public:
 		}
 
 		// Write the 2 bytes as a word at the end of the packet, and record that it is there
-		*(WORD*)( m_pBuffer + m_nLength ) = m_bBigEndian ? swapEndianess( nValue ) : nValue; // Reverse their order if necessary
+		*(uint16_t*)( m_pBuffer + m_nLength ) = m_bBigEndian ? swapEndianess( nValue ) : nValue; // Reverse their order if necessary
 		m_nLength += sizeof(nValue);
 	}
 
 	// Takes 4 bytes in a DWORD
 	// Writes them into the end of the packet, keeping them in the same order
-	inline void WriteLongLE(DWORD nValue)
+	inline void WriteLongLE(uint32_t nValue)
 	{
 		// Make sure there is room for the 4 bytes
 		if ( m_nLength + sizeof(nValue) > m_nBuffer )
@@ -373,13 +373,13 @@ public:
 		}
 
 		// Write the 4 bytes as a DWORD at the end of the packet, and record that it is there
-		*(DWORD*)( m_pBuffer + m_nLength ) = nValue;
+		*(uint32_t*)( m_pBuffer + m_nLength ) = nValue;
 		m_nLength += sizeof(nValue);
 	}
 
 	// Takes 4 bytes in a DWORD
 	// Writes them into the end of the packet, reversing their order if the packet is in big endian order
-	inline void WriteLongBE(DWORD nValue)
+	inline void WriteLongBE(uint32_t nValue)
 	{
 		// Make sure there is room for the 4 bytes
 		if ( m_nLength + sizeof(nValue) > m_nBuffer )
@@ -388,7 +388,7 @@ public:
 		}
 
 		// Write the 4 bytes as a DWORD at the end of the packet, and record that it is there
-		*(DWORD*)( m_pBuffer + m_nLength ) = m_bBigEndian ? swapEndianess( nValue ) : nValue; // Reverse their order if necessary
+		*(uint32_t*)( m_pBuffer + m_nLength ) = m_bBigEndian ? swapEndianess( nValue ) : nValue; // Reverse their order if necessary
 		m_nLength += sizeof(nValue);
 	}
 
@@ -466,7 +466,7 @@ protected:
 
 	// Free packets ready to be used
 	CPacket* m_pFree; // A linked list of packets that are free and ready to be removed from the linked list and used
-	DWORD    m_nFree; // The total number of free packets in the linked list
+	uint32_t    m_nFree; // The total number of free packets in the linked list
 
 protected:
 

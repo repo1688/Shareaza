@@ -158,7 +158,7 @@ BOOL CUploadTransferED2K::OnRun()
 	return OnRunEx( GetTickCount() );
 }
 
-BOOL CUploadTransferED2K::OnRunEx(DWORD tNow)
+BOOL CUploadTransferED2K::OnRunEx(uint32_t tNow)
 {
 	// Limit per-source packet rate
 	if ( tNow - m_tLastRun < Settings.eDonkey.SourceThrottle )
@@ -176,7 +176,7 @@ BOOL CUploadTransferED2K::OnRunEx(DWORD tNow)
 		}
 		else
 		{
-			DWORD nCheckThrottle;	// Throttle for how often ED2K clients have queue rank checked
+			uint32_t nCheckThrottle;	// Throttle for how often ED2K clients have queue rank checked
 			if ( m_nRanking <= 2 )
 				nCheckThrottle = 2 * 1000;
 			else if ( m_nRanking < 10 )
@@ -291,7 +291,7 @@ void CUploadTransferED2K::OnQueueKick()
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferED2K speed measurement
 
-DWORD CUploadTransferED2K::GetMeasuredSpeed()
+uint32_t CUploadTransferED2K::GetMeasuredSpeed()
 {
 	// Return if there is no client
 	if ( m_pClient == NULL ) return 0;
@@ -340,8 +340,8 @@ BOOL CUploadTransferED2K::OnRequestParts(CEDPacket* pPacket)
 		return FALSE;
 	}
 
-	DWORD nOffset[2][3];
-	pPacket->Read( nOffset, sizeof(DWORD) * 2 * 3 );
+	uint32_t nOffset[2][3];
+	pPacket->Read( nOffset, sizeof(uint32_t) * 2 * 3 );
 
 	for ( int32_t nRequest = 0 ; nRequest < 3 ; nRequest++ )
 	{
@@ -607,10 +607,10 @@ BOOL CUploadTransferED2K::DispatchNextChunk()
 				return FALSE;
 
 			pPacket->Write( m_oED2K );
-			pPacket->WriteLongLE( (DWORD)nOffset );
-			pPacket->WriteLongLE( (DWORD)( nOffset + nChunk ) );
+			pPacket->WriteLongLE( (uint32_t)nOffset );
+			pPacket->WriteLongLE( (uint32_t)( nOffset + nChunk ) );
 		}
-		if ( ! ReadFile( m_nFileBase + nOffset, pPacket->WriteGetPointer( (DWORD)nChunk ), nChunk, &nChunk ) || nChunk == 0 )
+		if ( ! ReadFile( m_nFileBase + nOffset, pPacket->WriteGetPointer( (uint32_t)nChunk ), nChunk, &nChunk ) || nChunk == 0 )
 		{
 			// File error
 			pPacket->Release();
@@ -634,12 +634,12 @@ BOOL CUploadTransferED2K::DispatchNextChunk()
 
 			pHeader->nProtocol	= ED2K_PROTOCOL_EMULE;
 			pHeader->nType		= ED2K_C2C_SENDINGPART_I64;
-			pHeader->nLength	= (DWORD)( 1 + m_oED2K.byteCount + 16 + nChunk );
+			pHeader->nLength	= (uint32_t)( 1 + m_oED2K.byteCount + 16 + nChunk );
 			CopyMemory( &*pHeader->pMD4.begin(), &*m_oED2K.begin(), m_oED2K.byteCount );
 			pHeader->nOffset1	= nOffset;
 			pHeader->nOffset2	= nOffset + nChunk;
 
-			pBuffer.m_nLength += (DWORD)( sizeof(ED2K_PART_HEADER_I64) + nChunk );
+			pBuffer.m_nLength += (uint32_t)( sizeof(ED2K_PART_HEADER_I64) + nChunk );
 		}
 		else
 		{
@@ -655,12 +655,12 @@ BOOL CUploadTransferED2K::DispatchNextChunk()
 
 			pHeader->nProtocol	= ED2K_PROTOCOL_EDONKEY;
 			pHeader->nType		= ED2K_C2C_SENDINGPART;
-			pHeader->nLength	= (DWORD)( 1 + m_oED2K.byteCount + 8 + nChunk );
+			pHeader->nLength	= (uint32_t)( 1 + m_oED2K.byteCount + 8 + nChunk );
 			CopyMemory( &*pHeader->pMD4.begin(), &*m_oED2K.begin(), m_oED2K.byteCount );
-			pHeader->nOffset1	= (DWORD)nOffset;
-			pHeader->nOffset2	= (DWORD)( nOffset + nChunk );
+			pHeader->nOffset1	= (uint32_t)nOffset;
+			pHeader->nOffset2	= (uint32_t)( nOffset + nChunk );
 
-			pBuffer.m_nLength += (DWORD)( sizeof(ED2K_PART_HEADER) + nChunk );
+			pBuffer.m_nLength += (uint32_t)( sizeof(ED2K_PART_HEADER) + nChunk );
 		}
 		m_pClient->Write( &pBuffer );
 #endif
@@ -701,7 +701,7 @@ BOOL CUploadTransferED2K::CheckFinishedRequest()
 
 BOOL CUploadTransferED2K::CheckRanking()
 {
-	DWORD tNow = GetTickCount();
+	uint32_t tNow = GetTickCount();
 	int32_t nPosition = UploadQueues.GetPosition( this, TRUE );
 
 	if ( nPosition < 0 )
@@ -771,7 +771,7 @@ BOOL CUploadTransferED2K::CheckRanking()
 			if ( m_pClient->m_bEmule )
 			{	//eMule queue ranking
 				CEDPacket* pPacket = CEDPacket::New( ED2K_C2C_QUEUERANKING, ED2K_PROTOCOL_EMULE );
-				pPacket->WriteShortLE( WORD( nPosition ) );
+				pPacket->WriteShortLE( uint16_t( nPosition ) );
 				pPacket->WriteShortLE( 0 );
 				pPacket->WriteLongLE( 0 );
 				pPacket->WriteLongLE( 0 );
@@ -804,7 +804,7 @@ BOOL CUploadTransferED2K::OnReask()
 	if ( nPosition < 0 ) return FALSE;
 
 	CEDPacket* pPacket = CEDPacket::New( ED2K_C2C_UDP_REASKACK, ED2K_PROTOCOL_EMULE );
-	pPacket->WriteShortLE( WORD( nPosition ) );
+	pPacket->WriteShortLE( uint16_t( nPosition ) );
 	Datagrams.Send( &m_pClient->m_pHost.sin_addr, m_pClient->m_nUDP, pPacket );
 
 	m_tRequest = GetTickCount();

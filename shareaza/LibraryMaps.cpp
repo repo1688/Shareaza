@@ -3,6 +3,8 @@
 #include "Library.h"
 #include "LibraryMaps.h"
 #include "QuerySearch.h"
+#include <tinyxml2.h>
+#include "ValueConv.h"
 
 
 CLibraryMaps LibraryMaps;
@@ -37,13 +39,13 @@ POSITION CLibraryMaps::GetFileIterator() const
 
 CLibraryFile* CLibraryMaps::GetNextFile(POSITION& pos) const
 {
-	DWORD pIndex;
+	uint32_t pIndex;
 	CLibraryFile* pFile;
 	m_pIndexMap.GetNextAssoc( pos, pIndex, pFile );
 	return pFile;
 }
 
-void CLibraryMaps::GetStatistics(DWORD* pnFiles, QWORD* pnVolume)
+void CLibraryMaps::GetStatistics(uint32_t* pnFiles, QWORD* pnVolume)
 {
 	if ( pnFiles ) *pnFiles = m_nFiles;
 	if ( pnVolume ) *pnVolume = m_nVolume >> 10;
@@ -52,7 +54,7 @@ void CLibraryMaps::GetStatistics(DWORD* pnFiles, QWORD* pnVolume)
 //////////////////////////////////////////////////////////////////////
 // CLibraryMaps lookup file by index
 
-CLibraryFile* CLibraryMaps::LookupFile(DWORD nIndex, BOOL bSharedOnly, BOOL bAvailableOnly) const
+CLibraryFile* CLibraryMaps::LookupFile(uint32_t nIndex, BOOL bSharedOnly, BOOL bAvailableOnly) const
 {
 	if ( ! nIndex ) return NULL;
 
@@ -458,7 +460,7 @@ void CLibraryMaps::Clear()
 //////////////////////////////////////////////////////////////////////
 // CLibraryMaps index manager
 
-DWORD CLibraryMaps::AllocateIndex()
+uint32_t CLibraryMaps::AllocateIndex()
 {
 	while ( ( m_nNextIndex & 3 ) == 0 || LookupFile( m_nNextIndex ) ) m_nNextIndex++;
 	return m_nNextIndex;
@@ -721,7 +723,7 @@ CFileList* CLibraryMaps::WhatsNew(const CQuerySearch* pSearch, int32_t nMaximum)
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	DWORD tNow = static_cast< DWORD >( time( NULL ) );
+	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 	CFileList* pHits = NULL;
 	for ( POSITION pos = GetFileIterator() ; pos ; )
 	{
@@ -730,7 +732,7 @@ CFileList* CLibraryMaps::WhatsNew(const CQuerySearch* pSearch, int32_t nMaximum)
 		if ( pFile->IsAvailable() && pFile->IsShared() && pFile->m_oSHA1 &&
 			( ! pSearch->m_pSchema || pSearch->m_pSchema->Equals( pFile->m_pSchema ) ) )
 		{
-			DWORD nTime = pFile->GetCreationTime();
+			uint32_t nTime = pFile->GetCreationTime();
 			if ( nTime && nTime + 12 * 60 * 60 > tNow  ) // 12 hours
 			{
 				pFile->m_nHitsToday++;
@@ -750,61 +752,37 @@ CFileList* CLibraryMaps::WhatsNew(const CQuerySearch* pSearch, int32_t nMaximum)
 //////////////////////////////////////////////////////////////////////
 // CLibraryMaps serialize
 
-void CLibraryMaps::Serialize1(CArchive& ar, int32_t nVersion)
+
+//////////////////////////////////////////////////////////////////////
+// CLibraryMaps XML serialization (deleted / ghost files section)
+
+void CLibraryMaps::ToXML(tinyxml2::XMLElement* pRoot)
 {
-	if ( ar.IsStoring() )
+	if ( m_pDeleted.empty() )
+		return;
+
+	tinyxml2::XMLElement* pDeleted = (pRoot)->InsertNewChildElement( "deleted" );
+
+	for ( POSITION pos = m_pDeleted.GetHeadPosition() ; pos ; )
 	{
-		ar << m_nNextIndex;
-
-		ar << (DWORD)m_pIndexMap.GetCount();
-		ar << (DWORD)m_pNameMap.GetCount();
-		ar << (DWORD)m_pPathMap.GetCount();
-	}
-	else
-	{
-		DWORD nNextIndex = 0;
-		ar >> nNextIndex;
-		m_nNextIndex = nNextIndex;
-
-		if ( nVersion >= 28 )
-		{
-			DWORD nIndexMapCount = 0;
-			ar >> nIndexMapCount;
-			m_pIndexMap.reserve( GetBestHashTableSize( nIndexMapCount ) );
-
-			DWORD nNameMapCount = 0;
-			ar >> nNameMapCount;
-			m_pNameMap.reserve( GetBestHashTableSize( nNameMapCount ) );
-
-			DWORD nPathMapCount = 0;
-			ar >> nPathMapCount;
-			m_pPathMap.reserve( GetBestHashTableSize( nPathMapCount ) );
-		}
+		m_pDeleted.GetNext( pos )->ToXML( (pDeleted)->InsertNewChildElement( "file" ) );
 	}
 }
 
-void CLibraryMaps::Serialize2(CArchive& ar, int32_t nVersion)
+bool CLibraryMaps::FromXML(const tinyxml2::XMLElement* pRoot)
 {
-	if ( nVersion < 18 ) return;
+	if ( pRoot == NULL )
+		return false;
 
-	if ( ar.IsStoring() )
+	for ( const tinyxml2::XMLElement* pDeleted = pRoot->FirstChildElement( "deleted" ) ; pDeleted ; pDeleted = pDeleted->NextSiblingElement( "deleted" ) )
 	{
-		ar.WriteCount( m_pDeleted.size() );
-
-		for ( POSITION pos = m_pDeleted.GetHeadPosition() ; pos ; )
-		{
-			m_pDeleted.GetNext( pos )->Serialize( ar, nVersion );
-		}
-	}
-	else
-	{
-		for ( DWORD_PTR nCount = ar.ReadCount() ; nCount > 0 ; nCount-- )
+		for ( const tinyxml2::XMLElement* pFileElem = pDeleted->FirstChildElement( "file" ) ; pFileElem ; pFileElem = pFileElem->NextSiblingElement( "file" ) )
 		{
 			CAutoPtr< CLibraryFile > pFile( new CLibraryFile( NULL ) );
 			if ( ! pFile )
 				RazaThrowMemoryException();
-
-			pFile->Serialize( ar, nVersion );
+			if ( ! pFile->FromXML( pFileElem ) )
+				continue;
 
 			const CLibraryFile* pRealFile = LibraryMaps.LookupFileByHash( pFile );
 			if ( ! pRealFile )
@@ -815,4 +793,7 @@ void CLibraryMaps::Serialize2(CArchive& ar, int32_t nVersion)
 			}
 		}
 	}
+
+	return true;
 }
+

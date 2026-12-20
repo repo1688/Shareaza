@@ -68,7 +68,7 @@ void CPongCache::ClearNeighbour(CNeighbour* pNeighbour)
 //////////////////////////////////////////////////////////////////////
 // CPongCache add
 
-CPongItem* CPongCache::Add(CNeighbour* pNeighbour, IN_ADDR* pAddress, WORD nPort, BYTE nHops, DWORD nFiles, DWORD nVolume)
+CPongItem* CPongCache::Add(CNeighbour* pNeighbour, IN_ADDR* pAddress, uint16_t nPort, uint8_t nHops, uint32_t nFiles, uint32_t nVolume)
 {
 	ASSUME_LOCK( Network.m_pSection );
 
@@ -97,7 +97,7 @@ CPongItem* CPongCache::Add(CNeighbour* pNeighbour, IN_ADDR* pAddress, WORD nPort
 //////////////////////////////////////////////////////////////////////
 // CPongCache lookup
 
-CPongItem* CPongCache::Lookup(CNeighbour* pNotFrom, BYTE nHops, CListCompat< CPongItem* >* pIgnore) const
+CPongItem* CPongCache::Lookup(CNeighbour* pNotFrom, uint8_t nHops, CListCompat< CPongItem* >* pIgnore) const
 {
 	ASSUME_LOCK( Network.m_pSection );
 
@@ -152,7 +152,7 @@ CPongItem* CPongCache::GetNext(POSITION& pos) const
 //////////////////////////////////////////////////////////////////////
 // CPongItem construction
 
-CPongItem::CPongItem(CNeighbour* pNeighbour, IN_ADDR* pAddress, WORD nPort, BYTE nHops, DWORD nFiles, DWORD nVolume)
+CPongItem::CPongItem(CNeighbour* pNeighbour, IN_ADDR* pAddress, uint16_t nPort, uint8_t nHops, uint32_t nFiles, uint32_t nVolume)
 	: m_pNeighbour	( pNeighbour )
 	, m_pAddress	( *pAddress )
 	, m_nPort		( nPort )
@@ -174,7 +174,7 @@ CG1Packet* CPongItem::ToPacket(int32_t nTTL, const Hashes::Guid& oGUID) const
 		pPong->m_nHops = m_nHops;
 
 		pPong->WriteShortLE( m_nPort );
-		pPong->WriteLongLE( *(DWORD*)&m_pAddress );
+		pPong->WriteLongLE( *(uint32_t*)&m_pAddress );
 		pPong->WriteLongLE( m_nFiles );
 		pPong->WriteLongLE( m_nVolume );
 	}

@@ -30,7 +30,7 @@ static LPCTSTR szEventInfo[] =
 	_T("tracker scrape")					// BTE_TRACKER_SCRAPE
 };
 
-static const DWORD nMinResponseSize[] =
+static const uint32_t nMinResponseSize[] =
 {
 	sizeof( bt_udp_connecting_response_t ),	// BTA_TRACKER_CONNECT
 	sizeof( bt_udp_announcing_response_t ),	// BTA_TRACKER_ANNOUNCE
@@ -67,7 +67,7 @@ void CBTTrackerPacket::Reset()
 	m_nConnectionID		= 0;
 }
 
-CBTTrackerPacket* CBTTrackerPacket::New(DWORD nAction, DWORD nTransactionID, QWORD nConnectionID, const BYTE* pBuffer, DWORD nLength)
+CBTTrackerPacket* CBTTrackerPacket::New(uint32_t nAction, uint32_t nTransactionID, QWORD nConnectionID, const uint8_t* pBuffer, uint32_t nLength)
 {
 	CBTTrackerPacket* pPacket = (CBTTrackerPacket*)POOL.New();
 	if ( pPacket )
@@ -88,18 +88,18 @@ CBTTrackerPacket* CBTTrackerPacket::New(DWORD nAction, DWORD nTransactionID, QWO
 	return pPacket;
 }
 
-CBTTrackerPacket* CBTTrackerPacket::New(const BYTE* pBuffer, DWORD nLength)
+CBTTrackerPacket* CBTTrackerPacket::New(const uint8_t* pBuffer, uint32_t nLength)
 {
 	assert( pBuffer && nLength );
 
-	DWORD nAction = ntohl( ((DWORD*)pBuffer)[ 0 ] );
+	uint32_t nAction = ntohl( ((uint32_t*)pBuffer)[ 0 ] );
 	if ( nAction > BTA_TRACKER_ERROR || nLength < nMinResponseSize[ nAction ] )
 	{
 		// Unknown or too short packet
 		return NULL;
 	}
 
-	DWORD nTransactionID = ntohl( ((DWORD*)pBuffer)[ 1 ] );
+	uint32_t nTransactionID = ntohl( ((uint32_t*)pBuffer)[ 1 ] );
 	if ( ! TrackerRequests.Check( nTransactionID ) )
 	{
 		// Unknown transaction ID
@@ -227,7 +227,7 @@ BOOL CBTTrackerPacket::OnPacket(const SOCKADDR_IN* pHost)
 /////////////////////////////////////////////////////////////////////////////
 // CBTTrackerRequest construction
 
-CBTTrackerRequest::CBTTrackerRequest(CDownload* pDownload, BTTrackerEvent nEvent, DWORD nNumWant, CTrackerEvent* pOnTrackerEvent)
+CBTTrackerRequest::CBTTrackerRequest(CDownload* pDownload, BTTrackerEvent nEvent, uint32_t nNumWant, CTrackerEvent* pOnTrackerEvent)
 	: m_dwRef				( 1 )
 	, m_bHTTP				( false )
 	, m_oBTH				( pDownload->m_oBTH )
@@ -259,7 +259,7 @@ CBTTrackerRequest::CBTTrackerRequest(CDownload* pDownload, BTTrackerEvent nEvent
 	{
 		// uTorrent 1.6.1.0
 		for ( int32_t i = 0; i < 6; ++i )
-			m_pPeerID[ i + 1 ] = (BYTE)Settings.BitTorrent.PeerID.GetAt( i );
+			m_pPeerID[ i + 1 ] = (uint8_t)Settings.BitTorrent.PeerID.GetAt( i );
 	}
 
 	if ( StartsWith( m_sAddress, _PT("http:") ) )
@@ -591,19 +591,19 @@ void CBTTrackerRequest::Process(const CBENode* pRoot)
 		const CBENode* pComplete = pFile->GetNode( BT_DICT_COMPLETE );
 		if ( pComplete && pComplete->IsType( CBENode::beInt ) )
 		{
-			m_nComplete = (DWORD)( pComplete->GetInt() & ~0xFFFF0000 );
+			m_nComplete = (uint32_t)( pComplete->GetInt() & ~0xFFFF0000 );
 		}
 
 		const CBENode* pIncomplete = pFile->GetNode( BT_DICT_INCOMPLETE );
 		if ( pIncomplete && pIncomplete->IsType( CBENode::beInt ) )
 		{
-			m_nIncomplete = (DWORD)( pIncomplete->GetInt() & ~0xFFFF0000 );
+			m_nIncomplete = (uint32_t)( pIncomplete->GetInt() & ~0xFFFF0000 );
 		}
 
 		const CBENode* pDownloaded = pFile->GetNode( BT_DICT_DOWNLOADED );
 		if ( pDownloaded && pDownloaded->IsType( CBENode::beInt ) )
 		{
-			m_nDownloaded = (DWORD)( pDownloaded->GetInt() & ~0xFFFF0000 );
+			m_nDownloaded = (uint32_t)( pDownloaded->GetInt() & ~0xFFFF0000 );
 		}
 	}
 	else
@@ -616,7 +616,7 @@ void CBTTrackerRequest::Process(const CBENode* pRoot)
 		const CBENode* pInterval = pRoot->GetNode( BT_DICT_INTERVAL );
 		if ( pInterval && pInterval->IsType( CBENode::beInt ) )
 		{
-			m_nInterval = (DWORD)pInterval->GetInt();
+			m_nInterval = (uint32_t)pInterval->GetInt();
 		}
 
 		// Get list of peers
@@ -660,12 +660,12 @@ void CBTTrackerRequest::Process(const CBENode* pRoot)
 		{
 			if ( 0 == ( pPeers->m_nValue % 6 ) )
 			{
-				const BYTE* pPointer = (const BYTE*)pPeers->m_pValue;
+				const uint8_t* pPointer = (const uint8_t*)pPeers->m_pValue;
 
 				for ( int32_t nPeer = (int32_t)pPeers->m_nValue / 6 ; nPeer > 0 ; nPeer --, pPointer += 6 )
 				{
 					saPeer.sin_addr = *(const IN_ADDR*)pPointer;
-					saPeer.sin_port = *(const WORD*)( pPointer + 4 );
+					saPeer.sin_port = *(const uint16_t*)( pPointer + 4 );
 					m_pSources.push_back( CBTTrackerSource( Hashes::BtGuid(), saPeer ) );
 				}
 			}
@@ -675,12 +675,12 @@ void CBTTrackerRequest::Process(const CBENode* pRoot)
 		{
 			if ( 0 == ( pPeers->m_nValue % 18 ) )
 			{
-				const BYTE* pPointer = (const BYTE*)pPeers->m_pValue;
+				const uint8_t* pPointer = (const uint8_t*)pPeers->m_pValue;
 
 				for ( int32_t nPeer = (int32_t)pPeers->m_nValue / 18 ; nPeer > 0 ; nPeer --, pPointer += 18 )
 				{
 					saPeerIPv6.sin6_addr = *(const IN6_ADDR*)pPointer;
-					saPeerIPv6.sin6_port = *(const WORD*)( pPointer + 16 );
+					saPeerIPv6.sin6_port = *(const uint16_t*)( pPointer + 16 );
 					m_pSources.push_back( CBTTrackerSource( Hashes::BtGuid(), saPeerIPv6 ) );
 				}
 			}
@@ -740,7 +740,7 @@ BOOL CBTTrackerRequest::OnConnect(CBTTrackerPacket* pPacket)
 			pResponse->WriteLongBE( m_nEvent );		// update = 0; completed = 1; started = 2; stopped = 3
 			pResponse->WriteLongBE( 0 );			// Own IP (same)
 			pResponse->WriteLongBE( 0 );			// Key
-			pResponse->WriteLongBE( m_nNumWant ? m_nNumWant : (DWORD)-1 );
+			pResponse->WriteLongBE( m_nNumWant ? m_nNumWant : (uint32_t)-1 );
 			pResponse->WriteShortBE( Network.GetPort() );
 			pResponse->WriteShortBE( 0 );			// Extensions
 		}
@@ -849,7 +849,7 @@ void CBTTrackerRequests::Clear()
 	}
 }
 
-DWORD CBTTrackerRequests::Request(CDownload* pDownload, BTTrackerEvent nEvent, DWORD nNumWant, CTrackerEvent* pOnTrackerEvent)
+uint32_t CBTTrackerRequests::Request(CDownload* pDownload, BTTrackerEvent nEvent, uint32_t nNumWant, CTrackerEvent* pOnTrackerEvent)
 {
 	CQuickLock oLock( m_pSection );
 
@@ -860,7 +860,7 @@ DWORD CBTTrackerRequests::Request(CDownload* pDownload, BTTrackerEvent nEvent, D
 
 	for (;;)
 	{
-		DWORD nTransactionID = GetRandomNum( 1ui32, _UI32_MAX );
+		uint32_t nTransactionID = GetRandomNum( 1ui32, _UI32_MAX );
 		if ( m_pTrackerRequests.find( nTransactionID ) == m_pTrackerRequests.end() )
 		{
 			pRequest->m_nTransactionID = nTransactionID;
@@ -870,14 +870,14 @@ DWORD CBTTrackerRequests::Request(CDownload* pDownload, BTTrackerEvent nEvent, D
 	}
 }
 
-void CBTTrackerRequests::Remove(DWORD nTransactionID)
+void CBTTrackerRequests::Remove(uint32_t nTransactionID)
 {
 	CQuickLock oLock( m_pSection );
 
 	m_pTrackerRequests.erase( nTransactionID );
 }
 
-CBTTrackerRequest* CBTTrackerRequests::Lookup(DWORD nTransactionID) const
+CBTTrackerRequest* CBTTrackerRequests::Lookup(uint32_t nTransactionID) const
 {
 	CQuickLock oLock( m_pSection );
 
@@ -908,14 +908,14 @@ CBTTrackerRequest* CBTTrackerRequests::GetFirst() const
 	return pRequest;
 }
 
-BOOL CBTTrackerRequests::Check(DWORD nTransactionID) const
+BOOL CBTTrackerRequests::Check(uint32_t nTransactionID) const
 {
 	CQuickLock oLock( m_pSection );
 
 	return ( m_pTrackerRequests.find( nTransactionID ) != m_pTrackerRequests.end() );
 }
 
-void CBTTrackerRequests::Cancel(DWORD nTransactionID)
+void CBTTrackerRequests::Cancel(uint32_t nTransactionID)
 {
 	CAutoPtr< CBTTrackerRequest > pRequest( Lookup( nTransactionID ) );
 	if ( pRequest )

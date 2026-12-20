@@ -59,7 +59,7 @@ BOOL CDCNeighbour::ConnectToMe(const CString& sNick)
 	return TRUE;
 }
 
-BOOL CDCNeighbour::ConnectTo(const IN_ADDR* pAddress, WORD nPort, BOOL bAutomatic)
+BOOL CDCNeighbour::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, BOOL bAutomatic)
 {
 	CString sHost( inet_ntoa( *pAddress ) );
 
@@ -87,7 +87,7 @@ BOOL CDCNeighbour::ConnectTo(const IN_ADDR* pAddress, WORD nPort, BOOL bAutomati
 	return TRUE;
 }
 
-BOOL CDCNeighbour::ConnectTo(const IN6_ADDR* pAddress, WORD nPort, BOOL bAutomatic)
+BOOL CDCNeighbour::ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort, BOOL bAutomatic)
 {
 	CString sHost( IPv6ToString( pAddress ) );
 
@@ -200,7 +200,7 @@ BOOL CDCNeighbour::SendUserInfo()
 {
 	// $MyINFO $ALL nick description<tag>$ $connection$e-mail$sharesize$|
 
-	DWORD nUploadSlots = 0;
+	uint32_t nUploadSlots = 0;
 	if ( CUploadQueue* pQueue = UploadQueues.SelectQueue( PROTOCOL_DC, NULL, 0, CUploadQueue::ulqBoth, NULL ) )
 	{
 		nUploadSlots = pQueue->m_nMaxTransfers;
@@ -482,7 +482,7 @@ BOOL CDCNeighbour::OnLock(LPSTR szParams)
 		if ( CDCPacket* pPacket = CDCPacket::New() )
 		{
 			pPacket->Write( _P("$Key ") );
-			pPacket->Write( strKey.c_str(), (DWORD)strKey.size() );
+			pPacket->Write( strKey.c_str(), (uint32_t)strKey.size() );
 			pPacket->Write( _P("|") );
 			Send( pPacket );
 		}
@@ -682,7 +682,7 @@ BOOL CDCNeighbour::OnConnectToMe(LPSTR szParams)
 				if ( m_sNick == sMyNick )
 				{
 					// Ok
-					DCClients.ConnectTo( &nAddress, (WORD)nPort, this, sSenderNick );
+					DCClients.ConnectTo( &nAddress, (uint16_t)nPort, this, sSenderNick );
 				}
 				else
 				{

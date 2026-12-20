@@ -11,9 +11,9 @@ class CShareazaFile;
 class __declspec(novtable) CLogMessage
 {
 public:
-	CLogMessage(WORD nType, const CString& strLog) : m_strLog( strLog ), m_nType( nType ), m_Time( CTime::GetCurrentTime() ) {}
+	CLogMessage(uint16_t nType, const CString& strLog) : m_strLog( strLog ), m_nType( nType ), m_Time( CTime::GetCurrentTime() ) {}
 	CString m_strLog;
-	WORD	m_nType;
+	uint16_t	m_nType;
 	CTime	m_Time;
 };
 
@@ -22,7 +22,7 @@ typedef CListCompat< CLogMessage* > CLogMessageList;
 
 // MFC 移除阶段 6：CCommandLineInfo 的最小等价实现（替换 MFC 同名基类）。
 // 语义对齐 MFC appcore.cpp：默认 m_nShellCommand=FileNew、m_bShowSplash=TRUE；
-// ParseParamFlag 识别注册/注销/打印/DDE/嵌入/自动化开关（OLE 开关不再存在，
+// ParseParamFlag 识别打印/DDE/嵌入/自动化开关（OLE 开关不再存在，
 // 对应分支仅保留命令状态设置）；最后一个参数到达时 FileNew+文件名 → FileOpen。
 class CRazaCommandLineInfo
 {
@@ -35,11 +35,10 @@ public:
 	BOOL m_bShowSplash;
 	BOOL m_bRunEmbedded;
 	BOOL m_bRunAutomated;
-	BOOL m_bRegisterPerUser;
 	enum
 	{
 		FileNew, FileOpen, FilePrint, FilePrintTo, FileDDE, FileDDENoShow,
-		AppRegister, AppUnregister, RestartByRestartManager, FileNothing = -1
+		RestartByRestartManager, FileNothing = -1
 	} m_nShellCommand;
 	CString m_strFileName;
 	CString m_strPrinterName;
@@ -87,14 +86,14 @@ public:
 
 	HANDLE				m_pMutex;
 	CRazaMutex				m_pSection;
-	WORD				m_nVersion[4];
-	BYTE				m_pBTVersion[4];			// SZxx
+	uint16_t				m_nVersion[4];
+	uint8_t				m_pBTVersion[4];			// SZxx
 	CString				m_sVersion;					// x.x.x.x
 	CString				m_sVersionLong;				// x.x.x.x Release/Debug 32-bit/64-bit (rXXXX date)
 	CString				m_sSmartAgent;				// Shareaza x.x.x.x
 	CString				m_sBuildDate;
 	CString				m_strBinaryPath;			// Shareaza.exe path
-	BYTE				m_nFontQuality;
+	uint8_t				m_nFontQuality;
 	// MFC 移除阶段 3.3：m_pSafeWnd/m_bBusy 已移除，主窗口句柄统一由全局 g_hMainWnd 承载
 	volatile bool		m_bInteractive;				// Shareaza begins initialization
 	volatile bool		m_bLive;					// Shareaza fully initialized
@@ -105,7 +104,7 @@ public:
 	bool				m_bIs7OrNewer;				// Is OS 7 or newer
 	bool				m_bLimitedConnections;		// Networking is limited (XP SP2)
 	BOOL				m_bMenuWasVisible;			// For the menus in media player window
-	DWORD				m_nLastInput;				// Time of last input event (in secs)
+	uint32_t				m_nLastInput;				// Time of last input event (in secs)
 	
 	CShareazaCommandLineInfo m_cmdInfo;				// Command-line options
 
@@ -113,7 +112,7 @@ public:
 	HCRYPTPROV			m_hCryptProv;
 
 	// Kernel functions
-	HRESULT		(WINAPI *m_pRegisterApplicationRestart)( __in_opt PCWSTR pwzCommandline, __in DWORD dwFlags );
+	HRESULT		(WINAPI *m_pRegisterApplicationRestart)( __in_opt PCWSTR pwzCommandline, __in uint32_t dwFlags );
 
 	// For themes functions
 	HINSTANCE			m_hTheme;
@@ -129,11 +128,11 @@ public:
 	BOOL		(WINAPI *m_pfnAssocIsDangerous)(LPCWSTR);
 
 	HINSTANCE			m_hShell32;
-	HRESULT		(WINAPI *m_pfnSHGetFolderPathW)(__reserved HWND hwnd, __in int32_t csidl, __in_opt HANDLE hToken, __in DWORD dwFlags, __out_ecount(MAX_PATH) LPWSTR pszPath);
+	HRESULT		(WINAPI *m_pfnSHGetFolderPathW)(__reserved HWND hwnd, __in int32_t csidl, __in_opt HANDLE hToken, __in uint32_t dwFlags, __out_ecount(MAX_PATH) LPWSTR pszPath);
 	HRESULT		(WINAPI *m_pfnSetCurrentProcessExplicitAppUserModelID)(__in PCWSTR pszAppID);
 
 	HINSTANCE			m_hUser32;
-	BOOL		(WINAPI *m_pfnChangeWindowMessageFilter)(UINT message, DWORD dwFlag);
+	BOOL		(WINAPI *m_pfnChangeWindowMessageFilter)(UINT message, uint32_t dwFlag);
 	BOOL		(WINAPI *m_pfnShutdownBlockReasonCreate)(_In_ HWND hWnd, _In_ LPCWSTR pwszReason);
 	BOOL		(WINAPI *m_pfnShutdownBlockReasonDestroy)(_In_ HWND hWnd);
 
@@ -146,12 +145,12 @@ public:
 	// Logging functions
 	CLogMessageList		m_oMessages;	// Log temporary storage
 	CRazaCriticalSection	m_csMessage;	// m_oMessages guard
-	bool				IsLogDisabled(WORD nType) const;
+	bool				IsLogDisabled(uint16_t nType) const;
 	void				ShowStartupText();
-	void				Message(WORD nType, UINT nID, ...);
-	void				Message(WORD nType, LPCTSTR pszFormat, ...);
+	void				Message(uint16_t nType, UINT nID, ...);
+	void				Message(uint16_t nType, LPCTSTR pszFormat, ...);
 	// Log to file and to system window
-	void				PrintMessage(WORD nType, const CString& strLog);
+	void				PrintMessage(uint16_t nType, const CString& strLog);
 
 	void				SplashStep(LPCTSTR pszMessage = NULL, int32_t nMax = 0, bool bClosing = false);
 	void				SplashAbort();
@@ -205,8 +204,6 @@ public:
 
 protected:
 	void				WinHelp(DWORD_PTR dwData, UINT nCmd = HELP_CONTEXT);
-	BOOL				Register();
-	BOOL				Unregister();
 	void				AddToRecentFileList(LPCTSTR lpszPathName);
 
 	void				InitResources();	// Initialize Shareaza version, system info, load DLLs, etc.
@@ -233,6 +230,9 @@ extern SYSTEM_INFO			System;						// System Information
 // Detect Administrative privileges
 BOOL IsRunAsAdmin();
 
+// Root data directory used by the application (always <workspace>\AppData)
+CString GetShareazaAppDataPath();
+
 // Post message to main window in safe way
 BOOL PostMainWndMessage(UINT Msg, WPARAM wParam = NULL, LPARAM lParam = NULL);
 
@@ -241,9 +241,9 @@ extern HWND g_hMainWnd;
 
 BOOL	LoadString(CString& str, UINT nID);
 CString	LoadString(UINT nID);
-BOOL	LoadSourcesString(CString& str, DWORD num, bool bFraction=false);
+BOOL	LoadSourcesString(CString& str, uint32_t num, bool bFraction=false);
 
-DWORD	TimeFromString(LPCTSTR psz);
+uint32_t	TimeFromString(LPCTSTR psz);
 CString	TimeToString(time_t tVal);
 BOOL	TimeFromString(LPCTSTR psz, FILETIME* pTime);
 CString	TimeToString(FILETIME* pTime);
@@ -298,10 +298,10 @@ bool LoadGUID(const CString& sFilename, Hashes::Guid& oGUID);
 bool SaveGUID(const CString& sFilename, const Hashes::Guid& oGUID);
 
 // Get Win32 API error description
-CString GetErrorString(DWORD dwError = GetLastError());
+CString GetErrorString(uint32_t dwError = GetLastError());
 
 // Show message box using GetErrorString() message
-void ReportError(DWORD dwError = GetLastError());
+void ReportError(uint32_t dwError = GetLastError());
 
 // Displays a dialog box enabling the user to select a Shell folder
 CString BrowseForFolder(UINT nTitle, LPCTSTR szInitialPath = NULL, HWND hWnd = NULL);
@@ -315,7 +315,7 @@ BOOL IsUserUsingFullscreen();
 
 struct CompareNums
 {
-	bool operator()(WORD lhs, WORD rhs) const
+	bool operator()(uint16_t lhs, uint16_t rhs) const
 	{
 		return lhs > rhs;
 	}
@@ -329,7 +329,7 @@ inline T GetRandomNum(const T& min, const T& max)
 	if ( theApp.m_hCryptProv != 0 )
 	{
 		T nRandom = 0;
-		if ( CryptGenRandom( theApp.m_hCryptProv, sizeof( T ), (BYTE*)&nRandom ) )
+		if ( CryptGenRandom( theApp.m_hCryptProv, sizeof( T ), (uint8_t*)&nRandom ) )
 			return static_cast< T >( (double)nRandom  * ( (double)max - (double)min + 1 ) / ( (double)static_cast< T >( -1 ) + 1 ) + min );
 	}
 

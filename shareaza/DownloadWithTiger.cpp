@@ -14,6 +14,8 @@
 #include "Library.h"
 #include "SharedFile.h"
 #include "BTInfo.h"
+#include <tinyxml2.h>
+#include "ValueConv.h"
 
 
 //////////////////////////////////////////////////////////////////////
@@ -47,14 +49,14 @@ CDownloadWithTiger::~CDownloadWithTiger()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTiger informational access
 
-DWORD CDownloadWithTiger::GetValidationCookie() const
+uint32_t CDownloadWithTiger::GetValidationCookie() const
 {
 	CQuickLock oLock( m_pTigerSection );
 
 	return m_nVerifyCookie;
 }
 
-DWORD CDownloadWithTiger::GetVerifyLength(PROTOCOLID nProtocol, int32_t nHash) const
+uint32_t CDownloadWithTiger::GetVerifyLength(PROTOCOLID nProtocol, int32_t nHash) const
 {
 	CQuickLock oLock( m_pTigerSection );
 
@@ -105,7 +107,7 @@ BOOL CDownloadWithTiger::GetNextVerifyRange(QWORD& nOffset, QWORD& nLength, BOOL
 	}
 
 	QWORD nBlockCount, nBlockSize;
-	BYTE* pBlockPtr;
+	uint8_t* pBlockPtr;
 
 	switch ( nHash )
 	{
@@ -192,7 +194,7 @@ bool CDownloadWithTiger::IsFullyVerified() const
 
 	if ( IsTorrentSet() )
 	{
-		for ( DWORD i = 0 ; i < m_nTorrentBlock; i++ )
+		for ( uint32_t i = 0 ; i < m_nTorrentBlock; i++ )
 		{
 			if ( m_pTorrentBlock[ i ] == TRI_TRUE )
 			{
@@ -210,7 +212,7 @@ bool CDownloadWithTiger::IsFullyVerified() const
 
 	if ( IsTigerSet() && Settings.Downloads.VerifyTiger )
 	{
-		for ( DWORD i = 0 ; i < m_nTigerBlock; i++ )
+		for ( uint32_t i = 0 ; i < m_nTigerBlock; i++ )
 		{
 			if ( m_pTigerBlock[ i ] == TRI_TRUE )
 			{
@@ -228,7 +230,7 @@ bool CDownloadWithTiger::IsFullyVerified() const
 
 	if ( IsHashsetSet() && Settings.Downloads.VerifyED2K )
 	{
-		for ( DWORD i = 0 ; i < m_nHashsetBlock; i++ )
+		for ( uint32_t i = 0 ; i < m_nHashsetBlock; i++ )
 		{
 			if ( m_pHashsetBlock[ i ] == TRI_TRUE )
 			{
@@ -258,7 +260,7 @@ BOOL CDownloadWithTiger::NeedTigerTree() const
 	return ( m_nSize < SIZE_UNKNOWN && m_pTigerTree.IsAvailable() == FALSE );
 }
 
-BOOL CDownloadWithTiger::SetTigerTree(BYTE* pTiger, DWORD nTiger, BOOL bLevel1)
+BOOL CDownloadWithTiger::SetTigerTree(uint8_t* pTiger, uint32_t nTiger, BOOL bLevel1)
 {
 	CQuickLock oLock( m_pTigerSection );
 
@@ -268,7 +270,7 @@ BOOL CDownloadWithTiger::SetTigerTree(BYTE* pTiger, DWORD nTiger, BOOL bLevel1)
 	if ( m_pTigerTree.IsAvailable() )
 		return TRUE;
 
-	DWORD nHeight = Settings.Library.TigerHeight;
+	uint32_t nHeight = Settings.Library.TigerHeight;
 
 	if ( ! ( bLevel1 ?
 		m_pTigerTree.FromBytesLevel1( pTiger, nTiger, m_nSize ) :
@@ -297,9 +299,9 @@ BOOL CDownloadWithTiger::SetTigerTree(BYTE* pTiger, DWORD nTiger, BOOL bLevel1)
 
 	m_nTigerSize	= m_pTigerTree.GetBlockLength();
 	m_nTigerBlock	= m_pTigerTree.GetBlockCount();
-	m_pTigerBlock	= new BYTE[ m_nTigerBlock ];
+	m_pTigerBlock	= new uint8_t[ m_nTigerBlock ];
 
-	ZeroMemory( m_pTigerBlock, sizeof(BYTE) * m_nTigerBlock );
+	ZeroMemory( m_pTigerBlock, sizeof(uint8_t) * m_nTigerBlock );
 
 	SetModified();
 
@@ -325,7 +327,7 @@ BOOL CDownloadWithTiger::NeedHashset() const
 	return ( m_nSize < SIZE_UNKNOWN && m_pHashset.IsAvailable() == FALSE );
 }
 
-BOOL CDownloadWithTiger::SetHashset(BYTE* pSource, DWORD nSource)
+BOOL CDownloadWithTiger::SetHashset(uint8_t* pSource, uint32_t nSource)
 {
 	CQuickLock oLock( m_pTigerSection );
 
@@ -362,9 +364,9 @@ BOOL CDownloadWithTiger::SetHashset(BYTE* pSource, DWORD nSource)
 	}
 
 	m_nHashsetBlock	= m_pHashset.GetBlockCount();
-	m_pHashsetBlock	= new BYTE[ m_nHashsetBlock ];
+	m_pHashsetBlock	= new uint8_t[ m_nHashsetBlock ];
 
-	ZeroMemory( m_pHashsetBlock, sizeof(BYTE) * m_nHashsetBlock );
+	ZeroMemory( m_pHashsetBlock, sizeof(uint8_t) * m_nHashsetBlock );
 
 	SetModified();
 
@@ -490,10 +492,10 @@ bool CDownloadWithTiger::RunMergeFile(LPCTSTR szFilename, BOOL bMergeValidation,
 		}
 	}
 
-	const DWORD nBufferLength = 256 * 1024;
+	const uint32_t nBufferLength = 256 * 1024;
 
 	// Read missing file fragments from selected file
-	CAutoVectorPtr< BYTE >pBuf( new BYTE [ nBufferLength ] );
+	CAutoVectorPtr< uint8_t >pBuf( new uint8_t [ nBufferLength ] );
 	if ( ! pBuf )
 		return false;
 
@@ -526,7 +528,7 @@ bool CDownloadWithTiger::RunMergeFile(LPCTSTR szFilename, BOOL bMergeValidation,
 			continue;
 
 		DWORD dwToRead;
-		while ( ( dwToRead = (DWORD)min( qwLength, (QWORD)nBufferLength ) ) != 0 && pTask->IsThreadEnabled() )
+		while ( ( dwToRead = (uint32_t)min( qwLength, (QWORD)nBufferLength ) ) != 0 && pTask->IsThreadEnabled() )
 		{
 			DWORD dwReaded = 0;
 			if ( oSource.Read( pBuf, dwToRead, dwReaded ) >= 0 && dwReaded )
@@ -564,7 +566,7 @@ void CDownloadWithTiger::RunValidation()
 	if ( ! ( IsTigerSet() || IsHashsetSet() || IsTorrentSet() ) )
 	{
 		if ( IsComplete() && m_oTiger && m_bTigerTrusted )
-			SetTigerTree( (BYTE*) &*m_oTiger.begin(), m_oTiger.byteCount );
+			SetTigerTree( (uint8_t*) &*m_oTiger.begin(), m_oTiger.byteCount );
 		else
 		return;
 	}
@@ -586,9 +588,9 @@ void CDownloadWithTiger::RunValidation()
 
 BOOL CDownloadWithTiger::FindNewValidationBlock(int32_t nHash)
 {
-	DWORD nBlockCount;
+	uint32_t nBlockCount;
 	QWORD nBlockSize;
-	BYTE* pBlockPtr;
+	uint8_t* pBlockPtr;
 
 	switch ( nHash )
 	{
@@ -623,11 +625,11 @@ BOOL CDownloadWithTiger::FindNewValidationBlock(int32_t nHash)
 	if ( ! pBlockPtr || ! nBlockCount || ! nBlockSize )
 		return FALSE;
 
-	DWORD nTarget = 0xFFFFFFFF;
+	uint32_t nTarget = 0xFFFFFFFF;
 
 	if ( ! IsFileOpen() )
 	{
-		for ( DWORD nBlock = 0 ; nBlock < nBlockCount ; nBlock ++ )
+		for ( uint32_t nBlock = 0 ; nBlock < nBlockCount ; nBlock ++ )
 		{
 			if ( static_cast< TRISTATE >( pBlockPtr[ nBlock ] ) == TRI_UNKNOWN )
 			{
@@ -637,7 +639,7 @@ BOOL CDownloadWithTiger::FindNewValidationBlock(int32_t nHash)
 		}
 		if ( nTarget == 0xFFFFFFFF )
 		{
-			for ( DWORD nBlock = 0 ; nBlock < nBlockCount ; nBlock ++ )
+			for ( uint32_t nBlock = 0 ; nBlock < nBlockCount ; nBlock ++ )
 			{
 				if ( static_cast< TRISTATE >( pBlockPtr[ nBlock ] ) == TRI_FALSE )
 				{
@@ -649,7 +651,7 @@ BOOL CDownloadWithTiger::FindNewValidationBlock(int32_t nHash)
 	}
 	else
 	{
-		DWORD nRetry = 0xFFFFFFFF;
+		uint32_t nRetry = 0xFFFFFFFF;
 		QWORD nPrevious = 0;
 
 		Fragments::List oList( GetEmptyFragmentList() );
@@ -667,13 +669,13 @@ BOOL CDownloadWithTiger::FindNewValidationBlock(int32_t nHash)
 				{
 					if ( static_cast< TRISTATE >( pBlockPtr[ nBlock ] ) == TRI_UNKNOWN )
 					{
-						nTarget = (DWORD)nBlock;
+						nTarget = (uint32_t)nBlock;
 						break;
 					}
 					else if ( static_cast< TRISTATE >( pBlockPtr[ nBlock ] ) == TRI_FALSE &&
 						nRetry == 0xFFFFFFFF )
 					{
-						nRetry = (DWORD)nBlock;
+						nRetry = (uint32_t)nBlock;
 					}
 				}
 
@@ -693,13 +695,13 @@ BOOL CDownloadWithTiger::FindNewValidationBlock(int32_t nHash)
 			{
 				if ( static_cast< TRISTATE >( pBlockPtr[ nBlock ] ) == TRI_UNKNOWN )
 				{
-					nTarget = (DWORD)nBlock;
+					nTarget = (uint32_t)nBlock;
 					break;
 				}
 				else if ( static_cast< TRISTATE >( pBlockPtr[ nBlock ] ) == TRI_FALSE &&
 					nRetry == 0xFFFFFFFF )
 				{
-					nRetry = (DWORD)nBlock;
+					nRetry = (uint32_t)nBlock;
 				}
 			}
 		}
@@ -735,7 +737,7 @@ void CDownloadWithTiger::ContinueValidation()
 	assert( m_nVerifyHash > HASH_NULL );
 	assert( m_nVerifyBlock < 0xFFFFFFFF );
 
-	auto_array< BYTE > pChunk( new BYTE[ 256 * 1024ull ] );
+	auto_array< uint8_t > pChunk( new uint8_t[ 256 * 1024ull ] );
 
 	for ( int32_t nRound = IsComplete() ? 10 : 2 ; nRound > 0 && m_nVerifyLength > 0 ; nRound-- )
 	{
@@ -745,11 +747,11 @@ void CDownloadWithTiger::ContinueValidation()
 			break;
 
 		if ( m_nVerifyHash == HASH_TIGERTREE )
-			m_pTigerTree.AddToTest( pChunk.get(), (DWORD)nChunk );
+			m_pTigerTree.AddToTest( pChunk.get(), (uint32_t)nChunk );
 		else if ( m_nVerifyHash == HASH_ED2K )
-			m_pHashset.AddToTest( pChunk.get(), (DWORD)nChunk );
+			m_pHashset.AddToTest( pChunk.get(), (uint32_t)nChunk );
 		else if ( m_nVerifyHash == HASH_TORRENT )
-			m_pTorrent.AddToTest( pChunk.get(), (DWORD)nChunk );
+			m_pTorrent.AddToTest( pChunk.get(), (uint32_t)nChunk );
 		else
 			assert( FALSE );
 
@@ -769,7 +771,7 @@ void CDownloadWithTiger::FindZerosRangesHashset()
 		QWORD nOffset = 0;
 		QWORD nLength = 0;
 
-		for ( uint32 i = 0; i < m_nHashsetBlock; i++ )
+		for ( uint32_t i = 0; i < m_nHashsetBlock; i++ )
 		{
 			if ( !m_pHashsetBlock[i] && m_pHashset.IsZeroBlock( i ) )
 			{
@@ -799,13 +801,13 @@ void CDownloadWithTiger::FindZerosRangesTreeTiger()
 
 	if ( IsTigerSet() )
 	{
-		uint32 nBlockLength = m_pTigerTree.GetBlockLength();
-		uint32 nBlockCount = m_pTigerTree.GetBlockCount();
+		uint32_t nBlockLength = m_pTigerTree.GetBlockLength();
+		uint32_t nBlockCount = m_pTigerTree.GetBlockCount();
 
 		QWORD nOffset = 0;
 		QWORD nLength = 0;
 
-		for ( uint32 i = 0; i < nBlockCount; i++ )
+		for ( uint32_t i = 0; i < nBlockCount; i++ )
 		{
 			if ( !m_pTigerBlock[i] && m_pTigerTree.IsZeroBlock( i ) )
 			{
@@ -910,7 +912,7 @@ void CDownloadWithTiger::FinishValidation()
 	SetModified();
 }
 
-void CDownloadWithTiger::SubtractHelper(Fragments::List& ppCorrupted, BYTE* pBlock, QWORD nBlock, QWORD nSize)
+void CDownloadWithTiger::SubtractHelper(Fragments::List& ppCorrupted, uint8_t* pBlock, QWORD nBlock, QWORD nSize)
 {
 	QWORD nOffset = 0;
 
@@ -934,7 +936,7 @@ Fragments::List CDownloadWithTiger::GetHashableFragmentList() const
 
 	// Select hash with smallest parts
 	int32_t nHash = HASH_NULL;
-	DWORD nSmallest = 0xffffffff;
+	uint32_t nSmallest = 0xffffffff;
 	if ( IsTorrentSet() )
 	{
 		nHash = HASH_TORRENT;
@@ -1006,7 +1008,7 @@ BOOL CDownloadWithTiger::IsRangeUsefulEnough(CDownloadTransfer* pTransfer, QWORD
 
 	// range is useful if at least byte within the next amount of
 	// data transferable within the next 5 seconds is useful
-	DWORD nLength2 = 5 * pTransfer->GetAverageSpeed();
+	uint32_t nLength2 = 5 * pTransfer->GetAverageSpeed();
 	if ( nLength2 < nLength )
 	{
 		if ( ! pTransfer->m_bRecvBackwards )
@@ -1375,64 +1377,142 @@ void CDownloadWithTiger::ClearVerification()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTiger serialize
 
-void CDownloadWithTiger::Serialize(CArchive& ar, int32_t nVersion)
+
+
+//////////////////////////////////////////////////////////////////////
+// CDownloadWithTiger XML persistence
+
+void CDownloadWithTiger::ToXML(tinyxml2::XMLElement* pNode)
 {
+	CDownloadWithTorrent::ToXML( pNode );
+
 	CQuickLock oLock( m_pTigerSection );
 
-	CDownloadWithTorrent::Serialize( ar, nVersion );
+	tinyxml2::XMLElement* pHashes = (pNode)->InsertNewChildElement( "hashes" );
 
-	CHashDatabase::Serialize( ar, &m_pTigerTree );
-
-	if ( m_pTigerTree.IsAvailable() )
+	// Tiger tree
 	{
-		if ( ar.IsStoring() )
+		tinyxml2::XMLElement* pTree = (pHashes)->InsertNewChildElement( "tigerTree" );
+		(pTree)->SetAttribute( "height", (uint32_t)m_pTigerTree.GetHeight() );
+
+		if ( uint32_t nSize = m_pTigerTree.GetSerialSize() )
 		{
-			ar << m_nTigerBlock;
-			ar << m_nTigerSize;
-			ar << m_nTigerSuccess;
-			ar.Write( m_pTigerBlock, sizeof(BYTE) * m_nTigerBlock );
+			std::vector< uint8_t > oData( nSize );
+			m_pTigerTree.Save( &oData[0] );
+			(pTree)->SetAttribute( "data", Conv::Base64Encode( &oData[0], nSize ).c_str() );
 		}
-		else
+
+		if ( m_pTigerTree.IsAvailable() )
 		{
-			m_pTigerTree.SetupParameters( m_nSize );
+			(pTree)->SetAttribute( "block", (uint32_t)m_nTigerBlock );
+			(pTree)->SetAttribute( "size", (uint32_t)m_nTigerSize );
+			(pTree)->SetAttribute( "success", (uint32_t)m_nTigerSuccess );
 
-			ar >> m_nTigerBlock;
-			ar >> m_nTigerSize;
-			ar >> m_nTigerSuccess;
-
-			m_pTigerBlock = new BYTE[ m_nTigerBlock ];
-			ReadArchive( ar, m_pTigerBlock, sizeof(BYTE) * m_nTigerBlock );
+			if ( m_pTigerBlock && m_nTigerBlock )
+				(pTree)->SetAttribute( "blockState", Conv::Base64Encode( m_pTigerBlock, m_nTigerBlock ).c_str() );
 		}
 	}
 
-	if ( nVersion >= 19 )
+	// ED2K hashset
 	{
-		CHashDatabase::Serialize( ar, &m_pHashset );
+		tinyxml2::XMLElement* pSet = (pHashes)->InsertNewChildElement( "hashset" );
+		(pSet)->SetAttribute( "count", (uint32_t)m_pHashset.GetSize() );
+
+		if ( uint32_t nSize = m_pHashset.GetSerialSize() )
+		{
+			std::vector< uint8_t > oData( nSize );
+			m_pHashset.Save( &oData[0] );
+			(pSet)->SetAttribute( "data", Conv::Base64Encode( &oData[0], nSize ).c_str() );
+		}
 
 		if ( m_pHashset.IsAvailable() )
 		{
-			if ( ar.IsStoring() )
-			{
-				ar << m_nHashsetBlock;
-				ar << m_nHashsetSuccess;
-				ar.Write( m_pHashsetBlock, sizeof(BYTE) * m_nHashsetBlock );
-			}
-			else
-			{
-				ar >> m_nHashsetBlock;
-				ar >> m_nHashsetSuccess;
+			(pSet)->SetAttribute( "block", (uint32_t)m_nHashsetBlock );
+			(pSet)->SetAttribute( "success", (uint32_t)m_nHashsetSuccess );
 
-				m_pHashsetBlock = new BYTE[ m_nHashsetBlock ];
-				ReadArchive( ar, m_pHashsetBlock, sizeof(BYTE) * m_nHashsetBlock );
+			if ( m_pHashsetBlock && m_nHashsetBlock )
+				(pSet)->SetAttribute( "blockState", Conv::Base64Encode( m_pHashsetBlock, m_nHashsetBlock ).c_str() );
+		}
+	}
+}
+
+bool CDownloadWithTiger::FromXML(const tinyxml2::XMLElement* pNode)
+{
+	if ( ! CDownloadWithTorrent::FromXML( pNode ) )
+		return false;
+
+	CQuickLock oLock( m_pTigerSection );
+
+	const tinyxml2::XMLElement* pHashes = (pNode)->FirstChildElement( "hashes" );
+	if ( pHashes == NULL )
+		return true;
+
+	const tinyxml2::XMLElement* pTree = (pHashes)->FirstChildElement( "tigerTree" );
+	if ( pTree != NULL )
+	{
+		m_pTigerTree.SetHeight( (uint32_t)(pTree)->UnsignedAttribute( "height" ) );
+
+		if ( uint32_t nSize = m_pTigerTree.GetSerialSize() )
+		{
+			std::vector< uint8_t > oData;
+			if ( ! Conv::Base64Decode( (pTree)->Attribute( "data" ), oData ) || oData.size() < nSize )
+				return false;
+
+			m_pTigerTree.Load( &oData[0] );
+		}
+
+		if ( m_pTigerTree.IsAvailable() )
+		{
+			m_pTigerTree.SetupParameters( m_nSize );
+
+			m_nTigerBlock = (uint32_t)(pTree)->UnsignedAttribute( "block" );
+			m_nTigerSize = (uint32_t)(pTree)->UnsignedAttribute( "size" );
+			m_nTigerSuccess = (uint32_t)(pTree)->UnsignedAttribute( "success" );
+
+			if ( m_nTigerBlock )
+			{
+				m_pTigerBlock = new uint8_t[ m_nTigerBlock ];
+
+				std::vector< uint8_t > oState;
+				if ( Conv::Base64Decode( (pTree)->Attribute( "blockState" ), oState ) && oState.size() >= m_nTigerBlock )
+					memcpy( m_pTigerBlock, &oState[0], m_nTigerBlock );
+				else
+					memset( m_pTigerBlock, TRI_UNKNOWN, m_nTigerBlock );
 			}
 		}
 	}
 
-	if ( nVersion < 30 && m_oBTH )
+	const tinyxml2::XMLElement* pSet = (pHashes)->FirstChildElement( "hashset" );
+	if ( pSet != NULL )
 	{
-		ClearVerification();
-		m_oSHA1.clear();
-		m_oTiger.clear();
-		m_oED2K.clear();
+		m_pHashset.SetSize( (uint32_t)(pSet)->UnsignedAttribute( "count" ) );
+
+		if ( uint32_t nSize = m_pHashset.GetSerialSize() )
+		{
+			std::vector< uint8_t > oData;
+			if ( ! Conv::Base64Decode( (pSet)->Attribute( "data" ), oData ) || oData.size() < nSize )
+				return false;
+
+			m_pHashset.Load( &oData[0] );
+		}
+
+		if ( m_pHashset.IsAvailable() )
+		{
+			m_nHashsetBlock = (uint32_t)(pSet)->UnsignedAttribute( "block" );
+			m_nHashsetSuccess = (uint32_t)(pSet)->UnsignedAttribute( "success" );
+
+			if ( m_nHashsetBlock )
+			{
+				m_pHashsetBlock = new uint8_t[ m_nHashsetBlock ];
+
+				std::vector< uint8_t > oState;
+				if ( Conv::Base64Decode( (pSet)->Attribute( "blockState" ), oState ) && oState.size() >= m_nHashsetBlock )
+					memcpy( m_pHashsetBlock, &oState[0], m_nHashsetBlock );
+				else
+					memset( m_pHashsetBlock, TRI_UNKNOWN, m_nHashsetBlock );
+			}
+		}
 	}
+
+	return true;
 }

@@ -10,6 +10,8 @@
 #include "SharedFile.h"
 #include "SharedFolder.h"
 #include "Transfers.h"
+#include <tinyxml2.h>
+#include "ValueConv.h"
 
 // Check if a string is a valid path/file name.
 static bool IsValid(const CString& str)
@@ -251,7 +253,6 @@ CBTInfo& CBTInfo::operator=(const CBTInfo& oSource)
 //////////////////////////////////////////////////////////////////////
 // CBTInfo serialize
 
-#define BTINFO_SER_VERSION 11
 // History:
 // 7 - redesigned tracker list (ryo-oh-ki)
 // 8 - removed m_nFilePriority (ryo-oh-ki)
@@ -259,239 +260,10 @@ CBTInfo& CBTInfo::operator=(const CBTInfo& oSource)
 // 10 - added m_pSource (ivan386)
 // 11 - added m_nInfoStart and m_nInfoSize (ivan386)
 
-void CBTInfo::Serialize(CArchive& ar)
-{
-	int32_t nVersion = BTINFO_SER_VERSION;
-
-	if ( ar.IsStoring() )
-	{
-		ar << nVersion;
-
-		SerializeOut( ar, m_oBTH );
-		if ( !m_oBTH )
-			return;
-
-		ar << m_nSize;
-		ar << m_nBlockSize;
-		ar << m_nBlockCount;
-		for ( DWORD i = 0; i < m_nBlockCount; ++i )
-			ar.Write( &*m_pBlockBTH[ i ].begin(), m_pBlockBTH->byteCount );
-
-		ar << m_nTotalUpload;
-		ar << m_nTotalDownload;
-
-		ar << m_sName;
-
-		ar << m_nEncoding;
-		ar << m_sComment;
-		ar << m_tCreationDate;
-		ar << m_sCreatedBy;
-		ar << m_bPrivate;
-
-		ar.WriteCount( m_pFiles.size() );
-		for ( auto it = m_pFiles.begin() ; it != m_pFiles.end() ; ++it )
-			(*it)->Serialize( ar, nVersion );
-
-		ar << m_nTrackerIndex;
-		ar << m_nTrackerMode;
-
-		int32_t nTrackers = (int32_t)m_oTrackers.size();
-		ar.WriteCount( nTrackers );
-		for ( int32_t nTracker = 0 ; nTracker < nTrackers ; nTracker++ )
-			m_oTrackers[ nTracker ].Serialize( ar, nVersion );
-
-		if ( m_pSource.m_nLength && m_nInfoSize )
-		{
-			ar << m_pSource.m_nLength;
-			ar.Write( m_pSource.m_pBuffer, m_pSource.m_nLength );
-			ar << m_nInfoStart;
-			ar << m_nInfoSize;
-		}
-		else
-			ar << (DWORD)0;
-	}
-	else
-	{
-		ar >> nVersion;
-		if ( nVersion < 1 )
-			RazaThrowUserException();
-
-		SerializeIn( ar, m_oBTH, nVersion );
-		if ( !m_oBTH )
-			return;
-
-		if ( nVersion >= 2 )
-		{
-			ar >> m_nSize;
-		}
-		else
-		{
-			DWORD nTotalSize;
-			ar >> nTotalSize;
-			m_nSize = nTotalSize;
-		}
-
-		ar >> m_nBlockSize;
-		ar >> m_nBlockCount;
-
-		if ( m_nBlockCount )
-		{
-			m_pBlockBTH = new Hashes::BtPureHash[ m_nBlockCount ];
-			for ( DWORD i = 0; i < m_nBlockCount; ++i )
-				ReadArchive( ar, &*m_pBlockBTH[ i ].begin(), m_pBlockBTH->byteCount );
-		}
-
-		if ( nVersion >= 4 )
-			ar >> m_nTotalUpload;
-
-		if ( nVersion >= 6 )
-			ar >> m_nTotalDownload;
-
-		ar >> m_sName;
-
-		if ( nVersion >= 3 )
-		{
-			ar >> m_nEncoding;
-			ar >> m_sComment;
-			ar >> m_tCreationDate;
-			ar >> m_sCreatedBy;
-		}
-
-		if ( nVersion >= 5 )
-			ar >> m_bPrivate;
-
-		int32_t nFiles = (int32_t)ar.ReadCount();
-		QWORD nOffset = 0;
-		for ( int32_t nFile = 0 ; nFile < nFiles ; nFile++ )
-		{
-			CAutoPtr< CBTFile >pBTFile( new CBTFile( this ) );
-			if ( ! pBTFile )
-				// Out Of Memory
-				RazaThrowUserException();
-
-			pBTFile->Serialize( ar, nVersion );
-
-			pBTFile->m_nOffset = nOffset;
-			nOffset += pBTFile->m_nSize;
-
-			m_pFiles.push_back( pBTFile.Detach() );
-		}
-
-		if ( nVersion < 7 )
-		{
-			CString sTracker;
-			ar >> sTracker;
-			SetTracker( sTracker );
-		}
-
-		if ( nVersion >= 4 )
-		{
-			ar >> m_nTrackerIndex;
-			ar >> m_nTrackerMode;
-
-			if ( nVersion < 7 )
-			{
-				int32_t nTrackers = (int32_t)ar.ReadCount();
-				if ( nTrackers )
-				{
-					CBTTracker oTracker;
-					oTracker.Serialize( ar, nVersion );
-					AddTracker( oTracker );
-				}
-			}
-
-			int32_t nTrackers = (int32_t)ar.ReadCount();
-			if ( nTrackers )
-			{
-				for ( int32_t nTracker = 0 ; nTracker < nTrackers ; nTracker++ )
-				{
-					CBTTracker oTracker;
-					oTracker.Serialize( ar, nVersion );
-					AddTracker( oTracker );
-				}
-			}
-		}
-
-		if ( nVersion >= 10 )
-		{
-			DWORD nLength;
-			ar >> nLength;
-			if ( nLength )
-			{
-				m_pSource.EnsureBuffer( nLength );
-				ar.Read( m_pSource.m_pBuffer, nLength );
-				m_pSource.m_nLength = nLength;
-				if ( nVersion >= 11 )
-				{
-					ar >> m_nInfoStart;
-					ar >> m_nInfoSize;
-				}
-				else
-				{
-					VERIFY( CheckInfoData() );
-				}
-			}
-		}
-
-		SetTrackerNext();
-	}
-}
 
 //////////////////////////////////////////////////////////////////////
 // CBTInfo::CBTFile serialize
 
-void CBTInfo::CBTFile::Serialize(CArchive& ar, int32_t nVersion)
-{
-	if ( ar.IsStoring() )
-	{
-		ar << m_nSize;
-		ar << m_sPath;
-		ar << m_sName;
-		SerializeOut( ar, m_oSHA1 );
-		SerializeOut( ar, m_oED2K );
-		SerializeOut( ar, m_oTiger );
-		SerializeOut( ar, m_oMD5 );
-	}
-	else
-	{
-		if ( nVersion >= 2 )
-		{
-			ar >> m_nSize;
-		}
-		else
-		{
-			DWORD nSize;
-			ar >> nSize;
-			m_nSize = nSize;
-		}
-
-		ar >> m_sPath;
-
-		if ( nVersion >= 9 )
-			ar >> m_sName;
-		else
-			// Upgrade
-			m_sName = PathFindFileName( m_sPath );
-
-		SerializeIn( ar, m_oSHA1, nVersion );
-
-		if ( nVersion >= 4 )
-		{
-			SerializeIn( ar, m_oED2K, nVersion );
-			SerializeIn( ar, m_oTiger, nVersion );
-			if ( nVersion < 8 )
-			{
-				int32_t nFilePriority;
-				ar >> nFilePriority;
-			}
-		}
-
-		if ( nVersion >= 6 )
-		{
-			SerializeIn( ar, m_oMD5, nVersion );
-		}
-	}
-}
 
 //////////////////////////////////////////////////////////////////////
 // CBTInfo load .torrent file
@@ -502,7 +274,7 @@ BOOL CBTInfo::LoadTorrentFile(LPCTSTR pszFile)
 
 	if ( pFile.Open( pszFile, CFile::modeRead|CFile::shareDenyNone ) )
 	{
-		DWORD nLength = (DWORD)pFile.GetLength();
+		uint32_t nLength = (uint32_t)pFile.GetLength();
 		m_sPath = pszFile;
 
 		if ( nLength < 20 * 1024 * 1024 && nLength != 0 )
@@ -550,7 +322,7 @@ BOOL CBTInfo::SaveTorrentFile(const CString& sFolder)
 }
 
 #define MAX_PIECE_SIZE (16 * 1024)
-BOOL CBTInfo::LoadInfoPiece(BYTE *pPiece, DWORD nPieceSize, DWORD nInfoSize, DWORD nInfoPiece)
+BOOL CBTInfo::LoadInfoPiece(uint8_t *pPiece, uint32_t nPieceSize, uint32_t nInfoSize, uint32_t nInfoPiece)
 {
 	assert( nPieceSize <= MAX_PIECE_SIZE );
 	if ( nPieceSize > MAX_PIECE_SIZE )
@@ -604,21 +376,21 @@ int32_t CBTInfo::NextInfoPiece() const
 	return -1;
 }
 
-DWORD CBTInfo::GetInfoPiece(DWORD nPiece, BYTE **pInfoPiece) const
+uint32_t CBTInfo::GetInfoPiece(uint32_t nPiece, uint8_t **pInfoPiece) const
 {
-	DWORD nPiceStart = MAX_PIECE_SIZE * nPiece;
+	uint32_t nPiceStart = MAX_PIECE_SIZE * nPiece;
 	if ( m_nInfoSize && m_nInfoStart &&
 		m_pSource.m_nLength > m_nInfoStart + m_nInfoSize &&
 		nPiceStart < m_nInfoSize )
 	{
 		*pInfoPiece = &m_pSource.m_pBuffer[ m_nInfoStart + nPiceStart ];
-		DWORD nPiceSize = m_nInfoSize - nPiceStart;
+		uint32_t nPiceSize = m_nInfoSize - nPiceStart;
 		return nPiceSize > MAX_PIECE_SIZE ? MAX_PIECE_SIZE : nPiceSize;
 	}
 	return 0;
 }
 
-DWORD CBTInfo::GetInfoSize() const
+uint32_t CBTInfo::GetInfoSize() const
 {
 	return m_nInfoSize;
 }
@@ -641,14 +413,14 @@ BOOL CBTInfo::CheckInfoData()
 	{
 		Hashes::BtHash oBTH;
 		CSHA pBTH;
-		pBTH.Add( &m_pSource.m_pBuffer[pInfo->m_nPosition], (DWORD)pInfo->m_nSize );
+		pBTH.Add( &m_pSource.m_pBuffer[pInfo->m_nPosition], (uint32_t)pInfo->m_nSize );
 		pBTH.Finish();
 		pBTH.GetHash( &oBTH[0] );
 
 		if ( oBTH == m_oBTH )
 		{
-			m_nInfoStart = (DWORD)pInfo->m_nPosition;
-			m_nInfoSize	 = (DWORD)pInfo->m_nSize;
+			m_nInfoStart = (uint32_t)pInfo->m_nPosition;
+			m_nInfoSize	 = (uint32_t)pInfo->m_nSize;
 			return TRUE;
 		}
 	}
@@ -766,7 +538,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 	const CBENode* pDate = pRoot->GetNode( "creation date" );
 	if ( ( pDate ) &&  ( pDate->IsType( CBENode::beInt )  ) )
 	{
-		m_tCreationDate = (DWORD)pDate->GetInt();
+		m_tCreationDate = (uint32_t)pDate->GetInt();
 		// CTime pTime( (time_t)m_tCreationDate );
 		// theApp.Message( MSG_NOTICE, pTime.Format( _T("%Y-%m-%d %H:%M:%S") ) );
 	}
@@ -788,7 +560,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 				if ( pHost && pHost->IsType( CBENode::beString ) && pPort && pPort->IsType( CBENode::beInt ) )
 				{
 					CString sHost;
-					sHost.Format( _T("%s:%u"), (LPCTSTR)pHost->GetString(), (WORD)pPort->GetInt() );
+					sHost.Format( _T("%s:%u"), (LPCTSTR)pHost->GetString(), (uint16_t)pPort->GetInt() );
 					m_oNodes.push_back( sHost );
 				}
 			}
@@ -905,13 +677,13 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 	// Get the piece stuff
 	const CBENode* pPL = pInfo->GetNode( "piece length" );
 	if ( ! pPL || ! pPL->IsType( CBENode::beInt ) ) return FALSE;
-	m_nBlockSize = (DWORD)pPL->GetInt();
+	m_nBlockSize = (uint32_t)pPL->GetInt();
 	if ( ! m_nBlockSize ) return FALSE;
 
 	const CBENode* pHash = pInfo->GetNode( "pieces" );
 	if ( ! pHash || ! pHash->IsType( CBENode::beString ) ) return FALSE;
 	if ( pHash->m_nValue % Hashes::Sha1Hash::byteCount ) return FALSE;
-	m_nBlockCount = (DWORD)( pHash->m_nValue / Hashes::Sha1Hash::byteCount );
+	m_nBlockCount = (uint32_t)( pHash->m_nValue / Hashes::Sha1Hash::byteCount );
 	if ( ! m_nBlockCount || m_nBlockCount > 209716 ) return FALSE;
 
 	m_pBlockBTH = new Hashes::BtPureHash[ m_nBlockCount ];
@@ -1263,14 +1035,14 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 	{
 		Hashes::BtHash oBTH;
 		CSHA pBTH;
-		pBTH.Add( &m_pSource.m_pBuffer[pInfo->m_nPosition], (DWORD)pInfo->m_nSize );
+		pBTH.Add( &m_pSource.m_pBuffer[pInfo->m_nPosition], (uint32_t)pInfo->m_nSize );
 		pBTH.Finish();
 		pBTH.GetHash( &oBTH[0] );
 
 		if ( oBTH == m_oBTH )
 		{
-			m_nInfoStart = (DWORD)pInfo->m_nPosition;
-			m_nInfoSize	 = (DWORD)pInfo->m_nSize;
+			m_nInfoStart = (uint32_t)pInfo->m_nPosition;
+			m_nInfoSize	 = (uint32_t)pInfo->m_nSize;
 		}
 	}
 
@@ -1311,7 +1083,7 @@ void CBTInfo::BeginBlockTest()
 	m_nTestByte = 0;
 }
 
-void CBTInfo::AddToTest(LPCVOID pInput, DWORD nLength)
+void CBTInfo::AddToTest(LPCVOID pInput, uint32_t nLength)
 {
 	if ( nLength == 0 ) return;
 
@@ -1323,7 +1095,7 @@ void CBTInfo::AddToTest(LPCVOID pInput, DWORD nLength)
 	m_nTestByte += nLength;
 }
 
-BOOL CBTInfo::FinishBlockTest(DWORD nBlock)
+BOOL CBTInfo::FinishBlockTest(uint32_t nBlock)
 {
 	assert( IsAvailable() );
 
@@ -1341,7 +1113,7 @@ BOOL CBTInfo::FinishBlockTest(DWORD nBlock)
 //////////////////////////////////////////////////////////////////////
 // CBTInfo tracker handling
 
-void CBTInfo::SetTrackerAccess(DWORD tNow)
+void CBTInfo::SetTrackerAccess(uint32_t tNow)
 {
 	// Check that there should be a tracker
 	if ( m_oTrackers.empty() )
@@ -1353,7 +1125,7 @@ void CBTInfo::SetTrackerAccess(DWORD tNow)
 	m_oTrackers[ m_nTrackerIndex ].m_tLastAccess = tNow;
 }
 
-void CBTInfo::SetTrackerSucceeded(DWORD tNow)
+void CBTInfo::SetTrackerSucceeded(uint32_t tNow)
 {
 	// Check that there should be a tracker
 	if ( m_oTrackers.empty() )
@@ -1368,7 +1140,7 @@ void CBTInfo::SetTrackerSucceeded(DWORD tNow)
 	m_oTrackers[ m_nTrackerIndex ].m_nFailures = 0;
 }
 
-void CBTInfo::SetTrackerRetry(DWORD tTime)
+void CBTInfo::SetTrackerRetry(uint32_t tTime)
 {
 	// Check that there should be a tracker
 	if ( ! HasTracker() )
@@ -1380,7 +1152,7 @@ void CBTInfo::SetTrackerRetry(DWORD tTime)
 	m_oTrackers[ m_nTrackerIndex ].m_tNextTry = tTime;
 }
 
-void CBTInfo::SetTrackerNext(DWORD tTime)
+void CBTInfo::SetTrackerNext(uint32_t tTime)
 {
 	if ( m_oTrackers.empty() )
 	{
@@ -1428,7 +1200,7 @@ void CBTInfo::SetTrackerNext(DWORD tTime)
 	}
 }
 
-DWORD CBTInfo::GetTrackerFailures() const
+uint32_t CBTInfo::GetTrackerFailures() const
 {
 	if ( ! HasTracker() )
 		return 0;
@@ -1494,10 +1266,10 @@ int32_t CBTInfo::GetTrackerTier(int32_t nTrackerIndex) const
 	return m_oTrackers[ nTrackerIndex ].m_nTier;
 }
 
-DWORD CBTInfo::GetTrackerNextTry() const
+uint32_t CBTInfo::GetTrackerNextTry() const
 {
 	if ( ! HasTracker() )
-		return (DWORD)-1;
+		return (uint32_t)-1;
 
 	assert( m_nTrackerIndex >= 0 && m_nTrackerIndex < m_oTrackers.size() );
 
@@ -1584,9 +1356,9 @@ CString CBTInfo::GetTrackerHash() const
 	return oSHA1.toString< Hashes::base16Encoding >();
 }
 
-BOOL CBTInfo::IsZeroBlock(uint32 nBlock) const
+BOOL CBTInfo::IsZeroBlock(uint32_t nBlock) const
 {
-	static const uint32 ZeroHash[22][5] = {
+	static const uint32_t ZeroHash[22][5] = {
 		// Hash: 897256B6709E1A4DA9DABA92B6BDE39CCFCCD8C1       Size: 16384
 		{ 0xB6567289, 0x4D1A9E70, 0x92BADAA9, 0x9CE3BDB6, 0xC1D8CCCF },
 		// Hash: 5188431849B4613152FD7BDBA6A3FF0A4FD6424B       Size: 32768
@@ -1634,7 +1406,7 @@ BOOL CBTInfo::IsZeroBlock(uint32 nBlock) const
 	};
 
 	int32_t i = 0;
-	for(; m_nBlockSize > ( (uint64) 16384 << i ); i++)
+	for(; m_nBlockSize > ( (uint64_t) 16384 << i ); i++)
 		if ( i > 21 )
 			return FALSE;
 
@@ -1687,26 +1459,213 @@ bool CBTInfo::CBTTracker::operator==(const CBTTracker& oSource)
 //////////////////////////////////////////////////////////////////////
 // CBTInfo::CBTTracker serialize
 
-void CBTInfo::CBTTracker::Serialize(CArchive& ar, int32_t /*nVersion*/)
+
+
+//////////////////////////////////////////////////////////////////////
+// CBTInfo XML persistence
+
+static void PutHashArray(tinyxml2::XMLElement* pElem, LPCSTR pszName,
+	const Hashes::BtPureHash* pHashes, uint32_t nCount)
 {
-	if ( ar.IsStoring() )
+	if ( pHashes == NULL || nCount == 0 )
+		return;
+
+	const size_t nStride = Hashes::BtPureHash::byteCount;
+	std::vector< uint8_t > oData( (size_t)nCount * nStride );
+
+	for ( uint32_t i = 0 ; i < nCount ; i++ )
+		memcpy( &oData[ i * nStride ], &*pHashes[ i ].begin(), nStride );
+
+	(pElem)->SetAttribute( pszName, Conv::Base64Encode( &oData[0], oData.size() ).c_str() );
+}
+
+static bool GetHashArray(const tinyxml2::XMLElement* pElem, LPCSTR pszName,
+	Hashes::BtPureHash* pHashes, uint32_t nCount)
+{
+	std::vector< uint8_t > oData;
+	if ( ! Conv::Base64Decode( (pElem)->Attribute( pszName ), oData ) )
+		return false;
+
+	const size_t nStride = Hashes::BtPureHash::byteCount;
+	if ( oData.size() != (size_t)nCount * nStride )
+		return false;
+
+	for ( uint32_t i = 0 ; i < nCount ; i++ )
+		memcpy( &*pHashes[ i ].begin(), &oData[ i * nStride ], nStride );
+
+	return true;
+}
+
+void CBTInfo::ToXML(tinyxml2::XMLElement* pNode)
+{
+	if ( ! m_oBTH )
+		return;
+
+	if ( m_oBTH ) (pNode)->SetAttribute( "infoHash", Conv::Utf8( (m_oBTH).toString< Hashes::base16Encoding >() ).c_str() );
+	(pNode)->SetAttribute( "size", (uint64_t)(m_nSize) );
+	(pNode)->SetAttribute( "blockSize", (uint32_t)m_nBlockSize );
+	(pNode)->SetAttribute( "blockCount", (uint32_t)m_nBlockCount );
+
+	PutHashArray( pNode, "pieces", m_pBlockBTH, m_nBlockCount );
+
+	(pNode)->SetAttribute( "totalUpload", (uint64_t)(m_nTotalUpload) );
+	(pNode)->SetAttribute( "totalDownload", (uint64_t)(m_nTotalDownload) );
+	{ std::string strVal = Conv::Utf8( m_sName ); if ( !strVal.empty() ) (pNode)->SetAttribute( "name", strVal.c_str() ); };
+	(pNode)->SetAttribute( "encoding", m_nEncoding );
+	{ std::string strVal = Conv::Utf8( m_sComment ); if ( !strVal.empty() ) (pNode)->SetAttribute( "comment", strVal.c_str() ); };
+	(pNode)->SetAttribute( "creationDate", (uint32_t)m_tCreationDate );
+	{ std::string strVal = Conv::Utf8( m_sCreatedBy ); if ( !strVal.empty() ) (pNode)->SetAttribute( "createdBy", strVal.c_str() ); };
+	(pNode)->SetAttribute( "private", m_bPrivate != FALSE );
+
+	if ( ! m_pFiles.empty() )
 	{
-		ar << m_sAddress;
-		ar << m_tLastAccess;
-		ar << m_tLastSuccess;
-		ar << m_tNextTry;
-		ar << m_nFailures;
-		ar << m_nTier;
-		ar << m_nType;
+		tinyxml2::XMLElement* pFiles = (pNode)->InsertNewChildElement( "files" );
+
+		for ( auto it = m_pFiles.begin() ; it != m_pFiles.end() ; ++it )
+		{
+			CBTFile* pFile = *it;
+			tinyxml2::XMLElement* pFileElem = (pFiles)->InsertNewChildElement( "file" );
+
+			(pFileElem)->SetAttribute( "size", (uint64_t)(pFile->m_nSize) );
+			{ std::string strVal = Conv::Utf8( pFile->m_sPath ); if ( !strVal.empty() ) (pFileElem)->SetAttribute( "path", strVal.c_str() ); };
+			{ std::string strVal = Conv::Utf8( pFile->m_sName ); if ( !strVal.empty() ) (pFileElem)->SetAttribute( "name", strVal.c_str() ); };
+			if ( pFile->m_oSHA1 ) (pFileElem)->SetAttribute( "sha1", Conv::Utf8( (pFile->m_oSHA1).toString< Hashes::base16Encoding >() ).c_str() );
+			if ( pFile->m_oED2K ) (pFileElem)->SetAttribute( "ed2k", Conv::Utf8( (pFile->m_oED2K).toString< Hashes::base16Encoding >() ).c_str() );
+			if ( pFile->m_oTiger ) (pFileElem)->SetAttribute( "tiger", Conv::Utf8( (pFile->m_oTiger).toString< Hashes::base16Encoding >() ).c_str() );
+			if ( pFile->m_oMD5 ) (pFileElem)->SetAttribute( "md5", Conv::Utf8( (pFile->m_oMD5).toString< Hashes::base16Encoding >() ).c_str() );
+		}
 	}
-	else
+
+	(pNode)->SetAttribute( "trackerIndex", m_nTrackerIndex );
+	(pNode)->SetAttribute( "trackerMode", m_nTrackerMode );
+
+	if ( ! m_oTrackers.empty() )
 	{
-		ar >> m_sAddress;
-		ar >> m_tLastAccess;
-		ar >> m_tLastSuccess;
-		ar >> m_tNextTry;
-		ar >> m_nFailures;
-		ar >> m_nTier;
-		ar >> m_nType;
+		tinyxml2::XMLElement* pTrackers = (pNode)->InsertNewChildElement( "trackers" );
+
+		for ( auto it = m_oTrackers.begin() ; it != m_oTrackers.end() ; ++it )
+		{
+			const CBTTracker& oTracker = *it;
+			tinyxml2::XMLElement* pTracker = (pTrackers)->InsertNewChildElement( "tracker" );
+
+			{ std::string strVal = Conv::Utf8( oTracker.m_sAddress ); if ( !strVal.empty() ) (pTracker)->SetAttribute( "address", strVal.c_str() ); };
+			(pTracker)->SetAttribute( "lastAccess", (uint32_t)oTracker.m_tLastAccess );
+			(pTracker)->SetAttribute( "lastSuccess", (uint32_t)oTracker.m_tLastSuccess );
+			(pTracker)->SetAttribute( "nextTry", (uint32_t)oTracker.m_tNextTry );
+			(pTracker)->SetAttribute( "failures", (uint32_t)oTracker.m_nFailures );
+			(pTracker)->SetAttribute( "tier", oTracker.m_nTier );
+			(pTracker)->SetAttribute( "type", oTracker.m_nType );
+		}
 	}
+
+	if ( m_pSource.m_nLength && m_nInfoSize )
+	{
+		tinyxml2::XMLElement* pSource = (pNode)->InsertNewChildElement( "source" );
+		(pSource)->SetAttribute( "length", (uint32_t)m_pSource.m_nLength );
+		(pSource)->SetAttribute( "data", Conv::Base64Encode( m_pSource.m_pBuffer, m_pSource.m_nLength ).c_str() );
+		(pSource)->SetAttribute( "infoStart", (uint32_t)m_nInfoStart );
+		(pSource)->SetAttribute( "infoSize", (uint32_t)m_nInfoSize );
+	}
+}
+
+bool CBTInfo::FromXML(const tinyxml2::XMLElement* pNode)
+{
+	if ( pNode == NULL )
+		return false;
+
+	{ const char* pszHash = (pNode)->Attribute( "infoHash" ); if ( pszHash && *pszHash ) (m_oBTH).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ) ); };
+	if ( ! m_oBTH )
+		return true;
+
+	m_nSize = (pNode)->Unsigned64Attribute( "size" );
+	m_nBlockSize = (uint32_t)(pNode)->UnsignedAttribute( "blockSize" );
+	m_nBlockCount = (uint32_t)(pNode)->UnsignedAttribute( "blockCount" );
+
+	if ( m_nBlockCount )
+	{
+		m_pBlockBTH = new Hashes::BtPureHash[ m_nBlockCount ];
+		if ( m_pBlockBTH == NULL )
+			RazaThrowUserException();
+
+		if ( ! GetHashArray( pNode, "pieces", m_pBlockBTH, m_nBlockCount ) )
+			return false;
+	}
+
+	m_nTotalUpload = (pNode)->Unsigned64Attribute( "totalUpload" );
+	m_nTotalDownload = (pNode)->Unsigned64Attribute( "totalDownload" );
+	m_sName = Conv::Wide( (pNode)->Attribute( "name" ) );
+	m_nEncoding = (uint32_t)(pNode)->UnsignedAttribute( "encoding" );
+	m_sComment = Conv::Wide( (pNode)->Attribute( "comment" ) );
+	m_tCreationDate = (uint32_t)(pNode)->UnsignedAttribute( "creationDate" );
+	m_sCreatedBy = Conv::Wide( (pNode)->Attribute( "createdBy" ) );
+	m_bPrivate = (pNode)->BoolAttribute( "private", false ) ? TRUE : FALSE;
+
+	if ( const tinyxml2::XMLElement* pFiles = (pNode)->FirstChildElement( "files" ) )
+	{
+		QWORD nOffset = 0;
+
+		for ( const tinyxml2::XMLElement* pFileElem = pFiles->FirstChildElement( "file" ) ;
+			pFileElem != NULL ; pFileElem = pFileElem->NextSiblingElement( "file" ) )
+		{
+			CAutoPtr< CBTFile > pBTFile( new CBTFile( this ) );
+			if ( ! pBTFile )
+				RazaThrowUserException();
+
+			pBTFile->m_nSize = (pFileElem)->Unsigned64Attribute( "size" );
+			pBTFile->m_sPath = Conv::Wide( (pFileElem)->Attribute( "path" ) );
+			pBTFile->m_sName = Conv::Wide( (pFileElem)->Attribute( "name" ) );
+			{ const char* pszHash = (pFileElem)->Attribute( "sha1" ); if ( pszHash && *pszHash ) (pBTFile->m_oSHA1).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ) ); };
+			{ const char* pszHash = (pFileElem)->Attribute( "ed2k" ); if ( pszHash && *pszHash ) (pBTFile->m_oED2K).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ) ); };
+			{ const char* pszHash = (pFileElem)->Attribute( "tiger" ); if ( pszHash && *pszHash ) (pBTFile->m_oTiger).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ) ); };
+			{ const char* pszHash = (pFileElem)->Attribute( "md5" ); if ( pszHash && *pszHash ) (pBTFile->m_oMD5).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ) ); };
+
+			pBTFile->m_nOffset = nOffset;
+			nOffset += pBTFile->m_nSize;
+
+			m_pFiles.push_back( pBTFile.Detach() );
+		}
+	}
+
+	m_nTrackerIndex = (int32_t)(pNode)->IntAttribute( "trackerIndex" );
+	m_nTrackerMode = (int32_t)(pNode)->IntAttribute( "trackerMode" );
+
+	if ( const tinyxml2::XMLElement* pTrackers = (pNode)->FirstChildElement( "trackers" ) )
+	{
+		for ( const tinyxml2::XMLElement* pTrackerElem = pTrackers->FirstChildElement( "tracker" ) ;
+			pTrackerElem != NULL ; pTrackerElem = pTrackerElem->NextSiblingElement( "tracker" ) )
+		{
+			CBTTracker oTracker;
+			oTracker.m_sAddress = Conv::Wide( (pTrackerElem)->Attribute( "address" ) );
+			oTracker.m_tLastAccess = (uint32_t)(pTrackerElem)->UnsignedAttribute( "lastAccess" );
+			oTracker.m_tLastSuccess = (uint32_t)(pTrackerElem)->UnsignedAttribute( "lastSuccess" );
+			oTracker.m_tNextTry = (uint32_t)(pTrackerElem)->UnsignedAttribute( "nextTry" );
+			oTracker.m_nFailures = (uint32_t)(pTrackerElem)->UnsignedAttribute( "failures" );
+			oTracker.m_nTier = (int32_t)(pTrackerElem)->IntAttribute( "tier" );
+			oTracker.m_nType = (int32_t)(pTrackerElem)->IntAttribute( "type" );
+			AddTracker( oTracker );
+		}
+	}
+
+	if ( const tinyxml2::XMLElement* pSource = (pNode)->FirstChildElement( "source" ) )
+	{
+		uint32_t nLength = (uint32_t)(pSource)->UnsignedAttribute( "length" );
+		if ( nLength )
+		{
+			std::vector< uint8_t > oData;
+			if ( ! Conv::Base64Decode( (pSource)->Attribute( "data" ), oData ) || oData.size() < nLength )
+				return false;
+
+			if ( m_pSource.EnsureBuffer( nLength ) )
+			{
+				memcpy( m_pSource.m_pBuffer, &oData[0], nLength );
+				m_pSource.m_nLength = nLength;
+				m_nInfoStart = (uint32_t)(pSource)->UnsignedAttribute( "infoStart" );
+				m_nInfoSize = (uint32_t)(pSource)->UnsignedAttribute( "infoSize" );
+			}
+		}
+	}
+
+	SetTrackerNext();
+
+	return true;
 }

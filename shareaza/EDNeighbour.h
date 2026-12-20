@@ -15,19 +15,19 @@ public:
 
 // Attributes
 public:
-	DWORD		m_nClientID;
-	DWORD		m_nUserCount;
-	DWORD		m_nUserLimit;
-	DWORD		m_nFileLimit;
-	DWORD		m_nTCPFlags;
-	DWORD		m_nUDPFlags;
+	uint32_t		m_nClientID;
+	uint32_t		m_nUserCount;
+	uint32_t		m_nUserLimit;
+	uint32_t		m_nFileLimit;
+	uint32_t		m_nTCPFlags;
+	uint32_t		m_nUDPFlags;
 	CListCompat< Hashes::Guid > m_pQueries;
-	DWORD		m_nFilesSent;
+	uint32_t		m_nFilesSent;
 
 // Operations
 public:
 	BOOL	SendSharedDownload(const CDownloadWithTiger* pDownload);
-	DWORD	GetID() const;
+	uint32_t	GetID() const;
 private:
 	BOOL	OnPacket(CEDPacket* pPacket);
 	BOOL	OnRejected(CEDPacket* pPacket);
@@ -45,11 +45,11 @@ private:
 
 // Overrides
 public:
-	virtual BOOL	ConnectTo(const IN_ADDR* pAddress, WORD nPort, BOOL bAutomatic);
-	virtual BOOL	ConnectTo(const IN6_ADDR* pAddress, WORD nPort, BOOL bAutomatic);
+	virtual BOOL	ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, BOOL bAutomatic);
+	virtual BOOL	ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort, BOOL bAutomatic);
 	virtual BOOL	Send(CPacket* pPacket, BOOL bRelease = TRUE, BOOL bBuffered = FALSE);
-	virtual DWORD	GetUserCount() const { return m_nUserCount; }
-	virtual DWORD	GetUserLimit() const { return m_nUserLimit; }
+	virtual uint32_t	GetUserCount() const { return m_nUserCount; }
+	virtual uint32_t	GetUserLimit() const { return m_nUserLimit; }
 
 	// Process packets from input buffer
 	virtual BOOL	ProcessPackets(CBuffer* pInput);

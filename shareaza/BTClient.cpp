@@ -181,7 +181,7 @@ BOOL CBTClient::OnRun()
 {
 	CTransfer::OnRun();
 
-	DWORD tNow = GetTickCount();
+	uint32_t tNow = GetTickCount();
 
 	if ( ! m_bConnected )
 	{
@@ -549,7 +549,7 @@ BOOL CBTClient::OnHandshake2()
 //////////////////////////////////////////////////////////////////////
 // CBTClient online handler
 
-int32_t charint( BYTE ch )
+int32_t charint( uint8_t ch )
 {
 	if ( '0' <= ch && ch <= '9' )
 		return ch - '0';
@@ -568,7 +568,7 @@ int32_t strint( LPCBYTE pch, int32_t span )
 	return (int32_t)strtol( tmp, NULL, 0 );
 }
 
-LPCTSTR getMnemonicEnd( BYTE ch )
+LPCTSTR getMnemonicEnd( uint8_t ch )
 {
 	switch ( ch )
 	{
@@ -602,12 +602,12 @@ enum
 };
 
 // Azureus style "-SSVVVV-" http://bittorrent.org/beps/bep_0020.html
-CString CBTClient::GetAzureusStyleUserAgent(const BYTE* pVendor, size_t nVendor)
+CString CBTClient::GetAzureusStyleUserAgent(const uint8_t* pVendor, size_t nVendor)
 {
 	struct azureusStyleEntry
 	{
 		int32_t style;
-		BYTE signature[ 2 ];
+		uint8_t signature[ 2 ];
 		LPCTSTR client;
 	};
 	static const azureusStyleEntry azureusStyleClients[] =
@@ -1107,7 +1107,7 @@ BOOL CBTClient::OnBeHandshake(CBTPacket* pPacket)
 
 	if ( const CBENode* pExchange = pRoot->GetNode( BT_DICT_SRC_EXCHANGE ) )
 	{
-		m_nSrcExchangeID = (BYTE)pExchange->GetInt();
+		m_nSrcExchangeID = (uint8_t)pExchange->GetInt();
 	}
 
 	theApp.Message( MSG_INFO, IDS_BT_CLIENT_EXTENDED, (LPCTSTR)m_sAddress, (LPCTSTR)m_sUserAgent );
@@ -1270,7 +1270,7 @@ BOOL CBTClient::OnExtendedHandshake(CBTPacket* pPacket)
 		sUserAgent.Trim();
 
 		// Is this a good vendor string?
-		DWORD nDots = 0, nNumbers = 0, nAlphas = 0;
+		uint32_t nDots = 0, nNumbers = 0, nAlphas = 0;
 		for ( LPCTSTR ch = sUserAgent; *ch; ++ch )
 		{
 			if ( ( *ch >= _T( 'a' ) && *ch <= _T( 'z' ) ) || ( *ch >= _T( 'A' ) && *ch <= _T( 'Z' ) ) )
@@ -1315,7 +1315,7 @@ BOOL CBTClient::OnExtendedHandshake(CBTPacket* pPacket)
 
 	if ( m_pDownload )
 	{
-		WORD nPort = 0;
+		uint16_t nPort = 0;
 
 		if ( const CBENode* pPort = pRoot->GetNode( BT_DICT_PORT ) )
 			nPort = pPort->GetInt();
@@ -1367,7 +1367,7 @@ BOOL CBTClient::OnExtendedHandshake(CBTPacket* pPacket)
 	{
 		if ( const CBENode* pUtMetadata = pMetadata->GetNode( BT_DICT_UT_METADATA ) )
 		{
-			m_nUtMetadataID = (BYTE)pUtMetadata->GetInt();
+			m_nUtMetadataID = (uint8_t)pUtMetadata->GetInt();
 			if ( m_nUtMetadataID && ! m_pDownload->m_pTorrent.m_pBlockBTH ) // Send first info request
 			{
 				int32_t nNextPiece = m_pDownload->m_pTorrent.NextInfoPiece();
@@ -1382,8 +1382,8 @@ BOOL CBTClient::OnExtendedHandshake(CBTPacket* pPacket)
 
 		if ( const CBENode* pUtPex = pMetadata->GetNode( BT_DICT_UT_PEX ) )
 		{
-			BYTE nOldUtPexID = m_nUtPexID;
-			m_nUtPexID = (BYTE)pUtPex->GetInt();
+			uint8_t nOldUtPexID = m_nUtPexID;
+			m_nUtPexID = (uint8_t)pUtPex->GetInt();
 			if ( ! nOldUtPexID && m_nUtPexID )
 			{
 				SendUtPex();
@@ -1393,7 +1393,7 @@ BOOL CBTClient::OnExtendedHandshake(CBTPacket* pPacket)
 
 		if ( const CBENode* pLtTex = pMetadata->GetNode( BT_DICT_LT_TEX ) )
 		{
-			m_nLtTexID = (BYTE)pLtTex->GetInt();
+			m_nLtTexID = (uint8_t)pLtTex->GetInt();
 		}
 		if ( const CBENode* pLtTexTrackers = pRoot->GetNode( BT_DICT_TRACKERS ) )
 		{
@@ -1421,8 +1421,8 @@ void CBTClient::SendMetadataRequest(QWORD nPiece)
 
 	CBuffer pOutput;
 
-	BYTE* pInfoPiece = NULL;
-	DWORD InfoLen = m_pDownload->m_pTorrent.GetInfoPiece( (DWORD)nPiece, &pInfoPiece );
+	uint8_t* pInfoPiece = NULL;
+	uint32_t InfoLen = m_pDownload->m_pTorrent.GetInfoPiece( (uint32_t)nPiece, &pInfoPiece );
 	if ( InfoLen == 0 || m_pDownload->m_pTorrent.m_bPrivate )
 	{
 		pRoot->Add( BT_DICT_MSG_TYPE )->SetInt( UT_METADATA_REJECT );
@@ -1440,7 +1440,7 @@ void CBTClient::SendMetadataRequest(QWORD nPiece)
 
 void CBTClient::SendInfoRequest(QWORD nPiece)
 {
-	BYTE nUtMetadataID = m_nUtMetadataID ? m_nUtMetadataID : BT_EXTENSION_UT_METADATA;
+	uint8_t nUtMetadataID = m_nUtMetadataID ? m_nUtMetadataID : BT_EXTENSION_UT_METADATA;
 
 	CBTPacket* pResponse = CBTPacket::New( BT_PACKET_EXTENSION, nUtMetadataID );
 	CBENode* pRoot = pResponse->m_pNode.get();
@@ -1481,7 +1481,7 @@ BOOL CBTClient::OnMetadataRequest(CBTPacket* pPacket)
 
 				if ( m_nUtMetadataSize && ! m_pDownload->m_pTorrent.m_pBlockBTH )
 				{
-					if ( m_pDownload->m_pTorrent.LoadInfoPiece( pPacket->m_pBuffer, (DWORD)pPacket->m_nLength, (DWORD)m_nUtMetadataSize, (DWORD)nPiece ) ) // If full info loaded
+					if ( m_pDownload->m_pTorrent.LoadInfoPiece( pPacket->m_pBuffer, (uint32_t)pPacket->m_nLength, (uint32_t)m_nUtMetadataSize, (uint32_t)nPiece ) ) // If full info loaded
 					{
 						 m_pDownload->SetTorrent();
 					}
@@ -1501,7 +1501,7 @@ BOOL CBTClient::OnMetadataRequest(CBTPacket* pPacket)
 }
 
 
-void CBTClient::SendUtPex(DWORD tAfter)
+void CBTClient::SendUtPex(uint32_t tAfter)
 {
 	if ( m_nUtPexID == 0 )
 		// Unsupported
@@ -1537,7 +1537,7 @@ void CBTClient::SendUtPex(DWORD tAfter)
 
 		const CDownloadTransfer* pTransfer = pSource->GetTransfer();
 
-		WORD nPort = htons( pSource->m_nPort );
+		uint16_t nPort = htons( pSource->m_nPort );
 
 		if ( ! pTransfer ||								 // Not connected
 			 pTransfer->m_nState <= dtsConnecting ) 	 // Not connected
@@ -1571,7 +1571,7 @@ void CBTClient::SendUtPex(DWORD tAfter)
 		// 0x08 	peer indicated ut_holepunch support in extension handshake
 		// 0x10 	outgoing connection, peer is reachable
 
-		BYTE nFlag = ( pBTDownload->m_pClient->m_bPrefersEncryption ? 1 : 0 ) |
+		uint8_t nFlag = ( pBTDownload->m_pClient->m_bPrefersEncryption ? 1 : 0 ) |
 					 ( pBTDownload->m_pClient->m_bSeeder ? 2 : 0 ) |
 					 ( pBTDownload->m_pClient->m_bInitiated ? 0x10 : 0 );
 
@@ -1650,8 +1650,8 @@ BOOL CBTClient::OnUtPex(CBTPacket* pPacket)
 		{
 			if ( nPeersAddIPv6Count > 0 ) // IPv6 + Port
 			{
-				WORD nPort = htons( pSource->m_nPort );
-				BYTE* pPointer = (BYTE*)pPeersAddIPv6->m_pValue;
+				uint16_t nPort = htons( pSource->m_nPort );
+				uint8_t* pPointer = (uint8_t*)pPeersAddIPv6->m_pValue;
 
 				for ( int32_t nPeer = (int32_t)pPeersAddIPv6->m_nValue / 18 ; nPeer > 0 ; nPeer --, pPointer += 18 )
 				{
@@ -1669,8 +1669,8 @@ BOOL CBTClient::OnUtPex(CBTPacket* pPacket)
 		{
 			if ( nPeersAddCount  > 0 ) // IPv4 + Port
 			{
-				WORD nPort = htons( pSource->m_nPort );
-				BYTE* pPointer = (BYTE*)pPeersAdd->m_pValue;
+				uint16_t nPort = htons( pSource->m_nPort );
+				uint8_t* pPointer = (uint8_t*)pPeersAdd->m_pValue;
 
 				for ( int32_t nPeer = (int32_t)pPeersAdd->m_nValue / 6 ; nPeer > 0 ; nPeer --, pPointer += 6 )
 				{
@@ -1689,8 +1689,8 @@ BOOL CBTClient::OnUtPex(CBTPacket* pPacket)
 		{
 			if ( nPeersDropIPv6Count > 0 ) // IPv6 + Port
 			{
-				WORD nPort = htons( pSource->m_nPort );
-				const BYTE* pPointer = (const BYTE*)pPeersDropIPv6->m_pValue;
+				uint16_t nPort = htons( pSource->m_nPort );
+				const uint8_t* pPointer = (const uint8_t*)pPeersDropIPv6->m_pValue;
 
 				for ( int32_t nPeer = (int32_t)pPeersDropIPv6->m_nValue / 18 ; nPeer > 0 ; nPeer --, pPointer += 18 )
 				{
@@ -1709,8 +1709,8 @@ BOOL CBTClient::OnUtPex(CBTPacket* pPacket)
 		{
 			if ( nPeersDropCount  > 0 ) // IPv4 + Port
 			{
-				WORD nPort = htons( pSource->m_nPort );
-				const BYTE* pPointer = (const BYTE*)pPeersDrop->m_pValue;
+				uint16_t nPort = htons( pSource->m_nPort );
+				const uint8_t* pPointer = (const uint8_t*)pPeersDrop->m_pValue;
 
 				for ( int32_t nPeer = (int32_t)pPeersDrop->m_nValue / 6 ; nPeer > 0 ; nPeer --, pPointer += 6 )
 				{
@@ -1729,24 +1729,24 @@ BOOL CBTClient::OnUtPex(CBTPacket* pPacket)
 	
 	if ( nPeersAddCount ) // IPv4
 	{
-		const BYTE* pPointer = (const BYTE*)pPeersAdd->m_pValue;
+		const uint8_t* pPointer = (const uint8_t*)pPeersAdd->m_pValue;
 
 		for ( int32_t nPeer = (int32_t)pPeersAdd->m_nValue / 6 ; nPeer > 0; nPeer --, pPointer += 6 )
 		{
 			const IN_ADDR* pAddress = (const IN_ADDR*)pPointer;
-			WORD nPort = *(const WORD*)( pPointer + 4 );
+			uint16_t nPort = *(const uint16_t*)( pPointer + 4 );
 			m_pDownload->AddSourceBT( Hashes::BtGuid(), pAddress, ntohs( nPort ) );
 		}
 	}
 
 	if ( nPeersAddIPv6Count ) // IPv6
 	{
-		const BYTE* pPointer = (const BYTE*)pPeersAddIPv6->m_pValue;
+		const uint8_t* pPointer = (const uint8_t*)pPeersAddIPv6->m_pValue;
 
 		for ( int32_t nPeer = (int32_t)pPeersAddIPv6->m_nValue / 18 ; nPeer > 0; nPeer --, pPointer += 18 )
 		{
 			const IN6_ADDR* pAddress = (const IN6_ADDR*)pPointer;
-			WORD nPort = *(const WORD*)( pPointer + 16 );
+			uint16_t nPort = *(const uint16_t*)( pPointer + 16 );
 			m_pDownload->AddSourceBT( Hashes::BtGuid(), pAddress, ntohs( nPort ) );
 		}
 	}
@@ -1821,7 +1821,7 @@ void CBTClient::NotInterested()
 	Send( CBTPacket::New( BT_PACKET_NOT_INTERESTED ) );
 }
 
-void CBTClient::Request(DWORD nBlock, DWORD nOffset, DWORD nLength)
+void CBTClient::Request(uint32_t nBlock, uint32_t nOffset, uint32_t nLength)
 {
 	m_nRequested++;
 	CBTPacket* pPacket = CBTPacket::New( BT_PACKET_REQUEST );
@@ -1831,7 +1831,7 @@ void CBTClient::Request(DWORD nBlock, DWORD nOffset, DWORD nLength)
 	Send( pPacket );
 }
 
-void CBTClient::Cancel(DWORD nBlock, DWORD nOffset, DWORD nLength)
+void CBTClient::Cancel(uint32_t nBlock, uint32_t nOffset, uint32_t nLength)
 {
 	if ( m_nRequested > 0 ) m_nRequested--;
 	CBTPacket* pPacket = CBTPacket::New( BT_PACKET_CANCEL );
@@ -1841,14 +1841,14 @@ void CBTClient::Cancel(DWORD nBlock, DWORD nOffset, DWORD nLength)
 	Send( pPacket );
 }
 
-void CBTClient::Have(DWORD nBlock)
+void CBTClient::Have(uint32_t nBlock)
 {
 	CBTPacket* pPacket = CBTPacket::New( BT_PACKET_HAVE );
 	pPacket->WriteLongBE( nBlock );
 	Send( pPacket );
 }
 
-void CBTClient::Piece(DWORD nIndex, DWORD nOffset, DWORD nLength, LPCVOID pBuffer)
+void CBTClient::Piece(uint32_t nIndex, uint32_t nOffset, uint32_t nLength, LPCVOID pBuffer)
 {
 	CBTPacket* pPacket = CBTPacket::New( BT_PACKET_PIECE );
 	pPacket->WriteLongBE( nIndex );

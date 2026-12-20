@@ -63,7 +63,7 @@ CGGEPItem* CGGEPBlock::Add(LPCTSTR pszID)
 //////////////////////////////////////////////////////////////////////
 // CGGEPBlock find
 
-CGGEPItem* CGGEPBlock::Find(LPCTSTR pszID, DWORD nMinLength) const
+CGGEPItem* CGGEPBlock::Find(LPCTSTR pszID, uint32_t nMinLength) const
 {
 	if ( ! pszID || ! *pszID ) return NULL;
 
@@ -104,7 +104,7 @@ BOOL CGGEPBlock::ReadInternal()
 
 	while ( m_nInput >= 3 )
 	{
-		BYTE nFlags = ReadByte();
+		uint8_t nFlags = ReadByte();
 		if ( ! ( nFlags & GGEP_HDR_IDLEN ) || ( nFlags & GGEP_HDR_RESERVE ) )
 			// Error: Invalid format of GGEP header
 			return FALSE;
@@ -127,23 +127,23 @@ BOOL CGGEPBlock::ReadInternal()
 	return FALSE;
 }
 
-BYTE CGGEPBlock::ReadByte()
+uint8_t CGGEPBlock::ReadByte()
 {
 	assert( m_nInput );
 	m_nInput--;
 	return *m_pInput ++;
 }
 
-CGGEPItem* CGGEPBlock::ReadItem(BYTE nFlags)
+CGGEPItem* CGGEPBlock::ReadItem(uint8_t nFlags)
 {
-	BYTE nIDLen = ( nFlags & GGEP_HDR_IDLEN );
+	uint8_t nIDLen = ( nFlags & GGEP_HDR_IDLEN );
 	if ( m_nInput < nIDLen )
 		// Error: Too short packet
 		return NULL;
 
 	// Get GGEP ID
 	TCHAR szID[ 16 ];
-	for ( BYTE i = 0 ; i < nIDLen && m_nInput ; i++ )
+	for ( uint8_t i = 0 ; i < nIDLen && m_nInput ; i++ )
 	{
 		szID[ i ] = (TCHAR)ReadByte();
 		if ( szID[ i ] == 0 )
@@ -158,13 +158,13 @@ CGGEPItem* CGGEPBlock::ReadItem(BYTE nFlags)
 		return NULL;
 
 	// Decode GGEP data length
-	for ( BYTE i = 0 ; ; i++ )
+	for ( uint8_t i = 0 ; ; i++ )
 	{
 		if ( ! m_nInput )
 			// Error: Too short packet
 			return NULL;
 
-		BYTE nDataLen = ReadByte();
+		uint8_t nDataLen = ReadByte();
 		if ( nDataLen == 0 )
 			// Error: Embedded zero byte
 			return NULL;
@@ -195,7 +195,7 @@ CGGEPItem* CGGEPBlock::ReadItem(BYTE nFlags)
 		// Error: Too short packet
 		return NULL;
 
-	pItem->m_pBuffer = new BYTE[ pItem->m_nLength + 1 ];
+	pItem->m_pBuffer = new uint8_t[ pItem->m_nLength + 1 ];
 	if ( pItem->m_pBuffer == NULL )
 		// Error: Out of memory
 		return NULL;
@@ -263,22 +263,22 @@ CGGEPItem::~CGGEPItem()
 
 void CGGEPItem::Read(LPVOID pData, int32_t nLength)
 {
-	if ( m_nPosition + (DWORD)nLength > m_nLength )
+	if ( m_nPosition + (uint32_t)nLength > m_nLength )
 		nLength = m_nLength;
 	CopyMemory( pData, m_pBuffer + m_nPosition, nLength );
 	m_nPosition += nLength;
 }
 
-BYTE CGGEPItem::ReadByte()
+uint8_t CGGEPItem::ReadByte()
 {
-	BYTE nByte;
+	uint8_t nByte;
 	Read( &nByte, 1 );
 	return nByte;
 }
 
 void CGGEPItem::Write(LPCVOID pData, int32_t nLength)
 {
-	BYTE* pNew = new BYTE[ m_nLength + (DWORD)nLength ];
+	uint8_t* pNew = new uint8_t[ m_nLength + (uint32_t)nLength ];
 
 	if ( pNew == NULL )
 		return;
@@ -294,17 +294,17 @@ void CGGEPItem::Write(LPCVOID pData, int32_t nLength)
 	m_nLength += nLength;
 }
 
-void CGGEPItem::WriteByte(BYTE nValue)
+void CGGEPItem::WriteByte(uint8_t nValue)
 {
 	Write( &nValue, 1 );
 }
 
-void CGGEPItem::WriteShort(WORD nValue)
+void CGGEPItem::WriteShort(uint16_t nValue)
 {
 	Write( &nValue, 2 );
 }
 
-void CGGEPItem::WriteLong(DWORD nValue)
+void CGGEPItem::WriteLong(uint32_t nValue)
 {
 	Write( &nValue, 4 );
 }
@@ -353,7 +353,7 @@ CString CGGEPItem::ToString() const
 	LPTSTR pszOut = strValue.GetBuffer( m_nLength );
 	LPCSTR pszIn  = (LPCSTR)m_pBuffer;
 
-	for ( DWORD nChar = 0 ; nChar < m_nLength ; nChar++ )
+	for ( uint32_t nChar = 0 ; nChar < m_nLength ; nChar++ )
 		*pszOut++ = (TCHAR)*pszIn++;
 
 	strValue.ReleaseBuffer( m_nLength );
@@ -370,7 +370,7 @@ void CGGEPItem::WriteTo(CPacket* pPacket)
 		return;
 
 	// Create GGEP Extension Header
-	BYTE nFlags = (BYTE)m_sID.GetLength();
+	uint8_t nFlags = (uint8_t)m_sID.GetLength();
 
 	if ( Deflate() )
 		nFlags |= GGEP_HDR_DEFLATE;
@@ -385,18 +385,18 @@ void CGGEPItem::WriteTo(CPacket* pPacket)
 	pPacket->WriteByte( nFlags );
 
 	// ID -- 1-15 byte
-	for ( BYTE i = 0 ; i < m_sID.GetLength() ; i++ )
-		pPacket->WriteByte( (BYTE)m_sID.GetAt( i ) );
+	for ( uint8_t i = 0 ; i < m_sID.GetLength() ; i++ )
+		pPacket->WriteByte( (uint8_t)m_sID.GetAt( i ) );
 
 	// Length of the raw extension data -- 1-3 bytes
 	if ( m_nLength & 0x3F000 )
-		pPacket->WriteByte( (BYTE)( ( ( m_nLength >> 12 ) & GGEP_LEN_MASK ) | GGEP_LEN_MORE ) );
+		pPacket->WriteByte( (uint8_t)( ( ( m_nLength >> 12 ) & GGEP_LEN_MASK ) | GGEP_LEN_MORE ) );
 
 	if ( m_nLength & 0xFC0 )
-		pPacket->WriteByte( (BYTE)( ( ( m_nLength >> 6 ) & GGEP_LEN_MASK ) | GGEP_LEN_MORE ) );
+		pPacket->WriteByte( (uint8_t)( ( ( m_nLength >> 6 ) & GGEP_LEN_MASK ) | GGEP_LEN_MORE ) );
 
 	// shut off everything except the last 6 bits
-	pPacket->WriteByte( (BYTE)( ( m_nLength & GGEP_LEN_MASK ) | GGEP_LEN_LAST ) );
+	pPacket->WriteByte( (uint8_t)( ( m_nLength & GGEP_LEN_MASK ) | GGEP_LEN_LAST ) );
 
 	if ( m_pBuffer && m_nLength )
 		pPacket->Write( m_pBuffer, m_nLength );
@@ -410,8 +410,8 @@ BOOL CGGEPItem::Encode()
 	if ( ! m_pBuffer || ! m_nLength )
 		return FALSE;
 
-	DWORD nLength = m_nLength;
-	for ( BYTE* pIn = m_pBuffer; nLength > 0 ; nLength--, pIn++ )
+	uint32_t nLength = m_nLength;
+	for ( uint8_t* pIn = m_pBuffer; nLength > 0 ; nLength--, pIn++ )
 	{
 		if ( *pIn == 0 )
 			break;
@@ -420,23 +420,23 @@ BOOL CGGEPItem::Encode()
 		// No need
 		return FALSE;
 
-	auto_array< BYTE > pOutput( new BYTE[ m_nLength * 2 ] );
+	auto_array< uint8_t > pOutput( new uint8_t[ m_nLength * 2 ] );
 	if ( ! pOutput.get() )
 		// Out of memory
 		return FALSE;
 
-	BYTE* pOut = pOutput.get();
-	BYTE* pRange = NULL;
-	DWORD nRange = 0;
+	uint8_t* pOut = pOutput.get();
+	uint8_t* pRange = NULL;
+	uint32_t nRange = 0;
 	nLength = m_nLength;
-	for ( BYTE* pIn = m_pBuffer ; nLength > 0 ; nLength--, pIn++ )
+	for ( uint8_t* pIn = m_pBuffer ; nLength > 0 ; nLength--, pIn++ )
 	{
 		if ( *pIn == 0 )
 		{
 			if ( pRange )
 			{
 				assert( nRange > 0 && nRange < 254 );
-				*pOut++ = (BYTE)( nRange + 1 );
+				*pOut++ = (uint8_t)( nRange + 1 );
 				CopyMemory( pOut, pRange, nRange );
 				pOut += nRange;
 				pRange = NULL;
@@ -468,7 +468,7 @@ BOOL CGGEPItem::Encode()
 	if ( pRange )
 	{
 		assert( nRange > 0 && nRange < 254 );
-		*pOut++ = (BYTE)( nRange + 1 );
+		*pOut++ = (uint8_t)( nRange + 1 );
 		CopyMemory( pOut, pRange, nRange );
 		pOut += nRange;
 		pRange = NULL;
@@ -476,7 +476,7 @@ BOOL CGGEPItem::Encode()
 	}
 
 	delete [] m_pBuffer;
-	m_nLength = static_cast< DWORD >( pOut - pOutput.get() );
+	m_nLength = static_cast< uint32_t >( pOut - pOutput.get() );
 	m_pBuffer = pOutput.release();
 
 	return TRUE;
@@ -487,17 +487,17 @@ BOOL CGGEPItem::Decode()
 	assert( m_nLength );
 
 	// Calculate decoded data size
-	const BYTE* pIn = m_pBuffer;
-	DWORD nDecodedLength = 0;
-	for ( DWORD nLength = m_nLength ; nLength ; )
+	const uint8_t* pIn = m_pBuffer;
+	uint32_t nDecodedLength = 0;
+	for ( uint32_t nLength = m_nLength ; nLength ; )
 	{
-		BYTE nCode = *pIn++;
+		uint8_t nCode = *pIn++;
 		if ( nCode == 0 )
 			// Invalid code
 			return FALSE;
 		nLength--;
 
-		BYTE nLen = nCode - 1;
+		uint8_t nLen = nCode - 1;
 		if ( nLength < nLen )
 			// Too short packet
 			return FALSE;
@@ -510,20 +510,20 @@ BOOL CGGEPItem::Decode()
 			nDecodedLength++; // + zero byte
 	}
 
-	auto_array< BYTE > pOutput( new BYTE[ nDecodedLength ] );
+	auto_array< uint8_t > pOutput( new uint8_t[ nDecodedLength ] );
 	if ( ! pOutput.get() )
 		// Out of memory
 		return FALSE;
 
 	// Decode
 	pIn = m_pBuffer;
-	BYTE* pOut = pOutput.get();
-	for ( DWORD nLength = m_nLength ; nLength ; )
+	uint8_t* pOut = pOutput.get();
+	for ( uint32_t nLength = m_nLength ; nLength ; )
 	{
-		BYTE nCode = *pIn++;
+		uint8_t nCode = *pIn++;
 		nLength--;
 
-		BYTE nLen = nCode - 1;
+		uint8_t nLen = nCode - 1;
 
 		nLength -= nLen;
 		while ( nLen-- )
@@ -548,8 +548,8 @@ BOOL CGGEPItem::Deflate()
 	if ( ! m_pBuffer || m_nLength < 45 )
 		return FALSE;
 
-	DWORD nCompressed = 0;
-	auto_array< BYTE > pCompressed( CZLib::Compress( m_pBuffer, m_nLength, &nCompressed ) );
+	uint32_t nCompressed = 0;
+	auto_array< uint8_t > pCompressed( CZLib::Compress( m_pBuffer, m_nLength, &nCompressed ) );
 
 	if ( !pCompressed.get() )
 		return FALSE;
@@ -569,8 +569,8 @@ BOOL CGGEPItem::Inflate()
 	assert( m_pBuffer );
 	assert( m_nLength );
 
-	DWORD nCompressed = 0;
-	auto_array< BYTE > pCompressed( CZLib::Decompress( m_pBuffer, m_nLength, &nCompressed ) );
+	uint32_t nCompressed = 0;
+	auto_array< uint8_t > pCompressed( CZLib::Decompress( m_pBuffer, m_nLength, &nCompressed ) );
 
 	if ( ! pCompressed.get() )
 		return FALSE;

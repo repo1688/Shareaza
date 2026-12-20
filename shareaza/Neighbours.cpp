@@ -79,7 +79,7 @@ CString CNeighbours::GetNeighbourList(LPCTSTR szFormat) const
 		return CString();
 
 	CString strOutput;
-	DWORD tNow = GetTickCount();
+	uint32_t tNow = GetTickCount();
 
 	for ( POSITION pos = Neighbours.GetIterator() ; pos ; )
 	{
@@ -89,7 +89,7 @@ CString CNeighbours::GetNeighbourList(LPCTSTR szFormat) const
 		{
 			CString strNode;
 
-			DWORD nTime = ( tNow - pNeighbour->m_tConnected ) / 1000;
+			uint32_t nTime = ( tNow - pNeighbour->m_tConnected ) / 1000;
 
 			strNode.Format( szFormat,
 				(LPCTSTR)pNeighbour->m_sAddress, htons( pNeighbour->m_pHost.sin_port ),

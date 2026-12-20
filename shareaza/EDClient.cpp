@@ -89,7 +89,7 @@ CEDClient::~CEDClient()
 	EDClients.Remove( this );
 }
 
-DWORD CEDClient::GetID() const
+uint32_t CEDClient::GetID() const
 {
 	return CEDPacket::IsLowID( m_nClientID ) ? m_nClientID :
 		( Network.IsConnected() ? Network.m_pHost.sin_addr.s_addr : 0 );
@@ -98,7 +98,7 @@ DWORD CEDClient::GetID() const
 //////////////////////////////////////////////////////////////////////
 // CEDClient outbound connection
 
-BOOL CEDClient::ConnectTo(DWORD nClientID, WORD nClientPort, IN_ADDR* pServerAddress, WORD nServerPort, const Hashes::Guid& oGUID)
+BOOL CEDClient::ConnectTo(uint32_t nClientID, uint16_t nClientPort, IN_ADDR* pServerAddress, uint16_t nServerPort, const Hashes::Guid& oGUID)
 {
 	assert( m_nClientID == 0 );
 
@@ -379,7 +379,7 @@ BOOL CEDClient::OnRun()
 
 	// CTransfer::OnRun();
 
-	DWORD tNow = GetTickCount();
+	uint32_t tNow = GetTickCount();
 
 	if ( ! m_bConnected )
 	{
@@ -420,7 +420,7 @@ BOOL CEDClient::OnRun()
 	return TRUE;
 }
 
-void CEDClient::OnRunEx(DWORD tNow)
+void CEDClient::OnRunEx(uint32_t tNow)
 {
 	// Already downloading or uploading
 	if ( m_pDownloadTransfer || m_pUploadTransfer )
@@ -704,7 +704,7 @@ BOOL CEDClient::SendCommentsPacket(int32_t nRating, LPCTSTR pszComments)
 		{
 			// Create the comments packet
 			CEDPacket* pComment = CEDPacket::New( ED2K_C2C_FILEDESC, ED2K_PROTOCOL_EMULE  );
-			pComment->WriteByte( (BYTE)min( nRating, 5 ) );
+			pComment->WriteByte( (uint8_t)min( nRating, 5 ) );
 			pComment->WriteLongEDString( strComments.Left(ED2K_COMMENT_MAX), m_bEmUnicode );
 
 			// Send comments / rating
@@ -721,7 +721,7 @@ BOOL CEDClient::SendCommentsPacket(int32_t nRating, LPCTSTR pszComments)
 //////////////////////////////////////////////////////////////////////
 // CEDClient HELLO packet exchange
 
-void CEDClient::SendHello(BYTE nType)
+void CEDClient::SendHello(uint8_t nType)
 {
 	CEDPacket* pPacket = CEDPacket::New( nType );
 
@@ -761,8 +761,8 @@ void CEDClient::SendHello(BYTE nType)
 	CEDTag( ED2K_CT_UDPPORTS, htons( Network.m_pHost.sin_port ) ).Write( pPacket );
 
 	// 4 - Feature Versions 1
-	BYTE nExtendedRequests = (BYTE)min ( Settings.eDonkey.ExtendedRequest, (DWORD)ED2K_VERSION_EXTENDEDREQUEST );
-	DWORD nOpt1 =  ( ( ED2K_VERSION_AICH << 29 ) |					// AICH
+	uint8_t nExtendedRequests = (uint8_t)min ( Settings.eDonkey.ExtendedRequest, (uint32_t)ED2K_VERSION_EXTENDEDREQUEST );
+	uint32_t nOpt1 =  ( ( ED2K_VERSION_AICH << 29 ) |					// AICH
 					 ( 1 << 28 ) |									// Unicode
 					 ( ED2K_VERSION_UDP << 24 ) |					// UDP version
 					 ( ED2K_VERSION_COMPRESSION << 20 ) |			// Compression
@@ -773,7 +773,7 @@ void CEDClient::SendHello(BYTE nType)
 	CEDTag( ED2K_CT_FEATUREVERSIONS, nOpt1 ).Write( pPacket );
 
 	// 5 - Feature Versions 2
-	DWORD nOpt2 =  ( ( 1 << 11 ) |									// Captcha supported
+	uint32_t nOpt2 =  ( ( 1 << 11 ) |									// Captcha supported
 				     ( Settings.eDonkey.LargeFileSupport << 4 ) );	// LargeFile supported
 	CEDTag( ED2K_CT_MOREFEATUREVERSIONS, nOpt2 ).Write( pPacket );
 
@@ -781,7 +781,7 @@ void CEDClient::SendHello(BYTE nType)
 	//		Note we're likely to corrupt the beta number, since there's only 3 bits available,
 	//		but it's the least important anyway.
 	//		Note: Including this stops the remote client sending the eMuleInfo packet.
-	DWORD nVersion = ( ( ( ED2K_CLIENT_ID & 0xFF ) << 24 ) |
+	uint32_t nVersion = ( ( ( ED2K_CLIENT_ID & 0xFF ) << 24 ) |
 					   ( ( theApp.m_nVersion[0] & 0x7F ) << 17 ) |
 					   ( ( theApp.m_nVersion[1] & 0x7F ) << 10 ) |
 					   ( ( theApp.m_nVersion[2] & 0x07 ) << 7  ) |
@@ -818,7 +818,7 @@ BOOL CEDClient::OnHello(CEDPacket* pPacket)
 	m_nClientID			= pPacket->ReadLongLE();
 	m_pHost.sin_port	= htons( pPacket->ReadShortLE() );
 
-	DWORD nCount = pPacket->ReadLongLE();
+	uint32_t nCount = pPacket->ReadLongLE();
 
 	while ( nCount-- > 0 && pPacket->GetRemaining() > 0 )
 	{
@@ -835,15 +835,15 @@ BOOL CEDClient::OnHello(CEDPacket* pPacket)
 			if ( pTag.m_nType == ED2K_TAG_STRING ) m_sNick = pTag.m_sValue;
 			break;
 		case ED2K_CT_PORT:
-			if ( pTag.m_nType == ED2K_TAG_INT ) m_pHost.sin_port = htons( (WORD)pTag.m_nValue );
+			if ( pTag.m_nType == ED2K_TAG_INT ) m_pHost.sin_port = htons( (uint16_t)pTag.m_nValue );
 			break;
 		case ED2K_CT_VERSION:
-			if ( pTag.m_nType == ED2K_TAG_INT ) m_nVersion = (DWORD)pTag.m_nValue;
+			if ( pTag.m_nType == ED2K_TAG_INT ) m_nVersion = (uint32_t)pTag.m_nValue;
 			break;
 		case ED2K_CT_MODVERSION:
 			break;
 		case ED2K_CT_UDPPORTS:
-			if ( pTag.m_nType == ED2K_TAG_INT )	m_nUDP = (WORD)(pTag.m_nValue & 0x0000FFFF);
+			if ( pTag.m_nType == ED2K_TAG_INT )	m_nUDP = (uint16_t)(pTag.m_nValue & 0x0000FFFF);
 			break;
 		case ED2K_CT_FEATUREVERSIONS:
 			if ( pTag.m_nType == ED2K_TAG_INT )
@@ -937,7 +937,7 @@ BOOL CEDClient::OnHello(CEDPacket* pPacket)
 	if ( pPacket->GetRemaining() >= 4 )
 	{
 		// We can use it to ID clients
-		DWORD nValue = pPacket->ReadLongLE();
+		uint32_t nValue = pPacket->ReadLongLE();
 
 		// MLdonkey
 		if ( nValue == 0x4B444C4D ) m_nEmCompatible = 10;
@@ -966,7 +966,7 @@ BOOL CEDClient::OnHello(CEDPacket* pPacket)
 //////////////////////////////////////////////////////////////////////
 // CEDClient EMULE INFO packet exchange
 
-void CEDClient::SendEmuleInfo(BYTE nType)
+void CEDClient::SendEmuleInfo(uint8_t nType)
 {
 	CEDPacket* pPacket = CEDPacket::New( nType, ED2K_PROTOCOL_EMULE );
 
@@ -999,7 +999,7 @@ BOOL CEDClient::OnEmuleInfo(CEDPacket* pPacket)
 	m_nEmVersion	= pPacket->ReadByte();
 	if ( m_nEmVersion == 0x2B ) m_nEmVersion = 0x22;
 
-	BYTE nProtocol	= pPacket->ReadByte();
+	uint8_t nProtocol	= pPacket->ReadByte();
 	if ( nProtocol != 1 )
 		return TRUE;
 
@@ -1011,7 +1011,7 @@ BOOL CEDClient::OnEmuleInfo(CEDPacket* pPacket)
 	m_nEmCompatible = ED2K_CLIENT_UNKNOWN;
 
 	// Read number of tags
-	DWORD nCount = pPacket->ReadLongLE();
+	uint32_t nCount = pPacket->ReadLongLE();
 
 	while ( nCount-- > 0 && pPacket->GetRemaining() > 0 )
 	{
@@ -1031,10 +1031,10 @@ BOOL CEDClient::OnEmuleInfo(CEDPacket* pPacket)
 			if ( pTag.m_nType == ED2K_TAG_INT ) m_bEmDeflate = (BOOL)pTag.m_nValue;
 			break;
 		case ED2K_ET_UDPPORT:
-			if ( pTag.m_nType == ED2K_TAG_INT ) m_nUDP = (WORD)pTag.m_nValue;
+			if ( pTag.m_nType == ED2K_TAG_INT ) m_nUDP = (uint16_t)pTag.m_nValue;
 			break;
 		case ED2K_ET_UDPVER:
-			if ( pTag.m_nType == ED2K_TAG_INT ) m_bEmUDPVersion = (WORD)pTag.m_nValue;
+			if ( pTag.m_nType == ED2K_TAG_INT ) m_bEmUDPVersion = (uint16_t)pTag.m_nValue;
 			break;
 		case ED2K_ET_SOURCEEXCHANGE:
 			if ( pTag.m_nType == ED2K_TAG_INT ) m_bEmSources = (BOOL)pTag.m_nValue;
@@ -1046,7 +1046,7 @@ BOOL CEDClient::OnEmuleInfo(CEDPacket* pPacket)
 			if ( pTag.m_nType == ED2K_TAG_INT ) m_bEmRequest = (BOOL)pTag.m_nValue;
 			break;
 		case ED2K_ET_COMPATIBLECLIENT:
-			if ( pTag.m_nType == ED2K_TAG_INT ) m_nEmCompatible = (DWORD)pTag.m_nValue;
+			if ( pTag.m_nType == ED2K_TAG_INT ) m_nEmCompatible = (uint32_t)pTag.m_nValue;
 			break;
 		case ED2K_ET_FEATURES:		// We don't use these
 		case ED2K_ET_OS_INFO:
@@ -1476,7 +1476,7 @@ BOOL CEDClient::OnHashsetRequest(CEDPacket* pPacket)
 		pReply->Write( oHash );
 		int32_t nBlocks = pHashset->GetBlockCount();
 		if ( nBlocks <= 1 ) nBlocks = 0;
-		pReply->WriteShortLE( (WORD)nBlocks );
+		pReply->WriteShortLE( (uint16_t)nBlocks );
 		// ToDo: make this nicer
 		pReply->Write( pHashset->GetRawPtr(), Hashes::Ed2kHash::byteCount * nBlocks );
 		if ( bDelete ) delete pHashset;
@@ -1555,7 +1555,7 @@ BOOL CEDClient::OnAskSharedDirs(CEDPacket* /*pPacket*/)
 
 			if ( CEDPacket* pReply = CEDPacket::New( ED2K_C2C_ASKSHAREDDIRSANSWER ) )
 			{
-				pReply->WriteLongLE( (DWORD)oFolderPath.size() );
+				pReply->WriteLongLE( (uint32_t)oFolderPath.size() );
 
 				for ( POSITION pos = oFolderPath.GetHeadPosition(); pos ; )
 				{
@@ -1594,7 +1594,7 @@ BOOL CEDClient::OnViewSharedDir(CEDPacket* pPacket)
 			if ( pFolder && pFolder->IsShared() )
 			{
 				// Count files
-				DWORD nCount = 0;
+				uint32_t nCount = 0;
 				for ( POSITION pos = pFolder->GetFileIterator(); pos; )
 				{
 					CLibraryFile* pFile = pFolder->GetNextFile( pos );
@@ -1653,9 +1653,9 @@ BOOL CEDClient::OnAskSharedDirsAnswer(CEDPacket* pPacket)
 	if ( pPacket->GetRemaining() >= 4 )
 	{
 		// Read number of directories
-		DWORD nCount = pPacket->ReadLongLE();
+		uint32_t nCount = pPacket->ReadLongLE();
 
-		for ( DWORD i = 0; i < nCount; i++ )
+		for ( uint32_t i = 0; i < nCount; i++ )
 		{
 			if ( pPacket->GetRemaining() < 2 )
 				break;
@@ -1697,9 +1697,9 @@ BOOL CEDClient::OnViewSharedDirAnswer(CEDPacket* pPacket)
 		if ( pPacket->GetRemaining() >= 4 )
 		{
 			// Read number of files
-			DWORD nCount = pPacket->ReadLongLE();
+			uint32_t nCount = pPacket->ReadLongLE();
 
-			for ( DWORD i = 0; i < nCount; i++ )
+			for ( uint32_t i = 0; i < nCount; i++ )
 			{
 				if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount + 4 + 2 + 4 )
 					break;
@@ -1787,7 +1787,7 @@ BOOL CEDClient::OnSourceRequest(CEDPacket* pPacket)
 				pReply->WriteLongLE( pSource->m_pAddress.S_un.S_addr );
 				pReply->WriteShortLE( pSource->m_nPort );
 				pReply->WriteLongLE( pSource->m_pServerAddress.S_un.S_addr );
-				pReply->WriteShortLE( (WORD)pSource->m_nServerPort );
+				pReply->WriteShortLE( (uint16_t)pSource->m_nServerPort );
 				if ( m_bEmSources >= 2 ) pReply->Write( pSource->m_oGUID );
 				nCount++;
 			}
@@ -1796,7 +1796,7 @@ BOOL CEDClient::OnSourceRequest(CEDPacket* pPacket)
 
 	if ( pReply->m_nLength > 0 )
 	{
-		BYTE* pStart = pReply->WriteGetPointer( Hashes::Ed2kHash::byteCount + 2, 0 );
+		uint8_t* pStart = pReply->WriteGetPointer( Hashes::Ed2kHash::byteCount + 2, 0 );
 
 		if ( pStart == NULL )
 		{
@@ -1807,7 +1807,7 @@ BOOL CEDClient::OnSourceRequest(CEDPacket* pPacket)
 		*reinterpret_cast< Hashes::Ed2kHash::RawStorage* >( pStart )
 			= oHash.storage();
 		pStart += Hashes::Ed2kHash::byteCount;
-		*(WORD*)pStart = WORD( nCount );
+		*(uint16_t*)pStart = uint16_t( nCount );
 		Send( pReply, FALSE );
 	}
 
@@ -1831,7 +1831,7 @@ BOOL CEDClient::OnSourceAnswer(CEDPacket* pPacket)
 
 	Hashes::Ed2kHash oHash;
 	pPacket->Read( oHash );
-	DWORD nCount = pPacket->ReadShortLE();
+	uint32_t nCount = pPacket->ReadShortLE();
 
 	if ( pPacket->GetRemaining() < nCount * ( ( m_bEmSources >= 2 ) ? 12u + 16u : 12u ) )
 	{
@@ -1847,10 +1847,10 @@ BOOL CEDClient::OnSourceAnswer(CEDPacket* pPacket)
 
 		while ( nCount-- > 0 )
 		{
-			DWORD nClientID		= pPacket->ReadLongLE();
-			WORD nClientPort	= pPacket->ReadShortLE();
-			DWORD nServerIP		= pPacket->ReadLongLE();
-			WORD nServerPort	= pPacket->ReadShortLE();
+			uint32_t nClientID		= pPacket->ReadLongLE();
+			uint16_t nClientPort	= pPacket->ReadShortLE();
+			uint32_t nServerIP		= pPacket->ReadLongLE();
+			uint16_t nServerPort	= pPacket->ReadShortLE();
 
 			Hashes::Guid oGUID;
 			if ( m_bEmSources >= 2 ) pPacket->Read( oGUID );
@@ -1901,15 +1901,15 @@ void CEDClient::WritePartStatus(CEDPacket* pPacket, CDownload* pDownload)
 	if ( bNullBlock )
 		nParts++;
 
-	pPacket->WriteShortLE( (WORD)nParts );
+	pPacket->WriteShortLE( (uint16_t)nParts );
 
 	if ( pDownload->IsHashsetSet() && pDownload->m_nHashsetBlock == nParts )
 	{
 		for ( QWORD nPart = 0 ; nPart < nParts ; )
 		{
-			BYTE nByte = 0;
+			uint8_t nByte = 0;
 
-			for ( DWORD nBit = 0 ; nBit < 8 && nPart < nParts ; nBit++, nPart++ )
+			for ( uint32_t nBit = 0 ; nBit < 8 && nPart < nParts ; nBit++, nPart++ )
 			{
 				if ( pDownload->m_pHashsetBlock[ nPart ] == TRI_TRUE )
 				{
@@ -1924,9 +1924,9 @@ void CEDClient::WritePartStatus(CEDPacket* pPacket, CDownload* pDownload)
 	{
 		for ( QWORD nPart = 0 ; nPart < nParts ; )
 		{
-			BYTE nByte = 0;
+			uint8_t nByte = 0;
 
-			for ( DWORD nBit = 0 ; nBit < 8 && nPart < nParts ; nBit++, nPart++ )
+			for ( uint32_t nBit = 0 ; nBit < 8 && nPart < nParts ; nBit++, nPart++ )
 			{
 				QWORD nOffset = nPart * ED2K_PART_SIZE;
 				QWORD nLength = min( (QWORD)ED2K_PART_SIZE, pDownload->m_nSize - nOffset );

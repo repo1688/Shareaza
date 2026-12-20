@@ -9,13 +9,13 @@ class CLibraryListItem
 {
 public:
 	CLibraryListItem();
-	CLibraryListItem(DWORD val);
+	CLibraryListItem(uint32_t val);
 	CLibraryListItem(const CLibraryFile* val);
 	CLibraryListItem(CLibraryFolder* val);
 	CLibraryListItem(const CLibraryListItem& val);
 	bool operator == (const CLibraryListItem& val) const;
 	bool operator != (const CLibraryListItem& val) const;
-	operator DWORD () const;
+	operator uint32_t () const;
 	operator CLibraryFile* () const;
 	operator CLibraryFolder* () const;
 	CLibraryListItem& operator = (const CLibraryListItem& val);
@@ -27,7 +27,7 @@ public:
 
 protected:
 	union {
-		DWORD			dwLibraryFile;
+		uint32_t			dwLibraryFile;
 		CLibraryFolder*	pLibraryFolder;
 	};
 };

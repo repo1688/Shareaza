@@ -53,11 +53,11 @@ void CUploads::Clear(BOOL bMessage)
 //////////////////////////////////////////////////////////////////////
 // CUploads counting
 
-DWORD CUploads::GetCount(CUploadTransfer* pExcept, int32_t nState) const
+uint32_t CUploads::GetCount(CUploadTransfer* pExcept, int32_t nState) const
 {
-	if ( pExcept == NULL && nState == -1 ) return (DWORD)m_pList.size();
+	if ( pExcept == NULL && nState == -1 ) return (uint32_t)m_pList.size();
 
-	DWORD nCount = 0;
+	uint32_t nCount = 0;
 
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
@@ -83,9 +83,9 @@ DWORD CUploads::GetCount(CUploadTransfer* pExcept, int32_t nState) const
 	return nCount;
 }
 
-DWORD CUploads::GetTorrentCount(int32_t nState) const
+uint32_t CUploads::GetTorrentCount(int32_t nState) const
 {
-	DWORD nCount = 0;
+	uint32_t nCount = 0;
 
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
@@ -117,15 +117,15 @@ DWORD CUploads::GetTorrentCount(int32_t nState) const
 //////////////////////////////////////////////////////////////////////
 // CUploads status
 
-void CUploads::SetStable(DWORD nSpeed)
+void CUploads::SetStable(uint32_t nSpeed)
 {
 	m_bStable		= TRUE;
 	m_nBestSpeed	= max( m_nBestSpeed, nSpeed );
 }
 
-DWORD CUploads::GetBandwidth() const
+uint32_t CUploads::GetBandwidth() const
 {
-	DWORD nTotal = 0;
+	uint32_t nTotal = 0;
 
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
@@ -135,10 +135,10 @@ DWORD CUploads::GetBandwidth() const
 	return nTotal;
 }
 
-DWORD CUploads::GetBandwidthLimit() const
+uint32_t CUploads::GetBandwidthLimit() const
 {
-	DWORD nTotal = Settings.Connection.OutSpeed * 128; // Kilobits/s -> Bytes/s
-	DWORD nLimit = Settings.Bandwidth.Uploads;
+	uint32_t nTotal = Settings.Connection.OutSpeed * 128; // Kilobits/s -> Bytes/s
+	uint32_t nLimit = Settings.Bandwidth.Uploads;
 	if ( nLimit == 0 || nLimit > nTotal ) nLimit = nTotal;
 
 	// Limit if hub mode
@@ -157,7 +157,7 @@ DWORD CUploads::GetBandwidthLimit() const
 
 BOOL CUploads::AllowMoreTo(const IN_ADDR* pAddress) const
 {
-	DWORD nCount = 0;
+	uint32_t nCount = 0;
 
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
@@ -176,7 +176,7 @@ BOOL CUploads::AllowMoreTo(const IN_ADDR* pAddress) const
 
 BOOL CUploads::AllowMoreTo(const IN6_ADDR* pAddress) const
 {
-	DWORD nCount = 0;
+	uint32_t nCount = 0;
 
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
@@ -195,7 +195,7 @@ BOOL CUploads::AllowMoreTo(const IN6_ADDR* pAddress) const
 
 BOOL CUploads::CanUploadFileTo(const IN_ADDR* pAddress, const CShareazaFile* pFile) const
 {
-	DWORD nCount = 0;
+	uint32_t nCount = 0;
 
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
@@ -220,7 +220,7 @@ BOOL CUploads::CanUploadFileTo(const IN_ADDR* pAddress, const CShareazaFile* pFi
 
 BOOL CUploads::CanUploadFileTo(const IN6_ADDR* pAddress, const CShareazaFile* pFile) const
 {
-	DWORD nCount = 0;
+	uint32_t nCount = 0;
 
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
@@ -245,7 +245,7 @@ BOOL CUploads::CanUploadFileTo(const IN6_ADDR* pAddress, const CShareazaFile* pF
 
 BOOL CUploads::EnforcePerHostLimit(CUploadTransfer* pHit, BOOL bRequest)
 {
-	DWORD nCount = 0;
+	uint32_t nCount = 0;
 
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
@@ -346,7 +346,7 @@ void CUploads::OnRun()
 	{
 		CUploadTransfer* pTransfer = GetNext( pos );
 
-		DWORD nMeasured = pTransfer->GetMeasuredSpeed();
+		uint32_t nMeasured = pTransfer->GetMeasuredSpeed();
 
 		if ( pTransfer->m_nProtocol == PROTOCOL_BT && pTransfer->m_nState != upsNull )
 		{

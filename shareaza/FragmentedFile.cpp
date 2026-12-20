@@ -7,6 +7,8 @@
 #include "Library.h"
 #include "SharedFile.h"
 #include "TransferFile.h"
+#include <tinyxml2.h>
+#include "ValueConv.h"
 
 // Phase 1：去掉 IMPLEMENT_DYNCREATE(CFragmentedFile, CObject)
 
@@ -286,7 +288,7 @@ BOOL CFragmentedFile::Open(const CBTInfo& oInfo, BOOL bWrite)
 		{
 			// Generate new filename (inside incomplete folder)
 			strSource.Format( _T("%s\\%s_%u.partial"),
-				(LPCTSTR)Settings.Downloads.IncompletePath, (LPCTSTR)oInfo.GetFilename(), (DWORD)i );
+				(LPCTSTR)Settings.Downloads.IncompletePath, (LPCTSTR)oInfo.GetFilename(), (uint32_t)i );
 		}
 		else
 		{
@@ -351,28 +353,28 @@ BOOL CFragmentedFile::IsOpen() const
 	return TRUE;
 }
 
-QWORD CFragmentedFile::GetOffset(DWORD nIndex) const
+QWORD CFragmentedFile::GetOffset(uint32_t nIndex) const
 {
 	CQuickLock oLock( m_pSection );
 
 	return ( nIndex < m_oFile.size() ) ? m_oFile[ nIndex ].m_nOffset : 0;
 }
 
-QWORD CFragmentedFile::GetLength(DWORD nIndex) const
+QWORD CFragmentedFile::GetLength(uint32_t nIndex) const
 {
 	CQuickLock oLock( m_pSection );
 
 	return ( nIndex < m_oFile.size() ) ? m_oFile[ nIndex ].m_nSize : SIZE_UNKNOWN;
 }
 
-CString CFragmentedFile::GetPath(DWORD nIndex) const
+CString CFragmentedFile::GetPath(uint32_t nIndex) const
 {
 	CQuickLock oLock( m_pSection );
 
 	return ( nIndex < m_oFile.size() ) ? m_oFile[ nIndex ].m_sPath : CString();
 }
 
-void CFragmentedFile::SetPath(DWORD nIndex, LPCTSTR szPath)
+void CFragmentedFile::SetPath(uint32_t nIndex, LPCTSTR szPath)
 {
 	CQuickLock oLock( m_pSection );
 
@@ -380,14 +382,14 @@ void CFragmentedFile::SetPath(DWORD nIndex, LPCTSTR szPath)
 		m_oFile[ nIndex ].m_sPath = szPath;
 }
 
-CString CFragmentedFile::GetName(DWORD nIndex) const
+CString CFragmentedFile::GetName(uint32_t nIndex) const
 {
 	CQuickLock oLock( m_pSection );
 
 	return ( nIndex < m_oFile.size() ) ? m_oFile[ nIndex ].m_sName : CString();
 }
 
-void CFragmentedFile::SetName(DWORD nIndex, LPCTSTR szName)
+void CFragmentedFile::SetName(uint32_t nIndex, LPCTSTR szName)
 {
 	CQuickLock oLock( m_pSection );
 
@@ -395,14 +397,14 @@ void CFragmentedFile::SetName(DWORD nIndex, LPCTSTR szName)
 		m_oFile[ nIndex ].m_sName = SafeFilename( szName, true );
 }
 
-int32_t CFragmentedFile::GetPriority(DWORD nIndex) const
+int32_t CFragmentedFile::GetPriority(uint32_t nIndex) const
 {
 	CQuickLock oLock( m_pSection );
 
 	return ( nIndex < m_oFile.size() ) ? m_oFile[ nIndex ].m_nPriority : prNotWanted;
 }
 
-void CFragmentedFile::SetPriority(DWORD nIndex, int32_t nPriority)
+void CFragmentedFile::SetPriority(uint32_t nIndex, int32_t nPriority)
 {
 	CQuickLock oLock( m_pSection );
 
@@ -410,7 +412,7 @@ void CFragmentedFile::SetPriority(DWORD nIndex, int32_t nPriority)
 		m_oFile[ nIndex ].m_nPriority = nPriority;
 }
 
-float CFragmentedFile::GetProgress(DWORD nIndex) const
+float CFragmentedFile::GetProgress(uint32_t nIndex) const
 {
 	CQuickLock oLock( m_pSection );
 
@@ -467,7 +469,7 @@ QWORD CFragmentedFile::GetCompleted(QWORD nOffset, QWORD nLength) const
 	return oList.missing();
 }
 
-QWORD CFragmentedFile::GetCompleted(DWORD nIndex) const
+QWORD CFragmentedFile::GetCompleted(uint32_t nIndex) const
 {
 	CQuickLock oLock( m_pSection );
 
@@ -548,7 +550,7 @@ void CFragmentedFile::Delete()
 	}
 }
 
-DWORD CFragmentedFile::Move(DWORD nIndex, LPCTSTR pszDestination, LPPROGRESS_ROUTINE lpProgressRoutine, CDownloadTask* pTask)
+uint32_t CFragmentedFile::Move(uint32_t nIndex, LPCTSTR pszDestination, LPPROGRESS_ROUTINE lpProgressRoutine, CDownloadTask* pTask)
 {
 	CString sPath, sName;
 	bool bSkip;
@@ -591,7 +593,7 @@ DWORD CFragmentedFile::Move(DWORD nIndex, LPCTSTR pszDestination, LPPROGRESS_ROU
 
 	// Create directory for file recursively
 	BOOL bSuccess = CreateDirectory( strTarget.Left( strTarget.ReverseFind( _T('\\') ) ) );
-	DWORD dwError = ::GetLastError();
+	uint32_t dwError = ::GetLastError();
 	if ( bSuccess )
 	{
 		if ( bSkip || bIsFolder )
@@ -771,82 +773,6 @@ BOOL CFragmentedFile::MakeComplete()
 // CFragmentedFile serialize
 // Phase 2：主入口 SaveLoad，Serialize 是薄壳代理
 
-void CFragmentedFile::SaveLoad(CArchive& ar, int32_t nVersion)
-{
-	CQuickLock oLock( m_pSection );
-
-	if ( ar.IsStoring() )
-	{
-		SerializeOut1( ar, m_oFList );
-
-		ar << (DWORD)m_oFile.size();
-		for ( CVirtualFile::const_iterator i = m_oFile.begin();
-			i != m_oFile.end(); ++i )
-		{
-			assert( ! (*i).m_sPath.IsEmpty() );
-			ar << (*i).m_sPath;
-			ar << (*i).m_nOffset;
-			ar << (*i).m_nSize;
-			ar << (*i).m_bWrite;
-			assert( ! (*i).m_sName.IsEmpty() );
-			ar << (*i).m_sName;
-			ar << (*i).m_nPriority;
-		}
-	}
-	else
-	{
-		SerializeIn1( ar, m_oFList, nVersion );
-
-		if ( nVersion < 40 )
-		{
-			// Converting to new file system
-			CString sPath = m_pDownload->m_sPath.Left(
-				m_pDownload->m_sPath.GetLength() - 3 );
-			if ( ! Open( sPath, 0, m_pDownload->m_nSize, TRUE, m_pDownload->m_sName ) )
-			{
-				theApp.Message( MSG_ERROR, IDS_DOWNLOAD_FILE_OPEN_ERROR, (LPCTSTR)sPath );
-				RazaThrowFileException( CRazaFileException::fileNotFound );
-			}
-		}
-		else
-		{
-			DWORD count = 0;
-			ar >> count;
-			for ( DWORD i = 0; i < count; ++i )
-			{
-				CString sPath;
-				ar >> sPath;
-				QWORD nOffset = 0;
-				ar >> nOffset;
-				QWORD nLength = 0;
-				ar >> nLength;
-				BOOL bWrite = FALSE;
-				ar >> bWrite;
-				CString sName( m_pDownload ? m_pDownload->m_sName : CString() );
-				int32_t nPriority = prNormal;
-				if ( nVersion >= 41 )
-				{
-					ar >> sName;
-					ar >> nPriority;
-				}
-
-				if ( sPath.IsEmpty() ||
-					bWrite < FALSE || bWrite > TRUE ||
-					sName.IsEmpty() ||
-					nPriority < prNotWanted || nPriority > prHigh )
-					RazaThrowArchiveException( CRazaArchiveException::genericException );
-
-				if ( ! Open( sPath, nOffset, nLength, bWrite, sName, nPriority ) )
-				{
-					theApp.Message( MSG_ERROR, IDS_DOWNLOAD_FILE_OPEN_ERROR, (LPCTSTR)sPath );
-					RazaThrowFileException( CRazaFileException::fileNotFound );
-				}
-			}
-
-			assert( (this) != NULL );
-		}
-	}
-}
 
 //////////////////////////////////////////////////////////////////////
 // CFragmentedFile write some data to a range
@@ -1095,4 +1021,102 @@ BOOL CFragmentedFile::EnsureWrite()
 
 	return ( std::count_if( m_oFile.begin(), m_oFile.end(),
 		EnsureWriter() ) == (int32_t)m_oFile.size() );
+}
+
+
+//////////////////////////////////////////////////////////////////////
+// CFragmentedFile XML persistence
+
+void CFragmentedFile::ToXML(tinyxml2::XMLElement* pNode)
+{
+	CQuickLock oLock( m_pSection );
+
+	tinyxml2::XMLElement* pFragments = (pNode)->InsertNewChildElement( "fragments" );
+	(pFragments)->SetAttribute( "total", (uint64_t)((uint64_t)m_oFList.limit()) );
+	(pFragments)->SetAttribute( "remaining", (uint64_t)((uint64_t)m_oFList.length_sum()) );
+
+	for ( auto i = m_oFList.begin() ; i != m_oFList.end() ; ++i )
+	{
+		tinyxml2::XMLElement* pRange = (pFragments)->InsertNewChildElement( "range" );
+		(pRange)->SetAttribute( "begin", (uint64_t)((uint64_t)(*i).begin()) );
+		(pRange)->SetAttribute( "length", (uint64_t)((uint64_t)(*i).size()) );
+	}
+
+	if ( ! m_oFile.empty() )
+	{
+		tinyxml2::XMLElement* pParts = (pNode)->InsertNewChildElement( "parts" );
+
+		for ( CVirtualFile::const_iterator i = m_oFile.begin() ; i != m_oFile.end() ; ++i )
+		{
+			const CVirtualFilePart& part = *i;
+			tinyxml2::XMLElement* pPart = (pParts)->InsertNewChildElement( "part" );
+			{ std::string strVal = Conv::Utf8( part.m_sPath ); if ( !strVal.empty() ) (pPart)->SetAttribute( "path", strVal.c_str() ); };
+			(pPart)->SetAttribute( "offset", (uint64_t)((uint64_t)part.m_nOffset) );
+			(pPart)->SetAttribute( "size", (uint64_t)((uint64_t)part.m_nSize) );
+			(pPart)->SetAttribute( "write", part.m_bWrite != FALSE );
+			{ std::string strVal = Conv::Utf8( part.m_sName ); if ( !strVal.empty() ) (pPart)->SetAttribute( "name", strVal.c_str() ); };
+			(pPart)->SetAttribute( "priority", part.m_nPriority );
+		}
+	}
+}
+
+bool CFragmentedFile::FromXML(const tinyxml2::XMLElement* pNode)
+{
+	CQuickLock oLock( m_pSection );
+
+	if ( pNode == NULL )
+		return false;
+
+	const tinyxml2::XMLElement* pFragments = (pNode)->FirstChildElement( "fragments" );
+	if ( pFragments == NULL )
+		return false;
+
+	uint64_t nTotal = (pFragments)->Unsigned64Attribute( "total" );
+	uint64_t nRemaining = (pFragments)->Unsigned64Attribute( "remaining" );
+
+	{
+		Fragments::List oNewRange( nTotal );
+		m_oFList.swap( oNewRange );
+	}
+
+	for ( const tinyxml2::XMLElement* pRange = pFragments->FirstChildElement( "range" ) ;
+		pRange != NULL ; pRange = pRange->NextSiblingElement( "range" ) )
+	{
+		uint64_t nBegin = (pRange)->Unsigned64Attribute( "begin" );
+		uint64_t nLength = (pRange)->Unsigned64Attribute( "length" );
+		if ( nBegin + nLength < nBegin || nBegin + nLength > nTotal )
+			return false;
+
+		m_oFList.insert( m_oFList.end(), Ranges::Range< uint64_t >( nBegin, nBegin + nLength ) );
+	}
+
+	if ( m_oFList.length_sum() != nRemaining )
+		return false;
+
+	const tinyxml2::XMLElement* pParts = (pNode)->FirstChildElement( "parts" );
+	if ( pParts != NULL )
+	{
+		for ( const tinyxml2::XMLElement* pPart = pParts->FirstChildElement( "part" ) ;
+			pPart != NULL ; pPart = pPart->NextSiblingElement( "part" ) )
+		{
+			CString sPath = Conv::Wide( (pPart)->Attribute( "path" ) );
+			QWORD nOffset = (pPart)->Unsigned64Attribute( "offset" );
+			QWORD nLength = (pPart)->Unsigned64Attribute( "size", (uint64_t)SIZE_UNKNOWN );
+			BOOL bWrite = (pPart)->BoolAttribute( "write", false ) ? TRUE : FALSE;
+			CString sName = Conv::Wide( (pPart)->Attribute( "name" ) );
+			int32_t nPriority = (int32_t)(pPart)->IntAttribute( "priority", prNormal );
+
+			if ( sPath.IsEmpty() || sName.IsEmpty() ||
+				nPriority < prNotWanted || nPriority > prHigh )
+				return false;
+
+			if ( ! Open( sPath, nOffset, nLength, bWrite, sName, nPriority ) )
+			{
+				theApp.Message( MSG_ERROR, IDS_DOWNLOAD_FILE_OPEN_ERROR, (LPCTSTR)sPath );
+				return false;
+			}
+		}
+	}
+
+	return true;
 }

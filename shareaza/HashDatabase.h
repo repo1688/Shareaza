@@ -2,18 +2,11 @@
 
 typedef struct
 {
-	DWORD nIndex;
-	DWORD nOffset;
-	DWORD nLength;
-} HASHDB_INDEX_1000;
-
-typedef struct
-{
-	DWORD nIndex;
-	DWORD nType;
-	DWORD nOffset;
-	DWORD nLength;
-} HASHDB_INDEX_1001, HASHDB_INDEX;
+	uint32_t nIndex;
+	uint32_t nType;
+	uint32_t nOffset;
+	uint32_t nLength;
+} HASHDB_INDEX;
 
 class CTigerTree;
 class CED2K;
@@ -27,31 +20,36 @@ public:
 
 	BOOL	Create();
 	void	Close();
-	BOOL	DeleteAll(DWORD nIndex);
-	BOOL	GetTiger(DWORD nIndex, CTigerTree* pTree);
-	BOOL	StoreTiger(DWORD nIndex, CTigerTree* pTree);
-	BOOL	DeleteTiger(DWORD nIndex);
-	BOOL	GetED2K(DWORD nIndex, CED2K* pSet);
-	BOOL	StoreED2K(DWORD nIndex, CED2K* pSet);
-	BOOL	DeleteED2K(DWORD nIndex);
+	BOOL	DeleteAll(uint32_t nIndex);
+	BOOL	GetTiger(uint32_t nIndex, CTigerTree* pTree);
+	BOOL	StoreTiger(uint32_t nIndex, CTigerTree* pTree);
+	BOOL	DeleteTiger(uint32_t nIndex);
+	BOOL	GetED2K(uint32_t nIndex, CED2K* pSet);
+	BOOL	StoreED2K(uint32_t nIndex, CED2K* pSet);
+	BOOL	DeleteED2K(uint32_t nIndex);
 
-	static void Serialize(CArchive& ar, CTigerTree* pTree);
-	static void Serialize(CArchive& ar, CED2K* pSet);
 
 protected:
 	CRazaCriticalSection m_pSection;
 	CString			m_sPath;
-	CFile			m_pFile;
 	BOOL			m_bOpen;
-	DWORD			m_nOffset;
+	uint32_t			m_nOffset;
 	HASHDB_INDEX*	m_pIndex;
-	DWORD			m_nIndex;
-	DWORD			m_nBuffer;
+	uint32_t			m_nIndex;
+	uint32_t			m_nBuffer;
 
-	HASHDB_INDEX*	Lookup(DWORD nIndex, DWORD nType) const;
-	HASHDB_INDEX*	PrepareToStore(DWORD nIndex, DWORD nType, DWORD nLength);
-	BOOL			Erase(DWORD nIndex, DWORD nType);
+	// Hash database is stored as XML: record payloads are kept in memory
+	// (m_oData) and indexed by m_pIndex (nOffset is relative to m_oData).
+	std::vector< uint8_t >	m_oData;
+	uint32_t			m_tLastCommit;
+	bool			m_bDirty;
+
+	HASHDB_INDEX*	Lookup(uint32_t nIndex, uint32_t nType) const;
+	HASHDB_INDEX*	PrepareToStore(uint32_t nIndex, uint32_t nType, uint32_t nLength);
+	BOOL			Erase(uint32_t nIndex, uint32_t nType);
 	BOOL			Commit();
+	bool			LoadXML();
+	bool			SaveXML();
 };
 
 extern CHashDatabase LibraryHashDB;

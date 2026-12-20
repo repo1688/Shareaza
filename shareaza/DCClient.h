@@ -13,12 +13,12 @@ class CUploadTransferDC;
 class CDCClient : public CTransfer
 {
 public:
-	CDCClient(const IN_ADDR* pHubAddress = NULL, WORD nHubPort = 0, LPCTSTR szNick = NULL, LPCTSTR szRemoteNick = NULL);
+	CDCClient(const IN_ADDR* pHubAddress = NULL, uint16_t nHubPort = 0, LPCTSTR szNick = NULL, LPCTSTR szRemoteNick = NULL);
 	virtual ~CDCClient();
 
 	Hashes::Guid	m_oGUID;				// GUID to identify callback connections
 
-	virtual BOOL	ConnectTo(const IN_ADDR* pAddress, WORD nPort);
+	virtual BOOL	ConnectTo(const IN_ADDR* pAddress, uint16_t nPort);
 	virtual void	AttachTo(CConnection* pConnection);
 	virtual void	Close(UINT nError = 0);
 	virtual BOOL	OnRun();

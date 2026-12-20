@@ -1,6 +1,5 @@
 #pragma once
 
-#define MATCHLIST_SER_VERSION	18
 // History:
 // 18 - Removed preview fields from CQueryHit and CMatchFile
 // 15 - added CQueryHit::m_sNick for DC++ hits (ryo-oh-ki)
@@ -63,26 +62,26 @@ public:
 	CString			m_sRegexPattern;
 	QWORD			m_nFilterMinSize;
 	QWORD			m_nFilterMaxSize;
-	DWORD			m_nFilterSources;
+	uint32_t			m_nFilterSources;
 	int32_t				m_nSortColumn;
 	BOOL			m_bSortDir;
 	CSchemaPtr		m_pSchema;
 	BOOL			m_bNew;
 	CResultFilters*	m_pResultFilters;
 	CMatchFile**	m_pFiles;				// File list
-	DWORD			m_nFiles;				// File list size
-	DWORD			m_nItems;				// Total number of visible items (filtered files + expanded hits)
-	DWORD			m_nFilteredFiles;		// Total number of filtered files
-	DWORD			m_nFilteredHits;		// Total number of filtered files hits
-	DWORD			m_nGnutellaHits;		// Total number of filtered files hits got by G1/G2
-	DWORD			m_nED2KHits;			// Total number of filtered files hits got by ED2K
+	uint32_t			m_nFiles;				// File list size
+	uint32_t			m_nItems;				// Total number of visible items (filtered files + expanded hits)
+	uint32_t			m_nFilteredFiles;		// Total number of filtered files
+	uint32_t			m_nFilteredHits;		// Total number of filtered files hits
+	uint32_t			m_nGnutellaHits;		// Total number of filtered files hits got by G1/G2
+	uint32_t			m_nED2KHits;			// Total number of filtered files hits got by ED2K
 	BOOL			m_bUpdated;
-	DWORD			m_nUpdateMin;
-	DWORD			m_nUpdateMax;
+	uint32_t			m_nUpdateMin;
+	uint32_t			m_nUpdateMax;
 	CListCompat< CMatchFile* > m_pSelectedFiles;
 	CListCompat< CQueryHit* > m_pSelectedHits;
 protected:
-	DWORD			m_nBuffer;
+	uint32_t			m_nBuffer;
 	CMatchFile**	m_pSizeMap;
 	CMatchFile**	m_pMapSHA1;
 	CMatchFile**	m_pMapTiger;
@@ -106,7 +105,7 @@ protected:
 public:
 	void		UpdateStats();
 	void		AddHits(const CQueryHit* pHits, const CQuerySearch* pFilter = NULL);
-	DWORD		FileToItem(CMatchFile* pFile);
+	uint32_t		FileToItem(CMatchFile* pFile);
 	void		Clear();
 	BOOL		Select(CMatchFile* pFile, CQueryHit* pHit, BOOL bSelected = TRUE);
 	CMatchFile*	GetSelectedFile(BOOL bFromHit = FALSE) const;
@@ -117,10 +116,9 @@ public:
 	CString		CreateRegExpFilter(const CString& strPattern);
 	void		SelectSchema(CSchemaPtr pSchema, CSchemaMemberList* pColumns);
 	void		SetSortColumn(int32_t nColumn = -1, BOOL bDirection = FALSE);
-	void		UpdateRange(DWORD nMin = 0, DWORD nMax = 0xFFFFFFFF);
+	void		UpdateRange(uint32_t nMin = 0, uint32_t nMax = 0xFFFFFFFF);
 	void		ClearUpdated();
 	void		ClearNew();
-	void		Serialize(CArchive& ar, int32_t nVersion = MATCHLIST_SER_VERSION);
 	void		SanityCheck();
 
 protected:
@@ -142,9 +140,9 @@ public:
 public:
 	CString		m_sCompareName;			// File name for comparing (clean, lowercase)
 	CMatchList*	m_pList;
-	DWORD		m_nTotal;
-	DWORD		m_nFiltered;
-	DWORD		m_nSources;
+	uint32_t		m_nTotal;
+	uint32_t		m_nFiltered;
+	uint32_t		m_nSources;
 	CMatchFile*	m_pNextSize;
 	CMatchFile*	m_pNextSHA1;
 	CMatchFile*	m_pNextTiger;
@@ -155,7 +153,7 @@ public:
 	TRISTATE	m_bBusy;
 	TRISTATE	m_bPush;
 	TRISTATE	m_bStable;
-	DWORD		m_nSpeed;
+	uint32_t		m_nSpeed;
 	CString		m_sSpeed;
 	int32_t			m_nRating;				// Total value of all ratings
 	int32_t			m_nRated;				// Number of ratings received
@@ -177,10 +175,9 @@ public:
 	BOOL		Check(CQueryHit* pHit) const;
 	BOOL		Expand(BOOL bExpand = TRUE);
 	inline int32_t	Compare(CMatchFile* pFile) const;
-	void		Serialize(CArchive& ar, int32_t nVersion /* MATCHLIST_SER_VERSION */);
 	void		Ban(int32_t nBanLength);	// Ban by hashes and by hit host IPs
 	
-	inline DWORD GetFilteredCount()
+	inline uint32_t GetFilteredCount()
 	{
 		return ( ! m_pList || ! m_pBest ||
 			( m_pList->m_bFilterDRM && m_bDRM ) ||
@@ -190,9 +187,9 @@ public:
 			0 : m_nFiltered;
 	}
 	
-	inline DWORD GetItemCount()
+	inline uint32_t GetItemCount()
 	{
-		DWORD nFiltered = GetFilteredCount();
+		uint32_t nFiltered = GetFilteredCount();
 		if ( nFiltered == 0 )
 			return 0;
 		else if ( nFiltered == 1 || ! m_bExpanded )
@@ -202,7 +199,7 @@ public:
 	}
 
 //	int			GetRating() const;
-	DWORD		Filter();
+	uint32_t		Filter();
 	void		ClearNew();
 
 	// Access to Hits list first element.
@@ -219,13 +216,13 @@ public:
 	void		RefreshStatus();
 
 	// Count bogus status setted Hits
-	DWORD		GetBogusHitsCount() const;
+	uint32_t		GetBogusHitsCount() const;
 
 	// Count Hits
-	DWORD		GetTotalHitsCount() const;
+	uint32_t		GetTotalHitsCount() const;
 
 	// Sum Hits speeds
-	DWORD		GetTotalHitsSpeed() const;
+	uint32_t		GetTotalHitsSpeed() const;
 
 	// Get first available Hits Schema
 	CSchemaPtr	GetHitsSchema() const;
@@ -240,7 +237,7 @@ public:
 	BOOL		IsValid() const;
 
 	// Get partial count of best Hit
-	DWORD		GetBestPartial() const;
+	uint32_t		GetBestPartial() const;
 	
 	// Get rating of best Hit
 	int32_t			GetBestRating() const;

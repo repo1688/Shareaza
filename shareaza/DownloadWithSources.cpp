@@ -22,6 +22,8 @@
 #include "Transfers.h"
 #include "VendorCache.h"
 #include "XML.h"
+#include <tinyxml2.h>
+#include "ValueConv.h"
 
 
 //////////////////////////////////////////////////////////////////////
@@ -82,7 +84,7 @@ bool CDownloadWithSources::HasMetadata() const
 bool CDownloadWithSources::IsFewOnlineSources() const
 {
 	CQuickLock pLock( Transfers.m_pSection );
-	DWORD nCount = 0;
+	uint32_t nCount = 0;
 	
 	for ( POSITION posSource = GetIterator() ; posSource ; )
 	{
@@ -95,15 +97,15 @@ bool CDownloadWithSources::IsFewOnlineSources() const
 	return true;
 }
 
-DWORD CDownloadWithSources::GetSourceCount(BOOL bNoPush, BOOL bSane) const
+uint32_t CDownloadWithSources::GetSourceCount(BOOL bNoPush, BOOL bSane) const
 {
 	CQuickLock pLock( Transfers.m_pSection );
 
 	if ( ! bNoPush && ! bSane )
-		return (DWORD)GetCount();
+		return (uint32_t)GetCount();
 
-	DWORD tNow = GetTickCount();
-	DWORD nCount = 0;
+	uint32_t tNow = GetTickCount();
+	uint32_t nCount = 0;
 
 	for ( POSITION posSource = GetIterator() ; posSource ; )
 	{
@@ -124,7 +126,7 @@ DWORD CDownloadWithSources::GetSourceCount(BOOL bNoPush, BOOL bSane) const
 	return nCount;
 }
 
-DWORD CDownloadWithSources::GetEffectiveSourceCount() const
+uint32_t CDownloadWithSources::GetEffectiveSourceCount() const
 {
 	bool bIsG1Allowed = Settings.Gnutella1.EnableToday  || ! Settings.Connection.RequireForTransfers;
 	bool bIsG2Allowed = Settings.Gnutella2.EnableToday  || ! Settings.Connection.RequireForTransfers;
@@ -132,7 +134,7 @@ DWORD CDownloadWithSources::GetEffectiveSourceCount() const
 	bool bIsBtAllowed = Settings.BitTorrent.EnableToday || ! Settings.Connection.RequireForTransfers;
 	bool bIsDCAllowed = Settings.DC.EnableToday || ! Settings.Connection.RequireForTransfers;
 
-	DWORD nResult = m_nFTPSourceCount;
+	uint32_t nResult = m_nFTPSourceCount;
 
 	if ( bIsG1Allowed )
 		nResult += m_nG1SourceCount;
@@ -155,12 +157,12 @@ DWORD CDownloadWithSources::GetEffectiveSourceCount() const
 	return nResult;
 }
 
-DWORD CDownloadWithSources::GetBTSourceCount(BOOL bNoPush) const
+uint32_t CDownloadWithSources::GetBTSourceCount(BOOL bNoPush) const
 {
 	CQuickLock pLock( Transfers.m_pSection );
 
-	DWORD tNow = GetTickCount();
-	DWORD nCount = 0;
+	uint32_t tNow = GetTickCount();
+	uint32_t nCount = 0;
 
 	for ( POSITION posSource = GetIterator() ; posSource ; )
 	{
@@ -177,12 +179,12 @@ DWORD CDownloadWithSources::GetBTSourceCount(BOOL bNoPush) const
 	return nCount;
 }
 
-DWORD CDownloadWithSources::GetED2KCompleteSourceCount() const
+uint32_t CDownloadWithSources::GetED2KCompleteSourceCount() const
 {
 	CQuickLock pLock( Transfers.m_pSection );
 
-	DWORD tNow = GetTickCount();
-	DWORD nCount = 0;
+	uint32_t tNow = GetTickCount();
+	uint32_t nCount = 0;
 
 	for ( POSITION posSource = GetIterator() ; posSource ; )
 	{
@@ -456,12 +458,12 @@ BOOL CDownloadWithSources::AddSourceHit(const CShareazaURL& oURL, BOOL bForce, i
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithSources add miscellaneous sources
 
-BOOL CDownloadWithSources::AddSourceED2K(DWORD nClientID, WORD nClientPort, DWORD nServerIP, WORD nServerPort, const Hashes::Guid& oGUID)
+BOOL CDownloadWithSources::AddSourceED2K(uint32_t nClientID, uint16_t nClientPort, uint32_t nServerIP, uint16_t nServerPort, const Hashes::Guid& oGUID)
 {
 	return AddSourceInternal( new CDownloadSource( (CDownload*)this, nClientID, nClientPort, nServerIP, nServerPort, oGUID ) );
 }
 
-BOOL CDownloadWithSources::AddSourceBT(const Hashes::BtGuid& oGUID, const IN_ADDR* pAddress, WORD nPort, BOOL bIgnoreLocalIP)
+BOOL CDownloadWithSources::AddSourceBT(const Hashes::BtGuid& oGUID, const IN_ADDR* pAddress, uint16_t nPort, BOOL bIgnoreLocalIP)
 {
 	// Unreachable (Push) BT sources should never be added.
 	if ( Network.IsFirewalledAddress( pAddress, Settings.Connection.IgnoreOwnIP, bIgnoreLocalIP ) )
@@ -470,7 +472,7 @@ BOOL CDownloadWithSources::AddSourceBT(const Hashes::BtGuid& oGUID, const IN_ADD
 	return AddSourceInternal( new CDownloadSource( (CDownload*)this, oGUID, pAddress, nPort ) );
 }
 
-BOOL CDownloadWithSources::AddSourceBT(const Hashes::BtGuid& oGUID, const IN6_ADDR* pAddress, WORD nPort, BOOL bIgnoreLocalIP)
+BOOL CDownloadWithSources::AddSourceBT(const Hashes::BtGuid& oGUID, const IN6_ADDR* pAddress, uint16_t nPort, BOOL bIgnoreLocalIP)
 {
 	// Unreachable (Push) BT sources should never be added.
 	if ( Network.IsFirewalledAddress( pAddress, Settings.Connection.IgnoreOwnIP, bIgnoreLocalIP ) )
@@ -708,7 +710,7 @@ BOOL CDownloadWithSources::AddSourceInternal(CDownloadSource* pSource)
 	}
 
 	// Trimming extra sources - Idle and bad or busy
-	DWORD nSourceCount = GetEffectiveSourceCount();
+	uint32_t nSourceCount = GetEffectiveSourceCount();
 #ifdef _DEBUG
 	FILETIME tNow;
 	GetSystemTimeAsFileTime( &tNow );
@@ -1007,7 +1009,7 @@ void CDownloadWithSources::ExpireFailedSources()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	DWORD tNow = GetTickCount();
+	uint32_t tNow = GetTickCount();
 	for ( POSITION pos = m_pFailedSources.GetHeadPosition() ; pos ; )
 	{
 		POSITION posThis = pos;
@@ -1240,63 +1242,6 @@ COLORREF CDownloadWithSources::GetSourceColour()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithSources serialize
 
-void CDownloadWithSources::Serialize(CArchive& ar, int32_t nVersion /* DOWNLOAD_SER_VERSION */)
-{
-	CDownloadBase::Serialize( ar, nVersion );
-
-	CQuickLock pLock( Transfers.m_pSection );
-
-	if ( ar.IsStoring() )
-	{
-		// Don't save more than 500 sources
-		DWORD_PTR nSources = min( (DWORD_PTR)GetCount(), (DWORD_PTR)Settings.Downloads.SourcesWanted );
-		ar.WriteCount( nSources );
-
-		for ( POSITION posSource = GetIterator() ; posSource && nSources ; nSources-- )
-		{
-			CDownloadSource* pSource = GetNext( posSource );
-
-			pSource->Serialize( ar, nVersion );
-		}
-
-		ar.WriteCount( m_pXML != NULL ? 1 : 0 );
-		if ( m_pXML ) m_pXML->Serialize( ar );
-	}
-	else
-	{
-		for ( DWORD_PTR nSources = ar.ReadCount() ; nSources ; nSources-- )
-		{
-			// Create new source
-			CAutoPtr< CDownloadSource > pSource( new CDownloadSource( static_cast< CDownload* >( this ) ) );
-			if ( ! pSource )
-				RazaThrowMemoryException();
-
-			// Load details from disk
-			pSource->Serialize( ar, nVersion );
-
-			// Extract ed2k client ID from url (m_pAddress) because it wasn't saved
-			if ( ( !pSource->m_nPort ) && ( _tcsnicmp( pSource->m_sURL, _T("ed2kftp://"), 10 ) == 0 )  )
-			{
-				CString strURL = pSource->m_sURL.Mid(10);
-				if ( strURL.GetLength())
-					_stscanf( strURL, _T("%lu"), &pSource->m_pAddress.S_un.S_addr );
-			}
-
-			// Add to the list no more than 500 sources
-			if ( nSources < (DWORD_PTR)Settings.Downloads.SourcesWanted )
-				InternalAdd( pSource.Detach() );
-		}
-
-		if ( ar.ReadCount() )
-		{
-			m_pXML = new CXMLElement();
-			if ( ! m_pXML )
-				RazaThrowMemoryException();
-
-			m_pXML->Serialize( ar );
-		}
-	}
-}
 
 void CDownloadWithSources::MergeMetadata(const CXMLElement* pXML)
 {
@@ -1320,4 +1265,135 @@ void CDownloadWithSources::MergeMetadata(const CXMLElement* pXML)
 	{
 		m_pXML = pXML->Clone();
 	}
+}
+
+//////////////////////////////////////////////////////////////////////
+// CDownloadWithSources XML persistence
+
+//////////////////////////////////////////////////////////////////////
+// CXMLElement <-> tinyxml2 conversion for metadata trees
+
+static CXMLElement* ImportXmlElement(const tinyxml2::XMLElement* pSrc)
+{
+	if ( pSrc == NULL )
+		return NULL;
+
+	CXMLElement* pElem = new CXMLElement( NULL, Conv::Wide( pSrc->Name() ) );
+
+	for ( const tinyxml2::XMLAttribute* pAttr = pSrc->FirstAttribute() ; pAttr ; pAttr = pAttr->Next() )
+		pElem->AddAttribute( Conv::Wide( pAttr->Name() ), Conv::Wide( pAttr->Value() ) );
+
+	for ( const tinyxml2::XMLNode* pChild = pSrc->FirstChild() ; pChild ; pChild = pChild->NextSibling() )
+	{
+		if ( const tinyxml2::XMLText* pText = pChild->ToText() )
+		{
+			CString strValue = pElem->GetValue();
+			strValue += Conv::Wide( pText->Value() );
+			pElem->SetValue( strValue );
+		}
+		else if ( const tinyxml2::XMLElement* pSub = pChild->ToElement() )
+		{
+			CXMLElement* pChildElem = ImportXmlElement( pSub );
+			if ( pChildElem )
+				pElem->AddElement( pChildElem );
+		}
+	}
+
+	return pElem;
+}
+
+static void ExportXmlElement(const CXMLElement* pSrc, tinyxml2::XMLDocument& oDoc, tinyxml2::XMLElement* pParent)
+{
+	if ( pSrc == NULL || pParent == NULL )
+		return;
+
+	tinyxml2::XMLElement* pElem = oDoc.NewElement( Conv::Utf8( pSrc->GetName() ).c_str() );
+	if ( pElem == NULL )
+		return;
+	pParent->InsertEndChild( pElem );
+
+	for ( POSITION pos = pSrc->GetAttributeIterator() ; pos ; )
+	{
+		const CXMLAttribute* pAttr = pSrc->GetNextAttribute( pos );
+		pElem->SetAttribute( Conv::Utf8( pAttr->GetName() ).c_str(), Conv::Utf8( pAttr->GetValue() ).c_str() );
+	}
+
+	CString strValue = pSrc->GetValue();
+	if ( ! strValue.IsEmpty() )
+		pElem->SetText( Conv::Utf8( strValue ).c_str() );
+
+	for ( POSITION pos = pSrc->GetElementIterator() ; pos ; )
+		ExportXmlElement( pSrc->GetNextElement( pos ), oDoc, pElem );
+}
+
+//////////////////////////////////////////////////////////////////////
+
+void CDownloadWithSources::ToXML(tinyxml2::XMLElement* pNode)
+{
+	CDownloadBase::ToXML( pNode );
+
+	CQuickLock pLock( Transfers.m_pSection );
+
+	// Don't save more than 500 sources
+	DWORD_PTR nSources = min( (DWORD_PTR)GetCount(), (DWORD_PTR)Settings.Downloads.SourcesWanted );
+	if ( nSources )
+	{
+		tinyxml2::XMLElement* pSources = (pNode)->InsertNewChildElement( "sources" );
+
+		for ( POSITION posSource = GetIterator() ; posSource && nSources ; nSources-- )
+		{
+			CDownloadSource* pSource = GetNext( posSource );
+			pSource->ToXML( (pSources)->InsertNewChildElement( "source" ) );
+		}
+	}
+
+	if ( m_pXML != NULL )
+	{
+		tinyxml2::XMLElement* pMetadata = (pNode)->InsertNewChildElement( "metadata" );
+		ExportXmlElement( m_pXML, *pNode->GetDocument(), pMetadata );
+	}
+}
+
+bool CDownloadWithSources::FromXML(const tinyxml2::XMLElement* pNode)
+{
+	if ( ! CDownloadBase::FromXML( pNode ) )
+		return false;
+
+	CQuickLock pLock( Transfers.m_pSection );
+
+	if ( const tinyxml2::XMLElement* pSources = (pNode)->FirstChildElement( "sources" ) )
+	{
+		for ( const tinyxml2::XMLElement* pSourceElem = pSources->FirstChildElement( "source" ) ;
+			pSourceElem != NULL ; pSourceElem = pSourceElem->NextSiblingElement( "source" ) )
+		{
+			CAutoPtr< CDownloadSource > pSource( new CDownloadSource( static_cast< CDownload* >( this ) ) );
+			if ( ! pSource )
+				RazaThrowMemoryException();
+
+			if ( ! pSource->FromXML( pSourceElem ) )
+				return false;
+
+			// Extract ed2k client ID from url (m_pAddress) because it wasn't saved
+			if ( ( ! pSource->m_nPort ) && ( _tcsnicmp( pSource->m_sURL, _T("ed2kftp://"), 10 ) == 0 ) )
+			{
+				CString strURL = pSource->m_sURL.Mid( 10 );
+				if ( strURL.GetLength() )
+					_stscanf( strURL, _T("%lu"), &pSource->m_pAddress.S_un.S_addr );
+			}
+
+			InternalAdd( pSource.Detach() );
+		}
+	}
+
+	if ( const tinyxml2::XMLElement* pMetadata = (pNode)->FirstChildElement( "metadata" ) )
+	{
+		if ( const tinyxml2::XMLElement* pRoot = pMetadata->FirstChildElement() )
+		{
+			m_pXML = ImportXmlElement( pRoot );
+			if ( m_pXML == NULL )
+				RazaThrowMemoryException();
+		}
+	}
+
+	return true;
 }

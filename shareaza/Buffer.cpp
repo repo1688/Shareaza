@@ -31,7 +31,7 @@ CBuffer::~CBuffer()
 	if ( m_pMBlock ) free( m_pMBlock );
 }
 
-void CBuffer::SetTo(BYTE* pData, DWORD nSize)
+void CBuffer::SetTo(uint8_t* pData, uint32_t nSize)
 {
 	if ( m_pMBlock ) free( m_pMBlock );
 	m_pMBlock = m_pBuffer = pData;
@@ -65,7 +65,7 @@ void CBuffer::Add(const void* __restrict pData, const size_t nLength) throw()
 	CopyMemory( m_pBuffer + m_nLength, pData, nLength );
 
 	// Add the length of the new memory to the total length in the buffer
-	m_nLength += static_cast< DWORD >( nLength );
+	m_nLength += static_cast< uint32_t >( nLength );
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -73,7 +73,7 @@ void CBuffer::Add(const void* __restrict pData, const size_t nLength) throw()
 
 // Takes offset, a position in the memory block to insert some new memory at
 // Inserts the memory there, shifting anything after it further to the right
-void CBuffer::Insert(const DWORD nOffset, const void* __restrict pData, const size_t nLength)
+void CBuffer::Insert(const uint32_t nOffset, const void* __restrict pData, const size_t nLength)
 {
 	assert( pData );
 	if ( pData == NULL ) return;
@@ -93,7 +93,7 @@ void CBuffer::Insert(const DWORD nOffset, const void* __restrict pData, const si
 		nLength );           // Length is the length of that memory
 
 	// Add the length of the new memory to the total length in the buffer
-	m_nLength += static_cast< DWORD >( nLength );
+	m_nLength += static_cast< uint32_t >( nLength );
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -111,8 +111,8 @@ void CBuffer::Remove(const size_t nLength) throw()
 	else if ( nLength )
 	{
 		assert( m_pMBlock + m_nRemoved == m_pBuffer );
-		m_nLength -= static_cast< DWORD >( nLength );
-		m_nRemoved += static_cast< DWORD >( nLength );
+		m_nLength -= static_cast< uint32_t >( nLength );
+		m_nRemoved += static_cast< uint32_t >( nLength );
 		m_pBuffer = m_pMBlock + m_nRemoved; // Move pointer not memory
 	}
 }
@@ -123,7 +123,7 @@ void CBuffer::Remove(const size_t nLength) throw()
 // Takes another CBuffer object, and a number of bytes there to copy, or the default -1 to copy the whole thing
 // Moves the memory from pBuffer into this one
 // Returns the number of bytes moved
-DWORD CBuffer::AddBuffer(CBuffer* pBuffer, const size_t nLength)
+uint32_t CBuffer::AddBuffer(CBuffer* pBuffer, const size_t nLength)
 {
 	assert( pBuffer && pBuffer != this );
 	if ( pBuffer == NULL || pBuffer == this )
@@ -171,7 +171,7 @@ void CBuffer::AddReversed(const void *pData, const size_t nLength)
 	ReverseBuffer( pData, m_pBuffer + m_nLength, nLength );
 
 	// Record the new length
-	m_nLength += static_cast< DWORD >( nLength );
+	m_nLength += static_cast< uint32_t >( nLength );
 }
 
 // Takes a number of new bytes we're about to add to this buffer
@@ -194,8 +194,8 @@ bool CBuffer::EnsureBuffer(const size_t nLength) throw()
 		{
 			Align();
 			// Reallocate it to make it half as big
-			const DWORD nMBlock = 0x40000;
-			BYTE* pMBlock = (BYTE*)realloc( m_pMBlock, nMBlock ); // This may move the block, returning a different pointer
+			const uint32_t nMBlock = 0x40000;
+			uint8_t* pMBlock = (uint8_t*)realloc( m_pMBlock, nMBlock ); // This may move the block, returning a different pointer
 			if ( ! pMBlock )
 				// Out of memory - original block is left unchanged. It's ok.
 				return true;
@@ -210,7 +210,7 @@ bool CBuffer::EnsureBuffer(const size_t nLength) throw()
 	Align();
 
 	// Make m_nMBlock the size of what's written plus what's requested
-	DWORD nMBlock = m_nLength + static_cast< DWORD >( nLength );
+	uint32_t nMBlock = m_nLength + static_cast< uint32_t >( nLength );
 
 	// Take more if nMBlock not big enough.
 	// To reduce the number of calls to realloc.
@@ -221,7 +221,7 @@ bool CBuffer::EnsureBuffer(const size_t nLength) throw()
 	nMBlock = ( nMBlock + BLOCK_SIZE - 1 ) & BLOCK_MASK;
 
 	// Reallocate the memory block to this size
-	BYTE* pMBlock = (BYTE*)realloc( m_pMBlock, nMBlock ); // May return a different pointer
+	uint8_t* pMBlock = (uint8_t*)realloc( m_pMBlock, nMBlock ); // May return a different pointer
 	if ( ! pMBlock ) 
 		// Out of memory - original block is left unchanged. Error.
 		return false;
@@ -323,7 +323,7 @@ BOOL CBuffer::ReadLine(CString& strLine, BOOL bPeek)
 	if ( ! m_nLength ) return FALSE;
 
 	// Scan down each byte in the buffer
-	DWORD nLength = 0;
+	uint32_t nLength = 0;
 	for ( ; nLength < m_nLength ; nLength++ )
 	{
 		// If the byte at this length is the newline character '\n', exit the loop
@@ -383,8 +383,8 @@ BOOL CBuffer::Deflate(BOOL bIfSmaller)
 	if ( bIfSmaller && m_nLength < 45 )
 		return FALSE;
 
-	DWORD nCompress = 0;
-	BYTE* pCompress = CZLib::Compress2( m_pBuffer, m_nLength, &nCompress );
+	uint32_t nCompress = 0;
+	uint8_t* pCompress = CZLib::Compress2( m_pBuffer, m_nLength, &nCompress );
 	if ( ! pCompress )
 		return FALSE;
 
@@ -407,8 +407,8 @@ BOOL CBuffer::Deflate(BOOL bIfSmaller)
 // be decompressed, existing contents will be replaced by the decompression.
 BOOL CBuffer::Inflate()
 {
-	DWORD nCompress = 0;
-	BYTE* pCompress = CZLib::Decompress2( m_pBuffer, m_nLength, &nCompress );
+	uint32_t nCompress = 0;
+	uint8_t* pCompress = CZLib::Decompress2( m_pBuffer, m_nLength, &nCompress );
 	if ( ! pCompress )
 		return FALSE;
 
@@ -428,7 +428,7 @@ BOOL CBuffer::Ungzip()
 	if ( m_pBuffer[0] != 0x1F || m_pBuffer[1] != 0x8B || m_pBuffer[2] != 8 ) return FALSE;
 
 	// At a distance of 3 bytes into the buffer, read the byte there and call it nFlags
-	BYTE nFlags = m_pBuffer[3];
+	uint8_t nFlags = m_pBuffer[3];
 
 	// Remove the first 10 bytes of the buffer
 	Remove( 10 );
@@ -440,7 +440,7 @@ BOOL CBuffer::Ungzip()
 		if ( m_nLength < 2 ) return FALSE;
 
 		// Look at the first 2 bytes in the buffer as a word, this says how long the data it beyond it
-		WORD nLen = *reinterpret_cast< WORD* >( m_pBuffer );
+		uint16_t nLen = *reinterpret_cast< uint16_t* >( m_pBuffer );
 
 		// If the buffer has less data than it should, return false
 		if ( m_nLength - 2 < nLen ) return FALSE;
@@ -452,7 +452,7 @@ BOOL CBuffer::Ungzip()
 	// If there is a 1 in position 0000 1000 in the flags byte
 	if ( nFlags & 0x08 )
 	{
-		DWORD i = 0;
+		uint32_t i = 0;
 		for( ; m_pBuffer[i] && i < m_nLength; ++i );
 		if ( i == m_nLength ) return FALSE;
 		Remove( i + 1 );
@@ -461,7 +461,7 @@ BOOL CBuffer::Ungzip()
 	// If there is a 1 in position 0001 0000 in the flags byte
 	if ( nFlags & 0x10 )
 	{
-		DWORD i = 0;
+		uint32_t i = 0;
 		for( ; m_pBuffer[i] && i < m_nLength; ++i );
 		if ( i == m_nLength ) return FALSE;
 		Remove( i + 1 );
@@ -482,7 +482,7 @@ BOOL CBuffer::Ungzip()
 	// Make a new buffer for the output.
 	// Guess that inflating the data won't make it more than 6 times as big
 	CBuffer pOutput;
-	DWORD nLength = m_nLength * 6;
+	uint32_t nLength = m_nLength * 6;
 	for (;;)
 	{
 		if ( ! pOutput.EnsureBuffer( nLength ) )
@@ -768,13 +768,13 @@ BOOL CBuffer::UnBZip()
 void CBuffer::ReverseBuffer(const void* pInput, void* pOutput, size_t nLength)
 {
 	// Point pInputWords at the end of the input memory block
-	const DWORD* pInputWords = (const DWORD*)( (const BYTE*)pInput + nLength ); // This is a DWORD pointer, so it will move in steps of 4
+	const uint32_t* pInputWords = (const uint32_t*)( (const uint8_t*)pInput + nLength ); // This is a DWORD pointer, so it will move in steps of 4
 
 	// Point pOutputWords at the start of the output buffer
-	DWORD* pOutputWords      = (DWORD*)( pOutput );
+	uint32_t* pOutputWords      = (uint32_t*)( pOutput );
 
 	// Make a new local DWORD called nTemp, and request that Visual Studio place it in a machine register
-	register DWORD nTemp; // The register keyword asks that nTemp be a machine register, making it really fast
+	register uint32_t nTemp; // The register keyword asks that nTemp be a machine register, making it really fast
 
 	// Loop while nLength is bigger than 4, grabbing bytes 4 at a time and reversing them
 	while ( nLength > 4 )
@@ -793,8 +793,8 @@ void CBuffer::ReverseBuffer(const void* pInput, void* pOutput, size_t nLength)
 	if ( nLength )
 	{
 		// Point pInputBytes and pOutputBytes at the same places
-		const BYTE* pInputBytes	= (const BYTE*)pInputWords; // This is a byte pointer, so it will move in steps of 1
-		BYTE* pOutputBytes		= (BYTE*)pOutputWords;
+		const uint8_t* pInputBytes	= (const uint8_t*)pInputWords; // This is a byte pointer, so it will move in steps of 1
+		uint8_t* pOutputBytes		= (uint8_t*)pOutputWords;
 
 		// Loop until there are no more bytes to copy over
 		while ( nLength-- )
@@ -812,7 +812,7 @@ void CBuffer::ReverseBuffer(const void* pInput, void* pOutput, size_t nLength)
 // Takes information to create a DIME message
 // Composes the DIME message and writes it into this buffer
 void CBuffer::WriteDIME(
-	DWORD nFlags,   // 0, 1, or 2
+	uint32_t nFlags,   // 0, 1, or 2
 	LPCSTR pszID,   // Blank, or a GUID in hexadecimal encoding
 	size_t nIDLength,
 	LPCSTR pszType, // "text/xml" or a URI to an XML specification
@@ -823,19 +823,19 @@ void CBuffer::WriteDIME(
 	// Format lengths into the bytes of the DIME header
 	if ( ! EnsureBuffer( 12 ) ) return;
 
-	BYTE* pOut = m_pBuffer + m_nLength;                               // Point pOut at the end of the memory block in this buffer
+	uint8_t* pOut = m_pBuffer + m_nLength;                               // Point pOut at the end of the memory block in this buffer
 	*pOut++ = 0x08 | ( nFlags & 1 ? 4 : 0 ) | ( nFlags & 2 ? 2 : 0 ); // *pOut++ = 0x08 sets the byte at pOut and then moves the pointer forward
 	*pOut++ = strchr( pszType, ':' ) ? 0x20 : 0x10;
 	*pOut++ = 0x00;
 	*pOut++ = 0x00;
-	*pOut++ = BYTE( ( nIDLength & 0xFF00 ) >> 8 );
-	*pOut++ = BYTE( nIDLength & 0xFF );
-	*pOut++ = BYTE( ( nTypeLength & 0xFF00 ) >> 8 );
-	*pOut++ = BYTE( nTypeLength & 0xFF );
-	*pOut++ = (BYTE)( ( nBody & 0xFF000000 ) >> 24 );
-	*pOut++ = (BYTE)( ( nBody & 0x00FF0000 ) >> 16 );
-	*pOut++ = (BYTE)( ( nBody & 0x0000FF00 ) >> 8 );
-	*pOut++ = (BYTE)( nBody & 0x000000FF );
+	*pOut++ = uint8_t( ( nIDLength & 0xFF00 ) >> 8 );
+	*pOut++ = uint8_t( nIDLength & 0xFF );
+	*pOut++ = uint8_t( ( nTypeLength & 0xFF00 ) >> 8 );
+	*pOut++ = uint8_t( nTypeLength & 0xFF );
+	*pOut++ = (uint8_t)( ( nBody & 0xFF000000 ) >> 24 );
+	*pOut++ = (uint8_t)( ( nBody & 0x00FF0000 ) >> 16 );
+	*pOut++ = (uint8_t)( ( nBody & 0x0000FF00 ) >> 8 );
+	*pOut++ = (uint8_t)( nBody & 0x000000FF );
 	m_nLength += 12;                                                  // Record that we wrote 12 bytes
 
 	// Print pszID, which is blank or a GUID in hexadecimal encoding, and bytes of 0 until the total length we added is a multiple of 4
@@ -860,16 +860,16 @@ void CBuffer::WriteDIME(
 // Takes DWORD and CString pointers to fill with information from the DIME message
 // Returns false if the DIME message wasn't formatted correctly
 BOOL CBuffer::ReadDIME(
-	DWORD* pnFlags,  // Writes the flags byte from the DIME message
+	uint32_t* pnFlags,  // Writes the flags byte from the DIME message
 	CString* psID,   // Writes a GUID in hexadecimal encoding from the DIME message
 	CString* psType, // Writes "text/xml" or a URI to an XML specification
-	DWORD* pnBody)   // Writes how long the body of the DIME message is
+	uint32_t* pnBody)   // Writes how long the body of the DIME message is
 {
 	// Make sure the buffer has at least 12 bytes
 	if ( m_nLength < 12 ) return FALSE;
 
 	// Point pIn at the start of this buffer
-	BYTE* pIn = m_pBuffer;
+	uint8_t* pIn = m_pBuffer;
 
 	// The first 5 bits of the first byte, 00000---, must not be 00001---
 	if ( ( *pIn & 0xF8 ) != 0x08 ) return FALSE;
@@ -893,13 +893,13 @@ BOOL CBuffer::ReadDIME(
 	if ( *pIn++ != 0x00 ) return FALSE;
 
 	// Read nID, nType, and pnBody from the buffer, and move the pointer forward 8 bytes
-	WORD nID   = ( pIn[0] << 8 ) + pIn[1]; pIn += 2;
-	WORD nType = ( pIn[0] << 8 ) + pIn[1]; pIn += 2;
+	uint16_t nID   = ( pIn[0] << 8 ) + pIn[1]; pIn += 2;
+	uint16_t nType = ( pIn[0] << 8 ) + pIn[1]; pIn += 2;
 	*pnBody    = ( pIn[0] << 24 ) + ( pIn[1] << 16 ) + ( pIn[2] << 8 ) + pIn[3]; // Write the body length in the DWORD from the caller
 	pIn += 4; // Move forward another 4 bytes to total 8 bytes for this section
 
 	// Skip forward a distance determined by the lengths we just read
-	DWORD nSkip = 12 + ( ( nID + 3 ) & ~3 ) + ( ( nType + 3 ) & ~3 );
+	uint32_t nSkip = 12 + ( ( nID + 3 ) & ~3 ) + ( ( nType + 3 ) & ~3 );
 	if ( m_nLength < nSkip + ( ( *pnBody + 3 ) & ~3 ) ) return FALSE; // Make sure the buffer is big enough to skip this far forward
 
 	// Read psID, a GUID in hexadecimal encoding

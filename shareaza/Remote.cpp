@@ -62,7 +62,7 @@ CRemote::~CRemote()
 
 BOOL CRemote::OnRun()
 {
-	DWORD tNow = GetTickCount();
+	uint32_t tNow = GetTickCount();
 	
 	// 3 minute timeout
 	if ( ( tNow - m_mOutput.tLast > 3 * 60 * 1000 ) || ( ! Network.IsConnected() ) )
@@ -305,10 +305,10 @@ void CRemote::Output(LPCTSTR pszName)
 	if ( ! hFile.Open( strValue, CFile::modeRead ) ) return;
 	
 	int32_t nBytes		= (int32_t)hFile.GetLength();
-	CAutoVectorPtr< BYTE > pBytes ( new BYTE[ nBytes ] );
+	CAutoVectorPtr< uint8_t > pBytes ( new uint8_t[ nBytes ] );
 	hFile.Read( pBytes, nBytes );
 	hFile.Close();
-	LPCSTR pBody = (LPCSTR)(BYTE*)pBytes;
+	LPCSTR pBody = (LPCSTR)(uint8_t*)pBytes;
 	if ( nBytes > 3 && pBytes[0] == 0xEF && pBytes[1] == 0xBB && pBytes[2] == 0xBF )
 	{
 		// Skip BOM
@@ -764,7 +764,7 @@ void CRemote::PageDownloads()
 					{
 						Add( _T("source_status"), pSource->GetState( FALSE ) );
 						Add( _T("source_volume"), Settings.SmartVolume( pSource->GetDownloaded() ) );
-						DWORD nSpeed = pSource->GetMeasuredSpeed();
+						uint32_t nSpeed = pSource->GetMeasuredSpeed();
 						if ( nSpeed )
 							Add( _T("source_speed"), Settings.SmartSpeed( nSpeed ) );
 						Add( _T("source_address"), pSource->GetAddress() );
@@ -777,7 +777,7 @@ void CRemote::PageDownloads()
 						
 						if ( pSource->m_tAttempt > 0 )
 						{
-							DWORD tNow = GetTickCount();
+							uint32_t tNow = GetTickCount();
 							
 							if ( pSource->m_tAttempt >= tNow )
 							{
@@ -836,7 +836,7 @@ void CRemote::PageNetwork()
 	CRazaSingleLock pLock( &Network.m_pSection );
 	if ( ! pLock.Lock( 1000 ) ) return;
 	
-	DWORD nNeighbourID = 0;
+	uint32_t nNeighbourID = 0;
 	_stscanf( GetKey( _T("drop") ), _T("%lu"), &nNeighbourID );
 	
 	if ( nNeighbourID != 0 )
@@ -933,7 +933,7 @@ void CRemote::PageNetworkNetwork(int32_t nID, bool* pbConnect, LPCTSTR pszName)
 			break;
 		case nrsConnected:
 			{
-				DWORD tNow = ( GetTickCount() - pNeighbour->m_tConnected ) / 1000;
+				uint32_t tNow = ( GetTickCount() - pNeighbour->m_tConnected ) / 1000;
 				if ( tNow > 86400 )
 					str.Format( _T("%u:%.2u:%.2u:%.2u"), tNow / 86400, ( tNow / 3600 ) % 24, ( tNow / 60 ) % 60, tNow % 60 );
 				else
@@ -988,9 +988,9 @@ void CRemote::PageImage(const CString& strPath)
 	CFile hFile;
 	if ( hFile.Open( Settings.General.Path + _T("\\Remote\\images\\") + SafeFilename( strPath.Mid( 15 ) ), CFile::modeRead ) )
 	{
-		m_pResponse.EnsureBuffer( (DWORD)hFile.GetLength() );
+		m_pResponse.EnsureBuffer( (uint32_t)hFile.GetLength() );
 		hFile.Read( m_pResponse.m_pBuffer, (UINT)hFile.GetLength() );
-		m_pResponse.m_nLength += (DWORD)hFile.GetLength();
+		m_pResponse.m_nLength += (uint32_t)hFile.GetLength();
 		hFile.Close();
 	}
 }

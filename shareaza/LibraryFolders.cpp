@@ -12,6 +12,8 @@
 #include "SharedFolder.h"
 #include "ShellIcons.h"
 #include "XML.h"
+#include <tinyxml2.h>
+#include "ValueConv.h"
 
 
 CLibraryFolders LibraryFolders;
@@ -372,7 +374,7 @@ void CLibraryFolders::ClearGhosts(BOOL bAll)
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	const DWORD nLimit = bAll ? 0 : Settings.Library.GhostLimit;
+	const uint32_t nLimit = bAll ? 0 : Settings.Library.GhostLimit;
 
 	CListCompat< CLibraryFile* > pList;
 	for ( POSITION pos = LibraryMaps.GetFileIterator() ; pos ; )
@@ -395,11 +397,11 @@ void CLibraryFolders::ClearGhosts(BOOL bAll)
 	}
 }
 
-DWORD CLibraryFolders::GetGhostCount() const
+uint32_t CLibraryFolders::GetGhostCount() const
 {
 	CQuickLock oLock( Library.m_pSection );
 
-	DWORD nCount = 0;
+	uint32_t nCount = 0;
 	for ( POSITION pos = LibraryMaps.GetFileIterator() ; pos ; )
 	{
 		CLibraryFile* pFile = LibraryMaps.GetNextFile( pos );
@@ -441,101 +443,40 @@ BOOL CLibraryFolders::ThreadScan(const BOOL bForce)
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolders serialize
 
-// 吞掉旧版本 Library.dat 里遗留的虚拟专辑树数据，保持后续读流对齐。
-// 读法与旧 CAlbumFolder::Serialize(CArchive&, int) 严格一致：
-//   schemaURI + XML(count=1 时读一个 CXMLElement) + [v19..30 collection SHA1]
-//   + [v>=24 GUID] + name + expanded + autoDelete + [v>=9 bestView]
-//   + 子文件夹(count 个递归) + 文件索引(count 个 DWORD)
-// 不再构建任何 CAlbumFolder 对象，从根源上移除退出时的递归析构 UAF。
-static void SkipAlbumFolder(CArchive& ar, int32_t nVersion)
-{
-	CString str;
-	ar >> str;
+//////////////////////////////////////////////////////////////////////
+// CLibraryFolders XML serialization
 
-	if ( ar.ReadCount() )
-	{
-		auto_ptr< CXMLElement > pXML( new CXMLElement() );
-		pXML->Serialize( ar );
-	}
-
-	if ( nVersion >= 19 && nVersion < 31 )
-	{
-		Hashes::Sha1Hash oCollSHA1;
-		SerializeIn( ar, oCollSHA1, nVersion );
-	}
-
-	if ( nVersion >= 24 )
-	{
-		Hashes::Guid oGUID;
-		SerializeIn( ar, oGUID, nVersion );
-	}
-
-	BOOL bExpanded, bAutoDelete;
-	ar >> str;					// name
-	ar >> bExpanded;			// expanded
-	ar >> bAutoDelete;			// autoDelete
-
-	if ( nVersion >= 9 )
-		ar >> str;				// bestView
-
-	for ( DWORD_PTR nCount = ar.ReadCount() ; nCount > 0 ; nCount-- )
-	{
-		SkipAlbumFolder( ar, nVersion );
-	}
-
-	for ( DWORD_PTR nCount = ar.ReadCount() ; nCount > 0 ; nCount-- )
-	{
-		DWORD nIndex;
-		ar >> nIndex;
-	}
-}
-
-void CLibraryFolders::Serialize(CArchive& ar, int32_t nVersion)
+void CLibraryFolders::ToXML(tinyxml2::XMLElement* pNode)
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	if ( ar.IsStoring() )
+	for ( POSITION pos = GetFolderIterator() ; pos ; )
 	{
-		ar.WriteCount( GetFolderCount() );
+		GetNextFolder( pos )->ToXML( (pNode)->InsertNewChildElement( "folder" ) );
+	}
+}
 
-		for ( POSITION pos = GetFolderIterator() ; pos ; )
-		{
-			GetNextFolder( pos )->Serialize( ar, nVersion );
-		}
-	}
-	else
+bool CLibraryFolders::FromXML(const tinyxml2::XMLElement* pNode)
+{
+	ASSUME_LOCK( Library.m_pSection );
+
+	if ( pNode == NULL )
+		return false;
+
+	for ( const tinyxml2::XMLElement* pChild = pNode->FirstChildElement( "folder" ) ; pChild ; pChild = pChild->NextSiblingElement( "folder" ) )
 	{
-		for ( DWORD_PTR nCount = ar.ReadCount() ; nCount > 0 ; nCount-- )
+		CLibraryFolder* pFolder = new CLibraryFolder( NULL );
+		if ( pFolder == NULL )
+			break;
+		if ( ! pFolder->FromXML( pChild ) )
 		{
-			CLibraryFolder* pFolder = new CLibraryFolder( NULL );
-			pFolder->Serialize( ar, nVersion );
-			m_pFolders.push_back( pFolder );
+			delete pFolder;
+			continue;
 		}
+		m_pFolders.push_back( pFolder );
 	}
 
-	// 磁盘格式保持不变（v31）：写一个最小空树，读时吞掉旧档残留数据。
-	// 存储时 m_oGUID 为默认 GUID；CXMLElement 为 "0"，避免任何悬空引用。
-	if ( nVersion >= 6 )
-	{
-		if ( ar.IsStoring() )
-		{
-			CString strSchemaURI, strName, strBestView;
-			Hashes::Guid oGUID;
-			ar << strSchemaURI;
-			ar.WriteCount( 0 );
-			SerializeOut( ar, oGUID );
-			ar << strName;
-			ar << (BOOL)TRUE;		// expanded
-			ar << (BOOL)FALSE;		// autoDelete
-			ar << strBestView;
-			ar.WriteCount( 0 );		// folders
-			ar.WriteCount( 0 );		// files
-		}
-		else
-		{
-			SkipAlbumFolder( ar, nVersion );
-		}
-	}
+	return true;
 }
 
 void CLibraryFolders::Maintain()

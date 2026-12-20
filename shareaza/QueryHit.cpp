@@ -100,15 +100,15 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int32_t* pnHops)
 
 		oQueryID.validate();
 
-		BYTE nCount = pPacket->ReadByte();
+		uint8_t nCount = pPacket->ReadByte();
 		if ( ! nCount )
 		{
 			theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G1] Got hit packet with zero hit counter") );
 			RazaThrowUserException();
 		}
-		WORD nPort = pPacket->ReadShortLE();
-		DWORD nAddress = pPacket->ReadLongLE();
-		DWORD nSpeed = pPacket->ReadLongLE();
+		uint16_t nPort = pPacket->ReadShortLE();
+		uint32_t nAddress = pPacket->ReadLongLE();
+		uint32_t nSpeed = pPacket->ReadLongLE();
 
 		BOOL bBrowseHost = FALSE;
 		while ( nCount-- )
@@ -151,7 +151,7 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int32_t* pnHops)
 				pVendor = VendorCache.m_pNull;
 		}
 
-		BYTE nPublicSize = 0;
+		uint8_t nPublicSize = 0;
 		if ( pPacket->GetRemaining() >= Hashes::Guid::byteCount + 1u )
 		{
 			nPublicSize	= pPacket->ReadByte();
@@ -162,7 +162,7 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int32_t* pnHops)
 			RazaThrowUserException();
 		}
 
-		BYTE nFlags[2] = { 0, 0 };
+		uint8_t nFlags[2] = { 0, 0 };
 		if ( nPublicSize >= 2 )
 		{
 			nFlags[0]	= pPacket->ReadByte();
@@ -170,7 +170,7 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int32_t* pnHops)
 			nPublicSize -= 2;
 		}
 
-		WORD nXMLSize = 0;
+		uint16_t nXMLSize = 0;
 		if ( nPublicSize >= 2 )
 		{
 			nXMLSize = pPacket->ReadShortLE();
@@ -234,7 +234,7 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int32_t* pnHops)
 		pPacket->Seek( Hashes::Guid::byteCount, CG1Packet::seekEnd );
 		pPacket->Read( oClientID );
 
-		DWORD nIndex = 0;
+		uint32_t nIndex = 0;
 		for ( CQueryHit* pHit = pFirstHit ; pHit ; pHit = pHit->m_pNext, nIndex++ )
 		{
 			pHit->ParseAttributes( oClientID, pVendor, nFlags, bBrowseHost );
@@ -286,9 +286,9 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 	Hashes::Guid oSearchID;
 	Hashes::Guid oClientID;
 
-	DWORD		nAddress	= 0;
+	uint32_t		nAddress	= 0;
 	IN6_ADDR	nIPv6Address = { 0 };
-	WORD		nPort		= 0;
+	uint16_t		nPort		= 0;
 	BOOL		bBusy		= FALSE;
 	BOOL		bPush		= FALSE;
 	BOOL		bStable		= TRUE;
@@ -296,22 +296,22 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 	CVendorPtr	pVendor		= VendorCache.m_pNull;
 	bool		bSpam		= false;
 	CString		strNick;
-	DWORD		nGroupState[8][4] = {};
+	uint32_t		nGroupState[8][4] = {};
 	BOOL		bCompound;
 	G2_PACKET	nType;
-	DWORD		nLength;
+	uint32_t		nLength;
 
-	typedef std::pair< DWORD, u_short > AddrPortPair;
-	typedef std::map< DWORD, u_short >::iterator NodeIter;
+	typedef std::pair< uint32_t, u_short > AddrPortPair;
+	typedef std::map< uint32_t, u_short >::iterator NodeIter;
 
-	std::map< DWORD, u_short > pTestNodeList;
+	std::map< uint32_t, u_short > pTestNodeList;
 	std::pair< NodeIter, bool > nodeTested;
 
 	try
 	{
 		while ( pPacket->ReadPacket( nType, nLength, &bCompound ) )
 		{
-			DWORD nSkip = pPacket->m_nPosition + nLength;
+			uint32_t nSkip = pPacket->m_nPosition + nLength;
 
 			if ( bCompound )
 			{
@@ -346,13 +346,13 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 			case G2_PACKET_HIT_GROUP:
 				if ( bCompound )
 				{
-					DWORD nQueued = 0, nUploads = 0, nSpeed = 0;
+					uint32_t nQueued = 0, nUploads = 0, nSpeed = 0;
 					G2_PACKET nInnerType;
-					DWORD nInner;
+					uint32_t nInner;
 
 					while ( pPacket->m_nPosition < nSkip && pPacket->ReadPacket( nInnerType, nInner ) )
 					{
-						DWORD nSkipInner = pPacket->m_nPosition + nInner;
+						uint32_t nSkipInner = pPacket->m_nPosition + nInner;
 
 						if ( nInnerType == G2_PACKET_PEER_STATUS && nInner >= 7 )
 						{
@@ -385,11 +385,11 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 				if ( bCompound )
 				{
 					G2_PACKET nInnerType;
-					DWORD nInner;
-					DWORD ip;
+					uint32_t nInner;
+					uint32_t ip;
 					while ( pPacket->m_nPosition < nSkip && pPacket->ReadPacket( nInnerType, nInner ) )
 					{
-						DWORD nSkipInner = pPacket->m_nPosition + nInner;
+						uint32_t nSkipInner = pPacket->m_nPosition + nInner;
 						if ( nInnerType == G2_PACKET_NICK )
 						{
 							strNick = pPacket->ReadString( nInner );
@@ -532,7 +532,7 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 			case G2_PACKET_PEER_STATUS:
 				if ( nLength > 0 )
 				{
-					BYTE nStatus = pPacket->ReadByte();
+					uint8_t nStatus = pPacket->ReadByte();
 
 					bBusy	= ( nStatus & G2_SS_BUSY ) ? TRUE : FALSE;
 					bPush	= ( nStatus & G2_SS_PUSH ) ? TRUE : FALSE;
@@ -568,7 +568,7 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 			RazaThrowUserException();
 		}
 
-		BYTE nHops = pPacket->ReadByte() + 1;
+		uint8_t nHops = pPacket->ReadByte() + 1;
 		if ( pnHops )
 			*pnHops = nHops;
 
@@ -589,7 +589,7 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 	bPush = FALSE;	// No push in LAN mode
 #endif // LAN_MODE
 
-	DWORD nIndex = 0;
+	uint32_t nIndex = 0;
 	for ( CQueryHit* pHit = pFirstHit ; pHit ; pHit = pHit->m_pNext, nIndex++ )
 	{
 		if ( nGroupState[ pHit->m_nGroup ][0] == FALSE )
@@ -671,7 +671,7 @@ CQueryHit* CQueryHit::FromEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServe
 		if ( pPacket->m_nType == ED2K_S2C_SEARCHRESULTS ||
 			 pPacket->m_nType == ED2K_S2CG_SEARCHRESULT )
 		{
-			DWORD nCount = 1;
+			uint32_t nCount = 1;
 
 			if ( pPacket->m_nType == ED2K_S2C_SEARCHRESULTS )
 			{
@@ -713,7 +713,7 @@ CQueryHit* CQueryHit::FromEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServe
 				RazaThrowUserException();
 			pPacket->Read( oHash );
 
-			BYTE nCount = pPacket->ReadByte();
+			uint8_t nCount = pPacket->ReadByte();
 
 			while ( nCount-- > 0 && pPacket->GetRemaining() >= 6 )
 			{
@@ -879,7 +879,7 @@ CQueryHit* CQueryHit::FromDCPacket(CDCPacket* pPacket)
 	// Hub
 	pHit->m_bPush		= TRI_TRUE; // Always
 	pHit->m_pAddress	= nHubAddress;
-	pHit->m_nPort		= (WORD)nHubPort;
+	pHit->m_nPort		= (uint16_t)nHubPort;
 
 	pHit->Resolve();
 
@@ -895,7 +895,7 @@ CXMLElement* CQueryHit::ReadXML(CG1Packet* pPacket, int32_t nSize)
 		// Empty packet
 		return NULL;
 
-	auto_array< BYTE > pRaw( new BYTE[ nSize ] );
+	auto_array< uint8_t > pRaw( new uint8_t[ nSize ] );
 	if ( ! pRaw.get() )
 		// Out of memory
 		return NULL;
@@ -906,8 +906,8 @@ CXMLElement* CQueryHit::ReadXML(CG1Packet* pPacket, int32_t nSize)
 	if ( nSize >= 9 && strncmp( (LPCSTR)pRaw.get(), "{deflate}", 9 ) == 0 )
 	{
 		// Deflate data
-		DWORD nRealSize = 0;
-		auto_array< BYTE > pText(
+		uint32_t nRealSize = 0;
+		auto_array< uint8_t > pText(
 			CZLib::Decompress( pRaw.get() + 9, nSize - 10, &nRealSize ) );
 		if ( ! pText.get() )
 			// Invalid data
@@ -1071,7 +1071,7 @@ void CQueryHit::ReadG1Packet(CG1Packet* pPacket)
 
 	while ( pPacket->GetRemaining() )
 	{
-		BYTE nPeek = pPacket->PeekByte();
+		uint8_t nPeek = pPacket->PeekByte();
 
 		if ( nPeek == GGEP_MAGIC )
 		{
@@ -1116,7 +1116,7 @@ void CQueryHit::ReadGGEP(CG1Packet* pPacket)
 		Hashes::Md5Hash		oMD5;
 
 		CGGEPItem* pItemPos = pGGEP.GetFirst();
-		for ( BYTE nItemCount = 0; pItemPos && nItemCount < pGGEP.GetCount();
+		for ( uint8_t nItemCount = 0; pItemPos && nItemCount < pGGEP.GetCount();
 			nItemCount++, pItemPos = pItemPos->m_pNext )
 		{
 			if ( pItemPos->IsNamed( GGEP_HEADER_HASH ) )
@@ -1243,7 +1243,7 @@ void CQueryHit::ReadGGEP(CG1Packet* pPacket)
 //////////////////////////////////////////////////////////////////////
 // CQueryHit G1 attributes suffix
 
-void CQueryHit::ParseAttributes(const Hashes::Guid& oClientID, CVendorPtr pVendor, BYTE* nFlags, BOOL bBrowseHost)
+void CQueryHit::ParseAttributes(const Hashes::Guid& oClientID, CVendorPtr pVendor, uint8_t* nFlags, BOOL bBrowseHost)
 {
 	m_oClientID		= oClientID;
 	m_pVendor		= pVendor ? pVendor : VendorCache.m_pNull;
@@ -1268,16 +1268,16 @@ void CQueryHit::ParseAttributes(const Hashes::Guid& oClientID, CVendorPtr pVendo
 //////////////////////////////////////////////////////////////////////
 // CQueryHit G2 result entry reader
 
-void CQueryHit::ReadG2Packet(CG2Packet* pPacket, DWORD nLength)
+void CQueryHit::ReadG2Packet(CG2Packet* pPacket, uint32_t nLength)
 {
-	DWORD nPacket, nEnd = pPacket->m_nPosition + nLength;
+	uint32_t nPacket, nEnd = pPacket->m_nPosition + nLength;
 	G2_PACKET nType;
 
 	m_bResolveURL = FALSE;
 
 	while ( pPacket->m_nPosition < nEnd && pPacket->ReadPacket( nType, nPacket ) )
 	{
-		DWORD nSkip = pPacket->m_nPosition + nPacket;
+		uint32_t nSkip = pPacket->m_nPosition + nPacket;
 
 		switch ( nType )
 		{
@@ -1497,12 +1497,12 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, DWORD nLength)
 void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServer, BOOL bUnicode)
 {
 	CString strLength, strBitrate, strCodec;
-	DWORD nLength = 0;
+	uint32_t nLength = 0;
 	pPacket->Read( m_oED2K );
 
 	ReadEDAddress( pPacket, pServer );
 
-	DWORD nTags = pPacket->ReadLongLE();
+	uint32_t nTags = pPacket->ReadLongLE();
 
 	ULARGE_INTEGER nSize = {};
 
@@ -1522,16 +1522,16 @@ void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServer, BOO
 		else if ( pTag.m_nKey == ED2K_FT_FILESIZE )
 		{
 			if ( pTag.m_nValue <= 0xFFFFFFFF )
-				nSize.LowPart = (DWORD)pTag.m_nValue;
+				nSize.LowPart = (uint32_t)pTag.m_nValue;
 			else
 			{
-				nSize.LowPart =  (DWORD)(   pTag.m_nValue & 0x00000000FFFFFFFF );
-				nSize.HighPart = (DWORD)( ( pTag.m_nValue & 0xFFFFFFFF00000000 ) >> 32 );
+				nSize.LowPart =  (uint32_t)(   pTag.m_nValue & 0x00000000FFFFFFFF );
+				nSize.HighPart = (uint32_t)( ( pTag.m_nValue & 0xFFFFFFFF00000000 ) >> 32 );
 			}
 		}
 		else if ( pTag.m_nKey == ED2K_FT_FILESIZE_HI )
 		{
-			nSize.HighPart = (DWORD)pTag.m_nValue;
+			nSize.HighPart = (uint32_t)pTag.m_nValue;
 		}
 		else if ( pTag.m_nKey == ED2K_FT_LASTSEENCOMPLETE )
 		{
@@ -1539,7 +1539,7 @@ void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServer, BOO
 		}
 		else if ( pTag.m_nKey == ED2K_FT_SOURCES )
 		{
-			m_nHitSources = (DWORD)pTag.m_nValue;
+			m_nHitSources = (uint32_t)pTag.m_nValue;
 			if ( m_nHitSources == 0 )
 				m_bResolveURL = FALSE;
 			else
@@ -1550,7 +1550,7 @@ void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServer, BOO
 			if ( ! pTag.m_nValue && m_bSize ) //If there are no complete sources
 			{
 				//Assume this file is 50% complete. (we can't tell yet, but at least this will warn the user)
-				m_nPartial = (DWORD)m_nSize >> 2;
+				m_nPartial = (uint32_t)m_nSize >> 2;
 				//theApp.Message( MSG_NOTICE, _T("ED2K_FT_COMPLETESOURCES tag reports no complete sources.") );
 			}
 			else
@@ -1560,7 +1560,7 @@ void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServer, BOO
 		}
 		else if ( pTag.m_nKey == ED2K_FT_LENGTH )
 		{	//Length- new style (DWORD)
-			nLength = (DWORD)pTag.m_nValue;
+			nLength = (uint32_t)pTag.m_nValue;
 		}
 		else if ( ( pTag.m_nKey == ED2K_FT_BITRATE ) )
 		{	//Bitrate- new style
@@ -1599,7 +1599,7 @@ void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServer, BOO
 				  ( pTag.m_nType == ED2K_TAG_STRING ) &&
 				  ( pTag.m_sKey == _T("length") )  )
 		{	//Length- old style (As a string- x:x:x, x:x or x)
-			DWORD nSecs = 0, nMins = 0, nHours = 0;
+			uint32_t nSecs = 0, nMins = 0, nHours = 0;
 
 			if ( pTag.m_sValue.GetLength() < 3 )
 			{
@@ -1712,7 +1712,7 @@ void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServer, BOO
 
 void CQueryHit::ReadEDAddress(CEDPacket* pPacket, const SOCKADDR_IN* pServer)
 {
-	DWORD nAddress = m_pAddress.S_un.S_addr = pPacket->ReadLongLE();
+	uint32_t nAddress = m_pAddress.S_un.S_addr = pPacket->ReadLongLE();
 	if ( ! CEDPacket::IsLowID( nAddress ) && Security.IsDenied( (IN_ADDR*)&nAddress ) )
 		RazaThrowUserException();
 
@@ -1813,7 +1813,7 @@ void CQueryHit::Resolve()
 //////////////////////////////////////////////////////////////////////
 // CQueryHit XML metadata suffix
 
-BOOL CQueryHit::ParseXML(CXMLElement* pMetaData, DWORD nRealIndex)
+BOOL CQueryHit::ParseXML(CXMLElement* pMetaData, uint32_t nRealIndex)
 {
 	for ( POSITION pos1 = pMetaData->GetElementIterator() ; pos1 ; )
 	{
@@ -1925,146 +1925,6 @@ int32_t CQueryHit::GetRating()
 //////////////////////////////////////////////////////////////////////
 // CQueryHit serialize
 
-void CQueryHit::Serialize(CArchive& ar, int32_t nVersion /* MATCHLIST_SER_VERSION */)
-{
-	if ( ar.IsStoring() )
-	{
-		assert( m_pVendor );
-		if (m_pVendor == NULL) RazaThrowUserException();
-
-		ar.Write( &m_oSearchID[ 0 ], Hashes::Guid::byteCount );
-
-		ar << m_nProtocol;
-		ar.Write( &m_oClientID[ 0 ], Hashes::Guid::byteCount );
-		ar.Write( &m_pAddress, sizeof(IN_ADDR) );
-		ar.Write( &m_pAddressIPv6, sizeof(IN6_ADDR) );
-		ar << m_nPort;
-		ar << m_nSpeed;
-		ar << m_sSpeed;
-		ar << m_pVendor->m_sCode;
-
-		ar << m_bPush;
-		ar << m_bBusy;
-		ar << m_bStable;
-		ar << m_bMeasured;
-		ar << m_nUpSlots;
-		ar << m_nUpQueue;
-		ar << m_bBrowseHost;
-
-        SerializeOut( ar, m_oSHA1 );
-        SerializeOut( ar, m_oTiger );
-        SerializeOut( ar, m_oED2K );
-
-		SerializeOut( ar, m_oBTH );
-		SerializeOut( ar, m_oMD5 );
-
-		ar << m_sURL;
-		ar << m_sName;
-		ar << m_nIndex;
-		ar << m_bSize;
-		ar << m_nSize;
-		ar << m_nHitSources;
-		ar << m_nPartial;
-		ar << m_bCollection;
-
-		ar << ( ( m_pSchema && m_pXML ) ? m_pSchema->GetURI() : CString() );
-		ar << ( ( m_pSchema && m_pXML ) ? m_pSchema->m_sPlural : CString() );
-		if ( m_pSchema && m_pXML ) m_pXML->Serialize( ar );
-		ar << m_nRating;
-		ar << m_sComments;
-
-		ar << m_bMatched;
-		ar << m_bExactMatch;
-		ar << m_bBogus;
-		ar << m_bDownload;
-		ar << m_sNick;
-	}
-	else
-	{
-		ReadArchive( ar, &m_oSearchID[ 0 ], Hashes::Guid::byteCount );
-		m_oSearchID.validate();
-
-		if ( nVersion >= 9 ) ar >> m_nProtocol;
-		ReadArchive( ar, &m_oClientID[ 0 ], Hashes::Guid::byteCount );
-		m_oClientID.validate();
-		ReadArchive( ar, &m_pAddress, sizeof(IN_ADDR) );
-		if ( nVersion >= 16 ) ReadArchive( ar, &m_pAddressIPv6, sizeof(IN6_ADDR) );
-		ar >> m_nPort;
-		ar >> m_nSpeed;
-		ar >> m_sSpeed;
-		CString sCode;
-		ar >> sCode;
-		m_pVendor = VendorCache.Lookup( sCode );
-		if ( ! m_pVendor ) m_pVendor = VendorCache.m_pNull;
-
-		ar >> m_bPush;
-		ar >> m_bBusy;
-		ar >> m_bStable;
-		ar >> m_bMeasured;
-		ar >> m_nUpSlots;
-		ar >> m_nUpQueue;
-		ar >> m_bBrowseHost;
-
-        SerializeIn( ar, m_oSHA1, nVersion );
-        SerializeIn( ar, m_oTiger, nVersion );
-        SerializeIn( ar, m_oED2K, nVersion );
-
-		if ( nVersion >= 13 )
-		{
-			SerializeIn( ar, m_oBTH, nVersion );
-			SerializeIn( ar, m_oMD5, nVersion );
-		}
-
-		ar >> m_sURL;
-		ar >> m_sName;
-		ar >> m_nIndex;
-		ar >> m_bSize;
-
-		if ( nVersion >= 10 )
-		{
-			ar >> m_nSize;
-		}
-		else
-		{
-			DWORD nSize;
-			ar >> nSize;
-			m_nSize = nSize;
-		}
-
-		ar >> m_nHitSources;
-		ar >> m_nPartial;
-		if ( nVersion < 18 )
-		{
-			// 版本 18 移除了预览字段；旧归档仍带有 m_bPreview/m_sPreview，读取并丢弃以保持流对齐
-			BOOL bPreview = FALSE;
-			CString sPreview;
-			ar >> bPreview;
-			ar >> sPreview;
-		}
-		if ( nVersion >= 11 ) ar >> m_bCollection;
-
-		CString sSchemaURI, sSchemaPlural;
-		ar >> sSchemaURI;
-		ar >> sSchemaPlural; // unused
-		if ( sSchemaURI.GetLength() )
-		{
-			m_pSchema = SchemaCache.Get( sSchemaURI );
-			m_pXML = new CXMLElement();
-			m_pXML->Serialize( ar );
-		}
-
-		ar >> m_nRating;
-		ar >> m_sComments;
-
-		ar >> m_bMatched;
-		if ( nVersion >= 12 ) ar >> m_bExactMatch;
-		ar >> m_bBogus;
-		ar >> m_bDownload;
-		if ( nVersion >= 15 ) ar >> m_sNick;
-
-		if ( m_nHitSources == 0 && m_sURL.GetLength() ) m_nHitSources = 1;
-	}
-}
 
 void CQueryHit::Ban(int32_t nBanLength)
 {

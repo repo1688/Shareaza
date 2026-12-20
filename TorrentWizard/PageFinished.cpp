@@ -104,7 +104,7 @@ void CFinishedPage::Start()
 	{
 		GET_PAGE( CPackagePage, pPackage );
 			
-		for ( int nFile = 0 ; nFile < pPackage->m_wndList.GetItemCount() ; nFile++ )
+		for ( int32_t nFile = 0 ; nFile < pPackage->m_wndList.GetItemCount() ; nFile++ )
 		{
 			m_pBuilder->AddFile( pPackage->m_wndList.GetItemText( nFile, 0 ) );
 		}
@@ -147,7 +147,7 @@ void CFinishedPage::OnTimer(UINT_PTR nIDEvent)
 	if ( m_pBuilder != NULL )
 	{
 		CString str1, str2;
-		DWORD nPos, nLen;
+		uint32_t nPos, nLen;
 		
 		if ( m_pBuilder->GetTotalProgress( nPos, nLen ) )
 		{

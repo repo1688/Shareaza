@@ -8,7 +8,7 @@
 #include "XML.h"
 
 
-#define WORDLIM(x)  (WORD)( ( (x) < 0 ) ? 0 : ( ( (x) > 65535 ) ? 65535 : (x) ) )
+#define WORDLIM(x)  (uint16_t)( ( (x) < 0 ) ? 0 : ( ( (x) > 65535 ) ? 65535 : (x) ) )
 
 LPCTSTR CGProfile::xmlns = _T("http://www.shareaza.com/schemas/GProfile.xsd");
 
@@ -233,7 +233,7 @@ CString CGProfile::GetContact(LPCTSTR pszType) const
 	return CString();
 }
 
-DWORD CGProfile::GetPackedGPS() const
+uint32_t CGProfile::GetPackedGPS() const
 {
 	if ( const CXMLElement* pLocation = m_pXML->GetElementByName( _T("location") ) )
 	{
@@ -243,8 +243,8 @@ DWORD CGProfile::GetPackedGPS() const
 			if ( _stscanf( pCoordinates->GetAttributeValue( _T("latitude") ) , _T("%f"), &nLatitude  ) == 1 &&
 				 _stscanf( pCoordinates->GetAttributeValue( _T("longitude") ), _T("%f"), &nLongitude ) == 1 )
 			{
-				return ( (DWORD)WORDLIM( ( nLatitude  + 90.0f )  * 65535.0f / 180.0f ) << 16 ) +
-						 (DWORD)WORDLIM( ( nLongitude + 180.0f ) * 65535.0f / 360.0f );
+				return ( (uint32_t)WORDLIM( ( nLatitude  + 90.0f )  * 65535.0f / 180.0f ) << 16 ) +
+						 (uint32_t)WORDLIM( ( nLongitude + 180.0f ) * 65535.0f / 360.0f );
 			}
 		}
 	}
@@ -279,10 +279,10 @@ CG2Packet* CGProfile::CreateAvatar() const
 	pPacket->WritePacket( G2_PACKET_NAME, pPacket->GetStringLen( strPath ) );
 	pPacket->WriteString( strPath, FALSE );
 
-	pPacket->WritePacket( G2_PACKET_BODY, (DWORD)pFile.GetLength() );
-	if ( LPBYTE pBody = pPacket->WriteGetPointer( (DWORD)pFile.GetLength() ) )
+	pPacket->WritePacket( G2_PACKET_BODY, (uint32_t)pFile.GetLength() );
+	if ( LPBYTE pBody = pPacket->WriteGetPointer( (uint32_t)pFile.GetLength() ) )
 	{
-		pFile.Read( pBody, (DWORD)pFile.GetLength() );
+		pFile.Read( pBody, (uint32_t)pFile.GetLength() );
 	}
 
 	return pPacket;
@@ -291,19 +291,3 @@ CG2Packet* CGProfile::CreateAvatar() const
 //////////////////////////////////////////////////////////////////////
 // CGProfile serialize
 
-void CGProfile::Serialize(CArchive& ar, int32_t /*nVersion*/ /* BROWSER_SER_VERSION */)
-{
-	BOOL bXMLPresent = FALSE;
-
-	if ( ar.IsStoring() )
-	{
-		bXMLPresent = ( m_pXML->GetElementCount() != 0 );
-		ar << bXMLPresent;
-	}
-	else
-	{
-		ar >> bXMLPresent;
-	}
-	if ( m_pXML && bXMLPresent )
-		m_pXML->Serialize( ar );
-}

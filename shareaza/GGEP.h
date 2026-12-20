@@ -25,7 +25,7 @@ public:
 	virtual ~CGGEPBlock();
 
 	CGGEPItem*	Add(LPCTSTR pszID);
-	CGGEPItem*	Find(LPCTSTR pszID, DWORD nMinLength = 0) const;
+	CGGEPItem*	Find(LPCTSTR pszID, uint32_t nMinLength = 0) const;
 	BOOL		ReadFromPacket(CPacket* pPacket);
 	void		Write(CPacket* pPacket);
 
@@ -34,7 +34,7 @@ public:
 		return ( m_nItemCount == 0 );
 	}
 
-	inline DWORD GetCount() const
+	inline uint32_t GetCount() const
 	{
 		return m_nItemCount;
 	}
@@ -47,14 +47,14 @@ public:
 protected:
 	CGGEPItem*	m_pFirst;
 	CGGEPItem*	m_pLast;
-	BYTE		m_nItemCount;
-	const BYTE*	m_pInput;		// Current read position
-	DWORD		m_nInput;		// Remaining size available for reading
+	uint8_t		m_nItemCount;
+	const uint8_t*	m_pInput;		// Current read position
+	uint32_t		m_nInput;		// Remaining size available for reading
 
 	void		Clear();
 	BOOL		ReadInternal();
-	BYTE		ReadByte();
-	CGGEPItem*	ReadItem(BYTE nFlags);
+	uint8_t		ReadByte();
+	CGGEPItem*	ReadItem(uint8_t nFlags);
 };
 
 
@@ -66,9 +66,9 @@ public:
 
 	CGGEPItem*	m_pNext;
 	CString		m_sID;
-	BYTE*		m_pBuffer;
-	DWORD		m_nLength;
-	DWORD		m_nPosition;
+	uint8_t*		m_pBuffer;
+	uint32_t		m_nLength;
+	uint32_t		m_nPosition;
 
 	inline BOOL	IsNamed(LPCTSTR pszID) const
 	{
@@ -76,11 +76,11 @@ public:
 	}
 
 	void		Read(LPVOID pData, int32_t nLength);
-	BYTE		ReadByte();
+	uint8_t		ReadByte();
 	void		Write(LPCVOID pData, int32_t nLength);
-	void		WriteByte(BYTE nValue);
-	void		WriteShort(WORD nValue);
-	void		WriteLong(DWORD nValue);
+	void		WriteByte(uint8_t nValue);
+	void		WriteShort(uint16_t nValue);
+	void		WriteLong(uint32_t nValue);
 	void		WriteInt64(QWORD nValue);
 	CString		ToString() const;
 	void		WriteUTF8(const CString& strText);

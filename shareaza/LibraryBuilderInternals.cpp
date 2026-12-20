@@ -14,12 +14,12 @@
 #include "BTInfo.h"
 
 #define ReadDwordOrBreak(hFile, nID, nRead) \
-	if ( ! ReadFile( hFile, &nID, 4, &nRead, NULL ) || nRead != 4 ) break;
+	if ( ! ReadFile( hFile, &nID, 4, (LPDWORD)(LPDWORD)&nRead, NULL ) || nRead != 4 ) break;
 
 #define ReadValueOrFail(hFile, nID, nRead, nValue, nFile) \
-	if ( ! ReadFile( hFile, &nID, 4, &nRead, NULL ) || nRead != 4 || nID != nValue ) return false;
+	if ( ! ReadFile( hFile, &nID, 4, (LPDWORD)(LPDWORD)&nRead, NULL ) || nRead != 4 || nID != nValue ) return false;
 
-LPCTSTR GetColorsByBits(DWORD nBits)
+LPCTSTR GetColorsByBits(uint32_t nBits)
 {
 	if ( nBits == 0 )
 		return _T("");
@@ -43,7 +43,7 @@ LPCTSTR GetColorsByBits(DWORD nBits)
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilderInternals extract metadata (threaded)
 
-bool CLibraryBuilderInternals::ExtractMetadata(DWORD nIndex, const CString& strPath, HANDLE hFile)
+bool CLibraryBuilderInternals::ExtractMetadata(uint32_t nIndex, const CString& strPath, HANDLE hFile)
 {
 	CString strType = PathFindExtension( strPath );
 	strType.MakeLower();
@@ -149,7 +149,7 @@ bool CLibraryBuilderInternals::ExtractMetadata(DWORD nIndex, const CString& strP
 	return false;
 }
 
-bool CLibraryBuilderInternals::ExtractProperties(DWORD /*nIndex*/, const CString& /*strPath*/)
+bool CLibraryBuilderInternals::ExtractProperties(uint32_t /*nIndex*/, const CString& /*strPath*/)
 {
 	// 彻底去 COM 后不再从 Windows 属性系统读取元数据
 	return false;
@@ -158,7 +158,7 @@ bool CLibraryBuilderInternals::ExtractProperties(DWORD /*nIndex*/, const CString
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilderInternals MP3 scan (threaded)
 
-bool CLibraryBuilderInternals::ReadMP3Frames(DWORD nIndex, HANDLE hFile)
+bool CLibraryBuilderInternals::ReadMP3Frames(uint32_t nIndex, HANDLE hFile)
 {
 	SetFilePointer( hFile, 0, NULL, FILE_BEGIN );
 
@@ -174,10 +174,10 @@ bool CLibraryBuilderInternals::ReadMP3Frames(DWORD nIndex, HANDLE hFile)
 //
 // Refer to this doc: http://www.mp3-tech.org/programmer/frame_header.html
 //
-bool CLibraryBuilderInternals::ScanMP3Frame(CXMLElement* pXML, HANDLE hFile, DWORD nIgnore)
+bool CLibraryBuilderInternals::ScanMP3Frame(CXMLElement* pXML, HANDLE hFile, uint32_t nIgnore)
 {
 	// Bitrate index
-	static DWORD nBitrateTable[16][5] =
+	static uint32_t nBitrateTable[16][5] =
 	{
 		// L1 - Layer I
 		// L2 - Layer II
@@ -198,7 +198,7 @@ bool CLibraryBuilderInternals::ScanMP3Frame(CXMLElement* pXML, HANDLE hFile, DWO
 	};
 
 	// Sampling rate frequency index
-	static DWORD nFrequencyTable[4][4] =
+	static uint32_t nFrequencyTable[4][4] =
 	{
 		// Row data:
 		// MPEG1	?	MPEG2  	MPEG2.5
@@ -217,26 +217,26 @@ bool CLibraryBuilderInternals::ScanMP3Frame(CXMLElement* pXML, HANDLE hFile, DWO
 		_T("Single Channel")
 	};
 
-	BYTE nLayer					= 0;
+	uint8_t nLayer					= 0;
 	bool bVariable				= false;
 	int64_t nTotalBitrate		= 0;
-	DWORD nBaseBitrate			= 0;
-	DWORD nBaseFrequency		= 0;
+	uint32_t nBaseBitrate			= 0;
+	uint32_t nBaseFrequency		= 0;
 	int32_t nBaseChannel			= 0;
 	CString strBaseSoundType;
-	DWORD nFrameCount			= 0;
-	DWORD nFrameSize			= 0;
-	DWORD nHeader				= 0;
+	uint32_t nFrameCount			= 0;
+	uint32_t nFrameSize			= 0;
+	uint32_t nHeader				= 0;
 
-	DWORD nRead;
-	if ( ! ReadFile( hFile, &nHeader, 4, &nRead, NULL ) )
+	uint32_t nRead;
+	if ( ! ReadFile( hFile, &nHeader, 4, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 		return false;
 	if ( nRead != 4 )
 		return false;
 
 	nHeader = swapEndianess( nHeader );
 
-	for ( DWORD nSeek = 0 ; bVariable || ( nFrameCount < 16 && nSeek < 4096 * 2  ) ; nSeek++ )
+	for ( uint32_t nSeek = 0 ; bVariable || ( nFrameCount < 16 && nSeek < 4096 * 2  ) ; nSeek++ )
 	{
 		// "frame sync"
 		// First 11 bits must have bit 1 for MPEG 2.5 extension
@@ -252,17 +252,17 @@ bool CLibraryBuilderInternals::ScanMP3Frame(CXMLElement* pXML, HANDLE hFile, DWO
 
 			// We are taking 2 bits at position 20-21 (or 19-20 counting from 0)
 			// hex 0x00180000 = binary 110000000000000000000
-			BYTE nVersion	= (BYTE)( ( nHeader & 0x00180000 ) >> 19 );
+			uint8_t nVersion	= (uint8_t)( ( nHeader & 0x00180000 ) >> 19 );
 			// Layer description:
 			// 0: reserved
 			// 1: L3
 			// 2: L2
 			// 3: L1
-			nLayer			= (BYTE)( ( nHeader & 0x00060000 ) >> 17 );	// 0110 0000 0000 0000 0000
-			BYTE nBitIndex	= (BYTE)( ( nHeader & 0x0000F000 ) >> 12 );	//      1111 0000 0000 0000
-			BYTE nFreqIndex	= (BYTE)( ( nHeader & 0x00000C00 ) >> 10 );	//           1100 0000 0000
+			nLayer			= (uint8_t)( ( nHeader & 0x00060000 ) >> 17 );	// 0110 0000 0000 0000 0000
+			uint8_t nBitIndex	= (uint8_t)( ( nHeader & 0x0000F000 ) >> 12 );	//      1111 0000 0000 0000
+			uint8_t nFreqIndex	= (uint8_t)( ( nHeader & 0x00000C00 ) >> 10 );	//           1100 0000 0000
 			bool bPadding	= ( nHeader & 0x00000200 ) ? true : false;	//           0010 0000 0000
-			BYTE nChannels	= (BYTE)( ( nHeader & 0x000000C0 ) >> 6 );	//                1100 0000
+			uint8_t nChannels	= (uint8_t)( ( nHeader & 0x000000C0 ) >> 6 );	//                1100 0000
 			bool bCopyRight = ( nHeader & 0x00000008 ) ? true: false;	//                     1000
 			UNUSED_ALWAYS( bCopyRight );
 
@@ -285,8 +285,8 @@ bool CLibraryBuilderInternals::ScanMP3Frame(CXMLElement* pXML, HANDLE hFile, DWO
 					nBitColumn = 4;
 			}
 
-			DWORD nBitrate		= nBitrateTable[ nBitIndex ][ nBitColumn ] * 1000;
-			DWORD nFrequency	= nFrequencyTable[ nFreqIndex ][ nVersion ];
+			uint32_t nBitrate		= nBitrateTable[ nBitIndex ][ nBitColumn ] * 1000;
+			uint32_t nFrequency	= nFrequencyTable[ nFreqIndex ][ nVersion ];
 
 			if ( !nFrequency )
 				return false;
@@ -325,7 +325,7 @@ bool CLibraryBuilderInternals::ScanMP3Frame(CXMLElement* pXML, HANDLE hFile, DWO
 
 			if ( SetFilePointer( hFile, nFrameSize - 4, NULL, FILE_CURRENT ) == INVALID_SET_FILE_POINTER )
 				break;
-			if ( ! ReadFile( hFile, &nHeader, 4, &nRead, NULL ) )
+			if ( ! ReadFile( hFile, &nHeader, 4, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 				break;
 			if ( nRead != 4 )
 				break;
@@ -334,7 +334,7 @@ bool CLibraryBuilderInternals::ScanMP3Frame(CXMLElement* pXML, HANDLE hFile, DWO
 		else
 		{
 			nHeader <<= 8;
-			if ( ! ReadFile( hFile, &nHeader, 1, &nRead, NULL ) )
+			if ( ! ReadFile( hFile, &nHeader, 1, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 				break;
 			if ( nRead != 1 )
 				break;
@@ -346,18 +346,18 @@ bool CLibraryBuilderInternals::ScanMP3Frame(CXMLElement* pXML, HANDLE hFile, DWO
 
 	if ( bVariable )
 	{
-		nBaseBitrate = (DWORD)( nTotalBitrate / nFrameCount ) * 1000;
+		nBaseBitrate = (uint32_t)( nTotalBitrate / nFrameCount ) * 1000;
 	}
 	else
 	{
-		DWORD dwFilePosition	= SetFilePointer( hFile, 0, NULL, FILE_CURRENT );
-		DWORD dwFileSize		= GetFileSize( hFile, NULL );
-		DWORD dwMusicSize		= dwFileSize - dwFilePosition - nIgnore + 4;
+		uint32_t dwFilePosition	= SetFilePointer( hFile, 0, NULL, FILE_CURRENT );
+		uint32_t dwFileSize		= GetFileSize( hFile, NULL );
+		uint32_t dwMusicSize		= dwFileSize - dwFilePosition - nIgnore + 4;
 		nFrameCount += ( dwMusicSize / nFrameSize ) - 1;
 	}
 
-	DWORD nFrameTime	= ( nLayer == 3 ? 384 : 1152 ) * 100000 / nBaseFrequency;
-	DWORD nTotalTime	= (DWORD)( (int64_t)nFrameCount * (int64_t)nFrameTime / 100000 );
+	uint32_t nFrameTime	= ( nLayer == 3 ? 384 : 1152 ) * 100000 / nBaseFrequency;
+	uint32_t nTotalTime	= (uint32_t)( (int64_t)nFrameCount * (int64_t)nFrameTime / 100000 );
 
 	CString strValue;
 
@@ -381,19 +381,19 @@ bool CLibraryBuilderInternals::ScanMP3Frame(CXMLElement* pXML, HANDLE hFile, DWO
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilderInternals version information (threaded)
 
-bool CLibraryBuilderInternals::ReadVersion(DWORD nIndex, LPCTSTR pszPath)
+bool CLibraryBuilderInternals::ReadVersion(uint32_t nIndex, LPCTSTR pszPath)
 {
 	auto_ptr< CXMLElement > pXML( new CXMLElement( NULL, _T("application") ) );
 	if ( pXML.get() )
 	{
-		if ( DWORD dwSize = GetFileVersionInfoSize( (LPTSTR)pszPath, &dwSize ) )
+		if ( uint32_t dwSize = GetFileVersionInfoSize( (LPTSTR)pszPath, (LPDWORD)&dwSize) )
 		{
 			pXML->AddAttribute( _T("os"), _T("Windows") );
 
-			auto_array< BYTE > pBuffer( new BYTE[ dwSize ] );
+			auto_array< uint8_t > pBuffer( new uint8_t[ dwSize ] );
 			if ( pBuffer.get() && GetFileVersionInfo( (LPTSTR)pszPath, NULL, dwSize, pBuffer.get() ) )
 			{
-				const DWORD nLangId = GetBestLanguageId( pBuffer.get() );
+				const uint32_t nLangId = GetBestLanguageId( pBuffer.get() );
 
 				bool bOur = false;
 				bOur |= CopyVersionField( pXML.get(), _T("title"), pBuffer.get(), _T("ProductName"), nLangId );
@@ -418,8 +418,8 @@ bool CLibraryBuilderInternals::ReadVersion(DWORD nIndex, LPCTSTR pszPath)
 }
 
 // Return true if word "Shareaza" was found
-bool CLibraryBuilderInternals::CopyVersionField(CXMLElement* pXML, LPCTSTR pszAttribute, BYTE* pBuffer,
-												LPCTSTR pszKey, DWORD nLangId, bool bCommaToDot)
+bool CLibraryBuilderInternals::CopyVersionField(CXMLElement* pXML, LPCTSTR pszAttribute, uint8_t* pBuffer,
+												LPCTSTR pszKey, uint32_t nLangId, bool bCommaToDot)
 {
 	CString strValue = GetVersionKey( pBuffer, pszKey, nLangId );
 
@@ -455,14 +455,14 @@ bool CLibraryBuilderInternals::CopyVersionField(CXMLElement* pXML, LPCTSTR pszAt
 	return bOurProduct;
 }
 
-CString CLibraryBuilderInternals::GetVersionKey(BYTE* pBuffer, LPCTSTR pszKey, DWORD nLangId)
+CString CLibraryBuilderInternals::GetVersionKey(uint8_t* pBuffer, LPCTSTR pszKey, uint32_t nLangId)
 {
 	CString strKey;
 	strKey.Format( L"\\StringFileInfo\\%04x%04x\\", nLangId & 0x0000FFFF, ( nLangId & 0xFFFF0000 ) >> 16 );
 	strKey += pszKey;
 
-	BYTE* pValue = NULL;
-	DWORD dwSize = 0;
+	uint8_t* pValue = NULL;
+	uint32_t dwSize = 0;
 
 	if ( ! VerQueryValue( pBuffer, (LPTSTR)(LPCTSTR)strKey, (void**)&pValue, (UINT*)&dwSize ) )
 		return CString();
@@ -471,9 +471,9 @@ CString CLibraryBuilderInternals::GetVersionKey(BYTE* pBuffer, LPCTSTR pszKey, D
 	return strValue.Trim();
 }
 
-DWORD CLibraryBuilderInternals::GetBestLanguageId(LPVOID pBuffer)
+uint32_t CLibraryBuilderInternals::GetBestLanguageId(LPVOID pBuffer)
 {
-	DWORD nLangCode = 0;
+	uint32_t nLangCode = 0;
 	UINT nLength = 0;
 	LPVOID	pTranslation = NULL;
 
@@ -489,7 +489,7 @@ DWORD CLibraryBuilderInternals::GetBestLanguageId(LPVOID pBuffer)
 				return 0;
 			else
 			{
-				DWORD nSublang = 0;
+				uint32_t nSublang = 0;
 				// Read the langid just after StringFileInfo block
 				swscanf_s( pLanguage, L"%4lx%4lx", &nLangCode, &nSublang );
 				nLangCode += ( nSublang << 16 );
@@ -507,21 +507,21 @@ DWORD CLibraryBuilderInternals::GetBestLanguageId(LPVOID pBuffer)
 			if ( !GetLanguageId( pTranslation, nLength, MAKELANGID(LANG_NEUTRAL, SUBLANG_NEUTRAL), nLangCode, true ) )
 			{
 				if ( !GetLanguageId( pTranslation, nLength, MAKELANGID(LANG_ENGLISH, SUBLANG_NEUTRAL), nLangCode, true ) )
-					nLangCode = *(DWORD*)pTranslation; // Use the first one
+					nLangCode = *(uint32_t*)pTranslation; // Use the first one
 			}
 		}
 	}
 	return nLangCode;
 }
 
-bool CLibraryBuilderInternals::GetLanguageId(LPVOID pBuffer, UINT nSize, WORD nLangId, DWORD &nId, bool bOnlyPrimary)
+bool CLibraryBuilderInternals::GetLanguageId(LPVOID pBuffer, UINT nSize, uint16_t nLangId, uint32_t &nId, bool bOnlyPrimary)
 {
 	LPWORD pData = NULL;
 	for ( pData = (LPWORD)pBuffer ; (LPBYTE)pData < ( (LPBYTE)pBuffer ) + nSize ; pData += 2 )
 	{
 		if ( *pData == nLangId )
 		{
-			nId = *(DWORD*)pData;
+			nId = *(uint32_t*)pData;
 			return true;
 		}
 	}
@@ -533,7 +533,7 @@ bool CLibraryBuilderInternals::GetLanguageId(LPVOID pBuffer, UINT nSize, WORD nL
 	{
 		if ( ( *pData & 0x00FF ) == ( nLangId & 0x00FF ) )
 		{
-			nId = *(DWORD*)pData;
+			nId = *(uint32_t*)pData;
 			return true;
 		}
 	}
@@ -563,7 +563,7 @@ bool CLibraryBuilderInternals::ValidateManifest(LPCTSTR pszPath)
 		return false;
 	}
 
-	DWORD nLength = SizeofResource( hExe, hRes );
+	uint32_t nLength = SizeofResource( hExe, hRes );
 	LPCSTR pData = (LPCSTR)LockResource( hGlobal );
 	if ( pData == NULL )
 	{
@@ -594,7 +594,7 @@ bool CLibraryBuilderInternals::ValidateManifest(LPCTSTR pszPath)
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilderInternals MSI (threaded)
 
-bool CLibraryBuilderInternals::ReadMSI(DWORD nIndex, LPCTSTR pszPath)
+bool CLibraryBuilderInternals::ReadMSI(uint32_t nIndex, LPCTSTR pszPath)
 {
 	PMSIHANDLE hSummaryInfo;
 
@@ -645,14 +645,14 @@ CString CLibraryBuilderInternals::GetSummaryField(MSIHANDLE hSummaryInfo, UINT n
 {
 	CString strValue;
 	UINT nPropType = VT_LPSTR;
-	DWORD dwSize = 0;
+	uint32_t dwSize = 0;
 
 	if ( MsiSummaryInfoGetProperty( hSummaryInfo, nProperty, &nPropType,
-		0, NULL, L"", &dwSize ) == ERROR_MORE_DATA )
+		0, NULL, L"", (LPDWORD)&dwSize ) == ERROR_MORE_DATA )
 	{
 		dwSize++;
 		MsiSummaryInfoGetProperty( hSummaryInfo, nProperty, &nPropType,
-			0, NULL, strValue.GetBuffer( dwSize ), &dwSize );
+			0, NULL, strValue.GetBuffer( dwSize ), (LPDWORD)&dwSize );
 		strValue.ReleaseBuffer();
 	}
 
@@ -664,24 +664,24 @@ CString CLibraryBuilderInternals::GetSummaryField(MSIHANDLE hSummaryInfo, UINT n
 
 #pragma pack( push, 1 )
 
-typedef BYTE UI8;
+typedef uint8_t UI8;
 
-typedef WORD UI16;			// big-endian
+typedef uint16_t UI16;			// big-endian
 
 typedef struct
 {
-	BYTE b1;
-	BYTE b2;
-	BYTE b3;
+	uint8_t b1;
+	uint8_t b2;
+	uint8_t b3;
 } UI24;						// big-endian
 
-typedef DWORD UI32;			// big-endian
+typedef uint32_t UI32;			// big-endian
 
 typedef QWORD UI64;			// big-endian
 
 // big-endian -> little-endian
 #define GetUI16(x) (_byteswap_ushort(x))
-#define GetUI24(x) ( ((DWORD)((x).b1) << 16) & 0x00ff0000 | ((DWORD)((x).b2) << 8) & 0x0000ff00 | (DWORD)((x).b3) & 0x000000ff )
+#define GetUI24(x) ( ((uint32_t)((x).b1) << 16) & 0x00ff0000 | ((uint32_t)((x).b2) << 8) & 0x0000ff00 | (uint32_t)((x).b3) & 0x000000ff )
 #define GetUI32(x) (_byteswap_ulong(x))
 #define GetUI64(x) (_byteswap_uint64(x))
 
@@ -734,14 +734,14 @@ typedef struct
 
 #pragma pack( pop )
 
-bool CLibraryBuilderInternals::ReadFLVVariable(HANDLE hFile, DWORD& nRemaning, CFlvValue& varData, CXMLElement* pXML)
+bool CLibraryBuilderInternals::ReadFLVVariable(HANDLE hFile, uint32_t& nRemaning, CFlvValue& varData, CXMLElement* pXML)
 {
-	DWORD nRead;
+	uint32_t nRead;
 
 	UI8 Type;
 	if ( nRemaning < sizeof( Type ) )
 		return false;
-	if ( ! ReadFile( hFile, &Type, sizeof( Type ), &nRead, NULL ) || nRead != sizeof( Type ) )
+	if ( ! ReadFile( hFile, &Type, sizeof( Type ), (LPDWORD)&nRead, NULL ) || nRead != sizeof( Type ) )
 		return false;
 	nRemaning -= sizeof( Type );
 
@@ -794,45 +794,45 @@ bool CLibraryBuilderInternals::ReadFLVVariable(HANDLE hFile, DWORD& nRemaning, C
 	return true;
 }
 
-bool CLibraryBuilderInternals::ReadFLVDouble(HANDLE hFile, DWORD& nRemaning, double& dValue)
+bool CLibraryBuilderInternals::ReadFLVDouble(HANDLE hFile, uint32_t& nRemaning, double& dValue)
 {
-	DWORD nRead;
+	uint32_t nRead;
 
 	UI64 d;
 	if ( nRemaning < sizeof( d ) )
 		return false;
-	if ( ! ReadFile( hFile, &d, sizeof( d ), &nRead, NULL ) || nRead != sizeof( d ) )
+	if ( ! ReadFile( hFile, &d, sizeof( d ), (LPDWORD)&nRead, NULL ) || nRead != sizeof( d ) )
 		return false;
 	nRemaning -= sizeof( d );
 	*((QWORD*)&dValue) = GetUI64( d );
 	return true;
 }
 
-bool CLibraryBuilderInternals::ReadFLVBool(HANDLE hFile, DWORD& nRemaning, bool& bValue)
+bool CLibraryBuilderInternals::ReadFLVBool(HANDLE hFile, uint32_t& nRemaning, bool& bValue)
 {
-	DWORD nRead;
+	uint32_t nRead;
 
 	UI8 d;
 	if ( nRemaning < sizeof( d ) )
 		return false;
-	if ( ! ReadFile( hFile, &d, sizeof( d ), &nRead, NULL ) || nRead != sizeof( d ) )
+	if ( ! ReadFile( hFile, &d, sizeof( d ), (LPDWORD)&nRead, NULL ) || nRead != sizeof( d ) )
 		return false;
 	nRemaning -= sizeof( d );
 	bValue = ( d != 0 );
 	return true;
 }
 
-bool CLibraryBuilderInternals::ReadFLVString(HANDLE hFile, DWORD& nRemaning, BOOL bLong, CStringA& strValue)
+bool CLibraryBuilderInternals::ReadFLVString(HANDLE hFile, uint32_t& nRemaning, BOOL bLong, CStringA& strValue)
 {
-	DWORD nRead;
+	uint32_t nRead;
 
-	DWORD nStringSize;
+	uint32_t nStringSize;
 	if ( bLong )
 	{
 		UI32 StringSize;
 		if ( nRemaning < sizeof( StringSize ) )
 			return false;
-		if ( ! ReadFile( hFile, &StringSize, sizeof( StringSize ), &nRead, NULL ) || nRead != sizeof( StringSize ) )
+		if ( ! ReadFile( hFile, &StringSize, sizeof( StringSize ), (LPDWORD)&nRead, NULL ) || nRead != sizeof( StringSize ) )
 			return false;
 		nRemaning -= sizeof( StringSize );
 		nStringSize = GetUI32( StringSize );
@@ -842,7 +842,7 @@ bool CLibraryBuilderInternals::ReadFLVString(HANDLE hFile, DWORD& nRemaning, BOO
 		UI16 StringSize;
 		if ( nRemaning < sizeof( StringSize ) )
 			return false;
-		if ( ! ReadFile( hFile, &StringSize, sizeof( StringSize ), &nRead, NULL ) || nRead != sizeof( StringSize ) )
+		if ( ! ReadFile( hFile, &StringSize, sizeof( StringSize ), (LPDWORD)&nRead, NULL ) || nRead != sizeof( StringSize ) )
 			return false;
 		nRemaning -= sizeof( StringSize );
 		nStringSize = GetUI16( StringSize );
@@ -850,7 +850,7 @@ bool CLibraryBuilderInternals::ReadFLVString(HANDLE hFile, DWORD& nRemaning, BOO
 
 	if ( nRemaning < nStringSize )
 		return false;
-	BOOL bResult = ReadFile( hFile, strValue.GetBuffer( nStringSize ), nStringSize, &nRead, NULL );
+	BOOL bResult = ReadFile( hFile, strValue.GetBuffer( nStringSize ), nStringSize, (LPDWORD)&nRead, NULL );
 	strValue.ReleaseBuffer( nStringSize );
 	if ( ! bResult || nRead != nStringSize )
 		return false;
@@ -859,22 +859,22 @@ bool CLibraryBuilderInternals::ReadFLVString(HANDLE hFile, DWORD& nRemaning, BOO
 	return true;
 }
 
-bool CLibraryBuilderInternals::ReadFLVEMCA(HANDLE hFile, DWORD& nRemaning, CXMLElement* pXML)
+bool CLibraryBuilderInternals::ReadFLVEMCA(HANDLE hFile, uint32_t& nRemaning, CXMLElement* pXML)
 {
-	DWORD nRead;
+	uint32_t nRead;
 
 	UI32 Fields;
 	if ( nRemaning < sizeof( Fields ) )
 		return false;
-	if ( ! ReadFile( hFile, &Fields, sizeof( Fields ), &nRead, NULL ) || nRead != sizeof( Fields ) )
+	if ( ! ReadFile( hFile, &Fields, sizeof( Fields ), (LPDWORD)&nRead, NULL ) || nRead != sizeof( Fields ) )
 		return false;
 	nRemaning -= sizeof( Fields );
-	DWORD nFields = GetUI32( Fields );
+	uint32_t nFields = GetUI32( Fields );
 
 	TRACE( "FLV found EMCA with %u variable(s).\n", nFields );
 
 	// String-value pairs
-	for ( DWORD i = 0; i < nFields; ++ i )
+	for ( uint32_t i = 0; i < nFields; ++ i )
 	{
 		CStringA strName;
 		if ( ! ReadFLVString( hFile, nRemaning, FALSE, strName ) )
@@ -890,7 +890,7 @@ bool CLibraryBuilderInternals::ReadFLVEMCA(HANDLE hFile, DWORD& nRemaning, CXMLE
 
 		if ( pXML )
 		{
-			DWORD nUInt;
+			uint32_t nUInt;
 			double fDouble;
 
 			if ( strName.CompareNoCase( "width" ) == 0 )
@@ -947,22 +947,22 @@ bool CLibraryBuilderInternals::ReadFLVEMCA(HANDLE hFile, DWORD& nRemaning, CXMLE
 	return true;
 }
 
-bool CLibraryBuilderInternals::ReadFLV(DWORD nIndex, HANDLE hFile)
+bool CLibraryBuilderInternals::ReadFLV(uint32_t nIndex, HANDLE hFile)
 {
 	BOOL bMetadata = FALSE;
 
-	DWORD nRead;
+	uint32_t nRead;
 
 	if ( SetFilePointer( hFile, 0, NULL, FILE_BEGIN ) == INVALID_SET_FILE_POINTER )
 		return false;
 
 	FLV_HEADER header;
-	if ( ! ReadFile( hFile, &header, sizeof( header ), &nRead, NULL ) || nRead != sizeof( header ) )
+	if ( ! ReadFile( hFile, &header, sizeof( header ), (LPDWORD)&nRead, NULL ) || nRead != sizeof( header ) )
 		return false;
 	if ( header.Signature1 != 'F' || header.Signature2 != 'L' || header.Signature3 != 'V' || header.DataOffset < sizeof( header ) )
 		return false;
 	TRACE( "FLV version: %d\n", header.Version );
-	DWORD nDataOffset = GetUI32( header.DataOffset );
+	uint32_t nDataOffset = GetUI32( header.DataOffset );
 	if ( SetFilePointer( hFile, nDataOffset, NULL, FILE_BEGIN ) == INVALID_SET_FILE_POINTER )
 		return false;
 	if ( ( header.TypeFlags & ( FLV_AUDIO | FLV_VIDEO ) ) == 0 )
@@ -978,14 +978,14 @@ bool CLibraryBuilderInternals::ReadFLV(DWORD nIndex, HANDLE hFile)
 		// Out of memory
 		return false;
 
-	DWORD nLastTagSize = 0;
-	DWORD nTags = 0;
+	uint32_t nLastTagSize = 0;
+	uint32_t nTags = 0;
 	for ( ; ! bMetadata ; ++nTags )
 	{
 		UI32 PreviousTagSize;
-		if ( ! ReadFile( hFile, &PreviousTagSize, sizeof( PreviousTagSize ), &nRead, NULL ) || nRead != sizeof( PreviousTagSize ) )
+		if ( ! ReadFile( hFile, &PreviousTagSize, sizeof( PreviousTagSize ), (LPDWORD)&nRead, NULL ) || nRead != sizeof( PreviousTagSize ) )
 			return false;
-		DWORD nPreviousTagSize = GetUI32( PreviousTagSize );
+		uint32_t nPreviousTagSize = GetUI32( PreviousTagSize );
 		if ( nPreviousTagSize != nLastTagSize )
 		{
 			TRACE( "FLV wrong last tag size.\n" );
@@ -993,7 +993,7 @@ bool CLibraryBuilderInternals::ReadFLV(DWORD nIndex, HANDLE hFile)
 		}
 
 		FLVTAG_HEADER tag_header;
-		if ( ! ReadFile( hFile, &tag_header, sizeof( tag_header ), &nRead, NULL ) )
+		if ( ! ReadFile( hFile, &tag_header, sizeof( tag_header ), (LPDWORD)&nRead, NULL ) )
 			return false;
 		if ( nRead == 0 )
 			// EOF
@@ -1001,15 +1001,15 @@ bool CLibraryBuilderInternals::ReadFLV(DWORD nIndex, HANDLE hFile)
 		if ( nRead != sizeof( tag_header ) )
 			return false;
 
-		DWORD nDataSize = GetUI24( tag_header.DataSize );
-		const DWORD nNextTagPosition = SetFilePointer( hFile, 0, NULL, FILE_CURRENT ) + nDataSize;
+		uint32_t nDataSize = GetUI24( tag_header.DataSize );
+		const uint32_t nNextTagPosition = SetFilePointer( hFile, 0, NULL, FILE_CURRENT ) + nDataSize;
 		nLastTagSize = nDataSize + sizeof( tag_header );
 
 		if ( tag_header.TagType == FLVTAG_SCRIPT )
 		{
 			TRACE( "FLV found script tag.\n" );
 
-			for ( DWORD nRemaning = nDataSize; nRemaning > 3; )	// Except last SCRIPTDATAOBJECTEND(UI24) == 0x000009
+			for ( uint32_t nRemaning = nDataSize; nRemaning > 3; )	// Except last SCRIPTDATAOBJECTEND(UI24) == 0x000009
 			{
 				CFlvValue var;
 				if ( ! ReadFLVVariable( hFile, nRemaning, var, pXML ) )
@@ -1096,18 +1096,18 @@ static const CLSID asfDRM1 =
 static const CLSID asfDRM2 =
 { 0x1EFB1A30, 0x0B62, 0x11D0, { 0xA3, 0x9B, 0x00, 0xA0, 0xC9, 0x03, 0x48, 0xF6 } };
 
-bool CLibraryBuilderInternals::ReadASF(DWORD nIndex, HANDLE hFile)
+bool CLibraryBuilderInternals::ReadASF(uint32_t nIndex, HANDLE hFile)
 {
 	QWORD nSize;
-	DWORD nRead;
+	uint32_t nRead;
 	GUID pGUID;
 
 	SetFilePointer( hFile, 0, NULL, FILE_BEGIN );
-	if ( ! ReadFile( hFile, &pGUID, sizeof(pGUID), &nRead, NULL ) )
+	if ( ! ReadFile( hFile, &pGUID, sizeof(pGUID), (LPDWORD)&nRead, NULL ) )
 		return false;
 	if ( nRead != sizeof(pGUID) || ( pGUID != asfHeader1 && pGUID != asfHeader2 ) )
 		return false;
-	if ( ! ReadFile( hFile, &nSize, sizeof(nSize), &nRead, NULL ) )
+	if ( ! ReadFile( hFile, &nSize, sizeof(nSize), (LPDWORD)&nRead, NULL ) )
 		return false;
 	if ( nRead != sizeof(nSize) )
 		return false;
@@ -1116,20 +1116,20 @@ bool CLibraryBuilderInternals::ReadASF(DWORD nIndex, HANDLE hFile)
 		SetFilePointer( hFile, 6, NULL, FILE_CURRENT );
 
 	CString strTitle, strAuthor, strCopyright, strDescription, strRating;
-	DWORD nBitrate = 0, nVideoWidth = 0, nVideoHeight = 0;
+	uint32_t nBitrate = 0, nVideoWidth = 0, nVideoHeight = 0;
 	QWORD nContentLength = 0;
 	bool bVideo = false;
 	bool bDRM = false;
 
 	for ( ;; )
 	{
-		DWORD dwPosition = SetFilePointer( hFile, 0, NULL, FILE_CURRENT );
+		uint32_t dwPosition = SetFilePointer( hFile, 0, NULL, FILE_CURRENT );
 
-		if ( ! ReadFile( hFile, &pGUID, sizeof(pGUID), &nRead, NULL ) )
+		if ( ! ReadFile( hFile, &pGUID, sizeof(pGUID), (LPDWORD)&nRead, NULL ) )
 			break;
 		if ( nRead != sizeof(pGUID) )
 			break;
-		if ( ! ReadFile( hFile, &nSize, sizeof(nSize), &nRead, NULL ) )
+		if ( ! ReadFile( hFile, &nSize, sizeof(nSize), (LPDWORD)&nRead, NULL ) )
 			break;
 		if ( nRead != sizeof(nSize) || nSize >= 0x80000000 )
 			break;
@@ -1137,7 +1137,7 @@ bool CLibraryBuilderInternals::ReadASF(DWORD nIndex, HANDLE hFile)
 		if ( pGUID == asfProperties1 )
 		{
 			SetFilePointer( hFile, 48, NULL, FILE_CURRENT );
-			if ( ! ReadFile( hFile, &nContentLength, sizeof(nContentLength), &nRead, NULL ) )
+			if ( ! ReadFile( hFile, &nContentLength, sizeof(nContentLength), (LPDWORD)&nRead, NULL ) )
 				return false;
 			if ( nRead != sizeof(nContentLength) )
 				return false;
@@ -1145,19 +1145,19 @@ bool CLibraryBuilderInternals::ReadASF(DWORD nIndex, HANDLE hFile)
 		else if ( pGUID == asfProperties2 )
 		{
 			SetFilePointer( hFile, 40, NULL, FILE_CURRENT );
-			if ( ! ReadFile( hFile, &nContentLength, sizeof(nContentLength), &nRead, NULL ) )
+			if ( ! ReadFile( hFile, &nContentLength, sizeof(nContentLength), (LPDWORD)&nRead, NULL ) )
 				return false;
 			if ( nRead != sizeof(nContentLength) )
 				return false;
 			SetFilePointer( hFile, 8, NULL, FILE_CURRENT );
-			if ( ! ReadFile( hFile, &nBitrate, sizeof(nBitrate), &nRead, NULL ) )
+			if ( ! ReadFile( hFile, &nBitrate, sizeof(nBitrate), (LPDWORD)&nRead, NULL ) )
 				return false;
 			if ( nRead != sizeof(nBitrate) )
 				return false;
 		}
 		else if ( pGUID == asfStream1 )
 		{
-			if ( ! ReadFile( hFile, &pGUID, sizeof(pGUID), &nRead, NULL ) )
+			if ( ! ReadFile( hFile, &pGUID, sizeof(pGUID), (LPDWORD)&nRead, NULL ) )
 				return false;
 			if ( nRead != sizeof(pGUID) )
 				return false;
@@ -1166,11 +1166,11 @@ bool CLibraryBuilderInternals::ReadASF(DWORD nIndex, HANDLE hFile)
 			{
 				bVideo = true;
 				SetFilePointer( hFile, 38, NULL, FILE_CURRENT );
-				if ( ! ReadFile( hFile, &nVideoWidth, sizeof(nVideoWidth), &nRead, NULL ) )
+				if ( ! ReadFile( hFile, &nVideoWidth, sizeof(nVideoWidth), (LPDWORD)&nRead, NULL ) )
 					return false;
 				if ( nRead != sizeof(nVideoWidth) )
 					return false;
-				if ( ! ReadFile( hFile, &nVideoHeight, sizeof(nVideoHeight), &nRead, NULL ) )
+				if ( ! ReadFile( hFile, &nVideoHeight, sizeof(nVideoHeight), (LPDWORD)&nRead, NULL ) )
 					return false;
 				if ( nRead != sizeof(nVideoHeight) )
 					return false;
@@ -1178,7 +1178,7 @@ bool CLibraryBuilderInternals::ReadASF(DWORD nIndex, HANDLE hFile)
 		}
 		else if ( pGUID == asfStream2 )
 		{
-			if ( ! ReadFile( hFile, &pGUID, sizeof(pGUID), &nRead, NULL ) )
+			if ( ! ReadFile( hFile, &pGUID, sizeof(pGUID), (LPDWORD)&nRead, NULL ) )
 				return false;
 			if ( nRead != sizeof(pGUID) )
 				return false;
@@ -1188,7 +1188,7 @@ bool CLibraryBuilderInternals::ReadASF(DWORD nIndex, HANDLE hFile)
 				bVideo = true;
 				/*
 				SetFilePointer( hFile, 68, NULL, FILE_CURRENT );
-				ReadFile( hFile, &nVideoWidth, sizeof(nVideoWidth), &nRead, NULL );
+				ReadFile( hFile, &nVideoWidth, sizeof(nVideoWidth), (LPDWORD)&nRead, NULL );
 				if ( nRead != sizeof(nVideoWidth) ) return false;
 				nVideoHeight = nVideoWidth >> 16;
 				nVideoWidth &= 0xFFFF;
@@ -1197,8 +1197,8 @@ bool CLibraryBuilderInternals::ReadASF(DWORD nIndex, HANDLE hFile)
 		}
 		else if ( pGUID == asfContent1 )
 		{
-			WORD nStrLen[5];
-			if ( ! ReadFile( hFile, nStrLen, sizeof(nStrLen), &nRead, NULL ) )
+			uint16_t nStrLen[5];
+			if ( ! ReadFile( hFile, nStrLen, sizeof(nStrLen), (LPDWORD)&nRead, NULL ) )
 				return false;
 			if ( nRead != sizeof(nStrLen) )
 				break;
@@ -1208,7 +1208,7 @@ bool CLibraryBuilderInternals::ReadASF(DWORD nIndex, HANDLE hFile)
 				if ( !nStrLen[ nStr ] || nStrLen[ nStr ] & 1 )
 					continue;
 				auto_array< WCHAR > pStr( new WCHAR[ nStrLen[ nStr ] / 2 ] );
-				if ( ! ReadFile( hFile, pStr.get(), nStrLen[ nStr ], &nRead, NULL ) )
+				if ( ! ReadFile( hFile, pStr.get(), nStrLen[ nStr ], (LPDWORD)&nRead, NULL ) )
 					return false;
 				if ( nRead != nStrLen[ nStr ] )
 					return false;
@@ -1236,49 +1236,49 @@ bool CLibraryBuilderInternals::ReadASF(DWORD nIndex, HANDLE hFile)
 		}
 		else if ( pGUID == asfContent2 )
 		{
-			WORD nCount;
-			if ( ! ReadFile( hFile, &nCount, sizeof(nCount), &nRead, NULL ) )
+			uint16_t nCount;
+			if ( ! ReadFile( hFile, &nCount, sizeof(nCount), (LPDWORD)&nRead, NULL ) )
 				return false;
 			if ( nRead != sizeof(nCount) )
 				break;
 
 			while ( nCount-- )
 			{
-				WORD nLanguageID, nStreamID, nNameLen, nValueLen;
-				BYTE nFieldType;
+				uint16_t nLanguageID, nStreamID, nNameLen, nValueLen;
+				uint8_t nFieldType;
 
-				if ( ! ReadFile( hFile, &nFieldType, sizeof(nFieldType), &nRead, NULL ) )
+				if ( ! ReadFile( hFile, &nFieldType, sizeof(nFieldType), (LPDWORD)&nRead, NULL ) )
 					return false;
 				if ( nRead != sizeof(nFieldType) )
 					return false;
-				if ( ! ReadFile( hFile, &nLanguageID, sizeof(nLanguageID), &nRead, NULL ) )
+				if ( ! ReadFile( hFile, &nLanguageID, sizeof(nLanguageID), (LPDWORD)&nRead, NULL ) )
 					return false;
 				if ( nRead != sizeof(nLanguageID) )
 					return false;
-				if ( ! ReadFile( hFile, &nStreamID, sizeof(nStreamID), &nRead, NULL ) )
+				if ( ! ReadFile( hFile, &nStreamID, sizeof(nStreamID), (LPDWORD)&nRead, NULL ) )
 					return false;
 				if ( nRead != sizeof(nStreamID) )
 					return false;
-				if ( ! ReadFile( hFile, &nNameLen, sizeof(nNameLen), &nRead, NULL ) )
+				if ( ! ReadFile( hFile, &nNameLen, sizeof(nNameLen), (LPDWORD)&nRead, NULL ) )
 					return false;
 				if ( nRead != sizeof(nNameLen) )
 					return false;
-				if ( ! ReadFile( hFile, &nValueLen, sizeof(nValueLen), &nRead, NULL ) )
+				if ( ! ReadFile( hFile, &nValueLen, sizeof(nValueLen), (LPDWORD)&nRead, NULL ) )
 					return false;
 				if ( nRead != sizeof(nValueLen) )
 					return false;
 
 				auto_array< WCHAR > pStr1( new WCHAR[ nNameLen + 1 ] );
-				if ( ! ReadFile( hFile, pStr1.get(), nNameLen * 2, &nRead, NULL ) )
+				if ( ! ReadFile( hFile, pStr1.get(), nNameLen * 2, (LPDWORD)&nRead, NULL ) )
 					return false;
-				if ( nRead != (DWORD)nNameLen * 2 )
+				if ( nRead != (uint32_t)nNameLen * 2 )
 					return false;
 				pStr1[ nNameLen ] = 0;
 
 				auto_array< WCHAR > pStr2( new WCHAR[ nValueLen + 1 ] );
-				if ( ! ReadFile( hFile, pStr2.get(), nValueLen * 2, &nRead, NULL ) )
+				if ( ! ReadFile( hFile, pStr2.get(), nValueLen * 2, (LPDWORD)&nRead, NULL ) )
 					return false;
-				if ( nRead != (DWORD)nValueLen * 2 )
+				if ( nRead != (uint32_t)nValueLen * 2 )
 					return false;
 				pStr2[ nValueLen ] = 0;
 
@@ -1308,7 +1308,7 @@ bool CLibraryBuilderInternals::ReadASF(DWORD nIndex, HANDLE hFile)
 			break;
 		}
 
-		SetFilePointer( hFile, dwPosition + (DWORD)nSize, NULL, FILE_BEGIN );
+		SetFilePointer( hFile, dwPosition + (uint32_t)nSize, NULL, FILE_BEGIN );
 	}
 
 	auto_ptr< CXMLElement > pXML( new CXMLElement(
@@ -1334,7 +1334,7 @@ bool CLibraryBuilderInternals::ReadASF(DWORD nIndex, HANDLE hFile)
 
 		if ( nContentLength > 0 )
 		{
-			DWORD nSeconds = (DWORD)( nContentLength / 10000000 );
+			uint32_t nSeconds = (uint32_t)( nContentLength / 10000000 );
 			strItem.Format( _T("%lu.%lu"), nSeconds / 60, ( ( nSeconds % 60 ) * 10 / 60 ) );
 			pXML->AddAttribute( _T("minutes"), strItem );
 		}
@@ -1354,7 +1354,7 @@ bool CLibraryBuilderInternals::ReadASF(DWORD nIndex, HANDLE hFile)
 
 		if ( nContentLength > 0 )
 		{
-			strItem.Format( _T("%lu"), (DWORD)( nContentLength / 10000000 ) );
+			strItem.Format( _T("%lu"), (uint32_t)( nContentLength / 10000000 ) );
 			pXML->AddAttribute( _T("seconds"), strItem );
 		}
 
@@ -1375,17 +1375,17 @@ bool CLibraryBuilderInternals::ReadASF(DWORD nIndex, HANDLE hFile)
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilderInternals MPEG (threaded)
 
-bool CLibraryBuilderInternals::ReadMPEG(DWORD nIndex, HANDLE hFile)
+bool CLibraryBuilderInternals::ReadMPEG(uint32_t nIndex, HANDLE hFile)
 {
 	SetFilePointer( hFile, 0, NULL, FILE_BEGIN );
 
-	DWORD nHeader = 0;
+	uint32_t nHeader = 0;
 
-	DWORD nSeek = 8192;
+	uint32_t nSeek = 8192;
 	for ( ; nSeek > 0 ; nSeek--, nHeader <<= 8 )
 	{
-		DWORD nRead = 0;
-		if ( ! ReadFile( hFile, &nHeader, 1, &nRead, NULL ) )
+		uint32_t nRead = 0;
+		if ( ! ReadFile( hFile, &nHeader, 1, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 			return false;
 		if ( nRead != 1 )
 			return false;
@@ -1396,9 +1396,9 @@ bool CLibraryBuilderInternals::ReadMPEG(DWORD nIndex, HANDLE hFile)
 	if ( !nSeek )
 		return false;
 
-	BYTE nBuffer[7];
+	uint8_t nBuffer[7];
 
-	if ( ! ReadFile( hFile, nBuffer, 7, &nHeader, NULL ) )
+	if ( ! ReadFile( hFile, nBuffer, 7, (LPDWORD)&nHeader, NULL ) )
 		return false;
 	if ( nHeader != 7 )
 		return false;
@@ -1406,9 +1406,9 @@ bool CLibraryBuilderInternals::ReadMPEG(DWORD nIndex, HANDLE hFile)
 	auto_ptr< CXMLElement > pXML( new CXMLElement( NULL, _T("video") ) );
 	CString strItem;
 
-	DWORD nWidth, nHeight;
-	nWidth = ( (DWORD)nBuffer[0] << 4 ) | (DWORD)nBuffer[1] >> 4;
-	nHeight = ( ( (DWORD)nBuffer[1] & 0x0F ) << 8 ) | (DWORD)nBuffer[2];
+	uint32_t nWidth, nHeight;
+	nWidth = ( (uint32_t)nBuffer[0] << 4 ) | (uint32_t)nBuffer[1] >> 4;
+	nHeight = ( ( (uint32_t)nBuffer[1] & 0x0F ) << 8 ) | (uint32_t)nBuffer[2];
 
 	strItem.Format( _T("%lu"), nWidth );
 	pXML->AddAttribute( _T("width"), strItem );
@@ -1429,20 +1429,20 @@ bool CLibraryBuilderInternals::ReadMPEG(DWORD nIndex, HANDLE hFile)
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilderInternals OGG VORBIS (threaded)
 
-bool CLibraryBuilderInternals::ReadOGG(DWORD nIndex, HANDLE hFile)
+bool CLibraryBuilderInternals::ReadOGG(uint32_t nIndex, HANDLE hFile)
 {
 	SetFilePointer( hFile, 0, NULL, FILE_BEGIN );
 
-	DWORD nDummy, nHeader = 0;
-	if ( ! ReadFile( hFile, &nHeader, 4, &nDummy, NULL ) )
+	uint32_t nDummy, nHeader = 0;
+	if ( ! ReadFile( hFile, &nHeader, 4, (LPDWORD)&nDummy, NULL ) )
 		return false;
 
-	for ( DWORD nSeek = 0 ; nSeek < 16384 ; nSeek++ )
+	for ( uint32_t nSeek = 0 ; nSeek < 16384 ; nSeek++ )
 	{
 		if ( nHeader == 'SggO' )
 			break;
 		nHeader >>= 8;
-		if ( ! ReadFile( hFile, (BYTE*)&nHeader + 3, 1, &nDummy, NULL ) )
+		if ( ! ReadFile( hFile, (uint8_t*)&nHeader + 3, 1, (LPDWORD)&nDummy, NULL ) )
 			break;
 	}
 
@@ -1450,18 +1450,18 @@ bool CLibraryBuilderInternals::ReadOGG(DWORD nIndex, HANDLE hFile)
 		return false;
 	SetFilePointer( hFile, -4, NULL, FILE_CURRENT );
 
-	DWORD nOGG = 0;
-	BYTE* pOGG = ReadOGGPage( hFile, nOGG, 0x02, 0, 0x1E );
+	uint32_t nOGG = 0;
+	uint8_t* pOGG = ReadOGGPage( hFile, nOGG, 0x02, 0, 0x1E );
 
 	if ( !pOGG )
 		return false;
 
-	BYTE  nChannels		= pOGG[ 11 ];
-	DWORD nFrequency	= *(DWORD*)&pOGG[12];
-	DWORD nBitrate		= *(DWORD*)&pOGG[20];
+	uint8_t  nChannels		= pOGG[ 11 ];
+	uint32_t nFrequency	= *(uint32_t*)&pOGG[12];
+	uint32_t nBitrate		= *(uint32_t*)&pOGG[20];
 
 	delete [] pOGG;
-	BYTE* prOGG = pOGG = ReadOGGPage( hFile, nOGG, 0x00, 1, 1+6+4+4 );
+	uint8_t* prOGG = pOGG = ReadOGGPage( hFile, nOGG, 0x00, 1, 1+6+4+4 );
 
 	if ( !pOGG )
 		return false;
@@ -1477,7 +1477,7 @@ bool CLibraryBuilderInternals::ReadOGG(DWORD nIndex, HANDLE hFile)
 		return false;
 	}
 
-	DWORD nComments = *(DWORD*)pOGG;
+	uint32_t nComments = *(uint32_t*)pOGG;
 	pOGG += 4; nOGG -= 4;
 
 	auto_ptr< CXMLElement > pXML( new CXMLElement( NULL, L"audio" ) );
@@ -1572,7 +1572,7 @@ bool CLibraryBuilderInternals::ReadOGG(DWORD nIndex, HANDLE hFile)
 	if ( nComments )
 		return false;
 
-	DWORD nLength = 0;
+	uint32_t nLength = 0;
 
 	for ( nComments = 2 ; ; nComments++ )
 	{
@@ -1602,55 +1602,55 @@ bool CLibraryBuilderInternals::ReadOGG(DWORD nIndex, HANDLE hFile)
 	return true;
 }
 
-BYTE* CLibraryBuilderInternals::ReadOGGPage(HANDLE hFile, DWORD& nBuffer, BYTE nFlags, DWORD nSequence, DWORD nMinSize)
+uint8_t* CLibraryBuilderInternals::ReadOGGPage(HANDLE hFile, uint32_t& nBuffer, uint8_t nFlags, uint32_t nSequence, uint32_t nMinSize)
 {
-	DWORD nMagic, nRead, nSample;
-	BYTE nByte, nChunk;
+	uint32_t nMagic, nRead, nSample;
+	uint8_t nByte, nChunk;
 
 	nBuffer = 0;
 
-	if ( ! ReadFile( hFile, &nMagic, 4, &nRead, NULL ) )
+	if ( ! ReadFile( hFile, &nMagic, 4, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 		return NULL;
 	if ( nRead != 4 || nMagic != 'SggO' )
 		return NULL;
 
-	if ( ! ReadFile( hFile, &nByte, 1, &nRead, NULL ) )
+	if ( ! ReadFile( hFile, &nByte, 1, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 		return NULL;
 	if ( nRead != 1 || nByte != 0 )
 		return NULL;
 
-	if ( ! ReadFile( hFile, &nByte, 1, &nRead, NULL ) )
+	if ( ! ReadFile( hFile, &nByte, 1, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 		return NULL;
 	if ( nRead != 1 )
 		return NULL;
 	if ( nFlags < 0xFF && nByte != nFlags )
 		return NULL;
 
-	if ( ! ReadFile( hFile, &nSample, 4, &nRead, NULL ) )
+	if ( ! ReadFile( hFile, &nSample, 4, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 		return NULL;
 	if ( nRead != 4 )
 		return NULL;
 
 	SetFilePointer( hFile, 4 + 4, NULL, FILE_CURRENT );
 
-	if ( ! ReadFile( hFile, &nMagic, 4, &nRead, NULL ) )
+	if ( ! ReadFile( hFile, &nMagic, 4, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 		return NULL;
 	if ( nRead != 4 || nMagic != nSequence )
 		return NULL;
 
-	if ( ! ReadFile( hFile, &nMagic, 4, &nRead, NULL ) )
+	if ( ! ReadFile( hFile, &nMagic, 4, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 		return NULL;
 	if ( nRead != 4 )
 		return NULL;
 
-	if ( ! ReadFile( hFile, &nByte, 1, &nRead, NULL ) )
+	if ( ! ReadFile( hFile, &nByte, 1, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 		return NULL;
 	if ( nRead != 1 )
 		return NULL;
 
 	for ( ; nByte ; nByte-- )
 	{
-		if ( ! ReadFile( hFile, &nChunk, 1, &nRead, NULL ) )
+		if ( ! ReadFile( hFile, &nChunk, 1, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 			break;
 		if ( nRead != 1 )
 			break;
@@ -1665,8 +1665,8 @@ BYTE* CLibraryBuilderInternals::ReadOGGPage(HANDLE hFile, DWORD& nBuffer, BYTE n
 		if ( nBuffer < nMinSize )
 			return NULL;
 
-		auto_array< BYTE > pBuffer( new BYTE[ nBuffer ] );
-		if ( ReadFile( hFile, pBuffer.get(), nBuffer, &nRead, NULL ) &&
+		auto_array< uint8_t > pBuffer( new uint8_t[ nBuffer ] );
+		if ( ReadFile( hFile, pBuffer.get(), nBuffer, (LPDWORD)&nRead, NULL ) &&
 			nRead == nBuffer )
 			return pBuffer.release();
 	}
@@ -1674,18 +1674,18 @@ BYTE* CLibraryBuilderInternals::ReadOGGPage(HANDLE hFile, DWORD& nBuffer, BYTE n
 	{
 		SetFilePointer( hFile, nBuffer, NULL, FILE_CURRENT );
 		nBuffer = nSample;
-		return (BYTE*)true;
+		return (uint8_t*)true;
 	}
 
 	return NULL;
 }
 
-bool CLibraryBuilderInternals::ReadOGGString(BYTE*& pOGG, DWORD& nOGG, CString& str)
+bool CLibraryBuilderInternals::ReadOGGString(uint8_t*& pOGG, uint32_t& nOGG, CString& str)
 {
 	if ( nOGG < 4 )
 		return false;
 
-	DWORD nLen = *(DWORD*)pOGG;
+	uint32_t nLen = *(uint32_t*)pOGG;
 	pOGG += 4;
 	nOGG -= 4;
 
@@ -1704,19 +1704,19 @@ bool CLibraryBuilderInternals::ReadOGGString(BYTE*& pOGG, DWORD& nOGG, CString& 
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilderInternals APE Monkey's Audio (threaded)
 
-bool CLibraryBuilderInternals::ReadAPE(DWORD nIndex, HANDLE hFile, bool bPreferFooter)
+bool CLibraryBuilderInternals::ReadAPE(uint32_t nIndex, HANDLE hFile, bool bPreferFooter)
 {
-	DWORD nFileSize = GetFileSize( hFile, NULL );
+	uint32_t nFileSize = GetFileSize( hFile, NULL );
 	if ( nFileSize < sizeof(APE_TAG_FOOTER) )
 		return false;
 
-	DWORD nRead;
+	uint32_t nRead;
 	APE_TAG_FOOTER pFooter;
 
 	auto_ptr< CXMLElement > pXML( new CXMLElement( NULL, L"audio" ) );
 
 	SetFilePointer( hFile, -(LONG)sizeof(pFooter), NULL, FILE_END );
-	if ( ! ReadFile( hFile, &pFooter, sizeof(pFooter), &nRead, NULL ) )
+	if ( ! ReadFile( hFile, &pFooter, sizeof(pFooter), (LPDWORD)&nRead, NULL ) )
 		return false;
 
 	if ( nRead != sizeof(pFooter) || strncmp( pFooter.cID, "APETAGEX", 8 ) != 0 ||
@@ -1736,13 +1736,13 @@ bool CLibraryBuilderInternals::ReadAPE(DWORD nIndex, HANDLE hFile, bool bPreferF
 
 	for ( int32_t nTag = 0 ; nTag < pFooter.nFields ; nTag++ )
 	{
-		DWORD nLength, nFlags;
+		uint32_t nLength, nFlags;
 
-		if ( ! ReadFile( hFile, &nLength, 4, &nRead, NULL ) )
+		if ( ! ReadFile( hFile, &nLength, 4, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 			break;
 		if ( nRead != 4 || nLength > 1024 * 4 )
 			break;
-		if ( ! ReadFile( hFile, &nFlags, 4, &nRead, NULL ) )
+		if ( ! ReadFile( hFile, &nFlags, 4, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 			break;
 		if ( nRead != 4 )
 			break;
@@ -1751,8 +1751,8 @@ bool CLibraryBuilderInternals::ReadAPE(DWORD nIndex, HANDLE hFile, bool bPreferF
 
 		while ( strKey.GetLength() < 255 )
 		{
-			BYTE nChar;
-			if ( ! ReadFile( hFile, &nChar, 1, &nRead, NULL ) )
+			uint8_t nChar;
+			if ( ! ReadFile( hFile, &nChar, 1, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 				break;
 			if ( nRead != 1 || nChar == 0 )
 				break;
@@ -1763,7 +1763,7 @@ bool CLibraryBuilderInternals::ReadAPE(DWORD nIndex, HANDLE hFile, bool bPreferF
 			break;
 
 		auto_array< CHAR > pszInput( new CHAR[ nLength ] );
-		if ( ! ReadFile( hFile, pszInput.get(), nLength, &nRead, NULL ) )
+		if ( ! ReadFile( hFile, pszInput.get(), nLength, (LPDWORD)&nRead, NULL ) )
 			break;
 		if ( nLength != nRead )
 			break;
@@ -2019,7 +2019,7 @@ bool CLibraryBuilderInternals::ReadAPE(DWORD nIndex, HANDLE hFile, bool bPreferF
 	APE_HEADER_NEW pNewAPE = {0};
 	int32_t nValidSize = sizeof(pAPE);
 
-	if ( ! ReadFile( hFile, &pAPE, nValidSize, &nRead, NULL ) )
+	if ( ! ReadFile( hFile, &pAPE, nValidSize, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 		return false;
 
 	// We checked if the file size is bigger than the footer, so no check is needed
@@ -2035,7 +2035,7 @@ bool CLibraryBuilderInternals::ReadAPE(DWORD nIndex, HANDLE hFile, bool bPreferF
 	{
 		SetFilePointer( hFile, 0, NULL, FILE_BEGIN );
 		nValidSize = sizeof(pNewAPE);
-		if ( ! ReadFile( hFile, &pNewAPE, nValidSize, &nRead, NULL ) )
+		if ( ! ReadFile( hFile, &pNewAPE, nValidSize, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 			return false;
 		bNewAPE = true;
 	}
@@ -2069,7 +2069,7 @@ bool CLibraryBuilderInternals::ReadAPE(DWORD nIndex, HANDLE hFile, bool bPreferF
 			return false;
 	}
 
-	DWORD nSamplesPerFrame;
+	uint32_t nSamplesPerFrame;
 
 	if ( bNewAPE )
 		nSamplesPerFrame = pNewAPE.nBlocksPerFrame;
@@ -2081,20 +2081,20 @@ bool CLibraryBuilderInternals::ReadAPE(DWORD nIndex, HANDLE hFile, bool bPreferF
 			nSamplesPerFrame = 73728 * 4;
 	}
 
-	DWORD nSamples = 0;
+	uint32_t nSamples = 0;
 	if ( pNewAPE.nTotalFrames != 0 )
 		nSamples = ( pNewAPE.nTotalFrames - 1 ) * nSamplesPerFrame + pNewAPE.nFinalFrameBlocks;
 
 	if ( pNewAPE.nSampleRate == 0 )
 		return false;
 
-	DWORD nDuration = nSamples / pNewAPE.nSampleRate;
+	uint32_t nDuration = nSamples / pNewAPE.nSampleRate;
 
 	if ( nDuration <= 0.0 )
 		return false;
 
-	DWORD nBitRate = ( nFileSize * 8 / nDuration + 500 ) / 1000;
-	DWORD nBitsPerSample = 0;
+	uint32_t nBitRate = ( nFileSize * 8 / nDuration + 500 ) / 1000;
+	uint32_t nBitsPerSample = 0;
 
 	if ( bNewAPE )
 	{
@@ -2117,7 +2117,7 @@ bool CLibraryBuilderInternals::ReadAPE(DWORD nIndex, HANDLE hFile, bool bPreferF
 	if ( nBitsPerSample == 0 )
 		return false;
 
-	DWORD nUncompressedSize = nSamples * pNewAPE.nChannels * ( nBitsPerSample / 8 );
+	uint32_t nUncompressedSize = nSamples * pNewAPE.nChannels * ( nBitsPerSample / 8 );
 	if ( nUncompressedSize == 0 )
 		return false;
 
@@ -2142,28 +2142,28 @@ bool CLibraryBuilderInternals::ReadAPE(DWORD nIndex, HANDLE hFile, bool bPreferF
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilderInternals AVI (threaded)
 
-#define FCC(ch4) ((((DWORD)(ch4) & 0xFF) << 24) |     \
-	(((DWORD)(ch4) & 0xFF00) << 8) |    \
-	(((DWORD)(ch4) & 0xFF0000) >> 8) |  \
-	(((DWORD)(ch4) & 0xFF000000) >> 24))
+#define FCC(ch4) ((((uint32_t)(ch4) & 0xFF) << 24) |     \
+	(((uint32_t)(ch4) & 0xFF00) << 8) |    \
+	(((uint32_t)(ch4) & 0xFF0000) >> 8) |  \
+	(((uint32_t)(ch4) & 0xFF000000) >> 24))
 
-bool CLibraryBuilderInternals::ReadAVI(DWORD nIndex, HANDLE hFile)
+bool CLibraryBuilderInternals::ReadAVI(uint32_t nIndex, HANDLE hFile)
 {
 	if ( GetFileSize( hFile, NULL ) < sizeof(AVI_HEADER) + 16 )
 		return false;
 	SetFilePointer( hFile, 0, NULL, FILE_BEGIN );
 
-	DWORD nID;
-	DWORD nRead, nNextOffset, nPos;
+	uint32_t nID;
+	uint32_t nRead, nNextOffset, nPos;
 	CStringA strCodec;
 
 	ReadValueOrFail( hFile, nID, nRead, FCC('RIFF'), nIndex )
-	if ( ! ReadFile( hFile, &nID, 4, &nRead, NULL ) )
+	if ( ! ReadFile( hFile, &nID, 4, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 		return false;
 	if ( nRead != 4 )
 		return false;
 
-	if ( ! ReadFile( hFile, &nID, 4, &nRead, NULL ) )
+	if ( ! ReadFile( hFile, &nID, 4, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 		return false;
 	if ( nRead != 4 )
 		return false;
@@ -2177,7 +2177,7 @@ bool CLibraryBuilderInternals::ReadAVI(DWORD nIndex, HANDLE hFile)
 	ReadValueOrFail( hFile, nID, nRead, FCC('LIST'), nIndex )
 
 	// Get next outer LIST offset
-	if ( ! ReadFile( hFile, &nNextOffset, sizeof(DWORD), &nRead, NULL ) )
+	if ( ! ReadFile( hFile, &nNextOffset, sizeof(uint32_t), (LPDWORD)&nRead, NULL ) )
 		return false;
 	if ( nRead != 4 )
 		return false;
@@ -2188,20 +2188,20 @@ bool CLibraryBuilderInternals::ReadAVI(DWORD nIndex, HANDLE hFile)
 	ReadValueOrFail( hFile, nID, nRead, FCC('hdrl'), nIndex )
 	ReadValueOrFail( hFile, nID, nRead, FCC('avih'), nIndex )
 
-	if ( ! ReadFile( hFile, &nID, 4, &nRead, NULL ) )
+	if ( ! ReadFile( hFile, &nID, 4, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 		return false;
 	if ( nRead != 4 )
 		return false;
 
 	AVI_HEADER pHeader;
-	if ( ! ReadFile( hFile, &pHeader, sizeof(pHeader), &nRead, NULL ) )
+	if ( ! ReadFile( hFile, &pHeader, sizeof(pHeader), (LPDWORD)&nRead, NULL ) )
 		return false;
 	if ( nRead != sizeof(pHeader) )
 		return false;
 
 	// One or more 'strl' chunks must follow the main header
 	ReadValueOrFail( hFile, nID, nRead, FCC('LIST'), nIndex )
-	if ( ! ReadFile( hFile, &nID, 4, &nRead, NULL ) )
+	if ( ! ReadFile( hFile, &nID, 4, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 		return false;
 	if ( nRead != 4 )
 		return false;
@@ -2209,13 +2209,13 @@ bool CLibraryBuilderInternals::ReadAVI(DWORD nIndex, HANDLE hFile)
 	ReadValueOrFail( hFile, nID, nRead, FCC('strl'), nIndex )
 	ReadValueOrFail( hFile, nID, nRead, FCC('strh'), nIndex )
 
-	if ( ! ReadFile( hFile, &nID, 4, &nRead, NULL ) )
+	if ( ! ReadFile( hFile, &nID, 4, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 		return false;
 	if ( nRead != 4 )
 		return false;
 
 	ReadValueOrFail( hFile, nID, nRead, FCC('vids'), nIndex )
-	if ( ! ReadFile( hFile, (BYTE*)strCodec.GetBufferSetLength( 4 ), 4, &nRead, NULL ) )
+	if ( ! ReadFile( hFile, (uint8_t*)strCodec.GetBufferSetLength( 4 ), 4, (LPDWORD)&nRead, NULL ) )
 		return false;
 	if ( nRead != 4 )
 		return false;
@@ -2248,11 +2248,11 @@ bool CLibraryBuilderInternals::ReadAVI(DWORD nIndex, HANDLE hFile)
 					if ( (CHAR)( nID & 0x000000FF ) != 'I' )
 						break;
 
-					DWORD nDataLength = 0;
+					uint32_t nDataLength = 0;
 					ReadDwordOrBreak( hFile, nDataLength, nRead )
 
 					auto_array< CHAR > strData( new CHAR[ nDataLength ] );
-					if ( ! ReadFile( hFile, (BYTE*)strData.get(), nDataLength, &nRead, NULL ) )
+					if ( ! ReadFile( hFile, (uint8_t*)strData.get(), nDataLength, (LPDWORD)&nRead, NULL ) )
 						break;
 					if ( nRead != nDataLength )
 						break;
@@ -2327,7 +2327,7 @@ bool CLibraryBuilderInternals::ReadAVI(DWORD nIndex, HANDLE hFile)
 
 					if ( nDataLength % 2 != 0 ) // Skip padding zero byte if the data size is not even
 					{
-						if ( ! ReadFile( hFile, &nID, 1, &nRead, NULL ) )
+						if ( ! ReadFile( hFile, &nID, 1, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 							break;
 						if ( nRead != 1 )
 							break;
@@ -2368,9 +2368,9 @@ bool CLibraryBuilderInternals::ReadAVI(DWORD nIndex, HANDLE hFile)
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilderInternals PDF (threaded)
 
-bool CLibraryBuilderInternals::ReadPDF(DWORD nIndex, HANDLE hFile, LPCTSTR pszPath)
+bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, LPCTSTR pszPath)
 {
-	DWORD nOffset, nCount, nCountStart, nPages = 0, nOffsetPrev, nFileLength = 0, nVersion;
+	uint32_t nOffset, nCount, nCountStart, nPages = 0, nOffsetPrev, nFileLength = 0, nVersion;
 
 	// TODO: Header should be within the first 1024 KB by specs
 
@@ -2425,7 +2425,7 @@ bool CLibraryBuilderInternals::ReadPDF(DWORD nIndex, HANDLE hFile, LPCTSTR pszPa
 		// remember position
 		nOffset = SetFilePointer( hFile, 0, NULL, FILE_CURRENT );
 		// if file length is not the same as in L data, the document is treated as non-linearized
-		DWORD nError;
+		uint32_t nError;
 		if ( SetFilePointer( hFile, nFileLength, NULL, FILE_BEGIN ) == INVALID_SET_FILE_POINTER &&
 			( nError = GetLastError() ) != NO_ERROR )
 		{
@@ -2460,7 +2460,7 @@ bool CLibraryBuilderInternals::ReadPDF(DWORD nIndex, HANDLE hFile, LPCTSTR pszPa
 		if ( _stscanf( strLine, _T("%lu %lu"), &nCountStart, &nCount ) != 2 )
 			return false;
 
-		for ( DWORD nLines = 0 ; nLines < nCount ; nLines++ )
+		for ( uint32_t nLines = 0 ; nLines < nCount ; nLines++ )
 			ReadPDFLine( hFile, false );
 		nCount += nCountStart; // total number of objects
 	}
@@ -2524,7 +2524,7 @@ bool CLibraryBuilderInternals::ReadPDF(DWORD nIndex, HANDLE hFile, LPCTSTR pszPa
 			CString strEntry = strLine.Left( nData );
 			if ( strEntry.CompareNoCase( _T("size") ) == 0 )
 			{
-				DWORD nSize;
+				uint32_t nSize;
 				if ( _stscanf( strLine.Mid( nData + 1 ), _T("%lu"), &nSize ) != 1 )
 					return false;
 				if ( bLinearized )
@@ -2558,13 +2558,13 @@ bool CLibraryBuilderInternals::ReadPDF(DWORD nIndex, HANDLE hFile, LPCTSTR pszPa
 
 	if ( ! nCount )
 		return false;
-	auto_array< DWORD > pOffset( new DWORD[ nCount ] );
+	auto_array< uint32_t > pOffset( new uint32_t[ nCount ] );
 	if ( ! pOffset.get() )
 		return false;
-	ZeroMemory( pOffset.get(), sizeof( DWORD ) * nCount );
+	ZeroMemory( pOffset.get(), sizeof( uint32_t ) * nCount );
 
 	// The main part: an array is filled with the locations of objects from reference tables
-	DWORD nOffsetInfo = 0, nOffsetRoot = 0;
+	uint32_t nOffsetInfo = 0, nOffsetRoot = 0;
 	while ( nOffset != 0 )
 	{
 		// return back and cycle through all references
@@ -2575,15 +2575,15 @@ bool CLibraryBuilderInternals::ReadPDF(DWORD nIndex, HANDLE hFile, LPCTSTR pszPa
 		if ( strLine.CompareNoCase( _T("xref") ) != 0 )
 			return false;
 		strLine = ReadPDFLine( hFile, false );
-		DWORD nTemp;
+		uint32_t nTemp;
 		if ( _stscanf( strLine, _T("%lu %lu"), &nCountStart, &nTemp ) != 2 )
 			return false;
-		DWORD nTotal = nCountStart + nTemp;
+		uint32_t nTotal = nCountStart + nTemp;
 		if ( nCount < nTotal )
 			return false;
 
 		// collect objects positions from the references
-		for ( DWORD nObjectNo = nCountStart ; nObjectNo < nTotal ; nObjectNo++ )
+		for ( uint32_t nObjectNo = nCountStart ; nObjectNo < nTotal ; nObjectNo++ )
 		{
 			strLine = ReadPDFLine( hFile, false );
 			strLine.Trim();
@@ -2814,13 +2814,13 @@ bool CLibraryBuilderInternals::ReadPDF(DWORD nIndex, HANDLE hFile, LPCTSTR pszPa
 						strLine = strLine.Left(strLine.Find(_T(")")) +1 );
 					}
 					else {
-						DWORD nRead = 1;
+						uint32_t nRead = 1;
 						while (nRead)
 						{
 							// Restore character
 							CHAR cChar;
 							SetFilePointer(hFile, -1, NULL, FILE_CURRENT);
-							if (!ReadFile(hFile, &cChar, 1, &nRead, NULL))
+							if (!ReadFile(hFile, &cChar, 1, (LPDWORD)&nRead, NULL))
 								break;
 							strLine += cChar;
 
@@ -2937,7 +2937,7 @@ CString	CLibraryBuilderInternals::DecodePDFText(CString strInput)
 
 	CString strResult;
 	bool bWide = false;
-	DWORD nByte = strInput.GetLength() / nFactor; // string length in bytes
+	uint32_t nByte = strInput.GetLength() / nFactor; // string length in bytes
 
 	if ( bHex && strInput.Left( 4 ) == L"FEFF" )
 	{
@@ -2951,7 +2951,7 @@ CString	CLibraryBuilderInternals::DecodePDFText(CString strInput)
 		LPCTSTR p = strInput;
 		if ( bWide )
 		{
-			for ( DWORD nHex = 0 ; nHex < nByte / 2; nHex++, p += 4 )
+			for ( uint32_t nHex = 0 ; nHex < nByte / 2; nHex++, p += 4 )
 			{
 				pByte[ nHex ] =
 					(WCHAR)unhex( p[ 0 ] ) << 12 |
@@ -2963,7 +2963,7 @@ CString	CLibraryBuilderInternals::DecodePDFText(CString strInput)
 		}
 		else
 		{
-			for ( DWORD nHex = 0 ; nHex < nByte; nHex++, p += 2 )
+			for ( uint32_t nHex = 0 ; nHex < nByte; nHex++, p += 2 )
 			{
 				pByte[ nHex ] =
 					(WCHAR)unhex( p[ 0 ] ) <<  4 |
@@ -2974,8 +2974,8 @@ CString	CLibraryBuilderInternals::DecodePDFText(CString strInput)
 	}
 	else
 	{
-		DWORD nShift = 0;
-		for ( DWORD nChar = 0 ; nChar < nByte && nChar >= nShift; nChar++ )
+		uint32_t nShift = 0;
+		for ( uint32_t nChar = 0 ; nChar < nByte && nChar >= nShift; nChar++ )
 		{
 			WCHAR nTemp = strInput.GetAt( nChar );
 			if ( nTemp == '\\' && nChar + 1 < nByte )
@@ -3058,7 +3058,7 @@ CString	CLibraryBuilderInternals::DecodePDFText(CString strInput)
 	{
 		nByte = ( nByte - bCharsToMove ) / 2;
 		WCHAR* pszDest = strResult.GetBuffer( nByte );
-		for ( DWORD nPos = 0 ; nPos < nByte ; nPos++ )
+		for ( uint32_t nPos = 0 ; nPos < nByte ; nPos++ )
 		{
 			pszDest[ nPos ] =
 				pByte[ nPos * 2 + 1 + bCharsToMove ] |
@@ -3091,11 +3091,11 @@ CString	CLibraryBuilderInternals::DecodePDFText(CString strInput)
 CString CLibraryBuilderInternals::ReadPDFLine(HANDLE hFile, bool bReverse, bool bComplex, bool bSplitter)
 {
 	bool bGt = false, bLt = false;
-	DWORD nRead, nLength;
+	uint32_t nRead, nLength;
 	TCHAR cChar = 0;
 	CString str;
 
-	for ( nLength = 0 ; ReadFile( hFile, &cChar, 1, &nRead, NULL ) && nRead == 1 && nLength++ < 4096 ; )
+	for ( nLength = 0 ; ReadFile( hFile, &cChar, 1, (LPDWORD)(LPDWORD)&nRead, NULL ) && nRead == 1 && nLength++ < 4096 ; )
 	{
 		if ( bReverse )
 			if ( SetFilePointer( hFile, -2, NULL, FILE_CURRENT ) == 0 )
@@ -3109,7 +3109,7 @@ CString CLibraryBuilderInternals::ReadPDFLine(HANDLE hFile, bool bReverse, bool 
 					break;
 				if ( cChar == '\n' )
 				{
-					if ( ! ReadFile( hFile, &cChar, 1, &nRead, NULL ) )
+					if ( ! ReadFile( hFile, &cChar, 1, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 						break;
 					if ( cChar == '\r' )
 						SetFilePointer( hFile, -2, NULL, FILE_CURRENT );
@@ -3124,7 +3124,7 @@ CString CLibraryBuilderInternals::ReadPDFLine(HANDLE hFile, bool bReverse, bool 
 					break;
 				if ( cChar == '\r' )
 				{
-					if ( ! ReadFile( hFile, &cChar, 1, &nRead, NULL ) )
+					if ( ! ReadFile( hFile, &cChar, 1, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 						break;
 					if ( cChar != '\n' )
 						SetFilePointer( hFile, -1, NULL, FILE_CURRENT );
@@ -3212,15 +3212,15 @@ CString CLibraryBuilderInternals::ReadPDFLine(HANDLE hFile, bool bReverse, bool 
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilderInternals CHM (threaded)
 
-bool CLibraryBuilderInternals::ReadCHM(DWORD nIndex, HANDLE hFile, LPCTSTR pszPath)
+bool CLibraryBuilderInternals::ReadCHM(uint32_t nIndex, HANDLE hFile, LPCTSTR pszPath)
 {
 	CHAR szMagic[4];
-	DWORD nVersion, nIHDRSize, nLCID, nRead, nPos, nComprVersion;
+	uint32_t nVersion, nIHDRSize, nLCID, nRead, nPos, nComprVersion;
 	QWORD nContentOffset;
-	const DWORD MAX_LENGTH_ALLOWED = 8192;
+	const uint32_t MAX_LENGTH_ALLOWED = 8192;
 
 	SetFilePointer( hFile, 0, NULL, FILE_BEGIN );
-	if ( ! ReadFile( hFile, szMagic, 4, &nRead, NULL ) )
+	if ( ! ReadFile( hFile, szMagic, 4, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 		return false;
 
 	if ( nRead != 4 || strncmp( szMagic, "ITSF", 4 ) != 0 )
@@ -3229,13 +3229,13 @@ bool CLibraryBuilderInternals::ReadCHM(DWORD nIndex, HANDLE hFile, LPCTSTR pszPa
 		return LibraryBuilder.SubmitCorrupted( nIndex );
 
 	// Get CHM file version number
-	if ( ! ReadFile( hFile, &nVersion, sizeof(nVersion), &nRead, NULL ) )
+	if ( ! ReadFile( hFile, &nVersion, sizeof(nVersion), (LPDWORD)&nRead, NULL ) )
 		return false;
 	if ( nRead != sizeof(nVersion) || nVersion < 3 )
 		return false; // In Version 2 files, content section data offset is not there
 
 	// Get initial header size
-	if ( ! ReadFile( hFile, &nIHDRSize, sizeof(nIHDRSize), &nRead, NULL ) )
+	if ( ! ReadFile( hFile, &nIHDRSize, sizeof(nIHDRSize), (LPDWORD)&nRead, NULL ) )
 		return false;
 	if ( nRead != sizeof(nIHDRSize) || nIHDRSize == 0 )
 		return LibraryBuilder.SubmitCorrupted( nIndex );
@@ -3244,7 +3244,7 @@ bool CLibraryBuilderInternals::ReadCHM(DWORD nIndex, HANDLE hFile, LPCTSTR pszPa
 	// Get Windows LCID of machine on which the file was compiled;
 	// Always located at offset 20
 	SetFilePointer( hFile, 20, NULL, FILE_BEGIN );
-	if ( ! ReadFile( hFile, &nLCID, sizeof(nLCID), &nRead, NULL ) )
+	if ( ! ReadFile( hFile, &nLCID, sizeof(nLCID), (LPDWORD)&nRead, NULL ) )
 		return false;
 	if ( nRead != sizeof(nLCID) )
 		return LibraryBuilder.SubmitCorrupted( nIndex );
@@ -3253,7 +3253,7 @@ bool CLibraryBuilderInternals::ReadCHM(DWORD nIndex, HANDLE hFile, LPCTSTR pszPa
 
 	// Read the last qword from the end of header; it contains content section data offset
 	SetFilePointer( hFile, nPos, NULL, FILE_BEGIN );
-	if ( ! ReadFile( hFile, &nContentOffset, sizeof(nContentOffset), &nRead, NULL ) )
+	if ( ! ReadFile( hFile, &nContentOffset, sizeof(nContentOffset), (LPDWORD)&nRead, NULL ) )
 		return false;
 	if ( nRead != sizeof(nContentOffset) )
 		return LibraryBuilder.SubmitCorrupted( nIndex );
@@ -3263,21 +3263,21 @@ bool CLibraryBuilderInternals::ReadCHM(DWORD nIndex, HANDLE hFile, LPCTSTR pszPa
 	// Go to compressed control data and check version;
 	// Content section data always takes 110 bytes (?)
 	nContentOffset += 110;
-	DWORD nError = NO_ERROR;
-	DWORD nSizeLow	= (DWORD)( nContentOffset & 0xFFFFFFFF );
-	DWORD nSizeHigh	= (DWORD)( nContentOffset >> 32 );
+	uint32_t nError = NO_ERROR;
+	uint32_t nSizeLow	= (uint32_t)( nContentOffset & 0xFFFFFFFF );
+	uint32_t nSizeHigh	= (uint32_t)( nContentOffset >> 32 );
 
-	nSizeLow = SetFilePointer( hFile, nSizeLow, (long*)&nSizeHigh, FILE_BEGIN );
+	nSizeLow = SetFilePointer( hFile, nSizeLow, (LONG*)&nSizeHigh, FILE_BEGIN );
 	if ( nSizeLow == INVALID_SET_FILE_POINTER &&
 		( nError = GetLastError() ) != NO_ERROR )
 	{
 		return LibraryBuilder.SubmitCorrupted( nIndex );
 	}
-	if ( ! ReadFile( hFile, szMagic, 4, &nRead, NULL ) )
+	if ( ! ReadFile( hFile, szMagic, 4, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 		return false;
 	if ( nRead != 4 || strncmp( szMagic, "LZXC", 4 ) != 0 ) // compression method
 		return false;
-	if ( ! ReadFile( hFile, &nComprVersion, sizeof(nComprVersion), &nRead, NULL ) )
+	if ( ! ReadFile( hFile, &nComprVersion, sizeof(nComprVersion), (LPDWORD)&nRead, NULL ) )
 		return false;
 	if ( nRead != sizeof(nComprVersion) || nComprVersion != 2 ) // Note: MS Reader books has version 3
 		return false;
@@ -3289,7 +3289,7 @@ bool CLibraryBuilderInternals::ReadCHM(DWORD nIndex, HANDLE hFile, LPCTSTR pszPa
 	bool bHFound = false;
 	int32_t nFragmentPos = 0;
 
-	for ( nPos = 0; ReadFile( hFile, &szByte, 1, &nRead, NULL ) && nPos++ < MAX_LENGTH_ALLOWED ; )
+	for ( nPos = 0; ReadFile( hFile, &szByte, 1, (LPDWORD)(LPDWORD)&nRead, NULL ) && nPos++ < MAX_LENGTH_ALLOWED ; )
 	{
 		if ( nRead != 1 )
 		{
@@ -3374,17 +3374,17 @@ bool CLibraryBuilderInternals::ReadCHM(DWORD nIndex, HANDLE hFile, LPCTSTR pszPa
 	}
 
 	// Meta data extraction
-	WORD nData;
+	uint16_t nData;
 	CHARSETINFO csInfo;
 	CString strTemp;
 	TCHAR *pszBuffer = NULL;
 	UINT nCodePage = CP_ACP;
-	DWORD nCwc;
-	DWORD charSet = DEFAULT_CHARSET;
+	uint32_t nCwc;
+	uint32_t charSet = DEFAULT_CHARSET;
 	bool bHasTitle = false;
 
 	// Find default ANSI codepage for given LCID
-	DWORD nLength = GetLocaleInfo( nLCID, LOCALE_IDEFAULTANSICODEPAGE, NULL, 0 );
+	uint32_t nLength = GetLocaleInfo( nLCID, LOCALE_IDEFAULTANSICODEPAGE, NULL, 0 );
 	pszBuffer = (TCHAR*)LocalAlloc( LPTR, ( nLength + 1 ) * sizeof(TCHAR) );
 	nCwc = GetLocaleInfo( nLCID, LOCALE_IDEFAULTANSICODEPAGE, pszBuffer, nLength );
 	if ( nCwc > 0 )
@@ -3400,13 +3400,13 @@ bool CLibraryBuilderInternals::ReadCHM(DWORD nIndex, HANDLE hFile, LPCTSTR pszPa
 	for ( int32_t nCount = 1 ; nCount < 5 && !bCorrupted ; nCount++ ) // nCount may be up to 6
 	{
 		// Unknown data
-		if ( ! ReadFile( hFile, &nData, sizeof(nData), &nRead, NULL ) )
+		if ( ! ReadFile( hFile, &nData, sizeof(nData), (LPDWORD)&nRead, NULL ) )
 			break;
 		if ( nRead != sizeof(nData) )
 			bCorrupted = true;
 
 		// Entry length
-		if ( ! ReadFile( hFile, &nData, sizeof(nData), &nRead, NULL ) )
+		if ( ! ReadFile( hFile, &nData, sizeof(nData), (LPDWORD)&nRead, NULL ) )
 			break;
 		if ( nRead != sizeof(nData) )
 			bCorrupted = true;
@@ -3416,7 +3416,7 @@ bool CLibraryBuilderInternals::ReadCHM(DWORD nIndex, HANDLE hFile, LPCTSTR pszPa
 			nData = 1;
 
 		auto_array< CHAR > szMetadata( new CHAR[ nData ] );
-		if ( ! ReadFile( hFile, szMetadata.get(), nData, &nRead, NULL ) )
+		if ( ! ReadFile( hFile, szMetadata.get(), nData, (LPDWORD)&nRead, NULL ) )
 			break;
 		if ( nRead != nData )
 			bCorrupted = true;
@@ -3499,7 +3499,7 @@ bool CLibraryBuilderInternals::ReadCHM(DWORD nIndex, HANDLE hFile, LPCTSTR pszPa
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilderInternals TORRENT
 
-bool CLibraryBuilderInternals::ReadTorrent(DWORD nIndex, HANDLE /*hFile*/, LPCTSTR pszPath)
+bool CLibraryBuilderInternals::ReadTorrent(uint32_t nIndex, HANDLE /*hFile*/, LPCTSTR pszPath)
 {
 	CBTInfo oTorrent;
 	if ( ! oTorrent.LoadTorrentFile( pszPath ) )
@@ -3535,33 +3535,33 @@ bool CLibraryBuilderInternals::ReadTorrent(DWORD nIndex, HANDLE /*hFile*/, LPCTS
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilderInternals DJVU
 
-bool CLibraryBuilderInternals::ReadDJVU(DWORD nIndex, HANDLE hFile)
+bool CLibraryBuilderInternals::ReadDJVU(uint32_t nIndex, HANDLE hFile)
 {
-	DWORD nRead;
+	uint32_t nRead;
 
 	SetFilePointer( hFile, 0, NULL, FILE_BEGIN );
 
-	BYTE pMagic[ 8 ];
-	if ( ! ReadFile( hFile, pMagic, sizeof( pMagic ), &nRead, NULL ) || nRead != sizeof( pMagic ) )
+	uint8_t pMagic[ 8 ];
+	if ( ! ReadFile( hFile, pMagic, sizeof( pMagic ), (LPDWORD)&nRead, NULL ) || nRead != sizeof( pMagic ) )
 		return false;
 
 	if ( memcmp( pMagic, "AT&TFORM", sizeof( pMagic ) ) != 0 )
 		return false;
 
 	// Document size (MSB)
-	DWORD nFileSize;
-	if ( ! ReadFile( hFile, &nFileSize, sizeof( nFileSize ), &nRead, NULL ) || nRead != sizeof( nFileSize ) )
+	uint32_t nFileSize;
+	if ( ! ReadFile( hFile, &nFileSize, sizeof( nFileSize ), (LPDWORD)&nRead, NULL ) || nRead != sizeof( nFileSize ) )
 		return false;
 	nFileSize = _byteswap_ulong( nFileSize ) + sizeof( pMagic ) + sizeof( nFileSize );
-	const DWORD nRealFileSize = GetFileSize( hFile, NULL );
+	const uint32_t nRealFileSize = GetFileSize( hFile, NULL );
 	if ( nRealFileSize < nFileSize )
 		return false;
 
-	BYTE pType[ 8 ];
-	if ( ! ReadFile( hFile, pType, sizeof( pType ), &nRead, NULL ) || nRead != sizeof( pType ) )
+	uint8_t pType[ 8 ];
+	if ( ! ReadFile( hFile, pType, sizeof( pType ), (LPDWORD)&nRead, NULL ) || nRead != sizeof( pType ) )
 		return false;
 
-	WORD nPages = 0, nWidth = 0, nHeight = 0, nDPI = 0, nVersion = 0;
+	uint16_t nPages = 0, nWidth = 0, nHeight = 0, nDPI = 0, nVersion = 0;
 
 	if ( memcmp( pType, "DJVMDIRM", sizeof( pType ) ) == 0 )
 	{
@@ -3570,14 +3570,14 @@ bool CLibraryBuilderInternals::ReadDJVU(DWORD nIndex, HANDLE hFile)
 		// Skip size
 		SetFilePointer( hFile, 4, NULL, FILE_CURRENT );
 
-		BYTE nFlags;
-		if ( ! ReadFile( hFile, &nFlags, sizeof( nFlags ), &nRead, NULL ) || nRead != sizeof( nFlags ) )
+		uint8_t nFlags;
+		if ( ! ReadFile( hFile, &nFlags, sizeof( nFlags ), (LPDWORD)&nRead, NULL ) || nRead != sizeof( nFlags ) )
 			return false;
 		const bool bBundled = ( ( nFlags & 0x80 ) != 0 );
 
 		// Files count (MSB)
-		WORD nFiles;
-		if ( ! ReadFile( hFile, &nFiles, sizeof( nFiles ), &nRead, NULL ) || nRead != sizeof( nFiles ) )
+		uint16_t nFiles;
+		if ( ! ReadFile( hFile, &nFiles, sizeof( nFiles ), (LPDWORD)&nRead, NULL ) || nRead != sizeof( nFiles ) )
 			return false;
 		nFiles = _byteswap_ushort( nFiles );
 
@@ -3600,21 +3600,21 @@ bool CLibraryBuilderInternals::ReadDJVU(DWORD nIndex, HANDLE hFile)
 		SetFilePointer( hFile, 4, NULL, FILE_CURRENT );
 
 		// Image width (MSB)
-		if ( ! ReadFile( hFile, &nWidth, sizeof( nWidth ), &nRead, NULL ) || nRead != sizeof( nWidth ) )
+		if ( ! ReadFile( hFile, &nWidth, sizeof( nWidth ), (LPDWORD)&nRead, NULL ) || nRead != sizeof( nWidth ) )
 			return false;
 		nWidth = _byteswap_ushort( nWidth );
 
 		// Image height (MSB)
-		if ( ! ReadFile( hFile, &nHeight, sizeof( nHeight ), &nRead, NULL ) || nRead != sizeof( nHeight ) )
+		if ( ! ReadFile( hFile, &nHeight, sizeof( nHeight ), (LPDWORD)&nRead, NULL ) || nRead != sizeof( nHeight ) )
 			return false;
 		nHeight = _byteswap_ushort( nHeight );
 
 		// Version
-		if ( ! ReadFile( hFile, &nVersion, sizeof( nVersion ), &nRead, NULL ) || nRead != sizeof( nVersion ) )
+		if ( ! ReadFile( hFile, &nVersion, sizeof( nVersion ), (LPDWORD)&nRead, NULL ) || nRead != sizeof( nVersion ) )
 			return false;
 
 		// DPI (LSB)
-		if ( ! ReadFile( hFile, &nDPI, sizeof( nDPI ), &nRead, NULL ) || nRead != sizeof( nDPI ) )
+		if ( ! ReadFile( hFile, &nDPI, sizeof( nDPI ), (LPDWORD)&nRead, NULL ) || nRead != sizeof( nDPI ) )
 			return false;
 	}
 	else

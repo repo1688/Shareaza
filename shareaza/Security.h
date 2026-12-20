@@ -3,8 +3,9 @@
 #include "SecureRule.h"
 #include "Network.h"
 
+namespace tinyxml2 { class XMLElement; }
 
-#define SECURITY_SER_VERSION	6
+
 // History:
 // 5 - extended security rule type (ryo-oh-ki)
 // 6 - m_nIPv6, m_nIPv6PrefixLen in CSecureRule (ivan386)
@@ -30,20 +31,20 @@ public:
 protected:
 	typedef struct
 	{
-		DWORD	m_nExpire;
-		BYTE	m_nScore;
+		uint32_t	m_nExpire;
+		uint8_t	m_nScore;
 	} CComplain;
 	// Phase 3: CMap<DWORD,DWORD,CComplain*,CComplain*> → std::unordered_map
-	typedef std::unordered_map< DWORD, CComplain* > CComplainMap;
+	typedef std::unordered_map< uint32_t, CComplain* > CComplainMap;
 
 	CListCompat< CSecureRule* >		m_pRules;
 	CComplainMap				m_Complains;
 
-	typedef std::set< DWORD > CAddressMap;
+	typedef std::set< uint32_t > CAddressMap;
 	CAddressMap		m_Cache; // miss cache
 
 	// single IP blocking rules
-	typedef std::map< DWORD, CSecureRule* > CAddressRuleMap;
+	typedef std::map< uint32_t, CSecureRule* > CAddressRuleMap;
 	CAddressRuleMap	m_pIPRules;
 
 	struct ipv6_compare {
@@ -125,7 +126,8 @@ protected:
 	CSecureRule*	GetGUID(const GUID& oGUID) const;
 	CXMLElement*	ToXML(BOOL bRules = TRUE);
 	BOOL			FromXML(CXMLElement* pXML);
-	void			Serialize(CArchive& ar);
+	void			ToXML(tinyxml2::XMLElement* pNode);
+	bool			FromXML(const tinyxml2::XMLElement* pNode);
 };
 
 // An adult filter class, used in searches, chat, etc

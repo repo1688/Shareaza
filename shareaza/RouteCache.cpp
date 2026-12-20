@@ -2,8 +2,8 @@
 #include "Shareaza.h"
 #include "RouteCache.h"
 
-const DWORD MIN_BUFFER_SIZE = 1024u;
-const DWORD MAX_BUFFER_SIZE = 40960u;
+const uint32_t MIN_BUFFER_SIZE = 1024u;
+const uint32_t MAX_BUFFER_SIZE = 40960u;
 const uint32_t BUFFER_BLOCK_SIZE = 1024u;
 
 CRouteCacheItem::CRouteCacheItem()
@@ -35,7 +35,7 @@ CRouteCache::~CRouteCache()
 //////////////////////////////////////////////////////////////////////
 // CRouteCache operations
 
-void CRouteCache::SetDuration(DWORD nSeconds)
+void CRouteCache::SetDuration(uint32_t nSeconds)
 {
 	m_nSeconds = nSeconds;
 	Clear();
@@ -95,7 +95,7 @@ BOOL CRouteCache::Add(const Hashes::Guid& oGUID, const SOCKADDR* pEndpoint)
 CRouteCacheItem* CRouteCache::Add(const Hashes::Guid& oGUID,		// GUID of node
 								  const CNeighbour* pNeighbour,		// pointer to CNeighbour for Destination of GUID
 								  const SOCKADDR* pEndpoint,		// pointer to SOCKADDR structure containing Destination
-								  DWORD tAdded)						// Time the node added ( TickCount )
+								  uint32_t tAdded)						// Time the node added ( TickCount )
 {
 	if ( m_pRecent->IsFull() )
 	{
@@ -136,7 +136,7 @@ CRouteCacheItem* CRouteCache::Lookup(const Hashes::Guid& oGUID, CNeighbour** ppN
 		CNeighbour* pTempNeighbour = const_cast<CNeighbour*>(pItem->m_pNeighbour);
 		SOCKADDR_IN pTempEndPoint = pItem->m_pEndpoint;
 		SOCKADDR_IN6 pTempEndPointIPv6 = pItem->m_pEndpointIPv6;
-		DWORD tTempAddTime = pItem->m_tAdded;
+		uint32_t tTempAddTime = pItem->m_tAdded;
 
 		pItem = Add( oTempGUID, pTempNeighbour, pTempEndPoint.sin_addr.s_addr ? (SOCKADDR*)&pTempEndPoint : (SOCKADDR*)&pTempEndPointIPv6, tTempAddTime );
 	}
@@ -186,8 +186,8 @@ CRouteCacheTable::~CRouteCacheTable()
 
 CRouteCacheItem* CRouteCacheTable::Find(const Hashes::Guid& oGUID)
 {
-	WORD nGUID = 0, *ppGUID = (WORD*)&oGUID[ 0 ];
-	for ( int32_t nIt = 8 ; nIt ; nIt-- ) nGUID = WORD( ( nGUID + *ppGUID++ ) & 0xffff );
+	uint16_t nGUID = 0, *ppGUID = (uint16_t*)&oGUID[ 0 ];
+	for ( int32_t nIt = 8 ; nIt ; nIt-- ) nGUID = uint16_t( ( nGUID + *ppGUID++ ) & 0xffff );
 
 	CRouteCacheItem* pItem = *( m_pHash + ( nGUID & ROUTE_HASH_MASK ) );
 
@@ -199,16 +199,16 @@ CRouteCacheItem* CRouteCacheTable::Find(const Hashes::Guid& oGUID)
 	return NULL;
 }
 
-CRouteCacheItem* CRouteCacheTable::Add(const Hashes::Guid& oGUID, const CNeighbour* pNeighbour, const SOCKADDR* pEndpoint, DWORD nTime)
+CRouteCacheItem* CRouteCacheTable::Add(const Hashes::Guid& oGUID, const CNeighbour* pNeighbour, const SOCKADDR* pEndpoint, uint32_t nTime)
 {
 	if ( m_nUsed == m_nBuffer || ! m_pFree ) return NULL;
 	
 	if ( !oGUID.isValid() ) // There seem to be packets with oGUID == NULL (on heavy load) -> return NULL
 		return NULL;
 	
-	WORD nGUID = 0;
-	WORD *ppGUID = (WORD*)&oGUID[ 0 ];
-	for ( int32_t nIt = 8 ; nIt ; nIt-- ) nGUID = WORD( ( nGUID + *ppGUID++ ) & 0xffff );
+	uint16_t nGUID = 0;
+	uint16_t *ppGUID = (uint16_t*)&oGUID[ 0 ];
+	for ( int32_t nIt = 8 ; nIt ; nIt-- ) nGUID = uint16_t( ( nGUID + *ppGUID++ ) & 0xffff );
 
 	CRouteCacheItem** pHash = m_pHash + ( nGUID & ROUTE_HASH_MASK );
 
@@ -270,9 +270,9 @@ void CRouteCacheTable::Remove(CNeighbour* pNeighbour)
 	}
 }
 
-void CRouteCacheTable::Resize(DWORD nSize)
+void CRouteCacheTable::Resize(uint32_t nSize)
 {
-	DWORD nPrevSize = m_nBuffer;
+	uint32_t nPrevSize = m_nBuffer;
 
 	nSize = min( max( nSize, MIN_BUFFER_SIZE ), MAX_BUFFER_SIZE );
 	nSize = ( ( nSize + BUFFER_BLOCK_SIZE - 1 ) / BUFFER_BLOCK_SIZE * BUFFER_BLOCK_SIZE );
@@ -308,7 +308,7 @@ void CRouteCacheTable::Resize(DWORD nSize)
 
 	CRouteCacheItem* pItem = m_pBuffer;
 
-	for ( DWORD nPos = m_nBuffer ; nPos ; nPos--, pItem++ )
+	for ( uint32_t nPos = m_nBuffer ; nPos ; nPos--, pItem++ )
 	{
 		if ( nPos == 1 )
 		{
@@ -321,9 +321,9 @@ void CRouteCacheTable::Resize(DWORD nSize)
 	}
 }
 
-DWORD CRouteCacheTable::GetNextSize(DWORD nDesired)
+uint32_t CRouteCacheTable::GetNextSize(uint32_t nDesired)
 {
-	DWORD nSeconds = ( m_tLast - m_tFirst ) / 1000;
+	uint32_t nSeconds = ( m_tLast - m_tFirst ) / 1000;
 	if ( ! nSeconds ) nSeconds = 1;
 
 	return m_nBuffer * nDesired / nSeconds;

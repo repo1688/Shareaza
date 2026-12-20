@@ -13,22 +13,22 @@ public:
 
 	SOCKADDR_IN			m_pServer;			// Reference server (ED2K, DC++)
 	CString				m_sRemoteNick;		// Remote user nick
-	DWORD				m_nRunCookie;
+	uint32_t				m_nRunCookie;
 	CListCompat< CString >	m_pSourcesSent;
 	// Phase 3: vector<CString> 替代原 MFC 动态数组（无需 POSITION/Find 语义）
 	std::vector< CString >	m_pHeaderName;
 	std::vector< CString >	m_pHeaderValue;
 	int32_t					m_nState;			// Common state code
-	DWORD				m_nBandwidth;		// Bandwidth allocated
+	uint32_t				m_nBandwidth;		// Bandwidth allocated
 	QWORD				m_nOffset;			// Fragment offset
 	QWORD				m_nLength;			// Fragment length
 	QWORD				m_nPosition;		// Fragment position
-	DWORD				m_tRequest;			// The time a request was sent
+	uint32_t				m_tRequest;			// The time a request was sent
 
-	virtual BOOL	ConnectTo(const IN_ADDR* pAddress, WORD nPort);
-	virtual BOOL	ConnectToIPv6(const IN6_ADDR* pAddress, WORD nPort);
-	virtual BOOL	SSLConnectTo(const IN_ADDR* pAddress, WORD nPort);
-	virtual BOOL	SSLConnectToIPv6(const IN6_ADDR* pAddress, WORD nPort);
+	virtual BOOL	ConnectTo(const IN_ADDR* pAddress, uint16_t nPort);
+	virtual BOOL	ConnectToIPv6(const IN6_ADDR* pAddress, uint16_t nPort);
+	virtual BOOL	SSLConnectTo(const IN_ADDR* pAddress, uint16_t nPort);
+	virtual BOOL	SSLConnectToIPv6(const IN6_ADDR* pAddress, uint16_t nPort);
 	virtual void	AttachTo(CConnection* pConnection);
 	virtual void	Close(UINT nError = 0);
 

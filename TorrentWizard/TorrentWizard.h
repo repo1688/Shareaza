@@ -11,7 +11,7 @@ public:
 
 	CString		m_sPath;
 	CString		m_sVersion;
-	WORD		m_nVersion[4];
+	uint16_t		m_nVersion[4];
 	CFont		m_fntNormal;
 	CFont		m_fntBold;
 	CFont		m_fntLine;

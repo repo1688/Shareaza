@@ -33,19 +33,19 @@ void CED2K::Clear()
 	m_nCurByte = 0;
 }
 
-void CED2K::SetSize(uint32 nSize)
+void CED2K::SetSize(uint32_t nSize)
 {
 	Clear();
 
 	m_nList = nSize;
 }
 
-uint32 CED2K::GetSize() const
+uint32_t CED2K::GetSize() const
 {
 	return m_nList;
 }
 
-void CED2K::Save(uchar* pBuf) const
+void CED2K::Save(uint8_t* pBuf) const
 {
 	if ( m_nList )
 	{
@@ -56,7 +56,7 @@ void CED2K::Save(uchar* pBuf) const
 	}
 }
 
-void CED2K::Load(const uchar* pBuf)
+void CED2K::Load(const uint8_t* pBuf)
 {
 	if ( m_nList )
 	{
@@ -73,9 +73,9 @@ void CED2K::Load(const uchar* pBuf)
 	}
 }
 
-uint32 CED2K::GetSerialSize() const
+uint32_t CED2K::GetSerialSize() const
 {
-	uint32 nSize = 0;
+	uint32_t nSize = 0;
     if ( m_nList > 0 ) nSize += sizeof( CMD4::Digest );
     if ( m_nList > 1 ) nSize += sizeof( CMD4::Digest ) * m_nList;
 	return nSize;
@@ -84,11 +84,11 @@ uint32 CED2K::GetSerialSize() const
 //////////////////////////////////////////////////////////////////////
 // CED2K file hashing - begin
 
-void CED2K::BeginFile(uint64 nLength)
+void CED2K::BeginFile(uint64_t nLength)
 {
 	Clear();
 
-	m_nList = nLength ? (uint32)( ( nLength + ED2K_PART_SIZE ) / ED2K_PART_SIZE ) : 0;
+	m_nList = nLength ? (uint32_t)( ( nLength + ED2K_PART_SIZE ) / ED2K_PART_SIZE ) : 0;
 	if ( nLength % ED2K_PART_SIZE == 0 && nLength ) 
 		m_bNullBlock = true;
     m_pList	= new (std::nothrow) CMD4::Digest[ m_nList ];
@@ -97,16 +97,16 @@ void CED2K::BeginFile(uint64 nLength)
 //////////////////////////////////////////////////////////////////////
 // CED2K file hashing - add data
 
-void CED2K::AddToFile(LPCVOID pInput, uint32 nLength)
+void CED2K::AddToFile(LPCVOID pInput, uint32_t nLength)
 {
 	if ( nLength == 0 ) return;
 
-	const BYTE* pBytes = (const BYTE*)pInput;
+	const uint8_t* pBytes = (const uint8_t*)pInput;
 
 	while ( nLength > 0 )
 	{
-		uint32 nInThisHash	= ( ED2K_PART_SIZE - m_nCurByte );
-		uint32 nToProcess	= min( nInThisHash, nLength );
+		uint32_t nInThisHash	= ( ED2K_PART_SIZE - m_nCurByte );
+		uint32_t nToProcess	= min( nInThisHash, nLength );
 
 		m_pSegment.Add( pBytes, nToProcess );
 
@@ -117,7 +117,7 @@ void CED2K::AddToFile(LPCVOID pInput, uint32 nLength)
 		if ( m_nCurByte >= ED2K_PART_SIZE )
 		{
 			m_pSegment.Finish();
-			m_pSegment.GetHash( (uchar*)&m_pList[ m_nCurHash ][ 0 ] );
+			m_pSegment.GetHash( (uint8_t*)&m_pList[ m_nCurHash ][ 0 ] );
 			m_pSegment.Reset();
 			m_nCurHash++;
 			m_nCurByte = 0;
@@ -133,13 +133,13 @@ BOOL CED2K::FinishFile()
 	if ( !m_bNullBlock && m_nCurHash < m_nList )
 	{
 		m_pSegment.Finish();
-		m_pSegment.GetHash( (uchar*)&m_pList[ m_nCurHash++ ][ 0 ] );
+		m_pSegment.GetHash( (uint8_t*)&m_pList[ m_nCurHash++ ][ 0 ] );
 	}
 
 	if ( m_bNullBlock && m_nCurHash <= m_nList )
 	{
 		m_pSegment.Finish();
-		m_pSegment.GetHash( (uchar*)&m_pList[ m_nCurHash ][ 0 ] );
+		m_pSegment.GetHash( (uint8_t*)&m_pList[ m_nCurHash ][ 0 ] );
 	}
 
 	if ( m_nList == 1 )
@@ -149,14 +149,14 @@ BOOL CED2K::FinishFile()
 	else if ( m_nList == 0 )
 	{
 		m_pSegment.Finish();
-		m_pSegment.GetHash( (uchar*)&m_pRoot[ 0 ] );
+		m_pSegment.GetHash( (uint8_t*)&m_pRoot[ 0 ] );
 	}
 	else
 	{
 		CMD4 pOverall;
         pOverall.Add( m_pList, sizeof( CMD4::Digest ) * m_nList );
 		pOverall.Finish();
-		pOverall.GetHash( (uchar*)&m_pRoot[ 0 ] );
+		pOverall.GetHash( (uint8_t*)&m_pRoot[ 0 ] );
 	}
 
 	return TRUE;
@@ -174,7 +174,7 @@ void CED2K::BeginBlockTest()
 //////////////////////////////////////////////////////////////////////
 // CED2K block testing - add data
 
-void CED2K::AddToTest(LPCVOID pInput, uint32 nLength)
+void CED2K::AddToTest(LPCVOID pInput, uint32_t nLength)
 {
 	if ( nLength == 0 ) return;
 
@@ -185,14 +185,14 @@ void CED2K::AddToTest(LPCVOID pInput, uint32 nLength)
 //////////////////////////////////////////////////////////////////////
 // CED2K block testing - finish
 
-BOOL CED2K::FinishBlockTest(uint32 nBlock)
+BOOL CED2K::FinishBlockTest(uint32_t nBlock)
 {
 	if ( nBlock >= m_nList ) return FALSE;
 	
     CMD4::Digest pMD4;
 
 	m_pSegment.Finish();
-	m_pSegment.GetHash( (uchar*)&pMD4[ 0 ] );
+	m_pSegment.GetHash( (uint8_t*)&pMD4[ 0 ] );
 	
     return std::equal( &pMD4[ 0 ], &pMD4[ 4 ], &m_pList[ nBlock ][ 0 ] );
 }
@@ -200,14 +200,14 @@ BOOL CED2K::FinishBlockTest(uint32 nBlock)
 //////////////////////////////////////////////////////////////////////
 // CED2K encode to bytes
 
-BOOL CED2K::ToBytes(BYTE** ppOutput, uint32* pnOutput) const
+BOOL CED2K::ToBytes(uint8_t** ppOutput, uint32_t* pnOutput) const
 {
 	if ( m_nList == 0 )
 		return FALSE;
 
     *pnOutput = sizeof( CMD4::Digest ) * m_nList;
 
-	*ppOutput = (uint8*)GlobalAlloc( GPTR, *pnOutput );
+	*ppOutput = (uint8_t*)GlobalAlloc( GPTR, *pnOutput );
 	if ( ! *ppOutput )
 		return FALSE;
 
@@ -221,12 +221,12 @@ LPCVOID CED2K::GetRawPtr() const
 	return (LPCVOID)m_pList;
 }
 
-void CED2K::GetRoot(__in_bcount(16) uchar* pHash) const
+void CED2K::GetRoot(__in_bcount(16) uint8_t* pHash) const
 {
-	std::copy( &m_pRoot[ 0 ], &m_pRoot[ 4 ], (uint32*)pHash );
+	std::copy( &m_pRoot[ 0 ], &m_pRoot[ 4 ], (uint32_t*)pHash );
 }
 
-void CED2K::FromRoot(__in_bcount(16) const uchar* pHash)
+void CED2K::FromRoot(__in_bcount(16) const uint8_t* pHash)
 {
 	Clear();
 
@@ -234,15 +234,15 @@ void CED2K::FromRoot(__in_bcount(16) const uchar* pHash)
 	m_pList = new (std::nothrow) CMD4::Digest[ m_nList ];
 	if ( m_pList )
 	{
-		std::copy( (uint32*)pHash, ( (uint32*)pHash ) + 4, &m_pRoot[ 0 ] );
-		std::copy( (uint32*)pHash, ( (uint32*)pHash ) + 4, &m_pList[ 0 ][ 0 ] );
+		std::copy( (uint32_t*)pHash, ( (uint32_t*)pHash ) + 4, &m_pRoot[ 0 ] );
+		std::copy( (uint32_t*)pHash, ( (uint32_t*)pHash ) + 4, &m_pList[ 0 ][ 0 ] );
 	}
 }
 
 //////////////////////////////////////////////////////////////////////
 // CED2K decode from bytes
 
-BOOL CED2K::FromBytes(BYTE* pOutput, uint32 nOutput, uint64 nSize)
+BOOL CED2K::FromBytes(uint8_t* pOutput, uint32_t nOutput, uint64_t nSize)
 {
 	Clear();
 	
@@ -253,7 +253,7 @@ BOOL CED2K::FromBytes(BYTE* pOutput, uint32 nOutput, uint64 nSize)
         if ( nSize % ED2K_PART_SIZE == 0 && nSize ) 
 			m_bNullBlock = true;
 
-		uint64 nValidBlocks = ( nSize + ED2K_PART_SIZE - 1 ) / ED2K_PART_SIZE;
+		uint64_t nValidBlocks = ( nSize + ED2K_PART_SIZE - 1 ) / ED2K_PART_SIZE;
 		if ( m_bNullBlock )
 			nValidBlocks++;
 
@@ -277,7 +277,7 @@ BOOL CED2K::FromBytes(BYTE* pOutput, uint32 nOutput, uint64 nSize)
 		CMD4 pOverall;
         pOverall.Add( m_pList, sizeof( CMD4::Digest ) * m_nList );
 		pOverall.Finish();
-		pOverall.GetHash( (uchar*)&m_pRoot[ 0 ] );
+		pOverall.GetHash( (uint8_t*)&m_pRoot[ 0 ] );
 	}
 
 	return TRUE;
@@ -299,7 +299,7 @@ BOOL CED2K::CheckIntegrity() const
 		
         pOverall.Add( m_pList, sizeof( CMD4::Digest ) * m_nList );
 		pOverall.Finish();
-		pOverall.GetHash( (uchar*)&pRoot[ 0 ] );
+		pOverall.GetHash( (uint8_t*)&pRoot[ 0 ] );
 		
 		return std::equal( &m_pRoot[ 0 ], &m_pRoot[ 4 ], &pRoot[ 0 ] );
 	}
@@ -310,14 +310,14 @@ BOOL CED2K::IsAvailable() const
 	return m_pList != NULL;
 }
 
-BOOL CED2K::IsZeroBlock(uint32 nBlock) const
+BOOL CED2K::IsZeroBlock(uint32_t nBlock) const
 {
 	// Hash: D7DEF262A127CD79096A108E7A9FC138      Size: 9728000
-	static const uint32 ZeroHash[ 4 ] = { 0x62F2DED7, 0x79CD27A1, 0x8E106A09, 0x38C19F7A };
+	static const uint32_t ZeroHash[ 4 ] = { 0x62F2DED7, 0x79CD27A1, 0x8E106A09, 0x38C19F7A };
 	return memcmp( &ZeroHash, m_pList[ nBlock ].data, sizeof( ZeroHash ) ) == 0;
 }
 
-uint32 CED2K::GetBlockCount() const
+uint32_t CED2K::GetBlockCount() const
 {
 	return m_nList;
 }

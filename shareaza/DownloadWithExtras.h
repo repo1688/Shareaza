@@ -25,7 +25,8 @@ public:
 	CDownloadReview*	m_pPrev;			// PRevious review in list (or NULL for the first)
 
 // Operations
-	void Serialize(CArchive& ar, int32_t nVersion);
+	void ToXML(tinyxml2::XMLElement* pNode);
+	void FromXML(const tinyxml2::XMLElement* pNode);
 
 	friend class		CDownloadWithExtras;
 };
@@ -41,7 +42,7 @@ protected:
 protected:
 	CDownloadReview*	m_pReviewFirst;
 	CDownloadReview*	m_pReviewLast;
-	DWORD				m_nReviewCount;
+	uint32_t				m_nReviewCount;
 
 // Operations
 public:
@@ -50,10 +51,11 @@ public:
 	BOOL		AddReview(CDownloadReview* pReview);
 	void		DeleteReviews();
 	void		DeleteReview(CDownloadReview* pReview);
+	void		ToXML(tinyxml2::XMLElement* pNode);
+	bool		FromXML(const tinyxml2::XMLElement* pNode);
 	int32_t			GetReviewCount() const { return m_nReviewCount; }
 	int32_t			GetReviewAverage() const;
 protected:
-	virtual void Serialize(CArchive& ar, int32_t nVersion);
 public:
 	CDownloadReview* GetFirstReview() const { return m_pReviewFirst; }
 private:

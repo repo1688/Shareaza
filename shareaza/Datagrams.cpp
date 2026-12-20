@@ -170,9 +170,9 @@ BOOL CDatagrams::Listen()
 
 	if ( Settings.Connection.EnableMulticast )
 	{
-		const DWORD bReuse = TRUE;
-		const DWORD bLoop = Settings.Connection.MulticastLoop ? TRUE : FALSE;
-		const DWORD bTTL = Settings.Connection.MulticastTTL;
+		const uint32_t bReuse = TRUE;
+		const uint32_t bLoop = Settings.Connection.MulticastLoop ? TRUE : FALSE;
+		const uint32_t bTTL = Settings.Connection.MulticastTTL;
 
 		USHORT nPorts[ _countof( m_hSocket ) ] = {};
 		ip_mreq mr[ _countof( m_hSocket ) ] = {};
@@ -246,7 +246,7 @@ BOOL CDatagrams::Listen()
 
 	CBuffer* pBuffer = m_pBufferBuffer;
 
-	for ( DWORD nPos = m_nBufferBuffer ; nPos ; nPos--, pBuffer++ )
+	for ( uint32_t nPos = m_nBufferBuffer ; nPos ; nPos--, pBuffer++ )
 	{
 		pBuffer->m_pNext = ( nPos == 1 ) ? NULL : ( pBuffer + 1 );
 	}
@@ -257,7 +257,7 @@ BOOL CDatagrams::Listen()
 
 	CDatagramIn* pDGI = m_pInputBuffer;
 
-	for ( DWORD nPos = m_nInputBuffer ; nPos ; nPos--, pDGI++ )
+	for ( uint32_t nPos = m_nInputBuffer ; nPos ; nPos--, pDGI++ )
 	{
 		pDGI->m_pNextHash = ( nPos == 1 ) ? NULL : ( pDGI + 1 );
 	}
@@ -268,7 +268,7 @@ BOOL CDatagrams::Listen()
 
 	CDatagramOut* pDGO = m_pOutputBuffer;
 
-	for ( DWORD nPos = m_nOutputBuffer ; nPos ; nPos--, pDGO++ )
+	for ( uint32_t nPos = m_nOutputBuffer ; nPos ; nPos--, pDGO++ )
 	{
 		pDGO->m_pNextHash = ( nPos == 1 ) ? NULL : ( pDGO + 1 );
 	}
@@ -354,7 +354,7 @@ void CDatagrams::Disconnect()
 //////////////////////////////////////////////////////////////////////
 // CDatagrams send
 
-BOOL CDatagrams::Send(const IN_ADDR* pAddress, WORD nPort, CPacket* pPacket, BOOL bRelease, LPVOID pToken, BOOL bAck)
+BOOL CDatagrams::Send(const IN_ADDR* pAddress, uint16_t nPort, CPacket* pPacket, BOOL bRelease, LPVOID pToken, BOOL bAck)
 {
 	SOCKADDR_IN pHost = {};
 	pHost.sin_family = PF_INET;
@@ -364,7 +364,7 @@ BOOL CDatagrams::Send(const IN_ADDR* pAddress, WORD nPort, CPacket* pPacket, BOO
 	return Send( &pHost, pPacket, bRelease, pToken, bAck );
 }
 
-BOOL CDatagrams::Send(const IN6_ADDR* pAddress, WORD nPort, CPacket* pPacket, BOOL bRelease, LPVOID pToken, BOOL bAck)
+BOOL CDatagrams::Send(const IN6_ADDR* pAddress, uint16_t nPort, CPacket* pPacket, BOOL bRelease, LPVOID pToken, BOOL bAck)
 {
 	SOCKADDR_IN6 pHost = {};
 	pHost.sin6_family = AF_INET6;
@@ -454,7 +454,7 @@ BOOL CDatagrams::Send(const SOCKADDR_IN* pHost, CPacket* pPacket, BOOL bRelease,
 
 	m_pOutputFirst = pDG;
 
-	BYTE nHash	= BYTE( ( pHost->sin_addr.S_un.S_un_b.s_b1
+	uint8_t nHash	= uint8_t( ( pHost->sin_addr.S_un.S_un_b.s_b1
 				+ pHost->sin_addr.S_un.S_un_b.s_b2
 				+ pHost->sin_addr.S_un.S_un_b.s_b3
 				+ pHost->sin_addr.S_un.S_un_b.s_b4
@@ -560,7 +560,7 @@ BOOL CDatagrams::Send(const SOCKADDR_IN6* pHost, CPacket* pPacket, BOOL bRelease
 
 	m_pOutputFirst = pDG;
 
-	BYTE nHash	= BYTE( ( pHost->sin6_addr.u.Byte[0]
+	uint8_t nHash	= uint8_t( ( pHost->sin6_addr.u.Byte[0]
 				+ pHost->sin6_addr.u.Byte[1]
 				+ pHost->sin6_addr.u.Byte[2]
 				+ pHost->sin6_addr.u.Byte[3]
@@ -660,13 +660,13 @@ void CDatagrams::OnRun()
 
 void CDatagrams::Measure()
 {
-	DWORD tCutoff		= GetTickCount() - METER_PERIOD;
-	DWORD* pInHistory	= m_mInput.pHistory;
-	DWORD* pInTime		= m_mInput.pTimes;
-	DWORD* pOutHistory	= m_mOutput.pHistory;
-	DWORD* pOutTime		= m_mOutput.pTimes;
-	DWORD nInput		= 0;
-	DWORD nOutput		= 0;
+	uint32_t tCutoff		= GetTickCount() - METER_PERIOD;
+	uint32_t* pInHistory	= m_mInput.pHistory;
+	uint32_t* pInTime		= m_mInput.pTimes;
+	uint32_t* pOutHistory	= m_mOutput.pHistory;
+	uint32_t* pOutTime		= m_mOutput.pTimes;
+	uint32_t nInput		= 0;
+	uint32_t nOutput		= 0;
 
 	for ( int32_t tNow = METER_LENGTH ; tNow ; tNow-- )
 	{
@@ -685,16 +685,16 @@ void CDatagrams::Measure()
 
 BOOL CDatagrams::TryWrite()
 {
-	DWORD tNow		= GetTickCount();
-	DWORD nLimit	= 0xFFFFFFFF;
-	DWORD nTotal	= 0;
+	uint32_t tNow		= GetTickCount();
+	uint32_t nLimit	= 0xFFFFFFFF;
+	uint32_t nTotal	= 0;
 
 	if ( Settings.Live.BandwidthScale <= 100 )
 	{
-		DWORD tCutoff	= tNow - METER_SECOND;
-		DWORD* pHistory	= m_mOutput.pHistory;
-		DWORD* pTime	= m_mOutput.pTimes;
-		DWORD nUsed		= 0;
+		uint32_t tCutoff	= tNow - METER_SECOND;
+		uint32_t* pHistory	= m_mOutput.pHistory;
+		uint32_t* pTime	= m_mOutput.pTimes;
+		uint32_t nUsed		= 0;
 
 		for ( int32_t nSeek = METER_LENGTH ; nSeek ; nSeek--, pHistory++, pTime++ )
 		{
@@ -712,7 +712,7 @@ BOOL CDatagrams::TryWrite()
 		nLimit = ( nUsed >= nLimit ) ? 0 : ( nLimit - nUsed );
 	}
 
-	DWORD nLastHost = 0;
+	uint32_t nLastHost = 0;
 	IN6_ADDR nLastHostIPv6 = {};
 
 	while ( nLimit > 0 )
@@ -720,8 +720,8 @@ BOOL CDatagrams::TryWrite()
         CDatagramOut* pDG = m_pOutputFirst;
 		for ( ; pDG ; pDG = pDG->m_pPrevTime )
 		{
-			BYTE* pPacket;
-			DWORD nPacket;
+			uint8_t* pPacket;
+			uint32_t nPacket;
 
 			if ( pDG->IsIPv6DG() ? 
 				( IN6_ADDR_EQUAL( &pDG->m_pHostIPv6.sin6_addr, &nLastHostIPv6 ) )
@@ -795,7 +795,7 @@ BOOL CDatagrams::TryWrite()
 
 void CDatagrams::ManageOutput()
 {
-	DWORD tNow = GetTickCount();
+	uint32_t tNow = GetTickCount();
 
 	for ( CDatagramOut* pDG = m_pOutputLast ; pDG ; )
 	{
@@ -858,7 +858,7 @@ BOOL CDatagrams::TryRead(int32_t nIndex)
 	// Clear rest of buffer for security reasons and make it a zero terminated
 	ZeroMemory( m_pReadBuffer + nLength, sizeof( m_pReadBuffer ) - nLength );
 
-	const DWORD tNow = GetTickCount();
+	const uint32_t tNow = GetTickCount();
 	if ( tNow - m_mInput.tLastSlot < METER_MINIMUM )
 	{
 		m_mInput.pHistory[ m_mInput.nPosition ] += nLength;
@@ -913,7 +913,7 @@ BOOL CDatagrams::TryReadIPv6()
 	// Clear rest of buffer for security reasons and make it a zero terminated
 	ZeroMemory( m_pReadBuffer + nLength, sizeof( m_pReadBuffer ) - nLength );
 
-	const DWORD tNow = GetTickCount();
+	const uint32_t tNow = GetTickCount();
 	if ( tNow - m_mInput.tLastSlot < METER_MINIMUM )
 	{
 		m_mInput.pHistory[ m_mInput.nPosition ] += nLength;
@@ -951,7 +951,7 @@ BOOL CDatagrams::TryReadIPv6()
 //////////////////////////////////////////////////////////////////////
 // CDatagrams datagram handler
 
-BOOL CDatagrams::OnDatagram(const SOCKADDR_IN* pHost, const BYTE* pBuffer, DWORD nLength)
+BOOL CDatagrams::OnDatagram(const SOCKADDR_IN* pHost, const uint8_t* pBuffer, uint32_t nLength)
 {
 	BOOL bHandled = FALSE;
 
@@ -986,7 +986,7 @@ BOOL CDatagrams::OnDatagram(const SOCKADDR_IN* pHost, const BYTE* pBuffer, DWORD
 	if ( nLength >= sizeof(SGP_HEADER) )
 	{
 		const SGP_HEADER* pSGP = (const SGP_HEADER*)pBuffer;
-		if ( ( *(DWORD*)pSGP->szTag & 0x00ffffff ) == ( *(DWORD*)SGP_TAG_2 & 0x00ffffff ) &&
+		if ( ( *(uint32_t*)pSGP->szTag & 0x00ffffff ) == ( *(uint32_t*)SGP_TAG_2 & 0x00ffffff ) &&
 			pSGP->nPart && ( ! pSGP->nCount || pSGP->nPart <= pSGP->nCount ) )
 		{
 			if ( pSGP->nCount )
@@ -1110,7 +1110,7 @@ BOOL CDatagrams::OnDatagram(const SOCKADDR_IN* pHost, const BYTE* pBuffer, DWORD
 	if ( nLength > 22 &&
 		 memcmp( pBuffer, _P("BT-SEARCH * HTTP/1.1\r\n") ) == 0 )
 	{
-		WORD nPort = 0;
+		uint16_t nPort = 0;
 		const char* pStart = (const char*)pBuffer;
 		for ( const char* pNext = pStart; pNext; )
 		{
@@ -1163,7 +1163,7 @@ BOOL CDatagrams::OnDatagram(const SOCKADDR_IN* pHost, const BYTE* pBuffer, DWORD
 	return FALSE;
 }
 
-BOOL CDatagrams::OnDatagram(const SOCKADDR_IN6* pHost, const BYTE* pBuffer, DWORD nLength)
+BOOL CDatagrams::OnDatagram(const SOCKADDR_IN6* pHost, const uint8_t* pBuffer, uint32_t nLength)
 {
 	BOOL bHandled = FALSE;
 
@@ -1171,7 +1171,7 @@ BOOL CDatagrams::OnDatagram(const SOCKADDR_IN6* pHost, const BYTE* pBuffer, DWOR
 	if ( nLength >= sizeof(SGP_HEADER) )
 	{
 		const SGP_HEADER* pSGP = (const SGP_HEADER*)pBuffer;
-		if ( ( *(DWORD*)pSGP->szTag & 0x00ffffff ) == ( *(DWORD*)SGP_TAG_2 & 0x00ffffff ) &&
+		if ( ( *(uint32_t*)pSGP->szTag & 0x00ffffff ) == ( *(uint32_t*)SGP_TAG_2 & 0x00ffffff ) &&
 			pSGP->nPart && ( ! pSGP->nCount || pSGP->nPart <= pSGP->nCount ) )
 		{
 			if ( pSGP->nCount )
@@ -1212,7 +1212,7 @@ BOOL CDatagrams::OnDatagram(const SOCKADDR_IN6* pHost, const BYTE* pBuffer, DWOR
 //////////////////////////////////////////////////////////////////////
 // CDatagrams SGP receive handler
 
-BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pHeader, DWORD nLength)
+BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pHeader, uint32_t nLength)
 {
 #ifdef DEBUG_UDP
 	theApp.Message( MSG_DEBUG, _T("UDP: Received SGP (#%i) %i of %i from %s"),
@@ -1235,7 +1235,7 @@ BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pHeade
 		CNetwork::SendTo( m_hSocket[ 0 ], (LPCSTR)&pAck, sizeof(pAck), pHost );
 	}
 
-	BYTE nHash	= BYTE( ( pHost->sin_addr.S_un.S_un_b.s_b1
+	uint8_t nHash	= uint8_t( ( pHost->sin_addr.S_un.S_un_b.s_b1
 				+ pHost->sin_addr.S_un.S_un_b.s_b2
 				+ pHost->sin_addr.S_un.S_un_b.s_b3
 				+ pHost->sin_addr.S_un.S_un_b.s_b4
@@ -1290,7 +1290,7 @@ BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pHeade
 
 	pDG->Create( pHost, pHeader->nFlags, pHeader->nSequence, pHeader->nCount );
 
-	for ( WORD nPart = 0 ; nPart < pDG->m_nCount ; nPart++ )
+	for ( uint16_t nPart = 0 ; nPart < pDG->m_nCount ; nPart++ )
 	{
 		assert( pDG->m_pBuffer[ nPart ] == NULL );
 		pDG->m_pBuffer[ nPart ] = m_pBufferFree;
@@ -1341,7 +1341,7 @@ BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pHeade
 	return TRUE;
 }
 
-BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN6* pHost, const SGP_HEADER* pHeader, DWORD nLength)
+BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN6* pHost, const SGP_HEADER* pHeader, uint32_t nLength)
 {
 #ifdef DEBUG_UDP
 	theApp.Message( MSG_DEBUG, _T("UDP: Received SGP (#%i) %i of %i from %s"),
@@ -1364,7 +1364,7 @@ BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN6* pHost, const SGP_HEADER* pHead
 		CNetwork::SendTo( m_hSocket[ 0 ], (LPCSTR)&pAck, sizeof(pAck), pHost );
 	}
 
-	BYTE nHash	= BYTE( ( pHost->sin6_addr.u.Byte[0]
+	uint8_t nHash	= uint8_t( ( pHost->sin6_addr.u.Byte[0]
 				+ pHost->sin6_addr.u.Byte[1]
 				+ pHost->sin6_addr.u.Byte[2]
 				+ pHost->sin6_addr.u.Byte[3]
@@ -1431,7 +1431,7 @@ BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN6* pHost, const SGP_HEADER* pHead
 
 	pDG->Create( pHost, pHeader->nFlags, pHeader->nSequence, pHeader->nCount );
 
-	for ( WORD nPart = 0 ; nPart < pDG->m_nCount ; nPart++ )
+	for ( uint16_t nPart = 0 ; nPart < pDG->m_nCount ; nPart++ )
 	{
 		assert( pDG->m_pBuffer[ nPart ] == NULL );
 		pDG->m_pBuffer[ nPart ] = m_pBufferFree;
@@ -1485,14 +1485,14 @@ BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN6* pHost, const SGP_HEADER* pHead
 //////////////////////////////////////////////////////////////////////
 // CDatagrams SGP acknowledgment handler
 
-BOOL CDatagrams::OnAcknowledgeSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pHeader, DWORD /*nLength*/)
+BOOL CDatagrams::OnAcknowledgeSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pHeader, uint32_t /*nLength*/)
 {
 #ifdef DEBUG_UDP
 	theApp.Message( MSG_DEBUG, _T("UDP: Received SGP ack (#%i) %i from %s"),
 		pHeader->nSequence, pHeader->nPart, (LPCTSTR)CString( inet_ntoa( pHost->sin_addr ) ) );
 #endif
 
-	BYTE nHash	= BYTE( ( pHost->sin_addr.S_un.S_un_b.s_b1
+	uint8_t nHash	= uint8_t( ( pHost->sin_addr.S_un.S_un_b.s_b1
 				+ pHost->sin_addr.S_un.S_un_b.s_b2
 				+ pHost->sin_addr.S_un.S_un_b.s_b3
 				+ pHost->sin_addr.S_un.S_un_b.s_b4
@@ -1514,14 +1514,14 @@ BOOL CDatagrams::OnAcknowledgeSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pH
 	return TRUE;
 }
 
-BOOL CDatagrams::OnAcknowledgeSGP(const SOCKADDR_IN6* pHost, const SGP_HEADER* pHeader, DWORD /*nLength*/)
+BOOL CDatagrams::OnAcknowledgeSGP(const SOCKADDR_IN6* pHost, const SGP_HEADER* pHeader, uint32_t /*nLength*/)
 {
 #ifdef DEBUG_UDP
 	theApp.Message( MSG_DEBUG, _T("UDP: Received SGP ack (#%i) %i from %s"),
 		pHeader->nSequence, pHeader->nPart, (LPCTSTR)CString( inet_ntoa( pHost->sin_addr ) ) );
 #endif
 
-	BYTE nHash	= BYTE( ( pHost->sin6_addr.u.Byte[0]
+	uint8_t nHash	= uint8_t( ( pHost->sin6_addr.u.Byte[0]
 				+ pHost->sin6_addr.u.Byte[1]
 				+ pHost->sin6_addr.u.Byte[2]
 				+ pHost->sin6_addr.u.Byte[3]
@@ -1559,7 +1559,7 @@ BOOL CDatagrams::OnAcknowledgeSGP(const SOCKADDR_IN6* pHost, const SGP_HEADER* p
 
 void CDatagrams::ManagePartials()
 {
-	DWORD tNow = GetTickCount();
+	uint32_t tNow = GetTickCount();
 
 	for ( CDatagramIn* pDG = m_pInputLast ; pDG ; )
 	{

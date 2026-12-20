@@ -1,12 +1,15 @@
 #pragma once
 
+namespace tinyxml2 { class XMLElement; }
+
 
 class CFilterOptions
 {
 public:
 	CFilterOptions();
 
-	void Serialize(CArchive& ar, int32_t nVersion);
+	void ToXML(tinyxml2::XMLElement* pNode) const;
+	void FromXML(const tinyxml2::XMLElement* pNode);
 
 	CString m_sName; // the options set name
 	CString	m_sFilter;
@@ -22,7 +25,7 @@ public:
 	BOOL	m_bFilterAdult;
 	BOOL	m_bFilterSuspicious;
 	BOOL	m_bRegExp;
-	DWORD	m_nFilterSources;
+	uint32_t	m_nFilterSources;
 	QWORD	m_nFilterMinSize;
 	QWORD	m_nFilterMaxSize;
 };
@@ -35,20 +38,21 @@ public:
 	~CResultFilters();
 
 	void Add(CFilterOptions *pOptions);
-	void Remove(DWORD index);
+	void Remove(uint32_t index);
 	BOOL Load();
 	BOOL Save();
+	void ToXML(tinyxml2::XMLElement* pNode);
+	bool FromXML(const tinyxml2::XMLElement* pNode);
 	int32_t Search(const CString& strName) const;
 
-	DWORD				m_nFilters; // count of filter options
+	uint32_t				m_nFilters; // count of filter options
 	CFilterOptions **	m_pFilters; // the array of filter options
-	DWORD				m_nDefault; // the index of the default filter options
+	uint32_t				m_nDefault; // the index of the default filter options
 
 private:
 	mutable CRazaCriticalSection m_pSection;
 
 	void Clear();
-	void Serialize(CArchive& ar);
 };
 
-const DWORD NONE = ~0u;
+const uint32_t NONE = ~0u;

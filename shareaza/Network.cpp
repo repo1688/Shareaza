@@ -198,11 +198,11 @@ bool CNetwork::InternetConnect()
 
 bool CNetwork::IsAvailable() const
 {
-	DWORD dwState = 0ul;
+	uint32_t dwState = 0ul;
 
 	__try
 	{
-		if ( ::InternetGetConnectedState( &dwState, 0 ) )
+		if ( ::InternetGetConnectedState( (LPDWORD)&dwState, 0 ) )
 		{
 			if ( !( dwState & INTERNET_CONNECTION_OFFLINE ) )
 				return true;
@@ -300,7 +300,7 @@ BOOL CNetwork::IsFirewalled(int32_t nCheck) const
 #endif // LAN_MODE
 }
 
-DWORD CNetwork::GetStableTime() const
+uint32_t CNetwork::GetStableTime() const
 {
 	return IsStable() ? Handshakes.GetStableTime() : 0;
 }
@@ -321,7 +321,7 @@ BOOL CNetwork::IsConnectedTo(const IN6_ADDR* pAddress) const
 		Transfers.IsConnectedTo( pAddress );
 }
 
-BOOL CNetwork::ReadyToTransfer(DWORD tNow) const
+BOOL CNetwork::ReadyToTransfer(uint32_t tNow) const
 {
 	if ( !IsConnected() )
 		return FALSE;
@@ -427,7 +427,7 @@ BOOL CNetwork::ConnectTo(LPCTSTR pszAddress, int32_t nPort, PROTOCOLID nProtocol
 		}
 	}
 
-	return AsyncResolve( pszAddress, (WORD)nPort, nProtocol, bNoUltraPeer ? (BYTE)RESOLVE_CONNECT : (BYTE)RESOLVE_CONNECT_ULTRAPEER );
+	return AsyncResolve( pszAddress, (uint16_t)nPort, nProtocol, bNoUltraPeer ? (uint8_t)RESOLVE_CONNECT : (uint8_t)RESOLVE_CONNECT_ULTRAPEER );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -454,7 +454,7 @@ BOOL CNetwork::AcquireLocalAddress(SOCKET hSocket, bool bPort, const IN_ADDR* pF
 		return AcquireLocalAddress( pAddress.sin_addr, 0, pFromAddress );
 }
 
-BOOL CNetwork::AcquireLocalAddress(LPCTSTR pszHeader, WORD nPort, const IN_ADDR* pFromAddress, const IN6_ADDR* pFromIPv6Address)
+BOOL CNetwork::AcquireLocalAddress(LPCTSTR pszHeader, uint16_t nPort, const IN_ADDR* pFromAddress, const IN6_ADDR* pFromIPv6Address)
 {
 	int32_t nIPb1, nIPb2, nIPb3, nIPb4;
 	if ( _stscanf( pszHeader, _T("%i.%i.%i.%i"), &nIPb1, &nIPb2, &nIPb3, &nIPb4 ) != 4 ||
@@ -472,14 +472,14 @@ BOOL CNetwork::AcquireLocalAddress(LPCTSTR pszHeader, WORD nPort, const IN_ADDR*
 	}
 
 	IN_ADDR pAddress;
-	pAddress.S_un.S_un_b.s_b1 = (BYTE)nIPb1;
-	pAddress.S_un.S_un_b.s_b2 = (BYTE)nIPb2;
-	pAddress.S_un.S_un_b.s_b3 = (BYTE)nIPb3;
-	pAddress.S_un.S_un_b.s_b4 = (BYTE)nIPb4;
+	pAddress.S_un.S_un_b.s_b1 = (uint8_t)nIPb1;
+	pAddress.S_un.S_un_b.s_b2 = (uint8_t)nIPb2;
+	pAddress.S_un.S_un_b.s_b3 = (uint8_t)nIPb3;
+	pAddress.S_un.S_un_b.s_b4 = (uint8_t)nIPb4;
 	return AcquireLocalAddress( pAddress, nPort, pFromAddress );
 }
 
-BOOL CNetwork::AcquireLocalAddress(const IN_ADDR& pAddress, WORD nPort, const IN_ADDR* pFromAddress)
+BOOL CNetwork::AcquireLocalAddress(const IN_ADDR& pAddress, uint16_t nPort, const IN_ADDR* pFromAddress)
 {
 	if ( nPort )
 		m_pHost.sin_port = htons( nPort );
@@ -530,7 +530,7 @@ BOOL CNetwork::AcquireLocalAddress(const IN_ADDR& pAddress, WORD nPort, const IN
 	return TRUE;
 }
 
-BOOL CNetwork::AcquireLocalAddress(const IN6_ADDR& pAddress, WORD nPort, const IN6_ADDR* pFromAddress)
+BOOL CNetwork::AcquireLocalAddress(const IN6_ADDR& pAddress, uint16_t nPort, const IN6_ADDR* pFromAddress)
 {
 
 	if ( nPort )
@@ -600,7 +600,7 @@ BOOL CNetwork::Resolve(LPCTSTR pszHost, int32_t nPort, SOCKADDR_IN* pHost, BOOL 
 
 	CT2CA pszaHost( (LPCTSTR)strHost );
 
-	DWORD dwIP = inet_addr( pszaHost );
+	uint32_t dwIP = inet_addr( pszaHost );
 
 	if ( dwIP == INADDR_NONE )
 	{
@@ -620,7 +620,7 @@ BOOL CNetwork::Resolve(LPCTSTR pszHost, int32_t nPort, SOCKADDR_IN* pHost, BOOL 
 	return TRUE;
 }
 
-BOOL CNetwork::AsyncResolve(LPCTSTR pszAddress, WORD nPort, PROTOCOLID nProtocol, BYTE nCommand)
+BOOL CNetwork::AsyncResolve(LPCTSTR pszAddress, uint16_t nPort, PROTOCOLID nProtocol, uint8_t nCommand)
 {
 	theApp.Message( MSG_INFO, IDS_NETWORK_RESOLVING, pszAddress );
 
@@ -956,11 +956,11 @@ BOOL CNetwork::IsHomeNetwork(const IN_ADDR* pAddress) const
 
 	if ( GetIpAddrTable( ipAddr, &nSize, TRUE ) == NO_ERROR )
 	{
-		DWORD nCount = ipAddr->dwNumEntries;
-		for ( DWORD nIf = 0 ; nIf < nCount ; nIf++ )
+		uint32_t nCount = ipAddr->dwNumEntries;
+		for ( uint32_t nIf = 0 ; nIf < nCount ; nIf++ )
 		{
-			DWORD dwAddr = ipAddr->table[ nIf ].dwAddr;
-			DWORD dwMask = ipAddr->table[ nIf ].dwMask;
+			uint32_t dwAddr = ipAddr->table[ nIf ].dwAddr;
+			uint32_t dwMask = ipAddr->table[ nIf ].dwMask;
 			
 			if ( dwAddr == 0x0100007f || dwAddr == 0x0 ) // loopback or 0.0.0.0
 				continue; 
@@ -1046,9 +1046,9 @@ BOOL CNetwork::IsFirewalledAddress(const IN6_ADDR* pAddress, BOOL bIncludeSelf, 
 
 // Get external incoming port (in host byte order)
 
-WORD CNetwork::GetPort() const
+uint16_t CNetwork::GetPort() const
 {
-	return m_pHost.sin_port ? ntohs( m_pHost.sin_port ) : (WORD)Settings.Connection.InPort;
+	return m_pHost.sin_port ? ntohs( m_pHost.sin_port ) : (uint16_t)Settings.Connection.InPort;
 }
 
 // Returns TRUE if the IP address is reserved.
@@ -1107,7 +1107,7 @@ BOOL CNetwork::IsReserved(const IN6_ADDR* pAddress) const
 	return FALSE;
 }
 
-WORD CNetwork::RandomPort() const
+uint16_t CNetwork::RandomPort() const
 {
 	return GetRandomNum( 10000ui16, 60000ui16 );
 }
@@ -1207,7 +1207,7 @@ void CNetwork::OnRun()
 				continue;
 			}
 
-			DWORD tNow = GetTickCount();
+			uint32_t tNow = GetTickCount();
 			if ( Settings.Connection.EnableUPnP )
 			{
 				if ( m_bUPnPPortsForwarded == TRI_FALSE )
@@ -1447,7 +1447,7 @@ BOOL CNetwork::RoutePacket(CG2Packet* pPacket)
 //////////////////////////////////////////////////////////////////////
 // CNetwork send a push request
 
-BOOL CNetwork::SendPush(const Hashes::Guid& oGUID, DWORD nIndex)
+BOOL CNetwork::SendPush(const Hashes::Guid& oGUID, uint32_t nIndex)
 {
 	CRazaSingleLock pLock( &m_pSection );
 	if ( ! pLock.Lock( 250 ) ) return TRUE;
@@ -1526,7 +1526,7 @@ BOOL CNetwork::RouteHits(CQueryHit* pHits, CPacket* pPacket)
 
 		if ( pG2->IsType( G2_PACKET_HIT ) && pG2->m_nLength > 17 )
 		{
-			BYTE* pHops = pG2->m_pBuffer + pG2->m_nLength - 17;
+			uint8_t* pHops = pG2->m_pBuffer + pG2->m_nLength - 17;
 			if ( *pHops > Settings.Gnutella1.MaximumTTL ) return FALSE;
 			(*pHops) ++;
 		}
@@ -1616,7 +1616,7 @@ void CNetwork::OnQueryHits(CQueryHit* pHits)
 void CNetwork::RunJobs()
 {
 	// Spend here no more than 250 ms at once
-	DWORD nStop = GetTickCount() + 250;
+	uint32_t nStop = GetTickCount() + 250;
 
 	CRazaSingleLock oJobLock( &m_pJobSection, TRUE );
 
@@ -1907,7 +1907,7 @@ int32_t CNetwork::RecvFrom(SOCKET s, char* buf, int32_t len, SOCKADDR_IN6* pFrom
 	}
 }
 
-HINTERNET CNetwork::InternetOpenUrl(HINTERNET hInternet, LPCWSTR lpszUrl, LPCWSTR lpszHeaders, DWORD dwHeadersLength, DWORD dwFlags)
+HINTERNET CNetwork::InternetOpenUrl(HINTERNET hInternet, LPCWSTR lpszUrl, LPCWSTR lpszHeaders, uint32_t dwHeadersLength, uint32_t dwFlags)
 {
 	__try	// Fix against stupid firewalls like (iS3 Anti-Spyware or Norman Virus Control)
 	{

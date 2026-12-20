@@ -38,14 +38,14 @@ CG1Neighbour* CNeighboursWithG1::GetPingRoute(const Hashes::Guid& oGUID)
 		return NULL;
 }
 
-CPongItem* CNeighboursWithG1::AddPong(CNeighbour* pNeighbour, IN_ADDR* pAddress, WORD nPort, BYTE nHops, DWORD nFiles, DWORD nVolume)
+CPongItem* CNeighboursWithG1::AddPong(CNeighbour* pNeighbour, IN_ADDR* pAddress, uint16_t nPort, uint8_t nHops, uint32_t nFiles, uint32_t nVolume)
 {
 	ASSUME_LOCK( Network.m_pSection );
 
 	return m_oPongCache.Add( pNeighbour, pAddress, nPort, nHops, nFiles, nVolume );
 }
 
-CPongItem* CNeighboursWithG1::LookupPong(CNeighbour* pNotFrom, BYTE nHops, CListCompat< CPongItem* >* pIgnore)
+CPongItem* CNeighboursWithG1::LookupPong(CNeighbour* pNotFrom, uint8_t nHops, CListCompat< CPongItem* >* pIgnore)
 {
 	ASSUME_LOCK( Network.m_pSection );
 
@@ -98,7 +98,7 @@ void CNeighboursWithG1::OnRun()
 
 	if ( Settings.Gnutella1.EnableToday && Settings.Connection.EnableMulticast )
 	{
-		DWORD tNow = GetTickCount();
+		uint32_t tNow = GetTickCount();
 		if ( tNow > m_tLastPingOut + Settings.Gnutella1.MCastPingRate )
 		{
 			SendPing();
@@ -145,7 +145,7 @@ void CNeighboursWithG1::OnG1Ping()
 // CG1Neighbour::OnPong calls this when a remote computer has sent a pong packet, and we've added it to the Gnutella host cache
 // Takes information from the pong packet
 // Sends the pong to other remote computers we're connected to that need it according to their pong needed arrays
-void CNeighboursWithG1::OnG1Pong(CG1Neighbour* pFrom, IN_ADDR* pAddress, WORD nPort, BYTE nHops, DWORD nFiles, DWORD nVolume)
+void CNeighboursWithG1::OnG1Pong(CG1Neighbour* pFrom, IN_ADDR* pAddress, uint16_t nPort, uint8_t nHops, uint32_t nFiles, uint32_t nVolume)
 {
 	ASSUME_LOCK( Network.m_pSection );
 

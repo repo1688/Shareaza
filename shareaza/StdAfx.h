@@ -253,8 +253,8 @@
 		if ( bWrite && ! ( mbi.Protect & ( PAGE_READWRITE | PAGE_WRITECOPY |
 			PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY ) ) )
 			return false;
-		return ( reinterpret_cast< const BYTE* >( pAddress ) + nLength <=
-			reinterpret_cast< const BYTE* >( mbi.BaseAddress ) + mbi.RegionSize );
+		return ( reinterpret_cast< const uint8_t* >( pAddress ) + nLength <=
+			reinterpret_cast< const uint8_t* >( mbi.BaseAddress ) + mbi.RegionSize );
 #else
 		( void )pAddress; ( void )nLength; ( void )bWrite;
 		return true;
@@ -297,24 +297,20 @@
 #define CStringA CRazaStringA
 #endif
 
-// MFC 移除阶段 6：自实现异常类型（替换 uafxcw 的 CException/CFileException/
-// CArchiveException）。必须在 ArchiveCompat.h 之前，使归档层抛出的异常类型
-// 与调用方 catch(CRazaException*) 匹配。代码里的异常捕获与抛出已逐处改名为
+// MFC 移除阶段 6：自实现异常类型（替换 uafxcw 的 CException/CFileException）。
+// 代码里的异常捕获与抛出已逐处改名为 CRaza* / RazaThrow*，不再依赖任何 MFC 符号。代码里的异常捕获与抛出已逐处改名为
 // CRaza* / RazaThrow*，不再依赖任何 MFC 符号。
 #include "ExceptionCompat.h"
 
-// MFC 移除阶段 4：自实现归档层（逐字节复刻 MFC CArchive 落盘格式）
+// 去 MFC 阶段 4：自实现文件层（CFile/CMemFile/CStdioFile 的 Win32 实现）。
 // 放在诊断宏与 SyncPrimitives 之后，使内部 assert/VERIFY 命中标准实现与兼容宏。
-// 重定向紧随包含之后：本文件后续的内联运算符（TRISTATE/PROTOCOLID）与
-// 全部业务代码的 Serialize(CArchive&) 都会改用自实现类型。
+// （CArchive 归档层与全部旧二进制 Serialize 已移除，持久化统一走 tinyxml2。）
 #include "ArchiveCompat.h"
 
-// MFC 移除阶段 4：把工程内的 CArchive/CFile 名字重定向到自实现。
-// MFC 头已在此前完整包含，其自身声明不受影响；CRazaArchiveException/CFileStatus
-// 等其它符号是独立 token，不受这两个宏影响。
+// 去 MFC 阶段 4：把工程内的 CFile/CMemFile/CStdioFile 名字重定向到自实现。
+// （CArchive 兼容层已随旧二进制 Serialize 一并移除。）
 #ifndef RAZA_ARCHIVE_ALIAS
 #define RAZA_ARCHIVE_ALIAS
-#define CArchive    CRazaArchive
 #define CFile       CRazaFile
 #define CMemFile    CRazaMemFile
 #define CStdioFile  CRazaStdioFile
@@ -340,14 +336,14 @@ inline BOOL ShareazaCreateGuid(GUID* pGuid)
 		CRYPT_VERIFYCONTEXT | CRYPT_SILENT ) )
 		return FALSE;
 
-	BOOL bResult = CryptGenRandom( hProv, sizeof( GUID ), reinterpret_cast< BYTE* >( pGuid ) );
+	BOOL bResult = CryptGenRandom( hProv, sizeof( GUID ), reinterpret_cast< uint8_t* >( pGuid ) );
 	CryptReleaseContext( hProv, 0 );
 
 	if ( ! bResult ) return FALSE;
 
 	// Set UUID version 4 (Data3 high byte = offset 7 on little-endian)
 	// and RFC 4122 variant bits (Data4[0] = offset 8)
-	BYTE* pBytes = reinterpret_cast< BYTE* >( pGuid );
+	uint8_t* pBytes = reinterpret_cast< uint8_t* >( pGuid );
 	pBytes[7] = ( pBytes[7] & 0x0F ) | 0x40;
 	pBytes[8] = ( pBytes[8] & 0x3F ) | 0x80;
 	return TRUE;
@@ -770,25 +766,6 @@ typedef CAtlMapCompat< CString, CString > CStringIMap;
 typedef CListCompat< CString > CStringIList;
 #define CStringList CListCompat<CString>
 
-// MFC 移除阶段 6：替代 afxstate.cpp 的 _afxRedirectRegistration（每用户注册开关）。
-// 原 MFC 实现是静态 BOOL 全局，默认 FALSE；AfxSetAfxPerUserRegistration 在
-// Shareaza.cpp 的 InitInstance 尾部设置，ShareazaURL.cpp 的注册表根键选择读取。
-inline BOOL& RazaPerUserRegistrationFlag()
-{
-	static BOOL bPerUser = FALSE;
-	return bPerUser;
-}
-
-inline void RazaSetPerUserRegistration(BOOL bPerUser)
-{
-	RazaPerUserRegistrationFlag() = bPerUser;
-}
-
-inline BOOL RazaGetPerUserRegistration()
-{
-	return RazaPerUserRegistrationFlag();
-}
-
 #include "Hashes.hpp"
 
 // Various string functions and classes
@@ -830,11 +807,11 @@ typedef enum
 
 #ifdef _DEBUG
 	#undef GetRValue
-	#define GetRValue(rgb)      ((BYTE)( (rgb)        & 0xff))
+	#define GetRValue(rgb)      ((uint8_t)( (rgb)        & 0xff))
 	#undef GetGValue
-	#define GetGValue(rgb)      ((BYTE)(((rgb) >>  8) & 0xff))
+	#define GetGValue(rgb)      ((uint8_t)(((rgb) >>  8) & 0xff))
 	#undef GetBValue
-	#define GetBValue(rgb)      ((BYTE)(((rgb) >> 16) & 0xff))
+	#define GetBValue(rgb)      ((uint8_t)(((rgb) >> 16) & 0xff))
 #endif
 
 //
@@ -845,54 +822,40 @@ typedef uint64_t QWORD;
 
 const QWORD SIZE_UNKNOWN = ~0ull;
 
-#define	MAKEDWORD(a,b)	((DWORD) (((a)) | ((DWORD) ((b))) << 16))
+#define	MAKEDWORD(a,b)	((uint32_t) (((a)) | ((uint32_t) ((b))) << 16))
 #define	MAKEQWORD(a,b)	((QWORD) (((a)) | ((QWORD) ((b))) << 32))
-
-inline CArchive& operator<<(CArchive& ar, const TRISTATE& n)
-{
-	int32_t tmp = static_cast< int32_t >( n );
-	return ar << tmp;
-}
-
-inline CArchive& operator>>(CArchive& ar, TRISTATE& n)
-{
-	int32_t tmp;
-	ar >> tmp;
-	n = static_cast< TRISTATE >( tmp );
-	return ar;
-}
 
 #pragma pack( push, 1 )
 
 typedef struct _ICONDIRENTRY
 {
-	BYTE        bWidth;          // Width, in pixels, of the image
-	BYTE        bHeight;         // Height, in pixels, of the image
-	BYTE        bColorCount;     // Number of colors in image (0 if >=8bpp)
-	BYTE        bReserved;       // Reserved ( must be 0)
-	WORD        wPlanes;         // Color Planes
-	WORD        wBitCount;       // Bits per pixel
-	DWORD       dwBytesInRes;    // How many bytes in this resource?
-	DWORD       dwImageOffset;   // Where in the file is this image?
+	uint8_t        bWidth;          // Width, in pixels, of the image
+	uint8_t        bHeight;         // Height, in pixels, of the image
+	uint8_t        bColorCount;     // Number of colors in image (0 if >=8bpp)
+	uint8_t        bReserved;       // Reserved ( must be 0)
+	uint16_t        wPlanes;         // Color Planes
+	uint16_t        wBitCount;       // Bits per pixel
+	uint32_t       dwBytesInRes;    // How many bytes in this resource?
+	uint32_t       dwImageOffset;   // Where in the file is this image?
 } ICONDIRENTRY, *LPICONDIRENTRY;
 
 typedef struct _GRPICONDIRENTRY
 {
-	BYTE   bWidth;               // Width, in pixels, of the image
-	BYTE   bHeight;              // Height, in pixels, of the image
-	BYTE   bColorCount;          // Number of colors in image (0 if >=8bpp)
-	BYTE   bReserved;            // Reserved
-	WORD   wPlanes;              // Color Planes
-	WORD   wBitCount;            // Bits per pixel
-	DWORD  dwBytesInRes;         // how many bytes in this resource?
-	WORD   nID;                  // the ID
+	uint8_t   bWidth;               // Width, in pixels, of the image
+	uint8_t   bHeight;              // Height, in pixels, of the image
+	uint8_t   bColorCount;          // Number of colors in image (0 if >=8bpp)
+	uint8_t   bReserved;            // Reserved
+	uint16_t   wPlanes;              // Color Planes
+	uint16_t   wBitCount;            // Bits per pixel
+	uint32_t  dwBytesInRes;         // how many bytes in this resource?
+	uint16_t   nID;                  // the ID
 } GRPICONDIRENTRY, *LPGRPICONDIRENTRY;
 
 typedef struct _ICONDIR
 {
-	WORD           idReserved;   // Reserved (must be 0)
-	WORD           idType;       // Resource Type (1 for icons)
-	WORD           idCount;      // How many images?
+	uint16_t           idReserved;   // Reserved (must be 0)
+	uint16_t           idType;       // Resource Type (1 for icons)
+	uint16_t           idCount;      // How many images?
 //	ICONDIRENTRY   idEntries[];  // An entry for each image (idCount of 'em)
 } ICONDIR, *LPICONDIR;
 
@@ -925,7 +888,7 @@ extern const LPCTSTR protocolAbbr[];
 // Protocol resource IDs (for icons)
 extern const UINT protocolIDs[];
 // Protocol default ports
-extern const WORD protocolPorts[];
+extern const uint16_t protocolPorts[];
 
 inline PROTOCOLID& operator++(PROTOCOLID& arg)
 {
@@ -940,24 +903,6 @@ inline PROTOCOLID& operator--(PROTOCOLID& arg)
 	arg = PROTOCOLID( arg - 1 );
 	return arg;
 }
-
-inline CArchive& operator<<(CArchive& ar, const PROTOCOLID& rhs)
-{
-	int32_t value = rhs;
-	return ar << value;
-}
-
-inline CArchive& operator>>(CArchive& ar, PROTOCOLID& rhs)
-{
-	int32_t value;
-	ar >> value;
-	if ( !( value >= PROTOCOL_ANY && value < PROTOCOL_LAST ) )
-		RazaThrowUserException();
-	rhs = ( value >= PROTOCOL_ANY && value < PROTOCOL_LAST ) ?
-		PROTOCOLID( value ) : PROTOCOL_NULL;
-	return ar;
-}
-
 
 class CQuickLock
 {
@@ -1073,7 +1018,7 @@ private:
 		{
 		}
 
-		virtual BOOL Lock(DWORD dwTimeout = INFINITE)
+		virtual BOOL Lock(uint32_t dwTimeout = INFINITE)
 		{
 			if ( CRazaMutex::Lock( dwTimeout ) )
 			{
@@ -1113,7 +1058,7 @@ private:
 	{ \
 		if ( ( h ) == INVALID_HANDLE_VALUE ) \
 		{ \
-			DWORD err = GetLastError(); \
+			uint32_t err = GetLastError(); \
 			theApp.Message( MSG_DEBUG, _T("File error \"%s\": %s (0x%08x)"), \
 				LPCTSTR( f ), LPCTSTR( GetErrorString( err ) ), err ); \
 		} \
@@ -1147,14 +1092,6 @@ typedef std::set < CString > string_set;
 
 #define IsIn(x,y) ((x.find((y)))!=(x.end()))
 
-inline UINT ReadArchive(CArchive& ar, void* lpBuf, const UINT nMax)
-{
-	UINT nReaded = ar.Read( lpBuf, nMax );
-	if ( nReaded != nMax )
-		RazaThrowArchiveException( CRazaArchiveException::endOfFile );
-	return nReaded;
-}
-
 // The GetMicroCount function retrieves the number of microseconds that have elapsed
 // since the application was started.
 int64_t GetMicroCount();
@@ -1163,7 +1100,7 @@ int64_t GetMicroCount();
 UINT GetBestHashTableSize(UINT nCount);
 
 // Compute average of values collected by specified time
-template< class T, DWORD dwMilliseconds >
+template< class T, uint32_t dwMilliseconds >
 class CTimeAverage
 {
 public:
@@ -1174,7 +1111,7 @@ public:
 	inline T operator()(T Val)
 	{
 		// Add new value
-		DWORD dwNow = GetTickCount();
+		uint32_t dwNow = GetTickCount();
 		m_Data.push_back( CAveragePair( Val, dwNow ) );
 
 		// Remove outdated values
@@ -1193,7 +1130,7 @@ public:
 	}
 
 protected:
-	typedef std::pair< T, DWORD > CAveragePair;
+	typedef std::pair< T, uint32_t > CAveragePair;
 	typedef CListCompat< CAveragePair > CAverageList;
 	CAverageList m_Data;
 
@@ -1240,8 +1177,8 @@ inline QWORD GetFileSize(LPCTSTR pszFile)
 // MB_YESNO				| 0 - ask, 1 - IDNO, 2 - IDYES
 // MB_RETRYCANCEL		| 0 - ask, 1 - IDRETRY, 2 - IDCANCEL
 // MB_CANCELTRYCONTINUE	| 0 - ask, 1 - IDCANCEL, 2 - IDTRYAGAIN, 3 - IDCONTINUE
-INT_PTR MsgBox(LPCTSTR lpszText, UINT nType = MB_OK, UINT nIDHelp = 0, DWORD* pnDefault = NULL, DWORD nTimer = 0);
-INT_PTR MsgBox(UINT nIDPrompt, UINT nType = MB_OK, UINT nIDHelp = 0, DWORD* pnDefault = NULL, DWORD nTimer = 0);
+INT_PTR MsgBox(LPCTSTR lpszText, UINT nType = MB_OK, UINT nIDHelp = 0, uint32_t* pnDefault = NULL, uint32_t nTimer = 0);
+INT_PTR MsgBox(UINT nIDPrompt, UINT nType = MB_OK, UINT nIDHelp = 0, uint32_t* pnDefault = NULL, uint32_t nTimer = 0);
 
 #undef  _stscanf
 #define _stscanf _stscanf_s	// Don't forget that %s, %c and [ requires buffer size parameter.

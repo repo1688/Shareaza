@@ -19,23 +19,23 @@ public:
 // Attributes
 public:
 	bool				m_bLive;
-	DWORD				m_nCookie;
-	BYTE*				m_pHash;
-	DWORD				m_nHash;
-	DWORD				m_nBits;
-	DWORD				m_nInfinity;
-	DWORD				m_nCount;
+	uint32_t				m_nCookie;
+	uint8_t*				m_pHash;
+	uint32_t				m_nHash;
+	uint32_t				m_nBits;
+	uint32_t				m_nInfinity;
+	uint32_t				m_nCount;
 	CBuffer*			m_pBuffer;
 	CQueryHashGroup*	m_pGroup;
 
 public:
 	// Split phrase to keywords
 	static void		MakeKeywords(const CString& strPhrase, CStringList& oKeywords);
-	static DWORD	HashWord(LPCTSTR pszString, size_t nStart, size_t nLength, DWORD nBits);
+	static uint32_t	HashWord(LPCTSTR pszString, size_t nStart, size_t nLength, uint32_t nBits);
 
 protected:
 	// Split word to keywords (Katakana/Hiragana/Kanji helper)
-	static void		MakeKeywords(const CString& strWord, WORD nWordType, CStringList& oKeywords);
+	static void		MakeKeywords(const CString& strWord, uint16_t nWordType, CStringList& oKeywords);
 
 // Operations
 public:
@@ -53,8 +53,8 @@ public:
 	void	AddExactString(const CString& strString);
 	bool	Check(const CQuerySearch* pSearch) const;
 	// Hash string (MUST BE LOWERCASED)
-	DWORD	HashWord(LPCTSTR pszString, size_t nStart, size_t nLength) const;
-	bool	CheckHash(const DWORD nHash) const;
+	uint32_t	HashWord(LPCTSTR pszString, size_t nStart, size_t nLength) const;
+	bool	CheckHash(const uint32_t nHash) const;
 	int32_t		GetPercent() const;
 	void	Draw(HDC hDC, const RECT* pRC);
 protected:

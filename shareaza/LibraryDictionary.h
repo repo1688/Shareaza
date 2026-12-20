@@ -19,7 +19,6 @@ public:
 	const CQueryHashTable*	GetHashTable();
 	void					Clear();
 	CFileList*				Search(const CQuerySearch* pSearch, int32_t nMaximum = 0, bool bLocal = false, bool bAvailableOnly = true);
-	void					Serialize(CArchive& ar, int32_t nVersion);
 
 	INT_PTR					GetWordCount() const { return m_oWordMap.size(); }
 
@@ -30,7 +29,7 @@ private:
 	CWordMap			m_oWordMap;
 	CQueryHashTable*	m_pTable;
 	bool				m_bValid;							// Table is up to date
-	DWORD				m_nSearchCookie;
+	uint32_t				m_nSearchCookie;
 
 	void					ProcessFile(const CLibraryFile* pFile, bool bAdd, bool bCanUpload);
 	void					ProcessPhrase(const CLibraryFile* pFile, const CString& strPhrase, bool bAdd, bool bCanUpload);

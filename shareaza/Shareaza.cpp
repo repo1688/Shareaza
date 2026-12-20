@@ -201,7 +201,6 @@ CRazaCommandLineInfo::CRazaCommandLineInfo()
 	: m_bShowSplash		( TRUE )
 	, m_bRunEmbedded	( FALSE )
 	, m_bRunAutomated	( FALSE )
-	, m_bRegisterPerUser( FALSE )
 {
 	m_nShellCommand = FileNew;
 }
@@ -226,24 +225,6 @@ void CRazaCommandLineInfo::ParseParamFlag(const char* pszParam)
 		m_nShellCommand = FilePrintTo;
 	else if ( lstrcmpA( pszParam, "p" ) == 0 )
 		m_nShellCommand = FilePrint;
-	else if ( _stricmp( pszParam, "Register" ) == 0 ||
-		_stricmp( pszParam, "Regserver" ) == 0 )
-		m_nShellCommand = AppRegister;
-	else if ( _stricmp( pszParam, "RegisterPerUser" ) == 0 ||
-		_stricmp( pszParam, "RegserverPerUser" ) == 0 )
-	{
-		m_nShellCommand = AppRegister;
-		m_bRegisterPerUser = TRUE;
-	}
-	else if ( _stricmp( pszParam, "Unregister" ) == 0 ||
-		_stricmp( pszParam, "Unregserver" ) == 0 )
-		m_nShellCommand = AppUnregister;
-	else if ( _stricmp( pszParam, "UnregisterPerUser" ) == 0 ||
-		_stricmp( pszParam, "UnregserverPerUser" ) == 0 )
-	{
-		m_nShellCommand = AppUnregister;
-		m_bRegisterPerUser = TRUE;
-	}
 	else if ( _strnicmp( pszParam, "RestartByRestartManager", 23 ) == 0 )
 	{
 		CString strParam( pszParam );
@@ -417,7 +398,7 @@ CShareazaApp::CShareazaApp()
 {
 	// Determine the version of Windows
 	OSVERSIONINFOEX osvi = { sizeof( osvi ) };
-	const DWORDLONG dwlMajorMinorPack = VerSetConditionMask( VerSetConditionMask( VerSetConditionMask( 0, VER_MAJORVERSION, VER_GREATER_EQUAL ),
+	const uint64_t dwlMajorMinorPack = VerSetConditionMask( VerSetConditionMask( VerSetConditionMask( 0, VER_MAJORVERSION, VER_GREATER_EQUAL ),
 		VER_MINORVERSION, VER_GREATER_EQUAL ), VER_SERVICEPACKMAJOR, VER_GREATER_EQUAL );
 
 	// Windows Vista
@@ -454,18 +435,8 @@ CShareazaApp::CShareazaApp()
 	{
 		m_bLimitedConnections = false;
 	}
-	if ( bCanBeRegistryPatched )
-	{
-		HKEY hKey;
-		if ( RegOpenKeyEx( HKEY_LOCAL_MACHINE, L"SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters", 0, KEY_QUERY_VALUE, &hKey ) == ERROR_SUCCESS )
-		{
-			DWORD nSize = sizeof( DWORD ), nResult = 0, nType = REG_NONE;
-			if ( ( RegQueryValueEx( hKey, L"EnableConnectionRateLimiting", NULL, &nType, (LPBYTE)&nResult, &nSize ) == ERROR_SUCCESS ) &&
-				nType == REG_DWORD && nResult == 1 )
-				m_bLimitedConnections = true;
-			RegCloseKey( hKey );
-		}
-	}
+	// 不再读取 HKLM 注册表判断连接数限制，统一使用系统版本默认判断
+	(void)bCanBeRegistryPatched;
 
 	GetSystemInfo( (SYSTEM_INFO*)&System );
 
@@ -500,8 +471,6 @@ BOOL CShareazaApp::InitInstance()
 
 	if ( ! ParseCommandLine() )
 		return FALSE;
-
-	Register();					// Re-register Shareaza Type Library
 
 	// MFC 移除 phase 0：MRU/Shell open 是 UI 功能，headless 不需要。
 	// LoadStdProfileSettings();	// Load MRU file list and last preview state.
@@ -755,34 +724,11 @@ BOOL CShareazaApp::ParseCommandLine()
 	for ( size_t k = 0 ; k < oArgs.size() ; k++ )
 	{
 		const TCHAR* pszArg = __targv[ oArgs[ k ] ];
-		m_cmdInfo.ParseParam( pszArg,
-			( pszArg[0] == _T('-') || pszArg[0] == _T('/') ),
-			( k + 1 == oArgs.size() ) );
+		const BOOL bFlag = ( pszArg[0] == _T('-') || pszArg[0] == _T('/') );
+		// MFC 的 ParseParam 收到的是去掉前导 '-' 或 '/' 之后的参数名
+		m_cmdInfo.ParseParam( bFlag ? pszArg + 1 : pszArg, bFlag, ( k + 1 == oArgs.size() ) );
 	}
 	m_cmdInfo.ParseParam( NULL, FALSE, TRUE );
-
-	RazaSetPerUserRegistration( m_cmdInfo.m_bRegisterPerUser || ! IsRunAsAdmin() );
-
-	if ( m_cmdInfo.m_nShellCommand == CRazaCommandLineInfo::AppUnregister ||
-		 m_cmdInfo.m_nShellCommand == CRazaCommandLineInfo::AppRegister )
-	{
-		m_cmdInfo.m_bRunEmbedded = TRUE; // Suppress dialog
-
-		// MFC 移除 phase 0：ProcessShellCommand 已移除，自己处理 AppRegister/AppUnregister
-		switch ( m_cmdInfo.m_nShellCommand )
-		{
-		case CRazaCommandLineInfo::AppRegister:
-			Register();
-			Unregister(); // Register 比 Unregister 多做一件事：重注册 Schema
-			break;
-		case CRazaCommandLineInfo::AppUnregister:
-			Unregister();
-			break;
-		}
-		// ProcessShellCommand( m_cmdInfo );
-
-		return FALSE;
-	}
 
 	BOOL bFirst = FALSE;
 	HWND hwndFirst = NULL;
@@ -839,7 +785,7 @@ BOOL CShareazaApp::ParseCommandLine()
 					COPYDATASTRUCT cd =
 					{
 						COPYDATA_ADDDOWNLOAD,
-						(nLen1 + nLen2) * sizeof( TCHAR ),
+						(DWORD)( (nLen1 + nLen2) * sizeof( TCHAR ) ),
 						(PVOID)&oData[0]
 					};
 					SendMessageTimeout( hwndFirst, WM_COPYDATA, NULL, (WPARAM)&cd, SMTO_NORMAL, 1000, &dwResult );
@@ -849,7 +795,7 @@ BOOL CShareazaApp::ParseCommandLine()
 					COPYDATASTRUCT cd =
 					{
 						COPYDATA_OPEN,
-						m_cmdInfo.m_strFileName.GetLength() * sizeof( TCHAR ),
+						(DWORD)( m_cmdInfo.m_strFileName.GetLength() * sizeof( TCHAR ) ),
 						(PVOID)(LPCTSTR)m_cmdInfo.m_strFileName
 					};
 					SendMessageTimeout( hwndFirst, WM_COPYDATA, NULL, (WPARAM)&cd, SMTO_NORMAL, 250, &dwResult );
@@ -885,22 +831,6 @@ void CShareazaApp::WinHelp(DWORD_PTR /*dwData*/, UINT /*nCmd*/)
 	// Suppress F1
 }
 
-BOOL CShareazaApp::Register()
-{
-	CShareazaURL::Register( TRUE, TRUE );
-
-	// MFC 移除 phase 0：不再调 CWinApp::Register()，Shareaza 自己注册 Shell 关联
-	// return CWinApp::Register();
-	return TRUE;
-}
-
-BOOL CShareazaApp::Unregister()
-{
-	CShareazaURL::Register( FALSE, TRUE );
-
-	return TRUE; // Don't call CWinApp::Unregister(), it removes Shareaza settings
-}
-
 void CShareazaApp::AddToRecentFileList(LPCTSTR lpszPathName)
 {
 	SHAddToRecentDocs( SHARD_PATHW, lpszPathName );
@@ -922,36 +852,12 @@ HCURSOR CShareazaApp::LoadCursor(UINT nCursor)
 }
 
 /////////////////////////////////////////////////////////////////////////////
-// MFC 移除 phase 0：GetProfileString / WriteProfileString
-// 原 CWinApp 成员，读写 HKCU\Software\Shareaza\Shareaza\<section>\<key>
-// 用 Win32 注册表 API 实现，依赖 Settings.General.Path 在 InitResources 后已就绪
-// CWinApp 版通过 SetRegistryKey("Shareaza") 设注册表根路径，这里硬编码
-
-static LPCTSTR g_szProfileRoot = _T("Software\\Shareaza\\Shareaza");
+// GetProfileString / WriteProfileString：读写 AppData\reg.xml 中
+// HKEY_CURRENT_USER\Software\Shareaza\Shareaza\<section> 下的值
 
 CString CShareazaApp::GetProfileString(LPCTSTR lpszSection, LPCTSTR lpszEntry, LPCTSTR lpszDefault)
 {
-	CString strResult;
-	HKEY hKey = NULL;
-	TCHAR szSubKey[1024];
-	_tcsncpy_s( szSubKey, g_szProfileRoot, _TRUNCATE );
-	_tcscat_s( szSubKey, _T("\\") );
-	_tcscat_s( szSubKey, lpszSection );
-
-	if ( RegOpenKeyEx( HKEY_CURRENT_USER, szSubKey, 0, KEY_READ, &hKey ) == ERROR_SUCCESS )
-	{
-		DWORD dwType = REG_SZ;
-		DWORD dwSize = 0;
-		if ( RegQueryValueEx( hKey, lpszEntry, NULL, &dwType, NULL, &dwSize ) == ERROR_SUCCESS && dwSize > 0 )
-		{
-			LPTSTR pBuf = strResult.GetBuffer( dwSize / sizeof(TCHAR) + 1 );
-			if ( RegQueryValueEx( hKey, lpszEntry, NULL, &dwType, (LPBYTE)pBuf, &dwSize ) == ERROR_SUCCESS )
-				strResult.ReleaseBuffer( dwSize / sizeof(TCHAR) );
-			else
-				strResult.ReleaseBuffer( 0 );
-		}
-		RegCloseKey( hKey );
-	}
+	CString strResult = CRegistry::GetString( lpszSection, lpszEntry, _T("") );
 	if ( strResult.IsEmpty() && lpszDefault != NULL )
 		strResult = lpszDefault;
 	return strResult;
@@ -959,28 +865,45 @@ CString CShareazaApp::GetProfileString(LPCTSTR lpszSection, LPCTSTR lpszEntry, L
 
 BOOL CShareazaApp::WriteProfileString(LPCTSTR lpszSection, LPCTSTR lpszEntry, LPCTSTR lpszValue)
 {
-	HKEY hKey = NULL;
-	TCHAR szSubKey[1024];
-	_tcsncpy_s( szSubKey, g_szProfileRoot, _TRUNCATE );
-	_tcscat_s( szSubKey, _T("\\") );
-	_tcscat_s( szSubKey, lpszSection );
-
-	if ( RegCreateKeyEx( HKEY_CURRENT_USER, szSubKey, 0, NULL, 0, KEY_SET_VALUE, NULL, &hKey, NULL ) != ERROR_SUCCESS )
-		return FALSE;
-
-	BOOL bResult = FALSE;
 	if ( lpszValue == NULL )
+		return CRegistry::DeleteValue( lpszSection, lpszEntry );
+	return CRegistry::SetString( lpszSection, lpszEntry, lpszValue );
+}
+
+CString GetShareazaAppDataPath()
+{
+	static CString s_strAppData;
+
+	if ( ! s_strAppData.IsEmpty() )
+		return s_strAppData;
+
+	TCHAR szExe[ MAX_PATH ] = {};
+	GetModuleFileName( NULL, szExe, MAX_PATH );
+	CString strDir( szExe );
+	int32_t nSlash = strDir.ReverseFind( _T('\\') );
+	if ( nSlash >= 0 )
+		strDir = strDir.Left( nSlash );
+
+	// 从可执行文件目录向上查找包含 Data 与 reg.xml 的 AppData 目录
+	CString strCur = strDir;
+	for ( int32_t i = 0 ; i < 6 ; i++ )
 	{
-		if ( RegDeleteValue( hKey, lpszEntry ) == ERROR_SUCCESS )
-			bResult = TRUE;
+		CString strCandidate = strCur + _T("\\AppData");
+		if ( PathFileExists( strCandidate + _T("\\Data") ) &&
+			 PathFileExists( strCandidate + _T("\\reg.xml") ) )
+		{
+			s_strAppData = strCandidate;
+			return s_strAppData;
+		}
+
+		int32_t nPos = strCur.ReverseFind( _T('\\') );
+		if ( nPos < 0 )
+			break;
+		strCur = strCur.Left( nPos );
 	}
-	else
-	{
-		if ( RegSetValueEx( hKey, lpszEntry, 0, REG_SZ, (const BYTE*)lpszValue, (_tcslen(lpszValue) + 1) * sizeof(TCHAR) ) == ERROR_SUCCESS )
-			bResult = TRUE;
-	}
-	RegCloseKey( hKey );
-	return bResult;
+
+	s_strAppData = strDir + _T("\\..\\..\\AppData");
+	return s_strAppData;
 }
 
 // MFC 移除 phase 0：OpenDocumentFile 已移除（CWinApp 文档/视图入口），
@@ -1172,21 +1095,21 @@ void CShareazaApp::InitResources()
 
 	// Load version from .exe-file properties
 	m_nVersion[0] = m_nVersion[1] = m_nVersion[2] = m_nVersion[3] = 0;
-	DWORD dwSize;
-	dwSize = GetFileVersionInfoSize( m_strBinaryPath, &dwSize );
+	uint32_t dwSize;
+	dwSize = GetFileVersionInfoSize( m_strBinaryPath, (LPDWORD)&dwSize );
 	if ( dwSize )
 	{
-		if ( BYTE* pBuffer = new BYTE[ dwSize ] )
+		if ( uint8_t* pBuffer = new uint8_t[ dwSize ] )
 		{
 			if ( GetFileVersionInfo( m_strBinaryPath, NULL, dwSize, pBuffer ) )
 			{
 				VS_FIXEDFILEINFO* pTable;
 				if ( VerQueryValue( pBuffer, _T("\\"), (VOID**)&pTable, (UINT*)&dwSize ) )
 				{
-					m_nVersion[0] = (WORD)( pTable->dwFileVersionMS >> 16 );
-					m_nVersion[1] = (WORD)( pTable->dwFileVersionMS & 0xFFFF );
-					m_nVersion[2] = (WORD)( pTable->dwFileVersionLS >> 16 );
-					m_nVersion[3] = (WORD)( pTable->dwFileVersionLS & 0xFFFF );
+					m_nVersion[0] = (uint16_t)( pTable->dwFileVersionMS >> 16 );
+					m_nVersion[1] = (uint16_t)( pTable->dwFileVersionMS & 0xFFFF );
+					m_nVersion[2] = (uint16_t)( pTable->dwFileVersionLS >> 16 );
+					m_nVersion[3] = (uint16_t)( pTable->dwFileVersionLS & 0xFFFF );
 				}
 			}
 			delete [] pBuffer;
@@ -1219,8 +1142,8 @@ void CShareazaApp::InitResources()
 
 	m_pBTVersion[ 0 ] = BT_ID1;
 	m_pBTVersion[ 1 ] = BT_ID2;
-	m_pBTVersion[ 2 ] = (BYTE)m_nVersion[ 0 ];
-	m_pBTVersion[ 3 ] = (BYTE)m_nVersion[ 1 ];
+	m_pBTVersion[ 2 ] = (uint8_t)m_nVersion[ 0 ];
+	m_pBTVersion[ 3 ] = (uint8_t)m_nVersion[ 1 ];
 
 	// Get pointers to some functions that require Windows Vista or greater
 	if ( HMODULE hKernel32 = GetModuleHandle( _T("kernel32.dll") ) )
@@ -1278,7 +1201,7 @@ void CShareazaApp::InitResources()
 
 	//m_hHookKbd   = SetWindowsHookEx( WH_KEYBOARD, (HOOKPROC)KbdHook, NULL, AfxGetThread()->m_nThreadID );
 	//m_hHookMouse = SetWindowsHookEx( WH_MOUSE, (HOOKPROC)MouseHook, NULL, AfxGetThread()->m_nThreadID );
-	m_nLastInput = (DWORD)time( NULL );
+	m_nLastInput = (uint32_t)time( NULL );
 }
 
 
@@ -1329,11 +1252,11 @@ int32_t CShareazaApp::Run()
 /////////////////////////////////////////////////////////////////////////////
 // CShareazaApp message
 
-bool CShareazaApp::IsLogDisabled(WORD nType) const
+bool CShareazaApp::IsLogDisabled(uint16_t nType) const
 {
 	return
 		// Severity filter
-		( static_cast< DWORD >( nType & MSG_SEVERITY_MASK ) > Settings.General.LogLevel ) ||
+		( static_cast< uint32_t >( nType & MSG_SEVERITY_MASK ) > Settings.General.LogLevel ) ||
 		// Facility filter
 		( ( nType & MSG_FACILITY_MASK ) == MSG_FACILITY_SEARCH && ! Settings.General.SearchLog );
 }
@@ -1401,7 +1324,7 @@ void CShareazaApp::SplashStep(LPCTSTR pszMessage, int32_t /*nMax*/, bool /*bClos
 	TRACE( _T("Step: %s\n"), pszMessage ? pszMessage : _T("Done") );
 }
 
-void CShareazaApp::Message(WORD nType, UINT nID, ...)
+void CShareazaApp::Message(uint16_t nType, UINT nID, ...)
 {
 	// Check if logging this type of message is enabled
 	if ( IsLogDisabled( nType ) )
@@ -1432,7 +1355,7 @@ void CShareazaApp::Message(WORD nType, UINT nID, ...)
 	return;
 }
 
-void CShareazaApp::Message(WORD nType, LPCTSTR pszFormat, ...)
+void CShareazaApp::Message(uint16_t nType, LPCTSTR pszFormat, ...)
 {
 	// Check if logging this type of message is enabled
 	if ( IsLogDisabled( nType ) )
@@ -1456,7 +1379,7 @@ void CShareazaApp::Message(WORD nType, LPCTSTR pszFormat, ...)
 	return;
 }
 
-void CShareazaApp::PrintMessage(WORD nType, const CString& strLog)
+void CShareazaApp::PrintMessage(uint16_t nType, const CString& strLog)
 {
 	CAutoPtr< CLogMessage > pMsg( new CLogMessage( nType, strLog ) );
 	if ( ! pMsg )
@@ -1493,7 +1416,7 @@ void CShareazaApp::PrintMessage(WORD nType, const CString& strLog)
 			if ( ! pFile.Open( Settings.General.UserPath + _T("\\Data\\") CLIENT_NAME_T _T(".log"),
 				CFile::modeWrite|CFile::modeCreate ) ) return;
 			// Unicode marker
-			WORD nByteOrder = 0xFEFF;
+			uint16_t nByteOrder = 0xFEFF;
 			pFile.Write( &nByteOrder, 2 );
 		}
 	}
@@ -1502,7 +1425,7 @@ void CShareazaApp::PrintMessage(WORD nType, const CString& strLog)
 		if ( ! pFile.Open( Settings.General.UserPath + _T("\\Data\\") CLIENT_NAME_T _T(".log"),
 			CFile::modeWrite|CFile::modeCreate ) ) return;
 		// Unicode marker
-		WORD nByteOrder = 0xFEFF;
+		uint16_t nByteOrder = 0xFEFF;
 		pFile.Write( &nByteOrder, 2 );
 	}
 
@@ -1521,7 +1444,7 @@ void CShareazaApp::PrintMessage(WORD nType, const CString& strLog)
 	pFile.Close();
 }
 
-CString GetErrorString(DWORD dwError)
+CString GetErrorString(uint32_t dwError)
 {
 	LPTSTR MessageBuffer = NULL;
 	CString strMessage;
@@ -1551,7 +1474,7 @@ CString GetErrorString(DWORD dwError)
 		HMODULE hModule = LoadLibraryEx( szModules[ i ], NULL, LOAD_LIBRARY_AS_DATAFILE );
 		if ( hModule )
 		{
-			DWORD bResult = FormatMessage(
+			uint32_t bResult = FormatMessage(
 				FORMAT_MESSAGE_ALLOCATE_BUFFER |
 				FORMAT_MESSAGE_IGNORE_INSERTS |
 				FORMAT_MESSAGE_FROM_HMODULE,
@@ -1569,7 +1492,7 @@ CString GetErrorString(DWORD dwError)
 	return CString();
 }
 
-void ReportError(DWORD dwError)
+void ReportError(uint32_t dwError)
 {
 	CString sError = GetErrorString( dwError );
 	theApp.Message( MSG_ERROR, _T("%s"), (LPCTSTR)sError );
@@ -1727,7 +1650,7 @@ CString LoadString(UINT nID)
 	return str;
 }
 
-BOOL LoadSourcesString(CString& str, DWORD num, bool bFraction)
+BOOL LoadSourcesString(CString& str, uint32_t num, bool bFraction)
 {
 	if ( bFraction )
 	{
@@ -1766,7 +1689,7 @@ BOOL LoadSourcesString(CString& str, DWORD num, bool bFraction)
 /////////////////////////////////////////////////////////////////////////////
 // Time Management Functions (C-runtime)
 
-DWORD TimeFromString(LPCTSTR pszTime)
+uint32_t TimeFromString(LPCTSTR pszTime)
 {
 	// 2002-04-30T08:30Z
 
@@ -1803,7 +1726,7 @@ DWORD TimeFromString(LPCTSTR pszTime)
 		return 0;
 	}
 
-	return DWORD( 2 * tGMT - tSub );
+	return uint32_t( 2 * tGMT - tSub );
 }
 
 CString TimeToString(time_t tVal)
@@ -1836,19 +1759,19 @@ BOOL TimeFromString(LPCTSTR pszTime, FILETIME* pTime)
 	SYSTEMTIME pOut = {};
 
 	if ( _stscanf( pszTime, _T("%i"), &nTemp ) != 1 ) return FALSE;
-	pOut.wYear = WORD( nTemp );
+	pOut.wYear = uint16_t( nTemp );
 	for ( psz = pszTime + 5 ; *psz == '0' ; psz++ );
 	if ( _stscanf( psz, _T("%i"), &nTemp ) != 1 ) return FALSE;
-	pOut.wMonth = WORD( nTemp );
+	pOut.wMonth = uint16_t( nTemp );
 	for ( psz = pszTime + 8 ; *psz == '0' ; psz++ );
 	if ( _stscanf( psz, _T("%i"), &nTemp ) != 1 ) return FALSE;
-	pOut.wDay = WORD( nTemp );
+	pOut.wDay = uint16_t( nTemp );
 	for ( psz = pszTime + 11 ; *psz == '0' ; psz++ );
 	if ( _stscanf( psz, _T("%i"), &nTemp ) != 1 ) return FALSE;
-	pOut.wHour = WORD( nTemp );
+	pOut.wHour = uint16_t( nTemp );
 	for ( psz = pszTime + 14 ; *psz == '0' ; psz++ );
 	if ( _stscanf( psz, _T("%i"), &nTemp ) != 1 ) return FALSE;
-	pOut.wMinute = WORD( nTemp );
+	pOut.wMinute = uint16_t( nTemp );
 
 	return SystemTimeToFileTime( &pOut, pTime );
 }
@@ -1912,34 +1835,10 @@ BOOL LoadIcon(LPCTSTR szFilename, HICON* phSmallIcon, HICON* phLargeIcon, HICON*
 		( phHugeIcon && *phHugeIcon );
 }
 
-HICON LoadCLSIDIcon(LPCTSTR szCLSID)
+HICON LoadCLSIDIcon(LPCTSTR /*szCLSID*/)
 {
-	CString strPath;
-	HKEY hKey;
-	strPath.Format( _T("CLSID\\%s\\InProcServer32"), szCLSID );
-	if ( RegOpenKeyEx( HKEY_CLASSES_ROOT, strPath, 0, KEY_READ, &hKey ) != ERROR_SUCCESS )
-	{
-		strPath.Format( _T("CLSID\\%s\\LocalServer32"), szCLSID );
-		if ( RegOpenKeyEx( HKEY_CLASSES_ROOT, strPath, 0, KEY_READ, &hKey ) != ERROR_SUCCESS )
-			return NULL;
-	}
-
-	DWORD dwType = REG_SZ, dwSize = MAX_PATH * sizeof( TCHAR );
-	LONG lResult = RegQueryValueEx( hKey, _T(""), NULL, &dwType,
-		(LPBYTE)strPath.GetBuffer( MAX_PATH ), &dwSize );
-	strPath.ReleaseBuffer( dwSize / sizeof(TCHAR) );
-	RegCloseKey( hKey );
-
-	if ( lResult != ERROR_SUCCESS )
-		return NULL;
-
-	strPath.Trim( _T(" \"") );
-
-	HICON hSmallIcon;
-	if ( ! LoadIcon( strPath, &hSmallIcon, NULL, NULL ) )
-		return NULL;
-
-	return hSmallIcon;
+	// 不再读取 HKCR 注册表，调用方会改用内置默认图标
+	return NULL;
 }
 
 HICON CreateMirroredIcon(HICON hIconOrig, BOOL bDestroyOriginal)
@@ -2095,66 +1994,23 @@ CString CShareazaApp::GetProgramFilesFolder() const
 
 CString CShareazaApp::GetDocumentsFolder() const
 {
-	CString sDocuments;
-	if ( m_pfnSHGetFolderPathW )
-	{
-		HRESULT hr = m_pfnSHGetFolderPathW( NULL, CSIDL_PERSONAL, NULL, NULL, sDocuments.GetBuffer( MAX_PATH ) );
-		sDocuments.ReleaseBuffer();
-		if ( SUCCEEDED( hr ) && ! sDocuments.IsEmpty() )
-			return sDocuments;
-	}
-
-	sDocuments = CRegistry::GetString( _T("Shell Folders"), _T("Personal"),
-		_T(""), _T("Software\\Microsoft\\Windows\\CurrentVersion\\Explorer") );
-	return sDocuments;
+	// 程序只使用项目 AppData 目录
+	return GetShareazaAppDataPath();
 }
 
 CString CShareazaApp::GetDownloadsFolder() const
 {
-	TCHAR szProfile[ MAX_PATH ] = {};
-	if ( GetEnvironmentVariable( _T("USERPROFILE"), szProfile, MAX_PATH ) )
-	{
-		CString sDownloads( szProfile );
-		sDownloads.TrimRight( _T( "\\" ) );
-		return sDownloads + _T("\\Downloads");
-	}
-
-	return GetDocumentsFolder() + _T("\\") CLIENT_NAME_T _T(" Downloads");
+	return GetShareazaAppDataPath();
 }
 
 CString CShareazaApp::GetAppDataFolder() const
 {
-	CString sAppData;
-	if ( m_pfnSHGetFolderPathW )
-	{
-		HRESULT hr = m_pfnSHGetFolderPathW( NULL, CSIDL_APPDATA, NULL, NULL, sAppData.GetBuffer( MAX_PATH ) );
-		sAppData.ReleaseBuffer();
-		if ( SUCCEEDED( hr ) && ! sAppData.IsEmpty() )
-			return sAppData;
-	}
-
-	sAppData = CRegistry::GetString( _T("Shell Folders"), _T("AppData"),
-		_T(""), _T("Software\\Microsoft\\Windows\\CurrentVersion\\Explorer") );
-	return sAppData;
+	return GetShareazaAppDataPath();
 }
 
 CString CShareazaApp::GetLocalAppDataFolder() const
 {
-	CString sLocalAppData;
-	if ( m_pfnSHGetFolderPathW )
-	{
-		HRESULT hr = m_pfnSHGetFolderPathW( NULL, CSIDL_LOCAL_APPDATA, NULL, NULL, sLocalAppData.GetBuffer( MAX_PATH ) );
-		sLocalAppData.ReleaseBuffer();
-		if ( SUCCEEDED( hr ) && ! sLocalAppData.IsEmpty() )
-			return sLocalAppData;
-	}
-
-	sLocalAppData = CRegistry::GetString( _T("Shell Folders"), _T("Local AppData"),
-		_T(""), _T("Software\\Microsoft\\Windows\\CurrentVersion\\Explorer") );
-	if ( ! sLocalAppData.IsEmpty() )
-		return sLocalAppData;
-
-	return GetAppDataFolder();
+	return GetShareazaAppDataPath();
 }
 void CShareazaApp::OnRename(LPCTSTR pszSource, LPCTSTR pszTarget)
 {
@@ -2190,7 +2046,7 @@ BOOL CreateDirectory(LPCTSTR szPath)
 {
 	CString strDir = szPath;
 
-	DWORD dwAttr = ( strDir.GetLength() == 2 ) ?
+	uint32_t dwAttr = ( strDir.GetLength() == 2 ) ?
 		// Disk only
 		GetFileAttributes( CString( _T("\\\\?\\") ) + strDir + _T("\\") ) :
 		// Normal directory
@@ -2220,7 +2076,7 @@ BOOL DeleteFileEx(LPCTSTR szFileName, BOOL bShared, BOOL bToRecycleBin, BOOL bEn
 	// Should be double zeroed long path
 	CString strFileName = CString( _T("\\\\?\\") ) + szFileName;
 	BOOL bLong;
-	DWORD len = GetLongPathName( strFileName, NULL, 0 );
+	uint32_t len = GetLongPathName( strFileName, NULL, 0 );
 	if ( len )
 	{
 		bLong = TRUE;
@@ -2249,7 +2105,7 @@ BOOL DeleteFileEx(LPCTSTR szFileName, BOOL bShared, BOOL bToRecycleBin, BOOL bEn
 		theApp.OnRename( szPath + 4, NULL );
 	}
 
-	DWORD dwAttr = GetFileAttributes( szPath );
+	uint32_t dwAttr = GetFileAttributes( szPath );
 	if ( ( dwAttr != INVALID_FILE_ATTRIBUTES ) &&		// Filename exist
 		( dwAttr & FILE_ATTRIBUTE_DIRECTORY ) == 0 )	// Not a folder
 	{
@@ -2288,38 +2144,17 @@ BOOL DeleteFileEx(LPCTSTR szFileName, BOOL bShared, BOOL bToRecycleBin, BOOL bEn
 
 void PurgeDeletes()
 {
-	HKEY hKey = NULL;
-	LSTATUS nResult = RegOpenKeyEx( HKEY_CURRENT_USER,
-		REGISTRY_KEY _T("\\Delete"), 0, KEY_ALL_ACCESS, &hKey );
-	if ( ERROR_SUCCESS == nResult )
+	CListCompat< CString > pNames;
+	CRegistry::GetValueNames( _T("Delete"), pNames );
+
+	for ( POSITION pos = pNames.GetHeadPosition() ; pos ; )
 	{
-		CListCompat< CString > pRemove;
-		for ( DWORD nIndex = 0 ; ; ++nIndex )
-		{
-			DWORD nPath = MAX_PATH * 2;
-			TCHAR szPath[ MAX_PATH * 2 ] = {};
-			DWORD nType;
-			DWORD nMode = 8;
-			TCHAR szMode[ 8 ] = {};
-			nResult = RegEnumValue( hKey, nIndex, szPath, &nPath, 0,
-				&nType, (LPBYTE)szMode, &nMode );
-			if ( ERROR_SUCCESS != nResult )
-				break;
-
-			BOOL bShared = ( nType == REG_SZ ) && ( szMode[ 0 ] == '1' );
-			BOOL bToRecycleBin = ( nType == REG_SZ ) && ( szMode[ 1 ] == '1' );
-			if ( DeleteFileEx( szPath, bShared, bToRecycleBin, TRUE ) )
-			{
-				pRemove.push_back( szPath );
-			}
-		}
-
-		while ( ! pRemove.IsEmpty() )
-		{
-			nResult = RegDeleteValue( hKey, pRemove.RemoveHead() );
-		}
-
-		nResult = RegCloseKey( hKey );
+		CString strPath = pNames.GetNext( pos );
+		CString strMode = theApp.GetProfileString( _T("Delete"), strPath );
+		BOOL bShared = ( strMode.GetLength() > 0 ) && ( strMode[ 0 ] == _T('1') );
+		BOOL bToRecycleBin = ( strMode.GetLength() > 1 ) && ( strMode[ 1 ] == _T('1') );
+		if ( DeleteFileEx( strPath, bShared, bToRecycleBin, TRUE ) )
+			theApp.WriteProfileString( _T("Delete"), strPath, NULL );
 	}
 }
 
@@ -2338,7 +2173,7 @@ CString LoadHTML(HINSTANCE hInstance, UINT nResourceID)
 	}
 	if ( hRes )
 	{
-		DWORD nSize			= SizeofResource( hInstance, hRes );
+		uint32_t nSize			= SizeofResource( hInstance, hRes );
 		HGLOBAL hMemory		= LoadResource( hInstance, hRes );
 		if ( hMemory )
 		{
@@ -2458,11 +2293,11 @@ bool ResourceRequest(const CString& strPath, CBuffer& pResponse, CString& sHeade
 			if ( HRSRC hRes = FindResource( hModule,
 				MAKEINTRESOURCE( WebResources[ i ].nID ), WebResources[ i ].szType ) )
 			{
-				DWORD nSize			= SizeofResource( hModule, hRes );
+				uint32_t nSize			= SizeofResource( hModule, hRes );
 				HGLOBAL hMemory		= LoadResource( hModule, hRes );
 				if ( hMemory )
 				{
-					BYTE* pSource	= (BYTE*)LockResource( hMemory );
+					uint8_t* pSource	= (uint8_t*)LockResource( hMemory );
 					if ( pSource )
 					{
 						if ( WebResources[ i ].szType == RT_GZIP ||
@@ -2474,7 +2309,7 @@ bool ResourceRequest(const CString& strPath, CBuffer& pResponse, CString& sHeade
 						{
 							// Save main header
 							ICONDIR* piDir = (ICONDIR*)pSource;
-							DWORD dwTotalSize = sizeof( ICONDIR ) +
+							uint32_t dwTotalSize = sizeof( ICONDIR ) +
 								sizeof( ICONDIRENTRY ) * piDir->idCount;
 							pResponse.EnsureBuffer( dwTotalSize );
 							CopyMemory( pResponse.m_pBuffer, piDir, sizeof( ICONDIR ) );
@@ -2483,7 +2318,7 @@ bool ResourceRequest(const CString& strPath, CBuffer& pResponse, CString& sHeade
 								( pSource + sizeof( ICONDIR ) );
 
 							// Find all subicons
-							for ( WORD j = 0; j < piDir->idCount; j++ )
+							for ( uint16_t j = 0; j < piDir->idCount; j++ )
 							{
 								// pResponse.m_pBuffer may be changed
 								ICONDIRENTRY* piEntry = (ICONDIRENTRY*)
@@ -2494,7 +2329,7 @@ bool ResourceRequest(const CString& strPath, CBuffer& pResponse, CString& sHeade
 									piDirEntry[ j ].nID ), RT_ICON );
 								if ( hResIcon )
 								{
-									DWORD nSizeIcon = SizeofResource( hModule, hResIcon );
+									uint32_t nSizeIcon = SizeofResource( hModule, hResIcon );
 									HGLOBAL hMemoryIcon = LoadResource( hModule, hResIcon );
 									if ( hMemoryIcon )
 									{
@@ -2578,10 +2413,10 @@ BOOL SaveIcon(HICON hIcon, CBuffer& oBuffer, int32_t colors)
 	bih.bmiHeader.biBitCount = 1;
 	if ( ! GetDIBits( hDC, ii.hbmMask, 0, cx, NULL, &bih, DIB_RGB_COLORS ) )
 		return FALSE;
-	DWORD nImageSize = bih.bmiHeader.biSizeImage;
+	uint32_t nImageSize = bih.bmiHeader.biSizeImage;
 
 	// Calculate image size
-	bih.bmiHeader.biBitCount = (WORD)colors;
+	bih.bmiHeader.biBitCount = (uint16_t)colors;
 	if ( ! GetDIBits( hDC, ii.hbmColor, 0, cx, NULL, &bih, DIB_RGB_COLORS ) )
 		return FALSE;
 	nImageSize += bih.bmiHeader.biSizeImage;
@@ -2598,7 +2433,7 @@ BOOL SaveIcon(HICON hIcon, CBuffer& oBuffer, int32_t colors)
 		return FALSE;
 
 	// Get image bits
-	bih.bmiHeader.biBitCount = (WORD)colors;
+	bih.bmiHeader.biBitCount = (uint16_t)colors;
 	if ( GetDIBits( hDC, ii.hbmColor, 0, cx, (char*)pBuffer, &bih, DIB_RGB_COLORS ) != cx )
 		return FALSE;
 
@@ -2616,13 +2451,13 @@ BOOL SaveIcon(HICON hIcon, CBuffer& oBuffer, int32_t colors)
 	};
 	ICONDIRENTRY ide =
 	{
-		(BYTE)( ( cx < 256 ) ? cx : 0 ),
-		(BYTE)( ( cx < 256 ) ? cx : 0 ),
-		(BYTE)( ( colors < 8 ) ? ( 1 << colors ) : 0 ),
+		(uint8_t)( ( cx < 256 ) ? cx : 0 ),
+		(uint8_t)( ( cx < 256 ) ? cx : 0 ),
+		(uint8_t)( ( colors < 8 ) ? ( 1 << colors ) : 0 ),
 		0,
 		1,
-		(WORD)colors,
-		sizeof( BITMAPINFOHEADER ) + sizeof( RGBQUAD ) * palette + nImageSize,
+		(uint16_t)colors,
+		(DWORD)( sizeof( BITMAPINFOHEADER ) + sizeof( RGBQUAD ) * palette + nImageSize ),
 		sizeof( ICONDIR ) + sizeof( ICONDIRENTRY )
 	};
 
@@ -2642,7 +2477,7 @@ bool MarkFileAsDownload(const CString& sFilename)
 	{
 		// Temporary clear R/O attribute
 		BOOL bChanged = FALSE;
-		DWORD dwOrigAttr = GetFileAttributes( CString( _T("\\\\?\\") ) + sFilename );
+		uint32_t dwOrigAttr = GetFileAttributes( CString( _T("\\\\?\\") ) + sFilename );
 		if ( dwOrigAttr != INVALID_FILE_ATTRIBUTES && ( dwOrigAttr & FILE_ATTRIBUTE_READONLY ) )
 			bChanged = SetFileAttributes( CString( _T("\\\\?\\") ) + sFilename, dwOrigAttr & ~FILE_ATTRIBUTE_READONLY );
 
@@ -2670,9 +2505,9 @@ bool MarkFileAsDownload(const CString& sFilename)
 
 		if ( hStream != INVALID_HANDLE_VALUE )
 		{
-			DWORD dwWritten = 0;
+			uint32_t dwWritten = 0;
 			bSuccess = ( WriteFile( hStream, "[ZoneTransfer]\r\nZoneID=3\r\n", 26,
-				&dwWritten, NULL ) && dwWritten == 26 );
+				(LPDWORD)&dwWritten, NULL ) && dwWritten == 26 );
 			CloseHandle( hStream );
 		}
 		else
@@ -2695,9 +2530,9 @@ bool LoadGUID(const CString& sFilename, Hashes::Guid& oGUID)
 		if ( hFile != INVALID_HANDLE_VALUE )
 		{
 			Hashes::Guid oTmpGUID;
-			DWORD dwReaded = 0;
+			uint32_t dwReaded = 0;
 			bSuccess = ( ReadFile( hFile, &*oTmpGUID.begin(), oTmpGUID.byteCount,
-				&dwReaded, NULL ) && dwReaded == oTmpGUID.byteCount );
+				(LPDWORD)&dwReaded, NULL ) && dwReaded == oTmpGUID.byteCount );
 			if ( bSuccess )
 			{
 				oTmpGUID.validate();
@@ -2720,7 +2555,7 @@ bool SaveGUID(const CString& sFilename, const Hashes::Guid& oGUID)
 
 		// Temporary clear R/O attribute
 		BOOL bChanged = FALSE;
-		DWORD dwOrigAttr = GetFileAttributes( CString( _T("\\\\?\\") ) + sFilename );
+		uint32_t dwOrigAttr = GetFileAttributes( CString( _T("\\\\?\\") ) + sFilename );
 		if ( dwOrigAttr != 0xffffffff && ( dwOrigAttr & FILE_ATTRIBUTE_READONLY ) )
 			bChanged = SetFileAttributes( CString( _T("\\\\?\\") ) + sFilename, dwOrigAttr & ~FILE_ATTRIBUTE_READONLY );
 
@@ -2748,9 +2583,9 @@ bool SaveGUID(const CString& sFilename, const Hashes::Guid& oGUID)
 
 		if ( hStream != INVALID_HANDLE_VALUE )
 		{
-			DWORD dwWritten = 0;
+			uint32_t dwWritten = 0;
 			bSuccess = ( WriteFile( hStream, &*oGUID.begin(), oGUID.byteCount,
-				&dwWritten, NULL ) && dwWritten == oGUID.byteCount );
+				(LPDWORD)&dwWritten, NULL ) && dwWritten == oGUID.byteCount );
 			CloseHandle( hStream );
 		}
 
@@ -2916,7 +2751,7 @@ int64_t GetRandomNum<int64_t>(const int64_t& min, const int64_t& max)
 	return (int64_t)GetRandomNum<uint64_t>( min, max );
 }
 
-INT_PTR MsgBox(LPCTSTR lpszText, UINT nType, UINT nIDHelp, DWORD* pnDefault, DWORD nTimer)
+INT_PTR MsgBox(LPCTSTR lpszText, UINT nType, UINT nIDHelp, uint32_t* pnDefault, uint32_t nTimer)
 {
 	if ( pnDefault != NULL )
 		*pnDefault = MB_OK;
@@ -2924,7 +2759,7 @@ INT_PTR MsgBox(LPCTSTR lpszText, UINT nType, UINT nIDHelp, DWORD* pnDefault, DWO
 	return ::MessageBox( g_hMainWnd, lpszText, CLIENT_NAME_T, nType );
 }
 
-INT_PTR MsgBox(UINT nIDPrompt, UINT nType, UINT nIDHelp, DWORD* pnDefault, DWORD nTimer)
+INT_PTR MsgBox(UINT nIDPrompt, UINT nType, UINT nIDHelp, uint32_t* pnDefault, uint32_t nTimer)
 {
 	return MsgBox( LoadString( nIDPrompt ), nType, nIDHelp, pnDefault, nTimer );
 }
@@ -2939,7 +2774,7 @@ static BOOL PrepareTargetFolder(CString& strDir)
 		return FALSE;
 
 	TCHAR szFull[ MAX_PATH * 4 ];
-	DWORD nFull = ::GetFullPathName( strDir, _countof( szFull ), szFull, NULL );
+	uint32_t nFull = ::GetFullPathName( strDir, _countof( szFull ), szFull, NULL );
 	if ( nFull > 0 && nFull < _countof( szFull ) )
 		strDir = szFull;
 
@@ -3043,7 +2878,7 @@ static CString NativeStringFromAnsiOrUtf8(const char* pszText)
 
 	const int32_t nLength = (int32_t)strlen( pszText );
 	UINT nCodePage = CP_UTF8;
-	DWORD nFlags = MB_ERR_INVALID_CHARS;
+	uint32_t nFlags = MB_ERR_INVALID_CHARS;
 	int32_t nWide = ::MultiByteToWideChar( nCodePage, nFlags, pszText, nLength, NULL, 0 );
 	if ( nWide <= 0 )
 	{

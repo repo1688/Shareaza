@@ -70,8 +70,8 @@ protected:
 	{
 	public:
 		QWORD	m_nOffset;
-		DWORD	m_nLength;
-		BYTE*	m_pBuffer;
+		uint32_t	m_nLength;
+		uint8_t*	m_pBuffer;
 	};
 
 	CString		m_sPath;

@@ -4,6 +4,8 @@ class CLibraryFolder;
 class CLibraryFile;
 class CXMLElement;
 
+namespace tinyxml2 { class XMLElement; }
+
 enum XmlType
 {
 	xmlDefault,		// Default
@@ -46,13 +48,14 @@ public:
 	// Remove all ghost files
 	void			ClearGhosts(BOOL bAll = TRUE);
 	// Get total amount of ghost files
-	DWORD			GetGhostCount() const;
+	uint32_t			GetGhostCount() const;
 
 // Core
 protected:
 	void			Clear();
 	BOOL			ThreadScan(const BOOL bForce = FALSE);
-	void			Serialize(CArchive& ar, int32_t nVersion);
+	void			ToXML(tinyxml2::XMLElement* pNode);
+	bool			FromXML(const tinyxml2::XMLElement* pNode);
 
 	friend class CLibrary;
 };

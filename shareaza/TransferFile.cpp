@@ -41,7 +41,7 @@ CTransferFile* CTransferFiles::Open(LPCTSTR pszFile, BOOL bWrite)
 		pFile = new CTransferFile( pszFile );
 		if ( ! pFile->Open( bWrite ) )
 		{
-			DWORD dwError = GetLastError();
+			uint32_t dwError = GetLastError();
 			pFile->Release();
 			SetLastError( dwError );
 			return NULL;
@@ -179,10 +179,10 @@ BOOL CTransferFile::Open(BOOL bWrite)
 
 		if ( bWrite )
 		{
-			DWORD dwOut = 0;
-			if ( ! DeviceIoControl( m_hFile, FSCTL_SET_SPARSE, NULL, 0, NULL, 0, &dwOut, NULL ) )
+			uint32_t dwOut = 0;
+			if ( ! DeviceIoControl( m_hFile, FSCTL_SET_SPARSE, NULL, 0, NULL, 0, (LPDWORD)&dwOut, NULL ) )
 			{
-				DWORD nError = GetLastError();
+				uint32_t nError = GetLastError();
 				theApp.Message( MSG_ERROR, _T("Unable to set sparse file: \"%s\", Win32 error %x."), (LPCTSTR)m_sPath, nError );
 			}
 		}
@@ -209,8 +209,8 @@ void CTransferFile::ExtendSize(QWORD nSize)
 {
 	if ( m_hFile != INVALID_HANDLE_VALUE && nSize > GetSize() )
 	{
-		DWORD nOffsetLow	= (DWORD)( nSize & 0x00000000FFFFFFFF );
-		DWORD nOffsetHigh	= (DWORD)( ( nSize & 0xFFFFFFFF00000000 ) >> 32 );
+		uint32_t nOffsetLow	= (uint32_t)( nSize & 0x00000000FFFFFFFF );
+		uint32_t nOffsetHigh	= (uint32_t)( ( nSize & 0xFFFFFFFF00000000 ) >> 32 );
 		SetFilePointer( m_hFile, nOffsetLow, (PLONG)&nOffsetHigh, FILE_BEGIN );
 		SetEndOfFile( m_hFile );
 	}
@@ -233,7 +233,7 @@ BOOL CTransferFile::EnsureWrite()
 	if ( Open( TRUE ) )
 		return TRUE;
 
-	const DWORD dwError = GetLastError();
+	const uint32_t dwError = GetLastError();
 	Open( FALSE );
 	SetLastError( dwError );
 
@@ -267,11 +267,11 @@ BOOL CTransferFile::Read(QWORD nOffset, LPVOID pBuffer, QWORD nBuffer, QWORD* pn
 	if ( m_hFile == INVALID_HANDLE_VALUE ) return IsFolder();
 	if ( m_nDeferred > 0 ) DeferredWrite();
 
-	DWORD nOffsetLow	= (DWORD)( nOffset & 0x00000000FFFFFFFF );
-	DWORD nOffsetHigh	= (DWORD)( ( nOffset & 0xFFFFFFFF00000000 ) >> 32 );
+	uint32_t nOffsetLow	= (uint32_t)( nOffset & 0x00000000FFFFFFFF );
+	uint32_t nOffsetHigh	= (uint32_t)( ( nOffset & 0xFFFFFFFF00000000 ) >> 32 );
 	SetFilePointer( m_hFile, nOffsetLow, (PLONG)&nOffsetHigh, FILE_BEGIN );
 
-	if ( ! ReadFile( m_hFile, pBuffer, (DWORD)nBuffer, (DWORD*)pnRead, NULL ) )
+	if ( ! ReadFile( m_hFile, pBuffer, (uint32_t)nBuffer, (LPDWORD)pnRead, NULL ) )
 	{
 		theApp.Message( MSG_ERROR, _T("Can't read from file \"%s\". %s"), (LPCTSTR)m_sPath, (LPCTSTR)GetErrorString() );
 		return FALSE;
@@ -295,8 +295,8 @@ BOOL CTransferFile::Write(QWORD nOffset, LPCVOID pBuffer, QWORD nBuffer, QWORD* 
 
 	if ( nOffset > DEFERRED_THRESHOLD )
 	{
-		DWORD nSizeHigh = 0;
-		QWORD nSize = (QWORD)GetFileSize( m_hFile, &nSizeHigh );
+		uint32_t nSizeHigh = 0;
+		QWORD nSize = (QWORD)GetFileSize( m_hFile, (LPDWORD)&nSizeHigh );
 		nSize |= ( (QWORD)nSizeHigh << 32 );
 
 		if ( nOffset > nSize && nOffset - nSize > DEFERRED_THRESHOLD )
@@ -308,20 +308,20 @@ BOOL CTransferFile::Write(QWORD nOffset, LPCVOID pBuffer, QWORD nBuffer, QWORD* 
 			DefWrite* pWrite = &m_pDeferred[ m_nDeferred++ ];
 
 			pWrite->m_nOffset	= nOffset;
-			pWrite->m_nLength	= (DWORD)nBuffer;
-			pWrite->m_pBuffer	= new BYTE[ (DWORD)nBuffer ];
-			CopyMemory( pWrite->m_pBuffer, pBuffer, (DWORD)nBuffer );
+			pWrite->m_nLength	= (uint32_t)nBuffer;
+			pWrite->m_pBuffer	= new uint8_t[ (uint32_t)nBuffer ];
+			CopyMemory( pWrite->m_pBuffer, pBuffer, (uint32_t)nBuffer );
 			*pnWritten = nBuffer;
 
 			return TRUE;
 		}
 	}
 
-	DWORD nOffsetLow	= (DWORD)( nOffset & 0x00000000FFFFFFFF );
-	DWORD nOffsetHigh	= (DWORD)( ( nOffset & 0xFFFFFFFF00000000 ) >> 32 );
+	uint32_t nOffsetLow	= (uint32_t)( nOffset & 0x00000000FFFFFFFF );
+	uint32_t nOffsetHigh	= (uint32_t)( ( nOffset & 0xFFFFFFFF00000000 ) >> 32 );
 	SetFilePointer( m_hFile, nOffsetLow, (PLONG)&nOffsetHigh, FILE_BEGIN );
 
-	if ( ! WriteFile( m_hFile, pBuffer, (DWORD)nBuffer, (LPDWORD)pnWritten, NULL ) )
+	if ( ! WriteFile( m_hFile, pBuffer, (uint32_t)nBuffer, (LPDWORD)pnWritten, NULL ) )
 	{
 		theApp.Message( MSG_ERROR, _T("Can't write to file \"%s\". %s"), (LPCTSTR)m_sPath, (LPCTSTR)GetErrorString() );
 		return FALSE;
@@ -343,12 +343,12 @@ void CTransferFile::DeferredWrite(BOOL /*bOffline*/)
 
 	for ( int32_t nDeferred = 0 ; nDeferred < m_nDeferred ; nDeferred++, pWrite++ )
 	{
-		DWORD nOffsetLow	= (DWORD)( pWrite->m_nOffset & 0x00000000FFFFFFFF );
-		DWORD nOffsetHigh	= (DWORD)( ( pWrite->m_nOffset & 0xFFFFFFFF00000000 ) >> 32 );
+		uint32_t nOffsetLow	= (uint32_t)( pWrite->m_nOffset & 0x00000000FFFFFFFF );
+		uint32_t nOffsetHigh	= (uint32_t)( ( pWrite->m_nOffset & 0xFFFFFFFF00000000 ) >> 32 );
 		SetFilePointer( m_hFile, nOffsetLow, (PLONG)&nOffsetHigh, FILE_BEGIN );
 
-		DWORD nWritten = 0;
-		WriteFile( m_hFile, pWrite->m_pBuffer, pWrite->m_nLength, &nWritten, NULL );
+		uint32_t nWritten = 0;
+		WriteFile( m_hFile, pWrite->m_pBuffer, pWrite->m_nLength, (LPDWORD)&nWritten, NULL );
 
 		delete [] pWrite->m_pBuffer;
 	}

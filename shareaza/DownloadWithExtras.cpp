@@ -3,6 +3,8 @@
 #include "Settings.h"
 #include "Transfers.h"
 #include "DownloadWithExtras.h"
+#include <tinyxml2.h>
+#include "ValueConv.h"
 
 
 //////////////////////////////////////////////////////////////////////
@@ -249,47 +251,6 @@ BOOL CDownloadWithExtras::IsMonitorVisible() const
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithExtras serialize
 
-void CDownloadWithExtras::Serialize(CArchive& ar, int32_t nVersion)
-{
-	CDownloadWithSearch::Serialize( ar, nVersion );
-
-	if ( ar.IsStoring() )
-	{
-		ar.WriteCount( GetReviewCount() );
-
-		CDownloadReview *pReview = m_pReviewFirst;
-		while ( pReview )
-		{
-			pReview->Serialize( ar, nVersion );
-			pReview = pReview->m_pNext;
-		}
-
-
-	}
-	else
-	{
-		if ( nVersion < 45 )
-		{
-			// 版本 45 移除了 m_pPreviews；旧归档仍带有预览文件列表，读取并丢弃以保持流对齐
-			for ( DWORD_PTR nCount = ar.ReadCount() ; nCount ; nCount-- )
-			{
-				CString str;
-				ar >> str;
-			}
-		}
-
-		if ( nVersion >= 32 )
-		{
-
-			for ( DWORD_PTR nCount = ar.ReadCount() ; nCount ; nCount-- )
-			{
-				CDownloadReview *pReview = new CDownloadReview;
-				pReview->Serialize( ar, nVersion );
-				AddReview( pReview );
-			}
-		}
-	}
-}
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadReview construction
@@ -335,22 +296,62 @@ CDownloadReview::~CDownloadReview()
 //////////////////////////////////////////////////////////////////////
 // CDownloadReview serialize
 
-void CDownloadReview::Serialize(CArchive& ar, int32_t /*nVersion*/)
+
+//////////////////////////////////////////////////////////////////////
+// CDownloadReview XML persistence
+
+void CDownloadReview::ToXML(tinyxml2::XMLElement* pNode)
 {
-	if ( ar.IsStoring() )
+	(pNode)->SetAttribute( "ip", (uint32_t)m_pUserIP.S_un.S_addr );
+	(pNode)->SetAttribute( "userPicture", m_nUserPicture );
+	{ std::string strVal = Conv::Utf8( m_sUserName ); if ( !strVal.empty() ) (pNode)->SetAttribute( "userName", strVal.c_str() ); };
+	(pNode)->SetAttribute( "rating", m_nFileRating );
+	{ std::string strVal = Conv::Utf8( m_sFileComments ); if ( !strVal.empty() ) (pNode)->SetAttribute( "comment", strVal.c_str() ); };
+}
+
+void CDownloadReview::FromXML(const tinyxml2::XMLElement* pNode)
+{
+	m_pUserIP.S_un.S_addr = (ULONG)(uint32_t)(pNode)->UnsignedAttribute( "ip" );
+	m_nUserPicture = (int32_t)(pNode)->IntAttribute( "userPicture" );
+	m_sUserName = Conv::Wide( (pNode)->Attribute( "userName" ) );
+	m_nFileRating = (int32_t)(pNode)->IntAttribute( "rating" );
+	m_sFileComments = Conv::Wide( (pNode)->Attribute( "comment" ) );
+}
+
+//////////////////////////////////////////////////////////////////////
+// CDownloadWithExtras XML persistence
+
+void CDownloadWithExtras::ToXML(tinyxml2::XMLElement* pNode)
+{
+	CDownloadWithTiger::ToXML( pNode );
+
+	if ( m_pReviewFirst == NULL )
+		return;
+
+	tinyxml2::XMLElement* pReviews = (pNode)->InsertNewChildElement( "reviews" );
+
+	for ( CDownloadReview* pReview = m_pReviewFirst ; pReview != NULL ; pReview = pReview->m_pNext )
+		pReview->ToXML( (pReviews)->InsertNewChildElement( "review" ) );
+}
+
+bool CDownloadWithExtras::FromXML(const tinyxml2::XMLElement* pNode)
+{
+	if ( ! CDownloadWithTiger::FromXML( pNode ) )
+		return false;
+
+	if ( const tinyxml2::XMLElement* pReviews = (pNode)->FirstChildElement( "reviews" ) )
 	{
-		ar << m_pUserIP.S_un.S_addr;
-		ar << m_nUserPicture;
-		ar << m_sUserName;
-		ar << m_nFileRating;
-		ar << m_sFileComments;
+		for ( const tinyxml2::XMLElement* pReviewElem = pReviews->FirstChildElement( "review" ) ;
+			pReviewElem != NULL ; pReviewElem = pReviewElem->NextSiblingElement( "review" ) )
+		{
+			CDownloadReview* pReview = new CDownloadReview;
+			if ( pReview == NULL )
+				RazaThrowMemoryException();
+
+			pReview->FromXML( pReviewElem );
+			AddReview( pReview );
+		}
 	}
-	else
-	{
-		ar >> m_pUserIP.S_un.S_addr;
-		ar >> m_nUserPicture;
-		ar >> m_sUserName;
-		ar >> m_nFileRating;
-		ar >> m_sFileComments;
-	}
+
+	return true;
 }

@@ -3,16 +3,15 @@
 //
 // ExceptionCompat.h — 去 MFC 阶段 6：自实现异常类型与抛出函数
 //
-// 替换 MFC 静态库(uafxcw)提供的 CException/CFileException/CArchiveException
+// 替换 MFC 静态库(uafxcw)提供的 CException/CFileException
 // 以及 AfxThrowUserException/AfxThrowMemoryException/AfxThrowFileException/
 // AfxThrowArchiveException。语义对齐 MFC（afx.h / filex.cpp / arccore.cpp）：
 //   - 异常以指针形式抛出，调用方 catch 后显式 Delete()
 //   - CRazaFileException 的 cause 枚举值与 MFC CFileException 完全一致，
 //     OsErrorToException 的错误码映射逐条复制自 MFC filex.cpp
-//   - CRazaArchiveException 的 cause 枚举值与 MFC CArchiveException 完全一致
 //
 // 由 StdAfx.h 在 StringCompat.h 之后包含（异常类内的 CString 已重定向到
-// CRazaString），随后把 CException/CFileException/CArchiveException 重定向到
+// CRazaString），随后把 CException/CFileException 重定向到
 // 本文件类型。
 //
 
@@ -128,37 +127,7 @@ public:
 
 
 // ---------------------------------------------------------------------------
-// 归档异常：对应 MFC CArchiveException
-// ---------------------------------------------------------------------------
-class CRazaArchiveException : public CRazaException
-{
-public:
-	enum
-	{
-		none,
-		genericException,
-		readOnly,
-		endOfFile,
-		writeOnly,
-		badIndex,
-		badClass,
-		badSchema,
-		bufferFull
-	};
-
-	explicit CRazaArchiveException( int32_t nCause = none, LPCTSTR lpszArchiveName = NULL )
-		: m_cause( nCause )
-		, m_strFileName( lpszArchiveName ? lpszArchiveName : _T("") )
-	{
-	}
-
-	int32_t     m_cause;
-	CString m_strFileName;
-};
-
-
-// ---------------------------------------------------------------------------
-// 抛出函数（对应 MFC AfxThrow*；本工程仅使用以下 4 个）
+// 抛出函数（对应 MFC AfxThrow*；本工程仅使用以下 3 个）
 // ---------------------------------------------------------------------------
 inline void __declspec(noreturn) RazaThrowUserException()
 {
@@ -176,8 +145,3 @@ inline void __declspec(noreturn) RazaThrowFileException( int32_t nCause,
 	throw new CRazaFileException( nCause, lOsError, lpszFileName );
 }
 
-inline void __declspec(noreturn) RazaThrowArchiveException( int32_t nCause,
-	LPCTSTR lpszArchiveName = NULL )
-{
-	throw new CRazaArchiveException( nCause, lpszArchiveName );
-}

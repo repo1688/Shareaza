@@ -15,22 +15,22 @@ protected:
 // Attributes
 private:
 	CTigerTree	m_pTigerTree;
-	BYTE*		m_pTigerBlock;
-	DWORD		m_nTigerBlock;
-	DWORD		m_nTigerSize;
-	DWORD		m_nTigerSuccess;
+	uint8_t*		m_pTigerBlock;
+	uint32_t		m_nTigerBlock;
+	uint32_t		m_nTigerSize;
+	uint32_t		m_nTigerSuccess;
 
 	CED2K		m_pHashset;
-	BYTE*		m_pHashsetBlock;
-	DWORD		m_nHashsetBlock;
-	DWORD		m_nHashsetSuccess;
+	uint8_t*		m_pHashsetBlock;
+	uint32_t		m_nHashsetBlock;
+	uint32_t		m_nHashsetSuccess;
 
-	DWORD		m_nVerifyCookie;
+	uint32_t		m_nVerifyCookie;
 	int32_t			m_nVerifyHash;
-	DWORD		m_nVerifyBlock;
+	uint32_t		m_nVerifyBlock;
 	QWORD		m_nVerifyOffset;
 	QWORD		m_nVerifyLength;
-	DWORD		m_tVerifyLast;
+	uint32_t		m_tVerifyLast;
 
 	mutable CMutexEx			m_pTigerSection;
 
@@ -41,10 +41,10 @@ private:
 public:
 	BOOL		GetNextVerifyRange(QWORD& nOffset, QWORD& nLength, BOOL& bSuccess, int32_t nHash = HASH_NULL) const;
 	BOOL		NeedTigerTree() const;
-	BOOL		SetTigerTree(BYTE* pTiger, DWORD nTiger, BOOL bLevel1 = FALSE);
+	BOOL		SetTigerTree(uint8_t* pTiger, uint32_t nTiger, BOOL bLevel1 = FALSE);
 	const CTigerTree* GetTigerTree() const;
 	BOOL		NeedHashset() const;
-	BOOL		SetHashset(BYTE* pSource, DWORD nSource);
+	BOOL		SetHashset(uint8_t* pSource, uint32_t nSource);
 	const CED2K* GetHashset() const;
 
 	void		FindZerosRangesHashset();
@@ -54,7 +54,7 @@ public:
 	void		ResetVerification();
 	void		ClearVerification();
 	void		RunValidation();
-	DWORD		GetVerifyLength(PROTOCOLID nProtocol = PROTOCOL_ANY, int32_t nHash = HASH_NULL) const;
+	uint32_t		GetVerifyLength(PROTOCOLID nProtocol = PROTOCOL_ANY, int32_t nHash = HASH_NULL) const;
 
 	// Get list of empty fragments we really want to download
 	Fragments::List GetWantedFragmentList() const;
@@ -81,14 +81,16 @@ public:
 protected:
 	bool		IsFullyVerified() const;
 
-	virtual void	Serialize(CArchive& ar, int32_t nVersion);
+public:
+	void			ToXML(tinyxml2::XMLElement* pNode);
+	bool			FromXML(const tinyxml2::XMLElement* pNode);
 
 private:
-	DWORD		GetValidationCookie() const;
+	uint32_t		GetValidationCookie() const;
 	BOOL		FindNewValidationBlock(int32_t nHash);
 	void		ContinueValidation();
 	void		FinishValidation();
-	void		SubtractHelper(Fragments::List& ppCorrupted, BYTE* pBlock, QWORD nBlock, QWORD nSize);
+	void		SubtractHelper(Fragments::List& ppCorrupted, uint8_t* pBlock, QWORD nBlock, QWORD nSize);
 
 	// Get list of all fragments which must be downloaded
 	// but rounded to nearest smallest hash block (torrent, tiger or ed2k)

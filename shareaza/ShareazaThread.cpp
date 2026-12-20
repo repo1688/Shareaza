@@ -2,15 +2,15 @@
 #include "Shareaza.h"
 #include "ShareazaThread.h"
 
-inline void SetThreadName(DWORD dwThreadID, LPCSTR szThreadName)
+inline void SetThreadName(uint32_t dwThreadID, LPCSTR szThreadName)
 {
 #ifdef _DEBUG
 	struct
 	{
-		DWORD dwType;		// must be 0x1000
+		uint32_t dwType;		// must be 0x1000
 		LPCSTR szName;		// pointer to name (in user addr space)
-		DWORD dwThreadID;	// thread ID (-1=caller thread)
-		DWORD dwFlags;		// reserved for future use, must be zero
+		uint32_t dwThreadID;	// thread ID (-1=caller thread)
+		uint32_t dwFlags;		// reserved for future use, must be zero
 	} info =
 	{
 		0x1000,
@@ -62,7 +62,7 @@ UINT CRazaThread::ThreadEntry(LPVOID pParam)
 	return (UINT)ret;
 }
 
-HANDLE CRazaThread::CreateThread(LPCSTR pszName, int32_t nPriority, DWORD dwCreateFlags, UINT nStackSize, LPSECURITY_ATTRIBUTES lpSecurityAttrs, DWORD* pnThreadID)
+HANDLE CRazaThread::CreateThread(LPCSTR pszName, int32_t nPriority, uint32_t dwCreateFlags, UINT nStackSize, LPSECURITY_ATTRIBUTES lpSecurityAttrs, uint32_t* pnThreadID)
 {
 	uint32_t nThreadId = 0;
 
@@ -71,7 +71,7 @@ HANDLE CRazaThread::CreateThread(LPCSTR pszName, int32_t nPriority, DWORD dwCrea
 
 	if ( m_hThread != NULL )
 	{
-		m_nThreadID = (DWORD)nThreadId;
+		m_nThreadID = (uint32_t)nThreadId;
 
 		if ( pnThreadID )
 		{
@@ -84,7 +84,7 @@ HANDLE CRazaThread::CreateThread(LPCSTR pszName, int32_t nPriority, DWORD dwCrea
 		VERIFY( ::SetThreadPriority( m_hThread, nPriority ) );
 
 		if ( ! ( dwCreateFlags & CREATE_SUSPENDED ) )
-			VERIFY( ::ResumeThread( m_hThread ) != (DWORD)-1 );
+			VERIFY( ::ResumeThread( m_hThread ) != (uint32_t)-1 );
 
 		return m_hThread;
 	}
@@ -131,7 +131,7 @@ void CRazaThread::Add(CRazaThread* pThread, LPCSTR pszName)
 	TRACE( _T("Creating '%hs' thread (0x%x). Count: %d\n"), ( pszName ? pszName : "unnamed" ), pThread->m_nThreadID, m_ThreadMap.size() );
 }
 
-void CRazaThread::Remove(DWORD nThreadID)
+void CRazaThread::Remove(uint32_t nThreadID)
 {
 	if ( ! nThreadID )
 		return;
@@ -149,7 +149,7 @@ void CRazaThread::Remove(DWORD nThreadID)
 	}
 }
 
-bool CRazaThread::IsThreadAlive(DWORD nThreadID)
+bool CRazaThread::IsThreadAlive(uint32_t nThreadID)
 {
 	if ( ! nThreadID )
 		return false;
@@ -160,7 +160,7 @@ bool CRazaThread::IsThreadAlive(DWORD nThreadID)
 	return ( itTM != m_ThreadMap.end() );
 }
 
-bool CRazaThread::SetThreadPriority(DWORD nThreadID, int32_t nPriority)
+bool CRazaThread::SetThreadPriority(uint32_t nThreadID, int32_t nPriority)
 {
 	if ( ! nThreadID )
 		return false;
@@ -171,7 +171,7 @@ bool CRazaThread::SetThreadPriority(DWORD nThreadID, int32_t nPriority)
 	return ( itTM != m_ThreadMap.end() && ( ::SetThreadPriority( itTM->second.pThread->m_hThread, nPriority ) != FALSE ) );
 }
 
-HANDLE CRazaThread::GetHandle(DWORD nThreadID)
+HANDLE CRazaThread::GetHandle(uint32_t nThreadID)
 {
 	if ( ! nThreadID )
 		return NULL;
@@ -182,7 +182,7 @@ HANDLE CRazaThread::GetHandle(DWORD nThreadID)
 	return ( itTM != m_ThreadMap.end() ? itTM->second.pThread->m_hThread : NULL );
 }
 
-void CRazaThread::DeleteThread(DWORD nThreadID)
+void CRazaThread::DeleteThread(uint32_t nThreadID)
 {
 	if ( ! nThreadID )
 		return;
@@ -194,7 +194,7 @@ void CRazaThread::DeleteThread(DWORD nThreadID)
 		delete itTM->second.pThread;
 }
 
-void CRazaThread::DetachThread(DWORD nThreadID)
+void CRazaThread::DetachThread(uint32_t nThreadID)
 {
 	if ( ! nThreadID )
 		return;
@@ -206,7 +206,7 @@ void CRazaThread::DetachThread(DWORD nThreadID)
 		itTM->second.pThread->m_pnOwnerThreadID = NULL;
 }
 
-HANDLE CRazaThread::BeginThread(LPCSTR pszName, CRazaThreadProc pfnThreadProc, LPVOID pParam, int32_t nPriority, UINT nStackSize, DWORD dwCreateFlags, LPSECURITY_ATTRIBUTES lpSecurityAttrs, DWORD* pnThreadID)
+HANDLE CRazaThread::BeginThread(LPCSTR pszName, CRazaThreadProc pfnThreadProc, LPVOID pParam, int32_t nPriority, UINT nStackSize, uint32_t dwCreateFlags, LPSECURITY_ATTRIBUTES lpSecurityAttrs, uint32_t* pnThreadID)
 {
 	if ( CRazaThread* pThread = new CRazaThread( pfnThreadProc, pParam ) )
 	{
@@ -215,14 +215,14 @@ HANDLE CRazaThread::BeginThread(LPCSTR pszName, CRazaThreadProc pfnThreadProc, L
 	return NULL;
 }
 
-void CRazaThread::CloseThread(DWORD nThreadID, DWORD dwTimeout)
+void CRazaThread::CloseThread(uint32_t nThreadID, uint32_t dwTimeout)
 {
 	__try
 	{
 		if ( HANDLE hThread = GetHandle( nThreadID ) )
 		{
-			DWORD dwExitCode;
-			while ( GetExitCodeThread( hThread, &dwExitCode ) && dwExitCode == STILL_ACTIVE )
+			uint32_t dwExitCode;
+			while ( GetExitCodeThread( hThread, (LPDWORD)&dwExitCode ) && dwExitCode == STILL_ACTIVE )
 			{
 				if ( ! IsThreadAlive( nThreadID ) )
 					return;
@@ -231,7 +231,7 @@ void CRazaThread::CloseThread(DWORD nThreadID, DWORD dwTimeout)
 
 				SafeMessageLoop();
 
-				DWORD res = MsgWaitForMultipleObjects( 1, &hThread, FALSE, dwTimeout, QS_ALLINPUT | QS_ALLPOSTMESSAGE );
+				uint32_t res = MsgWaitForMultipleObjects( 1, &hThread, FALSE, dwTimeout, QS_ALLINPUT | QS_ALLPOSTMESSAGE );
 				if ( res == WAIT_OBJECT_0 + 1 )
 					// Handle messages
 					continue;

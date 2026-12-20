@@ -2,6 +2,8 @@
 
 class CDownload;
 
+namespace tinyxml2 { class XMLElement; }
+
 
 class CDownloadGroup
 {
@@ -41,7 +43,8 @@ public:
 	void		RemoveFilter(const CString& strFilter);
 	void		SetSchema(LPCTSTR pszURI, BOOL bRemoveOldFilters = FALSE);
 	void		SetFolder(LPCTSTR pszFolder);
-	void		Serialize(CArchive& ar, const int32_t nVersion);
+	void		ToXML(tinyxml2::XMLElement* pNode) const;
+	bool		FromXML(const tinyxml2::XMLElement* pNode);
 	BOOL		IsTemporary();
 	void		SetDefaultFilters();	// Load file extensions from schema
 

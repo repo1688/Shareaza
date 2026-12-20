@@ -12,9 +12,9 @@ typedef struct
 {
 	// These are the parts of a Gnutella packet header, in the right order, with each part the right size
 	Hashes::Guid::RawStorage m_oGUID; // At  0, length 16, the globally unique identifier of this packet
-	BYTE  m_nType;   // At 16, the byte that identifies what kind of packet this is, like ping or pong
-	BYTE  m_nTTL;    // At 17, the number of hops this packet can travel across the Internet from here
-	BYTE  m_nHops;   // At 18, the number of hops this packet has traveled across the Internet to get here
+	uint8_t  m_nType;   // At 16, the byte that identifies what kind of packet this is, like ping or pong
+	uint8_t  m_nTTL;    // At 17, the number of hops this packet can travel across the Internet from here
+	uint8_t  m_nHops;   // At 18, the number of hops this packet has traveled across the Internet to get here
 	LONG  m_nLength; // At 19, length 4, for a total size 23 bytes, the length of the packet payload
 
 } GNUTELLAPACKET;
@@ -34,14 +34,14 @@ public:
 
 	// Data in the packet
 	Hashes::Guid m_oGUID; // The globally unique identifier of this packet
-	BYTE  m_nType; // The type of this packet, like ping or pong
-	BYTE  m_nTTL;  // The number of hops this packet can travel across the Internet from here
-	BYTE  m_nHops; // The number of hops this packet has travelled across the Internet to get here
+	uint8_t  m_nType; // The type of this packet, like ping or pong
+	uint8_t  m_nTTL;  // The number of hops this packet can travel across the Internet from here
+	uint8_t  m_nHops; // The number of hops this packet has travelled across the Internet to get here
 
 	// Data about the packet
 	int32_t   m_nTypeIndex; // Packet type like ping or pong, except as an enumeration this program defines instead of the byte code 
 						// used by the packet itself
-	DWORD m_nHash;      // Used by CacheHash, but doesn't seem to ever get a hash written into it (do)
+	uint32_t m_nHash;      // Used by CacheHash, but doesn't seem to ever get a hash written into it (do)
 
 	// Change the packet's TTL and hop counts
 	BOOL Hop(); // Make sure the TTL is 2 or more, and then make it one less and the hops count one more
@@ -62,7 +62,7 @@ public:
 #endif // _DEBUG
 
 	// Convert between the various ways the program expresses packet types, like ping and pong
-	static int32_t     GnutellaTypeToIndex(BYTE nType); // Turn a type byte, like 0x30, into index 4, both describe a query route packet
+	static int32_t     GnutellaTypeToIndex(uint8_t nType); // Turn a type byte, like 0x30, into index 4, both describe a query route packet
 	static LPCTSTR m_pszPackets[9];                 // Turn a type index, like 4, into text like "QRP" for query route packet
 
 	// Read IP/IPP/DIP/DIPP hosts from GGEP and add to cache.
@@ -107,7 +107,7 @@ protected:
 public:
 
 	// Get a new packet from the global packet pool called POOL, fill it with these values, and return a pointer to it
-	static CG1Packet* New(int32_t nType = 0, DWORD nTTL = 0, const Hashes::Guid& oGUID = Hashes::Guid());
+	static CG1Packet* New(int32_t nType = 0, uint32_t nTTL = 0, const Hashes::Guid& oGUID = Hashes::Guid());
 
 	// Takes a Gnutella packet header structure
 	// Gets a new packet from the pool and fills it with values from the header structure
@@ -129,7 +129,7 @@ public:
 		// Copy the bytes of the payload from beyond the gnutella packet structure into the buffer of the packet object
 		pPacket->Write(                  // Have the packet write these bytes into its buffer for the packet payload
 			&pSource[1],                 // The 1 moves forward 1 structure size, to the bytes beyond the structure
-			(DWORD)pSource->m_nLength ); // The number of bytes there is the payload size according to the header structure
+			(uint32_t)pSource->m_nLength ); // The number of bytes there is the payload size according to the header structure
 
 		// Return a pointer to the packet, sitting in the pool, filled with the given header values and payload
 		return pPacket;

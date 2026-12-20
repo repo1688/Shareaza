@@ -3,7 +3,7 @@
 
 bool IsCharacter(const WCHAR nChar)
 {
-	WORD nCharType = 0;
+	uint16_t nCharType = 0;
 
 	if ( GetStringTypeW( CT_CTYPE3, &nChar, 1, &nCharType ) )
 		return ( nCharType & C3_ALPHA
@@ -15,7 +15,7 @@ bool IsCharacter(const WCHAR nChar)
 
 bool IsHiragana(const WCHAR nChar)
 {
-	WORD nCharType = 0;
+	uint16_t nCharType = 0;
 
 	if ( GetStringTypeW( CT_CTYPE3, &nChar, 1, &nCharType ) )
 		return ( nCharType & C3_HIRAGANA ) != 0;
@@ -25,7 +25,7 @@ bool IsHiragana(const WCHAR nChar)
 
 bool IsKatakana(const WCHAR nChar)
 {
-	WORD nCharType = 0;
+	uint16_t nCharType = 0;
 
 	if ( GetStringTypeW( CT_CTYPE3, &nChar, 1, &nCharType ) )
 		return ( nCharType & C3_KATAKANA ) != 0;
@@ -35,7 +35,7 @@ bool IsKatakana(const WCHAR nChar)
 
 bool IsKanji(const WCHAR nChar)
 {
-	WORD nCharType = 0;
+	uint16_t nCharType = 0;
 
 	if ( GetStringTypeW( CT_CTYPE3, &nChar, 1, &nCharType ) )
 		return ( nCharType & C3_IDEOGRAPH ) != 0;
@@ -134,9 +134,9 @@ TCHAR CLowerCaseTable::operator()(TCHAR cLookup) const
 
 CString& CLowerCaseTable::operator()(CString& strSource) const
 {
-	register const int nLength = strSource.GetLength();
+	register const int32_t nLength = strSource.GetLength();
 	register LPTSTR str = strSource.GetBuffer();
-	for ( int i = 0; i < nLength; ++i, ++str )
+	for ( int32_t i = 0; i < nLength; ++i, ++str )
 	{
 		register TCHAR l = *str;
 		register TCHAR r = ToLower( l );
@@ -148,9 +148,9 @@ CString& CLowerCaseTable::operator()(CString& strSource) const
 
 CString& CLowerCaseTable::Clean(CString& strSource) const
 {
-	register const int nLength = strSource.GetLength();
+	register const int32_t nLength = strSource.GetLength();
 	register LPTSTR str = strSource.GetBuffer();
-	for ( int i = 0; i < nLength; ++i, ++str )
+	for ( int32_t i = 0; i < nLength; ++i, ++str )
 	{
 		register TCHAR l = *str;
 		switch ( l )
@@ -185,10 +185,10 @@ CStringA UTF8Encode(__in const CStringW& strInput)
 	return UTF8Encode( strInput, strInput.GetLength() );
 }
 
-CStringA UTF8Encode(__in_bcount(nInput) LPCWSTR psInput, __in int nInput)
+CStringA UTF8Encode(__in_bcount(nInput) LPCWSTR psInput, __in int32_t nInput)
 {
 	CStringA strUTF8;
-	int nUTF8 = ::WideCharToMultiByte( CP_UTF8, 0, psInput, nInput,
+	int32_t nUTF8 = ::WideCharToMultiByte( CP_UTF8, 0, psInput, nInput,
 		strUTF8.GetBuffer( nInput * 4 + 1 ), nInput * 4 + 1, NULL, NULL );
 
 	if ( nUTF8 == 0 && GetLastError() == ERROR_INSUFFICIENT_BUFFER )
@@ -209,12 +209,12 @@ CStringW UTF8Decode(__in const CStringA& strInput)
 	return UTF8Decode( strInput, strInput.GetLength() );
 }
 
-CStringW UTF8Decode(__in_bcount(nInput) LPCSTR psInput, __in int nInput)
+CStringW UTF8Decode(__in_bcount(nInput) LPCSTR psInput, __in int32_t nInput)
 {
 	CStringW strWide;
 
 	// Try UTF-8
-	int nWide = ::MultiByteToWideChar( CP_UTF8, MB_ERR_INVALID_CHARS,
+	int32_t nWide = ::MultiByteToWideChar( CP_UTF8, MB_ERR_INVALID_CHARS,
 		psInput, nInput, NULL, 0 );
 	if ( nWide > 0 )
 	{
@@ -254,7 +254,7 @@ CString URLEncode(LPCTSTR pszInputT)
 	if ( pszInputT == NULL || *pszInputT == 0 ) return strOutput;
 
 	// Map the wide character string to a new character set
-	int nUTF8 = WideCharToMultiByte(
+	int32_t nUTF8 = WideCharToMultiByte(
 		CP_UTF8,	// Translate using UTF-8, the default encoding for Unicode
 		0,			// Must be 0 for UTF-8 encoding
 		pszInputT,	// Points to the wide character string to be converted
@@ -281,7 +281,7 @@ CString URLEncode(LPCTSTR pszInputT)
 	const CHAR* __restrict pszInput = pszUTF8;
 
 	// Get the character buffer inside the output string, specifying how much larger to make it
-	TCHAR* __restrict pszOutput = strOutput.GetBuffer( static_cast< int >( ( nUTF8 - 1 ) * 3 + 1 ) ); // Times 3 in case every character gets encoded
+	TCHAR* __restrict pszOutput = strOutput.GetBuffer( static_cast< int32_t >( ( nUTF8 - 1 ) * 3 + 1 ) ); // Times 3 in case every character gets encoded
 
 	// Loop for each character of input text
 	for ( ; *pszInput ; pszInput++ )
@@ -310,7 +310,7 @@ CString URLEncode(LPCTSTR pszInputT)
 	return strOutput;
 }
 
-CString URLDecode(__in_bcount(nInput) LPCSTR psInput, __in int nInput)
+CString URLDecode(__in_bcount(nInput) LPCSTR psInput, __in int32_t nInput)
 {
 	return URLDecode( (LPCTSTR)UTF8Decode( psInput, nInput ) );
 }
@@ -344,9 +344,9 @@ CString URLDecodeANSI(const TCHAR* __restrict pszInput)
 {
 	TCHAR szHex[3] = { 0, 0, 0 };	// A 3 character long array filled with 3 null terminators
 	CStringA strOutput;				// The output string, which starts out blank
-	int nHex;						// The hex code of the character we found
+	int32_t nHex;						// The hex code of the character we found
 
-	int nLength = (int)_tcslen( pszInput );
+	int32_t nLength = (int32_t)_tcslen( pszInput );
 	CHAR* __restrict pszOutput = strOutput.GetBuffer( nLength + 1 );
 
 	// Loop for each character of input text
@@ -434,9 +434,9 @@ CString URLDecodeUnicode(const TCHAR* __restrict pszInput)
 {
 	TCHAR szHex[3] = { 0, 0, 0 };	// A 3 character long array filled with 3 null terminators
 	CString strOutput;				// The output string, which starts out blank
-	int nHex;						// The hex code of the character we found
+	int32_t nHex;						// The hex code of the character we found
 
-	int nLength = (int)_tcslen( pszInput );
+	int32_t nLength = (int32_t)_tcslen( pszInput );
 	TCHAR* __restrict pszOutput = strOutput.GetBuffer( nLength + 1 );
 
 	for ( ; *pszInput ; ++pszInput )
@@ -582,7 +582,7 @@ LPCTSTR _tcsnistr(LPCTSTR pszString, LPCTSTR pszSubString, size_t nlen)
 		if ( !*pszString )
 			return NULL;
 
-		DWORD i = 0;
+		uint32_t i = 0;
 		while ( ++i < nlen )
 		{
 			if ( const TCHAR cStringChar = ToLower( pszString[ i ] ) )
@@ -601,7 +601,7 @@ LPCTSTR _tcsnistr(LPCTSTR pszString, LPCTSTR pszSubString, size_t nlen)
 	}
 }
 
-bool atoin(__in_bcount(nLen) const char* pszString, __in size_t nLen, __int64& nNum)
+bool atoin(__in_bcount(nLen) const char* pszString, __in size_t nLen, int64_t& nNum)
 {
 	bool bNeg = false;
 	nNum = 0;
@@ -625,7 +625,7 @@ void Split(const CString& strSource, TCHAR cDelimiter, std::vector<CString>& pAd
 	for ( LPCTSTR start = strSource; *start; start++ )
 	{
 		LPCTSTR c = _tcschr( start, cDelimiter );
-		int len = c ? (int) ( c - start ) : (int) _tcslen( start );
+		int32_t len = c ? (int32_t) ( c - start ) : (int32_t) _tcslen( start );
 		if ( len > 0 )
 			pAddIt.push_back( CString( start, len ) );
 		else
@@ -653,12 +653,12 @@ CString LoadFile(LPCTSTR pszPath)
 		// File open error
 		return strXML;
 
-	DWORD nByte = (DWORD)pFile.GetLength();
+	uint32_t nByte = (uint32_t)pFile.GetLength();
 	if ( nByte > 4096 * 1024 )
 		// Too big file (> 4 MB)
 		return strXML;
 
-	CAutoVectorPtr< BYTE >pBuf( new BYTE[ nByte ] );
+	CAutoVectorPtr< uint8_t >pBuf( new uint8_t[ nByte ] );
 	if ( ! pBuf )
 		// Out of memory
 		return strXML;
@@ -676,7 +676,7 @@ CString LoadFile(LPCTSTR pszPath)
 	}
 	pFile.Close();
 
-	BYTE* pByte = pBuf;
+	uint8_t* pByte = pBuf;
 	if ( nByte >= 2 &&
 		( ( pByte[0] == 0xFE && pByte[1] == 0xFF ) ||
 		  ( pByte[0] == 0xFF && pByte[1] == 0xFE ) ) )
@@ -685,9 +685,9 @@ CString LoadFile(LPCTSTR pszPath)
 		if ( pByte[0] == 0xFE && pByte[1] == 0xFF )
 		{
 			pByte += 2;
-			for ( DWORD nSwap = 0 ; nSwap < nByte ; nSwap ++ )
+			for ( uint32_t nSwap = 0 ; nSwap < nByte ; nSwap ++ )
 			{
-				register BYTE nTemp = pByte[ ( nSwap << 1 ) + 0 ];
+				register uint8_t nTemp = pByte[ ( nSwap << 1 ) + 0 ];
 				pByte[ ( nSwap << 1 ) + 0 ] = pByte[ ( nSwap << 1 ) + 1 ];
 				pByte[ ( nSwap << 1 ) + 1 ] = nTemp;
 			}
@@ -718,19 +718,19 @@ CString LoadFile(LPCTSTR pszPath)
 BOOL ReplaceNoCase(CString& sInStr, LPCTSTR pszOldStr, LPCTSTR pszNewStr)
 {
 	BOOL bModified = FALSE;
-	DWORD nInLength = sInStr.GetLength();
+	uint32_t nInLength = sInStr.GetLength();
 	LPCTSTR pszInStr = sInStr;
 
 	CString result;
 	result.Preallocate( nInLength );
 
 	TCHAR nOldChar = pszOldStr[ 0 ];
-	for ( DWORD nPos = 0; nPos < nInLength; )
+	for ( uint32_t nPos = 0; nPos < nInLength; )
 	{
 		TCHAR nChar = pszInStr[ nPos ];
 		if ( ToLower( nChar ) == nOldChar )
 		{
-			DWORD nOffset = 0;
+			uint32_t nOffset = 0;
 			while ( TCHAR nChar2 = pszOldStr[ ++nOffset ] )
 			{
 				if ( nChar2 != ToLower( pszInStr[ nPos + nOffset ] ) ) goto fail;
@@ -769,8 +769,8 @@ CString MakeKeywords(const CString& strPhrase, bool bExpression)
 	CString str( _T(" ") );
 	LPCTSTR pszPtr = strPhrase;
 	ScriptType boundary[ 2 ] = { sNone, sNone };
-	int nPos = 0;
-	int nPrevWord = 0;
+	int32_t nPos = 0;
+	int32_t nPrevWord = 0;
 	BOOL bNegative = FALSE;
 
 	for ( ; *pszPtr ; nPos++, pszPtr++ )
@@ -806,13 +806,13 @@ CString MakeKeywords(const CString& strPhrase, bool bExpression)
 		else if ( *pszPtr == _T(' ') )
 			bNegative = FALSE;
 
-		int nDistance = !bCharacter ? 1 : 0;
+		int32_t nDistance = !bCharacter ? 1 : 0;
 
 		if ( ! bCharacter || boundary[ 0 ] != boundary[ 1 ] && nPos  )
 		{
 			if ( nPos > nPrevWord )
 			{
-				int len = str.GetLength();
+				int32_t len = str.GetLength();
 				TCHAR last1 = str.GetAt( len - 1 );
 				TCHAR last2 = ( len > 1 ) ? str.GetAt( len - 2 ) : _T('\0');
 				TCHAR last3 = ( len > 2 ) ? str.GetAt( len - 3 ) : _T('\0');
@@ -859,7 +859,7 @@ CString MakeKeywords(const CString& strPhrase, bool bExpression)
 		}
 	}
 
-	int len = str.GetLength();
+	int32_t len = str.GetLength();
 	TCHAR last1 = str.GetAt( len - 1 );
 	TCHAR last2 = ( len > 1 ) ? str.GetAt( len - 2 ) : _T('\0');
 	if ( boundary[ 0 ] && boundary[ 1 ] &&
@@ -951,7 +951,7 @@ void BuildWordTable(LPCTSTR pszWord, WordTable& oWords, WordTable& oNegWords)
 	}
 }
 
-LPCTSTR SkipSlashes(LPCTSTR pszURL, int nAdd)
+LPCTSTR SkipSlashes(LPCTSTR pszURL, int32_t nAdd)
 {
 	for ( ; nAdd && *pszURL; --nAdd, ++pszURL );
 	while ( *pszURL == _T('/') ) pszURL++;
@@ -963,7 +963,7 @@ void SafeString(CString& strInput)
 	strInput.TrimLeft();
 	strInput.TrimRight();
 
-	for ( int nIndex = 0 ; nIndex < strInput.GetLength() ; nIndex++ )
+	for ( int32_t nIndex = 0 ; nIndex < strInput.GetLength() ; nIndex++ )
 	{
 		TCHAR nChar = strInput.GetAt( nIndex );
 		if ( nChar < 32 )
@@ -976,7 +976,7 @@ CString Escape(const CString& strValue)
 	bool bChanged = false;
 
 	CString strXML;
-	int nXMLLength = strValue.GetLength() * 8 + 1;
+	int32_t nXMLLength = strValue.GetLength() * 8 + 1;
 	LPTSTR pszXML = strXML.GetBuffer( nXMLLength );
 
 	for ( LPCTSTR pszValue = strValue ; nXMLLength > 1 && *pszValue ; ++pszValue )
@@ -1016,7 +1016,7 @@ CString Escape(const CString& strValue)
 		default:
 			if ( *pszValue < 32 || *pszValue > 127 )
 			{
-				int n = _stprintf_s( pszXML, nXMLLength, _T("&#%u;"), *pszValue );
+				int32_t n = _stprintf_s( pszXML, nXMLLength, _T("&#%u;"), *pszValue );
 				pszXML += n;
 				nXMLLength -= n;
 				bChanged = true;
@@ -1043,7 +1043,7 @@ CString Escape(const CString& strValue)
 	}
 }
 
-CString Unescape(const TCHAR* __restrict pszXML, int nLength)
+CString Unescape(const TCHAR* __restrict pszXML, int32_t nLength)
 {
 	CString strValue;
 
@@ -1051,7 +1051,7 @@ CString Unescape(const TCHAR* __restrict pszXML, int nLength)
 		return strValue;
 
 	if ( nLength < 0 )
-		nLength = (int)_tcslen( pszXML );
+		nLength = (int32_t)_tcslen( pszXML );
 
 	TCHAR* __restrict pszValue = strValue.GetBuffer( nLength + 4 );
 	TCHAR* __restrict pszOut = pszValue;
@@ -1104,7 +1104,7 @@ CString Unescape(const TCHAR* __restrict pszXML, int nLength)
 			}
 			else if ( *pszXML == '#' )
 			{
-				int nChar;
+				int32_t nChar;
 				pszXML++;
 				if ( pszXML >= pszNull || ! *pszXML || ! _istdigit( *pszXML ) ) break;
 
@@ -1127,7 +1127,7 @@ CString Unescape(const TCHAR* __restrict pszXML, int nLength)
 		}
 	}
 
-	strValue.ReleaseBuffer( (int)( pszOut - pszValue ) );
+	strValue.ReleaseBuffer( (int32_t)( pszOut - pszValue ) );
 
 	return strValue;
 }

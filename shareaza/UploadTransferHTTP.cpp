@@ -112,7 +112,7 @@ BOOL CUploadTransferHTTP::ReadRequest()
 
 	if ( m_nState == upsQueued && m_pQueue != NULL )
 	{
-		DWORD tLimit = Settings.Uploads.QueuePollMin;
+		uint32_t tLimit = Settings.Uploads.QueuePollMin;
 
 		tLimit *= m_nReaskMultiplier;
 
@@ -496,7 +496,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 	else if ( ::StartsWith( m_sRequest, _PT("/gnutella/thex/v1?urn:") ) && ( Settings.Uploads.ShareTiger || Settings.Uploads.ShareHashset ) )
 	{
 		LPCTSTR pszURN	= (LPCTSTR)m_sRequest + 18;
-		DWORD nDepth	= 0;
+		uint32_t nDepth	= 0;
 
 		if ( LPCTSTR pszDepth = _tcsistr( m_sRequest, _T("depth=") ) )
 		{
@@ -553,7 +553,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 	}
 	else if ( ::StartsWith( m_sRequest, _PT("/get/") ) )
 	{
-		DWORD nIndex = 0;
+		uint32_t nIndex = 0;
 		CString strFile	= m_sRequest.Mid( 5 );
 		int32_t nChar = strFile.Find( '/' );
 		bool bByIndex = ( _stscanf( strFile, _T("%lu/"), &nIndex ) == 1 &&
@@ -878,7 +878,7 @@ BOOL CUploadTransferHTTP::QueueRequest()
 		SendFileHeaders();
 
 		m_nReaskMultiplier=( nPosition <= 9 ) ? ( (nPosition+1) / 2 ) : 5;
-		DWORD nTimeScale = 1000 / m_nReaskMultiplier;
+		uint32_t nTimeScale = 1000 / m_nReaskMultiplier;
 
 		CRazaSingleLock pLock( &UploadQueues.m_pSection, TRUE );
 
@@ -1091,7 +1091,7 @@ BOOL CUploadTransferHTTP::OpenFileSendHeaders()
 
 	if ( m_pQueue != NULL && UploadQueues.Check( m_pQueue ) && m_pQueue->m_bRotate )
 	{
-		DWORD nLimit = m_pQueue->m_nRotateChunk;
+		uint32_t nLimit = m_pQueue->m_nRotateChunk;
 		if ( nLimit == 0 ) nLimit = Settings.Uploads.RotateChunkLimit;
 
 		if ( nLimit > 0 && m_nLength > nLimit )
@@ -1179,7 +1179,7 @@ BOOL CUploadTransferHTTP::OnWrite()
 		}
 
 		QWORD nPacket = min( m_nLength - m_nPosition, 1024000ull ); // 1000 KB
-		auto_array< BYTE > pBuffer( new BYTE[ (size_t)nPacket ] );
+		auto_array< uint8_t > pBuffer( new uint8_t[ (size_t)nPacket ] );
 
 		if ( m_bBackwards )
 		{
@@ -1188,7 +1188,7 @@ BOOL CUploadTransferHTTP::OnWrite()
 				m_nPosition - nPacket, pBuffer.get(), nPacket, &nRead ) ||
 				nRead != nPacket )
 				return TRUE;
-			WriteReversed( pBuffer.get(), (DWORD)nPacket );
+			WriteReversed( pBuffer.get(), (uint32_t)nPacket );
 		}
 		else
 		{
@@ -1196,7 +1196,7 @@ BOOL CUploadTransferHTTP::OnWrite()
 				pBuffer.get(), nPacket, &nPacket ) ||
 				nPacket == 0 )
 				return TRUE;
-			Write( pBuffer.get(), (DWORD)nPacket );
+			Write( pBuffer.get(), (uint32_t)nPacket );
 		}
 
 		m_nPosition += nPacket;
@@ -1236,7 +1236,7 @@ BOOL CUploadTransferHTTP::OnRun()
 {
 	CUploadTransfer::OnRun();
 
-	DWORD tNow = GetTickCount();
+	uint32_t tNow = GetTickCount();
 
 	switch ( m_nState )
 	{
@@ -1338,8 +1338,8 @@ BOOL CUploadTransferHTTP::RequestMetadata(CXMLElement* pMetadata)
 
 BOOL CUploadTransferHTTP::RequestTigerTreeRaw(const CTigerTree* pTigerTree, BOOL bDelete)
 {
-	BYTE* pSerialTree = NULL;
-	DWORD nSerialTree = 0;
+	uint8_t* pSerialTree = NULL;
+	uint32_t nSerialTree = 0;
 
 	if ( ! pTigerTree || ! pTigerTree->ToBytes( &pSerialTree, &nSerialTree ) )
 	{
@@ -1391,7 +1391,7 @@ BOOL CUploadTransferHTTP::RequestTigerTreeRaw(const CTigerTree* pTigerTree, BOOL
 
 		LogOutgoing();
 
-		if ( ! m_bHead ) Write( pSerialTree + m_nOffset, (DWORD)m_nLength );
+		if ( ! m_bHead ) Write( pSerialTree + m_nOffset, (uint32_t)m_nLength );
 
 		StartSending( upsTigerTree );
 
@@ -1418,8 +1418,8 @@ BOOL CUploadTransferHTTP::RequestTigerTreeRaw(const CTigerTree* pTigerTree, BOOL
 
 BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int32_t nDepth, const CED2K* pHashset, BOOL bDelete)
 {
-	DWORD nSerialTree = 0;
-	BYTE* pSerialTree = NULL;
+	uint32_t nSerialTree = 0;
+	uint8_t* pSerialTree = NULL;
 	BOOL  bSendDIME   = FALSE;
 	CBuffer pDIME;
 
@@ -1527,7 +1527,7 @@ BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int
 
 		if ( ! m_bHead )
 		{
-			Write( pDIME.m_pBuffer + m_nOffset, (DWORD)m_nLength );
+			Write( pDIME.m_pBuffer + m_nOffset, (uint32_t)m_nLength );
 		}
 
 		StartSending( upsTigerTree );

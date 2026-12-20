@@ -54,10 +54,10 @@ protected:
 	CG1Packet*	CreatePacketG1();
 	CG2Packet*	CreatePacketG2();
 	CDCPacket*	CreatePacketDC();
-	void		WriteTrailer(CPacket* pPacket, CSchemaMap& pSchemas, BYTE nHits);
-	void		WriteTrailerG1(CG1Packet* pPacket, CSchemaMap& pSchemas, BYTE nHits);
-	void		WriteTrailerG2(CG2Packet* pPacket, CSchemaMap& pSchemas, BYTE nHits);
-	void		WriteTrailerDC(CDCPacket* pPacket, CSchemaMap& pSchemas, BYTE nHits);
+	void		WriteTrailer(CPacket* pPacket, CSchemaMap& pSchemas, uint8_t nHits);
+	void		WriteTrailerG1(CG1Packet* pPacket, CSchemaMap& pSchemas, uint8_t nHits);
+	void		WriteTrailerG2(CG2Packet* pPacket, CSchemaMap& pSchemas, uint8_t nHits);
+	void		WriteTrailerDC(CDCPacket* pPacket, CSchemaMap& pSchemas, uint8_t nHits);
 	void		DispatchPacket(CPacket* pPacket);
 	CG2Packet*	FoldersToPacket();
 	CG2Packet*	FolderToPacket(CLibraryFolder* pFolder);
@@ -65,5 +65,5 @@ protected:
 private:
 	// Limit query answer packet size since Gnutella 1/2 drops packets
 	// large than Settings.Gnutella.MaximumPacket
-	static const DWORD	MAX_QUERY_PACKET_SIZE		= 16384; // (bytes)
+	static const uint32_t	MAX_QUERY_PACKET_SIZE		= 16384; // (bytes)
 };

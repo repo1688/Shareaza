@@ -5,6 +5,8 @@ class CUploadTransfer;
 class CLibraryFile;
 class CDownload;
 
+namespace tinyxml2 { class XMLElement; }
+
 
 class CUploadQueues
 {
@@ -27,21 +29,23 @@ public:
 	BOOL			Reorder(CUploadQueue* pQueue, CUploadQueue* pBefore);
 	CUploadQueue*	SelectQueue(PROTOCOLID nProtocol, CLibraryFile const * const pFile);
 	CUploadQueue*	SelectQueue(PROTOCOLID nProtocol, CDownload const * const pFile);
-	CUploadQueue*	SelectQueue(PROTOCOLID nProtocol, LPCTSTR pszName, QWORD nSize, DWORD nFileState, LPCTSTR pszShareTags = NULL);
+	CUploadQueue*	SelectQueue(PROTOCOLID nProtocol, LPCTSTR pszName, QWORD nSize, uint32_t nFileState, LPCTSTR pszShareTags = NULL);
 
-	DWORD	GetTotalBandwidthPoints(BOOL ActiveOnly = FALSE);
+	uint32_t	GetTotalBandwidthPoints(BOOL ActiveOnly = FALSE);
 //	DWORD	GetQueueCapacity();
 //	DWORD	GetQueuedCount();
 //	DWORD	GetQueueRemaining();
 //	DWORD	GetTransferCount();
 	BOOL	IsTransferAvailable();
-	DWORD	GetMinimumDonkeyBandwidth();
-	DWORD	GetCurrentDonkeyBandwidth();
+	uint32_t	GetMinimumDonkeyBandwidth();
+	uint32_t	GetCurrentDonkeyBandwidth();
 	BOOL	CanUpload(PROTOCOLID nProtocol, CLibraryFile const * const pFile, BOOL bCanQueue = FALSE );	// Can this file be uploaded with the current queue setup?
 
 	void	Clear();
 	BOOL	Load();
 	BOOL	Save();
+	void	ToXML(tinyxml2::XMLElement* pNode);
+	bool	FromXML(const tinyxml2::XMLElement* pNode);
 	void	CreateDefault();
 	void	Validate();
 
@@ -90,7 +94,6 @@ protected:
 	CListCompat< CUploadQueue* >	m_pList;
 	BOOL					m_bDonkeyLimited;
 
-	void	Serialize(CArchive& ar);
 };
 
 extern CUploadQueues UploadQueues;

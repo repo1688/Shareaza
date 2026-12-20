@@ -42,7 +42,7 @@ public:
 	void Clear();                                        // Clear all the packets from all the arrays
 
 	// Get a packet to send, it chooses one added recently, not expired, and keeps the type mixed up
-	CG1Packet* GetPacketToSend(DWORD dwExpire = 0);
+	CG1Packet* GetPacketToSend(uint32_t dwExpire = 0);
 };
 
 // Holds an array of 64 pointers to packets to send, all of one type, and the time each expires 1 minute after they were added
@@ -59,7 +59,7 @@ protected:
 
 	// Two arrays that hold information about 64 Gnutella packets
 	CG1Packet** m_pBuffer; // This is a pointer to an array of 64 pointers to Gnutella packets, and has nothing to do with a CBuffer object
-	DWORD*      m_pTime;   // The time each packet will expire, which is 1 minute after it is added
+	uint32_t*      m_pTime;   // The time each packet will expire, which is 1 minute after it is added
 
 	// Indices and counts for those arrays
 	int32_t m_nHead;     // The index in the array where we added information about a packet most recently
@@ -70,7 +70,7 @@ public:
 
 	// Add a packet to the array, get one out, and clear them all
 	BOOL       Add(CG1Packet* pPacket);
-	CG1Packet* Get(DWORD dwExpire = 0, int32_t* pnTotal = NULL, int32_t* pnDropped = NULL);
+	CG1Packet* Get(uint32_t dwExpire = 0, int32_t* pnTotal = NULL, int32_t* pnDropped = NULL);
 	void       Clear();
 };
 

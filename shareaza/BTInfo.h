@@ -3,6 +3,8 @@
 #include "Buffer.h"
 #include "ShareazaFile.h"
 
+namespace tinyxml2 { class XMLElement; }
+
 class CBuffer;
 class CBENode;
 
@@ -54,7 +56,6 @@ public:
 		CString			m_sBestPath;		// Best existing file on disk for this file (cached)
 
 		CBTFile(const CBTInfo* pInfo, const CBTFile* pFile = NULL);
-		void Serialize(CArchive& ar, int32_t nVersion);
 
 		friend class CBTInfo;
 	};
@@ -72,14 +73,13 @@ public:
 
 	private:
 		CString		m_sAddress;
-		DWORD		m_tLastAccess;
-		DWORD		m_tLastSuccess;
-		DWORD		m_tNextTry;
-		DWORD		m_nFailures;
+		uint32_t		m_tLastAccess;
+		uint32_t		m_tLastSuccess;
+		uint32_t		m_tNextTry;
+		uint32_t		m_nFailures;
 		INT			m_nTier;
 		INT			m_nType;
 
-		void Serialize(CArchive& ar, int32_t nVersion);
 
 		friend class CBTInfo;
 	};
@@ -88,15 +88,15 @@ public:
 public:
 	CStringList m_sURLs;				// Add sources from torrents - DWK
 	CStringList	m_oNodes;				// DHT nodes list
-	DWORD		m_nBlockSize;
-	DWORD		m_nBlockCount;
+	uint32_t		m_nBlockSize;
+	uint32_t		m_nBlockCount;
 	Hashes::BtPureHash* m_pBlockBTH;
 	QWORD		m_nTotalUpload;			// Total amount uploaded
 	QWORD		m_nTotalDownload;		// Total amount downloaded
 	CListCompat< CBTFile* > m_pFiles;			// List of files
 	UINT		m_nEncoding;
 	CString		m_sComment;
-	DWORD		m_tCreationDate;
+	uint32_t		m_tCreationDate;
 	CString		m_sCreatedBy;
 	BOOL		m_bPrivate;
 	int32_t			m_nStartDownloads;		// When do we start downloads for this torrent
@@ -108,22 +108,23 @@ private:
 	int32_t			m_nTrackerMode;			// The current tracker situation
 	bool		m_bEncodingError;		// Torrent has encoding errors
 	CSHA		m_pTestSHA1;
-	DWORD		m_nTestByte;
+	uint32_t		m_nTestByte;
 	CBuffer		m_pSource;
-	DWORD		m_nInfoStart;
-	DWORD		m_nInfoSize;
+	uint32_t		m_nInfoStart;
+	uint32_t		m_nInfoSize;
 
 	BOOL		CheckFiles();
 
 // Operations
 public:
 	void		Clear();
-	void		Serialize(CArchive& ar);
+	void		ToXML(tinyxml2::XMLElement* pNode);
+	bool		FromXML(const tinyxml2::XMLElement* pNode);
 
-	BOOL		LoadInfoPiece(BYTE *pPiece, DWORD nPieceSize, DWORD nInfoSize, DWORD nInfoPiece);
+	BOOL		LoadInfoPiece(uint8_t *pPiece, uint32_t nPieceSize, uint32_t nInfoSize, uint32_t nInfoPiece);
 	int32_t			NextInfoPiece() const;
-	DWORD		GetInfoPiece(DWORD nPiece, BYTE **pInfoPiece) const;
-	DWORD		GetInfoSize() const;
+	uint32_t		GetInfoPiece(uint32_t nPiece, uint8_t **pInfoPiece) const;
+	uint32_t		GetInfoSize() const;
 	BOOL		CheckInfoData();
 	BOOL		LoadTorrentFile(LPCTSTR pszFile);
 	BOOL		LoadTorrentBuffer(const CBuffer* pBuffer);
@@ -131,23 +132,23 @@ public:
 	BOOL		SaveTorrentFile(const CString& sFolder);
 
 	void		BeginBlockTest();
-	void		AddToTest(LPCVOID pInput, DWORD nLength);
-	BOOL		FinishBlockTest(DWORD nBlock);
+	void		AddToTest(LPCVOID pInput, uint32_t nLength);
+	BOOL		FinishBlockTest(uint32_t nBlock);
 
 	int32_t			AddTracker(const CBTTracker& oTracker);
 	void		RemoveAllTrackers();
-	void		SetTrackerAccess(DWORD tNow);
-	void		SetTrackerSucceeded(DWORD tNow);
-	void		SetTrackerRetry(DWORD tTime);
-	void		SetTrackerNext(DWORD tTime = 0);
-	DWORD		GetTrackerFailures() const;
+	void		SetTrackerAccess(uint32_t tNow);
+	void		SetTrackerSucceeded(uint32_t tNow);
+	void		SetTrackerRetry(uint32_t tTime);
+	void		SetTrackerNext(uint32_t tTime = 0);
+	uint32_t		GetTrackerFailures() const;
 	CString		GetTrackerAddress(int32_t nTrackerIndex = -1) const;
 	TRISTATE	GetTrackerStatus(int32_t nTrackerIndex = -1) const;
 	int32_t			GetTrackerTier(int32_t nTrackerIndex = -1) const;
-	DWORD		GetTrackerNextTry() const;
+	uint32_t		GetTrackerNextTry() const;
 	void		OnTrackerFailure();
 
-	BOOL		IsZeroBlock(uint32 nBlock) const;
+	BOOL		IsZeroBlock(uint32_t nBlock) const;
 
 	// Count of files
 	inline INT_PTR GetCount() const

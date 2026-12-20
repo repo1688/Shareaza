@@ -23,7 +23,7 @@ public:
 
 private:
 	CRazaEvent			m_pCancel;		// Thread cancel event (signaled if abort requested)
-	DWORD			m_nThreadID;	// Thread ID
+	uint32_t			m_nThreadID;	// Thread ID
 	CRazaEvent			m_pWakeup;		// Thread wakeup event (optional)
 	volatile LONG	m_bCanceling;	// Thread is canceling
 
@@ -50,7 +50,7 @@ protected:
 	}
 
 public:
-	inline void CloseThread(DWORD dwTimeout = ALMOST_INFINITE) throw()
+	inline void CloseThread(uint32_t dwTimeout = ALMOST_INFINITE) throw()
 	{
 		m_pCancel.SetEvent();	// Ask thread for exit
 		m_pWakeup.SetEvent();	// Wakeup thread if any
@@ -83,7 +83,7 @@ public:
 		return ( m_pWakeup.SetEvent() != FALSE );
 	}
 
-	inline void Doze(DWORD dwTimeout) throw()
+	inline void Doze(uint32_t dwTimeout) throw()
 	{
 		SwitchToThread();
 		do
@@ -100,7 +100,7 @@ public:
 	}
 
 	// Can thread continue?
-	inline bool IsThreadEnabled(DWORD dwTimeout = 0) const throw()
+	inline bool IsThreadEnabled(uint32_t dwTimeout = 0) const throw()
 	{
 		return ( WaitForSingleObject( m_pCancel, dwTimeout ) == WAIT_TIMEOUT );
 	}

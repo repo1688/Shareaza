@@ -23,7 +23,7 @@ public:
 
 protected:
 	void	AddFile(LPCTSTR pszFile);
-	void	AddFolder(LPCTSTR pszPath, int nRecursive);
+	void	AddFolder(LPCTSTR pszPath, int32_t nRecursive);
 
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
 	virtual BOOL OnInitDialog();

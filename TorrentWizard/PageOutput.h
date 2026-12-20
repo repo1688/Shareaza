@@ -19,7 +19,7 @@ public:
 	CString		m_sName;
 	BOOL		m_bAutoPieces;
 	CComboBox	m_wndPieceSize;
-	int			m_nPieceIndex;
+	int32_t			m_nPieceIndex;
 	BOOL		m_bSHA1;
 	BOOL		m_bED2K;
 	BOOL		m_bMD5;

@@ -72,10 +72,10 @@ protected:
 
 	BOOL Send(const SOCKADDR_IN* pHost, CEDPacket* pPacket);
 	BOOL Send(const SOCKADDR_IN6* pHost, CEDPacket* pPacket);
-	BOOL Send(const SOCKADDR_IN* pHost, BYTE nType);
-	BOOL Send(const SOCKADDR_IN6* pHost, BYTE nType);
-	BOOL SendMyDetails(const SOCKADDR_IN* pHost, BYTE nType, bool bKad2);
-	BOOL SendMyDetails(const SOCKADDR_IN6* pHost, BYTE nType, bool bKad2);
+	BOOL Send(const SOCKADDR_IN* pHost, uint8_t nType);
+	BOOL Send(const SOCKADDR_IN6* pHost, uint8_t nType);
+	BOOL SendMyDetails(const SOCKADDR_IN* pHost, uint8_t nType, bool bKad2);
+	BOOL SendMyDetails(const SOCKADDR_IN6* pHost, uint8_t nType, bool bKad2);
 
 	BOOL OnPacket_KADEMLIA_BOOTSTRAP_RES(const SOCKADDR_IN* pHost, CEDPacket* pPacket);
 	BOOL OnPacket_KADEMLIA2_BOOTSTRAP_RES(const SOCKADDR_IN* pHost, CEDPacket* pPacket);

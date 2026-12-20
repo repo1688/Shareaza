@@ -107,7 +107,7 @@ void CCrawlSession::OnRun()
 {
 	if ( ! m_bActive ) return;
 
-	DWORD tNow = static_cast< DWORD >( time( NULL ) );
+	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
 	// 反向遍历: GetTailPosition()/GetPrev() 语义
 	for ( auto it = std::prev( m_pNodes.end() ) ; ; --it )
@@ -189,7 +189,7 @@ CCrawlNode::CCrawlNode()
 	m_nLatitude		= 0;
 	m_nLongitude	= 0;
 
-	m_tDiscovered	= static_cast< DWORD >( time( NULL ) );
+	m_tDiscovered	= static_cast< uint32_t >( time( NULL ) );
 	m_tCrawled		= 0;
 	m_tResponse		= 0;
 	m_nUnique		= NULL;
@@ -206,14 +206,14 @@ void CCrawlNode::OnCrawl(CCrawlSession* pSession, CG2Packet* pPacket)
 {
 	BOOL bCompound;
 	G2_PACKET nType;
-	DWORD nLength;
+	uint32_t nLength;
 
-	m_tResponse = static_cast< DWORD >( time( NULL ) );
+	m_tResponse = static_cast< uint32_t >( time( NULL ) );
 	if ( m_tCrawled == 0 ) m_tCrawled = m_tResponse;
 
 	while ( pPacket->ReadPacket( nType, nLength, &bCompound ) )
 	{
-		DWORD nNext = pPacket->m_nPosition + nLength;
+		uint32_t nNext = pPacket->m_nPosition + nLength;
 
 		switch ( nType )
 		{
@@ -235,7 +235,7 @@ void CCrawlNode::OnCrawl(CCrawlSession* pSession, CG2Packet* pPacket)
 //////////////////////////////////////////////////////////////////////
 // CCrawlNode process a crawl reply node
 
-void CCrawlNode::OnNode(CCrawlSession* pSession, CG2Packet* pPacket, DWORD /*nPacket*/, int32_t nType)
+void CCrawlNode::OnNode(CCrawlSession* pSession, CG2Packet* pPacket, uint32_t /*nPacket*/, int32_t nType)
 {
 	SOCKADDR_IN pHost = { 0 };
 	pHost.sin_family = PF_INET + 1;
@@ -248,11 +248,11 @@ void CCrawlNode::OnNode(CCrawlSession* pSession, CG2Packet* pPacket, DWORD /*nPa
 	float nLongitude = 0;
 
 	G2_PACKET nInnerType;
-	DWORD nLength;
+	uint32_t nLength;
 
 	while ( pPacket->ReadPacket( nInnerType, nLength ) )
 	{
-		DWORD nNext = pPacket->m_nPosition + nLength;
+		uint32_t nNext = pPacket->m_nPosition + nLength;
 
 		if ( nInnerType == G2_PACKET_NODE_ADDRESS && nLength >= 6 )
 		{
@@ -271,7 +271,7 @@ void CCrawlNode::OnNode(CCrawlSession* pSession, CG2Packet* pPacket, DWORD /*nPa
 		}
 		else if ( nInnerType == G2_PACKET_GPS && nLength >= 4 )
 		{
-			DWORD nGPS = pPacket->ReadLongBE();
+			uint32_t nGPS = pPacket->ReadLongBE();
 			nLatitude	= (float)HIWORD( nGPS ) / 65535.0f * 180.0f - 90.0f;
 			nLongitude	= (float)LOWORD( nGPS ) / 65535.0f * 360.0f - 180.0f;
 		}

@@ -137,7 +137,7 @@ BOOL CConnection::ConnectTo(const SOCKADDR_IN6* pHost)
 // Connect this CConnection object to a remote computer on the Internet
 // Takes pAddress, a Windows Sockets structure that holds an IP address, and takes the port number seprately
 // Returns true if connected
-BOOL CConnection::ConnectTo(const IN_ADDR* pAddress, WORD nPort)
+BOOL CConnection::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 {
 	// Make sure the socket isn't already connected somehow
 	if ( IsValid() )
@@ -194,7 +194,7 @@ BOOL CConnection::ConnectTo(const IN_ADDR* pAddress, WORD nPort)
 	VERIFY( setsockopt( m_hSocket, SOL_SOCKET, SO_REUSEADDR, "\x01", 1 ) == 0 );
 
 	// Choose asynchronous, non-blocking reading and writing on our new socket
-	DWORD dwValue = 1;
+	u_long dwValue = 1;
 	ioctlsocket( m_hSocket, FIONBIO, &dwValue );
 
 	// If the OutHost string in connection settings has an IP address written in it
@@ -252,7 +252,7 @@ BOOL CConnection::ConnectTo(const IN_ADDR* pAddress, WORD nPort)
 	return TRUE;
 }
 
-BOOL CConnection::ConnectTo(const IN6_ADDR* pAddress, WORD nPort)
+BOOL CConnection::ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort)
 {
 	if ( IsValid() )
 		return FALSE;
@@ -295,7 +295,7 @@ BOOL CConnection::ConnectTo(const IN6_ADDR* pAddress, WORD nPort)
 	VERIFY( setsockopt( m_hSocket, SOL_SOCKET, SO_REUSEADDR, "\x01", 1 ) == 0 );
 
 	// Choose asynchronous, non-blocking reading and writing on our new socket
-	DWORD dwValue = 1;
+	u_long dwValue = 1;
 	ioctlsocket( m_hSocket, FIONBIO, &dwValue );
 
 	DestroyBuffers();
@@ -335,7 +335,7 @@ BOOL CConnection::ConnectTo(const IN6_ADDR* pAddress, WORD nPort)
 	return TRUE;
 }
 
-BOOL CConnection::SSLConnectTo(const IN_ADDR* pAddress, WORD nPort)
+BOOL CConnection::SSLConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 {
 	// Make sure the socket isn't already connected somehow
 	if (IsValid())
@@ -472,7 +472,7 @@ BOOL CConnection::SSLConnectTo(const IN_ADDR* pAddress, WORD nPort)
 	return TRUE;
 }
 
-BOOL CConnection::SSLConnectTo(const IN6_ADDR* pAddress, WORD nPort)
+BOOL CConnection::SSLConnectTo(const IN6_ADDR* pAddress, uint16_t nPort)
 {
 	//TODO: make it ready for IPV6
 	if (IsValid())
@@ -516,7 +516,7 @@ BOOL CConnection::SSLConnectTo(const IN6_ADDR* pAddress, WORD nPort)
 	VERIFY(setsockopt(m_hSocket, SOL_SOCKET, SO_REUSEADDR, "\x01", 1) == 0);
 
 	// Choose asynchronous, non-blocking reading and writing on our new socket
-	DWORD dwValue = 1;
+	u_long dwValue = 1;
 	ioctlsocket(m_hSocket, FIONBIO, &dwValue);
 
 	DestroyBuffers();
@@ -583,7 +583,7 @@ void CConnection::AcceptFrom(SOCKET hSocket, SOCKADDR_IN* pHost)
 	m_tConnected	= GetTickCount();	// Record the time this happened
 
 	// Choose asynchronous, non-blocking reading and writing on the new socket
-	DWORD dwValue = 1;
+	u_long dwValue = 1;
 	ioctlsocket( m_hSocket, FIONBIO, &dwValue );
 
 	// Record one more incoming connection in the statistics
@@ -612,7 +612,7 @@ void CConnection::AcceptFrom(SOCKET hSocket, SOCKADDR_IN6* pHost)
 	m_tConnected	= GetTickCount();	// Record the time this happened
 
 	// Choose asynchronous, non-blocking reading and writing on the new socket
-	DWORD dwValue = 1;
+	u_long dwValue = 1;
 	ioctlsocket( m_hSocket, FIONBIO, &dwValue );
 
 	// Record one more incoming connection in the statistics
@@ -819,8 +819,8 @@ BOOL CConnection::OnRead()
 	if ( m_nDelayCloseReason )
 		return TRUE;
 
-	DWORD tNow		= GetTickCount();	// The time right now
-	DWORD nLimit	= ~0ul;				// Make the limit huge
+	uint32_t tNow		= GetTickCount();	// The time right now
+	uint32_t nLimit	= ~0ul;				// Make the limit huge
 
 	// If we need to worry about throttling bandwidth, calculate nLimit, the number of bytes we are allowed to read now
 	if ( m_mInput.pLimit							// If there is a limit
@@ -831,16 +831,16 @@ BOOL CConnection::OnRead()
 		nLimit = m_mInput.CalculateLimit( tNow );
 	}
 
-	nLimit = min( nLimit, (DWORD)INT_MAX );
+	nLimit = min( nLimit, (uint32_t)INT_MAX );
 
 	// Start the total at 0
-	DWORD nTotal = 0ul;
+	uint32_t nTotal = 0ul;
 
 	// Read bytes from the socket until the limit has run out
 	while ( nLimit )
 	{
 		// Limit nLength to the free buffer space or the maximum size of an int
-		DWORD nLength = m_pInput->GetBufferFree();
+		uint32_t nLength = m_pInput->GetBufferFree();
 
 		if ( nLength )
 			// Limit nLength to the speed limit
@@ -886,8 +886,8 @@ BOOL CConnection::OnSSLRead()
 	if (m_nDelayCloseReason)
 		return TRUE;
 
-	DWORD tNow = GetTickCount();	// The time right now
-	DWORD nLimit = ~0ul;				// Make the limit huge
+	uint32_t tNow = GetTickCount();	// The time right now
+	uint32_t nLimit = ~0ul;				// Make the limit huge
 
 	// If we need to worry about throttling bandwidth, calculate nLimit, the number of bytes we are allowed to read now
 	if (m_mInput.pLimit							// If there is a limit
@@ -898,16 +898,16 @@ BOOL CConnection::OnSSLRead()
 		nLimit = m_mInput.CalculateLimit(tNow);
 	}
 
-	nLimit = min(nLimit, (DWORD)INT_MAX);
+	nLimit = min(nLimit, (uint32_t)INT_MAX);
 
 	// Start the total at 0
-	DWORD nTotal = 0ul;
+	uint32_t nTotal = 0ul;
 
 	// Read bytes from the socket until the limit has run out
 	while (nLimit)
 	{
 		// Limit nLength to the free buffer space or the maximum size of an int
-		DWORD nLength = m_pInput->GetBufferFree();
+		uint32_t nLength = m_pInput->GetBufferFree();
 
 		if (nLength)
 			// Limit nLength to the speed limit
@@ -959,8 +959,8 @@ BOOL CConnection::OnWrite()
 	if ( m_pOutput->m_nLength == 0 )
 		return TRUE;
 
-	DWORD tNow		= GetTickCount();	// The time right now
-	DWORD nLimit	= ~0ul;				// Make the limit huge
+	uint32_t tNow		= GetTickCount();	// The time right now
+	uint32_t nLimit	= ~0ul;				// Make the limit huge
 
 	// If we need to worry about throttling bandwidth, calculate nLimit, the number of bytes we are allowed to write now
 	if ( m_mOutput.pLimit							// If there is a limit
@@ -971,13 +971,13 @@ BOOL CConnection::OnWrite()
 		nLimit = m_mOutput.CalculateLimit( tNow, Settings.Uploads.ThrottleMode == 0 );
 	}
 
-	nLimit = min( min( nLimit, m_pOutput->GetCount() ), (DWORD)INT_MAX );
+	nLimit = min( min( nLimit, m_pOutput->GetCount() ), (uint32_t)INT_MAX );
 
 	// Point to the data to write
-	const BYTE* pData = m_pOutput->GetData();
+	const uint8_t* pData = m_pOutput->GetData();
 
 	// Start the total at 0
-	DWORD nTotal = 0ul;
+	uint32_t nTotal = 0ul;
 
 	// Write bytes to the socket until our limit has run out
 	while ( nLimit )
@@ -1019,8 +1019,8 @@ BOOL CConnection::OnSSLWrite()
 	if (m_pOutput->m_nLength == 0)
 		return TRUE;
 
-	DWORD tNow = GetTickCount();	// The time right now
-	DWORD nLimit = ~0ul;				// Make the limit huge
+	uint32_t tNow = GetTickCount();	// The time right now
+	uint32_t nLimit = ~0ul;				// Make the limit huge
 
 	// If we need to worry about throttling bandwidth, calculate nLimit, the number of bytes we are allowed to write now
 	if (m_mOutput.pLimit							// If there is a limit
@@ -1031,13 +1031,13 @@ BOOL CConnection::OnSSLWrite()
 		nLimit = m_mOutput.CalculateLimit(tNow, Settings.Uploads.ThrottleMode == 0);
 	}
 
-	nLimit = min(min(nLimit, m_pOutput->GetCount()), (DWORD)INT_MAX);
+	nLimit = min(min(nLimit, m_pOutput->GetCount()), (uint32_t)INT_MAX);
 
 	// Point to the data to write
-	const BYTE* pData = m_pOutput->GetData();
+	const uint8_t* pData = m_pOutput->GetData();
 
 	// Start the total at 0
-	DWORD nTotal = 0ul;
+	uint32_t nTotal = 0ul;
 
 	// Write bytes to the socket until our limit has run out
 	while (nLimit)
@@ -1075,7 +1075,7 @@ BOOL CConnection::OnSSLWrite()
 void CConnection::Measure()
 {
 	// Time period for bytes
-	DWORD tCutoff = GetTickCount() - METER_PERIOD;
+	uint32_t tCutoff = GetTickCount() - METER_PERIOD;
 	
 	// Calculate Input and Output seperately
 	m_mInput.nMeasure  = m_mInput.CalculateUsage( tCutoff )  / ( METER_PERIOD / METER_SECOND );
@@ -1086,7 +1086,7 @@ void CConnection::Measure()
 void CConnection::MeasureIn()
 {
 	// Time period for bytes
-	DWORD tCutoff = GetTickCount() - METER_PERIOD;
+	uint32_t tCutoff = GetTickCount() - METER_PERIOD;
 	
 	// Calculate input speed
 	m_mInput.nMeasure  = m_mInput.CalculateUsage( tCutoff )  / ( METER_PERIOD / METER_SECOND );
@@ -1096,7 +1096,7 @@ void CConnection::MeasureIn()
 void CConnection::MeasureOut()
 {
 	// Time period for bytes
-	DWORD tCutoff = GetTickCount() - METER_PERIOD;
+	uint32_t tCutoff = GetTickCount() - METER_PERIOD;
 	
 	// Calculate output speed
 	m_mOutput.nMeasure = m_mOutput.CalculateUsage( tCutoff ) / ( METER_PERIOD / METER_SECOND );
@@ -1304,14 +1304,14 @@ void CConnection::SendHTML(UINT nResourceID)
 // TCPBandwidthMeter Utility routines
 
 // Calculate the number of bytes available for use
-DWORD CConnection::TCPBandwidthMeter::CalculateLimit( DWORD tNow, bool bMaxMode ) const
+uint32_t CConnection::TCPBandwidthMeter::CalculateLimit( uint32_t tNow, bool bMaxMode ) const
 {
-	DWORD tCutoff = tNow - METER_SECOND;			// Time period for bytes
+	uint32_t tCutoff = tNow - METER_SECOND;			// Time period for bytes
 	if ( bMaxMode ) tCutoff += METER_MINIMUM;		// Adjust time period for Max mode
-	DWORD nData = CalculateUsage( tCutoff, true );	// #bytes in the time period
+	uint32_t nData = CalculateUsage( tCutoff, true );	// #bytes in the time period
 
 	// nLimit is the speed limit (bytes/second)
-	DWORD nLimit = *pLimit;						// Get the speed limit
+	uint32_t nLimit = *pLimit;						// Get the speed limit
 	if ( Settings.Live.BandwidthScale < 100 )	// The scale is turned down and we should use it
 	{
 		// Adjust limit based on the scale percentage
@@ -1343,14 +1343,14 @@ DWORD CConnection::TCPBandwidthMeter::CalculateLimit( DWORD tNow, bool bMaxMode 
 }
 
 // Count the #bytes used for a given time period ( optimal for time periods more than METER_LENGTH / 2 )
-DWORD CConnection::TCPBandwidthMeter::CalculateUsage( DWORD tTime ) const
+uint32_t CConnection::TCPBandwidthMeter::CalculateUsage( uint32_t tTime ) const
 {
 	// Exit early if the last slot used is older than the time limit
 	if ( tLastSlot <= tTime ) return 0;
 
 	// Loop across the times and histories stored
-	DWORD nData = 0;	// #bytes in the time period
-	DWORD slot = 0;		// Start at the first slot
+	uint32_t nData = 0;	// #bytes in the time period
+	uint32_t slot = 0;		// Start at the first slot
 	
 	// Find the first reading in the time limit
 	while ( slot <= nPosition && pTimes[ slot ] <= tTime ) slot++;
@@ -1373,7 +1373,7 @@ DWORD CConnection::TCPBandwidthMeter::CalculateUsage( DWORD tTime ) const
 }
 
 // Count the #bytes used for a given time period ( optimal for time periods less than METER_LENGTH / 2 )
-DWORD CConnection::TCPBandwidthMeter::CalculateUsage( DWORD tTime, bool /*bShortPeriod*/ ) const
+uint32_t CConnection::TCPBandwidthMeter::CalculateUsage( uint32_t tTime, bool /*bShortPeriod*/ ) const
 {
 	// Exit early if the last slot used is older than the time limit
 	if ( tLastSlot <= tTime ) return 0;
@@ -1381,8 +1381,8 @@ DWORD CConnection::TCPBandwidthMeter::CalculateUsage( DWORD tTime, bool /*bShort
 	// Loop across the times and histories stored
 	// Granularity is 1/10th ( METER_MINIMUM ) of a second, so at the most we only
 	// need to read 12 ( METER_MINIMUM / METER_SECOND + 2 )records instead of all of them
-	DWORD nData = 0;			// #bytes in the time period
-	DWORD slot = METER_LENGTH;	// Start at the last slot
+	uint32_t nData = 0;			// #bytes in the time period
+	uint32_t slot = METER_LENGTH;	// Start at the last slot
 	while ( slot-- )
 	{
 		if ( pTimes[ slot ] > tTime )	// Is this within the time period
@@ -1398,7 +1398,7 @@ DWORD CConnection::TCPBandwidthMeter::CalculateUsage( DWORD tTime, bool /*bShort
 }
 
 // Add #bytes to history
-void CConnection::TCPBandwidthMeter::Add( const DWORD nBytes, const DWORD tNow )
+void CConnection::TCPBandwidthMeter::Add( const uint32_t nBytes, const uint32_t tNow )
 {
 	if ( tNow - tLastSlot < METER_MINIMUM )
 	{

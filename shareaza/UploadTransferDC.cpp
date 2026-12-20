@@ -76,7 +76,7 @@ void CUploadTransferDC::Cleanup(BOOL bDequeue)
 	m_nState = upsReady;
 }
 
-DWORD CUploadTransferDC::GetMeasuredSpeed()
+uint32_t CUploadTransferDC::GetMeasuredSpeed()
 {
 	if ( m_pClient == NULL )
 		return 0;
@@ -103,7 +103,7 @@ BOOL CUploadTransferDC::OnRun()
 	if ( ! CUploadTransfer::OnRun() )
 		return FALSE;
 
-	DWORD tNow = GetTickCount();
+	uint32_t tNow = GetTickCount();
 
 	switch ( m_nState )
 	{
@@ -181,14 +181,14 @@ BOOL CUploadTransferDC::OnWrite()
 			// Reading next data chunk of file
 			QWORD nToRead = min( m_nLength - m_nPosition, 1024000ull ); // 1000 KB
 			QWORD nRead = 0;
-			auto_array< BYTE > pBuffer( new BYTE[ (size_t)nToRead ] );
+			auto_array< uint8_t > pBuffer( new uint8_t[ (size_t)nToRead ] );
 			if ( ! ReadFile( m_nFileBase + m_nOffset + m_nPosition,
 				pBuffer.get(), nToRead, &nRead ) || nToRead != nRead )
 			{
 				// File error
 				return FALSE;
 			}
-			m_pClient->Write( pBuffer.get(), (DWORD)nRead );
+			m_pClient->Write( pBuffer.get(), (uint32_t)nRead );
 
 			m_nPosition += nRead;
 			m_nUploaded += nRead;
@@ -508,8 +508,8 @@ BOOL CUploadTransferDC::RequestTigerTree(CLibraryFile* pFile, QWORD nOffset, QWO
 		return FALSE;
 	}
 
-	BYTE* pSerialTree = NULL;
-	DWORD nSerialTree = 0;
+	uint8_t* pSerialTree = NULL;
+	uint32_t nSerialTree = 0;
 	if ( ! pTigerTree->ToBytesLevel1( &pSerialTree, &nSerialTree ) )
 	{
 		return FALSE;

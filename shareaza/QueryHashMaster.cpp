@@ -93,7 +93,7 @@ void CQueryHashMaster::Remove(CQueryHashTable* pTable)
 
 void CQueryHashMaster::Build()
 {
-	DWORD tNow = GetTickCount();
+	uint32_t tNow = GetTickCount();
 
 	if ( m_bValid )
 	{

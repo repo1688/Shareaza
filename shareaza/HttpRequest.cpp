@@ -93,7 +93,7 @@ void CHttpRequest::AddHeader(LPCTSTR pszKey, LPCTSTR pszValue)
 	}
 }*/
 
-void CHttpRequest::LimitContentLength(DWORD nLimit)
+void CHttpRequest::LimitContentLength(uint32_t nLimit)
 {
 	if ( IsPending() ) return;
 	m_nLimit = nLimit;
@@ -233,34 +233,34 @@ void CHttpRequest::OnRun()
 			( m_bUseCookie ? 0 : INTERNET_FLAG_NO_COOKIES ) );
 		if ( hURL )
 		{
-			DWORD nLength = 255;
-			BYTE nNull = 0;
+			uint32_t nLength = 255;
+			uint8_t nNull = 0;
 			if ( ! IsThreadEnabled() || ! HttpQueryInfo( hURL, HTTP_QUERY_STATUS_TEXT,
-				m_sStatusString.GetBuffer( nLength ), &nLength, 0 ) ) nLength = 0;
+				m_sStatusString.GetBuffer( nLength ), (LPDWORD)&nLength, 0 ) ) nLength = 0;
 			m_sStatusString.ReleaseBuffer( nLength );
 			if ( m_sStatusString.GetLength() )
 			{
 				m_pResponse = new CBuffer();
-				DWORD nRemaining = 0;
+				uint32_t nRemaining = 0;
 				for ( ; IsThreadEnabled() &&
-					InternetQueryDataAvailable( hURL, &nRemaining, 0, 0 ) &&
+					InternetQueryDataAvailable( hURL, (LPDWORD)&nRemaining, 0, 0 ) &&
 					nRemaining > 0 &&
 					m_pResponse->EnsureBuffer( nRemaining ); )
 				{
 					if ( ! InternetReadFile( hURL, m_pResponse->m_pBuffer +
-						m_pResponse->m_nLength, nRemaining, &nRemaining ) ) break;
+						m_pResponse->m_nLength, nRemaining, (LPDWORD)&nRemaining ) ) break;
 					m_pResponse->m_nLength += nRemaining;
 					if ( m_nLimit > 0 && m_pResponse->m_nLength > m_nLimit ) break;
 				}
 				if ( IsThreadEnabled() && nRemaining == 0 )
 				{
 					nLength = 0;
-					HttpQueryInfo( hURL, HTTP_QUERY_RAW_HEADERS, &nNull, &nLength, 0 );
+					HttpQueryInfo( hURL, HTTP_QUERY_RAW_HEADERS, &nNull, (LPDWORD)&nLength, 0 );
 					if ( nLength )
 					{
 						LPTSTR pszHeaders = new TCHAR[ nLength + 1 ];
 						pszHeaders[ 0 ] = pszHeaders[ 1 ] = 0;
-						HttpQueryInfo( hURL, HTTP_QUERY_RAW_HEADERS, pszHeaders, &nLength, 0 );
+						HttpQueryInfo( hURL, HTTP_QUERY_RAW_HEADERS, pszHeaders, (LPDWORD)&nLength, 0 );
 						for ( LPTSTR pszHeader = pszHeaders ; *pszHeader ; )
 						{
 							CString strHeader( pszHeader );
@@ -281,7 +281,7 @@ void CHttpRequest::OnRun()
 
 						nLength = 4;
 						HttpQueryInfo( hURL, HTTP_QUERY_STATUS_CODE | HTTP_QUERY_FLAG_NUMBER,
-							&m_nStatusCode, &nLength, 0 );
+							&m_nStatusCode, (LPDWORD)&nLength, 0 );
 					}
 				}
 			}

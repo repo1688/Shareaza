@@ -27,7 +27,7 @@ public:
 
 	bool				HasSucceeded() const;
 	void				Abort();
-	DWORD				GetFileError() const;
+	uint32_t				GetFileError() const;
 	dtask				GetTaskType() const;
 	// Get progress of current operation (0..100%)
 	float				GetProgress() const;
@@ -37,7 +37,7 @@ private:
 	dtask				m_nTask;
 	bool				m_bSuccess;
 	CString				m_sDestination;
-	DWORD				m_nFileError;
+	uint32_t				m_nFileError;
 	CListCompat< CString >	m_oMergeFiles;		// Source filenames
 	Fragments::List		m_oMergeGaps;		// Missed ranges in source file
 	BOOL				m_bMergeValidation;	// Run validation after merging

@@ -188,7 +188,7 @@ int32_t CShellIcons::Get(LPCTSTR pszFile, int32_t nSize)
 	if ( ! hIcon )
 	{
 		SHFILEINFO sfi = {};
-		DWORD dwFlags = ( szFilename ? 0 : SHGFI_USEFILEATTRIBUTES ) | SHGFI_ICON | ( ( nSize == 16 ) ? SHGFI_SMALLICON : SHGFI_LARGEICON );
+		uint32_t dwFlags = ( szFilename ? 0 : SHGFI_USEFILEATTRIBUTES ) | SHGFI_ICON | ( ( nSize == 16 ) ? SHGFI_SMALLICON : SHGFI_LARGEICON );
 		if ( SHGetFileInfo( ( szFilename ? szFilename : szType ), FILE_ATTRIBUTE_NORMAL, &sfi, sizeof( SHFILEINFO ), dwFlags ) )
 		{
 			// 注：彻底去 COM 后不再走 SHGetImageList(IImageList) 分支，直接使用 SHGetFileInfo 返回的 hIcon。
@@ -341,115 +341,12 @@ CString	CShellIcons::GetMIME(LPCTSTR pszType)
 
 BOOL CShellIcons::Lookup(LPCTSTR pszType, HICON* phSmallIcon, HICON* phLargeIcon, CString* psName, CString* psMIME, HICON* phHugeIcon)
 {
-	DWORD nType, nResult;
-	TCHAR szResult[ MAX_PATH + 1 ];
-	HKEY hKey, hSub;
-
+	// 不再读取 HKCR 注册表；图标由 SHGetFileInfo 与内置类型图标提供
 	if ( phSmallIcon ) *phSmallIcon = NULL;
 	if ( phLargeIcon ) *phLargeIcon = NULL;
 	if ( phHugeIcon ) *phHugeIcon = NULL;
 	if ( psName ) psName->Empty();
 	if ( psMIME ) psMIME->Empty();
-
-	if ( pszType == NULL || *pszType == 0 ) return FALSE;
-
-	if ( RegOpenKeyEx( HKEY_CLASSES_ROOT, pszType, 0, KEY_READ, &hKey ) != ERROR_SUCCESS ) return FALSE;
-
-	if ( psMIME )
-	{
-		nResult = sizeof( TCHAR ) * MAX_PATH;
-		if ( RegQueryValueEx( hKey, _T("Content Type"), NULL, &nType, (LPBYTE)szResult, &nResult ) == ERROR_SUCCESS )
-		{
-			szResult[ nResult / sizeof(TCHAR) ] = 0;
-			*psMIME = szResult;
-		}
-	}
-
-	nResult = sizeof(TCHAR) * MAX_PATH;
-	if ( RegQueryValueEx( hKey, _T(""), NULL, &nType, (LPBYTE)szResult, &nResult ) != ERROR_SUCCESS )
-	{
-		RegCloseKey( hKey );
-		return FALSE;
-	}
-
-	RegCloseKey( hKey );
-	szResult[ nResult / sizeof(TCHAR) ] = 0;
-
-	if ( RegOpenKeyEx( HKEY_CLASSES_ROOT, szResult, 0, KEY_READ, &hKey ) != ERROR_SUCCESS ) return FALSE;
-
-	if ( psName )
-	{
-		nResult = sizeof( TCHAR ) * MAX_PATH;
-		if ( RegQueryValueEx( hKey, _T(""), NULL, &nType, (LPBYTE)szResult, &nResult ) == ERROR_SUCCESS )
-		{
-			szResult[ nResult / sizeof(TCHAR) ] = 0;
-			*psName = szResult;
-		}
-	}
-
-	if ( RegOpenKeyEx( hKey, _T("DefaultIcon"), 0, KEY_READ, &hSub ) != ERROR_SUCCESS )
-	{
-		if ( RegOpenKeyEx( hKey, _T("CurVer"), 0, KEY_READ, &hSub ) != ERROR_SUCCESS )
-		{
-			RegCloseKey( hKey );
-			return FALSE;
-		}
-		nResult = sizeof(TCHAR) * MAX_PATH;
-		if ( RegQueryValueEx( hSub, _T(""), NULL, &nType, (LPBYTE)szResult, &nResult ) != ERROR_SUCCESS )
-		{
-			RegCloseKey( hSub );
-			RegCloseKey( hKey );
-			return FALSE;
-		}
-		RegCloseKey( hSub );
-		RegCloseKey( hKey );
-		szResult[ nResult / sizeof(TCHAR) ] = 0;
-
-		if ( RegOpenKeyEx( HKEY_CLASSES_ROOT, szResult, 0, KEY_READ, &hKey ) != ERROR_SUCCESS ) return FALSE;
-
-		if ( psName )
-		{
-			nResult = sizeof(TCHAR) * MAX_PATH; nType = REG_SZ;
-			if ( RegQueryValueEx( hKey, _T(""), NULL, &nType, (LPBYTE)szResult, &nResult ) == ERROR_SUCCESS )
-			{
-				szResult[ nResult / sizeof(TCHAR) ] = 0;
-				*psName = szResult;
-			}
-		}
-
-		if ( RegOpenKeyEx( hKey, _T("DefaultIcon"), 0, KEY_READ, &hSub ) != ERROR_SUCCESS )
-		{
-			RegCloseKey( hSub );
-			RegCloseKey( hKey );
-			return FALSE;
-		}
-	}
-
-	nResult = sizeof(TCHAR) * MAX_PATH;
-	nType = REG_SZ;
-	if ( RegQueryValueEx( hSub, _T(""), NULL, &nType, (LPBYTE)szResult, &nResult ) != ERROR_SUCCESS )
-	{
-		RegCloseKey( hSub );
-		RegCloseKey( hKey );
-		return FALSE;
-	}
-	
-	RegCloseKey( hSub );
-	RegCloseKey( hKey );
-	szResult[ nResult / sizeof(TCHAR) ] = 0;
-
-	if ( ! LoadIcon( szResult, phSmallIcon, phLargeIcon, phHugeIcon ) )
-		return FALSE;
-
-	if ( Settings.General.LanguageRTL )
-	{
-		if ( phSmallIcon && *phSmallIcon )
-			*phSmallIcon = CreateMirroredIcon( *phSmallIcon );
-		if ( phLargeIcon && *phLargeIcon )
-			*phLargeIcon = CreateMirroredIcon( *phLargeIcon );
-		if ( phHugeIcon && *phHugeIcon )
-			*phHugeIcon = CreateMirroredIcon( *phHugeIcon );
-	}
-
-	return TRUE;
+	(void)pszType;
+	return FALSE;
 }

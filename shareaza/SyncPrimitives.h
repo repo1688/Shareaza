@@ -22,7 +22,7 @@ public:
 	explicit CRazaSyncObject( HANDLE hObject ) : m_hObject( hObject ) { }
 	virtual ~CRazaSyncObject() { }
 
-	virtual BOOL Lock( DWORD dwTimeout = INFINITE ) = 0;
+	virtual BOOL Lock( uint32_t dwTimeout = INFINITE ) = 0;
 	virtual BOOL Unlock() = 0;
 
 #ifdef _DEBUG
@@ -52,7 +52,7 @@ public:
 		::DeleteCriticalSection( &m_sect );
 	}
 
-	virtual BOOL Lock( DWORD /*dwTimeout*/ = INFINITE )
+	virtual BOOL Lock( uint32_t /*dwTimeout*/ = INFINITE )
 	{
 		// 与 MFC CCriticalSection::Lock(DWORD) 一致：EnterCriticalSection 无超时，参数被忽略
 		::EnterCriticalSection( &m_sect );
@@ -87,7 +87,7 @@ public:
 			::CloseHandle( m_hObject );
 	}
 
-	virtual BOOL Lock( DWORD dwTimeout = INFINITE )
+	virtual BOOL Lock( uint32_t dwTimeout = INFINITE )
 	{
 		// 与 MFC CSyncObject::Lock 一致：WAIT_ABANDONED 视为失败
 		return ( ::WaitForSingleObject( m_hObject, dwTimeout ) == WAIT_OBJECT_0 );
@@ -118,7 +118,7 @@ public:
 			::CloseHandle( m_hObject );
 	}
 
-	virtual BOOL Lock( DWORD dwTimeout = INFINITE )
+	virtual BOOL Lock( uint32_t dwTimeout = INFINITE )
 	{
 		return ( ::WaitForSingleObject( m_hObject, dwTimeout ) == WAIT_OBJECT_0 );
 	}
@@ -154,7 +154,7 @@ public:
 		Unlock();
 	}
 
-	BOOL Lock( DWORD dwTimeout = INFINITE )
+	BOOL Lock( uint32_t dwTimeout = INFINITE )
 	{
 		assert( m_pObject != NULL );
 		if ( m_pObject != NULL && ! m_bAcquired )

@@ -8,6 +8,8 @@
 #include "EDClient.h"
 #include "QuerySearch.h"
 #include "Neighbours.h"
+#include <tinyxml2.h>
+#include "ValueConv.h"
 
 
 //////////////////////////////////////////////////////////////////////
@@ -45,7 +47,7 @@ CUploadQueue::~CUploadQueue()
 		pUpload->m_pQueue = NULL;
 	}
 
-	for ( DWORD nPosition = 0 ; nPosition < GetQueuedCount() ; nPosition++ )
+	for ( uint32_t nPosition = 0 ; nPosition < GetQueuedCount() ; nPosition++ )
 	{
 		CUploadTransfer* pUpload = m_pQueued[ nPosition ];
 		pUpload->m_pQueue = NULL;
@@ -104,7 +106,7 @@ CString CUploadQueue::GetCriteriaString() const
 //////////////////////////////////////////////////////////////////////
 // CUploadQueue criteria testing
 
-BOOL CUploadQueue::CanAccept(PROTOCOLID nProtocol, LPCTSTR pszName, QWORD nSize, DWORD nFileState, LPCTSTR pszShareTags) const
+BOOL CUploadQueue::CanAccept(PROTOCOLID nProtocol, LPCTSTR pszName, QWORD nSize, uint32_t nFileState, LPCTSTR pszShareTags) const
 {
 	if ( ! m_bEnable ) return FALSE;
 
@@ -146,7 +148,7 @@ BOOL CUploadQueue::Enqueue(CUploadTransfer* pUpload, BOOL bForce, BOOL bStart)
 			// If reward is on, a non-sharer might not queue.
 			// Check if the # already queued plus # reserved by the reward
 			// percentage is greater than the queue would be able to hold.
-			DWORD nReserved = m_nCapacity * Settings.Uploads.RewardQueuePercentage / 100ul;
+			uint32_t nReserved = m_nCapacity * Settings.Uploads.RewardQueuePercentage / 100ul;
 			if ( GetQueuedCount() + nReserved >= m_nCapacity )
 			{
 				return FALSE;
@@ -192,7 +194,7 @@ BOOL CUploadQueue::Dequeue(CUploadTransfer* pUpload)
 		return TRUE;
 	}
 
-	for ( DWORD nPosition = 0 ; nPosition < GetQueuedCount() ; nPosition++ )
+	for ( uint32_t nPosition = 0 ; nPosition < GetQueuedCount() ; nPosition++ )
 	{
 		if ( m_pQueued[ nPosition ] == pUpload )
 		{
@@ -215,7 +217,7 @@ int32_t CUploadQueue::GetPosition(CUploadTransfer* pUpload, BOOL bStart)
 
 	if ( std::find( m_pActive.begin(), m_pActive.end(), pUpload ) != m_pActive.end() ) return 0;
 
-	for ( DWORD nPosition = 0 ; nPosition < GetQueuedCount() ; nPosition++ )
+	for ( uint32_t nPosition = 0 ; nPosition < GetQueuedCount() ; nPosition++ )
 	{
 		if ( m_pQueued[ nPosition ] == pUpload )
 		{
@@ -246,7 +248,7 @@ BOOL CUploadQueue::StealPosition(CUploadTransfer* pTarget, CUploadTransfer* pSou
 		return TRUE;
 	}
 
-	for ( DWORD nPosition = 0 ; nPosition < GetQueuedCount() ; nPosition++ )
+	for ( uint32_t nPosition = 0 ; nPosition < GetQueuedCount() ; nPosition++ )
 	{
 		if ( m_pQueued[ nPosition ] == pSource )
 		{
@@ -269,7 +271,7 @@ BOOL CUploadQueue::Start(CUploadTransfer* pUpload, BOOL bPeek)
 	assert( pUpload->m_pQueue == this );
 	assert( std::find( m_pActive.begin(), m_pActive.end(), pUpload ) == m_pActive.end() );
 
-	DWORD nTransfers = GetTransferCount();
+	uint32_t nTransfers = GetTransferCount();
 	if ( nTransfers >= m_nMaxTransfers ) return FALSE;
 
 	if ( nTransfers < m_nMinTransfers )
@@ -282,7 +284,7 @@ BOOL CUploadQueue::Start(CUploadTransfer* pUpload, BOOL bPeek)
 		return TRUE;
 	}
 
-	if ( DWORD nAvailable = GetAvailableBandwidth() )
+	if ( uint32_t nAvailable = GetAvailableBandwidth() )
 	{
 		if ( bPeek ) return TRUE;
 		StartImpl( pUpload );
@@ -312,9 +314,9 @@ void CUploadQueue::StartImpl(CUploadTransfer* pUpload)
 //////////////////////////////////////////////////////////////////////
 // CUploadQueue bandwidth limiting
 
-DWORD CUploadQueue::GetBandwidthPoints(DWORD nTransfers) const
+uint32_t CUploadQueue::GetBandwidthPoints(uint32_t nTransfers) const
 {
-	if ( nTransfers == (DWORD)-1 ) nTransfers = GetTransferCount();
+	if ( nTransfers == (uint32_t)-1 ) nTransfers = GetTransferCount();
 
 	if ( nTransfers == 0 ) return 0;
 	if ( nTransfers >= m_nMinTransfers ) return m_nBandwidthPoints;
@@ -322,12 +324,12 @@ DWORD CUploadQueue::GetBandwidthPoints(DWORD nTransfers) const
 	return m_nBandwidthPoints * nTransfers / max( 1ul, m_nMinTransfers );
 }
 
-DWORD CUploadQueue::GetBandwidthLimit(DWORD nTransfers) const
+uint32_t CUploadQueue::GetBandwidthLimit(uint32_t nTransfers) const
 {
-	DWORD nLocalPoints = GetBandwidthPoints( nTransfers );
+	uint32_t nLocalPoints = GetBandwidthPoints( nTransfers );
 	if ( nLocalPoints == 0 ) return 0;
 
-	DWORD nTotalPoints = nLocalPoints;
+	uint32_t nTotalPoints = nLocalPoints;
 
 	CQuickLock oLock( UploadQueues.m_pSection );
 	for ( POSITION pos = UploadQueues.GetIterator() ; pos ; )
@@ -340,9 +342,9 @@ DWORD CUploadQueue::GetBandwidthLimit(DWORD nTransfers) const
 		( nLocalPoints + Settings.Uploads.ThrottleMode ) / max( 1ul, nTotalPoints );
 }
 
-DWORD CUploadQueue::GetAvailableBandwidth() const
+uint32_t CUploadQueue::GetAvailableBandwidth() const
 {
-	DWORD nTransfers = GetTransferCount();
+	uint32_t nTransfers = GetTransferCount();
 
 	if ( nTransfers < m_nMinTransfers )
 	{
@@ -350,8 +352,8 @@ DWORD CUploadQueue::GetAvailableBandwidth() const
 		return GetBandwidthLimit( nTransfers ) / nTransfers;
 	}
 
-	DWORD nTotal = GetBandwidthLimit();
-	DWORD nUsed = 0;
+	uint32_t nTotal = GetBandwidthLimit();
+	uint32_t nUsed = 0;
 
 	for ( auto it = m_pActive.begin() ; it != m_pActive.end() ; ++it )
 	{
@@ -363,7 +365,7 @@ DWORD CUploadQueue::GetAvailableBandwidth() const
 
 	if ( nUsed >= nTotal ) return 0;
 
-	DWORD nAvailable = nTotal - nUsed;
+	uint32_t nAvailable = nTotal - nUsed;
 
 	if ( nAvailable < Settings.Uploads.FreeBandwidthValue ) return 0;
 	if ( nAvailable < ( nTotal * Settings.Uploads.FreeBandwidthFactor / 100 ) ) return 0;
@@ -371,7 +373,7 @@ DWORD CUploadQueue::GetAvailableBandwidth() const
 	return nAvailable;
 }
 
-DWORD CUploadQueue::GetPredictedBandwidth() const
+uint32_t CUploadQueue::GetPredictedBandwidth() const
 {
 	// This could be more accurate
 	return GetBandwidthLimit( m_nMinTransfers ) /
@@ -383,12 +385,12 @@ DWORD CUploadQueue::GetPredictedBandwidth() const
 
 void CUploadQueue::SpreadBandwidth()
 {
-	const DWORD nCount = GetTransferCount();
+	const uint32_t nCount = GetTransferCount();
 	if ( nCount == 0 )
 		// Nothing to do
 		return;
 
-	const DWORD nLimit = GetBandwidthLimit() / nCount;
+	const uint32_t nLimit = GetBandwidthLimit() / nCount;
 	for ( auto it = m_pActive.begin() ; it != m_pActive.end() ; ++it )
 	{
 		CUploadTransfer* pActive = *it;
@@ -398,7 +400,7 @@ void CUploadQueue::SpreadBandwidth()
 
 void CUploadQueue::RescaleBandwidth()
 {
-	const DWORD nCount = GetTransferCount();
+	const uint32_t nCount = GetTransferCount();
 	if ( nCount == 0 )
 		// Nothing to do
 		return;
@@ -409,11 +411,11 @@ void CUploadQueue::RescaleBandwidth()
 		return;
 	}
 
-	const DWORD nTotal = GetBandwidthLimit();
+	const uint32_t nTotal = GetBandwidthLimit();
 	if ( nTotal == 0 )
 		return;
 
-	DWORD nAllocated = 0;
+	uint32_t nAllocated = 0;
 	for ( auto it = m_pActive.begin() ; it != m_pActive.end() ; ++it )
 	{
 		CUploadTransfer* pActive = *it;
@@ -432,90 +434,59 @@ void CUploadQueue::RescaleBandwidth()
 	for ( auto it = m_pActive.begin() ; it != m_pActive.end() ; ++it )
 	{
 		CUploadTransfer* pActive = *it;
-		pActive->SetSpeedLimit( (DWORD)( nScale * pActive->GetMaxSpeed() ) );
+		pActive->SetSpeedLimit( (uint32_t)( nScale * pActive->GetMaxSpeed() ) );
 	}
 }
 
 //////////////////////////////////////////////////////////////////////
-// CUploadQueue serialize
+// CUploadQueue XML persistence
 
-void CUploadQueue::Serialize(CArchive& ar, int32_t nVersion)
+void CUploadQueue::ToXML(tinyxml2::XMLElement* pNode) const
 {
-	if ( ar.IsStoring() )
-	{
-		ar << m_sName;
-		ar << m_bEnable;
+	{ std::string strVal = Conv::Utf8( m_sName ); if ( !strVal.empty() ) (pNode)->SetAttribute( "name", strVal.c_str() ); };
+	(pNode)->SetAttribute( "enable", m_bEnable != FALSE );
+	(pNode)->SetAttribute( "protocols", (uint32_t)m_nProtocols );
+	(pNode)->SetAttribute( "minSize", (uint64_t)(m_nMinSize) );
+	(pNode)->SetAttribute( "maxSize", (uint64_t)(m_nMaxSize) );
+	(pNode)->SetAttribute( "fileState", (uint32_t)m_nFileStateFlag );
+	{ std::string strVal = Conv::Utf8( m_sShareTag ); if ( !strVal.empty() ) (pNode)->SetAttribute( "shareTag", strVal.c_str() ); };
+	{ std::string strVal = Conv::Utf8( m_sNameMatch ); if ( !strVal.empty() ) (pNode)->SetAttribute( "nameMatch", strVal.c_str() ); };
 
-		ar << m_nProtocols;
-		ar << m_nMinSize;
-		ar << m_nMaxSize;
-		ar << m_nFileStateFlag;
-		ar << m_sShareTag;
-		ar << m_sNameMatch;
+	(pNode)->SetAttribute( "capacity", (uint32_t)m_nCapacity );
+	(pNode)->SetAttribute( "minTransfers", (uint32_t)m_nMinTransfers );
+	(pNode)->SetAttribute( "maxTransfers", (uint32_t)m_nMaxTransfers );
+	(pNode)->SetAttribute( "bandwidthPoints", (uint32_t)m_nBandwidthPoints );
+	(pNode)->SetAttribute( "rotate", m_bRotate != FALSE );
+	(pNode)->SetAttribute( "rotateTime", (uint32_t)m_nRotateTime );
+	(pNode)->SetAttribute( "rotateChunk", (uint32_t)m_nRotateChunk );
+	(pNode)->SetAttribute( "rewardUploaders", m_bRewardUploaders != FALSE );
 
-		ar << m_nCapacity;
-		ar << m_nMinTransfers;
-		ar << m_nMaxTransfers;
-		ar << m_nBandwidthPoints;
-		ar << m_bRotate;
-		ar << m_nRotateTime;
-		ar << m_nRotateChunk;
-		ar << m_bRewardUploaders;
+	(pNode)->SetAttribute( "expanded", m_bExpanded != FALSE );
+}
 
-		ar << m_bExpanded;
-	}
-	else
-	{
-		ar >> m_sName;
-		ar >> m_bEnable;
+void CUploadQueue::FromXML(const tinyxml2::XMLElement* pNode)
+{
+	if ( pNode == NULL )
+		return;
 
-		ar >> m_nProtocols;
+	m_sName = Conv::Wide( (pNode)->Attribute( "name" ) );
+	m_bEnable = (pNode)->BoolAttribute( "enable", true ) ? TRUE : FALSE;
 
-		if ( nVersion >= 3 )
-		{
-			ar >> m_nMinSize;
-			ar >> m_nMaxSize;
-		}
-		else
-		{
-			DWORD nInt32;
-			ar >> nInt32;
-			m_nMinSize = nInt32;
-			ar >> nInt32;
-			m_nMaxSize = nInt32;
-		}
+	m_nProtocols = (uint32_t)(pNode)->UnsignedAttribute( "protocols" );
+	m_nMinSize = (pNode)->Unsigned64Attribute( "minSize" );
+	m_nMaxSize = (pNode)->Unsigned64Attribute( "maxSize" );
+	m_nFileStateFlag = (uint32_t)(pNode)->UnsignedAttribute( "fileState", ulqBoth );
+	m_sShareTag = Conv::Wide( (pNode)->Attribute( "shareTag" ) );
+	m_sNameMatch = Conv::Wide( (pNode)->Attribute( "nameMatch" ) );
 
-		if ( nVersion >= 6 )
-		{
-			ar >> m_nFileStateFlag;
-		}
-		else
-		{
-			BOOL bPartial;
-			ar >> bPartial;
-			if ( bPartial )
-			{
-				m_nFileStateFlag = ulqPartial;
-			}
-			else
-			{
-				m_nFileStateFlag = ulqBoth;
-			}
-		}
+	m_nCapacity = (uint32_t)(pNode)->UnsignedAttribute( "capacity" );
+	m_nMinTransfers = (uint32_t)(pNode)->UnsignedAttribute( "minTransfers" );
+	m_nMaxTransfers = (uint32_t)(pNode)->UnsignedAttribute( "maxTransfers" );
+	m_nBandwidthPoints = (uint32_t)(pNode)->UnsignedAttribute( "bandwidthPoints" );
+	m_bRotate = (pNode)->BoolAttribute( "rotate", false ) ? TRUE : FALSE;
+	m_nRotateTime = (uint32_t)(pNode)->UnsignedAttribute( "rotateTime" );
+	m_nRotateChunk = (uint32_t)(pNode)->UnsignedAttribute( "rotateChunk" );
+	m_bRewardUploaders = (pNode)->BoolAttribute( "rewardUploaders", false ) ? TRUE : FALSE;
 
-		ar >> m_sShareTag;
-		ar >> m_sNameMatch;
-
-		ar >> m_nCapacity;
-		ar >> m_nMinTransfers;
-		ar >> m_nMaxTransfers;
-		ar >> m_nBandwidthPoints;
-		ar >> m_bRotate;
-		ar >> m_nRotateTime;
-		ar >> m_nRotateChunk;
-
-		if ( nVersion >= 5 ) ar >> m_bRewardUploaders;
-
-		if ( nVersion >= 4 ) ar >> m_bExpanded;
-	}
+	m_bExpanded = (pNode)->BoolAttribute( "expanded", true ) ? TRUE : FALSE;
 }
