@@ -439,7 +439,11 @@ CEDPacket* CQuerySearch::ToEDPacket(BOOL bUDP, uint32_t nServerFlags) const
 
 	CEDPacket* pPacket = NULL;
 
-	std::wstring strWords = m_pSchema->GetIndexedWords( m_pXML->GetFirstElement() );
+	// 搜索对象可能尚未绑定 schema/XML（如由下载任务触发的 ED2K 找源搜索），
+	// 此时 m_pXML 为 NULL，裸解引用会导致 0xC0000005。与 ToG2Packet 保持一致。
+	std::wstring strWords = ( m_pSchema && m_pXML != NULL )
+		? m_pSchema->GetIndexedWords( m_pXML->GetFirstElement() )
+		: std::wstring();
 
 	if ( bUDP )
 	{
