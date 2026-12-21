@@ -207,11 +207,11 @@ BOOL CKademlia::OnPacket(const SOCKADDR_IN* pHost, CEDPacket* pPacket)
 
 #ifdef _DEBUG
 	default:
-		CString tmp;
-		tmp.Format( _T("Unknown packet from %s:%u."),
-			(LPCTSTR)CString( inet_ntoa( pHost->sin_addr ) ),
-			htons( pHost->sin_port ) );
-		pPacket->Debug( tmp );
+		std::wstring tmp;
+		tmp = std::format( L"Unknown packet from {}:{}.", 
+			WideFromAscii( inet_ntoa( pHost->sin_addr  ) ).c_str(), 
+			htons( pHost->sin_port )  );
+		pPacket->Debug( tmp.c_str() );
 #endif // _DEBUG
 	}
 	return FALSE;

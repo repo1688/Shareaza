@@ -61,8 +61,7 @@ void CCrawlSession::Bootstrap()
 
 void CCrawlSession::SendCrawl(SOCKADDR_IN* pHost)
 {
-	theApp.Message( MSG_DEBUG, _T("CRAWL: Crawling host %s"),
-		(LPCTSTR)CString( inet_ntoa( pHost->sin_addr ) ) );
+	wprintf( L"CRAWL: Crawling host %s\n", WideFromAscii( inet_ntoa( pHost->sin_addr  ) ).c_str() );
 
 	CG2Packet* pPacket = CG2Packet::New( G2_PACKET_CRAWL_REQ, TRUE );
 	pPacket->WritePacket( G2_PACKET_CRAWL_RLEAF, 0 );
@@ -134,8 +133,7 @@ void CCrawlSession::OnCrawl(const SOCKADDR_IN* pHost, CG2Packet* pPacket)
 {
 	if ( ! m_bActive ) return;
 
-	theApp.Message( MSG_DEBUG, _T("CRAWL: Response from %s"),
-		(LPCTSTR)CString( inet_ntoa( pHost->sin_addr ) ) );
+	wprintf( L"CRAWL: Response from %s\n", WideFromAscii( inet_ntoa( pHost->sin_addr  ) ).c_str() );
 
 	CCrawlNode* pNode = Find( &pHost->sin_addr, TRUE );
 
@@ -243,7 +241,7 @@ void CCrawlNode::OnNode(CCrawlSession* pSession, CG2Packet* pPacket, uint32_t /*
 	BOOL bHub = FALSE;
 	int32_t nLeafs = 0;
 
-	CString strNick;
+	std::wstring strNick;
 	float nLatitude = 0;
 	float nLongitude = 0;
 
@@ -290,9 +288,7 @@ void CCrawlNode::OnNode(CCrawlSession* pSession, CG2Packet* pPacket, uint32_t /*
 		m_nLatitude		= nLatitude;
 		m_nLongitude	= nLongitude;
 
-		theApp.Message( MSG_DEBUG, _T("CRAWL: Found %s, %s(%i), \"%s\", lat: %.3f, lon: %.3f :"),
-			(LPCTSTR)CString( inet_ntoa( pHost.sin_addr ) ), bHub ? _T("hub") : _T("leaf"),
-			nLeafs, (LPCTSTR)strNick, double( nLatitude ), double( nLongitude ) );
+		wprintf( L"CRAWL: Found %s, %s(%i), \"%s\", lat: %.3f, lon: %.3f :\n", WideFromAscii( inet_ntoa( pHost.sin_addr  ) ).c_str(), bHub ? L"hub" : L"leaf", nLeafs, strNick.c_str(), double( nLatitude ), double( nLongitude ) );
 	}
 	else
 	{
@@ -313,8 +309,6 @@ void CCrawlNode::OnNode(CCrawlSession* pSession, CG2Packet* pPacket, uint32_t /*
 			m_pNeighbours.push_back( pNode );
 		}
 
-		theApp.Message( MSG_DEBUG, _T("CRAWL:    %s, %s(%i), \"%s\", lat: %.3f, lon: %.3f"),
-			(LPCTSTR)CString( inet_ntoa( pHost.sin_addr ) ), bHub ? _T("hub") : _T("leaf"),
-			nLeafs, (LPCTSTR)strNick, double( nLatitude ), double( nLongitude ) );
+		wprintf( L"CRAWL:    %s, %s(%i), \"%s\", lat: %.3f, lon: %.3f\n", WideFromAscii( inet_ntoa( pHost.sin_addr  ) ).c_str(), bHub ? L"hub" : L"leaf", nLeafs, strNick.c_str(), double( nLatitude ), double( nLongitude ) );
 	}
 }

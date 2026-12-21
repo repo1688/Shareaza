@@ -13,7 +13,7 @@ class CUploadTransferDC;
 class CDCClient : public CTransfer
 {
 public:
-	CDCClient(const IN_ADDR* pHubAddress = NULL, uint16_t nHubPort = 0, LPCTSTR szNick = NULL, LPCTSTR szRemoteNick = NULL);
+	CDCClient(const IN_ADDR* pHubAddress = NULL, uint16_t nHubPort = 0, const wchar_t* szNick = NULL, const wchar_t* szRemoteNick = NULL);
 	virtual ~CDCClient();
 
 	Hashes::Guid	m_oGUID;				// GUID to identify callback connections
@@ -24,7 +24,7 @@ public:
 	virtual BOOL	OnRun();
 
 	// Detect remote user agent
-	CString			GetUserAgent();
+	std::wstring			GetUserAgent();
 	// Re-connect
 	BOOL			Connect();
 	// Attach download transfer
@@ -36,7 +36,7 @@ public:
 	// Second part of handshaking - Send [$MyNick, $Lock,] $Supports, $Direction and $Key commands
 	BOOL			Handshake();
 	// Send command
-	BOOL			SendCommand(const CString& strSend);
+	BOOL			SendCommand(const std::wstring& strSend);
 	// Merge all useful data from old to current client and then destroy it
 	void			Merge(CDCClient* pClient);
 	// Destroy this object
@@ -53,12 +53,12 @@ public:
 	BOOL			OnPush();
 
 protected:
-	CString			m_sNick;				// User nick
+	std::wstring			m_sNick;				// User nick
 	CDownloadTransferDC*	m_pDownloadTransfer;	// Download stream
 	CUploadTransferDC*		m_pUploadTransfer;		// Upload stream
 	std::string		m_strKey;				// Key calculated for remote client lock
 	BOOL			m_bExtended;			// Using extended protocol
-	CStringList		m_oFeatures;			// Remote client supported features
+	StringList		m_oFeatures;			// Remote client supported features
 	TRISTATE		m_bDirection;			// Got $Direction command: TRI_TRUE - remote client want download, TRI_FALSE - upload.
 	BOOL			m_bNumberSent;			// My $Direction number sent
 	int32_t				m_nNumber;				// My $Direction number (0...0x7fff)

@@ -18,20 +18,20 @@ protected:
 	BOOL			m_bBusyFault;
 	BOOL			m_bRangeFault;
 	BOOL			m_bKeepAlive;
-	CString			m_sTigerTree;		// X-TigerTree-Path
+	std::wstring			m_sTigerTree;		// X-TigerTree-Path
 	BOOL			m_bTigerFetch;
 	BOOL			m_bTigerIgnore;
-	CString			m_sMetadata;		// X-Metadata-Path
+	std::wstring			m_sMetadata;		// X-Metadata-Path
 	BOOL			m_bMetaFetch;
 	BOOL			m_bGotRange;
 	BOOL			m_bGotRanges;
 	BOOL			m_bQueueFlag;
 	QWORD			m_nContentLength;
-	CString			m_sContentType;
+	std::wstring			m_sContentType;
 	uint32_t			m_nRetryDelay;      // Delay for queuing
 	uint32_t			m_nRetryAfter;      // Got "Retry-After: x" seconds
 	BOOL			m_bRedirect;
-	CString			m_sRedirectionURL;
+	std::wstring			m_sRedirectionURL;
 	BOOL			m_bGzip;			// Got "Content-Encoding: gzip" or x-gzip
 	BOOL			m_bCompress;		// Got "Content-Encoding: compress" or x-compress
 	BOOL			m_bDeflate;			// Got "Content-Encoding: deflate"
@@ -69,6 +69,6 @@ protected:
 	virtual BOOL	OnConnected();
 	virtual BOOL	OnRead();
 	virtual void	OnDropped();
-	virtual BOOL	OnHeaderLine(CString& strHeader, CString& strValue);
+	virtual BOOL	OnHeaderLine(std::wstring& strHeader, std::wstring& strValue);
 	virtual BOOL	OnHeadersComplete();
 };

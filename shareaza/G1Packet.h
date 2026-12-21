@@ -50,20 +50,20 @@ public:
 	void CacheHash();
 
 	// Get the packet's type, GUID, and all its bytes
-	virtual CString GetType() const;
-	CString         GetGUID() const;
+	virtual std::wstring GetType() const;
+	std::wstring         GetGUID() const;
 
 	virtual void	Reset();
 	virtual void    ToBuffer(CBuffer* pBuffer, bool bTCP = true); // Adds the Gnutella packet header and payload into the given CBuffer object
 
 #ifdef _DEBUG
 	// Record information about the packet for debugging purposes
-	virtual void Debug(LPCTSTR pszReason) const;
+	virtual void Debug(const wchar_t* pszReason) const;
 #endif // _DEBUG
 
 	// Convert between the various ways the program expresses packet types, like ping and pong
 	static int32_t     GnutellaTypeToIndex(uint8_t nType); // Turn a type byte, like 0x30, into index 4, both describe a query route packet
-	static LPCTSTR m_pszPackets[9];                 // Turn a type index, like 4, into text like "QRP" for query route packet
+	static const wchar_t* m_pszPackets[9];                 // Turn a type index, like 4, into text like "QRP" for query route packet
 
 	// Read IP/IPP/DIP/DIPP hosts from GGEP and add to cache.
 	// Returns amount of successfully added or updated hosts and -1 on errors.
@@ -71,7 +71,7 @@ public:
 
 	// Received SCP GGEP, send 5 random hosts from the cache
 	// Since we do not provide leaves, ignore the preference data
-	static void GGEPWriteRandomCache(CGGEPBlock& pGGEP, LPCTSTR pszID);
+	static void GGEPWriteRandomCache(CGGEPBlock& pGGEP, const wchar_t* pszID);
 
 	// Read Gnutella HUGE extension
 	bool ReadHUGE(CShareazaFile* pFile);
@@ -79,8 +79,8 @@ public:
 	bool ReadXML(CSchemaPtr& pSchema, CXMLElement*& pXML);
 
 	// Decode metadata and Schema from text or XML deflated or plain
-	static CXMLElement* AutoDetectSchema(LPCTSTR pszInfo);
-	static CXMLElement* AutoDetectAudio(LPCTSTR pszInfo);
+	static CXMLElement* AutoDetectSchema(const wchar_t* pszInfo);
+	static CXMLElement* AutoDetectAudio(const wchar_t* pszInfo);
 
 protected:
 
@@ -139,7 +139,7 @@ public:
 	inline virtual void Delete()
 	{
 		// Tell the pool to delete this packet
-		POOL.Delete( this ); // All it will really do is link it back into the list of packets we can use later
+		POOL.Delete(  this  ); // All it will really do is link it back into the list of packets we can use later
 	}
 
 	// Packet handler
@@ -242,92 +242,92 @@ inline void CG1Packet::CG1PacketPool::FreePoolImpl(CPacket* pPacket)
 // http://gnutella-specs.rakjar.de/index.php/Known_GGEP_Extension_Blocks
 
 // Browse Host (no value)
-const LPCTSTR GGEP_HEADER_BROWSE_HOST			= _T("BH");
+inline const wchar_t* const GGEP_HEADER_BROWSE_HOST			= L"BH";
 // Average daily uptime (seconds, 1-3 bytes)
-const LPCTSTR GGEP_HEADER_DAILY_AVERAGE_UPTIME	= _T("DU");
+inline const wchar_t* const GGEP_HEADER_DAILY_AVERAGE_UPTIME	= L"DU";
 // Unicast protocol support
-const LPCTSTR GGEP_HEADER_UNICAST_SUPPORT		= _T("GUE");
+inline const wchar_t* const GGEP_HEADER_UNICAST_SUPPORT		= L"GUE";
 // Vendor info. The value is like "LIME#". The first 4 bytes are the ASCII characters of the 4-character vendor code. The 5th byte has the major and minor version number squashed into a single byte.
-const LPCTSTR GGEP_HEADER_VENDOR_INFO			= _T("VC");
+inline const wchar_t* const GGEP_HEADER_VENDOR_INFO			= L"VC";
 // Ultrapeer support
-const LPCTSTR GGEP_HEADER_UP_SUPPORT			= _T("UP");
+inline const wchar_t* const GGEP_HEADER_UP_SUPPORT			= L"UP";
 // AddressSecurityToken support
-const LPCTSTR GGEP_HEADER_QUERY_KEY_SUPPORT		= _T("QK");
+inline const wchar_t* const GGEP_HEADER_QUERY_KEY_SUPPORT		= L"QK";
 // OOB v3 Security Token support
-const LPCTSTR GGEP_HEADER_SECURE_OOB			= _T("SO");
+inline const wchar_t* const GGEP_HEADER_SECURE_OOB			= L"SO";
 // AddressSecurityToken support
-const LPCTSTR GGEP_HEADER_MULTICAST_RESPONSE	= _T("MCAST");
+inline const wchar_t* const GGEP_HEADER_MULTICAST_RESPONSE	= L"MCAST";
 // PushProxy support
-const LPCTSTR GGEP_HEADER_PUSH_PROXY			= _T("PUSH");
+inline const wchar_t* const GGEP_HEADER_PUSH_PROXY			= L"PUSH";
 // PushProxy TLS indexes
-const LPCTSTR GGEP_HEADER_PUSH_PROXY_TLS		= _T("PUSH_TLS");
+inline const wchar_t* const GGEP_HEADER_PUSH_PROXY_TLS		= L"PUSH_TLS";
 // AlternateLocation support
-const LPCTSTR GGEP_HEADER_ALTS					= _T("ALT");
+inline const wchar_t* const GGEP_HEADER_ALTS					= L"ALT";
 // AlternateLocations that support TLS
-const LPCTSTR GGEP_HEADER_ALTS_TLS				= _T("ALT_TLS");
+inline const wchar_t* const GGEP_HEADER_ALTS_TLS				= L"ALT_TLS";
 // IpPort request
-const LPCTSTR GGEP_HEADER_IPPORT				= _T("IP");
+inline const wchar_t* const GGEP_HEADER_IPPORT				= L"IP";
 // UDP HostCache pongs
-const LPCTSTR GGEP_HEADER_UDP_HOST_CACHE		= _T("UDPHC");
+inline const wchar_t* const GGEP_HEADER_UDP_HOST_CACHE		= L"UDPHC";
 // Indicating support for packed ip/ports & udp host caches
-const LPCTSTR GGEP_HEADER_SUPPORT_CACHE_PONGS	= _T("SCP");
+inline const wchar_t* const GGEP_HEADER_SUPPORT_CACHE_PONGS	= L"SCP";
 // Packed IP/Ports
-const LPCTSTR GGEP_HEADER_PACKED_IPPORTS		= _T("IPP");
+inline const wchar_t* const GGEP_HEADER_PACKED_IPPORTS		= L"IPP";
 // Which packed IP/Ports support TLS
-const LPCTSTR GGEP_HEADER_PACKED_IPPORTS_TLS	= _T("IPP_TLS");
+inline const wchar_t* const GGEP_HEADER_PACKED_IPPORTS_TLS	= L"IPP_TLS";
 // Packed UDP Host Caches
-const LPCTSTR GGEP_HEADER_PACKED_HOSTCACHES		= _T("PHC");
+inline const wchar_t* const GGEP_HEADER_PACKED_HOSTCACHES		= L"PHC";
 // SHA1 URNs
-const LPCTSTR GGEP_HEADER_SHA1					= _T("S1");
+inline const wchar_t* const GGEP_HEADER_SHA1					= L"S1";
 // Tiger Tree Root URNs (24 bytes)
-const LPCTSTR GGEP_HEADER_TTROOT				= _T("TT");
+inline const wchar_t* const GGEP_HEADER_TTROOT				= L"TT";
 // Determine if a SHA1 is valid
-const LPCTSTR GGEP_HEADER_SHA1_VALID			= _T("SV");
+inline const wchar_t* const GGEP_HEADER_SHA1_VALID			= L"SV";
 // TLS support
-const LPCTSTR GGEP_HEADER_TLS_SUPPORT			= _T("TLS");
+inline const wchar_t* const GGEP_HEADER_TLS_SUPPORT			= L"TLS";
 // DHT support
-const LPCTSTR GGEP_HEADER_DHT_SUPPORT			= _T("DHT");
+inline const wchar_t* const GGEP_HEADER_DHT_SUPPORT			= L"DHT";
 // DHT IPP requests
-const LPCTSTR GGEP_HEADER_DHT_IPPORTS			= _T("DHTIPP");
+inline const wchar_t* const GGEP_HEADER_DHT_IPPORTS			= L"DHTIPP";
 // A feature query. This is 'WH' for legacy reasons, because 'What is New' was the first
-const LPCTSTR GGEP_HEADER_FEATURE_QUERY			= _T("WH");
+inline const wchar_t* const GGEP_HEADER_FEATURE_QUERY			= L"WH";
 // The extension header disabling OOB proxying
-const LPCTSTR GGEP_HEADER_NO_PROXY				= _T("NP");
+inline const wchar_t* const GGEP_HEADER_NO_PROXY				= L"NP";
 // MetaType query support
-const LPCTSTR GGEP_HEADER_META					= _T("M");
+inline const wchar_t* const GGEP_HEADER_META					= L"M";
 // Client locale
-const LPCTSTR GGEP_HEADER_CLIENT_LOCALE			= _T("LOC");
+inline const wchar_t* const GGEP_HEADER_CLIENT_LOCALE			= L"LOC";
 // Network wide file creation time (4 bytes)(in seconds)
-const LPCTSTR GGEP_HEADER_CREATE_TIME			= _T("CT");
+inline const wchar_t* const GGEP_HEADER_CREATE_TIME			= L"CT";
 // Firewalled Transfer support in Hits (1 byte - version, supported if version > 0)
-const LPCTSTR GGEP_HEADER_FW_TRANS				= _T("FW");
+inline const wchar_t* const GGEP_HEADER_FW_TRANS				= L"FW";
 // The extension header (key) indicating the GGEP block is the 'secure' block
-const LPCTSTR GGEP_HEADER_SECURE_BLOCK			= _T("SB");
+inline const wchar_t* const GGEP_HEADER_SECURE_BLOCK			= L"SB";
 // The extension header (key) indicating the value has a signature in it
-const LPCTSTR GGEP_HEADER_SIGNATURE				= _T("SIG");
+inline const wchar_t* const GGEP_HEADER_SIGNATURE				= L"SIG";
 // Equivalent of GGEP SCP but for GnucDNA peers only. Unlike SCP, it's also used as acknowledgment
-const LPCTSTR GGEP_HEADER_SUPPORT_GDNA			= _T("DNA");
+inline const wchar_t* const GGEP_HEADER_SUPPORT_GDNA			= L"DNA";
 // Legacy buggy version of GnucDNA DIPP
-const LPCTSTR GGEP_HEADER_GDNA_PACKED_IPPORTS_x	= _T("DIP");
+inline const wchar_t* const GGEP_HEADER_GDNA_PACKED_IPPORTS_x	= L"DIP";
 // Equivalent of GGEP IPP but contains GnucDNA peers only
-const LPCTSTR GGEP_HEADER_GDNA_PACKED_IPPORTS	= _T("DIPP");
+inline const wchar_t* const GGEP_HEADER_GDNA_PACKED_IPPORTS	= L"DIPP";
 // File hash. SHA1 only or SHA1 + Tiger
-const LPCTSTR GGEP_HEADER_HASH					= _T("H");
+inline const wchar_t* const GGEP_HEADER_HASH					= L"H";
 // URN but without "urn:" prefix
-const LPCTSTR GGEP_HEADER_URN					= _T("u");
+inline const wchar_t* const GGEP_HEADER_URN					= L"u";
 // Indicating the size of the file is 64 bit
-const LPCTSTR GGEP_HEADER_LARGE_FILE			= _T("LF");
+inline const wchar_t* const GGEP_HEADER_LARGE_FILE			= L"LF";
 // The prefix of the extension header indicating support for partial results
-const LPCTSTR GGEP_HEADER_PARTIAL_RESULT_PREFIX	= _T("PR");
+inline const wchar_t* const GGEP_HEADER_PARTIAL_RESULT_PREFIX	= L"PR";
 // Determine if the encoded ranges are unverified
-const LPCTSTR GGEP_HEADER_PARTIAL_RESULT_UNVERIFIED	= _T("PRU");
+inline const wchar_t* const GGEP_HEADER_PARTIAL_RESULT_UNVERIFIED	= L"PRU";
 // To support queries longer than previous length limit on query string fields
-const LPCTSTR GGEP_HEADER_EXTENDED_QUERY		= _T("XQ");
+inline const wchar_t* const GGEP_HEADER_EXTENDED_QUERY		= L"XQ";
 // Various information contained in a return path entry GGEP block
-const LPCTSTR GGEP_HEADER_RETURN_PATH_SOURCE	= _T("RPS");
-const LPCTSTR GGEP_HEADER_RETURN_PATH_HOPS		= _T("RPH");
-const LPCTSTR GGEP_HEADER_RETURN_PATH_ME		= _T("RPI");
-const LPCTSTR GGEP_HEADER_RETURN_PATH_TTL		= _T("RPT");
+inline const wchar_t* const GGEP_HEADER_RETURN_PATH_SOURCE	= L"RPS";
+inline const wchar_t* const GGEP_HEADER_RETURN_PATH_HOPS		= L"RPH";
+inline const wchar_t* const GGEP_HEADER_RETURN_PATH_ME		= L"RPI";
+inline const wchar_t* const GGEP_HEADER_RETURN_PATH_TTL		= L"RPT";
 
 // GGEP_HEADER_SUPPORT_CACHE_PONGS - Support Cache Pongs(SCP)
 #define GGEP_SCP_LEAF		0x00 // If we are a leaf

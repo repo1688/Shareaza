@@ -25,7 +25,7 @@ public:
 
 	QWORD			m_nFileBase;	// Base offset in requested file
 	BOOL			m_bFilePartial;	// Partial file flag
-	CString			m_sFileTags;	// File sharing tags
+	std::wstring			m_sFileTags;	// File sharing tags
 
 	BOOL			m_bLive;		// Live connection tag
 	uint32_t			m_nRequests;	// Request count
@@ -50,7 +50,7 @@ public:
 	virtual BOOL	Promote();
 	// Rename, delete or release uploading file.
 	// pszTarget == 0 - delete file; pszTarget == 1 - release file.
-	virtual BOOL	OnRename(LPCTSTR pszSource, LPCTSTR pszTarget);
+	virtual BOOL	OnRename(const wchar_t* pszSource, const wchar_t* pszTarget);
 
 	virtual float	GetProgress() const;
 	virtual uint32_t	GetAverageSpeed();
@@ -68,7 +68,7 @@ protected:
 	void		RotatingQueue(uint32_t tNow);
 	void		CalculateRating(uint32_t tNow);
 	void		ClearHashes();
-	BOOL		HashesFromURN(LPCTSTR pszURN);
+	BOOL		HashesFromURN(const wchar_t* pszURN);
 	void		ClearRequest();
 	BOOL		RequestComplete(const CLibraryFile* pFile);
 	BOOL		RequestPartial(CDownload* pDownload);

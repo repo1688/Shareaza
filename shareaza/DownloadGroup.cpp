@@ -6,7 +6,6 @@
 #include "Download.h"
 #include "Settings.h"
 #include "SchemaCache.h"
-#include "ShellIcons.h"
 #include "QuerySearch.h"
 #include "Transfers.h"
 #include <tinyxml2.h>
@@ -16,9 +15,8 @@
 //////////////////////////////////////////////////////////////////////
 // CDownloadGroup construction
 
-CDownloadGroup::CDownloadGroup(const LPCTSTR szName, const BOOL bTemporary) :
-	m_sName				( szName ? szName : _T("") ),
-	m_nImage			( SHI_FOLDER_OPEN ),
+CDownloadGroup::CDownloadGroup(const const wchar_t* szName, const BOOL bTemporary) :
+	m_sName				( szName ? szName : L"" ),
 	m_bRemoteSelected	( TRUE ),
 	m_bTemporary		( bTemporary ? TRI_FALSE : TRI_UNKNOWN ),
 	m_bTorrent			( FALSE )
@@ -34,7 +32,7 @@ CDownloadGroup::~CDownloadGroup()
 
 void CDownloadGroup::Add(CDownload* pDownload)
 {
-	if ( m_pDownloads.Find( pDownload ) == NULL )
+	if ( std::find( m_pDownloads.begin(), m_pDownloads.end(), pDownload ) == m_pDownloads.end() )
 	{
 		m_pDownloads.push_back( pDownload );
 		DownloadGroups.IncBaseCookie();
@@ -43,9 +41,10 @@ void CDownloadGroup::Add(CDownload* pDownload)
 
 void CDownloadGroup::Remove(CDownload* pDownload)
 {
-	if ( POSITION pos = m_pDownloads.Find( pDownload ) )
+	auto itFound = std::find( m_pDownloads.begin(), m_pDownloads.end(), pDownload );
+	if ( itFound != m_pDownloads.end() )
 	{
-		m_pDownloads.RemoveAt( pos );
+		m_pDownloads.erase( itFound );
 		DownloadGroups.IncBaseCookie();
 	}
 }
@@ -87,9 +86,10 @@ BOOL CDownloadGroup::Link(CDownload* pDownload)
 
 	if ( DownloadGroups.GetSuperGroup() != this )
 	{
-		if ( POSITION pos = m_pDownloads.Find( pDownload ) )
+		auto itFound = std::find( m_pDownloads.begin(), m_pDownloads.end(), pDownload );
+		if ( itFound != m_pDownloads.end() )
 		{
-			m_pDownloads.RemoveAt( pos );
+			m_pDownloads.erase( itFound );
 			DownloadGroups.IncBaseCookie();
 		}
 	}
@@ -106,13 +106,13 @@ BOOL CDownloadGroup::Link(CDownload* pDownload)
 
 	for ( POSITION pos = m_pFilters.GetHeadPosition() ; pos ; )
 	{
-		const CString strFilter = m_pFilters.GetNext( pos );
+		const std::wstring strFilter = m_pFilters.GetNext( pos );
 		
-		if ( strFilter.GetAt( 0 ) == _T('.') )
+		if ( strFilter[  0  ] == L'.' )
 		{
 			// Filter by extension
-			const int32_t nPos = pDownload->m_sName.ReverseFind( _T('.') );
-			if ( nPos != -1 && ! strFilter.CompareNoCase( pDownload->m_sName.Mid( nPos ) ) )
+			const int32_t nPos = pDownload->m_sName.rfind(  L'.'  );
+			if ( nPos != -1 && ! _wcsicmp( strFilter.c_str(), pDownload->m_sName.substr( (std::min)( size_t(  nPos  ), pDownload->m_sName.size() ) ).c_str() ) )
 			{
 				Add( pDownload );
 				return TRUE;
@@ -121,7 +121,7 @@ BOOL CDownloadGroup::Link(CDownload* pDownload)
 		else
 		{
 			// Filter by keywords
-			if ( CQuerySearch::WordMatch( pDownload->m_sName, strFilter ) )
+			if ( CQuerySearch::WordMatch( pDownload->m_sName.c_str(), strFilter.c_str() ) )
 			{
 				Add( pDownload );
 				return TRUE;
@@ -133,8 +133,8 @@ BOOL CDownloadGroup::Link(CDownload* pDownload)
 				const int32_t nTrackerCount = pDownload->m_pTorrent.GetTrackerCount();
 				for ( int32_t i = 0; i < nTrackerCount; ++i )
 				{
-					const CString strTracker = pDownload->m_pTorrent.GetTrackerAddress( i );
-					if ( _tcsistr( strTracker, strFilter ) != NULL )
+					const std::wstring strTracker = pDownload->m_pTorrent.GetTrackerAddress( i );
+					if ( _tcsistr( strTracker.c_str(), strFilter.c_str() ) != NULL )
 					{
 						Add( pDownload );
 						return TRUE;
@@ -167,44 +167,44 @@ int32_t CDownloadGroup::LinkAll()
 //////////////////////////////////////////////////////////////////////
 // CDownloadGroup add/remove a filter
 
-void CDownloadGroup::AddFilter(const CString& strFilter)
+void CDownloadGroup::AddFilter(const std::wstring& strFilter)
 {
-	if ( ! strFilter.IsEmpty() )
+	if ( ! strFilter.empty() )
 	{
-		if ( m_pFilters.Find( strFilter ) == NULL )
+		if ( std::find( m_pFilters.begin(), m_pFilters.end(), strFilter ) == m_pFilters.end() )
 			m_pFilters.push_back( strFilter );
 	}
 }
 
-void CDownloadGroup::RemoveFilter(const CString& strFilter)
+void CDownloadGroup::RemoveFilter(const std::wstring& strFilter)
 {
-	if ( ! strFilter.IsEmpty() )
+	if ( ! strFilter.empty() )
 	{
-		while ( POSITION pos = m_pFilters.Find( strFilter ) )
-			m_pFilters.RemoveAt( pos );
+		for ( auto itF = std::find( m_pFilters.begin(), m_pFilters.end(), strFilter ); itF != m_pFilters.end(); itF = std::find( m_pFilters.begin(), m_pFilters.end(), strFilter ) )
+			m_pFilters.erase( itF );
 	}
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadGroup schema
 
-void CDownloadGroup::SetSchema(LPCTSTR pszURI, BOOL bRemoveOldFilters)
+void CDownloadGroup::SetSchema(const wchar_t* pszURI, BOOL bRemoveOldFilters)
 {
 	if ( m_sSchemaURI != pszURI )
 	{
 		// Remove auto filters only
 		if ( bRemoveOldFilters && ! m_pFilters.empty() )
 		{
-			if ( CSchemaPtr pOldSchema = SchemaCache.Get( m_sSchemaURI ) )
+			if ( CSchemaPtr pOldSchema = SchemaCache.Get( m_sSchemaURI.c_str() ) )
 			{
 				for ( POSITION pos = pOldSchema->GetFilterIterator(); pos ; )
 				{
-					CString strFilter;
+					std::wstring strFilter;
 					BOOL bResult;
 					pOldSchema->GetNextFilter( pos, strFilter, bResult );
 					if ( bResult )
 					{
-						strFilter.Insert( 0, _T('.') );
+						strFilter.insert(  0, 1,  L'.'  );
 						RemoveFilter( strFilter );
 					}
 				}
@@ -214,37 +214,32 @@ void CDownloadGroup::SetSchema(LPCTSTR pszURI, BOOL bRemoveOldFilters)
 		m_sSchemaURI = pszURI;
 	}
 
-	if ( CSchemaPtr pSchema = SchemaCache.Get( m_sSchemaURI ) )
+	if ( CSchemaPtr pSchema = SchemaCache.Get( m_sSchemaURI.c_str() ) )
 	{
-		m_nImage = pSchema->m_nIcon16;
-		if ( pSchema->m_sHeaderTitle.IsEmpty() )
+		if ( pSchema->m_sHeaderTitle.empty() )
 			m_sName = pSchema->m_sTitle;
 		else
 			m_sName = pSchema->m_sHeaderTitle;
 	}
-	else
-	{
-		m_nImage = SHI_FOLDER_OPEN;
-	}
 }
 
-void CDownloadGroup::SetFolder(LPCTSTR pszFolder)
+void CDownloadGroup::SetFolder(const wchar_t* pszFolder)
 {
 	m_sFolder = pszFolder;
 }
 
 void CDownloadGroup::SetDefaultFilters()
 {
-	if ( CSchemaPtr pSchema = SchemaCache.Get( m_sSchemaURI ) )
+	if ( CSchemaPtr pSchema = SchemaCache.Get( m_sSchemaURI.c_str() ) )
 	{
 		for ( POSITION pos = pSchema->GetFilterIterator(); pos ; )
 		{
-			CString strFilter;
+			std::wstring strFilter;
 			BOOL bResult;
 			pSchema->GetNextFilter( pos, strFilter, bResult );
 			if ( bResult )
 			{
-				strFilter.Insert( 0, _T('.') );
+				strFilter.insert(  0, 1,  L'.'  );
 				AddFilter( strFilter );
 			}
 		}
@@ -261,7 +256,6 @@ void CDownloadGroup::ToXML(tinyxml2::XMLElement* pNode) const
 	{ std::string strVal = Conv::Utf8( m_sFolder ); if ( !strVal.empty() ) (pNode)->SetAttribute( "folder", strVal.c_str() ); };
 	(pNode)->SetAttribute( "temporary", Conv::TriToStr( m_bTemporary ) );
 	(pNode)->SetAttribute( "torrent", m_bTorrent != FALSE );
-	(pNode)->SetAttribute( "image", m_nImage );
 	(pNode)->SetAttribute( "remoteSelected", m_bRemoteSelected != FALSE );
 
 	if ( ! m_pFilters.empty() )
@@ -318,16 +312,15 @@ bool CDownloadGroup::FromXML(const tinyxml2::XMLElement* pNode)
 	// Restore default folder for Torrents
 	if ( CheckURI( m_sSchemaURI, CSchema::uriBitTorrent ) )
 	{
-		if ( m_sFolder.IsEmpty() || ! PathIsDirectory( m_sFolder ) )
+		if ( m_sFolder.empty() || ! PathIsDirectory( m_sFolder.c_str() ) )
 		{
 			m_sFolder = Settings.Downloads.TorrentPath;
 		}
 	}
 
-	SetSchema( m_sSchemaURI );
+	SetSchema( m_sSchemaURI.c_str() );
 
 	if ( pNode->Attribute( "image" ) != NULL )
-		m_nImage = (int32_t)(pNode)->IntAttribute( "image", m_nImage );
 
 	return true;
 }

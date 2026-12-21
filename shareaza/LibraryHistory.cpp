@@ -16,16 +16,16 @@ CLibraryHistory LibraryHistory;
 
 CLibraryHistory::CLibraryHistory()
 {
-	LastSeededTorrent.m_sName.Empty();
-	LastSeededTorrent.m_sPath.Empty();
+	LastSeededTorrent.m_sName.clear();
+	LastSeededTorrent.m_sPath.clear();
 
 	LastSeededTorrent.m_oBTH.clear();
 	LastSeededTorrent.m_tLastSeeded		= 0;
 	LastSeededTorrent.m_nUploaded		= 0;
 	LastSeededTorrent.m_nDownloaded		= 0;
 
-	LastCompletedTorrent.m_sName.Empty();
-	LastCompletedTorrent.m_sPath.Empty();
+	LastCompletedTorrent.m_sName.clear();
+	LastCompletedTorrent.m_sPath.clear();
 	LastCompletedTorrent.m_oBTH.clear();
 	LastCompletedTorrent.m_tLastSeeded	= 0;
 	LastCompletedTorrent.m_nUploaded	= 0;
@@ -81,7 +81,7 @@ BOOL CLibraryHistory::Check(CLibraryRecent* pRecent, int32_t nScope) const
 	ASSUME_LOCK( Library.m_pSection );
 
 	if ( nScope == 0 )
-		return ( m_pList.Find( pRecent ) != NULL );
+		return ( std::find( m_pList.begin(), m_pList.end(), pRecent ) != m_pList.end() );
 
 	for ( POSITION pos = m_pList.GetHeadPosition() ; pos && nScope > 0 ; )
 	{
@@ -98,14 +98,14 @@ BOOL CLibraryHistory::Check(CLibraryRecent* pRecent, int32_t nScope) const
 //////////////////////////////////////////////////////////////////////
 // CLibraryHistory lookups
 
-CLibraryRecent* CLibraryHistory::GetByPath(LPCTSTR pszPath) const
+CLibraryRecent* CLibraryHistory::GetByPath(const wchar_t* pszPath) const
 {
 	ASSUME_LOCK( Library.m_pSection );
 
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
 		CLibraryRecent* pRecent = GetNext( pos );
-		if ( pRecent->m_sPath.CompareNoCase( pszPath ) == 0 )
+		if ( _wcsicmp( pRecent->m_sPath.c_str(), pszPath ) == 0 )
 			return pRecent;
 	}
 
@@ -115,7 +115,7 @@ CLibraryRecent* CLibraryHistory::GetByPath(LPCTSTR pszPath) const
 //////////////////////////////////////////////////////////////////////
 // CLibraryHistory add new download
 
-void CLibraryHistory::Add(LPCTSTR pszPath, const CDownload* pDownload)
+void CLibraryHistory::Add(const wchar_t* pszPath, const CDownload* pDownload)
 {
 	CRazaSingleLock pLock( &Library.m_pSection, TRUE );
 
@@ -138,7 +138,7 @@ void CLibraryHistory::Submit(CLibraryFile* pFile)
 {
 	CRazaSingleLock pLock( &Library.m_pSection, TRUE );
 
-	if ( CLibraryRecent* pRecent = GetByPath( pFile->GetPath() ) )
+	if ( CLibraryRecent* pRecent = GetByPath( pFile->GetPath().c_str() ) )
 	{
 		if ( pRecent->m_pFile == NULL )
 		{
@@ -220,7 +220,7 @@ void CLibraryHistory::ToXML(tinyxml2::XMLElement* pNode)
 			pRecent->ToXML( (pNode)->InsertNewChildElement( "recent" ) );
 	}
 
-	if ( ! LastSeededTorrent.m_sPath.IsEmpty() )
+	if ( ! LastSeededTorrent.m_sPath.empty() )
 	{
 		tinyxml2::XMLElement* pElem = (pNode)->InsertNewChildElement( "seededTorrent" );
 		{ std::string strVal = Conv::Utf8( LastSeededTorrent.m_sPath ); if ( !strVal.empty() ) (pElem)->SetAttribute( "path", strVal.c_str() ); };
@@ -254,7 +254,7 @@ bool CLibraryHistory::FromXML(const tinyxml2::XMLElement* pNode)
 		LastSeededTorrent.m_sName = Conv::Wide( (pElem)->Attribute( "name" ) );
 		LastSeededTorrent.m_tLastSeeded = Conv::IsoToUnixTime( (pElem)->Attribute( "lastSeeded" ) );
 		Hashes::BtPureHash tmp;
-		{ const char* pszHash = (pElem)->Attribute( "bth" ); if ( pszHash && *pszHash ) (tmp).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ) ); };
+		{ const char* pszHash = (pElem)->Attribute( "bth" ); if ( pszHash && *pszHash ) (tmp).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ).c_str() ); };
 		LastSeededTorrent.m_oBTH = tmp;
 	}
 
@@ -272,7 +272,7 @@ CLibraryRecent::CLibraryRecent()
 	ZeroMemory( &m_tAdded, sizeof( m_tAdded ) );
 }
 
-CLibraryRecent::CLibraryRecent(LPCTSTR pszPath, const CDownload* pDownload)
+CLibraryRecent::CLibraryRecent(const wchar_t* pszPath, const CDownload* pDownload)
 	: m_pFile		( NULL )
 	, m_sPath		( pszPath )
 {

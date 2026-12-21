@@ -27,14 +27,14 @@ protected:
 // Operations
 public:
 	// Get all download group target folders (unique)
-	void				GetFolders(CStringIList& oFolders) const;
+	void				GetFolders(StringIList& oFolders) const;
 	CDownloadGroup*		GetSuperGroup();
-	CDownloadGroup*		Add(LPCTSTR pszName = NULL, BOOL bTemporary = FALSE, BOOL bUseExisting = FALSE);
+	CDownloadGroup*		Add(const wchar_t* pszName = NULL, BOOL bTemporary = FALSE, BOOL bUseExisting = FALSE);
 	void				Remove(CDownloadGroup* pGroup);
 	void				Link(CDownload* pDownload);
 	void				Unlink(CDownload* pDownload, BOOL bAndSuper = TRUE);
 	void				CreateDefault();
-	CString				GetCompletedPath(CDownload* pDownload) const;
+	std::wstring				GetCompletedPath(CDownload* pDownload) const;
 
 	void				Clear();
 	BOOL				Load();

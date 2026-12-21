@@ -233,11 +233,10 @@ typename RangeT::size_type List< RangeT, TraitsT, ContainerT >::insert(const Ran
 	if ( value.end() > limit() )
 	{
 //		throw ListException( value, limit() );
-		CString msg;
-		msg.Format( _T( "ListError - insert - size: %I64u - limit: %I64u - sum: %I64u - " )
-			_T( "Range - begin: %I64u - end: %I64u" ),
-			size(), limit(), Traits::length_sum(), value.begin(), value.end() );
-		theApp.Message( MSG_ERROR, msg );
+		std::wstring msg;
+		msg = std::format( L"ListError - insert - size: {} - limit: {} - sum: {} - Range - begin: {} - end: {}", 
+			size(),  limit(),  Traits::length_sum(),  value.begin(),  value.end()  );
+		wprintf( L"%s\n", msg.c_str() );
 		return 0;
 	}
 	if ( value.size() == 0 ) return 0;
@@ -254,11 +253,10 @@ typename RangeT::size_type List< RangeT, TraitsT, ContainerT >::insert(
 	if ( value.end() > limit() )
 	{
 //		throw ListException( value, limit() );
-		CString msg;
-		msg.Format( _T( "ListError - insert(h) - size: %I64u - limit: %I64u - sum: %I64u - " )
-			_T( "Range - begin: %I64u - end: %I64u" ),
-			size(), limit(), Traits::length_sum(), value.begin(), value.end() );
-		theApp.Message( MSG_ERROR, msg );
+		std::wstring msg;
+		msg = std::format( L"ListError - insert(h) - size: {} - limit: {} - sum: {} - Range - begin: {} - end: {}", 
+			size(),  limit(),  Traits::length_sum(),  value.begin(),  value.end()  );
+		wprintf( L"%s\n", msg.c_str() );
 		return 0;
 	}
 	if ( value.size() == 0 ) return 0;
@@ -275,11 +273,10 @@ typename RangeT::size_type List< RangeT, TraitsT, ContainerT >::erase(const Rang
 	if ( value.end() > limit() )
 	{
 //		throw ListException( value, limit() );
-		CString msg;
-		msg.Format( _T( "ListError - erase - size: %I64u - limit: %I64u - sum: %I64u - " )
-			_T( "Range - begin: %I64u - end: %I64u" ),
-			size(), limit(), Traits::length_sum(), value.begin(), value.end() );
-		theApp.Message( MSG_ERROR, msg );
+		std::wstring msg;
+		msg = std::format( L"ListError - erase - size: {} - limit: {} - sum: {} - Range - begin: {} - end: {}", 
+			size(),  limit(),  Traits::length_sum(),  value.begin(),  value.end()  );
+		wprintf( L"%s\n", msg.c_str() );
 		return 0;
 	}
 	if ( value.size() == 0 ) return 0;

@@ -57,44 +57,44 @@ CUploadQueue::~CUploadQueue()
 //////////////////////////////////////////////////////////////////////
 // CUploadQueue string criteria
 
-CString CUploadQueue::GetCriteriaString() const
+std::wstring CUploadQueue::GetCriteriaString() const
 {
-	CString str1;
+	std::wstring str1;
 
 	if ( m_nProtocols != 0 )
 	{
 		if ( m_nProtocols & (1<<PROTOCOL_HTTP) )
 		{
-			if ( str1.GetLength() ) str1 += _T(", ");
-			str1 += _T("HTTP");
+			if ( str1.length() ) str1 += L", ";
+			str1 += L"HTTP";
 		}
 		if ( m_nProtocols & (1<<PROTOCOL_ED2K) )
 		{
-			if ( str1.GetLength() ) str1 += _T(", ");
-			str1 += _T("ED2K");
+			if ( str1.length() ) str1 += L", ";
+			str1 += L"ED2K";
 		}
 	}
 
 	if ( m_nMinSize > 0 )
 	{
-		if ( str1.GetLength() ) str1 += _T(", ");
-		str1 = str1 + _T(">=") + Settings.SmartVolume( m_nMinSize );
+		if ( str1.length() ) str1 += L", ";
+		str1 = str1 + L">=" + Settings.SmartVolume( m_nMinSize );
 	}
 
 	if ( m_nMaxSize < ~0ull )
 	{
-		if ( str1.GetLength() ) str1 += _T(", ");
-		str1 = str1 + _T("<=") + Settings.SmartVolume( m_nMaxSize );
+		if ( str1.length() ) str1 += L", ";
+		str1 = str1 + L"<=" + Settings.SmartVolume( m_nMaxSize );
 	}
 
 	if ( m_nFileStateFlag == ulqPartial )
 	{
-		if ( str1.GetLength() ) str1 += _T(", ");
+		if ( str1.length() ) str1 += L", ";
 		str1 += LoadString(IDS_UPLOAD_QUEUE_PARTIAL );
 	}
 	else if ( m_nFileStateFlag == ulqLibrary )
 	{
-		if ( str1.GetLength() ) str1 += _T(", ");
+		if ( str1.length() ) str1 += L", ";
 		str1 += LoadString( IDS_UPLOAD_QUEUE_LIBRARY );
 	}
 
@@ -106,7 +106,7 @@ CString CUploadQueue::GetCriteriaString() const
 //////////////////////////////////////////////////////////////////////
 // CUploadQueue criteria testing
 
-BOOL CUploadQueue::CanAccept(PROTOCOLID nProtocol, LPCTSTR pszName, QWORD nSize, uint32_t nFileState, LPCTSTR pszShareTags) const
+BOOL CUploadQueue::CanAccept(PROTOCOLID nProtocol, const wchar_t* pszName, QWORD nSize, uint32_t nFileState, const wchar_t* pszShareTags) const
 {
 	if ( ! m_bEnable ) return FALSE;
 
@@ -118,16 +118,16 @@ BOOL CUploadQueue::CanAccept(PROTOCOLID nProtocol, LPCTSTR pszName, QWORD nSize,
 
 	if ( (m_nFileStateFlag & nFileState) == 0 ) return FALSE;
 
-	if ( m_sShareTag.GetLength() > 0 )
+	if ( m_sShareTag.length() > 0 )
 	{
 		if ( pszShareTags == NULL ) return FALSE;
-		if ( _tcsistr( pszShareTags, m_sShareTag ) == NULL ) return FALSE;
+		if ( _tcsistr( pszShareTags, m_sShareTag.c_str() ) == NULL ) return FALSE;
 	}
 
-	if ( m_sNameMatch.GetLength() > 0 )
+	if ( m_sNameMatch.length() > 0 )
 	{
 		if ( pszName == NULL ) return FALSE;
-		if ( CQuerySearch::WordMatch( pszName, m_sNameMatch ) == FALSE ) return FALSE;
+		if ( CQuerySearch::WordMatch( pszName, m_sNameMatch.c_str() ) == FALSE ) return FALSE;
 	}
 
 	return TRUE;
@@ -279,8 +279,7 @@ BOOL CUploadQueue::Start(CUploadTransfer* pUpload, BOOL bPeek)
 		if ( bPeek ) return TRUE;
 		StartImpl( pUpload );
 		SpreadBandwidth();
-		theApp.Message( MSG_DEBUG, _T("Starting upload to %s because the minimum has not been reached."),
-			(LPCTSTR)pUpload->m_sAddress );
+		wprintf( L"Starting upload to %s because the minimum has not been reached.\n", pUpload->m_sAddress.c_str() );
 		return TRUE;
 	}
 
@@ -289,8 +288,7 @@ BOOL CUploadQueue::Start(CUploadTransfer* pUpload, BOOL bPeek)
 		if ( bPeek ) return TRUE;
 		StartImpl( pUpload );
 		pUpload->SetSpeedLimit( nAvailable );
-		theApp.Message( MSG_DEBUG, _T("Starting upload to %s because there is %s available."),
-			(LPCTSTR)pUpload->m_sAddress, (LPCTSTR)Settings.SmartSpeed( nAvailable ) );
+		wprintf( L"Starting upload to %s because there is %s available.\n", pUpload->m_sAddress.c_str(), Settings.SmartSpeed( nAvailable ).c_str() );
 		return TRUE;
 	}
 

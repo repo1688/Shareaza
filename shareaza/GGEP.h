@@ -24,8 +24,8 @@ public:
 	CGGEPBlock();
 	virtual ~CGGEPBlock();
 
-	CGGEPItem*	Add(LPCTSTR pszID);
-	CGGEPItem*	Find(LPCTSTR pszID, uint32_t nMinLength = 0) const;
+	CGGEPItem*	Add(const wchar_t* pszID);
+	CGGEPItem*	Find(const wchar_t* pszID, uint32_t nMinLength = 0) const;
 	BOOL		ReadFromPacket(CPacket* pPacket);
 	void		Write(CPacket* pPacket);
 
@@ -61,16 +61,16 @@ protected:
 class CGGEPItem
 {
 public:
-	CGGEPItem(LPCTSTR pszID = NULL);
+	CGGEPItem(const wchar_t* pszID = NULL);
 	virtual ~CGGEPItem();
 
 	CGGEPItem*	m_pNext;
-	CString		m_sID;
+	std::wstring		m_sID;
 	uint8_t*		m_pBuffer;
 	uint32_t		m_nLength;
 	uint32_t		m_nPosition;
 
-	inline BOOL	IsNamed(LPCTSTR pszID) const
+	inline BOOL	IsNamed(const wchar_t* pszID) const
 	{
 		return ( m_sID == pszID );
 	}
@@ -82,8 +82,8 @@ public:
 	void		WriteShort(uint16_t nValue);
 	void		WriteLong(uint32_t nValue);
 	void		WriteInt64(QWORD nValue);
-	CString		ToString() const;
-	void		WriteUTF8(const CString& strText);
+	std::wstring		ToString() const;
+	void		WriteUTF8(const std::wstring& strText);
 	void		WriteVary(QWORD nValue);	// Write variable length (1..8 bytes) according parameter value
 
 protected:

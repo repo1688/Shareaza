@@ -29,7 +29,7 @@ CDownloadGroups::~CDownloadGroups()
 	Clear();
 }
 
-void CDownloadGroups::GetFolders(CStringIList& oFolders) const
+void CDownloadGroups::GetFolders(StringIList& oFolders) const
 {
 	CQuickLock pLock( m_pSection );
 
@@ -37,7 +37,7 @@ void CDownloadGroups::GetFolders(CStringIList& oFolders) const
 	{
 		const CDownloadGroup* pGroup = GetNext( pos );
 
-		if ( ! pGroup->m_sFolder.IsEmpty() && oFolders.Find( pGroup->m_sFolder ) == NULL )
+		if ( ! pGroup->m_sFolder.empty() && std::find( oFolders.begin(), oFolders.end(), pGroup->m_sFolder ) == oFolders.end() )
 			oFolders.push_back( pGroup->m_sFolder );
 	}
 }
@@ -49,7 +49,7 @@ CDownloadGroup* CDownloadGroups::GetSuperGroup()
 {
 	CQuickLock pLock( m_pSection );
 
-	CString strCaption;
+	std::wstring strCaption;
 	LoadString( strCaption, IDS_GENERAL_ALL );
 
 	if ( m_pSuper != NULL )
@@ -59,13 +59,13 @@ CDownloadGroup* CDownloadGroups::GetSuperGroup()
 		return m_pSuper;
 	}
 
-	return m_pSuper = Add( (LPCTSTR)strCaption );
+	return m_pSuper = Add( strCaption.c_str() );
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadGroups add group
 
-CDownloadGroup* CDownloadGroups::Add(LPCTSTR pszName, BOOL bTemporary, BOOL bUseExisting)
+CDownloadGroup* CDownloadGroups::Add(const wchar_t* pszName, BOOL bTemporary, BOOL bUseExisting)
 {
 	CQuickLock pLock( m_pSection );
 
@@ -74,7 +74,7 @@ CDownloadGroup* CDownloadGroups::Add(LPCTSTR pszName, BOOL bTemporary, BOOL bUse
 		for ( POSITION pos = m_pList.GetHeadPosition(); pos; )
 		{
 			CDownloadGroup* pGroup = m_pList.GetNext( pos );
-			if ( ! pGroup->m_sName.CompareNoCase( pszName ) )
+			if ( ! _wcsicmp( pGroup->m_sName.c_str(), pszName ) )
 			{
 				return pGroup;
 			}
@@ -97,10 +97,10 @@ void CDownloadGroups::Remove(CDownloadGroup* pGroup)
 {
 	CQuickLock pLock( m_pSection );
 
-	if ( POSITION pos = m_pList.Find( pGroup ) )
+	if ( std::find( m_pList.begin(), m_pList.end(), pGroup ) != m_pList.end() )
 	{
 		if ( pGroup == m_pSuper ) return;
-		m_pList.RemoveAt( pos );
+		m_pList.remove( pGroup );
 		delete pGroup;
 
 		m_nBaseCookie ++;
@@ -149,33 +149,33 @@ void CDownloadGroups::CreateDefault()
 
 	CDownloadGroup* pGroup	= GetSuperGroup();
 
-	pGroup = Add( _T("Audio") );
+	pGroup = Add( L"Audio" );
 	pGroup->SetSchema( CSchema::uriAudio );
 	pGroup->SetDefaultFilters();
 
-	pGroup = Add( _T("Video") );
+	pGroup = Add( L"Video" );
 	pGroup->SetSchema( CSchema::uriVideo );
 	pGroup->SetDefaultFilters();
 
-	pGroup = Add( _T("Image") );
+	pGroup = Add( L"Image" );
 	pGroup->SetSchema( CSchema::uriImage );
 	pGroup->SetDefaultFilters();
 
-	pGroup = Add( _T("BitTorrent") );
+	pGroup = Add( L"BitTorrent" );
 	pGroup->SetSchema( CSchema::uriBitTorrent );
 	pGroup->SetDefaultFilters();
-	pGroup->SetFolder( Settings.Downloads.TorrentPath );
+	pGroup->SetFolder( Settings.Downloads.TorrentPath.c_str() );
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadGroups completed path
 
-CString CDownloadGroups::GetCompletedPath(CDownload* pDownload) const
+std::wstring CDownloadGroups::GetCompletedPath(CDownload* pDownload) const
 {
 	CQuickLock pLock( m_pSection );
 
 	// Per-download target folder (AddDownload destdir / magnet API)
-	if ( pDownload != NULL && ! pDownload->m_sTargetFolder.IsEmpty() )
+	if ( pDownload != NULL && ! pDownload->m_sTargetFolder.empty() )
 		return pDownload->m_sTargetFolder;
 
 	for ( POSITION pos = GetIterator() ; pos ; )
@@ -184,7 +184,7 @@ CString CDownloadGroups::GetCompletedPath(CDownload* pDownload) const
 
 		if ( pGroup != m_pSuper && pGroup->Contains( pDownload ) )
 		{
-			if ( ! pGroup->m_sFolder.IsEmpty() )
+			if ( ! pGroup->m_sFolder.empty() )
 				return pGroup->m_sFolder;
 		}
 	}
@@ -213,11 +213,11 @@ void CDownloadGroups::Clear()
 
 BOOL CDownloadGroups::Load()
 {
-	CString strFile = Settings.General.UserPath + _T("\\Data\\DownloadGroups.dat");
+	std::wstring strFile = Settings.General.UserPath + L"\\Data\\DownloadGroups.dat";
 
-	if ( PathFileExists( strFile ) )
+	if ( PathFileExists( strFile.c_str() ) )
 	{
-		tinyxml2::XMLDocument* pDoc = ( [&]() -> tinyxml2::XMLDocument* { tinyxml2::XMLDocument* pXmlDoc = new tinyxml2::XMLDocument(); if ( pXmlDoc->LoadFile( CStringA( CString( strFile ) ) ) != tinyxml2::XML_SUCCESS || pXmlDoc->RootElement() == NULL ) { delete pXmlDoc; return NULL; } return pXmlDoc; }() );
+		tinyxml2::XMLDocument* pDoc = ( [&]() -> tinyxml2::XMLDocument* { tinyxml2::XMLDocument* pXmlDoc = new tinyxml2::XMLDocument(); if ( pXmlDoc->LoadFile( Conv::Utf8( strFile ).c_str() ) != tinyxml2::XML_SUCCESS || pXmlDoc->RootElement() == NULL ) { delete pXmlDoc; return NULL; } return pXmlDoc; }() );
 		if ( pDoc != NULL )
 		{
 			bool bOk = false;
@@ -228,14 +228,14 @@ BOOL CDownloadGroups::Load()
 
 				bOk = FromXML( pDoc->RootElement() );
 			}
-			catch ( CRazaException* pException )
+			catch ( const CRazaException& )
 			{
-				pException->Delete();
-			}
+			// Ignore parse errors (malformed data)
+		}
 			delete pDoc;
 
 			if ( ! bOk )
-				theApp.Message( MSG_ERROR, _T("Failed to load download groups: %s"), (LPCTSTR)strFile );
+				wprintf( L"Failed to load download groups: %s\n", strFile.c_str() );
 		}
 	}
 
@@ -249,8 +249,8 @@ BOOL CDownloadGroups::Save(BOOL bForce)
 	if ( ! bForce && m_nBaseCookie == m_nSaveCookie )
 		return FALSE;
 
-	CString strTemp = Settings.General.UserPath + _T("\\Data\\DownloadGroups.tmp");
-	CString strFile = Settings.General.UserPath + _T("\\Data\\DownloadGroups.dat");
+	std::wstring strTemp = Settings.General.UserPath + L"\\Data\\DownloadGroups.tmp";
+	std::wstring strFile = Settings.General.UserPath + L"\\Data\\DownloadGroups.dat";
 
 	try
 	{
@@ -264,27 +264,26 @@ BOOL CDownloadGroups::Save(BOOL bForce)
 		oDoc.InsertEndChild( pRoot );
 		ToXML( pRoot );
 
-		if ( ! ( [&]() -> bool { tinyxml2::XMLPrinter oPrinter( NULL, false, 0 ); oDoc.Print( &oPrinter ); size_t nXmlSize = oPrinter.CStrSize(); if ( nXmlSize > 0 && oPrinter.CStr()[ nXmlSize - 1 ] == 0 ) nXmlSize--; CFile pXmlFile; if ( ! pXmlFile.Open( strTemp, CFile::modeWrite | CFile::modeCreate | CFile::osWriteThrough ) ) return false; try { if ( nXmlSize ) pXmlFile.Write( oPrinter.CStr(), (UINT)nXmlSize ); pXmlFile.Close(); } catch ( CRazaException* pException ) { pXmlFile.Abort(); pException->Delete(); return false; } return true; }() ) )
+		if ( ! ( [&]() -> bool { tinyxml2::XMLPrinter oPrinter( NULL, false, 0 ); oDoc.Print( &oPrinter ); size_t nXmlSize = oPrinter.CStrSize(); if ( nXmlSize > 0 && oPrinter.CStr()[ nXmlSize - 1 ] == 0 ) nXmlSize--; CRazaFile pXmlFile; if ( ! pXmlFile.Open( strTemp.c_str(), CRazaFile::modeWrite | CRazaFile::modeCreate | CRazaFile::osWriteThrough ) ) return false; try { if ( nXmlSize ) pXmlFile.Write( oPrinter.CStr(), (UINT)nXmlSize ); pXmlFile.Close(); } catch ( const CRazaException& ) { pXmlFile.Abort(); return false; } return true; }() ) )
 		{
-			DeleteFile( strTemp );
-			theApp.Message( MSG_ERROR, _T("Failed to save download groups: %s"), (LPCTSTR)strTemp );
+			DeleteFile( strTemp.c_str() );
+			wprintf( L"Failed to save download groups: %s\n", strTemp.c_str() );
 			return FALSE;
 		}
 
 		m_nSaveCookie = m_nBaseCookie;
 	}
-	catch ( CRazaException* pException )
+	catch ( const CRazaException& )
 	{
-		pException->Delete();
-		DeleteFile( strTemp );
-		theApp.Message( MSG_ERROR, _T("Failed to save download groups: %s"), (LPCTSTR)strTemp );
+		DeleteFile( strTemp.c_str() );
+		wprintf( L"Failed to save download groups: %s\n", strTemp.c_str() );
 		return FALSE;
 	}
 
-	if ( ! MoveFileEx( strTemp, strFile, MOVEFILE_COPY_ALLOWED | MOVEFILE_REPLACE_EXISTING ) )
+	if ( ! MoveFileEx( strTemp.c_str(), strFile.c_str(), MOVEFILE_COPY_ALLOWED | MOVEFILE_REPLACE_EXISTING ) )
 	{
-		DeleteFile( strTemp );
-		theApp.Message( MSG_ERROR, _T("Failed to save download groups: %s"), (LPCTSTR)strFile );
+		DeleteFile( strTemp.c_str() );
+		wprintf( L"Failed to save download groups: %s\n", strFile.c_str() );
 		return FALSE;
 	}
 

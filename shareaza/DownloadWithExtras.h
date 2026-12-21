@@ -10,16 +10,16 @@ class CDownloadReview
 // Construction
 public:
 	CDownloadReview();
-	CDownloadReview(in_addr *pIP, int32_t nUserPicture, int32_t nRating, LPCTSTR pszUserName, LPCTSTR pszComment);
+	CDownloadReview(in_addr *pIP, int32_t nUserPicture, int32_t nRating, const wchar_t* pszUserName, const wchar_t* pszComment);
 	~CDownloadReview();
 
 // Attributes
 public:
 	in_addr				m_pUserIP;			// To prevent duplicate reviews
 	int32_t					m_nUserPicture;		// Picture to display. 2 = G2, 3 = ED2K
-	CString				m_sUserName;		// User who made comments
+	std::wstring				m_sUserName;		// User who made comments
 	int32_t					m_nFileRating;		// 0 = Unrated, 1 = Fake, 1-6 = Num Stars
-	CString				m_sFileComments;	// The review/comments
+	std::wstring				m_sFileComments;	// The review/comments
 
 	CDownloadReview*	m_pNext;			// Next review in list (or NULL for the last)
 	CDownloadReview*	m_pPrev;			// PRevious review in list (or NULL for the first)
@@ -47,7 +47,7 @@ protected:
 // Operations
 public:
 	void		ShowMonitor();
-	BOOL		AddReview(IN_ADDR* pIP, int32_t nUserPicture, int32_t nRating, LPCTSTR pszUserName, LPCTSTR pszComment);
+	BOOL		AddReview(IN_ADDR* pIP, int32_t nUserPicture, int32_t nRating, const wchar_t* pszUserName, const wchar_t* pszComment);
 	BOOL		AddReview(CDownloadReview* pReview);
 	void		DeleteReviews();
 	void		DeleteReview(CDownloadReview* pReview);
@@ -60,8 +60,8 @@ public:
 	CDownloadReview* GetFirstReview() const { return m_pReviewFirst; }
 private:
 	CDownloadReview* FindReview(IN_ADDR* pIP) const;
-	CDownloadReview* FindReview(LPCTSTR pszUserName) const;
-	CDownloadReview* FindReview(int32_t nRating, LPCTSTR pszName, LPCTSTR pszComment) const;
+	CDownloadReview* FindReview(const wchar_t* pszUserName) const;
+	CDownloadReview* FindReview(int32_t nRating, const wchar_t* pszName, const wchar_t* pszComment) const;
 
 public:
 	BOOL		IsMonitorVisible() const;

@@ -23,7 +23,7 @@ public:
 
 	uint32_t				m_nQueuePos;
 	uint32_t				m_nQueueLen;
-	CString				m_sQueueName;
+	std::wstring				m_sQueueName;
 
 	QWORD				m_nDownloaded;
 
@@ -61,7 +61,7 @@ public:
 	virtual uint32_t	GetMeasuredSpeed();
 	virtual BOOL	SubtractRequested(Fragments::List& ppFragments) const = 0;
 	virtual bool	UnrequestRange(QWORD /*nOffset*/, QWORD /*nLength*/, bool /* bSendCancel */ = true);
-	virtual CString	GetStateText(BOOL bLong);
+	virtual std::wstring	GetStateText(BOOL bLong);
 	virtual BOOL	OnRun();
 protected:
 	virtual bool	SendFragmentRequests() {return false;}/* = 0*/;

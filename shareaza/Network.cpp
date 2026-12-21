@@ -27,29 +27,29 @@
 // 彻底去 COM 后禁用 tiers 1/2（UPnPNAT / UPnPFinder 依赖 COM），仅保留 MiniUPnPc
 #define UPNP_MAX		0	// UPnP max tier number (0 only, tiers 1/2 disabled)
 
-inline bool IsValidDomainSymbol(TCHAR c)
+inline bool IsValidDomainSymbol(wchar_t c)
 {
-	return ( ( c == _T('.') ) ||
-			 ( c >= _T('a') && c <= _T('z') ) ||
-			 ( c >= _T('0') && c <= _T('9') ) ||
-			 ( c == _T('-') ) ||
-			 ( c >= _T('A') && c <= _T('Z') ) );
+	return ( ( c == L'.' ) ||
+			 ( c >= L'a' && c <= L'z' ) ||
+			 ( c >= L'0' && c <= L'9' ) ||
+			 ( c == L'-' ) ||
+			 ( c >= L'A' && c <= L'Z' ) );
 }
 
-inline bool IsValidDomain(LPCTSTR pszHost)
+inline bool IsValidDomain(const wchar_t* pszHost)
 {
 	if ( ! pszHost || ! *pszHost )
 		// Empty
 		return false;
 
 	int32_t dot = 0;
-	for ( LPCTSTR p = pszHost; *p; ++p )
+	for ( const wchar_t* p = pszHost; *p; ++p )
 	{
 		if ( ! IsValidDomainSymbol( *p ) )
 			// Invalid symbol
 			return false;
 
-		if ( *p == _T('.') )
+		if ( *p == L'.' )
 		{
 			if ( dot == 0 )
 				// Two dots or starting dot
@@ -150,7 +150,7 @@ BOOL CNetwork::IsSelfIP(const IN_ADDR& nAddress) const
 	}
 
 	CQuickLock oHALock( m_pHASection );
-	return ( m_pHostAddresses.Find( nAddress.s_addr ) != NULL );
+	return ( std::find( m_pHostAddresses.begin(), m_pHostAddresses.end(), nAddress.s_addr ) != m_pHostAddresses.end() );
 }
 
 BOOL CNetwork::IsSelfIP(const IN6_ADDR& nAddress) const
@@ -172,7 +172,7 @@ HINTERNET CNetwork::InternetOpen()
 {
 	__try
 	{
-		return ::InternetOpen( Settings.SmartAgent(), INTERNET_OPEN_TYPE_PRECONFIG, NULL, NULL, 0 );
+		return ::InternetOpen( Settings.SmartAgent().c_str(), INTERNET_OPEN_TYPE_PRECONFIG, NULL, NULL, 0 );
 	}
 	__except( EXCEPTION_EXECUTE_HANDLER )
 	{
@@ -376,8 +376,8 @@ void CNetwork::Disconnect()
 	if ( !IsConnected() )
 		return;
 
-	theApp.Message( MSG_INFO, _T("") );
-	theApp.Message( MSG_NOTICE, IDS_NETWORK_DISCONNECTING );
+	wprintf( L"\n" );
+	wprintf( L"Shutting down Shareaza network core...\n" );
 
 	m_bAutoConnect			= FALSE;
 	m_tStartedConnecting	= 0;
@@ -390,7 +390,7 @@ void CNetwork::Disconnect()
 //////////////////////////////////////////////////////////////////////
 // CNetwork host connection
 
-BOOL CNetwork::ConnectTo(LPCTSTR pszAddress, int32_t nPort, PROTOCOLID nProtocol, BOOL bNoUltraPeer)
+BOOL CNetwork::ConnectTo(const wchar_t* pszAddress, int32_t nPort, PROTOCOLID nProtocol, BOOL bNoUltraPeer)
 {
 	if ( nPort <= 0 || nPort > USHRT_MAX )
 	{
@@ -454,10 +454,10 @@ BOOL CNetwork::AcquireLocalAddress(SOCKET hSocket, bool bPort, const IN_ADDR* pF
 		return AcquireLocalAddress( pAddress.sin_addr, 0, pFromAddress );
 }
 
-BOOL CNetwork::AcquireLocalAddress(LPCTSTR pszHeader, uint16_t nPort, const IN_ADDR* pFromAddress, const IN6_ADDR* pFromIPv6Address)
+BOOL CNetwork::AcquireLocalAddress(const wchar_t* pszHeader, uint16_t nPort, const IN_ADDR* pFromAddress, const IN6_ADDR* pFromIPv6Address)
 {
 	int32_t nIPb1, nIPb2, nIPb3, nIPb4;
-	if ( _stscanf( pszHeader, _T("%i.%i.%i.%i"), &nIPb1, &nIPb2, &nIPb3, &nIPb4 ) != 4 ||
+	if ( _stscanf( pszHeader, L"%i.%i.%i.%i", &nIPb1, &nIPb2, &nIPb3, &nIPb4 ) != 4 ||
 		nIPb1 < 0 || nIPb1 > 255 ||
 		nIPb2 < 0 || nIPb2 > 255 ||
 		nIPb3 < 0 || nIPb3 > 255 ||
@@ -508,7 +508,7 @@ BOOL CNetwork::AcquireLocalAddress(const IN_ADDR& pAddress, uint16_t nPort, cons
 		CQuickLock oHALock( m_pHASection );
 
 		// Add new address to address list
-		if ( ! m_pHostAddresses.Find( pAddress.s_addr ) )
+		if ( std::find( m_pHostAddresses.begin(), m_pHostAddresses.end(), pAddress.s_addr ) == m_pHostAddresses.end() )
 			m_pHostAddresses.push_back( pAddress.s_addr );
 
 		if ( IsFirewalledAddress( &pAddress ) )
@@ -520,7 +520,7 @@ BOOL CNetwork::AcquireLocalAddress(const IN_ADDR& pAddress, uint16_t nPort, cons
 
 		if ( nMyNet >= nNet )
 		{
-			if ( ! m_pHostAddresses.Find( m_pHost.sin_addr.s_addr ) )
+			if ( std::find( m_pHostAddresses.begin(), m_pHostAddresses.end(), m_pHost.sin_addr.s_addr ) == m_pHostAddresses.end() )
 				m_pHostAddresses.push_back( m_pHost.sin_addr.s_addr );
 
 			m_pHost.sin_addr.s_addr = pAddress.s_addr;
@@ -573,7 +573,7 @@ void CNetwork::CreateID(Hashes::Guid& oID)
 //////////////////////////////////////////////////////////////////////
 // CNetwork name resolution
 
-BOOL CNetwork::Resolve(LPCTSTR pszHost, int32_t nPort, SOCKADDR_IN* pHost, BOOL bNames)
+BOOL CNetwork::Resolve(const wchar_t* pszHost, int32_t nPort, SOCKADDR_IN* pHost, BOOL bNames)
 {
 	ZeroMemory( pHost, sizeof(*pHost) );
 	pHost->sin_family	= PF_INET;
@@ -581,24 +581,24 @@ BOOL CNetwork::Resolve(LPCTSTR pszHost, int32_t nPort, SOCKADDR_IN* pHost, BOOL 
 
 	if ( pszHost == NULL || *pszHost == 0 ) return FALSE;
 
-	CString strHost( pszHost );
+	std::wstring strHost( pszHost );
 
-	int32_t nColon = strHost.Find( ':' );
+	int32_t nColon = strHost.find(  ':'  );
 
 	if ( nColon >= 0 )
 	{
-		if ( _stscanf( strHost.Mid( nColon + 1 ), _T("%i"), &nPort ) == 1 )
+		if ( _stscanf( strHost.substr( (std::min)( size_t(  nColon + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
 		{
 			pHost->sin_port = htons( u_short( nPort ) );
 		}
 
-		strHost = strHost.Left( nColon );
+		strHost = strHost.substr( 0,  nColon  );
 	}
 
-	if ( ! IsValidDomain( strHost ) )
+	if ( ! IsValidDomain( strHost.c_str() ) )
 		return FALSE;
 
-	CT2CA pszaHost( (LPCTSTR)strHost );
+	CT2CA pszaHost( strHost.c_str() );
 
 	uint32_t dwIP = inet_addr( pszaHost );
 
@@ -620,9 +620,9 @@ BOOL CNetwork::Resolve(LPCTSTR pszHost, int32_t nPort, SOCKADDR_IN* pHost, BOOL 
 	return TRUE;
 }
 
-BOOL CNetwork::AsyncResolve(LPCTSTR pszAddress, uint16_t nPort, PROTOCOLID nProtocol, uint8_t nCommand)
+BOOL CNetwork::AsyncResolve(const wchar_t* pszAddress, uint16_t nPort, PROTOCOLID nProtocol, uint8_t nCommand)
 {
-	theApp.Message( MSG_INFO, IDS_NETWORK_RESOLVING, pszAddress );
+	wprintf( L"Resolving host \"%s\"...\n", pszAddress );
 
 	auto_ptr< ResolveStruct > pResolve( new ResolveStruct );
 	if ( pResolve.get() )
@@ -638,12 +638,12 @@ BOOL CNetwork::AsyncResolve(LPCTSTR pszAddress, uint16_t nPort, PROTOCOLID nProt
 		{
 			CQuickLock pLock( m_pLookupsSection );
 			m_pLookups[ hAsync ] = pResolve.release();
-			DEBUG_ONLY( theApp.Message( MSG_DEBUG, _T("Network name resolver has %u pending requests."), m_pLookups.size() ) );
+			DEBUG_ONLY( wprintf( L"Network name resolver has %u pending requests.\n", m_pLookups.size() ) );
 			return TRUE;
 		}
 	}
 
-	theApp.Message( MSG_ERROR, IDS_NETWORK_RESOLVE_FAIL, pszAddress );
+	wprintf( L"Unable to resolve host \"%s\".\n", pszAddress );
 
 	return FALSE;
 }
@@ -667,7 +667,7 @@ CNetwork::ResolveStruct* CNetwork::GetResolve(HANDLE hAsync)
 		m_pLookups.erase( hAsync );
 	}
 
-	DEBUG_ONLY( theApp.Message( MSG_DEBUG, _T("Network name resolver has %u pending requests."), m_pLookups.size() ) );
+	DEBUG_ONLY( wprintf( L"Network name resolver has %u pending requests.\n", m_pLookups.size() ) );
 
 	return pResolve;
 }
@@ -1120,7 +1120,7 @@ bool CNetwork::PreRun()
 	CQuickLock oLock( m_pSection );
 
 	// Begin network startup
-	theApp.Message( MSG_NOTICE, IDS_NETWORK_STARTUP );
+	wprintf( L"Starting Shareaza network core...\n" );
 
 	// Act like server application
 	SetThreadExecutionState( ES_SYSTEM_REQUIRED | ES_CONTINUOUS );
@@ -1138,18 +1138,18 @@ bool CNetwork::PreRun()
 
 	if ( ! InternetConnect() )
 	{
-		theApp.Message( MSG_ERROR, _T("Internet connection attempt failed.") );
+		wprintf( L"Internet connection attempt failed.\n" );
 		return false;
 	}
 
 	m_bConnected = true;
 
 	// Get host name
-	gethostname( m_sHostName.GetBuffer( 255 ), 255 );
-	m_sHostName.ReleaseBuffer();
+	gethostname( ( m_sHostName.resize( (std::max)( size_t( 255 ), m_sHostName.size() ) ), &m_sHostName[0] ), 255 );
+	m_sHostName.resize( strlen( m_sHostName.c_str() ) );
 
 	// Get all IPs
-	if ( hostent* h = gethostbyname( m_sHostName ) )
+	if ( hostent* h = gethostbyname( m_sHostName.c_str() ) )
 	{
 		for ( char** p = h->h_addr_list ; p && *p ; p++ )
 		{
@@ -1160,23 +1160,20 @@ bool CNetwork::PreRun()
 	if ( Settings.Connection.InPort == 0 ) // random port
 		Settings.Connection.InPort = Network.RandomPort();
 
-	Resolve( Settings.Connection.InHost, Settings.Connection.InPort, &m_pHost );
+	Resolve( Settings.Connection.InHost.c_str(), Settings.Connection.InPort, &m_pHost );
 
 	if ( /*IsFirewalled()*/Settings.Connection.FirewallState == CONNECTION_FIREWALLED ) // Temp disable
-		theApp.Message( MSG_INFO, IDS_NETWORK_FIREWALLED );
+		wprintf( L"Firewalled, not listening for incoming connections.\n" );
 
 	SOCKADDR_IN pOutgoing;
 
-	if ( Resolve( Settings.Connection.OutHost, 0, &pOutgoing ) )
+	if ( Resolve( Settings.Connection.OutHost.c_str(), 0, &pOutgoing ) )
 	{
-		theApp.Message( MSG_INFO, IDS_NETWORK_OUTGOING,
-			(LPCTSTR)CString( inet_ntoa( pOutgoing.sin_addr ) ),
-			htons( pOutgoing.sin_port ) );
+		wprintf( L"Outgoing connections will be from %s port %i.\n", WideFromAscii( inet_ntoa( pOutgoing.sin_addr  ) ).c_str(), htons( pOutgoing.sin_port ) );
 	}
-	else if ( Settings.Connection.OutHost.GetLength() )
+	else if ( Settings.Connection.OutHost.length() )
 	{
-		theApp.Message( MSG_ERROR, IDS_NETWORK_CANT_OUTGOING,
-			(LPCTSTR)Settings.Connection.OutHost );
+		wprintf( L"Can't resolve %s for outgoing connections. Outgoing connections will use the default interface.\n", Settings.Connection.OutHost.c_str() );
 	}
 
 	// Map ports using NAT UPnP and Control Point UPnP methods and acquire external IP on success
@@ -1319,8 +1316,8 @@ void CNetwork::PostRun()
 	// Act like regular application
 	SetThreadExecutionState( ES_CONTINUOUS );
 
-	theApp.Message( MSG_NOTICE, IDS_NETWORK_DISCONNECTED );
-	theApp.Message( MSG_NOTICE, _T("") );
+	wprintf( L"Disconnected from the network.\n" );
+	wprintf( L"\n" );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1340,17 +1337,17 @@ void CNetwork::OnWinsock(WPARAM wParam, LPARAM lParam)
 		switch ( pResolve->m_nCommand )
 		{
 		case RESOLVE_ONLY:
-			HostCache.OnResolve( pResolve->m_nProtocol, pResolve->m_sAddress, pAddress, pResolve->m_nPort );
+			HostCache.OnResolve( pResolve->m_nProtocol, pResolve->m_sAddress.c_str(), pAddress, pResolve->m_nPort );
 			break;
 
 		case RESOLVE_CONNECT_ULTRAPEER:
 		case RESOLVE_CONNECT:
-			HostCache.OnResolve( pResolve->m_nProtocol, pResolve->m_sAddress, pAddress, pResolve->m_nPort );
+			HostCache.OnResolve( pResolve->m_nProtocol, pResolve->m_sAddress.c_str(), pAddress, pResolve->m_nPort );
 			Neighbours.ConnectTo( *pAddress, pResolve->m_nPort, pResolve->m_nProtocol, FALSE, ( pResolve->m_nCommand == RESOLVE_CONNECT ) );
 			break;
 
 		case RESOLVE_DISCOVERY:
-			DiscoveryServices.OnResolve( pResolve->m_nProtocol, pResolve->m_sAddress, pAddress, pResolve->m_nPort );
+			DiscoveryServices.OnResolve( pResolve->m_nProtocol, pResolve->m_sAddress.c_str(), pAddress, pResolve->m_nPort );
 			break;
 
 		default:
@@ -1359,7 +1356,7 @@ void CNetwork::OnWinsock(WPARAM wParam, LPARAM lParam)
 	}
 	else
 	{
-		theApp.Message( MSG_ERROR, IDS_NETWORK_RESOLVE_FAIL, (LPCTSTR)pResolve->m_sAddress );
+		wprintf( L"Unable to resolve host \"%s\".\n", pResolve->m_sAddress.c_str() );
 
 		switch ( pResolve->m_nCommand )
 		{
@@ -1368,11 +1365,11 @@ void CNetwork::OnWinsock(WPARAM wParam, LPARAM lParam)
 
 		case RESOLVE_CONNECT_ULTRAPEER:
 		case RESOLVE_CONNECT:
-			HostCache.OnResolve( pResolve->m_nProtocol, pResolve->m_sAddress );
+			HostCache.OnResolve( pResolve->m_nProtocol, pResolve->m_sAddress.c_str() );
 			break;
 
 		case RESOLVE_DISCOVERY:
-			DiscoveryServices.OnResolve( pResolve->m_nProtocol, pResolve->m_sAddress );
+			DiscoveryServices.OnResolve( pResolve->m_nProtocol, pResolve->m_sAddress.c_str() );
 			break;
 
 		default:
@@ -1907,7 +1904,7 @@ int32_t CNetwork::RecvFrom(SOCKET s, char* buf, int32_t len, SOCKADDR_IN6* pFrom
 	}
 }
 
-HINTERNET CNetwork::InternetOpenUrl(HINTERNET hInternet, LPCWSTR lpszUrl, LPCWSTR lpszHeaders, uint32_t dwHeadersLength, uint32_t dwFlags)
+HINTERNET CNetwork::InternetOpenUrl(HINTERNET hInternet, const wchar_t* lpszUrl, const wchar_t* lpszHeaders, uint32_t dwHeadersLength, uint32_t dwFlags)
 {
 	__try	// Fix against stupid firewalls like (iS3 Anti-Spyware or Norman Virus Control)
 	{
@@ -1955,7 +1952,7 @@ void CNetwork::MapPorts()
 
 	if ( UPnPFinder )
 	{
-		theApp.Message( MSG_INFO, _T("Trying to setup port mappings (tier %u)..."), m_nUPnPTier );
+		wprintf( L"Trying to setup port mappings (tier %u)...\n", m_nUPnPTier );
 		UPnPFinder->StartDiscovery();
 	}
 }
@@ -1974,7 +1971,7 @@ void CNetwork::DeletePorts()
 
 void CNetwork::OnMapSuccess()
 {
-	theApp.Message( MSG_INFO, _T("UPnP port mapping succeeded (tier %u)."), m_nUPnPTier );
+	wprintf( L"UPnP port mapping succeeded (tier %u).\n", m_nUPnPTier );
 
 	m_bUPnPPortsForwarded = TRI_TRUE;
 	m_tUPnPMap = GetTickCount();
@@ -1982,7 +1979,7 @@ void CNetwork::OnMapSuccess()
 
 void CNetwork::OnMapFailed()
 {
-	theApp.Message( MSG_ERROR, _T("UPnP port mapping failed (tier %u)."), m_nUPnPTier );
+	wprintf( L"UPnP port mapping failed (tier %u).\n", m_nUPnPTier );
 
 	m_bUPnPPortsForwarded = TRI_FALSE;
 	m_tUPnPMap = GetTickCount();

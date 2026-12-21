@@ -149,7 +149,7 @@ namespace Hashes
 			template<typename OCP>
 			ExtendedValidation& operator=(const ExtendedValidation< OCP >& rhs)
 			{
-				static_cast< BasicValidation& >( *this )
+				static_cast< BasicValidation< CheckingPolicyT >& >( *this )
 					= static_cast< const BasicValidation< OCP >& >( rhs );
 				m_trusted = isValid() && rhs.trusted();
 				return *this;

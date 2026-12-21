@@ -66,21 +66,21 @@ public:
 	// Get character at specified (range-safe) offset from packet buffer
 	uint8_t GetAt(uint32_t nOffset) const;
 
-	virtual CString ReadString(UINT cp, uint32_t nMaximum = 0xFFFFFFFF);
+	virtual std::wstring ReadString(UINT cp, uint32_t nMaximum = 0xFFFFFFFF);
 
 	// Read and write ASCII text in the packet
-	virtual CString ReadStringASCII(uint32_t nMaximum = 0xFFFFFFFF);      // Read null terminated ASCII text at our position in the packet
-	virtual void    WriteString(LPCTSTR pszString, BOOL bNull = TRUE); // Write ASCII text and a null terminator into the end of the packet
+	virtual std::wstring ReadStringASCII(uint32_t nMaximum = 0xFFFFFFFF);      // Read null terminated ASCII text at our position in the packet
+	virtual void    WriteString(const wchar_t* pszString, BOOL bNull = TRUE); // Write ASCII text and a null terminator into the end of the packet
 
 	// String utility, not at all related to the packet
-	virtual int32_t GetStringLen(LPCTSTR pszString) const; // Takes a string, and determines how long it would be as ASCII text
+	virtual int32_t GetStringLen(const wchar_t* pszString) const; // Takes a string, and determines how long it would be as ASCII text
 
 	// Read and write ASCII text in the packet, using the UTF8 code page
-	virtual CString ReadStringUTF8(uint32_t nMaximum = 0xFFFFFFFF);           // Read null terminated ASCII text at our position in the packet
-	virtual void    WriteStringUTF8(LPCTSTR pszString, BOOL bNull = TRUE); // Write ASCII text and a null terminator into the end of the packet
+	virtual std::wstring ReadStringUTF8(uint32_t nMaximum = 0xFFFFFFFF);           // Read null terminated ASCII text at our position in the packet
+	virtual void    WriteStringUTF8(const wchar_t* pszString, BOOL bNull = TRUE); // Write ASCII text and a null terminator into the end of the packet
 
 	// String utility, not at all related to the packet
-	virtual int32_t GetStringLenUTF8(LPCTSTR pszString) const; // Takes a string, and determines how long it would be as ASCII text converted UTF8
+	virtual int32_t GetStringLenUTF8(const wchar_t* pszString) const; // Takes a string, and determines how long it would be as ASCII text converted UTF8
 
 	// Insert data into the packet
 	uint8_t* WriteGetPointer(uint32_t nLength, uint32_t nOffset = 0xFFFFFFFF); // Makes room at the given spot, and returns a pointer to it
@@ -88,15 +88,15 @@ public:
 public:
 
 	// Inheriting classes will override this to return text describing what type of packet this is
-	virtual CString GetType() const;
+	virtual std::wstring GetType() const;
 
 	// Encode the bytes of the packet into text
-	virtual CString ToHex()   const; // Express the bytes of the packet in base 16 with spaces, like "08 C0 12 AF"
-	virtual CString ToASCII() const; // Express the bytes of the packet as ASCII characters, like "abc..fgh.i", spaces replace low characters
+	virtual std::wstring ToHex()   const; // Express the bytes of the packet in base 16 with spaces, like "08 C0 12 AF"
+	virtual std::wstring ToASCII() const; // Express the bytes of the packet as ASCII characters, like "abc..fgh.i", spaces replace low characters
 
 #ifdef _DEBUG
 	// Inheriting classes will override this to (do)
-	virtual void    Debug(LPCTSTR pszReason) const;
+	virtual void    Debug(const wchar_t* pszReason) const;
 #endif // _DEBUG
 
 	// Gives this packet and related objects to each window in the tab bar for them to process it

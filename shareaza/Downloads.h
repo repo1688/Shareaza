@@ -58,7 +58,7 @@ public:
 	CDownload*	Add(BOOL bAddToHead = FALSE);
 	CDownload*	Add(CQueryHit* pHit, BOOL bAddToHead = FALSE);
 	CDownload*	Add(CMatchFile* pFile, BOOL bAddToHead = FALSE);
-	CDownload*	Add(const CShareazaURL& oURL, BOOL bAddToHead = FALSE, LPCTSTR pszTargetFolder = NULL);
+	CDownload*	Add(const CShareazaURL& oURL, BOOL bAddToHead = FALSE, const wchar_t* pszTargetFolder = NULL);
 	void		PauseAll();
 	void		ClearCompleted();
 	void		ClearPaused();
@@ -75,9 +75,9 @@ public:
 	BOOL		Reorder(CDownload* pDownload, CDownload* pBefore);
 	QWORD		GetAmountDownloadedFrom(IN_ADDR* pAddress);
 
-	CDownload*	FindBySDName(const CString& sSDName) const;
-	CDownload*	FindByPath(const CString& sPath) const;
-	CDownload*	FindByURN(LPCTSTR pszURN, BOOL bSharedOnly = FALSE) const;
+	CDownload*	FindBySDName(const std::wstring& sSDName) const;
+	CDownload*	FindByPath(const std::wstring& sPath) const;
+	CDownload*	FindByURN(const wchar_t* pszURN, BOOL bSharedOnly = FALSE) const;
 	CDownload*	FindBySHA1(const Hashes::Sha1Hash& oSHA1, BOOL bSharedOnly = FALSE) const;
 	CDownload*	FindByTiger(const Hashes::TigerHash& oTiger, BOOL bSharedOnly = FALSE) const;
 	CDownload*	FindByED2K(const Hashes::Ed2kHash& oED2K, BOOL bSharedOnly = FALSE) const;
@@ -89,7 +89,7 @@ public:
 	// Load all available .sd-files from Incomplete folder
 	void		Load();
 	// Load specified .sd-file
-	CDownload*	Load(const CString& strPath);
+	CDownload*	Load(const std::wstring& strPath);
 	void		Save(BOOL bForce = TRUE);
 	void		OnRun();
 	BOOL		OnPush(const Hashes::Guid& oGUID, CConnection* pConnection);
@@ -98,7 +98,7 @@ public:
 	void		OnVerify(const CLibraryFile* pFile, TRISTATE bVerified);
 	// Rename, delete or release downloading file.
 	// pszTarget == 0 - delete file; pszTarget == 1 - release file.
-	void		OnRename(LPCTSTR pszSource, LPCTSTR pszTarget);
+	void		OnRename(const wchar_t* pszSource, const wchar_t* pszTarget);
 	void		SetPerHostLimit(IN_ADDR* pAddress, uint32_t nLimit);
 	BOOL		IsSpaceAvailable(QWORD nVolume, int32_t nPath = dlPathNull);
 

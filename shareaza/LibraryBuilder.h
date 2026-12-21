@@ -30,21 +30,21 @@ public:
 	CLibraryBuilder();
 
 	bool		Add(const CLibraryFile* pFile);		// Add file to list
-	void		Remove(LPCTSTR szPath);				// Remove file from list
+	void		Remove(const wchar_t* szPath);				// Remove file from list
 	void		Remove(const CLibraryFile* pFile);	// Remove file from list
-	void		RequestPriority(LPCTSTR pszPath);	// Place file to the begin of list
+	void		RequestPriority(const wchar_t* pszPath);	// Place file to the begin of list
 	void		StopThread();
 	void		BoostPriority(bool bPriority);
 	bool		GetBoostPriority() const;
 
-	CString		GetCurrent() const;					// Hashing filename
+	std::wstring		GetCurrent() const;					// Hashing filename
 	size_t		GetRemaining() const;				// Hashing queue size
 	uint32_t		GetProgress() const;				// Hashing file progress (0..100%)
 
-	int32_t			SubmitMetadata(uint32_t nIndex, LPCTSTR pszSchemaURI, CXMLElement* pXML);
+	int32_t			SubmitMetadata(uint32_t nIndex, const wchar_t* pszSchemaURI, CXMLElement* pXML);
 	bool		SubmitCorrupted(uint32_t nIndex);
 
-	bool		RefreshMetadata(const CString& sPath);
+	bool		RefreshMetadata(const std::wstring& sPath);
 
 private:
 	class CFileInfo
@@ -72,7 +72,7 @@ private:
 	mutable CRazaMutex				m_pSection;			// Guarding
 	CFileInfoList				m_pFiles;			// File list
 	bool						m_bPriority;
-	CString						m_sPath;			// Hashing filename
+	std::wstring						m_sPath;			// Hashing filename
 	uint32_t						m_nProgress;		// Hashing file progress (0..100%)
 	LARGE_INTEGER				m_nLastCall;		// (ticks)
 	LARGE_INTEGER				m_nFreq;			// (Hz)
@@ -86,8 +86,8 @@ private:
 	// Returns 0 if no file available, sets m_sPath to current file and m_bThread to false if no files left.
 	uint32_t		GetNextFileToHash();
 	void		OnRun();
-	bool		HashFile(LPCTSTR szPath, HANDLE hFile);
-	bool		DetectVirtualFile(LPCTSTR szPath, HANDLE hFile, QWORD& nOffset, QWORD& nLength);
+	bool		HashFile(const wchar_t* szPath, HANDLE hFile);
+	bool		DetectVirtualFile(const wchar_t* szPath, HANDLE hFile, QWORD& nOffset, QWORD& nLength);
 	bool		DetectVirtualLAME(HANDLE hFile, QWORD& nOffset, QWORD& nLength);
 	bool		DetectVirtualAPEHeader(HANDLE hFile, QWORD& nOffset, QWORD& nLength);
 	bool		DetectVirtualAPEFooter(HANDLE hFile, QWORD& nOffset, QWORD& nLength);

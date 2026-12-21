@@ -23,7 +23,7 @@ public:
 	uint16_t		m_nUDP;
 	SOCKADDR_IN	m_pServer;
 
-	CString		m_sNick;
+	std::wstring		m_sNick;
 	uint32_t		m_nVersion;
 	BOOL		m_bEmule;
 
@@ -80,10 +80,10 @@ public:
 	BOOL	AttachDownload(CDownloadTransferED2K* pDownload);
 	void	OnDownloadClose();
 	void	OnUploadClose();
-	CString	GetSourceURL();
+	std::wstring	GetSourceURL();
 	void	WritePartStatus(CEDPacket* pPacket, CDownload* pDownload);
 	BOOL	SeekNewDownload(CDownloadSource* pExcept = NULL);
-	BOOL	SendCommentsPacket(int32_t nRating, LPCTSTR pszComments);
+	BOOL	SendCommentsPacket(int32_t nRating, const wchar_t* pszComments);
 
 protected:
 	virtual ~CEDClient();

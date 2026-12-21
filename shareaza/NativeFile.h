@@ -1,9 +1,20 @@
+#pragma once
+
+//
+// NativeFile.h — 去 MFC 完成阶段：原生 Win32 文件封装
+//
+// 直接基于 CreateFile/ReadFile/WriteFile 实现，不依赖 MFC。
+// 提供工程实际使用的 RAII 文件 API 子集。异常类型见 NativeException.h。
+//
+
 #include <windows.h>
-#include <tchar.h>
+#include <string>
+#include <vector>
+#include <algorithm>
 
 
 // ---------------------------------------------------------------------------
-// RazaFile：CFile 的 Win32 实现（仅实现工程实际使用的 API 子集）
+// CRazaFile：原生文件封装（仅实现工程实际使用的 API 子集）
 // ---------------------------------------------------------------------------
 class CRazaFile
 {
@@ -32,7 +43,7 @@ public:
 	enum SeekPosition { begin = FILE_BEGIN, current = FILE_CURRENT, end = FILE_END };
 
 	CRazaFile() : m_hFile( INVALID_HANDLE_VALUE ), m_bCloseOnDelete( FALSE ) {}
-	CRazaFile( LPCTSTR lpszFileName, UINT nOpenFlags )
+	CRazaFile( const wchar_t* lpszFileName, UINT nOpenFlags )
 		: m_hFile( INVALID_HANDLE_VALUE ), m_bCloseOnDelete( FALSE )
 	{
 		Open( lpszFileName, nOpenFlags );
@@ -42,7 +53,7 @@ public:
 		if ( m_bCloseOnDelete && m_hFile != INVALID_HANDLE_VALUE ) Close();
 	}
 
-	BOOL Open( LPCTSTR lpszFileName, UINT nOpenFlags )
+	BOOL Open( const wchar_t* lpszFileName, UINT nOpenFlags )
 	{
 		if ( m_hFile != INVALID_HANDLE_VALUE ) Close();
 
@@ -96,7 +107,7 @@ public:
 		m_bCloseOnDelete = FALSE;
 	}
 
-	// MFC CFile::Abort() 只丢弃缓冲并关闭，Win32 同步句柄下等价 Close()
+	// 丢弃缓冲并关闭；Win32 同步句柄下等价 Close()
 	virtual void Abort() { Close(); }
 
 	virtual UINT Read( void* lpBuf, UINT nCount )
@@ -160,25 +171,21 @@ private:
 
 	static void RazaThrowFileException( uint32_t dwError )
 	{
-		// 保留 MFC 异常类型，使调用方的 catch(CRazaException*) 继续工作；
-		// 异常宏本身属去 MFC 的独立后续阶段。
 		CRazaFileException::ThrowOsError( (LONG)dwError );
 	}
 };
 
 // ---------------------------------------------------------------------------
-// CRazaStdioFile：CStdioFile 的 Win32 文本行读取实现
-// 只实现工程用到的 ReadString(CString&)。StdAfx.h 在包含本文件前已把 CString
-// 重定向到自实现类型，因此这里的 CString 即 CRazaString，不引用 MFC 字符串。
+// CRazaStdioFile：文本行读取实现（ReadString 接受 std::wstring）
 // ---------------------------------------------------------------------------
 class CRazaStdioFile : public CRazaFile
 {
 public:
-	// 逐字节读取一行，行尾 \r\n 按 MFC 文本模式语义丢弃（\n 终止、\r 忽略）。
-	// EOF 且未读到任何字符时返回 FALSE，与 MFC CStdioFile::ReadString 一致。
-	BOOL ReadString( CString& rString )
+	// 逐字节读取一行，行尾 \r\n 按文本模式语义丢弃（\n 终止、\r 忽略）。
+	// EOF 且未读到任何字符时返回 FALSE。
+	BOOL ReadString( std::wstring& rString )
 	{
-		rString.Empty();
+		rString.clear();
 		if ( m_hFile == INVALID_HANDLE_VALUE ) return FALSE;
 
 		char ch;
@@ -189,14 +196,14 @@ public:
 			if ( ch == '\n' ) break;
 			if ( ch == '\r' ) continue;
 			bAny = TRUE;
-			rString += (TCHAR)(uint8_t)ch;
+			rString += (wchar_t)(uint8_t)ch;
 		}
 		return bAny || ( nRead == 1 && ch == '\n' );
 	}
 };
 
 // ---------------------------------------------------------------------------
-// CRazaMemFile：CMemFile 的内存文件实现（DiscoveryServices 的 WebCache 导入用）
+// CRazaMemFile：内存文件实现（DiscoveryServices 的 WebCache 导入用）
 // ---------------------------------------------------------------------------
 class CRazaMemFile : public CRazaFile
 {

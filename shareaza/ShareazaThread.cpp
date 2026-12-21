@@ -2,13 +2,13 @@
 #include "Shareaza.h"
 #include "ShareazaThread.h"
 
-inline void SetThreadName(uint32_t dwThreadID, LPCSTR szThreadName)
+inline void SetThreadName(uint32_t dwThreadID, const char* szThreadName)
 {
 #ifdef _DEBUG
 	struct
 	{
 		uint32_t dwType;		// must be 0x1000
-		LPCSTR szName;		// pointer to name (in user addr space)
+		const char* szName;		// pointer to name (in user addr space)
 		uint32_t dwThreadID;	// thread ID (-1=caller thread)
 		uint32_t dwFlags;		// reserved for future use, must be zero
 	} info =
@@ -62,7 +62,7 @@ UINT CRazaThread::ThreadEntry(LPVOID pParam)
 	return (UINT)ret;
 }
 
-HANDLE CRazaThread::CreateThread(LPCSTR pszName, int32_t nPriority, uint32_t dwCreateFlags, UINT nStackSize, LPSECURITY_ATTRIBUTES lpSecurityAttrs, uint32_t* pnThreadID)
+HANDLE CRazaThread::CreateThread(const char* pszName, int32_t nPriority, uint32_t dwCreateFlags, UINT nStackSize, LPSECURITY_ATTRIBUTES lpSecurityAttrs, uint32_t* pnThreadID)
 {
 	uint32_t nThreadId = 0;
 
@@ -113,7 +113,7 @@ int32_t CRazaThread::Run()
 	return ret;
 }
 
-void CRazaThread::Add(CRazaThread* pThread, LPCSTR pszName)
+void CRazaThread::Add(CRazaThread* pThread, const char* pszName)
 {
 	CRazaSingleLock oLock( &m_ThreadMapSection, TRUE );
 
@@ -128,7 +128,7 @@ void CRazaThread::Add(CRazaThread* pThread, LPCSTR pszName)
 	CThreadTag tag = { pThread, pszName };
 	m_ThreadMap[ pThread->m_nThreadID ] = tag;
 
-	TRACE( _T("Creating '%hs' thread (0x%x). Count: %d\n"), ( pszName ? pszName : "unnamed" ), pThread->m_nThreadID, m_ThreadMap.size() );
+	TRACE( L"Creating '%hs' thread (0x%x). Count: %d\n", ( pszName ? pszName : "unnamed" ), pThread->m_nThreadID, m_ThreadMap.size() );
 }
 
 void CRazaThread::Remove(uint32_t nThreadID)
@@ -145,7 +145,7 @@ void CRazaThread::Remove(uint32_t nThreadID)
 		tag = itTM->second;
 		m_ThreadMap.erase( nThreadID );
 
-		TRACE( _T("Removing '%hs' thread (0x%x). Count: %d\n"), ( tag.pszName ? tag.pszName : "unnamed" ), nThreadID, m_ThreadMap.size() );
+		TRACE( L"Removing '%hs' thread (0x%x). Count: %d\n", ( tag.pszName ? tag.pszName : "unnamed" ), nThreadID, m_ThreadMap.size() );
 	}
 }
 
@@ -206,7 +206,7 @@ void CRazaThread::DetachThread(uint32_t nThreadID)
 		itTM->second.pThread->m_pnOwnerThreadID = NULL;
 }
 
-HANDLE CRazaThread::BeginThread(LPCSTR pszName, CRazaThreadProc pfnThreadProc, LPVOID pParam, int32_t nPriority, UINT nStackSize, uint32_t dwCreateFlags, LPSECURITY_ATTRIBUTES lpSecurityAttrs, uint32_t* pnThreadID)
+HANDLE CRazaThread::BeginThread(const char* pszName, CRazaThreadProc pfnThreadProc, LPVOID pParam, int32_t nPriority, UINT nStackSize, uint32_t dwCreateFlags, LPSECURITY_ATTRIBUTES lpSecurityAttrs, uint32_t* pnThreadID)
 {
 	if ( CRazaThread* pThread = new CRazaThread( pfnThreadProc, pParam ) )
 	{
@@ -245,8 +245,8 @@ void CRazaThread::CloseThread(uint32_t nThreadID, uint32_t dwTimeout)
 					// It's a very dangerous function produces 100% unrecoverable TLS leaks/deadlocks
 					if ( TerminateThread( hThread, 0 ) )
 					{
-						theApp.Message( MSG_DEBUG, _T("WARNING: Terminating thread (0x%x)."), nThreadID );
-						TRACE( _T("WARNING: Terminating thread (0x%x).\n"), nThreadID );
+						wprintf( L"WARNING: Terminating thread (0x%x).\n", nThreadID );
+						TRACE( L"WARNING: Terminating thread (0x%x).\n", nThreadID );
 
 						DeleteThread( nThreadID );
 					}

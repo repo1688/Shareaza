@@ -53,9 +53,9 @@ protected:
 
 		void Release();
 
-		inline bool operator ==(LPCTSTR pszFile) const
+		inline bool operator ==(const wchar_t* pszFile) const
 		{
-			return ! m_sPath.CompareNoCase( pszFile );
+			return ! _wcsicmp( m_sPath.c_str(), pszFile );
 		}
 
 		inline bool operator <(const CVirtualFilePart& p) const
@@ -71,7 +71,7 @@ protected:
 
 	typedef std::vector< CVirtualFilePart > CVirtualFile;
 	
-	struct Less : public std::binary_function< CVirtualFilePart, CVirtualFilePart, bool >
+	struct Less
 	{
 		inline bool operator()(const CVirtualFilePart& _Left, const CVirtualFilePart& _Right) const
 		{
@@ -79,7 +79,7 @@ protected:
 		}
 	};
 
-	struct Greater : public std::binary_function< CVirtualFilePart, QWORD, bool >
+	struct Greater
 	{
 		inline bool operator()(const CVirtualFilePart& _Left, QWORD _Right) const
 		{
@@ -87,7 +87,7 @@ protected:
 		}
 	};
 
-	struct Flusher : public std::unary_function< CVirtualFilePart, void >
+	struct Flusher
 	{
 		inline void operator()(const CVirtualFilePart& p) const
 		{
@@ -98,7 +98,7 @@ protected:
 		}
 	};
 
-	struct Releaser : public std::unary_function< CVirtualFilePart, void >
+	struct Releaser
 	{
 		inline void operator()(CVirtualFilePart& p) const
 		{
@@ -110,7 +110,7 @@ protected:
 		}
 	};
 
-	struct Completer : public std::unary_function< CVirtualFilePart, void >
+	struct Completer
 	{
 		inline void operator()(const CVirtualFilePart& p) const
 		{
@@ -128,7 +128,7 @@ protected:
 		}
 	};
 
-	struct EnsureWriter : public std::unary_function< CVirtualFilePart, bool >
+	struct EnsureWriter
 	{
 		inline bool operator()(const CVirtualFilePart& p) const
 		{
@@ -141,7 +141,7 @@ protected:
 	QWORD						m_nUnflushed;
 	Fragments::List				m_oFList;
 	uint32_t						m_nFileError;
-	CString						m_sFileError;
+	std::wstring						m_sFileError;
 	volatile LONG				m_dwRef;
 	const CDownload*			m_pDownload;	// Reference download object (optional)
 
@@ -153,7 +153,7 @@ protected:
 	QWORD GetCompleted(QWORD nOffset, QWORD nLength) const;
 
 	// Open file from disk
-	BOOL	Open(LPCTSTR pszFile, QWORD nOffset = 0, QWORD nLength = SIZE_UNKNOWN, BOOL bWrite = FALSE, LPCTSTR pszName = NULL, int32_t nPriority = prNormal );
+	BOOL	Open(const wchar_t* pszFile, QWORD nOffset = 0, QWORD nLength = SIZE_UNKNOWN, BOOL bWrite = FALSE, const wchar_t* pszName = NULL, int32_t nPriority = prNormal );
 
 public:
 	void	SetDownload(const CDownload* pDownload);
@@ -180,12 +180,12 @@ public:
 	// Delete all subfiles
 	void	Delete();
 	// Move file to destination. Returns 0 on success or file error number.
-	uint32_t	Move(uint32_t nIndex, LPCTSTR pszDestination, LPPROGRESS_ROUTINE lpProgressRoutine = NULL, CDownloadTask* pTask = NULL);
+	uint32_t	Move(uint32_t nIndex, const wchar_t* pszDestination, LPPROGRESS_ROUTINE lpProgressRoutine = NULL, CDownloadTask* pTask = NULL);
 	BOOL	Write(QWORD nOffset, LPCVOID pData, QWORD nLength, QWORD* pnWritten = NULL);
 	BOOL	Read(QWORD nOffset, LPVOID pData, QWORD nLength, QWORD* pnRead = NULL);
 	QWORD	InvalidateRange(QWORD nOffset, QWORD nLength);
 	// Check if specified file handled
-	BOOL	FindByPath(const CString& sPath) const;
+	BOOL	FindByPath(const std::wstring& sPath) const;
 
 	// Get amount of files
 	inline uint32_t GetCount() const
@@ -212,19 +212,19 @@ public:
 	QWORD GetLength(uint32_t nIndex) const;
 
 	// Get subfile path
-	CString GetPath(uint32_t nIndex) const;
+	std::wstring GetPath(uint32_t nIndex) const;
 	
 	// Set subfile path
-	void SetPath(uint32_t nIndex, LPCTSTR szPath);
+	void SetPath(uint32_t nIndex, const wchar_t* szPath);
 
 	// Select subfile (with user interaction)
 	int32_t SelectFile(CRazaSingleLock* pLock = NULL) const;
 
 	// Get subfile original name
-	CString GetName(uint32_t nIndex) const;
+	std::wstring GetName(uint32_t nIndex) const;
 
 	// Set subfile original name
-	void SetName(uint32_t nIndex, LPCTSTR szName);
+	void SetName(uint32_t nIndex, const wchar_t* szName);
 
 	// Get subfile priority
 	int32_t GetPriority(uint32_t nIndex) const;
@@ -238,7 +238,7 @@ public:
 		return m_nFileError;
 	}
 
-	inline const CString& GetFileErrorString() const
+	inline const std::wstring& GetFileErrorString() const
 	{
 		return m_sFileError;
 	}

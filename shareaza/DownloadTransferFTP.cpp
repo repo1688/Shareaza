@@ -15,66 +15,66 @@
 //////////////////////////////////////////////////////////////////////
 // Service functions
 
-inline void MakePORTArgs(const SOCKADDR_IN& host, CString& strValue)
+inline void MakePORTArgs(const SOCKADDR_IN& host, std::wstring& strValue)
 {
-	strValue.Format( _T("%u,%u,%u,%u,%hu,%hu"),
-		uint32_t( host.sin_addr.S_un.S_un_b.s_b1 ),
-		uint32_t( host.sin_addr.S_un.S_un_b.s_b2 ),
-		uint32_t( host.sin_addr.S_un.S_un_b.s_b3 ),
-		uint32_t( host.sin_addr.S_un.S_un_b.s_b4 ),
-		(uint8_t)(   host.sin_port       & 0xff ),
-		(uint8_t)( ( host.sin_port >> 8) & 0xff ) );
+	strValue = std::format( L"{},{},{},{},{},{}", 
+		uint32_t( host.sin_addr.S_un.S_un_b.s_b1 ), 
+		uint32_t( host.sin_addr.S_un.S_un_b.s_b2 ), 
+		uint32_t( host.sin_addr.S_un.S_un_b.s_b3 ), 
+		uint32_t( host.sin_addr.S_un.S_un_b.s_b4 ), 
+		(uint8_t)(   host.sin_port       & 0xff ), 
+		(uint8_t)( ( host.sin_port >> 8) & 0xff )  );
 }
 
-inline bool ParsePASVArgs(const CString& args, SOCKADDR_IN& host)
+inline bool ParsePASVArgs(const std::wstring& args, SOCKADDR_IN& host)
 {
-	CString strValue (args);
-	int32_t begin = strValue.Find (_T('('));
-	int32_t end = strValue.Find (_T(')'));
+	std::wstring strValue (args);
+	int32_t begin = strValue.find( L'(' );
+	int32_t end = strValue.find( L')' );
 	if (begin == -1 || end == -1 || end - begin < 12)
 		return false;
-	strValue = strValue.Mid (begin + 1, end - begin - 1);
+	strValue = strValue.substr( (std::min)( size_t( begin + 1 ), strValue.size() ),  end - begin - 1 );
 	ZeroMemory (&host, sizeof (host));
 	host.sin_family = AF_INET;
 	int32_t d;
 	// h1
-	d = strValue.Find (_T(','));
+	d = strValue.find( L',' );
 	if (d == -1)
 		return false;
-	host.sin_addr.S_un.S_un_b.s_b1 = (uint8_t) (_tstoi (strValue.Mid (0, d)) & 0xff);
-	strValue = strValue.Mid (d + 1);
+	host.sin_addr.S_un.S_un_b.s_b1 = (uint8_t) (_wtoi (strValue.substr( (std::min)( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff);
+	strValue = strValue.substr( (std::min)( size_t( d + 1 ), strValue.size() ) );
 	// h2
-	d = strValue.Find (_T(','));
+	d = strValue.find( L',' );
 	if (d == -1)
 		return false;
-	host.sin_addr.S_un.S_un_b.s_b2 = (uint8_t) (_tstoi (strValue.Mid (0, d)) & 0xff);
-	strValue = strValue.Mid (d + 1);
+	host.sin_addr.S_un.S_un_b.s_b2 = (uint8_t) (_wtoi (strValue.substr( (std::min)( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff);
+	strValue = strValue.substr( (std::min)( size_t( d + 1 ), strValue.size() ) );
 	// h3
-	d = strValue.Find (_T(','));
+	d = strValue.find( L',' );
 	if (d == -1)
 		return false;
-	host.sin_addr.S_un.S_un_b.s_b3 = (uint8_t) (_tstoi (strValue.Mid (0, d)) & 0xff);
-	strValue = strValue.Mid (d + 1);
+	host.sin_addr.S_un.S_un_b.s_b3 = (uint8_t) (_wtoi (strValue.substr( (std::min)( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff);
+	strValue = strValue.substr( (std::min)( size_t( d + 1 ), strValue.size() ) );
 	// h4
-	d = strValue.Find (_T(','));
+	d = strValue.find( L',' );
 	if (d == -1)
 		return false;
-	host.sin_addr.S_un.S_un_b.s_b4 = (uint8_t) (_tstoi (strValue.Mid (0, d)) & 0xff);
-	strValue = strValue.Mid (d + 1);
+	host.sin_addr.S_un.S_un_b.s_b4 = (uint8_t) (_wtoi (strValue.substr( (std::min)( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff);
+	strValue = strValue.substr( (std::min)( size_t( d + 1 ), strValue.size() ) );
 	// p1
-	d = strValue.Find (_T(','));
+	d = strValue.find( L',' );
 	if (d == -1)
 		return false;
-	host.sin_port = (uint8_t) (_tstoi (strValue.Mid (0, d)) & 0xff);
-	strValue = strValue.Mid (d + 1);
+	host.sin_port = (uint8_t) (_wtoi (strValue.substr( (std::min)( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff);
+	strValue = strValue.substr( (std::min)( size_t( d + 1 ), strValue.size() ) );
 	// p2
-	host.sin_port += (uint8_t) (_tstoi (strValue) & 0xff) * 256;
+	host.sin_port += (uint8_t) (_wtoi (strValue.c_str()) & 0xff) * 256;
 	return true;
 }
 
-inline bool FTPisOK(const CString& str)
+inline bool FTPisOK(const std::wstring& str)
 {
-	return ( str.GetLength () == 3 && str [0] == _T('2') );
+	return ( str.length() == 3 && str [0] == L'2' );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -95,9 +95,7 @@ CDownloadTransferFTP::CDownloadTransferFTP(CDownloadSource* pSource) :
 
 BOOL CDownloadTransferFTP::Initiate()
 {
-	theApp.Message( MSG_INFO, IDS_DOWNLOAD_CONNECTING,
-		(LPCTSTR)CString( inet_ntoa( m_pSource->m_pAddress ) ), m_pSource->m_nPort,
-		(LPCTSTR)m_pDownload->GetDisplayName() );
+	wprintf( L"Initiating a connection to %s port %i to download \"%s\"...\n", WideFromAscii( inet_ntoa( m_pSource->m_pAddress  ) ).c_str(), m_pSource->m_nPort, m_pDownload->GetDisplayName().c_str() );
 
 	m_tConnected	= GetTickCount();
 	m_FtpState		= ftpConnecting;
@@ -116,7 +114,7 @@ BOOL CDownloadTransferFTP::Initiate()
 	}
 	else
 	{
-		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_CONNECT_ERROR, (LPCTSTR)m_sAddress );
+		wprintf( L"Unable to connect to download host %s.\n", m_sAddress.c_str() );
 		Close();
 		return FALSE;
 	}
@@ -165,7 +163,7 @@ uint32_t CDownloadTransferFTP::GetMeasuredSpeed()
 
 BOOL CDownloadTransferFTP::OnConnected()
 {
-	theApp.Message( MSG_INFO, IDS_DOWNLOAD_CONNECTED, (LPCTSTR)m_sAddress );
+	wprintf( L"Download connection to %s established.\n", m_sAddress.c_str() );
 	
 	m_tConnected = GetTickCount();
 	SetState( dtsRequesting );
@@ -191,7 +189,7 @@ BOOL CDownloadTransferFTP::StartNextFragment()
 	
 	if ( ! IsInputExist() || ! IsOutputExist() )
 	{
-		theApp.Message( MSG_INFO, IDS_DOWNLOAD_CLOSING_EXTRA, (LPCTSTR)m_sAddress );
+		wprintf( L"Closing download connection to %s, no longer required.\n", m_sAddress.c_str() );
 		Close();
 		return FALSE;
 	}
@@ -212,9 +210,7 @@ BOOL CDownloadTransferFTP::StartNextFragment()
 	{
 		// Downloading
 		// ChunkifyRequest( &m_nOffset, &m_nLength, Settings.Downloads.ChunkSize, TRUE );
-		theApp.Message( MSG_INFO, IDS_DOWNLOAD_FRAGMENT_REQUEST,
-			m_nOffset, m_nOffset + m_nLength - 1,
-			(LPCTSTR)m_pDownload->GetDisplayName(), (LPCTSTR)m_sAddress );
+		wprintf( L"Requesting download fragment (%I64u-%I64u) of \"%s\" from %s.\n", m_nOffset, m_nOffset + m_nLength - 1, m_pDownload->GetDisplayName().c_str(), m_sAddress.c_str() );
 		// Sending request
 		m_FtpState = ftpRETR_TYPE;
 		SetState( dtsDownloading );
@@ -224,7 +220,7 @@ BOOL CDownloadTransferFTP::StartNextFragment()
 	{
 		if ( m_pSource )
 			m_pSource->SetAvailableRanges( NULL );
-		theApp.Message( MSG_INFO, IDS_DOWNLOAD_FRAGMENT_END, (LPCTSTR)m_sAddress );
+		wprintf( L"No more download fragments, closing connection to %s.\n", m_sAddress.c_str() );
 		Close();
 		return FALSE;
 	}
@@ -261,7 +257,7 @@ BOOL CDownloadTransferFTP::OnRun()
 	case dtsConnecting:
 		if ( tNow - m_tConnected > Settings.Connection.TimeoutConnect )
 		{
-			theApp.Message( MSG_ERROR, IDS_CONNECTION_TIMEOUT_CONNECT, (LPCTSTR)m_sAddress );
+			wprintf( L"Timed out connecting to %s.\n", m_sAddress.c_str() );
 			if ( m_pSource != NULL )
 				m_pSource->PushRequest();
 			Close();
@@ -273,7 +269,7 @@ BOOL CDownloadTransferFTP::OnRun()
 	case dtsHeaders:
 		if ( tNow - m_tRequest > Settings.Connection.TimeoutHandshake )
 		{
-			theApp.Message( MSG_ERROR, IDS_DOWNLOAD_REQUEST_TIMEOUT, (LPCTSTR)m_sAddress );
+			wprintf( L"Download request to %s timed out, closing connection.\n", m_sAddress.c_str() );
 			Close();
 			return FALSE;
 		}
@@ -285,7 +281,7 @@ BOOL CDownloadTransferFTP::OnRun()
 	case dtsMetadata:
 		if ( tNow - m_mInput.tLast > Settings.Connection.TimeoutTraffic * 2 )
 		{
-			theApp.Message( MSG_ERROR, IDS_DOWNLOAD_TRAFFIC_TIMEOUT, (LPCTSTR)m_sAddress );
+			wprintf( L"Closing download connection %s due to lack of traffic.\n", m_sAddress.c_str() );
 			Close();
 			return FALSE;
 		}
@@ -294,7 +290,7 @@ BOOL CDownloadTransferFTP::OnRun()
 	case dtsBusy:
 		if ( tNow - m_tRequest > 1000 )
 		{
-			theApp.Message( MSG_ERROR, IDS_DOWNLOAD_BUSY, (LPCTSTR)m_sAddress, Settings.Downloads.RetryDelay / 1000 );
+			wprintf( L"Download host %s is busy, retrying in %i seconds.\n", m_sAddress.c_str(), Settings.Downloads.RetryDelay / 1000 );
 			Close();
 			return FALSE;
 		}
@@ -318,42 +314,48 @@ BOOL CDownloadTransferFTP::OnRead()
 {
 	CDownloadTransfer::OnRead();
 	
-	CString strLine;
-	CString Number;
+	std::wstring strLine;
+	std::wstring Number;
 	while ( Read( strLine ) )
 	{
-		BOOL bNumber = ( strLine.GetLength() >= 3 ) &&
+		BOOL bNumber = ( strLine.length() >= 3 ) &&
 			_istdigit( strLine[0] ) && _istdigit( strLine[1] ) && _istdigit( strLine[2] );
 		if ( bNumber )
-			Number = strLine.Left( 3 );
+			Number = strLine.substr( 0,  3  );
 
-		if ( ! m_bMultiline && bNumber && strLine[3] == _T('-') )
+		if ( ! m_bMultiline && bNumber && strLine[3] == L'-' )
 		{
 			// Got first line of multi-line reply
 			m_bMultiline = TRUE;
 			m_sMultiNumber = Number;
-			m_sMultiReply = strLine.Mid( 4 );
+			m_sMultiReply = strLine.substr( (std::min)( size_t(  4  ), strLine.size() ) );
 		}
 		else if ( ! m_bMultiline && bNumber )
 		{
 			// Got single-line reply
-			if ( ! OnHeaderLine( Number, strLine.Mid( 4 ).Trim( _T(" \t\r\n") ) ) )
+			std::wstring strValue = strLine.substr( (std::min)( size_t(  4  ), strLine.size() ) );
+			strValue.erase( 0, strValue.find_first_not_of( L" \t\r\n" ) );
+			strValue.erase( strValue.find_last_not_of( L" \t\r\n" ) + 1 );
+			if ( ! OnHeaderLine( Number, strValue ) )
 				return FALSE;
 		}
-		else if ( m_bMultiline && bNumber && strLine[3] == _T(' ') &&
+		else if ( m_bMultiline && bNumber && strLine[3] == L' ' &&
 			m_sMultiNumber == Number )
 		{
 			// Got last line of multi-line reply
 			m_bMultiline = FALSE;
-			m_sMultiReply += _T("\n");
-			m_sMultiReply += strLine.Mid( 4 );
-			if ( ! OnHeaderLine( Number, m_sMultiReply.Trim( _T(" \t\r\n") ) ) )
+			m_sMultiReply += L"\n";
+			m_sMultiReply += strLine.substr( (std::min)( size_t(  4  ), strLine.size() ) );
+			std::wstring strValue = m_sMultiReply;
+			strValue.erase( 0, strValue.find_first_not_of( L" \t\r\n" ) );
+			strValue.erase( strValue.find_last_not_of( L" \t\r\n" ) + 1 );
+			if ( ! OnHeaderLine( Number, strValue ) )
 				return FALSE;
 		}
 		else if ( m_bMultiline )
 		{
 			// Got next line of multi-line reply
-			m_sMultiReply += _T("\n");
+			m_sMultiReply += L"\n";
 			m_sMultiReply += strLine;
 		}
 		// else Got strange extra line - ignoring
@@ -365,7 +367,7 @@ BOOL CDownloadTransferFTP::OnRead()
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferFTP read header lines
 
-BOOL CDownloadTransferFTP::OnHeaderLine( CString& strHeader, CString& strValue )
+BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& strValue )
 {
 	if ( ! CDownloadTransfer::OnHeaderLine( strHeader, strValue ) )
 		return FALSE;
@@ -375,13 +377,13 @@ BOOL CDownloadTransferFTP::OnHeaderLine( CString& strHeader, CString& strValue )
 	switch( m_FtpState )
 	{
 	case ftpConnecting:
-		if ( strHeader == _T("220") )			// Connected
+		if ( strHeader == L"220" )			// Connected
 		{
 			m_LIST.m_sUserAgent = m_RETR.m_sUserAgent = m_sUserAgent =
-				m_pSource->m_sServer = strValue.Trim( _T(" \t\r\n-=_") );
+				m_pSource->m_sServer = strValue.erase( 0, strValue.find_first_not_of( L" \t\r\n-=_" ) ), strValue.erase( strValue.find_last_not_of( L" \t\r\n-=_" ) + 1 );
 
 			// Empty User Agent is ok for secure FTP
-			if ( ! m_sUserAgent.IsEmpty() && Security.IsAgentBlocked( m_sUserAgent ) )
+			if ( ! m_sUserAgent.empty() && Security.IsAgentBlocked( m_sUserAgent ) )
 			{
 				// Ban
 				Close( TRI_FALSE );
@@ -396,7 +398,7 @@ BOOL CDownloadTransferFTP::OnHeaderLine( CString& strHeader, CString& strValue )
 		// break;
 
 	case ftpUSER:
-		if ( strHeader == _T("331") )			// Access allowed
+		if ( strHeader == L"331" )			// Access allowed
 		{		
 			// Sending password
 			m_FtpState = ftpPASS;
@@ -406,7 +408,7 @@ BOOL CDownloadTransferFTP::OnHeaderLine( CString& strHeader, CString& strValue )
 		// break;
 
 	case ftpPASS:
-		if ( strHeader == _T("230") )			// Logged in
+		if ( strHeader == L"230" )			// Logged in
 		{
 			// Downloading
 			m_FtpState = ftpDownloading;
@@ -423,7 +425,7 @@ BOOL CDownloadTransferFTP::OnHeaderLine( CString& strHeader, CString& strValue )
 		break;
 
 	case ftpSIZE_TYPE:
-		if ( strHeader == _T("200") )			// Type I setted
+		if ( strHeader == L"200" )			// Type I setted
 		{
 			// Getting file size
 			m_FtpState = ftpSIZE;
@@ -436,10 +438,10 @@ BOOL CDownloadTransferFTP::OnHeaderLine( CString& strHeader, CString& strValue )
 		break;
 
 	case ftpSIZE:
-		if ( strHeader == _T("213") )			// SIZE reply
+		if ( strHeader == L"213" )			// SIZE reply
 		{
 			QWORD nTotal;
-			if ( _stscanf( strValue, _T("%I64u"), &nTotal ) != 1 || nTotal == 0 )
+			if ( _stscanf( strValue.c_str(), L"%I64u", &nTotal ) != 1 || nTotal == 0 )
 			{
 				// Wrong SIZE reply format
 				assert( FALSE );
@@ -454,8 +456,7 @@ BOOL CDownloadTransferFTP::OnHeaderLine( CString& strHeader, CString& strValue )
 			else if ( m_pDownload->m_nSize != nTotal )
 			{
 				// File size changed!
-				theApp.Message( MSG_ERROR, IDS_DOWNLOAD_WRONG_SIZE,
-					(LPCTSTR)m_sAddress, (LPCTSTR)m_pDownload->GetDisplayName() );
+				wprintf( L"Download host %s's version of \"%s\" has a different length, aborting.\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 				// Ban
 				Close( TRI_FALSE );
 				return FALSE;
@@ -472,10 +473,9 @@ BOOL CDownloadTransferFTP::OnHeaderLine( CString& strHeader, CString& strValue )
 			// Bypass
 			return TRUE;
 		}
-		else if ( strHeader == _T("550") )		// File unavailable
+		else if ( strHeader == L"550" )		// File unavailable
 		{
-			theApp.Message( MSG_ERROR, IDS_DOWNLOAD_FILENOTFOUND,
-				(LPCTSTR)m_sAddress, (LPCTSTR)m_pDownload->GetDisplayName() );
+			wprintf( L"Download host %s does not have the file \"%s\".\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 			// Ban
 			Close( TRI_FALSE );
 			return FALSE;
@@ -483,7 +483,7 @@ BOOL CDownloadTransferFTP::OnHeaderLine( CString& strHeader, CString& strValue )
 		break;
 
 	case ftpLIST_TYPE:
-		if ( strHeader == _T("200") )			// Type A setted
+		if ( strHeader == L"200" )			// Type A setted
 		{
 			// Mode choosing
 			m_FtpState = ftpLIST_PASVPORT;
@@ -496,8 +496,8 @@ BOOL CDownloadTransferFTP::OnHeaderLine( CString& strHeader, CString& strValue )
 		break;
 
 	case ftpLIST_PASVPORT:
-		if ( strHeader == _T("227") ||
-			 strHeader == _T("200") )			// Entered passive or active mode
+		if ( strHeader == L"227" ||
+			 strHeader == L"200" )			// Entered passive or active mode
 		{
 			// Getting file size
 			if ( m_bPassive )
@@ -514,8 +514,7 @@ BOOL CDownloadTransferFTP::OnHeaderLine( CString& strHeader, CString& strValue )
 				if ( !m_LIST.ConnectTo( &host ) )
 				{
 					// Cannot connect
-					theApp.Message( MSG_ERROR, IDS_DOWNLOAD_CONNECT_ERROR,
-						(LPCTSTR)m_sAddress );
+					wprintf( L"Unable to connect to download host %s.\n", m_sAddress.c_str() );
 					Close();
 					return FALSE;
 				}
@@ -530,13 +529,13 @@ BOOL CDownloadTransferFTP::OnHeaderLine( CString& strHeader, CString& strValue )
 		break;
 
 	case ftpLIST:
-		if ( strHeader == _T("125") ||
-			 strHeader == _T("150") )			// Transfer started
+		if ( strHeader == L"125" ||
+			 strHeader == L"150" )			// Transfer started
 		{
 			// Downloading
 			return TRUE;
 		}
-		else if ( strHeader == _T("226") )		// Transfer completed
+		else if ( strHeader == L"226" )		// Transfer completed
 		{
 			// Extract file size
 			QWORD size = m_LIST.ExtractFileSize();
@@ -555,8 +554,7 @@ BOOL CDownloadTransferFTP::OnHeaderLine( CString& strHeader, CString& strValue )
 			else if ( m_pDownload->m_nSize != size )
 			{
 				// File size changed!
-				theApp.Message( MSG_ERROR, IDS_DOWNLOAD_WRONG_SIZE,
-					(LPCTSTR)m_sAddress, (LPCTSTR)m_pDownload->GetDisplayName() );
+				wprintf( L"Download host %s's version of \"%s\" has a different length, aborting.\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 				// Ban
 				Close( TRI_FALSE );
 				return FALSE;
@@ -569,10 +567,9 @@ BOOL CDownloadTransferFTP::OnHeaderLine( CString& strHeader, CString& strValue )
 			SetState( dtsRequesting );
 			return SendCommand();
 		}
-		else if ( strHeader == _T("550") )		// File unavailable
+		else if ( strHeader == L"550" )		// File unavailable
 		{
-			theApp.Message( MSG_ERROR, IDS_DOWNLOAD_FILENOTFOUND,
-				(LPCTSTR)m_sAddress, (LPCTSTR)m_pDownload->GetDisplayName() );
+			wprintf( L"Download host %s does not have the file \"%s\".\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 			// Ban
 			Close( TRI_FALSE );
 			return FALSE;
@@ -580,7 +577,7 @@ BOOL CDownloadTransferFTP::OnHeaderLine( CString& strHeader, CString& strValue )
 		break;
 
 	case ftpRETR_TYPE:
-		if ( strHeader == _T("200") )			// Type I setted
+		if ( strHeader == L"200" )			// Type I setted
 		{
 			// Mode choosing
 			m_FtpState = ftpRETR_PASVPORT;
@@ -593,8 +590,8 @@ BOOL CDownloadTransferFTP::OnHeaderLine( CString& strHeader, CString& strValue )
 		break;
 
 	case ftpRETR_PASVPORT:
-		if ( strHeader == _T("227") ||
-			 strHeader == _T("200") )			// Entered passive or active mode
+		if ( strHeader == L"227" ||
+			 strHeader == L"200" )			// Entered passive or active mode
 		{
 			// File fragment choosing
 			if ( m_bPassive )
@@ -610,8 +607,7 @@ BOOL CDownloadTransferFTP::OnHeaderLine( CString& strHeader, CString& strValue )
 				if ( ! m_RETR.ConnectTo( &host ) )
 				{
 					// Cannot connect
-					theApp.Message( MSG_ERROR, IDS_DOWNLOAD_CONNECT_ERROR,
-						(LPCTSTR)m_sAddress );
+					wprintf( L"Unable to connect to download host %s.\n", m_sAddress.c_str() );
 					Close();
 					return FALSE;
 				}
@@ -626,7 +622,7 @@ BOOL CDownloadTransferFTP::OnHeaderLine( CString& strHeader, CString& strValue )
 		break;
 
 	case ftpRETR_REST:
-		if ( strHeader == _T("350") )			// Offset setted
+		if ( strHeader == L"350" )			// Offset setted
 		{
 			// Downloading
 			m_FtpState = ftpRETR;
@@ -636,18 +632,18 @@ BOOL CDownloadTransferFTP::OnHeaderLine( CString& strHeader, CString& strValue )
 		break;
 
 	case ftpRETR:
-		if ( strHeader == _T("125") ||
-			 strHeader == _T("150") )			// Transfer started
+		if ( strHeader == L"125" ||
+			 strHeader == L"150" )			// Transfer started
 		{
 			// Downloading
 			return TRUE;
 		}
-		else if ( strHeader == _T("226") )			// Transfer completed
+		else if ( strHeader == L"226" )			// Transfer completed
 		{
 			// Waiting for last chunk
 			return TRUE;
 		}
-		else if ( strHeader == _T("426") )			// Transfer completed
+		else if ( strHeader == L"426" )			// Transfer completed
 		{
 			// Aborting
 			m_RETR.Close();
@@ -655,10 +651,9 @@ BOOL CDownloadTransferFTP::OnHeaderLine( CString& strHeader, CString& strValue )
 			SetState( dtsDownloading );
 			return SendCommand();
 		}
-		else if ( strHeader == _T("550") )		// File unavailable
+		else if ( strHeader == L"550" )		// File unavailable
 		{
-			theApp.Message( MSG_ERROR, IDS_DOWNLOAD_FILENOTFOUND,
-				(LPCTSTR)m_sAddress, (LPCTSTR)m_pDownload->GetDisplayName() );
+			wprintf( L"Download host %s does not have the file \"%s\".\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 			// Ban
 			Close( TRI_FALSE );
 			return FALSE;
@@ -676,37 +671,36 @@ BOOL CDownloadTransferFTP::OnHeaderLine( CString& strHeader, CString& strValue )
 		assert( FALSE );
 	}
 
-	theApp.Message( MSG_ERROR, IDS_DOWNLOAD_HTTPCODE,
-		(LPCTSTR)m_sAddress, (LPCTSTR)strHeader, (LPCTSTR)strValue);
+	wprintf( L"Download host %s responded with %s (%s).\n", m_sAddress.c_str(), strHeader.c_str(), strValue.c_str() );
 	Close();
 	return FALSE;
 }
 
-BOOL CDownloadTransferFTP::SendCommand(LPCTSTR /*args*/)
+BOOL CDownloadTransferFTP::SendCommand(const wchar_t* /*args*/)
 {
 	CShareazaURL pURL;
-	if ( !pURL.Parse( m_pSource->m_sURL, FALSE ) || pURL.m_nProtocol != PROTOCOL_FTP )
+	if ( !pURL.Parse( m_pSource->m_sURL.c_str(), FALSE ) || pURL.m_nProtocol != PROTOCOL_FTP )
 		return FALSE;
 
-	CString strLine;
+	std::wstring strLine;
 	switch( m_FtpState )
 	{
 	case ftpUSER:
 		// Sending login
-		strLine = _T("USER ");
+		strLine = L"USER ";
 		strLine += pURL.m_sLogin;
 		break;
 
 	case ftpPASS:
 		// Sending password
-		strLine = _T("PASS ");
+		strLine = L"PASS ";
 		strLine += pURL.m_sPassword;
 		break;
 
 	case ftpLIST_PASVPORT:
 		// Selecting passive or active mode
 		if ( m_bPassive )
-			strLine = _T("PASV");
+			strLine = L"PASV";
 /*		else
 		{
 			SOCKADDR_IN host;
@@ -725,31 +719,31 @@ BOOL CDownloadTransferFTP::SendCommand(LPCTSTR /*args*/)
 
 	case ftpSIZE:
 		// Listing file size
-		strLine = _T("SIZE ");
-		strLine += URLDecode( pURL.m_sPath );
+		strLine = L"SIZE ";
+		strLine += URLDecode( pURL.m_sPath.c_str() );
 		break;
 
 	case ftpLIST_TYPE:
 		// Selecting ASCII type for transfer
-		strLine = _T("TYPE A");
+		strLine = L"TYPE A";
 		break;
 
 	case ftpLIST:
 		// Listing file attributes
-		strLine = _T("LIST ");
-		strLine += URLDecode( pURL.m_sPath );
+		strLine = L"LIST ";
+		strLine += URLDecode( pURL.m_sPath.c_str() );
 		break;
 
 	case ftpSIZE_TYPE:
 	case ftpRETR_TYPE:
 		// Selecting BINARY type for transfer
-		strLine = _T("TYPE I");
+		strLine = L"TYPE I";
 		break;
 
 	case ftpRETR_PASVPORT:
 		// Selecting passive or active mode
 		if ( m_bPassive )
-			strLine = _T("PASV");
+			strLine = L"PASV";
 /*		else
 		{
 			SOCKADDR_IN host;
@@ -768,28 +762,28 @@ BOOL CDownloadTransferFTP::SendCommand(LPCTSTR /*args*/)
 
 	case ftpRETR_REST:
 		// Restarting from offset position
-		strLine.Format( _T("REST %I64u"), m_nOffset );
+		strLine = std::format( L"REST {}",  m_nOffset  );
 		break;
 
 	case ftpRETR:
 		// Retriving file
-		strLine = _T("RETR ");
-		strLine += URLDecode( pURL.m_sPath );
+		strLine = L"RETR ";
+		strLine += URLDecode( pURL.m_sPath.c_str() );
 		break;
 
 	case ftpABOR:
 		// Transfer aborting
-		strLine = _T("ABOR");
+		strLine = L"ABOR";
 		break;
 
 	default:
 		return TRUE;
 	}
 	
-	theApp.Message( MSG_DEBUG | MSG_FACILITY_OUTGOING, _T("%s << %s"), (LPCTSTR)m_sAddress, (LPCTSTR)strLine );
+	wprintf( L"%s << %s\n", m_sAddress.c_str(), strLine.c_str() );
 
 	m_tRequest = GetTickCount();
-	Write( strLine + _T("\r\n") );
+	Write( strLine + L"\r\n" );
 
 	return TRUE;
 }
@@ -801,13 +795,13 @@ void CDownloadTransferFTP::OnDropped()
 {
 	if ( m_nState == dtsConnecting )
 	{
-		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_CONNECT_ERROR, (LPCTSTR)m_sAddress );
+		wprintf( L"Unable to connect to download host %s.\n", m_sAddress.c_str() );
 		if ( m_pSource != NULL )
 			m_pSource->PushRequest();
 	}
 	else
 	{
-		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_DROPPED, (LPCTSTR)m_sAddress );
+		wprintf( L"Download connection to %s was lost.\n", m_sAddress.c_str() );
 	}
 	Close();
 }

@@ -4,7 +4,6 @@
 #include "Schema.h"
 #include "SchemaMember.h"
 #include "SchemaChild.h"
-#include "ShellIcons.h"
 
 #define ID_SCHEMA_MENU_MIN	35000
 #include "XML.h"
@@ -17,9 +16,6 @@ CSchema::CSchema()
 	: m_nType			( stFile )
 	, m_nAvailability	( saDefault )
 	, m_bPrivate		( FALSE )
-	, m_nIcon16			( -1 )
-	, m_nIcon32			( -1 )
-	, m_nIcon48			( -1 )
 {
 	m_pTypeFilters.reserve( 127 );
 }
@@ -37,17 +33,17 @@ POSITION CSchema::GetFilterIterator() const
 	return m_pTypeFilters.GetStartPosition();
 }
 
-void CSchema::GetNextFilter(POSITION& pos, CString& sType, BOOL& bResult) const
+void CSchema::GetNextFilter(POSITION& pos, std::wstring& sType, BOOL& bResult) const
 {
 	m_pTypeFilters.GetNextAssoc( pos, sType, bResult );
 }
 
-BOOL CSchema::FilterType(LPCTSTR pszFile) const
+BOOL CSchema::FilterType(const wchar_t* pszFile) const
 {
-	if ( m_pTypeFilters.IsEmpty() )
+	if ( m_pTypeFilters.empty() )
 		return FALSE;
 
-	LPCTSTR pszExt = PathFindExtension( pszFile );
+	const wchar_t* pszExt = PathFindExtension( pszFile );
 	if ( ! *pszExt )
 		return FALSE;
 
@@ -55,21 +51,22 @@ BOOL CSchema::FilterType(LPCTSTR pszFile) const
 	return m_pTypeFilters.Lookup( pszExt + 1, bValue ) ? bValue : FALSE;
 }
 
-CString CSchema::GetFilterSet() const
+std::wstring CSchema::GetFilterSet() const
 {
-	CString sFilters = _T("|");
+	std::wstring sFilters = L"|";
 	for ( POSITION pos = m_pTypeFilters.GetStartPosition(); pos; )
 	{
-		CString sType;
+		std::wstring sType;
 		BOOL bResult;
 		m_pTypeFilters.GetNextAssoc( pos, sType, bResult );
 		if ( bResult )
 		{
 			sFilters += sType;
-			sFilters += _T('|');
+			sFilters += L'|';
 		}
 	}
-	return sFilters.MakeLower();
+	for ( auto& ch : sFilters ) ch = towlower( ch );
+	return sFilters;
 }
 
 POSITION CSchema::GetMemberIterator() const
@@ -82,26 +79,26 @@ CSchemaMemberPtr CSchema::GetNextMember(POSITION& pos) const
 	return m_pMembers.GetNext( pos );
 }
 
-CSchemaMemberPtr CSchema::GetMember(LPCTSTR pszName) const
+CSchemaMemberPtr CSchema::GetMember(const wchar_t* pszName) const
 {
 	if ( ! pszName || ! *pszName ) return NULL;
 
 	for ( POSITION pos = m_pMembers.GetHeadPosition(); pos ; )
 	{
 		CSchemaMemberPtr pMember = m_pMembers.GetNext( pos );
-		if ( pMember->m_sName.CompareNoCase( pszName ) == 0 ) return pMember;
+		if ( _wcsicmp( pMember->m_sName.c_str(), pszName ) == 0 ) return pMember;
 	}
 	return NULL;
 }
 
-CSchemaMember* CSchema::GetWritableMember(LPCTSTR pszName) const
+CSchemaMember* CSchema::GetWritableMember(const wchar_t* pszName) const
 {
 	if ( !pszName || !*pszName ) return NULL;
 
 	for ( POSITION pos = m_pMembers.GetHeadPosition(); pos; )
 	{
 		CSchemaMember* pMember = m_pMembers.GetNext( pos );
-		if ( pMember->m_sName.CompareNoCase( pszName ) == 0 ) return pMember;
+		if ( _wcsicmp( pMember->m_sName.c_str(), pszName ) == 0 ) return pMember;
 	}
 	return NULL;
 }
@@ -111,7 +108,7 @@ INT_PTR CSchema::GetMemberCount() const
 	return m_pMembers.size();
 }
 
-CString CSchema::GetFirstMemberName() const
+std::wstring CSchema::GetFirstMemberName() const
 {
 	if ( m_pMembers.size() )
 	{
@@ -119,7 +116,7 @@ CString CSchema::GetFirstMemberName() const
 		return pMember->m_sName;
 	}
 
-	return CString( _T("title") );
+	return std::wstring( L"title" );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -144,33 +141,20 @@ void CSchema::Clear()
 //////////////////////////////////////////////////////////////////////
 // CSchema load
 
-BOOL CSchema::Load(LPCTSTR pszFile)
+BOOL CSchema::Load(const wchar_t* pszFile)
 {
-	CString strFile( pszFile );
-	PathRemoveExtension( strFile.GetBuffer() );
-	strFile.ReleaseBuffer();
+	std::wstring strFile( pszFile );
+	PathRemoveExtension( &strFile[0] );
+	strFile.resize( wcslen( strFile.c_str() ) );
 
-	if ( ! LoadSchema( strFile + _T(".xsd") ) ) return FALSE;
+	if ( ! LoadSchema( ( strFile + L".xsd" ).c_str() ) ) return FALSE;
 	
-	m_sIcon = strFile + _T(".ico");
+	LoadDescriptor( ( strFile + L".xml" ).c_str() );
 
-	LoadDescriptor( strFile + _T(".xml") );
-
-	m_sIcon = m_sIcon.Left( m_sIcon.GetLength() - 4 );
-	m_sIcon += _T("XP.ico");
-
-	//LoadIcon() causes bad registry reads
-	if ( theApp.m_bIsWin2000 || ! LoadIcon() )
-	{
-		m_sIcon = m_sIcon.Left( m_sIcon.GetLength() - 6 );
-		m_sIcon += _T(".ico");
-		LoadIcon();
-	}
-
-	if ( m_sTitle.IsEmpty() )
+	if ( m_sTitle.empty() )
 	{
 		m_sTitle = m_sSingular;
-		m_sTitle.SetAt( 0, TCHAR( toupper( m_sTitle.GetAt( 0 ) ) ) );
+		m_sTitle[  0 ] =  wchar_t( toupper( m_sTitle[  0  ] ) ) ;
 	}
 
 	return TRUE;
@@ -179,30 +163,30 @@ BOOL CSchema::Load(LPCTSTR pszFile)
 //////////////////////////////////////////////////////////////////////
 // CSchema load schema
 
-BOOL CSchema::LoadSchema(LPCTSTR pszFile)
+BOOL CSchema::LoadSchema(const wchar_t* pszFile)
 {
 	const CXMLElement* pRoot = CXMLElement::FromFile( pszFile );
 	if ( NULL == pRoot ) return FALSE;
 
 	BOOL bResult = FALSE;
 
-	m_sURI = pRoot->GetAttributeValue( _T("targetNamespace"), _T("") );
+	m_sURI = pRoot->GetAttributeValue( L"targetNamespace", L"" );
 
-	const CXMLElement* pPlural = pRoot->GetElementByName( _T("element") );
+	const CXMLElement* pPlural = pRoot->GetElementByName( L"element" );
 
-	if ( pPlural && m_sURI.GetLength() )
+	if ( pPlural && m_sURI.length() )
 	{
-		m_sPlural = pPlural->GetAttributeValue( _T("name") );
+		m_sPlural = pPlural->GetAttributeValue( L"name" );
 
 		const CXMLElement* pComplexType = pPlural->GetFirstElement();
 		
-		if ( pComplexType && pComplexType->IsNamed( _T("complexType") ) && m_sPlural.GetLength() )
+		if ( pComplexType && pComplexType->IsNamed( L"complexType" ) && m_sPlural.length() )
 		{
 			const CXMLElement* pElement = pComplexType->GetFirstElement();
 
-			if ( pElement && pElement->IsNamed( _T("element") ) )
+			if ( pElement && pElement->IsNamed( L"element" ) )
 			{
-				m_sSingular = pElement->GetAttributeValue( _T("name") );
+				m_sSingular = pElement->GetAttributeValue( L"name" );
 
 				if ( pElement->GetElementCount() )
 				{
@@ -210,29 +194,29 @@ BOOL CSchema::LoadSchema(LPCTSTR pszFile)
 				}
 				else
 				{
-					const CString strType = pElement->GetAttributeValue( _T("type") );
-					bResult = LoadPrimary( pRoot, GetType( pRoot, strType ) );
+					const std::wstring strType = pElement->GetAttributeValue( L"type" );
+					bResult = LoadPrimary( pRoot, GetType( pRoot, strType.c_str() ) );
 				}
 
-				if ( m_sSingular.IsEmpty() ) bResult = FALSE;
+				if ( m_sSingular.empty() ) bResult = FALSE;
 			}
 		}
 	}
 	
-	if ( const CXMLElement* pMapping = pRoot->GetElementByName( _T("mapping") ) )
+	if ( const CXMLElement* pMapping = pRoot->GetElementByName( L"mapping" ) )
 	{
 		for ( POSITION pos = pMapping->GetElementIterator() ; pos ; )
 		{
 			if ( const CXMLElement* pNetwork = pMapping->GetNextElement( pos ) )
 			{
-				BOOL bFound = pNetwork->IsNamed( _T("network") );
+				BOOL bFound = pNetwork->IsNamed( L"network" );
 
-				const CString strName = pNetwork->GetAttributeValue( _T("name") );
-				if ( ! bFound || strName != _T("ed2k") )
+				const std::wstring strName = pNetwork->GetAttributeValue( L"name" );
+				if ( ! bFound || strName != L"ed2k" )
 					continue;
 				else
 				{
-					m_sDonkeyType = pNetwork->GetAttributeValue( _T("value") );
+					m_sDonkeyType = pNetwork->GetAttributeValue( L"value" );
 					break;
 				}
 			}
@@ -248,16 +232,16 @@ BOOL CSchema::LoadPrimary(const CXMLElement* pRoot, const CXMLElement* pType)
 {
 	if ( ! pRoot || ! pType ) return FALSE;
 	
-	if ( ! pType->IsNamed( _T("complexType") ) &&
-		 ! pType->IsNamed( _T("all") ) ) return FALSE;
+	if ( ! pType->IsNamed( L"complexType" ) &&
+		 ! pType->IsNamed( L"all" ) ) return FALSE;
 
 	for ( POSITION pos = pType->GetElementIterator() ; pos ; )
 	{
 		const CXMLElement* pElement	= pType->GetNextElement( pos );
-		const CString strElement = pElement->GetName();
+		const std::wstring strElement = pElement->GetName();
 
-		if ( strElement.CompareNoCase( _T("attribute") ) == 0 ||
-			 strElement.CompareNoCase( _T("element") ) == 0 )
+		if ( _wcsicmp( strElement.c_str(), L"attribute" ) == 0 ||
+			 _wcsicmp( strElement.c_str(), L"element" ) == 0 )
 		{
 			CSchemaMember* pMember = new CSchemaMember( this );
 
@@ -271,7 +255,7 @@ BOOL CSchema::LoadPrimary(const CXMLElement* pRoot, const CXMLElement* pType)
 				return FALSE;
 			}
 		}
-		else if ( strElement.CompareNoCase( _T("all") ) == 0 )
+		else if ( _wcsicmp( strElement.c_str(), L"all" ) == 0 )
 		{
 			if ( ! LoadPrimary( pRoot, pElement ) ) return FALSE;
 		}
@@ -280,7 +264,7 @@ BOOL CSchema::LoadPrimary(const CXMLElement* pRoot, const CXMLElement* pType)
 	return TRUE;
 }
 
-const CXMLElement* CSchema::GetType(const CXMLElement* pRoot, LPCTSTR pszName) const
+const CXMLElement* CSchema::GetType(const CXMLElement* pRoot, const wchar_t* pszName) const
 {
 	if ( ! pszName || ! *pszName ) return NULL;
 
@@ -288,12 +272,12 @@ const CXMLElement* CSchema::GetType(const CXMLElement* pRoot, LPCTSTR pszName) c
 	{
 		const CXMLElement* pElement = pRoot->GetNextElement( pos );
 
-		const CString strElement = pElement->GetName();
+		const std::wstring strElement = pElement->GetName();
 
-		if ( strElement.CompareNoCase( _T("simpleType") ) == 0 ||
-			 strElement.CompareNoCase( _T("complexType") ) == 0 )
+		if ( _wcsicmp( strElement.c_str(), L"simpleType" ) == 0 ||
+			 _wcsicmp( strElement.c_str(), L"complexType" ) == 0 )
 		{
-			if ( pElement->GetAttributeValue( _T("name"), _T("?") ).CompareNoCase( pszName ) == 0 )
+			if ( _wcsicmp( pElement->GetAttributeValue( L"name", L"?" ).c_str(), pszName ) == 0 )
 			{
 				return pElement;
 			}
@@ -306,13 +290,13 @@ const CXMLElement* CSchema::GetType(const CXMLElement* pRoot, LPCTSTR pszName) c
 //////////////////////////////////////////////////////////////////////
 // CSchema load descriptor
 
-BOOL CSchema::LoadDescriptor(LPCTSTR pszFile)
+BOOL CSchema::LoadDescriptor(const wchar_t* pszFile)
 {
 	CXMLElement* pRoot = CXMLElement::FromFile( pszFile );
 	if ( NULL == pRoot ) return FALSE;
 	
-	if ( ! CheckURI( pRoot->GetAttributeValue( _T("location") ) ) ||
-		 ! pRoot->IsNamed( _T("schemaDescriptor") ) )
+	if ( ! CheckURI( pRoot->GetAttributeValue( L"location" ).c_str() ) ||
+		 ! pRoot->IsNamed( L"schemaDescriptor" ) )
 	{
 		delete pRoot;
 		return FALSE;
@@ -322,53 +306,49 @@ BOOL CSchema::LoadDescriptor(LPCTSTR pszFile)
 	{
 		const CXMLElement* pElement = pRoot->GetNextElement( pos );
 		
-		if ( pElement->IsNamed( _T("object") ) )
+		if ( pElement->IsNamed( L"object" ) )
 		{
-			const CString strType = pElement->GetAttributeValue( _T("type") );
-			if ( strType.CompareNoCase( _T("file") ) == 0 )
+			const std::wstring strType = pElement->GetAttributeValue( L"type" );
+			if ( _wcsicmp( strType.c_str(), L"file" ) == 0 )
 				m_nType = stFile;
-			else if ( strType.CompareNoCase( _T("folder") ) == 0 || strType.CompareNoCase( _T("album") ) == 0 )
+			else if ( _wcsicmp( strType.c_str(), L"folder" ) == 0 || _wcsicmp( strType.c_str(), L"album" ) == 0 )
 				m_nType = stFolder;
 			
-			const CString strAvailability = pElement->GetAttributeValue( _T("availability") );
-			if ( strAvailability.CompareNoCase( _T("system") ) == 0 )
+			const std::wstring strAvailability = pElement->GetAttributeValue( L"availability" );
+			if ( _wcsicmp( strAvailability.c_str(), L"system" ) == 0 )
 				m_nAvailability = saSystem;
-			else if ( strAvailability.CompareNoCase( _T("advanced") ) == 0 )
+			else if ( _wcsicmp( strAvailability.c_str(), L"advanced" ) == 0 )
 				m_nAvailability = saAdvanced;
 			else
 				m_nAvailability = saDefault;
 			
-			if ( pElement->GetAttribute( _T("private") ) ) m_bPrivate = TRUE;
+			if ( pElement->GetAttribute( L"private" ) ) m_bPrivate = TRUE;
 		}
-		else if ( pElement->IsNamed( _T("titles") ) )
+		else if ( pElement->IsNamed( L"titles" ) )
 		{
 			LoadDescriptorTitles( pElement );
 		}
-		else if ( pElement->IsNamed( _T("images") ) )
-		{
-			LoadDescriptorIcons( pElement );
-		}
-		else if ( pElement->IsNamed( _T("members") ) )
+		else if ( pElement->IsNamed( L"members" ) )
 		{
 			LoadDescriptorMembers( pElement );
 		}
-		else if ( pElement->IsNamed( _T("extends") ) )
+		else if ( pElement->IsNamed( L"extends" ) )
 		{
 			LoadDescriptorExtends( pElement );
 		}
-		else if ( pElement->IsNamed( _T("contains") ) )
+		else if ( pElement->IsNamed( L"contains" ) )
 		{
 			LoadDescriptorContains( pElement );
 		}
-		else if ( pElement->IsNamed( _T("typeFilter") ) )
+		else if ( pElement->IsNamed( L"typeFilter" ) )
 		{
 			LoadDescriptorTypeFilter( pElement );
 		}
-		else if ( pElement->IsNamed( _T("headerContent") ) )
+		else if ( pElement->IsNamed( L"headerContent" ) )
 		{
 			LoadDescriptorHeaderContent( pElement );
 		}
-		else if ( pElement->IsNamed( _T("viewContent") ) )
+		else if ( pElement->IsNamed( L"viewContent" ) )
 		{
 			LoadDescriptorViewContent( pElement );
 		}/* // ToDo: Add this to schemas
@@ -389,33 +369,17 @@ void CSchema::LoadDescriptorTitles(const CXMLElement* pElement)
 	{
 		const CXMLElement* pTitle = pElement->GetNextElement( pos );
 
-		if ( pTitle->IsNamed( _T("title") ) )
+		if ( pTitle->IsNamed( L"title" ) )
 		{
-			if ( pTitle->GetAttributeValue( _T("language") ).
-					CompareNoCase( Settings.General.Language ) == 0 )
+			if ( _wcsicmp( pTitle->GetAttributeValue( L"language" ).c_str(), Settings.General.Language.c_str() ) == 0 )
 			{
 				m_sTitle = pTitle->GetValue();
 				break;
 			}
-			else if ( m_sTitle.IsEmpty() )
+			else if ( m_sTitle.empty() )
 			{
 				m_sTitle = pTitle->GetValue();
 			}
-		}
-	}
-}
-
-void CSchema::LoadDescriptorIcons(const CXMLElement* pElement)
-{
-	for ( POSITION pos = pElement->GetElementIterator() ; pos ; )
-	{
-		const CXMLElement* pIcon = pElement->GetNextElement( pos );
-
-		if ( pIcon->IsNamed( _T("icon") ) )
-		{
-			int32_t nSlash = m_sIcon.ReverseFind( '\\' );
-			if ( nSlash >= 0 ) m_sIcon = m_sIcon.Left( nSlash + 1 );
-			m_sIcon += pIcon->GetAttributeValue( _T("path") );
 		}
 	}
 }
@@ -428,11 +392,11 @@ void CSchema::LoadDescriptorMembers(const CXMLElement* pElement)
 	{
 		const CXMLElement* pDisplay = pElement->GetNextElement( pos );
 		
-		if ( pDisplay->IsNamed( _T("member") ) )
+		if ( pDisplay->IsNamed( L"member" ) )
 		{
-			const CString strMember = pDisplay->GetAttributeValue( _T("name") );
+			const std::wstring strMember = pDisplay->GetAttributeValue( L"name" );
 			
-			if ( CSchemaMember* pMember = GetWritableMember( strMember ) )
+			if ( CSchemaMember* pMember = GetWritableMember( strMember.c_str() ) )
 			{
 				pMember->LoadDescriptor( pDisplay );
 				bPrompt |= pMember->m_bPrompt;
@@ -454,10 +418,10 @@ void CSchema::LoadDescriptorExtends(const CXMLElement* pElement)
 	{
 		const CXMLElement* pExtend = pElement->GetNextElement( pos );
 
-		if ( pExtend->IsNamed( _T("schema") ) )
+		if ( pExtend->IsNamed( L"schema" ) )
 		{
-			CString strURI = pExtend->GetAttributeValue( _T("location") );
-			if ( strURI.GetLength() ) m_pExtends.push_back( strURI );
+			std::wstring strURI = pExtend->GetAttributeValue( L"location" );
+			if ( strURI.length() ) m_pExtends.push_back( strURI );
 		}
 	}
 }
@@ -468,7 +432,7 @@ void CSchema::LoadDescriptorContains(const CXMLElement* pElement)
 	{
 		const CXMLElement* pExtend = pElement->GetNextElement( pos );
 
-		if ( pExtend->IsNamed( _T("object") ) )
+		if ( pExtend->IsNamed( L"object" ) )
 		{
 			CSchemaChild* pChild = new CSchemaChild( this );
 
@@ -490,9 +454,9 @@ void CSchema::LoadDescriptorTypeFilter(const CXMLElement* pElement)
 	{
 		const CXMLElement* pType = pElement->GetNextElement( pos );
 
-		if ( pType->GetName().CompareNoCase( _T("type") ) == 0 )
+		if ( _wcsicmp( pType->GetName().c_str(), L"type" ) == 0 )
 		{
-			m_pTypeFilters.SetAt( pType->GetAttributeValue( _T("extension") ), TRUE );
+			m_pTypeFilters[  pType->GetAttributeValue( L"extension" ) ] =  TRUE ;
 		}
 	}
 }
@@ -503,98 +467,73 @@ void CSchema::LoadDescriptorHeaderContent(const CXMLElement* pElement)
 	{
 		const CXMLElement* pXML = pElement->GetNextElement( pos );
 		
-		BOOL bLanguage = pXML->GetAttributeValue( _T("language") ).
-			CompareNoCase( Settings.General.Language ) == 0;
+		BOOL bLanguage = _wcsicmp( pXML->GetAttributeValue( L"language" ).c_str(), Settings.General.Language.c_str() ) == 0;
 
-		if ( pXML->IsNamed( _T("title") ) )
+		if ( pXML->IsNamed( L"title" ) )
 		{
-			if ( bLanguage || m_sHeaderTitle.IsEmpty() )
-				m_sHeaderTitle = pXML->GetValue().Trim();
+			if ( bLanguage || m_sHeaderTitle.empty() )
+				m_sHeaderTitle = pXML->GetValue();
+				m_sHeaderTitle.erase( 0, m_sHeaderTitle.find_first_not_of( L" \t\r\n" ) );
+				m_sHeaderTitle.erase( m_sHeaderTitle.find_last_not_of( L" \t\r\n" ) + 1 );
 		}
-		else if ( pXML->IsNamed( _T("subtitle") ) )
+		else if ( pXML->IsNamed( L"subtitle" ) )
 		{
-			if ( bLanguage || m_sHeaderSubtitle.IsEmpty() )
-				m_sHeaderSubtitle = pXML->GetValue().Trim();
+			if ( bLanguage || m_sHeaderSubtitle.empty() )
+				m_sHeaderSubtitle = pXML->GetValue();
+				m_sHeaderSubtitle.erase( 0, m_sHeaderSubtitle.find_first_not_of( L" \t\r\n" ) );
+				m_sHeaderSubtitle.erase( m_sHeaderSubtitle.find_last_not_of( L" \t\r\n" ) + 1 );
 		}
 	}
 }
 
 void CSchema::LoadDescriptorViewContent(const CXMLElement* pElement)
 {
-	m_sLibraryView = pElement->GetAttributeValue( _T("preferredView") );
+	m_sLibraryView = pElement->GetAttributeValue( L"preferredView" );
 	
 	for ( POSITION pos = pElement->GetElementIterator() ; pos ; )
 	{
 		const CXMLElement* pXML = pElement->GetNextElement( pos );
 
-		BOOL bLanguage = pXML->GetAttributeValue( _T("language") ).
-			CompareNoCase( Settings.General.Language ) == 0;
+		BOOL bLanguage = _wcsicmp( pXML->GetAttributeValue( L"language" ).c_str(), Settings.General.Language.c_str() ) == 0;
 		
-		if ( pXML->IsNamed( _T("tileLine1") ) )
+		if ( pXML->IsNamed( L"tileLine1" ) )
 		{
-			if ( bLanguage || m_sTileLine1.IsEmpty() )
-				m_sTileLine1 = pXML->GetValue().Trim();
+			if ( bLanguage || m_sTileLine1.empty() )
+				m_sTileLine1 = pXML->GetValue();
+				m_sTileLine1.erase( 0, m_sTileLine1.find_first_not_of( L" \t\r\n" ) );
+				m_sTileLine1.erase( m_sTileLine1.find_last_not_of( L" \t\r\n" ) + 1 );
 		}
-		else if ( pXML->IsNamed( _T("tileLine2") ) )
+		else if ( pXML->IsNamed( L"tileLine2" ) )
 		{
-			if ( bLanguage || m_sTileLine2.IsEmpty() )
-				m_sTileLine2 = pXML->GetValue().Trim();
+			if ( bLanguage || m_sTileLine2.empty() )
+				m_sTileLine2 = pXML->GetValue();
+				m_sTileLine2.erase( 0, m_sTileLine2.find_first_not_of( L" \t\r\n" ) );
+				m_sTileLine2.erase( m_sTileLine2.find_last_not_of( L" \t\r\n" ) + 1 );
 		}
 	}
-}
-
-//////////////////////////////////////////////////////////////////////
-// CSchema load icon
-
-BOOL CSchema::LoadIcon()
-{
-	HICON hIcon16 = NULL, hIcon32 = NULL, hIcon48 = NULL;
-
-	::LoadIcon( m_sIcon, &hIcon16, &hIcon32, &hIcon48 );
-
-	if ( hIcon16 )
-	{
-		if ( Settings.General.LanguageRTL ) hIcon16 = CreateMirroredIcon( hIcon16 );
-		m_nIcon16 = ShellIcons.Add( hIcon16, 16 );
-		DestroyIcon( hIcon16 );
-	}
-	if ( hIcon32 )
-	{
-		if ( Settings.General.LanguageRTL ) hIcon32 = CreateMirroredIcon( hIcon32 );
-		m_nIcon32 = ShellIcons.Add( hIcon32, 32 );
-		DestroyIcon( hIcon32 );
-	}
-	if ( hIcon48 )
-	{
-		if ( Settings.General.LanguageRTL ) hIcon48 = CreateMirroredIcon( hIcon48 );
-		m_nIcon48 = ShellIcons.Add( hIcon48, 48 );
-		DestroyIcon( hIcon48 );
-	}
-
-	return hIcon16 || hIcon32 || hIcon48;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CSchema contained object helpers
 
-CSchemaChildPtr CSchema::GetContained(LPCTSTR pszURI) const
+CSchemaChildPtr CSchema::GetContained(const wchar_t* pszURI) const
 {
 	for ( POSITION pos = m_pContains.GetHeadPosition() ; pos ; )
 	{
 		CSchemaChildPtr pChild = m_pContains.GetNext( pos );
-		if ( pChild->m_sURI.CompareNoCase( pszURI ) == 0 ) return pChild;
+		if ( _wcsicmp( pChild->m_sURI.c_str(), pszURI ) == 0 ) return pChild;
 	}
 	return NULL;
 }
 
-CString CSchema::GetContainedURI(Type nType) const
+std::wstring CSchema::GetContainedURI(Type nType) const
 {
 	for ( POSITION pos = m_pContains.GetHeadPosition() ; pos ; )
 	{
 		CSchemaChildPtr pChild = m_pContains.GetNext( pos );
 		if ( pChild->m_nType == nType ) return pChild->m_sURI;
 	}
-	return CString();
+	return std::wstring();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -602,9 +541,9 @@ CString CSchema::GetContainedURI(Type nType) const
 
 CXMLElement* CSchema::Instantiate(BOOL bNamespace) const
 {
-	CXMLElement* pElement = new CXMLElement( NULL, m_sPlural );
-	pElement->AddAttribute( CXMLAttribute::schemaName, m_sURI );
-	if ( bNamespace ) pElement->AddAttribute( _T("xmlns:xsi"), CXMLAttribute::xmlnsInstance );
+	CXMLElement* pElement = new CXMLElement( NULL, m_sPlural.c_str() );
+	pElement->AddAttribute( CXMLAttribute::schemaName, m_sURI.c_str() );
+	if ( bNamespace ) pElement->AddAttribute( L"xmlns:xsi", CXMLAttribute::xmlnsInstance );
 	return pElement;
 }
 
@@ -615,18 +554,18 @@ BOOL CSchema::Validate(CXMLElement* pXML, BOOL bFix) const
 {
 	if ( pXML == NULL ) return FALSE;
 	
-	if ( ! pXML->IsNamed( m_sPlural ) ) return FALSE;
-	if ( ! CheckURI( pXML->GetAttributeValue( CXMLAttribute::schemaName ) ) ) return FALSE;
+	if ( ! pXML->IsNamed( m_sPlural.c_str() ) ) return FALSE;
+	if ( ! CheckURI( pXML->GetAttributeValue( CXMLAttribute::schemaName ).c_str() ) ) return FALSE;
 	
 	CXMLElement* pBody = pXML->GetFirstElement();
 	if ( pBody == NULL ) return FALSE;
-	if ( ! pBody->IsNamed( m_sSingular ) ) return FALSE;
+	if ( ! pBody->IsNamed( m_sSingular.c_str() ) ) return FALSE;
 	
 	for ( POSITION pos = m_pMembers.GetHeadPosition(); pos ; )
 	{
 		CSchemaMemberPtr pMember = m_pMembers.GetNext( pos );
 		
-		CString str = pMember->GetValueFrom( pBody, NO_VALUE, FALSE );
+		std::wstring str = pMember->GetValueFrom( pBody, NO_VALUE, FALSE );
 		if ( str == NO_VALUE ) continue;
 		
 		if ( pMember->m_bNumeric )
@@ -634,7 +573,7 @@ BOOL CSchema::Validate(CXMLElement* pXML, BOOL bFix) const
 			float nNumber = 0.0f;
 			bool bValid = true;
 
-			if ( str.GetLength() && _stscanf( str, L"%f", &nNumber ) != 1 ) 
+			if ( str.length() && _stscanf( str.c_str(), L"%f", &nNumber ) != 1 ) 
 				bValid = false;
 			if ( nNumber < pMember->m_nMinOccurs || nNumber > pMember->m_nMaxOccurs )
 				bValid = false;
@@ -647,7 +586,7 @@ BOOL CSchema::Validate(CXMLElement* pXML, BOOL bFix) const
 		else if ( pMember->m_bYear )
 		{
 			int32_t nYear = 0;
-			if ( _stscanf( str, L"%i", &nYear ) != 1 || nYear < 1000 || nYear > 9999 )
+			if ( _stscanf( str.c_str(), L"%i", &nYear ) != 1 || nYear < 1000 || nYear > 9999 )
 			{
 				if ( !bFix ) return FALSE;
 				pMember->SetValueTo( pBody );
@@ -656,7 +595,7 @@ BOOL CSchema::Validate(CXMLElement* pXML, BOOL bFix) const
 		else if ( pMember->m_bGUID )
 		{
 			Hashes::Guid tmp;
-			if ( !(Hashes::fromGuid( str, &tmp[ 0 ] ) && tmp.validate() ) )
+			if ( !(Hashes::fromGuid( str.c_str(), &tmp[ 0 ] ) && tmp.validate() ) )
 			{
 				if ( !bFix ) return FALSE;
 				pMember->SetValueTo( pBody );
@@ -664,19 +603,19 @@ BOOL CSchema::Validate(CXMLElement* pXML, BOOL bFix) const
 		}
 		else if ( pMember->m_nMaxLength > 0 )
 		{
-			if ( str.GetLength() > pMember->m_nMaxLength )
+			if ( str.length() > pMember->m_nMaxLength )
 			{
 				if ( ! bFix ) return FALSE;
 				
-				str = str.Left( pMember->m_nMaxLength );
+				str = str.substr( 0,  pMember->m_nMaxLength  );
 				pMember->SetValueTo( pBody, str );
 			}
 		}
 		else if ( pMember->m_bBoolean )
 		{
-			if ( str == L"1" || str.CompareNoCase( L"true" ) == 0 )
+			if ( str == L"1" || _wcsicmp( str.c_str(), L"true" ) == 0 )
 				str = L"true";
-			else if ( str == L"0" || str.CompareNoCase( L"false" ) == 0 )
+			else if ( str == L"0" || _wcsicmp( str.c_str(), L"false" ) == 0 )
 				str = L"false";
 			else if ( !bFix ) return FALSE;
 			pMember->SetValueTo( pBody );
@@ -689,9 +628,9 @@ BOOL CSchema::Validate(CXMLElement* pXML, BOOL bFix) const
 //////////////////////////////////////////////////////////////////////
 // CSchema indexed words
 
-CString CSchema::GetIndexedWords(const CXMLElement* pXML) const
+std::wstring CSchema::GetIndexedWords(const CXMLElement* pXML) const
 {
-	CString str;
+	std::wstring str;
 	
 	if ( pXML == NULL ) return str;
 	
@@ -701,11 +640,11 @@ CString CSchema::GetIndexedWords(const CXMLElement* pXML) const
 		
 		if ( pMember->m_bIndexed )
 		{
-			CString strMember = pMember->GetValueFrom( pXML, NULL, FALSE );
+			std::wstring strMember = pMember->GetValueFrom( pXML, NULL, FALSE );
 			
-			if ( strMember.GetLength() )
+			if ( strMember.length() )
 			{
-				if ( str.GetLength() ) str += _T(' ');
+				if ( str.length() ) str += L' ';
 				str += strMember;
 			}
 		}
@@ -714,9 +653,9 @@ CString CSchema::GetIndexedWords(const CXMLElement* pXML) const
 	return str;
 }
 
-CString CSchema::GetVisibleWords(const CXMLElement* pXML) const
+std::wstring CSchema::GetVisibleWords(const CXMLElement* pXML) const
 {
-	CString str;
+	std::wstring str;
 	
 	if ( pXML == NULL ) return str;
 	
@@ -726,11 +665,11 @@ CString CSchema::GetVisibleWords(const CXMLElement* pXML) const
 		
 		if ( !pMember->m_bHidden )
 		{
-			CString strMember = pMember->GetValueFrom( pXML, NULL, FALSE );
+			std::wstring strMember = pMember->GetValueFrom( pXML, NULL, FALSE );
 			
-			if ( strMember.GetLength() )
+			if ( strMember.length() )
 			{
-				if ( str.GetLength() ) str += ' ';
+				if ( str.length() ) str += ' ';
 				str += strMember;
 			}
 		}
@@ -741,87 +680,87 @@ CString CSchema::GetVisibleWords(const CXMLElement* pXML) const
 //////////////////////////////////////////////////////////////////////
 // CSchema member resolution
 
-void CSchema::ResolveTokens(CString& str, CXMLElement* pXML) const
+void CSchema::ResolveTokens(std::wstring& str, CXMLElement* pXML) const
 {
 	for ( ;; )
 	{
-		int32_t nOpen = str.Find( '{' );
+		int32_t nOpen = str.find(  '{'  );
 		if ( nOpen < 0 ) break;
-		int32_t nClose = str.Find( '}' );
+		int32_t nClose = str.find(  '}'  );
 		if ( nClose <= nOpen ) break;
 		
-		CString strMember = str.Mid( nOpen + 1, nClose - nOpen - 1 );
-		strMember.TrimLeft(); strMember.TrimRight();
+		std::wstring strMember = str.substr( (std::min)( size_t(  nOpen + 1 ), str.size() ),  nClose - nOpen - 1  );
+		strMember.erase( 0, strMember.find_first_not_of( L" \t\r\n" ) ); strMember.erase( strMember.find_last_not_of( L" \t\r\n" ) + 1 );
 
-		CString strValue;
+		std::wstring strValue;
 
-		if ( CSchemaMemberPtr pMember = GetMember( strMember ) )
+		if ( CSchemaMemberPtr pMember = GetMember( strMember.c_str() ) )
 		{
 			strValue = pMember->GetValueFrom( pXML, NULL, TRUE );
 		}
 
-		str = str.Left( nOpen ) + strValue + str.Mid( nClose + 1 );
+		str = str.substr( 0,  nOpen  ) + strValue + str.substr( (std::min)( size_t(  nClose + 1  ), str.size() ) );
 	}
 }
 
 //////////////////////////////////////////////////////////////////////
 // CSchema common schema URIs
 
-LPCTSTR	CSchema::uriApplication				= _T("http://www.shareaza.com/schemas/application.xsd");
-LPCTSTR	CSchema::uriAudio					= _T("http://www.limewire.com/schemas/audio.xsd");
-LPCTSTR CSchema::uriArchive					= _T("http://www.shareaza.com/schemas/archive.xsd");
-LPCTSTR	CSchema::uriBook					= _T("http://www.limewire.com/schemas/book.xsd");
-LPCTSTR	CSchema::uriImage					= _T("http://www.shareaza.com/schemas/image.xsd");
-LPCTSTR	CSchema::uriVideo					= _T("http://www.limewire.com/schemas/video.xsd");
-LPCTSTR	CSchema::uriROM						= _T("http://www.shareaza.com/schemas/rom.xsd");
-LPCTSTR	CSchema::uriDocument				= _T("http://www.shareaza.com/schemas/wordProcessing.xsd");
-LPCTSTR	CSchema::uriSpreadsheet				= _T("http://www.shareaza.com/schemas/spreadsheet.xsd");
-LPCTSTR CSchema::uriPresentation			= _T("http://www.shareaza.com/schemas/presentation.xsd");
-LPCTSTR CSchema::uriCollection				= _T("http://www.shareaza.com/schemas/collection.xsd");
+const wchar_t*	CSchema::uriApplication				= L"http://www.shareaza.com/schemas/application.xsd";
+const wchar_t*	CSchema::uriAudio					= L"http://www.limewire.com/schemas/audio.xsd";
+const wchar_t* CSchema::uriArchive					= L"http://www.shareaza.com/schemas/archive.xsd";
+const wchar_t*	CSchema::uriBook					= L"http://www.limewire.com/schemas/book.xsd";
+const wchar_t*	CSchema::uriImage					= L"http://www.shareaza.com/schemas/image.xsd";
+const wchar_t*	CSchema::uriVideo					= L"http://www.limewire.com/schemas/video.xsd";
+const wchar_t*	CSchema::uriROM						= L"http://www.shareaza.com/schemas/rom.xsd";
+const wchar_t*	CSchema::uriDocument				= L"http://www.shareaza.com/schemas/wordProcessing.xsd";
+const wchar_t*	CSchema::uriSpreadsheet				= L"http://www.shareaza.com/schemas/spreadsheet.xsd";
+const wchar_t* CSchema::uriPresentation			= L"http://www.shareaza.com/schemas/presentation.xsd";
+const wchar_t* CSchema::uriCollection				= L"http://www.shareaza.com/schemas/collection.xsd";
 
-LPCTSTR CSchema::uriLibrary					= _T("http://www.shareaza.com/schemas/libraryRoot.xsd");
+const wchar_t* CSchema::uriLibrary					= L"http://www.shareaza.com/schemas/libraryRoot.xsd";
 
-LPCTSTR CSchema::uriFolder					= _T("http://www.shareaza.com/schemas/folder.xsd");
-LPCTSTR CSchema::uriCollectionsFolder		= _T("http://www.shareaza.com/schemas/collectionsFolder.xsd");
-LPCTSTR CSchema::uriFavouritesFolder		= _T("http://www.shareaza.com/schemas/favouritesFolder.xsd");
-LPCTSTR CSchema::uriSearchFolder			= _T("http://www.shareaza.com/schemas/searchFolder.xsd");
-LPCTSTR CSchema::uriAllFiles				= _T("http://www.shareaza.com/schemas/allFiles.xsd");
+const wchar_t* CSchema::uriFolder					= L"http://www.shareaza.com/schemas/folder.xsd";
+const wchar_t* CSchema::uriCollectionsFolder		= L"http://www.shareaza.com/schemas/collectionsFolder.xsd";
+const wchar_t* CSchema::uriFavouritesFolder		= L"http://www.shareaza.com/schemas/favouritesFolder.xsd";
+const wchar_t* CSchema::uriSearchFolder			= L"http://www.shareaza.com/schemas/searchFolder.xsd";
+const wchar_t* CSchema::uriAllFiles				= L"http://www.shareaza.com/schemas/allFiles.xsd";
 
-LPCTSTR	CSchema::uriApplicationRoot			= _T("http://www.shareaza.com/schemas/applicationRoot.xsd");
-LPCTSTR	CSchema::uriApplicationAll			= _T("http://www.shareaza.com/schemas/applicationAll.xsd");
+const wchar_t*	CSchema::uriApplicationRoot			= L"http://www.shareaza.com/schemas/applicationRoot.xsd";
+const wchar_t*	CSchema::uriApplicationAll			= L"http://www.shareaza.com/schemas/applicationAll.xsd";
 
-LPCTSTR	CSchema::uriBookRoot				= _T("http://www.shareaza.com/schemas/bookRoot.xsd");
-LPCTSTR	CSchema::uriBookAll					= _T("http://www.shareaza.com/schemas/bookAll.xsd");
+const wchar_t*	CSchema::uriBookRoot				= L"http://www.shareaza.com/schemas/bookRoot.xsd";
+const wchar_t*	CSchema::uriBookAll					= L"http://www.shareaza.com/schemas/bookAll.xsd";
 
-LPCTSTR	CSchema::uriImageRoot				= _T("http://www.shareaza.com/schemas/imageRoot.xsd");
-LPCTSTR	CSchema::uriImageAll				= _T("http://www.shareaza.com/schemas/imageAll.xsd");
-LPCTSTR	CSchema::uriImageAlbum				= _T("http://www.shareaza.com/schemas/imageAlbum.xsd");
+const wchar_t*	CSchema::uriImageRoot				= L"http://www.shareaza.com/schemas/imageRoot.xsd";
+const wchar_t*	CSchema::uriImageAll				= L"http://www.shareaza.com/schemas/imageAll.xsd";
+const wchar_t*	CSchema::uriImageAlbum				= L"http://www.shareaza.com/schemas/imageAlbum.xsd";
 
-LPCTSTR	CSchema::uriMusicRoot				= _T("http://www.shareaza.com/schemas/musicRoot.xsd");
-LPCTSTR	CSchema::uriMusicAll				= _T("http://www.shareaza.com/schemas/musicAll.xsd");
-LPCTSTR	CSchema::uriMusicAlbumCollection	= _T("http://www.shareaza.com/schemas/musicAlbumCollection.xsd");
-LPCTSTR	CSchema::uriMusicArtistCollection	= _T("http://www.shareaza.com/schemas/musicArtistCollection.xsd");
-LPCTSTR	CSchema::uriMusicGenreCollection	= _T("http://www.shareaza.com/schemas/musicGenreCollection.xsd");
-LPCTSTR	CSchema::uriMusicAlbum				= _T("http://www.shareaza.com/schemas/musicAlbum.xsd");
-LPCTSTR	CSchema::uriMusicArtist				= _T("http://www.shareaza.com/schemas/musicArtist.xsd");
-LPCTSTR	CSchema::uriMusicGenre				= _T("http://www.shareaza.com/schemas/musicGenre.xsd");
+const wchar_t*	CSchema::uriMusicRoot				= L"http://www.shareaza.com/schemas/musicRoot.xsd";
+const wchar_t*	CSchema::uriMusicAll				= L"http://www.shareaza.com/schemas/musicAll.xsd";
+const wchar_t*	CSchema::uriMusicAlbumCollection	= L"http://www.shareaza.com/schemas/musicAlbumCollection.xsd";
+const wchar_t*	CSchema::uriMusicArtistCollection	= L"http://www.shareaza.com/schemas/musicArtistCollection.xsd";
+const wchar_t*	CSchema::uriMusicGenreCollection	= L"http://www.shareaza.com/schemas/musicGenreCollection.xsd";
+const wchar_t*	CSchema::uriMusicAlbum				= L"http://www.shareaza.com/schemas/musicAlbum.xsd";
+const wchar_t*	CSchema::uriMusicArtist				= L"http://www.shareaza.com/schemas/musicArtist.xsd";
+const wchar_t*	CSchema::uriMusicGenre				= L"http://www.shareaza.com/schemas/musicGenre.xsd";
 
-LPCTSTR	CSchema::uriVideoRoot				= _T("http://www.shareaza.com/schemas/videoRoot.xsd");
-LPCTSTR	CSchema::uriVideoAll				= _T("http://www.shareaza.com/schemas/videoAll.xsd");
-LPCTSTR	CSchema::uriVideoSeriesCollection	= _T("http://www.shareaza.com/schemas/videoSeriesCollection.xsd");
-LPCTSTR	CSchema::uriVideoSeries				= _T("http://www.shareaza.com/schemas/videoSeries.xsd");
-LPCTSTR	CSchema::uriVideoFilmCollection		= _T("http://www.shareaza.com/schemas/videoFilmCollection.xsd");
-LPCTSTR	CSchema::uriVideoFilm				= _T("http://www.shareaza.com/schemas/videoFilm.xsd");
-LPCTSTR	CSchema::uriVideoMusicCollection	= _T("http://www.shareaza.com/schemas/videoMusicCollection.xsd");
+const wchar_t*	CSchema::uriVideoRoot				= L"http://www.shareaza.com/schemas/videoRoot.xsd";
+const wchar_t*	CSchema::uriVideoAll				= L"http://www.shareaza.com/schemas/videoAll.xsd";
+const wchar_t*	CSchema::uriVideoSeriesCollection	= L"http://www.shareaza.com/schemas/videoSeriesCollection.xsd";
+const wchar_t*	CSchema::uriVideoSeries				= L"http://www.shareaza.com/schemas/videoSeries.xsd";
+const wchar_t*	CSchema::uriVideoFilmCollection		= L"http://www.shareaza.com/schemas/videoFilmCollection.xsd";
+const wchar_t*	CSchema::uriVideoFilm				= L"http://www.shareaza.com/schemas/videoFilm.xsd";
+const wchar_t*	CSchema::uriVideoMusicCollection	= L"http://www.shareaza.com/schemas/videoMusicCollection.xsd";
 
-LPCTSTR	CSchema::uriDocumentRoot			= _T("http://www.shareaza.com/schemas/documentRoot.xsd");
-LPCTSTR	CSchema::uriDocumentAll				= _T("http://www.shareaza.com/schemas/documentAll.xsd");
+const wchar_t*	CSchema::uriDocumentRoot			= L"http://www.shareaza.com/schemas/documentRoot.xsd";
+const wchar_t*	CSchema::uriDocumentAll				= L"http://www.shareaza.com/schemas/documentAll.xsd";
 
-LPCTSTR	CSchema::uriGhostFolder				= _T("http://www.shareaza.com/schemas/ghostFolder.xsd");
+const wchar_t*	CSchema::uriGhostFolder				= L"http://www.shareaza.com/schemas/ghostFolder.xsd";
 
-LPCTSTR CSchema::uriComments				= _T("http://www.shareaza.com/schemas/comments.xsd");
+const wchar_t* CSchema::uriComments				= L"http://www.shareaza.com/schemas/comments.xsd";
 
-LPCTSTR CSchema::uriBitTorrent				= _T("http://www.shareaza.com/schemas/bittorrent.xsd");
+const wchar_t* CSchema::uriBitTorrent				= L"http://www.shareaza.com/schemas/bittorrent.xsd";
 
 
 //////////////////////////////////////////////////////////////////////
@@ -832,15 +771,15 @@ BOOL CSchemaColumns::LoadColumns(CSchemaPtr pSchema, CSchemaMemberList* pColumns
 	if ( ! pSchema || ! pColumns ) return FALSE;
 	pColumns->RemoveAll();
 
-	CString strMembers = theApp.GetProfileString( _T("Interface"),
-		_T("SchemaColumns.") + pSchema->m_sSingular, _T("(EMPTY)") );
+	std::wstring strMembers = theApp.GetProfileString( L"Interface",
+		( L"SchemaColumns." + pSchema->m_sSingular ).c_str(), L"(EMPTY)" );
 
-	if ( strMembers == _T("(EMPTY)") ) strMembers = pSchema->m_sDefaultColumns;
+	if ( strMembers == L"(EMPTY)" ) strMembers = pSchema->m_sDefaultColumns;
 
 	for ( POSITION pos = pSchema->GetMemberIterator() ; pos ; )
 	{
 		CSchemaMemberPtr pMember = pSchema->GetNextMember( pos );
-		if ( !pMember->m_bHidden && strMembers.Find( _T("|") + pMember->m_sName + _T("|") ) >= 0 )
+		if ( !pMember->m_bHidden && strMembers.find(  L"|" + pMember->m_sName + L"|"  ) != std::wstring::npos )
 			pColumns->AddTail( pMember );
 	}
 
@@ -851,7 +790,7 @@ BOOL CSchemaColumns::SaveColumns(CSchemaPtr pSchema, CSchemaMemberList* pColumns
 {
 	if ( ! pSchema || ! pColumns ) return FALSE;
 
-	CString strMembers;
+	std::wstring strMembers;
 
 	for ( POSITION pos = pColumns->GetHeadPosition() ; pos ; )
 	{
@@ -861,8 +800,8 @@ BOOL CSchemaColumns::SaveColumns(CSchemaPtr pSchema, CSchemaMemberList* pColumns
 		strMembers += '|';
 	}
 
-	theApp.WriteProfileString( _T("Interface"),
-		_T("SchemaColumns.") + pSchema->m_sSingular, strMembers );
+	theApp.WriteProfileString( L"Interface",
+		( L"SchemaColumns." + pSchema->m_sSingular ).c_str(), strMembers.c_str() );
 
 	return TRUE;
 }

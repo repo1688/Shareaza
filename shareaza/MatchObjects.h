@@ -46,7 +46,7 @@ public:
 	
 public:
 	CRazaMutex			m_pSection;
-	CString			m_sFilter;
+	std::wstring			m_sFilter;
 	BOOL			m_bFilterBusy;
 	BOOL			m_bFilterComments;
 	BOOL			m_bFilterPartial;
@@ -59,7 +59,7 @@ public:
 	BOOL			m_bFilterAdult;
 	BOOL			m_bFilterSuspicious;
 	BOOL			m_bRegExp;
-	CString			m_sRegexPattern;
+	std::wstring			m_sRegexPattern;
 	QWORD			m_nFilterMinSize;
 	QWORD			m_nFilterMaxSize;
 	uint32_t			m_nFilterSources;
@@ -88,7 +88,7 @@ protected:
 	CMatchFile**	m_pMapED2K;
 	CMatchFile**	m_pMapBTH;
 	CMatchFile**	m_pMapMD5;
-	LPTSTR			m_pszFilter;
+	wchar_t*			m_pszFilter;
 	CSchemaMemberPtr* m_pColumns;
 	int32_t				m_nColumns;
 
@@ -113,7 +113,7 @@ public:
 	INT_PTR		GetSelectedCount() const;
 	BOOL		ClearSelection();
 	void		Filter();
-	CString		CreateRegExpFilter(const CString& strPattern);
+	std::wstring		CreateRegExpFilter(const std::wstring& strPattern);
 	void		SelectSchema(CSchemaPtr pSchema, CSchemaMemberList* pColumns);
 	void		SetSortColumn(int32_t nColumn = -1, BOOL bDirection = FALSE);
 	void		UpdateRange(uint32_t nMin = 0, uint32_t nMax = 0xFFFFFFFF);
@@ -138,7 +138,7 @@ public:
 	virtual ~CMatchFile();
 	
 public:
-	CString		m_sCompareName;			// File name for comparing (clean, lowercase)
+	std::wstring		m_sCompareName;			// File name for comparing (clean, lowercase)
 	CMatchList*	m_pList;
 	uint32_t		m_nTotal;
 	uint32_t		m_nFiltered;
@@ -149,12 +149,12 @@ public:
 	CMatchFile*	m_pNextED2K;
 	CMatchFile*	m_pNextBTH;
 	CMatchFile*	m_pNextMD5;
-	CString		m_sSize;
+	std::wstring		m_sSize;
 	TRISTATE	m_bBusy;
 	TRISTATE	m_bPush;
 	TRISTATE	m_bStable;
 	uint32_t		m_nSpeed;
-	CString		m_sSpeed;
+	std::wstring		m_sSpeed;
 	int32_t			m_nRating;				// Total value of all ratings
 	int32_t			m_nRated;				// Number of ratings received
 	BOOL		m_bDRM;					// Appears to have DRM
@@ -166,8 +166,7 @@ public:
 	BOOL		m_bDownload;
 	BOOL		m_bNew;
 	BOOL		m_bOneValid;
-	int32_t			m_nShellIndex;
-	CString*	m_pColumns;
+	std::wstring*	m_pColumns;
 	int32_t			m_nColumns;
 	CTime		m_pTime;				// Found time
 
@@ -246,10 +245,10 @@ public:
 	IN_ADDR		GetBestAddress() const;
 
 	// Get vendor name of best Hit
-	LPCTSTR		GetBestVendorName() const;
+	const wchar_t*		GetBestVendorName() const;
 
 	// Get country code of best Hit
-	LPCTSTR		GetBestCountry() const;
+	const wchar_t*		GetBestCountry() const;
 
 	// Get schema of best Hit
 	CSchemaPtr	GetBestSchema() const;
@@ -267,10 +266,10 @@ public:
 	TRISTATE	GetLibraryStatus();
 
 	// Get some data for interface
-	void		GetQueueTip(CString& sPartial) const;
-	void		GetPartialTip(CString& sQueue) const;
-	void		GetUser(CString& sUser) const;
-	void		GetStatusTip(CString& sStatus, COLORREF& crStatus);
+	void		GetQueueTip(std::wstring& sPartial) const;
+	void		GetPartialTip(std::wstring& sQueue) const;
+	void		GetUser(std::wstring& sUser) const;
+	void		GetStatusTip(std::wstring& sStatus, COLORREF& crStatus);
 
 	// Output some data
 	void		AddHitsToXML(CXMLElement* pXML) const;

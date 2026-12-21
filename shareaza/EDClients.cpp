@@ -122,7 +122,7 @@ bool CEDClients::PushTo(uint32_t nClientID, uint16_t nClientPort)
 	pClient->m_bCallbackRequested = true;
 
 	// Log request
-	theApp.Message( MSG_DEBUG, _T("[ED2K] Push request received for %s"), (LPCTSTR)CString( inet_ntoa( pClient->m_pHost.sin_addr ) ) );
+	wprintf( L"[ED2K] Push request received for %s\n", WideFromAscii( inet_ntoa( pClient->m_pHost.sin_addr  ) ).c_str() );
 
 	// Set up succeeded
 	return true;
@@ -335,7 +335,7 @@ BOOL CEDClients::OnAccept(CConnection* pConnection)
 {
 	if ( ! Network.IsConnected() || ( Settings.Connection.RequireForTransfers && ! Settings.eDonkey.EnableToday ) )
 	{
-		theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_DISABLED, (LPCTSTR)pConnection->m_sAddress );
+		wprintf( L"Refusing eDonkey client link from %s because eDonkey is disabled.\n", pConnection->m_sAddress.c_str() );
 		return FALSE;
 	}
 
@@ -350,12 +350,12 @@ BOOL CEDClients::OnAccept(CConnection* pConnection)
 				// Even if we're full, we still need to accept connections from clients we have queued, etc
 				if ( ( GetByIP( &pConnection->m_pHost.sin_addr ) == NULL ) || ( IsOverloaded() ) )
 				{
-					theApp.Message( MSG_ERROR, _T("Rejecting %s connection from %s, max client connections reached."), protocolNames[ PROTOCOL_ED2K ], (LPCTSTR)pConnection->m_sAddress );
+					wprintf( L"Rejecting %s connection from %s, max client connections reached.\n", protocolNames[ PROTOCOL_ED2K ], pConnection->m_sAddress.c_str() );
 					return FALSE;
 				}
 				else
 				{
-					theApp.Message( MSG_DEBUG, _T("Accepting %s connection from %s despite client connection limit."), protocolNames[ PROTOCOL_ED2K ], (LPCTSTR)pConnection->m_sAddress );
+					wprintf( L"Accepting %s connection from %s despite client connection limit.\n", protocolNames[ PROTOCOL_ED2K ], pConnection->m_sAddress.c_str() );
 				}
 			}
 
@@ -365,10 +365,10 @@ BOOL CEDClients::OnAccept(CConnection* pConnection)
 			}
 		}
 		else
-			theApp.Message( MSG_ERROR, _T("Rejecting %s connection from %s, network core overloaded."), protocolNames[ PROTOCOL_ED2K ], (LPCTSTR)pConnection->m_sAddress );
+			wprintf( L"Rejecting %s connection from %s, network core overloaded.\n", protocolNames[ PROTOCOL_ED2K ], pConnection->m_sAddress.c_str() );
 	}
 	else
-		theApp.Message( MSG_ERROR, _T("Rejecting %s connection from %s, network core overloaded."), protocolNames[ PROTOCOL_ED2K ], (LPCTSTR)pConnection->m_sAddress );
+		wprintf( L"Rejecting %s connection from %s, network core overloaded.\n", protocolNames[ PROTOCOL_ED2K ], pConnection->m_sAddress.c_str() );
 
 
 	return FALSE;
@@ -394,9 +394,9 @@ BOOL CEDClients::OnPacket(const SOCKADDR_IN* pHost, CEDPacket* pPacket)
 
 #ifdef _DEBUG
 		default:
-			CString tmp;
-			tmp.Format( _T("Unknown packet from %s:%u."), (LPCTSTR)CString( inet_ntoa( pHost->sin_addr ) ), htons( pHost->sin_port ) );
-			pPacket->Debug( tmp );
+			std::wstring tmp;
+			tmp = std::format( L"Unknown packet from {}:{}.",  WideFromAscii( inet_ntoa( pHost->sin_addr  ) ).c_str(),  htons( pHost->sin_port )  );
+			pPacket->Debug( tmp.c_str() );
 #endif // _DEBUG
 		}
 	}
@@ -405,7 +405,7 @@ BOOL CEDClients::OnPacket(const SOCKADDR_IN* pHost, CEDPacket* pPacket)
 		CRazaSingleLock pLock( &Transfers.m_pSection );
 		if ( ! pLock.Lock( 250 ) )
 		{
-			theApp.Message( MSG_ERROR, _T("Rejecting %s connection from %s, network core overloaded."), protocolNames[ PROTOCOL_ED2K ], (LPCTSTR)CString( inet_ntoa( (IN_ADDR&)pHost->sin_addr ) ) );
+			wprintf( L"Rejecting %s connection from %s, network core overloaded.\n", protocolNames[ PROTOCOL_ED2K ], WideFromAscii( inet_ntoa( (IN_ADDR&)pHost->sin_addr ) ).c_str() );
 			return FALSE;
 		}
 
@@ -455,9 +455,9 @@ BOOL CEDClients::OnPacket(const SOCKADDR_IN* pHost, CEDPacket* pPacket)
 
 	#ifdef _DEBUG
 		default:
-			CString tmp;
-			tmp.Format( _T("Unknown packet from %s:%u."), (LPCTSTR)CString( inet_ntoa( pHost->sin_addr ) ), htons( pHost->sin_port ) );
-			pPacket->Debug( tmp );
+			std::wstring tmp;
+			tmp = std::format( L"Unknown packet from {}:{}.",  WideFromAscii( inet_ntoa( pHost->sin_addr  ) ).c_str(),  htons( pHost->sin_port )  );
+			pPacket->Debug( tmp.c_str() );
 	#endif // _DEBUG
 		}
 	}
@@ -478,12 +478,12 @@ BOOL CEDClients::OnServerStatus(const SOCKADDR_IN* pHost, CEDPacket* pPacket)
 	CHostCacheHostPtr pServer = HostCache.eDonkey.Find( &pHost->sin_addr );
 	if ( pServer == NULL )
 	{
-		theApp.Message( MSG_WARNING, _T("eDonkey server %s:%u status received, but server not found in host cache"), (LPCTSTR)CString( inet_ntoa( pHost->sin_addr ) ), htons( pHost->sin_port ) );
+		wprintf( L"eDonkey server %s:%u status received, but server not found in host cache\n", WideFromAscii( inet_ntoa( pHost->sin_addr  ) ).c_str(), htons( pHost->sin_port ) );
 		return FALSE;
 	}
 	if ( pServer->m_nKeyValue != nKey )
 	{
-		theApp.Message( MSG_WARNING, _T("eDonkey server %s:%u status received, but server key does not match"), (LPCTSTR)CString( inet_ntoa( pHost->sin_addr ) ), htons( pHost->sin_port ) );
+		wprintf( L"eDonkey server %s:%u status received, but server key does not match\n", WideFromAscii( inet_ntoa( pHost->sin_addr  ) ).c_str(), htons( pHost->sin_port ) );
 		return FALSE;
 	}
 
@@ -548,7 +548,7 @@ BOOL CEDClients::OnServerStatus(const SOCKADDR_IN* pHost, CEDPacket* pPacket)
 
 	HostCache.eDonkey.Update( pServer );
 
-	theApp.Message( MSG_DEBUG, _T("eDonkey server %s:%u UDP flags: %s"), (LPCTSTR)CString( inet_ntoa( pHost->sin_addr ) ), htons( pHost->sin_port ), (LPCTSTR)GetED2KServerUDPFlags( nUDPFlags ) );
+	wprintf( L"eDonkey server %s:%u UDP flags: %s\n", WideFromAscii( inet_ntoa( pHost->sin_addr  ) ).c_str(), htons( pHost->sin_port ), GetED2KServerUDPFlags( nUDPFlags ).c_str() );
 
 	return TRUE;
 }
@@ -560,7 +560,7 @@ BOOL CEDClients::OnServerSearchResult(const SOCKADDR_IN* pHost, CEDPacket* pPack
 	CHostCacheHostPtr pServer = HostCache.eDonkey.Find( &pHost->sin_addr );
 	if ( pServer == NULL )
 	{
-		theApp.Message( MSG_WARNING, _T("eDonkey server %s:%u search result received, but server not found in host cache"), (LPCTSTR)CString( inet_ntoa( pHost->sin_addr ) ), htons( pHost->sin_port ) );
+		wprintf( L"eDonkey server %s:%u search result received, but server not found in host cache\n", WideFromAscii( inet_ntoa( pHost->sin_addr  ) ).c_str(), htons( pHost->sin_port ) );
 		return FALSE;
 	}
 

@@ -207,7 +207,7 @@ BOOL CDownloadWithSources::CheckSource(CDownloadSource* pCheck) const
 {
 	CQuickLock pLock( Transfers.m_pSection );
 
-	return ( m_pSources.Find( pCheck ) != NULL );
+	return ( std::find( m_pSources.begin(), m_pSources.end(), pCheck ) != m_pSources.end() );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -245,7 +245,7 @@ BOOL CDownloadWithSources::AddSource(const CShareazaFile* pHit, BOOL bForce)
 
 	const bool bHasHash = HasHash();
 	const bool bHitHasHash = pHit->HasHash();
-	const bool bHitHasName = ( pHit->m_sName.GetLength() != 0 );
+	const bool bHitHasName = ( pHit->m_sName.length() != 0 );
 	const bool bHitHasSize = ( pHit->m_nSize != 0 && pHit->m_nSize != SIZE_UNKNOWN );
 	bool bHash = FALSE;
 	bool bUpdated = FALSE;
@@ -283,10 +283,10 @@ BOOL CDownloadWithSources::AddSource(const CShareazaFile* pHit, BOOL bForce)
 	if ( ! bHash && ! bForce )
 	{
 		if ( Settings.General.HashIntegrity ) return FALSE;
-		if ( m_sName.IsEmpty() || ! bHitHasName ) return FALSE;
+		if ( m_sName.empty() || ! bHitHasName ) return FALSE;
 		if ( m_nSize == SIZE_UNKNOWN || ! bHitHasSize ) return FALSE;
 		if ( m_nSize != pHit->m_nSize ) return FALSE;
-		if ( m_sName.CompareNoCase( pHit->m_sName ) ) return FALSE;
+		if ( _wcsicmp( m_sName.c_str(), pHit->m_sName.c_str() ) ) return FALSE;
 	}
 
 	if ( m_nSize != SIZE_UNKNOWN && bHasHash && bHitHasSize && m_nSize != pHit->m_nSize )
@@ -317,7 +317,7 @@ BOOL CDownloadWithSources::AddSource(const CShareazaFile* pHit, BOOL bForce)
 		m_oMD5 = pHit->m_oMD5;
 		bUpdated = true;
 	}
-	if ( ( m_sName.IsEmpty() || ( !bHasHash && bHitHasHash ) ) && bHitHasName )
+	if ( ( m_sName.empty() || ( !bHasHash && bHitHasHash ) ) && bHitHasName )
 	{
 		bUpdated = Rename( pHit->m_sName );
 	}
@@ -359,16 +359,16 @@ BOOL CDownloadWithSources::AddSourceHit(const CQueryHit* pHit, BOOL bForce)
 
 	if ( m_nBitrate == 0 && pHit->m_pXML && pHit->m_pSchema ){
 		QWORD nLength = 0;
-		CString sMinutes = pHit->m_pXML->GetAttributeValue(L"minutes");
-		CString sSeconds = pHit->m_pXML->GetAttributeValue(L"seconds");
-		if (!sMinutes.IsEmpty())
+		std::wstring sMinutes = pHit->m_pXML->GetAttributeValue(L"minutes");
+		std::wstring sSeconds = pHit->m_pXML->GetAttributeValue(L"seconds");
+		if (!sMinutes.empty())
 		{
 			double nMins = 0.0;
-			_stscanf( sMinutes, _T("%lf"), &nMins );
+			_stscanf( sMinutes.c_str(), L"%lf", &nMins );
 			nLength = (QWORD)( nMins * (double)60 );	// Convert to seconds
 		}
-		if (!sSeconds.IsEmpty())
-			_stscanf( sSeconds, _T("%I64i"), &nLength );
+		if (!sSeconds.empty())
+			_stscanf( sSeconds.c_str(), L"%I64i", &nLength );
 		
 		if (m_nSize > 0 && nLength > 0)
 			m_nBitrate = (m_nSize / nLength) * 8;
@@ -383,7 +383,7 @@ BOOL CDownloadWithSources::AddSourceHit(const CQueryHit* pHit, BOOL bForce)
 	*/
 
 	// No URL, stop now with success
-	if ( pHit->m_sURL.GetLength() )
+	if ( pHit->m_sURL.length() )
 	{
 		if ( ! AddSourceInternal( new CDownloadSource( (CDownload*)this, pHit ) ) )
 		{
@@ -438,14 +438,15 @@ BOOL CDownloadWithSources::AddSourceHit(const CShareazaURL& oURL, BOOL bForce, i
 		((CDownload*)this)->SetTorrent( oURL.m_pTorrent );
 	}
 
-	for ( CString sURLs = oURL.m_sURL; sURLs.GetLength(); )
+	for ( std::wstring sURLs = oURL.m_sURL; sURLs.length(); )
 	{
-		CString sURL = sURLs.SpanExcluding( _T(",") );
-		sURLs = sURLs.Mid( sURL.GetLength() + 1 );
-		sURL.Trim();
-		if ( sURL.GetLength() )
+		size_t nStop = sURLs.find_first_of( L"," );
+		std::wstring sURL = ( nStop == std::wstring::npos ) ? sURLs : sURLs.substr( 0, nStop );
+		sURLs.erase( 0, (std::min)( size_t( sURL.length() + 1 ), sURLs.size() ) );
+		sURL.erase( 0, sURL.find_first_not_of( L" \t\r\n" ) ), sURL.erase( sURL.find_last_not_of( L" \t\r\n" ) + 1 );
+		if ( sURL.length() )
 		{
-			if ( ! AddSourceURL( sURL, NULL, nRedirectionCount, FALSE, bForce ) )
+			if ( ! AddSourceURL( sURL.c_str(), NULL, nRedirectionCount, FALSE, bForce ) )
 			{
 				return FALSE;
 			}
@@ -484,7 +485,7 @@ BOOL CDownloadWithSources::AddSourceBT(const Hashes::BtGuid& oGUID, const IN6_AD
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithSources add a single URL source
 
-BOOL CDownloadWithSources::AddSourceURL(LPCTSTR pszURL, FILETIME* pLastSeen, int32_t nRedirectionCount, BOOL bFailed, BOOL bForce, BOOL bPartialSame )
+BOOL CDownloadWithSources::AddSourceURL(const wchar_t* pszURL, FILETIME* pLastSeen, int32_t nRedirectionCount, BOOL bFailed, BOOL bForce, BOOL bPartialSame )
 {
 	if ( pszURL == NULL || *pszURL == 0 )
 		return FALSE;
@@ -508,7 +509,7 @@ BOOL CDownloadWithSources::AddSourceURL(LPCTSTR pszURL, FILETIME* pLastSeen, int
 		 pURL.m_nProtocol == PROTOCOL_DC )
 	{
 		// Connect to specified DC++ hub for future searches
-		Network.ConnectTo( pURL.m_sName, pURL.m_nPort, PROTOCOL_DC );
+		Network.ConnectTo( pURL.m_sName.c_str(), pURL.m_nPort, PROTOCOL_DC );
 		return FALSE;
 	}
 
@@ -560,7 +561,7 @@ BOOL CDownloadWithSources::AddSourceURL(LPCTSTR pszURL, FILETIME* pLastSeen, int
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithSources add several URL sources
 
-int32_t CDownloadWithSources::AddSourceURLs(LPCTSTR pszURLs, BOOL bFailed, BOOL bPartialSame)
+int32_t CDownloadWithSources::AddSourceURLs(const wchar_t* pszURLs, BOOL bFailed, BOOL bPartialSame)
 {
 	int32_t nCount = 0;
 
@@ -570,15 +571,15 @@ int32_t CDownloadWithSources::AddSourceURLs(LPCTSTR pszURLs, BOOL bFailed, BOOL 
 	// Phase 3: CMap POSITION 遍历 → range-for
 	for ( auto& [strURL, tSeen] : oUrls )
 	{
-		if ( AddSourceURL( strURL, ( tSeen.dwLowDateTime | tSeen.dwHighDateTime ) ? &tSeen : NULL, 0, bFailed, 0, bPartialSame ) )
+		if ( AddSourceURL( strURL.c_str(), ( tSeen.dwLowDateTime | tSeen.dwHighDateTime ) ? &tSeen : NULL, 0, bFailed, 0, bPartialSame ) )
 		{
 			if ( bFailed )
 			{
-				theApp.Message( MSG_DEBUG, L"Adding X-NAlt: %s", (LPCTSTR)strURL );
+				wprintf( L"Adding X-NAlt: %s\n", strURL.c_str() );
 			}
 			else
 			{
-				theApp.Message( MSG_DEBUG, L"Adding X-Alt: %s", (LPCTSTR)strURL );
+				wprintf( L"Adding X-Alt: %s\n", strURL.c_str() );
 			}
 			nCount++;
 		}
@@ -639,7 +640,7 @@ BOOL CDownloadWithSources::AddSourceInternal(CDownloadSource* pSource)
 		bool bHTTPSource = pSource->IsHTTPSource() || pSource->IsSSLSource();
 		bool bNeedHTTPSource = ! bHTTPSource &&
 			Settings.Gnutella2.EnableToday &&
-			VendorCache.IsExtended( pSource->m_sServer );
+			VendorCache.IsExtended( pSource->m_sServer.c_str() );
 
 		// Remove unneeded sources
 		for ( POSITION posSource = GetIterator() ; posSource ; )
@@ -694,10 +695,10 @@ BOOL CDownloadWithSources::AddSourceInternal(CDownloadSource* pSource)
 		// Make additional G2 source from the existing non-HTTP Shareaza source
 		if ( bNeedHTTPSource )
 		{
-			CString strURL = GetURL( pSource->m_pAddress, pSource->m_nPort );
-			if ( strURL.GetLength() )
+			std::wstring strURL = GetURL( pSource->m_pAddress, pSource->m_nPort );
+			if ( strURL.length() )
 			{
-				if ( CDownloadSource* pG2Source  = new CDownloadSource( (CDownload*)this, strURL ) )
+				if ( CDownloadSource* pG2Source  = new CDownloadSource( (CDownload*)this, strURL.c_str() ) )
 				{
 					pG2Source->m_sServer = pSource->m_sServer;		// Copy user-agent
 					pG2Source->m_tAttempt = pSource->m_tAttempt;	// Set the same connection delay
@@ -727,9 +728,9 @@ BOOL CDownloadWithSources::AddSourceInternal(CDownloadSource* pSource)
 				if ( pExisting->m_nFailures || pExisting->m_nBusyCount )
 				{
 #ifdef _DEBUG
-					theApp.Message( MSG_DEBUG, _T( "Removed extra source %s %s (%I64d seconds old)" ), (LPCTSTR) pExisting->m_sURL,
-						(LPCTSTR)pExisting->m_oGUID.toString< Hashes::base16Encoding >().MakeUpper(),
-						( *( (LONGLONG*)&tNow ) - *( (LONGLONG*)&pExisting->m_tLastSeen ) ) / 10000000 );
+					std::wstring strGUID = pExisting->m_oGUID.toString< Hashes::base16Encoding >();
+					for ( wchar_t& ch : strGUID ) ch = (wchar_t)towupper( ch );
+					wprintf( L"Removed extra source %s %s (%I64d seconds old)\n", pExisting->m_sURL.c_str(), strGUID.c_str(), ( *( (LONGLONG*)&tNow ) - *( (LONGLONG*)&pExisting->m_tLastSeen ) ) / 10000000 );
 #endif
 					RemoveSource( pExisting, FALSE );
 					delete pExisting;
@@ -746,9 +747,9 @@ BOOL CDownloadWithSources::AddSourceInternal(CDownloadSource* pSource)
 		{
 			CDownloadSource* pExisting = (*i);
 #ifdef _DEBUG
-			theApp.Message( MSG_DEBUG, _T( "Removed extra source %s %s (%I64d seconds old)" ), (LPCTSTR) pExisting->m_sURL,
-				(LPCTSTR)pExisting->m_oGUID.toString< Hashes::base16Encoding >().MakeUpper(),
-				( *( (LONGLONG*)&tNow ) - *( (LONGLONG*)&pExisting->m_tLastSeen ) ) / 10000000 );
+			std::wstring strGUID = pExisting->m_oGUID.toString< Hashes::base16Encoding >();
+			for ( wchar_t& ch : strGUID ) ch = (wchar_t)towupper( ch );
+			wprintf( L"Removed extra source %s %s (%I64d seconds old)\n", pExisting->m_sURL.c_str(), strGUID.c_str(), ( *( (LONGLONG*)&tNow ) - *( (LONGLONG*)&pExisting->m_tLastSeen ) ) / 10000000 );
 #endif
 			RemoveSource( pExisting, FALSE );
 			delete pExisting;
@@ -758,8 +759,7 @@ BOOL CDownloadWithSources::AddSourceInternal(CDownloadSource* pSource)
 		{
 			// Still too many sources
 #ifdef _DEBUG
-			theApp.Message( MSG_DEBUG, _T( "Ignored extra source %s %s due sources limit %u" ), (LPCTSTR) pSource->m_sURL,
-				(LPCTSTR)pSource->m_oGUID.toString< Hashes::base16Encoding >().MakeUpper(), Settings.Downloads.SourcesWanted );
+			wprintf( L"Ignored extra source %s %s due sources limit %u\n", pSource->m_sURL.c_str(), pSource->m_oGUID.toString< Hashes::base16Encoding >().c_str(), Settings.Downloads.SourcesWanted );
 #endif
 			delete pSource;
 			return FALSE;
@@ -776,11 +776,11 @@ BOOL CDownloadWithSources::AddSourceInternal(CDownloadSource* pSource)
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithSources query for URLs
 
-CString CDownloadWithSources::GetSourceURLs(CListCompat< CString >* pState, int32_t nMaximum, PROTOCOLID nProtocol, CDownloadSource* pExcept) const
+std::wstring CDownloadWithSources::GetSourceURLs(CListCompat< std::wstring >* pState, int32_t nMaximum, PROTOCOLID nProtocol, CDownloadSource* pExcept) const
 {
 	CQuickLock pLock( Transfers.m_pSection );
 
-	CString strSources;
+	std::wstring strSources;
 
 	for ( POSITION posSource = GetIterator() ; posSource ; )
 	{
@@ -801,25 +801,26 @@ CString CDownloadWithSources::GetSourceURLs(CListCompat< CString >* pState, int3
 
 			if ( nProtocol == PROTOCOL_G1 )
 			{
-				if ( strSources.GetLength() )
+				if ( strSources.length() )
 					strSources += ',';
-				strSources += CString( inet_ntoa( pSource->m_pAddress ) );
-				CString strURL;
-				strURL.Format( _T("%hu"), pSource->m_nPort );
-				strSources += ':' + strURL;
+				strSources += WideFromAscii( inet_ntoa( pSource->m_pAddress  ) );
+				std::wstring strURL;
+				strURL = std::format( L"{}",  pSource->m_nPort  );
+				strSources += L':';
+				strSources += strURL;
 			}
-			else if ( pSource->m_sURL.Find( _T("Zhttp://") ) >= 0 ||
-				pSource->m_sURL.Find( _T("Z%2C http://") ) >= 0 )
+			else if ( pSource->m_sURL.find(  L"Zhttp://"  ) != std::wstring::npos ||
+				pSource->m_sURL.find(  L"Z%2C http://"  ) != std::wstring::npos )
 			{
 				// Ignore buggy URLs
-				TRACE( "CDownloadWithSources::GetSourceURLs() Bad URL: %s\n", (LPCSTR)CT2A( pSource->m_sURL ) );
+				TRACE( "CDownloadWithSources::GetSourceURLs() Bad URL: %ls\n", pSource->m_sURL.c_str() );
 			}
 			else
 			{
-				CString strURL = pSource->m_sURL;
-				strURL.Replace( _T(","), _T("%2C") );
+				std::wstring strURL = pSource->m_sURL;
+				/* Replace */ for ( size_t rpos = 0; ( rpos = strURL.find(  L",", rpos ) ) != std::wstring::npos; ) { strURL.replace( rpos, wcslen(  L"," ),  L"%2C"  ); rpos += wcslen(  L"%2C"  ); };
 
-				if ( strSources.GetLength() ) strSources += _T(", ");
+				if ( strSources.length() ) strSources += L", ";
 				strSources += strURL;
 				strSources += ' ';
 				strSources += TimeToString( &pSource->m_tLastSeen );
@@ -834,17 +835,17 @@ CString CDownloadWithSources::GetSourceURLs(CListCompat< CString >* pState, int3
 }
 
 // Returns a string containing the most recent failed sources
-CString	CDownloadWithSources::GetTopFailedSources(int32_t nMaximum, PROTOCOLID nProtocol)
+std::wstring	CDownloadWithSources::GetTopFailedSources(int32_t nMaximum, PROTOCOLID nProtocol)
 {
 	// Currently we return only the string for G1, in X-NAlt format
 	if ( nProtocol != PROTOCOL_G1 )
-		return CString();
+		return std::wstring();
 
 	CRazaSingleLock oLock( &Transfers.m_pSection );
 	if ( ! oLock.Lock( 100 ) )
-		return CString();
+		return std::wstring();
 
-	CString strSources, str;
+	std::wstring strSources, str;
 	CFailedSource* pResult = NULL;
 
 	for ( POSITION pos = m_pFailedSources.GetHeadPosition() ; pos ; )
@@ -853,19 +854,19 @@ CString	CDownloadWithSources::GetTopFailedSources(int32_t nMaximum, PROTOCOLID n
 		// Only return sources which we detected as failed
 		if ( pResult && pResult->m_bLocal )
 		{
-			if ( _tcsistr( pResult->m_sURL, _T("http://") ) != NULL )
+			if ( _tcsistr( pResult->m_sURL.c_str(), L"http://" ) != NULL )
 			{
-				int32_t nPos = pResult->m_sURL.Find( ':', 8 );
+				int32_t nPos = pResult->m_sURL.find(  ':', 8  );
 				if ( nPos < 0 ) continue;
-				str = pResult->m_sURL.Mid( 7, nPos - 7 );
-				int32_t nPosSlash = pResult->m_sURL.Find( '/', nPos );
+				str = pResult->m_sURL.substr( (std::min)( size_t(  7 ), pResult->m_sURL.size() ),  nPos - 7  );
+				int32_t nPosSlash = pResult->m_sURL.find(  '/', nPos  );
 				if ( nPosSlash < 0 ) continue;
 
-				if ( strSources.GetLength() )
+				if ( strSources.length() )
 					strSources += ',';
 
 				strSources += str;
-				str = pResult->m_sURL.Mid( nPos + 1, nPosSlash - nPos - 1 );
+				str = pResult->m_sURL.substr( (std::min)( size_t(  nPos + 1 ), pResult->m_sURL.size() ),  nPosSlash - nPos - 1  );
 				strSources += ':';
 				strSources += str;
 
@@ -914,10 +915,7 @@ void CDownloadWithSources::RemoveOverlappingSources(QWORD nOffset, QWORD nLength
 			}
 			else
 			{
-				theApp.Message( MSG_ERROR, IDS_DOWNLOAD_VERIFY_DROP,
-					(LPCTSTR)CString( inet_ntoa( pSource->m_pAddress ) ),
-					(LPCTSTR)pSource->m_sServer, (LPCTSTR)m_sName,
-					nOffset, nOffset + nLength - 1 );
+				wprintf( L"Dropping source %s (%s) for sending corrupted parts of \"%s\" (%I64i-%I64i).\n", WideFromAscii( inet_ntoa( pSource->m_pAddress  ) ).c_str(), pSource->m_sServer.c_str(), m_sName.c_str(), nOffset, nOffset + nLength - 1 );
 				pSource->Remove( TRUE, FALSE );
 			}
 		}
@@ -928,7 +926,7 @@ void CDownloadWithSources::RemoveOverlappingSources(QWORD nOffset, QWORD nLength
 // If bReliable is true, it checks only localy checked failed sources
 // and those which have more than 30 votes from other users and negative
 // votes compose 2/3 of the total number of votes.
-CFailedSource* CDownloadWithSources::LookupFailedSource(LPCTSTR pszUrl, bool bReliable)
+CFailedSource* CDownloadWithSources::LookupFailedSource(const wchar_t* pszUrl, bool bReliable)
 {
 	CRazaSingleLock oLock( &Transfers.m_pSection );
 	if ( ! oLock.Lock( 100 ) )
@@ -939,13 +937,10 @@ CFailedSource* CDownloadWithSources::LookupFailedSource(LPCTSTR pszUrl, bool bRe
 	for ( POSITION pos = m_pFailedSources.GetHeadPosition() ; pos ; )
 	{
 		pResult = m_pFailedSources.GetNext( pos );
-		if ( pResult && pResult->m_sURL.Compare( pszUrl ) == 0 )
+		if ( pResult && wcscmp( pResult->m_sURL.c_str(), pszUrl ) == 0 )
 		{
 #ifndef NDEBUG
-			theApp.Message( MSG_DEBUG, _T("Votes for file %s: negative - %i, positive - %i; offline status: %i"),
-				pszUrl, pResult->m_nNegativeVotes,
-				pResult->m_nPositiveVotes,
-				pResult->m_bOffline );
+			wprintf( L"Votes for file %s: negative - %i, positive - %i; offline status: %i\n", pszUrl, pResult->m_nNegativeVotes, pResult->m_nPositiveVotes, pResult->m_bOffline );
 #endif
 			if ( pResult->m_bLocal )
 				break;
@@ -967,20 +962,20 @@ CFailedSource* CDownloadWithSources::LookupFailedSource(LPCTSTR pszUrl, bool bRe
 
 void CDownloadWithSources::AddFailedSource(const CDownloadSource* pSource, bool bLocal, bool bOffline)
 {
-	CString strURL;
+	std::wstring strURL;
 	if ( pSource->m_nProtocol == PROTOCOL_BT && pSource->m_oGUID )
 	{
-		strURL.Format( _T("btc://%s/%s/"),
-            (LPCTSTR)pSource->m_oGUID.toString(),
-			(LPCTSTR)m_oBTH.toString() );
+		strURL = std::format( L"btc://{}/{}/", 
+            pSource->m_oGUID.toString().c_str(), 
+			m_oBTH.toString().c_str()  );
 	}
 	else
 		strURL = pSource->m_sURL;
 
-	AddFailedSource( (LPCTSTR)strURL, bLocal, bOffline );
+	AddFailedSource( strURL.c_str(), bLocal, bOffline );
 }
 
-void CDownloadWithSources::AddFailedSource(LPCTSTR pszUrl, bool bLocal, bool bOffline)
+void CDownloadWithSources::AddFailedSource(const wchar_t* pszUrl, bool bLocal, bool bOffline)
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
@@ -989,12 +984,12 @@ void CDownloadWithSources::AddFailedSource(LPCTSTR pszUrl, bool bLocal, bool bOf
 		if ( CFailedSource* pBadSource = new CFailedSource( pszUrl, bLocal, bOffline ) )
 		{
 			m_pFailedSources.push_back( pBadSource );
-			theApp.Message( MSG_DEBUG, L"Bad sources count for \"%s\": %i. URL: %s", (LPCTSTR)m_sName, m_pFailedSources.size(), pszUrl );
+			wprintf( L"Bad sources count for \"%s\": %i. URL: %s\n", m_sName.c_str(), m_pFailedSources.size(), pszUrl );
 		}
 	}
 }
 
-void CDownloadWithSources::VoteSource(LPCTSTR pszUrl, bool bPositively)
+void CDownloadWithSources::VoteSource(const wchar_t* pszUrl, bool bPositively)
 {
 	if ( CFailedSource* pBadSource = LookupFailedSource( pszUrl ) )
 	{
@@ -1047,7 +1042,7 @@ void CDownloadWithSources::InternalAdd(CDownloadSource* pSource)
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	assert( m_pSources.Find( pSource ) == NULL );
+	assert( std::find( m_pSources.begin(), m_pSources.end(), pSource ) == m_pSources.end() );
 	m_pSources.push_back( pSource );
 
 	switch ( pSource->m_nProtocol )
@@ -1083,9 +1078,9 @@ void CDownloadWithSources::InternalRemove(CDownloadSource* pSource)
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	POSITION posSource = m_pSources.Find( pSource );
-	assert( posSource != NULL );
-	m_pSources.RemoveAt( posSource );
+	auto itSource = std::find( m_pSources.begin(), m_pSources.end(), pSource );
+	assert( itSource != m_pSources.end() );
+	m_pSources.erase( itSource );
 
 	switch ( pSource->m_nProtocol )
 	{
@@ -1125,7 +1120,7 @@ void CDownloadWithSources::RemoveSource(CDownloadSource* pSource, BOOL bBan)
 
 	InternalRemove( pSource );
 
-	if ( bBan && pSource->m_sURL.GetLength() )
+	if ( bBan && pSource->m_sURL.length() )
 	{
 		AddFailedSource( pSource );
 	}
@@ -1144,10 +1139,10 @@ void CDownloadWithSources::SortSource(CDownloadSource* pSource, BOOL bTop)
 		// No sorting
 		return;
 
-	POSITION posSource = m_pSources.Find( pSource );
-	assert( posSource );
+	auto itSource = std::find( m_pSources.begin(), m_pSources.end(), pSource );
+	assert( itSource != m_pSources.end() );
 
-	m_pSources.RemoveAt( posSource );
+	m_pSources.erase( itSource );
 
 	if ( bTop )
 		m_pSources.push_front( pSource );
@@ -1166,23 +1161,24 @@ void CDownloadWithSources::SortSource(CDownloadSource* pSource)
 		// No sorting
 		return;
 
-	POSITION posSource = m_pSources.Find( pSource );
-	assert( posSource );
+	auto itSource = std::find( m_pSources.begin(), m_pSources.end(), pSource );
+	assert( itSource != m_pSources.end() );
 
-	m_pSources.RemoveAt( posSource );
+	m_pSources.erase( itSource );
 
 	// Run through the sources to the correct position
-	for ( POSITION posCompare = GetIterator() ; posCompare ; )
+	auto itCompare = m_pSources.begin();
+	while ( itCompare != m_pSources.end() )
 	{
-		posSource = posCompare;
-		CDownloadSource* pCompare = GetNext( posCompare );
+		CDownloadSource* pCompare = *itCompare;
 
 		if ( pCompare->m_nSortOrder > pSource->m_nSortOrder )
 			break;
+		++itCompare;
 	}
 
 	// Insert source in front of current compare source
-	m_pSources.InsertBefore( posSource, pSource );
+	m_pSources.insert( itCompare, pSource );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1251,7 +1247,7 @@ void CDownloadWithSources::MergeMetadata(const CXMLElement* pXML)
 	{
 		const CXMLAttribute* pAttr1 = m_pXML->GetAttribute( CXMLAttribute::schemaName );
 		const CXMLAttribute* pAttr2 = pXML->GetAttribute( CXMLAttribute::schemaName );
-		if ( pAttr1 && pAttr2 && pAttr1->GetValue().CompareNoCase( pAttr2->GetValue() ) == 0 )
+		if ( pAttr1 && pAttr2 && _wcsicmp( pAttr1->GetValue().c_str(), pAttr2->GetValue().c_str() ) == 0 )
 		{
 			CXMLElement* pElement1 = m_pXML->GetFirstElement();
 			const CXMLElement* pElement2 = pXML->GetFirstElement();
@@ -1278,16 +1274,16 @@ static CXMLElement* ImportXmlElement(const tinyxml2::XMLElement* pSrc)
 	if ( pSrc == NULL )
 		return NULL;
 
-	CXMLElement* pElem = new CXMLElement( NULL, Conv::Wide( pSrc->Name() ) );
+	CXMLElement* pElem = new CXMLElement( NULL, Conv::Wide( pSrc->Name() ).c_str() );
 
 	for ( const tinyxml2::XMLAttribute* pAttr = pSrc->FirstAttribute() ; pAttr ; pAttr = pAttr->Next() )
-		pElem->AddAttribute( Conv::Wide( pAttr->Name() ), Conv::Wide( pAttr->Value() ) );
+		pElem->AddAttribute( Conv::Wide( pAttr->Name() ).c_str(), Conv::Wide( pAttr->Value() ).c_str() );
 
 	for ( const tinyxml2::XMLNode* pChild = pSrc->FirstChild() ; pChild ; pChild = pChild->NextSibling() )
 	{
 		if ( const tinyxml2::XMLText* pText = pChild->ToText() )
 		{
-			CString strValue = pElem->GetValue();
+			std::wstring strValue = pElem->GetValue();
 			strValue += Conv::Wide( pText->Value() );
 			pElem->SetValue( strValue );
 		}
@@ -1318,8 +1314,8 @@ static void ExportXmlElement(const CXMLElement* pSrc, tinyxml2::XMLDocument& oDo
 		pElem->SetAttribute( Conv::Utf8( pAttr->GetName() ).c_str(), Conv::Utf8( pAttr->GetValue() ).c_str() );
 	}
 
-	CString strValue = pSrc->GetValue();
-	if ( ! strValue.IsEmpty() )
+	std::wstring strValue = pSrc->GetValue();
+	if ( ! strValue.empty() )
 		pElem->SetText( Conv::Utf8( strValue ).c_str() );
 
 	for ( POSITION pos = pSrc->GetElementIterator() ; pos ; )
@@ -1374,11 +1370,11 @@ bool CDownloadWithSources::FromXML(const tinyxml2::XMLElement* pNode)
 				return false;
 
 			// Extract ed2k client ID from url (m_pAddress) because it wasn't saved
-			if ( ( ! pSource->m_nPort ) && ( _tcsnicmp( pSource->m_sURL, _T("ed2kftp://"), 10 ) == 0 ) )
+			if ( ( ! pSource->m_nPort ) && ( _tcsnicmp( pSource->m_sURL.c_str(), L"ed2kftp://", 10 ) == 0 ) )
 			{
-				CString strURL = pSource->m_sURL.Mid( 10 );
-				if ( strURL.GetLength() )
-					_stscanf( strURL, _T("%lu"), &pSource->m_pAddress.S_un.S_addr );
+				std::wstring strURL = pSource->m_sURL.substr( (std::min)( size_t(  10  ), pSource->m_sURL.size() ) );
+				if ( strURL.length() )
+					_stscanf( strURL.c_str(), L"%lu", &pSource->m_pAddress.S_un.S_addr );
 			}
 
 			InternalAdd( pSource.Detach() );

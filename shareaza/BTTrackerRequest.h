@@ -194,9 +194,9 @@ public:
 	virtual void		Reset();
 	virtual	void		ToBuffer(CBuffer* pBuffer, bool bTCP = true);
 	static	CBTTrackerPacket*	ReadBuffer(CBuffer* pBuffer);
-	virtual CString		GetType() const;
-	virtual CString		ToHex()   const;
-	virtual CString		ToASCII() const;
+	virtual std::wstring		GetType() const;
+	virtual std::wstring		ToHex()   const;
+	virtual std::wstring		ToASCII() const;
 
 // Packet Pool
 protected:
@@ -218,7 +218,7 @@ public:
 
 	inline virtual void Delete()
 	{
-		POOL.Delete( this );
+		POOL.Delete(  this  );
 	}
 
 	// Packet handler
@@ -250,7 +250,7 @@ inline void CBTTrackerPacket::CBTTrackerPacketPool::FreePoolImpl(CPacket* pPacke
 class CTrackerEvent
 {
 public:
-	virtual void OnTrackerEvent(bool bSuccess, LPCTSTR pszReason, LPCTSTR pszTip, CBTTrackerRequest* pEvent) = 0;
+	virtual void OnTrackerEvent(bool bSuccess, const wchar_t* pszReason, const wchar_t* pszTip, CBTTrackerRequest* pEvent) = 0;
 };
 
 //
@@ -291,8 +291,8 @@ public:
 		return val;
 	}
 
-    static CString Escape(const Hashes::BtHash& oBTH);
-    static CString Escape(const Hashes::BtGuid& oGUID);
+    static std::wstring Escape(const Hashes::BtHash& oBTH);
+    static std::wstring Escape(const Hashes::BtGuid& oGUID);
 
 	void Cancel();
 
@@ -304,7 +304,7 @@ public:
 protected:
 	volatile LONG				m_dwRef;			// Reference counter
 	bool						m_bHTTP;			// HTTP - TRUE, UDP - FALSE.
-	CString						m_sURL;				// Tracker full URL
+	std::wstring						m_sURL;				// Tracker full URL
 	SOCKADDR_IN					m_pHost;			// Resolved tracker address (UDP)
 	Hashes::BtHash				m_oBTH;				// BitTorrent Info Hash (Base32)
 	Hashes::BtGuid				m_pPeerID;			// Shareaza Peer ID
@@ -312,8 +312,8 @@ protected:
 	QWORD						m_nTorrentDownloaded;
 	QWORD						m_nTorrentLeft;
 	CDownload*					m_pDownload;		// Handle of owner download
-	CString						m_sName;			// Name of download
-	CString						m_sAddress;			// Tracker original URL
+	std::wstring						m_sName;			// Name of download
+	std::wstring						m_sAddress;			// Tracker original URL
 	CAutoPtr< CHttpRequest >	m_pRequest;			// HTTP request object
 	BTTrackerEvent				m_nEvent;			// Tracker event (update, announce, etc.)
 	uint32_t						m_nNumWant;			// Number of peers wanted
@@ -333,7 +333,7 @@ protected:
 	void ProcessUDP();
 	void Process(const CBENode* pRoot);
 	void OnRun();
-	void OnTrackerEvent(bool bSuccess, LPCTSTR pszReason, LPCTSTR pszTip = NULL);
+	void OnTrackerEvent(bool bSuccess, const wchar_t* pszReason, const wchar_t* pszTip = NULL);
 
 	friend class CBTTrackerRequests;
 

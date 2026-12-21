@@ -97,7 +97,7 @@ ULONG CFragmentedFile::Release()
 //////////////////////////////////////////////////////////////////////
 // CFragmentedFile open
 
-BOOL CFragmentedFile::Open(LPCTSTR pszFile, QWORD nOffset, QWORD nLength, BOOL bWrite, LPCTSTR pszName, int32_t nPriority)
+BOOL CFragmentedFile::Open(const wchar_t* pszFile, QWORD nOffset, QWORD nLength, BOOL bWrite, const wchar_t* pszName, int32_t nPriority)
 {
 	if ( ! pszFile || ! *pszFile )
 	{
@@ -136,12 +136,12 @@ BOOL CFragmentedFile::Open(LPCTSTR pszFile, QWORD nOffset, QWORD nLength, BOOL b
 	}
 
 	// Guess existing path
-	CString& strPath = (*pItr).m_sPath;
-	if ( GetFileAttributes( _T("\\\\?\\") + strPath ) == INVALID_FILE_ATTRIBUTES )
+	std::wstring& strPath = (*pItr).m_sPath;
+	if ( GetFileAttributes( ( L"\\\\?\\" + strPath ).c_str() ) == INVALID_FILE_ATTRIBUTES )
 	{
-		const CString strFileName = PathFindFileName( strPath );
-		const CString strIncompletePath = Settings.Downloads.IncompletePath + _T("\\") + strFileName;
-		if ( GetFileAttributes( _T("\\\\?\\") + strIncompletePath ) != INVALID_FILE_ATTRIBUTES )
+		const std::wstring strFileName = PathFindFileName( strPath.c_str() );
+		const std::wstring strIncompletePath = Settings.Downloads.IncompletePath + L"\\" + strFileName;
+		if ( GetFileAttributes( ( L"\\\\?\\" + strIncompletePath ).c_str() ) != INVALID_FILE_ATTRIBUTES )
 		{
 			strPath = strIncompletePath;
 		}
@@ -149,8 +149,8 @@ BOOL CFragmentedFile::Open(LPCTSTR pszFile, QWORD nOffset, QWORD nLength, BOOL b
 		{
 			if ( m_pDownload )
 			{
-				const CString strSDPath = m_pDownload->m_sPath.Left( m_pDownload->m_sPath.ReverseFind( _T('\\') ) + 1 ) + strFileName;
-				if ( GetFileAttributes( _T("\\\\?\\") + strSDPath ) != INVALID_FILE_ATTRIBUTES )
+				const std::wstring strSDPath = m_pDownload->m_sPath.substr( 0,  m_pDownload->m_sPath.rfind(  L'\\'  ) + 1  ) + strFileName;
+				if ( GetFileAttributes( ( L"\\\\?\\" + strSDPath ).c_str() ) != INVALID_FILE_ATTRIBUTES )
 				{
 					strPath = strSDPath;
 				}
@@ -159,7 +159,7 @@ BOOL CFragmentedFile::Open(LPCTSTR pszFile, QWORD nOffset, QWORD nLength, BOOL b
 	}
 
 	QWORD nRealLength = SIZE_UNKNOWN;
-	CTransferFile* pFile = TransferFiles.Open( strPath, bWrite );
+	CTransferFile* pFile = TransferFiles.Open( strPath.c_str(), bWrite );
 	if ( pFile )
 	{
 		m_nFileError = ERROR_SUCCESS;
@@ -205,9 +205,9 @@ BOOL CFragmentedFile::Open(LPCTSTR pszFile, QWORD nOffset, QWORD nLength, BOOL b
 
 BOOL CFragmentedFile::Open(const CShareazaFile* pSHFile, BOOL bWrite)
 {
-	m_sFileError.Empty();
+	m_sFileError.clear();
 
-	CString strSource;
+	std::wstring strSource;
 	if ( ! m_oFile.empty() )
 	{
 		// Reopen file
@@ -216,10 +216,10 @@ BOOL CFragmentedFile::Open(const CShareazaFile* pSHFile, BOOL bWrite)
 	else if ( bWrite )
 	{
 		// Generate new filename (inside incomplete folder)
-		strSource.Format( _T("%s\\%s.partial"),
-			(LPCTSTR)Settings.Downloads.IncompletePath, (LPCTSTR)pSHFile->GetFilename() );
+		strSource = std::format( L"{}\\{}.partial", 
+			Settings.Downloads.IncompletePath.c_str(),  pSHFile->GetFilename().c_str()  );
 	}
-	else if ( GetFileAttributes( CString( _T("\\\\?\\") ) + pSHFile->m_sPath ) != INVALID_FILE_ATTRIBUTES )
+	else if ( GetFileAttributes( ( std::wstring( L"\\\\?\\" ) + pSHFile->m_sPath ).c_str() ) != INVALID_FILE_ATTRIBUTES )
 	{
 		// Use specified file path
 		strSource = pSHFile->m_sPath;
@@ -234,10 +234,10 @@ BOOL CFragmentedFile::Open(const CShareazaFile* pSHFile, BOOL bWrite)
 		}
 	}
 
-	if ( ! Open( strSource, 0, pSHFile->m_nSize, bWrite, pSHFile->m_sName ) )
+	if ( ! Open( strSource.c_str(), 0, pSHFile->m_nSize, bWrite, pSHFile->m_sName.c_str() ) )
 	{
-		m_sFileError.Format( LoadString( bWrite ? IDS_DOWNLOAD_FILE_CREATE_ERROR : IDS_DOWNLOAD_FILE_OPEN_ERROR ), (LPCTSTR)strSource );
-		theApp.Message( MSG_ERROR, _T("%s"), (LPCTSTR)( m_sFileError + _T(" ") + GetErrorString( m_nFileError ) ) );
+		m_sFileError = bWrite ? std::format( L"Unable to create local file \"{}\" for download, aborting.", strSource.c_str() ) : std::format( L"Unable to open local file \"{}\" for download, aborting.", strSource.c_str() );
+		wprintf( L"%s\n", (  m_sFileError + L" " + GetErrorString( m_nFileError )  ).c_str() );
 
 		Close();
 		return FALSE;
@@ -248,7 +248,7 @@ BOOL CFragmentedFile::Open(const CShareazaFile* pSHFile, BOOL bWrite)
 
 BOOL CFragmentedFile::Open(const CBTInfo& oInfo, BOOL bWrite)
 {
-	m_sFileError.Empty();
+	m_sFileError.clear();
 
 	size_t i = 0;
 	const size_t nCount = m_oFile.size();
@@ -256,15 +256,15 @@ BOOL CFragmentedFile::Open(const CBTInfo& oInfo, BOOL bWrite)
 
 	if ( bWrite && nCount == 0 && oInfo.GetCount() == 0 && oInfo.m_nSize != SIZE_UNKNOWN )
 	{
-		CString strSource;
+		std::wstring strSource;
 		// Generate new filename (inside incomplete folder)
-		strSource.Format( _T("%s\\%s.partial"),
-			(LPCTSTR)Settings.Downloads.IncompletePath, (LPCTSTR)oInfo.GetFilename());
+		strSource = std::format( L"{}\\{}.partial", 
+			Settings.Downloads.IncompletePath.c_str(),  oInfo.GetFilename().c_str() );
 		
-		if ( ! Open( strSource, nOffset, oInfo.m_nSize, bWrite, oInfo.m_sName ) )
+		if ( ! Open( strSource.c_str(), nOffset, oInfo.m_nSize, bWrite, oInfo.m_sName.c_str() ) )
 		{
-			m_sFileError.Format( LoadString( bWrite ? IDS_DOWNLOAD_FILE_CREATE_ERROR : IDS_BT_SEED_SOURCE_LOST ), (LPCTSTR)strSource );
-			theApp.Message( MSG_ERROR, _T("%s"), (LPCTSTR)( m_sFileError + _T(" ") + GetErrorString( m_nFileError ) ) );
+			m_sFileError = bWrite ? std::format( L"Unable to create local file \"{}\" for download, aborting.", strSource.c_str() ) : std::format( L"This torrent includes the file \"{}\", but Shareaza cannot find this file in your library. If possible, move the file to a shared folder and try again.", strSource.c_str() );
+			wprintf( L"%s\n", (  m_sFileError + L" " + GetErrorString( m_nFileError )  ).c_str() );
 
 			Close();
 			return FALSE;
@@ -278,7 +278,7 @@ BOOL CFragmentedFile::Open(const CBTInfo& oInfo, BOOL bWrite)
 		CBTInfo::CBTFile* pBTFile = oInfo.m_pFiles.GetNext( pos );
 		assert( pBTFile->m_nSize != SIZE_UNKNOWN );
 
-		CString strSource;
+		std::wstring strSource;
 		if ( i < nCount )
 		{
 			// Reopen file
@@ -287,8 +287,8 @@ BOOL CFragmentedFile::Open(const CBTInfo& oInfo, BOOL bWrite)
 		else if ( bWrite )
 		{
 			// Generate new filename (inside incomplete folder)
-			strSource.Format( _T("%s\\%s_%u.partial"),
-				(LPCTSTR)Settings.Downloads.IncompletePath, (LPCTSTR)oInfo.GetFilename(), (uint32_t)i );
+			strSource = std::format( L"{}\\{}_{}.partial", 
+				Settings.Downloads.IncompletePath.c_str(),  oInfo.GetFilename().c_str(),  (uint32_t)i  );
 		}
 		else
 		{
@@ -296,10 +296,10 @@ BOOL CFragmentedFile::Open(const CBTInfo& oInfo, BOOL bWrite)
 			strSource = pBTFile->FindFile();
 		}
 
-		if ( ! Open( strSource, nOffset, pBTFile->m_nSize, bWrite, pBTFile->m_sPath ) )
+		if ( ! Open( strSource.c_str(), nOffset, pBTFile->m_nSize, bWrite, pBTFile->m_sPath.c_str() ) )
 		{
-			m_sFileError.Format( LoadString( bWrite ? IDS_DOWNLOAD_FILE_CREATE_ERROR : IDS_BT_SEED_SOURCE_LOST ), (LPCTSTR)strSource );
-			theApp.Message( MSG_ERROR, _T("%s"), (LPCTSTR)( m_sFileError + _T(" ") + GetErrorString( m_nFileError ) ) );
+			m_sFileError = bWrite ? std::format( L"Unable to create local file \"{}\" for download, aborting.", strSource.c_str() ) : std::format( L"This torrent includes the file \"{}\", but Shareaza cannot find this file in your library. If possible, move the file to a shared folder and try again.", strSource.c_str() );
+			wprintf( L"%s\n", (  m_sFileError + L" " + GetErrorString( m_nFileError )  ).c_str() );
 
 			Close();
 			return FALSE;
@@ -307,7 +307,7 @@ BOOL CFragmentedFile::Open(const CBTInfo& oInfo, BOOL bWrite)
 
 		// Refill missed hashes
 		CQuickLock oLock( Library.m_pSection );
-		if ( const CLibraryFile* pLibraryFile = LibraryMaps.LookupFileByPath( strSource ) )
+		if ( const CLibraryFile* pLibraryFile = LibraryMaps.LookupFileByPath( strSource.c_str() ) )
 		{
 			if ( ! pBTFile->m_oSHA1 && pLibraryFile->m_oSHA1 )
 				pBTFile->m_oSHA1 = pLibraryFile->m_oSHA1;
@@ -325,12 +325,12 @@ BOOL CFragmentedFile::Open(const CBTInfo& oInfo, BOOL bWrite)
 	return TRUE;
 }
 
-BOOL CFragmentedFile::FindByPath(const CString& sPath) const
+BOOL CFragmentedFile::FindByPath(const std::wstring& sPath) const
 {
 	CQuickLock oLock( m_pSection );
 
 	for ( CVirtualFile::const_iterator i = m_oFile.begin(); i != m_oFile.end(); ++i )
-		if ( ! (*i).m_sPath.CompareNoCase( sPath ) )
+		if ( ! _wcsicmp( (*i).m_sPath.c_str(), sPath.c_str() ) )
 			// Our subfile
 			return TRUE;
 
@@ -367,14 +367,14 @@ QWORD CFragmentedFile::GetLength(uint32_t nIndex) const
 	return ( nIndex < m_oFile.size() ) ? m_oFile[ nIndex ].m_nSize : SIZE_UNKNOWN;
 }
 
-CString CFragmentedFile::GetPath(uint32_t nIndex) const
+std::wstring CFragmentedFile::GetPath(uint32_t nIndex) const
 {
 	CQuickLock oLock( m_pSection );
 
-	return ( nIndex < m_oFile.size() ) ? m_oFile[ nIndex ].m_sPath : CString();
+	return ( nIndex < m_oFile.size() ) ? m_oFile[ nIndex ].m_sPath : std::wstring();
 }
 
-void CFragmentedFile::SetPath(uint32_t nIndex, LPCTSTR szPath)
+void CFragmentedFile::SetPath(uint32_t nIndex, const wchar_t* szPath)
 {
 	CQuickLock oLock( m_pSection );
 
@@ -382,14 +382,14 @@ void CFragmentedFile::SetPath(uint32_t nIndex, LPCTSTR szPath)
 		m_oFile[ nIndex ].m_sPath = szPath;
 }
 
-CString CFragmentedFile::GetName(uint32_t nIndex) const
+std::wstring CFragmentedFile::GetName(uint32_t nIndex) const
 {
 	CQuickLock oLock( m_pSection );
 
-	return ( nIndex < m_oFile.size() ) ? m_oFile[ nIndex ].m_sName : CString();
+	return ( nIndex < m_oFile.size() ) ? m_oFile[ nIndex ].m_sName : std::wstring();
 }
 
-void CFragmentedFile::SetName(uint32_t nIndex, LPCTSTR szName)
+void CFragmentedFile::SetName(uint32_t nIndex, const wchar_t* szName)
 {
 	CQuickLock oLock( m_pSection );
 
@@ -487,7 +487,7 @@ int32_t CFragmentedFile::SelectFile(CRazaSingleLock* pLock) const
 	}
 	else if ( nCount > 1 )
 	{
-		std::vector< CString > pNames;
+		std::vector< std::wstring > pNames;
 		std::vector< int32_t> pIndexes;
 
 		{
@@ -546,13 +546,13 @@ void CFragmentedFile::Delete()
 	{
 		// Delete subfile
 		BOOL bToRecycleBin = !(*pItr).m_bWrite;
-		DeleteFileEx( (*pItr).m_sPath, TRUE, bToRecycleBin, TRUE );
+		DeleteFileEx( (*pItr).m_sPath.c_str(), TRUE, bToRecycleBin, TRUE );
 	}
 }
 
-uint32_t CFragmentedFile::Move(uint32_t nIndex, LPCTSTR pszDestination, LPPROGRESS_ROUTINE lpProgressRoutine, CDownloadTask* pTask)
+uint32_t CFragmentedFile::Move(uint32_t nIndex, const wchar_t* pszDestination, LPPROGRESS_ROUTINE lpProgressRoutine, CDownloadTask* pTask)
 {
-	CString sPath, sName;
+	std::wstring sPath, sName;
 	bool bSkip;
 
 	// Get subfile attributes
@@ -573,78 +573,81 @@ uint32_t CFragmentedFile::Move(uint32_t nIndex, LPCTSTR pszDestination, LPPROGRE
 		m_oFile[ nIndex ].m_bWrite = FALSE;
 	}
 
-	assert( ! sName.IsEmpty() );
+	assert( ! sName.empty() );
 
-	CString strTarget( CString( pszDestination ) + _T("\\") + sName );
-	CString strTargetDir = strTarget.Left( strTarget.ReverseFind( _T('\\') ) + 1 );
-	const BOOL bIsFolder = ( sName.GetAt( sName.GetLength() - 1 ) == _T('\\') );
+	std::wstring strTarget( std::wstring( pszDestination ) + L"\\" + sName );
+	std::wstring strTargetDir = strTarget.substr( 0,  strTarget.rfind(  L'\\'  ) + 1  );
+	const BOOL bIsFolder = ( sName[  sName.length() - 1  ] == L'\\' );
 
-	if ( ! strTarget.CompareNoCase( sPath ) )
+	if ( ! _wcsicmp( strTarget.c_str(), sPath.c_str() ) )
 		// Already moved
 		return ERROR_SUCCESS;
 
 	if ( bSkip )
-		theApp.Message( MSG_DEBUG, _T("Skipping \"%s\"..."), (LPCTSTR)sPath );
+		wprintf( L"Skipping \"%s\"...\n", sPath.c_str() );
 	else
-		theApp.Message( MSG_DEBUG, _T("Moving \"%s\" to \"%s\"..."), (LPCTSTR)sPath, (LPCTSTR)strTargetDir );
+		wprintf( L"Moving \"%s\" to \"%s\"...\n", sPath.c_str(), strTargetDir.c_str() );
 
 	// Close chained uploads
-	theApp.OnRename( sPath );
+	theApp.OnRename( sPath.c_str() );
 
 	// Create directory for file recursively
-	BOOL bSuccess = CreateDirectory( strTarget.Left( strTarget.ReverseFind( _T('\\') ) ) );
+	BOOL bSuccess = CreateDirectory( ( strTarget.substr( 0,  strTarget.rfind(  L'\\'  )  ) ).c_str() );
 	uint32_t dwError = ::GetLastError();
 	if ( bSuccess )
 	{
 		if ( bSkip || bIsFolder )
-			bSuccess = DeleteFileEx( sPath, FALSE, TRUE, TRUE );
+			bSuccess = DeleteFileEx( sPath.c_str(), FALSE, TRUE, TRUE );
 		else
 		{
-			int32_t nDot = sName.ReverseFind( _T('.') );
+			int32_t nDot = sName.rfind(  L'.'  );
 			
 			if (Settings.Downloads.RenameIfExists)
-				for (int32_t index = 0; GetFileAttributes( strTarget ) != INVALID_FILE_ATTRIBUTES; index++ )
+				for (int32_t index = 0; GetFileAttributes( strTarget.c_str() ) != INVALID_FILE_ATTRIBUTES; index++ )
 				{
 					if (nDot > 0)
-						strTarget.Format( _T("%s\\%s_%u%s"), pszDestination, (LPCTSTR)sName.Left( nDot ), index, (LPCTSTR)sName.Right( sName.GetLength() - nDot ) );
+						strTarget = std::format( L"{}\\{}_{}{}",  pszDestination,  sName.substr( 0,  nDot  ).c_str(),  index,  sName.substr( sName.size() - (std::min)( size_t(  sName.length() - nDot  ), sName.size() ) ).c_str()  );
 					else
-						strTarget.Format( _T("%s\\%s_%u"), pszDestination, (LPCTSTR)sName, index );
+						strTarget = std::format( L"{}\\{}_{}",  pszDestination,  sName.c_str(),  index  );
 				}
 
 			// Check if the target file exists
 			// Try to get the file attributes
 			WIN32_FILE_ATTRIBUTE_DATA fileAttr;
-			if (GetFileAttributesEx(strTarget, GetFileExInfoStandard, &fileAttr))
+			if (GetFileAttributesEx(strTarget.c_str(), GetFileExInfoStandard, &fileAttr))
 			{
 				// The file exists
-				CString fileExtension = strTarget.Right(strTarget.GetLength() - strTarget.ReverseFind(_T('.')));
-				CString fileName = strTarget.Left(strTarget.ReverseFind(_T('.')));
-				CString currentTimestamp = CTime::GetCurrentTime().Format(_T("%Y%m%d%H%M%S"));
-				CString newFileName = fileName + _T(" (") + currentTimestamp + _T(")") + fileExtension;
-				theApp.Message(MSG_DEBUG, _T("File \"%s\" already exists in the destination folder, renaming it to %s"),
-					(LPCTSTR)strTarget, (LPCTSTR)newFileName);
+				std::wstring fileExtension = strTarget.substr( strTarget.size() - (std::min)( size_t( strTarget.length() - strTarget.rfind( L'.' ) ), strTarget.size() ) );
+				std::wstring fileName = strTarget.substr( 0, strTarget.rfind( L'.' ) );
+				wchar_t szTimestamp[ 32 ] = {};
+				time_t tNowTime = time( NULL );
+				struct tm tLocalTime;
+				localtime_s( &tLocalTime, &tNowTime );
+				wcsftime( szTimestamp, 32, L"%Y%m%d%H%M%S", &tLocalTime );
+				std::wstring currentTimestamp = szTimestamp;
+				std::wstring newFileName = fileName + L" (" + currentTimestamp + L")" + fileExtension;
+				wprintf( L"File \"%s\" already exists in the destination folder, renaming it to %s\n", strTarget.c_str(), newFileName.c_str() );
 				strTarget = newFileName;
 			}
 
 			// Move/copy file using very long filenames
-			bSuccess = MoveFileWithProgress( CString( _T("\\\\?\\") ) + sPath,
-				CString( _T("\\\\?\\") ) + strTarget, lpProgressRoutine, pTask,
+			bSuccess = MoveFileWithProgress( ( std::wstring( L"\\\\?\\" ) + sPath ).c_str(),
+				( std::wstring( L"\\\\?\\" ) + strTarget ).c_str(), lpProgressRoutine, pTask,
 				MOVEFILE_REPLACE_EXISTING | MOVEFILE_COPY_ALLOWED | MOVEFILE_WRITE_THROUGH );
 		}
 		dwError = ::GetLastError();
 	}
 
 	if ( ! bSuccess )
-		theApp.Message( MSG_DEBUG, _T("Moving \"%s\" failed with error: %s"),
-			(LPCTSTR)sPath, (LPCTSTR)GetErrorString( dwError ) );
+		wprintf( L"Moving \"%s\" failed with error: %s\n", sPath.c_str(), GetErrorString( dwError ).c_str() );
 
 	// Set subfile new attributes
 	if ( bSuccess )
-		SetPath( nIndex, strTarget );
+		SetPath( nIndex, strTarget.c_str() );
 
 	if ( ! bSkip )
 		// ReEnable uploads
-		theApp.OnRename( sPath, bSuccess ? strTarget : sPath );
+		theApp.OnRename( sPath.c_str(), bSuccess ? strTarget.c_str() : sPath.c_str() );
 
 	Library.Update( true );
 
@@ -859,7 +862,7 @@ BOOL CFragmentedFile::VirtualRead(QWORD nOffset, char* pBuffer, QWORD nBuffer, Q
 
 	// Find first file
 	CVirtualFile::const_iterator i = std::find_if( m_oFile.begin(), m_oFile.end(),
-		bind2nd( Greater(), nOffset ) );
+		[ nOffset ]( const CVirtualFilePart& vf ) { return Greater()( vf, nOffset ); } );
 	if ( i != m_oFile.begin() )
 		--i;
 
@@ -911,7 +914,7 @@ BOOL CFragmentedFile::VirtualWrite(QWORD nOffset, const char* pBuffer, QWORD nBu
 
 	// Find first file
 	CVirtualFile::const_iterator i = std::find_if( m_oFile.begin(), m_oFile.end(),
-		bind2nd( Greater(), nOffset ) );
+		[ nOffset ]( const CVirtualFilePart& vf ) { return Greater()( vf, nOffset ); } );
 	if ( i != m_oFile.begin() )
 		--i;
 
@@ -969,7 +972,7 @@ BOOL CFragmentedFile::VirtualSparse(QWORD nOffset, QWORD nLength)
 
 	// Find first file
 	CVirtualFile::const_iterator i = std::find_if( m_oFile.begin(), m_oFile.end(),
-		bind2nd( Greater(), nOffset ) );
+		[ nOffset ]( const CVirtualFilePart& vf ) { return Greater()( vf, nOffset ); } );
 	if ( i != m_oFile.begin() )
 		--i;
 
@@ -1099,20 +1102,20 @@ bool CFragmentedFile::FromXML(const tinyxml2::XMLElement* pNode)
 		for ( const tinyxml2::XMLElement* pPart = pParts->FirstChildElement( "part" ) ;
 			pPart != NULL ; pPart = pPart->NextSiblingElement( "part" ) )
 		{
-			CString sPath = Conv::Wide( (pPart)->Attribute( "path" ) );
+			std::wstring sPath = Conv::Wide( (pPart)->Attribute( "path" ) );
 			QWORD nOffset = (pPart)->Unsigned64Attribute( "offset" );
 			QWORD nLength = (pPart)->Unsigned64Attribute( "size", (uint64_t)SIZE_UNKNOWN );
 			BOOL bWrite = (pPart)->BoolAttribute( "write", false ) ? TRUE : FALSE;
-			CString sName = Conv::Wide( (pPart)->Attribute( "name" ) );
+			std::wstring sName = Conv::Wide( (pPart)->Attribute( "name" ) );
 			int32_t nPriority = (int32_t)(pPart)->IntAttribute( "priority", prNormal );
 
-			if ( sPath.IsEmpty() || sName.IsEmpty() ||
+			if ( sPath.empty() || sName.empty() ||
 				nPriority < prNotWanted || nPriority > prHigh )
 				return false;
 
-			if ( ! Open( sPath, nOffset, nLength, bWrite, sName, nPriority ) )
+			if ( ! Open( sPath.c_str(), nOffset, nLength, bWrite, sName.c_str(), nPriority ) )
 			{
-				theApp.Message( MSG_ERROR, IDS_DOWNLOAD_FILE_OPEN_ERROR, (LPCTSTR)sPath );
+				wprintf( L"Unable to open local file \"%s\" for download, aborting.\n", sPath.c_str() );
 				return false;
 			}
 		}

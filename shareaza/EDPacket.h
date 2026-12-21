@@ -82,10 +82,10 @@ public:
 	
 // Operations
 public:
-	CString				ReadEDString(BOOL bUnicode);
-	void				WriteEDString(LPCTSTR psz, BOOL bUnicode);
-	CString				ReadLongEDString(BOOL bUnicode);
-	void				WriteLongEDString(LPCTSTR psz, BOOL bUnicode);
+	std::wstring				ReadEDString(BOOL bUnicode);
+	void				WriteEDString(const wchar_t* psz, BOOL bUnicode);
+	std::wstring				ReadLongEDString(BOOL bUnicode);
+	void				WriteLongEDString(const wchar_t* psz, BOOL bUnicode);
 	void				WriteFile(const CShareazaFile* pFile, QWORD nSize, const CEDClient* pClient, const CEDNeighbour* pServer = NULL, bool bPartial = false);
 	BOOL				Deflate();
 	BOOL				Inflate();
@@ -93,11 +93,11 @@ public:
 	virtual void		Reset();
 	virtual	void		ToBuffer(CBuffer* pBuffer, bool bTCP = true);
 	static	CEDPacket*	ReadBuffer(CBuffer* pBuffer);
-	virtual CString		GetType() const;
-	virtual CString		ToASCII() const;
+	virtual std::wstring		GetType() const;
+	virtual std::wstring		ToASCII() const;
 
 #ifdef _DEBUG
-	virtual void		Debug(LPCTSTR pszReason) const;
+	virtual void		Debug(const wchar_t* pszReason) const;
 #endif // _DEBUG
 
 	inline static bool IsLowID(uint32_t nID) { return nID > 0 && nID < 16777216; }
@@ -159,7 +159,7 @@ public:
 
 	inline virtual void Delete()
 	{
-		POOL.Delete( this );
+		POOL.Delete(  this  );
 	}
 
 	// Packet handler
@@ -322,18 +322,18 @@ inline void CEDPacket::CEDPacketPool::FreePoolImpl(CPacket* pPacket)
 #define ED2K_SERVER_TCP_64BITSIZE		0x00000100
 #define ED2K_SERVER_TCP_TCPOBFUSCATION	0x00000400
 
-inline CString GetED2KServerTCPFlags(uint32_t nTCPFlags)
+inline std::wstring GetED2KServerTCPFlags(uint32_t nTCPFlags)
 {
-	CString strServerFlags;
-	strServerFlags.Format( _T( "0x%08x ->%s%s%s%s%s%s%s%s" ), nTCPFlags,
-		( ( nTCPFlags & ED2K_SERVER_TCP_DEFLATE )			? _T(" Deflate") : _T("") ),
-		( ( nTCPFlags & ED2K_SERVER_TCP_SMALLTAGS )			? _T(" NewTags") : _T("") ),
-		( ( nTCPFlags & ED2K_SERVER_TCP_UNICODE )			? _T(" Unicode") : _T("") ),
-		( ( nTCPFlags & ED2K_SERVER_TCP_GETSOURCES2 )		? _T(" GetSources2") : _T("") ),
-		( ( nTCPFlags & ED2K_SERVER_TCP_RELATEDSEARCH )		? _T(" RelatedSearch") : _T("") ),
-		( ( nTCPFlags & ED2K_SERVER_TCP_TYPETAGINTEGER )	? _T(" TypeTagInteger") : _T("") ),
-		( ( nTCPFlags & ED2K_SERVER_TCP_64BITSIZE )			? _T(" LargeFiles") : _T("") ),
-		( ( nTCPFlags & ED2K_SERVER_TCP_TCPOBFUSCATION )	? _T(" TcpObfscation") : _T("") ) );
+	std::wstring strServerFlags;
+	strServerFlags = std::format( L"0x{:08x} ->{}{}{}{}{}{}{}{}",  nTCPFlags, 
+		( ( nTCPFlags & ED2K_SERVER_TCP_DEFLATE )			? L" Deflate" : L"" ), 
+		( ( nTCPFlags & ED2K_SERVER_TCP_SMALLTAGS )			? L" NewTags" : L"" ), 
+		( ( nTCPFlags & ED2K_SERVER_TCP_UNICODE )			? L" Unicode" : L"" ), 
+		( ( nTCPFlags & ED2K_SERVER_TCP_GETSOURCES2 )		? L" GetSources2" : L"" ), 
+		( ( nTCPFlags & ED2K_SERVER_TCP_RELATEDSEARCH )		? L" RelatedSearch" : L"" ), 
+		( ( nTCPFlags & ED2K_SERVER_TCP_TYPETAGINTEGER )	? L" TypeTagInteger" : L"" ), 
+		( ( nTCPFlags & ED2K_SERVER_TCP_64BITSIZE )			? L" LargeFiles" : L"" ), 
+		( ( nTCPFlags & ED2K_SERVER_TCP_TCPOBFUSCATION )	? L" TcpObfscation" : L"" )  );
 	return strServerFlags;
 }
 
@@ -347,18 +347,18 @@ inline CString GetED2KServerTCPFlags(uint32_t nTCPFlags)
 #define ED2K_SERVER_UDP_UDPOBFUSCATION	0x00000200
 #define ED2K_SERVER_UDP_TCPOBFUSCATION	0x00000400
 
-inline CString GetED2KServerUDPFlags(uint32_t nUDPFlags)
+inline std::wstring GetED2KServerUDPFlags(uint32_t nUDPFlags)
 {
-	CString strServerFlags;
-	strServerFlags.Format( _T( "0x%08x -> %s%s%s%s%s%s%s%s" ), nUDPFlags,
-		( ( nUDPFlags & ED2K_SERVER_UDP_GETSOURCES )		? _T(" GetSources1") : _T("") ),
-		( ( nUDPFlags & ED2K_SERVER_UDP_GETFILES )			? _T(" GetFiles") : _T("") ),
-		( ( nUDPFlags & ED2K_SERVER_UDP_NEWTAGS )			? _T(" NewTags") : _T("") ),
-		( ( nUDPFlags & ED2K_SERVER_UDP_UNICODE )			? _T(" Unicode") : _T("") ),
-		( ( nUDPFlags & ED2K_SERVER_UDP_GETSOURCES2 )		? _T(" GetSources2") : _T("") ),
-		( ( nUDPFlags & ED2K_SERVER_UDP_64BITSIZE )			? _T(" LargeFiles") : _T("") ),
-		( ( nUDPFlags & ED2K_SERVER_UDP_UDPOBFUSCATION )	? _T(" UdpObfscation") : _T("") ),
-		( ( nUDPFlags & ED2K_SERVER_UDP_TCPOBFUSCATION )	? _T(" TcpObfscation") : _T("") ) );
+	std::wstring strServerFlags;
+	strServerFlags = std::format( L"0x{:08x} -> {}{}{}{}{}{}{}{}",  nUDPFlags, 
+		( ( nUDPFlags & ED2K_SERVER_UDP_GETSOURCES )		? L" GetSources1" : L"" ), 
+		( ( nUDPFlags & ED2K_SERVER_UDP_GETFILES )			? L" GetFiles" : L"" ), 
+		( ( nUDPFlags & ED2K_SERVER_UDP_NEWTAGS )			? L" NewTags" : L"" ), 
+		( ( nUDPFlags & ED2K_SERVER_UDP_UNICODE )			? L" Unicode" : L"" ), 
+		( ( nUDPFlags & ED2K_SERVER_UDP_GETSOURCES2 )		? L" GetSources2" : L"" ), 
+		( ( nUDPFlags & ED2K_SERVER_UDP_64BITSIZE )			? L" LargeFiles" : L"" ), 
+		( ( nUDPFlags & ED2K_SERVER_UDP_UDPOBFUSCATION )	? L" UdpObfscation" : L"" ), 
+		( ( nUDPFlags & ED2K_SERVER_UDP_TCPOBFUSCATION )	? L" TcpObfscation" : L"" )  );
 	return strServerFlags;
 }
 
@@ -370,17 +370,17 @@ public:
 	explicit CEDTag(const CEDTag&);
 	explicit CEDTag(uint8_t nKey, const Hashes::Ed2kHash& oHash);
 	explicit CEDTag(uint8_t nKey, QWORD nValue);
-	explicit CEDTag(uint8_t nKey, LPCTSTR pszValue);
-	explicit CEDTag(LPCTSTR pszKey, QWORD nValue);
-	explicit CEDTag(LPCTSTR pszKey, LPCTSTR pszValue);
+	explicit CEDTag(uint8_t nKey, const wchar_t* pszValue);
+	explicit CEDTag(const wchar_t* pszKey, QWORD nValue);
+	explicit CEDTag(const wchar_t* pszKey, const wchar_t* pszValue);
 	CEDTag& operator=(const CEDTag& t);
 
 // Attributes
 public:
 	uint8_t				m_nType;
-	CString				m_sKey;
+	std::wstring				m_sKey;
 	uint8_t				m_nKey;
-	CString				m_sValue;	// ED2K_TAG_STRING
+	std::wstring				m_sValue;	// ED2K_TAG_STRING
 	QWORD				m_nValue;	// ED2K_TAG_INT
 	Hashes::Ed2kHash	m_oValue;	// ED2K_TAG_HASH
 
@@ -389,10 +389,10 @@ public:
 	void	Clear();
 	void	Write(CEDPacket* pPacket, BOOL bUnicode = FALSE, BOOL bSmallTags = FALSE);
 	BOOL	Read(CEDPacket* pPacket, BOOL bUnicode = FALSE);
-	BOOL	Read(CFile* pFile);
+	BOOL	Read(CRazaFile* pFile);
 
-	CString ToString() const;
-	static CString ToString(const uint8_t* pData, uint32_t nLength);
+	std::wstring ToString() const;
+	static std::wstring ToString(const uint8_t* pData, uint32_t nLength);
 
 // Inlines
 public:

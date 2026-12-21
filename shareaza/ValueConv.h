@@ -9,39 +9,39 @@
 
 namespace Conv
 {
-	inline std::string Utf8(const CString& str)
+	inline std::string Utf8(const std::wstring& str)
 	{
-		if ( str.IsEmpty() )
+		if ( str.empty() )
 			return std::string();
-		CStringA a( CW2A( str, CP_UTF8 ) );
-		return std::string( a.GetString() );
+		std::string a( CW2A( str.c_str(), CP_UTF8 ) );
+		return std::string( a.c_str() );
 	}
 
-	inline std::string Utf8(LPCTSTR pszValue)
+	inline std::string Utf8(const wchar_t* pszValue)
 	{
 		if ( pszValue == NULL || *pszValue == 0 )
 			return std::string();
-		CStringA a( CW2A( pszValue, CP_UTF8 ) );
-		return std::string( a.GetString() );
+		std::string a( CW2A( pszValue, CP_UTF8 ) );
+		return std::string( a.c_str() );
 	}
 
-	inline CString Wide(const char* pszValue, int32_t nLength = -1)
+	inline std::wstring Wide(const char* pszValue, int32_t nLength = -1)
 	{
 		if ( pszValue == NULL )
-			return CString();
+			return std::wstring();
 		if ( nLength < 0 )
-			return CString( CA2W( pszValue, CP_UTF8 ) );
+			return std::wstring( CA2W( pszValue, CP_UTF8 ) );
 		if ( nLength == 0 )
-			return CString();
+			return std::wstring();
 
 		int32_t nWide = MultiByteToWideChar( CP_UTF8, 0, pszValue, nLength, NULL, 0 );
 		if ( nWide <= 0 )
-			return CString();
+			return std::wstring();
 
-		CString str;
-		LPWSTR pszBuffer = str.GetBuffer( nWide );
+		std::wstring str;
+		wchar_t* pszBuffer = ( str.resize( (std::max)( size_t( nWide ), str.size() ) ), &str[0] );
 		MultiByteToWideChar( CP_UTF8, 0, pszValue, nLength, pszBuffer, nWide );
-		str.ReleaseBuffer( nWide );
+		str.resize( nWide );
 		return str;
 	}
 

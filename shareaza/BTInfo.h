@@ -42,10 +42,10 @@ public:
 	{
 	public:
 		// Find file on disk
-		const CString& FindFile();
+		const std::wstring& FindFile();
 
 		// Get existing file on disk for this file
-		inline const CString& GetBestPath() const
+		inline const std::wstring& GetBestPath() const
 		{
 			return m_sBestPath;
 		}
@@ -53,7 +53,7 @@ public:
 	private:
 		const CBTInfo*	m_pInfo;			// Parent torrent handler
 		QWORD			m_nOffset;			// File offset inside torrent (cached)
-		CString			m_sBestPath;		// Best existing file on disk for this file (cached)
+		std::wstring			m_sBestPath;		// Best existing file on disk for this file (cached)
 
 		CBTFile(const CBTInfo* pInfo, const CBTFile* pFile = NULL);
 
@@ -65,14 +65,14 @@ public:
 	class CBTTracker
 	{
 	public:
-		CBTTracker(LPCTSTR szAddress = NULL, INT nTier = 0);
+		CBTTracker(const wchar_t* szAddress = NULL, INT nTier = 0);
 		CBTTracker(const CBTTracker& oSource);
 		CBTTracker& operator=(const CBTTracker& oSource);
 
 		bool operator==(const CBTTracker& oSource);
 
 	private:
-		CString		m_sAddress;
+		std::wstring		m_sAddress;
 		uint32_t		m_tLastAccess;
 		uint32_t		m_tLastSuccess;
 		uint32_t		m_tNextTry;
@@ -86,8 +86,8 @@ public:
 
 // Attributes
 public:
-	CStringList m_sURLs;				// Add sources from torrents - DWK
-	CStringList	m_oNodes;				// DHT nodes list
+	StringList m_sURLs;				// Add sources from torrents - DWK
+	StringList	m_oNodes;				// DHT nodes list
 	uint32_t		m_nBlockSize;
 	uint32_t		m_nBlockCount;
 	Hashes::BtPureHash* m_pBlockBTH;
@@ -95,9 +95,9 @@ public:
 	QWORD		m_nTotalDownload;		// Total amount downloaded
 	CListCompat< CBTFile* > m_pFiles;			// List of files
 	UINT		m_nEncoding;
-	CString		m_sComment;
+	std::wstring		m_sComment;
 	uint32_t		m_tCreationDate;
-	CString		m_sCreatedBy;
+	std::wstring		m_sCreatedBy;
 	BOOL		m_bPrivate;
 	int32_t			m_nStartDownloads;		// When do we start downloads for this torrent
 
@@ -126,10 +126,10 @@ public:
 	uint32_t		GetInfoPiece(uint32_t nPiece, uint8_t **pInfoPiece) const;
 	uint32_t		GetInfoSize() const;
 	BOOL		CheckInfoData();
-	BOOL		LoadTorrentFile(LPCTSTR pszFile);
+	BOOL		LoadTorrentFile(const wchar_t* pszFile);
 	BOOL		LoadTorrentBuffer(const CBuffer* pBuffer);
 	BOOL		LoadTorrentTree(const CBENode* pRoot);
-	BOOL		SaveTorrentFile(const CString& sFolder);
+	BOOL		SaveTorrentFile(const std::wstring& sFolder);
 
 	void		BeginBlockTest();
 	void		AddToTest(LPCVOID pInput, uint32_t nLength);
@@ -142,7 +142,7 @@ public:
 	void		SetTrackerRetry(uint32_t tTime);
 	void		SetTrackerNext(uint32_t tTime = 0);
 	uint32_t		GetTrackerFailures() const;
-	CString		GetTrackerAddress(int32_t nTrackerIndex = -1) const;
+	std::wstring		GetTrackerAddress(int32_t nTrackerIndex = -1) const;
 	TRISTATE	GetTrackerStatus(int32_t nTrackerIndex = -1) const;
 	int32_t			GetTrackerTier(int32_t nTrackerIndex = -1) const;
 	uint32_t		GetTrackerNextTry() const;
@@ -186,9 +186,9 @@ public:
 		return m_nTrackerIndex;
 	}
 
-	void SetTracker(const CString& sTracker);
+	void SetTracker(const std::wstring& sTracker);
 
-	void SetNode(const CString& sNode);
+	void SetNode(const std::wstring& sNode);
 
 	inline int32_t GetTrackerMode() const
 	{
@@ -203,5 +203,5 @@ public:
 	}
 
 	// Returns hex-encoded SHA1 string of all tracker URLs for "lt_tex" extension
-	CString GetTrackerHash() const;
+	std::wstring GetTrackerHash() const;
 };

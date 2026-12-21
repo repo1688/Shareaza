@@ -50,7 +50,7 @@ public:
 	void		FindZerosRangesHashset();
 	void		FindZerosRangesTreeTiger();
 
-	bool		RunMergeFile(LPCTSTR szFilename, BOOL bMergeValidation, const Fragments::List& oMissedGaps, CDownloadTask* pTask);
+	bool		RunMergeFile(const wchar_t* szFilename, BOOL bMergeValidation, const Fragments::List& oMissedGaps, CDownloadTask* pTask);
 	void		ResetVerification();
 	void		ClearVerification();
 	void		RunValidation();

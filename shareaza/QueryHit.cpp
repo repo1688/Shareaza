@@ -103,7 +103,7 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int32_t* pnHops)
 		uint8_t nCount = pPacket->ReadByte();
 		if ( ! nCount )
 		{
-			theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G1] Got hit packet with zero hit counter") );
+			wprintf( L"[G1] Got hit packet with zero hit counter\n" );
 			RazaThrowUserException();
 		}
 		uint16_t nPort = pPacket->ReadShortLE();
@@ -135,10 +135,10 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int32_t* pnHops)
 		{
 			CHAR szaVendor[ 4 ];
 			pPacket->Read( szaVendor, 4 );
-			TCHAR szVendor[ 5 ] = { (TCHAR)szaVendor[0], (TCHAR)szaVendor[1], (TCHAR)szaVendor[2], (TCHAR)szaVendor[3], 0 };
+			wchar_t szVendor[ 5 ] = { (wchar_t)szaVendor[0], (wchar_t)szaVendor[1], (wchar_t)szaVendor[2], (wchar_t)szaVendor[3], 0 };
 			if ( Security.IsVendorBlocked( szVendor ) )
 			{
-				theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G1] Got hit packet from invalid client") );
+				wprintf( L"[G1] Got hit packet from invalid client\n" );
 				RazaThrowUserException();
 			}
 			pVendor = VendorCache.Lookup( szVendor );
@@ -158,7 +158,7 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int32_t* pnHops)
 		}
 		if ( pPacket->GetRemaining() < Hashes::Guid::byteCount + nPublicSize )
 		{
-			theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G1] Got hit packet with invalid size of public data") );
+			wprintf( L"[G1] Got hit packet with invalid size of public data\n" );
 			RazaThrowUserException();
 		}
 
@@ -198,13 +198,13 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int32_t* pnHops)
 					nXMLSize = 0;
 				if ( Hashes::Guid::byteCount > pPacket->GetRemaining() )
 				{
-					theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G1] Got hit packet without GUID") );
+					wprintf( L"[G1] Got hit packet without GUID\n" );
 					RazaThrowUserException();
 				}
 			}
 			else
 			{
-				theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G1] Got hit packet with malformed GGEP (main part)") );
+				wprintf( L"[G1] Got hit packet with malformed GGEP (main part)\n" );
 				RazaThrowUserException();
 			}
 		}
@@ -215,11 +215,11 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int32_t* pnHops)
 			pXML = ReadXML( pPacket, nXMLSize );
 			if ( pXML == NULL && nXMLSize > 4 )
 			{
-				CString strVendorName;
+				std::wstring strVendorName;
 				if ( pVendor )
 					strVendorName = pVendor->m_sName;
 
-				theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, L"[G1] Invalid compressed metadata. Vendor: %s", (LPCTSTR)strVendorName );
+				wprintf( L"[G1] Invalid compressed metadata. Vendor: %s\n", strVendorName.c_str() );
 			}
 		}
 
@@ -250,9 +250,8 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int32_t* pnHops)
 			}
 		}
 	}
-	catch ( CRazaException* pException )
+	catch ( const CRazaException& )
 	{
-		pException->Delete();
 		if ( pXML ) delete pXML;
 		if ( pFirstHit ) pFirstHit->Delete();
 		return NULL;
@@ -275,7 +274,7 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 
 	if ( ! pPacket->m_bCompound )
 	{
-		theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G2] Hit Error: No compounded packet") );
+		wprintf( L"[G2] Hit Error: No compounded packet\n" );
 		return NULL;
 	}
 
@@ -295,7 +294,7 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 	BOOL		bBrowseHost	= FALSE;
 	CVendorPtr	pVendor		= VendorCache.m_pNull;
 	bool		bSpam		= false;
-	CString		strNick;
+	std::wstring		strNick;
 	uint32_t		nGroupState[8][4] = {};
 	BOOL		bCompound;
 	G2_PACKET	nType;
@@ -340,7 +339,7 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 						pLastHit = pFirstHit = pHit.Detach();
 				}
 				else
-					theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G2 Hit] Error: Got hit descriptor without compound flag") );
+					wprintf( L"[G2 Hit] Error: Got hit descriptor without compound flag\n" );
 				break;
 
 			case G2_PACKET_HIT_GROUP:
@@ -378,7 +377,7 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 					}
 				}
 				else
-					theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G2] Hit Error: Got hit group without compound flag") );
+					wprintf( L"[G2] Hit Error: Got hit group without compound flag\n" );
 				break;
 
 			case G2_PACKET_PROFILE:
@@ -393,19 +392,19 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 						if ( nInnerType == G2_PACKET_NICK )
 						{
 							strNick = pPacket->ReadString( nInner );
-							CT2A pszIP( (LPCTSTR)strNick );
-							ip = inet_addr( (LPCSTR)pszIP );
-							if ( ip != INADDR_NONE && _tcscmp( (LPCTSTR)CString( inet_ntoa( *(IN_ADDR*)&ip ) ), strNick ) == 0 &&
+							CT2A pszIP( strNick.c_str() );
+							ip = inet_addr( (const char*)pszIP );
+							if ( ip != INADDR_NONE && wcscmp( WideFromAscii( inet_ntoa( *(IN_ADDR*)&ip ) ).c_str(), strNick.c_str() ) == 0 &&
 								nAddress != ip )
 								bSpam = true;
-							if ( ! strNick.CompareNoCase( _T( VENDOR_CODE ) ) )
+							if ( ! _wcsicmp( strNick.c_str(), L"RAZI" ) )
 								bSpam = true; // VendorCode Nick Spam
 						}
 						pPacket->m_nPosition = nSkipInner;
 					}
 				}
 				else
-					theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G2] Hit Error: Got profile without compound flag") );
+					wprintf( L"[G2] Hit Error: Got profile without compound flag\n" );
 				break;
 
 			case G2_PACKET_NEIGHBOUR_HUB:
@@ -423,7 +422,7 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 					}
 				}
 				else
-					theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G2] Hit Error: Got neighbour hub with invalid length (%u bytes)"), nLength );
+					wprintf( L"[G2] Hit Error: Got neighbour hub with invalid length (%u bytes)\n", nLength );
 				break;
 
 			case G2_PACKET_NODE_GUID:
@@ -433,7 +432,7 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 					oClientID.validate();
 				}
 				else
-					theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G2] Hit Error: Got node guid with invalid length (%u bytes)"), nLength );
+					wprintf( L"[G2] Hit Error: Got node guid with invalid length (%u bytes)\n", nLength );
 				break;
 
 			case G2_PACKET_NODE_ADDRESS:
@@ -470,41 +469,41 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 						bSpam |= ( nAddress == 0 );
 				}
 				else
-					theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G2] Hit Error: Got node address with invalid length (%u bytes)"), nLength );
+					wprintf( L"[G2] Hit Error: Got node address with invalid length (%u bytes)\n", nLength );
 				break;
 
 			case G2_PACKET_VENDOR:
 				if ( nLength >= 4 )
 				{
-					CString strVendor = pPacket->ReadString( 4 );
+					std::wstring strVendor = pPacket->ReadString( 4 );
 					if ( Security.IsVendorBlocked( strVendor ) )
 					{
-						theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G2] Got hit packet from invalid client") );
+						wprintf( L"[G2] Got hit packet from invalid client\n" );
 						RazaThrowUserException();
 					}
 
-					pVendor = VendorCache.Lookup( strVendor );
+					pVendor = VendorCache.Lookup( strVendor.c_str() );
 					if ( !pVendor )
 						pVendor = VendorCache.m_pNull;
 				}
 				else
-					theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G2] Hit Error: Got vendor with invalid length (%u bytes)"), nLength );
+					wprintf( L"[G2] Hit Error: Got vendor with invalid length (%u bytes)\n", nLength );
 				break;
 
 			case G2_PACKET_METADATA:
 				{
-					CString strXML	= pPacket->ReadString( nLength );
-					LPCTSTR pszXML	= strXML;
+					std::wstring strXML	= pPacket->ReadString( nLength );
+					const wchar_t* pszXML	= strXML.c_str();
 					while ( pszXML && *pszXML )
 					{
 						CXMLElement* pPart = CXMLElement::FromString( pszXML, TRUE );
 						if ( !pPart )
 							break;
 
-						if ( ! pXML ) pXML = new CXMLElement( NULL, _T("Metadata") );
+						if ( ! pXML ) pXML = new CXMLElement( NULL, L"Metadata" );
 						pXML->AddElement( pPart );
 
-						pszXML = _tcsstr( pszXML + 1, _T("<?xml") );
+						pszXML = _tcsstr( pszXML + 1, L"<?xml" );
 					}
 				}
 				break;
@@ -547,11 +546,11 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 					}
 				}
 				else
-					theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G2] Hit Error: Got peer status with invalid length (%u bytes)"), nLength );
+					wprintf( L"[G2] Hit Error: Got peer status with invalid length (%u bytes)\n", nLength );
 				break;
 
 			default:
-				theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G2] Hit Error: Got unknown type (0x%08I64x +%u)"), nType, pPacket->m_nPosition - 8 );
+				wprintf( L"[G2] Hit Error: Got unknown type (0x%08I64x +%u)\n", nType, pPacket->m_nPosition - 8 );
 			}
 
 			pPacket->m_nPosition = nSkip;
@@ -559,12 +558,12 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 
 		if ( ! oClientID )
 		{
-			theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G2] Hit Error: Node guid missed") );
+			wprintf( L"[G2] Hit Error: Node guid missed\n" );
 			RazaThrowUserException();
 		}
 		if ( pPacket->GetRemaining() < 17 )
 		{
-			theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G2] Hit Error: Too short packet (remaining %u bytes)"), pPacket->GetRemaining() );
+			wprintf( L"[G2] Hit Error: Too short packet (remaining %u bytes)\n", pPacket->GetRemaining() );
 			RazaThrowUserException();
 		}
 
@@ -574,9 +573,8 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 
 		pPacket->Read( oSearchID );
 	}
-	catch ( CRazaException* pException )
+	catch ( const CRazaException& )
 	{
-		pException->Delete();
 		if ( pXML ) delete pXML;
 		if ( pFirstHit ) pFirstHit->Delete();
 		return NULL;
@@ -687,7 +685,7 @@ CQueryHit* CQueryHit::FromEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServe
 					RazaThrowMemoryException();
 
 				pHit->m_bBrowseHost = TRUE;
-				pHit->m_pVendor = VendorCache.Lookup( _T("ED2K") );
+				pHit->m_pVendor = VendorCache.Lookup( L"ED2K" );
 				if ( ! pHit->m_pVendor ) pHit->m_pVendor = VendorCache.m_pNull;
 
 				pHit->ReadEDPacket( pPacket, pServer, bUnicode );
@@ -723,7 +721,7 @@ CQueryHit* CQueryHit::FromEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServe
 
 				pHit->m_bBrowseHost = TRUE;
 				pHit->m_oED2K = oHash;
-				pHit->m_pVendor = VendorCache.Lookup( _T("ED2K") );
+				pHit->m_pVendor = VendorCache.Lookup( L"ED2K" );
 				if ( ! pHit->m_pVendor ) pHit->m_pVendor = VendorCache.m_pNull;
 
 				pHit->ReadEDAddress( pPacket, pServer );
@@ -737,9 +735,8 @@ CQueryHit* CQueryHit::FromEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServe
 			}
 		}
 	}
-	catch ( CRazaException* pException )
+	catch ( const CRazaException& )
 	{
-		pException->Delete();
 		if ( pFirstHit ) pFirstHit->Delete();
 		return NULL;
 	}
@@ -752,35 +749,35 @@ CQueryHit* CQueryHit::FromDCPacket(CDCPacket* pPacket)
 	// Search result
 	// $SR Nick FileName<0x05>FileSize FreeSlots/TotalSlots<0x05>HubName (HubIP:HubPort)|
 
-	LPSTR szNick = (LPSTR)&pPacket->m_pBuffer[ 4 ];
+	char* szNick = (char*)&pPacket->m_pBuffer[ 4 ];
 	pPacket->m_pBuffer[ pPacket->m_nLength - 1 ] = 0; // ASCIIZ
 
-	LPSTR szFileName = strchr( szNick, ' ' );
+	char* szFileName = strchr( szNick, ' ' );
 	if ( ! szFileName )
 		return NULL;
 	*szFileName++ = 0;
 
-	LPSTR szFileSize = strchr( szFileName, '\x05' );
+	char* szFileSize = strchr( szFileName, '\x05' );
 	if ( ! szFileSize )
 		return NULL;
 	*szFileSize++ = 0;
 
-	LPSTR szFreeSlots = strchr( szFileSize, ' ' );
+	char* szFreeSlots = strchr( szFileSize, ' ' );
 	if ( ! szFreeSlots )
 		return NULL;
 	*szFreeSlots++ = 0;
 
-	LPSTR szTotalSlots = strchr( szFreeSlots, '/' );
+	char* szTotalSlots = strchr( szFreeSlots, '/' );
 	if ( ! szTotalSlots )
 		return NULL;
 	*szTotalSlots++ = 0;
 
-	LPSTR szHubName = strchr( szTotalSlots, '\x05' );
+	char* szHubName = strchr( szTotalSlots, '\x05' );
 	if ( ! szHubName )
 		return NULL;
 	*szHubName++ = 0;
 
-	LPSTR szAddress = strchr( szHubName, ' ' );
+	char* szAddress = strchr( szHubName, ' ' );
 	if ( ! szAddress )
 		return NULL;
 	*szAddress++ = 0;
@@ -802,13 +799,13 @@ CQueryHit* CQueryHit::FromDCPacket(CDCPacket* pPacket)
 		if ( *++szAddress != ')' )
 		{
 			// "HubName (IP[:Port])"
-			LPSTR szPort = strchr( szAddress, ':' );
+			char* szPort = strchr( szAddress, ':' );
 			if ( szPort )
 			{
 				// "HubName (IP:Port)"
 				*szPort++ = 0;
 
-				LPSTR szEnd = strchr( szPort, ')' );
+				char* szEnd = strchr( szPort, ')' );
 				if ( ! szEnd )
 					return NULL;
 				*szEnd++ = 0;
@@ -823,7 +820,7 @@ CQueryHit* CQueryHit::FromDCPacket(CDCPacket* pPacket)
 			else
 			{
 				// "HubName (IP)"
-				LPSTR szEnd = strchr( szAddress, ')' );
+				char* szEnd = strchr( szAddress, ')' );
 				if ( ! szEnd )
 					return NULL;
 				*szEnd++ = 0;
@@ -847,7 +844,7 @@ CQueryHit* CQueryHit::FromDCPacket(CDCPacket* pPacket)
 			return NULL;
 	}
 
-	LPCSTR szNameOnly = strrchr( szFileName, '\\' );
+	const char* szNameOnly = strrchr( szFileName, '\\' );
 	if ( ! szNameOnly )
 	{
 		szNameOnly = strrchr( szFileName, '/' );
@@ -873,7 +870,7 @@ CQueryHit* CQueryHit::FromDCPacket(CDCPacket* pPacket)
 	pHit->m_nUpSlots	= nTotalSlots;
 	pHit->m_nUpQueue	= nTotalSlots - nFreeSlots;
 	pHit->m_bBusy		= nFreeSlots ? TRI_FALSE : TRI_TRUE;
-	pHit->m_pVendor		= VendorCache.Lookup( _T("DC++") );
+	pHit->m_pVendor		= VendorCache.Lookup( L"DC++" );
 	if ( ! pHit->m_pVendor ) pHit->m_pVendor = VendorCache.m_pNull;
 
 	// Hub
@@ -903,7 +900,7 @@ CXMLElement* CQueryHit::ReadXML(CG1Packet* pPacket, int32_t nSize)
 	pPacket->Read( pRaw.get(), nSize );
 
 	LPBYTE pszXML = NULL;
-	if ( nSize >= 9 && strncmp( (LPCSTR)pRaw.get(), "{deflate}", 9 ) == 0 )
+	if ( nSize >= 9 && strncmp( (const char*)pRaw.get(), "{deflate}", 9 ) == 0 )
 	{
 		// Deflate data
 		uint32_t nRealSize = 0;
@@ -917,12 +914,12 @@ CXMLElement* CQueryHit::ReadXML(CG1Packet* pPacket, int32_t nSize)
 		pszXML = pRaw.get();
 		nSize = (int32_t)nRealSize;
 	}
-	else if ( nSize >= 11 && strncmp( (LPCSTR)pRaw.get(), "{plaintext}", 11 ) == 0 )
+	else if ( nSize >= 11 && strncmp( (const char*)pRaw.get(), "{plaintext}", 11 ) == 0 )
 	{
 		pszXML = pRaw.get() + 11;
 		nSize -= 11;
 	}
-	else if ( nSize >= 2 && strncmp( (LPCSTR)pRaw.get(), "{}", 2 ) == 0 )
+	else if ( nSize >= 2 && strncmp( (const char*)pRaw.get(), "{}", 2 ) == 0 )
 	{
 		pszXML = pRaw.get() + 2;
 		nSize -= 2;
@@ -959,7 +956,7 @@ CXMLElement* CQueryHit::ReadXML(CG1Packet* pPacket, int32_t nSize)
 
 			if ( ! pRoot )
 			{
-				pRoot = new CXMLElement( NULL, _T("Metadata") );
+				pRoot = new CXMLElement( NULL, L"Metadata" );
 				if ( ! pRoot )
 					// Out of memory
 					break;
@@ -977,46 +974,42 @@ CXMLElement* CQueryHit::ReadXML(CG1Packet* pPacket, int32_t nSize)
 
 BOOL CQueryHit::CheckValid() const
 {
-	if ( m_sName.GetLength() > 160 )
+	if ( m_sName.length() > 160 )
 	{
-		theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("Got bogus hit packet from %s. Too long name (> 160): %d symbols. File \"%s\"."),
-			(LPCTSTR)CString( inet_ntoa( m_pAddress ) ), m_sName.GetLength(), (LPCTSTR)m_sName );
+		wprintf( L"Got bogus hit packet from %s. Too long name (> 160): %d symbols. File \"%s\".\n", WideFromAscii( inet_ntoa( m_pAddress  ) ).c_str(), m_sName.length(), m_sName.c_str() );
 		return FALSE;
 	}
 
 	if ( ! HasHash() )
 	{
-		theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("Got bogus hit packet from %s. No hash. File \"%s\"."),
-			(LPCTSTR)CString( inet_ntoa( m_pAddress ) ), (LPCTSTR)m_sName );
+		wprintf( L"Got bogus hit packet from %s. No hash. File \"%s\".\n", WideFromAscii( inet_ntoa( m_pAddress  ) ).c_str(), m_sName.c_str() );
 		return FALSE;
 	}
 
 	// These files always must have metadata in Shareaza clients
-	if ( m_pVendor && m_pVendor->m_bExtended && ! m_pXML && ! m_sName.IsEmpty() )
+	if ( m_pVendor && m_pVendor->m_bExtended && ! m_pXML && ! m_sName.empty() )
 	{
-		int32_t nPos = m_sName.ReverseFind( _T('.') );
+		int32_t nPos = m_sName.rfind(  L'.'  );
 		if ( nPos >= 0 )
 		{
-			CString sExt = m_sName.Mid( nPos + 1 );
-			if ( sExt.CompareNoCase( _T("wma") ) == 0 ||
-				 sExt.CompareNoCase( _T("wmv") ) == 0 )
+			std::wstring sExt = m_sName.substr( (std::min)( size_t(  nPos + 1  ), m_sName.size() ) );
+			if ( _wcsicmp( sExt.c_str(), L"wma" ) == 0 ||
+				 _wcsicmp( sExt.c_str(), L"wmv" ) == 0 )
 			{
-				theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("Got bogus hit packet from %s. No metadata in extended client. File \"%s\"."),
-					(LPCTSTR)CString( inet_ntoa( m_pAddress ) ), (LPCTSTR)m_sName );
+				wprintf( L"Got bogus hit packet from %s. No metadata in extended client. File \"%s\".\n", WideFromAscii( inet_ntoa( m_pAddress  ) ).c_str(), m_sName.c_str() );
 				return FALSE;
 			}
 		}
 	}
 
 	int32_t nCurWord = 0, nWords = 1;
-	for ( LPCTSTR pszName = m_sName ; *pszName ; pszName++ )
+	for ( const wchar_t* pszName = m_sName.c_str() ; *pszName ; pszName++ )
 	{
-		if ( _istgraph( *pszName ) && *pszName != _T('_') && *pszName != _T(',') && *pszName != _T('.') && *pszName != _T('[') && *pszName != _T(']') )
+		if ( _istgraph( *pszName ) && *pszName != L'_' && *pszName != L',' && *pszName != L'.' && *pszName != L'[' && *pszName != L']' )
 		{
 			if ( ++nCurWord > 50 )
 			{
-				theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("Got bogus hit packet from %s. Too long word (> 50 symbols) in name. File \"%s\"."),
-					(LPCTSTR)CString( inet_ntoa( m_pAddress ) ), (LPCTSTR)m_sName );
+				wprintf( L"Got bogus hit packet from %s. Too long word (> 50 symbols) in name. File \"%s\".\n", WideFromAscii( inet_ntoa( m_pAddress  ) ).c_str(), m_sName.c_str() );
 				return FALSE;
 			}
 		}
@@ -1029,8 +1022,7 @@ BOOL CQueryHit::CheckValid() const
 	}
 	if ( nWords > 30 )
 	{
-		theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("Got bogus hit packet from %s. Too many words (> 30) in name: %d words. File \"%s\"."),
-			(LPCTSTR)CString( inet_ntoa( m_pAddress ) ), nWords, (LPCTSTR)m_sName );
+		wprintf( L"Got bogus hit packet from %s. Too many words (> 30) in name: %d words. File \"%s\".\n", WideFromAscii( inet_ntoa( m_pAddress  ) ).c_str(), nWords, m_sName.c_str() );
 		return FALSE;
 	}
 
@@ -1038,11 +1030,10 @@ BOOL CQueryHit::CheckValid() const
 	{
 		if ( CXMLAttribute* pAttribute = m_pXML->GetAttribute( L"title" ) )
 		{
-			CString sValue = pAttribute->GetValue();
-			if ( _tcsnistr( (LPCTSTR)sValue, L"not related", 11 ) )
+			std::wstring sValue = pAttribute->GetValue();
+			if ( _tcsnistr( sValue.c_str(), L"not related", 11 ) )
 			{
-				theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("Got bogus hit packet from %s. Bogus matadata: \"%s\". File \"%s\"."),
-					(LPCTSTR)CString( inet_ntoa( m_pAddress ) ), (LPCTSTR)sValue, (LPCTSTR)m_sName );
+				wprintf( L"Got bogus hit packet from %s. Bogus matadata: \"%s\". File \"%s\".\n", WideFromAscii( inet_ntoa( m_pAddress  ) ).c_str(), sValue.c_str(), m_sName.c_str() );
 				return FALSE;
 			}
 		}
@@ -1130,7 +1121,7 @@ void CQueryHit::ReadGGEP(CG1Packet* pPacket)
 							pItemPos->m_pBuffer[ 1 ] );
 					}
 					else
-						theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G1] Got query packet with GGEP \"H\" type SH1 unknown size (%d bytes)"), pItemPos->m_nLength );
+						wprintf( L"[G1] Got query packet with GGEP \"H\" type SH1 unknown size (%d bytes)\n", pItemPos->m_nLength );
 					break;
 
 				case GGEP_H_BITPRINT:
@@ -1142,7 +1133,7 @@ void CQueryHit::ReadGGEP(CG1Packet* pPacket)
 							pItemPos->m_pBuffer[ 21 ] );
 					}
 					else
-						theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G1] Got hit packet with GGEP \"H\" type SH1+TTR unknown size (%d bytes)"), pItemPos->m_nLength );
+						wprintf( L"[G1] Got hit packet with GGEP \"H\" type SH1+TTR unknown size (%d bytes)\n", pItemPos->m_nLength );
 					break;
 
 				case GGEP_H_MD5:
@@ -1152,7 +1143,7 @@ void CQueryHit::ReadGGEP(CG1Packet* pPacket)
 							pItemPos->m_pBuffer[ 1 ] );
 					}
 					else
-						theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G1] Got hit packet with GGEP \"H\" type MD5 unknown size (%d bytes)"), pItemPos->m_nLength );
+						wprintf( L"[G1] Got hit packet with GGEP \"H\" type MD5 unknown size (%d bytes)\n", pItemPos->m_nLength );
 					break;
 
 				case GGEP_H_MD4:
@@ -1162,7 +1153,7 @@ void CQueryHit::ReadGGEP(CG1Packet* pPacket)
 							pItemPos->m_pBuffer[ 1 ] );
 					}
 					else
-						theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G1] Got hit packet with GGEP \"H\" type MD4 unknown size (%d bytes)"), pItemPos->m_nLength );
+						wprintf( L"[G1] Got hit packet with GGEP \"H\" type MD4 unknown size (%d bytes)\n", pItemPos->m_nLength );
 					break;
 
 				case GGEP_H_UUID:
@@ -1170,20 +1161,20 @@ void CQueryHit::ReadGGEP(CG1Packet* pPacket)
 					break;
 
 				default:
-					theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G1] Got hit packet with GGEP \"H\" unknown type %d (%d bytes)"), pItemPos->m_pBuffer[0], pItemPos->m_nLength );
+					wprintf( L"[G1] Got hit packet with GGEP \"H\" unknown type %d (%d bytes)\n", pItemPos->m_pBuffer[0], pItemPos->m_nLength );
 				}
 			}
 			else if ( pItemPos->IsNamed( GGEP_HEADER_URN ) )
 			{
-				CString strURN( _T("urn:") + pItemPos->ToString() );
-				if (      oSHA1.fromUrn(  strURN ) );	// Got SHA1
-				else if ( oTiger.fromUrn( strURN ) );	// Got Tiger
-				else if ( oED2K.fromUrn(  strURN ) );	// Got ED2K
-				else if ( oMD5.fromUrn(   strURN ) );	// Got MD5
-				else if ( oBTH.fromUrn(   strURN ) );	// Got BTH base32
-				else if ( oBTH.fromUrn< Hashes::base16Encoding >( strURN ) );	// Got BTH base16
+				std::wstring strURN( L"urn:" + pItemPos->ToString() );
+				if (      oSHA1.fromUrn(  strURN.c_str() ) );	// Got SHA1
+				else if ( oTiger.fromUrn( strURN.c_str() ) );	// Got Tiger
+				else if ( oED2K.fromUrn(  strURN.c_str() ) );	// Got ED2K
+				else if ( oMD5.fromUrn(   strURN.c_str() ) );	// Got MD5
+				else if ( oBTH.fromUrn(   strURN.c_str() ) );	// Got BTH base32
+				else if ( oBTH.fromUrn< Hashes::base16Encoding >( strURN.c_str() ) );	// Got BTH base16
 				else
-					theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G1] Got hit packet with unknown GGEP URN: \"%s\""), (LPCTSTR)strURN );
+					wprintf( L"[G1] Got hit packet with unknown GGEP URN: \"%s\"\n", strURN.c_str() );
 			}
 			else if ( pItemPos->IsNamed( GGEP_HEADER_TTROOT ) )
 			{
@@ -1195,7 +1186,7 @@ void CQueryHit::ReadGGEP(CG1Packet* pPacket)
 						pItemPos->m_pBuffer[ 0 ] );
 				}
 				else
-					theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G1] Got hit packet with GGEP \"TT\" unknown size (%d bytes)"), pItemPos->m_nLength );
+					wprintf( L"[G1] Got hit packet with GGEP \"TT\" unknown size (%d bytes)\n", pItemPos->m_nLength );
 			}
 			else if ( pItemPos->IsNamed( GGEP_HEADER_LARGE_FILE ) )
 			{
@@ -1211,7 +1202,7 @@ void CQueryHit::ReadGGEP(CG1Packet* pPacket)
 						m_nSize = SIZE_UNKNOWN;
 				}
 				else
-					theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G1] Got hit packet with GGEP \"LF\" unknown size (%d bytes)"), pItemPos->m_nLength );
+					wprintf( L"[G1] Got hit packet with GGEP \"LF\" unknown size (%d bytes)\n", pItemPos->m_nLength );
 			}
 			else if ( pItemPos->IsNamed( GGEP_HEADER_ALTS ) )
 			{
@@ -1223,7 +1214,7 @@ void CQueryHit::ReadGGEP(CG1Packet* pPacket)
 			else if ( pItemPos->IsNamed( GGEP_HEADER_ALTS_TLS ) );
 				// AlternateLocations that support TLS not supported yet
 			else
-				DEBUG_ONLY( theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G1] Got hit packet with unknown GGEP \"%s\" (%d bytes)"), (LPCTSTR)pItemPos->m_sID, pItemPos->m_nLength ) );
+				DEBUG_ONLY( wprintf( L"[G1] Got hit packet with unknown GGEP \"%s\" (%d bytes)\n", pItemPos->m_sID.c_str(), pItemPos->m_nLength ) );
 		}
 
 		if ( oSHA1  && ! m_oSHA1 )  m_oSHA1  = oSHA1;
@@ -1235,7 +1226,7 @@ void CQueryHit::ReadGGEP(CG1Packet* pPacket)
 	else
 	{
 		// Fatal error
-		theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G1] Got hit packet with malformed GGEP") );
+		wprintf( L"[G1] Got hit packet with malformed GGEP\n" );
 		RazaThrowUserException();
 	}
 }
@@ -1283,19 +1274,19 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, uint32_t nLength)
 		{
 		case G2_PACKET_URN:
 			{
-				CString strURN = pPacket->ReadString( nPacket ); // Null terminated
-				if ( strURN.GetLength() == (int32_t)nPacket )
+				std::wstring strURN = pPacket->ReadString( nPacket ); // Null terminated
+				if ( strURN.length() == (int32_t)nPacket )
 				{
-					theApp.Message( MSG_DEBUG, _T("[G2] Hit Error: Got malformed URN (%s)"), (LPCTSTR)strURN );
+					wprintf( L"[G2] Hit Error: Got malformed URN (%s)\n", strURN.c_str() );
 					RazaThrowUserException();
 				}
-				nPacket -= strURN.GetLength() + 1;
-				if ( nPacket >= 20 && strURN == _T("sha1") )
+				nPacket -= strURN.length() + 1;
+				if ( nPacket >= 20 && strURN == L"sha1" )
 				{
 					pPacket->Read( m_oSHA1 );
 					m_oSHA1.validate();
 				}
-				else if ( nPacket >= 44 && ( strURN == _T("bp") || strURN == _T("bitprint") ) )
+				else if ( nPacket >= 44 && ( strURN == L"bp" || strURN == L"bitprint" ) )
 				{
 					pPacket->Read( m_oSHA1 );
 					m_oSHA1.validate();
@@ -1303,29 +1294,29 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, uint32_t nLength)
 					pPacket->Read( m_oTiger );
 					m_oTiger.validate();
 				}
-				else if ( nPacket >= 24 && ( strURN == _T("ttr") || strURN == _T("tree:tiger/") ) )
+				else if ( nPacket >= 24 && ( strURN == L"ttr" || strURN == L"tree:tiger/" ) )
 				{
 					pPacket->Read( m_oTiger );
 					m_oTiger.validate();
 				}
-				else if ( nPacket >= 16 && strURN == _T("ed2k") )
+				else if ( nPacket >= 16 && strURN == L"ed2k" )
 				{
 					pPacket->Read( m_oED2K );
 					m_oED2K.validate();
 				}
-				else if ( nPacket >= 20 && strURN == _T("btih") )
+				else if ( nPacket >= 20 && strURN == L"btih" )
 				{
 					pPacket->Read( m_oBTH );
 					m_oBTH.validate();
 				}
-				else if ( nPacket >= 16 && strURN == _T("md5") )
+				else if ( nPacket >= 16 && strURN == L"md5" )
 				{
 					pPacket->Read( m_oMD5 );
 					m_oMD5.validate();
 				}
 				else
 				{
-					theApp.Message( MSG_DEBUG, _T("[G2] Hit Error: Got unknown URN (%s)"), (LPCTSTR)strURN );
+					wprintf( L"[G2] Hit Error: Got unknown URN (%s)\n", strURN.c_str() );
 					RazaThrowUserException();
 				}
 			}
@@ -1355,7 +1346,7 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, uint32_t nLength)
 			}
 			else
 			{
-				theApp.Message( MSG_DEBUG, _T("[G2] Hit Error: Got invalid descriptive name") );
+				wprintf( L"[G2] Hit Error: Got invalid descriptive name\n" );
 				RazaThrowUserException();
 			}
 			break;
@@ -1363,33 +1354,33 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, uint32_t nLength)
 		case G2_PACKET_METADATA:
 			if ( nPacket > 0 )
 			{
-				CString strXML = pPacket->ReadString( nPacket ); // Not null terminated
-				if ( strXML.GetLength() != (int32_t)nPacket )
+				std::wstring strXML = pPacket->ReadString( nPacket ); // Not null terminated
+				if ( strXML.length() != (int32_t)nPacket )
 				{
-					theApp.Message( MSG_DEBUG, _T("[G2] Hit Error: Got too short metadata (%s)"), (LPCTSTR)strXML );
+					wprintf( L"[G2] Hit Error: Got too short metadata (%s)\n", strXML.c_str() );
 					RazaThrowUserException();
 				}
 				if ( m_pXML )
 				{
-					theApp.Message( MSG_DEBUG, _T("[G2] Hit Error: Got extra metadata (%s)"), (LPCTSTR)strXML );
+					wprintf( L"[G2] Hit Error: Got extra metadata (%s)\n", strXML.c_str() );
 				}
-				else if ( ( m_pXML = CXMLElement::FromString( strXML ) ) != NULL )
+				else if ( ( m_pXML = CXMLElement::FromString( strXML.c_str() ) ) != NULL )
 				{
 					if ( ! SchemaCache.Normalize( m_pSchema, m_pXML ) )
 					{
 						m_pXML->Delete();
 						m_pXML = NULL;
-						theApp.Message( MSG_DEBUG, _T("[G2] Hit Error: Got unknown metadata schema (%s)"), (LPCTSTR)strXML );
+						wprintf( L"[G2] Hit Error: Got unknown metadata schema (%s)\n", strXML.c_str() );
 					}
 				}
 				else
 				{
-					theApp.Message( MSG_DEBUG, _T("[G2] Hit Error: Got invalid metadata (%s)"), (LPCTSTR)strXML );
+					wprintf( L"[G2] Hit Error: Got invalid metadata (%s)\n", strXML.c_str() );
 					RazaThrowUserException();
 				}
 			}
 			else
-				theApp.Message( MSG_DEBUG, _T("[G2] Hit Error: Got empty metadata") );
+				wprintf( L"[G2] Hit Error: Got empty metadata\n" );
 			break;
 
 		case G2_PACKET_SIZE:
@@ -1404,7 +1395,7 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, uint32_t nLength)
 				m_nSize = pPacket->ReadInt64();
 			}
 			else
-				theApp.Message( MSG_DEBUG, _T("[G2] Hit Error: Got invalid packet size") );
+				wprintf( L"[G2] Hit Error: Got invalid packet size\n" );
 			break;
 
 		case G2_PACKET_GROUP_ID:
@@ -1415,7 +1406,7 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, uint32_t nLength)
 				if ( m_nGroup > 7 ) m_nGroup = 7;
 			}
 			else
-				theApp.Message( MSG_DEBUG, _T("[G2] Hit Error: Got invalid group id") );
+				wprintf( L"[G2] Hit Error: Got invalid group id\n" );
 			break;
 
 		case G2_PACKET_OBJECT_ID:
@@ -1424,7 +1415,7 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, uint32_t nLength)
 				m_nIndex = pPacket->ReadLongBE();
 			}
 			else
-				theApp.Message( MSG_DEBUG, _T("[G2] Hit Error: Got invalid object id") );
+				wprintf( L"[G2] Hit Error: Got invalid object id\n" );
 			break;
 
 		case G2_PACKET_CACHED_SOURCES:
@@ -1433,7 +1424,7 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, uint32_t nLength)
 				m_nHitSources += pPacket->ReadShortBE();
 			}
 			else
-				theApp.Message( MSG_DEBUG, _T("[G2] Hit Error: Got invalid cached sources") );
+				wprintf( L"[G2] Hit Error: Got invalid cached sources\n" );
 			break;
 
 		case G2_PACKET_PARTIAL:
@@ -1442,29 +1433,29 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, uint32_t nLength)
 				m_nPartial = pPacket->ReadLongBE();
 			}
 			else
-				theApp.Message( MSG_DEBUG, _T("[G2] Hit Error: Got invalid partial") );
+				wprintf( L"[G2] Hit Error: Got invalid partial\n" );
 			break;
 
 		case G2_PACKET_COMMENT:
 			{
-				CString strXML = pPacket->ReadString( nPacket ); // Not null terminated
-				if ( strXML.GetLength() != (int32_t)nPacket )
+				std::wstring strXML = pPacket->ReadString( nPacket ); // Not null terminated
+				if ( strXML.length() != (int32_t)nPacket )
 				{
-					theApp.Message( MSG_DEBUG, _T("[G2] Hit Error: Got too short comment (%s)"), (LPCTSTR)strXML );
+					wprintf( L"[G2] Hit Error: Got too short comment (%s)\n", strXML.c_str() );
 					RazaThrowUserException();
 				}
-				if ( CXMLElement* pComment = CXMLElement::FromString( strXML ) )
+				if ( CXMLElement* pComment = CXMLElement::FromString( strXML.c_str() ) )
 				{
 					m_nRating = -1;
-					_stscanf( pComment->GetAttributeValue( _T("rating") ), _T("%i"), &m_nRating );
+					_stscanf( pComment->GetAttributeValue( L"rating" ).c_str(), L"%i", &m_nRating );
 					m_nRating = max( 0, min( 6, m_nRating + 1 ) );
 					m_sComments = pComment->GetValue();
-					m_sComments.Replace( _T("{n}"), _T("\r\n") );
+					/* Replace */ for ( size_t rpos = 0; ( rpos = m_sComments.find(  L"{n}", rpos ) ) != std::wstring::npos; ) { m_sComments.replace( rpos, wcslen(  L"{n}" ),  L"\r\n"  ); rpos += wcslen(  L"\r\n"  ); };
 					delete pComment;
 				}
 				else
 				{
-					theApp.Message( MSG_DEBUG, _T("[G2] Hit Error: Got invalid comment (%s)"), (LPCTSTR)strXML );
+					wprintf( L"[G2] Hit Error: Got invalid comment (%s)\n", strXML.c_str() );
 					RazaThrowUserException();
 				}
 			}
@@ -1481,7 +1472,7 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, uint32_t nLength)
 			break;
 
 		default:
-			theApp.Message( MSG_DEBUG, _T("[G2] Hit Error: Got unknown type (0x%08I64x +%u)"), nType, pPacket->m_nPosition - 8 );
+			wprintf( L"[G2] Hit Error: Got unknown type (0x%08I64x +%u)\n", nType, pPacket->m_nPosition - 8 );
 		}
 
 		pPacket->m_nPosition = nSkip;
@@ -1496,7 +1487,7 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, uint32_t nLength)
 
 void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServer, BOOL bUnicode)
 {
-	CString strLength, strBitrate, strCodec;
+	std::wstring strLength, strBitrate, strCodec;
 	uint32_t nLength = 0;
 	pPacket->Read( m_oED2K );
 
@@ -1564,7 +1555,7 @@ void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServer, BOO
 		}
 		else if ( ( pTag.m_nKey == ED2K_FT_BITRATE ) )
 		{	//Bitrate- new style
-			strBitrate.Format( _T("%I64u"), pTag.m_nValue );
+			strBitrate = std::format( L"{}",  pTag.m_nValue  );
 		}
 		else if  ( ( pTag.m_nKey == ED2K_FT_CODEC ) )
 		{	//Codec - new style
@@ -1597,34 +1588,34 @@ void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServer, BOO
 		//Note: Maybe ignore these keys? They seem to have a lot of bad values....
 		else if ( ( pTag.m_nKey == 0 ) &&
 				  ( pTag.m_nType == ED2K_TAG_STRING ) &&
-				  ( pTag.m_sKey == _T("length") )  )
+				  ( pTag.m_sKey == L"length" )  )
 		{	//Length- old style (As a string- x:x:x, x:x or x)
 			uint32_t nSecs = 0, nMins = 0, nHours = 0;
 
-			if ( pTag.m_sValue.GetLength() < 3 )
+			if ( pTag.m_sValue.length() < 3 )
 			{
-				_stscanf( pTag.m_sValue, _T("%lu"), &nSecs );
+				_stscanf( pTag.m_sValue.c_str(), L"%lu", &nSecs );
 			}
-			else if ( pTag.m_sValue.GetLength() < 6 )
+			else if ( pTag.m_sValue.length() < 6 )
 			{
-				_stscanf( pTag.m_sValue, _T("%lu:%lu"), &nMins, &nSecs );
+				_stscanf( pTag.m_sValue.c_str(), L"%lu:%lu", &nMins, &nSecs );
 			}
 			else
 			{
-				_stscanf( pTag.m_sValue, _T("%lu:%lu:%lu"), &nHours, &nMins, &nSecs );
+				_stscanf( pTag.m_sValue.c_str(), L"%lu:%lu:%lu", &nHours, &nMins, &nSecs );
 			}
 
 			nLength = (nHours * 60 * 60) + (nMins * 60) + (nSecs);
 		}
 		else if ( ( pTag.m_nKey == 0 ) &&
 				  ( pTag.m_nType == ED2K_TAG_INT ) &&
-				  ( pTag.m_sKey == _T("bitrate") ) )
+				  ( pTag.m_sKey == L"bitrate" ) )
 		{	//Bitrate- old style
-			strBitrate.Format( _T("%I64u"), pTag.m_nValue );
+			strBitrate = std::format( L"{}",  pTag.m_nValue  );
 		}
 		else if ( ( pTag.m_nKey == 0 ) &&
 				  ( pTag.m_nType == ED2K_TAG_STRING ) &&
-				  ( pTag.m_sKey == _T("codec") ) )
+				  ( pTag.m_sKey == L"codec" ) )
 		{	//Codec - old style
 			strCodec = pTag.m_sValue;
 		}
@@ -1659,26 +1650,26 @@ void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServer, BOO
 	}
 
 	// Check we have a valid name
-	if ( m_sName.GetLength() )
+	if ( m_sName.length() )
 	{
 		// Determine type
-		m_pSchema = SchemaCache.GuessByFilename( m_sName );
+		m_pSchema = SchemaCache.GuessByFilename( m_sName.c_str() );
 		if ( m_pSchema )
 		{
 			if ( m_pXML ) m_pXML->Delete();
-			m_pXML = new CXMLElement( NULL, m_pSchema->m_sSingular );
+			m_pXML = new CXMLElement( NULL, m_pSchema->m_sSingular.c_str() );
 
 			if ( m_pSchema->CheckURI( CSchema::uriAudio ) )
 			{
 				// Audio
 				if ( nLength > 0 )
 				{
-					strLength.Format( _T("%lu"), nLength );
-					m_pXML->AddAttribute( _T("seconds"), strLength );
+					strLength = std::format( L"{}",  nLength  );
+					m_pXML->AddAttribute( L"seconds", strLength.c_str() );
 				}
-				if ( strBitrate.GetLength() )
+				if ( strBitrate.length() )
 				{
-					m_pXML->AddAttribute( _T("bitrate"), strBitrate );
+					m_pXML->AddAttribute( L"bitrate", strBitrate.c_str() );
 				}/*
 				if ( strCodec.GetLength() )
 				{
@@ -1690,16 +1681,16 @@ void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServer, BOO
 				// Video
 				if ( nLength > 0 )
 				{
-					strLength.Format( _T("%.3f"), (double)nLength / (double)60 );
-					m_pXML->AddAttribute( _T("minutes"), strLength );
+					strLength = std::format( L"{:.3f}",  (double)nLength / (double)60  );
+					m_pXML->AddAttribute( L"minutes", strLength.c_str() );
 				}/*
 				if ( strBitrate.GetLength() )
 				{
 					m_pXML->AddAttribute( _T("bitrate"), strBitrate );
 				}*/
-				if ( strCodec.GetLength() )
+				if ( strCodec.length() )
 				{
-					m_pXML->AddAttribute( _T("codec"), strCodec );
+					m_pXML->AddAttribute( L"codec", strCodec.c_str() );
 				}
 			}
 		}
@@ -1750,7 +1741,7 @@ void CQueryHit::ReadEDAddress(CEDPacket* pPacket, const SOCKADDR_IN* pServer)
 
 void CQueryHit::Resolve()
 {
-	if ( m_sURL.GetLength() )
+	if ( m_sURL.length() )
 	{
 		m_nHitSources ++;
 		return;
@@ -1764,49 +1755,49 @@ void CQueryHit::Resolve()
 	{
 		if ( m_bPush == TRI_TRUE )
 		{
-			m_sURL.Format( _T("ed2kftp://%lu@%s:%u/%s/%I64u/"),
-				m_oClientID.begin()[2],
-				(LPCTSTR)CString( inet_ntoa( (IN_ADDR&)m_oClientID.begin()[0] ) ),
-				m_oClientID.begin()[1],
-				(LPCTSTR)m_oED2K.toString(), m_bSize ? m_nSize : 0 );
+			m_sURL = std::format( L"ed2kftp://{}@{}:{}/{}/{}/", 
+				m_oClientID.begin()[2], 
+				WideFromAscii( inet_ntoa( (IN_ADDR&)m_oClientID.begin()[0] ) ).c_str(), 
+				m_oClientID.begin()[1], 
+				m_oED2K.toString().c_str(),  m_bSize ? m_nSize : 0  );
 		}
 		else
 		{
-			m_sURL.Format( _T("ed2kftp://%s:%u/%s/%I64u/"),
-				(LPCTSTR)GetIPForURL(), m_nPort,
-				(LPCTSTR)m_oED2K.toString(), m_bSize ? m_nSize : 0 );
+			m_sURL = std::format( L"ed2kftp://{}:{}/{}/{}/", 
+				GetIPForURL().c_str(),  m_nPort, 
+				m_oED2K.toString().c_str(),  m_bSize ? m_nSize : 0  );
 		}
 		return;
 	}
 	else if ( m_nProtocol == PROTOCOL_DC )
 	{
-		m_sURL.Format( _T("dchub://%s@%s:%u/TTH:%s/%I64u/"),
-			(LPCTSTR)URLEncode( m_sNick ),
-			(LPCTSTR)GetIPForURL(),
-			m_nPort,
-			(LPCTSTR)m_oTiger.toString(),
-			m_bSize ? m_nSize : 0 );
+		m_sURL = std::format( L"dchub://{}@{}:{}/TTH:{}/{}/", 
+			URLEncode( m_sNick.c_str() ).c_str(), 
+			GetIPForURL().c_str(), 
+			m_nPort, 
+			m_oTiger.toString().c_str(), 
+			m_bSize ? m_nSize : 0  );
 		return;
 	}
 
 	if ( Settings.Downloads.RequestHash || m_nIndex == 0 )
 	{
 		m_sURL = GetURL( GetIPForURL(), m_nPort );
-		if ( m_sURL.GetLength() )
+		if ( m_sURL.length() )
 			return;
 	}
 
 	if ( Settings.Downloads.RequestURLENC )
 	{
-		m_sURL.Format( _T("http://%s:%u/get/%lu/%s"),
-			(LPCTSTR)GetIPForURL(), m_nPort, m_nIndex,
-			(LPCTSTR)URLEncode( m_sName ) );
+		m_sURL = std::format( L"http://{}:{}/get/{}/{}", 
+			GetIPForURL().c_str(),  m_nPort,  m_nIndex, 
+			URLEncode( m_sName.c_str() ).c_str()  );
 	}
 	else
 	{
-		m_sURL.Format( _T("http://%s:%u/get/%lu/%s"),
-			(LPCTSTR)GetIPForURL(), m_nPort, m_nIndex,
-			(LPCTSTR)m_sName );
+		m_sURL = std::format( L"http://{}:{}/get/{}/{}", 
+			GetIPForURL().c_str(),  m_nPort,  m_nIndex, 
+			m_sName.c_str()  );
 	}
 }
 
@@ -1823,8 +1814,8 @@ BOOL CQueryHit::ParseXML(CXMLElement* pMetaData, uint32_t nRealIndex)
 		{
 			CXMLElement* pHit = pXML->GetNextElement( pos2 );
 
-			CString sIndex = pHit->GetAttributeValue( _T("index"), _T("-1") );
-			if ( _tstoi( sIndex ) == (int32_t)nRealIndex )
+			std::wstring sIndex = pHit->GetAttributeValue( L"index", L"-1" );
+			if ( _wtoi( sIndex.c_str() ) == (int32_t)nRealIndex )
 			{
 				if ( m_pXML ) m_pXML->Delete();
 				m_pXML = NULL;

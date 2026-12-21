@@ -10,7 +10,6 @@
 #include "Schema.h"
 #include "SharedFile.h"
 #include "SharedFolder.h"
-#include "ShellIcons.h"
 #include "XML.h"
 #include <tinyxml2.h>
 #include "ValueConv.h"
@@ -30,29 +29,29 @@ CLibraryFolders::~CLibraryFolders()
 {
 }
 
-CXMLElement* CLibraryFolders::CreateXML(LPCTSTR szRoot, BOOL bSharedOnly, XmlType nType) const
+CXMLElement* CLibraryFolders::CreateXML(const wchar_t* szRoot, BOOL bSharedOnly, XmlType nType) const
 {
 	CXMLElement* pRoot;
 
 	switch ( nType )
 	{
 	case xmlDC:
-		pRoot = new CXMLElement( NULL, _T("FileListing") );
+		pRoot = new CXMLElement( NULL, L"FileListing" );
 		if ( pRoot )
 		{
-			pRoot->AddAttribute( _T("Version"), 1 );
-			pRoot->AddAttribute( _T("Base"), szRoot );
-			pRoot->AddAttribute( _T("Generator"), Settings.SmartAgent() );
+			pRoot->AddAttribute( L"Version", 1 );
+			pRoot->AddAttribute( L"Base", szRoot );
+			pRoot->AddAttribute( L"Generator", Settings.SmartAgent().c_str() );
 			Hashes::Guid oGUID( MyProfile.oGUID );
-			pRoot->AddAttribute( _T("CID"), oGUID.toString< Hashes::base32Encoding >() );
+			pRoot->AddAttribute( L"CID", oGUID.toString< Hashes::base32Encoding >().c_str() );
 		}
 		break;
 
 	default:
-		pRoot = new CXMLElement( NULL, _T("folders") );
+		pRoot = new CXMLElement( NULL, L"folders" );
 		if ( pRoot )
 		{
-			pRoot->AddAttribute( _T("xmlns"), CSchema::uriFolder );
+			pRoot->AddAttribute( L"xmlns", CSchema::uriFolder );
 		}
 	}
 
@@ -62,7 +61,7 @@ CXMLElement* CLibraryFolders::CreateXML(LPCTSTR szRoot, BOOL bSharedOnly, XmlTyp
 
 	CRazaSingleLock oLock( &Library.m_pSection, TRUE );
 
-	if ( _tcsicmp( szRoot, _T("/") ) == 0 )
+	if ( _tcsicmp( szRoot, L"/" ) == 0 )
 	{
 		// All folders
 		for ( POSITION pos = LibraryFolders.GetFolderIterator() ; pos ; )
@@ -99,7 +98,7 @@ CLibraryFolder* CLibraryFolders::GetNextFolder(POSITION& pos) const
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolders physical folder search
 
-CLibraryFolder* CLibraryFolders::GetFolder(const CString& strPath) const
+CLibraryFolder* CLibraryFolders::GetFolder(const std::wstring& strPath) const
 {
 	ASSUME_LOCK( Library.m_pSection );
 
@@ -117,7 +116,7 @@ BOOL CLibraryFolders::CheckFolder(CLibraryFolder* pFolder, BOOL bRecursive) cons
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	if ( m_pFolders.Find( pFolder ) != NULL )
+	if ( std::find( m_pFolders.begin(), m_pFolders.end(), pFolder ) != m_pFolders.end() )
 		return TRUE;
 
 	if ( ! bRecursive )
@@ -132,20 +131,20 @@ BOOL CLibraryFolders::CheckFolder(CLibraryFolder* pFolder, BOOL bRecursive) cons
 	return FALSE;
 }
 
-CLibraryFolder* CLibraryFolders::GetFolderByName(LPCTSTR pszName) const
+CLibraryFolder* CLibraryFolders::GetFolderByName(const wchar_t* pszName) const
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	LPCTSTR szNextName = _tcschr( pszName, _T( '\\' ) );
+	const wchar_t* szNextName = _tcschr( pszName, L'\\' );
 	if ( szNextName )
 	{
-		CString strName( pszName, (int32_t)( szNextName - pszName ) );
+		std::wstring strName( pszName, (int32_t)( szNextName - pszName ) );
 
 		for ( POSITION pos = GetFolderIterator(); pos; )
 		{
 			CLibraryFolder* pFolder = GetNextFolder( pos );
 
-			if ( _tcsicmp( pFolder->m_sName, strName ) == 0 )
+			if ( _wcsicmp( pFolder->m_sName, strName.c_str() ) == 0 )
 			{
 				return pFolder->GetFolderByName( szNextName + 1 );
 			}
@@ -157,7 +156,7 @@ CLibraryFolder* CLibraryFolders::GetFolderByName(LPCTSTR pszName) const
 		{
 			CLibraryFolder* pFolder = GetNextFolder( pos );
 
-			if ( _tcsicmp( pFolder->m_sName, pszName ) == 0 )
+			if ( _wcsicmp( pFolder->m_sName, pszName ) == 0 )
 			{
 				return pFolder;
 			}
@@ -169,14 +168,14 @@ CLibraryFolder* CLibraryFolders::GetFolderByName(LPCTSTR pszName) const
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolders add a root physical folder
 
-CLibraryFolder* CLibraryFolders::AddFolder(LPCTSTR pszPath)
+CLibraryFolder* CLibraryFolders::AddFolder(const wchar_t* pszPath)
 {
 	CQuickLock oLock( Library.m_pSection );
 
-	CString strPath = pszPath;
+	std::wstring strPath = pszPath;
 
-	if ( strPath.GetLength() == 3 && strPath.GetAt( 2 ) == '\\' )
-		strPath = strPath.Left( 2 );
+	if ( strPath.length() == 3 && strPath[  2  ] == '\\' )
+		strPath = strPath.substr( 0,  2  );
 
 	if ( IsFolderShared( strPath ) )
 		return NULL;
@@ -184,7 +183,7 @@ CLibraryFolder* CLibraryFolders::AddFolder(LPCTSTR pszPath)
 	if ( IsSubFolderShared( strPath ) )
 		return NULL;
 
-	CLibraryFolder* pFolder = new CLibraryFolder( NULL, strPath );
+	CLibraryFolder* pFolder = new CLibraryFolder( NULL, strPath.c_str() );
 	if ( ! pFolder )
 		return NULL;
 
@@ -194,7 +193,7 @@ CLibraryFolder* CLibraryFolders::AddFolder(LPCTSTR pszPath)
 	{
 		POSITION posAdd = pos;
 
-		if ( _tcsicmp( GetNextFolder( pos )->m_sName, pFolder->m_sName ) >= 0 )
+		if ( _wcsicmp( GetNextFolder( pos )->m_sName, pFolder->m_sName ) >= 0 )
 		{
 			m_pFolders.InsertBefore( posAdd, pFolder );
 			bAdded = TRUE;
@@ -213,7 +212,7 @@ CLibraryFolder* CLibraryFolders::AddFolder(LPCTSTR pszPath)
 	return pFolder;
 }
 
-CLibraryFolder* CLibraryFolders::AddFolder(LPCTSTR pszPath, BOOL bShared)
+CLibraryFolder* CLibraryFolders::AddFolder(const wchar_t* pszPath, BOOL bShared)
 {
 	CLibraryFolder* pFolder = AddFolder( pszPath );
 
@@ -230,13 +229,13 @@ BOOL CLibraryFolders::RemoveFolder(CLibraryFolder* pFolder)
 {
 	CQuickLock pLock( Library.m_pSection );
 
-	POSITION pos = m_pFolders.Find( pFolder );
-	if ( pos == NULL ) return FALSE;
+	auto it = std::find( m_pFolders.begin(), m_pFolders.end(), pFolder );
+	if ( it == m_pFolders.end() ) return FALSE;
 
 	pFolder->Maintain( FALSE );
 
 	pFolder->OnDelete( Settings.Library.CreateGhosts ? TRI_TRUE : TRI_FALSE );
-	m_pFolders.RemoveAt( pos );
+	m_pFolders.erase( it );
 
 	Library.Update( true );
 
@@ -248,26 +247,26 @@ BOOL CLibraryFolders::RemoveFolder(CLibraryFolder* pFolder)
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolders check if a physical folder is part of the library
 
-CLibraryFolder* CLibraryFolders::IsFolderShared(const CString& strPath) const
+CLibraryFolder* CLibraryFolders::IsFolderShared(const std::wstring& strPath) const
 {
 	CQuickLock oLock( Library.m_pSection );
 
-	const int32_t nLength = strPath.GetLength();
+	const int32_t nLength = strPath.length();
 
 	for ( POSITION pos = GetFolderIterator() ; pos ; )
 	{
 		CLibraryFolder* pFolder = GetNextFolder( pos );
 
-		const int32_t nOldLength = pFolder->m_sPath.GetLength();
+		const int32_t nOldLength = pFolder->m_sPath.length();
 		if ( nLength > nOldLength )
 		{
-			if ( strPath.GetAt( nOldLength ) == _T('\\') &&
-				 strPath.Left( nOldLength ).CompareNoCase( pFolder->m_sPath ) == 0 )
+			if ( strPath[  nOldLength  ] == L'\\' &&
+				 _wcsicmp( strPath.substr( 0, nOldLength ).c_str(), pFolder->m_sPath.c_str() ) == 0 )
 				return pFolder;
 		}
 		else
 		{
-			if ( nLength == nOldLength && strPath.CompareNoCase( pFolder->m_sPath ) == 0 )
+			if ( nLength == nOldLength && _wcsicmp( strPath.c_str(), pFolder->m_sPath.c_str() ) == 0 )
 				return pFolder;
 		}
 	}
@@ -278,21 +277,21 @@ CLibraryFolder* CLibraryFolders::IsFolderShared(const CString& strPath) const
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolders check if a subfolder of a physical folder is part of the library
 
-CLibraryFolder* CLibraryFolders::IsSubFolderShared(const CString& strPath) const
+CLibraryFolder* CLibraryFolders::IsSubFolderShared(const std::wstring& strPath) const
 {
 	CQuickLock oLock( Library.m_pSection );
 
-	const int32_t nLength = strPath.GetLength();
+	const int32_t nLength = strPath.length();
 
 	for ( POSITION pos = GetFolderIterator() ; pos ; )
 	{
 		CLibraryFolder* pFolder = GetNextFolder( pos );
 
-		const int32_t nOldLength = pFolder->m_sPath.GetLength();
+		const int32_t nOldLength = pFolder->m_sPath.length();
 		if ( nLength < nOldLength )
 		{
-			if ( pFolder->m_sPath.GetAt( nLength ) == _T('\\') &&
-				 pFolder->m_sPath.Left( nLength ).CompareNoCase( strPath ) == 0 )
+			if ( pFolder->m_sPath[  nLength  ] == L'\\' &&
+				 _wcsicmp( pFolder->m_sPath.substr( 0, nLength ).c_str(), strPath.c_str() ) == 0 )
 				return pFolder;
 		}
 	}
@@ -303,38 +302,38 @@ CLibraryFolder* CLibraryFolders::IsSubFolderShared(const CString& strPath) const
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolders check if folder is not a system directory, incomplete folder etc...
 
-bool CLibraryFolders::IsShareable(const CString& strPath)
+bool CLibraryFolders::IsShareable(const std::wstring& strPath)
 {
-	if ( strPath.IsEmpty() )
+	if ( strPath.empty() )
 		return false;
 
 	// Get system paths (to compare)
 
-	const CString sWindows = theApp.GetWindowsFolder();
-	if ( _tcsnicmp( sWindows, strPath, strPath.GetLength() ) == 0 )
+	const std::wstring sWindows = theApp.GetWindowsFolder();
+	if ( _wcsnicmp( sWindows.c_str(), strPath.c_str(), strPath.length() ) == 0 )
 		return false;
 
-	const CString sProgramFiles64 = theApp.GetProgramFilesFolder64();
-	if ( _tcsnicmp( sProgramFiles64, strPath, strPath.GetLength() ) == 0 )
+	const std::wstring sProgramFiles64 = theApp.GetProgramFilesFolder64();
+	if ( _wcsnicmp( sProgramFiles64.c_str(), strPath.c_str(), strPath.length() ) == 0 )
 		return false;
 
-	const CString sProgramFiles = theApp.GetProgramFilesFolder();
-	if ( _tcsnicmp( sProgramFiles, strPath, strPath.GetLength() ) == 0 )
+	const std::wstring sProgramFiles = theApp.GetProgramFilesFolder();
+	if ( _wcsnicmp( sProgramFiles.c_str(), strPath.c_str(), strPath.length() ) == 0 )
 		return false;
 
 	// Get various Shareaza paths (to compare)
 
-	if ( _tcsnicmp( strPath, Settings.General.Path, Settings.General.Path.GetLength() ) == 0 )
+	if ( _wcsnicmp( strPath.c_str(), Settings.General.Path.c_str(), Settings.General.Path.length() ) == 0 )
 		return false;
-	if ( _tcsnicmp( Settings.General.Path, strPath, strPath.GetLength() ) == 0 )
-		return false;
-
-	if ( _tcsnicmp( Settings.Downloads.IncompletePath, strPath, strPath.GetLength() ) == 0 )
+	if ( _wcsnicmp( Settings.General.Path.c_str(), strPath.c_str(), strPath.length() ) == 0 )
 		return false;
 
-	if ( _tcsicmp( strPath, Settings.General.UserPath ) == 0 )
+	if ( _wcsnicmp( Settings.Downloads.IncompletePath.c_str(), strPath.c_str(), strPath.length() ) == 0 )
 		return false;
-	if ( _tcsicmp( strPath, Settings.General.UserPath + _T("\\Data") ) == 0 )
+
+	if ( _wcsicmp( strPath.c_str(), Settings.General.UserPath.c_str() ) == 0 )
+		return false;
+	if ( _wcsicmp( strPath.c_str(), ( Settings.General.UserPath + L"\\Data" ).c_str() ) == 0 )
 		return false;
 
 	return true;
@@ -424,7 +423,7 @@ BOOL CLibraryFolders::ThreadScan(const BOOL bForce)
 	{
 		CLibraryFolder* pFolder = GetNextFolder( pos );
 
-		if ( GetFileAttributes( CString( _T("\\\\?\\") ) + pFolder->m_sPath ) != INVALID_FILE_ATTRIBUTES )
+		if ( GetFileAttributes( ( std::wstring( L"\\\\?\\" ) + pFolder->m_sPath ).c_str() ) != INVALID_FILE_ATTRIBUTES )
 		{
 			if ( pFolder->SetOnline() ) bChanged = TRUE;
 

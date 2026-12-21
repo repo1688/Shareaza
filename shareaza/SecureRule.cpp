@@ -56,9 +56,9 @@ CSecureRule& CSecureRule::operator=(const CSecureRule& pRule)
 	m_nIPv6PrefixLen = pRule.m_nIPv6PrefixLen;
 
 	delete [] m_pContent;
-	m_pContent	= pRule.m_nContentLength ? new TCHAR[ pRule.m_nContentLength ] : NULL;
+	m_pContent	= pRule.m_nContentLength ? new wchar_t[ pRule.m_nContentLength ] : NULL;
 	m_nContentLength = pRule.m_nContentLength;
-	CopyMemory( m_pContent, pRule.m_pContent, m_nContentLength * sizeof( TCHAR ) );
+	CopyMemory( m_pContent, pRule.m_pContent, m_nContentLength * sizeof( wchar_t ) );
 
 	return *this;
 }
@@ -123,11 +123,11 @@ BOOL CSecureRule::Match(const IN_ADDR* pAddress) const
 		( pAddress->s_addr & *(uint32_t*)m_nMask ) == *(uint32_t*)m_nIP;
 }
 
-BOOL CSecureRule::Match(LPCTSTR pszContent) const
+BOOL CSecureRule::Match(const wchar_t* pszContent) const
 {
 	if ( ( m_nType == srContentAny || m_nType == srContentAll ) && pszContent && m_pContent )
 	{
-		for ( LPCTSTR pszFilter = m_pContent ; *pszFilter ; )
+		for ( const wchar_t* pszFilter = m_pContent ; *pszFilter ; )
 		{
 			BOOL bFound = _tcsistr( pszContent, pszFilter ) != NULL;
 
@@ -156,77 +156,77 @@ BOOL CSecureRule::Match(const CShareazaFile* pFile) const
 	{
 		if ( pFile->m_nSize != 0 && pFile->m_nSize != SIZE_UNKNOWN )
 		{
-			LPCTSTR pszExt = PathFindExtension( (LPCTSTR)pFile->m_sName );
-			if ( *pszExt == _T('.') )
+			const wchar_t* pszExt = PathFindExtension( pFile->m_sName.c_str() );
+			if ( *pszExt == L'.' )
 			{
-				CString strExtension;
+				std::wstring strExtension;
 				pszExt++;
-				strExtension.Format( _T("size:%s:%I64u"), pszExt, pFile->m_nSize );
-				if ( Match( strExtension ) )
+				strExtension = std::format( L"size:{}:{}",  pszExt,  pFile->m_nSize  );
+				if ( Match( strExtension.c_str() ) )
 					return TRUE;
 			}
 		}
 
-		if ( Match( pFile->m_sName ) )
+		if ( Match( pFile->m_sName.c_str() ) )
 			return TRUE;
 
 		return
-			( pFile->m_oSHA1  && Match( pFile->m_oSHA1.toUrn() ) ) ||
-			( pFile->m_oED2K  && Match( pFile->m_oED2K.toUrn() ) ) ||
-			( pFile->m_oTiger && Match( pFile->m_oTiger.toUrn() ) ) ||
-			( pFile->m_oMD5   && Match( pFile->m_oMD5.toUrn() ) ) ||
-			( pFile->m_oBTH   && Match( pFile->m_oBTH.toUrn() ) );
+			( pFile->m_oSHA1  && Match( pFile->m_oSHA1.toUrn().c_str() ) ) ||
+			( pFile->m_oED2K  && Match( pFile->m_oED2K.toUrn().c_str() ) ) ||
+			( pFile->m_oTiger && Match( pFile->m_oTiger.toUrn().c_str() ) ) ||
+			( pFile->m_oMD5   && Match( pFile->m_oMD5.toUrn().c_str() ) ) ||
+			( pFile->m_oBTH   && Match( pFile->m_oBTH.toUrn().c_str() ) );
 	}
 
 	return FALSE;
 }
 
-BOOL CSecureRule::Match(const CQuerySearch* pQuery, const CString& strContent) const
+BOOL CSecureRule::Match(const CQuerySearch* pQuery, const std::wstring& strContent) const
 {
 	if ( m_nType != srContentRegExp || ! m_pContent )
 		return FALSE;
 
-	CString strFilter = pQuery->BuildRegExp( m_pContent );
+	std::wstring strFilter = pQuery->BuildRegExp( m_pContent );
 
-	if ( strFilter.IsEmpty() )
+	if ( strFilter.empty() )
 		return FALSE;
 
-	return RegExp::Match( strFilter, strContent );
+	return RegExp::Match( strFilter.c_str(), strContent.c_str() );
 }
 
-void CSecureRule::SetIPv6(const CString& strIPv6)
+void CSecureRule::SetIPv6(const std::wstring& strIPv6)
 {
-	int32_t nSl = strIPv6.Find( _T("/") );
+	int32_t nSl = strIPv6.find(  L"/"  );
 	if ( nSl > 0 )
 	{
-		_stscanf( strIPv6.Mid( nSl + 1 ), _T("%d"), &m_nIPv6PrefixLen );
-		IPv6FromString( strIPv6.Left( nSl ), &m_nIPv6 );
+		_stscanf( strIPv6.substr( (std::min)( size_t(  nSl + 1  ), strIPv6.size() ) ).c_str(), L"%d", &m_nIPv6PrefixLen );
+		IPv6FromString( strIPv6.substr( 0,  nSl  ).c_str(), &m_nIPv6 );
 	}
 	else
-		IPv6FromString( strIPv6 , &m_nIPv6 );
+		IPv6FromString( strIPv6.c_str() , &m_nIPv6 );
 }
 
 //////////////////////////////////////////////////////////////////////
 // CSecureRule content list helpers
 
-void CSecureRule::SetContentWords(const CString& strContent)
+void CSecureRule::SetContentWords(const std::wstring& strContent)
 {
 	if ( m_nType == srContentRegExp )
 	{
 		delete [] m_pContent;
-		m_nContentLength = strContent.GetLength() + 2;
-		LPTSTR pszContent = new TCHAR[ m_nContentLength ];
-		_tcscpy_s( pszContent, m_nContentLength, strContent );
+		m_nContentLength = strContent.length() + 2;
+		wchar_t* pszContent = new wchar_t[ m_nContentLength ];
+		wcscpy_s( pszContent, m_nContentLength, strContent.c_str() );
 		m_pContent = pszContent;
-		pszContent += strContent.GetLength();
+		pszContent += strContent.length();
 		*pszContent++ = 0;
 		*pszContent++ = 0;
 		return;
 	}
 
-	LPTSTR pszContent	= (LPTSTR)(LPCTSTR)strContent;
+	wchar_t* pszContent	= (wchar_t*)strContent.c_str();
 	int32_t nTotalLength	= 3;
-	CListCompat< CString > pWords;
+	CListCompat< std::wstring > pWords;
 
 	int32_t nStart = 0, nPos = 0;
 	for ( ; *pszContent ; nPos++, pszContent++ )
@@ -235,7 +235,7 @@ void CSecureRule::SetContentWords(const CString& strContent)
 		{
 			if ( nStart < nPos )
 			{
-				pWords.push_back( strContent.Mid( nStart, nPos - nStart ) );
+				pWords.push_back( strContent.substr( (std::min)( size_t(  nStart ), strContent.size() ),  nPos - nStart  ) );
 				nTotalLength += nPos - nStart + 1;
 			}
 			nStart = nPos + 1;
@@ -244,7 +244,7 @@ void CSecureRule::SetContentWords(const CString& strContent)
 
 	if ( nStart < nPos )
 	{
-		pWords.push_back( strContent.Mid( nStart, nPos - nStart ) );
+		pWords.push_back( strContent.substr( (std::min)( size_t(  nStart ), strContent.size() ),  nPos - nStart  ) );
 		nTotalLength += nPos - nStart + 1;
 	}
 
@@ -257,34 +257,34 @@ void CSecureRule::SetContentWords(const CString& strContent)
 
 	if ( pWords.empty() ) return;
 
-	m_pContent	= new TCHAR[ m_nContentLength = nTotalLength ];
+	m_pContent	= new wchar_t[ m_nContentLength = nTotalLength ];
 	pszContent	= m_pContent;
 
 	for ( POSITION pos = pWords.GetHeadPosition() ; pos ; )
 	{
-		CString strWord = pWords.GetNext( pos );
-		CopyMemory( pszContent, (LPCTSTR)strWord, ( strWord.GetLength() + 1 ) * sizeof(TCHAR) );
-		pszContent += strWord.GetLength() + 1;
+		std::wstring strWord = pWords.GetNext( pos );
+		CopyMemory( pszContent, strWord.c_str(), ( strWord.length() + 1 ) * sizeof(wchar_t) );
+		pszContent += strWord.length() + 1;
 	}
 
 	*pszContent++ = 0;
 	*pszContent++ = 0;
 }
 
-CString CSecureRule::GetContentWords() const
+std::wstring CSecureRule::GetContentWords() const
 {
 	if ( m_pContent == NULL )
-		return CString();
+		return std::wstring();
 
 	if ( m_nType == srContentRegExp )
-		return CString( m_pContent );
+		return std::wstring( m_pContent );
 
 	assert( m_nType != srAddress );
 
-	CString strWords;
-	for ( LPCTSTR pszFilter = m_pContent ; *pszFilter ; )
+	std::wstring strWords;
+	for ( const wchar_t* pszFilter = m_pContent ; *pszFilter ; )
 	{
-		if ( strWords.GetLength() ) strWords += ' ';
+		if ( strWords.length() ) strWords += ' ';
 		strWords += pszFilter;
 
 		pszFilter += _tcslen( pszFilter ) + 1;
@@ -302,41 +302,41 @@ CString CSecureRule::GetContentWords() const
 
 CXMLElement* CSecureRule::ToXML()
 {
-	CXMLElement* pXML = new CXMLElement( NULL, _T("rule") );
-	CString strValue;
+	CXMLElement* pXML = new CXMLElement( NULL, L"rule" );
+	std::wstring strValue;
 
-	if ( m_sComment.GetLength() )
+	if ( m_sComment.length() )
 	{
-		pXML->AddAttribute( _T("comment"), m_sComment );
+		pXML->AddAttribute( L"comment", m_sComment.c_str() );
 	}
 
 	switch ( m_nType )
 	{
 	case srAddress:
-		pXML->AddAttribute( _T("type"), _T("address") );
-		strValue.Format( _T("%lu.%lu.%lu.%lu"),
-			m_nIP[0], m_nIP[1], m_nIP[2], m_nIP[3] );
-		pXML->AddAttribute( _T("address"), strValue );
+		pXML->AddAttribute( L"type", L"address" );
+		strValue = std::format( L"{}.{}.{}.{}", 
+			m_nIP[0],  m_nIP[1],  m_nIP[2],  m_nIP[3]  );
+		pXML->AddAttribute( L"address", strValue.c_str() );
 		if ( *(uint32_t*)m_nMask != 0xFFFFFFFF )
 		{
-			strValue.Format( _T("%lu.%lu.%lu.%lu"),
-				m_nMask[0], m_nMask[1], m_nMask[2], m_nMask[3] );
-			pXML->AddAttribute( _T("mask"), strValue );
+			strValue = std::format( L"{}.{}.{}.{}", 
+				m_nMask[0],  m_nMask[1],  m_nMask[2],  m_nMask[3]  );
+			pXML->AddAttribute( L"mask", strValue.c_str() );
 		}
 		break;
 	case srAddressIPv6:
-		pXML->AddAttribute( _T("type"), _T("ipv6address") );
+		pXML->AddAttribute( L"type", L"ipv6address" );
 		if ( m_nIPv6PrefixLen >= 128 )
 			strValue = IPv6ToString( &m_nIPv6 );
 		else
-			strValue.Format( _T("%s/%i"), (LPCTSTR)IPv6ToString( &m_nIPv6 ), m_nIPv6PrefixLen );
-		pXML->AddAttribute( _T("address"), strValue );
+			strValue = std::format( L"{}/{}",  IPv6ToString( &m_nIPv6 ).c_str(),  m_nIPv6PrefixLen  );
+		pXML->AddAttribute( L"address", strValue.c_str() );
 		break;
 	case srContentAny:
 	case srContentAll:
 	case srContentRegExp:
-		pXML->AddAttribute( _T("type"), _T("content") );
-		CString str;
+		pXML->AddAttribute( L"type", L"content" );
+		std::wstring str;
 		switch ( m_nType )
 		{
 			case srAddress:
@@ -352,86 +352,86 @@ CXMLElement* CSecureRule::ToXML()
 				str = L"regexp";
 				break;
 		}
-		pXML->AddAttribute( _T("content"), GetContentWords() );
-		pXML->AddAttribute( _T("match"), str );
+		pXML->AddAttribute( L"content", GetContentWords().c_str() );
+		pXML->AddAttribute( L"match", str.c_str() );
 		break;
 	}
 
 	switch ( m_nAction )
 	{
 	case srNull:
-		pXML->AddAttribute( _T("action"), _T("null") );
+		pXML->AddAttribute( L"action", L"null" );
 		break;
 	case srAccept:
-		pXML->AddAttribute( _T("action"), _T("accept") );
+		pXML->AddAttribute( L"action", L"accept" );
 		break;
 	case srDeny:
-		pXML->AddAttribute( _T("action"), _T("deny") );
+		pXML->AddAttribute( L"action", L"deny" );
 		break;
 	}
 
 	if ( m_nExpire == srSession )
 	{
-		pXML->AddAttribute( _T("expire"), _T("session") );
+		pXML->AddAttribute( L"expire", L"session" );
 	}
 	else if ( m_nExpire > srSession )
 	{
-		strValue.Format( _T("%lu"), m_nExpire );
-		pXML->AddAttribute( _T("expire"), strValue );
+		strValue = std::format( L"{}",  m_nExpire  );
+		pXML->AddAttribute( L"expire", strValue.c_str() );
 	}
 
 	// Format GUID directly instead of OLEAUT32!StringFromGUID2
 	const GUID& guid = reinterpret_cast< const GUID& >( m_pGUID );
-	CString strGUID;
-	strGUID.Format( _T("%08lX-%04X-%04X-%02X%02X-%02X%02X%02X%02X%02X%02X"),
-		guid.Data1, guid.Data2, guid.Data3,
-		guid.Data4[0], guid.Data4[1], guid.Data4[2], guid.Data4[3],
-		guid.Data4[4], guid.Data4[5], guid.Data4[6], guid.Data4[7] );
-	pXML->AddAttribute( _T("guid"), strGUID );
+	std::wstring strGUID;
+	strGUID = std::format( L"{:08X}-{:04X}-{:04X}-{:02X}{:02X}-{:02X}{:02X}{:02X}{:02X}{:02X}{:02X}", 
+		guid.Data1,  guid.Data2,  guid.Data3, 
+		guid.Data4[0],  guid.Data4[1],  guid.Data4[2],  guid.Data4[3], 
+		guid.Data4[4],  guid.Data4[5],  guid.Data4[6],  guid.Data4[7]  );
+	pXML->AddAttribute( L"guid", strGUID.c_str() );
 
 	return pXML;
 }
 
 BOOL CSecureRule::FromXML(CXMLElement* pXML)
 {
-	m_sComment = pXML->GetAttributeValue( _T("comment") );
+	m_sComment = pXML->GetAttributeValue( L"comment" );
 
-	CString strType = pXML->GetAttributeValue( _T("type") );
+	std::wstring strType = pXML->GetAttributeValue( L"type" );
 
-	if ( strType.CompareNoCase( _T("address") ) == 0 )
+	if ( _wcsicmp( strType.c_str(), L"address" ) == 0 )
 	{
 		int32_t x[4];
 
 		m_nType = srAddress;
 
-		CString strAddress = pXML->GetAttributeValue( _T("address") );
-		if ( _stscanf( strAddress, _T("%d.%d.%d.%d"), &x[0], &x[1], &x[2], &x[3] ) == 4 )
+		std::wstring strAddress = pXML->GetAttributeValue( L"address" );
+		if ( _stscanf( strAddress.c_str(), L"%d.%d.%d.%d", &x[0], &x[1], &x[2], &x[3] ) == 4 )
 		{
 			m_nIP[0] = (uint8_t)x[0]; m_nIP[1] = (uint8_t)x[1];
 			m_nIP[2] = (uint8_t)x[2]; m_nIP[3] = (uint8_t)x[3];
 		}
 
-		CString strMask = pXML->GetAttributeValue( _T("mask") );
-		if ( _stscanf( strMask, _T("%d.%d.%d.%d"), &x[0], &x[1], &x[2], &x[3] ) == 4 )
+		std::wstring strMask = pXML->GetAttributeValue( L"mask" );
+		if ( _stscanf( strMask.c_str(), L"%d.%d.%d.%d", &x[0], &x[1], &x[2], &x[3] ) == 4 )
 		{
 			m_nMask[0] = (uint8_t)x[0]; m_nMask[1] = (uint8_t)x[1];
 			m_nMask[2] = (uint8_t)x[2]; m_nMask[3] = (uint8_t)x[3];
 		}
 	}
-	else if ( strType.CompareNoCase( _T("ipv6address") ) == 0 )
+	else if ( _wcsicmp( strType.c_str(), L"ipv6address" ) == 0 )
 	{
 		m_nType = srAddressIPv6;
-		SetIPv6( pXML->GetAttributeValue( _T("address") ) );
+		SetIPv6( pXML->GetAttributeValue( L"address" ) );
 	}
-	else if ( strType.CompareNoCase( _T("content") ) == 0 )
+	else if ( _wcsicmp( strType.c_str(), L"content" ) == 0 )
 	{
 		m_nType = srContentAny;
-		CString strMatch = pXML->GetAttributeValue( _T("match") );
-		if ( strMatch.CompareNoCase( _T("all") ) == 0 )
+		std::wstring strMatch = pXML->GetAttributeValue( L"match" );
+		if ( _wcsicmp( strMatch.c_str(), L"all" ) == 0 )
 			m_nType = srContentAll;
-		else if ( strMatch.CompareNoCase( _T("regexp") ) == 0 )
+		else if ( _wcsicmp( strMatch.c_str(), L"regexp" ) == 0 )
 			m_nType = srContentRegExp;
-		SetContentWords( pXML->GetAttributeValue( _T("content") ) );
+		SetContentWords( pXML->GetAttributeValue( L"content" ) );
 		if ( m_pContent == NULL ) return FALSE;
 	}
 	else
@@ -439,17 +439,17 @@ BOOL CSecureRule::FromXML(CXMLElement* pXML)
 		return FALSE;
 	}
 
-	CString strAction = pXML->GetAttributeValue( _T("action") );
+	std::wstring strAction = pXML->GetAttributeValue( L"action" );
 
-	if ( strAction.CompareNoCase( _T("null") ) == 0 )
+	if ( _wcsicmp( strAction.c_str(), L"null" ) == 0 )
 	{
 		m_nAction = srNull;
 	}
-	else if ( strAction.CompareNoCase( _T("accept") ) == 0 )
+	else if ( _wcsicmp( strAction.c_str(), L"accept" ) == 0 )
 	{
 		m_nAction = srAccept;
 	}
-	else if ( strAction.CompareNoCase( _T("deny") ) == 0 || strAction.IsEmpty() )
+	else if ( _wcsicmp( strAction.c_str(), L"deny" ) == 0 || strAction.empty() )
 	{
 		m_nAction = srDeny;
 	}
@@ -458,16 +458,16 @@ BOOL CSecureRule::FromXML(CXMLElement* pXML)
 		return FALSE;
 	}
 
-	CString strExpire = pXML->GetAttributeValue( _T("expire") );
+	std::wstring strExpire = pXML->GetAttributeValue( L"expire" );
 	m_nExpire = srIndefinite;
 
-	if ( strExpire.CompareNoCase( _T("session") ) == 0 )
+	if ( _wcsicmp( strExpire.c_str(), L"session" ) == 0 )
 	{
 		m_nExpire = srSession;
 	}
-	else if ( strExpire.CompareNoCase( _T("indefinite") ) != 0 )
+	else if ( _wcsicmp( strExpire.c_str(), L"indefinite" ) != 0 )
 	{
-		_stscanf( strExpire, _T("%lu"), &m_nExpire );
+		_stscanf( strExpire.c_str(), L"%lu", &m_nExpire );
 	}
 
 	MaskFix();
@@ -478,17 +478,17 @@ BOOL CSecureRule::FromXML(CXMLElement* pXML)
 //////////////////////////////////////////////////////////////////////
 // CSecureRule Gnucelus strings
 
-CString CSecureRule::ToGnucleusString() const
+std::wstring CSecureRule::ToGnucleusString() const
 {
-	CString strRule;
+	std::wstring strRule;
 
 	if ( m_nType != srAddress ) return strRule;
 	if ( m_nAction != srDeny ) return strRule;
 
 	if ( *(uint32_t*)m_nMask == 0xFFFFFFFF )
 	{
-		strRule.Format( _T("%lu.%lu.%lu.%lu"),
-			m_nIP[0], m_nIP[1], m_nIP[2], m_nIP[3] );
+		strRule = std::format( L"{}.{}.{}.{}", 
+			m_nIP[0],  m_nIP[1],  m_nIP[2],  m_nIP[3]  );
 	}
 	else
 	{
@@ -500,9 +500,9 @@ CString CSecureRule::ToGnucleusString() const
 			nTo[ nByte ]	= m_nIP[ nByte ] | ( ~m_nMask[ nByte ] );
 		}
 
-		strRule.Format( _T("%lu.%lu.%lu.%lu-%lu.%lu.%lu.%lu"),
-			nFrom[0], nFrom[1], nFrom[2], nFrom[3],
-			nTo[0], nTo[1], nTo[2], nTo[3] );
+		strRule = std::format( L"{}.{}.{}.{}-{}.{}.{}.{}", 
+			nFrom[0],  nFrom[1],  nFrom[2],  nFrom[3], 
+			nTo[0],  nTo[1],  nTo[2],  nTo[3]  );
 	}
 
 	strRule += ':';
@@ -512,29 +512,29 @@ CString CSecureRule::ToGnucleusString() const
 	return strRule;
 }
 
-BOOL CSecureRule::FromGnucleusString(CString& str)
+BOOL CSecureRule::FromGnucleusString(std::wstring& str)
 {
 	int32_t nPos, x[4];
 
-	nPos = str.Find( ':' );
+	nPos = str.find(  ':'  );
 	if ( nPos < 1 ) return FALSE;
 
-	CString strAddress = str.Left( nPos );
-	str = str.Mid( nPos + 1 );
+	std::wstring strAddress = str.substr( 0,  nPos  );
+	str = str.substr( (std::min)( size_t(  nPos + 1  ), str.size() ) );
 
-	if ( _stscanf( strAddress, _T("%d.%d.%d.%d"), &x[0], &x[1], &x[2], &x[3] ) != 4 )
+	if ( _stscanf( strAddress.c_str(), L"%d.%d.%d.%d", &x[0], &x[1], &x[2], &x[3] ) != 4 )
 		return FALSE;
 
 	m_nIP[0] = (uint8_t)x[0]; m_nIP[1] = (uint8_t)x[1];
 	m_nIP[2] = (uint8_t)x[2]; m_nIP[3] = (uint8_t)x[3];
 
-	nPos = strAddress.Find( '-' );
+	nPos = strAddress.find(  '-'  );
 
 	if ( nPos >= 0 )
 	{
-		strAddress = strAddress.Mid( nPos + 1 );
+		strAddress = strAddress.substr( (std::min)( size_t(  nPos + 1  ), strAddress.size() ) );
 
-		if ( _stscanf( strAddress, _T("%d.%d.%d.%d"), &x[0], &x[1], &x[2], &x[3] ) != 4 )
+		if ( _stscanf( strAddress.c_str(), L"%d.%d.%d.%d", &x[0], &x[1], &x[2], &x[3] ) != 4 )
 			return FALSE;
 
 		for ( int32_t nByte = 0 ; nByte < 4 ; nByte++ )
@@ -551,7 +551,7 @@ BOOL CSecureRule::FromGnucleusString(CString& str)
 	m_nType		= srAddress;
 	m_nAction	= srDeny;
 	m_nExpire	= srIndefinite;
-	m_sComment	= str.SpanExcluding( _T(":") );
+	m_sComment	= str.substr( 0, str.find_first_of( L":" ) );
 
 	MaskFix();
 
@@ -666,12 +666,12 @@ void CSecureRule::ToList(CLiveList* pLiveList, int32_t nCount, uint32_t tNow) co
 	{
 		if ( *(uint32_t*)m_nMask == 0xFFFFFFFF )
 		{
-			pItem->Format( 0, _T("%u.%u.%u.%u"),
+			pItem->Format( 0, L"%u.%u.%u.%u",
 				m_nIP[0], m_nIP[1], m_nIP[2], m_nIP[3] );
 		}
 		else
 		{
-			pItem->Format( 0, _T("%u.%u.%u.%u/%u.%u.%u.%u"),
+			pItem->Format( 0, L"%u.%u.%u.%u/%u.%u.%u.%u",
 				m_nIP[0], m_nIP[1], m_nIP[2], m_nIP[3],
 				m_nMask[0], m_nMask[1], m_nMask[2], m_nMask[3] );
 		}
@@ -681,7 +681,7 @@ void CSecureRule::ToList(CLiveList* pLiveList, int32_t nCount, uint32_t tNow) co
 		if ( m_nIPv6PrefixLen >= 128 )
 			pItem->Set( 0, IPv6ToString( &m_nIPv6 ) );
 		else
-			pItem->Format( 0, _T("%s/%i"), (LPCTSTR)IPv6ToString( &m_nIPv6 ), m_nIPv6PrefixLen );
+			pItem->Format( 0, L"%s/%i", IPv6ToString( &m_nIPv6 ).c_str(), m_nIPv6PrefixLen );
 	}
 	else
 	{
@@ -691,32 +691,32 @@ void CSecureRule::ToList(CLiveList* pLiveList, int32_t nCount, uint32_t tNow) co
 	switch ( m_nAction )
 	{
 	case CSecureRule::srNull:
-		pItem->Set( 1, _T("N/A") );
+		pItem->Set( 1, L"N/A" );
 		break;
 	case CSecureRule::srAccept:
-		pItem->Set( 1, _T("Accept") );
+		pItem->Set( 1, L"Accept" );
 		break;
 	case CSecureRule::srDeny:
-		pItem->Set( 1, _T("Deny") );
+		pItem->Set( 1, L"Deny" );
 		break;
 	}
 
 	if ( m_nExpire == CSecureRule::srIndefinite )
 	{
-		pItem->Set( 2, _T("Never") );
+		pItem->Set( 2, L"Never" );
 	}
 	else if ( m_nExpire == CSecureRule::srSession )
 	{
-		pItem->Set( 2, _T("Session") );
+		pItem->Set( 2, L"Session" );
 	}
 	else if ( m_nExpire >= tNow )
 	{
 		uint32_t nTime = ( m_nExpire - tNow );
-		pItem->Format( 2, _T("%ud %uh %um"),
+		pItem->Format( 2, L"%ud %uh %um",
 			nTime / 86400u, (nTime % 86400u) / 3600u, ( nTime % 3600u ) / 60u );
 	}
 
-	pItem->Format( 3, _T("%i"), nCount );
-	pItem->Format( 4, _T("%u (%u)"), m_nToday, m_nEver );
+	pItem->Format( 3, L"%i", nCount );
+	pItem->Format( 4, L"%u (%u)", m_nToday, m_nEver );
 	pItem->Set( 5, m_sComment );
 }

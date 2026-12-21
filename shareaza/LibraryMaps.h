@@ -26,9 +26,9 @@ public:
 	void			GetStatistics(uint32_t* pnFiles, QWORD* pnVolume);
 
 	CLibraryFile*	LookupFile(uint32_t nIndex, BOOL bSharedOnly = FALSE, BOOL bAvailableOnly = FALSE) const;
-	CLibraryFile*	LookupFileByName(LPCTSTR pszName, QWORD nSize, BOOL bSharedOnly = FALSE, BOOL bAvailableOnly = FALSE) const;
-	CLibraryFile*	LookupFileByPath(LPCTSTR pszPath, BOOL bSharedOnly = FALSE, BOOL bAvailableOnly = FALSE) const;
-	CLibraryFile*	LookupFileByURN(LPCTSTR pszURN, BOOL bSharedOnly = FALSE, BOOL bAvailableOnly = FALSE) const;
+	CLibraryFile*	LookupFileByName(const wchar_t* pszName, QWORD nSize, BOOL bSharedOnly = FALSE, BOOL bAvailableOnly = FALSE) const;
+	CLibraryFile*	LookupFileByPath(const wchar_t* pszPath, BOOL bSharedOnly = FALSE, BOOL bAvailableOnly = FALSE) const;
+	CLibraryFile*	LookupFileByURN(const wchar_t* pszURN, BOOL bSharedOnly = FALSE, BOOL bAvailableOnly = FALSE) const;
 	CLibraryFile*	LookupFileByHash(const CShareazaFile* pFilter, BOOL bSharedOnly = FALSE, BOOL bAvailableOnly = FALSE) const;
 	CFileList*		LookupFilesByHash(const CShareazaFile* pFilter, BOOL bSharedOnly = FALSE, BOOL bAvailableOnly = FALSE, int32_t nMaximum = 1) const;
 	CLibraryFile*	LookupFileBySHA1(const Hashes::Sha1Hash& oSHA1, BOOL bSharedOnly = FALSE, BOOL bAvailableOnly = FALSE) const;
@@ -39,7 +39,7 @@ public:
 
 protected:
 	typedef CAtlMapCompat< uint32_t, CLibraryFile* > CIndexMap;
-	typedef CAtlMapCompat<CString, CLibraryFile*> CFileMap;
+	typedef CAtlMapCompat<std::wstring, CLibraryFile*> CFileMap;
 
 	CIndexMap			m_pIndexMap;
 	CFileMap			m_pNameMap;

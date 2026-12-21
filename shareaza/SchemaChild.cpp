@@ -25,14 +25,14 @@ CSchemaChild::~CSchemaChild()
 
 BOOL CSchemaChild::Load(const CXMLElement* pXML)
 {
-	m_sURI = pXML->GetAttributeValue( _T("location") );
-	if ( m_sURI.IsEmpty() ) return FALSE;
+	m_sURI = pXML->GetAttributeValue( L"location" );
+	if ( m_sURI.empty() ) return FALSE;
 
-	CString strType = pXML->GetAttributeValue( _T("type") );
+	std::wstring strType = pXML->GetAttributeValue( L"type" );
 
-	if ( strType == _T("folder") )
+	if ( strType == L"folder" )
 		m_nType = CSchema::stFolder;
-	else if ( strType == _T("file") )
+	else if ( strType == L"file" )
 		m_nType = CSchema::stFile;
 	else
 		return FALSE;
@@ -41,8 +41,8 @@ BOOL CSchemaChild::Load(const CXMLElement* pXML)
 	{
 		CXMLElement* pElement = pXML->GetNextElement( pos );
 
-		if (	pElement->IsNamed( _T("identity") ) ||
-				pElement->IsNamed( _T("shared") ) )
+		if (	pElement->IsNamed( L"identity" ) ||
+				pElement->IsNamed( L"shared" ) )
 		{
 			CSchemaChildMap* pMap = new CSchemaChildMap();
 
@@ -90,25 +90,25 @@ BOOL CSchemaChild::MemberCopy(CXMLElement* pLocal, CXMLElement* pRemote, BOOL bT
 
 		if ( bToRemote )
 		{
-			pAttribute1 = pLocal->GetAttribute( pMap->m_sLocal );
-			pAttribute2 = pRemote->GetAttribute( pMap->m_sRemote );
+			pAttribute1 = pLocal->GetAttribute( pMap->m_sLocal.c_str() );
+			pAttribute2 = pRemote->GetAttribute( pMap->m_sRemote.c_str() );
 		}
 		else
 		{
-			pAttribute1 = pRemote->GetAttribute( pMap->m_sRemote );
-			pAttribute2 = pLocal->GetAttribute( pMap->m_sLocal );
+			pAttribute1 = pRemote->GetAttribute( pMap->m_sRemote.c_str() );
+			pAttribute2 = pLocal->GetAttribute( pMap->m_sLocal.c_str() );
 		}
 
 		if ( pAttribute1 && ( ! pAttribute2 || bAggressive ) )
 		{
-			CString strValue( pAttribute1->GetValue() );
+			std::wstring strValue( pAttribute1->GetValue() );
 
 			if ( pMap->m_bIdentity ) CXMLNode::UniformString( strValue );
 
 			if ( bToRemote )
-				pRemote->AddAttribute( pMap->m_sRemote, strValue );
+				pRemote->AddAttribute( pMap->m_sRemote.c_str(), strValue.c_str() );
 			else
-				pLocal->AddAttribute( pMap->m_sLocal, strValue );
+				pLocal->AddAttribute( pMap->m_sLocal.c_str(), strValue.c_str() );
 
 			bChanged = TRUE;
 		}
@@ -130,17 +130,17 @@ CSchemaChildMap::CSchemaChildMap()
 
 BOOL CSchemaChildMap::Load(const CXMLElement* pXML)
 {
-	if ( pXML->IsNamed( _T("identity") ) )
+	if ( pXML->IsNamed( L"identity" ) )
 		m_bIdentity = TRUE;
-	else if ( pXML->IsNamed( _T("shared") ) )
+	else if ( pXML->IsNamed( L"shared" ) )
 		m_bIdentity = FALSE;
 	else
 		return FALSE;
 
-	m_sLocal	= pXML->GetAttributeValue( _T("local") );
-	m_sRemote	= pXML->GetAttributeValue( _T("remote") );
+	m_sLocal	= pXML->GetAttributeValue( L"local" );
+	m_sRemote	= pXML->GetAttributeValue( L"remote" );
 
-	if ( m_sLocal.IsEmpty() || m_sRemote.IsEmpty() ) return FALSE;
+	if ( m_sLocal.empty() || m_sRemote.empty() ) return FALSE;
 
 	return TRUE;
 }

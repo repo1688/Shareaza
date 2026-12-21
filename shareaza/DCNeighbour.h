@@ -19,13 +19,13 @@ public:
 	virtual BOOL	ProcessPackets(CBuffer* pInput);
 
 	// Send $ConnectToMe command
-	BOOL			ConnectToMe(const CString& sNick);
+	BOOL			ConnectToMe(const std::wstring& sNick);
 
-	CString			m_sNick;		// User nick on this hub
+	std::wstring			m_sNick;		// User nick on this hub
 	BOOL			m_bNickValid;	// User nick was accepted
 	in_addr			m_nMyAddress;	// IP on this hub
 	BOOL			m_bExtended;	// Using extended protocol
-	CStringList		m_oFeatures;	// Remote client supported features
+	StringList		m_oFeatures;	// Remote client supported features
 
 protected:
 	virtual BOOL	OnConnected();
@@ -42,29 +42,29 @@ protected:
 	// Got search request
 	BOOL			OnQuery(CDCPacket* pPacket);
 	// Got $Lock command
-	BOOL			OnLock(LPSTR szParams);
+	BOOL			OnLock(char* szParams);
 	// Got $Supports command
-	BOOL			OnSupports(LPSTR szParams);
+	BOOL			OnSupports(char* szParams);
 	// Got $Hello command
-	BOOL			OnHello(LPSTR szNick);
+	BOOL			OnHello(char* szNick);
 	// Got $HubName command
 	BOOL			OnHubName(CDCPacket* pPacket);
 	// Got $HubTopic command
 	BOOL			OnHubTopic(CDCPacket* pPacket);
 	// Got $OpList command
-	BOOL			OnOpList(LPSTR szParams);
+	BOOL			OnOpList(char* szParams);
 	// Got $MyINFO command
-	BOOL			OnUserInfo(LPSTR szInfo);
+	BOOL			OnUserInfo(char* szInfo);
 	// Got $Quit command
-	BOOL			OnQuit(LPSTR szNick);
+	BOOL			OnQuit(char* szNick);
 	// Got $UserIP command
-	BOOL			OnUserIP(LPSTR szIP);
+	BOOL			OnUserIP(char* szIP);
 	// Got $ConnectToMe command
-	BOOL			OnConnectToMe(LPSTR szParams);
+	BOOL			OnConnectToMe(char* szParams);
 	// Got $ForceMove command
-	BOOL			OnForceMove(LPSTR szParams);
+	BOOL			OnForceMove(char* szParams);
 	// Got $RevConnectToMe command
-	BOOL			OnRevConnectToMe(LPSTR szParams);
+	BOOL			OnRevConnectToMe(char* szParams);
 	// Got $ZOn command
 	BOOL			OnZOn();
 	// Got $ValidateDenide command

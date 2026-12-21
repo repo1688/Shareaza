@@ -133,9 +133,9 @@ CDownloadSource* CDownloadTransfer::GetSource() const
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransfer state
 
-CString CDownloadTransfer::GetStateText(BOOL bLong)
+std::wstring CDownloadTransfer::GetStateText(BOOL bLong)
 {
-	CString str, strQ, strQueued, strOf;
+	std::wstring str, strQ, strQueued, strOf;
 
 	switch ( m_nState )
 	{
@@ -173,18 +173,30 @@ CString CDownloadTransfer::GetStateText(BOOL bLong)
 		LoadString( strOf, IDS_GENERAL_OF );
 		if ( ! bLong )
 		{
-			str.Format( ( m_nQueueLen ? _T("%s %i %s %i") : _T("%s #%i") ),
-				(LPCTSTR)strQ, m_nQueuePos, (LPCTSTR)strOf, m_nQueueLen );
+			if ( m_nQueueLen )
+				str = std::format( L"{} {} {} {}",
+					strQ.c_str(), m_nQueuePos, strOf.c_str(), m_nQueueLen );
+			else
+				str = std::format( L"{} #{}",
+					strQ.c_str(), m_nQueuePos );
 		}
-		else if ( m_sQueueName.GetLength() )
+		else if ( m_sQueueName.length() )
 		{
-			str.Format( ( m_nQueueLen ? _T("%s %s %i %s %i") : _T("%s %s #%i") ),
-				(LPCTSTR)strQueued, (LPCTSTR)m_sQueueName, m_nQueuePos, (LPCTSTR)strOf, m_nQueueLen );
+			if ( m_nQueueLen )
+				str = std::format( L"{} {} {} {} {}",
+					strQueued.c_str(), m_sQueueName.c_str(), m_nQueuePos, strOf.c_str(), m_nQueueLen );
+			else
+				str = std::format( L"{} {} #{}",
+					strQueued.c_str(), m_sQueueName.c_str(), m_nQueuePos );
 		}
 		else
 		{
-			str.Format( ( m_nQueueLen ? _T("%s %i %s %i") : _T("%s #%i") ),
-				(LPCTSTR)strQueued, m_nQueuePos, (LPCTSTR)strOf, m_nQueueLen );
+			if ( m_nQueueLen )
+				str = std::format( L"{} {} {} {}",
+					strQueued.c_str(), m_nQueuePos, strOf.c_str(), m_nQueueLen );
+			else
+				str = std::format( L"{} #{}",
+					strQueued.c_str(), m_nQueuePos );
 		}
 		break;
 	default:

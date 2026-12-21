@@ -45,7 +45,7 @@ public:
 
 	inline BOOL Check(CUploadFile* pFile) const
 	{
-		return m_pList.Find( pFile ) != NULL;
+		return std::find( m_pList.begin(), m_pList.end(), pFile ) != m_pList.end();
 	}
 
 };

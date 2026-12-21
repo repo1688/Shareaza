@@ -136,8 +136,8 @@ CNeighbour::~CNeighbour()
 {
 	assert( Neighbours.Get( (DWORD_PTR)this ) == NULL );
 
-	CBuffer::DeflateStreamCleanup( m_pZSOutput );
-	CBuffer::InflateStreamCleanup( m_pZSInput );
+	RazaCompression::DeflateStreamCleanup( m_pZSOutput );
+	RazaCompression::InflateStreamCleanup( m_pZSInput );
 
 	// If any of these objects exist, delete them
 	if ( m_pProfile )			delete m_pProfile;
@@ -289,9 +289,7 @@ BOOL CNeighbour::OnRun()
 			if ( m_pQueryTableLocal->PatchTo( &QueryHashMaster, this ) )
 			{
 				// There was an error, record it
-				theApp.Message( MSG_NOTICE, IDS_PROTOCOL_QRP_SENT, (LPCTSTR)m_sAddress,
-					m_pQueryTableLocal->m_nBits, m_pQueryTableLocal->m_nHash,
-					m_pQueryTableLocal->m_nInfinity, m_pQueryTableLocal->GetPercent() );
+				wprintf( L"Sending query routing table to neighbour %s (%i bit = %lu[%i], %i%% full)\n", m_sAddress.c_str(), m_pQueryTableLocal->m_nBits, m_pQueryTableLocal->m_nHash, m_pQueryTableLocal->m_nInfinity, m_pQueryTableLocal->GetPercent() );
 			}
 		}
 	}
@@ -311,9 +309,7 @@ void CNeighbour::OnDropped()
 	uint32_t nTime2 = ( GetTickCount() - m_tLastPacket ) / 1000;	// Time since last packet received in seconds
 
 	// Report these times in a message about the connection being dropped
-	theApp.Message( MSG_DEBUG, _T("Dropped neighbour %s (%s), conn: %.2i:%.2i, packet: %.2i:%.2i"),
-		(LPCTSTR)m_sAddress, (LPCTSTR)m_sUserAgent,
-		nTime1 / 60, nTime1 % 60, nTime2 / 60, nTime2 % 60 );
+	wprintf( L"Dropped neighbour %s (%s), conn: %.2i:%.2i, packet: %.2i:%.2i\n", m_sAddress.c_str(), m_sUserAgent.c_str(), nTime1 / 60, nTime1 % 60, nTime2 / 60, nTime2 % 60 );
 
 	// Close the connection, citing the reason as dropped
 	Close( IDS_CONNECTION_DROPPED );
@@ -342,7 +338,7 @@ BOOL CNeighbour::OnRead()
 
 	// Try to decompress the stream
 	m_bZInputEOS = FALSE;
-	bool bSuccess = pInput->InflateStreamTo( *m_pZInput, m_pZSInput, &m_bZInputEOS );
+	bool bSuccess = RazaCompression::InflateStreamTo( *pInput, *m_pZInput, m_pZSInput, &m_bZInputEOS );
 
 	// Calculate how much was decompressed
 	m_nZInput += m_pZInput->m_nLength - nLength;
@@ -407,7 +403,7 @@ BOOL CNeighbour::OnWrite()
 		m_pZSOutput->avail_out	= pOutput->GetBufferSize() - pOutput->m_nLength;
 
 		// Call zlib inflate to decompress the contents of m_pInput into the end of m_pZInput
-		CBuffer::Deflate( m_pZSOutput, m_bZFlush ? Z_SYNC_FLUSH : Z_NO_FLUSH ); // Zlib adjusts next in, avail in, next out, and avail out to record what it did
+		RazaCompression::Deflate( m_pZSOutput, m_bZFlush ? Z_SYNC_FLUSH : Z_NO_FLUSH ); // Zlib adjusts next in, avail in, next out, and avail out to record what it did
 
 		// Add the number of uncompressed bytes that zlib compressed to the m_nZOutput count
 		m_nZOutput += m_pZOutput->m_nLength - m_pZSOutput->avail_in;
@@ -464,8 +460,8 @@ BOOL CNeighbour::OnCommonHit(CPacket* pPacket)
 
 	if ( pHits == NULL )
 	{
-		DEBUG_ONLY( pPacket->Debug( _T("Malformed Hit") ) );
-		theApp.Message( MSG_ERROR, IDS_PROTOCOL_BAD_HIT, (LPCTSTR)m_sAddress );
+		DEBUG_ONLY( pPacket->Debug( L"Malformed Hit" ) );
+		wprintf( L"Received a malformatted query hit packet from %s, ignoring.\n", m_sAddress.c_str() );
 		m_nDropCount++;
 		if ( m_nProtocol == PROTOCOL_G1 )
 			Statistics.Current.Gnutella1.Dropped++;
@@ -476,7 +472,7 @@ BOOL CNeighbour::OnCommonHit(CPacket* pPacket)
 
 	if ( Security.IsDenied( &pHits->m_pAddress ) )
 	{
-		theApp.Message( MSG_ERROR, IDS_PROTOCOL_BAD_HIT, (LPCTSTR)m_sAddress );
+		wprintf( L"Received a malformatted query hit packet from %s, ignoring.\n", m_sAddress.c_str() );
 		m_nDropCount++;
 		if ( m_nProtocol == PROTOCOL_G1 )
 			Statistics.Current.Gnutella1.Dropped++;
@@ -508,22 +504,20 @@ BOOL CNeighbour::OnCommonQueryHash(CPacket* pPacket)
 	if ( m_pQueryTableRemote == NULL )
 	{
 		m_pQueryTableRemote = new CQueryHashTable();
-		theApp.Message( MSG_INFO, IDS_PROTOCOL_QRP_UNEXPECTED, (LPCTSTR)m_sAddress );
+		wprintf( L"Receiving an unexpected query routing table update from neighbour %s.\n", m_sAddress.c_str() );
 	}
 
 	BOOL bLive = m_pQueryTableRemote->m_bLive;
 
 	if ( ! m_pQueryTableRemote->OnPacket( pPacket ) )
 	{
-		theApp.Message( MSG_ERROR, IDS_PROTOCOL_QRP_FAILED, (LPCTSTR)m_sAddress );
+		wprintf( L"Neighbour %s sent an invalid query routing table update, dropping connection.\n", m_sAddress.c_str() );
 		return FALSE;
 	}
 
 	if ( m_pQueryTableRemote->m_bLive && ! bLive )
 	{
-		theApp.Message( MSG_INFO, IDS_PROTOCOL_QRP_UPDATED, (LPCTSTR)m_sAddress,
-			m_pQueryTableRemote->m_nBits, m_pQueryTableRemote->m_nHash,
-			m_pQueryTableRemote->m_nInfinity, m_pQueryTableRemote->GetPercent() );
+		wprintf( L"Neighbour %s updated its query routing table (%i bit = %lu[%i], %i%% full).\n", m_sAddress.c_str(), m_pQueryTableRemote->m_nBits, m_pQueryTableRemote->m_nHash, m_pQueryTableRemote->m_nInfinity, m_pQueryTableRemote->GetPercent() );
 	}
 
 	if ( m_nNodeType == ntLeaf && m_pQueryTableRemote->m_pGroup == NULL )

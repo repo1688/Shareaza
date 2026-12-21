@@ -9,9 +9,9 @@ namespace Hashes
 	const wchar_t base16[] = L"0123456789abcdef";
 	const wchar_t base32[] = L"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567=";
 
-	bool Unhex(LPCTSTR psz, uint8_t* pOut)
+	bool Unhex(const wchar_t* psz, uint8_t* pOut)
 	{
-		register TCHAR c = *psz++;
+		wchar_t c = *psz++;
 		if ( c >= '0' && c <= '9' )
 			*pOut = uint8_t( ( c - '0' ) << 4 );
 		else if ( c >= 'A' && c <= 'F' )
@@ -41,19 +41,19 @@ namespace Hashes
 	{
 		StringType str;
 		if ( enclosed )
-			str.Format( _T("{%.8X-%.4X-%.4X-%.2X%.2X-%.2X%.2X%.2X%.2X%.2X%.2X}"),
-			hash.Data1, hash.Data2, hash.Data3,
-			hash.Data4[0], hash.Data4[1], hash.Data4[2], hash.Data4[3],
-			hash.Data4[4], hash.Data4[5], hash.Data4[6], hash.Data4[7] );
+			str = std::format( L"{{{:08X}-{:04X}-{:04X}-{:02X}{:02X}-{:02X}{:02X}{:02X}{:02X}{:02X}{:02X}}}", 
+			hash.Data1,  hash.Data2,  hash.Data3, 
+			hash.Data4[0],  hash.Data4[1],  hash.Data4[2],  hash.Data4[3], 
+			hash.Data4[4],  hash.Data4[5],  hash.Data4[6],  hash.Data4[7]  );
 		else
-			str.Format( _T("%.8X-%.4X-%.4X-%.2X%.2X-%.2X%.2X%.2X%.2X%.2X%.2X"),
-			hash.Data1, hash.Data2, hash.Data3,
-			hash.Data4[0], hash.Data4[1], hash.Data4[2], hash.Data4[3],
-			hash.Data4[4], hash.Data4[5], hash.Data4[6], hash.Data4[7] );
+			str = std::format( L"{:08X}-{:04X}-{:04X}-{:02X}{:02X}-{:02X}{:02X}{:02X}{:02X}{:02X}{:02X}", 
+			hash.Data1,  hash.Data2,  hash.Data3, 
+			hash.Data4[0],  hash.Data4[1],  hash.Data4[2],  hash.Data4[3], 
+			hash.Data4[4],  hash.Data4[5],  hash.Data4[6],  hash.Data4[7]  );
 		return str;
 	}
 
-	bool fromGuid(uint8_t* hash, LPCTSTR input)
+	bool fromGuid(uint8_t* hash, const wchar_t* input)
 	{
 		if ( input == NULL ) return false;
 
@@ -91,7 +91,7 @@ namespace Hashes
 		return true;
 	}
 
-	bool fromGuid(LPCTSTR input, LPVOID hash)
+	bool fromGuid(const wchar_t* input, LPVOID hash)
 	{
 		return fromGuid( reinterpret_cast< uint8_t* >( hash ), input );
 	}

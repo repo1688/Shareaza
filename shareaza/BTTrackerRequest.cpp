@@ -13,21 +13,21 @@
 
 
 
-static LPCTSTR szEvents[] =
+static const wchar_t* szEvents[] =
 {
 	NULL,									// BTE_TRACKER_UPDATE
-	_T("completed"),						// BTE_TRACKER_COMPLETED
-	_T("started"),							// BTE_TRACKER_STARTED
-	_T("stopped")							// BTE_TRACKER_STOPPED
+	L"completed",						// BTE_TRACKER_COMPLETED
+	L"started",							// BTE_TRACKER_STARTED
+	L"stopped"							// BTE_TRACKER_STOPPED
 };
 
-static LPCTSTR szEventInfo[] =
+static const wchar_t* szEventInfo[] =
 {
-	_T("update tracker announce"),			// BTE_TRACKER_UPDATE
-	_T("completed tracker announce"),		// BTE_TRACKER_COMPLETED
-	_T("initial tracker announce"),			// BTE_TRACKER_STARTED
-	_T("final tracker announce"),			// BTE_TRACKER_STOPPED
-	_T("tracker scrape")					// BTE_TRACKER_SCRAPE
+	L"update tracker announce",			// BTE_TRACKER_UPDATE
+	L"completed tracker announce",		// BTE_TRACKER_COMPLETED
+	L"initial tracker announce",			// BTE_TRACKER_STARTED
+	L"final tracker announce",			// BTE_TRACKER_STOPPED
+	L"tracker scrape"					// BTE_TRACKER_SCRAPE
 };
 
 static const uint32_t nMinResponseSize[] =
@@ -153,45 +153,45 @@ CBTTrackerPacket* CBTTrackerPacket::ReadBuffer(CBuffer* pBuffer)
 //////////////////////////////////////////////////////////////////////
 // CBTTrackerPacket debugging
 
-CString CBTTrackerPacket::GetType() const
+std::wstring CBTTrackerPacket::GetType() const
 {
-	CString sType;
+	std::wstring sType;
 	switch ( m_nAction )
 	{
 	case BTA_TRACKER_CONNECT:
-		sType = _T("Connect");
+		sType = L"Connect";
 		break;
 
 	case BTA_TRACKER_ANNOUNCE:
-		sType = _T("Announce");
+		sType = L"Announce";
 		break;
 
 	case BTA_TRACKER_SCRAPE:
-		sType = _T("Scrape");
+		sType = L"Scrape";
 		break;
 
 	case BTA_TRACKER_ERROR:
-		sType = _T("Error");
+		sType = L"Error";
 		break;
 
 	default:
-		sType.Format( _T("%lu"), m_nAction );
+		sType = std::format( L"{}",  m_nAction  );
 	}
 	return sType;
 }
 
-CString CBTTrackerPacket::ToHex() const
+std::wstring CBTTrackerPacket::ToHex() const
 {
 	return CPacket::ToHex();
 }
 
-CString CBTTrackerPacket::ToASCII() const
+std::wstring CBTTrackerPacket::ToASCII() const
 {
-	CString strHeader;
+	std::wstring strHeader;
 	if ( m_nConnectionID )
-		strHeader.Format( _T("{tid=0x%08x cid=0x%016I64x} "), m_nTransactionID, m_nConnectionID );
+		strHeader = std::format( L"{{tid=0x{:08x} cid=0x{:016x}}} ",  m_nTransactionID,  m_nConnectionID  );
 	else
-		strHeader.Format( _T("{tid=0x%08x} "), m_nTransactionID );
+		strHeader = std::format( L"{{tid=0x{:08x}}} ",  m_nTransactionID  );
 	return strHeader + CPacket::ToASCII();
 }
 
@@ -255,11 +255,11 @@ CBTTrackerRequest::CBTTrackerRequest(CDownload* pDownload, BTTrackerEvent nEvent
 	ZeroMemory( &m_pHost, sizeof( m_pHost ) );
 	m_pHost.sin_family = AF_INET;
 
-	if ( Settings.BitTorrent.PeerID.GetLength() >= 6 )
+	if ( Settings.BitTorrent.PeerID.length() >= 6 )
 	{
 		// uTorrent 1.6.1.0
 		for ( int32_t i = 0; i < 6; ++i )
-			m_pPeerID[ i + 1 ] = (uint8_t)Settings.BitTorrent.PeerID.GetAt( i );
+			m_pPeerID[ i + 1 ] = (uint8_t)Settings.BitTorrent.PeerID[  i  ];
 	}
 
 	if ( StartsWith( m_sAddress, _PT("http:") ) )
@@ -270,13 +270,14 @@ CBTTrackerRequest::CBTTrackerRequest(CDownload* pDownload, BTTrackerEvent nEvent
 
 		if ( m_nEvent == BTE_TRACKER_SCRAPE )
 		{
-			if ( m_sAddress.Replace( _T("/announce"), _T("/scrape") ) == 1 )
+			if ( m_sAddress.find( L"/announce" ) != std::wstring::npos )
 			{
-				m_sURL.Format( _T("%s%cinfo_hash=%s&peer_id=%s"),
-					(LPCTSTR)CString( m_sAddress ).TrimRight( _T('&') ),
-					( ( m_sAddress.Find( _T('?') ) != -1 ) ? _T('&') : _T('?') ),
-					(LPCTSTR)Escape( m_oBTH ),
-					(LPCTSTR)Escape( m_pPeerID ) );
+				m_sAddress.replace( m_sAddress.find( L"/announce" ), 9, L"/scrape" );
+				m_sURL = std::format( L"{}{}info_hash={}&peer_id={}", 
+					m_sAddress.substr( 0, m_sAddress.find_last_not_of( L'&' ) + 1 ).c_str(), 
+					( ( m_sAddress.find(  L'?'  ) != std::wstring::npos ) ? L'&' : L'?' ), 
+					Escape( m_oBTH ).c_str(), 
+					Escape( m_pPeerID ).c_str()  );
 			}
 			else
 			{
@@ -285,21 +286,21 @@ CBTTrackerRequest::CBTTrackerRequest(CDownload* pDownload, BTTrackerEvent nEvent
 		}
 		else
 		{
-			m_sURL.Format( _T("%s%cinfo_hash=%s&peer_id=%s&port=%u&uploaded=%I64u&downloaded=%I64u&left=%I64u&compact=1"),
-				(LPCTSTR)CString( m_sAddress ).TrimRight( _T('&') ),
-				( ( m_sAddress.Find( _T('?') ) != -1 ) ? _T('&') : _T('?') ),
-				(LPCTSTR)Escape( m_oBTH ),
-				(LPCTSTR)Escape( m_pPeerID ),
-				Network.GetPort(),
-				m_nTorrentUploaded,
-				m_nTorrentDownloaded,
-				( m_nTorrentLeft == SIZE_UNKNOWN ) ? 0 : m_nTorrentLeft );
+			m_sURL = std::format( L"{}{}info_hash={}&peer_id={}&port={}&uploaded={}&downloaded={}&left={}&compact=1", 
+				m_sAddress.substr( 0, m_sAddress.find_last_not_of( L'&' ) + 1 ).c_str(), 
+				( ( m_sAddress.find(  L'?'  ) != std::wstring::npos ) ? L'&' : L'?' ), 
+				Escape( m_oBTH ).c_str(), 
+				Escape( m_pPeerID ).c_str(), 
+				Network.GetPort(), 
+				m_nTorrentUploaded, 
+				m_nTorrentDownloaded, 
+				( m_nTorrentLeft == SIZE_UNKNOWN ) ? 0 : m_nTorrentLeft  );
 
 			// If an event was specified, add it.
 			if ( m_nEvent != BTE_TRACKER_UPDATE )
 			{
 				// Valid events: started, completed, stopped
-				m_sURL += _T("&event=");
+				m_sURL += L"&event=";
 				m_sURL += szEvents[ m_nEvent ];
 
 				// If event is 'started' and the IP is valid, add it.
@@ -309,28 +310,29 @@ CBTTrackerRequest::CBTTrackerRequest(CDownload* pDownload, BTTrackerEvent nEvent
 					if ( nMyAddress.S_un.S_addr )
 					{
 						// Note: Some trackers ignore this value and take the IP the request came from. (Usually the same)
-						m_sURL += _T("&ip=");
-						m_sURL += inet_ntoa( nMyAddress );
+						m_sURL += L"&ip=";
+						const char* pszMyIP = inet_ntoa( nMyAddress );
+						m_sURL += std::wstring( pszMyIP, pszMyIP + strlen( pszMyIP ) );
 					}
 				}
 			}
 
 			// Add the # of peers to request
-			CString strNumWant;
-			strNumWant.Format( _T("&numwant=%u"), m_nNumWant );
+			std::wstring strNumWant;
+			strNumWant = std::format( L"&numwant={}",  m_nNumWant  );
 			m_sURL += strNumWant;
 		}
 
 		// If the TrackerKey is true and we have a valid key, then use it.
-		if ( ! m_sURL.IsEmpty() && ! pDownload->m_sKey.IsEmpty() && Settings.BitTorrent.TrackerKey )
+		if ( ! m_sURL.empty() && ! pDownload->m_sKey.empty() && Settings.BitTorrent.TrackerKey )
 		{
-			m_sURL += _T("&key=");
+			m_sURL += L"&key=";
 			m_sURL += pDownload->m_sKey;
 		}
 
-		if ( IN6_IS_ADDR_GLOBAL( &Network.m_pHostIPv6.sin6_addr ) && ! m_sURL.IsEmpty() )
+		if ( IN6_IS_ADDR_GLOBAL( &Network.m_pHostIPv6.sin6_addr ) && ! m_sURL.empty() )
 		{
-			m_sURL += _T("&ipv6=");
+			m_sURL += L"&ipv6=";
 			m_sURL += IPv6ToString( &Network.m_pHostIPv6.sin6_addr, false );
 		}
 	}
@@ -338,11 +340,12 @@ CBTTrackerRequest::CBTTrackerRequest(CDownload* pDownload, BTTrackerEvent nEvent
 	{
 		// UDP Tracker Protocol for BitTorrent (http://bittorrent.org/beps/bep_0015.html)
 
-		m_sURL = m_sAddress.Mid( 4 ).Trim( _T("/") ); // Skip 'udp://'
-		int32_t nSlash = m_sURL.Find( _T('/') );
+		m_sURL = m_sAddress.substr( (std::min)( size_t(  4  ), m_sAddress.size() ) ); // Skip 'udp://'
+		m_sURL.erase( 0, m_sURL.find_first_not_of( L"/" ) ), m_sURL.erase( m_sURL.find_last_not_of( L"/" ) + 1 );
+		int32_t nSlash = m_sURL.find(  L'/'  );
 		if ( nSlash != -1 )
 		{
-			m_sURL = m_sURL.Left( nSlash );
+			m_sURL = m_sURL.substr( 0,  nSlash  );
 		}
 	}
 	// else Unsupported protocol
@@ -374,12 +377,12 @@ ULONG CBTTrackerRequest::Release()
 /////////////////////////////////////////////////////////////////////////////
 // CBTTrackerRequest escaper
 
-CString CBTTrackerRequest::Escape(const Hashes::BtHash& oBTH)
+std::wstring CBTTrackerRequest::Escape(const Hashes::BtHash& oBTH)
 {
-	static LPCTSTR pszHex = _T("0123456789ABCDEF");
+	static const wchar_t* pszHex = L"0123456789ABCDEF";
 
-	CString str;
-    LPTSTR psz = str.GetBuffer( Hashes::BtHash::byteCount * 3 + 1 );
+	std::wstring str;
+    wchar_t* psz = ( str.resize( (std::max)( size_t( Hashes::BtHash::byteCount * 3 + 1 ), str.size() ) ), &str[0] );
 
 	for ( int32_t nByte = 0 ; nByte < Hashes::BtHash::byteCount ; nByte++ )
 	{
@@ -389,7 +392,7 @@ CString CBTTrackerRequest::Escape(const Hashes::BtHash& oBTH)
 				( nValue >= 'a' && nValue <= 'z' ) ||
 				( nValue >= 'A' && nValue <= 'Z' ) )
 		{
-			*psz++ = (TCHAR)nValue;
+			*psz++ = (wchar_t)nValue;
 		}
 		else
 		{
@@ -400,17 +403,17 @@ CString CBTTrackerRequest::Escape(const Hashes::BtHash& oBTH)
 	}
 
 	*psz = 0;
-	str.ReleaseBuffer();
+	str.resize( wcslen( str.c_str() ) );
 
 	return str;
 }
 
-CString CBTTrackerRequest::Escape(const Hashes::BtGuid& oGUID)
+std::wstring CBTTrackerRequest::Escape(const Hashes::BtGuid& oGUID)
 {
-	static LPCTSTR pszHex = _T("0123456789ABCDEF");
+	static const wchar_t* pszHex = L"0123456789ABCDEF";
 
-	CString str;
-    LPTSTR psz = str.GetBuffer( Hashes::BtGuid::byteCount * 3 + 1 );
+	std::wstring str;
+    wchar_t* psz = ( str.resize( (std::max)( size_t( Hashes::BtGuid::byteCount * 3 + 1 ), str.size() ) ), &str[0] );
 
 	for ( int32_t nByte = 0 ; nByte < Hashes::BtGuid::byteCount ; nByte++ )
 	{
@@ -420,7 +423,7 @@ CString CBTTrackerRequest::Escape(const Hashes::BtGuid& oGUID)
 				( nValue >= 'a' && nValue <= 'z' ) ||
 				( nValue >= 'A' && nValue <= 'Z' ) )
 		{
-			*psz++ = (TCHAR)nValue;
+			*psz++ = (wchar_t)nValue;
 		}
 		else
 		{
@@ -431,7 +434,7 @@ CString CBTTrackerRequest::Escape(const Hashes::BtGuid& oGUID)
 	}
 
 	*psz = 0;
-	str.ReleaseBuffer();
+	str.resize( wcslen( str.c_str() ) );
 
 	return str;
 }
@@ -451,9 +454,9 @@ void CBTTrackerRequest::Cancel()
 
 void CBTTrackerRequest::OnRun()
 {
-	if ( ! m_sURL.IsEmpty() )
+	if ( ! m_sURL.empty() )
 	{
-		theApp.Message( MSG_DEBUG | MSG_FACILITY_OUTGOING, _T("[BT] Sending BitTorrent %s for \"%s\": %s"), szEventInfo[ m_nEvent ], (LPCTSTR)m_sName, (LPCTSTR)m_sAddress );
+		wprintf( L"[BT] Sending BitTorrent %s for \"%s\": %s\n", szEventInfo[ m_nEvent ], m_sName.c_str(), m_sAddress.c_str() );
 
 		if ( m_bHTTP )
 			ProcessHTTP();
@@ -461,14 +464,14 @@ void CBTTrackerRequest::OnRun()
 			ProcessUDP();
 	}
 	else
-		theApp.Message( MSG_DEBUG, _T("[BT] BitTorrent %s for \"%s\" is not supported: %s"), szEventInfo[ m_nEvent ], (LPCTSTR)m_sName, (LPCTSTR)m_sAddress );
+		wprintf( L"[BT] BitTorrent %s for \"%s\" is not supported: %s\n", szEventInfo[ m_nEvent ], m_sName.c_str(), m_sAddress.c_str() );
 
 	Release();
 }
 
-void CBTTrackerRequest::OnTrackerEvent(bool bSuccess, LPCTSTR pszReason, LPCTSTR pszTip)
+void CBTTrackerRequest::OnTrackerEvent(bool bSuccess, const wchar_t* pszReason, const wchar_t* pszTip)
 {
-	theApp.Message( ( bSuccess ? MSG_INFO : MSG_ERROR ), _T("%s \"%s\": %s"), pszReason, (LPCTSTR)m_sName, (LPCTSTR)m_sAddress );
+	wprintf( L"%s \"%s\": %s\n", pszReason, m_sName.c_str(), m_sAddress.c_str() );
 
 	if ( m_pOnTrackerEvent )
 	{
@@ -487,11 +490,11 @@ void CBTTrackerRequest::ProcessHTTP()
 		// Out of memory
 		return;
 
-	if ( ! m_pRequest->SetURL( m_sURL ) )
+	if ( ! m_pRequest->SetURL( m_sURL.c_str() ) )
 		// Bad URL or pending request
 		return;
 
-	m_pRequest->AddHeader( _T("Accept-Encoding"), _T("deflate, gzip") );
+	m_pRequest->AddHeader( L"Accept-Encoding", L"deflate, gzip" );
 	m_pRequest->EnableCookie( false );
 
 	bool bSuccess = m_pRequest->Execute( false );
@@ -502,13 +505,13 @@ void CBTTrackerRequest::ProcessHTTP()
 
 	if ( ! bSuccess )
 	{
-		OnTrackerEvent( false, LoadString( IDS_BT_TRACKER_DOWN ) );
+		OnTrackerEvent( false, LoadString( IDS_BT_TRACKER_DOWN ).c_str() );
 		return;
 	}
 
 	if ( ! m_pRequest->InflateResponse() )
 	{
-		OnTrackerEvent( false, LoadString( IDS_BT_TRACK_PARSE_ERROR ) );
+		OnTrackerEvent( false, LoadString( IDS_BT_TRACK_PARSE_ERROR ).c_str() );
 		return;
 	}
 
@@ -516,13 +519,13 @@ void CBTTrackerRequest::ProcessHTTP()
 
 	if ( pBuffer == NULL )
 	{
-		OnTrackerEvent( false, LoadString( IDS_BT_TRACKER_DOWN ) );
+		OnTrackerEvent( false, LoadString( IDS_BT_TRACKER_DOWN ).c_str() );
 		return;
 	}
 
 	if ( pBuffer->m_pBuffer == NULL )
 	{
-		OnTrackerEvent( false, LoadString( IDS_BT_TRACK_PARSE_ERROR ) );
+		OnTrackerEvent( false, LoadString( IDS_BT_TRACK_PARSE_ERROR ).c_str() );
 		return;
 	}
 
@@ -534,29 +537,31 @@ void CBTTrackerRequest::ProcessHTTP()
 	}
 	else if ( pRoot && pRoot->IsType( CBENode::beString ) )
 	{
-		CString strError;
-		strError.Format( LoadString( IDS_BT_TRACK_ERROR ), (LPCTSTR)m_sName, (LPCTSTR)pRoot->GetString() );
-		OnTrackerEvent( false, strError, pRoot->GetString() );
+		std::wstring strError;
+		strError = std::format( L"Error from BitTorrent tracker for \"{{}}\" : \"{{}}\".", m_sName.c_str(), pRoot->GetString().c_str() );
+		OnTrackerEvent( false, strError.c_str(), pRoot->GetString().c_str() );
 	}
 	else
 	{
-		CString strData( (const char*)pBuffer->m_pBuffer, pBuffer->m_nLength );
-		theApp.Message( MSG_DEBUG | MSG_FACILITY_INCOMING, _T("[BT] Recieved bad BitTorrent tracker response: %s"), (LPCTSTR)strData.Trim() );
+		std::wstring strData( (const char*)pBuffer->m_pBuffer, (const char*)pBuffer->m_pBuffer + pBuffer->m_nLength );
+		strData.erase( 0, strData.find_first_not_of( L" \t\r\n" ) );
+		strData.erase( strData.find_last_not_of( L" \t\r\n" ) + 1 );
+		wprintf( L"[BT] Recieved bad BitTorrent tracker response: %s\n", strData.c_str() );
 
-		OnTrackerEvent( false, LoadString( IDS_BT_TRACK_PARSE_ERROR ) );
+		OnTrackerEvent( false, LoadString( IDS_BT_TRACK_PARSE_ERROR ).c_str() );
 	}
 }
 
 void CBTTrackerRequest::Process(const CBENode* pRoot)
 {
-	theApp.Message( MSG_DEBUG | MSG_FACILITY_INCOMING, _T("[BT] Recieved BitTorrent tracker response: %s"), (LPCTSTR)pRoot->Encode() );
+	wprintf( L"[BT] Recieved BitTorrent tracker response: %s\n", pRoot->Encode().c_str() );
 
 	// Check for failure
 	if ( const CBENode* pError = pRoot->GetNode( BT_DICT_FAILURE ) )
 	{
-		CString strError;
-		strError.Format( LoadString( IDS_BT_TRACK_ERROR ), (LPCTSTR)m_sName, (LPCTSTR)pError->GetString() );
-		OnTrackerEvent( false, strError, pError->GetString() );
+		std::wstring strError;
+		strError = std::format( L"Error from BitTorrent tracker for \"{{}}\" : \"{{}}\".", m_sName.c_str(), pError->GetString().c_str() );
+		OnTrackerEvent( false, strError.c_str(), pError->GetString().c_str() );
 		return;
 	}
 
@@ -564,14 +569,14 @@ void CBTTrackerRequest::Process(const CBENode* pRoot)
 	{
 		if ( ! pRoot->IsType( CBENode::beDict ) )
 		{
-			OnTrackerEvent( false, LoadString( IDS_BT_TRACK_PARSE_ERROR ) );
+			OnTrackerEvent( false, LoadString( IDS_BT_TRACK_PARSE_ERROR ).c_str() );
 			return;
 		}
 
 		const CBENode* pFiles = pRoot->GetNode( BT_DICT_FILES );
 		if ( ! pFiles || ! pFiles->IsType( CBENode::beDict ) )
 		{
-			OnTrackerEvent( false, LoadString( IDS_BT_TRACK_PARSE_ERROR ) );
+			OnTrackerEvent( false, LoadString( IDS_BT_TRACK_PARSE_ERROR ).c_str() );
 			return;
 		}
 
@@ -580,7 +585,7 @@ void CBTTrackerRequest::Process(const CBENode* pRoot)
 		const CBENode* pFile = pFiles->GetNode( nKey, Hashes::BtHash::byteCount );
 		if ( ! pFile || ! pFile->IsType( CBENode::beDict ) )
 		{
-			OnTrackerEvent( false, LoadString( IDS_BT_TRACK_PARSE_ERROR ) );
+			OnTrackerEvent( false, LoadString( IDS_BT_TRACK_PARSE_ERROR ).c_str() );
 			return;
 		}
 
@@ -641,7 +646,7 @@ void CBTTrackerRequest::Process(const CBENode* pRoot)
 					continue;
 
 				if ( ! IPv6FromString( pIP->GetString(), &saPeerIPv6 ) &&
-					 ! Network.Resolve( pIP->GetString(), (int32_t)pPort->GetInt(), &saPeer ) )
+					 ! Network.Resolve( pIP->GetString().c_str(), (int32_t)pPort->GetInt(), &saPeer ) )
 					continue;
 
 				if ( pID && pID->IsType( CBENode::beString ) && pID->m_nValue == Hashes::BtGuid::byteCount )
@@ -687,17 +692,17 @@ void CBTTrackerRequest::Process(const CBENode* pRoot)
 		}
 	}
 
-	CString strError;
-	strError.Format( LoadString( IDS_BT_TRACK_SUCCESS ), (LPCTSTR)m_sName, m_pSources.size() );
-	OnTrackerEvent( true, strError );
+	std::wstring strError;
+	strError = std::format( L"Received BitTorrent tracker response for \"{{}}\", {{}} new sources.", m_sName.c_str(), m_pSources.size() );
+	OnTrackerEvent( true, strError.c_str() );
 }
 
 void CBTTrackerRequest::ProcessUDP()
 {
-	if ( ! Network.Resolve( m_sURL, INTERNET_DEFAULT_HTTP_PORT, &m_pHost, TRUE ) )
+	if ( ! Network.Resolve( m_sURL.c_str(), INTERNET_DEFAULT_HTTP_PORT, &m_pHost, TRUE ) )
 	{
 		// Bad tracker name
-		OnTrackerEvent( false, LoadString( IDS_BT_TRACKER_DOWN ) );
+		OnTrackerEvent( false, LoadString( IDS_BT_TRACKER_DOWN ).c_str() );
 		return;
 	}
 
@@ -712,7 +717,7 @@ void CBTTrackerRequest::ProcessUDP()
 	if ( ! bSuccess )
 	{
 		// Time-out
-		OnTrackerEvent( false, LoadString( IDS_BT_TRACKER_DOWN ) );
+		OnTrackerEvent( false, LoadString( IDS_BT_TRACKER_DOWN ).c_str() );
 	}
 }
 
@@ -756,14 +761,14 @@ BOOL CBTTrackerRequest::OnConnect(CBTTrackerPacket* pPacket)
 		else
 		{
 			// Network error
-			OnTrackerEvent( false, LoadString( IDS_BT_TRACKER_DOWN ) );
+			OnTrackerEvent( false, LoadString( IDS_BT_TRACKER_DOWN ).c_str() );
 			Cancel();
 		}
 	}
 	else
 	{
 		// Out of memory
-		OnTrackerEvent( false, LoadString( IDS_BT_TRACKER_DOWN ) );
+		OnTrackerEvent( false, LoadString( IDS_BT_TRACKER_DOWN ).c_str() );
 		Cancel();
 	}
 
@@ -784,9 +789,9 @@ BOOL CBTTrackerRequest::OnAnnounce(CBTTrackerPacket* pPacket)
 		m_pSources.push_back( CBTTrackerSource( Hashes::BtGuid(), saPeer ) );
 	}
 
-	CString strError;
-	strError.Format( LoadString( IDS_BT_TRACK_SUCCESS ), (LPCTSTR)m_sName, m_pSources.size() );
-	OnTrackerEvent( true, strError );
+	std::wstring strError;
+	strError = std::format( L"Received BitTorrent tracker response for \"{{}}\", {{}} new sources.", m_sName.c_str(), m_pSources.size() );
+	OnTrackerEvent( true, strError.c_str() );
 	Cancel();
 
 	return TRUE;
@@ -802,9 +807,9 @@ BOOL CBTTrackerRequest::OnScrape(CBTTrackerPacket* pPacket)
 		m_nIncomplete = pPacket->ReadLongBE();
 	}
 
-	CString strError;
-	strError.Format( LoadString( IDS_BT_TRACK_SUCCESS ), (LPCTSTR)m_sName, 0 );
-	OnTrackerEvent( true, strError );
+	std::wstring strError;
+	strError = std::format( L"Received BitTorrent tracker response for \"{{}}\", {{}} new sources.", m_sName.c_str(), 0 );
+	OnTrackerEvent( true, strError.c_str() );
 	Cancel();
 
 	return TRUE;
@@ -812,11 +817,11 @@ BOOL CBTTrackerRequest::OnScrape(CBTTrackerPacket* pPacket)
 
 BOOL CBTTrackerRequest::OnError(CBTTrackerPacket* pPacket)
 {
-	CString strErrorMsg = pPacket->ReadStringUTF8();
+	std::wstring strErrorMsg = pPacket->ReadStringUTF8();
 
-	CString strError;
-	strError.Format( LoadString( IDS_BT_TRACK_ERROR ), (LPCTSTR)m_sName, (LPCTSTR)strErrorMsg );
-	OnTrackerEvent( false, strError, strErrorMsg );
+	std::wstring strError;
+	strError = std::format( L"Error from BitTorrent tracker for \"{{}}\" : \"{{}}\".", m_sName.c_str(), strErrorMsg.c_str() );
+	OnTrackerEvent( false, strError.c_str(), strErrorMsg.c_str() );
 	Cancel();
 
 	return TRUE;

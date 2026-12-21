@@ -40,7 +40,7 @@ private:
 protected:
 	virtual void OnRun() = 0;
 
-	inline bool BeginThread(LPCSTR szName = NULL, int32_t nPriority = THREAD_PRIORITY_NORMAL) throw()
+	inline bool BeginThread(const char* szName = NULL, int32_t nPriority = THREAD_PRIORITY_NORMAL) throw()
 	{
 		if ( IsThreadAlive() )
 			return true;

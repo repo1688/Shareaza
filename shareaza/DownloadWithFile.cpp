@@ -53,7 +53,7 @@ CFragmentedFile* CDownloadWithFile::GetFile()
 	return m_pFile.get();
 }
 
-BOOL CDownloadWithFile::FindByPath(const CString& sPath) const
+BOOL CDownloadWithFile::FindByPath(const std::wstring& sPath) const
 {
 	return m_pFile.get() && m_pFile->FindByPath( sPath );
 }
@@ -77,15 +77,15 @@ QWORD CDownloadWithFile::GetLength(uint32_t nIndex) const
 }
 
 // Get path of subfile
-CString CDownloadWithFile::GetPath(uint32_t nIndex) const
+std::wstring CDownloadWithFile::GetPath(uint32_t nIndex) const
 {
-	return m_pFile.get() ? m_pFile->GetPath( nIndex ) : CString();
+	return m_pFile.get() ? m_pFile->GetPath( nIndex ) : std::wstring();
 }
 
 // Get original name of subfile
-CString CDownloadWithFile::GetName(uint32_t nIndex) const
+std::wstring CDownloadWithFile::GetName(uint32_t nIndex) const
 {
-	return m_pFile.get() ? m_pFile->GetName( nIndex ) : CString();
+	return m_pFile.get() ? m_pFile->GetName( nIndex ) : std::wstring();
 }
 
 // Get completed size of subfile (in bytes)
@@ -107,13 +107,13 @@ uint32_t CDownloadWithFile::GetFileError() const
 }
 
 // Get more information about last file/disk operation error
-const CString& CDownloadWithFile::GetFileErrorString() const
+const std::wstring& CDownloadWithFile::GetFileErrorString() const
 {
 	return m_sFileError;
 }
 
 // Set file/disk error status
-void CDownloadWithFile::SetFileError(uint32_t nFileError, LPCTSTR szFileError)
+void CDownloadWithFile::SetFileError(uint32_t nFileError, const wchar_t* szFileError)
 {
 	m_nFileError = nFileError;
 	m_sFileError = szFileError;
@@ -123,7 +123,7 @@ void CDownloadWithFile::SetFileError(uint32_t nFileError, LPCTSTR szFileError)
 void CDownloadWithFile::ClearFileError()
 {
 	m_nFileError = ERROR_SUCCESS;
-	m_sFileError.Empty();
+	m_sFileError.clear();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -138,7 +138,7 @@ BOOL CDownloadWithFile::Open(const CShareazaFile* pFile)
 		if ( m_pFile->Open( pFile, ! IsCompleted() ) )
 			return TRUE;
 
-		SetFileError( m_pFile->GetFileError(), m_pFile->GetFileErrorString() );
+		SetFileError( m_pFile->GetFileError(), m_pFile->GetFileErrorString().c_str() );
 	}
 	return FALSE;
 }
@@ -155,7 +155,7 @@ BOOL CDownloadWithFile::Open(const CBTInfo& pBTInfo)
 		if ( m_pFile->Open( pBTInfo, ! IsCompleted() ) )
 			return TRUE;
 
-		SetFileError( m_pFile->GetFileError(), m_pFile->GetFileErrorString() );
+		SetFileError( m_pFile->GetFileError(), m_pFile->GetFileErrorString().c_str() );
 	}
 	return FALSE;
 }
@@ -211,9 +211,9 @@ void CDownloadWithFile::DeleteFile()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithFile rename the file
 
-bool CDownloadWithFile::Rename(const CString& strName)
+bool CDownloadWithFile::Rename(const std::wstring& strName)
 {
-	CString strNewName = SafeFilename( strName );
+	std::wstring strNewName = SafeFilename( strName );
 
 	// Don't bother if renaming to same name.
 	if ( m_sName == strNewName )
@@ -225,22 +225,22 @@ bool CDownloadWithFile::Rename(const CString& strName)
 		const uint32_t nCount = m_pFile->GetCount();
 		for( uint32_t nIndex = 0; nIndex < nCount; ++nIndex )
 		{
-			CString strFragmentName = m_pFile->GetName( nIndex ), strLeftover;
-			if ( ! strFragmentName.IsEmpty() )
+			std::wstring strFragmentName = m_pFile->GetName( nIndex ), strLeftover;
+			if ( ! strFragmentName.empty() )
 			{
-				int32_t nPos = strFragmentName.Find( _T('\\') );
+				int32_t nPos = strFragmentName.find(  L'\\'  );
 				if ( nPos != -1 )
 				{
-					strLeftover = strFragmentName.Mid( nPos );
-					strFragmentName = strFragmentName.Left( nPos );
+					strLeftover = strFragmentName.substr( (std::min)( size_t(  nPos  ), strFragmentName.size() ) );
+					strFragmentName = strFragmentName.substr( 0,  nPos  );
 				}
 
-				if ( strFragmentName.CompareNoCase( m_sName ) == 0 )
+				if ( _wcsicmp( strFragmentName.c_str(), m_sName.c_str() ) == 0 )
 					strFragmentName = strNewName + strLeftover;
 				else
-					strFragmentName = strNewName + _T("\\") + strFragmentName + strLeftover;
+					strFragmentName = strNewName + L"\\" + strFragmentName + strLeftover;
 
-				m_pFile->SetName( nIndex, strFragmentName );
+				m_pFile->SetName( nIndex, strFragmentName.c_str() );
 			}
 		}
 	}
@@ -253,7 +253,7 @@ bool CDownloadWithFile::Rename(const CString& strName)
 }
 
 // Move file(s) to destination. Returns 0 on success or file error number.
-uint32_t CDownloadWithFile::MoveFile(LPCTSTR pszDestination, LPPROGRESS_ROUTINE lpProgressRoutine, CDownloadTask* pTask)
+uint32_t CDownloadWithFile::MoveFile(const wchar_t* pszDestination, LPPROGRESS_ROUTINE lpProgressRoutine, CDownloadTask* pTask)
 {
 	assert( IsMoving() );
 
@@ -270,16 +270,16 @@ uint32_t CDownloadWithFile::MoveFile(LPCTSTR pszDestination, LPPROGRESS_ROUTINE 
 			// Save download every move
 			static_cast< CDownload* >( this )->Save();
 
-			CString sPath = m_pFile->GetPath( nIndex );
+			std::wstring sPath = m_pFile->GetPath( nIndex );
 
-			MarkFileAsDownload( sPath );
+			MarkFileAsDownload( sPath.c_str() );
 
-			LibraryBuilder.RequestPriority( sPath );
+			LibraryBuilder.RequestPriority( sPath.c_str() );
 
 			if ( nCount == 1 )
 			{
 				// Update with download hashes single-file download only
-				LibraryHistory.Add( sPath, static_cast< CDownload* >( this ) );
+				LibraryHistory.Add( sPath.c_str(), static_cast< CDownload* >( this ) );
 			}
 		}
 	}
@@ -287,12 +287,12 @@ uint32_t CDownloadWithFile::MoveFile(LPCTSTR pszDestination, LPPROGRESS_ROUTINE 
 		ret = ERROR_FILE_NOT_FOUND;
 
 	if ( ret == ERROR_SUCCESS )
-		theApp.Message( MSG_NOTICE, IDS_DOWNLOAD_MOVED, (LPCTSTR)GetDisplayName(), pszDestination );
+		wprintf( L"Moved \"%s\" to \"%s\", download complete.\n", GetDisplayName().c_str(), pszDestination );
 	else
 	{
-		CString strMessage;
-		strMessage.Format( LoadString( IDS_DOWNLOAD_CANT_MOVE ), (LPCTSTR)GetDisplayName(), pszDestination );
-		theApp.Message( MSG_ERROR | MSG_TRAY, _T("%s"), (LPCTSTR)( strMessage + _T(" ") + GetErrorString( ret ) ) );
+		std::wstring strMessage;
+		strMessage = std::format( L"Couldn't move download \"{{}}\" to \"{{}}\". Check that the incomplete file is not in use, and that your downloads folder exists and is writable.", GetDisplayName().c_str(), pszDestination );
+		wprintf( L"%s\n", (  strMessage + L" " + GetErrorString( ret )  ).c_str() );
 	}
 	
 	if ( Settings.Downloads.ClearSourcesAfter )
@@ -379,11 +379,11 @@ uint32_t CDownloadWithFile::GetTimeRemaining() const
 	return ( ( nTimeRemaining > 0xFFFFFFFF ) ? 0xFFFFFFFF : (uint32_t)nTimeRemaining );
 }
 
-CString CDownloadWithFile::GetDisplayName() const
+std::wstring CDownloadWithFile::GetDisplayName() const
 {
-	if ( m_sName.GetLength() ) return m_sName;
+	if ( m_sName.length() ) return m_sName;
 
-	CString strName;
+	std::wstring strName;
 
 	if ( m_oSHA1 )
 		strName = m_oSHA1.toShortUrn();
@@ -396,7 +396,7 @@ CString CDownloadWithFile::GetDisplayName() const
 	else if ( m_oMD5 )
 		strName = m_oMD5.toShortUrn();
 	else
-		strName = _T("Unknown File");
+		strName = L"Unknown File";
 
 	return strName;
 }
@@ -413,9 +413,9 @@ BOOL CDownloadWithFile::IsPositionEmpty(QWORD nOffset)
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithFile get a string of available ranges
 
-bool CDownloadWithFile::GetAvailableRanges(CString& strRanges) const
+bool CDownloadWithFile::GetAvailableRanges(std::wstring& strRanges) const
 {
-	strRanges.Empty();
+	strRanges.clear();
 
 	if ( !m_pFile.get() || !m_pFile->IsValid() )
 		return false;
@@ -424,18 +424,18 @@ bool CDownloadWithFile::GetAvailableRanges(CString& strRanges) const
 	if ( oAvailable.empty() )
 		return false;
 
-	CString strRange;
-	strRanges = _T("bytes ");
+	std::wstring strRange;
+	strRanges = L"bytes ";
 	Fragments::List::const_iterator pItr = oAvailable.begin();
 	const Fragments::List::const_iterator pEnd = oAvailable.end();
-	for ( ; pItr != pEnd && strRanges.GetLength() < HTTP_HEADER_MAX_LINE - 256
+	for ( ; pItr != pEnd && strRanges.length() < HTTP_HEADER_MAX_LINE - 256
 		; ++pItr )
 	{
-		strRange.Format( _T("%I64u-%I64u,"), pItr->begin(), pItr->end() - 1 );
+		strRange = std::format( L"{}-{},",  pItr->begin(),  pItr->end() - 1  );
 		strRanges += strRange;
 	}
 
-	strRanges.TrimRight( _T(',') );
+	strRanges.erase( strRanges.find_last_not_of( L',' ) + 1 );
 
 	return true;
 }
@@ -545,7 +545,7 @@ BOOL CDownloadWithFile::MakeComplete()
 	VERIFY_FILE_ACCESS( hFile, m_sPath )
 	if ( hFile == INVALID_HANDLE_VALUE ) return FALSE;
 
-	CString strURI = GetMetadata()->GetAttributeValue( CXMLAttribute::schemaName );
+	std::wstring strURI = GetMetadata()->GetAttributeValue( CXMLAttribute::schemaName );
 	BOOL bSuccess = FALSE;
 
 	if ( CheckURI( strURI, CSchema::uriAudio ) )
@@ -564,7 +564,7 @@ BOOL CDownloadWithFile::MakeComplete()
 BOOL CDownloadWithFile::AppendMetadataID3v1(HANDLE hFile, CXMLElement* pXML)
 {
 	DWORD nBytes;
-	CString str;
+	std::wstring str;
 
 	ID3V1 pID3 = {};
 	SetFilePointer( hFile, 0, NULL, FILE_BEGIN );
@@ -658,13 +658,13 @@ void CDownloadWithFile::ToXML(tinyxml2::XMLElement* pNode)
 			for ( POSITION pos = oInfo.m_pFiles.GetHeadPosition() ; pos ; ++nIndex )
 			{
 				CBTInfo::CBTFile* pBTFile = oInfo.m_pFiles.GetNext( pos );
-				if ( m_pFile.get() && m_pFile->GetName( nIndex ).IsEmpty() )
-					m_pFile->SetName( nIndex, pBTFile->m_sPath );
+				if ( m_pFile.get() && m_pFile->GetName( nIndex ).empty() )
+					m_pFile->SetName( nIndex, pBTFile->m_sPath.c_str() );
 			}
 		}
 		else
-			if ( m_pFile.get() && m_pFile->GetName( nIndex ).IsEmpty() )
-				m_pFile->SetName( nIndex, m_sName );
+			if ( m_pFile.get() && m_pFile->GetName( nIndex ).empty() )
+				m_pFile->SetName( nIndex, m_sName.c_str() );
 	}
 
 	m_pFile->ToXML( (pNode)->InsertNewChildElement( "file" ) );

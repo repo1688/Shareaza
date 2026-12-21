@@ -22,8 +22,8 @@ namespace
 
 			m_bLoaded = true;
 
-			CString strFile = GetRegistryFilePath();
-			if ( m_oDoc.LoadFile( CStringA( strFile ) ) == tinyxml2::XML_SUCCESS )
+			std::wstring strFile = GetRegistryFilePath();
+			if ( m_oDoc.LoadFile( Conv::Utf8( strFile ).c_str() ) == tinyxml2::XML_SUCCESS )
 			{
 				m_pRoot = m_oDoc.FirstChildElement( "registry" );
 			}
@@ -46,35 +46,35 @@ namespace
 			bool bFound;
 		};
 
-		static CString GetRegistryFilePath()
+		static std::wstring GetRegistryFilePath()
 		{
-			return GetShareazaAppDataPath() + _T("\\reg.xml");
+			return GetShareazaAppDataPath() + L"\\reg.xml";
 		}
 
-		static CString BuildKeyPath(LPCTSTR pszSection, LPCTSTR pszSubKey)
+		static std::wstring BuildKeyPath(const wchar_t* pszSection, const wchar_t* pszSubKey)
 		{
-			CString strPath;
+			std::wstring strPath;
 			if ( pszSubKey && *pszSubKey )
 			{
-				if ( _tcsnicmp( pszSubKey, _T("HKEY_"), 5 ) == 0 )
+				if ( _tcsnicmp( pszSubKey, L"HKEY_", 5 ) == 0 )
 					strPath = pszSubKey;
 				else
-					strPath = CString( _T("HKEY_CURRENT_USER\\") ) + pszSubKey;
+					strPath = std::wstring( L"HKEY_CURRENT_USER\\" ) + pszSubKey;
 			}
 			else
 			{
-				strPath = CString( _T("HKEY_CURRENT_USER\\") ) + REGISTRY_KEY;
+				strPath = std::wstring( L"HKEY_CURRENT_USER\\" ) + REGISTRY_KEY;
 			}
 
 			if ( pszSection && *pszSection )
 			{
-				strPath += _T("\\");
+				strPath += L"\\";
 				strPath += pszSection;
 			}
 			return strPath;
 		}
 
-		static tinyxml2::XMLElement* FindKeyRecursive(tinyxml2::XMLElement* pParent, const CString& strPath)
+		static tinyxml2::XMLElement* FindKeyRecursive(tinyxml2::XMLElement* pParent, const std::wstring& strPath)
 		{
 			if ( pParent == NULL )
 				return NULL;
@@ -82,7 +82,7 @@ namespace
 			for ( tinyxml2::XMLElement* pKey = pParent->FirstChildElement( "key" ) ; pKey ; pKey = pKey->NextSiblingElement( "key" ) )
 			{
 				const char* pszPath = pKey->Attribute( "path" );
-				if ( pszPath && _tcsicmp( Conv::Wide( pszPath ), strPath ) == 0 )
+				if ( pszPath && _wcsicmp( Conv::Wide( pszPath ).c_str(), strPath.c_str() ) == 0 )
 					return pKey;
 
 				tinyxml2::XMLElement* pFound = FindKeyRecursive( pKey, strPath );
@@ -92,13 +92,13 @@ namespace
 			return NULL;
 		}
 
-		tinyxml2::XMLElement* FindKey(const CString& strPath)
+		tinyxml2::XMLElement* FindKey(const std::wstring& strPath)
 		{
 			EnsureLoaded();
 			return FindKeyRecursive( m_pRoot, strPath );
 		}
 
-		tinyxml2::XMLElement* GetOrCreateKey(const CString& strPath)
+		tinyxml2::XMLElement* GetOrCreateKey(const std::wstring& strPath)
 		{
 			tinyxml2::XMLElement* pKey = FindKey( strPath );
 			if ( pKey )
@@ -106,13 +106,13 @@ namespace
 
 			// Attach under the closest existing parent key; otherwise under <registry>
 			tinyxml2::XMLElement* pParentKey = NULL;
-			CString strParent = strPath;
+			std::wstring strParent = strPath;
 			for ( ;; )
 			{
-				int32_t nSlash = strParent.ReverseFind( '\\' );
+				int32_t nSlash = strParent.rfind(  '\\'  );
 				if ( nSlash <= 0 )
 					break;
-				strParent = strParent.Left( nSlash );
+				strParent = strParent.substr( 0,  nSlash  );
 				pParentKey = FindKey( strParent );
 				if ( pParentKey )
 					break;
@@ -127,22 +127,22 @@ namespace
 			return pKey;
 		}
 
-		tinyxml2::XMLElement* FindValue(tinyxml2::XMLElement* pKey, LPCTSTR pszName) const
+		tinyxml2::XMLElement* FindValue(tinyxml2::XMLElement* pKey, const wchar_t* pszName) const
 		{
 			if ( pKey == NULL )
 				return NULL;
 			for ( tinyxml2::XMLElement* pValue = pKey->FirstChildElement( "value" ) ; pValue ; pValue = pValue->NextSiblingElement( "value" ) )
 			{
 				const char* pszValueName = pValue->Attribute( "name" );
-				if ( pszValueName && _tcsicmp( Conv::Wide( pszValueName ), pszName ) == 0 )
+				if ( pszValueName && _wcsicmp( Conv::Wide( pszValueName ).c_str(), pszName ) == 0 )
 					return pValue;
 			}
 			return NULL;
 		}
 
-		CString GetString(LPCTSTR pszSection, LPCTSTR pszName, LPCTSTR pszDefault, LPCTSTR pszSubKey)
+		std::wstring GetString(const wchar_t* pszSection, const wchar_t* pszName, const wchar_t* pszDefault, const wchar_t* pszSubKey)
 		{
-			CString strKeyPath = BuildKeyPath( pszSection, pszSubKey );
+			std::wstring strKeyPath = BuildKeyPath( pszSection, pszSubKey );
 			tinyxml2::XMLElement* pKey = FindKey( strKeyPath );
 			tinyxml2::XMLElement* pValue = FindValue( pKey, pszName );
 			if ( pValue )
@@ -151,15 +151,15 @@ namespace
 				if ( pszType == NULL || _stricmp( pszType, "REG_SZ" ) == 0 || _stricmp( pszType, "REG_EXPAND_SZ" ) == 0 )
 				{
 					const char* pszText = pValue->GetText();
-					return pszText ? Conv::Wide( pszText ) : CString();
+					return pszText ? Conv::Wide( pszText ) : std::wstring();
 				}
 			}
-			return pszDefault ? CString( pszDefault ) : CString();
+			return pszDefault ? std::wstring( pszDefault ) : std::wstring();
 		}
 
-		uint32_t GetDword(LPCTSTR pszSection, LPCTSTR pszName, uint32_t nDefault, LPCTSTR pszSubKey)
+		uint32_t GetDword(const wchar_t* pszSection, const wchar_t* pszName, uint32_t nDefault, const wchar_t* pszSubKey)
 		{
-			CString strKeyPath = BuildKeyPath( pszSection, pszSubKey );
+			std::wstring strKeyPath = BuildKeyPath( pszSection, pszSubKey );
 			tinyxml2::XMLElement* pKey = FindKey( strKeyPath );
 			tinyxml2::XMLElement* pValue = FindValue( pKey, pszName );
 			if ( pValue )
@@ -169,15 +169,15 @@ namespace
 				{
 					const char* pszText = pValue->GetText();
 					if ( pszText && *pszText )
-						return (uint32_t)_tcstoul( Conv::Wide( pszText ), NULL, 10 );
+						return (uint32_t)wcstoul( Conv::Wide( pszText ).c_str(), NULL, 10 );
 				}
 			}
 			return nDefault;
 		}
 
-		BOOL SetString(LPCTSTR pszSection, LPCTSTR pszName, LPCTSTR pszValue, LPCTSTR pszSubKey)
+		BOOL SetString(const wchar_t* pszSection, const wchar_t* pszName, const wchar_t* pszValue, const wchar_t* pszSubKey)
 		{
-			CString strKeyPath = BuildKeyPath( pszSection, pszSubKey );
+			std::wstring strKeyPath = BuildKeyPath( pszSection, pszSubKey );
 			tinyxml2::XMLElement* pKey = GetOrCreateKey( strKeyPath );
 			if ( pKey == NULL )
 				return FALSE;
@@ -196,9 +196,9 @@ namespace
 			return TRUE;
 		}
 
-		BOOL SetDword(LPCTSTR pszSection, LPCTSTR pszName, uint32_t nValue, LPCTSTR pszSubKey)
+		BOOL SetDword(const wchar_t* pszSection, const wchar_t* pszName, uint32_t nValue, const wchar_t* pszSubKey)
 		{
-			CString strKeyPath = BuildKeyPath( pszSection, pszSubKey );
+			std::wstring strKeyPath = BuildKeyPath( pszSection, pszSubKey );
 			tinyxml2::XMLElement* pKey = GetOrCreateKey( strKeyPath );
 			if ( pKey == NULL )
 				return FALSE;
@@ -211,17 +211,17 @@ namespace
 				pKey->InsertEndChild( pValue );
 			}
 			pValue->SetAttribute( "type", "REG_DWORD" );
-			CString strValue;
-			strValue.Format( _T("%u"), (uint32_t)nValue );
+			std::wstring strValue;
+			strValue = std::format( L"{}",  (uint32_t)nValue  );
 			pValue->SetText( Conv::Utf8( strValue ).c_str() );
 			m_bDirty = true;
 			AutoFlush();
 			return TRUE;
 		}
 
-		BOOL DeleteValue(LPCTSTR pszSection, LPCTSTR pszName, LPCTSTR pszSubKey)
+		BOOL DeleteValue(const wchar_t* pszSection, const wchar_t* pszName, const wchar_t* pszSubKey)
 		{
-			CString strKeyPath = BuildKeyPath( pszSection, pszSubKey );
+			std::wstring strKeyPath = BuildKeyPath( pszSection, pszSubKey );
 			tinyxml2::XMLElement* pKey = FindKey( strKeyPath );
 			tinyxml2::XMLElement* pValue = FindValue( pKey, pszName );
 			if ( pValue == NULL )
@@ -233,9 +233,9 @@ namespace
 			return TRUE;
 		}
 
-		void GetValueNames(LPCTSTR pszSection, CListCompat<CString>& oNames, LPCTSTR pszSubKey)
+		void GetValueNames(const wchar_t* pszSection, CListCompat<std::wstring>& oNames, const wchar_t* pszSubKey)
 		{
-			CString strKeyPath = BuildKeyPath( pszSection, pszSubKey );
+			std::wstring strKeyPath = BuildKeyPath( pszSection, pszSubKey );
 			tinyxml2::XMLElement* pKey = FindKey( strKeyPath );
 			if ( pKey == NULL )
 				return;
@@ -280,10 +280,10 @@ namespace
 			if ( nSize > 0 && oPrinter.CStr()[ nSize - 1 ] == 0 )
 				nSize--;
 
-			CString strFile = GetRegistryFilePath();
-			CString strTemp = strFile + _T(".tmp");
+			std::wstring strFile = GetRegistryFilePath();
+			std::wstring strTemp = strFile + L".tmp";
 
-			HANDLE hFile = CreateFile( strTemp, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL );
+			HANDLE hFile = CreateFile( strTemp.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL );
 			if ( hFile == INVALID_HANDLE_VALUE )
 				return;
 
@@ -293,7 +293,7 @@ namespace
 
 			if ( bOk && nWritten == (uint32_t)nSize )
 			{
-				if ( MoveFileEx( strTemp, strFile, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH ) )
+				if ( MoveFileEx( strTemp.c_str(), strFile.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH ) )
 					m_bDirty = false;
 			}
 		}
@@ -315,7 +315,7 @@ namespace
 //////////////////////////////////////////////////////////////////////
 // CRegistry read a string value
 
-CString CRegistry::GetString(LPCTSTR pszSection, LPCTSTR pszName, LPCTSTR pszDefault, LPCTSTR pszSubKey, BOOL /*bIgnoreHKCU*/)
+std::wstring CRegistry::GetString(const wchar_t* pszSection, const wchar_t* pszName, const wchar_t* pszDefault, const wchar_t* pszSubKey, BOOL /*bIgnoreHKCU*/)
 {
 	return GetStore().GetString( pszSection, pszName, pszDefault, pszSubKey );
 }
@@ -323,7 +323,7 @@ CString CRegistry::GetString(LPCTSTR pszSection, LPCTSTR pszName, LPCTSTR pszDef
 //////////////////////////////////////////////////////////////////////
 // CRegistry read an integer value
 
-uint32_t CRegistry::GetDword(LPCTSTR pszSection, LPCTSTR pszName, uint32_t nDefault, LPCTSTR pszSubKey)
+uint32_t CRegistry::GetDword(const wchar_t* pszSection, const wchar_t* pszName, uint32_t nDefault, const wchar_t* pszSubKey)
 {
 	return GetStore().GetDword( pszSection, pszName, nDefault, pszSubKey );
 }
@@ -331,7 +331,7 @@ uint32_t CRegistry::GetDword(LPCTSTR pszSection, LPCTSTR pszName, uint32_t nDefa
 //////////////////////////////////////////////////////////////////////
 // CRegistry write a string value
 
-BOOL CRegistry::SetString(LPCTSTR pszSection, LPCTSTR pszName, LPCTSTR pszValue, LPCTSTR pszSubKey)
+BOOL CRegistry::SetString(const wchar_t* pszSection, const wchar_t* pszName, const wchar_t* pszValue, const wchar_t* pszSubKey)
 {
 	return GetStore().SetString( pszSection, pszName, pszValue, pszSubKey );
 }
@@ -339,17 +339,17 @@ BOOL CRegistry::SetString(LPCTSTR pszSection, LPCTSTR pszName, LPCTSTR pszValue,
 //////////////////////////////////////////////////////////////////////
 // CRegistry write an int value
 
-BOOL CRegistry::SetDword(LPCTSTR pszSection, LPCTSTR pszName, uint32_t nValue, LPCTSTR pszSubKey)
+BOOL CRegistry::SetDword(const wchar_t* pszSection, const wchar_t* pszName, uint32_t nValue, const wchar_t* pszSubKey)
 {
 	return GetStore().SetDword( pszSection, pszName, nValue, pszSubKey );
 }
 
-BOOL CRegistry::DeleteValue(LPCTSTR pszSection, LPCTSTR pszName, LPCTSTR pszSubKey)
+BOOL CRegistry::DeleteValue(const wchar_t* pszSection, const wchar_t* pszName, const wchar_t* pszSubKey)
 {
 	return GetStore().DeleteValue( pszSection, pszName, pszSubKey );
 }
 
-void CRegistry::GetValueNames(LPCTSTR pszSection, CListCompat<CString>& oNames, LPCTSTR pszSubKey)
+void CRegistry::GetValueNames(const wchar_t* pszSection, CListCompat<std::wstring>& oNames, const wchar_t* pszSubKey)
 {
 	GetStore().GetValueNames( pszSection, oNames, pszSubKey );
 }

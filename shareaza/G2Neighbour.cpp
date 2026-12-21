@@ -65,8 +65,7 @@ CG2Neighbour::CG2Neighbour(CNeighbour* pBase) :
 	m_tLastQueryIn		( 0 ),
 	m_nCountQueryIn		( 0 )
 {
-	theApp.Message( MSG_INFO, IDS_HANDSHAKE_ONLINE_G2, (LPCTSTR)m_sAddress,
-		m_sUserAgent.IsEmpty() ? _T("Unknown") : (LPCTSTR)m_sUserAgent );
+	wprintf( L"Gnutella2 connection with neighbour %s established successfully (%s).\n", m_sAddress.c_str(), m_sUserAgent.empty() ? L"Unknown" : m_sUserAgent.c_str() );
 
 	SendStartups();
 }
@@ -351,9 +350,8 @@ BOOL CG2Neighbour::ProcessPackets(CBuffer* pInput)
 		{
 			bSuccess = OnPacket( pPacket );
 		}
-		catch ( CRazaException* pException )
+		catch ( const CRazaException& )
 		{
-			pException->Delete();
 			// bSuccess = FALSE;		// SHOULD THIS BE LIKE THIS?
 			bSuccess = TRUE;
 		}
@@ -423,7 +421,7 @@ BOOL CG2Neighbour::OnPacket(CG2Packet* pPacket)
 	case G2_PACKET_PROFILE_DELIVERY:
 		return OnProfileDelivery( pPacket );
 	default:
-		theApp.Message( MSG_DEBUG, _T("TCP: Received unexpected packet %s from %s"), (LPCTSTR)pPacket->GetType(), (LPCTSTR)CString( inet_ntoa( m_pHost.sin_addr ) ) );
+		wprintf( L"TCP: Received unexpected packet %s from %s\n", pPacket->GetType().c_str(), WideFromAscii( inet_ntoa( m_pHost.sin_addr  ) ).c_str() );
 	}
 
 	return TRUE;
@@ -683,7 +681,7 @@ CG2Packet* CG2Neighbour::CreateLNIPacket(CG2Neighbour* pOwner)
 	pPacket->WriteLongBE( (uint32_t)nMyVolume );
 	if ( pOwner->IsIPv6Host() ? Network.IsFirewalled( CHECK_UDP6 ) : Network.IsFirewalled())
 	{
-		theApp.Message( MSG_DEBUG, _T("Sending LNI/FW") );
+		wprintf( L"Sending LNI/FW\n" );
 		pPacket->WritePacket( G2_PACKET_FW, 0 );
 	}
 
@@ -771,7 +769,7 @@ BOOL CG2Neighbour::OnLNI(CG2Packet* pPacket)
 		}
 		else if ( nType == G2_PACKET_FW && nLength == 0 )
 		{
-			CString sAddress;
+			std::wstring sAddress;
 			USHORT nPort;
 
 			if ( IsIPv6Host() )
@@ -781,16 +779,14 @@ BOOL CG2Neighbour::OnLNI(CG2Packet* pPacket)
 			}
 			else
 			{
-				sAddress = CString( inet_ntoa( m_pHost.sin_addr ) );
+				sAddress = WideFromAscii( inet_ntoa( m_pHost.sin_addr  ) );
 				nPort = htons( m_pHost.sin_port );
 			}
 
-			theApp.Message( MSG_INFO, _T("Received /LNI/FW from %s:%lu"),
-				(LPCTSTR)sAddress, nPort );
+			wprintf( L"Received /LNI/FW from %s:%lu\n", sAddress.c_str(), nPort );
 
 			if ( m_nNodeType == ntHub )
-				theApp.Message( MSG_ERROR, _T("Hub %s:%lu sent LNI with firewall flag"),
-				(LPCTSTR)sAddress, nPort );
+				wprintf( L"Hub %s:%lu sent LNI with firewall flag\n", sAddress.c_str(), nPort );
 		
 			m_bFirewalled = TRUE;
 		}
@@ -806,10 +802,10 @@ BOOL CG2Neighbour::OnLNI(CG2Packet* pPacket)
 	{
 		if ( IsIPv6Host() )
 			HostCache.Gnutella2.AddIPv6( &m_pHostIPv6.sin6_addr, htons( m_pHostIPv6.sin6_port ),
-				NULL, 0, m_pVendor->m_sCode );
+				NULL, 0, m_pVendor->m_sCode.c_str() );
 		else
 			HostCache.Gnutella2.Add( &m_pHost.sin_addr, htons( m_pHost.sin_port ),
-				NULL, 0, m_pVendor->m_sCode );
+				NULL, 0, m_pVendor->m_sCode.c_str() );
 	}
 
 	return TRUE;
@@ -847,14 +843,14 @@ CG2Packet* CG2Neighbour::CreateKHLPacket(CG2Neighbour* pOwner)
 				pNeighbour->m_nNodeType != ntLeaf &&
 				! Network.IsSelfIP( pNeighbour->m_pHost.sin_addr ) )
 		{
-			if ( pNeighbour->m_pVendor && pNeighbour->m_pVendor->m_sCode.GetLength() == 4 )
+			if ( pNeighbour->m_pVendor && pNeighbour->m_pVendor->m_sCode.length() == 4 )
 			{
 				pPacket->WritePacket( G2_PACKET_NEIGHBOUR_HUB, bIPv6Neighbour ? 16 + 18 : 16 + 6, TRUE );	// 4
 				pPacket->WritePacket( G2_PACKET_HUB_STATUS, 4 );				// 4
 				pPacket->WriteShortBE( (uint16_t)pNeighbour->m_nLeafCount );		// 2
 				pPacket->WriteShortBE( (uint16_t)pNeighbour->m_nLeafLimit );		// 2
 				pPacket->WritePacket( G2_PACKET_VENDOR, 4 );					// 3
-				pPacket->WriteString( pNeighbour->m_pVendor->m_sCode );			// 5
+				pPacket->WriteString( pNeighbour->m_pVendor->m_sCode.c_str() );			// 5
 			}
 			else
 			{
@@ -908,7 +904,7 @@ CG2Packet* CG2Neighbour::CreateKHLPacket(CG2Neighbour* pOwner)
 
 			int32_t nLength = nAddressInfoLength;
 
-			if ( pHost->m_pVendor && pHost->m_pVendor->m_sCode.GetLength() == 4 )
+			if ( pHost->m_pVendor && pHost->m_pVendor->m_sCode.length() == 4 )
 				nLength += 7;
 			if ( pOwner && pOwner->m_nNodeType == ntLeaf && pHost->m_nKeyValue != 0 && pHost->m_nKeyHost == Network.m_pHost.sin_addr.S_un.S_addr )
 				nLength += 8;
@@ -917,10 +913,10 @@ CG2Packet* CG2Neighbour::CreateKHLPacket(CG2Neighbour* pOwner)
 
 			pPacket->WritePacket( G2_PACKET_CACHED_HUB, nLength, nLength > nAddressInfoLength );
 
-			if ( pHost->m_pVendor && pHost->m_pVendor->m_sCode.GetLength() == 4 )
+			if ( pHost->m_pVendor && pHost->m_pVendor->m_sCode.length() == 4 )
 			{
 				pPacket->WritePacket( G2_PACKET_VENDOR, 4 );				// 3
-				pPacket->WriteString( pHost->m_pVendor->m_sCode, FALSE );	// 4
+				pPacket->WriteString( pHost->m_pVendor->m_sCode.c_str(), FALSE );	// 4
 			}
 
 			if ( pOwner && pOwner->m_nNodeType == ntLeaf && pHost->m_nKeyValue != 0 && pHost->m_nKeyHost == Network.m_pHost.sin_addr.S_un.S_addr )
@@ -1002,7 +998,7 @@ BOOL CG2Neighbour::ParseKHLPacket(CG2Packet* pPacket, const SOCKADDR* pHost)
 				IN6_ADDR nAddressIPv6 = IN6ADDR_ANY_INIT;
 				uint32_t nAddress = 0, nKey = 0, tSeen = tNow;
 				uint16_t nPort = 0, nLeafs = 0, nLeafLimit = 0;
-				CString strVendor;
+				std::wstring strVendor;
 				//Hashes::Guid oNodeID;
 				//DWORD nFileCount = 0, nFileVolume = 0;
 
@@ -1097,10 +1093,10 @@ BOOL CG2Neighbour::ParseKHLPacket(CG2Packet* pPacket, const SOCKADDR* pHost)
 					CHostCacheHostPtr pCached = NULL;
 					if ( pHostIPv6 )
 						pCached = HostCache.Gnutella2.AddIPv6(
-							&nAddressIPv6, nPort, &pHostIPv6->sin6_addr, tSeen, strVendor );
+							&nAddressIPv6, nPort, &pHostIPv6->sin6_addr, tSeen, strVendor.c_str() );
 					else if ( pHostIPv4 )
 						pCached = HostCache.Gnutella2.Add(
-							(IN_ADDR*)&nAddress, nPort, &pHostIPv4->sin_addr, tSeen, strVendor );
+							(IN_ADDR*)&nAddress, nPort, &pHostIPv4->sin_addr, tSeen, strVendor.c_str() );
 
 					if ( pCached != NULL )
 					{
@@ -1167,9 +1163,8 @@ BOOL CG2Neighbour::ParseKHLPacket(CG2Packet* pPacket, const SOCKADDR* pHost)
 		bInvalid = TRUE;
 
 	if ( bInvalid )
-		theApp.Message( MSG_ERROR, _T("[G2] Invalid KHL packet received from %s"),
-		(LPCTSTR) ( pHostIPv6 ? IPv6ToString( &pHostIPv6->sin6_addr ) 
-		: CString( inet_ntoa( pHostIPv4->sin_addr ) ) ) );
+		wprintf( L"[G2] Invalid KHL packet received from %s\n", ( pHostIPv6 ? IPv6ToString( &pHostIPv6->sin6_addr )
+		: WideFromAscii( inet_ntoa( pHostIPv4->sin_addr  ) ) ).c_str() );
 
 	return TRUE;
 }
@@ -1241,7 +1236,7 @@ BOOL CG2Neighbour::OnHAW(CG2Packet* pPacket)
 	m_tLastHAWIn = GetTickCount();
 	m_nCountHAWIn ++;
 
-	CString strVendor;
+	std::wstring strVendor;
 	G2_PACKET nType;
 	uint32_t nLength;
 
@@ -1301,10 +1296,10 @@ BOOL CG2Neighbour::OnHAW(CG2Packet* pPacket)
 	pPacket->Read( oGUID );
 	
 	if ( nAddress )
-		HostCache.Gnutella2.Add( (IN_ADDR*)&nAddress, nPort, &m_pHost.sin_addr, 0, strVendor );
+		HostCache.Gnutella2.Add( (IN_ADDR*)&nAddress, nPort, &m_pHost.sin_addr, 0, strVendor.c_str() );
 
 	if ( !IN6_IS_ADDR_UNSPECIFIED( &nAddressIPv6 ) )
-		HostCache.Gnutella2.AddIPv6( &nAddressIPv6, nPortIPv6, &m_pHostIPv6.sin6_addr, 0, strVendor );
+		HostCache.Gnutella2.AddIPv6( &nAddressIPv6, nPortIPv6, &m_pHostIPv6.sin6_addr, 0, strVendor.c_str() );
 
 	if ( nTTL > 0 && nHops < 255 )
 	{
@@ -1346,8 +1341,8 @@ BOOL CG2Neighbour::OnQuery(CG2Packet* pPacket)
 	{
 		if ( ! pSearch )
 		{
-			DEBUG_ONLY( pPacket->Debug( _T("Malformed Query.") ) );
-			theApp.Message( MSG_WARNING, IDS_PROTOCOL_BAD_QUERY, (LPCTSTR)m_sAddress );
+			DEBUG_ONLY( pPacket->Debug( L"Malformed Query." ) );
+			wprintf( L"Received a malformatted query packet from %s, ignoring.\n", m_sAddress.c_str() );
 		}
 		Statistics.Current.Gnutella2.Dropped++;
 		m_nDropCount++;
@@ -1392,9 +1387,7 @@ BOOL CG2Neighbour::OnQuery(CG2Packet* pPacket)
 			Send( Neighbours.CreateQueryWeb( pSearch->m_oGUID, false, NULL, false ) );
 		}
 
-		theApp.Message( MSG_WARNING, IDS_PROTOCOL_EXCESS,
-			(LPCTSTR)( ( IsIPv6Host() ? HostToString( &m_pHostIPv6 ) : HostToString( &m_pHost ) ) + _T(" [TCP]") ),
-			(LPCTSTR)( pSearch->IsIPv6Endpoint() ? HostToString( &pSearch->m_pEndpointIPv6 ) : HostToString( &pSearch->m_pEndpoint ) ) );
+		wprintf( L"Received a packet from %s for %s which excess query limits, ignoring.\n", (  ( IsIPv6Host() ? HostToString( &m_pHostIPv6 ) : HostToString( &m_pHost ) ) + L" [TCP]"  ).c_str(), (  pSearch->IsIPv6Endpoint() ? HostToString( &pSearch->m_pEndpointIPv6 ) : HostToString( &pSearch->m_pEndpoint )  ).c_str() );
 		Statistics.Current.Gnutella2.Dropped++;
 		m_nDropCount++;
 		return TRUE;
@@ -1608,11 +1601,10 @@ BOOL CG2Neighbour::OnQueryKeyAns(CG2Packet* pPacket)
 	if ( pCache != NULL )
 	{
 
-		CString sAddress = pCache->IsIPv6Host() ? IPv6ToString( &nAddressIPv6 ) 
-			: CString( inet_ntoa( *(IN_ADDR*)&nAddress ) );
+		std::wstring sAddress = pCache->IsIPv6Host() ? IPv6ToString( &nAddressIPv6 ) 
+			: WideFromAscii( inet_ntoa( *(IN_ADDR*)&nAddress ) );
 
-		theApp.Message( MSG_DEBUG, _T("Got a query key for %s:%i via neighbour %s: 0x%x"),
-			(LPCTSTR) sAddress, nPort, (LPCTSTR)m_sAddress, nKey );
+		wprintf( L"Got a query key for %s:%i via neighbour %s: 0x%x\n", sAddress.c_str(), nPort, m_sAddress.c_str(), nKey );
 
 		if ( pCache->IsIPv6Host() )
 			pCache->SetKeyIPv6( nKey, &m_pHostIPv6.sin6_addr );
@@ -1637,8 +1629,8 @@ bool CG2Neighbour::OnPush(CG2Packet* pPacket)
 	if ( !pPacket->SkipCompound( nLength, 6 ) )
 	{
 		// Ignore packet and return that it was handled
-		theApp.Message( MSG_NOTICE, IDS_PROTOCOL_SIZE_PUSH, (LPCTSTR)m_sAddress );
-		DEBUG_ONLY( pPacket->Debug( _T("BadPush") ) );
+		wprintf( L"Neighbour %s forwarded a push packet with invalid length, ignoring.\n", m_sAddress.c_str() );
+		DEBUG_ONLY( pPacket->Debug( L"BadPush" ) );
 		++Statistics.Current.Gnutella2.Dropped;
 		++m_nDropCount;
 		return true;
@@ -1671,7 +1663,7 @@ bool CG2Neighbour::OnPush(CG2Packet* pPacket)
 		{
 			// Can't push open a connection, ignore packet and return that it was
 			// handled
-			theApp.Message( MSG_NOTICE, IDS_PROTOCOL_ZERO_PUSH, (LPCTSTR)m_sAddress );
+			wprintf( L"Neighbour %s forwarded a push request to a firewalled address, ignoring.\n", m_sAddress.c_str() );
 			++Statistics.Current.Gnutella2.Dropped;
 			++m_nDropCount;
 			return true;
@@ -1706,7 +1698,7 @@ bool CG2Neighbour::OnPush(CG2Packet* pPacket)
 		{
 			// Can't push open a connection, ignore packet and return that it was
 			// handled
-			theApp.Message( MSG_NOTICE, IDS_PROTOCOL_ZERO_PUSH, (LPCTSTR)m_sAddress );
+			wprintf( L"Neighbour %s forwarded a push request to a firewalled address, ignoring.\n", m_sAddress.c_str() );
 			++Statistics.Current.Gnutella2.Dropped;
 			++m_nDropCount;
 			return true;
@@ -1730,10 +1722,10 @@ BOOL CG2Neighbour::OnProfileChallenge(CG2Packet* /*pPacket*/)
 
 	CG2Packet* pProfile = CG2Packet::New( G2_PACKET_PROFILE_DELIVERY, TRUE );
 
-	CString strXML = MyProfile.GetXML()->ToString( TRUE );
+	std::wstring strXML = MyProfile.GetXML()->ToString( TRUE );
 
-	pProfile->WritePacket( G2_PACKET_XML, pProfile->GetStringLen( strXML ) );
-	pProfile->WriteString( strXML, FALSE );
+	pProfile->WritePacket( G2_PACKET_XML, pProfile->GetStringLen( strXML.c_str() ) );
+	pProfile->WriteString( strXML.c_str(), FALSE );
 
 	Send( pProfile, TRUE, TRUE );
 
@@ -1756,7 +1748,7 @@ BOOL CG2Neighbour::OnProfileDelivery(CG2Packet* pPacket)
 
 		if ( nType == G2_PACKET_XML )
 		{
-			CXMLElement* pXML = CXMLElement::FromString( pPacket->ReadString( nLength ), TRUE );
+			CXMLElement* pXML = CXMLElement::FromString( pPacket->ReadString( nLength ).c_str(), TRUE );
 
 			if ( pXML )
 			{

@@ -1,43 +1,32 @@
 #pragma once
 
 //
-// ExceptionCompat.h — 去 MFC 阶段 6：自实现异常类型与抛出函数
+// NativeException.h — 去 MFC 完成阶段：标准 C++ 异常类型
 //
-// 替换 MFC 静态库(uafxcw)提供的 CException/CFileException
-// 以及 AfxThrowUserException/AfxThrowMemoryException/AfxThrowFileException/
-// AfxThrowArchiveException。语义对齐 MFC（afx.h / filex.cpp / arccore.cpp）：
-//   - 异常以指针形式抛出，调用方 catch 后显式 Delete()
-//   - CRazaFileException 的 cause 枚举值与 MFC CFileException 完全一致，
-//     OsErrorToException 的错误码映射逐条复制自 MFC filex.cpp
-//
-// 由 StdAfx.h 在 StringCompat.h 之后包含（异常类内的 CString 已重定向到
-// CRazaString），随后把 CException/CFileException 重定向到
-// 本文件类型。
+// 用 std::exception 派生的值异常替换原 MFC CException/CFileException 语义。
+// 所有异常以值抛出、以 const 引用捕获，由编译器管理生命周期，不再需要 Delete()。
 //
 
+#include <exception>
+#include <string>
 #include <windows.h>
-#include <tchar.h>
 
 // 前置声明：CRazaFileException::ThrowOsError 内部调用
 inline void __declspec(noreturn) RazaThrowFileException( int32_t nCause,
-	LONG lOsError, LPCTSTR lpszFileName );
-
+	LONG lOsError = -1, const wchar_t* lpszFileName = NULL );
 
 // ---------------------------------------------------------------------------
-// 异常基类：与 MFC CException 的接口子集一致（Delete() 释放自身）
+// 异常基类：对应原 MFC CException 的通用异常（用户/内存异常）
 // ---------------------------------------------------------------------------
-class CRazaException
+class CRazaException : public std::exception
 {
 public:
-	virtual ~CRazaException() {}
-
-	// MFC 异常都以指针抛出，由捕获方调用 Delete() 释放（等价于 delete this）
-	virtual void Delete() { delete this; }
+	CRazaException() : std::exception( "Raza exception" ) {}
+	explicit CRazaException( const char* pszMessage ) : std::exception( pszMessage ) {}
 };
 
-
 // ---------------------------------------------------------------------------
-// 文件异常：对应 MFC CFileException
+// 文件异常：对应原 MFC CFileException
 // ---------------------------------------------------------------------------
 class CRazaFileException : public CRazaException
 {
@@ -61,15 +50,16 @@ public:
 		endOfFile
 	};
 
-	explicit CRazaFileException( int32_t nCause = none, LONG lOsError = -1,
-		LPCTSTR lpszFileName = NULL )
-		: m_cause( nCause )
+	CRazaFileException( int32_t nCause = none, LONG lOsError = -1,
+		const wchar_t* lpszFileName = NULL )
+		: CRazaException( "File exception" )
+		, m_cause( nCause )
 		, m_lOsError( lOsError )
-		, m_strFileName( lpszFileName ? lpszFileName : _T("") )
+		, m_strFileName( lpszFileName ? lpszFileName : L"" )
 	{
 	}
 
-	// 与 MFC CFileException::OsErrorToException 逐条一致（filex.cpp）
+	// 与原 MFC CFileException::OsErrorToException 逐条一致（filex.cpp）
 	static int32_t OsErrorToException( LONG lOsErr )
 	{
 		switch ( (UINT)lOsErr )
@@ -114,34 +104,32 @@ public:
 	}
 
 	// 与 MFC CFileException::ThrowOsError 一致：lOsError==0 时不抛出
-	static void ThrowOsError( LONG lOsError, LPCTSTR lpszFileName = NULL )
+	static void ThrowOsError( LONG lOsError, const wchar_t* lpszFileName = NULL )
 	{
 		if ( lOsError != 0 )
 			RazaThrowFileException( OsErrorToException( lOsError ), lOsError, lpszFileName );
 	}
 
-	int32_t     m_cause;
-	LONG    m_lOsError;
-	CString m_strFileName;
+	int32_t         m_cause;
+	LONG            m_lOsError;
+	std::wstring    m_strFileName;
 };
 
-
 // ---------------------------------------------------------------------------
-// 抛出函数（对应 MFC AfxThrow*；本工程仅使用以下 3 个）
+// 抛出函数（值抛出，对应原 MFC AfxThrow*）
 // ---------------------------------------------------------------------------
 inline void __declspec(noreturn) RazaThrowUserException()
 {
-	throw new CRazaException();
+	throw CRazaException();
 }
 
 inline void __declspec(noreturn) RazaThrowMemoryException()
 {
-	throw new CRazaException();
+	throw CRazaException();
 }
 
 inline void __declspec(noreturn) RazaThrowFileException( int32_t nCause,
-	LONG lOsError = -1, LPCTSTR lpszFileName = NULL )
+	LONG lOsError, const wchar_t* lpszFileName )
 {
-	throw new CRazaFileException( nCause, lOsError, lpszFileName );
+	throw CRazaFileException( nCause, lOsError, lpszFileName );
 }
-

@@ -14,13 +14,13 @@ public:
 
 	void			SetDouble( double f )		{ m_nType = typeDouble; m_fDouble = f; }
 	void			SetBool( bool b )			{ m_nType = typeBool; m_bBool = b; }
-	void			SetString( const CString& s )	{ m_nType = typeString; m_sString = s; }
+	void			SetString( const std::wstring& s )	{ m_nType = typeString; m_sString = s; }
 
 	bool			IsString() const			{ return m_nType == typeString; }
 	bool			IsEmpty() const				{ return m_nType == typeEmpty; }
-	bool			StringEquals( LPCTSTR psz ) const
+	bool			StringEquals( const wchar_t* psz ) const
 	{
-		return m_nType == typeString && m_sString.CompareNoCase( psz ) == 0;
+		return m_nType == typeString && _wcsicmp( m_sString.c_str(), psz ) == 0;
 	}
 
 	// Mirrors CComVariant::ChangeType(VT_UI4) followed by .ulVal.
@@ -30,7 +30,7 @@ public:
 		{
 		case typeDouble:	nOut = (uint32_t)m_fDouble; return true;
 		case typeBool:		nOut = m_bBool ? 0xFFFFFFFFu : 0u; return true;	// VARIANT_TRUE(-1) -> ULONG_MAX
-		case typeString:	nOut = (uint32_t)_tcstoul( m_sString, NULL, 10 ); return true;
+		case typeString:	nOut = (uint32_t)_tcstoul( m_sString.c_str(), NULL, 10 ); return true;
 		default:			return false;
 		}
 	}
@@ -42,18 +42,18 @@ public:
 		{
 		case typeDouble:	fOut = m_fDouble; return true;
 		case typeBool:		fOut = m_bBool ? -1.0 : 0.0; return true;	// VARIANT_TRUE == -1
-		case typeString:	fOut = _tcstod( m_sString, NULL ); return true;
+		case typeString:	fOut = _tcstod( m_sString.c_str(), NULL ); return true;
 		default:			return false;
 		}
 	}
 
-	CString			ToString() const
+	std::wstring			ToString() const
 	{
-		CString s;
+		std::wstring s;
 		switch ( m_nType )
 		{
-		case typeDouble:	s.Format( _T("%g"), m_fDouble ); break;
-		case typeBool:		s = m_bBool ? _T("-1") : _T("0"); break;
+		case typeDouble:	s = std::format( L"{:g}",  m_fDouble  ); break;
+		case typeBool:		s = m_bBool ? L"-1" : L"0"; break;
 		case typeString:	s = m_sString; break;
 		default:			break;
 		}
@@ -64,7 +64,7 @@ private:
 	Type			m_nType;
 	double			m_fDouble;
 	bool			m_bBool;
-	CString			m_sString;
+	std::wstring			m_sString;
 };
 
 #pragma pack(1)
@@ -147,10 +147,10 @@ class CLibraryBuilderInternals
 {
 // Operations
 public:
-	bool		ExtractMetadata(uint32_t nIndex, const CString& strPath, HANDLE hFile);
+	bool		ExtractMetadata(uint32_t nIndex, const std::wstring& strPath, HANDLE hFile);
 
 	// Windows properties
-	bool		ExtractProperties(uint32_t nIndex, const CString& strPath);
+	bool		ExtractProperties(uint32_t nIndex, const std::wstring& strPath);
 
 // Implementation
 private:
@@ -159,25 +159,25 @@ private:
 	bool		ScanMP3Frame(CXMLElement* pXML, HANDLE hFile, uint32_t nIgnore);
 
 	// Module Version
-	bool		ReadVersion(uint32_t nIndex, LPCTSTR pszPath);
-	bool		CopyVersionField(CXMLElement* pXML, LPCTSTR pszAttribute, uint8_t* pBuffer, LPCTSTR pszKey, uint32_t nLangId, bool bCommaToDot = false);
-	CString		GetVersionKey(uint8_t* pBuffer, LPCTSTR pszKey, uint32_t nLangId);
+	bool		ReadVersion(uint32_t nIndex, const wchar_t* pszPath);
+	bool		CopyVersionField(CXMLElement* pXML, const wchar_t* pszAttribute, uint8_t* pBuffer, const wchar_t* pszKey, uint32_t nLangId, bool bCommaToDot = false);
+	std::wstring		GetVersionKey(uint8_t* pBuffer, const wchar_t* pszKey, uint32_t nLangId);
 	uint32_t		GetBestLanguageId(LPVOID pBuffer);
 	bool		GetLanguageId(LPVOID pBuffer, UINT nSize, uint16_t nLangId, uint32_t &nId, bool bOnlyPrimary = false);
 
 	// Module Manifest Validation
-	bool		ValidateManifest(LPCTSTR pszPath);
+	bool		ValidateManifest(const wchar_t* pszPath);
 
 	// Windows Installer
-	bool		ReadMSI(uint32_t nIndex, LPCTSTR pszPath);
-	CString		GetSummaryField(MSIHANDLE hSummaryInfo, UINT nProperty);
+	bool		ReadMSI(uint32_t nIndex, const wchar_t* pszPath);
+	std::wstring		GetSummaryField(MSIHANDLE hSummaryInfo, UINT nProperty);
 
 	// General Media
 	bool		ReadFLV(uint32_t nIndex, HANDLE hFile);
 	bool		ReadFLVVariable(HANDLE hFile, uint32_t& nRemaning, CFlvValue& varData, CXMLElement* pXML = NULL);
 	bool		ReadFLVDouble(HANDLE hFile, uint32_t& nRemaning, double& dValue);
 	bool		ReadFLVBool(HANDLE hFile, uint32_t& nRemaning, bool& bValue);
-	bool		ReadFLVString(HANDLE hFile, uint32_t& nRemaning, BOOL bLong, CStringA& strValue);
+	bool		ReadFLVString(HANDLE hFile, uint32_t& nRemaning, BOOL bLong, std::string& strValue);
 	bool		ReadFLVEMCA(HANDLE hFile, uint32_t& nRemaning, CXMLElement* pXML = NULL);
 
 	bool		ReadASF(uint32_t nIndex, HANDLE hFile);
@@ -188,17 +188,17 @@ private:
 
 	bool		ReadOGG(uint32_t nIndex, HANDLE hFile);
 	uint8_t*		ReadOGGPage(HANDLE hFile, uint32_t& nBuffer, uint8_t nFlags, uint32_t nSequence, uint32_t nMinSize = 0);
-	bool		ReadOGGString(uint8_t*& pOGG, uint32_t& nOGG, CString& str);
+	bool		ReadOGGString(uint8_t*& pOGG, uint32_t& nOGG, std::wstring& str);
 
 	bool		ReadAPE(uint32_t nIndex, HANDLE hFile, bool bPreferFooter);
 
-	bool		ReadPDF(uint32_t nIndex, HANDLE hFile, LPCTSTR pszPath);
-	CString		ReadPDFLine(HANDLE hFile, bool bReverse, bool bComplex = false, bool bSplitter = true);
-	CString		DecodePDFText(CString strInput);
+	bool		ReadPDF(uint32_t nIndex, HANDLE hFile, const wchar_t* pszPath);
+	std::wstring		ReadPDFLine(HANDLE hFile, bool bReverse, bool bComplex = false, bool bSplitter = true);
+	std::wstring		DecodePDFText(std::wstring strInput);
 
-	bool		ReadCHM(uint32_t nIndex, HANDLE hFile, LPCTSTR pszPath);
+	bool		ReadCHM(uint32_t nIndex, HANDLE hFile, const wchar_t* pszPath);
 
-	bool		ReadTorrent(uint32_t nIndex, HANDLE hFile, LPCTSTR pszPath);
+	bool		ReadTorrent(uint32_t nIndex, HANDLE hFile, const wchar_t* pszPath);
 
 	bool		ReadDJVU(uint32_t nIndex, HANDLE hFile);
 };

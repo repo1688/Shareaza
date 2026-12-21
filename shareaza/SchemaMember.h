@@ -14,9 +14,9 @@ public:
 		smfNone, smfTimeMMSS, smfBitrate, smfFrequency, smfTimeHHMMSSdec
 	};
 
-	CString		m_sName;
-	CString		m_sType;
-	CString		m_sTitle;
+	std::wstring		m_sName;
+	std::wstring		m_sType;
+	std::wstring		m_sTitle;
 	BOOL		m_bElement;
 	BOOL		m_bNumeric;
 	BOOL		m_bGUID;
@@ -35,19 +35,19 @@ public:
 	int32_t			m_nColumnWidth;
 	int32_t			m_nColumnAlign;
 
-	CString		m_sLinkURI;
-	CString		m_sLinkName;
+	std::wstring		m_sLinkURI;
+	std::wstring		m_sLinkName;
 
 	inline POSITION GetItemIterator() const
 	{
 		if ( m_pItems.empty() ) return NULL;
-		auto pIt = new CListCompat<CString>::const_iterator( m_pItems.begin() );
+		auto pIt = new CListCompat<std::wstring>::const_iterator( m_pItems.begin() );
 		return (POSITION)pIt;
 	}
-	inline CString GetNextItem(POSITION& pos) const
+	inline std::wstring GetNextItem(POSITION& pos) const
 	{
-		auto pIt = (CListCompat<CString>::const_iterator*)pos;
-		CString val = *(*pIt);
+		auto pIt = (CListCompat<std::wstring>::const_iterator*)pos;
+		std::wstring val = *(*pIt);
 		++(*pIt);
 		if ( *pIt == m_pItems.end() )
 		{
@@ -61,14 +61,14 @@ public:
 
 	BOOL		LoadSchema(const CXMLElement* pRoot, const CXMLElement* pElement);
 	BOOL		LoadDescriptor(const CXMLElement* pXML);
-	CString		GetValueFrom(const CXMLElement* pElement, LPCTSTR pszDefault = NULL, BOOL bFormat = FALSE, BOOL bNoValidation = FALSE) const;
-	void		SetValueTo(CXMLElement* pBase, const CString& strValue = CString(), BOOL bFormat = FALSE) const;
+	std::wstring		GetValueFrom(const CXMLElement* pElement, const wchar_t* pszDefault = NULL, BOOL bFormat = FALSE, BOOL bNoValidation = FALSE) const;
+	void		SetValueTo(CXMLElement* pBase, const std::wstring& strValue = std::wstring(), BOOL bFormat = FALSE) const;
 
 protected:
 	CSchema*			m_pSchema;
-	CListCompat< CString >	m_pItems;
+	CListCompat< std::wstring >	m_pItems;
 
-	void		AddItem(const CString& strItem);
+	void		AddItem(const std::wstring& strItem);
 	BOOL		LoadType(const CXMLElement* pType);
 	BOOL		LoadDisplay(const CXMLElement* pXML);
 

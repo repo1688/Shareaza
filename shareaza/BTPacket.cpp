@@ -143,7 +143,7 @@ void CDHT::Connect()
 				CHostCacheHostPtr pCache = (*i);
 
 				SOCKADDR_IN sa;
-				if ( Network.Resolve( pCache->Address(), pCache->m_nPort, &sa ) ){
+				if ( Network.Resolve( pCache->Address().c_str(), pCache->m_nPort, &sa ) ){
 					uint8_t tid[4];
 					make_tid(tid, "fn", 0);
 					send_find_node( (sockaddr*)&sa, sizeof( SOCKADDR_IN ), tid, 4, &oID[ 0 ], 3, 0 );
@@ -599,9 +599,6 @@ void CBTPacket::ToBuffer(CBuffer* pBuffer, bool /*bTCP*/)
 	assert( pBuffer->m_nLength );
 }
 
-//////////////////////////////////////////////////////////////////////
-// CBTPacket un-serialize
-
 CBTPacket* CBTPacket::ReadBuffer(CBuffer* pBuffer)
 {
 	uint32_t nLength = (uint32_t) - 1;
@@ -684,97 +681,97 @@ void CBTPacket::SmartDump(const SOCKADDR_IN6* pAddress, BOOL bUDP, BOOL bOutgoin
 	CPacket::SmartDump( pAddress, bUDP, bOutgoing, nNeighbourUnique );
 }
 
-CString CBTPacket::GetType() const
+std::wstring CBTPacket::GetType() const
 {
-	CString sType;
+	std::wstring sType;
 	switch ( m_nType )
 	{
 	case BT_PACKET_CHOKE:
-		sType = _T("Choke");
+		sType = L"Choke";
 		break;
 	case BT_PACKET_UNCHOKE:
-		sType = _T("Unchoke");
+		sType = L"Unchoke";
 		break;
 	case BT_PACKET_INTERESTED:
-		sType = _T("Interested");
+		sType = L"Interested";
 		break;
 	case BT_PACKET_NOT_INTERESTED:
-		sType = _T("NotInterested");
+		sType = L"NotInterested";
 		break;
 	case BT_PACKET_HAVE:
-		sType = _T("Have");
+		sType = L"Have";
 		break;
 	case BT_PACKET_BITFIELD:
-		sType = _T("Bitfield");
+		sType = L"Bitfield";
 		break;
 	case BT_PACKET_REQUEST:
-		sType = _T("Request");
+		sType = L"Request";
 		break;
 	case BT_PACKET_PIECE:
-		sType = _T("Piece");
+		sType = L"Piece";
 		break;
 	case BT_PACKET_CANCEL:
-		sType = _T("Cancel");
+		sType = L"Cancel";
 		break;
 	case BT_PACKET_DHT_PORT:
-		sType = _T("DHT port");
+		sType = L"DHT port";
 		break;
 	case BT_PACKET_EXTENSION:
 		switch( m_nExtension )
 		{
 		case BT_EXTENSION_HANDSHAKE:
-			sType = _T("Handshake");
+			sType = L"Handshake";
 			break;
 		case BT_EXTENSION_NOP:
 			{
 				CBENode* m_pNodeQ = m_pNode->GetNode("q");
 				if ( m_pNodeQ )
-					sType = _T("DHT ") + CString( (LPCSTR) m_pNodeQ->m_pValue, m_pNodeQ->m_nValue );
+					sType = L"DHT " + std::wstring( (const char*) m_pNodeQ->m_pValue, (const char*) m_pNodeQ->m_pValue + m_pNodeQ->m_nValue );
 				else
-					sType = _T("DHT");
+					sType = L"DHT";
 			}
 			break;
 		default:
-			sType.Format( _T("Ext %02u"), m_nExtension );
+			sType = std::format( L"Ext {:02}",  m_nExtension  );
 		}
 		break;
 	case BT_PACKET_HANDSHAKE:
-		sType = _T("ExtHandshake");
+		sType = L"ExtHandshake";
 		break;
 	case BT_PACKET_SOURCE_REQUEST:
-		sType = _T("SrcRequest");
+		sType = L"SrcRequest";
 		break;
 	case BT_PACKET_SOURCE_RESPONSE:
-		sType = _T("SrcResponse");
+		sType = L"SrcResponse";
 		break;
 	case BT_PACKET_KEEPALIVE:
-		sType = _T("Keep-Alive");
+		sType = L"Keep-Alive";
 		break;
 	default:
-		sType.Format( _T("%u"), m_nType );
+		sType = std::format( L"{}",  m_nType  );
 	}
 	return sType;
 }
 
-CString CBTPacket::ToHex() const
+std::wstring CBTPacket::ToHex() const
 {
 	return CPacket::ToHex();
 }
 
-CString CBTPacket::ToASCII() const
+std::wstring CBTPacket::ToASCII() const
 {
 	switch ( m_nType )
 	{
 	case BT_PACKET_DHT_PORT:
 		{
-			CString sPort;
-			sPort.Format( _T("port: %u"), ntohs( *(uint16_t*)m_pBuffer ) );
+			std::wstring sPort;
+			sPort = std::format( L"port: {}",  ntohs( *(uint16_t*)m_pBuffer )  );
 			return sPort;
 		}
 	case BT_PACKET_BITFIELD:
 		{
-			CString sLength;
-			sLength.Format( _T("length: %u bytes"), m_nLength );
+			std::wstring sLength;
+			sLength = std::format( L"length: {} bytes",  m_nLength  );
 			return sLength;
 		}
 	}
@@ -811,7 +808,8 @@ BOOL CBTPacket::OnPacket(const SOCKADDR_IN* pHost)
 			if ( Network.GetPort() == ntohs( *pPort ) && ! Datagrams.IsStable() )
 			{
 				CQuickLock oLock( HostCache.BitTorrent.m_pSection );
-				CHostCacheHostPtr pCache = HostCache.BitTorrent.Find( &pHost->sin_addr );
+				const char* pszHostAddr = inet_ntoa( pHost->sin_addr );
+				CHostCacheHostPtr pCache = HostCache.BitTorrent.Find( std::wstring( pszHostAddr, pszHostAddr + strlen( pszHostAddr ) ).c_str() );
 				uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 				//If we firewaled than we can't get udp packed from host that we don't send it
 				if ( ! pCache )
@@ -854,98 +852,6 @@ BOOL CBTPacket::OnPacket(const SOCKADDR_IN* pHost)
 	DHT.OnPacket( pHost, this );
 
 	return TRUE;
-/*
-	// Get packet type and transaction id
-	const CBENode* pType = m_pNode->GetNode( BT_DICT_TYPE );
-	const CBENode* pTransID = m_pNode->GetNode( BT_DICT_TRANSACT_ID );
-	if ( ! pType ||
-		 ! pType->IsType( CBENode::beString ) ||
-		 ! pTransID ||
-		 ! pTransID->IsType( CBENode::beString ) )
-		 return FALSE;
-
-	CString sType = pType->GetString();
-	if ( sType == BT_DICT_QUERY )
-	{
-		// Query message
-		const CBENode* pQueryMethod = m_pNode->GetNode( BT_DICT_QUERY );
-		if ( ! pQueryMethod ||
-			 ! pQueryMethod->IsType( CBENode::beString ) )
-			return FALSE;
-
-		CString sQueryMethod = pQueryMethod->GetString();
-		if ( sQueryMethod == BT_DICT_PING )
-		{
-			// Ping
-			return OnPing( pHost );
-		}
-		else if ( sQueryMethod == BT_DICT_FIND_NODE )
-		{
-			// TODO: Find node
-		}
-		else if ( sQueryMethod == BT_DICT_GET_PEERS )
-		{
-			// TODO: Get peers
-		}
-		else if ( sQueryMethod == BT_DICT_ANNOUNCE_PEER )
-		{
-			// TODO: Announce peer
-		}
-		// else if ( sQueryMethod == BT_DICT_ERROR_LONG ) - ???
-
-		return TRUE;
-	}
-	else if ( sType == BT_DICT_RESPONSE )
-	{
-		// Response message
-		const CBENode* pResponse = m_pNode->GetNode( BT_DICT_RESPONSE );
-		if ( ! pResponse ||
-			 ! pResponse->IsType( CBENode::beDict ) )
-			 return FALSE;
-
-		Hashes::BtGuid oNodeGUID;
-		const CBENode* pNodeID = pResponse->GetNode( BT_DICT_ID );
-		if ( ! pNodeID ||
-			 ! pNodeID->GetString( oNodeGUID ) )
-			return FALSE;
-
-		pCache->m_oBtGUID = oNodeGUID;
-		pCache->m_sDescription = oNodeGUID.toString();
-
-		// TODO: Check queries pool for pTransID
-
-		// Save access token
-		const CBENode* pToken = pResponse->GetNode( BT_DICT_TOKEN );
-		if ( pToken && pToken->IsType( CBENode::beString ) )
-		{
-			pCache->m_Token.resize( (size_t)pToken->m_nValue );
-			CopyMemory( pCache->m_Token.data(), pToken->m_pValue, (size_t)pToken->m_nValue );
-		}
-
-		const CBENode* pPeers = pResponse->GetNode( BT_DICT_VALUES );
-		if ( pPeers && pPeers->IsType( CBENode::beList) )
-		{
-		}
-
-		const CBENode* pNodes = pResponse->GetNode( BT_DICT_NODES );
-		if ( pNodes && pNodes->IsType( CBENode::beString ) )
-		{
-		}
-
-		return TRUE;
-	}
-	else if ( sType == BT_DICT_ERROR )
-	{
-		// Error message
-		const CBENode* pError = m_pNode->GetNode( BT_DICT_ERROR );
-		if ( ! pError ||
-			 ! pError->IsType( CBENode::beList ) )
-			return FALSE;
-
-		return OnError( pHost );
-	}
-
-	return FALSE;*/
 }
 
 BOOL CBTPacket::OnPacket(const SOCKADDR_IN6* pHost)
@@ -1011,78 +917,9 @@ BOOL CBTPacket::OnPacket(const SOCKADDR_IN6* pHost)
 	return TRUE;
 }
 
-//BOOL CBTPacket::OnPing(const SOCKADDR_IN* pHost)
-//{
-//	const CBENode* pTransID = m_pNode->GetNode( BT_DICT_TRANSACT_ID );
-//
-//	const CBENode* pQueryData = m_pNode->GetNode( BT_DICT_DATA );
-//	if ( ! pQueryData ||
-//		 ! pQueryData->IsType( CBENode::beDict ) )
-//		return FALSE;
-//
-//	Hashes::BtGuid oNodeGUID;
-//	const CBENode* pNodeID = pQueryData->GetNode( BT_DICT_ID );
-//	if ( ! pNodeID ||
-//		 ! pNodeID->GetString( oNodeGUID ) )
-//		return FALSE;
-//
-//	{
-//		CQuickLock oLock( HostCache.BitTorrent.m_pSection );
-//
-//		CHostCacheHostPtr pCache = HostCache.BitTorrent.Add( &pHost->sin_addr, htons( pHost->sin_port ) );
-//		if ( pCache )
-//		{
-//			pCache->m_oBtGUID = oNodeGUID;
-//			pCache->m_sDescription = oNodeGUID.toString();
-//
-//			HostCache.BitTorrent.m_nCookie++;
-//		}
-//	}
-//
-//	// Send pong
-//
-//	CBTPacket* pPacket = CBTPacket::New();
-//	CBENode* pRoot = pPacket->m_pNode.get();
-//	assert( pRoot );
-//
-//	pRoot->Add( BT_DICT_RESPONSE )->Add( BT_DICT_ID )->SetString( MyProfile.oGUIDBT );
-//	pRoot->Add( BT_DICT_TYPE )->SetString( BT_DICT_RESPONSE );
-//	pRoot->Add( BT_DICT_TRANSACT_ID )->SetString( (LPCSTR)pTransID->m_pValue, (size_t)pTransID->m_nValue );
-//	pRoot->Add( BT_DICT_VENDOR )->SetString( theApp.m_pBTVersion, 4 );
-//
-//	Datagrams.Send( pHost, pPacket );
-//
-//	return TRUE;
-//}
 
-//BOOL CBTPacket::OnError(const SOCKADDR_IN* /*pHost*/)
-//{
-//	return TRUE;
-//}
 
-/*BOOL CBTPacket::Ping(const SOCKADDR_IN* pHost)
-{
-	CBTPacket* pPingPacket = CBTPacket::New();
-	CBENode* pPing = pPingPacket->m_pNode.get();
-	pPing->Add( BT_DICT_DATA )->Add( BT_DICT_ID )->SetString( MyProfile.oGUIDBT );
-	pPing->Add( BT_DICT_TYPE )->SetString( BT_DICT_QUERY );
-	pPing->Add( BT_DICT_TRANSACT_ID )->SetString( "1234" ); // TODO
-	pPing->Add( BT_DICT_QUERY )->SetString( BT_DICT_PING );
-	pPing->Add( BT_DICT_VENDOR )->SetString( theApp.m_pBTVersion, 4 );
-	return Datagrams.Send( pHost, pPingPacket );
-}*/
 
-/*BOOL CBTPacket::GetPeers(const SOCKADDR_IN* pHost, const Hashes::BtGuid& oNodeGUID, const Hashes::BtHash& oGUID)
-{
-	CBENode pGetPeers;
-	CBENode* pGetPeersData = pGetPeers.Add( BT_DICT_DATA );
-	pGetPeersData->Add( BT_DICT_ID )->SetString( oNodeGUID );
-	pGetPeersData->Add( "info_hash" )->SetString( oGUID );
-	pGetPeers.Add( BT_DICT_TYPE )->SetString( BT_DICT_QUERY );
-	pGetPeers.Add( BT_DICT_TRANSACT_ID )->SetString( "4567" ); // TODO
-	pGetPeers.Add( BT_DICT_QUERY )->SetString( BT_DICT_GET_PEERS );
-	pGetPeers.Add( BT_DICT_VENDOR )->SetString( theApp.m_pBTVersion, 4 );
-	CBuffer pOutput;
-	pGetPeers.Encode( &pOutput );
-	return Datagrams.Send( pHost, pOutput );
-}*/
+
+
+

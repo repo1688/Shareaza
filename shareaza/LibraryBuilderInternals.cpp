@@ -19,37 +19,37 @@
 #define ReadValueOrFail(hFile, nID, nRead, nValue, nFile) \
 	if ( ! ReadFile( hFile, &nID, 4, (LPDWORD)(LPDWORD)&nRead, NULL ) || nRead != 4 || nID != nValue ) return false;
 
-LPCTSTR GetColorsByBits(uint32_t nBits)
+const wchar_t* GetColorsByBits(uint32_t nBits)
 {
 	if ( nBits == 0 )
-		return _T("");
+		return L"";
 	else if ( nBits == 1 )
-		return _T("2");
+		return L"2";
 	else if ( nBits == 2 )
-		return _T("4");
+		return L"4";
 	else if ( nBits <= 4 )
-		return _T("16");
+		return L"16";
 	else if ( nBits <= 8)
-		return _T("256");
+		return L"256";
 	else if ( nBits <= 16 )
-		return _T("64K");
+		return L"64K";
 	else if ( nBits <= 24 )
-		return _T("16.7M");
+		return L"16.7M";
 	else
-		return _T("16.7M + Alpha");
+		return L"16.7M + Alpha";
 }
 
 
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilderInternals extract metadata (threaded)
 
-bool CLibraryBuilderInternals::ExtractMetadata(uint32_t nIndex, const CString& strPath, HANDLE hFile)
+bool CLibraryBuilderInternals::ExtractMetadata(uint32_t nIndex, const std::wstring& strPath, HANDLE hFile)
 {
-	CString strType = PathFindExtension( strPath );
-	strType.MakeLower();
+	std::wstring strType = PathFindExtension( strPath.c_str() );
+	for ( auto& ch : strType ) ch = towlower( ch );
 
-	if ( strType == _T(".mp3") || strType == _T(".mpc") ||
-		 strType == _T(".mpp") || strType == _T(".mp+") )
+	if ( strType == L".mp3" || strType == L".mpc" ||
+		 strType == L".mpp" || strType == L".mp+" )
 	{
 		if ( !Settings.Library.ScanMP3 )
 			return false;
@@ -61,33 +61,33 @@ bool CLibraryBuilderInternals::ExtractMetadata(uint32_t nIndex, const CString& s
 		if ( bGood )
 			return true;
 	}
-	else if ( strType == _T(".exe") || strType == _T(".dll") )
+	else if ( strType == L".exe" || strType == L".dll" )
 	{
 		if ( !Settings.Library.ScanEXE )
 			return false;
-		return ReadVersion( nIndex, strPath );
+		return ReadVersion( nIndex, strPath.c_str() );
 	}
-	else if ( strType == _T(".msi") )
+	else if ( strType == L".msi" )
 	{
 		if ( !Settings.Library.ScanMSI )
 			return false;
-		return ReadMSI( nIndex, strPath );
+		return ReadMSI( nIndex, strPath.c_str() );
 	}
-	else if ( strType == _T(".flv") )
+	else if ( strType == L".flv" )
 	{
 		if ( !Settings.Library.ScanFLV )
 			return false;
 		if ( ! ReadFLV( nIndex, hFile ) )
 			return true;
 	}
-	else if ( strType == _T(".asf") || strType == _T(".wma") || strType == _T(".wmv") )
+	else if ( strType == L".asf" || strType == L".wma" || strType == L".wmv" )
 	{
 		if ( !Settings.Library.ScanASF )
 			return false;
 		if ( ! ReadASF( nIndex, hFile ) )
 			return true;
 	}
-	else if ( strType == _T(".avi") )
+	else if ( strType == L".avi" )
 	{
 		if ( !Settings.Library.ScanAVI )
 			return false;
@@ -97,7 +97,7 @@ bool CLibraryBuilderInternals::ExtractMetadata(uint32_t nIndex, const CString& s
 		if ( ReadMPEG( nIndex, hFile ) )
 			return true;
 	}
-	else if ( strType == _T(".mpg") || strType == _T(".mpeg") )
+	else if ( strType == L".mpg" || strType == L".mpeg" )
 	{
 		if ( !Settings.Library.ScanMPEG )
 			return false;
@@ -107,38 +107,38 @@ bool CLibraryBuilderInternals::ExtractMetadata(uint32_t nIndex, const CString& s
 		if ( ReadAVI( nIndex, hFile ) )
 			return true;
 	}
-	else if ( strType == _T(".ogg") )
+	else if ( strType == L".ogg" )
 	{
 		if ( !Settings.Library.ScanOGG )
 			return false;
 		if ( ReadOGG( nIndex, hFile ) )
 			return true;
 	}
-	else if ( strType == _T(".ape") || strType == _T(".mac") || strType == _T(".apl") )
+	else if ( strType == L".ape" || strType == L".mac" || strType == L".apl" )
 	{
 		if ( !Settings.Library.ScanAPE )
 			return false;
 		if ( ReadAPE( nIndex, hFile, false ) )
 			return true;
 	}
-	else if ( strType == _T(".pdf") )
+	else if ( strType == L".pdf" )
 	{
 		if ( !Settings.Library.ScanPDF )
 			return false;
-		return ReadPDF( nIndex, hFile, strPath );
+		return ReadPDF( nIndex, hFile, strPath.c_str() );
 	}
-	else if ( strType == _T(".chm") )
+	else if ( strType == L".chm" )
 	{
 		if ( !Settings.Library.ScanCHM )
 			return false;
-		return ReadCHM( nIndex, hFile, strPath );
+		return ReadCHM( nIndex, hFile, strPath.c_str() );
 	}
-	else if ( strType == _T(".torrent") )
+	else if ( strType == L".torrent" )
 	{
-		return ReadTorrent( nIndex, hFile, strPath );
+		return ReadTorrent( nIndex, hFile, strPath.c_str() );
 	}
-	else if ( strType == _T(".djvu") ||
-		strType == _T(".djv") )
+	else if ( strType == L".djvu" ||
+		strType == L".djv" )
 	{
 		return ReadDJVU( nIndex, hFile );
 	}
@@ -149,7 +149,7 @@ bool CLibraryBuilderInternals::ExtractMetadata(uint32_t nIndex, const CString& s
 	return false;
 }
 
-bool CLibraryBuilderInternals::ExtractProperties(uint32_t /*nIndex*/, const CString& /*strPath*/)
+bool CLibraryBuilderInternals::ExtractProperties(uint32_t /*nIndex*/, const std::wstring& /*strPath*/)
 {
 	// 彻底去 COM 后不再从 Windows 属性系统读取元数据
 	return false;
@@ -162,7 +162,7 @@ bool CLibraryBuilderInternals::ReadMP3Frames(uint32_t nIndex, HANDLE hFile)
 {
 	SetFilePointer( hFile, 0, NULL, FILE_BEGIN );
 
-	auto_ptr< CXMLElement > pXML( new CXMLElement( NULL, _T("audio") ) );
+	auto_ptr< CXMLElement > pXML( new CXMLElement( NULL, L"audio" ) );
 
 	if ( ! ScanMP3Frame( pXML.get(), hFile, 0 ) )
 		return false;
@@ -209,12 +209,12 @@ bool CLibraryBuilderInternals::ScanMP3Frame(CXMLElement* pXML, HANDLE hFile, uin
 	};
 
 	static const int32_t nChannelTable[4]	= { 2, 2, 2, 1 };
-	static const CString strSoundType[4]=
+	static const std::wstring strSoundType[4]=
 	{
-		_T("Stereo"),
-		_T("Joint Stereo"),
-		_T("Dual Channel"),
-		_T("Single Channel")
+		L"Stereo",
+		L"Joint Stereo",
+		L"Dual Channel",
+		L"Single Channel"
 	};
 
 	uint8_t nLayer					= 0;
@@ -223,7 +223,7 @@ bool CLibraryBuilderInternals::ScanMP3Frame(CXMLElement* pXML, HANDLE hFile, uin
 	uint32_t nBaseBitrate			= 0;
 	uint32_t nBaseFrequency		= 0;
 	int32_t nBaseChannel			= 0;
-	CString strBaseSoundType;
+	std::wstring strBaseSoundType;
 	uint32_t nFrameCount			= 0;
 	uint32_t nFrameSize			= 0;
 	uint32_t nHeader				= 0;
@@ -359,21 +359,21 @@ bool CLibraryBuilderInternals::ScanMP3Frame(CXMLElement* pXML, HANDLE hFile, uin
 	uint32_t nFrameTime	= ( nLayer == 3 ? 384 : 1152 ) * 100000 / nBaseFrequency;
 	uint32_t nTotalTime	= (uint32_t)( (int64_t)nFrameCount * (int64_t)nFrameTime / 100000 );
 
-	CString strValue;
+	std::wstring strValue;
 
-	strValue.Format( bVariable ? _T("%lu~") : _T("%lu"), nBaseBitrate / 1000 );
-	pXML->AddAttribute( _T("bitrate"), strValue );
+	strValue = bVariable ? std::format( L"{}~", nBaseBitrate / 1000 ) : std::format( L"{}", nBaseBitrate / 1000 );
+	pXML->AddAttribute( L"bitrate", strValue.c_str() );
 
-	strValue.Format( _T("%lu"), nTotalTime );
-	pXML->AddAttribute( _T("seconds"), strValue );
+	strValue = std::format( L"{}",  nTotalTime  );
+	pXML->AddAttribute( L"seconds", strValue.c_str() );
 
-	strValue.Format( _T("%lu"), nBaseFrequency );
-	pXML->AddAttribute( _T("sampleRate"), strValue );
+	strValue = std::format( L"{}",  nBaseFrequency  );
+	pXML->AddAttribute( L"sampleRate", strValue.c_str() );
 
-	strValue.Format( _T("%d"), nBaseChannel );
-	pXML->AddAttribute( _T("channels"), strValue );
+	strValue = std::format( L"{}",  nBaseChannel  );
+	pXML->AddAttribute( L"channels", strValue.c_str() );
 
-	pXML->AddAttribute( _T("soundType"), strBaseSoundType );
+	pXML->AddAttribute( L"soundType", strBaseSoundType.c_str() );
 
 	return true;
 }
@@ -381,29 +381,29 @@ bool CLibraryBuilderInternals::ScanMP3Frame(CXMLElement* pXML, HANDLE hFile, uin
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilderInternals version information (threaded)
 
-bool CLibraryBuilderInternals::ReadVersion(uint32_t nIndex, LPCTSTR pszPath)
+bool CLibraryBuilderInternals::ReadVersion(uint32_t nIndex, const wchar_t* pszPath)
 {
-	auto_ptr< CXMLElement > pXML( new CXMLElement( NULL, _T("application") ) );
+	auto_ptr< CXMLElement > pXML( new CXMLElement( NULL, L"application" ) );
 	if ( pXML.get() )
 	{
-		if ( uint32_t dwSize = GetFileVersionInfoSize( (LPTSTR)pszPath, (LPDWORD)&dwSize) )
+		if ( uint32_t dwSize = GetFileVersionInfoSize( (wchar_t*)pszPath, (LPDWORD)&dwSize) )
 		{
-			pXML->AddAttribute( _T("os"), _T("Windows") );
+			pXML->AddAttribute( L"os", L"Windows" );
 
 			auto_array< uint8_t > pBuffer( new uint8_t[ dwSize ] );
-			if ( pBuffer.get() && GetFileVersionInfo( (LPTSTR)pszPath, NULL, dwSize, pBuffer.get() ) )
+			if ( pBuffer.get() && GetFileVersionInfo( (wchar_t*)pszPath, NULL, dwSize, pBuffer.get() ) )
 			{
 				const uint32_t nLangId = GetBestLanguageId( pBuffer.get() );
 
 				bool bOur = false;
-				bOur |= CopyVersionField( pXML.get(), _T("title"), pBuffer.get(), _T("ProductName"), nLangId );
-						CopyVersionField( pXML.get(), _T("version"), pBuffer.get(), _T("ProductVersion"), nLangId, true );
-				bOur |= CopyVersionField( pXML.get(), _T("fileDescription"), pBuffer.get(), _T("FileDescription"), nLangId );
-						CopyVersionField( pXML.get(), _T("fileVersion"), pBuffer.get(), _T("FileVersion"), nLangId, true );
-				bOur |= CopyVersionField( pXML.get(), _T("originalFileName"), pBuffer.get(), _T("OriginalFilename"), nLangId );
-				bOur |= CopyVersionField( pXML.get(), _T("company"), pBuffer.get(), _T("CompanyName"), nLangId );
-				bOur |= CopyVersionField( pXML.get(), _T("copyright"), pBuffer.get(), _T("LegalCopyright"), nLangId );
-				bOur |= CopyVersionField( pXML.get(), _T("comments"), pBuffer.get(), _T("comments"), nLangId );
+				bOur |= CopyVersionField( pXML.get(), L"title", pBuffer.get(), L"ProductName", nLangId );
+						CopyVersionField( pXML.get(), L"version", pBuffer.get(), L"ProductVersion", nLangId, true );
+				bOur |= CopyVersionField( pXML.get(), L"fileDescription", pBuffer.get(), L"FileDescription", nLangId );
+						CopyVersionField( pXML.get(), L"fileVersion", pBuffer.get(), L"FileVersion", nLangId, true );
+				bOur |= CopyVersionField( pXML.get(), L"originalFileName", pBuffer.get(), L"OriginalFilename", nLangId );
+				bOur |= CopyVersionField( pXML.get(), L"company", pBuffer.get(), L"CompanyName", nLangId );
+				bOur |= CopyVersionField( pXML.get(), L"copyright", pBuffer.get(), L"LegalCopyright", nLangId );
+				bOur |= CopyVersionField( pXML.get(), L"comments", pBuffer.get(), L"comments", nLangId );
 
 				//LPCTSTR pszExt = PathFindExtension( pszPath );
 				//if ( bOur && pszExt && _tcscmp( pszExt, L".exe" ) == 0 /*&& ValidateManifest( pszPath )*/ )
@@ -418,31 +418,31 @@ bool CLibraryBuilderInternals::ReadVersion(uint32_t nIndex, LPCTSTR pszPath)
 }
 
 // Return true if word "Shareaza" was found
-bool CLibraryBuilderInternals::CopyVersionField(CXMLElement* pXML, LPCTSTR pszAttribute, uint8_t* pBuffer,
-												LPCTSTR pszKey, uint32_t nLangId, bool bCommaToDot)
+bool CLibraryBuilderInternals::CopyVersionField(CXMLElement* pXML, const wchar_t* pszAttribute, uint8_t* pBuffer,
+												const wchar_t* pszKey, uint32_t nLangId, bool bCommaToDot)
 {
-	CString strValue = GetVersionKey( pBuffer, pszKey, nLangId );
+	std::wstring strValue = GetVersionKey( pBuffer, pszKey, nLangId );
 
-	if ( strValue.IsEmpty() )
+	if ( strValue.empty() )
 		return false;
 
 	if ( bCommaToDot )
 	{
-		strValue.Replace( _T(", "), _T(".") );
+		/* Replace */ for ( size_t rpos = 0; ( rpos = strValue.find(  L", ", rpos ) ) != std::wstring::npos; ) { strValue.replace( rpos, wcslen(  L", " ),  L"."  ); rpos += wcslen(  L"."  ); };
 	}
 
-	pXML->AddAttribute( pszAttribute, strValue );
+	pXML->AddAttribute( pszAttribute, strValue.c_str() );
 
-	int32_t nPos = strValue.Find( L"Shareaza" );
+	int32_t nPos = strValue.find(  L"Shareaza"  );
 	bool bOurProduct = false;
 	if ( nPos != -1 )
 	{
-		bool bStartOk = nPos == 0, bEndOk = strValue.GetLength() == nPos + 8;
-		if ( !bStartOk && strValue.GetAt( nPos - 1 ) == ' ' )
+		bool bStartOk = nPos == 0, bEndOk = strValue.length() == nPos + 8;
+		if ( !bStartOk && strValue[  nPos - 1  ] == ' ' )
 		{
 			bStartOk = true;
 		}
-		if ( !bEndOk && strValue.GetLength() > nPos + 8 && strValue.GetAt( nPos + 8 ) != ' ' )
+		if ( !bEndOk && strValue.length() > nPos + 8 && strValue[  nPos + 8  ] != ' ' )
 		{
 			// ShareazaPlus etc.
 		}
@@ -455,20 +455,20 @@ bool CLibraryBuilderInternals::CopyVersionField(CXMLElement* pXML, LPCTSTR pszAt
 	return bOurProduct;
 }
 
-CString CLibraryBuilderInternals::GetVersionKey(uint8_t* pBuffer, LPCTSTR pszKey, uint32_t nLangId)
+std::wstring CLibraryBuilderInternals::GetVersionKey(uint8_t* pBuffer, const wchar_t* pszKey, uint32_t nLangId)
 {
-	CString strKey;
-	strKey.Format( L"\\StringFileInfo\\%04x%04x\\", nLangId & 0x0000FFFF, ( nLangId & 0xFFFF0000 ) >> 16 );
+	std::wstring strKey;
+	strKey = std::format( L"\\StringFileInfo\\{:04x}{:04x}\\",  nLangId & 0x0000FFFF,  ( nLangId & 0xFFFF0000 ) >> 16  );
 	strKey += pszKey;
 
 	uint8_t* pValue = NULL;
 	uint32_t dwSize = 0;
 
-	if ( ! VerQueryValue( pBuffer, (LPTSTR)(LPCTSTR)strKey, (void**)&pValue, (UINT*)&dwSize ) )
-		return CString();
+	if ( ! VerQueryValue( pBuffer, (wchar_t*)strKey.c_str(), (void**)&pValue, (UINT*)&dwSize ) )
+		return std::wstring();
 
-	CString strValue = (LPCTSTR)pValue;
-	return strValue.Trim();
+	std::wstring strValue = (const wchar_t*)pValue;
+	return strValue.erase( 0, strValue.find_first_not_of( L" \t\r\n" ) ), strValue.erase( strValue.find_last_not_of( L" \t\r\n" ) + 1 );
 }
 
 uint32_t CLibraryBuilderInternals::GetBestLanguageId(LPVOID pBuffer)
@@ -484,7 +484,7 @@ uint32_t CLibraryBuilderInternals::GetBestLanguageId(LPVOID pBuffer)
 		VerQueryValue( pBuffer, L"\\StringFileInfo\\", &pTranslation, &nLength );
 		if ( pTranslation != NULL )
 		{
-			WCHAR* pLanguage = (WCHAR*)pTranslation + 3;
+			wchar_t* pLanguage = (wchar_t*)pTranslation + 3;
 			if ( wcslen( pLanguage ) != 8 )
 				return 0;
 			else
@@ -543,7 +543,7 @@ bool CLibraryBuilderInternals::GetLanguageId(LPVOID pBuffer, UINT nSize, uint16_
 
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilderInternals Shareaza product validation (threaded)
-bool CLibraryBuilderInternals::ValidateManifest(LPCTSTR pszPath)
+bool CLibraryBuilderInternals::ValidateManifest(const wchar_t* pszPath)
 {
 	HMODULE hExe = LoadLibrary( pszPath );
 	if ( hExe == NULL )
@@ -564,7 +564,7 @@ bool CLibraryBuilderInternals::ValidateManifest(LPCTSTR pszPath)
 	}
 
 	uint32_t nLength = SizeofResource( hExe, hRes );
-	LPCSTR pData = (LPCSTR)LockResource( hGlobal );
+	const char* pData = (const char*)LockResource( hGlobal );
 	if ( pData == NULL )
 	{
 		FreeResource( hGlobal );
@@ -572,11 +572,11 @@ bool CLibraryBuilderInternals::ValidateManifest(LPCTSTR pszPath)
 		return false;
 	}
 
-	CString strData( pData, nLength );
+	std::wstring strData( (const char*)pData, (const char*)pData + nLength );
 	UnlockResource( hGlobal );
 
 	bool bValid = false;
-	if ( strData.GetLength() )
+	if ( strData.length() )
 	{
 		//CXMLElement* pElement = CXMLElement::FromString( (LPCTSTR)strData );
 		//// Perform validation here
@@ -594,7 +594,7 @@ bool CLibraryBuilderInternals::ValidateManifest(LPCTSTR pszPath)
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilderInternals MSI (threaded)
 
-bool CLibraryBuilderInternals::ReadMSI(uint32_t nIndex, LPCTSTR pszPath)
+bool CLibraryBuilderInternals::ReadMSI(uint32_t nIndex, const wchar_t* pszPath)
 {
 	PMSIHANDLE hSummaryInfo;
 
@@ -605,13 +605,13 @@ bool CLibraryBuilderInternals::ReadMSI(uint32_t nIndex, LPCTSTR pszPath)
 	else if ( nError != ERROR_SUCCESS )
 		return false;
 
-	auto_ptr< CXMLElement > pXML( new CXMLElement( NULL, _T("application") ) );
+	auto_ptr< CXMLElement > pXML( new CXMLElement( NULL, L"application" ) );
 
-	pXML->AddAttribute( _T("os"), _T("Windows") );
+	pXML->AddAttribute( L"os", L"Windows" );
 
-	CString strSubject;
-	CString str = GetSummaryField( hSummaryInfo, PID_TITLE );
-	if ( str.IsEmpty() || str == _T("Installation Database") )
+	std::wstring strSubject;
+	std::wstring str = GetSummaryField( hSummaryInfo, PID_TITLE );
+	if ( str.empty() || str == L"Installation Database" )
 	{
 		str = GetSummaryField( hSummaryInfo, PID_SUBJECT );
 	}
@@ -619,31 +619,31 @@ bool CLibraryBuilderInternals::ReadMSI(uint32_t nIndex, LPCTSTR pszPath)
 	{
 		strSubject = GetSummaryField( hSummaryInfo, PID_SUBJECT );
 		if ( strSubject != str )
-			pXML->AddAttribute( _T("fileDescription"), strSubject );
+			pXML->AddAttribute( L"fileDescription", strSubject.c_str() );
 	}
 
-	pXML->AddAttribute( _T("title"), str );
-	pXML->AddAttribute( _T("company"), GetSummaryField( hSummaryInfo, PID_AUTHOR ) );
+	pXML->AddAttribute( L"title", str.c_str() );
+	pXML->AddAttribute( L"company", GetSummaryField( hSummaryInfo, PID_AUTHOR ).c_str() );
 
 	str = GetSummaryField( hSummaryInfo, PID_KEYWORDS );
-	if ( str.Find( _T("Installer,MSI,Database") ) == -1  )
+	if ( str.find(  L"Installer,MSI,Database"  ) == std::wstring::npos  )
 	{
-		pXML->AddAttribute( _T("keywords"), str );
+		pXML->AddAttribute( L"keywords", str.c_str() );
 	}
 
 	str = GetSummaryField( hSummaryInfo, PID_COMMENTS );
 	if ( str != strSubject )
 	{
-		pXML->AddAttribute( _T("releaseNotes"), str );
+		pXML->AddAttribute( L"releaseNotes", str.c_str() );
 	}
 
 	LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriApplication, pXML.release() );
 	return true;
 }
 
-CString CLibraryBuilderInternals::GetSummaryField(MSIHANDLE hSummaryInfo, UINT nProperty)
+std::wstring CLibraryBuilderInternals::GetSummaryField(MSIHANDLE hSummaryInfo, UINT nProperty)
 {
-	CString strValue;
+	std::wstring strValue;
 	UINT nPropType = VT_LPSTR;
 	uint32_t dwSize = 0;
 
@@ -652,8 +652,8 @@ CString CLibraryBuilderInternals::GetSummaryField(MSIHANDLE hSummaryInfo, UINT n
 	{
 		dwSize++;
 		MsiSummaryInfoGetProperty( hSummaryInfo, nProperty, &nPropType,
-			0, NULL, strValue.GetBuffer( dwSize ), (LPDWORD)&dwSize );
-		strValue.ReleaseBuffer();
+			0, NULL, ( strValue.resize( (std::max)( size_t( dwSize ), strValue.size() ) ), &strValue[0] ), (LPDWORD)&dwSize );
+		strValue.resize( wcslen( strValue.c_str() ) );
 	}
 
 	return strValue;
@@ -770,19 +770,19 @@ bool CLibraryBuilderInternals::ReadFLVVariable(HANDLE hFile, uint32_t& nRemaning
 
 	case FLVDATA_STRING:
 		{
-			CStringA strString;
+			std::string strString;
 			if ( ! ReadFLVString( hFile, nRemaning, FALSE, strString ) )
 				return false;
-			varData.SetString( CString( CA2W( strString ) ) );
+			varData.SetString( std::wstring( CA2W( strString.c_str() ) ) );
 			return true;
 		}
 
 	case FLVDATA_LONG_STRING:
 		{
-			CStringA strString;
+			std::string strString;
 			if ( ! ReadFLVString( hFile, nRemaning, TRUE, strString ) )
 				return false;
-			varData.SetString( CString( CA2W( strString ) ) );
+			varData.SetString( std::wstring( CA2W( strString.c_str() ) ) );
 			return true;
 		}
 
@@ -822,7 +822,7 @@ bool CLibraryBuilderInternals::ReadFLVBool(HANDLE hFile, uint32_t& nRemaning, bo
 	return true;
 }
 
-bool CLibraryBuilderInternals::ReadFLVString(HANDLE hFile, uint32_t& nRemaning, BOOL bLong, CStringA& strValue)
+bool CLibraryBuilderInternals::ReadFLVString(HANDLE hFile, uint32_t& nRemaning, BOOL bLong, std::string& strValue)
 {
 	uint32_t nRead;
 
@@ -850,8 +850,8 @@ bool CLibraryBuilderInternals::ReadFLVString(HANDLE hFile, uint32_t& nRemaning, 
 
 	if ( nRemaning < nStringSize )
 		return false;
-	BOOL bResult = ReadFile( hFile, strValue.GetBuffer( nStringSize ), nStringSize, (LPDWORD)&nRead, NULL );
-	strValue.ReleaseBuffer( nStringSize );
+	BOOL bResult = ReadFile( hFile, ( strValue.resize( (std::max)( size_t( nStringSize ), strValue.size() ) ), &strValue[0] ), nStringSize, (LPDWORD)&nRead, NULL );
+	strValue.resize( nStringSize );
 	if ( ! bResult || nRead != nStringSize )
 		return false;
 	nRemaning -= nStringSize;
@@ -876,7 +876,7 @@ bool CLibraryBuilderInternals::ReadFLVEMCA(HANDLE hFile, uint32_t& nRemaning, CX
 	// String-value pairs
 	for ( uint32_t i = 0; i < nFields; ++ i )
 	{
-		CStringA strName;
+		std::string strName;
 		if ( ! ReadFLVString( hFile, nRemaning, FALSE, strName ) )
 			return false;
 
@@ -885,7 +885,7 @@ bool CLibraryBuilderInternals::ReadFLVEMCA(HANDLE hFile, uint32_t& nRemaning, CX
 			return false;
 
 #ifdef _DEBUG
-		TRACE( "FLV EMCA %2u : %s = \"%s\"\n", i + 1, (LPCSTR)strName, (LPCSTR)CW2A( varValue.ToString() ) );
+		TRACE( "FLV EMCA %2u : %ls = \"%ls\"\n", i + 1, strName.c_str(), varValue.ToString().c_str() );
 #endif
 
 		if ( pXML )
@@ -893,52 +893,52 @@ bool CLibraryBuilderInternals::ReadFLVEMCA(HANDLE hFile, uint32_t& nRemaning, CX
 			uint32_t nUInt;
 			double fDouble;
 
-			if ( strName.CompareNoCase( "width" ) == 0 )
+			if ( _stricmp( strName.c_str(), "width" ) == 0 )
 			{
 				if ( varValue.ToUInt32( nUInt ) )
 				{
-					CString strItem;
-					strItem.Format( _T("%lu"), nUInt );
-					pXML->AddAttribute( _T("width"), strItem );
+					std::wstring strItem;
+					strItem = std::format( L"{}",  nUInt  );
+					pXML->AddAttribute( L"width", strItem.c_str() );
 				}
 			}
-			else if ( strName.CompareNoCase( "height" ) == 0 )
+			else if ( _stricmp( strName.c_str(), "height" ) == 0 )
 			{
 				if ( varValue.ToUInt32( nUInt ) )
 				{
-					CString strItem;
-					strItem.Format( _T("%lu"), nUInt );
-					pXML->AddAttribute( _T("height"), strItem );
+					std::wstring strItem;
+					strItem = std::format( L"{}",  nUInt  );
+					pXML->AddAttribute( L"height", strItem.c_str() );
 				}
 			}
-			else if ( strName.CompareNoCase( "duration" ) == 0 )
+			else if ( _stricmp( strName.c_str(), "duration" ) == 0 )
 			{
-				if ( pXML->GetName() == _T("video") )
+				if ( pXML->GetName() == L"video" )
 				{
 					if ( varValue.ToDouble( fDouble ) )
 					{
-						CString strItem;
-						strItem.Format( _T("%.3f"), fDouble / 60 );
-						pXML->AddAttribute( _T("minutes"), strItem );
+						std::wstring strItem;
+						strItem = std::format( L"{:.3f}",  fDouble / 60  );
+						pXML->AddAttribute( L"minutes", strItem.c_str() );
 					}
 				}
 				else
 				{
 					if ( varValue.ToUInt32( nUInt ) )
 					{
-						CString strItem;
-						strItem.Format( _T("%lu"), nUInt );
-						pXML->AddAttribute( _T("seconds"), strItem );
+						std::wstring strItem;
+						strItem = std::format( L"{}",  nUInt  );
+						pXML->AddAttribute( L"seconds", strItem.c_str() );
 					}
 				}
 			}
-			else if ( strName.CompareNoCase( "framerate" ) == 0 )
+			else if ( _stricmp( strName.c_str(), "framerate" ) == 0 )
 			{
 				if ( varValue.ToDouble( fDouble ) )
 				{
-					CString strItem;
-					strItem.Format( _T("%.2f"), fDouble );
-					pXML->AddAttribute( _T("frameRate"), strItem );
+					std::wstring strItem;
+					strItem = std::format( L"{:.2f}",  fDouble  );
+					pXML->AddAttribute( L"frameRate", strItem.c_str() );
 				}
 			}
 		}
@@ -973,7 +973,7 @@ bool CLibraryBuilderInternals::ReadFLV(uint32_t nIndex, HANDLE hFile)
 	}
 	const bool bVideo = ( header.TypeFlags & FLV_VIDEO );
 
-	CAutoPtr< CXMLElement > pXML( new CXMLElement( NULL, bVideo ? _T("video") : _T("audio") ) );
+	CAutoPtr< CXMLElement > pXML( new CXMLElement( NULL, bVideo ? L"video" : L"audio" ) );
 	if ( ! pXML )
 		// Out of memory
 		return false;
@@ -1015,7 +1015,7 @@ bool CLibraryBuilderInternals::ReadFLV(uint32_t nIndex, HANDLE hFile)
 				if ( ! ReadFLVVariable( hFile, nRemaning, var, pXML ) )
 					return false;
 
-				if ( var.StringEquals( _T("onMetaData") ) )
+				if ( var.StringEquals( L"onMetaData" ) )
 				{
 					bMetadata = TRUE;
 				}
@@ -1031,7 +1031,7 @@ bool CLibraryBuilderInternals::ReadFLV(uint32_t nIndex, HANDLE hFile)
 
 	if ( bMetadata )
 	{
-		pXML->AddAttribute( _T("codec"), _T("FLV") );
+		pXML->AddAttribute( L"codec", L"FLV" );
 
 		LibraryBuilder.SubmitMetadata( nIndex, bVideo ? CSchema::uriVideo : CSchema::uriAudio, pXML.Detach() );
 	}
@@ -1115,7 +1115,7 @@ bool CLibraryBuilderInternals::ReadASF(uint32_t nIndex, HANDLE hFile)
 	if ( pGUID == asfHeader1 )
 		SetFilePointer( hFile, 6, NULL, FILE_CURRENT );
 
-	CString strTitle, strAuthor, strCopyright, strDescription, strRating;
+	std::wstring strTitle, strAuthor, strCopyright, strDescription, strRating;
 	uint32_t nBitrate = 0, nVideoWidth = 0, nVideoHeight = 0;
 	QWORD nContentLength = 0;
 	bool bVideo = false;
@@ -1207,7 +1207,7 @@ bool CLibraryBuilderInternals::ReadASF(uint32_t nIndex, HANDLE hFile)
 			{
 				if ( !nStrLen[ nStr ] || nStrLen[ nStr ] & 1 )
 					continue;
-				auto_array< WCHAR > pStr( new WCHAR[ nStrLen[ nStr ] / 2 ] );
+				auto_array< wchar_t > pStr( new wchar_t[ nStrLen[ nStr ] / 2 ] );
 				if ( ! ReadFile( hFile, pStr.get(), nStrLen[ nStr ], (LPDWORD)&nRead, NULL ) )
 					return false;
 				if ( nRead != nStrLen[ nStr ] )
@@ -1268,14 +1268,14 @@ bool CLibraryBuilderInternals::ReadASF(uint32_t nIndex, HANDLE hFile)
 				if ( nRead != sizeof(nValueLen) )
 					return false;
 
-				auto_array< WCHAR > pStr1( new WCHAR[ nNameLen + 1 ] );
+				auto_array< wchar_t > pStr1( new wchar_t[ nNameLen + 1 ] );
 				if ( ! ReadFile( hFile, pStr1.get(), nNameLen * 2, (LPDWORD)&nRead, NULL ) )
 					return false;
 				if ( nRead != (uint32_t)nNameLen * 2 )
 					return false;
 				pStr1[ nNameLen ] = 0;
 
-				auto_array< WCHAR > pStr2( new WCHAR[ nValueLen + 1 ] );
+				auto_array< wchar_t > pStr2( new wchar_t[ nValueLen + 1 ] );
 				if ( ! ReadFile( hFile, pStr2.get(), nValueLen * 2, (LPDWORD)&nRead, NULL ) )
 					return false;
 				if ( nRead != (uint32_t)nValueLen * 2 )
@@ -1312,60 +1312,60 @@ bool CLibraryBuilderInternals::ReadASF(uint32_t nIndex, HANDLE hFile)
 	}
 
 	auto_ptr< CXMLElement > pXML( new CXMLElement(
-		NULL, bVideo ? _T("video") : _T("audio") ) );
-	CString strItem;
+		NULL, bVideo ? L"video" : L"audio" ) );
+	std::wstring strItem;
 
-	if ( strTitle.GetLength() )
-		pXML->AddAttribute( _T("title"), strTitle );
+	if ( strTitle.length() )
+		pXML->AddAttribute( L"title", strTitle.c_str() );
 
-	if ( strDescription.GetLength() )
-		pXML->AddAttribute( _T("description"), strDescription );
+	if ( strDescription.length() )
+		pXML->AddAttribute( L"description", strDescription.c_str() );
 
 	if ( bDRM )
-		pXML->AddAttribute( _T("drm"), _T("true") );
+		pXML->AddAttribute( L"drm", L"true" );
 
 	if ( bVideo )
 	{
-		if ( strAuthor.GetLength() )
-			pXML->AddAttribute( _T("producer"), strAuthor );
+		if ( strAuthor.length() )
+			pXML->AddAttribute( L"producer", strAuthor.c_str() );
 
-		if ( strRating.GetLength() )
-			pXML->AddAttribute( _T("rating"), strRating );
+		if ( strRating.length() )
+			pXML->AddAttribute( L"rating", strRating.c_str() );
 
 		if ( nContentLength > 0 )
 		{
 			uint32_t nSeconds = (uint32_t)( nContentLength / 10000000 );
-			strItem.Format( _T("%lu.%lu"), nSeconds / 60, ( ( nSeconds % 60 ) * 10 / 60 ) );
-			pXML->AddAttribute( _T("minutes"), strItem );
+			strItem = std::format( L"{}.{}",  nSeconds / 60,  ( ( nSeconds % 60 ) * 10 / 60 )  );
+			pXML->AddAttribute( L"minutes", strItem.c_str() );
 		}
 
 		if ( nVideoWidth > 0 && nVideoHeight > 0 )
 		{
-			strItem.Format( _T("%lu"), nVideoWidth );
-			pXML->AddAttribute( _T("width"), strItem );
-			strItem.Format( _T("%lu"), nVideoHeight );
-			pXML->AddAttribute( _T("height"), strItem );
+			strItem = std::format( L"{}",  nVideoWidth  );
+			pXML->AddAttribute( L"width", strItem.c_str() );
+			strItem = std::format( L"{}",  nVideoHeight  );
+			pXML->AddAttribute( L"height", strItem.c_str() );
 		}
 	}
 	else
 	{
-		if ( strAuthor.GetLength() )
-			pXML->AddAttribute( _T("artist"), strAuthor );
+		if ( strAuthor.length() )
+			pXML->AddAttribute( L"artist", strAuthor.c_str() );
 
 		if ( nContentLength > 0 )
 		{
-			strItem.Format( _T("%lu"), (uint32_t)( nContentLength / 10000000 ) );
-			pXML->AddAttribute( _T("seconds"), strItem );
+			strItem = std::format( L"{}",  (uint32_t)( nContentLength / 10000000 )  );
+			pXML->AddAttribute( L"seconds", strItem.c_str() );
 		}
 
 		if ( nBitrate > 0 )
 		{
-			strItem.Format( _T("%lu"), nBitrate / 1000 );
-			pXML->AddAttribute( _T("bitrate"), strItem );
+			strItem = std::format( L"{}",  nBitrate / 1000  );
+			pXML->AddAttribute( L"bitrate", strItem.c_str() );
 		}
 	}
 
-	pXML->AddAttribute( _T("codec"), _T("WM") );
+	pXML->AddAttribute( L"codec", L"WM" );
 
 	LibraryBuilder.SubmitMetadata( nIndex,
 		bVideo ? CSchema::uriVideo : CSchema::uriAudio, pXML.release() );
@@ -1403,24 +1403,24 @@ bool CLibraryBuilderInternals::ReadMPEG(uint32_t nIndex, HANDLE hFile)
 	if ( nHeader != 7 )
 		return false;
 
-	auto_ptr< CXMLElement > pXML( new CXMLElement( NULL, _T("video") ) );
-	CString strItem;
+	auto_ptr< CXMLElement > pXML( new CXMLElement( NULL, L"video" ) );
+	std::wstring strItem;
 
 	uint32_t nWidth, nHeight;
 	nWidth = ( (uint32_t)nBuffer[0] << 4 ) | (uint32_t)nBuffer[1] >> 4;
 	nHeight = ( ( (uint32_t)nBuffer[1] & 0x0F ) << 8 ) | (uint32_t)nBuffer[2];
 
-	strItem.Format( _T("%lu"), nWidth );
-	pXML->AddAttribute( _T("width"), strItem );
-	strItem.Format( _T("%lu"), nHeight );
-	pXML->AddAttribute( _T("height"), strItem );
-	pXML->AddAttribute( _T("codec"), _T("MPEG") );
+	strItem = std::format( L"{}",  nWidth  );
+	pXML->AddAttribute( L"width", strItem.c_str() );
+	strItem = std::format( L"{}",  nHeight  );
+	pXML->AddAttribute( L"height", strItem.c_str() );
+	pXML->AddAttribute( L"codec", L"MPEG" );
 
-	LPCTSTR pszFPS[] = { _T("23.976"), _T("24"), _T("25"), _T("29.97"), _T("30"), _T("50"), _T("59.94"), _T("60") };
+	const wchar_t* pszFPS[] = { L"23.976", L"24", L"25", L"29.97", L"30", L"50", L"59.94", L"60" };
 	int32_t nFrameIndex = ( nBuffer[3] & 0x0F );
 
 	if ( nFrameIndex >= 1 && nFrameIndex < 9 )
-		pXML->AddAttribute( _T("frameRate"), pszFPS[ nFrameIndex - 1 ] );
+		pXML->AddAttribute( L"frameRate", pszFPS[ nFrameIndex - 1 ] );
 
 	LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriVideo, pXML.release() );
 	return true;
@@ -1469,7 +1469,7 @@ bool CLibraryBuilderInternals::ReadOGG(uint32_t nIndex, HANDLE hFile)
 	pOGG += 1 + 6;
 	nOGG -= 1 + 6;
 
-	CString strComment;
+	std::wstring strComment;
 
 	if ( !ReadOGGString( pOGG, nOGG, strComment ) || nOGG < 4 )
 	{
@@ -1487,83 +1487,83 @@ bool CLibraryBuilderInternals::ReadOGG(uint32_t nIndex, HANDLE hFile)
 		if ( !ReadOGGString( pOGG, nOGG, strComment ) )
 			break;
 
-		int32_t nEquals = strComment.Find( '=' );
+		int32_t nEquals = strComment.find(  '='  );
 		if ( nEquals <= 0 )
 			continue;
 
-		CString strKey		= strComment.Left( nEquals );
-		CString strValue	= strComment.Mid( nEquals + 1 );
+		std::wstring strKey		= strComment.substr( 0,  nEquals  );
+		std::wstring strValue	= strComment.substr( (std::min)( size_t(  nEquals + 1  ), strComment.size() ) );
 
-		strKey.TrimLeft(); strKey.TrimRight();
-		CharUpper( strKey.GetBuffer() );
-		strKey.ReleaseBuffer();
+		strKey.erase( 0, strKey.find_first_not_of( L" \t\r\n" ) ); strKey.erase( strKey.find_last_not_of( L" \t\r\n" ) + 1 );
+		CharUpper( &strKey[0] );
+		strKey.resize( wcslen( strKey.c_str() ) );
 
 		// decode UTF-8 string
-		int32_t nLength = strValue.GetLength();
+		int32_t nLength = strValue.length();
 		auto_array< CHAR > pszDest( new CHAR[ nLength ] );
 		for ( int32_t nLen = 0 ; nLen < nLength ; nLen++ )
-			pszDest[ nLen ] = (CHAR)strValue.GetAt( nLen );
+			pszDest[ nLen ] = (CHAR)strValue[  nLen  ];
 		strValue = UTF8Decode( pszDest.get(), nLength );
-		strValue.Trim();
+		strValue.erase( 0, strValue.find_first_not_of( L" \t\r\n" ) ), strValue.erase( strValue.find_last_not_of( L" \t\r\n" ) + 1 );
 
-		if ( strValue.IsEmpty() )
+		if ( strValue.empty() )
 			continue;
 
 		if ( strKey == L"TITLE" )
 		{
-			pXML->AddAttribute( L"title", strValue );
+			pXML->AddAttribute( L"title", strValue.c_str() );
 		}
 		else if ( strKey == L"ALBUM" )
 		{
-			pXML->AddAttribute( L"album", strValue );
+			pXML->AddAttribute( L"album", strValue.c_str() );
 		}
 		else if ( strKey == L"ORIGINALALBUM" )
 		{
-			pXML->AddAttribute( L"origAlbum", strValue );
+			pXML->AddAttribute( L"origAlbum", strValue.c_str() );
 		}
 		else if ( strKey == L"TRACKNUMBER" )
 		{
-			pXML->AddAttribute( L"track", strValue );
+			pXML->AddAttribute( L"track", strValue.c_str() );
 		}
 		else if ( strKey == L"ARTIST" )
 		{
-			pXML->AddAttribute( L"artist", strValue );
+			pXML->AddAttribute( L"artist", strValue.c_str() );
 		}
 		else if ( strKey == L"ORIGINALARTIST" )
 		{
-			pXML->AddAttribute( L"origArtist", strValue );
+			pXML->AddAttribute( L"origArtist", strValue.c_str() );
 		}
 		else if ( strKey == L"DESCRIPTION" || strKey == L"COMMENT" )
 		{
-			pXML->AddAttribute( L"description", strValue );
+			pXML->AddAttribute( L"description", strValue.c_str() );
 		}
 		else if ( strKey == L"GENRE" )
 		{
-			pXML->AddAttribute( L"genre", strValue );
+			pXML->AddAttribute( L"genre", strValue.c_str() );
 		}
 		else if ( strKey == L"DATE" )
 		{
-			pXML->AddAttribute( L"year", strValue );
+			pXML->AddAttribute( L"year", strValue.c_str() );
 		}
 		else if ( strKey == L"COPYRIGHT" )
 		{
-			pXML->AddAttribute( L"copyright", strValue );
+			pXML->AddAttribute( L"copyright", strValue.c_str() );
 		}
 		else if ( strKey == L"ENCODED-BY" || strKey == L"ENCODEDBY" || strKey == L"ENCODED BY" )
 		{
-			pXML->AddAttribute( L"encodedby", strValue );
+			pXML->AddAttribute( L"encodedby", strValue.c_str() );
 		}
 		else if ( strKey == L"COMPOSER" )
 		{
-			pXML->AddAttribute( L"composer", strValue );
+			pXML->AddAttribute( L"composer", strValue.c_str() );
 		}
 		else if ( strKey == L"ENCODERSETTINGS" || strKey == L"ENCODER" || strKey == L"ENCODING" )
 		{
-			pXML->AddAttribute( L"qualitynotes", strValue );
+			pXML->AddAttribute( L"qualitynotes", strValue.c_str() );
 		}
 		else if ( strKey == L"USERURL" || strKey == L"USER DEFINED URL LINK" )
 		{
-			pXML->AddAttribute( L"link", strValue );
+			pXML->AddAttribute( L"link", strValue.c_str() );
 		}
 	}
 
@@ -1583,20 +1583,20 @@ bool CLibraryBuilderInternals::ReadOGG(uint32_t nIndex, HANDLE hFile)
 
 	if ( nFrequency > 0 && nLength > 0 && ( nLength / nFrequency ) > 0 )
 	{
-		strComment.Format( L"%lu", nLength / nFrequency );
-		pXML->AddAttribute( L"seconds", strComment );
+		strComment = std::format( L"{}",  nLength / nFrequency  );
+		pXML->AddAttribute( L"seconds", strComment.c_str() );
 
 		nBitrate = GetFileSize( hFile, NULL ) / ( nLength / nFrequency ) * 8;
 	}
 
-	strComment.Format( L"%lu", nBitrate / 1000 );
-	pXML->AddAttribute( L"bitrate", strComment );
+	strComment = std::format( L"{}",  nBitrate / 1000  );
+	pXML->AddAttribute( L"bitrate", strComment.c_str() );
 
-	strComment.Format( L"%lu", nFrequency );
-	pXML->AddAttribute( L"sampleRate", strComment );
+	strComment = std::format( L"{}",  nFrequency  );
+	pXML->AddAttribute( L"sampleRate", strComment.c_str() );
 
-	strComment.Format( L"%lu", nChannels );
-	pXML->AddAttribute( L"channels", strComment );
+	strComment = std::format( L"{}",  nChannels  );
+	pXML->AddAttribute( L"channels", strComment.c_str() );
 
 	LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriAudio, pXML.release() );
 	return true;
@@ -1680,7 +1680,7 @@ uint8_t* CLibraryBuilderInternals::ReadOGGPage(HANDLE hFile, uint32_t& nBuffer, 
 	return NULL;
 }
 
-bool CLibraryBuilderInternals::ReadOGGString(uint8_t*& pOGG, uint32_t& nOGG, CString& str)
+bool CLibraryBuilderInternals::ReadOGGString(uint8_t*& pOGG, uint32_t& nOGG, std::wstring& str)
 {
 	if ( nOGG < 4 )
 		return false;
@@ -1692,11 +1692,11 @@ bool CLibraryBuilderInternals::ReadOGGString(uint8_t*& pOGG, uint32_t& nOGG, CSt
 	if ( nOGG < nLen )
 		return false;
 
-	LPTSTR pszOut = str.GetBuffer( nLen + 1 );
+	wchar_t* pszOut = ( str.resize( (std::max)( size_t( nLen + 1 ), str.size() ) ), &str[0] );
 	for ( ; nLen ; nLen--, nOGG-- )
-		*pszOut++ = (TCHAR)*pOGG++;
+		*pszOut++ = (wchar_t)*pOGG++;
 	*pszOut++ = 0;
-	str.ReleaseBuffer();
+	str.resize( wcslen( str.c_str() ) );
 
 	return true;
 }
@@ -1731,8 +1731,8 @@ bool CLibraryBuilderInternals::ReadAPE(uint32_t nIndex, HANDLE hFile, bool bPref
 
 	bool bHasTotalDiscsField = false, bHasDiscField = false;
 	bool bHasTotalTracksField = false, bHasTrackField = false;
-	CString strTotalDiscsField, strTotalTracksField, strKeyWords, strArtist;
-	CString strDiscField, strTrackField;
+	std::wstring strTotalDiscsField, strTotalTracksField, strKeyWords, strArtist;
+	std::wstring strDiscField, strTrackField;
 
 	for ( int32_t nTag = 0 ; nTag < pFooter.nFields ; nTag++ )
 	{
@@ -1747,19 +1747,19 @@ bool CLibraryBuilderInternals::ReadAPE(uint32_t nIndex, HANDLE hFile, bool bPref
 		if ( nRead != 4 )
 			break;
 
-		CString strKey, strValue;
+		std::wstring strKey, strValue;
 
-		while ( strKey.GetLength() < 255 )
+		while ( strKey.length() < 255 )
 		{
 			uint8_t nChar;
 			if ( ! ReadFile( hFile, &nChar, 1, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 				break;
 			if ( nRead != 1 || nChar == 0 )
 				break;
-			strKey += (TCHAR)nChar;
+			strKey += (wchar_t)nChar;
 		}
 
-		if ( nRead != 1 || strKey.GetLength() >= 255 )
+		if ( nRead != 1 || strKey.length() >= 255 )
 			break;
 
 		auto_array< CHAR > pszInput( new CHAR[ nLength ] );
@@ -1770,49 +1770,49 @@ bool CLibraryBuilderInternals::ReadAPE(uint32_t nIndex, HANDLE hFile, bool bPref
 
 		strValue = UTF8Decode( pszInput.get(), nLength );
 
-		strKey.TrimLeft(); strKey.TrimRight();
-		strValue.TrimLeft(); strValue.TrimRight();
+		strKey.erase( 0, strKey.find_first_not_of( L" \t\r\n" ) ); strKey.erase( strKey.find_last_not_of( L" \t\r\n" ) + 1 );
+		strValue.erase( 0, strValue.find_first_not_of( L" \t\r\n" ) ); strValue.erase( strValue.find_last_not_of( L" \t\r\n" ) + 1 );
 
-		if ( strKey.GetLength() && strValue.GetLength() )
+		if ( strKey.length() && strValue.length() )
 		{
 			ToLower( strKey );
 
 			if ( strKey == L"title" )
 			{
-				pXML->AddAttribute( L"title", strValue );
+				pXML->AddAttribute( L"title", strValue.c_str() );
 			}
 			else if ( strKey == L"artist" )
 			{
-				pXML->AddAttribute( L"artist", strValue );
+				pXML->AddAttribute( L"artist", strValue.c_str() );
 				strArtist = strValue;
 			}
 			else if ( strKey == L"album" )
 			{
-				pXML->AddAttribute( L"album", strValue );
+				pXML->AddAttribute( L"album", strValue.c_str() );
 			}
 			else if ( strKey == L"comment" )
 			{
-				pXML->AddAttribute( L"description", strValue );
+				pXML->AddAttribute( L"description", strValue.c_str() );
 			}
 			else if ( strKey == L"year" )
 			{
-				if ( strValue.GetLength() > 4 && strValue.Find( L"-" ) != -1 )
+				if ( strValue.length() > 4 && strValue.find(  L"-"  ) != std::wstring::npos )
 				{
-					pXML->AddAttribute( L"year", strValue.Left( 4 ) );
-					pXML->AddAttribute( L"releaseDate", strValue );
+					pXML->AddAttribute( L"year", strValue.substr( 0,  4  ).c_str() );
+					pXML->AddAttribute( L"releaseDate", strValue.c_str() );
 				}
 				else
-					pXML->AddAttribute( L"year", strValue );
+					pXML->AddAttribute( L"year", strValue.c_str() );
 			}
 			else if ( strKey == L"track" )
 			{
 				bHasTrackField = true;
-				int32_t intSlashPosition = strValue.Find( L"/" );
-				if ( strValue.Find( L"/" ) != -1 )
+				int32_t intSlashPosition = strValue.find(  L"/"  );
+				if ( strValue.find(  L"/"  ) != std::wstring::npos )
 				{
 					bHasTotalTracksField = true;
-					strTrackField = strValue.Left( intSlashPosition );
-					strTotalTracksField = strValue.Right( strValue.GetLength() - intSlashPosition - 1 );
+					strTrackField = strValue.substr( 0,  intSlashPosition  );
+					strTotalTracksField = strValue.substr( strValue.size() - (std::min)( size_t(  strValue.length() - intSlashPosition - 1  ), strValue.size() ) );
 				}
 				else
 					strTrackField = strValue;
@@ -1824,57 +1824,57 @@ bool CLibraryBuilderInternals::ReadAPE(uint32_t nIndex, HANDLE hFile, bool bPref
 			}
 			else if ( strKey == L"genre" )
 			{
-				pXML->AddAttribute( L"genre", strValue );
+				pXML->AddAttribute( L"genre", strValue.c_str() );
 			}
-			else if ( strKey.Find( L" url" ) > 0 ) // are there any tag fields containing that?
+			else if ( strKey.find(  L" url"  ) > 0 ) // are there any tag fields containing that?
 			{
-				pXML->AddAttribute( L"link", strValue );
+				pXML->AddAttribute( L"link", strValue.c_str() );
 			}
 			else if ( strKey == L"composer" )
 			{
-				pXML->AddAttribute( L"composer", strValue );
+				pXML->AddAttribute( L"composer", strValue.c_str() );
 			}
 			else if ( strKey == L"publisher" )
 			{
-				pXML->AddAttribute( L"publisher", strValue );
+				pXML->AddAttribute( L"publisher", strValue.c_str() );
 			}
 			else if ( strKey == L"copyright" )
 			{
-				pXML->AddAttribute( L"copyright", strValue );
+				pXML->AddAttribute( L"copyright", strValue.c_str() );
 			}
 			else if ( strKey == L"producer" )
 			{
-				pXML->AddAttribute( L"producer", strValue );
+				pXML->AddAttribute( L"producer", strValue.c_str() );
 			}
 			else if ( strKey == L"lyricist" )
 			{
-				pXML->AddAttribute( L"lyricist", strValue );
+				pXML->AddAttribute( L"lyricist", strValue.c_str() );
 			}
 			else if ( strKey == L"arranger" )
 			{
-				pXML->AddAttribute( L"arranger", strValue );
+				pXML->AddAttribute( L"arranger", strValue.c_str() );
 			}
 			else if ( strKey == L"performer" )
 			{
-				pXML->AddAttribute( L"performer", strValue );
+				pXML->AddAttribute( L"performer", strValue.c_str() );
 			}
 			else if ( strKey == L"conductor" )
 			{
-				pXML->AddAttribute( L"conductor", strValue );
+				pXML->AddAttribute( L"conductor", strValue.c_str() );
 			}
 			else if ( strKey == L"language" )
 			{
-				pXML->AddAttribute( L"language", strValue );
+				pXML->AddAttribute( L"language", strValue.c_str() );
 			}
 			else if ( strKey == L"disc" )
 			{
 				bHasDiscField = true;
-				int32_t intSlashPosition = strValue.Find( L"/" );
+				int32_t intSlashPosition = strValue.find(  L"/"  );
 				if ( intSlashPosition != -1 )
 				{
 					bHasTotalDiscsField = true;
-					strDiscField = strValue.Left( intSlashPosition );
-					strTotalDiscsField = strValue.Right( strValue.GetLength() - intSlashPosition - 1 );
+					strDiscField = strValue.substr( 0,  intSlashPosition  );
+					strTotalDiscsField = strValue.substr( strValue.size() - (std::min)( size_t(  strValue.length() - intSlashPosition - 1  ), strValue.size() ) );
 				}
 				else
 					strDiscField = strValue;
@@ -1886,46 +1886,46 @@ bool CLibraryBuilderInternals::ReadAPE(uint32_t nIndex, HANDLE hFile, bool bPref
 			}
 			else if ( strKey == L"date" )
 			{
-				pXML->AddAttribute( L"releaseDate", strValue );
+				pXML->AddAttribute( L"releaseDate", strValue.c_str() );
 			}
 			else if ( strKey == L"encoded-by" || strKey == L"encodedby" || strKey == L"encoded by" )
 			{
-				pXML->AddAttribute( L"encodedby", strValue );
+				pXML->AddAttribute( L"encodedby", strValue.c_str() );
 			}
 			else if ( strKey == L"involvedpeople" )
 			{
-				if ( strKeyWords.GetLength() )
+				if ( strKeyWords.length() )
 					strKeyWords += L"; " + strValue;
 				else
 					strKeyWords = strValue;
 			}
 			else if ( strKey == L"lyrics" || strKey == L"unsyncedlyrics" || strKey == L"unsynced lyrics" )
 			{
-				// pXML->AddAttribute( L"unsyncedlyrics", strValue );
+				// pXML->AddAttribute( L"unsyncedlyrics", strValue.c_str() );
 			}
 			else if ( strValue != strArtist && ( strKey == L"musicbrainz album artist" || strKey == L"musicbrainz albumartist" || strKey == L"album artist" || strKey == L"albumartist" ) )
 			{
-				pXML->AddAttribute( L"albumArtist", strValue );
+				pXML->AddAttribute( L"albumArtist", strValue.c_str() );
 			}
 			else if ( strKey == L"musicbrainz album id" )
 			{
-				pXML->AddAttribute( L"mbalbumid", strValue );
+				pXML->AddAttribute( L"mbalbumid", strValue.c_str() );
 			}
 			else if ( strKey == L"musicbrainz album type" )
 			{
-				pXML->AddAttribute( L"type", strValue );
+				pXML->AddAttribute( L"type", strValue.c_str() );
 			}
 			else if ( strKey == L"musicbrainz album artist id" )
 			{
-				pXML->AddAttribute( L"mbalbumartistid", strValue );
+				pXML->AddAttribute( L"mbalbumartistid", strValue.c_str() );
 			}
 			else if ( strKey == L"musicbrainz album status" )
 			{
-				pXML->AddAttribute( L"albumStatus", strValue );
+				pXML->AddAttribute( L"albumStatus", strValue.c_str() );
 			}
 			else if ( strKey == L"musicbrainz aritst id" )
 			{
-				pXML->AddAttribute( L"mbartistid", strValue );
+				pXML->AddAttribute( L"mbartistid", strValue.c_str() );
 			}
 			else if ( strKey == L"musicbrainz non-album" && strValue == L"1" )
 			{
@@ -1933,82 +1933,82 @@ bool CLibraryBuilderInternals::ReadAPE(uint32_t nIndex, HANDLE hFile, bool bPref
 			}
 			else if ( strKey == L"musicip puid" )
 			{
-				pXML->AddAttribute( L"mbpuid", strValue );
+				pXML->AddAttribute( L"mbpuid", strValue.c_str() );
 			}
 			else if ( strKey == L"musicbrainz trm id" )
 			{
-				pXML->AddAttribute( L"mbtrmid", strValue );
+				pXML->AddAttribute( L"mbtrmid", strValue.c_str() );
 			}
 			else if ( strKey == L"performersortorder" )
 			{
-				if ( strKeyWords.GetLength() )
+				if ( strKeyWords.length() )
 					strKeyWords += L"; " + strValue;
 				else
 					strKeyWords = strValue;
 			}
 			else if ( strKey == L"releasetime" )
 			{
-				pXML->AddAttribute( L"releaseDate", strValue );
+				pXML->AddAttribute( L"releaseDate", strValue.c_str() );
 			}
 			else if ( strKey == L"uniquefileid" )
 			{
-				pXML->AddAttribute( L"mbuniquefileid", strValue );
+				pXML->AddAttribute( L"mbuniquefileid", strValue.c_str() );
 			}
 			else if ( strKey == L"contentgroup" )
 			{
-				pXML->AddAttribute( L"releasegroup", strValue );
+				pXML->AddAttribute( L"releasegroup", strValue.c_str() );
 			}
 			else if ( strKey == L"encodersettings" )
 			{
-				pXML->AddAttribute( L"qualitynotes", strValue );
+				pXML->AddAttribute( L"qualitynotes", strValue.c_str() );
 			}
 			else if ( strKey == L"origalbum" )
 			{
-				pXML->AddAttribute( L"origAlbum", strValue );
+				pXML->AddAttribute( L"origAlbum", strValue.c_str() );
 			}
 			else if ( strKey == L"origartist" )
 			{
-				pXML->AddAttribute( L"origArtist", strValue );
+				pXML->AddAttribute( L"origArtist", strValue.c_str() );
 			}
 			else if ( strKey == L"origfilename" )
 			{
-				pXML->AddAttribute( L"origFilename", strValue );
+				pXML->AddAttribute( L"origFilename", strValue.c_str() );
 			}
 			else if ( strKey == L"origlyricist" )
 			{
-				pXML->AddAttribute( L"origLyricist", strValue );
+				pXML->AddAttribute( L"origLyricist", strValue.c_str() );
 			}
-			else if ( strKey == _T("origyear") )
+			else if ( strKey == L"origyear" )
 			{
-				pXML->AddAttribute( L"origYear", strValue );
+				pXML->AddAttribute( L"origYear", strValue.c_str() );
 			}
 			else if ( strKey == L"wwwaudiosource" || strKey == L"wwwaudiofile" )
 			{
-				pXML->AddAttribute( L"releasegroupLink", strValue );
+				pXML->AddAttribute( L"releasegroupLink", strValue.c_str() );
 			}
 			else if ( strKey == L"cddbdiscid" )
 			{
-				pXML->AddAttribute( L"cddb", strValue );
+				pXML->AddAttribute( L"cddb", strValue.c_str() );
 			}
 		}
 	}
 
-	pXML->AddAttribute( L"keywords", strKeyWords );
+	pXML->AddAttribute( L"keywords", strKeyWords.c_str() );
 
 	if ( bHasDiscField )
 	{
 		if ( bHasTotalDiscsField )
-			pXML->AddAttribute( _T("disc"), strDiscField + _T("/") + strTotalDiscsField );
+			pXML->AddAttribute( L"disc", ( strDiscField + L"/" + strTotalDiscsField ).c_str() );
 		else
-			pXML->AddAttribute( _T("disc"), strDiscField );
+			pXML->AddAttribute( L"disc", strDiscField.c_str() );
 	}
 
 	if ( bHasTrackField == true )
 	{
 		if ( bHasTotalTracksField )
-			pXML->AddAttribute( _T("track"), strTrackField + _T("/") + strTotalTracksField );
+			pXML->AddAttribute( L"track", ( strTrackField + L"/" + strTotalTracksField ).c_str() );
 		else
-			pXML->AddAttribute( _T("track"), strTrackField );
+			pXML->AddAttribute( L"track", strTrackField.c_str() );
 	}
 
 	if ( nFileSize < sizeof(APE_HEADER) )
@@ -2121,19 +2121,19 @@ bool CLibraryBuilderInternals::ReadAPE(uint32_t nIndex, HANDLE hFile, bool bPref
 	if ( nUncompressedSize == 0 )
 		return false;
 
-	CString strItem;
+	std::wstring strItem;
 
-	strItem.Format( L"%lu", nBitRate );
-	pXML->AddAttribute( L"bitrate", strItem );
+	strItem = std::format( L"{}",  nBitRate  );
+	pXML->AddAttribute( L"bitrate", strItem.c_str() );
 
-	strItem.Format( L"%lu", nDuration );
-	pXML->AddAttribute( L"seconds", strItem );
+	strItem = std::format( L"{}",  nDuration  );
+	pXML->AddAttribute( L"seconds", strItem.c_str() );
 
-	strItem.Format( L"%lu", pNewAPE.nSampleRate );
-	pXML->AddAttribute( L"sampleRate", strItem );
+	strItem = std::format( L"{}",  pNewAPE.nSampleRate  );
+	pXML->AddAttribute( L"sampleRate", strItem.c_str() );
 
-	strItem.Format( L"%lu", pNewAPE.nChannels );
-	pXML->AddAttribute( L"channels", strItem );
+	strItem = std::format( L"{}",  pNewAPE.nChannels  );
+	pXML->AddAttribute( L"channels", strItem.c_str() );
 
 	LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriAudio, pXML.release() );
 	return true;
@@ -2155,7 +2155,7 @@ bool CLibraryBuilderInternals::ReadAVI(uint32_t nIndex, HANDLE hFile)
 
 	uint32_t nID;
 	uint32_t nRead, nNextOffset, nPos;
-	CStringA strCodec;
+	std::string strCodec;
 
 	ReadValueOrFail( hFile, nID, nRead, FCC('RIFF'), nIndex )
 	if ( ! ReadFile( hFile, &nID, 4, (LPDWORD)(LPDWORD)&nRead, NULL ) )
@@ -2215,10 +2215,12 @@ bool CLibraryBuilderInternals::ReadAVI(uint32_t nIndex, HANDLE hFile)
 		return false;
 
 	ReadValueOrFail( hFile, nID, nRead, FCC('vids'), nIndex )
-	if ( ! ReadFile( hFile, (uint8_t*)strCodec.GetBufferSetLength( 4 ), 4, (LPDWORD)&nRead, NULL ) )
+	CHAR szCodec[4];
+	if ( ! ReadFile( hFile, (uint8_t*)szCodec, 4, (LPDWORD)&nRead, NULL ) )
 		return false;
 	if ( nRead != 4 )
 		return false;
+	strCodec.assign( szCodec, szCodec + 4 );
 
 	bool bMoviFound = false, bInfoFound = false;
 	auto_ptr< CXMLElement > pXML( new CXMLElement( NULL, L"video" ) );
@@ -2261,28 +2263,28 @@ bool CLibraryBuilderInternals::ReadAVI(uint32_t nIndex, HANDLE hFile)
 					case FCC('IARL'): // Archival Location
 						break;
 					case FCC('IART'): // Artist
-						pXML->AddAttribute( L"artist", CString( strData.get() ) );
+						pXML->AddAttribute( L"artist", WideFromAscii( strData.get() ).c_str() );
 						break;
 					case FCC('IAS1'): // Language, not documented (?)
 					case FCC('ILNG'):
-						pXML->AddAttribute( L"language", CString( strData.get() ) );
+						pXML->AddAttribute( L"language", WideFromAscii( strData.get() ).c_str() );
 						break;
 					case FCC('ICMS'): // Commissioned
 						break;
 					case FCC('ICMT'): // Comments
-						pXML->AddAttribute( L"comments", CString( strData.get() ) );
+						pXML->AddAttribute( L"comments", WideFromAscii( strData.get() ).c_str() );
 						break;
 					case FCC('ICOP'): // Copyright
-						pXML->AddAttribute( L"copyright", CString( strData.get() ) );
+						pXML->AddAttribute( L"copyright", WideFromAscii( strData.get() ).c_str() );
 						break;
 					case FCC('IDIT'): // ???
 					case FCC('ICRD'): // Creation date. List dates in year-month-day format,
 									  // padding one-digit months and days with a zero on the left;
 									  // for example, 1553-05-03 for May 3, 1553.
-						pXML->AddAttribute( L"releaseDate", CString( strData.get() ) );
+						pXML->AddAttribute( L"releaseDate", WideFromAscii( strData.get() ).c_str() );
 						break;
 					case FCC('ICRP'): // Cropped, for e.g. "lower-right corner"
-						pXML->AddAttribute( L"qualityNotes", CString( strData.get() ) );
+						pXML->AddAttribute( L"qualityNotes", WideFromAscii( strData.get() ).c_str() );
 						break;
 					case FCC('IDIM'): // Dimensions, for example, 8.5 in h, 11 in w.
 						break;
@@ -2291,37 +2293,37 @@ bool CLibraryBuilderInternals::ReadAVI(uint32_t nIndex, HANDLE hFile)
 					case FCC('IENG'): // Engineer
 						break;
 					case FCC('IGNR'): // Genre
-						pXML->AddAttribute( L"genre", CString( strData.get() ) );
+						pXML->AddAttribute( L"genre", WideFromAscii( strData.get() ).c_str() );
 						break;
 					case FCC('IKEY'): // Keywords
-						pXML->AddAttribute( L"keywords", CString( strData.get() ) );
+						pXML->AddAttribute( L"keywords", WideFromAscii( strData.get() ).c_str() );
 						break;
 					case FCC('ILGT'): // Lightness
 						break;
 					case FCC('IMED'): // Medium
 						break;
 					case FCC('INAM'): // Name
-						pXML->AddAttribute( L"title", CString( strData.get() ) );
+						pXML->AddAttribute( L"title", WideFromAscii( strData.get() ).c_str() );
 						break;
 					case FCC('IPLT'): // Palette Setting
 						break;
 					case FCC('IPRD'): // Product
-						pXML->AddAttribute( L"type", CString( strData.get() ) );
+						pXML->AddAttribute( L"type", WideFromAscii( strData.get() ).c_str() );
 						break;
 					case FCC('ISBJ'): // Subject
-						pXML->AddAttribute( L"description", CString( strData.get() ) );
+						pXML->AddAttribute( L"description", WideFromAscii( strData.get() ).c_str() );
 						break;
 					case FCC('ISFT'): // Software
 						break;
 					case FCC('ISHP'): // Sharpness
 						break;
 					case FCC('ISRC'): // Source
-						pXML->AddAttribute( L"source", CString( strData.get() ) );
+						pXML->AddAttribute( L"source", WideFromAscii( strData.get() ).c_str() );
 						break;
 					case FCC('ISRF'): // Source Form
 						break;
 					case FCC('ITCH'): // Technician
-						pXML->AddAttribute( L"releasegroup", CString( strData.get() ) );
+						pXML->AddAttribute( L"releasegroup", WideFromAscii( strData.get() ).c_str() );
 						break;
 					}
 
@@ -2343,7 +2345,7 @@ bool CLibraryBuilderInternals::ReadAVI(uint32_t nIndex, HANDLE hFile)
 	if ( ! bMoviFound )
 		return false;
 
-	CString strItem;
+	std::wstring strItem;
 
 	double nTime = (double)pHeader.dwMicroSecPerFrame / 1000000.0f;
 	nTime *= (double)pHeader.dwTotalFrames;
@@ -2351,15 +2353,15 @@ bool CLibraryBuilderInternals::ReadAVI(uint32_t nIndex, HANDLE hFile)
 
 	double nRate = 1000000.0f / (double)pHeader.dwMicroSecPerFrame;
 
-	strItem.Format( L"%lu", pHeader.dwWidth );
-	pXML->AddAttribute( L"width", strItem );
-	strItem.Format( L"%lu", pHeader.dwHeight );
-	pXML->AddAttribute( L"height", strItem );
-	strItem.Format( L"%.3f", nTime );
-	pXML->AddAttribute( L"minutes", strItem );
-	strItem.Format( L"%.2f", nRate );
-	pXML->AddAttribute( L"frameRate", strItem );
-	pXML->AddAttribute( L"codec", CString( strCodec ) );
+	strItem = std::format( L"{}",  pHeader.dwWidth  );
+	pXML->AddAttribute( L"width", strItem.c_str() );
+	strItem = std::format( L"{}",  pHeader.dwHeight  );
+	pXML->AddAttribute( L"height", strItem.c_str() );
+	strItem = std::format( L"{:.3f}",  nTime  );
+	pXML->AddAttribute( L"minutes", strItem.c_str() );
+	strItem = std::format( L"{:.2f}",  nRate  );
+	pXML->AddAttribute( L"frameRate", strItem.c_str() );
+	pXML->AddAttribute( L"codec", WideFromAscii( strCodec.c_str() ).c_str() );
 
 	LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriVideo, pXML.release() );
 	return true;
@@ -2368,7 +2370,7 @@ bool CLibraryBuilderInternals::ReadAVI(uint32_t nIndex, HANDLE hFile)
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilderInternals PDF (threaded)
 
-bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, LPCTSTR pszPath)
+bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, const wchar_t* pszPath)
 {
 	uint32_t nOffset, nCount, nCountStart, nPages = 0, nOffsetPrev, nFileLength = 0, nVersion;
 
@@ -2376,14 +2378,14 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, LPCTSTR ps
 
 	// Check PDF version
 	SetFilePointer( hFile, 0, NULL, FILE_BEGIN );
-	CString strLine = ReadPDFLine( hFile, false );
-	if ( strLine.Find( _T("%PDF") ) == 0 )
+	std::wstring strLine = ReadPDFLine( hFile, false );
+	if ( strLine.find(  L"%PDF"  ) == 0 )
 		nCount = 7;
-	else if ( strLine.Find( _T("%!PS-Adobe") ) == 0 )
+	else if ( strLine.find(  L"%!PS-Adobe"  ) == 0 )
 		nCount = 21;
 	else
 		return false;
-	if ( _stscanf( strLine.Mid( nCount ), _T("%lu"), &nVersion ) != 1 )
+	if ( _stscanf( strLine.substr( (std::min)( size_t(  nCount  ), strLine.size() ) ).c_str(), L"%u", &nVersion ) != 1 )
 		return false;
 	//if ( nVersion > 5 )
 	//	return false;
@@ -2391,28 +2393,28 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, LPCTSTR ps
 
 	// Read PDF header
 	bool bLinearized = false;
-	if ( ! ReadPDFLine( hFile, false, true ).IsEmpty() )
+	if ( ! ReadPDFLine( hFile, false, true ).empty() )
 		return false;
 	strLine = ReadPDFLine( hFile, false, true );
-	if ( strLine.IsEmpty() )
+	if ( strLine.empty() )
 		strLine = ReadPDFLine( hFile, false, true );
 	nCount = 0;
-	while ( ! strLine.IsEmpty() && nCount < 9 && nVersion > 1 ) //read dictionary entries only from 8 lines max
+	while ( ! strLine.empty() && nCount < 9 && nVersion > 1 ) //read dictionary entries only from 8 lines max
 	{
-		int32_t nData = strLine.Find( _T(" ") );
+		int32_t nData = strLine.find(  L" "  );
 		if ( nData > 0 )
 		{
-			CString strEntry = strLine.Left( nData );
-			if ( strEntry.CompareNoCase( _T("linearized") ) == 0 )
-				bLinearized = ( strLine.Mid( nData + 1 ) == _T("1") );
-			else if ( strEntry.CompareNoCase( _T("n") ) == 0 )
+			std::wstring strEntry = strLine.substr( 0,  nData  );
+			if ( _wcsicmp( strEntry.c_str(), L"linearized" ) == 0 )
+				bLinearized = ( strLine.substr( (std::min)( size_t(  nData + 1  ), strLine.size() ) ) == L"1" );
+			else if ( _wcsicmp( strEntry.c_str(), L"n" ) == 0 )
 			{
-				if ( _stscanf( strLine.Mid( nData + 1 ), _T("%lu"), &nPages ) != 1 )
+				if ( _stscanf( strLine.substr( (std::min)( size_t(  nData + 1  ), strLine.size() ) ).c_str(), L"%u", &nPages ) != 1 )
 					break;
 			}
-			else if ( strEntry.CompareNoCase( _T("l") ) == 0 )
+			else if ( _wcsicmp( strEntry.c_str(), L"l" ) == 0 )
 			{
-				if ( _stscanf( strLine.Mid( nData + 1 ), _T("%lu"), &nFileLength ) != 1 )
+				if ( _stscanf( strLine.substr( (std::min)( size_t(  nData + 1  ), strLine.size() ) ).c_str(), L"%u", &nFileLength ) != 1 )
 					break;
 			}
 		}
@@ -2444,20 +2446,20 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, LPCTSTR ps
 	if ( bLinearized )
 	{
 		// get total object count
-		if ( ReadPDFLine( hFile, false ).IsEmpty() )
+		if ( ReadPDFLine( hFile, false ).empty() )
 			strLine = ReadPDFLine( hFile, false );
-		if ( strLine.CompareNoCase( _T("endobj") ) != 0 )
+		if ( _wcsicmp( strLine.c_str(), L"endobj" ) != 0 )
 			return false;
 
 		nOffset = SetFilePointer( hFile, 0, NULL, FILE_CURRENT );
 		strLine = ReadPDFLine( hFile, false );
-		if ( strLine.IsEmpty() )
+		if ( strLine.empty() )
 			strLine = ReadPDFLine( hFile, false );
-		if ( strLine.CompareNoCase( _T("xref") ) != 0 )
+		if ( _wcsicmp( strLine.c_str(), L"xref" ) != 0 )
 			return false;
 
 		strLine = ReadPDFLine( hFile, false );
-		if ( _stscanf( strLine, _T("%lu %lu"), &nCountStart, &nCount ) != 2 )
+		if ( _stscanf( strLine.c_str(), L"%lu %lu", &nCountStart, &nCount ) != 2 )
 			return false;
 
 		for ( uint32_t nLines = 0 ; nLines < nCount ; nLines++ )
@@ -2468,33 +2470,33 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, LPCTSTR ps
 	{
 		SetFilePointer( hFile, -1, NULL, FILE_END );
 		strLine = ReadPDFLine( hFile, true );
-		if ( strLine.IsEmpty() )
+		if ( strLine.empty() )
 			strLine = ReadPDFLine( hFile, true );
-		if ( strLine.IsEmpty() )
+		if ( strLine.empty() )
 			strLine = ReadPDFLine( hFile, true );
 
 		// TODO: %%EOF should be within the last 1024 KB by specs
-		if ( strLine.CompareNoCase( _T("%%EOF") ) != 0 )
+		if ( _wcsicmp( strLine.c_str(), L"%%EOF" ) != 0 )
 			return false;
 
 		strLine = ReadPDFLine( hFile, true );
 		// get last reference object number
-		if ( _stscanf( strLine, _T("%lu"), &nOffset ) != 1 )
+		if ( _stscanf( strLine.c_str(), L"%lu", &nOffset ) != 1 )
 			return false;
 
 		strLine = ReadPDFLine( hFile, true );
-		if ( strLine.CompareNoCase( _T("startxref") ) != 0 )
+		if ( _wcsicmp( strLine.c_str(), L"startxref" ) != 0 )
 			return false;
 
 		strLine = ReadPDFLine( hFile, true, true );
-		if ( ! strLine.IsEmpty() )
+		if ( ! strLine.empty() )
 			return false;
 
 		int32_t nLines;
 		for ( nLines = 10 ; nLines; --nLines )
 		{
 			strLine = ReadPDFLine( hFile, true );
-			if ( strLine.CompareNoCase( _T("trailer") ) == 0 )
+			if ( _wcsicmp( strLine.c_str(), L"trailer" ) == 0 )
 			{
 				ReadPDFLine( hFile, false );
 				break;
@@ -2506,26 +2508,26 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, LPCTSTR ps
 
 	// read trailer dictionary
 	strLine = ReadPDFLine( hFile, false );
-	if ( strLine.IsEmpty() )
+	if ( strLine.empty() )
 		strLine = ReadPDFLine( hFile, false );
-	if ( strLine.CompareNoCase( _T("trailer") ) != 0 )
+	if ( _wcsicmp( strLine.c_str(), L"trailer" ) != 0 )
 		return false;
 	strLine = ReadPDFLine( hFile, false, true );
-	if ( ! strLine.IsEmpty() )
+	if ( ! strLine.empty() )
 		return false;
 	strLine = ReadPDFLine( hFile, false, true );
-	if ( strLine.IsEmpty() )
+	if ( strLine.empty() )
 		strLine = ReadPDFLine( hFile, false, true );
-	while ( ! strLine.IsEmpty() )
+	while ( ! strLine.empty() )
 	{
-		int32_t nData = strLine.Find( _T(" ") );
+		int32_t nData = strLine.find(  L" "  );
 		if ( nData > 0 )
 		{
-			CString strEntry = strLine.Left( nData );
-			if ( strEntry.CompareNoCase( _T("size") ) == 0 )
+			std::wstring strEntry = strLine.substr( 0,  nData  );
+			if ( _wcsicmp( strEntry.c_str(), L"size" ) == 0 )
 			{
 				uint32_t nSize;
-				if ( _stscanf( strLine.Mid( nData + 1 ), _T("%lu"), &nSize ) != 1 )
+				if ( _stscanf( strLine.substr( (std::min)( size_t(  nData + 1  ), strLine.size() ) ).c_str(), L"%u", &nSize ) != 1 )
 					return false;
 				if ( bLinearized )
 				{
@@ -2535,9 +2537,9 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, LPCTSTR ps
 				else
 					nCount = nSize;
 			}
-			else if ( strEntry.CompareNoCase( _T("prev") ) == 0 )
+			else if ( _wcsicmp( strEntry.c_str(), L"prev" ) == 0 )
 			{
-				if ( _stscanf( strLine.Mid( nData + 1 ), _T("%lu"), &nOffsetPrev ) != 1 )
+				if ( _stscanf( strLine.substr( (std::min)( size_t(  nData + 1  ), strLine.size() ) ).c_str(), L"%u", &nOffsetPrev ) != 1 )
 					return false;
 			}
 			//else if ( strEntry.CompareNoCase( _T("encrypt") ) == 0 )
@@ -2570,13 +2572,13 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, LPCTSTR ps
 		// return back and cycle through all references
 		SetFilePointer( hFile, nOffset, NULL, FILE_BEGIN );
 		strLine = ReadPDFLine( hFile, false );
-		if ( strLine.IsEmpty() )
+		if ( strLine.empty() )
 			strLine = ReadPDFLine( hFile, false );
-		if ( strLine.CompareNoCase( _T("xref") ) != 0 )
+		if ( _wcsicmp( strLine.c_str(), L"xref" ) != 0 )
 			return false;
 		strLine = ReadPDFLine( hFile, false );
 		uint32_t nTemp;
-		if ( _stscanf( strLine, _T("%lu %lu"), &nCountStart, &nTemp ) != 2 )
+		if ( _stscanf( strLine.c_str(), L"%lu %lu", &nCountStart, &nTemp ) != 2 )
 			return false;
 		uint32_t nTotal = nCountStart + nTemp;
 		if ( nCount < nTotal )
@@ -2586,55 +2588,55 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, LPCTSTR ps
 		for ( uint32_t nObjectNo = nCountStart ; nObjectNo < nTotal ; nObjectNo++ )
 		{
 			strLine = ReadPDFLine( hFile, false );
-			strLine.Trim();
-			if ( strLine.GetLength() != 18 || strLine.GetAt( 10 ) != ' ' )
+			strLine.erase( 0, strLine.find_first_not_of( L" \t\r\n" ) ), strLine.erase( strLine.find_last_not_of( L" \t\r\n" ) + 1 );
+			if ( strLine.length() != 18 || strLine[  10  ] != ' ' )
 				return false;
-			if ( strLine.GetAt( 17 ) == 'n' )
+			if ( strLine[  17  ] == 'n' )
 			{
-				LPCTSTR pszInt = strLine;
+				const wchar_t* pszInt = strLine.c_str();
 				for ( ; *pszInt == '0' ; pszInt++ );
 				if ( *pszInt != 0 )
 				{
-					if ( _stscanf( pszInt, _T("%lu"), &pOffset[ nObjectNo ] ) != 1 )
+					if ( _stscanf( pszInt, L"%lu", &pOffset[ nObjectNo ] ) != 1 )
 						return false;
 				}
 			}
 		}
 		strLine = ReadPDFLine( hFile, false );
-		if ( strLine.IsEmpty() )
+		if ( strLine.empty() )
 			strLine = ReadPDFLine( hFile, false );
-		if ( strLine.CompareNoCase( _T("trailer") ) != 0 )
+		if ( _wcsicmp( strLine.c_str(), L"trailer" ) != 0 )
 			return false;
 		// Only the last data from trailers are used for /Info and /Root positions
 		nOffsetPrev = 0;
 
 		strLine = ReadPDFLine( hFile, false, true );
-		if ( ! strLine.IsEmpty() )
+		if ( ! strLine.empty() )
 			return false;
 		strLine = ReadPDFLine( hFile, false, true );
-		if ( strLine.IsEmpty() )
+		if ( strLine.empty() )
 			strLine = ReadPDFLine( hFile, false, true );
-		while ( ! strLine.IsEmpty() )
+		while ( ! strLine.empty() )
 		{
-			int32_t nData = strLine.Find( _T(" ") );
+			int32_t nData = strLine.find(  L" "  );
 			if ( nData > 0 )
 			{
-				CString strEntry = strLine.Left( nData );
-				if ( strEntry.CompareNoCase( _T("info") ) == 0 )
+				std::wstring strEntry = strLine.substr( 0,  nData  );
+				if ( _wcsicmp( strEntry.c_str(), L"info" ) == 0 )
 				{
-					if ( _stscanf( strLine.Mid( nData + 1 ), _T("%lu"), &nOffsetInfo ) != 1 )
+					if ( _stscanf( strLine.substr( (std::min)( size_t(  nData + 1  ), strLine.size() ) ).c_str(), L"%u", &nOffsetInfo ) != 1 )
 						return false;
 					if ( nCount < nOffsetInfo )
 						return false;
 				}
-				else if ( strEntry.CompareNoCase( _T("prev") ) == 0 )
+				else if ( _wcsicmp( strEntry.c_str(), L"prev" ) == 0 )
 				{
-					if ( _stscanf( strLine.Mid( nData + 1 ), _T("%lu"), &nOffsetPrev ) != 1 )
+					if ( _stscanf( strLine.substr( (std::min)( size_t(  nData + 1  ), strLine.size() ) ).c_str(), L"%u", &nOffsetPrev ) != 1 )
 						return false;
 				}
-				else if ( strEntry.CompareNoCase( _T("root") ) == 0 )
+				else if ( _wcsicmp( strEntry.c_str(), L"root" ) == 0 )
 				{
-					if ( _stscanf( strLine.Mid( nData + 1 ), _T("%lu"), &nOffsetRoot ) != 1 )
+					if ( _stscanf( strLine.substr( (std::min)( size_t(  nData + 1  ), strLine.size() ) ).c_str(), L"%u", &nOffsetRoot ) != 1 )
 						return false;
 				}
 			}
@@ -2644,35 +2646,35 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, LPCTSTR ps
 	}
 
 	// collect author, title if file name contains "book" keyword
-	bool bBook = ( _tcsistr( pszPath, _T("book") ) != NULL );
+	bool bBook = ( _tcsistr( pszPath, L"book" ) != NULL );
 
 	auto_ptr< CXMLElement > pXML( new CXMLElement(
-		NULL, bBook ? _T("book") : _T("wordprocessing") ) );
+		NULL, bBook ? L"book" : L"wordprocessing" ) );
 
-	if ( LPCTSTR pszName = _tcsrchr( pszPath, '\\' ) )
+	if ( const wchar_t* pszName = _tcsrchr( pszPath, '\\' ) )
 	{
 		pszName++;
 
-		if ( _tcsnicmp( pszName, _T("ebook - "), 8 ) == 0 )
+		if ( _tcsnicmp( pszName, L"ebook - ", 8 ) == 0 )
 		{
 			strLine = pszName + 8;
-			strLine = strLine.SpanExcluding( _T(".") );
-			strLine.TrimLeft();
-			strLine.TrimRight();
-			pXML->AddAttribute( _T("title"), strLine );
+			strLine = strLine.substr( 0, strLine.find_first_of( L"." ) );
+			strLine.erase( 0, strLine.find_first_not_of( L" \t\r\n" ) );
+			strLine.erase( strLine.find_last_not_of( L" \t\r\n" ) + 1 );
+			pXML->AddAttribute( L"title", strLine.c_str() );
 		}
-		else if ( _tcsnicmp( pszName, _T("(ebook"), 6 ) == 0 )
+		else if ( _tcsnicmp( pszName, L"(ebook", 6 ) == 0 )
 		{
 			if ( ( pszName = _tcschr( pszName, ')' ) ) != NULL )
 			{
-				if ( _tcsncmp( pszName, _T(") - "), 4 ) == 0 )
+				if ( _tcsncmp( pszName, L") - ", 4 ) == 0 )
 					strLine = pszName + 4;
 				else
 					strLine = pszName + 1;
-				strLine = strLine.SpanExcluding( _T(".") );
-				strLine.TrimLeft();
-				strLine.TrimRight();
-				pXML->AddAttribute( _T("title"), strLine );
+				strLine = strLine.substr( 0, strLine.find_first_of( L"." ) );
+				strLine.erase( 0, strLine.find_first_not_of( L" \t\r\n" ) );
+				strLine.erase( strLine.find_last_not_of( L" \t\r\n" ) + 1 );
+				pXML->AddAttribute( L"title", strLine.c_str() );
 			}
 		}
 	}
@@ -2688,7 +2690,7 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, LPCTSTR ps
 	if ( nOffsetRoot != 0 )
 	{
 		CString strSeek;
-		strSeek.Format( _T("%lu 0 obj"), nOffsetRoot );
+		strSeek = std::format( L"{} 0 obj", nOffsetRoot );
 		SetFilePointer( hFile, pOffset[ nOffsetRoot ], NULL, FILE_BEGIN );
 		strLine = ReadLine( hFile, (LPCTSTR)_T("<") );
 		if ( strLine == strSeek )
@@ -2707,7 +2709,7 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, LPCTSTR ps
 					strEntry = ToLower( strLine.Left( nData ) );
 					if ( strEntry == _T("metadata") )
 					{
-						if ( _stscanf( strLine.Mid( nData + 1 ), _T("%lu"), &nOffsetMeta ) != 1 )
+						if ( _stscanf( strLine.substr( nData + 1 ).c_str(), L"%lu", &nOffsetMeta ) != 1 )
 							return false;
 					}
 					strLine = ReadLine( hFile, true );
@@ -2738,26 +2740,26 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, LPCTSTR ps
 			SetFilePointer( hFile, pOffset[ nOffset ], NULL, FILE_BEGIN );
 
 			strLine = ReadPDFLine( hFile, false, true );
-			nObjPos = strLine.Find( _T("obj") );
+			nObjPos = strLine.find(  L"obj"  );
 			if ( nObjPos < 0 )
 				break;
 
 			// object after object, so we read more than one
-			if ( strLine.Find( _T("obj"), nObjPos + 1 ) != -1 )
+			if ( strLine.find(  L"obj", nObjPos + 1  ) != std::wstring::npos )
 				continue;
 
 			strLine = ReadPDFLine( hFile, false, true );
-			if ( strLine.IsEmpty() )
+			if ( strLine.empty() )
 			{
 				strLine = ReadPDFLine( hFile, false, true );
-				if ( strLine.IsEmpty() )
+				if ( strLine.empty() )
 					strLine = ReadPDFLine( hFile, false, true );
-				while ( ! strLine.IsEmpty() )
+				while ( ! strLine.empty() )
 				{
-					if ( strLine.CompareNoCase( _T("type") ) == 0 )
+					if ( _wcsicmp( strLine.c_str(), L"type" ) == 0 )
 					{
 						strLine = ReadPDFLine( hFile, false, true );
-						if ( strLine.CompareNoCase( _T("page") ) == 0 )
+						if ( _wcsicmp( strLine.c_str(), L"page" ) == 0 )
 							nPages++;
 						break;
 					}
@@ -2770,48 +2772,52 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, LPCTSTR ps
 	// get metadata from info object if available
 	if ( nOffsetInfo )
 	{
-		CString strSeek;
-		strSeek.Format( _T("%lu 0 obj"), nOffsetInfo );
+		std::wstring strSeek;
+		strSeek = std::format( L"{} 0 obj",  nOffsetInfo  );
 		SetFilePointer( hFile, pOffset[ nOffsetInfo ], NULL, FILE_BEGIN );
 		strLine = ReadPDFLine( hFile, false, true, false );
-		if ( strLine.CompareNoCase( strSeek ) == 0 )
+		if ( _wcsicmp( strLine.c_str(), strSeek.c_str() ) == 0 )
 		{
 			strLine = ReadPDFLine( hFile, false, true );
-			if ( ! strLine.IsEmpty() )
+			if ( ! strLine.empty() )
 				return false;
 			strLine = ReadPDFLine( hFile, false, true );
-			if ( strLine.IsEmpty() )
+			if ( strLine.empty() )
 				strLine = ReadPDFLine( hFile, false, true );
-			while ( ! strLine.IsEmpty() )
+			while ( ! strLine.empty() )
 			{
-				CString strEntry;
-				int32_t nData = strLine.Find( _T("(") );
+				std::wstring strEntry;
+				int32_t nData = strLine.find(  L"("  );
 				if ( nData > 0 )
 				{
-					strEntry = strLine.Left( nData ).Trim();
-					strLine = strLine.Mid( nData );
+					strEntry = strLine.substr( 0,  nData  );
+					strEntry.erase( 0, strEntry.find_first_not_of( L" \t\r\n" ) );
+					strEntry.erase( strEntry.find_last_not_of( L" \t\r\n" ) + 1 );
+					strLine = strLine.substr( (std::min)( size_t(  nData  ), strLine.size() ) );
 				}
 				else
 				{
-					nData = strLine.Find( _T("<") );
+					nData = strLine.find(  L"<"  );
 					if ( nData > 0 )
 					{
-						strEntry = strLine.Left( nData ).Trim();
-						strLine = strLine.Mid( nData );
+						strEntry = strLine.substr( 0,  nData  );
+					strEntry.erase( 0, strEntry.find_first_not_of( L" \t\r\n" ) );
+					strEntry.erase( strEntry.find_last_not_of( L" \t\r\n" ) + 1 );
+						strLine = strLine.substr( (std::min)( size_t(  nData  ), strLine.size() ) );
 					}
 					else
 					{
 						strEntry = strLine;
-						strLine.Empty();
+						strLine.clear();
 					}
 				}
 
 				// read further if string reading was stopped at "/>" characters
 				// inside parentheses and restore missing character
-				if ( strLine.GetAt( 0 ) == _T('(') && strLine.Right( 1 ) != _T(')') )
+				if ( strLine[  0  ] == L'(' && strLine.back() != L')' )
 				{
-					if (strLine.Find(_T(")")) != -1) {
-						strLine = strLine.Left(strLine.Find(_T(")")) +1 );
+					if (strLine.find( L")" ) != std::wstring::npos) {
+						strLine = strLine.substr( 0, strLine.find( L")" ) +1  );
 					}
 					else {
 						uint32_t nRead = 1;
@@ -2824,31 +2830,31 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, LPCTSTR ps
 								break;
 							strLine += cChar;
 
-							CString strNextLine = ReadPDFLine(hFile, false, true);
+							std::wstring strNextLine = ReadPDFLine(hFile, false, true);
 
 							// Workaround for string with embedded zero bytes
-							for (int32_t i = 0; i < strNextLine.GetLength(); i++)
-								strLine += strNextLine.GetAt(i);
+							for (int32_t i = 0; i < strNextLine.length(); i++)
+								strLine += strNextLine[ i ];
 
-							if (strLine.GetAt(strLine.GetLength() - 1) == _T(')'))
+							if (strLine[ strLine.length() - 1 ] == L')')
 								break;
 						}
 					}
 					
 				}
 
-				const CString strDecodedLine = DecodePDFText( strLine );
+				const std::wstring strDecodedLine = DecodePDFText( strLine );
 
-				if ( strEntry.CompareNoCase( _T("title") ) == 0 )
-					pXML->AddAttribute( _T("title"), strDecodedLine );
-				else if ( strEntry.CompareNoCase( _T("author") ) == 0 )
-					pXML->AddAttribute( _T("author"), strDecodedLine );
-				else if ( strEntry.CompareNoCase( _T("subject") ) == 0 )
-					pXML->AddAttribute( _T("subject"), strDecodedLine );
-				else if ( strEntry.CompareNoCase( _T("keywords") ) == 0 )
-					pXML->AddAttribute( _T("keywords"), strDecodedLine );
-				else if ( strEntry.CompareNoCase( _T("company") ) == 0 )
-					pXML->AddAttribute( bBook ? _T("publisher") : _T("copyright"), strDecodedLine );
+				if ( _wcsicmp( strEntry.c_str(), L"title" ) == 0 )
+					pXML->AddAttribute( L"title", strDecodedLine.c_str() );
+				else if ( _wcsicmp( strEntry.c_str(), L"author" ) == 0 )
+					pXML->AddAttribute( L"author", strDecodedLine.c_str() );
+				else if ( _wcsicmp( strEntry.c_str(), L"subject" ) == 0 )
+					pXML->AddAttribute( L"subject", strDecodedLine.c_str() );
+				else if ( _wcsicmp( strEntry.c_str(), L"keywords" ) == 0 )
+					pXML->AddAttribute( L"keywords", strDecodedLine.c_str() );
+				else if ( _wcsicmp( strEntry.c_str(), L"company" ) == 0 )
+					pXML->AddAttribute( bBook ? L"publisher" : L"copyright", strDecodedLine.c_str() );
 				//else if ( strEntry.CompareNoCase( _T("creator") ) == 0 )
 				//else if ( strEntry.CompareNoCase( _T("producer") ) == 0 )
 				//else if ( strEntry.CompareNoCase( _T("moddate") ) == 0 )
@@ -2862,102 +2868,102 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, LPCTSTR ps
 
 	if ( nPages > 0 )
 	{
-		strLine.Format( _T("%lu"), nPages );
-		pXML->AddAttribute( _T("pages"), strLine );
+		strLine = std::format( L"{}",  nPages  );
+		pXML->AddAttribute( L"pages", strLine.c_str() );
 	}
 
 	if ( bBook )
 	{
-		pXML->AddAttribute( _T("format"), _T("PDF") );
-		pXML->AddAttribute( _T("back"), _T("Digital") );
+		pXML->AddAttribute( L"format", L"PDF" );
+		pXML->AddAttribute( L"back", L"Digital" );
 		LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriBook, pXML.release() );
 	}
 	else
 	{
-		pXML->AddAttribute( _T("format"), _T("Adobe Acrobat PDF") );
-		CString strTemp;
-		strTemp.Format( _T("1.%u"), nVersion );
-		pXML->AddAttribute( _T("formatVersion"), strTemp );
+		pXML->AddAttribute( L"format", L"Adobe Acrobat PDF" );
+		std::wstring strTemp;
+		strTemp = std::format( L"1.{}",  nVersion  );
+		pXML->AddAttribute( L"formatVersion", strTemp.c_str() );
 		LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriDocument, pXML.release() );
 	}
 	return true;
 }
 
-inline char unhex(TCHAR c)
+inline char unhex(wchar_t c)
 {
-	if ( c >= _T('0') && c <= _T('9') )
-		return (char)( c - _T('0') );
-	else if ( c >= _T('A') && c <= _T('F') )
-		return (char)( c - _T('A') + 10 );
-	else if ( c >= _T('a') && c <= _T('f') )
-		return (char)( c - _T('a') + 10 );
+	if ( c >= L'0' && c <= L'9' )
+		return (char)( c - L'0' );
+	else if ( c >= L'A' && c <= L'F' )
+		return (char)( c - L'A' + 10 );
+	else if ( c >= L'a' && c <= L'f' )
+		return (char)( c - L'a' + 10 );
 	else
 		return 0;
 }
 
-CString	CLibraryBuilderInternals::DecodePDFText(CString strInput)
+std::wstring	CLibraryBuilderInternals::DecodePDFText(std::wstring strInput)
 {
-	if ( strInput.GetLength() < 2 )
+	if ( strInput.length() < 2 )
 		return strInput;
 
 	bool bHex = false;
 	CHAR nFactor = 1;
 
-	if ( strInput.GetAt( 0 ) == '(' && strInput.Right( 1 ) == _T(")") )
+	if ( strInput[  0  ] == '(' && strInput.substr( strInput.size() - (std::min)( size_t(  1  ), strInput.size() ) ) == L")" )
 	{
-		strInput = strInput.Mid( 1, strInput.GetLength() - 2 );
+		strInput = strInput.substr( (std::min)( size_t(  1 ), strInput.size() ),  strInput.length() - 2  );
 		// Acrobat Reader doesn't decode (<XX>) strings created
 		// by Acrobat Distiller 6 but we do
-		if ( strInput.GetAt( 0 ) == '<' && strInput.Right( 1 ) == _T(">") )
+		if ( strInput[  0  ] == '<' && strInput.substr( strInput.size() - (std::min)( size_t(  1  ), strInput.size() ) ) == L">" )
 		{
 			bHex = true; // hexadecimal encoding
 			nFactor = 2;
-			strInput.Replace( L"\\ ", L"" );
-			strInput = strInput.Mid( 1, strInput.GetLength() - 2 );
-			if ( strInput.GetLength() % 2 != 0 )
-				strInput.Append( _T("0") );
+			/* Replace */ for ( size_t rpos = 0; ( rpos = strInput.find(  L"\\ ", rpos ) ) != std::wstring::npos; ) { strInput.replace( rpos, wcslen(  L"\\ " ),  L""  ); rpos += wcslen(  L""  ); };
+			strInput = strInput.substr( (std::min)( size_t(  1 ), strInput.size() ),  strInput.length() - 2  );
+			if ( strInput.length() % 2 != 0 )
+				strInput += L"0";
 		}
 	}
-	else if ( strInput.GetAt( 0 ) == '<' )
+	else if ( strInput[  0  ] == '<' )
 	{
 		bHex = true; // hexadecimal encoding
 		nFactor = 2;
-		strInput.Replace( L"\\ ", L"" );
-		strInput = strInput.Mid( 1, strInput.GetLength() - 2 );
+		/* Replace */ for ( size_t rpos = 0; ( rpos = strInput.find(  L"\\ ", rpos ) ) != std::wstring::npos; ) { strInput.replace( rpos, wcslen(  L"\\ " ),  L""  ); rpos += wcslen(  L""  ); };
+		strInput = strInput.substr( (std::min)( size_t(  1 ), strInput.size() ),  strInput.length() - 2  );
 
 		// the last zero can be omitted
-		if ( strInput.GetLength() % 2 != 0 )
-			strInput.Append( _T("0") );
+		if ( strInput.length() % 2 != 0 )
+			strInput += L"0";
 	}
 	else
 		return strInput;
 
-	if ( strInput.IsEmpty() )
-		return CString();
+	if ( strInput.empty() )
+		return std::wstring();
 
-	CString strResult;
+	std::wstring strResult;
 	bool bWide = false;
-	uint32_t nByte = strInput.GetLength() / nFactor; // string length in bytes
+	uint32_t nByte = strInput.length() / nFactor; // string length in bytes
 
-	if ( bHex && strInput.Left( 4 ) == L"FEFF" )
+	if ( bHex && strInput.substr( 0,  4  ) == L"FEFF" )
 	{
 		bWide = true;
 	}
 
-	auto_array< WCHAR > pByte( new WCHAR[ nByte + 1 ] );
+	auto_array< wchar_t > pByte( new wchar_t[ nByte + 1 ] );
 
 	if ( bHex )
 	{
-		LPCTSTR p = strInput;
+		const wchar_t* p = strInput.c_str();
 		if ( bWide )
 		{
 			for ( uint32_t nHex = 0 ; nHex < nByte / 2; nHex++, p += 4 )
 			{
 				pByte[ nHex ] =
-					(WCHAR)unhex( p[ 0 ] ) << 12 |
-					(WCHAR)unhex( p[ 1 ] ) <<  8 |
-					(WCHAR)unhex( p[ 2 ] ) <<  4 |
-					(WCHAR)unhex( p[ 3 ] );
+					(wchar_t)unhex( p[ 0 ] ) << 12 |
+					(wchar_t)unhex( p[ 1 ] ) <<  8 |
+					(wchar_t)unhex( p[ 2 ] ) <<  4 |
+					(wchar_t)unhex( p[ 3 ] );
 			}
 			pByte[ nByte / 2 ] = 0;
 		}
@@ -2966,8 +2972,8 @@ CString	CLibraryBuilderInternals::DecodePDFText(CString strInput)
 			for ( uint32_t nHex = 0 ; nHex < nByte; nHex++, p += 2 )
 			{
 				pByte[ nHex ] =
-					(WCHAR)unhex( p[ 0 ] ) <<  4 |
-					(WCHAR)unhex( p[ 1 ] );
+					(wchar_t)unhex( p[ 0 ] ) <<  4 |
+					(wchar_t)unhex( p[ 1 ] );
 			}
 			pByte[ nByte ] = 0;
 		}
@@ -2977,10 +2983,10 @@ CString	CLibraryBuilderInternals::DecodePDFText(CString strInput)
 		uint32_t nShift = 0;
 		for ( uint32_t nChar = 0 ; nChar < nByte && nChar >= nShift; nChar++ )
 		{
-			WCHAR nTemp = strInput.GetAt( nChar );
+			wchar_t nTemp = strInput[  nChar  ];
 			if ( nTemp == '\\' && nChar + 1 < nByte )
 			{
-				nTemp = strInput.GetAt( nChar + 1 );
+				nTemp = strInput[  nChar + 1  ];
 				if ( nTemp == 't' )
 					pByte[ nChar - nShift ] = '\t';
 				else if ( nTemp == 'r' )
@@ -3002,26 +3008,26 @@ CString	CLibraryBuilderInternals::DecodePDFText(CString strInput)
 					// Octal encoding tests
 					int32_t nWChar = 0;
 					if ( nChar + 3 < nByte &&
-						_stscanf( strInput.Mid( nChar + 1, 3 ), _T("%o"), &nWChar ) == 1 )
+						_stscanf( strInput.substr( (std::min)( size_t(  nChar + 1 ), strInput.size() ),  3  ).c_str(), L"%", &nWChar ) == 1 )
 					{
-						pByte[ nChar - nShift ] = WCHAR(nWChar);
+						pByte[ nChar - nShift ] = wchar_t(nWChar);
 						nShift += 2;
 						nChar += 2;
 					}
 					else if ( nChar + 2 < nByte &&
-						_stscanf( strInput.Mid( nChar + 1, 2 ), _T("%o"), &nWChar ) == 1 )
+						_stscanf( strInput.substr( (std::min)( size_t(  nChar + 1 ), strInput.size() ),  2  ).c_str(), L"%", &nWChar ) == 1 )
 					{
-						pByte[ nChar - nShift ] = WCHAR(nWChar);
+						pByte[ nChar - nShift ] = wchar_t(nWChar);
 						nShift++;
 						nChar++;
 					}
-					else if ( _stscanf( strInput.Mid( nChar + 1, 1 ), _T("%o"), &nWChar ) == 1 )
+					else if ( _stscanf( strInput.substr( (std::min)( size_t(  nChar + 1 ), strInput.size() ),  1  ).c_str(), L"%", &nWChar ) == 1 )
 					{
-						pByte[ nChar - nShift ] = WCHAR(nWChar);
+						pByte[ nChar - nShift ] = wchar_t(nWChar);
 					}
 					// backslash with a space is ignored--the backslash at the end just breaks a line
 					// (we replaced separators while reading a file)
-					else if ( strInput.Mid( nChar + 1, 1 ) != L" " )
+					else if ( strInput.substr( (std::min)( size_t(  nChar + 1 ), strInput.size() ),  1  ) != L" " )
 					{
 						// if everything else only backslash is ignored
 						nShift++;
@@ -3050,21 +3056,21 @@ CString	CLibraryBuilderInternals::DecodePDFText(CString strInput)
 
 	if ( bWide || bCharsToMove == 0 )
 	{
-		CopyMemory( strResult.GetBuffer( nByte ),
-			pByte.get() + bCharsToMove, ( nByte - bCharsToMove ) * sizeof( WCHAR ) );
-		strResult.ReleaseBuffer( nByte - bCharsToMove );
+		CopyMemory( ( strResult.resize( (std::max)( size_t( nByte ), strResult.size() ) ), &strResult[0] ),
+			pByte.get() + bCharsToMove, ( nByte - bCharsToMove ) * sizeof( wchar_t ) );
+		strResult.resize( nByte - bCharsToMove );
 	}
 	else
 	{
 		nByte = ( nByte - bCharsToMove ) / 2;
-		WCHAR* pszDest = strResult.GetBuffer( nByte );
+		wchar_t* pszDest = ( strResult.resize( (std::max)( size_t( nByte ), strResult.size() ) ), &strResult[0] );
 		for ( uint32_t nPos = 0 ; nPos < nByte ; nPos++ )
 		{
 			pszDest[ nPos ] =
 				pByte[ nPos * 2 + 1 + bCharsToMove ] |
 				pByte[ nPos * 2     + bCharsToMove ] << 8;
 		}
-		strResult.ReleaseBuffer( nByte );
+		strResult.resize( nByte );
 	}
 
 
@@ -3073,27 +3079,27 @@ CString	CLibraryBuilderInternals::DecodePDFText(CString strInput)
 	int32_t nEscapeStart = 0;
 	do
 	{
-		nEscapeStart = strResult.Find( L"\x001B" );
+		nEscapeStart = strResult.find(  L"\x001B"  );
 		if ( nEscapeStart != -1 )
 		{
-			int32_t nEscapeEnd = strResult.Find( L"\x001B", nEscapeStart + 1 );
+			int32_t nEscapeEnd = strResult.find(  L"\x001B", nEscapeStart + 1  );
 			if ( nEscapeEnd != -1 )
-				strResult = strResult.Left( nEscapeStart - 1 ) + strResult.Mid( nEscapeEnd + 1 );
+				strResult = strResult.substr( 0,  nEscapeStart - 1  ) + strResult.substr( (std::min)( size_t(  nEscapeEnd + 1  ), strResult.size() ) );
 			else
-				strResult = strResult.Mid( nEscapeStart + 1 );
+				strResult = strResult.substr( (std::min)( size_t(  nEscapeStart + 1  ), strResult.size() ) );
 		}
 	}
 	while ( nEscapeStart != -1 );
 
-	return strResult.Trim();
+	return strResult.erase( 0, strResult.find_first_not_of( L" \t\r\n" ) ), strResult.erase( strResult.find_last_not_of( L" \t\r\n" ) + 1 );
 }
 
-CString CLibraryBuilderInternals::ReadPDFLine(HANDLE hFile, bool bReverse, bool bComplex, bool bSplitter)
+std::wstring CLibraryBuilderInternals::ReadPDFLine(HANDLE hFile, bool bReverse, bool bComplex, bool bSplitter)
 {
 	bool bGt = false, bLt = false;
 	uint32_t nRead, nLength;
-	TCHAR cChar = 0;
-	CString str;
+	wchar_t cChar = 0;
+	std::wstring str;
 
 	for ( nLength = 0 ; ReadFile( hFile, &cChar, 1, (LPDWORD)(LPDWORD)&nRead, NULL ) && nRead == 1 && nLength++ < 4096 ; )
 	{
@@ -3137,7 +3143,7 @@ CString CLibraryBuilderInternals::ReadPDFLine(HANDLE hFile, bool bReverse, bool 
 			// Format: <</parameter1/parameter2...>>\r\n
 			if ( bSplitter && cChar == '/' )	// "/" - parameter splitter
 			{
-				if ( str.IsEmpty() )
+				if ( str.empty() )
 					continue;					// skip first "/"
 				else
 					break;						// got ending "/"
@@ -3148,14 +3154,14 @@ CString CLibraryBuilderInternals::ReadPDFLine(HANDLE hFile, bool bReverse, bool 
 				{
 					if ( bReverse )
 					{
-						str = str.Right( str.GetLength() - 1 );
-						if ( ! str.IsEmpty() )
+						str = str.substr( str.size() - (std::min)( size_t(  str.length() - 1  ), str.size() ) );
+						if ( ! str.empty() )
 							SetFilePointer( hFile, 2, NULL, FILE_CURRENT );
 					}
 					else
 					{
-						str = str.Left( str.GetLength() - 1 );
-						if ( ! str.IsEmpty() )
+						str = str.substr( 0,  str.length() - 1  );
+						if ( ! str.empty() )
 							SetFilePointer( hFile, -2, NULL, FILE_CURRENT );
 					}
 					break;
@@ -3168,14 +3174,14 @@ CString CLibraryBuilderInternals::ReadPDFLine(HANDLE hFile, bool bReverse, bool 
 				{
 					if ( bReverse )
 					{
-						str = str.Right( str.GetLength() - 1 );
-						if ( ! str.IsEmpty() )
+						str = str.substr( str.size() - (std::min)( size_t(  str.length() - 1  ), str.size() ) );
+						if ( ! str.empty() )
 							SetFilePointer( hFile, 2, NULL, FILE_CURRENT );
 					}
 					else
 					{
-						str = str.Left( str.GetLength() - 1 );
-						if ( ! str.IsEmpty() )
+						str = str.substr( 0,  str.length() - 1  );
+						if ( ! str.empty() )
 							SetFilePointer( hFile, -2, NULL, FILE_CURRENT );
 					}
 					break;
@@ -3196,14 +3202,14 @@ CString CLibraryBuilderInternals::ReadPDFLine(HANDLE hFile, bool bReverse, bool 
 			str += cChar;
 	}
 
-	str.TrimLeft();
+	str.erase( 0, str.find_first_not_of( L" \t\r\n" ) );
 
 	// workaround to trim from right if zero bytes are present
 	// between the beginning and the end
-	nLength = str.GetLength();
-	while ( nLength && str.GetAt( nLength - 1 ) == ' ' )
+	nLength = str.length();
+	while ( nLength && str[  nLength - 1  ] == ' ' )
 	{
-		str = str.Left( nLength - 1 );
+		str = str.substr( 0,  nLength - 1  );
 		nLength--;
 	}
 	return str;
@@ -3212,7 +3218,7 @@ CString CLibraryBuilderInternals::ReadPDFLine(HANDLE hFile, bool bReverse, bool 
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilderInternals CHM (threaded)
 
-bool CLibraryBuilderInternals::ReadCHM(uint32_t nIndex, HANDLE hFile, LPCTSTR pszPath)
+bool CLibraryBuilderInternals::ReadCHM(uint32_t nIndex, HANDLE hFile, const wchar_t* pszPath)
 {
 	CHAR szMagic[4];
 	uint32_t nVersion, nIHDRSize, nLCID, nRead, nPos, nComprVersion;
@@ -3339,36 +3345,36 @@ bool CLibraryBuilderInternals::ReadCHM(uint32_t nIndex, HANDLE hFile, LPCTSTR ps
 	}
 
 	// Collect author, title if file name contains "book" keyword
-	CString strLine;
-	bool bBook = ( _tcsistr( pszPath, _T("book") ) != NULL );
+	std::wstring strLine;
+	bool bBook = ( _tcsistr( pszPath, L"book" ) != NULL );
 
 	auto_ptr< CXMLElement > pXML( new CXMLElement(
-		NULL, bBook ? _T("book") : _T("wordprocessing") ) );
+		NULL, bBook ? L"book" : L"wordprocessing" ) );
 
-	if ( LPCTSTR pszName = _tcsrchr( pszPath, '\\' ) )
+	if ( const wchar_t* pszName = _tcsrchr( pszPath, '\\' ) )
 	{
 		pszName++;
 
-		if ( _tcsnicmp( pszName, _T("ebook - "), 8 ) == 0 )
+		if ( _tcsnicmp( pszName, L"ebook - ", 8 ) == 0 )
 		{
 			strLine = pszName + 8;
-			strLine = strLine.SpanExcluding( _T(".") );
-			strLine.TrimLeft();
-			strLine.TrimRight();
-			pXML->AddAttribute( _T("title"), strLine );
+			strLine = strLine.substr( 0, strLine.find_first_of( L"." ) );
+			strLine.erase( 0, strLine.find_first_not_of( L" \t\r\n" ) );
+			strLine.erase( strLine.find_last_not_of( L" \t\r\n" ) + 1 );
+			pXML->AddAttribute( L"title", strLine.c_str() );
 		}
-		else if ( _tcsnicmp( pszName, _T("(ebook"), 6 ) == 0 )
+		else if ( _tcsnicmp( pszName, L"(ebook", 6 ) == 0 )
 		{
 			if ( ( pszName = _tcschr( pszName, ')' ) ) != NULL )
 			{
-				if ( _tcsncmp( pszName, _T(") - "), 4 ) == 0 )
+				if ( _tcsncmp( pszName, L") - ", 4 ) == 0 )
 					strLine = pszName + 4;
 				else
 					strLine = pszName + 1;
-				strLine = strLine.SpanExcluding( _T(".") );
-				strLine.TrimLeft();
-				strLine.TrimRight();
-				pXML->AddAttribute( _T("title"), strLine );
+				strLine = strLine.substr( 0, strLine.find_first_of( L"." ) );
+				strLine.erase( 0, strLine.find_first_not_of( L" \t\r\n" ) );
+				strLine.erase( strLine.find_last_not_of( L" \t\r\n" ) + 1 );
+				pXML->AddAttribute( L"title", strLine.c_str() );
 			}
 		}
 	}
@@ -3376,8 +3382,8 @@ bool CLibraryBuilderInternals::ReadCHM(uint32_t nIndex, HANDLE hFile, LPCTSTR ps
 	// Meta data extraction
 	uint16_t nData;
 	CHARSETINFO csInfo;
-	CString strTemp;
-	TCHAR *pszBuffer = NULL;
+	std::wstring strTemp;
+	wchar_t *pszBuffer = NULL;
 	UINT nCodePage = CP_ACP;
 	uint32_t nCwc;
 	uint32_t charSet = DEFAULT_CHARSET;
@@ -3385,13 +3391,13 @@ bool CLibraryBuilderInternals::ReadCHM(uint32_t nIndex, HANDLE hFile, LPCTSTR ps
 
 	// Find default ANSI codepage for given LCID
 	uint32_t nLength = GetLocaleInfo( nLCID, LOCALE_IDEFAULTANSICODEPAGE, NULL, 0 );
-	pszBuffer = (TCHAR*)LocalAlloc( LPTR, ( nLength + 1 ) * sizeof(TCHAR) );
+	pszBuffer = (wchar_t*)LocalAlloc( LPTR, ( nLength + 1 ) * sizeof(wchar_t) );
 	nCwc = GetLocaleInfo( nLCID, LOCALE_IDEFAULTANSICODEPAGE, pszBuffer, nLength );
 	if ( nCwc > 0 )
 	{
 		strTemp = pszBuffer;
-		strTemp = strTemp.Left( nCwc - 1 );
-		_stscanf( strTemp, _T("%lu"), &charSet );
+		strTemp = strTemp.substr( 0,  nCwc - 1  );
+		_stscanf( strTemp.c_str(), L"%lu", &charSet );
 		if ( TranslateCharsetInfo( (LPDWORD)(DWORD_PTR)charSet, &csInfo, TCI_SRCCODEPAGE ) )
 			nCodePage = csInfo.ciACP;
 	}
@@ -3426,53 +3432,56 @@ bool CLibraryBuilderInternals::ReadCHM(uint32_t nIndex, HANDLE hFile, LPCTSTR ps
 
 		// Convert meta data string from ANSI to unicode
 		int32_t nWide = MultiByteToWideChar( nCodePage, 0, szMetadata.get(), nData, NULL, 0 );
-		LPWSTR pszOutput = strLine.GetBuffer( nWide + 1 );
+		wchar_t* pszOutput = ( strLine.resize( (std::max)( size_t( nWide + 1 ), strLine.size() ) ), &strLine[0] );
 		MultiByteToWideChar( nCodePage, 0, szMetadata.get(), nData, pszOutput, nWide );
 		pszOutput[ nWide ] = 0;
-		strLine.ReleaseBuffer();
-		strLine.Trim();
+		strLine.resize( wcslen( strLine.c_str() ) );
+		strLine.erase( 0, strLine.find_first_not_of( L" \t\r\n" ) ), strLine.erase( strLine.find_last_not_of( L" \t\r\n" ) + 1 );
 
 		int32_t n;
 
 		switch ( nCount )
 		{
 		case 1: // version number
-			n = strLine.ReverseFind( ' ' );
-			strLine = strLine.Mid( n + 1 );
+			n = strLine.rfind(  ' '  );
+			strLine = strLine.substr( (std::min)( size_t(  n + 1  ), strLine.size() ) );
 			if ( !bBook )
-				pXML->AddAttribute( _T("formatVersion"), strLine );
+				pXML->AddAttribute( L"formatVersion", strLine.c_str() );
 			break;
 		case 2: // unknown data
 			break;
 		case 3: // redirection url
 			ToLower( strLine );
-			if ( strLine.Left( 7 ) == _T("ms-its:") )
+			if ( strLine.substr( 0,  7  ) == L"ms-its:" )
 			{
-				n = strLine.Find( _T("::"), 7 );
+				n = strLine.find(  L"::", 7  );
 				strTemp = _tcsrchr( pszPath, '\\' );
-				strTemp = strTemp.Mid( 1 );
+				strTemp = strTemp.substr( (std::min)( size_t(  1  ), strTemp.size() ) );
 				ToLower( strTemp );
-				if ( strLine.Mid( 7, n - 7 ).Trim() != strTemp )
+				std::wstring strTrimmed = strLine.substr( (std::min)( size_t(  7 ), strLine.size() ),  n - 7  );
+				strTrimmed.erase( 0, strTrimmed.find_first_not_of( L" \t\r\n" ) );
+				strTrimmed.erase( strTrimmed.find_last_not_of( L" \t\r\n" ) + 1 );
+				if ( strTrimmed != strTemp )
 					bCorrupted = true; // it requires additional file
 			}
-			else if ( strLine.Left( 7 ) == _T("http://") )
+			else if ( strLine.substr( 0,  7  ) == L"http://" )
 				bCorrupted = true; // redirects to external resource; may be dangerous
 			break;
 		case 4: // title
-			if ( strLine.IsEmpty() )
+			if ( strLine.empty() )
 				break;
-			n = strLine.Find( ',' );
-			strTemp = strLine.Left( n );
+			n = strLine.find(  ','  );
+			strTemp = strLine.substr( 0,  n  );
 			ToLower( strTemp );
-			if ( strLine.CompareNoCase( _T("htmlhelp") ) != 0 &&
-				 strTemp != _T("arial") && strTemp != _T("tahoma") &&
-				 strTemp != _T("times new roman") && strTemp != _T("verdana") &&
-				 strLine.CompareNoCase( _T("windows") ) != 0 )
+			if ( _wcsicmp( strLine.c_str(), L"htmlhelp" ) != 0 &&
+				 strTemp != L"arial" && strTemp != L"tahoma" &&
+				 strTemp != L"times new roman" && strTemp != L"verdana" &&
+				 _wcsicmp( strLine.c_str(), L"windows" ) != 0 )
 			{
 				bHasTitle = true;
-				n = strLine.ReverseFind( '\\' ); // remove paths in title
-				strLine = strLine.Mid( n + 1 );
-				pXML->AddAttribute( _T("title"), strLine );
+				n = strLine.rfind(  '\\'  ); // remove paths in title
+				strLine = strLine.substr( (std::min)( size_t(  n + 1  ), strLine.size() ) );
+				pXML->AddAttribute( L"title", strLine.c_str() );
 			}
 			break;
 		}
@@ -3483,23 +3492,23 @@ bool CLibraryBuilderInternals::ReadCHM(uint32_t nIndex, HANDLE hFile, LPCTSTR ps
 	if ( !bHasTitle )
 		return false;
 
-	pXML->AddAttribute( _T("format"), _T("Compiled HTML Help") );
+	pXML->AddAttribute( L"format", L"Compiled HTML Help" );
 	if ( bBook )
 	{
-		pXML->AddAttribute( _T("back"), _T("Digital") );
+		pXML->AddAttribute( L"back", L"Digital" );
 		strTemp = CSchema::uriBook;
 	}
 	else
 		strTemp = CSchema::uriDocument;
 
-	LibraryBuilder.SubmitMetadata( nIndex, strTemp, pXML.release() );
+	LibraryBuilder.SubmitMetadata( nIndex, strTemp.c_str(), pXML.release() );
 	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilderInternals TORRENT
 
-bool CLibraryBuilderInternals::ReadTorrent(uint32_t nIndex, HANDLE /*hFile*/, LPCTSTR pszPath)
+bool CLibraryBuilderInternals::ReadTorrent(uint32_t nIndex, HANDLE /*hFile*/, const wchar_t* pszPath)
 {
 	CBTInfo oTorrent;
 	if ( ! oTorrent.LoadTorrentFile( pszPath ) )
@@ -3508,24 +3517,24 @@ bool CLibraryBuilderInternals::ReadTorrent(uint32_t nIndex, HANDLE /*hFile*/, LP
 	auto_ptr< CXMLElement > pXML( new CXMLElement( NULL, L"torrent" ) );
 
 	if ( oTorrent.m_oBTH )
-		pXML->AddAttribute( L"hash", oTorrent.m_oBTH.toString() );
+		pXML->AddAttribute( L"hash", oTorrent.m_oBTH.toString().c_str() );
 	if ( oTorrent.HasTracker() )
-		pXML->AddAttribute( L"tracker", oTorrent.GetTrackerAddress() );
+		pXML->AddAttribute( L"tracker", oTorrent.GetTrackerAddress().c_str() );
 	if ( oTorrent.m_nEncoding )
 	{
-		CString sEncoding;
-		sEncoding.Format( _T("CP%u"), oTorrent.m_nEncoding );
-		pXML->AddAttribute( L"encoding", sEncoding );
+		std::wstring sEncoding;
+		sEncoding = std::format( L"CP{}",  oTorrent.m_nEncoding  );
+		pXML->AddAttribute( L"encoding", sEncoding.c_str() );
 	}
 	if ( oTorrent.m_tCreationDate )
 	{
 		CTime oTime( (time_t)oTorrent.m_tCreationDate );
-		pXML->AddAttribute( L"creationdate", oTime.Format( _T("%Y-%m-%d  %H:%M") ) );
+		pXML->AddAttribute( L"creationdate", oTime.Format( L"%Y-%m-%d  %H:%M" ) );
 	}
-	if ( oTorrent.m_sCreatedBy.GetLength() )
-		pXML->AddAttribute( L"createdby", oTorrent.m_sCreatedBy );
-	if ( oTorrent.m_sComment.GetLength() )
-		pXML->AddAttribute( L"comments", oTorrent.m_sComment );
+	if ( oTorrent.m_sCreatedBy.length() )
+		pXML->AddAttribute( L"createdby", oTorrent.m_sCreatedBy.c_str() );
+	if ( oTorrent.m_sComment.length() )
+		pXML->AddAttribute( L"comments", oTorrent.m_sComment.c_str() );
 	pXML->AddAttribute( L"privateflag", oTorrent.m_bPrivate ? L"true" : L"false" );
 
 	LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriBitTorrent, pXML.release() );
@@ -3621,29 +3630,29 @@ bool CLibraryBuilderInternals::ReadDJVU(uint32_t nIndex, HANDLE hFile)
 		return false;
 
 	const bool bBook = ( nWidth == 0 && nHeight == 0 );
-	CAutoPtr< CXMLElement > pXML( new CXMLElement( NULL, bBook ? _T("wordprocessing") : _T("image") ) );
+	CAutoPtr< CXMLElement > pXML( new CXMLElement( NULL, bBook ? L"wordprocessing" : L"image" ) );
 	if ( ! pXML )
 		return true;
 
-	pXML->AddAttribute( bBook ? _T("format") : _T("description"), _T("Lizardtech DjVu") );
+	pXML->AddAttribute( bBook ? L"format" : L"description", L"Lizardtech DjVu" );
 
 	if ( nPages > 1 )
 	{
-		CString strPages;
-		strPages.Format( _T("%u"), nPages );
-		pXML->AddAttribute( _T("pages"), strPages );
+		std::wstring strPages;
+		strPages = std::format( L"{}",  nPages  );
+		pXML->AddAttribute( L"pages", strPages.c_str() );
 	}
 	if ( nWidth )
 	{
-		CString strWidth;
-		strWidth.Format( _T("%u"), nWidth );
-		pXML->AddAttribute( _T("width"), strWidth );
+		std::wstring strWidth;
+		strWidth = std::format( L"{}",  nWidth  );
+		pXML->AddAttribute( L"width", strWidth.c_str() );
 	}
 	if ( nHeight )
 	{
-		CString strHeight;
-		strHeight.Format( _T("%u"), nHeight );
-		pXML->AddAttribute( _T("height"), strHeight );
+		std::wstring strHeight;
+		strHeight = std::format( L"{}",  nHeight  );
+		pXML->AddAttribute( L"height", strHeight.c_str() );
 	}
 
 	LibraryBuilder.SubmitMetadata( nIndex, bBook ? CSchema::uriDocument : CSchema::uriImage, pXML.Detach() );

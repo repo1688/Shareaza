@@ -2,15 +2,15 @@
 #include "BENode.h"
 #include "Buffer.h"
 
-static bool Decode(UINT nCodePage, LPCSTR szFrom, CString& strTo)
+static bool Decode(UINT nCodePage, const char* szFrom, std::wstring& strTo)
 {
 	int32_t nLength = MultiByteToWideChar( nCodePage, MB_ERR_INVALID_CHARS,
 		szFrom, -1, NULL, 0 );
 	if ( nLength > 0 )
 	{
 		MultiByteToWideChar( nCodePage, 0,
-			szFrom, -1, strTo.GetBuffer( nLength ), nLength );
-		strTo.ReleaseBuffer();
+			szFrom, -1, ( strTo.resize( (std::max)( size_t( nLength ), strTo.size() ) ), &strTo[0] ), nLength );
+		strTo.resize( wcslen( strTo.c_str() ) );
 		return true;
 	}
 	return false;
@@ -44,7 +44,7 @@ void CBENode::Clear()
 	{
 		if ( m_nType == beString )
 		{
-			delete [] (LPSTR)m_pValue;
+			delete [] (char*)m_pValue;
 		}
 		else if ( m_nType == beList )
 		{
@@ -163,7 +163,7 @@ CBENode* CBENode::Add(LPCBYTE pKey, size_t nKey)
 //////////////////////////////////////////////////////////////////////
 // CBENode find a child node
 
-CBENode* CBENode::GetNode(LPCSTR pszKey) const
+CBENode* CBENode::GetNode(const char* pszKey) const
 {
 	if ( m_nType != beDict ) return NULL;
 
@@ -171,7 +171,7 @@ CBENode* CBENode::GetNode(LPCSTR pszKey) const
 
 	for ( uint32_t nNode = (uint32_t)m_nValue ; nNode ; nNode--, pNode += 2 )
 	{
-		if ( strcmp( pszKey, (LPCSTR)pNode[1] ) == 0 ) return *pNode;
+		if ( strcmp( pszKey, (const char*)pNode[1] ) == 0 ) return *pNode;
 	}
 
 	return NULL;
@@ -195,12 +195,12 @@ CBENode* CBENode::GetNode(const LPBYTE pKey, int32_t nKey) const
 //////////////////////////////////////////////////////////////////////
 // CBENode Extract a string from a node under this one. (Checks both normal and .utf-8)
 
-CString CBENode::GetStringFromSubNode(LPCSTR pszKey, UINT nEncoding) const
+std::wstring CBENode::GetStringFromSubNode(const char* pszKey, UINT nEncoding) const
 {
-	CString strValue;
+	std::wstring strValue;
 
 	// Open the supplied node + .utf-8
-	const CBENode* pSubNodeUTF8 = GetNode( CStringA( pszKey ) + ".utf-8" );
+	const CBENode* pSubNodeUTF8 = GetNode( ( std::string( pszKey ) + ".utf-8" ).c_str() );
 	if ( pSubNodeUTF8 && pSubNodeUTF8->m_nType == CBENode::beString )
 	{
 		strValue = pSubNodeUTF8->GetString();
@@ -212,7 +212,7 @@ CString CBENode::GetStringFromSubNode(LPCSTR pszKey, UINT nEncoding) const
 		if ( pSubNode && pSubNode->m_nType == CBENode::beString )
 		{
 			strValue = pSubNode->GetString();
-			if ( strValue.IsEmpty() )
+			if ( strValue.empty() )
 			{
 				strValue = pSubNode->DecodeString( nEncoding );
 			}
@@ -224,9 +224,9 @@ CString CBENode::GetStringFromSubNode(LPCSTR pszKey, UINT nEncoding) const
 
 // CBENode Extract a string from a list/dictionary
 
-CString CBENode::GetStringFromSubNode(int32_t nItem, UINT nEncoding) const
+std::wstring CBENode::GetStringFromSubNode(int32_t nItem, UINT nEncoding) const
 {
-	CString strValue;
+	std::wstring strValue;
 
 	// Check we are a list / dictionary type
 	if ( m_nType == beList || m_nType == beDict )
@@ -236,7 +236,7 @@ CString CBENode::GetStringFromSubNode(int32_t nItem, UINT nEncoding) const
 		if ( pSubNode && pSubNode->m_nType == CBENode::beString )
 		{
 			strValue = pSubNode->GetString();
-			if ( strValue.IsEmpty() )
+			if ( strValue.empty() )
 			{
 				strValue = pSubNode->DecodeString( nEncoding );
 			}
@@ -299,7 +299,7 @@ void CBENode::Encode(CBuffer* pBuffer) const
 
 		for ( uint32_t nItem = 0 ; nItem < (uint32_t)m_nValue ; nItem++, pNode += 2 )
 		{
-			LPCSTR pszKey = (LPCSTR)pNode[1];
+			const char* pszKey = (const char*)pNode[1];
 			size_t nKeyLength = strlen( pszKey );
 			pBuffer->Print( szBuffer, sprintf_s( szBuffer, _countof( szBuffer ), "%lu:", (uint32_t)nKeyLength ) );
 			pBuffer->Print( pszKey, nKeyLength );
@@ -314,57 +314,59 @@ void CBENode::Encode(CBuffer* pBuffer) const
 	}
 }
 
-const CString CBENode::Encode() const
+const std::wstring CBENode::Encode() const
 {
-	CString sOutput;
+	std::wstring sOutput;
 	switch ( m_nType )
 	{
 	case beNull:
-		sOutput += _T("(null)");
+		sOutput += L"(null)";
 		break;
 
 	case beString:
 		{
-			sOutput += _T('\"');
+			sOutput += L'\"';
 			uint32_t nLen = (uint32_t)min( m_nValue, 100ll );
 			for ( uint32_t n = 0; n < nLen; n++ )
-				sOutput += ( ( ( (LPSTR)m_pValue )[ n ] < ' ' ) ? '.' : ( (LPSTR)m_pValue )[ n ] );
-			sOutput += _T('\"');
-			sOutput.AppendFormat( _T("[%I64i]"), m_nValue );
+				sOutput += ( ( ( (char*)m_pValue )[ n ] < ' ' ) ? '.' : ( (char*)m_pValue )[ n ] );
+			sOutput += L'\"';
+			sOutput += std::format( L"[{}]", m_nValue );
 		}
 		break;
 
 	case beInt:
-		sOutput.AppendFormat( _T("%I64i"), m_nValue );
+		sOutput += std::format( L"{}", m_nValue );
 		break;
 
 	case beList:
-		sOutput += _T("{");
+		sOutput += L"{";
 		{
 			CBENode** pNode = (CBENode**)m_pValue;
 			for (uint32_t n = 0 ; n < (uint32_t)m_nValue ; n++, pNode++ )
 			{
 				if ( n )
-					sOutput += _T(", ");
+					sOutput += L", ";
 				sOutput += (*pNode)->Encode();
 			}
 		}
-		sOutput += _T("}");
+		sOutput += L"}";
 		break;
 
 	case beDict:
-		sOutput += _T("{");
+		sOutput += L"{";
 		{
 			CBENode** pNode = (CBENode**)m_pValue;
 			for (uint32_t n = 0 ; n < (uint32_t)m_nValue ; n++, pNode += 2 )
 			{
 				if ( n )
-					sOutput += _T(", ");
-				sOutput.AppendFormat( _T("%hs="), (LPCSTR)pNode[ 1 ] );
+					sOutput += L", ";
+				const char* pszKey = (const char*)pNode[ 1 ];
+				sOutput += std::wstring( pszKey, pszKey + strlen( pszKey ) );
+				sOutput += L'=';
 				sOutput += (*pNode)->Encode();
 			}
 		}
-		sOutput += _T("}");
+		sOutput += L"}";
 		break;
 	}
 	return sOutput;
@@ -410,9 +412,8 @@ CBENode* CBENode::Decode(LPCBYTE pBuffer, uint32_t nLength, uint32_t *pnReaden)
 
 		return pNode.Detach();
 	}
-	catch ( CRazaException* pException )
+	catch ( const CRazaException& )
 	{
-		pException->Delete();
 		return NULL;
 	}
 }
@@ -441,7 +442,7 @@ void CBENode::Decode(LPCBYTE& pInput, uint32_t& nInput, uint32_t nSize)
 
 		if ( nSeek >= 40 ) RazaThrowUserException();
 
-		if ( ! atoin( (LPCSTR)pInput, nSeek, m_nValue ) )
+		if ( ! atoin( (const char*)pInput, nSeek, m_nValue ) )
 			RazaThrowUserException();
 
 		INC( nSeek + 1 );
@@ -515,7 +516,7 @@ int32_t CBENode::DecodeLen(LPCBYTE& pInput, uint32_t& nInput)
 	if ( nSeek >= 32 )
 		RazaThrowUserException();
 	int64_t nLen;
-	if ( ! atoin( (LPCSTR)pInput, nSeek, nLen ) || nLen < 0 )
+	if ( ! atoin( (const char*)pInput, nSeek, nLen ) || nLen < 0 )
 		RazaThrowUserException();
 	INC( nSeek + 1 );
 
@@ -525,20 +526,20 @@ int32_t CBENode::DecodeLen(LPCBYTE& pInput, uint32_t& nInput)
 	return (int32_t)nLen;
 }
 
-CString CBENode::GetString() const
+std::wstring CBENode::GetString() const
 {
 	if ( m_nType != beString )
-		return CString();
+		return std::wstring();
 
-	CString str;
-	LPCSTR szValue = (LPCSTR)m_pValue;
+	std::wstring str;
+	const char* szValue = (const char*)m_pValue;
 
 	// Decode from UTF-8
 	if ( ::Decode( CP_UTF8, szValue, str ) )
 		return str;
 
 	// Use as is
-	return CString( szValue );
+	return std::wstring( szValue, szValue + strlen( szValue ) );
 }
 
 #ifdef HASHES_HPP_INCLUDED
@@ -557,13 +558,13 @@ bool CBENode::GetString(Hashes::BtGuid& oGUID) const
 
 #endif // HASHES_HPP_INCLUDED
 
-CString CBENode::DecodeString(UINT nCodePage) const
+std::wstring CBENode::DecodeString(UINT nCodePage) const
 {
 	if ( m_nType != beString )
-		return CString();
+		return std::wstring();
 
-	CString str;
-	LPCSTR szValue = (LPCSTR)m_pValue;
+	std::wstring str;
+	const char* szValue = (const char*)m_pValue;
 
 	// Use the torrent code page (if present)
 	if ( nCodePage != CP_ACP )
@@ -592,5 +593,5 @@ CString CBENode::DecodeString(UINT nCodePage) const
 		return str;
 
 	// Use as is
-	return CString( szValue );
+	return std::wstring( szValue, szValue + strlen( szValue ) );
 }

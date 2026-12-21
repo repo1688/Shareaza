@@ -7,7 +7,7 @@
 //////////////////////////////////////////////////////////////////////
 // CXMLNode construction
 
-CXMLNode::CXMLNode(CXMLElement* pParent, LPCTSTR pszName)
+CXMLNode::CXMLNode(CXMLElement* pParent, const wchar_t* pszName)
 	: m_nNode	( xmlNode )
 	, m_pParent	( pParent )
 {
@@ -44,38 +44,38 @@ void CXMLNode::Delete()
 //////////////////////////////////////////////////////////////////////
 // CXMLNode string helper
 
-void CXMLNode::UniformString(CString& str)
+void CXMLNode::UniformString(std::wstring& str)
 {
 	// non-alphanumeric characters which will not be ignored
-	static LPCTSTR pszOK = _T("'-&/,;#()");
+	static const wchar_t* pszOK = L"'-&/,;#()";
 
-	str.Trim();
+	str.erase( 0, str.find_first_not_of( L" \t\r\n" ) ), str.erase( str.find_last_not_of( L" \t\r\n" ) + 1 );
 	BOOL bSpace = TRUE;
 
-	for ( int32_t nPos = 0 ; nPos < str.GetLength() ; nPos++ )
+	for ( int32_t nPos = 0 ; nPos < str.length() ; nPos++ )
 	{
-		int32_t nChar = (int32_t)(uint16_t)str.GetAt( nPos );
+		int32_t nChar = (int32_t)(uint16_t)str[  nPos  ];
 
 		if ( nChar <= 32 )
 		{
 			if ( bSpace )
 			{
-				str = str.Left( nPos ) + str.Mid( nPos + 1 );
+				str = str.substr( 0,  nPos  ) + str.substr( (std::min)( size_t(  nPos + 1  ), str.size() ) );
 				nPos--;
 			}
 			else
 			{
-				if ( nChar != 32 ) str.SetAt( nPos, 32 );
+				if ( nChar != 32 ) str[  nPos ] =  32 ;
 				bSpace = TRUE;
 			}
 		}
-		else if ( ! _istalnum( TCHAR( nChar ) ) && nChar < 0xC0 && _tcschr( pszOK, TCHAR( nChar ) ) == NULL )
+		else if ( ! _istalnum( wchar_t( nChar ) ) && nChar < 0xC0 && _tcschr( pszOK, wchar_t( nChar ) ) == NULL )
 		{
-			if ( nPos == 0 || str.GetAt( nPos - 1 ) == ' ' )
-				str = str.Left( nPos ) + str.Mid( nPos + 1 );
+			if ( nPos == 0 || str[  nPos - 1  ] == ' ' )
+				str = str.substr( 0,  nPos  ) + str.substr( (std::min)( size_t(  nPos + 1  ), str.size() ) );
 			else
 			{
-				LPTSTR pszTemp = _tcsninc( str, nPos );
+				wchar_t* pszTemp = &str[ nPos ];
 				pszTemp[ 0 ] = ' ';
 				bSpace = TRUE;
 			}
@@ -91,7 +91,7 @@ void CXMLNode::UniformString(CString& str)
 //////////////////////////////////////////////////////////////////////
 // CXMLElement construction
 
-CXMLElement::CXMLElement(CXMLElement* pParent, LPCTSTR pszName) : CXMLNode( pParent, pszName )
+CXMLElement::CXMLElement(CXMLElement* pParent, const wchar_t* pszName) : CXMLNode( pParent, pszName )
 {
 	m_nNode = xmlElement;
 }
@@ -102,7 +102,7 @@ CXMLElement::~CXMLElement()
 	DeleteAllAttributes();
 }
 
-CXMLElement* CXMLElement::AddElement(LPCTSTR pszName)
+CXMLElement* CXMLElement::AddElement(const wchar_t* pszName)
 {
 	CXMLElement* pElement = new CXMLElement( this, pszName );
 	if ( ! pElement ) return NULL; // Out of memory
@@ -115,7 +115,7 @@ CXMLElement* CXMLElement::AddElement(LPCTSTR pszName)
 
 CXMLElement* CXMLElement::Clone(CXMLElement* pParent) const
 {
-	CXMLElement* pClone = new CXMLElement( pParent, m_sName );
+	CXMLElement* pClone = new CXMLElement( pParent, m_sName.c_str() );
 	if ( ! pClone ) return NULL; // Out of memory
 
 	for ( POSITION pos = GetAttributeIterator() ; pos ; )
@@ -123,8 +123,8 @@ CXMLElement* CXMLElement::Clone(CXMLElement* pParent) const
 		CXMLAttribute* pAttribute = GetNextAttribute( pos )->Clone( pClone );
 		if ( ! pAttribute ) return NULL; // Out of memory
 		
-		CString strNameLC( pAttribute->m_sName );
-		strNameLC.MakeLower();
+		std::wstring strNameLC( pAttribute->m_sName );
+		for ( auto& ch : strNameLC ) ch = towlower( ch );
 
 		// Phase 3: CMap::Lookup → std::map::find + it->second
 		auto itP = pClone->m_pAttributes.find( strNameLC );
@@ -140,23 +140,23 @@ CXMLElement* CXMLElement::Clone(CXMLElement* pParent) const
 		pClone->m_pElements.push_back( pElement->Clone( pClone ) );
 	}
 
-	assert( pClone->m_sName.GetLength() );
+	assert( pClone->m_sName.length() );
 	pClone->m_sValue = m_sValue;
 
 	return pClone;
 }
 
-CXMLElement* CXMLElement::Prefix(const CString& sPrefix, CXMLElement* pParent) const
+CXMLElement* CXMLElement::Prefix(const std::wstring& sPrefix, CXMLElement* pParent) const
 {
 	CXMLElement* pCloned = Clone( pParent );
 	if ( pCloned )
 	{
-		pCloned->SetName( sPrefix + pCloned->GetName() );
+		pCloned->SetName( ( sPrefix + pCloned->GetName() ).c_str() );
 
 		for ( POSITION pos = pCloned->GetElementIterator() ; pos ; )
 		{
 			CXMLElement* pNode = pCloned->GetNextElement( pos );
-			pNode->SetName( sPrefix + pNode->GetName() );
+			pNode->SetName( ( sPrefix + pNode->GetName() ).c_str() );
 		}
 
 		// 属性的 SetName 会在属性映射中移动条目（RemoveKey + SetAt），
@@ -168,7 +168,7 @@ CXMLElement* CXMLElement::Prefix(const CString& sPrefix, CXMLElement* pParent) c
 		for ( POSITION pos = pAttributes.GetHeadPosition() ; pos ; )
 		{
 			CXMLAttribute* pNode = pAttributes.GetNext( pos );
-			pNode->SetName( sPrefix + pNode->GetName() );
+			pNode->SetName( ( sPrefix + pNode->GetName() ).c_str() );
 		}
 	}
 	return pCloned;
@@ -199,27 +199,27 @@ void CXMLElement::DeleteAllAttributes()
 //////////////////////////////////////////////////////////////////////
 // CXMLElement to string
 
-CString CXMLElement::ToString(BOOL bHeader, BOOL bNewline, BOOL bEncoding, TRISTATE bSnadalone) const
+std::wstring CXMLElement::ToString(BOOL bHeader, BOOL bNewline, BOOL bEncoding, TRISTATE bSnadalone) const
 {
-	CString strXML;
-	strXML.Preallocate( 256 );
+	std::wstring strXML;
+	strXML.reserve( 256 );
 
 	if ( bHeader )
 	{
-		strXML = _T("<?xml version=\"1.0\"");
+		strXML = L"<?xml version=\"1.0\"";
 		
 		if ( bEncoding )
-			strXML.Append( _PT(" encoding=\"utf-8\"") );
+			strXML += _PT(" encoding=\"utf-8\"");
 
 		if ( bSnadalone == TRI_TRUE )
-			strXML.Append( _PT(" standalone=\"yes\"") );
+			strXML += _PT(" standalone=\"yes\"");
 		else if ( bSnadalone == TRI_FALSE )
-			strXML.Append( _PT(" standalone=\"no\"") );
+			strXML += _PT(" standalone=\"no\"");
 		
-		strXML.Append( _PT("?>") );
+		strXML += _PT("?>");
 		
 		if ( bNewline )
-			strXML.Append( _PT("\r\n") );
+			strXML += _PT("\r\n");
 	}
 
 	ToString( strXML, bNewline );
@@ -227,32 +227,32 @@ CString CXMLElement::ToString(BOOL bHeader, BOOL bNewline, BOOL bEncoding, TRIST
 	return strXML;
 }
 
-void CXMLElement::ToString(CString& strXML, BOOL bNewline) const
+void CXMLElement::ToString(std::wstring& strXML, BOOL bNewline) const
 {
-	strXML.AppendChar( _T('<') );
-	strXML.Append( m_sName );
+	strXML += L'<';
+	strXML += m_sName;
 
 	POSITION pos = GetAttributeIterator();
 	for ( ; pos ; )
 	{
-		strXML.AppendChar( _T(' ') );
+		strXML += L' ';
 		const CXMLAttribute* pAttribute = GetNextAttribute( pos );
 		pAttribute->ToString( strXML );
 	}
 
 	pos = GetElementIterator();
 
-	if ( pos == NULL && m_sValue.IsEmpty() )
+	if ( pos == NULL && m_sValue.empty() )
 	{
-		strXML.Append( _PT("/>") );
+		strXML += _PT("/>");
 		if ( bNewline )
-			strXML.Append( _PT("\r\n") );
+			strXML += _PT("\r\n");
 		return;
 	}
 
-	strXML.AppendChar( _T('>') );
+	strXML += L'>';
 	if ( bNewline && pos )
-		strXML.Append( _PT("\r\n") );
+		strXML += _PT("\r\n");
 
 	while ( pos )
 	{
@@ -262,10 +262,10 @@ void CXMLElement::ToString(CString& strXML, BOOL bNewline) const
 
 	strXML += Escape( m_sValue );
 
-	strXML.Append( _PT("</") );
-	strXML.Append( m_sName );
-	strXML.AppendChar( _T('>') );
-	if ( bNewline ) strXML.Append( _PT("\r\n") );
+	strXML += _PT("</");
+	strXML += m_sName;
+	strXML += L'>';
+	if ( bNewline ) strXML += _PT("\r\n");
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -275,11 +275,11 @@ void CXMLElement::ToString(CString& strXML, BOOL bNewline) const
 // 在 CDATA 之外预处理：不构成合法实体引用的 '&' 转义为 '&amp;'；
 // 大小写变体的已知实体名（&AMP; 等）归一为小写（原 Unescape 用 _tcsnicmp 匹配）。
 // 注意：&#xNN; 十六进制引用视为合法（原解析器会截断，此处为已接受的改进）。
-static CStringA SanitizeAmpersands(const char* pszIn, size_t nLength)
+static std::string SanitizeAmpersands(const char* pszIn, size_t nLength)
 {
-	static LPCSTR pszKnown[] = { "amp;", "lt;", "gt;", "quot;", "apos;", "nbsp;" };
+	static const char* pszKnown[] = { "amp;", "lt;", "gt;", "quot;", "apos;", "nbsp;" };
 
-	CStringA sOut;
+	std::string sOut;
 
 	for ( size_t i = 0 ; i < nLength ; )
 	{
@@ -287,7 +287,7 @@ static CStringA SanitizeAmpersands(const char* pszIn, size_t nLength)
 		{
 			const char* pszEnd = strstr( pszIn + i, "]]>" );
 			const size_t nStop = pszEnd ? (size_t)(pszEnd + 3 - pszIn) : nLength;
-			sOut.Append( pszIn + i, (int32_t)(nStop - i) );
+			sOut.append( pszIn + i, (size_t)(nStop - i) );
 			i = nStop;
 			continue;
 		}
@@ -310,7 +310,7 @@ static CStringA SanitizeAmpersands(const char* pszIn, size_t nLength)
 				++j;
 			if ( j > nDigits0 && j < nLength && pszIn[j] == ';' )
 			{
-				sOut.Append( pszIn + i, (int32_t)(j + 1 - i) );
+				sOut.append( pszIn + i, (size_t)(j + 1 - i) );
 				i = j + 1;
 				continue;
 			}
@@ -323,7 +323,7 @@ static CStringA SanitizeAmpersands(const char* pszIn, size_t nLength)
 				if ( nLength - (i + 1) >= nName && ! _strnicmp( pszIn + i + 1, pszKnown[k], nName ) )
 				{
 					sOut += '&';
-					sOut.Append( pszKnown[k], (int32_t)nName );
+					sOut.append( pszKnown[k], (size_t)nName );
 					i = i + 1 + nName;
 					goto next;
 				}
@@ -344,20 +344,20 @@ next:
 // - 前导空白串丢弃；
 // - 内部空白串折叠为单个 ' '（U+00A0 不算空白，原样保留）；
 // - 末尾空白串在输出非空时留下单个 ' '。
-static CString FoldXMLText(const CString& strIn)
+static std::wstring FoldXMLText(const std::wstring& strIn)
 {
-	CString strOut;
-	const int32_t nLength = strIn.GetLength();
+	std::wstring strOut;
+	const int32_t nLength = strIn.length();
 	int32_t nPos = 0;
 
 	while ( nPos < nLength )
 	{
-		const TCHAR nChar = strIn.GetAt( nPos );
+		const wchar_t nChar = strIn[  nPos  ];
 
 		if ( IsSpaceW( nChar ) && nChar != 0xa0 )
 		{
-			if ( ! strOut.IsEmpty() ) strOut += _T(' ');
-			while ( nPos < nLength && IsSpaceW( strIn.GetAt( nPos ) ) && strIn.GetAt( nPos ) != 0xa0 )
+			if ( ! strOut.empty() ) strOut += L' ';
+			while ( nPos < nLength && IsSpaceW( strIn[  nPos  ] ) && strIn[  nPos  ] != 0xa0 )
 				nPos++;
 			if ( nPos >= nLength ) break;
 		}
@@ -377,11 +377,11 @@ static void BuildElementTree(const tinyxml2::XMLElement* pSrc, CXMLElement* pDst
 {
 	for ( const tinyxml2::XMLAttribute* pAttr = pSrc->FirstAttribute(); pAttr ; pAttr = pAttr->Next() )
 	{
-		const CString sName ( CA2W( pAttr->Name(), CP_UTF8 ) );
-		const CString sValue( FoldXMLText( CString( CA2W( pAttr->Value(), CP_UTF8 ) ) ) );
+		const std::wstring sName ( CA2W( pAttr->Name(), CP_UTF8 ) );
+		const std::wstring sValue( FoldXMLText( std::wstring( CA2W( pAttr->Value(), CP_UTF8 ) ) ) );
 
-		pDst->DeleteAttribute( sName );
-		pDst->AddAttribute( sName, sValue );
+		pDst->DeleteAttribute( sName.c_str() );
+		pDst->AddAttribute( sName.c_str(), sValue.c_str() );
 	}
 
 	for ( const tinyxml2::XMLNode* pChild = pSrc->FirstChild(); pChild ; pChild = pChild->NextSibling() )
@@ -389,35 +389,35 @@ static void BuildElementTree(const tinyxml2::XMLElement* pSrc, CXMLElement* pDst
 		if ( const tinyxml2::XMLText* pText = pChild->ToText() )
 		{
 			// 普通文本与 CDATA 均按原规则折叠后拼接
-			const CString sSegment( FoldXMLText( CString( CA2W( pText->Value() ? pText->Value() : "", CP_UTF8 ) ) ) );
+			const std::wstring sSegment( FoldXMLText( std::wstring( CA2W( pText->Value() ? pText->Value() : "", CP_UTF8 ) ) ) );
 
-			CString sValue = pDst->GetValue();
-			if ( ! sValue.IsEmpty() && sValue.Right( 1 ) != _T(' ') )
-				sValue += _T(' ');
+			std::wstring sValue = pDst->GetValue();
+			if ( ! sValue.empty() && sValue.back() != L' ' )
+				sValue += L' ';
 			sValue += sSegment;
 			pDst->SetValue( sValue );
 		}
 		else if ( const tinyxml2::XMLElement* pSub = pChild->ToElement() )
 		{
-			CXMLElement* pElement = pDst->AddElement( CString( CA2W( pSub->Name(), CP_UTF8 ) ) );
+			CXMLElement* pElement = pDst->AddElement( std::wstring( CA2W( pSub->Name(), CP_UTF8 ) ).c_str() );
 			if ( pElement )
 				BuildElementTree( pSub, pElement );
 		}
 	}
 }
 
-CXMLElement* CXMLElement::FromString(LPCTSTR pszXML, BOOL bHeader, CString* pEncoding)
+CXMLElement* CXMLElement::FromString(const wchar_t* pszXML, BOOL bHeader, std::wstring* pEncoding)
 {
 	CXMLElement* pElement = NULL;
 
 	try
 	{
-		const CStringA sRaw( CW2A( pszXML, CP_UTF8 ) );
-		const CStringA sUTF8( SanitizeAmpersands( sRaw.GetString(), (size_t)sRaw.GetLength() ) );
+		const std::string sRaw( CW2A( pszXML, CP_UTF8 ) );
+		const std::string sUTF8( SanitizeAmpersands( sRaw.c_str(), (size_t)sRaw.length() ) );
 
 		tinyxml2::XMLDocument oDocument;
 
-		if ( oDocument.Parse( sUTF8.GetString(), sUTF8.GetLength() ) != tinyxml2::XML_SUCCESS )
+		if ( oDocument.Parse( sUTF8.c_str(), sUTF8.length() ) != tinyxml2::XML_SUCCESS )
 			return NULL;
 
 		// 声明必须是文档首个节点，与原解析器一致
@@ -429,14 +429,14 @@ CXMLElement* CXMLElement::FromString(LPCTSTR pszXML, BOOL bHeader, CString* pEnc
 
 		if ( pEncoding && pDeclaration && pDeclaration->Value() )
 		{
-			const CString sDeclaration( CA2W( pDeclaration->Value(), CP_UTF8 ) );
-			int32_t nEncoding = sDeclaration.Find( _T("encoding=\"") );
+			const std::wstring sDeclaration( CA2W( pDeclaration->Value(), CP_UTF8 ) );
+			int32_t nEncoding = sDeclaration.find(  L"encoding=\""  );
 			if ( nEncoding >= 0 )
 			{
 				nEncoding += 10;
-				const int32_t nEnd = sDeclaration.Find( _T('\"'), nEncoding );
+				const int32_t nEnd = sDeclaration.find(  L'\"', nEncoding  );
 				if ( nEnd > nEncoding )
-					pEncoding->Append( sDeclaration.Mid( nEncoding, nEnd - nEncoding ) );
+					*pEncoding += sDeclaration.substr( (std::min)( size_t(  nEncoding ), sDeclaration.size() ),  nEnd - nEncoding  );
 			}
 		}
 
@@ -448,9 +448,8 @@ CXMLElement* CXMLElement::FromString(LPCTSTR pszXML, BOOL bHeader, CString* pEnc
 		pElement->SetName( CA2W( pRoot->Name(), CP_UTF8 ) );
 		BuildElementTree( pRoot, pElement );
 	}
-	catch ( CRazaException* pException )
+	catch ( const CRazaException& )
 	{
-		pException->Delete();
 		delete pElement;
 		pElement = NULL;
 	}
@@ -468,7 +467,7 @@ CXMLElement* CXMLElement::FromString(LPCTSTR pszXML, BOOL bHeader, CString* pEnc
 
 CXMLElement* CXMLElement::FromBytes(uint8_t* pByte, uint32_t nByte, BOOL bHeader)
 {
-	CString strXML;
+	std::wstring strXML;
 
 	if ( nByte >= 2 && ( ( pByte[0] == 0xFE && pByte[1] == 0xFF ) || ( pByte[0] == 0xFF && pByte[1] == 0xFE ) ) )
 	{
@@ -480,7 +479,7 @@ CXMLElement* CXMLElement::FromBytes(uint8_t* pByte, uint32_t nByte, BOOL bHeader
 
 			for ( uint32_t nSwap = 0 ; nSwap < nByte ; nSwap ++ )
 			{
-				register CHAR nTemp = pByte[ ( nSwap << 1 ) + 0 ];
+				CHAR nTemp = pByte[ ( nSwap << 1 ) + 0 ];
 				pByte[ ( nSwap << 1 ) + 0 ] = pByte[ ( nSwap << 1 ) + 1 ];
 				pByte[ ( nSwap << 1 ) + 1 ] = nTemp;
 			}
@@ -490,8 +489,8 @@ CXMLElement* CXMLElement::FromBytes(uint8_t* pByte, uint32_t nByte, BOOL bHeader
 			pByte += 2;
 		}
 
-		CopyMemory( strXML.GetBuffer( nByte ), pByte, nByte * sizeof(TCHAR) );
-		strXML.ReleaseBuffer( nByte );
+		CopyMemory( ( strXML.resize( (std::max)( size_t( nByte ), strXML.size() ) ), &strXML[0] ), pByte, nByte * sizeof(wchar_t) );
+		strXML.resize( nByte );
 	}
 	else
 	{
@@ -500,16 +499,16 @@ CXMLElement* CXMLElement::FromBytes(uint8_t* pByte, uint32_t nByte, BOOL bHeader
 			pByte += 3; nByte -= 3;
 		}
 
-		strXML = UTF8Decode( (LPCSTR)pByte, nByte );
+		strXML = UTF8Decode( (const char*)pByte, nByte );
 	}
 
-	return FromString( strXML, bHeader );
+	return FromString( strXML.c_str(), bHeader );
 }
 
 //////////////////////////////////////////////////////////////////////
 // CXMLElement from file
 
-CXMLElement* CXMLElement::FromFile(LPCTSTR pszPath, BOOL bHeader)
+CXMLElement* CXMLElement::FromFile(const wchar_t* pszPath, BOOL bHeader)
 {
 	HANDLE hFile = CreateFile(	pszPath, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
 
@@ -542,7 +541,7 @@ BOOL CXMLElement::Equals(const CXMLElement* pXML) const
 	if ( this == NULL || pXML == NULL ) return FALSE;
 	if ( pXML == this ) return TRUE;
 
-	if ( m_sName.CompareNoCase( pXML->m_sName ) != 0 ) return FALSE;
+	if ( _wcsicmp( m_sName.c_str(), pXML->m_sName.c_str() ) != 0 ) return FALSE;
 	if ( m_sValue != pXML->m_sValue ) return FALSE;
 
 	if ( GetAttributeCount() != pXML->GetAttributeCount() ) return FALSE;
@@ -551,7 +550,7 @@ BOOL CXMLElement::Equals(const CXMLElement* pXML) const
 	for ( POSITION pos = GetAttributeIterator() ; pos ; )
 	{
 		const CXMLAttribute* pAttribute1 = GetNextAttribute( pos );
-		const CXMLAttribute* pAttribute2 = pXML->GetAttribute( pAttribute1->m_sName );
+		const CXMLAttribute* pAttribute2 = pXML->GetAttribute( pAttribute1->m_sName.c_str() );
 		if ( pAttribute2 == NULL ) return FALSE;
 		if ( ! pAttribute1->Equals( pAttribute2 ) ) return FALSE;
 	}
@@ -580,12 +579,12 @@ BOOL CXMLElement::Merge(const CXMLElement* pInput, BOOL bOverwrite)
 	if ( ! this || ! pInput ) return FALSE;
 	if ( this == pInput ) return TRUE;
 
-	TRACE( "Merging   XML: %s\n", (LPCSTR)CT2A( ToString( FALSE, FALSE ) ) );
-	TRACE( "      and XML: %s\n", (LPCSTR)CT2A( pInput->ToString( FALSE, FALSE ) ) );
+	TRACE( "Merging   XML: %s\n", (const char*)CT2A( ToString( FALSE, FALSE ).c_str() ) );
+	TRACE( "      and XML: %s\n", (const char*)CT2A( pInput->ToString( FALSE, FALSE ).c_str() ) );
 
-	if ( m_sName.CompareNoCase( pInput->m_sName ) != 0 )
+	if ( _wcsicmp( m_sName.c_str(), pInput->m_sName.c_str() ) != 0 )
 	{
-		TRACE( "Failed to merge XML due different schemes \"%s\" and \"%s\".\n", (LPCSTR)CT2A( m_sName ), (LPCSTR)CT2A( pInput->m_sName ) );
+		TRACE( "Failed to merge XML due different schemes \"%s\" and \"%s\".\n", (const char*)CT2A( m_sName.c_str() ), (const char*)CT2A( pInput->m_sName.c_str() ) );
 		return FALSE;
 	}
 
@@ -594,7 +593,7 @@ BOOL CXMLElement::Merge(const CXMLElement* pInput, BOOL bOverwrite)
 	for ( POSITION pos = pInput->GetElementIterator() ; pos ; )
 	{
 		const CXMLElement* pElement	= pInput->GetNextElement( pos );
-		CXMLElement* pTarget	= GetElementByName( pElement->m_sName );
+		CXMLElement* pTarget	= GetElementByName( pElement->m_sName.c_str() );
 
 		if ( pTarget == NULL )
 		{
@@ -610,7 +609,7 @@ BOOL CXMLElement::Merge(const CXMLElement* pInput, BOOL bOverwrite)
 	for ( POSITION pos = pInput->GetAttributeIterator() ; pos ; )
 	{
 		const CXMLAttribute* pAttribute	= pInput->GetNextAttribute( pos );
-		CXMLAttribute* pTarget		= GetAttribute( pAttribute->m_sName );
+		CXMLAttribute* pTarget		= GetAttribute( pAttribute->m_sName.c_str() );
 
 		if ( pTarget == NULL )
 		{
@@ -626,7 +625,7 @@ BOOL CXMLElement::Merge(const CXMLElement* pInput, BOOL bOverwrite)
 
 	if ( bChanged )
 	{
-		TRACE( "resulting XML: %s\n", (LPCSTR)CT2A( ToString( FALSE, FALSE ) ) );
+		TRACE( "resulting XML: %s\n", (const char*)CT2A( ToString( FALSE, FALSE ).c_str() ) );
 	}
 	else
 	{
@@ -639,28 +638,28 @@ BOOL CXMLElement::Merge(const CXMLElement* pInput, BOOL bOverwrite)
 //////////////////////////////////////////////////////////////////////
 // CXMLElement recursive word accumulation
 
-CString CXMLElement::GetRecursiveWords() const
+std::wstring CXMLElement::GetRecursiveWords() const
 {
-	CString strWords;
+	std::wstring strWords;
 
 	AddRecursiveWords( strWords );
-	strWords.TrimLeft();
-	strWords.TrimRight();
+	strWords.erase( 0, strWords.find_first_not_of( L" \t\r\n" ) );
+	strWords.erase( strWords.find_last_not_of( L" \t\r\n" ) + 1 );
 
 	return strWords;
 }
 
-void CXMLElement::AddRecursiveWords(CString& strWords) const
+void CXMLElement::AddRecursiveWords(std::wstring& strWords) const
 {
 	for ( POSITION pos = GetAttributeIterator() ; pos ; )
 	{
 		const CXMLAttribute* pAttribute = GetNextAttribute( pos );
-		CString strText = pAttribute->GetName();
+		std::wstring strText = pAttribute->GetName();
 
-		if ( strText.Find( ':' ) >= 0 ) continue;
-		if ( strText.CompareNoCase( _T("SHA1") ) == 0 ) continue;	// NOTE: Shareaza Specific
+		if ( strText.find(  ':'  ) != std::wstring::npos ) continue;
+		if ( _wcsicmp( strText.c_str(), L"SHA1" ) == 0 ) continue;	// NOTE: Shareaza Specific
 
-		if ( strWords.GetLength() ) strWords += ' ';
+		if ( strWords.length() ) strWords += ' ';
 		strWords += pAttribute->GetValue();
 	}
 
@@ -669,9 +668,9 @@ void CXMLElement::AddRecursiveWords(CString& strWords) const
 		GetNextElement( pos )->AddRecursiveWords( strWords );
 	}
 
-	if ( m_sValue.GetLength() )
+	if ( m_sValue.length() )
 	{
-		if ( strWords.GetLength() ) strWords += ' ';
+		if ( strWords.length() ) strWords += ' ';
 		strWords += m_sValue;
 	}
 }
@@ -684,11 +683,11 @@ void CXMLElement::AddRecursiveWords(CString& strWords) const
 //////////////////////////////////////////////////////////////////////
 // CXMLAttribute construction
 
-LPCTSTR CXMLAttribute::xmlnsSchema		= _T("http://www.w3.org/2001/XMLSchema");
-LPCTSTR CXMLAttribute::xmlnsInstance	= _T("http://www.w3.org/2001/XMLSchema-instance");
-LPCTSTR CXMLAttribute::schemaName		= _T("xsi:noNamespaceSchemaLocation");
+const wchar_t* CXMLAttribute::xmlnsSchema		= L"http://www.w3.org/2001/XMLSchema";
+const wchar_t* CXMLAttribute::xmlnsInstance	= L"http://www.w3.org/2001/XMLSchema-instance";
+const wchar_t* CXMLAttribute::schemaName		= L"xsi:noNamespaceSchemaLocation";
 
-CXMLAttribute::CXMLAttribute(CXMLElement* pParent, LPCTSTR pszName) : CXMLNode( pParent, pszName )
+CXMLAttribute::CXMLAttribute(CXMLElement* pParent, const wchar_t* pszName) : CXMLNode( pParent, pszName )
 {
 	m_nNode = xmlAttribute;
 }
@@ -697,7 +696,7 @@ CXMLAttribute::~CXMLAttribute()
 {
 }
 
-CXMLAttribute* CXMLElement::AddAttribute(LPCTSTR pszName, LPCTSTR pszValue)
+CXMLAttribute* CXMLElement::AddAttribute(const wchar_t* pszName, const wchar_t* pszValue)
 {
 	assert( pszName && *pszName );
 
@@ -709,8 +708,8 @@ CXMLAttribute* CXMLElement::AddAttribute(LPCTSTR pszName, LPCTSTR pszValue)
 		if ( ! pAttribute )
 			return NULL;
 
-		CString strNameLC( pszName );
-		strNameLC.MakeLower();
+		std::wstring strNameLC( pszName );
+		for ( auto& ch : strNameLC ) ch = towlower( ch );
 
 		// Phase 3: CMap::Lookup → std::map::find
 		auto itP = m_pAttributes.find( strNameLC );
@@ -725,19 +724,19 @@ CXMLAttribute* CXMLElement::AddAttribute(LPCTSTR pszName, LPCTSTR pszValue)
 	return pAttribute;
 }
 
-CXMLAttribute* CXMLElement::AddAttribute(LPCTSTR pszName, int64_t nValue)
+CXMLAttribute* CXMLElement::AddAttribute(const wchar_t* pszName, int64_t nValue)
 {
-	CString strValue;
-	strValue.Format( _T("%I64d"), nValue );
-	return AddAttribute( pszName, strValue );
+	std::wstring strValue;
+	strValue = std::format( L"{}",  nValue  );
+	return AddAttribute( pszName, strValue.c_str() );
 }
 
 CXMLAttribute* CXMLElement::AddAttribute(CXMLAttribute* pAttribute)
 {
 	if ( pAttribute->m_pParent ) return NULL;
 
-	CString strNameLC( pAttribute->m_sName );
-	strNameLC.MakeLower();
+	std::wstring strNameLC( pAttribute->m_sName );
+	for ( auto& ch : strNameLC ) ch = towlower( ch );
 
 	// Phase 3: CMap::Lookup → std::map::find
 	auto itP = m_pAttributes.find( strNameLC );
@@ -755,9 +754,9 @@ CXMLAttribute* CXMLElement::AddAttribute(CXMLAttribute* pAttribute)
 
 CXMLAttribute* CXMLAttribute::Clone(CXMLElement* pParent) const
 {
-	CXMLAttribute* pClone = new CXMLAttribute( pParent, m_sName );
+	CXMLAttribute* pClone = new CXMLAttribute( pParent, m_sName.c_str() );
 	if ( ! pClone ) return NULL; // Out of memory
-	assert( pClone->m_sName.GetLength() );
+	assert( pClone->m_sName.length() );
 	pClone->m_sValue = m_sValue;
 	return pClone;
 }
@@ -765,9 +764,9 @@ CXMLAttribute* CXMLAttribute::Clone(CXMLElement* pParent) const
 //////////////////////////////////////////////////////////////////////
 // CXMLAttribute to string
 
-void CXMLAttribute::ToString(CString& strXML) const
+void CXMLAttribute::ToString(std::wstring& strXML) const
 {
-	strXML += m_sName + _T("=\"") + Escape( m_sValue ) + _T('\"');
+	strXML += m_sName + L"=\"" + Escape( m_sValue ) + L'\"';
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -778,7 +777,7 @@ BOOL CXMLAttribute::Equals(const CXMLAttribute* pXML) const
 	if ( this == NULL || pXML == NULL ) return FALSE;
 	if ( pXML == this ) return TRUE;
 
-	if ( m_sName.CompareNoCase( pXML->m_sName ) != 0 ) return FALSE;
+	if ( _wcsicmp( m_sName.c_str(), pXML->m_sName.c_str() ) != 0 ) return FALSE;
 	if ( m_sValue != pXML->m_sValue ) return FALSE;
 
 	return TRUE;

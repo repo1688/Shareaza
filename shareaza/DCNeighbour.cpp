@@ -29,7 +29,7 @@ CDCNeighbour::~CDCNeighbour()
 {
 }
 
-BOOL CDCNeighbour::ConnectToMe(const CString& sNick)
+BOOL CDCNeighbour::ConnectToMe(const std::wstring& sNick)
 {
 	// $ConnectToMe RemoteNick SenderIp:SenderPort|
 
@@ -37,21 +37,21 @@ BOOL CDCNeighbour::ConnectToMe(const CString& sNick)
 		// Too early
 		return FALSE;
 
-	assert( ! sNick.IsEmpty() );
+	assert( ! sNick.empty() );
 
-	CString strRequest;
+	std::wstring strRequest;
 
 	SOCKADDR_IN nHost( Network.m_pHost );
 
 	if (m_nMyAddress.S_un.S_addr)
 		nHost.sin_addr = m_nMyAddress;
 	
-	strRequest.Format( _T("$ConnectToMe %s %s|"),
-		(LPCTSTR)DCClients.CreateNick( sNick ), (LPCTSTR)HostToString( &nHost ) );
+	strRequest = std::format( L"$ConnectToMe {} {}|", 
+		DCClients.CreateNick( sNick.c_str() ).c_str(),  HostToString( &nHost ).c_str()  );
 
 	if ( CDCPacket* pPacket = CDCPacket::New() )
 	{
-		pPacket->WriteString( strRequest, FALSE );
+		pPacket->WriteString( strRequest.c_str(), FALSE );
 
 		Send( pPacket );
 	}
@@ -61,20 +61,18 @@ BOOL CDCNeighbour::ConnectToMe(const CString& sNick)
 
 BOOL CDCNeighbour::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, BOOL bAutomatic)
 {
-	CString sHost( inet_ntoa( *pAddress ) );
+	std::wstring sHost = WideFromAscii( inet_ntoa( *pAddress ) );
 
 	if ( CConnection::ConnectTo( pAddress, nPort ) )
 	{
 		WSAEventSelect( m_hSocket, Network.GetWakeupEvent(),
 			FD_CONNECT | FD_READ | FD_WRITE | FD_CLOSE );
 
-		theApp.Message( MSG_INFO, IDS_CONNECTION_ATTEMPTING,
-			(LPCTSTR)sHost, htons( m_pHost.sin_port ) );
+		wprintf( L"Initiating a neighbour connection to %s port %i...\n", sHost.c_str(), htons( m_pHost.sin_port ) );
 	}
 	else
 	{
-		theApp.Message( MSG_ERROR, IDS_CONNECTION_CONNECT_FAIL,
-			(LPCTSTR)sHost );
+		wprintf( L"Unable to initiate a neighbour connection with %s.\n", sHost.c_str() );
 		return FALSE;
 	}
 
@@ -89,20 +87,18 @@ BOOL CDCNeighbour::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, BOOL bAuto
 
 BOOL CDCNeighbour::ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort, BOOL bAutomatic)
 {
-	CString sHost( IPv6ToString( pAddress ) );
+	std::wstring sHost( IPv6ToString( pAddress ) );
 
 	if ( CConnection::ConnectTo( pAddress, nPort ) )
 	{
 		WSAEventSelect( m_hSocket, Network.GetWakeupEvent(),
 			FD_CONNECT | FD_READ | FD_WRITE | FD_CLOSE );
 
-		theApp.Message( MSG_INFO, IDS_CONNECTION_ATTEMPTING,
-			(LPCTSTR)sHost, htons( m_pHost.sin_port ) );
+		wprintf( L"Initiating a neighbour connection to %s port %i...\n", sHost.c_str(), htons( m_pHost.sin_port ) );
 	}
 	else
 	{
-		theApp.Message( MSG_ERROR, IDS_CONNECTION_CONNECT_FAIL,
-			(LPCTSTR)sHost );
+		wprintf( L"Unable to initiate a neighbour connection with %s.\n", sHost.c_str() );
 		return FALSE;
 	}
 
@@ -135,7 +131,7 @@ BOOL CDCNeighbour::ProcessPackets()
 			{
 				// Got "End of Stream" so turn decompression off
 				m_bZInputEOS = FALSE;
-				CBuffer::InflateStreamCleanup( m_pZSInput );
+				RazaCompression::InflateStreamCleanup( m_pZSInput );
 				delete m_pZInput;
 				m_pZInput = NULL;
 			}
@@ -161,9 +157,9 @@ BOOL CDCNeighbour::ProcessPackets(CBuffer* pInput)
 		{
 			bSuccess = OnPacket( pPacket );
 		}
-		catch ( CRazaException* pException )
+		catch ( const CRazaException& )
 		{
-			pException->Delete();
+			// Ignore parse errors (malformed data)
 		}
 
 		pPacket->Release();
@@ -209,38 +205,38 @@ BOOL CDCNeighbour::SendUserInfo()
 	QWORD nMyVolume = 0;
 	LibraryMaps.GetStatistics( NULL, &nMyVolume );
 
-	CString sInfo;
-	sInfo.Format( _T("$MyINFO $ALL %s %s<%s V:%s,M:%c,H:%u/%u/%u,S:%u>$ $%.2f%c$%s$%I64u$|"),
+	std::wstring sInfo;
+	sInfo = std::format( L"$MyINFO $ALL {} {}<{} V:{},M:{},H:{}/{}/{},S:{}>$ ${:.2f}{}${}${}$|", 
 		// Registered nick
-		(LPCTSTR)m_sNick,
+		m_sNick.c_str(), 
 		// Description
-		WEB_SITE_T,
+		WEB_SITE_T, 
 		// Client name
-		CLIENT_NAME_T,
+		CLIENT_NAME_T, 
 		// Client version
-		(LPCTSTR)theApp.m_sVersion,
-		// User is in active(A), passive(P), or SOCKS5(5) mode 
-		( Network.IsFirewalled( CHECK_IP ) ? _T('P') : _T('A') ),
+		theApp.m_sVersion.c_str(), 
+		// User is in active(A),  passive(P),  or SOCKS5(5) mode 
+		( Network.IsFirewalled( CHECK_IP ) ? L'P' : L'A' ), 
 		// Number of connected hubs as regular user
-		Neighbours.GetCount( PROTOCOL_DC, nrsConnected, ntHub ),
+		Neighbours.GetCount( PROTOCOL_DC, nrsConnected, ntHub ), 
 		// Number of connected hubs as VIP
-		0u,
+		0u, 
 		// Number of connected hubs as operator
-		0u,
+		0u, 
 		// Number of upload slots
-		nUploadSlots,
+		nUploadSlots, 
 		// Upload speed (Mbit/s)
-		(float)Settings.Bandwidth.Uploads * Bytes / ( Kilobits * Kilobits ),
-		// User status: Normal(1), Away(2,3), Server(4,5), Server Away(6,7)
-		1,
+		(float)Settings.Bandwidth.Uploads * Bytes / ( Kilobits * Kilobits ), 
+		// User status: Normal(1),  Away(2,3),  Server(4,5),  Server Away(6,7)
+		1, 
 		// E-mail
-		(LPCTSTR)MyProfile.GetContact( _T("Email") ),
+		MyProfile.GetContact( L"Email" ).c_str(), 
 		// Share size (bytes)
-		nMyVolume << 10 );
+		nMyVolume << 10  );
 
 	if ( CDCPacket* pPacket = CDCPacket::New() )
 	{
-		pPacket->WriteString( sInfo, FALSE );
+		pPacket->WriteString( sInfo.c_str(), FALSE );
 
 		return Send( pPacket );
 	}
@@ -253,8 +249,7 @@ BOOL CDCNeighbour::OnConnected()
 	if ( ! CNeighbour::OnConnected() )
 		return FALSE;
 
-	theApp.Message( MSG_INFO, IDS_CONNECTION_CONNECTED,
-		(LPCTSTR)HostToString( &m_pHost ) );
+	wprintf( L"Established a connection with neighbour %s, handshaking...\n", HostToString( &m_pHost ).c_str() );
 
 	m_nState = nrsHandshake1; // Waiting for $Lock
 
@@ -309,10 +304,10 @@ BOOL CDCNeighbour::OnPacket(CDCPacket* pPacket)
 
 	// Convert '|' to '\0' (make ASCIIZ)
 	pPacket->m_pBuffer[ pPacket->m_nLength - 1 ] = 0;
-	LPCSTR szCommand = (LPCSTR)pPacket->m_pBuffer;
+	const char* szCommand = (const char*)pPacket->m_pBuffer;
 
 	// Split off parameters
-	LPSTR szParams = strchr( (LPSTR)pPacket->m_pBuffer, ' ' );
+	char* szParams = strchr( (char*)pPacket->m_pBuffer, ' ' );
 	if ( szParams )
 	{
 		*szParams++ = 0;
@@ -376,9 +371,7 @@ BOOL CDCNeighbour::OnPacket(CDCPacket* pPacket)
 
 BOOL CDCNeighbour::OnUnknown(CDCPacket* pPacket)
 {
-	theApp.Message( MSG_DEBUG | MSG_FACILITY_INCOMING, _T("%s >> UNKNOWN COMMAND: %s"),
-		(LPCTSTR)HostToString( &m_pHost ),
-		(LPCTSTR)CString( (LPCSTR)pPacket->m_pBuffer, (int32_t)pPacket->m_nLength ) );
+	wprintf( L"%s >> UNKNOWN COMMAND: %s\n", HostToString( &m_pHost ).c_str(), std::wstring( (const char*)pPacket->m_pBuffer, (const char*)pPacket->m_pBuffer + pPacket->m_nLength ).c_str() );
 
 	return TRUE;
 }
@@ -404,8 +397,8 @@ BOOL CDCNeighbour::OnQuery(CDCPacket* pPacket)
 	{
 		if ( ! pSearch )
 		{
-			DEBUG_ONLY( pPacket->Debug( _T("Malformed Query.") ) );
-			theApp.Message( MSG_WARNING, IDS_PROTOCOL_BAD_QUERY, (LPCTSTR)m_sAddress );
+			DEBUG_ONLY( pPacket->Debug( L"Malformed Query." ) );
+			wprintf( L"Received a malformatted query packet from %s, ignoring.\n", m_sAddress.c_str() );
 		}
 		m_nDropCount++;
 		return TRUE;
@@ -433,15 +426,15 @@ BOOL CDCNeighbour::OnQuery(CDCPacket* pPacket)
 	return TRUE;
 }
 
-BOOL CDCNeighbour::OnLock(LPSTR szParams)
+BOOL CDCNeighbour::OnLock(char* szParams)
 {
 	// $Lock [EXTENDEDPROTOCOL]Challenge Pk=Vendor|
 
-	if  ( LPSTR szLock = szParams )
+	if  ( char* szLock = szParams )
 	{
 		m_bExtended = ( strncmp( szParams, _P("EXTENDEDPROTOCOL") ) == 0 );
 
-		if ( LPSTR szUserAgent = strstr( szParams, " Pk=" ) )
+		if ( char* szUserAgent = strstr( szParams, " Pk=" ) )
 		{
 			// Good way
 			*szUserAgent = 0;
@@ -494,12 +487,12 @@ BOOL CDCNeighbour::OnLock(LPSTR szParams)
 			m_sNick = pServer->m_sUser;
 		}
 		
-		m_sNick = DCClients.CreateNick( m_sNick );
+		m_sNick = DCClients.CreateNick( m_sNick.c_str() );
 
 		if ( CDCPacket* pPacket = CDCPacket::New() )
 		{
 			pPacket->Write( _P("$ValidateNick ") );
-			pPacket->WriteString( m_sNick, FALSE );
+			pPacket->WriteString( m_sNick.c_str(), FALSE );
 			pPacket->Write( _P("|") );
 			Send( pPacket );
 		}
@@ -508,18 +501,20 @@ BOOL CDCNeighbour::OnLock(LPSTR szParams)
 	return TRUE;
 }
 
-BOOL CDCNeighbour::OnSupports(LPSTR szParams)
+BOOL CDCNeighbour::OnSupports(char* szParams)
 {
 	// $Supports [option1]...[optionN]|
 
 	m_bExtended = TRUE;
 
 	m_oFeatures.clear();
-	for ( CString strFeatures( szParams ); ! strFeatures.IsEmpty(); )
+	std::wstring strFeatures = WideFromAscii( szParams );
+	for ( ; ! strFeatures.empty(); )
 	{
-		CString strFeature = strFeatures.SpanExcluding( _T(" ") );
-		strFeatures = strFeatures.Mid( strFeature.GetLength() + 1 );
-		if ( strFeature.IsEmpty() )
+		size_t nSpaceEnd = strFeatures.find( L' ' );
+		std::wstring strFeature = ( nSpaceEnd == std::wstring::npos ) ? strFeatures : strFeatures.substr( 0, nSpaceEnd );
+		strFeatures = strFeatures.substr( (std::min)( size_t(  strFeature.length() + 1  ), strFeatures.size() ) );
+		if ( strFeature.empty() )
 			continue;
 		if ( std::find( m_oFeatures.begin(), m_oFeatures.end(), strFeature ) == m_oFeatures.end() )
 		{
@@ -530,7 +525,7 @@ BOOL CDCNeighbour::OnSupports(LPSTR szParams)
 	return TRUE;
 }
 
-BOOL CDCNeighbour::OnHello(LPSTR szNick)
+BOOL CDCNeighbour::OnHello(char* szNick)
 {
 	// User logged-in
 	// $Hello Nick|
@@ -570,15 +565,16 @@ BOOL CDCNeighbour::OnHubName(CDCPacket *pPacket)
 	// Name of hub
 	// $HubName Title [Description]|
 
-	CString sDescription;
+	std::wstring sDescription;
 	int32_t nHubInfo = pPacket->Find( ' ', 9 );
 	if ( nHubInfo != -1 )
 	{
-		m_sServerName = UTF8Decode( (LPCSTR)&pPacket->m_pBuffer[ 9 ], nHubInfo - 9 );
-		sDescription = UTF8Decode( (LPCSTR)&pPacket->m_pBuffer[ nHubInfo + 1 ], pPacket->m_nLength - nHubInfo - 2 ).TrimLeft( _T(" -") );
+		m_sServerName = UTF8Decode( (const char*)&pPacket->m_pBuffer[ 9 ], nHubInfo - 9 );
+		sDescription = UTF8Decode( (const char*)&pPacket->m_pBuffer[ nHubInfo + 1 ], pPacket->m_nLength - nHubInfo - 2 );
+		sDescription.erase( 0, sDescription.find_first_not_of( L" -" ) );
 	}
 	else
-		m_sServerName = UTF8Decode( (LPCSTR)&pPacket->m_pBuffer[ 9 ], pPacket->m_nLength - 9 - 1 );
+		m_sServerName = UTF8Decode( (const char*)&pPacket->m_pBuffer[ 9 ], pPacket->m_nLength - 9 - 1 );
 
 	if ( CHostCacheHostPtr pServer = HostCache.DC.Find( &m_pHost.sin_addr ) )
 	{
@@ -596,7 +592,7 @@ BOOL CDCNeighbour::OnHubTopic(CDCPacket* /*pPacket*/)
 	return TRUE;
 }
 
-BOOL CDCNeighbour::OnOpList(LPSTR /*szParams*/)
+BOOL CDCNeighbour::OnOpList(char* /*szParams*/)
 {
 	// Hub operators list
 	// $OpList operator1|
@@ -606,34 +602,34 @@ BOOL CDCNeighbour::OnOpList(LPSTR /*szParams*/)
 	return TRUE;
 }
 
-BOOL CDCNeighbour::OnUserInfo(LPSTR /*szInfo*/)
+BOOL CDCNeighbour::OnUserInfo(char* /*szInfo*/)
 {
 	// 聊天/用户列表功能已移除：忽略 $MyINFO。
 
 	return TRUE;
 }
 
-BOOL CDCNeighbour::OnQuit(LPSTR /*szNick*/)
+BOOL CDCNeighbour::OnQuit(char* /*szNick*/)
 {
 	// 聊天/用户列表功能已移除：忽略 $Quit。
 
 	return TRUE;
 }
 
-BOOL CDCNeighbour::OnUserIP(LPSTR szIP)
+BOOL CDCNeighbour::OnUserIP(char* szIP)
 {
 	// User address
 	// $UserIP MyNick IP|
 
-	if ( LPSTR szMyNick = szIP )
+	if ( char* szMyNick = szIP )
 	{
-		if ( LPSTR szAddress = strchr( szMyNick, ' ' ) )
+		if ( char* szAddress = strchr( szMyNick, ' ' ) )
 		{
 			*szAddress++ = 0;
-			if ( LPSTR szAddressEnd = strchr( szAddress, '$' ) )
+			if ( char* szAddressEnd = strchr( szAddress, '$' ) )
 				*szAddressEnd = 0;
 
-			CString sNick( UTF8Decode( szMyNick ) );
+			std::wstring sNick( UTF8Decode( szMyNick ) );
 
 			if ( m_bNickValid && m_sNick == sNick )
 			{
@@ -646,19 +642,19 @@ BOOL CDCNeighbour::OnUserIP(LPSTR szIP)
 	return TRUE;
 }
 
-BOOL CDCNeighbour::OnConnectToMe(LPSTR szParams)
+BOOL CDCNeighbour::OnConnectToMe(char* szParams)
 {
 	// Client connection request
 	// $ConnectToMe MyNick SenderIp:SenderPort|
 	// or
 	// $ConnectToMe SenderNick MyNick SenderIp:SenderPort|
 
-	if ( LPSTR szSenderNick = szParams )
+	if ( char* szSenderNick = szParams )
 	{
-		if ( LPSTR szMyNick = strchr( szSenderNick, ' ' ) )
+		if ( char* szMyNick = strchr( szSenderNick, ' ' ) )
 		{
 			*szMyNick++ = 0;
-			LPSTR szAddress = strchr( szMyNick, ' ' );
+			char* szAddress = strchr( szMyNick, ' ' );
 			if ( szAddress )
 			{
 				*szAddress++ = 0;
@@ -670,10 +666,10 @@ BOOL CDCNeighbour::OnConnectToMe(LPSTR szParams)
 				szSenderNick = "";
 			}
 
-			CString sMyNick( UTF8Decode( szMyNick) );
-			CString sSenderNick( UTF8Decode( szSenderNick ) );
+			std::wstring sMyNick( UTF8Decode( szMyNick) );
+			std::wstring sSenderNick( UTF8Decode( szSenderNick ) );
 
-			if ( LPSTR szPort = strchr( szAddress, ':' ) )
+			if ( char* szPort = strchr( szAddress, ':' ) )
 			{
 				*szPort++ = 0;
 				int32_t nPort = atoi( szPort );
@@ -695,39 +691,39 @@ BOOL CDCNeighbour::OnConnectToMe(LPSTR szParams)
 	return TRUE;
 }
 
-BOOL CDCNeighbour::OnForceMove(LPSTR szParams)
+BOOL CDCNeighbour::OnForceMove(char* szParams)
 {
 	// User redirection
 	// $ForceMove IP:Port|
 
-	if ( LPSTR szAddress = szParams )
+	if ( char* szAddress = szParams )
 	{
 		int32_t nPort = protocolPorts[ PROTOCOL_DC ];
-		if ( LPSTR szPort = strchr( szAddress, ':' ) )
+		if ( char* szPort = strchr( szAddress, ':' ) )
 		{
 			*szPort++ = 0;
 			nPort = atoi( szPort );
 		}
 
-		Network.ConnectTo( UTF8Decode( szAddress ), nPort, PROTOCOL_DC );
+		Network.ConnectTo( UTF8Decode( szAddress ).c_str(), nPort, PROTOCOL_DC );
 	}
 
 	return TRUE;
 }
 
-BOOL CDCNeighbour::OnRevConnectToMe(LPSTR szParams)
+BOOL CDCNeighbour::OnRevConnectToMe(char* szParams)
 {
 	// Callback connection request
 	// $RevConnectToMe RemoteNick MyNick|
 
-	if ( LPSTR szRemoteNick = szParams )
+	if ( char* szRemoteNick = szParams )
 	{
-		if ( LPSTR szMyNick = strchr( szRemoteNick, ' ' ) )
+		if ( char* szMyNick = strchr( szRemoteNick, ' ' ) )
 		{
 			*szMyNick++ = 0;
 
-			CString sNick( UTF8Decode( szMyNick ) );
-			CString sRemoteNick( UTF8Decode( szRemoteNick ) );
+			std::wstring sNick( UTF8Decode( szMyNick ) );
+			std::wstring sRemoteNick( UTF8Decode( szRemoteNick ) );
 
 			if ( m_bNickValid && m_sNick == sNick )
 			{
@@ -756,7 +752,7 @@ BOOL CDCNeighbour::OnValidateDenide()
 	// $ValidateDenide[ Nick]|
 
 	m_bNickValid = FALSE;
-	m_sNick.Format( CLIENT_NAME_T _T("%04u"), GetRandomNum( 0u, 9999u ) );
+	m_sNick = std::format( CLIENT_NAME_T L"{:04}", GetRandomNum( 0u, 9999u ) );
 
 	if ( CHostCacheHostPtr pServer = HostCache.DC.Find( &m_pHost.sin_addr ) )
 	{
@@ -766,7 +762,7 @@ BOOL CDCNeighbour::OnValidateDenide()
 	if ( CDCPacket* pPacket = CDCPacket::New() )
 	{
 		pPacket->Write( _P("$ValidateNick ") );
-		pPacket->WriteString( m_sNick, FALSE );
+		pPacket->WriteString( m_sNick.c_str(), FALSE );
 		pPacket->Write( _P("|") );
 		Send( pPacket );
 	}

@@ -16,7 +16,7 @@ public:
 	CDownloadSource(const CDownload* pDownload, uint32_t nClientID, uint16_t nClientPort, uint32_t nServerIP, uint16_t nServerPort, const Hashes::Guid& oGUID);
     CDownloadSource(const CDownload* pDownload, const Hashes::BtGuid& oGUID, const IN_ADDR* pAddress, uint16_t nPort);
 	CDownloadSource(const CDownload* pDownload, const Hashes::BtGuid& oGUID, const IN6_ADDR* pAddress, uint16_t nPort);
-	CDownloadSource(const CDownload* pDownload, LPCTSTR pszURL, BOOL bHashAuth = FALSE, FILETIME* pLastSeen = NULL, int32_t nRedirectionCount = 0, BOOL bPartialSame = FALSE);
+	CDownloadSource(const CDownload* pDownload, const wchar_t* pszURL, BOOL bHashAuth = FALSE, FILETIME* pLastSeen = NULL, int32_t nRedirectionCount = 0, BOOL bPartialSame = FALSE);
 	~CDownloadSource();
 
 private:
@@ -27,7 +27,7 @@ private:
 public:
 	CDownload*			m_pDownload;
 	BOOL				m_bSelected;
-	CString				m_sURL;
+	std::wstring				m_sURL;
 	PROTOCOLID			m_nProtocol;
 	Hashes::Guid		m_oGUID;
 	IN_ADDR				m_pAddress;
@@ -36,9 +36,9 @@ public:
 	IN_ADDR				m_pServerAddress;
 	IN6_ADDR			m_pIPv6ServerAddress;
 	uint16_t				m_nServerPort;
-	CString				m_sCountry;
-	CString				m_sCountryName;
-	CString				m_sName;
+	std::wstring				m_sCountry;
+	std::wstring				m_sCountryName;
+	std::wstring				m_sName;
 	uint32_t				m_nIndex;
 	BOOL				m_bHashAuth;
 	BOOL				m_bSHA1;
@@ -47,8 +47,8 @@ public:
 	BOOL				m_bBTH;
 	BOOL				m_bMD5;
 	BOOL				m_bPartialSame;
-	CString				m_sServer;
-	CString				m_sNick;
+	std::wstring				m_sServer;
+	std::wstring				m_sNick;
 	uint32_t				m_nSpeed;
 	BOOL				m_bPushOnly;
 	BOOL				m_bCloseConn;
@@ -96,7 +96,7 @@ public:
 	BOOL		CheckPush(const Hashes::Guid& oClientID);
 	BOOL		CheckDonkey(const CEDClient* pClient);
 	void		AddFragment(QWORD nOffset, QWORD nLength, BOOL bMerge = FALSE);
-	void		SetAvailableRanges(LPCTSTR pszRanges);
+	void		SetAvailableRanges(const wchar_t* pszRanges);
 	BOOL		HasUsefulRanges() const;
 	BOOL		TouchedRange(QWORD nOffset, QWORD nLength) const;
 	COLORREF	GetColour();
@@ -206,10 +206,10 @@ public:
 	}
 
 	// Source transfer host address
-	inline CString GetAddress() const
+	inline std::wstring GetAddress() const
 	{
 		ASSUME_LOCK( Transfers.m_pSection );
-		return ( m_pTransfer ? m_pTransfer->m_sAddress : CString() );
+		return ( m_pTransfer ? m_pTransfer->m_sAddress : std::wstring() );
 	}
 
 	// Source transfer host port (in network byte order)
@@ -230,7 +230,7 @@ public:
 	}
 
 	// Source transfer state
-	inline CString GetState(BOOL bLong) const
+	inline std::wstring GetState(BOOL bLong) const
 	{
 		ASSUME_LOCK( Transfers.m_pSection );
 		return ( m_pTransfer ? m_pTransfer->GetStateText( bLong ) :
@@ -254,7 +254,7 @@ public:
 };
 
 template<>
-struct std::less< CDownloadSource* > : public std::binary_function < CDownloadSource*, CDownloadSource*, bool >
+struct std::less< CDownloadSource* >
 {
 	inline bool operator()( const CDownloadSource* _Left, const CDownloadSource* _Right ) const throw( )
 	{

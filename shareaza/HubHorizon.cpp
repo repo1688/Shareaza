@@ -144,8 +144,7 @@ int32_t CHubHorizonPool::AddHorizonHubs(CG2Packet* pPacket)
 		pPacket->WriteLongLE( pHub->m_pAddress.S_un.S_addr );
 		pPacket->WriteShortBE( pHub->m_nPort );
 
-		theApp.Message( MSG_DEBUG, _T("  Try horizon %s"),
-			(LPCTSTR)CString( inet_ntoa( pHub->m_pAddress ) ) );
+		wprintf( L"  Try horizon %s\n", WideFromAscii( inet_ntoa( pHub->m_pAddress  ) ).c_str() );
 
 		nCount++;
 	}

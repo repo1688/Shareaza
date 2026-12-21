@@ -233,7 +233,7 @@ bool CBuffer::EnsureBuffer(const size_t nLength) throw()
 }
 
 // Convert Unicode text to ASCII and add it to the buffer
-void CBuffer::Print(const LPCWSTR pszText, const size_t nLength, const UINT nCodePage)
+void CBuffer::Print(const const wchar_t* pszText, const size_t nLength, const UINT nCodePage)
 {
 	// primitive overflow protection (relevant for 64bit)
 	if ( nLength > INT_MAX ) return;
@@ -251,7 +251,7 @@ void CBuffer::Print(const LPCWSTR pszText, const size_t nLength, const UINT nCod
 
 	// Convert the Unicode string into ASCII characters in the buffer
 	WideCharToMultiByte( nCodePage, 0, pszText, static_cast< int32_t >( nLength ),
-		(LPSTR)( m_pBuffer + m_nLength ), nBytes, NULL, NULL );
+		(char*)( m_pBuffer + m_nLength ), nBytes, NULL, NULL );
 	m_nLength += nBytes;
 }
 
@@ -261,10 +261,10 @@ void CBuffer::Print(const LPCWSTR pszText, const size_t nLength, const UINT nCod
 // Takes a maximum number of bytes to examine at the start of the buffer, and a code page which is ASCII by default
 // Reads the given number of bytes as ASCII characters, copying them into a string
 // Returns the text in a string, which will contain Unicode or ASCII characters depending on the compile
-CString CBuffer::ReadString(const size_t nBytes, const UINT nCodePage) const
+std::wstring CBuffer::ReadString(const size_t nBytes, const UINT nCodePage) const
 {
 	// Make a new blank string to hold the text we find
-	CString str;
+	std::wstring str;
 
 	// Set nSource to whichever is smaller, the number of bytes in the buffer, or the number we can look at there
 	int32_t nSource = (int32_t)( nBytes < m_nLength ? nBytes : m_nLength );
@@ -273,7 +273,7 @@ CString CBuffer::ReadString(const size_t nBytes, const UINT nCodePage) const
 	int32_t nLength = MultiByteToWideChar( // If the bytes "hello" are in the buffer, and nSource is 5, nLength will be 5 also
 		nCodePage,                     // Code page to use, CP_ACP ANSI code page for ASCII text, the default
 		0,                             // No special options about difficult to translate characters
-		(LPCSTR)m_pBuffer,             // Use the start of this buffer as the source, where the ASCII text is
+		(const char*)m_pBuffer,             // Use the start of this buffer as the source, where the ASCII text is
 		nSource,                       // Convert this number of bytes there
 		NULL,                          // No output buffer, we want to find out how long one must be
 		0 );
@@ -282,13 +282,13 @@ CString CBuffer::ReadString(const size_t nBytes, const UINT nCodePage) const
 	MultiByteToWideChar(          // Convert ASCII text to Unicode
 		nCodePage,                // Code page to use, CP_ACP ANSI code page for ASCII text, the default
 		0,                        // No special options about difficult to translate characters
-		(LPCSTR)m_pBuffer,        // Use the start of this buffer as the source, where the ASCII text is
+		(const char*)m_pBuffer,        // Use the start of this buffer as the source, where the ASCII text is
 		nSource,                  // Convert this number of bytes there
-		str.GetBuffer( nLength ), // Get direct access to the memory buffer for the CString object, telling it to be able to hold nLength characters
+		( str.resize( (std::max)( size_t( nLength ), str.size() ) ), &str[0] ), // Get direct access to the memory buffer for the string object, telling it to be able to hold nLength characters
 		nLength );                // Size of the buffer in wide characters
 
-	// Release our direct manipulation of the CString's buffer
-	str.ReleaseBuffer( nLength ); // Tell it how many wide characters we wrote there, null terminator not included
+	// Release our direct manipulation of the string's buffer
+	str.resize( nLength ); // Tell it how many wide characters we wrote there, null terminator not included
 
 	// Return the string
 	return str;
@@ -314,10 +314,10 @@ BOOL CBuffer::Read(void* pData, const size_t nLength) throw()
 // Takes access to a string, default peek false to move a line from the buffer to the string, and default CP_ACP to read ASCII text
 // Looks for bytes like "line\r\n" in the buffer, and moves them from the buffer to the string, throwing away the "\r\n" part
 // Returns true if a line was found and moved from the buffer to the string, false if there isn't a '\n' in the buffer right now
-BOOL CBuffer::ReadLine(CString& strLine, BOOL bPeek)
+BOOL CBuffer::ReadLine(std::wstring& strLine, BOOL bPeek)
 {
 	// Empty the string, making it blank
-	strLine.Empty();
+	strLine.clear();
 
 	// If this buffer is empty, tell the caller we didn't find a complete line
 	if ( ! m_nLength ) return FALSE;
@@ -333,9 +333,9 @@ BOOL CBuffer::ReadLine(CString& strLine, BOOL bPeek)
 	// If the loop didn't find a '\n' and instead stopped because nLength grew to equal m_nLength
 	if ( nLength >= m_nLength ) return FALSE; // There isn't an '\n' in the buffer, tell the caller we didn't find a complete line
 
-	strLine = UTF8Decode( (LPCSTR)m_pBuffer, nLength );
+	strLine = UTF8Decode( (const char*)m_pBuffer, nLength );
 
-	strLine.TrimRight( _T("\r") );
+	strLine.erase( strLine.find_last_not_of( L"\r" ) + 1 );
 
 	// Now that the line has been copied into the string, remove it and the '\n' from the buffer
 	if ( ! bPeek )
@@ -353,13 +353,13 @@ BOOL CBuffer::ReadLine(CString& strLine, BOOL bPeek)
 // Takes a pointer to ASCII text, and the option to remove these characters from the start of the buffer if they are found there
 // Looks at the bytes at the start of the buffer, and determines if they are the same as the given ASCII text
 // Returns true if the text matches, false if it doesn't
-BOOL CBuffer::StartsWith(LPCSTR pszString, const size_t nLength, const BOOL bRemove) throw()
+BOOL CBuffer::StartsWith(const char* pszString, const size_t nLength, const BOOL bRemove) throw()
 {
 	// If the buffer isn't long enough to contain the given string, report the buffer doesn't start with it
 	if ( m_nLength < nLength ) return FALSE;
 
 	// If the first characters in the buffer don't match those in the ASCII string, return false
-	if ( strncmp( (LPCSTR)m_pBuffer, (LPCSTR)pszString, nLength ) != 0 )
+	if ( strncmp( (const char*)m_pBuffer, (const char*)pszString, nLength ) != 0 )
 		return FALSE;
 
 	// If we got the option to remove the string if it matched, do it
@@ -369,395 +369,8 @@ BOOL CBuffer::StartsWith(LPCSTR pszString, const size_t nLength, const BOOL bRem
 	return TRUE;
 }
 
-//////////////////////////////////////////////////////////////////////
-// CBuffer deflate and inflate compression
 
-#ifdef ZLIB_H
 
-// Takes an option to avoid compressing a small buffer and to make sure compressing didn't actually make it bigger
-// Compresses the data in this buffer in place
-// Returns true if the data is compressed, false if there was an error
-BOOL CBuffer::Deflate(BOOL bIfSmaller)
-{
-	// If the caller requested we check for small buffers, and this one contains less than 45 bytes, return false
-	if ( bIfSmaller && m_nLength < 45 )
-		return FALSE;
-
-	uint32_t nCompress = 0;
-	uint8_t* pCompress = CZLib::Compress2( m_pBuffer, m_nLength, &nCompress );
-	if ( ! pCompress )
-		return FALSE;
-
-	// If compressing the data actually made it bigger, and we were told to watch for this happening
-	if ( bIfSmaller && nCompress >= m_nLength )
-	{
-		free( pCompress );
-		return FALSE;
-	}
-
-	SetTo( pCompress, nCompress );
-
-	return TRUE;
-}
-
-// Decompress the data in this buffer in place
-// Returns true if the data is decompressed, false if there was an error
-//
-// Side Effect: This function assumes that all of the data in the buffer needs
-// be decompressed, existing contents will be replaced by the decompression.
-BOOL CBuffer::Inflate()
-{
-	uint32_t nCompress = 0;
-	uint8_t* pCompress = CZLib::Decompress2( m_pBuffer, m_nLength, &nCompress );
-	if ( ! pCompress )
-		return FALSE;
-
-	SetTo( pCompress, nCompress );
-
-	return TRUE;
-}
-
-// If the contents of this buffer are between headers and compressed with gzip, this method can remove all that
-// Returns false on error
-BOOL CBuffer::Ungzip()
-{
-	// Make sure there are at least 10 bytes in this buffer
-	if ( m_nLength < 10 ) return FALSE;
-
-	// Make sure the first 3 bytes are not 1f8b08
-	if ( m_pBuffer[0] != 0x1F || m_pBuffer[1] != 0x8B || m_pBuffer[2] != 8 ) return FALSE;
-
-	// At a distance of 3 bytes into the buffer, read the byte there and call it nFlags
-	uint8_t nFlags = m_pBuffer[3];
-
-	// Remove the first 10 bytes of the buffer
-	Remove( 10 );
-
-	// If there is a 1 in position 0000 0100 in the flags byte
-	if ( nFlags & 0x04 )
-	{
-		// Make sure the buffer has 2 or more bytes
-		if ( m_nLength < 2 ) return FALSE;
-
-		// Look at the first 2 bytes in the buffer as a word, this says how long the data it beyond it
-		uint16_t nLen = *reinterpret_cast< uint16_t* >( m_pBuffer );
-
-		// If the buffer has less data than it should, return false
-		if ( m_nLength - 2 < nLen ) return FALSE;
-
-		// Remove the length word and the length it describes from the front of the buffer
-		Remove( nLen + 2 );
-	}
-
-	// If there is a 1 in position 0000 1000 in the flags byte
-	if ( nFlags & 0x08 )
-	{
-		uint32_t i = 0;
-		for( ; m_pBuffer[i] && i < m_nLength; ++i );
-		if ( i == m_nLength ) return FALSE;
-		Remove( i + 1 );
-	}
-
-	// If there is a 1 in position 0001 0000 in the flags byte
-	if ( nFlags & 0x10 )
-	{
-		uint32_t i = 0;
-		for( ; m_pBuffer[i] && i < m_nLength; ++i );
-		if ( i == m_nLength ) return FALSE;
-		Remove( i + 1 );
-	}
-
-	// If there is a 1 in position 0000 0010 in the flags byte
-	if ( nFlags & 0x02 )
-	{
-		// Make sure the buffer has at least 2 bytes, and then remove them
-		if ( m_nLength < 2 ) return FALSE;
-		Remove( 2 );
-	}
-
-	// After removing all that header information from the front, remove the last 8 bytes from the end
-	if ( m_nLength <= 8 ) return FALSE; // Make sure the buffer has more than 8 bytes
-	m_nLength -= 8;                     // Remove the last 8 bytes in the buffer
-
-	// Make a new buffer for the output.
-	// Guess that inflating the data won't make it more than 6 times as big
-	CBuffer pOutput;
-	uint32_t nLength = m_nLength * 6;
-	for (;;)
-	{
-		if ( ! pOutput.EnsureBuffer( nLength ) )
-		{
-			// Out of memory
-			return FALSE;
-		}
-
-		// Setup a z_stream structure to perform a raw inflate
-		CAutoPtr< z_stream > pStream ( new z_stream );
-		ZeroMemory( pStream, sizeof( z_stream ) );
-		if ( Z_OK != inflateInit2(	// Initialize a stream inflation with more options than just inflateInit
-			pStream,				// Stream structure to initialize
-			-MAX_WBITS ) )			// Window bits value of -15 to perform a raw inflate
-		{
-			// The Zlib function inflateInit2 returned something other than Z_OK, report error
-			return FALSE;
-		}
-
-		// Tell the z_stream structure where to work
-		pStream->next_in   = m_pBuffer;									// Decompress the memory here
-		pStream->avail_in  = static_cast< uInt >( m_nLength );			// There is this much of it
-		pStream->next_out  = pOutput.m_pBuffer;							// Write decompressed data here
-		pStream->avail_out = static_cast< uInt >( pOutput.GetBufferSize() );	// Tell ZLib it has this much space, it makes this smaller to show how much space is left
-
-		// Call ZLib inflate to decompress all the data, and see if it returns Z_STREAM_END
-		int32_t nRes = Inflate( pStream, Z_FINISH );
-
-		// The inflate call returned Z_STREAM_END
-		if ( Z_STREAM_END == nRes )
-		{
-			// Move the decompressed data from the output buffer into this one
-			Clear();                   // Record there are no bytes stored here, doesn't change the allocated block size
-			Add(pOutput.m_pBuffer,     // Add the memory at the start of the output buffer
-				pOutput.GetBufferSize()      // The amount of space the buffer had when we gave it to Zlib
-				- pStream->avail_out ); // Minus the amount it said it left, this is the number of bytes it wrote
-
-			// Close ZLib and report success
-			inflateEnd( pStream );
-			return TRUE;
-		}
-		// Buffer too small
-		else if ( Z_BUF_ERROR == nRes )
-		{
-			nLength *= 2;
-			inflateEnd( pStream );
-		}
-		// The inflate call returned something else
-		else
-		{
-			// Close ZLib and report error
-			inflateEnd( pStream );
-			return FALSE;
-		}
-	}
-}
-
-int32_t CBuffer::Inflate(z_streamp pStream, int32_t nFlush)
-{
-	__try
-	{
-		return inflate( pStream, nFlush );
-	}
-	__except( EXCEPTION_EXECUTE_HANDLER )
-	{
-		return Z_STREAM_ERROR;
-	}
-}
-
-int32_t CBuffer::Deflate(z_streamp pStream, int32_t nFlush)
-{
-	__try
-	{
-		return deflate( pStream, nFlush );
-	}
-	__except( EXCEPTION_EXECUTE_HANDLER )
-	{
-		return Z_STREAM_ERROR;
-	}
-}
-
-// Decompress the data in this buffer into another buffer
-// Returns true if the data is decompressed, false if there was an error
-//
-// Side Effect: This function allocates a new z_stream structure that gets
-// cleaned up when the stream is finished. Call InflateStreamCleanup() to close
-// the stream and delete the z_stream structure before the stream has finished.
-bool CBuffer::InflateStreamTo(CBuffer& oBuffer, z_streamp& pStream, BOOL* pbEndOfStream)
-{
-	// Report success if there was nothing to decompress
-	if ( ! m_nLength )
-		return true;
-
-	// Check if a z_stream structure has been allocated
-	if ( ! pStream )
-	{
-		// Create a new z_stream structure to store state information
-		pStream = new z_stream;
-
-		// Initialise it to zero
-		ZeroMemory( pStream, sizeof(z_stream) );
-
-		// Initialise ZLib
-		if ( inflateInit( pStream ) != Z_OK )
-		{
-			delete pStream;	// delete the z_stream structure
-			pStream = NULL;	// and null the pointer
-			return false;	// Report failure
-		}
-	}
-
-	// Tell Zlib how much data is available to try and decompress
-	pStream->avail_in  = (uInt)min( (size_t)m_nLength, (size_t)UINT_MAX );
-
-	// Record inflation state
-	int32_t nResult = Z_OK;
-
-	// Run inflate until all compressed data is consumed or there is an error
-	do
-	{
-		// Limit nLength to the free buffer space or the maximum chunk size
-		size_t nLength = max( GetBufferFree(), 1024ul ); // Chunk size for ZLib compression/decompression
-
-		// Make sure the receiving buffer is large enough to hold at least 1KB
-		if ( ! oBuffer.EnsureBuffer( nLength ) )
-			break;
-
-		// Tell the z_stream structure where to work
-		pStream->next_in   = m_pBuffer;				// Decompress the data from here
-		pStream->next_out  = oBuffer.GetDataEnd();	// Write decompressed data here
-		pStream->avail_out = (uInt)nLength;			// There is this much room to
-													// decompress data to
-
-		// Call ZLib inflate to decompress all the available data
-		nResult = Inflate( pStream, Z_SYNC_FLUSH );
-
-		switch ( nResult )
-		{
-		// Check for errors
-		case Z_NEED_DICT:
-		case Z_DATA_ERROR:
-		case Z_MEM_ERROR:
-			break;
-
-		// Something was decompressed
-		default:
-			// Tell the buffer it has additional data in it
-			oBuffer.m_nLength += pStream->total_out;
-
-			// Remove the consumed uncompressed data from the buffer
-			Remove( pStream->total_in );
-
-			// Adjust the state information
-			pStream->total_out = 0ul;
-			pStream->total_in = 0ul;
-		}
-	} while ( pStream->avail_out == 0u );	// Check if everything available
-											// was decompressed
-
-	// If there was not enough data to decompress anything inflate() returns
-	// Z_BUF_ERROR, ignore this error and try again next time.
-	if ( nResult == Z_BUF_ERROR )
-		nResult = Z_OK;
-
-	// Check if the stream needs to be closed
-	if ( nResult != Z_OK )
-		InflateStreamCleanup( pStream );
-
-	if ( pbEndOfStream )
-		*pbEndOfStream = ( nResult == Z_STREAM_END );
-
-	return ( nResult == Z_OK || nResult == Z_STREAM_END );
-}
-
-void CBuffer::InflateStreamCleanup(z_streamp& pStream)
-{
-	if ( pStream )
-	{
-		__try
-		{
-			inflateEnd( pStream );	// Close the stream
-		}
-		__except( EXCEPTION_EXECUTE_HANDLER )
-		{
-		}
-		delete pStream;
-		pStream = NULL;
-	}
-}
-
-void CBuffer::DeflateStreamCleanup(z_streamp& pStream)
-{
-	if ( pStream )
-	{
-		__try
-		{
-			deflateEnd( pStream );	// Close the stream
-		}
-		__except( EXCEPTION_EXECUTE_HANDLER )
-		{
-		}
-		delete pStream;
-		pStream = NULL;
-	}
-}
-
-#endif // ZLIB_H
-
-#ifdef _BZLIB_H
-
-BOOL CBuffer::BZip()
-{
-	// Compress to temporary buffer first
-	CBuffer pOutBuf;
-	UINT nOutSize = m_nLength / 2;
-	for (;;)
-	{
-		if ( ! pOutBuf.EnsureBuffer( nOutSize ) )
-			// Out of memory
-			return FALSE;
-
-		int32_t err = BZ2_bzBuffToBuffCompress( (char*)pOutBuf.m_pBuffer, &nOutSize,
-			(char*)m_pBuffer, m_nLength, 9, 0, 30 );
-
-		if ( err == BZ_OK )
-		{
-			pOutBuf.m_nLength = nOutSize;
-			break;
-		}
-		else if ( err == BZ_OUTBUFF_FULL )
-			// Insufficient output buffer 
-			nOutSize *= 2;
-		else
-			// Compression error
-			return FALSE;
-	}
-
-	Attach( &pOutBuf );
-
-	return TRUE;
-}
-
-BOOL CBuffer::UnBZip()
-{
-	// Uncompress to temporary buffer first
-	CBuffer pOutBuf;
-	UINT nOutSize = m_nLength * 3;
-	for (;;)
-	{
-		if ( ! pOutBuf.EnsureBuffer( nOutSize ) )
-			// Out of memory
-			return FALSE;
-
-		int32_t err = BZ2_bzBuffToBuffDecompress( (char*)pOutBuf.m_pBuffer, &nOutSize,
-			(char*)m_pBuffer, m_nLength, 0, 0 );
-
-		if ( err == BZ_OK )
-		{
-			pOutBuf.m_nLength = nOutSize;
-			break;
-		}
-		else if ( err == BZ_OUTBUFF_FULL )
-			// Insufficient output buffer 
-			nOutSize *= 2;
-		else
-			// Decompression error
-			return FALSE;
-	}
-
-	Attach( &pOutBuf );
-
-	return TRUE;
-}
-
-#endif // _BZLIB_H
 
 //////////////////////////////////////////////////////////////////////
 // CBuffer reverse buffer
@@ -774,7 +387,7 @@ void CBuffer::ReverseBuffer(const void* pInput, void* pOutput, size_t nLength)
 	uint32_t* pOutputWords      = (uint32_t*)( pOutput );
 
 	// Make a new local DWORD called nTemp, and request that Visual Studio place it in a machine register
-	register uint32_t nTemp; // The register keyword asks that nTemp be a machine register, making it really fast
+	uint32_t nTemp; // The register keyword asks that nTemp be a machine register, making it really fast
 
 	// Loop while nLength is bigger than 4, grabbing bytes 4 at a time and reversing them
 	while ( nLength > 4 )
@@ -813,9 +426,9 @@ void CBuffer::ReverseBuffer(const void* pInput, void* pOutput, size_t nLength)
 // Composes the DIME message and writes it into this buffer
 void CBuffer::WriteDIME(
 	uint32_t nFlags,   // 0, 1, or 2
-	LPCSTR pszID,   // Blank, or a GUID in hexadecimal encoding
+	const char* pszID,   // Blank, or a GUID in hexadecimal encoding
 	size_t nIDLength,
-	LPCSTR pszType, // "text/xml" or a URI to an XML specification
+	const char* pszType, // "text/xml" or a URI to an XML specification
 	size_t nTypeLength,
 	LPCVOID pBody,  // The XML fragment we're wrapping
 	size_t nBody)    // How long it is
@@ -861,8 +474,8 @@ void CBuffer::WriteDIME(
 // Returns false if the DIME message wasn't formatted correctly
 BOOL CBuffer::ReadDIME(
 	uint32_t* pnFlags,  // Writes the flags byte from the DIME message
-	CString* psID,   // Writes a GUID in hexadecimal encoding from the DIME message
-	CString* psType, // Writes "text/xml" or a URI to an XML specification
+	std::wstring* psID,   // Writes a GUID in hexadecimal encoding from the DIME message
+	std::wstring* psType, // Writes "text/xml" or a URI to an XML specification
 	uint32_t* pnBody)   // Writes how long the body of the DIME message is
 {
 	// Make sure the buffer has at least 12 bytes
@@ -903,11 +516,11 @@ BOOL CBuffer::ReadDIME(
 	if ( m_nLength < nSkip + ( ( *pnBody + 3 ) & ~3 ) ) return FALSE; // Make sure the buffer is big enough to skip this far forward
 
 	// Read psID, a GUID in hexadecimal encoding
-	*psID = CString( reinterpret_cast< char* >( pIn ), nID );
+	*psID = std::wstring( reinterpret_cast< char* >( pIn ), reinterpret_cast< char* >( pIn ) + nID );
 	pIn += ( nID + 3 ) & ~3;           // Move pIn forward beyond the psID text and align at 4 bytes
 
 	// Read psType, a GUID in hexadecimal encoding
-	*psType = CString( reinterpret_cast< char* >( pIn ), nType );
+	*psType = std::wstring( reinterpret_cast< char* >( pIn ), reinterpret_cast< char* >( pIn ) + nType );
 	pIn += ( nType + 3 ) & ~3;           // Move pIn forward beyond the pszType text and align at 4 bytes
 
 	// Remove the first part of the DIME message from the buffer, and report success

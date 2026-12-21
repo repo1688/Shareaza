@@ -27,10 +27,10 @@ public:
 	}
 #endif
 
-	void	Set(int32_t nColumn, const CString& sText);
+	void	Set(int32_t nColumn, const std::wstring& sText);
 	void	SetImage(int32_t nColumn, int32_t nImage);
 	void	SetMaskOverlay(UINT nMaskOverlay);
-	void	Format(int32_t nColumn, LPCTSTR pszFormat, ...);
+	void	Format(int32_t nColumn, const wchar_t* pszFormat, ...);
 
 protected:
 	DWORD_PTR	m_nParam;
@@ -41,7 +41,7 @@ protected:
 	UINT		m_nMaskState;
 	// Phase 3: CArray → std::vector（简单 size/resize/operator[] 语义）
 	std::vector< int32_t >		m_nImage;		// Image for each column (-1 : no image, 0..N : image index)
-	std::vector< CString >	m_pColumn;		// Text for each column
+	std::vector< std::wstring >	m_pColumn;		// Text for each column
 
 	friend class CLiveList;
 };
@@ -73,8 +73,8 @@ public:
 	CLiveItem*			Add(LPVOID pParam);
 
 // Sort Helpers
-	static int32_t			SortProc(LPCTSTR sA, LPCTSTR sB, BOOL bNumeric = FALSE);
-	static inline BOOL	IsNumber(LPCTSTR pszString);
+	static int32_t			SortProc(const wchar_t* sA, const wchar_t* sB, BOOL bNumeric = FALSE);
+	static inline BOOL	IsNumber(const wchar_t* pszString);
 
 protected:
 	// Phase 3: CMap<DWORD_PTR,DWORD_PTR&,CLiveItem*,CLiveItem*&> → std::unordered_map

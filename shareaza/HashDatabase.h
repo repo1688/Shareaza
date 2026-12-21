@@ -31,7 +31,7 @@ public:
 
 protected:
 	CRazaCriticalSection m_pSection;
-	CString			m_sPath;
+	std::wstring			m_sPath;
 	BOOL			m_bOpen;
 	uint32_t			m_nOffset;
 	HASHDB_INDEX*	m_pIndex;

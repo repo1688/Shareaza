@@ -23,7 +23,7 @@ public:
 
 	void				Allocate();
 	void				Copy();
-	void				MergeFile(CListCompat< CString >* pFiles, BOOL bValidation, const Fragments::List* pGaps);
+	void				MergeFile(CListCompat< std::wstring >* pFiles, BOOL bValidation, const Fragments::List* pGaps);
 
 	bool				HasSucceeded() const;
 	void				Abort();
@@ -36,9 +36,9 @@ private:
 	CDownload*			m_pDownload;
 	dtask				m_nTask;
 	bool				m_bSuccess;
-	CString				m_sDestination;
+	std::wstring				m_sDestination;
 	uint32_t				m_nFileError;
-	CListCompat< CString >	m_oMergeFiles;		// Source filenames
+	CListCompat< std::wstring >	m_oMergeFiles;		// Source filenames
 	Fragments::List		m_oMergeGaps;		// Missed ranges in source file
 	BOOL				m_bMergeValidation;	// Run validation after merging
 	float				m_fProgress;		// Progress of current operation (0..100%)

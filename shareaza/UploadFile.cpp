@@ -28,15 +28,15 @@ CUploadFile::~CUploadFile()
 
 void CUploadFile::Add(CUploadTransfer* pUpload)
 {
-	if ( m_pTransfers.Find( pUpload ) == NULL ) m_pTransfers.push_back( pUpload );
+	if ( std::find( m_pTransfers.begin(), m_pTransfers.end(), pUpload ) == m_pTransfers.end() ) m_pTransfers.push_back( pUpload );
 }
 
 BOOL CUploadFile::Remove(CUploadTransfer* pUpload)
 {
-	POSITION pos = m_pTransfers.Find( pUpload );
-	if ( pos == NULL ) return FALSE;
+	auto it = std::find( m_pTransfers.begin(), m_pTransfers.end(), pUpload );
+	if ( it == m_pTransfers.end() ) return FALSE;
 
-	m_pTransfers.RemoveAt( pos );
+	m_pTransfers.erase( it );
 
 	return IsEmpty();
 }

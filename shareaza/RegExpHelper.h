@@ -8,15 +8,13 @@
 namespace RegExp
 {
 
-inline BOOL Match(LPCTSTR szRegExp, LPCTSTR szContent)
+inline BOOL Match(const wchar_t* szRegExp, const wchar_t* szContent)
 {
 	try
 	{
-		const std::wstring sRegExp( (LPCWSTR)CT2CW( szRegExp ) );
-		const std::wregex regExpPattern( sRegExp,
+		const std::wregex regExpPattern( szRegExp,
 			std::regex_constants::ECMAScript | std::regex_constants::icase );
-		const std::wstring sContent( (LPCWSTR)CT2CW( szContent ) );
-		if ( std::regex_search( sContent, regExpPattern ) )
+		if ( std::regex_search( szContent, regExpPattern ) )
 			return TRUE;
 	}
 	catch (...)
@@ -26,17 +24,15 @@ inline BOOL Match(LPCTSTR szRegExp, LPCTSTR szContent)
 	return FALSE;
 }
 
-inline size_t Split(LPCTSTR szRegExp, LPCTSTR szContent, LPTSTR* pszResult)
+inline size_t Split(const wchar_t* szRegExp, const wchar_t* szContent, wchar_t** pszResult)
 {
 	try
 	{
-		const std::wstring sRegExp( (LPCWSTR)CT2CW( szRegExp ) );
-		const std::wregex regExpPattern( sRegExp,
+		const std::wregex regExpPattern( szRegExp,
 			std::regex_constants::ECMAScript | std::regex_constants::icase );
-		const std::wstring sContent( (LPCWSTR)CT2CW( szContent ) );
-		std::wsmatch results;
+		std::wcmatch results;
 
-		if ( std::regex_search( sContent, results, regExpPattern ) )
+		if ( std::regex_search( szContent, results, regExpPattern ) )
 		{
 			const size_t nCount = results.size();
 			size_t len = 0;
@@ -46,7 +42,7 @@ inline size_t Split(LPCTSTR szRegExp, LPCTSTR szContent, LPTSTR* pszResult)
 				len += results.str( i ).size() + 1;
 			}
 
-			if ( LPTSTR p = (LPTSTR)GlobalAlloc( GPTR, len * sizeof( wchar_t ) ) )
+			if ( wchar_t* p = (wchar_t*)GlobalAlloc( GPTR, len * sizeof( wchar_t ) ) )
 			{
 				*pszResult = p;
 

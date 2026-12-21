@@ -14,9 +14,9 @@
 #include "ValueConv.h"
 
 // Check if a string is a valid path/file name.
-static bool IsValid(const CString& str)
+static bool IsValid(const std::wstring& str)
 {
-	return ! str.IsEmpty() && ( str.Find( _T('?') ) == -1 ) && ( str != _T("#ERROR#") );
+	return ! str.empty() && ( str.find(  L'?'  ) == std::wstring::npos ) && ( str != L"#ERROR#" );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -82,14 +82,14 @@ CBTInfo::CBTFile::CBTFile(const CBTInfo* pInfo, const CBTFile* pBTFile)
 	}
 }
 
-const CString& CBTInfo::CBTFile::FindFile()
+const std::wstring& CBTInfo::CBTFile::FindFile()
 {
-	CString strShortPath;
-	int32_t nSlash = m_sPath.Find( _T('\\') );
+	std::wstring strShortPath;
+	int32_t nSlash = m_sPath.find(  L'\\'  );
 	if ( nSlash != -1 )
-		strShortPath = m_sPath.Mid( nSlash + 1 );
+		strShortPath = m_sPath.substr( (std::min)( size_t(  nSlash + 1  ), m_sPath.size() ) );
 
-	CStringIList mFolders;
+	StringIList mFolders;
 
 	// Try complete folder
 	mFolders.push_back( Settings.Downloads.CompletePath );
@@ -98,24 +98,24 @@ const CString& CBTInfo::CBTFile::FindFile()
 	DownloadGroups.GetFolders( mFolders );
 
 	// Try folder of original .torrent
-	mFolders.push_back( m_pInfo->m_sPath.Left( m_pInfo->m_sPath.ReverseFind( _T('\\') ) ) );
+	mFolders.push_back( m_pInfo->m_sPath.substr( 0,  m_pInfo->m_sPath.rfind(  L'\\'  )  ) );
 
 	for ( auto it = mFolders.begin() ; it != mFolders.end() ; ++it )
 	{
-		const CString& sFolder = *it;
+		const std::wstring& sFolder = *it;
 
-		CString strFile = sFolder + _T("\\") + m_sPath;
-		if ( GetFileSize( strFile ) == m_nSize )
+		std::wstring strFile = sFolder + L"\\" + m_sPath;
+		if ( GetFileSize( strFile.c_str() ) == m_nSize )
 		{
 			m_sBestPath = strFile;
 			return m_sBestPath;
 		}
 
 		// ... without outer file directory
-		if ( ! strShortPath.IsEmpty() )
+		if ( ! strShortPath.empty() )
 		{
-			strFile = sFolder + _T("\\") + strShortPath;
-			if ( GetFileSize( strFile ) == m_nSize )
+			strFile = sFolder + L"\\" + strShortPath;
+			if ( GetFileSize( strFile.c_str() ) == m_nSize )
 			{
 				m_sBestPath = strFile;
 				return m_sBestPath;
@@ -128,8 +128,8 @@ const CString& CBTInfo::CBTFile::FindFile()
 	// Try find file by hash/size
 	if ( const CLibraryFile* pShared = LibraryMaps.LookupFileByHash( this, FALSE, TRUE ) )
 	{
-		const CString strFile = pShared->GetPath();
-		if ( GetFileSize( strFile ) == m_nSize )
+		const std::wstring strFile = pShared->GetPath();
+		if ( GetFileSize( strFile.c_str() ) == m_nSize )
 		{
 			m_sBestPath = strFile;
 			return m_sBestPath;
@@ -137,17 +137,17 @@ const CString& CBTInfo::CBTFile::FindFile()
 	}
 
 	// Try find by name only
-	if ( const CLibraryFile* pShared = LibraryMaps.LookupFileByName( m_sName, m_nSize, FALSE, TRUE ) )
+	if ( const CLibraryFile* pShared = LibraryMaps.LookupFileByName( m_sName.c_str(), m_nSize, FALSE, TRUE ) )
 	{
-		const CString strFile = pShared->GetPath();
-		if ( GetFileSize( strFile ) == m_nSize )
+		const std::wstring strFile = pShared->GetPath();
+		if ( GetFileSize( strFile.c_str() ) == m_nSize )
 		{
 			m_sBestPath = strFile;
 			return m_sBestPath;
 		}
 	}
 
-	m_sBestPath.Empty();
+	m_sBestPath.clear();
 	return m_sPath;
 }
 
@@ -161,9 +161,9 @@ void CBTInfo::Clear()
 	m_oSHA1.clear();
 	m_oED2K.clear();
 	m_oTiger.clear();
-	m_sName.Empty();
-	m_sPath.Empty();
-	m_sURL.Empty();
+	m_sName.clear();
+	m_sPath.clear();
+	m_sURL.clear();
 	m_nSize				= SIZE_UNKNOWN;
 
 	m_oNodes.clear();
@@ -182,9 +182,9 @@ void CBTInfo::Clear()
 	m_pFiles.clear();
 
 	m_nEncoding			= Settings.BitTorrent.TorrentCodePage;
-	m_sComment.Empty();
+	m_sComment.clear();
 	m_tCreationDate		= 0;
-	m_sCreatedBy.Empty();
+	m_sCreatedBy.clear();
 	m_bPrivate			= FALSE;
 	m_nStartDownloads	= dtAlways;
 	m_oTrackers.clear();
@@ -268,11 +268,11 @@ CBTInfo& CBTInfo::operator=(const CBTInfo& oSource)
 //////////////////////////////////////////////////////////////////////
 // CBTInfo load .torrent file
 
-BOOL CBTInfo::LoadTorrentFile(LPCTSTR pszFile)
+BOOL CBTInfo::LoadTorrentFile(const wchar_t* pszFile)
 {
-	CFile pFile;
+	CRazaFile pFile;
 
-	if ( pFile.Open( pszFile, CFile::modeRead|CFile::shareDenyNone ) )
+	if ( pFile.Open( pszFile, CRazaFile::modeRead|CRazaFile::shareDenyNone ) )
 	{
 		uint32_t nLength = (uint32_t)pFile.GetLength();
 		m_sPath = pszFile;
@@ -296,7 +296,7 @@ BOOL CBTInfo::LoadTorrentFile(LPCTSTR pszFile)
 //////////////////////////////////////////////////////////////////////
 // CBTInfo save .torrent file
 
-BOOL CBTInfo::SaveTorrentFile(const CString& sFolder)
+BOOL CBTInfo::SaveTorrentFile(const std::wstring& sFolder)
 {
 	if ( ! IsAvailable() )
 		return FALSE;
@@ -304,13 +304,13 @@ BOOL CBTInfo::SaveTorrentFile(const CString& sFolder)
 	if ( m_pSource.m_nLength == 0 )
 		return FALSE;
 
-	CString strPath = sFolder + _T("\\") + SafeFilename( m_sName + _T(".torrent") );
-	if ( m_sPath.CompareNoCase( strPath ) == 0 )
+	std::wstring strPath = sFolder + L"\\" + SafeFilename( m_sName + L".torrent" );
+	if ( _wcsicmp( m_sPath.c_str(), strPath.c_str() ) == 0 )
 		// Same file
 		return TRUE;
 
-	CFile pFile;
-	if ( ! pFile.Open( strPath, CFile::modeWrite | CFile::modeCreate ) )
+	CRazaFile pFile;
+	if ( ! pFile.Open( strPath.c_str(), CRazaFile::modeWrite | CRazaFile::modeCreate ) )
 		return FALSE;
 
 	pFile.Write( m_pSource.m_pBuffer, m_pSource.m_nLength );
@@ -435,7 +435,7 @@ BOOL CBTInfo::LoadTorrentBuffer(const CBuffer* pBuffer)
 	auto_ptr< CBENode > pNode ( CBENode::Decode( pBuffer ) );
 	if ( ! pNode.get() )
 	{
-		theApp.Message( MSG_ERROR, _T("[BT] Failed to decode torrent data: %s"), (LPCTSTR)pBuffer->ReadString( (size_t)-1 ) );
+		wprintf( L"[BT] Failed to decode torrent data: %s\n", pBuffer->ReadString( (size_t)-1 ).c_str() );
 		return FALSE;
 	}
 
@@ -449,8 +449,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 {
 	assert( ! m_pBlockBTH );
 
-	theApp.Message( MSG_DEBUG,
-		_T("[BT] Loading torrent tree: %s"), (LPCTSTR)pRoot->Encode() );
+	wprintf( L"[BT] Loading torrent tree: %s\n", pRoot->Encode().c_str() );
 
 	if ( ! pRoot->IsType( CBENode::beDict ) )
 		return FALSE;
@@ -485,45 +484,45 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 		pEncoding = pRoot->GetNode( "encoding" );
 		if ( pEncoding && pEncoding->IsType( CBENode::beString ) )
 		{
-			CString strEncoding = pEncoding->GetString();
+			std::wstring strEncoding = pEncoding->GetString();
 
-			if ( strEncoding.GetLength() < 3 )
-				theApp.Message( MSG_ERROR, _T("Torrent 'encoding' node too short") );
-			else if ( _tcsistr( strEncoding.GetString() , _T("UTF-8") ) != NULL ||
-					  _tcsistr( strEncoding.GetString() , _T("UTF8") ) != NULL )
+			if ( strEncoding.length() < 3 )
+				wprintf( L"Torrent 'encoding' node too short\n" );
+			else if ( _tcsistr( strEncoding.c_str() , L"UTF-8" ) != NULL ||
+					  _tcsistr( strEncoding.c_str() , L"UTF8" ) != NULL )
 				m_nEncoding = CP_UTF8;
-			else if ( _tcsistr( strEncoding.GetString() , _T("ANSI") ) != NULL )
+			else if ( _tcsistr( strEncoding.c_str() , L"ANSI" ) != NULL )
 				m_nEncoding = CP_ACP;
-			else if ( _tcsistr( strEncoding.GetString() , _T("BIG5") ) != NULL )
+			else if ( _tcsistr( strEncoding.c_str() , L"BIG5" ) != NULL )
 				m_nEncoding = 950;
-			else if ( _tcsistr( strEncoding.GetString() , _T("Korean") ) != NULL )
+			else if ( _tcsistr( strEncoding.c_str() , L"Korean" ) != NULL )
 				m_nEncoding = 949;
-			else if ( _tcsistr( strEncoding.GetString() , _T("UHC") ) != NULL )
+			else if ( _tcsistr( strEncoding.c_str() , L"UHC" ) != NULL )
 				m_nEncoding = 949;
-			else if ( _tcsistr( strEncoding.GetString() , _T("Chinese") ) != NULL )
+			else if ( _tcsistr( strEncoding.c_str() , L"Chinese" ) != NULL )
 				m_nEncoding = 936;
-			else if ( _tcsistr( strEncoding.GetString() , _T("GB2312") ) != NULL )
+			else if ( _tcsistr( strEncoding.c_str() , L"GB2312" ) != NULL )
 				m_nEncoding = 936;
-			else if ( _tcsistr( strEncoding.GetString() , _T("GBK") ) != NULL )
+			else if ( _tcsistr( strEncoding.c_str() , L"GBK" ) != NULL )
 				m_nEncoding = 936;
-			else if ( _tcsistr( strEncoding.GetString() , _T("Japanese") ) != NULL )
+			else if ( _tcsistr( strEncoding.c_str() , L"Japanese" ) != NULL )
 				m_nEncoding = 932;
-			else if ( _tcsistr( strEncoding.GetString() , _T("Shift-JIS") ) != NULL )
+			else if ( _tcsistr( strEncoding.c_str() , L"Shift-JIS" ) != NULL )
 				m_nEncoding = 932;
-			else if ( _tcsnicmp( strEncoding.GetString() , _T("Windows-"), 8 ) == 0 )
+			else if ( _tcsnicmp( strEncoding.c_str() , L"Windows-", 8 ) == 0 )
 			{
 				UINT nEncoding = 0;
-				strEncoding = strEncoding.Mid( 8 );
-				if ( ( _stscanf( strEncoding, _T("%u"), &nEncoding ) == 1 ) && ( nEncoding > 0 ) )
+				strEncoding = strEncoding.substr( (std::min)( size_t(  8  ), strEncoding.size() ) );
+				if ( ( _stscanf( strEncoding.c_str(), L"%u", &nEncoding ) == 1 ) && ( nEncoding > 0 ) )
 				{
 					m_nEncoding = nEncoding;
 				}
 			}
-			else if ( _tcsnicmp( strEncoding.GetString() , _T("CP"), 2 ) == 0 )
+			else if ( _tcsnicmp( strEncoding.c_str() , L"CP", 2 ) == 0 )
 			{
 				UINT nEncoding = 0;
-				strEncoding = strEncoding.Mid( 2 );
-				if ( ( _stscanf( strEncoding, _T("%u"), &nEncoding ) == 1 ) && ( nEncoding > 0 ) )
+				strEncoding = strEncoding.substr( (std::min)( size_t(  2  ), strEncoding.size() ) );
+				if ( ( _stscanf( strEncoding.c_str(), L"%u", &nEncoding ) == 1 ) && ( nEncoding > 0 ) )
 				{
 					m_nEncoding = nEncoding;
 				}
@@ -559,8 +558,8 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 				const CBENode* pPort = pNode->GetNode( 1 );
 				if ( pHost && pHost->IsType( CBENode::beString ) && pPort && pPort->IsType( CBENode::beInt ) )
 				{
-					CString sHost;
-					sHost.Format( _T("%s:%u"), (LPCTSTR)pHost->GetString(), (uint16_t)pPort->GetInt() );
+					std::wstring sHost;
+					sHost = std::format( L"{}:{}",  pHost->GetString().c_str(),  (uint16_t)pPort->GetInt()  );
 					m_oNodes.push_back( sHost );
 				}
 			}
@@ -580,7 +579,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 			const CBENode* pSubList = pAnnounceList->GetNode( nTier );
 			if ( ( pSubList ) && ( pSubList->IsType( CBENode::beList ) ) )
 			{
-				CListCompat< CString > pTrackers;
+				CListCompat< std::wstring > pTrackers;
 				// Read in the trackers
 				for ( int32_t nTracker = 0 ; nTracker < pSubList->GetCount() ; nTracker++ )
 				{
@@ -588,7 +587,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 					if ( ( pTracker ) &&  ( pTracker->IsType( CBENode::beString )  ) )
 					{
 						// Get the tracker
-						CString strTracker = pTracker->GetString();
+						std::wstring strTracker = pTracker->GetString();
 
 						// Check tracker is valid
 						if ( StartsWith( strTracker, _PT("http://") ) ||
@@ -610,7 +609,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 						{
 							if ( GetRandomNum( 0, 1 ) )
 							{
-								CString strTemp = *it;
+								std::wstring strTemp = *it;
 								it = pTrackers.erase( it );
 
 								if ( GetRandomNum( 0, 1 ) )
@@ -629,7 +628,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 					for ( auto it = pTrackers.begin() ; it != pTrackers.end() ; ++it )
 					{
 						// Create the tracker and add it to the list
-						AddTracker( CBTTracker( *it, nTier ) );
+						AddTracker( CBTTracker( it->c_str(), nTier ) );
 					}
 					// Delete temporary storage
 					pTrackers.clear();
@@ -645,7 +644,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 	if ( pAnnounce && pAnnounce->IsType( CBENode::beString ) )
 	{
 		// Get the tracker
-		CString strTracker = pAnnounce->GetString();
+		std::wstring strTracker = pAnnounce->GetString();
 
 		// Store it if it's valid. (Some torrents have invalid trackers)
 		if ( StartsWith( strTracker, _PT("http://") ) ||
@@ -671,8 +670,8 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 	m_sName = pInfo->GetStringFromSubNode( "name", m_nEncoding );
 
 	// If we still don't have a name, generate one
-	if ( m_sName.IsEmpty() )
-		m_sName.Format( _T("Unnamed_Torrent_%i"), GetRandomNum( 0i32, _I32_MAX ) );
+	if ( m_sName.empty() )
+		m_sName = std::format( L"Unnamed_Torrent_{}",  GetRandomNum( 0i32, _I32_MAX )  );
 
 	// Get the piece stuff
 	const CBENode* pPL = pInfo->GetNode( "piece length" );
@@ -727,9 +726,9 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 		}
 		else if ( pMD5->m_nValue == Hashes::Md5Hash::byteCount * 2 )
 		{
-			CStringA tmp;
-			tmp.Append( (const char*)pMD5->m_pValue, (int32_t)pMD5->m_nValue );
-			m_oMD5.fromString( CA2W( tmp ) );
+			std::string tmp;
+			tmp.append( (const char*)pMD5->m_pValue, (size_t)pMD5->m_nValue );
+			m_oMD5.fromString( CA2W( tmp.c_str() ) );
 		}
 		else
 		{
@@ -758,7 +757,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 			return FALSE;
 
 		pBTFile->m_sPath = m_sName;
-		pBTFile->m_sName = PathFindFileName( m_sName );
+		pBTFile->m_sName = PathFindFileName( m_sName.c_str() );
 		pBTFile->m_nSize = m_nSize;
 		pBTFile->m_oSHA1 = m_oSHA1;
 		pBTFile->m_oTiger = m_oTiger;
@@ -799,7 +798,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 	}
 	else if ( const CBENode* pFiles = pInfo->GetNode( "files" ) )
 	{
-		CString strPath;
+		std::wstring strPath;
 
 		if ( ! pFiles->IsType( CBENode::beList ) ) return FALSE;
 		int32_t nFiles = pFiles->GetCount();
@@ -824,7 +823,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 
 			pBTFile->m_nOffset = nOffset;
 
-			strPath.Empty();
+			strPath.clear();
 
 			// Try path.utf8 if it's set
 			const CBENode* pPath = pFile->GetNode( "path.utf-8" );
@@ -850,7 +849,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 				else
 				{
 					// Check the path matches the .utf path
-					CString strCheck =  pPathPart->GetString();
+					std::wstring strCheck =  pPathPart->GetString();
 					if ( strPath != strCheck )
 						m_bEncodingError = true;
 					// Switch back to the UTF-8 path
@@ -874,9 +873,9 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 			}
 
 			if ( ! pPath || ! pPath->IsType( CBENode::beList ) ) return FALSE;
-			if ( strPath.CompareNoCase( _T("#ERROR#") ) == 0 ) return FALSE;
+			if ( _wcsicmp( strPath.c_str(), L"#ERROR#" ) == 0 ) return FALSE;
 
-			pBTFile->m_sName = PathFindFileName( strPath );
+			pBTFile->m_sName = PathFindFileName( strPath.c_str() );
 
 			// Hack to prefix all
 			pBTFile->m_sPath = SafeFilename( m_sName );
@@ -886,14 +885,14 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 				const CBENode* pPart = pPath->GetNode( nPath );
 				if ( ! pPart || ! pPart->IsType( CBENode::beString ) ) return FALSE;
 
-				const int32_t nPathLength = pBTFile->m_sPath.GetLength();
-				if ( nPathLength && pBTFile->m_sPath.GetAt( nPathLength - 1 ) != _T('\\') )
-					pBTFile->m_sPath += _T('\\');
+				const int32_t nPathLength = pBTFile->m_sPath.length();
+				if ( nPathLength && pBTFile->m_sPath[  nPathLength - 1  ] != L'\\' )
+					pBTFile->m_sPath += L'\\';
 
 				// Get the path
 
 				// Check for encoding error
-				if ( pPart->GetString().CompareNoCase( _T("#ERROR#") ) == 0 )
+				if ( _wcsicmp( pPart->GetString().c_str(), L"#ERROR#" ) == 0 )
 					strPath = SafeFilename( pPart->DecodeString( m_nEncoding ), true );
 				else
 					strPath = SafeFilename( pPart->GetString(), true );
@@ -914,9 +913,9 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 				}
 				else if ( pSHA1->m_nValue == Hashes::Sha1Hash::byteCount * 2 )
 				{
-					CStringA tmp;
-					tmp.Append( (const char*)pSHA1->m_pValue, (int32_t)pSHA1->m_nValue );
-					pBTFile->m_oSHA1.fromString( CA2W( tmp ) );
+					std::string tmp;
+					tmp.append( (const char*)pSHA1->m_pValue, (size_t)pSHA1->m_nValue );
+					pBTFile->m_oSHA1.fromString( CA2W( tmp.c_str() ) );
 				}
 				else
 				{
@@ -945,9 +944,9 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 				}
 				else if ( pMD5->m_nValue == Hashes::Md5Hash::byteCount * 2 )
 				{
-					CStringA tmp;
-					tmp.Append( (const char*)pMD5->m_pValue, (int32_t)pMD5->m_nValue );
-					pBTFile->m_oMD5.fromString( CA2W( tmp ) );
+					std::string tmp;
+					tmp.append( (const char*)pMD5->m_pValue, (size_t)pMD5->m_nValue );
+					pBTFile->m_oMD5.fromString( CA2W( tmp.c_str() ) );
 				}
 				else
 				{
@@ -1057,15 +1056,15 @@ BOOL CBTInfo::CheckFiles()
 	for ( auto it = m_pFiles.begin() ; it != m_pFiles.end() ; ++it )
 	{
 		CBTFile* pBTFile = *it;
-		pBTFile->m_sPath.Trim();
+		pBTFile->m_sPath.erase( 0, pBTFile->m_sPath.find_first_not_of( L" \t\r\n" ) ), pBTFile->m_sPath.erase( pBTFile->m_sPath.find_last_not_of( L" \t\r\n" ) + 1 );
 
-		LPCTSTR pszPath = pBTFile->m_sPath;
+		const wchar_t* pszPath = pBTFile->m_sPath.c_str();
 
 		if ( pszPath == NULL || *pszPath == 0 ) return FALSE;
 		if ( pszPath[1] == ':' ) return FALSE;
 		if ( *pszPath == '\\' || *pszPath == '/' ) return FALSE;
-		if ( _tcsstr( pszPath, _T("..\\") ) != NULL ) return FALSE;
-		if ( _tcsstr( pszPath, _T("../") ) != NULL ) return FALSE;
+		if ( _tcsstr( pszPath, L"..\\" ) != NULL ) return FALSE;
+		if ( _tcsstr( pszPath, L"../" ) != NULL ) return FALSE;
 	}
 
 	return m_pFiles.size() > 0;
@@ -1211,16 +1210,16 @@ uint32_t CBTInfo::GetTrackerFailures() const
 	return m_oTrackers[ m_nTrackerIndex ].m_nFailures;
 }
 
-CString CBTInfo::GetTrackerAddress(int32_t nTrackerIndex) const
+std::wstring CBTInfo::GetTrackerAddress(int32_t nTrackerIndex) const
 {
 	if ( m_oTrackers.empty() )
-		return CString();
+		return std::wstring();
 
 	if ( nTrackerIndex == -1 )
 		nTrackerIndex = m_nTrackerIndex;
 
 	if ( nTrackerIndex == -1 )
-		return CString();
+		return std::wstring();
 
 	assert( nTrackerIndex >= 0 && nTrackerIndex < m_oTrackers.size() );
 
@@ -1286,12 +1285,12 @@ void CBTInfo::OnTrackerFailure()
 	m_oTrackers[ m_nTrackerIndex ].m_nFailures++;
 }
 
-void CBTInfo::SetTracker(const CString& sTracker)
+void CBTInfo::SetTracker(const std::wstring& sTracker)
 {
-	m_nTrackerIndex = AddTracker( CBTTracker( sTracker ) );
+	m_nTrackerIndex = AddTracker( CBTTracker( sTracker.c_str() ) );
 }
 
-void CBTInfo::SetNode(const CString& sNode)
+void CBTInfo::SetNode(const std::wstring& sNode)
 {
 	m_oNodes.push_back( sNode );
 }
@@ -1332,20 +1331,20 @@ void CBTInfo::RemoveAllTrackers()
 	m_oTrackers.clear();
 }
 
-CString CBTInfo::GetTrackerHash() const
+std::wstring CBTInfo::GetTrackerHash() const
 {
 	// Get concatenated tracker URLs list sorted in alphabetical order
 	string_set oAddr;
 	int32_t nCount = (int32_t)m_oTrackers.size();
 	for ( int32_t i = 0; i < nCount; ++i )
 		oAddr.insert( m_oTrackers[ i ].m_sAddress );
-	CStringA sAddress;
+	std::string sAddress;
 	for( string_set::const_iterator i = oAddr.begin(); i != oAddr.end(); ++i )
-		sAddress += CT2A( (*i) );
+		sAddress += CT2A( i->c_str() );
 
 	// Get SHA1 of it
 	CSHA oSHA;
-	oSHA.Add( (LPCSTR)sAddress, sAddress.GetLength() );
+	oSHA.Add( sAddress.c_str(), sAddress.length() );
 	oSHA.Finish();
 
 	Hashes::Sha1Hash oSHA1;
@@ -1416,8 +1415,8 @@ BOOL CBTInfo::IsZeroBlock(uint32_t nBlock) const
 //////////////////////////////////////////////////////////////////////
 // CBTInfo::CBTTracker construction
 
-CBTInfo::CBTTracker::CBTTracker(LPCTSTR szAddress, INT nTier)
-	: m_sAddress		( szAddress ? szAddress : _T("") )
+CBTInfo::CBTTracker::CBTTracker(const wchar_t* szAddress, INT nTier)
+	: m_sAddress		( szAddress ? szAddress : L"" )
 	, m_tLastAccess		( 0 )
 	, m_tLastSuccess	( 0 )
 	, m_tNextTry		( 0 )
@@ -1464,7 +1463,7 @@ bool CBTInfo::CBTTracker::operator==(const CBTTracker& oSource)
 //////////////////////////////////////////////////////////////////////
 // CBTInfo XML persistence
 
-static void PutHashArray(tinyxml2::XMLElement* pElem, LPCSTR pszName,
+static void PutHashArray(tinyxml2::XMLElement* pElem, const char* pszName,
 	const Hashes::BtPureHash* pHashes, uint32_t nCount)
 {
 	if ( pHashes == NULL || nCount == 0 )
@@ -1479,7 +1478,7 @@ static void PutHashArray(tinyxml2::XMLElement* pElem, LPCSTR pszName,
 	(pElem)->SetAttribute( pszName, Conv::Base64Encode( &oData[0], oData.size() ).c_str() );
 }
 
-static bool GetHashArray(const tinyxml2::XMLElement* pElem, LPCSTR pszName,
+static bool GetHashArray(const tinyxml2::XMLElement* pElem, const char* pszName,
 	Hashes::BtPureHash* pHashes, uint32_t nCount)
 {
 	std::vector< uint8_t > oData;
@@ -1573,7 +1572,7 @@ bool CBTInfo::FromXML(const tinyxml2::XMLElement* pNode)
 	if ( pNode == NULL )
 		return false;
 
-	{ const char* pszHash = (pNode)->Attribute( "infoHash" ); if ( pszHash && *pszHash ) (m_oBTH).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ) ); };
+	{ const char* pszHash = (pNode)->Attribute( "infoHash" ); if ( pszHash && *pszHash ) (m_oBTH).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ).c_str() ); };
 	if ( ! m_oBTH )
 		return true;
 
@@ -1614,10 +1613,10 @@ bool CBTInfo::FromXML(const tinyxml2::XMLElement* pNode)
 			pBTFile->m_nSize = (pFileElem)->Unsigned64Attribute( "size" );
 			pBTFile->m_sPath = Conv::Wide( (pFileElem)->Attribute( "path" ) );
 			pBTFile->m_sName = Conv::Wide( (pFileElem)->Attribute( "name" ) );
-			{ const char* pszHash = (pFileElem)->Attribute( "sha1" ); if ( pszHash && *pszHash ) (pBTFile->m_oSHA1).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ) ); };
-			{ const char* pszHash = (pFileElem)->Attribute( "ed2k" ); if ( pszHash && *pszHash ) (pBTFile->m_oED2K).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ) ); };
-			{ const char* pszHash = (pFileElem)->Attribute( "tiger" ); if ( pszHash && *pszHash ) (pBTFile->m_oTiger).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ) ); };
-			{ const char* pszHash = (pFileElem)->Attribute( "md5" ); if ( pszHash && *pszHash ) (pBTFile->m_oMD5).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ) ); };
+			{ const char* pszHash = (pFileElem)->Attribute( "sha1" ); if ( pszHash && *pszHash ) (pBTFile->m_oSHA1).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ).c_str() ); };
+			{ const char* pszHash = (pFileElem)->Attribute( "ed2k" ); if ( pszHash && *pszHash ) (pBTFile->m_oED2K).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ).c_str() ); };
+			{ const char* pszHash = (pFileElem)->Attribute( "tiger" ); if ( pszHash && *pszHash ) (pBTFile->m_oTiger).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ).c_str() ); };
+			{ const char* pszHash = (pFileElem)->Attribute( "md5" ); if ( pszHash && *pszHash ) (pBTFile->m_oMD5).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ).c_str() ); };
 
 			pBTFile->m_nOffset = nOffset;
 			nOffset += pBTFile->m_nSize;

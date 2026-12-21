@@ -27,11 +27,11 @@ public:
 public:
 	void		Clear();
 	CBENode*	Add(LPCBYTE pKey, size_t nKey);
-	CBENode*	GetNode(LPCSTR pszKey) const;
+	CBENode*	GetNode(const char* pszKey) const;
 	CBENode*	GetNode(const LPBYTE pKey, int32_t nKey) const;
 	CSHA		GetSHA1() const;
-	CString		GetStringFromSubNode(LPCSTR pszKey, UINT nEncoding) const;
-	CString		GetStringFromSubNode(int32_t nItem, UINT nEncoding) const;
+	std::wstring		GetStringFromSubNode(const char* pszKey, UINT nEncoding) const;
+	std::wstring		GetStringFromSubNode(int32_t nItem, UINT nEncoding) const;
 	void		Encode(CBuffer* pBuffer) const;
 	void		Decode(LPCBYTE& pInput, uint32_t& nInput, uint32_t nSize);
 	static CBENode*	Decode(const CBuffer* pBuffer, uint32_t *pnReaden = NULL);
@@ -61,16 +61,16 @@ public:
 		m_nValue	= nValue;
 	}
 
-	CString GetString() const;
+	std::wstring GetString() const;
 
 	// If a torrent is badly encoded, you can try forcing a code page.
 	// Trying codepages: nCodePage, m_nDefaultCP, OEM, ANSI, as-is
-	CString DecodeString(UINT nCodePage) const;
+	std::wstring DecodeString(UINT nCodePage) const;
 
-	inline void SetString(const CString& strInput)
+	inline void SetString(const std::wstring& strInput)
 	{
-		CStringA strInputUTF8 = UTF8Encode( strInput );
-		SetString( strInputUTF8, strInputUTF8.GetLength(), TRUE );
+		std::string strInputUTF8 = UTF8Encode( strInput );
+		SetString( strInputUTF8.c_str(), strInputUTF8.length(), TRUE );
 	}
 
 	inline void SetString(LPCVOID pString, size_t nLength, BOOL bNull = FALSE)
@@ -93,7 +93,7 @@ public:
 
 #endif // HASHES_HPP_INCLUDED
 
-	inline CBENode* Add(LPCSTR pszKey = NULL)
+	inline CBENode* Add(const char* pszKey = NULL)
 	{
 		return Add( (LPBYTE)pszKey, pszKey != NULL ? strlen( pszKey ) : 0 );
 	}
@@ -113,5 +113,5 @@ public:
 	}
 
 	// Encode node to human readable string
-	const CString Encode() const;
+	const std::wstring Encode() const;
 };

@@ -90,8 +90,8 @@ BOOL CDownloadTransferED2K::Initiate()
 
 	m_pHost			= m_pClient->m_pHost;
 	m_sAddress		= m_pClient->m_sAddress;
-	if( m_sAddress.IsEmpty() )
-		m_sAddress	= inet_ntoa( m_pHost.sin_addr );
+	if( m_sAddress.empty() )
+		m_sAddress	= WideFromAscii( inet_ntoa( m_pHost.sin_addr ) );
 	// GeoIP removed: no country update
 	m_pClient->m_mInput.pLimit = &m_nBandwidth;
 
@@ -158,7 +158,7 @@ BOOL CDownloadTransferED2K::OnRunEx(uint32_t tNow)
 	case dtsConnecting:
 		if ( tNow > m_tConnected && tNow - m_tConnected > Settings.Connection.TimeoutConnect * 2 )
 		{
-			theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_CONNECT_TIMEOUT, (LPCTSTR)m_sAddress );
+			wprintf( L"Timed out connecting to eDonkey client %s.\n", m_sAddress.c_str() );
 			Close( TRI_UNKNOWN );
 			return FALSE;
 		}
@@ -167,7 +167,7 @@ BOOL CDownloadTransferED2K::OnRunEx(uint32_t tNow)
 	case dtsEnqueue:
 		if ( tNow > m_tRequest && tNow - m_tRequest > Settings.Connection.TimeoutHandshake * 2 )
 		{
-			theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_HANDSHAKE_TIMEOUT, (LPCTSTR)m_sAddress );
+			wprintf( L"Timed out handshaking with eDonkey client %s.\n", m_sAddress.c_str() );
 			Close( TRI_UNKNOWN );
 			return FALSE;
 		}
@@ -179,7 +179,7 @@ BOOL CDownloadTransferED2K::OnRunEx(uint32_t tNow)
 		if ( tNow > m_pClient->m_mInput.tLast &&
 			 tNow - m_pClient->m_mInput.tLast > Settings.Connection.TimeoutTraffic * 2 )
 		{
-			theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_CLOSED, (LPCTSTR)m_sAddress );
+			wprintf( L"eDonkey client connection to %s was idle, closed.\n", m_sAddress.c_str() );
 			Close( TRI_TRUE );
 			return FALSE;
 		}
@@ -206,7 +206,7 @@ BOOL CDownloadTransferED2K::OnConnected()
 	m_pSource->m_sNick		= m_pClient->m_sNick;
 	m_pSource->SetLastSeen();
 
-	theApp.Message( MSG_INFO, IDS_DOWNLOAD_CONNECTED, (LPCTSTR)m_sAddress );
+	wprintf( L"Download connection to %s established.\n", m_sAddress.c_str() );
 
 	return SendPrimaryRequest();
 }
@@ -220,12 +220,11 @@ void CDownloadTransferED2K::OnDropped()
 
 	if ( m_nState == dtsQueued )
 	{
-		theApp.Message( MSG_INFO, IDS_DOWNLOAD_QUEUE_DROP,
-			(LPCTSTR)m_pDownload->GetDisplayName() );
+		wprintf( L"Staying in queue for \"%s\".\n", m_pDownload->GetDisplayName().c_str() );
 	}
 	else
 	{
-		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_DROPPED, (LPCTSTR)m_sAddress );
+		wprintf( L"Download connection to %s was lost.\n", m_sAddress.c_str() );
 		Close( TRI_UNKNOWN );
 	}
 }
@@ -248,8 +247,7 @@ BOOL CDownloadTransferED2K::OnFileReqAnswer(CEDPacket* /*pPacket*/)
 
 BOOL CDownloadTransferED2K::OnFileNotFound(CEDPacket* /*pPacket*/)
 {
-	theApp.Message( MSG_ERROR, IDS_DOWNLOAD_FILENOTFOUND,
-		(LPCTSTR)m_sAddress, (LPCTSTR)m_pDownload->GetDisplayName() );
+	wprintf( L"Download host %s does not have the file \"%s\".\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 
 	Close( TRI_FALSE );
 	return FALSE;
@@ -261,7 +259,7 @@ BOOL CDownloadTransferED2K::OnFileStatus(CEDPacket* pPacket)
 
     if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount + 2 )
 	{
-		theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_BAD_PACKET, (LPCTSTR)m_sAddress, pPacket->m_nType );
+		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		Close( TRI_FALSE );
 		return FALSE;
 	}
@@ -271,8 +269,7 @@ BOOL CDownloadTransferED2K::OnFileStatus(CEDPacket* pPacket)
 
 	if ( validAndUnequal( oED2K, m_pDownload->m_oED2K ) )
 	{
-		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_WRONG_HASH,
-			(LPCTSTR)m_sAddress, (LPCTSTR)m_pDownload->GetDisplayName() );
+		wprintf( L"Download host %s's version of \"%s\" has a different URN, aborting.\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 		return TRUE;
 	}
 
@@ -311,7 +308,7 @@ BOOL CDownloadTransferED2K::OnFileStatus(CEDPacket* pPacket)
 	}
 	else
 	{
-		theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_BAD_PACKET, (LPCTSTR)m_sAddress, pPacket->m_nType );
+		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		Close( TRI_FALSE );
 		return FALSE;
 	}
@@ -327,7 +324,7 @@ BOOL CDownloadTransferED2K::OnHashsetAnswer(CEDPacket* pPacket)
 
     if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount + 2 )
 	{
-		theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_BAD_PACKET, (LPCTSTR)m_sAddress, pPacket->m_nType );
+		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		Close( TRI_FALSE );
 		return FALSE;
 	}
@@ -356,7 +353,7 @@ BOOL CDownloadTransferED2K::OnHashsetAnswer(CEDPacket* pPacket)
 
 	if ( nBlocks != nBlocksFromSize )
 	{
-		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_HASHSET_ERROR, (LPCTSTR)m_sAddress );
+		wprintf( L"Received an invalid eDonkey hashset from %s, dropping source.\n", m_sAddress.c_str() );
 	}
 	else if ( m_pDownload->SetHashset(	pPacket->m_pBuffer + pPacket->m_nPosition,
 										pPacket->GetRemaining() ) )
@@ -375,7 +372,7 @@ BOOL CDownloadTransferED2K::OnQueueRank(CEDPacket* pPacket)
 
 	if ( pPacket->GetRemaining() < 4 )
 	{
-		theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_BAD_PACKET, (LPCTSTR)m_sAddress, pPacket->m_nType );
+		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		Close( TRI_FALSE );
 		return FALSE;
 	}
@@ -401,7 +398,7 @@ BOOL CDownloadTransferED2K::OnRankingInfo(CEDPacket* pPacket)
 
 	if ( pPacket->GetRemaining() < 12 )
 	{
-		theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_BAD_PACKET, (LPCTSTR)m_sAddress, pPacket->m_nType );
+		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		Close( TRI_FALSE );
 		return FALSE;
 	}
@@ -418,7 +415,7 @@ BOOL CDownloadTransferED2K::OnFileComment(CEDPacket* pPacket)
 {
 	uint8_t nFileRating;
 	uint32_t nLength;
-	CString sFileComment;
+	std::wstring sFileComment;
 
 	// Read in the file rating
 	nFileRating = pPacket->ReadByte();
@@ -437,7 +434,7 @@ BOOL CDownloadTransferED2K::OnFileComment(CEDPacket* pPacket)
 
 	if ( m_pDownload && m_pClient )
 	{
-		return m_pDownload->AddReview( &m_pClient->m_pHost.sin_addr, 3, nFileRating, m_pClient->m_sNick, sFileComment );
+		return m_pDownload->AddReview( &m_pClient->m_pHost.sin_addr, 3, nFileRating, m_pClient->m_sNick.c_str(), sFileComment.c_str() );
 	}
 
 	return FALSE;
@@ -462,7 +459,7 @@ BOOL CDownloadTransferED2K::OnSendingPart(CEDPacket* pPacket)
 {
     if ( pPacket->GetRemaining() <= Hashes::Ed2kHash::byteCount + 8 )
 	{
-		theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_BAD_PACKET, (LPCTSTR)m_sAddress, pPacket->m_nType );
+		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		Close( TRI_FALSE );
 		return FALSE;
 	}
@@ -472,8 +469,7 @@ BOOL CDownloadTransferED2K::OnSendingPart(CEDPacket* pPacket)
 
 	if ( oED2K != m_pDownload->m_oED2K )
 	{
-		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_WRONG_HASH,
-			(LPCTSTR)m_sAddress, (LPCTSTR)m_pDownload->GetDisplayName() );
+		wprintf( L"Download host %s's version of \"%s\" has a different URN, aborting.\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 		// Close( TRI_FALSE );
 		// return FALSE;
 		return TRUE;
@@ -485,7 +481,7 @@ BOOL CDownloadTransferED2K::OnSendingPart(CEDPacket* pPacket)
 	if ( nLength <= nOffset )
 	{
 		if ( nLength == nOffset ) return TRUE;
-		theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_BAD_PACKET, (LPCTSTR)m_sAddress, pPacket->m_nType );
+		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		Close( TRI_FALSE );
 		return FALSE;
 	}
@@ -494,7 +490,7 @@ BOOL CDownloadTransferED2K::OnSendingPart(CEDPacket* pPacket)
 
 	if ( nLength > (QWORD)pPacket->GetRemaining() )
 	{
-		theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_BAD_PACKET, (LPCTSTR)m_sAddress, pPacket->m_nType );
+		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		Close( TRI_FALSE );
 		return FALSE;
 	}
@@ -516,7 +512,7 @@ BOOL CDownloadTransferED2K::OnCompressedPart(CEDPacket* pPacket)
 {
     if ( pPacket->GetRemaining() <= Hashes::Ed2kHash::byteCount + 8 )
 	{
-		theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_BAD_PACKET, (LPCTSTR)m_sAddress, pPacket->m_nType );
+		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		Close( TRI_FALSE );
 		return FALSE;
 	}
@@ -526,8 +522,7 @@ BOOL CDownloadTransferED2K::OnCompressedPart(CEDPacket* pPacket)
 
 	if ( validAndUnequal( oED2K, m_pDownload->m_oED2K ) )
 	{
-		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_WRONG_HASH,
-			(LPCTSTR)m_sAddress, (LPCTSTR)m_pDownload->GetDisplayName() );
+		wprintf( L"Download host %s's version of \"%s\" has a different URN, aborting.\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 		// Close( TRI_FALSE );
 		// return FALSE;
 		return TRUE;
@@ -538,7 +533,7 @@ BOOL CDownloadTransferED2K::OnCompressedPart(CEDPacket* pPacket)
 
 	if ( m_pInflatePtr == NULL || m_nInflateOffset != nBaseOffset || m_nInflateLength != nBaseLength )
 	{
-		CBuffer::InflateStreamCleanup( m_pInflatePtr );
+		RazaCompression::InflateStreamCleanup( m_pInflatePtr );
 
 		m_nInflateOffset	= nBaseOffset;
 		m_nInflateLength	= nBaseLength;
@@ -554,8 +549,7 @@ BOOL CDownloadTransferED2K::OnCompressedPart(CEDPacket* pPacket)
 			delete m_pInflatePtr;
 			m_pInflatePtr = NULL;
 
-			theApp.Message( MSG_ERROR, IDS_DOWNLOAD_INFLATE_ERROR,
-				(LPCTSTR)m_pDownload->GetDisplayName() );
+			wprintf( L"Unable to initialize inflate for download \"%s\".\n", m_pDownload->GetDisplayName().c_str() );
 
 			Close( TRI_FALSE );
 			return FALSE;
@@ -576,7 +570,7 @@ BOOL CDownloadTransferED2K::OnCompressedPart(CEDPacket* pPacket)
 			m_pInflatePtr->next_out		= pBuffer.get();
 			m_pInflatePtr->avail_out	= BUFFER_SIZE;
 
-			CBuffer::Inflate( m_pInflatePtr, Z_SYNC_FLUSH );
+			RazaCompression::Inflate( m_pInflatePtr, Z_SYNC_FLUSH );
 
 			if ( m_pInflatePtr->avail_out < BUFFER_SIZE )
 			{
@@ -605,7 +599,7 @@ BOOL CDownloadTransferED2K::OnCompressedPart(CEDPacket* pPacket)
 
 	if ( m_nInflateRead >= m_nInflateLength )
 	{
-		CBuffer::InflateStreamCleanup( m_pInflatePtr );
+		RazaCompression::InflateStreamCleanup( m_pInflatePtr );
 		m_pInflateBuffer->Clear();
 	}
 
@@ -728,7 +722,7 @@ BOOL CDownloadTransferED2K::SendSecondaryRequest()
 	{
 		m_pSource->m_tAttempt = GetTickCount() + Settings.eDonkey.ReAskTime * 500;
 		m_pSource->SetAvailableRanges( NULL );
-		theApp.Message( MSG_INFO, IDS_DOWNLOAD_FRAGMENT_END, (LPCTSTR)m_sAddress );
+		wprintf( L"No more download fragments, closing connection to %s.\n", m_sAddress.c_str() );
 		Close( TRI_TRUE );
 		return FALSE;
 	}
@@ -868,9 +862,7 @@ bool CDownloadTransferED2K::SendFragmentRequests()
 			int32_t nType = ( m_nDownloaded == 0 || ( nOffsetBegin[nCount] % ED2K_PART_SIZE ) == 0 )
 				? MSG_INFO : MSG_DEBUG;
 
-			theApp.Message( (uint16_t)nType, IDS_DOWNLOAD_FRAGMENT_REQUEST,
-				nOffsetBegin[nCount], nOffsetEnd[nCount],
-				(LPCTSTR)m_pDownload->GetDisplayName(), (LPCTSTR)m_sAddress );
+			wprintf( L"Requesting download fragment (%I64u-%I64u) of \"%s\" from %s.\n", nOffsetBegin[nCount], nOffsetEnd[nCount], m_pDownload->GetDisplayName().c_str(), m_sAddress.c_str() );
 		}
 	}
 
@@ -883,7 +875,7 @@ bool CDownloadTransferED2K::SendFragmentRequests()
 		{
 			// Then activate endgame
 			m_pDownload->m_bTorrentEndgame = true;
-			theApp.Message( MSG_DEBUG, _T("Activating endgame for ed2k transfer %s"), (LPCTSTR)m_pDownload->m_sName );
+			wprintf( L"Activating endgame for ed2k transfer %s\n", m_pDownload->m_sName.c_str() );
 		}
 	}
 
@@ -892,7 +884,7 @@ bool CDownloadTransferED2K::SendFragmentRequests()
 
 	Send( CEDPacket::New( ED2K_C2C_QUEUERELEASE ) );
 
-	theApp.Message( MSG_INFO, IDS_DOWNLOAD_FRAGMENT_END, (LPCTSTR)m_sAddress );
+	wprintf( L"No more download fragments, closing connection to %s.\n", m_sAddress.c_str() );
 	Close( TRI_TRUE );
 
 	return false;
@@ -902,7 +894,7 @@ void CDownloadTransferED2K::ClearRequests()
 {
 	m_oRequested.clear();
 
-	CBuffer::InflateStreamCleanup( m_pInflatePtr );
+	RazaCompression::InflateStreamCleanup( m_pInflatePtr );
 	m_pInflateBuffer->Clear();
 }
 
@@ -926,15 +918,13 @@ BOOL CDownloadTransferED2K::RunQueued(uint32_t tNow)
 
 	if ( Settings.Downloads.QueueLimit > 0 && m_nQueuePos > Settings.Downloads.QueueLimit )
 	{
-		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_QUEUE_HUGE,
-			(LPCTSTR)m_sAddress, (LPCTSTR)m_pDownload->GetDisplayName(), m_nQueuePos );
+		wprintf( L"Dropping download source %s for \"%s\" because queue position %i is too high.\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str(), m_nQueuePos );
 		Close( TRI_FALSE );
 		return FALSE;
 	}
 	else if ( m_pClient->m_bConnected == FALSE && tNow > m_tRanking && tNow - m_tRanking > Settings.eDonkey.ReAskTime * 1000 + 20000 )
 	{
-		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_QUEUE_TIMEOUT,
-			(LPCTSTR)m_sAddress, (LPCTSTR)m_pDownload->GetDisplayName() );
+		wprintf( L"Timed out waiting for queue update from eDonkey download host %s for file \"%s\".\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 		Close( TRI_UNKNOWN );
 		return FALSE;
 	}
@@ -977,9 +967,7 @@ void CDownloadTransferED2K::SetQueueRank(int32_t nRank)
 	SetState( dtsQueued );
 	ClearRequests();
 
-	theApp.Message( MSG_INFO, IDS_DOWNLOAD_QUEUED,
-		(LPCTSTR)m_sAddress, m_nQueuePos, m_nQueueLen,
-		(LPCTSTR)m_sQueueName );
+	wprintf( L"Download host %s is busy, waiting in queue at position #%i of %i (\"%s\").\n", m_sAddress.c_str(), m_nQueuePos, m_nQueueLen, m_sQueueName.c_str() );
 }
 
 
@@ -992,7 +980,7 @@ BOOL CDownloadTransferED2K::OnSendingPart64(CEDPacket* pPacket)
 
 	if ( pPacket->GetRemaining() <= Hashes::Ed2kHash::byteCount + 16 )
 	{
-		theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_BAD_PACKET, (LPCTSTR)m_sAddress, pPacket->m_nType );
+		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		Close( TRI_FALSE );
 		return FALSE;
 	}
@@ -1002,8 +990,7 @@ BOOL CDownloadTransferED2K::OnSendingPart64(CEDPacket* pPacket)
 
 	if ( oED2K != m_pDownload->m_oED2K )
 	{
-		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_WRONG_HASH,
-			(LPCTSTR)m_sAddress, (LPCTSTR)m_pDownload->GetDisplayName() );
+		wprintf( L"Download host %s's version of \"%s\" has a different URN, aborting.\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 		// Close( TRI_FALSE );
 		// return FALSE;
 		return TRUE;
@@ -1018,7 +1005,7 @@ BOOL CDownloadTransferED2K::OnSendingPart64(CEDPacket* pPacket)
 	if ( nLength <= nOffset )
 	{
 		if ( nLength == nOffset ) return TRUE;
-		theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_BAD_PACKET, (LPCTSTR)m_sAddress, pPacket->m_nType );
+		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		Close( TRI_FALSE );
 		return FALSE;
 	}
@@ -1027,7 +1014,7 @@ BOOL CDownloadTransferED2K::OnSendingPart64(CEDPacket* pPacket)
 
 	if ( nLength > (QWORD)pPacket->GetRemaining() )
 	{
-		theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_BAD_PACKET, (LPCTSTR)m_sAddress, pPacket->m_nType );
+		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		Close( TRI_FALSE );
 		return FALSE;
 	}
@@ -1051,7 +1038,7 @@ BOOL CDownloadTransferED2K::OnCompressedPart64(CEDPacket* pPacket)
 
 	if ( pPacket->GetRemaining() <= Hashes::Ed2kHash::byteCount + 16 )
 	{
-		theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_BAD_PACKET, (LPCTSTR)m_sAddress, pPacket->m_nType );
+		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		Close( TRI_FALSE );
 		return FALSE;
 	}
@@ -1061,8 +1048,7 @@ BOOL CDownloadTransferED2K::OnCompressedPart64(CEDPacket* pPacket)
 
 	if ( validAndUnequal( oED2K, m_pDownload->m_oED2K ) )
 	{
-		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_WRONG_HASH,
-			(LPCTSTR)m_sAddress, (LPCTSTR)m_pDownload->GetDisplayName() );
+		wprintf( L"Download host %s's version of \"%s\" has a different URN, aborting.\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 		// Close( TRI_FALSE );
 		// return FALSE;
 		return TRUE;
@@ -1076,7 +1062,7 @@ BOOL CDownloadTransferED2K::OnCompressedPart64(CEDPacket* pPacket)
 
 	if ( m_pInflatePtr == NULL || m_nInflateOffset != nBaseOffset || m_nInflateLength != nBaseLength )
 	{
-		CBuffer::InflateStreamCleanup( m_pInflatePtr );
+		RazaCompression::InflateStreamCleanup( m_pInflatePtr );
 
 		m_nInflateOffset	= nBaseOffset;
 		m_nInflateLength	= nBaseLength;
@@ -1092,8 +1078,7 @@ BOOL CDownloadTransferED2K::OnCompressedPart64(CEDPacket* pPacket)
 			delete m_pInflatePtr;
 			m_pInflatePtr = NULL;
 
-			theApp.Message( MSG_ERROR, IDS_DOWNLOAD_INFLATE_ERROR,
-				(LPCTSTR)m_pDownload->GetDisplayName() );
+			wprintf( L"Unable to initialize inflate for download \"%s\".\n", m_pDownload->GetDisplayName().c_str() );
 
 			Close( TRI_FALSE );
 			return FALSE;
@@ -1114,7 +1099,7 @@ BOOL CDownloadTransferED2K::OnCompressedPart64(CEDPacket* pPacket)
 			m_pInflatePtr->next_out		= pBuffer.get();
 			m_pInflatePtr->avail_out	= BUFFER_SIZE;
 
-			CBuffer::Inflate( m_pInflatePtr, Z_SYNC_FLUSH );
+			RazaCompression::Inflate( m_pInflatePtr, Z_SYNC_FLUSH );
 
 			if ( m_pInflatePtr->avail_out < BUFFER_SIZE )
 			{
@@ -1143,7 +1128,7 @@ BOOL CDownloadTransferED2K::OnCompressedPart64(CEDPacket* pPacket)
 
 	if ( m_nInflateRead >= m_nInflateLength )
 	{
-		CBuffer::InflateStreamCleanup( m_pInflatePtr );
+		RazaCompression::InflateStreamCleanup( m_pInflatePtr );
 		m_pInflateBuffer->Clear();
 	}
 

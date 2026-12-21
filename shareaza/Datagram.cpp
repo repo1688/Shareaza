@@ -107,7 +107,7 @@ CG2Packet* CDatagramIn::ToG2Packet()
 		}
 	}
 
-	if ( m_bCompressed && ! m_pBuffer[0]->Inflate() ) return NULL;
+	if ( m_bCompressed && ! RazaCompression::Inflate( *m_pBuffer[0] ) ) return NULL;
 
 	return CG2Packet::ReadBuffer( m_pBuffer[0] );
 }

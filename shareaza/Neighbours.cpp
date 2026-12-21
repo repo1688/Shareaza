@@ -17,7 +17,7 @@ CNeighbours::~CNeighbours()
 {
 }
 
-CString CNeighbours::GetName(const CNeighbour* pNeighbour) const
+std::wstring CNeighbours::GetName(const CNeighbour* pNeighbour) const
 {
 	if ( pNeighbour->m_nProtocol == PROTOCOL_G1 )
 	{
@@ -51,7 +51,7 @@ CString CNeighbours::GetName(const CNeighbour* pNeighbour) const
 	return protocolNames[ pNeighbour->m_nProtocol ];
 }
 
-CString CNeighbours::GetAgent(const CNeighbour* pNeighbour) const
+std::wstring CNeighbours::GetAgent(const CNeighbour* pNeighbour) const
 {
 	if ( pNeighbour->m_nProtocol == PROTOCOL_ED2K )
 	{
@@ -67,18 +67,18 @@ CString CNeighbours::GetAgent(const CNeighbour* pNeighbour) const
 	return pNeighbour->m_sUserAgent;
 }
 
-CString CNeighbours::GetNick(const CNeighbour* pNeighbour) const
+std::wstring CNeighbours::GetNick(const CNeighbour* pNeighbour) const
 {
 	return pNeighbour->m_pProfile ? pNeighbour->m_pProfile->GetNick() : pNeighbour->m_sServerName;
 }
 
-CString CNeighbours::GetNeighbourList(LPCTSTR szFormat) const
+std::wstring CNeighbours::GetNeighbourList(const wchar_t* szFormat) const
 {
 	CRazaSingleLock pLock( &Network.m_pSection );
 	if ( ! pLock.Lock( 100 ) )
-		return CString();
+		return std::wstring();
 
-	CString strOutput;
+	std::wstring strOutput;
 	uint32_t tNow = GetTickCount();
 
 	for ( POSITION pos = Neighbours.GetIterator() ; pos ; )
@@ -87,17 +87,30 @@ CString CNeighbours::GetNeighbourList(LPCTSTR szFormat) const
 
 		if ( pNeighbour->m_nState == nrsConnected )
 		{
-			CString strNode;
+			std::wstring strNode;
 
 			uint32_t nTime = ( tNow - pNeighbour->m_tConnected ) / 1000;
 
-			strNode.Format( szFormat,
-				(LPCTSTR)pNeighbour->m_sAddress, htons( pNeighbour->m_pHost.sin_port ),
-				(LPCTSTR)pNeighbour->m_sAddress, htons( pNeighbour->m_pHost.sin_port ),
+			strNode.resize( 512 );
+			int nWritten = _snwprintf_s( &strNode[ 0 ], strNode.size(), _TRUNCATE, szFormat,
+				pNeighbour->m_sAddress.c_str(), htons( pNeighbour->m_pHost.sin_port ),
+				pNeighbour->m_sAddress.c_str(), htons( pNeighbour->m_pHost.sin_port ),
 				nTime / 3600, ( nTime % 3600 ) / 60, nTime % 60,
-				(LPCTSTR)Neighbours.GetName( pNeighbour ),
-				(LPCTSTR)Neighbours.GetAgent( pNeighbour ),
-				(LPCTSTR)pNeighbour->m_sAddress, htons( pNeighbour->m_pHost.sin_port ) );
+				Neighbours.GetName( pNeighbour ).c_str(),
+				Neighbours.GetAgent( pNeighbour ).c_str(),
+				pNeighbour->m_sAddress.c_str(), htons( pNeighbour->m_pHost.sin_port ) );
+			while ( nWritten == -1 )
+			{
+				strNode.resize( strNode.size() * 2 );
+				nWritten = _snwprintf_s( &strNode[ 0 ], strNode.size(), _TRUNCATE, szFormat,
+					pNeighbour->m_sAddress.c_str(), htons( pNeighbour->m_pHost.sin_port ),
+					pNeighbour->m_sAddress.c_str(), htons( pNeighbour->m_pHost.sin_port ),
+					nTime / 3600, ( nTime % 3600 ) / 60, nTime % 60,
+					Neighbours.GetName( pNeighbour ).c_str(),
+					Neighbours.GetAgent( pNeighbour ).c_str(),
+					pNeighbour->m_sAddress.c_str(), htons( pNeighbour->m_pHost.sin_port ) );
+			}
+			strNode.resize( nWritten > 0 ? size_t( nWritten ) : 0 );
 
 			strOutput += strNode;
 		}

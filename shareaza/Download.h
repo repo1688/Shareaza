@@ -33,7 +33,7 @@ public:
 	BOOL		m_bSelected;
 	uint32_t		m_tCompleted;
 	uint32_t		m_tAdded;		// The time this download was added to the client queue
-	CString		m_sTargetFolder;	// Optional override for folder of completed file(s), empty = default
+	std::wstring		m_sTargetFolder;	// Optional override for folder of completed file(s), empty = default
 	int32_t			m_nRunCookie;
 	int32_t			m_nGroupCookie;
 	QWORD		m_nStartFrom;
@@ -68,12 +68,12 @@ public:
 	bool		IsDownloading() const;	// Is the download receiving data?
 	bool		IsBoosted() const;
 	bool		IsShared() const;
-	CString		GetDownloadStatus() const;
-	CString		GetDateAdded() const;
+	std::wstring		GetDownloadStatus() const;
+	std::wstring		GetDateAdded() const;
 	uint32_t		GetDateAddedInSeconds() const;
 	int32_t			GetClientStatus() const;
-	CString		GetDownloadSources() const;
-	BOOL		Load(LPCTSTR pszPath);
+	std::wstring		GetDownloadSources() const;
+	BOOL		Load(const wchar_t* pszPath);
 	BOOL		Save(BOOL bFlush = FALSE);
 	void		OnRun();
 	void		ForceComplete();
@@ -87,7 +87,7 @@ public:
 	void		SetStartFrom(QWORD nStartFrom = 0);
 	void		Allocate();
 	void		Copy();
-	void		MergeFile(CListCompat< CString >* pFiles, BOOL bValidation = TRUE, const Fragments::List* pGaps = NULL);
+	void		MergeFile(CListCompat< std::wstring >* pFiles, BOOL bValidation = TRUE, const Fragments::List* pGaps = NULL);
 
 private:
 	void		StartTrying();
@@ -130,7 +130,7 @@ public:
 
 	void		ToXML(tinyxml2::XMLElement* pNode);
 	bool		FromXML(const tinyxml2::XMLElement* pNode);
-	int32_t			LoadFile(LPCTSTR pszPath);
+	int32_t			LoadFile(const wchar_t* pszPath);
 
 	friend class CDownloadTransfer;		// GetVerifyLength
 	friend class CDownloadWithTorrent;	// m_bComplete

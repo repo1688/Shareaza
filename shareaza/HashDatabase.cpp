@@ -36,10 +36,10 @@ BOOL CHashDatabase::Create()
 
 	Close();
 
-	m_sPath = Settings.General.UserPath + _T("\\Data\\TigerTree.dat");
+	m_sPath = Settings.General.UserPath + L"\\Data\\TigerTree.dat";
 
 	// XML format
-	if ( PathFileExists( m_sPath ) && LoadXML() )
+	if ( PathFileExists( m_sPath.c_str() ) && LoadXML() )
 		return TRUE;
 
 	Close();
@@ -53,7 +53,7 @@ BOOL CHashDatabase::Create()
 
 	m_bOpen = FALSE;
 	m_bDirty = FALSE;
-	theApp.Message( MSG_ERROR, _T("Hash Database create error: %s"), (LPCTSTR)m_sPath );
+	wprintf( L"Hash Database create error: %s\n", m_sPath.c_str() );
 	return FALSE;
 }
 
@@ -84,7 +84,7 @@ void CHashDatabase::Close()
 
 bool CHashDatabase::LoadXML()
 {
-	tinyxml2::XMLDocument* pDoc = ( [&]() -> tinyxml2::XMLDocument* { tinyxml2::XMLDocument* pXmlDoc = new tinyxml2::XMLDocument(); if ( pXmlDoc->LoadFile( CStringA( CString( m_sPath ) ) ) != tinyxml2::XML_SUCCESS || pXmlDoc->RootElement() == NULL ) { delete pXmlDoc; return NULL; } return pXmlDoc; }() );
+	tinyxml2::XMLDocument* pDoc = ( [&]() -> tinyxml2::XMLDocument* { tinyxml2::XMLDocument* pXmlDoc = new tinyxml2::XMLDocument(); if ( pXmlDoc->LoadFile( Conv::Utf8( m_sPath ).c_str() ) != tinyxml2::XML_SUCCESS || pXmlDoc->RootElement() == NULL ) { delete pXmlDoc; return NULL; } return pXmlDoc; }() );
 	if ( pDoc == NULL )
 		return false;
 
@@ -179,9 +179,8 @@ bool CHashDatabase::LoadXML()
 			bOk = true;
 		}
 	}
-	catch ( CRazaException* pException )
+	catch ( const CRazaException& )
 	{
-		pException->Delete();
 		bOk = false;
 	}
 
@@ -209,7 +208,7 @@ bool CHashDatabase::SaveXML()
 		oDoc.InsertEndChild( oDoc.NewDeclaration( "xml version=\"1.0\" encoding=\"utf-8\"" ) );
 		tinyxml2::XMLElement* pRoot = oDoc.NewElement( "hashDatabase" );
 		oDoc.InsertEndChild( pRoot );
-		{ std::string strVal = Conv::Utf8( _T("shareaza-hash-database") ); if ( !strVal.empty() ) (pRoot)->SetAttribute( "format", strVal.c_str() ); };
+		{ std::string strVal = Conv::Utf8( L"shareaza-hash-database" ); if ( !strVal.empty() ) (pRoot)->SetAttribute( "format", strVal.c_str() ); };
 
 		for ( uint32_t nItem = 0 ; nItem < m_nIndex ; nItem++ )
 		{
@@ -242,23 +241,22 @@ bool CHashDatabase::SaveXML()
 			}
 		}
 
-		CString strTemp = m_sPath + _T(".tmp");
+		std::wstring strTemp = m_sPath + L".tmp";
 
-		if ( ! ( [&]() -> bool { tinyxml2::XMLPrinter oPrinter( NULL, false, 0 ); oDoc.Print( &oPrinter ); size_t nXmlSize = oPrinter.CStrSize(); if ( nXmlSize > 0 && oPrinter.CStr()[ nXmlSize - 1 ] == 0 ) nXmlSize--; CFile pXmlFile; if ( ! pXmlFile.Open( strTemp, CFile::modeWrite | CFile::modeCreate | CFile::osWriteThrough ) ) return false; try { if ( nXmlSize ) pXmlFile.Write( oPrinter.CStr(), (UINT)nXmlSize ); pXmlFile.Close(); } catch ( CRazaException* pException ) { pXmlFile.Abort(); pException->Delete(); return false; } return true; }() ) )
+		if ( ! ( [&]() -> bool { tinyxml2::XMLPrinter oPrinter( NULL, false, 0 ); oDoc.Print( &oPrinter ); size_t nXmlSize = oPrinter.CStrSize(); if ( nXmlSize > 0 && oPrinter.CStr()[ nXmlSize - 1 ] == 0 ) nXmlSize--; CRazaFile pXmlFile; if ( ! pXmlFile.Open( strTemp.c_str(), CRazaFile::modeWrite | CRazaFile::modeCreate | CRazaFile::osWriteThrough ) ) return false; try { if ( nXmlSize ) pXmlFile.Write( oPrinter.CStr(), (UINT)nXmlSize ); pXmlFile.Close(); } catch ( const CRazaException& ) { pXmlFile.Abort(); return false; } return true; }() ) )
 		{
-			DeleteFile( strTemp );
+			DeleteFile( strTemp.c_str() );
 			return false;
 		}
 
-		if ( ! MoveFileEx( strTemp, m_sPath, MOVEFILE_COPY_ALLOWED | MOVEFILE_REPLACE_EXISTING ) )
+		if ( ! MoveFileEx( strTemp.c_str(), m_sPath.c_str(), MOVEFILE_COPY_ALLOWED | MOVEFILE_REPLACE_EXISTING ) )
 		{
-			DeleteFile( strTemp );
+			DeleteFile( strTemp.c_str() );
 			return false;
 		}
 	}
-	catch ( CRazaException* pException )
+	catch ( const CRazaException& )
 	{
-		pException->Delete();
 		return false;
 	}
 

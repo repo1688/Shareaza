@@ -58,7 +58,7 @@ public:
 	TRISTATE		m_bUPnPPortsForwarded;		// UPnP values are assigned when the discovery is complete
 
 protected:
-	CStringA		m_sHostName;
+	std::string		m_sHostName;
 	mutable CRazaCriticalSection	m_pHASection;
 	CListCompat< ULONG >	m_pHostAddresses;
 
@@ -78,7 +78,7 @@ protected:
 
 	typedef struct
 	{
-		CString		m_sAddress;
+		std::wstring		m_sAddress;
 		PROTOCOLID	m_nProtocol;
 		uint16_t		m_nPort;
 		uint8_t		m_nCommand;
@@ -196,13 +196,13 @@ public:
 
 	BOOL		Connect(BOOL bAutoConnect = FALSE);
 	void		Disconnect();
-	BOOL		ConnectTo(LPCTSTR pszAddress, int32_t nPort = 0, PROTOCOLID nProtocol = PROTOCOL_NULL, BOOL bNoUltraPeer = FALSE);
+	BOOL		ConnectTo(const wchar_t* pszAddress, int32_t nPort = 0, PROTOCOLID nProtocol = PROTOCOL_NULL, BOOL bNoUltraPeer = FALSE);
 	BOOL		AcquireLocalAddress(SOCKET hSocket, bool bPort = false, const IN_ADDR* pFromAddress = NULL, const IN6_ADDR* pFromIPv6Address = NULL);
-	BOOL		AcquireLocalAddress(LPCTSTR pszHeader, uint16_t nPort = 0, const IN_ADDR* pFromAddress = NULL, const IN6_ADDR* pFromIPv6Address = NULL);
+	BOOL		AcquireLocalAddress(const wchar_t* pszHeader, uint16_t nPort = 0, const IN_ADDR* pFromAddress = NULL, const IN6_ADDR* pFromIPv6Address = NULL);
 	BOOL		AcquireLocalAddress(const IN_ADDR& pAddress, uint16_t nPort = 0, const IN_ADDR* pFromAddress = NULL);
 	BOOL		AcquireLocalAddress(const IN6_ADDR& pAddress, uint16_t nPort = 0, const IN6_ADDR* pFromAddress = NULL);
-	static BOOL	Resolve(LPCTSTR pszHost, int32_t nPort, SOCKADDR_IN* pHost, BOOL bNames = TRUE);
-	BOOL		AsyncResolve(LPCTSTR pszAddress, uint16_t nPort, PROTOCOLID nProtocol, uint8_t nCommand);
+	static BOOL	Resolve(const wchar_t* pszHost, int32_t nPort, SOCKADDR_IN* pHost, BOOL bNames = TRUE);
+	BOOL		AsyncResolve(const wchar_t* pszAddress, uint16_t nPort, PROTOCOLID nProtocol, uint8_t nCommand);
 	// Pending network name resolves queue size
 	UINT		GetResolveCount() const;
 	BOOL		IsReserved(const IN_ADDR* pAddress) const;
@@ -257,7 +257,7 @@ public:
 	// Safe way to call InternetOpen
 	static HINTERNET InternetOpen();
 	// Safe way to call InternetOpenUrl
-	static HINTERNET InternetOpenUrl(HINTERNET hInternet, LPCWSTR lpszUrl, LPCWSTR lpszHeaders, uint32_t dwHeadersLength, uint32_t dwFlags);
+	static HINTERNET InternetOpenUrl(HINTERNET hInternet, const wchar_t* lpszUrl, const wchar_t* lpszHeaders, uint32_t dwHeadersLength, uint32_t dwFlags);
 	// Safe way to call WSACleanup
 	static void Cleanup();
 

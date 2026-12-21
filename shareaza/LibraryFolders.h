@@ -27,19 +27,19 @@ protected:
 
 // Physical Folder Operations
 public:
-	CXMLElement*	CreateXML(LPCTSTR szRoot, BOOL bSharedOnly, XmlType nType) const;
+	CXMLElement*	CreateXML(const wchar_t* szRoot, BOOL bSharedOnly, XmlType nType) const;
 	POSITION		GetFolderIterator() const;
 	CLibraryFolder*	GetNextFolder(POSITION& pos) const;
 	INT_PTR			GetFolderCount() const { return m_pFolders.size(); }
-	CLibraryFolder*	GetFolder(const CString& strPath) const;
+	CLibraryFolder*	GetFolder(const std::wstring& strPath) const;
 	BOOL			CheckFolder(CLibraryFolder* pFolder, BOOL bRecursive = FALSE) const;
-	CLibraryFolder*	GetFolderByName(LPCTSTR pszName) const;
-	CLibraryFolder*	AddFolder(LPCTSTR pszPath);
-	CLibraryFolder*	AddFolder(LPCTSTR pszPath, BOOL bShared);
+	CLibraryFolder*	GetFolderByName(const wchar_t* pszName) const;
+	CLibraryFolder*	AddFolder(const wchar_t* pszPath);
+	CLibraryFolder*	AddFolder(const wchar_t* pszPath, BOOL bShared);
 	BOOL			RemoveFolder(CLibraryFolder* pFolder);
-	CLibraryFolder*	IsFolderShared(const CString& strPath) const;
-	CLibraryFolder*	IsSubFolderShared(const CString& strPath) const;
-	static bool		IsShareable(const CString& strPath);
+	CLibraryFolder*	IsFolderShared(const std::wstring& strPath) const;
+	CLibraryFolder*	IsSubFolderShared(const std::wstring& strPath) const;
+	static bool		IsShareable(const std::wstring& strPath);
 	void			Maintain();
 
 // Ghost / file operations

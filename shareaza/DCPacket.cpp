@@ -19,25 +19,25 @@ CDCPacket::~CDCPacket()
 {
 }
 
-CString CDCPacket::GetType() const
+std::wstring CDCPacket::GetType() const
 {
 	if ( m_nLength )
 	{
 		if ( *m_pBuffer == '<' )
-			return _T("Chat");
+			return L"Chat";
 		else if ( *m_pBuffer == '|' )
-			return _T("Ping");
+			return L"Ping";
 		else if ( *m_pBuffer == '$' )
 		{
 			const uint8_t* p = m_pBuffer;
 			for ( uint32_t n = m_nLength; n && *p != ' ' && *p != '|' ; ++p, --n );
-			return CString( (LPCSTR)&m_pBuffer[ 1 ], (int32_t)( p - m_pBuffer - 1 ) );
+			return std::wstring( (const char*)&m_pBuffer[ 1 ], (const char*)&m_pBuffer[ 1 ] + ( p - m_pBuffer - 1 ) );
 		}
 	}
-	return CString();
+	return std::wstring();
 }
 
-CString CDCPacket::ToHex() const
+std::wstring CDCPacket::ToHex() const
 {
 	const uint8_t* p = m_pBuffer;
 	uint32_t n = m_nLength;
@@ -54,13 +54,13 @@ CString CDCPacket::ToHex() const
 		}
 	}
 	if ( ! n )
-		return CString();
+		return std::wstring();
 
-	LPCTSTR pszHex = _T("0123456789ABCDEF");
+	const wchar_t* pszHex = L"0123456789ABCDEF";
 
 	// Make a string and open it to write the characters in it directly, for speed
-	CString strDump;
-	LPTSTR pszDump = strDump.GetBuffer( n * 3 ); // Each byte will become 3 characters
+	std::wstring strDump;
+	wchar_t* pszDump = ( strDump.resize( (std::max)( size_t( n * 3 ), strDump.size() ) ), &strDump[0] ); // Each byte will become 3 characters
 
 	// Loop i down each byte in the packet
 	for ( uint32_t i = 0 ; i < n ; i++ )
@@ -78,11 +78,11 @@ CString CDCPacket::ToHex() const
 
 	// Write a null terminator beyond the characters we wrote, close direct memory access to the string, and return it
 	*pszDump = 0;
-	strDump.ReleaseBuffer();
+	strDump.resize( wcslen( strDump.c_str() ) );
 	return strDump;
 }
 
-CString CDCPacket::ToASCII() const
+std::wstring CDCPacket::ToASCII() const
 {
 	const uint8_t* p = m_pBuffer;
 	uint32_t n = m_nLength;
@@ -99,11 +99,11 @@ CString CDCPacket::ToASCII() const
 		}
 	}
 	if ( ! n )
-		return CString();
+		return std::wstring();
 
 	// Make a string and get direct access to its memory buffer
-	CStringA strDump;
-	LPSTR pszDump = strDump.GetBuffer( n + 1 ); // We'll write a character for each byte, and 1 more for the null terminator
+	std::string strDump;
+	char* pszDump = ( strDump.resize( (std::max)( size_t( n + 1 ), strDump.size() ) ), &strDump[0] ); // We'll write a character for each byte, and 1 more for the null terminator
 
 	// Loop i down each byte in the packet
 	for ( uint32_t i = 0 ; i < n ; i++ )
@@ -117,8 +117,8 @@ CString CDCPacket::ToASCII() const
 
 	// Write a null terminator beyond the characters we wrote, close direct memory access to the string, and return it
 	*pszDump = 0;
-	strDump.ReleaseBuffer();
-	return (LPCTSTR)CA2CT( (LPCSTR)strDump );
+	strDump.resize( strlen( strDump.c_str() ) );
+	return WideFromAscii( strDump.c_str() ).c_str();
 }
 
 void CDCPacket::Reset()
@@ -158,11 +158,11 @@ CDCPacket* CDCPacket::ReadBuffer(CBuffer* pBuffer)
 
 #ifdef _DEBUG
 
-void CDCPacket::Debug(LPCTSTR pszReason) const
+void CDCPacket::Debug(const wchar_t* pszReason) const
 {
-	CString strOutput;
-	strOutput.Format( L"[DC++] %s ", pszReason );
-	CPacket::Debug( strOutput );
+	std::wstring strOutput;
+	strOutput = std::format( L"[DC++] {} ",  pszReason  );
+	CPacket::Debug( strOutput.c_str() );
 }
 
 #endif // _DEBUG
@@ -175,19 +175,18 @@ BOOL CDCPacket::OnPacket(const SOCKADDR_IN* pHost)
 	{
 		if ( ! OnCommonHit( pHost ) )
 		{
-			theApp.Message( MSG_ERROR, IDS_PROTOCOL_BAD_HIT,
-				(LPCTSTR)CString( inet_ntoa( pHost->sin_addr ) ) );
+			wprintf( L"Received a malformatted query hit packet from %s, ignoring.\n", WideFromAscii( inet_ntoa( pHost->sin_addr  ) ).c_str() );
 		}
 		return TRUE;
 	}
 	else
 	{
 #ifdef _DEBUG
-		CString tmp;
-		tmp.Format( _T("Unknown packet from %s:%u."),
-			(LPCTSTR)CString( inet_ntoa( pHost->sin_addr ) ),
-			htons( pHost->sin_port ) );
-		Debug( tmp );
+		std::wstring tmp;
+		tmp = std::format( L"Unknown packet from {}:{}.", 
+			WideFromAscii( inet_ntoa( pHost->sin_addr  ) ).c_str(), 
+			htons( pHost->sin_port )  );
+		Debug( tmp.c_str() );
 #endif // _DEBUG
 	}
 

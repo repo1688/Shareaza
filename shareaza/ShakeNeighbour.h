@@ -84,9 +84,9 @@ protected:
 	TRISTATE m_bUltraPeerLoaded;
 	UINT	m_bDelayClose;			// This is DelayClose reason
 	QWORD	m_nHereIsTheBug;		// bypass
-	CString	m_sTryUltrapeers;		// Storage of X-Try-Ultrapeers Header
-	CString	m_sTryHubs;				// Storage of X-Try-Hubs Header
-	CString	m_sTryDNAHubs;			// Storage of X-Try-DNA-Hubs Header
+	std::wstring	m_sTryUltrapeers;		// Storage of X-Try-Ultrapeers Header
+	std::wstring	m_sTryHubs;				// Storage of X-Try-Hubs Header
+	std::wstring	m_sTryDNAHubs;			// Storage of X-Try-DNA-Hubs Header
 
 public:
 
@@ -103,7 +103,7 @@ protected:
 	virtual BOOL OnRead();               // Read data from the remote computer, and look at it as a handshake
 	virtual BOOL OnWrite();
 	virtual void OnDropped();			 // Document that the connection was lost and why, and put everything away
-	virtual BOOL OnHeaderLine(CString& strHeader, CString& strValue); // Reads a header line and sets a corresponding member variable to true
+	virtual BOOL OnHeaderLine(std::wstring& strHeader, std::wstring& strValue); // Reads a header line and sets a corresponding member variable to true
 	virtual BOOL OnHeadersComplete();    // Responds to a group of headers by closing, sending a response, or turning this object into a more specific one
 	virtual BOOL OnHeadersCompleteG1();
 	virtual BOOL OnHeadersCompleteG2();
@@ -113,7 +113,7 @@ protected:
 	void SendMinimalHeaders();									// Tell the remote computer we are Shareaza, and try to setup Gnutella2 communications
 	void SendPublicHeaders();									// Send our first big group of Gnutella headers to the remote computer
 	void SendPrivateHeaders();									// Reply to a remote computer's headers, confirming Gnutella2 packets and data compression
-	void SendHostHeaders(LPCSTR pszMessage = NULL, size_t nLength = 0); // Send a 503 error message, and the X-Try-Hubs/X-Try-Ultrapeers header
+	void SendHostHeaders(const char* pszMessage = NULL, size_t nLength = 0); // Send a 503 error message, and the X-Try-Hubs/X-Try-Ultrapeers header
 	BOOL ReadResponse();										// Read the first line of a new group of headers from the remote computer
 	void OnHandshakeComplete();									// Turn this object into one specialized for Gnutella or Gnutella2
 };

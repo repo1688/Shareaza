@@ -17,17 +17,17 @@ public:
 // Operations
 public:
 	void		Clear();
-	CString		GetURL() const;
-	BOOL		SetURL(LPCTSTR pszURL);
-	void		AddHeader(LPCTSTR pszKey, LPCTSTR pszValue);
+	std::wstring		GetURL() const;
+	BOOL		SetURL(const wchar_t* pszURL);
+	void		AddHeader(const wchar_t* pszKey, const wchar_t* pszValue);
 	void		SetPostData(LPCVOID pBody, uint32_t nBody);
 	void		LimitContentLength(uint32_t nLimit);
 	void		SetNotify(HWND hWnd, UINT nMsg, WPARAM wParam = 0);
 	int32_t			GetStatusCode() const;
 	bool		GetStatusSuccess() const;
-	CString		GetStatusString() const;
-	CString		GetHeader(LPCTSTR pszName) const;
-	CString		GetResponseString(UINT nCodePage = CP_UTF8) const;
+	std::wstring		GetStatusString() const;
+	std::wstring		GetHeader(const wchar_t* pszName) const;
+	std::wstring		GetResponseString(UINT nCodePage = CP_UTF8) const;
 	CBuffer*	GetResponseBuffer() const;
 	BOOL		InflateResponse();
 	bool		Execute(bool bBackground);
@@ -39,14 +39,14 @@ public:
 // Data
 protected:
 	HINTERNET	m_hInternet;
-	CString		m_sURL;
-	CString		m_sRequestHeaders;
+	std::wstring		m_sURL;
+	std::wstring		m_sRequestHeaders;
 	uint32_t		m_nLimit;
 	int32_t			m_nStatusCode;
-	CString		m_sStatusString;
+	std::wstring		m_sStatusString;
 //	CBuffer*	m_pPost;
 	CBuffer*	m_pResponse;
-	CStringIMap	m_pResponseHeaders;
+	StringIMap	m_pResponseHeaders;
 	HWND		m_hNotifyWnd;
 	UINT		m_nNotifyMsg;
 	WPARAM		m_nNotifyParam;

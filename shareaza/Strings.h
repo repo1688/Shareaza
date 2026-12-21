@@ -7,16 +7,16 @@
 // Produces two arguments divided by comma, where first argument is a string itself
 // and second argument is a string length without null terminator
 #define _P(x)	(x),(_countof(x)-1)
-#define _PT(x)	_P(_T(x))
+#define _PT(x)	_P(L"" x)
 
-#define IsSpaceW(ch)	((ch) == _T(' ') || (ch) == _T('\t') || (ch) == _T('\r') || (ch) == _T('\n'))
+#define IsSpaceW(ch)	((ch) == L' ' || (ch) == L'\t' || (ch) == L'\r' || (ch) == L'\n')
 
-bool IsCharacter(WCHAR nChar);
-bool IsHiragana(WCHAR nChar);
-bool IsKatakana(WCHAR nChar);
-bool IsKanji(WCHAR nChar);
-bool IsWord(LPCTSTR pszString, size_t nStart, size_t nLength);
-void IsType(LPCTSTR pszString, size_t nStart, size_t nLength, bool& bWord, bool& bDigit, bool& bMix);
+bool IsCharacter(wchar_t nChar);
+bool IsHiragana(wchar_t nChar);
+bool IsKatakana(wchar_t nChar);
+bool IsKanji(wchar_t nChar);
+bool IsWord(const wchar_t* pszString, size_t nStart, size_t nLength);
+void IsType(const wchar_t* pszString, size_t nStart, size_t nLength, bool& bWord, bool& bDigit, bool& bMix);
 
 typedef enum
 {
@@ -32,15 +32,15 @@ class CLowerCaseTable
 {
 public:
 	explicit CLowerCaseTable();
-	TCHAR operator()(TCHAR cLookup) const;
-	CString& operator()(CString& strSource) const;
+	wchar_t operator()(wchar_t cLookup) const;
+	std::wstring& operator()(std::wstring& strSource) const;
 
 	// Convert string to lower case and do character substitutes:
 	// ".", "_" and "+" to " "; "[" and "{" to "("; "]" and "}" to ")".
-	CString& Clean(CString& strSource) const;
+	std::wstring& Clean(std::wstring& strSource) const;
 
 private:
-	TCHAR cTable[ 65536 ];
+	wchar_t cTable[ 65536 ];
 
 	CLowerCaseTable(const CLowerCaseTable&);
 	CLowerCaseTable& operator=(const CLowerCaseTable&);
@@ -49,61 +49,61 @@ private:
 extern const CLowerCaseTable ToLower;
 
 // Encode Unicode text to UTF-8 text
-CStringA UTF8Encode(__in const CStringW& strInput);
-CStringA UTF8Encode(__in_bcount(nInput) LPCWSTR psInput, __in int32_t nInput);
+std::string UTF8Encode(__in const std::wstring& strInput);
+std::string UTF8Encode(__in_bcount(nInput) const wchar_t* psInput, __in int32_t nInput);
 
 // Decode UTF-8 text to Unicode text
-CStringW UTF8Decode(__in const CStringA& strInput);
-CStringW UTF8Decode(__in_bcount(nInput) LPCSTR psInput, __in int32_t nInput);
+std::wstring UTF8Decode(__in const std::string& strInput);
+std::wstring UTF8Decode(__in_bcount(nInput) const char* psInput, __in int32_t nInput);
 
 // Encode "hello world" into "hello%20world"
-CString URLEncode(LPCTSTR pszInput);
+std::wstring URLEncode(const wchar_t* pszInput);
 
 // Decode "hello%20world" back to "hello world"
-CString URLDecode(LPCTSTR pszInput);
-CString URLDecode(__in_bcount(nInput) LPCSTR psInput, __in int32_t nInput);
-CString URLDecode(__in const CStringA& strInput);
+std::wstring URLDecode(const wchar_t* pszInput);
+std::wstring URLDecode(__in_bcount(nInput) const char* psInput, __in int32_t nInput);
+std::wstring URLDecode(__in const std::string& strInput);
 
 // Decodes properly encoded URLs
-CString URLDecodeANSI(const TCHAR* __restrict pszInput);
+std::wstring URLDecodeANSI(const wchar_t* __restrict pszInput);
 
 // Decodes URLs with extended characters
-CString URLDecodeUnicode(const TCHAR* __restrict pszInput);
+std::wstring URLDecodeUnicode(const wchar_t* __restrict pszInput);
 
 // Case independent string search
-LPCTSTR _tcsistr(LPCTSTR pszString, LPCTSTR pszSubString);
-LPCTSTR _tcsnistr(LPCTSTR pszString, LPCTSTR pszSubString, size_t nlen);
+const wchar_t* _tcsistr(const wchar_t* pszString, const wchar_t* pszSubString);
+const wchar_t* _tcsnistr(const wchar_t* pszString, const wchar_t* pszSubString, size_t nlen);
 
 // Convert string to integer (64-bit, decimal only, with sign, no spaces allowed). Returns false on error.
 bool atoin(__in_bcount(nLen) const char* pszString, __in size_t nLen, int64_t& nNum);
 
 // Split string using delimiter to string vector
-void Split(const CString& strSource, TCHAR cDelimiter, std::vector<CString>& pAddIt, BOOL bAddFirstEmpty = FALSE);
+void Split(const std::wstring& strSource, wchar_t cDelimiter, std::vector<std::wstring>& pAddIt, BOOL bAddFirstEmpty = FALSE);
 
 // StartsWith("hello world", "hello") is true
-BOOL StartsWith(const CString& sInput, LPCTSTR pszText, size_t nLen);
+BOOL StartsWith(const std::wstring& sInput, const wchar_t* pszText, size_t nLen);
 
 // Load all text from file (Unicode-compatible)
-CString LoadFile(LPCTSTR pszPath);
+std::wstring LoadFile(const wchar_t* pszPath);
 
 // Replaces a substring with another (case-insensitive)
-BOOL ReplaceNoCase(CString& sInStr, LPCTSTR pszOldStr, LPCTSTR pszNewStr);
+BOOL ReplaceNoCase(std::wstring& sInStr, const wchar_t* pszOldStr, const wchar_t* pszNewStr);
 
 #ifdef _WINSOCKAPI_
-BOOL IPv6FromString(CString sIPv6, SOCKADDR_IN6* pAddress);
-BOOL IPv6FromString(CString sIPv6, IN6_ADDR* pAddress);
+BOOL IPv6FromString(std::wstring sIPv6, SOCKADDR_IN6* pAddress);
+BOOL IPv6FromString(std::wstring sIPv6, IN6_ADDR* pAddress);
 
-CString IPv4Or6ToString(IN_ADDR* pIPv4, IN6_ADDR* pIPv6);
+std::wstring IPv4Or6ToString(IN_ADDR* pIPv4, IN6_ADDR* pIPv6);
 
-CString IPv6ToString(const IN6_ADDR* pAddress, bool bForUrl = true);
+std::wstring IPv6ToString(const IN6_ADDR* pAddress, bool bForUrl = true);
 
-CString HostToString(const SOCKADDR* pHost);
+std::wstring HostToString(const SOCKADDR* pHost);
 
 // Returns "a.a.a.a:port"
-CString HostToString(const SOCKADDR_IN* pHost);
+std::wstring HostToString(const SOCKADDR_IN* pHost);
 
 // Returns "[FFFF:FFFF:FFFF:FFFF:FFFF:FFFF:FFFF:FFFF]:port"
-CString HostToString(const SOCKADDR_IN6* pHost);
+std::wstring HostToString(const SOCKADDR_IN6* pHost);
 #endif // _WINSOCKAPI_
 
 // Function is used to split a phrase in Asian languages to separate keywords
@@ -113,11 +113,11 @@ CString HostToString(const SOCKADDR_IN6* pHost);
 //
 // The function splits katakana, Hiragana and CJK phrases out of the input string.
 // ToDo: "minus" words and quoted phrases for Asian languages may not work correctly in all cases.
-CString MakeKeywords(const CString& strPhrase, bool bExpression = true);
+std::wstring MakeKeywords(const std::wstring& strPhrase, bool bExpression = true);
 
-typedef std::pair< LPCTSTR, size_t > WordEntry;
+typedef std::pair< const wchar_t*, size_t > WordEntry;
 
-struct CompareWordEntries : public std::binary_function< WordEntry, WordEntry, bool >
+struct CompareWordEntries
 {
 	bool operator()(const WordEntry& lhs, const WordEntry& rhs) const
 	{
@@ -128,16 +128,16 @@ struct CompareWordEntries : public std::binary_function< WordEntry, WordEntry, b
 
 typedef std::set< WordEntry, CompareWordEntries > WordTable;
 
-void BuildWordTable(LPCTSTR pszWord, WordTable& oWords, WordTable& oNegWords);
+void BuildWordTable(const wchar_t* pszWord, WordTable& oWords, WordTable& oNegWords);
 
 // Skip slashes starting from nAdd position
-LPCTSTR SkipSlashes(LPCTSTR pszURL, int32_t nAdd = 0);
+const wchar_t* SkipSlashes(const wchar_t* pszURL, int32_t nAdd = 0);
 
 // Replace all symbols with code less than space by underscore symbols
-void SafeString(CString& strInput);
+void SafeString(std::wstring& strInput);
 
 // Escape unsafe symbols
-CString Escape(const CString& strValue);
+std::wstring Escape(const std::wstring& strValue);
 
 // Unescape unsafe symbols
-CString Unescape(const TCHAR* __restrict pszXML, int32_t nLength = -1);
+std::wstring Unescape(const wchar_t* __restrict pszXML, int32_t nLength = -1);

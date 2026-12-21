@@ -30,12 +30,12 @@ public:
 
 public:
 	// Split phrase to keywords
-	static void		MakeKeywords(const CString& strPhrase, CStringList& oKeywords);
-	static uint32_t	HashWord(LPCTSTR pszString, size_t nStart, size_t nLength, uint32_t nBits);
+	static void		MakeKeywords(const std::wstring& strPhrase, StringList& oKeywords);
+	static uint32_t	HashWord(const wchar_t* pszString, size_t nStart, size_t nLength, uint32_t nBits);
 
 protected:
 	// Split word to keywords (Katakana/Hiragana/Kanji helper)
-	static void		MakeKeywords(const CString& strWord, uint16_t nWordType, CStringList& oKeywords);
+	static void		MakeKeywords(const std::wstring& strWord, uint16_t nWordType, StringList& oKeywords);
 
 // Operations
 public:
@@ -50,10 +50,10 @@ public:
 	// Add file hashes
 	void	AddHashes(const CShareazaFile& oFile);
 	// Add string exactly
-	void	AddExactString(const CString& strString);
+	void	AddExactString(const std::wstring& strString);
 	bool	Check(const CQuerySearch* pSearch) const;
 	// Hash string (MUST BE LOWERCASED)
-	uint32_t	HashWord(LPCTSTR pszString, size_t nStart, size_t nLength) const;
+	uint32_t	HashWord(const wchar_t* pszString, size_t nStart, size_t nLength) const;
 	bool	CheckHash(const uint32_t nHash) const;
 	int32_t		GetPercent() const;
 	void	Draw(HDC hDC, const RECT* pRC);

@@ -49,8 +49,7 @@ BOOL CDownloadTransferBT::Initiate()
 	assert( m_pClient == NULL );
 	assert( m_nState == dtsNull );
 
-	theApp.Message( MSG_DEBUG, _T("Connecting to BitTorrent host %s..."),
-		(LPCTSTR) m_pSource->m_sURL );
+	wprintf( L"Connecting to BitTorrent host %s...\n", m_pSource->m_sURL.c_str() );
 
 	m_pClient = new CBTClient();
 	if ( ! m_pClient->Connect( this ) )
@@ -78,7 +77,7 @@ void CDownloadTransferBT::Close(TRISTATE bKeepSource, uint32_t nRetryAfter)
 	if ( m_pClient != NULL )
 	{
 		if ( Settings.General.DebugBTSources )
-			theApp.Message( MSG_DEBUG, L"Closing BT download connection: %s", (LPCTSTR)m_pClient->m_sAddress );
+			wprintf( L"Closing BT download connection: %s\n", m_pClient->m_sAddress.c_str() );
 
 		m_pClient->m_pDownloadTransfer = NULL;
 		if ( m_pClient->IsOnline() )
@@ -117,11 +116,11 @@ uint32_t CDownloadTransferBT::GetMeasuredSpeed()
 	return m_pClient->m_mInput.nMeasure;
 }
 
-CString CDownloadTransferBT::GetStateText(BOOL bLong)
+std::wstring CDownloadTransferBT::GetStateText(BOOL bLong)
 {
 	if ( m_nState == dtsTorrent )
 	{
-		CString str;
+		std::wstring str;
 		if ( ! m_bInterested ) LoadString( str, IDS_STATUS_UNINTERESTED );
 		else if ( m_bChoked ) LoadString( str, IDS_STATUS_CHOKED );
 		else LoadString( str, IDS_STATUS_REQUESTING );
@@ -130,11 +129,11 @@ CString CDownloadTransferBT::GetStateText(BOOL bLong)
 
 	if ( m_pClient->m_nRequested > 0 || m_oRequested.size() > 0 )
 	{
-		CString str;
+		std::wstring str;
 		if ( ! m_bInterested ) LoadString( str, IDS_STATUS_UNINTERESTED );
 		else if ( m_bChoked ) LoadString( str, IDS_STATUS_CHOKED );
 		else str = CDownloadTransfer::GetStateText( bLong );
-		str.Format( _T("%s (%I64u/%I32u)"), (LPCTSTR)str, m_pClient->m_nRequested, m_oRequested.size() );
+		str = std::format( L"{} ({}/{})",  str.c_str(),  m_pClient->m_nRequested,  m_oRequested.size()  );
 		return str;
 	}
 	return CDownloadTransfer::GetStateText( bLong );
@@ -213,13 +212,13 @@ BOOL CDownloadTransferBT::OnConnected()
 	{
 		// This source is only here to push start torrent uploads. (We don't want to download)
 		m_bInterested = FALSE;
-		theApp.Message( MSG_INFO, _T("Initiated push start for upload to %s"), (LPCTSTR)m_sAddress );
+		wprintf( L"Initiated push start for upload to %s\n", m_sAddress.c_str() );
 	}
 	else
 	{
 		// Regular download
 		m_pClient->m_mInput.pLimit = &m_nBandwidth;
-		theApp.Message( MSG_INFO, IDS_DOWNLOAD_CONNECTED, (LPCTSTR)m_sAddress );
+		wprintf( L"Download connection to %s established.\n", m_sAddress.c_str() );
 		if ( ! m_pDownload->PrepareFile() )
 		{
 			Close( TRI_TRUE );
@@ -391,7 +390,7 @@ BOOL CDownloadTransferBT::OnChoked(CBTPacket* /*pPacket*/)
 	m_bChoked = TRUE;
 	SetState( dtsTorrent );
 
-	theApp.Message( MSG_DEBUG, _T("Download from %s was choked."), (LPCTSTR)m_sAddress );
+	wprintf( L"Download from %s was choked.\n", m_sAddress.c_str() );
 
 	/*for ( Fragments::Queue::const_iterator pFragment = m_oRequested.begin();
 		pFragment != m_oRequested.end() ; ++pFragment )
@@ -415,7 +414,7 @@ BOOL CDownloadTransferBT::OnUnchoked(CBTPacket* /*pPacket*/)
 	SetState( dtsTorrent );
 	//m_oRequested.clear();
 
-	theApp.Message( MSG_DEBUG, _T("Download from %s was Unchoked."), (LPCTSTR)m_sAddress );
+	wprintf( L"Download from %s was Unchoked.\n", m_sAddress.c_str() );
 
 	return SendFragmentRequests();
 }
@@ -442,7 +441,7 @@ bool CDownloadTransferBT::SendFragmentRequests()
 	{
 		if ( m_nState != dtsDownloading )
 		{
-			theApp.Message( MSG_DEBUG, L"Too many requests per host, staying in the requested state" );
+			wprintf( L"Too many requests per host, staying in the requested state\n" );
 			SetState( dtsRequesting );
 		}
 
@@ -518,9 +517,7 @@ bool CDownloadTransferBT::SendFragmentRequests()
 			m_oRequested.push_back( Selected );
 
 			if ( m_nDownloaded == 0 || ( nOffset % nBlockSize ) == 0 )
-				theApp.Message( MSG_INFO, IDS_DOWNLOAD_FRAGMENT_REQUEST,
-					nOffset, nOffset + nLength - 1,
-					(LPCTSTR)m_pDownload->GetDisplayName(), (LPCTSTR)m_sAddress );
+				wprintf( L"Requesting download fragment (%I64u-%I64u) of \"%s\" from %s.\n", nOffset, nOffset + nLength - 1, m_pDownload->GetDisplayName().c_str(), m_sAddress.c_str() );
 		}
 		else
 		{
@@ -536,13 +533,13 @@ bool CDownloadTransferBT::SendFragmentRequests()
 		{
 			// Then activate endgame
 			m_pDownload->m_bTorrentEndgame = true;
-			theApp.Message( MSG_DEBUG, _T("Torrent EndGame mode activated for %s"), (LPCTSTR)m_pDownload->m_sName );
+			wprintf( L"Torrent EndGame mode activated for %s\n", m_pDownload->m_sName.c_str() );
 		}
 	}
 
 	if ( !m_oRequested.empty() && m_nState != dtsDownloading )
 	{
-		theApp.Message( MSG_DEBUG, L"Request for piece sent, switching to the requested state" );
+		wprintf( L"Request for piece sent, switching to the requested state\n" );
 		SetState( dtsRequesting );
 	}
 
@@ -645,7 +642,7 @@ BOOL CDownloadTransferBT::OnPiece(CBTPacket* pPacket)
 	BOOL bSuccess = m_pDownload->SubmitData( nOffset,
 		pPacket->m_pBuffer + pPacket->m_nPosition, nLength );
 	if ( ! bSuccess )
-		TRACE( "[BT] Failed to submit data %I64u-%I64u to \"%s\".\n", nOffset, nOffset + nLength, (LPCSTR)CT2A( m_pDownload->m_sPath ) );
+		TRACE( "[BT] Failed to submit data %I64u-%I64u to \"%ls\".\n", nOffset, nOffset + nLength, m_pDownload->m_sPath.c_str() );
 
 	// TODO: SendRequests and ShowInterest could be combined.. SendRequests
 	// is probably going to tell us if we are interested or not
@@ -677,7 +674,7 @@ BOOL CDownloadTransferBT::OnSourceResponse(CBTPacket* pPacket)
 
 		if ( pURL->IsType( CBENode::beString ) )
 		{
-			nCount += m_pDownload->AddSourceURL( pURL->GetString() );
+			nCount += m_pDownload->AddSourceURL( pURL->GetString().c_str() );
 		}
 		else
 		{
@@ -688,11 +685,9 @@ BOOL CDownloadTransferBT::OnSourceResponse(CBTPacket* pPacket)
 			if ( ! pPort->IsType( CBENode::beInt ) ) continue;
 
 			SOCKADDR_IN saPeer = {};
-			if ( ! Network.Resolve( pIP->GetString(), (int32_t)pPort->GetInt(), &saPeer ) ) continue;
+			if ( ! Network.Resolve( pIP->GetString().c_str(), (int32_t)pPort->GetInt(), &saPeer ) ) continue;
 
-			theApp.Message( MSG_DEBUG, _T("CDownloadTransferBT::OnSourceResponse(): %s: %s:%i"),
-				(LPCTSTR)m_sAddress,
-				(LPCTSTR)CString( inet_ntoa( saPeer.sin_addr ) ), htons( saPeer.sin_port ) );
+			wprintf( L"CDownloadTransferBT::OnSourceResponse(): %s: %s:%i\n", m_sAddress.c_str(), WideFromAscii( inet_ntoa( saPeer.sin_addr  ) ).c_str(), htons( saPeer.sin_port ) );
 
 			const CBENode* pID = pPeer->GetNode( BT_DICT_PEER_ID );
 			if ( ! pID->IsType( CBENode::beString ) || pID->m_nValue != Hashes::BtGuid::byteCount )
@@ -707,7 +702,7 @@ BOOL CDownloadTransferBT::OnSourceResponse(CBTPacket* pPacket)
 		}
 	}
 
-	theApp.Message( MSG_INFO, IDS_BT_CLIENT_EXCHANGE, nCount, (LPCTSTR)m_sAddress );
+	wprintf( L"Received %i new BitTorrent sources from %s.\n", nCount, m_sAddress.c_str() );
 
 	return TRUE;
 }

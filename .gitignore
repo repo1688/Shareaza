@@ -228,3 +228,4 @@ cmake-build-debug
 .vs/
 cmake-build-clean-debug
 cmake-build-clean-release
+cmake-build-clean-minsizerel

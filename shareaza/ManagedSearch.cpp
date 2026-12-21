@@ -50,7 +50,7 @@ CManagedSearch::CManagedSearch(CQuerySearch* pSearch, int32_t nPriority) :
 CManagedSearch::~CManagedSearch()
 {
 	DEBUG_ONLY( CQuickLock( SearchManager.m_pSection ) );
-	assert( SearchManager.m_pList.Find( this ) == NULL );
+	assert( std::find( SearchManager.m_pList.begin(), SearchManager.m_pList.end(), this ) == SearchManager.m_pList.end() );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -201,8 +201,7 @@ BOOL CManagedSearch::ExecuteNeighbours(const uint32_t tTicks, const uint32_t tSe
 			m_tMoreResults = tTicks;
 			m_pNodes[ nAddress ] = tSecs;
 			// Display message in system window
-			theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH,
-				_T("Asking ed2k neighbour for additional search results") );
+			wprintf( L"Asking ed2k neighbour for additional search results\n" );
 			continue;
 		}
 
@@ -227,7 +226,7 @@ BOOL CManagedSearch::ExecuteNeighbours(const uint32_t tTicks, const uint32_t tSe
 			break;
 		case PROTOCOL_DC:
 			if ( ! m_bAllowDC ||
-				( ! m_pSearch->m_oTiger && m_pSearch->m_sSearch.IsEmpty() ) ||
+				( ! m_pSearch->m_oTiger && m_pSearch->m_sSearch.empty() ) ||
 				tSecs < pNeighbour->m_tLastQuery + Settings.DC.QueryThrottle )
 				continue;
 			break;
@@ -309,7 +308,7 @@ BOOL CManagedSearch::ExecuteNeighbours(const uint32_t tTicks, const uint32_t tSe
 				m_tMoreResults = 0;
 
 				//Display message in system window
-				theApp.Message( MSG_INFO, IDS_NETWORK_SEARCH_SENT, (LPCTSTR)m_pSearch->GetSearch(), (LPCTSTR) pNeighbour->m_sAddress );
+				wprintf( L"Sending query for \"%s\" to %s.\n", m_pSearch->GetSearch().c_str(), pNeighbour->m_sAddress.c_str() );
 
 				switch ( pNeighbour->m_nProtocol )
 				{
@@ -357,8 +356,8 @@ BOOL CManagedSearch::ExecuteSources(const uint32_t tTicks, const uint32_t tSecs)
 			if ( !pSource->m_bPushOnly && pSource->m_bClientExtended && tSecs - pSource->m_tLastQuery > Settings.Gnutella2.QueryThrottle )
 			{
 
-				CHostCacheHostPtr pHost = bIPv6 ? 
-					HostCache.Gnutella2.Find( &pSource->m_pAddressIPv6 ) 
+				CHostCacheHostPtr pHost = bIPv6 ?
+					HostCache.Gnutella2.Find( &pSource->m_pAddressIPv6 )
 					: HostCache.Gnutella2.Find( &pSource->m_pAddress );
 
 				if ( pHost && !pHost->CanQuery( tSecs ) ) 
@@ -398,10 +397,8 @@ BOOL CManagedSearch::ExecuteSources(const uint32_t tTicks, const uint32_t tSecs)
 						Datagrams.Send( &pSource->m_pAddressIPv6, pSource->m_nPort, pPacket ) 
 						: Datagrams.Send( &pSource->m_pAddress, pSource->m_nPort, pPacket ) )
 					{
-						theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH,
-							_T("Querying source %s"),
-							bIPv6 ? (LPCTSTR)IPv6ToString( &pSource->m_pAddressIPv6 )
-							: (LPCTSTR)CString( inet_ntoa( pSource->m_pAddress ) ) );
+						wprintf( L"Querying source %s\n", bIPv6 ? IPv6ToString( &pSource->m_pAddressIPv6 ).c_str()
+							: WideFromAscii( inet_ntoa( pSource->m_pAddress  ) ).c_str() );
 
 						if ( pSource->IsIPv6Source() )
 							m_pNodes[ Compress( pSource->m_pAddressIPv6 ) ] = tSecs;
@@ -433,7 +430,7 @@ BOOL CManagedSearch::ExecuteG1Mesh(const uint32_t /*tTicks*/, const uint32_t /*t
 {
 	ASSUME_LOCK( SearchManager.m_pSection );
 
-	theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("Multicast querying %s neighbours"), protocolNames[ PROTOCOL_G1 ] );
+	wprintf( L"Multicast querying %s neighbours\n", protocolNames[ PROTOCOL_G1 ] );
 
 	Neighbours.SendQuery( m_pSearch );
 
@@ -574,9 +571,7 @@ BOOL CManagedSearch::ExecuteG2Mesh(const uint32_t /*tTicks*/, const uint32_t tSe
 					Datagrams.Send( &pHost->m_pAddressIPv6, pHost->m_nPort, pPacket, TRUE, this, TRUE ) 
 					: Datagrams.Send( &pHost->m_pAddress, pHost->m_nPort, pPacket, TRUE, this, TRUE ) )
 				{
-					theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH,
-						_T("Querying %s"),
-						(LPCTSTR)CString( inet_ntoa( pHost->m_pAddress ) ) );
+					wprintf( L"Querying %s\n", WideFromAscii( inet_ntoa( pHost->m_pAddress  ) ).c_str() );
 					return TRUE;
 				}
 			}
@@ -648,11 +643,8 @@ BOOL CManagedSearch::ExecuteG2Mesh(const uint32_t /*tTicks*/, const uint32_t tSe
 						pHost->m_tKeyTime = tSecs;
 						pHost->m_nKeyValue = 0;
 
-						theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH,
-							_T("Requesting query key from %s through %s"),
-							pHost->IsIPv6Host() ? (LPCTSTR)IPv6ToString( &pHost->m_pAddressIPv6 )
-								: (LPCTSTR)CString( inet_ntoa( pHost->m_pAddress ) ),
-							(LPCTSTR)CString( inet_ntoa( pReceiver->sin_addr ) ) );
+						wprintf( L"Requesting query key from %s through %s\n", pHost->IsIPv6Host() ? IPv6ToString( &pHost->m_pAddressIPv6 ).c_str()
+								: WideFromAscii( inet_ntoa( pHost->m_pAddress  ) ).c_str(), WideFromAscii( inet_ntoa( pReceiver->sin_addr  ) ).c_str() );
 						return TRUE;
 					}
 				}
@@ -681,18 +673,13 @@ BOOL CManagedSearch::ExecuteG2Mesh(const uint32_t /*tTicks*/, const uint32_t tSe
 
 						if ( pReceiver == &Network.m_pHost )
 						{
-							theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH,
-								_T("Requesting query key from %s"),
-								pHost->IsIPv6Host() ? (LPCTSTR)IPv6ToString( &pHost->m_pAddressIPv6 )
-								: (LPCTSTR)CString( inet_ntoa( pHost->m_pAddress ) ) );
+							wprintf( L"Requesting query key from %s\n", pHost->IsIPv6Host() ? IPv6ToString( &pHost->m_pAddressIPv6 ).c_str()
+								: WideFromAscii( inet_ntoa( pHost->m_pAddress  ) ).c_str() );
 						}
 						else
 						{
-							theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH,
-								_T("Requesting query key from %s for %s"),
-								pHost->IsIPv6Host() ? (LPCTSTR)IPv6ToString( &pHost->m_pAddressIPv6 )
-								: (LPCTSTR)CString( inet_ntoa( pHost->m_pAddress ) ),
-								(LPCTSTR)CString( inet_ntoa( pReceiver->sin_addr ) ) );
+							wprintf( L"Requesting query key from %s for %s\n", pHost->IsIPv6Host() ? IPv6ToString( &pHost->m_pAddressIPv6 ).c_str()
+								: WideFromAscii( inet_ntoa( pHost->m_pAddress  ) ).c_str(), WideFromAscii( inet_ntoa( pReceiver->sin_addr  ) ).c_str() );
 						}
 						return TRUE;
 					}
@@ -747,9 +734,7 @@ BOOL CManagedSearch::ExecuteDonkeyMesh(const uint32_t /*tTicks*/, const uint32_t
 				Datagrams.Send( &pHost->m_pAddressIPv6, pHost->m_nPort + 4, pPacket, TRUE )
 				: Datagrams.Send( &pHost->m_pAddress, pHost->m_nPort + 4, pPacket, TRUE ) )
 			{
-				theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH,
-					_T("Sending UDP query to %s"),
-					(LPCTSTR)CString( inet_ntoa( pHost->m_pAddress ) ) );
+				wprintf( L"Sending UDP query to %s\n", WideFromAscii( inet_ntoa( pHost->m_pAddress  ) ).c_str() );
 				return TRUE;
 			}
 		}

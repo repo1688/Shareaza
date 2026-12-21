@@ -9,10 +9,10 @@ public:
 	CTransferFiles();
 	~CTransferFiles();
 
-	typedef CAtlMapCompat<CString, CTransferFile*> CTransferFileMap;
+	typedef CAtlMapCompat<std::wstring, CTransferFile*> CTransferFileMap;
 	typedef CListCompat< CTransferFile* > CTransferFileList;
 
-	CTransferFile*		Open(LPCTSTR pszFile, BOOL bWrite);
+	CTransferFile*		Open(const wchar_t* pszFile, BOOL bWrite);
 	void				CommitDeferred();
 
 protected:
@@ -31,7 +31,7 @@ protected:
 class CTransferFile
 {
 public:
-	CTransferFile(LPCTSTR pszPath);
+	CTransferFile(const wchar_t* pszPath);
 
 	ULONG		AddRef();
 	ULONG		Release();
@@ -59,7 +59,7 @@ public:
 
 	inline BOOL	IsFolder() const throw()
 	{
-		return ( m_sPath.GetAt( m_sPath.GetLength() - 1 ) == _T( '\\' ) );
+		return ( m_sPath[  m_sPath.length() - 1  ] == L'\\' );
 	}
 
 protected:
@@ -74,7 +74,7 @@ protected:
 		uint8_t*	m_pBuffer;
 	};
 
-	CString		m_sPath;
+	std::wstring		m_sPath;
 	HANDLE		m_hFile;
 	BOOL		m_bExists;			// File exists before open
 	BOOL		m_bWrite;			// File opened for write operations

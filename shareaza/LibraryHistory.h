@@ -17,8 +17,8 @@ public:
 
 	struct sTorrentDetails
 	{
-		CString			m_sName;
-		CString			m_sPath;
+		std::wstring			m_sName;
+		std::wstring			m_sPath;
 		Hashes::BtHash  m_oBTH;
 		uint32_t			m_tLastSeeded;
 		QWORD			m_nUploaded;
@@ -34,7 +34,7 @@ public:
 	void			Clear();
 
 	BOOL			Check(CLibraryRecent* pRecent, int32_t nScope = 0) const;
-    void			Add(LPCTSTR pszPath, const CDownload* pDownload = NULL);
+    void			Add(const wchar_t* pszPath, const CDownload* pDownload = NULL);
 	void			Submit(CLibraryFile* pFile);
 	void			OnFileDelete(CLibraryFile* pFile);
 	void			ToXML(tinyxml2::XMLElement* pNode);
@@ -43,7 +43,7 @@ public:
 protected:
 	CListCompat< CLibraryRecent* > m_pList;
 
-	CLibraryRecent*	GetByPath(LPCTSTR pszPath) const;
+	CLibraryRecent*	GetByPath(const wchar_t* pszPath) const;
 	void			Prune();
 };
 
@@ -53,8 +53,8 @@ class CLibraryRecent
 public:
 	FILETIME					m_tAdded;
 	CLibraryFile*				m_pFile;
-	CString						m_sSources;
-	CString						m_sPath;
+	std::wstring						m_sSources;
+	std::wstring						m_sPath;
     Hashes::Sha1ManagedHash		m_oSHA1;
     Hashes::TigerManagedHash	m_oTiger;
     Hashes::Md5ManagedHash		m_oMD5;
@@ -63,7 +63,7 @@ public:
 
 protected:
 	CLibraryRecent();
-	CLibraryRecent(LPCTSTR pszPath, const CDownload* pDownload = NULL);
+	CLibraryRecent(const wchar_t* pszPath, const CDownload* pDownload = NULL);
 
 	void	RunVerify(CLibraryFile* pFile);
 	void	ToXML(tinyxml2::XMLElement* pNode) const;

@@ -51,11 +51,11 @@ void CHostCache::Clear()
 
 BOOL CHostCache::Load()
 {
-	CString strFile = Settings.General.UserPath + _T("\\Data\\HostCache.dat");
+	std::wstring strFile = Settings.General.UserPath + L"\\Data\\HostCache.dat";
 
-	if ( PathFileExists( strFile ) )
+	if ( PathFileExists( strFile.c_str() ) )
 	{
-		tinyxml2::XMLDocument* pDoc = ( [&]() -> tinyxml2::XMLDocument* { tinyxml2::XMLDocument* pXmlDoc = new tinyxml2::XMLDocument(); if ( pXmlDoc->LoadFile( CStringA( CString( strFile ) ) ) != tinyxml2::XML_SUCCESS || pXmlDoc->RootElement() == NULL ) { delete pXmlDoc; return NULL; } return pXmlDoc; }() );
+		tinyxml2::XMLDocument* pDoc = ( [&]() -> tinyxml2::XMLDocument* { tinyxml2::XMLDocument* pXmlDoc = new tinyxml2::XMLDocument(); if ( pXmlDoc->LoadFile( Conv::Utf8( strFile ).c_str() ) != tinyxml2::XML_SUCCESS || pXmlDoc->RootElement() == NULL ) { delete pXmlDoc; return NULL; } return pXmlDoc; }() );
 		if ( pDoc != NULL )
 		{
 			bool bOk = false;
@@ -64,14 +64,14 @@ BOOL CHostCache::Load()
 				CQuickLock oLock( m_pSection );
 				bOk = FromXML( pDoc->RootElement() );
 			}
-			catch ( CRazaException* pException )
+			catch ( const CRazaException& )
 			{
-				pException->Delete();
-			}
+			// Ignore parse errors (malformed data)
+		}
 			delete pDoc;
 
 			if ( ! bOk )
-				theApp.Message( MSG_ERROR, _T("Failed to load host cache: %s"), (LPCTSTR)strFile );
+				wprintf( L"Failed to load host cache: %s\n", strFile.c_str() );
 		}
 	}
 
@@ -87,8 +87,8 @@ BOOL CHostCache::Load()
 
 BOOL CHostCache::Save()
 {
-	CString strTemp = Settings.General.UserPath + _T("\\Data\\HostCache.tmp");
-	CString strFile = Settings.General.UserPath + _T("\\Data\\HostCache.dat");
+	std::wstring strTemp = Settings.General.UserPath + L"\\Data\\HostCache.tmp";
+	std::wstring strFile = Settings.General.UserPath + L"\\Data\\HostCache.dat";
 
 	try
 	{
@@ -101,25 +101,24 @@ BOOL CHostCache::Save()
 		oDoc.InsertEndChild( pRoot );
 		ToXML( pRoot );
 
-		if ( ! ( [&]() -> bool { tinyxml2::XMLPrinter oPrinter( NULL, false, 0 ); oDoc.Print( &oPrinter ); size_t nXmlSize = oPrinter.CStrSize(); if ( nXmlSize > 0 && oPrinter.CStr()[ nXmlSize - 1 ] == 0 ) nXmlSize--; CFile pXmlFile; if ( ! pXmlFile.Open( strTemp, CFile::modeWrite | CFile::modeCreate | CFile::osWriteThrough ) ) return false; try { if ( nXmlSize ) pXmlFile.Write( oPrinter.CStr(), (UINT)nXmlSize ); pXmlFile.Close(); } catch ( CRazaException* pException ) { pXmlFile.Abort(); pException->Delete(); return false; } return true; }() ) )
+		if ( ! ( [&]() -> bool { tinyxml2::XMLPrinter oPrinter( NULL, false, 0 ); oDoc.Print( &oPrinter ); size_t nXmlSize = oPrinter.CStrSize(); if ( nXmlSize > 0 && oPrinter.CStr()[ nXmlSize - 1 ] == 0 ) nXmlSize--; CRazaFile pXmlFile; if ( ! pXmlFile.Open( strTemp.c_str(), CRazaFile::modeWrite | CRazaFile::modeCreate | CRazaFile::osWriteThrough ) ) return false; try { if ( nXmlSize ) pXmlFile.Write( oPrinter.CStr(), (UINT)nXmlSize ); pXmlFile.Close(); } catch ( const CRazaException& ) { pXmlFile.Abort(); return false; } return true; }() ) )
 		{
-			DeleteFile( strTemp );
-			theApp.Message( MSG_ERROR, _T("Failed to save host cache: %s"), (LPCTSTR)strTemp );
+			DeleteFile( strTemp.c_str() );
+			wprintf( L"Failed to save host cache: %s\n", strTemp.c_str() );
 			return FALSE;
 		}
 	}
-	catch ( CRazaException* pException )
+	catch ( const CRazaException& )
 	{
-		pException->Delete();
-		DeleteFile( strTemp );
-		theApp.Message( MSG_ERROR, _T("Failed to save host cache: %s"), (LPCTSTR)strTemp );
+		DeleteFile( strTemp.c_str() );
+		wprintf( L"Failed to save host cache: %s\n", strTemp.c_str() );
 		return FALSE;
 	}
 
-	if ( ! MoveFileEx( strTemp, strFile, MOVEFILE_COPY_ALLOWED | MOVEFILE_REPLACE_EXISTING ) )
+	if ( ! MoveFileEx( strTemp.c_str(), strFile.c_str(), MOVEFILE_COPY_ALLOWED | MOVEFILE_REPLACE_EXISTING ) )
 	{
-		DeleteFile( strTemp );
-		theApp.Message( MSG_ERROR, _T("Failed to save host cache: %s"), (LPCTSTR)strFile );
+		DeleteFile( strTemp.c_str() );
+		wprintf( L"Failed to save host cache: %s\n", strFile.c_str() );
 		return FALSE;
 	}
 
@@ -131,18 +130,18 @@ void CHostCache::ToXML(tinyxml2::XMLElement* pNode)
 	struct ListEntry
 	{
 		CHostCacheList*	pList;
-		LPCTSTR			pszName;
+		const wchar_t*			pszName;
 	};
 
 	ListEntry aLists[] =
 	{
-		{ &Gnutella1,	_T("Gnutella1") },
-		{ &Gnutella2,	_T("Gnutella2") },
-		{ &eDonkey,		_T("eDonkey") },
-		{ &G1DNA,		_T("G1DNA") },
-		{ &BitTorrent,	_T("BitTorrent") },
-		{ &Kademlia,	_T("Kademlia") },
-		{ &DC,			_T("DC") }
+		{ &Gnutella1,	L"Gnutella1" },
+		{ &Gnutella2,	L"Gnutella2" },
+		{ &eDonkey,		L"eDonkey" },
+		{ &G1DNA,		L"G1DNA" },
+		{ &BitTorrent,	L"BitTorrent" },
+		{ &Kademlia,	L"Kademlia" },
+		{ &DC,			L"DC" }
 	};
 
 	for ( size_t nIndex = 0 ; nIndex < _countof( aLists ) ; nIndex++ )
@@ -161,7 +160,7 @@ bool CHostCache::FromXML(const tinyxml2::XMLElement* pNode)
 	struct ListEntry
 	{
 		CHostCacheList*	pList;
-		LPCSTR			pszName;
+		const char*			pszName;
 	};
 
 	ListEntry aLists[] =
@@ -177,10 +176,10 @@ bool CHostCache::FromXML(const tinyxml2::XMLElement* pNode)
 
 	for ( const tinyxml2::XMLElement* pList = pNode->FirstChildElement( "list" ) ; pList ; pList = pList->NextSiblingElement( "list" ) )
 	{
-		const CString strName = Conv::Wide( (pList)->Attribute( "name" ) );
+		const std::wstring strName = Conv::Wide( (pList)->Attribute( "name" ) );
 		for ( size_t nIndex = 0 ; nIndex < _countof( aLists ) ; nIndex++ )
 		{
-			if ( _tcsicmp( strName, CString( aLists[nIndex].pszName ) ) == 0 )
+			if ( _tcsicmp( strName.c_str(), WideFromAscii( aLists[nIndex].pszName ).c_str() ) == 0 )
 			{
 				aLists[nIndex].pList->FromXML( pList );
 				break;
@@ -231,7 +230,7 @@ CHostCacheHostPtr CHostCache::Find(const IN6_ADDR* pAddress) const
 	return NULL;
 }
 
-CHostCacheHostPtr CHostCache::Find(LPCTSTR szAddress) const
+CHostCacheHostPtr CHostCache::Find(const wchar_t* szAddress) const
 {
 	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
 	{
@@ -269,7 +268,7 @@ void CHostCache::SanityCheck()
 	}
 }
 
-void CHostCache::OnResolve(PROTOCOLID nProtocol, LPCTSTR szAddress, const IN_ADDR* pAddress, uint16_t nPort)
+void CHostCache::OnResolve(PROTOCOLID nProtocol, const wchar_t* szAddress, const IN_ADDR* pAddress, uint16_t nPort)
 {
 	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
 	{
@@ -359,32 +358,32 @@ void CHostCacheList::Clear()
 //////////////////////////////////////////////////////////////////////
 // CHostCacheList host add
 
-CHostCacheHostPtr CHostCacheList::Add(LPCTSTR pszHost, uint16_t nPort, const IN_ADDR* pFromAddress, uint32_t tSeen, LPCTSTR pszVendor, uint32_t nUptime, uint32_t nCurrentLeaves, uint32_t nLeafLimit)
+CHostCacheHostPtr CHostCacheList::Add(const wchar_t* pszHost, uint16_t nPort, const IN_ADDR* pFromAddress, uint32_t tSeen, const wchar_t* pszVendor, uint32_t nUptime, uint32_t nCurrentLeaves, uint32_t nLeafLimit)
 {
-	CString strHost( pszHost );
-	strHost.Trim();
-	int32_t nPos = strHost.ReverseFind( _T(' ') );
+	std::wstring strHost( pszHost );
+	strHost.erase( 0, strHost.find_first_not_of( L" \t\r\n" ) ), strHost.erase( strHost.find_last_not_of( L" \t\r\n" ) + 1 );
+	int32_t nPos = strHost.rfind(  L' '  );
 	if ( nPos > 0 )
 	{
-		CString strTime = strHost.Mid( nPos + 1 );
-		strHost = strHost.Left( nPos );
-		strHost.TrimRight();
-		tSeen = TimeFromString( strTime );
+		std::wstring strTime = strHost.substr( (std::min)( size_t(  nPos + 1  ), strHost.size() ) );
+		strHost = strHost.substr( 0,  nPos  );
+		strHost.erase( strHost.find_last_not_of( L" \t\r\n" ) + 1 );
+		tSeen = TimeFromString( strTime.c_str() );
 		if ( ! tSeen )
 			return NULL;
 	}
 
-	return Add( NULL, nPort, pFromAddress, tSeen, pszVendor, nUptime, nCurrentLeaves, nLeafLimit, strHost );
+	return Add( NULL, nPort, pFromAddress, tSeen, pszVendor, nUptime, nCurrentLeaves, nLeafLimit, strHost.c_str() );
 }
 
-CHostCacheHostPtr CHostCacheList::Add(const IN_ADDR* pAddress, uint16_t nPort, const IN_ADDR* pFromAddress, uint32_t tSeen, LPCTSTR pszVendor, uint32_t nUptime, uint32_t nCurrentLeaves, uint32_t nLeafLimit, LPCTSTR szAddress)
+CHostCacheHostPtr CHostCacheList::Add(const IN_ADDR* pAddress, uint16_t nPort, const IN_ADDR* pFromAddress, uint32_t tSeen, const wchar_t* pszVendor, uint32_t nUptime, uint32_t nCurrentLeaves, uint32_t nLeafLimit, const wchar_t* szAddress)
 {
 	assert( pAddress || szAddress );
 
 	if ( ! pAddress )
 	{
 		SOCKADDR_IN6 saHost;
-		if ( IPv6FromString( CString( szAddress ), &saHost ) )
+		if ( IPv6FromString( std::wstring( szAddress ), &saHost ) )
 		{
 			if ( saHost.sin6_port )
 				nPort = ntohs( saHost.sin6_port );
@@ -460,7 +459,8 @@ CHostCacheHostPtr CHostCacheList::Add(const IN_ADDR* pAddress, uint16_t nPort, c
 
 			pHost->m_pAddress = *pAddress;
 			if ( szAddress ) pHost->m_sAddress = szAddress;
-			pHost->m_sAddress = pHost->m_sAddress.SpanExcluding( _T(":") );
+			size_t nStopAddr = pHost->m_sAddress.find_first_of( L":" );
+			pHost->m_sAddress = ( nStopAddr == std::wstring::npos ) ? pHost->m_sAddress : pHost->m_sAddress.substr( 0, nStopAddr );
 
 			pHost->Update( nPort, tSeen, pszVendor, nUptime, nCurrentLeaves, nLeafLimit );
 
@@ -474,7 +474,8 @@ CHostCacheHostPtr CHostCacheList::Add(const IN_ADDR* pAddress, uint16_t nPort, c
 	else
 	{
 		if ( szAddress ) pHost->m_sAddress = szAddress;
-		pHost->m_sAddress = pHost->m_sAddress.SpanExcluding( _T(":") );
+		size_t nStopAddr = pHost->m_sAddress.find_first_of( L":" );
+			pHost->m_sAddress = ( nStopAddr == std::wstring::npos ) ? pHost->m_sAddress : pHost->m_sAddress.substr( 0, nStopAddr );
 
 		Update( pHost, nPort, tSeen, pszVendor, nUptime, nCurrentLeaves, nLeafLimit );
 	}
@@ -484,7 +485,7 @@ CHostCacheHostPtr CHostCacheList::Add(const IN_ADDR* pAddress, uint16_t nPort, c
 	return pHost;
 }
 
-CHostCacheHostPtr CHostCacheList::AddIPv6(const IN6_ADDR* pAddress, uint16_t nPort, const IN6_ADDR* pFromAddress, uint32_t tSeen, LPCTSTR pszVendor, uint32_t nUptime, uint32_t nCurrentLeaves, uint32_t nLeafLimit, LPCTSTR szAddress)
+CHostCacheHostPtr CHostCacheList::AddIPv6(const IN6_ADDR* pAddress, uint16_t nPort, const IN6_ADDR* pFromAddress, uint32_t tSeen, const wchar_t* pszVendor, uint32_t nUptime, uint32_t nCurrentLeaves, uint32_t nLeafLimit, const wchar_t* szAddress)
 {
 	assert( pAddress );
 
@@ -532,15 +533,18 @@ CHostCacheHostPtr CHostCacheList::AddIPv6(const IN6_ADDR* pAddress, uint16_t nPo
 	else
 	{
 		if ( szAddress ) pHost->m_sAddress = szAddress;
-		if ( pHost->m_sAddress.Find( _T("]") ) > 0 ) //Is IPv6?
-			pHost->m_sAddress = pHost->m_sAddress.SpanIncluding( _T("]") );
+		if ( pHost->m_sAddress.find( L"]" ) > 0 ) //Is IPv6?
+		{
+			size_t nSpanEnd = pHost->m_sAddress.find_first_not_of( L"]" );
+			pHost->m_sAddress = ( nSpanEnd == std::wstring::npos ) ? pHost->m_sAddress : pHost->m_sAddress.substr( 0, nSpanEnd );
+		}
 
 		Update( pHost, nPort, tSeen, pszVendor, nUptime, nCurrentLeaves, nLeafLimit );
 	}
 	return pHost;
 }
 
-void CHostCacheList::Update(CHostCacheHostPtr pHost, uint16_t nPort, uint32_t tSeen, LPCTSTR pszVendor, uint32_t nUptime, uint32_t nCurrentLeaves, uint32_t nLeafLimit)
+void CHostCacheList::Update(CHostCacheHostPtr pHost, uint16_t nPort, uint32_t tSeen, const wchar_t* pszVendor, uint32_t nUptime, uint32_t nCurrentLeaves, uint32_t nLeafLimit)
 {
 	CQuickLock oLock( m_pSection );
 
@@ -577,13 +581,13 @@ CHostCacheIterator CHostCacheList::Remove(CHostCacheHostPtr pHost)
 
 	j = m_HostsTime.erase( j );
 
-	CHostCacheMapItr i = std::find_if( m_Hosts.begin(), m_Hosts.end(), std::bind2nd( is_host(), pHost ) );
+	CHostCacheMapItr i = std::find_if( m_Hosts.begin(), m_Hosts.end(), [ pHost ]( const CHostCacheMapPair& _Pair ) { return is_host()( _Pair, pHost ); } );
 
 	if ( i != m_Hosts.end() )
 		m_Hosts.erase( i );
 	else
 	{
-		CHostCacheMapItrIPv6 x = std::find_if( m_HostsIPv6.begin(), m_HostsIPv6.end(), std::bind2nd( is_host_ipv6(), pHost ) );
+		CHostCacheMapItrIPv6 x = std::find_if( m_HostsIPv6.begin(), m_HostsIPv6.end(), [ pHost ]( const CHostCacheMapPairIPv6& _Pair ) { return is_host_ipv6()( _Pair, pHost ); } );
 		if ( x != m_HostsIPv6.end() )
 			m_HostsIPv6.erase( x );
 	}
@@ -638,7 +642,7 @@ void CHostCacheList::SanityCheck()
 	}
 }
 
-void CHostCacheList::OnResolve(LPCTSTR szAddress, const IN_ADDR* pAddress, uint16_t nPort)
+void CHostCacheList::OnResolve(const wchar_t* szAddress, const IN_ADDR* pAddress, uint16_t nPort)
 {
 	if ( pAddress )
 	{
@@ -661,14 +665,14 @@ void CHostCacheList::OnResolve(LPCTSTR szAddress, const IN_ADDR* pAddress, uint1
 		if ( pHost )
 		{
 			CHostCacheMapItr i = std::find_if( m_Hosts.begin(), m_Hosts.end(),
-				std::bind2nd( is_host(), pHost ) );
+				[ pHost ]( const CHostCacheMapPair& _Pair ) { return is_host()( _Pair, pHost ); } );
 			// Remove from old place
 			if ( i != m_Hosts.end() )
 				m_Hosts.erase( i );
 			else
 			{
 				CHostCacheMapItrIPv6 i = std::find_if( m_HostsIPv6.begin(), m_HostsIPv6.end(),
-					std::bind2nd( is_host_ipv6(), pHost ) );
+					[ pHost ]( const CHostCacheMapPairIPv6& _Pair ) { return is_host_ipv6()( _Pair, pHost ); } );
 				if ( i != m_HostsIPv6.end() )
 					m_HostsIPv6.erase( i );
 			}
@@ -711,7 +715,7 @@ void CHostCacheList::OnFailure(const IN_ADDR* pAddress, uint16_t nPort, bool bRe
 		pHost->m_tFailure = static_cast< uint32_t >( time( NULL ) );
 		pHost->m_bCheckedLocally = TRUE;
 
-		if ( ! pHost->m_sAddress.IsEmpty() )
+		if ( ! pHost->m_sAddress.empty() )
 		{
 			// Clear current IP address to re-resolve name later
 			pHost->m_pAddress.s_addr = INADDR_ANY;
@@ -738,7 +742,7 @@ void CHostCacheList::OnFailure(const IN6_ADDR* pAddress, uint16_t nPort, bool bR
 		pHost->m_tFailure = static_cast< uint32_t >( time( NULL ) );
 		pHost->m_bCheckedLocally = TRUE;
 
-		if ( ! pHost->m_sAddress.IsEmpty() )
+		if ( ! pHost->m_sAddress.empty() )
 		{
 			// Clear current IP address to re-resolve name later
 			pHost->m_pAddress.s_addr = INADDR_ANY;
@@ -750,7 +754,7 @@ void CHostCacheList::OnFailure(const IN6_ADDR* pAddress, uint16_t nPort, bool bR
 	}
 }
 
-void CHostCacheList::OnFailure(LPCTSTR szAddress, bool bRemove)
+void CHostCacheList::OnFailure(const wchar_t* szAddress, bool bRemove)
 {
 	CQuickLock oLock( m_pSection );
 
@@ -891,14 +895,14 @@ void CHostCacheList::PruneHosts()
 			i = m_HostsTime.erase( i );
 			
 			CHostCacheMapItr index = std::find_if( m_Hosts.begin(), m_Hosts.end(),
-				std::bind2nd( is_host(), pHost ) );
+				[ pHost ]( const CHostCacheMapPair& _Pair ) { return is_host()( _Pair, pHost ); } );
 
 			if ( index != m_Hosts.end() )
 				m_Hosts.erase( index );
 			else
 			{
 				CHostCacheMapItrIPv6 index = std::find_if( m_HostsIPv6.begin(), m_HostsIPv6.end(),
-					std::bind2nd( is_host_ipv6(), pHost ) );
+					[ pHost ]( const CHostCacheMapPairIPv6& _Pair ) { return is_host_ipv6()( _Pair, pHost ); } );
 
 				if ( index != m_HostsIPv6.end() )
 					m_HostsIPv6.erase( index );
@@ -918,14 +922,14 @@ void CHostCacheList::PruneHosts()
 		i = m_HostsTime.erase( i );
 			
 		CHostCacheMapItr index = std::find_if( m_Hosts.begin(), m_Hosts.end(),
-				std::bind2nd( is_host(), pHost ) );
+				[ pHost ]( const CHostCacheMapPair& _Pair ) { return is_host()( _Pair, pHost ); } );
 
 		if ( index != m_Hosts.end() )
 			m_Hosts.erase( index );
 		else
 		{
 			CHostCacheMapItrIPv6 index = std::find_if( m_HostsIPv6.begin(), m_HostsIPv6.end(),
-				std::bind2nd( is_host_ipv6(), pHost ) );
+				[ pHost ]( const CHostCacheMapPairIPv6& _Pair ) { return is_host_ipv6()( _Pair, pHost ); } );
 
 			if ( index != m_HostsIPv6.end() )
 				m_HostsIPv6.erase( index );
@@ -973,7 +977,7 @@ bool CHostCacheList::FromXML(const tinyxml2::XMLElement* pNode)
 		{	// IPv4
 			if ( ! Security.IsDenied( &pHost->m_pAddress ) &&
 				 ! Find( &pHost->m_pAddress ) &&
-				 ! Find( pHost->m_sAddress ) )
+				 ! Find( pHost->m_sAddress.c_str() ) )
 			{
 				m_Hosts.insert( CHostCacheMapPair( pHost->m_pAddress, pHost ) );
 				m_HostsTime.insert( pHost );
@@ -985,7 +989,7 @@ bool CHostCacheList::FromXML(const tinyxml2::XMLElement* pNode)
 		{	// IPv6
 			if ( ! Security.IsDenied( &pHost->m_pAddressIPv6 ) &&
 				 ! Find( &pHost->m_pAddressIPv6 ) &&
-				 ! Find( pHost->m_sAddress ) )
+				 ! Find( pHost->m_sAddress.c_str() ) )
 			{
 				m_HostsIPv6.insert( CHostCacheMapPairIPv6( pHost->m_pAddressIPv6, pHost ) );
 				m_HostsTime.insert( pHost );
@@ -1002,59 +1006,59 @@ bool CHostCacheList::FromXML(const tinyxml2::XMLElement* pNode)
 	return true;
 }
 
-int32_t CHostCache::Import(LPCTSTR pszFile, BOOL bFreshOnly)
+int32_t CHostCache::Import(const wchar_t* pszFile, BOOL bFreshOnly)
 {
 	int32_t nImported = 0;
 
-	theApp.Message( MSG_DEBUG, _T( "Looking for: %s" ), pszFile );
+	wprintf( L"Looking for: %s\n", pszFile );
 
 	// 原 CFileFind 枚举 → Win32 FindFirstFile（MFC 移除阶段 6）。
 	WIN32_FIND_DATA wfd;
 	HANDLE hFind = ::FindFirstFile( pszFile, &wfd );
 	if ( hFind != INVALID_HANDLE_VALUE )
 	{
-		CString strDir( pszFile );
-		int32_t nSlash = strDir.ReverseFind( _T('\\') );
-		if ( nSlash < 0 ) nSlash = strDir.ReverseFind( _T('/') );
-		strDir = ( nSlash >= 0 ) ? strDir.Left( nSlash + 1 ) : CString();
+		std::wstring strDir( pszFile );
+		int32_t nSlash = strDir.rfind(  L'\\'  );
+		if ( nSlash < 0 ) nSlash = strDir.rfind(  L'/'  );
+		strDir = ( nSlash >= 0 ) ? strDir.substr( 0,  nSlash + 1  ) : std::wstring();
 
 		do
 		{
 			if ( wfd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY )
 				continue;
 
-			const CString strPath = strDir + wfd.cFileName;
-			LPCTSTR szExt = PathFindExtension( strPath );
+			const std::wstring strPath = strDir + wfd.cFileName;
+			const wchar_t* szExt = PathFindExtension( strPath.c_str() );
 
 		// Ignore too old file
-		if ( bFreshOnly && ! IsFileNewerThan( strPath, 90ull * 24 * 60 * 60 * 1000 ) ) // 90 days
+		if ( bFreshOnly && ! IsFileNewerThan( strPath.c_str(), 90ull * 24 * 60 * 60 * 1000 ) ) // 90 days
 		{
-			theApp.Message( MSG_DEBUG, _T( "Ignoring too old file: %s" ), (LPCTSTR)strPath );
+			wprintf( L"Ignoring too old file: %s\n", strPath.c_str() );
 			continue;
 		}
 
-		CFile pFile;
-		if ( ! pFile.Open( strPath, CFile::modeRead | CFile::shareDenyWrite | CFile::osSequentialScan ) )
+		CRazaFile pFile;
+		if ( ! pFile.Open( strPath.c_str(), CRazaFile::modeRead | CRazaFile::shareDenyWrite | CRazaFile::osSequentialScan ) )
 		{
-			theApp.Message( MSG_DEBUG, _T( "Failed to open file: %s" ), (LPCTSTR)strPath );
+			wprintf( L"Failed to open file: %s\n", strPath.c_str() );
 			continue;
 		}
 
-		if ( _tcsicmp( szExt, _T( ".bz2" ) ) == 0 )
+		if ( _tcsicmp( szExt, L".bz2" ) == 0 )
 		{
-			theApp.Message( MSG_NOTICE, _T( "Importing DC++ Hub List file: %s" ), (LPCTSTR)strPath );
+			wprintf( L"Importing DC++ Hub List file: %s\n", strPath.c_str() );
 
 			nImported = ImportHubList( &pFile );
 		}
-		else if ( _tcsicmp( szExt, _T( ".met" ) ) == 0 )
+		else if ( _tcsicmp( szExt, L".met" ) == 0 )
 		{
-			theApp.Message( MSG_NOTICE, _T( "Importing Server.met file: %s" ), (LPCTSTR)strPath );
+			wprintf( L"Importing Server.met file: %s\n", strPath.c_str() );
 
 			nImported = ImportMET( &pFile );
 		}
-		else if ( _tcsicmp( szExt, _T( ".dat" ) ) == 0 )
+		else if ( _tcsicmp( szExt, L".dat" ) == 0 )
 		{
-			theApp.Message( MSG_NOTICE, _T( "Importing Kademlia Nodes file: %s" ), (LPCTSTR)strPath );
+			wprintf( L"Importing Kademlia Nodes file: %s\n", strPath.c_str() );
 
 			nImported = ImportNodes( &pFile );
 		}
@@ -1069,7 +1073,7 @@ int32_t CHostCache::Import(LPCTSTR pszFile, BOOL bFreshOnly)
 	return nImported;
 }
 
-int32_t CHostCache::ImportHubList(CFile* pFile)
+int32_t CHostCache::ImportHubList(CRazaFile* pFile)
 {
 	uint32_t nSize = (uint32_t)pFile->GetLength();
 
@@ -1083,27 +1087,27 @@ int32_t CHostCache::ImportHubList(CFile* pFile)
 		return 0;
 	pBuffer.m_nLength = nSize;
 
-	if ( ! pBuffer.UnBZip() )
+	if ( ! RazaCompression::UnBZip( pBuffer ) )
 		// Decompression error
 		return 0;
 
-	CString strEncoding;
+	std::wstring strEncoding;
 	auto_ptr< CXMLElement > pHublist ( CXMLElement::FromString(
-		pBuffer.ReadString( pBuffer.m_nLength ), TRUE, &strEncoding ) );
-	if ( strEncoding.CompareNoCase( _T("utf-8") ) == 0 )
+		pBuffer.ReadString( pBuffer.m_nLength ).c_str(), TRUE, &strEncoding ) );
+	if ( _wcsicmp( strEncoding.c_str(), L"utf-8" ) == 0 )
 		// Reload as UTF-8
 		pHublist.reset( CXMLElement::FromString(
-			pBuffer.ReadString( pBuffer.m_nLength, CP_UTF8 ), TRUE ) );
+			pBuffer.ReadString( pBuffer.m_nLength, CP_UTF8 ).c_str(), TRUE ) );
 	if ( ! pHublist.get() )
 		// XML decoding error
 		return FALSE;
 
-	if ( ! pHublist->IsNamed( _T("Hublist") ) )
+	if ( ! pHublist->IsNamed( L"Hublist" ) )
 		// Invalid XML file format
 		return FALSE;
 
 	CXMLElement* pHubs = pHublist->GetFirstElement();
-	if ( !  pHubs || ! pHubs->IsNamed( _T("Hubs") ) )
+	if ( !  pHubs || ! pHubs->IsNamed( L"Hubs" ) )
 		// Invalid XML file format
 		return FALSE;
 
@@ -1111,28 +1115,28 @@ int32_t CHostCache::ImportHubList(CFile* pFile)
 	for ( POSITION pos = pHubs->GetElementIterator() ; pos ; )
 	{
 		CXMLElement* pHub = pHubs->GetNextElement( pos );
-		if ( pHub->IsNamed( _T("Hub") ) )
+		if ( pHub->IsNamed( L"Hub" ) )
 		{
-			CString sAddress = pHub->GetAttributeValue( _T("Address") );
-			if ( _tcsnicmp( sAddress, _T("dchub://"), 8 ) == 0 )
-				sAddress = sAddress.Mid( 8 );
-			else if ( _tcsnicmp( sAddress, _T("adc://"), 6 ) == 0 )
+			std::wstring sAddress = pHub->GetAttributeValue( L"Address" );
+			if ( _tcsnicmp( sAddress.c_str(), L"dchub://", 8 ) == 0 )
+				sAddress = sAddress.substr( (std::min)( size_t(  8  ), sAddress.size() ) );
+			else if ( _tcsnicmp( sAddress.c_str(), L"adc://", 6 ) == 0 )
 				// Skip ADC-hubs
 				continue;
-			else if ( _tcsnicmp( sAddress, _T("adcs://"), 7 ) == 0 )
+			else if ( _tcsnicmp( sAddress.c_str(), L"adcs://", 7 ) == 0 )
 				// Skip ADCS-hubs
 				continue;
 
-			int32_t nUsers = _tstoi( pHub->GetAttributeValue( _T("Users") ) );
-			int32_t nMaxusers = _tstoi( pHub->GetAttributeValue( _T("Maxusers") ) );
+			int32_t nUsers = _wtoi( pHub->GetAttributeValue( L"Users" ).c_str() );
+			int32_t nMaxusers = _wtoi( pHub->GetAttributeValue( L"Maxusers" ).c_str() );
 
 			CQuickLock oLock( DC.m_pSection );
 			CHostCacheHostPtr pServer = DC.Add( NULL, protocolPorts[ PROTOCOL_DC ], NULL, 0,
-				protocolNames[ PROTOCOL_DC ], 0, nUsers, nMaxusers, sAddress );
+				protocolNames[ PROTOCOL_DC ], 0, nUsers, nMaxusers, sAddress.c_str() );
 			if ( pServer )
 			{
-				pServer->m_sName = pHub->GetAttributeValue( _T("Name") );
-				pServer->m_sDescription = pHub->GetAttributeValue( _T("Description") );
+				pServer->m_sName = pHub->GetAttributeValue( L"Name" );
+				pServer->m_sDescription = pHub->GetAttributeValue( L"Description" );
 				nHubs ++;
 			}
 		}
@@ -1141,7 +1145,7 @@ int32_t CHostCache::ImportHubList(CFile* pFile)
 	return nHubs;
 }
 
-int32_t CHostCache::ImportMET(CFile* pFile)
+int32_t CHostCache::ImportMET(CRazaFile* pFile)
 {
 	uint8_t nVersion = 0;
 	pFile->Read( &nVersion, sizeof(nVersion) );
@@ -1201,7 +1205,7 @@ int32_t CHostCache::ImportMET(CFile* pFile)
 	return nServers;
 }
 
-int32_t CHostCache::ImportNodes(CFile* pFile)
+int32_t CHostCache::ImportNodes(CRazaFile* pFile)
 {
 	int32_t nServers = 0;
 	uint32_t nVersion = 0;
@@ -1350,7 +1354,7 @@ bool CHostCache::CheckMinimumServers(PROTOCOLID nProtocol)
 	// Load default server list (if necessary)
 	int32_t nImported = LoadDefaultServers( nProtocol );
 
-	const static CString sRootPathes[] =
+	const static std::wstring sRootPathes[] =
 	{
 		theApp.GetAppDataFolder()
 	};
@@ -1358,41 +1362,41 @@ bool CHostCache::CheckMinimumServers(PROTOCOLID nProtocol)
 	// Get the server list from eMule (mods) if possible
 	if ( nProtocol == PROTOCOL_ED2K )
 	{
-		const static LPCTSTR sServerMetPathes[] =
+		const static const wchar_t* sServerMetPathes[] =
 		{
-			{ _T( "\\Neo Mule\\config\\server.met" ) },
-			{ _T( "\\Neo Mule\\server.met" ) },
-			{ _T( "\\aMule\\config\\server.met" ) },
-			{ _T( "\\aMule\\server.met" ) },
-			{ _T( "\\eMule\\config\\server.met" ) },
-			{ _T( "\\eMule\\server.met" ) },
-			{ _T( "\\hebMule\\config\\server.met" ) },
-			{ _T( "\\hebMule\\server.met" ) }
+			{ L"\\Neo Mule\\config\\server.met" },
+			{ L"\\Neo Mule\\server.met" },
+			{ L"\\aMule\\config\\server.met" },
+			{ L"\\aMule\\server.met" },
+			{ L"\\eMule\\config\\server.met" },
+			{ L"\\eMule\\server.met" },
+			{ L"\\hebMule\\config\\server.met" },
+			{ L"\\hebMule\\server.met" }
 		};
 
 		for ( int32_t i = 0; i < _countof( sRootPathes ); ++i )
 			for ( int32_t j = 0; j < _countof( sServerMetPathes ); ++j )
-				nImported += Import( sRootPathes[ i ] + sServerMetPathes[ j ], TRUE );
+				nImported += Import( ( sRootPathes[ i ] + sServerMetPathes[ j ] ).c_str(), TRUE );
 	}
 	// Get the hub list from DC++ (mods) if possible
 	else if ( nProtocol == PROTOCOL_DC )
 	{
-		const static LPCTSTR sHubListPathes[] =
+		const static const wchar_t* sHubListPathes[] =
 		{
-			{ _T( "\\AirDC++\\HubLists\\*.xml.bz2" ) },
-			{ _T( "\\ApexDC++\\HubLists\\*.xml.bz2" ) },
-			{ _T( "\\DC++\\HubLists\\*.xml.bz2" ) },
-			{ _T( "\\EiskaltDC++\\HubLists\\*.xml.bz2" ) },
-			{ _T( "\\FlylinkDC++\\HubLists\\*.xml.bz2" ) },
-			{ _T( "\\PeLinkDC\\Settings\\HubLists\\*.xml.bz2" ) }
+			{ L"\\AirDC++\\HubLists\\*.xml.bz2" },
+			{ L"\\ApexDC++\\HubLists\\*.xml.bz2" },
+			{ L"\\DC++\\HubLists\\*.xml.bz2" },
+			{ L"\\EiskaltDC++\\HubLists\\*.xml.bz2" },
+			{ L"\\FlylinkDC++\\HubLists\\*.xml.bz2" },
+			{ L"\\PeLinkDC\\Settings\\HubLists\\*.xml.bz2" }
 		};
 
 		for ( int32_t i = 0; i < _countof( sRootPathes ); ++i )
 			for ( int32_t j = 0; j < _countof( sHubListPathes ); ++j )
-				nImported += Import( sRootPathes[ i ] + sHubListPathes[ j ], TRUE );
+				nImported += Import( ( sRootPathes[ i ] + sHubListPathes[ j ] ).c_str(), TRUE );
 	}
 
-	theApp.Message( MSG_NOTICE, _T( "Imported %d new servers." ), nImported );
+	wprintf( L"Imported %d new servers.\n", nImported );
 
 	return EnoughServers( nProtocol );
 }
@@ -1403,22 +1407,22 @@ bool CHostCache::CheckMinimumServers(PROTOCOLID nProtocol)
 int32_t CHostCache::LoadDefaultServers(PROTOCOLID nProtocol)
 {
 	int32_t nServers = 0;
-	CString strFile = Settings.General.Path + _T("\\Data\\DefaultServers.dat");
+	std::wstring strFile = Settings.General.Path + L"\\Data\\DefaultServers.dat";
 
-	auto ProcessServerLine = [&]( CString strLine ) -> void
+	auto ProcessServerLine = [&]( std::wstring strLine ) -> void
 	{
-		strLine.Trim( _T(" \t\r\n") );
-		if ( strLine.GetLength() < 9 )
+		strLine.erase( 0, strLine.find_first_not_of( L" \t\r\n" ) ), strLine.erase( strLine.find_last_not_of( L" \t\r\n" ) + 1 );
+		if ( strLine.length() < 9 )
 			 // Blank comment line
 			return;
 
-		LPCTSTR szServer = strLine;
-		if ( *szServer == _T('#') )
+		const wchar_t* szServer = strLine.c_str();
+		if ( *szServer == L'#' )
 			// Comment line
 			return;
 
 		BOOL bPriority = FALSE;
-		if ( *szServer == _T('P') )
+		if ( *szServer == L'P' )
 		{
 			bPriority = TRUE;
 			++szServer;
@@ -1427,28 +1431,28 @@ int32_t CHostCache::LoadDefaultServers(PROTOCOLID nProtocol)
 		CHostCacheList* pCache = NULL;
 		switch ( *szServer )
 		{
-		case _T('L'):
+		case L'L':
 			pCache = &Gnutella1;
 			++szServer;
 			break;
-		case _T('G'):
+		case L'G':
 			pCache = &Gnutella2;
 			++szServer;
 			break;
-		case _T(' '):	// compatibility
-		case _T('E'):	// new way
+		case L' ':	// compatibility
+		case L'E':	// new way
 			pCache = &eDonkey;
 			++szServer;
 			break;
-		case _T('B'):
+		case L'B':
 			pCache = &BitTorrent;
 			++szServer;
 			break;
-		case _T('K'):
+		case L'K':
 			pCache = &Kademlia;
 			++szServer;
 			break;
-		case _T('D'):
+		case L'D':
 			pCache = &DC;
 			++szServer;
 			break;
@@ -1461,7 +1465,7 @@ int32_t CHostCache::LoadDefaultServers(PROTOCOLID nProtocol)
 			// Unneeded protocol
 			return;
 
-		for ( ; *szServer == _T(' '); ++szServer );
+		for ( ; *szServer == L' '; ++szServer );
 
 		CQuickLock oLock( pCache->m_pSection );
 		if ( CHostCacheHostPtr pServer = pCache->Add( szServer ) )
@@ -1472,15 +1476,15 @@ int32_t CHostCache::LoadDefaultServers(PROTOCOLID nProtocol)
 	};
 
 	// New format: semantic XML document
-	if ( PathFileExists( strFile ) )
+	if ( PathFileExists( strFile.c_str() ) )
 	{
 		tinyxml2::XMLDocument oDoc;
-		if ( oDoc.LoadFile( CStringA( strFile ) ) == tinyxml2::XML_SUCCESS )
+		if ( oDoc.LoadFile( Conv::Utf8( strFile ).c_str() ) == tinyxml2::XML_SUCCESS )
 		{
 			const tinyxml2::XMLElement* pRoot = oDoc.RootElement();
 			if ( pRoot != NULL && _stricmp( pRoot->Name(), "servers" ) == 0 )
 			{
-				theApp.Message( MSG_NOTICE, _T("Loading default server list for %s: %s"), protocolNames[ nProtocol ], (LPCTSTR)strFile );
+				wprintf( L"Loading default server list for %s: %s\n", protocolNames[ nProtocol ], strFile.c_str() );
 
 				for ( const tinyxml2::XMLElement* pElem = pRoot->FirstChildElement( "server" ) ; pElem ; pElem = pElem->NextSiblingElement( "server" ) )
 				{
@@ -1491,11 +1495,11 @@ int32_t CHostCache::LoadDefaultServers(PROTOCOLID nProtocol)
 					if ( pszType == NULL || !*pszType || pszHost == NULL || !*pszHost )
 						continue;
 
-					CString strLine;
+					std::wstring strLine;
 					if ( pElem->BoolAttribute( "priority", false ) )
-						strLine += _T('P');
-					strLine += (TCHAR)pszType[ 0 ];
-					strLine += _T(' ');
+						strLine += L'P';
+					strLine += (wchar_t)pszType[ 0 ];
+					strLine += L' ';
 					strLine += Conv::Wide( pszHost );
 					ProcessServerLine( strLine );
 				}
@@ -1506,14 +1510,14 @@ int32_t CHostCache::LoadDefaultServers(PROTOCOLID nProtocol)
 	}
 
 	// Legacy text format
-	CStdioFile pFile;
-	if ( pFile.Open( strFile, CFile::modeRead | CFile::shareDenyWrite | CFile::osSequentialScan ) )
+	CRazaStdioFile pFile;
+	if ( pFile.Open( strFile.c_str(), CRazaFile::modeRead | CRazaFile::shareDenyWrite | CRazaFile::osSequentialScan ) )
 	{
-		theApp.Message( MSG_NOTICE, _T("Loading default server list for %s: %s"), protocolNames[ nProtocol ], (LPCTSTR)strFile );
+		wprintf( L"Loading default server list for %s: %s\n", protocolNames[ nProtocol ], strFile.c_str() );
 
 		for (;;)
 		{
-			CString strLine;
+			std::wstring strLine;
 			if ( ! pFile.ReadString( strLine ) )
 				// End of file
 				break;
@@ -1582,10 +1586,10 @@ uint32_t CHostCacheHost::Seen() const
 	return m_tSeen;
 }
 
-CString CHostCacheHost::Address() const
+std::wstring CHostCacheHost::Address() const
 {
 	if ( m_pAddress.s_addr != INADDR_ANY )
-		return CString( inet_ntoa( m_pAddress ) );
+		return WideFromAscii( inet_ntoa( m_pAddress  ) );
 	else if( IsIPv6Host() )
 		return IPv6ToString( &m_pAddressIPv6, true );
 	else
@@ -1595,18 +1599,18 @@ CString CHostCacheHost::Address() const
 //////////////////////////////////////////////////////////////////////
 // CHostCacheHost XML serialization
 
-static CString HostCacheFormatIPv4(const IN_ADDR& addr)
+static std::wstring HostCacheFormatIPv4(const IN_ADDR& addr)
 {
 	const uint8_t* pBytes = (const uint8_t*)&addr;
-	CString strValue;
-	strValue.Format( _T("%u.%u.%u.%u"), pBytes[0], pBytes[1], pBytes[2], pBytes[3] );
+	std::wstring strValue;
+	strValue = std::format( L"{}.{}.{}.{}",  pBytes[0],  pBytes[1],  pBytes[2],  pBytes[3]  );
 	return strValue;
 }
 
-static void HostCacheParseIPv4(const CString& strValue, IN_ADDR& addr)
+static void HostCacheParseIPv4(const std::wstring& strValue, IN_ADDR& addr)
 {
 	uint32_t nA = 0, nB = 0, nC = 0, nD = 0;
-	if ( _stscanf( (LPCTSTR)strValue, _T("%u.%u.%u.%u"), &nA, &nB, &nC, &nD ) == 4 &&
+	if ( _stscanf( strValue.c_str(), L"%u.%u.%u.%u", &nA, &nB, &nC, &nD ) == 4 &&
 		nA < 256 && nB < 256 && nC < 256 && nD < 256 )
 	{
 		uint8_t* pBytes = (uint8_t*)&addr;
@@ -1621,27 +1625,27 @@ static void HostCacheParseIPv4(const CString& strValue, IN_ADDR& addr)
 	}
 }
 
-static CString HostCacheFormatTime(uint32_t tValue)
+static std::wstring HostCacheFormatTime(uint32_t tValue)
 {
 	time_t tTime = (time_t)tValue;
 	tm oTime = {};
 	if ( gmtime_s( &oTime, &tTime ) != 0 )
-		return CString();
+		return std::wstring();
 
-	CString strValue;
-	strValue.Format( _T("%04d-%02d-%02dT%02d:%02d:%02dZ"),
-		oTime.tm_year + 1900, oTime.tm_mon + 1, oTime.tm_mday,
-		oTime.tm_hour, oTime.tm_min, oTime.tm_sec );
+	std::wstring strValue;
+	strValue = std::format( L"{:04}-{:02}-{:02}T{:02}:{:02}:{:02}Z", 
+		oTime.tm_year + 1900,  oTime.tm_mon + 1,  oTime.tm_mday, 
+		oTime.tm_hour,  oTime.tm_min,  oTime.tm_sec  );
 	return strValue;
 }
 
-static uint32_t HostCacheParseTime(const CString& strValue)
+static uint32_t HostCacheParseTime(const std::wstring& strValue)
 {
-	if ( strValue.IsEmpty() )
+	if ( strValue.empty() )
 		return 0;
 
 	int32_t nYear = 0, nMonth = 0, nDay = 0, nHour = 0, nMinute = 0, nSecond = 0;
-	if ( _stscanf( (LPCTSTR)strValue, _T("%d-%d-%dT%d:%d:%d"),
+	if ( _stscanf( strValue.c_str(), L"%d-%d-%dT%d:%d:%d",
 		&nYear, &nMonth, &nDay, &nHour, &nMinute, &nSecond ) != 6 )
 		return 0;
 	if ( nYear < 1970 || nMonth < 1 || nMonth > 12 || nDay < 1 || nDay > 31 )
@@ -1659,13 +1663,13 @@ static uint32_t HostCacheParseTime(const CString& strValue)
 	return ( tValue == (time_t)-1 ) ? 0 : (uint32_t)tValue;
 }
 
-static void HostCachePutTime(tinyxml2::XMLElement* pNode, LPCSTR pszName, uint32_t tValue)
+static void HostCachePutTime(tinyxml2::XMLElement* pNode, const char* pszName, uint32_t tValue)
 {
 	if ( tValue != 0 )
 		{ std::string strVal = Conv::Utf8( HostCacheFormatTime( tValue ) ); if ( !strVal.empty() ) (pNode)->SetAttribute( pszName, strVal.c_str() ); };
 }
 
-static uint32_t HostCacheGetTime(const tinyxml2::XMLElement* pNode, LPCSTR pszName)
+static uint32_t HostCacheGetTime(const tinyxml2::XMLElement* pNode, const char* pszName)
 {
 	return HostCacheParseTime( Conv::Wide( (pNode)->Attribute( pszName ) ) );
 }
@@ -1724,12 +1728,12 @@ bool CHostCacheHost::FromXML(const tinyxml2::XMLElement* pNode)
 	if ( pNode == NULL )
 		return false;
 
-	CString strValue = Conv::Wide( (pNode)->Attribute( "ipv4" ) );
-	if ( ! strValue.IsEmpty() )
+	std::wstring strValue = Conv::Wide( (pNode)->Attribute( "ipv4" ) );
+	if ( ! strValue.empty() )
 		HostCacheParseIPv4( strValue, m_pAddress );
 
 	strValue = Conv::Wide( (pNode)->Attribute( "ipv6" ) );
-	if ( ! strValue.IsEmpty() )
+	if ( ! strValue.empty() )
 	{
 		IN6_ADDR oAddress = IN6_ADDR();
 		if ( IPv6FromString( strValue, &oAddress ) )
@@ -1748,8 +1752,8 @@ bool CHostCacheHost::FromXML(const tinyxml2::XMLElement* pNode)
 	m_tRetryAfter = HostCacheGetTime( pNode, "retryAfter" );
 
 	strValue = Conv::Wide( (pNode)->Attribute( "vendor" ) );
-	if ( ! strValue.IsEmpty() )
-		m_pVendor = VendorCache.Lookup( strValue );
+	if ( ! strValue.empty() )
+		m_pVendor = VendorCache.Lookup( strValue.c_str() );
 
 	m_sName = Conv::Wide( (pNode)->Attribute( "name" ) );
 	m_sDescription = Conv::Wide( (pNode)->Attribute( "description" ) );
@@ -1767,7 +1771,7 @@ bool CHostCacheHost::FromXML(const tinyxml2::XMLElement* pNode)
 		m_tKeyTime = HostCacheGetTime( pNode, "keyTime" );
 		m_nKeyHost = (uint32_t)(pNode)->UnsignedAttribute( "keyHost" );
 		strValue = Conv::Wide( (pNode)->Attribute( "keyHostIPv6" ) );
-		if ( ! strValue.IsEmpty() )
+		if ( ! strValue.empty() )
 		{
 			IN6_ADDR oAddress = IN6_ADDR();
 			if ( IPv6FromString( strValue, &oAddress ) )
@@ -1781,9 +1785,9 @@ bool CHostCacheHost::FromXML(const tinyxml2::XMLElement* pNode)
 	m_nDailyUptime = (uint32_t)(pNode)->UnsignedAttribute( "dailyUptime" );
 	m_sCountry = Conv::Wide( (pNode)->Attribute( "country" ) );
 	m_bDHT = (pNode)->BoolAttribute( "dht", false ) ? TRUE : FALSE;
-	{ const char* pszHash = (pNode)->Attribute( "btGuid" ); if ( pszHash && *pszHash ) (m_oBtGUID).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ) ); };
+	{ const char* pszHash = (pNode)->Attribute( "btGuid" ); if ( pszHash && *pszHash ) (m_oBtGUID).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ).c_str() ); };
 	m_oBtGUID.validate();
-	{ const char* pszHash = (pNode)->Attribute( "guid" ); if ( pszHash && *pszHash ) (m_oGUID).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ) ); };
+	{ const char* pszHash = (pNode)->Attribute( "guid" ); if ( pszHash && *pszHash ) (m_oGUID).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ).c_str() ); };
 	m_oGUID.validate();
 	m_nKADVersion = (uint8_t)(uint32_t)(pNode)->UnsignedAttribute( "kadVersion" );
 	m_tConnect = HostCacheGetTime( pNode, "connect" );
@@ -1797,7 +1801,7 @@ bool CHostCacheHost::FromXML(const tinyxml2::XMLElement* pNode)
 //////////////////////////////////////////////////////////////////////
 // CHostCacheHost update
 
-bool CHostCacheHost::Update(uint16_t nPort, uint32_t tSeen, LPCTSTR pszVendor, uint32_t nUptime, uint32_t nCurrentLeaves, uint32_t nLeafLimit)
+bool CHostCacheHost::Update(uint16_t nPort, uint32_t tSeen, const wchar_t* pszVendor, uint32_t nUptime, uint32_t nCurrentLeaves, uint32_t nLeafLimit)
 {
 	bool bChanged = FALSE;
 
@@ -1837,12 +1841,12 @@ bool CHostCacheHost::Update(uint16_t nPort, uint32_t tSeen, LPCTSTR pszVendor, u
 
 	if ( pszVendor != NULL )
 	{
-		CString strVendorCode(pszVendor);
-		strVendorCode.Trim();
+		std::wstring strVendorCode(pszVendor);
+		strVendorCode.erase( 0, strVendorCode.find_first_not_of( L" \t\r\n" ) ), strVendorCode.erase( strVendorCode.find_last_not_of( L" \t\r\n" ) + 1 );
 		if ( ( m_pVendor == NULL || m_pVendor->m_sCode != strVendorCode ) &&
-			strVendorCode.GetLength() != 0 )
+			strVendorCode.length() != 0 )
 		{
-			m_pVendor = VendorCache.Lookup( (LPCTSTR)strVendorCode );
+			m_pVendor = VendorCache.Lookup( strVendorCode.c_str() );
 		}
 	}
 	return bChanged;
@@ -1861,30 +1865,30 @@ bool CHostCacheHost::ConnectTo(BOOL bAutomatic)
 		return Neighbours.ConnectTo( m_pAddressIPv6, m_nPort, m_nProtocol, bAutomatic ) != NULL;
 
 	m_tConnect += 30; // Throttle for 30 seconds
-	return Network.ConnectTo( m_sAddress, m_nPort, m_nProtocol ) != FALSE;
+	return Network.ConnectTo( m_sAddress.c_str(), m_nPort, m_nProtocol ) != FALSE;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CHostCacheHost string
 
-CString CHostCacheHost::ToString(const bool bLong) const
+std::wstring CHostCacheHost::ToString(const bool bLong) const
 {
-	CString str;
+	std::wstring str;
 	if ( bLong )
 	{
 		time_t tSeen = m_tSeen;
 		tm time = {};
 		if ( gmtime_s( &time, &tSeen ) == 0 )
 		{
-			str.Format( _T("%s:%u %.4i-%.2i-%.2iT%.2i:%.2iZ"),
-				(LPCTSTR)CString( inet_ntoa( m_pAddress ) ), m_nPort,
-				time.tm_year + 1900, time.tm_mon + 1, time.tm_mday,
-				time.tm_hour, time.tm_min ); // 2002-04-30T08:30Z
+			str = std::format( L"{}:{} {:04}-{:02}-{:02}T{:02}:{:02}Z", 
+				WideFromAscii( inet_ntoa( m_pAddress  ) ).c_str(),  m_nPort, 
+				time.tm_year + 1900,  time.tm_mon + 1,  time.tm_mday, 
+				time.tm_hour,  time.tm_min  ); // 2002-04-30T08:30Z
 			return str;
 		}
 	}
-	str.Format( _T("%s:%u"),
-		(LPCTSTR)CString( inet_ntoa( m_pAddress ) ), m_nPort );
+	str = std::format( L"{}:{}", 
+		WideFromAscii( inet_ntoa( m_pAddress  ) ).c_str(),  m_nPort  );
 	return str;
 }
 

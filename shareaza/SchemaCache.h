@@ -20,12 +20,12 @@ public:
 	CSchemaPtr GetNext(POSITION& pos) const
 	{
 		CSchemaPtr pSchema;
-		CString strURI;
+		std::wstring strURI;
 		m_pURIs.GetNextAssoc( pos, strURI, pSchema );
 		return pSchema;
 	}
 	
-	CSchemaPtr Get(LPCTSTR pszURI) const
+	CSchemaPtr Get(const wchar_t* pszURI) const
 	{
 		if ( ! pszURI || ! *pszURI ) return NULL;
 
@@ -33,12 +33,12 @@ public:
 		return m_pURIs.Lookup( pszURI, pSchema ) ? pSchema : NULL;
 	}
 
-	CSchemaPtr GuessByFilename(LPCTSTR pszFile) const
+	CSchemaPtr GuessByFilename(const wchar_t* pszFile) const
 	{
 		if ( ! pszFile || ! *pszFile )
 			return NULL;
 
-		LPCTSTR pszExt = PathFindExtension( pszFile );
+		const wchar_t* pszExt = PathFindExtension( pszFile );
 		if ( ! *pszExt )
 			return NULL;
 
@@ -46,7 +46,7 @@ public:
 		return m_pTypeFilters.Lookup( pszExt + 1, pSchema ) ? pSchema : NULL;
 	}
 
-	CSchemaPtr Guess(LPCTSTR pszName) const
+	CSchemaPtr Guess(const wchar_t* pszName) const
 	{
 		if ( ! pszName || ! *pszName ) return NULL;
 
@@ -58,9 +58,9 @@ public:
 			) ? pSchema : NULL;
 	}
 
-	CString GetFilter(LPCTSTR pszURI) const;
+	std::wstring GetFilter(const wchar_t* pszURI) const;
 
-	inline bool IsFilter(const CString& sType) const
+	inline bool IsFilter(const std::wstring& sType) const
 	{
 		CSchemaPtr pSchema;
 		return m_pTypeFilters.Lookup( sType, pSchema );
@@ -70,7 +70,7 @@ public:
 	bool Normalize(CSchemaPtr& pSchema, CXMLElement*& pXML) const;
 
 private:
-	typedef CAtlMapCompat<CString, CSchemaPtr> CSSMap;
+	typedef CAtlMapCompat<std::wstring, CSchemaPtr> CSSMap;
 	CSSMap	m_pURIs;
 	CSSMap	m_pNames;
 	CSSMap	m_pTypeFilters;	// Combined "file type":"schema" map
@@ -82,15 +82,15 @@ private:
 extern CSchemaCache	SchemaCache;
 
 // Compare two schema URIs with schema mapping
-inline bool CheckURI(const CString& strURI1, LPCTSTR szURI2)
+inline bool CheckURI(const std::wstring& strURI1, const wchar_t* szURI2)
 {
-	if ( strURI1.CompareNoCase( szURI2 ) == 0 )
+	if ( _wcsicmp( strURI1.c_str(), szURI2 ) == 0 )
 		return true;
-	CSchemaPtr pSchema1 = SchemaCache.Get( strURI1 );
+	CSchemaPtr pSchema1 = SchemaCache.Get( strURI1.c_str() );
 	if ( pSchema1 && pSchema1->CheckURI( szURI2 ) )
 		return true;
 	CSchemaPtr pSchema2 = SchemaCache.Get( szURI2 );
-	if ( pSchema2 && pSchema2->CheckURI( strURI1 ) )
+	if ( pSchema2 && pSchema2->CheckURI( strURI1.c_str() ) )
 		return true;
 	return false;
 }

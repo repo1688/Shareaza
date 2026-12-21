@@ -12,7 +12,7 @@ class CLibraryFolder : public CComObject
 {
 
 public:
-	CLibraryFolder(CLibraryFolder* pParent, LPCTSTR pszPath = _T("") );
+	CLibraryFolder(CLibraryFolder* pParent, const wchar_t* pszPath = L"" );
 	virtual ~CLibraryFolder();
 
 // Attributes
@@ -20,15 +20,15 @@ public:
 	uint32_t			m_nUpdateCookie;
 	uint32_t			m_nSelectCookie;
 	CLibraryFolder*	m_pParent;
-	CString			m_sPath;
-	LPCTSTR			m_sName;			// Points to name part of m_sPath
+	std::wstring			m_sPath;
+	const wchar_t*			m_sName;			// Points to name part of m_sPath
 	BOOL			m_bExpanded;
 	uint32_t			m_nFiles;
 	QWORD			m_nVolume;
 
 protected:
-	typedef CAtlMapCompat<CString, CLibraryFile*> CFileMap;
-	typedef CAtlMapCompat<CString, CLibraryFolder*> CFolderMap;
+	typedef CAtlMapCompat<std::wstring, CLibraryFile*> CFileMap;
+	typedef CAtlMapCompat<std::wstring, CLibraryFolder*> CFolderMap;
 
 	uint32_t			m_nScanCookie;
 	TRISTATE		m_bShared;
@@ -44,22 +44,22 @@ public:
 	CXMLElement*	CreateXML(CXMLElement* pRoot, BOOL bSharedOnly, XmlType nType) const;
 	POSITION		GetFolderIterator() const;
 	CLibraryFolder*	GetNextFolder(POSITION& pos) const;
-	CLibraryFolder*	GetFolderByName(LPCTSTR pszName) const;
-	CLibraryFolder*	GetFolderByPath(const CString& strPath) const;
+	CLibraryFolder*	GetFolderByName(const wchar_t* pszName) const;
+	CLibraryFolder*	GetFolderByPath(const std::wstring& strPath) const;
 	BOOL			CheckFolder(CLibraryFolder* pFolder, BOOL bRecursive = FALSE) const;
 	uint32_t			GetFolderCount() const;
 	// Add new or get existing file
-	CLibraryFile*	AddFile(LPCTSTR szName, BOOL& bNew);
+	CLibraryFile*	AddFile(const wchar_t* szName, BOOL& bNew);
 	// Remove existing file recursively
 	// Returns: TRUE - file found and removed, FALSE - not found
 	BOOL			OnFileDelete(CLibraryFile* pRemovingFile);
 	POSITION		GetFileIterator() const;
 	CLibraryFile*	GetNextFile(POSITION& pos) const;
-	CLibraryFile*	GetFile(LPCTSTR pszName) const;
+	CLibraryFile*	GetFile(const wchar_t* pszName) const;
 	uint32_t			GetFileCount() const;
 	uint32_t			GetFileList(CLibraryList* pList, BOOL bRecursive) const;
 	uint32_t			GetSharedCount(BOOL bRecursive) const;
-	CString			GetRelativeName() const;
+	std::wstring			GetRelativeName() const;
 
 	void			Scan();
 	BOOL			IsShared() const;

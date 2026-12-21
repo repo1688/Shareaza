@@ -68,7 +68,7 @@ CLibraryFile* CLibraryMaps::LookupFile(uint32_t nIndex, BOOL bSharedOnly, BOOL b
 //////////////////////////////////////////////////////////////////////
 // CLibraryMaps lookup file by name and/or path
 
-CLibraryFile* CLibraryMaps::LookupFileByName(LPCTSTR pszName, QWORD nSize, BOOL bSharedOnly, BOOL bAvailableOnly) const
+CLibraryFile* CLibraryMaps::LookupFileByName(const wchar_t* pszName, QWORD nSize, BOOL bSharedOnly, BOOL bAvailableOnly) const
 {
 	assert( (this) != NULL );
 	assert( pszName && *pszName );
@@ -80,7 +80,7 @@ CLibraryFile* CLibraryMaps::LookupFileByName(LPCTSTR pszName, QWORD nSize, BOOL 
 		nSize, bSharedOnly, bAvailableOnly ) ) ? pFile : NULL;
 }
 
-CLibraryFile* CLibraryMaps::LookupFileByPath(LPCTSTR pszPath, BOOL bSharedOnly, BOOL bAvailableOnly) const
+CLibraryFile* CLibraryMaps::LookupFileByPath(const wchar_t* pszPath, BOOL bSharedOnly, BOOL bAvailableOnly) const
 {
 	assert( (this) != NULL );
 	assert( pszPath && *pszPath );
@@ -95,7 +95,7 @@ CLibraryFile* CLibraryMaps::LookupFileByPath(LPCTSTR pszPath, BOOL bSharedOnly, 
 //////////////////////////////////////////////////////////////////////
 // CLibraryMaps lookup file by URN
 
-CLibraryFile* CLibraryMaps::LookupFileByURN(LPCTSTR pszURN, BOOL bSharedOnly, BOOL bAvailableOnly) const
+CLibraryFile* CLibraryMaps::LookupFileByURN(const wchar_t* pszURN, BOOL bSharedOnly, BOOL bAvailableOnly) const
 {
 	assert( (this) != NULL );
 	assert( pszURN && *pszURN );
@@ -286,10 +286,10 @@ CFileList* CLibraryMaps::LookupFilesByHash(const CShareazaFile* pFilter, BOOL bS
 		}
 		return pFiles;
 	}
-	else if ( pFilter->m_sName.GetLength() &&
+	else if ( pFilter->m_sName.length() &&
 		pFilter->m_nSize != SIZE_UNKNOWN && pFilter->m_nSize != 0 )
 	{
-		if ( CLibraryFile* pFile = LibraryMaps.LookupFileByName( pFilter->m_sName, pFilter->m_nSize, bSharedOnly, bAvailableOnly ) )
+		if ( CLibraryFile* pFile = LibraryMaps.LookupFileByName( pFilter->m_sName.c_str(), pFilter->m_nSize, bSharedOnly, bAvailableOnly ) )
 		{
 			if ( ! pFiles )
 				pFiles = new CFileList;
@@ -418,22 +418,22 @@ void CLibraryMaps::Clear()
 {
 	while ( POSITION pos = GetFileIterator() ) delete GetNextFile( pos );
 
-	assert( m_pNameMap.IsEmpty() );
-	assert( m_pPathMap.IsEmpty() );
+	assert( m_pNameMap.empty() );
+	assert( m_pPathMap.empty() );
 #ifdef _DEBUG
 	for ( POSITION p = m_pPathMap.GetStartPosition() ; p ; )
 	{
-		CString k;
+		std::wstring k;
 		CLibraryFile* v;
 		m_pPathMap.GetNextAssoc( p, k, v );
-		TRACE ( _T("m_pPathMap lost : %ls = 0x%08x\n"), (LPCTSTR)k, v );
+		TRACE ( L"m_pPathMap lost : %ls = 0x%08x\n", k.c_str(), v );
 	}
 	for ( POSITION p = m_pNameMap.GetStartPosition(); p; )
 	{
-		CString k;
+		std::wstring k;
 		CLibraryFile* v;
 		m_pNameMap.GetNextAssoc( p, k, v );
-		TRACE( _T( "m_pNameMap lost : %ls = 0x%08x\n" ), (LPCTSTR)k, v );
+		TRACE( L"m_pNameMap lost : %ls = 0x%08x\n", k.c_str(), v );
 	}
 	for ( int32_t i = 0; i < FILE_HASH_SIZE; ++i )
 	{
@@ -479,7 +479,7 @@ void CLibraryMaps::OnFileAdd(CLibraryFile* pFile)
 			if ( pOld != pFile )
 			{
 				pFile->m_nIndex = AllocateIndex();
-				m_pIndexMap.SetAt( pFile->m_nIndex, pFile );
+				m_pIndexMap[  pFile->m_nIndex ] =  pFile ;
 			}
 			else
 			{
@@ -488,13 +488,13 @@ void CLibraryMaps::OnFileAdd(CLibraryFile* pFile)
 		}
 		else
 		{
-			m_pIndexMap.SetAt( pFile->m_nIndex, pFile );
+			m_pIndexMap[  pFile->m_nIndex ] =  pFile ;
 		}
 	}
 	else
 	{
 		pFile->m_nIndex = AllocateIndex();
-		m_pIndexMap.SetAt( pFile->m_nIndex, pFile );
+		m_pIndexMap[  pFile->m_nIndex ] =  pFile ;
 	}
 
 	if ( pFile->IsAvailable() && ! bSkipStats )
@@ -507,14 +507,14 @@ void CLibraryMaps::OnFileAdd(CLibraryFile* pFile)
 	CLibraryFile* pDupNameFile;
 	if ( ! m_pNameMap.Lookup( pFile->m_sName, pDupNameFile ) || ! pDupNameFile->IsAvailable() )
 	{
-		m_pNameMap.SetAt( pFile->m_sName, pFile );
+		m_pNameMap[  pFile->m_sName ] =  pFile ;
 	}
 
 	if ( pFile->IsAvailable() )
 	{
-		m_pPathMap.SetAt( pFile->GetPath(), pFile );
+		m_pPathMap[  pFile->GetPath() ] =  pFile ;
 	}
-	else if ( m_pDeleted.Find( pFile ) == NULL )
+	else if ( std::find( m_pDeleted.begin(), m_pDeleted.end(), pFile ) == m_pDeleted.end() )
 	{
 		m_pDeleted.push_back( pFile );
 	}
@@ -571,18 +571,18 @@ void CLibraryMaps::OnFileRemove(CLibraryFile* pFile)
 		}
 	}
 
-	pOld = LookupFileByName( pFile->m_sName, pFile->m_nSize );
+	pOld = LookupFileByName( pFile->m_sName.c_str(), pFile->m_nSize );
 	if ( pOld == pFile ) VERIFY( m_pNameMap.RemoveKey( pFile->m_sName ) );
 
 	if ( pFile->IsAvailable() )
 	{
-		const CString strPath( pFile->GetPath() );
-		pOld = LookupFileByPath( strPath );
+		const std::wstring strPath( pFile->GetPath() );
+		pOld = LookupFileByPath( strPath.c_str() );
 		if ( pOld == pFile ) VERIFY( m_pPathMap.RemoveKey( strPath ) );
 	}
 
-	if ( POSITION pos = m_pDeleted.Find( pFile ) )
-		m_pDeleted.RemoveAt( pos );
+	if ( auto it = std::find( m_pDeleted.begin(), m_pDeleted.end(), pFile ); it != m_pDeleted.end() )
+		m_pDeleted.erase( it );
 
 	if ( pFile->m_oSHA1 )
 	{
@@ -789,7 +789,7 @@ bool CLibraryMaps::FromXML(const tinyxml2::XMLElement* pRoot)
 				Library.AddFile( pFile.Detach() );
 			else
 			{
-				TRACE( "Ignored ghost file \"%s\" (%I64u bytes) due real file \"%s\" (%I64u bytes)\n", (LPCSTR)CT2A( (LPCTSTR)pFile->m_sName ), pFile->m_nSize, (LPCSTR)CT2A( (LPCTSTR)pRealFile->m_sName ), pRealFile->m_nSize );
+				TRACE( "Ignored ghost file \"%s\" (%I64u bytes) due real file \"%s\" (%I64u bytes)\n", (const char*)CT2A( pFile->m_sName.c_str() ), pFile->m_nSize, (const char*)CT2A( pRealFile->m_sName.c_str() ), pRealFile->m_nSize );
 			}
 		}
 	}

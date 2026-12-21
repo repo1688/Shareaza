@@ -142,18 +142,18 @@ uint8_t CPacket::GetAt(uint32_t nOffset) const
 // Takes the number of bytes to look at from our position in the packet as ASCII text
 // Reads those up to the next null terminator as text
 // Returns a string
-CString CPacket::ReadString(UINT cp, uint32_t nMaximum)
+std::wstring CPacket::ReadString(UINT cp, uint32_t nMaximum)
 {
 	// We'll convert the ANSI text in the packet into wide characters, and return them in this string
-	CString strString;
+	std::wstring strString;
 
 	// If maximum would have us read beyond the end of the packet, make it smaller to read to the end of the packet
 	nMaximum = min( nMaximum, m_nLength - m_nPosition );
 	if ( ! nMaximum ) return strString; // If that would have us read nothing, return the new blank string
 
 	// Setup pointers to look at bytes in the packet
-	LPCSTR pszInput	= (LPCSTR)m_pBuffer + m_nPosition; // Point pszInput at our position inside the buffer
-	LPCSTR pszScan  = pszInput;                        // Start out pszScan at the same spot, it will find the next null terminator
+	const char* pszInput	= (const char*)m_pBuffer + m_nPosition; // Point pszInput at our position inside the buffer
+	const char* pszScan  = pszInput;                        // Start out pszScan at the same spot, it will find the next null terminator
 
 	// Loop for each byte in the packet at and beyond our position in it, searching for a null terminator
     uint32_t nLength = 0; // When this loop is done, nLength will be the number of ANSI bytes we moved over before finding the null terminator
@@ -181,25 +181,25 @@ CString CPacket::ReadString(UINT cp, uint32_t nMaximum)
 		0,                            // No character type options
 		pszInput,                     // Pointer to ANSI text
 		nLength,                      // Number of bytes to read there, the number of bytes before we found the null terminator
-		strString.GetBuffer( nWide ), // Get access to the string's buffer, telling it we will write in nWide wide characters
+		( strString.resize( (std::max)( size_t( nWide ), strString.size() ) ), &strString[0] ), // Get access to the string's buffer, telling it we will write in nWide wide characters
 		nWide );                      // Tell MultiByteToWideChar it can write nWide characters in the buffer
 
 	// Close the string and return it
-	strString.ReleaseBuffer( nWide );
+	strString.resize( nWide );
 	return strString;
 }
 
 // Takes the number of bytes to look at from our position in the packet as ANSI text
 // Reads those up to the next null terminator as text
 // Returns a string
-CString CPacket::ReadStringASCII(uint32_t nMaximum)
+std::wstring CPacket::ReadStringASCII(uint32_t nMaximum)
 {
 	return ReadString(CP_ACP, nMaximum);
 }
 
 // Takes text, and true to also write a null terminator
 // Converts the text into ANSI bytes using the ANSI code page, and writes them into the end of the packet
-void CPacket::WriteString(LPCTSTR pszString, BOOL bNull)
+void CPacket::WriteString(const wchar_t* pszString, BOOL bNull)
 {
 	// Find out how many ANSI bytes the wide characters will become when converted
 	int32_t nByte = WideCharToMultiByte( CP_ACP, 0, pszString, -1, NULL, 0, NULL, NULL );
@@ -218,7 +218,7 @@ void CPacket::WriteString(LPCTSTR pszString, BOOL bNull)
 // Takes text
 // Determines how many bytes of ANSI text it would turn into when converted
 // Returns the number, 5 for "hello", that does not include a null terminator
-int32_t CPacket::GetStringLen(LPCTSTR pszString) const
+int32_t CPacket::GetStringLen(const wchar_t* pszString) const
 {
 	// If the text is blank, the length is 0
 	if ( *pszString == 0 ) return 0;
@@ -237,14 +237,14 @@ int32_t CPacket::GetStringLen(LPCTSTR pszString) const
 // Takes the number of bytes to look at from our position in the packet as ASCII text
 // Converts those up to the next null terminator into wide characters using the UTF8 code page
 // Returns the string of converted Unicode wide characters
-CString CPacket::ReadStringUTF8(uint32_t nMaximum)
+std::wstring CPacket::ReadStringUTF8(uint32_t nMaximum)
 {
 	return ReadString(CP_UTF8, nMaximum);
 }
 
 // Takes Unicode text, and true to also write a null terminator into the packet
 // Converts it into ASCII bytes using the UTF8 code page, and writes them into the end of the packet
-void CPacket::WriteStringUTF8(LPCTSTR pszString, BOOL bNull)
+void CPacket::WriteStringUTF8(const wchar_t* pszString, BOOL bNull)
 {
 	// Find out how many bytes of ASCII text the wide characters will become when converted with the UTF8 code page
 	int32_t nByte = WideCharToMultiByte( CP_UTF8, 0, pszString, -1, NULL, 0, NULL, NULL );
@@ -263,7 +263,7 @@ void CPacket::WriteStringUTF8(LPCTSTR pszString, BOOL bNull)
 // Takes text
 // Determines how many bytes of ASCII text it would turn into when converted with the UTF8 code page
 // Returns the number, which does not include a null terminator
-int32_t CPacket::GetStringLenUTF8(LPCTSTR pszString) const
+int32_t CPacket::GetStringLenUTF8(const wchar_t* pszString) const
 {
 	// If the text is blank, the length is 0
 	if ( *pszString == 0 ) return 0;
@@ -325,24 +325,24 @@ uint8_t* CPacket::WriteGetPointer(uint32_t nLength, uint32_t nOffset)
 
 // Ask this packet what type it is
 // Returns text
-CString	CPacket::GetType() const // Saying const indicates this method doesn't change the values of any member variables
+std::wstring	CPacket::GetType() const // Saying const indicates this method doesn't change the values of any member variables
 {
 	// This is just a CPacket, not a G1Packet which would have a type
-	return CString(); // Return blank
+	return std::wstring(); // Return blank
 }
 
 // Express all the bytes of the packet as base 16 digits separated by spaces, like "08 C0 12 AF"
 // Returns a string
-CString CPacket::ToHex() const
+std::wstring CPacket::ToHex() const
 {
 	// Setup the alphabet to use when endoing each byte in two hexadecimal characters, 0-9 and A-F
-	const LPCTSTR pszHex = _T("0123456789ABCDEF");
+	const const wchar_t* pszHex = L"0123456789ABCDEF";
 
 	const uint32_t nLength = min( m_nLength, 84ul );
 
 	// Make a string and open it to write the characters in it directly, for speed
-	CString strDump;
-	LPTSTR pszDump = strDump.GetBuffer( nLength * 3 + 4 ); // Each byte will become 3 characters
+	std::wstring strDump;
+	wchar_t* pszDump = ( strDump.resize( (std::max)( size_t( nLength * 3 + 4 ), strDump.size() ) ), &strDump[0] ); // Each byte will become 3 characters
 
 	// Loop i down each byte in the packet
 	for ( uint32_t i = 0 ; i < nLength ; i++ )
@@ -367,19 +367,19 @@ CString CPacket::ToHex() const
 
 	// Write a null terminator beyond the characters we wrote, close direct memory access to the string, and return it
 	*pszDump = 0;
-	strDump.ReleaseBuffer();
+	strDump.resize( wcslen( strDump.c_str() ) );
 	return strDump;
 }
 
 // Read the bytes of the packet as though they are ASCII characters, placing periods for those that aren't
 // Returns a string like "abc..fgh.i"
-CString CPacket::ToASCII() const
+std::wstring CPacket::ToASCII() const
 {
 	const uint32_t nLength = min( m_nLength, 252ul );
 
 	// Make a string and get direct access to its memory buffer
-	CString strDump;
-	LPTSTR pszDump = strDump.GetBuffer( nLength + 4 ); // We'll write a character for each byte, and 1 more for the null terminator
+	std::wstring strDump;
+	wchar_t* pszDump = ( strDump.resize( (std::max)( size_t( nLength + 4 ), strDump.size() ) ), &strDump[0] ); // We'll write a character for each byte, and 1 more for the null terminator
 
 	// Loop i down each byte in the packet
 	for ( uint32_t i = 0 ; i < nLength ; i++ )
@@ -388,7 +388,7 @@ CString CPacket::ToASCII() const
 		int32_t nChar = m_pBuffer[i];
 
 		// If the byte is 32 or greater, read it as an ASCII character and copy that character into the string
-		*pszDump++ = TCHAR( nChar >= 32 ? nChar : '.' ); // If it's 0-31, copy in a period instead
+		*pszDump++ = wchar_t( nChar >= 32 ? nChar : '.' ); // If it's 0-31, copy in a period instead
 	}
 
 	if ( nLength < m_nLength )
@@ -400,7 +400,7 @@ CString CPacket::ToASCII() const
 
 	// Write a null terminator beyond the characters we wrote, close direct memory access to the string, and return it
 	*pszDump = 0;
-	strDump.ReleaseBuffer();
+	strDump.resize( wcslen( strDump.c_str() ) );
 	return strDump;
 }
 
@@ -409,12 +409,12 @@ CString CPacket::ToASCII() const
 
 #ifdef _DEBUG
 
-void CPacket::Debug(LPCTSTR pszReason) const
+void CPacket::Debug(const wchar_t* pszReason) const
 {
 	if ( m_nLength )
-		theApp.Message( MSG_DEBUG, _T("%s Size: %u bytes ASCII: %s HEX: %s"), pszReason, m_nLength, (LPCTSTR)ToASCII(), (LPCTSTR)ToHex() );
+		wprintf( L"%s Size: %u bytes ASCII: %s HEX: %s\n", pszReason, m_nLength, ToASCII().c_str(), ToHex().c_str() );
 	else
-		theApp.Message( MSG_DEBUG, _T("%s Size: %u bytes"), pszReason, m_nLength );
+		wprintf( L"%s Size: %u bytes\n", pszReason, m_nLength );
 }
 
 #endif // _DEBUG

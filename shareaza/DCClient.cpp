@@ -16,7 +16,7 @@
 #include "UploadTransferDC.h"
 #include "VendorCache.h"
 
-CDCClient::CDCClient(const IN_ADDR* pHubAddress, uint16_t nHubPort, LPCTSTR szNick, LPCTSTR szRemoteNick)
+CDCClient::CDCClient(const IN_ADDR* pHubAddress, uint16_t nHubPort, const wchar_t* szNick, const wchar_t* szRemoteNick)
 	: CTransfer				( PROTOCOL_DC )
 	, m_sNick				( DCClients.CreateNick( szNick ) )
 	, m_bExtended			( FALSE )
@@ -57,9 +57,9 @@ CDCClient::~CDCClient()
 	DCClients.Remove( this );
 }
 
-CString CDCClient::GetUserAgent()
+std::wstring CDCClient::GetUserAgent()
 {
-	return m_sUserAgent.IsEmpty() ? protocolNames[ m_nProtocol ] : (LPCTSTR)m_sUserAgent;
+	return m_sUserAgent.empty() ? protocolNames[ m_nProtocol ] : m_sUserAgent.c_str();
 }
 
 void CDCClient::Merge(CDCClient* pClient)
@@ -168,20 +168,18 @@ BOOL CDCClient::Connect()
 
 BOOL CDCClient::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 {
-	CString sHost( inet_ntoa( *pAddress ) );
+	std::wstring sHost = WideFromAscii( inet_ntoa( *pAddress ) );
 
 	if ( CTransfer::ConnectTo( pAddress, nPort ) )
 	{
 		WSAEventSelect( m_hSocket, Network.GetWakeupEvent(),
 			FD_CONNECT | FD_READ | FD_WRITE | FD_CLOSE );
 
-		theApp.Message( MSG_INFO, IDS_CONNECTION_ATTEMPTING,
-			(LPCTSTR)sHost, htons( m_pHost.sin_port ) );
+		wprintf( L"Initiating a neighbour connection to %s port %i...\n", sHost.c_str(), htons( m_pHost.sin_port ) );
 	}
 	else
 	{
-		theApp.Message( MSG_ERROR, IDS_CONNECTION_CONNECT_FAIL,
-			(LPCTSTR)sHost );
+		wprintf( L"Unable to initiate a neighbour connection with %s.\n", sHost.c_str() );
 		return FALSE;
 	}
 
@@ -336,8 +334,7 @@ BOOL CDCClient::OnRead()
 		if ( ! ReadCommand( strLine ) )
 			break;
 
-		theApp.Message( MSG_DEBUG | MSG_FACILITY_INCOMING,
-			_T("%s >> %s|"), (LPCTSTR)m_sAddress, (LPCTSTR)CA2CT( strLine.c_str() ) );
+		wprintf( L"%s >> %s|\n", m_sAddress.c_str(), WideFromAscii( strLine.c_str() ).c_str() );
 
 		std::string strCommand, strParams;
 		std::string::size_type nPos = strLine.find( ' ' );
@@ -472,7 +469,7 @@ BOOL CDCClient::OnLock(const std::string& strParams)
 {
 	// $Lock [EXTENDEDPROTOCOL]Challenge Pk=Vendor[Version][Ref=URL]|
 
-	if ( m_sRemoteNick.IsEmpty() )
+	if ( m_sRemoteNick.empty() )
 		// $Lock without $MyNick
 		return FALSE;
 
@@ -533,13 +530,15 @@ BOOL CDCClient::OnSupports(const std::string& strParams)
 	m_bExtended = TRUE;
 
 	m_oFeatures.clear();
-	for ( CString strFeatures( strParams.c_str() ); ! strFeatures.IsEmpty(); )
+	std::wstring strFeatures = WideFromAscii( strParams.c_str() );
+	for ( ; ! strFeatures.empty(); )
 	{
-		CString strFeature = strFeatures.SpanExcluding( _T(" ") );
-		strFeatures = strFeatures.Mid( strFeature.GetLength() + 1 );
-		if ( strFeature.IsEmpty() )
+		size_t nSpaceEnd = strFeatures.find( L' ' );
+		std::wstring strFeature = ( nSpaceEnd == std::wstring::npos ) ? strFeatures : strFeatures.substr( 0, nSpaceEnd );
+		strFeatures = strFeatures.substr( (std::min)( size_t(  strFeature.length() + 1  ), strFeatures.size() ) );
+		if ( strFeature.empty() )
 			continue;
-		strFeature.MakeLower();
+		for ( auto& ch : strFeature ) ch = towlower( ch );
 		if ( std::find( m_oFeatures.begin(), m_oFeatures.end(), strFeature ) == m_oFeatures.end() )
 		{
 			m_oFeatures.push_back( strFeature );
@@ -844,7 +843,7 @@ BOOL CDCClient::OnError(const std::string& strParams)
 BOOL CDCClient::Greetings()
 {
 	assert( IsValid() );
-	assert( ! m_sNick.IsEmpty() );
+	assert( ! m_sNick.empty() );
 
 	Write( _P("$MyNick ") );
 	Write( m_sNick );
@@ -882,7 +881,7 @@ void CDCClient::AttachDownload(CDownloadTransferDC* pTransfer)
 			}
 		}
 	}
-	m_sNick = DCClients.CreateNick( m_sNick );
+	m_sNick = DCClients.CreateNick( m_sNick.c_str() );
 
 	StartDownload();
 }
@@ -949,10 +948,10 @@ BOOL CDCClient::Handshake()
 
 	Write( _P(DC_CLIENT_SUPPORTS) );
 
-	CString strDirection;
-	strDirection.Format( _T("$Direction %s %i|"),
-		( m_pDownloadTransfer ? _T("Download") : _T("Upload") ),
-		 m_nNumber );
+	std::wstring strDirection;
+	strDirection = std::format( L"$Direction {} {}|", 
+		( m_pDownloadTransfer ? L"Download" : L"Upload" ), 
+		 m_nNumber  );
 	Write( strDirection );
 
 	m_bNumberSent = TRUE;
@@ -969,7 +968,7 @@ BOOL CDCClient::Handshake()
 	return OnWrite();
 }
 
-BOOL CDCClient::SendCommand(const CString& strSend)
+BOOL CDCClient::SendCommand(const std::wstring& strSend)
 {
 	Write( strSend );
 

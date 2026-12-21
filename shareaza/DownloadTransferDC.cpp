@@ -134,7 +134,7 @@ BOOL CDownloadTransferDC::OnConnected()
 	m_pSource->m_sCountry		= m_sCountry;
 	m_pSource->m_sCountryName	= m_sCountryName;
 
-	theApp.Message( MSG_INFO, IDS_DOWNLOAD_CONNECTED, (LPCTSTR)m_sAddress );
+	wprintf( L"Download connection to %s established.\n", m_sAddress.c_str() );
 
 	if ( ! m_pDownload->PrepareFile() )
 	{
@@ -149,12 +149,11 @@ void CDownloadTransferDC::OnDropped()
 {
 	if ( m_nState == dtsQueued )
 	{
-		theApp.Message( MSG_INFO, IDS_DOWNLOAD_QUEUE_DROP,
-			(LPCTSTR)m_pDownload->GetDisplayName() );
+		wprintf( L"Staying in queue for \"%s\".\n", m_pDownload->GetDisplayName().c_str() );
 	}
 	else
 	{
-		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_DROPPED, (LPCTSTR)m_sAddress );
+		wprintf( L"Download connection to %s was lost.\n", m_sAddress.c_str() );
 
 		Close( TRI_UNKNOWN );
 	}
@@ -172,8 +171,7 @@ BOOL CDownloadTransferDC::OnRun()
 	case dtsConnecting:
 		if ( tNow > m_tConnected + Settings.Connection.TimeoutConnect )
 		{
-			theApp.Message( MSG_ERROR, IDS_CONNECTION_TIMEOUT_CONNECT,
-				(LPCTSTR)m_sAddress );
+			wprintf( L"Timed out connecting to %s.\n", m_sAddress.c_str() );
 			Close( TRI_TRUE );
 			return FALSE;
 		}
@@ -182,8 +180,7 @@ BOOL CDownloadTransferDC::OnRun()
 	case dtsRequesting:
 		if ( tNow > m_tRequest + Settings.Connection.TimeoutHandshake )
 		{
-			theApp.Message( MSG_ERROR, IDS_DOWNLOAD_REQUEST_TIMEOUT,
-				(LPCTSTR)m_sAddress );
+			wprintf( L"Download request to %s timed out, closing connection.\n", m_sAddress.c_str() );
 			Close( TRI_TRUE );
 			return FALSE;
 		}
@@ -194,8 +191,7 @@ BOOL CDownloadTransferDC::OnRun()
 	case dtsTiger:
 		if ( tNow > m_mInput.tLast + Settings.Connection.TimeoutTraffic )
 		{
-			theApp.Message( MSG_ERROR, IDS_DOWNLOAD_TRAFFIC_TIMEOUT,
-				(LPCTSTR)m_sAddress );
+			wprintf( L"Closing download connection %s due to lack of traffic.\n", m_sAddress.c_str() );
 			Close( TRI_TRUE );
 			return FALSE;
 		}
@@ -255,7 +251,7 @@ BOOL CDownloadTransferDC::ReadContent()
 			m_nOffset + m_nPosition, m_nLength - m_nPosition );
 		if ( ! bUseful )
 		{
-			theApp.Message( MSG_INFO, IDS_DOWNLOAD_FRAGMENT_OVERLAP, (LPCTSTR)m_sAddress );
+			wprintf( L"Fragment shortened, closing connection to %s.\n", m_sAddress.c_str() );
 			Close( TRI_TRUE );
 			return FALSE;
 		}
@@ -389,15 +385,12 @@ BOOL CDownloadTransferDC::OnQueue(int32_t nQueue)
 
 	if ( Settings.Downloads.QueueLimit && m_nQueuePos > Settings.Downloads.QueueLimit )
 	{
-		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_QUEUE_HUGE,
-			(LPCTSTR)m_sAddress, (LPCTSTR)m_pDownload->GetDisplayName(), m_nQueuePos );
+		wprintf( L"Dropping download source %s for \"%s\" because queue position %i is too high.\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str(), m_nQueuePos );
 		Close( TRI_FALSE );
 		return FALSE;
 	}
 
-	theApp.Message( MSG_INFO, IDS_DOWNLOAD_QUEUED,
-		(LPCTSTR)m_sAddress, m_nQueuePos, m_nQueueLen,
-		(LPCTSTR)m_sQueueName );
+	wprintf( L"Download host %s is busy, waiting in queue at position #%i of %i (\"%s\").\n", m_sAddress.c_str(), m_nQueuePos, m_nQueueLen, m_sQueueName.c_str() );
 	return TRUE;
 }
 
@@ -408,8 +401,7 @@ BOOL CDownloadTransferDC::OnBusy()
 	m_pSource->SetLastSeen();
 	m_pSource->m_nBusyCount++;
 
-	theApp.Message( MSG_INFO, IDS_DOWNLOAD_BUSY,
-		(LPCTSTR)m_sAddress, Settings.Downloads.RetryDelay / 1000 );
+	wprintf( L"Download host %s is busy, retrying in %i seconds.\n", m_sAddress.c_str(), Settings.Downloads.RetryDelay / 1000 );
 	Close( TRI_TRUE );
 	return TRUE;
 }
@@ -418,8 +410,7 @@ BOOL CDownloadTransferDC::OnError()
 {
 	assert( m_pClient );
 
-	theApp.Message( MSG_ERROR, IDS_DOWNLOAD_FILENOTFOUND,
-		(LPCTSTR)m_sAddress, (LPCTSTR)m_pDownload->GetDisplayName() );
+	wprintf( L"Download host %s does not have the file \"%s\".\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 	Close( TRI_FALSE );
 	return TRUE;
 }
@@ -436,9 +427,9 @@ BOOL CDownloadTransferDC::StartNextFragment()
 	m_nPosition = 0;
 	m_bWantBackwards = FALSE;
 
-	CString sName;
+	std::wstring sName;
 	if ( m_pDownload->m_oTiger )
-		sName = _T("TTH/") + m_pDownload->m_oTiger.toString();
+		sName = L"TTH/" + m_pDownload->m_oTiger.toString();
 	else
 		sName = m_pSource->m_sName;
 
@@ -450,10 +441,9 @@ BOOL CDownloadTransferDC::StartNextFragment()
 		SetState( dtsRequesting );
 		m_tRequest = GetTickCount();
 
-		m_pClient->SendCommand( _T("$ADCGET file ") + sName + _T(" 0 -1|") );
+		m_pClient->SendCommand( L"$ADCGET file " + sName + L" 0 -1|" );
 
-		theApp.Message( MSG_INFO, IDS_DOWNLOAD_FRAGMENT_REQUEST,
-			0ui64, 0ui64, (LPCTSTR)m_pDownload->GetDisplayName(), (LPCTSTR)m_sAddress );
+		wprintf( L"Requesting download fragment (%I64u-%I64u) of \"%s\" from %s.\n", 0ui64, 0ui64, m_pDownload->GetDisplayName().c_str(), m_sAddress.c_str() );
 		return TRUE;
 	}
 	else if ( m_pDownload->m_oTiger && m_pDownload->NeedTigerTree() )
@@ -465,10 +455,9 @@ BOOL CDownloadTransferDC::StartNextFragment()
 		SetState( dtsRequesting );
 		m_tRequest = GetTickCount();
 
-		m_pClient->SendCommand( _T("$ADCGET tthl ") + sName + _T(" 0 -1|") );
+		m_pClient->SendCommand( L"$ADCGET tthl " + sName + L" 0 -1|" );
 
-		theApp.Message( MSG_INFO, IDS_DOWNLOAD_TIGER_REQUEST,
-			(LPCTSTR)m_pDownload->GetDisplayName(), (LPCTSTR)m_sAddress );
+		wprintf( L"Requesting tiger-tree volume for \"%s\" from %s...\n", m_pDownload->GetDisplayName().c_str(), m_sAddress.c_str() );
 		return TRUE;
 	}
 	else if ( m_pDownload->GetFragment( this ) )
@@ -479,12 +468,11 @@ BOOL CDownloadTransferDC::StartNextFragment()
 		SetState( dtsRequesting );
 		m_tRequest = GetTickCount();
 
-		CString sRequest;
-		sRequest.Format( _T("$ADCGET file %s %I64u %I64u|"), (LPCTSTR)sName, m_nOffset, m_nLength );
+		std::wstring sRequest;
+		sRequest = std::format( L"$ADCGET file {} {} {}|",  sName.c_str(),  m_nOffset,  m_nLength  );
 		m_pClient->SendCommand( sRequest );
 
-		theApp.Message( MSG_INFO, IDS_DOWNLOAD_FRAGMENT_REQUEST,
-			m_nOffset, m_nOffset + m_nLength - 1, (LPCTSTR)m_pDownload->GetDisplayName(), (LPCTSTR)m_sAddress );
+		wprintf( L"Requesting download fragment (%I64u-%I64u) of \"%s\" from %s.\n", m_nOffset, m_nOffset + m_nLength - 1, m_pDownload->GetDisplayName().c_str(), m_sAddress.c_str() );
 		return TRUE;
 	}
 	else
@@ -494,7 +482,7 @@ BOOL CDownloadTransferDC::StartNextFragment()
 
 		SetState( dtsBusy );
 
-		theApp.Message( MSG_INFO, IDS_DOWNLOAD_FRAGMENT_END, (LPCTSTR)m_sAddress );
+		wprintf( L"No more download fragments, closing connection to %s.\n", m_sAddress.c_str() );
 		Close( TRI_TRUE );
 		return FALSE;
 	}

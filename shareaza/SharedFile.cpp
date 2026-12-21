@@ -29,7 +29,7 @@
 //////////////////////////////////////////////////////////////////////
 // CLibraryFile construction
 
-CLibraryFile::CLibraryFile(CLibraryFolder* pFolder, LPCTSTR pszName) :
+CLibraryFile::CLibraryFile(CLibraryFolder* pFolder, const wchar_t* pszName) :
 	m_pNextSHA1			( NULL )
 ,	m_pNextTiger		( NULL )
 ,	m_pNextED2K			( NULL )
@@ -58,7 +58,6 @@ CLibraryFile::CLibraryFile(CLibraryFolder* pFolder, LPCTSTR pszName) :
 ,	m_nSearchCookie		( 0ul )
 ,	m_nSearchWords		( 0ul )
 ,	m_pNextHit			( NULL )
-,	m_nIcon16			( -1 )
 ,	m_bNewFile			( FALSE )
 ,	m_tCreateTime		( 0 )
 {
@@ -67,7 +66,7 @@ CLibraryFile::CLibraryFile(CLibraryFolder* pFolder, LPCTSTR pszName) :
 	if ( pszName )
 	{
 		m_sName = pszName;
-		m_pSchema = SchemaCache.GuessByFilename( m_sName );
+		m_pSchema = SchemaCache.GuessByFilename( m_sName.c_str() );
 	}
 	if ( pFolder )
 		m_sPath = pFolder->m_sPath;
@@ -98,26 +97,26 @@ const CLibraryFolder* CLibraryFile::GetFolderPtr() const
 	return m_pFolder;
 }
 
-CString CLibraryFile::GetFolder() const
+std::wstring CLibraryFile::GetFolder() const
 {
 	if ( m_pFolder )
 		return m_pFolder->m_sPath;
 	else
-		return CString();
+		return std::wstring();
 }
 
-CString CLibraryFile::GetPath() const
+std::wstring CLibraryFile::GetPath() const
 {
 	if ( m_pFolder )
-		return m_pFolder->m_sPath + _T('\\') + m_sName;
+		return m_pFolder->m_sPath + L'\\' + m_sName;
 	else
 		return m_sName;
 }
 
-CString CLibraryFile::GetSearchName() const
+std::wstring CLibraryFile::GetSearchName() const
 {
 	int32_t nBase = 0;
-	CString str;
+	std::wstring str;
 
 	if ( m_pFolder && m_pFolder->m_pParent )
 	{
@@ -125,7 +124,7 @@ CString CLibraryFile::GetSearchName() const
 		{
 			if ( pFolder->m_pParent == NULL )
 			{
-				nBase = pFolder->m_sPath.GetLength();
+				nBase = pFolder->m_sPath.length();
 				break;
 			}
 		}
@@ -137,8 +136,8 @@ CString CLibraryFile::GetSearchName() const
 	}
 	else
 	{
-		assert( m_pFolder->m_sPath.GetLength() > nBase );
-		str = m_pFolder->m_sPath.Mid( nBase + 1 ) + _T('\\') + m_sName;
+		assert( m_pFolder->m_sPath.length() > nBase );
+		str = m_pFolder->m_sPath.substr( (std::min)( size_t(  nBase + 1  ), m_pFolder->m_sPath.size() ) ) + L'\\' + m_sName;
 	}
 
 	ToLower( str );
@@ -155,62 +154,62 @@ CXMLElement* CLibraryFile::CreateXML(CXMLElement* pRoot, BOOL bSharedOnly, XmlTy
 	switch ( nType )
 	{
 	case xmlDC:
-		pFile = pRoot->AddElement( _T("File") );
+		pFile = pRoot->AddElement( L"File" );
 		if ( pFile )
 		{
-			pFile->AddAttribute( _T("Name"), m_sName );
-			pFile->AddAttribute( _T("Size"), m_nSize );
-			pFile->AddAttribute( _T("TTH"), m_oTiger.toString() );
+			pFile->AddAttribute( L"Name", m_sName.c_str() );
+			pFile->AddAttribute( L"Size", m_nSize );
+			pFile->AddAttribute( L"TTH", m_oTiger.toString().c_str() );
 		}
 		break;
 
 	default:
-		pFile = pRoot->AddElement( _T("file") );
+		pFile = pRoot->AddElement( L"file" );
 		if ( pFile )
 		{
 			if ( m_oSHA1 && m_oTiger )
 			{
-				pFile->AddElement( _T("id") )->SetValue( _T("urn:bitprint:") + m_oSHA1.toString() + _T('.') + m_oTiger.toString() );
+				pFile->AddElement( L"id" )->SetValue( L"urn:bitprint:" + m_oSHA1.toString() + L'.' + m_oTiger.toString() );
 			}
 			else if ( m_oSHA1 )
 			{
-				pFile->AddElement( _T("id") )->SetValue( m_oSHA1.toUrn() );
+				pFile->AddElement( L"id" )->SetValue( m_oSHA1.toUrn() );
 			}
 			else if ( m_oTiger )
 			{
-				pFile->AddElement( _T("id") )->SetValue( m_oTiger.toUrn() );
+				pFile->AddElement( L"id" )->SetValue( m_oTiger.toUrn() );
 			}
 
 			if ( m_oMD5 )
 			{
-				pFile->AddElement( _T("id") )->SetValue( m_oMD5.toUrn() );
+				pFile->AddElement( L"id" )->SetValue( m_oMD5.toUrn() );
 			}
 
 			if ( m_oED2K )
 			{
-				pFile->AddElement( _T("id") )->SetValue( m_oED2K.toUrn() );
+				pFile->AddElement( L"id" )->SetValue( m_oED2K.toUrn() );
 			}
 
 			if ( m_oBTH )
 			{
-				pFile->AddElement( _T("id") )->SetValue( m_oBTH.toUrn() );
+				pFile->AddElement( L"id" )->SetValue( m_oBTH.toUrn() );
 			}
 
-			if ( CXMLElement* pDescription = pFile->AddElement( _T("description") ) )
+			if ( CXMLElement* pDescription = pFile->AddElement( L"description" ) )
 			{
-				pDescription->AddElement( _T("name") )->SetValue( m_sName );
+				pDescription->AddElement( L"name" )->SetValue( m_sName );
 
-				CString str;
-				str.Format( _T("%I64u"), GetSize() );
-				pDescription->AddElement( _T("size") )->SetValue( str );
+				std::wstring str;
+				str = std::format( L"{}",  GetSize()  );
+				pDescription->AddElement( L"size" )->SetValue( str );
 			}
 
 			if ( m_pMetadata && m_pSchema )
 			{
-				if ( CXMLElement* pMetadata = pFile->AddElement( _T("metadata") ) )
+				if ( CXMLElement* pMetadata = pFile->AddElement( L"metadata" ) )
 				{
 					CXMLElement* pMetadataContent = m_pMetadata->Clone();
-					pMetadataContent->AddAttribute( _T("xmlns"), m_pSchema->GetURI() );
+					pMetadataContent->AddAttribute( L"xmlns", m_pSchema->GetURI().c_str() );
 					pMetadata->AddElement( pMetadataContent );
 				}
 			}
@@ -277,7 +276,7 @@ bool CLibraryFile::IsPrivateTorrent() const
 {
 	return ( m_pSchema && m_pMetadata &&
 		m_pSchema->CheckURI( CSchema::uriBitTorrent ) &&
-		m_pMetadata->GetAttributeValue( _T("privateflag"), _T("true") ).CompareNoCase( _T("true") ) == 0 );
+		_wcsicmp( m_pMetadata->GetAttributeValue( L"privateflag", L"true" ).c_str(), L"true" ) == 0 );
 }
 
 uint32_t CLibraryFile::GetCreationTime()
@@ -288,7 +287,7 @@ uint32_t CLibraryFile::GetCreationTime()
 	if ( m_pFolder && m_pFolder->IsOffline() )
 		return 0;
 
-	HANDLE hFile = CreateFile( CString( _T("\\\\?\\") ) + GetPath(), FILE_READ_ATTRIBUTES,
+	HANDLE hFile = CreateFile( ( std::wstring( L"\\\\?\\" ) + GetPath() ).c_str(), FILE_READ_ATTRIBUTES,
 		FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
 		OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
 	if ( hFile == INVALID_HANDLE_VALUE )
@@ -316,7 +315,7 @@ BOOL CLibraryFile::SetCreationTime(uint32_t tTime)
 	if ( m_pFolder && m_pFolder->IsOffline() )
 		return FALSE;
 
-	HANDLE hFile = CreateFile( CString( _T("\\\\?\\") ) + GetPath(), FILE_WRITE_ATTRIBUTES,
+	HANDLE hFile = CreateFile( ( std::wstring( L"\\\\?\\" ) + GetPath() ).c_str(), FILE_WRITE_ATTRIBUTES,
 		FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
 		OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
 	if ( hFile == INVALID_HANDLE_VALUE )
@@ -341,7 +340,7 @@ BOOL CLibraryFile::CheckFileAttributes(QWORD nSize, BOOL bSharedOnly, BOOL bAvai
 //////////////////////////////////////////////////////////////////////
 // CLibraryFile schema URI test
 
-BOOL CLibraryFile::IsSchemaURI(LPCTSTR pszURI) const
+BOOL CLibraryFile::IsSchemaURI(const wchar_t* pszURI) const
 {
 	if ( m_pSchema == NULL )
 	{
@@ -358,7 +357,7 @@ BOOL CLibraryFile::IsSchemaURI(LPCTSTR pszURI) const
 
 BOOL CLibraryFile::IsRated() const
 {
-	return ( m_nRating || m_sComments.GetLength() );
+	return ( m_nRating || m_sComments.length() );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -410,26 +409,26 @@ BOOL CLibraryFile::Rebuild()
 //////////////////////////////////////////////////////////////////////
 // CLibraryFile rename
 
-BOOL CLibraryFile::Rename(LPCTSTR pszName)
+BOOL CLibraryFile::Rename(const wchar_t* pszName)
 {
 	if ( ! m_pFolder ) return FALSE;
 	if ( ! pszName || ! *pszName ) return FALSE;
 	if ( _tcschr( pszName, '\\' ) ) return FALSE;
 
-	CString strNew = m_pFolder->m_sPath + '\\' + pszName;
+	std::wstring strNew = m_pFolder->m_sPath + L'\\' + pszName;
 
 	// Close the file handle
-	theApp.OnRename( GetPath() );
+	theApp.OnRename( GetPath().c_str() );
 
-	if ( MoveFile( GetPath(), strNew ) )
+	if ( MoveFile( GetPath().c_str(), strNew.c_str() ) )
 	{
 		// Success. Tell the file to use its new name
-		theApp.OnRename( GetPath(), strNew );
+		theApp.OnRename( GetPath().c_str(), strNew.c_str() );
 	}
 	else
 	{
 		// Failure. Continue using its old name
-		theApp.OnRename( GetPath(), GetPath() );
+		theApp.OnRename( GetPath().c_str(), GetPath().c_str() );
 		return FALSE;
 	}
 
@@ -462,7 +461,7 @@ BOOL CLibraryFile::Delete(BOOL bDeleteGhost)
 	{
 		// Delete file
 		BOOL bToRecycleBin = ( ( GetAsyncKeyState( VK_SHIFT ) & 0x8000 ) == 0 );
-		if ( ! DeleteFileEx( GetPath(), TRUE, bToRecycleBin, TRUE ) )
+		if ( ! DeleteFileEx( GetPath().c_str(), TRUE, bToRecycleBin, TRUE ) )
 		{
 			return FALSE;
 		}
@@ -480,7 +479,7 @@ BOOL CLibraryFile::AddMetadata(const CLibraryFile* pFile)
 	for ( POSITION pos = pFile->m_pSources.GetHeadPosition(); pos; )
 	{
 		const CSharedSource* pSource = pFile->m_pSources.GetNext( pos );
-		if ( AddAlternateSource( pSource->m_sURL, &pSource->m_pTime ) )
+		if ( AddAlternateSource( pSource->m_sURL.c_str(), &pSource->m_pTime ) )
 		{
 			bAdded = TRUE;
 		}
@@ -538,18 +537,18 @@ BOOL CLibraryFile::AddMetadata(const CLibraryFile* pFile)
 		bAdded = TRUE;
 	}
 
-	if ( ! pFile->m_sComments.IsEmpty() && m_sComments.IsEmpty() )
+	if ( ! pFile->m_sComments.empty() && m_sComments.empty() )
 	{
-		CString strUntransl;
-		strUntransl.LoadString( IDS_LIBRARY_GHOST_FILE );
-		if ( _tcsistr( pFile->m_sComments, strUntransl ) == NULL )
+		std::wstring strUntransl;
+		LoadString( strUntransl, IDS_LIBRARY_GHOST_FILE );
+		if ( _tcsistr( pFile->m_sComments.c_str(), strUntransl.c_str() ) == NULL )
 		{
 			m_sComments = pFile->m_sComments;
 			bAdded = TRUE;
 		}
 	}
 
-	if ( ! pFile->m_sShareTags.IsEmpty() && m_sShareTags.IsEmpty() )
+	if ( ! pFile->m_sShareTags.empty() && m_sShareTags.empty() )
 	{
 		m_sShareTags = pFile->m_sShareTags;
 		bAdded = TRUE;
@@ -596,9 +595,9 @@ void CLibraryFile::UpdateMetadata(const CDownload* pDownload)
 		else if ( CXMLElement* pBody = pDownload->m_pXML->GetFirstElement() )
 		{
 			// Recreate metadata
-			TRACE( "Using download XML:%s", (LPCSTR)CT2A( pBody->ToString( FALSE, TRUE ) ) );
+			TRACE( "Using download XML:%s", (const char*)CT2A( pBody->ToString( FALSE, TRUE ).c_str() ) );
 			m_pSchema = SchemaCache.Get( pDownload->m_pXML->GetAttributeValue(
-				CXMLAttribute::schemaName ) );
+				CXMLAttribute::schemaName ).c_str() );
 			m_pMetadata = pBody->Clone();
 			m_bMetadataAuto = TRUE;
 			ModifyMetadata();
@@ -619,14 +618,14 @@ BOOL CLibraryFile::SetMetadata(CXMLElement*& pXML, BOOL bMerge, BOOL bOverwrite)
 	if ( pXML != NULL )
 	{
 		// Try fully specified XML first, for example <videos ...><video ... /></videos>
-		pSchema = SchemaCache.Get( pXML->GetAttributeValue( CXMLAttribute::schemaName ) );
+		pSchema = SchemaCache.Get( pXML->GetAttributeValue( CXMLAttribute::schemaName ).c_str() );
 		if ( pSchema == NULL )
 		{
 			// Then try short version, for example <video ... />
-			pSchema = SchemaCache.Guess( pXML->GetName() );
+			pSchema = SchemaCache.Guess( pXML->GetName().c_str() );
 			if ( pSchema == NULL )
 			{
-				pSchema = SchemaCache.GuessByFilename( m_sName );
+				pSchema = SchemaCache.GuessByFilename( m_sName.c_str() );
 			}
 			if ( pSchema )
 			{
@@ -657,7 +656,7 @@ BOOL CLibraryFile::SetMetadata(CXMLElement*& pXML, BOOL bMerge, BOOL bOverwrite)
 	}
 	else
 	{
-		pSchema = SchemaCache.GuessByFilename( m_sName );
+		pSchema = SchemaCache.GuessByFilename( m_sName.c_str() );
 	}
 
 	Library.RemoveFile( this );
@@ -706,7 +705,7 @@ void CLibraryFile::ModifyMetadata()
 	GetSystemTimeAsFileTime( &m_pMetadataTime );
 }
 
-CString CLibraryFile::GetMetadataWords() const
+std::wstring CLibraryFile::GetMetadataWords() const
 {
 	if ( m_pSchema != NULL && m_pMetadata != NULL )
 	{
@@ -714,7 +713,7 @@ CString CLibraryFile::GetMetadataWords() const
 	}
 	else
 	{
-		return CString();
+		return std::wstring();
 	}
 }
 
@@ -801,7 +800,7 @@ CED2K* CLibraryFile::GetED2K()
 //////////////////////////////////////////////////////////////////////
 // CLibraryFile alternate sources
 
-CSharedSource* CLibraryFile::AddAlternateSources(LPCTSTR pszURLs)
+CSharedSource* CLibraryFile::AddAlternateSources(const wchar_t* pszURLs)
 {
 	if ( pszURLs == NULL ) return NULL;
 	if ( *pszURLs == 0 ) return NULL;
@@ -814,7 +813,7 @@ CSharedSource* CLibraryFile::AddAlternateSources(LPCTSTR pszURLs)
 	// Phase 3: CMap POSITION 遍历 → range-for
 	for ( auto& [strURL, tSeen] : oUrls )
 	{
-		if ( CSharedSource* pSource = AddAlternateSource( strURL, &tSeen ) )
+		if ( CSharedSource* pSource = AddAlternateSource( strURL.c_str(), &tSeen ) )
 		{
 			pFirst = pSource;
 		}
@@ -823,31 +822,31 @@ CSharedSource* CLibraryFile::AddAlternateSources(LPCTSTR pszURLs)
 	return pFirst;
 }
 
-CSharedSource* CLibraryFile::AddAlternateSource(LPCTSTR pszURL, const FILETIME* tSeen)
+CSharedSource* CLibraryFile::AddAlternateSource(const wchar_t* pszURL, const FILETIME* tSeen)
 {
 	if ( pszURL == NULL ) return NULL;
 	if ( *pszURL == 0 ) return NULL;
 
-	CString strURL( pszURL );
+	std::wstring strURL( pszURL );
 	CShareazaURL pURL;
 
 	FILETIME tSeenLocal = {};
 	BOOL bSeen = tSeen && tSeen->dwLowDateTime && tSeen->dwHighDateTime;
 
-	int32_t nPos = strURL.ReverseFind( ' ' );
+	int32_t nPos = strURL.rfind(  ' '  );
 	if ( nPos > 0 )
 	{
-		CString strTime = strURL.Mid( nPos + 1 );
-		strURL = strURL.Left( nPos );
-		strURL.TrimRight();
-		if ( TimeFromString( strTime, &tSeenLocal ) )
+		std::wstring strTime = strURL.substr( (std::min)( size_t(  nPos + 1  ), strURL.size() ) );
+		strURL = strURL.substr( 0,  nPos  );
+		strURL.erase( strURL.find_last_not_of( L" \t\r\n" ) + 1 );
+		if ( TimeFromString( strTime.c_str(), &tSeenLocal ) )
 		{
 			bSeen = TRUE;
 			tSeen = &tSeenLocal;
 		}
 	}
 
-	if ( ! pURL.Parse( strURL ) ) return NULL;
+	if ( ! pURL.Parse( strURL.c_str() ) ) return NULL;
 
 	if ( Network.IsFirewalledAddress( &pURL.m_pAddress, Settings.Connection.IgnoreOwnIP ) ||
 		 Network.IsReserved( (IN_ADDR*)&pURL.m_pAddress ) ) return NULL;
@@ -858,22 +857,22 @@ CSharedSource* CLibraryFile::AddAlternateSource(LPCTSTR pszURL, const FILETIME* 
 	{
 		CSharedSource* pSource = m_pSources.GetNext( pos );
 
-		if ( pSource->m_sURL.CompareNoCase( strURL ) == 0 )
+		if ( _wcsicmp( pSource->m_sURL.c_str(), strURL.c_str() ) == 0 )
 		{
 			pSource->Freshen( bSeen ? tSeen : NULL );
 			return pSource;
 		}
 	}
 
-	CSharedSource* pSource = new CSharedSource( strURL, bSeen ? tSeen : NULL );
+	CSharedSource* pSource = new CSharedSource( strURL.c_str(), bSeen ? tSeen : NULL );
 	m_pSources.push_back( pSource );
 
 	return pSource;
 }
 
-CString CLibraryFile::GetAlternateSources(CListCompat< CString >* pState, int32_t nMaximum, PROTOCOLID nProtocol)
+std::wstring CLibraryFile::GetAlternateSources(CListCompat< std::wstring >* pState, int32_t nMaximum, PROTOCOLID nProtocol)
 {
-	CString strSources;
+	std::wstring strSources;
 	SYSTEMTIME stNow;
 	FILETIME ftNow;
 
@@ -887,26 +886,26 @@ CString CLibraryFile::GetAlternateSources(CListCompat< CString >* pState, int32_
 		if ( ! pSource->IsExpired( ftNow ) &&
 			 ( pState == NULL || pState->Find( pSource->m_sURL ) == NULL ) )
 		{
-			if ( ( nProtocol == PROTOCOL_HTTP ) && ( _tcsncmp( pSource->m_sURL, _T("http://"), 7 ) != 0 ) )
+			if ( ( nProtocol == PROTOCOL_HTTP ) && ( _tcsncmp( pSource->m_sURL.c_str(), L"http://", 7 ) != 0 ) )
 				continue;
 
-			if ((nProtocol == PROTOCOL_SSL) && (_tcsncmp(pSource->m_sURL, _T("https://"), 8) != 0))
+			if ((nProtocol == PROTOCOL_SSL) && (_tcsncmp(pSource->m_sURL.c_str(), L"https://", 8) != 0))
 				continue;
 
 			if ( pState != NULL ) pState->AddTail( pSource->m_sURL );
 
-			if ( pSource->m_sURL.Find( _T("Zhttp://") ) >= 0 ||
-				pSource->m_sURL.Find( _T("Z%2C http://") ) >= 0 )
+			if ( pSource->m_sURL.find(  L"Zhttp://"  ) != std::wstring::npos ||
+				pSource->m_sURL.find(  L"Z%2C http://"  ) != std::wstring::npos )
 			{
 				// Ignore buggy URLs
-				TRACE( "CLibraryFile::GetAlternateSources() Bad URL: %s\n", (LPCSTR)CT2A( pSource->m_sURL ) );
+				TRACE( "CLibraryFile::GetAlternateSources() Bad URL: %s\n", (const char*)CT2A( pSource->m_sURL.c_str() ) );
 			}
 			else
 			{
-				CString strURL = pSource->m_sURL;
-				strURL.Replace( _T(","), _T("%2C") );
+				std::wstring strURL = pSource->m_sURL;
+				/* Replace */ for ( size_t rpos = 0; ( rpos = strURL.find(  L",", rpos ) ) != std::wstring::npos; ) { strURL.replace( rpos, wcslen(  L"," ),  L"%2C"  ); rpos += wcslen(  L"%2C"  ); };
 
-				if ( strSources.GetLength() ) strSources += _T(", ");
+				if ( strSources.length() ) strSources += L", ";
 				strSources += strURL;
 				strSources += ' ';
 				strSources += TimeToString( &pSource->m_pTime );
@@ -931,16 +930,16 @@ static CXMLElement* ImportXmlElement(const tinyxml2::XMLElement* pSrc)
 	if ( pSrc == NULL )
 		return NULL;
 
-	CXMLElement* pElem = new CXMLElement( NULL, Conv::Wide( pSrc->Name() ) );
+	CXMLElement* pElem = new CXMLElement( NULL, Conv::Wide( pSrc->Name() ).c_str() );
 
 	for ( const tinyxml2::XMLAttribute* pAttr = pSrc->FirstAttribute() ; pAttr ; pAttr = pAttr->Next() )
-		pElem->AddAttribute( Conv::Wide( pAttr->Name() ), Conv::Wide( pAttr->Value() ) );
+		pElem->AddAttribute( Conv::Wide( pAttr->Name() ).c_str(), Conv::Wide( pAttr->Value() ).c_str() );
 
 	for ( const tinyxml2::XMLNode* pChild = pSrc->FirstChild() ; pChild ; pChild = pChild->NextSibling() )
 	{
 		if ( const tinyxml2::XMLText* pText = pChild->ToText() )
 		{
-			CString strValue = pElem->GetValue();
+			std::wstring strValue = pElem->GetValue();
 			strValue += Conv::Wide( pText->Value() );
 			pElem->SetValue( strValue );
 		}
@@ -971,8 +970,8 @@ static void ExportXmlElement(const CXMLElement* pSrc, tinyxml2::XMLDocument& oDo
 		pElem->SetAttribute( Conv::Utf8( pAttr->GetName() ).c_str(), Conv::Utf8( pAttr->GetValue() ).c_str() );
 	}
 
-	CString strValue = pSrc->GetValue();
-	if ( ! strValue.IsEmpty() )
+	std::wstring strValue = pSrc->GetValue();
+	if ( ! strValue.empty() )
 		pElem->SetText( Conv::Utf8( strValue ).c_str() );
 
 	for ( POSITION pos = pSrc->GetElementIterator() ; pos ; )
@@ -1034,7 +1033,7 @@ bool CLibraryFile::FromXML(const tinyxml2::XMLElement* pNode)
 		return false;
 
 	m_sName = Conv::Wide( (pNode)->Attribute( "name" ) );
-	if ( m_sName.IsEmpty() )
+	if ( m_sName.empty() )
 		return false;
 
 	m_nIndex = (uint32_t)(pNode)->UnsignedAttribute( "index" );
@@ -1046,20 +1045,20 @@ bool CLibraryFile::FromXML(const tinyxml2::XMLElement* pNode)
 	m_nVirtualBase = ( m_nVirtualSize > 0 ) ? (pNode)->Unsigned64Attribute( "virtualBase" ) : 0;
 
 	m_oSHA1.clear();
-	{ const char* pszHash = (pNode)->Attribute( "sha1" ); if ( pszHash && *pszHash ) (m_oSHA1).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ) ); };
+	{ const char* pszHash = (pNode)->Attribute( "sha1" ); if ( pszHash && *pszHash ) (m_oSHA1).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ).c_str() ); };
 	m_oTiger.clear();
-	{ const char* pszHash = (pNode)->Attribute( "tiger" ); if ( pszHash && *pszHash ) (m_oTiger).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ) ); };
+	{ const char* pszHash = (pNode)->Attribute( "tiger" ); if ( pszHash && *pszHash ) (m_oTiger).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ).c_str() ); };
 	m_oMD5.clear();
-	{ const char* pszHash = (pNode)->Attribute( "md5" ); if ( pszHash && *pszHash ) (m_oMD5).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ) ); };
+	{ const char* pszHash = (pNode)->Attribute( "md5" ); if ( pszHash && *pszHash ) (m_oMD5).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ).c_str() ); };
 	m_oED2K.clear();
-	{ const char* pszHash = (pNode)->Attribute( "ed2k" ); if ( pszHash && *pszHash ) (m_oED2K).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ) ); };
+	{ const char* pszHash = (pNode)->Attribute( "ed2k" ); if ( pszHash && *pszHash ) (m_oED2K).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ).c_str() ); };
 	m_oBTH.clear();
-	{ const char* pszHash = (pNode)->Attribute( "bth" ); if ( pszHash && *pszHash ) (m_oBTH).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ) ); };
+	{ const char* pszHash = (pNode)->Attribute( "bth" ); if ( pszHash && *pszHash ) (m_oBTH).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ).c_str() ); };
 	m_bVerify = Conv::StrToTri( (pNode)->Attribute( "verify" ), TRI_UNKNOWN );
 
-	const CString strURI = Conv::Wide( (pNode)->Attribute( "schema" ) );
+	const std::wstring strURI = Conv::Wide( (pNode)->Attribute( "schema" ) );
 	const tinyxml2::XMLElement* pMetadata = pNode->FirstChildElement( "metadata" );
-	if ( ! strURI.IsEmpty() && pMetadata != NULL )
+	if ( ! strURI.empty() && pMetadata != NULL )
 	{
 		const tinyxml2::XMLElement* pMetaRoot = pMetadata->FirstChildElement();
 		if ( pMetaRoot != NULL )
@@ -1067,7 +1066,7 @@ bool CLibraryFile::FromXML(const tinyxml2::XMLElement* pNode)
 			m_pMetadata = ImportXmlElement( pMetaRoot );
 			if ( m_pMetadata == NULL )
 				RazaThrowMemoryException();
-			m_pSchema = SchemaCache.Get( strURI );
+			m_pSchema = SchemaCache.Get( strURI.c_str() );
 			if ( m_pSchema == NULL )
 			{
 				delete m_pMetadata;
@@ -1076,16 +1075,16 @@ bool CLibraryFile::FromXML(const tinyxml2::XMLElement* pNode)
 			else if ( m_nBitrate == 0 )
 			{
 				QWORD nLength = 0;
-				CString sMinutes = m_pMetadata->GetAttributeValue( L"minutes" );
-				CString sSeconds = m_pMetadata->GetAttributeValue( L"seconds" );
-				if ( ! sMinutes.IsEmpty() )
+				std::wstring sMinutes = m_pMetadata->GetAttributeValue( L"minutes" );
+				std::wstring sSeconds = m_pMetadata->GetAttributeValue( L"seconds" );
+				if ( ! sMinutes.empty() )
 				{
 					double nMins = 0.0;
-					_stscanf( sMinutes, _T("%lf"), &nMins );
+					_stscanf( sMinutes.c_str(), L"%lf", &nMins );
 					nLength = (QWORD)( nMins * (double)60 );	// Convert to seconds
 				}
-				if ( ! sSeconds.IsEmpty() )
-					_stscanf( sSeconds, _T("%I64i"), &nLength );
+				if ( ! sSeconds.empty() )
+					_stscanf( sSeconds.c_str(), L"%I64i", &nLength );
 
 				if ( m_nSize > 0 && nLength > 0 )
 					m_nBitrate = ( m_nSize / nLength ) * 8;
@@ -1094,7 +1093,7 @@ bool CLibraryFile::FromXML(const tinyxml2::XMLElement* pNode)
 	}
 	if ( m_pSchema == NULL )
 	{
-		m_pSchema = SchemaCache.GuessByFilename( m_sName );
+		m_pSchema = SchemaCache.GuessByFilename( m_sName.c_str() );
 	}
 
 	m_nRating = (int32_t)(pNode)->IntAttribute( "rating" );
@@ -1142,7 +1141,7 @@ bool CLibraryFile::FromXML(const tinyxml2::XMLElement* pNode)
 //////////////////////////////////////////////////////////////////////
 // CLibraryFile threaded scan
 
-BOOL CLibraryFile::ThreadScan(uint32_t nScanCookie, QWORD nSize, FILETIME* pTime/*, LPCTSTR pszMetaData*/)
+BOOL CLibraryFile::ThreadScan(uint32_t nScanCookie, QWORD nSize, FILETIME* pTime/*, const wchar_t* pszMetaData*/)
 {
 	ASSUME_LOCK( Library.m_pSection );
 	assert( m_pFolder );
@@ -1184,7 +1183,7 @@ BOOL CLibraryFile::IsReadable() const
 	if ( ! m_pFolder )
 		return FALSE;
 
-	HANDLE hFile = CreateFile( CString( _T("\\\\?\\") ) + GetPath(), GENERIC_READ,
+	HANDLE hFile = CreateFile( ( std::wstring( L"\\\\?\\" ) + GetPath() ).c_str(), GENERIC_READ,
 		FILE_SHARE_READ | FILE_SHARE_DELETE, NULL,
 		OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
 	if ( hFile != INVALID_HANDLE_VALUE )
@@ -1207,9 +1206,9 @@ void CLibraryFile::OnDelete(BOOL bDeleteGhost, TRISTATE bCreateGhost)
 		{
 			if ( ! IsRated() )
 			{
-				CString strTransl = LoadString( IDS_LIBRARY_GHOST_FILE );
-				CString strUntransl;
-				strUntransl.LoadString( IDS_LIBRARY_GHOST_FILE );
+				std::wstring strTransl = LoadString( IDS_LIBRARY_GHOST_FILE );
+				std::wstring strUntransl;
+				LoadString( strUntransl, IDS_LIBRARY_GHOST_FILE );
 				if ( strTransl == strUntransl )
 				{
 					m_sComments = strUntransl;
@@ -1262,7 +1261,7 @@ void CLibraryFile::Ghost()
 	LibraryHashDB.DeleteAll( m_nIndex );
 
 	m_pFolder = NULL;
-	m_sPath.Empty();
+	m_sPath.clear();
 	Library.AddFile( this );
 }
 
@@ -1301,26 +1300,26 @@ BOOL CLibraryFile::OnVerifyDownload(const CLibraryRecent* pRecent)
 
 		if ( m_bVerify == TRI_TRUE )
 		{
-			theApp.Message( MSG_NOTICE, IDS_DOWNLOAD_VERIFY_SUCCESS, (LPCTSTR)m_sName );
+			wprintf( L"Successfully verified download \"%s\".\n", m_sName.c_str() );
 		}
 		else if ( m_bVerify == TRI_FALSE )
 		{
 			m_bShared = TRI_FALSE;
-			theApp.Message( MSG_ERROR, IDS_DOWNLOAD_VERIFY_FAIL, (LPCTSTR)m_sName );
+			wprintf( L"WARNING: Download \"%s\" failed verification, it may not be the file you intended to download!\n", m_sName.c_str() );
 			return FALSE;
 		}
 	}
 
-	AddAlternateSources( pRecent->m_sSources );
+	AddAlternateSources( pRecent->m_sSources.c_str() );
 
 	return TRUE;
 }
 
-BOOL CLibraryFile::PrepareDoc(LPCTSTR pszTemplate, std::vector< CString >& oDocs) const
+BOOL CLibraryFile::PrepareDoc(const wchar_t* pszTemplate, std::vector< std::wstring >& oDocs) const
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	CString strDoc( pszTemplate );
+	std::wstring strDoc( pszTemplate );
 
 	if ( m_pMetadata && m_pSchema )
 	{
@@ -1328,136 +1327,140 @@ BOOL CLibraryFile::PrepareDoc(LPCTSTR pszTemplate, std::vector< CString >& oDocs
 		const CXMLElement* pMetadata = m_pMetadata;
 		for ( POSITION pos = pMetadata->GetAttributeIterator() ; pos ; )
 		{
-			CString str;
+			std::wstring str;
 			const CXMLNode* pNode = pMetadata->GetNextAttribute( pos );
 			str = pNode->GetName();
-			CString strReplace = pNode->GetValue();
-			if ( str == _T("seconds") || str == _T("minutes") )
+			std::wstring strReplace = pNode->GetValue();
+			if ( str == L"seconds" || str == L"minutes" )
 			{
-				double nTotalSecs = ( str == _T("minutes") ) ?
-					_tstof( (LPCTSTR)strReplace ) * 60 : _tstof( (LPCTSTR)strReplace );
+				double nTotalSecs = ( str == L"minutes" ) ?
+					_tstof( strReplace.c_str() ) * 60 : _tstof( strReplace.c_str() );
 				int32_t nSecs = int32_t( nTotalSecs );
 				int32_t nHours = nSecs / 3600;
 				nSecs -= nHours * 3600;
 				int32_t nMins = nSecs / 60;
 				nSecs -= nMins * 60;
 
-				str.Format( _T("%d"), nHours );
-				ReplaceNoCase( strDoc, _T("$meta:hours$"), str );
-				str.Format( _T("%d"), nMins );
-				ReplaceNoCase( strDoc, _T("$meta:minutes$"), str );
-				str.Format( _T("%d"), nSecs );
-				ReplaceNoCase( strDoc, _T("$meta:seconds$"), str );
+				str = std::format( L"{}",  nHours  );
+				ReplaceNoCase( strDoc, L"$meta:hours$", str.c_str() );
+				str = std::format( L"{}",  nMins  );
+				ReplaceNoCase( strDoc, L"$meta:minutes$", str.c_str() );
+				str = std::format( L"{}",  nSecs  );
+				ReplaceNoCase( strDoc, L"$meta:seconds$", str.c_str() );
 
 				if ( nHours )
-					str.Format( _T("%d:%d:%.2d"), nHours, nMins, nSecs );
+					str = std::format( L"{}:{}:{:02}",  nHours,  nMins,  nSecs  );
 				else
-					str.Format( _T("%d:%.2d"), nMins, nSecs );
-				ReplaceNoCase( strDoc, _T("$meta:time$"), str );
+					str = std::format( L"{}:{:02}",  nMins,  nSecs  );
+				ReplaceNoCase( strDoc, L"$meta:time$", str.c_str() );
 			}
-			else if ( str == "track" )
+			else if ( str == L"track" )
 			{
-				int32_t nTrack = _ttoi( (LPCTSTR)strReplace );
-				str.Format( _T("%d"), nTrack );
-				ReplaceNoCase( strDoc, _T("$meta:track$"), str );
+				int32_t nTrack = _ttoi( strReplace.c_str() );
+				str = std::format( L"{}",  nTrack  );
+				ReplaceNoCase( strDoc, L"$meta:track$", str.c_str() );
 			}
 			else
 			{
-				CString strOld;
-				strOld.Format( _T("$meta:%s$"), (LPCTSTR)str );
-				ReplaceNoCase( strDoc, strOld, strReplace );
+				std::wstring strOld;
+				strOld = std::format( L"$meta:{}$",  str.c_str()  );
+				ReplaceNoCase( strDoc, strOld.c_str(), strReplace.c_str() );
 			}
 		}
 	}
 
-	CString strFileName, strNameURI, strSize, strMagnet;
+	std::wstring strFileName, strNameURI, strSize, strMagnet;
 
-	if ( m_sName )
+	if ( ! m_sName.empty() )
 	{
 		strFileName = m_sName;
-		strNameURI = URLEncode( m_sName );
+		strNameURI = URLEncode( m_sName.c_str() );
 	}
 
 	if ( m_nSize != SIZE_UNKNOWN )
 	{
-		strSize.Format( _T("%I64u"), m_nSize ); // bytes
-		ReplaceNoCase( strDoc, _T("$meta:sizebytes$"), strSize );
+		strSize = std::format( L"{}",  m_nSize  ); // bytes
+		ReplaceNoCase( strDoc, L"$meta:sizebytes$", strSize.c_str() );
 
-		CString strHumanSize;
+		std::wstring strHumanSize;
 		if ( m_nSize / ( 1024*1024 ) > 1 )
-			strHumanSize.Format( _T("%.2f MB"), (float)m_nSize / 1024 / 1024 );
+			strHumanSize = std::format( L"{:.2f} MB",  (float)m_nSize / 1024 / 1024  );
 		else
-			strHumanSize.Format( _T("%.2f KB"), (float)m_nSize / 1024 );
-		ReplaceNoCase( strDoc, _T("$meta:size$"), strHumanSize );
+			strHumanSize = std::format( L"{:.2f} KB",  (float)m_nSize / 1024  );
+		ReplaceNoCase( strDoc, L"$meta:size$", strHumanSize.c_str() );
 	}
 
 	if ( m_oSHA1 )
 	{
-		strMagnet = _T("xt=urn:sha1:") + m_oSHA1.toString();
+		strMagnet = L"xt=urn:sha1:" + m_oSHA1.toString();
 
-		ReplaceNoCase( strDoc, _T("$meta:sha1$"), m_oSHA1.toString() );
+		ReplaceNoCase( strDoc, L"$meta:sha1$", (m_oSHA1.toString()).c_str() );
 
-		ReplaceNoCase( strDoc, _T("$meta:gnutella$"), _T("gnutella://urn:sha1:") + m_oSHA1.toString() + _T('/') + strNameURI + _T('/') );
+		ReplaceNoCase( strDoc, L"$meta:gnutella$", ( L"gnutella://urn:sha1:" + m_oSHA1.toString() + L'/' + strNameURI + L'/' ).c_str() );
 	}
 
 	if ( m_oTiger )
 	{
-		strMagnet = _T("xt=urn:tree:tiger/:") + m_oTiger.toString();
+		strMagnet = L"xt=urn:tree:tiger/:" + m_oTiger.toString();
 
-		ReplaceNoCase( strDoc, _T("$meta:tiger$"), m_oTiger.toString() );
+		ReplaceNoCase( strDoc, L"$meta:tiger$", (m_oTiger.toString()).c_str() );
 	}
 
 	if ( m_oSHA1 && m_oTiger )
 	{
-		strMagnet = _T("xt=urn:bitprint:") + m_oSHA1.toString() + _T('.') + m_oTiger.toString();
+		strMagnet = L"xt=urn:bitprint:" + m_oSHA1.toString() + L'.' + m_oTiger.toString();
 
-		ReplaceNoCase( strDoc, _T("$meta:bitprint$"), m_oSHA1.toString() + _T('.') + m_oTiger.toString() );
+		ReplaceNoCase( strDoc, L"$meta:bitprint$", (m_oSHA1.toString() + L'.' + m_oTiger.toString()).c_str() );
 	}
 
 	if ( m_oED2K )
 	{
-		if ( strMagnet.GetLength() ) strMagnet += _T("&amp;");
-		strMagnet += _T("xt=urn:ed2khash:") + m_oED2K.toString();
+		if ( strMagnet.length() ) strMagnet += L"&amp;";
+		strMagnet += L"xt=urn:ed2khash:" + m_oED2K.toString();
 
-		ReplaceNoCase( strDoc, _T("$meta:ed2khash$"), m_oED2K.toString() );
+		ReplaceNoCase( strDoc, L"$meta:ed2khash$", (m_oED2K.toString()).c_str() );
 
-		if ( strSize.GetLength() )
-			ReplaceNoCase( strDoc, _T("$meta:ed2k$"), _T("ed2k://|file|") + strNameURI + _T('|') + strSize + _T('|') + m_oED2K.toString() + _T("|/") );
+		if ( strSize.length() )
+			ReplaceNoCase( strDoc, L"$meta:ed2k$", ( L"ed2k://|file|" + strNameURI + L'|' + strSize + L'|' + m_oED2K.toString() + L"|/" ).c_str() );
 	}
 
 	if ( m_oMD5 )
 	{
-		if ( strMagnet.GetLength() ) strMagnet += _T("&amp;");
-		strMagnet += _T("xt=urn:md5:") + m_oMD5.toString();
+		if ( strMagnet.length() ) strMagnet += L"&amp;";
+		strMagnet += L"xt=urn:md5:" + m_oMD5.toString();
 
-		ReplaceNoCase( strDoc, _T("$meta:md5$"), m_oMD5.toString() );
+		ReplaceNoCase( strDoc, L"$meta:md5$", (m_oMD5.toString()).c_str() );
 	}
 
 	if ( m_oBTH )
 	{
-		if ( strMagnet.GetLength() ) strMagnet += _T("&amp;");
-		strMagnet += _T("xt=urn:btih:") + m_oMD5.toString();
+		if ( strMagnet.length() ) strMagnet += L"&amp;";
+		strMagnet += L"xt=urn:btih:" + m_oMD5.toString();
 
-		ReplaceNoCase( strDoc, _T("$meta:btih$"), m_oBTH.toString() );
+		ReplaceNoCase( strDoc, L"$meta:btih$", (m_oBTH.toString()).c_str() );
 	}
 
-	if ( strSize.GetLength() ) strMagnet += _T("&amp;xl=") + strSize;
-	strMagnet = _T("magnet:?") + strMagnet + _T("&amp;dn=") + strNameURI;
-	ReplaceNoCase( strDoc, _T("$meta:magnet$"), strMagnet );
+	if ( strSize.length() ) strMagnet += L"&amp;xl=" + strSize;
+	strMagnet = L"magnet:?" + strMagnet + L"&amp;dn=" + strNameURI;
+	ReplaceNoCase( strDoc, L"$meta:magnet$", strMagnet.c_str() );
 
-	ReplaceNoCase( strDoc, _T("$meta:name$"), strFileName );
-	if ( ! m_sComments.IsEmpty() )
-		ReplaceNoCase( strDoc, _T("$meta:comments$"), m_sComments );
+	ReplaceNoCase( strDoc, L"$meta:name$", strFileName.c_str() );
+	if ( ! m_sComments.empty() )
+		ReplaceNoCase( strDoc, L"$meta:comments$", m_sComments.c_str() );
 
-	CString strNumber;
-	strNumber.Format( _T("%d"), (int32_t)oDocs.size() + 1 );
-	ReplaceNoCase( strDoc, _T("$meta:number$"), strNumber );
+	std::wstring strNumber;
+	strNumber = std::format( L"{}",  (int32_t)oDocs.size() + 1  );
+	ReplaceNoCase( strDoc, L"$meta:number$", strNumber.c_str() );
 
 	// Replace all "$meta:xxx$" which were left in the file to "N/A"
-	while ( LPCTSTR szStart = StrStrI( strDoc, _T("$meta:") ) )
+	while ( const wchar_t* szStart = StrStrI( strDoc.c_str(), L"$meta:" ) )
 	{
-		if ( LPCTSTR szEnd = StrChr( szStart + 6, _T('$') ) )
-			strDoc.Replace( CString( szStart, (int32_t)( szEnd - szStart + 1 ) ), _T("N/A") );
+		if ( const wchar_t* szEnd = StrChr( szStart + 6, L'$' ) )
+		{
+			std::wstring sMeta( szStart, (size_t)( szEnd - szStart + 1 ) );
+			for ( size_t rpos = strDoc.find( sMeta ); rpos != std::wstring::npos; rpos = strDoc.find( sMeta, rpos + 3 ) )
+				strDoc.replace( rpos, sMeta.length(), L"N/A" );
+		}
 		else
 			break;
 	}
@@ -1470,7 +1473,7 @@ BOOL CLibraryFile::PrepareDoc(LPCTSTR pszTemplate, std::vector< CString >& oDocs
 //////////////////////////////////////////////////////////////////////
 // CSharedSource construction
 
-CSharedSource::CSharedSource(LPCTSTR pszURL, const FILETIME* pTime)
+CSharedSource::CSharedSource(const wchar_t* pszURL, const FILETIME* pTime)
 {
 	ZeroMemory( &m_pTime, sizeof( m_pTime ) );
 
@@ -1493,7 +1496,7 @@ bool CSharedSource::FromXML(const tinyxml2::XMLElement* pNode)
 		return false;
 
 	m_sURL = Conv::Wide( (pNode)->Attribute( "url" ) );
-	if ( m_sURL.IsEmpty() )
+	if ( m_sURL.empty() )
 		return false;
 
 	if ( ! Conv::IsoToFileTime( (pNode)->Attribute( "seen" ), m_pTime ) )

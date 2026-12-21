@@ -43,7 +43,7 @@ BOOL CBTClients::OnAccept(CConnection* pConnection)
 {
 	if ( ! Network.IsConnected() || ( Settings.Connection.RequireForTransfers && ! Settings.BitTorrent.EnableToday ) )
 	{
-		theApp.Message( MSG_ERROR, IDS_BT_CLIENT_DROP_CONNECTED, (LPCTSTR)pConnection->m_sAddress );
+		wprintf( L"BitTorrent coupling with %s was dropped.\n", pConnection->m_sAddress.c_str() );
 		return FALSE;
 	}
 
@@ -56,7 +56,7 @@ BOOL CBTClients::OnAccept(CConnection* pConnection)
 		}
 	}
 	else
-		theApp.Message( MSG_ERROR, _T("Rejecting %s connection from %s, network core overloaded."), protocolNames[ PROTOCOL_BT ], (LPCTSTR)pConnection->m_sAddress );
+		wprintf( L"Rejecting %s connection from %s, network core overloaded.\n", protocolNames[ PROTOCOL_BT ], pConnection->m_sAddress.c_str() );
 
 	return FALSE;
 }

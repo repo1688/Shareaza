@@ -28,9 +28,9 @@ public:
 	QWORD		m_nTorrentUploaded;
 	QWORD		m_nTorrentDownloaded;
 	BOOL		m_bTorrentTrackerError;
-	CString		m_sTorrentTrackerError;
+	std::wstring		m_sTorrentTrackerError;
 	Hashes::BtGuid m_pPeerID;
-	CString		m_sKey;
+	std::wstring		m_sKey;
 	bool		m_bTorrentEndgame;
 protected:
 	BOOL		m_bSeeding;
@@ -54,7 +54,7 @@ public:
 	BOOL			UploadExists(in_addr* pIP) const;
 	BOOL			UploadExists(in6_addr* pIPv6) const;
 	BOOL			UploadExists(const Hashes::BtGuid& oGUID) const;
-	virtual void	OnTrackerEvent(bool bSuccess, LPCTSTR pszReason, LPCTSTR pszTip, CBTTrackerRequest* pEvent);
+	virtual void	OnTrackerEvent(bool bSuccess, const wchar_t* pszReason, const wchar_t* pszTip, CBTTrackerRequest* pEvent);
 	void			ChokeTorrent(uint32_t tNow = 0);
 	CDownloadTransferBT*	CreateTorrentTransfer(CBTClient* pClient);
 	CBTPacket*		CreateBitfieldPacket();
@@ -87,5 +87,5 @@ private:
 	void			SendStarted(uint32_t nNumWant);
 	void			SendUpdate(uint32_t nNumWant);
 	void			SendStopped();
-	TCHAR			GenerateCharacter() const;
+	wchar_t			GenerateCharacter() const;
 };

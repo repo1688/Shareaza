@@ -29,7 +29,7 @@ public:
 
 	// Attributes: Host Information
 	PROTOCOLID	m_nProtocol;		// Host protocol (PROTOCOL_*)
-	CString		m_sAddress;			// Host full address (unresolved)
+	std::wstring		m_sAddress;			// Host full address (unresolved)
 	IN_ADDR		m_pAddress;			// Host IP address
 	IN6_ADDR	m_pAddressIPv6;		// Host IPv6 address
 	uint16_t		m_nPort;			// Host TCP port number
@@ -39,14 +39,14 @@ public:
 	uint32_t		m_nUserCount;		// G2 leaf count / ED2K user count
 	uint32_t		m_nUserLimit;		// G2 leaf limit / ED2K user limit
 	uint32_t		m_nFileLimit;		// ED2K-server file limit
-	CString		m_sName;			// Host name
-	CString		m_sDescription;		// Host description
+	std::wstring		m_sName;			// Host name
+	std::wstring		m_sDescription;		// Host description
 	uint32_t		m_nTCPFlags;		// ED2K TCP flags (ED2K_SERVER_TCP_*)
 	uint32_t		m_nUDPFlags;		// ED2K UDP flags (ED2K_SERVER_UDP_*)
 	BOOL		m_bCheckedLocally;	// Host was successfully accessed via TCP or UDP
-	CString		m_sCountry;			// Country code
-	CString		m_sUser;			// User name on this server
-	CString		m_sPass;			// User password on this server
+	std::wstring		m_sCountry;			// Country code
+	std::wstring		m_sUser;			// User name on this server
+	std::wstring		m_sPass;			// User password on this server
 
 	// Attributes: Contact Times
 	uint32_t		m_tAdded;			// Time when host was constructed (in ticks)
@@ -76,7 +76,7 @@ public:
 	uint8_t			m_nKADVersion;	// Kademlia version
 
 	bool		ConnectTo(BOOL bAutomatic = FALSE);
-	CString		ToString(bool bLong = true) const;	// "10.0.0.1:6346 2002-04-30T08:30Z"
+	std::wstring		ToString(bool bLong = true) const;	// "10.0.0.1:6346 2002-04-30T08:30Z"
 	bool		IsExpired(uint32_t tNow) const;		// Is this host expired?
 	bool		IsThrottled(uint32_t tNow) const;		// Is host temporary throttled down?
 	bool		CanConnect(uint32_t tNow) const;		// Can we connect to this host now?
@@ -86,7 +86,7 @@ public:
 	void		SetKeyIPv6(uint32_t nKey, const IN6_ADDR* pHost = NULL);
 
 	uint32_t		Seen() const;						// Get host last seen time
-	CString		Address() const;					// Get host address as string
+	std::wstring		Address() const;					// Get host address as string
 	
 	inline bool IsIPv6Host() const throw()
 	{
@@ -120,7 +120,7 @@ protected:
 	uint32_t			m_tSeen;		// Host last seen time
 
 	// Return: true - if tSeen changed, false - otherwise.
-	bool		Update(uint16_t nPort, uint32_t tSeen = 0, LPCTSTR pszVendor = NULL, uint32_t nUptime = 0, uint32_t nCurrentLeaves = 0, uint32_t nLeafLimit = 0);
+	bool		Update(uint16_t nPort, uint32_t tSeen = 0, const wchar_t* pszVendor = NULL, uint32_t nUptime = 0, uint32_t nCurrentLeaves = 0, uint32_t nLeafLimit = 0);
 	void		ToXML(tinyxml2::XMLElement* pNode) const;
 	bool		FromXML(const tinyxml2::XMLElement* pNode);
 
@@ -134,7 +134,7 @@ private:
 typedef CHostCacheHost* CHostCacheHostPtr;
 
 template<>
-struct std::less< IN_ADDR > : public std::binary_function< IN_ADDR, IN_ADDR, bool>
+struct std::less< IN_ADDR >
 {
 	inline bool operator()(const IN_ADDR& _Left, const IN_ADDR& _Right) const throw()
 	{
@@ -143,7 +143,7 @@ struct std::less< IN_ADDR > : public std::binary_function< IN_ADDR, IN_ADDR, boo
 };
 
 template<>
-struct std::less< IN6_ADDR > : public std::binary_function< IN6_ADDR, IN6_ADDR, bool>
+struct std::less< IN6_ADDR >
 {
 	inline bool operator()(const IN6_ADDR& _Left, const IN6_ADDR& _Right) const throw()
 	{
@@ -159,7 +159,7 @@ typedef CHostCacheMap::iterator CHostCacheMapItr;
 typedef CHostCacheMapIPv6::iterator CHostCacheMapItrIPv6;
 
 template<>
-struct std::less< CHostCacheHostPtr > : public std::binary_function< CHostCacheHostPtr, CHostCacheHostPtr, bool>
+struct std::less< CHostCacheHostPtr >
 {
 	inline bool operator()(const CHostCacheHostPtr& _Left, const CHostCacheHostPtr& _Right) const throw()
 	{
@@ -172,7 +172,7 @@ typedef std::pair < CHostCacheIndex::iterator, CHostCacheIndex::iterator > CHost
 typedef CHostCacheIndex::const_iterator CHostCacheIterator;
 typedef CHostCacheIndex::const_reverse_iterator CHostCacheRIterator;
 
-struct good_host : public std::binary_function< CHostCacheMapPair, BOOL, bool>
+struct good_host
 {
 	inline bool operator()(const CHostCacheMapPair& _Pair, const BOOL& _bLocally) const throw()
 	{
@@ -181,7 +181,7 @@ struct good_host : public std::binary_function< CHostCacheMapPair, BOOL, bool>
 	}
 };
 
-struct is_host : public std::binary_function< CHostCacheMapPair, CHostCacheHostPtr, bool>
+struct is_host
 {
 	inline bool operator()(const CHostCacheMapPair& _Pair, const CHostCacheHostPtr& _bLocally) const throw()
 	{
@@ -189,7 +189,7 @@ struct is_host : public std::binary_function< CHostCacheMapPair, CHostCacheHostP
 	}
 };
 
-struct is_host_ipv6 : public std::binary_function< CHostCacheMapPairIPv6, CHostCacheHostPtr, bool>
+struct is_host_ipv6
 {
 	inline bool operator()(const CHostCacheMapPairIPv6& _Pair, const CHostCacheHostPtr& _bLocally) const throw()
 	{
@@ -197,19 +197,19 @@ struct is_host_ipv6 : public std::binary_function< CHostCacheMapPairIPv6, CHostC
 	}
 };
 
-struct is_address : public std::binary_function< CHostCacheMapPair, LPCTSTR, bool>
+struct is_address
 {
-	inline bool operator()(const CHostCacheMapPair& _Pair, const LPCTSTR& _bLocally) const throw()
+	inline bool operator()(const CHostCacheMapPair& _Pair, const wchar_t* _bLocally) const throw()
 	{
-		return ( _Pair.second->m_sAddress.CompareNoCase( _bLocally ) == 0 );
+		return ( _wcsicmp( _Pair.second->m_sAddress.c_str(), _bLocally ) == 0 );
 	}
 };
 
-struct is_address_ipv6 : public std::binary_function< CHostCacheMapPairIPv6, LPCTSTR, bool>
+struct is_address_ipv6
 {
-	inline bool operator()(const CHostCacheMapPairIPv6& _Pair, const LPCTSTR& _bLocally) const throw()
+	inline bool operator()(const CHostCacheMapPairIPv6& _Pair, const wchar_t* _bLocally) const throw()
 	{
-		return ( _Pair.second->m_sAddress.CompareNoCase( _bLocally ) == 0 );
+		return ( _wcsicmp( _Pair.second->m_sAddress.c_str(), _bLocally ) == 0 );
 	}
 };
 
@@ -223,19 +223,19 @@ public:
 	uint32_t				m_nCookie;
 	mutable CRazaMutex		m_pSection;
 
-	CHostCacheHostPtr	Add(const IN_ADDR* pAddress, uint16_t nPort, const IN_ADDR* pFromAddress = NULL, uint32_t tSeen = 0, LPCTSTR pszVendor = NULL, uint32_t nUptime = 0, uint32_t nCurrentLeaves = 0, uint32_t nLeafLimit = 0, LPCTSTR szAddress = NULL);
-	CHostCacheHostPtr	AddIPv6(const IN6_ADDR* pAddress, uint16_t nPort, const IN6_ADDR* pFromAddress = NULL, uint32_t tSeen = 0, LPCTSTR pszVendor = NULL, uint32_t nUptime = 0, uint32_t nCurrentLeaves = 0, uint32_t nLeafLimit = 0, LPCTSTR szAddress = NULL);
+	CHostCacheHostPtr	Add(const IN_ADDR* pAddress, uint16_t nPort, const IN_ADDR* pFromAddress = NULL, uint32_t tSeen = 0, const wchar_t* pszVendor = NULL, uint32_t nUptime = 0, uint32_t nCurrentLeaves = 0, uint32_t nLeafLimit = 0, const wchar_t* szAddress = NULL);
+	CHostCacheHostPtr	AddIPv6(const IN6_ADDR* pAddress, uint16_t nPort, const IN6_ADDR* pFromAddress = NULL, uint32_t tSeen = 0, const wchar_t* pszVendor = NULL, uint32_t nUptime = 0, uint32_t nCurrentLeaves = 0, uint32_t nLeafLimit = 0, const wchar_t* szAddress = NULL);
 	// Add host in form of "{IP|FQDN}[:Port][ SeenTime]"
-	CHostCacheHostPtr 	Add(LPCTSTR pszHost, uint16_t nPort = 0, const IN_ADDR* pFromAddress = NULL, uint32_t tSeen = 0, LPCTSTR pszVendor = NULL, uint32_t nUptime = 0, uint32_t nCurrentLeaves = 0, uint32_t nLeafLimit = 0);
-	void				Update(CHostCacheHostPtr pHost, uint16_t nPort = 0, uint32_t tSeen = 0, LPCTSTR pszVendor = NULL, uint32_t nUptime = 0, uint32_t nCurrentLeaves = 0, uint32_t nLeafLimit = 0);
+	CHostCacheHostPtr 	Add(const wchar_t* pszHost, uint16_t nPort = 0, const IN_ADDR* pFromAddress = NULL, uint32_t tSeen = 0, const wchar_t* pszVendor = NULL, uint32_t nUptime = 0, uint32_t nCurrentLeaves = 0, uint32_t nLeafLimit = 0);
+	void				Update(CHostCacheHostPtr pHost, uint16_t nPort = 0, uint32_t tSeen = 0, const wchar_t* pszVendor = NULL, uint32_t nUptime = 0, uint32_t nCurrentLeaves = 0, uint32_t nLeafLimit = 0);
 	CHostCacheIterator	Remove(CHostCacheHostPtr pHost);
 	void				Remove(const IN_ADDR* pAddress);
 	void				Remove(const IN6_ADDR* pAddress);
 	void				SanityCheck();
-	void				OnResolve(LPCTSTR szAddress, const IN_ADDR* pAddress, uint16_t nPort);
+	void				OnResolve(const wchar_t* szAddress, const IN_ADDR* pAddress, uint16_t nPort);
 	void				OnFailure(const IN_ADDR* pAddress, uint16_t nPort, bool bRemove = true);
 	void				OnFailure(const IN6_ADDR* pAddress, uint16_t nPort, bool bRemove = true);
-	void				OnFailure(LPCTSTR szAddress, bool bRemove = true);
+	void				OnFailure(const wchar_t* szAddress, bool bRemove = true);
 	CHostCacheHostPtr 	OnSuccess(const IN_ADDR* pAddress, uint16_t nPort, bool bUpdate = true);
 	CHostCacheHostPtr 	OnSuccess(const IN6_ADDR* pAddress, uint16_t nPort, bool bUpdate = true);
 	void				PruneOldHosts(uint32_t tNow);
@@ -290,20 +290,20 @@ public:
 		return ( i != m_HostsIPv6.end() ) ? (*i).second : NULL;
 	}
 
-	inline CHostCacheHostPtr Find(LPCTSTR szAddress) const throw()
+	inline CHostCacheHostPtr Find(const wchar_t* szAddress) const throw()
 	{
 		if ( ! szAddress || ! *szAddress )
 			return NULL;
 		CQuickLock oLock( m_pSection );
 		CHostCacheMap::const_iterator i =
 			std::find_if( m_Hosts.begin(), m_Hosts.end(),
-			std::bind2nd( is_address(), szAddress ) );
+			[&szAddress]( const CHostCacheMapPair& p ) { return is_address()( p, szAddress ); } );
 
 		if ( i == m_Hosts.end() )
 		{
 			CHostCacheMapIPv6::const_iterator i =
 			std::find_if( m_HostsIPv6.begin(), m_HostsIPv6.end(),
-			std::bind2nd( is_address_ipv6(), szAddress ) );
+			[&szAddress]( const CHostCacheMapPairIPv6& p ) { return is_address_ipv6()( p, szAddress ); } );
 			
 			return ( i != m_HostsIPv6.end() ) ? (*i).second : NULL;
 		}
@@ -322,7 +322,7 @@ public:
 	{
 		CQuickLock oLock( m_pSection );
 		return (uint32_t)(size_t) std::count_if( m_Hosts.begin(), m_Hosts.end(),
-			std::bind2nd( good_host(), bCountUncheckedLocally ) );
+			[&bCountUncheckedLocally]( const CHostCacheMapPair& p ) { return good_host()( p, bCountUncheckedLocally ); } );
 	}
 
 protected:
@@ -352,22 +352,22 @@ public:
 	void				Clear();
 
 	// Import DC++, ED2K or Kademlia file. Returns imported host count.
-	int32_t					Import(LPCTSTR pszFile, BOOL bFreshOnly = FALSE);
+	int32_t					Import(const wchar_t* pszFile, BOOL bFreshOnly = FALSE);
 	// Import DC++ hub list .xml.bz2-file. Returns imported host count.
-	int32_t					ImportHubList(CFile* pFile);
+	int32_t					ImportHubList(CRazaFile* pFile);
 	// Import eDonkey2000 servers .met-file. Returns imported host count.
-	int32_t					ImportMET(CFile* pFile);
+	int32_t					ImportMET(CRazaFile* pFile);
 	// Import Kademlia nodes .dat-file. Returns imported host count.
-	int32_t					ImportNodes(CFile* pFile);
+	int32_t					ImportNodes(CRazaFile* pFile);
 
 	bool				CheckMinimumServers(PROTOCOLID nProtocol);
 	CHostCacheHostPtr	Find(const IN_ADDR* pAddress) const;
 	CHostCacheHostPtr	Find(const IN6_ADDR* pAddress) const;
-	CHostCacheHostPtr	Find(LPCTSTR szAddress) const;
+	CHostCacheHostPtr	Find(const wchar_t* szAddress) const;
 	BOOL				Check(const CHostCacheHostPtr pHost) const;
 	void				Remove(CHostCacheHostPtr pHost);
 	void				SanityCheck();
-	void				OnResolve(PROTOCOLID nProtocol, LPCTSTR szAddress, const IN_ADDR* pAddress = NULL, uint16_t nPort = 0);
+	void				OnResolve(PROTOCOLID nProtocol, const wchar_t* szAddress, const IN_ADDR* pAddress = NULL, uint16_t nPort = 0);
 	void				OnFailure(const IN_ADDR* pAddress, uint16_t nPort, PROTOCOLID nProtocol = PROTOCOL_NULL, bool bRemove = true);
 	void				OnFailure(const IN6_ADDR* pAddress, uint16_t nPort, PROTOCOLID nProtocol = PROTOCOL_NULL, bool bRemove = true);
 	void				OnSuccess(const IN_ADDR* pAddress, uint16_t nPort, PROTOCOLID nProtocol = PROTOCOL_NULL, bool bUpdate = true);

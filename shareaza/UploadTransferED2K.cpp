@@ -64,7 +64,7 @@ BOOL CUploadTransferED2K::Request(const Hashes::Ed2kHash& oED2K)
 	if ( CLibraryFile* pFile = ( bLocked ? LibraryMaps.LookupFileByED2K( oED2K, TRUE, TRUE ) : NULL ) )
 	{
 		// Send comments if necessary
-		if ( m_pClient ) m_pClient->SendCommentsPacket( pFile->m_nRating, pFile->m_sComments );
+		if ( m_pClient ) m_pClient->SendCommentsPacket( pFile->m_nRating, pFile->m_sComments.c_str() );
 
 		RequestComplete( pFile );
 		oLock.Unlock();
@@ -82,8 +82,7 @@ BOOL CUploadTransferED2K::Request(const Hashes::Ed2kHash& oED2K)
 		{
 			UploadQueues.Dequeue( this );
 
-			theApp.Message( MSG_ERROR, IDS_UPLOAD_FILENOTFOUND, (LPCTSTR)m_sAddress,
-				(LPCTSTR)oED2K.toUrn() );
+			wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), oED2K.toUrn().c_str() );
 
 			CEDPacket* pReply = CEDPacket::New( ED2K_C2C_FILENOTFOUND );
 			pReply->Write( oED2K );
@@ -96,8 +95,7 @@ BOOL CUploadTransferED2K::Request(const Hashes::Ed2kHash& oED2K)
 
 	if ( UploadQueues.GetPosition( this, FALSE ) < 0 && ! UploadQueues.Enqueue( this ) )
 	{
-		theApp.Message( MSG_ERROR, IDS_UPLOAD_BUSY_QUEUE,
-			(LPCTSTR)m_sName, (LPCTSTR)m_sAddress, _T("ED2K") );
+		wprintf( L"Refusing upload of \"%s\" to %s (%s), all matching queues are full.\n", m_sName.c_str(), m_sAddress.c_str(), L"ED2K" );
 
 		CEDPacket* pReply = CEDPacket::New( ED2K_C2C_FILENOTFOUND );
 		pReply->Write( oED2K );
@@ -111,10 +109,9 @@ BOOL CUploadTransferED2K::Request(const Hashes::Ed2kHash& oED2K)
 
 	if ( m_pBaseFile->m_nRequests++ == 0 )
 	{
-		theApp.Message( MSG_NOTICE, IDS_UPLOAD_FILE,
-			(LPCTSTR)m_sName, (LPCTSTR)m_sAddress );
+		wprintf( L"Uploading file \"%s\" to host %s...\n", m_sName.c_str(), m_sAddress.c_str() );
 
-		PostMainWndMessage( WM_NOWUPLOADING, 0, (LPARAM)new CString( m_pBaseFile->m_sPath ) );
+		PostMainWndMessage( WM_NOWUPLOADING, 0, (LPARAM)new std::wstring( m_pBaseFile->m_sPath ) );
 	}
 
 	m_nRanking = -1;
@@ -250,7 +247,7 @@ void CUploadTransferED2K::OnDropped()
 {
 	if ( m_nState == upsQueued )
 	{
-		theApp.Message( MSG_INFO, IDS_UPLOAD_QUEUE_DROP, (LPCTSTR)m_sAddress );
+		wprintf( L"Upload connection to %s was lost, preserving queue position.\n", m_sAddress.c_str() );
 
 		m_tRequest = GetTickCount();
 
@@ -320,7 +317,7 @@ BOOL CUploadTransferED2K::OnRequestParts(CEDPacket* pPacket)
 {
 	if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount + 4 * 3 * 2 )
 	{
-		theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_BAD_PACKET, (LPCTSTR)m_sAddress, pPacket->m_nType );
+		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		Close();
 		return FALSE;
 	}
@@ -335,7 +332,7 @@ BOOL CUploadTransferED2K::OnRequestParts(CEDPacket* pPacket)
 
 	if ( m_nState != upsQueued && m_nState != upsRequest && m_nState != upsUploading )
 	{
-		theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_BAD_PACKET, (LPCTSTR)m_sAddress, pPacket->m_nType );
+		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		Close();
 		return FALSE;
 	}
@@ -357,7 +354,7 @@ BOOL CUploadTransferED2K::OnRequestParts(CEDPacket* pPacket)
 		else
 		{
 			// Invalid request- had an impossible range.
-			theApp.Message( MSG_ERROR, IDS_UPLOAD_BAD_RANGE, (LPCTSTR)m_sAddress, (LPCTSTR)m_sName );
+			wprintf( L"Upload host %s requested an unsatisfiable range of file \"%s\".\n", m_sAddress.c_str(), m_sName.c_str() );
 			// They probably have an incorrent hash associated with a file. Calling close now
 			// will send "file not found" to stop them re-asking, then close the connection.
 			Close();
@@ -553,10 +550,7 @@ BOOL CUploadTransferED2K::StartNextRequest()
 	m_nState	= upsUploading;
 	m_tContent	= m_pClient->m_mOutput.tLast = GetTickCount();
 
-	theApp.Message( MSG_INFO, IDS_UPLOAD_CONTENT,
-		m_nOffset, m_nOffset + m_nLength - 1,
-		(LPCTSTR)m_sName, (LPCTSTR)m_sAddress,
-		(LPCTSTR)m_sUserAgent );
+	wprintf( L"Sending upload content range %I64i-%I64i from \"%s\" to host %s (%s).\n", m_nOffset, m_nOffset + m_nLength - 1, m_sName.c_str(), m_sAddress.c_str(), m_sUserAgent.c_str() );
 
 	return TRUE;
 }
@@ -686,8 +680,7 @@ BOOL CUploadTransferED2K::CheckFinishedRequest()
 		!Settings.Connection.RequireForTransfers ) )
 		return FALSE;
 
-	theApp.Message( MSG_INFO, IDS_UPLOAD_FINISHED,
-		(LPCTSTR)m_sName, (LPCTSTR)m_sAddress );
+	wprintf( L"Finished uploading part of \"%s\" to %s.\n", m_sName.c_str(), m_sAddress.c_str() );
 
 	m_oServed.push_back( Fragments::Fragment( m_nOffset, m_nOffset + m_nLength ) );
 	m_pBaseFile->AddFragment( m_nOffset, m_nLength );
@@ -759,9 +752,7 @@ BOOL CUploadTransferED2K::CheckRanking()
 
 			if ( UploadQueues.Check( m_pQueue ) )
 			{
-				theApp.Message( MSG_INFO, IDS_UPLOAD_QUEUED, (LPCTSTR)m_sName,
-					(LPCTSTR)m_sAddress, nPosition, m_pQueue->GetQueuedCount(),
-					(LPCTSTR)m_pQueue->m_sName );
+				wprintf( L"Too busy to upload \"%s\" to %s, queued at #%i of %i (\"%s\").\n", m_sName.c_str(), m_sAddress.c_str(), nPosition, m_pQueue->GetQueuedCount(), m_pQueue->m_sName.c_str() );
 			}
 
 			pLock.Unlock();
@@ -820,7 +811,7 @@ BOOL CUploadTransferED2K::OnRequestParts64(CEDPacket* pPacket)
 {
 	if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount + 4 * 3 * 2 )
 	{
-		theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_BAD_PACKET, (LPCTSTR)m_sAddress, pPacket->m_nType );
+		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		Close();
 		return FALSE;
 	}
@@ -835,7 +826,7 @@ BOOL CUploadTransferED2K::OnRequestParts64(CEDPacket* pPacket)
 
 	if ( m_nState != upsQueued && m_nState != upsRequest && m_nState != upsUploading )
 	{
-		theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_BAD_PACKET, (LPCTSTR)m_sAddress, pPacket->m_nType );
+		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		Close();
 		return FALSE;
 	}
@@ -857,7 +848,7 @@ BOOL CUploadTransferED2K::OnRequestParts64(CEDPacket* pPacket)
 		else
 		{
 			// Invalid request- had an impossible range.
-			theApp.Message( MSG_ERROR, IDS_UPLOAD_BAD_RANGE, (LPCTSTR)m_sAddress, (LPCTSTR)m_sName );
+			wprintf( L"Upload host %s requested an unsatisfiable range of file \"%s\".\n", m_sAddress.c_str(), m_sName.c_str() );
 			// They probably have an incorrent hash associated with a file. Calling close now
 			// will send "file not found" to stop them re-asking, then close the connection.
 			Close();

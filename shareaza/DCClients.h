@@ -22,13 +22,13 @@ public:
 	// Maintain not-connected (queued) clients
 	void		OnRun();
 	// Find client by GUID
-	CDCClient*	GetClient(const CString& sNick) const;
+	CDCClient*	GetClient(const std::wstring& sNick) const;
 	// Find hub by user nick
-	CDCNeighbour* GetHub(const CString& sNick) const;
+	CDCNeighbour* GetHub(const std::wstring& sNick) const;
 	// Initiate connection to hub
-	BOOL 		Connect(const IN_ADDR* pHubAddress, uint16_t nHubPort, const CString& sRemoteNick, BOOL& bSuccess);
+	BOOL 		Connect(const IN_ADDR* pHubAddress, uint16_t nHubPort, const std::wstring& sRemoteNick, BOOL& bSuccess);
 	// Initiate connection to client
-	BOOL		ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, CDCNeighbour* pHub, const CString& sRemoteNick);
+	BOOL		ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, CDCNeighbour* pHub, const std::wstring& sRemoteNick);
 	// Accept incoming TCP connection
 	BOOL		OnAccept(CConnection* pConnection);
 	// Merge same connections into one
@@ -36,9 +36,9 @@ public:
 	// Calculate key
 	static std::string MakeKey(const std::string& aLock);
 	// Create DC++ compatible nick
-	static CString CreateNick(LPCTSTR szNick = NULL);
+	static std::wstring CreateNick(const wchar_t* szNick = NULL);
 	// Create GUID from nick
-	static void CreateGUID(const CString& sNick, Hashes::Guid& oGUID);
+	static void CreateGUID(const std::wstring& sNick, Hashes::Guid& oGUID);
 
 private:
 	CListCompat< CDCClient* >	m_pList;

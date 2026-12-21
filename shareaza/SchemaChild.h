@@ -17,7 +17,7 @@ public:
 	~CSchemaChild();
 
 	CSchema::Type	m_nType;
-	CString			m_sURI;
+	std::wstring			m_sURI;
 
 	inline INT_PTR GetCount() const { return m_pMap.size(); }
 
@@ -42,8 +42,8 @@ public:
 	CSchemaChildMap();
 
 	BOOL		m_bIdentity;
-	CString		m_sLocal;
-	CString		m_sRemote;
+	std::wstring		m_sLocal;
+	std::wstring		m_sRemote;
 
 	BOOL		Load(const CXMLElement* pXML);
 

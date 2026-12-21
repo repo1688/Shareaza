@@ -162,9 +162,10 @@ void CSecurity::Remove(CSecureRule* pRule)
 {
 	CQuickLock oLock( m_pSection );
 
-	if ( POSITION pos = m_pRules.Find( pRule ) )
+	auto it = std::find( m_pRules.begin(), m_pRules.end(), pRule );
+	if ( it != m_pRules.end() )
 	{
-		m_pRules.RemoveAt( pos );
+		m_pRules.erase( it );
 	}
 
 	// this also accounts for double entries.
@@ -190,16 +191,14 @@ void CSecurity::MoveUp(CSecureRule* pRule)
 {
 	CQuickLock oLock( m_pSection );
 
-	POSITION posMe = m_pRules.Find( pRule );
-	if ( posMe == NULL ) return;
+	auto itMe = std::find( m_pRules.begin(), m_pRules.end(), pRule );
+	if ( itMe == m_pRules.end() ) return;
 
-	POSITION posOther = posMe;
-	m_pRules.GetPrev( posOther );
-
-	if ( posOther )
+	if ( itMe != m_pRules.begin() )
 	{
-		m_pRules.InsertBefore( posOther, pRule );
-		m_pRules.RemoveAt( posMe );
+		auto itOther = std::prev( itMe );
+		m_pRules.insert( itOther, pRule );
+		m_pRules.erase( itMe );
 	}
 }
 
@@ -207,16 +206,16 @@ void CSecurity::MoveDown(CSecureRule* pRule)
 {
 	CQuickLock oLock( m_pSection );
 
-	POSITION posMe = m_pRules.Find( pRule );
-	if ( posMe == NULL ) return;
+	auto itMe = std::find( m_pRules.begin(), m_pRules.end(), pRule );
+	if ( itMe == m_pRules.end() ) return;
 
-	POSITION posOther = posMe;
-	m_pRules.GetNext( posOther );
+	auto itOther = itMe;
+	++itOther;
 
-	if ( posOther )
+	if ( itOther != m_pRules.end() )
 	{
-		m_pRules.InsertAfter( posOther, pRule );
-		m_pRules.RemoveAt( posMe );
+		m_pRules.insert( std::next( itOther ), pRule );
+		m_pRules.erase( itMe );
 	}
 }
 
@@ -251,7 +250,7 @@ void CSecurity::Clear()
 //////////////////////////////////////////////////////////////////////
 // CSecurity ban
 
-void CSecurity::Ban(const CShareazaFile* pFile, int32_t nBanLength, BOOL bMessage, LPCTSTR szComment)
+void CSecurity::Ban(const CShareazaFile* pFile, int32_t nBanLength, BOOL bMessage, const wchar_t* szComment)
 {
 	CQuickLock oLock( m_pSection );
 
@@ -291,31 +290,31 @@ void CSecurity::Ban(const CShareazaFile* pFile, int32_t nBanLength, BOOL bMessag
 	{
 	case banSession:
 		pRule->m_nExpire	= CSecureRule::srSession;
-		pRule->m_sComment	= _T("Session Ban");
+		pRule->m_sComment	= L"Session Ban";
 		break;
 	case ban5Mins:
 		pRule->m_nExpire	= tNow + 300;
-		pRule->m_sComment	= _T("Temp Ignore");
+		pRule->m_sComment	= L"Temp Ignore";
 		break;
 	case ban30Mins:
 		pRule->m_nExpire	= tNow + 1800;
-		pRule->m_sComment	= _T("Temp Ignore");
+		pRule->m_sComment	= L"Temp Ignore";
 		break;
 	case ban2Hours:
 		pRule->m_nExpire	= tNow + 7200;
-		pRule->m_sComment	= _T("Temp Ignore");
+		pRule->m_sComment	= L"Temp Ignore";
 		break;
 	case banWeek:
 		pRule->m_nExpire	= tNow + 604800;
-		pRule->m_sComment	= _T("Client Block");
+		pRule->m_sComment	= L"Client Block";
 		break;
 	case banForever:
 		pRule->m_nExpire	= CSecureRule::srIndefinite;
-		pRule->m_sComment	= _T("Ban");
+		pRule->m_sComment	= L"Ban";
 		break;
 	default:
 		pRule->m_nExpire	= CSecureRule::srSession;
-		pRule->m_sComment	= _T("Session Ban");
+		pRule->m_sComment	= L"Session Ban";
 	}
 
 	if ( szComment )
@@ -326,20 +325,20 @@ void CSecurity::Ban(const CShareazaFile* pFile, int32_t nBanLength, BOOL bMessag
 	{
 		pRule->m_nType = CSecureRule::srContentAny;
 		pRule->SetContentWords(
-			( pFile->m_oSHA1  ? pFile->m_oSHA1.toUrn()  + _T(" ") : CString() ) +
-			( pFile->m_oED2K  ? pFile->m_oED2K.toUrn()  + _T(" ") : CString() ) +
-			( pFile->m_oTiger ? pFile->m_oTiger.toUrn() + _T(" ") : CString() ) +
-			( pFile->m_oMD5   ? pFile->m_oMD5.toUrn()   + _T(" ") : CString() ) +
-			( pFile->m_oBTH   ? pFile->m_oBTH.toUrn()             : CString() ) );
+			( pFile->m_oSHA1  ? pFile->m_oSHA1.toUrn()  + L" " : std::wstring() ) +
+			( pFile->m_oED2K  ? pFile->m_oED2K.toUrn()  + L" " : std::wstring() ) +
+			( pFile->m_oTiger ? pFile->m_oTiger.toUrn() + L" " : std::wstring() ) +
+			( pFile->m_oMD5   ? pFile->m_oMD5.toUrn()   + L" " : std::wstring() ) +
+			( pFile->m_oBTH   ? pFile->m_oBTH.toUrn()             : std::wstring() ) );
 	}
 
 	Add( pRule );
 
 	if ( bMessage && pFile )
-		theApp.Message( MSG_NOTICE, IDS_SECURITY_BLOCKED, (LPCTSTR)pFile->m_sName );
+		wprintf( L"Added a security rule to block %s.\n", pFile->m_sName.c_str() );
 }
 
-void CSecurity::Ban(const IN_ADDR* pAddress, int32_t nBanLength, BOOL bMessage, LPCTSTR szComment)
+void CSecurity::Ban(const IN_ADDR* pAddress, int32_t nBanLength, BOOL bMessage, const wchar_t* szComment)
 {
 	CQuickLock oLock( m_pSection );
 
@@ -372,31 +371,31 @@ void CSecurity::Ban(const IN_ADDR* pAddress, int32_t nBanLength, BOOL bMessage, 
 	{
 	case banSession:
 		pIPRule->m_nExpire	= CSecureRule::srSession;
-		pIPRule->m_sComment	= _T("Session Ban");
+		pIPRule->m_sComment	= L"Session Ban";
 		break;
 	case ban5Mins:
 		pIPRule->m_nExpire	= tNow + 300;
-		pIPRule->m_sComment	= _T("Temp Ignore");
+		pIPRule->m_sComment	= L"Temp Ignore";
 		break;
 	case ban30Mins:
 		pIPRule->m_nExpire	= tNow + 1800;
-		pIPRule->m_sComment	= _T("Temp Ignore");
+		pIPRule->m_sComment	= L"Temp Ignore";
 		break;
 	case ban2Hours:
 		pIPRule->m_nExpire	= tNow + 7200;
-		pIPRule->m_sComment	= _T("Temp Ignore");
+		pIPRule->m_sComment	= L"Temp Ignore";
 		break;
 	case banWeek:
 		pIPRule->m_nExpire	= tNow + 604800;
-		pIPRule->m_sComment	= _T("Client Block");
+		pIPRule->m_sComment	= L"Client Block";
 		break;
 	case banForever:
 		pIPRule->m_nExpire	= CSecureRule::srIndefinite;
-		pIPRule->m_sComment	= _T("Ban");
+		pIPRule->m_sComment	= L"Ban";
 		break;
 	default:
 		pIPRule->m_nExpire	= CSecureRule::srSession;
-		pIPRule->m_sComment	= _T("Session Ban");
+		pIPRule->m_sComment	= L"Session Ban";
 	}
 
 	if ( szComment )
@@ -408,12 +407,11 @@ void CSecurity::Ban(const IN_ADDR* pAddress, int32_t nBanLength, BOOL bMessage, 
 
 	if ( bMessage )
 	{
-		theApp.Message( MSG_NOTICE, IDS_SECURITY_BLOCKED,
-			(LPCTSTR)CString( inet_ntoa( *pAddress ) ) );
+		wprintf( L"Added a security rule to block %s.\n", WideFromAscii( inet_ntoa( *pAddress  ) ).c_str() );
 	}
 }
 
-void CSecurity::Ban(const IN6_ADDR* pAddress, int32_t nBanLength, BOOL bMessage, LPCTSTR szComment)
+void CSecurity::Ban(const IN6_ADDR* pAddress, int32_t nBanLength, BOOL bMessage, const wchar_t* szComment)
 {
 	CQuickLock oLock( m_pSection );
 
@@ -446,31 +444,31 @@ void CSecurity::Ban(const IN6_ADDR* pAddress, int32_t nBanLength, BOOL bMessage,
 	{
 	case banSession:
 		pIPRule->m_nExpire	= CSecureRule::srSession;
-		pIPRule->m_sComment	= _T("Session Ban");
+		pIPRule->m_sComment	= L"Session Ban";
 		break;
 	case ban5Mins:
 		pIPRule->m_nExpire	= tNow + 300;
-		pIPRule->m_sComment	= _T("Temp Ignore");
+		pIPRule->m_sComment	= L"Temp Ignore";
 		break;
 	case ban30Mins:
 		pIPRule->m_nExpire	= tNow + 1800;
-		pIPRule->m_sComment	= _T("Temp Ignore");
+		pIPRule->m_sComment	= L"Temp Ignore";
 		break;
 	case ban2Hours:
 		pIPRule->m_nExpire	= tNow + 7200;
-		pIPRule->m_sComment	= _T("Temp Ignore");
+		pIPRule->m_sComment	= L"Temp Ignore";
 		break;
 	case banWeek:
 		pIPRule->m_nExpire	= tNow + 604800;
-		pIPRule->m_sComment	= _T("Client Block");
+		pIPRule->m_sComment	= L"Client Block";
 		break;
 	case banForever:
 		pIPRule->m_nExpire	= CSecureRule::srIndefinite;
-		pIPRule->m_sComment	= _T("Ban");
+		pIPRule->m_sComment	= L"Ban";
 		break;
 	default:
 		pIPRule->m_nExpire	= CSecureRule::srSession;
-		pIPRule->m_sComment	= _T("Session Ban");
+		pIPRule->m_sComment	= L"Session Ban";
 	}
 
 	if ( szComment )
@@ -482,8 +480,7 @@ void CSecurity::Ban(const IN6_ADDR* pAddress, int32_t nBanLength, BOOL bMessage,
 
 	if ( bMessage )
 	{
-		theApp.Message( MSG_NOTICE, IDS_SECURITY_BLOCKED,
-			(LPCTSTR) IPv6ToString( pAddress ) );
+		wprintf( L"Added a security rule to block %s.\n", IPv6ToString( pAddress ).c_str() );
 	}
 }
 
@@ -671,7 +668,7 @@ BOOL CSecurity::IsDenied(const IN6_ADDR* pAddress)
 	return FALSE;
 }
 
-BOOL CSecurity::IsDenied(LPCTSTR pszContent)
+BOOL CSecurity::IsDenied(const wchar_t* pszContent)
 {
 	CQuickLock oLock( m_pSection );
 
@@ -746,7 +743,7 @@ BOOL CSecurity::IsDenied(const CShareazaFile* pFile)
 	return m_bDenyPolicy;
 }
 
-BOOL CSecurity::IsDenied(const CQuerySearch* pQuery, const CString& strContent)
+BOOL CSecurity::IsDenied(const CQuerySearch* pQuery, const std::wstring& strContent)
 {
 	CQuickLock oLock( m_pSection );
 
@@ -834,12 +831,12 @@ void CSecurity::Expire()
 
 BOOL CSecurity::Load()
 {
-	CString strFile = Settings.General.UserPath + _T("\\Data\\Security.dat");
+	std::wstring strFile = Settings.General.UserPath + L"\\Data\\Security.dat";
 
 	// New format: semantic XML document
-	if ( PathFileExists( strFile ) )
+	if ( PathFileExists( strFile.c_str() ) )
 	{
-		tinyxml2::XMLDocument* pDoc = ( [&]() -> tinyxml2::XMLDocument* { tinyxml2::XMLDocument* pXmlDoc = new tinyxml2::XMLDocument(); if ( pXmlDoc->LoadFile( CStringA( CString( strFile ) ) ) != tinyxml2::XML_SUCCESS || pXmlDoc->RootElement() == NULL ) { delete pXmlDoc; return NULL; } return pXmlDoc; }() );
+		tinyxml2::XMLDocument* pDoc = ( [&]() -> tinyxml2::XMLDocument* { tinyxml2::XMLDocument* pXmlDoc = new tinyxml2::XMLDocument(); if ( pXmlDoc->LoadFile( Conv::Utf8( strFile ).c_str() ) != tinyxml2::XML_SUCCESS || pXmlDoc->RootElement() == NULL ) { delete pXmlDoc; return NULL; } return pXmlDoc; }() );
 		if ( pDoc != NULL )
 		{
 			bool bLoaded = false;
@@ -847,29 +844,29 @@ BOOL CSecurity::Load()
 			{
 				bLoaded = FromXML( pDoc->RootElement() );
 			}
-			catch ( CRazaException* pException )
+			catch ( const CRazaException& )
 			{
-				pException->Delete();
-			}
+			// Ignore parse errors (malformed data)
+		}
 
 			delete pDoc;
 
 			if ( ! bLoaded )
-				theApp.Message( MSG_ERROR, _T("Failed to load security rules: %s"), (LPCTSTR)strFile );
+				wprintf( L"Failed to load security rules: %s\n", strFile.c_str() );
 
 			return bLoaded ? TRUE : FALSE;
 		}
 	}
 
 	// Not valid XML
-	theApp.Message( MSG_ERROR, _T("Failed to load security rules: %s"), (LPCTSTR)strFile );
+	wprintf( L"Failed to load security rules: %s\n", strFile.c_str() );
 	return FALSE;
 }
 
 BOOL CSecurity::Save()
 {
-	CString strTemp = Settings.General.UserPath + _T("\\Data\\Security.tmp");
-	CString strFile = Settings.General.UserPath + _T("\\Data\\Security.dat");
+	std::wstring strTemp = Settings.General.UserPath + L"\\Data\\Security.tmp";
+	std::wstring strFile = Settings.General.UserPath + L"\\Data\\Security.dat";
 
 	tinyxml2::XMLDocument oDoc;
 	oDoc.Clear();
@@ -882,25 +879,24 @@ BOOL CSecurity::Save()
 		CQuickLock oLock( m_pSection );
 		ToXML( pRoot );
 	}
-	catch ( CRazaException* pException )
+	catch ( const CRazaException& )
 	{
-		pException->Delete();
-		DeleteFile( strTemp );
-		theApp.Message( MSG_ERROR, _T("Failed to save security rules: %s"), (LPCTSTR)strTemp );
+		DeleteFile( strTemp.c_str() );
+		wprintf( L"Failed to save security rules: %s\n", strTemp.c_str() );
 		return FALSE;
 	}
 
-	if ( ! ( [&]() -> bool { tinyxml2::XMLPrinter oPrinter( NULL, false, 0 ); oDoc.Print( &oPrinter ); size_t nXmlSize = oPrinter.CStrSize(); if ( nXmlSize > 0 && oPrinter.CStr()[ nXmlSize - 1 ] == 0 ) nXmlSize--; CFile pXmlFile; if ( ! pXmlFile.Open( strTemp, CFile::modeWrite | CFile::modeCreate | CFile::osWriteThrough ) ) return false; try { if ( nXmlSize ) pXmlFile.Write( oPrinter.CStr(), (UINT)nXmlSize ); pXmlFile.Close(); } catch ( CRazaException* pException ) { pXmlFile.Abort(); pException->Delete(); return false; } return true; }() ) )
+	if ( ! ( [&]() -> bool { tinyxml2::XMLPrinter oPrinter( NULL, false, 0 ); oDoc.Print( &oPrinter ); size_t nXmlSize = oPrinter.CStrSize(); if ( nXmlSize > 0 && oPrinter.CStr()[ nXmlSize - 1 ] == 0 ) nXmlSize--; CRazaFile pXmlFile; if ( ! pXmlFile.Open( strTemp.c_str(), CRazaFile::modeWrite | CRazaFile::modeCreate | CRazaFile::osWriteThrough ) ) return false; try { if ( nXmlSize ) pXmlFile.Write( oPrinter.CStr(), (UINT)nXmlSize ); pXmlFile.Close(); } catch ( const CRazaException& ) { pXmlFile.Abort(); return false; } return true; }() ) )
 	{
-		DeleteFile( strTemp );
-		theApp.Message( MSG_ERROR, _T("Failed to save security rules: %s"), (LPCTSTR)strTemp );
+		DeleteFile( strTemp.c_str() );
+		wprintf( L"Failed to save security rules: %s\n", strTemp.c_str() );
 		return FALSE;
 	}
 
-	if ( ! MoveFileEx( strTemp, strFile, MOVEFILE_COPY_ALLOWED | MOVEFILE_REPLACE_EXISTING ) )
+	if ( ! MoveFileEx( strTemp.c_str(), strFile.c_str(), MOVEFILE_COPY_ALLOWED | MOVEFILE_REPLACE_EXISTING ) )
 	{
-		DeleteFile( strTemp );
-		theApp.Message( MSG_ERROR, _T("Failed to save security rules: %s"), (LPCTSTR)strFile );
+		DeleteFile( strTemp.c_str() );
+		wprintf( L"Failed to save security rules: %s\n", strFile.c_str() );
 		return FALSE;
 	}
 
@@ -910,12 +906,12 @@ BOOL CSecurity::Save()
 //////////////////////////////////////////////////////////////////////
 // CSecurity XML
 
-LPCTSTR CSecurity::xmlns = _T("http://www.shareaza.com/schemas/Security.xsd");
+const wchar_t* CSecurity::xmlns = L"http://www.shareaza.com/schemas/Security.xsd";
 
 CXMLElement* CSecurity::ToXML(BOOL bRules)
 {
-	CXMLElement* pXML = new CXMLElement( NULL, _T("security") );
-	pXML->AddAttribute( _T("xmlns"), CSecurity::xmlns );
+	CXMLElement* pXML = new CXMLElement( NULL, L"security" );
+	pXML->AddAttribute( L"xmlns", CSecurity::xmlns );
 
 	if ( bRules )
 	{
@@ -935,7 +931,7 @@ CXMLElement* CSecurity::ToXML(BOOL bRules)
 
 BOOL CSecurity::FromXML(CXMLElement* pXML)
 {
-	if ( ! pXML->IsNamed( _T("security") ) ) return FALSE;
+	if ( ! pXML->IsNamed( L"security" ) ) return FALSE;
 
 	int32_t nCount = 0;
 
@@ -943,15 +939,15 @@ BOOL CSecurity::FromXML(CXMLElement* pXML)
 	{
 		CXMLElement* pElement = pXML->GetNextElement( pos );
 
-		if ( pElement->IsNamed( _T("rule") ) )
+		if ( pElement->IsNamed( L"rule" ) )
 		{
 			CQuickLock oLock( m_pSection );
 			CSecureRule* pRule	= NULL;
-			CString strGUID		= pElement->GetAttributeValue( _T("guid") );
+			std::wstring strGUID		= pElement->GetAttributeValue( L"guid" );
 			BOOL bExisting		= FALSE;
 			GUID pGUID;
 
-			if ( Hashes::fromGuid( strGUID, &pGUID ) )
+			if ( Hashes::fromGuid( strGUID.c_str(), &pGUID ) )
 			{
 				if ( ( pRule = GetGUID( pGUID ) ) != NULL ) bExisting = TRUE;
 
@@ -998,12 +994,12 @@ BOOL CSecurity::FromXML(CXMLElement* pXML)
 //////////////////////////////////////////////////////////////////////
 // CSecurity import
 
-BOOL CSecurity::Import(LPCTSTR pszFile)
+BOOL CSecurity::Import(const wchar_t* pszFile)
 {
 	CBuffer pBuffer;
-	CFile pFile;
+	CRazaFile pFile;
 
-	if ( ! pFile.Open( pszFile, CFile::modeRead ) ) return FALSE;
+	if ( ! pFile.Open( pszFile, CRazaFile::modeRead ) ) return FALSE;
 	pBuffer.EnsureBuffer( (uint32_t)pFile.GetLength() );
 	pBuffer.m_nLength = (uint32_t)pFile.GetLength();
 	pFile.Read( pBuffer.m_pBuffer, pBuffer.m_nLength );
@@ -1019,14 +1015,14 @@ BOOL CSecurity::Import(LPCTSTR pszFile)
 	}
 	else
 	{
-		CString strLine;
+		std::wstring strLine;
 
 		while ( pBuffer.ReadLine( strLine ) )
 		{
-			strLine.TrimLeft();
-			strLine.TrimRight();
-			if ( strLine.IsEmpty() ) continue;
-			if ( strLine.GetAt( 0 ) == ';' ) continue;
+			strLine.erase( 0, strLine.find_first_not_of( L" \t\r\n" ) );
+			strLine.erase( strLine.find_last_not_of( L" \t\r\n" ) + 1 );
+			if ( strLine.empty() ) continue;
+			if ( strLine[  0  ] == ';' ) continue;
 
 			CSecureRule* pRule = new CSecureRule();
 
@@ -1062,32 +1058,32 @@ BOOL CSecurity::Import(LPCTSTR pszFile)
 	return bResult;
 }
 
-BOOL CSecurity::IsClientBad(const CString& sUserAgent) const
+BOOL CSecurity::IsClientBad(const std::wstring& sUserAgent) const
 {
 	// No user agent- assume bad
-	if ( sUserAgent.IsEmpty() )							return TRUE; // They allowed to connect but no searches were performed
+	if ( sUserAgent.empty() )							return TRUE; // They allowed to connect but no searches were performed
 
 	// Bad/unapproved versions of Shareaza
 	// Really obsolete versions of Shareaza should be blocked. (they may have bad settings)
-	if ( LPCTSTR szVersion = _tcsistr( sUserAgent, _T("shareaza") ) )
+	if ( const wchar_t* szVersion = _tcsistr( sUserAgent.c_str(), L"shareaza" ) )
 	{
 		szVersion += 8;
-		if ( _tcsistr( szVersion, _T(" 0.") ) )			return TRUE;
-		if ( _tcsistr( szVersion, _T(" 1.") ) )			return TRUE;	// There can be some 1.x versions of the real Shareaza but most are fakes
-		if ( _tcsistr( szVersion, _T(" 2.0") ) )		return TRUE;	// There is also a Shareaza rip-off that identify as Shareaza 2.0.0.0 (The real Shareaza 2.0.0.0 is so old and bad)
-		if ( _tcsistr( szVersion, _T(" 3.0") ) )		return TRUE;
-		if ( _tcsistr( szVersion, _T(" 3.1") ) )		return TRUE;
-		if ( _tcsistr( szVersion, _T(" 3.2") ) )		return TRUE;
-		if ( _tcsistr( szVersion, _T(" 3.3") ) )		return TRUE;
-		if ( _tcsistr( szVersion, _T(" 3.4") ) )		return TRUE;
-		if ( _tcsistr( szVersion, _T(" 6.") ) )			return TRUE;
-		if ( _tcsistr( szVersion, _T(" 7.") ) )			return TRUE;
-		if ( _tcsistr( szVersion, _T(" pro") ) )		return TRUE;
+		if ( _tcsistr( szVersion, L" 0." ) )			return TRUE;
+		if ( _tcsistr( szVersion, L" 1." ) )			return TRUE;	// There can be some 1.x versions of the real Shareaza but most are fakes
+		if ( _tcsistr( szVersion, L" 2.0" ) )		return TRUE;	// There is also a Shareaza rip-off that identify as Shareaza 2.0.0.0 (The real Shareaza 2.0.0.0 is so old and bad)
+		if ( _tcsistr( szVersion, L" 3.0" ) )		return TRUE;
+		if ( _tcsistr( szVersion, L" 3.1" ) )		return TRUE;
+		if ( _tcsistr( szVersion, L" 3.2" ) )		return TRUE;
+		if ( _tcsistr( szVersion, L" 3.3" ) )		return TRUE;
+		if ( _tcsistr( szVersion, L" 3.4" ) )		return TRUE;
+		if ( _tcsistr( szVersion, L" 6." ) )			return TRUE;
+		if ( _tcsistr( szVersion, L" 7." ) )			return TRUE;
+		if ( _tcsistr( szVersion, L" pro" ) )		return TRUE;
 		return FALSE;
 	}
 
 	// LimeWire
-	if ( LPCTSTR szVersion = _tcsistr( sUserAgent, _T("LimeWire") ) )
+	if ( const wchar_t* szVersion = _tcsistr( sUserAgent.c_str(), L"LimeWire" ) )
 	{
 		szVersion += 8;
 		return FALSE;
@@ -1095,107 +1091,107 @@ BOOL CSecurity::IsClientBad(const CString& sUserAgent) const
 
 	// Dianlei: Shareaza rip-off
 	// add only based on alpha code, need verification for others
-	if ( LPCTSTR szVersion = _tcsistr( sUserAgent, _T("Dianlei") ) )
+	if ( const wchar_t* szVersion = _tcsistr( sUserAgent.c_str(), L"Dianlei" ) )
 	{
 		szVersion += 7;
-		if ( _tcsistr( szVersion, _T(" 1.") ) )			return TRUE;
-		if ( _tcsistr( szVersion, _T(" 0.") ) )			return TRUE;
+		if ( _tcsistr( szVersion, L" 1." ) )			return TRUE;
+		if ( _tcsistr( szVersion, L" 0." ) )			return TRUE;
 		return FALSE;
 	}
 
 	// BearShare
-	if ( LPCTSTR szVersion = _tcsistr( sUserAgent, _T("BearShare") ) )
+	if ( const wchar_t* szVersion = _tcsistr( sUserAgent.c_str(), L"BearShare" ) )
 	{
 		szVersion += 9;
-		if ( _tcsistr( szVersion, _T(" Lite") ) )		return TRUE;
-		if ( _tcsistr( szVersion, _T(" Pro") ) )		return TRUE;
-		if ( _tcsistr( szVersion, _T(" MP3") ) ) 		return TRUE;	// GPL breaker
-		if ( _tcsistr( szVersion, _T(" Music") ) ) 		return TRUE;	// GPL breaker
-		if ( _tcsistr( szVersion, _T(" 6.") ) ) 		return TRUE;	// iMesh
+		if ( _tcsistr( szVersion, L" Lite" ) )		return TRUE;
+		if ( _tcsistr( szVersion, L" Pro" ) )		return TRUE;
+		if ( _tcsistr( szVersion, L" MP3" ) ) 		return TRUE;	// GPL breaker
+		if ( _tcsistr( szVersion, L" Music" ) ) 		return TRUE;	// GPL breaker
+		if ( _tcsistr( szVersion, L" 6." ) ) 		return TRUE;	// iMesh
 		return FALSE;
 	}
 
 	// iMesh
-	if ( _tcsistr( sUserAgent, _T("iMesh") ) )						return TRUE;
+	if ( _tcsistr( sUserAgent.c_str(), L"iMesh" ) )						return TRUE;
 
 	// Identified Shareaza Leecher Mod
-	if ( _tcsistr( sUserAgent, _T("eMule mod (4)") ) )				return TRUE;
+	if ( _tcsistr( sUserAgent.c_str(), L"eMule mod (4)" ) )				return TRUE;
 
 	// Fildelarprogram
-	if ( _tcsistr( sUserAgent, _T("Fildelarprogram") ) )			return TRUE;
+	if ( _tcsistr( sUserAgent.c_str(), L"Fildelarprogram" ) )			return TRUE;
 
 	// Trilix
-	if ( _tcsistr( sUserAgent, _T("Trilix") ) )						return TRUE;
+	if ( _tcsistr( sUserAgent.c_str(), L"Trilix" ) )						return TRUE;
 
 	// Gnutella Turbo (Look into this client some more)
-	if ( _tcsistr( sUserAgent, _T("Gnutella Turbo") ) )				return TRUE;
+	if ( _tcsistr( sUserAgent.c_str(), L"Gnutella Turbo" ) )				return TRUE;
 
 	// Mastermax File Sharing
-	if ( _tcsistr( sUserAgent, _T("Mastermax File Sharing") ) )		return TRUE;
+	if ( _tcsistr( sUserAgent.c_str(), L"Mastermax File Sharing" ) )		return TRUE;
 
 	// Fastload.TV
-	if ( _tcsistr( sUserAgent, _T("Fastload.TV") ) )				return TRUE;
+	if ( _tcsistr( sUserAgent.c_str(), L"Fastload.TV" ) )				return TRUE;
 
 	// GPL breakers- Clients violating the GPL
 	// See http://www.gnu.org/copyleft/gpl.html
 	// Some other breakers outside the list
 
-	if ( _tcsistr( sUserAgent, _T("K-Lite") ) )						return TRUE; // Is it bad?
+	if ( _tcsistr( sUserAgent.c_str(), L"K-Lite" ) )						return TRUE; // Is it bad?
 
-	if ( _tcsistr( sUserAgent, _T("SlingerX") ) )					return TRUE; // Rip-off with bad tweaks
+	if ( _tcsistr( sUserAgent.c_str(), L"SlingerX" ) )					return TRUE; // Rip-off with bad tweaks
 
-	if ( _tcsistr( sUserAgent, _T("C -3.0.1") ) )					return TRUE;
+	if ( _tcsistr( sUserAgent.c_str(), L"C -3.0.1" ) )					return TRUE;
 
-	if ( _tcsistr( sUserAgent, _T("vagaa") ) )						return TRUE; // Not clear why it's bad
+	if ( _tcsistr( sUserAgent.c_str(), L"vagaa" ) )						return TRUE; // Not clear why it's bad
 
-	if ( _tcsistr( sUserAgent, _T("mxie") ) )						return TRUE; // Leechers, do not allow to connect
+	if ( _tcsistr( sUserAgent.c_str(), L"mxie" ) )						return TRUE; // Leechers, do not allow to connect
 
-	if ( _tcsistr( sUserAgent, _T("WinMX") ) )						return TRUE;
+	if ( _tcsistr( sUserAgent.c_str(), L"WinMX" ) )						return TRUE;
 
-	if ( _tcsistr( sUserAgent, _T("eTomi") ) )						return TRUE; // outdated rip-off
+	if ( _tcsistr( sUserAgent.c_str(), L"eTomi" ) )						return TRUE; // outdated rip-off
 
 	// Unknown- Assume OK
 	return FALSE;
 }
 
-BOOL CSecurity::IsClientBanned(const CString& sUserAgent)
+BOOL CSecurity::IsClientBanned(const std::wstring& sUserAgent)
 {
 	// No user agent- assume OK
-	if ( sUserAgent.IsEmpty() )										return FALSE;
+	if ( sUserAgent.empty() )										return FALSE;
 
 	// i2hub - leecher client. (Tested, does not upload)
-	if ( _tcsistr( sUserAgent, _T("i2hub 2.0") ) )					return TRUE;
+	if ( _tcsistr( sUserAgent.c_str(), L"i2hub 2.0" ) )					return TRUE;
 
 	// foxy - leecher client. (Tested, does not upload)
 	// having something like Authentication which is not defined on specification
-	if ( _tcsistr( sUserAgent, _T("foxy") ) )						return TRUE;
+	if ( _tcsistr( sUserAgent.c_str(), L"foxy" ) )						return TRUE;
 
 	// Check by content filter
 	// TODO: Implement user agent filter type
-	return IsDenied( sUserAgent );
+	return IsDenied( sUserAgent.c_str() );
 }
 
-BOOL CSecurity::IsAgentBlocked(const CString& sUserAgent) const
+BOOL CSecurity::IsAgentBlocked(const std::wstring& sUserAgent) const
 {
 	// The remote computer didn't send a "User-Agent", or it sent whitespace
-	if ( sUserAgent.IsEmpty() )										return TRUE;
+	if ( sUserAgent.empty() )										return TRUE;
 
 	// Loop through the list of programs to block
 	for ( string_set::const_iterator i = Settings.Uploads.BlockAgents.begin() ;
 		i != Settings.Uploads.BlockAgents.end(); ++i )
 	{
-		if ( _tcsistr( sUserAgent, *i ) )							return TRUE;
+		if ( _tcsistr( sUserAgent.c_str(), (*i).c_str() ) )							return TRUE;
 	}
 
 	// Allow it
 	return FALSE;
 }
 
-BOOL CSecurity::IsVendorBlocked(const CString& sVendor) const
+BOOL CSecurity::IsVendorBlocked(const std::wstring& sVendor) const
 {
 	// foxy - leecher client. (Tested, does not upload)
 	// having something like Authentication which is not defined on specification
-	if ( _tcsistr( sVendor, _T("foxy") ) )							return TRUE;
+	if ( _tcsistr( sVendor.c_str(), L"foxy" ) )							return TRUE;
 
 	// Allow it
 	return FALSE;
@@ -1209,9 +1205,9 @@ CLiveList* CSecurity::GetList() const
 
 	if ( CLiveItem* pDefault = pLiveList->Add( (LPVOID)0 ) )
 	{
-		pDefault->Set( 0, _T("Default Policy") );
-		pDefault->Set( 1, m_bDenyPolicy ? _T("Deny") : _T("Accept") );
-		pDefault->Set( 3, _T("X") );
+		pDefault->Set( 0, L"Default Policy" );
+		pDefault->Set( 1, m_bDenyPolicy ? L"Deny" : L"Accept" );
+		pDefault->Set( 3, L"X" );
 		pDefault->SetImage( 0, m_bDenyPolicy ? 2 : 1 );
 	}
 
@@ -1260,9 +1256,9 @@ CAdultFilter::~CAdultFilter()
 
 void CAdultFilter::Load()
 {
-	CFile pFile;
-	CString strFile = Settings.General.Path + _T("\\Data\\AdultFilter.dat");
-	CString strBlockedWords, strDubiousWords, strChildWords;
+	CRazaFile pFile;
+	std::wstring strFile = Settings.General.Path + L"\\Data\\AdultFilter.dat";
+	std::wstring strBlockedWords, strDubiousWords, strChildWords;
 
 	// Delete current adult filters (if present)
 	if ( m_pszBlockedWords ) delete [] m_pszBlockedWords;
@@ -1277,10 +1273,10 @@ void CAdultFilter::Load()
 	bool bXmlLoaded = false;
 
 	// New format: semantic XML document
-	if ( PathFileExists( strFile ) )
+	if ( PathFileExists( strFile.c_str() ) )
 	{
 		tinyxml2::XMLDocument oDoc;
-		if ( oDoc.LoadFile( CStringA( strFile ) ) == tinyxml2::XML_SUCCESS )
+		if ( oDoc.LoadFile( Conv::Utf8( strFile ).c_str() ) == tinyxml2::XML_SUCCESS )
 		{
 			const tinyxml2::XMLElement* pRoot = oDoc.RootElement();
 			if ( pRoot != NULL && _stricmp( pRoot->Name(), "adultFilter" ) == 0 )
@@ -1297,7 +1293,7 @@ void CAdultFilter::Load()
 	}
 
 	// Load the adult filter from disk (legacy text format)
-	if ( ! bXmlLoaded && pFile.Open( strFile, CFile::modeRead ) )
+	if ( ! bXmlLoaded && pFile.Open( strFile.c_str(), CRazaFile::modeRead ) )
 	{
 		try
 		{
@@ -1311,40 +1307,39 @@ void CAdultFilter::Load()
 			pFile.Close();
 
 			pBuffer.ReadLine( strBlockedWords );	// Line 1: words that are blocked
-			if ( strBlockedWords.GetLength() && strBlockedWords.GetAt( 0 ) == '#' )
-				strBlockedWords.Empty();
+			if ( strBlockedWords.length() && strBlockedWords[  0  ] == '#' )
+				strBlockedWords.clear();
 			pBuffer.ReadLine( strDubiousWords );	// Line 2: words that may be okay
-			if ( strDubiousWords.GetLength() && strDubiousWords.GetAt( 0 ) == '#' )
-				strDubiousWords.Empty();
+			if ( strDubiousWords.length() && strDubiousWords[  0  ] == '#' )
+				strDubiousWords.clear();
 			pBuffer.ReadLine( strChildWords );		// Line 3: words for child pornography
-			if ( strChildWords.GetLength() && strChildWords.GetAt( 0 ) == '#' )
-				strChildWords.Empty();
+			if ( strChildWords.length() && strChildWords[  0  ] == '#' )
+				strChildWords.clear();
 		}
-		catch ( CRazaException* pException )
+		catch ( const CRazaException& )
 		{
-			if (pFile.m_hFile != CFile::hFileNull) pFile.Close(); //Check if file is still open, if yes close
-			pException->Delete();
+			if (pFile.m_hFile != CRazaFile::hFileNull) pFile.Close(); //Check if file is still open, if yes close
 		}
 	}
 
 	// Insert some defaults if the load failed
-	if ( strBlockedWords.IsEmpty() )
+	if ( strBlockedWords.empty() )
 		strBlockedWords = L"xxx porn fuck cock cunt vagina pussy nude naked boobs breast hentai "
 						  L"lesbian whore shit rape preteen hardcore lolita playboy penthouse "
 						  L"topless r-rated x-rated dildo pr0n erotic sexy orgasm nipple fetish "
 						  L"upskirt beastiality bestiality pedofil necrofil tits lolicon shemale fisting";
-	if ( strDubiousWords.IsEmpty() )
+	if ( strDubiousWords.empty() )
 		strDubiousWords = L"ass sex anal gay teen thong babe bikini viagra dick cum sluts";
 
-	if ( strChildWords.IsEmpty() )
+	if ( strChildWords.empty() )
 		strChildWords = L"child preteen";
 
 	// Load the blocked words into the Adult Filter
-	if ( strBlockedWords.GetLength() > 3 )
+	if ( strBlockedWords.length() > 3 )
 	{
-		LPCTSTR pszPtr = strBlockedWords;
+		const wchar_t* pszPtr = strBlockedWords.c_str();
 		int32_t nWordLen = 3;
-		CListCompat< CString > pWords;
+		CListCompat< std::wstring > pWords;
 
 		int32_t nStart = 0, nPos = 0;
 		for ( ; *pszPtr ; nPos++, pszPtr++ )
@@ -1353,7 +1348,7 @@ void CAdultFilter::Load()
 			{
 				if ( nStart < nPos )
 				{
-					pWords.push_back( strBlockedWords.Mid( nStart, nPos - nStart ) );
+					pWords.push_back( strBlockedWords.substr( (std::min)( size_t(  nStart ), strBlockedWords.size() ),  nPos - nStart  ) );
 					nWordLen += ( nPos - nStart ) + 1;
 				}
 				nStart = nPos + 1;
@@ -1363,20 +1358,20 @@ void CAdultFilter::Load()
 
 		if ( nStart < nPos )
 		{
-			pWords.push_back( strBlockedWords.Mid( nStart, nPos - nStart ) );
+			pWords.push_back( strBlockedWords.substr( (std::min)( size_t(  nStart ), strBlockedWords.size() ),  nPos - nStart  ) );
 			nWordLen += ( nPos - nStart ) + 1;
 		}
 
-		m_pszBlockedWords = new TCHAR[ nWordLen ];
-		LPTSTR pszFilter = m_pszBlockedWords;
+		m_pszBlockedWords = new wchar_t[ nWordLen ];
+		wchar_t* pszFilter = m_pszBlockedWords;
 
 		for ( POSITION pos = pWords.GetHeadPosition() ; pos ; )
 		{
-			CString strWord( pWords.GetNext( pos ) );
+			std::wstring strWord( pWords.GetNext( pos ) );
 			ToLower( strWord );
 
-			CopyMemory( pszFilter, (LPCTSTR)strWord, sizeof(TCHAR) * ( strWord.GetLength() + 1 ) );
-			pszFilter += strWord.GetLength() + 1;
+			CopyMemory( pszFilter, strWord.c_str(), sizeof(wchar_t) * ( strWord.length() + 1 ) );
+			pszFilter += strWord.length() + 1;
 		}
 
 		*pszFilter++ = 0;
@@ -1384,11 +1379,11 @@ void CAdultFilter::Load()
 	}
 
 	// Load the possibly blocked words into the Adult Filter
-	if ( strDubiousWords.GetLength() > 3 )
+	if ( strDubiousWords.length() > 3 )
 	{
-		LPCTSTR pszPtr = strDubiousWords;
+		const wchar_t* pszPtr = strDubiousWords.c_str();
 		int32_t nWordLen = 3;
-		CListCompat< CString > pWords;
+		CListCompat< std::wstring > pWords;
 
 		int32_t nStart = 0, nPos = 0;
 		for ( ; *pszPtr ; nPos++, pszPtr++ )
@@ -1397,7 +1392,7 @@ void CAdultFilter::Load()
 			{
 				if ( nStart < nPos )
 				{
-					pWords.push_back( strDubiousWords.Mid( nStart, nPos - nStart ) );
+					pWords.push_back( strDubiousWords.substr( (std::min)( size_t(  nStart ), strDubiousWords.size() ),  nPos - nStart  ) );
 					nWordLen += ( nPos - nStart ) + 1;
 				}
 				nStart = nPos + 1;
@@ -1406,20 +1401,20 @@ void CAdultFilter::Load()
 
 		if ( nStart < nPos )
 		{
-			pWords.push_back( strDubiousWords.Mid( nStart, nPos - nStart ) );
+			pWords.push_back( strDubiousWords.substr( (std::min)( size_t(  nStart ), strDubiousWords.size() ),  nPos - nStart  ) );
 			nWordLen += ( nPos - nStart ) + 1;
 		}
 
-		m_pszDubiousWords = new TCHAR[ nWordLen ];
-		LPTSTR pszFilter = m_pszDubiousWords;
+		m_pszDubiousWords = new wchar_t[ nWordLen ];
+		wchar_t* pszFilter = m_pszDubiousWords;
 
 		for ( POSITION pos = pWords.GetHeadPosition() ; pos ; )
 		{
-			CString strWord( pWords.GetNext( pos ) );
+			std::wstring strWord( pWords.GetNext( pos ) );
 			ToLower( strWord );
 
-			CopyMemory( pszFilter, (LPCTSTR)strWord, sizeof(TCHAR) * ( strWord.GetLength() + 1 ) );
-			pszFilter += strWord.GetLength() + 1;
+			CopyMemory( pszFilter, strWord.c_str(), sizeof(wchar_t) * ( strWord.length() + 1 ) );
+			pszFilter += strWord.length() + 1;
 		}
 
 		*pszFilter++ = 0;
@@ -1427,11 +1422,11 @@ void CAdultFilter::Load()
 	}
 
 	// Load child pornography words into the Adult Filter
-	if ( strChildWords.GetLength() > 3 )
+	if ( strChildWords.length() > 3 )
 	{
-		LPCTSTR pszPtr = strChildWords;
+		const wchar_t* pszPtr = strChildWords.c_str();
 		int32_t nWordLen = 3;
-		CListCompat< CString > pWords;
+		CListCompat< std::wstring > pWords;
 
 		int32_t nStart = 0, nPos = 0;
 		for ( ; *pszPtr ; nPos++, pszPtr++ )
@@ -1440,7 +1435,7 @@ void CAdultFilter::Load()
 			{
 				if ( nStart < nPos )
 				{
-					pWords.push_back( strChildWords.Mid( nStart, nPos - nStart ) );
+					pWords.push_back( strChildWords.substr( (std::min)( size_t(  nStart ), strChildWords.size() ),  nPos - nStart  ) );
 					nWordLen += ( nPos - nStart ) + 1;
 				}
 				nStart = nPos + 1;
@@ -1449,20 +1444,20 @@ void CAdultFilter::Load()
 
 		if ( nStart < nPos )
 		{
-			pWords.push_back( strChildWords.Mid( nStart, nPos - nStart ) );
+			pWords.push_back( strChildWords.substr( (std::min)( size_t(  nStart ), strChildWords.size() ),  nPos - nStart  ) );
 			nWordLen += ( nPos - nStart ) + 1;
 		}
 
-		m_pszChildWords = new TCHAR[ nWordLen ];
-		LPTSTR pszFilter = m_pszChildWords;
+		m_pszChildWords = new wchar_t[ nWordLen ];
+		wchar_t* pszFilter = m_pszChildWords;
 
 		for ( POSITION pos = pWords.GetHeadPosition() ; pos ; )
 		{
-			CString strWord( pWords.GetNext( pos ) );
+			std::wstring strWord( pWords.GetNext( pos ) );
 			ToLower( strWord );
 
-			CopyMemory( pszFilter, (LPCTSTR)strWord, sizeof(TCHAR) * ( strWord.GetLength() + 1 ) );
-			pszFilter += strWord.GetLength() + 1;
+			CopyMemory( pszFilter, strWord.c_str(), sizeof(wchar_t) * ( strWord.length() + 1 ) );
+			pszFilter += strWord.length() + 1;
 		}
 
 		*pszFilter++ = 0;
@@ -1470,7 +1465,7 @@ void CAdultFilter::Load()
 	}
 }
 
-BOOL CAdultFilter::IsHitAdult(LPCTSTR pszText) const
+BOOL CAdultFilter::IsHitAdult(const wchar_t* pszText) const
 {
 	if ( pszText )
 	{
@@ -1479,7 +1474,7 @@ BOOL CAdultFilter::IsHitAdult(LPCTSTR pszText) const
 	return FALSE;
 }
 
-BOOL CAdultFilter::IsSearchFiltered(LPCTSTR pszText) const
+BOOL CAdultFilter::IsSearchFiltered(const wchar_t* pszText) const
 {
 	if ( Settings.Search.AdultFilter && pszText )
 	{
@@ -1489,15 +1484,15 @@ BOOL CAdultFilter::IsSearchFiltered(LPCTSTR pszText) const
 }
 
 
-BOOL CAdultFilter::Censor(CString& sText) const
+BOOL CAdultFilter::Censor(std::wstring& sText) const
 {
 	BOOL bModified = FALSE;
 
 	// Check and replace blocked words
-	for ( LPCTSTR pszWord = m_pszBlockedWords ; pszWord && *pszWord ; )
+	for ( const wchar_t* pszWord = m_pszBlockedWords ; pszWord && *pszWord ; )
 	{
 		int32_t nWordLen = (int32_t)_tcslen( pszWord );
-		if ( ReplaceNoCase( sText, pszWord, CString( _T('*'), nWordLen ) ) )
+		if ( ReplaceNoCase( sText, pszWord, std::wstring( (size_t)nWordLen, L'*' ).c_str() ) )
 			bModified = TRUE;
 		pszWord += nWordLen + 1;
 	}
@@ -1505,11 +1500,11 @@ BOOL CAdultFilter::Censor(CString& sText) const
 	return bModified;
 }
 
-BOOL CAdultFilter::IsChildPornography(LPCTSTR pszText) const
+BOOL CAdultFilter::IsChildPornography(const wchar_t* pszText) const
 {
 	if ( pszText )
 	{
-		LPCTSTR pszWord;
+		const wchar_t* pszWord;
 		bool bFound = false;
 
 		for ( pszWord = m_pszChildWords ; *pszWord ; )
@@ -1528,11 +1523,11 @@ BOOL CAdultFilter::IsChildPornography(LPCTSTR pszText) const
 	return FALSE;
 }
 
-BOOL CAdultFilter::IsFiltered(LPCTSTR pszText) const
+BOOL CAdultFilter::IsFiltered(const wchar_t* pszText) const
 {
 	if ( pszText )
 	{
-		LPCTSTR pszWord;
+		const wchar_t* pszWord;
 
 		// Check blocked words
 		if ( m_pszBlockedWords )
@@ -1576,19 +1571,19 @@ static void SecureRuleToXML(const CSecureRule* pRule, tinyxml2::XMLElement* pPar
 	{
 	case CSecureRule::srAddress:
 		{
-			{ std::string strVal = Conv::Utf8( _T("address") ); if ( !strVal.empty() ) (pNode)->SetAttribute( "type", strVal.c_str() ); };
-			CString strValue;
-			strValue.Format( _T("%u.%u.%u.%u"),
-				pRule->m_nIP[0], pRule->m_nIP[1], pRule->m_nIP[2], pRule->m_nIP[3] );
+			{ std::string strVal = Conv::Utf8( L"address" ); if ( !strVal.empty() ) (pNode)->SetAttribute( "type", strVal.c_str() ); };
+			std::wstring strValue;
+			strValue = std::format( L"{}.{}.{}.{}", 
+				pRule->m_nIP[0],  pRule->m_nIP[1],  pRule->m_nIP[2],  pRule->m_nIP[3]  );
 			{ std::string strVal = Conv::Utf8( strValue ); if ( !strVal.empty() ) (pNode)->SetAttribute( "address", strVal.c_str() ); };
-			strValue.Format( _T("%u.%u.%u.%u"),
-				pRule->m_nMask[0], pRule->m_nMask[1], pRule->m_nMask[2], pRule->m_nMask[3] );
+			strValue = std::format( L"{}.{}.{}.{}", 
+				pRule->m_nMask[0],  pRule->m_nMask[1],  pRule->m_nMask[2],  pRule->m_nMask[3]  );
 			{ std::string strVal = Conv::Utf8( strValue ); if ( !strVal.empty() ) (pNode)->SetAttribute( "mask", strVal.c_str() ); };
 			break;
 		}
 	case CSecureRule::srAddressIPv6:
 		{
-			{ std::string strVal = Conv::Utf8( _T("ipv6address") ); if ( !strVal.empty() ) (pNode)->SetAttribute( "type", strVal.c_str() ); };
+			{ std::string strVal = Conv::Utf8( L"ipv6address" ); if ( !strVal.empty() ) (pNode)->SetAttribute( "type", strVal.c_str() ); };
 			{ std::string strVal = Conv::Utf8( IPv6ToString( &pRule->m_nIPv6, false ) ); if ( !strVal.empty() ) (pNode)->SetAttribute( "address", strVal.c_str() ); }
 			(pNode)->SetAttribute( "prefixLength", (uint32_t)pRule->m_nIPv6PrefixLen );
 			break;
@@ -1597,51 +1592,51 @@ static void SecureRuleToXML(const CSecureRule* pRule, tinyxml2::XMLElement* pPar
 	case CSecureRule::srContentAll:
 	case CSecureRule::srContentRegExp:
 		{
-			{ std::string strVal = Conv::Utf8( _T("content") ); if ( !strVal.empty() ) (pNode)->SetAttribute( "type", strVal.c_str() ); };
-			LPCTSTR pszMatch = _T("any");
+			{ std::string strVal = Conv::Utf8( L"content" ); if ( !strVal.empty() ) (pNode)->SetAttribute( "type", strVal.c_str() ); };
+			const wchar_t* pszMatch = L"any";
 			if ( pRule->m_nType == CSecureRule::srContentAll )
-				pszMatch = _T("all");
+				pszMatch = L"all";
 			else if ( pRule->m_nType == CSecureRule::srContentRegExp )
-				pszMatch = _T("regexp");
+				pszMatch = L"regexp";
 			{ std::string strVal = Conv::Utf8( pszMatch ); if ( !strVal.empty() ) (pNode)->SetAttribute( "match", strVal.c_str() ); };
 			{ std::string strVal = Conv::Utf8( pRule->GetContentWords() ); if ( !strVal.empty() ) (pNode)->SetAttribute( "content", strVal.c_str() ); };
 			break;
 		}
 	}
 
-	LPCTSTR pszAction = _T("null");
+	const wchar_t* pszAction = L"null";
 	if ( pRule->m_nAction == CSecureRule::srAccept )
-		pszAction = _T("accept");
+		pszAction = L"accept";
 	else if ( pRule->m_nAction == CSecureRule::srDeny )
-		pszAction = _T("deny");
+		pszAction = L"deny";
 	{ std::string strVal = Conv::Utf8( pszAction ); if ( !strVal.empty() ) (pNode)->SetAttribute( "action", strVal.c_str() ); };
 
 	(pNode)->SetAttribute( "expire", (uint32_t)pRule->m_nExpire );
 	(pNode)->SetAttribute( "ever", (uint32_t)pRule->m_nEver );
 
 	const GUID& guid = pRule->m_pGUID;
-	{ std::string strVal = Conv::Utf8( CString( Hashes::toGuid( (const uint8_t*)&guid ) ) ); if ( !strVal.empty() ) (pNode)->SetAttribute( "guid", strVal.c_str() ); };
+	{ std::string strVal = Conv::Utf8( std::wstring( Hashes::toGuid( (const uint8_t*)&guid ) ) ); if ( !strVal.empty() ) (pNode)->SetAttribute( "guid", strVal.c_str() ); };
 }
 
 static bool SecureRuleFromXML(const tinyxml2::XMLElement* pNode, CSecureRule* pRule)
 {
 	pRule->m_sComment = Conv::Wide( (pNode)->Attribute( "comment" ) );
 
-	CString strType = Conv::Wide( (pNode)->Attribute( "type" ) );
+	std::wstring strType = Conv::Wide( (pNode)->Attribute( "type" ) );
 
-	if ( strType.CompareNoCase( _T("address") ) == 0 )
+	if ( _wcsicmp( strType.c_str(), L"address" ) == 0 )
 	{
 		pRule->m_nType = CSecureRule::srAddress;
 
 		uint32_t x[4];
-		if ( _stscanf( Conv::Wide( (pNode)->Attribute( "address" ) ), _T("%u.%u.%u.%u"),
+		if ( _stscanf( Conv::Wide( (pNode)->Attribute( "address" ) ).c_str(), L"%u.%u.%u.%u",
 			&x[0], &x[1], &x[2], &x[3] ) == 4 )
 		{
 			pRule->m_nIP[0] = (uint8_t)x[0]; pRule->m_nIP[1] = (uint8_t)x[1];
 			pRule->m_nIP[2] = (uint8_t)x[2]; pRule->m_nIP[3] = (uint8_t)x[3];
 		}
 
-		if ( _stscanf( Conv::Wide( (pNode)->Attribute( "mask" ) ), _T("%u.%u.%u.%u"),
+		if ( _stscanf( Conv::Wide( (pNode)->Attribute( "mask" ) ).c_str(), L"%u.%u.%u.%u",
 			&x[0], &x[1], &x[2], &x[3] ) == 4 )
 		{
 			pRule->m_nMask[0] = (uint8_t)x[0]; pRule->m_nMask[1] = (uint8_t)x[1];
@@ -1652,21 +1647,21 @@ static bool SecureRuleFromXML(const tinyxml2::XMLElement* pNode, CSecureRule* pR
 			memset( pRule->m_nMask, 0xFF, sizeof( pRule->m_nMask ) );
 		}
 	}
-	else if ( strType.CompareNoCase( _T("ipv6address") ) == 0 )
+	else if ( _wcsicmp( strType.c_str(), L"ipv6address" ) == 0 )
 	{
 		pRule->m_nType = CSecureRule::srAddressIPv6;
 		pRule->m_nIPv6 = IN6_ADDR();
 		IPv6FromString( Conv::Wide( (pNode)->Attribute( "address" ) ), &pRule->m_nIPv6 );
 		pRule->m_nIPv6PrefixLen = (uint8_t)(uint32_t)(pNode)->UnsignedAttribute( "prefixLength", 128 );
 	}
-	else if ( strType.CompareNoCase( _T("content") ) == 0 )
+	else if ( _wcsicmp( strType.c_str(), L"content" ) == 0 )
 	{
 		pRule->m_nType = CSecureRule::srContentAny;
 
-		CString strMatch = Conv::Wide( (pNode)->Attribute( "match" ) );
-		if ( strMatch.CompareNoCase( _T("all") ) == 0 )
+		std::wstring strMatch = Conv::Wide( (pNode)->Attribute( "match" ) );
+		if ( _wcsicmp( strMatch.c_str(), L"all" ) == 0 )
 			pRule->m_nType = CSecureRule::srContentAll;
-		else if ( strMatch.CompareNoCase( _T("regexp") ) == 0 )
+		else if ( _wcsicmp( strMatch.c_str(), L"regexp" ) == 0 )
 			pRule->m_nType = CSecureRule::srContentRegExp;
 
 		pRule->SetContentWords( Conv::Wide( (pNode)->Attribute( "content" ) ) );
@@ -1678,12 +1673,12 @@ static bool SecureRuleFromXML(const tinyxml2::XMLElement* pNode, CSecureRule* pR
 		return false;
 	}
 
-	CString strAction = Conv::Wide( (pNode)->Attribute( "action" ) );
-	if ( strAction.CompareNoCase( _T("null") ) == 0 )
+	std::wstring strAction = Conv::Wide( (pNode)->Attribute( "action" ) );
+	if ( _wcsicmp( strAction.c_str(), L"null" ) == 0 )
 		pRule->m_nAction = CSecureRule::srNull;
-	else if ( strAction.CompareNoCase( _T("accept") ) == 0 )
+	else if ( _wcsicmp( strAction.c_str(), L"accept" ) == 0 )
 		pRule->m_nAction = CSecureRule::srAccept;
-	else if ( strAction.CompareNoCase( _T("deny") ) == 0 || strAction.IsEmpty() )
+	else if ( _wcsicmp( strAction.c_str(), L"deny" ) == 0 || strAction.empty() )
 		pRule->m_nAction = CSecureRule::srDeny;
 	else
 		return false;
@@ -1691,7 +1686,7 @@ static bool SecureRuleFromXML(const tinyxml2::XMLElement* pNode, CSecureRule* pR
 	pRule->m_nExpire = (uint32_t)(pNode)->UnsignedAttribute( "expire" );
 	pRule->m_nEver = (uint32_t)(pNode)->UnsignedAttribute( "ever" );
 
-	if ( ! Hashes::fromGuid( Conv::Wide( (pNode)->Attribute( "guid" ) ), &pRule->m_pGUID ) )
+	if ( ! Hashes::fromGuid( Conv::Wide( (pNode)->Attribute( "guid" ) ).c_str(), &pRule->m_pGUID ) )
 		ShareazaCreateGuid( &pRule->m_pGUID );
 
 	pRule->MaskFix();

@@ -20,14 +20,14 @@ protected:
 	std::vector< CUploadTransfer* >	m_pQueued;
 public:
 	int32_t			m_nIndex;
-	CString		m_sName;
+	std::wstring		m_sName;
 	BOOL		m_bEnable;
 	uint32_t		m_nProtocols;
 	QWORD		m_nMinSize;
 	QWORD		m_nMaxSize;
 	uint32_t		m_nFileStateFlag;
-	CString		m_sShareTag;
-	CString		m_sNameMatch;
+	std::wstring		m_sShareTag;
+	std::wstring		m_sNameMatch;
 public:
 	uint32_t		m_nCapacity;
 	uint32_t		m_nMinTransfers;
@@ -45,11 +45,11 @@ public:
 	enum		{ ulqNull = 0, ulqPartial = 1, ulqLibrary = 2, ulqBoth = 3 };
 // Operations
 public:
-	CString		GetCriteriaString() const;
+	std::wstring		GetCriteriaString() const;
 	void		ToXML(tinyxml2::XMLElement* pNode) const;
 	void		FromXML(const tinyxml2::XMLElement* pNode);
 public:
-	BOOL		CanAccept(PROTOCOLID nProtocol, LPCTSTR pszName, QWORD nSize, uint32_t nFileState, LPCTSTR pszShareTags = NULL) const;
+	BOOL		CanAccept(PROTOCOLID nProtocol, const wchar_t* pszName, QWORD nSize, uint32_t nFileState, const wchar_t* pszShareTags = NULL) const;
 	BOOL		Enqueue(CUploadTransfer* pUpload, BOOL bForce = FALSE, BOOL bStart = FALSE);
 	BOOL		Dequeue(CUploadTransfer* pUpload);
 	int32_t			GetPosition(CUploadTransfer* pUpload, BOOL bStart);

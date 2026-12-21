@@ -161,15 +161,15 @@ void CG1Packet::CacheHash()
 // CG1Packet string conversion
 
 // Use this array to lookup a packet index and get title text, like CG1Packet::m_pszPackets[ 1 ] resolves to "Ping"
-LPCTSTR CG1Packet::m_pszPackets[ G1_PACKTYPE_MAX ] = // There are 9 packet types, with values 0 through 8
+const wchar_t* CG1Packet::m_pszPackets[ G1_PACKTYPE_MAX ] = // There are 9 packet types, with values 0 through 8
 {
 	// 0 is unknown, 1 Ping, 2 Pong, and so on
-	_T("Unknown"), _T("Ping"), _T("Pong"), _T("Bye"), _T("QRP"), _T("Vendor"), _T("Push"), _T("Query"), _T("Hit")
+	L"Unknown", L"Ping", L"Pong", L"Bye", L"QRP", L"Vendor", L"Push", L"Query", L"Hit"
 };
 
 // Uses the packet type index in this packet to look up text that describes that type
 // Returns text like "Ping" or "Pong"
-CString CG1Packet::GetType() const
+std::wstring CG1Packet::GetType() const
 {
 	// Return the pointer to the text literal defined above this method
 	return m_pszPackets[ m_nTypeIndex ];
@@ -177,7 +177,7 @@ CString CG1Packet::GetType() const
 
 // Describes the GUID of this packet as text using base 16 notation
 // Returns a string
-CString CG1Packet::GetGUID() const
+std::wstring CG1Packet::GetGUID() const
 {
 	// Compose a string like "0001020304050607080910111213141516" with two characters to describe each of the 16 bytes of the GUID
 	return m_oGUID.toString< Hashes::base16Encoding >();
@@ -211,11 +211,11 @@ void CG1Packet::ToBuffer(CBuffer* pBuffer, bool /*bTCP*/)
 
 #ifdef _DEBUG
 
-void CG1Packet::Debug(LPCTSTR pszReason) const
+void CG1Packet::Debug(const wchar_t* pszReason) const
 {
-	CString strOutput;
-	strOutput.Format( L"[G1] %s Type: %s [%i/%i]", pszReason, (LPCTSTR)GetType(), m_nTTL, m_nHops );
-	CPacket::Debug( strOutput );
+	std::wstring strOutput;
+	strOutput = std::format( L"[G1] {} Type: {} [{}/{}]",  pszReason,  GetType().c_str(),  m_nTTL,  m_nHops  );
+	CPacket::Debug( strOutput.c_str() );
 }
 
 #endif // _DEBUG
@@ -234,7 +234,7 @@ int32_t CG1Packet::GGEPReadCachedHosts(const CGGEPBlock& pGGEP)
 			uint16_t nPort = 0;
 			pIPPs->Read( (void*)&nAddress, 4 );
 			pIPPs->Read( (void*)&nPort, 2 );
-			DEBUG_ONLY( theApp.Message( MSG_DEBUG, _T("[G1] Got host %s:%i"), (LPCTSTR)CString( inet_ntoa( *(IN_ADDR*)&nAddress ) ), nPort ) );
+			DEBUG_ONLY( wprintf( L"[G1] Got host %s:%i\n", WideFromAscii( inet_ntoa( *(IN_ADDR*)&nAddress ) ).c_str(), nPort ) );
 			CHostCacheHostPtr pCachedHost =
 				HostCache.Gnutella1.Add( (IN_ADDR*)&nAddress, nPort );
 			if ( pCachedHost ) nCount++;
@@ -256,11 +256,11 @@ int32_t CG1Packet::GGEPReadCachedHosts(const CGGEPBlock& pGGEP)
 				uint16_t nPort = 0;
 				pGDNAs->Read( (void*)&nAddress, 4 );
 				pGDNAs->Read( (void*)&nPort, 2 );
-				DEBUG_ONLY( theApp.Message( MSG_DEBUG, _T("Got GDNA host %s:%i"), (LPCTSTR)CString( inet_ntoa( *(IN_ADDR*)&nAddress ) ), nPort ) );
+				DEBUG_ONLY( wprintf( L"Got GDNA host %s:%i\n", WideFromAscii( inet_ntoa( *(IN_ADDR*)&nAddress ) ).c_str(), nPort ) );
 				CHostCacheHostPtr pCachedHost =
 					HostCache.Gnutella1.Add( (IN_ADDR*)&nAddress, nPort );
 				if ( pCachedHost ) nCount++;
-				HostCache.G1DNA.Add( (IN_ADDR*)&nAddress, nPort, NULL, 0, _T("GDNA") );
+				HostCache.G1DNA.Add( (IN_ADDR*)&nAddress, nPort, NULL, 0, L"GDNA" );
 			}
 		}
 	}
@@ -268,7 +268,7 @@ int32_t CG1Packet::GGEPReadCachedHosts(const CGGEPBlock& pGGEP)
 	return nCount;
 }
 
-void CG1Packet::GGEPWriteRandomCache(CGGEPBlock& pGGEP, LPCTSTR pszID)
+void CG1Packet::GGEPWriteRandomCache(CGGEPBlock& pGGEP, const wchar_t* pszID)
 {
 	std::vector< SOCKADDR_IN > pHosts;
 
@@ -326,7 +326,7 @@ void CG1Packet::GGEPWriteRandomCache(CGGEPBlock& pGGEP, LPCTSTR pszID)
 		{
 			pItem->Write( (void*)&pHosts[i].sin_addr.s_addr, 4 );
 			pItem->Write( (void*)&pHosts[i].sin_port, 2 );
-			DEBUG_ONLY( theApp.Message( MSG_DEBUG, _T("[G1] Sending host through pong (%s)"), (LPCTSTR)HostToString( &pHosts[i] ) ) );
+			DEBUG_ONLY( wprintf( L"[G1] Sending host through pong (%s)\n", HostToString( &pHosts[i] ).c_str() ) );
 		}
 	}
 }
@@ -362,22 +362,22 @@ bool CG1Packet::ReadHUGE(CShareazaFile* pFile)
 	Hashes::BtHash		oBTH;
 	Hashes::Md5Hash		oMD5;
 
-	CString strURN( (LPCSTR)p, len );
+	std::wstring strURN( (const char*)p, (const char*)p + len );
 
-	if ( oSHA1.fromUrn(  strURN ) )			// Got SHA1
+	if ( oSHA1.fromUrn(  strURN.c_str() ) )			// Got SHA1
 		pFile->m_oSHA1  = oSHA1;
-	else if ( oTiger.fromUrn( strURN ) )	// Got Tiger
+	else if ( oTiger.fromUrn( strURN.c_str() ) )	// Got Tiger
 		pFile->m_oTiger = oTiger;
-	else if ( oED2K.fromUrn(  strURN ) )	// Got ED2K
+	else if ( oED2K.fromUrn(  strURN.c_str() ) )	// Got ED2K
 		pFile->m_oED2K  = oED2K;
-	else if ( oMD5.fromUrn(   strURN ) )	// Got MD5
+	else if ( oMD5.fromUrn(   strURN.c_str() ) )	// Got MD5
 		pFile->m_oMD5   = oMD5;
-	else if ( oBTH.fromUrn(   strURN ) )	// Got BTH base32
+	else if ( oBTH.fromUrn(   strURN.c_str() ) )	// Got BTH base32
 		pFile->m_oBTH   = oBTH;
-	else if ( oBTH.fromUrn< Hashes::base16Encoding >( strURN ) )	// Got BTH base16
+	else if ( oBTH.fromUrn< Hashes::base16Encoding >( strURN.c_str() ) )	// Got BTH base16
 		pFile->m_oBTH   = oBTH;
 	else
-		theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH, _T("[G1] Got packet with unknown HUGE \"%s\" (%d bytes)"), (LPCTSTR)strURN, len );
+		wprintf( L"[G1] Got packet with unknown HUGE \"%s\" (%d bytes)\n", strURN.c_str(), len );
 
 	return true;
 }
@@ -432,7 +432,7 @@ bool CG1Packet::ReadXML(CSchemaPtr& pSchema, CXMLElement*& pXML)
 		// Too short
 		return false;
 
-	CString strXML( UTF8Decode( (LPCSTR)p, len ) );
+	std::wstring strXML( UTF8Decode( (const char*)p, len ) );
 
 	// Fix <tag attribute="valueZ/> -> <tag attribute="value"/>
 	//for ( DWORD i = 1; i + 2 < len ; ++i )
@@ -440,10 +440,10 @@ bool CG1Packet::ReadXML(CSchemaPtr& pSchema, CXMLElement*& pXML)
 	//		szXML[ i ] = '\"';
 
 	// Decode XML
-	pXML = CXMLElement::FromString( strXML );
+	pXML = CXMLElement::FromString( strXML.c_str() );
 	if ( ! pXML )
 		// Reconstruct XML from non-XML legacy data
-		pXML = AutoDetectSchema( strXML );
+		pXML = AutoDetectSchema( strXML.c_str() );
 
 	if ( SchemaCache.Normalize( pSchema, pXML ) )
 		return true;
@@ -458,10 +458,10 @@ bool CG1Packet::ReadXML(CSchemaPtr& pSchema, CXMLElement*& pXML)
 	return false;
 }
 
-CXMLElement* CG1Packet::AutoDetectSchema(LPCTSTR pszInfo)
+CXMLElement* CG1Packet::AutoDetectSchema(const wchar_t* pszInfo)
 {
-	if ( _tcsstr( pszInfo, _T(" Kbps") ) != NULL &&
-		 _tcsstr( pszInfo, _T(" kHz ") ) != NULL )
+	if ( _tcsstr( pszInfo, L" Kbps" ) != NULL &&
+		 _tcsstr( pszInfo, L" kHz " ) != NULL )
 	{
 		return AutoDetectAudio( pszInfo );
 	}
@@ -469,7 +469,7 @@ CXMLElement* CG1Packet::AutoDetectSchema(LPCTSTR pszInfo)
 	return NULL;
 }
 
-CXMLElement* CG1Packet::AutoDetectAudio(LPCTSTR pszInfo)
+CXMLElement* CG1Packet::AutoDetectAudio(const wchar_t* pszInfo)
 {
 	int32_t nBitrate	= 0;
 	int32_t nFrequency	= 0;
@@ -477,23 +477,23 @@ CXMLElement* CG1Packet::AutoDetectAudio(LPCTSTR pszInfo)
 	int32_t nSeconds	= 0;
 	BOOL bVariable	= FALSE;
 
-	if ( _stscanf( pszInfo, _T("%i Kbps %i kHz %i:%i"), &nBitrate, &nFrequency,
+	if ( _stscanf( pszInfo, L"%i Kbps %i kHz %i:%i", &nBitrate, &nFrequency,
 		&nMinutes, &nSeconds ) != 4 )
 	{
 		bVariable = TRUE;
-		if ( _stscanf( pszInfo, _T("%i Kbps(VBR) %i kHz %i:%i"), &nBitrate, &nFrequency,
+		if ( _stscanf( pszInfo, L"%i Kbps(VBR) %i kHz %i:%i", &nBitrate, &nFrequency,
 			&nMinutes, &nSeconds ) != 4 )
 			return NULL;
 	}
 
-	if ( CXMLElement* pXML = new CXMLElement( NULL, _T("audio") ) )
+	if ( CXMLElement* pXML = new CXMLElement( NULL, L"audio" ) )
 	{
-		CString strValue;
-		strValue.Format( _T("%i"), nMinutes * 60 + nSeconds );
-		pXML->AddAttribute( _T("seconds"), strValue );
+		std::wstring strValue;
+		strValue = std::format( L"{}",  nMinutes * 60 + nSeconds  );
+		pXML->AddAttribute( L"seconds", strValue.c_str() );
 
-		strValue.Format( bVariable ? _T("%lu~") : _T("%lu"), nBitrate );
-		pXML->AddAttribute( _T("bitrate"), strValue );
+		strValue = bVariable ? std::format( L"{}~", nBitrate ) : std::format( L"{}", nBitrate );
+		pXML->AddAttribute( L"bitrate", strValue.c_str() );
 
 		return pXML;
 	}
@@ -529,9 +529,9 @@ BOOL CG1Packet::OnPacket(const SOCKADDR_IN* pHost)
 
 #ifdef _DEBUG
 	default:
-		CString tmp;
-		tmp.Format( _T("Unknown packet from %s."), (LPCTSTR)HostToString( pHost ) );
-		Debug( tmp );
+		std::wstring tmp;
+		tmp = std::format( L"Unknown packet from {}.",  HostToString( pHost ).c_str()  );
+		Debug( tmp.c_str() );
 #endif // _DEBUG
 	}
 
@@ -553,12 +553,12 @@ BOOL CG1Packet::OnPing(const SOCKADDR_IN* pHost)
 		CGGEPBlock pGGEP;
 		if ( pGGEP.ReadFromPacket( this ) )
 		{
-			if ( CGGEPItem* pItem = pGGEP.Find( GGEP_HEADER_SUPPORT_CACHE_PONGS ) )
+			if ( CGGEPItem* pItem = pGGEP.Find( GGEP_HEADER_SUPPORT_CACHE_PONGS  ) )
 			{
 				bSCP = true;
 			}
 
-			if ( CGGEPItem* pItem = pGGEP.Find( GGEP_HEADER_SUPPORT_GDNA ) )
+			if ( CGGEPItem* pItem = pGGEP.Find( GGEP_HEADER_SUPPORT_GDNA  ) )
 			{
 				bDNA = true;
 			}
@@ -642,7 +642,7 @@ BOOL CG1Packet::OnPong(const SOCKADDR_IN* pHost)
 
 	if ( m_nLength < 14 )
 	{
-		theApp.Message( MSG_ERROR, IDS_PROTOCOL_SIZE_PONG, (LPCTSTR)HostToString( pHost ) );
+		wprintf( L"Neighbour %s forwarded a pong packet with invalid length, ignoring.\n", HostToString( pHost ).c_str() );
 		Statistics.Current.Gnutella1.Dropped++;
 		return FALSE;
 	}
@@ -661,7 +661,7 @@ BOOL CG1Packet::OnPong(const SOCKADDR_IN* pHost)
 	UNUSED_ALWAYS(nFiles);
 	UNUSED_ALWAYS(nVolume);
 
-	CString strVendorCode;
+	std::wstring strVendorCode;
 	CHAR nVersion[ 4 ] = {};
 	uint32_t nUptime = 0;
 	bool bUltrapeer = false;
@@ -674,11 +674,11 @@ BOOL CG1Packet::OnPong(const SOCKADDR_IN* pHost)
 		if ( pGGEP.ReadFromPacket( this ) )
 		{
 			// Read vendor code
-			if ( CGGEPItem* pVC = pGGEP.Find( GGEP_HEADER_VENDOR_INFO, 4 ) )
+			if ( CGGEPItem* pVC = pGGEP.Find( GGEP_HEADER_VENDOR_INFO, 4  ) )
 			{
 				CHAR szaVendor[ 5 ] = {};
 				pVC->Read( szaVendor, 4 );
-				strVendorCode = szaVendor;
+				strVendorCode = WideFromAscii( szaVendor );
 				if ( pVC->m_nLength == 5 )
 				{
 					uint8_t nVersionPacked = pVC->ReadByte();
@@ -688,17 +688,17 @@ BOOL CG1Packet::OnPong(const SOCKADDR_IN* pHost)
 			}
 
 			// Read daily uptime
-			if ( CGGEPItem* pDU = pGGEP.Find( GGEP_HEADER_DAILY_AVERAGE_UPTIME, 1 ) )
+			if ( CGGEPItem* pDU = pGGEP.Find( GGEP_HEADER_DAILY_AVERAGE_UPTIME, 1  ) )
 			{
 				pDU->Read( (void*)&nUptime, 4 );
 			}
 
-			if ( CGGEPItem* pUP = pGGEP.Find( GGEP_HEADER_UP_SUPPORT ) )
+			if ( CGGEPItem* pUP = pGGEP.Find( GGEP_HEADER_UP_SUPPORT  ) )
 			{
 				bUltrapeer = true;
 			}
 
-			if ( CGGEPItem* pGDNA = pGGEP.Find( GGEP_HEADER_SUPPORT_GDNA ) )
+			if ( CGGEPItem* pGDNA = pGGEP.Find( GGEP_HEADER_SUPPORT_GDNA  ) )
 			{
 				bGDNA = true;
 			}
@@ -709,10 +709,10 @@ BOOL CG1Packet::OnPong(const SOCKADDR_IN* pHost)
 
 	if ( bUltrapeer )
 	{
-		HostCache.Gnutella1.Add( (IN_ADDR*)&nAddress, nPort, &pHost->sin_addr, 0, strVendorCode, nUptime );
+		HostCache.Gnutella1.Add( (IN_ADDR*)&nAddress, nPort, &pHost->sin_addr, 0, strVendorCode.c_str(), nUptime );
 
 		if ( bGDNA )
-			HostCache.G1DNA.Add( (IN_ADDR*)&nAddress, nPort, &pHost->sin_addr, 0, strVendorCode, nUptime );
+			HostCache.G1DNA.Add( (IN_ADDR*)&nAddress, nPort, &pHost->sin_addr, 0, strVendorCode.c_str(), nUptime );
 	}
 
 	// Update Gnutella UDPHC state
@@ -754,10 +754,10 @@ BOOL CG1Packet::OnVendor(const SOCKADDR_IN* pHost)
 	}
 
 #ifdef _DEBUG
-	CString tmp;
-	tmp.Format( _T("Received vendor packet from %s Function: %u Version: %u."),
-		(LPCTSTR)HostToString( pHost ), nFunction, nVersion );
-	Debug( tmp );
+	std::wstring tmp;
+	tmp = std::format( L"Received vendor packet from {} Function: {} Version: {}.", 
+		HostToString( pHost ).c_str(),  nFunction,  nVersion  );
+	Debug( tmp.c_str() );
 #endif //_DEBUG
 	pHost;
 
@@ -771,7 +771,7 @@ BOOL CG1Packet::OnQuery(const SOCKADDR_IN* pHost)
 	// if the packet payload is too long
 	if ( m_nLength > Settings.Gnutella1.MaximumQuery )
 	{
-		theApp.Message( MSG_ERROR, IDS_PROTOCOL_TOO_LARGE, (LPCTSTR)HostToString( pHost ) );
+		wprintf( L"Neighbour %s forwarded a packet of excessive size, dropping connection.\n", HostToString( pHost ).c_str() );
 		Statistics.Current.Gnutella1.Dropped++;
 		return FALSE;
 	}
@@ -779,7 +779,7 @@ BOOL CG1Packet::OnQuery(const SOCKADDR_IN* pHost)
 	// if TTL is wrong
 	if ( m_nTTL > 1 )
 	{
-		theApp.Message( MSG_ERROR, IDS_PROTOCOL_HIGH_TTL, (LPCTSTR)HostToString( pHost ), m_nTTL, m_nHops );
+		wprintf( L"Neighbour %s forwarded a packet with excessive TTL, dropping packet (TTL=%i, Hops=%i).\n", HostToString( pHost ).c_str(), m_nTTL, m_nHops );
 		Statistics.Current.Gnutella1.Dropped++;
 		return TRUE;
 	}
@@ -789,8 +789,8 @@ BOOL CG1Packet::OnQuery(const SOCKADDR_IN* pHost)
 	{
 		if ( ! pSearch )
 		{
-			theApp.Message( MSG_WARNING, IDS_PROTOCOL_BAD_QUERY, (LPCTSTR)HostToString( pHost ) );
-			DEBUG_ONLY( Debug( _T("Malformed Query.") ) );
+			wprintf( L"Received a malformatted query packet from %s, ignoring.\n", HostToString( pHost ).c_str() );
+			DEBUG_ONLY( Debug( L"Malformed Query." ) );
 		}
 		Statistics.Current.Gnutella1.Dropped++;
 		return TRUE;
@@ -807,7 +807,7 @@ BOOL CG1Packet::OnCommonHit(const SOCKADDR_IN* pHost)
 {
 	if ( m_nLength < 11 + Hashes::Guid::byteCount )
 	{
-		theApp.Message( MSG_ERROR, IDS_PROTOCOL_BAD_HIT, (LPCTSTR)HostToString( pHost ) );
+		wprintf( L"Received a malformatted query hit packet from %s, ignoring.\n", HostToString( pHost ).c_str() );
 		Statistics.Current.Gnutella1.Dropped++;
 		return FALSE;
 	}
@@ -815,7 +815,7 @@ BOOL CG1Packet::OnCommonHit(const SOCKADDR_IN* pHost)
 	// if TTL is wrong
 	if ( m_nTTL > 1 )
 	{
-		theApp.Message( MSG_ERROR, IDS_PROTOCOL_HIGH_TTL, (LPCTSTR)HostToString( pHost ), m_nTTL, m_nHops );
+		wprintf( L"Neighbour %s forwarded a packet with excessive TTL, dropping packet (TTL=%i, Hops=%i).\n", HostToString( pHost ).c_str(), m_nTTL, m_nHops );
 		Statistics.Current.Gnutella1.Dropped++;
 		return TRUE;
 	}
@@ -825,8 +825,8 @@ BOOL CG1Packet::OnCommonHit(const SOCKADDR_IN* pHost)
 
 	if ( pHits == NULL )
 	{
-		theApp.Message( MSG_ERROR, IDS_PROTOCOL_BAD_HIT, (LPCTSTR)HostToString( pHost ) );
-		DEBUG_ONLY( Debug( _T("Malformed Hit") ) );
+		wprintf( L"Received a malformatted query hit packet from %s, ignoring.\n", HostToString( pHost ).c_str() );
+		DEBUG_ONLY( Debug( L"Malformed Hit" ) );
 		Statistics.Current.Gnutella1.Dropped++;
 		return TRUE;
 	}
@@ -857,7 +857,7 @@ BOOL CG1Packet::OnPush(const SOCKADDR_IN* pHost)
 {
 	if ( m_nLength < 26 )
 	{
-		theApp.Message( MSG_NOTICE, IDS_PROTOCOL_SIZE_PUSH, (LPCTSTR)HostToString( pHost ) );
+		wprintf( L"Neighbour %s forwarded a push packet with invalid length, ignoring.\n", HostToString( pHost ).c_str() );
 		Statistics.Current.Gnutella1.Dropped++;
 		return FALSE;
 	}
@@ -881,7 +881,7 @@ BOOL CG1Packet::OnPush(const SOCKADDR_IN* pHost)
 		CGGEPBlock pGGEP;
 		if ( pGGEP.ReadFromPacket( this ) )
 		{
-			if ( pGGEP.Find( GGEP_HEADER_TLS_SUPPORT ) )
+			if ( pGGEP.Find( GGEP_HEADER_TLS_SUPPORT  ) )
 			{
 				bTLS = true;
 			}
@@ -892,7 +892,7 @@ BOOL CG1Packet::OnPush(const SOCKADDR_IN* pHost)
 		Network.IsFirewalledAddress( (IN_ADDR*)&nAddress ) ||
 		Network.IsReserved( (IN_ADDR*)&nAddress ) ) ) )
 	{
-		theApp.Message( MSG_NOTICE, IDS_PROTOCOL_ZERO_PUSH, (LPCTSTR)HostToString( pHost ) );
+		wprintf( L"Neighbour %s forwarded a push request to a firewalled address, ignoring.\n", HostToString( pHost ).c_str() );
 		Statistics.Current.Gnutella1.Dropped++;
 		return TRUE;
 	}

@@ -18,7 +18,7 @@ public:
 private:
 	auto_ptr< CFragmentedFile >	m_pFile;// File(s)
 	uint32_t			m_nFileError;		// Last file/disk error
-	CString			m_sFileError;		// More info about error
+	std::wstring			m_sFileError;		// More info about error
 
 // Operations
 public:
@@ -26,7 +26,7 @@ public:
 	QWORD				GetVolumeComplete() const;
 	QWORD				GetVolumeRemaining() const;
 	uint32_t				GetTimeRemaining() const;
-	CString				GetDisplayName() const;
+	std::wstring				GetDisplayName() const;
 	BOOL				IsValid() const;
 	BOOL				IsFileOpen() const;
 	BOOL				IsComplete() const;
@@ -34,7 +34,7 @@ public:
 	BOOL				IsPositionEmpty(QWORD nOffset);
 	BOOL				ClipUploadRange(QWORD nOffset, QWORD& nLength) const;
 	BOOL				GetRandomRange(QWORD& nOffset, QWORD& nLength) const;
-	bool				GetAvailableRanges( CString& strRanges ) const;
+	bool				GetAvailableRanges( std::wstring& strRanges ) const;
 	virtual BOOL		SubmitData(QWORD nOffset, LPBYTE pData, QWORD nLength);
 	QWORD				EraseRange(QWORD nOffset, QWORD nLength);
 	BOOL				SetSize(QWORD nSize);
@@ -45,21 +45,21 @@ public:
 	// Get list of empty fragments
 	Fragments::List		GetEmptyFragmentList() const;
 	CFragmentedFile*	GetFile();
-	BOOL				FindByPath(const CString& sPath) const;
+	BOOL				FindByPath(const std::wstring& sPath) const;
 	uint32_t				GetFileCount() const;
 	QWORD				GetOffset(uint32_t nIndex) const;
 	QWORD				GetLength(uint32_t nIndex) const;
-	CString				GetPath(uint32_t nIndex) const;
-	CString				GetName(uint32_t nIndex) const;
+	std::wstring				GetPath(uint32_t nIndex) const;
+	std::wstring				GetName(uint32_t nIndex) const;
 	QWORD				GetCompleted(uint32_t nIndex) const;
 	int32_t					SelectFile(CRazaSingleLock* pLock) const;
 	uint32_t				GetFileError() const;
-	const CString&		GetFileErrorString() const;
-	void				SetFileError(uint32_t nFileError, LPCTSTR szFileError);
+	const std::wstring&		GetFileErrorString() const;
+	void				SetFileError(uint32_t nFileError, const wchar_t* szFileError);
 	void				ClearFileError();
 	// Set download new (and safe) name
-	virtual bool		Rename(const CString& strName);
-	uint32_t				MoveFile(LPCTSTR pszDestination, LPPROGRESS_ROUTINE lpProgressRoutine = NULL, CDownloadTask* pTask = NULL);
+	virtual bool		Rename(const std::wstring& strName);
+	uint32_t				MoveFile(const wchar_t* pszDestination, LPPROGRESS_ROUTINE lpProgressRoutine = NULL, CDownloadTask* pTask = NULL);
 
 protected:
 	// Open files of this download

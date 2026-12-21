@@ -49,7 +49,7 @@ CG1Neighbour::CG1Neighbour(CNeighbour* pBase)
 	m_pOutbound = new CG1PacketBuffer( m_pZOutput ? m_pZOutput : (CBuffer*)pOutput ); // m_pZOutput is where to write data the program will compress
 
 	// Report that a Gnutella connection with the remote computer has been successfully established
-	theApp.Message( MSG_INFO, IDS_HANDSHAKE_ONLINE, (LPCTSTR)m_sAddress, 0, 6, m_sUserAgent.IsEmpty() ? _T("Unknown") : (LPCTSTR)m_sUserAgent );
+	wprintf( L"Gnutella connection with neighbour %s established successfully (G%i.%i : %s).\n", m_sAddress.c_str(), 0, 6, m_sUserAgent.empty() ? L"Unknown" : m_sUserAgent.c_str() );
 
 	// Send the remote computer a new Gnutella ping packet
 	Send( CG1Packet::New( G1_PACKET_PING ) );
@@ -296,7 +296,7 @@ BOOL CG1Neighbour::OnPacket(CG1Packet* pPacket)
 		pPacket->m_nType != G1_PACKET_PUSH && pPacket->m_nType != G1_PACKET_HIT )
 	{
 		// Record that the packet has a time to live too high, and set it to 1
-		theApp.Message( MSG_ERROR, IDS_PROTOCOL_HIGH_TTL, (LPCTSTR)m_sAddress, pPacket->m_nTTL, pPacket->m_nHops );
+		wprintf( L"Neighbour %s forwarded a packet with excessive TTL, dropping packet (TTL=%i, Hops=%i).\n", m_sAddress.c_str(), pPacket->m_nTTL, pPacket->m_nHops );
 		pPacket->m_nTTL = 1;
 	}
 
@@ -318,7 +318,7 @@ BOOL CG1Neighbour::OnPacket(CG1Packet* pPacket)
 	}
 
 	// If control makes it down here, the Gnutella packet had a type we don't know about, document it
-	theApp.Message( MSG_ERROR, IDS_PROTOCOL_UNKNOWN, (LPCTSTR)m_sAddress, pPacket->m_nType );
+	wprintf( L"Neighbour %s forwarded an unrecognised packet (0x%.2x), ignoring.\n", m_sAddress.c_str(), pPacket->m_nType );
 
 	return TRUE;
 }
@@ -406,11 +406,11 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 		CGGEPBlock pGGEP;
 		if ( pGGEP.ReadFromPacket( pPacket ) )
 		{
-			if ( CGGEPItem* pItem = pGGEP.Find( GGEP_HEADER_SUPPORT_CACHE_PONGS ) )
+			if ( CGGEPItem* pItem = pGGEP.Find( GGEP_HEADER_SUPPORT_CACHE_PONGS  ) )
 			{
 				bSCP = true;
 			}
-			if ( CGGEPItem* pItem = pGGEP.Find( GGEP_HEADER_SUPPORT_GDNA ) )
+			if ( CGGEPItem* pItem = pGGEP.Find( GGEP_HEADER_SUPPORT_GDNA  ) )
 			{
 				bDNA = true;
 			}
@@ -432,7 +432,7 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 		else
 		{
 			// It's not, drop the packet, but stay connected
-			theApp.Message( MSG_ERROR, IDS_PROTOCOL_GGEP_REQUIRED, (LPCTSTR)m_sAddress );
+			wprintf( L"Neighbour %s forwarded an extended packet that is not GGEP encoded.\n", m_sAddress.c_str() );
 			Statistics.Current.Gnutella1.Dropped++;
 			m_nDropCount++;
 			return TRUE;
@@ -606,7 +606,7 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 
 	if ( pPacket->m_nLength < 14 )
 	{
-		theApp.Message( MSG_ERROR, IDS_PROTOCOL_SIZE_PONG, (LPCTSTR)m_sAddress );
+		wprintf( L"Neighbour %s forwarded a pong packet with invalid length, ignoring.\n", m_sAddress.c_str() );
 		Statistics.Current.Gnutella1.Dropped++;
 		m_nDropCount++;
 		return TRUE;
@@ -624,7 +624,7 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 		return TRUE;
 	}
 
-	CString strVendorCode;
+	std::wstring strVendorCode;
 	CHAR nVersion[ 4 ] = {};
 	uint32_t nUptime = 0;
 	bool bUltrapeer = false;
@@ -637,11 +637,11 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 		if ( pGGEP.ReadFromPacket( pPacket ) )
 		{
 			// Read vendor code
-			if ( CGGEPItem* pVC = pGGEP.Find( GGEP_HEADER_VENDOR_INFO, 4 ) )
+			if ( CGGEPItem* pVC = pGGEP.Find( GGEP_HEADER_VENDOR_INFO, 4  ) )
 			{
 				CHAR szaVendor[ 5 ] = {};
 				pVC->Read( szaVendor, 4 );
-				strVendorCode = szaVendor;
+				strVendorCode = WideFromAscii( szaVendor );
 				if ( pVC->m_nLength == 5 )
 				{
 					uint8_t nVersionPacked = pVC->ReadByte();
@@ -651,17 +651,17 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 			}
 
 			// Read daily uptime
-			if ( CGGEPItem* pDU = pGGEP.Find( GGEP_HEADER_DAILY_AVERAGE_UPTIME, 1 ) )
+			if ( CGGEPItem* pDU = pGGEP.Find( GGEP_HEADER_DAILY_AVERAGE_UPTIME, 1  ) )
 			{
 				pDU->Read( (void*)&nUptime, 4 );
 			}
 
-			if ( CGGEPItem* pUP = pGGEP.Find( GGEP_HEADER_UP_SUPPORT ) )
+			if ( CGGEPItem* pUP = pGGEP.Find( GGEP_HEADER_UP_SUPPORT  ) )
 			{
 				bUltrapeer = true;
 			}
 
-			if ( CGGEPItem* pGDNA = pGGEP.Find( GGEP_HEADER_SUPPORT_GDNA ) )
+			if ( CGGEPItem* pGDNA = pGGEP.Find( GGEP_HEADER_SUPPORT_GDNA  ) )
 			{
 				bGDNA = true;
 			}
@@ -671,7 +671,7 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 		else
 		{
 			// It's not, drop the packet, but stay connected
-			theApp.Message( MSG_ERROR, IDS_PROTOCOL_GGEP_REQUIRED, (LPCTSTR)m_sAddress );
+			wprintf( L"Neighbour %s forwarded an extended packet that is not GGEP encoded.\n", m_sAddress.c_str() );
 			Statistics.Current.Gnutella1.Dropped++;
 			m_nDropCount++;
 			return TRUE;
@@ -704,7 +704,7 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 	if ( pPacket->m_nHops != 0 && bLocal )
 	{
 		// Report a zero pong and don't do anything else with this packet
-		if ( pPacket->m_nHops ) theApp.Message( MSG_DEBUG, IDS_PROTOCOL_ZERO_PONG, (LPCTSTR)m_sAddress );
+		if ( pPacket->m_nHops ) wprintf( L"Neighbour %s forwarded a pong with invalid address data, ignoring.\n", m_sAddress.c_str() );
 		Statistics.Current.Gnutella1.Dropped++;
 		m_nDropCount++;
 		return TRUE;
@@ -721,19 +721,19 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 			m_nFileVolume = nVolume;
 
 			// Add the IP address and port number to the Gnutella host cache of computers we can try to connect to
-			HostCache.Gnutella1.Add( (IN_ADDR*)&nAddress, nPort, &m_pHost.sin_addr, 0, strVendorCode, nUptime );
+			HostCache.Gnutella1.Add( (IN_ADDR*)&nAddress, nPort, &m_pHost.sin_addr, 0, strVendorCode.c_str(), nUptime );
 
 			if ( bGDNA )
-				HostCache.G1DNA.Add( (IN_ADDR*)&nAddress, nPort, &m_pHost.sin_addr, 0, strVendorCode, nUptime );
+				HostCache.G1DNA.Add( (IN_ADDR*)&nAddress, nPort, &m_pHost.sin_addr, 0, strVendorCode.c_str(), nUptime );
 
 		} // This pong packet wasn't made by the remote computer, just sent to us by it
 		else if ( bUltrapeer )
 		{
 			// Add the IP address and port number to the Gnutella host cache of computers we can try to connect to
-			HostCache.Gnutella1.Add( (IN_ADDR*)&nAddress, nPort, &m_pHost.sin_addr, 0, strVendorCode, nUptime );
+			HostCache.Gnutella1.Add( (IN_ADDR*)&nAddress, nPort, &m_pHost.sin_addr, 0, strVendorCode.c_str(), nUptime );
 
 			if ( bGDNA )
-				HostCache.G1DNA.Add( (IN_ADDR*)&nAddress, nPort, &m_pHost.sin_addr, 0, strVendorCode, nUptime );
+				HostCache.G1DNA.Add( (IN_ADDR*)&nAddress, nPort, &m_pHost.sin_addr, 0, strVendorCode.c_str(), nUptime );
 		}
 	}
 
@@ -771,7 +771,7 @@ void CG1Neighbour::OnNewPong(const CPongItem* pPong)
 BOOL CG1Neighbour::OnBye(CG1Packet* pPacket)
 {
 	// Setup local variables
-	CString strReason; // The reason the remote computer must disconnect, we'll read this from the byte packet it sent us
+	std::wstring strReason; // The reason the remote computer must disconnect, we'll read this from the byte packet it sent us
 	uint16_t nReason = 0;  // A number code that goes along with the reason
 
 	// If the packet has a payload 3 bytes long or longer
@@ -783,22 +783,22 @@ BOOL CG1Neighbour::OnBye(CG1Packet* pPacket)
 	}
 
 	// Loop the index nChar for each character in the text
-	for ( int32_t nChar = 0 ; nChar < strReason.GetLength() ; nChar++ )
+	for ( int32_t nChar = 0 ; nChar < strReason.length() ; nChar++ )
 	{
 		// If this character has a value less than 32, it's a special character, like tab
 		if ( strReason[nChar] < 32 )
 		{
 			// Chop off the text before the weird character
-			strReason = strReason.Left( nChar ); // Left clips the given number of characters from the left side of the string
+			strReason = strReason.substr( 0,  nChar  ); // Left clips the given number of characters from the left side of the string
 			break;
 		}
 	}
 
 	// If the text from the packet is blank, or too long, change it to "No Message"
-	if ( strReason.IsEmpty() || strReason.GetLength() > 128 ) strReason = _T("No Message");
+	if ( strReason.empty() || strReason.length() > 128 ) strReason = L"No Message";
 
 	// Record the bye message in the program message log
-	theApp.Message( MSG_ERROR, IDS_CONNECTION_BYE, (LPCTSTR)m_sAddress, nReason, (LPCTSTR)strReason );
+	wprintf( L"Neighbour %s closed connection (%i : %s).\n", m_sAddress.c_str(), nReason, strReason.c_str() );
 
 	// Return false to disconnect from the remote computer
 	return FALSE;
@@ -1098,7 +1098,7 @@ BOOL CG1Neighbour::OnClusterAdvisor(CG1Packet* pPacket)
 		// Read the IP address and port number from the packet, and add them to the Gnutella host cache
 		uint32_t nAddress = pPacket->ReadLongLE();
 		uint16_t nPort     = pPacket->ReadShortLE();
-		HostCache.Gnutella1.Add( (IN_ADDR*)&nAddress, nPort, &m_pHost.sin_addr, 0, _T( VENDOR_CODE ) );
+		HostCache.Gnutella1.Add( (IN_ADDR*)&nAddress, nPort, &m_pHost.sin_addr, 0, L"RAZI" );
 	}
 
 	// Record that now was when we last received a cluster advisor packet from the remote computer
@@ -1118,7 +1118,7 @@ BOOL CG1Neighbour::OnPush(CG1Packet* pPacket)
 {
 	if ( pPacket->m_nLength < 26 )
 	{
-		theApp.Message( MSG_NOTICE, IDS_PROTOCOL_SIZE_PUSH, (LPCTSTR)m_sAddress );
+		wprintf( L"Neighbour %s forwarded a push packet with invalid length, ignoring.\n", m_sAddress.c_str() );
 		++Statistics.Current.Gnutella1.Dropped;
 		++m_nDropCount;
 		return TRUE;
@@ -1145,7 +1145,7 @@ BOOL CG1Neighbour::OnPush(CG1Packet* pPacket)
 		CGGEPBlock pGGEP;
 		if ( pGGEP.ReadFromPacket( pPacket ) )
 		{
-			if ( pGGEP.Find( GGEP_HEADER_TLS_SUPPORT ) )
+			if ( pGGEP.Find( GGEP_HEADER_TLS_SUPPORT  ) )
 			{
 				bTLS = true;
 			}
@@ -1157,7 +1157,7 @@ BOOL CG1Neighbour::OnPush(CG1Packet* pPacket)
 		Network.IsFirewalledAddress( (IN_ADDR*)&nAddress ) ||
 		Network.IsReserved( (IN_ADDR*)&nAddress ) ) ) )
 	{
-		theApp.Message( MSG_NOTICE, IDS_PROTOCOL_ZERO_PUSH, (LPCTSTR)m_sAddress );
+		wprintf( L"Neighbour %s forwarded a push request to a firewalled address, ignoring.\n", m_sAddress.c_str() );
 		++Statistics.Current.Gnutella1.Dropped;
 		++m_nDropCount;
 		return TRUE;
@@ -1243,7 +1243,7 @@ BOOL CG1Neighbour::OnQuery(CG1Packet* pPacket)
 	if ( pPacket->m_nLength > Settings.Gnutella1.MaximumQuery )
 	{
 		// Record it and drop it
-		theApp.Message( MSG_ERROR, IDS_PROTOCOL_TOO_LARGE, (LPCTSTR)m_sAddress );
+		wprintf( L"Neighbour %s forwarded a packet of excessive size, dropping connection.\n", m_sAddress.c_str() );
 		Statistics.Current.Gnutella1.Dropped++;
 		m_nDropCount++;
 		return FALSE; // Disconnect from the remote computer
@@ -1253,7 +1253,7 @@ BOOL CG1Neighbour::OnQuery(CG1Packet* pPacket)
 	if ( m_nNodeType == ntLeaf && pPacket->m_nHops > 0 )
 	{
 		// Drop it (do)
-		theApp.Message( MSG_ERROR, IDS_PROTOCOL_LEAF_FORWARD, (LPCTSTR)m_sAddress );
+		wprintf( L"Leaf neighbour %s is forwarding queries, dropping connection.\n", m_sAddress.c_str() );
 		Statistics.Current.Gnutella1.Dropped++;
 		m_nDropCount++;
 		return FALSE; // Disconnect from the remote computer
@@ -1275,8 +1275,8 @@ BOOL CG1Neighbour::OnQuery(CG1Packet* pPacket)
 		// The CQuerySearch class rejected the search, drop the packet
 		if ( ! pSearch )
 		{
-			theApp.Message( MSG_WARNING, IDS_PROTOCOL_BAD_QUERY, (LPCTSTR)m_sAddress );
-			DEBUG_ONLY( pPacket->Debug( _T("Malformed Query.") ) );
+			wprintf( L"Received a malformatted query packet from %s, ignoring.\n", m_sAddress.c_str() );
+			DEBUG_ONLY( pPacket->Debug( L"Malformed Query." ) );
 		}
 		Statistics.Current.Gnutella1.Dropped++;
 		m_nDropCount++;
@@ -1330,7 +1330,7 @@ BOOL CG1Neighbour::OnHit(CG1Packet* pPacket)
 	if ( pPacket->m_nLength < 11 + Hashes::Guid::byteCount )
 	{
 		// Drop it
-		theApp.Message( MSG_ERROR, IDS_PROTOCOL_BAD_HIT, (LPCTSTR)m_sAddress );
+		wprintf( L"Received a malformatted query hit packet from %s, ignoring.\n", m_sAddress.c_str() );
 		Statistics.Current.Gnutella1.Dropped++;
 		m_nDropCount++;
 		return TRUE; // Stay connected to the remote computer

@@ -24,7 +24,7 @@
 //////////////////////////////////////////////////////////////////////
 // CHostBrowser construction
 
-CHostBrowser::CHostBrowser(PROTOCOLID nProtocol, IN_ADDR* pAddress, uint16_t nPort, BOOL bMustPush, const Hashes::Guid& oClientID, const CString& sNick)
+CHostBrowser::CHostBrowser(PROTOCOLID nProtocol, IN_ADDR* pAddress, uint16_t nPort, BOOL bMustPush, const Hashes::Guid& oClientID, const std::wstring& sNick)
 	: m_pProfile	( NULL )
 	, m_bNewBrowse	( FALSE )
 	, m_nPort		( nPort )
@@ -64,9 +64,9 @@ BOOL CHostBrowser::Browse()
 {
 	CQuickLock oTransfersLock( Transfers.m_pSection );
 
-	m_sAddress = inet_ntoa( m_pAddress );
+	m_sAddress = WideFromAscii( inet_ntoa( m_pAddress ) );
 	m_sServer = protocolAbbr[ ( ( m_nProtocol == PROTOCOL_ANY ) ? PROTOCOL_NULL : m_nProtocol ) ];
-	m_pVendor = VendorCache.Lookup( m_sServer );
+	m_pVendor = VendorCache.Lookup( m_sServer.c_str() );
 
 	switch ( m_nProtocol )
 	{
@@ -107,8 +107,7 @@ BOOL CHostBrowser::Browse()
 		}
 		else if ( ! pClient || ! pClient->Connect() )
 		{
-			theApp.Message( MSG_NOTICE, IDS_BROWSE_CANT_CONNECT_TO,
-				(LPCTSTR)m_sAddress );
+			wprintf( L"Unable to initiate a connection to %s to browse user.\n", m_sAddress.c_str() );
 
 			return FALSE;
 		}
@@ -122,8 +121,8 @@ BOOL CHostBrowser::Browse()
 		oURL.m_pIPv6ServerAddress= m_pAddressIPv6;
 		oURL.m_nServerPort		= m_nPort;
 		oURL.m_sLogin			= m_sNick;
-		oURL.m_sName.Format( _T("Files of %s.xml.bz2"), (LPCTSTR)SafeFilename( m_sNick ) );
-		oURL.m_sURL.Format( _T("dchub://%s@%s:%u/files.xml.bz2"), (LPCTSTR)URLEncode( m_sNick ), (LPCTSTR)CString( inet_ntoa( m_pAddress ) ), m_nPort );
+		oURL.m_sName = std::format( L"Files of {}.xml.bz2",  SafeFilename( m_sNick ).c_str()  );
+		oURL.m_sURL = std::format( L"dchub://{}@{}:{}/files.xml.bz2",  URLEncode( m_sNick.c_str() ).c_str(),  WideFromAscii( inet_ntoa( m_pAddress  ) ).c_str(),  m_nPort  );
 
 		CDownload *Download = Downloads.Add( oURL );
 		if ( Download )
@@ -140,13 +139,11 @@ BOOL CHostBrowser::Browse()
 		{
 			if ( SendPush( FALSE ) )
 			{
-				theApp.Message( MSG_INFO, IDS_BROWSE_PUSHED_TO,
-					(LPCTSTR)m_sAddress );
+				wprintf( L"Sent a push request to %s to browse user.\n", m_sAddress.c_str() );
 			}
 			else
 			{
-				theApp.Message( MSG_NOTICE, IDS_BROWSE_CANT_PUSH_TO,
-					(LPCTSTR)m_sAddress );
+				wprintf( L"Unable to send a push request to %s to browse user.\n", m_sAddress.c_str() );
 
 				return FALSE;
 			}
@@ -155,13 +152,11 @@ BOOL CHostBrowser::Browse()
 		{
 			if ( ConnectTo( &m_pAddress, m_nPort ) )
 			{
-				theApp.Message( MSG_INFO, IDS_BROWSE_CONNECTING_TO,
-					(LPCTSTR)m_sAddress );
+				wprintf( L"Initiating a connection to %s to browse user...\n", m_sAddress.c_str() );
 			}
 			else
 			{
-				theApp.Message( MSG_NOTICE, IDS_BROWSE_CANT_CONNECT_TO,
-					(LPCTSTR)m_sAddress );
+				wprintf( L"Unable to initiate a connection to %s to browse user.\n", m_sAddress.c_str() );
 
 				return FALSE;
 			}
@@ -183,11 +178,11 @@ void CHostBrowser::Stop(BOOL bCompleted)
 
 	if ( bCompleted )
 	{
-		theApp.Message( MSG_NOTICE, IDS_BROWSE_FINISHED, (LPCTSTR)m_sAddress, m_nHits );
+		wprintf( L"Finished browsing user %s, %i files found.\n", m_sAddress.c_str(), m_nHits );
 	}
 	else if ( IsValid() )
 	{
-		theApp.Message( MSG_INFO, IDS_BROWSE_CLOSED, (LPCTSTR)m_sAddress );
+		wprintf( L"Closing browse user connection to %s.\n", m_sAddress.c_str() );
 	}
 
 	m_nState	= hbsNull;
@@ -198,7 +193,7 @@ void CHostBrowser::Stop(BOOL bCompleted)
 		CTransfer::Close();
 	}
 
-	CBuffer::InflateStreamCleanup( m_pInflate );
+	RazaCompression::InflateStreamCleanup( m_pInflate );
 }
 
 BOOL CHostBrowser::IsBrowsing() const
@@ -283,7 +278,7 @@ void CHostBrowser::OnDropped()
 
 		if ( m_nState == hbsConnecting )
 		{
-			theApp.Message( MSG_ERROR, IDS_BROWSE_CANT_CONNECT_TO, (LPCTSTR)m_sAddress );
+			wprintf( L"Unable to initiate a connection to %s to browse user.\n", m_sAddress.c_str() );
 
 			if ( ! m_tPushed && SendPush( TRUE ) )
 				return;
@@ -297,7 +292,7 @@ void CHostBrowser::OnDropped()
 				return;
 			}
 
-			theApp.Message( MSG_ERROR, IDS_BROWSE_DROPPED, (LPCTSTR)m_sAddress );
+			wprintf( L"Browse user connection to %s was dropped.\n", m_sAddress.c_str() );
 		}
 	}
 
@@ -325,7 +320,7 @@ BOOL CHostBrowser::OnRun()
 	case hbsHeaders:
 		if ( nNow - m_tConnected > Settings.Connection.TimeoutHandshake * 3 )
 		{
-			theApp.Message( MSG_ERROR, IDS_BROWSE_TIMEOUT, (LPCTSTR)m_sAddress );
+			wprintf( L"Closing browse user connection %s due to lack of traffic.\n", m_sAddress.c_str() );
 			Stop();
 			return FALSE;
 		}
@@ -333,7 +328,7 @@ BOOL CHostBrowser::OnRun()
 	case hbsContent:
 		if ( nNow - m_mInput.tLast > Settings.Connection.TimeoutTraffic )
 		{
-			theApp.Message( MSG_ERROR, IDS_BROWSE_TIMEOUT, (LPCTSTR)m_sAddress );
+			wprintf( L"Closing browse user connection %s due to lack of traffic.\n", m_sAddress.c_str() );
 			Stop();
 			return FALSE;
 		}
@@ -359,7 +354,7 @@ BOOL CHostBrowser::SendPush(BOOL bMessage)
 		m_tPushed = GetTickCount();
 
 		if ( bMessage )
-			theApp.Message( MSG_INFO, IDS_BROWSE_PUSHED_TO, (LPCTSTR)m_sAddress );
+			wprintf( L"Sent a push request to %s to browse user.\n", m_sAddress.c_str() );
 
 		return TRUE;
 	}
@@ -396,22 +391,22 @@ BOOL CHostBrowser::OnNewFile(const CLibraryFile* pFile)
 {
 	CQuickLock oTransfersLock( Transfers.m_pSection );
 
-	if ( m_nProtocol == PROTOCOL_DC && ! m_sNick.IsEmpty() )
+	if ( m_nProtocol == PROTOCOL_DC && ! m_sNick.empty() )
 	{
-		CString sName;
-		sName.Format( _T("Files of %s.xml.bz2"), (LPCTSTR)SafeFilename( m_sNick ) );
+		std::wstring sName;
+		sName = std::format( L"Files of {}.xml.bz2",  SafeFilename( m_sNick ).c_str()  );
 		if ( sName == pFile->m_sName )
 		{
 			CQueryHit* pHits = NULL;
 
-			if ( LoadDC( pFile->GetPath(), pHits ) )
+			if ( LoadDC( pFile->GetPath().c_str(), pHits ) )
 			{
 				if ( pHits != NULL )
 				{
 					OnQueryHits( pHits );
 				}
 
-				DeleteFileEx( pFile->GetPath(), TRUE, TRUE, TRUE );
+				DeleteFileEx( pFile->GetPath().c_str(), TRUE, TRUE, TRUE );
 			}
 
 			return TRUE;
@@ -420,10 +415,10 @@ BOOL CHostBrowser::OnNewFile(const CLibraryFile* pFile)
 	return FALSE;
 }
 
-BOOL CHostBrowser::LoadDC(LPCTSTR pszFile, CQueryHit*& pHits)
+BOOL CHostBrowser::LoadDC(const wchar_t* pszFile, CQueryHit*& pHits)
 {
-	CFile pFile;
-	if ( ! pFile.Open( pszFile, CFile::modeRead | CFile::shareDenyWrite ) )
+	CRazaFile pFile;
+	if ( ! pFile.Open( pszFile, CRazaFile::modeRead | CRazaFile::shareDenyWrite ) )
 		// File open error
 		return FALSE;
 
@@ -442,18 +437,18 @@ BOOL CHostBrowser::LoadDC(LPCTSTR pszFile, CQueryHit*& pHits)
 		return FALSE;
 	pBuffer.m_nLength = nInSize;
 
-	if ( ! pBuffer.UnBZip() )
+	if ( ! RazaCompression::UnBZip( pBuffer ) )
 		// Decompression error
 		return FALSE;
 
-	auto_ptr< CXMLElement > pXML ( CXMLElement::FromString( pBuffer.ReadString( pBuffer.m_nLength, CP_UTF8 ), TRUE ) );
+	auto_ptr< CXMLElement > pXML ( CXMLElement::FromString( pBuffer.ReadString( pBuffer.m_nLength, CP_UTF8 ).c_str(), TRUE ) );
 	if ( ! pXML.get() )
 		// XML decoding error
 		return FALSE;
 
 	// <FileListing Version="1" CID="SKCB4ZF4PZUDF7RKQ5LX6SVAARQER7QEVELZ2TY" Base="/" Generator="DC++ 0.762">
 
-	if ( ! pXML->IsNamed( _T("FileListing") ) )
+	if ( ! pXML->IsNamed( L"FileListing" ) )
 		// Invalid XML file format
 		return FALSE;
 
@@ -467,24 +462,24 @@ BOOL CHostBrowser::LoadDCDirectory(CXMLElement* pRoot, CQueryHit*& pHits)
 	for ( POSITION pos = pRoot->GetElementIterator() ; pos ; )
 	{
 		CXMLElement* pElement = pRoot->GetNextElement( pos );
-		if ( pElement->IsNamed( _T("Directory") ) )
+		if ( pElement->IsNamed( L"Directory" ) )
 		{
 			// <Directory Name="Downloads">
 
 			if ( ! LoadDCDirectory( pElement, pHits ) )
 				return FALSE;
 		}
-		else if ( pElement->IsNamed( _T("File") ) )
+		else if ( pElement->IsNamed( L"File" ) )
 		{
 			// <File Name="music.mp3" Size="100000" TTH="3A6D6T2NDRLU6BGSTSJNW3R3QWTV6A44M6AGXMA"/>
 
-			CString sName = pElement->GetAttributeValue( _T("Name") );
+			std::wstring sName = pElement->GetAttributeValue( L"Name" );
 			QWORD nSize;
-			if ( _stscanf( pElement->GetAttributeValue( _T("Size") ), _T("%I64u"), &nSize ) != 1 )
+			if ( _stscanf( pElement->GetAttributeValue( L"Size" ).c_str(), L"%I64u", &nSize ) != 1 )
 				nSize = SIZE_UNKNOWN;
-			CString sTiger = pElement->GetAttributeValue( _T("TTH") );
+			std::wstring sTiger = pElement->GetAttributeValue( L"TTH" );
 
-			if ( sName.IsEmpty() || nSize == SIZE_UNKNOWN )
+			if ( sName.empty() || nSize == SIZE_UNKNOWN )
 				return FALSE;
 
 			if ( CQueryHit* pHit = new CQueryHit( PROTOCOL_DC ) )
@@ -492,7 +487,7 @@ BOOL CHostBrowser::LoadDCDirectory(CXMLElement* pRoot, CQueryHit*& pHits)
 				pHit->m_sName		= sName;
 				pHit->m_nSize		= nSize;
 				pHit->m_bSize		= TRUE;
-				pHit->m_oTiger.fromString( sTiger );
+				pHit->m_oTiger.fromString( sTiger.c_str() );
 				pHit->m_bBrowseHost	= TRUE;
 				pHit->m_sNick		= m_sNick;
 				pHit->m_bBusy		= TRI_FALSE;
@@ -533,9 +528,9 @@ void CHostBrowser::SendRequest()
 				Write( _P("GET / HTTP/1.0\r\n") );
 		}
 
-		CString strHeader = Settings.SmartAgent();
+		std::wstring strHeader = Settings.SmartAgent();
 
-		if ( strHeader.GetLength() )
+		if ( strHeader.length() )
 		{
 			Write( _P("User-Agent: ") );
 			Write( strHeader );
@@ -548,8 +543,8 @@ void CHostBrowser::SendRequest()
 
 		Write( _P("Connection: close\r\n") );
 
-		strHeader.Format( _T("Host: %s:%lu\r\n\r\n"), (LPCTSTR)m_sAddress,
-			htons( m_pHost.sin_port ) );
+		strHeader = std::format( L"Host: {}:{}\r\n\r\n",  m_sAddress.c_str(), 
+			htons( m_pHost.sin_port )  );
 		Write( strHeader );
 
 		LogOutgoing();
@@ -566,7 +561,7 @@ void CHostBrowser::SendRequest()
 
 	m_mInput.pLimit = m_mOutput.pLimit = &Settings.Bandwidth.Downloads;
 
-	theApp.Message( MSG_INFO, IDS_BROWSE_SENT_REQUEST, (LPCTSTR)m_sAddress );
+	wprintf( L"Sent browse user request to %s...\n", m_sAddress.c_str() );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -576,48 +571,48 @@ BOOL CHostBrowser::ReadResponseLine()
 {
 	assert( m_nProtocol != PROTOCOL_ED2K && m_nProtocol != PROTOCOL_DC );
 
-	CString strLine, strCode, strMessage;
+	std::wstring strLine, strCode, strMessage;
 
 	if ( ! Read( strLine ) ) return TRUE;
-	if ( strLine.IsEmpty() ) return TRUE;
+	if ( strLine.empty() ) return TRUE;
 
-	theApp.Message( MSG_DEBUG | MSG_FACILITY_INCOMING, _T("%s >> %s"), (LPCTSTR)m_sAddress, (LPCTSTR)strLine );
+	wprintf( L"%s >> %s\n", m_sAddress.c_str(), strLine.c_str() );
 
-	if ( strLine.GetLength() > HTTP_HEADER_MAX_LINE ) strLine = _T("#LINE_TOO_LONG#");
+	if ( strLine.length() > HTTP_HEADER_MAX_LINE ) strLine = L"#LINE_TOO_LONG#";
 
-	if ( strLine.GetLength() >= 12 && strLine.Left( 9 ) == _T("HTTP/1.1 ") )
+	if ( strLine.length() >= 12 && strLine.substr( 0,  9  ) == L"HTTP/1.1 " )
 	{
-		strCode		= strLine.Mid( 9, 3 );
-		strMessage	= strLine.Mid( 12 );
+		strCode		= strLine.substr( (std::min)( size_t(  9 ), strLine.size() ),  3  );
+		strMessage	= strLine.substr( (std::min)( size_t(  12  ), strLine.size() ) );
 	}
-	else if ( strLine.GetLength() >= 12 && strLine.Left( 9 ) == _T("HTTP/1.0 ") )
+	else if ( strLine.length() >= 12 && strLine.substr( 0,  9  ) == L"HTTP/1.0 " )
 	{
-		strCode		= strLine.Mid( 9, 3 );
-		strMessage	= strLine.Mid( 12 );
+		strCode		= strLine.substr( (std::min)( size_t(  9 ), strLine.size() ),  3  );
+		strMessage	= strLine.substr( (std::min)( size_t(  12  ), strLine.size() ) );
 	}
-	else if ( strLine.GetLength() >= 8 && strLine.Left( 4 ) == _T("HTTP") )
+	else if ( strLine.length() >= 8 && strLine.substr( 0,  4  ) == L"HTTP" )
 	{
-		strCode		= strLine.Mid( 5, 3 );
-		strMessage	= strLine.Mid( 8 );
+		strCode		= strLine.substr( (std::min)( size_t(  5 ), strLine.size() ),  3  );
+		strMessage	= strLine.substr( (std::min)( size_t(  8  ), strLine.size() ) );
 	}
 	else
 	{
-		theApp.Message( MSG_DEBUG, _T("UNKNOWN BROWSE RESPONSE: %s: %s"), (LPCTSTR)m_sAddress, (LPCTSTR)strLine );
-		theApp.Message( MSG_ERROR, IDS_BROWSE_NOT_HTTP, (LPCTSTR)m_sAddress );
+		wprintf( L"UNKNOWN BROWSE RESPONSE: %s: %s\n", m_sAddress.c_str(), strLine.c_str() );
+		wprintf( L"Browse host %s responded with an invalid HTTP response.\n", m_sAddress.c_str() );
 		Stop();
 		return FALSE;
 	}
 
-	if ( strCode == _T("200") || strCode == _T("206") )
+	if ( strCode == L"200" || strCode == L"206" )
 	{
 		m_nState = hbsHeaders;
 	}
 	else
 	{
-		strMessage.TrimLeft();
-		if ( strMessage.GetLength() > 256 ) strMessage = _T("No Message");
+		strMessage.erase( 0, strMessage.find_first_not_of( L" \t\r\n" ) );
+		if ( strMessage.length() > 256 ) strMessage = L"No Message";
 
-		theApp.Message( MSG_ERROR, IDS_BROWSE_HTTPCODE, (LPCTSTR)m_sAddress, (LPCTSTR)strCode, (LPCTSTR)strMessage );
+		wprintf( L"Browse host %s responded with code %s (%s).\n", m_sAddress.c_str(), strCode.c_str(), strMessage.c_str() );
 
 		Stop();
 		return FALSE;
@@ -629,7 +624,7 @@ BOOL CHostBrowser::ReadResponseLine()
 //////////////////////////////////////////////////////////////////////
 // CHostBrowser read headers
 
-BOOL CHostBrowser::OnHeaderLine(CString& strHeader, CString& strValue)
+BOOL CHostBrowser::OnHeaderLine(std::wstring& strHeader, std::wstring& strValue)
 {
 	CQuickLock oTransfersLock( Transfers.m_pSection );
 
@@ -638,30 +633,30 @@ BOOL CHostBrowser::OnHeaderLine(CString& strHeader, CString& strValue)
 	if ( ! CTransfer::OnHeaderLine( strHeader, strValue ) )
 		return FALSE;
 
-	if ( strHeader.CompareNoCase( _T("Server") ) == 0 )
+	if ( _wcsicmp( strHeader.c_str(), L"Server" ) == 0 )
 	{
-		m_pVendor = VendorCache.LookupByName( strValue );
+		m_pVendor = VendorCache.LookupByName( strValue.c_str() );
 		m_sServer = strValue;
-		if ( m_sServer.GetLength() > 64 ) m_sServer = m_sServer.Left( 64 );
+		if ( m_sServer.length() > 64 ) m_sServer = m_sServer.substr( 0,  64  );
 	}
-	else if ( strHeader.CompareNoCase( _T("Content-Type") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"Content-Type" ) == 0 )
 	{
-		if ( strValue.CompareNoCase( _T("application/x-gnutella-packets") ) == 0 )
+		if ( _wcsicmp( strValue.c_str(), L"application/x-gnutella-packets" ) == 0 )
 			m_nProtocol = PROTOCOL_G1;
-		else if ( strValue.CompareNoCase( _T("application/x-gnutella2") ) == 0 )
+		else if ( _wcsicmp( strValue.c_str(), L"application/x-gnutella2" ) == 0 )
 			m_nProtocol = PROTOCOL_G2;
-		else if ( strValue.CompareNoCase( _T("application/x-shareaza") ) == 0 )
+		else if ( _wcsicmp( strValue.c_str(), L"application/x-shareaza" ) == 0 )
 			m_nProtocol = PROTOCOL_G2;
-		else if ( strValue.Left(9).CompareNoCase( _T("text/html") ) == 0 )
+		else if ( _wcsicmp( strValue.c_str(), L"text/html" ) == 0 )
 			m_nProtocol = PROTOCOL_NULL;
 	}
-	else if ( strHeader.CompareNoCase( _T("Content-Encoding") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"Content-Encoding" ) == 0 )
 	{
-		m_bDeflate = strValue.CompareNoCase( _T("deflate") ) == 0;
+		m_bDeflate = _wcsicmp( strValue.c_str(), L"deflate" ) == 0;
 	}
-	else if ( strHeader.CompareNoCase( _T("Content-Length") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"Content-Length" ) == 0 )
 	{
-		_stscanf( strValue, _T("%I64u"), &m_nLength );
+		_stscanf( strValue.c_str(), L"%I64u", &m_nLength );
 	}
 
 	return TRUE;
@@ -676,7 +671,7 @@ BOOL CHostBrowser::OnHeadersComplete()
 
 	if ( m_nProtocol == PROTOCOL_ANY || m_nLength == 0 )
 	{
-		theApp.Message( MSG_ERROR, IDS_BROWSE_BAD_RESPONSE, (LPCTSTR)m_sAddress );
+		wprintf( L"Browse host %s responded with an unrecognised response, and may not support user/host browsing.\n", m_sAddress.c_str() );
 		Stop();
 		return FALSE;
 	}
@@ -686,7 +681,7 @@ BOOL CHostBrowser::OnHeadersComplete()
 	m_pBuffer->Clear();
 	m_mInput.tLast	= GetTickCount();
 
-	theApp.Message( MSG_INFO, IDS_BROWSE_DOWNLOADING_FROM, (LPCTSTR)m_sAddress, protocolNames[ m_nProtocol == PROTOCOL_NULL ? PROTOCOL_HTTP : m_nProtocol ]);
+	wprintf( L"Receiving content from browse host %s (%s)\n", m_sAddress.c_str(), protocolNames[ m_nProtocol == PROTOCOL_NULL ? PROTOCOL_HTTP : m_nProtocol ] );
 
 	return TRUE;
 }
@@ -710,7 +705,7 @@ BOOL CHostBrowser::ReadContent()
 			if ( m_bDeflate )
 			{
 				// Try to decompress the stream
-				if( !pInput->InflateStreamTo( *m_pBuffer, m_pInflate ) )
+				if( !RazaCompression::InflateStreamTo( *pInput, *m_pBuffer, m_pInflate ) )
 				{
 					Stop();			// Clean up
 					return FALSE;	// Report failure
@@ -769,7 +764,7 @@ BOOL CHostBrowser::StreamPacketsG1()
 
 		if ( pPacket->m_nLength < 0 || nLength >= (uint32_t)Settings.Gnutella.MaximumPacket * 8 )
 		{
-			theApp.Message( MSG_ERROR, IDS_BROWSE_PACKET_ERROR, (LPCTSTR)m_sAddress );
+			wprintf( L"Error decoding Gnutella packets from browse host %s.\n", m_sAddress.c_str() );
 			Stop();
 			return FALSE;
 		}
@@ -782,9 +777,9 @@ BOOL CHostBrowser::StreamPacketsG1()
 		{
 			bSuccess = OnPacket( pPacketObject );
 		}
-		catch ( CRazaException* pException )
+		catch ( const CRazaException& )
 		{
-			pException->Delete();
+			// Ignore parse errors (malformed data)
 		}
 
 		pPacketObject->Release();
@@ -810,9 +805,9 @@ BOOL CHostBrowser::StreamPacketsG2()
 		{
 			bSuccess = OnPacket( pPacket );
 		}
-		catch ( CRazaException* pException )
+		catch ( const CRazaException& )
 		{
-			pException->Delete();
+			// Ignore parse errors (malformed data)
 		}
 
 		pPacket->Release();
@@ -839,7 +834,7 @@ BOOL CHostBrowser::OnPacket(CG1Packet* pPacket)
 
 	if ( pHits == NULL )
 	{
-		theApp.Message( MSG_ERROR, IDS_BROWSE_PACKET_ERROR, (LPCTSTR)m_sAddress );
+		wprintf( L"Error decoding Gnutella packets from browse host %s.\n", m_sAddress.c_str() );
 		return FALSE;
 	}
 
@@ -857,7 +852,7 @@ BOOL CHostBrowser::OnPacket(CG2Packet* pPacket)
 			OnQueryHits( pHits );
 		else
 		{
-			theApp.Message( MSG_ERROR, IDS_BROWSE_PACKET_ERROR, (LPCTSTR)m_sAddress );
+			wprintf( L"Error decoding Gnutella packets from browse host %s.\n", m_sAddress.c_str() );
 			return FALSE;
 		}
 		break;
@@ -877,11 +872,11 @@ BOOL CHostBrowser::OnPacket(CG2Packet* pPacket)
 
 #ifdef _DEBUG
 	default:
-		CString tmp;
-		tmp.Format( _T("Unknown Browse packet from %s:%u."),
-			(LPCTSTR)CString( inet_ntoa( m_pHost.sin_addr ) ),
-			htons( m_pHost.sin_port ) );
-		pPacket->Debug( tmp );
+		std::wstring tmp;
+		tmp = std::format( L"Unknown Browse packet from {}:{}.", 
+			WideFromAscii( inet_ntoa( m_pHost.sin_addr  ) ).c_str(), 
+			htons( m_pHost.sin_port )  );
+		pPacket->Debug( tmp.c_str() );
 #endif // _DEBUG
 	}
 
@@ -899,7 +894,7 @@ void CHostBrowser::OnProfilePacket(CG2Packet* pPacket)
 
 		if ( nType == G2_PACKET_XML )
 		{
-			CXMLElement* pXML = CXMLElement::FromString( pPacket->ReadString( nLength ), TRUE );
+			CXMLElement* pXML = CXMLElement::FromString( pPacket->ReadString( nLength ).c_str(), TRUE );
 
 			if ( pXML != NULL )
 			{
@@ -925,52 +920,58 @@ BOOL CHostBrowser::StreamHTML()
 	ASSUME_LOCK( Transfers.m_pSection );
 	assert( m_nProtocol == PROTOCOL_NULL );
 
-	CString strLine;
+	std::wstring strLine;
 
 	CQueryHit* pHits = NULL;
 
 	while ( m_pBuffer->ReadLine( strLine ) )
 	{
-		int32_t nPosHTTP = strLine.Find( _T("http://") );
+		int32_t nPosHTTP = strLine.find(  L"http://"  );
 
-		while ( nPosHTTP >= 0 && strLine.Find( _T("/get/") ) > nPosHTTP )
+		while ( nPosHTTP >= 0 && strLine.find(  L"/get/"  ) > nPosHTTP )
 		{
-			CString strURI = strLine.Mid( nPosHTTP ).SpanExcluding( _T("?&\"'<>") );
-			CString strName;
+			std::wstring strURITmp = strLine.substr( (std::min)( size_t(  nPosHTTP  ), strLine.size() ) );
+			size_t nStopURI = strURITmp.find_first_of( L"?&\"'<>" );
+			std::wstring strURI = ( nStopURI == std::wstring::npos ) ? strURITmp : strURITmp.substr( 0, nStopURI );
+			std::wstring strName;
 			uint32_t nSize = 0;
 
-			int32_t nPosSize = strLine.Find( _T("<TD NOWRAP>") );
+			int32_t nPosSize = strLine.find(  L"<TD NOWRAP>"  );
 
 			if ( nPosSize >= 0 && nPosSize < nPosHTTP )
 			{
-				CString strSize = strLine.Mid( nPosSize + 11 ).SpanExcluding( _T("</") );
+				std::wstring strSizeTmp = strLine.substr( (std::min)( size_t(  nPosSize + 11  ), strLine.size() ) );
+				size_t nStopSize = strSizeTmp.find_first_of( L"</" );
+				std::wstring strSize = ( nStopSize == std::wstring::npos ) ? strSizeTmp : strSizeTmp.substr( 0, nStopSize );
 				float nFloat = 0;
 
-				if ( _stscanf( strSize, _T("%f"), &nFloat ) == 1 && nFloat > 0 )
+				if ( _stscanf( strSize.c_str(), L"%f", &nFloat ) == 1 && nFloat > 0 )
 				{
-					if ( strSize.Find( _T(" GB") ) >= 0 )
+					if ( strSize.find(  L" GB"  ) != std::wstring::npos )
 						nFloat *= 1024*1024*1024;
-					else if ( strSize.Find( _T(" MB") ) >= 0 )
+					else if ( strSize.find(  L" MB"  ) != std::wstring::npos )
 						nFloat *= 1024*1024;
-					else if ( strSize.Find( _T(" KB") ) >= 0 )
+					else if ( strSize.find(  L" KB"  ) != std::wstring::npos )
 						nFloat *= 1024;
 
 					nSize = (uint32_t)ceil( nFloat );
 				}
 			}
 
-			strLine = strLine.Mid( nPosHTTP + strURI.GetLength() );
+			strLine = strLine.substr( (std::min)( size_t(  nPosHTTP + strURI.length()  ), strLine.size() ) );
 
-			int32_t nPosName = strLine.Find( _T(">") );
+			int32_t nPosName = strLine.find(  L">"  );
 
 			if ( nPosName >= 0 )
 			{
-				strName = strLine.Mid( nPosName + 1 ).SpanExcluding( _T("<>") );
+				std::wstring strNameTmp = strLine.substr( (std::min)( size_t(  nPosName + 1  ), strLine.size() ) );
+				size_t nStopName = strNameTmp.find_first_of( L"<>" );
+				strName = ( nStopName == std::wstring::npos ) ? strNameTmp : strNameTmp.substr( 0, nStopName );
 			}
 
-			if ( strName.IsEmpty() && ( nPosName = strURI.ReverseFind( '/' ) ) > 0 )
+			if ( strName.empty() && ( nPosName = strURI.rfind(  '/'  ) ) > 0 )
 			{
-				strName = URLDecode( strURI.Mid( nPosName + 1 ) );
+				strName = URLDecode( strURI.substr( (std::min)( size_t(  nPosName + 1  ), strURI.size() ) ).c_str() );
 			}
 
 			CQueryHit* pHit = new CQueryHit( PROTOCOL_NULL );
@@ -993,7 +994,7 @@ BOOL CHostBrowser::StreamHTML()
 			pHit->m_pNext = pHits;
 			pHits = pHit;
 
-			nPosHTTP = strLine.Find( _T("http://") );
+			nPosHTTP = strLine.find(  L"http://"  );
 		}
 	}
 

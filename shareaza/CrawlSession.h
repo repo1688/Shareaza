@@ -45,7 +45,7 @@ public:
 	SOCKADDR_IN		m_pHost;
 	int32_t				m_nType;
 	int32_t				m_nLeaves;
-	CString			m_sNick;
+	std::wstring			m_sNick;
 	float			m_nLatitude;
 	float			m_nLongitude;
 public:

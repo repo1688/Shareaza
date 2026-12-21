@@ -4,30 +4,30 @@
 
 #include "StdAfx.h"
 
-const LPCTSTR protocolNames[] =
+const wchar_t* protocolNames[] =
 {
-	_T(""),
-	_T("Gnutella1"),
-	_T("Gnutella2"),
-	_T("eDonkey2000"),
-	_T("HTTP"),
-	_T("FTP"),
-	_T("BitTorrent"),
-	_T("Kademlia"),
-	_T("DC++")
+	L"",
+	L"Gnutella1",
+	L"Gnutella2",
+	L"eDonkey2000",
+	L"HTTP",
+	L"FTP",
+	L"BitTorrent",
+	L"Kademlia",
+	L"DC++"
 };
 
-const LPCTSTR protocolAbbr[] =
+const wchar_t* protocolAbbr[] =
 {
-	_T(""),
-	_T("G1"),
-	_T("G2"),
-	_T("ED2K"),
-	_T("HTTP"),
-	_T("FTP"),
-	_T("BT"),
-	_T("KAD"),
-	_T("DC++")
+	L"",
+	L"G1",
+	L"G2",
+	L"ED2K",
+	L"HTTP",
+	L"FTP",
+	L"BT",
+	L"KAD",
+	L"DC++"
 };
 
 // Protocol resource IDs (for icons)

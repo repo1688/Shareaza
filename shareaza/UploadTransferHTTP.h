@@ -20,7 +20,7 @@ public:
 	virtual void	AttachTo(CConnection* pConnection);
 
 protected:
-	CString		m_sRequest;
+	std::wstring		m_sRequest;
 	BOOL		m_bHead;
 	BOOL		m_bConnectHdr;
 	BOOL		m_bKeepAlive;
@@ -44,8 +44,8 @@ protected:
 	BOOL		m_bTigerTree;		// Is TigerTree hashset present?
 	BOOL		m_bHashset;			// Is eDonkey2000 hashset present?
 	BOOL		m_bMetadata;
-	CString		m_sLocations;
-	CString		m_sRanges;
+	std::wstring		m_sLocations;
+	std::wstring		m_sRanges;
 
 	BOOL	ReadRequest();
 	BOOL	RequestSharedFile(CLibraryFile* pFile, CRazaSingleLock& oLibraryLock);
@@ -67,6 +67,6 @@ protected:
 	virtual void	OnDropped();
 	virtual BOOL	OnRead();
 	virtual BOOL	OnWrite();
-	virtual BOOL	OnHeaderLine(CString& strHeader, CString& strValue);
+	virtual BOOL	OnHeaderLine(std::wstring& strHeader, std::wstring& strValue);
 	virtual BOOL	OnHeadersComplete();
 };

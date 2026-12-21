@@ -54,7 +54,7 @@ set(CMAKE_NINJA_CMCLDEPS_RC 0)
 
 # 项目为较旧的 MSVC 代码（仍使用 std::unary_function 等 C++17 已移除的特性），
 # 与 MSVC 默认保持一致使用 C++14。
-set(CMAKE_CXX_STANDARD 14)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS ON)
 

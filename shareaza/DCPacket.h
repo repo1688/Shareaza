@@ -10,15 +10,15 @@ protected:
 	virtual ~CDCPacket();
 
 public:
-	virtual CString GetType() const;
-	virtual CString ToHex()   const;
-	virtual CString ToASCII() const;
+	virtual std::wstring GetType() const;
+	virtual std::wstring ToHex()   const;
+	virtual std::wstring ToASCII() const;
 	virtual void Reset();
 	virtual void ToBuffer(CBuffer* pBuffer, bool bTCP = true);
 	static	CDCPacket*	ReadBuffer(CBuffer* pBuffer);
 
 #ifdef _DEBUG
-	virtual void Debug(LPCTSTR pszReason) const; // Writes debug information about the packet into the Shareaza.log file
+	virtual void Debug(const wchar_t* pszReason) const; // Writes debug information about the packet into the Shareaza.log file
 #endif // _DEBUG
 
 // Packet Pool
@@ -49,7 +49,7 @@ public:
 
 	inline virtual void Delete()
 	{
-		POOL.Delete( this );
+		POOL.Delete(  this  );
 	}
 
 	// Packet handler

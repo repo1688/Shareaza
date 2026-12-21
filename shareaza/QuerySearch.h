@@ -27,10 +27,10 @@ public:
 public:
 	bool				m_bAutostart;	// Autostart search (default - true)
 	Hashes::Guid		m_oGUID;		// G1,G2: Search ID
-	CString				m_sSearch;		// search string, transformed by lowercase table
-	CString				m_sKeywords;	// search keywords (stems, minus words, split asian phrase etc.)
-	CString				m_sPosKeywords;	// Positive keywords ( no minus, no quotes basically for Gnutella1 Query)
-	CString				m_sG2Keywords;	// Query string for G2, containing Positive keywords and Minus Prefixed negative keywords.
+	std::wstring				m_sSearch;		// search string, transformed by lowercase table
+	std::wstring				m_sKeywords;	// search keywords (stems, minus words, split asian phrase etc.)
+	std::wstring				m_sPosKeywords;	// Positive keywords ( no minus, no quotes basically for Gnutella1 Query)
+	std::wstring				m_sG2Keywords;	// Query string for G2, containing Positive keywords and Minus Prefixed negative keywords.
 	CSchemaPtr			m_pSchema;		// G1,G2,ED2K: Metadata schema
 	CXMLElement*		m_pXML;			// G1,G2,ED2K: Metadata
 	QWORD				m_nMinSize;		// G2,ED2K: Minimal file size
@@ -58,10 +58,10 @@ public:
 	bool				m_bWhatsNew;	// G1: "Whats New?" request
 	bool				m_bDropMe;		// Silently drop this packet (to avoid overflow) 
 
-	CString				m_sUserNick;	// DC: Nick of passive user
+	std::wstring				m_sUserNick;	// DC: Nick of passive user
 	SOCKADDR_IN			m_pMyHub;		// DC: Hub address
-	CString				m_sMyHub;		// DC: Hub name
-	CString				m_sMyNick;		// DC: Nick
+	std::wstring				m_sMyHub;		// DC: Hub name
+	std::wstring				m_sMyNick;		// DC: Nick
 	in_addr				m_nMyAddress;	// DC: IP
 
 	Hash32List			m_oURNs;			// Hashed URNs
@@ -91,7 +91,7 @@ private:
 	WordTable			m_oNegWords;
 
 	// Phase 3: CMap<CString, DWORD> → std::map<CString, DWORD>（CString 有 operator<）
-	typedef std::map< CString, uint32_t > CSDMap;
+	typedef std::map< std::wstring, uint32_t > CSDMap;
 	static CSDMap		m_oSearchHistory;
 
 // Packet Operations
@@ -108,11 +108,11 @@ private:
 
 // Operations
 public:
-	CString					GetSearch() const;
-	void					SetSearch(const CString& sSearch);
-	BOOL					Match(LPCTSTR pszFilename, LPCTSTR pszSchemaURI, const CXMLElement* pXML, const CShareazaFile* pFile ) const;
-	TRISTATE				MatchMetadata(LPCTSTR pszSchemaURI, const CXMLElement* pXML) const;
-	BOOL					MatchMetadataShallow(LPCTSTR pszSchemaURI, const CXMLElement* pXML, bool* bReject = NULL) const;
+	std::wstring					GetSearch() const;
+	void					SetSearch(const std::wstring& sSearch);
+	BOOL					Match(const wchar_t* pszFilename, const wchar_t* pszSchemaURI, const CXMLElement* pXML, const CShareazaFile* pFile ) const;
+	TRISTATE				MatchMetadata(const wchar_t* pszSchemaURI, const CXMLElement* pXML) const;
+	BOOL					MatchMetadataShallow(const wchar_t* pszSchemaURI, const CXMLElement* pXML, bool* bReject = NULL) const;
 	void					BuildWordList(bool bExpression = true, bool bLocal=false);
 	BOOL					CheckValid(bool bExpression = true);
 	void					PrepareCheck();
@@ -131,7 +131,7 @@ public:
 	//	.*(mp3\s*music\s*)|(music\s*mp3\s*).*
 	//
 	// Note: \s* - matches any number of white-space symbols (including zero).
-	CString					BuildRegExp(const CString& strPattern) const;
+	std::wstring					BuildRegExp(const std::wstring& strPattern) const;
 
 	inline bool IsIPv6Endpoint() const throw()
 	{
@@ -153,10 +153,10 @@ private:
 // Utilities
 public:
 	static CQuerySearchPtr	FromPacket(CPacket* pPacket, const SOCKADDR* pEndpoint = NULL, BOOL bGUID = FALSE);
-	static BOOL				WordMatch(LPCTSTR pszString, LPCTSTR pszFind, bool* bReject = NULL);
-	static BOOL				NumberMatch(const CString& strValue, const CString& strRange);
+	static BOOL				WordMatch(const wchar_t* pszString, const wchar_t* pszFind, bool* bReject = NULL);
+	static BOOL				NumberMatch(const std::wstring& strValue, const std::wstring& strRange);
 	static void				SearchHelp();	// Shows some search help dialogs
-	static BOOL				CheckOverflow(const CString& sSearch);
+	static BOOL				CheckOverflow(const std::wstring& sSearch);
 
 protected:
 	virtual ~CQuerySearch();

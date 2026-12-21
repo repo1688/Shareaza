@@ -82,7 +82,7 @@ CLiveItem::~CLiveItem()
 //////////////////////////////////////////////////////////////////////
 // CLiveItem set
 
-void CLiveItem::Set(int32_t nColumn, const CString& sText)
+void CLiveItem::Set(int32_t nColumn, const std::wstring& sText)
 {
 	assert( (this) != NULL );
 	assert( nColumn >= 0 && nColumn < (int32_t)m_pColumn.size() );
@@ -115,18 +115,18 @@ void CLiveItem::SetMaskOverlay(UINT nMaskOverlay)
 //////////////////////////////////////////////////////////////////////
 // CLiveItem format
 
-void CLiveItem::Format(int32_t nColumn, LPCTSTR pszFormat, ...)
+void CLiveItem::Format(int32_t nColumn, const wchar_t* pszFormat, ...)
 {
 	assert( (this) != NULL );
 	assert( pszFormat );
 	assert( nColumn >= 0 && nColumn < (int32_t)m_pColumn.size() );
 
-	TCHAR szBuffer[1024];
+	wchar_t szBuffer[1024];
 	va_list pArgs;
 
 	va_start( pArgs, pszFormat );
-	_vsntprintf_s( szBuffer, sizeof( szBuffer ) / sizeof( TCHAR ), pszFormat, pArgs );
-	szBuffer[ sizeof( szBuffer ) / sizeof( TCHAR ) - 1 ] = 0;
+	_vsntprintf_s( szBuffer, sizeof( szBuffer ) / sizeof( wchar_t ), pszFormat, pArgs );
+	szBuffer[ sizeof( szBuffer ) / sizeof( wchar_t ) - 1 ] = 0;
 	va_end( pArgs );
 
 	if ( m_pColumn[ nColumn ] != szBuffer )
@@ -141,32 +141,32 @@ void CLiveItem::Format(int32_t nColumn, LPCTSTR pszFormat, ...)
 // Parse IP addresses like "xxx.xxx.xxx.xxx\0" and "xxx.xxx.xxx.xxx/"
 // (IP stored in host byte order)
 
-inline BOOL atoip (LPCTSTR c, uint32_t& addr)
+inline BOOL atoip (const wchar_t* c, uint32_t& addr)
 {
 	uint32_t digit = 0;
 	uint32_t num = 0;
 	addr = 0;
 	for ( ; ; c++ )
 	{
-		if ( *c >= _T('0') && *c <= _T('9') )
+		if ( *c >= L'0' && *c <= L'9' )
 		{
-			num = num * 10 + ( *c - _T('0') );
+			num = num * 10 + ( *c - L'0' );
 			if ( num > 255 )
 				break;				// too big octet
 		}
-		else if ( *c == _T('.') || *c == _T('\0') || *c == _T('/') )
+		else if ( *c == L'.' || *c == L'\0' || *c == L'/' )
 		{
 			addr = ( addr << 8 ) | num;
 			num = 0;
 			digit++;
 			if ( digit == 4 )
 			{
-				if ( *c == _T('.') )
+				if ( *c == L'.' )
 					break;			// too long
 		else
 					return TRUE;	// it's IP!
 			}
-			if ( *c == _T('\0') || *c == _T('/') )
+			if ( *c == L'\0' || *c == L'/' )
 				break;				// too short
 		}
 		else
@@ -176,13 +176,13 @@ inline BOOL atoip (LPCTSTR c, uint32_t& addr)
 	return FALSE;					// invalid symbol
 }
 
-int32_t CLiveList::SortProc(LPCTSTR sA, LPCTSTR sB, BOOL bNumeric)
+int32_t CLiveList::SortProc(const wchar_t* sA, const wchar_t* sB, BOOL bNumeric)
 {
 	uint32_t ipA, ipB;
 	if ( atoip( sA, ipA ) && atoip( sB, ipB ) )
 	{
-		TCHAR* pA = (TCHAR*)_tcschr( sA, '/' );
-		TCHAR* pB = (TCHAR*)_tcschr( sB, '/' );
+		wchar_t* pA = (wchar_t*)_tcschr( sA, '/' );
+		wchar_t* pB = (wchar_t*)_tcschr( sB, '/' );
 		uint32_t maskA = 0xffffffff, maskB = 0xffffffff;
 		if ( ( ! pA || atoip( pA + 1, maskA ) ) && 
 			 ( ! pB || atoip( pB + 1, maskB ) ) )
@@ -202,24 +202,24 @@ int32_t CLiveList::SortProc(LPCTSTR sA, LPCTSTR sB, BOOL bNumeric)
 		double nA = 0, nB = 0;
 
 			if ( *sA == '(' || *sA == 'Q' )
-				_stscanf( sA+1, _T("%lf"), &nA );
+				_stscanf( sA+1, L"%lf", &nA );
 			else
-				_stscanf( sA, _T("%lf (%lf)"), &nA, &nA );
+				_stscanf( sA, L"%lf (%lf)", &nA, &nA );
 
 			if ( *sB == '(' || *sB == 'Q' )
-				_stscanf( sB+1, _T("%lf"), &nB );
+				_stscanf( sB+1, L"%lf", &nB );
 			else
-				_stscanf( sB, _T("%lf (%lf)"), &nB, &nB );
+				_stscanf( sB, L"%lf (%lf)", &nB, &nB );
 
-			if ( _tcsstr( sA, _T(" K") ) ) nA *= 1024;
-			if ( _tcsstr( sA, _T(" M") ) ) nA *= 1024*1024;
-			if ( _tcsstr( sA, _T(" G") ) ) nA *= 1024*1024*1024;
-			if ( _tcsstr( sA, _T(" T") ) ) nA *= 1099511627776.0f;
+			if ( _tcsstr( sA, L" K" ) ) nA *= 1024;
+			if ( _tcsstr( sA, L" M" ) ) nA *= 1024*1024;
+			if ( _tcsstr( sA, L" G" ) ) nA *= 1024*1024*1024;
+			if ( _tcsstr( sA, L" T" ) ) nA *= 1099511627776.0f;
 
-			if ( _tcsstr( sB, _T(" K") ) ) nB *= 1024;
-			if ( _tcsstr( sB, _T(" M") ) ) nB *= 1024*1024;
-			if ( _tcsstr( sB, _T(" G") ) ) nB *= 1024*1024*1024;
-			if ( _tcsstr( sB, _T(" T") ) ) nB *= 1099511627776.0f;
+			if ( _tcsstr( sB, L" K" ) ) nB *= 1024;
+			if ( _tcsstr( sB, L" M" ) ) nB *= 1024*1024;
+			if ( _tcsstr( sB, L" G" ) ) nB *= 1024*1024*1024;
+			if ( _tcsstr( sB, L" T" ) ) nB *= 1099511627776.0f;
 
 		if ( nA < nB )
 			return -1;
@@ -234,12 +234,12 @@ int32_t CLiveList::SortProc(LPCTSTR sA, LPCTSTR sB, BOOL bNumeric)
 	}
 }
 
-BOOL CLiveList::IsNumber(LPCTSTR pszString)
+BOOL CLiveList::IsNumber(const wchar_t* pszString)
 {
 	if ( ! *pszString ) return FALSE;
 
 	// TODO: Is this the best way to do this?
-	if ( *pszString == '(' && _tcsstr( pszString, _T(" source") ) != NULL ) return TRUE;
+	if ( *pszString == '(' && _tcsstr( pszString, L" source" ) != NULL ) return TRUE;
 	if ( *pszString == 'Q' && _istdigit( pszString[1] ) ) return TRUE;
 
 	BOOL bSpace = FALSE;

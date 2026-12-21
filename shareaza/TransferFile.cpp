@@ -17,14 +17,14 @@ CTransferFiles::CTransferFiles()
 
 CTransferFiles::~CTransferFiles()
 {
-	assert( m_pMap.IsEmpty() );
-	assert( m_pDeferred.IsEmpty() );
+	assert( m_pMap.empty() );
+	assert( m_pDeferred.empty() );
 }
 
 //////////////////////////////////////////////////////////////////////
 // CTransferFiles open a file
 
-CTransferFile* CTransferFiles::Open(LPCTSTR pszFile, BOOL bWrite)
+CTransferFile* CTransferFiles::Open(const wchar_t* pszFile, BOOL bWrite)
 {
 	CRazaSingleLock pLock( &m_pSection, TRUE );
 
@@ -47,9 +47,9 @@ CTransferFile* CTransferFiles::Open(LPCTSTR pszFile, BOOL bWrite)
 			return NULL;
 		}
 
-		m_pMap.SetAt( pFile->m_sPath, pFile );
+		m_pMap[  pFile->m_sPath ] =  pFile ;
 
-		TRACE( "Transfer Files : Opened \"%s\" [%s]\n", (LPCSTR)CT2A( pszFile ), ( bWrite ? "write" : "read" ) );
+		TRACE( "Transfer Files : Opened \"%s\" [%s]\n", (const char*)CT2A( pszFile ), ( bWrite ? "write" : "read" ) );
 	}
 
 	return pFile;
@@ -78,7 +78,7 @@ void CTransferFiles::QueueDeferred(CTransferFile* pFile)
 {
 	CRazaSingleLock pLock( &m_pSection, TRUE );
 
-	if ( NULL == m_pDeferred.Find( pFile ) )
+	if ( std::find( m_pDeferred.begin(), m_pDeferred.end(), pFile ) == m_pDeferred.end() )
 		m_pDeferred.push_back( pFile );
 }
 
@@ -89,18 +89,18 @@ void CTransferFiles::Remove(CTransferFile* pFile)
 {
 	CRazaSingleLock pLock( &m_pSection, TRUE );
 
-	TRACE( "Transfer Files : Closed \"%s\"\n", (LPCSTR)CT2A( pFile->m_sPath ) );
+	TRACE( "Transfer Files : Closed \"%s\"\n", (const char*)CT2A( pFile->m_sPath.c_str() ) );
 
 	m_pMap.RemoveKey( pFile->m_sPath );
 
-	if ( POSITION pos = m_pDeferred.Find( pFile ) )
-		m_pDeferred.RemoveAt( pos );
+	if ( auto it = std::find( m_pDeferred.begin(), m_pDeferred.end(), pFile ); it != m_pDeferred.end() )
+		m_pDeferred.erase( it );
 }
 
 //////////////////////////////////////////////////////////////////////
 // CTransferFile construction
 
-CTransferFile::CTransferFile(LPCTSTR pszPath) :
+CTransferFile::CTransferFile(const wchar_t* pszPath) :
 	m_sPath( pszPath )
 ,	m_hFile( INVALID_HANDLE_VALUE )
 ,	m_bExists( FALSE )
@@ -164,13 +164,13 @@ BOOL CTransferFile::Open(BOOL bWrite)
 {
 	if ( m_hFile != INVALID_HANDLE_VALUE ) return FALSE;
 
-	m_bExists = ( GetFileAttributes( CString( _T("\\\\?\\") ) + m_sPath ) != INVALID_FILE_ATTRIBUTES );
+	m_bExists = ( GetFileAttributes( ( std::wstring( L"\\\\?\\" ) + m_sPath ).c_str() ) != INVALID_FILE_ATTRIBUTES );
 	if ( IsFolder() )
 	{
 		m_bWrite = bWrite;
 		return TRUE;
 	}
-	m_hFile = CreateFile( CString( _T("\\\\?\\") ) + m_sPath,
+	m_hFile = CreateFile( ( std::wstring( L"\\\\?\\" ) + m_sPath ).c_str(),
 		GENERIC_READ | ( bWrite ? GENERIC_WRITE : 0 ),
 		FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
 		NULL, ( bWrite ? OPEN_ALWAYS : OPEN_EXISTING ), FILE_FLAG_RANDOM_ACCESS, NULL );
@@ -183,7 +183,7 @@ BOOL CTransferFile::Open(BOOL bWrite)
 			if ( ! DeviceIoControl( m_hFile, FSCTL_SET_SPARSE, NULL, 0, NULL, 0, (LPDWORD)&dwOut, NULL ) )
 			{
 				uint32_t nError = GetLastError();
-				theApp.Message( MSG_ERROR, _T("Unable to set sparse file: \"%s\", Win32 error %x."), (LPCTSTR)m_sPath, nError );
+				wprintf( L"Unable to set sparse file: \"%s\", Win32 error %x.\n", m_sPath.c_str(), nError );
 			}
 		}
 		m_bWrite = bWrite;
@@ -273,7 +273,7 @@ BOOL CTransferFile::Read(QWORD nOffset, LPVOID pBuffer, QWORD nBuffer, QWORD* pn
 
 	if ( ! ReadFile( m_hFile, pBuffer, (uint32_t)nBuffer, (LPDWORD)pnRead, NULL ) )
 	{
-		theApp.Message( MSG_ERROR, _T("Can't read from file \"%s\". %s"), (LPCTSTR)m_sPath, (LPCTSTR)GetErrorString() );
+		wprintf( L"Can't read from file \"%s\". %s\n", m_sPath.c_str(), GetErrorString().c_str() );
 		return FALSE;
 	}
 
@@ -323,7 +323,7 @@ BOOL CTransferFile::Write(QWORD nOffset, LPCVOID pBuffer, QWORD nBuffer, QWORD* 
 
 	if ( ! WriteFile( m_hFile, pBuffer, (uint32_t)nBuffer, (LPDWORD)pnWritten, NULL ) )
 	{
-		theApp.Message( MSG_ERROR, _T("Can't write to file \"%s\". %s"), (LPCTSTR)m_sPath, (LPCTSTR)GetErrorString() );
+		wprintf( L"Can't write to file \"%s\". %s\n", m_sPath.c_str(), GetErrorString().c_str() );
 		return FALSE;
 	}
 

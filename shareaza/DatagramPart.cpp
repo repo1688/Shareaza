@@ -49,7 +49,7 @@ void CDatagramOut::Create(const SOCKADDR_IN* pHost, CG2Packet* pPacket, uint16_t
 
 	pPacket->ToBuffer( m_pBuffer, false );
 
-	m_bCompressed = m_pBuffer->Deflate( TRUE );
+	m_bCompressed = RazaCompression::Deflate( *m_pBuffer, TRUE );
 
 	m_nPacket	= Settings.Gnutella2.UdpMTU;
 	m_nCount	= (uint8_t)( ( m_pBuffer->m_nLength + m_nPacket - 1 ) / m_nPacket );
@@ -97,7 +97,7 @@ void CDatagramOut::Create(const SOCKADDR_IN6* pHost, CG2Packet* pPacket, uint16_
 
 	pPacket->ToBuffer( m_pBuffer, false );
 
-	m_bCompressed = m_pBuffer->Deflate( TRUE );
+	m_bCompressed = RazaCompression::Deflate( *m_pBuffer, TRUE );
 
 	m_nPacket	= Settings.Gnutella2.UdpMTU;
 	m_nCount	= (uint8_t)( ( m_pBuffer->m_nLength + m_nPacket - 1 ) / m_nPacket );

@@ -36,11 +36,11 @@ public:
 		dsGnutella2UDPKHL	// "ukhl:"			 - DSGnutella2UDPKHL
 	};
 
-	CDiscoveryService(Type nType = dsNull, LPCTSTR pszAddress = NULL);
+	CDiscoveryService(Type nType = dsNull, const wchar_t* pszAddress = NULL);
 	virtual ~CDiscoveryService();
 
 	Type		m_nType;
-	CString		m_sAddress;
+	std::wstring		m_sAddress;
 	BOOL		m_bGnutella2;			// Webcache supports Gnutella 2
 	BOOL		m_bGnutella1;			// Webcache supports Gnutella
 	uint32_t		m_tCreated;
@@ -58,7 +58,7 @@ public:
 	SubType		m_nSubType;
 	IN_ADDR		m_pAddress;
 	uint16_t		m_nPort;
-	CString		m_sPong;
+	std::wstring		m_sPong;
 
 	void		Remove(BOOL bCheck = TRUE);
 	void		OnSuccess();
@@ -111,11 +111,11 @@ public:
 	CDiscoveryService*	GetNext(POSITION& pos) const;
 	BOOL				Check(const CDiscoveryService* pService, CDiscoveryService::Type nType = CDiscoveryService::dsNull) const;
 	BOOL				Add(CDiscoveryService* pService);
-	BOOL				Add(LPCTSTR pszAddress, CDiscoveryService::Type nType, PROTOCOLID nProtocol = PROTOCOL_NULL);
+	BOOL				Add(const wchar_t* pszAddress, CDiscoveryService::Type nType, PROTOCOLID nProtocol = PROTOCOL_NULL);
 	BOOL				CheckMinimumServices();
 //	DWORD				MetQueried() const;
 	uint32_t				LastExecute() const;
-	CDiscoveryService*	GetByAddress(LPCTSTR pszAddress) const;
+	CDiscoveryService*	GetByAddress(const wchar_t* pszAddress) const;
 	CDiscoveryService*	GetByAddress(const IN_ADDR* pAddress, uint16_t nPort, CDiscoveryService::SubType nSubType );
 	BOOL				Load();
 	BOOL				Save();
@@ -127,12 +127,12 @@ public:
 	void				Stop();
 	void				Clear();
 	BOOL				Query(CDiscoveryService* pService, Mode nMode);
-	void				OnResolve(PROTOCOLID nProtocol, LPCTSTR szAddress, const IN_ADDR* pAddress = NULL, uint16_t nPort = 0);
+	void				OnResolve(PROTOCOLID nProtocol, const wchar_t* szAddress, const IN_ADDR* pAddress = NULL, uint16_t nPort = 0);
 
 protected:
 	void				Remove(CDiscoveryService* pService, BOOL bCheck = TRUE);
 	uint32_t				GetCount(CDiscoveryService::Type nType = CDiscoveryService::dsNull, PROTOCOLID nProtocol = PROTOCOL_NULL) const;
-	BOOL				CheckWebCacheValid(LPCTSTR pszAddress);
+	BOOL				CheckWebCacheValid(const wchar_t* pszAddress);
 	int32_t					ExecuteBootstraps(int32_t nCount, BOOL bUDP = FALSE, PROTOCOLID nProtocol = PROTOCOL_NULL);
 	BOOL				RequestRandomService(PROTOCOLID nProtocol);	
 	CDiscoveryService*  GetRandomService(PROTOCOLID nProtocol);
@@ -142,7 +142,7 @@ protected:
 	BOOL				RunWebCacheGet(BOOL bCache);
 	BOOL				RunWebCacheUpdate();
 	BOOL				RunWebCacheFile();
-	BOOL				SendWebCacheRequest(const CString& strURL);
+	BOOL				SendWebCacheRequest(const std::wstring& strURL);
 	BOOL				EnoughServices() const;
 	void				AddDefaults();
 	void				MergeURLs();

@@ -41,7 +41,7 @@ CHandshake::CHandshake(SOCKET hSocket, SOCKADDR_IN* pHost)
 	m_mInput.pLimit = m_mOutput.pLimit = &Settings.Bandwidth.Request;
 
 	// Record that the program accepted this connection
-	theApp.Message( MSG_INFO, IDS_CONNECTION_ACCEPTED, (LPCTSTR)m_sAddress, htons( m_pHost.sin_port ) );
+	wprintf( L"Accepted an incoming connection from %s port %i.\n", m_sAddress.c_str(), htons( m_pHost.sin_port ) );
 }
 
 CHandshake::CHandshake(SOCKET hSocket, SOCKADDR_IN6* pHost)
@@ -55,7 +55,7 @@ CHandshake::CHandshake(SOCKET hSocket, SOCKADDR_IN6* pHost)
 	m_mInput.pLimit = m_mOutput.pLimit = &Settings.Bandwidth.Request;
 
 	// Record that the program accepted this connection
-	theApp.Message( MSG_INFO, IDS_CONNECTION_ACCEPTED, (LPCTSTR)m_sAddress, htons( m_pHost.sin_port ) );
+	wprintf( L"Accepted an incoming connection from %s port %i.\n", m_sAddress.c_str(), htons( m_pHost.sin_port ) );
 }
 
 // Copy a CHandshake object
@@ -88,7 +88,7 @@ CHandshake::~CHandshake()
 BOOL CHandshake::Push(IN_ADDR* pAddress, uint16_t nPort, uint32_t nIndex)
 {
 	// Report we are about to push open a connection to the given IP address and port number now
-	theApp.Message( MSG_INFO, IDS_UPLOAD_CONNECT, (LPCTSTR)CString( inet_ntoa( *pAddress ) ), _T("") );
+	wprintf( L"Initiating a push connection to %s. %s\n", WideFromAscii( inet_ntoa( *pAddress  ) ).c_str(), L"" );
 
 	// Connect the socket in this CHandshake object to the IP address and port number the method got passed
 	if ( ! ConnectTo( pAddress, nPort ) ) return FALSE; // If the connection was not made, leave now
@@ -114,7 +114,7 @@ BOOL CHandshake::Push(IN_ADDR* pAddress, uint16_t nPort, uint32_t nIndex)
 BOOL CHandshake::Push(IN6_ADDR* pAddress, uint16_t nPort, uint32_t nIndex)
 {
 	// Report we are about to push open a connection to the given IP address and port number now
-	theApp.Message( MSG_INFO, IDS_UPLOAD_CONNECT, (LPCTSTR)IPv6ToString( pAddress ), _T("") );
+	wprintf( L"Initiating a push connection to %s. %s\n", IPv6ToString( pAddress ).c_str(), L"" );
 
 	// Connect the socket in this CHandshake object to the IP address and port number the method got passed
 	if ( ! ConnectTo( pAddress, nPort ) ) return FALSE; // If the connection was not made, leave now
@@ -148,7 +148,7 @@ BOOL CHandshake::OnRun()
 	if ( GetTickCount() - m_tConnected > Settings.Connection.TimeoutHandshake )
 	{
 		// Report this, and return false
-		theApp.Message( MSG_ERROR, IDS_HANDSHAKE_TIMEOUT, (LPCTSTR)m_sAddress );
+		wprintf( L"Timed out handshaking with %s.\n", m_sAddress.c_str() );
 		return FALSE;
 	}
 
@@ -168,14 +168,13 @@ BOOL CHandshake::OnConnected()
 	Hashes::Guid oID( MyProfile.oGUID );
 
 	// Compose the GIV string, which is like "GIV index:guid/" with two newlines at the end (do)
-	CString strGIV;
-	strGIV.Format(
-		_T("GIV %u:%.2X%.2X%.2X%.2X%.2X%.2X%.2X%.2X%.2X%.2X%.2X%.2X%.2X%.2X%.2X%.2X/\n\n"),
-		m_nIndex,
-		int32_t( oID[0] ),  int32_t( oID[1] ),  int32_t( oID[2] ),  int32_t( oID[3] ),
-		int32_t( oID[4] ),  int32_t( oID[5] ),  int32_t( oID[6] ),  int32_t( oID[7] ),
-		int32_t( oID[8] ),  int32_t( oID[9] ),  int32_t( oID[10] ), int32_t( oID[11] ),
-		int32_t( oID[12] ), int32_t( oID[13] ), int32_t( oID[14] ), int32_t( oID[15] ) );
+	std::wstring strGIV;
+	strGIV = std::format( L"GIV {}:{:02X}{:02X}{:02X}{:02X}{:02X}{:02X}{:02X}{:02X}{:02X}{:02X}{:02X}{:02X}{:02X}{:02X}{:02X}{:02X}/\n\n", 
+		m_nIndex, 
+		int32_t( oID[0] ),   int32_t( oID[1] ),   int32_t( oID[2] ),   int32_t( oID[3] ), 
+		int32_t( oID[4] ),   int32_t( oID[5] ),   int32_t( oID[6] ),   int32_t( oID[7] ), 
+		int32_t( oID[8] ),   int32_t( oID[9] ),   int32_t( oID[10] ),  int32_t( oID[11] ), 
+		int32_t( oID[12] ),  int32_t( oID[13] ),  int32_t( oID[14] ),  int32_t( oID[15] )  );
 
 	Write( strGIV );
 
@@ -183,7 +182,7 @@ BOOL CHandshake::OnConnected()
 
 	OnWrite();
 
-	theApp.Message( MSG_INFO, IDS_UPLOAD_GIV, (LPCTSTR)m_sAddress );
+	wprintf( L"Push connection to %s established, waiting for handshake...\n", m_sAddress.c_str() );
 
 	return TRUE;
 }
@@ -195,7 +194,7 @@ void CHandshake::OnDropped()
 	if ( m_bPushing )
 	{
 		// Record a upload connect error
-		theApp.Message( MSG_ERROR, IDS_UPLOAD_CONNECT_ERROR, (LPCTSTR)m_sAddress );
+		wprintf( L"Unable to connect to host %s for push.\n", m_sAddress.c_str() );
 	}
 }
 
@@ -242,7 +241,7 @@ BOOL CHandshake::OnRead()
 	// With eDonkey2000 and BitTorrent out of the way, now we can look for text-based handshakes
 
 	// Read the first header line
-	CString strLine;
+	std::wstring strLine;
 	if ( ! Read( strLine, TRUE ) ) // Read characters until \n, returning false if there is no \n
 	{
 		// The remote computer hasn't sent a \n yet, if there are more than 2048 bytes in the first line, abort
@@ -250,7 +249,7 @@ BOOL CHandshake::OnRead()
 	}
 
 	// The first line the remote computer sent was blank
-	if ( strLine.IsEmpty() )
+	if ( strLine.empty() )
 	{
 		// Eat blank lines, just read the next line into strLine and return true
 		Read( strLine ); // But strLine is never used? (do)
@@ -264,7 +263,7 @@ BOOL CHandshake::OnRead()
 	}
 
 	// Record this handshake line as an application message
-	theApp.Message( MSG_DEBUG | MSG_FACILITY_INCOMING, _T("%s >> HANDSHAKE: %s"), (LPCTSTR)m_sAddress, (LPCTSTR)strLine );
+	wprintf( L"%s >> HANDSHAKE: %s\n", m_sAddress.c_str(), strLine.c_str() );
 
 	// The first header starts "GET" or "HEAD"
 	if (     StartsWith( _P("GET ") ) ||
@@ -286,7 +285,7 @@ BOOL CHandshake::OnRead()
 	else
 	{
 		// The first header starts with something else, report that we couldn't figure out the handshake
-		theApp.Message( MSG_ERROR, IDS_HANDSHAKE_FAIL, (LPCTSTR)m_sAddress );
+		wprintf( L"Handshake with %s failed due to invalid data on the wire.\n", m_sAddress.c_str() );
 	}
 
 	// Return false to indicate that we are done sorting the handshake
@@ -302,11 +301,11 @@ BOOL CHandshake::OnRead()
 BOOL CHandshake::OnAcceptPush()
 {
 	// The first line should be like "PUSH guid:GUIDinHEXguidINhexGUIDinHEXguidI", which has 10 characters before the 32 for the guid
-	CString strLine;
+	std::wstring strLine;
 	if ( ! Read( strLine ) )
 		return TRUE;
 
-	if ( strLine.GetLength() != 10 + 32 )
+	if ( strLine.length() != 10 + 32 )
 	{
 		Write( _P("GNUTELLA/0.6 503 Bad push\r\n\r\n") );
 		LogOutgoing();
@@ -319,7 +318,7 @@ BOOL CHandshake::OnAcceptPush()
 	for ( int32_t nByte = 0 ; nByte < 16 ; nByte++ )
 	{
 		int32_t nValue;
-		if ( _stscanf( strLine.Mid( 10 + nByte * 2, 2 ), _T("%X"), &nValue ) != 1 )
+		if ( _stscanf( strLine.substr( (std::min)( size_t(  10 + nByte * 2 ), strLine.size() ),  2  ).c_str(), L"%X", &nValue ) != 1 )
 		{
 			Write( _P("GNUTELLA/0.6 503 Bad push\r\n\r\n") );
 			LogOutgoing();
@@ -349,33 +348,33 @@ BOOL CHandshake::OnAcceptPush()
 BOOL CHandshake::OnAcceptGive()
 {
 	// The first line should be like "GIV 124:d51dff817f895598ff0065537c09d503/my%20song.mp3"
-	CString strLine;
+	std::wstring strLine;
 	if ( ! Read( strLine ) ) 
 		return TRUE;
 
 	// If there is a slash in the line
-	CString strClient, strFile;
-	int32_t nPos = strLine.Find( _T('/') );
+	std::wstring strClient, strFile;
+	int32_t nPos = strLine.find(  L'/'  );
 	if ( nPos > 0 )
 	{
 		// Clip out the part of the line after the slash, URL decode it to turn %20 into spaces, and save that in strFile
-		strFile	= URLDecode( strLine.Mid( nPos + 1 ) );	// Mid takes part after the slash
-		strLine	= strLine.Left( nPos );					// Left removes that part and the slash from strLine
+		strFile	= URLDecode( strLine.substr( (std::min)( size_t(  nPos + 1  ), strLine.size() ) ).c_str() );	// Mid takes part after the slash
+		strLine	= strLine.substr( 0,  nPos  );					// Left removes that part and the slash from strLine
 	}
 
 	// If there is a colon in the line more than 4 character widths in, like "GIV 123:client32characterslong----------"
 	uint32_t nFileIndex = 0xFFFFFFFF;
-	nPos = strLine.Find( _T(':') );
+	nPos = strLine.find(  L':'  );
 	if ( nPos > 4 )
 	{
 		// Read the number before and text after the colon
-		strClient	= strLine.Mid( nPos + 1 );			// Clip out just the "client" part of the example shown above
-		strLine		= strLine.Mid( 4, nPos - 4 );		// Starting at 4 to get beyond the "GIV ", clip out "123", any text before the colon at nPos
-		_stscanf( strLine, _T("%lu"), &nFileIndex );	// Read "123" as a number, this is the file index
+		strClient	= strLine.substr( (std::min)( size_t(  nPos + 1  ), strLine.size() ) );			// Clip out just the "client" part of the example shown above
+		strLine		= strLine.substr( (std::min)( size_t(  4 ), strLine.size() ),  nPos - 4  );		// Starting at 4 to get beyond the "GIV ", clip out "123", any text before the colon at nPos
+		_stscanf( strLine.c_str(), L"%lu", &nFileIndex );	// Read "123" as a number, this is the file index
 	}
 
 	// If there was no colon and the file index was not read, or the client text isn't exactly 32 characters long
-	if ( nFileIndex == 0xFFFFFFFF || strClient.GetLength() != 32 )
+	if ( nFileIndex == 0xFFFFFFFF || strClient.length() != 32 )
 	{
 		Write( _P("GNUTELLA/0.6 503 Bad push\r\n\r\n") );
 		LogOutgoing();
@@ -388,7 +387,7 @@ BOOL CHandshake::OnAcceptGive()
 	for ( int32_t nByte = 0 ; nByte < 16 ; nByte++ )
 	{
 		// Convert one set of characters like "00" or "ff" into that byte in pClientID
-		if ( _stscanf( strClient.Mid( nByte * 2, 2 ), _T("%X"), &nPos ) != 1 )
+		if ( _stscanf( strClient.substr( (std::min)( size_t(  nByte * 2 ), strClient.size() ),  2  ).c_str(), L"%X", &nPos ) != 1 )
 		{
 			Write( _P("GNUTELLA/0.6 503 Bad push\r\n\r\n") );
 			LogOutgoing();
@@ -399,7 +398,7 @@ BOOL CHandshake::OnAcceptGive()
 	}
 	oGUID.validate();
 
-	theApp.Message( MSG_DEBUG, _T( "Got push answer from %s : %s..." ), (LPCTSTR)CString( inet_ntoa( m_pHost.sin_addr ) ), (LPCTSTR)oGUID.toString< Hashes::base16Encoding >().MakeUpper() );
+	wprintf( L"Got push answer from %s : %s...\n", WideFromAscii( inet_ntoa( m_pHost.sin_addr  ) ).c_str(), oGUID.toString< Hashes::base16Encoding >().c_str() );
 
 	// If a child window recognizes this guid, return true
 	if ( Network.OnPush( oGUID, this ) )

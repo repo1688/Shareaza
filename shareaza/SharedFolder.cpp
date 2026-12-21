@@ -14,13 +14,13 @@
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolder construction
 
-CLibraryFolder::CLibraryFolder(CLibraryFolder* pParent, LPCTSTR pszPath)
+CLibraryFolder::CLibraryFolder(CLibraryFolder* pParent, const wchar_t* pszPath)
 	: m_nScanCookie		( 0 )
 	, m_nUpdateCookie	( 0 )
 	, m_nSelectCookie	( 0 )
 	, m_pParent			( pParent )
 	, m_sPath			( pszPath )
-	, m_sName			( PathFindFileName( m_sPath ) )
+	, m_sName			( PathFindFileName( m_sPath.c_str() ) )
 	, m_bShared			( pParent ? TRI_UNKNOWN : TRI_TRUE )
 	, m_bExpanded		( pParent ? FALSE : TRUE )
 	, m_nFiles			( 0 )
@@ -68,18 +68,18 @@ CXMLElement* CLibraryFolder::CreateXML(CXMLElement* pRoot, BOOL bSharedOnly, Xml
 	switch ( nType )
 	{
 	case xmlDC:
-		pFolder = pRoot->AddElement( _T("Directory") );
+		pFolder = pRoot->AddElement( L"Directory" );
 		if ( pFolder )
 		{
-			pFolder->AddAttribute( _T("Name"), m_sName );
+			pFolder->AddAttribute( L"Name", m_sName );
 		}
 		break;
 
 	default:
-		pFolder = pRoot->AddElement( _T("folder") );
+		pFolder = pRoot->AddElement( L"folder" );
 		if ( pFolder )
 		{
-			pFolder->AddAttribute( _T("name"), m_sName );
+			pFolder->AddAttribute( L"name", m_sName );
 		}
 	}
 
@@ -116,15 +116,15 @@ CLibraryFolder* CLibraryFolder::GetNextFolder(POSITION& pos) const
 	return m_pFolders.GetNextValue( pos );
 }
 
-CLibraryFolder* CLibraryFolder::GetFolderByName(LPCTSTR pszName) const
+CLibraryFolder* CLibraryFolder::GetFolderByName(const wchar_t* pszName) const
 {
 	ASSUME_LOCK( Library.m_pSection );
 
 	CLibraryFolder* pOutput;
-	LPCTSTR szNextName = _tcschr( pszName, _T( '\\' ) );
+	const wchar_t* szNextName = _tcschr( pszName, L'\\' );
 	if ( szNextName )
 	{
-		CString strName( pszName, (int32_t)( szNextName - pszName ) );
+		std::wstring strName( pszName, (int32_t)( szNextName - pszName ) );
 		if ( m_pFolders.Lookup( strName, pOutput ) )
 			return pOutput->GetFolderByName( szNextName + 1 );
 	}
@@ -136,20 +136,20 @@ CLibraryFolder* CLibraryFolder::GetFolderByName(LPCTSTR pszName) const
 	return NULL;
 }
 
-CLibraryFolder* CLibraryFolder::GetFolderByPath(const CString& strPath) const
+CLibraryFolder* CLibraryFolder::GetFolderByPath(const std::wstring& strPath) const
 {
 	ASSUME_LOCK( Library.m_pSection );
 
 	// Test for exact match
-	if ( m_sPath.CompareNoCase( strPath ) == 0 )
+	if ( _wcsicmp( m_sPath.c_str(), strPath.c_str() ) == 0 )
 		return const_cast< CLibraryFolder* >( this );
 
 	// Test for partial match
-	if ( m_sPath.GetLength() > strPath.GetLength() )
+	if ( m_sPath.length() > strPath.length() )
 	{
-		const CString strPart = m_sPath.Right( strPath.GetLength() );
-		const TCHAR cDel = m_sPath.GetAt( m_sPath.GetLength() - strPath.GetLength() - 1 );
-		if ( cDel == _T('\\') && strPart.CompareNoCase( strPath ) == 0 )
+		const std::wstring strPart = m_sPath.substr( m_sPath.size() - (std::min)( size_t(  strPath.length()  ), m_sPath.size() ) );
+		const wchar_t cDel = m_sPath[  m_sPath.length() - strPath.length() - 1  ];
+		if ( cDel == L'\\' && _wcsicmp( strPart.c_str(), strPath.c_str() ) == 0 )
 			return const_cast< CLibraryFolder* >( this );
 	}
 
@@ -201,7 +201,7 @@ CLibraryFile* CLibraryFolder::GetNextFile(POSITION& pos) const
 	return m_pFiles.GetNextValue( pos );
 }
 
-CLibraryFile* CLibraryFolder::GetFile(LPCTSTR pszName) const
+CLibraryFile* CLibraryFolder::GetFile(const wchar_t* pszName) const
 {
 	ASSUME_LOCK( Library.m_pSection );
 
@@ -322,7 +322,7 @@ bool CLibraryFolder::FromXML(const tinyxml2::XMLElement* pNode)
 	Clear();
 
 	m_sPath = Conv::Wide( (pNode)->Attribute( "path" ) );
-	m_sName = PathFindFileName( m_sPath );
+	m_sName = PathFindFileName( m_sPath.c_str() );
 
 	LoadGUID( m_sPath, m_oGUID );
 
@@ -340,7 +340,7 @@ bool CLibraryFolder::FromXML(const tinyxml2::XMLElement* pNode)
 			continue;
 		}
 
-		m_pFolders.SetAt( pFolder->m_sName, pFolder );
+		m_pFolders[  pFolder->m_sName ] =  pFolder ;
 
 		m_nFiles	+= pFolder->m_nFiles;
 		m_nVolume	+= pFolder->m_nVolume;
@@ -354,7 +354,7 @@ bool CLibraryFolder::FromXML(const tinyxml2::XMLElement* pNode)
 		if ( ! pFile->FromXML( pFileElem ) )
 			continue;
 
-		m_pFiles.SetAt( pFile->m_sName, pFile );
+		m_pFiles[  pFile->m_sName ] =  pFile ;
 
 		m_nFiles	++;
 		m_nVolume	+= pFile->m_nSize;
@@ -365,10 +365,10 @@ bool CLibraryFolder::FromXML(const tinyxml2::XMLElement* pNode)
 	return true;
 }
 
-CString CLibraryFolder::GetRelativeName() const
+std::wstring CLibraryFolder::GetRelativeName() const
 {
 	if ( m_pParent )
-		return m_pParent->GetRelativeName() + _T("\\") + m_sName;
+		return m_pParent->GetRelativeName() + L"\\" + m_sName;
 	else
 		return m_sName;
 }
@@ -380,11 +380,11 @@ BOOL CLibraryFolder::ThreadScan(uint32_t nScanCookie)
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	if ( m_sPath.CompareNoCase( Settings.Downloads.IncompletePath ) == 0 )
+	if ( _wcsicmp( m_sPath.c_str(), Settings.Downloads.IncompletePath.c_str() ) == 0 )
 		return FALSE;
 
 	WIN32_FIND_DATA pFind;
-	HANDLE hSearch = FindFirstFile( CString( _T("\\\\?\\") ) + m_sPath + _T("\\*.*"), &pFind );
+	HANDLE hSearch = FindFirstFile( ( std::wstring( L"\\\\?\\" ) + m_sPath + L"\\*.*" ).c_str(), &pFind );
 
 	m_nScanCookie	= nScanCookie;
 	nScanCookie		= Library.GetScanCookie();
@@ -395,7 +395,7 @@ BOOL CLibraryFolder::ThreadScan(uint32_t nScanCookie)
 	{
 		do
 		{
-			if ( CLibrary::IsBadFile( pFind.cFileName, m_sPath, pFind.dwFileAttributes )  )
+			if ( CLibrary::IsBadFile( pFind.cFileName, m_sPath.c_str(), pFind.dwFileAttributes )  )
 				continue;
 
 			if ( pFind.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY )
@@ -410,15 +410,15 @@ BOOL CLibraryFolder::ThreadScan(uint32_t nScanCookie)
 					{
 						VERIFY( m_pFolders.RemoveKey( pFolder->m_sName ) );
 						pFolder->OnDelete( Settings.Library.CreateGhosts ? TRI_TRUE : TRI_FALSE );
-						pFolder = new CLibraryFolder( this, m_sPath + _T("\\") + pFind.cFileName );
-						m_pFolders.SetAt( pFolder->m_sName, pFolder );
+						pFolder = new CLibraryFolder( this, ( m_sPath + L"\\" + pFind.cFileName ).c_str() );
+						m_pFolders[  pFolder->m_sName ] =  pFolder ;
 						bChanged = TRUE;
 					}
 				}
 				else
 				{
-					pFolder = new CLibraryFolder( this, m_sPath + _T("\\") + pFind.cFileName );
-					m_pFolders.SetAt( pFolder->m_sName, pFolder );
+					pFolder = new CLibraryFolder( this, ( m_sPath + L"\\" + pFind.cFileName ).c_str() );
+					m_pFolders[  pFolder->m_sName ] =  pFolder ;
 					bChanged = TRUE;
 				}
 
@@ -435,7 +435,7 @@ BOOL CLibraryFolder::ThreadScan(uint32_t nScanCookie)
 				if ( ! bNew )
 				{
 					m_nVolume -= pFile->m_nSize;
-					if ( pFile->m_sName.CompareNoCase( pFind.cFileName ) )
+					if ( _wcsicmp( pFile->m_sName.c_str(), pFind.cFileName ) )
 					{
 						Library.RemoveFile( pFile );
 						pFile->m_sName = pFind.cFileName;
@@ -511,7 +511,7 @@ BOOL CLibraryFolder::ThreadScan(uint32_t nScanCookie)
 	return bChanged;
 }
 
-CLibraryFile* CLibraryFolder::AddFile(LPCTSTR szName, BOOL& bNew)
+CLibraryFile* CLibraryFolder::AddFile(const wchar_t* szName, BOOL& bNew)
 {
 	CQuickLock oLock( Library.m_pSection );
 
@@ -519,7 +519,7 @@ CLibraryFile* CLibraryFolder::AddFile(LPCTSTR szName, BOOL& bNew)
 	if ( pFile == NULL )
 	{
 		pFile = new CLibraryFile( this, szName );
-		m_pFiles.SetAt( pFile->m_sName, pFile );
+		m_pFiles[  pFile->m_sName ] =  pFile ;
 		m_nFiles++;
 		m_nUpdateCookie++;
 		bNew = TRUE;
@@ -564,7 +564,7 @@ BOOL CLibraryFolder::IsChanged()
 	if ( m_hMonitor == INVALID_HANDLE_VALUE && Settings.Library.WatchFolders )
 	{
 		// Enable monitor
-		m_hMonitor = FindFirstChangeNotification( m_sPath, TRUE,
+		m_hMonitor = FindFirstChangeNotification( m_sPath.c_str(), TRUE,
 			FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME |
 			FILE_NOTIFY_CHANGE_ATTRIBUTES | FILE_NOTIFY_CHANGE_LAST_WRITE );
 	}
@@ -736,13 +736,13 @@ void CLibraryFolder::OnFileRename(CLibraryFile* pFile)
 	for ( POSITION pos = GetFileIterator() ; pos ; )
 	{
 		CLibraryFile* pOld;
-		CString strName;
+		std::wstring strName;
 		m_pFiles.GetNextAssoc( pos, strName, pOld );
 
 		if ( pFile == pOld )
 		{
 			VERIFY( m_pFiles.RemoveKey( strName ) );
-			m_pFiles.SetAt( pFile->m_sName, pFile );
+			m_pFiles[  pFile->m_sName ] =  pFile ;
 			break;
 		}
 	}
@@ -753,24 +753,24 @@ void CLibraryFolder::OnFileRename(CLibraryFile* pFile)
 
 void CLibraryFolder::Maintain(BOOL bAdd)
 {
-	CString sIconIndex, sIconFile;
-	CString sIconResource = theApp.m_strBinaryPath + _T(",0");
-	int32_t nPos = sIconResource.ReverseFind( _T(',') );
-	if ( nPos != -1 && nPos > sIconResource.ReverseFind( _T('\\') ) )
+	std::wstring sIconIndex, sIconFile;
+	std::wstring sIconResource = theApp.m_strBinaryPath + L",0";
+	int32_t nPos = sIconResource.rfind(  L','  );
+	if ( nPos != -1 && nPos > sIconResource.rfind(  L'\\'  ) )
 	{
-		sIconIndex = sIconResource.Mid( nPos + 1 );
-		sIconFile = sIconResource.Left( nPos );
+		sIconIndex = sIconResource.substr( (std::min)( size_t(  nPos + 1  ), sIconResource.size() ) );
+		sIconFile = sIconResource.substr( 0,  nPos  );
 	}
 	else
 	{
-		sIconIndex = _T("0");
+		sIconIndex = L"0";
 		sIconFile = sIconResource;
 	}
-	sIconFile.Trim( _T("\"") );
-	CString sTip = LoadString( IDS_FOLDER_TIP );
+	sIconFile.erase( 0, sIconFile.find_first_not_of( L"\"" ) ), sIconFile.erase( sIconFile.find_last_not_of( L"\"" ) + 1 );
+	std::wstring sTip = LoadString( IDS_FOLDER_TIP );
 
-	CString sDesktopINI( m_sPath + _T("\\desktop.ini") );
-	uint32_t dwDesktopINIAttr = GetFileAttributes( sDesktopINI );
+	std::wstring sDesktopINI( m_sPath + L"\\desktop.ini" );
+	uint32_t dwDesktopINIAttr = GetFileAttributes( sDesktopINI.c_str() );
 	BOOL bPresent = ( dwDesktopINIAttr != INVALID_FILE_ATTRIBUTES );
 
 	if ( ! Settings.Library.UseCustomFolders )
@@ -779,25 +779,25 @@ void CLibraryFolder::Maintain(BOOL bAdd)
 	if ( bAdd && ! bPresent )
 	{
 		// Unicode file
-		CFile file;
+		CRazaFile file;
 		uint16_t wMark = 0xfeff;
-		if ( file.Open( sDesktopINI, CFile::modeCreate | CFile::modeWrite ) )
+		if ( file.Open( sDesktopINI.c_str(), CRazaFile::modeCreate | CRazaFile::modeWrite ) )
 		{
 			file.Write( &wMark, 2 );
 			file.Close();
 		}
 
 		// Windows 2000/XP
-		WritePrivateProfileString( _T(".ShellClassInfo"), _T("ConfirmFileOp"), _T("0"), sDesktopINI );
-		WritePrivateProfileString( _T(".ShellClassInfo"), _T("IconFile"), sIconFile, sDesktopINI );
-		WritePrivateProfileString( _T(".ShellClassInfo"), _T("IconIndex"), sIconIndex, sDesktopINI );
-		WritePrivateProfileString( _T(".ShellClassInfo"), _T("InfoTip"), sTip, sDesktopINI );
+		WritePrivateProfileString( L".ShellClassInfo", L"ConfirmFileOp", L"0", sDesktopINI.c_str() );
+		WritePrivateProfileString( L".ShellClassInfo", L"IconFile", sIconFile.c_str(), sDesktopINI.c_str() );
+		WritePrivateProfileString( L".ShellClassInfo", L"IconIndex", sIconIndex.c_str(), sDesktopINI.c_str() );
+		WritePrivateProfileString( L".ShellClassInfo", L"InfoTip", sTip.c_str(), sDesktopINI.c_str() );
 
 		// Windows Vista
-		WritePrivateProfileString( _T(".ShellClassInfo"), _T("IconResource"), sIconResource, sDesktopINI );
+		WritePrivateProfileString( L".ShellClassInfo", L"IconResource", sIconResource.c_str(), sDesktopINI.c_str() );
 
-		SetFileAttributes( sDesktopINI, dwDesktopINIAttr | FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM );
-		PathMakeSystemFolder( m_sPath );
+		SetFileAttributes( sDesktopINI.c_str(), dwDesktopINIAttr | FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM );
+		PathMakeSystemFolder( m_sPath.c_str() );
 	}
 	else if ( ! bAdd && bPresent  )
 	{
@@ -805,30 +805,30 @@ void CLibraryFolder::Maintain(BOOL bAdd)
 		BOOL bOur;
 
 		// Windows 2000/XP
-		CString sPath;
-		GetPrivateProfileString( _T(".ShellClassInfo"), _T("IconFile"), _T(""), sPath.GetBuffer( MAX_PATH ), MAX_PATH, sDesktopINI );
-		sPath.ReleaseBuffer();
-		sPath.Trim();
-		if ( ! sPath.IsEmpty() )
-			bOur = ( sPath.CompareNoCase( sIconFile ) == 0 ) || ( _tcsistr( sPath, _T("shareaza") ) != NULL );
+		std::wstring sPath;
+		GetPrivateProfileString( L".ShellClassInfo", L"IconFile", L"", ( sPath.resize( (std::max)( size_t( MAX_PATH ), sPath.size() ) ), &sPath[0] ), MAX_PATH, sDesktopINI.c_str() );
+		sPath.resize( wcslen( sPath.c_str() ) );
+		sPath.erase( 0, sPath.find_first_not_of( L" \t\r\n" ) ), sPath.erase( sPath.find_last_not_of( L" \t\r\n" ) + 1 );
+		if ( ! sPath.empty() )
+			bOur = ( _wcsicmp( sPath.c_str(), sIconFile.c_str() ) == 0 ) || ( _tcsistr( sPath.c_str(), L"shareaza" ) != NULL );
 		else
 		{
 			// Windows Vista
-			GetPrivateProfileString( _T(".ShellClassInfo"), _T("IconResource"), _T(""), sPath.GetBuffer( MAX_PATH ), MAX_PATH, sDesktopINI );
-			sPath.ReleaseBuffer();
-			sPath.Trim();
-			if ( ! sPath.IsEmpty() )
-				bOur = ( sPath.CompareNoCase( sIconResource ) == 0 ) || ( _tcsistr( sPath, _T("shareaza") ) != NULL );
+			GetPrivateProfileString( L".ShellClassInfo", L"IconResource", L"", ( sPath.resize( (std::max)( size_t( MAX_PATH ), sPath.size() ) ), &sPath[0] ), MAX_PATH, sDesktopINI.c_str() );
+			sPath.resize( wcslen( sPath.c_str() ) );
+			sPath.erase( 0, sPath.find_first_not_of( L" \t\r\n" ) ), sPath.erase( sPath.find_last_not_of( L" \t\r\n" ) + 1 );
+			if ( ! sPath.empty() )
+				bOur = ( _wcsicmp( sPath.c_str(), sIconResource.c_str() ) == 0 ) || ( _tcsistr( sPath.c_str(), L"shareaza" ) != NULL );
 			else
 				bOur = FALSE;
 		}
 
 		if ( bOur )
 		{
-			PathUnmakeSystemFolder( m_sPath );
-			SetFileAttributes( sDesktopINI, dwDesktopINIAttr & ~( FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM | FILE_ATTRIBUTE_READONLY ) );
+			PathUnmakeSystemFolder( m_sPath.c_str() );
+			SetFileAttributes( sDesktopINI.c_str(), dwDesktopINIAttr & ~( FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM | FILE_ATTRIBUTE_READONLY ) );
 
-			DeleteFileEx( sDesktopINI, FALSE, FALSE, FALSE );
+			DeleteFileEx( sDesktopINI.c_str(), FALSE, FALSE, FALSE );
 		}
 	}
 }

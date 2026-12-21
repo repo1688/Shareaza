@@ -8,10 +8,10 @@ public:
 	CNeighbours();
 	virtual ~CNeighbours();
 
-	CString GetName(const CNeighbour* pNeighbour) const;
-	CString GetAgent(const CNeighbour* pNeighbour) const;
-	CString GetNick(const CNeighbour* pNeighbour) const;
-	CString GetNeighbourList(LPCTSTR szFormat) const;
+	std::wstring GetName(const CNeighbour* pNeighbour) const;
+	std::wstring GetAgent(const CNeighbour* pNeighbour) const;
+	std::wstring GetNick(const CNeighbour* pNeighbour) const;
+	std::wstring GetNeighbourList(const wchar_t* szFormat) const;
 
 public:
 	friend class CNeighbour;

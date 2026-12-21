@@ -11,7 +11,6 @@
 #include "TransferFile.h"
 #include "Transfers.h"
 #include "Remote.h"
-#include "ShellIcons.h"
 #include "Statistics.h"
 #include "Buffer.h"
 #include "Schema.h"
@@ -65,7 +64,7 @@ void CUploadTransferHTTP::AttachTo(CConnection* pConnection)
 {
 	CUploadTransfer::AttachTo( pConnection );
 
-	theApp.Message( MSG_INFO, IDS_UPLOAD_ACCEPTED, (LPCTSTR)m_sAddress );
+	wprintf( L"Incoming connection from %s is a HTTP upload request.\n", m_sAddress.c_str() );
 
 	m_mInput.pLimit		= &Settings.Bandwidth.Request;
 	m_mOutput.pLimit	= &m_nBandwidth;
@@ -103,12 +102,12 @@ BOOL CUploadTransferHTTP::OnRead()
 
 BOOL CUploadTransferHTTP::ReadRequest()
 {
-	CString strLine;
+	std::wstring strLine;
 
 	if ( ! Read( strLine ) ) return TRUE;
-	if ( strLine.GetLength() > HTTP_HEADER_MAX_LINE ) strLine = _T("#LINE_TOO_LONG#");
+	if ( strLine.length() > HTTP_HEADER_MAX_LINE ) strLine = L"#LINE_TOO_LONG#";
 
-	theApp.Message( MSG_DEBUG | MSG_FACILITY_INCOMING, _T("%s >> UPLOAD REQUEST: %s"), (LPCTSTR)m_sAddress, (LPCTSTR)strLine );
+	wprintf( L"%s >> UPLOAD REQUEST: %s\n", m_sAddress.c_str(), strLine.c_str() );
 
 	if ( m_nState == upsQueued && m_pQueue != NULL )
 	{
@@ -123,10 +122,10 @@ BOOL CUploadTransferHTTP::ReadRequest()
 		}
 	}
 
-	int32_t nChar = strLine.Find( _T(" HTTP/") );
+	int32_t nChar = strLine.find(  L" HTTP/"  );
 
-	if ( strLine.GetLength() < 14 || nChar < 5 ||
-		 ( strLine.Left( 4 ) != _T("GET ") && strLine.Left( 5 ) != _T("HEAD ") ) )
+	if ( strLine.length() < 14 || nChar < 5 ||
+		 ( strLine.substr( 0,  4  ) != L"GET " && strLine.substr( 0,  5  ) != L"HEAD " ) )
 	{
 		Close( IDS_UPLOAD_NOHTTP );
 		return FALSE;
@@ -134,7 +133,7 @@ BOOL CUploadTransferHTTP::ReadRequest()
 
 	ClearRequest();
 
-	m_bHead			= ( strLine.Left( 5 ) == _T("HEAD ") );
+	m_bHead			= ( strLine.substr( 0,  5  ) == L"HEAD " );
 	m_bConnectHdr	= FALSE;
 	m_bKeepAlive	= TRUE;
 	m_nAccept		= 0;
@@ -147,26 +146,26 @@ BOOL CUploadTransferHTTP::ReadRequest()
 	m_bTigerTree	= FALSE;
 	m_bHashset		= FALSE;
 
-	m_sLocations.Empty();
-	m_sRanges.Empty();
+	m_sLocations.clear();
+	m_sRanges.clear();
 
-	CString strRequest = strLine.Mid( m_bHead ? 5 : 4, nChar - ( m_bHead ? 5 : 4 ) );
+	std::wstring strRequest = strLine.substr( (std::min)( size_t(  m_bHead ? 5 : 4 ), strLine.size() ),  nChar - ( m_bHead ? 5 : 4 )  );
 
-	if ( strRequest.GetLength() > 5 && strRequest.Right( 1 ) == _T("/") )
+	if ( strRequest.length() > 5 && strRequest.substr( strRequest.size() - (std::min)( size_t(  1  ), strRequest.size() ) ) == L"/" )
 	{
-		strRequest = strRequest.Left( strRequest.GetLength() - 1 );
+		strRequest = strRequest.substr( 0,  strRequest.length() - 1  );
 	}
 
-	strRequest = URLDecode( strRequest );
+	strRequest = URLDecode( strRequest.c_str() );
 
 	if ( strRequest != m_sRequest )
 	{
-		if ( m_sRequest.Find( _T("/gnutella/tigertree/") ) < 0 &&
-			 strRequest.Find( _T("/gnutella/tigertree/") ) < 0 &&
-			 m_sRequest.Find( _T("/gnutella/thex/") ) < 0 &&
-			 strRequest.Find( _T("/gnutella/thex/") ) < 0 &&
-			 m_sRequest.Find( _T("/gnutella/metadata/") ) < 0 &&
-			 strRequest.Find( _T("/gnutella/metadata/") ) < 0 )
+		if ( m_sRequest.find(  L"/gnutella/tigertree/"  ) == std::wstring::npos &&
+			 strRequest.find(  L"/gnutella/tigertree/"  ) == std::wstring::npos &&
+			 m_sRequest.find(  L"/gnutella/thex/"  ) == std::wstring::npos &&
+			 strRequest.find(  L"/gnutella/thex/"  ) == std::wstring::npos &&
+			 m_sRequest.find(  L"/gnutella/metadata/"  ) == std::wstring::npos &&
+			 strRequest.find(  L"/gnutella/metadata/"  ) == std::wstring::npos )
 		{
 			UploadQueues.Dequeue( this );
 		}
@@ -183,103 +182,103 @@ BOOL CUploadTransferHTTP::ReadRequest()
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferHTTP read : headers
 
-BOOL CUploadTransferHTTP::OnHeaderLine(CString& strHeader, CString& strValue)
+BOOL CUploadTransferHTTP::OnHeaderLine(std::wstring& strHeader, std::wstring& strValue)
 {
 	if ( ! CUploadTransfer::OnHeaderLine( strHeader, strValue ) )
 		return FALSE;
 
-	if ( strHeader.CompareNoCase( _T("Connection") ) == 0 )
+	if ( _wcsicmp( strHeader.c_str(), L"Connection" ) == 0 )
 	{
-		if ( strValue.CompareNoCase( _T("Keep-Alive") ) == 0 ) m_bKeepAlive = TRUE;
-		if ( strValue.CompareNoCase( _T("close") ) == 0 ) m_bKeepAlive = FALSE;
+		if ( _wcsicmp( strValue.c_str(), L"Keep-Alive" ) == 0 ) m_bKeepAlive = TRUE;
+		if ( _wcsicmp( strValue.c_str(), L"close" ) == 0 ) m_bKeepAlive = FALSE;
 		m_bConnectHdr = TRUE;
 	}
-	else if ( strHeader.CompareNoCase( _T("Accept") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"Accept" ) == 0 )
 	{
-		if ( _tcsistr( strValue, _T("application/x-gnutella-packets") ) ) m_nAccept = 1;
-		if ( _tcsistr( strValue, _T("application/x-gnutella2") ) ) m_nAccept = 2;
-		if ( _tcsistr( strValue, _T("application/x-shareaza") ) ) m_nAccept = 2;
+		if ( _tcsistr( strValue.c_str(), L"application/x-gnutella-packets" ) ) m_nAccept = 1;
+		if ( _tcsistr( strValue.c_str(), L"application/x-gnutella2" ) ) m_nAccept = 2;
+		if ( _tcsistr( strValue.c_str(), L"application/x-shareaza" ) ) m_nAccept = 2;
 	}
-	else if ( strHeader.CompareNoCase( _T("Accept-Encoding") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"Accept-Encoding" ) == 0 )
 	{
-		if ( _tcsistr( strValue, _T("deflate") ) ) m_bDeflate = TRUE;
-		if ( Settings.Uploads.AllowBackwards && _tcsistr( strValue, _T("backwards") ) ) m_bBackwards = TRUE;
+		if ( _tcsistr( strValue.c_str(), L"deflate" ) ) m_bDeflate = TRUE;
+		if ( Settings.Uploads.AllowBackwards && _tcsistr( strValue.c_str(), L"backwards" ) ) m_bBackwards = TRUE;
 	}
-	else if ( strHeader.CompareNoCase( _T("Range") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"Range" ) == 0 )
 	{
 		QWORD nFrom = 0, nTo = 0;
 
-		if ( _stscanf( strValue, _T("bytes=%I64u-%I64u"), &nFrom, &nTo ) == 2 )
+		if ( _stscanf( strValue.c_str(), L"bytes=%I64u-%I64u", &nFrom, &nTo ) == 2 )
 		{
 			m_nOffset	= nFrom;
 			m_nLength	= nTo + 1 - nFrom;
 			m_bRange	= TRUE;
 		}
-		else if ( _stscanf( strValue, _T("bytes=%I64u-"), &nFrom ) == 1 )
+		else if ( _stscanf( strValue.c_str(), L"bytes=%I64u-", &nFrom ) == 1 )
 		{
 			m_nOffset	= nFrom;
 			m_nLength	= SIZE_UNKNOWN;
 			m_bRange	= TRUE;
 		}
 	}
-	else if (	strHeader.CompareNoCase( _T("X-Gnutella-Content-URN") ) == 0 ||
-				strHeader.CompareNoCase( _T("X-Content-URN") ) == 0 ||
-				strHeader.CompareNoCase( _T("Content-URN") ) == 0 )
+	else if (	_wcsicmp( strHeader.c_str(), L"X-Gnutella-Content-URN" ) == 0 ||
+				_wcsicmp( strHeader.c_str(), L"X-Content-URN" ) == 0 ||
+				_wcsicmp( strHeader.c_str(), L"Content-URN" ) == 0 )
 	{
-		HashesFromURN( strValue );
+		HashesFromURN( strValue.c_str() );
 		m_nGnutella |= 1;
 	}
-	else if (	strHeader.CompareNoCase( _T("X-Gnutella-Alternate-Location") ) == 0 ||
-				strHeader.CompareNoCase( _T("Alt-Location") ) == 0 ||
-				strHeader.CompareNoCase( _T("X-Alt") ) == 0 )
+	else if (	_wcsicmp( strHeader.c_str(), L"X-Gnutella-Alternate-Location" ) == 0 ||
+				_wcsicmp( strHeader.c_str(), L"Alt-Location" ) == 0 ||
+				_wcsicmp( strHeader.c_str(), L"X-Alt" ) == 0 )
 	{
 		if ( Settings.Library.SourceMesh )
 			m_sLocations = strValue;
 		m_nGnutella |= 1;
 	}
-	else if ( strHeader.CompareNoCase( _T("X-NAlt") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"X-NAlt" ) == 0 )
 	{
 		// Dead alt-sources
-		LPCTSTR pszURN = (LPCTSTR)m_sRequest + 13;
+		const wchar_t* pszURN = m_sRequest.c_str() + 13;
 
 		if ( CDownload* pDownload = Downloads.FindByURN( pszURN ) )
 		{
 			if ( Settings.Library.SourceMesh )
 			{
-				if ( strValue.Find( _T("://") ) < 0 )
+				if ( strValue.find(  L"://"  ) == std::wstring::npos )
 				{
-					pDownload->AddSourceURLs( strValue, TRUE );
+					pDownload->AddSourceURLs( strValue.c_str(), TRUE );
 				}
 			}
 		}
 		m_nGnutella |= 1;
 	}
-	else if ( strHeader.CompareNoCase( _T("X-Node") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"X-Node" ) == 0 )
 	{
 		m_bNotShareaza = TRUE; // Shareaza doesn't send this header
 	}
-	else if ( strHeader.CompareNoCase( _T("X-Queue") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"X-Queue" ) == 0 )
 	{
 		m_bQueueMe = TRUE;
 		m_nGnutella |= 1;
-		if ( strValue == _T("1.0") ) m_bNotShareaza = TRUE;			// Shareaza doesn't send this value
+		if ( strValue == L"1.0" ) m_bNotShareaza = TRUE;			// Shareaza doesn't send this value
 	}
-	else if (	strHeader.CompareNoCase( _T("X-Nick") ) == 0 ||
-				strHeader.CompareNoCase( _T("X-Name") ) == 0 ||
-				strHeader.CompareNoCase( _T("X-UserName") ) == 0 )
+	else if (	_wcsicmp( strHeader.c_str(), L"X-Nick" ) == 0 ||
+				_wcsicmp( strHeader.c_str(), L"X-Name" ) == 0 ||
+				_wcsicmp( strHeader.c_str(), L"X-UserName" ) == 0 )
 	{
-		m_sRemoteNick = URLDecode( strValue );
+		m_sRemoteNick = URLDecode( strValue.c_str() );
 	}
-	else if ( strHeader.CompareNoCase( _T("X-Features") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"X-Features" ) == 0 )
 	{
-		if ( _tcsistr( strValue, _T("g2/") ) != NULL ) m_nGnutella |= 2;
-		if ( _tcsistr( strValue, _T("gnet2/") ) != NULL ) m_nGnutella |= 2;
-		if ( _tcsistr( strValue, _T("gnutella2/") ) != NULL ) m_nGnutella |= 2;
+		if ( _tcsistr( strValue.c_str(), L"g2/" ) != NULL ) m_nGnutella |= 2;
+		if ( _tcsistr( strValue.c_str(), L"gnet2/" ) != NULL ) m_nGnutella |= 2;
+		if ( _tcsistr( strValue.c_str(), L"gnutella2/" ) != NULL ) m_nGnutella |= 2;
 		if ( m_nGnutella == 0 ) m_nGnutella = 1;
 	}
-	else if ( strHeader.CompareNoCase( _T("X-PAlt") ) == 0 ||
-			  strHeader.CompareNoCase( _T("FP-1a") ) == 0 ||
-			  strHeader.CompareNoCase( _T("FP-Auth-Challenge") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"X-PAlt" ) == 0 ||
+			  _wcsicmp( strHeader.c_str(), L"FP-1a" ) == 0 ||
+			  _wcsicmp( strHeader.c_str(), L"FP-Auth-Challenge" ) == 0 )
 	{
 		m_nGnutella |= 1;
 	}
@@ -298,7 +297,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 	{
 		// Too many connections from same host
 		SendResponse( IDR_HTML_BUSY, TRUE );
-		theApp.Message( MSG_ERROR, IDS_UPLOAD_BUSY_HOST, (LPCTSTR)m_sName, (LPCTSTR)m_sAddress, (LPCTSTR)m_sUserAgent );
+		wprintf( L"Refusing upload of \"%s\" to %s (%s), too many concurrent from host.\n", m_sName.c_str(), m_sAddress.c_str(), m_sUserAgent.c_str() );
 		return TRUE;
 	}
 	else if ( Security.IsClientBanned( m_sUserAgent ) )
@@ -319,34 +318,34 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 
 		// Assume certain capabilities for various Shareaza versions
 		m_nGnutella |= 3;
-		if ( m_sUserAgent == _T("Shareaza 1.4.0.0") ) m_bQueueMe = TRUE;
+		if ( m_sUserAgent == L"Shareaza 1.4.0.0" ) m_bQueueMe = TRUE;
 	}
-	else if ( _tcsistr( m_sUserAgent, _T("limewire") ) != NULL || // LimeWire(FrostWire)
-			  _tcsistr( m_sUserAgent, _T("phex") ) != NULL )
+	else if ( _tcsistr( m_sUserAgent.c_str(), L"limewire" ) != NULL || // LimeWire(FrostWire)
+			  _tcsistr( m_sUserAgent.c_str(), L"phex" ) != NULL )
 	{
 		// Assume Gnutella1 ONLY capability for certain user-agents
 		m_nGnutella = 1;
 	}
-	else if ( _tcsistr( m_sUserAgent, _T("trustyfiles") ) != NULL ||
-			  _tcsistr( m_sUserAgent, _T("gnucdna") ) != NULL ||
-			  _tcsistr( m_sUserAgent, _T("adagio") ) != NULL )
+	else if ( _tcsistr( m_sUserAgent.c_str(), L"trustyfiles" ) != NULL ||
+			  _tcsistr( m_sUserAgent.c_str(), L"gnucdna" ) != NULL ||
+			  _tcsistr( m_sUserAgent.c_str(), L"adagio" ) != NULL )
 	{
 		// Assume Gnutella2 capability for certain user-agents
 		m_nGnutella |= 3;
 	}
 
 	CBuffer pResponse;
-	CString sHeader;
+	std::wstring sHeader;
 	if ( ResourceRequest( m_sRequest, pResponse, sHeader ) )
 	{
 		m_nBandwidth = 0;
 
 		Write( _P("HTTP/1.1 200 OK\r\n") );
 		SendDefaultHeaders();
-		CString strLength;
-		strLength.Format( _T("Content-Length: %u\r\n"), pResponse.m_nLength );
+		std::wstring strLength;
+		strLength = std::format( L"Content-Length: {}\r\n",  pResponse.m_nLength  );
 		Write( strLength );
-		if ( ! sHeader.IsEmpty() )
+		if ( ! sHeader.empty() )
 			Write( sHeader );
 		Write( _P("\r\n") );
 
@@ -358,14 +357,14 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 
 		return TRUE;
 	}
-	else if ( m_sRequest == _T("/") || m_sRequest == _T("/gnutella/browse/v1") )
+	else if ( m_sRequest == L"/" || m_sRequest == L"/gnutella/browse/v1" )
 	{
 		// Requests for "/" or the browse path are handled the same way
 
-		if ( m_nAccept == 0 && m_sRequest == _T("/") )
+		if ( m_nAccept == 0 && m_sRequest == L"/" )
 		{
 			SendResponse( IDR_HTML_ABOUT );
-			theApp.Message( MSG_INFO, IDS_UPLOAD_ABOUT, (LPCTSTR)m_sAddress, (LPCTSTR)m_sUserAgent );
+			wprintf( L"Sending default HTML response to upload host %s (%s).\n", m_sAddress.c_str(), m_sUserAgent.c_str() );
 		}
 		else if ( ( m_nAccept == 0 && ! Settings.Community.ServeFiles ) ||
 				  ( m_nAccept == 1 && ! Settings.Community.ServeFiles ) ||
@@ -373,7 +372,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 				  ( ! RequestHostBrowse() ) )
 		{
 			SendResponse( IDR_HTML_ABOUT );
-			theApp.Message( MSG_ERROR, IDS_UPLOAD_BROWSE_DENIED, (LPCTSTR)m_sAddress );
+			wprintf( L"Denied browse user request from %s.\n", m_sAddress.c_str() );
 		}
 
 		return TRUE;
@@ -393,7 +392,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 	}
 	else if ( ::StartsWith( m_sRequest, _PT("/gnutella/metadata/v1?urn:") ) && Settings.Uploads.ShareMetadata )
 	{
-		LPCTSTR pszURN = (LPCTSTR)m_sRequest + 22;
+		const wchar_t* pszURN = m_sRequest.c_str() + 22;
 
 		{
 			CRazaSingleLock oLock( &Library.m_pSection );
@@ -428,11 +427,11 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 	}
 	else if ( Security.IsAgentBlocked( m_sUserAgent ) )
 	{
-		if ( m_sName.IsEmpty() ) m_sName = _T("file");
+		if ( m_sName.empty() ) m_sName = L"file";
 		SendResponse( IDR_HTML_BROWSER );
-		theApp.Message( MSG_ERROR, IDS_UPLOAD_BROWSER, (LPCTSTR)m_sAddress, (LPCTSTR)m_sName );
+		wprintf( L"Upload host %s is on the user-agent block list, denying request.\n", m_sAddress.c_str(), m_sName.c_str() );
 		Security.Complain( &m_pHost.sin_addr );
-		if ( m_sUserAgent.Find( _T("Mozilla") ) >= 0 ) return TRUE;
+		if ( m_sUserAgent.find(  L"Mozilla"  ) != std::wstring::npos ) return TRUE;
 		Remove( FALSE );
 		return FALSE;
 	}
@@ -442,7 +441,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 
 		if ( ::StartsWith( m_sRequest, _PT("/uri-res/N2R?urn:") ) )
 		{
-			LPCTSTR pszURN = (LPCTSTR)m_sRequest + 13;
+			const wchar_t* pszURN = m_sRequest.c_str() + 13;
 
 			CRazaSingleLock oLock( &Library.m_pSection );
 			if ( oLock.Lock( 1000 ) )
@@ -459,7 +458,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		else
 			SendResponse( IDR_HTML_DISABLED );
 
-		theApp.Message( MSG_ERROR, IDS_UPLOAD_DISABLED, (LPCTSTR)m_sAddress, (LPCTSTR)m_sUserAgent );
+		wprintf( L"Refusing upload to %s (%s), network disabled.\n", m_sAddress.c_str(), m_sUserAgent.c_str() );
 		if ( IsIPv6Host() )
 			Security.Ban( &m_pHostIPv6.sin6_addr, ban30Mins, FALSE );
 		else
@@ -469,7 +468,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 	}
 	else if ( ::StartsWith( m_sRequest, _PT("/gnutella/tigertree/v3?urn:") ) && Settings.Uploads.ShareTiger )
 	{
-		LPCTSTR pszURN = (LPCTSTR)m_sRequest + 23;
+		const wchar_t* pszURN = m_sRequest.c_str() + 23;
 
 		{
 			CRazaSingleLock oLock( &Library.m_pSection );
@@ -495,16 +494,16 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 	}
 	else if ( ::StartsWith( m_sRequest, _PT("/gnutella/thex/v1?urn:") ) && ( Settings.Uploads.ShareTiger || Settings.Uploads.ShareHashset ) )
 	{
-		LPCTSTR pszURN	= (LPCTSTR)m_sRequest + 18;
+		const wchar_t* pszURN	= m_sRequest.c_str() + 18;
 		uint32_t nDepth	= 0;
 
-		if ( LPCTSTR pszDepth = _tcsistr( m_sRequest, _T("depth=") ) )
+		if ( const wchar_t* pszDepth = _tcsistr( m_sRequest.c_str(), L"depth=" ) )
 		{
-			_stscanf( pszDepth + 6, _T("%lu"), &nDepth );
+			_stscanf( pszDepth + 6, L"%lu", &nDepth );
 		}
 
 		const bool bTigerTree = Settings.Uploads.ShareTiger;
-		const bool bHashset = ( _tcsistr( m_sRequest, _T("ed2k=1") ) != NULL ) && Settings.Uploads.ShareHashset;
+		const bool bHashset = ( _tcsistr( m_sRequest.c_str(), L"ed2k=1" ) != NULL ) && Settings.Uploads.ShareHashset;
 
 		{
 			CRazaSingleLock oLock( &Library.m_pSection );
@@ -534,7 +533,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 	}
 	else if ( ::StartsWith( m_sRequest, _PT("/uri-res/N2R?urn:") ) )
 	{
-		LPCTSTR pszURN = (LPCTSTR)m_sRequest + 13;
+		const wchar_t* pszURN = m_sRequest.c_str() + 13;
 
 		{
 			CRazaSingleLock oLock( &Library.m_pSection );
@@ -554,11 +553,11 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 	else if ( ::StartsWith( m_sRequest, _PT("/get/") ) )
 	{
 		uint32_t nIndex = 0;
-		CString strFile	= m_sRequest.Mid( 5 );
-		int32_t nChar = strFile.Find( '/' );
-		bool bByIndex = ( _stscanf( strFile, _T("%lu/"), &nIndex ) == 1 &&
-			nChar > 0 && nChar < strFile.GetLength() - 1 );
-		strFile = strFile.Mid( nChar + 1 );
+		std::wstring strFile	= m_sRequest.substr( (std::min)( size_t(  5  ), m_sRequest.size() ) );
+		int32_t nChar = strFile.find(  '/'  );
+		bool bByIndex = ( _stscanf( strFile.c_str(), L"%lu/", &nIndex ) == 1 &&
+			nChar > 0 && nChar < strFile.length() - 1 );
+		strFile = strFile.substr( (std::min)( size_t(  nChar + 1  ), strFile.size() ) );
 
 		CRazaSingleLock oLock( &Library.m_pSection );
 		if ( oLock.Lock( 1000 ) )
@@ -567,11 +566,11 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 			if ( bByIndex )
 			{
 				pFile = Library.LookupFile( nIndex, TRUE, TRUE );
-				if ( pFile && pFile->m_sName.CompareNoCase( strFile ) )
+				if ( pFile && _wcsicmp( pFile->m_sName.c_str(), strFile.c_str() ) )
 					pFile = NULL;
 			}
 			if ( ! pFile )
-				pFile = LibraryMaps.LookupFileByName( strFile, m_nSize, TRUE, TRUE );
+				pFile = LibraryMaps.LookupFileByName( strFile.c_str(), m_nSize, TRUE, TRUE );
 			if ( pFile )
 				return RequestSharedFile( pFile, oLock );
 		}
@@ -580,19 +579,19 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 	}
 	else
 	{
-		CString strFile = m_sRequest.Mid( 1 );
+		std::wstring strFile = m_sRequest.substr( (std::min)( size_t(  1  ), m_sRequest.size() ) );
 
 		CRazaSingleLock oLock( &Library.m_pSection );
 		if ( oLock.Lock( 1000 ) )
 		{
-			if ( CLibraryFile* pFile = LibraryMaps.LookupFileByName( strFile, m_nSize, TRUE, TRUE ) )
+			if ( CLibraryFile* pFile = LibraryMaps.LookupFileByName( strFile.c_str(), m_nSize, TRUE, TRUE ) )
 				return RequestSharedFile( pFile, oLock );
 		}
 		else
 			bBusy = TRUE;
 	}
 
-	if ( m_sName.IsEmpty() )
+	if ( m_sName.empty() )
 	{
 		if ( m_oSHA1 )
 			m_sName = m_oSHA1.toUrn();
@@ -603,12 +602,12 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 	if ( bBusy )
 	{
 		SendResponse( IDR_HTML_BUSY );
-		theApp.Message( MSG_ERROR, _T("Refusing upload of \"%s\" to %s, Library is busy."), (LPCTSTR)m_sName , (LPCTSTR)m_sAddress);
+		wprintf( L"Refusing upload of \"%s\" to %s, Library is busy.\n", m_sName.c_str(), m_sAddress.c_str() );
 	}
 	else
 	{
 		SendResponse( IDR_HTML_FILENOTFOUND );
-		theApp.Message( MSG_ERROR, IDS_UPLOAD_FILENOTFOUND, (LPCTSTR)m_sAddress, (LPCTSTR)m_sName );
+		wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), m_sName.c_str() );
 	}
 
 	return TRUE;
@@ -634,7 +633,7 @@ BOOL CUploadTransferHTTP::RequestSharedFile(CLibraryFile* pFile, CRazaSingleLock
 	{
 		oLibraryLock.Unlock();
 		SendResponse( IDR_HTML_HASHMISMATCH );
-		theApp.Message( MSG_ERROR, IDS_UPLOAD_HASH_MISMATCH, (LPCTSTR)m_sAddress, (LPCTSTR)m_sName );
+		wprintf( L"Upload host %s requested \"%s\" with different SHA1.\n", m_sAddress.c_str(), m_sName.c_str() );
 		return TRUE;
 	}
 
@@ -642,18 +641,18 @@ BOOL CUploadTransferHTTP::RequestSharedFile(CLibraryFile* pFile, CRazaSingleLock
 	{
 		oLibraryLock.Unlock();
 		SendResponse( IDR_HTML_DISABLED );
-		theApp.Message( MSG_ERROR, IDS_UPLOAD_DISABLED, (LPCTSTR)m_sAddress, (LPCTSTR)m_sName );
+		wprintf( L"Refusing upload to %s (%s), network disabled.\n", m_sAddress.c_str(), m_sName.c_str() );
 		return TRUE;
 	}
 
 	if ( ! UploadQueues.CanUpload( PROTOCOL_HTTP, pFile ) )
 	{
 		// File is not uploadable. (No queue, is a ghost, etc)
-		if ( m_sName.IsEmpty() ) m_sName = m_oSHA1.toUrn();
+		if ( m_sName.empty() ) m_sName = m_oSHA1.toUrn();
 
 		oLibraryLock.Unlock();
 		SendResponse( IDR_HTML_FILENOTFOUND );
-		theApp.Message( MSG_ERROR, IDS_UPLOAD_FILENOTFOUND, (LPCTSTR)m_sAddress, (LPCTSTR)m_sName );
+		wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), m_sName.c_str() );
 		return TRUE;
 	}
 
@@ -662,7 +661,7 @@ BOOL CUploadTransferHTTP::RequestSharedFile(CLibraryFile* pFile, CRazaSingleLock
 	m_bMetadata		= ( pFile->m_pMetadata != NULL && ( pFile->m_bMetadataAuto == FALSE || pFile->m_nVirtualSize > 0 ) );
 
 	if ( ! HasHash() )
-		m_sLocations.Empty();
+		m_sLocations.clear();
 
 	if ( m_nOffset == SIZE_UNKNOWN )
 		m_nOffset = 0;
@@ -673,14 +672,14 @@ BOOL CUploadTransferHTTP::RequestSharedFile(CLibraryFile* pFile, CRazaSingleLock
 	{
 		oLibraryLock.Unlock();
 		SendResponse( IDR_HTML_BADRANGE );
-		theApp.Message( MSG_ERROR, IDS_UPLOAD_BAD_RANGE, (LPCTSTR)m_sAddress, (LPCTSTR)m_sName );
+		wprintf( L"Upload host %s requested an unsatisfiable range of file \"%s\".\n", m_sAddress.c_str(), m_sName.c_str() );
 		return TRUE;
 	}
 
-	if ( m_sLocations.GetLength() )
+	if ( m_sLocations.length() )
 	{
-		pFile->AddAlternateSources( m_sLocations );
-		m_sLocations.Empty();
+		pFile->AddAlternateSources( m_sLocations.c_str() );
+		m_sLocations.clear();
 	}
 
 	if ( Settings.Library.SourceMesh && m_nGnutella > 1 )
@@ -705,8 +704,7 @@ BOOL CUploadTransferHTTP::RequestPartialFile(CDownload* pDownload)
 	if ( ! RequestPartial( pDownload ) )
 	{
 		SendResponse( IDR_HTML_HASHMISMATCH );
-		theApp.Message( MSG_WARNING, IDS_UPLOAD_HASH_MISMATCH,
-			(LPCTSTR)m_sAddress, (LPCTSTR)m_sName );
+		wprintf( L"Upload host %s requested \"%s\" with different SHA1.\n", m_sAddress.c_str(), m_sName.c_str() );
 		return TRUE;
 	}
 
@@ -716,10 +714,10 @@ BOOL CUploadTransferHTTP::RequestPartialFile(CDownload* pDownload)
 	m_bHashset		= ( m_oED2K && pDownload->GetHashset() != NULL );
 	m_bMetadata		= pDownload->HasMetadata();
 
-	if ( m_sLocations.GetLength() )
+	if ( m_sLocations.length() )
 	{
-		pDownload->AddSourceURLs( m_sLocations );
-		m_sLocations.Empty();
+		pDownload->AddSourceURLs( m_sLocations.c_str() );
+		m_sLocations.clear();
 	}
 
 	if ( Settings.Library.SourceMesh )
@@ -751,8 +749,7 @@ BOOL CUploadTransferHTTP::RequestPartialFile(CDownload* pDownload)
 		else
 		{
 			SendResponse( IDR_HTML_FILENOTFOUND );
-			theApp.Message( MSG_INFO, IDS_UPLOAD_FILENOTFOUND,
-				(LPCTSTR)m_sAddress, (LPCTSTR)m_sName );
+			wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), m_sName.c_str() );
 			return TRUE;
 		}
 	}
@@ -775,8 +772,7 @@ BOOL CUploadTransferHTTP::RequestPartialFile(CDownload* pDownload)
 
 	StartSending( upsResponse );
 
-	theApp.Message( MSG_INFO, IDS_UPLOAD_BAD_RANGE, (LPCTSTR)m_sAddress,
-		(LPCTSTR)m_sName );
+	wprintf( L"Upload host %s requested an unsatisfiable range of file \"%s\".\n", m_sAddress.c_str(), m_sName.c_str() );
 
 	return TRUE;
 }
@@ -811,10 +807,10 @@ BOOL CUploadTransferHTTP::QueueRequest()
 			assert( m_pQueue != NULL );
 
 			// If the queue can't accept this file
-			if ( ! m_pQueue->CanAccept( m_nProtocol, m_sName, m_nSize,
-				( m_bFilePartial ? CUploadQueue::ulqPartial: CUploadQueue::ulqLibrary ), m_sFileTags ) )
+			if ( ! m_pQueue->CanAccept( m_nProtocol, m_sName.c_str(), m_nSize,
+				( m_bFilePartial ? CUploadQueue::ulqPartial: CUploadQueue::ulqLibrary ), m_sFileTags.c_str() ) )
 			{	// This is probably a partial that has completed
-				theApp.Message( MSG_DEBUG, _T("File queue error- Partial may have recently completed") );
+				wprintf( L"File queue error- Partial may have recently completed\n" );
 
 				// Might as well allow the upload... so don't do anything.
 				//assert( FALSE );
@@ -833,8 +829,8 @@ BOOL CUploadTransferHTTP::QueueRequest()
 		else if ( UploadQueues.Enqueue( this ) )
 		{
 			assert( m_pQueue != NULL );
-			assert( m_pQueue->CanAccept( m_nProtocol, m_sName, m_nSize,
-				( m_bFilePartial ? CUploadQueue::ulqPartial : CUploadQueue::ulqLibrary ), m_sFileTags ) );
+			assert( m_pQueue->CanAccept( m_nProtocol, m_sName.c_str(), m_nSize,
+				( m_bFilePartial ? CUploadQueue::ulqPartial : CUploadQueue::ulqLibrary ), m_sFileTags.c_str() ) );
 
 			nPosition = UploadQueues.GetPosition( this, TRUE );
 			if ( nPosition == 0 )
@@ -870,7 +866,7 @@ BOOL CUploadTransferHTTP::QueueRequest()
 
 	if ( m_pQueue != NULL )
 	{
-		CString strHeader, strName;
+		std::wstring strHeader, strName;
 
 		Write( _P("HTTP/1.1 503 Busy Queued\r\n") );
 
@@ -885,19 +881,17 @@ BOOL CUploadTransferHTTP::QueueRequest()
 		if ( UploadQueues.Check( m_pQueue ) )
 		{
 			strName = m_pQueue->m_sName;
-			strName.Replace( _T("\""), _T("'") );
+			/* Replace */ for ( size_t rpos = 0; ( rpos = strName.find(  L"\"", rpos ) ) != std::wstring::npos; ) { strName.replace( rpos, wcslen(  L"\"" ),  L"'"  ); rpos += wcslen(  L"'"  ); };
 
-			strHeader.Format( _T("X-Queue: position=%d,length=%u,limit=%u,pollMin=%lu,pollMax=%lu,id=\"%s\"\r\n"),
-				nPosition,
-				m_pQueue->GetQueuedCount(),
-				m_pQueue->GetTransferCount( TRUE ),
-				Settings.Uploads.QueuePollMin / nTimeScale,
-				Settings.Uploads.QueuePollMax / nTimeScale,
-				(LPCTSTR)strName );
+			strHeader = std::format( L"X-Queue: position={},length={},limit={},pollMin={},pollMax={},id=\"{}\"\r\n", 
+				nPosition, 
+				m_pQueue->GetQueuedCount(), 
+				m_pQueue->GetTransferCount( TRUE ), 
+				Settings.Uploads.QueuePollMin / nTimeScale, 
+				Settings.Uploads.QueuePollMax / nTimeScale, 
+				strName.c_str()  );
 
-			theApp.Message( MSG_INFO, IDS_UPLOAD_QUEUED, (LPCTSTR)m_sName,
-				(LPCTSTR)m_sAddress, nPosition, m_pQueue->GetQueuedCount(),
-				(LPCTSTR)strName );
+			wprintf( L"Too busy to upload \"%s\" to %s, queued at #%i of %i (\"%s\").\n", m_sName.c_str(), m_sAddress.c_str(), nPosition, m_pQueue->GetQueuedCount(), strName.c_str() );
 
 		}
 
@@ -912,9 +906,8 @@ BOOL CUploadTransferHTTP::QueueRequest()
 	}
 	else
 	{
-		theApp.Message( MSG_ERROR, ( nError ? nError : ( m_bQueueMe ?
-			IDS_UPLOAD_BUSY_QUEUE : IDS_UPLOAD_BUSY_OLD ) ),
-			(LPCTSTR)m_sName, (LPCTSTR)m_sAddress, (LPCTSTR)m_sUserAgent );
+		// wprintf( ( nError ? nError : ( m_bQueueMe ?
+		// 		IDS_UPLOAD_BUSY_QUEUE : IDS_UPLOAD_BUSY_OLD ) ), m_sName.c_str(), m_sAddress.c_str(), m_sUserAgent.c_str() );  // 日志 API 已随 MFC 日志系统移除
 		SendResponse( IDR_HTML_BUSY, TRUE );
 	}
 
@@ -926,11 +919,11 @@ BOOL CUploadTransferHTTP::QueueRequest()
 
 void CUploadTransferHTTP::SendDefaultHeaders()
 {
-	CString strLine = Settings.SmartAgent();
+	std::wstring strLine = Settings.SmartAgent();
 
-	if ( strLine.GetLength() )
+	if ( strLine.length() )
 	{
-		strLine = _T("Server: ") + strLine + _T("\r\n");
+		strLine = L"Server: " + strLine + L"\r\n";
 		Write( strLine );
 	}
 
@@ -938,13 +931,13 @@ void CUploadTransferHTTP::SendDefaultHeaders()
 	{
 		if ( IsIPv6Host() )
 		{
-			strLine.Format( _T("Remote-IP: %s\r\n"), (LPCTSTR)HostToString( &m_pHostIPv6 ) );
+			strLine = std::format( L"Remote-IP: {}\r\n",  HostToString( &m_pHostIPv6 ).c_str()  );
 			Write( strLine );
 		}
 		else
 		{
 			// Tell the remote computer what IP address it has from here with a header like "Remote-IP: 81.103.192.245"
-			strLine.Format( _T("Remote-IP: %s:%i\r\n"), (LPCTSTR)CString( inet_ntoa( m_pHost.sin_addr ) ), htons( m_pHost.sin_port ) );
+			strLine = std::format( L"Remote-IP: {}:{}\r\n",  WideFromAscii( inet_ntoa( m_pHost.sin_addr  ) ).c_str(),  htons( m_pHost.sin_port )  );
 			Write( strLine );
 		}
 	}
@@ -969,14 +962,14 @@ void CUploadTransferHTTP::SendDefaultHeaders()
 	if ( m_nRequests <= 1 )
 	{
 		if ( m_bInitiated ) SendMyAddress();
-		strLine.Format( _T("X-PerHost: %lu\r\n"), Settings.Uploads.MaxPerHost );
+		strLine = std::format( L"X-PerHost: {}\r\n",  Settings.Uploads.MaxPerHost  );
 		Write( strLine );
 
-		strLine = MyProfile.GetNick().Left( 255 );
+		strLine = MyProfile.GetNick().substr( 0,  255  );
 
-		if ( strLine.GetLength() > 0 )
+		if ( strLine.length() > 0 )
 		{
-			strLine = _T("X-Nick: ") + URLEncode( strLine ) + _T("\r\n");
+			strLine = L"X-Nick: " + URLEncode( strLine.c_str() ) + L"\r\n";
 			Write( strLine );
 		}
 	}
@@ -987,10 +980,10 @@ void CUploadTransferHTTP::SendDefaultHeaders()
 
 void CUploadTransferHTTP::SendFileHeaders()
 {
-	if ( ! m_sName.IsEmpty() )
+	if ( ! m_sName.empty() )
 	{
 		Write( _P("Content-Disposition: attachment; filename=\"") );
-		Write( URLEncode( PathFindFileName( m_sName ) ) );
+		Write( URLEncode( PathFindFileName( m_sName.c_str() ) ) );
 		Write( _P("\"\r\n") );
 	}
 
@@ -1024,16 +1017,16 @@ void CUploadTransferHTTP::SendFileHeaders()
 
 	if ( m_bTigerTree && Settings.Uploads.ShareTiger )
 	{
-		CString strTigerURL;
-		strTigerURL.Format( _T("X-Thex-URI: /gnutella/thex/v1?%s&depth=%u&ed2k=%d;%s\r\n"),
-			(LPCTSTR)m_oTiger.toUrn(), Settings.Library.TigerHeight, ( ( m_bHashset && Settings.Uploads.ShareHashset ) ? 1 : 0 ), (LPCTSTR)m_oTiger.toString() );
+		std::wstring strTigerURL;
+		strTigerURL = std::format( L"X-Thex-URI: /gnutella/thex/v1?{}&depth={}&ed2k={};{}\r\n", 
+			m_oTiger.toUrn().c_str(),  Settings.Library.TigerHeight,  ( ( m_bHashset && Settings.Uploads.ShareHashset ) ? 1 : 0 ),  m_oTiger.toString().c_str()  );
 		Write( strTigerURL );
 	}
 	else if ( m_bHashset && Settings.Uploads.ShareHashset )
 	{
-		CString strTigerURL;
-		strTigerURL.Format( _T("X-Thex-URI: /gnutella/thex/v1?%s&ed2k=1;%s\r\n"),
-			(LPCTSTR)m_oED2K.toUrn(), (LPCTSTR)m_oED2K.toString() );
+		std::wstring strTigerURL;
+		strTigerURL = std::format( L"X-Thex-URI: /gnutella/thex/v1?{}&ed2k=1;{}\r\n", 
+			m_oED2K.toUrn().c_str(),  m_oED2K.toString().c_str()  );
 		Write( strTigerURL );
 	}
 
@@ -1044,16 +1037,16 @@ void CUploadTransferHTTP::SendFileHeaders()
 		Write( _P("\r\n") );
 	}
 
-	if ( m_sRanges.GetLength() )
+	if ( m_sRanges.length() )
 	{
 		Write( _P("X-Available-Ranges: ") );
 		Write( m_sRanges );
 		Write( _P("\r\n") );
 	}
 
-	if ( m_sLocations.GetLength() )
+	if ( m_sLocations.length() )
 	{
-		if ( m_sLocations.Find( _T("://") ) < 0 )
+		if ( m_sLocations.find(  L"://"  ) == std::wstring::npos )
 			Write( _P("X-Alt: ") );
 		else
 			Write( _P("Alt-Location: ") );
@@ -1063,7 +1056,7 @@ void CUploadTransferHTTP::SendFileHeaders()
 
 	if ( m_nGnutella < 2 )
 	{
-		LPCTSTR pszURN = (LPCTSTR)m_sRequest + 13;
+		const wchar_t* pszURN = m_sRequest.c_str() + 13;
 
 		// Send X-NAlt for partial transfers only
 		if ( CDownload* pDownload = Downloads.FindByURN( pszURN ) )
@@ -1113,15 +1106,15 @@ BOOL CUploadTransferHTTP::OpenFileSendHeaders()
 	SendDefaultHeaders();
 	SendFileHeaders();
 
-	Write( _T("Content-Type: ") + ShellIcons.GetMIME( PathFindExtension( m_sName ) ) + _T("\r\n") );
+	Write( L"Content-Type: application/x-binary\r\n" );
 
-	CString strResponse;
-	strResponse.Format( _T("Content-Length: %I64u\r\n"), m_nLength );
+	std::wstring strResponse;
+	strResponse = std::format( L"Content-Length: {}\r\n",  m_nLength  );
 	Write( strResponse );
 
 	if ( m_nLength != m_nSize )
 	{
-		strResponse.Format( _T("Content-Range: bytes=%I64u-%I64u/%I64u\r\n"), m_nOffset, m_nOffset + m_nLength - 1, m_nSize );
+		strResponse = std::format( L"Content-Range: bytes={}-{}/{}\r\n",  m_nOffset,  m_nOffset + m_nLength - 1,  m_nSize  );
 		Write( strResponse );
 	}
 
@@ -1136,8 +1129,7 @@ BOOL CUploadTransferHTTP::OpenFileSendHeaders()
 
 	if ( m_bHead )
 	{
-		theApp.Message( MSG_INFO, IDS_UPLOAD_HEADERS, (LPCTSTR)m_sName,
-			(LPCTSTR)m_sAddress, (LPCTSTR)m_sUserAgent );
+		wprintf( L"Sending upload headers from \"%s\" to host %s (%s).\n", m_sName.c_str(), m_sAddress.c_str(), m_sUserAgent.c_str() );
 
 		StartSending( upsResponse );
 	}
@@ -1145,16 +1137,12 @@ BOOL CUploadTransferHTTP::OpenFileSendHeaders()
 	{
 		if ( m_pBaseFile->m_nRequests++ == 0 )
 		{
-			theApp.Message( MSG_NOTICE, IDS_UPLOAD_FILE,
-				(LPCTSTR)m_sName, (LPCTSTR)m_sAddress );
+			wprintf( L"Uploading file \"%s\" to host %s...\n", m_sName.c_str(), m_sAddress.c_str() );
 
-			PostMainWndMessage( WM_NOWUPLOADING, 0, (LPARAM)new CString( m_pBaseFile->m_sPath ) );
+			PostMainWndMessage( WM_NOWUPLOADING, 0, (LPARAM)new std::wstring( m_pBaseFile->m_sPath ) );
 		}
 
-		theApp.Message( MSG_INFO,
-			m_sRanges.GetLength() ? IDS_UPLOAD_PARTIAL_CONTENT : IDS_UPLOAD_CONTENT,
-			m_nOffset, m_nOffset + m_nLength - 1, (LPCTSTR)m_sName,
-			(LPCTSTR)m_sAddress, (LPCTSTR)m_sUserAgent );
+		// wprintf( m_sRanges.length() ? IDS_UPLOAD_PARTIAL_CONTENT : IDS_UPLOAD_CONTENT, m_nOffset, m_nOffset + m_nLength - 1, m_sName.c_str(), m_sAddress.c_str(), m_sUserAgent.c_str() );  // 日志 API 已随 MFC 日志系统移除
 
 		StartSending( upsUploading );
 	}
@@ -1226,7 +1214,7 @@ void CUploadTransferHTTP::OnCompleted()
 	m_pBaseFile->AddFragment( m_nOffset, m_nLength );
 	// m_pBaseFile = NULL;
 
-	theApp.Message( MSG_INFO, IDS_UPLOAD_FINISHED, (LPCTSTR)m_sName, (LPCTSTR)m_sAddress );
+	wprintf( L"Finished uploading part of \"%s\" to %s.\n", m_sName.c_str(), m_sAddress.c_str() );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1309,26 +1297,25 @@ void CUploadTransferHTTP::OnDropped()
 BOOL CUploadTransferHTTP::RequestMetadata(CXMLElement* pMetadata)
 {
 	assert( pMetadata != NULL );
-	CStringA strXML = UTF8Encode( pMetadata->ToString( TRUE, TRUE ) );
+	std::string strXML = UTF8Encode( pMetadata->ToString( TRUE, TRUE ) );
 	delete pMetadata;
 
 	Write( _P("HTTP/1.1 200 OK\r\n") );
 	SendDefaultHeaders();
 	Write( _P("Content-Type: text/xml\r\n") );
 
-	CString strHeader;
-	strHeader.Format( _T("Content-Length: %d\r\n"), strXML.GetLength() );
+	std::wstring strHeader;
+	strHeader = std::format( L"Content-Length: {}\r\n",  strXML.length()  );
 	Write( strHeader );
 	Write( _P("\r\n") );
 
 	LogOutgoing();
 
-	if ( ! m_bHead ) Write( (LPCSTR)strXML, strXML.GetLength() );
+	if ( ! m_bHead ) Write( strXML.c_str(), strXML.length() );
 
 	StartSending( upsMetadata );
 
-	theApp.Message( MSG_INFO, IDS_UPLOAD_METADATA_SEND,
-		(LPCTSTR)m_sName, (LPCTSTR)m_sAddress );
+	wprintf( L"Uploading metadata for \"%s\" to %s.\n", m_sName.c_str(), m_sAddress.c_str() );
 
 	return TRUE;
 }
@@ -1344,10 +1331,10 @@ BOOL CUploadTransferHTTP::RequestTigerTreeRaw(const CTigerTree* pTigerTree, BOOL
 	if ( ! pTigerTree || ! pTigerTree->ToBytes( &pSerialTree, &nSerialTree ) )
 	{
 		ClearHashes();
-		m_sLocations.Empty();
+		m_sLocations.clear();
 
 		SendResponse( IDR_HTML_FILENOTFOUND, TRUE );
-		theApp.Message( MSG_ERROR, IDS_UPLOAD_FILENOTFOUND, (LPCTSTR)m_sAddress, (LPCTSTR)m_sName );
+		wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), m_sName.c_str() );
 
 		return TRUE;
 	}
@@ -1368,7 +1355,7 @@ BOOL CUploadTransferHTTP::RequestTigerTreeRaw(const CTigerTree* pTigerTree, BOOL
 
 	if ( m_nLength <= nSerialTree )
 	{
-		CString strHeader;
+		std::wstring strHeader;
 
 		if ( m_nLength != nSerialTree )
 			Write( _P("HTTP/1.1 206 OK\r\n") );
@@ -1378,12 +1365,12 @@ BOOL CUploadTransferHTTP::RequestTigerTreeRaw(const CTigerTree* pTigerTree, BOOL
 		SendDefaultHeaders();
 
 		Write( _P("Content-Type: application/tigertree-breadthfirst\r\n") );
-		strHeader.Format( _T("Content-Length: %I64u\r\n"), m_nLength );
+		strHeader = std::format( L"Content-Length: {}\r\n",  m_nLength  );
 		Write( strHeader );
 
 		if ( m_nLength != nSerialTree )
 		{
-			strHeader.Format( _T("Content-Range: %I64u-%I64u\r\n"), m_nOffset, m_nOffset + m_nLength - 1 );
+			strHeader = std::format( L"Content-Range: {}-{}\r\n",  m_nOffset,  m_nOffset + m_nLength - 1  );
 			Write( strHeader );
 		}
 
@@ -1395,17 +1382,16 @@ BOOL CUploadTransferHTTP::RequestTigerTreeRaw(const CTigerTree* pTigerTree, BOOL
 
 		StartSending( upsTigerTree );
 
-		theApp.Message( MSG_INFO, IDS_UPLOAD_TIGER_SEND,
-			(LPCTSTR)m_sName, (LPCTSTR)m_sAddress );
+		wprintf( L"Uploading tiger-tree data for \"%s\" to %s.\n", m_sName.c_str(), m_sAddress.c_str() );
 	}
 	else
 	{
-		m_sRanges.Format( _T("0-%I64u"), (QWORD)nSerialTree - 1 );
+		m_sRanges = std::format( L"0-{}",  (QWORD)nSerialTree - 1  );
 		ClearHashes();
-		m_sLocations.Empty();
+		m_sLocations.clear();
 
 		SendResponse( IDR_HTML_BADRANGE, TRUE );
-		theApp.Message( MSG_ERROR, IDS_UPLOAD_BAD_RANGE, (LPCTSTR)m_sAddress, (LPCTSTR)m_sName );
+		wprintf( L"Upload host %s requested an unsatisfiable range of file \"%s\".\n", m_sAddress.c_str(), m_sName.c_str() );
 	}
 
 	GlobalFree( pSerialTree );
@@ -1425,37 +1411,31 @@ BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int
 
 	if ( pTigerTree && pTigerTree->ToBytes( &pSerialTree, &nSerialTree, nDepth ) )
 	{
-		CString strUUID, strXML;
+		std::wstring strUUID, strXML;
 		Hashes::Guid oGUID;
 		Network.CreateID( oGUID );
 		GUID pUUID;
 		std::memcpy( &pUUID, &oGUID[ 0 ], sizeof( pUUID ) );
-		strUUID.Format( _T("uuid:%.8x-%.4x-%.4x-%.2x%.2x-%.2x%.2x%.2x%.2x%.2x%.2x"),
-			pUUID.Data1, pUUID.Data2, pUUID.Data3,
-			pUUID.Data4[0], pUUID.Data4[1], pUUID.Data4[2], pUUID.Data4[3],
-			pUUID.Data4[4], pUUID.Data4[5], pUUID.Data4[6], pUUID.Data4[7] );
+		strUUID = std::format( L"uuid:{:08x}-{:04x}-{:04x}-{:02x}{:02x}-{:02x}{:02x}{:02x}{:02x}{:02x}{:02x}", 
+			pUUID.Data1,  pUUID.Data2,  pUUID.Data3, 
+			pUUID.Data4[0],  pUUID.Data4[1],  pUUID.Data4[2],  pUUID.Data4[3], 
+			pUUID.Data4[4],  pUUID.Data4[5],  pUUID.Data4[6],  pUUID.Data4[7]  );
 
 		if ( nDepth < 1 || nDepth > (int32_t)pTigerTree->GetHeight() )
 			nDepth = pTigerTree->GetHeight();
 
-		strXML.Format(	_T("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n")
-						_T("<!DOCTYPE hashtree SYSTEM \"http://open-content.net/spec/thex/thex.dtd\">\r\n")
-						_T("<hashtree>\r\n")
-						_T("\t<file size=\"%I64u\" segmentsize=\"1024\"/>\r\n")
-						_T("\t<digest algorithm=\"http://open-content.net/spec/digest/tiger\" outputsize=\"24\"/>\r\n")
-						_T("\t<serializedtree depth=\"%d\" type=\"http://open-content.net/spec/thex/breadthfirst\" uri=\"%s\"/>\r\n")
-						_T("</hashtree>"),
-						m_nSize, nDepth, (LPCTSTR)strUUID );
+		strXML = std::format( L"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n<!DOCTYPE hashtree SYSTEM \"http://open-content.net/spec/thex/thex.dtd\">\r\n<hashtree>\r\n\t<file size=\"{}\" segmentsize=\"1024\"/>\r\n\t<digest algorithm=\"http://open-content.net/spec/digest/tiger\" outputsize=\"24\"/>\r\n\t<serializedtree depth=\"{}\" type=\"http://open-content.net/spec/thex/breadthfirst\" uri=\"{}\"/>\r\n</hashtree>", 
+						m_nSize,  nDepth,  strUUID.c_str()  );
 
-		CStringA strXMLUTF8 = UTF8Encode( strXML );
+		std::string strXMLUTF8 = UTF8Encode( strXML );
 
-		int32_t nUUID = WideCharToMultiByte( CP_ACP, 0, strUUID, -1, NULL, 0, NULL, NULL );
-		LPSTR pszUUID = new CHAR[ nUUID ];
-		WideCharToMultiByte( CP_ACP, 0, strUUID, -1, pszUUID, nUUID, NULL, NULL );
+		int32_t nUUID = WideCharToMultiByte( CP_ACP, 0, strUUID.c_str(), -1, NULL, 0, NULL, NULL );
+		char* pszUUID = new CHAR[ nUUID ];
+		WideCharToMultiByte( CP_ACP, 0, strUUID.c_str(), -1, pszUUID, nUUID, NULL, NULL );
 
-		pDIME.WriteDIME( 1, _P(""), _P("text/xml"), strXMLUTF8, strXMLUTF8.GetLength() );
+		pDIME.WriteDIME( 1, "", 0, "text/xml", 8, strXMLUTF8.c_str(), strXMLUTF8.length() );
 		pDIME.WriteDIME( pHashset ? 0 : 2, pszUUID, nUUID - 1,
-			_P("http://open-content.net/spec/thex/breadthfirst"), pSerialTree, nSerialTree );
+			"http://open-content.net/spec/thex/breadthfirst", ( sizeof( "http://open-content.net/spec/thex/breadthfirst" ) - 1 ), pSerialTree, nSerialTree );
 		GlobalFree( pSerialTree );
 
 		delete [] pszUUID;
@@ -1468,8 +1448,8 @@ BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int
 
 	if ( pHashset && pHashset->ToBytes( &pSerialTree, &nSerialTree ) )
 	{
-		pDIME.WriteDIME( 2, _P(""),
-			_P("http://edonkey2000.com/spec/md4-hashset"), pSerialTree, nSerialTree );
+		pDIME.WriteDIME( 2, "", 0,
+			"http://edonkey2000.com/spec/md4-hashset", ( sizeof( "http://edonkey2000.com/spec/md4-hashset" ) - 1 ), pSerialTree, nSerialTree );
 		GlobalFree( pSerialTree );
 
 		bSendDIME = TRUE;
@@ -1481,10 +1461,10 @@ BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int
 	if ( ! bSendDIME )
 	{
 		ClearHashes();
-		m_sLocations.Empty();
+		m_sLocations.clear();
 
 		SendResponse( IDR_HTML_FILENOTFOUND, TRUE );
-		theApp.Message( MSG_ERROR, IDS_UPLOAD_FILENOTFOUND, (LPCTSTR)m_sAddress, (LPCTSTR)m_sName );
+		wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), m_sName.c_str() );
 
 		return TRUE;
 	}
@@ -1502,7 +1482,7 @@ BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int
 
 	if ( m_nLength <= pDIME.m_nLength )
 	{
-		CString strHeader;
+		std::wstring strHeader;
 
 		if ( m_nLength != pDIME.m_nLength )
 			Write( _P("HTTP/1.1 206 OK\r\n") );
@@ -1512,12 +1492,12 @@ BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int
 		SendDefaultHeaders();
 
 		Write( _P("Content-Type: application/dime\r\n") );
-		strHeader.Format( _T("Content-Length: %I64u\r\n"), m_nLength );
+		strHeader = std::format( L"Content-Length: {}\r\n",  m_nLength  );
 		Write( strHeader );
 
 		if ( m_nLength != pDIME.m_nLength )
 		{
-			strHeader.Format( _T("Content-Range: %I64u-%I64u\r\n"), m_nOffset, m_nOffset + m_nLength - 1 );
+			strHeader = std::format( L"Content-Range: {}-{}\r\n",  m_nOffset,  m_nOffset + m_nLength - 1  );
 			Write( strHeader );
 		}
 
@@ -1532,17 +1512,16 @@ BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int
 
 		StartSending( upsTigerTree );
 
-		theApp.Message( MSG_INFO, IDS_UPLOAD_TIGER_SEND,
-			(LPCTSTR)m_sName, (LPCTSTR)m_sAddress );
+		wprintf( L"Uploading tiger-tree data for \"%s\" to %s.\n", m_sName.c_str(), m_sAddress.c_str() );
 	}
 	else
 	{
-		m_sRanges.Format( _T("0-%I64u"), (QWORD)pDIME.m_nLength - 1 );
+		m_sRanges = std::format( L"0-{}",  (QWORD)pDIME.m_nLength - 1  );
 		ClearHashes();
-		m_sLocations.Empty();
+		m_sLocations.clear();
 
 		SendResponse( IDR_HTML_BADRANGE, TRUE );
-		theApp.Message( MSG_ERROR, IDS_UPLOAD_BAD_RANGE, (LPCTSTR)m_sAddress, (LPCTSTR)m_sName );
+		wprintf( L"Upload host %s requested an unsatisfiable range of file \"%s\".\n", m_sAddress.c_str(), m_sName.c_str() );
 	}
 
 	return TRUE;
@@ -1558,7 +1537,7 @@ BOOL CUploadTransferHTTP::RequestHostBrowse()
 	if ( m_nAccept == 0 )
 	{
 		// Create library file list
-		CAutoPtr< CXMLElement > pXML( LibraryFolders.CreateXML( _T("/"), TRUE, xmlDefault ) );
+		CAutoPtr< CXMLElement > pXML( LibraryFolders.CreateXML( L"/", TRUE, xmlDefault ) );
 		if ( ! pXML )
 			// Out of memory
 			return FALSE;
@@ -1578,9 +1557,9 @@ BOOL CUploadTransferHTTP::RequestHostBrowse()
 		if ( Settings.Community.ServeProfile && MyProfile.IsValid() )
 		{
 			CG2Packet* pProfile = CG2Packet::New( G2_PACKET_PROFILE_DELIVERY, TRUE );
-			CString strXML = MyProfile.GetXML()->ToString( TRUE );
-			pProfile->WritePacket( G2_PACKET_XML, pProfile->GetStringLen( strXML ) );
-			pProfile->WriteString( strXML, FALSE );
+			std::wstring strXML = MyProfile.GetXML()->ToString( TRUE );
+			pProfile->WritePacket( G2_PACKET_XML, pProfile->GetStringLen( strXML.c_str() ) );
+			pProfile->WriteString( strXML.c_str(), FALSE );
 			pProfile->ToBuffer( &pBuffer );
 			pProfile->Release();
 		}
@@ -1617,12 +1596,12 @@ BOOL CUploadTransferHTTP::RequestHostBrowse()
 		Write( _P("Content-Type: application/x-gnutella2\r\n") );
 	}
 
-	m_bDeflate = m_bDeflate && pBuffer.Deflate( TRUE );
+	m_bDeflate = m_bDeflate && RazaCompression::Deflate( pBuffer, TRUE );
 
 	if ( m_bDeflate ) Write( _P("Content-Encoding: deflate\r\n") );
 
-	CString strLength;
-	strLength.Format( _T("Content-Length: %lu\r\n\r\n"), pBuffer.m_nLength );
+	std::wstring strLength;
+	strLength = std::format( L"Content-Length: {}\r\n\r\n",  pBuffer.m_nLength  );
 	Write( strLength );
 
 	LogOutgoing();
@@ -1633,7 +1612,7 @@ BOOL CUploadTransferHTTP::RequestHostBrowse()
 
 	StartSending( upsBrowse );
 
-	theApp.Message( MSG_NOTICE, IDS_UPLOAD_BROWSE, (LPCTSTR)m_sAddress, (LPCTSTR)m_sUserAgent );
+	wprintf( L"Upload host %s (%s) sent a browse user request, responding...\n", m_sAddress.c_str(), m_sUserAgent.c_str() );
 
 	return TRUE;
 }
@@ -1645,13 +1624,13 @@ void CUploadTransferHTTP::SendResponse(UINT nResourceID, BOOL bFileHeaders)
 {
 	m_nBandwidth = 0;
 
-	CString strResponse;
-	CString strBody = LoadRichHTML( nResourceID, strResponse, this );
+	std::wstring strResponse;
+	std::wstring strBody = LoadRichHTML( nResourceID, strResponse, this );
 
-	if ( strResponse.IsEmpty() )
+	if ( strResponse.empty() )
 		Write( _P("HTTP/1.1 200 OK\r\n") );
 	else
-		Write( _T("HTTP/1.1 ") + strResponse );
+		Write( L"HTTP/1.1 " + strResponse );
 
 	SendDefaultHeaders();
 
@@ -1663,15 +1642,15 @@ void CUploadTransferHTTP::SendResponse(UINT nResourceID, BOOL bFileHeaders)
 
 	Write( _P("Content-Type: text/html\r\n") );
 
-	CStringA strBodyUTF8 = UTF8Encode( strBody );
+	std::string strBodyUTF8 = UTF8Encode( strBody );
 
-	CString strLength;
-	strLength.Format( _T("Content-Length: %d\r\n\r\n"), strBodyUTF8.GetLength() );
+	std::wstring strLength;
+	strLength = std::format( L"Content-Length: {}\r\n\r\n",  strBodyUTF8.length()  );
 	Write( strLength );
 
 	LogOutgoing();
 
-	if ( ! m_bHead ) Write( (LPCSTR)strBodyUTF8, strBodyUTF8.GetLength() );
+	if ( ! m_bHead ) Write( strBodyUTF8.c_str(), strBodyUTF8.length() );
 
 	StartSending( upsResponse );
 }

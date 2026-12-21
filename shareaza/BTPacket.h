@@ -59,59 +59,59 @@ class CBENode;
 #define UT_METADATA_DATA			1
 #define UT_METADATA_REJECT			2
 
-const LPCSTR BT_DICT_ADDED			= "added";
-const LPCSTR BT_DICT_ADDED_F		= "added.f";
-const LPCSTR BT_DICT_ADDED6			= "added6";
-const LPCSTR BT_DICT_ADDED6_F		= "added6.f";
-const LPCSTR BT_DICT_ANNOUNCE_PEER	= "announce_peer";
-const LPCSTR BT_DICT_COMPLETE		= "complete";
-const LPCSTR BT_DICT_DATA			= "a";
-const LPCSTR BT_DICT_DOWNLOADED		= "downloaded";
-const LPCSTR BT_DICT_DROPPED		= "dropped";
-const LPCSTR BT_DICT_DROPPED6		= "dropped6";
-const LPCSTR BT_DICT_ERROR			= "e";
-const LPCSTR BT_DICT_ERROR_LONG		= "error";
-const LPCSTR BT_DICT_EXT_MSG		= "m";					// Dictionary of supported extension messages
-const LPCSTR BT_DICT_FAILURE		= "failure reason";
-const LPCSTR BT_DICT_FILES			= "files";
-const LPCSTR BT_DICT_FIND_NODE		= "find_node";
-const LPCSTR BT_DICT_GET_PEERS		= "get_peers";
-const LPCSTR BT_DICT_ID				= "id";
-const LPCSTR BT_DICT_INCOMPLETE		= "incomplete";
-const LPCSTR BT_DICT_INTERVAL		= "interval";
-const LPCSTR BT_DICT_LT_TEX			= "lt_tex";
-const LPCSTR BT_DICT_METADATA_SIZE	= "metadata_size";
-const LPCSTR BT_DICT_MSG_TYPE		= "msg_type";
-const LPCSTR BT_DICT_NAME			= "name";
-const LPCSTR BT_DICT_NICKNAME		= "nickname";
-const LPCSTR BT_DICT_NODES			= "nodes";
-const LPCSTR BT_DICT_PEERS			= "peers";
-const LPCSTR BT_DICT_PEERS6			= "peers6";
-const LPCSTR BT_DICT_PEER_ID		= "peer id";
-const LPCSTR BT_DICT_PEER_IP		= "ip";
-const LPCSTR BT_DICT_PEER_PORT		= "port";
-const LPCSTR BT_DICT_PEER_URL		= "url";
-const LPCSTR BT_DICT_PIECE			= "piece";
-const LPCSTR BT_DICT_PING			= "ping";
-const LPCSTR BT_DICT_PORT			= "p";					// Local TCP listen port
-const LPCSTR BT_DICT_QUERY			= "q";
-const LPCSTR BT_DICT_RESPONSE		= "r";
-const LPCSTR BT_DICT_REQQ			= "reqq";
-const LPCSTR BT_DICT_SRC_EXCHANGE	= "source-exchange";
-const LPCSTR BT_DICT_TOKEN			= "token";
-const LPCSTR BT_DICT_TOTAL_SIZE		= "total_size";
-const LPCSTR BT_DICT_TRACKERS		= "tr";					// Tracker List hash
-const LPCSTR BT_DICT_TRANSACT_ID	= "t";
-const LPCSTR BT_DICT_TYPE			= "y";
-const LPCSTR BT_DICT_USER_AGENT		= "user-agent";
-const LPCSTR BT_DICT_UT_METADATA	= "ut_metadata";
-const LPCSTR BT_DICT_UT_PEX			= "ut_pex";
-const LPCSTR BT_DICT_VALUES			= "values";
-const LPCSTR BT_DICT_VENDOR			= "v";					// Client name and version (as a utf-8 string)
-const LPCSTR BT_DICT_YOURIP			= "yourip";				// External IP (IPv4 or IPv6)
-const LPCSTR BT_DICT_YOURIPPORT		= "ip";				    // External IP Port (IPv4 or IPv6) http://www.rasterbar.com/products/libtorrent/dht_sec.html
-const LPCSTR BT_DICT_IPV6			= "ipv6";
-const LPCSTR BT_DICT_IPV4			= "ipv4";
+inline const char* const BT_DICT_ADDED			= "added";
+inline const char* const BT_DICT_ADDED_F		= "added.f";
+inline const char* const BT_DICT_ADDED6			= "added6";
+inline const char* const BT_DICT_ADDED6_F		= "added6.f";
+inline const char* const BT_DICT_ANNOUNCE_PEER	= "announce_peer";
+inline const char* const BT_DICT_COMPLETE		= "complete";
+inline const char* const BT_DICT_DATA			= "a";
+inline const char* const BT_DICT_DOWNLOADED		= "downloaded";
+inline const char* const BT_DICT_DROPPED		= "dropped";
+inline const char* const BT_DICT_DROPPED6		= "dropped6";
+inline const char* const BT_DICT_ERROR			= "e";
+inline const char* const BT_DICT_ERROR_LONG		= "error";
+inline const char* const BT_DICT_EXT_MSG		= "m";					// Dictionary of supported extension messages
+inline const char* const BT_DICT_FAILURE		= "failure reason";
+inline const char* const BT_DICT_FILES			= "files";
+inline const char* const BT_DICT_FIND_NODE		= "find_node";
+inline const char* const BT_DICT_GET_PEERS		= "get_peers";
+inline const char* const BT_DICT_ID				= "id";
+inline const char* const BT_DICT_INCOMPLETE		= "incomplete";
+inline const char* const BT_DICT_INTERVAL		= "interval";
+inline const char* const BT_DICT_LT_TEX			= "lt_tex";
+inline const char* const BT_DICT_METADATA_SIZE	= "metadata_size";
+inline const char* const BT_DICT_MSG_TYPE		= "msg_type";
+inline const char* const BT_DICT_NAME			= "name";
+inline const char* const BT_DICT_NICKNAME		= "nickname";
+inline const char* const BT_DICT_NODES			= "nodes";
+inline const char* const BT_DICT_PEERS			= "peers";
+inline const char* const BT_DICT_PEERS6			= "peers6";
+inline const char* const BT_DICT_PEER_ID		= "peer id";
+inline const char* const BT_DICT_PEER_IP		= "ip";
+inline const char* const BT_DICT_PEER_PORT		= "port";
+inline const char* const BT_DICT_PEER_URL		= "url";
+inline const char* const BT_DICT_PIECE			= "piece";
+inline const char* const BT_DICT_PING			= "ping";
+inline const char* const BT_DICT_PORT			= "p";					// Local TCP listen port
+inline const char* const BT_DICT_QUERY			= "q";
+inline const char* const BT_DICT_RESPONSE		= "r";
+inline const char* const BT_DICT_REQQ			= "reqq";
+inline const char* const BT_DICT_SRC_EXCHANGE	= "source-exchange";
+inline const char* const BT_DICT_TOKEN			= "token";
+inline const char* const BT_DICT_TOTAL_SIZE		= "total_size";
+inline const char* const BT_DICT_TRACKERS		= "tr";					// Tracker List hash
+inline const char* const BT_DICT_TRANSACT_ID	= "t";
+inline const char* const BT_DICT_TYPE			= "y";
+inline const char* const BT_DICT_USER_AGENT		= "user-agent";
+inline const char* const BT_DICT_UT_METADATA	= "ut_metadata";
+inline const char* const BT_DICT_UT_PEX			= "ut_pex";
+inline const char* const BT_DICT_VALUES			= "values";
+inline const char* const BT_DICT_VENDOR			= "v";					// Client name and version (as a utf-8 string)
+inline const char* const BT_DICT_YOURIP			= "yourip";				// External IP (IPv4 or IPv6)
+inline const char* const BT_DICT_YOURIPPORT		= "ip";				    // External IP Port (IPv4 or IPv6) http://www.rasterbar.com/products/libtorrent/dht_sec.html
+inline const char* const BT_DICT_IPV6			= "ipv6";
+inline const char* const BT_DICT_IPV4			= "ipv4";
 //
 // Packet
 //
@@ -132,9 +132,9 @@ public:
 	static	CBTPacket*	ReadBuffer(CBuffer* pBuffer);
 	virtual void		SmartDump(const SOCKADDR_IN* pAddress, BOOL bUDP, BOOL bOutgoing, DWORD_PTR nNeighbourUnique = 0);
 	virtual void		SmartDump(const SOCKADDR_IN6* pAddress, BOOL bUDP, BOOL bOutgoing, DWORD_PTR nNeighbourUnique = 0);
-	virtual CString		GetType() const;
-	virtual CString		ToHex()   const;
-	virtual CString		ToASCII() const;
+	virtual std::wstring		GetType() const;
+	virtual std::wstring		ToHex()   const;
+	virtual std::wstring		ToASCII() const;
 
 	inline static bool IsEncoded(uint8_t nType)
 	{
@@ -166,7 +166,7 @@ public:
 
 	inline virtual void Delete()
 	{
-		POOL.Delete( this );
+		POOL.Delete(  this  );
 	}
 
 	// Packet handler

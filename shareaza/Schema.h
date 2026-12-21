@@ -28,143 +28,137 @@ public:
 	enum Availability { saDefault, saAdvanced, saSystem, saMax };
 	
 	Type		m_nType;
-	CString		m_sTitle;
-	CString		m_sPlural;
-	CString		m_sSingular;
+	std::wstring		m_sTitle;
+	std::wstring		m_sPlural;
+	std::wstring		m_sSingular;
 	Availability m_nAvailability;
 	BOOL		m_bPrivate;
-	CString		m_sDonkeyType;
+	std::wstring		m_sDonkeyType;
 
 	CListCompat< CSchemaMember* >	m_pMembers;
-	CListCompat< CString >		m_pExtends;
+	CListCompat< std::wstring >		m_pExtends;
 	CListCompat< CSchemaChildPtr >m_pContains;
-	CString		m_sDefaultColumns;
-	CString		m_sLibraryView;
-	CString		m_sHeaderTitle;
-	CString		m_sHeaderSubtitle;
-	CString		m_sTileLine1;
-	CString		m_sTileLine2;
+	std::wstring		m_sDefaultColumns;
+	std::wstring		m_sLibraryView;
+	std::wstring		m_sHeaderTitle;
+	std::wstring		m_sHeaderSubtitle;
+	std::wstring		m_sTileLine1;
+	std::wstring		m_sTileLine2;
 
-	CString		m_sIcon;
-	int32_t			m_nIcon16;
-	int32_t			m_nIcon32;
-	int32_t			m_nIcon48;
 
 	POSITION		GetFilterIterator() const;
-	void			GetNextFilter(POSITION& pos, CString& sType, BOOL& bResult) const;
-	BOOL			FilterType(LPCTSTR pszFile) const;
-	CString			GetFilterSet() const;
+	void			GetNextFilter(POSITION& pos, std::wstring& sType, BOOL& bResult) const;
+	BOOL			FilterType(const wchar_t* pszFile) const;
+	std::wstring			GetFilterSet() const;
 
 	POSITION		GetMemberIterator() const;
 	CSchemaMemberPtr GetNextMember(POSITION& pos) const;
-	CSchemaMemberPtr GetMember(LPCTSTR pszName) const;
+	CSchemaMemberPtr GetMember(const wchar_t* pszName) const;
 	INT_PTR			GetMemberCount() const;
-	const CXMLElement* GetType(const CXMLElement* pRoot, LPCTSTR pszName) const;
-	CString			GetFirstMemberName() const;
+	const CXMLElement* GetType(const CXMLElement* pRoot, const wchar_t* pszName) const;
+	std::wstring			GetFirstMemberName() const;
 	void			Clear();
-	BOOL			Load(LPCTSTR pszName);
-	CSchemaChildPtr	GetContained(LPCTSTR pszURI) const;
-	CString			GetContainedURI(Type nType) const;
+	BOOL			Load(const wchar_t* pszName);
+	CSchemaChildPtr	GetContained(const wchar_t* pszURI) const;
+	std::wstring			GetContainedURI(Type nType) const;
 	CXMLElement*	Instantiate(BOOL bNamespace = FALSE) const;
 	BOOL			Validate(CXMLElement* pXML, BOOL bFix) const;
-	CString			GetIndexedWords(const CXMLElement* pXML) const;
-	CString			GetVisibleWords(const CXMLElement* pXML) const;
-	void			ResolveTokens(CString& str, CXMLElement* pXML) const;
+	std::wstring			GetIndexedWords(const CXMLElement* pXML) const;
+	std::wstring			GetVisibleWords(const CXMLElement* pXML) const;
+	void			ResolveTokens(std::wstring& str, CXMLElement* pXML) const;
 
 protected:
-	CString			m_sURI;
-	typedef CAtlMapCompat<CString, BOOL> CSBMap;
+	std::wstring			m_sURI;
+	typedef CAtlMapCompat<std::wstring, BOOL> CSBMap;
 	CSBMap			m_pTypeFilters;
 
-	BOOL			LoadSchema(LPCTSTR pszFile);
+	BOOL			LoadSchema(const wchar_t* pszFile);
 	BOOL			LoadPrimary(const CXMLElement* pRoot, const CXMLElement* pType);
-	BOOL			LoadDescriptor(LPCTSTR pszFile);
+	BOOL			LoadDescriptor(const wchar_t* pszFile);
 	void			LoadDescriptorTitles(const CXMLElement* pElement);
-	void			LoadDescriptorIcons(const CXMLElement* pElement);
 	void			LoadDescriptorMembers(const CXMLElement* pElement);
 	void			LoadDescriptorTypeFilter(const CXMLElement* pElement);
 	void			LoadDescriptorExtends(const CXMLElement* pElement);
 	void			LoadDescriptorContains(const CXMLElement* pElement);
 	void			LoadDescriptorHeaderContent(const CXMLElement* pElement);
 	void			LoadDescriptorViewContent(const CXMLElement* pElement);
-	BOOL			LoadIcon();
 
-	CSchemaMember*	GetWritableMember(LPCTSTR pszName) const;
+	CSchemaMember*	GetWritableMember(const wchar_t* pszName) const;
 
 // Inlines
 public:
-	inline CString GetURI() const
+	inline std::wstring GetURI() const
 	{
 		return m_sURI;
 	}
 
 	inline bool Equals(CSchemaPtr pSchema) const
 	{
-		return ( pSchema && ( ( this == pSchema ) || CheckURI( pSchema->m_sURI ) ) );
+		return ( pSchema && ( ( this == pSchema ) || CheckURI( pSchema->m_sURI.c_str() ) ) );
 	}
 
-	inline bool CheckURI(LPCTSTR pszURI) const
+	inline bool CheckURI(const wchar_t* pszURI) const
 	{
 		if ( ! pszURI ) return false;
-		if ( m_sURI.CompareNoCase( pszURI ) == 0 ) return true;
+		if ( _wcsicmp( m_sURI.c_str(), pszURI ) == 0 ) return true;
 		for ( auto it = m_pExtends.begin() ; it != m_pExtends.end() ; ++it )
 		{
-			if ( it->CompareNoCase( pszURI ) == 0 ) return true;
+			if ( _wcsicmp( it->c_str(), pszURI ) == 0 ) return true;
 		}
 		return false;
 	}
 
 // Common Schemas
 public:
-	static LPCTSTR	uriApplication;
-	static LPCTSTR	uriAudio;
-	static LPCTSTR	uriArchive;
-	static LPCTSTR	uriBook;
-	static LPCTSTR	uriImage;
-	static LPCTSTR	uriVideo;
-	static LPCTSTR	uriROM;
-	static LPCTSTR	uriDocument;
-	static LPCTSTR	uriSpreadsheet;
-	static LPCTSTR	uriPresentation;
-	static LPCTSTR	uriCollection;
-	static LPCTSTR	uriLibrary;
-	static LPCTSTR	uriFolder;
-	static LPCTSTR	uriCollectionsFolder;
-	static LPCTSTR	uriFavouritesFolder;
-	static LPCTSTR	uriSearchFolder;
-	static LPCTSTR	uriAllFiles;
-	static LPCTSTR	uriApplicationRoot;
-	static LPCTSTR	uriApplicationAll;
-	static LPCTSTR	uriBookRoot;
-	static LPCTSTR	uriBookAll;
-	static LPCTSTR	uriImageRoot;
-	static LPCTSTR	uriImageAll;
-	static LPCTSTR	uriImageAlbum;
-	static LPCTSTR	uriMusicRoot;
-	static LPCTSTR	uriMusicAll;
-	static LPCTSTR	uriMusicAlbumCollection;
-	static LPCTSTR	uriMusicArtistCollection;
-	static LPCTSTR	uriMusicGenreCollection;
-	static LPCTSTR	uriMusicAlbum;
-	static LPCTSTR	uriMusicArtist;
-	static LPCTSTR	uriMusicGenre;
-	static LPCTSTR	uriVideoRoot;
-	static LPCTSTR	uriVideoAll;
-	static LPCTSTR	uriVideoSeriesCollection;
-	static LPCTSTR	uriVideoSeries;
-	static LPCTSTR	uriVideoFilmCollection;
-	static LPCTSTR	uriVideoFilm;
-	static LPCTSTR	uriVideoMusicCollection;
-	static LPCTSTR	uriDocumentRoot;
-	static LPCTSTR	uriDocumentAll;
-	static LPCTSTR	uriGhostFolder;
-	static LPCTSTR	uriComments;
-	static LPCTSTR	uriBitTorrent;
+	static const wchar_t*	uriApplication;
+	static const wchar_t*	uriAudio;
+	static const wchar_t*	uriArchive;
+	static const wchar_t*	uriBook;
+	static const wchar_t*	uriImage;
+	static const wchar_t*	uriVideo;
+	static const wchar_t*	uriROM;
+	static const wchar_t*	uriDocument;
+	static const wchar_t*	uriSpreadsheet;
+	static const wchar_t*	uriPresentation;
+	static const wchar_t*	uriCollection;
+	static const wchar_t*	uriLibrary;
+	static const wchar_t*	uriFolder;
+	static const wchar_t*	uriCollectionsFolder;
+	static const wchar_t*	uriFavouritesFolder;
+	static const wchar_t*	uriSearchFolder;
+	static const wchar_t*	uriAllFiles;
+	static const wchar_t*	uriApplicationRoot;
+	static const wchar_t*	uriApplicationAll;
+	static const wchar_t*	uriBookRoot;
+	static const wchar_t*	uriBookAll;
+	static const wchar_t*	uriImageRoot;
+	static const wchar_t*	uriImageAll;
+	static const wchar_t*	uriImageAlbum;
+	static const wchar_t*	uriMusicRoot;
+	static const wchar_t*	uriMusicAll;
+	static const wchar_t*	uriMusicAlbumCollection;
+	static const wchar_t*	uriMusicArtistCollection;
+	static const wchar_t*	uriMusicGenreCollection;
+	static const wchar_t*	uriMusicAlbum;
+	static const wchar_t*	uriMusicArtist;
+	static const wchar_t*	uriMusicGenre;
+	static const wchar_t*	uriVideoRoot;
+	static const wchar_t*	uriVideoAll;
+	static const wchar_t*	uriVideoSeriesCollection;
+	static const wchar_t*	uriVideoSeries;
+	static const wchar_t*	uriVideoFilmCollection;
+	static const wchar_t*	uriVideoFilm;
+	static const wchar_t*	uriVideoMusicCollection;
+	static const wchar_t*	uriDocumentRoot;
+	static const wchar_t*	uriDocumentAll;
+	static const wchar_t*	uriGhostFolder;
+	static const wchar_t*	uriComments;
+	static const wchar_t*	uriBitTorrent;
 
 private:
 	CSchema(const CSchema&);
 	CSchema& operator=(const CSchema&);
 };
 
-#define NO_VALUE		(_T("(~ns~)"))
-#define MULTI_VALUE		(_T("(~mt~)"))
+#define NO_VALUE		(L"(~ns~)")
+#define MULTI_VALUE		(L"(~mt~)")

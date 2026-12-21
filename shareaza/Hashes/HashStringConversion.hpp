@@ -39,7 +39,7 @@ namespace Hashes
 	//! \brief Reads from a guid encoded string with or without "{}" into a uchar array.
 	bool fromGuid(uint8_t* hash, const wchar_t* input);
 	//! \brief Reads from a guid encoded string with or without "{}" into a CLSID.
-	bool fromGuid(LPCTSTR input, LPVOID hash);
+	bool fromGuid(const wchar_t* input, LPVOID hash);
 	//! \brief Reads from a hex encoded string into a uchar array.
 	bool fromBase16(uint8_t* hash, const wchar_t* input, size_t byteCount);
 	//! \brief Reads from a Base32 encoded string into a uchar array.

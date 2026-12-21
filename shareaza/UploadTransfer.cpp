@@ -57,10 +57,9 @@ void CUploadTransfer::Remove(BOOL bMessage, UINT nError)
 {
 	assert( this != NULL );
 
-	if ( bMessage && m_sName.GetLength() > 0 )
+	if ( bMessage && m_sName.length() > 0 )
 	{
-		theApp.Message( MSG_NOTICE, IDS_UPLOAD_REMOVE,
-			(LPCTSTR)m_sName, (LPCTSTR)m_sAddress );
+		wprintf( L"Removed upload of \"%s\" to %s.\n", m_sName.c_str(), m_sAddress.c_str() );
 	}
 
 	m_nUploaded = 1;
@@ -99,7 +98,7 @@ BOOL CUploadTransfer::Promote()
 //////////////////////////////////////////////////////////////////////
 // CUploadTransfer rename handler
 
-BOOL CUploadTransfer::OnRename(LPCTSTR pszSource, LPCTSTR pszTarget)
+BOOL CUploadTransfer::OnRename(const wchar_t* pszSource, const wchar_t* pszTarget)
 {
 	if ( ! m_pFile.get() || ! m_pFile->FindByPath( pszSource ) )
 		// Unknown name
@@ -108,11 +107,11 @@ BOOL CUploadTransfer::OnRename(LPCTSTR pszSource, LPCTSTR pszTarget)
 	if ( pszTarget == NULL )
 	{
 		// Dequeue, close transfer and release a file
-		theApp.Message( MSG_ERROR, IDS_UPLOAD_DELETED, (LPCTSTR)m_sName, (LPCTSTR)m_sAddress );
+		wprintf( L"Stopped uploading \"%s\" to %s because the file was deleted.\n", m_sName.c_str(), m_sAddress.c_str() );
 		Close();
 		return TRUE;
 	}
-	else if ( pszTarget == (LPCTSTR)1 )
+	else if ( pszTarget == (const wchar_t*)1 )
 	{
 		// Just release a file
 		CloseFile();
@@ -128,7 +127,7 @@ BOOL CUploadTransfer::OnRename(LPCTSTR pszSource, LPCTSTR pszTarget)
 			return TRUE;
 		}
 
-		theApp.Message( MSG_ERROR, IDS_UPLOAD_DELETED, (LPCTSTR)m_sName, (LPCTSTR)m_sAddress );
+		wprintf( L"Stopped uploading \"%s\" to %s because the file was deleted.\n", m_sName.c_str(), m_sAddress.c_str() );
 		Close();
 		return FALSE;
 	}
@@ -258,10 +257,7 @@ void CUploadTransfer::LongTermAverage(uint32_t tNow)
 
 		m_nBandwidth = min( nAverage, m_nBandwidth );
 
-		theApp.Message( MSG_DEBUG, _T("Changing upload throttle on %s from %s to %s"),
-			(LPCTSTR)m_sAddress,
-			(LPCTSTR)Settings.SmartSpeed( nOld ),
-			(LPCTSTR)Settings.SmartSpeed( m_nBandwidth ) );
+		wprintf( L"Changing upload throttle on %s from %s to %s\n", m_sAddress.c_str(), Settings.SmartSpeed( nOld ).c_str(), Settings.SmartSpeed( m_nBandwidth ).c_str() );
 	}
 	else if ( m_pQueue && m_pQueue->GetAvailableBandwidth() )
 	{
@@ -274,10 +270,7 @@ void CUploadTransfer::LongTermAverage(uint32_t tNow)
 		else
 			m_nBandwidth = m_nMaxRate;
 
-		theApp.Message( MSG_DEBUG, _T("Changing upload throttle on %s from %s to %s"),
-			(LPCTSTR)m_sAddress,
-			(LPCTSTR)Settings.SmartSpeed( nOld ),
-			(LPCTSTR)Settings.SmartSpeed( m_nBandwidth ) );
+		wprintf( L"Changing upload throttle on %s from %s to %s\n", m_sAddress.c_str(), Settings.SmartSpeed( nOld ).c_str(), Settings.SmartSpeed( m_nBandwidth ).c_str() );
 	}
 }
 
@@ -356,7 +349,7 @@ void CUploadTransfer::ClearHashes()
 	m_oMD5.clear();
 }
 
-BOOL CUploadTransfer::HashesFromURN(LPCTSTR pszURN)
+BOOL CUploadTransfer::HashesFromURN(const wchar_t* pszURN)
 {
 	if ( !m_oSHA1 ) m_oSHA1.fromUrn( pszURN );
 	if ( !m_oTiger ) m_oTiger.fromUrn( pszURN );
@@ -372,9 +365,9 @@ BOOL CUploadTransfer::HashesFromURN(LPCTSTR pszURN)
 
 void CUploadTransfer::ClearRequest()
 {
-	m_sName.Empty();
-	m_sPath.Empty();
-	m_sFileTags.Empty();
+	m_sName.clear();
+	m_sPath.clear();
+	m_sFileTags.clear();
 
 	m_nFileBase		= 0;
 	m_nSize			= 0;
@@ -429,7 +422,7 @@ BOOL CUploadTransfer::RequestPartial(CDownload* pDownload)
     m_sPath = pDownload->GetPath( 0 );
 	m_nFileBase	= 0;
 	m_nSize	= pDownload->m_nSize;
-	m_sFileTags.Empty();
+	m_sFileTags.clear();
 	m_bFilePartial = TRUE;
 
 	// Try to get existing file object from download
@@ -520,7 +513,7 @@ BOOL CUploadTransfer::OpenFile()
 		return TRUE;
 	}
 
-	theApp.Message( MSG_ERROR, IDS_UPLOAD_CANTOPEN, (LPCTSTR)m_sName, (LPCTSTR)m_sAddress );
+	wprintf( L"Can't open \"%s\" to upload to host %s due to disk or file error.\n", m_sName.c_str(), m_sAddress.c_str() );
 
 	return FALSE;
 }

@@ -160,7 +160,7 @@ BOOL CEDClient::Connect()
 		// If we're really overloaded, we may have to drop some queued downloads
 		if ( EDClients.IsOverloaded() )
 		{
-			theApp.Message( MSG_ERROR, _T("ED2K Queued download was dropped due to connection overloading") );
+			wprintf( L"ED2K Queued download was dropped due to connection overloading\n" );
 			return FALSE;
 		}
 	}
@@ -177,7 +177,7 @@ BOOL CEDClient::Connect()
 		if ( !CConnection::ConnectTo( &m_pHost ) )
 			return FALSE;
 
-		theApp.Message( MSG_INFO, IDS_ED2K_CLIENT_CONNECTING, (LPCTSTR)m_sAddress );
+		wprintf( L"Initiating eDonkey client connection to %s...\n", m_sAddress.c_str() );
 	}
 
 	return TRUE;
@@ -293,7 +293,7 @@ void CEDClient::AttachTo(CConnection* pConnection)
 {
 	assert( ! IsValid() );
 	CTransfer::AttachTo( pConnection );
-	theApp.Message( MSG_INFO, IDS_ED2K_CLIENT_ACCEPTED, (LPCTSTR)m_sAddress );
+	wprintf( L"Incoming connection from %s is an eDonkey client link.\n", m_sAddress.c_str() );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -307,7 +307,7 @@ void CEDClient::Close(UINT nError)
 
 	if ( ( m_pDownloadTransfer ) && ( m_pDownloadTransfer->m_nState == dtsDownloading ) )
 	{
-		theApp.Message( MSG_ERROR, _T("Warning: CEDClient::Close() called for downloading client %s"), (LPCTSTR)m_sAddress );
+		wprintf( L"Warning: CEDClient::Close() called for downloading client %s\n", m_sAddress.c_str() );
 		m_pDownloadTransfer->SetState( dtsNull );
 	}
 	// if ( ! m_bGUID ) Remove();
@@ -385,7 +385,7 @@ BOOL CEDClient::OnRun()
 	{
 		if ( tNow - m_tConnected > Settings.Connection.TimeoutConnect )
 		{
-			theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_CONNECT_TIMEOUT, (LPCTSTR)m_sAddress );
+			wprintf( L"Timed out connecting to eDonkey client %s.\n", m_sAddress.c_str() );
 			NotifyDropped();
 			Close();
 			return FALSE;
@@ -396,7 +396,7 @@ BOOL CEDClient::OnRun()
 		if ( tNow - m_tConnected > Settings.Connection.TimeoutHandshake )
 		{
 			// Handshake timeout
-			theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_HANDSHAKE_TIMEOUT, (LPCTSTR)m_sAddress );
+			wprintf( L"Timed out handshaking with eDonkey client %s.\n", m_sAddress.c_str() );
 			NotifyDropped();
 			Close();
 			return FALSE;
@@ -411,7 +411,7 @@ BOOL CEDClient::OnRun()
 			if ( ( m_pDownloadTransfer ) && ( m_pDownloadTransfer->m_nState == dtsDownloading ) )
 				return TRUE;
 			// Connection closed (Inactive)
-			theApp.Message( MSG_INFO, IDS_ED2K_CLIENT_CLOSED, (LPCTSTR)m_sAddress );
+			wprintf( L"eDonkey client connection to %s was idle, closed.\n", m_sAddress.c_str() );
 			Close();
 			return FALSE;
 		}
@@ -464,7 +464,7 @@ BOOL CEDClient::OnConnected()
 
 void CEDClient::OnDropped()
 {
-	theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_DROPPED, (LPCTSTR)m_sAddress );
+	wprintf( L"eDonkey client connection to %s was closed.\n", m_sAddress.c_str() );
 	NotifyDropped();
 	Close();
 }
@@ -506,9 +506,8 @@ BOOL CEDClient::OnRead()
 		{
 			bSuccess = OnPacket( pPacket );
 		}
-		catch ( CRazaException* pException )
+		catch ( const CRazaException& )
 		{
-			pException->Delete();
 			if ( ! m_oGUID ) bSuccess = FALSE;
 		}
 
@@ -680,7 +679,7 @@ BOOL CEDClient::OnPacket(CEDPacket* pPacket)
 		}
 	}
 
-	DEBUG_ONLY( pPacket->Debug( _T("Unrecognised packet type from ") + m_sAddress + _T(".") ) );
+	DEBUG_ONLY( pPacket->Debug( ( L"Unrecognised packet type from " + m_sAddress + L"." ).c_str() ) );
 
 	return TRUE;
 }
@@ -688,27 +687,27 @@ BOOL CEDClient::OnPacket(CEDPacket* pPacket)
 //////////////////////////////////////////////////////////////////////
 // CEDClient get comments
 
-BOOL CEDClient::SendCommentsPacket(int32_t nRating, LPCTSTR pszComments)
+BOOL CEDClient::SendCommentsPacket(int32_t nRating, const wchar_t* pszComments)
 {
 	// If we have not sent comments yet, and this client supports comments
 	if ( ( ! m_bCommentSent ) && ( m_bEmComments > 0 ) && ( m_bEmule ) )
 	{
 		// Remove new lines and excess whitespace
-		CString strComments = pszComments;
-		strComments.Replace( '\n', ' ' );
-		strComments.Replace( '\r', ' ' );
-		strComments.Trim();
+		std::wstring strComments = pszComments;
+		/* Replace */ for ( size_t rpos = 0; ( rpos = strComments.find(  L'\n', rpos ) ) != std::wstring::npos; ) { strComments.replace( rpos, 1, 1, L' ' ); rpos += 1; };
+		/* Replace */ for ( size_t rpos = 0; ( rpos = strComments.find(  L'\r', rpos ) ) != std::wstring::npos; ) { strComments.replace( rpos, 1, 1, L' ' ); rpos += 1; };
+		strComments.erase( 0, strComments.find_first_not_of( L" \t\r\n" ) ), strComments.erase( strComments.find_last_not_of( L" \t\r\n" ) + 1 );
 
 		// If there's comments in the library
-		if ( ( nRating > 0 ) || ( strComments.GetLength() ) )
+		if ( ( nRating > 0 ) || ( strComments.length() ) )
 		{
 			// Create the comments packet
 			CEDPacket* pComment = CEDPacket::New( ED2K_C2C_FILEDESC, ED2K_PROTOCOL_EMULE  );
 			pComment->WriteByte( (uint8_t)min( nRating, 5 ) );
-			pComment->WriteLongEDString( strComments.Left(ED2K_COMMENT_MAX), m_bEmUnicode );
+			pComment->WriteLongEDString( strComments.substr( 0, ED2K_COMMENT_MAX ).c_str(), m_bEmUnicode );
 
 			// Send comments / rating
-			theApp.Message( MSG_DEBUG, _T("Sending file comments to %s"), (LPCTSTR)m_sAddress );
+			wprintf( L"Sending file comments to %s\n", m_sAddress.c_str() );
 			m_bCommentSent = TRUE;
 			Send( pComment );
 
@@ -752,7 +751,7 @@ void CEDClient::SendHello(uint8_t nType)
 	pPacket->WriteLongLE( 6 );
 
 	// 1 - Nickname
-	CEDTag( ED2K_CT_NAME, MyProfile.GetNick().Left( 255 ) ).Write( pPacket, TRUE );
+	CEDTag( ED2K_CT_NAME, MyProfile.GetNick().substr( 0,  255  ).c_str() ).Write( pPacket, TRUE );
 
 	// 2 - ED2K version
 	CEDTag( ED2K_CT_VERSION, ED2K_VERSION ).Write( pPacket );
@@ -808,7 +807,7 @@ BOOL CEDClient::OnHello(CEDPacket* pPacket)
 
 	if ( pPacket->GetRemaining() < sizeof(GUID) + 6 + 4 + 6 )
 	{
-		theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_HANDSHAKE_FAIL, (LPCTSTR)m_sAddress );
+		wprintf( L"Error exchanging handshake with eDonkey client %s.\n", m_sAddress.c_str() );
 		Close();
 		return FALSE;
 	}
@@ -825,7 +824,7 @@ BOOL CEDClient::OnHello(CEDPacket* pPacket)
 		CEDTag pTag;
 		if ( ! pTag.Read( pPacket, TRUE ) )
 		{
-			theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_HANDSHAKE_FAIL, (LPCTSTR)m_sAddress );
+			wprintf( L"Error exchanging handshake with eDonkey client %s.\n", m_sAddress.c_str() );
 			Close();
 			return FALSE;
 		}
@@ -900,17 +899,17 @@ BOOL CEDClient::OnHello(CEDPacket* pPacket)
 			if ( ! m_nEmCompatible ) m_nEmCompatible = 8;
 			break;
 		default:
-			if ( _tcsicmp( pTag.m_sKey, _T("pr") ) == 0 )
+			if ( _tcsicmp( pTag.m_sKey.c_str(), L"pr" ) == 0 )
 			{
 				// TODO: Detect eDonkeyHybrid client.
 			}
 			else
 			{
 #ifdef _DEBUG
-				CString str;
-				str.Format( _T("Unrecognised Hello packet opcode 0x%x:0x%x from %s."),
-					int32_t( pTag.m_nKey ), int32_t( pTag.m_nType ), (LPCTSTR)m_sAddress );
-				pPacket->Debug( str );
+				std::wstring str;
+				str = std::format( L"Unrecognised Hello packet opcode 0x{:x}:0x{:x} from {}.", 
+					int32_t( pTag.m_nKey ),  int32_t( pTag.m_nType ),  m_sAddress.c_str()  );
+				pPacket->Debug( str.c_str() );
 #endif // _DEBUG
 			}
 		}
@@ -918,7 +917,7 @@ BOOL CEDClient::OnHello(CEDPacket* pPacket)
 
 	if ( pPacket->GetRemaining() < 6 )
 	{
-		theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_HANDSHAKE_FAIL, (LPCTSTR)m_sAddress );
+		wprintf( L"Error exchanging handshake with eDonkey client %s.\n", m_sAddress.c_str() );
 		Close();
 		return FALSE;
 	}
@@ -991,7 +990,7 @@ BOOL CEDClient::OnEmuleInfo(CEDPacket* pPacket)
 {
 	if ( pPacket->GetRemaining() < 5 )
 	{
-		theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_HANDSHAKE_FAIL, (LPCTSTR)m_sAddress );
+		wprintf( L"Error exchanging handshake with eDonkey client %s.\n", m_sAddress.c_str() );
 		Close();
 		return FALSE;
 	}
@@ -1020,7 +1019,7 @@ BOOL CEDClient::OnEmuleInfo(CEDPacket* pPacket)
 		// Read tag
 		if ( ! pTag.Read( pPacket, TRUE ) )
 		{
-			theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_HANDSHAKE_FAIL, (LPCTSTR)m_sAddress );
+			wprintf( L"Error exchanging handshake with eDonkey client %s.\n", m_sAddress.c_str() );
 			Close();
 			return FALSE;
 		}
@@ -1066,10 +1065,10 @@ BOOL CEDClient::OnEmuleInfo(CEDPacket* pPacket)
 
 #ifdef _DEBUG
 		default:
-			CString str;
-			str.Format( _T("Unrecognised packet opcode 0x%x:0x%x from %s."),
-				int32_t( pTag.m_nKey ), int32_t( pTag.m_nType ), (LPCTSTR)m_sAddress );
-			pPacket->Debug( str );
+			std::wstring str;
+			str = std::format( L"Unrecognised packet opcode 0x{:x}:0x{:x} from {}.", 
+				int32_t( pTag.m_nKey ),  int32_t( pTag.m_nType ),  m_sAddress.c_str()  );
+			pPacket->Debug( str.c_str() );
 #endif // _DEBUG
 		}
 	}
@@ -1101,9 +1100,9 @@ void CEDClient::DetermineUserAgent()
 		switch ( m_nEmCompatible )
 		{
 			case 0:
-				m_sUserAgent.Format( _T("eMule %u.%u%c"),
-					( ( m_nSoftwareVersion >> 17 ) & 0x7F ), ( ( m_nSoftwareVersion >> 10 ) & 0x7F ),
-					( ( m_nSoftwareVersion >>  7 ) & 0x07 ) + 'a' );
+				m_sUserAgent = std::format( L"eMule {}.{}{}", 
+					( ( m_nSoftwareVersion >> 17 ) & 0x7F ),  ( ( m_nSoftwareVersion >> 10 ) & 0x7F ), 
+					( ( m_nSoftwareVersion >>  7 ) & 0x07 ) + 'a'  );
 /*
 				//This code displays the eMule build number- not currently used
 				m_sUserAgent.Format( _T("eMule %i.%i%c (%i)"),
@@ -1112,75 +1111,75 @@ void CEDClient::DetermineUserAgent()
 */
 				break;
 			case 1:
-				m_sUserAgent.Format( _T("cDonkey %u.%u%c"),
-					( ( m_nSoftwareVersion >> 17 ) & 0x7F ), ( ( m_nSoftwareVersion >> 10 ) & 0x7F ),
-					( ( m_nSoftwareVersion >>  7 ) & 0x07 ) + 'a' );
+				m_sUserAgent = std::format( L"cDonkey {}.{}{}", 
+					( ( m_nSoftwareVersion >> 17 ) & 0x7F ),  ( ( m_nSoftwareVersion >> 10 ) & 0x7F ), 
+					( ( m_nSoftwareVersion >>  7 ) & 0x07 ) + 'a'  );
 				break;
 			case 2:
-				m_sUserAgent.Format( _T("xMule %u.%u%c"),
-					( ( m_nSoftwareVersion >> 17 ) & 0x7F ), ( ( m_nSoftwareVersion >> 10 ) & 0x7F ),
-					( ( m_nSoftwareVersion >>  7 ) & 0x07 ) + 'a' );
+				m_sUserAgent = std::format( L"xMule {}.{}{}", 
+					( ( m_nSoftwareVersion >> 17 ) & 0x7F ),  ( ( m_nSoftwareVersion >> 10 ) & 0x7F ), 
+					( ( m_nSoftwareVersion >>  7 ) & 0x07 ) + 'a'  );
 				break;
 			case 3:
-				m_sUserAgent.Format( _T("aMule %u.%u.%u"),
-					( ( m_nSoftwareVersion >> 17 ) & 0x7F ), ( ( m_nSoftwareVersion >> 10 ) & 0x7F ),
-					( ( m_nSoftwareVersion >>  7 ) & 0x07 ) );
+				m_sUserAgent = std::format( L"aMule {}.{}.{}", 
+					( ( m_nSoftwareVersion >> 17 ) & 0x7F ),  ( ( m_nSoftwareVersion >> 10 ) & 0x7F ), 
+					( ( m_nSoftwareVersion >>  7 ) & 0x07 )  );
 				break;
 			case 4:		// Shareaza alpha/beta/mod/fork versions
 			case 40:	// Shareaza
 				if ( m_bEmAICH )
 				{
-					if ( m_sUserAgent.IsEmpty() )								// Banned by Security Rules (Shareaza Leecher Mod)
-						m_sUserAgent.Format( _T("eMule mod (4) %u.%u.%u.%u"),	// Their version is always 2.1.1.0 or 2.2.1.0
-							( ( m_nSoftwareVersion >> 17 ) &0x7F ), ( ( m_nSoftwareVersion >> 10 ) &0x7F ),
-							( ( m_nSoftwareVersion >>  7 ) &0x07 ), ( ( m_nSoftwareVersion ) &0x7F ) );
+					if ( m_sUserAgent.empty() )								// Banned by Security Rules (Shareaza Leecher Mod)
+						m_sUserAgent = std::format( L"eMule mod (4) {}.{}.{}.{}", 	// Their version is always 2.1.1.0 or 2.2.1.0
+							( ( m_nSoftwareVersion >> 17 ) &0x7F ),  ( ( m_nSoftwareVersion >> 10 ) &0x7F ), 
+							( ( m_nSoftwareVersion >>  7 ) &0x07 ),  ( ( m_nSoftwareVersion ) &0x7F )  );
 					break;
 				}
 				// This is a Shareaza beta build. Note that the 2nd last number (Beta build #) may be
 				// truncated, since it's only 3 bits.
-				m_sUserAgent.Format( _T("Shareaza %u.%u.%u.%u"),
-					( ( m_nSoftwareVersion >> 17 ) &0x7F ), ( ( m_nSoftwareVersion >> 10 ) &0x7F ),
-					( ( m_nSoftwareVersion >>  7 ) &0x07 ), ( ( m_nSoftwareVersion ) &0x7F ) );
+				m_sUserAgent = std::format( L"Shareaza {}.{}.{}.{}", 
+					( ( m_nSoftwareVersion >> 17 ) &0x7F ),  ( ( m_nSoftwareVersion >> 10 ) &0x7F ), 
+					( ( m_nSoftwareVersion >>  7 ) &0x07 ),  ( ( m_nSoftwareVersion ) &0x7F )  );
 				break;
 			case 5:
-				m_sUserAgent.Format( _T("ePlus %u.%u%c"),
-					( ( m_nSoftwareVersion >> 17 ) & 0x7F ), ( ( m_nSoftwareVersion >> 10 ) & 0x7F ),
-					( ( m_nSoftwareVersion >>  7 ) & 0x07 ) + 'a' );
+				m_sUserAgent = std::format( L"ePlus {}.{}{}", 
+					( ( m_nSoftwareVersion >> 17 ) & 0x7F ),  ( ( m_nSoftwareVersion >> 10 ) & 0x7F ), 
+					( ( m_nSoftwareVersion >>  7 ) & 0x07 ) + 'a'  );
 				break;
 			case 8:
-				m_sUserAgent.AppendFormat( _T("easyMule %u.%u%c"),
+				m_sUserAgent += std::format( L"easyMule {}.{}{}",
 					( ( m_nSoftwareVersion >> 17 ) & 0x7F ), ( ( m_nSoftwareVersion >> 10 ) & 0x7F ),
-					( ( m_nSoftwareVersion >>  7 ) & 0x07 ) + 'a' );
+					(wchar_t)( ( ( m_nSoftwareVersion >>  7 ) & 0x07 ) + L'a' ) );
 				break;
 			case 10:
-				m_sUserAgent.Format( _T("MLdonkey %u.%u.%u"),
-					( ( m_nSoftwareVersion >> 17 ) &0x7F ), ( ( m_nSoftwareVersion >> 10 ) &0x7F ),
-					( ( m_nSoftwareVersion >>  7 ) &0x07 ) );
+				m_sUserAgent = std::format( L"MLdonkey {}.{}.{}", 
+					( ( m_nSoftwareVersion >> 17 ) &0x7F ),  ( ( m_nSoftwareVersion >> 10 ) &0x7F ), 
+					( ( m_nSoftwareVersion >>  7 ) &0x07 )  );
 
 				if ( ( ( m_nSoftwareVersion ) &0x7F ) > 0 )
-					m_sUserAgent.AppendFormat( _T(".%u"), ( ( m_nSoftwareVersion ) &0x7F ) );
+					m_sUserAgent += std::format( L".{}", ( ( m_nSoftwareVersion ) &0x7F ) );
 				break;
 			case 20:
-				m_sUserAgent.Format( _T("Lphant %u.%u%c"),
-					( ( m_nSoftwareVersion >> 17 ) & 0x7F ), ( ( m_nSoftwareVersion >> 10 ) & 0x7F ),
-					( ( m_nSoftwareVersion >>  7 ) & 0x07 ) + 'a' );
+				m_sUserAgent = std::format( L"Lphant {}.{}{}", 
+					( ( m_nSoftwareVersion >> 17 ) & 0x7F ),  ( ( m_nSoftwareVersion >> 10 ) & 0x7F ), 
+					( ( m_nSoftwareVersion >>  7 ) & 0x07 ) + 'a'  );
 				break;
 			case 80:		// Envy (and PeerProject)
 				//Note- 2nd last number (Beta build #) may be truncated, since it's only 3 bits.
-				m_sUserAgent.Format( _T("Envy %u.%u.%u.%u"),
-					( ( m_nSoftwareVersion >> 17 ) &0x7F ), ( ( m_nSoftwareVersion >> 10 ) &0x7F ),
-					( ( m_nSoftwareVersion >>  7 ) &0x07 ), ( ( m_nSoftwareVersion ) &0x7F ) );
+				m_sUserAgent = std::format( L"Envy {}.{}.{}.{}", 
+					( ( m_nSoftwareVersion >> 17 ) &0x7F ),  ( ( m_nSoftwareVersion >> 10 ) &0x7F ), 
+					( ( m_nSoftwareVersion >>  7 ) &0x07 ),  ( ( m_nSoftwareVersion ) &0x7F )  );
 				break;
 			case 203:		// ShareazaPlus with RazaCB core
 				//Note- 2nd last number (Beta build #) may be truncated, since it's only 3 bits.
-				m_sUserAgent.Format( _T("ShareazaPlus %u.%u.%u.%u"),
-					( ( m_nSoftwareVersion >> 17 ) &0x7F ), ( ( m_nSoftwareVersion >> 10 ) &0x7F ),
-					( ( m_nSoftwareVersion >>  7 ) &0x07 ), ( ( m_nSoftwareVersion ) &0x7F ) );
+				m_sUserAgent = std::format( L"ShareazaPlus {}.{}.{}.{}", 
+					( ( m_nSoftwareVersion >> 17 ) &0x7F ),  ( ( m_nSoftwareVersion >> 10 ) &0x7F ), 
+					( ( m_nSoftwareVersion >>  7 ) &0x07 ),  ( ( m_nSoftwareVersion ) &0x7F )  );
 				break;
 			default:	// (Sent a compatible client ID, but we don't recognize it)
-				m_sUserAgent.Format( _T("eMule/c (%u) %u.%u%c"), m_nEmCompatible,
-					( ( m_nSoftwareVersion >> 17 ) & 0x7F ), ( ( m_nSoftwareVersion >> 10 ) & 0x7F ),
-					( ( m_nSoftwareVersion >>  7 ) & 0x07 ) + 'a' );
+				m_sUserAgent = std::format( L"eMule/c ({}) {}.{}{}",  m_nEmCompatible, 
+					( ( m_nSoftwareVersion >> 17 ) & 0x7F ),  ( ( m_nSoftwareVersion >> 10 ) & 0x7F ), 
+					( ( m_nSoftwareVersion >>  7 ) & 0x07 ) + 'a'  );
 				break;
 		}
 	}
@@ -1200,84 +1199,84 @@ void CEDClient::DetermineUserAgent()
 			switch ( m_nEmCompatible )
 			{
 				case 0:
-					m_sUserAgent.Format( _T("eMule v0.%u%u"), m_nEmVersion >> 4, m_nEmVersion & 15 );
+					m_sUserAgent = std::format( L"eMule v0.{}{}",  m_nEmVersion >> 4,  m_nEmVersion & 15  );
 					break;
 				case 1:
-					m_sUserAgent.Format( _T("cDonkey v%u.%u"), m_nEmVersion >> 4, m_nEmVersion & 15 );
+					m_sUserAgent = std::format( L"cDonkey v{}.{}",  m_nEmVersion >> 4,  m_nEmVersion & 15  );
 					break;
 				case 2:
-					m_sUserAgent.Format( _T("xMule v0.%u%u"), m_nEmVersion >> 4, m_nEmVersion & 15 );
+					m_sUserAgent = std::format( L"xMule v0.{}{}",  m_nEmVersion >> 4,  m_nEmVersion & 15  );
 					break;
 				case 3:
-					m_sUserAgent.Format( _T("aMule v0.%u%u"), m_nEmVersion >> 4, m_nEmVersion & 15 );
+					m_sUserAgent = std::format( L"aMule v0.{}{}",  m_nEmVersion >> 4,  m_nEmVersion & 15  );
 					break;
 				case 4:		// Shareaza alpha/beta/mod/fork versions
 				case 40:	// Shareaza
 					if ( m_bEmAICH )
 					{
-						if ( m_sUserAgent.IsEmpty() )
-							m_sUserAgent.Format( _T("eMule mod (4) v%u"), m_nEmVersion );
+						if ( m_sUserAgent.empty() )
+							m_sUserAgent = std::format( L"eMule mod (4) v{}",  m_nEmVersion  );
 						break;
 					}
-					m_sUserAgent = _T("Shareaza");
+					m_sUserAgent = L"Shareaza";
 					break;
 				case 10:
-					m_sUserAgent.Format( _T("MLdonkey v0.%u%u"), m_nEmVersion >> 4, m_nEmVersion & 15 );
+					m_sUserAgent = std::format( L"MLdonkey v0.{}{}",  m_nEmVersion >> 4,  m_nEmVersion & 15  );
 					break;
 				case 20:
-					m_sUserAgent.Format( _T("Lphant v0.%u%u"), m_nEmVersion >> 4, m_nEmVersion & 15 );
+					m_sUserAgent = std::format( L"Lphant v0.{}{}",  m_nEmVersion >> 4,  m_nEmVersion & 15  );
 					break;
 				case 80:		// PeerProject
-					m_sUserAgent = _T("PeerProject");
+					m_sUserAgent = L"PeerProject";
 					break;
 				case 203:		// ShareazaPlus with RazaCB core
-					m_sUserAgent.Format( _T("ShareazaPlus") );
+					m_sUserAgent = L"ShareazaPlus";
 					break;
 				case ED2K_CLIENT_MOD:		// (Did not send a compatible client ID, but did send a MOD tag)
-					m_sUserAgent.Format( _T("eMule mod v%u"), m_nEmVersion );
+					m_sUserAgent = std::format( L"eMule mod v{}",  m_nEmVersion  );
 					break;
 				case ED2K_CLIENT_UNKNOWN:	// (Did not send a compatible client ID)
-					if ( _tcsistr( m_sNick, _T("www.pruna.com") ) )	// ToDO: We need a better way to recognize pruna
-						m_sUserAgent.Format( _T("Pruna v%u"), m_nEmVersion );
+					if ( _tcsistr( m_sNick.c_str(), L"www.pruna.com" ) )	// ToDO: We need a better way to recognize pruna
+						m_sUserAgent = std::format( L"Pruna v{}",  m_nEmVersion  );
 					else
-						m_sUserAgent.Format( _T("Unidentified v%u"), m_nEmVersion );
+						m_sUserAgent = std::format( L"Unidentified v{}",  m_nEmVersion  );
 					break;
 				default:					// (Sent a compatible client ID, but we don't recognize it)
-					m_sUserAgent.Format( _T("eMule/c (%u) v0.%u%u"), m_nEmCompatible, m_nEmVersion >> 4, m_nEmVersion & 15 );
+					m_sUserAgent = std::format( L"eMule/c ({}) v0.{}{}",  m_nEmCompatible,  m_nEmVersion >> 4,  m_nEmVersion & 15  );
 					break;
 			}
 		}
 		else if ( m_oGUID[5] == 'M' && m_oGUID[14] == 'L' )
 		{
-			m_sUserAgent.Format( _T("MLdonkey v%u"), m_nVersion );
+			m_sUserAgent = std::format( L"MLdonkey v{}",  m_nVersion  );
 		}
 		else
 		{
-			m_sUserAgent = _T("eDonkeyHybrid ");
+			m_sUserAgent = L"eDonkeyHybrid ";
 
 			if ( m_nVersion >= 20000 )		// Unknown
-				m_sUserAgent.AppendFormat( _T("%u"), m_nVersion );
+				m_sUserAgent += std::format( L"{}", m_nVersion );
 			else if ( m_nVersion >= 10100 )	// eDonkey from versions 1.1.0 to latest version
 			{
-				CString strVersion;
-				strVersion.Format( _T("%u"), m_nVersion );
-				m_sUserAgent.AppendFormat( _T("v%c.%c.%c"), (TCHAR)strVersion[0], (TCHAR)strVersion[2], (TCHAR)strVersion[4] );
+				std::wstring strVersion;
+				strVersion = std::format( L"{}",  m_nVersion  );
+				m_sUserAgent += std::format( L"v{}.{}.{}", strVersion[0], strVersion[2], strVersion[4] );
 			}
 			else if ( m_nVersion >= 1100 )	// Unknown
-				m_sUserAgent.AppendFormat( _T("%u"), m_nVersion );
+				m_sUserAgent += std::format( L"{}", m_nVersion );
 			else if ( m_nVersion >= 1025 )	// eDonkey 0.xx
-				m_sUserAgent.AppendFormat( _T("v0.%u"), m_nVersion - 1000 );
+				m_sUserAgent += std::format( L"v0.{}", m_nVersion - 1000 );
 			else if ( m_nVersion >= 1000 )	// eDonkey 1.0.x
-				m_sUserAgent.AppendFormat( _T("v1.0.%u"), m_nVersion - 1000 );
+				m_sUserAgent += std::format( L"v1.0.{}", m_nVersion - 1000 );
 			else if ( m_nVersion > 0 )		// Probably the first edonkey versions
-				m_sUserAgent.Format( _T("eDonkey v%u" ), m_nVersion );
+				m_sUserAgent = std::format( L"eDonkey v{}",  m_nVersion  );
 			else							// It shouldn't happen
-				m_sUserAgent = _T("Unidentified eDonkey");
+				m_sUserAgent = L"Unidentified eDonkey";
 		}
 	}
 
 	//Client allows G2 browse, etc
-	m_bClientExtended = VendorCache.IsExtended( m_sUserAgent );
+	m_bClientExtended = VendorCache.IsExtended( m_sUserAgent.c_str() );
 	if ( m_pUploadTransfer ) m_pUploadTransfer->m_bClientExtended = m_bClientExtended;
 	if ( CDownloadSource* pSource = GetSource() ) pSource->m_bClientExtended = m_bClientExtended;
 }
@@ -1288,11 +1287,11 @@ void CEDClient::DetermineUserAgent()
 BOOL CEDClient::OnFileRequest(CEDPacket* pPacket)
 {
 	int32_t nRating;
-	CString strComments;
+	std::wstring strComments;
 
 	if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount )
 	{
-		theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_BAD_PACKET, (LPCTSTR)m_sAddress, pPacket->m_nType );
+		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		return TRUE;
 	}
 
@@ -1306,7 +1305,7 @@ BOOL CEDClient::OnFileRequest(CEDPacket* pPacket)
 	{
 		pReply->m_nType = ED2K_C2C_FILENOTFOUND;
 		Send( pReply );
-		theApp.Message( MSG_ERROR, IDS_SECURITY_DENIED, (LPCTSTR)m_sAddress);
+		wprintf( L"Security manager denied connection from %s.\n", m_sAddress.c_str() );
 		return TRUE;
 	}
 
@@ -1314,10 +1313,10 @@ BOOL CEDClient::OnFileRequest(CEDPacket* pPacket)
 	{
 		pReply->m_nType = ED2K_C2C_FILENOTFOUND;
 		Send( pReply );
-		CString sComment;
-		sComment.Format( IDS_SECURITY_BANNED_USERAGENT, (LPCTSTR)m_sAddress, (LPCTSTR)m_sUserAgent );
-		Security.Ban( &m_pHost.sin_addr, ban2Hours, FALSE, sComment );
-		theApp.Message( MSG_ERROR, IDS_SECURITY_BANNED_USERAGENT, (LPCTSTR)m_sAddress, (LPCTSTR)m_sUserAgent );
+		std::wstring sComment;
+		sComment = std::format( L"Client {{}} has a prohibited user agent \"{{}}\", banning.", m_sAddress.c_str(), m_sUserAgent.c_str() );
+		Security.Ban( &m_pHost.sin_addr, ban2Hours, FALSE, sComment.c_str() );
+		wprintf( L"Client %s has a prohibited user agent \"%s\", banning.\n", m_sAddress.c_str(), m_sUserAgent.c_str() );
 		return TRUE;
 	}
 
@@ -1330,7 +1329,7 @@ BOOL CEDClient::OnFileRequest(CEDPacket* pPacket)
 			if ( Settings.eDonkey.EnableToday || !Settings.Connection.RequireForTransfers )
 			{
 				// Create the reply packet
-				pReply->WriteEDString( pFile->m_sName, m_bEmUnicode );
+				pReply->WriteEDString( pFile->m_sName.c_str(), m_bEmUnicode );
 				// Get the comments/rating data
 				nRating = pFile->m_nRating;
 				strComments = pFile->m_sComments;
@@ -1339,7 +1338,7 @@ BOOL CEDClient::OnFileRequest(CEDPacket* pPacket)
 				// Send reply
 				Send( pReply );
 				// Send comments / rating (if required)
-				SendCommentsPacket( nRating, strComments );
+				SendCommentsPacket( nRating, strComments.c_str() );
 			}
 			else
 			{
@@ -1355,7 +1354,7 @@ BOOL CEDClient::OnFileRequest(CEDPacket* pPacket)
 
 	if ( CDownload* pDownload = Downloads.FindByED2K( m_oUpED2K, TRUE ) )
 	{
-		pReply->WriteEDString( pDownload->m_sName, m_bEmUnicode );
+		pReply->WriteEDString( pDownload->m_sName.c_str(), m_bEmUnicode );
 		Send( pReply );
 		return TRUE;
 	}
@@ -1363,8 +1362,7 @@ BOOL CEDClient::OnFileRequest(CEDPacket* pPacket)
 	pReply->m_nType = ED2K_C2C_FILENOTFOUND;
 	Send( pReply );
 
-	theApp.Message( MSG_ERROR, IDS_UPLOAD_FILENOTFOUND, (LPCTSTR)m_sAddress,
-		(LPCTSTR)m_oUpED2K.toUrn() );
+	wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), m_oUpED2K.toUrn().c_str() );
 
 	return TRUE;
 }
@@ -1376,7 +1374,7 @@ BOOL CEDClient::OnFileStatusRequest(CEDPacket* pPacket)
 {
 	if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount )
 	{
-		theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_BAD_PACKET, (LPCTSTR)m_sAddress, pPacket->m_nType );
+		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		return TRUE;
 	}
 
@@ -1398,7 +1396,7 @@ BOOL CEDClient::OnFileStatusRequest(CEDPacket* pPacket)
 
 				m_nUpSize = pFile->GetSize();
 				if ( ! CEDPacket::IsLowID( m_nClientID ) )
-					pFile->AddAlternateSource( GetSourceURL() );
+					pFile->AddAlternateSource( GetSourceURL().c_str() );
 
 				bOk = TRUE;
 			}
@@ -1422,7 +1420,7 @@ BOOL CEDClient::OnFileStatusRequest(CEDPacket* pPacket)
 	if ( ! bOk )
 	{
 		pReply->m_nType = ED2K_C2C_FILENOTFOUND;
-		theApp.Message( MSG_ERROR, IDS_UPLOAD_FILENOTFOUND, (LPCTSTR)m_sAddress, (LPCTSTR)m_oUpED2K.toUrn() );
+		wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), m_oUpED2K.toUrn().c_str() );
 		m_oUpED2K.clear();
 	}
 
@@ -1437,7 +1435,7 @@ BOOL CEDClient::OnHashsetRequest(CEDPacket* pPacket)
 {
 	if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount )
 	{
-		theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_BAD_PACKET, (LPCTSTR)m_sAddress, pPacket->m_nType );
+		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		return TRUE;
 	}
 
@@ -1446,7 +1444,7 @@ BOOL CEDClient::OnHashsetRequest(CEDPacket* pPacket)
 
 	const CED2K* pHashset = NULL;
 	BOOL bDelete = FALSE;
-	CString strName;
+	std::wstring strName;
 
 	{
 		CRazaSingleLock oLock( &Library.m_pSection, FALSE );
@@ -1482,8 +1480,7 @@ BOOL CEDClient::OnHashsetRequest(CEDPacket* pPacket)
 		if ( bDelete ) delete pHashset;
 		Send( pReply );
 
-		theApp.Message( MSG_INFO, IDS_ED2K_CLIENT_SENT_HASHSET,
-			(LPCTSTR)strName, (LPCTSTR)m_sAddress );
+		wprintf( L"Sending eDonkey hashset for \"%s\" to %s...\n", strName.c_str(), m_sAddress.c_str() );
 	}
 	else
 	{
@@ -1491,8 +1488,7 @@ BOOL CEDClient::OnHashsetRequest(CEDPacket* pPacket)
 		pReply->Write( oHash );
 		Send( pReply );
 
-		theApp.Message( MSG_ERROR, IDS_UPLOAD_FILENOTFOUND, (LPCTSTR)m_sAddress,
-			(LPCTSTR)oHash.toUrn() );
+		wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), oHash.toUrn().c_str() );
 	}
 
 	return TRUE;
@@ -1530,7 +1526,7 @@ BOOL CEDClient::OnAskSharedDirs(CEDPacket* /*pPacket*/)
 		CRazaSingleLock oLock( &Library.m_pSection );
 		if ( oLock.Lock( 1000 ) )
 		{
-			CListCompat< CString > oFolderPath;
+			CListCompat< std::wstring > oFolderPath;
 			CListCompat< CLibraryFolder* > oFolders;
 			for ( POSITION pos = LibraryFolders.GetFolderIterator() ; pos ; )
 			{
@@ -1559,8 +1555,8 @@ BOOL CEDClient::OnAskSharedDirs(CEDPacket* /*pPacket*/)
 
 				for ( POSITION pos = oFolderPath.GetHeadPosition(); pos ; )
 				{
-					CString sPath = oFolderPath.GetNext( pos );
-					pReply->WriteEDString( sPath, m_bEmUnicode );
+					std::wstring sPath = oFolderPath.GetNext( pos );
+					pReply->WriteEDString( sPath.c_str(), m_bEmUnicode );
 				}
 
 				Send( pReply );
@@ -1583,14 +1579,14 @@ BOOL CEDClient::OnAskSharedDirs(CEDPacket* /*pPacket*/)
 
 BOOL CEDClient::OnViewSharedDir(CEDPacket* pPacket)
 {
-	CString sDir = pPacket->ReadEDString( m_bEmUnicode );
+	std::wstring sDir = pPacket->ReadEDString( m_bEmUnicode );
 
 	if ( Settings.Community.ServeFiles )
 	{
 		CRazaSingleLock oLock( &Library.m_pSection );
 		if ( oLock.Lock( 1000 ) )
 		{
-			CLibraryFolder* pFolder = LibraryFolders.GetFolderByName( sDir );
+			CLibraryFolder* pFolder = LibraryFolders.GetFolderByName( sDir.c_str() );
 			if ( pFolder && pFolder->IsShared() )
 			{
 				// Count files
@@ -1608,7 +1604,7 @@ BOOL CEDClient::OnViewSharedDir(CEDPacket* pPacket)
 				if ( CEDPacket* pReply = CEDPacket::New( ED2K_C2C_VIEWSHAREDDIRANSWER ) )
 				{
 					// Original dir name
-					pReply->WriteEDString( sDir, m_bEmUnicode );
+					pReply->WriteEDString( sDir.c_str(), m_bEmUnicode );
 
 					// Number of files
 					pReply->WriteLongLE( nCount );
@@ -1661,14 +1657,14 @@ BOOL CEDClient::OnAskSharedDirsAnswer(CEDPacket* pPacket)
 				break;
 
 			// Read directory name
-			CString sDir = pPacket->ReadEDString( m_bEmUnicode );
+			std::wstring sDir = pPacket->ReadEDString( m_bEmUnicode );
 
-			TRACE( "Folder: %s\n", (LPCSTR)CT2A( sDir ) );
+			TRACE( "Folder: %ls\n", sDir.c_str() );
 
 			// Request directory content
 			if ( CEDPacket* pReply = CEDPacket::New( ED2K_C2C_VIEWSHAREDDIR ) )
 			{
-				pReply->WriteEDString( sDir, m_bEmUnicode );
+				pReply->WriteEDString( sDir.c_str(), m_bEmUnicode );
 
 				Send( pReply );
 
@@ -1707,7 +1703,7 @@ BOOL CEDClient::OnViewSharedDirAnswer(CEDPacket* pPacket)
 				CQueryHit* pHit = new CQueryHit( PROTOCOL_ED2K );
 
 				pHit->m_bBrowseHost = TRUE;
-				pHit->m_pVendor = VendorCache.Lookup( _T("ED2K") );
+				pHit->m_pVendor = VendorCache.Lookup( L"ED2K" );
 				if ( ! pHit->m_pVendor ) pHit->m_pVendor = VendorCache.m_pNull;
 
 				pHit->ReadEDPacket( pPacket, &m_pServer, m_bEmUnicode );
@@ -1766,7 +1762,7 @@ BOOL CEDClient::OnSourceRequest(CEDPacket* pPacket)
 {
 	if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount )
 	{
-		theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_BAD_PACKET, (LPCTSTR)m_sAddress, pPacket->m_nType );
+		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		return TRUE;
 	}
 
@@ -1825,7 +1821,7 @@ BOOL CEDClient::OnSourceAnswer(CEDPacket* pPacket)
 
 	if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount + 2 )
 	{
-		theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_BAD_PACKET, (LPCTSTR)m_sAddress, pPacket->m_nType );
+		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		return TRUE;
 	}
 
@@ -1835,7 +1831,7 @@ BOOL CEDClient::OnSourceAnswer(CEDPacket* pPacket)
 
 	if ( pPacket->GetRemaining() < nCount * ( ( m_bEmSources >= 2 ) ? 12u + 16u : 12u ) )
 	{
-		theApp.Message( MSG_ERROR, IDS_ED2K_CLIENT_BAD_PACKET, (LPCTSTR)m_sAddress, pPacket->m_nType );
+		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		return TRUE;
 	}
 
@@ -1864,27 +1860,27 @@ BOOL CEDClient::OnSourceAnswer(CEDPacket* pPacket)
 //////////////////////////////////////////////////////////////////////
 // CEDClient source URL utility
 
-CString CEDClient::GetSourceURL()
+std::wstring CEDClient::GetSourceURL()
 {
 	assert( bool( m_oGUID ) );
 	assert( m_oUpED2K );
 
-	CString str;
+	std::wstring str;
 
 	if ( CEDPacket::IsLowID( m_nClientID ) )
 	{
-		str.Format( _T("ed2kftp://%lu@%s:%hu/%s/%I64u/"),
-			m_nClientID,
-			(LPCTSTR)CString( inet_ntoa( m_pHost.sin_addr ) ),
-			htons( m_pHost.sin_port ),
-			(LPCTSTR)m_oUpED2K.toString(), m_nUpSize );
+		str = std::format( L"ed2kftp://{}@{}:{}/{}/{}/", 
+			m_nClientID, 
+			WideFromAscii( inet_ntoa( m_pHost.sin_addr  ) ).c_str(), 
+			htons( m_pHost.sin_port ), 
+			m_oUpED2K.toString().c_str(),  m_nUpSize  );
 	}
 	else
 	{
-		str.Format( _T("ed2kftp://%s:%hu/%s/%I64u/"),
-			(LPCTSTR)CString( inet_ntoa( m_pHost.sin_addr ) ),
-			htons( m_pHost.sin_port ),
-			(LPCTSTR)m_oUpED2K.toString(), m_nUpSize );
+		str = std::format( L"ed2kftp://{}:{}/{}/{}/", 
+			WideFromAscii( inet_ntoa( m_pHost.sin_addr  ) ).c_str(), 
+			htons( m_pHost.sin_port ), 
+			m_oUpED2K.toString().c_str(),  m_nUpSize  );
 	}
 
 	return str;

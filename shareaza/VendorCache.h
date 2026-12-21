@@ -15,12 +15,12 @@ public:
 	CVendorPtr		m_pNull;
 
 	// Lookup 4-bytes vendor code (ASCII without terminating null)
-	inline CVendorPtr Lookup(LPCSTR pszCode) const
+	inline CVendorPtr Lookup(const char* pszCode) const
 	{
 		assert( pszCode );
 		if ( pszCode && pszCode[ 0 ] && pszCode[ 1 ] && pszCode[ 2 ] && pszCode[ 3 ] )
 		{
-			const WCHAR szCode[5] = { (WCHAR)pszCode[0], (WCHAR)pszCode[1], (WCHAR)pszCode[2], (WCHAR)pszCode[3], 0 };
+			const wchar_t szCode[5] = { (wchar_t)pszCode[0], (wchar_t)pszCode[1], (wchar_t)pszCode[2], (wchar_t)pszCode[3], 0 };
 			CVendorPtr pVendor;
 			if ( m_pCodeMap.Lookup( szCode, pVendor ) )
 				return pVendor;
@@ -29,7 +29,7 @@ public:
 	}
 
 	// Lookup 4-chars vendor code (with terminating null)
-	inline CVendorPtr Lookup(LPCWSTR pszCode) const
+	inline CVendorPtr Lookup(const wchar_t* pszCode) const
 	{
 		assert( pszCode );
 		if ( pszCode && pszCode[0] && pszCode[1] && pszCode[2] && pszCode[3] && ! pszCode[4] )
@@ -42,16 +42,16 @@ public:
 	}
 
 	// Lookup by code or by name
-	CVendorPtr		LookupByName(LPCTSTR pszName) const;
+	CVendorPtr		LookupByName(const wchar_t* pszName) const;
 
 	// Load data from Vendors.xml
 	BOOL			Load();
 
 	// Is specified vendor a Shareaza-powered vendor?
-	bool			IsExtended(LPCTSTR pszCode) const;
+	bool			IsExtended(const wchar_t* pszCode) const;
 
 protected:
-	typedef CAtlMapCompat<CString, CVendorPtr> CVendorMap;
+	typedef CAtlMapCompat<std::wstring, CVendorPtr> CVendorMap;
 
 	// Vendor code map
 	CVendorMap m_pCodeMap;
@@ -67,11 +67,11 @@ class CVendor
 {
 public:
 	CVendor();
-	CVendor(LPCTSTR pszCode);
+	CVendor(const wchar_t* pszCode);
 
-	CString		m_sCode;
-	CString		m_sName;
-	CString		m_sLink;
+	std::wstring		m_sCode;
+	std::wstring		m_sName;
+	std::wstring		m_sLink;
 	bool		m_bBrowseFlag;		// Supports browsing
 	bool		m_bExtended;		// Shareaza-powered
 

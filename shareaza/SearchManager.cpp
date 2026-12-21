@@ -36,8 +36,7 @@ bool CSearchManager::Add(CManagedSearch* pSearch)
 {
 	ASSUME_LOCK( m_pSection );
 
-	POSITION pos = m_pList.Find( pSearch );
-	if ( pos )
+	if ( std::find( m_pList.begin(), m_pList.end(), pSearch ) != m_pList.end() )
 		// Already started
 		return false;
 
@@ -51,12 +50,12 @@ bool CSearchManager::Remove(CManagedSearch* pSearch)
 {
 	ASSUME_LOCK( m_pSection );
 
-	POSITION pos = m_pList.Find( pSearch );
-	if ( ! pos )
+	auto it = std::find( m_pList.begin(), m_pList.end(), pSearch );
+	if ( it == m_pList.end() )
 		// Already stopped
 		return false;
 
-	m_pList.RemoveAt( pos );
+	m_pList.erase( it );
 	pSearch->ComRelease();
 
 	return true;
@@ -252,10 +251,7 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Ha
 
 	pPacket->Read( oGUID );
 
-	theApp.Message( MSG_DEBUG | MSG_FACILITY_SEARCH,
-		_T("Processing query acknowledge from %s (time adjust %+d seconds): %d hubs, %d leaves, %d suggested hubs, retry after %d seconds."),
-		(LPCTSTR)CString( inet_ntoa( pAddressIPv4->sin_addr ) ), tAdjust,
-		nHubs, nLeaves, nSuggestedHubs, nRetryAfter );
+	wprintf( L"Processing query acknowledge from %s (time adjust %+d seconds): %d hubs, %d leaves, %d suggested hubs, retry after %d seconds.\n", WideFromAscii( inet_ntoa( pAddressIPv4->sin_addr  ) ).c_str(), tAdjust, nHubs, nLeaves, nSuggestedHubs, nRetryAfter );
 
 	// Update host cache
 	if ( nFromIP && nRetryAfter )
@@ -280,8 +276,7 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Ha
 	CRazaSingleLock oLock( &m_pSection );
 	if ( ! oLock.Lock( 100 ) )
 	{
-		theApp.Message( MSG_ERROR | MSG_FACILITY_SEARCH,
-			_T("Rejecting query ack operation, search manager overloaded.") );
+		wprintf( L"Rejecting query ack operation, search manager overloaded.\n" );
 		return FALSE;
 	}
 
@@ -316,8 +311,7 @@ BOOL CSearchManager::OnQueryHits(const CQueryHit* pHits)
 	CRazaSingleLock oLock( &m_pSection );
 	if ( ! oLock.Lock( 100 ) )
 	{
-		theApp.Message( MSG_ERROR | MSG_FACILITY_SEARCH,
-			_T("Rejecting query hit operation, search manager overloaded.") );
+		wprintf( L"Rejecting query hit operation, search manager overloaded.\n" );
 		return FALSE;
 	}
 

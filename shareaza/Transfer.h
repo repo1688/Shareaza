@@ -12,12 +12,12 @@ public:
 	virtual ~CTransfer();
 
 	SOCKADDR_IN			m_pServer;			// Reference server (ED2K, DC++)
-	CString				m_sRemoteNick;		// Remote user nick
+	std::wstring				m_sRemoteNick;		// Remote user nick
 	uint32_t				m_nRunCookie;
-	CListCompat< CString >	m_pSourcesSent;
+	CListCompat< std::wstring >	m_pSourcesSent;
 	// Phase 3: vector<CString> 替代原 MFC 动态数组（无需 POSITION/Find 语义）
-	std::vector< CString >	m_pHeaderName;
-	std::vector< CString >	m_pHeaderValue;
+	std::vector< std::wstring >	m_pHeaderName;
+	std::vector< std::wstring >	m_pHeaderValue;
 	int32_t					m_nState;			// Common state code
 	uint32_t				m_nBandwidth;		// Bandwidth allocated
 	QWORD				m_nOffset;			// Fragment offset
@@ -34,5 +34,5 @@ public:
 
 protected:
 	void			ClearHeaders();
-	virtual BOOL	OnHeaderLine(CString& strHeader, CString& strValue);
+	virtual BOOL	OnHeaderLine(std::wstring& strHeader, std::wstring& strValue);
 };

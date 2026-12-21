@@ -277,7 +277,7 @@ inline void for_each_if(InputIterator first, InputIterator last,
 	for ( ; first != last; ++first )
 	{
 		if ( pred( *first ) )
-			f( *first )
+			f( *first );
 	}
 }
 

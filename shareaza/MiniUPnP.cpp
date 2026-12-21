@@ -36,27 +36,27 @@ void CMiniUPnP::StopAsyncFind()
 void CMiniUPnP::DeletePorts()
 {
 	int32_t result;
-	CStringA sPort;
+	std::string sPort;
 
 	if ( m_nExternalTCPPort )
 	{
-		sPort.Format( "%u", m_nExternalTCPPort );
-		result = UPNP_DeletePortMapping( m_sControlURL, m_sServiceType, sPort, "TCP", 0 );
+		sPort = std::format( "{}",  m_nExternalTCPPort  );
+		result = UPNP_DeletePortMapping( m_sControlURL.c_str(), m_sServiceType.c_str(), sPort.c_str(), "TCP", 0 );
 		if ( result == UPNPCOMMAND_SUCCESS )
-			theApp.Message( MSG_DEBUG, _T("UPnP successfully unmapped TCP port %u."), m_nExternalTCPPort );
+			wprintf( L"UPnP successfully unmapped TCP port %u.\n", m_nExternalTCPPort );
 		else
-			theApp.Message( MSG_DEBUG, _T("UPnP failed to unmap TCP port %u, error %d."), m_nExternalTCPPort, result );
+			wprintf( L"UPnP failed to unmap TCP port %u, error %d.\n", m_nExternalTCPPort, result );
 		m_nExternalTCPPort = 0;
 	}
 
 	if ( m_nExternalUDPPort )
 	{
-		sPort.Format( "%u", m_nExternalUDPPort );
-		result = UPNP_DeletePortMapping( m_sControlURL, m_sServiceType, sPort, "UDP", 0 );
+		sPort = std::format( "{}",  m_nExternalUDPPort  );
+		result = UPNP_DeletePortMapping( m_sControlURL.c_str(), m_sServiceType.c_str(), sPort.c_str(), "UDP", 0 );
 		if ( result == UPNPCOMMAND_SUCCESS )
-			theApp.Message( MSG_DEBUG, _T("UPnP successfully unmapped UDP port %u."), m_nExternalUDPPort );
+			wprintf( L"UPnP successfully unmapped UDP port %u.\n", m_nExternalUDPPort );
 		else
-			theApp.Message( MSG_DEBUG, _T("UPnP failed to unmap UDP port %u, error %d."), m_nExternalUDPPort, result );
+			wprintf( L"UPnP failed to unmap UDP port %u, error %d.\n", m_nExternalUDPPort, result );
 		m_nExternalUDPPort = 0;
 	}
 }
@@ -76,7 +76,7 @@ void CMiniUPnP::OnRun()
 	{
 		for ( UPNPDev* pDevice = pDevList; ! bSuccess && pDevice && IsThreadEnabled(); pDevice = pDevice->pNext )
 		{
-			theApp.Message( MSG_DEBUG, _T("UPnP device: %s : %s"), (LPCTSTR)CA2T( pDevice->descURL ), (LPCTSTR)CA2T( pDevice->st ) );
+			wprintf( L"UPnP device: %s : %s\n", (LPCWSTR)CA2T( pDevice->descURL ), (LPCWSTR)CA2T( pDevice->st ) );
 
 			UPNPUrls urls = {};
 			IGDdatas data = {};
@@ -92,18 +92,18 @@ void CMiniUPnP::OnRun()
 				switch ( result )
 				{
 				case 1:
-					theApp.Message( MSG_DEBUG, _T("UPnP IGD found (valid and connected) : %s"), (LPCTSTR)CA2T( m_sControlURL ) );
+					wprintf( L"UPnP IGD found (valid and connected) : %s\n", (LPCWSTR)CA2T( m_sControlURL.c_str() ) );
 					break;
 				case 2:
-					theApp.Message( MSG_DEBUG, _T("UPnP IGD found (valid but not connected) . Trying to continue anyway... : %s"), (LPCTSTR)CA2T( m_sControlURL ) );
+					wprintf( L"UPnP IGD found (valid but not connected) . Trying to continue anyway... : %s\n", (LPCWSTR)CA2T( m_sControlURL.c_str() ) );
 					break;
 				default:
-					theApp.Message( MSG_DEBUG, _T("UPnP IGD found (not valid). Trying to continue anyway... : %s"), (LPCTSTR)CA2T( m_sControlURL ) );
+					wprintf( L"UPnP IGD found (not valid). Trying to continue anyway... : %s\n", (LPCWSTR)CA2T( m_sControlURL.c_str() ) );
 				}
 
-				result = UPNP_GetExternalIPAddress( m_sControlURL, m_sServiceType, externalIPAddress );
+				result = UPNP_GetExternalIPAddress( m_sControlURL.c_str(), m_sServiceType.c_str(), externalIPAddress );
 				m_sExternalAddress = externalIPAddress;
-				if ( result == UPNPCOMMAND_SUCCESS && ! m_sExternalAddress.IsEmpty() )
+				if ( result == UPNPCOMMAND_SUCCESS && ! m_sExternalAddress.empty() )
 				{
 					uint16_t nPort = (uint16_t)Settings.Connection.InPort;
 					bool bRandomPort = Settings.Connection.RandomPort;
@@ -114,31 +114,31 @@ void CMiniUPnP::OnRun()
 					// Try to map both ports
 					for ( int32_t i = 0; IsThreadEnabled() && i < 5; ++i )
 					{
-						CStringA sPort;
-						sPort.Format( "%u", nPort );
+						std::string sPort;
+						sPort = std::format( "{}",  nPort  );
 
-						CString strInfo;
-						strInfo.Format( _T("%s at %s:%u"), CLIENT_NAME_T _T(" TCP"), (LPCTSTR)CA2T( internalIPAddress ), nPort );
-						result = UPNP_AddPortMapping( m_sControlURL, m_sServiceType, sPort, sPort, internalIPAddress, (LPCSTR)CT2A( strInfo ), "TCP", NULL, NULL );
+						std::wstring strInfo;
+						strInfo = std::format( L"{} at {}:{}",  CLIENT_NAME_T L" TCP",  (LPCWSTR)CA2T( internalIPAddress ),  nPort  );
+						result = UPNP_AddPortMapping( m_sControlURL.c_str(), m_sServiceType.c_str(), sPort.c_str(), sPort.c_str(), internalIPAddress, CT2A( strInfo.c_str() ), "TCP", NULL, NULL );
 						if ( result == UPNPCOMMAND_SUCCESS )
 						{
 							char sRealPort[ 6 ] = {};
-							result = UPNP_GetSpecificPortMappingEntry( m_sControlURL, m_sServiceType, sPort, "TCP", NULL, internalIPAddress, sRealPort, NULL, NULL, NULL );
+							result = UPNP_GetSpecificPortMappingEntry( m_sControlURL.c_str(), m_sServiceType.c_str(), sPort.c_str(), "TCP", NULL, internalIPAddress, sRealPort, NULL, NULL, NULL );
 							if ( result == UPNPCOMMAND_SUCCESS )
 							{
 								m_nExternalTCPPort = (uint16_t)atoi( sRealPort );
-								theApp.Message( MSG_DEBUG, _T("UPnP successfully mapped TCP port %u."), m_nExternalTCPPort );
+								wprintf( L"UPnP successfully mapped TCP port %u.\n", m_nExternalTCPPort );
 
-								strInfo.Format( _T("%s at %s:%u"), CLIENT_NAME_T _T(" UDP"), (LPCTSTR)CA2T( internalIPAddress ), nPort );
-								result = UPNP_AddPortMapping( m_sControlURL, m_sServiceType, sPort, sPort, internalIPAddress, (LPCSTR)CT2A( strInfo ), "UDP", NULL, NULL );
+								strInfo = std::format( L"{} at {}:{}",  CLIENT_NAME_T L" UDP",  (LPCWSTR)CA2T( internalIPAddress ),  nPort  );
+								result = UPNP_AddPortMapping( m_sControlURL.c_str(), m_sServiceType.c_str(), sPort.c_str(), sPort.c_str(), internalIPAddress, CT2A( strInfo.c_str() ), "UDP", NULL, NULL );
 								if ( result == UPNPCOMMAND_SUCCESS )
 								{
 									*sRealPort = '\0';
-									result = UPNP_GetSpecificPortMappingEntry( m_sControlURL, m_sServiceType, sPort, "UDP", NULL, internalIPAddress, sRealPort, NULL, NULL, NULL );
+									result = UPNP_GetSpecificPortMappingEntry( m_sControlURL.c_str(), m_sServiceType.c_str(), sPort.c_str(), "UDP", NULL, internalIPAddress, sRealPort, NULL, NULL, NULL );
 									if ( result == UPNPCOMMAND_SUCCESS )
 									{
 										m_nExternalUDPPort = (uint16_t)atoi( sRealPort );
-										theApp.Message( MSG_DEBUG, _T("UPnP successfully mapped UDP port %u."), m_nExternalUDPPort );
+										wprintf( L"UPnP successfully mapped UDP port %u.\n", m_nExternalUDPPort );
 
 										bSuccess =  ( m_nExternalTCPPort != 0 ) &&
 													( m_nExternalUDPPort != 0 ) &&
@@ -146,7 +146,7 @@ void CMiniUPnP::OnRun()
 													( m_nExternalTCPPort == nPort );									
 										if ( bSuccess )
 										{
-											Network.AcquireLocalAddress( (LPCTSTR)CA2T( m_sExternalAddress ), nPort );
+											Network.AcquireLocalAddress( (LPCWSTR)CA2T( m_sExternalAddress.c_str() ), nPort );
 
 											Settings.Connection.InPort = nPort;
 											Settings.Connection.RandomPort = bRandomPort;
@@ -154,18 +154,18 @@ void CMiniUPnP::OnRun()
 										}
 									}
 									else
-										theApp.Message( MSG_DEBUG, _T("UPnP failed to get mapped UDP port %u, error %d."), nPort, result );
+										wprintf( L"UPnP failed to get mapped UDP port %u, error %d.\n", nPort, result );
 								}
 								else
-									theApp.Message( MSG_DEBUG, _T("UPnP failed to map UDP port %u, error %d."), nPort, result );
+									wprintf( L"UPnP failed to map UDP port %u, error %d.\n", nPort, result );
 
 								DeletePorts();
 							}
 							else
-								theApp.Message( MSG_DEBUG, _T("UPnP failed to get mapped TCP port %u, error %d."), nPort, result );
+								wprintf( L"UPnP failed to get mapped TCP port %u, error %d.\n", nPort, result );
 						}
 						else
-							theApp.Message( MSG_DEBUG, _T("UPnP failed to map TCP port %u, error %d."), nPort, result );
+							wprintf( L"UPnP failed to map TCP port %u, error %d.\n", nPort, result );
 
 						Sleep( 200 );
 
@@ -175,15 +175,15 @@ void CMiniUPnP::OnRun()
 					}
 				}
 				else
-					theApp.Message( MSG_DEBUG, _T("UPnP failed to get external IP address, error %d."), result  );
+					wprintf( L"UPnP failed to get external IP address, error %d.\n", result );
 			}
 			else
-				theApp.Message( MSG_DEBUG, _T("UPnP bad device.") );
+				wprintf( L"UPnP bad device.\n" );
 		}
 		freeUPNPDevlist( pDevList );
 	}
 	else
-		theApp.Message( MSG_DEBUG, _T("UPnP found no devices.") );
+		wprintf( L"UPnP found no devices.\n" );
 
 	if ( bSuccess )
 	{

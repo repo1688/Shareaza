@@ -53,7 +53,7 @@ public:
 	uint32_t			m_nRunCookie;		// The number of times this neighbour has been run, CNeighboursBase::OnRun uses this to run each neighbour in the list once
 	NrsState		m_nState;			// Neighbour state, like connecting, handshake 1, 2, or 3, or rejected
 	CVendorPtr		m_pVendor;
-	CString			m_sServerName;		// Server name primarily for eD2K and DC++ hubs
+	std::wstring			m_sServerName;		// Server name primarily for eD2K and DC++ hubs
 	Hashes::Guid	m_oGUID;
 	CGProfile*		m_pProfile;
 	Hashes::Guid	m_oMoreResultsGUID;	// GUID of the last search, used to get more results (do)
@@ -73,7 +73,7 @@ public:
 	uint32_t	m_nMaxTTL;					// "X-Max-TTL: n" (-1 if not set)
 	BOOL	m_bDynamicQuerying;			// "X-Dynamic-Querying: 0.1" (default: false)
 	BOOL	m_bUltrapeerQueryRouting;	// "X-Ultrapeer-Query-Routing: 0.1" (default: false)
-	CString	m_sLocalePref;				// "X-Locale-Pref: en" ("" if not set)
+	std::wstring	m_sLocalePref;				// "X-Locale-Pref: en" ("" if not set)
 	BOOL	m_bRequeries;				// "X-Requeries: false" (default: true)
 	BOOL	m_bExtProbes;				// "X-Ext-Probes: 0.1" (default: false)
 

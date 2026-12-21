@@ -44,7 +44,7 @@ public:
 	BOOL		OnAccept(CConnection* pConnection);
 	// Rename, delete or release uploading file.
 	// pszTarget == 0 - delete file; pszTarget == 1 - release file.
-	void		OnRename(LPCTSTR pszSource, LPCTSTR pszTarget);
+	void		OnRename(const wchar_t* pszSource, const wchar_t* pszTarget);
 public:
 	void		Add(CUploadTransfer* pUpload);
 	void		Remove(CUploadTransfer* pUpload);

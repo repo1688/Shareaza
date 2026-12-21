@@ -104,7 +104,7 @@ void CTransfer::ClearHeaders()
 	m_pHeaderValue.clear();
 }
 
-BOOL CTransfer::OnHeaderLine(CString& strHeader, CString& strValue)
+BOOL CTransfer::OnHeaderLine(std::wstring& strHeader, std::wstring& strValue)
 {
 	m_pHeaderName.push_back( strHeader );
 	m_pHeaderValue.push_back( strValue );

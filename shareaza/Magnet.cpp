@@ -15,28 +15,28 @@
 namespace
 {
 
-void MagnetResolve(CShareazaFile& pFile, CString& sTracker, CString& sWebSeed)
+void MagnetResolve(CShareazaFile& pFile, std::wstring& sTracker, std::wstring& sWebSeed)
 {
 	// Use contents of .torrent-file instead of file itself
 	CBTInfo pTorrent;
-	if ( pFile.m_sPath.GetLength() &&
-		_tcsicmp( PathFindExtension( pFile.m_sName ), _T(".torrent") ) == 0 &&
-		pTorrent.LoadTorrentFile( pFile.m_sPath + _T("\\") + pFile.m_sName ) )
+	if ( pFile.m_sPath.length() &&
+		_tcsicmp( PathFindExtension( pFile.m_sName.c_str() ), L".torrent" ) == 0 &&
+		pTorrent.LoadTorrentFile( ( pFile.m_sPath + L"\\" + pFile.m_sName ).c_str() ) )
 	{
 		pFile = pTorrent;
 
 		// Get trackers
 		for ( int32_t i = 0; i < pTorrent.GetTrackerCount(); ++i )
 		{
-			if ( sTracker.GetLength() ) sTracker += _T("&");
-			sTracker += _T("tr=") + URLEncode( pTorrent.GetTrackerAddress( i ) );
+			if ( sTracker.length() ) sTracker += L"&";
+			sTracker += L"tr=" + URLEncode( pTorrent.GetTrackerAddress( i ).c_str() );
 		}
 
 		// Get Web-seeds
 		for ( POSITION pos = pTorrent.m_sURLs.GetHeadPosition(); pos; )
 		{
-			if ( sWebSeed.GetLength() ) sWebSeed += _T("&");
-			sWebSeed += _T("ws=") + URLEncode( pTorrent.m_sURLs.GetNext( pos ) );
+			if ( sWebSeed.length() ) sWebSeed += L"&";
+			sWebSeed += L"ws=" + URLEncode( pTorrent.m_sURLs.GetNext( pos ).c_str() );
 		}
 	}
 
@@ -59,12 +59,12 @@ void MagnetResolve(CShareazaFile& pFile, CString& sTracker, CString& sWebSeed)
 				pFile.m_nBitrate = pDownload->m_nBitrate;
 
 			// Get trackers
-			if ( sTracker.IsEmpty() && pDownload->IsTorrent() )
+			if ( sTracker.empty() && pDownload->IsTorrent() )
 			{
 				for ( int32_t i = 0; i < pDownload->m_pTorrent.GetTrackerCount(); ++i )
 				{
-					if ( sTracker.GetLength() ) sTracker += _T("&");
-					sTracker += _T("tr=") + URLEncode( pDownload->m_pTorrent.GetTrackerAddress( i ) );
+					if ( sTracker.length() ) sTracker += L"&";
+					sTracker += L"tr=" + URLEncode( pDownload->m_pTorrent.GetTrackerAddress( i ).c_str() );
 				}
 			}
 		}
@@ -94,80 +94,80 @@ void MagnetResolve(CShareazaFile& pFile, CString& sTracker, CString& sWebSeed)
 }
 
 
-CString CreateMagnet(CShareazaFile& pFile)
+std::wstring CreateMagnet(CShareazaFile& pFile)
 {
-	CString strURN, sTracker, sWebSeed;
+	std::wstring strURN, sTracker, sWebSeed;
 
 	MagnetResolve( pFile, sTracker, sWebSeed );
 
 	if ( pFile.m_oTiger && pFile.m_oSHA1 )
 	{
-		strURN = _T("xt=urn:bitprint:") + pFile.m_oSHA1.toString() + _T('.') + pFile.m_oTiger.toString();
+		strURN = L"xt=urn:bitprint:" + pFile.m_oSHA1.toString() + L'.' + pFile.m_oTiger.toString();
 	}
 	else if ( pFile.m_oSHA1 )
 	{
-		strURN = _T("xt=") + pFile.m_oSHA1.toUrn();
+		strURN = L"xt=" + pFile.m_oSHA1.toUrn();
 	}
 	else if ( pFile.m_oTiger )
 	{
-		strURN = _T("xt=") + pFile.m_oTiger.toUrn();
+		strURN = L"xt=" + pFile.m_oTiger.toUrn();
 	}
 
 	if ( pFile.m_oED2K )
 	{
-		if ( strURN.GetLength() ) strURN += _T("&");
-		strURN += _T("xt=") + pFile.m_oED2K.toUrn();
+		if ( strURN.length() ) strURN += L"&";
+		strURN += L"xt=" + pFile.m_oED2K.toUrn();
 	}
 
 	if ( pFile.m_oMD5 && ! pFile.m_oTiger && ! pFile.m_oSHA1 && ! pFile.m_oED2K )
 	{
-		if ( strURN.GetLength() ) strURN += _T("&");
-		strURN += _T("xt=") + pFile.m_oMD5.toUrn();
+		if ( strURN.length() ) strURN += L"&";
+		strURN += L"xt=" + pFile.m_oMD5.toUrn();
 	}
 
 	if ( pFile.m_oBTH )
 	{
-		if ( strURN.GetLength() ) strURN += _T("&");
-		strURN += _T("xt=") + pFile.m_oBTH.toUrn();
+		if ( strURN.length() ) strURN += L"&";
+		strURN += L"xt=" + pFile.m_oBTH.toUrn();
 	}
 
-	CString sMagnet = strURN;
+	std::wstring sMagnet = strURN;
 
 	if ( pFile.m_nSize != 0 && pFile.m_nSize != SIZE_UNKNOWN )
 	{
-		if ( sMagnet.GetLength() ) sMagnet += _T("&");
-		sMagnet.AppendFormat( _T("xl=%I64u"), pFile.m_nSize );
+		if ( sMagnet.length() ) sMagnet += L"&";
+		sMagnet += std::format( L"xl={}", pFile.m_nSize );
 	}
 
-	if ( pFile.m_sName.GetLength() )
+	if ( pFile.m_sName.length() )
 	{
-		if ( sMagnet.GetLength() ) sMagnet += _T("&");
-		if ( strURN.GetLength() )
-			sMagnet += _T("dn=");
+		if ( sMagnet.length() ) sMagnet += L"&";
+		if ( strURN.length() )
+			sMagnet += L"dn=";
 		else
-			sMagnet += _T("kt=");
-		sMagnet += URLEncode( pFile.m_sName );
+			sMagnet += L"kt=";
+		sMagnet += URLEncode( pFile.m_sName.c_str() );
 	}
 
 	if ( pFile.m_nBitrate != 0 && pFile.m_nBitrate != SIZE_UNKNOWN )
 	{
-		if ( sMagnet.GetLength() ) sMagnet += _T("&");
-		sMagnet.AppendFormat( _T("br=%I64u"), pFile.m_nBitrate );
+		if ( sMagnet.length() ) sMagnet += L"&";
+		sMagnet += std::format( L"br={}", pFile.m_nBitrate );
 	}
 
-	if ( sTracker.GetLength() )
+	if ( sTracker.length() )
 	{
-		if ( sMagnet.GetLength() ) sMagnet += _T("&");
+		if ( sMagnet.length() ) sMagnet += L"&";
 		sMagnet += sTracker;
 	}
 
-	if ( sWebSeed.GetLength() )
+	if ( sWebSeed.length() )
 	{
-		if ( sMagnet.GetLength() ) sMagnet += _T("&");
+		if ( sMagnet.length() ) sMagnet += L"&";
 		sMagnet += sWebSeed;
 	}
 
-	sMagnet = _T("magnet:?") + sMagnet;
+	sMagnet = L"magnet:?" + sMagnet;
 
 	return sMagnet;
 }

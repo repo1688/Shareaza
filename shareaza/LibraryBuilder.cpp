@@ -73,7 +73,7 @@ CLibraryBuilder::CLibraryBuilder()
 bool CLibraryBuilder::Add(const CLibraryFile* pFile)
 {
 	const uint32_t nIndex = pFile->m_nIndex;
-	const CString sPath = pFile->GetPath();
+	const std::wstring sPath = pFile->GetPath();
 
 	if ( pFile->IsReadable() )
 	{
@@ -83,7 +83,7 @@ bool CLibraryBuilder::Add(const CLibraryFile* pFile)
 		if ( std::find( m_pFiles.begin(), m_pFiles.end(), nIndex ) == m_pFiles.end() )
 		{
 			// Check current file
-			if ( m_sPath.CompareNoCase( sPath ) != 0 )
+			if ( _wcsicmp( m_sPath.c_str(), sPath.c_str() ) != 0 )
 			{
 				m_pFiles.push_back( nIndex );
 				BeginThread( "LibraryBuilder", m_bPriority ? THREAD_PRIORITY_BELOW_NORMAL : THREAD_PRIORITY_IDLE );
@@ -110,7 +110,7 @@ void CLibraryBuilder::Remove(uint32_t nIndex)
 
 void CLibraryBuilder::Remove(const CLibraryFile* pFile)
 {
-	const CString sPath = pFile->GetPath();
+	const std::wstring sPath = pFile->GetPath();
 
 	// Remove file from queue
 	Remove( pFile->m_nIndex );
@@ -121,7 +121,7 @@ void CLibraryBuilder::Remove(const CLibraryFile* pFile)
 		{
 			CQuickLock oLock( m_pSection );
 
-			if ( m_nProgress == 100 || m_sPath.CompareNoCase( sPath ) != 0 || theApp.m_bClosing )
+			if ( m_nProgress == 100 || _wcsicmp( m_sPath.c_str(), sPath.c_str() ) != 0 || theApp.m_bClosing )
 				break;
 
 			m_oSkip.SetEvent();
@@ -131,7 +131,7 @@ void CLibraryBuilder::Remove(const CLibraryFile* pFile)
 	}
 }
 
-void CLibraryBuilder::Remove(LPCTSTR szPath)
+void CLibraryBuilder::Remove(const wchar_t* szPath)
 {
 	uint32_t nIndex = 0;
 
@@ -155,7 +155,7 @@ void CLibraryBuilder::Remove(LPCTSTR szPath)
 		{
 			CQuickLock oLock( m_pSection );
 
-			if ( m_nProgress == 100 || m_sPath.CompareNoCase( szPath ) != 0 )
+			if ( m_nProgress == 100 || _wcsicmp( m_sPath.c_str(), szPath ) != 0 )
 				break;
 
 			m_oSkip.SetEvent();
@@ -165,19 +165,19 @@ void CLibraryBuilder::Remove(LPCTSTR szPath)
 	}
 }
 
-CString CLibraryBuilder::GetCurrent() const
+std::wstring CLibraryBuilder::GetCurrent() const
 {
 	uint32_t nIndex = 0;
 
 	// Return currently hashing file
 	{
 		CQuickLock oLock( m_pSection );
-		if ( ! m_sPath.IsEmpty()  )
+		if ( ! m_sPath.empty()  )
 			return m_sPath;
 		else if ( m_pFiles.size() )
 			nIndex = m_pFiles.front().nIndex;
 		else
-			return CString();
+			return std::wstring();
 	}
 
 	// else first file from queue
@@ -192,7 +192,7 @@ CString CLibraryBuilder::GetCurrent() const
 		}
 	}
 
-	return CString();
+	return std::wstring();
 }
 
 size_t CLibraryBuilder::GetRemaining() const
@@ -207,7 +207,7 @@ uint32_t CLibraryBuilder::GetProgress() const
 	return m_nProgress;
 }
 
-void CLibraryBuilder::RequestPriority(LPCTSTR pszPath)
+void CLibraryBuilder::RequestPriority(const wchar_t* pszPath)
 {
 	assert( pszPath );
 
@@ -267,7 +267,7 @@ void CLibraryBuilder::Skip(uint32_t nIndex)
 uint32_t CLibraryBuilder::GetNextFileToHash()
 {
 	uint32_t nIndex = 0;
-	CString sPath;
+	std::wstring sPath;
 
 	FILETIME ftCurrentTime;
 	GetSystemTimeAsFileTime( &ftCurrentTime );
@@ -322,10 +322,10 @@ uint32_t CLibraryBuilder::GetNextFileToHash()
 		if ( nIndex )
 		{
 			WIN32_FILE_ATTRIBUTE_DATA wfad;
-			if ( GetFileAttributesEx( sPath, GetFileExInfoStandard, &wfad ) )
+			if ( GetFileAttributesEx( sPath.c_str(), GetFileExInfoStandard, &wfad ) )
 			{
-				int32_t nSlash = sPath.ReverseFind( _T('\\') );
-				if ( CLibrary::IsBadFile( sPath.Mid( nSlash + 1 ), sPath.Left( nSlash ), wfad.dwFileAttributes ) )
+				int32_t nSlash = sPath.rfind(  L'\\'  );
+				if ( CLibrary::IsBadFile( ( sPath.substr( (std::min)( size_t(  nSlash + 1  ), sPath.size() ) ) ).c_str(), ( sPath.substr( 0,  nSlash  ) ).c_str(), wfad.dwFileAttributes ) )
 				{
 					// Remove bad file
 					Remove( nIndex );
@@ -367,7 +367,7 @@ uint32_t CLibraryBuilder::GetNextFileToHash()
 	if ( nIndex )
 		m_sPath = sPath;
 	else
-		m_sPath.Empty();
+		m_sPath.clear();
 
 	return nIndex;
 }
@@ -422,16 +422,16 @@ void CLibraryBuilder::OnRun()
 
 		if ( uint32_t nIndex = GetNextFileToHash() )
 		{
-			HANDLE hFile = CreateFile( CString( _T("\\\\?\\") ) + m_sPath, GENERIC_READ,
+			HANDLE hFile = CreateFile( ( std::wstring( L"\\\\?\\" ) + m_sPath ).c_str(), GENERIC_READ,
 				FILE_SHARE_READ | FILE_SHARE_DELETE, NULL,
 				OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL );
-			VERIFY_FILE_ACCESS( hFile, m_sPath )
+			VERIFY_FILE_ACCESS( hFile, m_sPath.c_str() )
 			if ( hFile != INVALID_HANDLE_VALUE )
 			{
-				theApp.Message( MSG_DEBUG, _T("Hashing: %s"), (LPCTSTR)m_sPath );
+				wprintf( L"Hashing: %s\n", m_sPath.c_str() );
 
 				// ToDo: We need MD5 hash of the audio file without tags...
-				if ( HashFile( m_sPath, hFile ) )
+				if ( HashFile( m_sPath.c_str(), hFile ) )
 				{
 					nAttempts = 0;
 					SetFilePointer( hFile, 0, NULL, FILE_BEGIN );
@@ -442,10 +442,10 @@ void CLibraryBuilder::OnRun()
 					{
 						ExtractMetadata( nIndex, m_sPath, hFile );
 					}
-					catch ( CRazaException* pException )
+					catch ( const CRazaException& )
 					{
-						pException->Delete();
-					}
+			// Ignore parse errors (malformed data)
+		}
 
 					// Done
 					Remove( nIndex );
@@ -483,7 +483,7 @@ void CLibraryBuilder::OnRun()
 
 			{
 				CQuickLock pLock( m_pSection );
-				m_sPath.Empty();
+				m_sPath.clear();
 				m_nProgress = 0;
 				m_oSkip.ResetEvent();
 			}
@@ -496,7 +496,7 @@ void CLibraryBuilder::OnRun()
 
 #define MAX_HASH_BUFFER_SIZE	1024ul*256ul	// 256 Kb
 
-bool CLibraryBuilder::HashFile(LPCTSTR szPath, HANDLE hFile)
+bool CLibraryBuilder::HashFile(const wchar_t* szPath, HANDLE hFile)
 {
 	uint32_t nSizeHigh	= 0;
 	uint32_t nSizeLow	= GetFileSize( hFile, (LPDWORD)&nSizeHigh );
@@ -646,8 +646,8 @@ bool CLibraryBuilder::HashFile(LPCTSTR szPath, HANDLE hFile)
 	
 	// child pornography check
 	if ( Settings.Search.AdultFilter &&
-		( AdultFilter.IsChildPornography( pFile->GetSearchName() ) ||
-		  AdultFilter.IsChildPornography( pFile->GetMetadataWords() ) ) )
+		( AdultFilter.IsChildPornography( pFile->GetSearchName().c_str() ) ||
+		  AdultFilter.IsChildPornography( pFile->GetMetadataWords().c_str() ) ) )
 	{
 		pFile->m_bVerify = TRI_FALSE;
 		pFile->SetShared( false );
@@ -662,7 +662,7 @@ bool CLibraryBuilder::HashFile(LPCTSTR szPath, HANDLE hFile)
 
 	Library.Update();
 
-	theApp.Message( MSG_DEBUG, _T("Hashing completed: %s"), szPath );
+	wprintf( L"Hashing completed: %s\n", szPath );
 
 	return true;
 }
@@ -670,7 +670,7 @@ bool CLibraryBuilder::HashFile(LPCTSTR szPath, HANDLE hFile)
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilder metadata submission (threaded)
 
-int32_t CLibraryBuilder::SubmitMetadata(uint32_t nIndex, LPCTSTR pszSchemaURI, CXMLElement* pXMLElement)
+int32_t CLibraryBuilder::SubmitMetadata(uint32_t nIndex, const wchar_t* pszSchemaURI, CXMLElement* pXMLElement)
 {
 	if ( ! pXMLElement )
 		return 0;
@@ -730,11 +730,11 @@ bool CLibraryBuilder::SubmitCorrupted(uint32_t nIndex)
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilder virtual file detection (threaded)
 
-bool CLibraryBuilder::DetectVirtualFile(LPCTSTR szPath, HANDLE hFile, QWORD& nOffset, QWORD& nLength)
+bool CLibraryBuilder::DetectVirtualFile(const wchar_t* szPath, HANDLE hFile, QWORD& nOffset, QWORD& nLength)
 {
 	bool bVirtual = false;
 
-	if ( _tcsistr( szPath, _T(".mp3") ) != NULL )
+	if ( _tcsistr( szPath, L".mp3" ) != NULL )
 	{
 //		bVirtual |= DetectVirtualLyrics( hFile, nOffset, nLength );
 //		bVirtual |= DetectVirtualAPEHeader( hFile, nOffset, nLength );
@@ -745,28 +745,28 @@ bool CLibraryBuilder::DetectVirtualFile(LPCTSTR szPath, HANDLE hFile, QWORD& nOf
 	return bVirtual;
 }
 
-bool CLibraryBuilder::RefreshMetadata(const CString& sPath)
+bool CLibraryBuilder::RefreshMetadata(const std::wstring& sPath)
 {
 	uint32_t nIndex;
 
 	{
 		CQuickLock oLibraryLock( Library.m_pSection );
-		CLibraryFile* pFile = LibraryMaps.LookupFileByPath( sPath );
+		CLibraryFile* pFile = LibraryMaps.LookupFileByPath( sPath.c_str() );
 		if ( ! pFile )
 			return false;
 		nIndex = pFile->m_nIndex;
 	}
 
-	theApp.Message( MSG_DEBUG, _T("Refreshing: %s"), (LPCTSTR)sPath );
+	wprintf( L"Refreshing: %s\n", sPath.c_str() );
 
 	bool bResult = false;
 
 	bResult |= ExtractProperties( nIndex, sPath );
 
-	HANDLE hFile = CreateFile( CString( _T("\\\\?\\") ) + sPath, GENERIC_READ,
+	HANDLE hFile = CreateFile( ( std::wstring( L"\\\\?\\" ) + sPath ).c_str(), GENERIC_READ,
 		 FILE_SHARE_READ | FILE_SHARE_DELETE, NULL,
 		 OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL );
-	VERIFY_FILE_ACCESS( hFile, sPath )
+	VERIFY_FILE_ACCESS( hFile, sPath.c_str() )
 	if ( hFile != INVALID_HANDLE_VALUE )
 	{
 		SetFilePointer( hFile, 0, NULL, FILE_BEGIN );
@@ -775,9 +775,9 @@ bool CLibraryBuilder::RefreshMetadata(const CString& sPath)
 		{
 			bResult |= ExtractMetadata( nIndex, sPath, hFile );
 		}
-		catch ( CRazaException* pException )
+		catch ( const CRazaException& )
 		{
-			pException->Delete();
+			// Ignore parse errors (malformed data)
 		}
 
 		CloseHandle( hFile );

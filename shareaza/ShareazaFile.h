@@ -3,7 +3,7 @@
 #pragma once
 
 // Phase 3: CMap<CString, FILETIME> → std::map（CString 有 operator<，FILETIME 默认比较）
-typedef std::map< CString, FILETIME > CMapStringToFILETIME;
+typedef std::map< std::wstring, FILETIME > CMapStringToFILETIME;
 
 class CShareazaFile : public CComObject
 {
@@ -12,7 +12,7 @@ public:
 	CShareazaFile(const CShareazaFile& pFile);
 	CShareazaFile& operator=(const CShareazaFile& pFile);
 
-	CString				m_sName;	// Filename only
+	std::wstring				m_sName;	// Filename only
 	QWORD				m_nSize;	/* Size if any
 									 (there is no size if it equal to 0 or SIZE_UNKNOWN)
 									*/
@@ -22,32 +22,32 @@ public:
 	Hashes::Ed2kHash	m_oED2K;	// ED2K (MD4, Base16)
 	Hashes::BtHash		m_oBTH;		// BitTorrent Info Hash (Base32)
 	Hashes::Md5Hash		m_oMD5;		// MD5 (Base16)
-	CString				m_sPath;	/* Use:
+	std::wstring				m_sPath;	/* Use:
 									 CShareazaURL : Path part of URL
 									 CLibraryFile : Local path without filename
 									 CBTFile      : Relative path inside .torrent
 									 CDownload    : Path of .sd-file
 									 CUploadFile  : Path of requested file
 									*/
-	CString				m_sURL;		// Host if any
+	std::wstring				m_sURL;		// Host if any
 
 	// Returns "urn:bitprint:SHA1.TIGER", "urn:sha1:SHA1" or "urn:tree:tiger/:TIGER" only (else empty string)
-	CString GetBitprint() const;
+	std::wstring GetBitprint() const;
 
 	// Returns any available URNs
-	CString GetURN() const;
-	CString GetShortURN() const;
+	std::wstring GetURN() const;
+	std::wstring GetShortURN() const;
 
 	// Returns "sha1_SHA1", "ttr_TIGER" etc.
-	CString GetFilename() const;
+	std::wstring GetFilename() const;
 
 	// Returns "http://nAddress:nPort/uri-res/N2R?{SHA1|TIGER|ED2K|MD5|BTH}"
-	CString GetURL(const IN_ADDR& nAddress, uint16_t nPort) const;
-	CString GetURL(const IN6_ADDR& nAddress, uint16_t nPort) const;
-	CString GetURL(CString sAddress, uint16_t nPort) const;
+	std::wstring GetURL(const IN_ADDR& nAddress, uint16_t nPort) const;
+	std::wstring GetURL(const IN6_ADDR& nAddress, uint16_t nPort) const;
+	std::wstring GetURL(std::wstring sAddress, uint16_t nPort) const;
 
 	// Split string of URLs delimited by commas to URL list
-	bool SplitStringToURLs(LPCTSTR pszURLs, CMapStringToFILETIME& oUrls) const;
+	bool SplitStringToURLs(const wchar_t* pszURLs, CMapStringToFILETIME& oUrls) const;
 
 	// Are files sufficient equal?
 	bool operator==(const CShareazaFile& pFile) const;
@@ -68,9 +68,9 @@ public:
 	}
 
 	// Get file name suitable for searching
-	virtual CString GetSearchName() const
+	virtual std::wstring GetSearchName() const
 	{
-		CString sName = m_sName;
+		std::wstring sName = m_sName;
 		ToLower( sName );
 		return sName;
 	}

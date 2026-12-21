@@ -37,11 +37,11 @@ int32_t CSchemaCache::Load()
 
 	Clear();
 
-	CString strPath;
-	strPath.Format( _T("%s\\Schemas\\*.xsd"), (LPCTSTR)Settings.General.Path );
+	std::wstring strPath;
+	strPath = std::format( L"{}\\Schemas\\*.xsd",  Settings.General.Path.c_str()  );
 
 	WIN32_FIND_DATA pFind = {};
-	HANDLE hSearch = FindFirstFile( strPath, &pFind );
+	HANDLE hSearch = FindFirstFile( strPath.c_str(), &pFind );
 	if ( hSearch == INVALID_HANDLE_VALUE )
 		return 0;
 
@@ -51,22 +51,22 @@ int32_t CSchemaCache::Load()
 #ifdef _DEBUG
 		int64_t nStart = GetMicroCount();
 #endif
-		strPath.Format( _T("%s\\Schemas\\%s"), (LPCTSTR)Settings.General.Path, pFind.cFileName );
+		strPath = std::format( L"{}\\Schemas\\{}",  Settings.General.Path.c_str(),  pFind.cFileName  );
 
 		CSchema* pSchema = new CSchema();
-		if ( pSchema && pSchema->Load( strPath ) )
+		if ( pSchema && pSchema->Load( strPath.c_str() ) )
 		{
-			m_pURIs.SetAt( pSchema->GetURI(), pSchema );
-			m_pNames.SetAt( pSchema->m_sSingular, pSchema );
+			m_pURIs[  pSchema->GetURI() ] =  pSchema ;
+			m_pNames[  pSchema->m_sSingular ] =  pSchema ;
 
 			for ( POSITION pos = pSchema->GetFilterIterator(); pos; )
 			{
-				CString sType;
+				std::wstring sType;
 				BOOL bResult;
 				pSchema->GetNextFilter( pos, sType, bResult );
 				if ( bResult )
 				{
-					m_pTypeFilters.SetAt( sType, pSchema );
+					m_pTypeFilters[  sType ] =  pSchema ;
 				}
 			}
 
@@ -80,7 +80,7 @@ int32_t CSchemaCache::Load()
 
 #ifdef _DEBUG
 		int64_t nEnd = GetMicroCount();
-		TRACE( "Schema \"%s\" load time : %I64i ms : %s\n", (LPCSTR)CT2A( strPath ),
+		TRACE( "Schema \"%s\" load time : %I64i ms : %s\n", (const char*)CT2A( strPath.c_str() ),
 			( nEnd - nStart ) / 1000, pSchema ? "SUCCESS" : "FAILED" );
 #endif
 	}
@@ -90,7 +90,7 @@ int32_t CSchemaCache::Load()
 
 #ifdef _DEBUG
 	int64_t nEndTotal = GetMicroCount();
-	TRACE( _T("Schemas load time : %I64i ms. Found %d types.\n"),
+	TRACE( L"Schemas load time : %I64i ms. Found %d types.\n",
 		( nEndTotal - nStartTotal ) / 1000, m_pTypeFilters.GetCount() );
 #endif
 
@@ -118,14 +118,14 @@ bool CSchemaCache::Normalize(CSchemaPtr& pSchema, CXMLElement*& pXML) const
 
 	if ( pXML )
 	{
-		pSchema = SchemaCache.Get( pXML->GetAttributeValue( CXMLAttribute::schemaName ) );
+		pSchema = SchemaCache.Get( pXML->GetAttributeValue( CXMLAttribute::schemaName ).c_str() );
 		if ( ! pSchema )
 		{
 			// Schemas do not match by URN, get first element to compare
 			// with names map of schemas (which are singulars)
 			if ( CXMLElement* pElement = pXML->GetFirstElement() )
 			{
-				pSchema = Guess( pElement->GetName() );
+				pSchema = Guess( pElement->GetName().c_str() );
 				if ( pSchema )
 				{
 					// Strip envelope
@@ -136,7 +136,7 @@ bool CSchemaCache::Normalize(CSchemaPtr& pSchema, CXMLElement*& pXML) const
 			}
 			if ( ! pSchema ) // has no plural envelope
 			{
-				pSchema = Guess( pXML->GetName() );
+				pSchema = Guess( pXML->GetName().c_str() );
 			}
 		}
 	}
@@ -144,11 +144,11 @@ bool CSchemaCache::Normalize(CSchemaPtr& pSchema, CXMLElement*& pXML) const
 	return ( pSchema != NULL );
 }
 
-CString CSchemaCache::GetFilter(LPCTSTR pszURI) const
+std::wstring CSchemaCache::GetFilter(const wchar_t* pszURI) const
 {
 	if ( CSchemaPtr pSchema = Get( pszURI ) )
 	{
-		LPCTSTR pszURIType;
+		const wchar_t* pszURIType;
 		if ( pszURI == CSchema::uriImageAll )
 			pszURIType = CSchema::uriImage;
 		else if ( pszURI == CSchema::uriVideoAll )
@@ -162,33 +162,33 @@ CString CSchemaCache::GetFilter(LPCTSTR pszURI) const
 		else
 		{
 			assert( FALSE );
-			return CString();
+			return std::wstring();
 		}
 
-		CString sTypes;
+		std::wstring sTypes;
 		if ( CSchemaPtr pSchemaType = Get( pszURIType ) )
 		{
 			for ( POSITION pos = pSchemaType->GetFilterIterator(); pos; )
 			{
-				CString sType;
+				std::wstring sType;
 				BOOL bResult;
 				pSchemaType->GetNextFilter( pos, sType, bResult );
 				if ( bResult )
 				{
-					if ( sTypes.GetLength() )
-						sTypes += _T(";*.");
+					if ( sTypes.length() )
+						sTypes += L";*.";
 					else
-						sTypes += _T("|*.");
+						sTypes += L"|*.";
 					sTypes += sType;
 				}
 			}
 		}
 
-		if ( sTypes.IsEmpty() )
-			return pSchema->m_sHeaderTitle + _T("|*.*|");
+		if ( sTypes.empty() )
+			return pSchema->m_sHeaderTitle + L"|*.*|";
 		else
-			return pSchema->m_sHeaderTitle + sTypes + _T("|");
+			return pSchema->m_sHeaderTitle + sTypes + L"|";
 	}
 
-	return CString();
+	return std::wstring();
 }

@@ -9,7 +9,6 @@
 #include "Schema.h"
 #include "SchemaCache.h"
 #include "Security.h"
-#include "ShellIcons.h"
 #include "MetaList.h"
 #include "VendorCache.h"
 #include "Downloads.h"
@@ -93,7 +92,7 @@ CMatchList::CMatchList()
 	m_pMapBTH	= new CMatchFile*[ MAP_SIZE ];
 	m_pMapMD5	= new CMatchFile*[ MAP_SIZE ];
 	m_pszFilter	= NULL;
-	m_sRegexPattern.Empty();
+	m_sRegexPattern.clear();
 	m_pColumns	= NULL;
 	m_nColumns	= 0;
 
@@ -181,7 +180,7 @@ void CMatchList::AddHits(const CQueryHit* pHits, const CQuerySearch* pFilter)
 
 		if ( Security.IsDenied( &pNext->m_pAddress ) ||
 			Security.IsDenied( pNext ) ||
-			pNext->m_sName.IsEmpty() ||		// Empty name
+			pNext->m_sName.empty() ||		// Empty name
 			pNext->m_nSize == 0 ||			// size is 0
 			pNext->m_nSize == SIZE_UNKNOWN )// size is SIZE_UNKNOWN (0xFFFFFFFFFFFFFFFF). NOTE because of Gnutella without GGEP
 											// "LF" extension can only handle up to 4GB-1B size(can be 2GB-1 depending on sign
@@ -218,11 +217,11 @@ void CMatchList::AddHits(const CQueryHit* pHits, const CQuerySearch* pFilter)
 			// Thus, we can filter them if we get two or more the same keyword
 			// lists from one user.
 
-			if ( _tcsistr( pFilter->m_sKeywords, pHit->m_sName ) == 0 )
+			if ( _tcsistr( pFilter->m_sKeywords.c_str(), pHit->m_sName.c_str() ) == 0 )
 				pHit->m_bExactMatch = TRUE;
 
-			pHit->m_bMatched = pFilter->Match( pHit->m_sName,
-				( pHit->m_pSchema ? pHit->m_pSchema->GetURI() : NULL ), pHit->m_pXML, pHit );
+			pHit->m_bMatched = pFilter->Match( pHit->m_sName.c_str(),
+				( pHit->m_pSchema ? pHit->m_pSchema->GetURI().c_str() : NULL ), pHit->m_pXML, pHit );
 
 			// ToDo: Change to pHit->m_bMatched when we will be able to get folder name
 			// from hits. Raza sends hits if folder name matches the search keywords too.
@@ -235,7 +234,7 @@ void CMatchList::AddHits(const CQueryHit* pHits, const CQuerySearch* pFilter)
 				}
 				else
 				{
-					pHit->m_bBogus = ! pFilter->m_pSchema->FilterType( pHit->m_sName );
+					pHit->m_bBogus = ! pFilter->m_pSchema->FilterType( pHit->m_sName.c_str() );
 				}
 			}
 		}
@@ -583,7 +582,10 @@ BOOL CMatchList::Select(CMatchFile* pFile, CQueryHit* pHit, BOOL bSelected)
 		if ( bSelected )
 			m_pSelectedHits.push_back( pHit );
 		else
-			m_pSelectedHits.RemoveAt( m_pSelectedHits.Find( pHit ) );
+		{
+			auto it = std::find( m_pSelectedHits.begin(), m_pSelectedHits.end(), pHit );
+			if ( it != m_pSelectedHits.end() ) m_pSelectedHits.erase( it );
+		}
 	}
 	else if ( pFile != NULL )
 	{
@@ -593,7 +595,10 @@ BOOL CMatchList::Select(CMatchFile* pFile, CQueryHit* pHit, BOOL bSelected)
 		if ( bSelected )
 			m_pSelectedFiles.push_back( pFile );
 		else
-			m_pSelectedFiles.RemoveAt( m_pSelectedFiles.Find( pFile ) );
+		{
+			auto it = std::find( m_pSelectedFiles.begin(), m_pSelectedFiles.end(), pFile );
+			if ( it != m_pSelectedFiles.end() ) m_pSelectedFiles.erase( it );
+		}
 	}
 
 	if ( pFile != NULL )
@@ -666,7 +671,7 @@ BOOL CMatchList::ClearSelection()
 	return bChanged;
 }
 
-CString CMatchList::CreateRegExpFilter(const CString& strPattern)
+std::wstring CMatchList::CreateRegExpFilter(const std::wstring& strPattern)
 {
 	m_sRegexPattern = strPattern;
 	return m_sRegexPattern;
@@ -697,7 +702,7 @@ void CMatchList::Filter()
 	delete [] m_pszFilter;
 	m_pszFilter = NULL;
 
-	if ( m_sFilter.GetLength() )
+	if ( m_sFilter.length() )
 	{
 		if ( m_bRegExp )
 		{
@@ -706,11 +711,11 @@ void CMatchList::Filter()
 		else
 		{
 			int32_t nWordLen = 3;
-			LPCTSTR pszPtr = m_sFilter;
+			const wchar_t* pszPtr = m_sFilter.c_str();
 			BOOL bQuote = FALSE;
 			BOOL bNot = FALSE;
 
-			CListCompat< CString > pWords;
+			CListCompat< std::wstring > pWords;
 
 			int32_t nStart = 0, nPos = 0;
 			for ( ; *pszPtr ; nPos++, pszPtr++ )
@@ -719,7 +724,7 @@ void CMatchList::Filter()
 				{
 					if ( nStart < nPos )
 					{
-						pWords.push_back( ( bNot ? '-' : '+' ) + m_sFilter.Mid( nStart, nPos - nStart ) );
+						pWords.push_back( std::wstring( 1, ( bNot ? L'-' : L'+' ) ) + m_sFilter.substr( (std::min)( size_t(  nStart ), m_sFilter.size() ),  nPos - nStart  ) );
 						nWordLen += ( nPos - nStart ) + 2;
 					}
 
@@ -740,18 +745,18 @@ void CMatchList::Filter()
 
 			if ( nStart < nPos )
 			{
-				pWords.push_back( ( bNot ? '-' : '+' ) + m_sFilter.Mid( nStart, nPos - nStart ) );
+				pWords.push_back( std::wstring( 1, ( bNot ? L'-' : L'+' ) ) + m_sFilter.substr( (std::min)( size_t(  nStart ), m_sFilter.size() ),  nPos - nStart  ) );
 				nWordLen += ( nPos - nStart ) + 2;
 			}
 
-			m_pszFilter = new TCHAR[ nWordLen ];
-			LPTSTR pszFilter = m_pszFilter;
+			m_pszFilter = new wchar_t[ nWordLen ];
+			wchar_t* pszFilter = m_pszFilter;
 
 			for ( POSITION pos = pWords.GetHeadPosition() ; pos ; )
 			{
-				CString strWord = pWords.GetNext( pos );
-				CopyMemory( pszFilter, (LPCTSTR)strWord, sizeof(TCHAR) * ( strWord.GetLength() + 1 ) );
-				pszFilter += strWord.GetLength() + 1;
+				std::wstring strWord = pWords.GetNext( pos );
+				CopyMemory( pszFilter, strWord.c_str(), sizeof(wchar_t) * ( strWord.length() + 1 ) );
+				pszFilter += strWord.length() + 1;
 			}
 
 			*pszFilter++ = 0;
@@ -780,16 +785,16 @@ void CMatchList::Filter()
 BOOL CMatchList::FilterHit(CQueryHit* pHit)
 {
 	pHit->m_bFiltered = FALSE;
-	LPCTSTR pszName = pHit->m_sName;
+	const wchar_t* pszName = pHit->m_sName.c_str();
 
 	if ( pHit->m_nSpeed )
 		pHit->m_sSpeed = Settings.SmartSpeed( pHit->m_nSpeed, KiloBytes );
 	else
-		pHit->m_sSpeed.Empty();
+		pHit->m_sSpeed.clear();
 
-	if ( m_bRegExp && ! m_sRegexPattern.IsEmpty() )
+	if ( m_bRegExp && ! m_sRegexPattern.empty() )
 	{
-		if ( ! RegExp::Match( m_sRegexPattern, pHit->m_sName ) )
+		if ( ! RegExp::Match( m_sRegexPattern.c_str(), pHit->m_sName.c_str() ) )
 			return FALSE;
 	}
 
@@ -801,13 +806,13 @@ BOOL CMatchList::FilterHit(CQueryHit* pHit)
 		( m_bFilterBogus && pHit->m_bBogus ) ||
 		( m_nFilterMinSize > 0 && pHit->m_nSize < m_nFilterMinSize ) ||
 		( m_nFilterMaxSize > 0 && pHit->m_nSize > m_nFilterMaxSize ) ||
-		( m_bFilterComments && !pHit->m_sComments.IsEmpty() ) ||
+		( m_bFilterComments && !pHit->m_sComments.empty() ) ||
 		( m_bFilterPartial && pHit->m_nPartial > 0))
 		return FALSE;
 
 	if ( m_pszFilter )
 	{
-		for ( LPCTSTR pszFilter = m_pszFilter ; *pszFilter ; )
+		for ( const wchar_t* pszFilter = m_pszFilter ; *pszFilter ; )
 		{
 			if ( *pszFilter == '-' )
 			{
@@ -1102,7 +1107,6 @@ CMatchFile::CMatchFile(CMatchList* pList, CQueryHit* pHit) :
 	m_bDownload		( FALSE ),
 	m_bNew			( FALSE ),
 	m_bOneValid		( FALSE ),
-	m_nShellIndex	( -1 ),
 	m_pColumns		( NULL ),
 	m_nColumns		( 0 ),
 	m_pTime			( CTime::GetCurrentTime() )
@@ -1239,8 +1243,10 @@ CMatchFile::~CMatchFile()
 
 			// Remove hit from selected hits
 			if ( m_pList )
-				if ( POSITION pos = m_pList->m_pSelectedHits.Find( pHit ) )
-					m_pList->m_pSelectedHits.RemoveAt( pos );
+			{
+				auto it = std::find( m_pList->m_pSelectedHits.begin(), m_pList->m_pSelectedHits.end(), pHit );
+				if ( it != m_pList->m_pSelectedHits.end() ) m_pList->m_pSelectedHits.erase( it );
+			}
 
 			delete pHit;
 			pHit = pNext;
@@ -1249,8 +1255,10 @@ CMatchFile::~CMatchFile()
 
 	// Remove from selected files
 	if ( m_pList )
-		if ( POSITION pos = m_pList->m_pSelectedFiles.Find( this ) )
-			m_pList->m_pSelectedFiles.RemoveAt( pos );
+		{
+			auto it = std::find( m_pList->m_pSelectedFiles.begin(), m_pList->m_pSelectedFiles.end(), this );
+			if ( it != m_pList->m_pSelectedFiles.end() ) m_pList->m_pSelectedFiles.erase( it );
+		}
 
 	delete [] m_pColumns;
 }
@@ -1266,10 +1274,10 @@ void CMatchFile::RefreshStatus()
 	m_nFiltered = 0;
 	m_nSources = 0;
 	m_nSpeed = 0;
-	m_sSpeed.Empty();
+	m_sSpeed.clear();
 
 	// Phase 3: CMap<CString,DWORD> → std::map（CString 有 operator<）
-	std::map< CString, uint32_t > oNameRatings;
+	std::map< std::wstring, uint32_t > oNameRatings;
 	// InitHashTable 注释掉 — std::map 是有序树
 	// oNameRatings.reserve( GetBestHashTableSize( m_nTotal ) );
 
@@ -1351,7 +1359,7 @@ BOOL CMatchFile::Add(CQueryHit* pHit, BOOL bForce)
 	{
 		for ( CQueryHit* pOld = m_pHits ; pOld ; pOld = pOld->m_pNext )
 		{
-			BOOL bName = _tcsicmp( pHit->m_sName, pOld->m_sName ) == 0;
+			BOOL bName = _wcsicmp( pHit->m_sName.c_str(), pOld->m_sName.c_str() ) == 0;
 
 			if ( ! bForce && bName ) bForce = TRUE;
 
@@ -1535,11 +1543,6 @@ void CMatchFile::Added(CQueryHit* pHit)
 
 	m_bCollection	|= ( pHit->m_bCollection && ! pHit->m_bBogus );
 
-	if ( m_nShellIndex == -1 )
-	{
-		m_nShellIndex = ShellIcons.Get( pHit->m_sName, 16 );
-	}
-
 	BOOL bSchema;
 
 	if ( m_pList->m_pSchema &&
@@ -1548,15 +1551,15 @@ void CMatchFile::Added(CQueryHit* pHit)
 		if ( m_pColumns == NULL )
 		{
 			m_nColumns = m_pList->m_nColumns;
-			m_pColumns = new CString[ m_nColumns ];
+			m_pColumns = new std::wstring[ m_nColumns ];
 		}
 
 		CSchemaMemberPtr* pMember = m_pList->m_pColumns;
-		CString strValue;
+		std::wstring strValue;
 
 		for ( int32_t nCount = 0 ; nCount < m_nColumns ; nCount ++, pMember ++ )
 		{
-			if ( _tcsicmp( (*pMember)->m_sName, _T("SHA1") ) == 0 )
+			if ( _wcsicmp( (*pMember)->m_sName.c_str(), L"SHA1" ) == 0 )
 			{
 				if ( pHit->m_oSHA1 )
 				{
@@ -1566,7 +1569,7 @@ void CMatchFile::Added(CQueryHit* pHit)
 			else if ( bSchema )
 			{
 				strValue = (*pMember)->GetValueFrom( pHit->m_pXML, NULL, TRUE );
-				if ( strValue.GetLength() ) m_pColumns[ nCount ] = strValue;
+				if ( strValue.length() ) m_pColumns[ nCount ] = strValue;
 			}
 		}
 	}
@@ -1579,7 +1582,7 @@ void CMatchFile::Added(CQueryHit* pHit)
 
 	if ( ! m_bDRM && pHit->m_pXML != NULL )
 	{
-		if ( pHit->m_pXML->GetAttributeValue( _T("DRM") ).GetLength() > 0 )
+		if ( pHit->m_pXML->GetAttributeValue( L"DRM" ).length() > 0 )
 			m_bDRM = TRUE;
 	}
 
@@ -1601,33 +1604,33 @@ void CMatchFile::Added(CQueryHit* pHit)
 	m_bSuspicious = (float)nBogusCount / nTotal > Settings.Search.SpamFilterThreshold / 100.0f;
 
 	// Unshared files are suspicious. (A user is assumed to want to exclude these entirely)
-	if ( CLibrary::IsBadFile( m_sName ) )
+	if ( CLibrary::IsBadFile( m_sName.c_str() ) )
 	{
 		m_bSuspicious = TRUE;
 	}
 
 	// Get extention
-	if ( int32_t nExt = pHit->m_sName.ReverseFind( _T('.') ) + 1 )
+	if ( int32_t nExt = pHit->m_sName.rfind(  L'.'  ) + 1 )
 	{
-		LPCTSTR pszExt = (LPCTSTR)pHit->m_sName + nExt;
+		const wchar_t* pszExt = pHit->m_sName.c_str() + nExt;
 
 		// Set torrent bool
-		if ( ( _tcsicmp( pszExt, _T("torrent") ) == 0 ) ) m_bTorrent = TRUE;
+		if ( ( _tcsicmp( pszExt, L"torrent" ) == 0 ) ) m_bTorrent = TRUE;
 
 		// Check if file is suspicious
 		if ( ! m_bSuspicious )
 		{
 			// These are basically always viral or useless
-			if ( ( _tcsicmp( pszExt, _T("vbs") ) == 0 ) ||
-				 ( _tcsicmp( pszExt, _T("lnk") ) == 0 ) ||
-				 ( _tcsicmp( pszExt, _T("pif") ) == 0 ) )
+			if ( ( _tcsicmp( pszExt, L"vbs" ) == 0 ) ||
+				 ( _tcsicmp( pszExt, L"lnk" ) == 0 ) ||
+				 ( _tcsicmp( pszExt, L"pif" ) == 0 ) )
 			{
 				m_bSuspicious = TRUE;
 			}
 
 			// Basic viral check. User still needs a virus scanner, but this may help. ;)
-			if ( ( _tcsicmp( pszExt, _T("exe") ) == 0 ) ||
-				 ( _tcsicmp( pszExt, _T("com") ) == 0 ) )
+			if ( ( _tcsicmp( pszExt, L"exe" ) == 0 ) ||
+				 ( _tcsicmp( pszExt, L"com" ) == 0 ) )
 			{
 				if ( m_nSize < 128 * 1024 )
 				{
@@ -1637,8 +1640,8 @@ void CMatchFile::Added(CQueryHit* pHit)
 			}
 
 			// Really common spam types
-			if ( ( _tcsicmp( pszExt, _T("wmv") ) == 0 ) ||
-				 ( _tcsicmp( pszExt, _T("wma") ) == 0 ) )
+			if ( ( _tcsicmp( pszExt, L"wmv" ) == 0 ) ||
+				 ( _tcsicmp( pszExt, L"wma" ) == 0 ) )
 			{
 				if ( m_nSize < 256 * 1024 )
 				{
@@ -1648,8 +1651,8 @@ void CMatchFile::Added(CQueryHit* pHit)
 			}
 
 			// ZIP/RAR spam
-			if ( ( _tcsicmp( pszExt, _T("zip") ) == 0 ) ||
-				 ( _tcsicmp( pszExt, _T("rar") ) == 0 ) )
+			if ( ( _tcsicmp( pszExt, L"zip" ) == 0 ) ||
+				 ( _tcsicmp( pszExt, L"rar" ) == 0 ) )
 			{
 				if ( m_nSize < 128 * 1024 )
 				{
@@ -1682,18 +1685,18 @@ void CMatchFile::ClearNew()
 
 int32_t CMatchFile::Compare(CMatchFile* pFile) const
 {
-	LPCTSTR pszA, pszB;
-	register int32_t x, y;
+	const wchar_t* pszA = NULL, *pszB = NULL;
+	int32_t x, y;
 
 	switch ( m_pList->m_nSortColumn )
 	{
 	case MATCH_COL_NAME:
-		x = m_sCompareName.Compare( pFile->m_sCompareName );
+		x = wcscmp( m_sCompareName.c_str(), pFile->m_sCompareName.c_str() );
 		break;
 
 	case MATCH_COL_TYPE:
-		pszA = _tcsrchr( m_sName, '.' );
-		pszB = _tcsrchr( pFile->m_sName, '.' );
+		pszA = _tcsrchr( m_sName.c_str(), L'.' );
+		pszB = _tcsrchr( pFile->m_sName.c_str(), L'.' );
 		if ( ! pszA )
 			x = ( pszB ? -1 : 0 );
 		else if ( ! pszB )
@@ -1728,8 +1731,8 @@ int32_t CMatchFile::Compare(CMatchFile* pFile) const
 		break;
 
 	case MATCH_COL_CLIENT:
-		pszA = ( m_nFiltered == 1 ) ? (LPCTSTR)m_pHits->m_pVendor->m_sName : NULL;
-		pszB= ( pFile->m_nFiltered == 1 ) ? (LPCTSTR)pFile->m_pHits->m_pVendor->m_sName : NULL;
+		pszA = ( m_nFiltered == 1 ) ? m_pHits->m_pVendor->m_sName.c_str() : NULL;
+		pszB= ( pFile->m_nFiltered == 1 ) ? pFile->m_pHits->m_pVendor->m_sName.c_str() : NULL;
 		if ( ! pszA )
 			x = ( pszB ? -1 : 0 );
 		else if ( ! pszB )
@@ -1749,8 +1752,8 @@ int32_t CMatchFile::Compare(CMatchFile* pFile) const
 		break;
 
 	case MATCH_COL_COUNTRY:
-		pszA = ( m_nFiltered == 1 ) ? (LPCTSTR)m_pHits->m_sCountry : NULL;
-		pszB = ( pFile->m_nFiltered == 1 ) ? (LPCTSTR)pFile->m_pHits->m_sCountry : NULL;
+		pszA = ( m_nFiltered == 1 ) ? m_pHits->m_sCountry.c_str() : NULL;
+		pszB = ( pFile->m_nFiltered == 1 ) ? pFile->m_pHits->m_sCountry.c_str() : NULL;
 		if ( ! pszA )
 			x = ( pszB ? -1 : 0 );
 		else if ( ! pszB )
@@ -1774,8 +1777,8 @@ int32_t CMatchFile::Compare(CMatchFile* pFile) const
 				x = 1;
 			else
 			{
-				pszA = m_pColumns[ m_pList->m_nSortColumn - MATCH_COL_MAX ];
-				pszB = pFile->m_pColumns[ m_pList->m_nSortColumn - MATCH_COL_MAX ];
+				pszA = m_pColumns[ m_pList->m_nSortColumn - MATCH_COL_MAX ].c_str();
+				pszB = pFile->m_pColumns[ m_pList->m_nSortColumn - MATCH_COL_MAX ].c_str();
 				x = CLiveList::SortProc( pszA, pszB );
 			}
 		}
@@ -1783,7 +1786,7 @@ int32_t CMatchFile::Compare(CMatchFile* pFile) const
 
 	if ( x == 0 && m_pList->m_nSortColumn != MATCH_COL_NAME )
 	{
-		x = m_sCompareName.Compare( pFile->m_sCompareName );
+		x = wcscmp( m_sCompareName.c_str(), pFile->m_sCompareName.c_str() );
 		if ( x == 0 && m_pList->m_nSortColumn != MATCH_COL_COUNT )
 		{
 			x = ( m_nSources == pFile->m_nSources ) ? 0 : ( ( m_nSources > pFile->m_nSources ) ? -1 : 1 );
@@ -1850,7 +1853,7 @@ void CMatchFile::AddHitsToXML(CXMLElement* pXML) const
 			for ( POSITION pos = pHit->m_pXML->GetAttributeIterator() ; pos ; )
 			{
 				CXMLAttribute* pAttribute = pHit->m_pXML->GetNextAttribute( pos );
-				pXML->AddAttribute( pAttribute->GetName(), pAttribute->GetValue() );
+				pXML->AddAttribute( pAttribute->GetName().c_str(), pAttribute->GetValue().c_str() );
 			}
 		}
 	}
@@ -1933,14 +1936,14 @@ IN_ADDR CMatchFile::GetBestAddress() const
 	return ( m_pBest ? m_pBest->m_pAddress : foo );
 }
 
-LPCTSTR CMatchFile::GetBestVendorName() const
+const wchar_t* CMatchFile::GetBestVendorName() const
 {
-	return ( ( m_pBest && m_pBest->m_pVendor) ? m_pBest->m_pVendor->m_sName : _T("") );
+	return ( ( m_pBest && m_pBest->m_pVendor) ? m_pBest->m_pVendor->m_sName.c_str() : L"" );
 }
 
-LPCTSTR CMatchFile::GetBestCountry() const
+const wchar_t* CMatchFile::GetBestCountry() const
 {
-	return ( m_pBest ? m_pBest->m_sCountry : _T("") );
+	return ( m_pBest ? m_pBest->m_sCountry.c_str() : L"" );
 }
 
 CSchemaPtr CMatchFile::GetBestSchema() const
@@ -1958,71 +1961,67 @@ BOOL CMatchFile::GetBestBrowseHost() const
 	return ( m_pBest && m_pBest->m_bBrowseHost );
 }
 
-void CMatchFile::GetPartialTip(CString& sPartial) const
+void CMatchFile::GetPartialTip(std::wstring& sPartial) const
 {
 	if ( m_nFiltered == 1 && m_pBest && m_pBest->m_nPartial )
 	{
-		CString strFormat;
-		LoadString( strFormat, IDS_TIP_PARTIAL );
-		sPartial.Format( strFormat, 100.0f * (float)m_pBest->m_nPartial / (float)m_nSize );
+		sPartial = std::format( L"Partial Source ({:.2f}% available)", 100.0f * (float)m_pBest->m_nPartial / (float)m_nSize );
 	}
 	else
 	{
-		sPartial.Empty();
+		sPartial.clear();
 	}
 }
 
-void CMatchFile::GetQueueTip(CString& sQueue) const
+void CMatchFile::GetQueueTip(std::wstring& sQueue) const
 {
 	if ( m_nFiltered == 1 && m_pBest && m_pBest->m_nUpSlots )
 	{
-		CString strFormat;
-		LoadString( strFormat, IDS_TIP_QUEUE );
-		sQueue.Format( strFormat, m_pBest->m_nUpSlots,
+		sQueue = std::format( L"{} upload slots, {} waiting in queue", m_pBest->m_nUpSlots,
 			max( 0, m_pBest->m_nUpQueue - m_pBest->m_nUpSlots ) );
 	}
 	else
 	{
-		sQueue.Empty();
+		sQueue.clear();
 	}
 }
 
-void CMatchFile::GetUser(CString& sUser) const
+void CMatchFile::GetUser(std::wstring& sUser) const
 {
 	if ( m_nFiltered == 1 && m_pBest )
 	{
-		if ( m_pBest->m_sNick.GetLength() )
+		if ( m_pBest->m_sNick.length() )
 		{
-			sUser.Format( _T("%s (%s - %s)"),
-				(LPCTSTR)m_pBest->m_sNick,
-				(LPCTSTR)CString( inet_ntoa( m_pBest->m_pAddress ) ),
-				(LPCTSTR)m_pBest->m_pVendor->m_sName );
+			sUser = std::format( L"{} ({} - {})", 
+				m_pBest->m_sNick.c_str(), 
+				WideFromAscii( inet_ntoa( m_pBest->m_pAddress  ) ).c_str(), 
+				m_pBest->m_pVendor->m_sName.c_str()  );
 		}
 		else
 		{
 			if ( ( m_pBest->m_nProtocol == PROTOCOL_ED2K ) && ( m_pBest->m_bPush == TRI_TRUE ) )
 			{
-				sUser.Format( _T("%lu@%s - %s"), m_pBest->m_oClientID.begin()[2],
-					(LPCTSTR)CString( inet_ntoa( (IN_ADDR&)*m_pBest->m_oClientID.begin() ) ),
-					(LPCTSTR)m_pBest->m_pVendor->m_sName );
+				sUser = std::format( L"{}@{} - {}",  m_pBest->m_oClientID.begin()[2], 
+					WideFromAscii( inet_ntoa( (IN_ADDR&)*m_pBest->m_oClientID.begin() ) ).c_str(), 
+					m_pBest->m_pVendor->m_sName.c_str()  );
 			}
 			else
 			{
-				sUser.Format( _T("%s - %s"),
-					(LPCTSTR)CString( inet_ntoa( m_pBest->m_pAddress ) ),
-					(LPCTSTR)m_pBest->m_pVendor->m_sName );
+				sUser = std::format( L"{} - {}", 
+					WideFromAscii( inet_ntoa( m_pBest->m_pAddress  ) ).c_str(), 
+					m_pBest->m_pVendor->m_sName.c_str()  );
 			}
 		}
 	}
 	else
 	{
-		sUser.Empty();
+		sUser.clear();
 	}
 }
 
-void CMatchFile::GetStatusTip( CString& sStatus, COLORREF& crStatus)
+void CMatchFile::GetStatusTip( std::wstring& sStatus, COLORREF& crStatus)
 {
-	sStatus.Empty();
+	sStatus.clear();
 
 	if ( GetLibraryStatus() != TRI_UNKNOWN )
 	{
@@ -2052,27 +2051,27 @@ void CMatchFile::GetStatusTip( CString& sStatus, COLORREF& crStatus)
 				LoadString( sStatus, IDS_TIP_EXISTS_DELETED );
 				crStatus = RGB( 255, 0, 0 ) ;
 
-				if ( pExisting->m_sComments.GetLength() )
+				if ( pExisting->m_sComments.length() )
 				{
 					sStatus += L" (";
 					sStatus += pExisting->m_sComments;
-					sStatus.Replace( L"\r\n", L"; " );
+					/* Replace */ for ( size_t rpos = 0; ( rpos = sStatus.find(  L"\r\n", rpos ) ) != std::wstring::npos; ) { sStatus.replace( rpos, wcslen(  L"\r\n" ),  L"; "  ); rpos += wcslen(  L"; "  ); };
 
-					int32_t nLen = sStatus.GetLength();
+					int32_t nLen = sStatus.length();
 					if ( nLen > 150 )
 					{
 						// Truncate string including the last word
 						// but no more than 150 characters plus punctuation
-						CString str( sStatus.Left( 150 ) );
-						if ( IsCharacter( sStatus.GetAt( 151 ) ) )
+						std::wstring str( sStatus.substr( 0,  150  ) );
+						if ( IsCharacter( sStatus[  151  ] ) )
 						{
-							nLen = str.ReverseFind( ' ' );
-							sStatus = nLen == -1 ? str : str.Left( nLen );
+							nLen = str.rfind(  ' '  );
+							sStatus = nLen == -1 ? str : str.substr( 0,  nLen  );
 						}
 						sStatus += L"\x2026)";
 					}
 					else
-						sStatus.Append( L")" );
+						sStatus += L")";
 				}
 			}
 		}
@@ -2143,8 +2142,10 @@ void CMatchFile::SanityCheck()
 
 			// Remove hit from selected hits
 			if ( m_pList )
-				if ( POSITION pos = m_pList->m_pSelectedHits.Find( pHit ) )
-					m_pList->m_pSelectedHits.RemoveAt( pos );
+			{
+				auto it = std::find( m_pList->m_pSelectedHits.begin(), m_pList->m_pSelectedHits.end(), pHit );
+				if ( it != m_pList->m_pSelectedHits.end() ) m_pList->m_pSelectedHits.erase( it );
+			}
 
 			// Remove from best hit
 			if ( m_pBest == pHit )

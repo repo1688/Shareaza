@@ -29,8 +29,8 @@ public:
 
 	struct sGeneral
 	{
-		CString		Path;						// Installation path for Shareaza
-		CString		UserPath;					// Path for user data. (May be the same as above for single user installs)
+		std::wstring		Path;						// Installation path for Shareaza
+		std::wstring		UserPath;					// Path for user data. (May be the same as above for single user installs)
 		uint32_t		LogLevel;					// Log severity (0 - MSG_ERROR .. 4 - MSG_DEBUG)
 		bool		SearchLog;					// Display search facility log information
 		bool		DebugLog;					// Create a log file
@@ -47,7 +47,7 @@ public:
 		bool		RatesInBytes;				// Show speeds in Bytes/second
 		uint32_t		RatesUnit;					// Units that the rates are to be displayed in
 		bool		AlwaysOpenURLs;
-		CString		Language;
+		std::wstring		Language;
 		bool		LanguageRTL;				// Right-to-Left GUI (2000, XP only)
 		bool		IgnoreXPsp2;				// Ignore the presence of Windows XPsp2 limits
 		bool		DebugBTSources;				// Display received sources for BT download when seeding
@@ -57,7 +57,7 @@ public:
 		uint32_t		SmartVersion;				// Settings version
 		bool		Running;
 		bool		DialogScan;					// Set Skin engine to "dialog scan" mode. This produces "C:\Dialog.xml" file with dialog templates and disables dialog translation.
-		CString		LastSettingsPage;			// Last selected Settings dialog page
+		std::wstring		LastSettingsPage;			// Last selected Settings dialog page
 		uint32_t		LastSettingsIndex;			// Top item index of Advanced Settings list
 		bool		SearchPanelResults;			// Search Results Panel state (open or closed)
 		bool		UnlimitedSettings;			// Disable min/max for settings
@@ -96,9 +96,9 @@ public:
 
 	struct sFonts
 	{
-		CString		DefaultFont;				// Main font
-		CString		PacketDumpFont;				// Packet Window font
-		CString		SystemLogFont;				// System Window font
+		std::wstring		DefaultFont;				// Main font
+		std::wstring		PacketDumpFont;				// Packet Window font
+		std::wstring		SystemLogFont;				// System Window font
 		uint32_t		FontSize;					// The basic font size
 	} Fonts;
 
@@ -119,8 +119,8 @@ public:
 		bool		ShowPanel;
 		bool		StoreViews;
 		bool		ShowCoverArt;
-		CString		SchemaURI;
-		CString		FilterURI;
+		std::wstring		SchemaURI;
+		std::wstring		FilterURI;
 		string_set	SafeExecute;
 		string_set	PrivateTypes;
 		uint32_t		ThumbSize;
@@ -148,15 +148,15 @@ public:
 		bool		ScanOGG;					// Enable .ogg metadata extraction by internals
 		bool		ScanPDF;					// Enable .pdf metadata extraction by internals
 		bool		SmartSeriesDetection;		// Organize video files in Library by using predefined patterns
-		CString		LastUsedView;				// Name of last used view
-		CString		URLExportFormat;			// Template for URL export
+		std::wstring		LastUsedView;				// Name of last used view
+		std::wstring		URLExportFormat;			// Template for URL export
 		uint32_t		TooManyWarning;				// Too many files warning. 0 - ask user; 1 - no; 2 - yes.
 	} Library;
 
 	struct sSearch
 	{
-		CString		LastSchemaURI;
-		CString		BlankSchemaURI;
+		std::wstring		LastSchemaURI;
+		std::wstring		BlankSchemaURI;
 		bool		HideSearchPanel;
 		bool		SearchPanel;
 		bool		ExpandMatches;
@@ -165,8 +165,8 @@ public:
 		bool		SchemaTypes;
 		bool		ShowNames;
 		uint32_t		FilterMask;
-		CString		MonitorSchemaURI;
-		CString		MonitorFilter;
+		std::wstring		MonitorSchemaURI;
+		std::wstring		MonitorFilter;
 		uint32_t		MonitorQueue;
 		uint32_t		BrowseTreeSize;
 		bool		DetailPanelVisible;
@@ -195,14 +195,14 @@ public:
 		bool		ListVisible;
 		uint32_t		ListSize;
 		bool		StatusVisible;
-		CString		MediaServicesCLSID;
-		CString		Mpeg1PreviewCLSID;
-		CString		Mp3PreviewCLSID;
-		CString		AviPreviewCLSID;
-		CString		VisWrapperCLSID;
-		CString		VisSoniqueCLSID;
-		CString		VisCLSID;
-		CString		VisPath;
+		std::wstring		MediaServicesCLSID;
+		std::wstring		Mpeg1PreviewCLSID;
+		std::wstring		Mp3PreviewCLSID;
+		std::wstring		AviPreviewCLSID;
+		std::wstring		VisWrapperCLSID;
+		std::wstring		VisSoniqueCLSID;
+		std::wstring		VisCLSID;
+		std::wstring		VisPath;
 		uint32_t		VisSize;
 		string_set	ServicePath;				// Keeps track of user players, beginning astrix shows the order and tailing shows selected
 		bool		ShortPaths;					// Some players differently handle unicode paths but they can launch files using 8.3 paths
@@ -223,8 +223,8 @@ public:
 	{
 		bool		AutoConnect;
 		uint32_t		FirewallState;
-		CString		OutHost;
-		CString		InHost;
+		std::wstring		OutHost;
+		std::wstring		InHost;
 		uint32_t		InPort;
 		bool		InBind;
 		bool		RandomPort;
@@ -397,7 +397,7 @@ public:
 		uint32_t		SourceThrottle;				// ED2K source rate limiter
 		bool		LearnNewServers;			// Get new servers from servers
 		bool		LearnNewServersClient;		// Get new servers from clients
-		CString		ServerListURL;
+		std::wstring		ServerListURL;
 		uint32_t		RequestPipe;
 		uint32_t		RequestSize;
 		uint32_t		FrameSize;
@@ -428,8 +428,8 @@ public:
 	{
 		bool		EnableToday;
 		bool		EnableAlways;
-		CString		TorrentCreatorPath;			// Location of the program used to create .torrent files
-		CString		DefaultTracker;
+		std::wstring		TorrentCreatorPath;			// Location of the program used to create .torrent files
+		std::wstring		DefaultTracker;
 		uint32_t		DefaultTrackerPeriod;		// Delay between tracker contact attempts if one is not specified by tracker
 		uint32_t		TorrentCodePage;			// The code page to assume for a .torrent file if it isn't UTF-8
 		uint32_t		LinkTimeout;
@@ -455,15 +455,15 @@ public:
 		uint32_t		ConnectThrottle;			// Throttle for DHT request (sec)
 		uint32_t		QueryHostDeadline;			// Time to wait for DHT reply (sec)
 		bool		AutoMerge;					// Automatically merge download with local files on start-up
-		CString		PeerID;						// Use this peer ID for trackers in form of "CCvvvv" where "CC" - agent code ("SZ", "UT" etc,), v.v.v.v - version
+		std::wstring		PeerID;						// Use this peer ID for trackers in form of "CCvvvv" where "CC" - agent code ("SZ", "UT" etc,), v.v.v.v - version
 		bool		EnablePromote;				// Enable regular to torrent download promotion
 	} BitTorrent;
 
 	struct sDownloads
 	{
-		CString		IncompletePath;				// Where incomplete downloads are stored
-		CString		CompletePath;				// Where downloads are moved when they complete
-		CString		TorrentPath;				// Where .torrent files are stored
+		std::wstring		IncompletePath;				// Where incomplete downloads are stored
+		std::wstring		CompletePath;				// Where downloads are moved when they complete
+		std::wstring		TorrentPath;				// Where .torrent files are stored
 		uint32_t		BufferSize;
 		uint32_t		SparseThreshold;			// NTFS 'sparse files' are not used on files below this size. (0 = Disable)
 		uint32_t		MaxAllowedFailures;
@@ -546,8 +546,8 @@ public:
 	struct sRemote
 	{
 		bool		Enable;
-		CString		Username;
-		CString		Password;
+		std::wstring		Username;
+		std::wstring		Password;
 	} Remote;
 
 	struct sIRC
@@ -557,14 +557,14 @@ public:
 		bool			Show;
 		bool			FloodEnable;
 		bool			Timestamp;
-		CString			UserName;
-		CString			RealName;
-		CString			Nick;
-		CString			Alternate;
-		CString			ServerName;
-		CString			ServerPort;
-		CString			FloodLimit;
-		CString			ScreenFont;
+		std::wstring			UserName;
+		std::wstring			RealName;
+		std::wstring			Nick;
+		std::wstring			Alternate;
+		std::wstring			ServerName;
+		std::wstring			ServerPort;
+		std::wstring			FloodLimit;
+		std::wstring			ScreenFont;
 	} IRC;
 
 	struct sLive
@@ -605,7 +605,7 @@ public:
 	class Item
 	{
 	public:
-		inline Item(const LPCTSTR szSection, const LPCTSTR szName, bool* const pBool, const bool bDefault, const bool bHidden) throw() :
+		inline Item(const wchar_t* szSection, const wchar_t* szName, bool* const pBool, const bool bDefault, const bool bHidden) throw() :
 			m_szSection( szSection ),
 			m_szName( szName ),
 			m_pBool( pBool ),
@@ -626,7 +626,7 @@ public:
 		{
 		}
 
-		inline Item(const LPCTSTR szSection, const LPCTSTR szName, uint32_t* const pDword, const uint32_t nDefault, const uint32_t nScale, const uint32_t nMin, const uint32_t nMax, const LPCTSTR szSuffix, const bool bHidden) throw() :
+		inline Item(const wchar_t* szSection, const wchar_t* szName, uint32_t* const pDword, const uint32_t nDefault, const uint32_t nScale, const uint32_t nMin, const uint32_t nMax, const wchar_t* szSuffix, const bool bHidden) throw() :
 			m_szSection( szSection ),
 			m_szName( szName ),
 			m_pBool( NULL ),
@@ -647,7 +647,7 @@ public:
 		{
 		}
 
-		inline Item(const LPCTSTR szSection, const LPCTSTR szName, DOUBLE* const pFloat, const DOUBLE dDefault, const bool bHidden) throw() :
+		inline Item(const wchar_t* szSection, const wchar_t* szName, DOUBLE* const pFloat, const DOUBLE dDefault, const bool bHidden) throw() :
 			m_szSection( szSection ),
 			m_szName( szName ),
 			m_pBool( NULL ),
@@ -668,7 +668,7 @@ public:
 		{
 		}
 
-		inline Item(const LPCTSTR szSection, const LPCTSTR szName, CString* const pString, const LPCTSTR szDefault, const bool bHidden, const Type nType) throw() :
+		inline Item(const wchar_t* szSection, const wchar_t* szName, std::wstring* const pString, const wchar_t* szDefault, const bool bHidden, const Type nType) throw() :
 			m_szSection( szSection ),
 			m_szName( szName ),
 			m_pBool( NULL ),
@@ -689,7 +689,7 @@ public:
 		{
 		}
 
-		inline Item(const LPCTSTR szSection, const LPCTSTR szName, string_set* const pSet, const LPCTSTR szDefault, const bool bHidden) throw() :
+		inline Item(const wchar_t* szSection, const wchar_t* szName, string_set* const pSet, const wchar_t* szDefault, const bool bHidden) throw() :
 			m_szSection( szSection ),
 			m_szName( szName ),
 			m_pBool( NULL ),
@@ -722,24 +722,24 @@ public:
 		bool	IsDefault() const;
 		void	SetDefault();
 
-		const LPCTSTR		m_szSection;
-		const LPCTSTR		m_szName;
+		const wchar_t*		m_szSection;
+		const wchar_t*		m_szName;
 
 		bool* const			m_pBool;
 		uint32_t* const		m_pDword;
 		DOUBLE* const		m_pFloat;
-		CString* const		m_pString;
+		std::wstring* const		m_pString;
 		string_set* const	m_pSet;
 
 		const bool			m_BoolDefault;
 		const uint32_t			m_DwordDefault;
 		const DOUBLE		m_FloatDefault;
-		const LPCTSTR		m_StringDefault;
+		const wchar_t*		m_StringDefault;
 
 		const uint32_t			m_nScale;
 		const uint32_t			m_nMin;
 		const uint32_t			m_nMax;
-		const LPCTSTR		m_szSuffix;
+		const wchar_t*		m_szSuffix;
 
 		const bool			m_bHidden;
 
@@ -749,7 +749,7 @@ public:
 protected:
 	CListCompat< Item* >	m_pItems;
 
-	typedef std::map< CString, Item* > CSettingsMap;
+	typedef std::map< std::wstring, Item* > CSettingsMap;
 	CSettingsMap m_pSettingsTable;
 
 // Operations
@@ -778,9 +778,9 @@ public:
 	bool	IsDefault(LPVOID pSetting) const;
 	void	SetDefault(LPVOID pSetting);
 
-	const CString	SmartSpeed(QWORD nVolume, int32_t nVolumeUnits = Bytes, bool bTruncate = false) const;	// Convert speeds into formatted strings
-	const CString	SmartVolume(QWORD nVolume, int32_t nVolumeUnits = Bytes, bool bTruncate = false) const;	// Convert sizes into formatted strings
-	QWORD	ParseVolume(const CString& strVolume, int32_t nReturnUnits = Bytes) const;					// Convert size string into desired units
+	const std::wstring	SmartSpeed(QWORD nVolume, int32_t nVolumeUnits = Bytes, bool bTruncate = false) const;	// Convert speeds into formatted strings
+	const std::wstring	SmartVolume(QWORD nVolume, int32_t nVolumeUnits = Bytes, bool bTruncate = false) const;	// Convert sizes into formatted strings
+	QWORD	ParseVolume(const std::wstring& strVolume, int32_t nReturnUnits = Bytes) const;					// Convert size string into desired units
 	uint32_t	GetOutgoingBandwidth() const;																// Returns available outgoing bandwidth in KB/s
 	BOOL	CheckStartup();
 	void	SetStartup(BOOL bStartup);
@@ -788,31 +788,31 @@ public:
 
 	void	OnChangeConnectionSpeed();
 
-	static void LoadSet(string_set* pSet, LPCTSTR pszString);
-	static CString SaveSet(const string_set* pSet);
+	static void LoadSet(string_set* pSet, const wchar_t* pszString);
+	static std::wstring SaveSet(const string_set* pSet);
 
 protected:
-	inline void Add(const LPCTSTR szSection, const LPCTSTR szName, bool* const pBool, const bool bDefault, const bool bHidden = false) throw()
+	inline void Add(const wchar_t* szSection, const wchar_t* szName, bool* const pBool, const bool bDefault, const bool bHidden = false) throw()
 	{
 		m_pItems.push_back( new Item( szSection, szName, pBool, bDefault, bHidden ) );
 	}
 
-	inline void Add(const LPCTSTR szSection, const LPCTSTR szName, uint32_t* const pDword, const uint32_t nDefault, uint32_t nScale = 0, uint32_t nMin = 0, uint32_t nMax = 0, LPCTSTR szSuffix = NULL, const bool bHidden = false) throw()
+	inline void Add(const wchar_t* szSection, const wchar_t* szName, uint32_t* const pDword, const uint32_t nDefault, uint32_t nScale = 0, uint32_t nMin = 0, uint32_t nMax = 0, const wchar_t* szSuffix = NULL, const bool bHidden = false) throw()
 	{
 		m_pItems.push_back( new Item( szSection, szName, pDword, nDefault, nScale, nMin, nMax, szSuffix, bHidden ) );
 	}
 
-	inline void Add(const LPCTSTR szSection, const LPCTSTR szName, DOUBLE* const pDouble, const DOUBLE dDefault, const bool bHidden = false) throw()
+	inline void Add(const wchar_t* szSection, const wchar_t* szName, DOUBLE* const pDouble, const DOUBLE dDefault, const bool bHidden = false) throw()
 	{
 		m_pItems.push_back( new Item( szSection, szName, pDouble, dDefault, bHidden ) );
 	}
 
-	inline void Add(const LPCTSTR szSection, const LPCTSTR szName, CString* const pString, const LPCTSTR szDefault = NULL, const bool bHidden = false, const Type nType = setString) throw()
+	inline void Add(const wchar_t* szSection, const wchar_t* szName, std::wstring* const pString, const wchar_t* szDefault = NULL, const bool bHidden = false, const Type nType = setString) throw()
 	{
 		m_pItems.push_back( new Item( szSection, szName, pString, szDefault, bHidden, nType ) );
 	}
 
-	inline void Add(const LPCTSTR szSection, const LPCTSTR szName, string_set* const pSet, const LPCTSTR szDefault, const bool bHidden = false) throw()
+	inline void Add(const wchar_t* szSection, const wchar_t* szName, string_set* const pSet, const wchar_t* szDefault, const bool bHidden = false) throw()
 	{
 		m_pItems.push_back( new Item( szSection, szName, pSet, szDefault, bHidden ) );
 	}
@@ -822,7 +822,7 @@ protected:
 // Inlines
 public:
 	// CSettings configurable user agent (Client Name + Version)
-	inline const CString& SmartAgent() const throw() { return theApp.m_sSmartAgent; }
+	inline const std::wstring& SmartAgent() const throw() { return theApp.m_sSmartAgent; }
 
 private:
 	CSettings(const CSettings&);

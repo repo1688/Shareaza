@@ -75,7 +75,7 @@ private:
 class CRazaMutex : public CRazaSyncObject
 {
 public:
-	CRazaMutex( BOOL bInitiallyOwn = FALSE, LPCTSTR lpszName = NULL,
+	CRazaMutex( BOOL bInitiallyOwn = FALSE, const wchar_t* lpszName = NULL,
 		LPSECURITY_ATTRIBUTES lpsaAttribute = NULL )
 		: CRazaSyncObject( ::CreateMutex( lpsaAttribute, bInitiallyOwn, lpszName ) )
 	{
@@ -107,7 +107,7 @@ class CRazaEvent : public CRazaSyncObject
 {
 public:
 	CRazaEvent( BOOL bInitiallyOwn = FALSE, BOOL bManualReset = FALSE,
-		LPCTSTR lpszName = NULL, LPSECURITY_ATTRIBUTES lpsaAttribute = NULL )
+		const wchar_t* lpszName = NULL, LPSECURITY_ATTRIBUTES lpsaAttribute = NULL )
 		: CRazaSyncObject( ::CreateEvent( lpsaAttribute, bManualReset, bInitiallyOwn, lpszName ) )
 	{
 	}

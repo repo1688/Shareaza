@@ -10,7 +10,7 @@
 
 #define WORDLIM(x)  (uint16_t)( ( (x) < 0 ) ? 0 : ( ( (x) > 65535 ) ? 65535 : (x) ) )
 
-LPCTSTR CGProfile::xmlns = _T("http://www.shareaza.com/schemas/GProfile.xsd");
+const wchar_t* CGProfile::xmlns = L"http://www.shareaza.com/schemas/GProfile.xsd";
 
 CGProfile	MyProfile;
 
@@ -19,10 +19,10 @@ CGProfile	MyProfile;
 // CGProfile construction
 
 CGProfile::CGProfile() :
-	m_pXML( new CXMLElement( NULL, _T("gProfile") ) )
+	m_pXML( new CXMLElement( NULL, L"gProfile" ) )
 {
 	assert( m_pXML );
-	VERIFY( m_pXML->AddAttribute( _T("xmlns"), xmlns ) );
+	VERIFY( m_pXML->AddAttribute( L"xmlns", xmlns ) );
 }
 
 CGProfile::~CGProfile()
@@ -36,11 +36,11 @@ BOOL CGProfile::IsValid() const
 {
 	// The whole identity and location tags are deleted if no attributes are present
 	return ( this && m_pXML && (
-		m_pXML->GetElementByName( _T("identity") ) ||
-		m_pXML->GetElementByName( _T("location") ) ) );
+		m_pXML->GetElementByName( L"identity" ) ||
+		m_pXML->GetElementByName( L"location" ) ) );
 }
 
-CXMLElement* CGProfile::GetXML(LPCTSTR pszElement, BOOL bCreate)
+CXMLElement* CGProfile::GetXML(const wchar_t* pszElement, BOOL bCreate)
 {
 	if ( pszElement )
 		return m_pXML->GetElementByName( pszElement, bCreate );
@@ -48,7 +48,7 @@ CXMLElement* CGProfile::GetXML(LPCTSTR pszElement, BOOL bCreate)
 	// Remove "avatar" element
 	m_pXMLExport.Free();
 	m_pXMLExport.Attach( m_pXML->Clone() );
-	if ( CXMLElement* pAvatar = m_pXMLExport->GetElementByName( _T("avatar"), FALSE ) )
+	if ( CXMLElement* pAvatar = m_pXMLExport->GetElementByName( L"avatar", FALSE ) )
 	{
 		pAvatar->Delete();
 	}
@@ -68,8 +68,8 @@ void CGProfile::Create()
 	VERIFY( tmp.validate() );
 	oGUID = tmp;
 
-	CXMLElement* pGnutella = m_pXML->GetElementByName( _T("gnutella"), TRUE );
-	VERIFY( pGnutella->AddAttribute( _T("guid"), tmp.toString() ) ) ;
+	CXMLElement* pGnutella = m_pXML->GetElementByName( L"gnutella", TRUE );
+	VERIFY( pGnutella->AddAttribute( L"guid", tmp.toString().c_str() ) ) ;
 
 	CreateBT();
 }
@@ -85,8 +85,8 @@ void CGProfile::CreateBT()
 	VERIFY( tmp_bt.validate() );
 	oGUIDBT = tmp_bt;
 
-	CXMLElement* pBitTorrent = m_pXML->GetElementByName( _T("bittorrent"), TRUE );
-	VERIFY( pBitTorrent->AddAttribute( _T("guid"), tmp_bt.toString() ) );
+	CXMLElement* pBitTorrent = m_pXML->GetElementByName( L"bittorrent", TRUE );
+	VERIFY( pBitTorrent->AddAttribute( L"guid", tmp_bt.toString().c_str() ) );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -95,7 +95,7 @@ void CGProfile::CreateBT()
 BOOL CGProfile::Load()
 {
 	const CXMLElement* pXML = CXMLElement::FromFile(
-		Settings.General.UserPath + _T("\\Data\\Profile.xml"), TRUE );
+		( Settings.General.UserPath + L"\\Data\\Profile.xml" ).c_str(), TRUE );
 	if ( pXML == NULL )
 	{
 		Create();
@@ -121,13 +121,13 @@ BOOL CGProfile::Load()
 
 BOOL CGProfile::Save()
 {
-	CFile pFile;
-	if ( ! pFile.Open( Settings.General.UserPath + _T("\\Data\\Profile.xml"),
-		CFile::modeWrite | CFile::modeCreate ) )
+	CRazaFile pFile;
+	if ( ! pFile.Open( ( Settings.General.UserPath + L"\\Data\\Profile.xml" ).c_str(),
+		CRazaFile::modeWrite | CRazaFile::modeCreate ) )
 		return FALSE;
 
-	CStringA strUTF8 = UTF8Encode( m_pXML->ToString( TRUE, TRUE ) );
-	pFile.Write( (LPCSTR)strUTF8, strUTF8.GetLength() );
+	std::string strUTF8 = UTF8Encode( m_pXML->ToString( TRUE, TRUE ) );
+	pFile.Write( strUTF8.c_str(), strUTF8.length() );
 
 	return TRUE;
 }
@@ -139,26 +139,26 @@ BOOL CGProfile::FromXML(const CXMLElement* pXML)
 {
 	// Checking XML for validness
 	if ( pXML == NULL ||
-		 pXML->GetAttributeValue( _T("xmlns") ).CompareNoCase( xmlns ) ||
-		 pXML->IsNamed( _T("gProfile") ) == FALSE )
+		 _wcsicmp( pXML->GetAttributeValue( L"xmlns" ).c_str(), xmlns ) ||
+		 pXML->IsNamed( L"gProfile" ) == FALSE )
 		 return FALSE;
 
 	// Loading Gnutella GUID (required)
-	const CXMLElement* pGnutella = pXML->GetElementByName( _T("gnutella") );
+	const CXMLElement* pGnutella = pXML->GetElementByName( L"gnutella" );
 	if ( pGnutella == NULL )
 		return FALSE;
 
 	Hashes::Guid tmp;
-	if ( ! tmp.fromString( pGnutella->GetAttributeValue( _T("guid") ) ) )
+	if ( ! tmp.fromString( pGnutella->GetAttributeValue( L"guid" ).c_str() ) )
 		return FALSE;
 
 	oGUID = tmp;
 
 	// Loading BitTorrent GUID (optional)
-	if ( const CXMLElement* pBitTorrent = pXML->GetElementByName( _T("bittorrent") ) )
+	if ( const CXMLElement* pBitTorrent = pXML->GetElementByName( L"bittorrent" ) )
 	{
 		Hashes::BtGuid tmp_bt;
-		if ( tmp_bt.fromString( pBitTorrent->GetAttributeValue( _T("guid") ) ) )
+		if ( tmp_bt.fromString( pBitTorrent->GetAttributeValue( L"guid" ).c_str() ) )
 			oGUIDBT = tmp_bt;
 	}
 
@@ -172,76 +172,76 @@ BOOL CGProfile::FromXML(const CXMLElement* pXML)
 //////////////////////////////////////////////////////////////////////
 // CGProfile field access
 
-CString CGProfile::GetNick() const
+std::wstring CGProfile::GetNick() const
 {
-	if ( const CXMLElement* pIdentity = m_pXML->GetElementByName( _T("identity") ) )
+	if ( const CXMLElement* pIdentity = m_pXML->GetElementByName( L"identity" ) )
 	{
-		if ( const CXMLElement* pHandle = pIdentity->GetElementByName( _T("handle") ) )
+		if ( const CXMLElement* pHandle = pIdentity->GetElementByName( L"handle" ) )
 		{
-			return pHandle->GetAttributeValue( _T("primary") );
+			return pHandle->GetAttributeValue( L"primary" );
 		}
 	}
-	return CString();
+	return std::wstring();
 }
 
-CString CGProfile::GetLocation() const
+std::wstring CGProfile::GetLocation() const
 {
-	if ( const CXMLElement* pLocation = m_pXML->GetElementByName( _T("location") ) )
+	if ( const CXMLElement* pLocation = m_pXML->GetElementByName( L"location" ) )
 	{
-		if ( const CXMLElement* pPolitical = pLocation->GetElementByName( _T("political") ) )
+		if ( const CXMLElement* pPolitical = pLocation->GetElementByName( L"political" ) )
 		{
-			CString strCity = pPolitical->GetAttributeValue( _T("city") );
-			CString strState = pPolitical->GetAttributeValue( _T("state") );
-			CString strCountry = pPolitical->GetAttributeValue( _T("country") );
+			std::wstring strCity = pPolitical->GetAttributeValue( L"city" );
+			std::wstring strState = pPolitical->GetAttributeValue( L"state" );
+			std::wstring strCountry = pPolitical->GetAttributeValue( L"country" );
 
-			CString str = strCity;
-			if ( strState.GetLength() )
+			std::wstring str = strCity;
+			if ( strState.length() )
 			{
-				if ( str.GetLength() ) str += _T(", ");
+				if ( str.length() ) str += L", ";
 				str += strState;
 			}
-			if ( strCountry.GetLength() )
+			if ( strCountry.length() )
 			{
-				if ( str.GetLength() ) str += _T(", ");
+				if ( str.length() ) str += L", ";
 				str += strCountry;
 			}
 
 			return str;
 		}
 	}
-	return CString();
+	return std::wstring();
 }
 
-CString CGProfile::GetContact(LPCTSTR pszType) const
+std::wstring CGProfile::GetContact(const wchar_t* pszType) const
 {
-	if ( const CXMLElement* pContacts = m_pXML->GetElementByName( _T("contacts") ) )
+	if ( const CXMLElement* pContacts = m_pXML->GetElementByName( L"contacts" ) )
 	{
 		for ( POSITION pos = pContacts->GetElementIterator() ; pos ; )
 		{
 			const CXMLElement* pGroup = pContacts->GetNextElement( pos );
 
-			if ( pGroup->IsNamed( _T("group") ) &&
-				 pGroup->GetAttributeValue( _T("class") ).CompareNoCase( pszType ) == 0 )
+			if ( pGroup->IsNamed( L"group" ) &&
+				 _wcsicmp( pGroup->GetAttributeValue( L"type" ).c_str(), pszType ) == 0 )
 			{
-				if ( const CXMLElement* pAddress = pGroup->GetElementByName( _T("address") ) )
+				if ( const CXMLElement* pAddress = pGroup->GetElementByName( L"address" ) )
 				{
-					return pAddress->GetAttributeValue( _T("content") );
+					return pAddress->GetAttributeValue( L"content" );
 				}
 			}
 		}
 	}
-	return CString();
+	return std::wstring();
 }
 
 uint32_t CGProfile::GetPackedGPS() const
 {
-	if ( const CXMLElement* pLocation = m_pXML->GetElementByName( _T("location") ) )
+	if ( const CXMLElement* pLocation = m_pXML->GetElementByName( L"location" ) )
 	{
-		if ( const CXMLElement* pCoordinates = pLocation->GetElementByName( _T("coordinates") ) )
+		if ( const CXMLElement* pCoordinates = pLocation->GetElementByName( L"coordinates" ) )
 		{
 			float nLatitude = 0, nLongitude = 0;
-			if ( _stscanf( pCoordinates->GetAttributeValue( _T("latitude") ) , _T("%f"), &nLatitude  ) == 1 &&
-				 _stscanf( pCoordinates->GetAttributeValue( _T("longitude") ), _T("%f"), &nLongitude ) == 1 )
+			if ( _stscanf( pCoordinates->GetAttributeValue( L"latitude" ).c_str() , L"%f", &nLatitude  ) == 1 &&
+				 _stscanf( pCoordinates->GetAttributeValue( L"longitude" ).c_str(), L"%f", &nLongitude ) == 1 )
 			{
 				return ( (uint32_t)WORDLIM( ( nLatitude  + 90.0f )  * 65535.0f / 180.0f ) << 16 ) +
 						 (uint32_t)WORDLIM( ( nLongitude + 180.0f ) * 65535.0f / 360.0f );
@@ -256,28 +256,28 @@ uint32_t CGProfile::GetPackedGPS() const
 
 CG2Packet* CGProfile::CreateAvatar() const
 {
-	const CXMLElement* pAvatar = m_pXML->GetElementByName( _T("avatar") );
+	const CXMLElement* pAvatar = m_pXML->GetElementByName( L"avatar" );
 	if ( pAvatar == NULL )
 		return NULL;
 
-	CString strPath = pAvatar->GetAttributeValue( _T("path") );
-	if ( strPath.IsEmpty() )
+	std::wstring strPath = pAvatar->GetAttributeValue( L"path" );
+	if ( strPath.empty() )
 		return NULL;
 
-	CFile pFile;
-	if ( ! pFile.Open( strPath, CFile::modeRead ) )
+	CRazaFile pFile;
+	if ( ! pFile.Open( strPath.c_str(), CRazaFile::modeRead ) )
 		return NULL;
 
-	int32_t nPos = strPath.ReverseFind( '\\' );
+	int32_t nPos = strPath.rfind(  '\\'  );
 	if ( nPos >= 0 )
-		strPath = strPath.Mid( nPos + 1 );
+		strPath = strPath.substr( (std::min)( size_t(  nPos + 1  ), strPath.size() ) );
 
 	CG2Packet* pPacket = CG2Packet::New( G2_PACKET_PROFILE_AVATAR );
 	if ( ! pPacket )
 		return NULL;
 
-	pPacket->WritePacket( G2_PACKET_NAME, pPacket->GetStringLen( strPath ) );
-	pPacket->WriteString( strPath, FALSE );
+	pPacket->WritePacket( G2_PACKET_NAME, pPacket->GetStringLen( strPath.c_str() ) );
+	pPacket->WriteString( strPath.c_str(), FALSE );
 
 	pPacket->WritePacket( G2_PACKET_BODY, (uint32_t)pFile.GetLength() );
 	if ( LPBYTE pBody = pPacket->WriteGetPointer( (uint32_t)pFile.GetLength() ) )

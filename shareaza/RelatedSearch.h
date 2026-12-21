@@ -41,7 +41,7 @@ public:
 	BOOL		CanSearchForSeries();
 	BOOL		RunSearchForSeries();
 protected:
-	static CString Tokenise(LPCTSTR psz);
+	static std::wstring Tokenise(const wchar_t* psz);
 
 };
 

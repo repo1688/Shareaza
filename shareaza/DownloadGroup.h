@@ -9,7 +9,7 @@ class CDownloadGroup
 {
 // Construction
 public:
-	CDownloadGroup(const LPCTSTR szName = NULL, const BOOL bTemporary = FALSE);
+	CDownloadGroup(const wchar_t* szName = NULL, const BOOL bTemporary = FALSE);
 	virtual ~CDownloadGroup();
 
 // Attributes
@@ -22,11 +22,10 @@ protected:
 	TRISTATE			m_bTemporary;
 
 public:
-	CString				m_sName;			// Group name
-	CString				m_sSchemaURI;		// Default schema (used to fill filters list)
-	CString				m_sFolder;			// Folder for completed downloads
-	CListCompat< CString >	m_pFilters;			// Filters list
-	int32_t					m_nImage;			// 16x16 group icon
+	std::wstring				m_sName;			// Group name
+	std::wstring				m_sSchemaURI;		// Default schema (used to fill filters list)
+	std::wstring				m_sFolder;			// Folder for completed downloads
+	CListCompat< std::wstring >	m_pFilters;			// Filters list
 	BOOL				m_bRemoteSelected;	// Active(selected) group for Remote Interface
 	BOOL				m_bTorrent;			// Filter BitTorrent downloads
 
@@ -39,10 +38,10 @@ public:
 	void		CopyList(CListCompat< CDownload* >& pList);
 	BOOL		Link(CDownload* pDownload);
 	int32_t			LinkAll();
-	void		AddFilter(const CString& strFilter);
-	void		RemoveFilter(const CString& strFilter);
-	void		SetSchema(LPCTSTR pszURI, BOOL bRemoveOldFilters = FALSE);
-	void		SetFolder(LPCTSTR pszFolder);
+	void		AddFilter(const std::wstring& strFilter);
+	void		RemoveFilter(const std::wstring& strFilter);
+	void		SetSchema(const wchar_t* pszURI, BOOL bRemoveOldFilters = FALSE);
+	void		SetFolder(const wchar_t* pszFolder);
 	void		ToXML(tinyxml2::XMLElement* pNode) const;
 	bool		FromXML(const tinyxml2::XMLElement* pNode);
 	BOOL		IsTemporary();
@@ -62,7 +61,7 @@ public:
 
 	inline BOOL Contains(CDownload* pDownload) const
 	{
-		return m_pDownloads.Find( pDownload ) != NULL;
+		return std::find( m_pDownloads.begin(), m_pDownloads.end(), pDownload ) != m_pDownloads.end();
 	}
 
 	inline INT_PTR GetCount() const

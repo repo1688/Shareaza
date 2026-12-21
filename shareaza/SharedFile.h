@@ -20,7 +20,7 @@ class CLibraryFile : public CShareazaFile
 {
 
 public:
-	CLibraryFile(CLibraryFolder* pFolder, LPCTSTR pszName = NULL);
+	CLibraryFile(CLibraryFolder* pFolder, const wchar_t* pszName = NULL);
 	virtual ~CLibraryFile();
 
 	CLibraryFile*	m_pNextSHA1;
@@ -43,8 +43,8 @@ public:
 	FILETIME		m_pMetadataTime;		// Metadata time
 	BOOL			m_bMetadataModified;	// Metadata must be saved
 	int32_t				m_nRating;
-	CString			m_sComments;
-	CString			m_sShareTags;
+	std::wstring			m_sComments;
+	std::wstring			m_sShareTags;
 	uint32_t			m_nUploadsToday;
 	uint32_t			m_nUploadsTotal;
 	BOOL			m_bBogus;
@@ -55,14 +55,13 @@ public:
 	uint32_t			m_nSearchCookie;
 	uint32_t			m_nSearchWords;
 	CLibraryFile*	m_pNextHit;
-	int32_t				m_nIcon16;
 	BOOL			m_bNewFile;
 
 	// Get folder path only
-	CString			GetFolder() const;
+	std::wstring			GetFolder() const;
 	// Get full path (folder + file name)
-	CString			GetPath() const;
-	CString			GetSearchName() const;
+	std::wstring			GetPath() const;
+	std::wstring			GetSearchName() const;
 	CXMLElement*	CreateXML(CXMLElement* pRoot, BOOL bSharedOnly, XmlType nType) const;
 	bool			IsShared(bool bIgnoreOverride = false) const;
 	void			SetShared(bool bShared, bool bOverride = false);
@@ -76,14 +75,14 @@ public:
 	// Is it a real file (i.e. not a ghost file)?
 	inline bool		IsAvailable() const { return m_pFolder != NULL; }
 	const CLibraryFolder* GetFolderPtr() const;
-	BOOL			IsSchemaURI(LPCTSTR pszURI) const;
+	BOOL			IsSchemaURI(const wchar_t* pszURI) const;
 	BOOL			IsRated() const;		// File rated (or commented)
 	BOOL			IsRatedOnly() const;	// File rated but have no metadata
 	BOOL			IsHashed() const;		// File fully hashed
 	BOOL			IsNewFile() const;
 	BOOL			IsReadable() const;
 	BOOL			Rebuild();
-	BOOL			Rename(LPCTSTR pszName);
+	BOOL			Rename(const wchar_t* pszName);
 	BOOL			Delete(BOOL bDeleteGhost = FALSE);
 	// Get any useful data (i.e. metadata, sources, hashes etc.) from specified file
 	BOOL			AddMetadata(const CLibraryFile* pFile);
@@ -92,13 +91,13 @@ public:
 	BOOL			MergeMetadata(CXMLElement*& pXML, BOOL bOverwrite);
 	BOOL			MergeMetadata(const CXMLElement* pXML);
 	void			ClearMetadata();
-	CString			GetMetadataWords() const;
+	std::wstring			GetMetadataWords() const;
 	void			ModifyMetadata();		// Mark metadata as modified
 	CTigerTree*		GetTigerTree();
 	CED2K*			GetED2K();
-	CSharedSource*	AddAlternateSource(LPCTSTR pszURL, const FILETIME* tSeen = NULL);
-	CSharedSource*	AddAlternateSources(LPCTSTR pszURL);
-	CString			GetAlternateSources(CListCompat< CString >* pState, int32_t nMaximum, PROTOCOLID nProtocol);
+	CSharedSource*	AddAlternateSource(const wchar_t* pszURL, const FILETIME* tSeen = NULL);
+	CSharedSource*	AddAlternateSources(const wchar_t* pszURL);
+	std::wstring			GetAlternateSources(CListCompat< std::wstring >* pState, int32_t nMaximum, PROTOCOLID nProtocol);
 	BOOL			OnVerifyDownload(const CLibraryRecent* pRecent);
 
 	// Adds file data to string array using template. Supported template variables:
@@ -123,7 +122,7 @@ public:
 	// $meta:magnet$	- file magnet-link
 	// $meta:number$	- file number in string array
 	// Unknown variables will be replaced by "N/A" string.
-	BOOL			PrepareDoc(LPCTSTR pszTemplate, std::vector< CString >& oDocs) const;
+	BOOL			PrepareDoc(const wchar_t* pszTemplate, std::vector< std::wstring >& oDocs) const;
 
 	inline QWORD GetBase() const
 	{
@@ -143,7 +142,7 @@ protected:
 
 	void			ToXML(tinyxml2::XMLElement* pNode);
 	bool			FromXML(const tinyxml2::XMLElement* pNode);
-	BOOL			ThreadScan(uint32_t nScanCookie, QWORD nSize, FILETIME* pTime/*, LPCTSTR pszMetaData*/);
+	BOOL			ThreadScan(uint32_t nScanCookie, QWORD nSize, FILETIME* pTime/*, const wchar_t* pszMetaData*/);
 	void			OnDelete(BOOL bDeleteGhost = FALSE, TRISTATE bCreateGhost = TRI_UNKNOWN);
 	void			Ghost();
 
@@ -160,7 +159,7 @@ private:
 typedef CListCompat< CLibraryFile* > CFileList;
 
 
-struct Earlier : public std::binary_function < CLibraryFile*, CLibraryFile*, bool >
+struct Earlier
 {
 	inline bool operator()( const CLibraryFile* _Left, const CLibraryFile* _Right ) const
 	{
@@ -173,11 +172,11 @@ class CSharedSource
 {
 // Construction
 public:
-	CSharedSource(LPCTSTR pszURL = NULL, const FILETIME* pTime = NULL);
+	CSharedSource(const wchar_t* pszURL = NULL, const FILETIME* pTime = NULL);
 
 // Attributes
 public:
-	CString		m_sURL;									// The URL
+	std::wstring		m_sURL;									// The URL
 	FILETIME	m_pTime;								// Time last seen
 
 // Operations

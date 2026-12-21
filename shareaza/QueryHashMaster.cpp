@@ -79,9 +79,9 @@ void CQueryHashMaster::Remove(CQueryHashTable* pTable)
 
 	if ( pGroup->GetCount() == 0 )
 	{
-		POSITION pos = m_pGroups.Find( pGroup );
-		assert( pos != NULL );
-		m_pGroups.RemoveAt( pos );
+		auto it = std::find( m_pGroups.begin(), m_pGroups.end(), pGroup );
+		assert( it != m_pGroups.end() );
+		m_pGroups.erase( it );
 		delete pGroup;
 	}
 

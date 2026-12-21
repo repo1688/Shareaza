@@ -1399,7 +1399,7 @@ uint32_t CTigerTree::GetBlockCount() const
 
 void CTigerTree::Tiger(LPCVOID pInput, uint64_t nInput, uint64_t* pOutput, uint64_t* pInput1, uint64_t* pInput2)
 {
-	register uint64_t i, j = 0;
+	uint64_t i, j = 0;
 	uint8_t pTemp[64];
 
 	pOutput[0] = 0x0123456789ABCDEF;

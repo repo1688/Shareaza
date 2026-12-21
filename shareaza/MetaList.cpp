@@ -37,7 +37,7 @@ void CMetaList::Clear()
 //////////////////////////////////////////////////////////////////////
 // CMetaList add simple item
 
-CMetaItem* CMetaList::Add(LPCTSTR pszKey, LPCTSTR pszValue)
+CMetaItem* CMetaList::Add(const wchar_t* pszKey, const wchar_t* pszValue)
 {
 	CMetaItem* pItem = new CMetaItem( NULL );
 	pItem->m_sKey	= pszKey;
@@ -49,12 +49,12 @@ CMetaItem* CMetaList::Add(LPCTSTR pszKey, LPCTSTR pszValue)
 //////////////////////////////////////////////////////////////////////
 // CMetaList find a key by name
 
-CMetaItem* CMetaList::Find(LPCTSTR pszKey) const
+CMetaItem* CMetaList::Find(const wchar_t* pszKey) const
 {
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
 		CMetaItem* pItem = GetNext( pos );
-		if ( pItem->m_sKey.CompareNoCase( pszKey ) == 0 ) return pItem;
+		if ( _wcsicmp( pItem->m_sKey.c_str(), pszKey ) == 0 ) return pItem;
 	}
 	
 	return NULL;
@@ -62,12 +62,12 @@ CMetaItem* CMetaList::Find(LPCTSTR pszKey) const
 
 BOOL CMetaList::IsMusicBrainz() const
 {
-	CString strMultiple = LoadString( IDS_MULTIPLE );
+	std::wstring strMultiple = LoadString( IDS_MULTIPLE );
 
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
 		CMetaItem* pItem = GetNext( pos );
-		if ( pItem->m_pMember && pItem->m_sValue.GetLength() && pItem->m_sValue != strMultiple )
+		if ( pItem->m_pMember && pItem->m_sValue.length() && pItem->m_sValue != strMultiple )
 		{
 			if ( pItem->m_pMember->m_sName == L"mbalbumid" ||
 				 pItem->m_pMember->m_sName == L"mbartistid" ||
@@ -81,7 +81,7 @@ BOOL CMetaList::IsMusicBrainz() const
 //////////////////////////////////////////////////////////////////////
 // CMetaList remove a key by name
 
-void CMetaList::Remove(LPCTSTR pszKey)
+void CMetaList::Remove(const wchar_t* pszKey)
 {
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
@@ -89,7 +89,7 @@ void CMetaList::Remove(LPCTSTR pszKey)
 		
 		CMetaItem* pItem = GetNext( pos );
 		
-		if ( pItem->m_sKey.CompareNoCase( pszKey ) == 0 )
+		if ( _wcsicmp( pItem->m_sKey.c_str(), pszKey ) == 0 )
 		{
 			m_pItems.RemoveAt( posCur );
 			delete pItem;
@@ -126,7 +126,7 @@ void CMetaList::Setup(CSchemaPtr pSchema, BOOL bClear)
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
 		CMetaItem* pItem = GetNext( pos );
-		if ( pItem->m_sValue.GetLength() )
+		if ( pItem->m_sValue.length() )
 			pItem->m_bValueDefined = TRUE;
 	}
 }
@@ -141,11 +141,11 @@ void CMetaList::Setup(const CMetaList* pMetaList)
 	for ( POSITION posOther = pMetaList->GetIterator() ; posOther ; )
 	{
 		const CMetaItem* pItemOther = pMetaList->GetNext( posOther );
-		CMetaItem* pItem = Find( pItemOther->m_sKey );
+		CMetaItem* pItem = Find( pItemOther->m_sKey.c_str() );
 
 		if ( pItem == NULL )
 		{
-			if ( pItemOther->m_sValue.GetLength() )
+			if ( pItemOther->m_sValue.length() )
 			{
 				pItem = new CMetaItem( pItemOther->m_pMember );
 				pItem->m_sKey	= pItemOther->m_sKey;
@@ -159,16 +159,16 @@ void CMetaList::Setup(const CMetaList* pMetaList)
 		}
 
 		if ( pItem ) 
-			pItem->m_bValueDefined = pItemOther->m_sValue.GetLength() > 0;
+			pItem->m_bValueDefined = pItemOther->m_sValue.length() > 0;
 	}
 
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
 		CMetaItem* pItem = GetNext( pos );
-		const CMetaItem* pItemOther = pMetaList->Find( pItem->m_sKey );
+		const CMetaItem* pItemOther = pMetaList->Find( pItem->m_sKey.c_str() );
 		if ( pItemOther == NULL )
 		{
-			pItem->m_sValue.Empty();
+			pItem->m_sValue.clear();
 			pItem->m_bValueDefined = FALSE;
 			pItem->m_bLink = FALSE;
 		}
@@ -211,21 +211,21 @@ void CMetaList::CreateLinks()
 		CMetaItem* pItem = GetNext( pos );
 		pItem->CreateLink();
 		
-		int32_t nLink = pItem->m_sKey.Find( _T("Link") );
+		int32_t nLink = pItem->m_sKey.find(  L"Link"  );
 
 		if ( nLink > 0 )
 		{
-			CString strBase( pItem->m_sKey.Left( nLink ) );
-			strBase.TrimRight();
+			std::wstring strBase( pItem->m_sKey.substr( 0,  nLink  ) );
+			strBase.erase( strBase.find_last_not_of( L" \t\r\n" ) + 1 );
 			
-			if ( CMetaItem* pBase = Find( strBase ) )
+			if ( CMetaItem* pBase = Find( strBase.c_str() ) )
 			{
-				if ( pBase->m_sValue.GetLength() )
+				if ( pBase->m_sValue.length() )
 				{
 					pItem->m_sKey	= pBase->m_sKey;
 					pItem->m_sValue = pBase->m_sValue;
-					pBase->m_sKey.Empty();
-					pBase->m_sValue.Empty();
+					pBase->m_sKey.clear();
+					pBase->m_sValue.clear();
 				}
 			}
 		}
@@ -269,8 +269,8 @@ BOOL CMetaItem::Combine(const CXMLElement* pXML)
 	if ( ! m_pMember ) 
 		return FALSE;
 	
-	CString strValue = m_pMember->GetValueFrom( pXML, NULL, TRUE );
-	strValue.Trim();
+	std::wstring strValue = m_pMember->GetValueFrom( pXML, NULL, TRUE );
+	strValue.erase( 0, strValue.find_first_not_of( L" \t\r\n" ) ), strValue.erase( strValue.find_last_not_of( L" \t\r\n" ) + 1 );
 	
 	if ( !m_bValueDefined )
 	{
@@ -317,13 +317,13 @@ void CMetaItem::Vote()
 
 BOOL CMetaItem::Limit(int32_t nMaxLength)
 {
-	if ( m_sValue.IsEmpty() )
+	if ( m_sValue.empty() )
 	{
 		return FALSE;
 	}
-	else if ( nMaxLength > 0 && m_sValue.GetLength() > nMaxLength )
+	else if ( nMaxLength > 0 && m_sValue.length() > nMaxLength )
 	{
-		m_sValue = m_sValue.Left( nMaxLength ) + _T('\x2026');
+		m_sValue = m_sValue.substr( 0,  nMaxLength  ) + L'\x2026';
 	}
 	
 	return TRUE;
@@ -331,6 +331,33 @@ BOOL CMetaItem::Limit(int32_t nMaxLength)
 
 //////////////////////////////////////////////////////////////////////
 // CMetaItem linking
+
+// Tokenize helper: mimics the old CString::Tokenize semantics
+// (skips leading delimiters, sets iPos to -1 when no more tokens exist)
+static std::wstring TokenizeNext( const std::wstring& sText, const wchar_t* pszDelims, int32_t& iPos )
+{
+	if ( iPos < 0 || size_t( iPos ) >= sText.length() )
+	{
+		iPos = -1;
+		return std::wstring();
+	}
+	size_t nBegin = size_t( iPos );
+	while ( nBegin < sText.length() && wcschr( pszDelims, sText[ nBegin ] ) != NULL )
+		nBegin ++;
+	if ( nBegin >= sText.length() )
+	{
+		iPos = -1;
+		return std::wstring();
+	}
+	size_t nEnd = sText.find_first_of( pszDelims, nBegin );
+	if ( nEnd == std::wstring::npos )
+	{
+		iPos = -1;
+		return sText.substr( nBegin );
+	}
+	iPos = int32_t( nEnd ) + 1;
+	return sText.substr( nBegin, nEnd - nBegin );
+}
 
 BOOL CMetaItem::CreateLink()
 {
@@ -341,19 +368,19 @@ BOOL CMetaItem::CreateLink()
 		m_bLink = TRUE;
 
 		int32_t curPos = 0;
-		m_sLink = m_sValue.Tokenize( _T("|"), curPos );
+		m_sLink = TokenizeNext( m_sValue, L"|", curPos );
 		if ( curPos != -1 )
-			m_sLinkName = m_sValue.Tokenize( _T("|"), curPos );
+			m_sLinkName = TokenizeNext( m_sValue, L"|", curPos );
 
 		return TRUE;
 	}
 
 	if ( m_pMember )
 	{
-		if ( m_pMember->m_sName == _T("hash") )
+		if ( m_pMember->m_sName == L"hash" )
 		{
 			m_bLink = TRUE;
-			m_sLink = _T("magnet:?xt=urn:btih:") + m_sValue;
+			m_sLink = L"magnet:?xt=urn:btih:" + m_sValue;
 			m_sLinkName = m_sValue;
 
 			return TRUE;
@@ -364,10 +391,10 @@ BOOL CMetaItem::CreateLink()
 	return FALSE;
 }
 
-CString CMetaItem::GetMusicBrainzLink() const
+std::wstring CMetaItem::GetMusicBrainzLink() const
 {
-	if ( m_pMember == NULL || m_sValue.IsEmpty() ) 
-		return CString();
+	if ( m_pMember == NULL || m_sValue.empty() ) 
+		return std::wstring();
 
 	if ( m_pMember->m_sName == L"mbalbumid" )
 	{
@@ -382,5 +409,5 @@ CString CMetaItem::GetMusicBrainzLink() const
 		return L"http://musicbrainz.org/show/puid/?matchesonly=0&amp;puid=" + m_sValue;
 	}
 
-	return CString();
+	return std::wstring();
 }

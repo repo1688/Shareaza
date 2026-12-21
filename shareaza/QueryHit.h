@@ -31,17 +31,17 @@ public:
 	Hashes::Guid	m_oClientID;
 	IN_ADDR			m_pAddress;
 	IN6_ADDR		m_pAddressIPv6;
-	CString			m_sCountry;
+	std::wstring			m_sCountry;
 	uint16_t			m_nPort;
 	uint32_t			m_nSpeed;
-	CString			m_sSpeed;
+	std::wstring			m_sSpeed;
 	CVendorPtr		m_pVendor;
 	TRISTATE		m_bPush;
 	TRISTATE		m_bBusy;
 	TRISTATE		m_bStable;
 	TRISTATE		m_bMeasured;
 	BOOL			m_bBrowseHost;
-	CString			m_sNick;
+	std::wstring			m_sNick;
 public:
 	int32_t				m_nGroup;
 	uint32_t			m_nIndex;
@@ -54,7 +54,7 @@ public:
 	CSchemaPtr		m_pSchema;
 	CXMLElement*	m_pXML;
 	int32_t				m_nRating;
-	CString			m_sComments;
+	std::wstring			m_sComments;
 public:
 	BOOL			m_bBogus;
 	BOOL			m_bMatched;
@@ -95,12 +95,12 @@ protected:
 
 // Inlines
 
-	inline CString GetIPForURL() const
+	inline std::wstring GetIPForURL() const
 	{
 		if ( IsIPv6Hit() )
 			return IPv6ToString( &m_pAddressIPv6, true );
 		else
-			return CString( inet_ntoa( m_pAddress ) );
+			return WideFromAscii( inet_ntoa( m_pAddress  ) );
 	}
 public:
 	inline uint32_t GetSources() const
@@ -109,7 +109,7 @@ public:
 	}
 	inline BOOL IsRated() const
 	{
-		return ( m_nRating || m_sComments.GetLength() );
+		return ( m_nRating || m_sComments.length() );
 	}
 	inline bool IsIPv6Hit() const
 	{

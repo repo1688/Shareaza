@@ -15,12 +15,12 @@ public:
 
 // Attributes
 protected:
-	CString				m_sHandshake;
-	CString				m_sRedirect;
-	CString				m_sHeader;
-	CString				m_sResponse;
+	std::wstring				m_sHandshake;
+	std::wstring				m_sRedirect;
+	std::wstring				m_sHeader;
+	std::wstring				m_sResponse;
 	CBuffer				m_pResponse;
-	CStringIMap			m_pKeys;
+	StringIMap			m_pKeys;
 	static CListCompat<int32_t>	m_pCookies;
 
 // Operations
@@ -30,16 +30,16 @@ public:
 	virtual BOOL	OnRead();
 	virtual BOOL	OnHeadersComplete();
 protected:
-	CString			GetKey(LPCTSTR pszName);
+	std::wstring			GetKey(const wchar_t* pszName);
 	BOOL			CheckCookie();
 	BOOL			RemoveCookie();
-	void			Prepare(LPCTSTR pszPrefix = NULL);
-	void			Add(LPCTSTR pszKey, LPCTSTR pszValue);
-	void			Output(LPCTSTR pszName);
+	void			Prepare(const wchar_t* pszPrefix = NULL);
+	void			Add(const wchar_t* pszKey, const wchar_t* pszValue);
+	void			Output(const wchar_t* pszName);
 
 // Page Handlers
 protected:
-	void	PageSwitch(const CString& strPath);
+	void	PageSwitch(const std::wstring& strPath);
 	void	PageLogin();
 	void	PageLogout();
 	void	PageHome();
@@ -49,12 +49,12 @@ protected:
 	void	PageNewDownload();
 	void	PageUploads();
 	void	PageNetwork();
-	void	PageBanner(const CString& strPath);
-	void	PageImage(const CString& strPath);
+	void	PageBanner(const std::wstring& strPath);
+	void	PageImage(const std::wstring& strPath);
 
 // Utilities
 protected:
-	void	PageSearchHeaderColumn(int32_t nColumnID, LPCTSTR pszCaption, LPCTSTR pszAlign);
-	void	PageSearchRowColumn(int32_t nColumnID, CMatchFile* pFile, LPCTSTR pszValue, LPCTSTR pszAlign = _T("center"));
-	void	PageNetworkNetwork(int32_t nID, bool* pbConnect, LPCTSTR pszName);
+	void	PageSearchHeaderColumn(int32_t nColumnID, const wchar_t* pszCaption, const wchar_t* pszAlign);
+	void	PageSearchRowColumn(int32_t nColumnID, CMatchFile* pFile, const wchar_t* pszValue, const wchar_t* pszAlign = L"center");
+	void	PageNetworkNetwork(int32_t nID, bool* pbConnect, const wchar_t* pszName);
 };

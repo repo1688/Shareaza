@@ -40,7 +40,7 @@ public:
 	virtual void	Close(TRISTATE bKeepSource, uint32_t nRetryAfter = 0);
 	virtual void	Boost();
 	virtual uint32_t	GetMeasuredSpeed();
-	virtual CString	GetStateText(BOOL bLong);
+	virtual std::wstring	GetStateText(BOOL bLong);
 	virtual BOOL	OnRun();
 	virtual BOOL	OnConnected();
 	virtual BOOL	SubtractRequested(Fragments::List& ppFragments) const;

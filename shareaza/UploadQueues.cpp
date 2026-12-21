@@ -51,10 +51,10 @@ BOOL CUploadQueues::Enqueue(CUploadTransfer* pUpload, BOOL bForce)
 		CUploadQueue* pQueue = GetNext( pos );
 
 		if ( pQueue->CanAccept(	pUpload->m_nProtocol,
-								pUpload->m_sName,
+								pUpload->m_sName.c_str(),
 								pUpload->m_nSize,
 								( pUpload->m_bFilePartial ? CUploadQueue::ulqPartial : CUploadQueue::ulqLibrary ),
-								pUpload->m_sFileTags ) )
+								pUpload->m_sFileTags.c_str() ) )
 		{
 			if ( pQueue->Enqueue( pUpload, bForce, bForce ) ) return TRUE;
 		}
@@ -103,10 +103,10 @@ int32_t CUploadQueues::GetPosition(CUploadTransfer* pUpload, BOOL bStart)
 			}
 		}
 		else
-			theApp.Message( MSG_ERROR, _T("Rejecting %s connection from %s, network core overloaded."), _T("upload"), (LPCTSTR)pUpload->m_sAddress );
+			wprintf( L"Rejecting %s connection from %s, network core overloaded.\n", L"upload", pUpload->m_sAddress.c_str() );
 	}
 	else
-		theApp.Message( MSG_ERROR, _T("Rejecting %s connection from %s, network core overloaded."), _T("upload"), (LPCTSTR)pUpload->m_sAddress );
+		wprintf( L"Rejecting %s connection from %s, network core overloaded.\n", L"upload", pUpload->m_sAddress.c_str() );
 
 	return -1;
 }
@@ -131,7 +131,7 @@ BOOL CUploadQueues::StealPosition(CUploadTransfer* pTarget, CUploadTransfer* pSo
 //////////////////////////////////////////////////////////////////////
 // CUploadQueues create and delete queues
 
-CUploadQueue* CUploadQueues::Create(LPCTSTR pszName, BOOL bTop)
+CUploadQueue* CUploadQueues::Create(const wchar_t* pszName, BOOL bTop)
 {
 	CQuickLock oLock( m_pSection );
 
@@ -154,8 +154,8 @@ void CUploadQueues::Delete(CUploadQueue* pQueue)
 	if ( ! Check( pQueue ) )
 		return;
 
-	if ( POSITION pos = m_pList.Find( pQueue ) )
-		m_pList.RemoveAt( pos );
+	if ( auto it = std::find( m_pList.begin(), m_pList.end(), pQueue ); it != m_pList.end() )
+		m_pList.erase( it );
 
 	delete pQueue;
 }
@@ -164,19 +164,19 @@ BOOL CUploadQueues::Reorder(CUploadQueue* pQueue, CUploadQueue* pBefore)
 {
 	CQuickLock oLock( m_pSection );
 
-	POSITION pos1 = m_pList.Find( pQueue );
-	if ( pos1 == NULL ) return FALSE;
+	auto it1 = std::find( m_pList.begin(), m_pList.end(), pQueue );
+	if ( it1 == m_pList.end() ) return FALSE;
 
 	if ( pBefore != NULL )
 	{
-		POSITION pos2 = m_pList.Find( pBefore );
-		if ( pos2 == NULL || pos1 == pos2 ) return FALSE;
-		m_pList.RemoveAt( pos1 );
-		m_pList.InsertBefore( pos2, pQueue );
+		auto it2 = std::find( m_pList.begin(), m_pList.end(), pBefore );
+		if ( it2 == m_pList.end() || it1 == it2 ) return FALSE;
+		m_pList.erase( it1 );
+		m_pList.insert( it2, pQueue );
 	}
 	else
 	{
-		m_pList.RemoveAt( pos1 );
+		m_pList.erase( it1 );
 		m_pList.push_back( pQueue );
 	}
 
@@ -188,15 +188,15 @@ BOOL CUploadQueues::Reorder(CUploadQueue* pQueue, CUploadQueue* pBefore)
 
 CUploadQueue* CUploadQueues::SelectQueue(PROTOCOLID nProtocol, CLibraryFile const * const pFile)
 {
-	return SelectQueue( nProtocol, pFile->m_sName, pFile->GetSize(), CUploadQueue::ulqLibrary, pFile->m_sShareTags );
+	return SelectQueue( nProtocol, pFile->m_sName.c_str(), pFile->GetSize(), CUploadQueue::ulqLibrary, pFile->m_sShareTags.c_str() );
 }
 
 CUploadQueue* CUploadQueues::SelectQueue(PROTOCOLID nProtocol, CDownload const * const pFile)
 {
-	return SelectQueue( nProtocol, pFile->m_sName, pFile->m_nSize, CUploadQueue::ulqPartial );
+	return SelectQueue( nProtocol, pFile->m_sName.c_str(), pFile->m_nSize, CUploadQueue::ulqPartial );
 }
 
-CUploadQueue* CUploadQueues::SelectQueue(PROTOCOLID nProtocol, LPCTSTR pszName, QWORD nSize, uint32_t nFileState, LPCTSTR pszShareTags)
+CUploadQueue* CUploadQueues::SelectQueue(PROTOCOLID nProtocol, const wchar_t* pszName, QWORD nSize, uint32_t nFileState, const wchar_t* pszShareTags)
 {
 	CQuickLock oLock( m_pSection );
 	int32_t nIndex = 0;
@@ -373,7 +373,7 @@ BOOL CUploadQueues::CanUpload(PROTOCOLID nProtocol, CLibraryFile const * const p
 	{
 		CUploadQueue* pQueue = GetNext( pos );
 
-		if ( pQueue->CanAccept(	nProtocol, pFile->m_sName, pFile->m_nSize, CUploadQueue::ulqLibrary, pFile->m_sShareTags ) )
+		if ( pQueue->CanAccept(	nProtocol, pFile->m_sName.c_str(), pFile->m_nSize, CUploadQueue::ulqLibrary, pFile->m_sShareTags.c_str() ) )
 		{	// If this queue will accept this file
 			if ( ! bCanQueue || ! pQueue->IsFull() )
 			{	// And we don't care if there is space now, or the queue isn't full)
@@ -412,11 +412,11 @@ BOOL CUploadQueues::Load()
 		LoadString( m_pHistoryQueue->m_sName, IDS_UPLOAD_QUEUE_HISTORY );
 	}
 
-	CString strFile = Settings.General.UserPath + _T("\\Data\\UploadQueues.dat");
+	std::wstring strFile = Settings.General.UserPath + L"\\Data\\UploadQueues.dat";
 
-	if ( PathFileExists( strFile ) )
+	if ( PathFileExists( strFile.c_str() ) )
 	{
-		tinyxml2::XMLDocument* pDoc = ( [&]() -> tinyxml2::XMLDocument* { tinyxml2::XMLDocument* pXmlDoc = new tinyxml2::XMLDocument(); if ( pXmlDoc->LoadFile( CStringA( CString( strFile ) ) ) != tinyxml2::XML_SUCCESS || pXmlDoc->RootElement() == NULL ) { delete pXmlDoc; return NULL; } return pXmlDoc; }() );
+		tinyxml2::XMLDocument* pDoc = ( [&]() -> tinyxml2::XMLDocument* { tinyxml2::XMLDocument* pXmlDoc = new tinyxml2::XMLDocument(); if ( pXmlDoc->LoadFile( Conv::Utf8( strFile ).c_str() ) != tinyxml2::XML_SUCCESS || pXmlDoc->RootElement() == NULL ) { delete pXmlDoc; return NULL; } return pXmlDoc; }() );
 		if ( pDoc != NULL )
 		{
 			try
@@ -424,10 +424,9 @@ BOOL CUploadQueues::Load()
 				CQuickLock oLock( m_pSection );
 				FromXML( pDoc->RootElement() );
 			}
-			catch ( CRazaException* pException )
+			catch ( const CRazaException& )
 			{
-				pException->Delete();
-				theApp.Message( MSG_ERROR, _T("Failed to load upload queues: %s"), (LPCTSTR)strFile );
+				wprintf( L"Failed to load upload queues: %s\n", strFile.c_str() );
 			}
 			delete pDoc;
 		}
@@ -442,8 +441,8 @@ BOOL CUploadQueues::Load()
 
 BOOL CUploadQueues::Save()
 {
-	CString strTemp = Settings.General.UserPath + _T("\\Data\\UploadQueues.tmp");
-	CString strFile = Settings.General.UserPath + _T("\\Data\\UploadQueues.dat");
+	std::wstring strTemp = Settings.General.UserPath + L"\\Data\\UploadQueues.tmp";
+	std::wstring strFile = Settings.General.UserPath + L"\\Data\\UploadQueues.dat";
 
 	tinyxml2::XMLDocument oDoc;
 	oDoc.Clear();
@@ -457,25 +456,24 @@ BOOL CUploadQueues::Save()
 
 		ToXML( pRoot );
 	}
-	catch ( CRazaException* pException )
+	catch ( const CRazaException& )
 	{
-		pException->Delete();
-		DeleteFile( strTemp );
-		theApp.Message( MSG_ERROR, _T("Failed to save upload queues: %s"), (LPCTSTR)strTemp );
+		DeleteFile( strTemp.c_str() );
+		wprintf( L"Failed to save upload queues: %s\n", strTemp.c_str() );
 		return FALSE;
 	}
 
-	if ( ! ( [&]() -> bool { tinyxml2::XMLPrinter oPrinter( NULL, false, 0 ); oDoc.Print( &oPrinter ); size_t nXmlSize = oPrinter.CStrSize(); if ( nXmlSize > 0 && oPrinter.CStr()[ nXmlSize - 1 ] == 0 ) nXmlSize--; CFile pXmlFile; if ( ! pXmlFile.Open( strTemp, CFile::modeWrite | CFile::modeCreate | CFile::osWriteThrough ) ) return false; try { if ( nXmlSize ) pXmlFile.Write( oPrinter.CStr(), (UINT)nXmlSize ); pXmlFile.Close(); } catch ( CRazaException* pException ) { pXmlFile.Abort(); pException->Delete(); return false; } return true; }() ) )
+	if ( ! ( [&]() -> bool { tinyxml2::XMLPrinter oPrinter( NULL, false, 0 ); oDoc.Print( &oPrinter ); size_t nXmlSize = oPrinter.CStrSize(); if ( nXmlSize > 0 && oPrinter.CStr()[ nXmlSize - 1 ] == 0 ) nXmlSize--; CRazaFile pXmlFile; if ( ! pXmlFile.Open( strTemp.c_str(), CRazaFile::modeWrite | CRazaFile::modeCreate | CRazaFile::osWriteThrough ) ) return false; try { if ( nXmlSize ) pXmlFile.Write( oPrinter.CStr(), (UINT)nXmlSize ); pXmlFile.Close(); } catch ( const CRazaException& ) { pXmlFile.Abort(); return false; } return true; }() ) )
 	{
-		DeleteFile( strTemp );
-		theApp.Message( MSG_ERROR, _T("Failed to save upload queues: %s"), (LPCTSTR)strTemp );
+		DeleteFile( strTemp.c_str() );
+		wprintf( L"Failed to save upload queues: %s\n", strTemp.c_str() );
 		return FALSE;
 	}
 
-	if ( ! MoveFileEx( strTemp, strFile, MOVEFILE_COPY_ALLOWED | MOVEFILE_REPLACE_EXISTING ) )
+	if ( ! MoveFileEx( strTemp.c_str(), strFile.c_str(), MOVEFILE_COPY_ALLOWED | MOVEFILE_REPLACE_EXISTING ) )
 	{
-		DeleteFile( strTemp );
-		theApp.Message( MSG_ERROR, _T("Failed to save upload queues: %s"), (LPCTSTR)strFile );
+		DeleteFile( strTemp.c_str() );
+		wprintf( L"Failed to save upload queues: %s\n", strFile.c_str() );
 		return FALSE;
 	}
 
@@ -489,17 +487,17 @@ void CUploadQueues::CreateDefault()
 {
 	CQuickLock oLock( m_pSection );
 
-	theApp.Message( MSG_NOTICE, _T("Creating default upload queues") );
+	wprintf( L"Creating default upload queues\n" );
 
 	CUploadQueue* pQueue = NULL;
 
 	Clear();
-	CString strQueueName;
+	std::wstring strQueueName;
 
 #ifdef LAN_MODE
 	{
 		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_COMPLETE );
-		pQueue						= Create( strQueueName );
+		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 40;
 		pQueue->m_nProtocols		= 0;
 		pQueue->m_nFileStateFlag	= CUploadQueue::ulqBoth;
@@ -514,7 +512,7 @@ void CUploadQueues::CreateDefault()
 	if ( Settings.Connection.OutSpeed > 1200 )  // 1200 Kb/s (Massive connection)
 	{
 		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_ED2K_PARTIALS );
-		pQueue						= Create( strQueueName );
+		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 40;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_ED2K);
 		pQueue->m_nFileStateFlag	= CUploadQueue::ulqPartial;
@@ -526,7 +524,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_bRewardUploaders	= TRUE;
 
 		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_ED2K_CORE );
-		pQueue						= Create( strQueueName );
+		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 20;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_ED2K);
 		pQueue->m_nFileStateFlag	= CUploadQueue::ulqLibrary;
@@ -538,7 +536,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_bRewardUploaders	= TRUE;
 
 		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_PARTIAL_FILES );
-		pQueue						= Create( strQueueName );
+		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 50;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
 		pQueue->m_nFileStateFlag	= CUploadQueue::ulqPartial;
@@ -549,7 +547,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_bRewardUploaders	= TRUE;
 
 		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_SMALL_FILES );
-		pQueue						= Create( strQueueName );
+		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 10;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
 		pQueue->m_nFileStateFlag	= CUploadQueue::ulqLibrary;
@@ -560,7 +558,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_bRewardUploaders	= FALSE;
 
 		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_MEDIUM_FILES );
-		pQueue						= Create( strQueueName );
+		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 10;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
 		pQueue->m_nFileStateFlag	= CUploadQueue::ulqLibrary;
@@ -572,7 +570,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_bRewardUploaders	= FALSE;
 
 		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_LARGE_FILES );
-		pQueue						= Create( strQueueName );
+		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 20;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
 		pQueue->m_nFileStateFlag	= CUploadQueue::ulqLibrary;
@@ -587,7 +585,7 @@ void CUploadQueues::CreateDefault()
 	else if ( Settings.Connection.OutSpeed > 800 )  // 800 Kb/s (Fast Broadband)
 	{
 		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_ED2K_PARTIALS );
-		pQueue						= Create( strQueueName );
+		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 40;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_ED2K);
 		pQueue->m_nFileStateFlag	= CUploadQueue::ulqPartial;
@@ -599,7 +597,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_bRewardUploaders	= TRUE;
 
 		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_ED2K_CORE );
-		pQueue						= Create( strQueueName );
+		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 20;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_ED2K);
 		pQueue->m_nFileStateFlag	= CUploadQueue::ulqLibrary;
@@ -611,7 +609,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_bRewardUploaders	= TRUE;
 
 		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_PARTIAL_FILES );
-		pQueue						= Create( strQueueName );
+		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 50;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
 		pQueue->m_nFileStateFlag	= CUploadQueue::ulqPartial;
@@ -622,7 +620,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_bRewardUploaders	= TRUE;
 
 		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_SMALL_FILES );
-		pQueue						= Create( strQueueName );
+		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 10;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
 		pQueue->m_nFileStateFlag	= CUploadQueue::ulqLibrary;
@@ -633,7 +631,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_bRewardUploaders	= FALSE;
 
 		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_MEDIUM_FILES );
-		pQueue						= Create( strQueueName );
+		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 10;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
 		pQueue->m_nFileStateFlag	= CUploadQueue::ulqLibrary;
@@ -645,7 +643,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_bRewardUploaders	= FALSE;
 
 		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_LARGE_FILES );
-		pQueue						= Create( strQueueName );
+		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 20;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
 		pQueue->m_nFileStateFlag	= CUploadQueue::ulqLibrary;
@@ -660,7 +658,7 @@ void CUploadQueues::CreateDefault()
 	else if ( Settings.Connection.OutSpeed > 250 )  // >250 Kb/s (Good Broadband)
 	{
 		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_ED2K_PARTIALS );
-		pQueue						= Create( strQueueName );
+		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 30;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_ED2K);
 		pQueue->m_nFileStateFlag	= CUploadQueue::ulqPartial;
@@ -672,7 +670,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_bRewardUploaders	= TRUE;
 
 		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_ED2K_CORE );
-		pQueue						= Create( strQueueName );
+		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 10;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_ED2K);
 		pQueue->m_nFileStateFlag	= CUploadQueue::ulqLibrary;
@@ -684,7 +682,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_bRewardUploaders	= TRUE;
 
 		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_PARTIAL_FILES );
-		pQueue						= Create( strQueueName );
+		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 30;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
 		pQueue->m_nFileStateFlag	= CUploadQueue::ulqPartial;
@@ -695,7 +693,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_bRewardUploaders	= TRUE;
 
 		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_SMALL_FILES );
-		pQueue						= Create( strQueueName );
+		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 10;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
 		pQueue->m_nFileStateFlag	= CUploadQueue::ulqLibrary;
@@ -706,7 +704,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_bRewardUploaders	= FALSE;
 
 		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_LARGE_FILES );
-		pQueue						= Create( strQueueName );
+		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 30;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
 		pQueue->m_nFileStateFlag	= CUploadQueue::ulqLibrary;
@@ -721,7 +719,7 @@ void CUploadQueues::CreateDefault()
 	else if ( Settings.Connection.OutSpeed > 120 )  // >120 Kb/s (Average Broadband)
 	{
 		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_ED2K_PARTIALS );
-		pQueue						= Create( strQueueName );
+		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 30;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_ED2K);
 		pQueue->m_nFileStateFlag	= CUploadQueue::ulqPartial;
@@ -733,7 +731,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_bRewardUploaders	= TRUE;
 
 		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_ED2K_CORE );
-		pQueue						= Create( strQueueName );
+		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 10;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_ED2K);
 		pQueue->m_nFileStateFlag	= CUploadQueue::ulqLibrary;
@@ -745,7 +743,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_bRewardUploaders	= TRUE;
 
 		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_PARTIAL_FILES );
-		pQueue						= Create( strQueueName );
+		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 30;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
 		pQueue->m_nFileStateFlag	= CUploadQueue::ulqPartial;
@@ -756,7 +754,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_bRewardUploaders	= TRUE;
 
 		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_COMPLETE );
-		pQueue						= Create( strQueueName );
+		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 40;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
 		pQueue->m_nFileStateFlag	= CUploadQueue::ulqLibrary;
@@ -770,7 +768,7 @@ void CUploadQueues::CreateDefault()
 	else if ( Settings.Connection.OutSpeed > 50 ) // >50 Kb/s (Slow Broadband/ISDN)
 	{
 		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_ED2K_CORE );
-		pQueue						= Create( strQueueName );
+		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 20;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_ED2K);
 		pQueue->m_nFileStateFlag	= CUploadQueue::ulqBoth;
@@ -782,7 +780,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_bRewardUploaders	= TRUE;
 
 		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_PARTIAL_FILES );
-		pQueue						= Create( strQueueName );
+		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 20;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
 		pQueue->m_nFileStateFlag	= CUploadQueue::ulqPartial;
@@ -794,7 +792,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_bRewardUploaders	= TRUE;
 
 		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_COMPLETE );
-		pQueue						= Create( strQueueName );
+		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 20;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
 		pQueue->m_nFileStateFlag	= CUploadQueue::ulqLibrary;
@@ -808,7 +806,7 @@ void CUploadQueues::CreateDefault()
 	else  // <50 Kb/s (Dial up modem)
 	{
 		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_ED2K_CORE );
-		pQueue						= Create( strQueueName );
+		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 20;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_ED2K);
 		pQueue->m_nFileStateFlag	= CUploadQueue::ulqBoth;
@@ -820,7 +818,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_bRewardUploaders	= TRUE;
 
 		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_QUEUE );
-		pQueue						= Create( strQueueName );
+		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 30;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
 		pQueue->m_nFileStateFlag	= CUploadQueue::ulqBoth;
@@ -844,29 +842,29 @@ void CUploadQueues::Validate()
 	CQuickLock oLock( m_pSection );
 
 	bool bED2K_NoPartial =
-		SelectQueue( PROTOCOL_ED2K, _T("Filename"), 1, CUploadQueue::ulqPartial ) == NULL ||
-		SelectQueue( PROTOCOL_ED2K, _T("Filename"), SIZE_UNKNOWN - 1, CUploadQueue::ulqPartial ) == NULL;
+		SelectQueue( PROTOCOL_ED2K, L"Filename", 1, CUploadQueue::ulqPartial ) == NULL ||
+		SelectQueue( PROTOCOL_ED2K, L"Filename", SIZE_UNKNOWN - 1, CUploadQueue::ulqPartial ) == NULL;
 	bool bED2K_NoLibrary =
-		SelectQueue( PROTOCOL_ED2K, _T("Filename"), 1, CUploadQueue::ulqLibrary ) == NULL ||
-		SelectQueue( PROTOCOL_ED2K, _T("Filename"), SIZE_UNKNOWN - 1, CUploadQueue::ulqLibrary ) == NULL;
+		SelectQueue( PROTOCOL_ED2K, L"Filename", 1, CUploadQueue::ulqLibrary ) == NULL ||
+		SelectQueue( PROTOCOL_ED2K, L"Filename", SIZE_UNKNOWN - 1, CUploadQueue::ulqLibrary ) == NULL;
 
 	bool bHTTP_NoPartial =
-		SelectQueue( PROTOCOL_HTTP, _T("Filename"), 1, CUploadQueue::ulqPartial ) == NULL ||
-		SelectQueue( PROTOCOL_HTTP, _T("Filename"), SIZE_UNKNOWN - 1, CUploadQueue::ulqPartial ) == NULL;
+		SelectQueue( PROTOCOL_HTTP, L"Filename", 1, CUploadQueue::ulqPartial ) == NULL ||
+		SelectQueue( PROTOCOL_HTTP, L"Filename", SIZE_UNKNOWN - 1, CUploadQueue::ulqPartial ) == NULL;
 	bool bHTTP_NoLibrary =
-		SelectQueue( PROTOCOL_HTTP, _T("Filename"), 1, CUploadQueue::ulqLibrary ) == NULL ||
-		SelectQueue( PROTOCOL_HTTP, _T("Filename"), SIZE_UNKNOWN - 1, CUploadQueue::ulqLibrary ) == NULL;
+		SelectQueue( PROTOCOL_HTTP, L"Filename", 1, CUploadQueue::ulqLibrary ) == NULL ||
+		SelectQueue( PROTOCOL_HTTP, L"Filename", SIZE_UNKNOWN - 1, CUploadQueue::ulqLibrary ) == NULL;
 
 	bool bDC_NoPartial =
-		SelectQueue( PROTOCOL_DC, _T("Filename"), 1, CUploadQueue::ulqPartial ) == NULL ||
-		SelectQueue( PROTOCOL_DC, _T("Filename"), SIZE_UNKNOWN - 1, CUploadQueue::ulqPartial ) == NULL;
+		SelectQueue( PROTOCOL_DC, L"Filename", 1, CUploadQueue::ulqPartial ) == NULL ||
+		SelectQueue( PROTOCOL_DC, L"Filename", SIZE_UNKNOWN - 1, CUploadQueue::ulqPartial ) == NULL;
 	bool bDC_NoLibrary =
-		SelectQueue( PROTOCOL_DC, _T("Filename"), 1, CUploadQueue::ulqLibrary ) == NULL ||
-		SelectQueue( PROTOCOL_DC, _T("Filename"), SIZE_UNKNOWN - 1, CUploadQueue::ulqLibrary ) == NULL;
+		SelectQueue( PROTOCOL_DC, L"Filename", 1, CUploadQueue::ulqLibrary ) == NULL ||
+		SelectQueue( PROTOCOL_DC, L"Filename", SIZE_UNKNOWN - 1, CUploadQueue::ulqLibrary ) == NULL;
 
 	if ( bED2K_NoPartial || bED2K_NoLibrary )
 	{
-		CUploadQueue* pQueue		= Create( LoadString ( IDS_UPLOAD_QUEUE_ED2K_GUARD ) );
+		CUploadQueue* pQueue		= Create( LoadString( IDS_UPLOAD_QUEUE_ED2K_GUARD ).c_str() );
 		pQueue->m_nProtocols		= ( 1 << PROTOCOL_ED2K );
 		pQueue->m_nMaxTransfers		= 5;
 		pQueue->m_bRotate			= TRUE;
@@ -894,7 +892,7 @@ void CUploadQueues::Validate()
 
 	if ( bHTTP_NoPartial || bHTTP_NoLibrary )
 	{
-		CUploadQueue* pQueue		= Create( LoadString ( IDS_UPLOAD_QUEUE_HTTP_GUARD ) );
+		CUploadQueue* pQueue		= Create( LoadString( IDS_UPLOAD_QUEUE_HTTP_GUARD ).c_str() );
 		pQueue->m_nProtocols		= ( 1 << PROTOCOL_HTTP);
 		pQueue->m_nMaxTransfers		= 5;
 		pQueue->m_bRotate			= TRUE;
@@ -920,7 +918,7 @@ void CUploadQueues::Validate()
 
 	if ( bDC_NoPartial || bDC_NoLibrary )
 	{
-		CUploadQueue* pQueue		= Create( LoadString ( IDS_UPLOAD_QUEUE_DC_GUARD ) );
+		CUploadQueue* pQueue		= Create( LoadString( IDS_UPLOAD_QUEUE_DC_GUARD ).c_str() );
 		pQueue->m_nProtocols		= ( 1 << PROTOCOL_DC );
 		pQueue->m_nMaxTransfers		= 5;
 		pQueue->m_bRotate			= TRUE;

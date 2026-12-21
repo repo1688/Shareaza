@@ -158,9 +158,9 @@ void CDownloadWithSearch::PrepareSearch()
 
 	pSearch->m_bAndG1 = Settings.Gnutella1.EnableToday;
 
-	if ( pSearch->m_sSearch.IsEmpty() && ! m_sName.IsEmpty() )
+	if ( pSearch->m_sSearch.empty() && ! m_sName.empty() )
 	{
-		pSearch->m_sKeywords.Empty();
+		pSearch->m_sKeywords.clear();
 		pSearch->m_sSearch = m_sName;
 		pSearch->BuildWordList( false );
 	}
@@ -201,7 +201,7 @@ void CDownloadWithSearch::PrepareSearch()
 	}
 	
 	pSearch->m_bWantURL	= TRUE;
-	pSearch->m_bWantDN	= m_sName.IsEmpty();
+	pSearch->m_bWantDN	= m_sName.empty();
 	pSearch->m_bWantXML	= FALSE;
 	pSearch->m_bWantPFS	= TRUE;
 	pSearch->m_bWantCOM = FALSE;

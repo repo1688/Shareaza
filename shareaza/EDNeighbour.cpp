@@ -57,13 +57,11 @@ BOOL CEDNeighbour::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, BOOL bAuto
 	{
 		WSAEventSelect( m_hSocket, Network.GetWakeupEvent(), FD_CONNECT|FD_READ|FD_WRITE|FD_CLOSE );
 
-		theApp.Message( MSG_INFO, IDS_ED2K_SERVER_CONNECTING,
-			(LPCTSTR)m_sAddress, htons( m_pHost.sin_port ) );
+		wprintf( L"Initiating connection to eDonkey server at %s...\n", m_sAddress.c_str(), htons( m_pHost.sin_port ) );
 	}
 	else
 	{
-		theApp.Message( MSG_ERROR, IDS_CONNECTION_CONNECT_FAIL,
-			(LPCTSTR)CString( inet_ntoa( m_pHost.sin_addr ) ) );
+		wprintf( L"Unable to initiate a neighbour connection with %s.\n", WideFromAscii( inet_ntoa( m_pHost.sin_addr  ) ).c_str() );
 		return FALSE;
 	}
 
@@ -81,13 +79,11 @@ BOOL CEDNeighbour::ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort, BOOL bAut
 	{
 		WSAEventSelect( m_hSocket, Network.GetWakeupEvent(), FD_CONNECT|FD_READ|FD_WRITE|FD_CLOSE );
 
-		theApp.Message( MSG_INFO, IDS_ED2K_SERVER_CONNECTING,
-			(LPCTSTR)m_sAddress, htons( m_pHost.sin_port ) );
+		wprintf( L"Initiating connection to eDonkey server at %s...\n", m_sAddress.c_str(), htons( m_pHost.sin_port ) );
 	}
 	else
 	{
-		theApp.Message( MSG_ERROR, IDS_CONNECTION_CONNECT_FAIL,
-			(LPCTSTR)IPv6ToString( pAddress, true ) );
+		wprintf( L"Unable to initiate a neighbour connection with %s.\n", IPv6ToString( pAddress, true ).c_str() );
 		return FALSE;
 	}
 
@@ -160,7 +156,7 @@ BOOL CEDNeighbour::OnRun()
 				Neighbours.m_nLowIDCount++;
 
 				// Try another server.
-				theApp.Message( MSG_DEBUG, _T("eDonkey server %s fake low ID detected."), (LPCTSTR)m_sAddress );
+				wprintf( L"eDonkey server %s fake low ID detected.\n", m_sAddress.c_str() );
 
 				Close( IDS_CONNECTION_CLOSED );
 				return FALSE;
@@ -179,7 +175,7 @@ BOOL CEDNeighbour::OnConnected()
 	if ( ! CNeighbour::OnConnected() )
 		return FALSE;
 
-	theApp.Message( MSG_INFO, IDS_ED2K_SERVER_CONNECTED, (LPCTSTR)m_sAddress );
+	wprintf( L"Connected to eDonkey server %s, handshaking...\n", m_sAddress.c_str() );
 
 	m_nState = nrsHandshake1;
 
@@ -235,9 +231,9 @@ BOOL CEDNeighbour::ProcessPackets(CBuffer* pInput)
 		{
 			bSuccess = OnPacket( pPacket );
 		}
-		catch ( CRazaException* pException )
+		catch ( const CRazaException& )
 		{
-			pException->Delete();
+			// Ignore parse errors (malformed data)
 		}
 
 		pPacket->Release();
@@ -280,7 +276,7 @@ BOOL CEDNeighbour::OnPacket(CEDPacket* pPacket)
 	case ED2K_S2C_FOUNDSOURCES:
 		return OnFoundSources( pPacket );
 	default:
-		DEBUG_ONLY( pPacket->Debug( _T("Unknown packet type from ") + m_sAddress + _T(".") ) );
+		DEBUG_ONLY( pPacket->Debug( ( L"Unknown packet type from " + m_sAddress + L"." ).c_str() ) );
 		break;
 	}
 
@@ -300,21 +296,21 @@ BOOL CEDNeighbour::OnServerMessage(CEDPacket* pPacket)
 {
 	if ( pPacket->GetRemaining() < 4 ) return TRUE;
 
-	CString	strMessage = pPacket->ReadEDString(
+	std::wstring	strMessage = pPacket->ReadEDString(
 		( m_nTCPFlags & ED2K_SERVER_TCP_UNICODE ) != 0 );
 
-	while ( strMessage.GetLength() > 0 )
+	while ( strMessage.length() > 0 )
 	{
-		CString strLine = strMessage.SpanExcluding( _T("\r\n") );
+		size_t nStop = strMessage.find_first_of( L"\r\n" );
+		std::wstring strLine = ( nStop == std::wstring::npos ) ? strMessage : strMessage.substr( 0, nStop );
 
-		if ( strLine.GetLength() > 0 )
+		if ( strLine.length() > 0 )
 		{
-			strMessage = strMessage.Mid( strLine.GetLength() );
-			theApp.Message( MSG_NOTICE, IDS_ED2K_SERVER_MESSAGE,
-				(LPCTSTR)m_sAddress, (LPCTSTR)strLine );
+			strMessage = strMessage.substr( (std::min)( size_t(  strLine.length()  ), strMessage.size() ) );
+			wprintf( L"ED2K[%s] %s\n", m_sAddress.c_str(), strLine.c_str() );
 		}
 
-		if ( strMessage.GetLength() > 0 ) strMessage = strMessage.Mid( 1 );
+		if ( strMessage.length() > 0 ) strMessage = strMessage.substr( (std::min)( size_t(  1  ), strMessage.size() ) );
 	}
 
 	return TRUE;
@@ -339,7 +335,7 @@ BOOL CEDNeighbour::OnIdChange(CEDPacket* pPacket)
 
 	if ( m_nClientID == 0 )
 	{
-		theApp.Message( MSG_INFO, IDS_ED2K_SERVER_ONLINE, (LPCTSTR)m_sAddress, nClientID );
+		wprintf( L"eDonkey server %s online, client ID is %lu.\n", m_sAddress.c_str(), nClientID );
 
 		SendSharedFiles();
 
@@ -350,10 +346,10 @@ BOOL CEDNeighbour::OnIdChange(CEDPacket* pPacket)
 	}
 	else
 	{
-		theApp.Message( MSG_INFO, IDS_ED2K_SERVER_IDCHANGE, (LPCTSTR)m_sAddress, m_nClientID, nClientID );
+		wprintf( L"eDonkey server %s changed our client ID from %lu to %lu.\n", m_sAddress.c_str(), m_nClientID, nClientID );
 	}
 
-	theApp.Message( MSG_DEBUG, _T("eDonkey server %s TCP flags: %s"), (LPCTSTR)m_sAddress, (LPCTSTR)GetED2KServerTCPFlags( m_nTCPFlags ) );
+	wprintf( L"eDonkey server %s TCP flags: %s\n", m_sAddress.c_str(), GetED2KServerTCPFlags( m_nTCPFlags ).c_str() );
 
 	m_nState	= nrsConnected;
 	m_nClientID	= nClientID;
@@ -368,7 +364,7 @@ BOOL CEDNeighbour::OnIdChange(CEDPacket* pPacket)
 	}
 	else if ( Settings.eDonkey.ForceHighID )
 	{
-		theApp.Message( MSG_WARNING, _T("eDonkey server %s gave a low-id when we were expecting a high-id."), (LPCTSTR)m_sAddress );
+		wprintf( L"eDonkey server %s gave a low-id when we were expecting a high-id.\n", m_sAddress.c_str() );
 	}
 
 	return TRUE;
@@ -386,9 +382,7 @@ BOOL CEDNeighbour::OnServerList(CEDPacket* pPacket)
 		uint32_t nAddress	= pPacket->ReadLongLE();
 		uint16_t nPort		= pPacket->ReadShortLE();
 
-		theApp.Message( MSG_DEBUG, _T("CEDNeighbour::OnServerList(): %s: %s:%i"),
-			(LPCTSTR)m_sAddress,
-			(LPCTSTR)CString( inet_ntoa( (IN_ADDR&)nAddress ) ), nPort );
+		wprintf( L"CEDNeighbour::OnServerList(): %s: %s:%i\n", m_sAddress.c_str(), WideFromAscii( inet_ntoa( (IN_ADDR&)nAddress ) ).c_str(), nPort );
 
 		if ( Settings.eDonkey.LearnNewServers )
 		{
@@ -430,7 +424,7 @@ BOOL CEDNeighbour::OnServerIdent(CEDPacket* pPacket)
 	pPacket->ReadShortLE();	// Port
 
 	uint32_t nTags = pPacket->ReadLongLE();
-	CString strDescription;
+	std::wstring strDescription;
 
 	while ( nTags-- > 0 && pPacket->GetRemaining() > 1 )
 	{
@@ -462,19 +456,19 @@ BOOL CEDNeighbour::OnServerIdent(CEDPacket* pPacket)
 
 #ifdef _DEBUG
 		default:
-			CString str;
-			str.Format( _T("Unrecognised Server Ident packet opcode 0x%x:0x%x from %s"),
-				int32_t( pTag.m_nKey ), int32_t( pTag.m_nType ), LPCTSTR( m_sAddress ) );
-			pPacket->Debug( str );
+			std::wstring str;
+			str = std::format( L"Unrecognised Server Ident packet opcode 0x{:x}:0x{:x} from {}", 
+				int32_t( pTag.m_nKey ),  int32_t( pTag.m_nType ),  m_sAddress.c_str()  );
+			pPacket->Debug( str.c_str() );
 #endif // _DEBUG
 		}
 	}
 
 	if ( *m_oGUID.begin() == 0x2A2A2A2A )
-		m_sUserAgent = _T("eFarm");
+		m_sUserAgent = L"eFarm";
 	else
 		m_sUserAgent = protocolNames[ PROTOCOL_ED2K ];
-	m_sUserAgent += _T(" Server");
+	m_sUserAgent += L" Server";
 
 	CQuickLock oLock( HostCache.eDonkey.m_pSection );
 
@@ -497,7 +491,7 @@ BOOL CEDNeighbour::OnServerIdent(CEDPacket* pPacket)
 			pHost->m_nUDPFlags |= ED2K_SERVER_UDP_GETSOURCES2;
 	}
 
-	theApp.Message( MSG_NOTICE, IDS_ED2K_SERVER_IDENT, (LPCTSTR)m_sAddress, (LPCTSTR)m_sServerName );
+	wprintf( L"eDonkey server %s identified itself as \"%s\".\n", m_sAddress.c_str(), m_sServerName.c_str() );
 
 	return TRUE;
 }
@@ -508,7 +502,7 @@ BOOL CEDNeighbour::OnCallbackRequested(CEDPacket* pPacket)
 	if ( pPacket->GetRemaining() < 6 )
 	{
 		// Ignore packet and return that it was handled
-		theApp.Message( MSG_NOTICE, IDS_PROTOCOL_SIZE_PUSH, (LPCTSTR)m_sAddress );
+		wprintf( L"Neighbour %s forwarded a push packet with invalid length, ignoring.\n", m_sAddress.c_str() );
 		++Statistics.Current.eDonkey.Dropped;
 		++m_nDropCount;
 		return TRUE;
@@ -535,7 +529,7 @@ BOOL CEDNeighbour::OnCallbackRequested(CEDPacket* pPacket)
 	{
 		// Can't push open a connection, ignore packet and return that it was
 		// handled
-		theApp.Message( MSG_NOTICE, IDS_PROTOCOL_ZERO_PUSH, (LPCTSTR)m_sAddress );
+		wprintf( L"Neighbour %s forwarded a push request to a firewalled address, ignoring.\n", m_sAddress.c_str() );
 		++Statistics.Current.eDonkey.Dropped;
 		++m_nDropCount;
 		return TRUE;
@@ -565,8 +559,8 @@ BOOL CEDNeighbour::OnSearchResults(CEDPacket* pPacket)
 	{
 		if ( pPacket->m_nLength != 17 && pPacket->m_nLength != 5 )
 		{
-			DEBUG_ONLY( pPacket->Debug( _T("BadSearchResult") ) );
-			theApp.Message( MSG_ERROR, IDS_PROTOCOL_BAD_HIT, (LPCTSTR)m_sAddress );
+			DEBUG_ONLY( pPacket->Debug( L"BadSearchResult" ) );
+			wprintf( L"Received a malformatted query hit packet from %s, ignoring.\n", m_sAddress.c_str() );
 			Statistics.Current.eDonkey.Dropped++;
 			m_nDropCount++;
 		}
@@ -580,7 +574,7 @@ BOOL CEDNeighbour::OnSearchResults(CEDPacket* pPacket)
 		if ( pPacket->ReadByte() == TRUE )
 		{	// This will be remembered by the neighbour, and if the search continues, more results can be requested.
 			m_oMoreResultsGUID = oGUID;
-			theApp.Message( MSG_DEBUG, _T("Additional results packet received.") );
+			wprintf( L"Additional results packet received.\n" );
 		}
 	}
 
@@ -598,8 +592,8 @@ BOOL CEDNeighbour::OnFoundSources(CEDPacket* pPacket)
 
 		if ( pPacket->m_nLength != 17 && pPacket->m_nLength != 5 )
 		{
-			DEBUG_ONLY( pPacket->Debug( _T("BadSearchResult") ) );
-			theApp.Message( MSG_ERROR, IDS_PROTOCOL_BAD_HIT, (LPCTSTR)m_sAddress );
+			DEBUG_ONLY( pPacket->Debug( L"BadSearchResult" ) );
+			wprintf( L"Received a malformatted query hit packet from %s, ignoring.\n", m_sAddress.c_str() );
 			Statistics.Current.eDonkey.Dropped++;
 			m_nDropCount++;
 		}
@@ -645,10 +639,10 @@ BOOL CEDNeighbour::SendLogin()
 
 	// 1 - User name
 	if ( Settings.eDonkey.LearnNewServers )
-		CEDTag( ED2K_CT_NAME, MyProfile.GetNick().Left( 255 ) ).Write( pPacket );
+		CEDTag( ED2K_CT_NAME, MyProfile.GetNick().substr( 0,  255  ).c_str() ).Write( pPacket );
 	else
 		// nolistsrvs in the nick say to the server that we don't want server list
-		CEDTag( ED2K_CT_NAME, MyProfile.GetNick().Left( 255 - 13 ) + _T(" - nolistsrvs") ).Write( pPacket );
+		CEDTag( ED2K_CT_NAME, ( MyProfile.GetNick().substr( 0,  255 - 13  ) + L" - nolistsrvs" ).c_str() ).Write( pPacket );
 
 	// 2 - Version ('ed2k version')
 	CEDTag( ED2K_CT_VERSION, ED2K_VERSION ).Write( pPacket );

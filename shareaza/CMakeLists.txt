@@ -67,6 +67,7 @@ set(SHAREAZA_SOURCES
     BTPacket.cpp
     BTTrackerRequest.cpp
     Buffer.cpp
+    BufferCompression.cpp
     Connection.cpp
     CrawlSession.cpp
     Datagram.cpp
@@ -164,6 +165,7 @@ set(SHAREAZA_SOURCES
     SecureRule.cpp
     Security.cpp
     Settings.cpp
+    SseIntrinsics.cpp
     ShakeNeighbour.cpp
     Shareaza.cpp
     ShareazaFile.cpp
@@ -171,7 +173,6 @@ set(SHAREAZA_SOURCES
     ShareazaURL.cpp
     SharedFile.cpp
     SharedFolder.cpp
-    ShellIcons.cpp
     Statistics.cpp
     StdAfx.cpp
     Strings.cpp
@@ -233,9 +234,14 @@ if(MSVC AND CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND
     add_link_options("-flto=thin")
 endif()
 
-target_precompile_headers(Shareaza PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/StdAfx.h"
-)
+# clang-cl 的 PCH 反序列化会丢失 MSVC intrinsic 的 builtin 属性，导致 UCRT
+# wchar.h 中 wmemchr() 的 SSE2 实现生成 _mm_* 外部符号而链接失败。PCH 仅用于
+# 加速编译，关闭后所有 TU 直接看到完整头文件，intrinsic 正常内联。
+if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    target_precompile_headers(Shareaza PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/StdAfx.h"
+    )
+endif()
 
 target_include_directories(Shareaza PRIVATE
     "${CMAKE_CURRENT_BINARY_DIR}"

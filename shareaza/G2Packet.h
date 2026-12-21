@@ -212,19 +212,19 @@ public:
 public:
 	virtual void	Reset();
 	CG2Packet*		Clone() const;
-	virtual CString	ReadString(uint32_t nMaximum = 0xFFFFFFFF);
-	virtual void	WriteString(LPCTSTR pszString, BOOL bNull = TRUE);
-	virtual int32_t		GetStringLen(LPCTSTR pszString) const;
+	virtual std::wstring	ReadString(uint32_t nMaximum = 0xFFFFFFFF);
+	virtual void	WriteString(const wchar_t* pszString, BOOL bNull = TRUE);
+	virtual int32_t		GetStringLen(const wchar_t* pszString) const;
 	virtual void	ToBuffer(CBuffer* pBuffer, bool bTCP = true);
 
 #ifdef _DEBUG
-	virtual void	Debug(LPCTSTR pszReason) const;
+	virtual void	Debug(const wchar_t* pszReason) const;
 #endif // _DEBUG
 
 public:
 	static CG2Packet* ReadBuffer(CBuffer* pBuffer);
 
-	virtual void	WriteString(LPCSTR pszString, BOOL bNull = TRUE);
+	virtual void	WriteString(const char* pszString, BOOL bNull = TRUE);
 
 // Inlines
 public:
@@ -233,11 +233,11 @@ public:
 		return nType == m_nType;
 	}
 
-	virtual CString GetType() const;
+	virtual std::wstring GetType() const;
 
 #ifdef DEBUG_G2
-	virtual CString ToASCII() const;
-	CString Dump(uint32_t nTotal);
+	virtual std::wstring ToASCII() const;
+	std::wstring Dump(uint32_t nTotal);
 #endif // DEBUG_G2
 
 // Packet Pool
@@ -274,7 +274,7 @@ public:
 
 	inline virtual void Delete()
 	{
-		POOL.Delete( this );
+		POOL.Delete(  this  );
 	}
 
 	// Packet handler

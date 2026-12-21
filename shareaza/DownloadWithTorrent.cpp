@@ -74,16 +74,16 @@ bool CDownloadWithTorrent::IsSingleFileTorrent() const
 	return IsTorrent() && ( m_pTorrent.GetCount() == 1 );
 }
 
-TCHAR CDownloadWithTorrent::GenerateCharacter() const
+wchar_t CDownloadWithTorrent::GenerateCharacter() const
 {
 	switch ( GetRandomNum( 0, 2 ) )
 	{
 	case 0:
-		return static_cast< TCHAR >( 'a' + ( GetRandomNum( 0, 25 ) ) );
+		return static_cast< wchar_t >( 'a' + ( GetRandomNum( 0, 25 ) ) );
 	case 1:
-		return static_cast< TCHAR >( 'A' + ( GetRandomNum( 0, 25 ) ) );
+		return static_cast< wchar_t >( 'A' + ( GetRandomNum( 0, 25 ) ) );
 	default:
-		return static_cast< TCHAR >( '0' + ( GetRandomNum( 0, 9 ) ) );
+		return static_cast< wchar_t >( '0' + ( GetRandomNum( 0, 9 ) ) );
 	}
 }
 
@@ -190,7 +190,7 @@ BOOL CDownloadWithTorrent::SetTorrent(const CBTInfo* pTorrent)
 		m_bBTHTrusted = true;
 	}
 
-	if ( m_pTorrent.m_sName.GetLength() )
+	if ( m_pTorrent.m_sName.length() )
 	{
 		Rename( m_pTorrent.m_sName );
 	}
@@ -214,22 +214,22 @@ BOOL CDownloadWithTorrent::SetTorrent(const CBTInfo* pTorrent)
 
 	m_nTorrentSuccess = 0;
 
-	if ( CreateDirectory( Settings.Downloads.TorrentPath ) )
+	if ( CreateDirectory( Settings.Downloads.TorrentPath.c_str() ) )
 	{
-		LibraryFolders.AddFolder( Settings.Downloads.TorrentPath, FALSE );
-		m_pTorrent.SaveTorrentFile( Settings.Downloads.TorrentPath );
+		LibraryFolders.AddFolder( Settings.Downloads.TorrentPath.c_str(), FALSE );
+		m_pTorrent.SaveTorrentFile( Settings.Downloads.TorrentPath.c_str() );
 	}
 
 	// Add sources from torrents - DWK
 	for ( POSITION pos = m_pTorrent.m_sURLs.GetHeadPosition() ; pos ; )
 	{
-		AddSourceURLs( m_pTorrent.m_sURLs.GetNext( pos ) );
+		AddSourceURLs( m_pTorrent.m_sURLs.GetNext( pos ).c_str() );
 	}
 
 	// Add DHT nodes to host cache
 	for ( POSITION pos = m_pTorrent.m_oNodes.GetHeadPosition() ; pos ; )
 	{
-		HostCache.BitTorrent.Add( m_pTorrent.m_oNodes.GetNext( pos ) );
+		HostCache.BitTorrent.Add( m_pTorrent.m_oNodes.GetNext( pos ).c_str() );
 	}
 
 	// Re-link
@@ -386,13 +386,13 @@ void CDownloadWithTorrent::RunTorrent(uint32_t tNow)
 
 BOOL CDownloadWithTorrent::GenerateTorrentDownloadID()
 {
-	theApp.Message( MSG_DEBUG, _T("Creating BitTorrent Peer ID") );
+	wprintf( L"Creating BitTorrent Peer ID\n" );
 
 	//Check ID is not in use
 	assert( !m_pPeerID );
 	if ( m_pPeerID )
 	{
-		theApp.Message( MSG_ERROR, _T("Attempted to re-create an in-use Peer ID") );
+		wprintf( L"Attempted to re-create an in-use Peer ID\n" );
 		return FALSE;
 	}
 
@@ -487,7 +487,7 @@ void CDownloadWithTorrent::SendStopped()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTorrent tracker event handler
 
-void CDownloadWithTorrent::OnTrackerEvent(bool bSuccess, LPCTSTR pszReason, LPCTSTR pszTip, CBTTrackerRequest* pEvent)
+void CDownloadWithTorrent::OnTrackerEvent(bool bSuccess, const wchar_t* pszReason, const wchar_t* pszTip, CBTTrackerRequest* pEvent)
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
@@ -508,7 +508,7 @@ void CDownloadWithTorrent::OnTrackerEvent(bool bSuccess, LPCTSTR pszReason, LPCT
 			m_tTorrentTracker = tNow + pEvent->GetInterval() * 1000;
 		}
 		m_bTorrentTrackerError = FALSE;
-		m_sTorrentTrackerError.Empty();
+		m_sTorrentTrackerError.clear();
 		m_pTorrent.SetTrackerSucceeded( tNow );
 
 		// Get new sources
@@ -524,7 +524,7 @@ void CDownloadWithTorrent::OnTrackerEvent(bool bSuccess, LPCTSTR pszReason, LPCT
 		// Lock on this tracker if we were searching for one
 		if ( m_pTorrent.GetTrackerMode() == CBTInfo::tMultiFinding )
 		{
-			theApp.Message( MSG_DEBUG , _T("[BT] Locked onto tracker %s"), (LPCTSTR)m_pTorrent.GetTrackerAddress() );
+			wprintf( L"[BT] Locked onto tracker %s\n", m_pTorrent.GetTrackerAddress().c_str() );
 			m_pTorrent.SetTrackerMode( CBTInfo::tMultiFound );
 		}
 	}
@@ -547,10 +547,9 @@ void CDownloadWithTorrent::OnTrackerEvent(bool bSuccess, LPCTSTR pszReason, LPCT
 			m_tTorrentTracker = m_pTorrent.GetTrackerNextTry();
 
 			// Load the error message string
-			CString strFormat, strErrorMessage;
-			LoadString( strFormat, IDS_BT_TRACKER_MULTI );
-			strErrorMessage.Format( strFormat, m_pTorrent.GetTrackerIndex() + 1, m_pTorrent.GetTrackerCount() );
-			m_sTorrentTrackerError = m_sTorrentTrackerError + _T(" | ") + strErrorMessage;
+			std::wstring strErrorMessage;
+			strErrorMessage = std::format( L"Trying next tracker ({} of {})", m_pTorrent.GetTrackerIndex() + 1, m_pTorrent.GetTrackerCount() );
+			m_sTorrentTrackerError = m_sTorrentTrackerError + L" | " + strErrorMessage;
 		}
 	}
 }
@@ -658,14 +657,14 @@ CBTPacket* CDownloadWithTorrent::CreateBitfieldPacket()
 
 void CDownloadWithTorrent::AddUpload(CUploadTransferBT* pUpload)
 {
-	if ( m_pTorrentUploads.Find( pUpload ) == NULL )
+	if ( std::find( m_pTorrentUploads.begin(), m_pTorrentUploads.end(), pUpload ) == m_pTorrentUploads.end() )
 		m_pTorrentUploads.push_back( pUpload );
 }
 
 void CDownloadWithTorrent::RemoveUpload(CUploadTransferBT* pUpload)
 {
-	if ( POSITION pos = m_pTorrentUploads.Find( pUpload ) )
-		m_pTorrentUploads.RemoveAt( pos );
+	if ( auto itUpload = std::find( m_pTorrentUploads.begin(), m_pTorrentUploads.end(), pUpload ); itUpload != m_pTorrentUploads.end() )
+		m_pTorrentUploads.erase( itUpload );
 }
 
 void CDownloadWithTorrent::CloseTorrentUploads()
@@ -698,7 +697,7 @@ void CDownloadWithTorrent::ChokeTorrent(uint32_t tNow)
 			(uint32_t)m_pTorrentUploads.size() != GetBTSourceCount() &&
 			CanStartTransfers( tNow ) )
 		{
-			theApp.Message( MSG_DEBUG, _T("Attempting to push-start a BitTorrent upload for %s"), (LPCTSTR)m_pTorrent.m_sName );
+			wprintf( L"Attempting to push-start a BitTorrent upload for %s\n", m_pTorrent.m_sName.c_str() );
 			StartNewTransfer( tNow );
 		}
 	}
@@ -762,7 +761,7 @@ void CDownloadWithTorrent::ChokeTorrent(uint32_t tNow)
 
 			if (	pTransfer->m_nProtocol == PROTOCOL_BT &&
 					pTransfer->m_bInterested &&
-					pSelected.Find( pTransfer->m_pClient ) == NULL &&
+					std::find( pSelected.begin(), pSelected.end(), pTransfer->m_pClient ) == pSelected.end() &&
 					pTransfer->GetAverageSpeed() >= nBest )
 			{
 				pBest = pTransfer;
@@ -783,7 +782,7 @@ void CDownloadWithTorrent::ChokeTorrent(uint32_t tNow)
 				; pTransfer ; pTransfer = (CDownloadTransferBT*)pTransfer->m_pDlNext )
 		{
 			if (	pTransfer->m_nProtocol == PROTOCOL_BT &&
-					pSelected.Find( pTransfer->m_pClient ) == NULL &&
+					std::find( pSelected.begin(), pSelected.end(), pTransfer->m_pClient ) == pSelected.end() &&
 					pTransfer->m_nState == dtsDownloading &&
 					pTransfer->m_pClient->m_pUploadTransfer->m_bInterested &&
 					pTransfer->GetAverageSpeed() >= nBest )
@@ -803,7 +802,7 @@ void CDownloadWithTorrent::ChokeTorrent(uint32_t tNow)
 		if ( pTransfer->m_nProtocol != PROTOCOL_BT ) continue;
 
 		pTransfer->SetChoke(	pTransfer->m_bInterested == TRUE &&
-								pSelected.Find( pTransfer->m_pClient ) == NULL );
+								std::find( pSelected.begin(), pSelected.end(), pTransfer->m_pClient ) == pSelected.end() );
 	}
 }
 

@@ -29,36 +29,36 @@ inline CXMLElement* CXMLNode::GetParent() const
 //////////////////////////////////////////////////////////////////////
 // CXMLNode name access
 
-inline CString CXMLNode::GetName() const
+inline std::wstring CXMLNode::GetName() const
 {
-	assert( m_sName.GetLength() );
+	assert( ! m_sName.empty() );
 	return m_sName;
 }
 
-inline void CXMLNode::SetName(LPCTSTR pszName)
+inline void CXMLNode::SetName(const wchar_t* pszName)
 {
 	assert( pszName && *pszName );
 	m_sName = pszName;
 }
 
-inline BOOL CXMLNode::IsNamed(LPCTSTR pszName) const
+inline BOOL CXMLNode::IsNamed(const wchar_t* pszName) const
 {
 	assert( pszName && *pszName );
 	if ( this == NULL ) return FALSE;
-	return m_sName.CompareNoCase( pszName ) == 0;
+	return _wcsicmp( m_sName.c_str(), pszName ) == 0;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CXMLNode value access
 
-inline CString CXMLNode::GetValue() const
+inline std::wstring CXMLNode::GetValue() const
 {
 	return m_sValue;
 }
 
-inline void CXMLNode::SetValue(const CString& strValue)
+inline void CXMLNode::SetValue(const std::wstring& strValue)
 {
-	assert( m_sName.GetLength() );
+	assert( ! m_sName.empty() );
 	m_sValue = strValue;
 }
 
@@ -120,22 +120,22 @@ inline CXMLElement* CXMLElement::GetNextElement(POSITION& pos) const
 	return NULL;
 }
 
-inline CXMLElement* CXMLElement::GetElementByName(LPCTSTR pszName) const
+inline CXMLElement* CXMLElement::GetElementByName(const wchar_t* pszName) const
 {
 	assert( pszName && *pszName );
 	for ( auto it = m_pElements.begin() ; it != m_pElements.end() ; ++it )
 	{
-		if ( (*it)->GetName().CompareNoCase( pszName ) == 0 ) return *it;
+		if ( _wcsicmp( (*it)->GetName().c_str(), pszName ) == 0 ) return *it;
 	}
 	return NULL;
 }
 
-inline CXMLElement* CXMLElement::GetElementByName(LPCTSTR pszName, BOOL bCreate)
+inline CXMLElement* CXMLElement::GetElementByName(const wchar_t* pszName, BOOL bCreate)
 {
 	assert( pszName && *pszName );
 	for ( auto it = m_pElements.begin() ; it != m_pElements.end() ; ++it )
 	{
-		if ( (*it)->GetName().CompareNoCase( pszName ) == 0 ) return *it;
+		if ( _wcsicmp( (*it)->GetName().c_str(), pszName ) == 0 ) return *it;
 	}
 
 	return bCreate ? AddElement( pszName ) : NULL;
@@ -182,16 +182,16 @@ inline CXMLAttribute* CXMLElement::GetNextAttribute(POSITION& pos) const
 	return NULL;
 }
 
-inline CXMLAttribute* CXMLElement::GetAttribute(LPCTSTR pszName) const
+inline CXMLAttribute* CXMLElement::GetAttribute(const wchar_t* pszName) const
 {
 	assert( pszName && *pszName );
-	CString strNameLC( pszName );
-	strNameLC.MakeLower();
+	std::wstring strNameLC( pszName );
+	for ( wchar_t& ch : strNameLC ) ch = (wchar_t)towlower( ch );
 	auto it = m_pAttributes.find( strNameLC );
 	return ( it != m_pAttributes.end() ) ? it->second : NULL;
 }
 
-inline CString CXMLElement::GetAttributeValue(LPCTSTR pszName, LPCTSTR pszDefault) const
+inline std::wstring CXMLElement::GetAttributeValue(const wchar_t* pszName, const wchar_t* pszDefault) const
 {
 	assert( pszName && *pszName );
 	if ( const CXMLAttribute* pAttribute = GetAttribute( pszName ) )
@@ -199,13 +199,13 @@ inline CString CXMLElement::GetAttributeValue(LPCTSTR pszName, LPCTSTR pszDefaul
 	else if ( pszDefault )
 		return pszDefault;
 	else
-		return CString();
+		return std::wstring();
 }
 
 inline void CXMLElement::RemoveAttribute(CXMLAttribute* pAttribute)
 {
-	CString strNameLC( pAttribute->m_sName );
-	strNameLC.MakeLower();
+	std::wstring strNameLC( pAttribute->m_sName );
+	for ( wchar_t& ch : strNameLC ) ch = (wchar_t)towlower( ch );
 	m_pAttributes.erase( strNameLC );
 }
 
@@ -219,7 +219,7 @@ inline void CXMLElement::DeleteAttribute(LPCTSTR pszName)
 //////////////////////////////////////////////////////////////////////
 // CXMLAttribute name access
 
-inline void CXMLAttribute::SetName(LPCTSTR pszName)
+inline void CXMLAttribute::SetName(const wchar_t* pszName)
 {
 	assert( pszName && *pszName );
 	if ( CXMLElement* pParent = m_pParent )

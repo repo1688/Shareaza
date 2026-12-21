@@ -44,7 +44,7 @@ void CGGEPBlock::Clear()
 //////////////////////////////////////////////////////////////////////
 // CGGEPBlock add
 
-CGGEPItem* CGGEPBlock::Add(LPCTSTR pszID)
+CGGEPItem* CGGEPBlock::Add(const wchar_t* pszID)
 {
 	if ( ! pszID || ! *pszID ) return NULL;
 
@@ -63,13 +63,13 @@ CGGEPItem* CGGEPBlock::Add(LPCTSTR pszID)
 //////////////////////////////////////////////////////////////////////
 // CGGEPBlock find
 
-CGGEPItem* CGGEPBlock::Find(LPCTSTR pszID, uint32_t nMinLength) const
+CGGEPItem* CGGEPBlock::Find(const wchar_t* pszID, uint32_t nMinLength) const
 {
 	if ( ! pszID || ! *pszID ) return NULL;
 
 	for ( CGGEPItem* pItem = m_pFirst ; pItem ; pItem = pItem->m_pNext )
 	{
-		if ( pItem->m_sID.Compare( pszID ) == 0 && pItem->m_nLength >= nMinLength )
+		if ( wcscmp( pItem->m_sID.c_str(), pszID ) == 0 && pItem->m_nLength >= nMinLength )
 			return pItem;
 	}
 
@@ -142,10 +142,10 @@ CGGEPItem* CGGEPBlock::ReadItem(uint8_t nFlags)
 		return NULL;
 
 	// Get GGEP ID
-	TCHAR szID[ 16 ];
+	wchar_t szID[ 16 ];
 	for ( uint8_t i = 0 ; i < nIDLen && m_nInput ; i++ )
 	{
-		szID[ i ] = (TCHAR)ReadByte();
+		szID[ i ] = (wchar_t)ReadByte();
 		if ( szID[ i ] == 0 )
 			// Error: Embedded zero byte
 			return NULL;
@@ -244,9 +244,9 @@ void CGGEPBlock::Write(CPacket* pPacket)
 //////////////////////////////////////////////////////////////////////
 // CGGEPItem construction
 
-CGGEPItem::CGGEPItem(LPCTSTR pszID) :
+CGGEPItem::CGGEPItem(const wchar_t* pszID) :
 	m_pNext		( NULL ),
-	m_sID		( pszID ? pszID : _T("") ),
+	m_sID		( pszID ? pszID : L"" ),
 	m_pBuffer	( NULL ),
 	m_nLength	( 0 ),
 	m_nPosition	( 0 )
@@ -314,7 +314,7 @@ void CGGEPItem::WriteInt64(QWORD nValue)
 	Write( &nValue, 8 );
 }
 
-void CGGEPItem::WriteUTF8(const CString& strText)
+void CGGEPItem::WriteUTF8(const std::wstring& strText)
 {
 	CBuffer pBuffer;
 	pBuffer.Print( strText, CP_UTF8 );
@@ -346,17 +346,17 @@ void CGGEPItem::WriteVary(QWORD nValue)
 //////////////////////////////////////////////////////////////////////
 // CGGEPItem string conversion
 
-CString CGGEPItem::ToString() const
+std::wstring CGGEPItem::ToString() const
 {
-	CString strValue;
+	std::wstring strValue;
 
-	LPTSTR pszOut = strValue.GetBuffer( m_nLength );
-	LPCSTR pszIn  = (LPCSTR)m_pBuffer;
+	wchar_t* pszOut = ( strValue.resize( (std::max)( size_t( m_nLength ), strValue.size() ) ), &strValue[0] );
+	const char* pszIn  = (const char*)m_pBuffer;
 
 	for ( uint32_t nChar = 0 ; nChar < m_nLength ; nChar++ )
-		*pszOut++ = (TCHAR)*pszIn++;
+		*pszOut++ = (wchar_t)*pszIn++;
 
-	strValue.ReleaseBuffer( m_nLength );
+	strValue.resize( m_nLength );
 	return strValue;
 }
 
@@ -365,12 +365,12 @@ CString CGGEPItem::ToString() const
 
 void CGGEPItem::WriteTo(CPacket* pPacket)
 {
-	assert( ! ( m_sID.IsEmpty() || m_sID.GetLength() > 15 ) );
-	if ( m_sID.IsEmpty() || m_sID.GetLength() > 15 )
+	assert( ! ( m_sID.empty() || m_sID.length() > 15 ) );
+	if ( m_sID.empty() || m_sID.length() > 15 )
 		return;
 
 	// Create GGEP Extension Header
-	uint8_t nFlags = (uint8_t)m_sID.GetLength();
+	uint8_t nFlags = (uint8_t)m_sID.length();
 
 	if ( Deflate() )
 		nFlags |= GGEP_HDR_DEFLATE;
@@ -385,8 +385,8 @@ void CGGEPItem::WriteTo(CPacket* pPacket)
 	pPacket->WriteByte( nFlags );
 
 	// ID -- 1-15 byte
-	for ( uint8_t i = 0 ; i < m_sID.GetLength() ; i++ )
-		pPacket->WriteByte( (uint8_t)m_sID.GetAt( i ) );
+	for ( uint8_t i = 0 ; i < m_sID.length() ; i++ )
+		pPacket->WriteByte( (uint8_t)m_sID[  i  ] );
 
 	// Length of the raw extension data -- 1-3 bytes
 	if ( m_nLength & 0x3F000 )

@@ -24,12 +24,12 @@ public:
 	int32_t		GetPosition(CUploadTransfer* pUpload, BOOL bStart);
 	BOOL	StealPosition(CUploadTransfer* pTarget, CUploadTransfer* pSource);
 
-	CUploadQueue*	Create(LPCTSTR pszName = NULL, BOOL bTop = FALSE);
+	CUploadQueue*	Create(const wchar_t* pszName = NULL, BOOL bTop = FALSE);
 	void			Delete(CUploadQueue* pQueue);
 	BOOL			Reorder(CUploadQueue* pQueue, CUploadQueue* pBefore);
 	CUploadQueue*	SelectQueue(PROTOCOLID nProtocol, CLibraryFile const * const pFile);
 	CUploadQueue*	SelectQueue(PROTOCOLID nProtocol, CDownload const * const pFile);
-	CUploadQueue*	SelectQueue(PROTOCOLID nProtocol, LPCTSTR pszName, QWORD nSize, uint32_t nFileState, LPCTSTR pszShareTags = NULL);
+	CUploadQueue*	SelectQueue(PROTOCOLID nProtocol, const wchar_t* pszName, QWORD nSize, uint32_t nFileState, const wchar_t* pszShareTags = NULL);
 
 	uint32_t	GetTotalBandwidthPoints(BOOL ActiveOnly = FALSE);
 //	DWORD	GetQueueCapacity();

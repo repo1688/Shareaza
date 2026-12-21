@@ -11,7 +11,7 @@ class CXMLElement;
 class CFailedSource
 {
 public:
-	CFailedSource(LPCTSTR pszURL, bool bLocal=true, bool bOffline=false)
+	CFailedSource(const wchar_t* pszURL, bool bLocal=true, bool bOffline=false)
 		: m_nTimeAdded( GetTickCount() )
 		, m_nPositiveVotes( 0 )
 		, m_nNegativeVotes( 0 )
@@ -24,7 +24,7 @@ public:
 	uint32_t	m_nTimeAdded;
 	int32_t		m_nPositiveVotes;
 	int32_t		m_nNegativeVotes;
-	CString	m_sURL;
+	std::wstring	m_sURL;
 	bool	m_bLocal;
 	bool	m_bOffline;
 };
@@ -49,8 +49,8 @@ private:
 public:
 	CXMLElement*		m_pXML;
 
-	CString				GetSourceURLs(CListCompat< CString >* pState = NULL, int32_t nMaximum = 0, PROTOCOLID nProtocol = PROTOCOL_NULL, CDownloadSource* pExcept = NULL) const;
-	CString				GetTopFailedSources(int32_t nMaximum, PROTOCOLID nProtocol);
+	std::wstring				GetSourceURLs(CListCompat< std::wstring >* pState = NULL, int32_t nMaximum = 0, PROTOCOLID nProtocol = PROTOCOL_NULL, CDownloadSource* pExcept = NULL) const;
+	std::wstring				GetTopFailedSources(int32_t nMaximum, PROTOCOLID nProtocol);
 	uint32_t				GetEffectiveSourceCount() const;
 	uint32_t				GetSourceCount(BOOL bNoPush = FALSE, BOOL bSane = FALSE) const;
 	uint32_t				GetBTSourceCount(BOOL bNoPush = FALSE) const;
@@ -58,8 +58,8 @@ public:
 	BOOL				CheckSource(CDownloadSource* pSource) const;
 	bool				IsFewOnlineSources() const;
 	void				AddFailedSource(const CDownloadSource* pSource, bool bLocal = true, bool bOffline = false);
-	void				AddFailedSource(LPCTSTR pszUrl, bool bLocal = true, bool bOffline = false);
-	CFailedSource*		LookupFailedSource(LPCTSTR pszUrl, bool bReliable = false);
+	void				AddFailedSource(const wchar_t* pszUrl, bool bLocal = true, bool bOffline = false);
+	CFailedSource*		LookupFailedSource(const wchar_t* pszUrl, bool bReliable = false);
 	void				ExpireFailedSources();
 	void				ClearSources();
 	void				ClearFailedSources();
@@ -70,8 +70,8 @@ public:
 	BOOL				AddSourceED2K(uint32_t nClientID, uint16_t nClientPort, uint32_t nServerIP, uint16_t nServerPort, const Hashes::Guid& oGUID);
     BOOL				AddSourceBT(const Hashes::BtGuid& oGUID, const IN_ADDR* pAddress, uint16_t nPort, BOOL bIgnoreLocalIP = FALSE);
 	BOOL				AddSourceBT(const Hashes::BtGuid& oGUID, const IN6_ADDR* pAddress, uint16_t nPort, BOOL bIgnoreLocalIP = FALSE);
-	BOOL				AddSourceURL(LPCTSTR pszURL, FILETIME* pLastSeen = NULL, int32_t nRedirectionCount = 0, BOOL bFailed = FALSE, BOOL bForce = FALSE, BOOL bPartialSame = FALSE);
-	int32_t					AddSourceURLs(LPCTSTR pszURLs, BOOL bFailed = FALSE, BOOL bPartialSame = FALSE);
+	BOOL				AddSourceURL(const wchar_t* pszURL, FILETIME* pLastSeen = NULL, int32_t nRedirectionCount = 0, BOOL bFailed = FALSE, BOOL bForce = FALSE, BOOL bPartialSame = FALSE);
+	int32_t					AddSourceURLs(const wchar_t* pszURLs, BOOL bFailed = FALSE, BOOL bPartialSame = FALSE);
 	// Remove source from list, add it to failed sources if bBan == TRUE
 	void				RemoveSource(CDownloadSource* pSource, BOOL bBan);
 
@@ -99,5 +99,5 @@ protected:
 	// Remove existing source from list, updating counters
 	void				InternalRemove(CDownloadSource* pSource);
 
-	void				VoteSource(LPCTSTR pszUrl, bool bPositively);
+	void				VoteSource(const wchar_t* pszUrl, bool bPositively);
 };

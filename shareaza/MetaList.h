@@ -21,9 +21,9 @@ protected:
 // Operations
 public:
 	void		Clear();
-	CMetaItem*	Add(LPCTSTR pszKey, LPCTSTR pszValue);
-	CMetaItem*	Find(LPCTSTR pszKey) const;
-	void		Remove(LPCTSTR pszKey);
+	CMetaItem*	Add(const wchar_t* pszKey, const wchar_t* pszValue);
+	CMetaItem*	Find(const wchar_t* pszKey) const;
+	void		Remove(const wchar_t* pszKey);
 	void		Shuffle();
 	void		Setup(CSchemaPtr pSchema, BOOL bClear = TRUE);
 	void		Setup(const CMetaList* pMetaList);				// For copying data from the external list
@@ -67,14 +67,14 @@ public:
 // Attributes
 public:
 	CSchemaMemberPtr m_pMember;
-	CString			m_sKey;
-	CString			m_sValue;
+	std::wstring			m_sKey;
+	std::wstring			m_sValue;
 	BOOL			m_bValueDefined;
 	// Phase 3: CMap<CString,...> → std::map<CString, int>（CString 有 operator<）
-	std::map< CString, int32_t > m_pVote;
+	std::map< std::wstring, int32_t > m_pVote;
 	BOOL			m_bLink;
-	CString			m_sLink;
-	CString			m_sLinkName;
+	std::wstring			m_sLink;
+	std::wstring			m_sLinkName;
 	
 // Operations
 public:
@@ -82,11 +82,11 @@ public:
 	void			Vote();
 	BOOL			Limit(int32_t nMaxLength);
 	BOOL			CreateLink();
-	CString			GetMusicBrainzLink() const;
+	std::wstring			GetMusicBrainzLink() const;
 
-	inline CString GetDisplayValue() const
+	inline std::wstring GetDisplayValue() const
 	{
-		if ( m_bLink && m_sLinkName.GetLength() )
+		if ( m_bLink && m_sLinkName.length() )
 			return m_sLinkName;
 		return m_sValue;
 	}

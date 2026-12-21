@@ -42,7 +42,7 @@ void CDownloadTask::Construct(dtask nTask)
 
 	m_nTask = nTask;
 	m_bSuccess = false;
-	m_sDestination.Empty();
+	m_sDestination.clear();
 	m_nFileError = NO_ERROR;
 	m_oMergeFiles.clear();
 	m_bMergeValidation = FALSE;
@@ -60,12 +60,14 @@ void CDownloadTask::Copy()
 {
 	Construct( dtaskCopy );
 
-	m_sDestination = DownloadGroups.GetCompletedPath( m_pDownload ).TrimRight( _T("\\") );
+	m_sDestination = DownloadGroups.GetCompletedPath( m_pDownload );
+	while ( ! m_sDestination.empty() && m_sDestination.back() == L'\\' )
+		m_sDestination.pop_back();
 
 	VERIFY( BeginThread( "Download Task : Copy" ) );
 }
 
-void CDownloadTask::MergeFile(CListCompat< CString >* pFiles, BOOL bValidation, const Fragments::List* pGaps)
+void CDownloadTask::MergeFile(CListCompat< std::wstring >* pFiles, BOOL bValidation, const Fragments::List* pGaps)
 {
 	Construct( dtaskMergeFile );
 
@@ -146,10 +148,10 @@ void CDownloadTask::OnRun()
 
 void CDownloadTask::RunAllocate()
 {
-	HANDLE hFile = CreateFile( m_pDownload->m_sPath, GENERIC_WRITE,
+	HANDLE hFile = CreateFile( m_pDownload->m_sPath.c_str(), GENERIC_WRITE,
 		FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
 		NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL );
-	VERIFY_FILE_ACCESS( hFile, m_pDownload->m_sPath )
+	VERIFY_FILE_ACCESS( hFile, m_pDownload->m_sPath.c_str() )
 	if ( hFile == INVALID_HANDLE_VALUE )
 		return;
 
@@ -167,7 +169,7 @@ void CDownloadTask::RunAllocate()
 		if ( ! DeviceIoControl( hFile, FSCTL_SET_SPARSE, NULL, 0, NULL, 0, (LPDWORD)&dwOut, NULL ) )
 		{
 			uint32_t nError = GetLastError();
-			theApp.Message( MSG_ERROR, _T("Unable to set sparse file: \"%s\", Win32 error %x."), (LPCTSTR)m_pDownload->m_sPath, nError );
+			wprintf( L"Unable to set sparse file: \"%s\", Win32 error %x.\n", m_pDownload->m_sPath.c_str(), nError );
 		}
 	}
 
@@ -192,7 +194,7 @@ void CDownloadTask::RunAllocate()
 
 void CDownloadTask::RunCopy()
 {
-	m_nFileError = m_pDownload->MoveFile( m_sDestination, CopyProgressRoutine, this );
+	m_nFileError = m_pDownload->MoveFile( m_sDestination.c_str(), CopyProgressRoutine, this );
 
 	m_bSuccess = ( m_nFileError == ERROR_SUCCESS );
 
@@ -202,7 +204,7 @@ void CDownloadTask::RunCopy()
 		if ( m_bSuccess )
 			m_pDownload->OnMoved();
 		else
-			m_pDownload->SetFileError( GetFileError(), _T("") );
+			m_pDownload->SetFileError( GetFileError(), L"" );
 	}
 }
 
@@ -230,7 +232,7 @@ void CDownloadTask::RunMerge()
 	bool bSuccess = true;
 	for ( POSITION pos = m_oMergeFiles.GetHeadPosition(); IsThreadEnabled() && pos; )
 	{
-		bSuccess = m_pDownload->RunMergeFile( m_oMergeFiles.GetNext( pos ), m_bMergeValidation, m_oMergeGaps, this ) && bSuccess;
+		bSuccess = m_pDownload->RunMergeFile( m_oMergeFiles.GetNext( pos ).c_str(), m_bMergeValidation, m_oMergeGaps, this ) && bSuccess;
 	}
 
 	m_bSuccess = bSuccess;

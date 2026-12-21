@@ -63,12 +63,12 @@ BOOL CShakeNeighbour::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, BOOL bA
 			FD_CONNECT | FD_READ | FD_WRITE | FD_CLOSE ); // Connection completed, ready to read or write, or socket closed
 
 		// Report that we are attempting this connection
-		theApp.Message( MSG_INFO, IDS_CONNECTION_ATTEMPTING, (LPCTSTR)m_sAddress, htons( m_pHost.sin_port ) );
+		wprintf( L"Initiating a neighbour connection to %s port %i...\n", m_sAddress.c_str(), htons( m_pHost.sin_port ) );
 	} // ConnectTo reported that the socket could not be made
 	else
 	{
 		// Report the connection failure
-		theApp.Message( MSG_ERROR, IDS_CONNECTION_CONNECT_FAIL, (LPCTSTR)CString( inet_ntoa( m_pHost.sin_addr ) ) );
+		wprintf( L"Unable to initiate a neighbour connection with %s.\n", WideFromAscii( inet_ntoa( m_pHost.sin_addr  ) ).c_str() );
 		return FALSE;
 	}
 
@@ -96,12 +96,12 @@ BOOL CShakeNeighbour::ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort, BOOL b
 			FD_CONNECT | FD_READ | FD_WRITE | FD_CLOSE ); // Connection completed, ready to read or write, or socket closed
 
 		// Report that we are attempting this connection
-		theApp.Message( MSG_INFO, IDS_CONNECTION_ATTEMPTING, (LPCTSTR)m_sAddress, htons( m_pHostIPv6.sin6_port ) );
+		wprintf( L"Initiating a neighbour connection to %s port %i...\n", m_sAddress.c_str(), htons( m_pHostIPv6.sin6_port ) );
 	} // ConnectTo reported that the socket could not be made
 	else
 	{
 		// Report the connection failure
-		theApp.Message( MSG_ERROR, IDS_CONNECTION_CONNECT_FAIL, (LPCTSTR)IPv6ToString( &m_pHostIPv6.sin6_addr ) );
+		wprintf( L"Unable to initiate a neighbour connection with %s.\n", IPv6ToString( &m_pHostIPv6.sin6_addr ).c_str() );
 		return FALSE;
 	}
 
@@ -205,7 +205,7 @@ BOOL CShakeNeighbour::OnConnected()
 	CConnection::OnConnected();
 
 	// Report that this connection was made
-	theApp.Message( MSG_INFO, IDS_CONNECTION_CONNECTED, (LPCTSTR)m_sAddress );
+	wprintf( L"Established a connection with neighbour %s, handshaking...\n", m_sAddress.c_str() );
 
 	// We initiated the connection to this computer, send it our first block of handshake headers
 	Write( _P("GNUTELLA CONNECT/0.6\r\n") ); // Ask to connect
@@ -344,7 +344,7 @@ void CShakeNeighbour::SendMinimalHeaders()
 // Sends Gnutella headers to the other computer
 void CShakeNeighbour::SendPublicHeaders()
 {
-	CString strHeader;
+	std::wstring strHeader;
 
 	SendMinimalHeaders();
 
@@ -359,13 +359,13 @@ void CShakeNeighbour::SendPublicHeaders()
 
 	if ( IsIPv6Host() )
 	{
-		strHeader.Format( _T("Remote-IP: %s\r\n"), (LPCTSTR)HostToString( &m_pHostIPv6 ) );
+		strHeader = std::format( L"Remote-IP: {}\r\n",  HostToString( &m_pHostIPv6 ).c_str()  );
 		Write( strHeader );
 	}
 	else
 	{
 		// Tell the remote computer what IP address it has from here with a header like "Remote-IP: 81.103.192.245"
-		strHeader.Format( _T("Remote-IP: %s:%i\r\n"), (LPCTSTR)CString( inet_ntoa( m_pHost.sin_addr ) ), htons( m_pHost.sin_port ) );
+		strHeader = std::format( L"Remote-IP: {}:{}\r\n",  WideFromAscii( inet_ntoa( m_pHost.sin_addr  ) ).c_str(),  htons( m_pHost.sin_port )  );
 		Write( strHeader );
 	}
 
@@ -399,10 +399,10 @@ void CShakeNeighbour::SendPublicHeaders()
 		Write( _P("X-Dynamic-Querying: 0.1\r\n") );
 		Write( _P("X-Ext-Probes: 0.1\r\n") );
 
-		strHeader.Format( _T("X-Degree: %u\r\n"), Settings.Gnutella1.NumPeers );
+		strHeader = std::format( L"X-Degree: {}\r\n",  Settings.Gnutella1.NumPeers  );
 		Write( strHeader );
 
-		strHeader.Format( _T("X-Max-TTL: %u\r\n"), Settings.Gnutella1.SearchTTL );
+		strHeader = std::format( L"X-Max-TTL: {}\r\n",  Settings.Gnutella1.SearchTTL  );
 		Write( strHeader );
 	}
 }
@@ -511,7 +511,7 @@ void CShakeNeighbour::SendPrivateHeaders()
 
 // Takes a line like "GNUTELLA/0.6 503 Need an Ultrapeer"
 // Sends it with the X-Try-Hubs/X-Try-Ultrapeers header
-void CShakeNeighbour::SendHostHeaders(LPCSTR pszMessage, size_t nLength)
+void CShakeNeighbour::SendHostHeaders(const char* pszMessage, size_t nLength)
 {
 	// Local variables
 	uint32_t nTime = static_cast< uint32_t >( time( NULL ) );	// The number of seconds since midnight on January 1, 1970
@@ -539,7 +539,7 @@ void CShakeNeighbour::SendHostHeaders(LPCSTR pszMessage, size_t nLength)
 		CQuickLock oLock( HostCache.Gnutella2.m_pSection );
 
 		// Loop through the Gnutella2 host cache from newest to oldest
-		CString strHosts;
+		std::wstring strHosts;
 		for ( CHostCacheIterator i = HostCache.Gnutella2.Begin() ;
 			i != HostCache.Gnutella2.End() && nCount > 0 ; ++i )
 		{
@@ -547,14 +547,14 @@ void CShakeNeighbour::SendHostHeaders(LPCSTR pszMessage, size_t nLength)
 
 			if ( pHost->CanQuote( nTime ) && Network.IsValidAddressFor( &m_pHost.sin_addr , &pHost->m_pAddress ) )		// if host is still recent enough
 			{
-				if ( strHosts.GetLength() ) strHosts += _T(",");	// Separate each computer's info with a comma
+				if ( strHosts.length() ) strHosts += L",";	// Separate each computer's info with a comma
 				strHosts += pHost->ToString();						// Add this computer's info to the string
 				nCount--;											// Decrement counter
 			}
 		}
 
 		// If we have any G2 hosts to tell the remote computer about
-		if ( strHosts.GetLength() )
+		if ( strHosts.length() )
 		{
 			Write( _P("X-Try-Hubs: ") );
 			Write( strHosts );
@@ -570,7 +570,7 @@ void CShakeNeighbour::SendHostHeaders(LPCSTR pszMessage, size_t nLength)
 		CQuickLock oLock( HostCache.Gnutella1.m_pSection );
 
 		// Loop through the Gnutella host cache from newest to oldest
-		CString strHosts;
+		std::wstring strHosts;
 		for ( CHostCacheIterator i = HostCache.Gnutella1.Begin() ;
 			i != HostCache.Gnutella1.End() && nCount > 0 ; ++i )
 		{
@@ -579,14 +579,14 @@ void CShakeNeighbour::SendHostHeaders(LPCSTR pszMessage, size_t nLength)
 			// This host is still recent enough to tell another computer about
 			if ( pHost->CanQuote( nTime ) && Network.IsValidAddressFor( &m_pHost.sin_addr , &pHost->m_pAddress ) )
 			{
-				if ( strHosts.GetLength() ) strHosts += _T(",");
+				if ( strHosts.length() ) strHosts += L",";
 				strHosts += pHost->ToString( m_bClientExtended != FALSE );
 				nCount--;
 			}
 		}
 
 		// If we have any G1 hosts to tell the remote computer about
-		if ( strHosts.GetLength() )
+		if ( strHosts.length() )
 		{
 			Write( _P("X-Try-Ultrapeers: ") );
 			Write( strHosts );
@@ -606,14 +606,14 @@ void CShakeNeighbour::SendHostHeaders(LPCSTR pszMessage, size_t nLength)
 BOOL CShakeNeighbour::ReadResponse()
 {
 	// Read one header line from the handshake the remote computer has sent us
-	CString strLine; // The line
+	std::wstring strLine; // The line
 	if ( ! Read( strLine ) ) return TRUE; // The line is still arriving, return true to try this method again
-	if ( strLine.GetLength() > HTTP_HEADER_MAX_LINE ) strLine = _T("#LINE_TOO_LONG#"); // Make sure the line isn't too long
+	if ( strLine.length() > HTTP_HEADER_MAX_LINE ) strLine = L"#LINE_TOO_LONG#"; // Make sure the line isn't too long
 
-	theApp.Message( MSG_DEBUG | MSG_FACILITY_INCOMING, _T("%s >> HANDSHAKE: %s"), (LPCTSTR)m_sAddress, (LPCTSTR)strLine ); // Report handshake lines
+	wprintf( L"%s >> HANDSHAKE: %s\n", m_sAddress.c_str(), strLine.c_str() ); // Report handshake lines
 
 	// If we initiated the connection to the remote computer, and now it's responding with "GNUTELLA OK"
-	if ( strLine == _T("GNUTELLA OK") && m_bInitiated )
+	if ( strLine == L"GNUTELLA OK" && m_bInitiated )
 	{
 		// (do)
 		OnHandshakeComplete();	// Deletes this CShakeNeighbour object
@@ -621,15 +621,15 @@ BOOL CShakeNeighbour::ReadResponse()
 	}
 
 	// The line starts "GNUTELLA/0.6", and says something else after that
-	if ( strLine.GetLength() > 13 && strLine.Left( 12 ) == _T("GNUTELLA/0.6") )
+	if ( strLine.length() > 13 && strLine.substr( 0,  12  ) == L"GNUTELLA/0.6" )
 	{
 		// It does not say "200 OK" after that
-		if ( strLine != _T("GNUTELLA/0.6 200 OK") )
+		if ( strLine != L"GNUTELLA/0.6 200 OK" )
 		{
 			// Clip out just the part that says why we were rejected, document it, and set the state to rejected
-			strLine = strLine.Mid( 13, 3 );
+			strLine = strLine.substr( (std::min)( size_t(  13 ), strLine.size() ),  3  );
 			m_nState = nrsRejected; // Set the neighbour state in this CShakeNeighbour object to rejected
-			if ( strLine == _T("503") )
+			if ( strLine == L"503" )
 			{
 				m_bDelayClose = IDS_HANDSHAKE_REJECTED;
 			}
@@ -645,18 +645,18 @@ BOOL CShakeNeighbour::ReadResponse()
 			m_nState = nrsHandshake2; // We're reading the initial header group the remote computer has sent
 		}
 	} // The remote computer connected to us, and wants to talk with the old 0.4 protocol
-	else if ( strLine == _T("GNUTELLA CONNECT/0.4") && ! m_bInitiated )
+	else if ( strLine == L"GNUTELLA CONNECT/0.4" && ! m_bInitiated )
 	{
 		// Gnutella 0.4 is too old for us, close the connection
 		DelayClose( IDS_HANDSHAKE_SURPLUS );	// Send the buffer then close the socket, citing the reason the connection didn't work out
 		return FALSE;							// Tell the method that called this one to stop calling us
 	} // The remote computer connected to us, and wants to talk Gnutella
-	else if ( strLine.GetLength() > 17 && strLine.Left( 17 ) == _T("GNUTELLA CONNECT/") && ! m_bInitiated )
+	else if ( strLine.length() > 17 && strLine.substr( 0,  17  ) == L"GNUTELLA CONNECT/" && ! m_bInitiated )
 	{
 		// We're reading the initial header group the remote computer has sent
 		m_nState = nrsHandshake2;
 	} // The remote computer connected to us, and said "SHAREAZABETA CONNECT/"
-	else if ( strLine.GetLength() > 21 && strLine.Left( 21 ) == _T("SHAREAZABETA CONNECT/") && ! m_bInitiated )
+	else if ( strLine.length() > 21 && strLine.substr( 0,  21  ) == L"SHAREAZABETA CONNECT/" && ! m_bInitiated )
 	{
 		// We're reading the initial header group the remote computer has sent
 		m_nState = nrsHandshake2;
@@ -677,19 +677,19 @@ BOOL CShakeNeighbour::ReadResponse()
 // Takes a handshake header and value parsed from a line sent by the remote computer
 // Reads it and sets member variables to reflect the remote computer's capabilities
 // Returns true to keep going, or false to indicate the handshake is over or we should stop trying to read it
-BOOL CShakeNeighbour::OnHeaderLine(CString& strHeader, CString& strValue)
+BOOL CShakeNeighbour::OnHeaderLine(std::wstring& strHeader, std::wstring& strValue)
 {
 	// Record this header
-	theApp.Message( MSG_DEBUG | MSG_FACILITY_INCOMING, _T("%s >> %s: %s"), (LPCTSTR)m_sAddress, (LPCTSTR)strHeader, (LPCTSTR)strValue );
+	wprintf( L"%s >> %s: %s\n", m_sAddress.c_str(), strHeader.c_str(), strValue.c_str() );
 
 	// It's the "User-Agent" header, which will tell the name and version of the remote program
-	if ( strHeader.CompareNoCase( _T("User-Agent") ) == 0 )
+	if ( _wcsicmp( strHeader.c_str(), L"User-Agent" ) == 0 )
 	{
 		// Save the name and version of the remote program
 		m_sUserAgent = strValue;
 
 		// Record that the remote computer is running Shareaza
-		m_bClientExtended = VendorCache.IsExtended( m_sUserAgent );
+		m_bClientExtended = VendorCache.IsExtended( m_sUserAgent.c_str() );
 
 		// If the remote computer is running a client that is breaking GPL, causing problems, etc.
 		// We don't actually ban these clients, but we don't accept them as a leaf. Can still upload, though.
@@ -715,23 +715,23 @@ BOOL CShakeNeighbour::OnHeaderLine(CString& strHeader, CString& strValue)
 			m_bDelayClose = IDS_HANDSHAKE_REJECTED;
 		}
 	} // The remote computer is telling us our IP address
-	else if ( strHeader.CompareNoCase( _T("Remote-IP") ) == 0 
-			  || strHeader.CompareNoCase( _T("Host") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"Remote-IP" ) == 0 
+			  || _wcsicmp( strHeader.c_str(), L"Host" ) == 0 )
 	{
 		// Give the value, which is text like "1.2.3.4", to the Network object
-		Network.AcquireLocalAddress( strValue, 0, &m_pHost.sin_addr, &m_pHostIPv6.sin6_addr );
+		Network.AcquireLocalAddress( strValue.c_str(), 0, &m_pHost.sin_addr, &m_pHostIPv6.sin6_addr );
 	} // The remote computer is telling us its IP address
-	else if (	strHeader.CompareNoCase( _T("X-My-Address") ) == 0 ||
-				strHeader.CompareNoCase( _T("Listen-IP") ) == 0 ||
-				strHeader.CompareNoCase( _T("X-Node") ) == 0 ||
-				strHeader.CompareNoCase( _T("Node") ) == 0 )
+	else if (	_wcsicmp( strHeader.c_str(), L"X-My-Address" ) == 0 ||
+				_wcsicmp( strHeader.c_str(), L"Listen-IP" ) == 0 ||
+				_wcsicmp( strHeader.c_str(), L"X-Node" ) == 0 ||
+				_wcsicmp( strHeader.c_str(), L"Node" ) == 0 )
 	{
 		// Find the index of the first colon in the text
-		int32_t nColon = strValue.Find( _T("]:") );
+		int32_t nColon = strValue.find(  L"]:"  );
 		if ( nColon > 0 )
 			nColon++;
 		else
-			nColon = strValue.Find( ':' );
+			nColon = strValue.find(  ':'  );
 
 		if ( nColon > 0 ) // There is a colon and it's not at the start of the text
 		{
@@ -741,118 +741,119 @@ BOOL CShakeNeighbour::OnHeaderLine(CString& strHeader, CString& strValue)
 			// Mid clips the strValue text from beyond the colon to the end
 			// _stscanf is like scanf, and %1u means read the text as a long unsigned number
 			// The If block makes sure that _stscanf successfully reads 1 item, and the number it read isn't 0
-			if (_stscanf( strValue.Mid( nColon + 1 ), _T("%d"), &nPort ) == 1 && nPort != 0 )
+			if (_stscanf( strValue.substr( (std::min)( size_t(  nColon + 1  ), strValue.size() ) ).c_str(), L"%d", &nPort ) == 1 && nPort != 0 )
 			{
 				// Save the remote computer port number in the connection object's m_pHost member variable
 				m_pHost.sin_port = htons( u_short( nPort ) ); // Call htons to go from PC little-endian to Internet big-endian byte order
 			}
 		}
 	} // The remote computer is telling us it supports Gnutella pong caching
-	else if ( strHeader.CompareNoCase( _T("Pong-Caching") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"Pong-Caching" ) == 0 )
 	{
 		// Record this ability in the member variable
 		m_bPongCaching = TRUE;
 	} // The remote computer is telling us it supports vendor-specific Gnutella messages
-	else if ( strHeader.CompareNoCase( _T("Vendor-Message") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"Vendor-Message" ) == 0 )
 	{
 		// Record this ability in the member variable
 		m_bVendorMsg = TRUE;
 	} // The remote computer is telling us it supports Gnutella query routing
-	else if ( strHeader.CompareNoCase( _T("X-Query-Routing") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"X-Query-Routing" ) == 0 )
 	{
 		// Only set m_bQueryRouting true if the value isn't "0" or "0.0"
-		m_bQueryRouting = ( strValue != _T("0") && strValue != _T("0.0") );
+		m_bQueryRouting = ( strValue != L"0" && strValue != L"0.0" );
 	} // The remote computer is telling us if it is an hub or a leaf
-	else if (	strHeader.CompareNoCase( _T("X-Ultrapeer") ) == 0 ||
-				strHeader.CompareNoCase( _T("X-Hub") ) == 0 )
+	else if (	_wcsicmp( strHeader.c_str(), L"X-Ultrapeer" ) == 0 ||
+				_wcsicmp( strHeader.c_str(), L"X-Hub" ) == 0 )
 	{
 		// If the value is the text "True", set m_bUltraPeerSet to true, otherwise set it to false
-		m_bUltraPeerSet = ( strValue.CompareNoCase( _T("True") ) == 0 ) ? TRI_TRUE : TRI_FALSE;
+		m_bUltraPeerSet = ( _wcsicmp( strValue.c_str(), L"True" ) == 0 ) ? TRI_TRUE : TRI_FALSE;
 	} // The remote computer is telling us if it needs more connections to ultrapeers or not
-	else if (	strHeader.CompareNoCase( _T("X-Ultrapeer-Needed") ) == 0 ||
-				strHeader.CompareNoCase( _T("X-Hub-Needed") ) == 0 )
+	else if (	_wcsicmp( strHeader.c_str(), L"X-Ultrapeer-Needed" ) == 0 ||
+				_wcsicmp( strHeader.c_str(), L"X-Hub-Needed" ) == 0 )
 	{
 		// If the value is the text "True", set m_bUltraPeerNeeded to true, otherwise set it to false
-		m_bUltraPeerNeeded = ( strValue.CompareNoCase( _T("True") ) == 0 ) ? TRI_TRUE : TRI_FALSE;
+		m_bUltraPeerNeeded = ( _wcsicmp( strValue.c_str(), L"True" ) == 0 ) ? TRI_TRUE : TRI_FALSE;
 	} // The remote computer is telling us the "X-Ultrapeer-Loaded" header, which may not be in use (do)
-	else if (	strHeader.CompareNoCase( _T("X-Ultrapeer-Loaded") ) == 0 ||
-				strHeader.CompareNoCase( _T("X-Hub-Loaded") ) == 0 )
+	else if (	_wcsicmp( strHeader.c_str(), L"X-Ultrapeer-Loaded" ) == 0 ||
+				_wcsicmp( strHeader.c_str(), L"X-Hub-Loaded" ) == 0 )
 	{
 		// If the value is the text "True", set m_bUltraPeerLoaded to true, otherwise set it to false
-		m_bUltraPeerLoaded = ( strValue.CompareNoCase( _T("True") ) == 0 ) ? TRI_TRUE : TRI_FALSE;
+		m_bUltraPeerLoaded = ( _wcsicmp( strValue.c_str(), L"True" ) == 0 ) ? TRI_TRUE : TRI_FALSE;
 	} // The remote computer is telling us it understands GGEP blocks
-	else if ( strHeader.CompareNoCase( _T("GGEP") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"GGEP" ) == 0 )
 	{
 		// If we also have GGEP blocks enabled
 		if ( Settings.Gnutella1.EnableGGEP )
 		{
 			// And if the value the remote computer sent isn't "0" or "0.0", set m_bGGEP true
-			m_bGGEP = ( strValue != _T("0") && strValue != _T("0.0") );
+			m_bGGEP = ( strValue != L"0" && strValue != L"0.0" );
 		}
 	} // The remote computer is telling us it accepts and can understand a kind of packets
-	else if ( strHeader.CompareNoCase( _T("Accept") ) == 0 ) // And we're connected to Gnutella2
+	else if ( _wcsicmp( strHeader.c_str(), L"Accept" ) == 0 ) // And we're connected to Gnutella2
 	{
 		// Set m_bG2Accept to true if it accepts Gnutella2 or Shareaza packets
-		m_bG1Accept |= ( strValue.Find( _T("application/x-gnutella-packets") ) >= 0 );
-		m_bG2Accept |= ( strValue.Find( _T("application/x-gnutella2") ) >= 0 );
-		m_bG2Accept |= ( strValue.Find( _T("application/x-shareaza") ) >= 0 );
+		m_bG1Accept |= ( strValue.find(  L"application/x-gnutella-packets"  ) != std::wstring::npos );
+		m_bG2Accept |= ( strValue.find(  L"application/x-gnutella2"  ) != std::wstring::npos );
+		m_bG2Accept |= ( strValue.find(  L"application/x-shareaza"  ) != std::wstring::npos );
 		if ( !m_bG1Accept && !m_bG2Accept )
 		{
-			theApp.Message( MSG_DEBUG, L"Unknown app accept header: %s", (LPCTSTR)strHeader );
+			wprintf( L"Unknown app accept header: %s\n", strHeader.c_str() );
 		}
 	} // The remote computer is telling us it is sending a kind of packets
-	else if ( strHeader.CompareNoCase( _T("Content-Type") ) == 0 ) // And we're connected to Gnutella2
+	else if ( _wcsicmp( strHeader.c_str(), L"Content-Type" ) == 0 ) // And we're connected to Gnutella2
 	{
 		// Set m_bG2Send to true if it is sending Gnutella2 or Shareaza packets
-		m_bG1Send |= ( strValue.Find( _T("application/x-gnutella-packets") ) >= 0 );
-		m_bG2Send |= ( strValue.Find( _T("application/x-gnutella2") ) >= 0 );
-		m_bG2Send |= ( strValue.Find( _T("application/x-shareaza") ) >= 0 );
+		m_bG1Send |= ( strValue.find(  L"application/x-gnutella-packets"  ) != std::wstring::npos );
+		m_bG2Send |= ( strValue.find(  L"application/x-gnutella2"  ) != std::wstring::npos );
+		m_bG2Send |= ( strValue.find(  L"application/x-shareaza"  ) != std::wstring::npos );
 		if ( !m_bG1Send && !m_bG2Send )
 		{
-			theApp.Message( MSG_DEBUG, L"Unknown app content-type header: %s", (LPCTSTR)strHeader );
+			wprintf( L"Unknown app content-type header: %s\n", strHeader.c_str() );
 		}
 	} // The remote computer is telling us it can accept compressed data, and the settings allow us to do compression
-	else if ( strHeader.CompareNoCase( _T("Accept-Encoding") ) == 0 && m_bCanDeflate ) // Settings allow us to do compression
+	else if ( _wcsicmp( strHeader.c_str(), L"Accept-Encoding" ) == 0 && m_bCanDeflate ) // Settings allow us to do compression
 	{
 		// Look for the text "deflate", and make m_bDeflateAccept true if it's found
-		m_bDeflateAccept |= ( strValue.Find( _T("deflate") ) >= 0 );
+		m_bDeflateAccept |= ( strValue.find(  L"deflate"  ) != std::wstring::npos );
 	} // The remote computer is telling us it will send compressed data, and the settings allow us to do compression
-	else if ( strHeader.CompareNoCase( _T("Content-Encoding") ) == 0 && m_bCanDeflate ) // Settings allow us to do compression
+	else if ( _wcsicmp( strHeader.c_str(), L"Content-Encoding" ) == 0 && m_bCanDeflate ) // Settings allow us to do compression
 	{
 		// Look for the text "deflate", and make m_bDeflateSend true if it's found
-		m_bDeflateSend |= ( strValue.Find( _T("deflate") ) >= 0 );
+		m_bDeflateSend |= ( strValue.find(  L"deflate"  ) != std::wstring::npos );
 	}
-	else if ( strHeader.CompareNoCase( _T("X-Degree") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"X-Degree" ) == 0 )
 	{
-		int32_t nValue = _tstoi( strValue );
+		int32_t nValue = _wtoi( strValue.c_str() );
 		if ( nValue > 0 && nValue < 256 )
 			m_nDegree = (uint32_t)nValue;
 	}
-	else if ( strHeader.CompareNoCase( _T("X-Max-TTL") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"X-Max-TTL" ) == 0 )
 	{
-		int32_t nValue = _tstoi( strValue );
+		int32_t nValue = _wtoi( strValue.c_str() );
 		if ( nValue > 0 && nValue < 10 )
 			m_nMaxTTL = (uint32_t)nValue;
 	}
-	else if ( strHeader.CompareNoCase( _T("X-Dynamic-Querying") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"X-Dynamic-Querying" ) == 0 )
 	{
-		m_bDynamicQuerying = ( strValue != _T("0") && strValue != _T("0.0") );
+		m_bDynamicQuerying = ( strValue != L"0" && strValue != L"0.0" );
 	}
-	else if ( strHeader.CompareNoCase( _T("X-Ultrapeer-Query-Routing") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"X-Ultrapeer-Query-Routing" ) == 0 )
 	{
-		m_bUltrapeerQueryRouting = ( strValue != _T("0") && strValue != _T("0.0") );
+		m_bUltrapeerQueryRouting = ( strValue != L"0" && strValue != L"0.0" );
 	}
-	else if ( strHeader.CompareNoCase( _T("X-Locale-Pref") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"X-Locale-Pref" ) == 0 )
 	{
-		m_sLocalePref = strValue.MakeLower();
+		m_sLocalePref = strValue;
+		for ( auto& ch : m_sLocalePref ) ch = towlower( ch );
 	}
-	else if ( strHeader.CompareNoCase( _T("X-Requeries") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"X-Requeries" ) == 0 )
 	{
-		m_bRequeries = ( strValue.CompareNoCase( _T("False") ) != 0 );
+		m_bRequeries = ( _wcsicmp( strValue.c_str(), L"False" ) != 0 );
 	}
-	else if ( strHeader.CompareNoCase( _T("X-Ext-Probes") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"X-Ext-Probes" ) == 0 )
 	{
-		m_bExtProbes = ( strValue != _T("0") && strValue != _T("0.0") );
+		m_bExtProbes = ( strValue != L"0" && strValue != L"0.0" );
 	}
 	else if ( m_bBadClient )
 	{
@@ -864,15 +865,15 @@ BOOL CShakeNeighbour::OnHeaderLine(CString& strHeader, CString& strValue)
 		// if we accept connection from remote and is header for first request, any of "X-Try" headers should not be
 		// processed, because no guarantee the given list of nodes are not old.
 	}
-	else if ( strHeader.CompareNoCase( _T("X-Try-DNA-Hubs") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"X-Try-DNA-Hubs" ) == 0 )
 	{	// The remote computer is giving us a list GnucDNA G2 hubs
 		m_sTryDNAHubs = strValue;
 	}
-	else if ( strHeader.CompareNoCase( _T("X-Try-Hubs") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"X-Try-Hubs" ) == 0 )
 	{	// The remote computer is giving us a list G2 hubs
 		m_sTryHubs = strValue;
 	}
-	else if (	strHeader.CompareNoCase( _T("X-Try-Ultrapeers") ) == 0 )
+	else if (	_wcsicmp( strHeader.c_str(), L"X-Try-Ultrapeers" ) == 0 )
 	{	// This header has been used for several things. In general, it's giving us a list of
 		// Gnutella Ultrapeers, however some older versions of Shareaza can send G2 hubs in it,
 		// if the client advertises G2 capability
@@ -915,41 +916,41 @@ BOOL CShakeNeighbour::OnHeadersComplete()
 		// the host cache, not even the cache from incoming connections. this part should be
 		// ignored
 	}
-	else if ( m_sTryDNAHubs.GetLength() )
+	else if ( m_sTryDNAHubs.length() )
 	{	// The remote computer is giving us a list GnucDNA G2 hubs
 		int32_t nCount = 0;
 		for ( m_sTryDNAHubs += ',' ; ; )
 		{
-			int32_t nPos = m_sTryDNAHubs.Find( ',' );		// Set nPos to the distance in characters from the start to the comma
+			int32_t nPos = m_sTryDNAHubs.find(  ','  );		// Set nPos to the distance in characters from the start to the comma
 			if ( nPos < 0 ) break;					// If no comma was found, leave the loop
-			CString strHost = m_sTryDNAHubs.Left( nPos );// Copy the text up to the comma into strHost
-			m_sTryDNAHubs = m_sTryDNAHubs.Mid( nPos + 1 );    // Clip that text and the comma off the start of strValue
+			std::wstring strHost = m_sTryDNAHubs.substr( 0,  nPos  );// Copy the text up to the comma into strHost
+			m_sTryDNAHubs = m_sTryDNAHubs.substr( (std::min)( size_t(  nPos + 1  ), m_sTryDNAHubs.size() ) );    // Clip that text and the comma off the start of strValue
 
 			// Add the host to the Gnutella2 host cache, noting it's a DNA hub
 			// adding host with "GDNA" will not help a lot, if the name is blank, raza might get the name through
 			// KHL over linked Neighbours.
-			if ( HostCache.Gnutella2.Add( strHost, 0, NULL ) )
+			if ( HostCache.Gnutella2.Add( strHost.c_str(), 0, NULL ) )
 				nCount++;
 		}
-		m_sTryDNAHubs.Empty();
+		m_sTryDNAHubs.clear();
 	}
-	else if ( m_sTryHubs.GetLength() )
+	else if ( m_sTryHubs.length() )
 	{	// The remote computer is giving us a list G2 hubs
 		int32_t nCount = 0;
 		for ( m_sTryHubs += ',' ; ; )
 		{
-			int32_t nPos = m_sTryHubs.Find( ',' );		// Set nPos to the distance in characters from the start to the comma
+			int32_t nPos = m_sTryHubs.find(  ','  );		// Set nPos to the distance in characters from the start to the comma
 			if ( nPos < 0 ) break;					// If no comma was found, leave the loop
-			CString strHost = m_sTryHubs.Left( nPos );// Copy the text up to the comma into strHost
-			m_sTryHubs = m_sTryHubs.Mid( nPos + 1 );    // Clip that text and the comma off the start of strValue
+			std::wstring strHost = m_sTryHubs.substr( 0,  nPos  );// Copy the text up to the comma into strHost
+			m_sTryHubs = m_sTryHubs.substr( (std::min)( size_t(  nPos + 1  ), m_sTryHubs.size() ) );    // Clip that text and the comma off the start of strValue
 
 			// since there is no clever way to detect what the given Hosts' vender codes are, just add then as NULL
 			// in order to prevent HostCache/KHL pollution done by wrong assumptions.
-			if ( HostCache.Gnutella2.Add( strHost, 0, NULL ) ) nCount++; // Count it
+			if ( HostCache.Gnutella2.Add( strHost.c_str(), 0, NULL ) ) nCount++; // Count it
 		}
-		m_sTryHubs.Empty();
+		m_sTryHubs.clear();
 	}
-	else if ( m_sTryUltrapeers.GetLength() )
+	else if ( m_sTryUltrapeers.length() )
 	{	// This header has been used for several things. In general, it's giving us a list of
 		// Gnutella Ultrapeers, however some older versions of Shareaza can send G2 hubs in it,
 		// if the client advertises G2 capability
@@ -961,12 +962,12 @@ BOOL CShakeNeighbour::OnHeadersComplete()
 		for ( m_sTryUltrapeers += ',' ; ; ) // for (;;) is the same thing as forever
 		{
 			// Find the first comma in the value text
-			int32_t nPos = m_sTryUltrapeers.Find( ',' ); // Set nPos to the distance in characters from the start to the comma
+			int32_t nPos = m_sTryUltrapeers.find(  ','  ); // Set nPos to the distance in characters from the start to the comma
 			if ( nPos < 0 ) break;           // If no comma was found, leave the loop
 
 			// Move the text before the comma from the value string to a new string for the host
-			CString strHost = m_sTryUltrapeers.Left( nPos ); // Copy the text up to the comma into strHost
-			m_sTryUltrapeers = m_sTryUltrapeers.Mid( nPos + 1 );     // Clip that text and the comma off the start of strValue
+			std::wstring strHost = m_sTryUltrapeers.substr( 0,  nPos  ); // Copy the text up to the comma into strHost
+			m_sTryUltrapeers = m_sTryUltrapeers.substr( (std::min)( size_t(  nPos + 1  ), m_sTryUltrapeers.size() ) );     // Clip that text and the comma off the start of strValue
 
 			// The remote computer accepts Gnutella2 connection.
 			if ( m_bG2Accept || m_bG2Send )
@@ -978,10 +979,10 @@ BOOL CShakeNeighbour::OnHeadersComplete()
 			else if ( m_bG1Accept || m_bG1Send )	// This is a Gnutella connection, not Gnutella2
 			{
 				// Add the host to the Gnutella host cache
-				if ( HostCache.Gnutella1.Add( strHost, 0, NULL ) ) nCount++;
+				if ( HostCache.Gnutella1.Add( strHost.c_str(), 0, NULL ) ) nCount++;
 			}
 		}
-		m_sTryUltrapeers.Empty();
+		m_sTryUltrapeers.clear();
 	}
 
 	// The remote computer called us and it hasn't said Ultrapeer or not.
@@ -1023,7 +1024,7 @@ BOOL CShakeNeighbour::OnHeadersComplete()
 BOOL CShakeNeighbour::OnHeadersCompleteG2()
 {
 	// Report that a set of Gnutella2 headers from a remote computer are complete
-	theApp.Message( MSG_DEBUG, _T("Headers Complete: %s client"), protocolNames[ PROTOCOL_G2 ] );
+	wprintf( L"Headers Complete: %s client\n", protocolNames[ PROTOCOL_G2 ] );
 
 	if ( m_bUltraPeerSet == TRI_TRUE )
 	{
@@ -1043,7 +1044,7 @@ BOOL CShakeNeighbour::OnHeadersCompleteG2()
 			&& ( Neighbours.IsG2Hub() || Neighbours.IsG2HubCapable() ) ) // And we're either a hub or capable of becoming one
 		{
 			// Report this case
-			theApp.Message( MSG_INFO, IDS_HANDSHAKE_BACK2LEAF, (LPCTSTR)m_sAddress );
+			wprintf( L"Connecting neighbour %s falling back to shielded leaf mode.\n", m_sAddress.c_str() );
 
 			// This connection is to a leaf below us
 			m_nNodeType = ntLeaf;
@@ -1237,7 +1238,7 @@ BOOL CShakeNeighbour::OnHeadersCompleteG2()
 BOOL CShakeNeighbour::OnHeadersCompleteG1()
 {
 	// Report that a set of Gnutella headers from a remote computer are complete
-	theApp.Message( MSG_DEBUG, _T("Headers Complete: %s client"), protocolNames[ PROTOCOL_G1 ] );
+	wprintf( L"Headers Complete: %s client\n", protocolNames[ PROTOCOL_G1 ] );
 
 	if ( m_bUltraPeerSet == TRI_TRUE )
 	{
@@ -1272,7 +1273,7 @@ BOOL CShakeNeighbour::OnHeadersCompleteG1()
 			 ( Neighbours.IsG1Ultrapeer() || Neighbours.IsG1UltrapeerCapable() ) ) // And, we're either a Gnutella ultrapeer or we could become one
 		{
 			// Report that the handshake is back to a leaf (do), and consider this connection to be to a leaf below us
-			theApp.Message( MSG_INFO, IDS_HANDSHAKE_BACK2LEAF, (LPCTSTR)m_sAddress );
+			wprintf( L"Connecting neighbour %s falling back to shielded leaf mode.\n", m_sAddress.c_str() );
 			m_nNodeType = ntLeaf; // This connection is to a leaf below us
 		}
 
@@ -1578,7 +1579,7 @@ void CShakeNeighbour::OnHandshakeComplete()
 	else if ( m_nNodeType == ntHub )
 	{
 		// Report that we got a ultrapeer connection
-		theApp.Message( MSG_INFO, IDS_HANDSHAKE_GOTPEER );
+		wprintf( L"Hub connection established, closing peer connections.\n" );
 
 		// (do)
 		Neighbours.PeerPrune( pNeighbour->m_nProtocol );
@@ -1586,7 +1587,7 @@ void CShakeNeighbour::OnHandshakeComplete()
 	else if ( m_nNodeType == ntLeaf )
 	{
 		// Report that we connected to a leaf
-		theApp.Message( MSG_INFO, IDS_HANDSHAKE_GOTLEAF, (LPCTSTR)m_sAddress );
+		wprintf( L"Acting as a hub for leaf neighbour %s.\n", m_sAddress.c_str() );
 	}
 
 	// Delete this CShakeNeighbour object now that it has been turned into a CG1Neighbour or CG2Neighbour object

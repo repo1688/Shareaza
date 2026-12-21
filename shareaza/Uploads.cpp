@@ -298,7 +298,7 @@ BOOL CUploads::EnforcePerHostLimit(CUploadTransfer* pHit, BOOL bRequest)
 			{
 				UploadQueues.StealPosition( pHit, pNewest );
 
-				theApp.Message( MSG_ERROR, IDS_UPLOAD_DROPPED_OLDER, (LPCTSTR)pNewest->m_sAddress );
+				wprintf( L"Closing older upload to %s because it has made a fresh connection.\n", pNewest->m_sAddress.c_str() );
 				pNewest->Close( FALSE );
 				nCount--;
 			}
@@ -308,7 +308,7 @@ BOOL CUploads::EnforcePerHostLimit(CUploadTransfer* pHit, BOOL bRequest)
 		}
 		else
 		{
-			theApp.Message( MSG_ERROR, IDS_UPLOAD_DROPPED_NEWER, (LPCTSTR)pNewest->m_sAddress );
+			wprintf( L"Refusing new upload to %s because an earlier connection is still pending.\n", pNewest->m_sAddress.c_str() );
 			pNewest->Close( FALSE );
 			nCount--;
 		}
@@ -415,7 +415,7 @@ BOOL CUploads::OnAccept(CConnection* pConnection)
 				}
 			}
 			
-			theApp.Message( MSG_ERROR, _T("Rejecting incoming connection from %s, remote interface disabled."), (LPCTSTR)pConnection->m_sAddress );
+			wprintf( L"Rejecting incoming connection from %s, remote interface disabled.\n", pConnection->m_sAddress.c_str() );
 
 			pConnection->SendHTML( IDR_HTML_FILENOTFOUND );
 			pConnection->DelayClose( IDS_CONNECTION_CLOSED );
@@ -437,14 +437,14 @@ BOOL CUploads::OnAccept(CConnection* pConnection)
 		}
 	}
 	else
-		theApp.Message( MSG_ERROR, _T("Rejecting %s connection from %s, network core overloaded."), _T("incoming"), (LPCTSTR)pConnection->m_sAddress );
+		wprintf( L"Rejecting %s connection from %s, network core overloaded.\n", L"incoming", pConnection->m_sAddress.c_str() );
 
 	pConnection->SendHTML( IDR_HTML_BUSY );
 	pConnection->DelayClose( IDS_CONNECTION_CLOSED );
 	return TRUE;
 }
 
-void CUploads::OnRename(LPCTSTR pszSource, LPCTSTR pszTarget)
+void CUploads::OnRename(const wchar_t* pszSource, const wchar_t* pszTarget)
 {
 	CQuickLock oTransfersLock( Transfers.m_pSection );
 
@@ -457,16 +457,13 @@ void CUploads::OnRename(LPCTSTR pszSource, LPCTSTR pszTarget)
 
 void CUploads::Add(CUploadTransfer* pUpload)
 {
-	POSITION pos = m_pList.Find( pUpload );
-	assert( pos == NULL );
+	assert( std::find( m_pList.begin(), m_pList.end(), pUpload ) == m_pList.end() );
 	m_pList.push_front( pUpload );
-	UNUSED_ALWAYS( pos );
 }
 
 void CUploads::Remove(CUploadTransfer* pUpload)
 {
-	POSITION pos = m_pList.Find( pUpload );
-	assert( pos != NULL );
-	m_pList.RemoveAt( pos );
-	UNUSED_ALWAYS( pos );
+	auto it = std::find( m_pList.begin(), m_pList.end(), pUpload );
+	assert( it != m_pList.end() );
+	m_pList.erase( it );
 }

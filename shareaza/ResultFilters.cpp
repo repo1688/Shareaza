@@ -52,13 +52,13 @@ void CResultFilters::Add(CFilterOptions *pOptions)
 }
 
 // Search for (first) filter with name strName, return index if found, -1 (NONE) otherwise
-int32_t CResultFilters::Search(const CString& strName) const
+int32_t CResultFilters::Search(const std::wstring& strName) const
 {
 	CQuickLock oLock( m_pSection );
 
 	for ( uint32_t index = 0; index < m_nFilters; index++ )
 	{
-		if ( strName.Compare( m_pFilters[index]->m_sName ) == 0 )
+		if ( wcscmp( strName.c_str(), m_pFilters[index]->m_sName.c_str() ) == 0 )
 		{
 			return index;
 		}
@@ -90,12 +90,12 @@ BOOL CResultFilters::Load()
 	// Delete old content first
 	Clear();
 
-	CString strFile = Settings.General.UserPath + _T("\\Data\\Filters.dat");
+	std::wstring strFile = Settings.General.UserPath + L"\\Data\\Filters.dat";
 
 	// New format: semantic XML document
-	if ( PathFileExists( strFile ) )
+	if ( PathFileExists( strFile.c_str() ) )
 	{
-		tinyxml2::XMLDocument* pDoc = ( [&]() -> tinyxml2::XMLDocument* { tinyxml2::XMLDocument* pXmlDoc = new tinyxml2::XMLDocument(); if ( pXmlDoc->LoadFile( CStringA( CString( strFile ) ) ) != tinyxml2::XML_SUCCESS || pXmlDoc->RootElement() == NULL ) { delete pXmlDoc; return NULL; } return pXmlDoc; }() );
+		tinyxml2::XMLDocument* pDoc = ( [&]() -> tinyxml2::XMLDocument* { tinyxml2::XMLDocument* pXmlDoc = new tinyxml2::XMLDocument(); if ( pXmlDoc->LoadFile( Conv::Utf8( strFile ).c_str() ) != tinyxml2::XML_SUCCESS || pXmlDoc->RootElement() == NULL ) { delete pXmlDoc; return NULL; } return pXmlDoc; }() );
 		if ( pDoc != NULL )
 		{
 			bool bLoaded = false;
@@ -103,15 +103,15 @@ BOOL CResultFilters::Load()
 			{
 				bLoaded = FromXML( pDoc->RootElement() );
 			}
-			catch ( CRazaException* pException )
+			catch ( const CRazaException& )
 			{
-				pException->Delete();
-			}
+			// Ignore parse errors (malformed data)
+		}
 			delete pDoc;
 
 			if ( ! bLoaded )
 			{
-				theApp.Message( MSG_ERROR, _T("Failed to load result filters: %s"), (LPCTSTR)strFile );
+				wprintf( L"Failed to load result filters: %s\n", strFile.c_str() );
 				return FALSE;
 			}
 			return TRUE;
@@ -119,7 +119,7 @@ BOOL CResultFilters::Load()
 	}
 
 	// File missing or not valid XML
-	theApp.Message( MSG_ERROR, _T("Failed to load result filters: %s"), (LPCTSTR)strFile );
+	wprintf( L"Failed to load result filters: %s\n", strFile.c_str() );
 	return FALSE;
 }
 
@@ -127,12 +127,12 @@ BOOL CResultFilters::Save()
 {
 	CQuickLock oLock( m_pSection );
 
-	CString strTemp = Settings.General.UserPath + _T("\\Data\\Filters.tmp");
-	CString strFile = Settings.General.UserPath + _T("\\Data\\Filters.dat");
+	std::wstring strTemp = Settings.General.UserPath + L"\\Data\\Filters.tmp";
+	std::wstring strFile = Settings.General.UserPath + L"\\Data\\Filters.dat";
 
 	if ( m_nFilters == 0 )
 	{
-		DeleteFile( strFile );
+		DeleteFile( strFile.c_str() );
 		return TRUE;
 	}
 
@@ -146,25 +146,24 @@ BOOL CResultFilters::Save()
 	{
 		ToXML( pRoot );
 	}
-	catch ( CRazaException* pException )
+	catch ( const CRazaException& )
 	{
-		pException->Delete();
-		DeleteFile( strTemp );
-		theApp.Message( MSG_ERROR, _T("Failed to save result filters: %s"), (LPCTSTR)strTemp );
+		DeleteFile( strTemp.c_str() );
+		wprintf( L"Failed to save result filters: %s\n", strTemp.c_str() );
 		return FALSE;
 	}
 
-	if ( ! ( [&]() -> bool { tinyxml2::XMLPrinter oPrinter( NULL, false, 0 ); oDoc.Print( &oPrinter ); size_t nXmlSize = oPrinter.CStrSize(); if ( nXmlSize > 0 && oPrinter.CStr()[ nXmlSize - 1 ] == 0 ) nXmlSize--; CFile pXmlFile; if ( ! pXmlFile.Open( strTemp, CFile::modeWrite | CFile::modeCreate | CFile::osWriteThrough ) ) return false; try { if ( nXmlSize ) pXmlFile.Write( oPrinter.CStr(), (UINT)nXmlSize ); pXmlFile.Close(); } catch ( CRazaException* pException ) { pXmlFile.Abort(); pException->Delete(); return false; } return true; }() ) )
+	if ( ! ( [&]() -> bool { tinyxml2::XMLPrinter oPrinter( NULL, false, 0 ); oDoc.Print( &oPrinter ); size_t nXmlSize = oPrinter.CStrSize(); if ( nXmlSize > 0 && oPrinter.CStr()[ nXmlSize - 1 ] == 0 ) nXmlSize--; CRazaFile pXmlFile; if ( ! pXmlFile.Open( strTemp.c_str(), CRazaFile::modeWrite | CRazaFile::modeCreate | CRazaFile::osWriteThrough ) ) return false; try { if ( nXmlSize ) pXmlFile.Write( oPrinter.CStr(), (UINT)nXmlSize ); pXmlFile.Close(); } catch ( const CRazaException& ) { pXmlFile.Abort(); return false; } return true; }() ) )
 	{
-		DeleteFile( strTemp );
-		theApp.Message( MSG_ERROR, _T("Failed to save result filters: %s"), (LPCTSTR)strTemp );
+		DeleteFile( strTemp.c_str() );
+		wprintf( L"Failed to save result filters: %s\n", strTemp.c_str() );
 		return FALSE;
 	}
 
-	if ( ! MoveFileEx( strTemp, strFile, MOVEFILE_COPY_ALLOWED | MOVEFILE_REPLACE_EXISTING ) )
+	if ( ! MoveFileEx( strTemp.c_str(), strFile.c_str(), MOVEFILE_COPY_ALLOWED | MOVEFILE_REPLACE_EXISTING ) )
 	{
-		DeleteFile( strTemp );
-		theApp.Message( MSG_ERROR, _T("Failed to save result filters: %s"), (LPCTSTR)strFile );
+		DeleteFile( strTemp.c_str() );
+		wprintf( L"Failed to save result filters: %s\n", strFile.c_str() );
 		return FALSE;
 	}
 
@@ -272,6 +271,6 @@ void CFilterOptions::FromXML(const tinyxml2::XMLElement* pNode)
 	m_nFilterMaxSize = (pNode)->Unsigned64Attribute( "maxSize", 0 );
 	m_nFilterSources = (uint32_t)(pNode)->UnsignedAttribute( "sources", 1 );
 
-	if ( m_sFilter.IsEmpty() )
+	if ( m_sFilter.empty() )
 		m_bRegExp = FALSE;
 }

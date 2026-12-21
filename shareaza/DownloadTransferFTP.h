@@ -20,7 +20,7 @@ public:
 	virtual BOOL	OnRead();
 	virtual BOOL	OnConnected();
 	virtual void	OnDropped();
-	virtual BOOL	OnHeaderLine(CString& strHeader, CString& strValue);
+	virtual BOOL	OnHeaderLine(std::wstring& strHeader, std::wstring& strValue);
 
 protected:
 	// FTP "LIST" helper class
@@ -38,7 +38,7 @@ protected:
 
 		virtual BOOL ConnectTo(const SOCKADDR_IN* pHost)
 		{
-			m_sData.Empty ();
+			m_sData.clear();
 			return CConnection::ConnectTo( pHost );
 		}
 
@@ -55,8 +55,8 @@ protected:
 				CLockedBuffer pInput( GetInput() );
 				if ( pInput->m_nLength > 0 )
 				{
-					m_sData.Append( CString( (char*) pInput->m_pBuffer ),
-						pInput->m_nLength );
+					const char* pszData = (const char*)pInput->m_pBuffer;
+					m_sData.append( pszData, pszData + pInput->m_nLength );
 					pInput->Clear();
 				}
 				return TRUE;
@@ -67,45 +67,45 @@ protected:
 
 		virtual QWORD ExtractFileSize() const
 		{
-			TRACE( "Extracting file size from:\n%ls\n", (LPCSTR)CT2A( m_sData ) );
-			CString in( m_sData ), out;
-			for ( int32_t n = 0; Split( in, _T(' '), out ); ++n )
+			TRACE( "Extracting file size from:\n%ls\n", m_sData.c_str() );
+			std::wstring in( m_sData ), out;
+			for ( int32_t n = 0; Split( in, L' ', out ); ++n )
 			{
                 int32_t i = 0;
-				for ( ; i < out.GetLength(); ++i )
+				for ( ; i < out.length(); ++i )
 					if ( !isdigit( out [i] ) )
 						break;
-				if ( i == out.GetLength() && out [0] != _T('0') && n != 2 )
+				if ( i == out.length() && out [0] != L'0' && n != 2 )
 				{
-					QWORD size = _tstoi64( out );
-					TRACE( _T("File size: %ld bytes\n"), size );
+					QWORD size = _wtoi64( out.c_str() );
+					TRACE( L"File size: %ld bytes\n", size );
 					return size;
 				}
 			}
-			TRACE( _T("Unknown file size.\n") );
+			TRACE( L"Unknown file size.\n" );
 			return SIZE_UNKNOWN;
 		}
 
 	protected:
-		CString m_sData;	// Received file listing data
+		std::wstring m_sData;	// Received file listing data
 
-		inline bool Split(CString& in, TCHAR token, CString& out) const
+		inline bool Split(std::wstring& in, wchar_t token, std::wstring& out) const
 		{
-			in = in.Trim( _T(" \t\r\n") );
-			if ( !in.GetLength() )
+			in = in.erase( 0, in.find_first_not_of( L" \t\r\n" ) ), in.erase( in.find_last_not_of( L" \t\r\n" ) + 1 );
+			if ( !in.length() )
 			{
-				out.Empty();
+				out.clear();
 				return false;
 			}
-			int32_t p = in.ReverseFind( token );
+			int32_t p = in.rfind(  token  );
 			if ( p != -1)
 			{
-				out = in.Mid( p + 1 );
-				in = in.Mid( 0, p );
+				out = in.substr( (std::min)( size_t(  p + 1  ), in.size() ) );
+				in = in.substr( (std::min)( size_t(  0 ), in.size() ),  p  );
 			} else
 			{
 				out = in;
-				in.Empty();
+				in.clear();
 			}
 			return true;
 		}
@@ -211,11 +211,11 @@ protected:
 	BOOL			m_bPassive;		// Passive or Active FTP mode
 	BOOL			m_bSizeChecked;	// File size flag
 	BOOL			m_bMultiline;	// Processing multiline reply
-	CString			m_sMultiNumber;	// Multiline number
-	CString			m_sMultiReply;	// Multiline reply
+	std::wstring			m_sMultiNumber;	// Multiline number
+	std::wstring			m_sMultiReply;	// Multiline reply
 
 	// Connecting or file size getting or download starting
 	BOOL			StartNextFragment();
 	// Sending command to FTP server
-	BOOL			SendCommand(LPCTSTR args = NULL);
+	BOOL			SendCommand(const wchar_t* args = NULL);
 };

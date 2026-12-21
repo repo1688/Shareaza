@@ -33,7 +33,7 @@ CRelatedSearch::CRelatedSearch(CMatchFile* pFile)
 
 		if ( m_pSchema != NULL )
 		{
-			m_pXML = new CXMLElement( NULL, m_pSchema->m_sSingular );
+			m_pXML = new CXMLElement( NULL, m_pSchema->m_sSingular.c_str() );
 			m_bXML = TRUE;
 
 			pFile->AddHitsToXML( m_pXML );
@@ -110,14 +110,14 @@ BOOL CRelatedSearch::RunSearchForThis()
 
 BOOL CRelatedSearch::CanSearchForSimilar()
 {
-	return m_sName.GetLength() >= MIN_LENGTH;
+	return m_sName.length() >= MIN_LENGTH;
 }
 
 BOOL CRelatedSearch::RunSearchForSimilar()
 {
 	if ( ! CanSearchForSimilar() ) return FALSE;
 	CQuerySearchPtr pSearch = new CQuerySearch();
-	pSearch->m_sSearch = Tokenise( m_sName );
+	pSearch->m_sSearch = Tokenise( m_sName.c_str() );
 
 	// Support "Related Search" in ed2k
 	pSearch->m_oSimilarED2K	= m_oED2K;
@@ -132,8 +132,8 @@ BOOL CRelatedSearch::RunSearchForSimilar()
 BOOL CRelatedSearch::CanSearchForArtist()
 {
 	if ( m_pSchema == NULL || m_pXML == NULL ) return FALSE;
-	CString str = m_pXML->GetAttributeValue( _T("artist") );
-	return str.GetLength() >= MIN_LENGTH;
+	std::wstring str = m_pXML->GetAttributeValue( L"artist" );
+	return str.length() >= MIN_LENGTH;
 }
 
 BOOL CRelatedSearch::RunSearchForArtist()
@@ -142,8 +142,8 @@ BOOL CRelatedSearch::RunSearchForArtist()
 	CQuerySearchPtr pSearch = new CQuerySearch();
 	pSearch->m_pSchema	= m_pSchema ? m_pSchema : SchemaCache.Get( CSchema::uriAudio );
 	pSearch->m_pXML		= pSearch->m_pSchema->Instantiate();
-	CXMLElement* pXML	= pSearch->m_pXML->AddElement( pSearch->m_pSchema->m_sSingular );
-	pXML->AddAttribute( _T("artist"), Tokenise( m_pXML->GetAttributeValue( _T("artist") ) ) );
+	CXMLElement* pXML	= pSearch->m_pXML->AddElement( pSearch->m_pSchema->m_sSingular.c_str() );
+	pXML->AddAttribute( L"artist", Tokenise( m_pXML->GetAttributeValue( L"artist" ).c_str() ).c_str() );
 	// 界面已剥离：没有搜索窗口。
 	return FALSE;
 }
@@ -154,8 +154,8 @@ BOOL CRelatedSearch::RunSearchForArtist()
 BOOL CRelatedSearch::CanSearchForAlbum()
 {
 	if ( m_pSchema == NULL || m_pXML == NULL ) return FALSE;
-	CString str = m_pXML->GetAttributeValue( _T("album") );
-	return str.GetLength() >= MIN_LENGTH;
+	std::wstring str = m_pXML->GetAttributeValue( L"album" );
+	return str.length() >= MIN_LENGTH;
 }
 
 BOOL CRelatedSearch::RunSearchForAlbum()
@@ -164,8 +164,8 @@ BOOL CRelatedSearch::RunSearchForAlbum()
 	CQuerySearchPtr pSearch = new CQuerySearch();
 	pSearch->m_pSchema	= m_pSchema ? m_pSchema : SchemaCache.Get( CSchema::uriAudio );
 	pSearch->m_pXML		= pSearch->m_pSchema->Instantiate();
-	CXMLElement* pXML	= pSearch->m_pXML->AddElement( pSearch->m_pSchema->m_sSingular );
-	pXML->AddAttribute( _T("album"), Tokenise( m_pXML->GetAttributeValue( _T("album") ) ) );
+	CXMLElement* pXML	= pSearch->m_pXML->AddElement( pSearch->m_pSchema->m_sSingular.c_str() );
+	pXML->AddAttribute( L"album", Tokenise( m_pXML->GetAttributeValue( L"album" ).c_str() ).c_str() );
 	// 界面已剥离：没有搜索窗口。
 	return FALSE;
 }
@@ -176,8 +176,8 @@ BOOL CRelatedSearch::RunSearchForAlbum()
 BOOL CRelatedSearch::CanSearchForSeries()
 {
 	if ( m_pSchema == NULL || m_pXML == NULL ) return FALSE;
-	CString str = m_pXML->GetAttributeValue( _T("series") );
-	return str.GetLength() >= MIN_LENGTH;
+	std::wstring str = m_pXML->GetAttributeValue( L"series" );
+	return str.length() >= MIN_LENGTH;
 }
 
 BOOL CRelatedSearch::RunSearchForSeries()
@@ -186,8 +186,8 @@ BOOL CRelatedSearch::RunSearchForSeries()
 	CQuerySearchPtr pSearch = new CQuerySearch();
 	pSearch->m_pSchema	= m_pSchema ? m_pSchema : SchemaCache.Get( CSchema::uriVideo );
 	pSearch->m_pXML		= pSearch->m_pSchema->Instantiate();
-	CXMLElement* pXML	= pSearch->m_pXML->AddElement( pSearch->m_pSchema->m_sSingular );
-	pXML->AddAttribute( _T("series"), Tokenise( m_pXML->GetAttributeValue( _T("series") ) ) );
+	CXMLElement* pXML	= pSearch->m_pXML->AddElement( pSearch->m_pSchema->m_sSingular.c_str() );
+	pXML->AddAttribute( L"series", Tokenise( m_pXML->GetAttributeValue( L"series" ).c_str() ).c_str() );
 	// 界面已剥离：没有搜索窗口。
 	return FALSE;
 }
@@ -195,20 +195,20 @@ BOOL CRelatedSearch::RunSearchForSeries()
 //////////////////////////////////////////////////////////////////////
 // CRelatedSearch string token processing
 
-CString CRelatedSearch::Tokenise(LPCTSTR psz)
+std::wstring CRelatedSearch::Tokenise(const wchar_t* psz)
 {
 	int32_t nChars = 0;
-	CString str, strTemp(psz);
+	std::wstring str, strTemp(psz);
 
 	// remove diacritics
 	int32_t nSource = FoldString( MAP_COMPOSITE, psz, -1, NULL, 0 ); //_tcslen( psz );
-	FoldString( MAP_COMPOSITE, psz, -1, strTemp.GetBuffer( nSource ), nSource );
-	strTemp.ReleaseBuffer( nSource );
-	psz = strTemp.GetBuffer( nSource );
+	FoldString( MAP_COMPOSITE, psz, -1, ( strTemp.resize( (std::max)( size_t( nSource ), strTemp.size() ) ), &strTemp[0] ), nSource );
+	strTemp.resize( nSource );
+	psz = ( strTemp.resize( (std::max)( size_t( nSource ), strTemp.size() ) ), &strTemp[0] );
 
-	int32_t nLastPoint = strTemp.ReverseFind( '.' );
+	int32_t nLastPoint = strTemp.rfind(  '.'  );
 	if ( nLastPoint > 0 )
-		nLastPoint = strTemp.GetLength() - nLastPoint - 1;
+		nLastPoint = strTemp.length() - nLastPoint - 1;
 
 	for ( ; *psz ; psz++ )
 	{
@@ -228,7 +228,7 @@ CString CRelatedSearch::Tokenise(LPCTSTR psz)
 		}
 		else if ( nChars == 1 && !( *psz >= 0x02B0 && *psz <= 0x036F ) )
 		{
-			str = str.Left( str.GetLength() - 1 );
+			str = str.substr( 0,  str.length() - 1  );
 			nChars = 0;
 		}
 	}

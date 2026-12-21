@@ -27,16 +27,16 @@ protected:
 public:
 	SOCKADDR_IN	m_pHost;		// The remote computer's IP address in Windows Sockets format
 	SOCKADDR_IN6 m_pHostIPv6;		// The remote computer's IPv6 address in Windows Sockets format
-	CString		m_sAddress;		// The same IP address in a string like "1.2.3.4"
-	CString		m_sCountry;		// The two letter country code of this host
-	CString		m_sCountryName;	// The full name of the country
+	std::wstring		m_sAddress;		// The same IP address in a string like "1.2.3.4"
+	std::wstring		m_sCountry;		// The two letter country code of this host
+	std::wstring		m_sCountryName;	// The full name of the country
 	BOOL		m_bInitiated;	// True if we initiated the connection, false if the remote computer connected to us
 	BOOL		m_bConnected;	// True when the socket is connected
 	uint32_t		m_tConnected;	// The tick count when the socket connection was made
 	SOCKET		m_hSocket;		// The actual Windows socket for the Internet connection to the remote computer
-	CString		m_sUserAgent;	// The name of the program the remote computer is running
+	std::wstring		m_sUserAgent;	// The name of the program the remote computer is running
 	BOOL		m_bClientExtended;// Does the remote computer support extended functions i.e. running under Shareaza or compatible mod? In practice, this means can we use chat, browse, etc...
-	CString		m_sLastHeader;	// The handshake header that ReadHeaders most recently read
+	std::wstring		m_sLastHeader;	// The handshake header that ReadHeaders most recently read
 	PROTOCOLID	m_nProtocol;	// Detected protocol
 
 // Buffers access
@@ -145,7 +145,7 @@ public:
 		m_pOutput->Add( pData, nLength );
 	}
 
-	inline void Write(const CString& strData, const UINT nCodePage = CP_ACP) throw()
+	inline void Write(const std::wstring& strData, const UINT nCodePage = CP_ACP) throw()
 	{
 		CQuickLock oOutputLock( *m_pOutputSection );
 
@@ -203,7 +203,7 @@ public:
 		return m_pInput->Read( pData, nLength );
 	}
 
-	inline BOOL Read(CString& strData, BOOL bPeek = FALSE) throw()
+	inline BOOL Read(std::wstring& strData, BOOL bPeek = FALSE) throw()
 	{
 		CQuickLock oInputLock( *m_pInputSection );
 
@@ -217,7 +217,7 @@ public:
 		m_pInput->Remove( nLength );
 	}
 
-	inline void Prefix(LPCSTR pszText, const size_t nLength) throw()
+	inline void Prefix(const char* pszText, const size_t nLength) throw()
 	{
 		CQuickLock oInputLock( *m_pInputSection );
 
@@ -231,7 +231,7 @@ public:
 		return m_pInput->m_pBuffer[ nPos ];
 	}
 
-	inline BOOL StartsWith(LPCSTR pszString, const size_t nLength)
+	inline BOOL StartsWith(const char* pszString, const size_t nLength)
 	{
 		CQuickLock oInputLock( *m_pInputSection );
 
@@ -289,7 +289,7 @@ public:
 	virtual BOOL OnWrite();              // Move the contents of the output buffer into the socket
 	virtual BOOL OnSSLWrite();              // Move the contents of the output buffer into the socket
 	virtual void OnDropped(); 			 // (do) empty
-	virtual BOOL OnHeaderLine(CString& strHeader, CString& strValue); // Processes a single line from the headers
+	virtual BOOL OnHeaderLine(std::wstring& strHeader, std::wstring& strValue); // Processes a single line from the headers
 	virtual BOOL OnHeadersComplete();    // (do) just returns true
 
 // Statics

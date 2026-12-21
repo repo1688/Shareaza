@@ -68,10 +68,10 @@ CDownloadSource::CDownloadSource(const CDownload* pDownload, const CQueryHit* pH
 	}
 	else if ( pHit->m_nProtocol == PROTOCOL_ED2K )
 	{
-		if ( ( m_sURL.Right( 3 ) == _T("/0/") ) && ( pDownload->m_nSize ) )
+		if ( ( m_sURL.substr( m_sURL.size() - (std::min)( size_t(  3  ), m_sURL.size() ) ) == L"/0/" ) && ( pDownload->m_nSize ) )
 		{	//Add the size if it was missing.
-			CString strTemp =  m_sURL.Left( m_sURL.GetLength() - 2 );
-			m_sURL.Format( _T("%s%I64u/"), (LPCTSTR)strTemp, pDownload->m_nSize );
+			std::wstring strTemp =  m_sURL.substr( 0,  m_sURL.length() - 2  );
+			m_sURL = std::format( L"{}{}/",  strTemp.c_str(),  pDownload->m_nSize  );
 		}
 	}
 
@@ -104,16 +104,16 @@ CDownloadSource::CDownloadSource(const CDownload* pDownload, uint32_t nClientID,
 	
 	if ( ( m_bPushOnly = CEDPacket::IsLowID( nClientID ) ) != FALSE )
 	{
-		m_sURL.Format( _T("ed2kftp://%lu@%s:%hu/%s/%I64u/"),
+		m_sURL = std::format( L"ed2kftp://{}@{}:{}/{}/{}/",
 			nClientID,
-			(LPCTSTR)CString( inet_ntoa( (IN_ADDR&)nServerIP ) ), nServerPort,
-            (LPCTSTR)m_pDownload->m_oED2K.toString(), m_pDownload->m_nSize );
+			WideFromAscii( inet_ntoa( (IN_ADDR&)nServerIP ) ).c_str(),  nServerPort,
+            m_pDownload->m_oED2K.toString().c_str(),  m_pDownload->m_nSize  );
 	}
 	else
 	{
-		m_sURL.Format( _T("ed2kftp://%s:%hu/%s/%I64u/"),
-			(LPCTSTR)CString( inet_ntoa( (IN_ADDR&)nClientID ) ), nClientPort,
-            (LPCTSTR)m_pDownload->m_oED2K.toString(), m_pDownload->m_nSize );
+		m_sURL = std::format( L"ed2kftp://{}:{}/{}/{}/",
+			WideFromAscii( inet_ntoa( (IN_ADDR&)nClientID ) ).c_str(),  nClientPort,
+            m_pDownload->m_oED2K.toString().c_str(),  m_pDownload->m_nSize  );
 	}
 
 	m_bED2K		= TRUE;
@@ -135,16 +135,16 @@ CDownloadSource::CDownloadSource(const CDownload* pDownload,
 
 	if ( oGUID )
 	{
-		m_sURL.Format( _T("btc://%s:%u/%s/%s/"),
-			(LPCTSTR)CString( inet_ntoa( *pAddress ) ), nPort,
-            (LPCTSTR)oGUID.toString(),
-			(LPCTSTR)pDownload->m_oBTH.toString() );
+		m_sURL = std::format( L"btc://{}:{}/{}/{}/", 
+			WideFromAscii( inet_ntoa( *pAddress  ) ).c_str(),  nPort, 
+            oGUID.toString().c_str(), 
+			pDownload->m_oBTH.toString().c_str()  );
 	}
 	else
 	{
-		m_sURL.Format( _T("btc://%s:%u//%s/"),
-			(LPCTSTR)CString( inet_ntoa( *pAddress ) ), nPort,
-			(LPCTSTR)pDownload->m_oBTH.toString() );
+		m_sURL = std::format( L"btc://{}:{}//{}/", 
+			WideFromAscii( inet_ntoa( *pAddress  ) ).c_str(),  nPort, 
+			pDownload->m_oBTH.toString().c_str()  );
 	}
 
 	m_bBTH		= TRUE;
@@ -163,16 +163,16 @@ CDownloadSource::CDownloadSource(const CDownload* pDownload,
 
 	if ( oGUID )
 	{
-		m_sURL.Format( _T("btc://%s:%u/%s/%s/"),
-			(LPCTSTR)IPv6ToString( pAddress ), nPort,
-            (LPCTSTR)oGUID.toString(),
-			(LPCTSTR)pDownload->m_oBTH.toString() );
+		m_sURL = std::format( L"btc://{}:{}/{}/{}/", 
+			IPv6ToString( pAddress ).c_str(),  nPort, 
+            oGUID.toString().c_str(), 
+			pDownload->m_oBTH.toString().c_str()  );
 	}
 	else
 	{
-		m_sURL.Format( _T("btc://%s:%u//%s/"),
-			(LPCTSTR)IPv6ToString( pAddress ), nPort,
-			(LPCTSTR)pDownload->m_oBTH.toString() );
+		m_sURL = std::format( L"btc://{}:{}//{}/", 
+			IPv6ToString( pAddress ).c_str(),  nPort, 
+			pDownload->m_oBTH.toString().c_str()  );
 	}
 
 	m_bBTH		= TRUE;
@@ -185,7 +185,7 @@ CDownloadSource::CDownloadSource(const CDownload* pDownload,
 //////////////////////////////////////////////////////////////////////
 // CDownloadSource construction from URL
 
-CDownloadSource::CDownloadSource(const CDownload* pDownload, LPCTSTR pszURL,
+CDownloadSource::CDownloadSource(const CDownload* pDownload, const wchar_t* pszURL,
 	BOOL bHashAuth, FILETIME* pLastSeen, int32_t nRedirectionCount, BOOL bPartialSame)
 	: m_oAvailable		( pDownload->m_nSize )
 	, m_oPastFragments	( pDownload->m_nSize )
@@ -264,9 +264,9 @@ BOOL CDownloadSource::ResolveURL()
 {
 	CShareazaURL pURL;
 	
-	if ( ! pURL.Parse( m_sURL ) )
+	if ( ! pURL.Parse( m_sURL.c_str() ) )
 	{
-		theApp.Message( MSG_ERROR, _T("Unable to parse URL: %s"), (LPCTSTR)m_sURL );
+		wprintf( L"Unable to parse URL: %s\n", m_sURL.c_str() );
 		return FALSE;
 	}
 	
@@ -405,7 +405,7 @@ BOOL CDownloadSource::CanInitiate(BOOL bNetwork, BOOL bEstablished, bool bFirstA
 		}
 	}
 
-	if ( ! bEstablished && m_pDownload->LookupFailedSource( m_sURL ) != NULL )
+	if ( ! bEstablished && m_pDownload->LookupFailedSource( m_sURL.c_str() ) != NULL )
 	{
 		// Don't try to connect to sources which we determined were bad
 		// We will check them later after 2 hours cleanup
@@ -688,7 +688,7 @@ BOOL CDownloadSource::PushRequest()
 		{
 			if ( bSuccess )
 			{
-				theApp.Message( MSG_INFO, IDS_DOWNLOAD_PUSH_SENT, (LPCTSTR)m_pDownload->m_sName );
+				wprintf( L"Sending push request for download \"%s\"...\n", m_pDownload->m_sName.c_str() );
 				m_tAttempt = GetTickCount() + Settings.Downloads.PushTimeout;
 			}
 			else
@@ -715,7 +715,7 @@ BOOL CDownloadSource::PushRequest()
 		}
 		if ( Neighbours.PushDonkey( m_pAddress.S_un.S_addr, m_pServerAddress, m_nServerPort ) )
 		{
-			theApp.Message( MSG_INFO, IDS_DOWNLOAD_PUSH_SENT, (LPCTSTR)m_pDownload->m_sName );
+			wprintf( L"Sending push request for download \"%s\"...\n", m_pDownload->m_sName.c_str() );
 			m_tAttempt = GetTickCount() + Settings.Downloads.PushTimeout;
 			return TRUE;
 		}
@@ -726,8 +726,12 @@ BOOL CDownloadSource::PushRequest()
 			return FALSE;
 		if ( Network.SendPush( m_oGUID, m_nIndex ) )
 		{
-			theApp.Message( MSG_DEBUG, _T("Sending push request to %s %s..."), (LPCTSTR)CString( inet_ntoa( m_pAddress ) ).MakeUpper(), (LPCTSTR)m_oGUID.toString< Hashes::base16Encoding >().MakeUpper() );
-			theApp.Message( MSG_INFO, IDS_DOWNLOAD_PUSH_SENT, (LPCTSTR)m_pDownload->m_sName );
+			std::wstring strAddr = WideFromAscii( inet_ntoa( m_pAddress ) );
+			for ( wchar_t& ch : strAddr ) ch = (wchar_t)towupper( ch );
+			std::wstring strGUID = m_oGUID.toString< Hashes::base16Encoding >();
+			for ( wchar_t& ch : strGUID ) ch = (wchar_t)towupper( ch );
+			wprintf( L"Sending push request to %s %s...\n", strAddr.c_str(), strGUID.c_str() );
+			wprintf( L"Sending push request for download \"%s\"...\n", m_pDownload->m_sName.c_str() );
 			m_tAttempt = GetTickCount() + Settings.Downloads.PushTimeout;
 			return TRUE;
 		}
@@ -772,28 +776,33 @@ void CDownloadSource::AddFragment(QWORD nOffset, QWORD nLength, BOOL /*bMerge*/)
 //////////////////////////////////////////////////////////////////////
 // CDownloadSource available ranges
 
-void CDownloadSource::SetAvailableRanges(LPCTSTR pszRanges)
+void CDownloadSource::SetAvailableRanges(const wchar_t* pszRanges)
 {
     m_oAvailable.clear();
 	
 	if ( ! pszRanges || ! *pszRanges ) return;
-	if ( _tcsnicmp( pszRanges, _T("bytes"), 5 ) ) return;
+	if ( _tcsnicmp( pszRanges, L"bytes", 5 ) ) return;
 	
-	CString strRanges( pszRanges + 6 );
+	std::wstring strRanges( pszRanges + 6 );
 	
-	for ( strRanges += ',' ; strRanges.GetLength() ; )
+	for ( strRanges += ',' ; strRanges.length() ; )
 	{
-		CString strRange = strRanges.SpanExcluding( _T(", \t") );
-		strRanges = strRanges.Mid( strRange.GetLength() + 1 );
+		std::wstring strRange;
+		size_t nDelim = strRanges.find_first_of( L", \t" );
+		if ( nDelim == std::wstring::npos )
+			strRange = strRanges;
+		else
+			strRange = strRanges.substr( 0, nDelim );
+		strRanges.erase( 0, (std::min)( size_t( strRange.length() + 1 ), strRanges.size() ) );
 		
-		strRange.TrimLeft();
-		strRange.TrimRight();
-		if ( strRange.Find( '-' ) < 0 ) continue;
+		strRange.erase( 0, strRange.find_first_not_of( L" \t\r\n" ) );
+		strRange.erase( strRange.find_last_not_of( L" \t\r\n" ) + 1 );
+		if ( strRange.find(  '-'  ) == std::wstring::npos ) continue;
 		
 		QWORD nFirst = 0, nLast = 0;
 		
 		// 0 - 0 has special meaning
-		if ( _stscanf( strRange, _T("%I64u-%I64u"), &nFirst, &nLast ) == 2 && nLast > nFirst )
+		if ( _stscanf( strRange.c_str(), L"%I64u-%I64u", &nFirst, &nLast ) == 2 && nLast > nFirst )
 		{
             if( nFirst < m_oAvailable.limit() ) // Sanity check
             {
@@ -865,18 +874,18 @@ void CDownloadSource::Close(uint32_t nRetryAfter)
 //////////////////////////////////////////////////////////////////////
 // CDownloadSource XML persistence
 
-static CString FormatIPv4Address(const IN_ADDR& addr)
+static std::wstring FormatIPv4Address(const IN_ADDR& addr)
 {
 	const uint8_t* pBytes = (const uint8_t*)&addr;
-	CString strValue;
-	strValue.Format( _T("%u.%u.%u.%u"), pBytes[0], pBytes[1], pBytes[2], pBytes[3] );
+	std::wstring strValue;
+	strValue = std::format( L"{}.{}.{}.{}",  pBytes[0],  pBytes[1],  pBytes[2],  pBytes[3]  );
 	return strValue;
 }
 
-static void ParseIPv4Address(const CString& strValue, IN_ADDR& addr)
+static void ParseIPv4Address(const std::wstring& strValue, IN_ADDR& addr)
 {
 	uint32_t nA = 0, nB = 0, nC = 0, nD = 0;
-	if ( _stscanf( strValue, _T("%u.%u.%u.%u"), &nA, &nB, &nC, &nD ) == 4 &&
+	if ( _stscanf( strValue.c_str(), L"%u.%u.%u.%u", &nA, &nB, &nC, &nD ) == 4 &&
 		nA < 256 && nB < 256 && nC < 256 && nD < 256 )
 	{
 		uint8_t* pBytes = (uint8_t*)&addr;
@@ -953,7 +962,7 @@ bool CDownloadSource::FromXML(const tinyxml2::XMLElement* pNode)
 
 	m_sURL = Conv::Wide( (pNode)->Attribute( "url" ) );
 	m_nProtocol = (PROTOCOLID)(int32_t)(pNode)->IntAttribute( "protocol", 0 );
-	{ const char* pszHash = (pNode)->Attribute( "guid" ); if ( pszHash && *pszHash ) (m_oGUID).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ) ); };
+	{ const char* pszHash = (pNode)->Attribute( "guid" ); if ( pszHash && *pszHash ) (m_oGUID).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ).c_str() ); };
 
 	m_nPort = (uint16_t)(uint32_t)(pNode)->UnsignedAttribute( "port" );
 	if ( m_nPort )

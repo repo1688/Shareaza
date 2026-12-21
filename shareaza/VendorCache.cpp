@@ -27,17 +27,17 @@ CVendorCache::~CVendorCache()
 //////////////////////////////////////////////////////////////////////
 // CVendorCache lookup
 
-CVendorPtr CVendorCache::LookupByName(LPCTSTR pszName) const
+CVendorPtr CVendorCache::LookupByName(const wchar_t* pszName) const
 {
 	assert( pszName );
 
 	if ( ! pszName || ! *pszName )
 		return NULL;
 
-	CString sName( pszName );
-	int32_t n = sName.FindOneOf( _T("/ \t\r\n\\") );
+	std::wstring sName( pszName );
+	int32_t n = sName.find_first_of( L"/ \t\r\n\\" );
 	if ( n > 0 )
-		sName = sName.Left( n );
+		sName = sName.substr( 0,  n  );
 
 	CVendorPtr pVendor;
 	if ( m_pNameMap.Lookup( sName, pVendor ) )
@@ -53,7 +53,7 @@ void CVendorCache::Clear()
 {
 	for ( POSITION pos = m_pCodeMap.GetStartPosition() ; pos ; )
 	{
-		CString strCode;
+		std::wstring strCode;
 		CVendorPtr pItem;
 		m_pCodeMap.GetNextAssoc( pos, strCode, pItem );
 		delete pItem;
@@ -67,8 +67,8 @@ void CVendorCache::Clear()
 
 BOOL CVendorCache::Load()
 {
-	CString strPath = Settings.General.Path + _T("\\Data\\Vendors.xml");
-	CXMLElement* pXML = CXMLElement::FromFile( strPath, TRUE );
+	std::wstring strPath = Settings.General.Path + L"\\Data\\Vendors.xml";
+	CXMLElement* pXML = CXMLElement::FromFile( strPath.c_str(), TRUE );
 	BOOL bSuccess = FALSE;
 	
 	if ( pXML != NULL )
@@ -76,10 +76,10 @@ BOOL CVendorCache::Load()
 		bSuccess = LoadFrom( pXML );
 		delete pXML;
 		if ( ! bSuccess )
-			theApp.Message( MSG_ERROR, _T("Invalid Vendors.xml file") );
+			wprintf( L"Invalid Vendors.xml file\n" );
 	}
 	else
-		theApp.Message( MSG_ERROR, _T("Missed Vendors.xml file") );
+		wprintf( L"Missed Vendors.xml file\n" );
 
 	return bSuccess;
 }
@@ -89,13 +89,13 @@ BOOL CVendorCache::Load()
 
 BOOL CVendorCache::LoadFrom(const CXMLElement* pXML)
 {
-	if ( ! pXML->IsNamed( _T("vendorCache") ) ) return FALSE;
+	if ( ! pXML->IsNamed( L"vendorCache" ) ) return FALSE;
 
 	for ( POSITION pos = pXML->GetElementIterator() ; pos ; )
 	{
 		const CXMLElement* pKey = pXML->GetNextElement( pos );
 
-		if ( pKey->IsNamed( _T("vendor") ) )
+		if ( pKey->IsNamed( L"vendor" ) )
 		{
 			CVendor* pVendor = new CVendor();
 			
@@ -104,19 +104,18 @@ BOOL CVendorCache::LoadFrom(const CXMLElement* pXML)
 				CVendorPtr pFoo;
 				if ( m_pCodeMap.Lookup( pVendor->m_sCode, pFoo ) )
 				{
-					theApp.Message( MSG_ERROR, _T("Duplicate Vendors.xml code for \"%s\""),
-						(LPCTSTR)pVendor->m_sCode );
+					wprintf( L"Duplicate Vendors.xml code for \"%s\"\n", pVendor->m_sCode.c_str() );
 					delete pVendor;
 				}
 				else
 				{
-					m_pCodeMap.SetAt( pVendor->m_sCode, pVendor );
-					m_pNameMap.SetAt( pVendor->m_sName, pVendor );
+					m_pCodeMap[  pVendor->m_sCode ] =  pVendor ;
+					m_pNameMap[  pVendor->m_sName ] =  pVendor ;
 				}
 			}
 			else
 			{
-				theApp.Message( MSG_ERROR, _T("Invalid Vendors.xml entry") );
+				wprintf( L"Invalid Vendors.xml entry\n" );
 				delete pVendor;
 			}
 		}
@@ -125,7 +124,7 @@ BOOL CVendorCache::LoadFrom(const CXMLElement* pXML)
 	return m_pCodeMap.GetCount() > 0;
 }
 
-bool CVendorCache::IsExtended(LPCTSTR pszCode) const
+bool CVendorCache::IsExtended(const wchar_t* pszCode) const
 {
 	assert( pszCode );
 
@@ -152,16 +151,16 @@ CVendor::CVendor() :
 {
 }
 
-CVendor::CVendor(LPCTSTR pszCode) :
+CVendor::CVendor(const wchar_t* pszCode) :
 	m_sCode			( pszCode ),
 	m_sName			( pszCode ),
 	m_bBrowseFlag	( false ),
 	m_bExtended		( false )
 {
-	if ( m_sCode.GetLength() > 4 )
-		m_sCode = m_sCode.Left( 4 );
+	if ( m_sCode.length() > 4 )
+		m_sCode = m_sCode.substr( 0,  4  );
 	else
-		while ( m_sCode.GetLength() < 4 )
+		while ( m_sCode.length() < 4 )
 			m_sCode += ' ';
 }
 
@@ -170,37 +169,37 @@ CVendor::CVendor(LPCTSTR pszCode) :
 
 BOOL CVendor::LoadFrom(const CXMLElement* pXML)
 {
-	m_sCode = pXML->GetAttributeValue( _T("code") );
-	if ( m_sCode.GetLength() != 4 ) return FALSE;
+	m_sCode = pXML->GetAttributeValue( L"code" );
+	if ( m_sCode.length() != 4 ) return FALSE;
 
 	for ( POSITION pos = pXML->GetElementIterator() ; pos ; )
 	{
 		const CXMLElement* pKey = pXML->GetNextElement( pos );
 
-		if ( pKey->IsNamed( _T("title") ) )
+		if ( pKey->IsNamed( L"title" ) )
 		{
-			if ( m_sName.GetLength() ) return FALSE;
+			if ( m_sName.length() ) return FALSE;
 			m_sName = pKey->GetValue();
 		}
-		else if ( pKey->IsNamed( _T("link") ) )
+		else if ( pKey->IsNamed( L"link" ) )
 		{
-			if ( m_sLink.GetLength() ) return FALSE;
+			if ( m_sLink.length() ) return FALSE;
 			m_sLink = pKey->GetValue();
 		}
-		else if ( pKey->IsNamed( _T("capability") ) )
+		else if ( pKey->IsNamed( L"capability" ) )
 		{
-			const CString strCap = pKey->GetAttributeValue( _T("name") );
+			const std::wstring strCap = pKey->GetAttributeValue( L"name" );
 
-			if ( strCap.CompareNoCase( _T("htmlhostbrowse") ) == 0 )
+			if ( _wcsicmp( strCap.c_str(), L"htmlhostbrowse" ) == 0 )
 			{
 				m_bBrowseFlag = true;
 			}
-			else if ( strCap.CompareNoCase( _T("extended") ) == 0 )
+			else if ( _wcsicmp( strCap.c_str(), L"extended" ) == 0 )
 			{
 				m_bExtended = true;
 			}			
 		}
 	}
 
-	return m_sName.GetLength() > 0;
+	return m_sName.length() > 0;
 }

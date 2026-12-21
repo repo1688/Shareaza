@@ -79,7 +79,6 @@
 #endif
 
 #define _ATL_NO_COM_SUPPORT					// Prevents ATL COM-related code from being compiled
-#define _ATL_CSTRING_EXPLICIT_CONSTRUCTORS	// Makes certain ATL CString constructors explicit, preventing any unintentional conversions
 #define _ATL_CSTRING_NO_CRT
 
 #pragma warning ( push )			// Suppress Microsoft warnings
@@ -155,6 +154,9 @@
 #include <utility>
 #include <vector>
 #include <limits>
+#include <format>
+#include <cwctype>
+#include <cwchar>
 
 //
 // Boost
@@ -175,6 +177,7 @@
 #define BZ_NO_STDIO
 #include "bzlib.h"
 #include "zlib.h"
+#include "BufferCompression.h"
 
 #pragma warning ( pop )
 
@@ -209,17 +212,17 @@
 #include <cstdint>		// int8_t/int16_t/int32_t/int64_t 及对应无符号定宽整数类型
 
 #ifdef _DEBUG
-	inline void RazaReportAssert(LPCTSTR pszExpr, LPCTSTR pszFile, int32_t nLine)
+	inline void RazaReportAssert(const wchar_t* pszExpr, const wchar_t* pszFile, int32_t nLine)
 	{
-		TCHAR szBuffer[2048];
+		wchar_t szBuffer[2048];
 		_sntprintf_s( szBuffer, _countof(szBuffer), _TRUNCATE,
-			_T("Assertion failed: %s\n  file: %s\n  line: %d\n"), pszExpr, pszFile, nLine );
+			L"Assertion failed: %s\n  file: %s\n  line: %d\n", pszExpr, pszFile, nLine );
 		::OutputDebugString( szBuffer );
 		__debugbreak();
 	}
 #endif
 
-	inline void __cdecl RazaTrace(LPCSTR pszFormat, ...)
+	inline void __cdecl RazaTrace(const char* pszFormat, ...)
 	{
 		char szBuffer[2048];
 		va_list pArgs;
@@ -282,39 +285,13 @@
 // 注意：<cassert> 已在诊断宏块之前包含，SyncPrimitives.h 内的 assert() 可直接命中标准实现。
 #include "SyncPrimitives.h"
 
-// MFC 移除阶段 5：自实现 CString 兼容层（纯 ATL 头文件模板，不引用 uafxcw）
-// MFC 的 CString 即 CStringT<TCHAR, StrTraitMFC_DLL<TCHAR>>；本兼容层用等价的
-// 纯头文件 traits 替换掉两个引用 MFC 全局态的入口。必须放在 ArchiveCompat.h
-// 之前，使归档层的 CString 序列化运算符也绑定到自实现类型；所有 MFC 头已在此前
-// 完整包含，其自身声明不受宏影响。CFileFind::GetFilePath() 等返回的 MFC CString
-// 由 CStringT 自带的跨 CSimpleStringT 转换构造隐式转换，调用点无需改动。
-#include "StringCompat.h"
+// 去 MFC 完成阶段：标准 C++ 值异常（std::exception 派生），以值抛出、const 引用捕获。
+#include "NativeException.h"
 
-#ifndef RAZA_STRING_ALIAS
-#define RAZA_STRING_ALIAS
-#define CString  CRazaString
-#define CStringW CRazaStringW
-#define CStringA CRazaStringA
-#endif
-
-// MFC 移除阶段 6：自实现异常类型（替换 uafxcw 的 CException/CFileException）。
-// 代码里的异常捕获与抛出已逐处改名为 CRaza* / RazaThrow*，不再依赖任何 MFC 符号。代码里的异常捕获与抛出已逐处改名为
-// CRaza* / RazaThrow*，不再依赖任何 MFC 符号。
-#include "ExceptionCompat.h"
-
-// 去 MFC 阶段 4：自实现文件层（CFile/CMemFile/CStdioFile 的 Win32 实现）。
-// 放在诊断宏与 SyncPrimitives 之后，使内部 assert/VERIFY 命中标准实现与兼容宏。
+// 去 MFC 完成阶段：原生 Win32 文件封装（RAII）。
+// 放在诊断宏与 SyncPrimitives 之后，使内部 assert/VERIFY 命中标准实现。
 // （CArchive 归档层与全部旧二进制 Serialize 已移除，持久化统一走 tinyxml2。）
-#include "ArchiveCompat.h"
-
-// 去 MFC 阶段 4：把工程内的 CFile/CMemFile/CStdioFile 名字重定向到自实现。
-// （CArchive 兼容层已随旧二进制 Serialize 一并移除。）
-#ifndef RAZA_ARCHIVE_ALIAS
-#define RAZA_ARCHIVE_ALIAS
-#define CFile       CRazaFile
-#define CMemFile    CRazaMemFile
-#define CStdioFile  CRazaStdioFile
-#endif
+#include "NativeFile.h"
 
 #include "augment/augment.hpp"
 using augment::implicit_cast;
@@ -349,9 +326,9 @@ inline BOOL ShareazaCreateGuid(GUID* pGuid)
 	return TRUE;
 }
 
-typedef CString StringType;
+typedef std::wstring StringType;
 
-// CStringIMap typedef 已移到 CAtlMapCompat 类定义之后（line ~658）
+// StringIMap typedef 已移到 CAtlMapCompat 类定义之后（line ~658）
 
 // Phase 4: CListCompat<T> - 继承 std::list<T>，实现 MFC CList 兼容 API
 // 这样 ~100 个文件残留的 POSITION API 代码（GetHeadPosition/GetNext/Find/RemoveAt 等）
@@ -362,153 +339,142 @@ class CListCompat : public std::list<T>
 public:
 	using Base = std::list<T>;
 
-	// === POSITION 接口 ===
-	// POSITION 是 MFC 定义的 void*，这里存 heap-allocated iterator*
+	// POSITION 指向链表节点元素本身（T*），与 MFC 的 POSITION 语义一致：
+	// std::list 节点地址稳定，POSITION 拷贝不会因 GetNext 推进而失效。
+	// 旧实现用堆分配 iterator* 且 GetNext 会 delete 它，导致 posCmp 等拷贝悬空
+	// （Debug 迭代器调试下触发访问违规）。
+private:
+	inline typename Base::iterator ItFromPos( POSITION pos )
+	{
+		T* p = (T*)pos;
+		return std::find_if( Base::begin(), Base::end(), [p]( T& x ) { return &x == p; } );
+	}
+	inline typename Base::const_iterator CItFromPos( POSITION pos ) const
+	{
+		const T* p = (const T*)pos;
+		return std::find_if( Base::begin(), Base::end(), [p]( const T& x ) { return &x == p; } );
+	}
+	static inline POSITION PosFromIt( typename Base::iterator it )
+	{
+		return (POSITION)&(*it);
+	}
+	static inline POSITION PosFromIt( typename Base::const_iterator it )
+	{
+		return (POSITION)const_cast<T*>( &(*it) );
+	}
 
+public:
+	// === POSITION 接口 ===
 	inline POSITION GetHeadPosition()
 	{
-		if ( Base::empty() ) return NULL;
-		auto pIt = new typename Base::iterator( Base::begin() );
-		return (POSITION)pIt;
+		return Base::empty() ? NULL : PosFromIt( Base::begin() );
 	}
 	inline POSITION GetHeadPosition() const
 	{
-		if ( Base::empty() ) return NULL;
-		auto pIt = new typename Base::const_iterator( Base::begin() );
-		return (POSITION)pIt;
+		return Base::empty() ? NULL : PosFromIt( Base::cbegin() );
 	}
-
 	inline POSITION GetTailPosition()
 	{
-		if ( Base::empty() ) return NULL;
-		auto pIt = new typename Base::iterator( std::prev( Base::end() ) );
-		return (POSITION)pIt;
+		return Base::empty() ? NULL : PosFromIt( std::prev( Base::end() ) );
 	}
 	inline POSITION GetTailPosition() const
 	{
-		if ( Base::empty() ) return NULL;
-		auto pIt = new typename Base::const_iterator( std::prev( Base::end() ) );
-		return (POSITION)pIt;
+		return Base::empty() ? NULL : PosFromIt( std::prev( Base::cend() ) );
 	}
 
-	inline T& GetNext(POSITION& pos)
+	inline T& GetNext( POSITION& pos )
 	{
-		auto pIt = (typename Base::iterator*)pos;
-		T& val = *(*pIt);
-		++(*pIt);
-		if ( *pIt == Base::end() ) { delete pIt; pos = NULL; }
+		auto it = ItFromPos( pos );
+		T& val = *it;
+		++it;
+		pos = ( it == Base::end() ) ? NULL : PosFromIt( it );
 		return val;
 	}
-	inline const T& GetNext(POSITION& pos) const
+	inline const T& GetNext( POSITION& pos ) const
 	{
-		auto pIt = (typename Base::const_iterator*)pos;
-		const T& val = *(*pIt);
-		++(*pIt);
-		if ( *pIt == Base::end() ) { delete pIt; pos = NULL; }
-		return val;
-	}
-
-	inline T& GetPrev(POSITION& pos)
-	{
-		auto pIt = (typename Base::iterator*)pos;
-		--(*pIt);
-		T& val = *(*pIt);
-		if ( *pIt == Base::begin() ) { delete pIt; pos = NULL; }
-		return val;
-	}
-	inline const T& GetPrev(POSITION& pos) const
-	{
-		auto pIt = (typename Base::const_iterator*)pos;
-		--(*pIt);
-		const T& val = *(*pIt);
-		if ( *pIt == Base::begin() ) { delete pIt; pos = NULL; }
+		auto it = CItFromPos( pos );
+		const T& val = *it;
+		++it;
+		pos = ( it == Base::cend() ) ? NULL : PosFromIt( it );
 		return val;
 	}
 
-	inline T& GetAt(POSITION pos) { return *(*(typename Base::iterator*)pos); }
-	inline const T& GetAt(POSITION pos) const { return *(*(typename Base::const_iterator*)pos); }
+	inline T& GetPrev( POSITION& pos )
+	{
+		auto it = ItFromPos( pos );
+		--it;
+		T& val = *it;
+		pos = ( it == Base::begin() ) ? NULL : PosFromIt( it );
+		return val;
+	}
+	inline const T& GetPrev( POSITION& pos ) const
+	{
+		auto it = CItFromPos( pos );
+		--it;
+		const T& val = *it;
+		pos = ( it == Base::cbegin() ) ? NULL : PosFromIt( it );
+		return val;
+	}
 
-	inline void SetAt(POSITION pos, const T& val) { *(*(typename Base::iterator*)pos) = val; }
+	inline T& GetAt( POSITION pos ) { return *(T*)pos; }
+	inline const T& GetAt( POSITION pos ) const { return *(const T*)pos; }
+	inline void SetAt( POSITION pos, const T& val ) { *(T*)pos = val; }
 
 	// === 插入/删除 ===
-
-	inline POSITION InsertBefore(POSITION pos, const T& val)
+	inline POSITION InsertBefore( POSITION pos, const T& val )
 	{
-		auto pIt = (typename Base::iterator*)pos;
-		auto newIt = Base::insert( *pIt, val );
-		*pIt = newIt; // 让原 iterator 也指向新位置
-		return pos;
+		auto it = ItFromPos( pos );
+		return PosFromIt( Base::insert( it, val ) );
 	}
-
-	inline POSITION InsertAfter(POSITION pos, const T& val)
+	inline POSITION InsertAfter( POSITION pos, const T& val )
 	{
-		auto pIt = (typename Base::iterator*)pos;
-		auto nextIt = std::next( *pIt );
-		auto newIt = Base::insert( nextIt, val );
-		auto pNewIt = new typename Base::iterator( newIt );
-		return (POSITION)pNewIt;
+		auto it = ItFromPos( pos );
+		return PosFromIt( Base::insert( std::next( it ), val ) );
 	}
-
-	inline POSITION AddHead(const T& val)
+	inline POSITION AddHead( const T& val )
 	{
 		Base::push_front( val );
-		auto pIt = new typename Base::iterator( Base::begin() );
-		return (POSITION)pIt;
+		return PosFromIt( Base::begin() );
 	}
-
-	inline POSITION AddTail(const T& val)
+	inline POSITION AddTail( const T& val )
 	{
 		Base::push_back( val );
-		auto pIt = new typename Base::iterator( std::prev( Base::end() ) );
-		return (POSITION)pIt;
+		return PosFromIt( std::prev( Base::end() ) );
 	}
-
 	inline T RemoveHead()
 	{
 		T val = Base::front();
 		Base::pop_front();
 		return val;
 	}
-
 	inline T RemoveTail()
 	{
 		T val = Base::back();
 		Base::pop_back();
 		return val;
 	}
-
-	inline void RemoveAt(POSITION pos)
+	inline void RemoveAt( POSITION pos )
 	{
-		auto pIt = (typename Base::iterator*)pos;
-		Base::erase( *pIt );
-		delete pIt;
+		Base::erase( ItFromPos( pos ) );
 	}
 
 	// === 查找 ===
-
-	inline POSITION Find(const T& val)
+	inline POSITION Find( const T& val )
 	{
 		auto it = std::find( Base::begin(), Base::end(), val );
-		if ( it == Base::end() ) return NULL;
-		auto pIt = new typename Base::iterator( it );
-		return (POSITION)pIt;
+		return it == Base::end() ? NULL : PosFromIt( it );
 	}
-	inline POSITION Find(const T& val) const
+	inline POSITION Find( const T& val ) const
 	{
 		auto it = std::find( Base::begin(), Base::end(), val );
-		if ( it == Base::end() ) return NULL;
-		auto pIt = new typename Base::const_iterator( it );
-		return (POSITION)pIt;
+		return it == Base::end() ? NULL : PosFromIt( it );
 	}
 
-	// === 首尾访问（非 const 返回引用，const 返回 const 引用） ===
-
+	// === 首尾访问 ===
 	inline T& GetHead() { return Base::front(); }
 	inline const T& GetHead() const { return Base::front(); }
 	inline T& GetTail() { return Base::back(); }
 	inline const T& GetTail() const { return Base::back(); }
-
-	// 兼容 CList::GetCount() / CList::IsEmpty() / CList::RemoveAll()
 	inline INT_PTR GetCount() const { return (INT_PTR)Base::size(); }
 	inline BOOL IsEmpty() const { return Base::empty(); }
 	inline void RemoveAll() { Base::clear(); }
@@ -517,24 +483,35 @@ public:
 // ============================================================
 // Phase 5: CAtlMapCompat - 继承 std::unordered_map，实现 MFC CAtlMap 兼容 API
 // POSITION 遍历、SetAt/GetAt/RemoveKey/Lookup/GetCount/IsEmpty/RemoveAll
-// 对于 CString key 自动使用大小写不敏感 hash/equal（CStringElementTraitsI）
+// 对于 std::wstring key 自动使用大小写不敏感 hash/equal
 // ============================================================
 
-// 辅助：大小写不敏感 CString hash（用 CStringElementTraitsI::Hash）
-struct CStringHashI
+// 辅助：大小写不敏感 hash（towlower 遍历）
+struct StringHashI
 {
-	size_t operator()(const CString& s) const
+	size_t operator()(const std::wstring& s) const
 	{
-		return (size_t)CStringElementTraitsI<CString>::Hash(s);
+		std::wstring t;
+		t.reserve( s.size() );
+		for ( wchar_t c : s )
+			t.push_back( (wchar_t)towlower( c ) );
+		return std::hash< std::wstring >()( t );
 	}
 };
 
-// 辅助：大小写不敏感 CString equal（用 CStringElementTraitsI::CompareElements）
-struct CStringEqualI
+// 辅助：大小写不敏感 equal
+struct StringEqualI
 {
-	bool operator()(const CString& a, const CString& b) const
+	bool operator()(const std::wstring& a, const std::wstring& b) const
 	{
-		return CStringElementTraitsI<CString>::CompareElements(a, b);
+		if ( a.size() != b.size() )
+			return false;
+		for ( size_t i = 0; i < a.size(); i ++ )
+		{
+			if ( towlower( a[ i ] ) != towlower( b[ i ] ) )
+				return false;
+		}
+		return true;
 	}
 };
 
@@ -668,13 +645,13 @@ public:
 	void RemoveAll() { Base::clear(); }
 };
 
-// CString key 特化：自动大小写不敏感（CStringHashI + CStringEqualI）
+// std::wstring key 特化：自动大小写不敏感（StringHashI + StringEqualI）
 template<typename V>
-class CAtlMapCompat<CString, V>
-	: public std::unordered_map<CString, V, CStringHashI, CStringEqualI>
+class CAtlMapCompat<std::wstring, V>
+	: public std::unordered_map<std::wstring, V, StringHashI, StringEqualI>
 {
 public:
-	using Base = std::unordered_map<CString, V, CStringHashI, CStringEqualI>;
+	using Base = std::unordered_map<std::wstring, V, StringHashI, StringEqualI>;
 
 	// POSITION 接口
 	POSITION GetStartPosition() const
@@ -684,7 +661,7 @@ public:
 		return (POSITION)pIt;
 	}
 
-	void GetNextAssoc(POSITION& pos, CString& key, V& value) const
+	void GetNextAssoc(POSITION& pos, std::wstring& key, V& value) const
 	{
 		auto pIt = (typename Base::const_iterator*)pos;
 		const auto& entry = *(*pIt);
@@ -742,11 +719,11 @@ public:
 	}
 
 	// MFC CAtlMap 风格操作
-	void SetAt(const CString& key, const V& value) { (*this)[key] = value; }
-	V& GetAt(const CString& key) { return (*this)[key]; }
-	const V& GetAt(const CString& key) const { return Base::at(key); }
-	BOOL RemoveKey(const CString& key) { return Base::erase(key) > 0; }
-	BOOL Lookup(const CString& key, V& value) const
+	void SetAt(const std::wstring& key, const V& value) { (*this)[key] = value; }
+	V& GetAt(const std::wstring& key) { return (*this)[key]; }
+	const V& GetAt(const std::wstring& key) const { return Base::at(key); }
+	BOOL RemoveKey(const std::wstring& key) { return Base::erase(key) > 0; }
+	BOOL Lookup(const std::wstring& key, V& value) const
 	{
 		auto it = Base::find(key);
 		if (it != Base::end()) { value = it->second; return TRUE; }
@@ -760,11 +737,11 @@ public:
 };
 
 // Case insensitive string to string map（Phase 5: CAtlMapCompat 替代 CAtlMap）
-typedef CAtlMapCompat< CString, CString > CStringIMap;
+typedef CAtlMapCompat< std::wstring, std::wstring > StringIMap;
 
-// Phase 4: CStringList/CStringIList -> CListCompat
-typedef CListCompat< CString > CStringIList;
-#define CStringList CListCompat<CString>
+// Phase 4: StringList/StringIList -> CListCompat
+typedef CListCompat< std::wstring > StringIList;
+#define StringList CListCompat<std::wstring>
 
 #include "Hashes.hpp"
 
@@ -882,9 +859,9 @@ enum PROTOCOLID
 };
 
 // Protocol full names
-extern const LPCTSTR protocolNames[];
+extern const wchar_t* protocolNames[];
 // Protocol short names (4 symbols max)
-extern const LPCTSTR protocolAbbr[];
+extern const wchar_t* protocolAbbr[];
 // Protocol resource IDs (for icons)
 extern const UINT protocolIDs[];
 // Protocol default ports
@@ -995,23 +972,23 @@ private:
 	// Assume we already entered to this lock
 	#define ASSUME_LOCK(lock) \
 	if ( (lock).m_nEnterCount < 1 || (lock).m_nThreadId != (LONG)GetCurrentThreadId() ) { \
-		TCHAR szAssumeBuf[1024] = {}; \
+		wchar_t szAssumeBuf[1024] = {}; \
 		_sntprintf_s( szAssumeBuf, _countof(szAssumeBuf), _TRUNCATE, \
-			_T("%hs\n\nThis code must be protected by " #lock "!"), __FILE__ ); \
-		::RazaReportAssert( szAssumeBuf, _T(__FILE__), __LINE__ ); }
+			L"%hs\n\nThis code must be protected by " #lock "!", __FILE__ ); \
+		::RazaReportAssert( szAssumeBuf, L"" __FILE__, __LINE__ ); }
 
 	// Assume we already entered to this lock only once
 	#define ASSUME_SINGLE_LOCK(lock) \
 	if ( (lock).m_nEnterCount != 1 || (lock).m_nThreadId != (LONG)GetCurrentThreadId() ) { \
-		TCHAR szAssumeBuf[1024] = {}; \
+		wchar_t szAssumeBuf[1024] = {}; \
 		_sntprintf_s( szAssumeBuf, _countof(szAssumeBuf), _TRUNCATE, \
-			_T("%hs\n\nThis code must be protected by " #lock "!"), __FILE__ ); \
-		::RazaReportAssert( szAssumeBuf, _T(__FILE__), __LINE__ ); }
+			L"%hs\n\nThis code must be protected by " #lock "!", __FILE__ ); \
+		::RazaReportAssert( szAssumeBuf, L"" __FILE__, __LINE__ ); }
 
 	class CMutexEx : public CRazaMutex
 	{
 	public:
-		CMutexEx(BOOL bInitiallyOwn = FALSE, LPCTSTR lpszName = NULL, LPSECURITY_ATTRIBUTES lpsaAttribute = NULL)
+		CMutexEx(BOOL bInitiallyOwn = FALSE, const wchar_t* lpszName = NULL, LPSECURITY_ATTRIBUTES lpsaAttribute = NULL)
 			: CRazaMutex( bInitiallyOwn, lpszName, lpsaAttribute )
 			, m_nThreadId( 0 )
 			, m_nEnterCount( 0 )
@@ -1059,8 +1036,8 @@ private:
 		if ( ( h ) == INVALID_HANDLE_VALUE ) \
 		{ \
 			uint32_t err = GetLastError(); \
-			theApp.Message( MSG_DEBUG, _T("File error \"%s\": %s (0x%08x)"), \
-				LPCTSTR( f ), LPCTSTR( GetErrorString( err ) ), err ); \
+			wprintf( L"File error \"%s\": %s (0x%08x)", \
+				(const wchar_t*)( f ), GetErrorString( err ).c_str(), err ); \
 		} \
 	}
 #else
@@ -1068,7 +1045,7 @@ private:
 #endif
 
 template<>
-struct std::less< CLSID > : public std::binary_function< CLSID, CLSID, bool >
+struct std::less< CLSID >
 {
 	inline bool operator()(const CLSID& _Left, const CLSID& _Right) const throw()
 	{
@@ -1079,16 +1056,17 @@ struct std::less< CLSID > : public std::binary_function< CLSID, CLSID, bool >
 	}
 };
 
-template<>
-struct std::less< CString > : public std::binary_function< CString, CString, bool>
+// 大小写不敏感字符串比较器（原 std::less<CString> 特化改为具名类型）
+struct WStringCompareNoCase
 {
-	inline bool operator()(const CString& _Left, const CString& _Right) const throw()
+	inline bool operator()(const std::wstring& _Left, const std::wstring& _Right) const throw()
 	{
-		return ( _Left.CompareNoCase( _Right ) < 0 );
+		int32_t nResult = _wcsicmp( _Left.c_str(), _Right.c_str() );
+		return ( nResult < 0 );
 	}
 };
 
-typedef std::set < CString > string_set;
+typedef std::set < std::wstring, WStringCompareNoCase > string_set;
 
 #define IsIn(x,y) ((x.find((y)))!=(x.end()))
 
@@ -1142,7 +1120,13 @@ private:
 
 
 
-inline bool IsFileNewerThan(LPCTSTR pszFile, const QWORD nMilliseconds)
+// Widen an ASCII string (e.g. from inet_ntoa) into a wide string
+inline std::wstring WideFromAscii( const char* psz )
+{
+	return psz ? std::wstring( psz, psz + strlen( psz ) ) : std::wstring();
+}
+
+inline bool IsFileNewerThan(const wchar_t* pszFile, const QWORD nMilliseconds)
 {
 	WIN32_FILE_ATTRIBUTE_DATA fd = {};
 	if ( ! GetFileAttributesEx( pszFile, GetFileExInfoStandard, &fd ) )
@@ -1159,10 +1143,11 @@ inline bool IsFileNewerThan(LPCTSTR pszFile, const QWORD nMilliseconds)
 	return true;
 }
 
-inline QWORD GetFileSize(LPCTSTR pszFile)
+inline QWORD GetFileSize(const wchar_t* pszFile)
 {
 	WIN32_FILE_ATTRIBUTE_DATA fd = {};
-	if ( pszFile && pszFile[ 0 ] && GetFileAttributesEx( ( pszFile[ 0 ] == _T('\\') ) ? pszFile : (LPCTSTR)( CString( _T("\\\\?\\") ) + pszFile ), GetFileExInfoStandard, &fd ) )
+	if ( pszFile && pszFile[ 0 ] && GetFileAttributesEx( ( pszFile[ 0 ] == L'\\' ) ?
+		pszFile : ( std::wstring( L"\\\\?\\" ) + pszFile ).c_str(), GetFileExInfoStandard, &fd ) )
 		return MAKEQWORD( fd.nFileSizeLow, fd.nFileSizeHigh );
 	else
 		return SIZE_UNKNOWN;
@@ -1177,7 +1162,7 @@ inline QWORD GetFileSize(LPCTSTR pszFile)
 // MB_YESNO				| 0 - ask, 1 - IDNO, 2 - IDYES
 // MB_RETRYCANCEL		| 0 - ask, 1 - IDRETRY, 2 - IDCANCEL
 // MB_CANCELTRYCONTINUE	| 0 - ask, 1 - IDCANCEL, 2 - IDTRYAGAIN, 3 - IDCONTINUE
-INT_PTR MsgBox(LPCTSTR lpszText, UINT nType = MB_OK, UINT nIDHelp = 0, uint32_t* pnDefault = NULL, uint32_t nTimer = 0);
+INT_PTR MsgBox(const wchar_t* lpszText, UINT nType = MB_OK, UINT nIDHelp = 0, uint32_t* pnDefault = NULL, uint32_t nTimer = 0);
 INT_PTR MsgBox(UINT nIDPrompt, UINT nType = MB_OK, UINT nIDHelp = 0, uint32_t* pnDefault = NULL, uint32_t nTimer = 0);
 
 #undef  _stscanf

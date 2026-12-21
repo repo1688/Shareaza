@@ -39,7 +39,7 @@ protected:
 	QWORD					m_nUtMetadataSize;
 	uint8_t					m_nUtPexID;
 	uint8_t					m_nLtTexID;
-	CString					m_sLtTexTrackers;
+	std::wstring					m_sLtTexTrackers;
 	uint8_t					m_nSrcExchangeID;
 
 // Operations
@@ -53,7 +53,7 @@ public:
 		return m_bOnline;
 	}
 
-	static CString	GetAzureusStyleUserAgent(const uint8_t* pVendor, size_t nVendor);
+	static std::wstring	GetAzureusStyleUserAgent(const uint8_t* pVendor, size_t nVendor);
 
 	BOOL			OnPacket(CBTPacket* pPacket);
 	void			SendExtendedHandshake();
@@ -83,7 +83,7 @@ public:
 	void			Have(uint32_t nBlock);
 	void			Piece(uint32_t nBlock, uint32_t nOffset, uint32_t nLength, LPCVOID pBuffer);
 	void			DetermineUserAgent( const Hashes::BtGuid& oGUID );	// Figure out the other client name/version from the peer ID
-	void			SetUserAgent( const CString& sUserAgent, BOOL bClientExtended = FALSE, const CString& sNick = CString() );
+	void			SetUserAgent( const std::wstring& sUserAgent, BOOL bClientExtended = FALSE, const std::wstring& sNick = std::wstring() );
 
 	CDownloadSource* GetSource() const;							// Get download transfer source
 

@@ -59,9 +59,7 @@ BOOL CDownloadTransferHTTPS::Initiate()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	theApp.Message( MSG_INFO, IDS_DOWNLOAD_CONNECTING,
-		(LPCTSTR)CString( inet_ntoa( m_pSource->m_pAddress ) ), m_pSource->m_nPort,
-		(LPCTSTR)m_pDownload->GetDisplayName() );
+	wprintf( L"Initiating a connection to %s port %i to download \"%s\"...\n", WideFromAscii( inet_ntoa( m_pSource->m_pAddress  ) ).c_str(), m_pSource->m_nPort, m_pDownload->GetDisplayName().c_str() );
 	
 	if ( m_pDownload->IsCompleted() )
 	{
@@ -82,7 +80,7 @@ BOOL CDownloadTransferHTTPS::Initiate()
 		// Couldn't connect, keep the source but add to the m_pFailedSources
 		// Mark it as an offline source, it might be good later...
 		m_pDownload->AddFailedSource( m_pSource, true, true );
-		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_CONNECT_ERROR, (LPCTSTR)m_sAddress );
+		wprintf( L"Unable to connect to download host %s.\n", m_sAddress.c_str() );
 		Close( TRI_UNKNOWN );
 		return FALSE;
 	}
@@ -95,8 +93,7 @@ void CDownloadTransferHTTPS::AttachTo(CConnection* pConnection)
 {
 	CDownloadTransfer::AttachTo( pConnection );
 	
-	theApp.Message( MSG_INFO, IDS_DOWNLOAD_PUSHED, (LPCTSTR)m_sAddress,
-		(LPCTSTR)m_pDownload->GetDisplayName() );
+	wprintf( L"Host %s is pushing download \"%s\", accepting.\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 	
 	if ( ! m_pDownload->IsBoosted() )
 		m_mInput.pLimit = m_mOutput.pLimit = &m_nBandwidth;
@@ -197,7 +194,7 @@ uint32_t CDownloadTransferHTTPS::GetAverageSpeed()
 
 BOOL CDownloadTransferHTTPS::OnConnected()
 {
-	theApp.Message( MSG_INFO, IDS_DOWNLOAD_CONNECTED, (LPCTSTR)m_sAddress );
+	wprintf( L"Download connection to %s established.\n", m_sAddress.c_str() );
 	
 	m_tConnected = GetTickCount();
 	
@@ -224,7 +221,7 @@ BOOL CDownloadTransferHTTPS::StartNextFragment()
 	if ( ! IsInputExist() || ! IsOutputExist() /* ||
 		 m_pDownload->GetTransferCount( dtsDownloading ) >= Settings.Downloads.MaxFileTransfers */ )
 	{
-		theApp.Message( MSG_INFO, IDS_DOWNLOAD_CLOSING_EXTRA, (LPCTSTR)m_sAddress );
+		wprintf( L"Closing download connection to %s, no longer required.\n", m_sAddress.c_str() );
 		Close( TRI_TRUE );
 		return FALSE;
 	}
@@ -233,7 +230,7 @@ BOOL CDownloadTransferHTTPS::StartNextFragment()
 	
 	if ( GetInputLength() > 0 && m_nRequests > 0 )
 	{
-		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_CLOSING_OVERFLOW, (LPCTSTR)m_sAddress );
+		wprintf( L"Download host %s sent unsolicited data, closing connection.\n", m_sAddress.c_str() );
 		Close( TRI_TRUE );
 		return FALSE;
 	}
@@ -243,20 +240,20 @@ BOOL CDownloadTransferHTTPS::StartNextFragment()
 		return SendRequest();
 	}
 
-	if ( m_pDownload->NeedTigerTree() && ( ! m_sTigerTree.IsEmpty() || _tcsistr( m_pSource->m_sURL, _T("?urn:") ) != NULL ) )
+	if ( m_pDownload->NeedTigerTree() && ( ! m_sTigerTree.empty() || _tcsistr( m_pSource->m_sURL.c_str(), L"?urn:" ) != NULL ) )
 	{
-		if ( m_sTigerTree.IsEmpty() && m_pDownload->m_oTiger && Settings.Downloads.VerifyTiger && ! m_bTigerIgnore )
+		if ( m_sTigerTree.empty() && m_pDownload->m_oTiger && Settings.Downloads.VerifyTiger && ! m_bTigerIgnore )
 		{
 			// Converting urn containing tiger tree root to
 			// "/gnutella/thex/v1?urn:tree:tiger/:{TIGER_ROOT}&depth={TIGER_HEIGHT}&ed2k={0/1}"
 			// in case if "X-Thex-URI" and "X-TigerTree-Path" headers will be absent or it is a "GIV" (push) connection
-			m_sTigerTree.Format( L"/gnutella/thex/v1?%s&depth=%u&ed2k=%d", (LPCTSTR)m_pDownload->m_oTiger.toUrn(),
-				Settings.Library.TigerHeight, ( Settings.Downloads.VerifyED2K ? 1 : 0 ) );
+			m_sTigerTree = std::format( L"/gnutella/thex/v1?{}&depth={}&ed2k={}",  m_pDownload->m_oTiger.toUrn().c_str(), 
+				Settings.Library.TigerHeight,  ( Settings.Downloads.VerifyED2K ? 1 : 0 )  );
 		}
 
-		if ( ! m_sTigerTree.IsEmpty() )
+		if ( ! m_sTigerTree.empty() )
 		{
-			theApp.Message( MSG_INFO,IDS_DOWNLOAD_TIGER_REQUEST, (LPCTSTR)m_pDownload->GetDisplayName(),(LPCTSTR)m_sAddress );
+			wprintf( L"Requesting tiger-tree volume for \"%s\" from %s...\n", m_pDownload->GetDisplayName().c_str(), m_sAddress.c_str() );
 
 			m_bTigerFetch = TRUE;
 			m_bTigerIgnore = TRUE;
@@ -265,9 +262,9 @@ BOOL CDownloadTransferHTTPS::StartNextFragment()
 		}
 	}
 
-	if ( m_pSource && ! m_pSource->m_bMetaIgnore && ! m_sMetadata.IsEmpty() )
+	if ( m_pSource && ! m_pSource->m_bMetaIgnore && ! m_sMetadata.empty() )
 	{
-		theApp.Message( MSG_INFO, IDS_DOWNLOAD_METADATA_REQUEST, (LPCTSTR)m_pDownload->GetDisplayName(), (LPCTSTR)m_sAddress );
+		wprintf( L"Requesting metadata for \"%s\" from %s...\n", m_pDownload->GetDisplayName().c_str(), m_sAddress.c_str() );
 
 		m_bMetaFetch = TRUE;
 		m_pSource->m_bMetaIgnore = TRUE;
@@ -279,14 +276,14 @@ BOOL CDownloadTransferHTTPS::StartNextFragment()
 	{
 		m_bWantBackwards = ChunkifyRequest( &m_nOffset, &m_nLength, Settings.Downloads.ChunkSize, TRUE );
 		
-		theApp.Message( MSG_INFO, IDS_DOWNLOAD_FRAGMENT_REQUEST, m_nOffset, m_nOffset + m_nLength - 1, (LPCTSTR)m_pDownload->GetDisplayName(), (LPCTSTR)m_sAddress );
+		wprintf( L"Requesting download fragment (%I64u-%I64u) of \"%s\" from %s.\n", m_nOffset, m_nOffset + m_nLength - 1, m_pDownload->GetDisplayName().c_str(), m_sAddress.c_str() );
 		
 		return SendRequest();
 	}
 
 	if ( m_pSource != NULL ) m_pSource->SetAvailableRanges( NULL );
 		
-	theApp.Message( MSG_INFO, IDS_DOWNLOAD_FRAGMENT_END, (LPCTSTR)m_sAddress );
+	wprintf( L"No more download fragments, closing connection to %s.\n", m_sAddress.c_str() );
 	Close( TRI_TRUE );
 		
 	return FALSE;
@@ -316,33 +313,33 @@ BOOL CDownloadTransferHTTPS::SendRequest()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	CString strLine;
+	std::wstring strLine;
 	
 	CShareazaURL pURL;
-	if ( ! pURL.Parse( m_pSource->m_sURL, FALSE ) || pURL.m_nProtocol != PROTOCOL_SSL ) return FALSE;
+	if ( ! pURL.Parse( m_pSource->m_sURL.c_str(), FALSE ) || pURL.m_nProtocol != PROTOCOL_SSL ) return FALSE;
 	
 	if ( m_bTigerFetch )
 	{
 		pURL.m_sPath = m_sTigerTree;
-		m_sTigerTree.Empty();
+		m_sTigerTree.clear();
 	}
 	else if ( m_bMetaFetch )
 	{
 		pURL.m_sPath = m_sMetadata;
-		m_sMetadata.Empty();
+		m_sMetadata.clear();
 	}
 	
 	if ( Settings.Downloads.RequestHTTP11 )
 	{
-		strLine.Format( _T("GET %s HTTP/1.1\r\n"), (LPCTSTR)pURL.m_sPath );
+		strLine = std::format( L"GET {} HTTP/1.1\r\n",  pURL.m_sPath.c_str()  );
 		Write( strLine );
 		
-		strLine.Format( _T("Host: %s\r\n"), (LPCTSTR)pURL.m_sAddress );
+		strLine = std::format( L"Host: {}\r\n",  pURL.m_sAddress.c_str()  );
 		Write( strLine );
 	}
 	else
 	{
-		strLine.Format( _T("GET %s HTTP/1.0\r\n"), (LPCTSTR)m_pSource->m_sURL );
+		strLine = std::format( L"GET {} HTTP/1.0\r\n",  m_pSource->m_sURL.c_str()  );
 		Write( strLine );
 	}
 
@@ -363,11 +360,11 @@ BOOL CDownloadTransferHTTPS::SendRequest()
 	{
 		if ( m_nLength == SIZE_UNKNOWN || m_nLength == 0 || m_nOffset + m_nLength == m_pDownload->m_nSize )
 		{
-			strLine.Format( _T("Range: bytes=%I64u-\r\n"), m_nOffset );
+			strLine = std::format( L"Range: bytes={}-\r\n",  m_nOffset  );
 		}
 		else
 		{
-			strLine.Format( _T("Range: bytes=%I64u-%I64u\r\n"), m_nOffset, m_nOffset + m_nLength - 1 );
+			strLine = std::format( L"Range: bytes={}-{}\r\n",  m_nOffset,  m_nOffset + m_nLength - 1  );
 		}
 		Write( strLine );
 	}
@@ -384,7 +381,7 @@ BOOL CDownloadTransferHTTPS::SendRequest()
 	
 	strLine = Settings.SmartAgent();
 	
-	if ( strLine.GetLength() )
+	if ( strLine.length() )
 	{
 		Write( _P("User-Agent: ") );
 		Write( strLine );
@@ -395,23 +392,23 @@ BOOL CDownloadTransferHTTPS::SendRequest()
 	{
 		if ( m_bInitiated ) SendMyAddress();
 		
-		strLine = MyProfile.GetNick().Left( 255 );
+		strLine = MyProfile.GetNick().substr( 0,  255  );
 		
-		if ( strLine.GetLength() > 0 )
+		if ( strLine.length() > 0 )
 		{
 			Write( _P("X-Nick: ") );
-			Write( URLEncode( strLine ) );
+			Write( URLEncode( strLine.c_str() ) );
 			Write( _P("\r\n") );
 		}
 	}
 	
 	if ( m_pSource->m_nPort == INTERNET_DEFAULT_HTTPS_PORT )
 	{
-		int32_t nSlash = m_pSource->m_sURL.ReverseFind( '/' );
+		int32_t nSlash = m_pSource->m_sURL.rfind(  '/'  );
 		if ( nSlash > 0 )
 		{
 			Write( _P("Referrer: ") );
-			Write( m_pSource->m_sURL.Left( nSlash + 1 ) );
+			Write( m_pSource->m_sURL.substr( 0,  nSlash + 1  ) );
 			Write( _P("\r\n") );
 		}
 	}
@@ -451,7 +448,7 @@ BOOL CDownloadTransferHTTPS::SendRequest()
 			{
 				strLine = m_pDownload->GetSourceURLs( &m_pSourcesSent, 15,
 					( m_pSource->m_nGnutella < 2 ) ? PROTOCOL_G1 : PROTOCOL_SSL, m_pSource );
-				if ( strLine.GetLength() )
+				if ( strLine.length() )
 				{
 					if ( m_pSource->m_nGnutella < 2 )
 						Write( _P("X-Alt: ") );
@@ -469,15 +466,15 @@ BOOL CDownloadTransferHTTPS::SendRequest()
 					{
 						if ( m_pSource->m_nGnutella < 2 )
 						{
-							strLine.Format( _T("%s:%u"),
-								(LPCTSTR)CString( inet_ntoa( MyAddress ) ),
-								htons( Network.m_pHost.sin_port ) );
+							strLine = std::format( L"{}:{}", 
+								WideFromAscii( inet_ntoa( MyAddress  ) ).c_str(), 
+								htons( Network.m_pHost.sin_port )  );
 							Write( _P("X-Alt: ") );
 						}
 						else
 						{
 							strLine = m_pDownload->GetURL( MyAddress,
-								htons( Network.m_pHost.sin_port ) ) + _T(" ") +
+								htons( Network.m_pHost.sin_port ) ) + L" " +
 								TimeToString( time( NULL ) - 180 );
 							Write( _P("Alt-Location: ") );
 						}
@@ -488,7 +485,7 @@ BOOL CDownloadTransferHTTPS::SendRequest()
 					if ( m_pSource->m_nGnutella < 2 )
 					{
 						strLine = m_pDownload->GetTopFailedSources( 15, PROTOCOL_G1 );
-						if ( strLine.GetLength() )
+						if ( strLine.length() )
 						{
 							Write( _P("X-NAlt: ") );
 							Write( strLine );
@@ -513,7 +510,7 @@ BOOL CDownloadTransferHTTPS::SendRequest()
 	m_bGotRanges		= FALSE;
 	m_bQueueFlag		= FALSE;
 	m_nContentLength	= SIZE_UNKNOWN;
-	m_sContentType.Empty();
+	m_sContentType.clear();
 	m_bGzip				= FALSE;
 	m_bCompress			= FALSE;
 	m_bDeflate			= FALSE;
@@ -546,7 +543,7 @@ BOOL CDownloadTransferHTTPS::OnRun()
 	case dtsConnecting:
 		if ( tNow - m_tConnected > Settings.Connection.TimeoutConnect )
 		{
-			theApp.Message( MSG_ERROR, IDS_CONNECTION_TIMEOUT_CONNECT, (LPCTSTR)m_sAddress );
+			wprintf( L"Timed out connecting to %s.\n", m_sAddress.c_str() );
 			if ( m_pSource != NULL ) m_pSource->PushRequest();
 			Close( TRI_UNKNOWN );
 			return FALSE;
@@ -557,7 +554,7 @@ BOOL CDownloadTransferHTTPS::OnRun()
 	case dtsHeaders:
 		if ( tNow - m_tRequest > Settings.Connection.TimeoutHandshake )
 		{
-			theApp.Message( MSG_ERROR, IDS_DOWNLOAD_REQUEST_TIMEOUT, (LPCTSTR)m_sAddress );
+			wprintf( L"Download request to %s timed out, closing connection.\n", m_sAddress.c_str() );
 			Close( m_bBusyFault || m_bQueueFlag ? TRI_TRUE : TRI_UNKNOWN );
 			return FALSE;
 		}
@@ -569,7 +566,7 @@ BOOL CDownloadTransferHTTPS::OnRun()
 	case dtsMetadata:
 		if ( tNow - m_mInput.tLast > Settings.Connection.TimeoutTraffic * 2 )
 		{
-			theApp.Message( MSG_ERROR, IDS_DOWNLOAD_TRAFFIC_TIMEOUT, (LPCTSTR)m_sAddress );
+			wprintf( L"Closing download connection %s due to lack of traffic.\n", m_sAddress.c_str() );
 			Close( TRI_TRUE );
 			return FALSE;
 		}
@@ -578,7 +575,7 @@ BOOL CDownloadTransferHTTPS::OnRun()
 	case dtsBusy:
 		if ( tNow - m_tRequest > 1000 )
 		{
-			theApp.Message( MSG_ERROR, IDS_DOWNLOAD_BUSY, (LPCTSTR)m_sAddress, Settings.Downloads.RetryDelay / 1000 );
+			wprintf( L"Download host %s is busy, retrying in %i seconds.\n", m_sAddress.c_str(), Settings.Downloads.RetryDelay / 1000 );
 			Close( TRI_TRUE );
 			return FALSE;
 		}
@@ -637,51 +634,51 @@ BOOL CDownloadTransferHTTPS::ReadResponseLine()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	CString strLine, strCode, strMessage;
+	std::wstring strLine, strCode, strMessage;
 
 	if ( ! Read( strLine ) ) return TRUE;
-	if ( strLine.IsEmpty() ) return TRUE;
+	if ( strLine.empty() ) return TRUE;
 
-	if ( strLine.GetLength() > HTTP_HEADER_MAX_LINE ) strLine = _T("#LINE_TOO_LONG#");
+	if ( strLine.length() > HTTP_HEADER_MAX_LINE ) strLine = L"#LINE_TOO_LONG#";
 
-	theApp.Message( MSG_DEBUG | MSG_FACILITY_INCOMING, _T("%s >> DOWNLOAD RESPONSE: %s"), (LPCTSTR)m_sAddress, (LPCTSTR)strLine );
+	wprintf( L"%s >> DOWNLOAD RESPONSE: %s\n", m_sAddress.c_str(), strLine.c_str() );
 
-	if ( strLine.GetLength() >= 12 && strLine.Left( 9 ) == _T("HTTP/1.1 ") )
+	if ( strLine.length() >= 12 && strLine.substr( 0,  9  ) == L"HTTP/1.1 " )
 	{
-		strCode		= strLine.Mid( 9, 3 );
-		strMessage	= strLine.Mid( 12 );
+		strCode		= strLine.substr( (std::min)( size_t(  9 ), strLine.size() ),  3  );
+		strMessage	= strLine.substr( (std::min)( size_t(  12  ), strLine.size() ) );
 		m_bKeepAlive = TRUE;
 	}
-	else if ( strLine.GetLength() >= 12 && strLine.Left( 9 ) == _T("HTTP/1.0 ") )
+	else if ( strLine.length() >= 12 && strLine.substr( 0,  9  ) == L"HTTP/1.0 " )
 	{
-		strCode		= strLine.Mid( 9, 3 );
-		strMessage	= strLine.Mid( 12 );
+		strCode		= strLine.substr( (std::min)( size_t(  9 ), strLine.size() ),  3  );
+		strMessage	= strLine.substr( (std::min)( size_t(  12  ), strLine.size() ) );
 		m_bKeepAlive = FALSE;
 	}
-	else if ( strLine.GetLength() >= 8 && strLine.Left( 4 ) == _T("HTTP") )
+	else if ( strLine.length() >= 8 && strLine.substr( 0,  4  ) == L"HTTP" )
 	{
-		strCode		= strLine.Mid( 5, 3 );
-		strMessage	= strLine.Mid( 8 );
-		theApp.Message( MSG_DEBUG, _T("HTTP with unknown version: %s"), (LPCTSTR)strLine );
+		strCode		= strLine.substr( (std::min)( size_t(  5 ), strLine.size() ),  3  );
+		strMessage	= strLine.substr( (std::min)( size_t(  8  ), strLine.size() ) );
+		wprintf( L"HTTP with unknown version: %s\n", strLine.c_str() );
 		m_bKeepAlive = FALSE;
 	}
 	else
 	{
-		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_NOHTTP, (LPCTSTR)m_sAddress );
+		wprintf( L"Download host %s responded with an invalid HTTP response.\n", m_sAddress.c_str() );
 		Close( TRI_FALSE );
 		return FALSE;
 	}
 
-	if ( strCode == _T("200") || strCode == _T("206") )
+	if ( strCode == L"200" || strCode == L"206" )
 	{
 		SetState( dtsHeaders );
 		m_pSource->m_nFailures = 0;
 		m_pSource->m_nBusyCount = 0;
 	}
-	else if ( strCode == _T("503") )
+	else if ( strCode == L"503" )
 	{
 		// 503 response without an X-Available-Ranges header means the complete file is available
-		if ( _tcsistr( strMessage, _T("range") ) != NULL )
+		if ( _tcsistr( strMessage.c_str(), L"range" ) != NULL )
 		{
 			m_bRangeFault = TRUE;
 		}
@@ -693,22 +690,21 @@ BOOL CDownloadTransferHTTPS::ReadResponseLine()
 		
 		SetState( dtsHeaders );
 	}
-	else if ( strCode == _T("416") )
+	else if ( strCode == L"416" )
 	{
 		m_bRangeFault = TRUE;
 		SetState( dtsHeaders );
 	}
-	else if ( strCode == _T("301") || strCode == _T("302") )
+	else if ( strCode == L"301" || strCode == L"302" )
 	{
 		m_bRedirect = TRUE;
 		SetState( dtsHeaders );
 	}
 	else
 	{
-		strMessage.TrimLeft();
-		if ( strMessage.GetLength() > 128 ) strMessage = _T("No Message");
-		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_HTTPCODE, (LPCTSTR)m_sAddress,
-			(LPCTSTR)strCode, (LPCTSTR)strMessage );
+		strMessage.erase( 0, strMessage.find_first_not_of( L" \t\r\n" ) );
+		if ( strMessage.length() > 128 ) strMessage = L"No Message";
+		wprintf( L"Download host %s responded with %s (%s).\n", m_sAddress.c_str(), strCode.c_str(), strMessage.c_str() );
 		SetState( dtsHeaders );
 		m_bBadResponse = TRUE;
 	}
@@ -721,52 +717,52 @@ BOOL CDownloadTransferHTTPS::ReadResponseLine()
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferHTTPS read header lines
 
-BOOL CDownloadTransferHTTPS::OnHeaderLine(CString& strHeader, CString& strValue)
+BOOL CDownloadTransferHTTPS::OnHeaderLine(std::wstring& strHeader, std::wstring& strValue)
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
 	if ( ! CDownloadTransfer::OnHeaderLine( strHeader, strValue ) )
 		return FALSE;
 
-	if ( strHeader.CompareNoCase( _T("Server") ) == 0 )
+	if ( _wcsicmp( strHeader.c_str(), L"Server" ) == 0 )
 	{
 		m_sUserAgent = strValue;
-		m_bClientExtended = VendorCache.IsExtended( m_sUserAgent );
+		m_bClientExtended = VendorCache.IsExtended( m_sUserAgent.c_str() );
 		
-		if ( Security.IsAgentBlocked( m_sUserAgent ) )
+		if ( Security.IsAgentBlocked( m_sUserAgent.c_str() ) )
 		{
 			Close( TRI_FALSE );
 			return FALSE;
 		}
 
 		m_pSource->m_sServer = strValue;
-		if ( m_pSource->m_sServer.GetLength() > 64 ) m_pSource->m_sServer = m_pSource->m_sServer.Left( 64 );
+		if ( m_pSource->m_sServer.length() > 64 ) m_pSource->m_sServer = m_pSource->m_sServer.substr( 0,  64  );
 
 		if ( m_bClientExtended ) m_pSource->SetGnutella( 3 );
-		if ( _tcsistr( m_sUserAgent, _T("trustyfiles") ) != NULL ) m_pSource->SetGnutella( 3 );
-		if ( _tcsistr( m_sUserAgent, _T("gnucdna") ) != NULL ) m_pSource->SetGnutella( 3 );
-		if ( _tcsistr( m_sUserAgent, _T("vagaa") ) != NULL ) m_pSource->SetGnutella( 3 );
-		if ( _tcsistr( m_sUserAgent, _T("mxie") ) != NULL ) m_pSource->SetGnutella( 3 );
-		if ( _tcsistr( m_sUserAgent, _T("adagio") ) != NULL ) m_pSource->SetGnutella( 2 );
+		if ( _tcsistr( m_sUserAgent.c_str(), L"trustyfiles" ) != NULL ) m_pSource->SetGnutella( 3 );
+		if ( _tcsistr( m_sUserAgent.c_str(), L"gnucdna" ) != NULL ) m_pSource->SetGnutella( 3 );
+		if ( _tcsistr( m_sUserAgent.c_str(), L"vagaa" ) != NULL ) m_pSource->SetGnutella( 3 );
+		if ( _tcsistr( m_sUserAgent.c_str(), L"mxie" ) != NULL ) m_pSource->SetGnutella( 3 );
+		if ( _tcsistr( m_sUserAgent.c_str(), L"adagio" ) != NULL ) m_pSource->SetGnutella( 2 );
 	}
-	else if ( strHeader.CompareNoCase( _T("Connection") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"Connection" ) == 0 )
 	{
-		if ( strValue.CompareNoCase( _T("Keep-Alive") ) == 0 ) m_bKeepAlive = TRUE;
-		if ( strValue.CompareNoCase( _T("close") ) == 0 ) m_bKeepAlive = FALSE;
+		if ( _wcsicmp( strValue.c_str(), L"Keep-Alive" ) == 0 ) m_bKeepAlive = TRUE;
+		if ( _wcsicmp( strValue.c_str(), L"close" ) == 0 ) m_bKeepAlive = FALSE;
 	}
-	else if ( strHeader.CompareNoCase( _T("Content-Length") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"Content-Length" ) == 0 )
 	{
 		QWORD nTotal;
-		if ( _stscanf( strValue, _T("%I64u"), &nTotal ) == 1 && nTotal > 0 )
+		if ( _stscanf( strValue.c_str(), L"%I64u", &nTotal ) == 1 && nTotal > 0 )
 		{
 			m_nContentLength = nTotal;
 		}
 	}
-	else if ( strHeader.CompareNoCase( _T("Content-Range") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"Content-Range" ) == 0 )
 	{
 		QWORD nFirst, nLast, nTotal;
-		if ( ( _stscanf( strValue, _T("bytes %I64u-%I64u/%I64u"), &nFirst, &nLast, &nTotal ) == 3 ||
-			   _stscanf( strValue, _T("bytes=%I64u-%I64u/%I64u"), &nFirst, &nLast, &nTotal ) == 3 ) &&
+		if ( ( _stscanf( strValue.c_str(), L"bytes %I64u-%I64u/%I64u", &nFirst, &nLast, &nTotal ) == 3 ||
+			   _stscanf( strValue.c_str(), L"bytes=%I64u-%I64u/%I64u", &nFirst, &nLast, &nTotal ) == 3 ) &&
 			   nFirst <= nLast && nTotal > 0 && nLast < nTotal )
 		{
 			if ( m_bTigerFetch || m_bMetaFetch )
@@ -782,8 +778,7 @@ BOOL CDownloadTransferHTTPS::OnHeaderLine(CString& strHeader, CString& strValue)
 			}
 			else if ( m_pDownload->m_nSize != nTotal )
 			{
-				theApp.Message( MSG_ERROR, IDS_DOWNLOAD_WRONG_SIZE, (LPCTSTR)m_sAddress,
-					(LPCTSTR)m_pDownload->GetDisplayName() );
+				wprintf( L"Download host %s's version of \"%s\" has a different length, aborting.\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 				Close( TRI_FALSE );
 				return FALSE;
 			}
@@ -806,13 +801,11 @@ BOOL CDownloadTransferHTTPS::OnHeaderLine(CString& strHeader, CString& strValue)
 				m_nOffset = nFirst;
 				m_nLength = nLast - nFirst + 1;
 				
-				theApp.Message( MSG_INFO, IDS_DOWNLOAD_USEFUL_RANGE, (LPCTSTR)m_sAddress,
-					m_nOffset, m_nOffset + m_nLength - 1, (LPCTSTR)m_pDownload->GetDisplayName() );
+				wprintf( L"Download host %s responded with a different, but useful range (%I64i-%I64i) of \"%s\".\n", m_sAddress.c_str(), m_nOffset, m_nOffset + m_nLength - 1, m_pDownload->GetDisplayName().c_str() );
 			}
 			else
 			{
-				theApp.Message( MSG_ERROR, IDS_DOWNLOAD_WRONG_RANGE, (LPCTSTR)m_sAddress,
-					(LPCTSTR)m_pDownload->GetDisplayName() );
+				wprintf( L"Download host %s responded with a useless byte range of \"%s\", pending.\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 				Close( TRI_TRUE );
 				
 				return FALSE;
@@ -822,51 +815,51 @@ BOOL CDownloadTransferHTTPS::OnHeaderLine(CString& strHeader, CString& strValue)
 			m_bGotRange = TRUE;
 		}
 	}
-	else if ( strHeader.CompareNoCase( _T("Content-Type") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"Content-Type" ) == 0 )
 	{
 		m_sContentType = strValue;
 	}
-	else if ( strHeader.CompareNoCase( _T("Content-Encoding") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"Content-Encoding" ) == 0 )
 	{
-		if ( _tcsistr( strValue, _T("backwards") ) )
+		if ( _tcsistr( strValue.c_str(), L"backwards" ) )
 		{
 			m_bRecvBackwards = TRUE;
 			if ( ! Settings.Downloads.AllowBackwards )
 			{
-				theApp.Message( MSG_DEBUG, _T( "Backwards encoding disabled" ) );
+				wprintf( L"Backwards encoding disabled\n" );
 				Close( TRI_FALSE );
 				return FALSE;
 			}
 		}
-		if ( _tcsistr( strValue, _T("gzip") ) )		// gzip or x-gzip
+		if ( _tcsistr( strValue.c_str(), L"gzip" ) )		// gzip or x-gzip
 		{
 			m_bGzip = TRUE;
-			theApp.Message( MSG_DEBUG, _T( "Gzip encoding not supported" ) );
+			wprintf( L"Gzip encoding not supported\n" );
 			Close( TRI_FALSE );
 			return FALSE;
 		}
-		if ( _tcsistr( strValue, _T("compress") ) )	// compress or x-compress
+		if ( _tcsistr( strValue.c_str(), L"compress" ) )	// compress or x-compress
 		{
 			m_bCompress = TRUE;
-			theApp.Message( MSG_DEBUG, _T( "Compress encoding not supported" ) );
+			wprintf( L"Compress encoding not supported\n" );
 			Close( TRI_FALSE );
 			return FALSE;
 		}
-		if ( _tcsistr( strValue, _T("deflate") ) )	// deflate
+		if ( _tcsistr( strValue.c_str(), L"deflate" ) )	// deflate
 		{
 			m_bDeflate = TRUE;
-			theApp.Message( MSG_DEBUG, _T( "Deflate encoding not supported" ) );
+			wprintf( L"Deflate encoding not supported\n" );
 			Close( TRI_FALSE );
 			return FALSE;
 		}
 	}
-	else if ( strHeader.CompareNoCase( _T("Content-Language") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"Content-Language" ) == 0 )
 	{
 		// It would be nice to show in the future
 	}
-	else if ( strHeader.CompareNoCase( _T("Transfer-Encoding") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"Transfer-Encoding" ) == 0 )
 	{
-		if ( _tcsistr( strValue, _T("chunked") ) )
+		if ( _tcsistr( strValue.c_str(), L"chunked" ) )
 		{
 			m_bChunked = TRUE;
 			m_ChunkState = Header;
@@ -874,189 +867,198 @@ BOOL CDownloadTransferHTTPS::OnHeaderLine(CString& strHeader, CString& strValue)
 		}
 		else
 		{
-			theApp.Message( MSG_DEBUG, _T( "Unknown transfer encoding: %s" ), (LPCTSTR)strValue );
+			wprintf( L"Unknown transfer encoding: %s\n", strValue.c_str() );
 			Close( TRI_FALSE );
 			return FALSE;
 		}
 	}
-	else if (	strHeader.CompareNoCase( _T("X-Gnutella-Content-URN") ) == 0 ||
-				strHeader.CompareNoCase( _T("X-Content-URN") ) == 0 ||
-				strHeader.CompareNoCase( _T("Content-URN") ) == 0 )
+	else if (	_wcsicmp( strHeader.c_str(), L"X-Gnutella-Content-URN" ) == 0 ||
+				_wcsicmp( strHeader.c_str(), L"X-Content-URN" ) == 0 ||
+				_wcsicmp( strHeader.c_str(), L"Content-URN" ) == 0 )
 	{
 		Hashes::Sha1Hash oSHA1;
 		Hashes::TigerHash oTiger;
 		Hashes::Ed2kHash oED2K;
 		Hashes::BtHash oBTH;
 		Hashes::Md5Hash oMD5;
-		CString strURNs = strValue + ',';
-		for ( int32_t nPos = strURNs.Find( ',' ); nPos >= 0 && ! m_pSource->m_bPartialSame; nPos = strURNs.Find( ',' ) )
+		std::wstring strURNs = strValue + L',';
+		for ( int32_t nPos = (int32_t)strURNs.find(  L','  ); nPos >= 0 && ! m_pSource->m_bPartialSame; nPos = (int32_t)strURNs.find(  L','  ) )
 		{
-			strValue = strURNs.Left( nPos ).TrimLeft();
-			strURNs = strURNs.Mid( nPos + 1 );
+			strValue = strURNs.substr( 0,  nPos  );
+			strValue.erase( 0, strValue.find_first_not_of( L" \t\r\n" ) );
+			strURNs = strURNs.substr( (std::min)( size_t(  nPos + 1  ), strURNs.size() ) );
 			
-			if (   ( !oSHA1 .fromUrn( strValue ) || m_pSource->CheckHash( oSHA1  ) )
-				&& ( !oTiger.fromUrn( strValue ) || m_pSource->CheckHash( oTiger ) )
-				&& ( !oED2K .fromUrn( strValue ) || m_pSource->CheckHash( oED2K  ) )
-				&& ( !oMD5  .fromUrn( strValue ) || m_pSource->CheckHash( oMD5   ) )
-				&& ( !oBTH  .fromUrn( strValue ) || ( m_pSource->CheckHash( oBTH   ), TRUE ) ) )
+			if (   ( !oSHA1 .fromUrn( strValue.c_str() ) || m_pSource->CheckHash( oSHA1  ) )
+				&& ( !oTiger.fromUrn( strValue.c_str() ) || m_pSource->CheckHash( oTiger ) )
+				&& ( !oED2K .fromUrn( strValue.c_str() ) || m_pSource->CheckHash( oED2K  ) )
+				&& ( !oMD5  .fromUrn( strValue.c_str() ) || m_pSource->CheckHash( oMD5   ) )
+				&& ( !oBTH  .fromUrn( strValue.c_str() ) || ( m_pSource->CheckHash( oBTH   ), TRUE ) ) )
 			{
 				continue;
 			}
-			theApp.Message( MSG_ERROR, IDS_DOWNLOAD_WRONG_HASH, (LPCTSTR)m_sAddress, (LPCTSTR)m_pDownload->GetDisplayName() );
+			wprintf( L"Download host %s's version of \"%s\" has a different URN, aborting.\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 			Close( TRI_FALSE );
 			return FALSE;
 		}
 		m_pSource->SetGnutella( 1 );
 	}
-	else if ( strHeader.CompareNoCase( _T("X-Metadata-Path") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"X-Metadata-Path" ) == 0 )
 	{
 		if ( Settings.Downloads.Metadata )
 			m_sMetadata = strValue;
 	}
-	else if ( strHeader.CompareNoCase( _T("X-TigerTree-Path") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"X-TigerTree-Path" ) == 0 )
 	{
 		if ( Settings.Downloads.VerifyTiger && ! m_bTigerIgnore )
 		{
-			if ( strValue.Find( _T("tigertree/v1") ) < 0 &&
-				 strValue.Find( _T("tigertree/v2") ) < 0 )
+			if ( strValue.find(  L"tigertree/v1"  ) == std::wstring::npos &&
+				 strValue.find(  L"tigertree/v2"  ) == std::wstring::npos )
 			{
 				m_sTigerTree = strValue;
 			}
 		}
 	}
-	else if ( strHeader.CompareNoCase( _T("X-Thex-URI") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"X-Thex-URI" ) == 0 )
 	{
 		if ( Settings.Downloads.VerifyTiger && ! m_bTigerIgnore )
 		{
-			if ( strValue[ 0 ] == _T('/') )
+			if ( strValue[ 0 ] == L'/' )
 			{
-				m_sTigerTree = strValue.SpanExcluding( _T("; ") );
-				m_sTigerTree.Replace( _T("ed2k=0"), _T("ed2k=1") );
+				size_t nStop = strValue.find_first_of( L"; " );
+				m_sTigerTree = ( nStop == std::wstring::npos ) ? strValue : strValue.substr( 0, nStop );
+				/* Replace */ for ( size_t rpos = 0; ( rpos = m_sTigerTree.find(  L"ed2k=0", rpos ) ) != std::wstring::npos; ) { m_sTigerTree.replace( rpos, wcslen(  L"ed2k=0" ),  L"ed2k=1"  ); rpos += wcslen(  L"ed2k=1"  ); };
 			}
 		}
 		m_pSource->SetGnutella( 1 );
 	}
-	else if (	strHeader.CompareNoCase( _T("X-Gnutella-Alternate-Location") ) == 0 ||
-				strHeader.CompareNoCase( _T("Alt-Location") ) == 0 ||
-				strHeader.CompareNoCase( _T("X-Alt") ) == 0 )
+	else if (	_wcsicmp( strHeader.c_str(), L"X-Gnutella-Alternate-Location" ) == 0 ||
+				_wcsicmp( strHeader.c_str(), L"Alt-Location" ) == 0 ||
+				_wcsicmp( strHeader.c_str(), L"X-Alt" ) == 0 )
 	{
 		if ( Settings.Library.SourceMesh )
-			m_pDownload->AddSourceURLs( strValue, 0, m_pSource->m_bPartialSame );
+			m_pDownload->AddSourceURLs( strValue.c_str(), 0, m_pSource->m_bPartialSame );
 		m_pSource->SetGnutella( 1 );
 	}
-	else if ( strHeader.CompareNoCase( _T("X-Available-Ranges") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"X-Available-Ranges" ) == 0 )
 	{
 		m_bGotRanges = TRUE;
-		m_pSource->SetAvailableRanges( strValue );
+		m_pSource->SetAvailableRanges( strValue.c_str() );
 		m_pSource->SetGnutella( 1 );
 		if ( m_pSource->m_oAvailable.empty() )
 		{
-			theApp.Message( MSG_DEBUG, _T( "header did not include valid ranges, dropping source..." ) );
+			wprintf( L"header did not include valid ranges, dropping source...\n" );
 			Close( TRI_FALSE );
 			return FALSE;
 		}
 	}
-	else if ( strHeader.CompareNoCase( _T("X-Queue") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"X-Queue" ) == 0 )
 	{
 		m_pSource->SetGnutella( 1 );
 		
 		m_bQueueFlag = TRUE;
 		ToLower( strValue );
 		
-		int32_t nPos = strValue.Find( _T("position=") );
-		if ( nPos >= 0 ) _stscanf( strValue.Mid( nPos + 9 ), _T("%lu"), &m_nQueuePos );
+		int32_t nPos = strValue.find(  L"position="  );
+		if ( nPos >= 0 ) _stscanf( strValue.substr( (std::min)( size_t(  nPos + 9  ), strValue.size() ) ).c_str(), L"%lu", &m_nQueuePos );
 		
-		nPos = strValue.Find( _T("length=") );
-		if ( nPos >= 0 ) _stscanf( strValue.Mid( nPos + 7 ), _T("%lu"), &m_nQueueLen );
+		nPos = strValue.find(  L"length="  );
+		if ( nPos >= 0 ) _stscanf( strValue.substr( (std::min)( size_t(  nPos + 7  ), strValue.size() ) ).c_str(), L"%lu", &m_nQueueLen );
 		
 		uint32_t nLimit = 0;
 		
-		nPos = strValue.Find( _T("pollmin=") );
-		if ( nPos >= 0 && _stscanf( strValue.Mid( nPos + 8 ), _T("%lu"), &nLimit ) == 1 )
+		nPos = strValue.find(  L"pollmin="  );
+		if ( nPos >= 0 && _stscanf( strValue.substr( (std::min)( size_t(  nPos + 8  ), strValue.size() ) ).c_str(), L"%lu", &nLimit ) == 1 )
 		{
 			m_nRetryDelay = max( m_nRetryDelay, nLimit * 1000 + 3000  );
 		}
 		
-		nPos = strValue.Find( _T("pollmax=") );
-		if ( nPos >= 0 && _stscanf( strValue.Mid( nPos + 8 ), _T("%lu"), &nLimit ) == 1 )
+		nPos = strValue.find(  L"pollmax="  );
+		if ( nPos >= 0 && _stscanf( strValue.substr( (std::min)( size_t(  nPos + 8  ), strValue.size() ) ).c_str(), L"%lu", &nLimit ) == 1 )
 		{
 			m_nRetryDelay = min( m_nRetryDelay, nLimit * 1000 - 8000 );
 		}
 
-		nPos = strValue.Find( _T("id=") );
+		nPos = strValue.find(  L"id="  );
 		if ( nPos >= 0 )
 		{
-			m_sQueueName = strValue.Mid( nPos + 3 );
-			m_sQueueName.TrimLeft();
-			if ( m_sQueueName.Find( '\"' ) == 0 )
+			m_sQueueName = strValue.substr( (std::min)( size_t(  nPos + 3  ), strValue.size() ) );
+			m_sQueueName.erase( 0, m_sQueueName.find_first_not_of( L" \t\r\n" ) );
+			if ( m_sQueueName.find(  '\"'  ) == 0 )
 			{
-				m_sQueueName = m_sQueueName.Mid( 1 ).SpanExcluding( _T("\"") );
+				m_sQueueName = m_sQueueName.substr( (std::min)( size_t(  1  ), m_sQueueName.size() ) );
+				size_t nStop = m_sQueueName.find_first_of( L"\"" );
+				if ( nStop != std::wstring::npos ) m_sQueueName.erase( nStop );
 			}
 			else
 			{
-				m_sQueueName = m_sQueueName.SpanExcluding( _T("\" ") );
+				size_t nStop = m_sQueueName.find_first_of( L"\" " );
+				if ( nStop != std::wstring::npos ) m_sQueueName.erase( nStop );
 			}
-			if ( m_sQueueName == _T("s") ) m_sQueueName = _T("Small Queue");
-			else if ( m_sQueueName == _T("l") ) m_sQueueName = _T("Large Queue");
+			if ( m_sQueueName == L"s" ) m_sQueueName = L"Small Queue";
+			else if ( m_sQueueName == L"l" ) m_sQueueName = L"Large Queue";
 		}
 	}
-	else if ( strHeader.CompareNoCase( _T("Retry-After") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"Retry-After" ) == 0 )
 	{
 		uint32_t nLimit = 0;
 
-		if ( _stscanf( strValue, _T("%lu"), &nLimit ) == 1 )
+		if ( _stscanf( strValue.c_str(), L"%lu", &nLimit ) == 1 )
 		{
 			m_nRetryAfter = nLimit;
 		}
 	}
-	else if (	strHeader.CompareNoCase( _T("X-PerHost") ) == 0 ||
-				strHeader.CompareNoCase( _T("X-Gnutella-maxSlotsPerHost") ) == 0 )
+	else if (	_wcsicmp( strHeader.c_str(), L"X-PerHost" ) == 0 ||
+				_wcsicmp( strHeader.c_str(), L"X-Gnutella-maxSlotsPerHost" ) == 0 )
 	{
 		uint32_t nLimit = 0;
 		
-		if ( _stscanf( strValue, _T("%lu"), &nLimit ) != 1 )
+		if ( _stscanf( strValue.c_str(), L"%lu", &nLimit ) != 1 )
 		{
 			Downloads.SetPerHostLimit( &m_pHost.sin_addr, nLimit );
 		}
 	}
-	else if ( strHeader.CompareNoCase( _T("X-Delete-Source") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"X-Delete-Source" ) == 0 )
 	{
 		m_bBadResponse = TRUE;
 	}
-	else if (	strHeader.CompareNoCase( _T("X-Nick") ) == 0 ||
-				strHeader.CompareNoCase( _T("X-Name") ) == 0 ||
-				strHeader.CompareNoCase( _T("X-UserName") ) == 0 )
+	else if (	_wcsicmp( strHeader.c_str(), L"X-Nick" ) == 0 ||
+				_wcsicmp( strHeader.c_str(), L"X-Name" ) == 0 ||
+				_wcsicmp( strHeader.c_str(), L"X-UserName" ) == 0 )
 	{
-		m_pSource->m_sNick = URLDecode( strValue );
+		m_pSource->m_sNick = URLDecode( strValue.c_str() );
 	}
-	else if ( strHeader.CompareNoCase( _T("X-Features") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"X-Features" ) == 0 )
 	{
-		if ( _tcsistr( strValue, _T("g2/") ) != NULL ) m_pSource->SetGnutella( 2 );
-		if ( _tcsistr( strValue, _T("gnet2/") ) != NULL ) m_pSource->SetGnutella( 2 );
-		if ( _tcsistr( strValue, _T("gnutella2/") ) != NULL ) m_pSource->SetGnutella( 2 );
+		if ( _tcsistr( strValue.c_str(), L"g2/" ) != NULL ) m_pSource->SetGnutella( 2 );
+		if ( _tcsistr( strValue.c_str(), L"gnet2/" ) != NULL ) m_pSource->SetGnutella( 2 );
+		if ( _tcsistr( strValue.c_str(), L"gnutella2/" ) != NULL ) m_pSource->SetGnutella( 2 );
 		m_pSource->SetGnutella( 1 );
 	}
-	else if ( strHeader.CompareNoCase( _T("Location") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"Location" ) == 0 )
 	{
 		m_sRedirectionURL = strValue;
 		m_pDownload->SetStableName( false );
 	}
-	else if ( strHeader.CompareNoCase( _T("X-NAlt") ) == 0 ||
-			  strHeader.CompareNoCase( _T("X-PAlt") ) == 0 ||
-			  strHeader.CompareNoCase( _T("FP-1a") ) == 0 ||
-			  strHeader.CompareNoCase( _T("FP-Auth-Challenge") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"X-NAlt" ) == 0 ||
+			  _wcsicmp( strHeader.c_str(), L"X-PAlt" ) == 0 ||
+			  _wcsicmp( strHeader.c_str(), L"FP-1a" ) == 0 ||
+			  _wcsicmp( strHeader.c_str(), L"FP-Auth-Challenge" ) == 0 )
 	{
 		m_pSource->SetGnutella( 1 );
 	}
-	else if ( strHeader.CompareNoCase( _T("Content-Disposition") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"Content-Disposition" ) == 0 )
 	{
 		if ( ! m_pDownload->HasStableName() )
 		{ 
-			const int32_t nPos = strValue.Find( _T("filename=") );
+			const int32_t nPos = strValue.find(  L"filename="  );
 			if ( nPos >= 0 )
 			{
 				// If exactly, it should follow RFC 2184 rules
-				const CString strFilename = URLDecode( strValue.Mid( nPos + 9 ).Trim( _T("\" \t\r\n") ) );
+				const std::wstring strFilenameRaw = strValue.substr( (std::min)( size_t(  nPos + 9  ), strValue.size() ) );
+				std::wstring strFilename = strFilenameRaw;
+				strFilename.erase( 0, strFilename.find_first_not_of( L"\" \t\r\n" ) );
+				strFilename.erase( strFilename.find_last_not_of( L"\" \t\r\n" ) + 1 );
+				strFilename = URLDecode( strFilename.c_str() );
 				if ( m_pDownload->Rename( strFilename ) )
 				{
 					m_pDownload->SetStableName();
@@ -1065,11 +1067,11 @@ BOOL CDownloadTransferHTTPS::OnHeaderLine(CString& strHeader, CString& strValue)
 			}		
 		}
 	}	
-	else if ( strHeader.CompareNoCase( _T("Content-MD5") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"Content-MD5" ) == 0 )
 	{
 		Hashes::Md5Hash oMD5;
-		oMD5.fromString( strValue );
-		theApp.Message( MSG_DEBUG, _T("Content-MD5: %s"), (LPCTSTR)oMD5.toString() );
+		oMD5.fromString( strValue.c_str() );
+		wprintf( L"Content-MD5: %s\n", oMD5.toString().c_str() );
 	}
 
 	return TRUE;
@@ -1096,15 +1098,14 @@ BOOL CDownloadTransferHTTPS::OnHeadersComplete()
 	}
 	else if ( m_bRedirect )
 	{
-		CShareazaURL pURL( m_sRedirectionURL );
+		CShareazaURL pURL( m_sRedirectionURL.c_str() );
 		m_pDownload->AddSourceHit( pURL, TRUE, m_pSource->m_nRedirectionCount + 1 );
 		Close( TRI_FALSE );
 		return FALSE;
 	}
 	else if ( ! m_pSource->CanInitiate( TRUE, TRUE ) )
 	{
-		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_DISABLED,
-			(LPCTSTR)m_pDownload->GetDisplayName(), (LPCTSTR)m_sAddress, (LPCTSTR)m_sUserAgent );
+		wprintf( L"Aborting download of \"%s\" from %s (%s), network disabled.\n", m_pDownload->GetDisplayName().c_str(), m_sAddress.c_str(), m_sUserAgent.c_str() );
 		Close( m_pSource->m_bED2K ? TRI_FALSE : TRI_UNKNOWN );
 		return FALSE;
 	}
@@ -1114,8 +1115,7 @@ BOOL CDownloadTransferHTTPS::OnHeadersComplete()
 		
 		if ( Settings.Downloads.QueueLimit > 0 && m_nQueuePos > Settings.Downloads.QueueLimit )
 		{
-			theApp.Message( MSG_ERROR, IDS_DOWNLOAD_QUEUE_HUGE,
-				(LPCTSTR)m_sAddress, (LPCTSTR)m_pDownload->GetDisplayName(), m_nQueuePos );
+			wprintf( L"Dropping download source %s for \"%s\" because queue position %i is too high.\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str(), m_nQueuePos );
 			Close( TRI_FALSE );
 			return FALSE;
 		}
@@ -1164,8 +1164,7 @@ BOOL CDownloadTransferHTTPS::OnHeadersComplete()
 		{
             // This should fix the PHEX TTH problem with closed connection.
             SetState( dtsTiger );
-            theApp.Message( MSG_INFO, IDS_DOWNLOAD_TIGER_RECV, (LPCTSTR)m_sAddress,
-                (LPCTSTR)m_pSource->m_sServer );
+            wprintf( L"Receiving tiger-tree volume from %s (%s)...\n", m_sAddress.c_str(), m_pSource->m_sServer.c_str() );
 
             return ReadTiger(); // doesn't actually read but updates timings
 		}
@@ -1176,16 +1175,16 @@ BOOL CDownloadTransferHTTPS::OnHeadersComplete()
 		}
 		else if ( m_nOffset > 0 )
 		{
-			theApp.Message( MSG_INFO, IDS_DOWNLOAD_TIGER_RANGE, (LPCTSTR)m_sAddress );
+			wprintf( L"Download host %s could not satisfy the tiger-tree request.\n", m_sAddress.c_str() );
 			Close( TRI_FALSE );
 			return FALSE;
 		}
 		
-		if (	m_sContentType.CompareNoCase( _T("application/tigertree-breadthfirst") ) &&
-				m_sContentType.CompareNoCase( _T("application/dime") ) && 
-				m_sContentType.CompareNoCase( _T("application/binary") ) ) // Content Type used by Phex 
+		if (	_wcsicmp( m_sContentType.c_str(), L"application/tigertree-breadthfirst" ) &&
+				_wcsicmp( m_sContentType.c_str(), L"application/dime" ) && 
+				_wcsicmp( m_sContentType.c_str(), L"application/binary" ) ) // Content Type used by Phex 
 		{
-			theApp.Message( MSG_INFO, IDS_DOWNLOAD_TIGER_RANGE, (LPCTSTR)m_sAddress );
+			wprintf( L"Download host %s could not satisfy the tiger-tree request.\n", m_sAddress.c_str() );
 			Close( TRI_TRUE );
 			return FALSE;
 		}
@@ -1193,8 +1192,7 @@ BOOL CDownloadTransferHTTPS::OnHeadersComplete()
 		SetState( dtsTiger );
 		m_tContent = m_mInput.tLast = GetTickCount();
 		
-		theApp.Message( MSG_INFO, IDS_DOWNLOAD_TIGER_RECV, (LPCTSTR)m_sAddress,
-			(LPCTSTR)m_pSource->m_sServer );
+		wprintf( L"Receiving tiger-tree volume from %s (%s)...\n", m_sAddress.c_str(), m_pSource->m_sServer.c_str() );
 		
 		return ReadTiger();
 	}
@@ -1209,8 +1207,7 @@ BOOL CDownloadTransferHTTPS::OnHeadersComplete()
 		SetState( dtsMetadata );
 		m_tContent = m_mInput.tLast = GetTickCount();
 		
-		theApp.Message( MSG_INFO, IDS_DOWNLOAD_METADATA_RECV,
-			(LPCTSTR)m_sAddress, (LPCTSTR)m_pSource->m_sServer );
+		wprintf( L"Receiving tiger-tree data from %s (%s)...\n", m_sAddress.c_str(), m_pSource->m_sServer.c_str() );
 		
 		return ReadMetadata();
 	}
@@ -1224,8 +1221,7 @@ BOOL CDownloadTransferHTTPS::OnHeadersComplete()
 			}
 			else if ( m_pDownload->m_nSize != m_nContentLength )
 			{
-				theApp.Message( MSG_ERROR, IDS_DOWNLOAD_WRONG_SIZE, (LPCTSTR)m_sAddress,
-					(LPCTSTR)m_pDownload->GetDisplayName() );
+				wprintf( L"Download host %s's version of \"%s\" has a different length, aborting.\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 				Close( TRI_FALSE );
 				return FALSE;
 			}
@@ -1238,8 +1234,7 @@ BOOL CDownloadTransferHTTPS::OnHeadersComplete()
 		
 		if ( ! m_pDownload->IsPositionEmpty( 0 ) )
 		{
-			theApp.Message( MSG_ERROR, IDS_DOWNLOAD_WRONG_RANGE, (LPCTSTR)m_sAddress,
-				(LPCTSTR)m_pDownload->GetDisplayName() );
+			wprintf( L"Download host %s responded with a useless byte range of \"%s\", pending.\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 			Close( TRI_TRUE );
 			return FALSE;
 		}
@@ -1247,7 +1242,7 @@ BOOL CDownloadTransferHTTPS::OnHeadersComplete()
 		m_nOffset = 0;
 		m_nLength = m_nContentLength;
 	}
-	else if ( CFailedSource* pBadSource = m_pDownload->LookupFailedSource( m_pSource->m_sURL ) )
+	else if ( CFailedSource* pBadSource = m_pDownload->LookupFailedSource( m_pSource->m_sURL.c_str() ) )
 	{
 		// We already have it added to the list but the source was offline
 		if ( pBadSource->m_bOffline )
@@ -1265,16 +1260,14 @@ BOOL CDownloadTransferHTTPS::OnHeadersComplete()
 	
 	if ( m_nContentLength != m_nLength )
 	{
-		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_WRONG_RANGE, (LPCTSTR)m_sAddress,
-			(LPCTSTR)m_pDownload->GetDisplayName() );
+		wprintf( L"Download host %s responded with a useless byte range of \"%s\", pending.\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 		Close( TRI_FALSE );
 		return FALSE;
 	}
 	
 	if ( ! m_bKeepAlive ) m_pSource->m_bCloseConn = TRUE;
 	
-	theApp.Message( MSG_INFO, IDS_DOWNLOAD_CONTENT, (LPCTSTR)m_sAddress,
-		(LPCTSTR)m_pSource->m_sServer );
+	wprintf( L"Receiving download content from host %s (%s).\n", m_sAddress.c_str(), m_pSource->m_sServer.c_str() );
 	
 	SetState( dtsDownloading );
 	if ( ! m_pDownload->IsBoosted() )
@@ -1321,7 +1314,7 @@ BOOL CDownloadTransferHTTPS::ReadContent()
 					}
 					if ( i < pInput->m_nLength - 1 )
 					{
-						if ( sscanf_s( (LPCSTR)pInput->m_pBuffer, "%I64x",
+						if ( sscanf_s( (const char*)pInput->m_pBuffer, "%I64x",
 							&m_nChunkLength ) == 1 )
 						{
 							if ( m_nChunkLength == 0 )
@@ -1449,7 +1442,7 @@ BOOL CDownloadTransferHTTPS::ReadContent()
 				m_nLength - m_nPosition );
 			if ( /* m_bInitiated || */ ! bUseful )
 			{
-				theApp.Message( MSG_INFO, IDS_DOWNLOAD_FRAGMENT_OVERLAP, (LPCTSTR)m_sAddress );
+				wprintf( L"Fragment shortened, closing connection to %s.\n", m_sAddress.c_str() );
 				Close( TRI_TRUE );
 				return FALSE;
 			}
@@ -1474,9 +1467,9 @@ BOOL CDownloadTransferHTTPS::ReadMetadata()
 
 	if ( pInput->m_nLength < m_nLength ) return TRUE;
 	
-	CString strXML = pInput->ReadString( (uint32_t)m_nLength, CP_UTF8 );
+	std::wstring strXML = pInput->ReadString( (uint32_t)m_nLength, CP_UTF8 );
 	
-	if ( CXMLElement* pXML = CXMLElement::FromString( strXML, TRUE ) )
+	if ( CXMLElement* pXML = CXMLElement::FromString( strXML.c_str(), TRUE ) )
 	{
 		m_pDownload->MergeMetadata( pXML );
 		delete pXML;
@@ -1503,68 +1496,66 @@ BOOL CDownloadTransferHTTPS::ReadTiger(bool bDropped)
 
     if ( pInput->m_nLength < m_nLength ) return TRUE;
 	
-	if ( m_sContentType.CompareNoCase( _T("application/tigertree-breadthfirst") ) == 0 )
+	if ( _wcsicmp( m_sContentType.c_str(), L"application/tigertree-breadthfirst" ) == 0 )
 	{
 		if ( m_pDownload->SetTigerTree( pInput->m_pBuffer, (uint32_t)m_nLength ) )
 			m_pDownload->FindZerosRangesTreeTiger();
 
 		pInput->Remove( (uint32_t)m_nLength );
 	}
-	else if ( m_sContentType.CompareNoCase( _T("application/dime") ) == 0 ||
-			  m_sContentType.CompareNoCase( _T("application/binary") ) == 0 )
+	else if ( _wcsicmp( m_sContentType.c_str(), L"application/dime" ) == 0 ||
+			  _wcsicmp( m_sContentType.c_str(), L"application/binary" ) == 0 )
 	{
-		CString strID, strType, strUUID = _T("x");
+		std::wstring strID, strType, strUUID = L"x";
 		uint32_t nFlags, nBody;
 		
 		while ( pInput->ReadDIME( &nFlags, &strID, &strType, &nBody ) )
 		{
-			theApp.Message( MSG_DEBUG, _T("THEX DIME: %i, '%s', '%s', %i"),
-				nFlags, (LPCTSTR)strID, (LPCTSTR)strType, nBody );
+			wprintf( L"THEX DIME: %i, '%s', '%s', %i\n", nFlags, strID.c_str(), strType.c_str(), nBody );
 			
-			if ( ( nFlags & 1 ) && strType.CompareNoCase( _T("text/xml") ) == 0 && nBody < 1024*1024 )
+			if ( ( nFlags & 1 ) && _wcsicmp( strType.c_str(), L"text/xml" ) == 0 && nBody < 1024*1024 )
 			{
 				BOOL bSize = FALSE, bDigest = FALSE, bEncoding = FALSE;
-				CString strXML;
+				std::wstring strXML;
 				
 				strXML = pInput->ReadString( nBody, CP_UTF8 );
 				
-				if ( CXMLElement* pXML = CXMLElement::FromString( strXML ) )
+				if ( CXMLElement* pXML = CXMLElement::FromString( strXML.c_str() ) )
 				{
-					if ( pXML->IsNamed( _T("hashtree") ) )
+					if ( pXML->IsNamed( L"hashtree" ) )
 					{
-						if ( CXMLElement* pxFile = pXML->GetElementByName( _T("file") ) )
+						if ( CXMLElement* pxFile = pXML->GetElementByName( L"file" ) )
 						{
 							QWORD nSize = 0;
-							_stscanf( pxFile->GetAttributeValue( _T("size") ), _T("%I64u"), &nSize );
+							_stscanf( pxFile->GetAttributeValue( L"size" ).c_str(), L"%I64u", &nSize );
 							bSize = ( nSize == m_pDownload->m_nSize );
 						}
-						if ( CXMLElement* pxDigest = pXML->GetElementByName( _T("digest") ) )
+						if ( CXMLElement* pxDigest = pXML->GetElementByName( L"digest" ) )
 						{
-							if ( pxDigest->GetAttributeValue( _T("algorithm") ).CompareNoCase( _T("http://open-content.net/spec/digest/tiger") ) == 0 )
+							if ( _wcsicmp( pxDigest->GetAttributeValue( L"type" ).c_str(), L"http://open-content.net/spec/digest/tiger" ) == 0 )
 							{
-								bDigest = ( pxDigest->GetAttributeValue( _T("outputsize") ) == _T("24") );
+								bDigest = ( pxDigest->GetAttributeValue( L"outputsize" ) == L"24" );
 							}
 						}
-						if ( CXMLElement* pxTree = pXML->GetElementByName( _T("serializedtree") ) )
+						if ( CXMLElement* pxTree = pXML->GetElementByName( L"serializedtree" ) )
 						{
-							bEncoding = ( pxTree->GetAttributeValue( _T("type") ).CompareNoCase( _T("http://open-content.net/spec/thex/breadthfirst") ) == 0 );
-							strUUID = pxTree->GetAttributeValue( _T("uri") );
+							bEncoding = ( _wcsicmp( pxTree->GetAttributeValue( L"type" ).c_str(), L"http://open-content.net/spec/thex/breadthfirst" ) == 0 );
+							strUUID = pxTree->GetAttributeValue( L"uri" );
 						}
 					}
 					delete pXML;
 				}
 				
-				theApp.Message( MSG_DEBUG, _T("THEX XML: size=%i, digest=%i, encoding=%i"),
-					bSize, bDigest, bEncoding );
+				wprintf( L"THEX XML: size=%i, digest=%i, encoding=%i\n", bSize, bDigest, bEncoding );
 				
 				if ( ! bSize || ! bDigest || ! bEncoding ) break;
 			}
-			else if ( ( strID == strUUID || strID.IsEmpty() ) && strType.CompareNoCase( _T("http://open-content.net/spec/thex/breadthfirst") ) == 0 )
+			else if ( ( strID == strUUID || strID.empty() ) && _wcsicmp( strType.c_str(), L"http://open-content.net/spec/thex/breadthfirst" ) == 0 )
 			{
 				if ( m_pDownload->SetTigerTree( pInput->m_pBuffer, nBody ) )
 					m_pDownload->FindZerosRangesTreeTiger();
 			}
-			else if ( strType.CompareNoCase( _T("http://edonkey2000.com/spec/md4-hashset") ) == 0 )
+			else if ( _wcsicmp( strType.c_str(), L"http://edonkey2000.com/spec/md4-hashset" ) == 0 )
 			{
 				if ( m_pDownload->SetHashset( pInput->m_pBuffer, nBody ) )
 					m_pDownload->FindZerosRangesHashset();
@@ -1609,15 +1600,13 @@ BOOL CDownloadTransferHTTPS::ReadFlush()
 				m_mInput.pLimit = m_mOutput.pLimit = &Settings.Bandwidth.Request;
 			m_tRequest = GetTickCount() + m_nRetryDelay;
 
-			theApp.Message( MSG_INFO, IDS_DOWNLOAD_QUEUED,
-				(LPCTSTR)m_sAddress, m_nQueuePos, m_nQueueLen,
-				(LPCTSTR)m_sQueueName );
+			wprintf( L"Download host %s is busy, waiting in queue at position #%i of %i (\"%s\").\n", m_sAddress.c_str(), m_nQueuePos, m_nQueueLen, m_sQueueName.c_str() );
 		}
 		else if ( m_bRangeFault && !m_bGotRanges )
         {
 			/* we got a "requested range unavailable" error but the source doesn't
 			advertise available ranges; don't start to guess, try again later */
-			theApp.Message( MSG_INFO, IDS_DOWNLOAD_416_WITHOUT_RANGE, (LPCTSTR)m_sAddress );
+			wprintf( L"Host \"%s\" sent a 416, without providing available ranges. Closing connection.\n", m_sAddress.c_str() );
 			Close( TRI_TRUE );
 			return FALSE;
         }
@@ -1626,7 +1615,7 @@ BOOL CDownloadTransferHTTPS::ReadFlush()
 			/* we made two requests already and the source does advertise available
             ranges, but we still managed to request a wrong one */
 			// TODO: find the reason why this is happening
-			theApp.Message( MSG_ERROR, _T("BUG: Shareaza requested a fragment from host %s, although it knew that the host doesn't have that fragment") , (LPCTSTR)m_sAddress );
+			wprintf( L"BUG: Shareaza requested a fragment from host %s, although it knew that the host doesn't have that fragment\n", m_sAddress.c_str() );
 			Close( TRI_TRUE );
 			return FALSE;
 		}
@@ -1648,19 +1637,19 @@ void CDownloadTransferHTTPS::OnDropped()
 
 	if ( m_nState == dtsConnecting )
 	{
-		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_CONNECT_ERROR, (LPCTSTR)m_sAddress );
+		wprintf( L"Unable to connect to download host %s.\n", m_sAddress.c_str() );
 		if ( m_pSource != NULL ) m_pSource->PushRequest();
 		Close( TRI_UNKNOWN );
 	}
 	else if ( m_nState == dtsBusy )
 	{
-		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_BUSY, (LPCTSTR)m_sAddress, Settings.Downloads.RetryDelay / 1000 );
+		wprintf( L"Download host %s is busy, retrying in %i seconds.\n", m_sAddress.c_str(), Settings.Downloads.RetryDelay / 1000 );
 		Close( TRI_TRUE, m_nRetryAfter );
 	}
 	else if ( m_nState == dtsTiger )
     {
         // this is basically for PHEX DIME download
-        theApp.Message( MSG_DEBUG, _T("Reading THEX from the closed connection...") );
+        wprintf( L"Reading THEX from the closed connection...\n" );
 		// It was closed connection with no content length, so assume the content length is equal to the 
 		// size of buffer when the connection gets cut. It is important to set it because the DIME decoding 
 		// code check if the content length is equals to size of buffer.
@@ -1673,7 +1662,7 @@ void CDownloadTransferHTTPS::OnDropped()
     }
 	else if ( m_bBusyFault || m_bQueueFlag )
 	{
-		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_BUSY, (LPCTSTR)m_sAddress, Settings.Downloads.RetryDelay / 1000 );
+		wprintf( L"Download host %s is busy, retrying in %i seconds.\n", m_sAddress.c_str(), Settings.Downloads.RetryDelay / 1000 );
 		Close( TRI_TRUE, m_nRetryAfter );
 	}
 	else if ( m_nState == dtsDownloading && m_nContentLength == SIZE_UNKNOWN &&
@@ -1686,7 +1675,7 @@ void CDownloadTransferHTTPS::OnDropped()
 	}
 	else
 	{
-		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_DROPPED, (LPCTSTR)m_sAddress );
+		wprintf( L"Download connection to %s was lost.\n", m_sAddress.c_str() );
 		Close( m_nState >= dtsDownloading ? TRI_TRUE : TRI_UNKNOWN );
 	}
 }

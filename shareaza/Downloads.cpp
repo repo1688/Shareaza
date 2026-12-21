@@ -77,7 +77,7 @@ BOOL CDownloads::Check(CDownload* pDownload) const
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	return m_pList.Find( pDownload ) != NULL;
+	return std::find( m_pList.begin(), m_pList.end(), pDownload ) != m_pList.end();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -123,7 +123,7 @@ CDownload* CDownloads::Add(CQueryHit* pHit, BOOL bAddToHead)
 
 	if ( pDownload != NULL && ! pDownload->IsSeeding() )
 	{
-		theApp.Message( MSG_NOTICE, IDS_DOWNLOAD_ALREADY, (LPCTSTR)pDownload->GetDisplayName() );
+		wprintf( L"The file \"%s\" is already being downloaded, adding sources.\n", pDownload->GetDisplayName().c_str() );
 
 		bNew = FALSE;
 	}
@@ -138,7 +138,7 @@ CDownload* CDownloads::Add(CQueryHit* pHit, BOOL bAddToHead)
 
 	if ( bNew )
 	{
-		theApp.Message( MSG_NOTICE, IDS_DOWNLOAD_ADDED, (LPCTSTR)pDownload->GetDisplayName(), pDownload->GetEffectiveSourceCount() );
+		wprintf( L"Added \"%s\" to download queue with %i source(s).\n", pDownload->GetDisplayName().c_str(), pDownload->GetEffectiveSourceCount() );
 
 		if ( pDownload->m_oSHA1 ) pDownload->m_bSHA1Trusted = true;
 		if ( pDownload->m_oTiger ) pDownload->m_bTigerTrusted = true;
@@ -178,7 +178,7 @@ CDownload* CDownloads::Add(CMatchFile* pFile, BOOL bAddToHead)
 
 	if ( pDownload )
 	{
-		theApp.Message( MSG_NOTICE, IDS_DOWNLOAD_ALREADY, (LPCTSTR)pDownload->GetDisplayName() );
+		wprintf( L"The file \"%s\" is already being downloaded, adding sources.\n", pDownload->GetDisplayName().c_str() );
 
 		bNew = FALSE;
 	}
@@ -193,7 +193,7 @@ CDownload* CDownloads::Add(CMatchFile* pFile, BOOL bAddToHead)
 
 	if ( bNew )
 	{
-		theApp.Message( MSG_NOTICE, IDS_DOWNLOAD_ADDED, (LPCTSTR)pDownload->GetDisplayName(), pDownload->GetEffectiveSourceCount() );
+		wprintf( L"Added \"%s\" to download queue with %i source(s).\n", pDownload->GetDisplayName().c_str(), pDownload->GetEffectiveSourceCount() );
 
 		if ( pDownload->m_oSHA1 ) pDownload->m_bSHA1Trusted = true;
 		if ( pDownload->m_oTiger ) pDownload->m_bTigerTrusted = true;
@@ -216,7 +216,7 @@ CDownload* CDownloads::Add(CMatchFile* pFile, BOOL bAddToHead)
 //////////////////////////////////////////////////////////////////////
 // CDownloads add download from a URL
 
-CDownload* CDownloads::Add(const CShareazaURL& oURL, BOOL bAddToHead, LPCTSTR pszTargetFolder)
+CDownload* CDownloads::Add(const CShareazaURL& oURL, BOOL bAddToHead, const wchar_t* pszTargetFolder)
 {
 	if ( oURL.m_nAction != CShareazaURL::uriDownload &&
 		 oURL.m_nAction != CShareazaURL::uriSource ) return NULL;
@@ -239,7 +239,7 @@ CDownload* CDownloads::Add(const CShareazaURL& oURL, BOOL bAddToHead, LPCTSTR ps
 
 	if ( pDownload )
 	{
-		theApp.Message( MSG_NOTICE, IDS_DOWNLOAD_ALREADY, (LPCTSTR)pDownload->GetDisplayName() );
+		wprintf( L"The file \"%s\" is already being downloaded, adding sources.\n", pDownload->GetDisplayName().c_str() );
 
 		bNew = FALSE;
 	}
@@ -257,7 +257,7 @@ CDownload* CDownloads::Add(const CShareazaURL& oURL, BOOL bAddToHead, LPCTSTR ps
 
 	if ( bNew )
 	{
-		theApp.Message( MSG_NOTICE, IDS_DOWNLOAD_ADDED, (LPCTSTR)pDownload->GetDisplayName(), pDownload->GetEffectiveSourceCount() );
+		wprintf( L"Added \"%s\" to download queue with %i source(s).\n", pDownload->GetDisplayName().c_str(), pDownload->GetEffectiveSourceCount() );
 
 		if ( pDownload->m_oSHA1 ) pDownload->m_bSHA1Trusted = true;
 		if ( pDownload->m_oTiger ) pDownload->m_bTigerTrusted = true;
@@ -466,8 +466,8 @@ void CDownloads::Remove(CDownload* pDownload)
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	if ( POSITION pos = m_pList.Find( pDownload ) )
-		m_pList.RemoveAt( pos );
+	if ( auto it = std::find( m_pList.begin(), m_pList.end(), pDownload ); it != m_pList.end() )
+		m_pList.erase( it );
 
 	delete pDownload;
 }
@@ -505,20 +505,20 @@ bool CDownloads::CheckActive(CDownload* pDownload, int32_t nScope) const
 	return false;
 }
 
-CDownload* CDownloads::FindBySDName(const CString& sSDName) const
+CDownload* CDownloads::FindBySDName(const std::wstring& sSDName) const
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
 		CDownload* pDownload = GetNext( pos );
-		if ( sSDName.CompareNoCase( PathFindFileName( pDownload->m_sPath ) ) == 0 )
+		if ( _wcsicmp( sSDName.c_str(), PathFindFileName( pDownload->m_sPath.c_str() ) ) == 0 )
 			return pDownload;
 	}
 	return NULL;
 }
 
-CDownload* CDownloads::FindByPath(const CString& sPath) const
+CDownload* CDownloads::FindByPath(const std::wstring& sPath) const
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
@@ -531,7 +531,7 @@ CDownload* CDownloads::FindByPath(const CString& sPath) const
 	return NULL;
 }
 
-CDownload* CDownloads::FindByURN(LPCTSTR pszURN, BOOL bSharedOnly) const
+CDownload* CDownloads::FindByURN(const wchar_t* pszURN, BOOL bSharedOnly) const
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
@@ -687,26 +687,31 @@ BOOL CDownloads::Move(CDownload* pDownload, int32_t nDelta)
 {
 	CQuickLock pLock( Transfers.m_pSection );
 
-	POSITION posMe = m_pList.Find( pDownload );
-	if ( posMe == NULL ) return FALSE;
+	auto itMe = std::find( m_pList.begin(), m_pList.end(), pDownload );
+	if ( itMe == m_pList.end() ) return FALSE;
 
-	POSITION posOther = posMe;
+	auto itOther = itMe;
 
 	if ( nDelta == -1 )
-		m_pList.GetPrev( posOther );
+	{
+		if ( itMe == m_pList.begin() ) return FALSE;
+		--itOther;
+	}
 	else if ( nDelta == 1 )
-		m_pList.GetNext( posOther );
+	{
+		++itOther;
+		if ( itOther == m_pList.end() ) return FALSE;
+	}
 	else if ( nDelta < -1 )
-		posOther = m_pList.GetHeadPosition() ;
+		itOther = m_pList.begin();
 	else if ( nDelta > 1 )
-		posOther = m_pList.GetTailPosition() ;
-	if ( posOther == NULL) return FALSE;
+		itOther = std::prev( m_pList.end() );
 
 	if ( nDelta <= 0 )
-		m_pList.InsertBefore( posOther, pDownload );
+		m_pList.insert( itOther, pDownload );
 	else
-		m_pList.InsertAfter( posOther, pDownload );
-	m_pList.RemoveAt( posMe );
+		m_pList.insert( std::next( itOther ), pDownload );
+	m_pList.erase( itMe );
 
 	DownloadGroups.IncBaseCookie();
 
@@ -717,16 +722,16 @@ BOOL CDownloads::Swap(CDownload* p1, CDownload*p2)
 {
 	CQuickLock pLock( Transfers.m_pSection );
 
-	POSITION pos1 = m_pList.Find( p1 );
-	if (pos1 == NULL) return FALSE;
+	auto it1 = std::find( m_pList.begin(), m_pList.end(), p1 );
+	if ( it1 == m_pList.end() ) return FALSE;
 
-	POSITION pos2 = m_pList.Find( p2 );
-	if (pos2 == NULL) return FALSE;
+	auto it2 = std::find( m_pList.begin(), m_pList.end(), p2 );
+	if ( it2 == m_pList.end() ) return FALSE;
 
-	m_pList.InsertAfter(pos2, p1 );
-	m_pList.RemoveAt( pos2);
-	m_pList.InsertAfter(pos1, p2 );
-	m_pList.RemoveAt( pos1 );
+	m_pList.insert( std::next( it2 ), p1 );
+	m_pList.erase( it2 );
+	m_pList.insert( std::next( it1 ), p2 );
+	m_pList.erase( it1 );
 	return TRUE;
 }
 
@@ -734,19 +739,19 @@ BOOL CDownloads::Reorder(CDownload* pDownload, CDownload* pBefore)
 {
 	CQuickLock pLock( Transfers.m_pSection );
 
-	POSITION pos1 = m_pList.Find( pDownload );
-	if ( pos1 == NULL ) return FALSE;
+	auto it1 = std::find( m_pList.begin(), m_pList.end(), pDownload );
+	if ( it1 == m_pList.end() ) return FALSE;
 
 	if ( pBefore != NULL )
 	{
-		POSITION pos2 = m_pList.Find( pBefore );
-		if ( pos2 == NULL || pos1 == pos2 ) return FALSE;
-		m_pList.RemoveAt( pos1 );
-		m_pList.InsertBefore( pos2, pDownload );
+		auto it2 = std::find( m_pList.begin(), m_pList.end(), pBefore );
+		if ( it2 == m_pList.end() || it1 == it2 ) return FALSE;
+		m_pList.erase( it1 );
+		m_pList.insert( it2, pDownload );
 	}
 	else
 	{
-		m_pList.RemoveAt( pos1 );
+		m_pList.erase( it1 );
 		m_pList.push_back( pDownload );
 	}
 
@@ -861,7 +866,7 @@ BOOL CDownloads::IsSpaceAvailable(QWORD nVolume, int32_t nPath)
 	ULARGE_INTEGER nFree, nNull;
 
 	if ( ( !nPath || nPath == dlPathIncomplete )
-		&& GetDiskFreeSpaceEx( Settings.Downloads.IncompletePath, &nFree,
+		&& GetDiskFreeSpaceEx( Settings.Downloads.IncompletePath.c_str(), &nFree,
 			&nNull, &nNull ) )
 	{
 		if ( nFree.QuadPart < nVolume + nMargin )
@@ -869,7 +874,7 @@ BOOL CDownloads::IsSpaceAvailable(QWORD nVolume, int32_t nPath)
 	}
 
 	if ( ( !nPath || nPath == dlPathComplete )
-		&& GetDiskFreeSpaceEx( Settings.Downloads.CompletePath, &nFree,
+		&& GetDiskFreeSpaceEx( Settings.Downloads.CompletePath.c_str(), &nFree,
 			&nNull, &nNull ) )
 	{
 		if ( nFree.QuadPart < nVolume + nMargin )
@@ -1156,7 +1161,7 @@ void CDownloads::OnVerify(const CLibraryFile* pFile, TRISTATE bVerified)
 	}
 }
 
-void CDownloads::OnRename(LPCTSTR pszSource, LPCTSTR /*pszTarget*/)
+void CDownloads::OnRename(const wchar_t* pszSource, const wchar_t* /*pszTarget*/)
 {
 	CQuickLock oTransfersLock( Transfers.m_pSection );
 
@@ -1182,10 +1187,10 @@ void CDownloads::Load()
 
 	DownloadGroups.CreateDefault();
 
-	const CString strRootPath = Settings.Downloads.IncompletePath + _T("\\");
+	const std::wstring strRootPath = Settings.Downloads.IncompletePath + L"\\";
 
 	WIN32_FIND_DATA pFind = {};
-	HANDLE hSearch = FindFirstFile( _T("\\\\?\\") + strRootPath + _T("*.sd"), &pFind );
+	HANDLE hSearch = FindFirstFile( ( L"\\\\?\\" + strRootPath + L"*.sd" ).c_str(), &pFind );
 	if ( hSearch != INVALID_HANDLE_VALUE )
 	{
 		do
@@ -1202,21 +1207,21 @@ void CDownloads::Load()
 	Transfers.StartThread();
 }
 
-CDownload* CDownloads::Load(const CString& strPath)
+CDownload* CDownloads::Load(const std::wstring& strPath)
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
 	CAutoPtr< CDownload > pDownload ( new CDownload() );
-	if ( pDownload->Load( strPath ) )
+	if ( pDownload->Load( strPath.c_str() ) )
 	{
 		if ( pDownload->IsSeeding() )
 		{
 			if ( ! Settings.BitTorrent.AutoSeed )
 			{
-				theApp.Message( MSG_NOTICE, IDS_DOWNLOAD_REMOVE, (LPCTSTR)pDownload->m_sName );
-				DeleteFileEx( strPath, FALSE, TRUE, TRUE );
-				DeleteFileEx( strPath + _T(".sav"), FALSE, FALSE, TRUE );
-				DeleteFileEx( strPath + _T(".png"), FALSE, FALSE, TRUE );
+				wprintf( L"Cleared download \"%s\".\n", pDownload->m_sName.c_str() );
+				DeleteFileEx( strPath.c_str(), FALSE, TRUE, TRUE );
+				DeleteFileEx( ( strPath + L".sav" ).c_str(), FALSE, FALSE, TRUE );
+				DeleteFileEx( ( strPath + L".png" ).c_str(), FALSE, FALSE, TRUE );
 				return NULL;
 			}
 			pDownload->m_bComplete = true;
@@ -1227,10 +1232,10 @@ CDownload* CDownloads::Load(const CString& strPath)
 	}
 	else
 	{
-		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_REMOVE, (LPCTSTR)( pDownload->m_sName.IsEmpty() ? strPath : pDownload->m_sName ) );
-		DeleteFileEx( strPath, FALSE, TRUE, TRUE );
-		DeleteFileEx( strPath + _T(".sav"), FALSE, FALSE, TRUE );
-		DeleteFileEx( strPath + _T(".png"), FALSE, FALSE, TRUE );
+		wprintf( L"Cleared download \"%s\".\n", (  pDownload->m_sName.empty() ? strPath : pDownload->m_sName  ).c_str() );
+		DeleteFileEx( strPath.c_str(), FALSE, TRUE, TRUE );
+		DeleteFileEx( ( strPath + L".sav" ).c_str(), FALSE, FALSE, TRUE );
+		DeleteFileEx( ( strPath + L".png" ).c_str(), FALSE, FALSE, TRUE );
 		return NULL;
 	}
 }

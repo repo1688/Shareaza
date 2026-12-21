@@ -12,6 +12,8 @@
 #include "VendorCache.h"
 
 
+
+
 //////////////////////////////////////////////////////////////////////
 // CConnection construction
 
@@ -105,14 +107,11 @@ CConnection::~CConnection()
 
 void CConnection::LogOutgoing()
 {
-	if ( ! theApp.IsLogDisabled( MSG_DEBUG | MSG_FACILITY_OUTGOING ) )
+	CLockedBuffer pOutput( GetOutput() );
+	if ( pOutput->m_nLength )
 	{
-		CLockedBuffer pOutput( GetOutput() );
-		if ( pOutput->m_nLength )
-		{
-			CStringA msg( (const char*)pOutput->m_pBuffer, pOutput->m_nLength );
-			theApp.Message( MSG_DEBUG | MSG_FACILITY_OUTGOING, _T("%s << %s"), (LPCTSTR)m_sAddress, (LPCTSTR)CString( msg ) );
-		}
+		std::string msg( (const char*)pOutput->m_pBuffer, pOutput->m_nLength );
+		wprintf( L"%s << %s\n", m_sAddress.c_str(), WideFromAscii( msg.c_str() ).c_str() );
 	}
 }
 
@@ -155,7 +154,7 @@ BOOL CConnection::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 	if ( Security.IsDenied( pAddress ) )
 	{
 		// Report that we aren't connecting to this IP address and return false
-		theApp.Message( MSG_ERROR, IDS_SECURITY_OUTGOING, (LPCTSTR)CString( inet_ntoa( *pAddress ) ) );
+		wprintf( L"Security manager barred a connection to %s.\n", WideFromAscii( inet_ntoa( *pAddress ) ).c_str() );
 		return FALSE;
 	}
 
@@ -170,19 +169,19 @@ BOOL CConnection::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 	// Fill in more parts of the m_pHost structure
 	m_pHost.sin_family	= AF_INET;							// PF_INET means just normal IPv4, not IPv6 yet
 	m_pHost.sin_port	= htons( nPort );					// Copy the port number into the m_pHost structure
-	m_sAddress			= inet_ntoa( m_pHost.sin_addr );	// Save the IP address as a string of text
+	m_sAddress			= WideFromAscii( inet_ntoa( m_pHost.sin_addr ) );	// Save the IP address as a string of text
 
 
 	// Create a socket and store it in m_hSocket
 	m_hSocket = socket( PF_INET, SOCK_STREAM, IPPROTO_TCP );
 	if ( ! IsValid() )	// Now, make sure it has been created
 	{
-		theApp.Message( MSG_ERROR, _T("Failed to create socket. (1st Try)") );
+		wprintf( L"Failed to create socket. (1st Try)\n" );
 		// Second attempt
 		m_hSocket = socket( PF_INET, SOCK_STREAM, IPPROTO_TCP );
 		if ( ! IsValid() )
 		{
-			theApp.Message( MSG_ERROR, _T("Failed to create socket. (2nd Try)") );
+			wprintf( L"Failed to create socket. (2nd Try)\n" );
 			return FALSE;
 		}
 	}
@@ -198,11 +197,11 @@ BOOL CConnection::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 	ioctlsocket( m_hSocket, FIONBIO, &dwValue );
 
 	// If the OutHost string in connection settings has an IP address written in it
-	if ( Settings.Connection.OutHost.GetLength() )
+	if ( Settings.Connection.OutHost.length() )
 	{
 		// Read the text and copy the IP address and port into a new local MFC SOCKADDR_IN structure called pOutgoing
 		SOCKADDR_IN pOutgoing;
-		Network.Resolve( Settings.Connection.OutHost, 0, &pOutgoing );
+		Network.Resolve( Settings.Connection.OutHost.c_str(), 0, &pOutgoing );
 
 		// S_addr is the IP address as a single long number, if it's not zero
 		if ( pOutgoing.sin_addr.S_un.S_addr )
@@ -278,12 +277,12 @@ BOOL CConnection::ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort)
 	m_hSocket = socket( AF_INET6, SOCK_STREAM, IPPROTO_TCP );
 	if ( ! IsValid() )	// Now, make sure it has been created
 	{
-		theApp.Message( MSG_ERROR, _T("Failed to create socket. (1st Try)") );
+		wprintf( L"Failed to create socket. (1st Try)\n" );
 		// Second attempt
 		m_hSocket = socket( AF_INET6, SOCK_STREAM, IPPROTO_TCP );
 		if ( ! IsValid() )
 		{
-			theApp.Message( MSG_ERROR, _T("Failed to create socket. (2nd Try)") );
+			wprintf( L"Failed to create socket. (2nd Try)\n" );
 			return FALSE;
 		}
 	}
@@ -353,7 +352,7 @@ BOOL CConnection::SSLConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 	if (Security.IsDenied(pAddress))
 	{
 		// Report that we aren't connecting to this IP address and return false
-		theApp.Message(MSG_ERROR, IDS_SECURITY_OUTGOING, (LPCTSTR)CString(inet_ntoa(*pAddress)));
+		wprintf( L"Security manager barred a connection to %s.\n", WideFromAscii( inet_ntoa( *pAddress ) ).c_str() );
 		return FALSE;
 	}
 
@@ -368,19 +367,19 @@ BOOL CConnection::SSLConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 	// Fill in more parts of the m_pHost structure
 	m_pHost.sin_family = AF_INET;							// PF_INET means just normal IPv4, not IPv6 yet
 	m_pHost.sin_port = htons(nPort);					// Copy the port number into the m_pHost structure
-	m_sAddress = inet_ntoa(m_pHost.sin_addr);	// Save the IP address as a string of text
+	m_sAddress = WideFromAscii(inet_ntoa(m_pHost.sin_addr));	// Save the IP address as a string of text
 
 
 	// Create a socket and store it in m_hSocket
 	m_hSocket = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
 	if (!IsValid())	// Now, make sure it has been created
 	{
-		theApp.Message(MSG_ERROR, _T("Failed to create socket. (1st Try)"));
+		wprintf( L"Failed to create socket. (1st Try)\n" );
 		// Second attempt
 		m_hSocket = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
 		if (!IsValid())
 		{
-			theApp.Message(MSG_ERROR, _T("Failed to create socket. (2nd Try)"));
+			wprintf( L"Failed to create socket. (2nd Try)\n" );
 			return FALSE;
 		}
 	}
@@ -396,11 +395,11 @@ BOOL CConnection::SSLConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 	//ioctlsocket(m_hSocket, FIONBIO, &dwValue);
 
 	// If the OutHost string in connection settings has an IP address written in it
-	if (Settings.Connection.OutHost.GetLength())
+	if (Settings.Connection.OutHost.length())
 	{
 		// Read the text and copy the IP address and port into a new local MFC SOCKADDR_IN structure called pOutgoing
 		SOCKADDR_IN pOutgoing;
-		Network.Resolve(Settings.Connection.OutHost, 0, &pOutgoing);
+		Network.Resolve(Settings.Connection.OutHost.c_str(), 0, &pOutgoing);
 
 		// S_addr is the IP address as a single long number, if it's not zero
 		if (pOutgoing.sin_addr.S_un.S_addr)
@@ -438,7 +437,7 @@ BOOL CConnection::SSLConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 	}
 
 	// Initialize OpenSSL
-	theApp.Message(MSG_INFO, _T("Creating SSL context"));
+	wprintf( L"Creating SSL context\n" );
 	
 	// Initialize OpenSSL
 	SSL_library_init();
@@ -452,12 +451,12 @@ BOOL CConnection::SSLConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 
 	// Perform the SSL/TLS handshake
 	if (SSL_connect(sslConnection) != 1) {
-		theApp.Message(MSG_ERROR, _T("SSL_connect failed"));
+		wprintf( L"SSL_connect failed\n" );
 		CNetwork::CloseSocket(m_hSocket, true);
 		return FALSE;
 	}
 	
-	theApp.Message(MSG_INFO, _T("SSL context created"));
+	wprintf( L"SSL context created\n" );
 
 	CreateBuffers();
 
@@ -499,12 +498,12 @@ BOOL CConnection::SSLConnectTo(const IN6_ADDR* pAddress, uint16_t nPort)
 	m_hSocket = socket(AF_INET6, SOCK_STREAM, IPPROTO_TCP);
 	if (!IsValid())	// Now, make sure it has been created
 	{
-		theApp.Message(MSG_ERROR, _T("Failed to create socket. (1st Try)"));
+		wprintf( L"Failed to create socket. (1st Try)\n" );
 		// Second attempt
 		m_hSocket = socket(AF_INET6, SOCK_STREAM, IPPROTO_TCP);
 		if (!IsValid())
 		{
-			theApp.Message(MSG_ERROR, _T("Failed to create socket. (2nd Try)"));
+			wprintf( L"Failed to create socket. (2nd Try)\n" );
 			return FALSE;
 		}
 	}
@@ -569,7 +568,7 @@ void CConnection::AcceptFrom(SOCKET hSocket, SOCKADDR_IN* pHost)
 	// Record the connection information here
 	m_hSocket		= hSocket;							// Keep the socket here
 	m_pHost			= *pHost;							// Copy the remote IP address into this object
-	m_sAddress		= inet_ntoa( m_pHost.sin_addr );	// Store it as a string also
+	m_sAddress		= WideFromAscii( inet_ntoa( m_pHost.sin_addr ) );	// Store it as a string also
 
 
 	// Make new input and output buffer objects
@@ -633,18 +632,19 @@ void CConnection::Close(UINT nError)
 	{
 		if ( nError == IDS_SECURITY_BANNED_USERAGENT )
 		{
-			CString sComment;
-			sComment.Format( IDS_SECURITY_BANNED_USERAGENT, (LPCTSTR)m_sAddress, (LPCTSTR)m_sUserAgent );
-			Security.Ban( &m_pHost.sin_addr, ban2Hours, FALSE, sComment );
+			std::wstring sComment;
+			sComment = std::format( L"Client {{}} has a prohibited user agent \"{{}}\", banning.", m_sAddress.c_str(), m_sUserAgent.c_str() );
+			Security.Ban( &m_pHost.sin_addr, ban2Hours, FALSE, sComment.c_str() );
 
-			theApp.Message( MSG_ERROR, IDS_SECURITY_BANNED_USERAGENT, (LPCTSTR)m_sAddress, (LPCTSTR)m_sUserAgent );
+			wprintf( L"Client %s has a prohibited user agent \"%s\", banning.\n", m_sAddress.c_str(), m_sUserAgent.c_str() );
 		}
 		else if ( nError == IDS_HANDSHAKE_REJECTED )
-			theApp.Message( MSG_ERROR, IDS_HANDSHAKE_REJECTED, (LPCTSTR)m_sAddress, (LPCTSTR)m_sUserAgent );
+			wprintf( L"Connection to %s rejected (%s).\n", m_sAddress.c_str(), m_sUserAgent.c_str() );
 		else
 		{
 			BOOL bInfo = ( nError == IDS_CONNECTION_CLOSED || nError == IDS_CONNECTION_PEERPRUNE );
-			theApp.Message( bInfo ? MSG_INFO : MSG_ERROR, nError, (LPCTSTR)m_sAddress );
+			std::wstring strErrFormat = LoadString( nError );
+			if ( ! strErrFormat.empty() ) wprintf( strErrFormat.c_str(), m_sAddress.c_str() );
 		}
 	}
 
@@ -1108,33 +1108,33 @@ void CConnection::MeasureOut()
 // Remove the headers from the input buffer, handing each to OnHeaderLine
 BOOL CConnection::ReadHeaders()
 {
-	CString strLine;
+	std::wstring strLine;
 	while ( Read( strLine ) ) // ReadLine will return false when there are no more lines
 	{
 		// If the line is more than 256 KB, change it to the line too long error code 
-		if ( strLine.GetLength() > 256 * 1024 ) strLine = _T("#LINE_TOO_LONG#");
+		if ( strLine.length() > 256 * 1024 ) strLine = L"#LINE_TOO_LONG#";
 
 		// Find the first colon in the line
-		int32_t nPos = strLine.Find( _T(":") );
+		int32_t nPos = strLine.find(  L":"  );
 
 		// The line is empty, it's just a \n character
-		if ( strLine.IsEmpty() )
+		if ( strLine.empty() )
 		{
 			// Empty the last header member variable (do)
-			m_sLastHeader.Empty();
+			m_sLastHeader.clear();
 
 			// Call the OnHeadersComplete method for the most advanced class that inherits from CConnection
 			return OnHeadersComplete();
 		} // The line starts with a space
-		else if ( _istspace( strLine.GetAt( 0 ) ) ) // Get the first character in the string, and see if its a space
+		else if ( _istspace( strLine[  0  ] ) ) // Get the first character in the string, and see if its a space
 		{
 			// The last header has length
-			if ( m_sLastHeader.GetLength() )
+			if ( m_sLastHeader.length() )
 			{
 				// Trim the spaces from both ends of the line, and see if it still has length
-				strLine.TrimLeft();
-				strLine.TrimRight();
-				if ( strLine.GetLength() > 0 )
+				strLine.erase( 0, strLine.find_first_not_of( L" \t\r\n" ) );
+				strLine.erase( strLine.find_last_not_of( L" \t\r\n" ) + 1 );
+				if ( strLine.length() > 0 )
 				{
 					// Give OnHeaderLine the last header and this line
 					if ( !OnHeaderLine( m_sLastHeader, strLine ) )
@@ -1146,13 +1146,13 @@ BOOL CConnection::ReadHeaders()
 		else if ( nPos > 1 && nPos < 64 ) // ":a" is 0 and "a:a" is 1, but "aa:a" is greater than 1
 		{
 			// The line is like "header:value", copy out both parts
-			CString strHeader	= strLine.Left( nPos );
-			CString strValue	= strLine.Mid( nPos + 1 );
+			std::wstring strHeader	= strLine.substr( 0,  nPos  );
+			std::wstring strValue	= strLine.substr( (std::min)( size_t(  nPos + 1  ), strLine.size() ) );
 			m_sLastHeader = strHeader;
 
 			// Trim spaces from both ends of the value, and see if it still has length
-			strValue.TrimLeft();
-			strValue.TrimRight();
+			strValue.erase( 0, strValue.find_first_not_of( L" \t\r\n" ) );
+			strValue.erase( strValue.find_last_not_of( L" \t\r\n" ) + 1 );
 
 			// Give OnHeaderLine this last header, and its value
 			if ( !OnHeaderLine( strHeader, strValue ) )
@@ -1168,43 +1168,43 @@ BOOL CConnection::ReadHeaders()
 // Takes a header and its value
 // Reads and processes popular Gnutella headers
 // Returns true to have ReadHeaders keep going
-BOOL CConnection::OnHeaderLine(CString& strHeader, CString& strValue)
+BOOL CConnection::OnHeaderLine(std::wstring& strHeader, std::wstring& strValue)
 {
-	theApp.Message( MSG_DEBUG | MSG_FACILITY_INCOMING, _T("%s >> %s: %s"), (LPCTSTR)m_sAddress, (LPCTSTR)strHeader, (LPCTSTR)strValue );
+	wprintf( L"%s >> %s: %s\n", m_sAddress.c_str(), strHeader.c_str(), strValue.c_str() );
 
 	// It's the user agent header
-	if ( strHeader.CompareNoCase( _T("User-Agent") ) == 0 )
+	if ( _wcsicmp( strHeader.c_str(), L"User-Agent" ) == 0 )
 	{
 		// Copy the value into the user agent member string
 		m_sUserAgent = strValue; // This tells what software the remote computer is running
-		m_bClientExtended = VendorCache.IsExtended( m_sUserAgent );
+		m_bClientExtended = VendorCache.IsExtended( m_sUserAgent.c_str() );
 
 	} // It's the remote IP header
-	else if ( strHeader.CompareNoCase( _T("Remote-IP") ) == 0
-			  || strHeader.CompareNoCase( _T("Host") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"Remote-IP" ) == 0
+			  || _wcsicmp( strHeader.c_str(), L"Host" ) == 0 )
 	{
 		// Add this address to our record of them
-		Network.AcquireLocalAddress( strValue, 0, &m_pHost.sin_addr, &m_pHostIPv6.sin6_addr );
+		Network.AcquireLocalAddress( strValue.c_str(), 0, &m_pHost.sin_addr, &m_pHostIPv6.sin6_addr );
 	
 	} // It's the x my address, listen IP, or node header, like "X-My-Address: 10.254.0.16:6349"
-	else if (  strHeader.CompareNoCase( _T("X-My-Address") ) == 0
-			|| strHeader.CompareNoCase( _T("Listen-IP") ) == 0
-			|| strHeader.CompareNoCase( _T("X-Node") ) == 0
-			|| strHeader.CompareNoCase( _T("Node") ) == 0 )
+	else if (  _wcsicmp( strHeader.c_str(), L"X-My-Address" ) == 0
+			|| _wcsicmp( strHeader.c_str(), L"Listen-IP" ) == 0
+			|| _wcsicmp( strHeader.c_str(), L"X-Node" ) == 0
+			|| _wcsicmp( strHeader.c_str(), L"Node" ) == 0 )
 	{
 		// Find another colon in the value
-		int32_t nColon = strValue.Find( _T("]:") );
+		int32_t nColon = strValue.find(  L"]:"  );
 		if ( nColon > 0 )
 			nColon++;
 		else
-			nColon = strValue.Find( ':' );
+			nColon = strValue.find(  ':'  );
 
 		// If the remote computer first contacted us and the colon is there but not first
 		if ( ! m_bInitiated && nColon > 0 )
 		{
 			// Read the number after the colon into nPort
 			int32_t nPort = protocolPorts[ PROTOCOL_G2 ];
-			if ( _stscanf( strValue.Mid( nColon + 1 ), _T("%d"), &nPort ) == 1 // Make sure 1 number was found
+			if ( _stscanf( strValue.substr( (std::min)( size_t(  nColon + 1  ), strValue.size() ) ).c_str(), L"%d", &nPort ) == 1 // Make sure 1 number was found
 				&& nPort != 0 ) // Make sure the found number isn't 0
 			{
 				// Save the found port number in m_pHost
@@ -1212,13 +1212,13 @@ BOOL CConnection::OnHeaderLine(CString& strHeader, CString& strValue)
 			}
 		}
 	}
-	else if ( strHeader.CompareNoCase( _T("Accept") ) == 0 )
+	else if ( _wcsicmp( strHeader.c_str(), L"Accept" ) == 0 )
 	{
-		if ( _tcsistr( strValue, _T("application/x-gnutella-packets") ) &&
+		if ( _tcsistr( strValue.c_str(), L"application/x-gnutella-packets" ) &&
 			m_nProtocol != PROTOCOL_G2 )
 			m_nProtocol = PROTOCOL_G1;
-		if ( _tcsistr( strValue, _T("application/x-gnutella2") ) ||
-			 _tcsistr( strValue, _T("application/x-shareaza") ) )
+		if ( _tcsistr( strValue.c_str(), L"application/x-gnutella2" ) ||
+			 _tcsistr( strValue.c_str(), L"application/x-shareaza" ) )
 			m_nProtocol = PROTOCOL_G2;
 	}
 
@@ -1245,23 +1245,21 @@ BOOL CConnection::SendMyAddress()
 	if ( Network.IsListening() )
 	{
 		// Compose header text
-		CString strHeader;
+		std::wstring strHeader;
 		
 		if ( IsIPv6Host() )
 		{
-			strHeader.Format(
-				_T("Listen-IP: %s\r\n"),								// Make it like "Listen-IP: [FFFF:FFFF:FFFF:FFFF:FFFF:FFFF:FFFF:FFFF]:6346\r\n"
-				(LPCTSTR) HostToString( &Network.m_pHostIPv6 ) );
+			strHeader = std::format( L"Listen-IP: {}\r\n", 								// Make it like "Listen-IP: [FFFF:FFFF:FFFF:FFFF:FFFF:FFFF:FFFF:FFFF]:6346\r\n"
+				HostToString( &Network.m_pHostIPv6 ).c_str()  );
 			
 			// Print the line into the bottom of the output buffer
 			Write( strHeader ); // It will be sent to the remote computer on the next write
 		}
 		else
 		{
-			strHeader.Format(
-				_T("Listen-IP: %s:%hu\r\n"),								// Make it like "Listen-IP: 67.176.34.172:6346\r\n"
-				(LPCTSTR)CString( inet_ntoa( Network.GetMyAddressFor( &m_pHost.sin_addr ) ) ),	// Insert the IP address like "67.176.34.172"
-				htons( Network.m_pHost.sin_port ) );						// Our port number in big endian
+			strHeader = std::format( L"Listen-IP: {}:{}\r\n", 								// Make it like "Listen-IP: 67.176.34.172:6346\r\n"
+				WideFromAscii( inet_ntoa( Network.GetMyAddressFor( &m_pHost.sin_addr ) ) ).c_str(), 	// Insert the IP address like "67.176.34.172"
+				htons( Network.m_pHost.sin_port )  );						// Our port number in big endian
 
 			// Print the line into the bottom of the output buffer
 			Write( strHeader ); // It will be sent to the remote computer on the next write
@@ -1276,28 +1274,28 @@ BOOL CConnection::SendMyAddress()
 
 void CConnection::SendHTML(UINT nResourceID)
 {
-	CString strResponse;
-	CString strBody = LoadRichHTML( nResourceID, strResponse );
+	std::wstring strResponse;
+	std::wstring strBody = LoadRichHTML( nResourceID, strResponse );
 
-	if ( strResponse.IsEmpty() )
+	if ( strResponse.empty() )
 		Write( _P("HTTP/1.1 200 OK\r\n") );
 	else
-		Write( _T("HTTP/1.1 ") + strResponse );
+		Write( L"HTTP/1.1 " + strResponse );
 
 	if ( nResourceID == IDR_HTML_BUSY )
 		Write( _P("Retry-After: 30\r\n") );
 
 	Write( _P("Content-Type: text/html\r\n") );
 
-	CStringA strBodyUTF8 = UTF8Encode( strBody );
+	std::string strBodyUTF8 = UTF8Encode( strBody );
 
-	CString strLength;
-	strLength.Format( _T("Content-Length: %i\r\n\r\n"), strBodyUTF8.GetLength() );
+	std::wstring strLength;
+	strLength = std::format( L"Content-Length: {}\r\n\r\n",  strBodyUTF8.length()  );
 	Write( strLength );
 
 	LogOutgoing();
 
-	Write( (LPCSTR)strBodyUTF8, strBodyUTF8.GetLength() );
+	Write( strBodyUTF8.c_str(), strBodyUTF8.length() );
 }
 
 //////////////////////////////////////////////////////////////////////

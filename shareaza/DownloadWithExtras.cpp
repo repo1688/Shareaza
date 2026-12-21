@@ -25,26 +25,26 @@ CDownloadWithExtras::~CDownloadWithExtras()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithExtras review file management
 
-BOOL CDownloadWithExtras::AddReview(IN_ADDR* pIP, int32_t nClientID, int32_t nRating, LPCTSTR pszUserName, LPCTSTR pszComment)
+BOOL CDownloadWithExtras::AddReview(IN_ADDR* pIP, int32_t nClientID, int32_t nRating, const wchar_t* pszUserName, const wchar_t* pszComment)
 {
 	// If we have too may reviews, then exit
 	if ( m_nReviewCount > Settings.Downloads.MaxReviews )
 	{
-		theApp.Message( MSG_DEBUG, _T("Maximum number of reviews reached") );
+		wprintf( L"Maximum number of reviews reached\n" );
 		return FALSE;
 	}
 
 	// If we already have a review from this IP, then exit
 	if ( FindReview( pIP ) )
 	{
-		theApp.Message( MSG_DEBUG, _T("Ignoring multiple reviews from %s"), inet_ntoa( *pIP ) );
+		wprintf( L"Ignoring multiple reviews from %s\n", inet_ntoa( *pIP ) );
 		return FALSE;
 	}
 
 	// If we already have a review from this user name with the same data, then exit
 	if ( FindReview( nRating, pszUserName, pszComment ) )
 	{
-		theApp.Message( MSG_DEBUG, _T("Ignoring duplicate review from %s"), inet_ntoa( *pIP ) );
+		wprintf( L"Ignoring duplicate review from %s\n", inet_ntoa( *pIP ) );
 		return FALSE;
 	}
 
@@ -74,7 +74,7 @@ BOOL CDownloadWithExtras::AddReview(CDownloadReview* pReview)
 	// If we have too may reviews, then exit
 	if ( m_nReviewCount > Settings.Downloads.MaxReviews )
 	{
-		theApp.Message( MSG_DEBUG, _T("Maximum number of reviews reached") );
+		wprintf( L"Maximum number of reviews reached\n" );
 		delete pReview;
 		return FALSE;
 	}
@@ -176,14 +176,14 @@ CDownloadReview* CDownloadWithExtras::FindReview(IN_ADDR* pIP) const
 }
 
 // Find a review given a user name
-CDownloadReview* CDownloadWithExtras::FindReview(LPCTSTR pszUserName) const
+CDownloadReview* CDownloadWithExtras::FindReview(const wchar_t* pszUserName) const
 {
 	CDownloadReview *pReview = m_pReviewFirst;
 	if ( ! *pszUserName ) return NULL;
 
 	while ( pReview )
 	{
-		if ( _tcscmp( pReview->m_sUserName, pszUserName ) == 0 )
+		if ( wcscmp( pReview->m_sUserName.c_str(), pszUserName ) == 0 )
 			return pReview;
 		pReview = pReview->m_pNext;
 	}
@@ -192,18 +192,18 @@ CDownloadReview* CDownloadWithExtras::FindReview(LPCTSTR pszUserName) const
 }
 
 // Find a review given a rating/name/comment
-CDownloadReview* CDownloadWithExtras::FindReview(int32_t nRating, LPCTSTR pszName, LPCTSTR pszComment) const
+CDownloadReview* CDownloadWithExtras::FindReview(int32_t nRating, const wchar_t* pszName, const wchar_t* pszComment) const
 {
 	CDownloadReview *pReview = m_pReviewFirst;
-	CString strName, strComment;
+	std::wstring strName, strComment;
 	strName = pszName;
 	strComment = pszComment;
 
 	while ( pReview )
 	{
 		if ( ( pReview->m_nFileRating == nRating ) &&
-			 ( _tcscmp( pReview->m_sUserName, pszName ) == 0 ) &&
-			 ( _tcscmp( pReview->m_sFileComments, pszComment ) == 0 ) )
+			 ( wcscmp( pReview->m_sUserName.c_str(), pszName ) == 0 ) &&
+			 ( wcscmp( pReview->m_sFileComments.c_str(), pszComment ) == 0 ) )
 			return pReview;
 		pReview = pReview->m_pNext;
 	}
@@ -264,7 +264,7 @@ CDownloadReview::CDownloadReview()
 	m_nFileRating	= 0;
 }
 
-CDownloadReview::CDownloadReview(in_addr *pIP, int32_t nUserPicture, int32_t nRating, LPCTSTR pszUserName, LPCTSTR pszComment)
+CDownloadReview::CDownloadReview(in_addr *pIP, int32_t nUserPicture, int32_t nRating, const wchar_t* pszUserName, const wchar_t* pszComment)
 {
 	m_pNext			= NULL;
 	m_pPrev			= NULL;
@@ -278,7 +278,7 @@ CDownloadReview::CDownloadReview(in_addr *pIP, int32_t nUserPicture, int32_t nRa
 	if ( pIP != NULL )
 	{
 		m_pUserIP = *pIP;
-		if ( m_sUserName.IsEmpty() ) m_sUserName = inet_ntoa( *pIP );
+		if ( m_sUserName.empty() ) m_sUserName = WideFromAscii( inet_ntoa( *pIP ) );
 	}
 	else
 	{

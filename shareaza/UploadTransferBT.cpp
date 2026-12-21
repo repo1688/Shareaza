@@ -78,8 +78,7 @@ void CUploadTransferBT::SetChoke(BOOL bChoke)
 		m_pClient->UnChoke();
 	}
 
-	theApp.Message( MSG_DEBUG, _T("%s upload to %s"),
-		bChoke ? _T("Choking") : _T("Unchoking"), (LPCTSTR)m_sAddress );
+	wprintf( L"%s upload to %s\n", bChoke ? L"Choking" : L"Unchoking", m_sAddress.c_str() );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -90,7 +89,7 @@ void CUploadTransferBT::Close(UINT nError)
 	if ( m_pClient != NULL )
 	{
 		if ( Settings.General.DebugBTSources )
-			theApp.Message( MSG_DEBUG, L"Closing BT upload connection: %s", (LPCTSTR)m_pClient->m_sAddress );
+			wprintf( L"Closing BT upload connection: %s\n", m_pClient->m_sAddress.c_str() );
 		m_pClient->m_pUploadTransfer = NULL;
 		m_pClient->Close();
 		m_pClient = NULL;
@@ -180,7 +179,7 @@ BOOL CUploadTransferBT::OnRequest(CBTPacket* pPacket)
 	if ( nLength > Settings.BitTorrent.RequestLimit )
 	{
 		// error
-		theApp.Message( MSG_DEBUG, _T("CUploadTransferBT::OnRequest(): Request size %I64i is too large"), nLength );
+		wprintf( L"CUploadTransferBT::OnRequest(): Request size %I64i is too large\n", nLength );
 		Close();
 		return FALSE;
 	}
@@ -188,7 +187,7 @@ BOOL CUploadTransferBT::OnRequest(CBTPacket* pPacket)
 	if ( nOffset + nLength > m_nSize )
 	{
 		// error
-		theApp.Message( MSG_DEBUG, _T("CUploadTransferBT::OnRequest(): Request through %I64i > %I64i"), nLength, m_nSize );
+		wprintf( L"CUploadTransferBT::OnRequest(): Request through %I64i > %I64i\n", nLength, m_nSize );
 		Close();
 		return FALSE;
 	}
@@ -206,10 +205,9 @@ BOOL CUploadTransferBT::OnRequest(CBTPacket* pPacket)
 
 		if ( m_pBaseFile->m_nRequests++ == 0 )
 		{
-			theApp.Message( MSG_NOTICE, IDS_UPLOAD_FILE,
-				(LPCTSTR)m_sName, (LPCTSTR)m_sAddress );
+			wprintf( L"Uploading file \"%s\" to host %s...\n", m_sName.c_str(), m_sAddress.c_str() );
 
-			PostMainWndMessage( WM_NOWUPLOADING, 0, (LPARAM)new CString( m_pBaseFile->m_sPath ) );
+			PostMainWndMessage( WM_NOWUPLOADING, 0, (LPARAM)new std::wstring( m_pBaseFile->m_sPath ) );
 		}
 	}
 
@@ -271,7 +269,7 @@ BOOL CUploadTransferBT::OpenFile()
 	}
 	// else Something wrong...
 
-	theApp.Message( MSG_ERROR, IDS_UPLOAD_CANTOPEN, (LPCTSTR)m_sName , (LPCTSTR)m_sAddress);
+	wprintf( L"Can't open \"%s\" to upload to host %s due to disk or file error.\n", m_sName.c_str(), m_sAddress.c_str() );
 
 	Close();
 
@@ -307,9 +305,7 @@ BOOL CUploadTransferBT::ServeRequests()
 	{
 		if ( ! OpenFile() ) return FALSE;
 
-		theApp.Message( MSG_DEBUG, IDS_UPLOAD_CONTENT,
-			m_nOffset, m_nOffset + m_nLength - 1,
-			(LPCTSTR)m_sName, (LPCTSTR)m_sAddress, _T("BT") );
+		wprintf( L"Sending upload content range %I64i-%I64i from \"%s\" to host %s (%s).\n", m_nOffset, m_nOffset + m_nLength - 1, m_sName.c_str(), m_sAddress.c_str(), L"BT" );
 
 		CBuffer pBuffer;
 		pBuffer.EnsureBuffer( (size_t)m_nLength );

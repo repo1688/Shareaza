@@ -99,8 +99,8 @@ bool CQueryHashTable::Merge(const CQueryHashTable* pSource)
 
 		for ( uint32_t nPosition = m_nHash >> 3 ; nPosition ; --nPosition )
 		{
-			register uint8_t nSourceByte = *pSourcePtr;
-			register uint8_t nDestByte = *pDestPtr;
+			uint8_t nSourceByte = *pSourcePtr;
+			uint8_t nDestByte = *pDestPtr;
 
 #define DO_MERGE(MASKVAL) \
 			if ( ! ( nSourceByte & MASKVAL ) && ( nDestByte & MASKVAL ) ) \
@@ -204,7 +204,7 @@ bool CQueryHashTable::Merge(const CQueryHashGroup* pSource)
 
 		for ( uint32_t nPosition = m_nHash >> 3 ; nPosition ; --nPosition )
 		{
-			register uint8_t nDestByte = *pDestPtr;
+			uint8_t nDestByte = *pDestPtr;
 
 #define DO_MERGE(MASKVAL) \
 			if ( *pSourcePtr++ && ( nDestByte & MASKVAL ) ) \
@@ -338,21 +338,21 @@ bool CQueryHashTable::PatchTo(const CQueryHashTable* pTarget,
 	{
 		nBits = 1;
 	}
-	else if ( pNeighbour->m_sUserAgent.Find( _T("Shareaza") ) == 0 )
+	else if ( pNeighbour->m_sUserAgent.find(  L"Shareaza"  ) == 0 )
 	{
-		LPCTSTR pszAgent = pNeighbour->m_sUserAgent;
+		const wchar_t* pszAgent = pNeighbour->m_sUserAgent.c_str();
 
-		if (	_tcsstr( pszAgent, _T(" 1.3") ) ||
-				_tcsstr( pszAgent, _T(" 1.2") ) ||
-				_tcsstr( pszAgent, _T(" 1.1") ) ||
-				_tcsstr( pszAgent, _T(" 1.0") ) )
+		if (	_tcsstr( pszAgent, L" 1.3" ) ||
+				_tcsstr( pszAgent, L" 1.2" ) ||
+				_tcsstr( pszAgent, L" 1.1" ) ||
+				_tcsstr( pszAgent, L" 1.0" ) )
 		{
 			return PatchToOldShareaza( pTarget, pNeighbour );
 		}
 
-		if (	_tcsstr( pszAgent, _T(" 1.4") ) == NULL &&
-				_tcsstr( pszAgent, _T(" 1.5") ) == NULL &&
-				_tcsstr( pszAgent, _T(" 1.6.0") ) == NULL )
+		if (	_tcsstr( pszAgent, L" 1.4" ) == NULL &&
+				_tcsstr( pszAgent, L" 1.5" ) == NULL &&
+				_tcsstr( pszAgent, L" 1.6.0" ) == NULL )
 		{
 			nBits = 1;
 		}
@@ -719,7 +719,7 @@ bool CQueryHashTable::OnPatch(CPacket* pPacket)
 
 	if ( nCompression == 1 )
 	{
-		if ( ! m_pBuffer->Inflate() )
+		if ( ! RazaCompression::Inflate( *m_pBuffer ) )
 		{
 			m_pBuffer->Clear();
 			return false;
@@ -882,22 +882,22 @@ bool CQueryHashTable::OnPatch(CPacket* pPacket)
 	return true;
 }
 
-void CQueryHashTable::MakeKeywords(const CString& strPhrase, CStringList& oKeywords)
+void CQueryHashTable::MakeKeywords(const std::wstring& strPhrase, StringList& oKeywords)
 {
-	if ( strPhrase.IsEmpty() )
+	if ( strPhrase.empty() )
 		return;
 
 	uint16_t boundary[ 2 ] = { C3_NOTAPPLICABLE, C3_NOTAPPLICABLE };
 	uint16_t nKanaType[ 2 ] = { C3_NOTAPPLICABLE, C3_NOTAPPLICABLE };
 	int32_t nPos = 0, nNextWord = 0;
 
-	for ( ; nPos < strPhrase.GetLength() ; ++nPos )
+	for ( ; nPos < strPhrase.length() ; ++nPos )
 	{
 		// boundary[ 0 ] -- previous character;
 		// boundary[ 1 ] -- current character;
 		boundary[ 0 ] = boundary[ 1 ];
 		nKanaType[ 0 ] = nKanaType[ 1 ];
-		const WCHAR nChar = strPhrase[ nPos ];
+		const wchar_t nChar = strPhrase[ nPos ];
 		GetStringTypeW( CT_CTYPE3, &nChar, 1, &boundary[ 1 ] );
 
 		nKanaType[ 1 ] = boundary[ 1 ] & ( C3_KATAKANA | C3_HIRAGANA );
@@ -924,19 +924,19 @@ void CQueryHashTable::MakeKeywords(const CString& strPhrase, CStringList& oKeywo
 			// word length limit for ASIAN chars, so merging needs to be done.
 			if ( nPos > nNextWord )
 			{
-				MakeKeywords( strPhrase.Mid( nNextWord, nPos - nNextWord ), boundary[ 0 ], oKeywords );
+				MakeKeywords( strPhrase.substr( (std::min)( size_t(  nNextWord ), strPhrase.size() ),  nPos - nNextWord  ), boundary[ 0 ], oKeywords );
 			}
 			nNextWord = nPos;
 			nNextWord += ( bCharacter ? 0 : 1 );
 		}
 	}
 
-	MakeKeywords( strPhrase.Right( nPos - nNextWord ), boundary[ 0 ], oKeywords );
+	MakeKeywords( strPhrase.substr( strPhrase.size() - (std::min)( size_t(  nPos - nNextWord  ), strPhrase.size() ) ), boundary[ 0 ], oKeywords );
 }
 
-void CQueryHashTable::MakeKeywords(const CString& strWord, uint16_t nWordType, CStringList& oKeywords)
+void CQueryHashTable::MakeKeywords(const std::wstring& strWord, uint16_t nWordType, StringList& oKeywords)
 {
-	const int32_t nLength = strWord.GetLength();
+	const int32_t nLength = strWord.length();
 	if ( ! nLength )
 		return;
 
@@ -951,37 +951,37 @@ void CQueryHashTable::MakeKeywords(const CString& strWord, uint16_t nWordType, C
 			return;
 
 		// take off last 1 char
-		oKeywords.push_back( strWord.Left( nLength - 1 ) );
+		oKeywords.push_back( strWord.substr( 0,  nLength - 1  ) );
 
 		// take off first 1 char
-		oKeywords.push_back( strWord.Right( nLength - 1 ) );
+		oKeywords.push_back( strWord.substr( strWord.size() - (std::min)( size_t(  nLength - 1  ), strWord.size() ) ) );
 
 		if ( nLength < 4 )
 			return;
 
 		// take off last 2 chars
-		oKeywords.push_back( strWord.Left( nLength - 2 ) );
+		oKeywords.push_back( strWord.substr( 0,  nLength - 2  ) );
 
 		// take off first 2 chars
-		oKeywords.push_back( strWord.Right( nLength - 2 ) );
+		oKeywords.push_back( strWord.substr( strWord.size() - (std::min)( size_t(  nLength - 2  ), strWord.size() ) ) );
 
 		// take off first 1 & last 1 chars
-		oKeywords.push_back( strWord.Mid( 1, nLength - 2 ) );
+		oKeywords.push_back( strWord.substr( (std::min)( size_t(  1 ), strWord.size() ),  nLength - 2  ) );
 
 		if ( nLength < 5 )
 			return;
 
 		// take off first 1 & last 2 chars
-		oKeywords.push_back( strWord.Mid( 1, nLength - 3 ) );
+		oKeywords.push_back( strWord.substr( (std::min)( size_t(  1 ), strWord.size() ),  nLength - 3  ) );
 
 		// take off first 2 & last 1 chars
-		oKeywords.push_back( strWord.Mid( 2, nLength - 3 ) );
+		oKeywords.push_back( strWord.substr( (std::min)( size_t(  2 ), strWord.size() ),  nLength - 3  ) );
 
 		if ( nLength < 6 )
 			return;
 
 		// take off first 2 & last 2 chars
-		oKeywords.push_back( strWord.Mid( 2, nLength - 4 ) );
+		oKeywords.push_back( strWord.substr( (std::min)( size_t(  2 ), strWord.size() ),  nLength - 4  ) );
 
 		return;
 	}
@@ -1000,8 +1000,8 @@ void CQueryHashTable::MakeKeywords(const CString& strWord, uint16_t nWordType, C
 
 		for ( int32_t nLen = 2 ; nLen < nLength ; ++nLen )
 		{
-			oKeywords.push_back( strWord.Left( nLen ) );
-			oKeywords.push_back( strWord.Right( nLen ) );
+			oKeywords.push_back( strWord.substr( 0,  nLen  ) );
+			oKeywords.push_back( strWord.substr( strWord.size() - (std::min)( size_t(  nLen  ), strWord.size() ) ) );
 		}
 
 		return;
@@ -1021,17 +1021,17 @@ void CQueryHashTable::MakeKeywords(const CString& strWord, uint16_t nWordType, C
 
 		for ( int32_t nLen = 1 ; nLen < nLength ; ++nLen )
 		{
-			oKeywords.push_back( strWord.Left( nLen ) );
-			oKeywords.push_back( strWord.Right( nLen ) );
+			oKeywords.push_back( strWord.substr( 0,  nLen  ) );
+			oKeywords.push_back( strWord.substr( strWord.size() - (std::min)( size_t(  nLen  ), strWord.size() ) ) );
 		}
 
 		return;
 	}
 
-	if ( nLength >= 5 && IsWord( strWord, 0, nLength ) )
+	if ( nLength >= 5 && IsWord( strWord.c_str(), 0, nLength ) )
 	{
-		oKeywords.push_back( strWord.Left( nLength - 1 ) );
-		oKeywords.push_back( strWord.Left( nLength - 2 ) );
+		oKeywords.push_back( strWord.substr( 0,  nLength - 1  ) );
+		oKeywords.push_back( strWord.substr( 0,  nLength - 2  ) );
 	}
 }
 
@@ -1042,7 +1042,7 @@ void CQueryHashTable::AddFile(const CShareazaFile& oFile)
 
 	AddHashes( oFile );
 
-	CStringList oKeywords;
+	StringList oKeywords;
 	MakeKeywords( oFile.GetSearchName(), oKeywords );
 	for ( POSITION pos = oKeywords.GetHeadPosition(); pos; )
 	{
@@ -1081,12 +1081,12 @@ void CQueryHashTable::AddHashes(const CShareazaFile& oFile)
 	}
 }
 
-void CQueryHashTable::AddExactString(const CString& strString)
+void CQueryHashTable::AddExactString(const std::wstring& strString)
 {
-	if ( ! m_pHash || strString.IsEmpty() )
+	if ( ! m_pHash || strString.empty() )
 		return;
 
-	uint32_t nHash	= HashWord( strString, 0, strString.GetLength() );
+	uint32_t nHash	= HashWord( strString.c_str(), 0, strString.length() );
 	uint8_t* pHash	= m_pHash + ( nHash >> 3 );
 	uint8_t nMask	= uint8_t( 1 << ( nHash & 7 ) );
 	if ( *pHash & nMask )
@@ -1097,7 +1097,7 @@ void CQueryHashTable::AddExactString(const CString& strString)
 	}
 }
 
-uint32_t CQueryHashTable::HashWord(LPCTSTR pszString, size_t nStart, size_t nLength) const
+uint32_t CQueryHashTable::HashWord(const wchar_t* pszString, size_t nStart, size_t nLength) const
 {
 	return HashWord( pszString, nStart, nLength, m_nBits );
 }
@@ -1160,7 +1160,7 @@ bool CQueryHashTable::Check(const CQuerySearch* pSearch) const
 //////////////////////////////////////////////////////////////////////
 // CQueryHashTable hash functions
 
-uint32_t CQueryHashTable::HashWord(LPCTSTR pszString, size_t nStart, size_t nLength, uint32_t nBits)
+uint32_t CQueryHashTable::HashWord(const wchar_t* pszString, size_t nStart, size_t nLength, uint32_t nBits)
 {
 	uint32_t nNumber	= 0;
 	int32_t nByte		= 0;

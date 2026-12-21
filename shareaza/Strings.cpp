@@ -2,7 +2,7 @@
 #include "Strings.h"
 #include <WinDNS.h>
 
-bool IsCharacter(const WCHAR nChar)
+bool IsCharacter(const wchar_t nChar)
 {
 	uint16_t nCharType = 0;
 
@@ -14,7 +14,7 @@ bool IsCharacter(const WCHAR nChar)
 	return false;
 }
 
-bool IsHiragana(const WCHAR nChar)
+bool IsHiragana(const wchar_t nChar)
 {
 	uint16_t nCharType = 0;
 
@@ -24,7 +24,7 @@ bool IsHiragana(const WCHAR nChar)
 	return false;
 }
 
-bool IsKatakana(const WCHAR nChar)
+bool IsKatakana(const wchar_t nChar)
 {
 	uint16_t nCharType = 0;
 
@@ -34,7 +34,7 @@ bool IsKatakana(const WCHAR nChar)
 	return false;
 }
 
-bool IsKanji(const WCHAR nChar)
+bool IsKanji(const wchar_t nChar)
 {
 	uint16_t nCharType = 0;
 
@@ -44,7 +44,7 @@ bool IsKanji(const WCHAR nChar)
 	return false;
 }
 
-bool IsWord(LPCTSTR pszString, size_t nStart, size_t nLength)
+bool IsWord(const wchar_t* pszString, size_t nStart, size_t nLength)
 {
 	for ( pszString += nStart ; *pszString && nLength ; ++pszString, --nLength )
 	{
@@ -54,7 +54,7 @@ bool IsWord(LPCTSTR pszString, size_t nStart, size_t nLength)
 	return true;
 }
 
-void IsType(LPCTSTR pszString, size_t nStart, size_t nLength, bool& bWord, bool& bDigit, bool& bMix)
+void IsType(const wchar_t* pszString, size_t nStart, size_t nLength, bool& bWord, bool& bDigit, bool& bMix)
 {
 	bWord = false;
 	bDigit = false;
@@ -78,7 +78,7 @@ const CLowerCaseTable ToLower;
 
 CLowerCaseTable::CLowerCaseTable()
 {
-	for ( size_t i = 0; i < 65536; ++i ) cTable[ i ] = TCHAR( i );
+	for ( size_t i = 0; i < 65536; ++i ) cTable[ i ] = wchar_t( i );
 	CharLowerBuff( cTable, 65536 );
 	
 	cTable[ 0x0130 ] = 0x0069;	// Turkish Capital I with dot above to Latin Small I
@@ -92,19 +92,19 @@ CLowerCaseTable::CLowerCaseTable()
 	cTable[ 0x0439 ] = 0x0438;	// Russian Small Short I to Russian Small I
 
 	// Convert fullwidth latin characters to halfwidth
-	for ( size_t i = 65281 ; i < 65313 ; ++i ) cTable[ i ] = TCHAR( i - 65248 );
-	for ( size_t i = 65313 ; i < 65339 ; ++i ) cTable[ i ] = TCHAR( i - 65216 );
-	for ( size_t i = 65339 ; i < 65375 ; ++i ) cTable[ i ] = TCHAR( i - 65248 );
+	for ( size_t i = 65281 ; i < 65313 ; ++i ) cTable[ i ] = wchar_t( i - 65248 );
+	for ( size_t i = 65313 ; i < 65339 ; ++i ) cTable[ i ] = wchar_t( i - 65216 );
+	for ( size_t i = 65339 ; i < 65375 ; ++i ) cTable[ i ] = wchar_t( i - 65248 );
 
 	// Convert circled katakana to ordinary katakana
-	for ( size_t i = 13008 ; i < 13028 ; ++i ) cTable[ i ] = TCHAR( 2 * i - 13566 );
-	for ( size_t i = 13028 ; i < 13033 ; ++i ) cTable[ i ] = TCHAR( i - 538 );
-	for ( size_t i = 13033 ; i < 13038 ; ++i ) cTable[ i ] = TCHAR( 3 * i - 26604 );
-	for ( size_t i = 13038 ; i < 13043 ; ++i ) cTable[ i ] = TCHAR( i - 528 );
-	for ( size_t i = 13043 ; i < 13046 ; ++i ) cTable[ i ] = TCHAR( 2 * i - 13571 );
-	for ( size_t i = 13046 ; i < 13051 ; ++i ) cTable[ i ] = TCHAR( i - 525 );
-	cTable[ 13051 ] = TCHAR( 12527 );
-	for ( size_t i = 13052 ; i < 13055 ; ++i ) cTable[ i ] = TCHAR( i - 524 );
+	for ( size_t i = 13008 ; i < 13028 ; ++i ) cTable[ i ] = wchar_t( 2 * i - 13566 );
+	for ( size_t i = 13028 ; i < 13033 ; ++i ) cTable[ i ] = wchar_t( i - 538 );
+	for ( size_t i = 13033 ; i < 13038 ; ++i ) cTable[ i ] = wchar_t( 3 * i - 26604 );
+	for ( size_t i = 13038 ; i < 13043 ; ++i ) cTable[ i ] = wchar_t( i - 528 );
+	for ( size_t i = 13043 ; i < 13046 ; ++i ) cTable[ i ] = wchar_t( 2 * i - 13571 );
+	for ( size_t i = 13046 ; i < 13051 ; ++i ) cTable[ i ] = wchar_t( i - 525 );
+	cTable[ 13051 ] = wchar_t( 12527 );
+	for ( size_t i = 13052 ; i < 13055 ; ++i ) cTable[ i ] = wchar_t( i - 524 );
 
 	// Map Katakana middle dot to space, since no API identifies it as a punctuation
 	cTable[ 12539 ] = cTable[ 65381 ] = L' ';
@@ -114,18 +114,18 @@ CLowerCaseTable::CLowerCaseTable()
 
 	// Convert japanese halfwidth sound marks to fullwidth
 	// all forms should be mapped; we need NFKD here
-	cTable[ 65392 ] = TCHAR( 12540 );
-	cTable[ 65438 ] = TCHAR( 12443 );
-	cTable[ 65439 ] = TCHAR( 12444 );
+	cTable[ 65392 ] = wchar_t( 12540 );
+	cTable[ 65438 ] = wchar_t( 12443 );
+	cTable[ 65439 ] = wchar_t( 12444 );
 }
 
-TCHAR CLowerCaseTable::operator()(TCHAR cLookup) const
+wchar_t CLowerCaseTable::operator()(wchar_t cLookup) const
 {
 	if ( cLookup <= 127 )
 	{
 		// A..Z -> a..z
-		if ( cLookup >= _T('A') && cLookup <= _T('Z') )
-			return (TCHAR)( cLookup + 32 );
+		if ( cLookup >= L'A' && cLookup <= L'Z' )
+			return (wchar_t)( cLookup + 32 );
 		else
 			return cLookup;
 	}
@@ -133,64 +133,64 @@ TCHAR CLowerCaseTable::operator()(TCHAR cLookup) const
 		return cTable[ cLookup ];
 }
 
-CString& CLowerCaseTable::operator()(CString& strSource) const
+std::wstring& CLowerCaseTable::operator()(std::wstring& strSource) const
 {
-	register const int32_t nLength = strSource.GetLength();
-	register LPTSTR str = strSource.GetBuffer();
+	const int32_t nLength = strSource.length();
+	wchar_t* str = &strSource[0];
 	for ( int32_t i = 0; i < nLength; ++i, ++str )
 	{
-		register TCHAR l = *str;
-		register TCHAR r = ToLower( l );
+		wchar_t l = *str;
+		wchar_t r = ToLower( l );
 		if ( l != r ) *str = r;
 	}
-	strSource.ReleaseBuffer( nLength );
+	strSource.resize( nLength );
 	return strSource;
 }
 
-CString& CLowerCaseTable::Clean(CString& strSource) const
+std::wstring& CLowerCaseTable::Clean(std::wstring& strSource) const
 {
-	register const int32_t nLength = strSource.GetLength();
-	register LPTSTR str = strSource.GetBuffer();
+	const int32_t nLength = strSource.length();
+	wchar_t* str = &strSource[0];
 	for ( int32_t i = 0; i < nLength; ++i, ++str )
 	{
-		register TCHAR l = *str;
+		wchar_t l = *str;
 		switch ( l )
 		{
-		case _T('_'):
-		case _T('.'):
-		case _T('+'):
-			*str = _T(' ');
+		case L'_':
+		case L'.':
+		case L'+':
+			*str = L' ';
 			break;
 
-		case _T('['):
-		case _T('{'):
-			*str = _T('(');
+		case L'[':
+		case L'{':
+			*str = L'(';
 			break;
 
-		case _T(']'):
-		case _T('}'):
-			*str = _T(')');
+		case L']':
+		case L'}':
+			*str = L')';
 			break;
 
 		default:
-			register TCHAR r = ToLower( l );
+			wchar_t r = ToLower( l );
 			if ( l != r ) *str = r;
 		}
 	}
-	strSource.ReleaseBuffer( nLength );
+	strSource.resize( nLength );
 	return strSource;
 }
 
-CStringA UTF8Encode(__in const CStringW& strInput)
+std::string UTF8Encode(__in const std::wstring& strInput)
 {
-	return UTF8Encode( strInput, strInput.GetLength() );
+	return UTF8Encode( strInput.c_str(), strInput.length() );
 }
 
-CStringA UTF8Encode(__in_bcount(nInput) LPCWSTR psInput, __in int32_t nInput)
+std::string UTF8Encode(__in_bcount(nInput) const wchar_t* psInput, __in int32_t nInput)
 {
-	CStringA strUTF8;
+	std::string strUTF8;
 	int32_t nUTF8 = ::WideCharToMultiByte( CP_UTF8, 0, psInput, nInput,
-		strUTF8.GetBuffer( nInput * 4 + 1 ), nInput * 4 + 1, NULL, NULL );
+		( strUTF8.resize( (std::max)( size_t( nInput * 4 + 1 ), strUTF8.size() ) ), &strUTF8[0] ), nInput * 4 + 1, NULL, NULL );
 
 	if ( nUTF8 == 0 && GetLastError() == ERROR_INSUFFICIENT_BUFFER )
 	{
@@ -198,21 +198,21 @@ CStringA UTF8Encode(__in_bcount(nInput) LPCWSTR psInput, __in int32_t nInput)
 			NULL, 0, NULL, NULL );
 
 		nUTF8 = ::WideCharToMultiByte( CP_UTF8, 0, psInput, nInput,
-			strUTF8.GetBuffer( nUTF8 ), nUTF8, NULL, NULL );
+			( strUTF8.resize( (std::max)( size_t( nUTF8 ), strUTF8.size() ) ), &strUTF8[0] ), nUTF8, NULL, NULL );
 	}
-	strUTF8.ReleaseBuffer( nUTF8 );
+	strUTF8.resize( nUTF8 );
 
 	return strUTF8;
 }
 
-CStringW UTF8Decode(__in const CStringA& strInput)
+std::wstring UTF8Decode(__in const std::string& strInput)
 {
-	return UTF8Decode( strInput, strInput.GetLength() );
+	return UTF8Decode( strInput.c_str(), strInput.length() );
 }
 
-CStringW UTF8Decode(__in_bcount(nInput) LPCSTR psInput, __in int32_t nInput)
+std::wstring UTF8Decode(__in_bcount(nInput) const char* psInput, __in int32_t nInput)
 {
-	CStringW strWide;
+	std::wstring strWide;
 
 	// Try UTF-8
 	int32_t nWide = ::MultiByteToWideChar( CP_UTF8, MB_ERR_INVALID_CHARS,
@@ -220,8 +220,8 @@ CStringW UTF8Decode(__in_bcount(nInput) LPCSTR psInput, __in int32_t nInput)
 	if ( nWide > 0 )
 	{
 		nWide = ::MultiByteToWideChar( CP_UTF8, 0, psInput, nInput,
-			strWide.GetBuffer( nWide ), nWide );
-		strWide.ReleaseBuffer( nWide );
+			( strWide.resize( (std::max)( size_t( nWide ), strWide.size() ) ), &strWide[0] ), nWide );
+		strWide.resize( nWide );
 		return strWide;
 	}
 
@@ -231,25 +231,25 @@ CStringW UTF8Decode(__in_bcount(nInput) LPCSTR psInput, __in int32_t nInput)
 	if ( nWide > 0 )
 	{
 		nWide = ::MultiByteToWideChar( CP_ACP, 0, psInput, nInput,
-			strWide.GetBuffer( nWide ), nWide );
-		strWide.ReleaseBuffer( nWide );
+			( strWide.resize( (std::max)( size_t( nWide ), strWide.size() ) ), &strWide[0] ), nWide );
+		strWide.resize( nWide );
 		return strWide;
 	}
 
 	// As-is
-	return CString( psInput, nInput );
+	return std::wstring( psInput, psInput + nInput );
 }
 
 // Encodes unsafe characters in a string, turning "hello world" into "hello%20world", for instance
 // Takes text and returns a string
-CString URLEncode(LPCTSTR pszInputT)
+std::wstring URLEncode(const wchar_t* pszInputT)
 {
 	// Setup two strings, one with all the hexidecimal digits, the other with all the characters to find and encode
-	static LPCTSTR pszHex	= _T("0123456789ABCDEF");	// A string with all the hexidecimal digits
-	static LPCSTR pszUnsafe	= "<>\"#%{}|\\^~[]+?&@=:,$/";// A string with all the characters unsafe for a URL
+	static const wchar_t* pszHex	= L"0123456789ABCDEF";	// A string with all the hexidecimal digits
+	static const char* pszUnsafe	= "<>\"#%{}|\\^~[]+?&@=:,$/";// A string with all the characters unsafe for a URL
 
 	// The output string starts blank
-	CString strOutput;
+	std::wstring strOutput;
 
 	// If the input character pointer points to null or points to the null terminator, just return the blank output string
 	if ( pszInputT == NULL || *pszInputT == 0 ) return strOutput;
@@ -282,7 +282,7 @@ CString URLEncode(LPCTSTR pszInputT)
 	const CHAR* __restrict pszInput = pszUTF8;
 
 	// Get the character buffer inside the output string, specifying how much larger to make it
-	TCHAR* __restrict pszOutput = strOutput.GetBuffer( static_cast< int32_t >( ( nUTF8 - 1 ) * 3 + 1 ) ); // Times 3 in case every character gets encoded
+	wchar_t* __restrict pszOutput = ( strOutput.resize( (std::max)( size_t( static_cast< int32_t >( ( nUTF8 - 1 ) * 3 + 1 ) ), strOutput.size() ) ), &strOutput[0] ); // Times 3 in case every character gets encoded
 
 	// Loop for each character of input text
 	for ( ; *pszInput ; pszInput++ )
@@ -291,7 +291,7 @@ CString URLEncode(LPCTSTR pszInputT)
 		if ( *pszInput <= 32 || *pszInput > 127 || strchr( pszUnsafe, *pszInput ) != NULL )
 		{
 			// Write a three letter code for it like %20 in the output text
-			*pszOutput++ = _T('%');
+			*pszOutput++ = L'%';
 			*pszOutput++ = pszHex[ ( *pszInput >> 4 ) & 0x0F ];
 			*pszOutput++ = pszHex[ *pszInput & 0x0F ];
 
@@ -299,33 +299,33 @@ CString URLEncode(LPCTSTR pszInputT)
 		else
 		{
 			// Just copy it across
-			*pszOutput++ = (TCHAR)*pszInput;
+			*pszOutput++ = (wchar_t)*pszInput;
 		}
 	}
 
 	// Null terminate the output text, and then close our direct manipulation of the string
 	*pszOutput = 0;
-	strOutput.ReleaseBuffer(); // This closes the string so Windows can again start managing its memory for us
+	strOutput.resize( wcslen( strOutput.c_str() ) ); // This closes the string so Windows can again start managing its memory for us
 
 	// Return the URL-encoded, %20-filled text
 	return strOutput;
 }
 
-CString URLDecode(__in_bcount(nInput) LPCSTR psInput, __in int32_t nInput)
+std::wstring URLDecode(__in_bcount(nInput) const char* psInput, __in int32_t nInput)
 {
-	return URLDecode( (LPCTSTR)UTF8Decode( psInput, nInput ) );
+	return URLDecode( UTF8Decode( psInput, nInput ).c_str() );
 }
 
-CString URLDecode(__in const CStringA& strInput)
+std::wstring URLDecode(__in const std::string& strInput)
 {
-	return URLDecode( (LPCTSTR)UTF8Decode( strInput ) );
+	return URLDecode( UTF8Decode( strInput ).c_str() );
 }
 
 // Decodes unsafe characters in a string, turning "hello%20world" into "hello world", for instance
 // Takes text and returns a string
-CString URLDecode(LPCTSTR pszInput)
+std::wstring URLDecode(const wchar_t* pszInput)
 {
-	LPCTSTR pszLoop = pszInput;
+	const wchar_t* pszLoop = pszInput;
 	// Check each character of input text
 	for ( ; *pszLoop ; pszLoop++ )
 	{
@@ -341,14 +341,14 @@ CString URLDecode(LPCTSTR pszInput)
 }
 
 // Decodes a properly formatted URI, then UTF-8 decodes it
-CString URLDecodeANSI(const TCHAR* __restrict pszInput)
+std::wstring URLDecodeANSI(const wchar_t* __restrict pszInput)
 {
-	TCHAR szHex[3] = { 0, 0, 0 };	// A 3 character long array filled with 3 null terminators
-	CStringA strOutput;				// The output string, which starts out blank
+	wchar_t szHex[3] = { 0, 0, 0 };	// A 3 character long array filled with 3 null terminators
+	std::string strOutput;				// The output string, which starts out blank
 	int32_t nHex;						// The hex code of the character we found
 
 	int32_t nLength = (int32_t)_tcslen( pszInput );
-	CHAR* __restrict pszOutput = strOutput.GetBuffer( nLength + 1 );
+	CHAR* __restrict pszOutput = ( strOutput.resize( (std::max)( size_t( nLength + 1 ), strOutput.size() ) ), &strOutput[0] );
 
 	// Loop for each character of input text
 	for ( ; *pszInput ; pszInput++ )
@@ -358,7 +358,7 @@ CString URLDecodeANSI(const TCHAR* __restrict pszInput)
 		{
 			if ( ( szHex[0] = pszInput[1] ) != 0 &&
 				 ( szHex[1] = pszInput[2] ) != 0 &&
-				 _stscanf_s( szHex, _T("%x"), &nHex ) == 1 &&
+				 _stscanf_s( szHex, L"%x", &nHex ) == 1 &&
 				 nHex > 0 )
 			{
 				*pszOutput++ = (CHAR)nHex;
@@ -376,38 +376,38 @@ CString URLDecodeANSI(const TCHAR* __restrict pszInput)
 		}
 		else if ( *pszInput == '&' )
 		{
-			if ( _tcsnicmp( pszInput + 1, _T("amp;"), 4 ) == 0 )
+			if ( _tcsnicmp( pszInput + 1, L"amp;", 4 ) == 0 )
 			{
 				*pszOutput++ = '&';
 				pszInput += 4;
 			}
-			else if ( _tcsnicmp( pszInput + 1, _T("lt;"), 3 ) == 0 )
+			else if ( _tcsnicmp( pszInput + 1, L"lt;", 3 ) == 0 )
 			{
 				*pszOutput++ = '<';
 				pszInput += 3;
 			}
-			else if ( _tcsnicmp( pszInput + 1, _T("gt;"), 3 ) == 0 )
+			else if ( _tcsnicmp( pszInput + 1, L"gt;", 3 ) == 0 )
 			{
 				*pszOutput++ = '>';
 				pszInput += 3;
 			}
-			else if ( _tcsnicmp( pszInput + 1, _T("quot;"), 5 ) == 0 )
+			else if ( _tcsnicmp( pszInput + 1, L"quot;", 5 ) == 0 )
 			{
 				*pszOutput++ = '\"';
 				pszInput += 5;
 			}
-			else if ( _tcsnicmp( pszInput + 1, _T("apos;"), 5 ) == 0 )
+			else if ( _tcsnicmp( pszInput + 1, L"apos;", 5 ) == 0 )
 			{
 				*pszOutput++ = '\'';
 				pszInput += 5;
 			}
-			else if ( _tcsnicmp( pszInput + 1, _T("nbsp;"), 5 ) == 0 )
+			else if ( _tcsnicmp( pszInput + 1, L"nbsp;", 5 ) == 0 )
 			{
 				*pszOutput++ = ' ';
 				pszInput += 5;
 			}
 			else if ( pszInput[ 1 ] == '#' &&
-				_stscanf_s( &pszInput[ 2 ], _T("%d;"), &nHex ) == 1 &&
+				_stscanf_s( &pszInput[ 2 ], L"%d;", &nHex ) == 1 &&
 				nHex > 0 )
 			{
 				*pszOutput++ = (CHAR)nHex;
@@ -426,19 +426,19 @@ CString URLDecodeANSI(const TCHAR* __restrict pszInput)
 	}
 
 	*pszOutput = 0;
-	strOutput.ReleaseBuffer();
+	strOutput.resize( strlen( strOutput.c_str() ) );
 	return UTF8Decode( strOutput );
 }
 
 // Decodes encoded characters in a unicode string
-CString URLDecodeUnicode(const TCHAR* __restrict pszInput)
+std::wstring URLDecodeUnicode(const wchar_t* __restrict pszInput)
 {
-	TCHAR szHex[3] = { 0, 0, 0 };	// A 3 character long array filled with 3 null terminators
-	CString strOutput;				// The output string, which starts out blank
+	wchar_t szHex[3] = { 0, 0, 0 };	// A 3 character long array filled with 3 null terminators
+	std::wstring strOutput;				// The output string, which starts out blank
 	int32_t nHex;						// The hex code of the character we found
 
 	int32_t nLength = (int32_t)_tcslen( pszInput );
-	TCHAR* __restrict pszOutput = strOutput.GetBuffer( nLength + 1 );
+	wchar_t* __restrict pszOutput = ( strOutput.resize( (std::max)( size_t( nLength + 1 ), strOutput.size() ) ), &strOutput[0] );
 
 	for ( ; *pszInput ; ++pszInput )
 	{
@@ -447,10 +447,10 @@ CString URLDecodeUnicode(const TCHAR* __restrict pszInput)
 		{
 			if ( ( szHex[0] = pszInput[1] ) != 0 &&
 				( szHex[1] = pszInput[2] ) != 0 &&
-				_stscanf_s( szHex, _T("%x"), &nHex ) == 1 &&
+				_stscanf_s( szHex, L"%x", &nHex ) == 1 &&
 				nHex > 0 )
 			{
-				*pszOutput++ = (TCHAR)nHex;
+				*pszOutput++ = (wchar_t)nHex;
 				pszInput += 2;
 			}
 			else
@@ -465,41 +465,41 @@ CString URLDecodeUnicode(const TCHAR* __restrict pszInput)
 		}
 		else if ( *pszInput == '&' )
 		{
-			if ( _tcsnicmp( pszInput + 1, _T("amp;"), 4 ) == 0 )
+			if ( _tcsnicmp( pszInput + 1, L"amp;", 4 ) == 0 )
 			{
 				*pszOutput++ = '&';
 				pszInput += 4;
 			}
-			else if ( _tcsnicmp( pszInput + 1, _T("lt;"), 3 ) == 0 )
+			else if ( _tcsnicmp( pszInput + 1, L"lt;", 3 ) == 0 )
 			{
 				*pszOutput++ = '<';
 				pszInput += 3;
 			}
-			else if ( _tcsnicmp( pszInput + 1, _T("gt;"), 3 ) == 0 )
+			else if ( _tcsnicmp( pszInput + 1, L"gt;", 3 ) == 0 )
 			{
 				*pszOutput++ = '>';
 				pszInput += 3;
 			}
-			else if ( _tcsnicmp( pszInput + 1, _T("quot;"), 5 ) == 0 )
+			else if ( _tcsnicmp( pszInput + 1, L"quot;", 5 ) == 0 )
 			{
 				*pszOutput++ = '\"';
 				pszInput += 5;
 			}
-			else if ( _tcsnicmp( pszInput + 1, _T("apos;"), 5 ) == 0 )
+			else if ( _tcsnicmp( pszInput + 1, L"apos;", 5 ) == 0 )
 			{
 				*pszOutput++ = '\'';
 				pszInput += 5;
 			}
-			else if ( _tcsnicmp( pszInput + 1, _T("nbsp;"), 5 ) == 0 )
+			else if ( _tcsnicmp( pszInput + 1, L"nbsp;", 5 ) == 0 )
 			{
 				*pszOutput++ = ' ';
 				pszInput += 5;
 			}
 			else if ( pszInput[ 1 ] == '#' &&
-				_stscanf_s( &pszInput[ 2 ], _T("%d;"), &nHex ) == 1 &&
+				_stscanf_s( &pszInput[ 2 ], L"%d;", &nHex ) == 1 &&
 				nHex > 0 )
 			{
-				*pszOutput++ = (TCHAR)nHex;
+				*pszOutput++ = (wchar_t)nHex;
 				while ( *pszInput && *pszInput != ';' ) ++pszInput;
 			}
 			else
@@ -510,16 +510,16 @@ CString URLDecodeUnicode(const TCHAR* __restrict pszInput)
 		else
 		{
 			// Copy it across
-			*pszOutput++ = (TCHAR)*pszInput;
+			*pszOutput++ = (wchar_t)*pszInput;
 		}
 	}
 
 	*pszOutput = 0;
-	strOutput.ReleaseBuffer();
+	strOutput.resize( wcslen( strOutput.c_str() ) );
 	return strOutput;
 }
 
-LPCTSTR _tcsistr(LPCTSTR pszString, LPCTSTR pszSubString)
+const wchar_t* _tcsistr(const wchar_t* pszString, const wchar_t* pszSubString)
 {
 	// Return null if string or substring is empty
 	if ( !*pszString || !*pszSubString )
@@ -532,10 +532,10 @@ LPCTSTR _tcsistr(LPCTSTR pszString, LPCTSTR pszSubString)
 		return NULL;
 
 	// Get the first character from the substring and lowercase it
-	const TCHAR cFirstPatternChar = ToLower( *pszSubString );
+	const wchar_t cFirstPatternChar = ToLower( *pszSubString );
 
 	// Loop over the part of the string that the substring could fit into
-	LPCTSTR pszCutOff = pszString + nString - nSubString;
+	const wchar_t* pszCutOff = pszString + nString - nSubString;
 	while ( pszString <= pszCutOff )
 	{
 		// Search for the start of the substring
@@ -569,11 +569,11 @@ LPCTSTR _tcsistr(LPCTSTR pszString, LPCTSTR pszSubString)
 	return NULL;
 }
 
-LPCTSTR _tcsnistr(LPCTSTR pszString, LPCTSTR pszSubString, size_t nlen)
+const wchar_t* _tcsnistr(const wchar_t* pszString, const wchar_t* pszSubString, size_t nlen)
 {
 	if ( ! *pszString || ! *pszSubString || ! nlen ) return NULL;
 
-	const TCHAR cFirstPatternChar = ToLower( *pszSubString );
+	const wchar_t cFirstPatternChar = ToLower( *pszSubString );
 
 	for ( ; ; ++pszString )
 	{
@@ -586,7 +586,7 @@ LPCTSTR _tcsnistr(LPCTSTR pszString, LPCTSTR pszSubString, size_t nlen)
 		uint32_t i = 0;
 		while ( ++i < nlen )
 		{
-			if ( const TCHAR cStringChar = ToLower( pszString[ i ] ) )
+			if ( const wchar_t cStringChar = ToLower( pszString[ i ] ) )
 			{
 				if ( cStringChar != ToLower( pszSubString[ i ] ) )
 					break;
@@ -620,36 +620,36 @@ bool atoin(__in_bcount(nLen) const char* pszString, __in size_t nLen, int64_t& n
 	return true;
 }
 
-// Split string using delimiter to string vector（原 CStringArray → std::vector<CString>）
-void Split(const CString& strSource, TCHAR cDelimiter, std::vector<CString>& pAddIt, BOOL bAddFirstEmpty)
+// Split string using delimiter to string vector（原 CStringArray → std::vector<std::wstring>）
+void Split(const std::wstring& strSource, wchar_t cDelimiter, std::vector<std::wstring>& pAddIt, BOOL bAddFirstEmpty)
 {
-	for ( LPCTSTR start = strSource; *start; start++ )
+	for ( const wchar_t* start = strSource.c_str(); *start; start++ )
 	{
-		LPCTSTR c = _tcschr( start, cDelimiter );
+		const wchar_t* c = _tcschr( start, cDelimiter );
 		int32_t len = c ? (int32_t) ( c - start ) : (int32_t) _tcslen( start );
 		if ( len > 0 )
-			pAddIt.push_back( CString( start, len ) );
+			pAddIt.push_back( std::wstring( start, len ) );
 		else
 			if ( bAddFirstEmpty && ( start == strSource ) )
-				pAddIt.push_back( CString() );
+				pAddIt.push_back( std::wstring() );
 		if ( ! c )
 			break;
 		start = c;
 	}
 }
 
-BOOL StartsWith(const CString& sInput, LPCTSTR pszText, size_t nLen)
+BOOL StartsWith(const std::wstring& sInput, const wchar_t* pszText, size_t nLen)
 {
-	return ( (size_t)sInput.GetLength() >= nLen ) &&
-		! _tcsnicmp( (LPCTSTR)sInput, pszText, nLen );
+	return ( (size_t)sInput.length() >= nLen ) &&
+		! _tcsnicmp( sInput.c_str(), pszText, nLen );
 }
 
-CString LoadFile(LPCTSTR pszPath)
+std::wstring LoadFile(const wchar_t* pszPath)
 {
-	CString strXML;
+	std::wstring strXML;
 
-	CFile pFile;
-	if ( ! pFile.Open( pszPath, CFile::modeRead ) )
+	CRazaFile pFile;
+	if ( ! pFile.Open( pszPath, CRazaFile::modeRead ) )
 		// File open error
 		return strXML;
 
@@ -667,11 +667,10 @@ CString LoadFile(LPCTSTR pszPath)
 	{
 		pFile.Read( pBuf, nByte );
 	}
-	catch ( CRazaException* pException )
+	catch ( const CRazaException& )
 	{
 		// File read error
 		pFile.Abort();
-		pException->Delete();
 		return strXML;
 	}
 	pFile.Close();
@@ -687,7 +686,7 @@ CString LoadFile(LPCTSTR pszPath)
 			pByte += 2;
 			for ( uint32_t nSwap = 0 ; nSwap < nByte ; nSwap ++ )
 			{
-				register uint8_t nTemp = pByte[ ( nSwap << 1 ) + 0 ];
+				uint8_t nTemp = pByte[ ( nSwap << 1 ) + 0 ];
 				pByte[ ( nSwap << 1 ) + 0 ] = pByte[ ( nSwap << 1 ) + 1 ];
 				pByte[ ( nSwap << 1 ) + 1 ] = nTemp;
 			}
@@ -697,8 +696,8 @@ CString LoadFile(LPCTSTR pszPath)
 			pByte += 2; 
 		}
 
-		CopyMemory( strXML.GetBuffer( nByte ), pByte, nByte * sizeof( TCHAR ) );
-		strXML.ReleaseBuffer( nByte );
+		CopyMemory( ( strXML.resize( (std::max)( size_t( nByte ), strXML.size() ) ), &strXML[0] ), pByte, nByte * sizeof( wchar_t ) );
+		strXML.resize( nByte );
 	}
 	else
 	{
@@ -708,40 +707,40 @@ CString LoadFile(LPCTSTR pszPath)
 			nByte -= 3;
 		}
 
-		strXML = UTF8Decode( (LPCSTR)pByte, nByte );
+		strXML = UTF8Decode( (const char*)pByte, nByte );
 	}
 
 	return strXML;
 }
 
-BOOL ReplaceNoCase(CString& sInStr, LPCTSTR pszOldStr, LPCTSTR pszNewStr)
+BOOL ReplaceNoCase(std::wstring& sInStr, const wchar_t* pszOldStr, const wchar_t* pszNewStr)
 {
 	BOOL bModified = FALSE;
-	uint32_t nInLength = sInStr.GetLength();
-	LPCTSTR pszInStr = sInStr;
+	uint32_t nInLength = sInStr.length();
+	const wchar_t* pszInStr = sInStr.c_str();
 
-	CString result;
-	result.Preallocate( nInLength );
+	std::wstring result;
+	result.reserve( nInLength );
 
-	TCHAR nOldChar = pszOldStr[ 0 ];
+	wchar_t nOldChar = pszOldStr[ 0 ];
 	for ( uint32_t nPos = 0; nPos < nInLength; )
 	{
-		TCHAR nChar = pszInStr[ nPos ];
+		wchar_t nChar = pszInStr[ nPos ];
 		if ( ToLower( nChar ) == nOldChar )
 		{
 			uint32_t nOffset = 0;
-			while ( TCHAR nChar2 = pszOldStr[ ++nOffset ] )
+			while ( wchar_t nChar2 = pszOldStr[ ++nOffset ] )
 			{
 				if ( nChar2 != ToLower( pszInStr[ nPos + nOffset ] ) ) goto fail;
 			}
 			nPos += nOffset;
-			result.Append( pszNewStr );
+			result.append( pszNewStr );
 			bModified = TRUE;
 		}
 		else
 		{
 fail:
-			result.AppendChar( nChar );
+			result.push_back( nChar );
 			++nPos;
 		}
 	}
@@ -753,7 +752,7 @@ fail:
 
 #ifdef _WINSOCKAPI_
 
-BOOL IPv6FromString(CString sIPv6, IN6_ADDR* pAddress)
+BOOL IPv6FromString(std::wstring sIPv6, IN6_ADDR* pAddress)
 {
 	SOCKADDR_IN6 nHost = { AF_INET6 };
 	if ( IPv6FromString( sIPv6, &nHost ) )
@@ -764,34 +763,34 @@ BOOL IPv6FromString(CString sIPv6, IN6_ADDR* pAddress)
 	return FALSE;
 }
 
-BOOL IPv6FromString(CString sIPv6, SOCKADDR_IN6* pAddress)
+BOOL IPv6FromString(std::wstring sIPv6, SOCKADDR_IN6* pAddress)
 {
-	LPWSTR psIPv6 = sIPv6.GetBuffer();
+	wchar_t* psIPv6 = &sIPv6[0];
 
 	int32_t size = sizeof(SOCKADDR_IN6);
 	BOOL bCoverted = ( WSAStringToAddress( psIPv6, AF_INET6, NULL, (struct sockaddr *) pAddress, &size ) == 0 );
-	sIPv6.ReleaseBuffer();
+	sIPv6.resize( wcslen( sIPv6.c_str() ) );
 	return bCoverted;
 }
 
-CString IPv4Or6ToString(IN_ADDR* pIPv4, IN6_ADDR* pIPv6)
+std::wstring IPv4Or6ToString(IN_ADDR* pIPv4, IN6_ADDR* pIPv6)
 {
 	if ( pIPv4 && pIPv6 )
 	{
 		if ( ( pIPv4->s_addr == 0 ) && !IN6_IS_ADDR_UNSPECIFIED( pIPv6 ) )
 			return IPv6ToString( pIPv6 );
 		else
-			return CString( inet_ntoa( *pIPv4 ) );
+			return WideFromAscii( inet_ntoa( *pIPv4  ) );
 	}
 	else if( pIPv6 )
 		return IPv6ToString( pIPv6 );
 	else if( pIPv4 )
-		return CString( inet_ntoa( *pIPv4 ) );
+		return WideFromAscii( inet_ntoa( *pIPv4  ) );
 	else
-		return CString();
+		return std::wstring();
 }
 
-CString IPv6ToString(const IN6_ADDR* pAddress, bool bForUrl)
+std::wstring IPv6ToString(const IN6_ADDR* pAddress, bool bForUrl)
 {
 	// #TODO: check why this assert fails
 	// assert( pAddress );
@@ -800,50 +799,50 @@ CString IPv6ToString(const IN6_ADDR* pAddress, bool bForUrl)
 	if ( bForUrl )
 	{
 		pHost.sin6_port = htons( 1 );
-		CString IPv6 = HostToString( &pHost );
-		return IPv6.Left( IPv6.GetLength() - 2 );
+		std::wstring IPv6 = HostToString( &pHost );
+		return IPv6.substr( 0,  IPv6.length() - 2  );
 	}
 	return HostToString( &pHost );
 }
 
-CString HostToString(const SOCKADDR* pHost)
+std::wstring HostToString(const SOCKADDR* pHost)
 {
 	if ( pHost->sa_family == AF_INET )
 		return HostToString( (SOCKADDR_IN*) pHost );
 	else if( pHost->sa_family == AF_INET6 )
 		return HostToString( (SOCKADDR_IN6*) pHost );
 	else
-		return CString();
+		return std::wstring();
 }
 
-CString HostToString(const SOCKADDR_IN* pHost)
+std::wstring HostToString(const SOCKADDR_IN* pHost)
 {
-	CString sHost;
-	sHost.Format( _T("%s:%hu"), (LPCTSTR)CString( inet_ntoa( pHost->sin_addr ) ), ntohs( pHost->sin_port ) );
+	std::wstring sHost;
+	sHost = std::format( L"{}:{}",  WideFromAscii( inet_ntoa( pHost->sin_addr  ) ).c_str(),  ntohs( pHost->sin_port )  );
 	return sHost;
 }
 
-CString HostToString(const SOCKADDR_IN6* pHost)
+std::wstring HostToString(const SOCKADDR_IN6* pHost)
 {
-	CString sIPv6;
+	std::wstring sIPv6;
 
-	LPWSTR pBuffer = sIPv6.GetBuffer( IP6_ADDRESS_STRING_LENGTH + 1);
-	uint32_t nBuffer = ( IP6_ADDRESS_STRING_LENGTH + 1 ) * sizeof(WCHAR) ;
+	wchar_t* pBuffer = ( sIPv6.resize( (std::max)( size_t( IP6_ADDRESS_STRING_LENGTH + 1 ), sIPv6.size() ) ), &sIPv6[0] );
+	uint32_t nBuffer = ( IP6_ADDRESS_STRING_LENGTH + 1 ) * sizeof(wchar_t) ;
 	
 	WSAAddressToString( (struct sockaddr *) pHost, sizeof( SOCKADDR_IN6 ), NULL, pBuffer, (LPDWORD)&nBuffer );
 
-	sIPv6.ReleaseBuffer();
+	sIPv6.resize( wcslen( sIPv6.c_str() ) );
 	return sIPv6;
 }
 #endif // _WINSOCKAPI_
 
-CString MakeKeywords(const CString& strPhrase, bool bExpression)
+std::wstring MakeKeywords(const std::wstring& strPhrase, bool bExpression)
 {
-	if ( strPhrase.IsEmpty() )
-		return CString();
+	if ( strPhrase.empty() )
+		return std::wstring();
 
-	CString str( _T(" ") );
-	LPCTSTR pszPtr = strPhrase;
+	std::wstring str( L" " );
+	const wchar_t* pszPtr = strPhrase.c_str();
 	ScriptType boundary[ 2 ] = { sNone, sNone };
 	int32_t nPos = 0;
 	int32_t nPrevWord = 0;
@@ -875,11 +874,11 @@ CString MakeKeywords(const CString& strPhrase, bool bExpression)
 		}
 
 		bool bCharacter = ( boundary[ 1 ] & sRegular ) ||
-			bExpression && ( *pszPtr == _T('-') || *pszPtr == _T('"') );
+			bExpression && ( *pszPtr == L'-' || *pszPtr == L'"' );
 
-		if ( !( boundary[ 0 ] & sRegular ) && *pszPtr == _T('-') )
+		if ( !( boundary[ 0 ] & sRegular ) && *pszPtr == L'-' )
 			bNegative = TRUE;
-		else if ( *pszPtr == _T(' ') )
+		else if ( *pszPtr == L' ' )
 			bNegative = FALSE;
 
 		int32_t nDistance = !bCharacter ? 1 : 0;
@@ -888,12 +887,12 @@ CString MakeKeywords(const CString& strPhrase, bool bExpression)
 		{
 			if ( nPos > nPrevWord )
 			{
-				int32_t len = str.GetLength();
-				TCHAR last1 = str.GetAt( len - 1 );
-				TCHAR last2 = ( len > 1 ) ? str.GetAt( len - 2 ) : _T('\0');
-				TCHAR last3 = ( len > 2 ) ? str.GetAt( len - 3 ) : _T('\0');
+				int32_t len = str.length();
+				wchar_t last1 = str[  len - 1  ];
+				wchar_t last2 = ( len > 1 ) ? str[  len - 2  ] : L'\0';
+				wchar_t last3 = ( len > 2 ) ? str[  len - 3  ] : L'\0';
 				if ( boundary[ 0 ] &&
-					( last2 == _T(' ') || last2 == _T('-') || last2 == _T('"') ) &&
+					( last2 == L' ' || last2 == L'-' || last2 == L'"' ) &&
 					! _istdigit( ( nPos < 3 ) ? last1 : last3 ) )
 				{
 					// Join two phrases if the previous was a single characters word.
@@ -901,68 +900,69 @@ CString MakeKeywords(const CString& strPhrase, bool bExpression)
 					// but because Shareaza 2.2 and above are not really following GDF about
 					// word length limit for ASIAN chars, merging is necessary to be done.
 				}
-				else if ( last1 != _T(' ') && bCharacter )
+				else if ( last1 != L' ' && bCharacter )
 				{
-					if ( ( last1 == _T('-') || last1 == _T('"') || *pszPtr == _T('"') ) &&
+					if ( ( last1 == L'-' || last1 == L'"' || *pszPtr == L'"' ) &&
 						( ! bNegative || ! ( boundary[ 0 ] & ( sHiragana | sKatakana | sKanji ) ) ) )
-						str += _T(' ');
+						str += L' ';
 				}
-				if ( strPhrase.GetAt( nPos - 1 ) == _T('-') && nPos > 1 )
+				if ( strPhrase[  nPos - 1  ] == L'-' && nPos > 1 )
 				{
-					if ( *pszPtr != _T(' ') && strPhrase.GetAt( nPos - 2 ) != _T(' ') )
+					if ( *pszPtr != L' ' && strPhrase[  nPos - 2  ] != L' ' )
 					{
 						nPrevWord += nDistance + 1;
 						continue;
 					}
 					else
 					{
-						str += strPhrase.Mid( nPrevWord, nPos - nDistance - nPrevWord );
+						str += strPhrase.substr( (std::min)( size_t(  nPrevWord ), strPhrase.size() ),  nPos - nDistance - nPrevWord  );
 					}
 				}
 				else
 				{
-					str += strPhrase.Mid( nPrevWord, nPos - nPrevWord );
+					str += strPhrase.substr( (std::min)( size_t(  nPrevWord ), strPhrase.size() ),  nPos - nPrevWord  );
 					if ( boundary[ 1 ] == sNone && !bCharacter || *pszPtr == ' ' || !bExpression ||
 						( ( boundary[ 0 ] & ( sHiragana | sKatakana | sKanji ) ) && !bNegative ) )
-						str += _T(' ');
+						str += L' ';
 					else if ( !bNegative && ( ( boundary[ 0 ] & ( sHiragana | sKatakana | sKanji ) ) ||
 						( boundary[ 0 ] & ( sHiragana | sKatakana | sKanji ) ) !=
 						( boundary[ 1 ] & ( sHiragana | sKatakana | sKanji ) ) ) )
-						str += _T(' ');
+						str += L' ';
 				}
 			}
 			nPrevWord = nPos + nDistance;
 		}
 	}
 
-	int32_t len = str.GetLength();
-	TCHAR last1 = str.GetAt( len - 1 );
-	TCHAR last2 = ( len > 1 ) ? str.GetAt( len - 2 ) : _T('\0');
+	int32_t len = str.length();
+	wchar_t last1 = str[  len - 1  ];
+	wchar_t last2 = ( len > 1 ) ? str[  len - 2  ] : L'\0';
 	if ( boundary[ 0 ] && boundary[ 1 ] &&
-		( last2 == _T(' ') || last2 == _T('-') || last2 == _T('"') ) )
+		( last2 == L' ' || last2 == L'-' || last2 == L'"' ) )
 	{
 		// Join two phrases if the previous was a single characters word.
 		// idea of joining single characters breaks GDF compatibility completely,
 		// but because Shareaza 2.2 and above are not really following GDF about
 		// word length limit for ASIAN chars, merging is necessary to be done.
 	}
-	else if ( boundary[ 1 ] && last1 != _T(' ') )
+	else if ( boundary[ 1 ] && last1 != L' ' )
 	{
-		if ( ( last1 == _T('-') || last1 == _T('"') ) && ! bNegative )
-			str += _T(' ');
+		if ( ( last1 == L'-' || last1 == L'"' ) && ! bNegative )
+			str += L' ';
 	}
-	str += strPhrase.Mid( nPrevWord, nPos - nPrevWord );
+	str += strPhrase.substr( (std::min)( size_t(  nPrevWord ), strPhrase.size() ),  nPos - nPrevWord  );
 
-	return str.TrimLeft().TrimRight( L" -" );
+	str.erase( 0, str.find_first_not_of( L" \t\r\n" ) );
+	return str.erase( str.find_last_not_of( L" -" ) + 1 );
 }
 
-void BuildWordTable(LPCTSTR pszWord, WordTable& oWords, WordTable& oNegWords)
+void BuildWordTable(const wchar_t* pszWord, WordTable& oWords, WordTable& oNegWords)
 {
 	// clear word tables.
 	oWords.clear();
 	oNegWords.clear();
 
-	LPCTSTR pszPtr	= pszWord;
+	const wchar_t* pszPtr	= pszWord;
 	BOOL bQuote		= FALSE;
 	BOOL bNegate	= FALSE;
 	BOOL bSpace		= TRUE;
@@ -1027,64 +1027,64 @@ void BuildWordTable(LPCTSTR pszWord, WordTable& oWords, WordTable& oNegWords)
 	}
 }
 
-LPCTSTR SkipSlashes(LPCTSTR pszURL, int32_t nAdd)
+const wchar_t* SkipSlashes(const wchar_t* pszURL, int32_t nAdd)
 {
 	for ( ; nAdd && *pszURL; --nAdd, ++pszURL );
-	while ( *pszURL == _T('/') ) pszURL++;
+	while ( *pszURL == L'/' ) pszURL++;
 	return pszURL;
 }
 
-void SafeString(CString& strInput)
+void SafeString(std::wstring& strInput)
 {
-	strInput.TrimLeft();
-	strInput.TrimRight();
+	strInput.erase( 0, strInput.find_first_not_of( L" \t\r\n" ) );
+	strInput.erase( strInput.find_last_not_of( L" \t\r\n" ) + 1 );
 
-	for ( int32_t nIndex = 0 ; nIndex < strInput.GetLength() ; nIndex++ )
+	for ( int32_t nIndex = 0 ; nIndex < strInput.length() ; nIndex++ )
 	{
-		TCHAR nChar = strInput.GetAt( nIndex );
+		wchar_t nChar = strInput[  nIndex  ];
 		if ( nChar < 32 )
-			strInput.SetAt( nIndex, '_' );
+			strInput[  nIndex ] =  '_' ;
 	}
 }
 
-CString Escape(const CString& strValue)
+std::wstring Escape(const std::wstring& strValue)
 {
 	bool bChanged = false;
 
-	CString strXML;
-	int32_t nXMLLength = strValue.GetLength() * 8 + 1;
-	LPTSTR pszXML = strXML.GetBuffer( nXMLLength );
+	std::wstring strXML;
+	int32_t nXMLLength = strValue.length() * 8 + 1;
+	wchar_t* pszXML = ( strXML.resize( (std::max)( size_t( nXMLLength ), strXML.size() ) ), &strXML[0] );
 
-	for ( LPCTSTR pszValue = strValue ; nXMLLength > 1 && *pszValue ; ++pszValue )
+	for ( const wchar_t* pszValue = strValue.c_str() ; nXMLLength > 1 && *pszValue ; ++pszValue )
 	{
 		switch ( *pszValue )
 		{
-		case _T('&'):
-			_tcscpy_s( pszXML, nXMLLength, _T("&amp;") );
+		case L'&':
+			_tcscpy_s( pszXML, nXMLLength, L"&amp;" );
 			pszXML += 5;
 			nXMLLength -= 5;
 			bChanged = true;
 			break;
-		case _T('<'):
-			_tcscpy_s( pszXML, nXMLLength, _T( "&lt;" ) );
+		case L'<':
+			_tcscpy_s( pszXML, nXMLLength, L"&lt;" );
 			pszXML += 4;
 			nXMLLength -= 4;
 			bChanged = true;
 			break;
-		case _T('>'):
-			_tcscpy_s( pszXML, nXMLLength, _T( "&gt;" ) );
+		case L'>':
+			_tcscpy_s( pszXML, nXMLLength, L"&gt;" );
 			pszXML += 4;
 			nXMLLength -= 4;
 			bChanged = true;
 			break;
-		case _T('\"'):
-			_tcscpy_s( pszXML, nXMLLength, _T("&quot;") );
+		case L'\"':
+			_tcscpy_s( pszXML, nXMLLength, L"&quot;" );
 			pszXML += 6;
 			nXMLLength -= 6;
 			bChanged = true;
 			break;
-		case _T('\''):
-			_tcscpy_s( pszXML, nXMLLength, _T("&apos;") );
+		case L'\'':
+			_tcscpy_s( pszXML, nXMLLength, L"&apos;" );
 			pszXML += 6;
 			nXMLLength -= 6;
 			bChanged = true;
@@ -1114,7 +1114,7 @@ CString Escape(const CString& strValue)
 						nCode = 0xFFFD;
 				}
 
-				int32_t n = _stprintf_s( pszXML, nXMLLength, _T("&#%u;"), nCode );
+				int32_t n = _stprintf_s( pszXML, nXMLLength, L"&#%u;", nCode );
 				pszXML += n;
 				nXMLLength -= n;
 				bChanged = true;
@@ -1131,19 +1131,19 @@ CString Escape(const CString& strValue)
 
 	if ( bChanged )
 	{
-		strXML.ReleaseBuffer();
+		strXML.resize( wcslen( strXML.c_str() ) );
 		return strXML;
 	}
 	else
 	{
-		strXML.ReleaseBufferSetLength( 0 );
+		strXML.clear();
 		return strValue;
 	}
 }
 
-CString Unescape(const TCHAR* __restrict pszXML, int32_t nLength)
+std::wstring Unescape(const wchar_t* __restrict pszXML, int32_t nLength)
 {
-	CString strValue;
+	std::wstring strValue;
 
 	if ( ! nLength || ! *pszXML )
 		return strValue;
@@ -1151,9 +1151,9 @@ CString Unescape(const TCHAR* __restrict pszXML, int32_t nLength)
 	if ( nLength < 0 )
 		nLength = (int32_t)_tcslen( pszXML );
 
-	TCHAR* __restrict pszValue = strValue.GetBuffer( nLength + 4 );
-	TCHAR* __restrict pszOut = pszValue;
-	const TCHAR* __restrict pszNull = pszXML + nLength;
+	wchar_t* __restrict pszValue = ( strValue.resize( (std::max)( size_t( nLength + 4 ), strValue.size() ) ), &strValue[0] );
+	wchar_t* __restrict pszOut = pszValue;
+	const wchar_t* __restrict pszNull = pszXML + nLength;
 
 	while ( pszXML < pszNull && *pszXML )
 	{
@@ -1206,9 +1206,9 @@ CString Unescape(const TCHAR* __restrict pszXML, int32_t nLength)
 				pszXML++;
 				if ( pszXML >= pszNull || ! *pszXML || ! _istdigit( *pszXML ) ) break;
 
-				if ( _stscanf_s( pszXML, _T("%d;"), &nChar ) == 1 )
+				if ( _stscanf_s( pszXML, L"%d;", &nChar ) == 1 )
 				{
-					*pszOut++ = (TCHAR)nChar;
+					*pszOut++ = (wchar_t)nChar;
 					while ( *pszXML && *pszXML != ';' ) pszXML++;
 					if ( pszXML >= pszNull || ! *pszXML ) break;
 					pszXML++;
@@ -1225,7 +1225,7 @@ CString Unescape(const TCHAR* __restrict pszXML, int32_t nLength)
 		}
 	}
 
-	strValue.ReleaseBuffer( (int32_t)( pszOut - pszValue ) );
+	strValue.resize( (int32_t)( pszOut - pszValue ) );
 
 	return strValue;
 }

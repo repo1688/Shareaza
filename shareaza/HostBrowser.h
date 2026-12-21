@@ -16,7 +16,7 @@ class CXMLElement;
 class CHostBrowser : public CTransfer
 {
 public:
-	CHostBrowser(PROTOCOLID nProtocol = PROTOCOL_ANY, IN_ADDR* pAddress = NULL, uint16_t nPort = 0, BOOL bMustPush = FALSE, const Hashes::Guid& pClientID = Hashes::Guid(), const CString& sNick = CString());
+	CHostBrowser(PROTOCOLID nProtocol = PROTOCOL_ANY, IN_ADDR* pAddress = NULL, uint16_t nPort = 0, BOOL bMustPush = FALSE, const Hashes::Guid& pClientID = Hashes::Guid(), const std::wstring& sNick = std::wstring());
 	virtual ~CHostBrowser();
 
 	CGProfile*		m_pProfile;
@@ -28,7 +28,7 @@ public:
 	uint32_t			m_tPushed;
 	BOOL			m_bConnect;
 	int32_t				m_nHits;
-	CString			m_sServer;
+	std::wstring			m_sServer;
 
 	enum { hbsNull, hbsConnecting, hbsRequesting, hbsHeaders, hbsContent };
 
@@ -55,7 +55,7 @@ protected:
 	uint32_t			m_nReceived;
 	CBuffer*		m_pBuffer;
 	z_streamp		m_pInflate;
-	CString			m_sNick;
+	std::wstring			m_sNick;
 
 	BOOL		SendPush(BOOL bMessage);
 	void		SendRequest();
@@ -68,10 +68,10 @@ protected:
 	BOOL		OnPacket(CG1Packet* pPacket);
 	BOOL		OnPacket(CG2Packet* pPacket);
 	void		OnProfilePacket(CG2Packet* pPacket);
-	BOOL		LoadDC(LPCTSTR pszFile, CQueryHit*& pHits);
+	BOOL		LoadDC(const wchar_t* pszFile, CQueryHit*& pHits);
 	BOOL		LoadDCDirectory(CXMLElement* pRoot, CQueryHit*& pHits);
 
 	virtual BOOL	OnRead();
-	virtual BOOL	OnHeaderLine(CString& strHeader, CString& strValue);
+	virtual BOOL	OnHeaderLine(std::wstring& strHeader, std::wstring& strValue);
 	virtual BOOL	OnRun();
 };

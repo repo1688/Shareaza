@@ -47,12 +47,12 @@ BOOL CHandshakes::Listen()
 	m_hSocket = socket( PF_INET, SOCK_STREAM, IPPROTO_TCP );
 	if ( ! IsValid() )	// Now, make sure it has been created
 	{
-		theApp.Message( MSG_ERROR, _T("Failed to create TCP socket. (1st Try)") );
+		wprintf( L"Failed to create TCP socket. (1st Try)\n" );
 		// Second attempt
 		m_hSocket = socket( PF_INET, SOCK_STREAM, IPPROTO_TCP );
 		if ( ! IsValid() )
 		{
-			theApp.Message( MSG_ERROR, _T("Failed to create TCP socket. (2nd Try)") );
+			wprintf( L"Failed to create TCP socket. (2nd Try)\n" );
 			return FALSE;
 		}
 	}
@@ -75,7 +75,7 @@ BOOL CHandshakes::Listen()
 	// First attempt to bind socket
 	if ( bind( m_hSocket, (SOCKADDR*)&saHost, sizeof( saHost ) ) != 0 )
 	{
-		theApp.Message( MSG_ERROR, IDS_NETWORK_CANT_LISTEN, (LPCTSTR)CString( inet_ntoa( saHost.sin_addr ) ), htons( saHost.sin_port ) );
+		wprintf( L"Can't bind to %s port %i for incoming connections. Incoming connections will not be supported.\n", WideFromAscii( inet_ntoa( saHost.sin_addr  ) ).c_str(), htons( saHost.sin_port ) );
 
 		if ( saHost.sin_addr.s_addr == INADDR_ANY )
 			return FALSE;
@@ -84,13 +84,13 @@ BOOL CHandshakes::Listen()
 		saHost.sin_addr.s_addr = INADDR_ANY;
 		if ( bind( m_hSocket, (SOCKADDR*)&saHost, sizeof( saHost ) ) != 0 )
 		{
-			theApp.Message( MSG_ERROR, IDS_NETWORK_CANT_LISTEN, (LPCTSTR)CString( inet_ntoa( saHost.sin_addr ) ), htons( saHost.sin_port ) );
+			wprintf( L"Can't bind to %s port %i for incoming connections. Incoming connections will not be supported.\n", WideFromAscii( inet_ntoa( saHost.sin_addr  ) ).c_str(), htons( saHost.sin_port ) );
 			return FALSE;
 		}
 	}
 
 	// Report that we are now listening on our IP address
-	theApp.Message( MSG_INFO, IDS_NETWORK_LISTENING_TCP, (LPCTSTR)CString( inet_ntoa( saHost.sin_addr ) ), htons( saHost.sin_port ) );
+	wprintf( L"Accepting incoming TCP connections on %s port %i.\n", WideFromAscii( inet_ntoa( saHost.sin_addr  ) ).c_str(), htons( saHost.sin_port ) );
 
 	// Set it up so that when a remote computer connects to us, the m_pWakeup event is fired
 	WSAEventSelect(		// Specify an event object to associate with the specified set of FD_XXX network events
@@ -126,7 +126,7 @@ BOOL CHandshakes::ListenIPv6()
 	if ( bind( m_hSocketIPv6, (SOCKADDR*)&saHost, sizeof( saHost ) ) != 0 )
 		return FALSE;
 
-	theApp.Message( MSG_INFO, IDS_NETWORK_LISTENING_TCP, (LPCTSTR) IPv6ToString( &saHost.sin6_addr ), htons( saHost.sin6_port ) );
+	wprintf( L"Accepting incoming TCP connections on %s port %i.\n", IPv6ToString( &saHost.sin6_addr ).c_str(), htons( saHost.sin6_port ) );
 
 
 		// Set it up so that when a remote computer connects to us, the m_pWakeup event is fired
@@ -195,7 +195,7 @@ BOOL CHandshakes::PushTo(IN_ADDR* pAddress, uint16_t nPort, uint32_t nIndex)
 		}
 	}
 	else
-		theApp.Message( MSG_ERROR, IDS_UPLOAD_PUSH_BUSY, (LPCTSTR)CString( inet_ntoa( *pAddress ) ) );
+		wprintf( L"Refusing push request to %s because it has too many upload connections.\n", WideFromAscii( inet_ntoa( *pAddress  ) ).c_str() );
 
 	return FALSE;
 }
@@ -220,7 +220,7 @@ BOOL CHandshakes::PushTo(IN6_ADDR* pAddress, uint16_t nPort, uint32_t nIndex)
 		}
 	}
 	else
-		theApp.Message( MSG_ERROR, IDS_UPLOAD_PUSH_BUSY, (LPCTSTR)IPv6ToString( pAddress ) );
+		wprintf( L"Refusing push request to %s because it has too many upload connections.\n", IPv6ToString( pAddress ).c_str() );
 
 	return FALSE;
 }
@@ -272,7 +272,7 @@ void CHandshakes::Add(CHandshake* pHandshake)
 {
 	CRazaSingleLock pLock( &m_pSection, TRUE );
 
-	assert( m_pList.Find( pHandshake ) == NULL );
+	assert( std::find( m_pList.begin(), m_pList.end(), pHandshake ) == m_pList.end() );
 	m_pList.push_back( pHandshake );
 }
 
@@ -282,10 +282,10 @@ void CHandshakes::Remove(CHandshake* pHandshake)
 {
 	CRazaSingleLock pLock( &m_pSection, TRUE );
 
-	POSITION pos = m_pList.Find( pHandshake );
-	assert( pos != NULL );
-	if ( pos )
-		m_pList.RemoveAt( pos );
+	auto it = std::find( m_pList.begin(), m_pList.end(), pHandshake );
+	assert( it != m_pList.end() );
+	if ( it != m_pList.end() )
+		m_pList.erase( it );
 
 	delete pHandshake;
 }
@@ -437,7 +437,7 @@ int32_t CALLBACK CHandshakes::AcceptCheck(IN LPWSABUF lpCallerId,
 	// If the remote computer's IP address is on the list of blocked IPs
 	if ( Security.IsDenied( &pHost->sin_addr ) )
 	{
-		theApp.Message( MSG_ERROR, IDS_SECURITY_DENIED, (LPCTSTR)CString( inet_ntoa( pHost->sin_addr ) ) );
+		wprintf( L"Security manager denied connection from %s.\n", WideFromAscii( inet_ntoa( pHost->sin_addr  ) ).c_str() );
 		return CF_REJECT;
 	}
 

@@ -16,9 +16,9 @@ public:
 protected:
 	uint16_t		m_nExternalTCPPort;
 	uint16_t		m_nExternalUDPPort;
-	CStringA	m_sControlURL;
-	CStringA	m_sServiceType;
-	CStringA	m_sExternalAddress;
+	std::string	m_sControlURL;
+	std::string	m_sServiceType;
+	std::string	m_sExternalAddress;
 
 	void OnRun();
 };

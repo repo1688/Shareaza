@@ -72,19 +72,19 @@ bool CDownloadBase::FromXML(const tinyxml2::XMLElement* pNode)
 	m_sName = Conv::Wide( (pNode)->Attribute( "name" ) );
 	m_nSize = (pNode)->Unsigned64Attribute( "size", (uint64_t)SIZE_UNKNOWN );
 
-	{ const char* pszHash = (pNode)->Attribute( "sha1" ); if ( pszHash && *pszHash ) (m_oSHA1).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ) ); };
+	{ const char* pszHash = (pNode)->Attribute( "sha1" ); if ( pszHash && *pszHash ) (m_oSHA1).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ).c_str() ); };
 	m_bSHA1Trusted = (pNode)->BoolAttribute( "sha1Trusted", false );
 
-	{ const char* pszHash = (pNode)->Attribute( "tiger" ); if ( pszHash && *pszHash ) (m_oTiger).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ) ); };
+	{ const char* pszHash = (pNode)->Attribute( "tiger" ); if ( pszHash && *pszHash ) (m_oTiger).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ).c_str() ); };
 	m_bTigerTrusted = (pNode)->BoolAttribute( "tigerTrusted", false );
 
-	{ const char* pszHash = (pNode)->Attribute( "md5" ); if ( pszHash && *pszHash ) (m_oMD5).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ) ); };
+	{ const char* pszHash = (pNode)->Attribute( "md5" ); if ( pszHash && *pszHash ) (m_oMD5).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ).c_str() ); };
 	m_bMD5Trusted = (pNode)->BoolAttribute( "md5Trusted", false );
 
-	{ const char* pszHash = (pNode)->Attribute( "ed2k" ); if ( pszHash && *pszHash ) (m_oED2K).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ) ); };
+	{ const char* pszHash = (pNode)->Attribute( "ed2k" ); if ( pszHash && *pszHash ) (m_oED2K).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ).c_str() ); };
 	m_bED2KTrusted = (pNode)->BoolAttribute( "ed2kTrusted", false );
 
-	{ const char* pszHash = (pNode)->Attribute( "bth" ); if ( pszHash && *pszHash ) (m_oBTH).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ) ); };
+	{ const char* pszHash = (pNode)->Attribute( "bth" ); if ( pszHash && *pszHash ) (m_oBTH).fromString< Hashes::base16Encoding >( Conv::Wide( pszHash ).c_str() ); };
 	m_bBTHTrusted = (pNode)->BoolAttribute( "bthTrusted", false );
 
 	return true;

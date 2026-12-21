@@ -26,7 +26,7 @@ public:
 public:
 	mutable CRazaCriticalSection	m_pSection;
 	BOOL						m_bDenyPolicy;
-	static LPCTSTR				xmlns;
+	static const wchar_t*				xmlns;
 
 protected:
 	typedef struct
@@ -71,17 +71,17 @@ public:
 	void			MoveUp(CSecureRule* pRule);
 	void			MoveDown(CSecureRule* pRule);
 
-	void			Ban(const IN_ADDR* pAddress, int32_t nBanLength, BOOL bMessage = TRUE, LPCTSTR szComment = NULL);
-	void			Ban(const IN6_ADDR* pAddress, int32_t nBanLength, BOOL bMessage = TRUE, LPCTSTR szComment = NULL);
-	void			Ban(const CShareazaFile* pFile, int32_t nBanLength, BOOL bMessage = TRUE, LPCTSTR szComment = NULL);
+	void			Ban(const IN_ADDR* pAddress, int32_t nBanLength, BOOL bMessage = TRUE, const wchar_t* szComment = NULL);
+	void			Ban(const IN6_ADDR* pAddress, int32_t nBanLength, BOOL bMessage = TRUE, const wchar_t* szComment = NULL);
+	void			Ban(const CShareazaFile* pFile, int32_t nBanLength, BOOL bMessage = TRUE, const wchar_t* szComment = NULL);
 
 	bool			Complain(const IN_ADDR* pAddress, int32_t nBanLength = ban5Mins, int32_t nExpire = 10, int32_t nCount = 3);
 	void			Clear();
 	BOOL			IsDenied(const IN_ADDR* pAddress);
 	BOOL			IsDenied(const IN6_ADDR* pAddress);
-	BOOL			IsDenied(LPCTSTR pszContent);
+	BOOL			IsDenied(const wchar_t* pszContent);
 	BOOL			IsDenied(const CShareazaFile* pFile);
-	BOOL			IsDenied(const CQuerySearch* pQuery, const CString& strContent);
+	BOOL			IsDenied(const CQuerySearch* pQuery, const std::wstring& strContent);
 
 	inline  BOOL    IsDeniedComplexCheck(const IN_ADDR* pAddress, const IN_ADDR* pForAddress, BOOL bIncludeSelf = FALSE)
 	{
@@ -102,25 +102,25 @@ public:
 	void			Expire();
 	BOOL			Load();
 	BOOL			Save();
-	BOOL			Import(LPCTSTR pszFile);
+	BOOL			Import(const wchar_t* pszFile);
 
 	// Creates new CLiveList object filled by all security rules
 	CLiveList*		GetList() const;
 
 	// Checks the user agent to see if it's a GPL breaker, or other trouble-maker
 	// We don't ban them, but also don't offer leaf slots to them.
-	BOOL			IsClientBad(const CString& sUserAgent) const;
+	BOOL			IsClientBad(const std::wstring& sUserAgent) const;
 
 	// Checks the user agent to see if it's a leecher client, or other banned client
 	// Test new releases, and remove block if/when they are fixed.
-	BOOL			IsClientBanned(const CString& sUserAgent);
+	BOOL			IsClientBanned(const std::wstring& sUserAgent);
 
 	// Check the other computer's software title against our list of programs
 	// not to talk to
-	BOOL			IsAgentBlocked(const CString& sUserAgent) const;
+	BOOL			IsAgentBlocked(const std::wstring& sUserAgent) const;
 	
 	// Check the evil's G1/G2 vendor code
-	BOOL			IsVendorBlocked(const CString& sVendor) const;
+	BOOL			IsVendorBlocked(const std::wstring& sVendor) const;
 
 protected:
 	CSecureRule*	GetGUID(const GUID& oGUID) const;
@@ -140,19 +140,19 @@ public:
 
 // Attributes
 private:
-	LPTSTR		m_pszBlockedWords;			// Definitely adult content
-	LPTSTR		m_pszDubiousWords;			// Possibly adult content
-	LPTSTR		m_pszChildWords;			// Words related to child pornography
+	wchar_t*		m_pszBlockedWords;			// Definitely adult content
+	wchar_t*		m_pszDubiousWords;			// Possibly adult content
+	wchar_t*		m_pszChildWords;			// Words related to child pornography
 
 // Operations
 public:
 	void		Load();
-	BOOL		IsHitAdult(LPCTSTR) const;		// Does this search result have adult content?
-	BOOL		IsSearchFiltered(LPCTSTR) const;// Check if search is filtered
-	BOOL		Censor(CString& sText) const;	// Censor (remove) bad words from a string
-	BOOL		IsChildPornography(LPCTSTR) const;
+	BOOL		IsHitAdult(const wchar_t* pszText) const;		// Does this search result have adult content?
+	BOOL		IsSearchFiltered(const wchar_t* pszText) const;	// Check if search is filtered
+	BOOL		Censor(std::wstring& sText) const;	// Censor (remove) bad words from a string
+	BOOL		IsChildPornography(const wchar_t* pszText) const;
 private:
-	BOOL		IsFiltered(LPCTSTR) const;
+	BOOL		IsFiltered(const wchar_t* pszText) const;
 };
 
 extern CAdultFilter AdultFilter;

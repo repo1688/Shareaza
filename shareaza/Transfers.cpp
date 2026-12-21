@@ -97,10 +97,8 @@ void CTransfers::Add(CTransfer* pTransfer)
 	assert( pTransfer->IsValid() );
 	WSAEventSelect( pTransfer->m_hSocket, GetWakeupEvent(), FD_CONNECT|FD_READ|FD_WRITE|FD_CLOSE );
 
-	POSITION pos = m_pList.Find( pTransfer );
-	assert( pos == NULL );
-	if ( pos == NULL )
-		m_pList.push_front( pTransfer );
+	assert( std::find( m_pList.begin(), m_pList.end(), pTransfer ) == m_pList.end() );
+	m_pList.push_front( pTransfer );
 
 	StartThread();
 }
@@ -112,8 +110,8 @@ void CTransfers::Remove(CTransfer* pTransfer)
 	if ( pTransfer->IsValid() )
 		WSAEventSelect( pTransfer->m_hSocket, GetWakeupEvent(), 0 );
 
-	if ( POSITION pos = m_pList.Find( pTransfer ) )
-		m_pList.RemoveAt( pos );
+	if ( auto it = std::find( m_pList.begin(), m_pList.end(), pTransfer ); it != m_pList.end() )
+		m_pList.erase( it );
 }
 
 //////////////////////////////////////////////////////////////////////

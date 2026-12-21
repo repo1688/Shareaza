@@ -24,7 +24,7 @@ public:
 
 private:
 	// Phase 3: CMap<CString, CFileList*> → std::map（CString 有 operator<）
-	typedef std::map< CString, CFileList* > CWordMap;
+	typedef std::map< std::wstring, CFileList* > CWordMap;
 
 	CWordMap			m_oWordMap;
 	CQueryHashTable*	m_pTable;
@@ -32,8 +32,8 @@ private:
 	uint32_t				m_nSearchCookie;
 
 	void					ProcessFile(const CLibraryFile* pFile, bool bAdd, bool bCanUpload);
-	void					ProcessPhrase(const CLibraryFile* pFile, const CString& strPhrase, bool bAdd, bool bCanUpload);
-	void					ProcessWord(const CLibraryFile* pFile, const CString& strWord, bool bAdd, bool bCanUpload);
+	void					ProcessPhrase(const CLibraryFile* pFile, const std::wstring& strPhrase, bool bAdd, bool bCanUpload);
+	void					ProcessWord(const CLibraryFile* pFile, const std::wstring& strWord, bool bAdd, bool bCanUpload);
 };
 
 extern CLibraryDictionary LibraryDictionary;

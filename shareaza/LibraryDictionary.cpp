@@ -71,12 +71,12 @@ void CLibraryDictionary::ProcessFile(const CLibraryFile* pFile, bool bAdd, bool 
 //////////////////////////////////////////////////////////////////////
 // CLibraryDictionary phrase parser
 
-void CLibraryDictionary::ProcessPhrase(const CLibraryFile* pFile, const CString& strPhrase, bool bAdd, bool bCanUpload)
+void CLibraryDictionary::ProcessPhrase(const CLibraryFile* pFile, const std::wstring& strPhrase, bool bAdd, bool bCanUpload)
 {
-	if ( strPhrase.IsEmpty() )
+	if ( strPhrase.empty() )
 		return;
 
-	CStringList oKeywords;
+	StringList oKeywords;
 	CQueryHashTable::MakeKeywords( strPhrase, oKeywords );
 	for ( POSITION pos = oKeywords.GetHeadPosition(); pos; )
 	{
@@ -87,7 +87,7 @@ void CLibraryDictionary::ProcessPhrase(const CLibraryFile* pFile, const CString&
 //////////////////////////////////////////////////////////////////////
 // CLibraryDictionary word add and remove
 
-void CLibraryDictionary::ProcessWord(const CLibraryFile* pFile, const CString& strWord, bool bAdd, bool bCanUpload)
+void CLibraryDictionary::ProcessWord(const CLibraryFile* pFile, const std::wstring& strWord, bool bAdd, bool bCanUpload)
 {
 	ASSUME_LOCK( Library.m_pSection );
 
@@ -266,10 +266,10 @@ CFileList* CLibraryDictionary::Search(
 	const CQuerySearch::const_iterator pLastWordEntry = pSearch->end();
 	for ( ; pWordEntry != pLastWordEntry ; ++pWordEntry )
 	{
-		if ( pWordEntry->first[ 0 ] == _T('-') )
+		if ( pWordEntry->first[ 0 ] == L'-' )
 			continue;
 
-		CString strWord( pWordEntry->first, static_cast< int32_t >( pWordEntry->second ) );
+		std::wstring strWord( pWordEntry->first, static_cast< int32_t >( pWordEntry->second ) );
 		auto itW = m_oWordMap.find( strWord );
 		CFileList* pList = ( itW != m_oWordMap.end() ) ? itW->second : NULL;
 		if ( pList )
@@ -310,8 +310,8 @@ CFileList* CLibraryDictionary::Search(
 		if ( pHit->m_nSearchWords < nLowerBound )
 			continue;
 
-		if ( pSearch->Match( pHit->GetSearchName(),
-			pHit->m_pSchema ? (LPCTSTR)pHit->m_pSchema->GetURI() : NULL,
+		if ( pSearch->Match( pHit->GetSearchName().c_str(),
+			pHit->m_pSchema ? pHit->m_pSchema->GetURI().c_str() : NULL,
 			pHit->m_pMetadata, pHit ) )
 		{
 			if ( ! pHits )

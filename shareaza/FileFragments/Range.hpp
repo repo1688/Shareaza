@@ -30,9 +30,9 @@ public:
 //			throw RangeException( begin, end, payload );
 			m_range.first = ~0ULL - 1000;
 			m_range.second = ~0ULL;
-			CString msg;
-			msg.Format( _T( "RangeError - default - begin: %I64u - end: %I64u" ), begin, end );
-			theApp.Message( MSG_ERROR, msg );
+			std::wstring msg;
+			msg = std::format( L"RangeError - default - begin: {} - end: {}",  begin,  end  );
+			wprintf( L"%s\n", msg.c_str() );
 		}
 	}   
 	Range(std::pair< size_type, size_type > range, const payload_type& payload = payload_type())
@@ -43,9 +43,9 @@ public:
 //			throw RangeException( range.first, range.second, payload );
 			m_range.first = ~0ULL - 1000;
 			m_range.second = ~0ULL;
-			CString msg;
-			msg.Format( _T( "RangeError - pair - begin: %I64u - end: %I64u" ), range.first, range.second );
-			theApp.Message( MSG_ERROR, msg );
+			std::wstring msg;
+			msg = std::format( L"RangeError - pair - begin: {} - end: {}",  range.first,  range.second  );
+			wprintf( L"%s\n", msg.c_str() );
 		}
 	}
 
@@ -84,9 +84,8 @@ bool operator!=(const Range< SizeT, PayloadT >& lhs, const Range< SizeT, Payload
 
 template< typename SizeT, class PayloadT >
 struct RangeCompare
-: public std::binary_function< Range< SizeT, PayloadT >, Range< SizeT, PayloadT >, bool >
 {
-	result_type operator()(first_argument_type lhs, second_argument_type rhs) const
+	bool operator()(const Range< SizeT, PayloadT >& lhs, const Range< SizeT, PayloadT >& rhs) const
 	{
 		return lhs.end() <= rhs.begin();
 	}

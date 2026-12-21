@@ -276,8 +276,7 @@ BOOL CDownloadWithTiger::SetTigerTree(uint8_t* pTiger, uint32_t nTiger, BOOL bLe
 		m_pTigerTree.FromBytesLevel1( pTiger, nTiger, m_nSize ) :
 		m_pTigerTree.FromBytes( pTiger, nTiger, nHeight, m_nSize ) ) )
 	{
-		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_TIGER_CORRUPT,
-			(LPCTSTR)GetDisplayName() );
+		wprintf( L"Download host's tiger-tree data is corrupt or internally inconsistent, ignoring it.\n", GetDisplayName().c_str() );
 		return FALSE;
 	}
 
@@ -288,8 +287,7 @@ BOOL CDownloadWithTiger::SetTigerTree(uint8_t* pTiger, uint32_t nTiger, BOOL bLe
 	if ( validAndUnequal( m_oTiger, oRoot ) )
 	{
 		m_pTigerTree.Clear();
-		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_TIGER_MISMATCH,
-			(LPCTSTR)GetDisplayName() );
+		wprintf( L"Download host's tiger-tree does not match expected root value.\n", GetDisplayName().c_str() );
 		return FALSE;
 	}
 	else if ( ! m_oTiger )
@@ -305,7 +303,7 @@ BOOL CDownloadWithTiger::SetTigerTree(uint8_t* pTiger, uint32_t nTiger, BOOL bLe
 
 	SetModified();
 
-	theApp.Message( MSG_INFO, IDS_DOWNLOAD_TIGER_READY, (LPCTSTR)GetDisplayName(), m_pTigerTree.GetHeight(), (LPCTSTR)Settings.SmartVolume( m_nTigerSize ) );
+	wprintf( L"Received tiger-tree volume for \"%s\", %i levels, minimum verifiable chunk %s.\n", GetDisplayName().c_str(), m_pTigerTree.GetHeight(), Settings.SmartVolume( m_nTigerSize ).c_str() );
 
 	return TRUE;
 }
@@ -347,8 +345,7 @@ BOOL CDownloadWithTiger::SetHashset(uint8_t* pSource, uint32_t nSource)
 		if ( validAndUnequal( m_oED2K, oRoot ) )
 		{
 			m_pHashset.Clear();
-			theApp.Message( MSG_ERROR, IDS_DOWNLOAD_HASHSET_CORRUPT,
-				(LPCTSTR)GetDisplayName() );
+			wprintf( L"Download host's eDonkey hashset is corrupt or internally inconsistent, dropping source.\n", GetDisplayName().c_str() );
 			return FALSE;
 		}
 		else if ( ! m_oED2K )
@@ -358,8 +355,7 @@ BOOL CDownloadWithTiger::SetHashset(uint8_t* pSource, uint32_t nSource)
 	}
 	else
 	{
-		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_HASHSET_CORRUPT,
-			(LPCTSTR)GetDisplayName() );
+		wprintf( L"Download host's eDonkey hashset is corrupt or internally inconsistent, dropping source.\n", GetDisplayName().c_str() );
 		return FALSE;
 	}
 
@@ -370,7 +366,7 @@ BOOL CDownloadWithTiger::SetHashset(uint8_t* pSource, uint32_t nSource)
 
 	SetModified();
 
-	theApp.Message( MSG_INFO, IDS_DOWNLOAD_HASHSET_READY, (LPCTSTR)GetDisplayName(), (LPCTSTR)Settings.SmartVolume( ED2K_PART_SIZE ) );
+	wprintf( L"Received eDonkey hashset for \"%s\", minimum verifiable chunk %s.\n", GetDisplayName().c_str(), Settings.SmartVolume( ED2K_PART_SIZE ).c_str() );
 
 	Neighbours.SendDonkeyDownload( this );
 
@@ -384,7 +380,7 @@ const CED2K* CDownloadWithTiger::GetHashset() const
 	return m_pHashset.IsAvailable() ? &m_pHashset : NULL;
 }
 
-bool CDownloadWithTiger::RunMergeFile(LPCTSTR szFilename, BOOL bMergeValidation, const Fragments::List& oMissedGaps, CDownloadTask* pTask)
+bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeValidation, const Fragments::List& oMissedGaps, CDownloadTask* pTask)
 {
 	CAtlFile oSource;
 	oSource.Create( szFilename, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, OPEN_EXISTING );
@@ -392,7 +388,7 @@ bool CDownloadWithTiger::RunMergeFile(LPCTSTR szFilename, BOOL bMergeValidation,
 	if ( ! oSource )
 	{
 		// Source file open error
-		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_FILE_OPEN_ERROR, szFilename );
+		wprintf( L"Unable to open local file \"%s\" for download, aborting.\n", szFilename );
 		return false;
 	}
 
@@ -434,7 +430,7 @@ bool CDownloadWithTiger::RunMergeFile(LPCTSTR szFilename, BOOL bMergeValidation,
 	QWORD qwSourceOffset = 0;
 	if ( IsTorrent() && ! IsSingleFileTorrent() )
 	{
-		const CString sSourceName = PathFindFileName( szFilename );
+		const std::wstring sSourceName = PathFindFileName( szFilename );
 		BOOL bFound = FALSE;
 
 		// Try to calculate offset of file by best fit
@@ -443,8 +439,8 @@ bool CDownloadWithTiger::RunMergeFile(LPCTSTR szFilename, BOOL bMergeValidation,
 		{
 			const CBTInfo::CBTFile* pFile = m_pTorrent.m_pFiles.GetNext( pos );
 
-			const CString& sFileName = pFile->GetBestPath();
-			if ( pFile->m_nSize == qwSourceLength && ! sFileName.IsEmpty() && sFileName.CompareNoCase( szFilename ) == 0 )
+			const std::wstring& sFileName = pFile->GetBestPath();
+			if ( pFile->m_nSize == qwSourceLength && ! sFileName.empty() && _wcsicmp( sFileName.c_str(), szFilename ) == 0 )
 			{
 				// Found
 				bFound = TRUE;
@@ -461,8 +457,8 @@ bool CDownloadWithTiger::RunMergeFile(LPCTSTR szFilename, BOOL bMergeValidation,
 			{
 				const CBTInfo::CBTFile* pFile = m_pTorrent.m_pFiles.GetNext( pos );
 
-				const CString sFileName = PathFindFileName( pFile->m_sPath );
-				if ( pFile->m_nSize == qwSourceLength && sFileName.CompareNoCase( sSourceName ) == 0 )
+				const std::wstring sFileName = PathFindFileName( pFile->m_sPath.c_str() );
+				if ( pFile->m_nSize == qwSourceLength && _wcsicmp( sFileName.c_str(), sSourceName.c_str() ) == 0 )
 				{
 					// Found
 					bFound = TRUE;

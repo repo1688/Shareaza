@@ -91,32 +91,32 @@ void CDCClients::OnRun()
 	}
 }
 
-CString CDCClients::CreateNick(LPCTSTR szNick)
+std::wstring CDCClients::CreateNick(const wchar_t* szNick)
 {
-	CString sNick = ( szNick && *szNick )? szNick : (LPCTSTR)MyProfile.GetNick();
+	std::wstring sNick = ( szNick && *szNick )? szNick : MyProfile.GetNick().c_str();
 
 	// Replace bad symbols
-	sNick.Replace( _T(' '), _T('_') );
-	sNick.Replace( _T('|'), _T('_') );
-	sNick.Replace( _T('&'), _T('_') );
-	sNick.Replace( _T('$'), _T('_') );
+	/* Replace */ for ( size_t rpos = 0; ( rpos = sNick.find(  L' ', rpos ) ) != std::wstring::npos; ) { sNick.replace( rpos, 1, 1, L'_' ); rpos += 1; };
+	/* Replace */ for ( size_t rpos = 0; ( rpos = sNick.find(  L'|', rpos ) ) != std::wstring::npos; ) { sNick.replace( rpos, 1, 1, L'_' ); rpos += 1; };
+	/* Replace */ for ( size_t rpos = 0; ( rpos = sNick.find(  L'&', rpos ) ) != std::wstring::npos; ) { sNick.replace( rpos, 1, 1, L'_' ); rpos += 1; };
+	/* Replace */ for ( size_t rpos = 0; ( rpos = sNick.find(  L'$', rpos ) ) != std::wstring::npos; ) { sNick.replace( rpos, 1, 1, L'_' ); rpos += 1; };
 
 	// Generate nick if not set yet
-	if ( sNick.IsEmpty() )
-		sNick.Format( CLIENT_NAME_T _T("%04u"), GetRandomNum( 0u, 9999u ) );
+	if ( sNick.empty() )
+		sNick = std::format( CLIENT_NAME_T L"{:04}", GetRandomNum( 0u, 9999u ) );
 
 	// Minimum length is 2
-	while ( sNick.GetLength() < 2 ) sNick += _T("_");
+	while ( sNick.length() < 2 ) sNick += L"_";
 
 	// Maximum length is 32
-	return sNick.Left( 32 );
+	return sNick.substr( 0,  32  );
 }
 
-CDCClient* CDCClients::GetClient(const CString& sNick) const
+CDCClient* CDCClients::GetClient(const std::wstring& sNick) const
 {
 	ASSUME_LOCK( m_pSection );
 
-	if ( sNick.IsEmpty() )
+	if ( sNick.empty() )
 		return NULL;
 
 	Hashes::Guid oGUID;
@@ -134,7 +134,7 @@ CDCClient* CDCClients::GetClient(const CString& sNick) const
 	return NULL;
 }
 
-CDCNeighbour* CDCClients::GetHub(const CString& /*sNick*/) const
+CDCNeighbour* CDCClients::GetHub(const std::wstring& /*sNick*/) const
 {
 	ASSUME_LOCK( Network.m_pSection );
 
@@ -151,16 +151,16 @@ CDCNeighbour* CDCClients::GetHub(const CString& /*sNick*/) const
 	return NULL;
 }
 
-void CDCClients::CreateGUID(const CString& sNick, Hashes::Guid& oGUID)
+void CDCClients::CreateGUID(const std::wstring& sNick, Hashes::Guid& oGUID)
 {
 	CMD5 pMD5;
-	pMD5.Add( (LPCTSTR)sNick, sNick.GetLength() * sizeof( TCHAR ) );
+	pMD5.Add( sNick.c_str(), sNick.length() * sizeof( wchar_t ) );
 	pMD5.Finish();
 	pMD5.GetHash( &oGUID[ 0 ] );
 	oGUID.validate();
 }
 
-BOOL CDCClients::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, CDCNeighbour* pHub, const CString& sRemoteNick)
+BOOL CDCClients::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, CDCNeighbour* pHub, const std::wstring& sRemoteNick)
 {
 	CRazaSingleLock oDCLock( &m_pSection, FALSE );
 	if ( ! oDCLock.Lock( 250 ) )
@@ -178,7 +178,7 @@ BOOL CDCClients::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, CDCNeighbour
 	}
 
 	// Create new one
-	if ( CDCClient* pClient = new CDCClient( &pHub->m_pHost.sin_addr, ntohs( pHub->m_pHost.sin_port ), pHub->m_sNick, sRemoteNick ) )
+	if ( CDCClient* pClient = new CDCClient( &pHub->m_pHost.sin_addr, ntohs( pHub->m_pHost.sin_port ), pHub->m_sNick.c_str(), sRemoteNick.c_str() ) )
 	{
 		return pClient->ConnectTo( pAddress, nPort );
 	}
@@ -186,11 +186,11 @@ BOOL CDCClients::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, CDCNeighbour
 	return FALSE;
 }
 
-BOOL CDCClients::Connect(const IN_ADDR* pHubAddress, uint16_t nHubPort, const CString& sRemoteNick, BOOL& bSuccess)
+BOOL CDCClients::Connect(const IN_ADDR* pHubAddress, uint16_t nHubPort, const std::wstring& sRemoteNick, BOOL& bSuccess)
 {
 	bSuccess = FALSE;
 
-	if ( pHubAddress->s_addr == INADDR_ANY || nHubPort == 0 || sRemoteNick.IsEmpty() )
+	if ( pHubAddress->s_addr == INADDR_ANY || nHubPort == 0 || sRemoteNick.empty() )
 		return FALSE;
 
 	CRazaSingleLock oNetLock( &Network.m_pSection, FALSE );
@@ -217,7 +217,7 @@ BOOL CDCClients::Connect(const IN_ADDR* pHubAddress, uint16_t nHubPort, const CS
 	}
 
 	if ( ! pClient )
-		pClient = new CDCClient( pHubAddress, nHubPort, NULL, sRemoteNick );
+		pClient = new CDCClient( pHubAddress, nHubPort, NULL, sRemoteNick.c_str() );
 	if ( ! pClient )
 		// Out of memory
 		return FALSE;
@@ -231,7 +231,7 @@ BOOL CDCClients::OnAccept(CConnection* pConnection)
 {
 	if ( ! Network.IsConnected() || ( Settings.Connection.RequireForTransfers && ! Settings.DC.EnableToday ) )
 	{
-		theApp.Message( MSG_ERROR, _T("Refusing %s client link from %s because network is disabled."), protocolNames[ PROTOCOL_DC ], (LPCTSTR)pConnection->m_sAddress );
+		wprintf( L"Refusing %s client link from %s because network is disabled.\n", protocolNames[ PROTOCOL_DC ], pConnection->m_sAddress.c_str() );
 		return FALSE;
 	}
 
@@ -247,10 +247,10 @@ BOOL CDCClients::OnAccept(CConnection* pConnection)
 			}
 		}
 		else
-			theApp.Message( MSG_ERROR, _T("Rejecting %s connection from %s, network core overloaded."), protocolNames[ PROTOCOL_DC ], (LPCTSTR)pConnection->m_sAddress );
+			wprintf( L"Rejecting %s connection from %s, network core overloaded.\n", protocolNames[ PROTOCOL_DC ], pConnection->m_sAddress.c_str() );
 	}
 	else
-		theApp.Message( MSG_ERROR, _T("Rejecting %s connection from %s, network core overloaded."), protocolNames[ PROTOCOL_DC ], (LPCTSTR)pConnection->m_sAddress );
+		wprintf( L"Rejecting %s connection from %s, network core overloaded.\n", protocolNames[ PROTOCOL_DC ], pConnection->m_sAddress.c_str() );
 
 	return FALSE;
 }

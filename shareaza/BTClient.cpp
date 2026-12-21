@@ -51,7 +51,7 @@ CBTClient::CBTClient()
 	m_mInput.pLimit = m_mOutput.pLimit = &Settings.Bandwidth.Request;
 
 	if ( Settings.General.DebugBTSources )
-		theApp.Message( MSG_DEBUG, L"Adding BT client to collection: %s", (LPCTSTR)m_sAddress );
+		wprintf( L"Adding BT client to collection: %s\n", m_sAddress.c_str() );
 
 	BTClients.Add( this );
 }
@@ -64,7 +64,7 @@ CBTClient::~CBTClient()
 	assert( m_pUploadTransfer == NULL );
 
 	if ( Settings.General.DebugBTSources )
-		theApp.Message( MSG_DEBUG, L"Removing BT client from collection: %s", (LPCTSTR)m_sAddress );
+		wprintf( L"Removing BT client from collection: %s\n", m_sAddress.c_str() );
 
 	BTClients.Remove( this );
 }
@@ -91,7 +91,7 @@ BOOL CBTClient::Connect(CDownloadTransferBT* pDownloadTransfer)
 	m_pDownload			= pDownloadTransfer->GetDownload();
 	m_pDownloadTransfer	= pDownloadTransfer;
 
-	theApp.Message( MSG_INFO, IDS_BT_CLIENT_CONNECTING, (LPCTSTR)m_sAddress );
+	wprintf( L"Initiating BitTorrent client coupling with %s...\n", m_sAddress.c_str() );
 
 	return TRUE;
 }
@@ -106,11 +106,11 @@ void CBTClient::AttachTo(CConnection* pConnection)
 
 	CTransfer::AttachTo( pConnection );
 	if ( Settings.General.DebugBTSources )
-		theApp.Message( MSG_DEBUG, L"Attaching new BT client connection: %s", (LPCTSTR)m_sAddress );
+		wprintf( L"Attaching new BT client connection: %s\n", m_sAddress.c_str() );
 
 	assert( m_mInput.pLimit != NULL );
 	m_tConnected = GetTickCount();
-	theApp.Message( MSG_INFO, IDS_BT_CLIENT_ACCEPTED, (LPCTSTR)m_sAddress );
+	wprintf( L"Incoming connection from %s is a BitTorrent coupling, negotiating...\n", m_sAddress.c_str() );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -127,7 +127,7 @@ void CBTClient::Close(UINT nError)
 	m_bClosing = TRUE;
 
 	if ( Settings.General.DebugBTSources )
-		theApp.Message( MSG_DEBUG, L"Deleting BT client: %s", (LPCTSTR)m_sAddress );
+		wprintf( L"Deleting BT client: %s\n", m_sAddress.c_str() );
 
 	if ( m_pUploadTransfer != NULL ) m_pUploadTransfer->Close();
 	assert( m_pUploadTransfer == NULL );
@@ -231,7 +231,7 @@ BOOL CBTClient::OnRun()
 
 BOOL CBTClient::OnConnected()
 {
-	theApp.Message( MSG_INFO, IDS_BT_CLIENT_HANDSHAKING, (LPCTSTR)m_sAddress );
+	wprintf( L"Established BitTorrent coupling with %s, handshaking...\n", m_sAddress.c_str() );
 	SendHandshake( TRUE, TRUE );
 	return TRUE;
 }
@@ -284,9 +284,8 @@ BOOL CBTClient::OnRead()
 			{
 				bSuccess = OnPacket( pPacket );
 			}
-			catch ( CRazaException* pException )
+			catch ( const CRazaException& )
 			{
-				pException->Delete();
 				if ( ! m_bOnline )
 					bSuccess = FALSE;
 			}
@@ -369,7 +368,7 @@ BOOL CBTClient::OnHandshake1()
 	Read( oFileHash );
 	oFileHash.validate();
 
-	theApp.Message( MSG_DEBUG, _T("BitTorrent coupling with %s requested file: %s"), (LPCTSTR)m_sAddress, (LPCTSTR)oFileHash.toString() );
+	wprintf( L"BitTorrent coupling with %s requested file: %s\n", m_sAddress.c_str(), oFileHash.toString().c_str() );
 
 	if ( m_pDownload != NULL )	// If we initiated download (download has associated, which means we initiated download)
 	{
@@ -504,13 +503,12 @@ BOOL CBTClient::OnHandshake2()
 
 	assert( m_pUploadTransfer == NULL );
 	if ( Settings.General.DebugBTSources )
-		theApp.Message( MSG_DEBUG, L"Creating new BT upload: %s", (LPCTSTR)m_sAddress );
+		wprintf( L"Creating new BT upload: %s\n", m_sAddress.c_str() );
 	m_pUploadTransfer = new CUploadTransferBT( this, m_pDownload );
 
 	m_bOnline = TRUE;
 
-	theApp.Message( MSG_INFO, IDS_BT_CLIENT_ONLINE, (LPCTSTR)m_sAddress,
-		(LPCTSTR)m_pDownload->GetDisplayName() );
+	wprintf( L"BitTorrent coupling with %s established for \"%s\".\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 
 	if ( ! m_pDownload->IsTorrent() ) // perhaps we just finished download; investigate this!
 	{
@@ -568,21 +566,21 @@ int32_t strint( LPCBYTE pch, int32_t span )
 	return (int32_t)strtol( tmp, NULL, 0 );
 }
 
-LPCTSTR getMnemonicEnd( uint8_t ch )
+const wchar_t* getMnemonicEnd( uint8_t ch )
 {
 	switch ( ch )
 	{
 	case 'b':
 	case 'B':
-	return _T( " (Beta)" );
+	return L" (Beta)";
 	case 'd':
-	return _T( " (Debug)" );
+	return L" (Debug)";
 	case 'x':
 	case 'X':
 	case 'Z':
-	return _T( " (Dev)" );
+	return L" (Dev)";
 	default:
-	return _T( "" );
+	return L"";
 	}
 }
 
@@ -602,13 +600,13 @@ enum
 };
 
 // Azureus style "-SSVVVV-" http://bittorrent.org/beps/bep_0020.html
-CString CBTClient::GetAzureusStyleUserAgent(const uint8_t* pVendor, size_t nVendor)
+std::wstring CBTClient::GetAzureusStyleUserAgent(const uint8_t* pVendor, size_t nVendor)
 {
 	struct azureusStyleEntry
 	{
 		int32_t style;
 		uint8_t signature[ 2 ];
-		LPCTSTR client;
+		const wchar_t* client;
 	};
 	static const azureusStyleEntry azureusStyleClients[] =
 	{
@@ -708,7 +706,7 @@ CString CBTClient::GetAzureusStyleUserAgent(const uint8_t* pVendor, size_t nVend
 		{ STYLE_4_DIGITS, 'Z', 'T', L"ZipTorrent" }
 	};
 
-	CString sUserAgent;
+	std::wstring sUserAgent;
 	if ( pVendor )
 	{
 		for ( size_t i = 0; i < _countof( azureusStyleClients ); ++i )
@@ -722,7 +720,7 @@ CString CBTClient::GetAzureusStyleUserAgent(const uint8_t* pVendor, size_t nVend
 					sUserAgent.AppendFormat( _T( "(%u)" ), ntohs( *(WORD*)&pVendor[ 2 ] ) );
 				else*/ if ( nVendor == 6 )
 				{
-					sUserAgent += _T(" ");
+					sUserAgent += L" ";
 					switch ( azureusStyleClients[ i ].style )
 					{
 					case STYLE_AZUREUS:
@@ -731,31 +729,31 @@ CString CBTClient::GetAzureusStyleUserAgent(const uint8_t* pVendor, size_t nVend
 							sUserAgent = L"Vuze";
 						// and use STYLE_4_DIGITS
 					case STYLE_4_DIGITS:
-						sUserAgent.AppendFormat( _T( "%d.%d.%d.%d" ), charint( pVendor[ 2 ] ), charint( pVendor[ 3 ] ), charint( pVendor[ 4 ] ), charint( pVendor[ 5 ] ) );
+						sUserAgent += std::format( L"{}.{}.{}.{}", charint( pVendor[ 2 ] ), charint( pVendor[ 3 ] ), charint( pVendor[ 4 ] ), charint( pVendor[ 5 ] ) );
 						break;
 					case STYLE_3_DIGITS:
-						sUserAgent.AppendFormat( _T( "%d.%d.%d" ), charint( pVendor[ 2 ] ), charint( pVendor[ 3 ] ), charint( pVendor[ 4 ] ) );
+						sUserAgent += std::format( L"{}.{}.{}", charint( pVendor[ 2 ] ), charint( pVendor[ 3 ] ), charint( pVendor[ 4 ] ) );
 						break;
 					case STYLE_UTORRENT:
-						sUserAgent.AppendFormat( _T( "%d.%d.%d%s" ), strint( &pVendor[ 2 ], 1 ), strint( &pVendor[ 3 ], 1 ), strint( &pVendor[ 4 ], 1 ), getMnemonicEnd( pVendor[ 5 ] ) );
+						sUserAgent += std::format( L"{}.{}.{}{}", strint( &pVendor[ 2 ], 1 ), strint( &pVendor[ 3 ], 1 ), strint( &pVendor[ 4 ], 1 ), std::wstring_view( getMnemonicEnd( pVendor[ 5 ] ) ) );
 						break;
 					case STYLE_2_DIGITS:
-						sUserAgent.AppendFormat( _T( "%d.%02d" ), charint( pVendor[ 2 ] ), charint( pVendor[ 3 ] ) );
+						sUserAgent += std::format( L"{}.{:02}", charint( pVendor[ 2 ] ), charint( pVendor[ 3 ] ) );
 						break;
 					case STYLE_2_INTS:
-						sUserAgent.AppendFormat( _T( "%d.%02d" ), strint( &pVendor[ 2 ], 2 ), strint( &pVendor[ 4 ], 2 ) );
+						sUserAgent += std::format( L"{}.{:02}", strint( &pVendor[ 2 ], 2 ), strint( &pVendor[ 4 ], 2 ) );
 						break;
 					case STYLE_BUDDY:
-						sUserAgent.AppendFormat( _T( "%c.%c%c%c" ), (TCHAR)pVendor[ 2 ], (TCHAR)pVendor[ 3 ], (TCHAR)pVendor[ 4 ], (TCHAR)pVendor[ 5 ] );
+						sUserAgent += std::format( L"{}.{}{}{}", (wchar_t)pVendor[ 2 ], (wchar_t)pVendor[ 3 ], (wchar_t)pVendor[ 4 ], (wchar_t)pVendor[ 5 ] );
 						break;
 					case STYLE_ROCKET:
-						sUserAgent.AppendFormat( _T( "%c.%c (%c%c)" ), (TCHAR)pVendor[ 2 ], (TCHAR)pVendor[ 3 ], (TCHAR)pVendor[ 4 ], (TCHAR)pVendor[ 5 ] );
+						sUserAgent += std::format( L"{}.{} ({}{})", (wchar_t)pVendor[ 2 ], (wchar_t)pVendor[ 3 ], (wchar_t)pVendor[ 4 ], (wchar_t)pVendor[ 5 ] );
 						break;
 					case STYLE_CTORRENT:
-						sUserAgent.AppendFormat( _T( "%d.%d.%02d" ), charint( pVendor[ 2 ] ), charint( pVendor[ 3 ] ), strint( &pVendor[ 4 ], 2 ) );
+						sUserAgent += std::format( L"{}.{}.{:02}", charint( pVendor[ 2 ] ), charint( pVendor[ 3 ] ), strint( &pVendor[ 4 ], 2 ) );
 						break;
 					case STYLE_XTORRENT:
-						sUserAgent.AppendFormat( _T( "%d.%d (%d)" ), charint( pVendor[ 2 ] ), charint( pVendor[ 3 ] ), strint( &pVendor[ 4 ], 2 ) );
+						sUserAgent += std::format( L"{}.{} ({})", charint( pVendor[ 2 ] ), charint( pVendor[ 3 ] ), strint( &pVendor[ 4 ], 2 ) );
 						break;
 					case STYLE_NO_VERS:
 						break;
@@ -764,9 +762,9 @@ CString CBTClient::GetAzureusStyleUserAgent(const uint8_t* pVendor, size_t nVend
 				break;
 			}
 		}
-		if ( sUserAgent.IsEmpty() )
+		if ( sUserAgent.empty() )
 			// If we don't want the version, etc.
-			sUserAgent.Format( _T("BitTorrent (%c%c)"), (TCHAR)pVendor[ 1 ], (TCHAR)pVendor[ 2 ] );
+			sUserAgent = std::format( L"BitTorrent ({}{})",  (wchar_t)pVendor[ 1 ],  (wchar_t)pVendor[ 2 ]  );
 	}
 	return sUserAgent;
 }
@@ -776,7 +774,7 @@ void CBTClient::DetermineUserAgent( const Hashes::BtGuid& oGUID )
 	ASSUME_LOCK( Transfers.m_pSection );
 
 	int32_t nNickStart = 0, nNickEnd = 13;
-	CString sNick, sUserAgent;
+	std::wstring sNick, sUserAgent;
 
 	BOOL bClientExtended = isExtendedBtGuid( oGUID );
 
@@ -807,117 +805,117 @@ void CBTClient::DetermineUserAgent( const Hashes::BtGuid& oGUID )
 			sUserAgent = L"UPnP NAT BT";
 			break;
 		default: // Unknown client using this naming.
-			sUserAgent.Format(_T("%c"), oGUID[0]);
+			sUserAgent = std::format( L"{}",  oGUID[0] );
 		}
 
-		sUserAgent.AppendFormat( _T(" %i.%i.%i"), charint( oGUID[1] ), charint( oGUID[2] ), charint( oGUID[3] ) );
+		sUserAgent += std::format( L" {}.{}.{}", charint( oGUID[1] ), charint( oGUID[2] ), charint( oGUID[3] ) );
 	}
 	else if  ( oGUID[0] == 'M' && oGUID[2] == '-' && oGUID[4] == '-' && oGUID[6] == '-' )
 	{	// BitTorrent (Standard client, newer version)
-		sUserAgent.Format( _T("BitTorrent %i.%i.%i"), charint( oGUID[1] ) , charint( oGUID[3] ), charint( oGUID[5] ) );
+		sUserAgent = std::format( L"BitTorrent {}.{}.{}",  charint( oGUID[1] ) ,  charint( oGUID[3] ),  charint( oGUID[5] )  );
 	}
 	else if  ( oGUID[0] == 'P' && oGUID[1] == 'l' && oGUID[2] == 'u' && oGUID[3] == 's' )
 	{	// BitTorrent Plus
-		sUserAgent.Format( _T("BitTorrent Plus %i.%i%i%c"), charint( oGUID[4] ), charint( oGUID[5] ), charint( oGUID[6] ), oGUID[7] );
+		sUserAgent = std::format( L"BitTorrent Plus {}.{}{}{}",  charint( oGUID[4] ),  charint( oGUID[5] ),  charint( oGUID[6] ),  oGUID[7]  );
 	}
 	else if  ( oGUID[0] == 'e' && oGUID[1] == 'x' && oGUID[2] == 'b' && oGUID[3] == 'c' )
 	{
 		// BitLord
 		if  ( oGUID[6] == 'L' && oGUID[7] == 'O' && oGUID[8] == 'R' && oGUID[9] == 'D' )
-			sUserAgent.Format( _T("BitLord %u.%02u"), oGUID[4], oGUID[5] );
+			sUserAgent = std::format( L"BitLord {}.{:02}",  oGUID[4],  oGUID[5]  );
 		// Old BitComet
 		else
-			sUserAgent.Format( _T("BitComet %u.%02u"), oGUID[4], oGUID[5] );
+			sUserAgent = std::format( L"BitComet {}.{:02}",  oGUID[4],  oGUID[5]  );
 	}
 	else if  ( ( oGUID[0] == 'B' && oGUID[1] == 'S' ) || ( oGUID[2] == 'B' && oGUID[3] == 'S' ) )
 	{	// BitSpirit
-		sUserAgent.Format( _T("BitSpirit") );
+		sUserAgent = L"BitSpirit";
 	}
 	else if  ( oGUID[0] == 'B' && oGUID[1] == 'T' && oGUID[2] == 'M' )
 	{	// BTuga Revolution
-		sUserAgent.Format( _T("BTuga Rv %i.%i"), charint( oGUID[3] ), charint( oGUID[4] ) );
+		sUserAgent = std::format( L"BTuga Rv {}.{}",  charint( oGUID[3] ),  charint( oGUID[4] )  );
 		nNickStart = 5;
 	}
 	else if  ( ( oGUID[0] == 'b' && oGUID[1] == 't' && oGUID[2] == 'u' && oGUID[3] == 'g' && oGUID[4] == 'a' ) ||
 		       ( oGUID[0] == 'o' && oGUID[1] == 'e' && oGUID[2] == 'r' && oGUID[3] == 'n' && oGUID[4] == 'u' ) )
 	{	// BTugaXP
-		sUserAgent.Format( _T("BTugaXP") );
+		sUserAgent = L"BTugaXP";
 	}
 	else if  ( oGUID[0] == 'M' && oGUID[1] == 'b' && oGUID[2] == 'r' && oGUID[3] == 's' && oGUID[4] == 't' )
 	{	// Burst
-		sUserAgent.Format( _T("Burst %i.%i.%i"), charint( oGUID[5] ), charint( oGUID[7] ), charint( oGUID[9] ) );
+		sUserAgent = std::format( L"Burst {}.{}.{}",  charint( oGUID[5] ),  charint( oGUID[7] ),  charint( oGUID[9] )  );
 	}
 	else if  ( oGUID[0] == 'e' && oGUID[1] == 'X' )
 	{	// eXeem
-		sUserAgent.Format( _T("eXeem") );
+		sUserAgent = L"eXeem";
 		nNickStart = 2;
 	}
 	else if ( oGUID[0] == '-' && oGUID[1] == 'F' && oGUID[2] == 'G' )
 	{
-		sUserAgent.Format( _T("FlashGet %i.%i%i"), ( charint( oGUID[3] ) * 10 + charint( oGUID[4] ) ), charint( oGUID[5] ), charint( oGUID[6] ) );
+		sUserAgent = std::format( L"FlashGet {}.{}{}",  ( charint( oGUID[3] ) * 10 + charint( oGUID[4] ) ),  charint( oGUID[5] ),  charint( oGUID[6] )  );
 	}
 	else if  ( oGUID[0] == '-' && oGUID[1] == 'G' && oGUID[2] == '3' )
 	{	// G3 Torrent
-		sUserAgent.Format( _T("G3 Torrent") );
+		sUserAgent = L"G3 Torrent";
 		nNickStart = 3;
 		nNickEnd = 11;
 	}
 	else if ( oGUID[0] == '1' && oGUID[1] == '0' && oGUID[2] == '-' && oGUID[3] == '-' && oGUID[4] == '-' && oGUID[5] == '-' && oGUID[6] == '-' && oGUID[7] == '-' && oGUID[8] == '-' )
 	{
-		sUserAgent = _T("JVTorrent");
+		sUserAgent = L"JVTorrent";
 	}
 	else if ( oGUID[0] == 'L' && oGUID[1] == 'I' && oGUID[2] == 'M' && oGUID[3] == 'E' )
 	{
-		sUserAgent = _T("Limewire");
+		sUserAgent = L"Limewire";
 	}
 	else if  ( oGUID[2] == 'R' && oGUID[3] == 'S' )
 	{	// Rufus
 		// The first two bits are version numbers. e.g. 0.6.5 = (0)(6+5) = char(0)char(11)
 		// The same with BitMagnet
-		sUserAgent.Format( _T("Rufus") );
+		sUserAgent = L"Rufus";
 		nNickStart = 4;
 		nNickEnd = 12;
 	}
 	else if  ( oGUID[2] == 'B' && oGUID[3] == 'M' )
 	{	// BitMagnet, the former Rufus
-		sUserAgent.Format( _T("BitMagnet") );
+		sUserAgent = L"BitMagnet";
 		nNickStart = 4;
 		nNickEnd = 12;
 	}
 	else if  ( oGUID[0] == '-' && oGUID[1] == 'M' && oGUID[2] == 'L' )
 	{	// MLdonkey
-		sUserAgent.Format( _T("MLdonkey %i.%i.%i"), charint( oGUID[3] ) , charint( oGUID[5] ) , charint( oGUID[7] ) );
+		sUserAgent = std::format( L"MLdonkey {}.{}.{}",  charint( oGUID[3] ) ,  charint( oGUID[5] ) ,  charint( oGUID[7] )  );
 	}
 	else if  ( oGUID[0] == 'O' && oGUID[1] == 'P' )
 	{	// Opera
-		sUserAgent.Format( _T("Opera %i%i%i%i"), oGUID[2] - '0', oGUID[3] - '0', oGUID[4] - '0', oGUID[5] - '0' );
+		sUserAgent = std::format( L"Opera {}{}{}{}",  oGUID[2] - '0',  oGUID[3] - '0',  oGUID[4] - '0',  oGUID[5] - '0'  );
 	}
 	else if  ( ( oGUID[0] == 'a' && oGUID[1] == '0' && oGUID[2] == '0' && oGUID[3] == '-' && oGUID[4] == '-' && oGUID[5] == '-' && oGUID[6] == '0' ) || ( oGUID[0] == 'a' && oGUID[1] == '0' && oGUID[2] == '2' && oGUID[3] == '-' && oGUID[4] == '-' && oGUID[5] == '-' && oGUID[6] == '0' ) )
 	{	// Swarmy
-		sUserAgent.Format( _T("Swarmy") );
+		sUserAgent = L"Swarmy";
 	}
 	else if ( oGUID[0] == '3' && oGUID[1] == '4' && oGUID[2] == '6' && oGUID[3] == '-' )
 	{
-		sUserAgent = _T("TorrentTopia");
+		sUserAgent = L"TorrentTopia";
 	}
 	else if  ( oGUID[0] == 'X' && oGUID[1] == 'B' && oGUID[2] == 'T' )
 	{	// XBT
-		sUserAgent.Format( _T("XBT %i.%i.%i"), charint( oGUID[3] ), charint( oGUID[4] ), charint( oGUID[5] ) );
+		sUserAgent = std::format( L"XBT {}.{}.{}",  charint( oGUID[3] ),  charint( oGUID[4] ),  charint( oGUID[5] )  );
 	}
 	else if  ( !oGUID[0] && !oGUID[1] && !oGUID[2] && !oGUID[3] && !oGUID[4] && !oGUID[5] && !oGUID[6] && !oGUID[7] && oGUID[8] && oGUID[9] && oGUID[10] && oGUID[11] && oGUID[12] && oGUID[13] && oGUID[14] && oGUID[15] && oGUID[16] == 'U' && oGUID[17] == 'D' && oGUID[18] == 'P' && oGUID[19] == '0' )
 	{	// BitSpirit	(Spoofed Client ID)	// GUID 0 - 7: 0	GUID 8 - 15: !0	GUID 16 -19: UDP0	// ToDO: Check that other clients don't use this method
-		sUserAgent.Format( _T("BitSpirit") );
+		sUserAgent = L"BitSpirit";
 	}
 
 	if ( ! bClientExtended )
 	{
-		bClientExtended = VendorCache.IsExtended( sUserAgent );
+		bClientExtended = VendorCache.IsExtended( sUserAgent.c_str() );
 	}
 
-	if ( sUserAgent.IsEmpty() )
+	if ( sUserAgent.empty() )
 	{	// Unknown peer ID string
-		sUserAgent = bClientExtended ? _T("Shareaza") : protocolNames[ PROTOCOL_BT ];
-		theApp.Message( MSG_DEBUG, _T("[BT] Unknown client: %.20hs"), (LPCSTR)&oGUID[0] );
+		sUserAgent = bClientExtended ? L"Shareaza" : protocolNames[ PROTOCOL_BT ];
+		wprintf( L"[BT] Unknown client: %.20hs\n", (const char*)&oGUID[0] );
 	}
 
 	if ( nNickStart > 0 )
@@ -925,16 +923,16 @@ void CBTClient::DetermineUserAgent( const Hashes::BtGuid& oGUID )
 		{
 			if ( oGUID[i] == NULL ) break;
 
-			sNick.AppendFormat( _T("%c"), oGUID[i] );
+			sNick += std::format( L"{}", (wchar_t)oGUID[i] );
 		}
 
 	SetUserAgent( sUserAgent, bClientExtended, sNick );
 }
 
-void CBTClient::SetUserAgent(const CString& sUserAgent, BOOL bClientExtended, const CString& sNick)
+void CBTClient::SetUserAgent(const std::wstring& sUserAgent, BOOL bClientExtended, const std::wstring& sNick)
 {
 	m_sUserAgent = sUserAgent;
-	m_sUserAgent.Replace( _T('\x03bc'), _T('\x00b5') ); // "mu" (Alt + 0181)
+	/* Replace */ for ( size_t rpos = 0; ( rpos = m_sUserAgent.find(  L'\x03bc', rpos ) ) != std::wstring::npos; ) { m_sUserAgent.replace( rpos, 1, 1, L'\x00b5' ); rpos += 1; }; // "mu" (Alt + 0181)
 
 	if ( bClientExtended )
 		m_bClientExtended = TRUE;
@@ -946,7 +944,7 @@ void CBTClient::SetUserAgent(const CString& sUserAgent, BOOL bClientExtended, co
 		if ( CDownloadSource* pSource = GetSource() )
 		{
 			pSource->m_sServer = m_sUserAgent;
-			if ( sNick.GetLength() ) pSource->m_sNick = sNick;
+			if ( sNick.length() ) pSource->m_sNick = sNick;
 			pSource->m_bClientExtended = ( m_bClientExtended && ! pSource->m_bPushOnly );
 		}
 	}
@@ -954,7 +952,7 @@ void CBTClient::SetUserAgent(const CString& sUserAgent, BOOL bClientExtended, co
 	if ( m_pUploadTransfer )
 	{
 		m_pUploadTransfer->m_sUserAgent = m_sUserAgent;
-		if ( sNick.GetLength() ) m_pUploadTransfer->m_sRemoteNick = sNick;
+		if ( sNick.length() ) m_pUploadTransfer->m_sRemoteNick = sNick;
 		m_pUploadTransfer->m_bClientExtended = m_bClientExtended;
 	}
 }
@@ -1060,8 +1058,8 @@ void CBTClient::SendBeHandshake()
 	CBENode* pRoot = pPacket->m_pNode.get();
 	assert( pRoot );
 
-	CString strNick = MyProfile.GetNick().Left( 255 ); // Truncate to 255 characters
-	if ( strNick.GetLength() )
+	std::wstring strNick = MyProfile.GetNick().substr( 0,  255  ); // Truncate to 255 characters
+	if ( strNick.length() )
 		pRoot->Add( BT_DICT_NICKNAME )->SetString( strNick );
 
 	pRoot->Add( BT_DICT_SRC_EXCHANGE )->SetInt( BT_HANDSHAKE_SOURCE );
@@ -1081,8 +1079,8 @@ BOOL CBTClient::OnBeHandshake(CBTPacket* pPacket)
 	{
 		if ( pAgent->IsType( CBENode::beString ) )
 		{
-			CString sUserAgent = pAgent->GetString();
-			sUserAgent.Trim();
+			std::wstring sUserAgent = pAgent->GetString();
+			sUserAgent.erase( 0, sUserAgent.find_first_not_of( L" \t\r\n" ) ), sUserAgent.erase( sUserAgent.find_last_not_of( L" \t\r\n" ) + 1 );
 
 			SetUserAgent( sUserAgent, TRUE );
 
@@ -1110,7 +1108,7 @@ BOOL CBTClient::OnBeHandshake(CBTPacket* pPacket)
 		m_nSrcExchangeID = (uint8_t)pExchange->GetInt();
 	}
 
-	theApp.Message( MSG_INFO, IDS_BT_CLIENT_EXTENDED, (LPCTSTR)m_sAddress, (LPCTSTR)m_sUserAgent );
+	wprintf( L"BitTorrent coupling with %s is extended protocol, identified \"%s\".\n", m_sAddress.c_str(), m_sUserAgent.c_str() );
 
 	return TRUE;
 }
@@ -1148,10 +1146,11 @@ BOOL CBTClient::OnSourceRequest(CBTPacket* /*pPacket*/)
 			CBENode* pPeer = pPeers->Add();
 			CShareazaURL oURL;
 
-			if ( oURL.Parse( pSource->m_sURL ) && oURL.m_oBTC )
+			if ( oURL.Parse( pSource->m_sURL.c_str() ) && oURL.m_oBTC )
 				pPeer->Add( BT_DICT_PEER_ID )->SetString( &*oURL.m_oBTC.begin(), oURL.m_oBTC.byteCount );
 
-			pPeer->Add( BT_DICT_PEER_IP )->SetString( CString( inet_ntoa( pSource->m_pAddress ) ) );
+			const char* pszIP = inet_ntoa( pSource->m_pAddress );
+			pPeer->Add( BT_DICT_PEER_IP )->SetString( std::wstring( pszIP, pszIP + strlen( pszIP ) ) );
 			pPeer->Add( BT_DICT_PEER_PORT )->SetInt( pSource->m_nPort );
 		}
 		else if (	pSource->m_nProtocol == PROTOCOL_HTTP &&
@@ -1266,18 +1265,18 @@ BOOL CBTClient::OnExtendedHandshake(CBTPacket* pPacket)
 	const CBENode* pVendor = pRoot->GetNode( BT_DICT_VENDOR );
 	if ( pVendor && pVendor->IsType( CBENode::beString ) )
 	{
-		CString sUserAgent = pVendor->GetString();
-		sUserAgent.Trim();
+		std::wstring sUserAgent = pVendor->GetString();
+		sUserAgent.erase( 0, sUserAgent.find_first_not_of( L" \t\r\n" ) ), sUserAgent.erase( sUserAgent.find_last_not_of( L" \t\r\n" ) + 1 );
 
 		// Is this a good vendor string?
 		uint32_t nDots = 0, nNumbers = 0, nAlphas = 0;
-		for ( LPCTSTR ch = sUserAgent; *ch; ++ch )
+		for ( const wchar_t* ch = sUserAgent.c_str(); *ch; ++ch )
 		{
-			if ( ( *ch >= _T( 'a' ) && *ch <= _T( 'z' ) ) || ( *ch >= _T( 'A' ) && *ch <= _T( 'Z' ) ) )
+			if ( ( *ch >= L'a' && *ch <= L'z' ) || ( *ch >= L'A' && *ch <= L'Z' ) )
 				++nAlphas;
-			else if ( *ch >= _T( '0' ) && *ch <= _T( '9' ) )
+			else if ( *ch >= L'0' && *ch <= L'9' )
 				++nNumbers;
-			else if ( *ch == _T( '.' ) )
+			else if ( *ch == L'.' )
 				++nDots;
 		}
 		if ( nDots > 0 && nNumbers > 0 && nAlphas > 3 )
@@ -1397,8 +1396,8 @@ BOOL CBTClient::OnExtendedHandshake(CBTPacket* pPacket)
 		}
 		if ( const CBENode* pLtTexTrackers = pRoot->GetNode( BT_DICT_TRACKERS ) )
 		{
-			CString sRemoteHash = pLtTexTrackers->GetString();
-			CString sLocalHash = m_pDownload->m_pTorrent.GetTrackerHash();
+			std::wstring sRemoteHash = pLtTexTrackers->GetString();
+			std::wstring sLocalHash = m_pDownload->m_pTorrent.GetTrackerHash();
 			if ( sRemoteHash != sLocalHash && m_nLtTexID )
 			{
 				SendLtTex();
@@ -1793,7 +1792,7 @@ BOOL CBTClient::OnLtTex(CBTPacket* pPacket)
 			if ( CBENode* pTracker = pTrackerList->GetNode( i ) )
 			{
 				m_pDownload->m_pTorrent.AddTracker(
-					CBTInfo::CBTTracker( pTracker->GetString() ) );
+					CBTInfo::CBTTracker( pTracker->GetString().c_str() ) );
 			}
 		}
 	}

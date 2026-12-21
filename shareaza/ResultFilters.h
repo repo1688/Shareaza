@@ -11,8 +11,8 @@ public:
 	void ToXML(tinyxml2::XMLElement* pNode) const;
 	void FromXML(const tinyxml2::XMLElement* pNode);
 
-	CString m_sName; // the options set name
-	CString	m_sFilter;
+	std::wstring m_sName; // the options set name
+	std::wstring	m_sFilter;
 	BOOL	m_bFilterBusy;
 	BOOL	m_bFilterComments;
 	BOOL	m_bFilterPartial;
@@ -43,7 +43,7 @@ public:
 	BOOL Save();
 	void ToXML(tinyxml2::XMLElement* pNode);
 	bool FromXML(const tinyxml2::XMLElement* pNode);
-	int32_t Search(const CString& strName) const;
+	int32_t Search(const std::wstring& strName) const;
 
 	uint32_t				m_nFilters; // count of filter options
 	CFilterOptions **	m_pFilters; // the array of filter options

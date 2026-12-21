@@ -28,10 +28,10 @@ public:
 
 	BOOL			IsValid() const;
 
-	CXMLElement*	GetXML(LPCTSTR pszElement = NULL, BOOL bCreate = FALSE);
-	CString			GetNick() const;
-	CString			GetContact(LPCTSTR pszType) const;
-	CString			GetLocation() const;
+	CXMLElement*	GetXML(const wchar_t* pszElement = NULL, BOOL bCreate = FALSE);
+	std::wstring			GetNick() const;
+	std::wstring			GetContact(const wchar_t* pszType) const;
+	std::wstring			GetLocation() const;
 	uint32_t			GetPackedGPS() const;
 
 	CG2Packet*		CreateAvatar() const;
@@ -39,7 +39,7 @@ public:
 protected:
 	CAutoPtr< CXMLElement >	m_pXML;			// Real profile
 	CAutoPtr< CXMLElement >	m_pXMLExport;	// Profile for export recreated from m_pXML by GetXML()
-	static LPCTSTR	xmlns;
+	static const wchar_t*	xmlns;
 
 	// Create BitTorrent GUID from Gnutella GUID
 	void			CreateBT();

@@ -83,7 +83,7 @@ CDownload::~CDownload()
 
 bool CDownload::HasStableName() const
 {
-	return ! m_sName.IsEmpty() && ( m_bStableName || HasHash() );
+	return ! m_sName.empty() && ( m_bStableName || HasHash() );
 }
 
 void CDownload::SetStableName(bool bStable)
@@ -129,7 +129,7 @@ void CDownload::Copy()
 	m_pTask.Copy();
 }
 
-void CDownload::MergeFile(CListCompat< CString >* pFiles, BOOL bValidation, const Fragments::List* pGaps)
+void CDownload::MergeFile(CListCompat< std::wstring >* pFiles, BOOL bValidation, const Fragments::List* pGaps)
 {
 	m_pTask.MergeFile( pFiles, bValidation, pGaps );
 }
@@ -142,7 +142,7 @@ void CDownload::Pause(BOOL bRealPause)
 	if ( m_bComplete || m_bPaused )
 		return;
 
-	theApp.Message( MSG_NOTICE, IDS_DOWNLOAD_PAUSED, (LPCTSTR)GetDisplayName() );
+	wprintf( L"Pausing download of \"%s\".\n", GetDisplayName().c_str() );
 
 	m_bTempPaused = TRUE;
 
@@ -168,7 +168,7 @@ void CDownload::Resume()
 		return;
 	}
 
-	theApp.Message( MSG_NOTICE, IDS_DOWNLOAD_RESUMED, (LPCTSTR)GetDisplayName() );
+	wprintf( L"Resuming download of \"%s\".\n", GetDisplayName().c_str() );
 
 	if ( IsFileOpen() )
 	{
@@ -201,19 +201,19 @@ void CDownload::Remove()
 	CloseTransfers();
 	AbortTask();
 
-	theApp.Message( MSG_NOTICE, IDS_DOWNLOAD_REMOVE, (LPCTSTR)GetDisplayName() );
+	wprintf( L"Cleared download \"%s\".\n", GetDisplayName().c_str() );
 
 	if ( IsCompleted() )
 		CloseFile();
 	else
 		DeleteFile();
 
-	if ( ! m_sPath.IsEmpty() )
+	if ( ! m_sPath.empty() )
 	{
-		DeleteFileEx( m_sPath + _T(".png"), FALSE, FALSE, TRUE );
-		DeleteFileEx( m_sPath + _T(".sav"), FALSE, FALSE, TRUE );
-		DeleteFileEx( m_sPath, FALSE, FALSE, TRUE );
-		m_sPath.Empty();
+		DeleteFileEx( ( m_sPath + L".png" ).c_str(), FALSE, FALSE, TRUE );
+		DeleteFileEx( ( m_sPath + L".sav" ).c_str(), FALSE, FALSE, TRUE );
+		DeleteFileEx( m_sPath.c_str(), FALSE, FALSE, TRUE );
+		m_sPath.clear();
 	}
 
 	Downloads.Remove( this );
@@ -226,7 +226,7 @@ void CDownload::Boost()
 {
 	if ( ! IsFileOpen() || m_bBoosted ) return;
 
-	theApp.Message( MSG_NOTICE, IDS_DOWNLOAD_BOOST, (LPCTSTR)GetDisplayName() );
+	wprintf( L"Boosting download \"%s\" by removing bandwidth caps.\n", GetDisplayName().c_str() );
 
 	for ( CDownloadTransfer* pTransfer = GetFirstTransfer() ; pTransfer ; pTransfer = pTransfer->m_pDlNext )
 	{
@@ -384,7 +384,7 @@ uint32_t CDownload::GetDateAddedInSeconds() const
 	return m_tAdded;
 }
 
-CString CDownload::GetDateAdded() const
+std::wstring CDownload::GetDateAdded() const
 {
 	const ULONGLONG EPOCH_DIFFERENCE = 116444736000000000ULL;
 	ULARGE_INTEGER uli;
@@ -400,15 +400,15 @@ CString CDownload::GetDateAdded() const
 	FileTimeToSystemTime(&ft, &st);
 
 	// Format the SYSTEMTIME to a CString
-	CString result;
-	result.Format(_T("%02d/%02d/%04d %02d:%02d:%02d"), st.wDay, st.wMonth, st.wYear, st.wHour, st.wMinute, st.wSecond);
+	std::wstring result;
+	result = std::format( L"{:02}/{:02}/{:04} {:02}:{:02}:{:02}",  st.wDay,  st.wMonth,  st.wYear,  st.wHour,  st.wMinute,  st.wSecond );
 
 	return result;
 }
 
-CString CDownload::GetDownloadStatus() const
+std::wstring CDownload::GetDownloadStatus() const
 {
-	CString strText;
+	std::wstring strText;
 	int32_t nSources = GetEffectiveSourceCount();
 
 	if ( IsCompleted() )
@@ -446,9 +446,9 @@ CString CDownload::GetDownloadStatus() const
 		else if ( nTime == 0 )
 			LoadString( strText, IDS_STATUS_DOWNLOADING );
 		else if ( nTime > 86400 )
-			strText.Format( _T("%u:%.2u:%.2u:%.2u"), nTime / 86400, ( nTime / 3600 ) % 24, ( nTime / 60 ) % 60, nTime % 60 );
+			strText = std::format( L"{}:{:02}:{:02}:{:02}",  nTime / 86400,  ( nTime / 3600 ) % 24,  ( nTime / 60 ) % 60,  nTime % 60  );
 		else
-			strText.Format( _T("%u:%.2u:%.2u"), nTime / 3600, ( nTime / 60 ) % 60, nTime % 60 );
+			strText = std::format( L"{}:{:02}:{:02}",  nTime / 3600,  ( nTime / 60 ) % 60,  nTime % 60  );
 	}
 	else if ( ! IsTrying() )
 		LoadString( strText, IDS_STATUS_QUEUED );
@@ -474,12 +474,12 @@ int32_t CDownload::GetClientStatus() const
 	return IsCompleted() ? -1 : (int32_t)GetEffectiveSourceCount();
 }
 
-CString CDownload::GetDownloadSources() const
+std::wstring CDownload::GetDownloadSources() const
 {
 	int32_t nTotalSources = GetSourceCount();
 	int32_t nSources = GetEffectiveSourceCount();
 
-	CString strText;
+	std::wstring strText;
 	if ( IsCompleted() )
 	{
 		if ( m_bVerify == TRI_TRUE )
@@ -491,15 +491,15 @@ CString CDownload::GetDownloadSources() const
 		LoadString( strText, IDS_STATUS_NOSOURCES );
 	else if ( nSources == nTotalSources )
 	{
-		CString strSource;
+		std::wstring strSource;
 		LoadSourcesString( strSource,  nSources );
-		strText.Format( _T("(%i %s)"), nSources, (LPCTSTR)strSource );
+		strText = std::format( L"({} {})",  nSources,  strSource.c_str()  );
 	}
 	else
 	{
-		CString strSource;
+		std::wstring strSource;
 		LoadSourcesString( strSource,  nTotalSources, true );
-		strText.Format( _T("(%i/%i %s)"), nSources, nTotalSources, (LPCTSTR)strSource );
+		strText = std::format( L"({}/{} {})",  nSources,  nTotalSources,  strSource.c_str()  );
 	}
 	return strText;
 }
@@ -652,7 +652,7 @@ void CDownload::OnDownloaded()
 {
 //	assert( m_bComplete == false );
 
-	theApp.Message( MSG_NOTICE, IDS_DOWNLOAD_COMPLETED, (LPCTSTR)GetDisplayName() );
+	wprintf( L"Completed download of \"%s\".\n", GetDisplayName().c_str() );
 
 	m_tCompleted = GetTickCount();
 	m_bDownloading = false;
@@ -706,11 +706,11 @@ void CDownload::OnMoved()
 	else
 		StopTrying();
 
-	assert( ! m_sPath.IsEmpty() );
-	DeleteFileEx( m_sPath + _T(".png"), FALSE, FALSE, TRUE );
-	DeleteFileEx( m_sPath + _T(".sav"), FALSE, FALSE, TRUE );
-	DeleteFileEx( m_sPath, FALSE, FALSE, TRUE );
-	m_sPath.Empty();
+	assert( ! m_sPath.empty() );
+	DeleteFileEx( ( m_sPath + L".png" ).c_str(), FALSE, FALSE, TRUE );
+	DeleteFileEx( ( m_sPath + L".sav" ).c_str(), FALSE, FALSE, TRUE );
+	DeleteFileEx( m_sPath.c_str(), FALSE, FALSE, TRUE );
+	m_sPath.clear();
 
 	// Download finalized, tracker notified, set flags that we completed
 	m_bComplete		= true;
@@ -722,7 +722,7 @@ void CDownload::OnMoved()
 
 BOOL CDownload::OpenDownload()
 {
-	if ( m_sName.IsEmpty() )
+	if ( m_sName.empty() )
 		// Download has no name yet, postponing
 		return TRUE;
 
@@ -745,11 +745,11 @@ BOOL CDownload::OpenDownload()
 
 	if ( m_nSize != SIZE_UNKNOWN && ! Downloads.IsSpaceAvailable( m_nSize, Downloads.dlPathIncomplete ) )
 	{
-		CString sFileError;
-		sFileError.Format( LoadString( IDS_DOWNLOAD_DISK_SPACE ), (LPCTSTR)m_sName, (LPCTSTR)Settings.SmartVolume( m_nSize ) );
-		SetFileError( ERROR_DISK_FULL, sFileError );
+		std::wstring sFileError;
+		sFileError = std::format( L"Insufficient disk space to download \"{{}}\" ({{}}).", m_sName.c_str(), Settings.SmartVolume( m_nSize ).c_str() );
+		SetFileError( ERROR_DISK_FULL, sFileError.c_str() );
 
-		theApp.Message( MSG_ERROR, _T("%s"), (LPCTSTR)sFileError );
+		wprintf( L"%s\n", sFileError.c_str() );
 	}
 
 	return FALSE;
@@ -784,7 +784,7 @@ BOOL CDownload::SeedTorrent()
 
 	if ( ! pFragmentedFile->Open( m_pTorrent, FALSE ) )
 	{
-		SetFileError( pFragmentedFile->GetFileError(), pFragmentedFile->GetFileErrorString() );
+		SetFileError( pFragmentedFile->GetFileError(), pFragmentedFile->GetFileErrorString().c_str() );
 		return FALSE;
 	}
 
@@ -805,7 +805,7 @@ BOOL CDownload::SeedTorrent()
 
 		// Refill missed hash for library file
 		CQuickLock oLock( Library.m_pSection );
-		if ( CLibraryFile* pLibraryFile = LibraryMaps.LookupFileByPath( pBTFile->FindFile() ) )
+		if ( CLibraryFile* pLibraryFile = LibraryMaps.LookupFileByPath( pBTFile->FindFile().c_str() ) )
 		{
 			if ( ! pLibraryFile->m_oBTH && m_oBTH )
 			{
@@ -847,14 +847,14 @@ BOOL CDownload::SeedTorrent()
 //////////////////////////////////////////////////////////////////////
 // CDownload load and save
 
-BOOL CDownload::Load(LPCTSTR pszName)
+BOOL CDownload::Load(const wchar_t* pszName)
 {
-	assert( m_sPath.IsEmpty() );
+	assert( m_sPath.empty() );
 	m_sPath = pszName;
 
 	BOOL bSuccess = FALSE;
 
-	int32_t nResult = LoadFile( m_sPath );
+	int32_t nResult = LoadFile( m_sPath.c_str() );
 	if ( nResult == 1 )
 		bSuccess = TRUE;
 	else if ( nResult < 0 )
@@ -862,7 +862,7 @@ BOOL CDownload::Load(LPCTSTR pszName)
 
 	if ( ! bSuccess )
 	{
-		nResult = LoadFile( m_sPath + _T(".sav") );
+		nResult = LoadFile( ( m_sPath + L".sav" ).c_str() );
 		if ( nResult == 1 )
 		{
 			bSuccess = TRUE;
@@ -879,12 +879,12 @@ BOOL CDownload::Load(LPCTSTR pszName)
 	return bSuccess;
 }
 
-int32_t CDownload::LoadFile(LPCTSTR pszPath)
+int32_t CDownload::LoadFile(const wchar_t* pszPath)
 {
 	// New format: semantic XML document
 	if ( PathFileExists( pszPath ) )
 	{
-		tinyxml2::XMLDocument* pDoc = ( [&]() -> tinyxml2::XMLDocument* { tinyxml2::XMLDocument* pXmlDoc = new tinyxml2::XMLDocument(); if ( pXmlDoc->LoadFile( CStringA( CString( pszPath ) ) ) != tinyxml2::XML_SUCCESS || pXmlDoc->RootElement() == NULL ) { delete pXmlDoc; return NULL; } return pXmlDoc; }() );
+		tinyxml2::XMLDocument* pDoc = ( [&]() -> tinyxml2::XMLDocument* { tinyxml2::XMLDocument* pXmlDoc = new tinyxml2::XMLDocument(); if ( pXmlDoc->LoadFile( Conv::Utf8( pszPath ).c_str() ) != tinyxml2::XML_SUCCESS || pXmlDoc->RootElement() == NULL ) { delete pXmlDoc; return NULL; } return pXmlDoc; }() );
 		if ( pDoc != NULL )
 		{
 			bool bLoaded = false;
@@ -894,21 +894,21 @@ int32_t CDownload::LoadFile(LPCTSTR pszPath)
 				if ( pRoot != NULL && strcmp( pRoot->Name(), "download" ) == 0 )
 					bLoaded = FromXML( pRoot );
 			}
-			catch ( CRazaException* pException )
+			catch ( const CRazaException& )
 			{
-				pException->Delete();
-			}
+			// Ignore parse errors (malformed data)
+		}
 
 			delete pDoc;
 
 			if ( bLoaded )
 				return 1;
 
-			theApp.Message( MSG_ERROR, IDS_DOWNLOAD_FILE_OPEN_ERROR, pszPath );
+			wprintf( L"Unable to open local file \"%s\" for download, aborting.\n", pszPath );
 			return 0;
 		}
 		// Not valid XML
-		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_FILE_OPEN_ERROR, pszPath );
+		wprintf( L"Unable to open local file \"%s\" for download, aborting.\n", pszPath );
 		return 0;
 	}
 
@@ -919,10 +919,10 @@ BOOL CDownload::Save(BOOL bFlush)
 {
 	CRazaSingleLock pTransfersLock( &Transfers.m_pSection, TRUE );
 
-	if ( m_sPath.IsEmpty() )
+	if ( m_sPath.empty() )
 	{
 		// From incomplete folder
-		m_sPath = Settings.Downloads.IncompletePath + _T("\\") + GetFilename() + _T(".sd");
+		m_sPath = Settings.Downloads.IncompletePath + L"\\" + GetFilename() + L".sd";
 	}
 
 	m_nSaveCookie = m_nCookie;
@@ -934,43 +934,42 @@ BOOL CDownload::Save(BOOL bFlush)
 	if ( m_bSeeding && !Settings.BitTorrent.AutoSeed )
 		return TRUE;
 
-	DeleteFileEx( m_sPath + _T(".sav"), FALSE, FALSE, FALSE );
+	DeleteFileEx( ( m_sPath + L".sav" ).c_str(), FALSE, FALSE, FALSE );
 
 	tinyxml2::XMLDocument oDoc;
 	oDoc.Clear();
 	oDoc.InsertEndChild( oDoc.NewDeclaration( "xml version=\"1.0\" encoding=\"utf-8\"" ) );
 	tinyxml2::XMLElement* pRoot = oDoc.NewElement( "download" );
 	oDoc.InsertEndChild( pRoot );
-	{ std::string strVal = Conv::Utf8( _T("shareaza-download") ); if ( !strVal.empty() ) (pRoot)->SetAttribute( "format", strVal.c_str() ); };
+	{ std::string strVal = Conv::Utf8( L"shareaza-download" ); if ( !strVal.empty() ) (pRoot)->SetAttribute( "format", strVal.c_str() ); };
 
 	try
 	{
 		ToXML( pRoot );
 	}
-	catch ( CRazaException* pException )
+	catch ( const CRazaException& )
 	{
-		pException->Delete();
-		DeleteFileEx( m_sPath + _T(".sav"), FALSE, FALSE, FALSE );
+		DeleteFileEx( ( m_sPath + L".sav" ).c_str(), FALSE, FALSE, FALSE );
 		return FALSE;
 	}
 
-	const CString strSav = CString( _T("\\\\?\\") ) + m_sPath + _T(".sav");
+	const std::wstring strSav = std::wstring( L"\\\\?\\" ) + m_sPath + L".sav";
 
 	// Data is written with FILE_FLAG_WRITE_THROUGH, so no extra flush is needed
 	UNREFERENCED_PARAMETER( bFlush );
 
-	if ( ! ( [&]() -> bool { tinyxml2::XMLPrinter oPrinter( NULL, false, 0 ); oDoc.Print( &oPrinter ); size_t nXmlSize = oPrinter.CStrSize(); if ( nXmlSize > 0 && oPrinter.CStr()[ nXmlSize - 1 ] == 0 ) nXmlSize--; CFile pXmlFile; if ( ! pXmlFile.Open( strSav, CFile::modeWrite | CFile::modeCreate | CFile::osWriteThrough ) ) return false; try { if ( nXmlSize ) pXmlFile.Write( oPrinter.CStr(), (UINT)nXmlSize ); pXmlFile.Close(); } catch ( CRazaException* pException ) { pXmlFile.Abort(); pException->Delete(); return false; } return true; }() ) || ! PathFileExists( strSav ) )
+	if ( ! ( [&]() -> bool { tinyxml2::XMLPrinter oPrinter( NULL, false, 0 ); oDoc.Print( &oPrinter ); size_t nXmlSize = oPrinter.CStrSize(); if ( nXmlSize > 0 && oPrinter.CStr()[ nXmlSize - 1 ] == 0 ) nXmlSize--; CRazaFile pXmlFile; if ( ! pXmlFile.Open( strSav.c_str(), CRazaFile::modeWrite | CRazaFile::modeCreate | CRazaFile::osWriteThrough ) ) return false; try { if ( nXmlSize ) pXmlFile.Write( oPrinter.CStr(), (UINT)nXmlSize ); pXmlFile.Close(); } catch ( const CRazaException& ) { pXmlFile.Abort(); return false; } return true; }() ) || ! PathFileExists( strSav.c_str() ) )
 	{
-		DeleteFileEx( m_sPath + _T(".sav"), FALSE, FALSE, FALSE );
+		DeleteFileEx( ( m_sPath + L".sav" ).c_str(), FALSE, FALSE, FALSE );
 		return FALSE;
 	}
 
-	BOOL bSuccess = ::MoveFileEx( strSav,
-		CString( _T("\\\\?\\") ) + m_sPath,
+	BOOL bSuccess = ::MoveFileEx( strSav.c_str(),
+		( std::wstring( L"\\\\?\\" ) + m_sPath ).c_str(),
 		MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH );
 
 	if ( ! bSuccess )
-		DeleteFileEx( m_sPath + _T(".sav"), FALSE, FALSE, FALSE );
+		DeleteFileEx( ( m_sPath + L".sav" ).c_str(), FALSE, FALSE, FALSE );
 
 	return bSuccess;
 }
@@ -994,11 +993,11 @@ BOOL CDownload::OnVerify(const CLibraryFile* pFile, TRISTATE bVerified)
 			m_oMD5 = pFile->m_oMD5;
 
 		// Auto-start for certain file extensions
-		const CString strExt = PathFindExtension( pFile->GetPath() );
-		if ( strExt.CompareNoCase( _T(".torrent") ) == 0 )
+		const std::wstring strExt = PathFindExtension( pFile->GetPath().c_str() );
+		if ( _wcsicmp( strExt.c_str(), L".torrent" ) == 0 )
 		{
-			theApp.Message( MSG_DEBUG, _T("Auto-starting torrent file: %s"), (LPCTSTR)pFile->GetPath() );
-			theApp.OpenTorrent( pFile->GetPath(), TRUE );
+			wprintf( L"Auto-starting torrent file: %s\n", pFile->GetPath().c_str() );
+			theApp.OpenTorrent( pFile->GetPath().c_str(), TRUE );
 		}
 	}
 

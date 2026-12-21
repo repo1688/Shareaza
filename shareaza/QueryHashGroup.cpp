@@ -37,7 +37,7 @@ CQueryHashGroup::~CQueryHashGroup()
 void CQueryHashGroup::Add(CQueryHashTable* pTable)
 {
 	assert( pTable->m_pGroup == NULL );
-	assert( m_pTables.Find( pTable ) == NULL );
+	assert( std::find( m_pTables.begin(), m_pTables.end(), pTable ) == m_pTables.end() );
 
 	pTable->m_pGroup = this;
 	m_pTables.push_back( pTable );
@@ -53,10 +53,10 @@ void CQueryHashGroup::Remove(CQueryHashTable* pTable)
 {
 	assert( pTable->m_pGroup == this );
 
-	POSITION pos = m_pTables.Find( pTable );
-	assert( pos != NULL );
+	auto it = std::find( m_pTables.begin(), m_pTables.end(), pTable );
+	assert( it != m_pTables.end() );
 
-	m_pTables.RemoveAt( pos );
+	m_pTables.erase( it );
 	pTable->m_pGroup = NULL;
 
 	Operate( pTable, FALSE );
@@ -80,7 +80,7 @@ void CQueryHashGroup::Operate(CQueryHashTable* pTable, BOOL bAdd)
 	{
 		for ( uint32_t nHash = m_nHash >> 3 ; nHash ; nHash-- )
 		{
-			register uint8_t nSource = *pSource++;
+			uint8_t nSource = *pSource++;
 
 			if ( ( nSource & 0x01 ) == 0 ) (*pTarget++) ++; else pTarget++;
 			if ( ( nSource & 0x02 ) == 0 ) (*pTarget++) ++; else pTarget++;
@@ -96,7 +96,7 @@ void CQueryHashGroup::Operate(CQueryHashTable* pTable, BOOL bAdd)
 	{
 		for ( uint32_t nHash = m_nHash >> 3 ; nHash ; nHash-- )
 		{
-			register uint8_t nSource = *pSource++;
+			uint8_t nSource = *pSource++;
 
 			if ( ( nSource & 0x01 ) == 0 ) (*pTarget++) --; else pTarget++;
 			if ( ( nSource & 0x02 ) == 0 ) (*pTarget++) --; else pTarget++;

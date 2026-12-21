@@ -25,17 +25,17 @@ public:
 	CRazaThread(CRazaThreadProc pfnThreadProc = NULL, LPVOID pParam = NULL);
 	virtual ~CRazaThread();
 
-	virtual HANDLE CreateThread(LPCSTR pszName, int32_t nPriority, uint32_t dwCreateFlags, UINT nStackSize, LPSECURITY_ATTRIBUTES lpSecurityAttrs, uint32_t* pnThreadID);
+	virtual HANDLE CreateThread(const char* pszName, int32_t nPriority, uint32_t dwCreateFlags, UINT nStackSize, LPSECURITY_ATTRIBUTES lpSecurityAttrs, uint32_t* pnThreadID);
 	int32_t Run();
 
-	static void Add(CRazaThread* pThread, LPCSTR pszName);
+	static void Add(CRazaThread* pThread, const char* pszName);
 	static void Remove(uint32_t nThreadID);
 	static bool IsThreadAlive(uint32_t nThreadID);
 	static bool SetThreadPriority(uint32_t nThreadID, int32_t nPriority);
 	static HANDLE GetHandle(uint32_t nThreadID);
 	static void DeleteThread(uint32_t nThreadID);
 	static void DetachThread(uint32_t nThreadID);
-	static HANDLE BeginThread(LPCSTR pszName, CRazaThreadProc pfnThreadProc,
+	static HANDLE BeginThread(const char* pszName, CRazaThreadProc pfnThreadProc,
 							  LPVOID pParam, int32_t nPriority = THREAD_PRIORITY_NORMAL, UINT nStackSize = 0,
 							  uint32_t dwCreateFlags = 0, LPSECURITY_ATTRIBUTES lpSecurityAttrs = NULL, uint32_t* pnThreadID = NULL);
 	static void CloseThread(uint32_t nThreadID, uint32_t dwTimeout = ALMOST_INFINITE);
@@ -44,7 +44,7 @@ protected:
 	typedef struct
 	{
 		CRazaThread*	pThread;	// Thread object
-		LPCSTR			pszName;	// Thread name
+		const char*			pszName;	// Thread name
 	} CThreadTag;
 
 	// Phase 3: CMap<DWORD,DWORD,CThreadTag,const CThreadTag&> → std::unordered_map

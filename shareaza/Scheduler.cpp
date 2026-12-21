@@ -6,10 +6,10 @@
 #include "XML.h"
 #include "Network.h"
 
-void CScheduler::Execute(const CString& sTaskData)
+void CScheduler::Execute(const std::wstring& sTaskData)
 {
 	int32_t nAction, nLimitDown, nLimitUp, nDisabled, nEnabled;
-	if ( _stscanf( sTaskData, _T("%d:%d:%d:%d:%d"),
+	if ( _stscanf( sTaskData.c_str(), L"%d:%d:%d:%d:%d",
 		&nAction, &nLimitDown, &nLimitUp, &nDisabled, &nEnabled ) != 5 ||
 		nAction < BANDWIDTH_FULLSPEED || nAction > SYSTEM_START ||
 		nLimitDown < 0 || nLimitDown > 100 ||
@@ -120,12 +120,12 @@ void CScheduler::Execute(const CString& sTaskData)
 	}
 }
 
-void CScheduler::Execute(HWND hWnd, const CString& sTaskData)
+void CScheduler::Execute(HWND hWnd, const std::wstring& sTaskData)
 {
 	DWORD_PTR dwResult;
 
 	// Execute the selected scheduled task
-	int32_t nAction = _tstoi( sTaskData );
+	int32_t nAction = _wtoi( sTaskData.c_str() );
 	switch ( nAction )
 	{
 	case SYSTEM_DIALUP_DC:
@@ -166,8 +166,8 @@ void CScheduler::Execute(HWND hWnd, const CString& sTaskData)
 		COPYDATASTRUCT cd =
 		{
 			COPYDATA_SCHEDULER,
-			(DWORD)( sTaskData.GetLength() * sizeof( TCHAR ) ),
-			(PVOID)(LPCTSTR)sTaskData
+			(DWORD)( sTaskData.length() * sizeof( wchar_t ) ),
+			(PVOID)sTaskData.c_str()
 		};
 		SendMessageTimeout( hWnd, WM_COPYDATA, NULL, (WPARAM)&cd, SMTO_NORMAL, 250, &dwResult );
 	}
@@ -235,7 +235,7 @@ bool  CScheduler::ShutDownComputer()
 	int32_t ShutdownSuccess = 0;
 	
 	// Try 2000/XP way first
-	ShutdownSuccess = InitiateSystemShutdownEx( NULL,_T("Shareaza Scheduled Shutdown\n\nA system shutdown was scheduled using Shareaza. The system will now shut down."), 30, FALSE, FALSE, SHTDN_REASON_FLAG_USER_DEFINED );
+	ShutdownSuccess = InitiateSystemShutdownEx( NULL,L"Shareaza Scheduled Shutdown\n\nA system shutdown was scheduled using Shareaza. The system will now shut down.", 30, FALSE, FALSE, SHTDN_REASON_FLAG_USER_DEFINED );
 	
 	// Fall back to 9x way if this does not work
 	if ( !ShutdownSuccess && GetLastError() != ERROR_SHUTDOWN_IN_PROGRESS )
