@@ -187,37 +187,7 @@ void CSecurity::Remove(CSecureRule* pRule)
 	delete pRule;
 }
 
-void CSecurity::MoveUp(CSecureRule* pRule)
-{
-	CQuickLock oLock( m_pSection );
 
-	auto itMe = std::find( m_pRules.begin(), m_pRules.end(), pRule );
-	if ( itMe == m_pRules.end() ) return;
-
-	if ( itMe != m_pRules.begin() )
-	{
-		auto itOther = std::prev( itMe );
-		m_pRules.insert( itOther, pRule );
-		m_pRules.erase( itMe );
-	}
-}
-
-void CSecurity::MoveDown(CSecureRule* pRule)
-{
-	CQuickLock oLock( m_pSection );
-
-	auto itMe = std::find( m_pRules.begin(), m_pRules.end(), pRule );
-	if ( itMe == m_pRules.end() ) return;
-
-	auto itOther = itMe;
-	++itOther;
-
-	if ( itOther != m_pRules.end() )
-	{
-		m_pRules.insert( std::next( itOther ), pRule );
-		m_pRules.erase( itMe );
-	}
-}
 
 void CSecurity::Clear()
 {
@@ -777,54 +747,6 @@ BOOL CSecurity::IsDenied(const CQuerySearch* pQuery, const std::wstring& strCont
 //////////////////////////////////////////////////////////////////////
 // CSecurity expire
 
-void CSecurity::Expire()
-{
-	CQuickLock oLock( m_pSection );
-
-	uint32_t nNow = static_cast< uint32_t >( time( NULL ) );
-
-	// Phase 3: CMap POSITION 遍历 → unordered_map iterator
-	// 注意：遍历中 erase 会使当前 iterator 失效，必须手动保存 next
-	for ( auto it = m_Complains.begin() ; it != m_Complains.end() ; )
-	{
-		auto pComplain = it->second;
-		if ( pComplain->m_nExpire < nNow )
-		{
-			auto itNext = std::next( it );
-			m_Complains.erase( it );
-			delete pComplain;
-			it = itNext;
-		}
-		else
-		{
-			++it;
-		}
-	}
-
-	for ( POSITION pos = GetIterator() ; pos ; )
-	{
-		POSITION posLast = pos;
-		CSecureRule* pRule = GetNext( pos );
-
-		if ( pRule->IsExpired( nNow ) )
-		{
-			m_pRules.RemoveAt( posLast );
-			delete pRule;
-		}
-	}
-
-	for ( CAddressRuleMap::const_iterator i = m_pIPRules.begin(); i != m_pIPRules.end(); )
-	{
-		if ( (*i).second->IsExpired( nNow ) )
-		{
-			i = m_pIPRules.erase( i );
-		}
-		else
-		{
-			++i;
-		}
-	}
-}
 
 //////////////////////////////////////////////////////////////////////
 // CSecurity load and save
@@ -1197,40 +1119,6 @@ BOOL CSecurity::IsVendorBlocked(const std::wstring& sVendor) const
 	return FALSE;
 }
 
-CLiveList* CSecurity::GetList() const
-{
-	CQuickLock oLock( m_pSection );
-
-	CLiveList* pLiveList = new CLiveList( 6, (UINT)GetCount() + (UINT)GetCount() / 4u );
-
-	if ( CLiveItem* pDefault = pLiveList->Add( (LPVOID)0 ) )
-	{
-		pDefault->Set( 0, L"Default Policy" );
-		pDefault->Set( 1, m_bDenyPolicy ? L"Deny" : L"Accept" );
-		pDefault->Set( 3, L"X" );
-		pDefault->SetImage( 0, m_bDenyPolicy ? 2 : 1 );
-	}
-
-	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
-
-	int32_t nCount = 1;
-	for ( POSITION pos = GetIterator() ; pos ; ++nCount )
-	{
-		GetNext( pos )->ToList( pLiveList, nCount, tNow );
-	}
-
-	for ( CAddressRuleMap::const_iterator i = m_pIPRules.begin(); i != m_pIPRules.end(); ++i, ++nCount )
-	{
-		(*i).second->ToList( pLiveList, nCount, tNow );
-	}
-
-	for ( CAddressIPv6RuleMap::const_iterator i = m_pIPv6Rules.begin(); i != m_pIPv6Rules.end(); ++i, ++nCount )
-	{
-		(*i).second->ToList( pLiveList, nCount, tNow );
-	}
-
-	return pLiveList;
-}
 
 //////////////////////////////////////////////////////////////////////
 // CAdultFilter construction
@@ -1474,31 +1362,8 @@ BOOL CAdultFilter::IsHitAdult(const wchar_t* pszText) const
 	return FALSE;
 }
 
-BOOL CAdultFilter::IsSearchFiltered(const wchar_t* pszText) const
-{
-	if ( Settings.Search.AdultFilter && pszText )
-	{
-		return IsFiltered( pszText );
-	}
-	return FALSE;
-}
 
 
-BOOL CAdultFilter::Censor(std::wstring& sText) const
-{
-	BOOL bModified = FALSE;
-
-	// Check and replace blocked words
-	for ( const wchar_t* pszWord = m_pszBlockedWords ; pszWord && *pszWord ; )
-	{
-		int32_t nWordLen = (int32_t)_tcslen( pszWord );
-		if ( ReplaceNoCase( sText, pszWord, std::wstring( (size_t)nWordLen, L'*' ).c_str() ) )
-			bModified = TRUE;
-		pszWord += nWordLen + 1;
-	}
-
-	return bModified;
-}
 
 BOOL CAdultFilter::IsChildPornography(const wchar_t* pszText) const
 {

@@ -35,7 +35,6 @@ public:
 	void		RequestPriority(const wchar_t* pszPath);	// Place file to the begin of list
 	void		StopThread();
 	void		BoostPriority(bool bPriority);
-	bool		GetBoostPriority() const;
 
 	std::wstring		GetCurrent() const;					// Hashing filename
 	size_t		GetRemaining() const;				// Hashing queue size
@@ -44,7 +43,6 @@ public:
 	int32_t			SubmitMetadata(uint32_t nIndex, const wchar_t* pszSchemaURI, CXMLElement* pXML);
 	bool		SubmitCorrupted(uint32_t nIndex);
 
-	bool		RefreshMetadata(const std::wstring& sPath);
 
 private:
 	class CFileInfo

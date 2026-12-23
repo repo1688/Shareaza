@@ -36,7 +36,6 @@ public:
 	BOOL				GetRandomRange(QWORD& nOffset, QWORD& nLength) const;
 	bool				GetAvailableRanges( std::wstring& strRanges ) const;
 	virtual BOOL		SubmitData(QWORD nOffset, LPBYTE pData, QWORD nLength);
-	QWORD				EraseRange(QWORD nOffset, QWORD nLength);
 	BOOL				SetSize(QWORD nSize);
 	BOOL				MakeComplete();
 	QWORD				InvalidateFileRange(QWORD nOffset, QWORD nLength);
@@ -68,7 +67,6 @@ protected:
 	// Close files of this download
 	void				CloseFile();
 	// Close files of this download, clear its list but save all other data
-	void				ClearFile();
 	// Replace files by specified ones, old one will be dropped
 	void				AttachFile(CFragmentedFile* pFile);
 	// Delete files of this download

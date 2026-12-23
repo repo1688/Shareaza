@@ -36,10 +36,8 @@ public:
 	CLibraryFolder*	GetFolderByName(const wchar_t* pszName) const;
 	CLibraryFolder*	AddFolder(const wchar_t* pszPath);
 	CLibraryFolder*	AddFolder(const wchar_t* pszPath, BOOL bShared);
-	BOOL			RemoveFolder(CLibraryFolder* pFolder);
 	CLibraryFolder*	IsFolderShared(const std::wstring& strPath) const;
 	CLibraryFolder*	IsSubFolderShared(const std::wstring& strPath) const;
-	static bool		IsShareable(const std::wstring& strPath);
 	void			Maintain();
 
 // Ghost / file operations
@@ -48,7 +46,6 @@ public:
 	// Remove all ghost files
 	void			ClearGhosts(BOOL bAll = TRUE);
 	// Get total amount of ghost files
-	uint32_t			GetGhostCount() const;
 
 // Core
 protected:

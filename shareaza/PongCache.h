@@ -15,7 +15,6 @@ public:
 //	CPongItem*	GetNext(POSITION& pos) const;
 
 	void		Clear();
-	void		ClearNeighbour(CNeighbour* pNeighbour);
 	BOOL		ClearIfOld();
 	CPongItem*	Add(CNeighbour* pNeighbour, IN_ADDR* pAddress, uint16_t nPort, uint8_t nHops, uint32_t nFiles, uint32_t nVolume);
 	CPongItem*	Lookup(CNeighbour* pNotFrom, uint8_t nHops, CListCompat< CPongItem* >* pIgnore) const;

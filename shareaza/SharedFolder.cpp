@@ -587,13 +587,6 @@ BOOL CLibraryFolder::IsChanged()
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolder scan
 
-void CLibraryFolder::Scan()
-{
-	CLibraryFolder* pFolder = this;
-	for ( ; pFolder->m_pParent ; pFolder = pFolder->m_pParent );
-	if ( pFolder ) pFolder->m_bForceScan = TRUE;
-	Library.Wakeup();
-}
 
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolder shared status managing
@@ -617,15 +610,6 @@ BOOL CLibraryFolder::IsShared() const
 	return TRUE;
 }
 
-void CLibraryFolder::GetShared(BOOL& bShared) const
-{
-	if ( m_bOffline )
-		bShared = FALSE;
-	else if ( m_bShared == TRI_TRUE )
-		bShared = TRUE;
-	else if ( m_bShared == TRI_FALSE )
-		bShared = FALSE;
-}
 
 void CLibraryFolder::SetShared(TRISTATE bShared)
 {

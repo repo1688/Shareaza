@@ -22,7 +22,6 @@ public:
 	inline INT_PTR GetCount() const { return m_pMap.size(); }
 
 	BOOL		Load(const CXMLElement* pXML);
-	BOOL		MemberCopy(CXMLElement* pLocal, CXMLElement* pRemote, BOOL bToRemote = FALSE, BOOL bAggressive = FALSE) const;
 
 protected:
 	CSchemaPtr					m_pSchema;

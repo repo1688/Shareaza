@@ -1000,43 +1000,7 @@ void CDownloadWithSources::VoteSource(const wchar_t* pszUrl, bool bPositively)
 	}
 }
 
-void CDownloadWithSources::ExpireFailedSources()
-{
-	ASSUME_LOCK( Transfers.m_pSection );
 
-	uint32_t tNow = GetTickCount();
-	for ( POSITION pos = m_pFailedSources.GetHeadPosition() ; pos ; )
-	{
-		POSITION posThis = pos;
-		CFailedSource* pBadSource = m_pFailedSources.GetNext( pos );
-		if ( m_pFailedSources.GetAt( posThis ) == pBadSource )
-		{
-			// Expire bad sources added more than 2 hours ago
-			if ( tNow - pBadSource->m_nTimeAdded > 2 * 3600 * 1000 )
-			{
-				delete pBadSource;
-				m_pFailedSources.RemoveAt( posThis );
-			}
-			else break; // We appended to tail, so we do not need to move further
-		}
-	}
-}
-
-void CDownloadWithSources::ClearFailedSources()
-{
-	ASSUME_LOCK( Transfers.m_pSection );
-
-	for ( POSITION pos = m_pFailedSources.GetHeadPosition() ; pos ; )
-	{
-		POSITION posThis = pos;
-		CFailedSource* pBadSource = m_pFailedSources.GetNext( pos );
-		if ( m_pFailedSources.GetAt( posThis ) == pBadSource )
-		{
-			delete pBadSource;
-			m_pFailedSources.RemoveAt( posThis );
-		}
-	}
-}
 
 void CDownloadWithSources::InternalAdd(CDownloadSource* pSource)
 {

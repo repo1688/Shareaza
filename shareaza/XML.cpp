@@ -638,16 +638,6 @@ BOOL CXMLElement::Merge(const CXMLElement* pInput, BOOL bOverwrite)
 //////////////////////////////////////////////////////////////////////
 // CXMLElement recursive word accumulation
 
-std::wstring CXMLElement::GetRecursiveWords() const
-{
-	std::wstring strWords;
-
-	AddRecursiveWords( strWords );
-	strWords.erase( 0, strWords.find_first_not_of( L" \t\r\n" ) );
-	strWords.erase( strWords.find_last_not_of( L" \t\r\n" ) + 1 );
-
-	return strWords;
-}
 
 void CXMLElement::AddRecursiveWords(std::wstring& strWords) const
 {

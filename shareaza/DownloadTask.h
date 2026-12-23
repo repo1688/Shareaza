@@ -25,7 +25,6 @@ public:
 	void				Copy();
 	void				MergeFile(CListCompat< std::wstring >* pFiles, BOOL bValidation, const Fragments::List* pGaps);
 
-	bool				HasSucceeded() const;
 	void				Abort();
 	uint32_t				GetFileError() const;
 	dtask				GetTaskType() const;

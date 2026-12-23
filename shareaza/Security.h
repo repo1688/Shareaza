@@ -68,8 +68,6 @@ public:
 	BOOL			Check(CSecureRule* pRule) const;
 	void			Add(CSecureRule* pRule);
 	void			Remove(CSecureRule* pRule);
-	void			MoveUp(CSecureRule* pRule);
-	void			MoveDown(CSecureRule* pRule);
 
 	void			Ban(const IN_ADDR* pAddress, int32_t nBanLength, BOOL bMessage = TRUE, const wchar_t* szComment = NULL);
 	void			Ban(const IN6_ADDR* pAddress, int32_t nBanLength, BOOL bMessage = TRUE, const wchar_t* szComment = NULL);
@@ -99,13 +97,11 @@ public:
 			   IsDenied( pAddress );
 	}
 
-	void			Expire();
 	BOOL			Load();
 	BOOL			Save();
 	BOOL			Import(const wchar_t* pszFile);
 
 	// Creates new CLiveList object filled by all security rules
-	CLiveList*		GetList() const;
 
 	// Checks the user agent to see if it's a GPL breaker, or other trouble-maker
 	// We don't ban them, but also don't offer leaf slots to them.
@@ -148,8 +144,6 @@ private:
 public:
 	void		Load();
 	BOOL		IsHitAdult(const wchar_t* pszText) const;		// Does this search result have adult content?
-	BOOL		IsSearchFiltered(const wchar_t* pszText) const;	// Check if search is filtered
-	BOOL		Censor(std::wstring& sText) const;	// Censor (remove) bad words from a string
 	BOOL		IsChildPornography(const wchar_t* pszText) const;
 private:
 	BOOL		IsFiltered(const wchar_t* pszText) const;

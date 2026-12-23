@@ -50,7 +50,6 @@ public:
 	bool			IsSeeding() const;
 	bool			IsTorrent() const;
 	bool			IsSingleFileTorrent() const;
-	float			GetRatio() const;
 	BOOL			UploadExists(in_addr* pIP) const;
 	BOOL			UploadExists(in6_addr* pIPv6) const;
 	BOOL			UploadExists(const Hashes::BtGuid& oGUID) const;

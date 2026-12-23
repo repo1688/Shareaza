@@ -780,11 +780,7 @@ public:
 
 	const std::wstring	SmartSpeed(QWORD nVolume, int32_t nVolumeUnits = Bytes, bool bTruncate = false) const;	// Convert speeds into formatted strings
 	const std::wstring	SmartVolume(QWORD nVolume, int32_t nVolumeUnits = Bytes, bool bTruncate = false) const;	// Convert sizes into formatted strings
-	QWORD	ParseVolume(const std::wstring& strVolume, int32_t nReturnUnits = Bytes) const;					// Convert size string into desired units
 	uint32_t	GetOutgoingBandwidth() const;																// Returns available outgoing bandwidth in KB/s
-	BOOL	CheckStartup();
-	void	SetStartup(BOOL bStartup);
-	void	ClearSearches();
 
 	void	OnChangeConnectionSpeed();
 

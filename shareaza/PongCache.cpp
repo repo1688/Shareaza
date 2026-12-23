@@ -48,22 +48,6 @@ BOOL CPongCache::ClearIfOld()
 	return FALSE;
 }
 
-void CPongCache::ClearNeighbour(CNeighbour* pNeighbour)
-{
-	ASSUME_LOCK( Network.m_pSection );
-
-	for ( POSITION pos = m_pCache.GetHeadPosition() ; pos ; )
-	{
-		CPongItem* pItem = m_pCache.GetNext( pos );
-		if ( pItem->m_pNeighbour == pNeighbour )
-		{
-			delete pItem;
-			m_pCache.RemoveAt( pos );
-		}
-	}
-
-	m_nTime = GetTickCount();
-}
 
 //////////////////////////////////////////////////////////////////////
 // CPongCache add

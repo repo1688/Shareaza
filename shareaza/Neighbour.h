@@ -145,5 +145,4 @@ public:
 	// Get maximum TTL which is safe for both sides
 	uint32_t GetMaxTTL() const;
 	// Calculate the average compression rate in either direction for this connection
-	void GetCompression(float& nInRate, float& nOutRate) const;
 };

@@ -90,12 +90,6 @@ CLibraryFile::~CLibraryFile()
 //////////////////////////////////////////////////////////////////////
 // CLibraryFile path computation
 
-const CLibraryFolder* CLibraryFile::GetFolderPtr() const
-{
-	ASSUME_LOCK( Library.m_pSection );
-
-	return m_pFolder;
-}
 
 std::wstring CLibraryFile::GetFolder() const
 {
@@ -305,30 +299,6 @@ uint32_t CLibraryFile::GetCreationTime()
 		ftLastWriteTime.dwHighDateTime ) ) / 10000000ui64 - 11644473600ui64 );
 }
 
-BOOL CLibraryFile::SetCreationTime(uint32_t tTime)
-{
-	if ( tTime > static_cast< uint32_t >( time( NULL ) ) )
-		return FALSE;
-
-	m_tCreateTime = tTime;
-
-	if ( m_pFolder && m_pFolder->IsOffline() )
-		return FALSE;
-
-	HANDLE hFile = CreateFile( ( std::wstring( L"\\\\?\\" ) + GetPath() ).c_str(), FILE_WRITE_ATTRIBUTES,
-		FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
-		OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
-	if ( hFile == INVALID_HANDLE_VALUE )
-		return FALSE;
-
-	QWORD t = ( (QWORD)m_tCreateTime + 11644473600ui64 ) * 10000000ui64;
-	FILETIME ftLastWriteTime = { (uint32_t)t, (uint32_t)( t >> 32 ) };
-	BOOL bResult = SetFileTime( hFile, NULL, NULL, &ftLastWriteTime );
-
-	CloseHandle( hFile );
-
-	return bResult;
-}
 
 BOOL CLibraryFile::CheckFileAttributes(QWORD nSize, BOOL bSharedOnly, BOOL bAvailableOnly) const
 {
@@ -363,10 +333,6 @@ BOOL CLibraryFile::IsRated() const
 //////////////////////////////////////////////////////////////////////
 // CLibraryFile rated but have no metadata
 
-BOOL CLibraryFile::IsRatedOnly() const
-{
-	return IsRated() && ( m_pSchema == NULL || m_pMetadata == NULL );
-}
 
 BOOL CLibraryFile::IsHashed() const
 {
@@ -381,30 +347,6 @@ BOOL CLibraryFile::IsNewFile() const
 //////////////////////////////////////////////////////////////////////
 // CLibraryFile rebuild hashes and metadata
 
-BOOL CLibraryFile::Rebuild()
-{
-	if ( ! m_pFolder ) return FALSE;
-
-	Library.RemoveFile( this );
-
-	m_oSHA1.clear();
-	m_oTiger.clear();
-	m_oMD5.clear();
-	m_oED2K.clear();
-	m_oBTH.clear();
-
-	m_nVirtualBase = m_nVirtualSize = 0;
-
-	if ( m_pMetadata && m_bMetadataAuto )
-	{
-		delete m_pMetadata;
-		m_pMetadata	= NULL;
-	}
-
-	Library.AddFile( this );
-
-	return TRUE;
-}
 
 //////////////////////////////////////////////////////////////////////
 // CLibraryFile rename
@@ -693,11 +635,6 @@ BOOL CLibraryFile::MergeMetadata(const CXMLElement* pXML)
 	return bResult;
 }
 
-void CLibraryFile::ClearMetadata()
-{
-	CXMLElement* pXML = NULL;
-	SetMetadata( pXML );
-}
 
 void CLibraryFile::ModifyMetadata()
 {
@@ -1315,160 +1252,6 @@ BOOL CLibraryFile::OnVerifyDownload(const CLibraryRecent* pRecent)
 	return TRUE;
 }
 
-BOOL CLibraryFile::PrepareDoc(const wchar_t* pszTemplate, std::vector< std::wstring >& oDocs) const
-{
-	ASSUME_LOCK( Library.m_pSection );
-
-	std::wstring strDoc( pszTemplate );
-
-	if ( m_pMetadata && m_pSchema )
-	{
-		// Should be all meta data replacement
-		const CXMLElement* pMetadata = m_pMetadata;
-		for ( POSITION pos = pMetadata->GetAttributeIterator() ; pos ; )
-		{
-			std::wstring str;
-			const CXMLNode* pNode = pMetadata->GetNextAttribute( pos );
-			str = pNode->GetName();
-			std::wstring strReplace = pNode->GetValue();
-			if ( str == L"seconds" || str == L"minutes" )
-			{
-				double nTotalSecs = ( str == L"minutes" ) ?
-					_tstof( strReplace.c_str() ) * 60 : _tstof( strReplace.c_str() );
-				int32_t nSecs = int32_t( nTotalSecs );
-				int32_t nHours = nSecs / 3600;
-				nSecs -= nHours * 3600;
-				int32_t nMins = nSecs / 60;
-				nSecs -= nMins * 60;
-
-				str = std::format( L"{}",  nHours  );
-				ReplaceNoCase( strDoc, L"$meta:hours$", str.c_str() );
-				str = std::format( L"{}",  nMins  );
-				ReplaceNoCase( strDoc, L"$meta:minutes$", str.c_str() );
-				str = std::format( L"{}",  nSecs  );
-				ReplaceNoCase( strDoc, L"$meta:seconds$", str.c_str() );
-
-				if ( nHours )
-					str = std::format( L"{}:{}:{:02}",  nHours,  nMins,  nSecs  );
-				else
-					str = std::format( L"{}:{:02}",  nMins,  nSecs  );
-				ReplaceNoCase( strDoc, L"$meta:time$", str.c_str() );
-			}
-			else if ( str == L"track" )
-			{
-				int32_t nTrack = _ttoi( strReplace.c_str() );
-				str = std::format( L"{}",  nTrack  );
-				ReplaceNoCase( strDoc, L"$meta:track$", str.c_str() );
-			}
-			else
-			{
-				std::wstring strOld;
-				strOld = std::format( L"$meta:{}$",  str.c_str()  );
-				ReplaceNoCase( strDoc, strOld.c_str(), strReplace.c_str() );
-			}
-		}
-	}
-
-	std::wstring strFileName, strNameURI, strSize, strMagnet;
-
-	if ( ! m_sName.empty() )
-	{
-		strFileName = m_sName;
-		strNameURI = URLEncode( m_sName.c_str() );
-	}
-
-	if ( m_nSize != SIZE_UNKNOWN )
-	{
-		strSize = std::format( L"{}",  m_nSize  ); // bytes
-		ReplaceNoCase( strDoc, L"$meta:sizebytes$", strSize.c_str() );
-
-		std::wstring strHumanSize;
-		if ( m_nSize / ( 1024*1024 ) > 1 )
-			strHumanSize = std::format( L"{:.2f} MB",  (float)m_nSize / 1024 / 1024  );
-		else
-			strHumanSize = std::format( L"{:.2f} KB",  (float)m_nSize / 1024  );
-		ReplaceNoCase( strDoc, L"$meta:size$", strHumanSize.c_str() );
-	}
-
-	if ( m_oSHA1 )
-	{
-		strMagnet = L"xt=urn:sha1:" + m_oSHA1.toString();
-
-		ReplaceNoCase( strDoc, L"$meta:sha1$", (m_oSHA1.toString()).c_str() );
-
-		ReplaceNoCase( strDoc, L"$meta:gnutella$", ( L"gnutella://urn:sha1:" + m_oSHA1.toString() + L'/' + strNameURI + L'/' ).c_str() );
-	}
-
-	if ( m_oTiger )
-	{
-		strMagnet = L"xt=urn:tree:tiger/:" + m_oTiger.toString();
-
-		ReplaceNoCase( strDoc, L"$meta:tiger$", (m_oTiger.toString()).c_str() );
-	}
-
-	if ( m_oSHA1 && m_oTiger )
-	{
-		strMagnet = L"xt=urn:bitprint:" + m_oSHA1.toString() + L'.' + m_oTiger.toString();
-
-		ReplaceNoCase( strDoc, L"$meta:bitprint$", (m_oSHA1.toString() + L'.' + m_oTiger.toString()).c_str() );
-	}
-
-	if ( m_oED2K )
-	{
-		if ( strMagnet.length() ) strMagnet += L"&amp;";
-		strMagnet += L"xt=urn:ed2khash:" + m_oED2K.toString();
-
-		ReplaceNoCase( strDoc, L"$meta:ed2khash$", (m_oED2K.toString()).c_str() );
-
-		if ( strSize.length() )
-			ReplaceNoCase( strDoc, L"$meta:ed2k$", ( L"ed2k://|file|" + strNameURI + L'|' + strSize + L'|' + m_oED2K.toString() + L"|/" ).c_str() );
-	}
-
-	if ( m_oMD5 )
-	{
-		if ( strMagnet.length() ) strMagnet += L"&amp;";
-		strMagnet += L"xt=urn:md5:" + m_oMD5.toString();
-
-		ReplaceNoCase( strDoc, L"$meta:md5$", (m_oMD5.toString()).c_str() );
-	}
-
-	if ( m_oBTH )
-	{
-		if ( strMagnet.length() ) strMagnet += L"&amp;";
-		strMagnet += L"xt=urn:btih:" + m_oMD5.toString();
-
-		ReplaceNoCase( strDoc, L"$meta:btih$", (m_oBTH.toString()).c_str() );
-	}
-
-	if ( strSize.length() ) strMagnet += L"&amp;xl=" + strSize;
-	strMagnet = L"magnet:?" + strMagnet + L"&amp;dn=" + strNameURI;
-	ReplaceNoCase( strDoc, L"$meta:magnet$", strMagnet.c_str() );
-
-	ReplaceNoCase( strDoc, L"$meta:name$", strFileName.c_str() );
-	if ( ! m_sComments.empty() )
-		ReplaceNoCase( strDoc, L"$meta:comments$", m_sComments.c_str() );
-
-	std::wstring strNumber;
-	strNumber = std::format( L"{}",  (int32_t)oDocs.size() + 1  );
-	ReplaceNoCase( strDoc, L"$meta:number$", strNumber.c_str() );
-
-	// Replace all "$meta:xxx$" which were left in the file to "N/A"
-	while ( const wchar_t* szStart = StrStrI( strDoc.c_str(), L"$meta:" ) )
-	{
-		if ( const wchar_t* szEnd = StrChr( szStart + 6, L'$' ) )
-		{
-			std::wstring sMeta( szStart, (size_t)( szEnd - szStart + 1 ) );
-			for ( size_t rpos = strDoc.find( sMeta ); rpos != std::wstring::npos; rpos = strDoc.find( sMeta, rpos + 3 ) )
-				strDoc.replace( rpos, sMeta.length(), L"N/A" );
-		}
-		else
-			break;
-	}
-
-	oDocs.push_back( strDoc );
-
-	return TRUE;
-}
 
 //////////////////////////////////////////////////////////////////////
 // CSharedSource construction

@@ -84,7 +84,6 @@ public:
 public:
 	std::wstring				ReadEDString(BOOL bUnicode);
 	void				WriteEDString(const wchar_t* psz, BOOL bUnicode);
-	std::wstring				ReadLongEDString(BOOL bUnicode);
 	void				WriteLongEDString(const wchar_t* psz, BOOL bUnicode);
 	void				WriteFile(const CShareazaFile* pFile, QWORD nSize, const CEDClient* pClient, const CEDNeighbour* pServer = NULL, bool bPartial = false);
 	BOOL				Deflate();

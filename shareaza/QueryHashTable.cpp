@@ -1186,19 +1186,3 @@ int32_t CQueryHashTable::GetPercent() const
 	return m_nCount * 100 / m_nHash;
 }
 
-void CQueryHashTable::Draw(HDC hDC, const RECT* pRC)
-{
-	if ( !m_pHash )
-		return;
-
-	SetStretchBltMode( hDC, HALFTONE );
-	BITMAP bm = { 0, 1024, 1024, 128, 1, 1, m_pHash };
-	HBITMAP hBmp = CreateBitmapIndirect( &bm );
-	HDC hMemDC = CreateCompatibleDC( hDC );
-	HBITMAP hOldBmp = (HBITMAP)SelectObject( hMemDC, hBmp );
-	StretchBlt( hDC, pRC->left, pRC->top, pRC->right - pRC->left, pRC->bottom - pRC->top,
-		hMemDC, 0, 0, bm.bmWidth, bm.bmHeight, SRCCOPY );
-	SelectObject( hMemDC, hOldBmp );
-	DeleteDC( hMemDC );
-	DeleteObject( hBmp );
-}

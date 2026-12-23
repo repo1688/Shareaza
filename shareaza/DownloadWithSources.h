@@ -60,9 +60,7 @@ public:
 	void				AddFailedSource(const CDownloadSource* pSource, bool bLocal = true, bool bOffline = false);
 	void				AddFailedSource(const wchar_t* pszUrl, bool bLocal = true, bool bOffline = false);
 	CFailedSource*		LookupFailedSource(const wchar_t* pszUrl, bool bReliable = false);
-	void				ExpireFailedSources();
 	void				ClearSources();
-	void				ClearFailedSources();
 	void				MergeMetadata(const CXMLElement* pXML);
 	BOOL				AddSourceHit(const CQueryHit* pHit, BOOL bForce = FALSE);
 	BOOL				AddSourceHit(const CMatchFile* pMatchFile, BOOL bForce = FALSE);

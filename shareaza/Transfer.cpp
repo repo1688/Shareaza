@@ -70,18 +70,6 @@ BOOL CTransfer::SSLConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 	return FALSE;
 }
 
-BOOL CTransfer::SSLConnectToIPv6(const IN6_ADDR* pAddress, uint16_t nPort)
-{
-	m_nState = 0;
-
-	if (CConnection::SSLConnectTo(pAddress, nPort))
-	{
-		Transfers.Add(this);
-		return TRUE;
-	}
-
-	return FALSE;
-}
 
 void CTransfer::AttachTo(CConnection* pConnection)
 {

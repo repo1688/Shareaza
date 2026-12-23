@@ -50,11 +50,9 @@ public:
 	BOOL		AddReview(IN_ADDR* pIP, int32_t nUserPicture, int32_t nRating, const wchar_t* pszUserName, const wchar_t* pszComment);
 	BOOL		AddReview(CDownloadReview* pReview);
 	void		DeleteReviews();
-	void		DeleteReview(CDownloadReview* pReview);
 	void		ToXML(tinyxml2::XMLElement* pNode);
 	bool		FromXML(const tinyxml2::XMLElement* pNode);
 	int32_t			GetReviewCount() const { return m_nReviewCount; }
-	int32_t			GetReviewAverage() const;
 protected:
 public:
 	CDownloadReview* GetFirstReview() const { return m_pReviewFirst; }
@@ -64,6 +62,5 @@ private:
 	CDownloadReview* FindReview(int32_t nRating, const wchar_t* pszName, const wchar_t* pszComment) const;
 
 public:
-	BOOL		IsMonitorVisible() const;
 
 };

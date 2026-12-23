@@ -80,7 +80,6 @@ protected:
 public:
 	CQueryHit&	operator=(const CQueryHit& pOther);
 	void		Delete();
-	int32_t			GetRating();
 	void		Ban(int32_t nBanLength);	// Ban by host IP only
 	void		Resolve();
 	void		ReadEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServer, BOOL bUnicode);

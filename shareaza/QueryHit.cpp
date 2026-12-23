@@ -1902,16 +1902,6 @@ void CQueryHit::Delete()
 //////////////////////////////////////////////////////////////////////
 // CQueryHit rating
 
-int32_t CQueryHit::GetRating()
-{
-	int32_t nRating = 0;
-
-	if ( m_bPush != TRI_TRUE ) nRating += 4;
-	if ( m_bBusy != TRI_TRUE ) nRating += 2;
-	if ( m_bStable == TRI_TRUE ) nRating ++;
-
-	return nRating;
-}
 
 //////////////////////////////////////////////////////////////////////
 // CQueryHit serialize

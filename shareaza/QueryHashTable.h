@@ -56,7 +56,6 @@ public:
 	uint32_t	HashWord(const wchar_t* pszString, size_t nStart, size_t nLength) const;
 	bool	CheckHash(const uint32_t nHash) const;
 	int32_t		GetPercent() const;
-	void	Draw(HDC hDC, const RECT* pRC);
 protected:
 	bool	OnReset(CPacket* pPacket);
 	bool	OnPatch(CPacket* pPacket);

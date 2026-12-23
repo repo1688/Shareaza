@@ -200,14 +200,6 @@ void CEDPacket::WriteEDString(const wchar_t* psz, BOOL bUnicode)
 	}
 }
 
-std::wstring CEDPacket::ReadLongEDString(BOOL bUnicode)
-{
-	uint32_t nLen = ReadLongLE();
-	if ( bUnicode )
-		return ReadStringUTF8( nLen );
-	else
-		return ReadStringASCII( nLen );
-}
 
 void CEDPacket::WriteLongEDString(const wchar_t* psz, BOOL bUnicode)
 {

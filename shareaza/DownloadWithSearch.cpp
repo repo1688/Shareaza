@@ -27,13 +27,6 @@ CDownloadWithSearch::~CDownloadWithSearch()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithSearch Can Find Sources
 
-BOOL CDownloadWithSearch::FindSourcesAllowed(uint32_t tNow) const
-{
-	if ( tNow > m_tSearchTime + 15*1000 )
-		return TRUE;
-	else
-		return FALSE;
-}
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithSearch find additional sources

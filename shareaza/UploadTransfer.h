@@ -47,7 +47,6 @@ private:
 public:
 	virtual void	Remove(BOOL bMessage = TRUE, UINT nError = 0);
 	virtual void	Close(UINT nError = 0);
-	virtual BOOL	Promote();
 	// Rename, delete or release uploading file.
 	// pszTarget == 0 - delete file; pszTarget == 1 - release file.
 	virtual BOOL	OnRename(const wchar_t* pszSource, const wchar_t* pszTarget);

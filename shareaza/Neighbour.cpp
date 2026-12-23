@@ -531,37 +531,6 @@ BOOL CNeighbour::OnCommonQueryHash(CPacket* pPacket)
 //////////////////////////////////////////////////////////////////////
 // CNeighbour compression statistics
 
-void CNeighbour::GetCompression(float& nInRate, float& nOutRate) const
-{
-	// Set the compression ratios to -1 to indicate that compression is off
-	nInRate = nOutRate = -1.;
-
-	// If there is a buffer for decompressing read data and a count of bytes have been decompressed
-	if ( m_pZInput && m_nZInput )
-	{
-		// Calculate the compression rate of the data coming in
-		nInRate = 1.0f				// 1 minus, so if there were 80 compressed bytes that inflated to 100, its 1 - (80 / 100) = .2
-			- (float)m_mInput.nTotal	// The total number of compressed bytes the bandwidth meter has counted come in from the socket
-			/ (float)m_nZInput;			// Divided by the total number of not compressed bytes that OnRead has decompressed into the m_nZInput buffer
-
-		// Keep the rate between 0 and 1
-		if ( nInRate < 0 ) nInRate = 0.;
-		else if ( nInRate > 1 ) nInRate = 1.;
-	}
-
-	// If there is a buffer for compressing data to write and a count of bytes have been compressed
-	if ( m_pZOutput && m_mOutput.nTotal )
-	{
-		// Calculate the compressing rate of the data going out
-		nOutRate = 1.0f				// 1 minus, so if there were 100 bytes that deflated down to 70, its 1 - (70 / 100) = .3
-			- (float)m_mOutput.nTotal	// The total number of compressed bytes the bandwidth meter has counted go out through the socket
-			/ (float)m_nZOutput;		// Divided by the total number of not compressed bytes that OnWrite has compressed from the m_nZOutput buffer
-
-		// Keep the rate between 0 and 1
-		if ( nOutRate < 0 ) nOutRate = 0.;
-		else if ( nOutRate > 1 ) nOutRate = 1.;
-	}
-}
 
 uint32_t CNeighbour::GetMaxTTL() const
 {

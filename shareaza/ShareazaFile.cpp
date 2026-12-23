@@ -193,23 +193,6 @@ std::wstring CShareazaFile::GetURN() const
 		return std::wstring();
 }
 
-std::wstring CShareazaFile::GetShortURN() const
-{
-	if ( m_oSHA1 && m_oTiger )
-		return Hashes::TigerHash::urns[ 3 ].signature + m_oSHA1.toString() + L'.' + m_oTiger.toString();
-	else if ( m_oSHA1 )
-		return m_oSHA1.toShortUrn();
-	else if ( m_oTiger )
-		return m_oTiger.toShortUrn();
-	else if ( m_oED2K )
-		return m_oED2K.toShortUrn();
-	else if ( m_oMD5 )
-		return m_oMD5.toShortUrn();
-	else if ( m_oBTH )
-		return m_oBTH.toShortUrn();
-	else
-		return std::wstring();
-}
 
 // Tokenize helper: mimics the old CString::Tokenize semantics
 // (skips leading delimiters, sets iPos to -1 when no more tokens exist)

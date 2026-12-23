@@ -240,21 +240,6 @@ BOOL CTransferFile::EnsureWrite()
 	return FALSE;
 }
 
-BOOL CTransferFile::CloseWrite()
-{
-	if ( m_hFile == INVALID_HANDLE_VALUE && ! IsFolder() ) return FALSE;
-	if ( ! m_bWrite ) return TRUE;
-
-	DeferredWrite();
-
-	if ( m_hFile != INVALID_HANDLE_VALUE )
-	{
-		CloseHandle( m_hFile );
-		m_hFile = INVALID_HANDLE_VALUE;
-	}
-
-	return Open( FALSE );
-}
 
 //////////////////////////////////////////////////////////////////////
 // CTransferFile read

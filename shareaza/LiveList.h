@@ -29,7 +29,6 @@ public:
 
 	void	Set(int32_t nColumn, const std::wstring& sText);
 	void	SetImage(int32_t nColumn, int32_t nImage);
-	void	SetMaskOverlay(UINT nMaskOverlay);
 	void	Format(int32_t nColumn, const wchar_t* pszFormat, ...);
 
 protected:

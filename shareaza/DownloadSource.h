@@ -99,7 +99,6 @@ public:
 	void		SetAvailableRanges(const wchar_t* pszRanges);
 	BOOL		HasUsefulRanges() const;
 	BOOL		TouchedRange(QWORD nOffset, QWORD nLength) const;
-	COLORREF	GetColour();
 
 	// Close source transfer
 	void		Close(uint32_t nRetryAfter = 0);

@@ -88,12 +88,6 @@ void CUploadTransfer::Close(UINT nError)
 //////////////////////////////////////////////////////////////////////
 // CUploadTransfer promotion
 
-BOOL CUploadTransfer::Promote()
-{
-	if ( m_nState != upsQueued ) return FALSE;
-	UploadQueues.Dequeue( this );
-	return UploadQueues.Enqueue( this, true );
-}
 
 //////////////////////////////////////////////////////////////////////
 // CUploadTransfer rename handler

@@ -167,220 +167,6 @@ void CMatchList::UpdateStats()
 //////////////////////////////////////////////////////////////////////
 // CMatchList add hits
 
-void CMatchList::AddHits(const CQueryHit* pHits, const CQuerySearch* pFilter)
-{
-	CRazaSingleLock pLock( &m_pSection, TRUE );
-	CMatchFile** pMap = NULL;
-	for ( const CQueryHit* pNext = pHits; pNext; pNext = pNext->m_pNext )
-	{
-		// Empty file names mean a hit for the currently downloading file.
-		// We just clicked the search result while the search was in progress.
-		// The size may be zero or match the size of the file.
-		// Empty file names are caught by the next clause and deleted.
-
-		if ( Security.IsDenied( &pNext->m_pAddress ) ||
-			Security.IsDenied( pNext ) ||
-			pNext->m_sName.empty() ||		// Empty name
-			pNext->m_nSize == 0 ||			// size is 0
-			pNext->m_nSize == SIZE_UNKNOWN )// size is SIZE_UNKNOWN (0xFFFFFFFFFFFFFFFF). NOTE because of Gnutella without GGEP
-											// "LF" extension can only handle up to 4GB-1B size(can be 2GB-1 depending on sign
-											// handling of the value), large files can have SIZE_UNKNOWN value if no GGEP "LF"
-											// was on QueryHit packet. but because of current implementation of list (always
-											// added to filesize maps without check) these hit has to be rejected.
-		{
-			// Skip bad hit
-			continue;
-		}
-
-		CQueryHit* pHit = new CQueryHit( *pNext );
-		if ( ! pHit )
-			// Out of memory
-			break;
-
-		pHit->m_bNew = m_bNew;
-
-		if ( pFilter )
-		{
-			// TODO: pHit->m_bExactMatch is broken anyway, since it m_sKeywords
-			// has no punctuation marks.
-			// Consider this:
-			//
-			// pHit->m_sKeywords = pHit->m_sName;
-			// pFilter->MakeKeywords( pHit->m_sKeywords, false );
-			//
-			// Then we can tokenize strings to word lists by using space
-			// as a separator, sort 2 lists and compare.
-			//
-			// Spammers abuse hits using such technique:
-			// "Your keywords (bla-blah)" and also "Your keywords [bla-blah]"
-			//
-			// Thus, we can filter them if we get two or more the same keyword
-			// lists from one user.
-
-			if ( _tcsistr( pFilter->m_sKeywords.c_str(), pHit->m_sName.c_str() ) == 0 )
-				pHit->m_bExactMatch = TRUE;
-
-			pHit->m_bMatched = pFilter->Match( pHit->m_sName.c_str(),
-				( pHit->m_pSchema ? pHit->m_pSchema->GetURI().c_str() : NULL ), pHit->m_pXML, pHit );
-
-			// ToDo: Change to pHit->m_bMatched when we will be able to get folder name
-			// from hits. Raza sends hits if folder name matches the search keywords too.
-			// For now, just move such files to bogus.
-			if ( Settings.Search.SchemaTypes && pFilter->m_pSchema )
-			{
-				if ( !pHit->m_bMatched && pFilter->m_pSchema->Equals( pHit->m_pSchema ) )
-				{
-					pHit->m_bBogus = TRUE;
-				}
-				else
-				{
-					pHit->m_bBogus = ! pFilter->m_pSchema->FilterType( pHit->m_sName.c_str() );
-				}
-			}
-		}
-		else
-		{
-			pHit->m_bMatched = TRUE;
-		}
-
-		FilterHit( pHit );
-
-		CMatchFile* pFile	= NULL;
-		FILESTATS Stats = {};
-
-		if ( pHit->m_oSHA1 )
-		{
-			pFile = FindFileAndAddHit( pHit, fSHA1, &Stats );
-		}
-		if ( pFile == NULL && pHit->m_oTiger )
-		{
-			pFile = FindFileAndAddHit( pHit, fTiger, &Stats );
-		}
-		if ( pFile == NULL && pHit->m_oED2K )
-		{
-			pFile = FindFileAndAddHit( pHit, fED2K, &Stats );
-		}
-		if ( pFile == NULL && pHit->m_oBTH )
-		{
-			pFile = FindFileAndAddHit( pHit, fBTH, &Stats );
-		}
-		if ( pFile == NULL && pHit->m_oMD5 )
-		{
-			pFile = FindFileAndAddHit( pHit, fMD5, &Stats );
-		}
-
-		if ( pFile == NULL
-			&& ( ( ! pHit->m_oSHA1 && ! pHit->m_oTiger && ! pHit->m_oED2K && ! pHit->m_oBTH && ! pHit->m_oMD5 )
-				|| !Settings.General.HashIntegrity ) )
-		{
-			pFile = FindFileAndAddHit( pHit, fSize, &Stats );
-		}
-
-		if ( pFile )
-		{
-			// New hit for the existing file
-			pMap = m_pFiles;
-			for ( uint32_t nCount = m_nFiles ; nCount ; nCount--, pMap++ )
-			{
-				if ( *pMap == pFile )
-				{
-					if ( m_nSortColumn >= 0 )
-					{
-						UpdateRange( m_nFiles - nCount );
-						MoveMemory( pMap, pMap + 1, ( nCount - 1 ) * sizeof *pMap );
-						m_nFiles--;
-						InsertSorted( pFile );
-					}
-					else
-					{
-						UpdateRange( m_nFiles - nCount, m_nFiles - nCount );
-					}
-					break;
-				}
-			}
-		}
-		else
-		{
-			// New file hit
-			pFile = new CMatchFile( this, pHit );
-			if ( ! pFile )
-			{
-				// Out of memory
-				delete pHit;
-				break;
-			}
-
-			pFile->m_bNew = m_bNew;
-
-			if ( m_nFiles + 1 > m_nBuffer )
-			{
-				if ( CMatchFile** pFiles = new CMatchFile*[ m_nBuffer + BUFFER_GROW ] )
-				{
-					if ( m_pFiles )
-					{
-						CopyMemory( pFiles, m_pFiles, m_nFiles * sizeof( CMatchFile* ) );
-						delete [] m_pFiles;
-					}
-					m_nBuffer += BUFFER_GROW;
-					m_pFiles = pFiles;
-				}
-				else
-				{
-					// Out of memory
-					delete pFile;
-					break;
-				}
-			}
-
-			pMap = m_pSizeMap + (uint32_t)( pFile->m_nSize & 0xFF );
-			pFile->m_pNextSize = *pMap;
-			*pMap = pFile;
-
-			if ( m_nSortColumn >= 0 )
-			{
-				InsertSorted( pFile );
-			}
-			else
-			{
-				UpdateRange( m_nFiles );
-				m_pFiles[ m_nFiles++ ] = pFile;
-			}
-		}
-
-		if ( ! Stats.bHadSHA1 && pFile->m_oSHA1 )
-		{
-			pMap = m_pMapSHA1 + pFile->m_oSHA1[ 0 ];
-			pFile->m_pNextSHA1 = *pMap;
-			*pMap = pFile;
-		}
-		if ( ! Stats.bHadTiger && pFile->m_oTiger )
-		{
-			pMap = m_pMapTiger + pFile->m_oTiger[ 0 ];
-			pFile->m_pNextTiger = *pMap;
-			*pMap = pFile;
-		}
-		if ( ! Stats.bHadED2K && pFile->m_oED2K )
-		{
-			pMap = m_pMapED2K + pFile->m_oED2K[ 0 ];
-			pFile->m_pNextED2K = *pMap;
-			*pMap = pFile;
-		}
-		if ( ! Stats.bHadBTH && pFile->m_oBTH )
-		{
-			pMap = m_pMapBTH + pFile->m_oBTH[ 0 ];
-			pFile->m_pNextBTH = *pMap;
-			*pMap = pFile;
-		}
-		if ( ! Stats.bHadMD5 && pFile->m_oMD5 )
-		{
-			pMap = m_pMapMD5 + pFile->m_oMD5[ 0 ];
-			pFile->m_pNextMD5 = *pMap;
-			*pMap = pFile;
-		}
-	}
-
-	UpdateStats();
-}
 
 CMatchFile* CMatchList::FindFileAndAddHit(CQueryHit* pHit, const findType nFindFlag, FILESTATS* Stats)
 {
@@ -610,27 +396,6 @@ BOOL CMatchList::Select(CMatchFile* pFile, CQueryHit* pHit, BOOL bSelected)
 	return TRUE;
 }
 
-CMatchFile* CMatchList::GetSelectedFile(BOOL bFromHit) const
-{
-	if ( m_pSelectedFiles.size() != 1 )
-	{
-		if ( bFromHit == FALSE ) return NULL;
-
-		CQueryHit* pHit = GetSelectedHit();
-		if ( pHit == NULL ) return NULL;
-
-		CMatchFile** pLoop = m_pFiles;
-
-		for ( uint32_t nCount = m_nFiles ; nCount ; nCount--, pLoop++ )
-		{
-			if ( (*pLoop)->Check( pHit ) ) return *pLoop;
-		}
-
-		return NULL;
-	}
-
-	return m_pSelectedFiles.GetHead();
-}
 
 CQueryHit* CMatchList::GetSelectedHit() const
 {
@@ -644,10 +409,6 @@ CQueryHit* CMatchList::GetSelectedHit() const
 	return m_pSelectedHits.GetHead();
 }
 
-INT_PTR CMatchList::GetSelectedCount() const
-{
-	return m_pSelectedFiles.size() + m_pSelectedHits.size();
-}
 
 BOOL CMatchList::ClearSelection()
 {
@@ -840,38 +601,6 @@ BOOL CMatchList::FilterHit(CQueryHit* pHit)
 //////////////////////////////////////////////////////////////////////
 // CMatchList schema selection
 
-void CMatchList::SelectSchema(CSchemaPtr pSchema, CSchemaMemberList* pColumns)
-{
-	CRazaSingleLock pLock( &m_pSection, TRUE );
-
-	CMatchFile** pLoop = m_pFiles;
-
-	for ( uint32_t nCount = m_nFiles ; nCount ; nCount--, pLoop++ )
-	{
-		if ( (*pLoop)->m_pColumns )
-		{
-			delete [] (*pLoop)->m_pColumns;
-			(*pLoop)->m_pColumns = NULL;
-			(*pLoop)->m_nColumns = 0;
-		}
-	}
-
-	delete [] m_pColumns;
-	m_pColumns	= NULL;
-	m_nColumns	= 0;
-	m_pSchema	= pSchema;
-
-	if ( ! pSchema || ! pColumns ) return;
-
-	m_pColumns = new CSchemaMemberPtr[ pColumns->GetCount() ];
-
-	for ( POSITION pos = pColumns->GetHeadPosition() ; pos ; )
-	{
-		m_pColumns[ m_nColumns++ ] = pColumns->GetNext( pos );
-	}
-
-	Filter();
-}
 
 //////////////////////////////////////////////////////////////////////
 // CMatchList sort column selection
@@ -1464,26 +1193,6 @@ BOOL CMatchFile::Check(CQueryHit* pHit) const
 //////////////////////////////////////////////////////////////////////
 // CMatchFile expand/collapse
 
-BOOL CMatchFile::Expand(BOOL bExpand)
-{
-	if ( m_bExpanded == bExpand ) return FALSE;
-
-	m_pList->m_nItems -= GetItemCount();
-	m_bExpanded = bExpand;
-	m_pList->m_nItems += GetItemCount();
-
-	if ( ! m_bExpanded )
-	{
-		for ( CQueryHit* pHit = m_pHits ; pHit ; pHit = pHit->m_pNext )
-		{
-			if ( pHit->m_bSelected ) m_pList->Select( this, pHit, FALSE );
-		}
-	}
-
-	m_pList->UpdateRange( m_pList->FileToItem( this ) );
-
-	return TRUE;
-}
 
 //////////////////////////////////////////////////////////////////////
 // CMatchFile filter
@@ -1823,26 +1532,12 @@ CQueryHit*	CMatchFile::GetBest() const
 	return nRating;
 }*/
 
-uint32_t CMatchFile::GetBogusHitsCount() const
-{
-	uint32_t nBogusCount = 0;
-	for ( CQueryHit* pHits = m_pHits; pHits ; pHits = pHits->m_pNext )
-	{
-		if ( pHits->m_bBogus )
-			nBogusCount++;
-	}
-	return nBogusCount;
-}
 
 uint32_t CMatchFile::GetTotalHitsCount() const
 {
 	return m_nTotal;
 }
 
-uint32_t CMatchFile::GetTotalHitsSpeed() const
-{
-	return m_nSpeed;
-}
 
 void CMatchFile::AddHitsToXML(CXMLElement* pXML) const
 {
@@ -1870,31 +1565,7 @@ CSchemaPtr CMatchFile::GetHitsSchema() const
 	return pSchema;
 }
 
-CSchemaPtr CMatchFile::AddHitsToMetadata(CMetaList& oMetadata) const
-{
-	CSchemaPtr pSchema = GetHitsSchema();
-	if ( pSchema )
-	{
-		oMetadata.Setup( pSchema );
 
-		for ( CQueryHit* pHit = m_pHits ; pHit ; pHit = pHit->m_pNext )
-		{
-			if ( pHit->m_pXML && pSchema->Equals( pHit->m_pSchema ) )
-			{
-				oMetadata.Combine( pHit->m_pXML );
-			}
-		}
-	}
-	return pSchema;
-}
-
-void CMatchFile::SetBogus( BOOL bBogus )
-{
-	for ( CQueryHit* pHit = m_pHits ; pHit ; pHit = pHit->m_pNext )
-	{
-		pHit->m_bBogus = bBogus;
-	}
-}
 
 BOOL CMatchFile::ClearSelection()
 {
@@ -1920,173 +1591,21 @@ BOOL CMatchFile::IsValid() const
 	return ( m_pBest != NULL );
 }
 
-uint32_t CMatchFile::GetBestPartial() const
-{
-	return ( m_pBest ? m_pBest->m_nPartial : 0 );
-}
 
-int32_t CMatchFile::GetBestRating() const
-{
-	return ( m_pBest ? m_pBest->m_nRating : 0 );
-}
 
-IN_ADDR CMatchFile::GetBestAddress() const
-{
-	const IN_ADDR foo = { 0xff, 0xff, 0xff, 0xff };
-	return ( m_pBest ? m_pBest->m_pAddress : foo );
-}
 
-const wchar_t* CMatchFile::GetBestVendorName() const
-{
-	return ( ( m_pBest && m_pBest->m_pVendor) ? m_pBest->m_pVendor->m_sName.c_str() : L"" );
-}
 
-const wchar_t* CMatchFile::GetBestCountry() const
-{
-	return ( m_pBest ? m_pBest->m_sCountry.c_str() : L"" );
-}
 
 CSchemaPtr CMatchFile::GetBestSchema() const
 {
 	return ( m_pBest ? m_pBest->m_pSchema : NULL );
 }
 
-TRISTATE CMatchFile::GetBestMeasured() const
-{
-	return ( m_pBest ? m_pBest->m_bMeasured : TRI_UNKNOWN );
-}
 
-BOOL CMatchFile::GetBestBrowseHost() const
-{
-	return ( m_pBest && m_pBest->m_bBrowseHost );
-}
 
-void CMatchFile::GetPartialTip(std::wstring& sPartial) const
-{
-	if ( m_nFiltered == 1 && m_pBest && m_pBest->m_nPartial )
-	{
-		sPartial = std::format( L"Partial Source ({:.2f}% available)", 100.0f * (float)m_pBest->m_nPartial / (float)m_nSize );
-	}
-	else
-	{
-		sPartial.clear();
-	}
-}
 
-void CMatchFile::GetQueueTip(std::wstring& sQueue) const
-{
-	if ( m_nFiltered == 1 && m_pBest && m_pBest->m_nUpSlots )
-	{
-		sQueue = std::format( L"{} upload slots, {} waiting in queue", m_pBest->m_nUpSlots,
-			max( 0, m_pBest->m_nUpQueue - m_pBest->m_nUpSlots ) );
-	}
-	else
-	{
-		sQueue.clear();
-	}
-}
 
-void CMatchFile::GetUser(std::wstring& sUser) const
-{
-	if ( m_nFiltered == 1 && m_pBest )
-	{
-		if ( m_pBest->m_sNick.length() )
-		{
-			sUser = std::format( L"{} ({} - {})", 
-				m_pBest->m_sNick.c_str(), 
-				WideFromAscii( inet_ntoa( m_pBest->m_pAddress  ) ).c_str(), 
-				m_pBest->m_pVendor->m_sName.c_str()  );
-		}
-		else
-		{
-			if ( ( m_pBest->m_nProtocol == PROTOCOL_ED2K ) && ( m_pBest->m_bPush == TRI_TRUE ) )
-			{
-				sUser = std::format( L"{}@{} - {}",  m_pBest->m_oClientID.begin()[2], 
-					WideFromAscii( inet_ntoa( (IN_ADDR&)*m_pBest->m_oClientID.begin() ) ).c_str(), 
-					m_pBest->m_pVendor->m_sName.c_str()  );
-			}
-			else
-			{
-				sUser = std::format( L"{} - {}", 
-					WideFromAscii( inet_ntoa( m_pBest->m_pAddress  ) ).c_str(), 
-					m_pBest->m_pVendor->m_sName.c_str()  );
-			}
-		}
-	}
-	else
-	{
-		sUser.clear();
-	}
-}
 
-void CMatchFile::GetStatusTip( std::wstring& sStatus, COLORREF& crStatus)
-{
-	sStatus.clear();
-
-	if ( GetLibraryStatus() != TRI_UNKNOWN )
-	{
-		CLibraryFile* pExisting = NULL;
-
-		CQuickLock oLock( Library.m_pSection );
-		if ( pExisting == NULL && m_oSHA1 )
-			pExisting = LibraryMaps.LookupFileBySHA1( m_oSHA1 );
-		if ( pExisting == NULL && m_oTiger )
-			pExisting = LibraryMaps.LookupFileByTiger( m_oTiger );
-		if ( pExisting == NULL && m_oED2K )
-			pExisting = LibraryMaps.LookupFileByED2K( m_oED2K );
-		if ( pExisting == NULL && m_oBTH )
-			pExisting = LibraryMaps.LookupFileByBTH( m_oBTH );
-		if ( pExisting == NULL && m_oMD5 )
-			pExisting = LibraryMaps.LookupFileByMD5( m_oMD5 );
-
-		if ( pExisting != NULL )
-		{
-			if ( pExisting->IsAvailable() )
-			{
-				LoadString( sStatus, IDS_TIP_EXISTS_LIBRARY );
-				crStatus = RGB( 0, 128, 0 ) ;
-			}
-			else
-			{
-				LoadString( sStatus, IDS_TIP_EXISTS_DELETED );
-				crStatus = RGB( 255, 0, 0 ) ;
-
-				if ( pExisting->m_sComments.length() )
-				{
-					sStatus += L" (";
-					sStatus += pExisting->m_sComments;
-					/* Replace */ for ( size_t rpos = 0; ( rpos = sStatus.find(  L"\r\n", rpos ) ) != std::wstring::npos; ) { sStatus.replace( rpos, wcslen(  L"\r\n" ),  L"; "  ); rpos += wcslen(  L"; "  ); };
-
-					int32_t nLen = sStatus.length();
-					if ( nLen > 150 )
-					{
-						// Truncate string including the last word
-						// but no more than 150 characters plus punctuation
-						std::wstring str( sStatus.substr( 0,  150  ) );
-						if ( IsCharacter( sStatus[  151  ] ) )
-						{
-							nLen = str.rfind(  ' '  );
-							sStatus = nLen == -1 ? str : str.substr( 0,  nLen  );
-						}
-						sStatus += L"\x2026)";
-					}
-					else
-						sStatus += L")";
-				}
-			}
-		}
-	}
-	else if ( m_bDownload || ( m_pBest && m_pBest->m_bDownload ) )
-	{
-		LoadString( sStatus, IDS_TIP_EXISTS_DOWNLOAD );
-		crStatus = RGB( 0, 0, 255 ) ;
-	}
-	else if ( ( m_pBest && m_pBest->m_bBogus ) || ! m_bOneValid )
-	{
-		LoadString( sStatus, IDS_TIP_BOGUS );
-		crStatus = RGB( 255, 0, 0 ) ;
-	}
-}
 
 TRISTATE CMatchFile::GetLibraryStatus()
 {

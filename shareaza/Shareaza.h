@@ -105,31 +105,11 @@ public:
 	// Kernel functions
 	HRESULT		(WINAPI *m_pRegisterApplicationRestart)( __in_opt PCWSTR pwzCommandline, __in uint32_t dwFlags );
 
-	// For themes functions
-	HINSTANCE			m_hTheme;
-	HRESULT		(WINAPI *m_pfnSetWindowTheme)(HWND, const wchar_t*, const wchar_t*);
-	BOOL		(WINAPI *m_pfnIsThemeActive)(VOID);
-	HANDLE		(WINAPI *m_pfnOpenThemeData)(HWND, const wchar_t*);
-	HRESULT		(WINAPI *m_pfnCloseThemeData)(HANDLE);
-	HRESULT		(WINAPI *m_pfnDrawThemeBackground)(HANDLE, HDC, int32_t, int32_t, const RECT*, const RECT*);
-	HRESULT		(WINAPI *m_pfnGetThemeSysFont)(HTHEME, int32_t, __out LOGFONTW* );
-
 	// Shell functions
-	HINSTANCE			m_hShlWapi;
-	BOOL		(WINAPI *m_pfnAssocIsDangerous)(const wchar_t*);
-
-	HINSTANCE			m_hShell32;
-	HRESULT		(WINAPI *m_pfnSHGetFolderPathW)(__reserved HWND hwnd, __in int32_t csidl, __in_opt HANDLE hToken, __in uint32_t dwFlags, __out_ecount(MAX_PATH) wchar_t* pszPath);
-	HRESULT		(WINAPI *m_pfnSetCurrentProcessExplicitAppUserModelID)(__in PCWSTR pszAppID);
-
 	HINSTANCE			m_hUser32;
 	BOOL		(WINAPI *m_pfnChangeWindowMessageFilter)(UINT message, uint32_t dwFlag);
 	BOOL		(WINAPI *m_pfnShutdownBlockReasonCreate)(_In_ HWND hWnd, _In_ const wchar_t* pwszReason);
 	BOOL		(WINAPI *m_pfnShutdownBlockReasonDestroy)(_In_ HWND hWnd);
-
-	HINSTANCE			m_hLibGFL;
-
-	HINSTANCE			CustomLoadLibrary(const wchar_t*);
 
 	void				ShowStartupText();
 	// Log to file and to system window
@@ -154,9 +134,6 @@ public:
 	// Open Shareaza Download file
 	BOOL				OpenDownload(const wchar_t* lpszFileName, BOOL bDoIt);
 
-	std::wstring				GetWindowsFolder() const;
-	std::wstring				GetProgramFilesFolder64() const;
-	std::wstring				GetProgramFilesFolder() const;
 	std::wstring				GetDocumentsFolder() const;
 	std::wstring				GetAppDataFolder() const;
 

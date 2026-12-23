@@ -34,10 +34,7 @@ public:
 	void		Add(CDownload* pDownload);
 	void		Remove(CDownload* pDownload);
 	void		Clear();
-	void		SetCookie(int32_t nCookie);
-	void		CopyList(CListCompat< CDownload* >& pList);
 	BOOL		Link(CDownload* pDownload);
-	int32_t			LinkAll();
 	void		AddFilter(const std::wstring& strFilter);
 	void		RemoveFilter(const std::wstring& strFilter);
 	void		SetSchema(const wchar_t* pszURI, BOOL bRemoveOldFilters = FALSE);

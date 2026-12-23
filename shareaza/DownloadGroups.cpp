@@ -353,23 +353,3 @@ bool CDownloadGroups::FromXML(const tinyxml2::XMLElement* pNode)
 	return true;
 }
 
-void CDownloadGroups::CleanTemporary()
-{
-	for ( POSITION pos = GetIterator() ; pos ; )
-	{
-		POSITION posCurrent = pos;
-		CDownloadGroup* pGroup = GetNext( pos );
-		if ( pGroup->IsTemporary() )
-		{
-			assert( pGroup != m_pSuper );
-
-			m_pList.RemoveAt( posCurrent );
-			delete pGroup;
-
-			m_nBaseCookie ++;
-			m_nGroupCookie ++;
-
-			pos = GetIterator();
-		}
-	}
-}

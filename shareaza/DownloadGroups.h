@@ -43,7 +43,6 @@ public:
 protected:
 	void				ToXML(tinyxml2::XMLElement* pNode);
 	bool				FromXML(const tinyxml2::XMLElement* pNode);
-	void				CleanTemporary();
 
 // Inlines
 public:

@@ -278,37 +278,8 @@ CDownload* CDownloads::Add(const CShareazaURL& oURL, BOOL bAddToHead, const wcha
 //////////////////////////////////////////////////////////////////////
 // CDownloads commands
 
-void CDownloads::PauseAll()
-{
-	CQuickLock pLock( Transfers.m_pSection );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
-	{
-		GetNext( pos )->Pause( FALSE );
-	}
-}
 
-void CDownloads::ClearCompleted()
-{
-	CQuickLock pLock( Transfers.m_pSection );
-
-	for ( POSITION pos = GetIterator() ; pos ; )
-	{
-		CDownload* pDownload = GetNext( pos );
-		if ( ( pDownload->IsCompleted() ) && ( !pDownload->IsSeeding() ) ) pDownload->Remove();
-	}
-}
-
-void CDownloads::ClearPaused()
-{
-	CQuickLock pLock( Transfers.m_pSection );
-
-	for ( POSITION pos = GetIterator() ; pos ; )
-	{
-		CDownload* pDownload = GetNext( pos );
-		if ( pDownload->IsPaused() ) pDownload->Remove();
-	}
-}
 
 void CDownloads::Clear(bool bShutdown)
 {
@@ -346,40 +317,7 @@ void CDownloads::CloseTransfers()
 //////////////////////////////////////////////////////////////////////
 // CDownloads list access
 
-int32_t CDownloads::GetSeedCount() const
-{
-	int32_t nCount = 0;
 
-	CQuickLock pLock( Transfers.m_pSection );
-
-	for ( POSITION pos = GetIterator() ; pos ; )
-	{
-		CDownload* pDownload = GetNext( pos );
-
-		if ( pDownload->IsSeeding() ) nCount++;
-	}
-
-	return nCount;
-}
-
-int32_t CDownloads::GetActiveTorrentCount() const
-{
-	int32_t nCount = 0;
-
-	CQuickLock pLock( Transfers.m_pSection );
-
-	for ( POSITION pos = GetIterator() ; pos ; )
-	{
-		CDownload* pDownload = GetNext( pos );
-
-		if ( pDownload->IsDownloading() && pDownload->IsTorrent() &&
-			! pDownload->IsSeeding()	&& ! pDownload->IsCompleted() &&
-			! pDownload->IsMoving()		&& ! pDownload->IsPaused() )
-				nCount++;
-	}
-
-	return nCount;
-}
 
 INT_PTR CDownloads::GetCount(BOOL bActiveOnly) const
 {
@@ -488,22 +426,6 @@ BOOL CDownloads::Check(CDownloadSource* pSource) const
 	return FALSE;
 }
 
-bool CDownloads::CheckActive(CDownload* pDownload, int32_t nScope) const
-{
-	for ( POSITION pos = GetReverseIterator() ; pos && nScope > 0 ; )
-	{
-		CDownload* pTest = GetPrevious( pos );
-		bool bActive = !pTest->IsPaused() && !pTest->IsCompleted();
-
-		if ( pDownload == pTest )
-			return bActive;
-
-		if ( bActive )
-			--nScope;
-	}
-
-	return false;
-}
 
 CDownload* CDownloads::FindBySDName(const std::wstring& sSDName) const
 {
@@ -718,22 +640,6 @@ BOOL CDownloads::Move(CDownload* pDownload, int32_t nDelta)
 	return TRUE;
 }
 
-BOOL CDownloads::Swap(CDownload* p1, CDownload*p2)
-{
-	CQuickLock pLock( Transfers.m_pSection );
-
-	auto it1 = std::find( m_pList.begin(), m_pList.end(), p1 );
-	if ( it1 == m_pList.end() ) return FALSE;
-
-	auto it2 = std::find( m_pList.begin(), m_pList.end(), p2 );
-	if ( it2 == m_pList.end() ) return FALSE;
-
-	m_pList.insert( std::next( it2 ), p1 );
-	m_pList.erase( it2 );
-	m_pList.insert( std::next( it1 ), p2 );
-	m_pList.erase( it1 );
-	return TRUE;
-}
 
 BOOL CDownloads::Reorder(CDownload* pDownload, CDownload* pBefore)
 {

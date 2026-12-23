@@ -24,12 +24,10 @@ public:
 	CMetaItem*	Add(const wchar_t* pszKey, const wchar_t* pszValue);
 	CMetaItem*	Find(const wchar_t* pszKey) const;
 	void		Remove(const wchar_t* pszKey);
-	void		Shuffle();
 	void		Setup(CSchemaPtr pSchema, BOOL bClear = TRUE);
 	void		Setup(const CMetaList* pMetaList);				// For copying data from the external list
 	void		Combine(const CXMLElement* pXML);
 	void		Vote();
-	void		CreateLinks();
 	void		Clean(int32_t nMaxLength = 128);
 	BOOL		IsMusicBrainz() const;
 
@@ -82,7 +80,6 @@ public:
 	void			Vote();
 	BOOL			Limit(int32_t nMaxLength);
 	BOOL			CreateLink();
-	std::wstring			GetMusicBrainzLink() const;
 
 	inline std::wstring GetDisplayValue() const
 	{

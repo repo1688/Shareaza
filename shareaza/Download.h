@@ -69,18 +69,12 @@ public:
 	bool		IsBoosted() const;
 	bool		IsShared() const;
 	std::wstring		GetDownloadStatus() const;
-	std::wstring		GetDateAdded() const;
-	uint32_t		GetDateAddedInSeconds() const;
-	int32_t			GetClientStatus() const;
 	std::wstring		GetDownloadSources() const;
 	BOOL		Load(const wchar_t* pszPath);
 	BOOL		Save(BOOL bFlush = FALSE);
 	void		OnRun();
-	void		ForceComplete();
-	BOOL		Launch(int32_t nIndex, CRazaSingleLock* pLock, BOOL bForceOriginal);
 	BOOL		Enqueue(int32_t nIndex, CRazaSingleLock* pLock);
 	BOOL		OpenDownload();
-	BOOL		SeedTorrent();
 	BOOL		PrepareFile();
 	QWORD		GetRealSpeed();
 	QWORD		GetNonRandomEnd(bool bForce = FALSE);

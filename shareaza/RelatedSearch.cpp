@@ -92,18 +92,6 @@ BOOL CRelatedSearch::CanSearchForThis()
 	return HasHash();
 }
 
-BOOL CRelatedSearch::RunSearchForThis()
-{
-	if ( ! CanSearchForThis() ) return FALSE;
-	CQuerySearchPtr pSearch = new CQuerySearch();
-	pSearch->m_oSHA1	= m_oSHA1;
-	pSearch->m_oTiger	= m_oTiger;
-	pSearch->m_oED2K	= m_oED2K;
-	pSearch->m_oBTH		= m_oBTH;
-	pSearch->m_oMD5		= m_oMD5;
-	// 界面已剥离：没有搜索窗口。
-	return FALSE;
-}
 
 //////////////////////////////////////////////////////////////////////
 // CRelatedSearch search for similar
@@ -113,18 +101,6 @@ BOOL CRelatedSearch::CanSearchForSimilar()
 	return m_sName.length() >= MIN_LENGTH;
 }
 
-BOOL CRelatedSearch::RunSearchForSimilar()
-{
-	if ( ! CanSearchForSimilar() ) return FALSE;
-	CQuerySearchPtr pSearch = new CQuerySearch();
-	pSearch->m_sSearch = Tokenise( m_sName.c_str() );
-
-	// Support "Related Search" in ed2k
-	pSearch->m_oSimilarED2K	= m_oED2K;
-
-	// 界面已剥离：没有搜索窗口。
-	return FALSE;
-}
 
 //////////////////////////////////////////////////////////////////////
 // CRelatedSearch search for artist
@@ -136,17 +112,6 @@ BOOL CRelatedSearch::CanSearchForArtist()
 	return str.length() >= MIN_LENGTH;
 }
 
-BOOL CRelatedSearch::RunSearchForArtist()
-{
-	if ( ! CanSearchForArtist() ) return FALSE;
-	CQuerySearchPtr pSearch = new CQuerySearch();
-	pSearch->m_pSchema	= m_pSchema ? m_pSchema : SchemaCache.Get( CSchema::uriAudio );
-	pSearch->m_pXML		= pSearch->m_pSchema->Instantiate();
-	CXMLElement* pXML	= pSearch->m_pXML->AddElement( pSearch->m_pSchema->m_sSingular.c_str() );
-	pXML->AddAttribute( L"artist", Tokenise( m_pXML->GetAttributeValue( L"artist" ).c_str() ).c_str() );
-	// 界面已剥离：没有搜索窗口。
-	return FALSE;
-}
 
 //////////////////////////////////////////////////////////////////////
 // CRelatedSearch search for album
@@ -158,17 +123,6 @@ BOOL CRelatedSearch::CanSearchForAlbum()
 	return str.length() >= MIN_LENGTH;
 }
 
-BOOL CRelatedSearch::RunSearchForAlbum()
-{
-	if ( ! CanSearchForAlbum() ) return FALSE;
-	CQuerySearchPtr pSearch = new CQuerySearch();
-	pSearch->m_pSchema	= m_pSchema ? m_pSchema : SchemaCache.Get( CSchema::uriAudio );
-	pSearch->m_pXML		= pSearch->m_pSchema->Instantiate();
-	CXMLElement* pXML	= pSearch->m_pXML->AddElement( pSearch->m_pSchema->m_sSingular.c_str() );
-	pXML->AddAttribute( L"album", Tokenise( m_pXML->GetAttributeValue( L"album" ).c_str() ).c_str() );
-	// 界面已剥离：没有搜索窗口。
-	return FALSE;
-}
 
 //////////////////////////////////////////////////////////////////////
 // CRelatedSearch search for series
@@ -180,17 +134,6 @@ BOOL CRelatedSearch::CanSearchForSeries()
 	return str.length() >= MIN_LENGTH;
 }
 
-BOOL CRelatedSearch::RunSearchForSeries()
-{
-	if ( ! CanSearchForSeries() ) return FALSE;
-	CQuerySearchPtr pSearch = new CQuerySearch();
-	pSearch->m_pSchema	= m_pSchema ? m_pSchema : SchemaCache.Get( CSchema::uriVideo );
-	pSearch->m_pXML		= pSearch->m_pSchema->Instantiate();
-	CXMLElement* pXML	= pSearch->m_pXML->AddElement( pSearch->m_pSchema->m_sSingular.c_str() );
-	pXML->AddAttribute( L"series", Tokenise( m_pXML->GetAttributeValue( L"series" ).c_str() ).c_str() );
-	// 界面已剥离：没有搜索窗口。
-	return FALSE;
-}
 
 //////////////////////////////////////////////////////////////////////
 // CRelatedSearch string token processing

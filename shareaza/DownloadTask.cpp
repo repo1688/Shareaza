@@ -81,10 +81,6 @@ void CDownloadTask::MergeFile(CListCompat< std::wstring >* pFiles, BOOL bValidat
 	VERIFY( BeginThread( "Download Task : Merge" ) );
 }
 
-bool CDownloadTask::HasSucceeded() const
-{
-	return m_bSuccess;
-}
 
 uint32_t CDownloadTask::GetFileError() const
 {

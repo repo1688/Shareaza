@@ -103,21 +103,7 @@ CSchemaMember* CSchema::GetWritableMember(const wchar_t* pszName) const
 	return NULL;
 }
 
-INT_PTR CSchema::GetMemberCount() const
-{
-	return m_pMembers.size();
-}
 
-std::wstring CSchema::GetFirstMemberName() const
-{
-	if ( m_pMembers.size() )
-	{
-		CSchemaMemberPtr pMember = m_pMembers.GetHead();
-		return pMember->m_sName;
-	}
-
-	return std::wstring( L"title" );
-}
 
 //////////////////////////////////////////////////////////////////////
 // CSchema clear
@@ -516,25 +502,7 @@ void CSchema::LoadDescriptorViewContent(const CXMLElement* pElement)
 //////////////////////////////////////////////////////////////////////
 // CSchema contained object helpers
 
-CSchemaChildPtr CSchema::GetContained(const wchar_t* pszURI) const
-{
-	for ( POSITION pos = m_pContains.GetHeadPosition() ; pos ; )
-	{
-		CSchemaChildPtr pChild = m_pContains.GetNext( pos );
-		if ( _wcsicmp( pChild->m_sURI.c_str(), pszURI ) == 0 ) return pChild;
-	}
-	return NULL;
-}
 
-std::wstring CSchema::GetContainedURI(Type nType) const
-{
-	for ( POSITION pos = m_pContains.GetHeadPosition() ; pos ; )
-	{
-		CSchemaChildPtr pChild = m_pContains.GetNext( pos );
-		if ( pChild->m_nType == nType ) return pChild->m_sURI;
-	}
-	return std::wstring();
-}
 
 //////////////////////////////////////////////////////////////////////
 // CSchema instantiate
@@ -653,55 +621,10 @@ std::wstring CSchema::GetIndexedWords(const CXMLElement* pXML) const
 	return str;
 }
 
-std::wstring CSchema::GetVisibleWords(const CXMLElement* pXML) const
-{
-	std::wstring str;
-	
-	if ( pXML == NULL ) return str;
-	
-	for ( POSITION pos = m_pMembers.GetHeadPosition(); pos ; )
-	{
-		CSchemaMemberPtr pMember = m_pMembers.GetNext( pos );
-		
-		if ( !pMember->m_bHidden )
-		{
-			std::wstring strMember = pMember->GetValueFrom( pXML, NULL, FALSE );
-			
-			if ( strMember.length() )
-			{
-				if ( str.length() ) str += ' ';
-				str += strMember;
-			}
-		}
-	}
-	return str;
-}
 
 //////////////////////////////////////////////////////////////////////
 // CSchema member resolution
 
-void CSchema::ResolveTokens(std::wstring& str, CXMLElement* pXML) const
-{
-	for ( ;; )
-	{
-		int32_t nOpen = str.find(  '{'  );
-		if ( nOpen < 0 ) break;
-		int32_t nClose = str.find(  '}'  );
-		if ( nClose <= nOpen ) break;
-		
-		std::wstring strMember = str.substr( (std::min)( size_t(  nOpen + 1 ), str.size() ),  nClose - nOpen - 1  );
-		strMember.erase( 0, strMember.find_first_not_of( L" \t\r\n" ) ); strMember.erase( strMember.find_last_not_of( L" \t\r\n" ) + 1 );
-
-		std::wstring strValue;
-
-		if ( CSchemaMemberPtr pMember = GetMember( strMember.c_str() ) )
-		{
-			strValue = pMember->GetValueFrom( pXML, NULL, TRUE );
-		}
-
-		str = str.substr( 0,  nOpen  ) + strValue + str.substr( (std::min)( size_t(  nClose + 1  ), str.size() ) );
-	}
-}
 
 //////////////////////////////////////////////////////////////////////
 // CSchema common schema URIs
@@ -766,25 +689,6 @@ const wchar_t* CSchema::uriBitTorrent				= L"http://www.shareaza.com/schemas/bit
 //////////////////////////////////////////////////////////////////////
 // CSchemaColumns 列配置读写
 
-BOOL CSchemaColumns::LoadColumns(CSchemaPtr pSchema, CSchemaMemberList* pColumns)
-{
-	if ( ! pSchema || ! pColumns ) return FALSE;
-	pColumns->RemoveAll();
-
-	std::wstring strMembers = theApp.GetProfileString( L"Interface",
-		( L"SchemaColumns." + pSchema->m_sSingular ).c_str(), L"(EMPTY)" );
-
-	if ( strMembers == L"(EMPTY)" ) strMembers = pSchema->m_sDefaultColumns;
-
-	for ( POSITION pos = pSchema->GetMemberIterator() ; pos ; )
-	{
-		CSchemaMemberPtr pMember = pSchema->GetNextMember( pos );
-		if ( !pMember->m_bHidden && strMembers.find(  L"|" + pMember->m_sName + L"|"  ) != std::wstring::npos )
-			pColumns->AddTail( pMember );
-	}
-
-	return TRUE;
-}
 
 BOOL CSchemaColumns::SaveColumns(CSchemaPtr pSchema, CSchemaMemberList* pColumns)
 {
@@ -806,40 +710,3 @@ BOOL CSchemaColumns::SaveColumns(CSchemaPtr pSchema, CSchemaMemberList* pColumns
 	return TRUE;
 }
 
-BOOL CSchemaColumns::ToggleColumnHelper(CSchemaPtr pSchema, CSchemaMemberList* pSource, CSchemaMemberList* pTarget, UINT nToggleID, BOOL bSave)
-{
-	if ( ! pSchema ) return FALSE;
-
-	UINT nID = ID_SCHEMA_MENU_MIN;
-
-	pTarget->RemoveAll();
-	pTarget->insert( pTarget->end(), pSource->begin(), pSource->end() );
-
-	for ( POSITION pos = pSchema->GetMemberIterator() ; pos ; nID++ )
-	{
-		CSchemaMemberPtr pMember = pSchema->GetNextMember( pos );
-
-		if ( pMember->m_bHidden )
-		{
-			nID--;
-			continue;
-		}
-		if ( nID == nToggleID )
-		{
-			if ( ( pos = pTarget->Find( pMember ) ) != 0 )
-			{
-				pTarget->RemoveAt( pos );
-			}
-			else
-			{
-				pTarget->AddTail( pMember );
-			}
-
-			if ( bSave ) SaveColumns( pSchema, pTarget );
-
-			return TRUE;
-		}
-	}
-
-	return FALSE;
-}

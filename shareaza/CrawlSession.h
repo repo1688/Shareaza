@@ -21,8 +21,6 @@ public:
 	void		Clear();
 	void		Bootstrap();
 	void		SendCrawl(SOCKADDR_IN* pHost);
-	int32_t			GetHubCount();
-	int32_t			GetLeafCount();
 public:
 	void		OnRun();
 	void		OnCrawl(const SOCKADDR_IN* pHost, CG2Packet* pPacket);

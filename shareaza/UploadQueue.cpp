@@ -57,51 +57,6 @@ CUploadQueue::~CUploadQueue()
 //////////////////////////////////////////////////////////////////////
 // CUploadQueue string criteria
 
-std::wstring CUploadQueue::GetCriteriaString() const
-{
-	std::wstring str1;
-
-	if ( m_nProtocols != 0 )
-	{
-		if ( m_nProtocols & (1<<PROTOCOL_HTTP) )
-		{
-			if ( str1.length() ) str1 += L", ";
-			str1 += L"HTTP";
-		}
-		if ( m_nProtocols & (1<<PROTOCOL_ED2K) )
-		{
-			if ( str1.length() ) str1 += L", ";
-			str1 += L"ED2K";
-		}
-	}
-
-	if ( m_nMinSize > 0 )
-	{
-		if ( str1.length() ) str1 += L", ";
-		str1 = str1 + L">=" + Settings.SmartVolume( m_nMinSize );
-	}
-
-	if ( m_nMaxSize < ~0ull )
-	{
-		if ( str1.length() ) str1 += L", ";
-		str1 = str1 + L"<=" + Settings.SmartVolume( m_nMaxSize );
-	}
-
-	if ( m_nFileStateFlag == ulqPartial )
-	{
-		if ( str1.length() ) str1 += L", ";
-		str1 += LoadString(IDS_UPLOAD_QUEUE_PARTIAL );
-	}
-	else if ( m_nFileStateFlag == ulqLibrary )
-	{
-		if ( str1.length() ) str1 += L", ";
-		str1 += LoadString( IDS_UPLOAD_QUEUE_LIBRARY );
-	}
-
-	// ADD: Release states
-
-	return str1;
-}
 
 //////////////////////////////////////////////////////////////////////
 // CUploadQueue criteria testing

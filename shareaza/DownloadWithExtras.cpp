@@ -99,48 +99,6 @@ BOOL CDownloadWithExtras::AddReview(CDownloadReview* pReview)
 }
 
 // Delete a reviews
-void CDownloadWithExtras::DeleteReview(CDownloadReview *pReview)
-{
-	if ( pReview == NULL ) return;
-
-	if ( m_nReviewCount ) m_nReviewCount--;
-
-	if ( pReview->m_pNext == NULL )
-	{
-		if ( pReview->m_pPrev == NULL )
-		{
-			// Delete the last review on the list
-			m_pReviewFirst = m_pReviewLast = NULL;
-			delete pReview;
-			return;
-		}
-		else
-		{
-			// Delete the only review
-			pReview->m_pPrev->m_pNext = NULL;
-			m_pReviewLast = pReview->m_pPrev;
-			delete pReview;
-			return;
-		}
-	}
-	else if ( pReview->m_pPrev == NULL )
-	{
-		// Delete the first review on the list
-		pReview->m_pNext->m_pPrev = NULL;
-		m_pReviewFirst = pReview->m_pNext;
-		delete pReview;
-		return;
-
-	}
-	else
-	{
-		// Delete a review in the middle of the list
-		pReview->m_pPrev->m_pNext = pReview->m_pNext;
-		pReview->m_pNext->m_pPrev = pReview->m_pPrev;
-		delete pReview;
-		return;
-	}
-}
 
 // Delete all reviews
 void CDownloadWithExtras::DeleteReviews()
@@ -212,27 +170,6 @@ CDownloadReview* CDownloadWithExtras::FindReview(int32_t nRating, const wchar_t*
 }
 
 // Get the average rating of all reviews
-int32_t CDownloadWithExtras::GetReviewAverage() const
-{
-	int32_t nAverageRating = 0, nCount = 0;
-
-	CDownloadReview *pNext = NULL, *pReview = m_pReviewFirst;
-
-	while ( pReview )
-	{
-		pNext = pReview->m_pNext;
-		if ( pReview->m_nFileRating > 0 )
-		{
-			nAverageRating += pReview->m_nFileRating;
-			nCount ++;
-		}
-		pReview = pNext;
-	}
-
-	if ( nCount ) nAverageRating /= nCount;
-
-	return nAverageRating;
-}
 
 
 //////////////////////////////////////////////////////////////////////
@@ -243,10 +180,6 @@ void CDownloadWithExtras::ShowMonitor()
 	ASSUME_LOCK( Transfers.m_pSection );
 }
 
-BOOL CDownloadWithExtras::IsMonitorVisible() const
-{
-	return FALSE;
-}
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithExtras serialize

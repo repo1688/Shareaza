@@ -100,13 +100,6 @@ void CMetaList::Remove(const wchar_t* pszKey)
 //////////////////////////////////////////////////////////////////////
 // CMetaList shuffle
 
-void CMetaList::Shuffle()
-{
-	if ( m_pItems.size() < 2 ) return;
-	
-	CMetaItem* pItem = m_pItems.RemoveHead();
-	m_pItems.AddTail( pItem );
-}
 
 //////////////////////////////////////////////////////////////////////
 // CMetaList setup schema
@@ -204,33 +197,6 @@ void CMetaList::Vote()
 //////////////////////////////////////////////////////////////////////
 // CMetaList identify links
 
-void CMetaList::CreateLinks()
-{
-	for ( POSITION pos = GetIterator() ; pos ; )
-	{
-		CMetaItem* pItem = GetNext( pos );
-		pItem->CreateLink();
-		
-		int32_t nLink = pItem->m_sKey.find(  L"Link"  );
-
-		if ( nLink > 0 )
-		{
-			std::wstring strBase( pItem->m_sKey.substr( 0,  nLink  ) );
-			strBase.erase( strBase.find_last_not_of( L" \t\r\n" ) + 1 );
-			
-			if ( CMetaItem* pBase = Find( strBase.c_str() ) )
-			{
-				if ( pBase->m_sValue.length() )
-				{
-					pItem->m_sKey	= pBase->m_sKey;
-					pItem->m_sValue = pBase->m_sValue;
-					pBase->m_sKey.clear();
-					pBase->m_sValue.clear();
-				}
-			}
-		}
-	}
-}
 
 //////////////////////////////////////////////////////////////////////
 // CMetaList clean (remove empty)
@@ -391,23 +357,3 @@ BOOL CMetaItem::CreateLink()
 	return FALSE;
 }
 
-std::wstring CMetaItem::GetMusicBrainzLink() const
-{
-	if ( m_pMember == NULL || m_sValue.empty() ) 
-		return std::wstring();
-
-	if ( m_pMember->m_sName == L"mbalbumid" )
-	{
-		return L"http://musicbrainz.org/release/" + m_sValue + L".html";
-	}
-	else if ( m_pMember->m_sName == L"mbartistid" )
-	{
-		return L"http://musicbrainz.org/artist/" + m_sValue + L".html";
-	}
-	else if ( m_pMember->m_sName == L"mbpuid" )
-	{
-		return L"http://musicbrainz.org/show/puid/?matchesonly=0&amp;puid=" + m_sValue;
-	}
-
-	return std::wstring();
-}

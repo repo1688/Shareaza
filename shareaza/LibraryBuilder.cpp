@@ -396,12 +396,6 @@ void CLibraryBuilder::BoostPriority(bool bPriority)
 	SetThreadPriority( m_bPriority ? THREAD_PRIORITY_BELOW_NORMAL : THREAD_PRIORITY_IDLE );
 }
 
-bool CLibraryBuilder::GetBoostPriority() const
-{
-	CQuickLock pLock( m_pSection );
-
-	return m_bPriority;
-}
 
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilder thread run (threaded)
@@ -745,43 +739,3 @@ bool CLibraryBuilder::DetectVirtualFile(const wchar_t* szPath, HANDLE hFile, QWO
 	return bVirtual;
 }
 
-bool CLibraryBuilder::RefreshMetadata(const std::wstring& sPath)
-{
-	uint32_t nIndex;
-
-	{
-		CQuickLock oLibraryLock( Library.m_pSection );
-		CLibraryFile* pFile = LibraryMaps.LookupFileByPath( sPath.c_str() );
-		if ( ! pFile )
-			return false;
-		nIndex = pFile->m_nIndex;
-	}
-
-	wprintf( L"Refreshing: %s\n", sPath.c_str() );
-
-	bool bResult = false;
-
-	bResult |= ExtractProperties( nIndex, sPath );
-
-	HANDLE hFile = CreateFile( ( std::wstring( L"\\\\?\\" ) + sPath ).c_str(), GENERIC_READ,
-		 FILE_SHARE_READ | FILE_SHARE_DELETE, NULL,
-		 OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL );
-	VERIFY_FILE_ACCESS( hFile, sPath.c_str() )
-	if ( hFile != INVALID_HANDLE_VALUE )
-	{
-		SetFilePointer( hFile, 0, NULL, FILE_BEGIN );
-
-		try
-		{
-			bResult |= ExtractMetadata( nIndex, sPath, hFile );
-		}
-		catch ( const CRazaException& )
-		{
-			// Ignore parse errors (malformed data)
-		}
-
-		CloseHandle( hFile );
-	}
-
-	return bResult;
-}

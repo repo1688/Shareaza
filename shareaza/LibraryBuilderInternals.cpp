@@ -19,25 +19,6 @@
 #define ReadValueOrFail(hFile, nID, nRead, nValue, nFile) \
 	if ( ! ReadFile( hFile, &nID, 4, (LPDWORD)(LPDWORD)&nRead, NULL ) || nRead != 4 || nID != nValue ) return false;
 
-const wchar_t* GetColorsByBits(uint32_t nBits)
-{
-	if ( nBits == 0 )
-		return L"";
-	else if ( nBits == 1 )
-		return L"2";
-	else if ( nBits == 2 )
-		return L"4";
-	else if ( nBits <= 4 )
-		return L"16";
-	else if ( nBits <= 8)
-		return L"256";
-	else if ( nBits <= 16 )
-		return L"64K";
-	else if ( nBits <= 24 )
-		return L"16.7M";
-	else
-		return L"16.7M + Alpha";
-}
 
 
 //////////////////////////////////////////////////////////////////////
@@ -543,53 +524,6 @@ bool CLibraryBuilderInternals::GetLanguageId(LPVOID pBuffer, UINT nSize, uint16_
 
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilderInternals Shareaza product validation (threaded)
-bool CLibraryBuilderInternals::ValidateManifest(const wchar_t* pszPath)
-{
-	HMODULE hExe = LoadLibrary( pszPath );
-	if ( hExe == NULL )
-		return false;
-
-	HRSRC hRes = FindResource( hExe, MAKEINTRESOURCE(1), RT_MANIFEST );
-	if ( hRes == NULL )
-	{
-		FreeLibrary( hExe );
-		return false;
-	}
-
-	HGLOBAL hGlobal = LoadResource( hExe, hRes );
-	if ( hGlobal == NULL )
-	{
-		FreeLibrary( hExe );
-		return false;
-	}
-
-	uint32_t nLength = SizeofResource( hExe, hRes );
-	const char* pData = (const char*)LockResource( hGlobal );
-	if ( pData == NULL )
-	{
-		FreeResource( hGlobal );
-		FreeLibrary( hExe );
-		return false;
-	}
-
-	std::wstring strData( (const char*)pData, (const char*)pData + nLength );
-	UnlockResource( hGlobal );
-
-	bool bValid = false;
-	if ( strData.length() )
-	{
-		//CXMLElement* pElement = CXMLElement::FromString( (LPCTSTR)strData );
-		//// Perform validation here
-
-		//delete pElement;
-		bValid = true;
-	}
-
-	FreeResource( hGlobal );
-	FreeLibrary( hExe );
-
-	return bValid;
-}
 
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilderInternals MSI (threaded)

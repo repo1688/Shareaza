@@ -380,27 +380,11 @@ CShareazaApp::CShareazaApp()
 
 	,	m_pRegisterApplicationRestart( NULL )
 
-	,	m_hTheme				( NULL )
-	,	m_pfnSetWindowTheme		( NULL )
-	,	m_pfnIsThemeActive		( NULL )
-	,	m_pfnOpenThemeData		( NULL )
-	,	m_pfnCloseThemeData		( NULL )
-	,	m_pfnDrawThemeBackground( NULL )
-	,	m_pfnGetThemeSysFont	( NULL )
-
-	,	m_hShlWapi				( NULL )
-	,	m_pfnAssocIsDangerous	( NULL )
-
-	,	m_hShell32									( NULL )
-	,	m_pfnSHGetFolderPathW						( NULL )
-	,	m_pfnSetCurrentProcessExplicitAppUserModelID( NULL )
-
 	,	m_hUser32									( NULL )
 	,	m_pfnChangeWindowMessageFilter				( NULL )
 	,	m_pfnShutdownBlockReasonCreate				( NULL )
 	,	m_pfnShutdownBlockReasonDestroy				( NULL )
 
-	,	m_hLibGFL				( NULL )
 {
 	// Determine the version of Windows
 	OSVERSIONINFOEX osvi = { sizeof( osvi ) };
@@ -471,9 +455,6 @@ BOOL CShareazaApp::InitInstance()
 
 	InitResources();			// Loads theApp settings.
 	Settings.Load();			// Loads settings. Depends on InitResources().
-
-	if ( m_pfnSetCurrentProcessExplicitAppUserModelID )
-		m_pfnSetCurrentProcessExplicitAppUserModelID( CLIENT_NAME_T );
 
 	if ( ! ParseCommandLine() )
 		return FALSE;
@@ -669,20 +650,8 @@ int32_t CShareazaApp::ExitInstance()
 		DestroyWindow( hWnd );
 	}
 
-	if ( m_hTheme != NULL )
-		FreeLibrary( m_hTheme );
-
-	if ( m_hShell32 != NULL )
-		FreeLibrary( m_hShell32 );
-
-	if ( m_hShlWapi != NULL )
-		FreeLibrary( m_hShlWapi );
-
 	if ( m_hUser32 != NULL )
 		FreeLibrary( m_hUser32 );
-
-	if ( m_hLibGFL != NULL )
-		FreeLibrary( m_hLibGFL );
 
 //	delete m_pFontManager;
 
@@ -1131,29 +1100,6 @@ void CShareazaApp::InitResources()
 		(FARPROC&)m_pRegisterApplicationRestart = GetProcAddress( hKernel32, "RegisterApplicationRestart" );
 	}
 
-	// Get pointers to some functions that require Windows XP or greater
-	if ( ( m_hTheme = LoadLibrary( L"UxTheme.dll" ) ) != NULL )
-	{
-		(FARPROC&)m_pfnSetWindowTheme = GetProcAddress( m_hTheme, "SetWindowTheme" );
-		(FARPROC&)m_pfnIsThemeActive = GetProcAddress( m_hTheme, "IsThemeActive" );
-		(FARPROC&)m_pfnOpenThemeData = GetProcAddress( m_hTheme, "OpenThemeData" );
-		(FARPROC&)m_pfnCloseThemeData = GetProcAddress( m_hTheme, "CloseThemeData" );
-		(FARPROC&)m_pfnDrawThemeBackground = GetProcAddress( m_hTheme, "DrawThemeBackground" );
-		(FARPROC&)m_pfnGetThemeSysFont = GetProcAddress( m_hTheme, "GetThemeSysFont" );
-	}
-
-	// Get pointers to some functions that require Internet Explorer 6.01 or greater
-	if ( ( m_hShlWapi = LoadLibrary( L"shlwapi.dll" ) ) != NULL )
-	{
-		(FARPROC&)m_pfnAssocIsDangerous = GetProcAddress( m_hShlWapi, "AssocIsDangerous" );
-	}
-
-	if ( ( m_hShell32 = LoadLibrary( L"shell32.dll" ) ) != NULL )
-	{
-		(FARPROC&)m_pfnSHGetFolderPathW = GetProcAddress( m_hShell32, "SHGetFolderPathW" );
-		(FARPROC&)m_pfnSetCurrentProcessExplicitAppUserModelID = GetProcAddress( m_hShell32, "SetCurrentProcessExplicitAppUserModelID" );
-	}
-
 	if ( ( m_hUser32 = LoadLibrary( L"user32.dll" ) ) != NULL )
 	{
 		(FARPROC&)m_pfnChangeWindowMessageFilter = GetProcAddress( m_hUser32, "ChangeWindowMessageFilter" );
@@ -1164,16 +1110,12 @@ void CShareazaApp::InitResources()
 	// Windows Vista: Enable drag-n-drop and window control operations from application with lower security level
 	if ( theApp.m_pfnChangeWindowMessageFilter )
 	{
-		VERIFY( theApp.m_pfnChangeWindowMessageFilter( WM_DDE_INITIATE, MSGFLT_ADD ) );
 		VERIFY( theApp.m_pfnChangeWindowMessageFilter( WM_DROPFILES, MSGFLT_ADD ) );
 		VERIFY( theApp.m_pfnChangeWindowMessageFilter( WM_COPYGLOBALDATA, MSGFLT_ADD ) );
 		VERIFY( theApp.m_pfnChangeWindowMessageFilter( WM_COPYDATA, MSGFLT_ADD ) );
 		VERIFY( theApp.m_pfnChangeWindowMessageFilter( WM_COMMAND, MSGFLT_ADD ) );
 		VERIFY( theApp.m_pfnChangeWindowMessageFilter( WM_CLOSE, MSGFLT_ADD ) );
 	}
-
-	// We load it in a custom way, so Shareaza plugins can use this library also when it isn't in its search path but loaded by CustomLoadLibrary (very useful when running Shareaza inside Visual Studio)
-	m_hLibGFL = CustomLoadLibrary( L"libgfl340.dll" );
 
 	CryptAcquireContext( &m_hCryptProv, NULL, NULL, PROV_RSA_FULL, CRYPT_VERIFYCONTEXT );
 
@@ -1182,22 +1124,6 @@ void CShareazaApp::InitResources()
 	//m_hHookKbd   = SetWindowsHookEx( WH_KEYBOARD, (HOOKPROC)KbdHook, NULL, AfxGetThread()->m_nThreadID );
 	//m_hHookMouse = SetWindowsHookEx( WH_MOUSE, (HOOKPROC)MouseHook, NULL, AfxGetThread()->m_nThreadID );
 	m_nLastInput = (uint32_t)time( NULL );
-}
-
-
-
-/////////////////////////////////////////////////////////////////////////////
-// CShareazaApp custom library loader
-
-HINSTANCE CShareazaApp::CustomLoadLibrary(const wchar_t* pszFileName)
-{
-	HINSTANCE hLibrary = NULL;
-
-	if ( ( hLibrary = LoadLibrary( pszFileName ) ) != NULL || ( hLibrary = LoadLibrary( ( Settings.General.Path + L"\\" + pszFileName ).c_str() ) ) != NULL );
-	else
-		TRACE( L"DLL not found: %s\r\n", pszFileName );
-
-	return hLibrary;
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -1538,42 +1464,6 @@ std::wstring	TimeToString(FILETIME* pTime)
 		pOut.wHour,  pOut.wMinute  );
 
 	return str;
-}
-
-std::wstring CShareazaApp::GetWindowsFolder() const
-{
-	std::wstring sWindows;
-	GetWindowsDirectory( ( sWindows.resize( (std::max)( size_t( MAX_PATH ), sWindows.size() ) ), &sWindows[0] ), MAX_PATH );
-	sWindows.resize( wcslen( sWindows.c_str() ) );
-	return sWindows;
-}
-
-std::wstring CShareazaApp::GetProgramFilesFolder64() const
-{
-	std::wstring sProgramFiles;
-	ExpandEnvironmentStrings( L"%ProgramW6432%", ( sProgramFiles.resize( (std::max)( size_t( MAX_PATH ), sProgramFiles.size() ) ), &sProgramFiles[0] ), MAX_PATH );
-	sProgramFiles.resize( wcslen( sProgramFiles.c_str() ) );
-	sProgramFiles.erase( 0, sProgramFiles.find_first_not_of( L" \t\r\n" ) ), sProgramFiles.erase( sProgramFiles.find_last_not_of( L" \t\r\n" ) + 1 );
-	sProgramFiles.erase( sProgramFiles.find_last_not_of( L"\\" ) + 1 );
-	if ( ! sProgramFiles.empty() )
-		return sProgramFiles;
-
-	return GetProgramFilesFolder();
-}
-
-std::wstring CShareazaApp::GetProgramFilesFolder() const
-{
-	std::wstring sProgramFiles;
-	if ( m_pfnSHGetFolderPathW )
-	{
-		HRESULT hr = m_pfnSHGetFolderPathW( NULL, CSIDL_PROGRAM_FILES, NULL, NULL, ( sProgramFiles.resize( (std::max)( size_t( MAX_PATH ), sProgramFiles.size() ) ), &sProgramFiles[0] ) );
-		sProgramFiles.resize( wcslen( sProgramFiles.c_str() ) );
-		if ( SUCCEEDED( hr ) && ! sProgramFiles.empty() )
-			return sProgramFiles;
-	}
-
-	sProgramFiles = GetWindowsFolder().substr( 0,  1  ) + L":\\Program Files";
-	return sProgramFiles;
 }
 
 std::wstring CShareazaApp::GetDocumentsFolder() const

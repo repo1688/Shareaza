@@ -73,31 +73,7 @@ void CCrawlSession::SendCrawl(SOCKADDR_IN* pHost)
 //////////////////////////////////////////////////////////////////////
 // CCrawlSession counts
 
-int32_t CCrawlSession::GetHubCount()
-{
-	int32_t nCount = 0;
 
-	for ( auto it = m_pNodes.begin() ; it != m_pNodes.end() ; ++it )
-	{
-		CCrawlNode* pNode = *it;
-		if ( pNode->m_nType == CCrawlNode::ntHub ) nCount ++;
-	}
-
-	return nCount;
-}
-
-int32_t CCrawlSession::GetLeafCount()
-{
-	int32_t nCount = 0;
-
-	for ( auto it = m_pNodes.begin() ; it != m_pNodes.end() ; ++it )
-	{
-		CCrawlNode* pNode = *it;
-		if ( pNode->m_nType == CCrawlNode::ntLeaf ) nCount ++;
-	}
-
-	return nCount;
-}
 
 //////////////////////////////////////////////////////////////////////
 // CCrawlSession run

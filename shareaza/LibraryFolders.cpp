@@ -225,24 +225,6 @@ CLibraryFolder* CLibraryFolders::AddFolder(const wchar_t* pszPath, BOOL bShared)
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolders remove a root physical folder
 
-BOOL CLibraryFolders::RemoveFolder(CLibraryFolder* pFolder)
-{
-	CQuickLock pLock( Library.m_pSection );
-
-	auto it = std::find( m_pFolders.begin(), m_pFolders.end(), pFolder );
-	if ( it == m_pFolders.end() ) return FALSE;
-
-	pFolder->Maintain( FALSE );
-
-	pFolder->OnDelete( Settings.Library.CreateGhosts ? TRI_TRUE : TRI_FALSE );
-	m_pFolders.erase( it );
-
-	Library.Update( true );
-
-	Maintain();
-
-	return TRUE;
-}
 
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolders check if a physical folder is part of the library
@@ -302,42 +284,6 @@ CLibraryFolder* CLibraryFolders::IsSubFolderShared(const std::wstring& strPath) 
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolders check if folder is not a system directory, incomplete folder etc...
 
-bool CLibraryFolders::IsShareable(const std::wstring& strPath)
-{
-	if ( strPath.empty() )
-		return false;
-
-	// Get system paths (to compare)
-
-	const std::wstring sWindows = theApp.GetWindowsFolder();
-	if ( _wcsnicmp( sWindows.c_str(), strPath.c_str(), strPath.length() ) == 0 )
-		return false;
-
-	const std::wstring sProgramFiles64 = theApp.GetProgramFilesFolder64();
-	if ( _wcsnicmp( sProgramFiles64.c_str(), strPath.c_str(), strPath.length() ) == 0 )
-		return false;
-
-	const std::wstring sProgramFiles = theApp.GetProgramFilesFolder();
-	if ( _wcsnicmp( sProgramFiles.c_str(), strPath.c_str(), strPath.length() ) == 0 )
-		return false;
-
-	// Get various Shareaza paths (to compare)
-
-	if ( _wcsnicmp( strPath.c_str(), Settings.General.Path.c_str(), Settings.General.Path.length() ) == 0 )
-		return false;
-	if ( _wcsnicmp( Settings.General.Path.c_str(), strPath.c_str(), strPath.length() ) == 0 )
-		return false;
-
-	if ( _wcsnicmp( Settings.Downloads.IncompletePath.c_str(), strPath.c_str(), strPath.length() ) == 0 )
-		return false;
-
-	if ( _wcsicmp( strPath.c_str(), Settings.General.UserPath.c_str() ) == 0 )
-		return false;
-	if ( _wcsicmp( strPath.c_str(), ( Settings.General.UserPath + L"\\Data" ).c_str() ) == 0 )
-		return false;
-
-	return true;
-}
 
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolders file delete handler
@@ -396,19 +342,6 @@ void CLibraryFolders::ClearGhosts(BOOL bAll)
 	}
 }
 
-uint32_t CLibraryFolders::GetGhostCount() const
-{
-	CQuickLock oLock( Library.m_pSection );
-
-	uint32_t nCount = 0;
-	for ( POSITION pos = LibraryMaps.GetFileIterator() ; pos ; )
-	{
-		CLibraryFile* pFile = LibraryMaps.GetNextFile( pos );
-		if ( pFile && ! pFile->IsAvailable() ) nCount++;
-	}
-
-	return nCount;
-}
 
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolders thread scan

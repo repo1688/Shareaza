@@ -848,15 +848,6 @@ BOOL CDownloadSource::TouchedRange(QWORD nOffset, QWORD nLength) const
 //////////////////////////////////////////////////////////////////////
 // CDownloadSource colour
 
-COLORREF CDownloadSource::GetColour()
-{
-	if ( m_crColour )
-		return m_crColour;
-
-	m_crColour = m_pDownload->GetSourceColour();
-
-	return m_crColour;
-}
 
 void CDownloadSource::Close(uint32_t nRetryAfter)
 {

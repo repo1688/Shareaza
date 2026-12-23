@@ -54,7 +54,5 @@ protected:
 
 // Utilities
 protected:
-	void	PageSearchHeaderColumn(int32_t nColumnID, const wchar_t* pszCaption, const wchar_t* pszAlign);
-	void	PageSearchRowColumn(int32_t nColumnID, CMatchFile* pFile, const wchar_t* pszValue, const wchar_t* pszAlign = L"center");
 	void	PageNetworkNetwork(int32_t nID, bool* pbConnect, const wchar_t* pszName);
 };

@@ -31,7 +31,6 @@ public:
 	CUploadQueue*	SelectQueue(PROTOCOLID nProtocol, CDownload const * const pFile);
 	CUploadQueue*	SelectQueue(PROTOCOLID nProtocol, const wchar_t* pszName, QWORD nSize, uint32_t nFileState, const wchar_t* pszShareTags = NULL);
 
-	uint32_t	GetTotalBandwidthPoints(BOOL ActiveOnly = FALSE);
 //	DWORD	GetQueueCapacity();
 //	DWORD	GetQueuedCount();
 //	DWORD	GetQueueRemaining();

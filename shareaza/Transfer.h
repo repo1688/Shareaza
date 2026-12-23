@@ -28,7 +28,6 @@ public:
 	virtual BOOL	ConnectTo(const IN_ADDR* pAddress, uint16_t nPort);
 	virtual BOOL	ConnectToIPv6(const IN6_ADDR* pAddress, uint16_t nPort);
 	virtual BOOL	SSLConnectTo(const IN_ADDR* pAddress, uint16_t nPort);
-	virtual BOOL	SSLConnectToIPv6(const IN6_ADDR* pAddress, uint16_t nPort);
 	virtual void	AttachTo(CConnection* pConnection);
 	virtual void	Close(UINT nError = 0);
 

@@ -109,13 +109,11 @@ private:
 // Operations
 public:
 	std::wstring					GetSearch() const;
-	void					SetSearch(const std::wstring& sSearch);
 	BOOL					Match(const wchar_t* pszFilename, const wchar_t* pszSchemaURI, const CXMLElement* pXML, const CShareazaFile* pFile ) const;
 	TRISTATE				MatchMetadata(const wchar_t* pszSchemaURI, const CXMLElement* pXML) const;
 	BOOL					MatchMetadataShallow(const wchar_t* pszSchemaURI, const CXMLElement* pXML, bool* bReject = NULL) const;
 	void					BuildWordList(bool bExpression = true, bool bLocal=false);
 	BOOL					CheckValid(bool bExpression = true);
-	void					PrepareCheck();
 
 	// Build a regular expression filter from the search query words.
 	// Returns an empty string if not applied or if the filter was invalid.
@@ -155,7 +153,6 @@ public:
 	static CQuerySearchPtr	FromPacket(CPacket* pPacket, const SOCKADDR* pEndpoint = NULL, BOOL bGUID = FALSE);
 	static BOOL				WordMatch(const wchar_t* pszString, const wchar_t* pszFind, bool* bReject = NULL);
 	static BOOL				NumberMatch(const std::wstring& strValue, const std::wstring& strRange);
-	static void				SearchHelp();	// Shows some search help dialogs
 	static BOOL				CheckOverflow(const std::wstring& sSearch);
 
 protected:

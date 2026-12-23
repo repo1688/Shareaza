@@ -36,11 +36,9 @@ public:
 public:
 	BOOL		Browse();
 	void		Stop(BOOL bCompleted = FALSE);
-	BOOL		IsBrowsing() const;
 	float		GetProgress() const;
 	void		OnQueryHits(CQueryHit* pHits);
 	BOOL		OnPush(const Hashes::Guid& oClientID, CConnection* pConnection);
-	BOOL		OnNewFile(const CLibraryFile* pFile);
 
 	virtual BOOL	OnConnected();
 	virtual void	OnDropped();

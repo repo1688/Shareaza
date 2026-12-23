@@ -138,24 +138,6 @@ BOOL CG1Packet::Hop()
 // CG1Packet hashing
 
 // Calculate a simple hash of the bytes of the packet, and store it in the member DWORD m_nHash
-void CG1Packet::CacheHash()
-{
-	// Point pInput at the packet's buffer, where the bytes of the packet are stored
-	uint8_t* pInput = m_pBuffer;
-
-	// Start out with the packet's hash set to 0
-	m_nHash = 0;
-
-	// Loop once for every byte in the packet
-	for ( uint32_t nPosition = m_nLength ; nPosition ; nPosition-- ) // If there are 10 bytes in the packet, loops 10 times, the loop doesn't use this index
-	{
-		// Use the byte under pInput to adjust a simple 4 byte hash of the packet
-		m_nHash = ( m_nHash << 8 ) | ( ( m_nHash >> 24 ) ^ *pInput++ ); // After reading the byte under pInput, move to the next one
-	}
-
-	// If the last bit in the hash is 0, make it a 1
-	m_nHash |= 1;
-}
 
 //////////////////////////////////////////////////////////////////////
 // CG1Packet string conversion

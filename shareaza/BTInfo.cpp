@@ -395,37 +395,6 @@ uint32_t CBTInfo::GetInfoSize() const
 	return m_nInfoSize;
 }
 
-BOOL CBTInfo::CheckInfoData()
-{
-	assert( m_pSource.m_nLength );
-
-	if ( ! m_pSource.m_nLength ) return FALSE;
-
-	auto_ptr< CBENode > pNode ( CBENode::Decode( &m_pSource ) );
-	if ( ! pNode.get() )
-		return FALSE;
-
-	const CBENode* pRoot = pNode.get();
-	const CBENode* pInfo = pRoot->GetNode( "info" );
-
-	if ( pInfo && pInfo->m_nSize &&
-		 pInfo->m_nPosition + pInfo->m_nSize < m_pSource.m_nLength )
-	{
-		Hashes::BtHash oBTH;
-		CSHA pBTH;
-		pBTH.Add( &m_pSource.m_pBuffer[pInfo->m_nPosition], (uint32_t)pInfo->m_nSize );
-		pBTH.Finish();
-		pBTH.GetHash( &oBTH[0] );
-
-		if ( oBTH == m_oBTH )
-		{
-			m_nInfoStart = (uint32_t)pInfo->m_nPosition;
-			m_nInfoSize	 = (uint32_t)pInfo->m_nSize;
-			return TRUE;
-		}
-	}
-	return FALSE;
-}
 
 //////////////////////////////////////////////////////////////////////
 // CBTInfo load torrent info from buffer
@@ -1112,17 +1081,6 @@ BOOL CBTInfo::FinishBlockTest(uint32_t nBlock)
 //////////////////////////////////////////////////////////////////////
 // CBTInfo tracker handling
 
-void CBTInfo::SetTrackerAccess(uint32_t tNow)
-{
-	// Check that there should be a tracker
-	if ( m_oTrackers.empty() )
-		return;
-
-	assert( m_nTrackerIndex >= 0 && m_nTrackerIndex < m_oTrackers.size() );
-
-	// Set the current tracker's access time
-	m_oTrackers[ m_nTrackerIndex ].m_tLastAccess = tNow;
-}
 
 void CBTInfo::SetTrackerSucceeded(uint32_t tNow)
 {
@@ -1226,44 +1184,7 @@ std::wstring CBTInfo::GetTrackerAddress(int32_t nTrackerIndex) const
 	return m_oTrackers[ nTrackerIndex ].m_sAddress;
 }
 
-TRISTATE CBTInfo::GetTrackerStatus(int32_t nTrackerIndex) const
-{
-	if ( m_oTrackers.empty() )
-		return TRI_UNKNOWN;
 
-	if ( nTrackerIndex == -1 )
-		nTrackerIndex = m_nTrackerIndex;
-
-	if ( nTrackerIndex == -1 )
-		return TRI_UNKNOWN;
-
-	assert( nTrackerIndex >= 0 && nTrackerIndex < m_oTrackers.size() );
-
-	if ( ! m_oTrackers[ nTrackerIndex ].m_tNextTry &&
-		 ! m_oTrackers[ nTrackerIndex ].m_tLastSuccess )
-		return TRI_UNKNOWN;
-	else if ( m_oTrackers[ nTrackerIndex ].m_tNextTry >
-		m_oTrackers[ nTrackerIndex ].m_tLastSuccess )
-		return TRI_FALSE;
-	else
-		return TRI_TRUE;
-}
-
-int32_t CBTInfo::GetTrackerTier(int32_t nTrackerIndex) const
-{
-	if ( m_oTrackers.empty() )
-		return 0;
-
-	if ( nTrackerIndex == -1 )
-		nTrackerIndex = m_nTrackerIndex;
-
-	if ( nTrackerIndex == -1 )
-		return 0;
-
-	assert( nTrackerIndex >= 0 && nTrackerIndex < m_oTrackers.size() );
-
-	return m_oTrackers[ nTrackerIndex ].m_nTier;
-}
 
 uint32_t CBTInfo::GetTrackerNextTry() const
 {
@@ -1324,12 +1245,6 @@ int32_t CBTInfo::AddTracker(const CBTTracker& oTracker)
 	return (int32_t)m_oTrackers.size() - 1;
 }
 
-void CBTInfo::RemoveAllTrackers()
-{
-	m_nTrackerIndex = -1;
-	m_nTrackerMode = CBTInfo::tNull;
-	m_oTrackers.clear();
-}
 
 std::wstring CBTInfo::GetTrackerHash() const
 {

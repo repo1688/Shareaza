@@ -46,7 +46,6 @@ public:
 	std::wstring			GetContentWords() const;
 	CXMLElement*	ToXML();
 	BOOL			FromXML(CXMLElement* pXML);
-	std::wstring			ToGnucleusString() const;
 	BOOL			FromGnucleusString(std::wstring& str);
 
 	// Adds new item to CLiveList object

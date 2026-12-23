@@ -104,17 +104,13 @@ protected:
 	
 public:
 	void		UpdateStats();
-	void		AddHits(const CQueryHit* pHits, const CQuerySearch* pFilter = NULL);
 	uint32_t		FileToItem(CMatchFile* pFile);
 	void		Clear();
 	BOOL		Select(CMatchFile* pFile, CQueryHit* pHit, BOOL bSelected = TRUE);
-	CMatchFile*	GetSelectedFile(BOOL bFromHit = FALSE) const;
 	CQueryHit*	GetSelectedHit() const;
-	INT_PTR		GetSelectedCount() const;
 	BOOL		ClearSelection();
 	void		Filter();
 	std::wstring		CreateRegExpFilter(const std::wstring& strPattern);
-	void		SelectSchema(CSchemaPtr pSchema, CSchemaMemberList* pColumns);
 	void		SetSortColumn(int32_t nColumn = -1, BOOL bDirection = FALSE);
 	void		UpdateRange(uint32_t nMin = 0, uint32_t nMax = 0xFFFFFFFF);
 	void		ClearUpdated();
@@ -172,7 +168,6 @@ public:
 
 	BOOL		Add(CQueryHit* pHit, BOOL bForce = FALSE);
 	BOOL		Check(CQueryHit* pHit) const;
-	BOOL		Expand(BOOL bExpand = TRUE);
 	inline int32_t	Compare(CMatchFile* pFile) const;
 	void		Ban(int32_t nBanLength);	// Ban by hashes and by hit host IPs
 	
@@ -215,19 +210,16 @@ public:
 	void		RefreshStatus();
 
 	// Count bogus status setted Hits
-	uint32_t		GetBogusHitsCount() const;
 
 	// Count Hits
 	uint32_t		GetTotalHitsCount() const;
 
 	// Sum Hits speeds
-	uint32_t		GetTotalHitsSpeed() const;
 
 	// Get first available Hits Schema
 	CSchemaPtr	GetHitsSchema() const;
 
 	// Change Hits bogus status
-	void		SetBogus( BOOL bBogus = TRUE );
 
 	// Clear selection of file itself and all Hits
 	BOOL		ClearSelection();
@@ -236,28 +228,21 @@ public:
 	BOOL		IsValid() const;
 
 	// Get partial count of best Hit
-	uint32_t		GetBestPartial() const;
 	
 	// Get rating of best Hit
-	int32_t			GetBestRating() const;
 
 	// Get address of best Hit
-	IN_ADDR		GetBestAddress() const;
 
 	// Get vendor name of best Hit
-	const wchar_t*		GetBestVendorName() const;
 
 	// Get country code of best Hit
-	const wchar_t*		GetBestCountry() const;
 
 	// Get schema of best Hit
 	CSchemaPtr	GetBestSchema() const;
 	
 	// Get measured of best Hit
-	TRISTATE	GetBestMeasured() const;
 
 	// Get browse host flag of best Hit
-	BOOL		GetBestBrowseHost() const;
 	
 	// Is this file known (i.e. exist in Library)?
 	// TRI_UNKNOWN	- Not
@@ -266,14 +251,9 @@ public:
 	TRISTATE	GetLibraryStatus();
 
 	// Get some data for interface
-	void		GetQueueTip(std::wstring& sPartial) const;
-	void		GetPartialTip(std::wstring& sQueue) const;
-	void		GetUser(std::wstring& sUser) const;
-	void		GetStatusTip(std::wstring& sStatus, COLORREF& crStatus);
 
 	// Output some data
 	void		AddHitsToXML(CXMLElement* pXML) const;
-	CSchemaPtr	AddHitsToMetadata(CMetaList& oMetadata) const;
 
 	void		SanityCheck();
 

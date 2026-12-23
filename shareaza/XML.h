@@ -83,7 +83,6 @@ public:
 	BOOL			Equals(const CXMLElement* pXML) const;
 	// Add missing elements and attributes from pInput, preserve or overwrite existing
 	BOOL			Merge(const CXMLElement* pInput, BOOL bOverwrite = FALSE);
-	std::wstring			GetRecursiveWords() const;
 
 	static CXMLElement*	FromString(const wchar_t* pszXML, BOOL bHeader = FALSE, std::wstring* pEncoding = NULL);
 	static CXMLElement* FromBytes(uint8_t* pByte, uint32_t nByte, BOOL bHeader = FALSE);

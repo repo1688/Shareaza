@@ -76,46 +76,6 @@ void CSchemaChild::Clear()
 //////////////////////////////////////////////////////////////////////
 // CSchemaChild member copy
 
-BOOL CSchemaChild::MemberCopy(CXMLElement* pLocal, CXMLElement* pRemote, BOOL bToRemote, BOOL bAggressive) const
-{
-	if ( ! pLocal || ! pRemote ) return FALSE;
-
-	BOOL bChanged = FALSE;
-
-	for ( POSITION pos = m_pMap.GetHeadPosition() ; pos ; )
-	{
-		CSchemaChildMapPtr pMap = m_pMap.GetNext( pos );
-		const CXMLAttribute* pAttribute1	= NULL;
-		const CXMLAttribute* pAttribute2	= NULL;
-
-		if ( bToRemote )
-		{
-			pAttribute1 = pLocal->GetAttribute( pMap->m_sLocal.c_str() );
-			pAttribute2 = pRemote->GetAttribute( pMap->m_sRemote.c_str() );
-		}
-		else
-		{
-			pAttribute1 = pRemote->GetAttribute( pMap->m_sRemote.c_str() );
-			pAttribute2 = pLocal->GetAttribute( pMap->m_sLocal.c_str() );
-		}
-
-		if ( pAttribute1 && ( ! pAttribute2 || bAggressive ) )
-		{
-			std::wstring strValue( pAttribute1->GetValue() );
-
-			if ( pMap->m_bIdentity ) CXMLNode::UniformString( strValue );
-
-			if ( bToRemote )
-				pRemote->AddAttribute( pMap->m_sRemote.c_str(), strValue.c_str() );
-			else
-				pLocal->AddAttribute( pMap->m_sLocal.c_str(), strValue.c_str() );
-
-			bChanged = TRUE;
-		}
-	}
-
-	return bChanged;
-}
 
 //////////////////////////////////////////////////////////////////////
 // CSchemaChildMap construction

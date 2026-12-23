@@ -839,12 +839,6 @@ void CDownloadWithTorrent::CloseTorrent()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTorrent stats
 
-float CDownloadWithTorrent::GetRatio() const
-{
-	return float( m_pTorrent.m_nTotalUpload * 10000 /
-		( m_pTorrent.m_nTotalDownload ? m_pTorrent.m_nTotalDownload :
-		m_pTorrent.m_nSize ) ) / 100.0f;
-}
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTorrent Check if it's okay to start a new download transfer

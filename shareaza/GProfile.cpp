@@ -184,33 +184,6 @@ std::wstring CGProfile::GetNick() const
 	return std::wstring();
 }
 
-std::wstring CGProfile::GetLocation() const
-{
-	if ( const CXMLElement* pLocation = m_pXML->GetElementByName( L"location" ) )
-	{
-		if ( const CXMLElement* pPolitical = pLocation->GetElementByName( L"political" ) )
-		{
-			std::wstring strCity = pPolitical->GetAttributeValue( L"city" );
-			std::wstring strState = pPolitical->GetAttributeValue( L"state" );
-			std::wstring strCountry = pPolitical->GetAttributeValue( L"country" );
-
-			std::wstring str = strCity;
-			if ( strState.length() )
-			{
-				if ( str.length() ) str += L", ";
-				str += strState;
-			}
-			if ( strCountry.length() )
-			{
-				if ( str.length() ) str += L", ";
-				str += strCountry;
-			}
-
-			return str;
-		}
-	}
-	return std::wstring();
-}
 
 std::wstring CGProfile::GetContact(const wchar_t* pszType) const
 {

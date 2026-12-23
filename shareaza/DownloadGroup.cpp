@@ -58,24 +58,10 @@ void CDownloadGroup::Clear()
 //////////////////////////////////////////////////////////////////////
 // CDownloadGroup set selection cookie
 
-void CDownloadGroup::SetCookie(int32_t nCookie)
-{
-	for ( POSITION pos = GetIterator() ; pos ; )
-	{
-		GetNext( pos )->m_nGroupCookie = nCookie;
-	}
-}
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadGroup list copy
 
-void CDownloadGroup::CopyList(CListCompat< CDownload* >& pList)
-{
-	for ( POSITION pos = GetIterator() ; pos ; )
-	{
-		pList.push_back( GetNext( pos ) );
-	}
-}
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadGroup conditional add
@@ -150,19 +136,6 @@ BOOL CDownloadGroup::Link(CDownload* pDownload)
 //////////////////////////////////////////////////////////////////////
 // CDownloadGroup conditional add all downloads
 
-int32_t CDownloadGroup::LinkAll()
-{
-	int32_t nCount = 0;
-
-	ASSUME_LOCK( Transfers.m_pSection );
-
-	for ( POSITION pos = Downloads.GetIterator() ; pos ; )
-	{
-		nCount += Link( Downloads.GetNext( pos ) );
-	}
-
-	return nCount;
-}
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadGroup add/remove a filter

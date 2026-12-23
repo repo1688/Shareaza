@@ -31,7 +31,6 @@ public:
 	CXMLElement*	GetXML(const wchar_t* pszElement = NULL, BOOL bCreate = FALSE);
 	std::wstring			GetNick() const;
 	std::wstring			GetContact(const wchar_t* pszType) const;
-	std::wstring			GetLocation() const;
 	uint32_t			GetPackedGPS() const;
 
 	CG2Packet*		CreateAvatar() const;

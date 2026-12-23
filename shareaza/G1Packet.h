@@ -47,7 +47,6 @@ public:
 	BOOL Hop(); // Make sure the TTL is 2 or more, and then make it one less and the hops count one more
 
 	// Hash the packet
-	void CacheHash();
 
 	// Get the packet's type, GUID, and all its bytes
 	virtual std::wstring GetType() const;

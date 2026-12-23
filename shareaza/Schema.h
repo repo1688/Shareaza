@@ -13,9 +13,7 @@ typedef const CSchemaChild* CSchemaChildPtr;
 class CSchemaColumns
 {
 public:
-	static BOOL		LoadColumns(CSchemaPtr pSchema, CSchemaMemberList* pColumns);
 	static BOOL		SaveColumns(CSchemaPtr pSchema, CSchemaMemberList* pColumns);
-	static BOOL		ToggleColumnHelper(CSchemaPtr pSchema, CSchemaMemberList* pSource, CSchemaMemberList* pTarget, UINT nToggleID, BOOL bSave = FALSE);
 };
 
 class CSchema  
@@ -54,18 +52,12 @@ public:
 	POSITION		GetMemberIterator() const;
 	CSchemaMemberPtr GetNextMember(POSITION& pos) const;
 	CSchemaMemberPtr GetMember(const wchar_t* pszName) const;
-	INT_PTR			GetMemberCount() const;
 	const CXMLElement* GetType(const CXMLElement* pRoot, const wchar_t* pszName) const;
-	std::wstring			GetFirstMemberName() const;
 	void			Clear();
 	BOOL			Load(const wchar_t* pszName);
-	CSchemaChildPtr	GetContained(const wchar_t* pszURI) const;
-	std::wstring			GetContainedURI(Type nType) const;
 	CXMLElement*	Instantiate(BOOL bNamespace = FALSE) const;
 	BOOL			Validate(CXMLElement* pXML, BOOL bFix) const;
 	std::wstring			GetIndexedWords(const CXMLElement* pXML) const;
-	std::wstring			GetVisibleWords(const CXMLElement* pXML) const;
-	void			ResolveTokens(std::wstring& str, CXMLElement* pXML) const;
 
 protected:
 	std::wstring			m_sURI;

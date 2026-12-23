@@ -166,7 +166,6 @@ private:
 	bool		GetLanguageId(LPVOID pBuffer, UINT nSize, uint16_t nLangId, uint32_t &nId, bool bOnlyPrimary = false);
 
 	// Module Manifest Validation
-	bool		ValidateManifest(const wchar_t* pszPath);
 
 	// Windows Installer
 	bool		ReadMSI(uint32_t nIndex, const wchar_t* pszPath);

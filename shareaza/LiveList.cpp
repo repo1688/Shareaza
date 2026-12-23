@@ -104,13 +104,6 @@ void CLiveItem::SetImage(int32_t nColumn, int32_t nImage)
 	m_nImage[ nColumn ] = nImage;
 }
 
-void CLiveItem::SetMaskOverlay(UINT nMaskOverlay)
-{
-	assert( (this) != NULL );
-
-	m_bModified = ( m_nMaskOverlay != nMaskOverlay );
-	m_nMaskOverlay = nMaskOverlay;
-}
 
 //////////////////////////////////////////////////////////////////////
 // CLiveItem format

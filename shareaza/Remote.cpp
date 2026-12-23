@@ -550,29 +550,7 @@ void CRemote::PageSearch()
 	Output( L"searchFooter" );
 }
 
-void CRemote::PageSearchHeaderColumn(int32_t nColumnID, const wchar_t* pszCaption, const wchar_t* pszAlign)
-{
-	std::wstring str;
-	str = std::format( L"{}",  nColumnID  );
-	Add( L"column_id", str.c_str() );
-	Add( L"column_align", pszAlign );
-	Add( L"column_caption", pszCaption );
-	Output( L"searchColumn" );
-	Prepare( L"column_" );
-}
 
-void CRemote::PageSearchRowColumn(int32_t nColumnID, CMatchFile* pFile, const wchar_t* pszValue, const wchar_t* pszAlign)
-{
-	std::wstring str;
-	str = std::format( L"{}",  nColumnID  );
-	Add( L"column_id", str.c_str() );
-	Add( L"column_align", pszAlign );
-	Add( L"row_urn", pFile->GetURN().c_str() );
-	Add( L"row_value", pszValue );
-	Output( L"searchRowColumn" );
-	Prepare( L"column_" );
-	Prepare( L"row_" );
-}
 
 /////////////////////////////////////////////////////////////////////////////
 // CRemote page : newsearch

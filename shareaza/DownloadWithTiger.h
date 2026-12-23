@@ -39,7 +39,6 @@ private:
 
 // Operations
 public:
-	BOOL		GetNextVerifyRange(QWORD& nOffset, QWORD& nLength, BOOL& bSuccess, int32_t nHash = HASH_NULL) const;
 	BOOL		NeedTigerTree() const;
 	BOOL		SetTigerTree(uint8_t* pTiger, uint32_t nTiger, BOOL bLevel1 = FALSE);
 	const CTigerTree* GetTigerTree() const;
@@ -86,7 +85,6 @@ public:
 	bool			FromXML(const tinyxml2::XMLElement* pNode);
 
 private:
-	uint32_t		GetValidationCookie() const;
 	BOOL		FindNewValidationBlock(int32_t nHash);
 	void		ContinueValidation();
 	void		FinishValidation();

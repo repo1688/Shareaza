@@ -69,19 +69,15 @@ public:
 	// Get network wide file creation time (seconds, as time())
 	uint32_t			GetCreationTime();
 	// Set network wide file creation time (seconds, as time())
-	BOOL			SetCreationTime(uint32_t tTime);
 	BOOL			CheckFileAttributes(QWORD nSize, BOOL bSharedOnly, BOOL bAvailableOnly) const;
 	inline BOOL		IsSharedOverride() const { return m_bShared != TRI_UNKNOWN; }
 	// Is it a real file (i.e. not a ghost file)?
 	inline bool		IsAvailable() const { return m_pFolder != NULL; }
-	const CLibraryFolder* GetFolderPtr() const;
 	BOOL			IsSchemaURI(const wchar_t* pszURI) const;
 	BOOL			IsRated() const;		// File rated (or commented)
-	BOOL			IsRatedOnly() const;	// File rated but have no metadata
 	BOOL			IsHashed() const;		// File fully hashed
 	BOOL			IsNewFile() const;
 	BOOL			IsReadable() const;
-	BOOL			Rebuild();
 	BOOL			Rename(const wchar_t* pszName);
 	BOOL			Delete(BOOL bDeleteGhost = FALSE);
 	// Get any useful data (i.e. metadata, sources, hashes etc.) from specified file
@@ -90,7 +86,6 @@ public:
 	BOOL			SetMetadata(CXMLElement*& pXML, BOOL bMerge = FALSE, BOOL bOverwrite = FALSE);
 	BOOL			MergeMetadata(CXMLElement*& pXML, BOOL bOverwrite);
 	BOOL			MergeMetadata(const CXMLElement* pXML);
-	void			ClearMetadata();
 	std::wstring			GetMetadataWords() const;
 	void			ModifyMetadata();		// Mark metadata as modified
 	CTigerTree*		GetTigerTree();
@@ -122,7 +117,6 @@ public:
 	// $meta:magnet$	- file magnet-link
 	// $meta:number$	- file number in string array
 	// Unknown variables will be replaced by "N/A" string.
-	BOOL			PrepareDoc(const wchar_t* pszTemplate, std::vector< std::wstring >& oDocs) const;
 
 	inline QWORD GetBase() const
 	{

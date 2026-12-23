@@ -379,32 +379,7 @@ bool CDownload::IsShared() const
 		( Settings.BitTorrent.EnableToday && IsTorrent() && ( IsSeeding() || IsStarted() ) );
 }
 
-uint32_t CDownload::GetDateAddedInSeconds() const
-{
-	return m_tAdded;
-}
 
-std::wstring CDownload::GetDateAdded() const
-{
-	const ULONGLONG EPOCH_DIFFERENCE = 116444736000000000ULL;
-	ULARGE_INTEGER uli;
-	uli.QuadPart = static_cast<ULONGLONG>(m_tAdded) * 10000000 + EPOCH_DIFFERENCE;
-
-	// Convert ULARGE_INTEGER to FILETIME
-	FILETIME ft;
-	ft.dwLowDateTime = uli.LowPart;
-	ft.dwHighDateTime = uli.HighPart;
-
-	// Convert FILETIME to SYSTEMTIME
-	SYSTEMTIME st;
-	FileTimeToSystemTime(&ft, &st);
-
-	// Format the SYSTEMTIME to a CString
-	std::wstring result;
-	result = std::format( L"{:02}/{:02}/{:04} {:02}:{:02}:{:02}",  st.wDay,  st.wMonth,  st.wYear,  st.wHour,  st.wMinute,  st.wSecond );
-
-	return result;
-}
 
 std::wstring CDownload::GetDownloadStatus() const
 {
@@ -469,10 +444,6 @@ std::wstring CDownload::GetDownloadStatus() const
 	return strText;
 }
 
-int32_t CDownload::GetClientStatus() const
-{
-	return IsCompleted() ? -1 : (int32_t)GetEffectiveSourceCount();
-}
 
 std::wstring CDownload::GetDownloadSources() const
 {
@@ -766,83 +737,6 @@ BOOL CDownload::PrepareFile()
 //////////////////////////////////////////////////////////////////////
 // CDownload seed
 
-BOOL CDownload::SeedTorrent()
-{
-	if ( IsMoving() || IsCompleted() )
-		return FALSE;
-
-	assert( IsFileOpen() == FALSE );
-	if ( IsFileOpen() )
-		return FALSE;
-
-	assert( m_pTorrent.GetCount() );
-
-	auto_ptr< CFragmentedFile > pFragmentedFile( new CFragmentedFile );
-	if ( ! pFragmentedFile.get() )
-		// Out of memory
-		return FALSE;
-
-	if ( ! pFragmentedFile->Open( m_pTorrent, FALSE ) )
-	{
-		SetFileError( pFragmentedFile->GetFileError(), pFragmentedFile->GetFileErrorString().c_str() );
-		return FALSE;
-	}
-
-	AttachFile( pFragmentedFile.release() );
-
-	if ( IsSingleFileTorrent() )
-	{
-		// Refill missed hashes for single-file torrent
-		CBTInfo::CBTFile* pBTFile = m_pTorrent.m_pFiles.GetHead();
-		if ( ! m_pTorrent.m_oSHA1 && pBTFile->m_oSHA1 )
-			m_pTorrent.m_oSHA1 = pBTFile->m_oSHA1;
-		if ( ! m_pTorrent.m_oTiger && pBTFile->m_oTiger )
-			m_pTorrent.m_oTiger = pBTFile->m_oTiger;
-		if ( ! m_pTorrent.m_oED2K && pBTFile->m_oED2K )
-			m_pTorrent.m_oED2K = pBTFile->m_oED2K;
-		if ( ! m_pTorrent.m_oMD5 && pBTFile->m_oMD5 )
-			m_pTorrent.m_oMD5 = pBTFile->m_oMD5;
-
-		// Refill missed hash for library file
-		CQuickLock oLock( Library.m_pSection );
-		if ( CLibraryFile* pLibraryFile = LibraryMaps.LookupFileByPath( pBTFile->FindFile().c_str() ) )
-		{
-			if ( ! pLibraryFile->m_oBTH && m_oBTH )
-			{
-				Library.RemoveFile( pLibraryFile );
-
-				pLibraryFile->m_oBTH = m_oBTH;
-
-				Library.AddFile( pLibraryFile );
-			}
-		}
-	}
-
-	// Refill missed hashes
-	if ( ! m_oSHA1 && m_pTorrent.m_oSHA1 )
-		m_oSHA1 = m_pTorrent.m_oSHA1;
-	if ( ! m_oTiger && m_pTorrent.m_oTiger )
-		 m_oTiger = m_pTorrent.m_oTiger;
-	if ( ! m_oED2K && m_pTorrent.m_oED2K )
-		m_oED2K = m_pTorrent.m_oED2K;
-	if ( ! m_oMD5 && m_pTorrent.m_oMD5 )
-		m_oMD5 = m_pTorrent.m_oMD5;
-
-	GenerateTorrentDownloadID();
-
-	m_bSeeding = TRUE;
-	m_bComplete = true;
-	m_tCompleted = GetTickCount();
-	m_bVerify = TRI_TRUE;
-
-	memset( m_pTorrentBlock, TRI_TRUE, m_nTorrentBlock );
-	m_nTorrentSuccess = m_nTorrentBlock;
-
-	MakeComplete();
-	ResetVerification();
-
-	return TRUE;
-}
 
 //////////////////////////////////////////////////////////////////////
 // CDownload load and save
@@ -1009,26 +903,7 @@ BOOL CDownload::OnVerify(const CLibraryFile* pFile, TRISTATE bVerified)
 
 
 
-void CDownload::ForceComplete()
-{
-	m_bPaused = FALSE;
-	m_bTempPaused = FALSE;
-	m_bVerify = TRI_FALSE;
-	MakeComplete();
-	StopTrying();
-	Share( FALSE );
-	OnDownloaded();
-}
 
-BOOL CDownload::Launch(int32_t nIndex, CRazaSingleLock* pLock, BOOL bForceOriginal)
-{
-	UNREFERENCED_PARAMETER( nIndex );
-	UNREFERENCED_PARAMETER( pLock );
-	UNREFERENCED_PARAMETER( bForceOriginal );
-
-	// 外部程序集成已移除：不再启动已下载文件。
-	return FALSE;
-}
 
 BOOL CDownload::Enqueue(int32_t nIndex, CRazaSingleLock* pLock)
 {

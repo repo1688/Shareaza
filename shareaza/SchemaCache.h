@@ -58,7 +58,6 @@ public:
 			) ? pSchema : NULL;
 	}
 
-	std::wstring GetFilter(const wchar_t* pszURI) const;
 
 	inline bool IsFilter(const std::wstring& sType) const
 	{

@@ -1183,40 +1183,8 @@ void CSettings::OnChangeConnectionSpeed()
 //////////////////////////////////////////////////////////////////////
 // CSettings startup
 
-BOOL CSettings::CheckStartup()
-{
-	return ! CRegistry::GetString( NULL, CLIENT_NAME_T, L"",
-		L"Software\\Microsoft\\Windows\\CurrentVersion\\Run" ).empty();
-}
 
-void CSettings::SetStartup(BOOL bStartup)
-{
-	if ( bStartup )
-	{
-		std::wstring strCommand;
-		strCommand = std::format( L"\"{}\" -tray",  theApp.m_strBinaryPath.c_str()  );
-		CRegistry::SetString( NULL, CLIENT_NAME_T, strCommand.c_str(),
-			L"Software\\Microsoft\\Windows\\CurrentVersion\\Run" );
-	}
-	else
-	{
-		CRegistry::DeleteValue( NULL, CLIENT_NAME_T,
-			L"Software\\Microsoft\\Windows\\CurrentVersion\\Run" );
-	}
-}
 
-void CSettings::ClearSearches()
-{
-	for ( int32_t i = 0; ; i++ )
-	{
-		std::wstring strEntry;
-		strEntry = std::format( L"Search.{:02}",  i + 1  );
-		std::wstring strValue( theApp.GetProfileString( L"Search", strEntry.c_str() ) );
-		if ( strValue.empty() )
-			break;
-		theApp.WriteProfileString( L"Search", strEntry.c_str(), NULL );
-	}
-}
 
 //////////////////////////////////////////////////////////////////////
 // CSettings speed
@@ -1331,47 +1299,6 @@ const std::wstring CSettings::SmartVolume(QWORD nVolume, int32_t nVolumeUnits, b
 	return Settings.General.LanguageRTL ? L"\x200E" + strVolume : strVolume;
 }
 
-QWORD CSettings::ParseVolume(const std::wstring& strVolume, int32_t nReturnUnits) const
-{
-	double val = 0;
-	std::wstring strSize( strVolume );
-
-	// Skip Unicode RTL marker if it's present
-	if ( strSize.substr( 0,  1  ) == L"\x200E" ) strSize = strSize.substr( (std::min)( size_t(  1  ), strSize.size() ) );
-
-	// Return early if there is no number in the string
-	if ( _stscanf( strSize.c_str(), L"%lf", &val ) != 1 ) return 0ul;
-
-	// Return early if the number is negative
-	if ( val < 0 ) return 0ul;
-
-	if ( wcsstr( strSize.c_str(), L"B" ) )
-		// Convert to bits if Bytes were passed in
-		val *= 8.0f;
-	else if ( !wcsstr( strSize.c_str(), L"b" ) )
-		// If bits or Bytes are not indicated return 0
-		return 0ul;
-
-	// Work out what units are represented in the string
-	if ( wcsstr( strSize.c_str(), L"K" ) || wcsstr( strSize.c_str(), L"k" ) )		// Kilo
-		val *= fKilo;
-	else if ( wcsstr( strSize.c_str(), L"M" ) || wcsstr( strSize.c_str(), L"m" ) )	// Mega
-		val *= fMega;
-	else if ( wcsstr( strSize.c_str(), L"G" ) || wcsstr( strSize.c_str(), L"g" ) )	// Giga
-		val *= fGiga;
-	else if ( wcsstr( strSize.c_str(), L"T" ) || wcsstr( strSize.c_str(), L"t" ) )	// Tera
-		val *= fTera;
-	else if ( wcsstr( strSize.c_str(), L"P" ) || wcsstr( strSize.c_str(), L"p" ) )	// Peta
-		val *= fPeta;
-	else if ( wcsstr( strSize.c_str(), L"E" ) || wcsstr( strSize.c_str(), L"e" ) )	// Exa
-		val *= fExa;
-
-	// Convert to required Units
-	val /= nReturnUnits;
-
-	// Convert double to DWORD and return
-	return static_cast< QWORD >( val );
-}
 
 //////////////////////////////////////////////////////////////////////
 // CSettings::CheckBandwidth

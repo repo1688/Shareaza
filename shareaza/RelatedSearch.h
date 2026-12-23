@@ -27,19 +27,14 @@ public:
 // Operations
 public:
 	BOOL		CanSearchForThis();
-	BOOL		RunSearchForThis();
 public:
 	BOOL		CanSearchForSimilar();
-	BOOL		RunSearchForSimilar();
 public:
 	BOOL		CanSearchForArtist();
-	BOOL		RunSearchForArtist();
 public:
 	BOOL		CanSearchForAlbum();
-	BOOL		RunSearchForAlbum();
 public:
 	BOOL		CanSearchForSeries();
-	BOOL		RunSearchForSeries();
 protected:
 	static std::wstring Tokenise(const wchar_t* psz);
 

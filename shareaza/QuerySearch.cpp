@@ -1523,32 +1523,6 @@ std::wstring CQuerySearch::GetSearch() const
 	return HasHash() ? GetURN() : m_sSearch;
 }
 
-void CQuerySearch::SetSearch(const std::wstring& sSearch)
-{
-	m_sSearch.clear();
-	m_oTiger.clear();
-	m_oSHA1.clear();
-	m_oED2K.clear();
-	m_oMD5.clear();
-	m_oBTH.clear();
-
-	m_oTiger.fromUrn( sSearch.c_str() ) || m_oTiger.fromUrn< Hashes::base16Encoding >( sSearch.c_str() );
-	m_oSHA1.fromUrn( sSearch.c_str() ) || m_oSHA1.fromUrn< Hashes::base16Encoding >( sSearch.c_str() );
-	m_oED2K.fromUrn( sSearch.c_str() );
-	m_oMD5.fromUrn( sSearch.c_str() );
-	m_oBTH.fromUrn( sSearch.c_str() ) || m_oBTH.fromUrn< Hashes::base16Encoding >( sSearch.c_str() );
-	if ( ! HasHash() )
-	{
-		m_oTiger.fromString( sSearch.c_str() ) || m_oTiger.fromString< Hashes::base16Encoding >( sSearch.c_str() ) ||
-		m_oSHA1.fromString( sSearch.c_str() ) || m_oSHA1.fromString< Hashes::base16Encoding >( sSearch.c_str() ) ||
-		m_oED2K.fromString( sSearch.c_str() ) ||
-		m_oMD5.fromString( sSearch.c_str() ) ||
-		m_oBTH.fromString( sSearch.c_str() ) || m_oBTH.fromString< Hashes::base16Encoding >( sSearch.c_str() );
-	}
-	if ( ! HasHash() )
-		// Keyword search
-		m_sSearch = sSearch;
-}
 
 //////////////////////////////////////////////////////////////////////
 // CQuerySearch matching
@@ -1945,18 +1919,7 @@ void CQuerySearch::BuildWordList(bool bExpression, bool /* bLocal */ )
 //////////////////////////////////////////////////////////////////////
 // CQuerySearch open window
 
-void CQuerySearch::PrepareCheck()
-{
-	m_oWords.clear();
-	m_oNegWords.clear();
-	m_oURNs.clear();
-	m_oKeywordHashList.clear();
-	m_sKeywords.clear();
-}
 
-void CQuerySearch::SearchHelp()
-{
-}
 
 std::wstring CQuerySearch::BuildRegExp(const std::wstring& strPattern) const
 {

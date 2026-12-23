@@ -49,12 +49,6 @@ CDownloadWithTiger::~CDownloadWithTiger()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTiger informational access
 
-uint32_t CDownloadWithTiger::GetValidationCookie() const
-{
-	CQuickLock oLock( m_pTigerSection );
-
-	return m_nVerifyCookie;
-}
 
 uint32_t CDownloadWithTiger::GetVerifyLength(PROTOCOLID nProtocol, int32_t nHash) const
 {
@@ -85,94 +79,6 @@ uint32_t CDownloadWithTiger::GetVerifyLength(PROTOCOLID nProtocol, int32_t nHash
 	return 0;
 }
 
-BOOL CDownloadWithTiger::GetNextVerifyRange(QWORD& nOffset, QWORD& nLength, BOOL& bSuccess, int32_t nHash) const
-{
-	ASSUME_LOCK( Transfers.m_pSection );
-	CQuickLock oLock( m_pTigerSection );
-
-	if ( nOffset >= m_nSize )
-		return FALSE;
-
-	if ( ! ( IsTigerSet() || IsHashsetSet() || IsTorrentSet() ) )
-		return FALSE;
-
-	if ( nHash == HASH_NULL )
-	{
-		if ( IsTorrentSet() )
-			nHash = HASH_TORRENT;
-		else if ( IsTigerSet() )
-			nHash = HASH_TIGERTREE;
-		else if ( IsHashsetSet() )
-			nHash = HASH_ED2K;
-	}
-
-	QWORD nBlockCount, nBlockSize;
-	uint8_t* pBlockPtr;
-
-	switch ( nHash )
-	{
-	case HASH_TIGERTREE:
-		if ( !IsTigerSet() )
-			return FALSE;
-
-		pBlockPtr	= m_pTigerBlock;
-		nBlockCount	= m_nTigerBlock;
-		nBlockSize	= m_nTigerSize;
-		break;
-
-	case HASH_ED2K:
-		if ( !IsHashsetSet() )
-			return FALSE;
-
-		pBlockPtr	= m_pHashsetBlock;
-		nBlockCount	= m_nHashsetBlock;
-		nBlockSize	= ED2K_PART_SIZE;
-		break;
-
-	case HASH_TORRENT:
-		if ( !IsTorrentSet() )
-			return FALSE;
-
-		pBlockPtr	= m_pTorrentBlock;
-		nBlockCount	= m_nTorrentBlock;
-		nBlockSize	= m_nTorrentSize;
-		break;
-
-	default:
-		return FALSE;
-	}
-
-	if ( nBlockSize == 0 )
-		return FALSE;
-
-	for ( QWORD nBlock = nOffset / nBlockSize ; nBlock < nBlockCount ; nBlock++ )
-	{
-		QWORD nThis = nBlock * nBlockSize;
-
-		if ( nThis >= nOffset && pBlockPtr[ nBlock ] )
-		{
-			TRISTATE nBase	= static_cast< TRISTATE >( pBlockPtr[ nBlock ] );
-			bSuccess		= nBase == TRI_TRUE;
-			nOffset			= nThis;
-			nLength			= 0;
-
-			for ( ; nBlock < nBlockCount ; nBlock++ )
-			{
-				if ( nBase != pBlockPtr[ nBlock ] )
-					break;
-
-				nLength += nBlockSize;
-			}
-
-			if ( nBlock == nBlockCount )
-				nLength = m_nSize - nOffset;
-
-			return TRUE;
-		}
-	}
-
-	return FALSE;
-}
 
 bool CDownloadWithTiger::IsFullyVerified() const
 {

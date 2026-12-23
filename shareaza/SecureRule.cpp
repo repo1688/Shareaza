@@ -478,39 +478,6 @@ BOOL CSecureRule::FromXML(CXMLElement* pXML)
 //////////////////////////////////////////////////////////////////////
 // CSecureRule Gnucelus strings
 
-std::wstring CSecureRule::ToGnucleusString() const
-{
-	std::wstring strRule;
-
-	if ( m_nType != srAddress ) return strRule;
-	if ( m_nAction != srDeny ) return strRule;
-
-	if ( *(uint32_t*)m_nMask == 0xFFFFFFFF )
-	{
-		strRule = std::format( L"{}.{}.{}.{}", 
-			m_nIP[0],  m_nIP[1],  m_nIP[2],  m_nIP[3]  );
-	}
-	else
-	{
-		uint8_t nFrom[4], nTo[4];
-
-		for ( int32_t nByte = 0 ; nByte < 4 ; ++nByte )
-		{
-			nFrom[ nByte ]	= m_nIP[ nByte ] & m_nMask[ nByte ];
-			nTo[ nByte ]	= m_nIP[ nByte ] | ( ~m_nMask[ nByte ] );
-		}
-
-		strRule = std::format( L"{}.{}.{}.{}-{}.{}.{}.{}", 
-			nFrom[0],  nFrom[1],  nFrom[2],  nFrom[3], 
-			nTo[0],  nTo[1],  nTo[2],  nTo[3]  );
-	}
-
-	strRule += ':';
-	strRule += m_sComment;
-	strRule += ':';
-
-	return strRule;
-}
 
 BOOL CSecureRule::FromGnucleusString(std::wstring& str)
 {

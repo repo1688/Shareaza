@@ -83,7 +83,6 @@ protected:
 	int32_t			m_nDeferred;
 
 	BOOL		Open(BOOL bWrite);
-	BOOL		CloseWrite();
 	void		DeferredWrite(BOOL bOffline = FALSE);
 
 	friend class CTransferFiles;

@@ -214,33 +214,6 @@ CUploadQueue* CUploadQueues::SelectQueue(PROTOCOLID nProtocol, const wchar_t* ps
 //////////////////////////////////////////////////////////////////////
 // CUploadQueues counting
 
-uint32_t CUploadQueues::GetTotalBandwidthPoints( BOOL ActiveOnly )
-{
-	CQuickLock oLock( m_pSection );
-	uint32_t nCount = 0;
-	CUploadQueue *pQptr;
-
-	for ( POSITION pos = GetIterator() ; pos ; )
-	{
-		pQptr=GetNext( pos );
-		if ( ActiveOnly )
-		{
-			if ( pQptr->m_bEnable )
-			{
-				if ( ( ( pQptr->m_nProtocols & ( 1 << PROTOCOL_ED2K ) ) != 0 ) && ( Settings.Connection.RequireForTransfers ) )
-				{
-					if ( ! ( Settings.eDonkey.EnableAlways | Settings.eDonkey.EnableToday ) )
-						continue;
-				}
-			}
-			else
-				continue;
-		}
-		nCount += pQptr->m_nBandwidthPoints;
-	}
-
-	return nCount;
-}
 
 /*DWORD CUploadQueues::GetQueueCapacity()
 {

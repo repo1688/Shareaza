@@ -196,12 +196,6 @@ void CHostBrowser::Stop(BOOL bCompleted)
 	RazaCompression::InflateStreamCleanup( m_pInflate );
 }
 
-BOOL CHostBrowser::IsBrowsing() const
-{
-	CQuickLock oTransfersLock( Transfers.m_pSection );
-
-	return m_nState != hbsNull;
-}
 
 float CHostBrowser::GetProgress() const
 {
@@ -387,33 +381,6 @@ BOOL CHostBrowser::OnPush(const Hashes::Guid& oClientID, CConnection* pConnectio
 	return TRUE;
 }
 
-BOOL CHostBrowser::OnNewFile(const CLibraryFile* pFile)
-{
-	CQuickLock oTransfersLock( Transfers.m_pSection );
-
-	if ( m_nProtocol == PROTOCOL_DC && ! m_sNick.empty() )
-	{
-		std::wstring sName;
-		sName = std::format( L"Files of {}.xml.bz2",  SafeFilename( m_sNick ).c_str()  );
-		if ( sName == pFile->m_sName )
-		{
-			CQueryHit* pHits = NULL;
-
-			if ( LoadDC( pFile->GetPath().c_str(), pHits ) )
-			{
-				if ( pHits != NULL )
-				{
-					OnQueryHits( pHits );
-				}
-
-				DeleteFileEx( pFile->GetPath().c_str(), TRUE, TRUE, TRUE );
-			}
-
-			return TRUE;
-		}
-	}
-	return FALSE;
-}
 
 BOOL CHostBrowser::LoadDC(const wchar_t* pszFile, CQueryHit*& pHits)
 {

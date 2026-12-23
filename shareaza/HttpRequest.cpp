@@ -93,19 +93,7 @@ void CHttpRequest::AddHeader(const wchar_t* pszKey, const wchar_t* pszValue)
 	}
 }*/
 
-void CHttpRequest::LimitContentLength(uint32_t nLimit)
-{
-	if ( IsPending() ) return;
-	m_nLimit = nLimit;
-}
 
-void CHttpRequest::SetNotify(HWND hWnd, UINT nMsg, WPARAM wParam)
-{
-	if ( IsPending() ) return;
-	m_hNotifyWnd	= hWnd;
-	m_nNotifyMsg	= nMsg;
-	m_nNotifyParam	= wParam;
-}
 
 //////////////////////////////////////////////////////////////////////
 // CHttpRequest response attributes
@@ -197,10 +185,6 @@ BOOL CHttpRequest::IsPending() const
 	return IsThreadAlive();
 }
 
-BOOL CHttpRequest::IsFinished() const
-{
-	return ! IsPending() && m_nStatusCode;
-}
 
 void CHttpRequest::Cancel()
 {

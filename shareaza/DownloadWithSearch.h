@@ -20,7 +20,6 @@ protected:
 	CDownloadWithSearch();
 	virtual ~CDownloadWithSearch();
 
-	BOOL			FindSourcesAllowed(uint32_t tNow) const;
 	void			RunSearch(uint32_t tNow);
 	void			StopSearch();
 

@@ -36,7 +36,6 @@ public:
 
 	// Returns any available URNs
 	std::wstring GetURN() const;
-	std::wstring GetShortURN() const;
 
 	// Returns "sha1_SHA1", "ttr_TIGER" etc.
 	std::wstring GetFilename() const;

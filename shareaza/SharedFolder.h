@@ -61,10 +61,8 @@ public:
 	uint32_t			GetSharedCount(BOOL bRecursive) const;
 	std::wstring			GetRelativeName() const;
 
-	void			Scan();
 	BOOL			IsShared() const;
 	// Set to TRUE if shared, to FALSE if not, and leave unchanged if unknown
-	void			GetShared(BOOL& bShared) const;
 	void			SetShared(TRISTATE bShared);
 	BOOL			IsOffline() const;
 	BOOL			SetOffline();

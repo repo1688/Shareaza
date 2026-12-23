@@ -93,48 +93,6 @@ IDR_MAINFRAME           ICON                    "Res\\Shareaza.ico"
 
 
 
-IDI_COMPUTER            ICON                    "Res\\Computer.ico"
-
-
-
-
-IDI_EXECUTABLE          ICON                    "Res\\Executable.ico"
-
-IDI_FILE                ICON                    "Res\\File.ico"
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-IDI_COLLECTION          ICON                    "Res\\Collection.ico"
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-IDI_FOLDER_CLOSED       ICON                    "Res\\FolderClosed.ico"
-
-IDI_FOLDER_OPEN         ICON                    "Res\\FolderOpen.ico"
-
-IDI_LOCKED              ICON                    "Res\\Locked.ico"
 
 
 
@@ -150,23 +108,49 @@ IDI_LOCKED              ICON                    "Res\\Locked.ico"
 
 
 
-ID_NETWORK_NULL         ICON                    "Res\\Network_NULL.ico"
 
-ID_NETWORK_G1           ICON                    "Res\\Network_G1.ico"
 
-ID_NETWORK_G2           ICON                    "Res\\Network_G2.ico"
 
-ID_NETWORK_ED2K         ICON                    "Res\\Network_ED2K.ico"
 
-ID_NETWORK_HTTP         ICON                    "Res\\Network_HTTP.ico"
 
-ID_NETWORK_FTP          ICON                    "Res\\Network_FTP.ico"
 
-ID_NETWORK_BT           ICON                    "Res\\Network_BT.ico"
 
-ID_NETWORK_KAD          ICON                    "Res\\Network_KAD.ico"
 
-ID_NETWORK_DC           ICON                    "Res\\Network_DC.ico"
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -316,7 +300,6 @@ IDR_HTML_DISABLED       HTML                    "Res\\Disabled.htm"
 // Cursor
 //
 
-IDC_HAND                CURSOR                  "Res\\Hand.cur"
 
 
 
@@ -357,9 +340,6 @@ IDR_HOME_HEADER_2       PNG                     "Res\\HomeHeader.2.png"
 STRINGTABLE 
 BEGIN
     IDR_MAINFRAME           "Shareaza"
-    IDR_SEARCHFRAME         "Search"
-    IDR_DOWNLOADSFRAME      "Downloads"
-    IDR_LIBRARYFRAME        "Library"
 END
 
 
@@ -378,13 +358,10 @@ BEGIN
     IDS_BT_CLIENT_DUPLICATE "BitTorrent coupling with %s not accepted, a connection to this client already exists."
     IDS_BT_CLIENT_MAX_CONNECTIONS 
                             "BitTorrent coupling with %s not accepted, maximum connections reached."
-    IDS_DOWNLOAD_TASK       "Download File or Torrent"
-    IDS_SEARCH_TASK         "New Search"
 END
 
 STRINGTABLE 
 BEGIN
-    IDS_NEW_FOLDER          "New Folder"
     IDS_COMMANDLINE         "Command-line options:\n\n-tray : Disable startup splash screen and send application to tray\n-nosplash : Disable startup splash screen\n-nowarn : Disable alpha (daily builds) version warning dialog\n-wait : Wait for other application instance exit\n\nInterface modes:\n\n-basic : Start application in Basic interface mode\n-tabbed : Start application in Tabbed interface mode\n-windowed : Start application in Windowed interface mode"
     IDS_SCHEMA_LOAD_ERROR   "Failed to load metadata schemas. Please reinstall application."
 END
@@ -411,8 +388,6 @@ END
 
 STRINGTABLE 
 BEGIN
-    IDS_TIP_PARTIAL         "Partial Source (%.2f%% available)"
-    IDS_TIP_QUEUE           "%i upload slots, %i waiting in queue"
     IDS_TIP_EXISTS_LIBRARY  "You already have this file in your library."
     IDS_TIP_EXISTS_DOWNLOAD "You already have this file on your download list."
     IDS_TIP_BOGUS           "This file appears to be spam."
@@ -422,55 +397,18 @@ END
 
 
 
-STRINGTABLE 
-BEGIN
-    IDS_NETWORK_UPNP_FAILED "UPnP port mapping failed after 10 attempts."
-END
+
+
 
 STRINGTABLE 
 BEGIN
-    IDS_NETWORK_STARTUP     "Starting Shareaza network core..."
-    IDS_NETWORK_CANT_LISTEN "Can't bind to %s port %i for incoming connections. Incoming connections will not be supported."
-    IDS_NETWORK_DISCONNECTING "Shutting down Shareaza network core..."
-    IDS_NETWORK_DISCONNECTED "Disconnected from the network."
-    IDS_NETWORK_LISTENING_TCP 
-                            "Accepting incoming TCP connections on %s port %i."
-    IDS_NETWORK_OUTGOING    "Outgoing connections will be from %s port %i."
-    IDS_NETWORK_CANT_OUTGOING 
-                            "Can't resolve %s for outgoing connections. Outgoing connections will use the default interface."
-    IDS_NETWORK_FIREWALLED  "Firewalled, not listening for incoming connections."
-    IDS_NETWORK_LISTENING_UDP "Listening for UDP datagrams on %s port %i."
-    IDS_NETWORK_RESOLVING   "Resolving host ""%s""..."
-    IDS_NETWORK_RESOLVE_FAIL "Unable to resolve host ""%s""."
-    IDS_SECURITY_DENIED     "Security manager denied connection from %s."
-    IDS_SECURITY_OUTGOING   "Security manager barred a connection to %s."
-    IDS_SECURITY_BLOCKED    "Added a security rule to block %s."
-END
-
-STRINGTABLE 
-BEGIN
-    IDS_NETWORK_SEARCH_SENT "Sending query for ""%s"" to %s."
-END
-
-STRINGTABLE 
-BEGIN
-    IDS_CONNECTION_ACCEPTED "Accepted an incoming connection from %s port %i."
-    IDS_CONNECTION_ATTEMPTING 
-                            "Initiating a neighbour connection to %s port %i..."
-    IDS_CONNECTION_CONNECT_FAIL 
-                            "Unable to initiate a neighbour connection with %s."
     IDS_CONNECTION_TIMEOUT_CONNECT "Timed out connecting to %s."
     IDS_CONNECTION_TIMEOUT_TRAFFIC 
                             "Closing connection to neighbour %s due to lack of traffic."
-    IDS_CONNECTION_CONNECTED 
-                            "Established a connection with neighbour %s, handshaking..."
     IDS_CONNECTION_CLOSED   "Closed connection with neighbour %s."
     IDS_CONNECTION_REFUSED  "Unable to initiate a neighbour connection with %s (refused)."
     IDS_CONNECTION_DROPPED  "Neighbour %s dropped the connection unexpectedly."
     IDS_CONNECTION_ALREADY_REFUSE "Refusing duplicate connection from %s."
-    IDS_CONNECTION_ALREADY_ABORT 
-                            "Already connected to %s, will not establish a second connection."
-    IDS_CONNECTION_BYE      "Neighbour %s closed connection (%i : %s)."
     IDS_CONNECTION_PEERPRUNE 
                             "Closed connection with neighbour %s because it is not a hub."
 END
@@ -478,204 +416,55 @@ END
 STRINGTABLE 
 BEGIN
     IDS_HANDSHAKE_TIMEOUT   "Timed out handshaking with %s."
-    IDS_HANDSHAKE_ONLINE    "Gnutella connection with neighbour %s established successfully (G%i.%i : %s)."
     IDS_HANDSHAKE_FAIL      "Handshake with %s failed due to invalid data on the wire."
     IDS_HANDSHAKE_REJECTED  "Connection to %s rejected (%s)."
     IDS_HANDSHAKE_SURPLUS   "Closing surplus connection from %s."
     IDS_HANDSHAKE_IAMLEAF   "Refusing connection from %s because this is a shielded leaf node."
     IDS_HANDSHAKE_CANTBEPEER 
                             "Hub neighbour %s won't accept us as a hub, closing connection."
-    IDS_HANDSHAKE_BACK2LEAF "Connecting neighbour %s falling back to shielded leaf mode."
-    IDS_HANDSHAKE_GOTPEER   "Hub connection established, closing peer connections."
-    IDS_HANDSHAKE_GOTLEAF   "Acting as a hub for leaf neighbour %s."
     IDS_HANDSHAKE_NOULTRAPEER 
                             "Neighbour %s wants to be a hub, closing connection."
     IDS_HANDSHAKE_NEEDAPEER "Neighbour %s is not a hub, closing connection."
-    IDS_HANDSHAKE_ONLINE_G2 "Gnutella2 connection with neighbour %s established successfully (%s)."
     IDS_HANDSHAKE_NOTG2     "Closing connection to non-Gnutella2 neighbour %s."
 END
 
-STRINGTABLE 
-BEGIN
-    IDS_PROTOCOL_EXCESS     "Received a packet from %s for %s which excess query limits, ignoring."
-END
 
 STRINGTABLE 
 BEGIN
     IDS_PROTOCOL_TOO_LARGE  "Neighbour %s forwarded a packet of excessive size, dropping connection."
-    IDS_PROTOCOL_HIGH_TTL   "Neighbour %s forwarded a packet with excessive TTL, dropping packet (TTL=%i, Hops=%i)."
-    IDS_PROTOCOL_SIZE_PONG  "Neighbour %s forwarded a pong packet with invalid length, ignoring."
-    IDS_PROTOCOL_LEAF_FORWARD 
-                            "Leaf neighbour %s is forwarding queries, dropping connection."
-    IDS_PROTOCOL_UNKNOWN    "Neighbour %s forwarded an unrecognised packet (0x%.2x), ignoring."
-    IDS_PROTOCOL_ZERO_PONG  "Neighbour %s forwarded a pong with invalid address data, ignoring."
-    IDS_PROTOCOL_BAD_QUERY  "Received a malformatted query packet from %s, ignoring."
-    IDS_PROTOCOL_BAD_HIT    "Received a malformatted query hit packet from %s, ignoring."
-    IDS_PROTOCOL_SIZE_PUSH  "Neighbour %s forwarded a push packet with invalid length, ignoring."
 END
+
 
 STRINGTABLE 
 BEGIN
-    IDS_DOWNLOAD_ADDED      "Added ""%s"" to download queue with %i source(s)."
-    IDS_DOWNLOAD_COMPLETED  "Completed download of ""%s""."
-    IDS_DOWNLOAD_PAUSED     "Pausing download of ""%s""."
-    IDS_DOWNLOAD_RESUMED    "Resuming download of ""%s""."
-    IDS_DOWNLOAD_REMOVE     "Cleared download ""%s""."
-    IDS_DOWNLOAD_FILE_CREATE_ERROR 
-                            "Unable to create local file ""%s"" for download, aborting."
-    IDS_DOWNLOAD_FILE_OPEN_ERROR 
-                            "Unable to open local file ""%s"" for download, aborting."
-    IDS_DOWNLOAD_CONNECTING "Initiating a connection to %s port %i to download ""%s""..."
-    IDS_DOWNLOAD_CONNECT_ERROR "Unable to connect to download host %s."
-    IDS_DOWNLOAD_CONNECTED  "Download connection to %s established."
-    IDS_DOWNLOAD_FRAGMENT_REQUEST 
-                            "Requesting download fragment (%I64u-%I64u) of ""%s"" from %s."
-    IDS_DOWNLOAD_FRAGMENT_END 
-                            "No more download fragments, closing connection to %s."
-    IDS_DOWNLOAD_FRAGMENT_OVERLAP 
-                            "Fragment shortened, closing connection to %s."
-    IDS_DOWNLOAD_REQUEST_TIMEOUT 
-                            "Download request to %s timed out, closing connection."
-    IDS_DOWNLOAD_TRAFFIC_TIMEOUT 
-                            "Closing download connection %s due to lack of traffic."
-END
-
-STRINGTABLE 
-BEGIN
-    IDS_DOWNLOAD_FILENOTFOUND 
-                            "Download host %s does not have the file ""%s""."
-    IDS_DOWNLOAD_NOHTTP     "Download host %s responded with an invalid HTTP response."
-    IDS_DOWNLOAD_HTTPCODE   "Download host %s responded with %s (%s)."
-    IDS_DOWNLOAD_WRONG_HASH "Download host %s's version of ""%s"" has a different URN, aborting."
-    IDS_DOWNLOAD_WRONG_SIZE "Download host %s's version of ""%s"" has a different length, aborting."
-    IDS_DOWNLOAD_WRONG_RANGE 
-                            "Download host %s responded with a useless byte range of ""%s"", pending."
-    IDS_DOWNLOAD_DROPPED    "Download connection to %s was lost."
-    IDS_DOWNLOAD_CONTENT    "Receiving download content from host %s (%s)."
-    IDS_DOWNLOAD_BUSY       "Download host %s is busy, retrying in %i seconds."
-    IDS_DOWNLOAD_DISABLED   "Aborting download of ""%s"" from %s (%s), network disabled."
-    IDS_DOWNLOAD_ALREADY    "The file ""%s"" is already being downloaded, adding sources."
     IDS_DOWNLOAD_BAD_PUSH   "Received a faulty push connection from %s, closing connection."
     IDS_DOWNLOAD_UNKNOWN_PUSH 
                             "Received an unnecessary push connection from %s."
-    IDS_DOWNLOAD_PUSHED     "Host %s is pushing download ""%s"", accepting."
 END
 
-STRINGTABLE 
-BEGIN
-    IDS_DOWNLOAD_PUSH_SENT  "Sending push request for download ""%s""..."
-    IDS_DOWNLOAD_USEFUL_RANGE 
-                            "Download host %s responded with a different, but useful range (%I64i-%I64i) of ""%s""."
-    IDS_DOWNLOAD_MOVED      "Moved ""%s"" to ""%s"", download complete."
-    IDS_DOWNLOAD_CANT_MOVE  "Couldn't move download ""%s"" to ""%s"". Check that the incomplete file is not in use, and that your downloads folder exists and is writable."
-    IDS_DOWNLOAD_BOOST      "Boosting download ""%s"" by removing bandwidth caps."
-    IDS_DOWNLOAD_VERIFY_SUCCESS "Successfully verified download ""%s""."
-    IDS_DOWNLOAD_VERIFY_FAIL 
-                            "WARNING: Download ""%s"" failed verification, it may not be the file you intended to download!"
-    IDS_DOWNLOAD_QUEUED     "Download host %s is busy, waiting in queue at position #%i of %i (""%s"")."
-    IDS_DOWNLOAD_TIGER_REQUEST 
-                            "Requesting tiger-tree volume for ""%s"" from %s..."
-    IDS_DOWNLOAD_TIGER_RANGE 
-                            "Download host %s could not satisfy the tiger-tree request."
-    IDS_DOWNLOAD_TIGER_RECV "Receiving tiger-tree volume from %s (%s)..."
-END
 
-STRINGTABLE 
-BEGIN
-    IDS_PROTOCOL_QRP_UNEXPECTED 
-                            "Receiving an unexpected query routing table update from neighbour %s."
-    IDS_PROTOCOL_QRP_FAILED "Neighbour %s sent an invalid query routing table update, dropping connection."
-    IDS_PROTOCOL_QRP_UPDATED 
-                            "Neighbour %s updated its query routing table (%i bit = %lu[%i], %i%% full)."
-    IDS_PROTOCOL_ZERO_PUSH  "Neighbour %s forwarded a push request to a firewalled address, ignoring."
-    IDS_PROTOCOL_GGEP_REQUIRED 
-                            "Neighbour %s forwarded an extended packet that is not GGEP encoded."
-    IDS_PROTOCOL_QRP_SENT   "Sending query routing table to neighbour %s (%i bit = %lu[%i], %i%% full)"
-END
 
-STRINGTABLE 
-BEGIN
-    IDS_DOWNLOAD_TIGER_CORRUPT 
-                            "Download host's tiger-tree data is corrupt or internally inconsistent, ignoring it."
-    IDS_DOWNLOAD_TIGER_MISMATCH 
-                            "Download host's tiger-tree does not match expected root value."
-    IDS_DOWNLOAD_TIGER_READY 
-                            "Received tiger-tree volume for ""%s"", %i levels, minimum verifiable chunk %s."
-    IDS_DOWNLOAD_CLOSING_EXTRA 
-                            "Closing download connection to %s, no longer required."
-    IDS_DOWNLOAD_CLOSING_OVERFLOW 
-                            "Download host %s sent unsolicited data, closing connection."
-    IDS_DOWNLOAD_METADATA_REQUEST "Requesting metadata for ""%s"" from %s..."
-    IDS_DOWNLOAD_METADATA_RECV "Receiving tiger-tree data from %s (%s)..."
-    IDS_DOWNLOAD_HASHSET_ERROR 
-                            "Received an invalid eDonkey hashset from %s, dropping source."
-    IDS_DOWNLOAD_HASHSET_READY 
-                            "Received eDonkey hashset for ""%s"", minimum verifiable chunk %s."
-    IDS_DOWNLOAD_HASHSET_CORRUPT 
-                            "Download host's eDonkey hashset is corrupt or internally inconsistent, dropping source."
-    IDS_DOWNLOAD_INFLATE_ERROR 
-                            "Unable to initialize inflate for download ""%s""."
-    IDS_DOWNLOAD_QUEUE_TIMEOUT 
-                            "Timed out waiting for queue update from eDonkey download host %s for file ""%s""."
-    IDS_DOWNLOAD_QUEUE_DROP "Staying in queue for ""%s""."
-    IDS_DOWNLOAD_DISK_SPACE "Insufficient disk space to download ""%s"" (%s)."
-    IDS_DOWNLOAD_VERIFY_DROP 
-                            "Dropping source %s (%s) for sending corrupted parts of ""%s"" (%I64i-%I64i)."
-END
 
 STRINGTABLE 
 BEGIN
     IDS_UPLOAD_NOHTTP       "Upload host %s sent an invalid HTTP request."
-    IDS_UPLOAD_CONNECT      "Initiating a push connection to %s. %s"
-    IDS_UPLOAD_CONNECT_ERROR "Unable to connect to host %s for push."
     IDS_UPLOAD_DROPPED      "Upload connection to %s was closed."
     IDS_UPLOAD_REQUEST_TIMEOUT 
                             "Timed out waiting for request from upload host %s."
-    IDS_UPLOAD_FILENOTFOUND "Upload host %s requested unknown or unavailable object ""%s""."
-    IDS_UPLOAD_HASH_MISMATCH 
-                            "Upload host %s requested ""%s"" with different SHA1."
-    IDS_UPLOAD_BUSY_OLD     "Refusing upload of ""%s"" to %s (%s), busy and client does not support queues."
-    IDS_UPLOAD_GIV          "Push connection to %s established, waiting for handshake..."
-    IDS_UPLOAD_CANTOPEN     "Can't open ""%s"" to upload to host %s due to disk or file error."
-    IDS_UPLOAD_CONTENT      "Sending upload content range %I64i-%I64i from ""%s"" to host %s (%s)."
-    IDS_UPLOAD_FINISHED     "Finished uploading part of ""%s"" to %s."
-    IDS_UPLOAD_ACCEPTED     "Incoming connection from %s is a HTTP upload request."
-    IDS_UPLOAD_QUEUED       "Too busy to upload ""%s"" to %s, queued at #%i of %i (""%s"")."
-    IDS_UPLOAD_REMOVE       "Removed upload of ""%s"" to %s."
 END
 
 STRINGTABLE 
 BEGIN
-    IDS_UPLOAD_BROWSER      "Upload host %s is on the user-agent block list, denying request."
-    IDS_UPLOAD_HEADERS      "Sending upload headers from ""%s"" to host %s (%s)."
-    IDS_UPLOAD_BAD_RANGE    "Upload host %s requested an unsatisfiable range of file ""%s""."
-    IDS_UPLOAD_ABOUT        "Sending default HTML response to upload host %s (%s)."
-    IDS_UPLOAD_BROWSE_DENIED "Denied browse user request from %s."
-    IDS_UPLOAD_BROWSE       "Upload host %s (%s) sent a browse user request, responding..."
     IDS_UPLOAD_TRAFFIC_TIMEOUT 
                             "Closing upload connection %s due to lack of traffic."
-    IDS_UPLOAD_DROPPED_OLDER 
-                            "Closing older upload to %s because it has made a fresh connection."
-    IDS_UPLOAD_DROPPED_NEWER 
-                            "Refusing new upload to %s because an earlier connection is still pending."
-    IDS_UPLOAD_DELETED      "Stopped uploading ""%s"" to %s because the file was deleted."
-    IDS_UPLOAD_PARTIAL_CONTENT 
-                            "Sending upload content range %I64i-%I64i from partial file ""%s"" to host %s (%s)."
     IDS_UPLOAD_BUSY_FAST    "Queued upload %s is re-requesting too fast, closing connection."
-    IDS_UPLOAD_PUSH_BUSY    "Refusing push request to %s because it has too many upload connections."
-    IDS_UPLOAD_TIGER_SEND   "Uploading tiger-tree data for ""%s"" to %s."
-    IDS_UPLOAD_METADATA_SEND "Uploading metadata for ""%s"" to %s."
     IDS_UPLOAD_BUSY_HOST    "Refusing upload of ""%s"" to %s (%s), too many concurrent from host."
 END
 
 STRINGTABLE 
 BEGIN
-    IDS_UPLOAD_FILE         "Uploading file ""%s"" to host %s..."
-    IDS_UPLOAD_QUEUE_DROP   "Upload connection to %s was lost, preserving queue position."
     IDS_UPLOAD_QUEUE_TIMEOUT 
                             "Offline queued upload host %s expired, removing."
-    IDS_UPLOAD_BUSY_QUEUE   "Refusing upload of ""%s"" to %s (%s), all matching queues are full."
-    IDS_UPLOAD_DISABLED     "Refusing upload to %s (%s), network disabled."
     IDS_UPLOAD_QUEUE_TORRENT "Torrent Uploads"
     IDS_UPLOAD_QUEUE_HISTORY "Completed Uploads"
     IDS_UPLOAD_QUEUE_QUEUE  "Queue"
@@ -693,34 +482,20 @@ BEGIN
     IDS_UPLOAD_QUEUE_PARTIAL "Partial"
     IDS_UPLOAD_QUEUE_COMPLETE "All Files"
     IDS_UPLOAD_QUEUE_HTTP_GUARD "HTTP Guard"
-    IDS_DOWNLOAD_416_WITHOUT_RANGE 
-                            "Host ""%s"" sent a 416, without providing available ranges. Closing connection."
     IDS_UPLOAD_QUEUE_LIBRARY "Library Files"
     IDS_UPLOAD_QUEUE_DC_GUARD "DC++ Guard"
 END
 
 STRINGTABLE 
 BEGIN
-    IDS_LIBRARY_SUBFOLDER_IN_LIBRARY 
-                            "A subfolder of the selected folder ""%s"" is already part of your library.\nAdding this folder will cause re-hashing of some files.\n\nDo you want to continue ?"
     IDS_LIBRARY_GHOST_FILE  "Ghost File"
 END
 
 
 
 
-STRINGTABLE 
-BEGIN
-    IDS_URL_RECEIVED        "Received URL ""%s"""
-    IDS_URL_PARSE_ERROR     "Unable to parse URL: Shareaza does not understand this URL."
-END
 
 
-STRINGTABLE 
-BEGIN
-    IDS_WIZARD_SHARE_ALREADY 
-                            "The folder you are sharing is already shared as part of another shared folder:\n\n%s"
-END
 
 STRINGTABLE 
 BEGIN
@@ -728,36 +503,7 @@ BEGIN
                             "The complete and incomplete folders should not be the same"
 END
 
-STRINGTABLE 
-BEGIN
-    IDS_DISCOVERY_BOOTSTRAP "Querying host discovery services..."
-    IDS_DISCOVERY_QUERY     "Querying discovery service ""%s""..."
-    IDS_DISCOVERY_WEB_SUCCESS "GWebCache transaction successful (""%s"")."
-    IDS_DISCOVERY_FAILED    "Discovery service ""%s"" failed, fail count %i."
-    IDS_DISCOVERY_FAIL_REMOVE 
-                            "Discovery service ""%s"" has failed %i times, removing."
-    IDS_DISCOVERY_UPDATING  "Sending GWebCache update to service ""%s""..."
-    IDS_DISCOVERY_SUBMIT    "Submitting GWebCache ""%s"" to a random GWebCache..."
-END
 
-STRINGTABLE 
-BEGIN
-    IDS_BROWSE_CONNECTING_TO "Initiating a connection to %s to browse user..."
-    IDS_BROWSE_CANT_CONNECT_TO 
-                            "Unable to initiate a connection to %s to browse user."
-    IDS_BROWSE_PUSHED_TO    "Sent a push request to %s to browse user."
-    IDS_BROWSE_CANT_PUSH_TO "Unable to send a push request to %s to browse user."
-    IDS_BROWSE_SENT_REQUEST "Sent browse user request to %s..."
-    IDS_BROWSE_NOT_HTTP     "Browse host %s responded with an invalid HTTP response."
-    IDS_BROWSE_HTTPCODE     "Browse host %s responded with code %s (%s)."
-    IDS_BROWSE_BAD_RESPONSE "Browse host %s responded with an unrecognised response, and may not support user/host browsing."
-    IDS_BROWSE_DOWNLOADING_FROM "Receiving content from browse host %s (%s)"
-    IDS_BROWSE_PACKET_ERROR "Error decoding Gnutella packets from browse host %s."
-    IDS_BROWSE_FINISHED     "Finished browsing user %s, %i files found."
-    IDS_BROWSE_DROPPED      "Browse user connection to %s was dropped."
-    IDS_BROWSE_TIMEOUT      "Closing browse user connection %s due to lack of traffic."
-    IDS_BROWSE_CLOSED       "Closing browse user connection to %s."
-END
 
 
 
@@ -788,95 +534,33 @@ END
 
 STRINGTABLE 
 BEGIN
-    IDS_ED2K_SERVER_CONNECTING 
-                            "Initiating connection to eDonkey server at %s..."
-    IDS_ED2K_SERVER_CONNECTED "Connected to eDonkey server %s, handshaking..."
-    IDS_ED2K_SERVER_MESSAGE "ED2K[%s] %s"
     IDS_ED2K_SERVER_REFUSED "eDonkey server %s refused connection."
-    IDS_ED2K_SERVER_ONLINE  "eDonkey server %s online, client ID is %lu."
-    IDS_ED2K_SERVER_IDCHANGE 
-                            "eDonkey server %s changed our client ID from %lu to %lu."
-    IDS_ED2K_SERVER_IDENT   "eDonkey server %s identified itself as ""%s""."
     IDS_ED2K_SERVER_REJECTED "eDonkey server %s rejected the connection."
-    IDS_ED2K_CLIENT_HANDSHAKE_FAIL 
-                            "Error exchanging handshake with eDonkey client %s."
-    IDS_ED2K_CLIENT_DROPPED "eDonkey client connection to %s was closed."
-    IDS_ED2K_CLIENT_BAD_PACKET 
-                            "Received a malformatted eDonkey packet from %s (id=%x)."
-    IDS_ED2K_CLIENT_ACCEPTED 
-                            "Incoming connection from %s is an eDonkey client link."
-    IDS_ED2K_CLIENT_SENT_HASHSET "Sending eDonkey hashset for ""%s"" to %s..."
-    IDS_ED2K_CLIENT_CLOSED  "eDonkey client connection to %s was idle, closed."
-    IDS_ED2K_CLIENT_CONNECTING "Initiating eDonkey client connection to %s..."
 END
+
+
 
 STRINGTABLE 
 BEGIN
-    IDS_ED2K_CLIENT_CONNECT_TIMEOUT 
-                            "Timed out connecting to eDonkey client %s."
-    IDS_ED2K_CLIENT_HANDSHAKE_TIMEOUT 
-                            "Timed out handshaking with eDonkey client %s."
-    IDS_ED2K_CLIENT_DISABLED 
-                            "Refusing eDonkey client link from %s because eDonkey is disabled."
-END
-
-STRINGTABLE 
-BEGIN
-    IDS_ED2K_EPI_START      "Starting eDonkey partial download import process..."
-    IDS_ED2K_EPI_FINISHED   "Process complete, %i partial downloads imported successfully."
-    IDS_ED2K_EPI_FOLDER     "Scanning folder: ""%s""..."
-    IDS_ED2K_EPI_FILE_FAILED "Unable to import file."
-    IDS_ED2K_EPI_FILE_START "Found partial file ""%s"", importing..."
-    IDS_ED2K_EPI_CANT_OPEN_PART "Unable to open part file ""%s""."
-    IDS_ED2K_EPI_DETECTED   "Found download ""%s"", size %s."
-    IDS_ED2K_EPI_FILE_OLD   "Download data file is newer than .part file, aborting."
-    IDS_ED2K_EPI_COPY_START "Copying ""%s"" to ""%s""..."
-    IDS_ED2K_EPI_COPY_FINISHED "Finished copying file."
-    IDS_ED2K_EPI_FILE_CREATED 
-                            "Created Shareaza partial download, %s remaining."
-    IDS_ED2K_EPI_ALREADY    "This file is already in the Shareaza download list."
-    IDS_ED2K_EPI_DISK_SPACE "Insufficient disk space to copy download file."
-END
-
-STRINGTABLE 
-BEGIN
-    IDS_BT_CLIENT_ACCEPTED  "Incoming connection from %s is a BitTorrent coupling, negotiating..."
     IDS_BT_CLIENT_CONNECT_TIMEOUT 
                             "Timed out connecting to BitTorrent client %s."
     IDS_BT_CLIENT_HANDSHAKE_TIMEOUT 
                             "Timed out handshaking with BitTorrent client %s."
     IDS_BT_CLIENT_LOST      "Closing BitTorrent coupling with %s due to lack of traffic."
-    IDS_BT_CLIENT_WRONG_GUID 
-                            "BitTorrent coupling with %s failed because the remote client has a different Peer ID."
     IDS_BT_CLIENT_WRONG_FILE 
                             "BitTorrent coupling with %s responded with the wrong file."
     IDS_BT_CLIENT_UNKNOWN_FILE 
                             "BitTorrent coupling with %s requested an unknown file."
-    IDS_BT_CLIENT_ONLINE    "BitTorrent coupling with %s established for ""%s""."
     IDS_BT_CLIENT_INACTIVE_FILE 
                             "BitTorrent coupling with %s requested an inactive file."
-    IDS_BT_TRACK_ERROR      "Error from BitTorrent tracker for ""%s"" : ""%s""."
     IDS_BT_TRACK_PARSE_ERROR "Error parsing BitTorrent tracker response."
-    IDS_BT_TRACK_SUCCESS    "Received BitTorrent tracker response for ""%s"", %i new sources."
-    IDS_BT_CLIENT_CONNECTING 
-                            "Initiating BitTorrent client coupling with %s..."
-    IDS_BT_CLIENT_HANDSHAKING 
-                            "Established BitTorrent coupling with %s, handshaking..."
 END
 
 STRINGTABLE 
 BEGIN
-    IDS_BT_CLIENT_EXTENDED  "BitTorrent coupling with %s is extended protocol, identified ""%s""."
-    IDS_BT_CLIENT_EXCHANGE  "Received %i new BitTorrent sources from %s."
-    IDS_BT_SEED_SOURCE_LOST "This torrent includes the file ""%s"", but Shareaza cannot find this file in your library. If possible, move the file to a shared folder and try again."
     IDS_BT_TRACKER_DOWN     "Unable to communicate with tracker"
-    IDS_BT_TRACKER_MULTI    "Trying next tracker (%i of %i)"
 END
 
-STRINGTABLE 
-BEGIN
-    IDS_DOWNLOAD_QUEUE_HUGE "Dropping download source %s for ""%s"" because queue position %i is too high."
-END
 
 
 
@@ -935,43 +619,16 @@ BEGIN
 END
 
 
-STRINGTABLE 
-BEGIN
-    ID_HELP_ABOUT           "Display the Shareaza about dialog..."
-    ID_NETWORK_CONNECT      "Connect to selected networks."
-    ID_NETWORK_DISCONNECT   "Disconnect from all networks, this will also stop all downloads and uploads."
-    ID_TOOLS_SETTINGS       "Configure Shareaza settings..."
-    ID_VIEW_NEIGHBOURS      "Show or hide the NEIGHBOURS window."
-END
 
-STRINGTABLE 
-BEGIN
-    ID_VIEW_LIBRARY         "Show or hide the LIBRARY window."
-    ID_VIEW_DOWNLOADS       "Show or hide the DOWNLOADS window."
-    ID_VIEW_UPLOADS         "Show or hide the UPLOADS window."
-END
 
 STRINGTABLE 
 BEGIN
     ID_NETWORK_SEARCH       "Start a new search of the network..."
 END
 
-STRINGTABLE 
-BEGIN
-    ID_HELP_HOMEPAGE        "Visit the Shareaza web site."
-    ID_HELP_WEB_1           "Visit this website"
-    ID_HELP_WEB_2           "Visit this website"
-    ID_HELP_WEB_3           "Visit this website"
-    ID_HELP_WEB_4           "Visit this website"
-    ID_HELP_WEB_5           "Visit this website"
-    ID_HELP_WEB_6           "Visit this website"
-    ID_HELP_FAQ             "View the Shareaza FAQ."
-    ID_HELP_GUIDE           "Visit the Shareaza Users Guide."
-END
 
 STRINGTABLE 
 BEGIN
-    ID_TOOLS_WIZARD         "Open the Shareaza QuickStart wizard..."
     ID_TRAY_OPEN            "Open the Shareaza window."
 END
 
@@ -986,33 +643,12 @@ END
 
 
 
-STRINGTABLE 
-BEGIN
-    ID_TOOLS_SKIN           "Choose a different skin for Shareaza to use..."
-END
-
-STRINGTABLE 
-BEGIN
-    ID_LIBRARY_TREE_VIRTUAL "Organise your library."
-END
 
 
 
-STRINGTABLE 
-BEGIN
-    ID_HELP_FORUMS          "Visit the Shareaza Discussion Forums."
-    ID_HELP_UPDATE          "Check for news and updates."
-    ID_HELP_ROUTER          "Get help configuring your router or firewall."
-    ID_HELP_SECURITY        "Help protecting your system from hostile programs."
-    ID_HELP_CODEC           "All about codecs and video problems."
-    ID_HELP_TEST            "Run the connection test."
-END
 
 
-STRINGTABLE 
-BEGIN
-    ID_TAB_SEARCH           "Search the network for files to download"
-END
+
 
 STRINGTABLE 
 BEGIN
@@ -1060,7 +696,7 @@ END
 LANGUAGE LANG_ENGLISH, SUBLANG_NEUTRAL
 #pragma code_page(1252)
 #include "Res\Shareaza.rc2"  // non-Microsoft Visual C++ edited resources
-#include "afxres.rc"         // Standard components
+// MFC standard resources removed with MFC
 #endif
 
 /////////////////////////////////////////////////////////////////////////////

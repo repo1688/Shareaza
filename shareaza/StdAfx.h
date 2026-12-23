@@ -105,27 +105,18 @@
 // WIN32
 //
 
-#include <commctrl.h>		// Common Controls（ImageList API）
 #include <shellapi.h>		// ShellExecute 等 Shell API
 #include <shlobj.h>			// Shell 文件夹 / 路径 API（替代 afxwin.h 传递包含）
-#include <dde.h>			// DDE
-#include <ddeml.h>			// DDE
-#include <exdispid.h>		// Internet Explorer DISPIDs
 #include <iphlpapi.h>		// IP Stack
 #include <math.h>			// Math
-#include <mmsystem.h>		// Multimedia
 #include <msidefs.h>		// Windows Installer
 #include <msiquery.h>		// Windows Installer
-#include <netfw.h>			// Windows Firewall interfaces
-#include <powrprof.h>		// The power policy applicator
 #include <ras.h>
-#include <security.h>		// For security aware components
 #include <shlwapi.h>		// Windows Shell API
 #include <wincrypt.h>		// Cryptographic API
 #include <wininet.h>		// Internet
 #include <winioctl.h>		// Sparse files support
 #include <winsock2.h>		// Windows sockets V2
-#include <winsvc.h>			// Services (excluded by VC_EXTRALEAN)
 #include <ws2tcpip.h>
 #include <ws2ipdef.h>
 #include <wspiapi.h>
@@ -761,22 +752,10 @@ typedef enum
 } TRISTATE;
 
 // Log severity (log level)
-#define MSG_SEVERITY_MASK		0x000f
 #define MSG_ERROR				0x0000
-#define MSG_WARNING				0x0001
 #define MSG_NOTICE				0x0002
 #define MSG_INFO				0x0003
 #define MSG_DEBUG				0x0004
-
-// Log facility
-#define MSG_FACILITY_MASK		0xff00
-#define MSG_FACILITY_DEFAULT	0x0000
-#define MSG_FACILITY_SEARCH		0x0100
-#define MSG_FACILITY_INCOMING	0x0200
-#define MSG_FACILITY_OUTGOING	0x0300
-
-// Show message in tray also
-#define MSG_TRAY				0x0010
 
 //
 // Smaller type check fix (/RTCc)
@@ -1167,12 +1146,6 @@ INT_PTR MsgBox(UINT nIDPrompt, UINT nType = MB_OK, UINT nIDHelp = 0, uint32_t* p
 
 #undef  _stscanf
 #define _stscanf _stscanf_s	// Don't forget that %s, %c and [ requires buffer size parameter.
-
-#define SERVERLOST(hr) \
-	(((hr)==MAKE_HRESULT(SEVERITY_ERROR,FACILITY_WIN32,RPC_S_SERVER_UNAVAILABLE))||\
-	((hr)==CO_E_OBJNOTCONNECTED)||\
-	((hr)==RPC_E_SERVERFAULT)||\
-	((hr)==RPC_E_INVALID_OBJECT))
 
 #ifdef _UNICODE
 #if defined _M_IX86

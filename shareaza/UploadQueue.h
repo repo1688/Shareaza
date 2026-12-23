@@ -45,7 +45,6 @@ public:
 	enum		{ ulqNull = 0, ulqPartial = 1, ulqLibrary = 2, ulqBoth = 3 };
 // Operations
 public:
-	std::wstring		GetCriteriaString() const;
 	void		ToXML(tinyxml2::XMLElement* pNode) const;
 	void		FromXML(const tinyxml2::XMLElement* pNode);
 public:

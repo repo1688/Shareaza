@@ -59,18 +59,13 @@ public:
 	CDownload*	Add(CQueryHit* pHit, BOOL bAddToHead = FALSE);
 	CDownload*	Add(CMatchFile* pFile, BOOL bAddToHead = FALSE);
 	CDownload*	Add(const CShareazaURL& oURL, BOOL bAddToHead = FALSE, const wchar_t* pszTargetFolder = NULL);
-	void		PauseAll();
-	void		ClearCompleted();
-	void		ClearPaused();
 	void		Clear(bool bClosing = false);
 	void		CloseTransfers();
 
-	int32_t			GetSeedCount() const;
 	INT_PTR		GetCount(BOOL bActiveOnly = FALSE) const;
 	uint32_t		GetTryingCount(bool bTorrentsOnly = false, uint32_t nLimit = 0) const;
 	uint32_t		GetConnectingTransferCount(uint32_t nLimit = 0) const;
 	BOOL		Check(CDownloadSource* pSource) const;
-	bool		CheckActive(CDownload* pDownload, int32_t nScope) const;
 	BOOL		Move(CDownload* pDownload, int32_t nDelta);
 	BOOL		Reorder(CDownload* pDownload, CDownload* pBefore);
 	QWORD		GetAmountDownloadedFrom(IN_ADDR* pAddress);
@@ -114,9 +109,7 @@ public:
 	CDownload*	GetPrevious(POSITION& pos) const;
 	BOOL		Check(CDownload* pDownload) const;
 private:
-	int32_t			GetActiveTorrentCount() const;
 //	DWORD		GetTransferCount() const;
-	BOOL		Swap(CDownload* p1, CDownload* p2);
 	uint32_t		GetBandwidth() const;
 	BOOL		OnDonkeyCallback(CEDClient* pClient, CDownloadSource* pExcept = NULL);
 

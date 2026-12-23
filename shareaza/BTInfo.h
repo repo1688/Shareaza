@@ -125,7 +125,6 @@ public:
 	int32_t			NextInfoPiece() const;
 	uint32_t		GetInfoPiece(uint32_t nPiece, uint8_t **pInfoPiece) const;
 	uint32_t		GetInfoSize() const;
-	BOOL		CheckInfoData();
 	BOOL		LoadTorrentFile(const wchar_t* pszFile);
 	BOOL		LoadTorrentBuffer(const CBuffer* pBuffer);
 	BOOL		LoadTorrentTree(const CBENode* pRoot);
@@ -136,15 +135,11 @@ public:
 	BOOL		FinishBlockTest(uint32_t nBlock);
 
 	int32_t			AddTracker(const CBTTracker& oTracker);
-	void		RemoveAllTrackers();
-	void		SetTrackerAccess(uint32_t tNow);
 	void		SetTrackerSucceeded(uint32_t tNow);
 	void		SetTrackerRetry(uint32_t tTime);
 	void		SetTrackerNext(uint32_t tTime = 0);
 	uint32_t		GetTrackerFailures() const;
 	std::wstring		GetTrackerAddress(int32_t nTrackerIndex = -1) const;
-	TRISTATE	GetTrackerStatus(int32_t nTrackerIndex = -1) const;
-	int32_t			GetTrackerTier(int32_t nTrackerIndex = -1) const;
 	uint32_t		GetTrackerNextTry() const;
 	void		OnTrackerFailure();
 

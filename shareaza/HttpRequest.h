@@ -21,8 +21,6 @@ public:
 	BOOL		SetURL(const wchar_t* pszURL);
 	void		AddHeader(const wchar_t* pszKey, const wchar_t* pszValue);
 	void		SetPostData(LPCVOID pBody, uint32_t nBody);
-	void		LimitContentLength(uint32_t nLimit);
-	void		SetNotify(HWND hWnd, UINT nMsg, WPARAM wParam = 0);
 	int32_t			GetStatusCode() const;
 	bool		GetStatusSuccess() const;
 	std::wstring		GetStatusString() const;
@@ -32,7 +30,6 @@ public:
 	BOOL		InflateResponse();
 	bool		Execute(bool bBackground);
 	BOOL		IsPending() const;
-	BOOL		IsFinished() const;
 	void		Cancel();
 	void		EnableCookie(bool bEnable);
 

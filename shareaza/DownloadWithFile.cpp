@@ -172,11 +172,6 @@ void CDownloadWithFile::CloseFile()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithFile clear the file
 
-void CDownloadWithFile::ClearFile()
-{
-	if ( m_pFile.get() )
-		m_pFile->Clear();
-}
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithFile attach the file
@@ -505,13 +500,6 @@ BOOL CDownloadWithFile::SubmitData(QWORD nOffset, LPBYTE pData, QWORD nLength)
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithFile erase a range
 
-QWORD CDownloadWithFile::EraseRange(QWORD nOffset, QWORD nLength)
-{
-	if ( ! m_pFile.get() ) return 0;
-	QWORD nCount = m_pFile->InvalidateRange( nOffset, nLength );
-	if ( nCount > 0 ) SetModified();
-	return nCount;
-}
 
 BOOL CDownloadWithFile::SetSize(QWORD nSize)
 {
