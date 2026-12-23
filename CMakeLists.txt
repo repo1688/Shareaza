@@ -15,7 +15,6 @@ if(MSVC)
 
 
     include_directories("D:/tools/dev/ide/Community/VC/Tools/MSVC/14.52.37025/include")
-    include_directories("D:/tools/dev/ide/Community/VC/Tools/MSVC/14.52.37025/ATLMFC/include")
     include_directories("D:/tools/dev/ide/Community/VC/Auxiliary/VS/include")
     include_directories("D:/Windows Kits/10/include/10.0.26100.0/ucrt")
     include_directories("D:/Windows Kits/10/include/10.0.26100.0/um")

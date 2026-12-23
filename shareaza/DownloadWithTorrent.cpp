@@ -206,9 +206,9 @@ BOOL CDownloadWithTorrent::SetTorrent(const CBTInfo* pTorrent)
 
 		if ( m_nTorrentBlock )
 		{
-			m_pTorrentBlock.Free();
-			m_pTorrentBlock.Attach( new uint8_t[ m_nTorrentBlock ] );
-			memset( m_pTorrentBlock, TRI_UNKNOWN, m_nTorrentBlock );
+			m_pTorrentBlock.reset();
+			m_pTorrentBlock.reset( new uint8_t[ m_nTorrentBlock ] );
+			memset( m_pTorrentBlock.get(), TRI_UNKNOWN, m_nTorrentBlock );
 		}
 	}
 
@@ -919,7 +919,7 @@ void CDownloadWithTorrent::ToXML(tinyxml2::XMLElement* pNode)
 
 	(pTorrent)->SetAttribute( "success", (uint32_t)m_nTorrentSuccess );
 	if ( m_pTorrentBlock && m_nTorrentBlock )
-		(pTorrent)->SetAttribute( "blockState", Conv::Base64Encode( (const uint8_t*)m_pTorrentBlock, m_nTorrentBlock ).c_str() );
+		(pTorrent)->SetAttribute( "blockState", Conv::Base64Encode( (const uint8_t*)m_pTorrentBlock.get(), m_nTorrentBlock ).c_str() );
 	(pTorrent)->SetAttribute( "seeding", ( m_bSeeding && Settings.BitTorrent.AutoSeed ) ? true : false );
 }
 
@@ -942,15 +942,15 @@ bool CDownloadWithTorrent::FromXML(const tinyxml2::XMLElement* pNode)
 	m_nTorrentBlock = m_pTorrent.m_nBlockCount;
 	m_nTorrentSuccess = (uint32_t)(pTorrent)->UnsignedAttribute( "success" );
 
-	m_pTorrentBlock.Free();
+	m_pTorrentBlock.reset();
 	if ( m_nTorrentBlock )
 	{
-		m_pTorrentBlock.Attach( new uint8_t[ m_nTorrentBlock ] );
-		memset( m_pTorrentBlock, TRI_UNKNOWN, m_nTorrentBlock );
+		m_pTorrentBlock.reset( new uint8_t[ m_nTorrentBlock ] );
+		memset( m_pTorrentBlock.get(), TRI_UNKNOWN, m_nTorrentBlock );
 
 		std::vector< uint8_t > oState;
 		if ( Conv::Base64Decode( (pTorrent)->Attribute( "blockState" ), oState ) && oState.size() >= m_nTorrentBlock )
-			memcpy( (uint8_t*)m_pTorrentBlock, &oState[0], m_nTorrentBlock );
+			memcpy( (uint8_t*)m_pTorrentBlock.get(), &oState[0], m_nTorrentBlock );
 	}
 
 	m_bSeeding = (pTorrent)->BoolAttribute( "seeding", false ) ? TRUE : FALSE;

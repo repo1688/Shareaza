@@ -15,7 +15,6 @@
     "libuv",
     "sqlite3",
     "miniupnpc",
-    "atlmfc",
     "openssl",
     "zlib"
   ],

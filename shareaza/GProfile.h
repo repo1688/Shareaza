@@ -36,8 +36,8 @@ public:
 	CG2Packet*		CreateAvatar() const;
 
 protected:
-	CAutoPtr< CXMLElement >	m_pXML;			// Real profile
-	CAutoPtr< CXMLElement >	m_pXMLExport;	// Profile for export recreated from m_pXML by GetXML()
+	std::unique_ptr< CXMLElement >	m_pXML;			// Real profile
+	std::unique_ptr< CXMLElement >	m_pXMLExport;	// Profile for export recreated from m_pXML by GetXML()
 	static const wchar_t*	xmlns;
 
 	// Create BitTorrent GUID from Gnutella GUID

@@ -46,14 +46,14 @@ CXMLElement* CGProfile::GetXML(const wchar_t* pszElement, BOOL bCreate)
 		return m_pXML->GetElementByName( pszElement, bCreate );
 
 	// Remove "avatar" element
-	m_pXMLExport.Free();
-	m_pXMLExport.Attach( m_pXML->Clone() );
+	m_pXMLExport.reset();
+	m_pXMLExport.reset( m_pXML->Clone() );
 	if ( CXMLElement* pAvatar = m_pXMLExport->GetElementByName( L"avatar", FALSE ) )
 	{
 		pAvatar->Delete();
 	}
 
-	return m_pXMLExport;
+	return m_pXMLExport.get();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -163,8 +163,8 @@ BOOL CGProfile::FromXML(const CXMLElement* pXML)
 	}
 
 	// Replace XML
-	m_pXML.Free();
-	m_pXML.Attach( const_cast< CXMLElement* >( pXML ) );
+	m_pXML.reset();
+	m_pXML.reset( const_cast< CXMLElement* >( pXML ) );
 
 	return TRUE;
 }

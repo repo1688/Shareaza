@@ -11,18 +11,14 @@ namespace Conv
 {
 	inline std::string Utf8(const std::wstring& str)
 	{
-		if ( str.empty() )
-			return std::string();
-		std::string a( CW2A( str.c_str(), CP_UTF8 ) );
-		return std::string( a.c_str() );
+		return UTF8Encode( str );
 	}
 
 	inline std::string Utf8(const wchar_t* pszValue)
 	{
 		if ( pszValue == NULL || *pszValue == 0 )
 			return std::string();
-		std::string a( CW2A( pszValue, CP_UTF8 ) );
-		return std::string( a.c_str() );
+		return UTF8Encode( pszValue, (int32_t)wcslen( pszValue ) );
 	}
 
 	inline std::wstring Wide(const char* pszValue, int32_t nLength = -1)
@@ -30,7 +26,7 @@ namespace Conv
 		if ( pszValue == NULL )
 			return std::wstring();
 		if ( nLength < 0 )
-			return std::wstring( CA2W( pszValue, CP_UTF8 ) );
+			return UTF8Decode( pszValue, (int32_t)strlen( pszValue ) );
 		if ( nLength == 0 )
 			return std::wstring();
 

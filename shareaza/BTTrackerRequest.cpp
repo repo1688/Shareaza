@@ -199,7 +199,7 @@ BOOL CBTTrackerPacket::OnPacket(const SOCKADDR_IN* pHost)
 {
 	SmartDump( pHost, TRUE, FALSE );
 
-	CAutoPtr< CBTTrackerRequest > pRequest( TrackerRequests.Lookup( m_nTransactionID ) );
+	CBTTrackerRequestPtr pRequest( TrackerRequests.Lookup( m_nTransactionID ) );
 	if ( pRequest )
 	{
 		switch ( m_nAction )
@@ -485,7 +485,7 @@ void CBTTrackerRequest::OnTrackerEvent(bool bSuccess, const wchar_t* pszReason, 
 
 void CBTTrackerRequest::ProcessHTTP()
 {
-	m_pRequest.Attach( new CHttpRequest );
+	m_pRequest.reset( new CHttpRequest );
 	if ( ! m_pRequest )
 		// Out of memory
 		return;
@@ -529,11 +529,11 @@ void CBTTrackerRequest::ProcessHTTP()
 		return;
 	}
 
-	CAutoPtr< const CBENode > pRoot( CBENode::Decode( pBuffer ) );
+	std::unique_ptr< const CBENode > pRoot( CBENode::Decode( pBuffer ) );
 
 	if ( pRoot && pRoot->IsType( CBENode::beDict ) )
 	{
-		Process( pRoot );
+		Process( pRoot.get() );
 	}
 	else if ( pRoot && pRoot->IsType( CBENode::beString ) )
 	{
@@ -844,7 +844,7 @@ void CBTTrackerRequests::Clear()
 {
 	for ( ;; )
 	{
-		CAutoPtr< CBTTrackerRequest > pRequest( GetFirst() );
+		CBTTrackerRequestPtr pRequest( GetFirst() );
 		if ( ! pRequest )
 			break;
 
@@ -858,7 +858,7 @@ uint32_t CBTTrackerRequests::Request(CDownload* pDownload, BTTrackerEvent nEvent
 {
 	CQuickLock oLock( m_pSection );
 
-	CAutoPtr< CBTTrackerRequest > pRequest ( new CBTTrackerRequest( pDownload, nEvent, nNumWant, pOnTrackerEvent ) );
+	CBTTrackerRequestPtr pRequest ( new CBTTrackerRequest( pDownload, nEvent, nNumWant, pOnTrackerEvent ) );
 	if ( ! pRequest )
 		// Out of memory
 		return 0;
@@ -869,7 +869,7 @@ uint32_t CBTTrackerRequests::Request(CDownload* pDownload, BTTrackerEvent nEvent
 		if ( m_pTrackerRequests.find( nTransactionID ) == m_pTrackerRequests.end() )
 		{
 			pRequest->m_nTransactionID = nTransactionID;
-			m_pTrackerRequests[ nTransactionID ] = pRequest.Detach();
+			m_pTrackerRequests[ nTransactionID ] = pRequest.release();
 			return nTransactionID;
 		}
 	}
@@ -922,7 +922,7 @@ BOOL CBTTrackerRequests::Check(uint32_t nTransactionID) const
 
 void CBTTrackerRequests::Cancel(uint32_t nTransactionID)
 {
-	CAutoPtr< CBTTrackerRequest > pRequest( Lookup( nTransactionID ) );
+	CBTTrackerRequestPtr pRequest( Lookup( nTransactionID ) );
 	if ( pRequest )
 	{
 		pRequest->Cancel();

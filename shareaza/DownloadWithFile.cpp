@@ -577,19 +577,19 @@ BOOL CDownloadWithFile::AppendMetadataID3v1(HANDLE hFile, CXMLElement* pXML)
 
 	str = pXML->GetAttributeValue( _T("title") );
 	if ( str.GetLength() )
-		strncpy( pID3.szSongname, CT2CA( str ), 30 );
+		strncpy( pID3.szSongname, AnsiEncode(str), 30 );
 
 	str = pXML->GetAttributeValue( _T("artist") );
 	if ( str.GetLength() )
-		strncpy( pID3.szArtist, CT2CA( str ), 30 );
+		strncpy( pID3.szArtist, AnsiEncode(str), 30 );
 
 	str = pXML->GetAttributeValue( _T("album") );
 	if ( str.GetLength() )
-		strncpy( pID3.szAlbum, CT2CA( str ), 30 );
+		strncpy( pID3.szAlbum, AnsiEncode(str), 30 );
 
 	str = pXML->GetAttributeValue( _T("year") );
 	if ( str.GetLength() )
-		strncpy( pID3.szYear, CT2CA( str ), 4 );
+		strncpy( pID3.szYear, AnsiEncode(str), 4 );
 
 	str = pXML->GetAttributeValue( _T("genre") );
 	if ( str.GetLength() )

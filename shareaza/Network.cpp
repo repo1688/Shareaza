@@ -80,7 +80,7 @@ CNetwork::CNetwork()
 	: NodeRoute				( new CRouteCache() )
 	, QueryRoute			( new CRouteCache() )
 	, QueryKeys				( new CQueryKeys() )
-	, UPnPFinder			( NULL )
+	, UPnPFinder			( nullptr )
 	, m_pHost				()
 	, m_pHostIPv6			()
 	, m_bAutoConnect		( FALSE )
@@ -122,10 +122,10 @@ void CNetwork::Clear()
 	// Remove port mappings
 	DeletePorts();
 
-	UPnPFinder.Free();
-	QueryKeys.Free();
-	QueryRoute.Free();
-	NodeRoute.Free();
+	UPnPFinder.reset();
+	QueryKeys.reset();
+	QueryRoute.reset();
+	NodeRoute.reset();
 
 	Cleanup();
 }
@@ -598,15 +598,15 @@ BOOL CNetwork::Resolve(const wchar_t* pszHost, int32_t nPort, SOCKADDR_IN* pHost
 	if ( ! IsValidDomain( strHost.c_str() ) )
 		return FALSE;
 
-	CT2CA pszaHost( strHost.c_str() );
+	std::string sHost( AnsiEncode( strHost.c_str() ) );
 
-	uint32_t dwIP = inet_addr( pszaHost );
+	uint32_t dwIP = inet_addr( sHost.c_str() );
 
 	if ( dwIP == INADDR_NONE )
 	{
 		if ( ! bNames ) return TRUE;
 
-		HOSTENT* pLookup = gethostbyname( pszaHost );
+		HOSTENT* pLookup = gethostbyname( sHost.c_str() );
 
 		if ( pLookup == NULL ) return FALSE;
 
@@ -633,7 +633,7 @@ BOOL CNetwork::AsyncResolve(const wchar_t* pszAddress, uint16_t nPort, PROTOCOLI
 		pResolve->m_nCommand = nCommand;
 
 		HANDLE hAsync = WSAAsyncGetHostByName( g_hMainWnd, WM_WINSOCK,
-			CT2CA( pszAddress ), pResolve->m_pBuffer, MAXGETHOSTSTRUCT );
+			AnsiEncode(pszAddress).c_str(), pResolve->m_pBuffer, MAXGETHOSTSTRUCT );
 		if ( hAsync )
 		{
 			CQuickLock pLock( m_pLookupsSection );
@@ -1213,7 +1213,7 @@ void CNetwork::OnRun()
 					if ( m_nUPnPTier < UPNP_MAX )
 					{
 						++m_nUPnPTier;
-						UPnPFinder.Free();
+						UPnPFinder.reset();
 						MapPorts();
 						continue;
 					}
@@ -1308,7 +1308,7 @@ void CNetwork::PostRun()
 		m_nUPnPTier = 0;
 	}
 	DeletePorts();
-	UPnPFinder.Free();
+	UPnPFinder.reset();
 
 	CQuickLock oHALock( m_pHASection );
 	m_pHostAddresses.clear();
@@ -1944,7 +1944,7 @@ void CNetwork::MapPorts()
 		switch ( m_nUPnPTier )
 		{
 		case 0:
-			UPnPFinder.Attach( new CMiniUPnP() );
+			UPnPFinder.reset( new CMiniUPnP() );
 			break;
 		// tiers 1/2 已禁用（依赖 COM 的 UPnPNAT / UPnPFinder）
 		}

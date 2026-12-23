@@ -56,6 +56,14 @@ std::string UTF8Encode(__in_bcount(nInput) const wchar_t* psInput, __in int32_t 
 std::wstring UTF8Decode(__in const std::string& strInput);
 std::wstring UTF8Decode(__in_bcount(nInput) const char* psInput, __in int32_t nInput);
 
+// Encode Unicode text to the system ANSI code page (CP_ACP)
+std::string AnsiEncode(const wchar_t* psInput, int32_t nInput = -1);
+std::string AnsiEncode(const std::wstring& strInput);
+
+// Decode the system ANSI code page (CP_ACP) to Unicode text
+std::wstring AnsiDecode(const char* psInput, int32_t nInput = -1);
+std::wstring AnsiDecode(const std::string& strInput);
+
 // Encode "hello world" into "hello%20world"
 std::wstring URLEncode(const wchar_t* pszInput);
 

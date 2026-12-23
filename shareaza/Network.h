@@ -43,10 +43,10 @@ public:
 
 // Attributes
 public:
-	CAutoPtr< CRouteCache >	NodeRoute;
-	CAutoPtr< CRouteCache >	QueryRoute;
-	CAutoPtr< CQueryKeys >	QueryKeys;
-	CAutoPtr< CUPnP >		UPnPFinder;			// UPnP
+	std::unique_ptr< CRouteCache >	NodeRoute;
+	std::unique_ptr< CRouteCache >	QueryRoute;
+	std::unique_ptr< CQueryKeys >	QueryKeys;
+	std::unique_ptr< CUPnP >		UPnPFinder;			// UPnP
 
 	CMutexEx		m_pSection;
 	SOCKADDR_IN		m_pHost;					// Structure (Windows Sockets) which holds address of the local machine

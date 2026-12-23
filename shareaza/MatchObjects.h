@@ -164,7 +164,7 @@ public:
 	BOOL		m_bOneValid;
 	std::wstring*	m_pColumns;
 	int32_t			m_nColumns;
-	CTime		m_pTime;				// Found time
+	time_t		m_pTime;				// Found time
 
 	BOOL		Add(CQueryHit* pHit, BOOL bForce = FALSE);
 	BOOL		Check(CQueryHit* pHit) const;

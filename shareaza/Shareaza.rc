@@ -10,7 +10,7 @@
 #ifndef APSTUDIO_INVOKED
 #include "targetver.h"
 #endif
-#include "afxres.h"
+#include "winres.h"
 #include "verrsrc.h"
 
 /////////////////////////////////////////////////////////////////////////////
@@ -43,7 +43,7 @@ BEGIN
     "#ifndef APSTUDIO_INVOKED\r\n"
     "#include ""targetver.h""\r\n"
     "#endif\r\n"
-    "#include ""afxres.h""\r\n"
+    "#include ""winres.h""\r\n"
     "#include ""verrsrc.h""\r\n"
     "\0"
 END

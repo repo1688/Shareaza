@@ -333,10 +333,10 @@ void CRemote::Output(const wchar_t* pszName)
 	if ( ! hFile.Open( strValue.c_str(), CRazaFile::modeRead ) ) return;
 	
 	int32_t nBytes		= (int32_t)hFile.GetLength();
-	CAutoVectorPtr< uint8_t > pBytes ( new uint8_t[ nBytes ] );
-	hFile.Read( pBytes, nBytes );
+	std::unique_ptr< uint8_t []> pBytes ( new uint8_t[ nBytes ] );
+	hFile.Read( pBytes.get(), nBytes );
 	hFile.Close();
-	const char* pBody = (const char*)(uint8_t*)pBytes;
+	const char* pBody = (const char*)(uint8_t*)pBytes.get();
 	if ( nBytes > 3 && pBytes[0] == 0xEF && pBytes[1] == 0xBB && pBytes[2] == 0xBF )
 	{
 		// Skip BOM

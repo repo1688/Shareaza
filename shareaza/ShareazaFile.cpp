@@ -292,7 +292,7 @@ bool CShareazaFile::SplitStringToURLs(const wchar_t* pszURLs, CMapStringToFILETI
 			int32_t nPort;
 			if ( _stscanf( strURL.substr( (std::min)( size_t( nPos + 1 ), strURL.size() ) ).c_str(), L"%i", &nPort ) != 1 )
 				nPort = 0;
-			uint32_t nAddress = inet_addr( (const char*)CT2CA( strURL.substr( 0, nPos ).c_str() ) );
+			uint32_t nAddress = inet_addr( AnsiEncode(strURL.substr( 0, nPos ).c_str()).c_str() );
 			if ( nPort > 0 && nPort <= USHRT_MAX && nAddress != INADDR_NONE &&
 				! Network.IsFirewalledAddress( (IN_ADDR*)&nAddress, TRUE ) &&
 				! Network.IsReserved( (IN_ADDR*)&nAddress ) )

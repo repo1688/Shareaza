@@ -463,11 +463,11 @@ BOOL CLibraryFile::AddMetadata(const CLibraryFile* pFile)
 
 	if ( pFile->m_pMetadata )
 	{
-		CAutoPtr< CXMLElement > pXML( pFile->m_pMetadata->Clone() );
+		std::unique_ptr< CXMLElement > pXML( pFile->m_pMetadata->Clone() );
 		if ( ! m_pMetadata || pXML->Merge( m_pMetadata, TRUE ) )
 		{
 			delete m_pMetadata;
-			m_pMetadata = pXML.Detach();
+			m_pMetadata = pXML.release();
 			m_bMetadataAuto = pFile->m_bMetadataAuto;
 			bAdded = TRUE;
 		}
@@ -537,7 +537,7 @@ void CLibraryFile::UpdateMetadata(const CDownload* pDownload)
 		else if ( CXMLElement* pBody = pDownload->m_pXML->GetFirstElement() )
 		{
 			// Recreate metadata
-			TRACE( "Using download XML:%s", (const char*)CT2A( pBody->ToString( FALSE, TRUE ).c_str() ) );
+			TRACE( "Using download XML:%s", AnsiEncode(pBody->ToString( FALSE, TRUE ).c_str()).c_str() );
 			m_pSchema = SchemaCache.Get( pDownload->m_pXML->GetAttributeValue(
 				CXMLAttribute::schemaName ).c_str() );
 			m_pMetadata = pBody->Clone();
@@ -667,12 +667,12 @@ CTigerTree* CLibraryFile::GetTigerTree()
 		// Virtual file
 		return NULL;
 
-	CAutoPtr< CTigerTree > pTiger( new CTigerTree() );
+	std::unique_ptr< CTigerTree > pTiger( new CTigerTree() );
 	if ( ! pTiger )
 		// Out of memory
 		return NULL;
 
-	if ( ! LibraryHashDB.GetTiger( m_nIndex, pTiger ) )
+	if ( ! LibraryHashDB.GetTiger( m_nIndex, pTiger.get() ) )
 		// Database error
 		return NULL;
 
@@ -694,7 +694,7 @@ CTigerTree* CLibraryFile::GetTigerTree()
 	}
 
 	// OK
-	return pTiger.Detach();
+	return pTiger.release();
 }
 
 CED2K* CLibraryFile::GetED2K()
@@ -707,12 +707,12 @@ CED2K* CLibraryFile::GetED2K()
 		// Virtual file
 		return NULL;
 
-	CAutoPtr< CED2K > pED2K( new CED2K() );
+	std::unique_ptr< CED2K > pED2K( new CED2K() );
 	if ( ! pED2K )
 		// Out of memory
 		return NULL;
 
-	if ( ! LibraryHashDB.GetED2K( m_nIndex, pED2K ) )
+	if ( ! LibraryHashDB.GetED2K( m_nIndex, pED2K.get() ) )
 		// Database error
 		return NULL;
 
@@ -731,7 +731,7 @@ CED2K* CLibraryFile::GetED2K()
 		return NULL;
 	}
 
-	return pED2K.Detach();
+	return pED2K.release();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -835,7 +835,7 @@ std::wstring CLibraryFile::GetAlternateSources(CListCompat< std::wstring >* pSta
 				pSource->m_sURL.find(  L"Z%2C http://"  ) != std::wstring::npos )
 			{
 				// Ignore buggy URLs
-				TRACE( "CLibraryFile::GetAlternateSources() Bad URL: %s\n", (const char*)CT2A( pSource->m_sURL.c_str() ) );
+				TRACE( "CLibraryFile::GetAlternateSources() Bad URL: %s\n", AnsiEncode(pSource->m_sURL.c_str()).c_str() );
 			}
 			else
 			{

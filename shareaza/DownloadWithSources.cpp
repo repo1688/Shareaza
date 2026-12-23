@@ -435,7 +435,7 @@ BOOL CDownloadWithSources::AddSourceHit(const CShareazaURL& oURL, BOOL bForce, i
 
 	if ( oURL.m_pTorrent )
 	{
-		((CDownload*)this)->SetTorrent( oURL.m_pTorrent );
+		((CDownload*)this)->SetTorrent( oURL.m_pTorrent.get() );
 	}
 
 	for ( std::wstring sURLs = oURL.m_sURL; sURLs.length(); )
@@ -1326,7 +1326,7 @@ bool CDownloadWithSources::FromXML(const tinyxml2::XMLElement* pNode)
 		for ( const tinyxml2::XMLElement* pSourceElem = pSources->FirstChildElement( "source" ) ;
 			pSourceElem != NULL ; pSourceElem = pSourceElem->NextSiblingElement( "source" ) )
 		{
-			CAutoPtr< CDownloadSource > pSource( new CDownloadSource( static_cast< CDownload* >( this ) ) );
+			std::unique_ptr< CDownloadSource > pSource( new CDownloadSource( static_cast< CDownload* >( this ) ) );
 			if ( ! pSource )
 				RazaThrowMemoryException();
 
@@ -1341,7 +1341,7 @@ bool CDownloadWithSources::FromXML(const tinyxml2::XMLElement* pNode)
 					_stscanf( strURL.c_str(), L"%lu", &pSource->m_pAddress.S_un.S_addr );
 			}
 
-			InternalAdd( pSource.Detach() );
+			InternalAdd( pSource.release() );
 		}
 	}
 

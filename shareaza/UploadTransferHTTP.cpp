@@ -1537,7 +1537,7 @@ BOOL CUploadTransferHTTP::RequestHostBrowse()
 	if ( m_nAccept == 0 )
 	{
 		// Create library file list
-		CAutoPtr< CXMLElement > pXML( LibraryFolders.CreateXML( L"/", TRUE, xmlDefault ) );
+		std::unique_ptr< CXMLElement > pXML( LibraryFolders.CreateXML( L"/", TRUE, xmlDefault ) );
 		if ( ! pXML )
 			// Out of memory
 			return FALSE;

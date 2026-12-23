@@ -21,7 +21,7 @@ public:
 
 	PROTOCOLID			m_nProtocol;
 	URI_TYPE			m_nAction;
-	CAutoPtr< CBTInfo >	m_pTorrent;
+	std::unique_ptr< CBTInfo >	m_pTorrent;
 	std::wstring				m_sAddress;
 	IN_ADDR				m_pAddress;
 	IN6_ADDR			m_pAddressIPv6;

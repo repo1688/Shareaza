@@ -302,6 +302,7 @@ target_link_libraries(Shareaza PRIVATE
     powrprof
     windowscodecs
     comctl32
+    shlwapi
 )
 
 if(MSVC)

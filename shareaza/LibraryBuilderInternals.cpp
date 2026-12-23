@@ -707,7 +707,7 @@ bool CLibraryBuilderInternals::ReadFLVVariable(HANDLE hFile, uint32_t& nRemaning
 			std::string strString;
 			if ( ! ReadFLVString( hFile, nRemaning, FALSE, strString ) )
 				return false;
-			varData.SetString( std::wstring( CA2W( strString.c_str() ) ) );
+			varData.SetString( std::wstring( AnsiDecode(strString.c_str()) ) );
 			return true;
 		}
 
@@ -716,7 +716,7 @@ bool CLibraryBuilderInternals::ReadFLVVariable(HANDLE hFile, uint32_t& nRemaning
 			std::string strString;
 			if ( ! ReadFLVString( hFile, nRemaning, TRUE, strString ) )
 				return false;
-			varData.SetString( std::wstring( CA2W( strString.c_str() ) ) );
+			varData.SetString( std::wstring( AnsiDecode(strString.c_str()) ) );
 			return true;
 		}
 
@@ -907,7 +907,7 @@ bool CLibraryBuilderInternals::ReadFLV(uint32_t nIndex, HANDLE hFile)
 	}
 	const bool bVideo = ( header.TypeFlags & FLV_VIDEO );
 
-	CAutoPtr< CXMLElement > pXML( new CXMLElement( NULL, bVideo ? L"video" : L"audio" ) );
+	std::unique_ptr< CXMLElement > pXML( new CXMLElement( NULL, bVideo ? L"video" : L"audio" ) );
 	if ( ! pXML )
 		// Out of memory
 		return false;
@@ -946,7 +946,7 @@ bool CLibraryBuilderInternals::ReadFLV(uint32_t nIndex, HANDLE hFile)
 			for ( uint32_t nRemaning = nDataSize; nRemaning > 3; )	// Except last SCRIPTDATAOBJECTEND(UI24) == 0x000009
 			{
 				CFlvValue var;
-				if ( ! ReadFLVVariable( hFile, nRemaning, var, pXML ) )
+				if ( ! ReadFLVVariable( hFile, nRemaning, var, pXML.get() ) )
 					return false;
 
 				if ( var.StringEquals( L"onMetaData" ) )
@@ -967,7 +967,7 @@ bool CLibraryBuilderInternals::ReadFLV(uint32_t nIndex, HANDLE hFile)
 	{
 		pXML->AddAttribute( L"codec", L"FLV" );
 
-		LibraryBuilder.SubmitMetadata( nIndex, bVideo ? CSchema::uriVideo : CSchema::uriAudio, pXML.Detach() );
+		LibraryBuilder.SubmitMetadata( nIndex, bVideo ? CSchema::uriVideo : CSchema::uriAudio, pXML.release() );
 	}
 
 	return true;
@@ -3462,8 +3462,12 @@ bool CLibraryBuilderInternals::ReadTorrent(uint32_t nIndex, HANDLE /*hFile*/, co
 	}
 	if ( oTorrent.m_tCreationDate )
 	{
-		CTime oTime( (time_t)oTorrent.m_tCreationDate );
-		pXML->AddAttribute( L"creationdate", oTime.Format( L"%Y-%m-%d  %H:%M" ) );
+		time_t tCreation = (time_t)oTorrent.m_tCreationDate;
+		struct tm tLocalTime = {};
+		localtime_s( &tLocalTime, &tCreation );
+		wchar_t szDate[ 64 ];
+		if ( wcsftime( szDate, 64, L"%Y-%m-%d  %H:%M", &tLocalTime ) )
+			pXML->AddAttribute( L"creationdate", szDate );
 	}
 	if ( oTorrent.m_sCreatedBy.length() )
 		pXML->AddAttribute( L"createdby", oTorrent.m_sCreatedBy.c_str() );
@@ -3564,7 +3568,7 @@ bool CLibraryBuilderInternals::ReadDJVU(uint32_t nIndex, HANDLE hFile)
 		return false;
 
 	const bool bBook = ( nWidth == 0 && nHeight == 0 );
-	CAutoPtr< CXMLElement > pXML( new CXMLElement( NULL, bBook ? L"wordprocessing" : L"image" ) );
+	std::unique_ptr< CXMLElement > pXML( new CXMLElement( NULL, bBook ? L"wordprocessing" : L"image" ) );
 	if ( ! pXML )
 		return true;
 
@@ -3589,6 +3593,6 @@ bool CLibraryBuilderInternals::ReadDJVU(uint32_t nIndex, HANDLE hFile)
 		pXML->AddAttribute( L"height", strHeight.c_str() );
 	}
 
-	LibraryBuilder.SubmitMetadata( nIndex, bBook ? CSchema::uriDocument : CSchema::uriImage, pXML.Detach() );
+	LibraryBuilder.SubmitMetadata( nIndex, bBook ? CSchema::uriDocument : CSchema::uriImage, pXML.release() );
 	return true;
 }

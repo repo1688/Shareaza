@@ -161,9 +161,9 @@ void CDHT::Disconnect()
 	if ( m_bConnected )
 	{
 		int32_t nCount = 100, nZero = 0;
-		CAutoVectorPtr< SOCKADDR_IN > pHosts( new SOCKADDR_IN[ nCount ] );
-		CAutoVectorPtr< uint8_t > pIDs( new uint8_t[ nCount * Hashes::BtGuid::byteCount ] );
-		if ( dht_get_nodes( pHosts, pIDs, &nCount, NULL, NULL, &nZero ) >= 0 )
+		std::unique_ptr< SOCKADDR_IN []> pHosts( new SOCKADDR_IN[ nCount ] );
+		std::unique_ptr< uint8_t []> pIDs( new uint8_t[ nCount * Hashes::BtGuid::byteCount ] );
+		if ( dht_get_nodes( pHosts.get(), pIDs.get(), &nCount, NULL, NULL, &nZero ) >= 0 )
 		{
 			CQuickLock oLock( HostCache.BitTorrent.m_pSection );
 

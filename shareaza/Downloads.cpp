@@ -1117,7 +1117,7 @@ CDownload* CDownloads::Load(const std::wstring& strPath)
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	CAutoPtr< CDownload > pDownload ( new CDownload() );
+	std::unique_ptr< CDownload > pDownload ( new CDownload() );
 	if ( pDownload->Load( strPath.c_str() ) )
 	{
 		if ( pDownload->IsSeeding() )
@@ -1133,8 +1133,8 @@ CDownload* CDownloads::Load(const std::wstring& strPath)
 			pDownload->m_bComplete = true;
 			pDownload->m_bVerify = TRI_TRUE;
 		}
-		m_pList.push_back( pDownload );
-		return pDownload.Detach();
+		m_pList.push_back( pDownload.get() );
+		return pDownload.release();
 	}
 	else
 	{

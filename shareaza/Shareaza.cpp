@@ -101,7 +101,7 @@ LRESULT CALLBACK HiddenWndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPara
 
 	case WM_NOWUPLOADING:
 	{
-		CAutoPtr< std::wstring > pFilename( (std::wstring*)lParam );
+		std::unique_ptr< std::wstring > pFilename( (std::wstring*)lParam );
 		if ( pFilename && ! pFilename->empty() )
 		{
 			CQuickLock oLock( Library.m_pSection );
@@ -216,8 +216,8 @@ void CRazaCommandLineInfo::ParseParam(const wchar_t* pszParam, BOOL bFlag, BOOL 
 
 	if ( bFlag )
 	{
-		CT2A pszFlag( pszParam );
-		ParseParamFlag( (const char*)pszFlag );
+		std::string sFlag( AnsiEncode( pszParam ) );
+		ParseParamFlag( sFlag.c_str() );
 	}
 	else
 	{
@@ -896,11 +896,11 @@ BOOL CShareazaApp::OpenImport(const wchar_t* lpszFileName, BOOL bDoIt)
 	AddToRecentFileList( lpszFileName );
 
 	const size_t nLen = _tcslen( lpszFileName ) + 1;
-	CAutoVectorPtr< wchar_t > pszPath( new wchar_t[ nLen ] );
+	std::unique_ptr< wchar_t []> pszPath( new wchar_t[ nLen ] );
 	if ( pszPath )
 	{
-		_tcscpy_s( pszPath, nLen, lpszFileName );
-		if ( PostMainWndMessage( WM_IMPORT, (WPARAM)pszPath.Detach() ) )
+		_tcscpy_s( pszPath.get(), nLen, lpszFileName );
+		if ( PostMainWndMessage( WM_IMPORT, (WPARAM)pszPath.release() ) )
 			return TRUE;
 	}
 
@@ -931,11 +931,11 @@ BOOL CShareazaApp::OpenTorrent(const wchar_t* lpszFileName, BOOL bDoIt)
 
 	// Open torrent
 	const size_t nLen = _tcslen( lpszFileName ) + 1;
-	CAutoVectorPtr< wchar_t > pszPath( new wchar_t[ nLen ] );
+	std::unique_ptr< wchar_t []> pszPath( new wchar_t[ nLen ] );
 	if ( pszPath )
 	{
-		_tcscpy_s( pszPath, nLen, lpszFileName );
-		if ( PostMainWndMessage( WM_TORRENT, (WPARAM)pszPath.Detach() ) )
+		_tcscpy_s( pszPath.get(), nLen, lpszFileName );
+		if ( PostMainWndMessage( WM_TORRENT, (WPARAM)pszPath.release() ) )
 			return TRUE;
 	}
 
@@ -947,7 +947,7 @@ BOOL CShareazaApp::OpenURL(const wchar_t* lpszFileName, BOOL bDoIt, BOOL bSilent
 	if ( bDoIt && ! bSilent )
 		wprintf( L"Received URL \"%s\"\n", lpszFileName );
 
-	CAutoPtr< CShareazaURL > pURL( new CShareazaURL() );
+	std::unique_ptr< CShareazaURL > pURL( new CShareazaURL() );
 	if ( pURL && pURL->Parse( lpszFileName ) )
 	{
 		if ( bDoIt )
@@ -962,7 +962,7 @@ BOOL CShareazaApp::OpenURL(const wchar_t* lpszFileName, BOOL bDoIt, BOOL bSilent
 					return FALSE;
 			}
 			else
-				PostMainWndMessage( WM_URL, (WPARAM)pURL.Detach() );
+				PostMainWndMessage( WM_URL, (WPARAM)pURL.release() );
 		}
 		return TRUE;
 	}
@@ -1551,26 +1551,26 @@ BOOL DeleteFileEx(const wchar_t* szFileName, BOOL bShared, BOOL bToRecycleBin, B
 		len = lstrlen( strFileName.c_str() );
 		bLong = FALSE;
 	}
-	CAutoVectorPtr< wchar_t > szPath( new wchar_t[ len + 1 ] );
+	std::unique_ptr< wchar_t []> szPath( new wchar_t[ len + 1 ] );
 	if ( ! szPath )
 		return FALSE;
 	if ( bLong )
 	{
-		GetLongPathName( strFileName.c_str(), szPath, len );
+		GetLongPathName( strFileName.c_str(), szPath.get(), len );
 	}
 	else
 	{
-		lstrcpy( szPath, strFileName.c_str() );
+		lstrcpy( szPath.get(), strFileName.c_str() );
 	}
 	szPath[ len ] = 0;
 
 	if ( bShared )
 	{
 		// Stop uploads
-		theApp.OnRename( szPath + 4, NULL );
+		theApp.OnRename( szPath.get() + 4, NULL );
 	}
 
-	uint32_t dwAttr = GetFileAttributes( szPath );
+	uint32_t dwAttr = GetFileAttributes( szPath.get() );
 	if ( ( dwAttr != INVALID_FILE_ATTRIBUTES ) &&		// Filename exist
 		( dwAttr & FILE_ATTRIBUTE_DIRECTORY ) == 0 )	// Not a folder
 	{
@@ -1579,14 +1579,14 @@ BOOL DeleteFileEx(const wchar_t* szFileName, BOOL bShared, BOOL bToRecycleBin, B
 			SHFILEOPSTRUCT sfo = {};
 			sfo.hwnd = GetDesktopWindow();
 			sfo.wFunc = FO_DELETE;
-			sfo.pFrom = szPath + 4;
+			sfo.pFrom = szPath.get() + 4;
 			sfo.fFlags = FOF_ALLOWUNDO | FOF_FILESONLY | FOF_NORECURSION | FOF_NO_UI;
 			SHFileOperation( &sfo );
 		}
 		else
-			DeleteFile( szPath );
+			DeleteFile( szPath.get() );
 
-		dwAttr = GetFileAttributes( szPath );
+		dwAttr = GetFileAttributes( szPath.get() );
 		if ( dwAttr != INVALID_FILE_ATTRIBUTES )
 		{
 			// File still exist
@@ -1595,14 +1595,14 @@ BOOL DeleteFileEx(const wchar_t* szFileName, BOOL bShared, BOOL bToRecycleBin, B
 				// Set delayed deletion
 				std::wstring sJob;
 				sJob = std::format( L"{}{}",  bShared,  bToRecycleBin  );
-				theApp.WriteProfileString( L"Delete", szPath + 4, sJob.c_str() );
+				theApp.WriteProfileString( L"Delete", szPath.get() + 4, sJob.c_str() );
 			}
 			return FALSE;
 		}
 	}
 
 	// Cancel delayed deletion (if any)
-	theApp.WriteProfileString( L"Delete", szPath + 4, NULL );
+	theApp.WriteProfileString( L"Delete", szPath.get() + 4, NULL );
 
 	return TRUE;
 }
@@ -1859,12 +1859,12 @@ BOOL SaveIcon(HICON hIcon, CBuffer& oBuffer, int32_t colors)
 		colors = biColor.bmBitsPixel;
 	int32_t palette = ( colors == 8 ) ? 256 : ( ( colors == 4 ) ? 16 : ( ( colors == 1 ) ? 2 : 0 ) );
 
-	CAutoVectorPtr< char >pHeader( new char[ sizeof( BITMAPINFOHEADER ) + sizeof( RGBQUAD ) * 256 ] );
+	std::unique_ptr< char []>pHeader( new char[ sizeof( BITMAPINFOHEADER ) + sizeof( RGBQUAD ) * 256 ] );
 	if ( ! pHeader )
 		// Out of memory
 		return FALSE;
-	ZeroMemory( (char*)pHeader, sizeof( BITMAPINFOHEADER ) + sizeof( RGBQUAD ) * 256 );
-	BITMAPINFO& bih = *(BITMAPINFO*)(char*)pHeader;
+	ZeroMemory( (char*)pHeader.get(), sizeof( BITMAPINFOHEADER ) + sizeof( RGBQUAD ) * 256 );
+	BITMAPINFO& bih = *(BITMAPINFO*)(char*)pHeader.get();
 	bih.bmiHeader.biSize = sizeof( BITMAPINFOHEADER );
 	bih.bmiHeader.biWidth = bih.bmiHeader.biHeight = cx;
 	bih.bmiHeader.biPlanes = 1;
@@ -1885,20 +1885,20 @@ BOOL SaveIcon(HICON hIcon, CBuffer& oBuffer, int32_t colors)
 		return FALSE;
 	nImageSize += bih.bmiHeader.biSizeImage;
 
-	CAutoVectorPtr< char >pBuffer( new char[ nImageSize ] );
+	std::unique_ptr< char []>pBuffer( new char[ nImageSize ] );
 	if ( ! pBuffer )
 		// Out of memory
 		return FALSE;
-	ZeroMemory( (char*)pBuffer,  nImageSize );
+	ZeroMemory( (char*)pBuffer.get(),  nImageSize );
 
 	// Get mask bits
 	bih.bmiHeader.biBitCount = 1;
-	if ( GetDIBits( hDC, ii.hbmMask, 0, cx, (char*)pBuffer + bih.bmiHeader.biSizeImage, &bih, DIB_RGB_COLORS ) != cx )
+	if ( GetDIBits( hDC, ii.hbmMask, 0, cx, (char*)pBuffer.get() + bih.bmiHeader.biSizeImage, &bih, DIB_RGB_COLORS ) != cx )
 		return FALSE;
 
 	// Get image bits
 	bih.bmiHeader.biBitCount = (uint16_t)colors;
-	if ( GetDIBits( hDC, ii.hbmColor, 0, cx, (char*)pBuffer, &bih, DIB_RGB_COLORS ) != cx )
+	if ( GetDIBits( hDC, ii.hbmColor, 0, cx, (char*)pBuffer.get(), &bih, DIB_RGB_COLORS ) != cx )
 		return FALSE;
 
 	VERIFY( ReleaseDC( NULL, hDC ) == 1 );
@@ -1928,7 +1928,7 @@ BOOL SaveIcon(HICON hIcon, CBuffer& oBuffer, int32_t colors)
 	oBuffer.Add( &id, sizeof( ICONDIR ) );
 	oBuffer.Add( &ide, sizeof( ICONDIRENTRY ) );
 	oBuffer.Add( &bih, sizeof( BITMAPINFOHEADER ) + sizeof( RGBQUAD ) * palette );
-	oBuffer.Add( pBuffer, nImageSize );
+	oBuffer.Add( pBuffer.get(), nImageSize );
 
 	return TRUE;
 }
@@ -1975,7 +1975,7 @@ bool MarkFileAsDownload(const std::wstring& sFilename)
 			CloseHandle( hStream );
 		}
 		else
-			TRACE( "MarkFileAsDownload() : CreateFile \"%s\" error %d\n", (const char*)CT2A( sFilename.c_str() ), GetLastError() );
+			TRACE( "MarkFileAsDownload() : CreateFile \"%s\" error %d\n", AnsiEncode(sFilename.c_str()).c_str(), GetLastError() );
 
 		if ( bChanged )
 			SetFileAttributes( ( std::wstring( L"\\\\?\\" ) + sFilename ).c_str(), dwOrigAttr );
@@ -2324,14 +2324,14 @@ static BOOL AddDownloadString(const std::wstring& strURL, const std::wstring& st
 	if ( strURL.empty() )
 		return FALSE;
 
-	CAutoPtr< CShareazaURL > pURL( new CShareazaURL() );
+	std::unique_ptr< CShareazaURL > pURL( new CShareazaURL() );
 	if ( ! pURL || ! pURL->Parse( strURL.c_str() ) )
 	{
 		wprintf( L"Unable to parse URL: Shareaza does not understand this URL.\n" );
 		return FALSE;
 	}
 
-	return AddParsedDownload( pURL, strDestDir.empty() ? NULL : strDestDir.c_str() );
+	return AddParsedDownload( pURL.get(), strDestDir.empty() ? NULL : strDestDir.c_str() );
 }
 
 static std::wstring NativeStringFromAnsiOrUtf8(const char* pszText)

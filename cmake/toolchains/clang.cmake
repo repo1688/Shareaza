@@ -17,12 +17,10 @@ set(CMAKE_SYSTEM_PROCESSOR AMD64)
 set(CLANG_ROOT "D:/tools/dev/clang")
 set(CLANG_BIN  "${CLANG_ROOT}/bin")
 
-# --- Visual Studio / MSVC 工具集（提供 C++ 标准库与 MFC）---------------------
+# --- Visual Studio / MSVC 工具集（提供 C++ 标准库）--------------------------
 set(MSVC_TOOLSET_ROOT "D:/tools/dev/ide/Community/VC/Tools/MSVC/14.52.37025")
 set(MSVC_INCLUDE       "${MSVC_TOOLSET_ROOT}/include")
-set(MSVC_ATLMFC_INCLUDE "${MSVC_TOOLSET_ROOT}/atlmfc/include")
 set(MSVC_LIB           "${MSVC_TOOLSET_ROOT}/lib/x64")
-set(MSVC_ATLMFC_LIB    "${MSVC_TOOLSET_ROOT}/atlmfc/lib/x64")
 
 # --- Windows SDK ------------------------------------------------------------
 set(WINSDK_ROOT    "D:/Windows Kits/10")
@@ -62,16 +60,16 @@ set(CMAKE_CXX_EXTENSIONS ON)
 # -Wno-implicit-function-declaration：兼容旧代码中的隐式函数声明，
 # Clang 16+ 默认将其视为错误。
 set(CMAKE_C_FLAGS_INIT
-    "-fuse-ld=lld -Wno-implicit-function-declaration /I\"${MSVC_INCLUDE}\" /I\"${MSVC_ATLMFC_INCLUDE}\" /I\"${WINSDK_INCLUDE}/ucrt\" /I\"${WINSDK_INCLUDE}/shared\" /I\"${WINSDK_INCLUDE}/um\" /I\"${WINSDK_INCLUDE}/winrt\"")
-set(CMAKE_CXX_FLAGS_INIT "/std:c++14 -Wno-c++11-narrowing -fuse-ld=lld /I\"${MSVC_INCLUDE}\" /I\"${MSVC_ATLMFC_INCLUDE}\" /I\"${WINSDK_INCLUDE}/ucrt\" /I\"${WINSDK_INCLUDE}/shared\" /I\"${WINSDK_INCLUDE}/um\" /I\"${WINSDK_INCLUDE}/winrt\"")
+    "-fuse-ld=lld -Wno-implicit-function-declaration /I\"${MSVC_INCLUDE}\" /I\"${WINSDK_INCLUDE}/ucrt\" /I\"${WINSDK_INCLUDE}/shared\" /I\"${WINSDK_INCLUDE}/um\" /I\"${WINSDK_INCLUDE}/winrt\"")
+set(CMAKE_CXX_FLAGS_INIT "/std:c++14 -Wno-c++11-narrowing -fuse-ld=lld /I\"${MSVC_INCLUDE}\" /I\"${WINSDK_INCLUDE}/ucrt\" /I\"${WINSDK_INCLUDE}/shared\" /I\"${WINSDK_INCLUDE}/um\" /I\"${WINSDK_INCLUDE}/winrt\"")
 
-# --- 资源编译器搜索路径（MFC 的 afxres.h 等）-------------------------------
+# --- 资源编译器搜索路径 -----------------------------------------------------
 set(CMAKE_RC_FLAGS_INIT
-    "/I\"${MSVC_ATLMFC_INCLUDE}\" /I\"${WINSDK_INCLUDE}/ucrt\" /I\"${WINSDK_INCLUDE}/shared\" /I\"${WINSDK_INCLUDE}/um\"")
+    "/I\"${WINSDK_INCLUDE}/ucrt\" /I\"${WINSDK_INCLUDE}/shared\" /I\"${WINSDK_INCLUDE}/um\"")
 
 # --- 链接库搜索路径 ---------------------------------------------------------
 set(CMAKE_EXE_LINKER_FLAGS_INIT
-    "/LIBPATH:\"${MSVC_LIB}\" /LIBPATH:\"${MSVC_ATLMFC_LIB}\" /LIBPATH:\"${WINSDK_LIB}/ucrt/x64\" /LIBPATH:\"${WINSDK_LIB}/um/x64\"")
+    "/LIBPATH:\"${MSVC_LIB}\" /LIBPATH:\"${WINSDK_LIB}/ucrt/x64\" /LIBPATH:\"${WINSDK_LIB}/um/x64\"")
 set(CMAKE_SHARED_LINKER_FLAGS_INIT "${CMAKE_EXE_LINKER_FLAGS_INIT}")
 set(CMAKE_MODULE_LINKER_FLAGS_INIT "${CMAKE_EXE_LINKER_FLAGS_INIT}")
 

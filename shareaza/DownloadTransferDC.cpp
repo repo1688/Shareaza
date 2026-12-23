@@ -310,7 +310,7 @@ BOOL CDownloadTransferDC::OnDownload(const std::string& strType, const std::stri
 	if ( strFilename.substr( 0, 4 ) == "TTH/" )
 	{
 		Hashes::TigerHash oTiger;
-		if ( ! oTiger.fromString( CA2W( strFilename.substr( 4 ).c_str() ) ) )
+		if ( ! oTiger.fromString( AnsiDecode(strFilename.substr( 4 ).c_str()).c_str() ) )
 		{
 			// Invalid TigerTree hash encoding
 			Close( TRI_FALSE );

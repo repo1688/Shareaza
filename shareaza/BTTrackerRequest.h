@@ -314,7 +314,7 @@ protected:
 	CDownload*					m_pDownload;		// Handle of owner download
 	std::wstring						m_sName;			// Name of download
 	std::wstring						m_sAddress;			// Tracker original URL
-	CAutoPtr< CHttpRequest >	m_pRequest;			// HTTP request object
+	std::unique_ptr< CHttpRequest >	m_pRequest;			// HTTP request object
 	BTTrackerEvent				m_nEvent;			// Tracker event (update, announce, etc.)
 	uint32_t						m_nNumWant;			// Number of peers wanted
 	QWORD						m_nConnectionID;	// UDP tracker connection ID
@@ -342,16 +342,15 @@ private:
 	CBTTrackerRequest& operator=(const CBTTrackerRequest&);
 };
 
-template<>
-inline void CAutoPtr< CBTTrackerRequest >::Free() throw()
+struct CBTTrackerRequestDeleter
 {
-	if ( m_p )
+	void operator()( CBTTrackerRequest* pRequest ) const throw()
 	{
-		CBTTrackerRequest* p = m_p;
-		m_p = NULL;
-		p->Release();
+		if ( pRequest )
+			pRequest->Release();
 	}
-}
+};
+typedef std::unique_ptr< CBTTrackerRequest, CBTTrackerRequestDeleter > CBTTrackerRequestPtr;
 
 //
 // BitTorrent Tracker request manager

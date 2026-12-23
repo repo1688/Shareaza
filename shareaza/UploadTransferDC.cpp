@@ -239,7 +239,7 @@ BOOL CUploadTransferDC::OnUpload(const std::string& strType, const std::string& 
 		if ( strFilename.substr( 0, 4 ) == "TTH/" )
 		{
 			Hashes::TigerHash oTiger;
-			if ( oTiger.fromString( CA2W( strFilename.substr( 4 ).c_str() ) ) )
+			if ( oTiger.fromString( AnsiDecode(strFilename.substr( 4 ).c_str()).c_str() ) )
 			{
 				CRazaSingleLock oLock( &Library.m_pSection );
 				if ( oLock.Lock( 1000 ) )
@@ -265,7 +265,7 @@ BOOL CUploadTransferDC::OnUpload(const std::string& strType, const std::string& 
 		else if ( strFilename.substr( 0, 4 ) == "TTH/" )
 		{
 			Hashes::TigerHash oTiger;
-			if ( oTiger.fromString( CA2W( strFilename.substr( 4 ).c_str() ) ) )
+			if ( oTiger.fromString( AnsiDecode(strFilename.substr( 4 ).c_str()).c_str() ) )
 			{
 				CRazaSingleLock oLock( &Library.m_pSection );
 				if ( oLock.Lock( 1000 ) )
@@ -318,7 +318,7 @@ BOOL CUploadTransferDC::OnUpload(const std::string& strType, const std::string& 
 		return FALSE;
 	}
 
-	wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), (LPCWSTR)CA2CT( strFilename.c_str() ) );
+	wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), AnsiDecode(strFilename.c_str()).c_str() );
 
 	m_pClient->SendCommand( FILE_NOT_AVAILABLE );
 
@@ -491,7 +491,7 @@ BOOL CUploadTransferDC::RequestTigerTree(CLibraryFile* pFile, QWORD nOffset, QWO
 
 	wprintf( L"Uploading tiger-tree data for \"%s\" to %s.\n", m_sName.c_str(), m_sAddress.c_str() );
 
-	CAutoPtr< const CTigerTree > pTigerTree( pFile->GetTigerTree() );
+	std::unique_ptr< const CTigerTree > pTigerTree( pFile->GetTigerTree() );
 	if ( ! pTigerTree )
 	{
 		return FALSE;
@@ -542,10 +542,10 @@ BOOL CUploadTransferDC::RequestFileList(BOOL bFile, BOOL bZip, const std::string
 	wprintf( L"Upload host %s (%s) sent a browse user request, responding...\n", m_sAddress.c_str(), m_sUserAgent.c_str() );
 
 	BOOL bBZip = bFile && ( strFilename == "files.xml.bz2" );
-	m_sName = ( bFile ? std::wstring( L"/" ) : (LPCWSTR)CA2CT( strFilename.c_str() ) );
+	m_sName = ( bFile ? std::wstring( L"/" ) : AnsiDecode(strFilename.c_str()).c_str() );
 
 	// Create library file list
-	CAutoPtr< CXMLElement > pXML( LibraryFolders.CreateXML( m_sName.c_str(), TRUE, xmlDC ) );
+	std::unique_ptr< CXMLElement > pXML( LibraryFolders.CreateXML( m_sName.c_str(), TRUE, xmlDC ) );
 	if ( ! pXML )
 		// Out of memory
 		return FALSE;
@@ -591,7 +591,7 @@ BOOL CUploadTransferDC::RequestFileList(BOOL bFile, BOOL bZip, const std::string
 
 	std::wstring sAnswer;
 	sAnswer = std::format( L"$ADCSND {} {} {} {}{}|", 
-		( bFile ? L"file" : L"list" ),  (LPCWSTR)CA2CT( strFilename.c_str() ), 
+		( bFile ? L"file" : L"list" ),  AnsiDecode(strFilename.c_str()).c_str(), 
 		nOffset,  nLength,  ( bZip ? L" ZL1" : L"")  );
 
 	m_pClient->SendCommand( sAnswer );

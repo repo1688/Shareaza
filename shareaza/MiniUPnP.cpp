@@ -76,7 +76,7 @@ void CMiniUPnP::OnRun()
 	{
 		for ( UPNPDev* pDevice = pDevList; ! bSuccess && pDevice && IsThreadEnabled(); pDevice = pDevice->pNext )
 		{
-			wprintf( L"UPnP device: %s : %s\n", (LPCWSTR)CA2T( pDevice->descURL ), (LPCWSTR)CA2T( pDevice->st ) );
+			wprintf( L"UPnP device: %s : %s\n", AnsiDecode(pDevice->descURL).c_str(), AnsiDecode(pDevice->st).c_str() );
 
 			UPNPUrls urls = {};
 			IGDdatas data = {};
@@ -92,13 +92,13 @@ void CMiniUPnP::OnRun()
 				switch ( result )
 				{
 				case 1:
-					wprintf( L"UPnP IGD found (valid and connected) : %s\n", (LPCWSTR)CA2T( m_sControlURL.c_str() ) );
+					wprintf( L"UPnP IGD found (valid and connected) : %s\n", AnsiDecode(m_sControlURL.c_str()).c_str() );
 					break;
 				case 2:
-					wprintf( L"UPnP IGD found (valid but not connected) . Trying to continue anyway... : %s\n", (LPCWSTR)CA2T( m_sControlURL.c_str() ) );
+					wprintf( L"UPnP IGD found (valid but not connected) . Trying to continue anyway... : %s\n", AnsiDecode(m_sControlURL.c_str()).c_str() );
 					break;
 				default:
-					wprintf( L"UPnP IGD found (not valid). Trying to continue anyway... : %s\n", (LPCWSTR)CA2T( m_sControlURL.c_str() ) );
+					wprintf( L"UPnP IGD found (not valid). Trying to continue anyway... : %s\n", AnsiDecode(m_sControlURL.c_str()).c_str() );
 				}
 
 				result = UPNP_GetExternalIPAddress( m_sControlURL.c_str(), m_sServiceType.c_str(), externalIPAddress );
@@ -118,8 +118,8 @@ void CMiniUPnP::OnRun()
 						sPort = std::format( "{}",  nPort  );
 
 						std::wstring strInfo;
-						strInfo = std::format( L"{} at {}:{}",  CLIENT_NAME_T L" TCP",  (LPCWSTR)CA2T( internalIPAddress ),  nPort  );
-						result = UPNP_AddPortMapping( m_sControlURL.c_str(), m_sServiceType.c_str(), sPort.c_str(), sPort.c_str(), internalIPAddress, CT2A( strInfo.c_str() ), "TCP", NULL, NULL );
+						strInfo = std::format( L"{} at {}:{}",  CLIENT_NAME_T L" TCP",  AnsiDecode(internalIPAddress).c_str(),  nPort  );
+						result = UPNP_AddPortMapping( m_sControlURL.c_str(), m_sServiceType.c_str(), sPort.c_str(), sPort.c_str(), internalIPAddress, AnsiEncode(strInfo.c_str()).c_str(), "TCP", NULL, NULL );
 						if ( result == UPNPCOMMAND_SUCCESS )
 						{
 							char sRealPort[ 6 ] = {};
@@ -129,8 +129,8 @@ void CMiniUPnP::OnRun()
 								m_nExternalTCPPort = (uint16_t)atoi( sRealPort );
 								wprintf( L"UPnP successfully mapped TCP port %u.\n", m_nExternalTCPPort );
 
-								strInfo = std::format( L"{} at {}:{}",  CLIENT_NAME_T L" UDP",  (LPCWSTR)CA2T( internalIPAddress ),  nPort  );
-								result = UPNP_AddPortMapping( m_sControlURL.c_str(), m_sServiceType.c_str(), sPort.c_str(), sPort.c_str(), internalIPAddress, CT2A( strInfo.c_str() ), "UDP", NULL, NULL );
+								strInfo = std::format( L"{} at {}:{}",  CLIENT_NAME_T L" UDP",  AnsiDecode(internalIPAddress).c_str(),  nPort  );
+								result = UPNP_AddPortMapping( m_sControlURL.c_str(), m_sServiceType.c_str(), sPort.c_str(), sPort.c_str(), internalIPAddress, AnsiEncode(strInfo.c_str()).c_str(), "UDP", NULL, NULL );
 								if ( result == UPNPCOMMAND_SUCCESS )
 								{
 									*sRealPort = '\0';
@@ -146,7 +146,7 @@ void CMiniUPnP::OnRun()
 													( m_nExternalTCPPort == nPort );									
 										if ( bSuccess )
 										{
-											Network.AcquireLocalAddress( (LPCWSTR)CA2T( m_sExternalAddress.c_str() ), nPort );
+											Network.AcquireLocalAddress( AnsiDecode(m_sExternalAddress.c_str()).c_str(), nPort );
 
 											Settings.Connection.InPort = nPort;
 											Settings.Connection.RandomPort = bRandomPort;

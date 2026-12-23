@@ -43,7 +43,7 @@ CShareazaURL::CShareazaURL(const CShareazaURL& pURL)
 	: CShareazaFile( static_cast< const CShareazaFile& >( pURL ) )
 	, m_nProtocol		( pURL.m_nProtocol )
 	, m_nAction			( pURL.m_nAction )
-	, m_pTorrent		( pURL.m_pTorrent )
+	, m_pTorrent		( pURL.m_pTorrent ? new CBTInfo( *pURL.m_pTorrent ) : NULL )
 	, m_sAddress		( pURL.m_sAddress )
 	, m_pAddress		( pURL.m_pAddress )
 	, m_pAddressIPv6	( pURL.m_pAddressIPv6 )
@@ -79,7 +79,7 @@ void CShareazaURL::Clear()
 	// CShareazaURL
 	m_nProtocol				= PROTOCOL_NULL;
 	m_nAction				= uriNull;
-	m_pTorrent.Free();
+	m_pTorrent.reset();
 	m_sAddress.clear();
 	m_pAddress.s_addr		= 0;
 	IN6_SET_ADDR_UNSPECIFIED( &m_pAddressIPv6 );
@@ -671,7 +671,7 @@ BOOL CShareazaURL::ParseMagnet(const wchar_t* pszURL)
 	while ( *pszURL == L'?' ) ++pszURL;	// "magnet:?"
 
 	std::wstring strURL( pszURL );
-	CAutoPtr< CBTInfo > pTorrent( new CBTInfo() );
+	std::unique_ptr< CBTInfo > pTorrent( new CBTInfo() );
 
 	// TODO: Add multi-file magnets
 	uint32_t nMyNumber = (uint32_t)-1;
@@ -819,7 +819,7 @@ BOOL CShareazaURL::ParseMagnet(const wchar_t* pszURL)
 	if ( m_oBTH && ! m_pTorrent )
 	{
 		pTorrent->SetTrackerMode( ( pTorrent->GetTrackerCount() > 1 ) ? CBTInfo::tMultiFinding : CBTInfo::tSingle );
-		m_pTorrent = pTorrent;
+		m_pTorrent = std::move( pTorrent );
 		m_pTorrent->m_nBitrate		= m_nBitrate;
 		m_pTorrent->m_oMD5			= m_oMD5;
 		m_pTorrent->m_oBTH			= m_oBTH;

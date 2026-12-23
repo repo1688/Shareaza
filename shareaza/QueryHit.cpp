@@ -113,7 +113,7 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int32_t* pnHops)
 		BOOL bBrowseHost = FALSE;
 		while ( nCount-- )
 		{
-			CAutoPtr< CQueryHit > pHit( new CQueryHit( PROTOCOL_G1, oQueryID ) );
+			std::unique_ptr< CQueryHit > pHit( new CQueryHit( PROTOCOL_G1, oQueryID ) );
 			if ( ! pHit )
 				RazaThrowMemoryException();
 
@@ -124,9 +124,9 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int32_t* pnHops)
 			pHit->ReadG1Packet( pPacket );
 
 			if ( pFirstHit )
-				pLastHit = pLastHit->m_pNext = pHit.Detach();
+				pLastHit = pLastHit->m_pNext = pHit.release();
 			else
-				pLastHit = pFirstHit = pHit.Detach();
+				pLastHit = pFirstHit = pHit.release();
 		}
 
 		// Read Vendor Code
@@ -327,16 +327,16 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 			case G2_PACKET_HIT_DESCRIPTOR:
 				if ( bCompound )
 				{
-					CAutoPtr< CQueryHit > pHit( new CQueryHit( PROTOCOL_G2 ) );
+					std::unique_ptr< CQueryHit > pHit( new CQueryHit( PROTOCOL_G2 ) );
 					if ( ! pHit )
 						RazaThrowMemoryException();
 
 					pHit->ReadG2Packet( pPacket, nLength );
 
 					if ( pFirstHit )
-						pLastHit = pLastHit->m_pNext = pHit.Detach();
+						pLastHit = pLastHit->m_pNext = pHit.release();
 					else
-						pLastHit = pFirstHit = pHit.Detach();
+						pLastHit = pFirstHit = pHit.release();
 				}
 				else
 					wprintf( L"[G2 Hit] Error: Got hit descriptor without compound flag\n" );
@@ -392,8 +392,8 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 						if ( nInnerType == G2_PACKET_NICK )
 						{
 							strNick = pPacket->ReadString( nInner );
-							CT2A pszIP( strNick.c_str() );
-							ip = inet_addr( (const char*)pszIP );
+							std::string sIP( AnsiEncode( strNick.c_str() ) );
+							ip = inet_addr( sIP.c_str() );
 							if ( ip != INADDR_NONE && wcscmp( WideFromAscii( inet_ntoa( *(IN_ADDR*)&ip ) ).c_str(), strNick.c_str() ) == 0 &&
 								nAddress != ip )
 								bSpam = true;
@@ -680,7 +680,7 @@ CQueryHit* CQueryHit::FromEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServe
 
 			while ( nCount-- > 0 && pPacket->GetRemaining() >= Hashes::Ed2kHash::byteCount + 10 )
 			{
-				CAutoPtr< CQueryHit >pHit( new CQueryHit( PROTOCOL_ED2K, oSearchID ) );
+				std::unique_ptr< CQueryHit >pHit( new CQueryHit( PROTOCOL_ED2K, oSearchID ) );
 				if ( ! pHit )
 					RazaThrowMemoryException();
 
@@ -699,9 +699,9 @@ CQueryHit* CQueryHit::FromEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServe
 				}
 
 				if ( pFirstHit )
-					pLastHit = pLastHit->m_pNext = pHit.Detach();
+					pLastHit = pLastHit->m_pNext = pHit.release();
 				else
-					pLastHit = pFirstHit = pHit.Detach();
+					pLastHit = pFirstHit = pHit.release();
 			}
 		}
 		else if (	pPacket->m_nType == ED2K_S2C_FOUNDSOURCES ||
@@ -715,7 +715,7 @@ CQueryHit* CQueryHit::FromEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServe
 
 			while ( nCount-- > 0 && pPacket->GetRemaining() >= 6 )
 			{
-				CAutoPtr< CQueryHit >pHit( new CQueryHit( PROTOCOL_ED2K, oSearchID ) );
+				std::unique_ptr< CQueryHit >pHit( new CQueryHit( PROTOCOL_ED2K, oSearchID ) );
 				if ( ! pHit )
 					RazaThrowMemoryException();
 
@@ -729,9 +729,9 @@ CQueryHit* CQueryHit::FromEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServe
 				pHit->Resolve();
 
 				if ( pFirstHit )
-					pLastHit = pLastHit->m_pNext = pHit.Detach();
+					pLastHit = pLastHit->m_pNext = pHit.release();
 				else
-					pLastHit = pFirstHit = pHit.Detach();
+					pLastHit = pFirstHit = pHit.release();
 			}
 		}
 	}
@@ -840,7 +840,7 @@ CQueryHit* CQueryHit::FromDCPacket(CDCPacket* pPacket)
 	Hashes::TigerHash oTiger;
 	if ( strncmp( szHubName, "TTH:", 4 ) == 0 )
 	{
-		if ( ! oTiger.fromString( CA2T( szHubName + 4 ) ) )
+		if ( ! oTiger.fromString( AnsiDecode(szHubName + 4).c_str() ) )
 			return NULL;
 	}
 
@@ -856,7 +856,7 @@ CQueryHit* CQueryHit::FromDCPacket(CDCPacket* pPacket)
 	else
 		szNameOnly++;
 
-	CAutoPtr< CQueryHit > pHit( new CQueryHit( PROTOCOL_DC ) );
+	std::unique_ptr< CQueryHit > pHit( new CQueryHit( PROTOCOL_DC ) );
 	if ( ! pHit )
 		// Out of memory
 		return NULL;
@@ -880,7 +880,7 @@ CQueryHit* CQueryHit::FromDCPacket(CDCPacket* pPacket)
 
 	pHit->Resolve();
 
-	return pHit.Detach();
+	return pHit.release();
 }
 
 //////////////////////////////////////////////////////////////////////

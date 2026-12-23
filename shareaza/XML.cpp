@@ -377,8 +377,8 @@ static void BuildElementTree(const tinyxml2::XMLElement* pSrc, CXMLElement* pDst
 {
 	for ( const tinyxml2::XMLAttribute* pAttr = pSrc->FirstAttribute(); pAttr ; pAttr = pAttr->Next() )
 	{
-		const std::wstring sName ( CA2W( pAttr->Name(), CP_UTF8 ) );
-		const std::wstring sValue( FoldXMLText( std::wstring( CA2W( pAttr->Value(), CP_UTF8 ) ) ) );
+		const std::wstring sName ( UTF8Decode(pAttr->Name()) );
+		const std::wstring sValue( FoldXMLText( std::wstring( UTF8Decode(pAttr->Value()) ) ) );
 
 		pDst->DeleteAttribute( sName.c_str() );
 		pDst->AddAttribute( sName.c_str(), sValue.c_str() );
@@ -389,7 +389,7 @@ static void BuildElementTree(const tinyxml2::XMLElement* pSrc, CXMLElement* pDst
 		if ( const tinyxml2::XMLText* pText = pChild->ToText() )
 		{
 			// 普通文本与 CDATA 均按原规则折叠后拼接
-			const std::wstring sSegment( FoldXMLText( std::wstring( CA2W( pText->Value() ? pText->Value() : "", CP_UTF8 ) ) ) );
+			const std::wstring sSegment( FoldXMLText( std::wstring( UTF8Decode(pText->Value() ? pText->Value() : "") ) ) );
 
 			std::wstring sValue = pDst->GetValue();
 			if ( ! sValue.empty() && sValue.back() != L' ' )
@@ -399,7 +399,7 @@ static void BuildElementTree(const tinyxml2::XMLElement* pSrc, CXMLElement* pDst
 		}
 		else if ( const tinyxml2::XMLElement* pSub = pChild->ToElement() )
 		{
-			CXMLElement* pElement = pDst->AddElement( std::wstring( CA2W( pSub->Name(), CP_UTF8 ) ).c_str() );
+			CXMLElement* pElement = pDst->AddElement( std::wstring( UTF8Decode(pSub->Name()) ).c_str() );
 			if ( pElement )
 				BuildElementTree( pSub, pElement );
 		}
@@ -412,7 +412,7 @@ CXMLElement* CXMLElement::FromString(const wchar_t* pszXML, BOOL bHeader, std::w
 
 	try
 	{
-		const std::string sRaw( CW2A( pszXML, CP_UTF8 ) );
+		const std::string sRaw( UTF8Encode(pszXML) );
 		const std::string sUTF8( SanitizeAmpersands( sRaw.c_str(), (size_t)sRaw.length() ) );
 
 		tinyxml2::XMLDocument oDocument;
@@ -429,7 +429,7 @@ CXMLElement* CXMLElement::FromString(const wchar_t* pszXML, BOOL bHeader, std::w
 
 		if ( pEncoding && pDeclaration && pDeclaration->Value() )
 		{
-			const std::wstring sDeclaration( CA2W( pDeclaration->Value(), CP_UTF8 ) );
+			const std::wstring sDeclaration( UTF8Decode(pDeclaration->Value()) );
 			int32_t nEncoding = sDeclaration.find(  L"encoding=\""  );
 			if ( nEncoding >= 0 )
 			{
@@ -445,7 +445,7 @@ CXMLElement* CXMLElement::FromString(const wchar_t* pszXML, BOOL bHeader, std::w
 			return NULL;
 
 		pElement = new CXMLElement();
-		pElement->SetName( CA2W( pRoot->Name(), CP_UTF8 ) );
+		pElement->SetName( UTF8Decode(pRoot->Name()).c_str() );
 		BuildElementTree( pRoot, pElement );
 	}
 	catch ( const CRazaException& )
@@ -579,12 +579,12 @@ BOOL CXMLElement::Merge(const CXMLElement* pInput, BOOL bOverwrite)
 	if ( ! this || ! pInput ) return FALSE;
 	if ( this == pInput ) return TRUE;
 
-	TRACE( "Merging   XML: %s\n", (const char*)CT2A( ToString( FALSE, FALSE ).c_str() ) );
-	TRACE( "      and XML: %s\n", (const char*)CT2A( pInput->ToString( FALSE, FALSE ).c_str() ) );
+	TRACE( "Merging   XML: %s\n", AnsiEncode(ToString( FALSE, FALSE ).c_str()).c_str() );
+	TRACE( "      and XML: %s\n", AnsiEncode(pInput->ToString( FALSE, FALSE ).c_str()).c_str() );
 
 	if ( _wcsicmp( m_sName.c_str(), pInput->m_sName.c_str() ) != 0 )
 	{
-		TRACE( "Failed to merge XML due different schemes \"%s\" and \"%s\".\n", (const char*)CT2A( m_sName.c_str() ), (const char*)CT2A( pInput->m_sName.c_str() ) );
+		TRACE( "Failed to merge XML due different schemes \"%s\" and \"%s\".\n", AnsiEncode(m_sName.c_str()).c_str(), AnsiEncode(pInput->m_sName.c_str()).c_str() );
 		return FALSE;
 	}
 
@@ -625,7 +625,7 @@ BOOL CXMLElement::Merge(const CXMLElement* pInput, BOOL bOverwrite)
 
 	if ( bChanged )
 	{
-		TRACE( "resulting XML: %s\n", (const char*)CT2A( ToString( FALSE, FALSE ).c_str() ) );
+		TRACE( "resulting XML: %s\n", AnsiEncode(ToString( FALSE, FALSE ).c_str()).c_str() );
 	}
 	else
 	{

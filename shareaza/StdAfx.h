@@ -54,10 +54,6 @@
 
 #include "targetver.h"					// Setup versioning for windows SDK/DDK
 
-#ifndef _SECURE_ATL
-#define _SECURE_ATL 1
-#endif
-
 #ifndef VC_EXTRALEAN
 #define VC_EXTRALEAN
 #endif
@@ -78,9 +74,6 @@
 #define BOOST_MEM_FN_ENABLE_STDCALL 1
 #endif
 
-#define _ATL_NO_COM_SUPPORT					// Prevents ATL COM-related code from being compiled
-#define _ATL_CSTRING_NO_CRT
-
 #pragma warning ( push )			// Suppress Microsoft warnings
 
 #pragma warning ( disable : 4302 )	// afxwin4.inl : 'type cast' : truncation from 'HIMAGELIST' to 'WCHAR'
@@ -92,14 +85,13 @@
 
 
 //
-// ATL（仅纯头文件模板；MFC 阶段 6 后不再包含任何 afx*.h）
+// Win32 基础类型与容器迭代句柄
 //
 
-#include <atlbase.h>		// CAutoPtr / CAutoVectorPtr 等（纯头文件模板）
-#include <atlcoll.h>		// Collection classes（同时定义 POSITION）
-#include <atlfile.h>		// Thin file classes（CAtlFile）
-#include <atltime.h>		// Time classes（CTime / CTimeSpan）
-#include <atltypes.h>		// CPoint / CSize / CRect（ATL 版本）
+#include <windows.h>		// 基础 Win32 类型与宏
+#include <process.h>		// _beginthreadex 等 CRT 线程函数
+#include <new.h>			// _set_new_handler（原先由 atlbase.h 间接引入）
+typedef void* POSITION;		// 容器迭代句柄（CListCompat / CAtlMapCompat 使用）
 
 //
 // WIN32
@@ -148,6 +140,8 @@
 #include <format>
 #include <cwctype>
 #include <cwchar>
+#include <ctime>
+#include <memory>
 
 //
 // Boost

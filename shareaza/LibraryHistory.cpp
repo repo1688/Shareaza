@@ -241,11 +241,11 @@ bool CLibraryHistory::FromXML(const tinyxml2::XMLElement* pNode)
 
 	for ( const tinyxml2::XMLElement* pRecentElem = pNode->FirstChildElement( "recent" ) ; pRecentElem ; pRecentElem = pRecentElem->NextSiblingElement( "recent" ) )
 	{
-		CAutoPtr< CLibraryRecent > pRecent( new CLibraryRecent() );
+		std::unique_ptr< CLibraryRecent > pRecent( new CLibraryRecent() );
 		if ( ! pRecent )
 			RazaThrowMemoryException();
 		if ( pRecent->FromXML( pRecentElem ) && pRecent->m_pFile )
-			m_pList.push_back( pRecent.Detach() );
+			m_pList.push_back( pRecent.release() );
 	}
 
 	if ( const tinyxml2::XMLElement* pElem = pNode->FirstChildElement( "seededTorrent" ) )

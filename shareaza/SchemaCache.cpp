@@ -80,7 +80,7 @@ int32_t CSchemaCache::Load()
 
 #ifdef _DEBUG
 		int64_t nEnd = GetMicroCount();
-		TRACE( "Schema \"%s\" load time : %I64i ms : %s\n", (const char*)CT2A( strPath.c_str() ),
+		TRACE( "Schema \"%s\" load time : %I64i ms : %s\n", AnsiEncode(strPath.c_str()).c_str(),
 			( nEnd - nStart ) / 1000, pSchema ? "SUCCESS" : "FAILED" );
 #endif
 	}

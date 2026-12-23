@@ -49,7 +49,7 @@ CTransferFile* CTransferFiles::Open(const wchar_t* pszFile, BOOL bWrite)
 
 		m_pMap[  pFile->m_sPath ] =  pFile ;
 
-		TRACE( "Transfer Files : Opened \"%s\" [%s]\n", (const char*)CT2A( pszFile ), ( bWrite ? "write" : "read" ) );
+		TRACE( "Transfer Files : Opened \"%s\" [%s]\n", AnsiEncode(pszFile).c_str(), ( bWrite ? "write" : "read" ) );
 	}
 
 	return pFile;
@@ -89,7 +89,7 @@ void CTransferFiles::Remove(CTransferFile* pFile)
 {
 	CRazaSingleLock pLock( &m_pSection, TRUE );
 
-	TRACE( "Transfer Files : Closed \"%s\"\n", (const char*)CT2A( pFile->m_sPath.c_str() ) );
+	TRACE( "Transfer Files : Closed \"%s\"\n", AnsiEncode(pFile->m_sPath.c_str()).c_str() );
 
 	m_pMap.RemoveKey( pFile->m_sPath );
 

@@ -1278,7 +1278,7 @@ BOOL CQuerySearch::ReadDCPacket(CDCPacket* pPacket, const SOCKADDR_IN* pEndpoint
 			// Unknown hash prefix
 			return FALSE;
 
-		if ( ! m_oTiger.fromString( CA2W( szString + 4 ) ) )
+		if ( ! m_oTiger.fromString( AnsiDecode(szString + 4).c_str() ) )
 			// Invalid TigerTree hash encoding
 			return FALSE;
 	}

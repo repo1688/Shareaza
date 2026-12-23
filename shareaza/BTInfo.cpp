@@ -697,7 +697,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 		{
 			std::string tmp;
 			tmp.append( (const char*)pMD5->m_pValue, (size_t)pMD5->m_nValue );
-			m_oMD5.fromString( CA2W( tmp.c_str() ) );
+			m_oMD5.fromString( AnsiDecode(tmp.c_str()).c_str() );
 		}
 		else
 		{
@@ -720,7 +720,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 		if ( ! m_nSize )
 			return FALSE;
 
-		CAutoPtr< CBTFile >pBTFile( new CBTFile( this ) );
+		std::unique_ptr< CBTFile >pBTFile( new CBTFile( this ) );
 		if ( ! pBTFile )
 			// Out of memory
 			return FALSE;
@@ -732,7 +732,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 		pBTFile->m_oTiger = m_oTiger;
 		pBTFile->m_oED2K = m_oED2K;
 		pBTFile->m_oMD5 = m_oMD5;
-		m_pFiles.push_back( pBTFile.Detach() );
+		m_pFiles.push_back( pBTFile.release() );
 
 		// Add sources from torrents - DWK
 		if ( const CBENode* pSources = pRoot->GetNode( "sources" ) )
@@ -778,7 +778,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 		QWORD nOffset = 0;
 		for ( int32_t nFile = 0 ; nFile < nFiles ; nFile++ )
 		{
-			CAutoPtr< CBTFile > pBTFile( new CBTFile( this ) );
+			std::unique_ptr< CBTFile > pBTFile( new CBTFile( this ) );
 			if ( ! pBTFile )
 				// Out of Memory
 				return FALSE;
@@ -884,7 +884,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 				{
 					std::string tmp;
 					tmp.append( (const char*)pSHA1->m_pValue, (size_t)pSHA1->m_nValue );
-					pBTFile->m_oSHA1.fromString( CA2W( tmp.c_str() ) );
+					pBTFile->m_oSHA1.fromString( AnsiDecode(tmp.c_str()).c_str() );
 				}
 				else
 				{
@@ -915,7 +915,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 				{
 					std::string tmp;
 					tmp.append( (const char*)pMD5->m_pValue, (size_t)pMD5->m_nValue );
-					pBTFile->m_oMD5.fromString( CA2W( tmp.c_str() ) );
+					pBTFile->m_oMD5.fromString( AnsiDecode(tmp.c_str()).c_str() );
 				}
 				else
 				{
@@ -934,7 +934,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 			m_nSize += pBTFile->m_nSize;
 			nOffset += pBTFile->m_nSize;
 
-			m_pFiles.push_back( pBTFile.Detach() );
+			m_pFiles.push_back( pBTFile.release() );
 		}
 
 		if ( nFiles == 1 )
@@ -1255,7 +1255,7 @@ std::wstring CBTInfo::GetTrackerHash() const
 		oAddr.insert( m_oTrackers[ i ].m_sAddress );
 	std::string sAddress;
 	for( string_set::const_iterator i = oAddr.begin(); i != oAddr.end(); ++i )
-		sAddress += CT2A( i->c_str() );
+		sAddress += AnsiEncode(i->c_str());
 
 	// Get SHA1 of it
 	CSHA oSHA;
@@ -1521,7 +1521,7 @@ bool CBTInfo::FromXML(const tinyxml2::XMLElement* pNode)
 		for ( const tinyxml2::XMLElement* pFileElem = pFiles->FirstChildElement( "file" ) ;
 			pFileElem != NULL ; pFileElem = pFileElem->NextSiblingElement( "file" ) )
 		{
-			CAutoPtr< CBTFile > pBTFile( new CBTFile( this ) );
+			std::unique_ptr< CBTFile > pBTFile( new CBTFile( this ) );
 			if ( ! pBTFile )
 				RazaThrowUserException();
 
@@ -1536,7 +1536,7 @@ bool CBTInfo::FromXML(const tinyxml2::XMLElement* pNode)
 			pBTFile->m_nOffset = nOffset;
 			nOffset += pBTFile->m_nSize;
 
-			m_pFiles.push_back( pBTFile.Detach() );
+			m_pFiles.push_back( pBTFile.release() );
 		}
 	}
 

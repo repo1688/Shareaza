@@ -669,7 +669,7 @@ int32_t CLibraryBuilder::SubmitMetadata(uint32_t nIndex, const wchar_t* pszSchem
 	if ( ! pXMLElement )
 		return 0;
 
-	CAutoPtr< CXMLElement > pXML( pXMLElement );
+	std::unique_ptr< CXMLElement > pXML( pXMLElement );
 
 	if ( pXML->GetAttributeCount() == 0 && pXML->GetElementCount() == 0 )
 		return 0;
@@ -682,9 +682,9 @@ int32_t CLibraryBuilder::SubmitMetadata(uint32_t nIndex, const wchar_t* pszSchem
 		return 0;
 
 	// Validate schema
-	CAutoPtr< CXMLElement > pBase( pSchema->Instantiate( true ) );
-	pBase->AddElement( pXML );
-	BOOL bValid = pSchema->Validate( pBase, true );
+	std::unique_ptr< CXMLElement > pBase( pSchema->Instantiate( true ) );
+	pBase->AddElement( pXML.get() );
+	BOOL bValid = pSchema->Validate( pBase.get(), true );
 	pXML->Detach();
 	if ( ! bValid )
 		return 0;
@@ -695,7 +695,10 @@ int32_t CLibraryBuilder::SubmitMetadata(uint32_t nIndex, const wchar_t* pszSchem
 	if ( CLibraryFile* pFile = Library.LookupFile( nIndex ) )
 	{
 		BOOL bMetadataAuto = pFile->m_bMetadataAuto;
-		if ( pFile->MergeMetadata( pXML.m_p, TRUE ) )
+		CXMLElement* pXMLRaw = pXML.release();
+		BOOL bMerged = pFile->MergeMetadata( pXMLRaw, TRUE );
+		pXML.reset( pXMLRaw );
+		if ( bMerged )
 		{
 			if ( bMetadataAuto )
 				pFile->m_bMetadataAuto = TRUE;

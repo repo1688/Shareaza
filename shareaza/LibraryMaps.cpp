@@ -778,18 +778,18 @@ bool CLibraryMaps::FromXML(const tinyxml2::XMLElement* pRoot)
 	{
 		for ( const tinyxml2::XMLElement* pFileElem = pDeleted->FirstChildElement( "file" ) ; pFileElem ; pFileElem = pFileElem->NextSiblingElement( "file" ) )
 		{
-			CAutoPtr< CLibraryFile > pFile( new CLibraryFile( NULL ) );
+			std::unique_ptr< CLibraryFile > pFile( new CLibraryFile( NULL ) );
 			if ( ! pFile )
 				RazaThrowMemoryException();
 			if ( ! pFile->FromXML( pFileElem ) )
 				continue;
 
-			const CLibraryFile* pRealFile = LibraryMaps.LookupFileByHash( pFile );
+			const CLibraryFile* pRealFile = LibraryMaps.LookupFileByHash( pFile.get() );
 			if ( ! pRealFile )
-				Library.AddFile( pFile.Detach() );
+				Library.AddFile( pFile.release() );
 			else
 			{
-				TRACE( "Ignored ghost file \"%s\" (%I64u bytes) due real file \"%s\" (%I64u bytes)\n", (const char*)CT2A( pFile->m_sName.c_str() ), pFile->m_nSize, (const char*)CT2A( pRealFile->m_sName.c_str() ), pRealFile->m_nSize );
+				TRACE( "Ignored ghost file \"%s\" (%I64u bytes) due real file \"%s\" (%I64u bytes)\n", AnsiEncode(pFile->m_sName.c_str()).c_str(), pFile->m_nSize, AnsiEncode(pRealFile->m_sName.c_str()).c_str(), pRealFile->m_nSize );
 			}
 		}
 	}

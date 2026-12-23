@@ -37,7 +37,7 @@ protected:
 	uint32_t		m_nTorrentBlock;
 	uint32_t		m_nTorrentSuccess;
 	uint32_t		m_nTorrentSize;
-	CAutoVectorPtr< uint8_t >		m_pTorrentBlock;
+	std::unique_ptr< uint8_t []>		m_pTorrentBlock;
 private:
 	CListCompat< CUploadTransferBT* >	m_pTorrentUploads;
 	uint32_t						m_tTorrentChoke;

@@ -17,10 +17,7 @@ set(MSVC_TOOLSET_ROOT "D:/tools/dev/ide/Community/VC/Tools/MSVC/14.52.37025")
 set(MSVC_HOST_BIN     "${MSVC_TOOLSET_ROOT}/bin/Hostx64/x64")
 
 set(MSVC_INCLUDE       "${MSVC_TOOLSET_ROOT}/include")
-set(MSVC_ATLMFC_INCLUDE "${MSVC_TOOLSET_ROOT}/atlmfc/include")
-
 set(MSVC_LIB           "${MSVC_TOOLSET_ROOT}/lib/x64")
-set(MSVC_ATLMFC_LIB    "${MSVC_TOOLSET_ROOT}/atlmfc/lib/x64")
 
 # --- Windows SDK ------------------------------------------------------------
 set(WINSDK_ROOT    "D:/Windows Kits/10")
@@ -47,16 +44,16 @@ set(SHAREAZA_MIDL_INCLUDE
 
 # --- 系统头文件搜索路径（无需 vcvars 环境）---------------------------------
 set(CMAKE_C_FLAGS_INIT
-    "/I\"${MSVC_INCLUDE}\" /I\"${MSVC_ATLMFC_INCLUDE}\" /I\"${WINSDK_INCLUDE}/ucrt\" /I\"${WINSDK_INCLUDE}/shared\" /I\"${WINSDK_INCLUDE}/um\" /I\"${WINSDK_INCLUDE}/winrt\"")
+    "/I\"${MSVC_INCLUDE}\" /I\"${WINSDK_INCLUDE}/ucrt\" /I\"${WINSDK_INCLUDE}/shared\" /I\"${WINSDK_INCLUDE}/um\" /I\"${WINSDK_INCLUDE}/winrt\"")
 set(CMAKE_CXX_FLAGS_INIT "${CMAKE_C_FLAGS_INIT}")
 
-# --- 资源编译器搜索路径（MFC 的 afxres.h 等）-------------------------------
+# --- 资源编译器搜索路径 -----------------------------------------------------
 set(CMAKE_RC_FLAGS_INIT
-    "/I\"${MSVC_ATLMFC_INCLUDE}\" /I\"${WINSDK_INCLUDE}/ucrt\" /I\"${WINSDK_INCLUDE}/shared\" /I\"${WINSDK_INCLUDE}/um\"")
+    "/I\"${WINSDK_INCLUDE}/ucrt\" /I\"${WINSDK_INCLUDE}/shared\" /I\"${WINSDK_INCLUDE}/um\"")
 
 # --- 链接库搜索路径 ---------------------------------------------------------
 set(CMAKE_EXE_LINKER_FLAGS_INIT
-    "/LIBPATH:\"${MSVC_LIB}\" /LIBPATH:\"${MSVC_ATLMFC_LIB}\" /LIBPATH:\"${WINSDK_LIB}/ucrt/x64\" /LIBPATH:\"${WINSDK_LIB}/um/x64\"")
+    "/LIBPATH:\"${MSVC_LIB}\" /LIBPATH:\"${WINSDK_LIB}/ucrt/x64\" /LIBPATH:\"${WINSDK_LIB}/um/x64\"")
 set(CMAKE_SHARED_LINKER_FLAGS_INIT "${CMAKE_EXE_LINKER_FLAGS_INIT}")
 set(CMAKE_MODULE_LINKER_FLAGS_INIT "${CMAKE_EXE_LINKER_FLAGS_INIT}")
 

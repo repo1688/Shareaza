@@ -838,7 +838,7 @@ CMatchFile::CMatchFile(CMatchList* pList, CQueryHit* pHit) :
 	m_bOneValid		( FALSE ),
 	m_pColumns		( NULL ),
 	m_nColumns		( 0 ),
-	m_pTime			( CTime::GetCurrentTime() )
+	m_pTime			( time( NULL ) )
 {
 	// TODO: Change to SIZE_UNKNOWN without the size
 	m_nSize			= ( pHit && pHit->m_bSize ) ? pHit->m_nSize : 0;

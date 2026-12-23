@@ -166,7 +166,7 @@ void CLibraryDictionary::BuildHashTable()
 	// Phase 3: CMap POSITION 遍历 → range-for
 	for ( auto& [strWord, pList] : m_oWordMap )
 	{
-		//TRACE( _T("[LD] Word \"%hs\" found %d time(s) in %d file(s)\n"), (LPCSTR)CT2A( strWord ), oWord.m_nCount, oWord.m_pList->GetCount() );
+		//TRACE( _T("[LD] Word \"%hs\" found %d time(s) in %d file(s)\n"), AnsiEncode(strWord).c_str(), oWord.m_nCount, oWord.m_pList->GetCount() );
 		for ( POSITION pos2 = pList->GetHeadPosition() ; pos2 ; )
 		{
 			const CLibraryFile* pFile = pList->GetNext( pos2 );

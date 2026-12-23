@@ -1411,15 +1411,15 @@ BOOL CDownloadTransferHTTP::ReadContent()
 
 		if ( m_bRecvBackwards )
 		{
-			CAutoVectorPtr< uint8_t >pBuffer( new uint8_t[ (size_t)nLength ] );
+			std::unique_ptr< uint8_t []>pBuffer( new uint8_t[ (size_t)nLength ] );
 			if ( ! pBuffer )
 			{
 				// Out of memory
 				Close( TRI_TRUE );
 				return FALSE;
 			}
-			CBuffer::ReverseBuffer( pInput->m_pBuffer, pBuffer, (size_t)nLength );
-			bSubmit = m_pDownload->SubmitData( m_nOffset + m_nLength - m_nPosition - nLength, pBuffer, nLength );
+			CBuffer::ReverseBuffer( pInput->m_pBuffer, pBuffer.get(), (size_t)nLength );
+			bSubmit = m_pDownload->SubmitData( m_nOffset + m_nLength - m_nPosition - nLength, pBuffer.get(), nLength );
 		}
 		else
 		{

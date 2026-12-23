@@ -92,12 +92,12 @@ CBENode* CBENode::Add(LPCBYTE pKey, size_t nKey)
 		break;
 	}
 
-	CAutoPtr< CBENode > pNew( new CBENode );
+	std::unique_ptr< CBENode > pNew( new CBENode );
 	if ( ! pNew )
 		// Out of memory
 		return NULL;
 
-	CBENode* pNew_ = pNew;
+	CBENode* pNew_ = pNew.get();
 
 	size_t nValue = static_cast< size_t >( m_nValue );
 
@@ -105,7 +105,7 @@ CBENode* CBENode::Add(LPCBYTE pKey, size_t nKey)
 	{
 		// Overflow check
 		assert( nValue + 1 <= SIZE_T_MAX );
-		CAutoVectorPtr< CBENode* > pList( new CBENode*[ nValue + 1 ] );
+		std::unique_ptr< CBENode* []> pList( new CBENode*[ nValue + 1 ] );
 		if ( ! pList )
 			// Out of memory
 			return NULL;
@@ -114,21 +114,21 @@ CBENode* CBENode::Add(LPCBYTE pKey, size_t nKey)
 		{
 			// Overflow check
 			assert( nValue * sizeof( CBENode* ) <= SIZE_T_MAX );
-			memcpy( pList, m_pValue, nValue * sizeof( CBENode* ) );
+			memcpy( pList.get(), m_pValue, nValue * sizeof( CBENode* ) );
 
 			delete [] (CBENode**)m_pValue;
 		}
 
-		pList[ nValue ] = pNew.Detach();
+		pList[ nValue ] = pNew.release();
 
-		m_pValue = pList.Detach();
+		m_pValue = pList.release();
 		++m_nValue;
 	}
 	else
 	{
 		// Overflow check
 		assert( nValue * 2 + 2 <= SIZE_T_MAX );
-		CAutoVectorPtr< CBENode* > pList( new CBENode*[ nValue * 2 + 2 ] );
+		std::unique_ptr< CBENode* []> pList( new CBENode*[ nValue * 2 + 2 ] );
 		if ( ! pList )
 			// Out of memory
 			return NULL;
@@ -137,23 +137,23 @@ CBENode* CBENode::Add(LPCBYTE pKey, size_t nKey)
 		{
 			// Overflow check
 			assert( 2 * nValue * sizeof( CBENode* ) <= SIZE_T_MAX );
-			memcpy( pList, m_pValue, 2 * nValue * sizeof( CBENode* ) );
+			memcpy( pList.get(), m_pValue, 2 * nValue * sizeof( CBENode* ) );
 
 			delete [] (CBENode**)m_pValue;
 		}
 
-		CAutoVectorPtr< uint8_t > pxKey( new uint8_t[ nKey + 1 ] );
+		std::unique_ptr< uint8_t []> pxKey( new uint8_t[ nKey + 1 ] );
 		if ( ! pxKey )
 			// Out of memory
 			return NULL;
 
-		memcpy( pxKey, pKey, nKey );
+		memcpy( pxKey.get(), pKey, nKey );
 		pxKey[ nKey ] = 0;
 
-		pList[ nValue * 2 ]		= pNew.Detach();
-		pList[ nValue * 2 + 1 ]	= (CBENode*)pxKey.Detach();
+		pList[ nValue * 2 ]		= pNew.release();
+		pList[ nValue * 2 + 1 ]	= (CBENode*)pxKey.release();
 
-		m_pValue = pList.Detach();
+		m_pValue = pList.release();
 		++m_nValue;
 	}
 
@@ -389,7 +389,7 @@ CBENode* CBENode::Decode(LPCBYTE pBuffer, uint32_t nLength, uint32_t *pnReaden)
 
 	try
 	{
-		CAutoPtr< CBENode > pNode( new CBENode() );
+		std::unique_ptr< CBENode > pNode( new CBENode() );
 		if ( ! pNode )
 			// Out of memory
 			return NULL;
@@ -410,7 +410,7 @@ CBENode* CBENode::Decode(LPCBYTE pBuffer, uint32_t nLength, uint32_t *pnReaden)
 		if ( pnReaden )
 			*pnReaden = nLength - nInput;
 
-		return pNode.Detach();
+		return pNode.release();
 	}
 	catch ( const CRazaException& )
 	{

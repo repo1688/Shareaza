@@ -240,6 +240,42 @@ std::wstring UTF8Decode(__in_bcount(nInput) const char* psInput, __in int32_t nI
 	return std::wstring( psInput, psInput + nInput );
 }
 
+std::string AnsiEncode(const wchar_t* psInput, int32_t nInput)
+{
+	int32_t nAnsi = ::WideCharToMultiByte( CP_ACP, 0, psInput, nInput, NULL, 0, NULL, NULL );
+	if ( nAnsi <= 0 )
+		return std::string();
+
+	std::string strAnsi( (size_t)nAnsi, '\0' );
+	::WideCharToMultiByte( CP_ACP, 0, psInput, nInput, &strAnsi[0], nAnsi, NULL, NULL );
+	if ( nInput < 0 )
+		strAnsi.resize( (size_t)( nAnsi - 1 ) );
+	return strAnsi;
+}
+
+std::string AnsiEncode(const std::wstring& strInput)
+{
+	return AnsiEncode( strInput.c_str(), (int32_t)strInput.length() );
+}
+
+std::wstring AnsiDecode(const char* psInput, int32_t nInput)
+{
+	int32_t nWide = ::MultiByteToWideChar( CP_ACP, 0, psInput, nInput, NULL, 0 );
+	if ( nWide <= 0 )
+		return std::wstring();
+
+	std::wstring strWide( (size_t)nWide, L'\0' );
+	::MultiByteToWideChar( CP_ACP, 0, psInput, nInput, &strWide[0], nWide );
+	if ( nInput < 0 )
+		strWide.resize( (size_t)( nWide - 1 ) );
+	return strWide;
+}
+
+std::wstring AnsiDecode(const std::string& strInput)
+{
+	return AnsiDecode( strInput.c_str(), (int32_t)strInput.length() );
+}
+
 // Encodes unsafe characters in a string, turning "hello world" into "hello%20world", for instance
 // Takes text and returns a string
 std::wstring URLEncode(const wchar_t* pszInputT)
@@ -269,17 +305,17 @@ std::wstring URLEncode(const wchar_t* pszInputT)
 	if ( nUTF8 < 2 ) return strOutput;
 
 	// Make a new array of CHARs which is nUTF8 bytes long
-	CAutoVectorPtr< CHAR >pszUTF8( new CHAR[ static_cast< UINT>( nUTF8 ) ] );
+	std::unique_ptr< CHAR []>pszUTF8( new CHAR[ static_cast< UINT>( nUTF8 ) ] );
 	if ( ! pszUTF8 )
 		// Out of memory
 		return strOutput;
 
 	// Call WideCharToMultiByte again, this time it has the output buffer and will actually do the conversion
-	WideCharToMultiByte( CP_UTF8, 0, pszInputT, -1, pszUTF8, nUTF8, NULL, NULL );
+	WideCharToMultiByte( CP_UTF8, 0, pszInputT, -1, pszUTF8.get(), nUTF8, NULL, NULL );
 
 	// Set the null terminator in pszUTF8 to right where you think it should be, and point a new character pointer at it
 	pszUTF8[ nUTF8 - 1 ] = 0;
-	const CHAR* __restrict pszInput = pszUTF8;
+	const CHAR* __restrict pszInput = pszUTF8.get();
 
 	// Get the character buffer inside the output string, specifying how much larger to make it
 	wchar_t* __restrict pszOutput = ( strOutput.resize( (std::max)( size_t( static_cast< int32_t >( ( nUTF8 - 1 ) * 3 + 1 ) ), strOutput.size() ) ), &strOutput[0] ); // Times 3 in case every character gets encoded
@@ -658,14 +694,14 @@ std::wstring LoadFile(const wchar_t* pszPath)
 		// Too big file (> 4 MB)
 		return strXML;
 
-	CAutoVectorPtr< uint8_t >pBuf( new uint8_t[ nByte ] );
+	std::unique_ptr< uint8_t []>pBuf( new uint8_t[ nByte ] );
 	if ( ! pBuf )
 		// Out of memory
 		return strXML;
 
 	try
 	{
-		pFile.Read( pBuf, nByte );
+		pFile.Read( pBuf.get(), nByte );
 	}
 	catch ( const CRazaException& )
 	{
@@ -675,7 +711,7 @@ std::wstring LoadFile(const wchar_t* pszPath)
 	}
 	pFile.Close();
 
-	uint8_t* pByte = pBuf;
+	uint8_t* pByte = pBuf.get();
 	if ( nByte >= 2 &&
 		( ( pByte[0] == 0xFE && pByte[1] == 0xFF ) ||
 		  ( pByte[0] == 0xFF && pByte[1] == 0xFE ) ) )
