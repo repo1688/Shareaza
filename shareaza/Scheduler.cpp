@@ -12,6 +12,7 @@ void CScheduler::Execute(const std::wstring& sTaskData)
 	if ( _stscanf( sTaskData.c_str(), L"%d:%d:%d:%d:%d",
 		&nAction, &nLimitDown, &nLimitUp, &nDisabled, &nEnabled ) != 5 ||
 		nAction < BANDWIDTH_FULLSPEED || nAction > SYSTEM_START ||
+		nAction == 3 /* legacy SYSTEM_DIALUP_DC */ ||
 		nLimitDown < 0 || nLimitDown > 100 ||
 		nLimitUp < 0 || nLimitUp > 100 ||
 		nDisabled < 0 ||
@@ -89,17 +90,6 @@ void CScheduler::Execute(const std::wstring& sTaskData)
 		if ( Network.IsConnected() ) Network.Disconnect();
 		break;
 
-	case SYSTEM_DIALUP_DC:
-		Settings.Live.BandwidthScale	= 0;
-		Settings.Gnutella1.EnableToday	= false;
-		Settings.Gnutella2.EnableToday	= false;
-		Settings.eDonkey.EnableToday	= false;
-		Settings.DC.EnableToday			= false;
-		Settings.BitTorrent.EnableToday	= false;
-		if ( Network.IsConnected() ) Network.Disconnect();
-		HangUpConnection();
-		break;
-
 	case SYSTEM_EXIT:
 		// Close self
 		PostMainWndMessage( WM_CLOSE );
@@ -128,13 +118,6 @@ void CScheduler::Execute(HWND hWnd, const std::wstring& sTaskData)
 	int32_t nAction = _wtoi( sTaskData.c_str() );
 	switch ( nAction )
 	{
-	case SYSTEM_DIALUP_DC:
-		if ( ! hWnd )
-		{
-			HangUpConnection();
-		}
-		return;
-
 	case SYSTEM_EXIT:
 		// Close remote Shareaza
 		if ( hWnd )
@@ -170,63 +153,6 @@ void CScheduler::Execute(HWND hWnd, const std::wstring& sTaskData)
 			(PVOID)sTaskData.c_str()
 		};
 		SendMessageTimeout( hWnd, WM_COPYDATA, NULL, (WPARAM)&cd, SMTO_NORMAL, 250, &dwResult );
-	}
-}
-
-void CScheduler::HangUpConnection()
-{
-	uint32_t dwCb = sizeof( RASCONN );
-	uint32_t dwConnections = 0;
-	RASCONN* lpRasConn = NULL;
-	LPRASCONNSTATUS RasConStatus = 0;
-
-	for (;;)
-	{
-		// Free the memory if necessary.
-		if ( lpRasConn != NULL )
-		{
-			HeapFree( GetProcessHeap(), 0, lpRasConn );
-			lpRasConn = NULL;
-		}
-
-		// Allocate the size needed for the RAS structure.
-		lpRasConn = (RASCONN*)HeapAlloc( GetProcessHeap(), 0, dwCb );
-		if ( ! lpRasConn )
-			// Out of memory
-			return;
-
-		// Set the first structure size for version checking purposes.
-		lpRasConn->dwSize = sizeof( RASCONN );
-
-		// Call the RAS API 
-		uint32_t ret = RasEnumConnections( lpRasConn, (LPDWORD)&dwCb, (LPDWORD)&dwConnections );
-		if ( ret == 0 )
-			// Ok
-			break;
-		if ( ret == ERROR_NOT_ENOUGH_MEMORY )
-			// Re-allocate more memory
-			continue;
-		// Error
-		return;
-	}
-
-	uint32_t loop = 0;
-	for ( uint32_t i = 0; i < dwConnections; ++i ) // Loop through all current connections
-	{
-		RasHangUp( lpRasConn[i].hrasconn ); // Hang up the connection
-		while( ( RasGetConnectStatus( lpRasConn[i].hrasconn,RasConStatus ) || ( loop > 10 ) ) )
-		{
-			// Loop until the connection handle is invalid, or 3 seconds have passed
-			Sleep( 300 );
-			loop++;
-		}
-	}
-
-	// Free the memory if necessary.
-	if ( lpRasConn != NULL )
-	{
-		HeapFree( GetProcessHeap(), 0, lpRasConn );
-		lpRasConn = NULL;
 	}
 }
 

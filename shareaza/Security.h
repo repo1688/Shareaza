@@ -126,28 +126,4 @@ protected:
 	bool			FromXML(const tinyxml2::XMLElement* pNode);
 };
 
-// An adult filter class, used in searches, chat, etc
-class CAdultFilter
-{
-// Construction
-public:
-	CAdultFilter();
-	~CAdultFilter();
-
-// Attributes
-private:
-	wchar_t*		m_pszBlockedWords;			// Definitely adult content
-	wchar_t*		m_pszDubiousWords;			// Possibly adult content
-	wchar_t*		m_pszChildWords;			// Words related to child pornography
-
-// Operations
-public:
-	void		Load();
-	BOOL		IsHitAdult(const wchar_t* pszText) const;		// Does this search result have adult content?
-	BOOL		IsChildPornography(const wchar_t* pszText) const;
-private:
-	BOOL		IsFiltered(const wchar_t* pszText) const;
-};
-
-extern CAdultFilter AdultFilter;
 extern CSecurity Security;

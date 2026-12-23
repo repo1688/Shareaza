@@ -101,9 +101,6 @@ typedef void* POSITION;		// 容器迭代句柄（CListCompat / CAtlMapCompat 使
 #include <shlobj.h>			// Shell 文件夹 / 路径 API（替代 afxwin.h 传递包含）
 #include <iphlpapi.h>		// IP Stack
 #include <math.h>			// Math
-#include <msidefs.h>		// Windows Installer
-#include <msiquery.h>		// Windows Installer
-#include <ras.h>
 #include <shlwapi.h>		// Windows Shell API
 #include <wincrypt.h>		// Cryptographic API
 #include <wininet.h>		// Internet

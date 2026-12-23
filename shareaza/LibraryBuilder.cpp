@@ -637,16 +637,6 @@ bool CLibraryBuilder::HashFile(const wchar_t* szPath, HANDLE hFile)
 	LibraryMaps.CullDeletedFiles( pFile );
 	LibraryHistory.Add( szPath, pDownload );
 
-	
-	// child pornography check
-	if ( Settings.Search.AdultFilter &&
-		( AdultFilter.IsChildPornography( pFile->GetSearchName().c_str() ) ||
-		  AdultFilter.IsChildPornography( pFile->GetMetadataWords().c_str() ) ) )
-	{
-		pFile->m_bVerify = TRI_FALSE;
-		pFile->SetShared( false );
-	}
-
 	Library.AddFile( pFile );
 
 	oLibraryLock.Unlock();

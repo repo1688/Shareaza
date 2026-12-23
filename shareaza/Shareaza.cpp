@@ -504,7 +504,6 @@ BOOL CShareazaApp::InitInstance()
 		MyProfile.Load();
 	SplashStep( L"Security Services" );
 		Security.Load();
-		AdultFilter.Load();
 	SplashStep( L"Query Manager" );
 		QueryHashMaster.Create();
 	SplashStep( L"Host Cache" );

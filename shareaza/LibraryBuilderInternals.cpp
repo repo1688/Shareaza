@@ -48,12 +48,6 @@ bool CLibraryBuilderInternals::ExtractMetadata(uint32_t nIndex, const std::wstri
 			return false;
 		return ReadVersion( nIndex, strPath.c_str() );
 	}
-	else if ( strType == L".msi" )
-	{
-		if ( !Settings.Library.ScanMSI )
-			return false;
-		return ReadMSI( nIndex, strPath.c_str() );
-	}
 	else if ( strType == L".flv" )
 	{
 		if ( !Settings.Library.ScanFLV )
@@ -520,77 +514,6 @@ bool CLibraryBuilderInternals::GetLanguageId(LPVOID pBuffer, UINT nSize, uint16_
 	}
 
 	return false;
-}
-
-//////////////////////////////////////////////////////////////////////
-// CLibraryBuilderInternals Shareaza product validation (threaded)
-
-//////////////////////////////////////////////////////////////////////
-// CLibraryBuilderInternals MSI (threaded)
-
-bool CLibraryBuilderInternals::ReadMSI(uint32_t nIndex, const wchar_t* pszPath)
-{
-	PMSIHANDLE hSummaryInfo;
-
-	int32_t nError = MsiGetSummaryInformation( NULL, pszPath, 0, &hSummaryInfo );
-
-	if ( nError == ERROR_INSTALL_PACKAGE_INVALID )
-		return LibraryBuilder.SubmitCorrupted( nIndex );
-	else if ( nError != ERROR_SUCCESS )
-		return false;
-
-	auto_ptr< CXMLElement > pXML( new CXMLElement( NULL, L"application" ) );
-
-	pXML->AddAttribute( L"os", L"Windows" );
-
-	std::wstring strSubject;
-	std::wstring str = GetSummaryField( hSummaryInfo, PID_TITLE );
-	if ( str.empty() || str == L"Installation Database" )
-	{
-		str = GetSummaryField( hSummaryInfo, PID_SUBJECT );
-	}
-	else
-	{
-		strSubject = GetSummaryField( hSummaryInfo, PID_SUBJECT );
-		if ( strSubject != str )
-			pXML->AddAttribute( L"fileDescription", strSubject.c_str() );
-	}
-
-	pXML->AddAttribute( L"title", str.c_str() );
-	pXML->AddAttribute( L"company", GetSummaryField( hSummaryInfo, PID_AUTHOR ).c_str() );
-
-	str = GetSummaryField( hSummaryInfo, PID_KEYWORDS );
-	if ( str.find(  L"Installer,MSI,Database"  ) == std::wstring::npos  )
-	{
-		pXML->AddAttribute( L"keywords", str.c_str() );
-	}
-
-	str = GetSummaryField( hSummaryInfo, PID_COMMENTS );
-	if ( str != strSubject )
-	{
-		pXML->AddAttribute( L"releaseNotes", str.c_str() );
-	}
-
-	LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriApplication, pXML.release() );
-	return true;
-}
-
-std::wstring CLibraryBuilderInternals::GetSummaryField(MSIHANDLE hSummaryInfo, UINT nProperty)
-{
-	std::wstring strValue;
-	UINT nPropType = VT_LPSTR;
-	uint32_t dwSize = 0;
-
-	if ( MsiSummaryInfoGetProperty( hSummaryInfo, nProperty, &nPropType,
-		0, NULL, L"", (LPDWORD)&dwSize ) == ERROR_MORE_DATA )
-	{
-		dwSize++;
-		MsiSummaryInfoGetProperty( hSummaryInfo, nProperty, &nPropType,
-			0, NULL, ( strValue.resize( (std::max)( size_t( dwSize ), strValue.size() ) ), &strValue[0] ), (LPDWORD)&dwSize );
-		strValue.resize( wcslen( strValue.c_str() ) );
-	}
-
-	return strValue;
 }
 
 //////////////////////////////////////////////////////////////////////

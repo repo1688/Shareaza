@@ -61,7 +61,6 @@ public:
 		bool		ScanFLV;					// Enable .flv metadata extraction by internals
 		bool		ScanMP3;					// Enable .mp3 metadata extraction by internals
 		bool		ScanMPEG;					// Enable .mpeg,.mpg metadata extraction by internals
-		bool		ScanMSI;					// Enable .msi metadata extraction by internals
 		bool		ScanOGG;					// Enable .ogg metadata extraction by internals
 		bool		ScanPDF;					// Enable .pdf metadata extraction by internals
 	} Library;
@@ -71,7 +70,6 @@ public:
 		bool		ExpandMatches;
 		bool		SchemaTypes;
 		uint32_t		FilterMask;
-		bool		AdultFilter;
 		uint32_t		SpamFilterThreshold;		// Percentage of spam hits which triggers file sources to be treated as a spam
 		uint32_t		GeneralThrottle;			// A general throttle for how often each individual search may run. Low values may cause source finding to get overlooked.
 		uint32_t		LowestPriorityThrottle;

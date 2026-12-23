@@ -292,13 +292,11 @@ target_link_libraries(Shareaza PRIVATE
     advapi32
     user32
     secur32
-    rasapi32
     winmm
     version
     ws2_32
     wininet
     iphlpapi
-    msi
     powrprof
     windowscodecs
     comctl32

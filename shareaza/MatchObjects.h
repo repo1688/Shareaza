@@ -56,7 +56,6 @@ public:
 	BOOL			m_bFilterLocal;
 	BOOL			m_bFilterBogus;
 	BOOL			m_bFilterDRM;
-	BOOL			m_bFilterAdult;
 	BOOL			m_bFilterSuspicious;
 	BOOL			m_bRegExp;
 	std::wstring			m_sRegexPattern;

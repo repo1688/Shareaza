@@ -44,7 +44,6 @@ CMatchList::CMatchList()
 		m_bFilterLocal		= m_pResultFilters->m_pFilters[nDefaultFilter]->m_bFilterLocal;
 		m_bFilterBogus		= m_pResultFilters->m_pFilters[nDefaultFilter]->m_bFilterBogus;
 		m_bFilterDRM		= m_pResultFilters->m_pFilters[nDefaultFilter]->m_bFilterDRM;
-		m_bFilterAdult		= m_pResultFilters->m_pFilters[nDefaultFilter]->m_bFilterAdult;
 		m_bFilterSuspicious	= m_pResultFilters->m_pFilters[nDefaultFilter]->m_bFilterSuspicious;
 		m_nFilterMinSize	= m_pResultFilters->m_pFilters[nDefaultFilter]->m_nFilterMinSize;
 		m_nFilterMaxSize	= m_pResultFilters->m_pFilters[nDefaultFilter]->m_nFilterMaxSize;
@@ -60,7 +59,6 @@ CMatchList::CMatchList()
 		m_bFilterLocal		= ( Settings.Search.FilterMask & ( 1 << 4 ) ) > 0;
 		m_bFilterBogus		= ( Settings.Search.FilterMask & ( 1 << 5 ) ) > 0;
 		m_bFilterDRM		= ( Settings.Search.FilterMask & ( 1 << 6 ) ) > 0;
-		m_bFilterAdult		= ( Settings.Search.FilterMask & ( 1 << 7 ) ) > 0;
 		m_bFilterSuspicious	= ( Settings.Search.FilterMask & ( 1 << 8 ) ) > 0;
 		m_bFilterComments	= ( Settings.Search.FilterMask & ( 1 << 10 ) ) > 0;
 		m_bFilterPartial	= ( Settings.Search.FilterMask & ( 1 << 11 ) ) > 0;
@@ -454,7 +452,6 @@ void CMatchList::Filter()
 	if ( m_bFilterLocal )		Settings.Search.FilterMask |= ( 1 << 4 );
 	if ( m_bFilterBogus	)		Settings.Search.FilterMask |= ( 1 << 5 );
 	if ( m_bFilterDRM )			Settings.Search.FilterMask |= ( 1 << 6 );
-	if ( m_bFilterAdult	)		Settings.Search.FilterMask |= ( 1 << 7 );
 	if ( m_bFilterSuspicious )	Settings.Search.FilterMask |= ( 1 << 8 );
 	if ( m_bRegExp )			Settings.Search.FilterMask |= ( 1 << 9 );
 	if ( m_bFilterComments )	Settings.Search.FilterMask |= ( 1 << 10 );
@@ -586,13 +583,6 @@ BOOL CMatchList::FilterHit(CQueryHit* pHit)
 
 			pszFilter += _tcslen( pszFilter + 1 ) + 2;
 		}
-	}
-
-	// Global adult filter and Local adult filter
-	if ( Settings.Search.AdultFilter || m_bFilterAdult )
-	{
-		if ( AdultFilter.IsHitAdult( pszName ) )
-			return FALSE;
 	}
 
 	return ( pHit->m_bFiltered = TRUE );

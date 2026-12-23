@@ -167,10 +167,6 @@ private:
 
 	// Module Manifest Validation
 
-	// Windows Installer
-	bool		ReadMSI(uint32_t nIndex, const wchar_t* pszPath);
-	std::wstring		GetSummaryField(MSIHANDLE hSummaryInfo, UINT nProperty);
-
 	// General Media
 	bool		ReadFLV(uint32_t nIndex, HANDLE hFile);
 	bool		ReadFLVVariable(HANDLE hFile, uint32_t& nRemaning, CFlvValue& varData, CXMLElement* pXML = NULL);

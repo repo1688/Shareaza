@@ -217,7 +217,6 @@ CFilterOptions::CFilterOptions()
 	m_bFilterLocal		= ( Settings.Search.FilterMask & ( 1 << 4 ) ) > 0;
 	m_bFilterBogus		= ( Settings.Search.FilterMask & ( 1 << 5 ) ) > 0;
 	m_bFilterDRM		= ( Settings.Search.FilterMask & ( 1 << 6 ) ) > 0;
-	m_bFilterAdult		= ( Settings.Search.FilterMask & ( 1 << 7 ) ) > 0;
 	m_bFilterSuspicious = ( Settings.Search.FilterMask & ( 1 << 8 ) ) > 0;
 	m_bRegExp			= ( Settings.Search.FilterMask & ( 1 << 9 ) ) > 0;
 	m_bFilterComments	= ( Settings.Search.FilterMask & ( 1 << 10 ) ) > 0;
@@ -238,7 +237,6 @@ void CFilterOptions::ToXML(tinyxml2::XMLElement* pNode) const
 	(pNode)->SetAttribute( "local", m_bFilterLocal != FALSE );
 	(pNode)->SetAttribute( "bogus", m_bFilterBogus != FALSE );
 	(pNode)->SetAttribute( "drm", m_bFilterDRM != FALSE );
-	(pNode)->SetAttribute( "adult", m_bFilterAdult != FALSE );
 	(pNode)->SetAttribute( "suspicious", m_bFilterSuspicious != FALSE );
 	(pNode)->SetAttribute( "regexp", m_bRegExp != FALSE );
 	(pNode)->SetAttribute( "comments", m_bFilterComments != FALSE );
@@ -262,7 +260,6 @@ void CFilterOptions::FromXML(const tinyxml2::XMLElement* pNode)
 	m_bFilterLocal = (pNode)->BoolAttribute( "local", false ) ? TRUE : FALSE;
 	m_bFilterBogus = (pNode)->BoolAttribute( "bogus", false ) ? TRUE : FALSE;
 	m_bFilterDRM = (pNode)->BoolAttribute( "drm", false ) ? TRUE : FALSE;
-	m_bFilterAdult = (pNode)->BoolAttribute( "adult", false ) ? TRUE : FALSE;
 	m_bFilterSuspicious = (pNode)->BoolAttribute( "suspicious", false ) ? TRUE : FALSE;
 	m_bRegExp = (pNode)->BoolAttribute( "regexp", false ) ? TRUE : FALSE;
 	m_bFilterComments = (pNode)->BoolAttribute( "comments", false ) ? TRUE : FALSE;

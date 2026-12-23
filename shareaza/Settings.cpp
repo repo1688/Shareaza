@@ -65,7 +65,6 @@ void CSettings::Load()
 	Add( L"Library", L"ScanFLV", &Library.ScanFLV, true );
 	Add( L"Library", L"ScanMP3", &Library.ScanMP3, true );
 	Add( L"Library", L"ScanMPEG", &Library.ScanMPEG, true );
-	Add( L"Library", L"ScanMSI", &Library.ScanMSI, true );
 	Add( L"Library", L"ScanOGG", &Library.ScanOGG, true );
 	Add( L"Library", L"ScanPDF", &Library.ScanPDF, true );
 	Add( L"Library", L"SourceExpire", &Library.SourceExpire, 24*60*60, 60, 60, 7*24*60*60, L" m" );
@@ -77,7 +76,6 @@ void CSettings::Load()
 	Add( L"Library", L"WatchFolders", &Library.WatchFolders, true );
 	Add( L"Library", L"WatchFoldersTimeout", &Library.WatchFoldersTimeout, 5, 1, 1, 60, L" s" );
 
-	Add( L"Search", L"AdultFilter", &Search.AdultFilter, false );
 	Add( L"Search", L"ExpandMatches", &Search.ExpandMatches, false );
 	Add( L"Search", L"FilterMask", &Search.FilterMask, 0x168 );
 	Add( L"Search", L"LowestPriorityThrottle", &Search.LowestPriorityThrottle, 30000, 1000, 1, 120, L" s" );
@@ -361,16 +359,6 @@ void CSettings::Load()
 	// Load settings
 	for ( auto& pItem : m_pItems )
 		pItem->Load();
-
-	if ( Library.ScanMSI )
-	{
-		// Check if Windows installer library is present
-		HINSTANCE hMSI = LoadLibrary( L"Msi.dll" );
-		if ( ! hMSI )
-			Library.ScanMSI = false;
-		else
-			FreeLibrary( hMSI );
-	}
 
 	// 程序只使用项目 AppData 目录作为唯一数据根目录（忽略注册表/历史路径设置）
 	std::wstring strAppData = GetShareazaAppDataPath();
