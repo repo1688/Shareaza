@@ -8,21 +8,12 @@ enum
 	bits = 1, Bytes = 8, Kilobits = 1024, KiloBytes = 8192
 };
 
-// 播放器缩放模式（原 Shareaza.idl 中的 MediaZoom）
-typedef enum
-{
-	smaDefault = 0,
-	smzDistort = -1, smzFill = 0, smzOne = 1, smzDouble = 2,
-} MediaZoom;
-
-class CSettingsItem;
 
 class CSettings
 {
 // Construction
 public:
 	CSettings();
-	virtual ~CSettings();
 
 // Attributes
 public:
@@ -31,76 +22,15 @@ public:
 	{
 		std::wstring		Path;						// Installation path for Shareaza
 		std::wstring		UserPath;					// Path for user data. (May be the same as above for single user installs)
-		uint32_t		LogLevel;					// Log severity (0 - MSG_ERROR .. 4 - MSG_DEBUG)
-		bool		SearchLog;					// Display search facility log information
-		bool		DebugLog;					// Create a log file
-		uint32_t		MaxDebugLogSize;			// Max size of the log file
-		uint32_t		DiskSpaceWarning;			// Value at which to warn the user about low disk space
-		uint32_t		DiskSpaceStop;				// Value at which to pause all downloads due to low disk space
 		uint32_t		MinTransfersRest;			// For how long at least to suspend Transfers each round
-		uint32_t		GUIMode;
-		uint32_t		CloseMode;
-		bool		TrayMinimise;
-		bool		ShowTimestamp;
-		bool		SizeLists;
 		bool		HashIntegrity;
-		bool		RatesInBytes;				// Show speeds in Bytes/second
-		uint32_t		RatesUnit;					// Units that the rates are to be displayed in
-		bool		AlwaysOpenURLs;
 		std::wstring		Language;
-		bool		LanguageRTL;				// Right-to-Left GUI (2000, XP only)
 		bool		IgnoreXPsp2;				// Ignore the presence of Windows XPsp2 limits
 		bool		DebugBTSources;				// Display received sources for BT download when seeding
 		bool		ItWasLimited;				// If the user path the half-open connection limit we change the settings back to gain full speed
-		bool		FirstRun;					// Is this the first time Shareaza is being run?
-		bool		Upgrade;					// Just installed or upgraded
-		uint32_t		SmartVersion;				// Settings version
-		bool		Running;
-		bool		DialogScan;					// Set Skin engine to "dialog scan" mode. This produces "C:\Dialog.xml" file with dialog templates and disables dialog translation.
-		std::wstring		LastSettingsPage;			// Last selected Settings dialog page
-		uint32_t		LastSettingsIndex;			// Top item index of Advanced Settings list
-		bool		SearchPanelResults;			// Search Results Panel state (open or closed)
 		bool		UnlimitedSettings;			// Disable min/max for settings
 	} General;
 
-	struct sInterface
-	{
-		bool		AutoComplete;				// Use auto-complete feature
-		bool		CoolMenuEnable;				// Use cool skinned menus
-		bool		LowResMode;
-		uint32_t		TipDelay;
-		uint32_t		TipAlpha;
-		bool		TipSearch;
-		bool		TipLibrary;
-		bool		TipDownloads;
-		bool		TipUploads;
-		bool		TipNeighbours;
-		bool		TipMedia;
-		bool		Snarl;						// Use Snarl notifications - http://www.getsnarl.info/
-		uint32_t		SearchWindowsLimit;			// Maximum amount of opened Search windows
-		uint32_t		BrowseWindowsLimit;			// Maximum amount of opened Browse Host windows
-	} Interface;
-
-	struct sWindows
-	{
-		bool		RunWizard;
-		bool		RunWarnings;
-		bool		RunPromote;
-	} Windows;
-
-	struct sToolbars
-	{
-		bool		ShowRemote;
-		bool		ShowMonitor;
-	} Toolbars;
-
-	struct sFonts
-	{
-		std::wstring		DefaultFont;				// Main font
-		std::wstring		PacketDumpFont;				// Packet Window font
-		std::wstring		SystemLogFont;				// System Window font
-		uint32_t		FontSize;					// The basic font size
-	} Fonts;
 
 	struct sLibrary
 	{
@@ -113,115 +43,44 @@ public:
 		uint32_t		QueryRouteSize;
 		uint32_t		HistoryTotal;
 		uint32_t		HistoryDays;
-		bool		ShowVirtual;
-		uint32_t		TreeSize;
-		uint32_t		PanelSize;
-		bool		ShowPanel;
-		bool		StoreViews;
-		bool		ShowCoverArt;
-		std::wstring		SchemaURI;
-		std::wstring		FilterURI;
 		string_set	SafeExecute;
 		string_set	PrivateTypes;
-		uint32_t		ThumbSize;
 		bool		HighPriorityHash;			// Use high priority hashing
-		bool		HashWindow;					// Display annoying hashing window
 		bool		CreateGhosts;				// Default action in the delete file dialog
 		uint32_t		GhostLimit;					// Maximum amount of ghost files
 		uint32_t		HighPriorityHashing;		// desired speed in MB/s when hashing with hi priority
 		uint32_t		LowPriorityHashing;			// desired speed in MB/s when hashing with low priority
-		uint32_t		MaxMaliciousFileSize;		// Size for which to trigger malicious software search
 		bool		UseFolderGUID;				// Save/Load folder GUID using NTFS stream
 		bool		MarkFileAsDownload;			// Mark downloaded file using NTFS stream as Internet Explorer
 		bool		UseCustomFolders;			// Use desktop.ini
-		bool		UseWindowsLibrary;			// Use Windows 7 Library
 		bool		ScanAPE;					// Enable .ape,.mac,.apl metadata extraction by internals
 		bool		ScanASF;					// Enable .asf,.wma,.wmv metadata extraction by internals
 		bool		ScanAVI;					// Enable .avi metadata extraction by internals
 		bool		ScanCHM;					// Enable .chm metadata extraction by internals
 		bool		ScanEXE;					// Enable .exe,.dll metadata extraction by internals
 		bool		ScanFLV;					// Enable .flv metadata extraction by internals
-		bool		ScanImage;					// Enable .jpg,.jpeg,.gif,.png,.bmp metadata extraction by internals
 		bool		ScanMP3;					// Enable .mp3 metadata extraction by internals
 		bool		ScanMPEG;					// Enable .mpeg,.mpg metadata extraction by internals
 		bool		ScanMSI;					// Enable .msi metadata extraction by internals
 		bool		ScanOGG;					// Enable .ogg metadata extraction by internals
 		bool		ScanPDF;					// Enable .pdf metadata extraction by internals
-		bool		SmartSeriesDetection;		// Organize video files in Library by using predefined patterns
-		std::wstring		LastUsedView;				// Name of last used view
-		std::wstring		URLExportFormat;			// Template for URL export
-		uint32_t		TooManyWarning;				// Too many files warning. 0 - ask user; 1 - no; 2 - yes.
 	} Library;
 
 	struct sSearch
 	{
-		std::wstring		LastSchemaURI;
-		std::wstring		BlankSchemaURI;
-		bool		HideSearchPanel;
-		bool		SearchPanel;
 		bool		ExpandMatches;
-		bool		HighlightNew;
-		bool		SwitchToTransfers;
 		bool		SchemaTypes;
-		bool		ShowNames;
 		uint32_t		FilterMask;
-		std::wstring		MonitorSchemaURI;
-		std::wstring		MonitorFilter;
-		uint32_t		MonitorQueue;
-		uint32_t		BrowseTreeSize;
-		bool		DetailPanelVisible;
-		uint32_t		DetailPanelSize;
 		bool		AdultFilter;
-		bool		AdvancedPanel;
 		uint32_t		SpamFilterThreshold;		// Percentage of spam hits which triggers file sources to be treated as a spam
 		uint32_t		GeneralThrottle;			// A general throttle for how often each individual search may run. Low values may cause source finding to get overlooked.
 		uint32_t		LowestPriorityThrottle;
 		uint32_t		MediumPriorityThrottle;
-		uint32_t		ClearPrevious;				// Clear previous search results? 0 - ask user; 1 - no; 2 - yes.
-		bool		SanityCheck;				// Drop hits of banned hosts
-		bool		AutoPreview;				// Auto-previewing selected hit
 	} Search;
 
-	struct sMediaPlayer
-	{
-		bool		EnablePlay;
-		bool		EnableEnqueue;
-		string_set	FileTypes;
-		bool		Repeat;
-		bool		Random;
-		MediaZoom	Zoom;
-		double		Aspect;
-		double		Volume;
-		bool		ListVisible;
-		uint32_t		ListSize;
-		bool		StatusVisible;
-		std::wstring		MediaServicesCLSID;
-		std::wstring		Mpeg1PreviewCLSID;
-		std::wstring		Mp3PreviewCLSID;
-		std::wstring		AviPreviewCLSID;
-		std::wstring		VisWrapperCLSID;
-		std::wstring		VisSoniqueCLSID;
-		std::wstring		VisCLSID;
-		std::wstring		VisPath;
-		uint32_t		VisSize;
-		string_set	ServicePath;				// Keeps track of user players, beginning astrix shows the order and tailing shows selected
-		bool		ShortPaths;					// Some players differently handle unicode paths but they can launch files using 8.3 paths
-	} MediaPlayer;
-
-	struct sWeb
-	{
-		bool		Magnet;
-		bool		Foxy;						// Handle Foxy links (slightly altered magnet)
-		bool		Gnutella;
-		bool		ED2K;
-		bool		Piolet;
-		bool		Torrent;
-		bool		DC;
-	} Web;
 
 	struct sConnection
 	{
-		bool		AutoConnect;
 		uint32_t		FirewallState;
 		std::wstring		OutHost;
 		std::wstring		InHost;
@@ -242,18 +101,13 @@ public:
 		uint32_t		ConnectThrottle;			// Delay between connection attempts to neighbors (milliseconds)
 		uint32_t		FailurePenalty;				// Delay after connection failure (seconds, default = 300) (Neighbour connections)
 		uint32_t		FailureLimit;				// Max allowed connection failures (default = 3) (Neighbour connections)
-		bool		DetectConnectionLoss;		// Detect loss of internet connection
-		bool		DetectConnectionReset;		// Detect regaining of internet connection
 		bool		ForceConnectedState;		// Force WinINet into a connected state on startup. (Put IE into online mode)
 		bool		SlowConnect;				// Connect to one network at a time. Don't download while connecting. (XPsp2)
 		bool		EnableUPnP;					// UPnP: Enable forwarded ports on startup
 		bool		DeleteUPnPPorts;			// UPnP: Delete forwarded ports on shutdown
 		uint32_t		UPnPRefreshTime;			// UPnP: Refresh time of port mappings (millisecond)
 		uint32_t		UPnPTimeout;				// UPnP: The maximum time for waiting any device response (millisecond)
-		bool		SkipWANPPPSetup;			// UPnP: Skip WANPPPConn1 device setup
-		bool		SkipWANIPSetup;				// UPnP: Skip WANIPConn1 device setup
 		uint32_t		ZLibCompressionLevel;		// ZLib compression level: 0(none/fastest)..9(best/slowest)
-		string_set	IgnoredCountry;
 		bool		EnableMulticast;			// Send and accept multi-cast packets (default = true)
 		bool		MulticastLoop;				// Use multi-cast loopback (for debugging, default = false)
 		uint32_t		MulticastTTL;				// TTL for multi-cast packets (default = 1)
@@ -282,7 +136,6 @@ public:
 
 	struct sDiscovery
 	{
-		uint32_t		AccessThrottle;
 		uint32_t		Lowpoint;
 		uint32_t		FailureLimit;
 		uint32_t		AccessPeriod;
@@ -303,7 +156,6 @@ public:
 		uint32_t		HitsPerPacket;				// Maximum file hits in single search result packet
 		uint32_t		RouteCache;					// Life time of node route (seconds)
 		uint32_t		HostCacheSize;				// Number of hosts of each type in Host cache
-		uint32_t		HostCacheView;
 		uint32_t		ConnectThrottle;			// Delay between connection attempts for same host (sec)
 		bool		SpecifyProtocol;			// Specify G1 or G2 when initiating a connection
 	} Gnutella;
@@ -354,7 +206,6 @@ public:
 		uint32_t		UdpBuffers;
 		uint32_t		UdpInFrames;
 		uint32_t		UdpOutFrames;
-		uint32_t		UdpGlobalThrottle;
 		uint32_t		UdpOutExpire;
 		uint32_t		UdpOutResend;
 		uint32_t		UdpInExpire;
@@ -371,7 +222,6 @@ public:
 		uint32_t		QueryHostDeadline;
 		uint32_t		RequeryDelay;				// Throttle for G2 neighbor UDP searches (sec)
 		uint32_t		HubHorizonSize;
-		uint32_t		QueryLimit;
 	} Gnutella2;
 
 	struct seDonkey
@@ -383,21 +233,17 @@ public:
 		bool		ForceHighID;				// Reconnect if low-id
 		uint32_t		NumServers;					// 1
 		uint32_t		MaxLinks;					// Max ed2k client links
-		uint32_t		MaxResults;
 		uint32_t		MaxShareCount;				// Hard limit on file list sent to server
 		bool		ServerWalk;					// Enable global UDP walk of servers
-		uint32_t		StatsGlobalThrottle;		// Global throttle for server UDP stats requests
 		uint32_t		QueryGlobalThrottle;		// Global throttle for all ed2k searches (TCP, UDP, manual and auto)
 		uint32_t		StatsServerThrottle;		// Max rate at which an individual server can be asked for stats
 		uint32_t		QueryThrottle;				// Throttle for ED2K neighbor searches (sec)
 		uint32_t		QueryFileThrottle;			// Max rate a file can have GetSources done
-		uint32_t		GetSourcesThrottle;			// Max rate a general GetSources can done
 		uint32_t		QueueRankThrottle;			// How frequently queue ranks are sent
 		uint32_t		PacketThrottle;				// ED2K packet rate limiter
 		uint32_t		SourceThrottle;				// ED2K source rate limiter
 		bool		LearnNewServers;			// Get new servers from servers
 		bool		LearnNewServersClient;		// Get new servers from clients
-		std::wstring		ServerListURL;
 		uint32_t		RequestPipe;
 		uint32_t		RequestSize;
 		uint32_t		FrameSize;
@@ -428,7 +274,6 @@ public:
 	{
 		bool		EnableToday;
 		bool		EnableAlways;
-		std::wstring		TorrentCreatorPath;			// Location of the program used to create .torrent files
 		std::wstring		DefaultTracker;
 		uint32_t		DefaultTrackerPeriod;		// Delay between tracker contact attempts if one is not specified by tracker
 		uint32_t		TorrentCodePage;			// The code page to assume for a .torrent file if it isn't UTF-8
@@ -444,8 +289,6 @@ public:
 		uint32_t		DownloadConnections;		// Number of active torrent connections allowed
 		uint32_t		DownloadTorrents;			// Number of torrents to download at once
 		bool		Endgame;					// Allow endgame mode when completing torrents. (Download same chunk from multiple sources)
-		bool		AutoClear;					// Clear completed torrents when they meet the required share ratio
-		uint32_t		ClearRatio;					// Share ratio a torrent must reach to be cleared. (Minimum 100%)
 		bool		AutoSeed;					// Automatically re-seed most recently completed torrent on start-up
 		uint32_t		BandwidthPercentage;		// Percentage of bandwidth to use when BT active.
 		bool		TrackerKey;					// Send a key (random value) to trackers
@@ -454,7 +297,6 @@ public:
 		bool		EnableDHT;					// Enable DHT protocol
 		uint32_t		ConnectThrottle;			// Throttle for DHT request (sec)
 		uint32_t		QueryHostDeadline;			// Time to wait for DHT reply (sec)
-		bool		AutoMerge;					// Automatically merge download with local files on start-up
 		std::wstring		PeerID;						// Use this peer ID for trackers in form of "CCvvvv" where "CC" - agent code ("SZ", "UT" etc,), v.v.v.v - version
 		bool		EnablePromote;				// Enable regular to torrent download promotion
 	} BitTorrent;
@@ -464,7 +306,6 @@ public:
 		std::wstring		IncompletePath;				// Where incomplete downloads are stored
 		std::wstring		CompletePath;				// Where downloads are moved when they complete
 		std::wstring		TorrentPath;				// Where .torrent files are stored
-		uint32_t		BufferSize;
 		uint32_t		SparseThreshold;			// NTFS 'sparse files' are not used on files below this size. (0 = Disable)
 		uint32_t		MaxAllowedFailures;
 		uint32_t		MaxFiles;					// How many files download at once
@@ -497,26 +338,14 @@ public:
 		bool		RequestHTTP11;
 		bool		RequestURLENC;
 		uint32_t		SaveInterval;
-		bool		FlushSD;
 		bool		ShowSources;
-		bool		SimpleBar;					// Displays a simplified progress bar (lower CPU use)
-		bool		ShowPercent;				// Display small green % complete bar on progress graphic
-		bool		ShowGroups;
 		bool		AutoExpand;
-		bool		AutoClear;
-		bool		AutoShow;					// Show window downloads when new added
-		uint32_t		ClearDelay;
 		bool		ClearSourcesAfter;			// Clear sources list after download end.
 		bool		CountOnlyWithSources;
 		uint32_t		FilterMask;
-		bool		ShowMonitorURLs;
-		bool		SortColumns;				// Allow user to sort downloads by clicking column headers
 		bool		SortSources;				// Automatically sort sources (Status, protocol, queue)
 		uint32_t		SourcesWanted;				// Number of sources Shareaza 'wants'. (Will not request more than this number of sources from ed2k)
 		uint32_t		MaxReviews;					// Maximum number of reviews to store per download
-		bool		ForceBrowse;				// All download sources activate browse host menu item
-		bool		WebHookEnable;
-		string_set	WebHookExtensions;
 	} Downloads;
 
 	struct sUploads
@@ -537,9 +366,6 @@ public:
 		bool		AllowBackwards;				// Allow data to be sent from end of range to beginning where supported
 		bool		HubUnshare;
 		string_set	BlockAgents;
-		bool		AutoClear;					// Automatically clear completed uploads ('Completed' queue)
-		uint32_t		ClearDelay;					// Delay between auto-clears
-		uint32_t		FilterMask;
 		uint32_t		RewardQueuePercentage;		// The percentage of each reward queue reserved for uploaders
 	} Uploads;
 
@@ -550,274 +376,121 @@ public:
 		std::wstring		Password;
 	} Remote;
 
-	struct sIRC
-	{
-		
-		COLORREF		Colors[11];
-		bool			Show;
-		bool			FloodEnable;
-		bool			Timestamp;
-		std::wstring			UserName;
-		std::wstring			RealName;
-		std::wstring			Nick;
-		std::wstring			Alternate;
-		std::wstring			ServerName;
-		std::wstring			ServerPort;
-		std::wstring			FloodLimit;
-		std::wstring			ScreenFont;
-	} IRC;
 
 	struct sLive
 	{
-		bool		DiskSpaceWarning;			// Has the user been warned of low disk space?
-		bool		DiskWriteWarning;			// Has the user been warned of write problems?
-		bool		AdultWarning;				// Has the user been warned about the adult filter?
-		bool		QueueLimitWarning;			// Has the user been warned about limiting the max Q position accepted?
-		bool		DefaultED2KServersLoaded;	// Has Shareaza already loaded default ED2K servers?
-		bool		DefaultDCServersLoaded;		// Has Shareaza already loaded default DC++ servers?
-		bool		DonkeyServerWarning;		// Has the user been warned about having an empty server list?
-		bool		UploadLimitWarning;			// Has the user been warned about the ed2k/BT ratio?
-		bool		DiskSpaceStop;				// Has Shareaza paused all downloads due to critical disk space?
 		uint32_t		BandwidthScale;				// Monitor slider settings
-		bool		LoadWindowState;
 		bool		AutoClose;
-		bool		FirstRun;					// Is this the first time Shareaza is being run?
 	} Live;
 
 	struct sExperimental
 	{
 		bool		EnableDIPPSupport;			// Handle GDNA host cache exchange
-		bool		TestBTPartials;
 	} Experimental;
 
-	struct sWINE
-	{
-		bool		MenuFix;
-	} WINE;
 
 // Attributes : Item List
 public:
-	enum Type
-	{
-		setNull, setString, setFont
-	};
-
 	class Item
 	{
 	public:
-		inline Item(const wchar_t* szSection, const wchar_t* szName, bool* const pBool, const bool bDefault, const bool bHidden) throw() :
-			m_szSection( szSection ),
-			m_szName( szName ),
-			m_pBool( pBool ),
-			m_pDword( NULL ),
-			m_pFloat( NULL ),
-			m_pString( NULL ),
-			m_pSet( NULL ),
-			m_BoolDefault( bDefault ),
-			m_StringDefault( NULL ),
-			m_DwordDefault( 0 ),
-			m_FloatDefault( 0.0 ),
-			m_nScale( 1 ),
-			m_nMin( 0 ),
-			m_nMax( 1 ),
-			m_szSuffix( NULL ),
-			m_bHidden( bHidden ),
-			m_nType( setNull )
+		inline Item(const wchar_t* szSection, const wchar_t* szName, bool* const pBool, const bool bDefault,
+			const bool bHidden = false) throw() :
+			m_szSection( szSection ), m_szName( szName ), m_pBool( pBool ), m_pDword( NULL ),
+			m_pString( NULL ), m_pSet( NULL ), m_BoolDefault( bDefault ), m_DwordDefault( 0 ),
+			m_StringDefault( NULL ), m_nScale( 1 ), m_nMin( 0 ), m_nMax( 1 ),
+			m_szSuffix( NULL ), m_bHidden( bHidden )
 		{
 		}
 
-		inline Item(const wchar_t* szSection, const wchar_t* szName, uint32_t* const pDword, const uint32_t nDefault, const uint32_t nScale, const uint32_t nMin, const uint32_t nMax, const wchar_t* szSuffix, const bool bHidden) throw() :
-			m_szSection( szSection ),
-			m_szName( szName ),
-			m_pBool( NULL ),
-			m_pDword( pDword ),
-			m_pFloat( NULL ),
-			m_pString( NULL ),
-			m_pSet( NULL ),
-			m_BoolDefault( false ),
-			m_StringDefault( NULL ),
-			m_DwordDefault( nDefault ),
-			m_FloatDefault( 0.0 ),
-			m_nScale( nScale ),
-			m_nMin( nMin ),
-			m_nMax( nMax ),
-			m_szSuffix( szSuffix ),
-			m_bHidden( bHidden ),
-			m_nType( setNull )
+		inline Item(const wchar_t* szSection, const wchar_t* szName, uint32_t* const pDword, const uint32_t nDefault,
+			const uint32_t nScale = 0, const uint32_t nMin = 0, const uint32_t nMax = 0,
+			const wchar_t* szSuffix = NULL, const bool bHidden = false) throw() :
+			m_szSection( szSection ), m_szName( szName ), m_pBool( NULL ), m_pDword( pDword ),
+			m_pString( NULL ), m_pSet( NULL ), m_BoolDefault( false ), m_DwordDefault( nDefault ),
+			m_StringDefault( NULL ), m_nScale( nScale ), m_nMin( nMin ), m_nMax( nMax ),
+			m_szSuffix( szSuffix ), m_bHidden( bHidden )
 		{
 		}
 
-		inline Item(const wchar_t* szSection, const wchar_t* szName, DOUBLE* const pFloat, const DOUBLE dDefault, const bool bHidden) throw() :
-			m_szSection( szSection ),
-			m_szName( szName ),
-			m_pBool( NULL ),
-			m_pDword( NULL ),
-			m_pFloat( pFloat ),
-			m_pString( NULL ),
-			m_pSet( NULL ),
-			m_BoolDefault( false ),
-			m_StringDefault( NULL ),
-			m_DwordDefault( 0 ),
-			m_FloatDefault( dDefault ),
-			m_nScale( 0 ),
-			m_nMin( 0 ),
-			m_nMax( 0 ),
-			m_szSuffix( NULL ),
-			m_bHidden( bHidden ),
-			m_nType( setNull )
+		inline Item(const wchar_t* szSection, const wchar_t* szName, std::wstring* const pString,
+			const wchar_t* szDefault = NULL, const bool bHidden = false) throw() :
+			m_szSection( szSection ), m_szName( szName ), m_pBool( NULL ), m_pDword( NULL ),
+			m_pString( pString ), m_pSet( NULL ), m_BoolDefault( false ), m_DwordDefault( 0 ),
+			m_StringDefault( szDefault ), m_nScale( 0 ), m_nMin( 0 ), m_nMax( 0 ),
+			m_szSuffix( NULL ), m_bHidden( bHidden )
 		{
 		}
 
-		inline Item(const wchar_t* szSection, const wchar_t* szName, std::wstring* const pString, const wchar_t* szDefault, const bool bHidden, const Type nType) throw() :
-			m_szSection( szSection ),
-			m_szName( szName ),
-			m_pBool( NULL ),
-			m_pDword( NULL ),
-			m_pFloat( NULL ),
-			m_pString( pString ),
-			m_pSet( NULL ),
-			m_BoolDefault( false ),
-			m_StringDefault( szDefault ),
-			m_DwordDefault( 0 ),
-			m_FloatDefault( 0.0 ),
-			m_nScale( 0 ),
-			m_nMin( 0 ),
-			m_nMax( 0 ),
-			m_szSuffix( NULL ),
-			m_bHidden( bHidden ),
-			m_nType( nType )
+		inline Item(const wchar_t* szSection, const wchar_t* szName, string_set* const pSet,
+			const wchar_t* szDefault, const bool bHidden = false) throw() :
+			m_szSection( szSection ), m_szName( szName ), m_pBool( NULL ), m_pDword( NULL ),
+			m_pString( NULL ), m_pSet( pSet ), m_BoolDefault( false ), m_DwordDefault( 0 ),
+			m_StringDefault( szDefault ), m_nScale( 0 ), m_nMin( 0 ), m_nMax( 0 ),
+			m_szSuffix( NULL ), m_bHidden( bHidden )
 		{
-		}
-
-		inline Item(const wchar_t* szSection, const wchar_t* szName, string_set* const pSet, const wchar_t* szDefault, const bool bHidden) throw() :
-			m_szSection( szSection ),
-			m_szName( szName ),
-			m_pBool( NULL ),
-			m_pDword( NULL ),
-			m_pFloat( NULL ),
-			m_pString( NULL ),
-			m_pSet( pSet ),
-			m_BoolDefault( false ),
-			m_StringDefault( szDefault ),
-			m_DwordDefault( 0 ),
-			m_FloatDefault( 0.0 ),
-			m_nScale( 0 ),
-			m_nMin( 0 ),
-			m_nMax( 0 ),
-			m_szSuffix( NULL ),
-			m_bHidden( bHidden ),
-			m_nType( setNull )
-		{
-		}
-
-		inline bool operator==(LPVOID p) const
-		{
-			return ( m_pBool == p || m_pDword == p || m_pFloat == p ||
-				m_pString == p || m_pSet == p );
 		}
 
 		void	Load();
 		void	Save() const;
-		void	Normalize();
-		bool	IsDefault() const;
-		void	SetDefault();
 
 		const wchar_t*		m_szSection;
 		const wchar_t*		m_szName;
 
 		bool* const			m_pBool;
 		uint32_t* const		m_pDword;
-		DOUBLE* const		m_pFloat;
-		std::wstring* const		m_pString;
+		std::wstring* const	m_pString;
 		string_set* const	m_pSet;
 
 		const bool			m_BoolDefault;
-		const uint32_t			m_DwordDefault;
-		const DOUBLE		m_FloatDefault;
+		const uint32_t		m_DwordDefault;
 		const wchar_t*		m_StringDefault;
 
-		const uint32_t			m_nScale;
-		const uint32_t			m_nMin;
-		const uint32_t			m_nMax;
+		const uint32_t		m_nScale;
+		const uint32_t		m_nMin;
+		const uint32_t		m_nMax;
 		const wchar_t*		m_szSuffix;
-
 		const bool			m_bHidden;
-
-		const Type			m_nType;
 	};
 
 protected:
-	CListCompat< Item* >	m_pItems;
-
-	typedef std::map< std::wstring, Item* > CSettingsMap;
-	CSettingsMap m_pSettingsTable;
+	std::vector< std::unique_ptr< Item > >	m_pItems;
 
 // Operations
 public:
 	void	Load();
-	void	Save(BOOL bShutdown = FALSE);
-	inline POSITION	GetHeadPosition() const
-	{
-		if ( m_pItems.empty() ) return NULL;
-		auto pIt = new CListCompat<Item*>::const_iterator( m_pItems.begin() );
-		return (POSITION)pIt;
-	}
-	inline Item*	GetNext(POSITION& rPosition) const
-	{
-		auto pIt = (CListCompat<Item*>::const_iterator*)rPosition;
-		Item* pItem = *(*pIt);
-		++(*pIt);
-		if ( *pIt == m_pItems.end() )
-		{
-			delete pIt;
-			rPosition = NULL;
-		}
-		return pItem;
-	}
-	void	Normalize(LPVOID pSetting);
-	bool	IsDefault(LPVOID pSetting) const;
-	void	SetDefault(LPVOID pSetting);
-
-	const std::wstring	SmartSpeed(QWORD nVolume, int32_t nVolumeUnits = Bytes, bool bTruncate = false) const;	// Convert speeds into formatted strings
-	const std::wstring	SmartVolume(QWORD nVolume, int32_t nVolumeUnits = Bytes, bool bTruncate = false) const;	// Convert sizes into formatted strings
-	uint32_t	GetOutgoingBandwidth() const;																// Returns available outgoing bandwidth in KB/s
-
+	void	Save();
+	const std::wstring	SmartSpeed(QWORD nVolume, int32_t nVolumeUnits = Bytes, bool bTruncate = false) const;
+	const std::wstring	SmartVolume(QWORD nVolume, int32_t nVolumeUnits = Bytes, bool bTruncate = false) const;
+	uint32_t	GetOutgoingBandwidth() const;
 	void	OnChangeConnectionSpeed();
-
 	static void LoadSet(string_set* pSet, const wchar_t* pszString);
 	static std::wstring SaveSet(const string_set* pSet);
 
 protected:
+	void	SetDefault(LPVOID pSetting);
 	inline void Add(const wchar_t* szSection, const wchar_t* szName, bool* const pBool, const bool bDefault, const bool bHidden = false) throw()
 	{
-		m_pItems.push_back( new Item( szSection, szName, pBool, bDefault, bHidden ) );
+		m_pItems.push_back( std::make_unique< Item >( szSection, szName, pBool, bDefault, bHidden ) );
 	}
-
-	inline void Add(const wchar_t* szSection, const wchar_t* szName, uint32_t* const pDword, const uint32_t nDefault, uint32_t nScale = 0, uint32_t nMin = 0, uint32_t nMax = 0, const wchar_t* szSuffix = NULL, const bool bHidden = false) throw()
+	inline void Add(const wchar_t* szSection, const wchar_t* szName, uint32_t* const pDword, const uint32_t nDefault,
+		uint32_t nScale = 0, uint32_t nMin = 0, uint32_t nMax = 0, const wchar_t* szSuffix = NULL, const bool bHidden = false) throw()
 	{
-		m_pItems.push_back( new Item( szSection, szName, pDword, nDefault, nScale, nMin, nMax, szSuffix, bHidden ) );
+		m_pItems.push_back( std::make_unique< Item >( szSection, szName, pDword, nDefault, nScale, nMin, nMax, szSuffix, bHidden ) );
 	}
-
-	inline void Add(const wchar_t* szSection, const wchar_t* szName, DOUBLE* const pDouble, const DOUBLE dDefault, const bool bHidden = false) throw()
+	inline void Add(const wchar_t* szSection, const wchar_t* szName, std::wstring* const pString,
+		const wchar_t* szDefault = NULL, const bool bHidden = false) throw()
 	{
-		m_pItems.push_back( new Item( szSection, szName, pDouble, dDefault, bHidden ) );
+		m_pItems.push_back( std::make_unique< Item >( szSection, szName, pString, szDefault, bHidden ) );
 	}
-
-	inline void Add(const wchar_t* szSection, const wchar_t* szName, std::wstring* const pString, const wchar_t* szDefault = NULL, const bool bHidden = false, const Type nType = setString) throw()
+	inline void Add(const wchar_t* szSection, const wchar_t* szName, string_set* const pSet,
+		const wchar_t* szDefault, const bool bHidden = false) throw()
 	{
-		m_pItems.push_back( new Item( szSection, szName, pString, szDefault, bHidden, nType ) );
+		m_pItems.push_back( std::make_unique< Item >( szSection, szName, pSet, szDefault, bHidden ) );
 	}
-
-	inline void Add(const wchar_t* szSection, const wchar_t* szName, string_set* const pSet, const wchar_t* szDefault, const bool bHidden = false) throw()
-	{
-		m_pItems.push_back( new Item( szSection, szName, pSet, szDefault, bHidden ) );
-	}
-
-	void	SmartUpgrade();
 
 // Inlines
 public:
-	// CSettings configurable user agent (Client Name + Version)
 	inline const std::wstring& SmartAgent() const throw() { return theApp.m_sSmartAgent; }
 
 private:
@@ -827,10 +500,6 @@ private:
 
 extern CSettings Settings;
 
-enum
-{
-	GUI_WINDOWED, GUI_TABBED, GUI_BASIC
-};
 
 enum
 {

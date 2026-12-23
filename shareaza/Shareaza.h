@@ -54,7 +54,6 @@ public:
 	BOOL	m_bTray;
 	BOOL	m_bNoSplash;
 	BOOL	m_bNoAlphaWarning;
-	INT		m_nGUIMode;
 	BOOL	m_bHelp;
 	std::wstring	m_sTask;
 	BOOL	m_bWait;

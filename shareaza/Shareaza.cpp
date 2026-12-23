@@ -286,7 +286,6 @@ CShareazaCommandLineInfo::CShareazaCommandLineInfo()
 	: m_bTray			( FALSE )
 	, m_bNoSplash		( FALSE )
 	, m_bNoAlphaWarning	( FALSE )
-	, m_nGUIMode		( -1 )
 	, m_bHelp			( FALSE )
 	, m_bWait			( FALSE )
 {
@@ -310,21 +309,6 @@ void CShareazaCommandLineInfo::ParseParam(const wchar_t* pszParam, BOOL bFlag, B
 		else if ( ! _tcsicmp( pszParam, L"nowarn" ) )
 		{
 			m_bNoAlphaWarning = TRUE;
-			return;
-		}
-		else if ( ! _tcsicmp( pszParam, L"basic" ) )
-		{
-			m_nGUIMode = GUI_BASIC;
-			return;
-		}
-		else if ( ! _tcsicmp( pszParam, L"tabbed" ) )
-		{
-			m_nGUIMode = GUI_TABBED;
-			return;
-		}
-		else if ( ! _tcsicmp( pszParam, L"windowed" ) )
-		{
-			m_nGUIMode = GUI_WINDOWED;
 			return;
 		}
 		else if ( ! _tcsicmp( pszParam, L"?" ) )
@@ -479,13 +463,6 @@ BOOL CShareazaApp::InitInstance()
 
 	m_bInteractive = true;
 
-	if ( m_cmdInfo.m_nGUIMode != -1 )
-		Settings.General.GUIMode = m_cmdInfo.m_nGUIMode;
-	if ( Settings.General.GUIMode != GUI_WINDOWED &&
-		 Settings.General.GUIMode != GUI_TABBED &&
-		 Settings.General.GUIMode != GUI_BASIC )
-		Settings.General.GUIMode = GUI_BASIC;
-
 	SplashStep( L"Network", ( ( m_cmdInfo.m_bNoSplash || ! m_cmdInfo.m_bShowSplash ) ? 0 : 16 ), false );
 		if ( ! Network.Init() )
 		{
@@ -501,20 +478,6 @@ BOOL CShareazaApp::InitInstance()
 			SplashAbort();
 			MsgBox( IDS_SCHEMA_LOAD_ERROR, MB_ICONHAND | MB_OK );
 			return FALSE;
-		}
-		if ( ! Settings.MediaPlayer.FileTypes.size() )
-		{
-			std::wstring sTypeFilter;
-			static const const wchar_t* szTypes[] =
-			{
-				CSchema::uriAudio,
-				CSchema::uriVideo,
-				NULL
-			};
-			for ( int32_t i = 0; szTypes[ i ]; ++ i )
-				if ( CSchemaPtr pSchema = SchemaCache.Get( szTypes[ i ] ) )
-					sTypeFilter += pSchema->GetFilterSet().c_str();
-			CSettings::LoadSet( &Settings.MediaPlayer.FileTypes, sTypeFilter.c_str() );
 		}
 		if ( ! Settings.Library.SafeExecute.size() )
 		{
@@ -624,7 +587,7 @@ int32_t CShareazaApp::ExitInstance()
 			HostCache.Save();
 			UploadQueues.Save();
 			DiscoveryServices.Save();
-			Settings.Save( TRUE );
+			Settings.Save();
 		}
 
 		SplashStep( L"Finalizing" );
