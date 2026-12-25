@@ -347,27 +347,16 @@ HWND				g_hMainWnd = NULL;
 
 CShareazaApp::CShareazaApp()
 	:	m_pMutex				( NULL )
-	,	m_nFontQuality			( DEFAULT_QUALITY )
 	,	m_bInteractive			( false )
 	,	m_bLive					( false )
 	,	m_bClosing				( false )
-,	m_bIsServer				( false )
+	,	m_bIsServer				( false )
 	,	m_bIsVistaOrNewer		( false )
-	,	m_bIs7OrNewer			( false )
 	,	m_bLimitedConnections	( false )
-	,	m_bMenuWasVisible		( FALSE )
-	,	m_nLastInput			( 0ul )
-	//,	m_hHookKbd				( NULL )
-	//,	m_hHookMouse			( NULL )
-
 	,	m_hCryptProv			( NULL )
-
 	,	m_pRegisterApplicationRestart( NULL )
-
 	,	m_hUser32									( NULL )
 	,	m_pfnChangeWindowMessageFilter				( NULL )
-	,	m_pfnShutdownBlockReasonCreate				( NULL )
-	,	m_pfnShutdownBlockReasonDestroy				( NULL )
 
 {
 	// Determine the version of Windows
@@ -379,11 +368,6 @@ CShareazaApp::CShareazaApp()
 	osvi.dwMajorVersion = 6;
 	osvi.dwMinorVersion = 0;
 	m_bIsVistaOrNewer = VerifyVersionInfo( &osvi, VER_MAJORVERSION | VER_MINORVERSION | VER_SERVICEPACKMAJOR, dwlMajorMinorPack ) != FALSE;
-
-	// Windows 7
-	osvi.dwMajorVersion = 6;
-	osvi.dwMinorVersion = 1;
-	m_bIs7OrNewer = VerifyVersionInfo( &osvi, VER_MAJORVERSION | VER_MINORVERSION | VER_SERVICEPACKMAJOR, dwlMajorMinorPack ) != FALSE;
 
 	// Half-Open limit from Windows XP SP2 to Windows Vista SP1
 	bool bCanBeRegistryPatched = false;
@@ -510,7 +494,7 @@ BOOL CShareazaApp::InitInstance()
 		HostCache.Load();
 	SplashStep( L"Discovery Services" );
 		DiscoveryServices.Load();
-	SplashStep( L"GUI" );
+	SplashStep( L"Message Window" );
 		if ( ! CreateHiddenWnd() )
 		{
 			SplashAbort();
@@ -624,8 +608,6 @@ int32_t CShareazaApp::ExitInstance()
 		CryptReleaseContext( m_hCryptProv, 0 );
 
 	
-
-
 	// MFC 移除 phase 0：不再调 CWinApp 基类清理
 	// return CWinApp::ExitInstance();
 	return 0;
@@ -732,16 +714,7 @@ BOOL CShareazaApp::ParseCommandLine()
 					SendMessageTimeout( hwndFirst, WM_COPYDATA, NULL, (WPARAM)&cd, SMTO_NORMAL, 250, &dwResult );
 				}
 			}
-			else
-			{
-				// Popup first instance
-				DWORD_PTR dwResult;
-				SendMessageTimeout( hwndFirst, WM_COMMAND, ID_TRAY_OPEN, 0,
-					SMTO_NORMAL, 250, &dwResult );
-				ShowWindow( hwndFirst, SW_SHOWNA );
-				BringWindowToTop( hwndFirst );
-				SetForegroundWindow( hwndFirst );
-			}
+			// Headless: non-FileOpen invocations need no window activation.
 		}
 		// else Probably window created in another user's session
 
@@ -755,11 +728,6 @@ BOOL CShareazaApp::ParseCommandLine()
 
 	// Continue Shareaza execution
 	return TRUE;
-}
-
-void CShareazaApp::AddToRecentFileList(const wchar_t* lpszPathName)
-{
-	SHAddToRecentDocs( SHARD_PATHW, lpszPathName );
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -855,8 +823,6 @@ BOOL CShareazaApp::OpenImport(const wchar_t* lpszFileName, BOOL bDoIt)
 	if ( ! bDoIt )
 		return TRUE;
 
-	AddToRecentFileList( lpszFileName );
-
 	const size_t nLen = _tcslen( lpszFileName ) + 1;
 	std::unique_ptr< wchar_t []> pszPath( new wchar_t[ nLen ] );
 	if ( pszPath )
@@ -878,9 +844,6 @@ BOOL CShareazaApp::OpenInternetShortcut(const wchar_t* lpszFileName, BOOL bDoIt)
 	if ( ! bResult || sURL.empty() )
 		return FALSE;
 
-	if ( bDoIt )
-		AddToRecentFileList( lpszFileName );
-
 	return OpenURL( sURL.c_str(), bDoIt );
 }
 
@@ -888,8 +851,6 @@ BOOL CShareazaApp::OpenTorrent(const wchar_t* lpszFileName, BOOL bDoIt)
 {
 	if ( ! bDoIt )
 		return TRUE;
-
-	AddToRecentFileList( lpszFileName );
 
 	// Open torrent
 	const size_t nLen = _tcslen( lpszFileName ) + 1;
@@ -915,16 +876,8 @@ BOOL CShareazaApp::OpenURL(const wchar_t* lpszFileName, BOOL bDoIt, BOOL bSilent
 		if ( bDoIt )
 		{
 			if ( pURL->m_nAction == CShareazaURL::uriCommand )
-			{
-				if ( pURL->m_sName == L"download" )
-					PostMainWndMessage( WM_COMMAND, ID_TOOLS_DOWNLOAD );
-				else if ( pURL->m_sName == L"search" )
-					PostMainWndMessage( WM_COMMAND, ID_NETWORK_SEARCH );
-				else
-					return FALSE;
-			}
-			else
-				PostMainWndMessage( WM_URL, (WPARAM)pURL.release() );
+				return FALSE;	// Headless: no command dialog or WM_COMMAND handler
+			PostMainWndMessage( WM_URL, (WPARAM)pURL.release() );
 		}
 		return TRUE;
 	}
@@ -1065,27 +1018,19 @@ void CShareazaApp::InitResources()
 	if ( ( m_hUser32 = LoadLibrary( L"user32.dll" ) ) != NULL )
 	{
 		(FARPROC&)m_pfnChangeWindowMessageFilter = GetProcAddress( m_hUser32, "ChangeWindowMessageFilter" );
-		(FARPROC&)m_pfnShutdownBlockReasonCreate = GetProcAddress( m_hUser32, "ShutdownBlockReasonCreate" );
-		(FARPROC&)m_pfnShutdownBlockReasonDestroy = GetProcAddress( m_hUser32, "ShutdownBlockReasonDestroy" );
 	}
 
-	// Windows Vista: Enable drag-n-drop and window control operations from application with lower security level
+	// Windows Vista: allow WM_COPYDATA/WM_CLOSE from lower-integrity processes
+	// for single-instance IPC and clean shutdown.
 	if ( theApp.m_pfnChangeWindowMessageFilter )
 	{
-		VERIFY( theApp.m_pfnChangeWindowMessageFilter( WM_DROPFILES, MSGFLT_ADD ) );
-		VERIFY( theApp.m_pfnChangeWindowMessageFilter( WM_COPYGLOBALDATA, MSGFLT_ADD ) );
 		VERIFY( theApp.m_pfnChangeWindowMessageFilter( WM_COPYDATA, MSGFLT_ADD ) );
-		VERIFY( theApp.m_pfnChangeWindowMessageFilter( WM_COMMAND, MSGFLT_ADD ) );
 		VERIFY( theApp.m_pfnChangeWindowMessageFilter( WM_CLOSE, MSGFLT_ADD ) );
 	}
 
 	CryptAcquireContext( &m_hCryptProv, NULL, NULL, PROV_RSA_FULL, CRYPT_VERIFYCONTEXT );
 
 	srand( GetTickCount() );
-
-	//m_hHookKbd   = SetWindowsHookEx( WH_KEYBOARD, (HOOKPROC)KbdHook, NULL, AfxGetThread()->m_nThreadID );
-	//m_hHookMouse = SetWindowsHookEx( WH_MOUSE, (HOOKPROC)MouseHook, NULL, AfxGetThread()->m_nThreadID );
-	m_nLastInput = (uint32_t)time( NULL );
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -1223,13 +1168,6 @@ std::wstring GetErrorString(uint32_t dwError)
 		}
 	}
 	return std::wstring();
-}
-
-void ReportError(uint32_t dwError)
-{
-	std::wstring sError = GetErrorString( dwError );
-	wprintf( L"%s\n", sError.c_str() );
-	MsgBox( sError.c_str(), MB_OK | MB_ICONEXCLAMATION );
 }
 
 
@@ -1428,11 +1366,6 @@ std::wstring	TimeToString(FILETIME* pTime)
 	return str;
 }
 
-std::wstring CShareazaApp::GetDocumentsFolder() const
-{
-	// 程序只使用项目 AppData 目录
-	return GetShareazaAppDataPath();
-}
 
 std::wstring CShareazaApp::GetAppDataFolder() const
 {
@@ -1803,98 +1736,6 @@ bool ResourceRequest(const std::wstring& strPath, CBuffer& pResponse, std::wstri
 	return ret;
 }
 
-BOOL SaveIcon(HICON hIcon, CBuffer& oBuffer, int32_t colors)
-{
-	assert( hIcon );
-	assert( colors == -1 || colors == 1 || colors == 4 || colors == 8 || colors == 16 || colors == 24 || colors == 32 );
-
-	ICONINFO ii = {};
-	if ( ! GetIconInfo( hIcon, &ii ) )
-		return FALSE;
-
-	BITMAP biColor = {};
-	if ( GetObject( ii.hbmColor, sizeof( BITMAP ), &biColor ) != sizeof( BITMAP ) )
-		return FALSE;
-
-	int32_t cx = biColor.bmWidth;
-	if ( colors == -1 )
-		colors = biColor.bmBitsPixel;
-	int32_t palette = ( colors == 8 ) ? 256 : ( ( colors == 4 ) ? 16 : ( ( colors == 1 ) ? 2 : 0 ) );
-
-	std::unique_ptr< char []>pHeader( new char[ sizeof( BITMAPINFOHEADER ) + sizeof( RGBQUAD ) * 256 ] );
-	if ( ! pHeader )
-		// Out of memory
-		return FALSE;
-	ZeroMemory( (char*)pHeader.get(), sizeof( BITMAPINFOHEADER ) + sizeof( RGBQUAD ) * 256 );
-	BITMAPINFO& bih = *(BITMAPINFO*)(char*)pHeader.get();
-	bih.bmiHeader.biSize = sizeof( BITMAPINFOHEADER );
-	bih.bmiHeader.biWidth = bih.bmiHeader.biHeight = cx;
-	bih.bmiHeader.biPlanes = 1;
-
-	HDC hDC = GetDC( NULL );
-	if ( ! hDC )
-		return FALSE;
-
-	// Calculate mask size
-	bih.bmiHeader.biBitCount = 1;
-	if ( ! GetDIBits( hDC, ii.hbmMask, 0, cx, NULL, &bih, DIB_RGB_COLORS ) )
-		return FALSE;
-	uint32_t nImageSize = bih.bmiHeader.biSizeImage;
-
-	// Calculate image size
-	bih.bmiHeader.biBitCount = (uint16_t)colors;
-	if ( ! GetDIBits( hDC, ii.hbmColor, 0, cx, NULL, &bih, DIB_RGB_COLORS ) )
-		return FALSE;
-	nImageSize += bih.bmiHeader.biSizeImage;
-
-	std::unique_ptr< char []>pBuffer( new char[ nImageSize ] );
-	if ( ! pBuffer )
-		// Out of memory
-		return FALSE;
-	ZeroMemory( (char*)pBuffer.get(),  nImageSize );
-
-	// Get mask bits
-	bih.bmiHeader.biBitCount = 1;
-	if ( GetDIBits( hDC, ii.hbmMask, 0, cx, (char*)pBuffer.get() + bih.bmiHeader.biSizeImage, &bih, DIB_RGB_COLORS ) != cx )
-		return FALSE;
-
-	// Get image bits
-	bih.bmiHeader.biBitCount = (uint16_t)colors;
-	if ( GetDIBits( hDC, ii.hbmColor, 0, cx, (char*)pBuffer.get(), &bih, DIB_RGB_COLORS ) != cx )
-		return FALSE;
-
-	VERIFY( ReleaseDC( NULL, hDC ) == 1 );
-
-	// Fill icon file header
-	bih.bmiHeader.biHeight = cx * 2;
-	bih.bmiHeader.biSizeImage = nImageSize;
-	bih.bmiHeader.biClrUsed = bih.bmiHeader.biClrImportant = palette;
-	ICONDIR id =
-	{
-		0,
-		1,
-		1
-	};
-	ICONDIRENTRY ide =
-	{
-		(uint8_t)( ( cx < 256 ) ? cx : 0 ),
-		(uint8_t)( ( cx < 256 ) ? cx : 0 ),
-		(uint8_t)( ( colors < 8 ) ? ( 1 << colors ) : 0 ),
-		0,
-		1,
-		(uint16_t)colors,
-		(DWORD)( sizeof( BITMAPINFOHEADER ) + sizeof( RGBQUAD ) * palette + nImageSize ),
-		sizeof( ICONDIR ) + sizeof( ICONDIRENTRY )
-	};
-
-	oBuffer.Add( &id, sizeof( ICONDIR ) );
-	oBuffer.Add( &ide, sizeof( ICONDIRENTRY ) );
-	oBuffer.Add( &bih, sizeof( BITMAPINFOHEADER ) + sizeof( RGBQUAD ) * palette );
-	oBuffer.Add( pBuffer.get(), nImageSize );
-
-	return TRUE;
-}
-
 bool MarkFileAsDownload(const std::wstring& sFilename)
 {
 	bool bSuccess = false;
@@ -2021,95 +1862,6 @@ bool SaveGUID(const std::wstring& sFilename, const Hashes::Guid& oGUID)
 	return bSuccess;
 }
 
-// BrowseCallbackProc - BrowseForFolder callback function
-static int32_t CALLBACK BrowseCallbackProc(HWND hWnd, UINT uMsg, LPARAM lParam, LPARAM lpData)
-{
-	switch ( uMsg )
-	{
-	case BFFM_INITIALIZED:
-		{
-			// Remove context help button from dialog caption
-			SetWindowLongPtr( hWnd, GWL_STYLE,
-				GetWindowLongPtr( hWnd, GWL_STYLE ) & ~DS_CONTEXTHELP );
-			SetWindowLongPtr( hWnd, GWL_EXSTYLE,
-				GetWindowLongPtr( hWnd, GWL_EXSTYLE ) & ~WS_EX_CONTEXTHELP );
-
-			// Set initial directory
-			SendMessage( hWnd, BFFM_SETSELECTION, TRUE, lpData );
-		}
-		break;
-
-	case BFFM_SELCHANGED:
-		{
-			// Fail if non-filesystem
-			wchar_t szDir[ MAX_PATH ] = {};
-			BOOL bResult = SHGetPathFromIDList( (LPITEMIDLIST)lParam, szDir );
-			if ( bResult )
-			{
-				// Fail if folder not accessible
-				bResult = ( _taccess( szDir, 4 ) == 0 );
-				if ( bResult )
-				{
-					// Fail if pidl is a link
-					SHFILEINFO sfi = {};
-					bResult = ( SHGetFileInfo( (LPCWSTR)(LPCITEMIDLIST)lParam, 0, &sfi, sizeof( sfi ),
-						SHGFI_PIDL | SHGFI_ATTRIBUTES ) &&
-						( sfi.dwAttributes & SFGAO_LINK ) == 0 );
-				}
-			}
-			SendMessage( hWnd, BFFM_ENABLEOK, 0, bResult );
-		}
-		break;
-	}
-	return 0;
-}
-
-// Displays a dialog box enabling the user to select a Shell folder
-std::wstring BrowseForFolder(UINT nTitle, const wchar_t* szInitialPath, HWND hWnd)
-{
-	std::wstring strTitle;
-	LoadString( strTitle, nTitle );
-	return BrowseForFolder( strTitle.c_str(), szInitialPath, hWnd );
-}
-
-// Displays a dialog box enabling the user to select a Shell folder
-std::wstring BrowseForFolder(const wchar_t* szTitle, const wchar_t* szInitialPath, HWND hWnd)
-{
-	// Get last used folder
-	static wchar_t szDefaultPath[ MAX_PATH ] = {};
-	if ( ! szInitialPath || ! *szInitialPath )
-	{
-		if ( ! *szDefaultPath )
-			_tcsncpy_s( szDefaultPath, MAX_PATH, theApp.GetDocumentsFolder().c_str(), MAX_PATH - 1 );
-		szInitialPath = szDefaultPath;
-	}
-
-	wchar_t szDisplayName[ MAX_PATH ] = {};
-	BROWSEINFO pBI = {};
-	pBI.hwndOwner = hWnd ? hWnd : g_hMainWnd;
-	pBI.pszDisplayName = szDisplayName;
-	pBI.lpszTitle = szTitle;
-	pBI.ulFlags = BIF_RETURNONLYFSDIRS | BIF_EDITBOX | BIF_NEWDIALOGSTYLE;
-	pBI.lpfn = BrowseCallbackProc;
-	pBI.lParam = (LPARAM)szInitialPath;
-	LPITEMIDLIST pPath = SHBrowseForFolder( &pBI );
-	if ( pPath == NULL )
-		return std::wstring();
-
-	wchar_t szPath[ MAX_PATH ] = {};
-	BOOL bResult = SHGetPathFromIDList( pPath, szPath );
-
-	ILFree( pPath );
-
-	if ( ! bResult )
-		return std::wstring();
-
-	// Save last used folder
-	_tcsncpy_s( szDefaultPath, MAX_PATH, szPath, MAX_PATH - 1 );
-
-	return std::wstring( szPath );
-}
-
 BOOL PostMainWndMessage(UINT Msg, WPARAM wParam, LPARAM lParam)
 {
 	if ( HWND hWnd = g_hMainWnd )
@@ -2134,23 +1886,6 @@ void SafeMessageLoop()
 	__except( EXCEPTION_EXECUTE_HANDLER )
 	{
 	}
-}
-
-BOOL IsUserUsingFullscreen()
-{
-	HWND hwnd = GetForegroundWindow();
-	if ( ! hwnd )
-		return FALSE;
-	RECT rcWindow;
-	GetWindowRect( hwnd, &rcWindow );
-	HMONITOR hm = MonitorFromRect( &rcWindow, MONITOR_DEFAULTTONULL );
-	if ( ! hm )
-		return FALSE;
-	MONITORINFO mi = { sizeof( MONITORINFO ) };
-	GetMonitorInfo( hm, &mi );
-	if ( ! EqualRect( &rcWindow, &mi.rcMonitor ) )
-		return FALSE;
-	return TRUE;
 }
 
 template <>

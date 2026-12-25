@@ -535,12 +535,12 @@ BOOL CG1Packet::OnPing(const SOCKADDR_IN* pHost)
 		CGGEPBlock pGGEP;
 		if ( pGGEP.ReadFromPacket( this ) )
 		{
-			if ( CGGEPItem* pItem = pGGEP.Find( GGEP_HEADER_SUPPORT_CACHE_PONGS  ) )
+			if ( pGGEP.Find( GGEP_HEADER_SUPPORT_CACHE_PONGS  ) )
 			{
 				bSCP = true;
 			}
 
-			if ( CGGEPItem* pItem = pGGEP.Find( GGEP_HEADER_SUPPORT_GDNA  ) )
+			if ( pGGEP.Find( GGEP_HEADER_SUPPORT_GDNA  ) )
 			{
 				bDNA = true;
 			}
@@ -675,12 +675,12 @@ BOOL CG1Packet::OnPong(const SOCKADDR_IN* pHost)
 				pDU->Read( (void*)&nUptime, 4 );
 			}
 
-			if ( CGGEPItem* pUP = pGGEP.Find( GGEP_HEADER_UP_SUPPORT  ) )
+			if ( pGGEP.Find( GGEP_HEADER_UP_SUPPORT  ) )
 			{
 				bUltrapeer = true;
 			}
 
-			if ( CGGEPItem* pGDNA = pGGEP.Find( GGEP_HEADER_SUPPORT_GDNA  ) )
+			if ( pGGEP.Find( GGEP_HEADER_SUPPORT_GDNA  ) )
 			{
 				bGDNA = true;
 			}
@@ -856,18 +856,10 @@ BOOL CG1Packet::OnPush(const SOCKADDR_IN* pHost)
 		return TRUE;
 	}
 
-	bool bTLS = false;
-
 	if ( m_nLength > 26 )
 	{
 		CGGEPBlock pGGEP;
-		if ( pGGEP.ReadFromPacket( this ) )
-		{
-			if ( pGGEP.Find( GGEP_HEADER_TLS_SUPPORT  ) )
-			{
-				bTLS = true;
-			}
-		}
+		pGGEP.ReadFromPacket( this );
 	}
 
 	if ( ! nPort || ( m_nHops && (

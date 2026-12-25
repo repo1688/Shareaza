@@ -642,7 +642,6 @@ void CConnection::Close(UINT nError)
 			wprintf( L"Connection to %s rejected (%s).\n", m_sAddress.c_str(), m_sUserAgent.c_str() );
 		else
 		{
-			BOOL bInfo = ( nError == IDS_CONNECTION_CLOSED || nError == IDS_CONNECTION_PEERPRUNE );
 			std::wstring strErrFormat = LoadString( nError );
 			if ( ! strErrFormat.empty() ) wprintf( strErrFormat.c_str(), m_sAddress.c_str() );
 		}

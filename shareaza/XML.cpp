@@ -44,49 +44,6 @@ void CXMLNode::Delete()
 //////////////////////////////////////////////////////////////////////
 // CXMLNode string helper
 
-void CXMLNode::UniformString(std::wstring& str)
-{
-	// non-alphanumeric characters which will not be ignored
-	static const wchar_t* pszOK = L"'-&/,;#()";
-
-	str.erase( 0, str.find_first_not_of( L" \t\r\n" ) ), str.erase( str.find_last_not_of( L" \t\r\n" ) + 1 );
-	BOOL bSpace = TRUE;
-
-	for ( int32_t nPos = 0 ; nPos < str.length() ; nPos++ )
-	{
-		int32_t nChar = (int32_t)(uint16_t)str[  nPos  ];
-
-		if ( nChar <= 32 )
-		{
-			if ( bSpace )
-			{
-				str = str.substr( 0,  nPos  ) + str.substr( (std::min)( size_t(  nPos + 1  ), str.size() ) );
-				nPos--;
-			}
-			else
-			{
-				if ( nChar != 32 ) str[  nPos ] =  32 ;
-				bSpace = TRUE;
-			}
-		}
-		else if ( ! _istalnum( wchar_t( nChar ) ) && nChar < 0xC0 && _tcschr( pszOK, wchar_t( nChar ) ) == NULL )
-		{
-			if ( nPos == 0 || str[  nPos - 1  ] == ' ' )
-				str = str.substr( 0,  nPos  ) + str.substr( (std::min)( size_t(  nPos + 1  ), str.size() ) );
-			else
-			{
-				wchar_t* pszTemp = &str[ nPos ];
-				pszTemp[ 0 ] = ' ';
-				bSpace = TRUE;
-			}
-		}
-		else
-		{
-			bSpace = FALSE;
-		}
-	}
-}
-
 
 //////////////////////////////////////////////////////////////////////
 // CXMLElement construction
@@ -667,7 +624,6 @@ void CXMLElement::AddRecursiveWords(std::wstring& strWords) const
 
 //////////////////////////////////////////////////////////////////////
 // CXMLElement serialize
-
 
 
 //////////////////////////////////////////////////////////////////////

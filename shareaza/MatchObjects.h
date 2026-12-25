@@ -106,7 +106,6 @@ public:
 	uint32_t		FileToItem(CMatchFile* pFile);
 	void		Clear();
 	BOOL		Select(CMatchFile* pFile, CQueryHit* pHit, BOOL bSelected = TRUE);
-	CQueryHit*	GetSelectedHit() const;
 	BOOL		ClearSelection();
 	void		Filter();
 	std::wstring		CreateRegExpFilter(const std::wstring& strPattern);
@@ -117,8 +116,6 @@ public:
 	void		SanityCheck();
 
 protected:
-	CMatchFile* FindFileAndAddHit(CQueryHit* pHit, const findType nFindFlag, FILESTATS* Stats);
-	void		InsertSorted(CMatchFile* pFile);
 	BOOL		FilterHit(CQueryHit* pHit);
 	
 	friend class CMatchFile;
@@ -216,7 +213,6 @@ public:
 	// Sum Hits speeds
 
 	// Get first available Hits Schema
-	CSchemaPtr	GetHitsSchema() const;
 
 	// Change Hits bogus status
 

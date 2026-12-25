@@ -13,7 +13,6 @@ typedef const CSchemaChild* CSchemaChildPtr;
 class CSchemaColumns
 {
 public:
-	static BOOL		SaveColumns(CSchemaPtr pSchema, CSchemaMemberList* pColumns);
 };
 
 class CSchema  
@@ -46,12 +45,10 @@ public:
 
 	POSITION		GetFilterIterator() const;
 	void			GetNextFilter(POSITION& pos, std::wstring& sType, BOOL& bResult) const;
-	BOOL			FilterType(const wchar_t* pszFile) const;
 	std::wstring			GetFilterSet() const;
 
 	POSITION		GetMemberIterator() const;
 	CSchemaMemberPtr GetNextMember(POSITION& pos) const;
-	CSchemaMemberPtr GetMember(const wchar_t* pszName) const;
 	const CXMLElement* GetType(const CXMLElement* pRoot, const wchar_t* pszName) const;
 	void			Clear();
 	BOOL			Load(const wchar_t* pszName);

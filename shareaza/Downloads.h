@@ -104,9 +104,7 @@ public:
 	void		Remove(CDownload* pDownload);
 
 	POSITION	GetIterator() const;
-	POSITION	GetReverseIterator() const;
 	CDownload*	GetNext(POSITION& pos) const;
-	CDownload*	GetPrevious(POSITION& pos) const;
 	BOOL		Check(CDownload* pDownload) const;
 private:
 //	DWORD		GetTransferCount() const;

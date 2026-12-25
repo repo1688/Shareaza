@@ -11,7 +11,6 @@ class CShareazaFile;
 ;
 
 
-
 // MFC 移除阶段 6：CCommandLineInfo 的最小等价实现（替换 MFC 同名基类）。
 // 语义对齐 MFC appcore.cpp：默认 m_nShellCommand=FileNew、m_bShowSplash=TRUE；
 // ParseParamFlag 识别打印/DDE/嵌入/自动化开关（OLE 开关不再存在，
@@ -84,17 +83,13 @@ public:
 	std::wstring				m_sSmartAgent;				// Shareaza x.x.x.x
 	std::wstring				m_sBuildDate;
 	std::wstring				m_strBinaryPath;			// Shareaza.exe path
-	uint8_t				m_nFontQuality;
 	// MFC 移除阶段 3.3：m_pSafeWnd/m_bBusy 已移除，主窗口句柄统一由全局 g_hMainWnd 承载
 	volatile bool		m_bInteractive;				// Shareaza begins initialization
 	volatile bool		m_bLive;					// Shareaza fully initialized
 	volatile bool		m_bClosing;					// Shareaza begins closing
 	bool				m_bIsServer;				// Is OS a Server version
 	bool				m_bIsVistaOrNewer;			// Is OS Vista or newer
-	bool				m_bIs7OrNewer;				// Is OS 7 or newer
 	bool				m_bLimitedConnections;		// Networking is limited (XP SP2)
-	BOOL				m_bMenuWasVisible;			// For the menus in media player window
-	uint32_t				m_nLastInput;				// Time of last input event (in secs)
 	
 	CShareazaCommandLineInfo m_cmdInfo;				// Command-line options
 
@@ -107,8 +102,6 @@ public:
 	// Shell functions
 	HINSTANCE			m_hUser32;
 	BOOL		(WINAPI *m_pfnChangeWindowMessageFilter)(UINT message, uint32_t dwFlag);
-	BOOL		(WINAPI *m_pfnShutdownBlockReasonCreate)(_In_ HWND hWnd, _In_ const wchar_t* pwszReason);
-	BOOL		(WINAPI *m_pfnShutdownBlockReasonDestroy)(_In_ HWND hWnd);
 
 	void				ShowStartupText();
 	// Log to file and to system window
@@ -133,7 +126,6 @@ public:
 	// Open Shareaza Download file
 	BOOL				OpenDownload(const wchar_t* lpszFileName, BOOL bDoIt);
 
-	std::wstring				GetDocumentsFolder() const;
 	std::wstring				GetAppDataFolder() const;
 
 	// Rename, delete or release file.
@@ -152,8 +144,6 @@ public:
 	int32_t					Run();
 
 protected:
-	void				AddToRecentFileList(const wchar_t* lpszPathName);
-
 	void				InitResources();	// Initialize Shareaza version, system info, load DLLs, etc.
 	//void				InitFonts();		// Create default fonts
 	BOOL				ParseCommandLine();	// Parse and execute command-line
@@ -225,9 +215,6 @@ void PurgeDeletes();
 std::wstring LoadHTML(HINSTANCE hInstance, UINT nResourceID);
 std::wstring LoadRichHTML(UINT nResourceID, std::wstring& strResponse, CShareazaFile* pFile = NULL);
 
-// Save icon in .ico-format to buffer
-BOOL SaveIcon(HICON hIcon, CBuffer& oBuffer, int32_t colors = -1);
-
 // Loads well-known resource for HTTP-uploading
 bool ResourceRequest(const std::wstring& strPath, CBuffer& pResponse, std::wstring& sHeader);
 
@@ -244,25 +231,9 @@ bool SaveGUID(const std::wstring& sFilename, const Hashes::Guid& oGUID);
 std::wstring GetErrorString(uint32_t dwError = GetLastError());
 
 // Show message box using GetErrorString() message
-void ReportError(uint32_t dwError = GetLastError());
-
-// Displays a dialog box enabling the user to select a Shell folder
-std::wstring BrowseForFolder(UINT nTitle, const wchar_t* szInitialPath = NULL, HWND hWnd = NULL);
-std::wstring BrowseForFolder(const wchar_t* szTitle, const wchar_t* szInitialPath = NULL, HWND hWnd = NULL);
 
 // Do message loop
 void SafeMessageLoop();
-
-// Detect full screen application
-BOOL IsUserUsingFullscreen();
-
-struct CompareNums
-{
-	bool operator()(uint16_t lhs, uint16_t rhs) const
-	{
-		return lhs > rhs;
-	}
-};
 
 // Use with whole numbers only
 
@@ -293,14 +264,7 @@ template <>
 int64_t GetRandomNum<int64_t>(const int64_t& min, const int64_t& max);
 
 #define WM_WINSOCK			(WM_APP+101)	// Winsock messages proxy to Network object ( used by WSAAsyncGetHostByName() function )
-#define WM_TRAY				(WM_APP+104)	// Tray icon notification ( WPARAM: unused, LPARAM: uMouseMessage )
 #define WM_URL				(WM_APP+105)	// Open URL ( WPARAM: CShareazaURL* pURL, LPARAM: unused )
-#define WM_SKINCHANGED		(WM_APP+106)	// Skin change ( WPARAM: unused, LPARAM: unused )
-#define WM_OPENSEARCH		(WM_APP+108)	// Open new search ( WPARAM: CQuerySearch* pSearch, LPARAM: unused )
-#define WM_LIBRARYSEARCH	(WM_APP+110)	// Start file library search ( WPARAM: const wchar_t* pszSearch, LPARAM: unused )
-#define WM_PLAYFILE			(WM_APP+111)	// Play file by media system ( WPARAM: TRISTATE bForcePlay - TRI_TRUE - force play, TRI_FALSE - force enqueue, LPARAM: std::wstring* pFilename )
-#define WM_SETALPHA			(WM_APP+113)	// Increase/decrease main window transparency ( WPARAM: 0 - to decrease or 1 - to increase, LPARAM: unused )
-#define WM_METADATA			(WM_APP+114)	// Set/clear library meatapanel data and status message ( WPARAM: CMetaPanel* pPanelData, LPARAM: const wchar_t* pszMessage )
 #define WM_SANITY_CHECK		(WM_APP+115)	// Run allsystem check against banned hosts ( WPARAM: unused, LPARAM: unused )
 #define WM_NOWUPLOADING		(WM_APP+117)	// New upload notification ( WPARAM: unused, LPARAM: std::wstring* pFilename )
 #define WM_TORRENT			(WM_APP+118)	// Open torrent file ( WPARAM: const wchar_t* szFilename, LPARAM: unused )
@@ -313,8 +277,6 @@ int64_t GetRandomNum<int64_t>(const int64_t& min, const int64_t& max);
 
 #define ID_PLUGIN_FIRST	27000
 #define ID_PLUGIN_LAST	27999
-
-#define WM_COPYGLOBALDATA	0x0049			// Undocumented way for drag-n-drop
 
 #define PANEL_WIDTH			200				// Left panel default size in pixels (Home, Search, IRC tabs)
 #define THUMB_STORE_SIZE	128				// Thumbnail dimensions (128x128 px)

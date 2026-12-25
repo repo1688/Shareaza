@@ -5,7 +5,6 @@
 #include "SchemaMember.h"
 #include "SchemaChild.h"
 
-#define ID_SCHEMA_MENU_MIN	35000
 #include "XML.h"
 
 
@@ -38,18 +37,6 @@ void CSchema::GetNextFilter(POSITION& pos, std::wstring& sType, BOOL& bResult) c
 	m_pTypeFilters.GetNextAssoc( pos, sType, bResult );
 }
 
-BOOL CSchema::FilterType(const wchar_t* pszFile) const
-{
-	if ( m_pTypeFilters.empty() )
-		return FALSE;
-
-	const wchar_t* pszExt = PathFindExtension( pszFile );
-	if ( ! *pszExt )
-		return FALSE;
-
-	BOOL bValue;
-	return m_pTypeFilters.Lookup( pszExt + 1, bValue ) ? bValue : FALSE;
-}
 
 std::wstring CSchema::GetFilterSet() const
 {
@@ -79,17 +66,6 @@ CSchemaMemberPtr CSchema::GetNextMember(POSITION& pos) const
 	return m_pMembers.GetNext( pos );
 }
 
-CSchemaMemberPtr CSchema::GetMember(const wchar_t* pszName) const
-{
-	if ( ! pszName || ! *pszName ) return NULL;
-
-	for ( POSITION pos = m_pMembers.GetHeadPosition(); pos ; )
-	{
-		CSchemaMemberPtr pMember = m_pMembers.GetNext( pos );
-		if ( _wcsicmp( pMember->m_sName.c_str(), pszName ) == 0 ) return pMember;
-	}
-	return NULL;
-}
 
 CSchemaMember* CSchema::GetWritableMember(const wchar_t* pszName) const
 {
@@ -102,7 +78,6 @@ CSchemaMember* CSchema::GetWritableMember(const wchar_t* pszName) const
 	}
 	return NULL;
 }
-
 
 
 //////////////////////////////////////////////////////////////////////
@@ -503,7 +478,6 @@ void CSchema::LoadDescriptorViewContent(const CXMLElement* pElement)
 // CSchema contained object helpers
 
 
-
 //////////////////////////////////////////////////////////////////////
 // CSchema instantiate
 
@@ -689,24 +663,4 @@ const wchar_t* CSchema::uriBitTorrent				= L"http://www.shareaza.com/schemas/bit
 //////////////////////////////////////////////////////////////////////
 // CSchemaColumns 列配置读写
 
-
-BOOL CSchemaColumns::SaveColumns(CSchemaPtr pSchema, CSchemaMemberList* pColumns)
-{
-	if ( ! pSchema || ! pColumns ) return FALSE;
-
-	std::wstring strMembers;
-
-	for ( POSITION pos = pColumns->GetHeadPosition() ; pos ; )
-	{
-		CSchemaMemberPtr pMember = pColumns->GetNext( pos );
-		strMembers += '|';
-		strMembers += pMember->m_sName;
-		strMembers += '|';
-	}
-
-	theApp.WriteProfileString( L"Interface",
-		( L"SchemaColumns." + pSchema->m_sSingular ).c_str(), strMembers.c_str() );
-
-	return TRUE;
-}
 

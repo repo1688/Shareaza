@@ -52,12 +52,6 @@ POSITION CDownloads::GetIterator() const
 	return m_pList.GetHeadPosition();
 }
 
-POSITION CDownloads::GetReverseIterator() const
-{
-	ASSUME_LOCK( Transfers.m_pSection );
-
-	return m_pList.GetTailPosition();
-}
 
 CDownload* CDownloads::GetNext(POSITION& pos) const
 {
@@ -66,12 +60,6 @@ CDownload* CDownloads::GetNext(POSITION& pos) const
 	return m_pList.GetNext( pos );
 }
 
-CDownload* CDownloads::GetPrevious(POSITION& pos) const
-{
-	ASSUME_LOCK( Transfers.m_pSection );
-
-	return m_pList.GetPrev( pos );
-}
 
 BOOL CDownloads::Check(CDownload* pDownload) const
 {
@@ -279,8 +267,6 @@ CDownload* CDownloads::Add(const CShareazaURL& oURL, BOOL bAddToHead, const wcha
 // CDownloads commands
 
 
-
-
 void CDownloads::Clear(bool bShutdown)
 {
 	CQuickLock pLock( Transfers.m_pSection );
@@ -316,7 +302,6 @@ void CDownloads::CloseTransfers()
 
 //////////////////////////////////////////////////////////////////////
 // CDownloads list access
-
 
 
 INT_PTR CDownloads::GetCount(BOOL bActiveOnly) const
@@ -840,7 +825,6 @@ void CDownloads::OnRun()
 		uint32_t nActiveTransfers		= 0;	// Number of transfers that are in the downloading state
 		uint32_t nTotalTransfers		= 0;	// Total transfers
 		uint32_t nTotalBandwidth		= 0;	// Total bandwidth in use
-		uint32_t nRunningTransfers		= 0;	// Number of transfers that are downloading and transfering data
 		uint32_t nRunningTransfersED2K	= 0;	// Number of ed2k transfers that are downloading and transfering data
 		uint32_t nTotalBandwidthED2K	= 0;	// Total ed2k bandwidth in use.
 
@@ -890,9 +874,8 @@ void CDownloads::OnRun()
 					{
 						uint32_t nSpeed = pTransfer->GetMeasuredSpeed();
 						nTotalBandwidth += nSpeed;
-						++nActiveTransfers;
-						++nRunningTransfers;
-						pTransfersToLimit.push_back( pTransfer );
+					++nActiveTransfers;
+					pTransfersToLimit.push_back( pTransfer );
 						if ( pTransfer->m_nProtocol == PROTOCOL_ED2K )
 						{
 							nTotalBandwidthED2K += nSpeed;

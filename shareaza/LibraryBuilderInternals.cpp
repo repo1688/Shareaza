@@ -370,21 +370,14 @@ bool CLibraryBuilderInternals::ReadVersion(uint32_t nIndex, const wchar_t* pszPa
 			{
 				const uint32_t nLangId = GetBestLanguageId( pBuffer.get() );
 
-				bool bOur = false;
-				bOur |= CopyVersionField( pXML.get(), L"title", pBuffer.get(), L"ProductName", nLangId );
-						CopyVersionField( pXML.get(), L"version", pBuffer.get(), L"ProductVersion", nLangId, true );
-				bOur |= CopyVersionField( pXML.get(), L"fileDescription", pBuffer.get(), L"FileDescription", nLangId );
-						CopyVersionField( pXML.get(), L"fileVersion", pBuffer.get(), L"FileVersion", nLangId, true );
-				bOur |= CopyVersionField( pXML.get(), L"originalFileName", pBuffer.get(), L"OriginalFilename", nLangId );
-				bOur |= CopyVersionField( pXML.get(), L"company", pBuffer.get(), L"CompanyName", nLangId );
-				bOur |= CopyVersionField( pXML.get(), L"copyright", pBuffer.get(), L"LegalCopyright", nLangId );
-				bOur |= CopyVersionField( pXML.get(), L"comments", pBuffer.get(), L"comments", nLangId );
-
-				//LPCTSTR pszExt = PathFindExtension( pszPath );
-				//if ( bOur && pszExt && _tcscmp( pszExt, L".exe" ) == 0 /*&& ValidateManifest( pszPath )*/ )
-				//{
-				//	// TODO: mark the file as validated OR otherwise submit corrupted OR delete metadata?
-				//}
+				CopyVersionField( pXML.get(), L"title", pBuffer.get(), L"ProductName", nLangId );
+				CopyVersionField( pXML.get(), L"version", pBuffer.get(), L"ProductVersion", nLangId, true );
+				CopyVersionField( pXML.get(), L"fileDescription", pBuffer.get(), L"FileDescription", nLangId );
+				CopyVersionField( pXML.get(), L"fileVersion", pBuffer.get(), L"FileVersion", nLangId, true );
+				CopyVersionField( pXML.get(), L"originalFileName", pBuffer.get(), L"OriginalFilename", nLangId );
+				CopyVersionField( pXML.get(), L"company", pBuffer.get(), L"CompanyName", nLangId );
+				CopyVersionField( pXML.get(), L"copyright", pBuffer.get(), L"LegalCopyright", nLangId );
+				CopyVersionField( pXML.get(), L"comments", pBuffer.get(), L"comments", nLangId );
 			}
 		}
 		LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriApplication, pXML.release() );
@@ -571,22 +564,12 @@ typedef struct
 	// SCRIPTDATAOBJECT		If TagType == 18
 } FLVTAG_HEADER;
 
-#define FLVTAG_AUDIO		0x08
-#define FLVTAG_VIDEO		0x09
 #define FLVTAG_SCRIPT		0x12
 
 #define FLVDATA_DOUBLE			0	// Number type
 #define FLVDATA_BOOL			1	// Boolean type
 #define FLVDATA_STRING			2	// String type
-#define FLVDATA_OBJECT			3	// Object type
-#define FLVDATA_CLIP			4	// MovieClip type
-#define FLVDATA_NULL			5	// Null type
-#define FLVDATA_UDEFIED			6	// Undefined type
-#define FLVDATA_REFERENCE		7	// Reference type
 #define FLVDATA_EMCA_ARRAY		8	// ECMA array type
-#define FLVDATA_END				9	// End marker
-#define FLVDATA_STRICT_ARRAY	10	// Strict array type
-#define FLVDATA_DATE			11	// Date type
 #define FLVDATA_LONG_STRING		12	// Long string type
 
 #pragma pack( pop )
@@ -936,10 +919,6 @@ static const CLSID asfStream2 =
 // {D6E229D5-35DA-11d1-9034-00A0C90349BE}
 static const CLSID asfContent2 =
 { 0xD6E229D5, 0x35DA, 0x11d1, { 0x90, 0x34, 0x00, 0xA0, 0xC9, 0x03, 0x49, 0xBE } };
-
-// {D6E229E2-35DA-11d1-9034-00A0C90349BE}
-static const CLSID asfAudio2 =
-{ 0xD6E229E2, 0x35DA, 0x11d1, { 0x90, 0x34, 0x00, 0xA0, 0xC9, 0x03, 0x49, 0xBE } };
 
 // {D6E229E3-35DA-11d1-9034-00A0C90349BE}
 static const CLSID asfVideo2 =

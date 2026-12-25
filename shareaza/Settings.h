@@ -461,7 +461,6 @@ public:
 	const std::wstring	SmartSpeed(QWORD nVolume, int32_t nVolumeUnits = Bytes, bool bTruncate = false) const;
 	const std::wstring	SmartVolume(QWORD nVolume, int32_t nVolumeUnits = Bytes, bool bTruncate = false) const;
 	uint32_t	GetOutgoingBandwidth() const;
-	void	OnChangeConnectionSpeed();
 	static void LoadSet(string_set* pSet, const wchar_t* pszString);
 	static std::wstring SaveSet(const string_set* pSet);
 

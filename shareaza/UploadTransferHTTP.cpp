@@ -446,7 +446,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 			CRazaSingleLock oLock( &Library.m_pSection );
 			if ( oLock.Lock( 1000 ) )
 			{
-				if ( CLibraryFile* pFile = LibraryMaps.LookupFileByURN( pszURN, TRUE, TRUE ) )
+				if ( LibraryMaps.LookupFileByURN( pszURN, TRUE, TRUE ) )
 					SendResponse( IDR_HTML_DISABLED );
 				else
 					// Network is disabled, but we don't have the file anyway.
@@ -786,7 +786,6 @@ BOOL CUploadTransferHTTP::QueueRequest()
 
 	AllocateBaseFile();
 
-	UINT nError		= 0;
 	int32_t nPosition	= 0;
 
 	if ( m_bStopTransfer )
@@ -860,8 +859,6 @@ BOOL CUploadTransferHTTP::QueueRequest()
 
 		UploadQueues.Dequeue( this );
 		assert( m_pQueue == NULL );
-
-		nError = IDS_UPLOAD_BUSY_HOST;
 	}
 
 	if ( m_pQueue != NULL )

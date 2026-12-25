@@ -1001,7 +1001,6 @@ void CDownloadWithSources::VoteSource(const wchar_t* pszUrl, bool bPositively)
 }
 
 
-
 void CDownloadWithSources::InternalAdd(CDownloadSource* pSource)
 {
 	ASSUME_LOCK( Transfers.m_pSection );
@@ -1148,56 +1147,6 @@ void CDownloadWithSources::SortSource(CDownloadSource* pSource)
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithSources source colour selector
 
-COLORREF CDownloadWithSources::GetSourceColour()
-{
-	int32_t r = 0, g = 0, b = 0;
-
-	BOOL bGood = FALSE;
-	for ( int32_t i = 0; ! bGood && i < 100; ++i )
-	{
-		bGood = TRUE;
-
-		do
-		{
-			r = GetRandomNum( 0, 255 );
-			g = GetRandomNum( 0, 255 );
-			b = GetRandomNum( 0, 255 );
-		}
-		while ( r + g + b < 96 || r + g + b > 224 * 3 ||	// Too dark or too bright
-			( abs( r - g ) < 24 && abs( r - b ) < 24 ) );	// Too gray
-		int32_t d = min( min( r, g ), b );
-
-		CRazaSingleLock oLock( &Transfers.m_pSection );
-		if ( oLock.Lock( 100 ) )
-		{
-			for ( POSITION posSource = GetIterator() ; posSource ; )
-			{
-				CDownloadSource* pSource = GetNext( posSource );
-
-				if ( pSource->m_crColour )
-				{
-					int32_t sr = GetRValue( pSource->m_crColour );
-					int32_t sg = GetGValue( pSource->m_crColour );
-					int32_t sb = GetBValue( pSource->m_crColour );
-					int32_t sd = min( min( sr, sg ), sb );
-					sr -= sd;
-					sg -= sd;
-					sb -= sd;
-					if ( abs( r - d - sr ) < 24 &&
-						 abs( g - d - sg ) < 24 &&
-						 abs( b - d - sb ) < 24 )
-					{
-						// Too similar
-						bGood = FALSE;
-						break;
-					}
-				}
-			}
-		}
-	}
-
-	return RGB( r, g ,b );
-}
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithSources serialize

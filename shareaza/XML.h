@@ -32,7 +32,6 @@ public:
 	BOOL			IsNamed(const wchar_t* pszName) const;
 	std::wstring			GetValue() const;
 	void			SetValue(const std::wstring& strValue);
-	static void		UniformString(std::wstring& str);
 
 	friend class	CXMLElement;
 	friend class	CQuerySearch;

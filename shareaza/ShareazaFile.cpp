@@ -2,7 +2,6 @@
 #include "Shareaza.h"
 #include "Network.h"
 #include "ShareazaFile.h"
-#include "Magnet.h"
 
 inline bool validAndEqual(QWORD nLeft, QWORD nRight)
 {

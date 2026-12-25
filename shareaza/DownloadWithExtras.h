@@ -46,7 +46,6 @@ protected:
 
 // Operations
 public:
-	void		ShowMonitor();
 	BOOL		AddReview(IN_ADDR* pIP, int32_t nUserPicture, int32_t nRating, const wchar_t* pszUserName, const wchar_t* pszComment);
 	BOOL		AddReview(CDownloadReview* pReview);
 	void		DeleteReviews();

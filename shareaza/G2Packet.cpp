@@ -798,7 +798,6 @@ BOOL CG2Packet::OnPong(const SOCKADDR_IN* pHost)
 
 	if ( bRelayed && ! Datagrams.IsStable() && ! Network.IsConnectedTo( &pHost->sin_addr ) ){
 		CHostCacheHostPtr pCache = HostCache.Gnutella2.Find( &pHost->sin_addr  );
-		uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 		//If we firewaled than we can't get udp packed from host that we don't send it
 		if ( ! pCache )
 			Datagrams.SetStable();
@@ -827,9 +826,8 @@ BOOL CG2Packet::OnPong(const SOCKADDR_IN6* pHost)
 	
 
 	if ( bRelayed && ! Datagrams.IsStable( true ) && ! Network.IsConnectedTo( &pHost->sin6_addr ) ){
-		CHostCacheHostPtr pCache = HostCache.Gnutella2.Find( &pHost->sin6_addr  );
-		uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
-		//If we firewaled than we can't get udp packed from host that we don't send it
+	CHostCacheHostPtr pCache = HostCache.Gnutella2.Find( &pHost->sin6_addr  );
+	//If we firewaled than we can't get udp packed from host that we don't send it
 		if ( ! pCache )
 			Datagrams.SetStableIPv6();
 	}
@@ -1504,7 +1502,6 @@ BOOL CG2Packet::OnKHLA(const SOCKADDR_IN* pHost)
 			uint32_t nAddress = 0, tSeen = tNow;
 			uint16_t nPort = 0;
 			IN6_ADDR nAddressIPv6 = {};
-			uint16_t nPortIPv6 = 0;
 			std::wstring strVendor;
 
 			if ( bCompound || G2_PACKET_NEIGHBOUR_HUB == nType )
@@ -1522,9 +1519,9 @@ BOOL CG2Packet::OnKHLA(const SOCKADDR_IN* pHost)
 						}
 						if ( nInnerLength == 18 || nInnerLength == 24 )
 						{
-							Read( &nAddressIPv6, sizeof( nAddressIPv6 ) );
-							nPortIPv6	= ReadShortBE();
-						}
+						Read( &nAddressIPv6, sizeof( nAddressIPv6 ) );
+						ReadShortBE();
+					}
 					}
 					else if ( nInner == G2_PACKET_VENDOR && nInnerLength >= 4 )
 					{
@@ -1552,7 +1549,7 @@ BOOL CG2Packet::OnKHLA(const SOCKADDR_IN* pHost)
 			if ( nLength == 18 || nLength == 22 || nLength == 28 || nLength == 32 )
 			{
 				Read( &nAddressIPv6, sizeof( nAddressIPv6 ) );
-				nPortIPv6	= ReadShortBE();
+				ReadShortBE();
 				if ( nLength == 22 || nLength == 32 )
 					tSeen = ReadLongBE() + tAdjust;
 			}

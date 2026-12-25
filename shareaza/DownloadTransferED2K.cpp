@@ -859,9 +859,6 @@ bool CDownloadTransferED2K::SendFragmentRequests()
 
 		while ( nCount-- )
 		{
-			int32_t nType = ( m_nDownloaded == 0 || ( nOffsetBegin[nCount] % ED2K_PART_SIZE ) == 0 )
-				? MSG_INFO : MSG_DEBUG;
-
 			wprintf( L"Requesting download fragment (%I64u-%I64u) of \"%s\" from %s.\n", nOffsetBegin[nCount], nOffsetEnd[nCount], m_pDownload->GetDisplayName().c_str(), m_sAddress.c_str() );
 		}
 	}

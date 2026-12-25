@@ -7,9 +7,6 @@
 #include "ShareazaURL.h"
 #include "Transfer.h"
 
-#define REG_NUMBER(x) REG_DWORD,((LPBYTE)&(x)),(sizeof(uint32_t))
-#define REG_STRING(x) REG_SZ,((LPBYTE)( x ).c_str()),((uint32_t)(sizeof(wchar_t)*(_tcslen(( x ).c_str())+1)))
-
 //////////////////////////////////////////////////////////////////////
 // CShareazaURL construction
 

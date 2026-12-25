@@ -496,11 +496,9 @@ BOOL CManagedSearch::ExecuteG2Mesh(const uint32_t /*tTicks*/, const uint32_t tSe
 			{
 				if ( CNeighbour* pNeighbour = bIPv6KH ? Neighbours.Get( pHost->m_nKeyHostIPv6 ) : Neighbours.Get( *(IN_ADDR*)&pHost->m_nKeyHost ) )
 				{
-					uint32_t nTemp;
 					auto itN = m_pNodes.find( bIPv6KH ? Compress( pHost->m_nKeyHostIPv6 ) :  pHost->m_nKeyHost );
 					if ( itN != m_pNodes.end() )
 					{
-						nTemp = itN->second;
 						if ( pNeighbour->IsIPv6Host() )
 							pReceiverIPv6 = &pNeighbour->m_pHostIPv6;
 						else
@@ -596,7 +594,6 @@ BOOL CManagedSearch::ExecuteG2Mesh(const uint32_t /*tTicks*/, const uint32_t tSe
 				for ( POSITION pos = Neighbours.GetIterator() ; pos ; pCacheHub = NULL )
 				{
 					pCacheHub = Neighbours.GetNext( pos );
-					uint32_t nTemp;
 
 					uint32_t nAddress = pCacheHub->IsIPv6Host() ? 
 						Compress( pCacheHub->m_pHostIPv6.sin6_addr )
@@ -605,7 +602,6 @@ BOOL CManagedSearch::ExecuteG2Mesh(const uint32_t /*tTicks*/, const uint32_t tSe
 					auto itN = m_pNodes.find( nAddress );
 					if ( itN != m_pNodes.end() )
 					{
-						nTemp = itN->second;
 						if ( pCacheHub->m_nProtocol == PROTOCOL_G2 &&
 							 pCacheHub->m_nNodeType == ntHub )
 						{

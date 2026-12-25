@@ -809,9 +809,8 @@ BOOL CBTPacket::OnPacket(const SOCKADDR_IN* pHost)
 			{
 				CQuickLock oLock( HostCache.BitTorrent.m_pSection );
 				const char* pszHostAddr = inet_ntoa( pHost->sin_addr );
-				CHostCacheHostPtr pCache = HostCache.BitTorrent.Find( std::wstring( pszHostAddr, pszHostAddr + strlen( pszHostAddr ) ).c_str() );
-				uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
-				//If we firewaled than we can't get udp packed from host that we don't send it
+			CHostCacheHostPtr pCache = HostCache.BitTorrent.Find( std::wstring( pszHostAddr, pszHostAddr + strlen( pszHostAddr ) ).c_str() );
+			//If we firewaled than we can't get udp packed from host that we don't send it
 				if ( ! pCache )
 					Datagrams.SetStable();
 			}

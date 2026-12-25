@@ -41,7 +41,6 @@ public:
 	void		SetFolder(const wchar_t* pszFolder);
 	void		ToXML(tinyxml2::XMLElement* pNode) const;
 	bool		FromXML(const tinyxml2::XMLElement* pNode);
-	BOOL		IsTemporary();
 	void		SetDefaultFilters();	// Load file extensions from schema
 
 // Inlines

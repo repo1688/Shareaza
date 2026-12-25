@@ -76,7 +76,6 @@ public:
 	virtual BOOL		OnQueryHits(const CQueryHit* pHits);
 	void				ToXML(tinyxml2::XMLElement* pNode);
 	bool				FromXML(const tinyxml2::XMLElement* pNode);
-	COLORREF			GetSourceColour();
 	// Get source iterator (first source position)
 	POSITION			GetIterator() const;
 	// Get next source

@@ -10,7 +10,6 @@
 #define Giga	( Mega * 1024 )
 #define Tera	( Giga * 1024ui64 )
 #define Peta	( Tera * 1024ui64 )
-#define Exa		( Peta * 1024ui64 )
 
 #define fKilo	( 1024.0 )
 #define fMega	( fKilo * 1024.0 )
@@ -349,7 +348,7 @@ void CSettings::Load()
 	Add( L"Uploads", L"ShareTiger", &Uploads.ShareTiger, true );
 	Add( L"Uploads", L"ThrottleMode", &Uploads.ThrottleMode, true );
 
-	Add( L"Remote", L"Enable", &Remote.Enable, false );
+	Add( L"Remote", L"Enable", &Remote.Enable, true );
 	Add( L"Remote", L"Password", &Remote.Password );
 	Add( L"Remote", L"Username", &Remote.Username );
 
@@ -467,120 +466,6 @@ void CSettings::SetDefault(LPVOID pSetting)
 	}
 }
 
-void CSettings::OnChangeConnectionSpeed()
-{
-	bool bLimited = theApp.m_bLimitedConnections && !General.IgnoreXPsp2;
-
-	if ( Connection.InSpeed <= 80 )
-	{	// NT Modem users / Win9x Modem users
-		Downloads.MaxFiles				= 8;
-		Downloads.MaxTransfers			= 24;
-		Downloads.MaxFileTransfers		= 4;
-		Downloads.MaxConnectingSources	= 16;
-		Downloads.MaxFileSearches		= 0;
-		Downloads.SourcesWanted			= 200;	// Don't bother requesting so many sources
-		Search.GeneralThrottle			= 300;	// Slow searches a little so we don't get flooded
-
-		Gnutella2.NumLeafs				= 50;
-		BitTorrent.DownloadTorrents		= 1;	// Best not to try too many torrents
-	}
-	else if ( Connection.InSpeed <= 256 )
-	{	// IDSN, Dual modems, etc
-		Downloads.MaxFiles				= 14;
-		Downloads.MaxTransfers			= 32;
-		Downloads.MaxFileTransfers		= 6;
-		Downloads.MaxConnectingSources	= 20;
-		Downloads.MaxFileSearches		= 1;
-		Downloads.SourcesWanted			= 500;
-		Search.GeneralThrottle			= 250;	// Slow searches a little so we don't get flooded
-
-		Gnutella2.NumLeafs				= 200;
-		BitTorrent.DownloadTorrents		= 3;
-	}
-	else if ( Connection.InSpeed <= 768 )
-	{	// Slower broadband
-		Downloads.MaxFiles				= 20;
-		Downloads.MaxTransfers			= 64;
-		Downloads.MaxFileTransfers		= 8;
-		Downloads.MaxConnectingSources	= 24;
-		Downloads.MaxFileSearches		= 1;
-		Downloads.SourcesWanted			= 500;
-		Search.GeneralThrottle			= 250;
-
-		Gnutella2.NumLeafs				= 300;
-		BitTorrent.DownloadTorrents		= 3;
-	}
-	else if ( Connection.InSpeed <= 2500 || bLimited )
-	{	// Fast broadband
-		Downloads.MaxFiles				= 26;
-		Downloads.MaxTransfers			= 100;
-		Downloads.MaxFileTransfers		= 10;
-		Downloads.MaxConnectingSources	= 28;
-		Downloads.MaxFileSearches		= 2;
-		Downloads.SourcesWanted			= 500;
-		Search.GeneralThrottle			= 200;
-
-		Gnutella2.NumLeafs				= 300;
-		BitTorrent.DownloadTorrents		= 4;
-	}
-	else if ( Connection.InSpeed <= 5000 )
-	{	// Very high capacity connection
-		Downloads.MaxFiles				= 32;
-		Downloads.MaxTransfers			= 200;
-		Downloads.MaxFileTransfers		= 32;
-		Downloads.MaxConnectingSources	= 32;
-		Downloads.MaxFileSearches		= 3;
-		Downloads.SourcesWanted			= 500;
-		Search.GeneralThrottle			= 200;
-
-		Gnutella2.NumLeafs				= 400;	// Can probably support more leaves
-		BitTorrent.DownloadTorrents		= 5;	// Should be able to handle several torrents
-	}
-	else
-	{
-		Downloads.MaxFiles				= 50;
-		Downloads.MaxTransfers			= 250;
-		Downloads.MaxFileTransfers		= 40;
-		Downloads.MaxConnectingSources	= 40;
-		Downloads.MaxFileSearches		= 5;
-		Downloads.SourcesWanted			= 500;
-		Search.GeneralThrottle			= 200;
-
-		if ( Connection.InSpeed <= 10000 )
-		{
-			Gnutella2.NumLeafs			= 450;	// Can probably support more leaves
-			BitTorrent.DownloadTorrents	= 7;	// Should be able to handle several torrents
-		}
-		else
-		{
-			Gnutella2.NumLeafs			= 500;	// Can probably support more leaves
-			BitTorrent.DownloadTorrents	= 10;	// Should be able to handle several torrents
-		}
-	}
-
-	if( bLimited )
-	{	// Window XP Service Pack 2
-		Connection.ConnectThrottle		= max( Connection.ConnectThrottle, 250ul );
-		Downloads.ConnectThrottle		= max( Downloads.ConnectThrottle, 800ul );
-		Gnutella.ConnectFactor			= min( Gnutella.ConnectFactor, 3ul );
-		Connection.SlowConnect			= true;
-		Connection.RequireForTransfers	= true;
-		Downloads.MaxConnectingSources	= 8;
-		Gnutella1.EnableAlways			= false;
-		Gnutella1.EnableToday			= false;
-
-		General.ItWasLimited			= true;
-	}
-	else if( General.ItWasLimited )	// We change the settings back if the user path the half-open connection limit
-	{
-		SetDefault( &Connection.ConnectThrottle );
-		SetDefault( &Downloads.ConnectThrottle );
-		SetDefault( &Gnutella.ConnectFactor );
-		SetDefault( &Connection.SlowConnect );
-
-		General.ItWasLimited			= false;
-	}
-}
 
 const std::wstring CSettings::SmartSpeed(QWORD nVolume, int32_t nVolumeUnits, bool bTruncate) const
 {

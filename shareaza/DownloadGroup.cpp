@@ -298,23 +298,3 @@ bool CDownloadGroup::FromXML(const tinyxml2::XMLElement* pNode)
 	return true;
 }
 
-BOOL CDownloadGroup::IsTemporary()
-{
-	if ( m_bTemporary == TRI_FALSE )
-	{
-		BOOL bAllCompleted = TRUE;
-		for ( POSITION pos = GetIterator() ; bAllCompleted && pos ; )
-		{
-			CDownload* pDownload = GetNext( pos );
-
-			CQuickLock oLock( Transfers.m_pSection );
-			if ( Downloads.Check( pDownload ) && ! pDownload->IsCompleted() )
-				bAllCompleted = FALSE;
-		}
-		if ( bAllCompleted )
-		{
-			m_bTemporary = TRI_TRUE;
-		}
-	}
-	return ( m_bTemporary == TRI_TRUE );
-}

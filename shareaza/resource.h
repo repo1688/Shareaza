@@ -142,7 +142,6 @@
 #define IDS_STATUS_SOURCESOF            20137
 #define IDS_COMMANDLINE                 20246
 #define IDS_SCHEMA_LOAD_ERROR           20247
-#define ID_NETWORK_SEARCH               32807
 #define ID_HELP_HOMEPAGE                32851
 #define ID_HELP_WEB_1                   32852
 #define ID_HELP_WEB_2                   32853
@@ -152,8 +151,6 @@
 #define ID_HELP_WEB_6                   32857
 #define ID_HELP_FAQ                     32858
 #define ID_HELP_GUIDE                   32859
-#define ID_TRAY_OPEN                    32879
-#define ID_TOOLS_DOWNLOAD               32890
 #define ID_NETWORK_NULL                 33058
 #define ID_NETWORK_G2                   33080
 #define ID_NETWORK_G1                   33081

@@ -40,12 +40,6 @@ namespace
 			return true;
 		}
 
-		struct KeyRef
-		{
-			tinyxml2::XMLElement* pKey;
-			bool bFound;
-		};
-
 		static std::wstring GetRegistryFilePath()
 		{
 			return GetShareazaAppDataPath() + L"\\reg.xml";

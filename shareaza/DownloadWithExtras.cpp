@@ -1,7 +1,6 @@
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "Settings.h"
-#include "Transfers.h"
 #include "DownloadWithExtras.h"
 #include <tinyxml2.h>
 #include "ValueConv.h"
@@ -98,8 +97,6 @@ BOOL CDownloadWithExtras::AddReview(CDownloadReview* pReview)
 	return TRUE;
 }
 
-// Delete a reviews
-
 // Delete all reviews
 void CDownloadWithExtras::DeleteReviews()
 {
@@ -169,22 +166,6 @@ CDownloadReview* CDownloadWithExtras::FindReview(int32_t nRating, const wchar_t*
 	return NULL;
 }
 
-// Get the average rating of all reviews
-
-
-//////////////////////////////////////////////////////////////////////
-// CDownloadWithExtras monitor window
-
-void CDownloadWithExtras::ShowMonitor()
-{
-	ASSUME_LOCK( Transfers.m_pSection );
-}
-
-
-//////////////////////////////////////////////////////////////////////
-// CDownloadWithExtras serialize
-
-
 //////////////////////////////////////////////////////////////////////
 // CDownloadReview construction
 
@@ -225,10 +206,6 @@ CDownloadReview::~CDownloadReview()
 	// to delete it here.
 
 }
-
-//////////////////////////////////////////////////////////////////////
-// CDownloadReview serialize
-
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadReview XML persistence

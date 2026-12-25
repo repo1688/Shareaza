@@ -229,3 +229,12 @@ cmake-build-debug
 cmake-build-clean-debug
 cmake-build-clean-release
 cmake-build-clean-minsizerel
+.workbuddy
+.screenshots
+AppData
+/cmake-build-atl-debug
+/cmake-build-atl-minsizerel
+/cmake-build-atl-minsizerel-pdb
+/cmake-build-atl-release
+/cmake-build-debug-visual-studio
+/cmake-build-minsizerel-visual-studio

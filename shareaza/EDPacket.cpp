@@ -1191,7 +1191,7 @@ void CEDTag::Write(CEDPacket* pPacket, BOOL bUnicode, BOOL bSmallTags)
 
 	pPacket->WriteByte( m_nType );
 
-	if ( int32_t nKeyLen = m_sKey.length() )
+	if ( ! m_sKey.empty() )
 	{
 		pPacket->WriteEDString( m_sKey.c_str(), bUnicode );
 	}

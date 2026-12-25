@@ -621,23 +621,11 @@ END
 
 
 
-STRINGTABLE 
-BEGIN
-    ID_NETWORK_SEARCH       "Start a new search of the network..."
-END
-
-
-STRINGTABLE 
-BEGIN
-    ID_TRAY_OPEN            "Open the Shareaza window."
-END
 
 
 
-STRINGTABLE 
-BEGIN
-    ID_TOOLS_DOWNLOAD       "Start downloading a new file or BitTorrent torrent..."
-END
+
+
 
 
 

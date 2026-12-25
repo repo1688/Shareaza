@@ -1432,11 +1432,6 @@ BOOL CQuerySearch::CheckValid(bool bExpression)
 			wchar_t szChar = *(pWord->first);
 			size_t nLength = pWord->second;
 
-			bool bExtendChar = false;	//  clear the flag used for extended char
-			// NOTE: because of how oWord act, each keywords in oWords gets sorted in ascending order with HEX code of char,
-			//		thus Extended chars are always located at end of oWords. Which means it is not necessary to Clear the flag
-			//		inside the loop.
-
 			if ( !IsCharacter( szChar ) ) // check if the char is valid
 			{
 				// do nothing here
@@ -1459,12 +1454,10 @@ BOOL CQuerySearch::CheckValid(bool bExpression)
 																// are counted as 2byte chars to make only 2 or longer chars
 																// are accepted on Query.
 				nValidCharacters = nLength * 2;
-				bExtendChar = true;	// set Extended char flag
 			}
 			else if ( 0x800 <= szChar )  // check if the char is 3 byte length in UTF8 (non-char will not reach here)
 			{
 				nValidCharacters = nLength * 3;
-				bExtendChar = true;	// set Extended char flag
 			}
 			else if ( nLength > 2 )
 			{

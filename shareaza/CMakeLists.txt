@@ -1,9 +1,9 @@
 cmake_minimum_required(VERSION 3.24)
 
 if(NOT CMAKE_CONFIGURATION_TYPES)
-    set(CMAKE_BUILD_TYPE "Release" CACHE STRING "Build type")
+    set(CMAKE_BUILD_TYPE "MinSizeRel" CACHE STRING "Build type")
     set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS
-        Debug Release RelWithDebInfo MinSizeRel
+        Debug MinSizeRel
     )
 endif()
 
@@ -35,12 +35,10 @@ if(POLICY CMP0167)
   cmake_policy(SET CMP0167 NEW)
 endif()
 
-# vcpkg 导入目标只带 Debug / Release 两种配置；MinSizeRel、RelWithDebInfo
-# 未显式映射时会回落到 IMPORTED_CONFIGURATIONS 首项（字母序为 Debug），
+# vcpkg 导入目标只带 Debug / Release 两种配置；MinSizeRel 未显式映射时
+# 会回落到 IMPORTED_CONFIGURATIONS 首项（字母序为 Debug），
 # 与 Release CRT 目标混链触发 _ITERATOR_DEBUG_LEVEL 不匹配。统一映射到 Release。
-foreach(_shareaza_cfg MINSIZEREL RELWITHDEBINFO)
-    set(CMAKE_MAP_IMPORTED_CONFIG_${_shareaza_cfg} "Release")
-endforeach()
+set(CMAKE_MAP_IMPORTED_CONFIG_MINSIZEREL "Release")
 
 #find_package(Boost REQUIRED COMPONENTS array)
 find_package(boost_array REQUIRED CONFIG)
@@ -128,7 +126,6 @@ set(SHAREAZA_SOURCES
     LibraryMaps.cpp
     LiveList.cpp
     LocalSearch.cpp
-    Magnet.cpp
     ManagedSearch.cpp
     MatchObjects.cpp
     MetaList.cpp
@@ -152,7 +149,6 @@ set(SHAREAZA_SOURCES
     QueryKeys.cpp
     QuerySearch.cpp
     Registry.cpp
-    RelatedSearch.cpp
     Remote.cpp
     ResultFilters.cpp
     RouteCache.cpp
@@ -259,7 +255,6 @@ target_compile_definitions(Shareaza PRIVATE
     _SCL_SECURE_NO_WARNINGS
     _WINSOCK_DEPRECATED_NO_WARNINGS
     $<$<CONFIG:Debug>:_DEBUG>
-    $<$<CONFIG:Release>:NDEBUG>
 )
 
 if(MSVC)

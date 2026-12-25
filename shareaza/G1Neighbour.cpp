@@ -406,11 +406,11 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 		CGGEPBlock pGGEP;
 		if ( pGGEP.ReadFromPacket( pPacket ) )
 		{
-			if ( CGGEPItem* pItem = pGGEP.Find( GGEP_HEADER_SUPPORT_CACHE_PONGS  ) )
+			if ( pGGEP.Find( GGEP_HEADER_SUPPORT_CACHE_PONGS  ) )
 			{
 				bSCP = true;
 			}
-			if ( CGGEPItem* pItem = pGGEP.Find( GGEP_HEADER_SUPPORT_GDNA  ) )
+			if ( pGGEP.Find( GGEP_HEADER_SUPPORT_GDNA  ) )
 			{
 				bDNA = true;
 			}
@@ -629,7 +629,6 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 	uint32_t nUptime = 0;
 	bool bUltrapeer = false;
 	bool bGDNA = false;
-	int32_t nCachedHostsCount = -1;
 
 	if ( pPacket->m_nLength > 14 && m_bGGEP )
 	{
@@ -656,17 +655,17 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 				pDU->Read( (void*)&nUptime, 4 );
 			}
 
-			if ( CGGEPItem* pUP = pGGEP.Find( GGEP_HEADER_UP_SUPPORT  ) )
+			if ( pGGEP.Find( GGEP_HEADER_UP_SUPPORT  ) )
 			{
 				bUltrapeer = true;
 			}
 
-			if ( CGGEPItem* pGDNA = pGGEP.Find( GGEP_HEADER_SUPPORT_GDNA  ) )
+			if ( pGGEP.Find( GGEP_HEADER_SUPPORT_GDNA  ) )
 			{
 				bGDNA = true;
 			}
 
-			nCachedHostsCount = CG1Packet::GGEPReadCachedHosts( pGGEP );
+			CG1Packet::GGEPReadCachedHosts( pGGEP );
 		}
 		else
 		{
@@ -1138,17 +1137,12 @@ BOOL CG1Neighbour::OnPush(CG1Packet* pPacket)
 	}
 
 	bool bGGEP = false;
-	bool bTLS = false;
 
 	if ( pPacket->m_nLength > 26 && m_bGGEP )
 	{
 		CGGEPBlock pGGEP;
 		if ( pGGEP.ReadFromPacket( pPacket ) )
 		{
-			if ( pGGEP.Find( GGEP_HEADER_TLS_SUPPORT  ) )
-			{
-				bTLS = true;
-			}
 			bGGEP = true;
 		}
 	}

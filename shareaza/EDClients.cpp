@@ -491,12 +491,12 @@ BOOL CEDClients::OnServerStatus(const SOCKADDR_IN* pHost, CEDPacket* pPacket)
 	Datagrams.SetStable();
 
 	// Read in the status packet
-	uint32_t nUsers = 0, nFiles = 0, nMaxUsers = 0, nFileLimit = 1000, nUDPFlags = 0;
+	uint32_t nUsers = 0, nMaxUsers = 0, nFileLimit = 1000, nUDPFlags = 0;
 	if ( nLen >= 12 )
 	{
 		// Current users and files indexed
 		nUsers = pPacket->ReadLongLE();
-		nFiles = pPacket->ReadLongLE();
+		pPacket->ReadLongLE();
 	}
 	if ( nLen >= 16 )
 	{

@@ -63,7 +63,6 @@ public:
 	void		Resume();
 	void		Remove();
 	void		Boost();
-	void		Share(BOOL bShared);
 	bool		IsStarted() const;		// Has the download actually downloaded anything?
 	bool		IsDownloading() const;	// Is the download receiving data?
 	bool		IsBoosted() const;

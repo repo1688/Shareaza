@@ -240,11 +240,6 @@ void CDownload::Boost()
 //////////////////////////////////////////////////////////////////////
 // CDownload control : sharing
 
-void CDownload::Share(BOOL bShared)
-{
-	m_bShared = bShared;
-	SetModified();
-}
 
 //////////////////////////////////////////////////////////////////////
 // CDownload control : Stop trying
@@ -378,7 +373,6 @@ bool CDownload::IsShared() const
 		( Settings.DC.EnableToday && m_oTiger ) ||
 		( Settings.BitTorrent.EnableToday && IsTorrent() && ( IsSeeding() || IsStarted() ) );
 }
-
 
 
 std::wstring CDownload::GetDownloadStatus() const
@@ -900,9 +894,6 @@ BOOL CDownload::OnVerify(const CLibraryFile* pFile, TRISTATE bVerified)
 
 //////////////////////////////////////////////////////////////////////
 // CDownload serialize
-
-
-
 
 
 BOOL CDownload::Enqueue(int32_t nIndex, CRazaSingleLock* pLock)

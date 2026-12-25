@@ -1004,9 +1004,8 @@ BOOL CSecurity::IsClientBad(const std::wstring& sUserAgent) const
 	}
 
 	// LimeWire
-	if ( const wchar_t* szVersion = _tcsistr( sUserAgent.c_str(), L"LimeWire" ) )
+	if ( _tcsistr( sUserAgent.c_str(), L"LimeWire" ) )
 	{
-		szVersion += 8;
 		return FALSE;
 	}
 

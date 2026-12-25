@@ -19,7 +19,6 @@
 #include "ResultFilters.h"
 
 #define MAP_SIZE		256
-#define BUFFER_GROW		64
 
 
 //////////////////////////////////////////////////////////////////////
@@ -166,142 +165,9 @@ void CMatchList::UpdateStats()
 // CMatchList add hits
 
 
-CMatchFile* CMatchList::FindFileAndAddHit(CQueryHit* pHit, const findType nFindFlag, FILESTATS* Stats)
-{
-	CMatchFile** pMap;
-
-	switch( nFindFlag )
-	{
-	case fSHA1:
-		pMap = m_pMapSHA1 + pHit->m_oSHA1[ 0 ];
-		break;
-	case fTiger:
-		pMap = m_pMapTiger + pHit->m_oTiger[ 0 ];
-		break;
-	case fED2K:
-		pMap = m_pMapED2K + pHit->m_oED2K[ 0 ];
-		break;
-	case fBTH:
-		pMap = m_pMapBTH + pHit->m_oBTH[ 0 ];
-		break;
-	case fMD5:
-		pMap = m_pMapMD5 + pHit->m_oMD5[ 0 ];
-		break;
-	case fSize:
-		pMap = m_pSizeMap + (uint32_t)( pHit->m_nSize & 0xFF );
-		break;
-	default:
-		return NULL;
-	}
-
-	for ( CMatchFile* pSeek = *pMap ; pSeek ; )
-	{
-		bool bValid = false;
-
-		switch( nFindFlag )
-		{
-		case fSHA1:
-			bValid = validAndEqual( pSeek->m_oSHA1, pHit->m_oSHA1 );
-			break;
-		case fTiger:
-			bValid = validAndEqual( pSeek->m_oTiger, pHit->m_oTiger );
-			break;
-		case fED2K:
-			bValid = validAndEqual( pSeek->m_oED2K, pHit->m_oED2K );
-			break;
-		case fBTH:
-			bValid = validAndEqual( pSeek->m_oBTH, pHit->m_oBTH );
-			break;
-		case fMD5:
-			bValid = validAndEqual( pSeek->m_oMD5, pHit->m_oMD5 );
-			break;
-		case fSize:
-			bValid = pSeek->m_nSize && pHit->m_bSize && ( pSeek->m_nSize == pHit->m_nSize );
-			break;
-		}
-
-		if ( bValid )
-		{
-			bool bHadSHA1 = pSeek->m_oSHA1;
-			bool bHadTiger = pSeek->m_oTiger;
-			bool bHadED2K = pSeek->m_oED2K;
-			bool bHadBTH = pSeek->m_oBTH;
-			bool bHadMD5 = pSeek->m_oMD5;
-
-			if ( pSeek->Add( pHit, ( nFindFlag != fSize ) ) )
-			{
-				Stats->bHadSHA1	 |= bHadSHA1;
-				Stats->bHadTiger |= bHadTiger;
-				Stats->bHadED2K	 |= bHadED2K;
-				Stats->bHadBTH	 |= bHadBTH;
-				Stats->bHadMD5	 |= bHadMD5;
-
-				return pSeek;
-			}
-			//else
-				// TODO: Equal hashes for different files or bad hit
-		}
-
-		if ( nFindFlag == fSize )
-		{
-			Stats->bHadSHA1 = false;
-			Stats->bHadTiger = false;
-			Stats->bHadED2K = false;
-			Stats->bHadBTH = false;
-			Stats->bHadMD5 = false;
-		}
-
-		switch( nFindFlag )
-		{
-		case fSHA1:
-			pSeek = pSeek->m_pNextSHA1;
-			break;
-		case fTiger:
-			pSeek = pSeek->m_pNextTiger;
-			break;
-		case fED2K:
-			pSeek = pSeek->m_pNextED2K;
-			break;
-		case fBTH:
-			pSeek = pSeek->m_pNextBTH;
-			break;
-		case fMD5:
-			pSeek = pSeek->m_pNextMD5;
-			break;
-		case fSize:
-			pSeek = pSeek->m_pNextSize;
-			break;
-		}
-	}
-
-	return NULL;
-}
-
 //////////////////////////////////////////////////////////////////////
 // CMatchList insert to a sorted array
 
-void CMatchList::InsertSorted(CMatchFile* pFile)
-{
-	int32_t nFirst = 0;
-	for ( int32_t nLast = m_nFiles - 1 ; nLast >= nFirst ; )
-	{
-		uint32_t nMiddle = ( nFirst + nLast ) >> 1;
-
-		if ( pFile->Compare( m_pFiles[ nMiddle ] ) == m_bSortDir )
-		{
-			nFirst = nMiddle + 1;
-		}
-		else
-		{
-			nLast = nMiddle - 1;
-		}
-	}
-
-	MoveMemory( m_pFiles + nFirst + 1, m_pFiles + nFirst, ( m_nFiles - nFirst ) * sizeof *m_pFiles );
-	m_pFiles[ nFirst ] = pFile;
-	m_nFiles++;
-	UpdateRange( nFirst );
-}
 
 //////////////////////////////////////////////////////////////////////
 // CMatchList searching
@@ -392,19 +258,6 @@ BOOL CMatchList::Select(CMatchFile* pFile, CQueryHit* pHit, BOOL bSelected)
 	}
 
 	return TRUE;
-}
-
-
-CQueryHit* CMatchList::GetSelectedHit() const
-{
-	if ( m_pSelectedHits.size() != 1 )
-	{
-		if ( m_pSelectedFiles.size() != 1 ) return NULL;
-		CMatchFile* pFile = m_pSelectedFiles.GetHead();
-		return ( pFile->m_nFiltered == 1 ) ? pFile->GetHits() : NULL;
-	}
-
-	return m_pSelectedHits.GetHead();
 }
 
 
@@ -1544,18 +1397,6 @@ void CMatchFile::AddHitsToXML(CXMLElement* pXML) const
 	}
 }
 
-CSchemaPtr CMatchFile::GetHitsSchema() const
-{
-	CSchemaPtr pSchema = NULL;
-	for ( CQueryHit* pHit = m_pHits ; pHit ; pHit = pHit->m_pNext )
-	{
-		pSchema = pHit->m_pSchema;
-		if ( pSchema ) break;
-	}
-	return pSchema;
-}
-
-
 
 BOOL CMatchFile::ClearSelection()
 {
@@ -1582,19 +1423,10 @@ BOOL CMatchFile::IsValid() const
 }
 
 
-
-
-
-
 CSchemaPtr CMatchFile::GetBestSchema() const
 {
 	return ( m_pBest ? m_pBest->m_pSchema : NULL );
 }
-
-
-
-
-
 
 
 TRISTATE CMatchFile::GetLibraryStatus()

@@ -79,7 +79,6 @@ public:
 	BOOL			Combine(const CXMLElement* pXML);
 	void			Vote();
 	BOOL			Limit(int32_t nMaxLength);
-	BOOL			CreateLink();
 
 	inline std::wstring GetDisplayValue() const
 	{

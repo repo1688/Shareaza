@@ -918,7 +918,6 @@ BOOL CShakeNeighbour::OnHeadersComplete()
 	}
 	else if ( m_sTryDNAHubs.length() )
 	{	// The remote computer is giving us a list GnucDNA G2 hubs
-		int32_t nCount = 0;
 		for ( m_sTryDNAHubs += ',' ; ; )
 		{
 			int32_t nPos = m_sTryDNAHubs.find(  ','  );		// Set nPos to the distance in characters from the start to the comma
@@ -929,14 +928,12 @@ BOOL CShakeNeighbour::OnHeadersComplete()
 			// Add the host to the Gnutella2 host cache, noting it's a DNA hub
 			// adding host with "GDNA" will not help a lot, if the name is blank, raza might get the name through
 			// KHL over linked Neighbours.
-			if ( HostCache.Gnutella2.Add( strHost.c_str(), 0, NULL ) )
-				nCount++;
+			HostCache.Gnutella2.Add( strHost.c_str(), 0, NULL );
 		}
 		m_sTryDNAHubs.clear();
 	}
 	else if ( m_sTryHubs.length() )
 	{	// The remote computer is giving us a list G2 hubs
-		int32_t nCount = 0;
 		for ( m_sTryHubs += ',' ; ; )
 		{
 			int32_t nPos = m_sTryHubs.find(  ','  );		// Set nPos to the distance in characters from the start to the comma
@@ -946,7 +943,7 @@ BOOL CShakeNeighbour::OnHeadersComplete()
 
 			// since there is no clever way to detect what the given Hosts' vender codes are, just add then as NULL
 			// in order to prevent HostCache/KHL pollution done by wrong assumptions.
-			if ( HostCache.Gnutella2.Add( strHost.c_str(), 0, NULL ) ) nCount++; // Count it
+			HostCache.Gnutella2.Add( strHost.c_str(), 0, NULL );
 		}
 		m_sTryHubs.clear();
 	}
@@ -957,7 +954,6 @@ BOOL CShakeNeighbour::OnHeadersComplete()
 
 		// TODO: Clean this up once there are very few of the older clients around
 
-		int32_t nCount = 0;
 		// Append a comma onto the end of the value text once, and then loop forever
 		for ( m_sTryUltrapeers += ',' ; ; ) // for (;;) is the same thing as forever
 		{
@@ -979,7 +975,7 @@ BOOL CShakeNeighbour::OnHeadersComplete()
 			else if ( m_bG1Accept || m_bG1Send )	// This is a Gnutella connection, not Gnutella2
 			{
 				// Add the host to the Gnutella host cache
-				if ( HostCache.Gnutella1.Add( strHost.c_str(), 0, NULL ) ) nCount++;
+				HostCache.Gnutella1.Add( strHost.c_str(), 0, NULL );
 			}
 		}
 		m_sTryUltrapeers.clear();

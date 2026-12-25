@@ -6,7 +6,6 @@
 
 class CDownload;
 class CED2K;
-class CLibraryDownload;
 class CLibraryRecent;
 class CQuerySearch;
 class CSharedSource;
