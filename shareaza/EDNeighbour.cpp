@@ -1,4 +1,5 @@
 #include "StdAfx.h"
+#include "UVLoop.h"
 #include "Shareaza.h"
 #include "Settings.h"
 #include "Download.h"
@@ -55,7 +56,7 @@ BOOL CEDNeighbour::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, BOOL bAuto
 {
 	if ( CConnection::ConnectTo( pAddress, nPort ) )
 	{
-		WSAEventSelect( m_hSocket, Network.GetWakeupEvent(), FD_CONNECT|FD_READ|FD_WRITE|FD_CLOSE );
+		UVWakeup.Watch( m_hSocket, Network.GetWakeupEvent(), UV_READABLE | UV_WRITABLE );
 
 		wprintf( L"Initiating connection to eDonkey server at %s...\n", m_sAddress.c_str(), htons( m_pHost.sin_port ) );
 	}
@@ -77,7 +78,7 @@ BOOL CEDNeighbour::ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort, BOOL bAut
 {
 	if ( CConnection::ConnectTo( pAddress, nPort ) )
 	{
-		WSAEventSelect( m_hSocket, Network.GetWakeupEvent(), FD_CONNECT|FD_READ|FD_WRITE|FD_CLOSE );
+		UVWakeup.Watch( m_hSocket, Network.GetWakeupEvent(), UV_READABLE | UV_WRITABLE );
 
 		wprintf( L"Initiating connection to eDonkey server at %s...\n", m_sAddress.c_str(), htons( m_pHost.sin_port ) );
 	}

@@ -1,4 +1,5 @@
 #include "StdAfx.h"
+#include "UVLoop.h"
 #include "Shareaza.h"
 #include "Settings.h"
 #include "Buffer.h"
@@ -146,7 +147,7 @@ BOOL CDatagrams::Listen()
 
 	wprintf( L"Listening for UDP datagrams on %s port %i.\n", WideFromAscii( inet_ntoa( saHost.sin_addr  ) ).c_str(), htons( saHost.sin_port ) );
 
-	WSAEventSelect( m_hSocket[ 0 ], Network.GetWakeupEvent(), FD_READ );
+	UVWakeup.Watch( m_hSocket[ 0 ], Network.GetWakeupEvent(), UV_READABLE );
 
 	if ( Settings.Connection.EnableBroadcast && saHost.sin_port != htons( protocolPorts[ PROTOCOL_G2 ] ) )
 	{
@@ -161,7 +162,7 @@ BOOL CDatagrams::Listen()
 				 bind( m_hSocket[ 1 ], (SOCKADDR*)&saBcastHost, sizeof( saBcastHost ) ) == 0 )
 			{
 				wprintf( L"Listening for UDP datagrams on %s port %i.\n", WideFromAscii( inet_ntoa( saBcastHost.sin_addr  ) ).c_str(), htons( saBcastHost.sin_port ) );
-				WSAEventSelect( m_hSocket[ 1 ], Network.GetWakeupEvent(), FD_READ );
+				UVWakeup.Watch( m_hSocket[ 1 ], Network.GetWakeupEvent(), UV_READABLE );
 			}
 			else
 				CNetwork::CloseSocket( m_hSocket[ 1 ], false );
@@ -227,7 +228,7 @@ BOOL CDatagrams::Listen()
 						{
 							wprintf( L"Listening for UDP datagrams on %s port %i.\n", WideFromAscii( inet_ntoa( mr[ i ].imr_multiaddr  ) ).c_str(), htons( saMcastHost.sin_port ) );
 
-							WSAEventSelect( m_hSocket[ i ], Network.GetWakeupEvent(), FD_READ );
+							UVWakeup.Watch( m_hSocket[ i ], Network.GetWakeupEvent(), UV_READABLE );
 						}
 						else
 							CNetwork::CloseSocket( m_hSocket[ i ], false );
@@ -312,7 +313,7 @@ BOOL CDatagrams::ListenIPv6()
 
 	wprintf( L"Listening for UDP datagrams on %s port %i.\n", std::wstring( IPv6ToString( &saHost.sin6_addr ) ).c_str(), htons( saHost.sin6_port ) );
 
-	WSAEventSelect( m_hSocketIPv6, Network.GetWakeupEvent(), FD_READ );
+	UVWakeup.Watch( m_hSocketIPv6, Network.GetWakeupEvent(), UV_READABLE );
 
 	return TRUE;
 }

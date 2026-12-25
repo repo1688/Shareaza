@@ -22,6 +22,7 @@
 #include "SearchManager.h"
 #include "Statistics.h"
 #include "Transfers.h"
+#include "UVLoop.h"
 
 #include "MiniUPnP.h"		// UPnP tier 0 - MiniUPnPc library
 // 彻底去 COM 后禁用 tiers 1/2（UPnPNAT / UPnPFinder 依赖 COM），仅保留 MiniUPnPc
@@ -622,30 +623,41 @@ BOOL CNetwork::Resolve(const wchar_t* pszHost, int32_t nPort, SOCKADDR_IN* pHost
 
 BOOL CNetwork::AsyncResolve(const wchar_t* pszAddress, uint16_t nPort, PROTOCOLID nProtocol, uint8_t nCommand)
 {
-	wprintf( L"Resolving host \"%s\"...\n", pszAddress );
-
-	auto_ptr< ResolveStruct > pResolve( new ResolveStruct );
-	if ( pResolve.get() )
+	if ( ! UVLoop.IsRunning() )
 	{
-		pResolve->m_sAddress = pszAddress;
-		pResolve->m_nProtocol = nProtocol;
-		pResolve->m_nPort = nPort;
-		pResolve->m_nCommand = nCommand;
-
-		HANDLE hAsync = WSAAsyncGetHostByName( g_hMainWnd, WM_WINSOCK,
-			AnsiEncode(pszAddress).c_str(), pResolve->m_pBuffer, MAXGETHOSTSTRUCT );
-		if ( hAsync )
-		{
-			CQuickLock pLock( m_pLookupsSection );
-			m_pLookups[ hAsync ] = pResolve.release();
-			DEBUG_ONLY( wprintf( L"Network name resolver has %u pending requests.\n", m_pLookups.size() ) );
-			return TRUE;
-		}
+		wprintf( L"Unable to resolve host \"%s\" (no event loop).\n", pszAddress );
+		return FALSE;
 	}
 
-	wprintf( L"Unable to resolve host \"%s\".\n", pszAddress );
+	wprintf( L"Resolving host \"%s\"...\n", pszAddress );
 
-	return FALSE;
+	std::unique_ptr< ResolveStruct > pResolve( new ResolveStruct );
+	pResolve->m_sAddress = pszAddress;
+	pResolve->m_nProtocol = nProtocol;
+	pResolve->m_nPort = nPort;
+	pResolve->m_nCommand = nCommand;
+	pResolve->m_bCancelled = false;
+
+	uv_getaddrinfo_t* req = new uv_getaddrinfo_t();
+	addrinfo hints = {};
+	hints.ai_family = AF_INET;
+	hints.ai_socktype = SOCK_STREAM;
+
+	const std::string sAddress = AnsiEncode( pszAddress );
+	if ( uv_getaddrinfo( UVLoop.GetLoop(), req, OnResolve, sAddress.c_str(), NULL, &hints ) != 0 )
+	{
+		delete req;
+		wprintf( L"Unable to resolve host \"%s\".\n", pszAddress );
+		return FALSE;
+	}
+
+	{
+		CQuickLock pLock( m_pLookupsSection );
+		m_pLookups[ req ] = pResolve.release();
+		DEBUG_ONLY( wprintf( L"Network name resolver has %u pending requests.\n", m_pLookups.size() ) );
+	}
+
+	return TRUE;
 }
 
 UINT CNetwork::GetResolveCount() const
@@ -655,34 +667,30 @@ UINT CNetwork::GetResolveCount() const
 	return (UINT)m_pLookups.size();
 }
 
-CNetwork::ResolveStruct* CNetwork::GetResolve(HANDLE hAsync)
-{
-	CQuickLock pLock( m_pLookupsSection );
-
-	ResolveStruct* pResolve = NULL;
-	auto itL = m_pLookups.find( hAsync );
-	if ( itL != m_pLookups.end() )
-	{
-		pResolve = itL->second;
-		m_pLookups.erase( hAsync );
-	}
-
-	DEBUG_ONLY( wprintf( L"Network name resolver has %u pending requests.\n", m_pLookups.size() ) );
-
-	return pResolve;
-}
-
 void CNetwork::ClearResolve()
 {
 	CQuickLock pLock( m_pLookupsSection );
 
-	// Phase 3: CMap POSITION 遍历 → range-for（遍历中不 erase map，安全）
-	for ( auto& [hAsync, pResolve] : m_pLookups )
+	for ( auto it = m_pLookups.begin(); it != m_pLookups.end(); )
 	{
-		WSACancelAsyncRequest( hAsync );
-		delete pResolve;
+		uv_getaddrinfo_t* req = it->first;
+		ResolveStruct* pResolve = it->second;
+		pResolve->m_bCancelled = true;
+
+		if ( uv_cancel( reinterpret_cast< uv_req_t* >( req ) ) == 0 )
+		{
+			// Callback will not be invoked for a successfully cancelled request.
+			it = m_pLookups.erase( it );
+			delete req;
+			delete pResolve;
+		}
+		else
+		{
+			// Completion is already queued; OnResolve will release both objects
+			// and skip HandleResolved because m_bCancelled is set.
+			++it;
+		}
 	}
-	m_pLookups.clear();
 }
 
 BOOL CNetwork::IsValidAddressFor(const IN_ADDR* pForAddress, const IN_ADDR* pAddress) const
@@ -1323,17 +1331,42 @@ void CNetwork::PostRun()
 //////////////////////////////////////////////////////////////////////
 // CNetwork resolve callback
 
-void CNetwork::OnWinsock(WPARAM wParam, LPARAM lParam)
+void CNetwork::OnResolve(uv_getaddrinfo_t* req, int status, addrinfo* res)
 {
-	auto_ptr< const ResolveStruct > pResolve( GetResolve( (HANDLE)wParam ) );
-	if ( ! pResolve.get() )
-		// Out of memory
+	ResolveStruct* pRaw = NULL;
+	{
+		CQuickLock pLock( Network.m_pLookupsSection );
+		auto it = Network.m_pLookups.find( req );
+		if ( it != Network.m_pLookups.end() )
+		{
+			pRaw = it->second;
+			Network.m_pLookups.erase( it );
+		}
+		DEBUG_ONLY( wprintf( L"Network name resolver has %u pending requests.\n", Network.m_pLookups.size() ) );
+	}
+
+	std::unique_ptr< ResolveStruct > pResolve( pRaw );
+
+	IN_ADDR nAddress = {};
+	bool bSuccess = ( status == 0 && res != NULL && res->ai_family == AF_INET );
+	if ( bSuccess )
+		nAddress = reinterpret_cast< sockaddr_in* >( res->ai_addr )->sin_addr;
+
+	if ( res )
+		uv_freeaddrinfo( res );
+	delete req;
+
+	if ( pResolve.get() && ! pResolve->m_bCancelled )
+		Network.HandleResolved( pResolve.get(), bSuccess ? &nAddress : NULL );
+}
+
+void CNetwork::HandleResolved(const ResolveStruct* pResolve, const IN_ADDR* pAddress)
+{
+	if ( ! pResolve )
 		return;
 
-	if ( WSAGETASYNCERROR( lParam ) == 0 )
+	if ( pAddress )
 	{
-		const IN_ADDR* pAddress = (const IN_ADDR*)pResolve->m_pHost.h_addr;
-
 		switch ( pResolve->m_nCommand )
 		{
 		case RESOLVE_ONLY:
@@ -1786,6 +1819,9 @@ void CNetwork::CloseSocket(SOCKET& hSocket, const bool bForce)
 	{
 		__try	// Fix against stupid firewalls like (iS3 Anti-Spyware or Norman Virus Control)
 		{
+			// Detach any libuv readiness watcher before the socket handle is released.
+			UVWakeup.Unwatch( hSocket );
+
 			if ( bForce )
 			{
 				const LINGER ls = { 1, 0 };

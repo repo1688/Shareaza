@@ -2,6 +2,7 @@
 // http://shareazasecurity.be/wiki/index.php?title=Developers.Code.CConnection
 
 #include "StdAfx.h"
+#include "UVLoop.h"
 #include "Shareaza.h"
 #include "Settings.h"
 #include "Connection.h"
@@ -30,6 +31,7 @@ CConnection::CConnection(PROTOCOLID nProtocol)
 	, m_nProtocol			( nProtocol )
 	, m_nDelayCloseReason	( 0 )
 	, m_bAutoDelete			( FALSE )
+	, m_bPeerClosed			( FALSE )
 {
 	ZeroMemory( &m_pHost, sizeof( m_pHost ) );
 	m_pHost.sin_family = AF_INET;
@@ -685,76 +687,64 @@ void CConnection::DelayClose(UINT nError)
 // CConnection run function
 
 // Talk to the other computer, write the output buffer to the socket and read from the socket to the input buffer
+// Readiness is supplied by libuv (uv_poll_t / CUVWakeup / CTransfers).
 // Return true if this worked, false if we've lost the connection
 BOOL CConnection::DoRun()
 {
-	// If this socket is invalid, call OnRun and return the result (do)
 	if ( ! IsValid() )
 		return OnRun();
 
-	// Setup pEvents to store the socket's internal information about network events
-	WSANETWORKEVENTS pEvents = {};
-	if ( WSAEnumNetworkEvents( m_hSocket, NULL, &pEvents ) != 0 )
-		return FALSE;
-
-	// If the FD_CONNECT network event has occurred
-	if ( pEvents.lNetworkEvents & FD_CONNECT )
+	// Non-blocking connect: neither SO_ERROR (0 while pending) nor getpeername()
+	// (may return the peer address early on Windows) proves completion. select()
+	// for write readiness is the reliable cross-platform signal, followed by SO_ERROR.
+	if ( ! m_bConnected )
 	{
-		// If there is a nonzero error code for the connect operation
-		if ( pEvents.iErrorCode[ FD_CONNECT_BIT ] != 0 )
+		fd_set writefds = {};
+		FD_SET( m_hSocket, &writefds );
+		const timeval tvZero = { 0, 0 };
+		const int nReady = select( 0, NULL, &writefds, NULL, &tvZero );
+		if ( nReady == 0 )
+			return TRUE;	// Still connecting
+
+		int nErr = 0;
+		int nLen = sizeof( nErr );
+		if ( nReady < 0 || getsockopt( m_hSocket, SOL_SOCKET, SO_ERROR, (char*)&nErr, &nLen ) != 0 || nErr != 0 )
 		{
 			Statistics.Current.Connections.Errors++;
-
-			// This connection was dropped
 			OnDropped();
 			return FALSE;
 		}
 
-		// The socket is now connected
 		m_bConnected = TRUE;
-		m_tConnected = m_mInput.tLast = m_mOutput.tLast = GetTickCount(); // Store the time 3 places
-
-		// Call CShakeNeighbour::OnConnected to start reading the handshake
-		if ( !OnConnected() )
-			return FALSE;
-
+		m_tConnected = m_mInput.tLast = m_mOutput.tLast = GetTickCount();
 		Network.AcquireLocalAddress( m_hSocket );
+
+		if ( ! OnConnected() )
+			return FALSE;
 	}
 
-	// If the FD_CLOSE network event has occurred, set bClosed to true, otherwise set it to false
-	BOOL bClosed = ( pEvents.lNetworkEvents & FD_CLOSE ) ? TRUE : FALSE;
-
-	// If the close event happened, null a pointer within the TCP bandwidth meter for input (do)
-	if ( bClosed )
-		m_mInput.pLimit = NULL;
-
-	// Change the queued run state to 1 (do)
 	m_nQueuedRun = 1;
 
-	// Write the contents of the output buffer to the remote computer, and read in data it sent us
-	if ( !OnWrite() )
-		return FALSE;
-	if ( !OnRead() )
+	if ( ! OnWrite() )
 		return FALSE;
 
-	// If the close event happened
-	if ( bClosed )
+	m_bPeerClosed = FALSE;
+	if ( ! OnRead() )
+		return FALSE;
+
+	if ( m_bPeerClosed )
 	{
-		// theApp.Message( MSG_DEBUG, _T("socket close() error %i"), pEvents.iErrorCode[ FD_CLOSE_BIT ] );
-		// Call OnDropped, telling it true if there is a close error
-		OnDropped(); // True if there is an nonzero error code for the close bit
+		m_mInput.pLimit = NULL;
+		OnDropped();
 		return FALSE;
 	}
 
-	// Make sure the handshake doesn't take too long
-	if ( !OnRun() )
+	if ( ! OnRun() )
 		return FALSE;
 
-	// If the queued run state is 2 and OnWrite returns false, leave here with false also
-	if ( m_nQueuedRun == 2 && !OnWrite() )
+	if ( m_nQueuedRun == 2 && ! OnWrite() )
 		return FALSE;
 
-	// Change the queued run state back to 0 and report success (do)
 	m_nQueuedRun = 0;
 	return TRUE;
 }
@@ -855,8 +845,15 @@ BOOL CConnection::OnRead()
 		// Read the bytes from the socket and record how many are actually read
 		int32_t nRead = CNetwork::Recv( m_hSocket, (char*)m_pInput->GetDataEnd(), (int32_t)nLength );
 
-		// Exit loop if nothing is left or an error occurs
-		if ( nRead <= 0 )
+		// Zero means the peer performed an orderly shutdown
+		if ( nRead == 0 )
+		{
+			m_bPeerClosed = TRUE;
+			break;
+		}
+
+		// Exit loop if an error occurs
+		if ( nRead < 0 )
 			break;
 
 		m_pInput->m_nLength	+= nRead;	// Add to the buffer size

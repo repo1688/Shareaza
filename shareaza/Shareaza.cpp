@@ -27,6 +27,7 @@
 #include "ShareazaURL.h"
 #include "SharedFile.h"
 #include "Transfers.h"
+#include "UVLoop.h"
 #include "UploadQueues.h"
 #include "Uploads.h"
 #include "VendorCache.h"
@@ -54,10 +55,6 @@ LRESULT CALLBACK HiddenWndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPara
 {
 	switch ( uMsg )
 	{
-	case WM_WINSOCK:
-		Network.OnWinsock( wParam, lParam );
-		return 0;
-
 	case WM_SANITY_CHECK:
 	{
 		// Remove extra messages
@@ -414,6 +411,10 @@ CShareazaApp::~CShareazaApp()
 
 BOOL CShareazaApp::InitInstance()
 {
+	// libuv 事件循环底座：供 DNS 解析、传输事件与定时器使用
+	if ( ! UVLoop.Start() )
+		wprintf( L"WARNING: Failed to start libuv event loop.\n" );
+
 	// MFC 移除 phase 0：不再调 CWinApp 基类。SetRegistryKey() 改自己实现（见 InitResources 底部）。
 	// CWinApp::InitInstance();
 
@@ -607,7 +608,9 @@ int32_t CShareazaApp::ExitInstance()
 	if ( m_hCryptProv )
 		CryptReleaseContext( m_hCryptProv, 0 );
 
-	
+	UVWakeup.Clear();
+	UVLoop.Stop();
+
 	// MFC 移除 phase 0：不再调 CWinApp 基类清理
 	// return CWinApp::ExitInstance();
 	return 0;
@@ -2082,6 +2085,7 @@ extern "C" INT WINAPI _tWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/
 	// MFC 全局态已不再使用，模块/资源句柄统一由 ::GetModuleHandle( NULL ) 获取；
 	// 这里只保留原 AfxWinInit 的错误模式设置（避免 Windows 弹出系统错误框）。
 	::SetErrorMode( ::SetErrorMode( 0 ) | SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX );
+	setvbuf( stdout, NULL, _IONBF, 0 );	// 无缓冲日志：便于无界面模式下实时查看状态
 	(void)hInstance; (void)lpCmdLine; (void)nCmdShow;
 
 	if ( ! theApp.InitInstance() )

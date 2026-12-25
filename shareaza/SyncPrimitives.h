@@ -4,7 +4,7 @@
 //! 语义与被替换的 MFC 类逐项对齐（见 docs/mfc-thread-message-pump-audit.md F12/F15）：
 //! - CRazaCriticalSection：包装 CRITICAL_SECTION（递归锁），Lock(DWORD) 忽略超时——与 MFC 行为一致；
 //! - CRazaMutex：包装内核互斥体（递归、可超时），等待语义与 MFC CMutex 一致（WAIT_ABANDONED 视为失败）；
-//! - CRazaEvent：包装内核事件，必须保持真实 HANDLE：m_pWakeup 是 21 处 WSAEventSelect 的 WSAEVENT，
+//! - CRazaEvent：包装内核事件，必须保持真实 HANDLE：m_pWakeup 是 UVWakeup（libuv uv_poll_t）的通知目标，
 //!   且 ThreadImpl/LibraryBuilder 依赖隐式 operator HANDLE 与公有 m_hObject 成员；
 //! - CRazaSingleLock：镜像 MFC CSingleLock 的 Lock/Unlock/析构解锁语义。
 //! 注意：MFC 头尚未移除，故使用 CRaza* 前缀避免与 afxmt.h 中的类名冲突。

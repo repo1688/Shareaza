@@ -263,7 +263,6 @@ int32_t GetRandomNum<int32_t>(const int32_t& min, const int32_t& max);
 template <>
 int64_t GetRandomNum<int64_t>(const int64_t& min, const int64_t& max);
 
-#define WM_WINSOCK			(WM_APP+101)	// Winsock messages proxy to Network object ( used by WSAAsyncGetHostByName() function )
 #define WM_URL				(WM_APP+105)	// Open URL ( WPARAM: CShareazaURL* pURL, LPARAM: unused )
 #define WM_SANITY_CHECK		(WM_APP+115)	// Run allsystem check against banned hosts ( WPARAM: unused, LPARAM: unused )
 #define WM_NOWUPLOADING		(WM_APP+117)	// New upload notification ( WPARAM: unused, LPARAM: std::wstring* pFilename )

@@ -1,13 +1,15 @@
 #pragma once
 
-#include "ThreadImpl.h"
+#include <uv.h>
+#include <atomic>
+#include <unordered_map>
 
 class CTransfer;
 class CTransfers;
 
 
-class CTransfers :
-	public CThreadImpl
+// libuv-driven transfer manager (replaces the former CThreadImpl Doze loop)
+class CTransfers
 {
 public:
 	CTransfers();
@@ -26,11 +28,26 @@ public:
 
 private:
 	CListCompat< CTransfer* >	m_pList;
-	uint32_t				m_nRunCookie;
 
-	void		OnRun();
-	void		OnRunTransfers();
+	// libuv-driven transfer event loop state (owned by UVLoop thread)
+	std::atomic<bool>			m_bActive;
+	uv_timer_t				m_uvTimer;
+	bool					m_bTimerInitialized;
+	HANDLE					m_hTimerClosed;
+	std::unordered_map< CTransfer*, uv_poll_t* >	m_pPolls;
+	uint64_t				m_nGen;
+	uint64_t				m_nLoopGen;
+
+	void		StartPoll(CTransfer* pTransfer, SOCKET hSocket, uint64_t nGen);
+	void		StopPoll(CTransfer* pTransfer, uint64_t nGen);
+
+	void		OnTick();
 	void		OnCheckExit();
+
+	static void OnUVTimer(uv_timer_t* handle);
+	static void OnUVTimerClosed(uv_handle_t* handle);
+	static void OnUVPoll(uv_poll_t* handle, int status, int events);
+	static void OnUVPollClosed(uv_handle_t* handle);
 };
 
 extern CTransfers Transfers;

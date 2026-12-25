@@ -1,4 +1,5 @@
 #include "StdAfx.h"
+#include "UVLoop.h"
 #include "Shareaza.h"
 #include "Settings.h"
 #include "Handshakes.h"
@@ -92,11 +93,8 @@ BOOL CHandshakes::Listen()
 	// Report that we are now listening on our IP address
 	wprintf( L"Accepting incoming TCP connections on %s port %i.\n", WideFromAscii( inet_ntoa( saHost.sin_addr  ) ).c_str(), htons( saHost.sin_port ) );
 
-	// Set it up so that when a remote computer connects to us, the m_pWakeup event is fired
-	WSAEventSelect(		// Specify an event object to associate with the specified set of FD_XXX network events
-		m_hSocket,		// Our listening socket
-		GetWakeupEvent(),		// Our event, an event object member variable
-		FD_ACCEPT );	// The network event to trigger this is us accepting a remote computer's connection
+	// libuv-backed readiness: wake the handshake thread when a remote computer connects
+	UVWakeup.Watch( m_hSocket, GetWakeupEvent(), UV_READABLE );
 
 	// Have the socket wait, listening for remote computer on the Internet to connect to it
 	listen(			// Place a socket in a state in which it is listening for an incoming connection
@@ -129,11 +127,8 @@ BOOL CHandshakes::ListenIPv6()
 	wprintf( L"Accepting incoming TCP connections on %s port %i.\n", IPv6ToString( &saHost.sin6_addr ).c_str(), htons( saHost.sin6_port ) );
 
 
-		// Set it up so that when a remote computer connects to us, the m_pWakeup event is fired
-	WSAEventSelect(		// Specify an event object to associate with the specified set of FD_XXX network events
-		m_hSocketIPv6,		// Our listening socket
-		GetWakeupEvent(),		// Our event, an event object member variable
-		FD_ACCEPT );	// The network event to trigger this is us accepting a remote computer's connection
+	// libuv-backed readiness for IPv6 listen socket
+	UVWakeup.Watch( m_hSocketIPv6, GetWakeupEvent(), UV_READABLE );
 
 	// Have the socket wait, listening for remote computer on the Internet to connect to it
 	listen(			// Place a socket in a state in which it is listening for an incoming connection
@@ -300,8 +295,8 @@ void CHandshakes::OnRun()
 	// Loop while the socket is valid
 	while ( IsThreadEnabled() && IsValid() )
 	{
-		// Wait for a computer to call us, which fires the wakeup event
-		Doze( 1000 );
+		// Wait for socket readiness via libuv wakeup bridge
+		Doze( 100 );
 
 		// Accept the connection from the remote computer, making a new CHandshake object for it in the list
 		while ( AcceptConnection() || AcceptConnectionIPv6() );
@@ -362,11 +357,8 @@ BOOL CHandshakes::AcceptConnection()
 	// We've listened for and accepted one more stable connection
 	InterlockedIncrement( (PLONG)&m_nStableCount ); // Use an interlocked function to do this in a thread-safe way
 
-	// Setup the socket so when there is data to read or write, or it closes, the m_pWakeup event happens
-	WSAEventSelect(							// Associate the m_pWakeup event with the FD_READ, FD_WRITE, and FD_CLOSE events
-		hSocket,							// The local socket we just made when accepting a new connection
-		GetWakeupEvent(),					// The handshakes object's wakeup event
-		FD_READ | FD_WRITE | FD_CLOSE );	// Make the event happen when the socket is ready to read, write, or has closed
+	// libuv-backed readiness for the accepted handshake socket
+	UVWakeup.Watch( hSocket, GetWakeupEvent(), UV_READABLE | UV_WRITABLE );
 
 	if ( CHandshake* pHandshake = new CHandshake( hSocket, &pHost ) )
 	{
@@ -392,11 +384,8 @@ BOOL CHandshakes::AcceptConnectionIPv6()
 	// We've listened for and accepted one more stable connection
 	InterlockedIncrement( (PLONG)&m_nStableCount ); // Use an interlocked function to do this in a thread-safe way
 
-	// Setup the socket so when there is data to read or write, or it closes, the m_pWakeup event happens
-	WSAEventSelect(							// Associate the m_pWakeup event with the FD_READ, FD_WRITE, and FD_CLOSE events
-		hSocket,							// The local socket we just made when accepting a new connection
-		GetWakeupEvent(),					// The handshakes object's wakeup event
-		FD_READ | FD_WRITE | FD_CLOSE );	// Make the event happen when the socket is ready to read, write, or has closed
+	// libuv-backed readiness for the accepted handshake socket
+	UVWakeup.Watch( hSocket, GetWakeupEvent(), UV_READABLE | UV_WRITABLE );
 	
 	if ( CHandshake* pHandshake = new CHandshake( hSocket, &pHost ) )
 	{

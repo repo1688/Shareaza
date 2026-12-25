@@ -4,6 +4,7 @@
 #include "Datagrams.h"
 #include "Handshakes.h"
 #include "Network.h"
+#include "UVLoop.h"
 #include "Transfers.h"
 #include "Transfer.h"
 #include "TransferFile.h"
@@ -19,8 +20,14 @@ CTransfers Transfers;
 // CTransfers construction
 
 CTransfers::CTransfers() :
-	m_nRunCookie( 0 )
+	m_bActive( false ),
+	m_uvTimer{},
+	m_bTimerInitialized( false ),
+	m_hTimerClosed( NULL ),
+	m_nGen( 0 ),
+	m_nLoopGen( 0 )
 {
+	m_uvTimer.data = this;
 }
 
 CTransfers::~CTransfers()
@@ -65,19 +72,68 @@ BOOL CTransfers::IsConnectedTo(const IN6_ADDR* pAddress) const
 	return FALSE;
 }
 //////////////////////////////////////////////////////////////////////
-// CTransfers thread start and stop
+// CTransfers libuv event loop start and stop
 
 BOOL CTransfers::StartThread()
 {
-	if ( theApp.m_bClosing )
+	if ( theApp.m_bClosing || ! UVLoop.IsRunning() )
 		return FALSE;
 
-	return BeginThread( "Transfers" );
+	if ( m_bActive.exchange( true ) )
+		return TRUE;
+
+	if ( ! m_hTimerClosed )
+		m_hTimerClosed = CreateEvent( NULL, TRUE, FALSE, NULL );
+
+	UVLoop.RunInLoop( [ this ]()
+	{
+		if ( ! m_bTimerInitialized )
+		{
+			uv_timer_init( UVLoop.GetLoop(), &m_uvTimer );
+			m_uvTimer.data = this;
+			m_bTimerInitialized = true;
+		}
+		uint32_t nRest = Settings.General.MinTransfersRest;
+		if ( nRest < 1 ) nRest = 1;
+		if ( nRest > 100 ) nRest = 100;
+		uv_timer_start( &m_uvTimer, OnUVTimer, 0, nRest );
+	} );
+
+	return TRUE;
 }
 
 void CTransfers::StopThread()
 {
-	CloseThread();
+	if ( ! m_bActive.exchange( false ) )
+		return;
+
+	if ( m_hTimerClosed )
+		ResetEvent( m_hTimerClosed );
+
+	UVLoop.RunInLoop( [ this ]()
+	{
+		if ( m_bTimerInitialized )
+		{
+			uv_timer_stop( &m_uvTimer );
+			uv_close( reinterpret_cast< uv_handle_t* >( &m_uvTimer ), OnUVTimerClosed );
+			m_bTimerInitialized = false;
+		}
+
+		for ( auto& [pTransfer, poll] : m_pPolls )
+		{
+			poll->data = NULL;
+			uv_poll_stop( poll );
+			uv_close( reinterpret_cast< uv_handle_t* >( poll ), OnUVPollClosed );
+		}
+		m_pPolls.clear();
+	} );
+
+	if ( m_hTimerClosed )
+	{
+		WaitForSingleObject( m_hTimerClosed, 5000 );
+		CloseHandle( m_hTimerClosed );
+		m_hTimerClosed = NULL;
+	}
 
 	Downloads.m_nComplete	= 0;
 	Downloads.m_nTotal		= 0;
@@ -92,100 +148,182 @@ void CTransfers::StopThread()
 
 void CTransfers::Add(CTransfer* pTransfer)
 {
-	CQuickLock oLock( m_pSection );
-
 	assert( pTransfer->IsValid() );
-	WSAEventSelect( pTransfer->m_hSocket, GetWakeupEvent(), FD_CONNECT|FD_READ|FD_WRITE|FD_CLOSE );
 
+	StartThread();
+
+	CQuickLock oLock( m_pSection );
 	assert( std::find( m_pList.begin(), m_pList.end(), pTransfer ) == m_pList.end() );
 	m_pList.push_front( pTransfer );
 
-	StartThread();
+	if ( ! UVLoop.IsRunning() || ! m_bActive.load() )
+		return;
+
+	// Sequence number assigned under m_pSection makes Add/Remove ordering on the
+	// loop thread deterministic while never dereferencing pTransfer from a queue.
+	const uint64_t nGen = ++m_nGen;
+	const SOCKET hSocket = pTransfer->m_hSocket;
+
+	if ( UVLoop.IsLoopThread() )
+	{
+		StartPoll( pTransfer, hSocket, nGen );
+	}
+	else
+	{
+		// Post (not RunInLoop) while holding m_pSection: OnUVPoll also takes this
+		// lock, so a synchronous wait here could deadlock the UVLoop thread.
+		UVLoop.Post( [ this, pTransfer, hSocket, nGen ]()
+		{
+			StartPoll( pTransfer, hSocket, nGen );
+		} );
+	}
 }
 
 void CTransfers::Remove(CTransfer* pTransfer)
 {
 	CQuickLock oLock( m_pSection );
 
-	if ( pTransfer->IsValid() )
-		WSAEventSelect( pTransfer->m_hSocket, GetWakeupEvent(), 0 );
-
 	if ( auto it = std::find( m_pList.begin(), m_pList.end(), pTransfer ); it != m_pList.end() )
 		m_pList.erase( it );
+
+	if ( ! UVLoop.IsRunning() )
+		return;
+
+	const uint64_t nGen = ++m_nGen;
+
+	if ( UVLoop.IsLoopThread() )
+	{
+		// Stop the handle immediately: the caller may delete pTransfer right after Remove().
+		StopPoll( pTransfer, nGen );
+	}
+	else
+	{
+		UVLoop.Post( [ this, pTransfer, nGen ]()
+		{
+			StopPoll( pTransfer, nGen );
+		} );
+	}
 }
 
 //////////////////////////////////////////////////////////////////////
-// CTransfers thread run
+// CTransfers libuv poll registration (loop thread only)
 
-void CTransfers::OnRun()
+void CTransfers::StartPoll(CTransfer* pTransfer, SOCKET hSocket, uint64_t nGen)
 {
-	while ( IsThreadEnabled() )
+	// A later Remove() on another thread has already superseded this Add().
+	if ( nGen <= m_nLoopGen )
+		return;
+	m_nLoopGen = nGen;
+
+	if ( hSocket == INVALID_SOCKET )
+		return;
+
+	uv_poll_t* poll = new uv_poll_t();
+	poll->data = pTransfer;
+
+	if ( uv_poll_init_socket( UVLoop.GetLoop(), poll, hSocket ) == 0 )
 	{
-		Doze( Settings.General.MinTransfersRest );
-
-		if ( ! theApp.m_bLive || ! Handshakes.IsValid() || ! Datagrams.IsValid() )
-		{
-			Sleep( 0 );
-			continue;
-		}
-
-		EDClients.OnRun();
-
-		if ( ! IsThreadEnabled() )
-			break;
-
-		DCClients.OnRun();
-
-		if ( ! IsThreadEnabled() )
-			break;
-
-		OnRunTransfers();
-
-		if ( ! IsThreadEnabled() )
-			break;
-
-		Downloads.OnRun();
-
-		if ( ! IsThreadEnabled() )
-			break;
-
-		Uploads.OnRun();
-		
-		OnCheckExit();
-
-		TransferFiles.CommitDeferred();
+		uv_poll_start( poll, UV_READABLE | UV_WRITABLE, OnUVPoll );
+		m_pPolls[ pTransfer ] = poll;
 	}
-
-	Downloads.m_nComplete	= 0;
-	Downloads.m_nTotal		= 0;
-	Downloads.m_nTransfers	= 0;
-	Downloads.m_nBandwidth	= 0;
-	Uploads.m_nCount		= 0;
-	Uploads.m_nBandwidth	= 0;
+	else
+	{
+		poll->data = NULL;
+		delete poll;
+	}
 }
 
-void CTransfers::OnRunTransfers()
+void CTransfers::StopPoll(CTransfer* pTransfer, uint64_t nGen)
 {
-	// Quick check to avoid locking
-	if ( m_pList.empty() )
+	if ( nGen > m_nLoopGen )
+		m_nLoopGen = nGen;
+
+	auto it = m_pPolls.find( pTransfer );
+	if ( it == m_pPolls.end() )
 		return;
 
-	// Spend here no more than 250 ms at once
-	uint32_t nBegin = GetTickCount();
-	CRazaSingleLock oLock( &m_pSection, FALSE );
-	if ( ! oLock.Lock( 250 ) )
+	uv_poll_t* poll = it->second;
+	m_pPolls.erase( it );
+	poll->data = NULL;
+	uv_poll_stop( poll );
+	uv_close( reinterpret_cast< uv_handle_t* >( poll ), OnUVPollClosed );
+}
+
+//////////////////////////////////////////////////////////////////////
+// CTransfers libuv callbacks
+
+void CTransfers::OnUVTimer(uv_timer_t* handle)
+{
+	CTransfers* pSelf = static_cast< CTransfers* >( handle->data );
+	if ( ! pSelf || ! pSelf->m_bActive.load() )
 		return;
 
-	++m_nRunCookie;
+	uint32_t nRest = Settings.General.MinTransfersRest;
+	if ( nRest < 1 ) nRest = 1;
+	if ( nRest > 100 ) nRest = 100;
+	uv_timer_set_repeat( handle, nRest );
 
-	while ( ! m_pList.empty() && GetTickCount() - nBegin < 250 && m_pList.GetHead()->m_nRunCookie != m_nRunCookie )
+	pSelf->OnTick();
+}
+
+void CTransfers::OnUVTimerClosed(uv_handle_t* /*handle*/)
+{
+	if ( Transfers.m_hTimerClosed )
+		SetEvent( Transfers.m_hTimerClosed );
+}
+
+void CTransfers::OnUVPoll(uv_poll_t* handle, int status, int /*events*/)
+{
+	CTransfer* pTransfer = static_cast< CTransfer* >( handle->data );
+	if ( ! pTransfer )
+		return;
+
+	CQuickLock oLock( Transfers.m_pSection );
+	if ( status < 0 )
 	{
-		CTransfer* pTransfer = m_pList.front();
-		m_pList.pop_front();
-		m_pList.push_back( pTransfer );
-		pTransfer->m_nRunCookie = m_nRunCookie;
-		pTransfer->DoRun();
+		pTransfer->Close();
+		return;
 	}
+
+	pTransfer->DoRun();
+}
+
+void CTransfers::OnUVPollClosed(uv_handle_t* handle)
+{
+	delete reinterpret_cast< uv_poll_t* >( handle );
+}
+
+//////////////////////////////////////////////////////////////////////
+// CTransfers periodic tick driven by the libuv timer
+
+void CTransfers::OnTick()
+{
+	if ( ! theApp.m_bLive || ! Handshakes.IsValid() || ! Datagrams.IsValid() )
+	{
+		Sleep( 0 );
+		return;
+	}
+
+	EDClients.OnRun();
+
+	if ( ! m_bActive.load() )
+		return;
+
+	DCClients.OnRun();
+
+	if ( ! m_bActive.load() )
+		return;
+
+	Downloads.OnRun();
+
+	if ( ! m_bActive.load() )
+		return;
+
+	Uploads.OnRun();
+
+	OnCheckExit();
+
+	TransferFiles.CommitDeferred();
 }
 
 void CTransfers::OnCheckExit()
@@ -201,7 +339,9 @@ void CTransfers::OnCheckExit()
 				EDClients.GetCount() == 0 &&
 				DCClients.GetCount() == 0 )
 			{
-				Exit();
+				m_bActive.store( false );
+				if ( UVLoop.IsRunning() && m_bTimerInitialized )
+					uv_timer_stop( &m_uvTimer );
 			}
 		}
 	}

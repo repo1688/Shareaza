@@ -56,6 +56,7 @@ find_package(ZLIB CONFIG REQUIRED COMPONENTS static)
 find_package(miniupnpc CONFIG REQUIRED)
 find_package(tinyxml2 CONFIG REQUIRED)
 find_package(OpenSSL REQUIRED)
+find_package(libuv CONFIG REQUIRED)
 
 set(SHAREAZA_SOURCES
     BENode.cpp
@@ -175,6 +176,7 @@ set(SHAREAZA_SOURCES
     Transfer.cpp
     TransferFile.cpp
     Transfers.cpp
+    UVLoop.cpp
     UploadFile.cpp
     UploadFiles.cpp
     UploadQueue.cpp
@@ -280,6 +282,7 @@ target_link_libraries(Shareaza PRIVATE
     ZLIB::ZLIBSTATIC
     miniupnpc::miniupnpc
     tinyxml2::tinyxml2
+    libuv::uv_a
     OpenSSL::SSL
     OpenSSL::Crypto
     crypt32

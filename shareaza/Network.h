@@ -2,6 +2,7 @@
 
 #include "ThreadImpl.h"
 #include "Settings.h"
+#include <uv.h>
 #include <openssl/ssl.h>
 #include <openssl/err.h>
 
@@ -82,15 +83,10 @@ protected:
 		PROTOCOLID	m_nProtocol;
 		uint16_t		m_nPort;
 		uint8_t		m_nCommand;
-		union
-		{
-			char	m_pBuffer[ MAXGETHOSTSTRUCT ];
-			HOSTENT	m_pHost;
-		};
+		bool		m_bCancelled;
 	} ResolveStruct;
 
-	// Phase 3: CMap<HANDLE,HANDLE,ResolveStruct*,ResolveStruct*> → std::unordered_map
-	typedef std::unordered_map< HANDLE, ResolveStruct* > CResolveMap;
+	typedef std::unordered_map< uv_getaddrinfo_t*, ResolveStruct* > CResolveMap;
 
 	CResolveMap					m_pLookups;
 	mutable CRazaCriticalSection	m_pLookupsSection;
@@ -160,10 +156,11 @@ protected:
 	// Handle and destroy query hits
 	bool		ProcessQueryHits(CNetwork::CJob& oJob);
 
-	// Get asynchronously resolved host
-	ResolveStruct* GetResolve(HANDLE hAsync);
+	// libuv getaddrinfo completion
+	static void OnResolve(uv_getaddrinfo_t* req, int status, addrinfo* res);
+	void HandleResolved(const ResolveStruct* pResolve, const IN_ADDR* pAddress);
 
-	// Clear asynchronous resolver queue
+	// Cancel pending libuv DNS requests
 	void		ClearResolve();
 
 	// Restore WinINet connection to Internet
@@ -225,8 +222,6 @@ public:
 	BOOL		RoutePacket(CG2Packet* pPacket);
 	BOOL		SendPush(const Hashes::Guid& oGUID, uint32_t nIndex = 0);
 	BOOL		RouteHits(CQueryHit* pHits, CPacket* pPacket);
-	void		OnWinsock(WPARAM wParam, LPARAM lParam);
-
 	// Handle push for downloads, chats and browsers
 	BOOL		OnPush(const Hashes::Guid& oGUID, CConnection* pConnection);
 

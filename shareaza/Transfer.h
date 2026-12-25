@@ -13,7 +13,6 @@ public:
 
 	SOCKADDR_IN			m_pServer;			// Reference server (ED2K, DC++)
 	std::wstring				m_sRemoteNick;		// Remote user nick
-	uint32_t				m_nRunCookie;
 	CListCompat< std::wstring >	m_pSourcesSent;
 	// Phase 3: vector<CString> 替代原 MFC 动态数组（无需 POSITION/Find 语义）
 	std::vector< std::wstring >	m_pHeaderName;

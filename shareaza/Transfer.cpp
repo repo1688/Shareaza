@@ -11,7 +11,6 @@
 CTransfer::CTransfer(PROTOCOLID nProtocol)
 	: CConnection		( nProtocol )
 	, m_pServer			( SOCKADDR_IN() )
-	, m_nRunCookie		( 0 )
 	, m_nState			( 0 )
 	, m_nBandwidth		( 0ul )
 	, m_nOffset			( SIZE_UNKNOWN )

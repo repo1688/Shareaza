@@ -1,4 +1,5 @@
 #include "StdAfx.h"
+#include "UVLoop.h"
 #include "Shareaza.h"
 #include "Settings.h"
 #include "Security.h"
@@ -56,11 +57,8 @@ BOOL CShakeNeighbour::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, BOOL bA
 	// Connect the socket in this object to the given ip address and port number
 	if ( CConnection::ConnectTo( pAddress, nPort ) )
 	{
-		// Have Windows signal our event when the state of the socket changes
-		WSAEventSelect(                                   // Associate an event object with a specified set of network events
-			m_hSocket,                                    // The socket
-			Network.GetWakeupEvent(),                     // Signal this event when the following network events happen
-			FD_CONNECT | FD_READ | FD_WRITE | FD_CLOSE ); // Connection completed, ready to read or write, or socket closed
+		// libuv-backed readiness: signal the network thread when the socket is ready
+		UVWakeup.Watch( m_hSocket, Network.GetWakeupEvent(), UV_READABLE | UV_WRITABLE );
 
 		// Report that we are attempting this connection
 		wprintf( L"Initiating a neighbour connection to %s port %i...\n", m_sAddress.c_str(), htons( m_pHost.sin_port ) );
@@ -89,11 +87,8 @@ BOOL CShakeNeighbour::ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort, BOOL b
 	// Connect the socket in this object to the given ip address and port number
 	if ( CConnection::ConnectTo( pAddress, nPort ) )
 	{
-		// Have Windows signal our event when the state of the socket changes
-		WSAEventSelect(                                   // Associate an event object with a specified set of network events
-			m_hSocket,                                    // The socket
-			Network.GetWakeupEvent(),                     // Signal this event when the following network events happen
-			FD_CONNECT | FD_READ | FD_WRITE | FD_CLOSE ); // Connection completed, ready to read or write, or socket closed
+		// libuv-backed readiness: signal the network thread when the socket is ready
+		UVWakeup.Watch( m_hSocket, Network.GetWakeupEvent(), UV_READABLE | UV_WRITABLE );
 
 		// Report that we are attempting this connection
 		wprintf( L"Initiating a neighbour connection to %s port %i...\n", m_sAddress.c_str(), htons( m_pHostIPv6.sin6_port ) );
@@ -127,11 +122,8 @@ void CShakeNeighbour::AttachTo(CConnection* pConnection)
 	// Call CConnection::AttachTo to copy pConnection into the CConnection core of this CShakeNeighbour object
 	CConnection::AttachTo( pConnection );
 
-	// Have Windows signal our event when the state of the socket changes
-	WSAEventSelect(                      // Associate an event object with a specified set of network events
-		m_hSocket,                       // The socket
-		Network.GetWakeupEvent(),        // Signal this event when the following network events happen
-		FD_READ | FD_WRITE | FD_CLOSE ); // Signal it when the socket is ready to read or write, or closed
+	// libuv-backed readiness for the attached neighbour socket
+	UVWakeup.Watch( m_hSocket, Network.GetWakeupEvent(), UV_READABLE | UV_WRITABLE );
 
 	// Put this CShakeNeighbour object into the Handshake1 state (do)
 	m_nState = nrsHandshake1; // We are waiting the request message
