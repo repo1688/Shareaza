@@ -750,26 +750,6 @@ BOOL CShareazaApp::OpenDownload(const wchar_t* lpszFileName, BOOL bDoIt)
 
 void CShareazaApp::InitResources()
 {
-	// Set Build Date：解析编译器 __DATE__（"Mmm dd yyyy"）生成 YYYYMMDD，替代 MFC COleDateTime
-	{
-		char szMonth[4] = {};
-		int32_t nDay = 0;
-		int32_t nYear = 0;
-		if ( sscanf_s( __DATE__, "%3s %d %d", szMonth, (uint32_t)sizeof( szMonth ), &nDay, &nYear ) == 3 )
-		{
-			static const char* szMonths[] = { "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-				"Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
-			for ( int32_t i = 0; i < 12; ++i )
-			{
-				if ( strcmp( szMonth, szMonths[i] ) == 0 )
-				{
-					m_sBuildDate = std::format( L"{:04}{:02}{:02}",  nYear,  i + 1,  nDay  );
-					break;
-				}
-			}
-		}
-	}
-
 	// Get .exe-file name
 	GetModuleFileName( NULL, ( m_strBinaryPath.resize( std::max( size_t( MAX_PATH ), m_strBinaryPath.size() ) ), &m_strBinaryPath[0] ), MAX_PATH );
 	m_strBinaryPath.resize( MAX_PATH );
@@ -869,9 +849,13 @@ void CShareazaApp::ShowStartupText()
 	std::wstring strBody;
 	LoadString( strBody, IDS_SYSTEM_MESSAGE );
 
-	/* Replace */ for ( size_t rpos = 0; ( rpos = strBody.find(  L"(version)", rpos ) ) != std::wstring::npos; ) { strBody.replace( rpos, wcslen(  L"(version)" ), 
-		( theApp.m_sVersion + L" (" + theApp.m_sBuildDate + L")" ).c_str()  ); rpos += wcslen( 
-		( theApp.m_sVersion + L" (" + theApp.m_sBuildDate + L")" ).c_str()  ); };
+	const std::wstring sPlaceholder = L"(version)";
+	const std::wstring sVersion = theApp.m_sVersion;
+	for ( size_t rpos = 0; ( rpos = strBody.find( sPlaceholder, rpos ) ) != std::wstring::npos; )
+	{
+		strBody.replace( rpos, sPlaceholder.size(), sVersion );
+		rpos += sVersion.size();
+	}
 
 	for ( strBody += '\n' ; strBody.length() ; )
 	{

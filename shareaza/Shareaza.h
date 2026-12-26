@@ -81,7 +81,6 @@ public:
 	std::wstring				m_sVersion;					// x.x.x.x
 	std::wstring				m_sVersionLong;				// x.x.x.x Release/Debug 32-bit/64-bit (rXXXX date)
 	std::wstring				m_sSmartAgent;				// Shareaza x.x.x.x
-	std::wstring				m_sBuildDate;
 	std::wstring				m_strBinaryPath;			// Shareaza.exe path
 	// 深度去 GUI：无主窗口句柄，交互与退出信号经 m_hMainWakeup/m_bShutdownRequested
 	volatile bool		m_bInteractive;				// Shareaza begins initialization
