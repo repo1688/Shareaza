@@ -259,11 +259,6 @@ typedef void* POSITION;		// 容器迭代句柄（CListCompat / CAtlMapCompat 使
 // （CArchive 归档层与全部旧二进制 Serialize 已移除，持久化统一走 tinyxml2。）
 #include "NativeFile.h"
 
-#include "augment/augment.hpp"
-using augment::implicit_cast;
-using augment::auto_ptr;
-using augment::auto_array;
-
 #include "../HashLib/HashLib.h"
 
 #include "RegExpHelper.h"

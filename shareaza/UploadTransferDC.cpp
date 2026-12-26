@@ -179,7 +179,7 @@ BOOL CUploadTransferDC::OnWrite()
 			// Reading next data chunk of file
 			QWORD nToRead = std::min( m_nLength - m_nPosition, 1024000ull ); // 1000 KB
 			QWORD nRead = 0;
-			auto_array< uint8_t > pBuffer( new uint8_t[ (size_t)nToRead ] );
+			std::unique_ptr< uint8_t[] > pBuffer( new uint8_t[ (size_t)nToRead ] );
 			if ( ! ReadFile( m_nFileBase + m_nOffset + m_nPosition,
 				pBuffer.get(), nToRead, &nRead ) || nToRead != nRead )
 			{

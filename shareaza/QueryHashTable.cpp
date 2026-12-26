@@ -473,7 +473,7 @@ bool CQueryHashTable::PatchTo(const CQueryHashTable* pTarget,
 	}
 
 	uint32_t nCompress = 0;
-	auto_array< uint8_t > pCompress( CZLib::Compress( pBuffer, m_nHash / ( 8 / nBits ), &nCompress ) );
+	std::unique_ptr< uint8_t[] > pCompress( CZLib::Compress( pBuffer, m_nHash / ( 8 / nBits ), &nCompress ) );
 
 	delete [] pBuffer;
 

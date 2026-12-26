@@ -506,7 +506,7 @@ bool CLibraryBuilder::HashFile(const wchar_t* szPath, HANDLE hFile)
 	nSizeHigh	= (uint32_t)( nFileBase >> 32 );
 	SetFilePointer( hFile, nSizeLow, (PLONG)&nSizeHigh, FILE_BEGIN );
 
-	auto_ptr< CFileHash > pFileHash( new CFileHash( nFileSize ) );
+	std::unique_ptr< CFileHash > pFileHash( new CFileHash( nFileSize ) );
 	if ( ! pFileHash.get() )
 		// Out of memory
 		return false;

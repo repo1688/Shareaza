@@ -483,7 +483,7 @@ CXMLElement* CXMLElement::FromFile(HANDLE hFile, BOOL bHeader)
 	uint32_t nByte = GetFileSize( hFile, NULL );
 	if ( nByte > 4096*1024 ) return FALSE;
 
-	auto_array< uint8_t > pByte( new uint8_t[ nByte ] );
+	std::unique_ptr< uint8_t[] > pByte( new uint8_t[ nByte ] );
 
 	if ( ! ReadFile( hFile, pByte.get(), nByte, (LPDWORD)&nByte, NULL ) ) return FALSE;
 

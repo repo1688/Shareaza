@@ -401,7 +401,7 @@ uint32_t CBTInfo::GetInfoSize() const
 
 BOOL CBTInfo::LoadTorrentBuffer(const CBuffer* pBuffer)
 {
-	auto_ptr< CBENode > pNode ( CBENode::Decode( pBuffer ) );
+	std::unique_ptr< CBENode > pNode ( CBENode::Decode( pBuffer ) );
 	if ( ! pNode.get() )
 	{
 		wprintf( L"[BT] Failed to decode torrent data: %s\n", pBuffer->ReadString( (size_t)-1 ).c_str() );

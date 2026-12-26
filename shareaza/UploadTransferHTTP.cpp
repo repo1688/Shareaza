@@ -1160,7 +1160,7 @@ BOOL CUploadTransferHTTP::OnWrite()
 		}
 
 		QWORD nPacket = std::min( m_nLength - m_nPosition, 1024000ull ); // 1000 KB
-		auto_array< uint8_t > pBuffer( new uint8_t[ (size_t)nPacket ] );
+		std::unique_ptr< uint8_t[] > pBuffer( new uint8_t[ (size_t)nPacket ] );
 
 		if ( m_bBackwards )
 		{

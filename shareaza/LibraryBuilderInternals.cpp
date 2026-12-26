@@ -137,7 +137,7 @@ bool CLibraryBuilderInternals::ReadMP3Frames(uint32_t nIndex, HANDLE hFile)
 {
 	SetFilePointer( hFile, 0, NULL, FILE_BEGIN );
 
-	auto_ptr< CXMLElement > pXML( new CXMLElement( NULL, L"audio" ) );
+	std::unique_ptr< CXMLElement > pXML( new CXMLElement( NULL, L"audio" ) );
 
 	if ( ! ScanMP3Frame( pXML.get(), hFile, 0 ) )
 		return false;
@@ -358,14 +358,14 @@ bool CLibraryBuilderInternals::ScanMP3Frame(CXMLElement* pXML, HANDLE hFile, uin
 
 bool CLibraryBuilderInternals::ReadVersion(uint32_t nIndex, const wchar_t* pszPath)
 {
-	auto_ptr< CXMLElement > pXML( new CXMLElement( NULL, L"application" ) );
+	std::unique_ptr< CXMLElement > pXML( new CXMLElement( NULL, L"application" ) );
 	if ( pXML.get() )
 	{
 		if ( uint32_t dwSize = GetFileVersionInfoSize( (wchar_t*)pszPath, (LPDWORD)&dwSize) )
 		{
 			pXML->AddAttribute( L"os", L"Windows" );
 
-			auto_array< uint8_t > pBuffer( new uint8_t[ dwSize ] );
+			std::unique_ptr< uint8_t[] > pBuffer( new uint8_t[ dwSize ] );
 			if ( pBuffer.get() && GetFileVersionInfo( (wchar_t*)pszPath, NULL, dwSize, pBuffer.get() ) )
 			{
 				const uint32_t nLangId = GetBestLanguageId( pBuffer.get() );
@@ -1043,7 +1043,7 @@ bool CLibraryBuilderInternals::ReadASF(uint32_t nIndex, HANDLE hFile)
 			{
 				if ( !nStrLen[ nStr ] || nStrLen[ nStr ] & 1 )
 					continue;
-				auto_array< wchar_t > pStr( new wchar_t[ nStrLen[ nStr ] / 2 ] );
+				std::unique_ptr< wchar_t[] > pStr( new wchar_t[ nStrLen[ nStr ] / 2 ] );
 				if ( ! ReadFile( hFile, pStr.get(), nStrLen[ nStr ], (LPDWORD)&nRead, NULL ) )
 					return false;
 				if ( nRead != nStrLen[ nStr ] )
@@ -1104,14 +1104,14 @@ bool CLibraryBuilderInternals::ReadASF(uint32_t nIndex, HANDLE hFile)
 				if ( nRead != sizeof(nValueLen) )
 					return false;
 
-				auto_array< wchar_t > pStr1( new wchar_t[ nNameLen + 1 ] );
+				std::unique_ptr< wchar_t[] > pStr1( new wchar_t[ nNameLen + 1 ] );
 				if ( ! ReadFile( hFile, pStr1.get(), nNameLen * 2, (LPDWORD)&nRead, NULL ) )
 					return false;
 				if ( nRead != (uint32_t)nNameLen * 2 )
 					return false;
 				pStr1[ nNameLen ] = 0;
 
-				auto_array< wchar_t > pStr2( new wchar_t[ nValueLen + 1 ] );
+				std::unique_ptr< wchar_t[] > pStr2( new wchar_t[ nValueLen + 1 ] );
 				if ( ! ReadFile( hFile, pStr2.get(), nValueLen * 2, (LPDWORD)&nRead, NULL ) )
 					return false;
 				if ( nRead != (uint32_t)nValueLen * 2 )
@@ -1147,7 +1147,7 @@ bool CLibraryBuilderInternals::ReadASF(uint32_t nIndex, HANDLE hFile)
 		SetFilePointer( hFile, dwPosition + (uint32_t)nSize, NULL, FILE_BEGIN );
 	}
 
-	auto_ptr< CXMLElement > pXML( new CXMLElement(
+	std::unique_ptr< CXMLElement > pXML( new CXMLElement(
 		NULL, bVideo ? L"video" : L"audio" ) );
 	std::wstring strItem;
 
@@ -1239,7 +1239,7 @@ bool CLibraryBuilderInternals::ReadMPEG(uint32_t nIndex, HANDLE hFile)
 	if ( nHeader != 7 )
 		return false;
 
-	auto_ptr< CXMLElement > pXML( new CXMLElement( NULL, L"video" ) );
+	std::unique_ptr< CXMLElement > pXML( new CXMLElement( NULL, L"video" ) );
 	std::wstring strItem;
 
 	uint32_t nWidth, nHeight;
@@ -1316,7 +1316,7 @@ bool CLibraryBuilderInternals::ReadOGG(uint32_t nIndex, HANDLE hFile)
 	uint32_t nComments = *(uint32_t*)pOGG;
 	pOGG += 4; nOGG -= 4;
 
-	auto_ptr< CXMLElement > pXML( new CXMLElement( NULL, L"audio" ) );
+	std::unique_ptr< CXMLElement > pXML( new CXMLElement( NULL, L"audio" ) );
 
 	for ( ; nComments && nOGG > 4 ; nComments-- )
 	{
@@ -1336,7 +1336,7 @@ bool CLibraryBuilderInternals::ReadOGG(uint32_t nIndex, HANDLE hFile)
 
 		// decode UTF-8 string
 		int32_t nLength = strValue.length();
-		auto_array< CHAR > pszDest( new CHAR[ nLength ] );
+		std::unique_ptr< CHAR[] > pszDest( new CHAR[ nLength ] );
 		for ( int32_t nLen = 0 ; nLen < nLength ; nLen++ )
 			pszDest[ nLen ] = (CHAR)strValue[  nLen  ];
 		strValue = UTF8Decode( pszDest.get(), nLength );
@@ -1501,7 +1501,7 @@ uint8_t* CLibraryBuilderInternals::ReadOGGPage(HANDLE hFile, uint32_t& nBuffer, 
 		if ( nBuffer < nMinSize )
 			return NULL;
 
-		auto_array< uint8_t > pBuffer( new uint8_t[ nBuffer ] );
+		std::unique_ptr< uint8_t[] > pBuffer( new uint8_t[ nBuffer ] );
 		if ( ReadFile( hFile, pBuffer.get(), nBuffer, (LPDWORD)&nRead, NULL ) &&
 			nRead == nBuffer )
 			return pBuffer.release();
@@ -1549,7 +1549,7 @@ bool CLibraryBuilderInternals::ReadAPE(uint32_t nIndex, HANDLE hFile, bool bPref
 	uint32_t nRead;
 	APE_TAG_FOOTER pFooter;
 
-	auto_ptr< CXMLElement > pXML( new CXMLElement( NULL, L"audio" ) );
+	std::unique_ptr< CXMLElement > pXML( new CXMLElement( NULL, L"audio" ) );
 
 	SetFilePointer( hFile, -(LONG)sizeof(pFooter), NULL, FILE_END );
 	if ( ! ReadFile( hFile, &pFooter, sizeof(pFooter), (LPDWORD)&nRead, NULL ) )
@@ -1598,7 +1598,7 @@ bool CLibraryBuilderInternals::ReadAPE(uint32_t nIndex, HANDLE hFile, bool bPref
 		if ( nRead != 1 || strKey.length() >= 255 )
 			break;
 
-		auto_array< CHAR > pszInput( new CHAR[ nLength ] );
+		std::unique_ptr< CHAR[] > pszInput( new CHAR[ nLength ] );
 		if ( ! ReadFile( hFile, pszInput.get(), nLength, (LPDWORD)&nRead, NULL ) )
 			break;
 		if ( nLength != nRead )
@@ -2056,7 +2056,7 @@ bool CLibraryBuilderInternals::ReadAVI(uint32_t nIndex, HANDLE hFile)
 	strCodec.assign( szCodec, szCodec + 4 );
 
 	bool bMoviFound = false, bInfoFound = false;
-	auto_ptr< CXMLElement > pXML( new CXMLElement( NULL, L"video" ) );
+	std::unique_ptr< CXMLElement > pXML( new CXMLElement( NULL, L"video" ) );
 
 	do
 	{
@@ -2086,7 +2086,7 @@ bool CLibraryBuilderInternals::ReadAVI(uint32_t nIndex, HANDLE hFile)
 					uint32_t nDataLength = 0;
 					ReadDwordOrBreak( hFile, nDataLength, nRead )
 
-					auto_array< CHAR > strData( new CHAR[ nDataLength ] );
+					std::unique_ptr< CHAR[] > strData( new CHAR[ nDataLength ] );
 					if ( ! ReadFile( hFile, (uint8_t*)strData.get(), nDataLength, (LPDWORD)&nRead, NULL ) )
 						break;
 					if ( nRead != nDataLength )
@@ -2388,7 +2388,7 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, const wcha
 
 	if ( ! nCount )
 		return false;
-	auto_array< uint32_t > pOffset( new uint32_t[ nCount ] );
+	std::unique_ptr< uint32_t[] > pOffset( new uint32_t[ nCount ] );
 	if ( ! pOffset.get() )
 		return false;
 	ZeroMemory( pOffset.get(), sizeof( uint32_t ) * nCount );
@@ -2476,7 +2476,7 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, const wcha
 	// collect author, title if file name contains "book" keyword
 	bool bBook = ( _tcsistr( pszPath, L"book" ) != NULL );
 
-	auto_ptr< CXMLElement > pXML( new CXMLElement(
+	std::unique_ptr< CXMLElement > pXML( new CXMLElement(
 		NULL, bBook ? L"book" : L"wordprocessing" ) );
 
 	if ( const wchar_t* pszName = _tcsrchr( pszPath, '\\' ) )
@@ -2773,7 +2773,7 @@ std::wstring	CLibraryBuilderInternals::DecodePDFText(std::wstring strInput)
 		bWide = true;
 	}
 
-	auto_array< wchar_t > pByte( new wchar_t[ nByte + 1 ] );
+	std::unique_ptr< wchar_t[] > pByte( new wchar_t[ nByte + 1 ] );
 
 	if ( bHex )
 	{
@@ -3171,7 +3171,7 @@ bool CLibraryBuilderInternals::ReadCHM(uint32_t nIndex, HANDLE hFile, const wcha
 	std::wstring strLine;
 	bool bBook = ( _tcsistr( pszPath, L"book" ) != NULL );
 
-	auto_ptr< CXMLElement > pXML( new CXMLElement(
+	std::unique_ptr< CXMLElement > pXML( new CXMLElement(
 		NULL, bBook ? L"book" : L"wordprocessing" ) );
 
 	if ( const wchar_t* pszName = _tcsrchr( pszPath, '\\' ) )
@@ -3244,7 +3244,7 @@ bool CLibraryBuilderInternals::ReadCHM(uint32_t nIndex, HANDLE hFile, const wcha
 		if ( bCorrupted )
 			nData = 1;
 
-		auto_array< CHAR > szMetadata( new CHAR[ nData ] );
+		std::unique_ptr< CHAR[] > szMetadata( new CHAR[ nData ] );
 		if ( ! ReadFile( hFile, szMetadata.get(), nData, (LPDWORD)&nRead, NULL ) )
 			break;
 		if ( nRead != nData )
@@ -3337,7 +3337,7 @@ bool CLibraryBuilderInternals::ReadTorrent(uint32_t nIndex, HANDLE /*hFile*/, co
 	if ( ! oTorrent.LoadTorrentFile( pszPath ) )
 		return false;
 
-	auto_ptr< CXMLElement > pXML( new CXMLElement( NULL, L"torrent" ) );
+	std::unique_ptr< CXMLElement > pXML( new CXMLElement( NULL, L"torrent" ) );
 
 	if ( oTorrent.m_oBTH )
 		pXML->AddAttribute( L"hash", oTorrent.m_oBTH.toString().c_str() );

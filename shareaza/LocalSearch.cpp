@@ -189,7 +189,7 @@ bool CLocalSearch::ExecuteSharedFiles(INT_PTR nMaximum, INT_PTR& nHits)
 		DispatchPacket( FoldersToPacket() );
 	}
 
-	auto_ptr< CFileList > pFiles( Library.Search(
+	std::unique_ptr< CFileList > pFiles( Library.Search(
 		m_pSearch, (int32_t)nMaximum, FALSE,
 		// Ghost files only for G2
 		m_nProtocol != PROTOCOL_G2 ) );
@@ -1031,7 +1031,7 @@ void CLocalSearch::WriteTrailerG1(CG1Packet* pPacket, CSchemaMap& pSchemas, uint
 	// Compress XML
 	uint32_t nXMLLength = sXML.length();
 	uint32_t nCompressedXMLLength = 0;
-	auto_array< uint8_t > pCompressedXML;
+	std::unique_ptr< uint8_t[] > pCompressedXML;
 	if ( nXMLLength )
 	{
 		pCompressedXML = CZLib::Compress( sXML.c_str(), nXMLLength, &nCompressedXMLLength );

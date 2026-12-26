@@ -152,7 +152,7 @@ CGGEPItem* CGGEPBlock::ReadItem(uint8_t nFlags)
 	}
 	szID[ nIDLen ] = 0;
 
-	auto_ptr< CGGEPItem > pItem( new CGGEPItem( szID ) );
+	std::unique_ptr< CGGEPItem > pItem( new CGGEPItem( szID ) );
 	if ( ! pItem.get() )
 		// Error: Out of memory
 		return NULL;
@@ -420,7 +420,7 @@ BOOL CGGEPItem::Encode()
 		// No need
 		return FALSE;
 
-	auto_array< uint8_t > pOutput( new uint8_t[ m_nLength * 2 ] );
+	std::unique_ptr< uint8_t[] > pOutput( new uint8_t[ m_nLength * 2 ] );
 	if ( ! pOutput.get() )
 		// Out of memory
 		return FALSE;
@@ -510,7 +510,7 @@ BOOL CGGEPItem::Decode()
 			nDecodedLength++; // + zero byte
 	}
 
-	auto_array< uint8_t > pOutput( new uint8_t[ nDecodedLength ] );
+	std::unique_ptr< uint8_t[] > pOutput( new uint8_t[ nDecodedLength ] );
 	if ( ! pOutput.get() )
 		// Out of memory
 		return FALSE;
@@ -549,7 +549,7 @@ BOOL CGGEPItem::Deflate()
 		return FALSE;
 
 	uint32_t nCompressed = 0;
-	auto_array< uint8_t > pCompressed( CZLib::Compress( m_pBuffer, m_nLength, &nCompressed ) );
+	std::unique_ptr< uint8_t[] > pCompressed( CZLib::Compress( m_pBuffer, m_nLength, &nCompressed ) );
 
 	if ( !pCompressed.get() )
 		return FALSE;
@@ -570,7 +570,7 @@ BOOL CGGEPItem::Inflate()
 	assert( m_nLength );
 
 	uint32_t nCompressed = 0;
-	auto_array< uint8_t > pCompressed( CZLib::Decompress( m_pBuffer, m_nLength, &nCompressed ) );
+	std::unique_ptr< uint8_t[] > pCompressed( CZLib::Decompress( m_pBuffer, m_nLength, &nCompressed ) );
 
 	if ( ! pCompressed.get() )
 		return FALSE;

@@ -380,7 +380,7 @@ bool CG1Packet::ReadXML(CSchemaPtr& pSchema, CXMLElement*& pXML)
 	p = GetCurrent();
 	Seek( len, seekCurrent );
 
-	auto_array< uint8_t > pTmp;
+	std::unique_ptr< uint8_t[] > pTmp;
 	if ( len >= 9 && memcmp( p, "{deflate}", 9 ) == 0 )
 	{
 		// Compressed text

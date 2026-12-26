@@ -429,7 +429,7 @@ blockPair CDownloadTransfer::SelectBlock(const Fragments::List& oPossible, const
 	QWORD nRange[3] = { 0ull, 0ull, 0ull };
 	QWORD nBestRange[3] = { 0ull, 0ull, 0ull };
 
-	Fragments::Fragment oBiggest( 0, 0, 0 ) ;
+	Fragments::Fragment oBiggest( 0, 0 );
 
 	for ( ; pItr != pEnd ; ++pItr )
 	{

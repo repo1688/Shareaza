@@ -125,7 +125,7 @@ protected:
 public:
 	uint8_t				m_nType;
 	uint8_t				m_nExtension;	// Extension type if packet type is a BT_PACKET_EXTENSION
-	auto_ptr< CBENode > m_pNode;		// Extension decoded data
+	std::unique_ptr< CBENode > m_pNode;		// Extension decoded data
 
 	virtual void		Reset();
 	virtual	void		ToBuffer(CBuffer* pBuffer, bool bTCP = true);

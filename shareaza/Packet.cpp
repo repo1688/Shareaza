@@ -204,7 +204,7 @@ void CPacket::WriteString(const wchar_t* pszString, BOOL bNull)
 	// Find out how many ANSI bytes the wide characters will become when converted
 	int32_t nByte = WideCharToMultiByte( CP_ACP, 0, pszString, -1, NULL, 0, NULL, NULL );
 
-	auto_array< CHAR > pszByte( new CHAR[ nByte ] );
+	std::unique_ptr< CHAR[] > pszByte( new CHAR[ nByte ] );
 	if ( pszByte.get() == NULL )
 		return;
 
@@ -249,7 +249,7 @@ void CPacket::WriteStringUTF8(const wchar_t* pszString, BOOL bNull)
 	// Find out how many bytes of ASCII text the wide characters will become when converted with the UTF8 code page
 	int32_t nByte = WideCharToMultiByte( CP_UTF8, 0, pszString, -1, NULL, 0, NULL, NULL );
 
-	auto_array< CHAR > pszByte( new CHAR[ nByte ] );
+	std::unique_ptr< CHAR[] > pszByte( new CHAR[ nByte ] );
 	if ( pszByte.get() == NULL )
 		return;
 

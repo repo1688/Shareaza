@@ -891,7 +891,7 @@ CXMLElement* CQueryHit::ReadXML(CG1Packet* pPacket, int32_t nSize)
 		// Empty packet
 		return NULL;
 
-	auto_array< uint8_t > pRaw( new uint8_t[ nSize ] );
+	std::unique_ptr< uint8_t[] > pRaw( new uint8_t[ nSize ] );
 	if ( ! pRaw.get() )
 		// Out of memory
 		return NULL;
@@ -903,12 +903,12 @@ CXMLElement* CQueryHit::ReadXML(CG1Packet* pPacket, int32_t nSize)
 	{
 		// Deflate data
 		uint32_t nRealSize = 0;
-		auto_array< uint8_t > pText(
+		std::unique_ptr< uint8_t[] > pText(
 			CZLib::Decompress( pRaw.get() + 9, nSize - 10, &nRealSize ) );
 		if ( ! pText.get() )
 			// Invalid data
 			return NULL;
-		pRaw = pText;
+		pRaw = std::move( pText );
 
 		pszXML = pRaw.get();
 		nSize = (int32_t)nRealSize;

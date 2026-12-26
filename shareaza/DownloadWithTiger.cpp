@@ -644,7 +644,7 @@ void CDownloadWithTiger::ContinueValidation()
 	assert( m_nVerifyHash > HASH_NULL );
 	assert( m_nVerifyBlock < 0xFFFFFFFF );
 
-	auto_array< uint8_t > pChunk( new uint8_t[ 256 * 1024ull ] );
+	std::unique_ptr< uint8_t[] > pChunk( new uint8_t[ 256 * 1024ull ] );
 
 	for ( int32_t nRound = IsComplete() ? 10 : 2 ; nRound > 0 && m_nVerifyLength > 0 ; nRound-- )
 	{

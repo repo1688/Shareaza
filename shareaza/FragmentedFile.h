@@ -336,13 +336,14 @@ public:
 //	}
 };
 
-// For auto_ptr< CFragmentedFile >
-namespace augment
+// CFragmentedFile 采用引用计数，unique_ptr 删除器需调用 Release()
+struct CFragmentedFileDeleter
 {
-	template<>
-	inline void checked_delete< CFragmentedFile >(CFragmentedFile* x) noexcept
+	void operator()( CFragmentedFile* p ) const noexcept
 	{
-		if ( x )
-			x->Release();
+		if ( p )
+			p->Release();
 	}
-}
+};
+
+using CFragmentedFilePtr = std::unique_ptr< CFragmentedFile, CFragmentedFileDeleter >;

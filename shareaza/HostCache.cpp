@@ -1092,7 +1092,7 @@ int32_t CHostCache::ImportHubList(CRazaFile* pFile)
 		return 0;
 
 	std::wstring strEncoding;
-	auto_ptr< CXMLElement > pHublist ( CXMLElement::FromString(
+	std::unique_ptr< CXMLElement > pHublist ( CXMLElement::FromString(
 		pBuffer.ReadString( pBuffer.m_nLength ).c_str(), TRUE, &strEncoding ) );
 	if ( _wcsicmp( strEncoding.c_str(), L"utf-8" ) == 0 )
 		// Reload as UTF-8

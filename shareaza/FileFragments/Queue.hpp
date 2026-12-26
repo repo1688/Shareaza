@@ -13,7 +13,6 @@ public:
 	typedef RangeT range_type;
 	typedef ContainerT container_type;
 	typedef typename range_type::size_type range_size_type;
-	typedef typename range_type::payload_type payload_type;
 	typedef typename container_type::value_type value_Type;
 	typedef typename container_type::pointer pointer;
 	typedef typename container_type::const_pointer const_pointer;
@@ -43,11 +42,6 @@ public:
 	void clear() { m_set.clear(); }
 	void push_back(const range_type& value) { m_set.push_back( value ); }
 
-	template< typename input_iterator >            
-	void insert(input_iterator first, input_iterator last)
-	{
-		for ( ; first != last; ) insert( *first++ );
-	}
 	void erase(const range_type& value)
 	{
 		for ( iterator i = begin(); i != end(); )
@@ -62,7 +56,7 @@ public:
 					}
 					else
 					{
-						*i = range_type( value.end(), i->end(), i->value() );
+						*i = range_type( value.end(), i->end() );
 						++i;
 					}
 				}
@@ -70,13 +64,13 @@ public:
 				{
 					if ( value.end() >= i->end() )
 					{
-						*i = range_type( i->begin(), value.begin(), i->value() );
+						*i = range_type( i->begin(), value.begin() );
 						++i;
 					}
 					else
 					{
-						m_set.push_back( range_type( value.end(), i->end(), i->value() ) );
-						*i = range_type( i->begin(), value.begin(), i->value() );
+						m_set.push_back( range_type( value.end(), i->end() ) );
+						*i = range_type( i->begin(), value.begin() );
 						++i;
 					}
 				}
@@ -127,6 +121,6 @@ Queue< RangeT, ContainerT > extract_range(Queue< RangeT, ContainerT >& src, cons
 	return result;
 }
 
-} // namespace types
+} // namespace Ranges
 
 #endif // #ifndef FILEFRAGMENTS_QUEUE_HPP_INCLUDED

@@ -420,7 +420,7 @@ BOOL CUploadTransfer::RequestPartial(CDownload* pDownload)
 	m_bFilePartial = TRUE;
 
 	// Try to get existing file object from download
-	auto_ptr< CFragmentedFile > pFile( pDownload->GetFile() );
+	CFragmentedFilePtr pFile( pDownload->GetFile() );
 	if ( ! pFile.get() )
 		return FALSE;
 
@@ -500,7 +500,7 @@ BOOL CUploadTransfer::OpenFile()
 	if ( IsFileOpen() )
 		return TRUE;
 
-	auto_ptr< CFragmentedFile > pFile( new CFragmentedFile );
+	CFragmentedFilePtr pFile( new CFragmentedFile );
 	if ( pFile.get() && pFile->Open( this, FALSE ) )
 	{
 		AttachFile( pFile.release() );

@@ -16,7 +16,7 @@ public:
 	TRISTATE		m_bVerify;			// Verify status (TRI_TRUE - verified, TRI_FALSE - failed, TRI_UNKNOWN - not yet)
 	uint32_t			m_tReceived;
 private:
-	auto_ptr< CFragmentedFile >	m_pFile;// File(s)
+	CFragmentedFilePtr	m_pFile;// File(s)
 	uint32_t			m_nFileError;		// Last file/disk error
 	std::wstring			m_sFileError;		// More info about error
 

@@ -144,7 +144,7 @@ CNeighbour* CNeighboursWithConnect::ConnectTo(
 	{
 	case PROTOCOL_ED2K:
 		{
-			auto_ptr< CEDNeighbour > pNeighbour( new CEDNeighbour() );
+			std::unique_ptr< CEDNeighbour > pNeighbour( new CEDNeighbour() );
 			if ( pNeighbour->ConnectTo( &pAddress, nPort, bAutomatic ) )
 			{
 				return pNeighbour.release();
@@ -167,7 +167,7 @@ CNeighbour* CNeighboursWithConnect::ConnectTo(
 
 	case PROTOCOL_DC:
 		{
-			auto_ptr< CDCNeighbour > pNeighbour( new CDCNeighbour() );
+			std::unique_ptr< CDCNeighbour > pNeighbour( new CDCNeighbour() );
 			if ( pNeighbour->ConnectTo( &pAddress, nPort, bAutomatic ) )
 			{
 				return pNeighbour.release();
@@ -177,7 +177,7 @@ CNeighbour* CNeighboursWithConnect::ConnectTo(
 
 	default:
 		{
-			auto_ptr< CShakeNeighbour > pNeighbour( new CShakeNeighbour() );
+			std::unique_ptr< CShakeNeighbour > pNeighbour( new CShakeNeighbour() );
 			if ( pNeighbour->ConnectTo( &pAddress, nPort, bAutomatic, bNoUltraPeer ) )
 			{
 				if ( Settings.Gnutella.SpecifyProtocol )
@@ -278,7 +278,7 @@ CNeighbour* CNeighboursWithConnect::ConnectTo(
 	{
 	case PROTOCOL_ED2K:
 		{
-			auto_ptr< CEDNeighbour > pNeighbour( new CEDNeighbour() );
+			std::unique_ptr< CEDNeighbour > pNeighbour( new CEDNeighbour() );
 			if ( pNeighbour->ConnectTo( &pAddress, nPort, bAutomatic ) )
 			{
 				return pNeighbour.release();
@@ -301,7 +301,7 @@ CNeighbour* CNeighboursWithConnect::ConnectTo(
 
 	case PROTOCOL_DC:
 		{
-			auto_ptr< CDCNeighbour > pNeighbour( new CDCNeighbour() );
+			std::unique_ptr< CDCNeighbour > pNeighbour( new CDCNeighbour() );
 			if ( pNeighbour->ConnectTo( &pAddress, nPort, bAutomatic ) )
 			{
 				return pNeighbour.release();
@@ -311,7 +311,7 @@ CNeighbour* CNeighboursWithConnect::ConnectTo(
 
 	default:
 		{
-			auto_ptr< CShakeNeighbour > pNeighbour( new CShakeNeighbour() );
+			std::unique_ptr< CShakeNeighbour > pNeighbour( new CShakeNeighbour() );
 			if ( pNeighbour->ConnectTo( &pAddress, nPort, bAutomatic, bNoUltraPeer ) )
 			{
 				if ( Settings.Gnutella.SpecifyProtocol )

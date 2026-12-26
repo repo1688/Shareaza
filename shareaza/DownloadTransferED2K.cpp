@@ -552,7 +552,7 @@ BOOL CDownloadTransferED2K::OnCompressedPart(CEDPacket* pPacket)
 
 	m_pInflateBuffer->Add( pPacket->m_pBuffer + pPacket->m_nPosition, pPacket->GetRemaining() );
 
-	auto_array< uint8_t > pBuffer( new uint8_t[ BUFFER_SIZE ] );
+	std::unique_ptr< uint8_t[] > pBuffer( new uint8_t[ BUFFER_SIZE ] );
 
 	if ( m_pInflateBuffer->m_nLength > 0 && m_nInflateRead < m_nInflateLength )
 	{
@@ -1070,7 +1070,7 @@ BOOL CDownloadTransferED2K::OnCompressedPart64(CEDPacket* pPacket)
 
 	m_pInflateBuffer->Add( pPacket->m_pBuffer + pPacket->m_nPosition, pPacket->GetRemaining() );
 
-	auto_array< uint8_t > pBuffer( new uint8_t[ BUFFER_SIZE ] );
+	std::unique_ptr< uint8_t[] > pBuffer( new uint8_t[ BUFFER_SIZE ] );
 
 	if ( m_pInflateBuffer->m_nLength > 0 && m_nInflateRead < m_nInflateLength )
 	{

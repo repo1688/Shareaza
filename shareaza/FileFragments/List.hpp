@@ -6,7 +6,7 @@ namespace Ranges
 template< class RangeT, template< class, class > class TraitsT, class ContainerT = std::set
 	<
 		RangeT,
-		RangeCompare< RangeT::size_type, RangeT::payload_type >
+		RangeCompare< RangeT::size_type >
 	> >
 class List : public TraitsT< RangeT, ContainerT >
 {
@@ -17,9 +17,6 @@ public:
 	typedef ContainerT container_type;
 	typedef TraitsT< RangeT, ContainerT > Traits;
 	typedef typename range_type::size_type range_size_type;
-	typedef typename range_type::payload_type payload_type;
-	typedef RangeCompare< payload_type, range_size_type > compare_type;
-	typedef ListError< range_type > ListException;
 	typedef typename container_type::value_type value_Type;
 	typedef typename container_type::pointer pointer;
 	typedef typename container_type::const_pointer const_pointer;
@@ -123,10 +120,6 @@ public:
 		m_set.swap( rhs.m_set );
 	}
 
-	iterator            lower_bound(const range_type& key)       { return m_set.lower_bound( key ); }
-	const_iterator      lower_bound(const range_type& key) const { return m_set.lower_bound( key ); }
-	iterator            upper_bound(const range_type& key)       { return m_set.upper_bound( key ); }
-	const_iterator      upper_bound(const range_type& key) const { return m_set.upper_bound( key ); }
 	iterator_pair       equal_range(const range_type& key)       { return m_set.equal_range( key ); }
 	const_iterator_pair equal_range(const range_type& key) const { return m_set.equal_range( key ); }
 	iterator_pair       merge_range(const range_type& key)
@@ -167,9 +160,11 @@ public:
 	bool overlaps(const range_type& key) const { return m_set.find( key ) != end(); }
 	bool overlaps(const List& rhs) const
 	{
-		return size() < rhs.size()
-			? std::find_if( begin(), end(), overlaps_helper( rhs ) ) != end()
-			: std::find_if( rhs.begin(), rhs.end(), overlaps_helper( *this ) ) != rhs.end();
+		const List& small = size() < rhs.size() ? *this : rhs;
+		const List& large = size() < rhs.size() ? rhs : *this;
+		for ( const_iterator i = small.begin(); i != small.end(); ++i )
+			if ( large.overlaps( *i ) ) return true;
+		return false;
 	}
 	range_size_type overlapping_sum(const range_type& key) const
 	{
@@ -189,26 +184,10 @@ private:
 	container_type m_set;
 	struct cmp_size
 	{
-		typedef RangeT first_argument_type;
-		typedef RangeT second_argument_type;
-		typedef bool result_type;
-
-		result_type operator()(first_argument_type lhs, second_argument_type rhs) const
+		bool operator()(const RangeT& lhs, const RangeT& rhs) const
 		{
 			return lhs.size() < rhs.size();
 		}
-	};
-	struct overlaps_helper
-	{
-		typedef RangeT argument_type;
-		typedef bool result_type;
-
-		overlaps_helper(const List& list) : m_list( list ) { }
-		result_type operator()(argument_type arg) const
-		{
-			return m_list.overlaps( arg );
-		}
-		const List& m_list;
 	};
 };
 
@@ -282,10 +261,8 @@ typename RangeT::size_type List< RangeT, TraitsT, ContainerT >::erase(const Rang
 	if ( value.size() == 0 ) return 0;
 	iterator_pair sequence( equal_range( value ) );
 	if ( sequence.first == sequence.second ) return 0;
-	const range_type front( std::min( sequence.first->begin(), value.begin() ),
-		value.begin(), value.value() );
-	const range_type back( value.end(),
-		std::max( ( --sequence.second )->end(), value.end() ), value.value() );
+	const range_type front( std::min( sequence.first->begin(), value.begin() ), value.begin() );
+	const range_type back( value.end(), std::max( ( --sequence.second )->end(), value.end() ) );
 	range_size_type sum = 0;
 	for ( ++sequence.second; sequence.first != sequence.second; ) sum += erase( sequence.first++ );
 	sum -= insert( sequence.second, front );
@@ -297,7 +274,6 @@ template< class list_type >
 list_type inverse(const list_type& src)
 {
 	typedef typename list_type::range_type range_type;
-	typedef typename list_type::payload_type payload_type;
 	typedef typename list_type::range_size_type range_size_type;
 	typedef typename list_type::const_iterator const_iterator;
 	list_type result( src.limit() );

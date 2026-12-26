@@ -15,8 +15,6 @@ public:
 	typedef RangeT range_type;
 	typedef ContainerT container_type;
 	typedef typename range_type::size_type range_size_type;
-	typedef typename range_type::payload_type payload_type;
-	typedef Ranges::RangeCompare< payload_type, range_size_type > compare_type;
 	typedef typename container_type::iterator iterator;
 	typedef std::pair< iterator, iterator > iterator_pair;
 
@@ -80,19 +78,9 @@ private:
 	range_size_type m_length_sum;
 };
 
-using Ranges::Exception;
-
 typedef Ranges::Range< uint64_t > Fragment;
-typedef Ranges::RangeError< Fragment > FragmentError;
-typedef Ranges::ListError< Fragment > ListError;
 typedef Ranges::List< Fragment, ListTraits > List;
 typedef Ranges::Queue< Fragment > Queue;
-
-//template Fragment;
-//template FragmentError;
-//template ListError;
-//template List;
-//template Queue;
 
 } // namespace Fragments
 

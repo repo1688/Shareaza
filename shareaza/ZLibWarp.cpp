@@ -3,22 +3,22 @@
 #include "Settings.h"
 #include "ZLibWarp.h"
 
-auto_array< uint8_t > CZLib::Compress(LPCVOID pInput, uint32_t nInput, uint32_t* pnOutput, uint32_t nSuggest)
+std::unique_ptr< uint8_t[] > CZLib::Compress(LPCVOID pInput, uint32_t nInput, uint32_t* pnOutput, uint32_t nSuggest)
 {
 	if ( ! nInput )
 	{
 		*pnOutput = 0;
-		return auto_array< uint8_t >();
+		return std::unique_ptr< uint8_t[] >();
 	}
 
 	*pnOutput = nSuggest ? nSuggest : compressBound( nInput );
 
 	// Allocate a new buffer of pnOutput bytes
-	auto_array< uint8_t >pBuffer( new uint8_t[ *pnOutput ] );
+	std::unique_ptr< uint8_t[] >pBuffer( new uint8_t[ *pnOutput ] );
 	if ( ! pBuffer.get() )
 	{
 		*pnOutput = 0;
-		return auto_array< uint8_t >();
+		return std::unique_ptr< uint8_t[] >();
 	}
 
 	// Compress the data at pInput into pBuffer, putting how many bytes it wrote under pnOutput
@@ -28,7 +28,7 @@ auto_array< uint8_t > CZLib::Compress(LPCVOID pInput, uint32_t nInput, uint32_t*
 		// The compress function reported error
 		assert( Z_BUF_ERROR != nRes );	// TODO
 		*pnOutput = 0;
-		return auto_array< uint8_t >();
+		return std::unique_ptr< uint8_t[] >();
 	}
 
 	return pBuffer;
@@ -66,19 +66,19 @@ uint8_t* CZLib::Compress2(LPCVOID pInput, uint32_t nInput, uint32_t* pnOutput, u
 	return pBuffer;
 }
 
-auto_array< uint8_t > CZLib::Decompress(LPCVOID pInput, uint32_t nInput, uint32_t* pnOutput)
+std::unique_ptr< uint8_t[] > CZLib::Decompress(LPCVOID pInput, uint32_t nInput, uint32_t* pnOutput)
 {
 	// Guess how big the data will be decompressed, use nSuggest, or just guess it will be 3 times as big
 	for ( uint32_t nSuggest = nInput * 3; ; nSuggest *= 2 )
 	{
 		*pnOutput = nSuggest;
 
-		auto_array< uint8_t > pBuffer( new uint8_t[ *pnOutput ] );
+		std::unique_ptr< uint8_t[] > pBuffer( new uint8_t[ *pnOutput ] );
 		if ( ! pBuffer.get() )
 		{
 			// Out of memory
 			*pnOutput = 0;
-			return auto_array< uint8_t >();
+			return std::unique_ptr< uint8_t[] >();
 		}
 
 		// Uncompress the data from pInput into pBuffer, writing how big it is now in pnOutput
@@ -90,7 +90,7 @@ auto_array< uint8_t > CZLib::Decompress(LPCVOID pInput, uint32_t nInput, uint32_
 		{
 			// Decompression error
 			*pnOutput = 0;
-			return auto_array< uint8_t >();
+			return std::unique_ptr< uint8_t[] >();
 		}
 	}
 }
