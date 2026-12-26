@@ -212,7 +212,7 @@ CBTInfo& CBTInfo::operator=(const CBTInfo& oSource)
 		m_sURLs.push_back( *it );
 
 	m_nBlockSize		= oSource.m_nBlockSize;
-	m_nBlockCount		= oSource.m_nBlockCount;
+	m_nBlockCount		= oSource.m_pBlockBTH ? oSource.m_nBlockCount : 0;
 	if ( oSource.m_pBlockBTH )
 	{
 		m_pBlockBTH = new Hashes::BtPureHash[ m_nBlockCount ];
@@ -1308,6 +1308,9 @@ std::wstring CBTInfo::GetTrackerHash() const
 
 BOOL CBTInfo::IsZeroBlock(uint32_t nBlock) const
 {
+	if ( m_pBlockBTH == NULL || nBlock >= m_nBlockCount )
+		return FALSE;
+
 	static const uint32_t ZeroHash[22][5] = {
 		// Hash: 897256B6709E1A4DA9DABA92B6BDE39CCFCCD8C1       Size: 16384
 		{ 0xB6567289, 0x4D1A9E70, 0x92BADAA9, 0x9CE3BDB6, 0xC1D8CCCF },
