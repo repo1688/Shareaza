@@ -486,7 +486,7 @@ BOOL CShareazaApp::ParseCommandLine()
 	BOOL bFirst = FALSE;
 	for (;;)
 	{
-		m_pMutex = CreateMutex( NULL, FALSE, L"Global\\" CLIENT_NAME_T );
+		m_pMutex = CreateMutex( NULL, FALSE, ( std::wstring( L"Global\\" ) + CLIENT_NAME_T ).c_str() );
 		if ( m_pMutex != NULL )
 		{
 			if ( GetLastError() == ERROR_ALREADY_EXISTS )
@@ -1581,7 +1581,7 @@ bool LoadGUID(const std::wstring& sFilename, Hashes::Guid& oGUID)
 	bool bSuccess = false;
 	if ( Settings.Library.UseFolderGUID )
 	{
-		HANDLE hFile = CreateFile( ( std::wstring( L"\\\\?\\" ) + sFilename + L":" CLIENT_NAME_T L".GUID" ).c_str(),
+		HANDLE hFile = CreateFile( ( std::wstring( L"\\\\?\\" ) + sFilename + L":" + CLIENT_NAME_T + L".GUID" ).c_str(),
 			GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
 			NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
 		if ( hFile != INVALID_HANDLE_VALUE )
@@ -1616,7 +1616,7 @@ bool SaveGUID(const std::wstring& sFilename, const Hashes::Guid& oGUID)
 		if ( dwOrigAttr != 0xffffffff && ( dwOrigAttr & FILE_ATTRIBUTE_READONLY ) )
 			bChanged = SetFileAttributes( ( std::wstring( L"\\\\?\\" ) + sFilename ).c_str(), dwOrigAttr & ~FILE_ATTRIBUTE_READONLY );
 
-		HANDLE hStream = CreateFile( ( std::wstring( L"\\\\?\\" ) + sFilename + L":" CLIENT_NAME_T L".GUID" ).c_str(),
+		HANDLE hStream = CreateFile( ( std::wstring( L"\\\\?\\" ) + sFilename + L":" + CLIENT_NAME_T + L".GUID" ).c_str(),
 			GENERIC_WRITE,
 			FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
 			OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
@@ -1630,7 +1630,7 @@ bool SaveGUID(const std::wstring& sFilename, const Hashes::Guid& oGUID)
 
 			if ( hFile != INVALID_HANDLE_VALUE )
 			{
-				hStream = CreateFile( ( std::wstring( L"\\\\?\\" ) + sFilename + L":" CLIENT_NAME_T L".GUID" ).c_str(),
+				hStream = CreateFile( ( std::wstring( L"\\\\?\\" ) + sFilename + L":" + CLIENT_NAME_T + L".GUID" ).c_str(),
 					GENERIC_WRITE,
 					FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
 					NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL );

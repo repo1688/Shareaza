@@ -103,7 +103,7 @@ std::wstring CDCClients::CreateNick(const wchar_t* szNick)
 
 	// Generate nick if not set yet
 	if ( sNick.empty() )
-		sNick = std::format( CLIENT_NAME_T L"{:04}", GetRandomNum( 0u, 9999u ) );
+		sNick = std::wstring( CLIENT_NAME_T ) + std::format( L"{:04}", GetRandomNum( 0u, 9999u ) );
 
 	// Minimum length is 2
 	while ( sNick.length() < 2 ) sNick += L"_";

@@ -751,7 +751,7 @@ BOOL CDCNeighbour::OnValidateDenide()
 	// $ValidateDenide[ Nick]|
 
 	m_bNickValid = FALSE;
-	m_sNick = std::format( CLIENT_NAME_T L"{:04}", GetRandomNum( 0u, 9999u ) );
+	m_sNick = std::wstring( CLIENT_NAME_T ) + std::format( L"{:04}", GetRandomNum( 0u, 9999u ) );
 
 	if ( CHostCacheHostPtr pServer = HostCache.DC.Find( &m_pHost.sin_addr ) )
 	{

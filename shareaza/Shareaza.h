@@ -278,13 +278,13 @@ int64_t GetRandomNum<int64_t>(const int64_t& min, const int64_t& max);
 
 
 // Client's name
-#define CLIENT_NAME			"Shareaza"
-#define CLIENT_NAME_T		L"" CLIENT_NAME
+inline constexpr const char CLIENT_NAME[] = "Shareaza";
+inline constexpr const wchar_t CLIENT_NAME_T[] = L"Shareaza";
 
-#define MOD_CLIENT_NAME_T	L"i" CLIENT_NAME_T
+inline constexpr const wchar_t MOD_CLIENT_NAME_T[] = L"iShareaza";
 
 // Client's settings key
-#define REGISTRY_KEY		L"Software\\" CLIENT_NAME_T L"\\" CLIENT_NAME_T
+inline constexpr const wchar_t REGISTRY_KEY[] = L"Software\\Shareaza\\Shareaza";
 
 // Network ID stuff
 
@@ -301,8 +301,8 @@ int64_t GetRandomNum<int64_t>(const int64_t& min, const int64_t& max);
 #define BT_ID1				'i'
 #define BT_ID2				'S'
 
-#define WEB_SITE			"https://github.com/ansani/Shareaza/releases"
-#define WEB_SITE_T			L"" WEB_SITE
+inline constexpr const char WEB_SITE[] = "https://github.com/ansani/Shareaza/releases";
+inline constexpr const wchar_t WEB_SITE_T[] = L"https://github.com/ansani/Shareaza/releases";
 
 // URLs used by Shareaza
 // -----------------------------------------------------------------------
