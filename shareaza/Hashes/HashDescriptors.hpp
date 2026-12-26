@@ -45,7 +45,7 @@ namespace Hashes
 			//! \brief The length of the urn prefix.
 			//!
 			//! This specifies the length of the urn prefix without the terminator:
-			//! \a signaturleLength = \c _tcslen( *\a signature ) 
+			//! \a signaturleLength = \c wcslen( *\a signature ) 
 			size_t signatureLength;
 			//! \brief The urn prefix.
 			//!

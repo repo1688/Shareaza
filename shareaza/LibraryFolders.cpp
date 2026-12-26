@@ -61,7 +61,7 @@ CXMLElement* CLibraryFolders::CreateXML(const wchar_t* szRoot, BOOL bSharedOnly,
 
 	CRazaSingleLock oLock( &Library.m_pSection, TRUE );
 
-	if ( _tcsicmp( szRoot, L"/" ) == 0 )
+	if ( _wcsicmp( szRoot, L"/" ) == 0 )
 	{
 		// All folders
 		for ( POSITION pos = LibraryFolders.GetFolderIterator() ; pos ; )
@@ -135,7 +135,7 @@ CLibraryFolder* CLibraryFolders::GetFolderByName(const wchar_t* pszName) const
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	const wchar_t* szNextName = _tcschr( pszName, L'\\' );
+	const wchar_t* szNextName = wcschr( pszName, L'\\' );
 	if ( szNextName )
 	{
 		std::wstring strName( pszName, (int32_t)( szNextName - pszName ) );

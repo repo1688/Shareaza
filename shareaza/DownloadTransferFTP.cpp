@@ -318,7 +318,7 @@ BOOL CDownloadTransferFTP::OnRead()
 	while ( Read( strLine ) )
 	{
 		BOOL bNumber = ( strLine.length() >= 3 ) &&
-			_istdigit( strLine[0] ) && _istdigit( strLine[1] ) && _istdigit( strLine[2] );
+			iswdigit( strLine[0] ) && iswdigit( strLine[1] ) && iswdigit( strLine[2] );
 		if ( bNumber )
 			Number = strLine.substr( 0,  3  );
 
@@ -438,7 +438,7 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 		if ( strHeader == L"213" )			// SIZE reply
 		{
 			QWORD nTotal;
-			if ( _stscanf( strValue.c_str(), L"%I64u", &nTotal ) != 1 || nTotal == 0 )
+			if ( swscanf_s( strValue.c_str(), L"%I64u", &nTotal ) != 1 || nTotal == 0 )
 			{
 				// Wrong SIZE reply format
 				assert( FALSE );

@@ -252,10 +252,10 @@ BOOL CRemote::CheckCookie()
 	{
 		if ( _wcsicmp( m_pHeaderName[ nHeader ].c_str(), L"Cookie" ) == 0 )
 		{
-			if ( const wchar_t* szPos = _tcsistr( m_pHeaderValue[ nHeader ].c_str(), L"shareazaremote=" ) )
+			if ( const wchar_t* szPos = StrIStr( m_pHeaderValue[ nHeader ].c_str(), L"shareazaremote=" ) )
 			{
 				int32_t nCookie = 0;
-				_stscanf( szPos + 15, L"%i", &nCookie );
+				swscanf_s( szPos + 15, L"%i", &nCookie );
 				if ( std::find( m_pCookies.begin(), m_pCookies.end(), nCookie ) != m_pCookies.end() ) return FALSE;
 			}
 		}
@@ -273,10 +273,10 @@ BOOL CRemote::RemoveCookie()
 	{
 		if ( _wcsicmp( m_pHeaderName[ nHeader ].c_str(), L"Cookie" ) == 0 )
 		{
-			if ( const wchar_t* szPos = _tcsistr( m_pHeaderValue[ nHeader ].c_str(), L"shareazaremote=" ) )
+			if ( const wchar_t* szPos = StrIStr( m_pHeaderValue[ nHeader ].c_str(), L"shareazaremote=" ) )
 			{
 				int32_t nCookie = 0;
-				_stscanf( szPos + 15, L"%i", &nCookie );
+				swscanf_s( szPos + 15, L"%i", &nCookie );
 				auto it = std::find( m_pCookies.begin(), m_pCookies.end(), nCookie );
 				if ( it != m_pCookies.end() )
 				{
@@ -328,7 +328,7 @@ void CRemote::Output(const wchar_t* pszName)
 	std::wstring strBody, strValue;
 	CRazaFile hFile;
 	
-	if ( _tcsstr( pszName, L".." ) || _tcschr( pszName, '/' ) ) return;
+	if ( wcsstr( pszName, L".." ) || wcschr( pszName, '/' ) ) return;
 	strValue = Settings.General.Path + L"\\Remote\\" + pszName + L".htm";
 	if ( ! hFile.Open( strValue.c_str(), CRazaFile::modeRead ) ) return;
 	
@@ -843,7 +843,7 @@ void CRemote::PageNetwork()
 	if ( ! pLock.Lock( 1000 ) ) return;
 	
 	uint32_t nNeighbourID = 0;
-	_stscanf( GetKey( L"drop" ).c_str(), L"%lu", &nNeighbourID );
+	swscanf_s( GetKey( L"drop" ).c_str(), L"%lu", &nNeighbourID );
 	
 	if ( nNeighbourID != 0 )
 	{

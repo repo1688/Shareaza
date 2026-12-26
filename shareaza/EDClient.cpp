@@ -876,7 +876,7 @@ BOOL CEDClient::OnHello(CEDPacket* pPacket)
 			if ( ! m_nEmCompatible ) m_nEmCompatible = 8;
 			break;
 		default:
-			if ( _tcsicmp( pTag.m_sKey.c_str(), L"pr" ) == 0 )
+			if ( _wcsicmp( pTag.m_sKey.c_str(), L"pr" ) == 0 )
 			{
 				// TODO: Detect eDonkeyHybrid client.
 			}
@@ -1080,7 +1080,7 @@ void CEDClient::DetermineUserAgent()
 					( ( m_nSoftwareVersion >>  7 ) & 0x07 ) + 'a'  );
 /*
 				//This code displays the eMule build number- not currently used
-				m_sUserAgent.Format( _T("eMule %i.%i%c (%i)"),
+				m_sUserAgent.Format( L"eMule %i.%i%c (%i)"),
 					( ( m_nSoftwareVersion >> 17 ) & 0x7F ), ( ( m_nSoftwareVersion >> 10 ) & 0x7F ),
 					( ( m_nSoftwareVersion >>  7 ) & 0x07 ) + 'a', ( ( m_nSoftwareVersion ) & 0x7F ) );
 */
@@ -1211,7 +1211,7 @@ void CEDClient::DetermineUserAgent()
 					m_sUserAgent = std::format( L"eMule mod v{}",  m_nEmVersion  );
 					break;
 				case ED2K_CLIENT_UNKNOWN:	// (Did not send a compatible client ID)
-					if ( _tcsistr( m_sNick.c_str(), L"www.pruna.com" ) )	// ToDO: We need a better way to recognize pruna
+					if ( StrIStr( m_sNick.c_str(), L"www.pruna.com" ) )	// ToDO: We need a better way to recognize pruna
 						m_sUserAgent = std::format( L"Pruna v{}",  m_nEmVersion  );
 					else
 						m_sUserAgent = std::format( L"Unidentified v{}",  m_nEmVersion  );

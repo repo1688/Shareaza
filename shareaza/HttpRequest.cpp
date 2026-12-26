@@ -53,7 +53,7 @@ BOOL CHttpRequest::SetURL(const wchar_t* pszURL)
 {
 	if ( IsPending() ) 
 		return FALSE;
-	if ( pszURL == NULL || !(_tcsncmp(pszURL, L"http", 4) == 0 || _tcsncmp(pszURL, L"https", 5) == 0)) return FALSE;
+	if ( pszURL == NULL || !(wcsncmp(pszURL, L"http", 4) == 0 || wcsncmp(pszURL, L"https", 5) == 0)) return FALSE;
 	m_sURL = pszURL;
 	return TRUE;
 }

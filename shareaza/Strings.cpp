@@ -48,7 +48,7 @@ bool IsWord(const wchar_t* pszString, size_t nStart, size_t nLength)
 {
 	for ( pszString += nStart ; *pszString && nLength ; ++pszString, --nLength )
 	{
-		if ( _istdigit( *pszString ) )
+		if ( iswdigit( *pszString ) )
 			return false;
 	}
 	return true;
@@ -60,7 +60,7 @@ void IsType(const wchar_t* pszString, size_t nStart, size_t nLength, bool& bWord
 	bDigit = false;
 	for ( pszString += nStart ; *pszString && nLength ; ++pszString, --nLength )
 	{
-		if ( _istdigit( *pszString ) )
+		if ( iswdigit( *pszString ) )
 			bDigit = true;
 		else if ( IsCharacter( *pszString ) )
 			bWord = true;
@@ -383,7 +383,7 @@ std::wstring URLDecodeANSI(const wchar_t* __restrict pszInput)
 	std::string strOutput;				// The output string, which starts out blank
 	int32_t nHex;						// The hex code of the character we found
 
-	int32_t nLength = (int32_t)_tcslen( pszInput );
+	int32_t nLength = (int32_t)wcslen( pszInput );
 	CHAR* __restrict pszOutput = ( strOutput.resize( std::max( size_t( nLength + 1 ), strOutput.size() ) ), &strOutput[0] );
 
 	// Loop for each character of input text
@@ -394,7 +394,7 @@ std::wstring URLDecodeANSI(const wchar_t* __restrict pszInput)
 		{
 			if ( ( szHex[0] = pszInput[1] ) != 0 &&
 				 ( szHex[1] = pszInput[2] ) != 0 &&
-				 _stscanf_s( szHex, L"%x", &nHex ) == 1 &&
+				 swscanf_s( szHex, L"%x", &nHex ) == 1 &&
 				 nHex > 0 )
 			{
 				*pszOutput++ = (CHAR)nHex;
@@ -412,38 +412,38 @@ std::wstring URLDecodeANSI(const wchar_t* __restrict pszInput)
 		}
 		else if ( *pszInput == '&' )
 		{
-			if ( _tcsnicmp( pszInput + 1, L"amp;", 4 ) == 0 )
+			if ( _wcsnicmp( pszInput + 1, L"amp;", 4 ) == 0 )
 			{
 				*pszOutput++ = '&';
 				pszInput += 4;
 			}
-			else if ( _tcsnicmp( pszInput + 1, L"lt;", 3 ) == 0 )
+			else if ( _wcsnicmp( pszInput + 1, L"lt;", 3 ) == 0 )
 			{
 				*pszOutput++ = '<';
 				pszInput += 3;
 			}
-			else if ( _tcsnicmp( pszInput + 1, L"gt;", 3 ) == 0 )
+			else if ( _wcsnicmp( pszInput + 1, L"gt;", 3 ) == 0 )
 			{
 				*pszOutput++ = '>';
 				pszInput += 3;
 			}
-			else if ( _tcsnicmp( pszInput + 1, L"quot;", 5 ) == 0 )
+			else if ( _wcsnicmp( pszInput + 1, L"quot;", 5 ) == 0 )
 			{
 				*pszOutput++ = '\"';
 				pszInput += 5;
 			}
-			else if ( _tcsnicmp( pszInput + 1, L"apos;", 5 ) == 0 )
+			else if ( _wcsnicmp( pszInput + 1, L"apos;", 5 ) == 0 )
 			{
 				*pszOutput++ = '\'';
 				pszInput += 5;
 			}
-			else if ( _tcsnicmp( pszInput + 1, L"nbsp;", 5 ) == 0 )
+			else if ( _wcsnicmp( pszInput + 1, L"nbsp;", 5 ) == 0 )
 			{
 				*pszOutput++ = ' ';
 				pszInput += 5;
 			}
 			else if ( pszInput[ 1 ] == '#' &&
-				_stscanf_s( &pszInput[ 2 ], L"%d;", &nHex ) == 1 &&
+				swscanf_s( &pszInput[ 2 ], L"%d;", &nHex ) == 1 &&
 				nHex > 0 )
 			{
 				*pszOutput++ = (CHAR)nHex;
@@ -473,7 +473,7 @@ std::wstring URLDecodeUnicode(const wchar_t* __restrict pszInput)
 	std::wstring strOutput;				// The output string, which starts out blank
 	int32_t nHex;						// The hex code of the character we found
 
-	int32_t nLength = (int32_t)_tcslen( pszInput );
+	int32_t nLength = (int32_t)wcslen( pszInput );
 	wchar_t* __restrict pszOutput = ( strOutput.resize( std::max( size_t( nLength + 1 ), strOutput.size() ) ), &strOutput[0] );
 
 	for ( ; *pszInput ; ++pszInput )
@@ -483,7 +483,7 @@ std::wstring URLDecodeUnicode(const wchar_t* __restrict pszInput)
 		{
 			if ( ( szHex[0] = pszInput[1] ) != 0 &&
 				( szHex[1] = pszInput[2] ) != 0 &&
-				_stscanf_s( szHex, L"%x", &nHex ) == 1 &&
+				swscanf_s( szHex, L"%x", &nHex ) == 1 &&
 				nHex > 0 )
 			{
 				*pszOutput++ = (wchar_t)nHex;
@@ -501,38 +501,38 @@ std::wstring URLDecodeUnicode(const wchar_t* __restrict pszInput)
 		}
 		else if ( *pszInput == '&' )
 		{
-			if ( _tcsnicmp( pszInput + 1, L"amp;", 4 ) == 0 )
+			if ( _wcsnicmp( pszInput + 1, L"amp;", 4 ) == 0 )
 			{
 				*pszOutput++ = '&';
 				pszInput += 4;
 			}
-			else if ( _tcsnicmp( pszInput + 1, L"lt;", 3 ) == 0 )
+			else if ( _wcsnicmp( pszInput + 1, L"lt;", 3 ) == 0 )
 			{
 				*pszOutput++ = '<';
 				pszInput += 3;
 			}
-			else if ( _tcsnicmp( pszInput + 1, L"gt;", 3 ) == 0 )
+			else if ( _wcsnicmp( pszInput + 1, L"gt;", 3 ) == 0 )
 			{
 				*pszOutput++ = '>';
 				pszInput += 3;
 			}
-			else if ( _tcsnicmp( pszInput + 1, L"quot;", 5 ) == 0 )
+			else if ( _wcsnicmp( pszInput + 1, L"quot;", 5 ) == 0 )
 			{
 				*pszOutput++ = '\"';
 				pszInput += 5;
 			}
-			else if ( _tcsnicmp( pszInput + 1, L"apos;", 5 ) == 0 )
+			else if ( _wcsnicmp( pszInput + 1, L"apos;", 5 ) == 0 )
 			{
 				*pszOutput++ = '\'';
 				pszInput += 5;
 			}
-			else if ( _tcsnicmp( pszInput + 1, L"nbsp;", 5 ) == 0 )
+			else if ( _wcsnicmp( pszInput + 1, L"nbsp;", 5 ) == 0 )
 			{
 				*pszOutput++ = ' ';
 				pszInput += 5;
 			}
 			else if ( pszInput[ 1 ] == '#' &&
-				_stscanf_s( &pszInput[ 2 ], L"%d;", &nHex ) == 1 &&
+				swscanf_s( &pszInput[ 2 ], L"%d;", &nHex ) == 1 &&
 				nHex > 0 )
 			{
 				*pszOutput++ = (wchar_t)nHex;
@@ -555,15 +555,15 @@ std::wstring URLDecodeUnicode(const wchar_t* __restrict pszInput)
 	return strOutput;
 }
 
-const wchar_t* _tcsistr(const wchar_t* pszString, const wchar_t* pszSubString)
+const wchar_t* StrIStr(const wchar_t* pszString, const wchar_t* pszSubString)
 {
 	// Return null if string or substring is empty
 	if ( !*pszString || !*pszSubString )
 		return NULL;
 
 	// Return if string is too small to hold the substring
-	size_t nString( _tcslen( pszString ) );
-	size_t nSubString( _tcslen( pszSubString ) );
+	size_t nString( wcslen( pszString ) );
+	size_t nSubString( wcslen( pszSubString ) );
 	if ( nString < nSubString )
 		return NULL;
 
@@ -605,7 +605,7 @@ const wchar_t* _tcsistr(const wchar_t* pszString, const wchar_t* pszSubString)
 	return NULL;
 }
 
-const wchar_t* _tcsnistr(const wchar_t* pszString, const wchar_t* pszSubString, size_t nlen)
+const wchar_t* StrNIStr(const wchar_t* pszString, const wchar_t* pszSubString, size_t nlen)
 {
 	if ( ! *pszString || ! *pszSubString || ! nlen ) return NULL;
 
@@ -661,8 +661,8 @@ void Split(const std::wstring& strSource, wchar_t cDelimiter, std::vector<std::w
 {
 	for ( const wchar_t* start = strSource.c_str(); *start; start++ )
 	{
-		const wchar_t* c = _tcschr( start, cDelimiter );
-		int32_t len = c ? (int32_t) ( c - start ) : (int32_t) _tcslen( start );
+		const wchar_t* c = wcschr( start, cDelimiter );
+		int32_t len = c ? (int32_t) ( c - start ) : (int32_t) wcslen( start );
 		if ( len > 0 )
 			pAddIt.push_back( std::wstring( start, len ) );
 		else
@@ -677,7 +677,7 @@ void Split(const std::wstring& strSource, wchar_t cDelimiter, std::vector<std::w
 BOOL StartsWith(const std::wstring& sInput, const wchar_t* pszText, size_t nLen)
 {
 	return ( (size_t)sInput.length() >= nLen ) &&
-		! _tcsnicmp( sInput.c_str(), pszText, nLen );
+		! _wcsnicmp( sInput.c_str(), pszText, nLen );
 }
 
 std::wstring LoadFile(const wchar_t* pszPath)
@@ -927,7 +927,7 @@ std::wstring MakeKeywords(const std::wstring& strPhrase, bool bExpression)
 				wchar_t last3 = ( len > 2 ) ? str[  len - 3  ] : L'\0';
 				if ( boundary[ 0 ] &&
 					( last2 == L' ' || last2 == L'-' || last2 == L'"' ) &&
-					! _istdigit( ( nPos < 3 ) ? last1 : last3 ) )
+					! iswdigit( ( nPos < 3 ) ? last1 : last3 ) )
 				{
 					// Join two phrases if the previous was a single characters word.
 					// idea of joining single characters breaks GDF compatibility completely,
@@ -1094,31 +1094,31 @@ std::wstring Escape(const std::wstring& strValue)
 		switch ( *pszValue )
 		{
 		case L'&':
-			_tcscpy_s( pszXML, nXMLLength, L"&amp;" );
+			wcscpy_s( pszXML, nXMLLength, L"&amp;" );
 			pszXML += 5;
 			nXMLLength -= 5;
 			bChanged = true;
 			break;
 		case L'<':
-			_tcscpy_s( pszXML, nXMLLength, L"&lt;" );
+			wcscpy_s( pszXML, nXMLLength, L"&lt;" );
 			pszXML += 4;
 			nXMLLength -= 4;
 			bChanged = true;
 			break;
 		case L'>':
-			_tcscpy_s( pszXML, nXMLLength, L"&gt;" );
+			wcscpy_s( pszXML, nXMLLength, L"&gt;" );
 			pszXML += 4;
 			nXMLLength -= 4;
 			bChanged = true;
 			break;
 		case L'\"':
-			_tcscpy_s( pszXML, nXMLLength, L"&quot;" );
+			wcscpy_s( pszXML, nXMLLength, L"&quot;" );
 			pszXML += 6;
 			nXMLLength -= 6;
 			bChanged = true;
 			break;
 		case L'\'':
-			_tcscpy_s( pszXML, nXMLLength, L"&apos;" );
+			wcscpy_s( pszXML, nXMLLength, L"&apos;" );
 			pszXML += 6;
 			nXMLLength -= 6;
 			bChanged = true;
@@ -1148,7 +1148,7 @@ std::wstring Escape(const std::wstring& strValue)
 						nCode = 0xFFFD;
 				}
 
-				int32_t n = _stprintf_s( pszXML, nXMLLength, L"&#%u;", nCode );
+				int32_t n = swprintf_s( pszXML, nXMLLength, L"&#%u;", nCode );
 				pszXML += n;
 				nXMLLength -= n;
 				bChanged = true;
@@ -1183,7 +1183,7 @@ std::wstring Unescape(const wchar_t* __restrict pszXML, int32_t nLength)
 		return strValue;
 
 	if ( nLength < 0 )
-		nLength = (int32_t)_tcslen( pszXML );
+		nLength = (int32_t)wcslen( pszXML );
 
 	wchar_t* __restrict pszValue = ( strValue.resize( std::max( size_t( nLength + 4 ), strValue.size() ) ), &strValue[0] );
 	wchar_t* __restrict pszOut = pszValue;
@@ -1204,32 +1204,32 @@ std::wstring Unescape(const wchar_t* __restrict pszXML, int32_t nLength)
 			pszXML++;
 			if ( pszXML >= pszNull || ! *pszXML ) break;
 
-			if ( _tcsnicmp( pszXML, _PT("amp;") ) == 0 )
+			if ( _wcsnicmp( pszXML, _P(L"amp;") ) == 0 )
 			{
 				*pszOut++ = '&';
 				pszXML += 4;
 			}
-			else if ( _tcsnicmp( pszXML, _PT("lt;") ) == 0 )
+			else if ( _wcsnicmp( pszXML, _P(L"lt;") ) == 0 )
 			{
 				*pszOut++ = '<';
 				pszXML += 3;
 			}
-			else if ( _tcsnicmp( pszXML, _PT("gt;") ) == 0 )
+			else if ( _wcsnicmp( pszXML, _P(L"gt;") ) == 0 )
 			{
 				*pszOut++ = '>';
 				pszXML += 3;
 			}
-			else if ( _tcsnicmp( pszXML, _PT("quot;") ) == 0 )
+			else if ( _wcsnicmp( pszXML, _P(L"quot;") ) == 0 )
 			{
 				*pszOut++ = '\"';
 				pszXML += 5;
 			}
-			else if ( _tcsnicmp( pszXML, _PT("apos;") ) == 0 )
+			else if ( _wcsnicmp( pszXML, _P(L"apos;") ) == 0 )
 			{
 				*pszOut++ = '\'';
 				pszXML += 5;
 			}
-			else if ( _tcsnicmp( pszXML, _PT("nbsp;") ) == 0 )
+			else if ( _wcsnicmp( pszXML, _P(L"nbsp;") ) == 0 )
 			{
 				*pszOut++ = ' ';
 				pszXML += 5;
@@ -1238,9 +1238,9 @@ std::wstring Unescape(const wchar_t* __restrict pszXML, int32_t nLength)
 			{
 				int32_t nChar;
 				pszXML++;
-				if ( pszXML >= pszNull || ! *pszXML || ! _istdigit( *pszXML ) ) break;
+				if ( pszXML >= pszNull || ! *pszXML || ! iswdigit( *pszXML ) ) break;
 
-				if ( _stscanf_s( pszXML, L"%d;", &nChar ) == 1 )
+				if ( swscanf_s( pszXML, L"%d;", &nChar ) == 1 )
 				{
 					*pszOut++ = (wchar_t)nChar;
 					while ( *pszXML && *pszXML != ';' ) pszXML++;

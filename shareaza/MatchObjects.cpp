@@ -60,15 +60,15 @@ BOOL MatchIsNumber(const wchar_t* pszString)
 {
 	if ( ! *pszString ) return FALSE;
 
-	if ( *pszString == '(' && _tcsstr( pszString, L" source" ) != NULL ) return TRUE;
-	if ( *pszString == 'Q' && _istdigit( pszString[1] ) ) return TRUE;
+	if ( *pszString == '(' && wcsstr( pszString, L" source" ) != NULL ) return TRUE;
+	if ( *pszString == 'Q' && iswdigit( pszString[1] ) ) return TRUE;
 
 	BOOL bSpace = FALSE;
 	int32_t nNonDigit = 0;
 
 	for ( ; *pszString ; pszString++ )
 	{
-		if ( _istdigit( *pszString ) || *pszString == '.' )
+		if ( iswdigit( *pszString ) || *pszString == '.' )
 		{
 		}
 		else if ( *pszString == ' ' )
@@ -98,8 +98,8 @@ int32_t MatchSortProc(const wchar_t* sA, const wchar_t* sB)
 	uint32_t ipA, ipB;
 	if ( MatchAtoIP( sA, ipA ) && MatchAtoIP( sB, ipB ) )
 	{
-		wchar_t* pA = (wchar_t*)_tcschr( sA, '/' );
-		wchar_t* pB = (wchar_t*)_tcschr( sB, '/' );
+		wchar_t* pA = (wchar_t*)wcschr( sA, '/' );
+		wchar_t* pB = (wchar_t*)wcschr( sB, '/' );
 		uint32_t maskA = 0xffffffff, maskB = 0xffffffff;
 		if ( ( ! pA || MatchAtoIP( pA + 1, maskA ) ) &&
 			 ( ! pB || MatchAtoIP( pB + 1, maskB ) ) )
@@ -119,24 +119,24 @@ int32_t MatchSortProc(const wchar_t* sA, const wchar_t* sB)
 		double nA = 0, nB = 0;
 
 		if ( *sA == '(' || *sA == 'Q' )
-			_stscanf( sA+1, L"%lf", &nA );
+			swscanf_s( sA+1, L"%lf", &nA );
 		else
-			_stscanf( sA, L"%lf (%lf)", &nA, &nA );
+			swscanf_s( sA, L"%lf (%lf)", &nA, &nA );
 
 		if ( *sB == '(' || *sB == 'Q' )
-			_stscanf( sB+1, L"%lf", &nB );
+			swscanf_s( sB+1, L"%lf", &nB );
 		else
-			_stscanf( sB, L"%lf (%lf)", &nB, &nB );
+			swscanf_s( sB, L"%lf (%lf)", &nB, &nB );
 
-		if ( _tcsstr( sA, L" K" ) ) nA *= 1024;
-		if ( _tcsstr( sA, L" M" ) ) nA *= 1024*1024;
-		if ( _tcsstr( sA, L" G" ) ) nA *= 1024*1024*1024;
-		if ( _tcsstr( sA, L" T" ) ) nA *= 1099511627776.0f;
+		if ( wcsstr( sA, L" K" ) ) nA *= 1024;
+		if ( wcsstr( sA, L" M" ) ) nA *= 1024*1024;
+		if ( wcsstr( sA, L" G" ) ) nA *= 1024*1024*1024;
+		if ( wcsstr( sA, L" T" ) ) nA *= 1099511627776.0f;
 
-		if ( _tcsstr( sB, L" K" ) ) nB *= 1024;
-		if ( _tcsstr( sB, L" M" ) ) nB *= 1024*1024;
-		if ( _tcsstr( sB, L" G" ) ) nB *= 1024*1024*1024;
-		if ( _tcsstr( sB, L" T" ) ) nB *= 1099511627776.0f;
+		if ( wcsstr( sB, L" K" ) ) nB *= 1024;
+		if ( wcsstr( sB, L" M" ) ) nB *= 1024*1024;
+		if ( wcsstr( sB, L" G" ) ) nB *= 1024*1024*1024;
+		if ( wcsstr( sB, L" T" ) ) nB *= 1099511627776.0f;
 
 		if ( nA < nB )
 			return -1;
@@ -145,7 +145,7 @@ int32_t MatchSortProc(const wchar_t* sA, const wchar_t* sB)
 		else
 			return 0;
 	}
-	return _tcsicoll( sA, sB );
+	return _wcsicoll( sA, sB );
 }
 }
 
@@ -541,14 +541,14 @@ BOOL CMatchList::FilterHit(CQueryHit* pHit)
 		{
 			if ( *pszFilter == '-' )
 			{
-				if ( _tcsistr( pszName, pszFilter + 1 ) != NULL ) return FALSE;
+				if ( StrIStr( pszName, pszFilter + 1 ) != NULL ) return FALSE;
 			}
 			else
 			{
-				if ( _tcsistr( pszName, pszFilter + 1 ) == NULL ) return FALSE;
+				if ( StrIStr( pszName, pszFilter + 1 ) == NULL ) return FALSE;
 			}
 
-			pszFilter += _tcslen( pszFilter + 1 ) + 2;
+			pszFilter += wcslen( pszFilter + 1 ) + 2;
 		}
 	}
 
@@ -1274,22 +1274,22 @@ void CMatchFile::Added(CQueryHit* pHit)
 		const wchar_t* pszExt = pHit->m_sName.c_str() + nExt;
 
 		// Set torrent bool
-		if ( ( _tcsicmp( pszExt, L"torrent" ) == 0 ) ) m_bTorrent = TRUE;
+		if ( ( _wcsicmp( pszExt, L"torrent" ) == 0 ) ) m_bTorrent = TRUE;
 
 		// Check if file is suspicious
 		if ( ! m_bSuspicious )
 		{
 			// These are basically always viral or useless
-			if ( ( _tcsicmp( pszExt, L"vbs" ) == 0 ) ||
-				 ( _tcsicmp( pszExt, L"lnk" ) == 0 ) ||
-				 ( _tcsicmp( pszExt, L"pif" ) == 0 ) )
+			if ( ( _wcsicmp( pszExt, L"vbs" ) == 0 ) ||
+				 ( _wcsicmp( pszExt, L"lnk" ) == 0 ) ||
+				 ( _wcsicmp( pszExt, L"pif" ) == 0 ) )
 			{
 				m_bSuspicious = TRUE;
 			}
 
 			// Basic viral check. User still needs a virus scanner, but this may help. ;)
-			if ( ( _tcsicmp( pszExt, L"exe" ) == 0 ) ||
-				 ( _tcsicmp( pszExt, L"com" ) == 0 ) )
+			if ( ( _wcsicmp( pszExt, L"exe" ) == 0 ) ||
+				 ( _wcsicmp( pszExt, L"com" ) == 0 ) )
 			{
 				if ( m_nSize < 128 * 1024 )
 				{
@@ -1299,8 +1299,8 @@ void CMatchFile::Added(CQueryHit* pHit)
 			}
 
 			// Really common spam types
-			if ( ( _tcsicmp( pszExt, L"wmv" ) == 0 ) ||
-				 ( _tcsicmp( pszExt, L"wma" ) == 0 ) )
+			if ( ( _wcsicmp( pszExt, L"wmv" ) == 0 ) ||
+				 ( _wcsicmp( pszExt, L"wma" ) == 0 ) )
 			{
 				if ( m_nSize < 256 * 1024 )
 				{
@@ -1310,8 +1310,8 @@ void CMatchFile::Added(CQueryHit* pHit)
 			}
 
 			// ZIP/RAR spam
-			if ( ( _tcsicmp( pszExt, L"zip" ) == 0 ) ||
-				 ( _tcsicmp( pszExt, L"rar" ) == 0 ) )
+			if ( ( _wcsicmp( pszExt, L"zip" ) == 0 ) ||
+				 ( _wcsicmp( pszExt, L"rar" ) == 0 ) )
 			{
 				if ( m_nSize < 128 * 1024 )
 				{
@@ -1354,14 +1354,14 @@ int32_t CMatchFile::Compare(CMatchFile* pFile) const
 		break;
 
 	case MATCH_COL_TYPE:
-		pszA = _tcsrchr( m_sName.c_str(), L'.' );
-		pszB = _tcsrchr( pFile->m_sName.c_str(), L'.' );
+		pszA = wcsrchr( m_sName.c_str(), L'.' );
+		pszB = wcsrchr( pFile->m_sName.c_str(), L'.' );
 		if ( ! pszA )
 			x = ( pszB ? -1 : 0 );
 		else if ( ! pszB )
 			x = 1;
 		else
-			x = _tcsicmp( pszA, pszB );
+			x = _wcsicmp( pszA, pszB );
 		break;
 
 	case MATCH_COL_SIZE:
@@ -1397,7 +1397,7 @@ int32_t CMatchFile::Compare(CMatchFile* pFile) const
 		else if ( ! pszB )
 			x = 1;
 		else
-			x = _tcsicmp( pszA, pszB );
+			x = _wcsicmp( pszA, pszB );
 		break;
 
 	case MATCH_COL_TIME:
@@ -1418,7 +1418,7 @@ int32_t CMatchFile::Compare(CMatchFile* pFile) const
 		else if ( ! pszB )
 			x = 1;
 		else
-			x = _tcsicmp( pszA, pszB );
+			x = _wcsicmp( pszA, pszB );
 		break;
 
 	default:

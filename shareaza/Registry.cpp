@@ -50,7 +50,7 @@ namespace
 			std::wstring strPath;
 			if ( pszSubKey && *pszSubKey )
 			{
-				if ( _tcsnicmp( pszSubKey, L"HKEY_", 5 ) == 0 )
+				if ( _wcsnicmp( pszSubKey, L"HKEY_", 5 ) == 0 )
 					strPath = pszSubKey;
 				else
 					strPath = std::wstring( L"HKEY_CURRENT_USER\\" ) + pszSubKey;

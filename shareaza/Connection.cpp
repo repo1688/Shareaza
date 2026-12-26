@@ -1097,7 +1097,7 @@ BOOL CConnection::ReadHeaders()
 			// Call the OnHeadersComplete method for the most advanced class that inherits from CConnection
 			return OnHeadersComplete();
 		} // The line starts with a space
-		else if ( _istspace( strLine[  0  ] ) ) // Get the first character in the string, and see if its a space
+		else if ( iswspace( strLine[  0  ] ) ) // Get the first character in the string, and see if its a space
 		{
 			// The last header has length
 			if ( m_sLastHeader.length() )
@@ -1175,7 +1175,7 @@ BOOL CConnection::OnHeaderLine(std::wstring& strHeader, std::wstring& strValue)
 		{
 			// Read the number after the colon into nPort
 			int32_t nPort = protocolPorts[ PROTOCOL_G2 ];
-			if ( _stscanf( strValue.substr( std::min( size_t(  nColon + 1  ), strValue.size() ) ).c_str(), L"%d", &nPort ) == 1 // Make sure 1 number was found
+			if ( swscanf_s( strValue.substr( std::min( size_t(  nColon + 1  ), strValue.size() ) ).c_str(), L"%d", &nPort ) == 1 // Make sure 1 number was found
 				&& nPort != 0 ) // Make sure the found number isn't 0
 			{
 				// Save the found port number in m_pHost
@@ -1185,11 +1185,11 @@ BOOL CConnection::OnHeaderLine(std::wstring& strHeader, std::wstring& strValue)
 	}
 	else if ( _wcsicmp( strHeader.c_str(), L"Accept" ) == 0 )
 	{
-		if ( _tcsistr( strValue.c_str(), L"application/x-gnutella-packets" ) &&
+		if ( StrIStr( strValue.c_str(), L"application/x-gnutella-packets" ) &&
 			m_nProtocol != PROTOCOL_G2 )
 			m_nProtocol = PROTOCOL_G1;
-		if ( _tcsistr( strValue.c_str(), L"application/x-gnutella2" ) ||
-			 _tcsistr( strValue.c_str(), L"application/x-shareaza" ) )
+		if ( StrIStr( strValue.c_str(), L"application/x-gnutella2" ) ||
+			 StrIStr( strValue.c_str(), L"application/x-shareaza" ) )
 			m_nProtocol = PROTOCOL_G2;
 	}
 

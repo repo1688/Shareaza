@@ -57,7 +57,7 @@ namespace Hashes
 	{
 		if ( input == NULL ) return false;
 
-		switch ( _tcslen( input ) )
+		switch ( wcslen( input ) )
 		{
 		case 38:
 			// {xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}

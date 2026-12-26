@@ -138,22 +138,22 @@ BOOL CDiscoveryServices::Add(const wchar_t* pszAddress, CDiscoveryService::Type 
 		{
 			pService = new CDiscoveryService( nType, strAddress.c_str() );
 
-			if ( _tcsnicmp( strAddress.c_str(), _PT( DSGnutellaTCP ) ) == 0 )
+			if ( _wcsnicmp( strAddress.c_str(), _P( DSGnutellaTCP ) ) == 0 )
 			{
 				nProtocol = PROTOCOL_G1;
 				pService->m_nSubType = CDiscoveryService::dsGnutellaTCP;
 			}
-			else if ( _tcsnicmp( strAddress.c_str(), _PT( DSGnutella2TCP ) ) == 0 )
+			else if ( _wcsnicmp( strAddress.c_str(), _P( DSGnutella2TCP ) ) == 0 )
 			{
 				nProtocol = PROTOCOL_G2;
 				pService->m_nSubType = CDiscoveryService::dsGnutella2TCP;
 			}
-			else if ( _tcsnicmp( strAddress.c_str(), _PT( DSGnutellaUDPHC ) )  == 0 )
+			else if ( _wcsnicmp( strAddress.c_str(), _P( DSGnutellaUDPHC ) )  == 0 )
 			{
 				nProtocol = PROTOCOL_G1;
 				pService->m_nSubType = CDiscoveryService::dsGnutellaUDPHC;
 			}
-			else if ( _tcsnicmp( strAddress.c_str(), _PT( DSGnutella2UDPKHL ) )  == 0 )
+			else if ( _wcsnicmp( strAddress.c_str(), _P( DSGnutella2UDPKHL ) )  == 0 )
 			{
 				nProtocol = PROTOCOL_G2;
 				pService->m_nSubType = CDiscoveryService::dsGnutella2UDPKHL;
@@ -167,7 +167,7 @@ BOOL CDiscoveryServices::Add(const wchar_t* pszAddress, CDiscoveryService::Type 
 		{
 			CDiscoveryService* pItem = m_pList.GetNext( pos );
 
-			if ( _tcsistr( pItem->m_sAddress.c_str(), pService->m_sAddress.c_str() ) != NULL )
+			if ( StrIStr( pItem->m_sAddress.c_str(), pService->m_sAddress.c_str() ) != NULL )
 			{
 				if ( pItem->m_nType != CDiscoveryService::dsBlocked )
 				{
@@ -273,7 +273,7 @@ void CDiscoveryServices::Remove(CDiscoveryService* pService, BOOL bCheck)
 BOOL CDiscoveryServices::CheckWebCacheValid(const wchar_t* pszAddress)
 {
 	// Check it's long enough
-	if ( _tcsclen( pszAddress ) < 12 )
+	if ( wcslen( pszAddress ) < 12 )
 		return FALSE;
 
 	CRazaSingleLock pLock( &Network.m_pSection, FALSE );
@@ -287,33 +287,33 @@ BOOL CDiscoveryServices::CheckWebCacheValid(const wchar_t* pszAddress)
 
 		if ( pService->m_nType == CDiscoveryService::dsBlocked )
 		{
-			if ( _tcsistr( pszAddress, pService->m_sAddress.c_str() ) != NULL )
+			if ( StrIStr( pszAddress, pService->m_sAddress.c_str() ) != NULL )
 				return FALSE;
 		}
 	}
 
 	// Check it has a valid protocol
-	if (	  _tcsnicmp( pszAddress, _PT( "http://" ) ) == 0 )
+	if (	  _wcsnicmp( pszAddress, _P(L"http://") ) == 0 )
 		pszAddress += 7;
-	else if ( _tcsnicmp( pszAddress, _PT( "https://" ) ) == 0 )
+	else if ( _wcsnicmp( pszAddress, _P(L"https://") ) == 0 )
 		pszAddress += 8;
-	else if ( _tcsnicmp( pszAddress, _PT( DSGnutellaTCP ) ) == 0 )
+	else if ( _wcsnicmp( pszAddress, _P( DSGnutellaTCP ) ) == 0 )
 		return TRUE;
-	else if ( _tcsnicmp( pszAddress, _PT( DSGnutella2TCP ) ) == 0 )
+	else if ( _wcsnicmp( pszAddress, _P( DSGnutella2TCP ) ) == 0 )
 		return TRUE;
-	else if ( _tcsnicmp( pszAddress, _PT( DSGnutellaUDPHC ) ) == 0 )
+	else if ( _wcsnicmp( pszAddress, _P( DSGnutellaUDPHC ) ) == 0 )
 		return TRUE;
-	else if ( _tcsnicmp( pszAddress, _PT( DSGnutella2UDPKHL ) ) == 0 )
+	else if ( _wcsnicmp( pszAddress, _P( DSGnutella2UDPKHL ) ) == 0 )
 		return TRUE;
 	else
 		return FALSE;
 
 	// Scan through, make sure there are some '.' in there.
-	pszAddress = _tcschr( pszAddress, '.' );
+	pszAddress = wcschr( pszAddress, '.' );
 	if ( pszAddress == NULL ) return FALSE;
 
 	// And check we have a '/' as well
-	pszAddress = _tcschr( pszAddress, '/' );
+	pszAddress = wcschr( pszAddress, '/' );
 	if ( pszAddress == NULL ) return FALSE;
 
 	// Probably okay
@@ -353,7 +353,7 @@ CDiscoveryService* CDiscoveryServices::GetByAddress(const wchar_t* pszAddress) c
 		if ( nLen > 45 )
 		{
 			// If it's a long webcache address, ignore the last few characters when checking
-			if ( _tcsnicmp( pService->m_sAddress.c_str(), pszAddress, nLen - 2 ) == 0 )
+			if ( _wcsnicmp( pService->m_sAddress.c_str(), pszAddress, nLen - 2 ) == 0 )
 				return pService;
 		}
 		else
@@ -1374,8 +1374,8 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 	else
 		strURL = m_pWebCache->m_sAddress + L"?get=1&hostfile=1";
 
-	//strURL += _T("&support=1");	// GWC network and status - todo : Use this parameter's output to check GWCs for self-network support relay.
-	//strURL += _T("&info=1");		// Maintainer Info - todo : Use this parameter's output to add info (about the maintainer, etc.) into new columns inside the Discovery window.
+	//strURL += L"&support=1");	// GWC network and status - todo : Use this parameter's output to check GWCs for self-network support relay.
+	//strURL += L"&info=1");		// Maintainer Info - todo : Use this parameter's output to add info (about the maintainer, etc.) into new columns inside the Discovery window.
 
 	if ( m_nLastQueryProtocol == PROTOCOL_G2 )
 	{
@@ -1444,9 +1444,9 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 				int32_t nPos = oParts[ 1 ].find(  L':'  );
 				if ( nPos > 6 &&
 					( nAddress = inet_addr( Conv::Utf8( oParts[ 1 ].substr( 0,  nPos  ) ).c_str() ) ) != INADDR_NONE &&
-					_stscanf( oParts[ 1 ].substr(  nPos + 1  ).c_str(), L"%i", &nPort ) == 1 &&
+					swscanf_s( oParts[ 1 ].substr(  nPos + 1  ).c_str(), L"%i", &nPort ) == 1 &&
 					nPort > 0 && nPort < 65536 &&
-					_stscanf( oParts[ 2 ].c_str(), L"%i", &nSeconds ) == 1 )
+					swscanf_s( oParts[ 2 ].c_str(), L"%i", &nSeconds ) == 1 )
 				{
 					nSeconds = std::max( std::min( nSeconds, 60 * 60 * 24 * 365 ), 0 );
 					uint32_t tSeen	= tNow - nSeconds;
@@ -1458,7 +1458,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 					if ( oParts.size() >= 5 && ! oParts[ 4 ].empty() )
 					{
 						int32_t nCurrentLeavesTmp;
-						if ( _stscanf( oParts[ 4 ].c_str(), L"%i", &nCurrentLeavesTmp ) == 1 &&
+						if ( swscanf_s( oParts[ 4 ].c_str(), L"%i", &nCurrentLeavesTmp ) == 1 &&
 							nCurrentLeavesTmp >= 0 && nCurrentLeavesTmp < 2048 )
 						{
 							nCurrentLeaves = nCurrentLeavesTmp;
@@ -1484,7 +1484,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 					if ( oParts.size() >= 7 && ! oParts[ 6 ].empty() )
 					{
 						int32_t tUptimeTmp;
-						if ( _stscanf( oParts[ 6 ].c_str(), L"%i", &tUptimeTmp ) == 1 &&
+						if ( swscanf_s( oParts[ 6 ].c_str(), L"%i", &tUptimeTmp ) == 1 &&
 							tUptimeTmp > 60 && tUptimeTmp < 60 * 60 * 24 * 365 )
 						{
 							tUptime = tUptimeTmp;
@@ -1499,7 +1499,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 					if ( oParts.size() >= 8 && ! oParts[ 7 ].empty() )
 					{
 						int32_t nLeafLimitTmp;
-						if ( _stscanf( oParts[ 7 ].c_str(), L"%i", &nLeafLimitTmp ) == 1 &&
+						if ( swscanf_s( oParts[ 7 ].c_str(), L"%i", &nLeafLimitTmp ) == 1 &&
 							nLeafLimitTmp >= 0 && nLeafLimitTmp < 2048 )
 						{
 							nLeafLimit = nLeafLimitTmp;
@@ -1534,7 +1534,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 			// URLs: "u|URL|Age"
 			if ( oParts.size() >= 2 )
 			{
-				if ( _tcsnicmp( oParts[ 1 ].c_str(), L"http://", 7 ) == 0 )
+				if ( _wcsnicmp( oParts[ 1 ].c_str(), L"http://", 7 ) == 0 )
 				{
 					if ( Add( oParts[ 1 ].c_str(), CDiscoveryService::dsWebCache, m_nLastQueryProtocol ) )
 					{
@@ -1542,8 +1542,8 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 						nCaches++;
 					}
 				}
-				else if ( ( _tcsnicmp( oParts[ 1 ].c_str(), _PT( DSGnutellaUDPHC   ) ) == 0 && m_nLastQueryProtocol != PROTOCOL_G2 ) ||
-						  ( _tcsnicmp( oParts[ 1 ].c_str(), _PT( DSGnutella2UDPKHL ) ) == 0 && m_nLastQueryProtocol == PROTOCOL_G2 ) )
+				else if ( ( _wcsnicmp( oParts[ 1 ].c_str(), _P( DSGnutellaUDPHC ) ) == 0 && m_nLastQueryProtocol != PROTOCOL_G2 ) ||
+						  ( _wcsnicmp( oParts[ 1 ].c_str(), _P( DSGnutella2UDPKHL ) ) == 0 && m_nLastQueryProtocol == PROTOCOL_G2 ) )
 				{
 					if ( Add( oParts[ 1 ].c_str(), CDiscoveryService::dsGnutella, m_nLastQueryProtocol ) )
 					{
@@ -1639,7 +1639,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 					{
 						// "i|access|period|access period"
 						uint32_t nAccessPeriod;
-						if ( _stscanf( oParts[ 3 ].c_str(), L"%lu", &nAccessPeriod ) == 1 )
+						if ( swscanf_s( oParts[ 3 ].c_str(), L"%lu", &nAccessPeriod ) == 1 )
 						{
 							m_pWebCache->m_nAccessPeriod = nAccessPeriod;
 						}
@@ -1711,7 +1711,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 				}
 			}
 		}
-		else if ( _tcsnicmp( strLine.c_str(), L"PONG", 4 ) == 0 )
+		else if ( _wcsnicmp( strLine.c_str(), L"PONG", 4 ) == 0 )
 		{
 			// pong v1
 			if ( m_nLastQueryProtocol != PROTOCOL_G2 )
@@ -1720,9 +1720,9 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 				return FALSE;
 			}
 		}
-		else if ( _tcsistr( strLine.c_str(), L"ERROR" ) != NULL )
+		else if ( StrIStr( strLine.c_str(), L"ERROR" ) != NULL )
 		{
-			if ( _tcsistr( strLine.c_str(), L"Something Failed" ) != NULL )
+			if ( StrIStr( strLine.c_str(), L"Something Failed" ) != NULL )
 			{
 				// Some Bazooka GWCs are bugged but ok.
 			}
@@ -1860,39 +1860,39 @@ BOOL CDiscoveryServices::RunWebCacheUpdate()
 		if ( strLine.empty() )
 			continue;
 
-		if ( _tcsstr( strLine.c_str(), L"OK" ) != NULL )
+		if ( wcsstr( strLine.c_str(), L"OK" ) != NULL )
 		{
 			m_pWebCache->m_tUpdated = tNow;
 			m_pWebCache->m_nUpdates++;
 			m_pWebCache->OnSuccess();
 			return TRUE;
 		}
-		else if ( _tcsistr( strLine.c_str(), L"i|warning|client|early" ) != NULL || _tcsistr( strLine.c_str(), L"i|warning|You came back too early" ) != NULL || _tcsistr( strLine.c_str(), L"WARNING: You came back too early" ) != NULL )
+		else if ( StrIStr( strLine.c_str(), L"i|warning|client|early" ) != NULL || StrIStr( strLine.c_str(), L"i|warning|You came back too early" ) != NULL || StrIStr( strLine.c_str(), L"WARNING: You came back too early" ) != NULL )
 		{
 			// Did we flood a gwc? It's always nice to know. :)
 			return FALSE;
 		}
-		else if ( _tcsistr( strLine.c_str(), L"ERROR" ) != NULL )
+		else if ( StrIStr( strLine.c_str(), L"ERROR" ) != NULL )
 		{
-			if ( _tcsistr( strLine.c_str(), L"ERROR: Client returned too early" ) != NULL )
+			if ( StrIStr( strLine.c_str(), L"ERROR: Client returned too early" ) != NULL )
 			{
 				// GhostWhiteCrab type flood warning.
 			}
 			// else Misc error. (Often CGI limits error)
 			return FALSE;
 		}
-		else if ( _tcsnicmp( strLine.c_str(), L"i|access|period|", 16 ) == 0 )
+		else if ( _wcsnicmp( strLine.c_str(), L"i|access|period|", 16 ) == 0 )
 		{
 			uint32_t nAccessPeriod;
-			if ( _stscanf( strLine.c_str() + 16, L"%lu", &nAccessPeriod ) == 1 )
+			if ( swscanf_s( strLine.c_str() + 16, L"%lu", &nAccessPeriod ) == 1 )
 			{
 				m_pWebCache->m_nAccessPeriod = nAccessPeriod;
 			}
 		}
-		else if ( _tcsnicmp( strLine.c_str(), L"i|update|period|", 16 ) == 0 )
+		else if ( _wcsnicmp( strLine.c_str(), L"i|update|period|", 16 ) == 0 )
 		{
 			uint32_t nUpdatePeriod;
-			if ( _stscanf( strLine.c_str() + 16, L"%lu", &nUpdatePeriod ) == 1 )
+			if ( swscanf_s( strLine.c_str() + 16, L"%lu", &nUpdatePeriod ) == 1 )
 			{
 				m_pWebCache->m_nUpdatePeriod = nUpdatePeriod;
 			}
@@ -2116,7 +2116,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 	OnGivenHosts();
 
 	// Check it has a valid protocol
-	if ( _tcsnicmp( strHost.c_str(), _PT( DSGnutellaTCP ) ) == 0 )
+	if ( _wcsnicmp( strHost.c_str(), _P( DSGnutellaTCP ) ) == 0 )
 	{
 		m_nSubType = dsGnutellaTCP;
 		nSkip = 15;
@@ -2124,7 +2124,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 		m_bGnutella2 = FALSE;
 		nPort = protocolPorts[ PROTOCOL_G1 ];
 	}
-	else if ( _tcsnicmp( strHost.c_str(), _PT( DSGnutella2TCP ) ) == 0 )
+	else if ( _wcsnicmp( strHost.c_str(), _P( DSGnutella2TCP ) ) == 0 )
 	{
 		m_nSubType = dsGnutella2TCP;
 		nSkip = 15;
@@ -2132,7 +2132,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 		m_bGnutella2 = TRUE;
 		nPort = protocolPorts[ PROTOCOL_G2 ];
 	}
-	else if ( _tcsnicmp( strHost.c_str(), _PT( DSGnutellaUDPHC ) ) == 0 )
+	else if ( _wcsnicmp( strHost.c_str(), _P( DSGnutellaUDPHC ) ) == 0 )
 	{
 		m_nSubType = dsGnutellaUDPHC;
 		nSkip = 4;
@@ -2140,7 +2140,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 		m_bGnutella2 = FALSE;
 		nPort = 9999;
 	}
-	else if ( _tcsnicmp( strHost.c_str(), _PT( DSGnutella2UDPKHL ) ) == 0 )
+	else if ( _wcsnicmp( strHost.c_str(), _P( DSGnutella2UDPKHL ) ) == 0 )
 	{
 		m_nSubType = dsGnutella2UDPKHL;
 		nSkip = 5;
@@ -2152,7 +2152,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 	if (m_nSubType == dsOldBootStrap)
 	{
 		int32_t nPos = strHost.find(  ':'  );
-		if ( nPos >= 0 && _stscanf( strHost.substr( std::min( size_t(  nPos + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
+		if ( nPos >= 0 && swscanf_s( strHost.substr( std::min( size_t(  nPos + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
 			strHost = strHost.substr( 0,  nPos  );
 
 		if ( Network.AsyncResolve( strHost.c_str(), (uint16_t)nPort, PROTOCOL_G1, RESOLVE_ONLY ) )
@@ -2165,7 +2165,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 	{
 		strHost = strHost.substr( std::min( size_t(  nSkip  ), strHost.size() ) );
 		int32_t nPos		= strHost.find(  ':' );
-		if ( nPos >= 0 && _stscanf( strHost.substr( std::min( size_t(  nPos + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
+		if ( nPos >= 0 && swscanf_s( strHost.substr( std::min( size_t(  nPos + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
 			strHost = strHost.substr( 0,  nPos  );
 
 		if ( Network.AsyncResolve( strHost.c_str(), (uint16_t)nPort, PROTOCOL_G1, RESOLVE_CONNECT_ULTRAPEER ) )
@@ -2178,7 +2178,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 	{
 		strHost = strHost.substr( std::min( size_t(  nSkip  ), strHost.size() ) );
 		int32_t nPos		= strHost.find(  ':' );
-		if ( nPos >= 0 && _stscanf( strHost.substr( std::min( size_t(  nPos + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
+		if ( nPos >= 0 && swscanf_s( strHost.substr( std::min( size_t(  nPos + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
 			strHost = strHost.substr( 0,  nPos  );
 
 		if ( Network.AsyncResolve( strHost.c_str(), (uint16_t)nPort, PROTOCOL_G2, RESOLVE_CONNECT_ULTRAPEER ) )
@@ -2191,7 +2191,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 	{
 		strHost = strHost.substr( std::min( size_t(  nSkip  ), strHost.size() ) );
 		int32_t nPos		= strHost.find(  ':' );
-		if ( nPos >= 0 && _stscanf( strHost.substr( std::min( size_t(  nPos + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
+		if ( nPos >= 0 && swscanf_s( strHost.substr( std::min( size_t(  nPos + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
 			strHost = strHost.substr( 0,  nPos  );
 
 		if ( Network.AsyncResolve( strHost.c_str(), (uint16_t)nPort, PROTOCOL_G1, RESOLVE_DISCOVERY ) )
@@ -2204,7 +2204,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 	{
 		strHost = strHost.substr( std::min( size_t(  nSkip  ), strHost.size() ) );
 		int32_t nPos		= strHost.find(  ':' );
-		if ( nPos >= 0 && _stscanf( strHost.substr( std::min( size_t(  nPos + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
+		if ( nPos >= 0 && swscanf_s( strHost.substr( std::min( size_t(  nPos + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
 			strHost = strHost.substr( 0,  nPos  );
 
 		if ( Network.AsyncResolve( strHost.c_str(), (uint16_t)nPort, PROTOCOL_G2, RESOLVE_DISCOVERY ) )
@@ -2332,25 +2332,25 @@ void CDiscoveryService::FromXML(const tinyxml2::XMLElement* pNode)
 	m_sPong = Conv::Wide( (pNode)->Attribute( "pong" ) );
 
 	// Check it has a valid protocol
-	if ( _tcsnicmp( m_sAddress.c_str(), _PT( DSGnutellaTCP ) ) == 0 )
+	if ( _wcsnicmp( m_sAddress.c_str(), _P( DSGnutellaTCP ) ) == 0 )
 	{
 		m_bGnutella1 = TRUE;
 		m_bGnutella2 = FALSE;
 		m_nSubType = dsGnutellaTCP;
 	}
-	else if ( _tcsnicmp( m_sAddress.c_str(), _PT( DSGnutella2TCP ) ) == 0 )
+	else if ( _wcsnicmp( m_sAddress.c_str(), _P( DSGnutella2TCP ) ) == 0 )
 	{
 		m_bGnutella1 = FALSE;
 		m_bGnutella2 = TRUE;
 		m_nSubType = dsGnutella2TCP;
 	}
-	else if ( _tcsnicmp( m_sAddress.c_str(), _PT( DSGnutellaUDPHC ) ) == 0 )
+	else if ( _wcsnicmp( m_sAddress.c_str(), _P( DSGnutellaUDPHC ) ) == 0 )
 	{
 		m_bGnutella1 = TRUE;
 		m_bGnutella2 = FALSE;
 		m_nSubType = dsGnutellaUDPHC;
 	}
-	else if ( _tcsnicmp( m_sAddress.c_str(), _PT( DSGnutella2UDPKHL ) ) == 0 )
+	else if ( _wcsnicmp( m_sAddress.c_str(), _P( DSGnutella2UDPKHL ) ) == 0 )
 	{
 		m_bGnutella1 = FALSE;
 		m_bGnutella2 = TRUE;

@@ -224,7 +224,7 @@ int32_t CPacket::GetStringLen(const wchar_t* pszString) const
 	if ( *pszString == 0 ) return 0;
 
 	// Find the number of characters in the text
-	int32_t nLength = static_cast< int32_t >( _tcslen( pszString ) ); // Same as lstrlen, doesn't include null terminator
+	int32_t nLength = static_cast< int32_t >( wcslen( pszString ) ); // Same as lstrlen, doesn't include null terminator
 
 	// Find out how many ANSI bytes the text would convert into, and return that number
 	nLength = WideCharToMultiByte( CP_ACP, 0, pszString, nLength, NULL, 0, NULL, NULL );
@@ -269,7 +269,7 @@ int32_t CPacket::GetStringLenUTF8(const wchar_t* pszString) const
 	if ( *pszString == 0 ) return 0;
 
 	// Find the number of characters in the text
-	int32_t nLength = static_cast< int32_t >( _tcslen( pszString ) ); // Same as lstrlen, doesn't include null terminator
+	int32_t nLength = static_cast< int32_t >( wcslen( pszString ) ); // Same as lstrlen, doesn't include null terminator
 
 	// Find out how many ASCII bytes the text would convert into using the UTF8 code page, and return that number
 	nLength = WideCharToMultiByte( CP_UTF8, 0, pszString, nLength, NULL, 0, NULL, NULL );

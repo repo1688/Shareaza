@@ -147,31 +147,31 @@ void CShareazaCommandLineInfo::ParseParam(const wchar_t* pszParam, BOOL bFlag, B
 {
 	if ( bFlag )
 	{
-		if ( ! _tcsicmp( pszParam, L"tray" ) )
+		if ( ! _wcsicmp( pszParam, L"tray" ) )
 		{
 			m_bNoSplash = TRUE;
 			return;
 		}
-		else if ( ! _tcsicmp( pszParam, L"nosplash" ) )
+		else if ( ! _wcsicmp( pszParam, L"nosplash" ) )
 		{
 			m_bNoSplash = TRUE;
 			return;
 		}
-		else if ( ! _tcsicmp( pszParam, L"nowarn" ) )
+		else if ( ! _wcsicmp( pszParam, L"nowarn" ) )
 		{
 			return;
 		}
-		else if ( ! _tcsicmp( pszParam, L"?" ) )
+		else if ( ! _wcsicmp( pszParam, L"?" ) )
 		{
 			m_bHelp = TRUE;
 			return;
 		}
-		else if ( ! _tcsncicmp( pszParam, L"task", 4 ) )
+		else if ( ! _wcsnicmp( pszParam, L"task", 4 ) )
 		{
 			m_sTask = pszParam + 4;
 			return;
 		}
-		else if ( ! _tcsicmp( pszParam, L"wait" ) )
+		else if ( ! _wcsicmp( pszParam, L"wait" ) )
 		{
 			m_bWait = TRUE;
 			return;
@@ -456,7 +456,7 @@ int32_t CShareazaApp::ExitInstance()
 BOOL CShareazaApp::ParseCommandLine()
 {
 	// MFC 移除 phase 0：自己遍历命令行参数，代替 CWinApp::ParseCommandLine
-	// MFC 版只是遍历 __argc/__targv，对每个参数调 ParseParam——和我们一样。
+	// MFC 版只是遍历 __argc/__wargv，对每个参数调 ParseParam——和我们一样。
 	// CWinApp::ParseCommandLine( m_cmdInfo );
 	m_cmdInfo.ParseParam( NULL, FALSE, TRUE );
 
@@ -464,19 +464,19 @@ BOOL CShareazaApp::ParseCommandLine()
 	std::vector< int32_t > oArgs;
 	for ( int32_t i = 1 ; i < __argc ; i++ )
 	{
-		if ( ! _tcsicmp( __targv[i], L"-destdir" ) ||
-			 ! _tcsicmp( __targv[i], L"--destdir" ) ||
-			 ! _tcsicmp( __targv[i], L"-dest" ) )
+		if ( ! _wcsicmp( __wargv[i], L"-destdir" ) ||
+			 ! _wcsicmp( __wargv[i], L"--destdir" ) ||
+			 ! _wcsicmp( __wargv[i], L"-dest" ) )
 		{
 			if ( i + 1 < __argc )
-				m_cmdInfo.m_sDestDir = __targv[ ++i ];
+				m_cmdInfo.m_sDestDir = __wargv[ ++i ];
 			continue;
 		}
 		oArgs.push_back( i );
 	}
 	for ( size_t k = 0 ; k < oArgs.size() ; k++ )
 	{
-		const wchar_t* pszArg = __targv[ oArgs[ k ] ];
+		const wchar_t* pszArg = __wargv[ oArgs[ k ] ];
 		const BOOL bFlag = ( pszArg[0] == L'-' || pszArg[0] == L'/' );
 		// MFC 的 ParseParam 收到的是去掉前导 '-' 或 '/' 之后的参数名
 		m_cmdInfo.ParseParam( bFlag ? pszArg + 1 : pszArg, bFlag, ( k + 1 == oArgs.size() ) );
@@ -607,18 +607,18 @@ std::wstring GetShareazaAppDataPath()
 
 BOOL CShareazaApp::Open(const wchar_t* lpszFileName, BOOL bDoIt, BOOL bDisplay)
 {
-	size_t nLength = _tcslen( lpszFileName );
-	if (      nLength > 8  && ! _tcsicmp( lpszFileName + nLength - 8,  L".torrent" ) )
+	size_t nLength = wcslen( lpszFileName );
+	if (      nLength > 8  && ! _wcsicmp( lpszFileName + nLength - 8,  L".torrent" ) )
 		return OpenTorrent( lpszFileName, bDoIt );
-	else if ( nLength > 3  && ! _tcsicmp( lpszFileName + nLength - 3,  L".sd" ) )
+	else if ( nLength > 3  && ! _wcsicmp( lpszFileName + nLength - 3,  L".sd" ) )
 		return OpenDownload( lpszFileName, bDoIt );
-	else if ( nLength > 15 && ! _tcsicmp( lpszFileName + nLength - 15, L"hublist.xml.bz2" ) )
+	else if ( nLength > 15 && ! _wcsicmp( lpszFileName + nLength - 15, L"hublist.xml.bz2" ) )
 		return OpenImport( lpszFileName, bDoIt );
-	else if ( nLength > 4  && ! _tcsicmp( lpszFileName + nLength - 4,  L".url" ) )
+	else if ( nLength > 4  && ! _wcsicmp( lpszFileName + nLength - 4,  L".url" ) )
 		return OpenInternetShortcut( lpszFileName, bDoIt );
-	else if ( nLength > 4  && ! _tcsicmp( lpszFileName + nLength - 4,  L".met" ) )
+	else if ( nLength > 4  && ! _wcsicmp( lpszFileName + nLength - 4,  L".met" ) )
 		return OpenImport( lpszFileName, bDoIt );
-	else if ( nLength > 4  && ! _tcsicmp( lpszFileName + nLength - 4,  L".dat" ) )
+	else if ( nLength > 4  && ! _wcsicmp( lpszFileName + nLength - 4,  L".dat" ) )
 		return OpenImport( lpszFileName, bDoIt );
 	else if ( bDisplay && DisplayFile( lpszFileName, bDoIt ) )
 		return TRUE;
@@ -640,11 +640,11 @@ BOOL CShareazaApp::OpenImport(const wchar_t* lpszFileName, BOOL bDoIt)
 	if ( ! bDoIt )
 		return TRUE;
 
-	const size_t nLen = _tcslen( lpszFileName ) + 1;
+	const size_t nLen = wcslen( lpszFileName ) + 1;
 	std::unique_ptr< wchar_t []> pszPath( new wchar_t[ nLen ] );
 	if ( pszPath )
 	{
-		_tcscpy_s( pszPath.get(), nLen, lpszFileName );
+		wcscpy_s( pszPath.get(), nLen, lpszFileName );
 		if ( PostCoreEvent( CORE_IMPORT, (uintptr_t)pszPath.release() ) )
 			return TRUE;
 	}
@@ -670,11 +670,11 @@ BOOL CShareazaApp::OpenTorrent(const wchar_t* lpszFileName, BOOL bDoIt)
 		return TRUE;
 
 	// Open torrent
-	const size_t nLen = _tcslen( lpszFileName ) + 1;
+	const size_t nLen = wcslen( lpszFileName ) + 1;
 	std::unique_ptr< wchar_t []> pszPath( new wchar_t[ nLen ] );
 	if ( pszPath )
 	{
-		_tcscpy_s( pszPath.get(), nLen, lpszFileName );
+		wcscpy_s( pszPath.get(), nLen, lpszFileName );
 		if ( PostCoreEvent( CORE_TORRENT, (uintptr_t)pszPath.release() ) )
 			return TRUE;
 	}
@@ -1059,7 +1059,7 @@ uint32_t TimeFromString(const wchar_t* pszTime)
 {
 	// 2002-04-30T08:30Z
 
-	if ( _tcslen( pszTime ) != 17 ) return 0;
+	if ( wcslen( pszTime ) != 17 ) return 0;
 	if ( pszTime[4] != '-' || pszTime[7] != '-' ) return 0;
 	if ( pszTime[10] != 'T' || pszTime[13] != ':' || pszTime[16] != 'Z' ) return 0;
 
@@ -1068,19 +1068,19 @@ uint32_t TimeFromString(const wchar_t* pszTime)
 
 	tm pTime = {};
 
-	if ( _stscanf( pszTime, L"%i", &nTemp ) != 1 ) return 0;
+	if ( swscanf_s( pszTime, L"%i", &nTemp ) != 1 ) return 0;
 	pTime.tm_year = nTemp - 1900;
 	for ( psz = pszTime + 5 ; *psz == '0' ; psz++ );
-	if ( _stscanf( psz, L"%i", &nTemp ) != 1 ) return 0;
+	if ( swscanf_s( psz, L"%i", &nTemp ) != 1 ) return 0;
 	pTime.tm_mon = nTemp - 1;
 	for ( psz = pszTime + 8 ; *psz == '0' ; psz++ );
-	if ( _stscanf( psz, L"%i", &nTemp ) != 1 ) return 0;
+	if ( swscanf_s( psz, L"%i", &nTemp ) != 1 ) return 0;
 	pTime.tm_mday = nTemp;
 	for ( psz = pszTime + 11 ; *psz == '0' ; psz++ );
-	if ( _stscanf( psz, L"%i", &nTemp ) != 1 ) return 0;
+	if ( swscanf_s( psz, L"%i", &nTemp ) != 1 ) return 0;
 	pTime.tm_hour = nTemp;
 	for ( psz = pszTime + 14 ; *psz == '0' ; psz++ );
-	if ( _stscanf( psz, L"%i", &nTemp ) != 1 ) return 0;
+	if ( swscanf_s( psz, L"%i", &nTemp ) != 1 ) return 0;
 	pTime.tm_min = nTemp;
 
 	time_t tGMT = mktime( &pTime ), tSub;
@@ -1115,7 +1115,7 @@ BOOL TimeFromString(const wchar_t* pszTime, FILETIME* pTime)
 {
 	// 2002-04-30T08:30Z
 
-	if ( _tcslen( pszTime ) != 17 ) return FALSE;
+	if ( wcslen( pszTime ) != 17 ) return FALSE;
 	if ( pszTime[4] != '-' || pszTime[7] != '-' ) return FALSE;
 	if ( pszTime[10] != 'T' || pszTime[13] != ':' || pszTime[16] != 'Z' ) return FALSE;
 
@@ -1124,19 +1124,19 @@ BOOL TimeFromString(const wchar_t* pszTime, FILETIME* pTime)
 
 	SYSTEMTIME pOut = {};
 
-	if ( _stscanf( pszTime, L"%i", &nTemp ) != 1 ) return FALSE;
+	if ( swscanf_s( pszTime, L"%i", &nTemp ) != 1 ) return FALSE;
 	pOut.wYear = uint16_t( nTemp );
 	for ( psz = pszTime + 5 ; *psz == '0' ; psz++ );
-	if ( _stscanf( psz, L"%i", &nTemp ) != 1 ) return FALSE;
+	if ( swscanf_s( psz, L"%i", &nTemp ) != 1 ) return FALSE;
 	pOut.wMonth = uint16_t( nTemp );
 	for ( psz = pszTime + 8 ; *psz == '0' ; psz++ );
-	if ( _stscanf( psz, L"%i", &nTemp ) != 1 ) return FALSE;
+	if ( swscanf_s( psz, L"%i", &nTemp ) != 1 ) return FALSE;
 	pOut.wDay = uint16_t( nTemp );
 	for ( psz = pszTime + 11 ; *psz == '0' ; psz++ );
-	if ( _stscanf( psz, L"%i", &nTemp ) != 1 ) return FALSE;
+	if ( swscanf_s( psz, L"%i", &nTemp ) != 1 ) return FALSE;
 	pOut.wHour = uint16_t( nTemp );
 	for ( psz = pszTime + 14 ; *psz == '0' ; psz++ );
-	if ( _stscanf( psz, L"%i", &nTemp ) != 1 ) return FALSE;
+	if ( swscanf_s( psz, L"%i", &nTemp ) != 1 ) return FALSE;
 	pOut.wMinute = uint16_t( nTemp );
 
 	return SystemTimeToFileTime( &pOut, pTime );

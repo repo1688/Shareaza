@@ -528,9 +528,9 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 
 			if ( const wchar_t* pszType = wcsrchr( pFile->m_sName.c_str(), L'.' ) )
 			{
-				if ( _tcsicmp( pszType, L".co" ) == 0 ||
-					 _tcsicmp( pszType, L".collection" ) == 0 ||
-					 _tcsicmp( pszType, L".emulecollection" ) == 0 )
+				if ( _wcsicmp( pszType, L".co" ) == 0 ||
+					 _wcsicmp( pszType, L".collection" ) == 0 ||
+					 _wcsicmp( pszType, L".emulecollection" ) == 0 )
 				{
 					if ( ! pFile->m_bBogus )
 					{

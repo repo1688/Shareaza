@@ -342,17 +342,17 @@ bool CQueryHashTable::PatchTo(const CQueryHashTable* pTarget,
 	{
 		const wchar_t* pszAgent = pNeighbour->m_sUserAgent.c_str();
 
-		if (	_tcsstr( pszAgent, L" 1.3" ) ||
-				_tcsstr( pszAgent, L" 1.2" ) ||
-				_tcsstr( pszAgent, L" 1.1" ) ||
-				_tcsstr( pszAgent, L" 1.0" ) )
+		if (	wcsstr( pszAgent, L" 1.3" ) ||
+				wcsstr( pszAgent, L" 1.2" ) ||
+				wcsstr( pszAgent, L" 1.1" ) ||
+				wcsstr( pszAgent, L" 1.0" ) )
 		{
 			return PatchToOldShareaza( pTarget, pNeighbour );
 		}
 
-		if (	_tcsstr( pszAgent, L" 1.4" ) == NULL &&
-				_tcsstr( pszAgent, L" 1.5" ) == NULL &&
-				_tcsstr( pszAgent, L" 1.6.0" ) == NULL )
+		if (	wcsstr( pszAgent, L" 1.4" ) == NULL &&
+				wcsstr( pszAgent, L" 1.5" ) == NULL &&
+				wcsstr( pszAgent, L" 1.6.0" ) == NULL )
 		{
 			nBits = 1;
 		}

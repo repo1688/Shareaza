@@ -166,17 +166,17 @@ std::wstring CXMLElement::ToString(BOOL bHeader, BOOL bNewline, BOOL bEncoding, 
 		strXML = L"<?xml version=\"1.0\"";
 		
 		if ( bEncoding )
-			strXML += _PT(" encoding=\"utf-8\"");
+			strXML += _P(L" encoding=\"utf-8\"");
 
 		if ( bSnadalone == TRI_TRUE )
-			strXML += _PT(" standalone=\"yes\"");
+			strXML += _P(L" standalone=\"yes\"");
 		else if ( bSnadalone == TRI_FALSE )
-			strXML += _PT(" standalone=\"no\"");
+			strXML += _P(L" standalone=\"no\"");
 		
-		strXML += _PT("?>");
+		strXML += _P(L"?>");
 		
 		if ( bNewline )
-			strXML += _PT("\r\n");
+			strXML += _P(L"\r\n");
 	}
 
 	ToString( strXML, bNewline );
@@ -201,15 +201,15 @@ void CXMLElement::ToString(std::wstring& strXML, BOOL bNewline) const
 
 	if ( pos == NULL && m_sValue.empty() )
 	{
-		strXML += _PT("/>");
+		strXML += _P(L"/>");
 		if ( bNewline )
-			strXML += _PT("\r\n");
+			strXML += _P(L"\r\n");
 		return;
 	}
 
 	strXML += L'>';
 	if ( bNewline && pos )
-		strXML += _PT("\r\n");
+		strXML += _P(L"\r\n");
 
 	while ( pos )
 	{
@@ -219,10 +219,10 @@ void CXMLElement::ToString(std::wstring& strXML, BOOL bNewline) const
 
 	strXML += Escape( m_sValue );
 
-	strXML += _PT("</");
+	strXML += _P(L"</");
 	strXML += m_sName;
 	strXML += L'>';
-	if ( bNewline ) strXML += _PT("\r\n");
+	if ( bNewline ) strXML += _P(L"\r\n");
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -230,7 +230,7 @@ void CXMLElement::ToString(std::wstring& strXML, BOOL bNewline) const
 
 // 原解析器对裸 '&' 宽容（按字面保留），而 tinyxml2 会尝试解码为实体导致文本损坏。
 // 在 CDATA 之外预处理：不构成合法实体引用的 '&' 转义为 '&amp;'；
-// 大小写变体的已知实体名（&AMP; 等）归一为小写（原 Unescape 用 _tcsnicmp 匹配）。
+// 大小写变体的已知实体名（&AMP; 等）归一为小写（原 Unescape 用 _wcsnicmp 匹配）。
 // 注意：&#xNN; 十六进制引用视为合法（原解析器会截断，此处为已接受的改进）。
 static std::string SanitizeAmpersands(const char* pszIn, size_t nLength)
 {

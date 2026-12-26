@@ -250,7 +250,7 @@ BOOL CDownloadTransferHTTPT< bSSL >::StartNextFragment()
 		return SendRequest();
 	}
 
-	if ( m_pDownload->NeedTigerTree() && ( ! m_sTigerTree.empty() || _tcsistr( m_pSource->m_sURL.c_str(), L"?urn:" ) != NULL ) )
+	if ( m_pDownload->NeedTigerTree() && ( ! m_sTigerTree.empty() || StrIStr( m_pSource->m_sURL.c_str(), L"?urn:" ) != NULL ) )
 	{
 		if ( m_sTigerTree.empty() && m_pDownload->m_oTiger && Settings.Downloads.VerifyTiger && ! m_bTigerIgnore )
 		{
@@ -695,7 +695,7 @@ BOOL CDownloadTransferHTTPT< bSSL >::ReadResponseLine()
 	else if ( strCode == L"503" )
 	{
 		// 503 response without an X-Available-Ranges header means the complete file is available
-		if ( _tcsistr( strMessage.c_str(), L"range" ) != NULL )
+		if ( StrIStr( strMessage.c_str(), L"range" ) != NULL )
 		{
 			m_bRangeFault = TRUE;
 		}
@@ -757,11 +757,11 @@ BOOL CDownloadTransferHTTPT< bSSL >::OnHeaderLine(std::wstring& strHeader, std::
 		if ( m_pSource->m_sServer.length() > 64 ) m_pSource->m_sServer = m_pSource->m_sServer.substr( 0,  64  );
 
 		if ( m_bClientExtended ) m_pSource->SetGnutella( 3 );
-		if ( _tcsistr( m_sUserAgent.c_str(), L"trustyfiles" ) != NULL ) m_pSource->SetGnutella( 3 );
-		if ( _tcsistr( m_sUserAgent.c_str(), L"gnucdna" ) != NULL ) m_pSource->SetGnutella( 3 );
-		if ( _tcsistr( m_sUserAgent.c_str(), L"vagaa" ) != NULL ) m_pSource->SetGnutella( 3 );
-		if ( _tcsistr( m_sUserAgent.c_str(), L"mxie" ) != NULL ) m_pSource->SetGnutella( 3 );
-		if ( _tcsistr( m_sUserAgent.c_str(), L"adagio" ) != NULL ) m_pSource->SetGnutella( 2 );
+		if ( StrIStr( m_sUserAgent.c_str(), L"trustyfiles" ) != NULL ) m_pSource->SetGnutella( 3 );
+		if ( StrIStr( m_sUserAgent.c_str(), L"gnucdna" ) != NULL ) m_pSource->SetGnutella( 3 );
+		if ( StrIStr( m_sUserAgent.c_str(), L"vagaa" ) != NULL ) m_pSource->SetGnutella( 3 );
+		if ( StrIStr( m_sUserAgent.c_str(), L"mxie" ) != NULL ) m_pSource->SetGnutella( 3 );
+		if ( StrIStr( m_sUserAgent.c_str(), L"adagio" ) != NULL ) m_pSource->SetGnutella( 2 );
 	}
 	else if ( _wcsicmp( strHeader.c_str(), L"Connection" ) == 0 )
 	{
@@ -771,7 +771,7 @@ BOOL CDownloadTransferHTTPT< bSSL >::OnHeaderLine(std::wstring& strHeader, std::
 	else if ( _wcsicmp( strHeader.c_str(), L"Content-Length" ) == 0 )
 	{
 		QWORD nTotal;
-		if ( _stscanf( strValue.c_str(), L"%I64u", &nTotal ) == 1 && nTotal > 0 )
+		if ( swscanf_s( strValue.c_str(), L"%I64u", &nTotal ) == 1 && nTotal > 0 )
 		{
 			m_nContentLength = nTotal;
 		}
@@ -779,8 +779,8 @@ BOOL CDownloadTransferHTTPT< bSSL >::OnHeaderLine(std::wstring& strHeader, std::
 	else if ( _wcsicmp( strHeader.c_str(), L"Content-Range" ) == 0 )
 	{
 		QWORD nFirst, nLast, nTotal;
-		if ( ( _stscanf( strValue.c_str(), L"bytes %I64u-%I64u/%I64u", &nFirst, &nLast, &nTotal ) == 3 ||
-			   _stscanf( strValue.c_str(), L"bytes=%I64u-%I64u/%I64u", &nFirst, &nLast, &nTotal ) == 3 ) &&
+		if ( ( swscanf_s( strValue.c_str(), L"bytes %I64u-%I64u/%I64u", &nFirst, &nLast, &nTotal ) == 3 ||
+			   swscanf_s( strValue.c_str(), L"bytes=%I64u-%I64u/%I64u", &nFirst, &nLast, &nTotal ) == 3 ) &&
 			   nFirst <= nLast && nTotal > 0 && nLast < nTotal )
 		{
 			if ( m_bTigerFetch || m_bMetaFetch )
@@ -839,7 +839,7 @@ BOOL CDownloadTransferHTTPT< bSSL >::OnHeaderLine(std::wstring& strHeader, std::
 	}
 	else if ( _wcsicmp( strHeader.c_str(), L"Content-Encoding" ) == 0 )
 	{
-		if ( _tcsistr( strValue.c_str(), L"backwards" ) )
+		if ( StrIStr( strValue.c_str(), L"backwards" ) )
 		{
 			m_bRecvBackwards = TRUE;
 			if ( ! Settings.Downloads.AllowBackwards )
@@ -849,21 +849,21 @@ BOOL CDownloadTransferHTTPT< bSSL >::OnHeaderLine(std::wstring& strHeader, std::
 				return FALSE;
 			}
 		}
-		if ( _tcsistr( strValue.c_str(), L"gzip" ) )		// gzip or x-gzip
+		if ( StrIStr( strValue.c_str(), L"gzip" ) )		// gzip or x-gzip
 		{
 			m_bGzip = TRUE;
 			wprintf( L"Gzip encoding not supported\n" );
 			Close( TRI_FALSE );
 			return FALSE;
 		}
-		if ( _tcsistr( strValue.c_str(), L"compress" ) )	// compress or x-compress
+		if ( StrIStr( strValue.c_str(), L"compress" ) )	// compress or x-compress
 		{
 			m_bCompress = TRUE;
 			wprintf( L"Compress encoding not supported\n" );
 			Close( TRI_FALSE );
 			return FALSE;
 		}
-		if ( _tcsistr( strValue.c_str(), L"deflate" ) )	// deflate
+		if ( StrIStr( strValue.c_str(), L"deflate" ) )	// deflate
 		{
 			m_bDeflate = TRUE;
 			wprintf( L"Deflate encoding not supported\n" );
@@ -877,7 +877,7 @@ BOOL CDownloadTransferHTTPT< bSSL >::OnHeaderLine(std::wstring& strHeader, std::
 	}
 	else if ( _wcsicmp( strHeader.c_str(), L"Transfer-Encoding" ) == 0 )
 	{
-		if ( _tcsistr( strValue.c_str(), L"chunked" ) )
+		if ( StrIStr( strValue.c_str(), L"chunked" ) )
 		{
 			m_bChunked = TRUE;
 			m_ChunkState = Header;
@@ -977,21 +977,21 @@ BOOL CDownloadTransferHTTPT< bSSL >::OnHeaderLine(std::wstring& strHeader, std::
 		ToLower( strValue );
 		
 		int32_t nPos = strValue.find(  L"position="  );
-		if ( nPos >= 0 ) _stscanf( strValue.substr( std::min( size_t(  nPos + 9  ), strValue.size() ) ).c_str(), L"%lu", &m_nQueuePos );
+		if ( nPos >= 0 ) swscanf_s( strValue.substr( std::min( size_t(  nPos + 9  ), strValue.size() ) ).c_str(), L"%lu", &m_nQueuePos );
 		
 		nPos = strValue.find(  L"length="  );
-		if ( nPos >= 0 ) _stscanf( strValue.substr( std::min( size_t(  nPos + 7  ), strValue.size() ) ).c_str(), L"%lu", &m_nQueueLen );
+		if ( nPos >= 0 ) swscanf_s( strValue.substr( std::min( size_t(  nPos + 7  ), strValue.size() ) ).c_str(), L"%lu", &m_nQueueLen );
 		
 		uint32_t nLimit = 0;
 		
 		nPos = strValue.find(  L"pollmin="  );
-		if ( nPos >= 0 && _stscanf( strValue.substr( std::min( size_t(  nPos + 8  ), strValue.size() ) ).c_str(), L"%lu", &nLimit ) == 1 )
+		if ( nPos >= 0 && swscanf_s( strValue.substr( std::min( size_t(  nPos + 8  ), strValue.size() ) ).c_str(), L"%lu", &nLimit ) == 1 )
 		{
 			m_nRetryDelay = std::max( m_nRetryDelay, nLimit * 1000 + 3000  );
 		}
 		
 		nPos = strValue.find(  L"pollmax="  );
-		if ( nPos >= 0 && _stscanf( strValue.substr( std::min( size_t(  nPos + 8  ), strValue.size() ) ).c_str(), L"%lu", &nLimit ) == 1 )
+		if ( nPos >= 0 && swscanf_s( strValue.substr( std::min( size_t(  nPos + 8  ), strValue.size() ) ).c_str(), L"%lu", &nLimit ) == 1 )
 		{
 			m_nRetryDelay = std::min( m_nRetryDelay, nLimit * 1000 - 8000 );
 		}
@@ -1020,7 +1020,7 @@ BOOL CDownloadTransferHTTPT< bSSL >::OnHeaderLine(std::wstring& strHeader, std::
 	{
 		uint32_t nLimit = 0;
 
-		if ( _stscanf( strValue.c_str(), L"%lu", &nLimit ) == 1 )
+		if ( swscanf_s( strValue.c_str(), L"%lu", &nLimit ) == 1 )
 		{
 			m_nRetryAfter = nLimit;
 		}
@@ -1030,7 +1030,7 @@ BOOL CDownloadTransferHTTPT< bSSL >::OnHeaderLine(std::wstring& strHeader, std::
 	{
 		uint32_t nLimit = 0;
 		
-		if ( _stscanf( strValue.c_str(), L"%lu", &nLimit ) == 1 )
+		if ( swscanf_s( strValue.c_str(), L"%lu", &nLimit ) == 1 )
 		{
 			Downloads.SetPerHostLimit( &m_pHost.sin_addr, nLimit );
 		}
@@ -1047,9 +1047,9 @@ BOOL CDownloadTransferHTTPT< bSSL >::OnHeaderLine(std::wstring& strHeader, std::
 	}
 	else if ( _wcsicmp( strHeader.c_str(), L"X-Features" ) == 0 )
 	{
-		if ( _tcsistr( strValue.c_str(), L"g2/" ) != NULL ) m_pSource->SetGnutella( 2 );
-		if ( _tcsistr( strValue.c_str(), L"gnet2/" ) != NULL ) m_pSource->SetGnutella( 2 );
-		if ( _tcsistr( strValue.c_str(), L"gnutella2/" ) != NULL ) m_pSource->SetGnutella( 2 );
+		if ( StrIStr( strValue.c_str(), L"g2/" ) != NULL ) m_pSource->SetGnutella( 2 );
+		if ( StrIStr( strValue.c_str(), L"gnet2/" ) != NULL ) m_pSource->SetGnutella( 2 );
+		if ( StrIStr( strValue.c_str(), L"gnutella2/" ) != NULL ) m_pSource->SetGnutella( 2 );
 		m_pSource->SetGnutella( 1 );
 	}
 	else if ( _wcsicmp( strHeader.c_str(), L"Location" ) == 0 )
@@ -1548,7 +1548,7 @@ BOOL CDownloadTransferHTTPT< bSSL >::ReadTiger(bool bDropped)
 						if ( CXMLElement* pxFile = pXML->GetElementByName( L"file" ) )
 						{
 							QWORD nSize = 0;
-							_stscanf( pxFile->GetAttributeValue( L"size" ).c_str(), L"%I64u", &nSize );
+							swscanf_s( pxFile->GetAttributeValue( L"size" ).c_str(), L"%I64u", &nSize );
 							bSize = ( nSize == m_pDownload->m_nSize );
 						}
 						if ( CXMLElement* pxDigest = pXML->GetElementByName( L"digest" ) )

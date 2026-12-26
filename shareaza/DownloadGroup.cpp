@@ -120,7 +120,7 @@ BOOL CDownloadGroup::Link(CDownload* pDownload)
 				for ( int32_t i = 0; i < nTrackerCount; ++i )
 				{
 					const std::wstring strTracker = pDownload->m_pTorrent.GetTrackerAddress( i );
-					if ( _tcsistr( strTracker.c_str(), strFilter.c_str() ) != NULL )
+					if ( StrIStr( strTracker.c_str(), strFilter.c_str() ) != NULL )
 					{
 						Add( pDownload );
 						return TRUE;

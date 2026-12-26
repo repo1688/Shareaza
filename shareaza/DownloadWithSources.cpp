@@ -364,11 +364,11 @@ BOOL CDownloadWithSources::AddSourceHit(const CQueryHit* pHit, BOOL bForce)
 		if (!sMinutes.empty())
 		{
 			double nMins = 0.0;
-			_stscanf( sMinutes.c_str(), L"%lf", &nMins );
+			swscanf_s( sMinutes.c_str(), L"%lf", &nMins );
 			nLength = (QWORD)( nMins * (double)60 );	// Convert to seconds
 		}
 		if (!sSeconds.empty())
-			_stscanf( sSeconds.c_str(), L"%I64i", &nLength );
+			swscanf_s( sSeconds.c_str(), L"%I64i", &nLength );
 		
 		if (m_nSize > 0 && nLength > 0)
 			m_nBitrate = (m_nSize / nLength) * 8;
@@ -853,7 +853,7 @@ std::wstring	CDownloadWithSources::GetTopFailedSources(int32_t nMaximum, PROTOCO
 		// Only return sources which we detected as failed
 		if ( pResult && pResult->m_bLocal )
 		{
-			if ( _tcsistr( pResult->m_sURL.c_str(), L"http://" ) != NULL )
+			if ( StrIStr( pResult->m_sURL.c_str(), L"http://" ) != NULL )
 			{
 				int32_t nPos = pResult->m_sURL.find(  ':', 8  );
 				if ( nPos < 0 ) continue;
@@ -1282,11 +1282,11 @@ bool CDownloadWithSources::FromXML(const tinyxml2::XMLElement* pNode)
 				return false;
 
 			// Extract ed2k client ID from url (m_pAddress) because it wasn't saved
-			if ( ( ! pSource->m_nPort ) && ( _tcsnicmp( pSource->m_sURL.c_str(), L"ed2kftp://", 10 ) == 0 ) )
+			if ( ( ! pSource->m_nPort ) && ( _wcsnicmp( pSource->m_sURL.c_str(), L"ed2kftp://", 10 ) == 0 ) )
 			{
 				std::wstring strURL = pSource->m_sURL.substr( std::min( size_t(  10  ), pSource->m_sURL.size() ) );
 				if ( strURL.length() )
-					_stscanf( strURL.c_str(), L"%lu", &pSource->m_pAddress.S_un.S_addr );
+					swscanf_s( strURL.c_str(), L"%lu", &pSource->m_pAddress.S_un.S_addr );
 			}
 
 			InternalAdd( pSource.release() );

@@ -213,8 +213,8 @@ uint32_t CGProfile::GetPackedGPS() const
 		if ( const CXMLElement* pCoordinates = pLocation->GetElementByName( L"coordinates" ) )
 		{
 			float nLatitude = 0, nLongitude = 0;
-			if ( _stscanf( pCoordinates->GetAttributeValue( L"latitude" ).c_str() , L"%f", &nLatitude  ) == 1 &&
-				 _stscanf( pCoordinates->GetAttributeValue( L"longitude" ).c_str(), L"%f", &nLongitude ) == 1 )
+			if ( swscanf_s( pCoordinates->GetAttributeValue( L"latitude" ).c_str() , L"%f", &nLatitude  ) == 1 &&
+				 swscanf_s( pCoordinates->GetAttributeValue( L"longitude" ).c_str(), L"%f", &nLongitude ) == 1 )
 			{
 				return ( (uint32_t)WORDLIM( ( nLatitude  + 90.0f )  * 65535.0f / 180.0f ) << 16 ) +
 						 (uint32_t)WORDLIM( ( nLongitude + 180.0f ) * 65535.0f / 360.0f );

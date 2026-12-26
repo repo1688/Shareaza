@@ -457,41 +457,41 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 
 			if ( strEncoding.length() < 3 )
 				wprintf( L"Torrent 'encoding' node too short\n" );
-			else if ( _tcsistr( strEncoding.c_str() , L"UTF-8" ) != NULL ||
-					  _tcsistr( strEncoding.c_str() , L"UTF8" ) != NULL )
+			else if ( StrIStr( strEncoding.c_str() , L"UTF-8" ) != NULL ||
+					  StrIStr( strEncoding.c_str() , L"UTF8" ) != NULL )
 				m_nEncoding = CP_UTF8;
-			else if ( _tcsistr( strEncoding.c_str() , L"ANSI" ) != NULL )
+			else if ( StrIStr( strEncoding.c_str() , L"ANSI" ) != NULL )
 				m_nEncoding = CP_ACP;
-			else if ( _tcsistr( strEncoding.c_str() , L"BIG5" ) != NULL )
+			else if ( StrIStr( strEncoding.c_str() , L"BIG5" ) != NULL )
 				m_nEncoding = 950;
-			else if ( _tcsistr( strEncoding.c_str() , L"Korean" ) != NULL )
+			else if ( StrIStr( strEncoding.c_str() , L"Korean" ) != NULL )
 				m_nEncoding = 949;
-			else if ( _tcsistr( strEncoding.c_str() , L"UHC" ) != NULL )
+			else if ( StrIStr( strEncoding.c_str() , L"UHC" ) != NULL )
 				m_nEncoding = 949;
-			else if ( _tcsistr( strEncoding.c_str() , L"Chinese" ) != NULL )
+			else if ( StrIStr( strEncoding.c_str() , L"Chinese" ) != NULL )
 				m_nEncoding = 936;
-			else if ( _tcsistr( strEncoding.c_str() , L"GB2312" ) != NULL )
+			else if ( StrIStr( strEncoding.c_str() , L"GB2312" ) != NULL )
 				m_nEncoding = 936;
-			else if ( _tcsistr( strEncoding.c_str() , L"GBK" ) != NULL )
+			else if ( StrIStr( strEncoding.c_str() , L"GBK" ) != NULL )
 				m_nEncoding = 936;
-			else if ( _tcsistr( strEncoding.c_str() , L"Japanese" ) != NULL )
+			else if ( StrIStr( strEncoding.c_str() , L"Japanese" ) != NULL )
 				m_nEncoding = 932;
-			else if ( _tcsistr( strEncoding.c_str() , L"Shift-JIS" ) != NULL )
+			else if ( StrIStr( strEncoding.c_str() , L"Shift-JIS" ) != NULL )
 				m_nEncoding = 932;
-			else if ( _tcsnicmp( strEncoding.c_str() , L"Windows-", 8 ) == 0 )
+			else if ( _wcsnicmp( strEncoding.c_str() , L"Windows-", 8 ) == 0 )
 			{
 				UINT nEncoding = 0;
 				strEncoding = strEncoding.substr( std::min( size_t(  8  ), strEncoding.size() ) );
-				if ( ( _stscanf( strEncoding.c_str(), L"%u", &nEncoding ) == 1 ) && ( nEncoding > 0 ) )
+				if ( ( swscanf_s( strEncoding.c_str(), L"%u", &nEncoding ) == 1 ) && ( nEncoding > 0 ) )
 				{
 					m_nEncoding = nEncoding;
 				}
 			}
-			else if ( _tcsnicmp( strEncoding.c_str() , L"CP", 2 ) == 0 )
+			else if ( _wcsnicmp( strEncoding.c_str() , L"CP", 2 ) == 0 )
 			{
 				UINT nEncoding = 0;
 				strEncoding = strEncoding.substr( std::min( size_t(  2  ), strEncoding.size() ) );
-				if ( ( _stscanf( strEncoding.c_str(), L"%u", &nEncoding ) == 1 ) && ( nEncoding > 0 ) )
+				if ( ( swscanf_s( strEncoding.c_str(), L"%u", &nEncoding ) == 1 ) && ( nEncoding > 0 ) )
 				{
 					m_nEncoding = nEncoding;
 				}
@@ -508,7 +508,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 	{
 		m_tCreationDate = (uint32_t)pDate->GetInt();
 		// CTime pTime( (time_t)m_tCreationDate );
-		// theApp.Message( MSG_NOTICE, pTime.Format( _T("%Y-%m-%d %H:%M:%S") ) );
+		// theApp.Message( MSG_NOTICE, pTime.Format( L"%Y-%m-%d %H:%M:%S") ) );
 	}
 
 	// Get the creator (if present)
@@ -559,8 +559,8 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 						std::wstring strTracker = pTracker->GetString();
 
 						// Check tracker is valid
-						if ( StartsWith( strTracker, _PT("http://") ) ||
-							 StartsWith( strTracker, _PT("udp://") ) )
+						if ( StartsWith( strTracker, _P(L"http://") ) ||
+							 StartsWith( strTracker, _P(L"udp://") ) )
 						{
 							// Store HTTP tracker
 							pTrackers.push_back( strTracker );
@@ -616,8 +616,8 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 		std::wstring strTracker = pAnnounce->GetString();
 
 		// Store it if it's valid. (Some torrents have invalid trackers)
-		if ( StartsWith( strTracker, _PT("http://") ) ||
-			 StartsWith( strTracker, _PT("udp://") ) )
+		if ( StartsWith( strTracker, _P(L"http://") ) ||
+			 StartsWith( strTracker, _P(L"udp://") ) )
 		{
 			// Announce node is ignored by multi-tracker torrents
 			if ( m_oTrackers.empty() )
@@ -1028,8 +1028,8 @@ BOOL CBTInfo::CheckFiles()
 		if ( pszPath == NULL || *pszPath == 0 ) return FALSE;
 		if ( pszPath[1] == ':' ) return FALSE;
 		if ( *pszPath == '\\' || *pszPath == '/' ) return FALSE;
-		if ( _tcsstr( pszPath, L"..\\" ) != NULL ) return FALSE;
-		if ( _tcsstr( pszPath, L"../" ) != NULL ) return FALSE;
+		if ( wcsstr( pszPath, L"..\\" ) != NULL ) return FALSE;
+		if ( wcsstr( pszPath, L"../" ) != NULL ) return FALSE;
 	}
 
 	return m_pFiles.size() > 0;

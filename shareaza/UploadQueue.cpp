@@ -76,7 +76,7 @@ BOOL CUploadQueue::CanAccept(PROTOCOLID nProtocol, const wchar_t* pszName, QWORD
 	if ( m_sShareTag.length() > 0 )
 	{
 		if ( pszShareTags == NULL ) return FALSE;
-		if ( _tcsistr( pszShareTags, m_sShareTag.c_str() ) == NULL ) return FALSE;
+		if ( StrIStr( pszShareTags, m_sShareTag.c_str() ) == NULL ) return FALSE;
 	}
 
 	if ( m_sNameMatch.length() > 0 )

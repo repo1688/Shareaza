@@ -1682,7 +1682,7 @@ BOOL CQuerySearch::WordMatch(const wchar_t* pszString, const wchar_t* pszFind, b
 			{
 				if ( bNegate )
 				{
-					if ( _tcsnistr( pszString, pszWord, pszPtr - pszWord ) )
+					if ( StrNIStr( pszString, pszWord, pszPtr - pszWord ) )
 					{
 						if ( bReject )
 							*bReject = true;
@@ -1691,7 +1691,7 @@ BOOL CQuerySearch::WordMatch(const wchar_t* pszString, const wchar_t* pszFind, b
 				}
 				else
 				{
-					if ( ! _tcsnistr( pszString, pszWord, pszPtr - pszWord ) ) return FALSE;
+					if ( ! StrNIStr( pszString, pszWord, pszPtr - pszWord ) ) return FALSE;
 				}
 
 				nCount++;
@@ -1726,7 +1726,7 @@ BOOL CQuerySearch::WordMatch(const wchar_t* pszString, const wchar_t* pszFind, b
 	{
 		if ( bNegate )
 		{
-			if ( _tcsnistr( pszString, pszWord, pszPtr - pszWord ) )
+			if ( StrNIStr( pszString, pszWord, pszPtr - pszWord ) )
 			{
 				if ( bReject )
 					*bReject = true;
@@ -1735,7 +1735,7 @@ BOOL CQuerySearch::WordMatch(const wchar_t* pszString, const wchar_t* pszFind, b
 		}
 		else
 		{
-			if ( ! _tcsnistr( pszString, pszWord, pszPtr - pszWord ) ) return FALSE;
+			if ( ! StrNIStr( pszString, pszWord, pszPtr - pszWord ) ) return FALSE;
 		}
 
 		nCount++;
@@ -1748,26 +1748,26 @@ BOOL CQuerySearch::NumberMatch(const std::wstring& strValue, const std::wstring&
 {
 	double nValue, nMinimum, nMaximum = 0;
 
-	if ( _stscanf( strValue.c_str(), L"%lf", &nValue ) != 1 ) return FALSE;
+	if ( swscanf_s( strValue.c_str(), L"%lf", &nValue ) != 1 ) return FALSE;
 
 	int32_t nPos = strRange.find(  '-'  );
 
 	if ( nPos < 0 )
 	{
-		return _stscanf( strRange.c_str(), L"%lf", &nMinimum ) == 1 && nValue == nMinimum;
+		return swscanf_s( strRange.c_str(), L"%lf", &nMinimum ) == 1 && nValue == nMinimum;
 	}
 	else if ( nPos == 0 )
 	{
-		return _stscanf( strRange.c_str() + 1, L"%lf", &nMaximum ) && nValue <= nMaximum;
+		return swscanf_s( strRange.c_str() + 1, L"%lf", &nMaximum ) && nValue <= nMaximum;
 	}
 	else if ( nPos == strRange.length() - 1 )
 	{
-		return _stscanf( strRange.c_str(), L"%lf", &nMinimum ) && nValue >= nMinimum;
+		return swscanf_s( strRange.c_str(), L"%lf", &nMinimum ) && nValue >= nMinimum;
 	}
 	else
 	{
-		if ( _stscanf( strRange.substr( 0,  nPos  ).c_str(), L"%lf", &nMinimum ) != 1 ||
-			 _stscanf( strRange.substr( std::min( size_t(  nPos + 1  ), strRange.size() ) ).c_str(), L"%lf", &nMaximum ) != 1 ) return FALSE;
+		if ( swscanf_s( strRange.substr( 0,  nPos  ).c_str(), L"%lf", &nMinimum ) != 1 ||
+			 swscanf_s( strRange.substr( std::min( size_t(  nPos + 1  ), strRange.size() ) ).c_str(), L"%lf", &nMaximum ) != 1 ) return FALSE;
 		return nValue >= nMinimum && nValue <= nMaximum;
 	}
 }
@@ -1781,7 +1781,7 @@ void CQuerySearch::BuildWordList(bool bExpression, bool /* bLocal */ )
 	m_sSearch.erase( 0, m_sSearch.find_first_not_of( L" \t\r\n" ) ), m_sSearch.erase( m_sSearch.find_last_not_of( L" \t\r\n" ) + 1 );
 
 	// Parse "download-like" searches
-	if ( 0 == _tcsncmp( m_sSearch.c_str(), L"magnet:?", 8 ) )
+	if ( 0 == wcsncmp( m_sSearch.c_str(), L"magnet:?", 8 ) )
 	{
 		CShareazaURL pURL;
 		if ( pURL.Parse( m_sSearch.c_str(), FALSE ) )
@@ -1804,7 +1804,7 @@ void CQuerySearch::BuildWordList(bool bExpression, bool /* bLocal */ )
 	}
 
 	// Parse searches started from (multiple) URN string(s)
-	while ( 0 == _tcsncmp( m_sSearch.c_str(), L"urn:", 4 ) )
+	while ( 0 == wcsncmp( m_sSearch.c_str(), L"urn:", 4 ) )
 	{
 		BOOL bHash = FALSE;
 		if ( ! m_oSHA1 )
@@ -1919,7 +1919,7 @@ std::wstring CQuerySearch::BuildRegExp(const std::wstring& strPattern) const
 	int32_t nTotal = 0;
 	for ( const wchar_t* pszPattern = strPattern.c_str(); *pszPattern; ++pszPattern )
 	{
-		const wchar_t* pszLt = _tcschr( pszPattern, L'<' );
+		const wchar_t* pszLt = wcschr( pszPattern, L'<' );
 		if ( pszLt )
 		{
 			bChanged = true;
@@ -1958,7 +1958,7 @@ std::wstring CQuerySearch::BuildRegExp(const std::wstring& strPattern) const
 					int32_t nNumber = 0;
 
 					// Numbers from 1 to 9, no more
-					if ( _stscanf( &pszPattern[0], L"%i", &nNumber ) != 1 )
+					if ( swscanf_s( &pszPattern[0], L"%i", &nNumber ) != 1 )
 						nNumber = ++nTotal;
 
 					int32_t nWord = 1;

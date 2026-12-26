@@ -83,14 +83,14 @@ std::wstring CSchemaMember::GetValueFrom(const CXMLElement* pBase, const wchar_t
 		if ( m_bNumeric )
 		{
 			float nNumber = 0.0;
-			_stscanf( strValue.c_str(), L"%f", &nNumber );
+			swscanf_s( strValue.c_str(), L"%f", &nNumber );
 			if ( nNumber < (float)m_nMinOccurs || nNumber > (float)m_nMaxOccurs )
 				strValue = ( pszDefault ? pszDefault : L"" );
 		}
 		else if ( m_bYear )
 		{
 			int32_t nYear = 0;
-			if ( _stscanf( strValue.c_str(), L"%i", &nYear ) != 1 || nYear < 1000 || nYear > 9999 ) 
+			if ( swscanf_s( strValue.c_str(), L"%i", &nYear ) != 1 || nYear < 1000 || nYear > 9999 ) 
 				strValue = ( pszDefault ? pszDefault : L"" );
 		}
 		else if ( m_bGUID && strValue.length() )
@@ -121,7 +121,7 @@ std::wstring CSchemaMember::GetValueFrom(const CXMLElement* pBase, const wchar_t
 		if ( m_nFormat == smfTimeMMSS )
 		{
 			uint32_t nSeconds = 0;
-			if ( _stscanf( strValue.c_str(), L"%lu", &nSeconds ) == 1 )
+			if ( swscanf_s( strValue.c_str(), L"%lu", &nSeconds ) == 1 )
 				strValue = std::format( L"{:02}:{:02}",  nSeconds / 60,  nSeconds % 60  );
 			else
 				strValue = ( pszDefault ? pszDefault : L"" );
@@ -129,7 +129,7 @@ std::wstring CSchemaMember::GetValueFrom(const CXMLElement* pBase, const wchar_t
 		else if ( m_nFormat == smfTimeHHMMSSdec )
 		{
 			float nMinutes = 0;
-			if ( _stscanf( strValue.c_str(), L"%f", &nMinutes ) == 1 )
+			if ( swscanf_s( strValue.c_str(), L"%f", &nMinutes ) == 1 )
 			{
 				uint32_t nSeconds = (uint32_t)floor( nMinutes * 60 + 0.5 );
 				strValue = std::format( L"{:02}:{:02}:{:02}",  nSeconds / 3600,  ( nSeconds / 60 ) % 60,  nSeconds % 60  );
@@ -140,7 +140,7 @@ std::wstring CSchemaMember::GetValueFrom(const CXMLElement* pBase, const wchar_t
 		else if ( m_nFormat == smfFrequency )
 		{
 			uint32_t nRate = 0;
-			if ( _stscanf( strValue.c_str(), L"%lu", &nRate ) == 1 )
+			if ( swscanf_s( strValue.c_str(), L"%lu", &nRate ) == 1 )
 				strValue = std::format( L"{:.1f} kHz",  nRate / 1000.0  );
 			else
 				strValue = ( pszDefault ? pszDefault : L"" );
@@ -149,7 +149,7 @@ std::wstring CSchemaMember::GetValueFrom(const CXMLElement* pBase, const wchar_t
 		{
 			BOOL bVariable = wcschr( strValue.c_str(), L'~' ) != NULL;
 			uint32_t nBitrate = 0;
-			if ( _stscanf( strValue.c_str(), L"%lu", &nBitrate ) == 1 )
+			if ( swscanf_s( strValue.c_str(), L"%lu", &nBitrate ) == 1 )
 			{
 				if ( bVariable )
 					strValue = std::format( L"{}k~", nBitrate );
@@ -190,7 +190,7 @@ void CSchemaMember::SetValueTo(CXMLElement* pBase, const std::wstring& strValue,
 		switch ( m_nFormat )
 		{
 		case smfTimeMMSS:
-			switch ( _stscanf( strNewValue.c_str(), L"%lu:%lu:%lu", &a, &b, &c ) )
+			switch ( swscanf_s( strNewValue.c_str(), L"%lu:%lu:%lu", &a, &b, &c ) )
 			{
 			case 3:
 				strNewValue = std::format( L"{}",  ( a * 3600 + b * 60 + c )  ); // HH:MM:SS -> seconds
@@ -209,7 +209,7 @@ void CSchemaMember::SetValueTo(CXMLElement* pBase, const std::wstring& strValue,
 
 		case smfTimeHHMMSSdec:
 
-			switch ( _stscanf( strNewValue.c_str(), L"%lu:%lu:%lu", &a, &b, &c ) )
+			switch ( swscanf_s( strNewValue.c_str(), L"%lu:%lu:%lu", &a, &b, &c ) )
 			{
 			case 3:
 				strNewValue = std::format( L"{:f}",  (float)( a * 3600 + b * 60 + c ) / 60  ); // HH:MM:SS -> minutes
@@ -230,7 +230,7 @@ void CSchemaMember::SetValueTo(CXMLElement* pBase, const std::wstring& strValue,
 		
 		case smfFrequency:
 			strNewValue.erase( strNewValue.find_last_not_of( L"kHz" ) + 1 );
-			if ( _stscanf( strNewValue.c_str(), L"%f", &f ) == 1 )
+			if ( swscanf_s( strNewValue.c_str(), L"%f", &f ) == 1 )
 			{
 				strNewValue = std::format( L"{}",  (uint32_t)( f * 1000 )  ); // kHZ -> Hz
 				SetValueTo( pBase, strNewValue );
@@ -278,9 +278,9 @@ BOOL CSchemaMember::LoadSchema(const CXMLElement* pRoot, const CXMLElement* pEle
 	m_bGUID = m_sType == L"guidtype";
 
 	const std::wstring strMinOccurs = pElement->GetAttributeValue( L"minOccurs", L"0" );
-	_stscanf( strMinOccurs.c_str(), L"%i", &m_nMinOccurs );
+	swscanf_s( strMinOccurs.c_str(), L"%i", &m_nMinOccurs );
 	const std::wstring strMaxOccurs = pElement->GetAttributeValue( L"maxOccurs", L"65536" );
-	_stscanf( strMaxOccurs.c_str(), L"%i", &m_nMaxOccurs );
+	swscanf_s( strMaxOccurs.c_str(), L"%i", &m_nMaxOccurs );
 	
 	if ( pElement->GetElementCount() )
 	{
@@ -324,7 +324,7 @@ BOOL CSchemaMember::LoadType(const CXMLElement* pType)
 		else if ( _wcsicmp( strElement.c_str(), L"maxInclusive" ) == 0 )
 		{
 			std::wstring strValue = pElement->GetAttributeValue( L"value", L"0" );
-			_stscanf( strValue.c_str(), L"%i", &m_nMaxLength );
+			swscanf_s( strValue.c_str(), L"%i", &m_nMaxLength );
 		}
 	}
 

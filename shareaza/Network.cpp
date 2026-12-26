@@ -457,7 +457,7 @@ BOOL CNetwork::AcquireLocalAddress(SOCKET hSocket, bool bPort, const IN_ADDR* pF
 BOOL CNetwork::AcquireLocalAddress(const wchar_t* pszHeader, uint16_t nPort, const IN_ADDR* pFromAddress, const IN6_ADDR* pFromIPv6Address)
 {
 	int32_t nIPb1, nIPb2, nIPb3, nIPb4;
-	if ( _stscanf( pszHeader, L"%i.%i.%i.%i", &nIPb1, &nIPb2, &nIPb3, &nIPb4 ) != 4 ||
+	if ( swscanf_s( pszHeader, L"%i.%i.%i.%i", &nIPb1, &nIPb2, &nIPb3, &nIPb4 ) != 4 ||
 		nIPb1 < 0 || nIPb1 > 255 ||
 		nIPb2 < 0 || nIPb2 > 255 ||
 		nIPb3 < 0 || nIPb3 > 255 ||
@@ -587,7 +587,7 @@ BOOL CNetwork::Resolve(const wchar_t* pszHost, int32_t nPort, SOCKADDR_IN* pHost
 
 	if ( nColon >= 0 )
 	{
-		if ( _stscanf( strHost.substr( std::min( size_t(  nColon + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
+		if ( swscanf_s( strHost.substr( std::min( size_t(  nColon + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
 		{
 			pHost->sin_port = htons( u_short( nPort ) );
 		}

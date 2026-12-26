@@ -194,26 +194,26 @@ BOOL CUploadTransferHTTP::OnHeaderLine(std::wstring& strHeader, std::wstring& st
 	}
 	else if ( _wcsicmp( strHeader.c_str(), L"Accept" ) == 0 )
 	{
-		if ( _tcsistr( strValue.c_str(), L"application/x-gnutella-packets" ) ) m_nAccept = 1;
-		if ( _tcsistr( strValue.c_str(), L"application/x-gnutella2" ) ) m_nAccept = 2;
-		if ( _tcsistr( strValue.c_str(), L"application/x-shareaza" ) ) m_nAccept = 2;
+		if ( StrIStr( strValue.c_str(), L"application/x-gnutella-packets" ) ) m_nAccept = 1;
+		if ( StrIStr( strValue.c_str(), L"application/x-gnutella2" ) ) m_nAccept = 2;
+		if ( StrIStr( strValue.c_str(), L"application/x-shareaza" ) ) m_nAccept = 2;
 	}
 	else if ( _wcsicmp( strHeader.c_str(), L"Accept-Encoding" ) == 0 )
 	{
-		if ( _tcsistr( strValue.c_str(), L"deflate" ) ) m_bDeflate = TRUE;
-		if ( Settings.Uploads.AllowBackwards && _tcsistr( strValue.c_str(), L"backwards" ) ) m_bBackwards = TRUE;
+		if ( StrIStr( strValue.c_str(), L"deflate" ) ) m_bDeflate = TRUE;
+		if ( Settings.Uploads.AllowBackwards && StrIStr( strValue.c_str(), L"backwards" ) ) m_bBackwards = TRUE;
 	}
 	else if ( _wcsicmp( strHeader.c_str(), L"Range" ) == 0 )
 	{
 		QWORD nFrom = 0, nTo = 0;
 
-		if ( _stscanf( strValue.c_str(), L"bytes=%I64u-%I64u", &nFrom, &nTo ) == 2 )
+		if ( swscanf_s( strValue.c_str(), L"bytes=%I64u-%I64u", &nFrom, &nTo ) == 2 )
 		{
 			m_nOffset	= nFrom;
 			m_nLength	= nTo + 1 - nFrom;
 			m_bRange	= TRUE;
 		}
-		else if ( _stscanf( strValue.c_str(), L"bytes=%I64u-", &nFrom ) == 1 )
+		else if ( swscanf_s( strValue.c_str(), L"bytes=%I64u-", &nFrom ) == 1 )
 		{
 			m_nOffset	= nFrom;
 			m_nLength	= SIZE_UNKNOWN;
@@ -270,9 +270,9 @@ BOOL CUploadTransferHTTP::OnHeaderLine(std::wstring& strHeader, std::wstring& st
 	}
 	else if ( _wcsicmp( strHeader.c_str(), L"X-Features" ) == 0 )
 	{
-		if ( _tcsistr( strValue.c_str(), L"g2/" ) != NULL ) m_nGnutella |= 2;
-		if ( _tcsistr( strValue.c_str(), L"gnet2/" ) != NULL ) m_nGnutella |= 2;
-		if ( _tcsistr( strValue.c_str(), L"gnutella2/" ) != NULL ) m_nGnutella |= 2;
+		if ( StrIStr( strValue.c_str(), L"g2/" ) != NULL ) m_nGnutella |= 2;
+		if ( StrIStr( strValue.c_str(), L"gnet2/" ) != NULL ) m_nGnutella |= 2;
+		if ( StrIStr( strValue.c_str(), L"gnutella2/" ) != NULL ) m_nGnutella |= 2;
 		if ( m_nGnutella == 0 ) m_nGnutella = 1;
 	}
 	else if ( _wcsicmp( strHeader.c_str(), L"X-PAlt" ) == 0 ||
@@ -319,15 +319,15 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		m_nGnutella |= 3;
 		if ( m_sUserAgent == L"Shareaza 1.4.0.0" ) m_bQueueMe = TRUE;
 	}
-	else if ( _tcsistr( m_sUserAgent.c_str(), L"limewire" ) != NULL || // LimeWire(FrostWire)
-			  _tcsistr( m_sUserAgent.c_str(), L"phex" ) != NULL )
+	else if ( StrIStr( m_sUserAgent.c_str(), L"limewire" ) != NULL || // LimeWire(FrostWire)
+			  StrIStr( m_sUserAgent.c_str(), L"phex" ) != NULL )
 	{
 		// Assume Gnutella1 ONLY capability for certain user-agents
 		m_nGnutella = 1;
 	}
-	else if ( _tcsistr( m_sUserAgent.c_str(), L"trustyfiles" ) != NULL ||
-			  _tcsistr( m_sUserAgent.c_str(), L"gnucdna" ) != NULL ||
-			  _tcsistr( m_sUserAgent.c_str(), L"adagio" ) != NULL )
+	else if ( StrIStr( m_sUserAgent.c_str(), L"trustyfiles" ) != NULL ||
+			  StrIStr( m_sUserAgent.c_str(), L"gnucdna" ) != NULL ||
+			  StrIStr( m_sUserAgent.c_str(), L"adagio" ) != NULL )
 	{
 		// Assume Gnutella2 capability for certain user-agents
 		m_nGnutella |= 3;
@@ -376,7 +376,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 
 		return TRUE;
 	}
-	else if ( ::StartsWith( m_sRequest, _PT("/remote") ) )
+	else if ( ::StartsWith( m_sRequest, _P(L"/remote") ) )
 	{
 		// A web client can start requesting remote pages on the same keep-alive
 		// connection after previously requesting other system objects
@@ -389,7 +389,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 			return FALSE;
 		}
 	}
-	else if ( ::StartsWith( m_sRequest, _PT("/gnutella/metadata/v1?urn:") ) && Settings.Uploads.ShareMetadata )
+	else if ( ::StartsWith( m_sRequest, _P(L"/gnutella/metadata/v1?urn:") ) && Settings.Uploads.ShareMetadata )
 	{
 		const wchar_t* pszURN = m_sRequest.c_str() + 22;
 
@@ -438,7 +438,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 	{
 		// Network isn't active- Check if we should send 404 or 403
 
-		if ( ::StartsWith( m_sRequest, _PT("/uri-res/N2R?urn:") ) )
+		if ( ::StartsWith( m_sRequest, _P(L"/uri-res/N2R?urn:") ) )
 		{
 			const wchar_t* pszURN = m_sRequest.c_str() + 13;
 
@@ -465,7 +465,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		Remove( FALSE );
 		return FALSE;
 	}
-	else if ( ::StartsWith( m_sRequest, _PT("/gnutella/tigertree/v3?urn:") ) && Settings.Uploads.ShareTiger )
+	else if ( ::StartsWith( m_sRequest, _P(L"/gnutella/tigertree/v3?urn:") ) && Settings.Uploads.ShareTiger )
 	{
 		const wchar_t* pszURN = m_sRequest.c_str() + 23;
 
@@ -491,18 +491,18 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 			return RequestTigerTreeRaw( pTigerTree, FALSE );
 		}
 	}
-	else if ( ::StartsWith( m_sRequest, _PT("/gnutella/thex/v1?urn:") ) && ( Settings.Uploads.ShareTiger || Settings.Uploads.ShareHashset ) )
+	else if ( ::StartsWith( m_sRequest, _P(L"/gnutella/thex/v1?urn:") ) && ( Settings.Uploads.ShareTiger || Settings.Uploads.ShareHashset ) )
 	{
 		const wchar_t* pszURN	= m_sRequest.c_str() + 18;
 		uint32_t nDepth	= 0;
 
-		if ( const wchar_t* pszDepth = _tcsistr( m_sRequest.c_str(), L"depth=" ) )
+		if ( const wchar_t* pszDepth = StrIStr( m_sRequest.c_str(), L"depth=" ) )
 		{
-			_stscanf( pszDepth + 6, L"%lu", &nDepth );
+			swscanf_s( pszDepth + 6, L"%lu", &nDepth );
 		}
 
 		const bool bTigerTree = Settings.Uploads.ShareTiger;
-		const bool bHashset = ( _tcsistr( m_sRequest.c_str(), L"ed2k=1" ) != NULL ) && Settings.Uploads.ShareHashset;
+		const bool bHashset = ( StrIStr( m_sRequest.c_str(), L"ed2k=1" ) != NULL ) && Settings.Uploads.ShareHashset;
 
 		{
 			CRazaSingleLock oLock( &Library.m_pSection );
@@ -530,7 +530,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 			return RequestTigerTreeDIME( pTigerTree, nDepth, pHashset, FALSE );
 		}
 	}
-	else if ( ::StartsWith( m_sRequest, _PT("/uri-res/N2R?urn:") ) )
+	else if ( ::StartsWith( m_sRequest, _P(L"/uri-res/N2R?urn:") ) )
 	{
 		const wchar_t* pszURN = m_sRequest.c_str() + 13;
 
@@ -549,12 +549,12 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		if ( pDownload != NULL && pDownload->IsShared() && pDownload->IsStarted() )
 			return RequestPartialFile( pDownload );
 	}
-	else if ( ::StartsWith( m_sRequest, _PT("/get/") ) )
+	else if ( ::StartsWith( m_sRequest, _P(L"/get/") ) )
 	{
 		uint32_t nIndex = 0;
 		std::wstring strFile	= m_sRequest.substr( std::min( size_t(  5  ), m_sRequest.size() ) );
 		int32_t nChar = strFile.find(  '/'  );
-		bool bByIndex = ( _stscanf( strFile.c_str(), L"%lu/", &nIndex ) == 1 &&
+		bool bByIndex = ( swscanf_s( strFile.c_str(), L"%lu/", &nIndex ) == 1 &&
 			nChar > 0 && nChar < strFile.length() - 1 );
 		strFile = strFile.substr( std::min( size_t(  nChar + 1  ), strFile.size() ) );
 

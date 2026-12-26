@@ -30,7 +30,7 @@ public:
 		{
 		case typeDouble:	nOut = (uint32_t)m_fDouble; return true;
 		case typeBool:		nOut = m_bBool ? 0xFFFFFFFFu : 0u; return true;	// VARIANT_TRUE(-1) -> ULONG_MAX
-		case typeString:	nOut = (uint32_t)_tcstoul( m_sString.c_str(), NULL, 10 ); return true;
+		case typeString:	nOut = (uint32_t)wcstoul( m_sString.c_str(), NULL, 10 ); return true;
 		default:			return false;
 		}
 	}
@@ -42,7 +42,7 @@ public:
 		{
 		case typeDouble:	fOut = m_fDouble; return true;
 		case typeBool:		fOut = m_bBool ? -1.0 : 0.0; return true;	// VARIANT_TRUE == -1
-		case typeString:	fOut = _tcstod( m_sString.c_str(), NULL ); return true;
+		case typeString:	fOut = wcstod( m_sString.c_str(), NULL ); return true;
 		default:			return false;
 		}
 	}

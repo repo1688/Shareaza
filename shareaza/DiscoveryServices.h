@@ -5,10 +5,10 @@
 namespace tinyxml2 { class XMLElement; }
 
 
-#define DSGnutellaTCP		"gnutella1:host:"
-#define DSGnutella2TCP		"gnutella2:host:"
-#define DSGnutellaUDPHC		"uhc:"
-#define DSGnutella2UDPKHL	"ukhl:"
+#define DSGnutellaTCP		L"gnutella1:host:"
+#define DSGnutella2TCP		L"gnutella2:host:"
+#define DSGnutellaUDPHC		L"uhc:"
+#define DSGnutella2UDPKHL	L"ukhl:"
 
 // TODO: Remove Network locks
 // TODO: Add support for concurrent webcache requests

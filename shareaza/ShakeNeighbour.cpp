@@ -339,7 +339,7 @@ void CShakeNeighbour::SendPublicHeaders()
 	SendMinimalHeaders();
 
 //  TODO: We currently do not use standard language codes
-//	strHeader.Format( _T("X-Locale-Pref: %s\r\n"), Settings.General.Language );
+//	strHeader.Format( L"X-Locale-Pref: %s\r\n"), Settings.General.Language );
 
 	// Header "X-Version: n.n" is part of LimeWire's automatic software update feature. Skip.
 
@@ -728,9 +728,9 @@ BOOL CShakeNeighbour::OnHeaderLine(std::wstring& strHeader, std::wstring& strVal
 			int32_t nPort = protocolPorts[ PROTOCOL_G2 ];
 
 			// Mid clips the strValue text from beyond the colon to the end
-			// _stscanf is like scanf, and %1u means read the text as a long unsigned number
-			// The If block makes sure that _stscanf successfully reads 1 item, and the number it read isn't 0
-			if (_stscanf( strValue.substr( std::min( size_t(  nColon + 1  ), strValue.size() ) ).c_str(), L"%d", &nPort ) == 1 && nPort != 0 )
+			// swscanf_s is like scanf, and %1u means read the text as a long unsigned number
+			// The If block makes sure that swscanf_s successfully reads 1 item, and the number it read isn't 0
+			if (swscanf_s( strValue.substr( std::min( size_t(  nColon + 1  ), strValue.size() ) ).c_str(), L"%d", &nPort ) == 1 && nPort != 0 )
 			{
 				// Save the remote computer port number in the connection object's m_pHost member variable
 				m_pHost.sin_port = htons( u_short( nPort ) ); // Call htons to go from PC little-endian to Internet big-endian byte order

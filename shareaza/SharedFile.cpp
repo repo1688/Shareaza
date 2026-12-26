@@ -354,7 +354,7 @@ BOOL CLibraryFile::Rename(const wchar_t* pszName)
 {
 	if ( ! m_pFolder ) return FALSE;
 	if ( ! pszName || ! *pszName ) return FALSE;
-	if ( _tcschr( pszName, '\\' ) ) return FALSE;
+	if ( wcschr( pszName, '\\' ) ) return FALSE;
 
 	std::wstring strNew = m_pFolder->m_sPath + L'\\' + pszName;
 
@@ -483,7 +483,7 @@ BOOL CLibraryFile::AddMetadata(const CLibraryFile* pFile)
 	{
 		std::wstring strUntransl;
 		LoadString( strUntransl, IDS_LIBRARY_GHOST_FILE );
-		if ( _tcsistr( pFile->m_sComments.c_str(), strUntransl.c_str() ) == NULL )
+		if ( StrIStr( pFile->m_sComments.c_str(), strUntransl.c_str() ) == NULL )
 		{
 			m_sComments = pFile->m_sComments;
 			bAdded = TRUE;
@@ -823,10 +823,10 @@ std::wstring CLibraryFile::GetAlternateSources(CListCompat< std::wstring >* pSta
 		if ( ! pSource->IsExpired( ftNow ) &&
 			 ( pState == NULL || pState->Find( pSource->m_sURL ) == NULL ) )
 		{
-			if ( ( nProtocol == PROTOCOL_HTTP ) && ( _tcsncmp( pSource->m_sURL.c_str(), L"http://", 7 ) != 0 ) )
+			if ( ( nProtocol == PROTOCOL_HTTP ) && ( wcsncmp( pSource->m_sURL.c_str(), L"http://", 7 ) != 0 ) )
 				continue;
 
-			if ((nProtocol == PROTOCOL_SSL) && (_tcsncmp(pSource->m_sURL.c_str(), L"https://", 8) != 0))
+			if ((nProtocol == PROTOCOL_SSL) && (wcsncmp(pSource->m_sURL.c_str(), L"https://", 8) != 0))
 				continue;
 
 			if ( pState != NULL ) pState->AddTail( pSource->m_sURL );
@@ -1017,11 +1017,11 @@ bool CLibraryFile::FromXML(const tinyxml2::XMLElement* pNode)
 				if ( ! sMinutes.empty() )
 				{
 					double nMins = 0.0;
-					_stscanf( sMinutes.c_str(), L"%lf", &nMins );
+					swscanf_s( sMinutes.c_str(), L"%lf", &nMins );
 					nLength = (QWORD)( nMins * (double)60 );	// Convert to seconds
 				}
 				if ( ! sSeconds.empty() )
-					_stscanf( sSeconds.c_str(), L"%I64i", &nLength );
+					swscanf_s( sSeconds.c_str(), L"%I64i", &nLength );
 
 				if ( m_nSize > 0 && nLength > 0 )
 					m_nBitrate = ( m_nSize / nLength ) * 8;

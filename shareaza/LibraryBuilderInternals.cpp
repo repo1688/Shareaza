@@ -2219,7 +2219,7 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, const wcha
 		nCount = 21;
 	else
 		return false;
-	if ( _stscanf( strLine.substr( std::min( size_t(  nCount  ), strLine.size() ) ).c_str(), L"%u", &nVersion ) != 1 )
+	if ( swscanf_s( strLine.substr( std::min( size_t(  nCount  ), strLine.size() ) ).c_str(), L"%u", &nVersion ) != 1 )
 		return false;
 	strLine = ReadPDFLine( hFile, false, true, false );
 
@@ -2241,12 +2241,12 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, const wcha
 				bLinearized = ( strLine.substr( std::min( size_t(  nData + 1  ), strLine.size() ) ) == L"1" );
 			else if ( _wcsicmp( strEntry.c_str(), L"n" ) == 0 )
 			{
-				if ( _stscanf( strLine.substr( std::min( size_t(  nData + 1  ), strLine.size() ) ).c_str(), L"%u", &nPages ) != 1 )
+				if ( swscanf_s( strLine.substr( std::min( size_t(  nData + 1  ), strLine.size() ) ).c_str(), L"%u", &nPages ) != 1 )
 					break;
 			}
 			else if ( _wcsicmp( strEntry.c_str(), L"l" ) == 0 )
 			{
-				if ( _stscanf( strLine.substr( std::min( size_t(  nData + 1  ), strLine.size() ) ).c_str(), L"%u", &nFileLength ) != 1 )
+				if ( swscanf_s( strLine.substr( std::min( size_t(  nData + 1  ), strLine.size() ) ).c_str(), L"%u", &nFileLength ) != 1 )
 					break;
 			}
 		}
@@ -2291,7 +2291,7 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, const wcha
 			return false;
 
 		strLine = ReadPDFLine( hFile, false );
-		if ( _stscanf( strLine.c_str(), L"%lu %lu", &nCountStart, &nCount ) != 2 )
+		if ( swscanf_s( strLine.c_str(), L"%lu %lu", &nCountStart, &nCount ) != 2 )
 			return false;
 
 		for ( uint32_t nLines = 0 ; nLines < nCount ; nLines++ )
@@ -2313,7 +2313,7 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, const wcha
 
 		strLine = ReadPDFLine( hFile, true );
 		// get last reference object number
-		if ( _stscanf( strLine.c_str(), L"%lu", &nOffset ) != 1 )
+		if ( swscanf_s( strLine.c_str(), L"%lu", &nOffset ) != 1 )
 			return false;
 
 		strLine = ReadPDFLine( hFile, true );
@@ -2359,7 +2359,7 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, const wcha
 			if ( _wcsicmp( strEntry.c_str(), L"size" ) == 0 )
 			{
 				uint32_t nSize;
-				if ( _stscanf( strLine.substr( std::min( size_t(  nData + 1  ), strLine.size() ) ).c_str(), L"%u", &nSize ) != 1 )
+				if ( swscanf_s( strLine.substr( std::min( size_t(  nData + 1  ), strLine.size() ) ).c_str(), L"%u", &nSize ) != 1 )
 					return false;
 				if ( bLinearized )
 				{
@@ -2371,7 +2371,7 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, const wcha
 			}
 			else if ( _wcsicmp( strEntry.c_str(), L"prev" ) == 0 )
 			{
-				if ( _stscanf( strLine.substr( std::min( size_t(  nData + 1  ), strLine.size() ) ).c_str(), L"%u", &nOffsetPrev ) != 1 )
+				if ( swscanf_s( strLine.substr( std::min( size_t(  nData + 1  ), strLine.size() ) ).c_str(), L"%u", &nOffsetPrev ) != 1 )
 					return false;
 			}
 			//{
@@ -2407,7 +2407,7 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, const wcha
 			return false;
 		strLine = ReadPDFLine( hFile, false );
 		uint32_t nTemp;
-		if ( _stscanf( strLine.c_str(), L"%lu %lu", &nCountStart, &nTemp ) != 2 )
+		if ( swscanf_s( strLine.c_str(), L"%lu %lu", &nCountStart, &nTemp ) != 2 )
 			return false;
 		uint32_t nTotal = nCountStart + nTemp;
 		if ( nCount < nTotal )
@@ -2426,7 +2426,7 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, const wcha
 				for ( ; *pszInt == '0' ; pszInt++ );
 				if ( *pszInt != 0 )
 				{
-					if ( _stscanf( pszInt, L"%lu", &pOffset[ nObjectNo ] ) != 1 )
+					if ( swscanf_s( pszInt, L"%lu", &pOffset[ nObjectNo ] ) != 1 )
 						return false;
 				}
 			}
@@ -2453,19 +2453,19 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, const wcha
 				std::wstring strEntry = strLine.substr( 0,  nData  );
 				if ( _wcsicmp( strEntry.c_str(), L"info" ) == 0 )
 				{
-					if ( _stscanf( strLine.substr( std::min( size_t(  nData + 1  ), strLine.size() ) ).c_str(), L"%u", &nOffsetInfo ) != 1 )
+					if ( swscanf_s( strLine.substr( std::min( size_t(  nData + 1  ), strLine.size() ) ).c_str(), L"%u", &nOffsetInfo ) != 1 )
 						return false;
 					if ( nCount < nOffsetInfo )
 						return false;
 				}
 				else if ( _wcsicmp( strEntry.c_str(), L"prev" ) == 0 )
 				{
-					if ( _stscanf( strLine.substr( std::min( size_t(  nData + 1  ), strLine.size() ) ).c_str(), L"%u", &nOffsetPrev ) != 1 )
+					if ( swscanf_s( strLine.substr( std::min( size_t(  nData + 1  ), strLine.size() ) ).c_str(), L"%u", &nOffsetPrev ) != 1 )
 						return false;
 				}
 				else if ( _wcsicmp( strEntry.c_str(), L"root" ) == 0 )
 				{
-					if ( _stscanf( strLine.substr( std::min( size_t(  nData + 1  ), strLine.size() ) ).c_str(), L"%u", &nOffsetRoot ) != 1 )
+					if ( swscanf_s( strLine.substr( std::min( size_t(  nData + 1  ), strLine.size() ) ).c_str(), L"%u", &nOffsetRoot ) != 1 )
 						return false;
 				}
 			}
@@ -2475,16 +2475,16 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, const wcha
 	}
 
 	// collect author, title if file name contains "book" keyword
-	bool bBook = ( _tcsistr( pszPath, L"book" ) != NULL );
+	bool bBook = ( StrIStr( pszPath, L"book" ) != NULL );
 
 	std::unique_ptr< CXMLElement > pXML( new CXMLElement(
 		NULL, bBook ? L"book" : L"wordprocessing" ) );
 
-	if ( const wchar_t* pszName = _tcsrchr( pszPath, '\\' ) )
+	if ( const wchar_t* pszName = wcsrchr( pszPath, '\\' ) )
 	{
 		pszName++;
 
-		if ( _tcsnicmp( pszName, L"ebook - ", 8 ) == 0 )
+		if ( _wcsnicmp( pszName, L"ebook - ", 8 ) == 0 )
 		{
 			strLine = pszName + 8;
 			strLine = strLine.substr( 0, strLine.find_first_of( L"." ) );
@@ -2492,11 +2492,11 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, const wcha
 			strLine.erase( strLine.find_last_not_of( L" \t\r\n" ) + 1 );
 			pXML->AddAttribute( L"title", strLine.c_str() );
 		}
-		else if ( _tcsnicmp( pszName, L"(ebook", 6 ) == 0 )
+		else if ( _wcsnicmp( pszName, L"(ebook", 6 ) == 0 )
 		{
-			if ( ( pszName = _tcschr( pszName, ')' ) ) != NULL )
+			if ( ( pszName = wcschr( pszName, ')' ) ) != NULL )
 			{
-				if ( _tcsncmp( pszName, L") - ", 4 ) == 0 )
+				if ( wcsncmp( pszName, L") - ", 4 ) == 0 )
 					strLine = pszName + 4;
 				else
 					strLine = pszName + 1;
@@ -2833,20 +2833,20 @@ std::wstring	CLibraryBuilderInternals::DecodePDFText(std::wstring strInput)
 					// Octal encoding tests
 					int32_t nWChar = 0;
 					if ( nChar + 3 < nByte &&
-						_stscanf( strInput.substr( std::min( size_t(  nChar + 1 ), strInput.size() ),  3  ).c_str(), L"%", &nWChar ) == 1 )
+						swscanf_s( strInput.substr( std::min( size_t(  nChar + 1 ), strInput.size() ),  3  ).c_str(), L"%", &nWChar ) == 1 )
 					{
 						pByte[ nChar - nShift ] = wchar_t(nWChar);
 						nShift += 2;
 						nChar += 2;
 					}
 					else if ( nChar + 2 < nByte &&
-						_stscanf( strInput.substr( std::min( size_t(  nChar + 1 ), strInput.size() ),  2  ).c_str(), L"%", &nWChar ) == 1 )
+						swscanf_s( strInput.substr( std::min( size_t(  nChar + 1 ), strInput.size() ),  2  ).c_str(), L"%", &nWChar ) == 1 )
 					{
 						pByte[ nChar - nShift ] = wchar_t(nWChar);
 						nShift++;
 						nChar++;
 					}
-					else if ( _stscanf( strInput.substr( std::min( size_t(  nChar + 1 ), strInput.size() ),  1  ).c_str(), L"%", &nWChar ) == 1 )
+					else if ( swscanf_s( strInput.substr( std::min( size_t(  nChar + 1 ), strInput.size() ),  1  ).c_str(), L"%", &nWChar ) == 1 )
 					{
 						pByte[ nChar - nShift ] = wchar_t(nWChar);
 					}
@@ -3171,16 +3171,16 @@ bool CLibraryBuilderInternals::ReadCHM(uint32_t nIndex, HANDLE hFile, const wcha
 
 	// Collect author, title if file name contains "book" keyword
 	std::wstring strLine;
-	bool bBook = ( _tcsistr( pszPath, L"book" ) != NULL );
+	bool bBook = ( StrIStr( pszPath, L"book" ) != NULL );
 
 	std::unique_ptr< CXMLElement > pXML( new CXMLElement(
 		NULL, bBook ? L"book" : L"wordprocessing" ) );
 
-	if ( const wchar_t* pszName = _tcsrchr( pszPath, '\\' ) )
+	if ( const wchar_t* pszName = wcsrchr( pszPath, '\\' ) )
 	{
 		pszName++;
 
-		if ( _tcsnicmp( pszName, L"ebook - ", 8 ) == 0 )
+		if ( _wcsnicmp( pszName, L"ebook - ", 8 ) == 0 )
 		{
 			strLine = pszName + 8;
 			strLine = strLine.substr( 0, strLine.find_first_of( L"." ) );
@@ -3188,11 +3188,11 @@ bool CLibraryBuilderInternals::ReadCHM(uint32_t nIndex, HANDLE hFile, const wcha
 			strLine.erase( strLine.find_last_not_of( L" \t\r\n" ) + 1 );
 			pXML->AddAttribute( L"title", strLine.c_str() );
 		}
-		else if ( _tcsnicmp( pszName, L"(ebook", 6 ) == 0 )
+		else if ( _wcsnicmp( pszName, L"(ebook", 6 ) == 0 )
 		{
-			if ( ( pszName = _tcschr( pszName, ')' ) ) != NULL )
+			if ( ( pszName = wcschr( pszName, ')' ) ) != NULL )
 			{
-				if ( _tcsncmp( pszName, L") - ", 4 ) == 0 )
+				if ( wcsncmp( pszName, L") - ", 4 ) == 0 )
 					strLine = pszName + 4;
 				else
 					strLine = pszName + 1;
@@ -3222,7 +3222,7 @@ bool CLibraryBuilderInternals::ReadCHM(uint32_t nIndex, HANDLE hFile, const wcha
 	{
 		strTemp = pszBuffer;
 		strTemp = strTemp.substr( 0,  nCwc - 1  );
-		_stscanf( strTemp.c_str(), L"%lu", &charSet );
+		swscanf_s( strTemp.c_str(), L"%lu", &charSet );
 		if ( TranslateCharsetInfo( (LPDWORD)(DWORD_PTR)charSet, &csInfo, TCI_SRCCODEPAGE ) )
 			nCodePage = csInfo.ciACP;
 	}
@@ -3280,7 +3280,7 @@ bool CLibraryBuilderInternals::ReadCHM(uint32_t nIndex, HANDLE hFile, const wcha
 			if ( strLine.substr( 0,  7  ) == L"ms-its:" )
 			{
 				n = strLine.find(  L"::", 7  );
-				strTemp = _tcsrchr( pszPath, '\\' );
+				strTemp = wcsrchr( pszPath, '\\' );
 				strTemp = strTemp.substr( std::min( size_t(  1  ), strTemp.size() ) );
 				ToLower( strTemp );
 				std::wstring strTrimmed = strLine.substr( std::min( size_t(  7 ), strLine.size() ),  n - 7  );

@@ -355,7 +355,7 @@ void CG2Packet::WriteString(const wchar_t* pszString, BOOL bNull)
 		return;
 	}
 
-	std::string strUTF8 = UTF8Encode( pszString, (int32_t)_tcslen( pszString ) );
+	std::string strUTF8 = UTF8Encode( pszString, (int32_t)wcslen( pszString ) );
 
 	if ( bNull )
 	{

@@ -503,7 +503,7 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 						if ( ! pXML ) pXML = new CXMLElement( NULL, L"Metadata" );
 						pXML->AddElement( pPart );
 
-						pszXML = _tcsstr( pszXML + 1, L"<?xml" );
+						pszXML = wcsstr( pszXML + 1, L"<?xml" );
 					}
 				}
 				break;
@@ -1004,7 +1004,7 @@ BOOL CQueryHit::CheckValid() const
 	int32_t nCurWord = 0, nWords = 1;
 	for ( const wchar_t* pszName = m_sName.c_str() ; *pszName ; pszName++ )
 	{
-		if ( _istgraph( *pszName ) && *pszName != L'_' && *pszName != L',' && *pszName != L'.' && *pszName != L'[' && *pszName != L']' )
+		if ( iswgraph( *pszName ) && *pszName != L'_' && *pszName != L',' && *pszName != L'.' && *pszName != L'[' && *pszName != L']' )
 		{
 			if ( ++nCurWord > 50 )
 			{
@@ -1030,7 +1030,7 @@ BOOL CQueryHit::CheckValid() const
 		if ( CXMLAttribute* pAttribute = m_pXML->GetAttribute( L"title" ) )
 		{
 			std::wstring sValue = pAttribute->GetValue();
-			if ( _tcsnistr( sValue.c_str(), L"not related", 11 ) )
+			if ( StrNIStr( sValue.c_str(), L"not related", 11 ) )
 			{
 				wprintf( L"Got bogus hit packet from %s. Bogus matadata: \"%s\". File \"%s\".\n", WideFromAscii( inet_ntoa( m_pAddress  ) ).c_str(), sValue.c_str(), m_sName.c_str() );
 				return FALSE;
@@ -1446,7 +1446,7 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, uint32_t nLength)
 				if ( CXMLElement* pComment = CXMLElement::FromString( strXML.c_str() ) )
 				{
 					m_nRating = -1;
-					_stscanf( pComment->GetAttributeValue( L"rating" ).c_str(), L"%i", &m_nRating );
+					swscanf_s( pComment->GetAttributeValue( L"rating" ).c_str(), L"%i", &m_nRating );
 					m_nRating = std::max( 0, std::min( 6, m_nRating + 1 ) );
 					m_sComments = pComment->GetValue();
 					/* Replace */ for ( size_t rpos = 0; ( rpos = m_sComments.find(  L"{n}", rpos ) ) != std::wstring::npos; ) { m_sComments.replace( rpos, wcslen(  L"{n}" ),  L"\r\n"  ); rpos += wcslen(  L"\r\n"  ); };
@@ -1525,7 +1525,7 @@ void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServer, BOO
 		}
 		else if ( pTag.m_nKey == ED2K_FT_LASTSEENCOMPLETE )
 		{
-			//theApp.Message( MSG_NOTICE,_T("Last seen complete"));
+			//theApp.Message( MSG_NOTICE,L"Last seen complete"));
 		}
 		else if ( pTag.m_nKey == ED2K_FT_SOURCES )
 		{
@@ -1541,11 +1541,11 @@ void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServer, BOO
 			{
 				//Assume this file is 50% complete. (we can't tell yet, but at least this will warn the user)
 				m_nPartial = (uint32_t)m_nSize >> 2;
-				//theApp.Message( MSG_NOTICE, _T("ED2K_FT_COMPLETESOURCES tag reports no complete sources.") );
+				//theApp.Message( MSG_NOTICE, L"ED2K_FT_COMPLETESOURCES tag reports no complete sources.") );
 			}
 			else
 			{
-				//theApp.Message( MSG_NOTICE, _T("ED2K_FT_COMPLETESOURCES tag reports complete sources present.") );
+				//theApp.Message( MSG_NOTICE, L"ED2K_FT_COMPLETESOURCES tag reports complete sources present.") );
 			}
 		}
 		else if ( pTag.m_nKey == ED2K_FT_LENGTH )
@@ -1593,15 +1593,15 @@ void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServer, BOO
 
 			if ( pTag.m_sValue.length() < 3 )
 			{
-				_stscanf( pTag.m_sValue.c_str(), L"%lu", &nSecs );
+				swscanf_s( pTag.m_sValue.c_str(), L"%lu", &nSecs );
 			}
 			else if ( pTag.m_sValue.length() < 6 )
 			{
-				_stscanf( pTag.m_sValue.c_str(), L"%lu:%lu", &nMins, &nSecs );
+				swscanf_s( pTag.m_sValue.c_str(), L"%lu:%lu", &nMins, &nSecs );
 			}
 			else
 			{
-				_stscanf( pTag.m_sValue.c_str(), L"%lu:%lu:%lu", &nHours, &nMins, &nSecs );
+				swscanf_s( pTag.m_sValue.c_str(), L"%lu:%lu:%lu", &nHours, &nMins, &nSecs );
 			}
 
 			nLength = (nHours * 60 * 60) + (nMins * 60) + (nSecs);
@@ -1673,7 +1673,7 @@ void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServer, BOO
 				}/*
 				if ( strCodec.GetLength() )
 				{
-					m_pXML->AddAttribute( _T("codec"), strCodec );
+					m_pXML->AddAttribute( L"codec"), strCodec );
 				}*/
 			}
 			else if ( m_pSchema->CheckURI( CSchema::uriVideo ) )
@@ -1686,7 +1686,7 @@ void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServer, BOO
 				}/*
 				if ( strBitrate.GetLength() )
 				{
-					m_pXML->AddAttribute( _T("bitrate"), strBitrate );
+					m_pXML->AddAttribute( L"bitrate"), strBitrate );
 				}*/
 				if ( strCodec.length() )
 				{

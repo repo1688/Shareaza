@@ -179,7 +179,7 @@ bool CHostCache::FromXML(const tinyxml2::XMLElement* pNode)
 		const std::wstring strName = Conv::Wide( (pList)->Attribute( "name" ) );
 		for ( size_t nIndex = 0 ; nIndex < _countof( aLists ) ; nIndex++ )
 		{
-			if ( _tcsicmp( strName.c_str(), WideFromAscii( aLists[nIndex].pszName ).c_str() ) == 0 )
+			if ( _wcsicmp( strName.c_str(), WideFromAscii( aLists[nIndex].pszName ).c_str() ) == 0 )
 			{
 				aLists[nIndex].pList->FromXML( pList );
 				break;
@@ -1044,19 +1044,19 @@ int32_t CHostCache::Import(const wchar_t* pszFile, BOOL bFreshOnly)
 			continue;
 		}
 
-		if ( _tcsicmp( szExt, L".bz2" ) == 0 )
+		if ( _wcsicmp( szExt, L".bz2" ) == 0 )
 		{
 			wprintf( L"Importing DC++ Hub List file: %s\n", strPath.c_str() );
 
 			nImported = ImportHubList( &pFile );
 		}
-		else if ( _tcsicmp( szExt, L".met" ) == 0 )
+		else if ( _wcsicmp( szExt, L".met" ) == 0 )
 		{
 			wprintf( L"Importing Server.met file: %s\n", strPath.c_str() );
 
 			nImported = ImportMET( &pFile );
 		}
-		else if ( _tcsicmp( szExt, L".dat" ) == 0 )
+		else if ( _wcsicmp( szExt, L".dat" ) == 0 )
 		{
 			wprintf( L"Importing Kademlia Nodes file: %s\n", strPath.c_str() );
 
@@ -1118,12 +1118,12 @@ int32_t CHostCache::ImportHubList(CRazaFile* pFile)
 		if ( pHub->IsNamed( L"Hub" ) )
 		{
 			std::wstring sAddress = pHub->GetAttributeValue( L"Address" );
-			if ( _tcsnicmp( sAddress.c_str(), L"dchub://", 8 ) == 0 )
+			if ( _wcsnicmp( sAddress.c_str(), L"dchub://", 8 ) == 0 )
 				sAddress = sAddress.substr( std::min( size_t(  8  ), sAddress.size() ) );
-			else if ( _tcsnicmp( sAddress.c_str(), L"adc://", 6 ) == 0 )
+			else if ( _wcsnicmp( sAddress.c_str(), L"adc://", 6 ) == 0 )
 				// Skip ADC-hubs
 				continue;
-			else if ( _tcsnicmp( sAddress.c_str(), L"adcs://", 7 ) == 0 )
+			else if ( _wcsnicmp( sAddress.c_str(), L"adcs://", 7 ) == 0 )
 				// Skip ADCS-hubs
 				continue;
 
@@ -1610,7 +1610,7 @@ static std::wstring HostCacheFormatIPv4(const IN_ADDR& addr)
 static void HostCacheParseIPv4(const std::wstring& strValue, IN_ADDR& addr)
 {
 	uint32_t nA = 0, nB = 0, nC = 0, nD = 0;
-	if ( _stscanf( strValue.c_str(), L"%u.%u.%u.%u", &nA, &nB, &nC, &nD ) == 4 &&
+	if ( swscanf_s( strValue.c_str(), L"%u.%u.%u.%u", &nA, &nB, &nC, &nD ) == 4 &&
 		nA < 256 && nB < 256 && nC < 256 && nD < 256 )
 	{
 		uint8_t* pBytes = (uint8_t*)&addr;
@@ -1645,7 +1645,7 @@ static uint32_t HostCacheParseTime(const std::wstring& strValue)
 		return 0;
 
 	int32_t nYear = 0, nMonth = 0, nDay = 0, nHour = 0, nMinute = 0, nSecond = 0;
-	if ( _stscanf( strValue.c_str(), L"%d-%d-%dT%d:%d:%d",
+	if ( swscanf_s( strValue.c_str(), L"%d-%d-%dT%d:%d:%d",
 		&nYear, &nMonth, &nDay, &nHour, &nMinute, &nSecond ) != 6 )
 		return 0;
 	if ( nYear < 1970 || nMonth < 1 || nMonth > 12 || nDay < 1 || nDay > 31 )

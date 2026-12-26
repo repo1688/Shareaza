@@ -171,7 +171,6 @@ typedef void* POSITION;		// 容器迭代句柄（CListCompat / CAtlMapCompat 使
 //
 
 #include <stdio.h>
-#include <tchar.h>
 #include <cassert>
 #include <cstdint>		// int8_t/int16_t/int32_t/int64_t 及对应无符号定宽整数类型
 
@@ -179,7 +178,7 @@ typedef void* POSITION;		// 容器迭代句柄（CListCompat / CAtlMapCompat 使
 	inline void RazaReportAssert(const wchar_t* pszExpr, const wchar_t* pszFile, int32_t nLine)
 	{
 		wchar_t szBuffer[2048];
-		_sntprintf_s( szBuffer, _countof(szBuffer), _TRUNCATE,
+		_snwprintf_s( szBuffer, _countof(szBuffer), _TRUNCATE,
 			L"Assertion failed: %s\n  file: %s\n  line: %d\n", pszExpr, pszFile, nLine );
 		::OutputDebugString( szBuffer );
 		__debugbreak();
@@ -918,7 +917,7 @@ private:
 	#define ASSUME_LOCK(lock) \
 	if ( (lock).m_nEnterCount < 1 || (lock).m_nThreadId != (LONG)GetCurrentThreadId() ) { \
 		wchar_t szAssumeBuf[1024] = {}; \
-		_sntprintf_s( szAssumeBuf, _countof(szAssumeBuf), _TRUNCATE, \
+		_snwprintf_s( szAssumeBuf, _countof(szAssumeBuf), _TRUNCATE, \
 			L"%hs\n\nThis code must be protected by " #lock "!", __FILE__ ); \
 		::RazaReportAssert( szAssumeBuf, L"" __FILE__, __LINE__ ); }
 
@@ -926,7 +925,7 @@ private:
 	#define ASSUME_SINGLE_LOCK(lock) \
 	if ( (lock).m_nEnterCount != 1 || (lock).m_nThreadId != (LONG)GetCurrentThreadId() ) { \
 		wchar_t szAssumeBuf[1024] = {}; \
-		_sntprintf_s( szAssumeBuf, _countof(szAssumeBuf), _TRUNCATE, \
+		_snwprintf_s( szAssumeBuf, _countof(szAssumeBuf), _TRUNCATE, \
 			L"%hs\n\nThis code must be protected by " #lock "!", __FILE__ ); \
 		::RazaReportAssert( szAssumeBuf, L"" __FILE__, __LINE__ ); }
 
@@ -1110,10 +1109,7 @@ inline QWORD GetFileSize(const wchar_t* pszFile)
 INT_PTR MsgBox(const wchar_t* lpszText, UINT nType = MB_OK, UINT nIDHelp = 0, uint32_t* pnDefault = NULL, uint32_t nTimer = 0);
 INT_PTR MsgBox(UINT nIDPrompt, UINT nType = MB_OK, UINT nIDHelp = 0, uint32_t* pnDefault = NULL, uint32_t nTimer = 0);
 
-#undef  _stscanf
-#define _stscanf _stscanf_s	// Don't forget that %s, %c and [ requires buffer size parameter.
 
-#ifdef _UNICODE
 #if defined _M_IX86
 #pragma comment(linker,"/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='x86' publicKeyToken='6595b64144ccf1df' language='*'\"")
 #elif defined _M_IA64
@@ -1122,5 +1118,4 @@ INT_PTR MsgBox(UINT nIDPrompt, UINT nType = MB_OK, UINT nIDHelp = 0, uint32_t* p
 #pragma comment(linker,"/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='amd64' publicKeyToken='6595b64144ccf1df' language='*'\"")
 #else
 #pragma comment(linker,"/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
-#endif
 #endif

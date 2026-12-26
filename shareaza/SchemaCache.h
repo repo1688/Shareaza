@@ -54,7 +54,7 @@ public:
 		return ( m_pNames.Lookup( pszName, pSchema ) ||
 			// A quick hack for Limewire documents schema
 			// ToDo: Remove it when the full schema mapping is ready
-			( _tcsicmp( pszName, L"document" ) == 0 && m_pNames.Lookup( L"wordprocessing", pSchema ) )
+			( _wcsicmp( pszName, L"document" ) == 0 && m_pNames.Lookup( L"wordprocessing", pSchema ) )
 			) ? pSchema : NULL;
 	}
 

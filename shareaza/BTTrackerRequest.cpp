@@ -262,7 +262,7 @@ CBTTrackerRequest::CBTTrackerRequest(CDownload* pDownload, BTTrackerEvent nEvent
 			m_pPeerID[ i + 1 ] = (uint8_t)Settings.BitTorrent.PeerID[  i  ];
 	}
 
-	if ( StartsWith( m_sAddress, _PT("http:") ) )
+	if ( StartsWith( m_sAddress, _P(L"http:") ) )
 	{
 		// Create the basic URL (http://wiki.theory.org/BitTorrentSpecification#Tracker_HTTP.2FHTTPS_Protocol)
 
@@ -336,7 +336,7 @@ CBTTrackerRequest::CBTTrackerRequest(CDownload* pDownload, BTTrackerEvent nEvent
 			m_sURL += IPv6ToString( &Network.m_pHostIPv6.sin6_addr, false );
 		}
 	}
-	else if ( StartsWith( m_sAddress, _PT("udp:") ) )
+	else if ( StartsWith( m_sAddress, _P(L"udp:") ) )
 	{
 		// UDP Tracker Protocol for BitTorrent (http://bittorrent.org/beps/bep_0015.html)
 

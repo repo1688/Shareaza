@@ -175,68 +175,68 @@ BOOL CShareazaURL::Parse(const wchar_t* pszURL, BOOL bResolve)
 
 BOOL CShareazaURL::ParseRoot(const wchar_t* pszURL, BOOL bResolve)
 {
-	if ( _tcsncmp( pszURL, L"http:", 5 ) == 0 )
+	if ( wcsncmp( pszURL, L"http:", 5 ) == 0 )
 	{
 		return ParseHTTP( SkipSlashes( pszURL, 5 ), bResolve );
 	}
-	else if (_tcsncmp(pszURL, L"https:", 6) == 0)
+	else if (wcsncmp(pszURL, L"https:", 6) == 0)
 	{
 		return ParseHTTPS(SkipSlashes(pszURL, 6), bResolve);
 	}
-	else if ( _tcsncmp( pszURL, L"ftp:", 4 ) == 0 )
+	else if ( wcsncmp( pszURL, L"ftp:", 4 ) == 0 )
 	{
 		return ParseFTP( SkipSlashes( pszURL, 4 ), bResolve );
 	}
-	else if ( _tcsnicmp( pszURL, L"ed2kftp:", 8 ) == 0 )
+	else if ( _wcsnicmp( pszURL, L"ed2kftp:", 8 ) == 0 )
 	{
 		return ParseED2KFTP( SkipSlashes( pszURL, 8 ), bResolve );
 	}
-	else if ( _tcsnicmp( pszURL, L"btc:", 4 ) == 0 )
+	else if ( _wcsnicmp( pszURL, L"btc:", 4 ) == 0 )
 	{
 		return ParseBTC( SkipSlashes( pszURL, 4 ), bResolve );
 	}
-	else if ( _tcsnicmp( pszURL, L"magnet:", 7 ) == 0 )
+	else if ( _wcsnicmp( pszURL, L"magnet:", 7 ) == 0 )
 	{
 		return ParseMagnet( SkipSlashes( pszURL, 7 ) );
 	}
-	else if ( _tcsnicmp( pszURL, L"foxy:", 5 ) == 0 )
+	else if ( _wcsnicmp( pszURL, L"foxy:", 5 ) == 0 )
 	{
 		pszURL = SkipSlashes( pszURL, 5 );
-		if ( _tcsnicmp( pszURL, L"download?", 9 ) == 0 )			// Original
+		if ( _wcsnicmp( pszURL, L"download?", 9 ) == 0 )			// Original
 		{
 			return ParseMagnet( pszURL + 9 );
 		}
-		else if ( _tcsnicmp( pszURL, L"download/?", 10 ) == 0 )	// "Fixed" by IE
+		else if ( _wcsnicmp( pszURL, L"download/?", 10 ) == 0 )	// "Fixed" by IE
 		{
 			return ParseMagnet( pszURL + 10 );
 		}
 	}
-	else if (	_tcsnicmp( pszURL, L"shareaza:", 9 ) == 0 ||
-				_tcsnicmp( pszURL, L"gnutella:", 9 ) == 0 )
+	else if (	_wcsnicmp( pszURL, L"shareaza:", 9 ) == 0 ||
+				_wcsnicmp( pszURL, L"gnutella:", 9 ) == 0 )
 	{
 		return ParseShareaza( SkipSlashes( pszURL, 9 ) );
 	}
-	else if ( _tcsnicmp( pszURL, L"gnet:", 5 ) == 0 )
+	else if ( _wcsnicmp( pszURL, L"gnet:", 5 ) == 0 )
 	{
 		return ParseShareaza( SkipSlashes( pszURL, 5 ) );
 	}
-	else if ( _tcsnicmp( pszURL, L"ed2k:", 5 ) == 0 )
+	else if ( _wcsnicmp( pszURL, L"ed2k:", 5 ) == 0 )
 	{
 		return ParseDonkey( SkipSlashes( pszURL, 5 ) );
 	}
-	else if ( _tcsnicmp( pszURL, L"mp2p:", 5 ) == 0 )
+	else if ( _wcsnicmp( pszURL, L"mp2p:", 5 ) == 0 )
 	{
 		return ParsePiolet( SkipSlashes( pszURL, 5 ) );
 	}
-	else if ( _tcsnicmp( pszURL, L"gwc:", 4 ) == 0 ||
-			  _tcsnicmp( pszURL, _PT( DSGnutellaUDPHC ) ) == 0 ||
-			  _tcsnicmp( pszURL, _PT( DSGnutella2UDPKHL ) ) == 0 ||
-			  _tcsnicmp( pszURL, _PT( DSGnutellaTCP ) ) == 0 ||
-			  _tcsnicmp( pszURL, _PT( DSGnutella2TCP ) ) == 0 )
+	else if ( _wcsnicmp( pszURL, L"gwc:", 4 ) == 0 ||
+			  _wcsnicmp( pszURL, _P( DSGnutellaUDPHC ) ) == 0 ||
+			  _wcsnicmp( pszURL, _P( DSGnutella2UDPKHL ) ) == 0 ||
+			  _wcsnicmp( pszURL, _P( DSGnutellaTCP ) ) == 0 ||
+			  _wcsnicmp( pszURL, _P( DSGnutella2TCP ) ) == 0 )
 	{
 		return ParseShareaza( pszURL );
 	}
-	else if ( _tcsnicmp( pszURL, L"dchub:", 6 ) == 0 )
+	else if ( _wcsnicmp( pszURL, L"dchub:", 6 ) == 0 )
 	{
 		return ParseDCHub( SkipSlashes( pszURL, 6 ), bResolve );
 	}
@@ -273,7 +273,7 @@ BOOL CShareazaURL::ParseHTTP(const wchar_t* pszURL, BOOL bResolve)
 
 	if ( m_sAddress.empty() ) return FALSE;
 
-	if ( StartsWith( m_sPath, _PT("/uri-res/N2R?") ) )
+	if ( StartsWith( m_sPath, _P(L"/uri-res/N2R?") ) )
 	{
 		strURL = m_sPath.substr( std::min( size_t(  13  ), m_sPath.size() ) );
 		if ( m_oSHA1.fromUrn( strURL.c_str() ) );
@@ -352,7 +352,7 @@ BOOL CShareazaURL::ParseHTTPS(const wchar_t* pszURL, BOOL bResolve)
 
 	if (m_sAddress.empty()) return FALSE;
 
-	if (StartsWith(m_sPath, _PT("/uri-res/N2R?")))
+	if (StartsWith(m_sPath, _P(L"/uri-res/N2R?")))
 	{
 		strURL = m_sPath.substr( std::min( size_t( 13 ), m_sPath.size() ) );
 		if (m_oSHA1.fromUrn(strURL.c_str()));
@@ -504,7 +504,7 @@ BOOL CShareazaURL::ParseED2KFTP(const wchar_t* pszURL, BOOL bResolve)
 	if ( !m_oED2K.fromString( strHash.c_str() ) ) return FALSE;
 
 	QWORD nSize = 0;
-	if ( _stscanf( strURL.c_str(), L"%I64u", &nSize ) != 1 || nSize == 0 ) return FALSE;
+	if ( swscanf_s( strURL.c_str(), L"%I64u", &nSize ) != 1 || nSize == 0 ) return FALSE;
 	m_nSize = nSize;
 
 	nSlash = m_sAddress.find(  L'@'  );
@@ -513,7 +513,7 @@ BOOL CShareazaURL::ParseED2KFTP(const wchar_t* pszURL, BOOL bResolve)
 	{
 		strHash = m_sAddress.substr( 0,  nSlash  );
 		m_sAddress = m_sAddress.substr( std::min( size_t(  nSlash + 1  ), m_sAddress.size() ) );
-		if ( _stscanf( strHash.c_str(), L"%lu", &m_pAddress.S_un.S_addr ) != 1 ) return FALSE;
+		if ( swscanf_s( strHash.c_str(), L"%lu", &m_pAddress.S_un.S_addr ) != 1 ) return FALSE;
 		bPush = TRUE;
 	}
 
@@ -581,7 +581,7 @@ BOOL CShareazaURL::ParseDCHub(const wchar_t* pszURL, BOOL bResolve)
 			return FALSE;
 
 		QWORD nSize = 0;
-		if ( _stscanf( strURL.c_str(), L"/%I64u", &nSize ) == 1 && nSize != 0 )
+		if ( swscanf_s( strURL.c_str(), L"/%I64u", &nSize ) == 1 && nSize != 0 )
 			m_nSize = nSize;
 	}
 	else
@@ -693,8 +693,8 @@ BOOL CShareazaURL::ParseMagnet(const wchar_t* pszURL)
 		int32_t nDot = strKey.find(  L'.'  );
 		if ( nDot > 0 )
 		{
-			if ( _istdigit( strKey[  nDot + 1  ] ) )
-				nNumber = _tcstoul( strKey.substr( std::min( size_t(  nDot + 1  ), strKey.size() ) ).c_str(), NULL, 10 );
+			if ( iswdigit( strKey[  nDot + 1  ] ) )
+				nNumber = wcstoul( strKey.substr( std::min( size_t(  nDot + 1  ), strKey.size() ) ).c_str(), NULL, 10 );
 			strKey = strKey.substr( 0,  nDot  );
 		}
 		if ( nMyNumber == (uint32_t)-1 )
@@ -711,13 +711,13 @@ BOOL CShareazaURL::ParseMagnet(const wchar_t* pszURL)
 			 strKey == L"as" ||	// "Acceptable Source" (web link to the online file)
 			 strKey == L"tr" )	// "TRacker address" (tracker URL for BitTorrent downloads)
 		{
-			if ( StartsWith( strValue, _PT("urn:") ) ||
-				 StartsWith( strValue, _PT("sha1:") ) ||
-				 StartsWith( strValue, _PT("bitprint:") ) ||
-				 StartsWith( strValue, _PT("tree:") ) ||
-				 StartsWith( strValue, _PT("md5:") ) ||
-				 StartsWith( strValue, _PT("btih:") ) ||
-				 StartsWith( strValue, _PT("ed2k:") ) )
+			if ( StartsWith( strValue, _P(L"urn:") ) ||
+				 StartsWith( strValue, _P(L"sha1:") ) ||
+				 StartsWith( strValue, _P(L"bitprint:") ) ||
+				 StartsWith( strValue, _P(L"tree:") ) ||
+				 StartsWith( strValue, _P(L"md5:") ) ||
+				 StartsWith( strValue, _P(L"btih:") ) ||
+				 StartsWith( strValue, _P(L"ed2k:") ) )
 			{
 				if ( nMyNumber == nNumber )
 				{
@@ -729,14 +729,14 @@ BOOL CShareazaURL::ParseMagnet(const wchar_t* pszURL)
 					if ( ! m_oBTH )		m_oBTH.fromUrn< Hashes::base16Encoding >( strValue.c_str() );
 				}
 			}
-			else if ( StartsWith( strValue, _PT("http://") ) ||
-					  StartsWith( strValue, _PT("http%3A//") ) ||
-					  StartsWith( strValue, _PT("udp://") ) ||
-					  StartsWith( strValue, _PT("udp%3A//") ) ||
-					  StartsWith( strValue, _PT("ftp://") ) ||
-					  StartsWith( strValue, _PT("ftp%3A//") ) ||
-					  StartsWith( strValue, _PT("dchub://") ) ||
-					  StartsWith( strValue, _PT("dchub%3A//") ) )
+			else if ( StartsWith( strValue, _P(L"http://") ) ||
+					  StartsWith( strValue, _P(L"http%3A//") ) ||
+					  StartsWith( strValue, _P(L"udp://") ) ||
+					  StartsWith( strValue, _P(L"udp%3A//") ) ||
+					  StartsWith( strValue, _P(L"ftp://") ) ||
+					  StartsWith( strValue, _P(L"ftp%3A//") ) ||
+					  StartsWith( strValue, _P(L"dchub://") ) ||
+					  StartsWith( strValue, _P(L"dchub%3A//") ) )
 			{
 				/* Replace */ for ( size_t rpos = 0; ( rpos = strValue.find(  L" ", rpos ) ) != std::wstring::npos; ) { strValue.replace( rpos, wcslen(  L" " ),  L"%20"  ); rpos += wcslen(  L"%20"  ); };
 				/* Replace */ for ( size_t rpos = 0; ( rpos = strValue.find(  L"%3A//", rpos ) ) != std::wstring::npos; ) { strValue.replace( rpos, wcslen(  L"%3A//" ),  L"://"  ); rpos += wcslen(  L"://"  ); };
@@ -794,7 +794,7 @@ BOOL CShareazaURL::ParseMagnet(const wchar_t* pszURL)
 			if ( nMyNumber == nNumber )
 			{
 				QWORD nSize = 0;
-				if ( m_nSize == SIZE_UNKNOWN && _stscanf( strValue.c_str(), L"%I64u", &nSize ) == 1 && nSize != 0 )
+				if ( m_nSize == SIZE_UNKNOWN && swscanf_s( strValue.c_str(), L"%I64u", &nSize ) == 1 && nSize != 0 )
 				{
 					m_nSize = nSize;
 				}
@@ -805,10 +805,10 @@ BOOL CShareazaURL::ParseMagnet(const wchar_t* pszURL)
 			// Nodes are common
 			pTorrent->SetNode( strValue );
 		}
-		else if ( _tcsicmp( strKey.c_str(), L"br" ) == 0 )
+		else if ( _wcsicmp( strKey.c_str(), L"br" ) == 0 )
 		{
 			QWORD nBitrate;
-			if ( _stscanf( strValue.c_str(), L"%I64i", &nBitrate ) == 1 )
+			if ( swscanf_s( strValue.c_str(), L"%I64i", &nBitrate ) == 1 )
 				m_nBitrate = nBitrate;
 	}
 	}
@@ -850,47 +850,47 @@ BOOL CShareazaURL::ParseShareaza(const wchar_t* pszURL)
 
 	int32_t nIP[4];
 
-	if ( _stscanf( pszURL, L"%i.%i.%i.%i", &nIP[0], &nIP[1], &nIP[2], &nIP[3] ) == 4 )
+	if ( swscanf_s( pszURL, L"%i.%i.%i.%i", &nIP[0], &nIP[1], &nIP[2], &nIP[3] ) == 4 )
 	{
 		return ParseShareazaHost( pszURL );
 	}
-	else if ( _tcsnicmp( pszURL, L"host:", 5 ) == 0 ||
-			  _tcsnicmp( pszURL, L"node:", 5 ) == 0 )
+	else if ( _wcsnicmp( pszURL, L"host:", 5 ) == 0 ||
+			  _wcsnicmp( pszURL, L"node:", 5 ) == 0 )
 	{
 		return ParseShareazaHost( SkipSlashes( pszURL, 5 ) );
 	}
-	else if ( _tcsnicmp( pszURL, L"hub:", 4 ) == 0 )
+	else if ( _wcsnicmp( pszURL, L"hub:", 4 ) == 0 )
 	{
 		return ParseShareazaHost( SkipSlashes( pszURL, 4 ) );
 	}
-	else if ( _tcsnicmp( pszURL, L"server:", 7 ) == 0 )
+	else if ( _wcsnicmp( pszURL, L"server:", 7 ) == 0 )
 	{
 		return ParseShareazaHost( SkipSlashes( pszURL, 7 ) );
 	}
-	else if ( _tcsnicmp( pszURL, L"browse:", 7 ) == 0 )
+	else if ( _wcsnicmp( pszURL, L"browse:", 7 ) == 0 )
 	{
 		return ParseShareazaHost( SkipSlashes( pszURL, 7 ), TRUE );
 	}
-	else if ( _tcsnicmp( pszURL, L"gwc:", 4 ) == 0 )
+	else if ( _wcsnicmp( pszURL, L"gwc:", 4 ) == 0 )
 	{
 		return ParseDiscovery( SkipSlashes( pszURL, 4 ), CDiscoveryService::dsWebCache );
 	}
-	else if ( _tcsnicmp( pszURL, L"meturl:", 7 ) == 0 )
+	else if ( _wcsnicmp( pszURL, L"meturl:", 7 ) == 0 )
 	{
 		return ParseDiscovery( SkipSlashes( pszURL, 7 ), CDiscoveryService::dsServerMet );
 	}
-	else if ( _tcsnicmp( pszURL, _PT( DSGnutellaUDPHC ) ) == 0 ||
-			  _tcsnicmp( pszURL, _PT( DSGnutella2UDPKHL ) ) == 0 ||
-			  _tcsnicmp( pszURL, _PT( DSGnutellaTCP ) ) == 0 ||
-			  _tcsnicmp( pszURL, _PT( DSGnutella2TCP ) ) == 0 )
+	else if ( _wcsnicmp( pszURL, _P( DSGnutellaUDPHC ) ) == 0 ||
+			  _wcsnicmp( pszURL, _P( DSGnutella2UDPKHL ) ) == 0 ||
+			  _wcsnicmp( pszURL, _P( DSGnutellaTCP ) ) == 0 ||
+			  _wcsnicmp( pszURL, _P( DSGnutella2TCP ) ) == 0 )
 	{
 		return ParseDiscovery( pszURL, CDiscoveryService::dsGnutella );
 	}
-	else if ( _tcsnicmp( pszURL, L"url:", 4 ) == 0 )
+	else if ( _wcsnicmp( pszURL, L"url:", 4 ) == 0 )
 	{
 		return Parse( SkipSlashes( pszURL, 4 ) );
 	}
-	else if ( _tcsnicmp( pszURL, L"btnode:", 7 ) == 0 )
+	else if ( _wcsnicmp( pszURL, L"btnode:", 7 ) == 0 )
 	{
 		if ( ParseShareazaHost( SkipSlashes( pszURL, 7 ), FALSE, PROTOCOL_BT ) )
 		{
@@ -899,7 +899,7 @@ BOOL CShareazaURL::ParseShareaza(const wchar_t* pszURL)
 		}
 		return FALSE;
 	}
-	else if ( _tcsnicmp( pszURL, L"command:", 8 ) == 0 )
+	else if ( _wcsnicmp( pszURL, L"command:", 8 ) == 0 )
 	{
 		m_sName = pszURL + 8;
 		if ( m_sName.empty() )
@@ -926,7 +926,7 @@ BOOL CShareazaURL::ParseShareazaHost(const wchar_t* pszURL, BOOL bBrowse, PROTOC
 
 	if ( nPos >= 0 )
 	{
-		_stscanf( m_sName.substr( std::min( size_t(  nPos + 1  ), m_sName.size() ) ).c_str(), L"%hu", &m_nPort );
+		swscanf_s( m_sName.substr( std::min( size_t(  nPos + 1  ), m_sName.size() ) ).c_str(), L"%hu", &m_nPort );
 		m_sName = m_sName.substr( 0,  nPos  );
 	}
 
@@ -963,13 +963,13 @@ BOOL CShareazaURL::ParseShareazaFile(const wchar_t* pszURL)
 
 		if ( strPart.empty() ) continue;
 
-		if ( StartsWith( strPart, _PT("urn:") ) ||
-			 StartsWith( strPart, _PT("sha1:") ) ||
-			 StartsWith( strPart, _PT("bitprint:") ) ||
-			 StartsWith( strPart, _PT("tree:tiger:") ) ||
-			 StartsWith( strPart, _PT("md5:") ) ||
-			 StartsWith( strPart, _PT("btih:") ) ||
-			 StartsWith( strPart, _PT("ed2k:") ) )
+		if ( StartsWith( strPart, _P(L"urn:") ) ||
+			 StartsWith( strPart, _P(L"sha1:") ) ||
+			 StartsWith( strPart, _P(L"bitprint:") ) ||
+			 StartsWith( strPart, _P(L"tree:tiger:") ) ||
+			 StartsWith( strPart, _P(L"md5:") ) ||
+			 StartsWith( strPart, _P(L"btih:") ) ||
+			 StartsWith( strPart, _P(L"ed2k:") ) )
 		{
 			if ( !m_oSHA1 ) m_oSHA1.fromUrn( strPart.c_str() );
 			if ( !m_oTiger ) m_oTiger.fromUrn( strPart.c_str() );
@@ -978,7 +978,7 @@ BOOL CShareazaURL::ParseShareazaFile(const wchar_t* pszURL)
 			if ( !m_oBTH ) m_oBTH.fromUrn( strPart.c_str() );
 			if ( !m_oBTH ) m_oBTH.fromUrn< Hashes::base16Encoding >( strPart.c_str() );
 		}
-		else if ( StartsWith( strPart, _PT("source:") ) )
+		else if ( StartsWith( strPart, _P(L"source:") ) )
 		{
 			std::wstring strSource = URLDecode( strPart.substr( std::min( size_t(  7  ), strPart.size() ) ).c_str() );
 			SafeString( strSource );
@@ -988,8 +988,8 @@ BOOL CShareazaURL::ParseShareazaFile(const wchar_t* pszURL)
 			m_sURL += URLEncode( strSource.c_str() );
 			m_sURL += L"/(^name^)";
 		}
-		else if ( StartsWith( strPart, _PT("name:") ) ||
-				  StartsWith( strPart, _PT("file:") ) )
+		else if ( StartsWith( strPart, _P(L"name:") ) ||
+				  StartsWith( strPart, _P(L"file:") ) )
 		{
 			m_sName = URLDecode( strPart.substr( std::min( size_t(  5  ), strPart.size() ) ).c_str() );
 			SafeString( m_sName );
@@ -1035,28 +1035,28 @@ BOOL CShareazaURL::ParseDonkey(const wchar_t* pszURL)
 {
 	Clear();
 
-	if ( _tcsnicmp( pszURL, L"|file|", 6 ) == 0 )
+	if ( _wcsnicmp( pszURL, L"|file|", 6 ) == 0 )
 	{
 		// ed2k://|file|Shareaza1600.exe|789544|3fb626ed1a9f4cb9921107f510148370|/
 		// ed2k://|file|Shareaza_2.1.0.0.exe|3304944|A63D221505E99043B7E7308C67F81986|h=XY5VGKFVGJFYWMOAR5XS44YCEPXSL2JZ|/|sources,1.2.3.4:5555|/
 
 		return ParseDonkeyFile( pszURL + 6 );
 	}
-	else if ( _tcsnicmp( pszURL, L"|server|", 8 ) == 0 )
+	else if ( _wcsnicmp( pszURL, L"|server|", 8 ) == 0 )
 	{
 		// ed2k://|server|1.2.3.4|4661|/
 
 		return ParseDonkeyServer( pszURL + 8 );
 	}
-	else if ( _tcsnicmp( pszURL, L"|meturl|", 8 ) == 0 )
+	else if ( _wcsnicmp( pszURL, L"|meturl|", 8 ) == 0 )
 	{
 		return ParseDiscovery( pszURL + 8, CDiscoveryService::dsServerMet );
 	}
-	else if ( _tcsnicmp( pszURL, L"|serverlist|", 12 ) == 0 )
+	else if ( _wcsnicmp( pszURL, L"|serverlist|", 12 ) == 0 )
 	{
 		return ParseDiscovery( pszURL + 12, CDiscoveryService::dsServerMet );
 	}
-	else if ( _tcsnicmp( pszURL, L"|search|", 8 ) == 0 )
+	else if ( _wcsnicmp( pszURL, L"|search|", 8 ) == 0 )
 	{
 		// ed2k://|search|Shareaza|/
 
@@ -1108,7 +1108,7 @@ BOOL CShareazaURL::ParseDonkeyFile(const wchar_t* pszURL)
 	strURL	= strURL.substr( std::min( size_t(  nSep + 1  ), strURL.size() ) );
 
 	QWORD nSize = 0;
-	if ( _stscanf( strPart.c_str(), L"%I64u", &nSize ) != 1 || nSize == 0 ) return FALSE;
+	if ( swscanf_s( strPart.c_str(), L"%I64u", &nSize ) != 1 || nSize == 0 ) return FALSE;
 	m_nSize = nSize;
 
 	// Hash
@@ -1130,26 +1130,26 @@ BOOL CShareazaURL::ParseDonkeyFile(const wchar_t* pszURL)
 	while ( strPart != L"/" )
 	{
 
-		if ( _tcsncmp( strPart.c_str(), L"h=", 2 ) == 0 )
+		if ( wcsncmp( strPart.c_str(), L"h=", 2 ) == 0 )
 		{
 			// AICH hash
-			 // theApp.Message(MSG_INFO, _T("AICH") );
+			 // theApp.Message(MSG_INFO, L"AICH") );
 			 strPart = strPart.substr( std::min( size_t(  2  ), strPart.size() ) );
 		}
-		else if ( _tcsncmp( strPart.c_str(), L"s=", 2 ) == 0 )
+		else if ( wcsncmp( strPart.c_str(), L"s=", 2 ) == 0 )
 		{
 			// HTTP source
-			// theApp.Message(MSG_INFO, _T("HTTP") );
+			// theApp.Message(MSG_INFO, L"HTTP") );
 			strPart = strPart.substr( std::min( size_t(  2  ), strPart.size() ) );
 
 			if ( m_sURL.length() ) m_sURL += L", ";
 			SafeString( strPart );
 			m_sURL += strPart;
 		}
-		else if ( _tcsncmp( strPart.c_str(), L"p=", 2 ) == 0 )
+		else if ( wcsncmp( strPart.c_str(), L"p=", 2 ) == 0 )
 		{
 			// Hash set
-			// theApp.Message(MSG_INFO, _T("hash set") );
+			// theApp.Message(MSG_INFO, L"hash set") );
 			strPart = strPart.substr( std::min( size_t(  2  ), strPart.size() ) );
 		}
 
@@ -1169,7 +1169,7 @@ BOOL CShareazaURL::ParseDonkeyFile(const wchar_t* pszURL)
 		strPart	= strURL.substr( 0,  nSep  );
 		strURL	= strURL.substr( std::min( size_t(  nSep + 1  ), strURL.size() ) );
 
-		if ( _tcsncmp( strPart.c_str(), L"sources", 7 ) != 0 ) return TRUE;
+		if ( wcsncmp( strPart.c_str(), L"sources", 7 ) != 0 ) return TRUE;
 
 		nSep = strURL.find(  '|'  );
 		if ( nSep < 0 ) return TRUE;
@@ -1195,7 +1195,7 @@ BOOL CShareazaURL::ParseDonkeyServer(const wchar_t* pszURL)
 	const wchar_t* pszPort = wcschr( pszURL, L'|' );
 	if ( pszPort == NULL ) return FALSE;
 
-	if ( _stscanf( pszPort + 1, L"%hu", &m_nPort ) != 1 ) return FALSE;
+	if ( swscanf_s( pszPort + 1, L"%hu", &m_nPort ) != 1 ) return FALSE;
 
 	m_sName = pszURL;
 	m_sName = m_sName.substr( 0,  static_cast< int32_t >( pszPort - pszURL )  );
@@ -1219,13 +1219,13 @@ BOOL CShareazaURL::ParsePiolet(const wchar_t* pszURL)
 {
 	Clear();
 
-	if ( _tcsnicmp( pszURL, L"file|", 5 ) == 0 )
+	if ( _wcsnicmp( pszURL, L"file|", 5 ) == 0 )
 	{
 		// mp2p://file|Shareaza1600.exe|789544|3fb626ed1a9f4cb9921107f510148370/
 
 		return ParsePioletFile( pszURL + 5 );
 	}
-	else if ( _tcsnicmp( pszURL, L"|file|", 6 ) == 0 )
+	else if ( _wcsnicmp( pszURL, L"|file|", 6 ) == 0 )
 	{
 		// mp2p://|file|Shareaza1600.exe|789544|3fb626ed1a9f4cb9921107f510148370/
 
@@ -1260,7 +1260,7 @@ BOOL CShareazaURL::ParsePioletFile(const wchar_t* pszURL)
 	strURL	= strURL.substr( std::min( size_t(  nSep + 1  ), strURL.size() ) );
 
 	QWORD nSize = 0;
-	if ( _stscanf( strPart.c_str(), L"%I64u", &nSize ) != 1 || nSize == 0 ) return FALSE;
+	if ( swscanf_s( strPart.c_str(), L"%I64u", &nSize ) != 1 || nSize == 0 ) return FALSE;
 	m_nSize = nSize;
 
 	strPart = strURL.substr( 0, strURL.find_first_of( L" |/" ) );
@@ -1276,12 +1276,12 @@ BOOL CShareazaURL::ParsePioletFile(const wchar_t* pszURL)
 
 BOOL CShareazaURL::ParseDiscovery(const wchar_t* pszURL, int32_t nType)
 {
-	if ( _tcsncmp( pszURL, L"http://", 7 ) != 0 &&
-		 _tcsncmp( pszURL, L"https://", 8 ) != 0 &&
-		 _tcsncmp( pszURL, _PT( DSGnutellaUDPHC ) ) != 0 &&
-		 _tcsncmp( pszURL, _PT( DSGnutella2UDPKHL ) ) != 0 &&
-		 _tcsncmp( pszURL, _PT( DSGnutellaTCP ) ) != 0 &&
-		 _tcsncmp( pszURL, _PT( DSGnutella2TCP ) ) != 0 ) return FALSE;
+	if ( wcsncmp( pszURL, L"http://", 7 ) != 0 &&
+		 wcsncmp( pszURL, L"https://", 8 ) != 0 &&
+		 wcsncmp( pszURL, _P( DSGnutellaUDPHC ) ) != 0 &&
+		 wcsncmp( pszURL, _P( DSGnutella2UDPKHL ) ) != 0 &&
+		 wcsncmp( pszURL, _P( DSGnutellaTCP ) ) != 0 &&
+		 wcsncmp( pszURL, _P( DSGnutella2TCP ) ) != 0 ) return FALSE;
 
 	int32_t nPos;
 	std::wstring strURL, strNets, strTemp = pszURL;
@@ -1297,17 +1297,17 @@ BOOL CShareazaURL::ParseDiscovery(const wchar_t* pszURL, int32_t nType)
 	else
 		strURL = strTemp;
 
-	if ( StartsWith( strNets, _PT("nets=") ) )
+	if ( StartsWith( strNets, _P(L"nets=") ) )
 	{
 		BOOL bG1 = FALSE, bG2 = FALSE;
 
-		if ( _tcsistr( strNets.c_str(), L"gnutella2" ) )
+		if ( StrIStr( strNets.c_str(), L"gnutella2" ) )
 		{
 			bG2 = TRUE;
 			/* Replace */ for ( size_t rpos = 0; ( rpos = strNets.find(  L"gnutella2", rpos ) ) != std::wstring::npos; ) { strNets.replace( rpos, wcslen(  L"gnutella2" ),  L""  ); rpos += wcslen(  L""  ); };
 		}
 
-		if ( _tcsistr( strNets.c_str(), L"gnutella" ) )
+		if ( StrIStr( strNets.c_str(), L"gnutella" ) )
 			bG1 = TRUE;
 
 		if ( bG1 && bG2 )

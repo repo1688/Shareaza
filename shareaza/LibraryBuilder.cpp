@@ -721,7 +721,7 @@ bool CLibraryBuilder::DetectVirtualFile(const wchar_t* szPath, HANDLE hFile, QWO
 {
 	bool bVirtual = false;
 
-	if ( _tcsistr( szPath, L".mp3" ) != NULL )
+	if ( StrIStr( szPath, L".mp3" ) != NULL )
 	{
 //		bVirtual |= DetectVirtualLyrics( hFile, nOffset, nLength );
 //		bVirtual |= DetectVirtualAPEHeader( hFile, nOffset, nLength );

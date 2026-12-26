@@ -7,7 +7,6 @@
 // Produces two arguments divided by comma, where first argument is a string itself
 // and second argument is a string length without null terminator
 #define _P(x)	(x),(_countof(x)-1)
-#define _PT(x)	_P(L"" x)
 
 #define IsSpaceW(ch)	((ch) == L' ' || (ch) == L'\t' || (ch) == L'\r' || (ch) == L'\n')
 
@@ -79,8 +78,8 @@ std::wstring URLDecodeANSI(const wchar_t* __restrict pszInput);
 std::wstring URLDecodeUnicode(const wchar_t* __restrict pszInput);
 
 // Case independent string search
-const wchar_t* _tcsistr(const wchar_t* pszString, const wchar_t* pszSubString);
-const wchar_t* _tcsnistr(const wchar_t* pszString, const wchar_t* pszSubString, size_t nlen);
+const wchar_t* StrIStr(const wchar_t* pszString, const wchar_t* pszSubString);
+const wchar_t* StrNIStr(const wchar_t* pszString, const wchar_t* pszSubString, size_t nlen);
 
 // Convert string to integer (64-bit, decimal only, with sign, no spaces allowed). Returns false on error.
 bool atoin(__in_bcount(nLen) const char* pszString, __in size_t nLen, int64_t& nNum);
@@ -129,7 +128,7 @@ struct CompareWordEntries
 {
 	bool operator()(const WordEntry& lhs, const WordEntry& rhs) const
 	{
-		int32_t cmp = _tcsnicmp( lhs.first, rhs.first, std::min( lhs.second, rhs.second ) );
+		int32_t cmp = _wcsnicmp( lhs.first, rhs.first, std::min( lhs.second, rhs.second ) );
 		return ( cmp < 0 || cmp == 0 && lhs.second < rhs.second );
 	}
 };

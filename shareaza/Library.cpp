@@ -430,7 +430,7 @@ BOOL CLibrary::IsBadFile(const wchar_t* pszFilenameOnly, const wchar_t* pszPathO
 
 	// Ignore metadata file or folder
 	if ( pszFilenameOnly && (
-		_tcsicmp( pszFilenameOnly, L"Metadata" ) == 0 ) ) return TRUE;
+		_wcsicmp( pszFilenameOnly, L"Metadata" ) == 0 ) ) return TRUE;
 
 	if ( ! ( dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY ) )
 	{
@@ -439,31 +439,31 @@ BOOL CLibrary::IsBadFile(const wchar_t* pszFilenameOnly, const wchar_t* pszPathO
 
 		if ( pszFilenameOnly && (
 		// Ignore our thumbnail database
-			_tcsicmp( pszFilenameOnly, L"SThumbs.dat" ) == 0 ||
+			_wcsicmp( pszFilenameOnly, L"SThumbs.dat" ) == 0 ||
 		// Ignore windows thumbnail database
-			_tcsicmp( pszFilenameOnly, L"Thumbs.db" ) == 0 ||
+			_wcsicmp( pszFilenameOnly, L"Thumbs.db" ) == 0 ||
 		// Ignore video tag-file
-			_tcsicmp( pszFilenameOnly, L"dxva_sig.txt" ) == 0 ||
+			_wcsicmp( pszFilenameOnly, L"dxva_sig.txt" ) == 0 ||
 		// Ignore uTorrent part files
-			_tcsnicmp( pszFilenameOnly, L"~uTorrentPartFile_", 18 ) == 0 ||
+			_wcsnicmp( pszFilenameOnly, L"~uTorrentPartFile_", 18 ) == 0 ||
 		// Ignore Ares Galaxy partials
-			_tcsnicmp( pszFilenameOnly, L"___ARESTRA___", 13 ) == 0 ||
+			_wcsnicmp( pszFilenameOnly, L"___ARESTRA___", 13 ) == 0 ||
 		// Ignore Opera password storage
-			_tcsicmp( pszFilenameOnly, L"wand.dat" ) == 0 ||
+			_wcsicmp( pszFilenameOnly, L"wand.dat" ) == 0 ||
 		// Ignore Thunderbird, Sunbird, and Firefox < v1.5 password storage
-			_tcsicmp( pszFilenameOnly, L"signons.txt" ) == 0 ||
+			_wcsicmp( pszFilenameOnly, L"signons.txt" ) == 0 ||
 		// Ignore Firefox >= v1.5 < v.3.0 password storage
-			_tcsicmp( pszFilenameOnly, L"signons2.txt" ) == 0 ||
+			_wcsicmp( pszFilenameOnly, L"signons2.txt" ) == 0 ||
 		// Ignore Firefox >= v.3.0 < v.3.1 password storage
-			_tcsicmp( pszFilenameOnly, L"signons3.txt" ) == 0 ||
+			_wcsicmp( pszFilenameOnly, L"signons3.txt" ) == 0 ||
 		// Ignore Firefox >= v.3.1 password storage
-			_tcsicmp( pszFilenameOnly, L"signons.sqlite" ) == 0 ||
+			_wcsicmp( pszFilenameOnly, L"signons.sqlite" ) == 0 ||
 		// Ignore Firefox key storage
-			_tcsicmp( pszFilenameOnly, L"key3.db" ) == 0 ) ) return TRUE;
+			_wcsicmp( pszFilenameOnly, L"key3.db" ) == 0 ) ) return TRUE;
 
 		if ( pszFilenameOnly )
 		{
-			if ( const wchar_t* pszExt = _tcsrchr( pszFilenameOnly, L'.' ) )
+			if ( const wchar_t* pszExt = wcsrchr( pszFilenameOnly, L'.' ) )
 			{
 				pszExt++;
 
@@ -473,18 +473,18 @@ BOOL CLibrary::IsBadFile(const wchar_t* pszFilenameOnly, const wchar_t* pszPathO
 
 				if ( pszPathOnly && (
 				// Ignore .dat files in Kazaa folder
-					_tcsistr( pszPathOnly, L"kazaa" ) && _tcsicmp( pszExt, L"dat" ) == 0 ) ) return TRUE;
+					StrIStr( pszPathOnly, L"kazaa" ) && _wcsicmp( pszExt, L"dat" ) == 0 ) ) return TRUE;
 			}
 		}
 	}
 
 	if ( pszPathOnly && (
 	// Ignore Firefox profile
-		_tcsistr( pszPathOnly, L"\\mozilla\\firefox\\profiles" ) ||
+		StrIStr( pszPathOnly, L"\\mozilla\\firefox\\profiles" ) ||
 	// Ignore Windows Mail folder
-		_tcsistr( pszPathOnly, L"\\microsoft\\windows mail" ) ||
+		StrIStr( pszPathOnly, L"\\microsoft\\windows mail" ) ||
 	// Ignore Internet Explorer folder
-		_tcsistr( pszPathOnly, L"\\Temporary Internet Files" ) ) ) return TRUE;
+		StrIStr( pszPathOnly, L"\\Temporary Internet Files" ) ) ) return TRUE;
 
 	return FALSE;
 }

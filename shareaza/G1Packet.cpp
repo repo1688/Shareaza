@@ -253,7 +253,7 @@ void CG1Packet::GGEPWriteRandomCache(CGGEPBlock& pGGEP, const wchar_t* pszID)
 {
 	std::vector< SOCKADDR_IN > pHosts;
 
-	if ( _tcsicmp( pszID, GGEP_HEADER_PACKED_IPPORTS ) == 0 )
+	if ( _wcsicmp( pszID, GGEP_HEADER_PACKED_IPPORTS ) == 0 )
 	{
 		CQuickLock oLock( HostCache.Gnutella1.m_pSection );
 
@@ -273,8 +273,8 @@ void CG1Packet::GGEPWriteRandomCache(CGGEPBlock& pGGEP, const wchar_t* pszID)
 			}
 		}
 	}
-	else if ( _tcsicmp( pszID, GGEP_HEADER_GDNA_PACKED_IPPORTS ) == 0 ||
-			  _tcsicmp( pszID, GGEP_HEADER_GDNA_PACKED_IPPORTS_x ) == 0 )
+	else if ( _wcsicmp( pszID, GGEP_HEADER_GDNA_PACKED_IPPORTS ) == 0 ||
+			  _wcsicmp( pszID, GGEP_HEADER_GDNA_PACKED_IPPORTS_x ) == 0 )
 	{
 		CQuickLock oLock( HostCache.G1DNA.m_pSection );
 
@@ -439,8 +439,8 @@ bool CG1Packet::ReadXML(CSchemaPtr& pSchema, CXMLElement*& pXML)
 
 CXMLElement* CG1Packet::AutoDetectSchema(const wchar_t* pszInfo)
 {
-	if ( _tcsstr( pszInfo, L" Kbps" ) != NULL &&
-		 _tcsstr( pszInfo, L" kHz " ) != NULL )
+	if ( wcsstr( pszInfo, L" Kbps" ) != NULL &&
+		 wcsstr( pszInfo, L" kHz " ) != NULL )
 	{
 		return AutoDetectAudio( pszInfo );
 	}
@@ -456,11 +456,11 @@ CXMLElement* CG1Packet::AutoDetectAudio(const wchar_t* pszInfo)
 	int32_t nSeconds	= 0;
 	BOOL bVariable	= FALSE;
 
-	if ( _stscanf( pszInfo, L"%i Kbps %i kHz %i:%i", &nBitrate, &nFrequency,
+	if ( swscanf_s( pszInfo, L"%i Kbps %i kHz %i:%i", &nBitrate, &nFrequency,
 		&nMinutes, &nSeconds ) != 4 )
 	{
 		bVariable = TRUE;
-		if ( _stscanf( pszInfo, L"%i Kbps(VBR) %i kHz %i:%i", &nBitrate, &nFrequency,
+		if ( swscanf_s( pszInfo, L"%i Kbps(VBR) %i kHz %i:%i", &nBitrate, &nFrequency,
 			&nMinutes, &nSeconds ) != 4 )
 			return NULL;
 	}

@@ -374,8 +374,8 @@ void CSettings::Load()
 	Downloads.CompletePath = strAppData + L"\\Complete";
 	Downloads.TorrentPath = strAppData + L"\\Torrents";
 
-	if ( ! ( StartsWith( BitTorrent.DefaultTracker, _PT("http://") ) ||
-			 StartsWith( BitTorrent.DefaultTracker, _PT("udp://") ) ) )
+	if ( ! ( StartsWith( BitTorrent.DefaultTracker, _P(L"http://") ) ||
+			 StartsWith( BitTorrent.DefaultTracker, _P(L"udp://") ) ) )
 	{
 		BitTorrent.DefaultTracker = L"udp://tracker.openbittorrent.com:80";
 	}
@@ -408,7 +408,7 @@ void CSettings::Load()
 		std::wstring strMessage;
 		LoadString( strMessage, IDS_SETTINGS_FILEPATH_NOT_SAME );
 		MsgBox( strMessage.c_str(), MB_ICONEXCLAMATION );
-		// Downloads.IncompletePath = General.Path + _T("\\Incomplete");
+		// Downloads.IncompletePath = General.Path + L"\\Incomplete");
 	}
 
 	// Temporary until G1 ultrapeer has been updated
@@ -554,8 +554,8 @@ void CSettings::LoadSet(string_set* pSet, const wchar_t* pszString)
 	pSet->clear();
 	for( const wchar_t* start = pszString; start && *start; start++ )
 	{
-		const wchar_t* c = _tcschr( start, L'|' );
-		int32_t len = c ? (int32_t) ( c - start ) : (int32_t) _tcslen( start );
+		const wchar_t* c = wcschr( start, L'|' );
+		int32_t len = c ? (int32_t) ( c - start ) : (int32_t) wcslen( start );
 		if ( len > 0 )
 		{
 			std::wstring tmp;

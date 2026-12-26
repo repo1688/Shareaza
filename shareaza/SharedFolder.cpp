@@ -121,7 +121,7 @@ CLibraryFolder* CLibraryFolder::GetFolderByName(const wchar_t* pszName) const
 	ASSUME_LOCK( Library.m_pSection );
 
 	CLibraryFolder* pOutput;
-	const wchar_t* szNextName = _tcschr( pszName, L'\\' );
+	const wchar_t* szNextName = wcschr( pszName, L'\\' );
 	if ( szNextName )
 	{
 		std::wstring strName( pszName, (int32_t)( szNextName - pszName ) );
@@ -383,7 +383,7 @@ BOOL CLibraryFolder::ThreadScan(uint32_t nScanCookie)
 					m_nFiles	-= pFolder->m_nFiles;
 					m_nVolume	-= pFolder->m_nVolume;
 
-					if ( _tcsicmp( pFolder->m_sName, pFind.cFileName ) != 0 )
+					if ( _wcsicmp( pFolder->m_sName, pFind.cFileName ) != 0 )
 					{
 						VERIFY( m_pFolders.RemoveKey( pFolder->m_sName ) );
 						pFolder->OnDelete( Settings.Library.CreateGhosts ? TRI_TRUE : TRI_FALSE );
@@ -771,7 +771,7 @@ void CLibraryFolder::Maintain(BOOL bAdd)
 		sPath.resize( wcslen( sPath.c_str() ) );
 		sPath.erase( 0, sPath.find_first_not_of( L" \t\r\n" ) ), sPath.erase( sPath.find_last_not_of( L" \t\r\n" ) + 1 );
 		if ( ! sPath.empty() )
-			bOur = ( _wcsicmp( sPath.c_str(), sIconFile.c_str() ) == 0 ) || ( _tcsistr( sPath.c_str(), L"shareaza" ) != NULL );
+			bOur = ( _wcsicmp( sPath.c_str(), sIconFile.c_str() ) == 0 ) || ( StrIStr( sPath.c_str(), L"shareaza" ) != NULL );
 		else
 		{
 			// Windows Vista
@@ -779,7 +779,7 @@ void CLibraryFolder::Maintain(BOOL bAdd)
 			sPath.resize( wcslen( sPath.c_str() ) );
 			sPath.erase( 0, sPath.find_first_not_of( L" \t\r\n" ) ), sPath.erase( sPath.find_last_not_of( L" \t\r\n" ) + 1 );
 			if ( ! sPath.empty() )
-				bOur = ( _wcsicmp( sPath.c_str(), sIconResource.c_str() ) == 0 ) || ( _tcsistr( sPath.c_str(), L"shareaza" ) != NULL );
+				bOur = ( _wcsicmp( sPath.c_str(), sIconResource.c_str() ) == 0 ) || ( StrIStr( sPath.c_str(), L"shareaza" ) != NULL );
 			else
 				bOur = FALSE;
 		}

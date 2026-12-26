@@ -985,89 +985,89 @@ BOOL CSecurity::IsClientBad(const std::wstring& sUserAgent) const
 
 	// Bad/unapproved versions of Shareaza
 	// Really obsolete versions of Shareaza should be blocked. (they may have bad settings)
-	if ( const wchar_t* szVersion = _tcsistr( sUserAgent.c_str(), L"shareaza" ) )
+	if ( const wchar_t* szVersion = StrIStr( sUserAgent.c_str(), L"shareaza" ) )
 	{
 		szVersion += 8;
-		if ( _tcsistr( szVersion, L" 0." ) )			return TRUE;
-		if ( _tcsistr( szVersion, L" 1." ) )			return TRUE;	// There can be some 1.x versions of the real Shareaza but most are fakes
-		if ( _tcsistr( szVersion, L" 2.0" ) )		return TRUE;	// There is also a Shareaza rip-off that identify as Shareaza 2.0.0.0 (The real Shareaza 2.0.0.0 is so old and bad)
-		if ( _tcsistr( szVersion, L" 3.0" ) )		return TRUE;
-		if ( _tcsistr( szVersion, L" 3.1" ) )		return TRUE;
-		if ( _tcsistr( szVersion, L" 3.2" ) )		return TRUE;
-		if ( _tcsistr( szVersion, L" 3.3" ) )		return TRUE;
-		if ( _tcsistr( szVersion, L" 3.4" ) )		return TRUE;
-		if ( _tcsistr( szVersion, L" 6." ) )			return TRUE;
-		if ( _tcsistr( szVersion, L" 7." ) )			return TRUE;
-		if ( _tcsistr( szVersion, L" pro" ) )		return TRUE;
+		if ( StrIStr( szVersion, L" 0." ) )			return TRUE;
+		if ( StrIStr( szVersion, L" 1." ) )			return TRUE;	// There can be some 1.x versions of the real Shareaza but most are fakes
+		if ( StrIStr( szVersion, L" 2.0" ) )		return TRUE;	// There is also a Shareaza rip-off that identify as Shareaza 2.0.0.0 (The real Shareaza 2.0.0.0 is so old and bad)
+		if ( StrIStr( szVersion, L" 3.0" ) )		return TRUE;
+		if ( StrIStr( szVersion, L" 3.1" ) )		return TRUE;
+		if ( StrIStr( szVersion, L" 3.2" ) )		return TRUE;
+		if ( StrIStr( szVersion, L" 3.3" ) )		return TRUE;
+		if ( StrIStr( szVersion, L" 3.4" ) )		return TRUE;
+		if ( StrIStr( szVersion, L" 6." ) )			return TRUE;
+		if ( StrIStr( szVersion, L" 7." ) )			return TRUE;
+		if ( StrIStr( szVersion, L" pro" ) )		return TRUE;
 		return FALSE;
 	}
 
 	// LimeWire
-	if ( _tcsistr( sUserAgent.c_str(), L"LimeWire" ) )
+	if ( StrIStr( sUserAgent.c_str(), L"LimeWire" ) )
 	{
 		return FALSE;
 	}
 
 	// Dianlei: Shareaza rip-off
 	// add only based on alpha code, need verification for others
-	if ( const wchar_t* szVersion = _tcsistr( sUserAgent.c_str(), L"Dianlei" ) )
+	if ( const wchar_t* szVersion = StrIStr( sUserAgent.c_str(), L"Dianlei" ) )
 	{
 		szVersion += 7;
-		if ( _tcsistr( szVersion, L" 1." ) )			return TRUE;
-		if ( _tcsistr( szVersion, L" 0." ) )			return TRUE;
+		if ( StrIStr( szVersion, L" 1." ) )			return TRUE;
+		if ( StrIStr( szVersion, L" 0." ) )			return TRUE;
 		return FALSE;
 	}
 
 	// BearShare
-	if ( const wchar_t* szVersion = _tcsistr( sUserAgent.c_str(), L"BearShare" ) )
+	if ( const wchar_t* szVersion = StrIStr( sUserAgent.c_str(), L"BearShare" ) )
 	{
 		szVersion += 9;
-		if ( _tcsistr( szVersion, L" Lite" ) )		return TRUE;
-		if ( _tcsistr( szVersion, L" Pro" ) )		return TRUE;
-		if ( _tcsistr( szVersion, L" MP3" ) ) 		return TRUE;	// GPL breaker
-		if ( _tcsistr( szVersion, L" Music" ) ) 		return TRUE;	// GPL breaker
-		if ( _tcsistr( szVersion, L" 6." ) ) 		return TRUE;	// iMesh
+		if ( StrIStr( szVersion, L" Lite" ) )		return TRUE;
+		if ( StrIStr( szVersion, L" Pro" ) )		return TRUE;
+		if ( StrIStr( szVersion, L" MP3" ) ) 		return TRUE;	// GPL breaker
+		if ( StrIStr( szVersion, L" Music" ) ) 		return TRUE;	// GPL breaker
+		if ( StrIStr( szVersion, L" 6." ) ) 		return TRUE;	// iMesh
 		return FALSE;
 	}
 
 	// iMesh
-	if ( _tcsistr( sUserAgent.c_str(), L"iMesh" ) )						return TRUE;
+	if ( StrIStr( sUserAgent.c_str(), L"iMesh" ) )						return TRUE;
 
 	// Identified Shareaza Leecher Mod
-	if ( _tcsistr( sUserAgent.c_str(), L"eMule mod (4)" ) )				return TRUE;
+	if ( StrIStr( sUserAgent.c_str(), L"eMule mod (4)" ) )				return TRUE;
 
 	// Fildelarprogram
-	if ( _tcsistr( sUserAgent.c_str(), L"Fildelarprogram" ) )			return TRUE;
+	if ( StrIStr( sUserAgent.c_str(), L"Fildelarprogram" ) )			return TRUE;
 
 	// Trilix
-	if ( _tcsistr( sUserAgent.c_str(), L"Trilix" ) )						return TRUE;
+	if ( StrIStr( sUserAgent.c_str(), L"Trilix" ) )						return TRUE;
 
 	// Gnutella Turbo (Look into this client some more)
-	if ( _tcsistr( sUserAgent.c_str(), L"Gnutella Turbo" ) )				return TRUE;
+	if ( StrIStr( sUserAgent.c_str(), L"Gnutella Turbo" ) )				return TRUE;
 
 	// Mastermax File Sharing
-	if ( _tcsistr( sUserAgent.c_str(), L"Mastermax File Sharing" ) )		return TRUE;
+	if ( StrIStr( sUserAgent.c_str(), L"Mastermax File Sharing" ) )		return TRUE;
 
 	// Fastload.TV
-	if ( _tcsistr( sUserAgent.c_str(), L"Fastload.TV" ) )				return TRUE;
+	if ( StrIStr( sUserAgent.c_str(), L"Fastload.TV" ) )				return TRUE;
 
 	// GPL breakers- Clients violating the GPL
 	// See http://www.gnu.org/copyleft/gpl.html
 	// Some other breakers outside the list
 
-	if ( _tcsistr( sUserAgent.c_str(), L"K-Lite" ) )						return TRUE; // Is it bad?
+	if ( StrIStr( sUserAgent.c_str(), L"K-Lite" ) )						return TRUE; // Is it bad?
 
-	if ( _tcsistr( sUserAgent.c_str(), L"SlingerX" ) )					return TRUE; // Rip-off with bad tweaks
+	if ( StrIStr( sUserAgent.c_str(), L"SlingerX" ) )					return TRUE; // Rip-off with bad tweaks
 
-	if ( _tcsistr( sUserAgent.c_str(), L"C -3.0.1" ) )					return TRUE;
+	if ( StrIStr( sUserAgent.c_str(), L"C -3.0.1" ) )					return TRUE;
 
-	if ( _tcsistr( sUserAgent.c_str(), L"vagaa" ) )						return TRUE; // Not clear why it's bad
+	if ( StrIStr( sUserAgent.c_str(), L"vagaa" ) )						return TRUE; // Not clear why it's bad
 
-	if ( _tcsistr( sUserAgent.c_str(), L"mxie" ) )						return TRUE; // Leechers, do not allow to connect
+	if ( StrIStr( sUserAgent.c_str(), L"mxie" ) )						return TRUE; // Leechers, do not allow to connect
 
-	if ( _tcsistr( sUserAgent.c_str(), L"WinMX" ) )						return TRUE;
+	if ( StrIStr( sUserAgent.c_str(), L"WinMX" ) )						return TRUE;
 
-	if ( _tcsistr( sUserAgent.c_str(), L"eTomi" ) )						return TRUE; // outdated rip-off
+	if ( StrIStr( sUserAgent.c_str(), L"eTomi" ) )						return TRUE; // outdated rip-off
 
 	// Unknown- Assume OK
 	return FALSE;
@@ -1079,11 +1079,11 @@ BOOL CSecurity::IsClientBanned(const std::wstring& sUserAgent)
 	if ( sUserAgent.empty() )										return FALSE;
 
 	// i2hub - leecher client. (Tested, does not upload)
-	if ( _tcsistr( sUserAgent.c_str(), L"i2hub 2.0" ) )					return TRUE;
+	if ( StrIStr( sUserAgent.c_str(), L"i2hub 2.0" ) )					return TRUE;
 
 	// foxy - leecher client. (Tested, does not upload)
 	// having something like Authentication which is not defined on specification
-	if ( _tcsistr( sUserAgent.c_str(), L"foxy" ) )						return TRUE;
+	if ( StrIStr( sUserAgent.c_str(), L"foxy" ) )						return TRUE;
 
 	// Check by content filter
 	// TODO: Implement user agent filter type
@@ -1099,7 +1099,7 @@ BOOL CSecurity::IsAgentBlocked(const std::wstring& sUserAgent) const
 	for ( string_set::const_iterator i = Settings.Uploads.BlockAgents.begin() ;
 		i != Settings.Uploads.BlockAgents.end(); ++i )
 	{
-		if ( _tcsistr( sUserAgent.c_str(), (*i).c_str() ) )							return TRUE;
+		if ( StrIStr( sUserAgent.c_str(), (*i).c_str() ) )							return TRUE;
 	}
 
 	// Allow it
@@ -1110,7 +1110,7 @@ BOOL CSecurity::IsVendorBlocked(const std::wstring& sVendor) const
 {
 	// foxy - leecher client. (Tested, does not upload)
 	// having something like Authentication which is not defined on specification
-	if ( _tcsistr( sVendor.c_str(), L"foxy" ) )							return TRUE;
+	if ( StrIStr( sVendor.c_str(), L"foxy" ) )							return TRUE;
 
 	// Allow it
 	return FALSE;
@@ -1188,14 +1188,14 @@ static bool SecureRuleFromXML(const tinyxml2::XMLElement* pNode, CSecureRule* pR
 		pRule->m_nType = CSecureRule::srAddress;
 
 		uint32_t x[4];
-		if ( _stscanf( Conv::Wide( (pNode)->Attribute( "address" ) ).c_str(), L"%u.%u.%u.%u",
+		if ( swscanf_s( Conv::Wide( (pNode)->Attribute( "address" ) ).c_str(), L"%u.%u.%u.%u",
 			&x[0], &x[1], &x[2], &x[3] ) == 4 )
 		{
 			pRule->m_nIP[0] = (uint8_t)x[0]; pRule->m_nIP[1] = (uint8_t)x[1];
 			pRule->m_nIP[2] = (uint8_t)x[2]; pRule->m_nIP[3] = (uint8_t)x[3];
 		}
 
-		if ( _stscanf( Conv::Wide( (pNode)->Attribute( "mask" ) ).c_str(), L"%u.%u.%u.%u",
+		if ( swscanf_s( Conv::Wide( (pNode)->Attribute( "mask" ) ).c_str(), L"%u.%u.%u.%u",
 			&x[0], &x[1], &x[2], &x[3] ) == 4 )
 		{
 			pRule->m_nMask[0] = (uint8_t)x[0]; pRule->m_nMask[1] = (uint8_t)x[1];

@@ -161,11 +161,11 @@ namespace Hashes
 		template<Encoding encoding>
 		bool fromUrn(const wchar_t* input)
 		{
-			size_t inputLen = _tcslen( input );
+			size_t inputLen = wcslen( input );
 			for ( size_t i = 0; i < numUrns; ++i )
 			{
 				if ( inputLen >= urns[ i ].minimumLength
-						&& _tcsnicmp( input, urns[ i ].signature,
+						&& _wcsnicmp( input, urns[ i ].signature,
 								urns[ i ].signatureLength ) == 0 )
 				{
 					return fromString< encoding >( input + urns[ i ].hashOffset );
