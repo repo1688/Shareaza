@@ -262,7 +262,8 @@ CBTTrackerRequest::CBTTrackerRequest(CDownload* pDownload, BTTrackerEvent nEvent
 			m_pPeerID[ i + 1 ] = (uint8_t)Settings.BitTorrent.PeerID[  i  ];
 	}
 
-	if ( StartsWith( m_sAddress, _P(L"http:") ) )
+	if ( StartsWith( m_sAddress, _P(L"http:") ) ||
+		 StartsWith( m_sAddress, _P(L"https:") ) )
 	{
 		// Create the basic URL (http://wiki.theory.org/BitTorrentSpecification#Tracker_HTTP.2FHTTPS_Protocol)
 

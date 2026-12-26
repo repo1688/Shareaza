@@ -825,6 +825,7 @@ BOOL CShareazaURL::ParseMagnet(const wchar_t* pszURL)
 		m_pTorrent->m_oTiger		= m_oTiger;
 		m_pTorrent->m_sName			= m_sName;
 		m_pTorrent->m_nSize			= m_nSize;
+		LoadDefaultTrackers( *m_pTorrent );
 	}
 
 	if ( HasHash() || m_sURL.length() )

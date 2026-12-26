@@ -827,9 +827,10 @@ void CDownloads::OnRun()
 		uint32_t nRunningTransfersED2K	= 0;	// Number of ed2k transfers that are downloading and transfering data
 		uint32_t nTotalBandwidthED2K	= 0;	// Total ed2k bandwidth in use.
 
+		const uint64_t nInSpeedBytes = (uint64_t)Settings.Connection.InSpeed * Kilobits / Bytes;
 		uint32_t nBandwidthAvailable	= std::min( ( Settings.Bandwidth.Downloads ?
 			Settings.Bandwidth.Downloads : 0xffffffffu ),
-			Settings.Connection.InSpeed * Kilobits / Bytes );
+			(uint32_t)std::min( nInSpeedBytes, (uint64_t)0xffffffffu ) );
 		uint32_t nBandwidthAvailableED2K = 0;
 		BOOL bDonkeyRatioActive		= FALSE;
 

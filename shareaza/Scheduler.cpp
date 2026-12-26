@@ -74,7 +74,9 @@ void CScheduler::Execute(const std::wstring& sTaskData)
 		else
 		{
 			Settings.Live.BandwidthScale	= 100;
-			Settings.Bandwidth.Downloads	= ( ( Settings.Connection.InSpeed  * Kilobits / Bytes ) * nLimitDown ) / 100;
+			Settings.Bandwidth.Downloads	= (uint32_t)std::min(
+				( ( (uint64_t)Settings.Connection.InSpeed * Kilobits / Bytes ) * nLimitDown ) / 100,
+				(uint64_t)0xffffffffu );
 			Settings.Bandwidth.Uploads		= ( ( Settings.Connection.OutSpeed * Kilobits / Bytes ) * nLimitUp   ) / 100;
 		}
 		if ( ! Network.IsConnected() ) Network.Connect( TRUE );

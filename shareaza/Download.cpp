@@ -573,6 +573,7 @@ void CDownload::OnRun()
 				m_pTorrent.m_oTiger	= m_oTiger;
 				m_pTorrent.m_sName	= m_sName;
 				m_pTorrent.m_nSize	= m_nSize;
+				LoadDefaultTrackers( m_pTorrent );
 				SetTorrent();
 			}
 		}

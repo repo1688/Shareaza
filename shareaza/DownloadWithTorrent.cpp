@@ -938,6 +938,8 @@ bool CDownloadWithTorrent::FromXML(const tinyxml2::XMLElement* pNode)
 	if ( ! IsTorrent() )
 		return true;
 
+	LoadDefaultTrackers( m_pTorrent );
+
 	m_nTorrentSize = m_pTorrent.m_nBlockSize;
 	m_nTorrentBlock = m_pTorrent.m_nBlockCount;
 	m_nTorrentSuccess = (uint32_t)(pTorrent)->UnsignedAttribute( "success" );

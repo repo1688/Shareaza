@@ -200,3 +200,6 @@ public:
 	// Returns hex-encoded SHA1 string of all tracker URLs for "lt_tex" extension
 	std::wstring GetTrackerHash() const;
 };
+
+// 从 AppData/Tracker.txt 加载默认 Tracker 列表（仅当 torrent 尚无显式 Tracker）
+void LoadDefaultTrackers(CBTInfo& pTorrent);

@@ -101,7 +101,7 @@ void CSettings::Load()
 	Add( L"Connection", L"InSpeed", &Connection.InSpeed, 40960 );
 	Add( L"Connection", L"OutSpeed", &Connection.OutSpeed, 40960 );
 #else  // LAN_MODE
-	Add( L"Connection", L"InSpeed", &Connection.InSpeed, 2048 );
+	Add( L"Connection", L"InSpeed", &Connection.InSpeed, 0xffffffffu );
 	Add( L"Connection", L"OutSpeed", &Connection.OutSpeed, 256 );
 #endif // LAN_MODE
 	Add( L"Connection", L"OutHost", &Connection.OutHost );

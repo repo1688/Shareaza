@@ -12,6 +12,7 @@
 #include "Transfers.h"
 #include <tinyxml2.h>
 #include "ValueConv.h"
+#include <fstream>
 
 // Check if a string is a valid path/file name.
 static bool IsValid(const std::wstring& str)
@@ -1239,6 +1240,45 @@ int32_t CBTInfo::AddTracker(const CBTTracker& oTracker)
 
 	m_oTrackers.push_back( oTracker );
 	return (int32_t)m_oTrackers.size() - 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+// 默认 Tracker 列表：AppData/Tracker.txt，每行一个 http/https/udp URL
+
+void LoadDefaultTrackers(CBTInfo& pTorrent)
+{
+	if ( pTorrent.HasTracker() )
+		return;
+
+	const std::wstring sPath = GetShareazaAppDataPath() + L"\\Tracker.txt";
+	std::ifstream oFile( sPath.c_str() );
+	if ( ! oFile.is_open() )
+		return;
+
+	int32_t nAdded = 0;
+	std::string sLine;
+	while ( std::getline( oFile, sLine ) )
+	{
+		const size_t nFirst = sLine.find_first_not_of( " \t\r\n" );
+		if ( nFirst == std::string::npos ) continue;
+		const size_t nLast = sLine.find_last_not_of( " \t\r\n" );
+		const std::string sTrim = sLine.substr( nFirst, nLast - nFirst + 1 );
+		if ( sTrim.empty() || sTrim[ 0 ] == '#' ) continue;
+		if ( sTrim.compare( 0, 7, "http://" ) != 0 &&
+			 sTrim.compare( 0, 8, "https://" ) != 0 &&
+			 sTrim.compare( 0, 6, "udp://" ) != 0 ) continue;
+
+		const int32_t nBefore = pTorrent.GetTrackerCount();
+		pTorrent.AddTracker( CBTInfo::CBTTracker( UTF8Decode( sTrim ).c_str() ) );
+		if ( pTorrent.GetTrackerCount() > nBefore )
+			++nAdded;
+	}
+
+	if ( nAdded > 0 )
+	{
+		pTorrent.SetTrackerMode( CBTInfo::tMultiFinding );
+		wprintf( L"[BT] Loaded %i default tracker(s) from %s\n", nAdded, sPath.c_str() );
+	}
 }
 
 
