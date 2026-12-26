@@ -71,7 +71,6 @@ void CQueryHashGroup::Operate(CQueryHashTable* pTable, BOOL bAdd)
 	assert( m_pHash != NULL );
 	assert( pTable->m_nHash == m_nHash );
 	//ToDo: Check this
-	//assert( pTable->m_nInfinity == 1 ); //This causes problems with G1 leaves
 
 	uint8_t* pSource = pTable->m_pHash;
 	uint8_t* pTarget = m_pHash;

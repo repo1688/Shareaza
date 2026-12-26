@@ -17,7 +17,6 @@
 #include "QueryHashMaster.h"
 #include "QueryHit.h"
 #include "GProfile.h"
-#include "Statistics.h"
 
 // Set Z_TIMER to 1/5th of a second
 #define Z_TIMER 200
@@ -463,10 +462,6 @@ BOOL CNeighbour::OnCommonHit(CPacket* pPacket)
 		DEBUG_ONLY( pPacket->Debug( L"Malformed Hit" ) );
 		wprintf( L"Received a malformatted query hit packet from %s, ignoring.\n", m_sAddress.c_str() );
 		m_nDropCount++;
-		if ( m_nProtocol == PROTOCOL_G1 )
-			Statistics.Current.Gnutella1.Dropped++;
-		else if ( m_nProtocol == PROTOCOL_G2 )
-			Statistics.Current.Gnutella2.Dropped++;
 		return TRUE; // Stay connected
 	}
 
@@ -474,10 +469,6 @@ BOOL CNeighbour::OnCommonHit(CPacket* pPacket)
 	{
 		wprintf( L"Received a malformatted query hit packet from %s, ignoring.\n", m_sAddress.c_str() );
 		m_nDropCount++;
-		if ( m_nProtocol == PROTOCOL_G1 )
-			Statistics.Current.Gnutella1.Dropped++;
-		else if ( m_nProtocol == PROTOCOL_G2 )
-			Statistics.Current.Gnutella2.Dropped++;
 		pHits->Delete();
 		return TRUE; // Stay connected
 	}

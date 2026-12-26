@@ -10,9 +10,6 @@ if(MSVC)
 
     cmake_policy(SET CMP0091 NEW)
     set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
-    
-    add_compile_definitions(BOOST_BIND_GLOBAL_PLACEHOLDERS)
-
 
     include_directories("D:/tools/dev/ide/Community/VC/Tools/MSVC/14.52.37025/include")
     include_directories("D:/tools/dev/ide/Community/VC/Auxiliary/VS/include")
@@ -55,32 +52,6 @@ endif()
 
 #add_executable(Shareaza main.cpp)
 
-    #find_package(Boost REQUIRED COMPONENTS array)
-    #target_link_libraries(main PRIVATE Boost::array)
-    
-     #find_package(boost_array REQUIRED CONFIG)
-    #target_link_libraries(main PRIVATE Boost::array)
-    
-    
-    #find_package(boost_core REQUIRED CONFIG)
-    #target_link_libraries(main PRIVATE Boost::core)
-    
-    
-    #find_package(Boost REQUIRED COMPONENTS bind)
-    #target_link_libraries(main PRIVATE Boost::bind)
-    
-    #find_package(Boost REQUIRED COMPONENTS type_traits)
-   # target_link_libraries(main PRIVATE Boost::type_traits)
-    
-    #find_package(Boost REQUIRED COMPONENTS utility)
-    #target_link_libraries(main PRIVATE Boost::utility)
-    
-    #find_package(Boost REQUIRED COMPONENTS smart_ptr)
-    #target_link_libraries(main PRIVATE Boost::smart_ptr)
-    
-     #find_package(Boost REQUIRED COMPONENTS ptr_container)
-    #target_link_libraries(main PRIVATE Boost::ptr_container)
-    
     #find_package(BZip2 REQUIRED)
     #target_link_libraries(main PRIVATE BZip2::BZip2)
     

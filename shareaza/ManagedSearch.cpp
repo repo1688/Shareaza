@@ -35,9 +35,7 @@ CManagedSearch::CManagedSearch(CQuerySearch* pSearch, int32_t nPriority) :
 	m_bActive		( FALSE ),
 	m_bReceive		( TRUE ),
 	m_nHits			( 0 ),
-	m_nHubs			( 0 ),
 	m_nLeaves		( 0 ),
-	m_nQueryCount	( 0 ),
 	m_tLastG1		( 0 ),
 	m_tLastG2		( 0 ),
 	m_tLastED2K		( 0 ),
@@ -72,7 +70,6 @@ void CManagedSearch::Start()
 		m_tExecute		= 0;
 		m_tLastED2K		= 0;
 		m_tMoreResults	= 0;
-		m_nQueryCount	= 0;
 		m_pNodes.clear();
 	}
 }
@@ -153,7 +150,6 @@ BOOL CManagedSearch::Execute(int32_t nPriorityClass)
 		m_tLastED2K = tTicks;
 	}
 
-	if ( bSuccess ) m_nQueryCount++;
 
 	return bSuccess;
 }
@@ -517,7 +513,6 @@ BOOL CManagedSearch::ExecuteG2Mesh(const uint32_t /*tTicks*/, const uint32_t tSe
 		if ( pHost->m_nKeyValue != 0 )
 		{
 			uint32_t tLastQuery;
-			// assert( pReceiver != NULL );
 
 			// Lookup the host
 

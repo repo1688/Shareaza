@@ -44,9 +44,6 @@ protected:
 //	CBuffer*	m_pPost;
 	CBuffer*	m_pResponse;
 	StringIMap	m_pResponseHeaders;
-	HWND		m_hNotifyWnd;
-	UINT		m_nNotifyMsg;
-	WPARAM		m_nNotifyParam;
 	bool		m_bUseCookie;
 
 	void		OnRun();

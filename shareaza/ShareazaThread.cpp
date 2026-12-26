@@ -229,14 +229,9 @@ void CRazaThread::CloseThread(uint32_t nThreadID, uint32_t dwTimeout)
 
 				::SetThreadPriority( hThread, THREAD_PRIORITY_NORMAL );
 
-				SafeMessageLoop();
-
-				uint32_t res = MsgWaitForMultipleObjects( 1, &hThread, FALSE, dwTimeout, QS_ALLINPUT | QS_ALLPOSTMESSAGE );
-				if ( res == WAIT_OBJECT_0 + 1 )
-					// Handle messages
-					continue;
-				else if ( res != WAIT_TIMEOUT )
-					// Handle signaled state or errors
+				// 深度去 GUI 阶段 4：无窗口消息需要泵，直接等待线程信号
+				uint32_t res = WaitForSingleObject( hThread, dwTimeout );
+				if ( res != WAIT_TIMEOUT )
 					break;
 				else
 				{

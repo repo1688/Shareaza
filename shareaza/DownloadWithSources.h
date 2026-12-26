@@ -12,8 +12,7 @@ class CFailedSource
 {
 public:
 	CFailedSource(const wchar_t* pszURL, bool bLocal=true, bool bOffline=false)
-		: m_nTimeAdded( GetTickCount() )
-		, m_nPositiveVotes( 0 )
+		: m_nPositiveVotes( 0 )
 		, m_nNegativeVotes( 0 )
 		, m_sURL( pszURL )
 		, m_bLocal( bLocal )
@@ -21,7 +20,6 @@ public:
 	{
 	}
 
-	uint32_t	m_nTimeAdded;
 	int32_t		m_nPositiveVotes;
 	int32_t		m_nNegativeVotes;
 	std::wstring	m_sURL;

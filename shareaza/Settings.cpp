@@ -439,32 +439,6 @@ void CSettings::Save()
 	CRegistry::EndBatch();
 }
 
-void CSettings::SetDefault(LPVOID pSetting)
-{
-	for ( auto& pItem : m_pItems )
-	{
-		if ( pItem->m_pBool == pSetting )
-		{
-			*pItem->m_pBool = pItem->m_BoolDefault;
-			return;
-		}
-		if ( pItem->m_pDword == pSetting )
-		{
-			*pItem->m_pDword = pItem->m_DwordDefault;
-			return;
-		}
-		if ( pItem->m_pString == pSetting )
-		{
-			*pItem->m_pString = pItem->m_StringDefault;
-			return;
-		}
-		if ( pItem->m_pSet == pSetting )
-		{
-			LoadSet( pItem->m_pSet, pItem->m_StringDefault );
-			return;
-		}
-	}
-}
 
 
 const std::wstring CSettings::SmartSpeed(QWORD nVolume, int32_t nVolumeUnits, bool bTruncate) const

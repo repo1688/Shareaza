@@ -6,7 +6,6 @@
 #include "G1Packet.h"
 #include "Network.h"
 #include "Neighbours.h"
-#include "Statistics.h"
 
 //////////////////////////////////////////////////////////////////////
 // CNeighboursWithG1 construction
@@ -188,7 +187,6 @@ void CNeighboursWithG1::SendPing()
 		pAddress.sin_port = htons( DEFAULT_G1_MCAST_PORT );
 		Datagrams.Send( &pAddress, pPing, TRUE, NULL, FALSE );
 
-		Statistics.Current.Gnutella1.PingsSent++;
 
 		m_tLastPingOut = GetTickCount();
 	}

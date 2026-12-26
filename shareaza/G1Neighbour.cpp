@@ -3,7 +3,6 @@
 #include "Settings.h"
 #include "Network.h"
 #include "Buffer.h"
-#include "Statistics.h"
 #include "Neighbours.h"
 #include "Handshakes.h"
 #include "G1Neighbour.h"
@@ -53,7 +52,6 @@ CG1Neighbour::CG1Neighbour(CNeighbour* pBase)
 
 	// Send the remote computer a new Gnutella ping packet
 	Send( CG1Packet::New( G1_PACKET_PING ) );
-	Statistics.Current.Gnutella1.PingsSent++;
 
 	// If the remote computer told us it supports vendor-spcific messages, and settings allow them
 	if ( Settings.Gnutella1.VendorMsg && m_bVendorMsg )
@@ -190,7 +188,6 @@ BOOL CG1Neighbour::Send(CPacket* pPacket, BOOL bRelease, BOOL bBuffered)
 	{
 		// Count that we sent one more packet
 		m_nOutputCount++;                        // To this remote computer
-		Statistics.Current.Gnutella1.Outgoing++; // Total
 
 		// Add the packet to the outbound packet buffer, and send all the data to the remote computer soon
 		m_pOutbound->Add( pPacketG1, bBuffered );
@@ -281,7 +278,6 @@ BOOL CG1Neighbour::OnPacket(CG1Packet* pPacket)
 	// Count the packet
 	m_nInputCount++;                         // Count this as one more packet from the remote computer
 	m_tLastPacket = GetTickCount();          // Record that we most recently got a packet from this remote computer right now
-	Statistics.Current.Gnutella1.Incoming++; // Count this as one more Gnutella packet the program has received
 
 	// Make sure the packet's time to live count isn't too high
 	if (
@@ -358,7 +354,6 @@ BOOL CG1Neighbour::SendPing(const Hashes::Guid& oGUID)
 
 		Send( pPacket, TRUE, TRUE );
 
-		Statistics.Current.Gnutella1.PingsSent++;
 
 		m_tLastPingOut = GetTickCount();
 	}
@@ -372,13 +367,11 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 {
 	CRazaSingleLock pLock( &Network.m_pSection, TRUE );
 
-	Statistics.Current.Gnutella1.PingsReceived++;
 
 	// Add the ping's GUID to the neighbours route cache, and if it returns false
 	if ( ! Neighbours.AddPingRoute( pPacket->m_oGUID, this ) )
 	{
 		// Record this as a dropped packet, but don't report error
-		Statistics.Current.Gnutella1.Dropped++;
 		m_nDropCount++;
 		return TRUE;
 	}
@@ -391,7 +384,6 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 	if ( dwNow - m_tLastInPing < Settings.Gnutella1.PingFlood && ! bIsKeepAlive )
 	{
 		// Drop it, but stay connected
-		Statistics.Current.Gnutella1.Dropped++;
 		m_nDropCount++;
 		return TRUE;
 	}
@@ -420,8 +412,6 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 				int32_t nCount = Neighbours.Broadcast( pPacket, this, TRUE );
 				if ( nCount )
 				{
-					Statistics.Current.Gnutella1.Routed++; // Record we routed one more packet
-					Statistics.Current.Gnutella1.PingsSent += nCount;
 				}
 
 				// Undo what calling Hop did, making the packet's TTL and hop counts are the same as before we called Hop
@@ -433,7 +423,6 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 		{
 			// It's not, drop the packet, but stay connected
 			wprintf( L"Neighbour %s forwarded an extended packet that is not GGEP encoded.\n", m_sAddress.c_str() );
-			Statistics.Current.Gnutella1.Dropped++;
 			m_nDropCount++;
 			return TRUE;
 		}
@@ -442,10 +431,7 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 	CGGEPBlock pGGEP;
 
 	// TODO: Gnutella 1 DHT
-	//if ( Settings.Gnutella1.EnableDHT )
-	//	if ( CGGEPItem* pItem = pGGEP.Add( GGEP_HEADER_DHT_SUPPORT ) )
 	//	{
-	//		pItem->Write( , 3 );
 	//	}
 	//}
 
@@ -455,15 +441,11 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 	}
 
 	// TODO: Gnutella 1 Client Locale
-	//if ( CGGEPItem* pItem = pGGEP.Add( GGEP_HEADER_CLIENT_LOCALE ) )
 	//{
-	//	pItem->Write( "en#", 4 );
 	//}
 
 	// TODO: Gnutella 1 TLS
-	//if ( Settings.Gnutella1.EnableTLS )
 	//{
-	//	pGGEP.Add( GGEP_HEADER_TLS_SUPPORT ) );
 	//}
 
 	if ( CGGEPItem* pItem = pGGEP.Add( GGEP_HEADER_VENDOR_INFO ) )
@@ -518,7 +500,6 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 
 			// Send the pong packet to the remote computer we are currently looping on
 			Send( pPong );
-			Statistics.Current.Gnutella1.PongsSent++;
 		}
 
 		// We're done
@@ -545,7 +526,6 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 
 		// Send the pong packet to the remote computer we are currently looping on
 		Send( pPong );
-		Statistics.Current.Gnutella1.PongsSent++;
 	}
 
 	// Hop the packet, or determine that we are done and leave returning true
@@ -580,7 +560,6 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 		{
 			// Have the pong item prepare a packet, and send it to the remote computer
 			Send( pCache->ToPacket( m_nLastPingHops, m_pLastPingID ) );
-			Statistics.Current.Gnutella1.PongsSent++;
 
 			// Add this pong item to the ignore list, and adjust the value in the pong needed array (do)
 			pIgnore.push_back( pCache ); // Add a pointer to this CPongItem to the local pointer list of them
@@ -602,12 +581,10 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 {
 	CRazaSingleLock pLock( &Network.m_pSection, TRUE );
 
-	Statistics.Current.Gnutella1.PongsReceived++;
 
 	if ( pPacket->m_nLength < 14 )
 	{
 		wprintf( L"Neighbour %s forwarded a pong packet with invalid length, ignoring.\n", m_sAddress.c_str() );
-		Statistics.Current.Gnutella1.Dropped++;
 		m_nDropCount++;
 		return TRUE;
 	}
@@ -619,7 +596,6 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 
 	if ( Security.IsDenied( (IN_ADDR*)&nAddress ) )
 	{
-		Statistics.Current.Gnutella1.Dropped++;
 		m_nDropCount++;
 		return TRUE;
 	}
@@ -671,7 +647,6 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 		{
 			// It's not, drop the packet, but stay connected
 			wprintf( L"Neighbour %s forwarded an extended packet that is not GGEP encoded.\n", m_sAddress.c_str() );
-			Statistics.Current.Gnutella1.Dropped++;
 			m_nDropCount++;
 			return TRUE;
 		}
@@ -686,9 +661,7 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 		if ( pOrigin && pOrigin->m_bGGEP )
 		{
 			// Send this pong to it
-			Statistics.Current.Gnutella1.Routed++; // Record one more packet was routed
 			pOrigin->Send( pPacket, FALSE, TRUE );
-			Statistics.Current.Gnutella1.PongsSent++;
 		}
 
 		// Calling Hop above moved 1 from TTL to Hops, put the numbers back the way we got them
@@ -704,7 +677,6 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 	{
 		// Report a zero pong and don't do anything else with this packet
 		if ( pPacket->m_nHops ) wprintf( L"Neighbour %s forwarded a pong with invalid address data, ignoring.\n", m_sAddress.c_str() );
-		Statistics.Current.Gnutella1.Dropped++;
 		m_nDropCount++;
 		return TRUE;
 	}
@@ -754,7 +726,6 @@ void CG1Neighbour::OnNewPong(const CPongItem* pPong)
 	{
 		// Have the CPongItem object make a packet, and send it to the remote computer
 		CG1Neighbour::Send( pPong->ToPacket( m_nLastPingHops, m_pLastPingID ) );
-		Statistics.Current.Gnutella1.PongsSent++;
 
 		// Record one less pong with that many hops is needed (do)
 		m_nPongNeeded[ pPong->m_nHops ]--;
@@ -815,7 +786,6 @@ BOOL CG1Neighbour::OnVendor(CG1Packet* pPacket)
 	if ( pPacket->m_nLength < 8 || ! Settings.Gnutella1.VendorMsg )
 	{
 		// Don't do anything with this packet
-		Statistics.Current.Gnutella1.Dropped++;
 		m_nDropCount++;
 		return TRUE; // Stay connected to the remote computer
 	}
@@ -1069,7 +1039,6 @@ void CG1Neighbour::SendClusterAdvisor()
 	if ( pPacket && nCount )
 	{
 		// Finish the cluster advisor packet and send it
-		m_tClusterSent = m_tClusterHost;         // Record that we sent this remote computer a cluster packet now
 		((uint16_t*)pPacket->m_pBuffer)[4] = nCount; // Write the number of IP addresses into the packet
 		pPacket->RazaSign();                     // Does nothing (do)
 		Send( pPacket, TRUE, TRUE );             // Send the packet to the remote computer
@@ -1118,7 +1087,6 @@ BOOL CG1Neighbour::OnPush(CG1Packet* pPacket)
 	if ( pPacket->m_nLength < 26 )
 	{
 		wprintf( L"Neighbour %s forwarded a push packet with invalid length, ignoring.\n", m_sAddress.c_str() );
-		++Statistics.Current.Gnutella1.Dropped;
 		++m_nDropCount;
 		return TRUE;
 	}
@@ -1131,7 +1099,6 @@ BOOL CG1Neighbour::OnPush(CG1Packet* pPacket)
 
 	if ( Security.IsDenied( (IN_ADDR*)&nAddress ) )
 	{
-		++Statistics.Current.Gnutella1.Dropped;
 		++m_nDropCount;
 		return TRUE;
 	}
@@ -1152,7 +1119,6 @@ BOOL CG1Neighbour::OnPush(CG1Packet* pPacket)
 		Network.IsReserved( (IN_ADDR*)&nAddress ) ) ) )
 	{
 		wprintf( L"Neighbour %s forwarded a push request to a firewalled address, ignoring.\n", m_sAddress.c_str() );
-		++Statistics.Current.Gnutella1.Dropped;
 		++m_nDropCount;
 		return TRUE;
 	}
@@ -1196,7 +1162,6 @@ BOOL CG1Neighbour::OnPush(CG1Packet* pPacket)
 		}
 
 		// Record that we routed one more packet
-		++Statistics.Current.Gnutella1.Routed;
 	}
 
 	return TRUE;
@@ -1231,14 +1196,12 @@ void CG1Neighbour::SendG2Push(const Hashes::Guid& oGUID, CPacket* pPacket)
 // Returns false if the remote computer sent a malformed packet and we should disconnect from it, true otherwise
 BOOL CG1Neighbour::OnQuery(CG1Packet* pPacket)
 {
-	Statistics.Current.Gnutella1.Queries++;
 
 	// if the packet payload is too long
 	if ( pPacket->m_nLength > Settings.Gnutella1.MaximumQuery )
 	{
 		// Record it and drop it
 		wprintf( L"Neighbour %s forwarded a packet of excessive size, dropping connection.\n", m_sAddress.c_str() );
-		Statistics.Current.Gnutella1.Dropped++;
 		m_nDropCount++;
 		return FALSE; // Disconnect from the remote computer
 	}
@@ -1248,7 +1211,6 @@ BOOL CG1Neighbour::OnQuery(CG1Packet* pPacket)
 	{
 		// Drop it (do)
 		wprintf( L"Leaf neighbour %s is forwarding queries, dropping connection.\n", m_sAddress.c_str() );
-		Statistics.Current.Gnutella1.Dropped++;
 		m_nDropCount++;
 		return FALSE; // Disconnect from the remote computer
 	}
@@ -1257,7 +1219,6 @@ BOOL CG1Neighbour::OnQuery(CG1Packet* pPacket)
 	if ( ! Network.QueryRoute->Add( pPacket->m_oGUID, this ) )
 	{
 		// Drop it
-		Statistics.Current.Gnutella1.Dropped++;
 		m_nDropCount++;
 		return TRUE; // Stay connected to the remote computer
 	}
@@ -1272,7 +1233,6 @@ BOOL CG1Neighbour::OnQuery(CG1Packet* pPacket)
 			wprintf( L"Received a malformatted query packet from %s, ignoring.\n", m_sAddress.c_str() );
 			DEBUG_ONLY( pPacket->Debug( L"Malformed Query." ) );
 		}
-		Statistics.Current.Gnutella1.Dropped++;
 		m_nDropCount++;
 		return TRUE; // Stay connected to the remote computer
 	}
@@ -1287,7 +1247,6 @@ BOOL CG1Neighbour::OnQuery(CG1Packet* pPacket)
 	// Give the CQuerySearch object to the Network object (do)
 	Network.OnQuerySearch( new CLocalSearch( pSearch, this ) );
 
-	Statistics.Current.Gnutella1.QueriesProcessed++;
 
 	return TRUE; // Stay connected to the remote computer
 }
@@ -1325,7 +1284,6 @@ BOOL CG1Neighbour::OnHit(CG1Packet* pPacket)
 	{
 		// Drop it
 		wprintf( L"Received a malformatted query hit packet from %s, ignoring.\n", m_sAddress.c_str() );
-		Statistics.Current.Gnutella1.Dropped++;
 		m_nDropCount++;
 		return TRUE; // Stay connected to the remote computer
 	}

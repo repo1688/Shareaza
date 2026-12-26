@@ -694,7 +694,6 @@ CQueryHit* CQueryHit::FromEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServe
 
 				if ( pHit->m_bPush == TRI_TRUE )
 				{
-					//pHit->m_sNick		= _T("(Low ID)");
 					pHit->m_nPort		= 0;
 				}
 

@@ -30,7 +30,6 @@ private:
 	uint32_t		m_nVerifyBlock;
 	QWORD		m_nVerifyOffset;
 	QWORD		m_nVerifyLength;
-	uint32_t		m_tVerifyLast;
 
 	mutable CMutexEx			m_pTigerSection;
 

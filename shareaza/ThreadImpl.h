@@ -86,12 +86,8 @@ public:
 	inline void Doze(uint32_t dwTimeout) throw()
 	{
 		SwitchToThread();
-		do
-		{
-			SafeMessageLoop();
-		}
-		while( MsgWaitForMultipleObjects( 1, &m_pWakeup.m_hObject, FALSE, dwTimeout,
-			QS_ALLINPUT | QS_ALLPOSTMESSAGE ) == WAIT_OBJECT_0 + 1 );
+		// 深度去 GUI 阶段 4：无窗口消息泵，仅等待唤醒事件或超时
+		WaitForSingleObject( m_pWakeup.m_hObject, dwTimeout );
 	}
 
 	inline HANDLE GetWakeupEvent() const throw()

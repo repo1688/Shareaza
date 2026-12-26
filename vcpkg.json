@@ -2,13 +2,6 @@
   "name": "shareaza",
   "version-string": "2.7.11",
   "dependencies": [
-    "boost-array",
-    "boost-bind",
-    "boost-core",
-    "boost-ptr-container",
-    "boost-smart-ptr",
-    "boost-type-traits",
-    "boost-utility",
     "bzip2",
     "tinyxml2",
     "expat",

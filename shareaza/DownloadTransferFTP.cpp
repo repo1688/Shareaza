@@ -209,7 +209,6 @@ BOOL CDownloadTransferFTP::StartNextFragment()
 	else if ( m_pDownload->GetFragment( this ) )
 	{
 		// Downloading
-		// ChunkifyRequest( &m_nOffset, &m_nLength, Settings.Downloads.ChunkSize, TRUE );
 		wprintf( L"Requesting download fragment (%I64u-%I64u) of \"%s\" from %s.\n", m_nOffset, m_nOffset + m_nLength - 1, m_pDownload->GetDisplayName().c_str(), m_sAddress.c_str() );
 		// Sending request
 		m_FtpState = ftpRETR_TYPE;
@@ -395,7 +394,6 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 			SetState( dtsRequesting );
 			return SendCommand();
 		}
-		// break;
 
 	case ftpUSER:
 		if ( strHeader == L"331" )			// Access allowed
@@ -405,7 +403,6 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 			SetState( dtsRequesting );
 			return SendCommand ();
 		}
-		// break;
 
 	case ftpPASS:
 		if ( strHeader == L"230" )			// Logged in

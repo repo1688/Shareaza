@@ -1,6 +1,3 @@
-// zlib / bzip2 压缩工具函数实现。
-// 行为逐字移植自原 CBuffer 压缩代码，仅把成员访问改为公开 API + 临时缓冲。
-
 #include "StdAfx.h"
 #include "BufferCompression.h"
 

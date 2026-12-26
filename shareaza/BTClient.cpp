@@ -15,7 +15,6 @@
 #include "Network.h"
 #include "Security.h"
 #include "ShareazaURL.h"
-#include "Statistics.h"
 #include "Transfers.h"
 #include "UploadTransferBT.h"
 #include "Uploads.h"
@@ -160,7 +159,6 @@ void CBTClient::Send(CBTPacket* pPacket, BOOL bRelease)
 	{
 		assert( pPacket->m_nProtocol == PROTOCOL_BT );
 
-		Statistics.Current.BitTorrent.Outgoing++;
 
 		if ( m_pHost.sin_addr.s_addr )
 			pPacket->SmartDump( &m_pHost, FALSE, TRUE );
@@ -967,7 +965,6 @@ CDownloadSource* CBTClient::GetSource() const
 
 BOOL CBTClient::OnPacket(CBTPacket* pPacket)
 {
-	Statistics.Current.BitTorrent.Incoming++;
 
 	if ( m_pHost.sin_addr.s_addr )
 		pPacket->SmartDump( &m_pHost, FALSE, FALSE );

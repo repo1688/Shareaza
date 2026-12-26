@@ -23,7 +23,6 @@ protected:
 	uint32_t m_tLastInPing;  // When the remote computer last sent us a ping packet
 	uint32_t m_tLastPingOut; // When we last sent a ping packet to the remote computer
 	uint32_t m_tClusterHost; // When we last called SendClusterAdvisor (do)
-	uint32_t m_tClusterSent; // When that method last sent a vendor specific cluster advisor packet
 
 protected:
 

@@ -70,7 +70,6 @@ CEDClient::CEDClient()
 ,	m_pUploadTransfer		( NULL )
 ,	m_bCallbackRequested	( false )
 ,	m_bSeeking				( FALSE )
-,	m_nRunExCookie			( 0ull )
 ,	m_bCommentSent			( FALSE )
 ,	m_nDirsWaiting			( 0ul )
 {
@@ -310,7 +309,6 @@ void CEDClient::Close(UINT nError)
 		wprintf( L"Warning: CEDClient::Close() called for downloading client %s\n", m_sAddress.c_str() );
 		m_pDownloadTransfer->SetState( dtsNull );
 	}
-	// if ( ! m_bGUID ) Remove();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -342,12 +340,7 @@ BOOL CEDClient::SeekNewDownload(CDownloadSource* /*pExcept*/)
 	// Removed for a while
 	return FALSE;
 
-//	if ( m_pDownload != NULL ) return FALSE;
-//	if ( m_bSeeking ) return FALSE;
-//	m_bSeeking = TRUE;
 //	BOOL bSeek = Downloads.OnDonkeyCallback( this, pExcept );
-//	m_bSeeking = FALSE;
-//	return bSeek;
 }
 
 void CEDClient::DetachDownload()
@@ -476,7 +469,6 @@ void CEDClient::NotifyDropped()
 	m_bSeeking = TRUE;
 	if ( m_pDownloadTransfer != NULL ) m_pDownloadTransfer->OnDropped();
 	if ( m_pUploadTransfer != NULL ) m_pUploadTransfer->OnDropped();
-	if ( CHostBrowser* pBrowser = GetBrowser() ) pBrowser->OnDropped();
 	m_bSeeking = FALSE;
 }
 
@@ -538,22 +530,7 @@ BOOL CEDClient::OnLoggedIn()
 
 	if ( m_pUploadTransfer != NULL ) m_pUploadTransfer->OnConnected();
 
-	if ( CHostBrowser* pBrowser = GetBrowser() )
-	{
-		pBrowser->OnConnected();
-
-		if ( CEDPacket* pPacket = CEDPacket::New( ED2K_C2C_ASKSHAREDDIRS ) )
-		{
-			Send( pPacket );
-		}
-	}
-
 	return TRUE;
-}
-
-CHostBrowser* CEDClient::GetBrowser() const
-{
-	return NULL;
 }
 
 CDownloadSource* CEDClient::GetSource() const
@@ -1056,11 +1033,9 @@ BOOL CEDClient::OnEmuleInfo(CEDPacket* pPacket)
 			break;
 		case ED2K_ET_L2HAC:
 			// LowID 2 High ID callback request feature
-			//if ( pTag.m_nType == ED2K_TAG_INT ) m_nL2HACTime = (DWORD)pTag.m_nValue;
 			break;
 		case ED2K_ET_MOD_PLUS:
 			// eMule Plus version
-			//if ( pTag.m_nType == ED2K_TAG_INT ) m_nPlusVers = (DWORD)pTag.m_nValue;
 			break;
 
 #ifdef _DEBUG
@@ -1641,11 +1616,6 @@ BOOL CEDClient::OnViewSharedDir(CEDPacket* pPacket)
 
 BOOL CEDClient::OnAskSharedDirsAnswer(CEDPacket* pPacket)
 {
-	if ( CHostBrowser* pBrowser = GetBrowser() )
-	{
-		pBrowser->OnHeadersComplete();
-	}
-
 	if ( pPacket->GetRemaining() >= 4 )
 	{
 		// Read number of directories
@@ -1678,11 +1648,6 @@ BOOL CEDClient::OnAskSharedDirsAnswer(CEDPacket* pPacket)
 
 BOOL CEDClient::OnViewSharedDirAnswer(CEDPacket* pPacket)
 {
-	if ( CHostBrowser* pBrowser = GetBrowser() )
-	{
-		pBrowser->m_nState = CHostBrowser::hbsContent;
-	}
-
 	CQueryHit* pHits = NULL;
 
 	if ( pPacket->GetRemaining() >= 2 )
@@ -1721,25 +1686,11 @@ BOOL CEDClient::OnViewSharedDirAnswer(CEDPacket* pPacket)
 
 	if ( pHits )
 	{
-		if ( CHostBrowser* pBrowser = GetBrowser() )
-		{
-			pBrowser->OnQueryHits( pHits );
-		}
-		else
-		{
-			Network.OnQueryHits( pHits );
-		}
+		Network.OnQueryHits( pHits );
 	}
 
 	assert( m_nDirsWaiting );
-	if ( --m_nDirsWaiting == 0 )
-	{
-		// Browse complete
-		if ( CHostBrowser* pBrowser = GetBrowser() )
-		{
-			pBrowser->Stop();
-		}
-	}
+	--m_nDirsWaiting;
 
 	return TRUE;
 }
@@ -1747,11 +1698,6 @@ BOOL CEDClient::OnViewSharedDirAnswer(CEDPacket* pPacket)
 BOOL CEDClient::OnAskSharedDirsDenied(CEDPacket* /*pPacket*/)
 {
 	// Access denied
-	if ( CHostBrowser* pBrowser = GetBrowser() )
-	{
-		pBrowser->Stop();
-	}
-
 	return TRUE;
 }
 

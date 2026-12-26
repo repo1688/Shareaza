@@ -23,7 +23,6 @@ CSchemaCache::CSchemaCache()
 CSchemaCache::~CSchemaCache()
 {
 	// 进程退出时让 OS 回收 CSchema 对象，避免静态析构顺序问题
-	// Clear();
 }
 
 //////////////////////////////////////////////////////////////////////

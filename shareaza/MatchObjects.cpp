@@ -9,16 +9,145 @@
 #include "Schema.h"
 #include "SchemaCache.h"
 #include "Security.h"
-#include "MetaList.h"
 #include "VendorCache.h"
 #include "Downloads.h"
 #include "Transfers.h"
 #include "XML.h"
 #include "Download.h"
-#include "LiveList.h"
 #include "ResultFilters.h"
 
 #define MAP_SIZE		256
+
+namespace
+{
+// 原 CLiveList 的比较辅助（GUI 列表已移除，仅搜索结果排序仍需此比较逻辑）
+inline BOOL MatchAtoIP(const wchar_t* c, uint32_t& addr)
+{
+	uint32_t digit = 0;
+	uint32_t num = 0;
+	addr = 0;
+	for ( ; ; c++ )
+	{
+		if ( *c >= L'0' && *c <= L'9' )
+		{
+			num = num * 10 + ( *c - L'0' );
+			if ( num > 255 )
+				break;				// too big octet
+		}
+		else if ( *c == L'.' || *c == L'\0' || *c == L'/' )
+		{
+			addr = ( addr << 8 ) | num;
+			num = 0;
+			digit++;
+			if ( digit == 4 )
+			{
+				if ( *c == L'.' )
+					break;			// too long
+				else
+					return TRUE;	// it's IP!
+			}
+			if ( *c == L'\0' || *c == L'/' )
+				break;				// too short
+		}
+		else
+			break;
+	}
+	addr = 0xffffffff;
+	return FALSE;					// invalid symbol
+}
+
+BOOL MatchIsNumber(const wchar_t* pszString)
+{
+	if ( ! *pszString ) return FALSE;
+
+	if ( *pszString == '(' && _tcsstr( pszString, L" source" ) != NULL ) return TRUE;
+	if ( *pszString == 'Q' && _istdigit( pszString[1] ) ) return TRUE;
+
+	BOOL bSpace = FALSE;
+	int32_t nNonDigit = 0;
+
+	for ( ; *pszString ; pszString++ )
+	{
+		if ( _istdigit( *pszString ) || *pszString == '.' )
+		{
+		}
+		else if ( *pszString == ' ' )
+		{
+			if ( bSpace ) return FALSE;
+			bSpace = TRUE;
+		}
+		else if ( *pszString == 'k' && ( ! pszString[1] || pszString[1] == '~' ) )
+		{
+			return TRUE;
+		}
+		else if ( *pszString == '(' || *pszString == ')' )
+		{
+		}
+		else
+		{
+			if ( ! bSpace ) return FALSE;
+			if ( ++nNonDigit > 4 ) return FALSE;
+		}
+	}
+
+	return TRUE;
+}
+
+int32_t MatchSortProc(const wchar_t* sA, const wchar_t* sB)
+{
+	uint32_t ipA, ipB;
+	if ( MatchAtoIP( sA, ipA ) && MatchAtoIP( sB, ipB ) )
+	{
+		wchar_t* pA = (wchar_t*)_tcschr( sA, '/' );
+		wchar_t* pB = (wchar_t*)_tcschr( sB, '/' );
+		uint32_t maskA = 0xffffffff, maskB = 0xffffffff;
+		if ( ( ! pA || MatchAtoIP( pA + 1, maskA ) ) &&
+			 ( ! pB || MatchAtoIP( pB + 1, maskB ) ) )
+		{
+			QWORD nA = ( ( (QWORD) ipA ) << 32 ) | maskA;
+			QWORD nB = ( ( (QWORD) ipB ) << 32 ) | maskB;
+			if ( nA < nB )
+				return -1;
+			else if ( nA > nB )
+				return 1;
+			else
+				return 0;
+		}
+	}
+	if ( MatchIsNumber( sA ) && MatchIsNumber( sB ) )
+	{
+		double nA = 0, nB = 0;
+
+		if ( *sA == '(' || *sA == 'Q' )
+			_stscanf( sA+1, L"%lf", &nA );
+		else
+			_stscanf( sA, L"%lf (%lf)", &nA, &nA );
+
+		if ( *sB == '(' || *sB == 'Q' )
+			_stscanf( sB+1, L"%lf", &nB );
+		else
+			_stscanf( sB, L"%lf (%lf)", &nB, &nB );
+
+		if ( _tcsstr( sA, L" K" ) ) nA *= 1024;
+		if ( _tcsstr( sA, L" M" ) ) nA *= 1024*1024;
+		if ( _tcsstr( sA, L" G" ) ) nA *= 1024*1024*1024;
+		if ( _tcsstr( sA, L" T" ) ) nA *= 1099511627776.0f;
+
+		if ( _tcsstr( sB, L" K" ) ) nB *= 1024;
+		if ( _tcsstr( sB, L" M" ) ) nB *= 1024*1024;
+		if ( _tcsstr( sB, L" G" ) ) nB *= 1024*1024*1024;
+		if ( _tcsstr( sB, L" T" ) ) nB *= 1099511627776.0f;
+
+		if ( nA < nB )
+			return -1;
+		else if ( nA > nB )
+			return 1;
+		else
+			return 0;
+	}
+	return _tcsicoll( sA, sB );
+}
+}
 
 
 //////////////////////////////////////////////////////////////////////
@@ -75,11 +204,6 @@ CMatchList::CMatchList()
 	m_pFiles			= NULL;
 	m_nFiles			= 0;
 
-	m_nItems			= 0;
-	m_nFilteredFiles	= 0;
-	m_nFilteredHits		= 0;
-	m_nGnutellaHits		= 0;
-	m_nED2KHits			= 0;
 
 	m_nBuffer	= 0;
 	m_pSizeMap	= new CMatchFile*[ MAP_SIZE ];
@@ -129,29 +253,19 @@ CMatchList::~CMatchList()
 
 void CMatchList::UpdateStats()
 {
-	m_nItems = 0;
-	m_nFilteredFiles = 0;
-	m_nFilteredHits = 0;
-	m_nGnutellaHits = 0;
-	m_nED2KHits = 0;
 
 	for ( uint32_t i = 0 ; i < m_nFiles ; ++i )
 	{
 		if ( uint32_t nItemCount = m_pFiles[ i ]->GetItemCount() )
 		{
-			m_nItems += nItemCount;
-			m_nFilteredFiles ++;
-			m_nFilteredHits += m_pFiles[ i ]->m_nFiltered;
 			for ( CQueryHit* pHit = m_pFiles[ i ]->GetHits(); pHit; pHit = pHit->m_pNext )
 			{
 				switch ( pHit->m_nProtocol )
 				{
 				case PROTOCOL_G1:
 				case PROTOCOL_G2:
-					m_nGnutellaHits ++;
 					break;
 				case PROTOCOL_ED2K:
-					m_nED2KHits ++;
 					break;
 				default:
 					;
@@ -587,16 +701,10 @@ void CMatchList::SetSortColumn(int32_t nColumn, BOOL bDirection)
 
 void CMatchList::UpdateRange(uint32_t nMin, uint32_t nMax)
 {
-	m_nUpdateMin = min( m_nUpdateMin, nMin );
-	m_nUpdateMax = max( m_nUpdateMax, nMax );
-	m_bUpdated = TRUE;
 }
 
 void CMatchList::ClearUpdated()
 {
-	m_bUpdated		= FALSE;
-	m_nUpdateMin	= 0xFFFFFFFF;
-	m_nUpdateMax	= 0;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -685,7 +793,6 @@ CMatchFile::CMatchFile(CMatchList* pList, CQueryHit* pHit) :
 {
 	// TODO: Change to SIZE_UNKNOWN without the size
 	m_nSize			= ( pHit && pHit->m_bSize ) ? pHit->m_nSize : 0;
-	m_sSize			= Settings.SmartVolume( m_nSize );
 
 	if ( pHit ) Add( pHit );
 }
@@ -1331,7 +1438,7 @@ int32_t CMatchFile::Compare(CMatchFile* pFile) const
 			{
 				pszA = m_pColumns[ m_pList->m_nSortColumn - MATCH_COL_MAX ].c_str();
 				pszB = pFile->m_pColumns[ m_pList->m_nSortColumn - MATCH_COL_MAX ].c_str();
-				x = CLiveList::SortProc( pszA, pszB );
+				x = MatchSortProc( pszA, pszB );
 			}
 		}
 	}
@@ -1382,20 +1489,6 @@ uint32_t CMatchFile::GetTotalHitsCount() const
 }
 
 
-void CMatchFile::AddHitsToXML(CXMLElement* pXML) const
-{
-	for ( CQueryHit* pHit = m_pHits ; pHit ; pHit = pHit->m_pNext )
-	{
-		if ( pHit->m_pXML != NULL )
-		{
-			for ( POSITION pos = pHit->m_pXML->GetAttributeIterator() ; pos ; )
-			{
-				CXMLAttribute* pAttribute = pHit->m_pXML->GetNextAttribute( pos );
-				pXML->AddAttribute( pAttribute->GetName().c_str(), pAttribute->GetValue().c_str() );
-			}
-		}
-	}
-}
 
 
 BOOL CMatchFile::ClearSelection()
@@ -1423,10 +1516,6 @@ BOOL CMatchFile::IsValid() const
 }
 
 
-CSchemaPtr CMatchFile::GetBestSchema() const
-{
-	return ( m_pBest ? m_pBest->m_pSchema : NULL );
-}
 
 
 TRISTATE CMatchFile::GetLibraryStatus()

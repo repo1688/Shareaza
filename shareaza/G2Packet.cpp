@@ -22,7 +22,6 @@
 #include "QuerySearch.h"
 #include "SearchManager.h"
 #include "Security.h"
-#include "Statistics.h"
 #include "VendorCache.h"
 
 
@@ -630,7 +629,6 @@ void CG2Packet::Debug(const wchar_t* pszReason) const
 
 BOOL CG2Packet::OnPacket(const SOCKADDR_IN* pHost)
 {
-	Statistics.Current.Gnutella2.Incoming++;
 
 	SmartDump( pHost, TRUE, FALSE );
 
@@ -698,7 +696,6 @@ BOOL CG2Packet::OnPacket(const SOCKADDR_IN* pHost)
 
 BOOL CG2Packet::OnPacket(const SOCKADDR_IN6* pHost)
 {
-	Statistics.Current.Gnutella2.Incoming++;
 
 	SmartDump( pHost, TRUE, FALSE );
 
@@ -716,20 +713,14 @@ BOOL CG2Packet::OnPacket(const SOCKADDR_IN6* pHost)
 	switch( m_nType )
 	{
 	case G2_PACKET_QUERY:
-//		return OnQuery( pHost );
 	case G2_PACKET_QUERY_KEY_REQ:
-//		return OnQueryKeyRequest( pHost );
 	case G2_PACKET_HIT:
-//		return OnCommonHit( pHost );
 	case G2_PACKET_HIT_WRAP:
-//		return OnCommonHit( pHost );
 	case G2_PACKET_QUERY_WRAP:
 		// G2_PACKET_QUERY_WRAP deprecated and ignored
 		break;
 	case G2_PACKET_QUERY_ACK:
-//		return OnQueryAck( pHost );
 	case G2_PACKET_QUERY_KEY_ANS:
-//		return OnQueryKeyAnswer( pHost );
 	case G2_PACKET_PING:
 		// Pass packet handling to neighbour if any
 		return pNeighbour2 ? pNeighbour2->OnPing( this, FALSE ) : OnPing( pHost );
@@ -739,17 +730,11 @@ BOOL CG2Packet::OnPacket(const SOCKADDR_IN6* pHost)
 	case G2_PACKET_PUSH:
 		return OnPush( (SOCKADDR*) pHost );
 	case G2_PACKET_CRAWL_REQ:
-//		return OnCrawlRequest( pHost );
 	case G2_PACKET_CRAWL_ANS:
-//		return OnCrawlAnswer( pHost );
 	case G2_PACKET_KHL_ANS:
-//		return OnKHLA( pHost );
 	case G2_PACKET_KHL_REQ:
-//		return OnKHLR( pHost );
 	case G2_PACKET_DISCOVERY:
-//		return OnDiscovery( pHost );
 	case G2_PACKET_KHL:
-//		return OnKHL( pHost );
 
 	default:
 		std::wstring tmp;
@@ -842,7 +827,6 @@ BOOL CG2Packet::OnPong(const SOCKADDR_IN6* pHost)
 
 BOOL CG2Packet::OnQuery(const SOCKADDR* pHost)
 {
-	Statistics.Current.Gnutella2.Queries++;
 
 	CQuerySearchPtr pSearch = CQuerySearch::FromPacket( this, pHost );
 	if ( ! pSearch || pSearch->m_bDropMe ||	// Malformed query
@@ -853,13 +837,11 @@ BOOL CG2Packet::OnQuery(const SOCKADDR* pHost)
 			DEBUG_ONLY( Debug( L"Malformed Query." ) );
 			wprintf( L"Received a malformatted query packet from %s, ignoring.\n", HostToString( pHost ).c_str() );
 		}
-		Statistics.Current.Gnutella2.Dropped++;
 		return FALSE;
 	}
 
 	if ( pSearch->IsIPv6Endpoint() ? Security.IsDenied( &pSearch->m_pEndpointIPv6.sin6_addr ) : Security.IsDenied( &pSearch->m_pEndpoint.sin_addr ) )
 	{
-		Statistics.Current.Gnutella2.Dropped++;
 		return FALSE;
 	}
 
@@ -914,7 +896,6 @@ BOOL CG2Packet::OnQuery(const SOCKADDR* pHost)
 		else
 			Datagrams.Send( &pSearch->m_pEndpoint, Neighbours.CreateQueryWeb( pSearch->m_oGUID, false ) );
 
-		Statistics.Current.Gnutella2.Dropped++;
 		return TRUE;
 	}
 
@@ -927,7 +908,6 @@ BOOL CG2Packet::OnQuery(const SOCKADDR* pHost)
 			Datagrams.Send( &pSearch->m_pEndpoint, Neighbours.CreateQueryWeb( pSearch->m_oGUID, false, NULL, false ) );
 
 		wprintf( L"Received a packet from %s for %s which excess query limits, ignoring.\n", (  HostToString( pHost ) + L" [UDP]"  ).c_str(), WideFromAscii( inet_ntoa( pSearch->m_pEndpoint.sin_addr  ) ).c_str() );
-		Statistics.Current.Gnutella2.Dropped++;
 		return TRUE;
 	}
 
@@ -941,7 +921,6 @@ BOOL CG2Packet::OnQuery(const SOCKADDR* pHost)
 	else
 		Datagrams.Send( &pSearch->m_pEndpoint, Neighbours.CreateQueryWeb( pSearch->m_oGUID, true ) );
 
-	Statistics.Current.Gnutella2.QueriesProcessed++;
 
 	return TRUE;
 }
@@ -995,7 +974,6 @@ BOOL CG2Packet::OnCommonHit(const SOCKADDR_IN* pHost)
 	{
 		wprintf( L"Received a malformatted query hit packet from %s, ignoring.\n", HostToString( pHost ).c_str() );
 		DEBUG_ONLY( Debug( L"Malformed Hit" ) );
-		Statistics.Current.Gnutella2.Dropped++;
 		return FALSE;
 	}
 
@@ -1011,7 +989,6 @@ BOOL CG2Packet::OnCommonHit(const SOCKADDR_IN* pHost)
 			DEBUG_ONLY( Debug( L"Hit sender IP does not match \"Node Address\"" ) );
 
 
-			Statistics.Current.Gnutella2.Dropped++;
 			pHits->Delete();
 			return TRUE;
 		}
@@ -1019,7 +996,6 @@ BOOL CG2Packet::OnCommonHit(const SOCKADDR_IN* pHost)
 
 	if ( Security.IsDenied( &pHits->m_pAddress ) )
 	{
-		Statistics.Current.Gnutella2.Dropped++;
 		pHits->Delete();
 		return TRUE;
 	}
@@ -1048,7 +1024,6 @@ BOOL CG2Packet::OnQueryKeyRequest(const SOCKADDR_IN* pHost)
 {
 	if ( ! Neighbours.IsG2Hub() )
 	{
-		Statistics.Current.Gnutella2.Dropped++;
 		return FALSE;
 	}
 
@@ -1110,7 +1085,6 @@ BOOL CG2Packet::OnQueryKeyAnswer(const SOCKADDR_IN* pHost)
 {
 	if ( ! m_bCompound )
 	{
-		Statistics.Current.Gnutella2.Dropped++;
 		return FALSE;
 	}
 
@@ -1204,7 +1178,6 @@ BOOL CG2Packet::OnPush(const SOCKADDR* pHost)
 	if ( ! SkipCompound( nLength, 6 ) )
 	{
 		wprintf( L"[G2] Invalid PUSH packet received from %s\n", HostToString( pHost ).c_str() );
-		Statistics.Current.Gnutella2.Dropped++;
 		return FALSE;
 	}
 
@@ -1219,7 +1192,6 @@ BOOL CG2Packet::OnPush(const SOCKADDR* pHost)
 			 Security.IsDenied( (IN_ADDR*)&nAddress ) ||
 			 Network.IsFirewalledAddress( (IN_ADDR*)&nAddress ) )
 		{
-			Statistics.Current.Gnutella2.Dropped++;
 			return TRUE;
 		}
 
@@ -1236,7 +1208,6 @@ BOOL CG2Packet::OnPush(const SOCKADDR* pHost)
 			 Security.IsDenied( &nAddress ) ||
 			 Network.IsFirewalledAddress( &nAddress ) )
 		{
-			Statistics.Current.Gnutella2.Dropped++;
 			return TRUE;
 		}
 
@@ -1254,7 +1225,6 @@ BOOL CG2Packet::OnCrawlRequest(const SOCKADDR_IN* pHost)
 {
 	if ( ! m_bCompound )
 	{
-		Statistics.Current.Gnutella2.Dropped++;
 		return FALSE;
 	}
 
@@ -1467,7 +1437,6 @@ BOOL CG2Packet::OnKHLA(const SOCKADDR_IN* pHost)
 {
 	if ( ! m_bCompound )
 	{
-		Statistics.Current.Gnutella2.Dropped++;
 		return FALSE; // if it is not Compound packet, it is basically malformed packet
 	}
 
@@ -1480,7 +1449,6 @@ BOOL CG2Packet::OnKHLA(const SOCKADDR_IN* pHost)
 			Security.IsDenied( &pHost->sin_addr ) )
 		)
 	{
-		Statistics.Current.Gnutella2.Dropped++;
 		return FALSE;
 	}
 
@@ -1593,7 +1561,6 @@ BOOL CG2Packet::OnKHLR(const SOCKADDR_IN* pHost)
 		Network.IsFirewalledAddress( &pHost->sin_addr, TRUE ) ||
 		Network.IsReserved( &pHost->sin_addr ) )
 	{
-		Statistics.Current.Gnutella2.Dropped++;
 		return FALSE;
 	}
 

@@ -10,7 +10,6 @@
 #include "Network.h"
 #include "Schema.h"
 #include "SharedFile.h"
-#include "Statistics.h"
 #include "XML.h"
 #include "ZLibWarp.h"
 
@@ -349,8 +348,6 @@ void CEDPacket::WriteFile(const CShareazaFile* pShareazaFile, QWORD nSize,
 		CEDTag( ED2K_FT_FILESIZE_HI,(uint32_t)( nSize >> 32 ) ).Write( this, bUnicode, bSmlTags );
 
 	// Sources
-	//if ( pClient )
-	//	CEDTag( ED2K_FT_SOURCES, 1ull ).Write( this, bUnicode, bSmlTags );
 
 	// Complete sources
 	if ( pClient )
@@ -1529,7 +1526,6 @@ BOOL CEDTag::Read(CRazaFile* pFile)
 
 BOOL CEDPacket::OnPacket(const SOCKADDR_IN* pHost)
 {
-	Statistics.Current.eDonkey.Incoming++;
 
 	switch ( m_nEdProtocol )
 	{

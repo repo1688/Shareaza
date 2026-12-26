@@ -62,7 +62,6 @@ public:
 												// 3 - Mixed G1/G2
 	BOOL				m_bClientExtended;		// Does the user support extended (G2) functions? (In practice, this means can we use G2 chat, browse, etc...)
 	uint32_t				m_nSortOrder;			// How should this source be sorted in the list?
-	COLORREF			m_crColour;
 	uint32_t				m_tAttempt;
 	uint32_t				m_tDropped;
 	BOOL				m_bKeep;				// Source keeped by NeverDrop == TRUE flag

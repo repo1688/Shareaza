@@ -1,6 +1,5 @@
 #pragma once
 
-class CLiveList;
 class CShareazaFile;
 class CQuerySearch;
 class CXMLElement;
@@ -48,6 +47,4 @@ public:
 	BOOL			FromXML(CXMLElement* pXML);
 	BOOL			FromGnucleusString(std::wstring& str);
 
-	// Adds new item to CLiveList object
-	void			ToList(CLiveList* pLiveList, int32_t nCount, uint32_t tNow) const;
 };

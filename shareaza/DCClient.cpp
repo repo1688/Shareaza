@@ -486,11 +486,6 @@ BOOL CDCClient::OnLock(const std::string& strParams)
 		// Good way
 		strLock = strParams.substr( 0, nPos );
 		//std::string strUserAgent = strParams.substr( nPos + 4 );
-		//nPos = strUserAgent.find( "Ref=" );
-		//if ( nPos != std::string::npos )
-		//	sPk = strUserAgent.substr( 0, nPos ).c_str();
-		//else
-		//	sPk = strUserAgent.c_str();
 	}
 	else
 	{

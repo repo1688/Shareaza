@@ -241,7 +241,6 @@ void CDownloadSource::Construct(const CDownload* pDownload)
 	m_nGnutella				= 0;
 	m_bClientExtended		= FALSE;
 	m_nSortOrder			= 0xFFFFFFFF;
-	m_crColour				= RGB( 0, 0, 0 );
 	m_tAttempt				= 0;
 	m_tLastQuery			= 0;
 	m_bKeep					= FALSE;

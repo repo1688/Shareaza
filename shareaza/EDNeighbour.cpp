@@ -17,7 +17,6 @@
 #include "Schema.h"
 #include "Security.h"
 #include "SharedFile.h"
-#include "Statistics.h"
 #include "Transfers.h"
 #include "UploadQueues.h"
 #include "XML.h"
@@ -110,7 +109,6 @@ BOOL CEDNeighbour::Send(CPacket* pPacket, BOOL bRelease, BOOL /*bBuffered*/)
 			pPacket->SmartDump( &m_pHost, FALSE, TRUE, (DWORD_PTR)this );
 
 			m_nOutputCount++;
-			Statistics.Current.eDonkey.Outgoing++;
 
 			if ( m_pZOutput )
 				pPacket->ToBuffer( m_pZOutput );
@@ -253,7 +251,6 @@ BOOL CEDNeighbour::OnPacket(CEDPacket* pPacket)
 	pPacket->SmartDump( &m_pHost, FALSE, FALSE, (DWORD_PTR)this );
 
 	m_nInputCount++;
-	Statistics.Current.eDonkey.Incoming++;
 	m_tLastPacket = GetTickCount();
 
 	switch ( pPacket->m_nType )
@@ -437,7 +434,6 @@ BOOL CEDNeighbour::OnServerIdent(CEDPacket* pPacket)
 		switch ( pTag.m_nKey )
 		{
 		case ED2K_ST_SERVERNAME:
-			// if ( pTag.m_nType == ED2K_TAG_STRING ) // "Short strings" may be possible...
 			m_sServerName = pTag.m_sValue;
 			break;
 		case ED2K_ST_DESCRIPTION:
@@ -504,7 +500,6 @@ BOOL CEDNeighbour::OnCallbackRequested(CEDPacket* pPacket)
 	{
 		// Ignore packet and return that it was handled
 		wprintf( L"Neighbour %s forwarded a push packet with invalid length, ignoring.\n", m_sAddress.c_str() );
-		++Statistics.Current.eDonkey.Dropped;
 		++m_nDropCount;
 		return TRUE;
 	}
@@ -517,7 +512,6 @@ BOOL CEDNeighbour::OnCallbackRequested(CEDPacket* pPacket)
 	if ( Security.IsDenied( (IN_ADDR*)&nAddress ) )
 	{
 		// Failed security check, ignore packet and return that it was handled
-		++Statistics.Current.Gnutella1.Dropped;
 		++m_nDropCount;
 		return TRUE;
 	}
@@ -531,7 +525,6 @@ BOOL CEDNeighbour::OnCallbackRequested(CEDPacket* pPacket)
 		// Can't push open a connection, ignore packet and return that it was
 		// handled
 		wprintf( L"Neighbour %s forwarded a push request to a firewalled address, ignoring.\n", m_sAddress.c_str() );
-		++Statistics.Current.eDonkey.Dropped;
 		++m_nDropCount;
 		return TRUE;
 	}
@@ -547,7 +540,6 @@ BOOL CEDNeighbour::OnSearchResults(CEDPacket* pPacket)
 {
 	if ( m_pQueries.size() == 0 )
 	{
-		Statistics.Current.eDonkey.Dropped++;
 		m_nDropCount++;
 		return TRUE;
 	}
@@ -562,7 +554,6 @@ BOOL CEDNeighbour::OnSearchResults(CEDPacket* pPacket)
 		{
 			DEBUG_ONLY( pPacket->Debug( L"BadSearchResult" ) );
 			wprintf( L"Received a malformatted query hit packet from %s, ignoring.\n", m_sAddress.c_str() );
-			Statistics.Current.eDonkey.Dropped++;
 			m_nDropCount++;
 		}
 
@@ -595,7 +586,6 @@ BOOL CEDNeighbour::OnFoundSources(CEDPacket* pPacket)
 		{
 			DEBUG_ONLY( pPacket->Debug( L"BadSearchResult" ) );
 			wprintf( L"Received a malformatted query hit packet from %s, ignoring.\n", m_sAddress.c_str() );
-			Statistics.Current.eDonkey.Dropped++;
 			m_nDropCount++;
 		}
 

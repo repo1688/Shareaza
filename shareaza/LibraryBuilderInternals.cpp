@@ -1737,7 +1737,6 @@ bool CLibraryBuilderInternals::ReadAPE(uint32_t nIndex, HANDLE hFile, bool bPref
 			}
 			else if ( strKey == L"lyrics" || strKey == L"unsyncedlyrics" || strKey == L"unsynced lyrics" )
 			{
-				// pXML->AddAttribute( L"unsyncedlyrics", strValue.c_str() );
 			}
 			else if ( strValue != strArtist && ( strKey == L"musicbrainz album artist" || strKey == L"musicbrainz albumartist" || strKey == L"album artist" || strKey == L"albumartist" ) )
 			{
@@ -1942,8 +1941,6 @@ bool CLibraryBuilderInternals::ReadAPE(uint32_t nIndex, HANDLE hFile, bool bPref
 		nBitsPerSample = pNewAPE.nBitsPerSample;
 
 		// ToDo: We need MD5 hash of the file without tags...
-//		if ( validAndUnequal( oApeMD5, oMD5 ) )
-//			return false;
 	}
 	else
 	{
@@ -2223,8 +2220,6 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, const wcha
 		return false;
 	if ( _stscanf( strLine.substr( (std::min)( size_t(  nCount  ), strLine.size() ) ).c_str(), L"%u", &nVersion ) != 1 )
 		return false;
-	//if ( nVersion > 5 )
-	//	return false;
 	strLine = ReadPDFLine( hFile, false, true, false );
 
 	// Read PDF header
@@ -2378,11 +2373,8 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, const wcha
 				if ( _stscanf( strLine.substr( (std::min)( size_t(  nData + 1  ), strLine.size() ) ).c_str(), L"%u", &nOffsetPrev ) != 1 )
 					return false;
 			}
-			//else if ( strEntry.CompareNoCase( _T("encrypt") ) == 0 )
 			//{
 			//	// if document encrypted skip it
-			//	if ( strLine.Mid( nData + 1 ).CompareNoCase( _T("null") ) != 0 )
-			//		return false;
 			//}
 		}
 		strLine = ReadPDFLine( hFile, false, true );
@@ -2691,11 +2683,6 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, const wcha
 					pXML->AddAttribute( L"keywords", strDecodedLine.c_str() );
 				else if ( _wcsicmp( strEntry.c_str(), L"company" ) == 0 )
 					pXML->AddAttribute( bBook ? L"publisher" : L"copyright", strDecodedLine.c_str() );
-				//else if ( strEntry.CompareNoCase( _T("creator") ) == 0 )
-				//else if ( strEntry.CompareNoCase( _T("producer") ) == 0 )
-				//else if ( strEntry.CompareNoCase( _T("moddate") ) == 0 )
-				//else if ( strEntry.CompareNoCase( _T("creationdate") ) == 0 )
-				//else if ( strEntry.CompareNoCase( _T("sourcemodified") ) == 0 )
 
 				strLine = ReadPDFLine( hFile, false, true );
 			}
@@ -3435,7 +3422,6 @@ bool CLibraryBuilderInternals::ReadDJVU(uint32_t nIndex, HANDLE hFile)
 			SetFilePointer( hFile, 4 * nFiles, NULL, FILE_CURRENT );
 
 		// BZZ-encoded
-		//for ( WORD i = 0; i < nFiles; ++i )
 		//{
 		//}
 

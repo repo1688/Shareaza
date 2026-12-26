@@ -829,7 +829,6 @@ std::wstring IPv4Or6ToString(IN_ADDR* pIPv4, IN6_ADDR* pIPv6)
 std::wstring IPv6ToString(const IN6_ADDR* pAddress, bool bForUrl)
 {
 	// #TODO: check why this assert fails
-	// assert( pAddress );
 	SOCKADDR_IN6 pHost = { AF_INET6 };
 	pHost.sin6_addr = (*pAddress);
 	if ( bForUrl )
@@ -900,7 +899,6 @@ std::wstring MakeKeywords(const std::wstring& strPhrase, bool bExpression)
 		if ( IsCharacter( *pszPtr ) )
 			boundary[ 1 ] = (ScriptType)( boundary[ 1 ] | sRegular );
 		// for now, disable Numeric Detection in order not to split string like "shareaza2" to "shareaza 2"
-		//if ( _istdigit( *pszPtr ) )
 		//	boundary[ 1 ] = (ScriptType)( boundary[ 1 ] | sNumeric);
 
 		if ( ( boundary[ 1 ] & ( sHiragana | sKatakana ) ) == ( sHiragana | sKatakana ) &&

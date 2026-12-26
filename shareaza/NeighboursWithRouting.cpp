@@ -1,7 +1,6 @@
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "Settings.h"
-#include "Statistics.h"
 #include "Network.h"
 #include "Datagrams.h"
 #include "Neighbour.h"
@@ -177,7 +176,6 @@ int32_t CNeighboursWithRouting::RouteQuery(const CQuerySearch* pSearch, CPacket*
 				if ( pG2 == NULL )
 				{
 					// Turn it into one
-					//pG2 = pG2Q1 = CG2Packet::New( G2_PACKET_QUERY_WRAP, pG1, Settings.Gnutella1.TranslateTTL );
 					wprintf( L"CNeighboursWithRouting::RouteQuery not relaying wrapped packet to leaf\n" );
 				}
 
@@ -194,7 +192,6 @@ int32_t CNeighboursWithRouting::RouteQuery(const CQuerySearch* pSearch, CPacket*
 					if ( pG2 == NULL )
 					{
 						// Turn it into one
-						//pG2 = pG2Q1 = CG2Packet::New( G2_PACKET_QUERY_WRAP, pG1, Settings.Gnutella1.TranslateTTL );
 						wprintf( L"CNeighboursWithRouting::RouteQuery not relaying wrapped packet to hub\n" );
 					}
 
@@ -274,9 +271,6 @@ int32_t CNeighboursWithRouting::RouteQuery(const CQuerySearch* pSearch, CPacket*
 	// If we sent the packet to at least one computer
 	if ( nCount )
 	{
-		// Record it in statistics
-		if      ( pPacket->m_nProtocol == PROTOCOL_G1 ) Statistics.Current.Gnutella1.Routed++;
-		else if ( pPacket->m_nProtocol == PROTOCOL_G2 ) Statistics.Current.Gnutella2.Routed++;
 	}
 
 	return nCount;

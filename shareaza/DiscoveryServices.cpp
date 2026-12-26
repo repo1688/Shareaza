@@ -334,7 +334,6 @@ BOOL CDiscoveryServices::CheckMinimumServices()
 
 //DWORD CDiscoveryServices::MetQueried() const
 //{
-//	return m_tMetQueried;
 //}
 
 uint32_t CDiscoveryServices::LastExecute() const
@@ -2004,28 +2003,6 @@ BOOL CDiscoveryServices::RunWebCacheFile()
 //////////////////////////////////////////////////////////////////////
 // CDiscoveryServices query
 
-BOOL CDiscoveryServices::Query(CDiscoveryService* pService, Mode nMode)
-{
-	// Note: This is used by CDiscoveryWnd only
-
-	switch ( pService->m_nType )
-	{
-	case CDiscoveryService::dsGnutella:
-		return pService->ResolveGnutella( TRUE );
-
-	case CDiscoveryService::dsWebCache:
-		return RequestWebCache( TRUE, pService, nMode, pService->m_bGnutella2 ? PROTOCOL_G2 : PROTOCOL_G1 );
-
-	case CDiscoveryService::dsServerMet:
-		return RequestWebCache( TRUE, pService, CDiscoveryServices::wcmServerMet );
-
-	case CDiscoveryService::dsDCHubList:
-		return RequestWebCache( TRUE, pService, CDiscoveryServices::wcmDCHubList );
-
-	default:
-		return FALSE;
-	}
-}
 
 void CDiscoveryServices::OnResolve(PROTOCOLID nProtocol, const wchar_t* szAddress, const IN_ADDR* pAddress, uint16_t nPort)
 {

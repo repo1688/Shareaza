@@ -53,7 +53,7 @@ namespace Hashes
 	template<size_t byteCount>
 	struct HashToString< guidEncoding, byteCount >
 	{
-		BOOST_STATIC_ASSERT( byteCount <= maxByteCount );
+		static_assert( byteCount <= maxByteCount, "hash byteCount exceeds maxByteCount" );
 		inline StringType operator()(const uint8_t* hash) const
 		{
 			return toGuid( hash );
@@ -65,7 +65,7 @@ namespace Hashes
 	template<size_t byteCount>
 	struct HashToString< base16Encoding, byteCount >
 	{
-		BOOST_STATIC_ASSERT( byteCount <= maxByteCount );
+		static_assert( byteCount <= maxByteCount, "hash byteCount exceeds maxByteCount" );
 		inline StringType operator()(const uint8_t* hash) const
 		{
 			return toBase16( hash, byteCount );
@@ -77,7 +77,7 @@ namespace Hashes
 	template<size_t byteCount>
 	struct HashToString< base32Encoding, byteCount >
 	{
-		BOOST_STATIC_ASSERT( byteCount <= maxByteCount );
+		static_assert( byteCount <= maxByteCount, "hash byteCount exceeds maxByteCount" );
 		inline StringType operator()(const uint8_t* hash) const
 		{
 			return toBase32( hash, byteCount );

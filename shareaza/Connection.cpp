@@ -9,7 +9,6 @@
 #include "Network.h"
 #include "Security.h"
 #include "Buffer.h"
-#include "Statistics.h"
 #include "VendorCache.h"
 
 
@@ -234,7 +233,6 @@ BOOL CConnection::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 			CNetwork::CloseSocket( m_hSocket, true );
 
 			if ( nError != 0 ) 
-				Statistics.Current.Connections.Errors++;
 
 			return FALSE;
 		}
@@ -247,7 +245,6 @@ BOOL CConnection::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 	m_tConnected	= GetTickCount();
 
 	// Record one more outgoing connection in the statistics
-	Statistics.Current.Connections.Outgoing++;
 
 	// The connection was successfully attempted
 	return TRUE;
@@ -290,7 +287,6 @@ BOOL CConnection::ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort)
 	}
 
 	// Disables the Nagle algorithm for send coalescing
-	//VERIFY( setsockopt( m_hSocket, IPPROTO_TCP, TCP_NODELAY, "\x01", 1 ) == 0 );
 
 	// Allows the socket to be bound to an address that is already in use
 	VERIFY( setsockopt( m_hSocket, SOL_SOCKET, SO_REUSEADDR, "\x01", 1 ) == 0 );
@@ -317,7 +313,6 @@ BOOL CConnection::ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort)
 			CNetwork::CloseSocket( m_hSocket, true );
 
 			if ( nError != 0 ) 
-				Statistics.Current.Connections.Errors++;
 
 			return FALSE;
 		}
@@ -330,7 +325,6 @@ BOOL CConnection::ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort)
 	m_tConnected	= GetTickCount();
 
 	// Record one more outgoing connection in the statistics
-	Statistics.Current.Connections.Outgoing++;
 
 	// The connection was successfully attempted
 	return TRUE;
@@ -387,14 +381,11 @@ BOOL CConnection::SSLConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 	}
 
 	// Disables the Nagle algorithm for send coalescing
-	//VERIFY(setsockopt(m_hSocket, IPPROTO_TCP, TCP_NODELAY, "\x01", 1) == 0);
 
 	// Allows the socket to be bound to an address that is already in use
-	//VERIFY(setsockopt(m_hSocket, SOL_SOCKET, SO_REUSEADDR, "\x01", 1) == 0);
 
 	// Choose asynchronous, non-blocking reading and writing on our new socket
 	//DWORD dwValue = 1;
-	//ioctlsocket(m_hSocket, FIONBIO, &dwValue);
 
 	// If the OutHost string in connection settings has an IP address written in it
 	if (Settings.Connection.OutHost.length())
@@ -432,7 +423,6 @@ BOOL CConnection::SSLConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 			CNetwork::CloseSocket(m_hSocket, true);
 
 			if (nError != 0)
-				Statistics.Current.Connections.Errors++;
 
 			return FALSE;
 		}
@@ -467,7 +457,6 @@ BOOL CConnection::SSLConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 	m_tConnected = GetTickCount();
 
 	// Record one more outgoing connection in the statistics
-	Statistics.Current.Connections.Outgoing++;
 
 	// The connection was successfully attempted
 	return TRUE;
@@ -511,7 +500,6 @@ BOOL CConnection::SSLConnectTo(const IN6_ADDR* pAddress, uint16_t nPort)
 	}
 
 	// Disables the Nagle algorithm for send coalescing
-	//VERIFY( setsockopt( m_hSocket, IPPROTO_TCP, TCP_NODELAY, "\x01", 1 ) == 0 );
 
 	// Allows the socket to be bound to an address that is already in use
 	VERIFY(setsockopt(m_hSocket, SOL_SOCKET, SO_REUSEADDR, "\x01", 1) == 0);
@@ -538,7 +526,6 @@ BOOL CConnection::SSLConnectTo(const IN6_ADDR* pAddress, uint16_t nPort)
 			CNetwork::CloseSocket(m_hSocket, true);
 
 			if (nError != 0)
-				Statistics.Current.Connections.Errors++;
 
 			return FALSE;
 		}
@@ -551,7 +538,6 @@ BOOL CConnection::SSLConnectTo(const IN6_ADDR* pAddress, uint16_t nPort)
 	m_tConnected = GetTickCount();
 
 	// Record one more outgoing connection in the statistics
-	Statistics.Current.Connections.Outgoing++;
 
 	// The connection was successfully attempted
 	return TRUE;
@@ -588,7 +574,6 @@ void CConnection::AcceptFrom(SOCKET hSocket, SOCKADDR_IN* pHost)
 	ioctlsocket( m_hSocket, FIONBIO, &dwValue );
 
 	// Record one more incoming connection in the statistics
-	Statistics.Current.Connections.Incoming++;
 }
 
 void CConnection::AcceptFrom(SOCKET hSocket, SOCKADDR_IN6* pHost)
@@ -617,7 +602,6 @@ void CConnection::AcceptFrom(SOCKET hSocket, SOCKADDR_IN6* pHost)
 	ioctlsocket( m_hSocket, FIONBIO, &dwValue );
 
 	// Record one more incoming connection in the statistics
-	Statistics.Current.Connections.Incoming++;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -710,7 +694,6 @@ BOOL CConnection::DoRun()
 		int nLen = sizeof( nErr );
 		if ( nReady < 0 || getsockopt( m_hSocket, SOL_SOCKET, SO_ERROR, (char*)&nErr, &nLen ) != 0 || nErr != 0 )
 		{
-			Statistics.Current.Connections.Errors++;
 			OnDropped();
 			return FALSE;
 		}
@@ -861,8 +844,6 @@ BOOL CConnection::OnRead()
 		nLimit				-= nRead;	// Adjust the limit
 	}
 
-	// Add the total to the statistics
-	Statistics.Current.Bandwidth.Incoming += nTotal;
 
 	// If some bytes were read, add # bytes to bandwidth meter
 	if ( nTotal ) m_mInput.Add( nTotal, tNow );
@@ -928,8 +909,6 @@ BOOL CConnection::OnSSLRead()
 		nLimit -= nRead;	// Adjust the limit
 	}
 
-	// Add the total to the statistics
-	Statistics.Current.Bandwidth.Incoming += nTotal;
 
 	// If some bytes were read, add # bytes to bandwidth meter
 	if (nTotal) m_mInput.Add(nTotal, tNow);
@@ -993,8 +972,6 @@ BOOL CConnection::OnWrite()
 	// Remove sent bytes from the buffer
 	m_pOutput->Remove( nTotal );
 
-	// Add the total to statistics
-	Statistics.Current.Bandwidth.Outgoing += nTotal;
 
 	// If some bytes were sent, add # bytes to bandwidth meter
 	if ( nTotal ) m_mOutput.Add( nTotal, tNow );
@@ -1053,8 +1030,6 @@ BOOL CConnection::OnSSLWrite()
 	// Remove sent bytes from the buffer
 	m_pOutput->Remove(nTotal);
 
-	// Add the total to statistics
-	Statistics.Current.Bandwidth.Outgoing += nTotal;
 
 	// If some bytes were sent, add # bytes to bandwidth meter
 	if (nTotal) m_mOutput.Add(nTotal, tNow);

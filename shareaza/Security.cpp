@@ -1,7 +1,6 @@
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "Buffer.h"
-#include "LiveList.h"
 #include "Settings.h"
 #include "Security.h"
 #include "ShareazaFile.h"
@@ -154,7 +153,7 @@ void CSecurity::Add(CSecureRule* pRule)
 	}
 
 	// Check all lists for newly denied hosts
-	PostMainWndMessage( WM_SANITY_CHECK );
+	PostCoreEvent( CORE_SANITY_CHECK );
 }
 
 void CSecurity::Remove(CSecureRule* pRule)
@@ -974,7 +973,7 @@ BOOL CSecurity::Import(const wchar_t* pszFile)
 	}
 
 	// Check all lists for newly denied hosts
-	PostMainWndMessage( WM_SANITY_CHECK );
+	PostCoreEvent( CORE_SANITY_CHECK );
 
 	return bResult;
 }

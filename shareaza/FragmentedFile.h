@@ -327,21 +327,22 @@ public:
 //	{
 //		CQuickLock oLock( m_pSection );
 //
-//		return m_oFList.size();
 //	}
 	
 //	inline BOOL IsFlushNeeded() const
 //	{
 //		CQuickLock oLock( m_pSection );
 //
-//		return ( m_pFile != NULL ) && ( m_nUnflushed > 0 );
 //	}
 };
 
 // For auto_ptr< CFragmentedFile >
-template<>
-inline void boost::checked_delete< CFragmentedFile >(CFragmentedFile* x) noexcept
+namespace augment
 {
-    if ( x )
-		x->Release();
+	template<>
+	inline void checked_delete< CFragmentedFile >(CFragmentedFile* x) noexcept
+	{
+		if ( x )
+			x->Release();
+	}
 }

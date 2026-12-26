@@ -1,19 +1,11 @@
 #pragma once
 
 class CSchema;
-class CSchemaChild;
 class CXMLElement;
 
 typedef const CSchema* CSchemaPtr;
-typedef const CSchemaChild* CSchemaChildPtr;
 
 #include "SchemaMember.h"
-
-// 结果列配置的读写辅助（由原“列选择”对话框剥离出的无界面逻辑）。
-class CSchemaColumns
-{
-public:
-};
 
 class CSchema  
 {
@@ -22,25 +14,17 @@ public:
 	~CSchema();
 	
 	enum Type { stAny = -1, stFile, stFolder };
-	enum Availability { saDefault, saAdvanced, saSystem, saMax };
 	
 	Type		m_nType;
 	std::wstring		m_sTitle;
 	std::wstring		m_sPlural;
 	std::wstring		m_sSingular;
-	Availability m_nAvailability;
 	BOOL		m_bPrivate;
 	std::wstring		m_sDonkeyType;
 
 	CListCompat< CSchemaMember* >	m_pMembers;
 	CListCompat< std::wstring >		m_pExtends;
-	CListCompat< CSchemaChildPtr >m_pContains;
-	std::wstring		m_sDefaultColumns;
-	std::wstring		m_sLibraryView;
 	std::wstring		m_sHeaderTitle;
-	std::wstring		m_sHeaderSubtitle;
-	std::wstring		m_sTileLine1;
-	std::wstring		m_sTileLine2;
 
 
 	POSITION		GetFilterIterator() const;
@@ -68,9 +52,7 @@ protected:
 	void			LoadDescriptorMembers(const CXMLElement* pElement);
 	void			LoadDescriptorTypeFilter(const CXMLElement* pElement);
 	void			LoadDescriptorExtends(const CXMLElement* pElement);
-	void			LoadDescriptorContains(const CXMLElement* pElement);
 	void			LoadDescriptorHeaderContent(const CXMLElement* pElement);
-	void			LoadDescriptorViewContent(const CXMLElement* pElement);
 
 	CSchemaMember*	GetWritableMember(const wchar_t* pszName) const;
 

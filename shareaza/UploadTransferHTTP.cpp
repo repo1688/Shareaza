@@ -11,7 +11,6 @@
 #include "TransferFile.h"
 #include "Transfers.h"
 #include "Remote.h"
-#include "Statistics.h"
 #include "Buffer.h"
 #include "Schema.h"
 #include "XML.h"
@@ -812,7 +811,6 @@ BOOL CUploadTransferHTTP::QueueRequest()
 				wprintf( L"File queue error- Partial may have recently completed\n" );
 
 				// Might as well allow the upload... so don't do anything.
-				//assert( FALSE );
 			}
 
 			if ( nPosition == 0 )
@@ -903,7 +901,6 @@ BOOL CUploadTransferHTTP::QueueRequest()
 	}
 	else
 	{
-		// wprintf( ( nError ? nError : ( m_bQueueMe ?
 		// 		IDS_UPLOAD_BUSY_QUEUE : IDS_UPLOAD_BUSY_OLD ) ), m_sName.c_str(), m_sAddress.c_str(), m_sUserAgent.c_str() );  // 日志 API 已随 MFC 日志系统移除
 		SendResponse( IDR_HTML_BUSY, TRUE );
 	}
@@ -1136,10 +1133,9 @@ BOOL CUploadTransferHTTP::OpenFileSendHeaders()
 		{
 			wprintf( L"Uploading file \"%s\" to host %s...\n", m_sName.c_str(), m_sAddress.c_str() );
 
-			PostMainWndMessage( WM_NOWUPLOADING, 0, (LPARAM)new std::wstring( m_pBaseFile->m_sPath ) );
+			PostCoreEvent( CORE_NOW_UPLOADING, 0, (uintptr_t)new std::wstring( m_pBaseFile->m_sPath ) );
 		}
 
-		// wprintf( m_sRanges.length() ? IDS_UPLOAD_PARTIAL_CONTENT : IDS_UPLOAD_CONTENT, m_nOffset, m_nOffset + m_nLength - 1, m_sName.c_str(), m_sAddress.c_str(), m_sUserAgent.c_str() );  // 日志 API 已随 MFC 日志系统移除
 
 		StartSending( upsUploading );
 	}
@@ -1187,7 +1183,6 @@ BOOL CUploadTransferHTTP::OnWrite()
 		m_nPosition += nPacket;
 		m_nUploaded += nPacket;
 
-		Statistics.Current.Uploads.Volume += ( nPacket / 1024 );
 	}
 
 	CUploadTransfer::OnWrite();
@@ -1209,7 +1204,6 @@ void CUploadTransferHTTP::OnCompleted()
 	m_tRequest	= GetTickCount();
 
 	m_pBaseFile->AddFragment( m_nOffset, m_nLength );
-	// m_pBaseFile = NULL;
 
 	wprintf( L"Finished uploading part of \"%s\" to %s.\n", m_sName.c_str(), m_sAddress.c_str() );
 }

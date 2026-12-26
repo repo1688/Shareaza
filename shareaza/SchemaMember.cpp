@@ -22,7 +22,6 @@ CSchemaMember::CSchemaMember(CSchema* pSchema)
 	, m_nMaxLength	( 128 )
 	, m_bPrompt		( FALSE )
 	, m_nFormat		( smfNone )
-	, m_nColumnWidth( 60 )
 	, m_nColumnAlign( LVCFMT_LEFT )
 	, m_pSchema		( pSchema )
 {
@@ -373,8 +372,6 @@ BOOL CSchemaMember::LoadDescriptor(const CXMLElement* pXML)
 		}
 		else if ( pElement->IsNamed( L"link" ) )
 		{
-			m_sLinkURI	= pElement->GetAttributeValue( L"location" );
-			m_sLinkName	= pElement->GetAttributeValue( L"remote" );
 		}
 	}
 	
@@ -407,7 +404,6 @@ BOOL CSchemaMember::LoadDisplay(const CXMLElement* pDisplay)
 	else if ( _wcsicmp( strFormat.c_str(), L"frequency" ) == 0 )
 		m_nFormat = smfFrequency;
 	
-	_stscanf( strWidth.c_str(), L"%d", &m_nColumnWidth );
 	
 	if ( _wcsicmp( strAlign.c_str(), L"left" ) == 0 )
 		m_nColumnAlign = LVCFMT_LEFT;
@@ -418,9 +414,6 @@ BOOL CSchemaMember::LoadDisplay(const CXMLElement* pDisplay)
 	
 	if ( _wcsicmp( strColumn.c_str(), L"true" ) == 0 )
 	{
-		m_pSchema->m_sDefaultColumns += '|';
-		m_pSchema->m_sDefaultColumns += m_sName;
-		m_pSchema->m_sDefaultColumns += '|';
 	}
 	
 	if ( _wcsicmp( strSearch.c_str(), L"true" ) == 0 )

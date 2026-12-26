@@ -1,6 +1,5 @@
 #include "StdAfx.h"
 #include "Shareaza.h"
-#include "LiveList.h"
 #include "Security.h"
 #include "SecureRule.h"
 #include "ShareazaFile.h"
@@ -621,69 +620,4 @@ void  CSecureRule::MaskFix()
 				m_nIPv6.u.Byte[i] = 0;
 		}
 	}
-}
-
-void CSecureRule::ToList(CLiveList* pLiveList, int32_t nCount, uint32_t tNow) const
-{
-	CLiveItem* pItem = pLiveList->Add( (LPVOID)this );
-
-	pItem->SetImage( 0, m_nAction );
-
-	if ( m_nType == CSecureRule::srAddress )
-	{
-		if ( *(uint32_t*)m_nMask == 0xFFFFFFFF )
-		{
-			pItem->Format( 0, L"%u.%u.%u.%u",
-				m_nIP[0], m_nIP[1], m_nIP[2], m_nIP[3] );
-		}
-		else
-		{
-			pItem->Format( 0, L"%u.%u.%u.%u/%u.%u.%u.%u",
-				m_nIP[0], m_nIP[1], m_nIP[2], m_nIP[3],
-				m_nMask[0], m_nMask[1], m_nMask[2], m_nMask[3] );
-		}
-	}
-	else if( m_nType == CSecureRule::srAddressIPv6 )
-	{
-		if ( m_nIPv6PrefixLen >= 128 )
-			pItem->Set( 0, IPv6ToString( &m_nIPv6 ) );
-		else
-			pItem->Format( 0, L"%s/%i", IPv6ToString( &m_nIPv6 ).c_str(), m_nIPv6PrefixLen );
-	}
-	else
-	{
-		pItem->Set( 0, GetContentWords() );
-	}
-
-	switch ( m_nAction )
-	{
-	case CSecureRule::srNull:
-		pItem->Set( 1, L"N/A" );
-		break;
-	case CSecureRule::srAccept:
-		pItem->Set( 1, L"Accept" );
-		break;
-	case CSecureRule::srDeny:
-		pItem->Set( 1, L"Deny" );
-		break;
-	}
-
-	if ( m_nExpire == CSecureRule::srIndefinite )
-	{
-		pItem->Set( 2, L"Never" );
-	}
-	else if ( m_nExpire == CSecureRule::srSession )
-	{
-		pItem->Set( 2, L"Session" );
-	}
-	else if ( m_nExpire >= tNow )
-	{
-		uint32_t nTime = ( m_nExpire - tNow );
-		pItem->Format( 2, L"%ud %uh %um",
-			nTime / 86400u, (nTime % 86400u) / 3600u, ( nTime % 3600u ) / 60u );
-	}
-
-	pItem->Format( 3, L"%i", nCount );
-	pItem->Format( 4, L"%u (%u)", m_nToday, m_nEver );
-	pItem->Set( 5, m_sComment );
 }

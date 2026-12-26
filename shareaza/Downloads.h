@@ -48,8 +48,6 @@ private:
 	std::unordered_map< ULONG, uint32_t > m_pHostLimits;
 	int32_t				m_nRunCookie;
 	uint32_t			m_tBandwidthLastCalc;		// The last time the bandwidth was calculated
-	uint32_t			m_nLimitGeneric;
-	uint32_t			m_nLimitDonkey;
 	bool			m_bAllowMoreDownloads;
 	bool			m_bAllowMoreTransfers;
 

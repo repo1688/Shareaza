@@ -349,6 +349,6 @@ void CTransfers::OnCheckExit()
 	if ( Settings.Live.AutoClose && GetActiveCount() == 0 )
 	{
 		Settings.Live.AutoClose = false;
-		PostMainWndMessage( WM_CLOSE );
+		PostCoreEvent( CORE_SHUTDOWN );
 	}
 }

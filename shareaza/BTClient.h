@@ -39,7 +39,6 @@ protected:
 	QWORD					m_nUtMetadataSize;
 	uint8_t					m_nUtPexID;
 	uint8_t					m_nLtTexID;
-	std::wstring					m_sLtTexTrackers;
 	uint8_t					m_nSrcExchangeID;
 
 // Operations

@@ -465,7 +465,6 @@ public:
 	static std::wstring SaveSet(const string_set* pSet);
 
 protected:
-	void	SetDefault(LPVOID pSetting);
 	inline void Add(const wchar_t* szSection, const wchar_t* szName, bool* const pBool, const bool bDefault, const bool bHidden = false) throw()
 	{
 		m_pItems.push_back( std::make_unique< Item >( szSection, szName, pBool, bDefault, bHidden ) );

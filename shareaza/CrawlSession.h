@@ -44,13 +44,9 @@ public:
 	int32_t				m_nType;
 	int32_t				m_nLeaves;
 	std::wstring			m_sNick;
-	float			m_nLatitude;
-	float			m_nLongitude;
 public:
 	CListCompat< CCrawlNode* > m_pNeighbours;
 public:
-	POSITION		m_nUnique;
-	uint32_t			m_tDiscovered;
 	uint32_t			m_tCrawled;
 	uint32_t			m_tResponse;
 

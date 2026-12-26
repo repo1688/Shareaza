@@ -101,8 +101,6 @@ public:
 	BOOL			Save();
 	BOOL			Import(const wchar_t* pszFile);
 
-	// Creates new CLiveList object filled by all security rules
-
 	// Checks the user agent to see if it's a GPL breaker, or other trouble-maker
 	// We don't ban them, but also don't offer leaf slots to them.
 	BOOL			IsClientBad(const std::wstring& sUserAgent) const;

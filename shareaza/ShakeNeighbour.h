@@ -81,7 +81,6 @@ protected:
 									// Unknown if it hasn't sent us any headers like that yet
 
 	// Possibly not in use (do)
-	TRISTATE m_bUltraPeerLoaded;
 	UINT	m_bDelayClose;			// This is DelayClose reason
 	QWORD	m_nHereIsTheBug;		// bypass
 	std::wstring	m_sTryUltrapeers;		// Storage of X-Try-Ultrapeers Header

@@ -422,7 +422,6 @@ CG2Packet* CQuerySearch::ToG2Packet(SOCKADDR* pUDP,  uint32_t nKey) const
 	}
 
 	if ( m_bFirewall ) pPacket->WritePacket( G2_PACKET_NAT_DESC, 0 );
-	//if ( m_bAndG1 ) pPacket->WritePacket( G2_PACKET_G1, 0 );
 
 	pPacket->WriteByte( 0 );
 	pPacket->Write( m_oGUID );
@@ -1075,7 +1074,6 @@ BOOL CQuerySearch::ReadG2Packet(CG2Packet* pPacket, const SOCKADDR * pEndpoint)
 				else if ( str == L"COM" )	m_bWantCOM = TRUE;
 				else if ( str == L"PFS" )	m_bWantPFS = TRUE;
 				// TODO: Implement /QH2/H/ALT - Alternate Locations
-				// else if ( str == _T("A") )	m_bWantALT = TRUE;
 
 				if ( str.length() + 1 >= (int32_t)nLength )
 					break;

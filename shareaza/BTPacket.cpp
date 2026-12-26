@@ -12,7 +12,6 @@
 #include "Network.h"
 #include "Security.h"
 #include "Settings.h"
-#include "Statistics.h"
 #include "Transfers.h"
 
 
@@ -784,7 +783,6 @@ BOOL CBTPacket::OnPacket(const SOCKADDR_IN* pHost)
 	assert( m_nType == BT_PACKET_EXTENSION );
 	assert( m_nExtension == BT_EXTENSION_NOP );
 
-	Statistics.Current.BitTorrent.Incoming++;
 
 	SmartDump( pHost, TRUE, FALSE );
 
@@ -858,7 +856,6 @@ BOOL CBTPacket::OnPacket(const SOCKADDR_IN6* pHost)
 	assert( m_nType == BT_PACKET_EXTENSION );
 	assert( m_nExtension == BT_EXTENSION_NOP );
 
-	Statistics.Current.BitTorrent.Incoming++;
 
 	SmartDump( pHost, TRUE, FALSE );
 

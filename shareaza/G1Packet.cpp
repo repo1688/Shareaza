@@ -18,7 +18,6 @@
 #include "SearchManager.h"
 #include "SchemaCache.h"
 #include "Security.h"
-#include "Statistics.h"
 #include "VendorCache.h"
 #include "XML.h"
 
@@ -417,8 +416,6 @@ bool CG1Packet::ReadXML(CSchemaPtr& pSchema, CXMLElement*& pXML)
 	std::wstring strXML( UTF8Decode( (const char*)p, len ) );
 
 	// Fix <tag attribute="valueZ/> -> <tag attribute="value"/>
-	//for ( DWORD i = 1; i + 2 < len ; ++i )
-	//	if ( szXML[ i ] == 0 && szXML[ i + 1 ] == '/' && szXML[ i + 2 ] == '>' )
 	//		szXML[ i ] = '\"';
 
 	// Decode XML
@@ -488,7 +485,6 @@ CXMLElement* CG1Packet::AutoDetectAudio(const wchar_t* pszInfo)
 
 BOOL CG1Packet::OnPacket(const SOCKADDR_IN* pHost)
 {
-	Statistics.Current.Gnutella1.Incoming++;
 
 	SmartDump( pHost, TRUE, FALSE );
 
@@ -525,7 +521,6 @@ BOOL CG1Packet::OnPacket(const SOCKADDR_IN* pHost)
 
 BOOL CG1Packet::OnPing(const SOCKADDR_IN* pHost)
 {
-	Statistics.Current.Gnutella1.PingsReceived++;
 
 	bool bSCP = false;
 	bool bDNA = false;
@@ -565,10 +560,7 @@ BOOL CG1Packet::OnPing(const SOCKADDR_IN* pHost)
 		CGGEPBlock pGGEP;
 
 		// TODO: Gnutella 1 DHT
-		//if ( Settings.Gnutella1.EnableDHT )
-		//	if ( CGGEPItem* pItem = pGGEP.Add( GGEP_HEADER_DHT_SUPPORT ) )
 		//	{
-		//		pItem->Write( , 3 );
 		//	}
 		//}
 
@@ -578,15 +570,11 @@ BOOL CG1Packet::OnPing(const SOCKADDR_IN* pHost)
 		}
 
 		// TODO: Gnutella 1 Client Locale
-		//if ( CGGEPItem* pItem = pGGEP.Add( GGEP_HEADER_CLIENT_LOCALE ) )
 		//{
-		//	pItem->Write( "en#", 4 );
 		//}
 
 		// TODO: Gnutella 1 TLS
-		//if ( Settings.Gnutella1.EnableTLS )
 		//{
-		//	pGGEP.Add( GGEP_HEADER_TLS_SUPPORT ) );
 		//}
 
 		if ( CGGEPItem* pItem = pGGEP.Add( GGEP_HEADER_VENDOR_INFO ) )
@@ -610,7 +598,6 @@ BOOL CG1Packet::OnPing(const SOCKADDR_IN* pHost)
 
 	Datagrams.Send( pHost, pPong );
 
-	Statistics.Current.Gnutella1.PongsSent++;
 
 	return TRUE;
 }
@@ -620,12 +607,10 @@ BOOL CG1Packet::OnPing(const SOCKADDR_IN* pHost)
 
 BOOL CG1Packet::OnPong(const SOCKADDR_IN* pHost)
 {
-	Statistics.Current.Gnutella1.PongsReceived++;
 
 	if ( m_nLength < 14 )
 	{
 		wprintf( L"Neighbour %s forwarded a pong packet with invalid length, ignoring.\n", HostToString( pHost ).c_str() );
-		Statistics.Current.Gnutella1.Dropped++;
 		return FALSE;
 	}
 
@@ -636,7 +621,6 @@ BOOL CG1Packet::OnPong(const SOCKADDR_IN* pHost)
 
 	if ( Security.IsDenied( (IN_ADDR*)&nAddress ) )
 	{
-		Statistics.Current.Gnutella1.Dropped++;
 		return TRUE;
 	}
 
@@ -717,7 +701,6 @@ BOOL CG1Packet::OnVendor(const SOCKADDR_IN* pHost)
 {
 	if ( m_nLength < 8 || ! Settings.Gnutella1.VendorMsg )
 	{
-		Statistics.Current.Gnutella1.Dropped++;
 		return TRUE;
 	}
 
@@ -748,13 +731,11 @@ BOOL CG1Packet::OnVendor(const SOCKADDR_IN* pHost)
 
 BOOL CG1Packet::OnQuery(const SOCKADDR_IN* pHost)
 {
-	Statistics.Current.Gnutella1.Queries++;
 
 	// if the packet payload is too long
 	if ( m_nLength > Settings.Gnutella1.MaximumQuery )
 	{
 		wprintf( L"Neighbour %s forwarded a packet of excessive size, dropping connection.\n", HostToString( pHost ).c_str() );
-		Statistics.Current.Gnutella1.Dropped++;
 		return FALSE;
 	}
 
@@ -762,7 +743,6 @@ BOOL CG1Packet::OnQuery(const SOCKADDR_IN* pHost)
 	if ( m_nTTL > 1 )
 	{
 		wprintf( L"Neighbour %s forwarded a packet with excessive TTL, dropping packet (TTL=%i, Hops=%i).\n", HostToString( pHost ).c_str(), m_nTTL, m_nHops );
-		Statistics.Current.Gnutella1.Dropped++;
 		return TRUE;
 	}
 
@@ -774,13 +754,11 @@ BOOL CG1Packet::OnQuery(const SOCKADDR_IN* pHost)
 			wprintf( L"Received a malformatted query packet from %s, ignoring.\n", HostToString( pHost ).c_str() );
 			DEBUG_ONLY( Debug( L"Malformed Query." ) );
 		}
-		Statistics.Current.Gnutella1.Dropped++;
 		return TRUE;
 	}
 
 	Network.OnQuerySearch( new CLocalSearch( pSearch, PROTOCOL_G1 ) );
 
-	Statistics.Current.Gnutella1.QueriesProcessed++;
 
 	return TRUE;
 }
@@ -790,7 +768,6 @@ BOOL CG1Packet::OnCommonHit(const SOCKADDR_IN* pHost)
 	if ( m_nLength < 11 + Hashes::Guid::byteCount )
 	{
 		wprintf( L"Received a malformatted query hit packet from %s, ignoring.\n", HostToString( pHost ).c_str() );
-		Statistics.Current.Gnutella1.Dropped++;
 		return FALSE;
 	}
 
@@ -798,7 +775,6 @@ BOOL CG1Packet::OnCommonHit(const SOCKADDR_IN* pHost)
 	if ( m_nTTL > 1 )
 	{
 		wprintf( L"Neighbour %s forwarded a packet with excessive TTL, dropping packet (TTL=%i, Hops=%i).\n", HostToString( pHost ).c_str(), m_nTTL, m_nHops );
-		Statistics.Current.Gnutella1.Dropped++;
 		return TRUE;
 	}
 
@@ -809,13 +785,11 @@ BOOL CG1Packet::OnCommonHit(const SOCKADDR_IN* pHost)
 	{
 		wprintf( L"Received a malformatted query hit packet from %s, ignoring.\n", HostToString( pHost ).c_str() );
 		DEBUG_ONLY( Debug( L"Malformed Hit" ) );
-		Statistics.Current.Gnutella1.Dropped++;
 		return TRUE;
 	}
 
 	if ( Security.IsDenied( &pHits->m_pAddress ) )
 	{
-		Statistics.Current.Gnutella1.Dropped++;
 		pHits->Delete();
 		return TRUE;
 	}
@@ -840,7 +814,6 @@ BOOL CG1Packet::OnPush(const SOCKADDR_IN* pHost)
 	if ( m_nLength < 26 )
 	{
 		wprintf( L"Neighbour %s forwarded a push packet with invalid length, ignoring.\n", HostToString( pHost ).c_str() );
-		Statistics.Current.Gnutella1.Dropped++;
 		return FALSE;
 	}
 
@@ -852,7 +825,6 @@ BOOL CG1Packet::OnPush(const SOCKADDR_IN* pHost)
 
 	if ( Security.IsDenied( (IN_ADDR*)&nAddress ) )
 	{
-		Statistics.Current.Gnutella1.Dropped++;
 		return TRUE;
 	}
 
@@ -867,7 +839,6 @@ BOOL CG1Packet::OnPush(const SOCKADDR_IN* pHost)
 		Network.IsReserved( (IN_ADDR*)&nAddress ) ) ) )
 	{
 		wprintf( L"Neighbour %s forwarded a push request to a firewalled address, ignoring.\n", HostToString( pHost ).c_str() );
-		Statistics.Current.Gnutella1.Dropped++;
 		return TRUE;
 	}
 

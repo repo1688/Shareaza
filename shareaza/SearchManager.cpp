@@ -283,7 +283,6 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Ha
 	// Is it our search?
 	if ( CSearchPtr pSearch = Find( oGUID ) )
 	{
-		pSearch->m_nHubs += nHubs;
 		pSearch->m_nLeaves += nLeaves;
 
 

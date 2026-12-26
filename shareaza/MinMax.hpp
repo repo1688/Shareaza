@@ -3,8 +3,7 @@
 
 #pragma once
 
-#include <boost/mpl/apply_wrap.hpp>
-#include <boost/mpl/arg.hpp>
+#include <type_traits>
 
 #undef min
 #undef max
@@ -15,6 +14,11 @@ const bool SHAREAZA_ADVANCED_MIN_TEMPLATE = true;
 
 namespace min_max_detail
 {
+	// 1-based selection of the Nth type from a parameter pack
+	template<int N, typename... Ts> struct NthType;
+	template<typename T, typename... Ts> struct NthType<1, T, Ts...> { typedef T type; };
+	template<int N, typename T, typename... Ts> struct NthType<N, T, Ts...> : NthType<N - 1, Ts...> {};
+
 	//! \brief	Helper template to remove __w64 qualifier from a type
 	template<typename T> struct RemoveWarning64 { typedef T type; };
 	template<> struct RemoveWarning64< int32_t >
@@ -39,15 +43,15 @@ namespace min_max_detail
 	template<typename T, typename U>
 	struct UniteCvQualifiers
 	{
-		typedef typename boost::mpl::apply_wrap4< boost::mpl::arg<
-			boost::is_volatile< U >::value
-				? boost::is_const< U >::value
+		typedef typename min_max_detail::NthType<(
+			std::is_volatile< U >::value
+				? std::is_const< U >::value
 					? 4
 					: 3
-				: boost::is_const< U >::value
+				: std::is_const< U >::value
 					? 2
 					: 1
-			>, typename RemoveWarning64< T >::type,
+			), typename RemoveWarning64< T >::type,
 			typename RemoveWarning64< const T >::type,
 			typename RemoveWarning64< volatile T >::type,
 			typename RemoveWarning64< const volatile T >::type >::type type;
@@ -58,8 +62,8 @@ namespace min_max_detail
 	struct MinMaxResult
 	{
 	private:
-		typedef typename boost::remove_const< T >::type T_;
-		typedef typename boost::remove_const< U >::type U_;
+		typedef typename std::remove_const< T >::type T_;
+		typedef typename std::remove_const< U >::type U_;
 		struct VolatilesTypesAreNotAllowedForMinMaxFunctions {};
 		struct CannotIntermixSignedAndUnsignedTypesInForMinMax {};
 		struct ReturnTypeForMinMaxCannotBeDeduced {};
@@ -79,11 +83,11 @@ namespace min_max_detail
 		};
 
 		template<typename X>
-		static Result< boost::is_same< X, T_ >::value >
+		static Result< std::is_same< X, T_ >::value >
 			testT(X);
 
 		template<typename X>
-		static Result< boost::is_same< X, U_ >::value >
+		static Result< std::is_same< X, U_ >::value >
 			testU(X);
 
 		static const bool conditionalIsT =
@@ -91,16 +95,16 @@ namespace min_max_detail
 		static const bool conditionalIsU =
 			sizeof( testU( true ? makeT() : makeU() ).dummy ) > sizeof( char );
 	public:
-		typedef typename boost::mpl::apply_wrap5< boost::mpl::arg<
-			boost::is_volatile< T >::value || boost::is_volatile< U >::value
+		typedef typename min_max_detail::NthType<(
+			std::is_volatile< T >::value || std::is_volatile< U >::value
 				? 3
 				:
-			boost::is_same< T_, U_ >::value
+			std::is_same< T_, U_ >::value
 				? 1
 				:
-			boost::is_integral< T_ >::value && boost::is_integral< U_ >::value
-				? boost::is_same< T_, char >::value
-											|| boost::is_same< U_, char >::value
+			std::is_integral< T_ >::value && std::is_integral< U_ >::value
+				? std::is_same< T_, char >::value
+											|| std::is_same< U_, char >::value
 					? 4
 					:
 				std::numeric_limits< T_ >::is_signed
@@ -117,9 +121,9 @@ namespace min_max_detail
 						: 5
 					: 4
 				:
-			boost::is_float< T_ >::value && boost::is_float< U_ >::value
-					|| boost::is_pointer< T_ >::value
-							&& boost::is_pointer< U_ >::value
+			std::is_floating_point< T_ >::value && std::is_floating_point< U_ >::value
+					|| std::is_pointer< T_ >::value
+							&& std::is_pointer< U_ >::value
 				? conditionalIsT
 					? 1
 					:
@@ -127,12 +131,12 @@ namespace min_max_detail
 					? 2
 					: 5
 				: 5
-			>, T_, U_,
+			), T_, U_,
 			VolatilesTypesAreNotAllowedForMinMaxFunctions,
 			CannotIntermixSignedAndUnsignedTypesInForMinMax,
 			ReturnTypeForMinMaxCannotBeDeduced
 		>::type primary;
-		typedef typename boost::mpl::if_c<
+		typedef typename std::conditional<
 			( !SHAREAZA_RESTRICT_WP64 && sizeof( primary ) < 8 ),
 			primary, typename RemoveWarning64< primary >::type >::type type;
 	};
@@ -141,20 +145,20 @@ namespace min_max_detail
 	struct MinMaxResultRef
 	{
 	private:
-		typedef typename boost::remove_const< T >::type T_;
-		typedef typename boost::remove_const< U >::type U_;
+		typedef typename std::remove_const< T >::type T_;
+		typedef typename std::remove_const< U >::type U_;
 	public:
-		typedef typename boost::mpl::apply_wrap3< boost::mpl::arg<
-			boost::is_volatile< T >::value || boost::is_volatile< U >::value
+		typedef typename min_max_detail::NthType<(
+			std::is_volatile< T >::value || std::is_volatile< U >::value
 				? 1
-				: boost::is_same< T_, U_ >::value
+				: std::is_same< T_, U_ >::value
 					? 2
-					: boost::is_base_and_derived< T_, U_ >::value
+					: (std::is_base_of< T_, U_ >::value && !std::is_same< T_, U_ >::value)
 						? 2
-						: boost::is_base_and_derived< U_, T_ >::value
+						: (std::is_base_of< U_, T_ >::value && !std::is_same< U_, T_ >::value)
 							? 3
 							: 1
-				>,
+				),
 				typename MinMaxResult< T, U, opt >::type,
 				typename UniteCvQualifiers< T, U >::type&,
 				typename UniteCvQualifiers< U, T >::type&

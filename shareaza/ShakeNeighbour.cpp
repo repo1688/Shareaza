@@ -29,7 +29,6 @@ CShakeNeighbour::CShakeNeighbour() : CNeighbour( PROTOCOL_NULL ), // Call the CN
 	// Start out ultrapeer settings as unknown
 	m_bUltraPeerSet(TRI_UNKNOWN),	// The remote computer hasn't told us if it's ultra or not yet
 	m_bUltraPeerNeeded(TRI_UNKNOWN),	// The remote computer hasn't told us if it needs more ultra connections yet
-	m_bUltraPeerLoaded(TRI_UNKNOWN),	// May not be in use (do)
 		//ToDo: Check this - G1 setting?
 		// Set m_bCanDeflate to true if the checkboxes in Shareaza Settings allow us to send and receive compressed data
 	m_bCanDeflate( Neighbours.IsG2Leaf() ?
@@ -207,7 +206,6 @@ BOOL CShakeNeighbour::OnConnected()
 	// This SendHostHeaders() should not be here. because remote node is not known either G1 or G2.
 	// calling this function here sends Cached G1 address to remote host, but since RAZA tells the remote that it is G2 capable
 	// and if the remote host is RAZA, it will store GNUTELLA1 nodes into GNUTELLA2 cache.
-	// SendHostHeaders();                              // Try ultrapeers
 
 	Write( _P("\r\n") );                     // A blank line ends this first block of headers
 
@@ -342,7 +340,6 @@ void CShakeNeighbour::SendPublicHeaders()
 
 //  TODO: We currently do not use standard language codes
 //	strHeader.Format( _T("X-Locale-Pref: %s\r\n"), Settings.General.Language );
-//	Write( strHeader );
 
 	// Header "X-Version: n.n" is part of LimeWire's automatic software update feature. Skip.
 
@@ -771,7 +768,6 @@ BOOL CShakeNeighbour::OnHeaderLine(std::wstring& strHeader, std::wstring& strVal
 				_wcsicmp( strHeader.c_str(), L"X-Hub-Loaded" ) == 0 )
 	{
 		// If the value is the text "True", set m_bUltraPeerLoaded to true, otherwise set it to false
-		m_bUltraPeerLoaded = ( _wcsicmp( strValue.c_str(), L"True" ) == 0 ) ? TRI_TRUE : TRI_FALSE;
 	} // The remote computer is telling us it understands GGEP blocks
 	else if ( _wcsicmp( strHeader.c_str(), L"GGEP" ) == 0 )
 	{
@@ -962,7 +958,6 @@ BOOL CShakeNeighbour::OnHeadersComplete()
 			{
 				// since there is no clever way to detect what the given Hosts' vender codes are, just add then as NULL
 				// in order to prevent HostCache/KHL pollution done by wrong assumptions.
-				//if ( HostCache.Gnutella2.Add( strHost, 0, NULL ) ) nCount++; // Count it
 			}
 			else if ( m_bG1Accept || m_bG1Send )	// This is a Gnutella connection, not Gnutella2
 			{
@@ -1208,7 +1203,6 @@ BOOL CShakeNeighbour::OnHeadersCompleteG2()
 			SendPublicHeaders();							// Send the initial Gnutella2 headers
 			SendPrivateHeaders();							// Send headers in response to those we got from the remote computer
 			// maybe good idea, but it should not send Host headers if negotiated successfully.
-			//SendHostHeaders();								// Send the "X-Try-Ultrapeers" header with a list of other IP addresses running Gnutella
 
 			// End this block of headers with a blank line
 			Write( _P("\r\n") );
@@ -1421,7 +1415,6 @@ BOOL CShakeNeighbour::OnHeadersCompleteG1()
 			SendPublicHeaders();							// Send the initial Gnutella headers
 			SendPrivateHeaders();							// Send headers in response to those we got from the remote computer
 			// maybe good idea, but it should not send Host headers if negotiated successfully.
-			//SendHostHeaders();								// Send the "X-Try-Ultrapeers" header with a list of other IP addresses running Gnutella
 
 			// End this block of headers with a blank line
 			Write( _P("\r\n") );

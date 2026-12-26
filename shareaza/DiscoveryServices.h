@@ -126,7 +126,6 @@ public:
 	void				ExecuteBootstraps(PROTOCOLID nProtocol = PROTOCOL_NULL);
 	void				Stop();
 	void				Clear();
-	BOOL				Query(CDiscoveryService* pService, Mode nMode);
 	void				OnResolve(PROTOCOLID nProtocol, const wchar_t* szAddress, const IN_ADDR* pAddress = NULL, uint16_t nPort = 0);
 
 protected:

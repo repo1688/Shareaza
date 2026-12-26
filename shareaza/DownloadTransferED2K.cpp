@@ -336,8 +336,6 @@ BOOL CDownloadTransferED2K::OnHashsetAnswer(CEDPacket* pPacket)
 	{
 		return TRUE;	// Hack
 //		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_HASHSET_ERROR, (LPCTSTR)m_sAddress );
-//		Close( TRI_FALSE );
-//		return FALSE;
 	}
 
 	m_bHashset = TRUE;
@@ -470,8 +468,6 @@ BOOL CDownloadTransferED2K::OnSendingPart(CEDPacket* pPacket)
 	if ( oED2K != m_pDownload->m_oED2K )
 	{
 		wprintf( L"Download host %s's version of \"%s\" has a different URN, aborting.\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
-		// Close( TRI_FALSE );
-		// return FALSE;
 		return TRUE;
 	}
 
@@ -523,8 +519,6 @@ BOOL CDownloadTransferED2K::OnCompressedPart(CEDPacket* pPacket)
 	if ( validAndUnequal( oED2K, m_pDownload->m_oED2K ) )
 	{
 		wprintf( L"Download host %s's version of \"%s\" has a different URN, aborting.\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
-		// Close( TRI_FALSE );
-		// return FALSE;
 		return TRUE;
 	}
 
@@ -692,7 +686,6 @@ BOOL CDownloadTransferED2K::SendSecondaryRequest()
 {
 	assert( m_pClient != NULL );
 	assert( m_nState > dtsConnecting );
-	// assert( m_nState == dtsRequesting || m_nState == dtsHashset );
 
 	if ( ! m_pDownload->PrepareFile() )
 	{
@@ -933,7 +926,6 @@ BOOL CDownloadTransferED2K::RunQueued(uint32_t tNow)
 		pPing->Write( m_pDownload->m_oED2K );
 		Datagrams.Send( &m_pClient->m_pHost.sin_addr, m_pClient->m_nUDP, pPing );
 		m_bUDP = TRUE;
-		//m_tRequest = GetTickCount();
 	}
 	else if ( tNow > m_tRequest && tNow - m_tRequest > Settings.eDonkey.ReAskTime * 1000 )
 	{
@@ -973,7 +965,6 @@ void CDownloadTransferED2K::SetQueueRank(int32_t nRank)
 
 BOOL CDownloadTransferED2K::OnSendingPart64(CEDPacket* pPacket)
 {
-	//if ( m_nState != dtsDownloading ) return TRUE;
 
 	if ( pPacket->GetRemaining() <= Hashes::Ed2kHash::byteCount + 16 )
 	{
@@ -988,8 +979,6 @@ BOOL CDownloadTransferED2K::OnSendingPart64(CEDPacket* pPacket)
 	if ( oED2K != m_pDownload->m_oED2K )
 	{
 		wprintf( L"Download host %s's version of \"%s\" has a different URN, aborting.\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
-		// Close( TRI_FALSE );
-		// return FALSE;
 		return TRUE;
 	}
 
@@ -1031,7 +1020,6 @@ BOOL CDownloadTransferED2K::OnSendingPart64(CEDPacket* pPacket)
 
 BOOL CDownloadTransferED2K::OnCompressedPart64(CEDPacket* pPacket)
 {
-	//if ( m_nState != dtsDownloading ) return TRUE;
 
 	if ( pPacket->GetRemaining() <= Hashes::Ed2kHash::byteCount + 16 )
 	{
@@ -1046,8 +1034,6 @@ BOOL CDownloadTransferED2K::OnCompressedPart64(CEDPacket* pPacket)
 	if ( validAndUnequal( oED2K, m_pDownload->m_oED2K ) )
 	{
 		wprintf( L"Download host %s's version of \"%s\" has a different URN, aborting.\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
-		// Close( TRI_FALSE );
-		// return FALSE;
 		return TRUE;
 	}
 

@@ -615,7 +615,6 @@ void CDownload::OnRun()
 
 void CDownload::OnDownloaded()
 {
-//	assert( m_bComplete == false );
 
 	wprintf( L"Completed download of \"%s\".\n", GetDisplayName().c_str() );
 
@@ -626,7 +625,6 @@ void CDownload::OnDownloaded()
 
 	CloseTransfers();
 
-	// AppendMetadata();
 
 	if ( GetTaskType() == dtaskMergeFile )
 	{

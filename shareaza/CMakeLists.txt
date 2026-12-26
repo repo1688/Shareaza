@@ -40,17 +40,6 @@ endif()
 # 与 Release CRT 目标混链触发 _ITERATOR_DEBUG_LEVEL 不匹配。统一映射到 Release。
 set(CMAKE_MAP_IMPORTED_CONFIG_MINSIZEREL "Release")
 
-#find_package(Boost REQUIRED COMPONENTS array)
-find_package(boost_array REQUIRED CONFIG)
-find_package(Boost CONFIG REQUIRED COMPONENTS
-    array
-    bind
-    core
-    ptr_container
-    smart_ptr
-    type_traits
-    utility
-)
 find_package(BZip2 REQUIRED)
 find_package(ZLIB CONFIG REQUIRED COMPONENTS static)
 find_package(miniupnpc CONFIG REQUIRED)
@@ -111,8 +100,8 @@ set(SHAREAZA_SOURCES
     GProfile.cpp
     Handshake.cpp
     Handshakes.cpp
+    HeadlessIPC.cpp
     HashDatabase.cpp
-    HostBrowser.cpp
     HostCache.cpp
     HttpRequest.cpp
     HubHorizon.cpp
@@ -123,13 +112,10 @@ set(SHAREAZA_SOURCES
     LibraryDictionary.cpp
     LibraryFolders.cpp
     LibraryHistory.cpp
-    LibraryList.cpp
     LibraryMaps.cpp
-    LiveList.cpp
     LocalSearch.cpp
     ManagedSearch.cpp
     MatchObjects.cpp
-    MetaList.cpp
     MiniUPnP.cpp
     Neighbour.cpp
     Neighbours.cpp
@@ -156,7 +142,6 @@ set(SHAREAZA_SOURCES
     Scheduler.cpp
     Schema.cpp
     SchemaCache.cpp
-    SchemaChild.cpp
     SchemaMember.cpp
     SearchManager.cpp
     SecureRule.cpp
@@ -170,7 +155,6 @@ set(SHAREAZA_SOURCES
     ShareazaURL.cpp
     SharedFile.cpp
     SharedFolder.cpp
-    Statistics.cpp
     StdAfx.cpp
     Strings.cpp
     Transfer.cpp
@@ -203,7 +187,9 @@ if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/revision.h")
     )
 endif()
 
-add_executable(Shareaza WIN32
+# 深度去 GUI 阶段 4：CONSOLE 子系统，无窗口、无消息泵；
+# 入口为 Shareaza.cpp 的 wmain，__argc/__targv 由 CRT 提供。
+add_executable(Shareaza
     ${SHAREAZA_SOURCES}
     Shareaza.rc
         DL.cpp
@@ -271,13 +257,6 @@ set_source_files_properties(Shareaza.rc PROPERTIES
 
 target_link_libraries(Shareaza PRIVATE
     HashLib
-    Boost::array
-    Boost::bind
-    Boost::core
-    Boost::ptr_container
-    Boost::smart_ptr
-    Boost::type_traits
-    Boost::utility
     BZip2::BZip2
     ZLIB::ZLIBSTATIC
     miniupnpc::miniupnpc
@@ -302,7 +281,6 @@ target_link_libraries(Shareaza PRIVATE
 )
 
 if(MSVC)
-    # 去 MFC 阶段 6：不再链接静态 MFC (uafxcw/uafxcwd)。入口由 Shareaza.cpp 的
-    # _tWinMain（UNICODE 下即 wWinMain）提供，显式指定 CRT 入口与之匹配。
-    target_link_options(Shareaza PRIVATE "/ENTRY:wWinMainCRTStartup")
+    # 深度去 GUI 阶段 4：无窗口 CONSOLE 入口 wmain，显式匹配 CRT 入口。
+    target_link_options(Shareaza PRIVATE "/ENTRY:wmainCRTStartup")
 endif()

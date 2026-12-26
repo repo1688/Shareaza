@@ -11,6 +11,7 @@
 #include "Downloads.h"
 #include "EDClients.h"
 #include "GProfile.h"
+#include "HeadlessIPC.h"
 #include "HostCache.h"
 #include "Library.h"
 #include "LibraryBuilder.h"
@@ -46,149 +47,6 @@ const wchar_t* const RT_XSL = L"XSL";
 // Headless URL handling / AddDownload API (definitions near the end of this file)
 static BOOL AddParsedDownload(CShareazaURL* pURL, const wchar_t* pszDestDir);
 static BOOL AddDownloadString(const std::wstring& strURL, const std::wstring& strDestDir);
-
-/////////////////////////////////////////////////////////////////////////////
-// Hidden message window (headless application has no visible UI)
-// MFC 移除阶段 3.3：裸窗口过程替代 CWnd + ON_MESSAGE 映射（消息集合封闭，见线程审计 F4）
-
-LRESULT CALLBACK HiddenWndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
-{
-	switch ( uMsg )
-	{
-	case WM_SANITY_CHECK:
-	{
-		// Remove extra messages
-		MSG msg;
-		while ( ::PeekMessage( &msg, NULL, WM_SANITY_CHECK, WM_SANITY_CHECK, PM_REMOVE ) );
-
-		HostCache.SanityCheck();
-
-		return 0;
-	}
-
-	case WM_URL:
-	{
-		// 无界面：原 CURLActionDlg 对话框已移除，直接执行 URL 的默认动作（下载 / 搜索等）。
-		CShareazaURL* pURL = (CShareazaURL*)wParam;
-		if ( pURL != NULL )
-		{
-			AddParsedDownload( pURL, NULL );
-			delete pURL;
-		}
-		return 0;
-	}
-
-	case WM_TORRENT:
-	{
-		wchar_t* pszPath = (wchar_t*)wParam;
-		std::wstring strPath( pszPath );
-		delete [] pszPath;
-
-		wprintf( L"Torrent seed requested: %s\n", strPath.c_str() );
-		return 0;
-	}
-
-	case WM_IMPORT:
-	{
-		wchar_t* pszPath = (wchar_t*)wParam;
-		HostCache.Import( pszPath );
-		delete [] pszPath;
-		return 0;
-	}
-
-	case WM_NOWUPLOADING:
-	{
-		std::unique_ptr< std::wstring > pFilename( (std::wstring*)lParam );
-		if ( pFilename && ! pFilename->empty() )
-		{
-			CQuickLock oLock( Library.m_pSection );
-
-			if ( CLibraryFile* pFile = LibraryMaps.LookupFileByPath( pFilename->c_str() ) )
-			{
-				pFile->m_nUploadsToday++;
-				pFile->m_nUploadsTotal++;
-			}
-		}
-		return 0;
-	}
-
-	case WM_COPYDATA:
-	{
-		COPYDATASTRUCT* pCD = (COPYDATASTRUCT*)lParam;
-		if ( pCD != NULL )
-		{
-			switch ( pCD->dwData )
-			{
-			case COPYDATA_SCHEDULER:
-				CScheduler::Execute( std::wstring( (const wchar_t*)pCD->lpData,
-					(int32_t)( pCD->cbData / sizeof( wchar_t ) ) ) );
-				break;
-
-			case COPYDATA_OPEN:
-				theApp.Open( std::wstring( (const wchar_t*)pCD->lpData,
-					(int32_t)( pCD->cbData / sizeof( wchar_t ) ) ).c_str(), TRUE );
-				break;
-
-			case COPYDATA_ADDDOWNLOAD:
-			{
-				// lpData: url\0destdir\0 (UTF-16 string pair)
-				const wchar_t* pszData = (const wchar_t*)pCD->lpData;
-				const int32_t nCount = (int32_t)( pCD->cbData / sizeof( wchar_t ) );
-				if ( pszData != NULL && nCount > 0 )
-				{
-					std::wstring strURL( pszData );
-					std::wstring strDest;
-					const int32_t nLen = strURL.length();
-					if ( nLen + 1 < nCount )
-						strDest = pszData + nLen + 1;
-					AddDownloadString( strURL, strDest );
-				}
-				break;
-			}
-			}
-		}
-		return TRUE;
-	}
-
-	case WM_QUERYENDSESSION:
-		return FALSE;
-
-	case WM_ENDSESSION:
-		if ( wParam )
-		{
-			SendMessage( hWnd, WM_CLOSE, 0, 0 );
-		}
-		return 0;
-
-	case WM_CLOSE:
-		g_hMainWnd = NULL;
-		PostQuitMessage( 0 );
-		return 0;
-	}
-
-	return DefWindowProc( hWnd, uMsg, wParam, lParam );
-}
-
-BOOL CreateHiddenWnd()
-{
-	HINSTANCE hInstance = GetModuleHandle( NULL );
-
-	WNDCLASS wc = {};
-	wc.style = 0;
-	wc.lpfnWndProc = HiddenWndProc;
-	wc.hInstance = hInstance;
-	wc.lpszClassName = CLIENT_HWND;
-	if ( ! RegisterClass( &wc ) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS )
-		return FALSE;
-
-	HWND hWnd = CreateWindowEx( 0, CLIENT_HWND, CLIENT_HWND, WS_OVERLAPPED,
-		0, 0, 0, 0, NULL, NULL, hInstance, NULL );
-	if ( hWnd == NULL )
-		return FALSE;
-
-	g_hMainWnd = hWnd;
-	return TRUE;
-}
 
 /////////////////////////////////////////////////////////////////////////////
 // CRazaCommandLineInfo（MFC CCommandLineInfo 的最小等价实现，语义见 Shareaza.h）
@@ -235,7 +93,6 @@ void CRazaCommandLineInfo::ParseParamFlag(const char* pszParam)
 		if ( strParam.length() == 23 + 36 )
 		{
 			m_nShellCommand = RestartByRestartManager;
-			m_strRestartIdentifier = strParam.substr( strParam.size() - (std::min)( size_t(  36  ), strParam.size() ) );
 		}
 	}
 	else if ( lstrcmpA( pszParam, "ddenoshow" ) == 0 )
@@ -280,9 +137,7 @@ void CRazaCommandLineInfo::ParseLast(BOOL bLast)
 // CShareazaCommandLineInfo
 
 CShareazaCommandLineInfo::CShareazaCommandLineInfo()
-	: m_bTray			( FALSE )
-	, m_bNoSplash		( FALSE )
-	, m_bNoAlphaWarning	( FALSE )
+	: m_bNoSplash		( FALSE )
 	, m_bHelp			( FALSE )
 	, m_bWait			( FALSE )
 {
@@ -294,7 +149,6 @@ void CShareazaCommandLineInfo::ParseParam(const wchar_t* pszParam, BOOL bFlag, B
 	{
 		if ( ! _tcsicmp( pszParam, L"tray" ) )
 		{
-			m_bTray = TRUE;
 			m_bNoSplash = TRUE;
 			return;
 		}
@@ -305,7 +159,6 @@ void CShareazaCommandLineInfo::ParseParam(const wchar_t* pszParam, BOOL bFlag, B
 		}
 		else if ( ! _tcsicmp( pszParam, L"nowarn" ) )
 		{
-			m_bNoAlphaWarning = TRUE;
 			return;
 		}
 		else if ( ! _tcsicmp( pszParam, L"?" ) )
@@ -336,9 +189,6 @@ CShareazaApp		theApp;
 OSVERSIONINFOEX		Windows = { sizeof( OSVERSIONINFOEX ) };
 SYSTEM_INFO			System = {};
 
-// MFC 移除阶段 3.0：主窗口裸句柄，供跨线程投递与消息泵使用（不依赖 MFC 窗口映射）
-HWND				g_hMainWnd = NULL;
-
 /////////////////////////////////////////////////////////////////////////////
 // CShareazaApp construction
 
@@ -347,15 +197,16 @@ CShareazaApp::CShareazaApp()
 	,	m_bInteractive			( false )
 	,	m_bLive					( false )
 	,	m_bClosing				( false )
-	,	m_bIsServer				( false )
 	,	m_bIsVistaOrNewer		( false )
 	,	m_bLimitedConnections	( false )
 	,	m_hCryptProv			( NULL )
 	,	m_pRegisterApplicationRestart( NULL )
-	,	m_hUser32									( NULL )
-	,	m_pfnChangeWindowMessageFilter				( NULL )
+	,	m_hMainWakeup								( NULL )
+	,	m_bShutdownRequested						( false )
+	,	m_bSanityRequested							( false )
 
 {
+	m_hMainWakeup = CreateEvent( NULL, TRUE, FALSE, NULL );
 	// Determine the version of Windows
 	OSVERSIONINFOEX osvi = { sizeof( osvi ) };
 	const uint64_t dwlMajorMinorPack = VerSetConditionMask( VerSetConditionMask( VerSetConditionMask( 0, VER_MAJORVERSION, VER_GREATER_EQUAL ),
@@ -419,7 +270,6 @@ BOOL CShareazaApp::InitInstance()
 	// CWinApp::InitInstance();
 
 	// MFC 移除 phase 0：SetRegistryKey 是 CWinApp 成员，自己实现。
-	// SetRegistryKey( CLIENT_NAME_T );
 	// 下面在 InitResources() 之后自己调 _tWinRegCreate(HKEY_CURRENT_USER, ...)
 
 	InitResources();			// Loads theApp settings.
@@ -429,8 +279,6 @@ BOOL CShareazaApp::InitInstance()
 		return FALSE;
 
 	// MFC 移除 phase 0：MRU/Shell open 是 UI 功能，headless 不需要。
-	// LoadStdProfileSettings();	// Load MRU file list and last preview state.
-	// EnableShellOpen();			// Enable open data files when user double-click the files from within the Windows File Manager.
 
 	if ( m_cmdInfo.m_bHelp )
 	{
@@ -495,14 +343,6 @@ BOOL CShareazaApp::InitInstance()
 		HostCache.Load();
 	SplashStep( L"Discovery Services" );
 		DiscoveryServices.Load();
-	SplashStep( L"Message Window" );
-		if ( ! CreateHiddenWnd() )
-		{
-			SplashAbort();
-			MsgBox( L"Failed to create application window.", MB_ICONHAND | MB_OK );
-			return FALSE;
-		}
-
 	SplashStep( L"Download Manager" );
 		Downloads.Load();
 	SplashStep( L"Upload Manager" );
@@ -512,6 +352,9 @@ BOOL CShareazaApp::InitInstance()
 	SplashStep();
 
 	m_bLive = true;
+
+	// 深度去 GUI 阶段 3：启动无窗口单实例 IPC（命名管道 + 令牌）
+	HeadlessIPCStartServer();
 
 	// MFC 移除 phase 0：ProcessShellCommand 已移除，自己处理命令行文件打开
 	// 正常启动 ShellCommand == FileNew 或 FileNewNoUI（什么都不做，等用户打开）
@@ -525,7 +368,6 @@ BOOL CShareazaApp::InitInstance()
 			Open( m_cmdInfo.m_strFileName.c_str(), TRUE, FALSE );
 		}
 	}
-	// ProcessShellCommand( m_cmdInfo );
 
 	Settings.Save();
 
@@ -537,6 +379,9 @@ BOOL CShareazaApp::InitInstance()
 
 int32_t CShareazaApp::ExitInstance()
 {
+	// 停止单实例 IPC，防止退出序列期间再收到新命令
+	HeadlessIPCStopServer();
+
 	if ( m_bInteractive )
 	{
 		// Bug A 修复：headless 模式下不需要等待光标 UI 反馈，直接移除。
@@ -590,20 +435,7 @@ int32_t CShareazaApp::ExitInstance()
 	// 避免静态析构顺序问题。
 	// SchemaCache.Clear();
 
-	if ( g_hMainWnd != NULL )
-	{
-		HWND hWnd = g_hMainWnd;
-		g_hMainWnd = NULL;
-		DestroyWindow( hWnd );
-	}
 
-	if ( m_hUser32 != NULL )
-		FreeLibrary( m_hUser32 );
-
-//	delete m_pFontManager;
-
-	//UnhookWindowsHookEx( m_hHookKbd );
-	//UnhookWindowsHookEx( m_hHookMouse );
 
 	if ( m_hCryptProv )
 		CryptReleaseContext( m_hCryptProv, 0 );
@@ -611,8 +443,13 @@ int32_t CShareazaApp::ExitInstance()
 	UVWakeup.Clear();
 	UVLoop.Stop();
 
+	if ( m_hMainWakeup != NULL )
+	{
+		CloseHandle( m_hMainWakeup );
+		m_hMainWakeup = NULL;
+	}
+
 	// MFC 移除 phase 0：不再调 CWinApp 基类清理
-	// return CWinApp::ExitInstance();
 	return 0;
 }
 
@@ -647,7 +484,6 @@ BOOL CShareazaApp::ParseCommandLine()
 	m_cmdInfo.ParseParam( NULL, FALSE, TRUE );
 
 	BOOL bFirst = FALSE;
-	HWND hwndFirst = NULL;
 	for (;;)
 	{
 		m_pMutex = CreateMutex( NULL, FALSE, L"Global\\" CLIENT_NAME_T );
@@ -657,7 +493,6 @@ BOOL CShareazaApp::ParseCommandLine()
 			{
 				CloseHandle( m_pMutex );
 				m_pMutex = NULL;
-				hwndFirst = FindWindow( CLIENT_HWND, NULL );
 			}
 			else
 				// We are first!
@@ -674,53 +509,32 @@ BOOL CShareazaApp::ParseCommandLine()
 
 	if ( ! m_cmdInfo.m_sTask.empty() )
 	{
-		// Pass scheduler task to existing instance
-		CScheduler::Execute( hwndFirst, m_cmdInfo.m_sTask );
-
-		// Don't start second instance
+		// Pass scheduler task to existing instance over authenticated named pipe
+		if ( ! bFirst )
+			HeadlessIPCSend( IPC_SCHEDULER, m_cmdInfo.m_sTask );
 		return FALSE;
 	}
 
 	if ( ! bFirst )
 	{
-		if ( hwndFirst )
+		if ( m_cmdInfo.m_nShellCommand == CRazaCommandLineInfo::FileOpen )
 		{
-			if ( m_cmdInfo.m_nShellCommand == CRazaCommandLineInfo::FileOpen )
+			m_cmdInfo.m_strFileName.erase( 0, m_cmdInfo.m_strFileName.find_first_not_of( L" \t\r\n\"" ) ), m_cmdInfo.m_strFileName.erase( m_cmdInfo.m_strFileName.find_last_not_of( L" \t\r\n\"" ) + 1 );
+			if ( ! m_cmdInfo.m_sDestDir.empty() )
 			{
-				// Pass command line to first instance
-				m_cmdInfo.m_strFileName.erase( 0, m_cmdInfo.m_strFileName.find_first_not_of( L" \t\r\n\"" ) ), m_cmdInfo.m_strFileName.erase( m_cmdInfo.m_strFileName.find_last_not_of( L" \t\r\n\"" ) + 1 );
-				DWORD_PTR dwResult;
-				if ( ! m_cmdInfo.m_sDestDir.empty() )
-				{
-					// url\0destdir\0
-					const int32_t nLen1 = m_cmdInfo.m_strFileName.length() + 1;
-					const int32_t nLen2 = m_cmdInfo.m_sDestDir.length() + 1;
-					std::vector< wchar_t > oData( nLen1 + nLen2 );
-					memcpy( &oData[0], m_cmdInfo.m_strFileName.c_str(), nLen1 * sizeof( wchar_t ) );
-					memcpy( &oData[0] + nLen1, m_cmdInfo.m_sDestDir.c_str(), nLen2 * sizeof( wchar_t ) );
-					COPYDATASTRUCT cd =
-					{
-						COPYDATA_ADDDOWNLOAD,
-						(DWORD)( (nLen1 + nLen2) * sizeof( wchar_t ) ),
-						(PVOID)&oData[0]
-					};
-					SendMessageTimeout( hwndFirst, WM_COPYDATA, NULL, (WPARAM)&cd, SMTO_NORMAL, 1000, &dwResult );
-				}
-				else
-				{
-					COPYDATASTRUCT cd =
-					{
-						COPYDATA_OPEN,
-						(DWORD)( m_cmdInfo.m_strFileName.length() * sizeof( wchar_t ) ),
-						(PVOID)m_cmdInfo.m_strFileName.c_str()
-					};
-					SendMessageTimeout( hwndFirst, WM_COPYDATA, NULL, (WPARAM)&cd, SMTO_NORMAL, 250, &dwResult );
-				}
+				// url\0destdir\0
+				const int32_t nLen1 = m_cmdInfo.m_strFileName.length() + 1;
+				const int32_t nLen2 = m_cmdInfo.m_sDestDir.length() + 1;
+				std::wstring oData( nLen1 + nLen2, L'\0' );
+				memcpy( &oData[0], m_cmdInfo.m_strFileName.c_str(), nLen1 * sizeof( wchar_t ) );
+				memcpy( &oData[0] + nLen1, m_cmdInfo.m_sDestDir.c_str(), nLen2 * sizeof( wchar_t ) );
+				HeadlessIPCSend( IPC_ADDDOWNLOAD, oData );
 			}
-			// Headless: non-FileOpen invocations need no window activation.
+			else
+			{
+				HeadlessIPCSend( IPC_OPEN, m_cmdInfo.m_strFileName );
+			}
 		}
-		// else Probably window created in another user's session
-
 		// Don't start second instance
 		return FALSE;
 	}
@@ -831,7 +645,7 @@ BOOL CShareazaApp::OpenImport(const wchar_t* lpszFileName, BOOL bDoIt)
 	if ( pszPath )
 	{
 		_tcscpy_s( pszPath.get(), nLen, lpszFileName );
-		if ( PostMainWndMessage( WM_IMPORT, (WPARAM)pszPath.release() ) )
+		if ( PostCoreEvent( CORE_IMPORT, (uintptr_t)pszPath.release() ) )
 			return TRUE;
 	}
 
@@ -861,7 +675,7 @@ BOOL CShareazaApp::OpenTorrent(const wchar_t* lpszFileName, BOOL bDoIt)
 	if ( pszPath )
 	{
 		_tcscpy_s( pszPath.get(), nLen, lpszFileName );
-		if ( PostMainWndMessage( WM_TORRENT, (WPARAM)pszPath.release() ) )
+		if ( PostCoreEvent( CORE_TORRENT, (uintptr_t)pszPath.release() ) )
 			return TRUE;
 	}
 
@@ -880,7 +694,7 @@ BOOL CShareazaApp::OpenURL(const wchar_t* lpszFileName, BOOL bDoIt, BOOL bSilent
 		{
 			if ( pURL->m_nAction == CShareazaURL::uriCommand )
 				return FALSE;	// Headless: no command dialog or WM_COMMAND handler
-			PostMainWndMessage( WM_URL, (WPARAM)pURL.release() );
+			PostCoreEvent( CORE_URL, (uintptr_t)pURL.release() );
 		}
 		return TRUE;
 	}
@@ -1018,18 +832,8 @@ void CShareazaApp::InitResources()
 		(FARPROC&)m_pRegisterApplicationRestart = GetProcAddress( hKernel32, "RegisterApplicationRestart" );
 	}
 
-	if ( ( m_hUser32 = LoadLibrary( L"user32.dll" ) ) != NULL )
-	{
-		(FARPROC&)m_pfnChangeWindowMessageFilter = GetProcAddress( m_hUser32, "ChangeWindowMessageFilter" );
-	}
-
-	// Windows Vista: allow WM_COPYDATA/WM_CLOSE from lower-integrity processes
-	// for single-instance IPC and clean shutdown.
-	if ( theApp.m_pfnChangeWindowMessageFilter )
-	{
-		VERIFY( theApp.m_pfnChangeWindowMessageFilter( WM_COPYDATA, MSGFLT_ADD ) );
-		VERIFY( theApp.m_pfnChangeWindowMessageFilter( WM_CLOSE, MSGFLT_ADD ) );
-	}
+	// 深度去 GUI 阶段 3：单实例 IPC 已改为受当前用户 ACL 保护的命名管道，
+	// 不再需要 ChangeWindowMessageFilter 放行低完整性进程的 WM_COPYDATA/WM_CLOSE。
 
 	CryptAcquireContext( &m_hCryptProv, NULL, NULL, PROV_RSA_FULL, CRYPT_VERIFYCONTEXT );
 
@@ -1038,22 +842,21 @@ void CShareazaApp::InitResources()
 
 /////////////////////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////////////////////////
-// CShareazaApp main message pump
-// MFC 移除阶段 3.3：裸 GetMessage 循环替代 CWinThread::Run。
-// CShareazaApp 未重写 OnIdle（全项目唯一 OnIdle 消费者 SafeMessageLoop 亦已移除），
-// MFC 空闲处理无实质工作（线程审计 F4/F5）。
+// CShareazaApp main loop (deep de-GUI: event-driven, no window/message pump)
 
 int32_t CShareazaApp::Run()
 {
-	MSG msg = {};
-	while ( GetMessage( &msg, NULL, 0, 0 ) > 0 )
+	// 深度去 GUI 阶段 4：无窗口、无消息泵。主线程只等待唤醒事件，
+	// 处理内部任务（HostCache 去抖、命名管道 IPC 命令）与优雅退出信号。
+	while ( ! IsShutdownRequested() )
 	{
-		TranslateMessage( &msg );
-		DispatchMessage( &msg );
+		DWORD nWait = WaitForSingleObject( m_hMainWakeup, INFINITE );
+		if ( nWait != WAIT_OBJECT_0 )
+			break;
+		ResetEvent( m_hMainWakeup );
+		DrainMainTasks();
 	}
 
-	// MFC 约定（thrdcore.cpp）：CWinThread::Run 在收到 WM_QUIT 后必须调用 ExitInstance 并返回其值。
-	// 漏调会导致 ExitInstance 的保存序列不执行、全局对象静态析构在无锁状态下互删。
 	return ExitInstance();
 }
 
@@ -1865,30 +1668,133 @@ bool SaveGUID(const std::wstring& sFilename, const Hashes::Guid& oGUID)
 	return bSuccess;
 }
 
-BOOL PostMainWndMessage(UINT Msg, WPARAM wParam, LPARAM lParam)
+void CShareazaApp::SignalMainThread()
 {
-	if ( HWND hWnd = g_hMainWnd )
-		return ::PostMessage( hWnd, Msg, wParam, lParam );
-	else
-		return FALSE;
+	if ( m_hMainWakeup != NULL )
+		SetEvent( m_hMainWakeup );
 }
 
-void SafeMessageLoop()
+void CShareazaApp::RequestShutdown()
 {
-	// MFC 移除阶段 3.3：移除 AfxGetApp()->OnIdle（无重写者，无实质工作）与 m_bBusy（无其他读者）。
-	// 保留 PeekMessage 结构——主线程在 CloseThread 等待期间仍需泵自己的消息（线程审计 F17）。
-	__try
+	m_bShutdownRequested.store( true );
+	m_bClosing = true;
+	SignalMainThread();
+}
+
+void CShareazaApp::ScheduleSanityCheck()
+{
+	// 多次触发合并为一次，等价于原 WM_SANITY_CHECK 队列去抖
+	m_bSanityRequested.store( true );
+	SignalMainThread();
+}
+
+void CShareazaApp::DrainMainTasks()
+{
+	if ( m_bSanityRequested.exchange( false ) )
+		HostCache.SanityCheck();
+
+	// 线程安全地取出命名管道 IPC 命令，在主线程执行以复用原有锁顺序
+	uint32_t nCmd = 0;
+	std::wstring sPayload;
+	while ( HeadlessIPCPop( nCmd, sPayload ) )
 	{
-		MSG msg;
-		while ( PeekMessage( &msg, NULL, NULL, NULL, PM_REMOVE ) )
+		switch ( nCmd )
 		{
-			TranslateMessage( &msg );
-			DispatchMessage( &msg );
+		case IPC_ADDDOWNLOAD:
+		{
+			const size_t nPos = sPayload.find( L'\0' );
+			if ( nPos != std::wstring::npos )
+			{
+				const std::wstring strURL = sPayload.substr( 0, nPos );
+				const std::wstring strDest = ( nPos + 1 < sPayload.size() ) ?
+					std::wstring( sPayload.c_str() + nPos + 1 ) : std::wstring();
+				AddDownloadString( strURL, strDest );
+			}
+			break;
+		}
+		case IPC_OPEN:
+			Open( sPayload.c_str(), TRUE );
+			break;
+		case IPC_SCHEDULER:
+			CScheduler::Execute( sPayload );
+			break;
 		}
 	}
-	__except( EXCEPTION_EXECUTE_HANDLER )
+}
+
+void CShareazaApp::OnNowUploading(const std::wstring& sPath)
+{
+	if ( sPath.empty() )
+		return;
+
+	CQuickLock oLock( Library.m_pSection );
+	if ( CLibraryFile* pFile = LibraryMaps.LookupFileByPath( sPath.c_str() ) )
 	{
+		pFile->m_nUploadsToday++;
+		pFile->m_nUploadsTotal++;
 	}
+}
+
+void CShareazaApp::HandleURL(CShareazaURL* pURL)
+{
+	// 无界面：原 CURLActionDlg 对话框已移除，直接执行 URL 的默认动作（下载 / 搜索等）。
+	if ( pURL != NULL )
+	{
+		AddParsedDownload( pURL, NULL );
+		delete pURL;
+	}
+}
+
+void CShareazaApp::HandleTorrent(const std::wstring& sPath)
+{
+	wprintf( L"Torrent seed requested: %s\n", sPath.c_str() );
+}
+
+void CShareazaApp::HandleImport(const std::wstring& sPath)
+{
+	HostCache.Import( sPath.c_str() );
+}
+
+BOOL PostCoreEvent(CoreEvent eEvent, uintptr_t wParam, uintptr_t lParam)
+{
+	switch ( eEvent )
+	{
+	case CORE_SHUTDOWN:
+		theApp.RequestShutdown();
+		return TRUE;
+
+	case CORE_SANITY_CHECK:
+		theApp.ScheduleSanityCheck();
+		return TRUE;
+
+	case CORE_NOW_UPLOADING:
+	{
+		std::unique_ptr< std::wstring > pFilename( (std::wstring*)lParam );
+		if ( pFilename )
+			theApp.OnNowUploading( *pFilename );
+		return TRUE;
+	}
+
+	case CORE_URL:
+		theApp.HandleURL( (CShareazaURL*)wParam );
+		return TRUE;
+
+	case CORE_TORRENT:
+	case CORE_IMPORT:
+	{
+		std::unique_ptr< wchar_t[] > pszPath( (wchar_t*)wParam );
+		if ( pszPath )
+		{
+			std::wstring strPath( pszPath.get() );
+			if ( eEvent == CORE_TORRENT )
+				theApp.HandleTorrent( strPath );
+			else
+				theApp.HandleImport( strPath );
+		}
+		return TRUE;
+	}
+	}
+	return FALSE;
 }
 
 template <>
@@ -1919,8 +1825,13 @@ INT_PTR MsgBox(const wchar_t* lpszText, UINT nType, UINT nIDHelp, uint32_t* pnDe
 {
 	if ( pnDefault != NULL )
 		*pnDefault = MB_OK;
-	// MFC 移除阶段 6：原 AfxMessageBox 由 MFC 静态库提供，改为直接调 Win32 MessageBox。
-	return ::MessageBox( g_hMainWnd, lpszText, CLIENT_NAME_T, nType );
+	// 深度去 GUI 阶段 1：无头进程绝不弹出模态 MessageBox（会阻塞主线程、
+	// 冻结 libuv 事件循环并使上传/下载全面停摆）。统一输出日志并返回 IDOK，
+	// 保持调用方既有控制流；需要用户决策的分支在后续阶段改为默认安全动作。
+	const wchar_t* szLevel = ( ( nType & MB_ICONMASK ) == MB_ICONHAND ) ? L"ERROR" :
+		( ( nType & MB_ICONMASK ) == MB_ICONEXCLAMATION ) ? L"WARN" : L"INFO";
+	wprintf( L"[%s] %s\n", szLevel, lpszText ? lpszText : L"" );
+	return IDOK;
 }
 
 INT_PTR MsgBox(UINT nIDPrompt, UINT nType, UINT nIDHelp, uint32_t* pnDefault, uint32_t nTimer)
@@ -2079,14 +1990,31 @@ extern "C" __declspec(dllexport) BOOL AddDownload(const char* url, const char* d
 //
 // 调用序列：InitInstance() → Run()（内部自己会在 WM_QUIT 时调 ExitInstance）
 
-extern "C" INT WINAPI _tWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, wchar_t* lpCmdLine, int32_t nCmdShow)
+static BOOL WINAPI ConsoleCtrlHandler(DWORD dwCtrlType)
+{
+	// 深度去 GUI 阶段 4：无窗口后由控制台/会话信号接管优雅退出，
+	// 保证保存序列与 libuv/IPC 清理仍能执行（替代原 WM_ENDSESSION/WM_CLOSE）。
+	switch ( dwCtrlType )
+	{
+	case CTRL_C_EVENT:
+	case CTRL_BREAK_EVENT:
+	case CTRL_CLOSE_EVENT:
+	case CTRL_LOGOFF_EVENT:
+	case CTRL_SHUTDOWN_EVENT:
+		theApp.RequestShutdown();
+		return TRUE;
+	}
+	return FALSE;
+}
+
+int wmain(int32_t /*argc*/, wchar_t** /*argv*/)
 {
 	// MFC 移除阶段 6：原 AfxWinInit 仅做错误模式设置与 MFC 模块/线程状态初始化。
 	// MFC 全局态已不再使用，模块/资源句柄统一由 ::GetModuleHandle( NULL ) 获取；
 	// 这里只保留原 AfxWinInit 的错误模式设置（避免 Windows 弹出系统错误框）。
 	::SetErrorMode( ::SetErrorMode( 0 ) | SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX );
 	setvbuf( stdout, NULL, _IONBF, 0 );	// 无缓冲日志：便于无界面模式下实时查看状态
-	(void)hInstance; (void)lpCmdLine; (void)nCmdShow;
+	::SetConsoleCtrlHandler( ConsoleCtrlHandler, TRUE );
 
 	if ( ! theApp.InitInstance() )
 	{
@@ -2094,6 +2022,5 @@ extern "C" INT WINAPI _tWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/
 		return theApp.ExitInstance();
 	}
 
-	// Run() 内部裸 GetMessage 循环，收到 WM_QUIT 后调 ExitInstance() 并返回其值
 	return theApp.Run();
 }

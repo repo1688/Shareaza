@@ -12,7 +12,6 @@
 #include "UploadTransferBT.h"
 #include "FragmentedFile.h"
 #include "TransferFile.h"
-#include "Statistics.h"
 #include "Buffer.h"
 
 
@@ -207,7 +206,7 @@ BOOL CUploadTransferBT::OnRequest(CBTPacket* pPacket)
 		{
 			wprintf( L"Uploading file \"%s\" to host %s...\n", m_sName.c_str(), m_sAddress.c_str() );
 
-			PostMainWndMessage( WM_NOWUPLOADING, 0, (LPARAM)new std::wstring( m_pBaseFile->m_sPath ) );
+			PostCoreEvent( CORE_NOW_UPLOADING, 0, (uintptr_t)new std::wstring( m_pBaseFile->m_sPath ) );
 		}
 	}
 
@@ -324,7 +323,6 @@ BOOL CUploadTransferBT::ServeRequests()
 		m_nUploaded += m_nLength;
 		m_pDownload->m_nTorrentUploaded += m_nLength;
 		m_pDownload->m_pTorrent.m_nTotalUpload += m_nLength;
-		Statistics.Current.Uploads.Volume += ( m_nLength / 1024 );
 
 		m_oServed.push_back( Fragments::Fragment( m_nOffset, m_nOffset + m_nLength ) );
 		m_pBaseFile->AddFragment( m_nOffset, m_nLength );

@@ -35,7 +35,6 @@ CDownloadWithTiger::CDownloadWithTiger()
 	, m_nVerifyBlock	( ~0ul )
 	, m_nVerifyOffset	( 0ul )
 	, m_nVerifyLength	( 0ul )
-	, m_tVerifyLast		( 0ul )
 	, m_nWFLCookie		( SIZE_UNKNOWN )
 	, m_oWFLCache		( 0 )
 {
@@ -626,7 +625,6 @@ BOOL CDownloadWithTiger::FindNewValidationBlock(int32_t nHash)
 	m_nVerifyBlock	= nTarget;
 	m_nVerifyOffset	= nTarget * nBlockSize;
 	m_nVerifyLength	= min( nBlockSize, m_nSize - m_nVerifyOffset );
-	m_tVerifyLast	= GetTickCount();
 
 	if ( m_nVerifyHash == HASH_TIGERTREE )
 		m_pTigerTree.BeginBlockTest();

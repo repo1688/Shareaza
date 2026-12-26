@@ -216,29 +216,6 @@ uint32_t CLibraryFolder::GetFileCount() const
 	return (uint32_t)m_pFiles.GetCount();
 }
 
-uint32_t CLibraryFolder::GetFileList(CLibraryList* pList, BOOL bRecursive) const
-{
-	uint32_t nCount = 0;
-
-	for ( POSITION pos = GetFileIterator() ; pos ; )
-	{
-		const CLibraryFile* pFile = GetNextFile( pos );
-		pList->CheckAndAdd( pFile );
-		nCount++;
-	}
-
-	if ( bRecursive )
-	{
-		for ( POSITION pos = GetFolderIterator() ; pos ; )
-		{
-			const CLibraryFolder* pFolder = GetNextFolder( pos );
-			nCount += pFolder->GetFileList( pList, bRecursive );
-		}
-	}
-
-	return nCount;
-}
-
 uint32_t CLibraryFolder::GetSharedCount(BOOL bRecursive) const
 {
 	ASSUME_LOCK( Library.m_pSection );

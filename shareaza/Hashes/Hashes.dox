@@ -64,11 +64,11 @@
 //!       default conversion to and from Strings.</td>
 //! </tr><tr>
 //!   <td>\a RawStorage</td>
-//!   <td>An uchar boost::array of size byteCount. Useful when casting against a
+//!   <td>An uchar std::array of size byteCount. Useful when casting against a
 //!       byte stream or as substructure when padding must be avoided.</td>
 //! </tr><tr>
 //!   <td>\a AlignedStorage</td>
-//!   <td>A WordType boost::array of size wordCount. Useful when casting
+//!   <td>A WordType std::array of size wordCount. Useful when casting
 //!       similar to RawStorage. Used to define aligned storage and in
 //!       blacklists.</td>
 //! </tr><tr>

@@ -5,7 +5,7 @@
 //   - 构造时 m_dwRef = 1（派生类构造末尾常置 0 表示“尚无持有者”）
 //   - ComAddRef → InterlockedIncrement；ComRelease → 先判 0 直接返回，
 //     否则 InterlockedDecrement，减到 0 时 delete this（原 OnFinalRelease）。
-// CQuerySearchPtr / CSearchPtr / CLibraryListPtr 等智能指针的生命周期管理不变。
+// CQuerySearchPtr / CSearchPtr 等智能指针的生命周期管理不变。
 class CComObject
 {
 public:

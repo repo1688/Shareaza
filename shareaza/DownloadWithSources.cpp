@@ -795,7 +795,6 @@ std::wstring CDownloadWithSources::GetSourceURLs(CListCompat< std::wstring >* pS
 			if ( ( nProtocol == PROTOCOL_HTTP ) && ( pSource->m_nProtocol != PROTOCOL_HTTP ) ) continue;
 			if ((nProtocol == PROTOCOL_SSL) && (pSource->m_nProtocol != PROTOCOL_SSL)) continue;
 			if ( ( nProtocol == PROTOCOL_G1 ) && ( pSource->m_nGnutella != 1 ) ) continue;
-			//if ( bHTTP && pSource->m_nProtocol != PROTOCOL_HTTP ) continue;
 
 			if ( pState != NULL ) pState->AddTail( pSource->m_sURL );
 

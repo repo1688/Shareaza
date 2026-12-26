@@ -19,7 +19,6 @@ class CScheduler
 {
 public:
 	static void		Execute(const std::wstring& sTaskData);
-	static void		Execute(HWND hShareazaWnd, const std::wstring& sTaskData);
 	static bool		ShutDownComputer();
 	static bool		SetShutdownRights();
 };

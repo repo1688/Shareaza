@@ -3,7 +3,6 @@
 #include "Settings.h"
 #include "Schema.h"
 #include "SchemaMember.h"
-#include "SchemaChild.h"
 
 #include "XML.h"
 
@@ -13,7 +12,6 @@
 
 CSchema::CSchema()
 	: m_nType			( stFile )
-	, m_nAvailability	( saDefault )
 	, m_bPrivate		( FALSE )
 {
 	m_pTypeFilters.reserve( 127 );
@@ -90,13 +88,7 @@ void CSchema::Clear()
 		delete m_pMembers.GetNext( pos );
 	}
 
-	for ( POSITION pos = m_pContains.GetHeadPosition() ; pos ; )
-	{
-		delete m_pContains.GetNext( pos );
-	}
-
 	m_pMembers.clear();
-	m_pContains.clear();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -275,14 +267,6 @@ BOOL CSchema::LoadDescriptor(const wchar_t* pszFile)
 			else if ( _wcsicmp( strType.c_str(), L"folder" ) == 0 || _wcsicmp( strType.c_str(), L"album" ) == 0 )
 				m_nType = stFolder;
 			
-			const std::wstring strAvailability = pElement->GetAttributeValue( L"availability" );
-			if ( _wcsicmp( strAvailability.c_str(), L"system" ) == 0 )
-				m_nAvailability = saSystem;
-			else if ( _wcsicmp( strAvailability.c_str(), L"advanced" ) == 0 )
-				m_nAvailability = saAdvanced;
-			else
-				m_nAvailability = saDefault;
-			
 			if ( pElement->GetAttribute( L"private" ) ) m_bPrivate = TRUE;
 		}
 		else if ( pElement->IsNamed( L"titles" ) )
@@ -297,10 +281,6 @@ BOOL CSchema::LoadDescriptor(const wchar_t* pszFile)
 		{
 			LoadDescriptorExtends( pElement );
 		}
-		else if ( pElement->IsNamed( L"contains" ) )
-		{
-			LoadDescriptorContains( pElement );
-		}
 		else if ( pElement->IsNamed( L"typeFilter" ) )
 		{
 			LoadDescriptorTypeFilter( pElement );
@@ -309,14 +289,6 @@ BOOL CSchema::LoadDescriptor(const wchar_t* pszFile)
 		{
 			LoadDescriptorHeaderContent( pElement );
 		}
-		else if ( pElement->IsNamed( L"viewContent" ) )
-		{
-			LoadDescriptorViewContent( pElement );
-		}/* // ToDo: Add this to schemas
-		else if ( pElement->IsNamed( _T("donkeyType") ) )
-		{
-			LoadDescriptorDonkeyType( pElement );
-		}*/
 	}
 
 	delete pRoot;
@@ -387,28 +359,6 @@ void CSchema::LoadDescriptorExtends(const CXMLElement* pElement)
 	}
 }
 
-void CSchema::LoadDescriptorContains(const CXMLElement* pElement)
-{
-	for ( POSITION pos = pElement->GetElementIterator() ; pos ; )
-	{
-		const CXMLElement* pExtend = pElement->GetNextElement( pos );
-
-		if ( pExtend->IsNamed( L"object" ) )
-		{
-			CSchemaChild* pChild = new CSchemaChild( this );
-
-			if ( pChild && pChild->Load( pExtend ) )
-			{
-				m_pContains.push_back( pChild );
-			}
-			else
-			{
-				delete pChild;
-			}
-		}
-	}
-}
-
 void CSchema::LoadDescriptorTypeFilter(const CXMLElement* pElement)
 {
 	for ( POSITION pos = pElement->GetElementIterator() ; pos ; )
@@ -437,45 +387,8 @@ void CSchema::LoadDescriptorHeaderContent(const CXMLElement* pElement)
 				m_sHeaderTitle.erase( 0, m_sHeaderTitle.find_first_not_of( L" \t\r\n" ) );
 				m_sHeaderTitle.erase( m_sHeaderTitle.find_last_not_of( L" \t\r\n" ) + 1 );
 		}
-		else if ( pXML->IsNamed( L"subtitle" ) )
-		{
-			if ( bLanguage || m_sHeaderSubtitle.empty() )
-				m_sHeaderSubtitle = pXML->GetValue();
-				m_sHeaderSubtitle.erase( 0, m_sHeaderSubtitle.find_first_not_of( L" \t\r\n" ) );
-				m_sHeaderSubtitle.erase( m_sHeaderSubtitle.find_last_not_of( L" \t\r\n" ) + 1 );
-		}
 	}
 }
-
-void CSchema::LoadDescriptorViewContent(const CXMLElement* pElement)
-{
-	m_sLibraryView = pElement->GetAttributeValue( L"preferredView" );
-	
-	for ( POSITION pos = pElement->GetElementIterator() ; pos ; )
-	{
-		const CXMLElement* pXML = pElement->GetNextElement( pos );
-
-		BOOL bLanguage = _wcsicmp( pXML->GetAttributeValue( L"language" ).c_str(), Settings.General.Language.c_str() ) == 0;
-		
-		if ( pXML->IsNamed( L"tileLine1" ) )
-		{
-			if ( bLanguage || m_sTileLine1.empty() )
-				m_sTileLine1 = pXML->GetValue();
-				m_sTileLine1.erase( 0, m_sTileLine1.find_first_not_of( L" \t\r\n" ) );
-				m_sTileLine1.erase( m_sTileLine1.find_last_not_of( L" \t\r\n" ) + 1 );
-		}
-		else if ( pXML->IsNamed( L"tileLine2" ) )
-		{
-			if ( bLanguage || m_sTileLine2.empty() )
-				m_sTileLine2 = pXML->GetValue();
-				m_sTileLine2.erase( 0, m_sTileLine2.find_first_not_of( L" \t\r\n" ) );
-				m_sTileLine2.erase( m_sTileLine2.find_last_not_of( L" \t\r\n" ) + 1 );
-		}
-	}
-}
-
-//////////////////////////////////////////////////////////////////////
-// CSchema contained object helpers
 
 
 //////////////////////////////////////////////////////////////////////
@@ -660,7 +573,5 @@ const wchar_t* CSchema::uriComments				= L"http://www.shareaza.com/schemas/comme
 const wchar_t* CSchema::uriBitTorrent				= L"http://www.shareaza.com/schemas/bittorrent.xsd";
 
 
-//////////////////////////////////////////////////////////////////////
-// CSchemaColumns 列配置读写
 
 

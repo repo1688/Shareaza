@@ -5,7 +5,6 @@
 #include "G1Packet.h"
 #include "Neighbours.h"
 #include "Buffer.h"
-#include "Statistics.h"
 
 //////////////////////////////////////////////////////////////////////
 // CG1PacketBuffer construction
@@ -68,7 +67,6 @@ void CG1PacketBuffer::Add(CG1Packet* pPacket, BOOL bBuffered)
 	{
 		// Count the packet that was overwritten as dropped and lost
 		m_nDropped++;
-		Statistics.Current.Gnutella1.Lost++; // Our count of how many packets we lost before being able to send
 	}
 }
 
@@ -259,7 +257,6 @@ CG1Packet* CG1PacketBufferType::Get(uint32_t dwExpire, int32_t* pnTotal, int32_t
 			if ( pnDropped ) (*pnDropped)++; // This is one more packet dropped
 
 			// Count this in statistics as a lost packet
-			Statistics.Current.Gnutella1.Lost++;
 
 			// Tell the packet we're no longer pointing to it from here
 			pPacket->Release();

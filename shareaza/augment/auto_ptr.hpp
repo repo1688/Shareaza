@@ -4,6 +4,14 @@
 namespace augment
 {
 
+	// 确保 T 为完整类型后 delete，禁止删除不完整类型
+	template<typename T>
+	inline void checked_delete(T* p) noexcept
+	{
+		static_assert( sizeof( T ) > 0, "checked_delete requires a complete type" );
+		delete p;
+	}
+
 	template<typename element_type, bool opt = false>
 	class auto_ptr_ref
 	{
@@ -67,7 +75,7 @@ namespace augment
 		~auto_ptr() throw()
 		{
 			if ( get() != NULL )
-				boost::checked_delete( get() );
+				checked_delete( get() );
 		};
 
 		auto_ptr& operator=(auto_ptr& other) throw()
@@ -113,16 +121,16 @@ namespace augment
 		void reset(element_type* ptr = NULL) throw()
 		{
 			if ( ptr != get() && get() != NULL )
-				boost::checked_delete( get() );
+				checked_delete( get() );
 			ptr_ = ptr;
 		}
 
 		template<typename target_element_type>
 		operator auto_ptr_ref< target_element_type,
-				boost::is_same< target_element_type, element_type >::value >() throw()
+				std::is_same< target_element_type, element_type >::value >() throw()
 		{
 			return auto_ptr_ref< target_element_type,
-				boost::is_same< target_element_type, element_type >::value >( &ptr_, get() );
+				std::is_same< target_element_type, element_type >::value >( &ptr_, get() );
 		}
 	private:
 		const void* ptr_;

@@ -30,7 +30,6 @@ public:
 	uint32_t			m_nScanCookie;
 	uint32_t			m_nUpdateCookie;
 	uint32_t			m_nSelectCookie;
-	uint32_t			m_nListCookie;
 	uint32_t			m_nIndex;
 	FILETIME		m_pTime;
 	QWORD			m_nVirtualBase;

@@ -20,7 +20,6 @@
 #include "QueryKeys.h"
 #include "RouteCache.h"
 #include "SearchManager.h"
-#include "Statistics.h"
 #include "Transfers.h"
 #include "UVLoop.h"
 
@@ -1468,7 +1467,6 @@ BOOL CNetwork::RoutePacket(CG2Packet* pPacket)
 			Datagrams.Send( &pEndpoint, pPacket, FALSE );
 		}
 
-		Statistics.Current.Gnutella2.Routed++;
 	}
 
 	return TRUE;
@@ -1605,11 +1603,6 @@ BOOL CNetwork::RouteHits(CQueryHit* pHits, CPacket* pPacket)
 		pPacket = CG2Packet::New( G2_PACKET_HIT_WRAP, (CG1Packet*)pPacket );
 		Datagrams.Send( &pEndpoint, pPacket, TRUE );
 	}
-
-	if ( pPacket->m_nProtocol == PROTOCOL_G1 )
-		Statistics.Current.Gnutella1.Routed++;
-	else if ( pPacket->m_nProtocol == PROTOCOL_G2 )
-		Statistics.Current.Gnutella2.Routed++;
 
 	return TRUE;
 }

@@ -26,7 +26,6 @@ class CQueryHit;
 class CMatchFile;
 class CResultFilters;
 class CDownload;
-class CMetaList;
 class CXMLElement;
 
 typedef struct
@@ -69,14 +68,6 @@ public:
 	CResultFilters*	m_pResultFilters;
 	CMatchFile**	m_pFiles;				// File list
 	uint32_t			m_nFiles;				// File list size
-	uint32_t			m_nItems;				// Total number of visible items (filtered files + expanded hits)
-	uint32_t			m_nFilteredFiles;		// Total number of filtered files
-	uint32_t			m_nFilteredHits;		// Total number of filtered files hits
-	uint32_t			m_nGnutellaHits;		// Total number of filtered files hits got by G1/G2
-	uint32_t			m_nED2KHits;			// Total number of filtered files hits got by ED2K
-	BOOL			m_bUpdated;
-	uint32_t			m_nUpdateMin;
-	uint32_t			m_nUpdateMax;
 	CListCompat< CMatchFile* > m_pSelectedFiles;
 	CListCompat< CQueryHit* > m_pSelectedHits;
 protected:
@@ -141,7 +132,6 @@ public:
 	CMatchFile*	m_pNextED2K;
 	CMatchFile*	m_pNextBTH;
 	CMatchFile*	m_pNextMD5;
-	std::wstring		m_sSize;
 	TRISTATE	m_bBusy;
 	TRISTATE	m_bPush;
 	TRISTATE	m_bStable;
@@ -233,7 +223,6 @@ public:
 	// Get country code of best Hit
 
 	// Get schema of best Hit
-	CSchemaPtr	GetBestSchema() const;
 	
 	// Get measured of best Hit
 
@@ -248,14 +237,12 @@ public:
 	// Get some data for interface
 
 	// Output some data
-	void		AddHitsToXML(CXMLElement* pXML) const;
 
 	void		SanityCheck();
 
 protected:
 	CQueryHit*	m_pHits;
 	CQueryHit*	m_pBest;
-	TRISTATE	m_bLibraryStatus;
 	TRISTATE	m_bExisting;
 
 	void		Added(CQueryHit* pHit);

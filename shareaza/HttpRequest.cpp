@@ -15,11 +15,7 @@ CHttpRequest::CHttpRequest() :
 	m_hInternet( NULL ),
 	m_nLimit( 0 ),
 	m_nStatusCode( 0 ),
-//	m_pPost( NULL ),
 	m_pResponse( NULL ),
-	m_hNotifyWnd( NULL ),
-	m_nNotifyMsg( NULL ),
-	m_nNotifyParam( NULL ),
 	m_bUseCookie( true )
 {
 }
@@ -45,8 +41,6 @@ void CHttpRequest::Clear()
 	m_sStatusString.clear();
 	m_pResponseHeaders.RemoveAll();
 	
-//	if ( m_pPost != NULL ) delete m_pPost;
-//	m_pPost = NULL;
 	
 	if ( m_pResponse != NULL ) delete m_pResponse;
 	m_pResponse = NULL;
@@ -276,11 +270,6 @@ void CHttpRequest::OnRun()
 			InternetCloseHandle( m_hInternet );
 			m_hInternet = NULL;
 		}
-	}
-
-	if ( m_hNotifyWnd )
-	{
-		PostMessage( m_hNotifyWnd, m_nNotifyMsg, m_nNotifyParam, 0 );
 	}
 }
 

@@ -92,7 +92,7 @@ void CScheduler::Execute(const std::wstring& sTaskData)
 
 	case SYSTEM_EXIT:
 		// Close self
-		PostMainWndMessage( WM_CLOSE );
+		PostCoreEvent( CORE_SHUTDOWN );
 		break;
 
 	case SYSTEM_SHUTDOWN:
@@ -100,59 +100,13 @@ void CScheduler::Execute(const std::wstring& sTaskData)
 		if ( SetShutdownRights()&& ShutDownComputer() )
 		{
 			// Close Shareaza if shutdown successfully started
-			PostMainWndMessage( WM_CLOSE );
+			PostCoreEvent( CORE_SHUTDOWN );
 		}
 		break;
 
 	case SYSTEM_START:
 		// Unexpected
 		break;
-	}
-}
-
-void CScheduler::Execute(HWND hWnd, const std::wstring& sTaskData)
-{
-	DWORD_PTR dwResult;
-
-	// Execute the selected scheduled task
-	int32_t nAction = _wtoi( sTaskData.c_str() );
-	switch ( nAction )
-	{
-	case SYSTEM_EXIT:
-		// Close remote Shareaza
-		if ( hWnd )
-		{
-			SendMessageTimeout( hWnd, WM_CLOSE, 0, 0, SMTO_NORMAL, 250, &dwResult );
-		}
-		return;
-
-	case SYSTEM_SHUTDOWN:
-		// Begin shutdown
-		if ( SetShutdownRights() && ShutDownComputer() )
-		{
-			// Close remote Shareaza
-			if ( hWnd )
-			{
-				SendMessageTimeout( hWnd, WM_CLOSE, 0, 0, SMTO_NORMAL, 250, &dwResult );
-			}
-		}
-		return;
-
-	case SYSTEM_START:
-		// Unexpected
-		return;
-	}
-
-	// Just pass data to already running Shareaza
-	if ( hWnd )
-	{
-		COPYDATASTRUCT cd =
-		{
-			COPYDATA_SCHEDULER,
-			(DWORD)( sTaskData.length() * sizeof( wchar_t ) ),
-			(PVOID)sTaskData.c_str()
-		};
-		SendMessageTimeout( hWnd, WM_COPYDATA, NULL, (WPARAM)&cd, SMTO_NORMAL, 250, &dwResult );
 	}
 }
 

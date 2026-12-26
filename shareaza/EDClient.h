@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Transfer.h"
-#include "HostBrowser.h"
 
 class CEDPacket;
 class CDownload;
@@ -62,7 +61,6 @@ public:
 	CUploadTransferED2K*	m_pUploadTransfer;
 	bool					m_bCallbackRequested;
 	BOOL					m_bSeeking;
-	uint32_t					m_nRunExCookie;
 
 	BOOL		m_bCommentSent;
 
@@ -93,7 +91,6 @@ protected:
 	void	DetachDownload();
 	void	DetachUpload();
 	void	NotifyDropped();
-	CHostBrowser*	GetBrowser() const;
 
 	// Get download transfer source
 	CDownloadSource* GetSource() const;

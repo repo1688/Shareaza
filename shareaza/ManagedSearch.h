@@ -76,9 +76,7 @@ public:
 	BOOL			m_bAllowDC;					// DC++ search enabled
 	BOOL			m_bReceive;
 	uint32_t			m_nHits;					// Total hits
-	uint32_t			m_nHubs;					// Number of G2 hubs searched
 	uint32_t			m_nLeaves;					// Number of G2 leaves searched
-	uint32_t			m_nQueryCount;				// Total Gnutella2 queries sent
 	uint32_t			m_tLastED2K;				// Time an ed2k server was last searched
 	uint32_t			m_tMoreResults;				// Time more results were requested from an ed2k server
 

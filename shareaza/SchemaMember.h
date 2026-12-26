@@ -32,11 +32,8 @@ public:
 
 	BOOL		m_bPrompt;
 	Format		m_nFormat;
-	int32_t			m_nColumnWidth;
 	int32_t			m_nColumnAlign;
 
-	std::wstring		m_sLinkURI;
-	std::wstring		m_sLinkName;
 
 	inline POSITION GetItemIterator() const
 	{

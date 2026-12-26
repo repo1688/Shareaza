@@ -3,9 +3,12 @@
 #include "Resource.h"
 #include "ComObject.h"
 
+#include <atomic>
+
 class CBuffer;
 
 class CShareazaFile;
+class CShareazaURL;
 
 
 ;
@@ -35,7 +38,6 @@ public:
 	std::wstring m_strPrinterName;
 	std::wstring m_strDriverName;
 	std::wstring m_strPortName;
-	std::wstring m_strRestartIdentifier;
 
 protected:
 	void ParseParamFlag(const char* pszParam);
@@ -50,9 +52,7 @@ public:
 
 	virtual void ParseParam(const wchar_t* pszParam, BOOL bFlag, BOOL bLast);
 
-	BOOL	m_bTray;
 	BOOL	m_bNoSplash;
-	BOOL	m_bNoAlphaWarning;
 	BOOL	m_bHelp;
 	std::wstring	m_sTask;
 	BOOL	m_bWait;
@@ -66,7 +66,7 @@ private:
 
 // MFC 移除阶段 3.3：CShareazaApp 不再继承 CWinApp，改为普通类。
 // DECLARE_DYNAMIC / DECLARE_MESSAGE_MAP 一并去除；Run()/InitInstance()/ExitInstance()
-// 仍保留为普通成员函数，_tWinMain 入口在 Shareaza.cpp 底部手动提供。
+// 仍保留为普通成员函数，wmain 入口在 Shareaza.cpp 底部手动提供。
 // 传输层仅通过 theApp 访问普通成员（m_hCryptProv/m_nVersion/m_bLive 等），无 MFC 依赖。
 class CShareazaApp
 {
@@ -83,11 +83,10 @@ public:
 	std::wstring				m_sSmartAgent;				// Shareaza x.x.x.x
 	std::wstring				m_sBuildDate;
 	std::wstring				m_strBinaryPath;			// Shareaza.exe path
-	// MFC 移除阶段 3.3：m_pSafeWnd/m_bBusy 已移除，主窗口句柄统一由全局 g_hMainWnd 承载
+	// 深度去 GUI：无主窗口句柄，交互与退出信号经 m_hMainWakeup/m_bShutdownRequested
 	volatile bool		m_bInteractive;				// Shareaza begins initialization
 	volatile bool		m_bLive;					// Shareaza fully initialized
 	volatile bool		m_bClosing;					// Shareaza begins closing
-	bool				m_bIsServer;				// Is OS a Server version
 	bool				m_bIsVistaOrNewer;			// Is OS Vista or newer
 	bool				m_bLimitedConnections;		// Networking is limited (XP SP2)
 	
@@ -99,9 +98,19 @@ public:
 	// Kernel functions
 	HRESULT		(WINAPI *m_pRegisterApplicationRestart)( __in_opt PCWSTR pwzCommandline, __in uint32_t dwFlags );
 
-	// Shell functions
-	HINSTANCE			m_hUser32;
-	BOOL		(WINAPI *m_pfnChangeWindowMessageFilter)(UINT message, uint32_t dwFlag);
+	// 深度去 GUI：主线程任务与优雅退出信号（替代内部 WM_* 消息）
+	HANDLE				m_hMainWakeup;
+	std::atomic<bool>	m_bShutdownRequested;
+	std::atomic<bool>	m_bSanityRequested;
+	void				SignalMainThread();
+	void				RequestShutdown();
+	void				ScheduleSanityCheck();
+	void				DrainMainTasks();
+	void				OnNowUploading(const std::wstring& sPath);
+	void				HandleURL(CShareazaURL* pURL);
+	void				HandleTorrent(const std::wstring& sPath);
+	void				HandleImport(const std::wstring& sPath);
+	bool				IsShutdownRequested() const { return m_bShutdownRequested.load(); }
 
 	void				ShowStartupText();
 	// Log to file and to system window
@@ -138,7 +147,7 @@ public:
 	BOOL				WriteProfileString(const wchar_t* lpszSection, const wchar_t* lpszEntry, const wchar_t* lpszValue = NULL);
 
 	// MFC 移除 phase 0：InitInstance/ExitInstance/Run 原是 CWinApp 虚函数 override，
-	// 现在改为 public 普通成员——自由函数入口 _tWinMain 直接调用。
+	// 现在改为 public 普通成员——自由函数入口 wmain 直接调用。
 	BOOL				InitInstance();
 	int32_t					ExitInstance();
 	int32_t					Run();
@@ -171,11 +180,17 @@ BOOL IsRunAsAdmin();
 // Root data directory used by the application (always <workspace>\AppData)
 std::wstring GetShareazaAppDataPath();
 
-// Post message to main window in safe way
-BOOL PostMainWndMessage(UINT Msg, WPARAM wParam = NULL, LPARAM lParam = NULL);
-
-// MFC 移除阶段 3.0：全局主窗口句柄，替代 AfxGetMainWnd() 的逐步迁移载体
-extern HWND g_hMainWnd;
+// 深度去 GUI 阶段 4：内部核心事件（完全脱离 Windows 消息与窗口句柄）
+enum CoreEvent : uint32_t
+{
+	CORE_SHUTDOWN		= 1,
+	CORE_SANITY_CHECK,
+	CORE_NOW_UPLOADING,
+	CORE_URL,
+	CORE_TORRENT,
+	CORE_IMPORT,
+};
+BOOL PostCoreEvent(CoreEvent eEvent, uintptr_t wParam = 0, uintptr_t lParam = 0);
 
 BOOL	LoadString(std::wstring& str, UINT nID);
 std::wstring	LoadString(UINT nID);
@@ -230,11 +245,6 @@ bool SaveGUID(const std::wstring& sFilename, const Hashes::Guid& oGUID);
 // Get Win32 API error description
 std::wstring GetErrorString(uint32_t dwError = GetLastError());
 
-// Show message box using GetErrorString() message
-
-// Do message loop
-void SafeMessageLoop();
-
 // Use with whole numbers only
 
 template <typename T>
@@ -263,22 +273,7 @@ int32_t GetRandomNum<int32_t>(const int32_t& min, const int32_t& max);
 template <>
 int64_t GetRandomNum<int64_t>(const int64_t& min, const int64_t& max);
 
-#define WM_URL				(WM_APP+105)	// Open URL ( WPARAM: CShareazaURL* pURL, LPARAM: unused )
-#define WM_SANITY_CHECK		(WM_APP+115)	// Run allsystem check against banned hosts ( WPARAM: unused, LPARAM: unused )
-#define WM_NOWUPLOADING		(WM_APP+117)	// New upload notification ( WPARAM: unused, LPARAM: std::wstring* pFilename )
-#define WM_TORRENT			(WM_APP+118)	// Open torrent file ( WPARAM: const wchar_t* szFilename, LPARAM: unused )
-#define WM_IMPORT			(WM_APP+119)	// Import hub list file ( WPARAM: const wchar_t* szFilename, LPARAM: unused )
 
-// WM_COPYDATA types
-#define COPYDATA_SCHEDULER	0				// Scheduler task ( lpData: const wchar_t* szTaskData - encoded string )
-#define COPYDATA_OPEN		1				// Open file ( lpData: const wchar_t* szFilename - file name or URL )
-#define COPYDATA_ADDDOWNLOAD	2			// Add download ( lpData: url\0destdir\0 - UTF-16 string pair )
-
-#define ID_PLUGIN_FIRST	27000
-#define ID_PLUGIN_LAST	27999
-
-#define PANEL_WIDTH			200				// Left panel default size in pixels (Home, Search, IRC tabs)
-#define THUMB_STORE_SIZE	128				// Thumbnail dimensions (128x128 px)
 
 #define HTTP_HEADER_MAX_LINE	(256 * 1024)// Maximum allowed size of single HTTP-header line (256 Kb)
 
@@ -288,9 +283,6 @@ int64_t GetRandomNum<int64_t>(const int64_t& min, const int64_t& max);
 #define CLIENT_NAME_T		L"" CLIENT_NAME
 
 #define MOD_CLIENT_NAME_T	L"i" CLIENT_NAME_T
-
-// Client's main window class name
-#define CLIENT_HWND			CLIENT_NAME_T L"MainWnd"
 
 // Client's settings key
 #define REGISTRY_KEY		L"Software\\" CLIENT_NAME_T L"\\" CLIENT_NAME_T
@@ -312,7 +304,6 @@ int64_t GetRandomNum<int64_t>(const int64_t& min, const int64_t& max);
 
 #define WEB_SITE			"https://github.com/ansani/Shareaza/releases"
 #define WEB_SITE_T			L"" WEB_SITE
-#define CONNECTION_SITE_T	L"https://connectiontest.kirurusec.com/"
 
 // URLs used by Shareaza
 // -----------------------------------------------------------------------
@@ -346,13 +337,6 @@ int64_t GetRandomNum<int64_t>(const int64_t& min, const int64_t& max);
 // ID_HELP_TORRENT	help/?torrentencoding					Torrent Encoding Help
 // -				?id=support								BugTrap
 
-
-// Drag-n-drop stuff
-
-#define MAX_DRAG_SIZE		256
-#define MAX_DRAG_SIZE_2		(MAX_DRAG_SIZE/2)
-#define DRAG_COLOR_KEY		(RGB(250,255,250))	// Light-green
-#define DRAG_HOVER_TIME		1000				// Dragging mouse press button after X ms
 
 extern const wchar_t* const RT_BMP;
 extern const wchar_t* const RT_JPEG;

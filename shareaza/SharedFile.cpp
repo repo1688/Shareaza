@@ -38,7 +38,6 @@ CLibraryFile::CLibraryFile(CLibraryFolder* pFolder, const wchar_t* pszName) :
 ,	m_nScanCookie		( 0ul )
 ,	m_nUpdateCookie		( 0ul )
 ,	m_nSelectCookie		( 0ul )
-,	m_nListCookie		( 0ul )
 ,	m_pFolder			( pFolder )
 ,	m_nIndex			( 0ul )
 ,	m_bShared			( TRI_UNKNOWN )

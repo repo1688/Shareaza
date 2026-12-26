@@ -1252,7 +1252,6 @@ BOOL CDownloadTransferHTTPS::OnHeadersComplete()
 		else
 		{
 			// Extend the period of keeping it in the failed sources list
-			pBadSource->m_nTimeAdded = GetTickCount();
 			Close( TRI_FALSE );
 			return FALSE;
 		}

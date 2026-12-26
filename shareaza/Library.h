@@ -95,5 +95,4 @@ protected:
 
 extern CLibrary Library;
 
-#include "LibraryList.h"
 #include "LibraryMaps.h"

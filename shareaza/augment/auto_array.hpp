@@ -4,6 +4,14 @@
 namespace augment
 {
 
+// 确保 T 为完整类型后 delete[]，禁止删除不完整类型
+template<typename T>
+inline void checked_array_delete(T* p) noexcept
+{
+	static_assert( sizeof( T ) > 0, "checked_array_delete requires a complete type" );
+	delete[] p;
+}
+
 template<typename T>
 class auto_array
 {
@@ -36,7 +44,7 @@ public:
 	~auto_array() throw()
 	{
 		if ( get() != NULL )
-			boost::checked_array_delete( get() );
+			checked_array_delete( get() );
 	};
 
 	auto_array& operator=(auto_array& other) throw()
@@ -67,7 +75,7 @@ public:
 	void reset(element_type* ptr = NULL) throw()
 	{
 		if ( ptr != get() && get() != NULL )
-			boost::checked_array_delete( get() );
+			checked_array_delete( get() );
 		ptr_ = ptr;
 	}
 

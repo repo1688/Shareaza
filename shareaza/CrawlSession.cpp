@@ -115,7 +115,6 @@ void CCrawlSession::OnCrawl(const SOCKADDR_IN* pHost, CG2Packet* pPacket)
 
 	pNode->OnCrawl( this, pPacket );
 
-	// pNode->Dump();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -145,7 +144,6 @@ CCrawlNode* CCrawlSession::Find(const IN_ADDR* pAddress, BOOL bCreate)
 	m_pNodes.push_back( pNode );
 	// Phase 4: POSITION hack - 保存最后插入的 iterator* 作为唯一标识
 	auto pIt = new CListCompat<CCrawlNode*>::const_iterator( std::prev( m_pNodes.end() ) );
-	pNode->m_nUnique = (POSITION)pIt;
 
 	return pNode;
 }
@@ -160,13 +158,9 @@ CCrawlNode::CCrawlNode()
 
 	m_nType			= ntUnknown;
 	m_nLeaves		= 0;
-	m_nLatitude		= 0;
-	m_nLongitude	= 0;
 
-	m_tDiscovered	= static_cast< uint32_t >( time( NULL ) );
 	m_tCrawled		= 0;
 	m_tResponse		= 0;
-	m_nUnique		= NULL;
 }
 
 CCrawlNode::~CCrawlNode()
@@ -261,8 +255,6 @@ void CCrawlNode::OnNode(CCrawlSession* pSession, CG2Packet* pPacket, uint32_t /*
 		m_nType			= bHub ? ntHub : ntLeaf;
 		m_nLeaves		= nLeafs;
 		m_sNick			= strNick;
-		m_nLatitude		= nLatitude;
-		m_nLongitude	= nLongitude;
 
 		wprintf( L"CRAWL: Found %s, %s(%i), \"%s\", lat: %.3f, lon: %.3f :\n", WideFromAscii( inet_ntoa( pHost.sin_addr  ) ).c_str(), bHub ? L"hub" : L"leaf", nLeafs, strNick.c_str(), double( nLatitude ), double( nLongitude ) );
 	}
@@ -276,8 +268,6 @@ void CCrawlNode::OnNode(CCrawlSession* pSession, CG2Packet* pPacket, uint32_t /*
 			pNode->m_nType		= nType;
 			pNode->m_nLeaves	= nLeafs;
 			pNode->m_sNick		= strNick;
-			pNode->m_nLatitude	= nLatitude;
-			pNode->m_nLongitude	= nLongitude;
 		}
 
 		if ( std::find( m_pNeighbours.begin(), m_pNeighbours.end(), pNode ) == m_pNeighbours.end() )

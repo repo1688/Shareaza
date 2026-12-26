@@ -67,19 +67,11 @@
 #define _CRT_SECURE_CPP_OVERLOAD_STANDARD_NAMES 1		// Enable secure template overloads
 #define _CRT_SECURE_CPP_OVERLOAD_STANDARD_NAMES_COUNT 1	// Enable secure template overloads
 
-#define BOOST_USE_WINDOWS_H
-#define BOOST_DISABLE_ASSERTS
-#ifndef _WIN64
-#define BOOST_BIND_ENABLE_STDCALL 1
-#define BOOST_MEM_FN_ENABLE_STDCALL 1
-#endif
-
 #pragma warning ( push )			// Suppress Microsoft warnings
 
 #pragma warning ( disable : 4302 )	// afxwin4.inl : 'type cast' : truncation from 'HIMAGELIST' to 'WCHAR'
 #pragma warning ( disable : 4668 )	// 'symbol' is not defined as a preprocessor macro, replacing with '0' for '#if/#elif'
 #pragma warning ( disable : 4917 )	// ocidl.h : 'symbol' a GUID can only be associated with a class, interface or namespace
-#pragma warning ( disable : 4371 )	// boost : layout of class may have changed from a previous version of the compiler due to better packing of member
 #pragma warning ( disable : 4987 )	// nonstandard extension used: 'throw (...)'
 #pragma warning ( disable : 4996 )	// Function call with parameters that may be unsafe
 
@@ -126,11 +118,13 @@ typedef void* POSITION;		// 容器迭代句柄（CListCompat / CAtlMapCompat 使
 //
 
 #include <algorithm>
+#include <array>
 #include <list>
 #include <map>
 #include <unordered_map>
 #include <set>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
 #include <limits>
@@ -139,18 +133,6 @@ typedef void* POSITION;		// 容器迭代句柄（CListCompat / CAtlMapCompat 使
 #include <cwchar>
 #include <ctime>
 #include <memory>
-
-//
-// Boost
-//
-
-#include <boost/array.hpp>
-#include <boost/bind.hpp>
-#include <boost/checked_delete.hpp>
-#include <boost/ptr_container/ptr_list.hpp>
-#include <boost/shared_ptr.hpp>
-#include <boost/type_traits.hpp>
-#include <boost/utility.hpp>
 
 //
 // Standard headers
@@ -894,7 +876,7 @@ private:
 	CGuarded& operator=(const CGuarded&);
 };
 
-typedef boost::shared_ptr< CRazaCriticalSection > CCriticalSectionPtr;
+typedef std::shared_ptr< CRazaCriticalSection > CCriticalSectionPtr;
 
 template< typename T, typename L >
 class CLocked

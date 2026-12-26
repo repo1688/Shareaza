@@ -39,22 +39,15 @@
 #define IDS_HANDSHAKE_NEEDAPEER         16157
 #define IDS_HANDSHAKE_NOTG2             16159
 #define IDS_PROTOCOL_TOO_LARGE          16192
-#define IDS_DOWNLOAD_CONNECTING         16264
-#define IDS_DOWNLOAD_FRAGMENT_END       16268
 #define IDS_DOWNLOAD_BAD_PUSH           16284
 #define IDS_DOWNLOAD_UNKNOWN_PUSH       16285
-#define IDS_DOWNLOAD_HASHSET_ERROR      16312
 #define IDS_UPLOAD_NOHTTP               16320
 #define IDS_UPLOAD_DROPPED              16323
 #define IDS_UPLOAD_REQUEST_TIMEOUT      16324
-#define IDS_UPLOAD_BUSY_OLD             16327
-#define IDS_UPLOAD_CONTENT              16330
 #define IDS_UPLOAD_TRAFFIC_TIMEOUT      16342
-#define IDS_UPLOAD_PARTIAL_CONTENT      16346
 #define IDS_UPLOAD_BUSY_FAST            16347
 #define IDS_UPLOAD_BUSY_HOST            16351
 #define IDS_UPLOAD_QUEUE_TIMEOUT        16359
-#define IDS_UPLOAD_BUSY_QUEUE           16360
 #define IDS_UPLOAD_QUEUE_TORRENT        16363
 #define IDS_UPLOAD_QUEUE_HISTORY        16364
 #define IDS_UPLOAD_QUEUE_QUEUE          16366
@@ -91,7 +84,6 @@
 #define IDS_BT_CLIENT_CONNECT_TIMEOUT   17473
 #define IDS_BT_CLIENT_HANDSHAKE_TIMEOUT 17474
 #define IDS_BT_CLIENT_LOST              17475
-#define IDS_BT_CLIENT_WRONG_GUID        17476
 #define IDS_BT_CLIENT_WRONG_FILE        17477
 #define IDS_BT_CLIENT_UNKNOWN_FILE      17478
 #define IDS_BT_CLIENT_INACTIVE_FILE     17480
@@ -142,15 +134,6 @@
 #define IDS_STATUS_SOURCESOF            20137
 #define IDS_COMMANDLINE                 20246
 #define IDS_SCHEMA_LOAD_ERROR           20247
-#define ID_HELP_HOMEPAGE                32851
-#define ID_HELP_WEB_1                   32852
-#define ID_HELP_WEB_2                   32853
-#define ID_HELP_WEB_3                   32854
-#define ID_HELP_WEB_4                   32855
-#define ID_HELP_WEB_5                   32856
-#define ID_HELP_WEB_6                   32857
-#define ID_HELP_FAQ                     32858
-#define ID_HELP_GUIDE                   32859
 #define ID_NETWORK_NULL                 33058
 #define ID_NETWORK_G2                   33080
 #define ID_NETWORK_G1                   33081
@@ -160,13 +143,6 @@
 #define ID_NETWORK_BT                   33085
 #define ID_NETWORK_KAD                  33103
 #define ID_NETWORK_DC                   33108
-#define ID_HELP_FORUMS                  33120
-#define ID_HELP_UPDATE                  33121
-#define ID_HELP_ROUTER                  33124
-#define ID_HELP_SECURITY                33125
-#define ID_HELP_CODEC                   33126
-#define ID_HELP_TEST                    33127
-#define ID_HELP_TORRENT                 33128
 
 // Next default values for new objects
 // 

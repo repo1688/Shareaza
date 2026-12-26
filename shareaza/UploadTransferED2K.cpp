@@ -6,7 +6,6 @@
 #include "UploadQueue.h"
 #include "UploadQueues.h"
 #include "UploadTransferED2K.h"
-#include "Statistics.h"
 #include "EDClient.h"
 #include "EDPacket.h"
 
@@ -111,7 +110,7 @@ BOOL CUploadTransferED2K::Request(const Hashes::Ed2kHash& oED2K)
 	{
 		wprintf( L"Uploading file \"%s\" to host %s...\n", m_sName.c_str(), m_sAddress.c_str() );
 
-		PostMainWndMessage( WM_NOWUPLOADING, 0, (LPARAM)new std::wstring( m_pBaseFile->m_sPath ) );
+		PostCoreEvent( CORE_NOW_UPLOADING, 0, (uintptr_t)new std::wstring( m_pBaseFile->m_sPath ) );
 	}
 
 	m_nRanking = -1;
@@ -570,7 +569,6 @@ BOOL CUploadTransferED2K::DispatchNextChunk()
 
 	QWORD nPacket = min( m_nLength - m_nPosition, 1024000ull ); // 1000 KB
 
-	Statistics.Current.Uploads.Volume += ( nPacket / 1024 );
 
 	while ( nPacket )
 	{
@@ -663,7 +661,6 @@ BOOL CUploadTransferED2K::DispatchNextChunk()
 		m_nUploaded += nChunk;
 	}
 
-	//m_pClient->Send( NULL );
 
 	return TRUE;
 }

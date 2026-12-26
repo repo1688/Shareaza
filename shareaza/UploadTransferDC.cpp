@@ -7,7 +7,6 @@
 #include "UploadTransfer.h"
 #include "UploadTransferDC.h"
 #include "Settings.h"
-#include "Statistics.h"
 #include "Transfers.h"
 #include "Uploads.h"
 #include "UploadFile.h"
@@ -192,7 +191,6 @@ BOOL CUploadTransferDC::OnWrite()
 			m_nPosition += nRead;
 			m_nUploaded += nRead;
 
-			Statistics.Current.Uploads.Volume += ( nRead / 1024 );
 		}
 	}
 	else if ( m_nState >= upsResponse )
@@ -471,7 +469,7 @@ BOOL CUploadTransferDC::SendFile()
 	{
 		wprintf( L"Uploading file \"%s\" to host %s...\n", m_sName.c_str(), m_sAddress.c_str() );
 		
-		PostMainWndMessage( WM_NOWUPLOADING, 0, (LPARAM)new std::wstring( m_pBaseFile->m_sPath ) );
+		PostCoreEvent( CORE_NOW_UPLOADING, 0, (uintptr_t)new std::wstring( m_pBaseFile->m_sPath ) );
 	}
 	
 	wprintf( L"Sending upload content range %I64i-%I64i from \"%s\" to host %s (%s).\n", m_nOffset, m_nOffset + m_nLength - 1, m_sName.c_str(), m_sAddress.c_str(), m_sUserAgent.c_str() );

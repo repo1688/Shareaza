@@ -370,8 +370,6 @@ BOOL CDownloadTransferBT::ShowInterest(Fragments::List* oPossible)
 		else
 			m_pClient->NotInterested();
 
-		//if ( ! bInterested )
-		//	m_oRequested.clear();
 	}
 
 	return bInterested;
@@ -401,7 +399,6 @@ BOOL CDownloadTransferBT::OnChoked(CBTPacket* /*pPacket*/)
 			(DWORD)( pFragment->size() ) );
 	}*/
 
-	//m_oRequested.clear();
 
 	return TRUE;
 }
@@ -412,7 +409,6 @@ BOOL CDownloadTransferBT::OnUnchoked(CBTPacket* /*pPacket*/)
 
 	m_bChoked = FALSE;
 	SetState( dtsTorrent );
-	//m_oRequested.clear();
 
 	wprintf( L"Download from %s was Unchoked.\n", m_sAddress.c_str() );
 

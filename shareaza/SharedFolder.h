@@ -2,7 +2,6 @@
 
 #include "LibraryFolders.h"
 
-class CLibraryList;
 class CXMLElement;
 
 namespace tinyxml2 { class XMLElement; }
@@ -57,7 +56,6 @@ public:
 	CLibraryFile*	GetNextFile(POSITION& pos) const;
 	CLibraryFile*	GetFile(const wchar_t* pszName) const;
 	uint32_t			GetFileCount() const;
-	uint32_t			GetFileList(CLibraryList* pList, BOOL bRecursive) const;
 	uint32_t			GetSharedCount(BOOL bRecursive) const;
 	std::wstring			GetRelativeName() const;
 

@@ -3,7 +3,6 @@
 #include "Shareaza.h"
 #include "Settings.h"
 #include "Buffer.h"
-#include "Statistics.h"
 #include "Network.h"
 #include "Datagrams.h"
 #include "Datagram.h"
@@ -394,13 +393,10 @@ BOOL CDatagrams::Send(const SOCKADDR_IN* pHost, CPacket* pPacket, BOOL bRelease,
 		switch ( pPacket->m_nProtocol )
 		{
 		case PROTOCOL_G1:
-			Statistics.Current.Gnutella1.Outgoing++;
 			break;
 		case PROTOCOL_ED2K:
-			Statistics.Current.eDonkey.Outgoing++;
 			break;
 		case PROTOCOL_BT:
-			Statistics.Current.BitTorrent.Outgoing++;
 			break;
 		default:
 			;
@@ -470,7 +466,6 @@ BOOL CDatagrams::Send(const SOCKADDR_IN* pHost, CPacket* pPacket, BOOL bRelease,
 	*pHash = pDG;
 
 	m_nOutPackets++;
-	Statistics.Current.Gnutella2.Outgoing++;
 
 #ifdef DEBUG_UDP
 	wprintf( L"UDP: Queued SGP (#%i) x%i for %s:%lu\n", pDG->m_nSequence, pDG->m_nCount, WideFromAscii( inet_ntoa( pDG->m_pHost.sin_addr  ) ).c_str(), htons( pDG->m_pHost.sin_port ) );
@@ -497,13 +492,10 @@ BOOL CDatagrams::Send(const SOCKADDR_IN6* pHost, CPacket* pPacket, BOOL bRelease
 		switch ( pPacket->m_nProtocol )
 		{
 		case PROTOCOL_G1:
-			Statistics.Current.Gnutella1.Outgoing++;
 			break;
 		case PROTOCOL_ED2K:
-			Statistics.Current.eDonkey.Outgoing++;
 			break;
 		case PROTOCOL_BT:
-			Statistics.Current.BitTorrent.Outgoing++;
 			break;
 		default:
 			;
@@ -585,7 +577,6 @@ BOOL CDatagrams::Send(const SOCKADDR_IN6* pHost, CPacket* pPacket, BOOL bRelease
 	*pHash = pDG;
 
 	m_nOutPackets++;
-	Statistics.Current.Gnutella2.Outgoing++;
 
 #ifdef DEBUG_UDP
 	wprintf( L"UDP: Queued SGP (#%i) x%i for %s:%lu\n", pDG->m_nSequence, pDG->m_nCount, WideFromAscii( inet_ntoa( pDG->m_pHost.sin_addr  ) ).c_str(), htons( pDG->m_pHost.sin_port ) );
@@ -777,7 +768,6 @@ BOOL CDatagrams::TryWrite()
 	}
 
 	m_mOutput.nTotal += nTotal;
-	Statistics.Current.Bandwidth.Outgoing += nTotal;
 
 	return TRUE;
 }
@@ -864,7 +854,6 @@ BOOL CDatagrams::TryRead(int32_t nIndex)
 	}
 
 	m_mInput.nTotal += nLength;
-	Statistics.Current.Bandwidth.Incoming += nLength;
 
 	if ( Network.IsFirewalledAddress( &pFrom.sin_addr, Settings.Connection.IgnoreOwnUDP, FALSE ) ||
 		Security.IsDenied( &pFrom.sin_addr ) )
@@ -917,7 +906,6 @@ BOOL CDatagrams::TryReadIPv6()
 	}
 
 	m_mInput.nTotal += nLength;
-	Statistics.Current.Bandwidth.Incoming += nLength;
 
 	if ( ! OnDatagram( &pFrom, m_pReadBuffer, nLength ) )
 	{
@@ -1257,7 +1245,6 @@ BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pHeade
 				}
 
 				// Keep it to check sequence numbers
-				// Remove( pDG );
 			}
 
 			return TRUE;
@@ -1302,7 +1289,6 @@ BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pHeade
 		}
 
 		// Don't remove it, keep it to check sequence numbers
-		// Remove( pDG, TRUE );
 	}
 
 	// Always add it to the list
@@ -1394,7 +1380,6 @@ BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN6* pHost, const SGP_HEADER* pHead
 				}
 
 				// Keep it to check sequence numbers
-				// Remove( pDG );
 			}
 
 			return TRUE;
@@ -1439,7 +1424,6 @@ BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN6* pHost, const SGP_HEADER* pHead
 		}
 
 		// Don't remove it, keep it to check sequence numbers
-		// Remove( pDG, TRUE );
 	}
 
 	// Always add it to the list

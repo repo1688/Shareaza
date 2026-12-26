@@ -20,7 +20,6 @@
 #include "RouteCache.h"
 #include "SearchManager.h"
 #include "Security.h"
-#include "Statistics.h"
 #include "Uploads.h"
 #include "VendorCache.h"
 #include "XML.h"
@@ -40,30 +39,16 @@ CG2Neighbour::CG2Neighbour(CNeighbour* pBase) :
 	m_tAdjust			( 0 ),
 	m_tLastPingIn			( 0 ),
 	m_tLastPingOut			( 0 ),
-	m_nCountPingIn			( 0 ),
-	m_nCountPingOut			( 0 ),
 	m_tLastRelayPingIn		( 0 ),
 	m_tLastRelayPingOut		( 0 ),
-	m_nCountRelayPingIn		( 0 ),
 	m_nCountRelayPingOut	( 0 ),
 	m_tLastRelayedPingIn	( 0 ),
 	m_tLastRelayedPingOut	( 0 ),
-	m_nCountRelayedPingIn	( 0 ),
-	m_nCountRelayedPingOut	( 0 ),
-	m_tLastKHLIn		( 0 ),
 	m_tLastKHLOut		( 0 ),
-	m_nCountKHLIn		( 0 ),
-	m_nCountKHLOut		( 0 ),
-	m_tLastLNIIn		( 0 ),
 	m_tLastLNIOut		( 0 ),
 	m_nCountLNIIn		( 0 ),
-	m_nCountLNIOut		( 0 ),
-	m_tLastHAWIn		( 0 ),
 	m_tLastHAWOut		( 0 ),
-	m_nCountHAWIn		( 0 ),
-	m_nCountHAWOut		( 0 ),
-	m_tLastQueryIn		( 0 ),
-	m_nCountQueryIn		( 0 )
+	m_tLastQueryIn		( 0 )
 {
 	wprintf( L"Gnutella2 connection with neighbour %s established successfully (%s).\n", m_sAddress.c_str(), m_sUserAgent.empty() ? L"Unknown" : m_sUserAgent.c_str() );
 
@@ -140,7 +125,6 @@ BOOL CG2Neighbour::OnRun()
 	{
 		Send( CG2Packet::New( G2_PACKET_PING ) );
 		m_tLastPingOut = tNow;
-		m_nCountPingOut++;
 	}
 
 	// We are unsure in our UDP capabilities therefore
@@ -203,7 +187,6 @@ BOOL CG2Neighbour::Send(CPacket* pPacket, BOOL bRelease, BOOL bBuffered)
 	if ( m_nState >= nrsConnected && pPacket->m_nProtocol == PROTOCOL_G2 )
 	{
 		m_nOutputCount++;
-		Statistics.Current.Gnutella2.Outgoing++;
 
 		if ( bBuffered )
 		{
@@ -213,7 +196,6 @@ BOOL CG2Neighbour::Send(CPacket* pPacket, BOOL bRelease, BOOL bBuffered)
 				m_pOutbound.pop_back();
 				pRemove->Release();
 				m_nOutbound--;
-				Statistics.Current.Gnutella2.Lost++;
 			}
 
 			pPacket->AddRef();
@@ -352,7 +334,6 @@ BOOL CG2Neighbour::ProcessPackets(CBuffer* pInput)
 		}
 		catch ( const CRazaException& )
 		{
-			// bSuccess = FALSE;		// SHOULD THIS BE LIKE THIS?
 			bSuccess = TRUE;
 		}
 
@@ -375,7 +356,6 @@ BOOL CG2Neighbour::OnPacket(CG2Packet* pPacket)
 {
 	m_nInputCount++;
 	m_tLastPacket = GetTickCount();
-	Statistics.Current.Gnutella2.Incoming++;
 
 	if ( IsIPv6Host() )
 		pPacket->SmartDump( &m_pHostIPv6, FALSE, FALSE, (DWORD_PTR)this );
@@ -432,7 +412,6 @@ BOOL CG2Neighbour::OnPacket(CG2Packet* pPacket)
 
 BOOL CG2Neighbour::OnPing(CG2Packet* pPacket, BOOL bTCP)
 {
-	Statistics.Current.Gnutella2.PingsReceived++;
 
 	uint32_t tNow = GetTickCount();
 	BOOL bRelay = FALSE;
@@ -480,7 +459,6 @@ BOOL CG2Neighbour::OnPing(CG2Packet* pPacket, BOOL bTCP)
 				// We are flooded
 				return TRUE;
 			m_tLastPingIn = tNow;
-			m_nCountPingIn++;
 			if ( bTCP )
 				Send( CG2Packet::New( G2_PACKET_PONG ) );
 			else
@@ -490,7 +468,6 @@ BOOL CG2Neighbour::OnPing(CG2Packet* pPacket, BOOL bTCP)
 				else
 					Datagrams.Send( &m_pHost, CG2Packet::New( G2_PACKET_PONG ) );
 			}
-			Statistics.Current.Gnutella2.PongsSent++;
 			return TRUE;
 		}
 		else
@@ -522,7 +499,6 @@ BOOL CG2Neighbour::OnPing(CG2Packet* pPacket, BOOL bTCP)
 			// We are flooded
 			return TRUE;
 		m_tLastRelayedPingIn = tNow;
-		m_nCountRelayedPingIn++;
 
 		CG2Packet* pPong = CG2Packet::New( G2_PACKET_PONG, TRUE );
 		pPong->WritePacket( G2_PACKET_RELAY, 0 );
@@ -532,7 +508,6 @@ BOOL CG2Neighbour::OnPing(CG2Packet* pPacket, BOOL bTCP)
 		else
 			Datagrams.Send( &nAddressIPv6, nPort, pPong );
 
-		Statistics.Current.Gnutella2.PongsSent++;
 		return TRUE;
 	}
 	else if ( ! bRelay && bTCP )
@@ -542,7 +517,6 @@ BOOL CG2Neighbour::OnPing(CG2Packet* pPacket, BOOL bTCP)
 			// We are flooded
 			return TRUE;
 		m_tLastRelayPingIn = tNow;
-		m_nCountRelayPingIn++;
 
 		uint8_t* pRelay = pPacket->WriteGetPointer( 7, 0 );
 		if ( pRelay == NULL )
@@ -584,8 +558,6 @@ BOOL CG2Neighbour::OnPing(CG2Packet* pPacket, BOOL bTCP)
 			CG2Neighbour* pNeighbour( pG2Nodes[nRand] );
 			pNeighbour->Send( pPacket, FALSE );
 			pNeighbour->m_tLastRelayedPingOut = tNow;
-			++pNeighbour->m_nCountRelayedPingOut;
-			++Statistics.Current.Gnutella2.PingsSent;
 			pG2Nodes.erase( pG2Nodes.begin() + nRand );
 		}
 	}
@@ -598,7 +570,6 @@ BOOL CG2Neighbour::OnPing(CG2Packet* pPacket, BOOL bTCP)
 
 BOOL CG2Neighbour::OnPong(CG2Packet* pPacket, BOOL bTCP)
 {
-	Statistics.Current.Gnutella2.PongsReceived++;
 
 	BOOL bRelayed = FALSE;
 	if ( pPacket->m_bCompound )
@@ -628,7 +599,6 @@ void CG2Neighbour::SendLNI()
 	Send( CreateLNIPacket( this ), TRUE, FALSE );
 
 	m_tLastLNIOut = GetTickCount();
-	m_nCountLNIOut ++;
 }
 
 CG2Packet* CG2Neighbour::CreateLNIPacket(CG2Neighbour* pOwner)
@@ -704,7 +674,6 @@ BOOL CG2Neighbour::OnLNI(CG2Packet* pPacket)
 {
 	if ( ! pPacket->m_bCompound ) return TRUE;
 
-	m_tLastLNIIn = GetTickCount();
 	m_nCountLNIIn ++;
 
 	G2_PACKET nType;
@@ -725,7 +694,6 @@ BOOL CG2Neighbour::OnLNI(CG2Packet* pPacket)
 				uint16_t nPort = pPacket->ReadShortBE();
 				if ( nPort && nAddress ) // skip 0.0.0.0:0
 				{
-					// m_pHost.sin_addr.s_addr = nAddress; // We allready know it
 
 					if ( !m_bInitiated ) // We know incoming port if we initiated connection
 						m_pHost.sin_port = htons( nPort );
@@ -739,7 +707,6 @@ BOOL CG2Neighbour::OnLNI(CG2Packet* pPacket)
 				uint16_t nPort = pPacket->ReadShortBE();
 				if ( nPort && ! IN6_IS_ADDR_UNSPECIFIED( &nAddress ) ) // skip [::]:0
 				{
-					// m_pHostIPv6.sin6_addr = nAddress;  // We allready know it
 
 					if ( !m_bInitiated ) // We know incoming port if we initiated connection
 						m_pHostIPv6.sin6_port = htons( nPort );
@@ -819,7 +786,6 @@ void CG2Neighbour::SendKHL()
 	Send( CreateKHLPacket( this ), TRUE, TRUE );
 
 	m_tLastKHLOut = GetTickCount();
-	m_nCountKHLOut ++;
 }
 
 CG2Packet* CG2Neighbour::CreateKHLPacket(CG2Neighbour* pOwner)
@@ -947,8 +913,6 @@ CG2Packet* CG2Neighbour::CreateKHLPacket(CG2Neighbour* pOwner)
 
 BOOL CG2Neighbour::OnKHL(CG2Packet* pPacket)
 {
-	m_tLastKHLIn = GetTickCount();
-	m_nCountKHLIn ++;
 	if ( IsIPv6Host() )
 		return ParseKHLPacket( pPacket, (SOCKADDR *) &m_pHostIPv6 );
 	else
@@ -1047,13 +1011,10 @@ BOOL CG2Neighbour::ParseKHLPacket(CG2Packet* pPacket, const SOCKADDR* pHost)
 						else if ( nInnerType == G2_PACKET_NODE_GUID && nInner >= 16 )
 						{
 							// Used by Morpheus
-						//	pPacket->Read( oNodeID );
 						}
 						else if ( nInnerType == G2_PACKET_LIBRARY_STATUS && nInner >= 8 )
 						{
 							// Used by Morpheus
-						//	nFileCount	= pPacket->ReadLongBE();
-						//	nFileVolume	= pPacket->ReadLongBE();
 						}
 						else
 							bInvalid = TRUE;
@@ -1102,9 +1063,6 @@ BOOL CG2Neighbour::ParseKHLPacket(CG2Packet* pPacket, const SOCKADDR* pHost)
 					{
 						if ( nLeafs ) pCached->m_nUserCount = nLeafs;			// Hack
 						if ( nLeafLimit ) pCached->m_nUserLimit = nLeafLimit;	// Hack
-						// if ( oNodeID )			// Not implemented
-						// if ( nFileCount )		// Not implemented
-						// if ( nFileVolume )		// Not implemented
 						if ( pOwner && pOwner->m_nNodeType == ntHub )
 						{
 							if ( pCached->m_nKeyValue == 0 ||
@@ -1223,7 +1181,6 @@ void CG2Neighbour::SendHAW()
 	m_pGUIDCache->Add( oGUID, this );
 
 	m_tLastHAWOut = GetTickCount();
-	m_nCountHAWOut++;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1233,8 +1190,6 @@ BOOL CG2Neighbour::OnHAW(CG2Packet* pPacket)
 {
 	if ( ! pPacket->m_bCompound ) return TRUE;
 
-	m_tLastHAWIn = GetTickCount();
-	m_nCountHAWIn ++;
 
 	std::wstring strVendor;
 	G2_PACKET nType;
@@ -1333,8 +1288,6 @@ BOOL CG2Neighbour::OnQuery(CG2Packet* pPacket)
 {
 	uint32_t tPrevQueryIn = m_tLastQueryIn;
 	m_tLastQueryIn = GetTickCount();
-	m_nCountQueryIn ++;
-	Statistics.Current.Gnutella2.Queries++;
 
 	CQuerySearchPtr pSearch = CQuerySearch::FromPacket( pPacket );
 	if ( ! pSearch  || pSearch->m_bDropMe )
@@ -1344,7 +1297,6 @@ BOOL CG2Neighbour::OnQuery(CG2Packet* pPacket)
 			DEBUG_ONLY( pPacket->Debug( L"Malformed Query." ) );
 			wprintf( L"Received a malformatted query packet from %s, ignoring.\n", m_sAddress.c_str() );
 		}
-		Statistics.Current.Gnutella2.Dropped++;
 		m_nDropCount++;
 		return TRUE;
 	}
@@ -1364,7 +1316,6 @@ BOOL CG2Neighbour::OnQuery(CG2Packet* pPacket)
 	if ( ( bUseUDP && m_nNodeType == ntLeaf ) ||				// Forbid UDP answer for leaf query
 		! Network.QueryRoute->Add( pSearch->m_oGUID, this ) )	// Forbid looped query
 	{
-		Statistics.Current.Gnutella2.Dropped++;
 		m_nDropCount++;
 		return TRUE;
 	}
@@ -1373,7 +1324,6 @@ BOOL CG2Neighbour::OnQuery(CG2Packet* pPacket)
 		Security.IsDenied( &pSearch->m_pEndpointIPv6.sin6_addr ) 
 		: Security.IsDenied( &pSearch->m_pEndpoint.sin_addr ) )
 	{
-		Statistics.Current.Gnutella2.Dropped++;
 		m_nDropCount++;
 		return TRUE;
 	}
@@ -1388,7 +1338,6 @@ BOOL CG2Neighbour::OnQuery(CG2Packet* pPacket)
 		}
 
 		wprintf( L"Received a packet from %s for %s which excess query limits, ignoring.\n", (  ( IsIPv6Host() ? HostToString( &m_pHostIPv6 ) : HostToString( &m_pHost ) ) + L" [TCP]"  ).c_str(), (  pSearch->IsIPv6Endpoint() ? HostToString( &pSearch->m_pEndpointIPv6 ) : HostToString( &pSearch->m_pEndpoint )  ).c_str() );
-		Statistics.Current.Gnutella2.Dropped++;
 		m_nDropCount++;
 		return TRUE;
 	}
@@ -1413,7 +1362,6 @@ BOOL CG2Neighbour::OnQuery(CG2Packet* pPacket)
 		Send( Neighbours.CreateQueryWeb( pSearch->m_oGUID, true, this ) );
 	}
 
-	Statistics.Current.Gnutella2.QueriesProcessed++;
 
 	return TRUE;
 }
@@ -1631,7 +1579,6 @@ bool CG2Neighbour::OnPush(CG2Packet* pPacket)
 		// Ignore packet and return that it was handled
 		wprintf( L"Neighbour %s forwarded a push packet with invalid length, ignoring.\n", m_sAddress.c_str() );
 		DEBUG_ONLY( pPacket->Debug( L"BadPush" ) );
-		++Statistics.Current.Gnutella2.Dropped;
 		++m_nDropCount;
 		return true;
 	}
@@ -1650,7 +1597,6 @@ bool CG2Neighbour::OnPush(CG2Packet* pPacket)
 		if ( Security.IsDenied( (IN_ADDR*)&nAddress ) )
 		{
 			// Failed security check, ignore packet and return that it was handled
-			++Statistics.Current.Gnutella2.Dropped;
 			++m_nDropCount;
 			return true;
 		}
@@ -1664,7 +1610,6 @@ bool CG2Neighbour::OnPush(CG2Packet* pPacket)
 			// Can't push open a connection, ignore packet and return that it was
 			// handled
 			wprintf( L"Neighbour %s forwarded a push request to a firewalled address, ignoring.\n", m_sAddress.c_str() );
-			++Statistics.Current.Gnutella2.Dropped;
 			++m_nDropCount;
 			return true;
 		}
@@ -1685,7 +1630,6 @@ bool CG2Neighbour::OnPush(CG2Packet* pPacket)
 		if ( Security.IsDenied( &nAddress ) )
 		{
 			// Failed security check, ignore packet and return that it was handled
-			++Statistics.Current.Gnutella2.Dropped;
 			++m_nDropCount;
 			return true;
 		}
@@ -1699,7 +1643,6 @@ bool CG2Neighbour::OnPush(CG2Packet* pPacket)
 			// Can't push open a connection, ignore packet and return that it was
 			// handled
 			wprintf( L"Neighbour %s forwarded a push request to a firewalled address, ignoring.\n", m_sAddress.c_str() );
-			++Statistics.Current.Gnutella2.Dropped;
 			++m_nDropCount;
 			return true;
 		}

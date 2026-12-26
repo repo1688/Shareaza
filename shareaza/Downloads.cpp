@@ -31,8 +31,6 @@ CDownloads::CDownloads()
 	, m_bClosing			( false )
 	, m_nRunCookie			( 0 )
 	, m_tBandwidthLastCalc	( 0 )
-	, m_nLimitGeneric		( 0 )
-	, m_nLimitDonkey		( 0 )
 	, m_bAllowMoreDownloads	( true )
 	, m_bAllowMoreTransfers	( true )
 	, m_nComplete			( 0 )
@@ -957,10 +955,6 @@ void CDownloads::OnRun()
 		} 	// End of transfers section lock
 
 		// Update limit assigned to new transfers
-//		if ( nBandwidthAvailable > nTotalBandwidth )
-//			m_nLimitNew = nBandwidthAvailable - nTotalBandwidth;
-//		else
-//			m_nLimitNew = Settings.Bandwidth.Request;
 
 		// Save bandwidth stats, Update allows
 		m_nTransfers = nActiveTransfers;
@@ -1068,9 +1062,6 @@ void CDownloads::OnRename(const wchar_t* pszSource, const wchar_t* /*pszTarget*/
 
 void CDownloads::Load()
 {
-//	m_nLimitNew = Settings.Bandwidth.Downloads;
-	m_nLimitGeneric = Settings.Bandwidth.Downloads;
-	m_nLimitDonkey = Settings.Bandwidth.Downloads;
 
 	CRazaSingleLock pLock( &Transfers.m_pSection, TRUE );
 

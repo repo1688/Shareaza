@@ -670,11 +670,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 	// TODO: BitComet LT-Seeding - http://wiki.bitcomet.com/long-term_seeding
 	// Long-Term-seeding protocol is proprietary property belonging to the BitComet Development team.
 	// Looks like changed SHA1.
-	//if ( const CBENode* pSHA1Base16 = pInfo->GetNode( "filehash" ) )
 	//{
-	//	if ( ! pSHA1Base16->IsType( CBENode::beString ) ||
-	//		pSHA1Base16->m_nValue != Hashes::BtGuid::byteCount ) return FALSE;
-	//	m_oSHA1 = *static_cast< const Hashes::BtGuid::RawStorage* >( pSHA1Base16->m_pValue );
 	//}
 
 	if ( const CBENode* pED2K = pInfo->GetNode( "ed2k" ) )

@@ -161,12 +161,9 @@ void CLibraryDictionary::BuildHashTable()
 	m_pTable->Clear();
 
 	// Add words to hash table
-	//TRACE( _T("[LD] Dictionary size: %d words\n"), m_oWordMap.size() );
-	//TRACE( _T("[LD] Hash table size: %d\n"), m_oWordMap.GetHashTableSize() );
 	// Phase 3: CMap POSITION 遍历 → range-for
 	for ( auto& [strWord, pList] : m_oWordMap )
 	{
-		//TRACE( _T("[LD] Word \"%hs\" found %d time(s) in %d file(s)\n"), AnsiEncode(strWord).c_str(), oWord.m_nCount, oWord.m_pList->GetCount() );
 		for ( POSITION pos2 = pList->GetHeadPosition() ; pos2 ; )
 		{
 			const CLibraryFile* pFile = pList->GetNext( pos2 );

@@ -12,7 +12,6 @@
 #include "Buffer.h"
 #include "Transfers.h"
 #include "Neighbours.h"
-#include "Statistics.h"
 #include "Remote.h"
 
 CUploads Uploads;
