@@ -293,8 +293,6 @@ bool CDownloadGroup::FromXML(const tinyxml2::XMLElement* pNode)
 
 	SetSchema( m_sSchemaURI.c_str() );
 
-	if ( pNode->Attribute( "image" ) != NULL )
-
 	return true;
 }
 

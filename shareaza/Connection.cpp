@@ -232,8 +232,6 @@ BOOL CConnection::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 		{
 			CNetwork::CloseSocket( m_hSocket, true );
 
-			if ( nError != 0 ) 
-
 			return FALSE;
 		}
 	}
@@ -311,8 +309,6 @@ BOOL CConnection::ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort)
 		if ( nError != WSAEWOULDBLOCK )
 		{
 			CNetwork::CloseSocket( m_hSocket, true );
-
-			if ( nError != 0 ) 
 
 			return FALSE;
 		}
@@ -422,8 +418,6 @@ BOOL CConnection::SSLConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 		{
 			CNetwork::CloseSocket(m_hSocket, true);
 
-			if (nError != 0)
-
 			return FALSE;
 		}
 	}
@@ -524,8 +518,6 @@ BOOL CConnection::SSLConnectTo(const IN6_ADDR* pAddress, uint16_t nPort)
 		if (nError != WSAEWOULDBLOCK)
 		{
 			CNetwork::CloseSocket(m_hSocket, true);
-
-			if (nError != 0)
 
 			return FALSE;
 		}
