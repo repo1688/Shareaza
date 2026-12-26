@@ -80,7 +80,7 @@ void CGProfile::CreateBT()
 	Hashes::BtGuid tmp_bt;
 	CopyMemory( &tmp_bt[0], &((Hashes::Guid)oGUID)[0], ((Hashes::Guid)oGUID).byteCount );
 	for ( size_t nByte = ((Hashes::Guid)oGUID).byteCount ; nByte < tmp_bt.byteCount ; nByte++ )
-		tmp_bt[ nByte ] = GetRandomNum( 0ui8, _UI8_MAX );
+		tmp_bt[ nByte ] = GetRandomNum( uint8_t(0), uint8_t(_UI8_MAX) );
 	
 	VERIFY( tmp_bt.validate() );
 	oGUIDBT = tmp_bt;

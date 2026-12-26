@@ -46,7 +46,7 @@ namespace Hashes
 			}
 
 			void clear() { CheckingPolicy::clear(); }
-			bool validate() { return check(); }
+			bool validate() { return this->check(); }
 			bool isValid() const { return true; }
 		};
 
@@ -77,7 +77,7 @@ namespace Hashes
 			template<template<typename> class OVP, typename OCP>
 			BasicValidation(const OVP< OCP >& rhs)
 				: CheckingPolicy( static_cast< const OCP& >( rhs ) )
-				, m_valid( rhs.isValid() && check() )
+				, m_valid( rhs.isValid() && this->check() )
 			{}
 
 			template<template<typename> class OVP, typename OCP>
@@ -85,12 +85,12 @@ namespace Hashes
 			{
 				static_cast< CheckingPolicy& >( *this )
 						= static_cast< const OCP& >( rhs );
-				m_valid = rhs.isValid() && check();
+				m_valid = rhs.isValid() && this->check();
 				return *this;
 			}
 
 			void clear() { CheckingPolicy::clear(); m_valid = false; }
-			bool validate() { return m_valid = check(); }
+			bool validate() { return m_valid = this->check(); }
 
 			bool isValid() const { return m_valid; }
 			operator SafeBool() const
@@ -135,7 +135,7 @@ namespace Hashes
 			template<typename OCP>
 			ExtendedValidation(const ExtendedValidation< OCP >& rhs)
 				: BasicValidation< CheckingPolicy >( rhs )
-				, m_trusted( isValid() && rhs.trusted() )
+				, m_trusted( this->isValid() && rhs.trusted() )
 			{}
 
 			template<template<typename> class OVP, typename OCP>
@@ -151,7 +151,7 @@ namespace Hashes
 			{
 				static_cast< BasicValidation< CheckingPolicyT >& >( *this )
 					= static_cast< const BasicValidation< OCP >& >( rhs );
-				m_trusted = isValid() && rhs.trusted();
+				m_trusted = this->isValid() && rhs.trusted();
 				return *this;
 			}
 
@@ -176,7 +176,7 @@ namespace Hashes
 			//!        Returns the valid state of the hash.
 			bool signalTrusted()
 			{
-				if ( ! isValid() )
+				if ( ! this->isValid() )
 					return false;
 				m_trusted = true;
 				return true;

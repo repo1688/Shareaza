@@ -97,7 +97,7 @@ namespace Hashes
 				}
 			};
 		public:
-			bool check() const { return CheckHelper< wordCount >()( begin() ); }
+			bool check() const { return CheckHelper< wordCount >()( this->begin() ); }
 		};
 
 		//! \brief A model of \ref hashcheckingpoliciespage "Checking Policy"
@@ -135,8 +135,8 @@ namespace Hashes
 			bool check() const
 			{
 				return ZeroCheck< StoragePolicy >::check()
-						&& !std::binary_search( blackList.begin(),
-							blackList.end(), alignedStorage() );
+						&& !std::binary_search( Descriptor::blackList.begin(),
+							Descriptor::blackList.end(), this->alignedStorage() );
 			}
 		};
 
@@ -190,7 +190,7 @@ namespace Hashes
 			{
 				return GlobalCheck< StoragePolicy >::check()
 						&& !std::binary_search( m_blacklist.begin(),
-						m_blacklist.end(), alignedStorage() );
+						m_blacklist.end(), this->alignedStorage() );
 			}
 			//! \brief Returns the local blacklist.
 			std::vector< AlignedStorage >& blacklist() { return m_blacklist; }
@@ -201,29 +201,35 @@ namespace Hashes
 			//! \brief Add an entry to the blacklist.
 			//!
 			//! If no argument is given, the current value of this hash is used.
-			void addBlacklisted(const AlignedStorage&
-					storage = alignedStorage())
+			void addBlacklisted(const AlignedStorage& storage)
 			{
 				// we don't want duplicates
 				if ( !std::binary_search( m_blacklist.begin(),
 						m_blacklist.end(), storage ) )
 				{
 					m_blacklist.insert( std::lower_bound( m_blacklist.begin(),
-						m_blacklist.end(), storage() ), storage() );
+						m_blacklist.end(), storage ), storage );
 				}
+			}
+			void addBlacklisted()
+			{
+				addBlacklisted( this->alignedStorage() );
 			}
 			//! \brief Remove an entry from the blacklist.
 			//!
 			//! If no argument is given, the current value of this hash is used.
-			void removeBlackListed(const AlignedStorage&
-					storage = alignedStorage())
+			void removeBlackListed(const AlignedStorage& storage)
 			{
 				if ( std::binary_search( m_blacklist.begin(),
-						m_blacklist.end(), storage() ) )
+						m_blacklist.end(), storage ) )
 				{
 					m_blacklist.erase( std::lower_bound( m_blacklist.begin(),
-						m_blacklist.end(), storage() ) );
+						m_blacklist.end(), storage ) );
 				}
+			}
+			void removeBlackListed()
+			{
+				removeBlackListed( this->alignedStorage() );
 			}
 		private:
 			std::vector< AlignedStorage > m_blacklist;

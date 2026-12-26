@@ -33,10 +33,10 @@ void CQueryKeys::Alloc()
 
 	for ( uint32_t nCount = m_nTable ; nCount ; nCount-- )
 	{
-		*pFill++ = GetRandomNum( 0ui8, _UI8_MAX );
-		*pFill++ = GetRandomNum( 0ui8, _UI8_MAX );
-		*pFill++ = GetRandomNum( 0ui8, _UI8_MAX );
-		*pFill++ = GetRandomNum( 0ui8, _UI8_MAX );
+		*pFill++ = GetRandomNum( uint8_t(0), uint8_t(_UI8_MAX) );
+		*pFill++ = GetRandomNum( uint8_t(0), uint8_t(_UI8_MAX) );
+		*pFill++ = GetRandomNum( uint8_t(0), uint8_t(_UI8_MAX) );
+		*pFill++ = GetRandomNum( uint8_t(0), uint8_t(_UI8_MAX) );
 	}
 
 	// TODO: Add check for invalid (for Shareaza) zero keys

@@ -8,8 +8,8 @@
 #define Kilo	( 1024 )
 #define Mega	( Kilo * 1024 )
 #define Giga	( Mega * 1024 )
-#define Tera	( Giga * 1024ui64 )
-#define Peta	( Tera * 1024ui64 )
+#define Tera	( Giga * 1024ULL )
+#define Peta	( Tera * 1024ULL )
 
 #define fKilo	( 1024.0 )
 #define fMega	( fKilo * 1024.0 )

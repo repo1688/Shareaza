@@ -21,8 +21,14 @@ inline void __declspec(noreturn) RazaThrowFileException( int32_t nCause,
 class CRazaException : public std::exception
 {
 public:
-	CRazaException() : std::exception( "Raza exception" ) {}
-	explicit CRazaException( const char* pszMessage ) : std::exception( pszMessage ) {}
+	CRazaException() : m_sMessage( "Raza exception" ) {}
+	explicit CRazaException( const char* pszMessage )
+		: m_sMessage( pszMessage ? pszMessage : "Raza exception" ) {}
+
+	const char* what() const noexcept override { return m_sMessage.c_str(); }
+
+private:
+	std::string m_sMessage;
 };
 
 // ---------------------------------------------------------------------------

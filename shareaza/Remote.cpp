@@ -488,10 +488,10 @@ void CRemote::PageLogin()
 		 Settings.Remote.Username.length() > 0 &&
 		 Settings.Remote.Password.length() > 0 )
 	{
-		int32_t nCookie = GetRandomNum( 0i32, _I32_MAX );
+		int32_t nCookie = GetRandomNum( 0, _I32_MAX );
 		m_pCookies.push_back( nCookie );
 		m_sHeader = std::format( L"Set-Cookie: ShareazaRemote={}; path=/remote\r\n",  nCookie  );
-		m_sRedirect = std::format( L"/remote/home?{}",  GetRandomNum( 0i32, _I32_MAX )  );
+		m_sRedirect = std::format( L"/remote/home?{}",  GetRandomNum( 0, _I32_MAX )  );
 	}
 	else
 	{
@@ -574,7 +574,7 @@ void CRemote::PageDownloads()
 	std::wstring str;
 	
 	Prepare();
-	str = std::format( L"{}",  GetRandomNum( 0i32, _I32_MAX )  );
+	str = std::format( L"{}",  GetRandomNum( 0, _I32_MAX )  );
 	Add( L"random", str.c_str() );
 	Output( L"downloadsHeader" );
 	
@@ -856,7 +856,7 @@ void CRemote::PageNetwork()
 	std::wstring str;
 	
 	Prepare();
-	str = std::format( L"{}",  GetRandomNum( 0i32, _I32_MAX )  );
+	str = std::format( L"{}",  GetRandomNum( 0, _I32_MAX )  );
 	Add( L"random", str.c_str() );
 	Output( L"networkHeader" );
 	

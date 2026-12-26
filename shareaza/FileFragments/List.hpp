@@ -6,7 +6,7 @@ namespace Ranges
 template< class RangeT, template< class, class > class TraitsT, class ContainerT = std::set
 	<
 		RangeT,
-		RangeCompare< RangeT::size_type >
+		RangeCompare< typename RangeT::size_type >
 	> >
 class List : public TraitsT< RangeT, ContainerT >
 {
@@ -147,13 +147,13 @@ public:
 	iterator random_range()
 	{
 		iterator result = begin();
-		if ( !empty() ) std::advance( result, GetRandomNum( 0ui64, (uint64_t)size() - 1 ) );
+		if ( !empty() ) std::advance( result, GetRandomNum( 0ULL, (uint64_t)size() - 1 ) );
 		return result;
 	}
 	const_iterator random_range() const
 	{
 		const_iterator result = begin();
-		if ( !empty() ) std::advance( result, GetRandomNum( 0ui64, (uint64_t)size() - 1 ) );
+		if ( !empty() ) std::advance( result, GetRandomNum( 0ULL, (uint64_t)size() - 1 ) );
 		return result;
 	}
 
@@ -209,12 +209,12 @@ namespace Ranges
 template< class RangeT, template< class, class > class TraitsT, class ContainerT >
 typename RangeT::size_type List< RangeT, TraitsT, ContainerT >::insert(const RangeT& value)
 {
-	if ( value.end() > limit() )
+	if ( value.end() > this->limit() )
 	{
-//		throw ListException( value, limit() );
+//		throw ListException( value, this->limit() );
 		std::wstring msg;
 		msg = std::format( L"ListError - insert - size: {} - limit: {} - sum: {} - Range - begin: {} - end: {}", 
-			size(),  limit(),  Traits::length_sum(),  value.begin(),  value.end()  );
+			size(),  this->limit(),  Traits::length_sum(),  value.begin(),  value.end()  );
 		wprintf( L"%s\n", msg.c_str() );
 		return 0;
 	}
@@ -229,12 +229,12 @@ template< class RangeT, template< class, class > class TraitsT, class ContainerT
 typename RangeT::size_type List< RangeT, TraitsT, ContainerT >::insert(
 	typename List< RangeT, TraitsT, ContainerT >::iterator where, const RangeT& value)
 {
-	if ( value.end() > limit() )
+	if ( value.end() > this->limit() )
 	{
-//		throw ListException( value, limit() );
+//		throw ListException( value, this->limit() );
 		std::wstring msg;
 		msg = std::format( L"ListError - insert(h) - size: {} - limit: {} - sum: {} - Range - begin: {} - end: {}", 
-			size(),  limit(),  Traits::length_sum(),  value.begin(),  value.end()  );
+			size(),  this->limit(),  Traits::length_sum(),  value.begin(),  value.end()  );
 		wprintf( L"%s\n", msg.c_str() );
 		return 0;
 	}
@@ -249,12 +249,12 @@ typename RangeT::size_type List< RangeT, TraitsT, ContainerT >::insert(
 template< class RangeT, template< class, class > class TraitsT, class ContainerT >
 typename RangeT::size_type List< RangeT, TraitsT, ContainerT >::erase(const RangeT& value)
 {
-	if ( value.end() > limit() )
+	if ( value.end() > this->limit() )
 	{
-//		throw ListException( value, limit() );
+//		throw ListException( value, this->limit() );
 		std::wstring msg;
 		msg = std::format( L"ListError - erase - size: {} - limit: {} - sum: {} - Range - begin: {} - end: {}", 
-			size(),  limit(),  Traits::length_sum(),  value.begin(),  value.end()  );
+			size(),  this->limit(),  Traits::length_sum(),  value.begin(),  value.end()  );
 		wprintf( L"%s\n", msg.c_str() );
 		return 0;
 	}

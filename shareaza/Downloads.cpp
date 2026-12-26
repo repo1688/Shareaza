@@ -575,7 +575,7 @@ uint32_t CDownloads::GetFreeSID()
 
 	for ( ;; )
 	{
-		uint32_t nSerID = GetRandomNum( 0ui32, _UI32_MAX );
+		uint32_t nSerID = GetRandomNum( 0u, _UI32_MAX );
 		for ( POSITION pos = GetIterator() ; pos ; )
 		{
 			CDownload* pDownload = GetNext( pos );

@@ -865,7 +865,7 @@ uint32_t CBTTrackerRequests::Request(CDownload* pDownload, BTTrackerEvent nEvent
 
 	for (;;)
 	{
-		uint32_t nTransactionID = GetRandomNum( 1ui32, _UI32_MAX );
+		uint32_t nTransactionID = GetRandomNum( 1u, _UI32_MAX );
 		if ( m_pTrackerRequests.find( nTransactionID ) == m_pTrackerRequests.end() )
 		{
 			pRequest->m_nTransactionID = nTransactionID;

@@ -132,8 +132,10 @@ private:
 
 typedef CHostCacheHost* CHostCacheHostPtr;
 
-template<>
-struct std::less< IN_ADDR >
+// 显式比较器：不特化 std::less<T>。libc++ 的 map/set 会把 std::less<Key>
+// 归一化为透明比较器（std::less<void>）做合成比较，从而绕开 std::less<IN_ADDR>
+// 特化，导致无 operator< 的 POD 键无法编译。MSVC 与 libc++ 都尊重具名比较器。
+struct CHostCacheAddrCompare
 {
 	inline bool operator()(const IN_ADDR& _Left, const IN_ADDR& _Right) const throw()
 	{
@@ -141,18 +143,18 @@ struct std::less< IN_ADDR >
 	}
 };
 
-template<>
-struct std::less< IN6_ADDR >
+struct CHostCacheAddr6Compare
 {
+	// 保持既有 MSVC 构建下的排序方向（逆序 memcmp）
 	inline bool operator()(const IN6_ADDR& _Left, const IN6_ADDR& _Right) const throw()
 	{
 		return ( memcmp( &_Left, &_Right, sizeof( IN6_ADDR ) ) > 0 );
 	}
 };
 
-typedef std::multimap< IN_ADDR, CHostCacheHostPtr > CHostCacheMap;
+typedef std::multimap< IN_ADDR, CHostCacheHostPtr, CHostCacheAddrCompare > CHostCacheMap;
 typedef std::pair< IN_ADDR, CHostCacheHostPtr > CHostCacheMapPair;
-typedef std::multimap< IN6_ADDR, CHostCacheHostPtr > CHostCacheMapIPv6;
+typedef std::multimap< IN6_ADDR, CHostCacheHostPtr, CHostCacheAddr6Compare > CHostCacheMapIPv6;
 typedef std::pair< IN6_ADDR, CHostCacheHostPtr > CHostCacheMapPairIPv6;
 typedef CHostCacheMap::iterator CHostCacheMapItr;
 typedef CHostCacheMapIPv6::iterator CHostCacheMapItrIPv6;

@@ -9,7 +9,7 @@ class CDownloadSource;
 
 typedef std::pair< QWORD, QWORD >	blockPair;
 
-class CDownloadTransfer abstract : public CTransfer
+class CDownloadTransfer : public CTransfer
 {
 // Construction
 public:

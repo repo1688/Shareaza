@@ -255,7 +255,7 @@ void CLibraryBuilder::Skip(uint32_t nIndex)
 
 		FILETIME ftCurrentTime;
 		GetSystemTimeAsFileTime( &ftCurrentTime );
-		fi.nNextAccessTime = MAKEQWORD( ftCurrentTime.dwLowDateTime, ftCurrentTime.dwHighDateTime ) + 50000000ui64;	// + 5 sec
+		fi.nNextAccessTime = MAKEQWORD( ftCurrentTime.dwLowDateTime, ftCurrentTime.dwHighDateTime ) + 50000000ULL;	// + 5 sec
 
 		m_pFiles.push_back( fi );
 	}
@@ -335,8 +335,8 @@ uint32_t CLibraryBuilder::GetNextFileToHash()
 				{
 					const QWORD nLastWriteTime = MAKEQWORD( wfad.ftLastWriteTime.dwLowDateTime, wfad.ftLastWriteTime.dwHighDateTime );
 					const QWORD nCreationTime = MAKEQWORD( wfad.ftCreationTime.dwLowDateTime, wfad.ftCreationTime.dwHighDateTime );
-					if ( ( nLastWriteTime < nCurrentTime && nCurrentTime - nLastWriteTime < 50000000ui64 ) ||
-						 ( nCreationTime  < nCurrentTime && nCurrentTime - nCreationTime  < 50000000ui64 ) )	// 5 seconds
+					if ( ( nLastWriteTime < nCurrentTime && nCurrentTime - nLastWriteTime < 50000000ULL ) ||
+						 ( nCreationTime  < nCurrentTime && nCurrentTime - nCreationTime  < 50000000ULL ) )	// 5 seconds
 					{
 						// Skip too fresh file
 						Skip( nIndex );

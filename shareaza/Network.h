@@ -36,6 +36,17 @@ enum // AsyncResolver command
 	RESOLVE_DISCOVERY			// Resolve and update discovery services
 };
 
+// mingw-w64 的 ws2ipdef.h 未提供 MSVC SDK 的 IN6_IS_ADDR_GLOBAL，
+// 按 MSVC ws2ipdef.h 相同语义补齐：非特殊前缀（高 4 位不全 0 也不全 F）的
+// 全局单播地址，排除 v4 兼容/映射、回环、组播、链路本地与站点本地。
+#if defined(__MINGW32__)
+inline BOOLEAN IN6_IS_ADDR_GLOBAL( CONST IN6_ADDR* pAddress )
+{
+	ULONG High = ( pAddress->s6_bytes[ 0 ] & 0xf0u );
+	return (BOOLEAN)( ( High != 0 ) && ( High != 0xf0 ) );
+}
+#endif
+
 class CNetwork : public CThreadImpl
 {
 public:

@@ -95,7 +95,7 @@ namespace Hashes
 		template<Encoding encoding>
 		StringType toString() const
 		{
-			return isValid()
+			return this->isValid()
 					? HashToString< encoding, byteCount >()( &( *this )[ 0 ] )
 					: StringType();
 		}
@@ -103,7 +103,7 @@ namespace Hashes
 		//!        this hash type.
 		StringType toString() const
 		{
-			return toString< encoding >();
+			return toString< Descriptor::encoding >();
 		}
 		//! \brief Generates a urn string using the default encoding and the
 		//!        specified urn prefix.
@@ -118,9 +118,9 @@ namespace Hashes
 		template<size_t urn>
 		StringType toUrn() const
 		{
-			return isValid()
-					? urns[ urn ].signature
-							+ HashToString< encoding, byteCount >()( &( *this )[ 0 ] )
+			return this->isValid()
+					? Descriptor::urns[ urn ].signature
+							+ HashToString< Descriptor::encoding, byteCount >()( &( *this )[ 0 ] )
 					: StringType();
 		}
 		//! \brief Generates a urn string using the default urn prefix.
@@ -141,15 +141,15 @@ namespace Hashes
 		{
 			if ( !HashFromString< encoding, byteCount >()( &( *this )[ 0 ], input ) )
 				return false;
-			if ( validate() ) return true;
-			clear();
+			if ( this->validate() ) return true;
+			this->clear();
 			return false;
 		}
 		//! \brief Generates hash from hash string using the default encoding
 		//!        for this hash type.
 		bool fromString(const wchar_t* input)
 		{
-			return fromString< encoding >( input );
+			return fromString< Descriptor::encoding >( input );
 		}
 		//! \brief Generates hash from urn using the default encoding
 		//!        for this hash type.
@@ -164,11 +164,11 @@ namespace Hashes
 			size_t inputLen = wcslen( input );
 			for ( size_t i = 0; i < numUrns; ++i )
 			{
-				if ( inputLen >= urns[ i ].minimumLength
-						&& _wcsnicmp( input, urns[ i ].signature,
-								urns[ i ].signatureLength ) == 0 )
+				if ( inputLen >= Descriptor::urns[ i ].minimumLength
+						&& _wcsnicmp( input, Descriptor::urns[ i ].signature,
+								Descriptor::urns[ i ].signatureLength ) == 0 )
 				{
-					return fromString< encoding >( input + urns[ i ].hashOffset );
+					return fromString< encoding >( input + Descriptor::urns[ i ].hashOffset );
 				}
 			}
 			return false;
@@ -177,7 +177,7 @@ namespace Hashes
 		//!        for this hash type.
 		bool fromUrn(const wchar_t* input)
 		{
-			return fromUrn< encoding >( input );
+			return fromUrn< Descriptor::encoding >( input );
 		}
 	};
 

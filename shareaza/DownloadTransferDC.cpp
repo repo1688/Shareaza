@@ -444,7 +444,7 @@ BOOL CDownloadTransferDC::StartNextFragment()
 
 		m_pClient->SendCommand( L"$ADCGET file " + sName + L" 0 -1|" );
 
-		wprintf( L"Requesting download fragment (%I64u-%I64u) of \"%s\" from %s.\n", 0ui64, 0ui64, m_pDownload->GetDisplayName().c_str(), m_sAddress.c_str() );
+		wprintf( L"Requesting download fragment (%I64u-%I64u) of \"%s\" from %s.\n", 0ULL, 0ULL, m_pDownload->GetDisplayName().c_str(), m_sAddress.c_str() );
 		return TRUE;
 	}
 	else if ( m_pDownload->m_oTiger && m_pDownload->NeedTigerTree() )

@@ -50,8 +50,8 @@ public:
 
 	BOOL	IsAvailable() const;
 	BOOL	IsZeroBlock(uint32_t nBlock) const;
-	uint32_t	CTigerTree::FindBlockCopy(uint32_t nBlock) const;
-	COLORREF CTigerTree::GetColor(uint32_t nBlock) const;
+	uint32_t	FindBlockCopy(uint32_t nBlock) const;
+	COLORREF	GetColor(uint32_t nBlock) const;
 	void	SetHeight(uint32_t nHeight);
 	uint32_t	GetHeight() const;
 	uint32_t	GetBlockLength() const;

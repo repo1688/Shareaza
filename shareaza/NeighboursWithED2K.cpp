@@ -52,7 +52,7 @@ void CNeighboursWithED2K::RunGlobalStatsRequests()
 		{
 			pHost->m_tStats = tSecs;
 			pHost->m_tAck = Network.IsFirewalled( CHECK_UDP ) ? 0 : GetTickCount();		// Don't count failures when UDP status is uncertain
-			pHost->m_nKeyValue = 0x55AA0000 + GetRandomNum( 0ui16, _UI16_MAX );
+			pHost->m_nKeyValue = 0x55AA0000 + GetRandomNum( uint16_t(0), uint16_t(_UI16_MAX) );
 			pHost->m_nUDPPort = pHost->m_nPort + 4;
 
 			wprintf( L"Sending status request to eDonkey server %s:%u\n", WideFromAscii( inet_ntoa( pHost->m_pAddress  ) ).c_str(), pHost->m_nUDPPort );

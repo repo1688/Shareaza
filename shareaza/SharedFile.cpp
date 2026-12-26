@@ -295,7 +295,7 @@ uint32_t CLibraryFile::GetCreationTime()
 		return 0;
 
 	return m_tCreateTime = (uint32_t)( ( MAKEQWORD( ftLastWriteTime.dwLowDateTime,
-		ftLastWriteTime.dwHighDateTime ) ) / 10000000ui64 - 11644473600ui64 );
+		ftLastWriteTime.dwHighDateTime ) ) / 10000000ULL - 11644473600ULL );
 }
 
 

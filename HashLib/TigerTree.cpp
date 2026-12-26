@@ -1,4 +1,5 @@
 #include "StdAfx.h"
+#include <cassert>
 #include "HashLib.h"
 
 
@@ -700,7 +701,7 @@ void CTigerTree::SetupAndAllocate(uint32_t nHeight, uint64_t nLength)
 
 	for ( uint64_t nStep = 1 ; nStep < nCount ; nStep *= 2 ) m_nActualHeight++;
 
-	m_nHeight = min( m_nActualHeight, nHeight );
+	m_nHeight = std::min( m_nActualHeight, nHeight );
 
 	m_nBlockCount	= 1;
 	m_nBlockPos		= 0;
@@ -880,7 +881,7 @@ void CTigerTree::AddToFile(LPCVOID pInput, uint32_t nLength)
 
 	while ( nLength > 0 )
 	{
-		uint32_t nBlock = min( nLength, BLOCK_SIZE );
+		uint32_t nBlock = std::min( nLength, BLOCK_SIZE );
 
 		Tiger( pBlock, (uint64_t)nBlock, m_pStackTop->value );
 		m_pStackTop ++;
@@ -975,7 +976,7 @@ void CTigerTree::AddToTest(LPCVOID pInput, uint32_t nLength)
 
 	while ( nLength > 0 )
 	{
-		uint32_t nBlock = min( nLength, BLOCK_SIZE );
+		uint32_t nBlock = std::min( nLength, BLOCK_SIZE );
 
 		Tiger( pBlock, (uint64_t)nBlock, m_pStackTop->value );
 		m_pStackTop ++;
@@ -1027,7 +1028,7 @@ BOOL CTigerTree::ToBytes(uint8_t** ppOutput, uint32_t* pnOutput, uint32_t nHeigh
 
 	uint32_t nNodeCount = ( ( (uint32_t)1 ) << nHeight ) - 1;
 
-	nNodeCount	= min( nNodeCount, m_nNodeCount );
+	nNodeCount	= std::min( nNodeCount, m_nNodeCount );
 	*pnOutput	= nNodeCount * TIGER_SIZE;
 	uint8_t* pOut = *ppOutput	= (uint8_t*)GlobalAlloc( GPTR, *pnOutput );
 	if ( ! *ppOutput )
@@ -1198,7 +1199,7 @@ BOOL CTigerTree::CheckIntegrity() const
 
 	if ( m_pNode == NULL ) return FALSE;
 
-	_ASSERT( m_nNodeBase == ( m_nNodeCount + 1 ) / 2 );
+	assert( m_nNodeBase == ( m_nNodeCount + 1 ) / 2 );
 	CTigerNode* pBase = m_pNode + m_nNodeCount - m_nNodeBase;
 
 	for ( uint32_t nCombine = m_nNodeBase ; nCombine > 1 ; )

@@ -324,19 +324,19 @@ void CGGEPItem::WriteUTF8(const std::wstring& strText)
 void CGGEPItem::WriteVary(QWORD nValue)
 {
 	int32_t nLength;
-	if      ( nValue & 0xff00000000000000ui64 )
+	if      ( nValue & 0xff00000000000000ULL )
 		nLength = 8;
-	else if ( nValue & 0x00ff000000000000ui64 )
+	else if ( nValue & 0x00ff000000000000ULL )
 		nLength = 7;
-	else if ( nValue & 0x0000ff0000000000ui64 )
+	else if ( nValue & 0x0000ff0000000000ULL )
 		nLength = 6;
-	else if ( nValue & 0x000000ff00000000ui64 )
+	else if ( nValue & 0x000000ff00000000ULL )
 		nLength = 5;
-	else if ( nValue & 0x00000000ff000000ui64 )
+	else if ( nValue & 0x00000000ff000000ULL )
 		nLength = 4;
-	else if ( nValue & 0x0000000000ff0000ui64 )
+	else if ( nValue & 0x0000000000ff0000ULL )
 		nLength = 3;
-	else if ( nValue & 0x000000000000ff00ui64 )
+	else if ( nValue & 0x000000000000ff00ULL )
 		nLength = 2;
 	else
 		nLength = 1;

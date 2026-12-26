@@ -371,7 +371,7 @@ bool CDownloadTransfer::ChunkifyRequest(QWORD* pnOffset, QWORD* pnLength, uint32
 			*pnOffset = nStart;
 		}
 		else
-			nIndex = GetRandomNum( 0ui64, nCount - 1 );
+			nIndex = GetRandomNum( 0ULL, nCount - 1 );
 
 		QWORD nStart = *pnOffset + nChunk * nIndex;
 		*pnLength = std::min( (QWORD)nChunk, *pnOffset + *pnLength - nStart );

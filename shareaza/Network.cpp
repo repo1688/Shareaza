@@ -1116,7 +1116,7 @@ BOOL CNetwork::IsReserved(const IN6_ADDR* pAddress) const
 
 uint16_t CNetwork::RandomPort() const
 {
-	return GetRandomNum( 10000ui16, 60000ui16 );
+	return GetRandomNum( uint16_t(10000), uint16_t(60000) );
 }
 
 //////////////////////////////////////////////////////////////////////

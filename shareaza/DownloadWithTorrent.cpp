@@ -410,7 +410,7 @@ BOOL CDownloadWithTorrent::GenerateTorrentDownloadID()
 	// Random characters for the rest of the Client ID
 	for ( int32_t nByte = 8 ; nByte < 20 ; nByte++ )
 	{
-		m_pPeerID[ nByte ] = GetRandomNum( 0ui8, _UI8_MAX );
+		m_pPeerID[ nByte ] = GetRandomNum( uint8_t(0), uint8_t(_UI8_MAX) );
 	}
 	m_pPeerID.validate();
 	return TRUE;

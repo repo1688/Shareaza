@@ -106,7 +106,7 @@ void CED2K::AddToFile(LPCVOID pInput, uint32_t nLength)
 	while ( nLength > 0 )
 	{
 		uint32_t nInThisHash	= ( ED2K_PART_SIZE - m_nCurByte );
-		uint32_t nToProcess	= min( nInThisHash, nLength );
+		uint32_t nToProcess	= std::min( nInThisHash, nLength );
 
 		m_pSegment.Add( pBytes, nToProcess );
 

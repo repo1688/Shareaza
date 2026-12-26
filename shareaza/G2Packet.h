@@ -9,14 +9,14 @@ class CG1Packet;
 typedef QWORD G2_PACKET;
 
 #define G2_TYPE_LEN(p)( \
-	( ! ( (G2_PACKET)((p)) & 0x00000000000000ffui64 ) ) ? 0 : ( \
-	( ! ( (G2_PACKET)((p)) & 0x000000000000ff00ui64 ) ) ? 1 : ( \
-	( ! ( (G2_PACKET)((p)) & 0x0000000000ff0000ui64 ) ) ? 2 : ( \
-	( ! ( (G2_PACKET)((p)) & 0x00000000ff000000ui64 ) ) ? 3 : ( \
-	( ! ( (G2_PACKET)((p)) & 0x000000ff00000000ui64 ) ) ? 4 : ( \
-	( ! ( (G2_PACKET)((p)) & 0x0000ff0000000000ui64 ) ) ? 5 : ( \
-	( ! ( (G2_PACKET)((p)) & 0x00ff000000000000ui64 ) ) ? 6 : ( \
-	( ! ( (G2_PACKET)((p)) & 0xff00000000000000ui64 ) ) ? 7 : ( \
+	( ! ( (G2_PACKET)((p)) & 0x00000000000000ffULL ) ) ? 0 : ( \
+	( ! ( (G2_PACKET)((p)) & 0x000000000000ff00ULL ) ) ? 1 : ( \
+	( ! ( (G2_PACKET)((p)) & 0x0000000000ff0000ULL ) ) ? 2 : ( \
+	( ! ( (G2_PACKET)((p)) & 0x00000000ff000000ULL ) ) ? 3 : ( \
+	( ! ( (G2_PACKET)((p)) & 0x000000ff00000000ULL ) ) ? 4 : ( \
+	( ! ( (G2_PACKET)((p)) & 0x0000ff0000000000ULL ) ) ? 5 : ( \
+	( ! ( (G2_PACKET)((p)) & 0x00ff000000000000ULL ) ) ? 6 : ( \
+	( ! ( (G2_PACKET)((p)) & 0xff00000000000000ULL ) ) ? 7 : ( \
 	8 )))))))))
 
 #define	MAKE_G2_PACKET(a,b,c,d,e,f,g,h) \

@@ -5,7 +5,7 @@
 class CBuffer;
 
 
-class CTransfer abstract : public CConnection
+class CTransfer : public CConnection
 {
 public:
 	CTransfer(PROTOCOLID nProtocol = PROTOCOL_ANY);

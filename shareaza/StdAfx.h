@@ -80,7 +80,16 @@
 // Win32 基础类型与容器迭代句柄
 //
 
-#include <windows.h>		// 基础 Win32 类型与宏
+#include <windows.h>
+#include <sal.h>	// __in/__out SAL annotations (mingw needs explicit include)		// 基础 Win32 类型与宏
+#ifdef __cplusplus
+#ifndef __in
+#define __in		// mingw sal.h skips __in/__out in C++ mode
+#endif
+#ifndef __out
+#define __out
+#endif
+#endif
 #include <process.h>		// _beginthreadex 等 CRT 线程函数
 #include <new.h>			// _set_new_handler（原先由 atlbase.h 间接引入）
 typedef void* POSITION;		// 容器迭代句柄（CListCompat / CAtlMapCompat 使用）
@@ -1046,7 +1055,7 @@ public:
 
 		// Calculate average
 		T sum = 0;
-		for ( CAverageList::const_iterator i = m_Data.begin(); i != m_Data.end(); ++i )
+		for ( typename CAverageList::const_iterator i = m_Data.begin(); i != m_Data.end(); ++i )
 			sum += (*i).first;
 		return sum / (T)m_Data.size();
 	}

@@ -640,7 +640,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 
 	// If we still don't have a name, generate one
 	if ( m_sName.empty() )
-		m_sName = std::format( L"Unnamed_Torrent_{}",  GetRandomNum( 0i32, _I32_MAX )  );
+		m_sName = std::format( L"Unnamed_Torrent_{}",  GetRandomNum( 0, _I32_MAX )  );
 
 	// Get the piece stuff
 	const CBENode* pPL = pInfo->GetNode( "piece length" );

@@ -95,12 +95,16 @@ set_nonblocking(int32_t fd, int32_t nonblocking)
 
 #endif
 
-#if !defined(gettimeofday)	// Define gettimeofday() undefined in Win32
+#if defined(__MINGW32__)
+/* mingw-w64 provides a native gettimeofday() and struct timezone */
+#include <sys/time.h>
+typedef struct timeval timeval64;
+#elif !defined(gettimeofday)	// Define gettimeofday() undefined in Win32
 
-struct timeval64 {
+typedef struct timeval64 {
     time_t tv_sec;		/* seconds */
     time_t tv_usec;		/* and microseconds */
-};
+} timeval64;
 
 struct timezone {
     int32_t tz_minuteswest;	/* minutes W of Greenwich */
@@ -344,7 +348,7 @@ static uint16_t search_id;
 static struct sockaddr_storage blacklist[DHT_MAX_BLACKLISTED];
 int32_t next_blacklisted;
 
-static struct timeval64 now;
+static timeval64 now;
 static time_t mybucket_grow_time, mybucket6_grow_time;
 static time_t expire_stuff_time;
 
