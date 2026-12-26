@@ -442,7 +442,7 @@ BOOL CDownloadWithSources::AddSourceHit(const CShareazaURL& oURL, BOOL bForce, i
 	{
 		size_t nStop = sURLs.find_first_of( L"," );
 		std::wstring sURL = ( nStop == std::wstring::npos ) ? sURLs : sURLs.substr( 0, nStop );
-		sURLs.erase( 0, (std::min)( size_t( sURL.length() + 1 ), sURLs.size() ) );
+		sURLs.erase( 0, std::min( size_t( sURL.length() + 1 ), sURLs.size() ) );
 		sURL.erase( 0, sURL.find_first_not_of( L" \t\r\n" ) ), sURL.erase( sURL.find_last_not_of( L" \t\r\n" ) + 1 );
 		if ( sURL.length() )
 		{
@@ -857,7 +857,7 @@ std::wstring	CDownloadWithSources::GetTopFailedSources(int32_t nMaximum, PROTOCO
 			{
 				int32_t nPos = pResult->m_sURL.find(  ':', 8  );
 				if ( nPos < 0 ) continue;
-				str = pResult->m_sURL.substr( (std::min)( size_t(  7 ), pResult->m_sURL.size() ),  nPos - 7  );
+				str = pResult->m_sURL.substr( std::min( size_t(  7 ), pResult->m_sURL.size() ),  nPos - 7  );
 				int32_t nPosSlash = pResult->m_sURL.find(  '/', nPos  );
 				if ( nPosSlash < 0 ) continue;
 
@@ -865,7 +865,7 @@ std::wstring	CDownloadWithSources::GetTopFailedSources(int32_t nMaximum, PROTOCO
 					strSources += ',';
 
 				strSources += str;
-				str = pResult->m_sURL.substr( (std::min)( size_t(  nPos + 1 ), pResult->m_sURL.size() ),  nPosSlash - nPos - 1  );
+				str = pResult->m_sURL.substr( std::min( size_t(  nPos + 1 ), pResult->m_sURL.size() ),  nPosSlash - nPos - 1  );
 				strSources += ':';
 				strSources += str;
 
@@ -1243,7 +1243,7 @@ void CDownloadWithSources::ToXML(tinyxml2::XMLElement* pNode)
 	CQuickLock pLock( Transfers.m_pSection );
 
 	// Don't save more than 500 sources
-	DWORD_PTR nSources = min( (DWORD_PTR)GetCount(), (DWORD_PTR)Settings.Downloads.SourcesWanted );
+	DWORD_PTR nSources = std::min( (DWORD_PTR)GetCount(), (DWORD_PTR)Settings.Downloads.SourcesWanted );
 	if ( nSources )
 	{
 		tinyxml2::XMLElement* pSources = (pNode)->InsertNewChildElement( "sources" );
@@ -1284,7 +1284,7 @@ bool CDownloadWithSources::FromXML(const tinyxml2::XMLElement* pNode)
 			// Extract ed2k client ID from url (m_pAddress) because it wasn't saved
 			if ( ( ! pSource->m_nPort ) && ( _tcsnicmp( pSource->m_sURL.c_str(), L"ed2kftp://", 10 ) == 0 ) )
 			{
-				std::wstring strURL = pSource->m_sURL.substr( (std::min)( size_t(  10  ), pSource->m_sURL.size() ) );
+				std::wstring strURL = pSource->m_sURL.substr( std::min( size_t(  10  ), pSource->m_sURL.size() ) );
 				if ( strURL.length() )
 					_stscanf( strURL.c_str(), L"%lu", &pSource->m_pAddress.S_un.S_addr );
 			}

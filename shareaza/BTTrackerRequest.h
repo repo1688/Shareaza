@@ -269,7 +269,7 @@ public:
 	inline uint32_t GetIncomplete() const { return m_nIncomplete; }	// Leeches
 
 	// Tracker request interval (in seconds)
-	inline uint32_t GetInterval() const { return min( max( m_nInterval, 60ul * 2ul ), 60ul * 60ul ); }
+	inline uint32_t GetInterval() const { return std::min( std::max( m_nInterval, uint32_t( 60 * 2 ) ), uint32_t( 60 * 60 ) ); }
 
 	// Retrieve peers
 	inline POSITION GetSources() const

@@ -108,7 +108,7 @@ CG2Packet* CG2Packet::New(G2_PACKET nType, CG1Packet* pWrap, int32_t nMinTTL)
 
 	pHeader.m_oGUID		= pWrap->m_oGUID.storage();
 	pHeader.m_nType		= pWrap->m_nType;
-	pHeader.m_nTTL		= min( pWrap->m_nTTL, uint8_t(nMinTTL) );
+	pHeader.m_nTTL		= std::min( pWrap->m_nTTL, uint8_t(nMinTTL) );
 	pHeader.m_nHops		= pWrap->m_nHops;
 	pHeader.m_nLength	= (LONG)pWrap->m_nLength;
 
@@ -329,7 +329,7 @@ std::wstring CG2Packet::ReadString(uint32_t nMaximum)
 {
 	std::wstring strString;
 
-	nMaximum = min( nMaximum, m_nLength - m_nPosition );
+	nMaximum = std::min( nMaximum, m_nLength - m_nPosition );
 	if ( ! nMaximum ) return strString;
 
 	const char* pszInput	= (const char*)m_pBuffer + m_nPosition;
@@ -595,7 +595,7 @@ std::wstring CG2Packet::Dump(uint32_t nTotal)
 			else
 			{
 				std::string sDump;
-				char* c = ( sDump.resize( (std::max)( size_t( nLength ), sDump.size() ) ), &sDump[0] );
+				char* c = ( sDump.resize( std::max( size_t( nLength ), sDump.size() ) ), &sDump[0] );
 				for ( uint32_t i = 0; i < nLength; ++i )
 				{
 					c[ i ] = ( m_pBuffer[ m_nPosition + i ] < ' ' ) ? '.' : m_pBuffer[ m_nPosition + i ];

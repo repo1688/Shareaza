@@ -33,7 +33,7 @@ inline bool ParsePASVArgs(const std::wstring& args, SOCKADDR_IN& host)
 	int32_t end = strValue.find( L')' );
 	if (begin == -1 || end == -1 || end - begin < 12)
 		return false;
-	strValue = strValue.substr( (std::min)( size_t( begin + 1 ), strValue.size() ),  end - begin - 1 );
+	strValue = strValue.substr( std::min( size_t( begin + 1 ), strValue.size() ),  end - begin - 1 );
 	ZeroMemory (&host, sizeof (host));
 	host.sin_family = AF_INET;
 	int32_t d;
@@ -41,32 +41,32 @@ inline bool ParsePASVArgs(const std::wstring& args, SOCKADDR_IN& host)
 	d = strValue.find( L',' );
 	if (d == -1)
 		return false;
-	host.sin_addr.S_un.S_un_b.s_b1 = (uint8_t) (_wtoi (strValue.substr( (std::min)( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff);
-	strValue = strValue.substr( (std::min)( size_t( d + 1 ), strValue.size() ) );
+	host.sin_addr.S_un.S_un_b.s_b1 = (uint8_t) (_wtoi (strValue.substr( std::min( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff);
+	strValue = strValue.substr( std::min( size_t( d + 1 ), strValue.size() ) );
 	// h2
 	d = strValue.find( L',' );
 	if (d == -1)
 		return false;
-	host.sin_addr.S_un.S_un_b.s_b2 = (uint8_t) (_wtoi (strValue.substr( (std::min)( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff);
-	strValue = strValue.substr( (std::min)( size_t( d + 1 ), strValue.size() ) );
+	host.sin_addr.S_un.S_un_b.s_b2 = (uint8_t) (_wtoi (strValue.substr( std::min( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff);
+	strValue = strValue.substr( std::min( size_t( d + 1 ), strValue.size() ) );
 	// h3
 	d = strValue.find( L',' );
 	if (d == -1)
 		return false;
-	host.sin_addr.S_un.S_un_b.s_b3 = (uint8_t) (_wtoi (strValue.substr( (std::min)( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff);
-	strValue = strValue.substr( (std::min)( size_t( d + 1 ), strValue.size() ) );
+	host.sin_addr.S_un.S_un_b.s_b3 = (uint8_t) (_wtoi (strValue.substr( std::min( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff);
+	strValue = strValue.substr( std::min( size_t( d + 1 ), strValue.size() ) );
 	// h4
 	d = strValue.find( L',' );
 	if (d == -1)
 		return false;
-	host.sin_addr.S_un.S_un_b.s_b4 = (uint8_t) (_wtoi (strValue.substr( (std::min)( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff);
-	strValue = strValue.substr( (std::min)( size_t( d + 1 ), strValue.size() ) );
+	host.sin_addr.S_un.S_un_b.s_b4 = (uint8_t) (_wtoi (strValue.substr( std::min( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff);
+	strValue = strValue.substr( std::min( size_t( d + 1 ), strValue.size() ) );
 	// p1
 	d = strValue.find( L',' );
 	if (d == -1)
 		return false;
-	host.sin_port = (uint8_t) (_wtoi (strValue.substr( (std::min)( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff);
-	strValue = strValue.substr( (std::min)( size_t( d + 1 ), strValue.size() ) );
+	host.sin_port = (uint8_t) (_wtoi (strValue.substr( std::min( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff);
+	strValue = strValue.substr( std::min( size_t( d + 1 ), strValue.size() ) );
 	// p2
 	host.sin_port += (uint8_t) (_wtoi (strValue.c_str()) & 0xff) * 256;
 	return true;
@@ -327,12 +327,12 @@ BOOL CDownloadTransferFTP::OnRead()
 			// Got first line of multi-line reply
 			m_bMultiline = TRUE;
 			m_sMultiNumber = Number;
-			m_sMultiReply = strLine.substr( (std::min)( size_t(  4  ), strLine.size() ) );
+			m_sMultiReply = strLine.substr( std::min( size_t(  4  ), strLine.size() ) );
 		}
 		else if ( ! m_bMultiline && bNumber )
 		{
 			// Got single-line reply
-			std::wstring strValue = strLine.substr( (std::min)( size_t(  4  ), strLine.size() ) );
+			std::wstring strValue = strLine.substr( std::min( size_t(  4  ), strLine.size() ) );
 			strValue.erase( 0, strValue.find_first_not_of( L" \t\r\n" ) );
 			strValue.erase( strValue.find_last_not_of( L" \t\r\n" ) + 1 );
 			if ( ! OnHeaderLine( Number, strValue ) )
@@ -344,7 +344,7 @@ BOOL CDownloadTransferFTP::OnRead()
 			// Got last line of multi-line reply
 			m_bMultiline = FALSE;
 			m_sMultiReply += L"\n";
-			m_sMultiReply += strLine.substr( (std::min)( size_t(  4  ), strLine.size() ) );
+			m_sMultiReply += strLine.substr( std::min( size_t(  4  ), strLine.size() ) );
 			std::wstring strValue = m_sMultiReply;
 			strValue.erase( 0, strValue.find_first_not_of( L" \t\r\n" ) );
 			strValue.erase( strValue.find_last_not_of( L" \t\r\n" ) + 1 );

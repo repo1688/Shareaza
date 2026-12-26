@@ -365,7 +365,7 @@ CHostCacheHostPtr CHostCacheList::Add(const wchar_t* pszHost, uint16_t nPort, co
 	int32_t nPos = strHost.rfind(  L' '  );
 	if ( nPos > 0 )
 	{
-		std::wstring strTime = strHost.substr( (std::min)( size_t(  nPos + 1  ), strHost.size() ) );
+		std::wstring strTime = strHost.substr( std::min( size_t(  nPos + 1  ), strHost.size() ) );
 		strHost = strHost.substr( 0,  nPos  );
 		strHost.erase( strHost.find_last_not_of( L" \t\r\n" ) + 1 );
 		tSeen = TimeFromString( strTime.c_str() );
@@ -1119,7 +1119,7 @@ int32_t CHostCache::ImportHubList(CRazaFile* pFile)
 		{
 			std::wstring sAddress = pHub->GetAttributeValue( L"Address" );
 			if ( _tcsnicmp( sAddress.c_str(), L"dchub://", 8 ) == 0 )
-				sAddress = sAddress.substr( (std::min)( size_t(  8  ), sAddress.size() ) );
+				sAddress = sAddress.substr( std::min( size_t(  8  ), sAddress.size() ) );
 			else if ( _tcsnicmp( sAddress.c_str(), L"adc://", 6 ) == 0 )
 				// Skip ADC-hubs
 				continue;

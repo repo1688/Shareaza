@@ -304,11 +304,11 @@ BOOL CEDNeighbour::OnServerMessage(CEDPacket* pPacket)
 
 		if ( strLine.length() > 0 )
 		{
-			strMessage = strMessage.substr( (std::min)( size_t(  strLine.length()  ), strMessage.size() ) );
+			strMessage = strMessage.substr( std::min( size_t(  strLine.length()  ), strMessage.size() ) );
 			wprintf( L"ED2K[%s] %s\n", m_sAddress.c_str(), strLine.c_str() );
 		}
 
-		if ( strMessage.length() > 0 ) strMessage = strMessage.substr( (std::min)( size_t(  1  ), strMessage.size() ) );
+		if ( strMessage.length() > 0 ) strMessage = strMessage.substr( std::min( size_t(  1  ), strMessage.size() ) );
 	}
 
 	return TRUE;
@@ -406,7 +406,7 @@ BOOL CEDNeighbour::OnServerStatus(CEDPacket* pPacket)
 		pHost->m_tFailure = 0;
 		pHost->m_bCheckedLocally = TRUE;
 		pHost->m_nUserCount = m_nUserCount;
-		pHost->m_nUserLimit = max( pHost->m_nUserLimit, m_nUserCount );
+		pHost->m_nUserLimit = std::max( pHost->m_nUserLimit, m_nUserCount );
 	}
 
 	return TRUE;
@@ -678,7 +678,7 @@ BOOL CEDNeighbour::SendSharedFiles()
 		CHostCacheHost *pServer = HostCache.eDonkey.Find( &m_pHost.sin_addr );
 		if ( pServer && ( pServer->m_nFileLimit > 10 ) )
 		{
-			m_nFileLimit = min( m_nFileLimit, pServer->m_nFileLimit );
+			m_nFileLimit = std::min( m_nFileLimit, pServer->m_nFileLimit );
 		}
 	}
 

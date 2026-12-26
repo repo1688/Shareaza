@@ -213,7 +213,7 @@ public:
 	virtual UINT Read( void* lpBuf, UINT nCount )
 	{
 		UINT nAvail = (UINT)m_oData.size() - m_nPos;
-		UINT nRead = min( nCount, nAvail );
+		UINT nRead = std::min( nCount, nAvail );
 		if ( nRead ) memcpy( lpBuf, &m_oData[ m_nPos ], nRead );
 		m_nPos += nRead;
 		return nRead;

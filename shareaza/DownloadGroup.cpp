@@ -98,7 +98,7 @@ BOOL CDownloadGroup::Link(CDownload* pDownload)
 		{
 			// Filter by extension
 			const int32_t nPos = pDownload->m_sName.rfind(  L'.'  );
-			if ( nPos != -1 && ! _wcsicmp( strFilter.c_str(), pDownload->m_sName.substr( (std::min)( size_t(  nPos  ), pDownload->m_sName.size() ) ).c_str() ) )
+			if ( nPos != -1 && ! _wcsicmp( strFilter.c_str(), pDownload->m_sName.substr( std::min( size_t(  nPos  ), pDownload->m_sName.size() ) ).c_str() ) )
 			{
 				Add( pDownload );
 				return TRUE;

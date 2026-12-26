@@ -68,7 +68,7 @@ CDownloadSource::CDownloadSource(const CDownload* pDownload, const CQueryHit* pH
 	}
 	else if ( pHit->m_nProtocol == PROTOCOL_ED2K )
 	{
-		if ( ( m_sURL.substr( m_sURL.size() - (std::min)( size_t(  3  ), m_sURL.size() ) ) == L"/0/" ) && ( pDownload->m_nSize ) )
+		if ( ( m_sURL.substr( m_sURL.size() - std::min( size_t(  3  ), m_sURL.size() ) ) == L"/0/" ) && ( pDownload->m_nSize ) )
 		{	//Add the size if it was missing.
 			std::wstring strTemp =  m_sURL.substr( 0,  m_sURL.length() - 2  );
 			m_sURL = std::format( L"{}{}/",  strTemp.c_str(),  pDownload->m_nSize  );
@@ -472,7 +472,7 @@ void CDownloadSource::OnFailure(BOOL bNondestructive, uint32_t nRetryAfter)
 
 	if ( bNondestructive || ( ++m_nFailures < Settings.Downloads.MaxAllowedFailures ) )
 	{
-		m_tAttempt = max( m_tAttempt, CalcFailureDelay( nRetryAfter ) );
+		m_tAttempt = std::max( m_tAttempt, CalcFailureDelay( nRetryAfter ) );
 		m_pDownload->SetModified();
 	}
 	else
@@ -503,7 +503,7 @@ uint32_t CDownloadSource::CalcFailureDelay(uint32_t nRetryAfter) const
 	}
 	else
 	{
-		uint32_t nDelayFactor = max( ( m_nBusyCount ? m_nBusyCount - 1 : 0 ), m_nFailures );
+		uint32_t nDelayFactor = std::max( ( m_nBusyCount ? m_nBusyCount - 1 : 0 ), m_nFailures );
 		nDelay = Settings.Downloads.RetryDelay * ( 1u << nDelayFactor );
 		if ( nDelayFactor < 20 )
 		{
@@ -792,7 +792,7 @@ void CDownloadSource::SetAvailableRanges(const wchar_t* pszRanges)
 			strRange = strRanges;
 		else
 			strRange = strRanges.substr( 0, nDelim );
-		strRanges.erase( 0, (std::min)( size_t( strRange.length() + 1 ), strRanges.size() ) );
+		strRanges.erase( 0, std::min( size_t( strRange.length() + 1 ), strRanges.size() ) );
 		
 		strRange.erase( 0, strRange.find_first_not_of( L" \t\r\n" ) );
 		strRange.erase( strRange.find_last_not_of( L" \t\r\n" ) + 1 );
@@ -807,7 +807,7 @@ void CDownloadSource::SetAvailableRanges(const wchar_t* pszRanges)
             {
 				// perhaps the file size we expect is incorrect or the source is erronous
 				// in either case we make sure the range fits - so we chop off the end if necessary
-				m_oAvailable.insert( Fragments::Fragment( nFirst, min( nLast + 1, m_oAvailable.limit() ) ) );
+				m_oAvailable.insert( Fragments::Fragment( nFirst, std::min( nLast + 1, m_oAvailable.limit() ) ) );
             }
 		}
 	}

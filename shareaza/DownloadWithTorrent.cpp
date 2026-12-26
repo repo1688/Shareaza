@@ -263,14 +263,14 @@ void CDownloadWithTorrent::FindZerosRangesTorrent()
 			else
 			{
 				if ( nLength > 0 )
-					SubmitData( nOffset, NULL, min( nLength, ( m_nSize - nOffset ) ) );
+					SubmitData( nOffset, NULL, std::min( nLength, ( m_nSize - nOffset ) ) );
 
 				nLength = 0;
 			}
 		}
 
 		if ( nLength > 0 )
-			SubmitData( nOffset, NULL, min( nLength, ( m_nSize - nOffset ) ) );
+			SubmitData( nOffset, NULL, std::min( nLength, ( m_nSize - nOffset ) ) );
 
 		SetModified();
 	}
@@ -817,7 +817,7 @@ BOOL CDownloadWithTorrent::FindMoreSources()
 
 		if ( GetTickCount() > m_tTorrentSources + 15000 )
 		{
-			SendUpdate( min( Settings.BitTorrent.DownloadConnections * 4ul, 100ul ) );
+			SendUpdate( std::min( Settings.BitTorrent.DownloadConnections * 4ul, 100ul ) );
 			return TRUE;
 		}
 	}

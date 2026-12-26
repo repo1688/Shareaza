@@ -656,7 +656,7 @@ BOOL CShareazaApp::OpenInternetShortcut(const wchar_t* lpszFileName, BOOL bDoIt)
 {
 	std::wstring sURL;
 	BOOL bResult = ( GetPrivateProfileString( L"InternetShortcut", L"URL",
-		L"", ( sURL.resize( (std::max)( size_t( MAX_PATH ), sURL.size() ) ), &sURL[0] ), MAX_PATH, lpszFileName ) > 3 );
+		L"", ( sURL.resize( std::max( size_t( MAX_PATH ), sURL.size() ) ), &sURL[0] ), MAX_PATH, lpszFileName ) > 3 );
 	sURL.resize( wcslen( sURL.c_str() ) );
 	if ( ! bResult || sURL.empty() )
 		return FALSE;
@@ -711,7 +711,7 @@ BOOL CShareazaApp::OpenDownload(const wchar_t* lpszFileName, BOOL bDoIt)
 		return TRUE;
 
 	std::wstring strFileName = lpszFileName;
-	GetLongPathName( lpszFileName, ( strFileName.resize( (std::max)( size_t( MAX_PATH * 2 ), strFileName.size() ) ), &strFileName[0] ), MAX_PATH * 2 );
+	GetLongPathName( lpszFileName, ( strFileName.resize( std::max( size_t( MAX_PATH * 2 ), strFileName.size() ) ), &strFileName[0] ), MAX_PATH * 2 );
 	strFileName.resize( wcslen( strFileName.c_str() ) );
 
 	const std::wstring strSDName = PathFindFileName( strFileName.c_str() );
@@ -771,7 +771,7 @@ void CShareazaApp::InitResources()
 	}
 
 	// Get .exe-file name
-	GetModuleFileName( NULL, ( m_strBinaryPath.resize( (std::max)( size_t( MAX_PATH ), m_strBinaryPath.size() ) ), &m_strBinaryPath[0] ), MAX_PATH );
+	GetModuleFileName( NULL, ( m_strBinaryPath.resize( std::max( size_t( MAX_PATH ), m_strBinaryPath.size() ) ), &m_strBinaryPath[0] ), MAX_PATH );
 	m_strBinaryPath.resize( MAX_PATH );
 
 	// Load version from .exe-file properties
@@ -876,7 +876,7 @@ void CShareazaApp::ShowStartupText()
 	for ( strBody += '\n' ; strBody.length() ; )
 	{
 		std::wstring strLine = strBody.substr( 0, strBody.find_first_of( L"\r\n" ) );
-		strBody = strBody.substr( (std::min)( size_t(  strLine.length() + 1  ), strBody.size() ) );
+		strBody = strBody.substr( std::min( size_t(  strLine.length() + 1  ), strBody.size() ) );
 
 		strLine.erase( 0, strLine.find_first_not_of( L" \t\r\n" ) );
 		strLine.erase( strLine.find_last_not_of( L" \t\r\n" ) + 1 );
@@ -1353,7 +1353,7 @@ std::wstring LoadHTML(HINSTANCE hInstance, UINT nResourceID)
 					if ( RazaCompression::Ungzip( buf ) )
 					{
 						int32_t nWide = MultiByteToWideChar( 0, 0, (const char*)buf.m_pBuffer, buf.m_nLength, NULL, 0 );
-						wchar_t* pszOutput = ( strBody.resize( (std::max)( size_t( nWide + 1 ), strBody.size() ) ), &strBody[0] );
+						wchar_t* pszOutput = ( strBody.resize( std::max( size_t( nWide + 1 ), strBody.size() ) ), &strBody[0] );
 						MultiByteToWideChar( 0, 0, (const char*)buf.m_pBuffer, buf.m_nLength, pszOutput, nWide );
 						pszOutput[ nWide ] = L'\0';
 						strBody.resize( wcslen( strBody.c_str() ) );
@@ -1362,7 +1362,7 @@ std::wstring LoadHTML(HINSTANCE hInstance, UINT nResourceID)
 				else
 				{
 					int32_t nWide = MultiByteToWideChar( 0, 0, pszInput, nSize, NULL, 0 );
-					wchar_t* pszOutput = ( strBody.resize( (std::max)( size_t( nWide + 1 ), strBody.size() ) ), &strBody[0] );
+					wchar_t* pszOutput = ( strBody.resize( std::max( size_t( nWide + 1 ), strBody.size() ) ), &strBody[0] );
 					MultiByteToWideChar( 0, 0, pszInput, nSize, pszOutput, nWide );
 					pszOutput[ nWide ] = L'\0';
 					strBody.resize( wcslen( strBody.c_str() ) );
@@ -1386,7 +1386,7 @@ std::wstring LoadRichHTML(UINT nResourceID, std::wstring& strResponse, CShareaza
 		bWindowsEOL = false;
 	}
 	strResponse	= strBody.substr( 0,  nBreak + ( bWindowsEOL ? 2 : 1 )  );
-	strBody = strBody.substr( (std::min)( size_t(  nBreak + ( bWindowsEOL ? 2 : 1 )  ), strBody.size() ) );
+	strBody = strBody.substr( std::min( size_t(  nBreak + ( bWindowsEOL ? 2 : 1 )  ), strBody.size() ) );
 
 	for (;;)
 	{
@@ -1396,7 +1396,7 @@ std::wstring LoadRichHTML(UINT nResourceID, std::wstring& strResponse, CShareaza
 		int32_t nEnd = strBody.find(  L"%>"  );
 		if ( nEnd < nStart ) break;
 
-		std::wstring strReplace = strBody.substr( (std::min)( size_t(  nStart + 2 ), strBody.size() ),  nEnd - nStart - 2  );
+		std::wstring strReplace = strBody.substr( std::min( size_t(  nStart + 2 ), strBody.size() ),  nEnd - nStart - 2  );
 
 		strReplace.erase( 0, strReplace.find_first_not_of( L" \t\r\n" ) );
 		strReplace.erase( strReplace.find_last_not_of( L" \t\r\n" ) + 1 );
@@ -1414,7 +1414,7 @@ std::wstring LoadRichHTML(UINT nResourceID, std::wstring& strResponse, CShareaza
 		else if ( _wcsicmp( strReplace.c_str(), L"Version" ) == 0 )
 			strReplace = theApp.m_sVersion;
 		else if ( strReplace.find(  L"Neighbours"  ) == 0 )
-			strReplace = Neighbours.GetNeighbourList( strReplace.substr( strReplace.size() - (std::min)( size_t(  strReplace.length() - 11  ), strReplace.size() ) ).c_str() );
+			strReplace = Neighbours.GetNeighbourList( strReplace.substr( strReplace.size() - std::min( size_t(  strReplace.length() - 11  ), strReplace.size() ) ).c_str() );
 		else if ( _wcsicmp( strReplace.c_str(), L"ListenIP" ) == 0 )
 		{
 			if ( Network.IsListening() )
@@ -1427,7 +1427,7 @@ std::wstring LoadRichHTML(UINT nResourceID, std::wstring& strResponse, CShareaza
 				strReplace.clear();
 		}
 
-		strBody = strBody.substr( 0,  nStart  ) + strReplace + strBody.substr( (std::min)( size_t(  nEnd + 2  ), strBody.size() ) );
+		strBody = strBody.substr( 0,  nStart  ) + strReplace + strBody.substr( std::min( size_t(  nEnd + 2  ), strBody.size() ) );
 	}
 
 	return strBody;
@@ -1964,7 +1964,7 @@ static std::wstring NativeStringFromAnsiOrUtf8(const char* pszText)
 	if ( nWide <= 0 )
 		return strResult;
 
-	wchar_t* pszBuf = ( strResult.resize( (std::max)( size_t( nWide ), strResult.size() ) ), &strResult[0] );
+	wchar_t* pszBuf = ( strResult.resize( std::max( size_t( nWide ), strResult.size() ) ), &strResult[0] );
 	::MultiByteToWideChar( nCodePage, nFlags, pszText, nLength, pszBuf, nWide );
 	strResult.resize( nWide );
 	return strResult;

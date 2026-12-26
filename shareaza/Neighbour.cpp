@@ -525,6 +525,6 @@ BOOL CNeighbour::OnCommonQueryHash(CPacket* pPacket)
 
 uint32_t CNeighbour::GetMaxTTL() const
 {
-	return ( m_nMaxTTL != (uint32_t)-1 ) ? min( m_nMaxTTL, Settings.Gnutella1.SearchTTL ) :
+	return ( m_nMaxTTL != (uint32_t)-1 ) ? std::min( m_nMaxTTL, Settings.Gnutella1.SearchTTL ) :
 		Settings.Gnutella1.SearchTTL;
 }

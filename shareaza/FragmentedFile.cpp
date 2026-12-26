@@ -606,7 +606,7 @@ uint32_t CFragmentedFile::Move(uint32_t nIndex, const wchar_t* pszDestination, L
 				for (int32_t index = 0; GetFileAttributes( strTarget.c_str() ) != INVALID_FILE_ATTRIBUTES; index++ )
 				{
 					if (nDot > 0)
-						strTarget = std::format( L"{}\\{}_{}{}",  pszDestination,  sName.substr( 0,  nDot  ).c_str(),  index,  sName.substr( sName.size() - (std::min)( size_t(  sName.length() - nDot  ), sName.size() ) ).c_str()  );
+						strTarget = std::format( L"{}\\{}_{}{}",  pszDestination,  sName.substr( 0,  nDot  ).c_str(),  index,  sName.substr( sName.size() - std::min( size_t(  sName.length() - nDot  ), sName.size() ) ).c_str()  );
 					else
 						strTarget = std::format( L"{}\\{}_{}",  pszDestination,  sName.c_str(),  index  );
 				}
@@ -617,7 +617,7 @@ uint32_t CFragmentedFile::Move(uint32_t nIndex, const wchar_t* pszDestination, L
 			if (GetFileAttributesEx(strTarget.c_str(), GetFileExInfoStandard, &fileAttr))
 			{
 				// The file exists
-				std::wstring fileExtension = strTarget.substr( strTarget.size() - (std::min)( size_t( strTarget.length() - strTarget.rfind( L'.' ) ), strTarget.size() ) );
+				std::wstring fileExtension = strTarget.substr( strTarget.size() - std::min( size_t( strTarget.length() - strTarget.rfind( L'.' ) ), strTarget.size() ) );
 				std::wstring fileName = strTarget.substr( 0, strTarget.rfind( L'.' ) );
 				wchar_t szTimestamp[ 32 ] = {};
 				time_t tNowTime = time( NULL );
@@ -802,8 +802,8 @@ BOOL CFragmentedFile::Write(QWORD nOffset, LPCVOID pData, QWORD nLength, QWORD* 
 	{
 		for ( ; pMatches.first != pMatches.second; ++pMatches.first )
 		{
-			QWORD nStart = max( pMatches.first->begin(), oMatch.begin() );
-			QWORD nToWrite = min( pMatches.first->end(), oMatch.end() ) - nStart;
+			QWORD nStart = std::max( pMatches.first->begin(), oMatch.begin() );
+			QWORD nToWrite = std::min( pMatches.first->end(), oMatch.end() ) - nStart;
 
 			const char* pSource
 				= static_cast< const char* >( pData ) + ( nStart - oMatch.begin() );
@@ -825,8 +825,8 @@ BOOL CFragmentedFile::Write(QWORD nOffset, LPCVOID pData, QWORD nLength, QWORD* 
 	{
 		for ( ; pMatches.first != pMatches.second; ++pMatches.first )
 		{
-			QWORD nStart = max( pMatches.first->begin(), oMatch.begin() );
-			QWORD nToWrite = min( pMatches.first->end(), oMatch.end() ) - nStart;
+			QWORD nStart = std::max( pMatches.first->begin(), oMatch.begin() );
+			QWORD nToWrite = std::min( pMatches.first->end(), oMatch.end() ) - nStart;
 
 			VirtualSparse( nStart, nToWrite );
 		}
@@ -882,7 +882,7 @@ BOOL CFragmentedFile::VirtualRead(QWORD nOffset, char* pBuffer, QWORD nBuffer, Q
 		if ( file.m_nSize < nPartOffset )
 			// EOF
 			return FALSE;
-		QWORD nPartLength = min( nBuffer, file.m_nSize - nPartOffset );
+		QWORD nPartLength = std::min( nBuffer, file.m_nSize - nPartOffset );
 		if ( ! nPartLength )
 			// Skip zero length files
 			continue;
@@ -934,7 +934,7 @@ BOOL CFragmentedFile::VirtualWrite(QWORD nOffset, const char* pBuffer, QWORD nBu
 		if ( file.m_nSize < nPartOffset )
 			// EOF
 			return FALSE;
-		QWORD nPartLength = min( nBuffer, file.m_nSize - nPartOffset );
+		QWORD nPartLength = std::min( nBuffer, file.m_nSize - nPartOffset );
 		if ( ! nPartLength )
 			// Skip zero length files
 			continue;
@@ -989,7 +989,7 @@ BOOL CFragmentedFile::VirtualSparse(QWORD nOffset, QWORD nLength)
 		if ( file.m_nSize < nPartOffset )
 			// EOF
 			return FALSE;
-		QWORD nPartLength = min( nLength, file.m_nSize - nPartOffset );
+		QWORD nPartLength = std::min( nLength, file.m_nSize - nPartOffset );
 		if ( ! nPartLength )
 			// Skip zero length files
 			continue;

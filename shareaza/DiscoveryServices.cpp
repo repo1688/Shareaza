@@ -622,7 +622,7 @@ void CDiscoveryServices::AddDefaults()
 					// Blank comment line
 					continue;
 
-				const std::wstring strService = strLine.substr( strLine.size() - (std::min)( size_t(  strLine.length() - 2  ), strLine.size() ) );
+				const std::wstring strService = strLine.substr( strLine.size() - std::min( size_t(  strLine.length() - 2  ), strLine.size() ) );
 				AddServiceByType( strLine[  0  ], strService );
 			}
 
@@ -1416,7 +1416,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 	{
 		size_t nLineEnd = strOutput.find_first_of( L"\r\n" );
 		std::wstring strLine = ( nLineEnd == std::wstring::npos ) ? strOutput : strOutput.substr( 0, nLineEnd );
-		strOutput = strOutput.substr( (std::min)( size_t(  strLine.length() + 1  ), strOutput.size() ) );
+		strOutput = strOutput.substr( std::min( size_t(  strLine.length() + 1  ), strOutput.size() ) );
 		strLine.erase( 0, strLine.find_first_not_of( L"\r\n \t" ) ), strLine.erase( strLine.find_last_not_of( L"\r\n \t" ) + 1 );
 		if ( strLine.empty() )
 			continue;
@@ -1427,7 +1427,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 		{
 			size_t nPartEnd = strTmp.find( L'|' );
 			std::wstring sPart = ( nPartEnd == std::wstring::npos ) ? strTmp : strTmp.substr( 0, nPartEnd );
-			strTmp = strTmp.substr( (std::min)( size_t(  sPart.length() + 1  ), strTmp.size() ) );
+			strTmp = strTmp.substr( std::min( size_t(  sPart.length() + 1  ), strTmp.size() ) );
 			sPart.erase( 0, sPart.find_first_not_of( L" \t\r\n" ) );
 			sPart.erase( sPart.find_last_not_of( L" \t\r\n" ) + 1 );
 			oParts.push_back( sPart );
@@ -1448,7 +1448,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 					nPort > 0 && nPort < 65536 &&
 					_stscanf( oParts[ 2 ].c_str(), L"%i", &nSeconds ) == 1 )
 				{
-					nSeconds = max( min( nSeconds, 60 * 60 * 24 * 365 ), 0 );
+					nSeconds = std::max( std::min( nSeconds, 60 * 60 * 24 * 365 ), 0 );
 					uint32_t tSeen	= tNow - nSeconds;
 
 					// Skip cluster field
@@ -1855,7 +1855,7 @@ BOOL CDiscoveryServices::RunWebCacheUpdate()
 	{
 		size_t nLineEnd = strOutput.find_first_of( L"\r\n" );
 		std::wstring strLine = ( nLineEnd == std::wstring::npos ) ? strOutput : strOutput.substr( 0, nLineEnd );
-		strOutput = strOutput.substr( (std::min)( size_t(  strLine.length() + 1  ), strOutput.size() ) );
+		strOutput = strOutput.substr( std::min( size_t(  strLine.length() + 1  ), strOutput.size() ) );
 		strLine.erase( 0, strLine.find_first_not_of( L"\r\n \t" ) ), strLine.erase( strLine.find_last_not_of( L"\r\n \t" ) + 1 );
 		if ( strLine.empty() )
 			continue;
@@ -2152,7 +2152,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 	if (m_nSubType == dsOldBootStrap)
 	{
 		int32_t nPos = strHost.find(  ':'  );
-		if ( nPos >= 0 && _stscanf( strHost.substr( (std::min)( size_t(  nPos + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
+		if ( nPos >= 0 && _stscanf( strHost.substr( std::min( size_t(  nPos + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
 			strHost = strHost.substr( 0,  nPos  );
 
 		if ( Network.AsyncResolve( strHost.c_str(), (uint16_t)nPort, PROTOCOL_G1, RESOLVE_ONLY ) )
@@ -2163,9 +2163,9 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 	}
 	else if (m_nSubType == dsGnutellaTCP)
 	{
-		strHost = strHost.substr( (std::min)( size_t(  nSkip  ), strHost.size() ) );
+		strHost = strHost.substr( std::min( size_t(  nSkip  ), strHost.size() ) );
 		int32_t nPos		= strHost.find(  ':' );
-		if ( nPos >= 0 && _stscanf( strHost.substr( (std::min)( size_t(  nPos + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
+		if ( nPos >= 0 && _stscanf( strHost.substr( std::min( size_t(  nPos + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
 			strHost = strHost.substr( 0,  nPos  );
 
 		if ( Network.AsyncResolve( strHost.c_str(), (uint16_t)nPort, PROTOCOL_G1, RESOLVE_CONNECT_ULTRAPEER ) )
@@ -2176,9 +2176,9 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 	}
 	else if (m_nSubType == dsGnutella2TCP)
 	{
-		strHost = strHost.substr( (std::min)( size_t(  nSkip  ), strHost.size() ) );
+		strHost = strHost.substr( std::min( size_t(  nSkip  ), strHost.size() ) );
 		int32_t nPos		= strHost.find(  ':' );
-		if ( nPos >= 0 && _stscanf( strHost.substr( (std::min)( size_t(  nPos + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
+		if ( nPos >= 0 && _stscanf( strHost.substr( std::min( size_t(  nPos + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
 			strHost = strHost.substr( 0,  nPos  );
 
 		if ( Network.AsyncResolve( strHost.c_str(), (uint16_t)nPort, PROTOCOL_G2, RESOLVE_CONNECT_ULTRAPEER ) )
@@ -2189,9 +2189,9 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 	}
 	else if (m_nSubType == dsGnutellaUDPHC)
 	{
-		strHost = strHost.substr( (std::min)( size_t(  nSkip  ), strHost.size() ) );
+		strHost = strHost.substr( std::min( size_t(  nSkip  ), strHost.size() ) );
 		int32_t nPos		= strHost.find(  ':' );
-		if ( nPos >= 0 && _stscanf( strHost.substr( (std::min)( size_t(  nPos + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
+		if ( nPos >= 0 && _stscanf( strHost.substr( std::min( size_t(  nPos + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
 			strHost = strHost.substr( 0,  nPos  );
 
 		if ( Network.AsyncResolve( strHost.c_str(), (uint16_t)nPort, PROTOCOL_G1, RESOLVE_DISCOVERY ) )
@@ -2202,9 +2202,9 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 	}
 	else if (m_nSubType == dsGnutella2UDPKHL)
 	{
-		strHost = strHost.substr( (std::min)( size_t(  nSkip  ), strHost.size() ) );
+		strHost = strHost.substr( std::min( size_t(  nSkip  ), strHost.size() ) );
 		int32_t nPos		= strHost.find(  ':' );
-		if ( nPos >= 0 && _stscanf( strHost.substr( (std::min)( size_t(  nPos + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
+		if ( nPos >= 0 && _stscanf( strHost.substr( std::min( size_t(  nPos + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
 			strHost = strHost.substr( 0,  nPos  );
 
 		if ( Network.AsyncResolve( strHost.c_str(), (uint16_t)nPort, PROTOCOL_G2, RESOLVE_DISCOVERY ) )

@@ -259,7 +259,7 @@ void CDownloadTransfer::SetState(int32_t nState)
 			uint32_t nOldSortOrder = m_pSource->m_nSortOrder;
 
 			//Assemble the sort order DWORD
-			m_pSource->m_nSortOrder = StateSortOrder[ max( min( nState, 14 ), 0 ) ];          //Get state sort order
+			m_pSource->m_nSortOrder = StateSortOrder[ std::max( std::min( nState, 14 ), 0 ) ];          //Get state sort order
 
 			if ( m_pSource->m_nSortOrder >= 14 )
 			{	//Don't bother wasting CPU sorting 'dead' sources- Simply send to bottom.
@@ -288,7 +288,7 @@ void CDownloadTransfer::SetState(int32_t nState)
 				m_pSource->m_nSortOrder <<=  16;								//Then protocol
 
 				if ( nState == dtsQueued )										//Then queue postion
-					m_pSource->m_nSortOrder += min( m_nQueuePos, 10000lu ) & 0xFFFFlu;
+					m_pSource->m_nSortOrder += std::min( m_nQueuePos, uint32_t( 10000 ) ) & 0xFFFFlu;
 				else															// or IP
 					m_pSource->m_nSortOrder += ( ( m_pSource->m_pAddress.S_un.S_un_b.s_b1 << 8 ) |
 												 ( m_pSource->m_pAddress.S_un.S_un_b.s_b2      ) );
@@ -326,14 +326,14 @@ bool CDownloadTransfer::ChunkifyRequest(QWORD* pnOffset, QWORD* pnLength, uint32
 
 	if ( m_pSource->m_bCloseConn ) return m_bWantBackwards;
 
-	nChunk = min( nChunk, Settings.Downloads.ChunkSize );
+	nChunk = std::min( nChunk, Settings.Downloads.ChunkSize );
 
 	if ( bVerifyLock )
 	{
 		if ( uint32_t nVerify = m_pDownload->GetVerifyLength() )
 		{
 			nVerify = nVerify * 3 / 2;
-			nChunk = max( nChunk, nVerify );
+			nChunk = std::max( nChunk, nVerify );
 		}
 
 		if ( Settings.Downloads.ChunkStrap > 0 && m_nDownloaded == 0 )
@@ -366,7 +366,7 @@ bool CDownloadTransfer::ChunkifyRequest(QWORD* pnOffset, QWORD* pnLength, uint32
 
 		if ( *pnOffset < nNonRandomEnd && nStartFrom < *pnOffset + *pnLength )
 		{
-			QWORD nStart = max( nStartFrom, *pnOffset );
+			QWORD nStart = std::max( nStartFrom, *pnOffset );
 			*pnLength -= nStart - *pnOffset;
 			*pnOffset = nStart;
 		}
@@ -374,7 +374,7 @@ bool CDownloadTransfer::ChunkifyRequest(QWORD* pnOffset, QWORD* pnLength, uint32
 			nIndex = GetRandomNum( 0ui64, nCount - 1 );
 
 		QWORD nStart = *pnOffset + nChunk * nIndex;
-		*pnLength = min( (QWORD)nChunk, *pnOffset + *pnLength - nStart );
+		*pnLength = std::min( (QWORD)nChunk, *pnOffset + *pnLength - nStart );
 		*pnOffset = nStart;
 
 		if ( *pnOffset - nOffset > nOffset + nLength - *pnOffset - *pnLength )
@@ -415,7 +415,7 @@ blockPair CDownloadTransfer::SelectBlock(const Fragments::List& oPossible, const
 	if ( pItr->begin() < Settings.Downloads.ChunkStrap )
 	{
 		return std::make_pair( pItr->begin(),
-			min( pItr->end() - pItr->begin(), (QWORD)Settings.Downloads.ChunkStrap ) );
+			std::min( pItr->end() - pItr->begin(), (QWORD)Settings.Downloads.ChunkStrap ) );
 	}
 
 	uint32_t nBlockSize = m_pDownload->GetVerifyLength( m_nProtocol );
@@ -444,11 +444,11 @@ blockPair CDownloadTransfer::SelectBlock(const Fragments::List& oPossible, const
 				  nBlock <= nBlockEnd && ( ( nBlock * nBlockSize ) < nNonRandomEnd );
 				  ++nBlock )
 			{
-				QWORD nPos = max( pItr->begin(), nBlockSize * nBlock );
+				QWORD nPos = std::max( pItr->begin(), nBlockSize * nBlock );
 
 				if ( nPos >= nStartFrom && ( pAvailable.empty() || pAvailable[ nBlock ] ) )
 				{
-					QWORD nLength = min( pItr->end(), nBlockSize * ( nBlock + 1ull ) );
+					QWORD nLength = std::min( pItr->end(), nBlockSize * ( nBlock + 1ull ) );
 					nLength -=  nPos;
 					return std::make_pair( nPos , nLength );
 				}
@@ -459,7 +459,7 @@ blockPair CDownloadTransfer::SelectBlock(const Fragments::List& oPossible, const
 		if ( nPart[0] % nBlockSize
 			&& ( nBlockBegin >= pAvailable.size() || pAvailable[ (uint32_t)nBlockBegin ] ) )
 		{
-			nPart[1] = min( pItr->end(), nBlockSize * ( nBlockBegin + 1ull ) );
+			nPart[1] = std::min( pItr->end(), nBlockSize * ( nBlockBegin + 1ull ) );
 			nPart[1] -= nPart[0];
 			CheckPart( nPart, nBlockBegin, nRange, nRangeBlock, nBestRange );
 		}
@@ -498,9 +498,9 @@ blockPair CDownloadTransfer::SelectBlock(const Fragments::List& oPossible, const
 
 				if ( nBlock >= pAvailable.size() || pAvailable[ (uint32_t)nBlock ] )
 				{
-					nPartStart = max( nPartStart, nBlock * nBlockSize );
+					nPartStart = std::max( nPartStart, nBlock * nBlockSize );
 
-					return std::make_pair( nPartStart , min( (nPartEnd - nPartStart), nBlockSize ) );
+					return std::make_pair( nPartStart , std::min<QWORD>( nPartEnd - nPartStart, nBlockSize ) );
 				}
 			}
 		}
@@ -522,9 +522,9 @@ blockPair CDownloadTransfer::SelectBlock(const Fragments::List& oPossible, const
 
 				if ( nBlock >= pAvailable.size() || pAvailable[ (uint32_t)nBlock ] )
 				{
-					nPartStart = max( nPartStart, nBlock * nBlockSize );
+					nPartStart = std::max( nPartStart, nBlock * nBlockSize );
 
-					return std::make_pair( nPartStart , min( (nPartEnd - nPartStart), nBlockSize ) );
+					return std::make_pair( nPartStart , std::min<QWORD>( nPartEnd - nPartStart, nBlockSize ) );
 				}
 			}
 		}

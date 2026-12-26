@@ -177,7 +177,7 @@ BOOL CUploadTransferDC::OnWrite()
 		else
 		{
 			// Reading next data chunk of file
-			QWORD nToRead = min( m_nLength - m_nPosition, 1024000ull ); // 1000 KB
+			QWORD nToRead = std::min( m_nLength - m_nPosition, 1024000ull ); // 1000 KB
 			QWORD nRead = 0;
 			auto_array< uint8_t > pBuffer( new uint8_t[ (size_t)nToRead ] );
 			if ( ! ReadFile( m_nFileBase + m_nOffset + m_nPosition,
@@ -374,7 +374,7 @@ BOOL CUploadTransferDC::RequestFile(CLibraryFile* pFile, QWORD nOffset, QWORD nL
 	if ( m_nOffset >= m_nSize )
 		m_nLength = SIZE_UNKNOWN;
 	else
-		m_nLength = min( ( ( nLength == SIZE_UNKNOWN ) ? m_nSize : nLength ), m_nSize - m_nOffset );
+		m_nLength = std::min( ( ( nLength == SIZE_UNKNOWN ) ? m_nSize : nLength ), m_nSize - m_nOffset );
 	m_nPosition = 0;
 
 	if ( m_nLength > m_nSize || m_nOffset + m_nLength > m_nSize )
@@ -505,7 +505,7 @@ BOOL CUploadTransferDC::RequestTigerTree(CLibraryFile* pFile, QWORD nOffset, QWO
 	if ( nOffset >= nSerialTree )
 		nLength = SIZE_UNKNOWN;
 	else
-		nLength = min( ( ( nLength == SIZE_UNKNOWN ) ? nSerialTree : nLength ), nSerialTree - nOffset );
+		nLength = std::min( ( ( nLength == SIZE_UNKNOWN ) ? nSerialTree : nLength ), nSerialTree - nOffset );
 
 	if ( nLength > nSerialTree || nOffset + nLength > nSerialTree )
 	{

@@ -125,7 +125,7 @@ namespace
 				CancelIoEx( hPipe, NULL );
 				return FALSE;
 			}
-			DWORD nRes = WaitForSingleObject( hEvent, (std::min)( nStep, dwTimeoutMs - nElapsed ) );
+			DWORD nRes = WaitForSingleObject( hEvent, std::min( nStep, dwTimeoutMs - nElapsed ) );
 			if ( nRes == WAIT_OBJECT_0 )
 				return TRUE;
 		}

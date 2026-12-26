@@ -297,7 +297,7 @@ void CLocalSearch::AddHitG1(CG1Packet* pPacket, CSchemaMap& pSchemas, CLibraryFi
 	QWORD nFileSize = pFile->GetSize();
 
 	pPacket->WriteLongLE( pFile->m_nIndex );
-	pPacket->WriteLongLE( (uint32_t)min( nFileSize, (QWORD)0xFFFFFFFF ) );
+	pPacket->WriteLongLE( (uint32_t)std::min( nFileSize, (QWORD)0xFFFFFFFF ) );
 
 	if ( Settings.Gnutella1.QueryHitUTF8 ) //Support UTF-8 Query
 	{

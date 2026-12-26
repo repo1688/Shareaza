@@ -132,7 +132,7 @@ uint32_t CBuffer::AddBuffer(CBuffer* pBuffer, const size_t nLength)
 	// primitive overflow protection (relevant for 64bit)
 	if ( nLength > INT_MAX ) return 0;
 
-	size_t nMinLength = min( (size_t) pBuffer->m_nLength, nLength );
+	size_t nMinLength = std::min( (size_t) pBuffer->m_nLength, nLength );
 
 	// If the call specified a length, use it, otherwise use the length of pBuffer
 	Add( pBuffer->m_pBuffer, nMinLength );				// Copy the memory across
@@ -284,7 +284,7 @@ std::wstring CBuffer::ReadString(const size_t nBytes, const UINT nCodePage) cons
 		0,                        // No special options about difficult to translate characters
 		(const char*)m_pBuffer,        // Use the start of this buffer as the source, where the ASCII text is
 		nSource,                  // Convert this number of bytes there
-		( str.resize( (std::max)( size_t( nLength ), str.size() ) ), &str[0] ), // Get direct access to the memory buffer for the string object, telling it to be able to hold nLength characters
+		( str.resize( std::max( size_t( nLength ), str.size() ) ), &str[0] ), // Get direct access to the memory buffer for the string object, telling it to be able to hold nLength characters
 		nLength );                // Size of the buffer in wide characters
 
 	// Release our direct manipulation of the string's buffer

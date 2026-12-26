@@ -680,7 +680,7 @@ BOOL CEDClient::SendCommentsPacket(int32_t nRating, const wchar_t* pszComments)
 		{
 			// Create the comments packet
 			CEDPacket* pComment = CEDPacket::New( ED2K_C2C_FILEDESC, ED2K_PROTOCOL_EMULE  );
-			pComment->WriteByte( (uint8_t)min( nRating, 5 ) );
+			pComment->WriteByte( (uint8_t)std::min( nRating, 5 ) );
 			pComment->WriteLongEDString( strComments.substr( 0, ED2K_COMMENT_MAX ).c_str(), m_bEmUnicode );
 
 			// Send comments / rating
@@ -737,7 +737,7 @@ void CEDClient::SendHello(uint8_t nType)
 	CEDTag( ED2K_CT_UDPPORTS, htons( Network.m_pHost.sin_port ) ).Write( pPacket );
 
 	// 4 - Feature Versions 1
-	uint8_t nExtendedRequests = (uint8_t)min ( Settings.eDonkey.ExtendedRequest, (uint32_t)ED2K_VERSION_EXTENDEDREQUEST );
+	uint8_t nExtendedRequests = (uint8_t)std::min ( Settings.eDonkey.ExtendedRequest, (uint32_t)ED2K_VERSION_EXTENDEDREQUEST );
 	uint32_t nOpt1 =  ( ( ED2K_VERSION_AICH << 29 ) |					// AICH
 					 ( 1 << 28 ) |									// Unicode
 					 ( ED2K_VERSION_UDP << 24 ) |					// UDP version
@@ -1871,7 +1871,7 @@ void CEDClient::WritePartStatus(CEDPacket* pPacket, CDownload* pDownload)
 			for ( uint32_t nBit = 0 ; nBit < 8 && nPart < nParts ; nBit++, nPart++ )
 			{
 				QWORD nOffset = nPart * ED2K_PART_SIZE;
-				QWORD nLength = min( (QWORD)ED2K_PART_SIZE, pDownload->m_nSize - nOffset );
+				QWORD nLength = std::min( (QWORD)ED2K_PART_SIZE, pDownload->m_nSize - nOffset );
 
 				if ( pDownload->IsRangeUseful( nOffset, nLength ) == FALSE )
 				{

@@ -826,7 +826,7 @@ void CDownloads::OnRun()
 		uint32_t nRunningTransfersED2K	= 0;	// Number of ed2k transfers that are downloading and transfering data
 		uint32_t nTotalBandwidthED2K	= 0;	// Total ed2k bandwidth in use.
 
-		uint32_t nBandwidthAvailable	= min( ( Settings.Bandwidth.Downloads ?
+		uint32_t nBandwidthAvailable	= std::min( ( Settings.Bandwidth.Downloads ?
 			Settings.Bandwidth.Downloads : 0xffffffffu ),
 			Settings.Connection.InSpeed * Kilobits / Bytes );
 		uint32_t nBandwidthAvailableED2K = 0;
@@ -893,7 +893,7 @@ void CDownloads::OnRun()
 			// Set the ed2k ratio, bandwidth available
 			if ( UploadQueues.IsDonkeyRatioActive() )
 			{
-				nBandwidthAvailableED2K = max( UploadQueues.GetMinimumDonkeyBandwidth(), UploadQueues.GetCurrentDonkeyBandwidth() );
+				nBandwidthAvailableED2K = std::max( UploadQueues.GetMinimumDonkeyBandwidth(), UploadQueues.GetCurrentDonkeyBandwidth() );
 				if ( nBandwidthAvailableED2K < 10240 )
 				{
 					bDonkeyRatioActive = TRUE;
@@ -919,7 +919,7 @@ void CDownloads::OnRun()
 				else
 				{
 					double nPercentageUsed = (double)nCurrentSpeed / (double)nTotalBandwidth;
-					nPercentageUsed = min(nPercentageUsed, 0.90);
+					nPercentageUsed = std::min(nPercentageUsed, 0.90);
 					nLimit = (uint32_t)(nBandwidthAvailable * nPercentageUsed);
 				}
 
@@ -938,16 +938,16 @@ void CDownloads::OnRun()
 					else
 					{
 						double nPercentageUsed = (double)nCurrentSpeed / (double)nTotalBandwidthED2K;
-						nPercentageUsed = min(nPercentageUsed, 0.90);
+						nPercentageUsed = std::min(nPercentageUsed, 0.90);
 						nLimitED2K = (uint32_t)(nBandwidthAvailableED2K * nPercentageUsed );
 					}
 
-					if ( nLimit ) nLimit = min( nLimit, nLimitED2K );
+					if ( nLimit ) nLimit = std::min( nLimit, nLimitED2K );
 					else nLimit = nLimitED2K;
 				}
 
 				// Minimum allocation- 64 bytes / second to prevent time-outs.
-				nLimit = max( nLimit, 64ul );
+				nLimit = std::max( nLimit, uint32_t( 64 ) );
 
 				pTransfer->m_nBandwidth = nLimit;
 			}

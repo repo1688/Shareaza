@@ -214,7 +214,7 @@ void CHttpRequest::OnRun()
 			uint32_t nLength = 255;
 			uint8_t nNull = 0;
 			if ( ! IsThreadEnabled() || ! HttpQueryInfo( hURL, HTTP_QUERY_STATUS_TEXT,
-				( m_sStatusString.resize( (std::max)( size_t( nLength ), m_sStatusString.size() ) ), &m_sStatusString[0] ), (LPDWORD)&nLength, 0 ) ) nLength = 0;
+				( m_sStatusString.resize( std::max( size_t( nLength ), m_sStatusString.size() ) ), &m_sStatusString[0] ), (LPDWORD)&nLength, 0 ) ) nLength = 0;
 			m_sStatusString.resize( nLength );
 			if ( m_sStatusString.length() )
 			{
@@ -250,7 +250,7 @@ void CHttpRequest::OnRun()
 								strName.erase( 0, strName.find_first_not_of( L" \t\r\n" ) ), strName.erase( strName.find_last_not_of( L" \t\r\n" ) + 1 );
 								while ( m_pResponseHeaders.Lookup( strName, strValue ) )
 									strName += L'_';
-								strValue = strHeader.substr( (std::min)( size_t(  nColon + 1  ), strHeader.size() ) );
+								strValue = strHeader.substr( std::min( size_t(  nColon + 1  ), strHeader.size() ) );
 								strValue.erase( 0, strValue.find_first_not_of( L" \t\r\n" ) ), strValue.erase( strValue.find_last_not_of( L" \t\r\n" ) + 1 );
 								m_pResponseHeaders[  strName ] =  strValue ;
 							}

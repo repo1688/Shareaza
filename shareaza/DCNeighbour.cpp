@@ -512,7 +512,7 @@ BOOL CDCNeighbour::OnSupports(char* szParams)
 	{
 		size_t nSpaceEnd = strFeatures.find( L' ' );
 		std::wstring strFeature = ( nSpaceEnd == std::wstring::npos ) ? strFeatures : strFeatures.substr( 0, nSpaceEnd );
-		strFeatures = strFeatures.substr( (std::min)( size_t(  strFeature.length() + 1  ), strFeatures.size() ) );
+		strFeatures = strFeatures.substr( std::min( size_t(  strFeature.length() + 1  ), strFeatures.size() ) );
 		if ( strFeature.empty() )
 			continue;
 		if ( std::find( m_oFeatures.begin(), m_oFeatures.end(), strFeature ) == m_oFeatures.end() )

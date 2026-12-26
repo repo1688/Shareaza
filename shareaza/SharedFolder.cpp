@@ -147,7 +147,7 @@ CLibraryFolder* CLibraryFolder::GetFolderByPath(const std::wstring& strPath) con
 	// Test for partial match
 	if ( m_sPath.length() > strPath.length() )
 	{
-		const std::wstring strPart = m_sPath.substr( m_sPath.size() - (std::min)( size_t(  strPath.length()  ), m_sPath.size() ) );
+		const std::wstring strPart = m_sPath.substr( m_sPath.size() - std::min( size_t(  strPath.length()  ), m_sPath.size() ) );
 		const wchar_t cDel = m_sPath[  m_sPath.length() - strPath.length() - 1  ];
 		if ( cDel == L'\\' && _wcsicmp( strPart.c_str(), strPath.c_str() ) == 0 )
 			return const_cast< CLibraryFolder* >( this );
@@ -719,7 +719,7 @@ void CLibraryFolder::Maintain(BOOL bAdd)
 	int32_t nPos = sIconResource.rfind(  L','  );
 	if ( nPos != -1 && nPos > sIconResource.rfind(  L'\\'  ) )
 	{
-		sIconIndex = sIconResource.substr( (std::min)( size_t(  nPos + 1  ), sIconResource.size() ) );
+		sIconIndex = sIconResource.substr( std::min( size_t(  nPos + 1  ), sIconResource.size() ) );
 		sIconFile = sIconResource.substr( 0,  nPos  );
 	}
 	else
@@ -767,7 +767,7 @@ void CLibraryFolder::Maintain(BOOL bAdd)
 
 		// Windows 2000/XP
 		std::wstring sPath;
-		GetPrivateProfileString( L".ShellClassInfo", L"IconFile", L"", ( sPath.resize( (std::max)( size_t( MAX_PATH ), sPath.size() ) ), &sPath[0] ), MAX_PATH, sDesktopINI.c_str() );
+		GetPrivateProfileString( L".ShellClassInfo", L"IconFile", L"", ( sPath.resize( std::max( size_t( MAX_PATH ), sPath.size() ) ), &sPath[0] ), MAX_PATH, sDesktopINI.c_str() );
 		sPath.resize( wcslen( sPath.c_str() ) );
 		sPath.erase( 0, sPath.find_first_not_of( L" \t\r\n" ) ), sPath.erase( sPath.find_last_not_of( L" \t\r\n" ) + 1 );
 		if ( ! sPath.empty() )
@@ -775,7 +775,7 @@ void CLibraryFolder::Maintain(BOOL bAdd)
 		else
 		{
 			// Windows Vista
-			GetPrivateProfileString( L".ShellClassInfo", L"IconResource", L"", ( sPath.resize( (std::max)( size_t( MAX_PATH ), sPath.size() ) ), &sPath[0] ), MAX_PATH, sDesktopINI.c_str() );
+			GetPrivateProfileString( L".ShellClassInfo", L"IconResource", L"", ( sPath.resize( std::max( size_t( MAX_PATH ), sPath.size() ) ), &sPath[0] ), MAX_PATH, sDesktopINI.c_str() );
 			sPath.resize( wcslen( sPath.c_str() ) );
 			sPath.erase( 0, sPath.find_first_not_of( L" \t\r\n" ) ), sPath.erase( sPath.find_last_not_of( L" \t\r\n" ) + 1 );
 			if ( ! sPath.empty() )

@@ -587,7 +587,7 @@ BOOL CNetwork::Resolve(const wchar_t* pszHost, int32_t nPort, SOCKADDR_IN* pHost
 
 	if ( nColon >= 0 )
 	{
-		if ( _stscanf( strHost.substr( (std::min)( size_t(  nColon + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
+		if ( _stscanf( strHost.substr( std::min( size_t(  nColon + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
 		{
 			pHost->sin_port = htons( u_short( nPort ) );
 		}
@@ -1152,7 +1152,7 @@ bool CNetwork::PreRun()
 	m_bConnected = true;
 
 	// Get host name
-	gethostname( ( m_sHostName.resize( (std::max)( size_t( 255 ), m_sHostName.size() ) ), &m_sHostName[0] ), 255 );
+	gethostname( ( m_sHostName.resize( std::max( size_t( 255 ), m_sHostName.size() ) ), &m_sHostName[0] ), 255 );
 	m_sHostName.resize( strlen( m_sHostName.c_str() ) );
 
 	// Get all IPs

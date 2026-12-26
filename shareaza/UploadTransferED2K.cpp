@@ -567,12 +567,12 @@ BOOL CUploadTransferED2K::DispatchNextChunk()
 	assert( m_nLength < SIZE_UNKNOWN );
 	assert( m_nPosition < m_nLength );
 
-	QWORD nPacket = min( m_nLength - m_nPosition, 1024000ull ); // 1000 KB
+	QWORD nPacket = std::min( m_nLength - m_nPosition, 1024000ull ); // 1000 KB
 
 
 	while ( nPacket )
 	{
-		QWORD nChunk = min( nPacket, (QWORD)Settings.eDonkey.FrameSize );
+		QWORD nChunk = std::min( nPacket, (QWORD)Settings.eDonkey.FrameSize );
 		QWORD nOffset = m_nOffset + m_nPosition;
 		bool bI64Offset =	( nOffset & 0xffffffff00000000 ) || ( ( nOffset + nChunk ) & 0xffffffff00000000 );
 #if 1

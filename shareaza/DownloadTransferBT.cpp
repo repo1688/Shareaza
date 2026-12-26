@@ -164,7 +164,7 @@ BOOL CDownloadTransferBT::OnRun()
 			if ( m_pAvailable[ nBlock ] )
 			{
 				QWORD nOffset = nBlockSize * nBlock;
-				QWORD nLength = min( nBlockSize, m_pDownload->m_nSize - nOffset );
+				QWORD nLength = std::min( nBlockSize, m_pDownload->m_nSize - nOffset );
 				m_pSource->m_oAvailable.insert( m_pSource->m_oAvailable.end(),
 					Fragments::Fragment( nOffset, nOffset + nLength ) );
 			}
@@ -265,7 +265,7 @@ BOOL CDownloadTransferBT::OnBitfield(CBTPacket* pPacket)
 				if ( m_bAvailable )
 				{
 					QWORD nOffset = nBlockSize * nBlock;
-					QWORD nLength = min( nBlockSize, m_pDownload->m_nSize - nOffset );
+					QWORD nLength = std::min( nBlockSize, m_pDownload->m_nSize - nOffset );
 					m_pSource->m_oAvailable.insert( m_pSource->m_oAvailable.end(),
 						Fragments::Fragment( nOffset, nOffset + nLength ) );
 				}
@@ -309,7 +309,7 @@ BOOL CDownloadTransferBT::OnHave(CBTPacket* pPacket)
 	if ( nBlockSize > 0 )
 	{
 		QWORD nOffset = nBlockSize * nBlock;
-		QWORD nLength = min( nBlockSize, m_pDownload->m_nSize - nOffset );
+		QWORD nLength = std::min( nBlockSize, m_pDownload->m_nSize - nOffset );
 		m_pSource->m_oAvailable.insert( Fragments::Fragment( nOffset, nOffset + nLength ) );
 	}
 
@@ -579,8 +579,8 @@ bool CDownloadTransferBT::UnrequestRange(QWORD nOffset, QWORD nLength, bool bSen
 		// Надо вырезать из отрезков ( nOffset, nOffset + nLength ) и вернуть оставшиеся отрезки в очередь.
 		// Вырезанное отменить (cancel) кусками по 16 кб.
 
-		QWORD UnrequestStart = max( pFragment->begin(), nOffset );
-		QWORD UnrequestEnd = min( pFragment->end(), nOffset + nLength );
+		QWORD UnrequestStart = std::max( pFragment->begin(), nOffset );
+		QWORD UnrequestEnd = std::min( pFragment->end(), nOffset + nLength );
 		QWORD UnrequestEndAligment = ( pFragment->begin() - UnrequestEnd ) % Settings.BitTorrent.RequestSize;
 
 		UnrequestStart -= ( pFragment->begin() - UnrequestStart ) % Settings.BitTorrent.RequestSize;
@@ -602,7 +602,7 @@ bool CDownloadTransferBT::UnrequestRange(QWORD nOffset, QWORD nLength, bool bSen
 				m_pClient->Cancel(
 					(uint32_t)( UnrequestStart / m_pDownload->m_pTorrent.m_nBlockSize ),
 					(uint32_t)( UnrequestStart % m_pDownload->m_pTorrent.m_nBlockSize ),
-					(uint32_t)( min( Settings.BitTorrent.RequestSize, ( UnrequestEnd - UnrequestStart ) ) ) );
+					(uint32_t)( std::min<QWORD>( Settings.BitTorrent.RequestSize, UnrequestEnd - UnrequestStart ) ) );
 	}
 
 

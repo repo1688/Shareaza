@@ -260,7 +260,7 @@ BOOL CShareazaURL::ParseHTTP(const wchar_t* pszURL, BOOL bResolve)
 	if ( nSlash >= 0 )
 	{
 		m_sAddress	= strURL.substr( 0,  nSlash  );
-		m_sPath		= strURL.substr( (std::min)( size_t(  nSlash  ), strURL.size() ) );
+		m_sPath		= strURL.substr( std::min( size_t(  nSlash  ), strURL.size() ) );
 	}
 	else
 	{
@@ -269,13 +269,13 @@ BOOL CShareazaURL::ParseHTTP(const wchar_t* pszURL, BOOL bResolve)
 	}
 
 	int32_t nAt = m_sAddress.find(  L'@'  );
-	if ( nAt >= 0 ) m_sAddress = m_sAddress.substr( (std::min)( size_t(  nAt + 1  ), m_sAddress.size() ) );
+	if ( nAt >= 0 ) m_sAddress = m_sAddress.substr( std::min( size_t(  nAt + 1  ), m_sAddress.size() ) );
 
 	if ( m_sAddress.empty() ) return FALSE;
 
 	if ( StartsWith( m_sPath, _PT("/uri-res/N2R?") ) )
 	{
-		strURL = m_sPath.substr( (std::min)( size_t(  13  ), m_sPath.size() ) );
+		strURL = m_sPath.substr( std::min( size_t(  13  ), m_sPath.size() ) );
 		if ( m_oSHA1.fromUrn( strURL.c_str() ) );
 		else if ( m_oTiger.fromUrn( strURL.c_str() ) );
 		else if ( m_oED2K.fromUrn( strURL.c_str() ) );
@@ -291,7 +291,7 @@ BOOL CShareazaURL::ParseHTTP(const wchar_t* pszURL, BOOL bResolve)
 	{
 		m_nAction	= uriDownload;
 
-		std::wstring sEncoded( m_sPath.substr( (std::min)( size_t(  m_sPath.rfind(  '/'  ) + 1  ), m_sPath.size() ) ) );
+		std::wstring sEncoded( m_sPath.substr( std::min( size_t(  m_sPath.rfind(  '/'  ) + 1  ), m_sPath.size() ) ) );
 		sEncoded = sEncoded.substr( 0, sEncoded.find_first_of( L"?" ) );
 		std::wstring sName( URLDecode( sEncoded.c_str() ) );
 		if ( sName.length() )
@@ -339,7 +339,7 @@ BOOL CShareazaURL::ParseHTTPS(const wchar_t* pszURL, BOOL bResolve)
 	if (nSlash >= 0)
 	{
 		m_sAddress = strURL.substr( 0, nSlash );
-		m_sPath = strURL.substr( (std::min)( size_t( nSlash ), strURL.size() ) );
+		m_sPath = strURL.substr( std::min( size_t( nSlash ), strURL.size() ) );
 	}
 	else
 	{
@@ -348,13 +348,13 @@ BOOL CShareazaURL::ParseHTTPS(const wchar_t* pszURL, BOOL bResolve)
 	}
 
 	int32_t nAt = m_sAddress.find( L'@' );
-	if (nAt >= 0) m_sAddress = m_sAddress.substr( (std::min)( size_t( nAt + 1 ), m_sAddress.size() ) );
+	if (nAt >= 0) m_sAddress = m_sAddress.substr( std::min( size_t( nAt + 1 ), m_sAddress.size() ) );
 
 	if (m_sAddress.empty()) return FALSE;
 
 	if (StartsWith(m_sPath, _PT("/uri-res/N2R?")))
 	{
-		strURL = m_sPath.substr( (std::min)( size_t( 13 ), m_sPath.size() ) );
+		strURL = m_sPath.substr( std::min( size_t( 13 ), m_sPath.size() ) );
 		if (m_oSHA1.fromUrn(strURL.c_str()));
 		else if (m_oTiger.fromUrn(strURL.c_str()));
 		else if (m_oED2K.fromUrn(strURL.c_str()));
@@ -370,7 +370,7 @@ BOOL CShareazaURL::ParseHTTPS(const wchar_t* pszURL, BOOL bResolve)
 	{
 		m_nAction = uriDownload;
 
-		std::wstring sEncoded( m_sPath.substr( (std::min)( size_t( m_sPath.rfind( '/' ) + 1 ), m_sPath.size() ) ) );
+		std::wstring sEncoded( m_sPath.substr( std::min( size_t( m_sPath.rfind( '/' ) + 1 ), m_sPath.size() ) ) );
 		sEncoded = sEncoded.substr( 0, sEncoded.find_first_of( L"?" ) );
 		std::wstring sName( URLDecode( sEncoded.c_str() ) );
 		if (sName.length())
@@ -422,7 +422,7 @@ BOOL CShareazaURL::ParseFTP(const wchar_t* pszURL, BOOL bResolve)
 	if ( nSlash >= 0 )
 	{
 		m_sAddress	= strURL.substr( 0,  nSlash  );
-		m_sPath		= strURL.substr( (std::min)( size_t(  nSlash  ), strURL.size() ) );
+		m_sPath		= strURL.substr( std::min( size_t(  nSlash  ), strURL.size() ) );
 	}
 	else
 	{
@@ -434,12 +434,12 @@ BOOL CShareazaURL::ParseFTP(const wchar_t* pszURL, BOOL bResolve)
 	if ( nAt >= 0 )
 	{
 		m_sLogin = m_sAddress.substr( 0,  nAt  );
-		m_sAddress = m_sAddress.substr( (std::min)( size_t(  nAt + 1  ), m_sAddress.size() ) );
+		m_sAddress = m_sAddress.substr( std::min( size_t(  nAt + 1  ), m_sAddress.size() ) );
 
 		int32_t nColon = m_sLogin.find(  L':'  );
 		if ( nColon >= 0 )
 		{
-			m_sPassword = m_sLogin.substr( (std::min)( size_t(  nColon + 1  ), m_sLogin.size() ) );
+			m_sPassword = m_sLogin.substr( std::min( size_t(  nColon + 1  ), m_sLogin.size() ) );
 			m_sLogin = m_sLogin.substr( 0,  nColon  );
 		}
 	}
@@ -456,7 +456,7 @@ BOOL CShareazaURL::ParseFTP(const wchar_t* pszURL, BOOL bResolve)
 	int32_t nPos = m_sPath.rfind(  '/'  );
 	if ( !m_sName.length() && nPos >= 0 )
 	{
-		std::wstring sEncoded( m_sPath.substr( (std::min)( size_t(  nPos + 1  ), m_sPath.size() ) ) );
+		std::wstring sEncoded( m_sPath.substr( std::min( size_t(  nPos + 1  ), m_sPath.size() ) ) );
 		sEncoded = sEncoded.substr( 0, sEncoded.find_first_of( L"?" ) );
 		std::wstring sName( URLDecode( sEncoded.c_str() ) );
 		if ( sName.length() )
@@ -493,13 +493,13 @@ BOOL CShareazaURL::ParseED2KFTP(const wchar_t* pszURL, BOOL bResolve)
 	if ( nSlash < 7 ) return FALSE;
 
 	m_sAddress	= strURL.substr( 0,  nSlash  );
-	strURL		= strURL.substr( (std::min)( size_t(  nSlash + 1  ), strURL.size() ) );
+	strURL		= strURL.substr( std::min( size_t(  nSlash + 1  ), strURL.size() ) );
 
 	nSlash = strURL.find(  L'/'  );
 	if ( nSlash != 32 ) return FALSE;
 
 	std::wstring strHash	= strURL.substr( 0,  32  );
-	strURL			= strURL.substr( (std::min)( size_t(  33  ), strURL.size() ) );
+	strURL			= strURL.substr( std::min( size_t(  33  ), strURL.size() ) );
 
 	if ( !m_oED2K.fromString( strHash.c_str() ) ) return FALSE;
 
@@ -512,7 +512,7 @@ BOOL CShareazaURL::ParseED2KFTP(const wchar_t* pszURL, BOOL bResolve)
 	if ( nSlash > 0 )
 	{
 		strHash = m_sAddress.substr( 0,  nSlash  );
-		m_sAddress = m_sAddress.substr( (std::min)( size_t(  nSlash + 1  ), m_sAddress.size() ) );
+		m_sAddress = m_sAddress.substr( std::min( size_t(  nSlash + 1  ), m_sAddress.size() ) );
 		if ( _stscanf( strHash.c_str(), L"%lu", &m_pAddress.S_un.S_addr ) != 1 ) return FALSE;
 		bPush = TRUE;
 	}
@@ -553,14 +553,14 @@ BOOL CShareazaURL::ParseDCHub(const wchar_t* pszURL, BOOL bResolve)
 	if ( nSlash != -1 )
 	{
 		m_sAddress	= strURL.substr( 0,  nSlash  );
-		strURL		= strURL.substr( (std::min)( size_t(  nSlash + 1  ), strURL.size() ) );
+		strURL		= strURL.substr( std::min( size_t(  nSlash + 1  ), strURL.size() ) );
 		strURL.erase( 0, strURL.find_first_not_of( L"/" ) );
 
 		int32_t nAt = m_sAddress.find(  L'@'  );
 		if ( nAt >= 0 )
 		{
 			m_sLogin = URLDecode( m_sAddress.substr( 0,  nAt  ).c_str() );
-			m_sAddress = m_sAddress.substr( (std::min)( size_t(  nAt + 1  ), m_sAddress.size() ) );
+			m_sAddress = m_sAddress.substr( std::min( size_t(  nAt + 1  ), m_sAddress.size() ) );
 		}
 	}
 	if ( nSlash == -1 || strURL.empty() )
@@ -574,8 +574,8 @@ BOOL CShareazaURL::ParseDCHub(const wchar_t* pszURL, BOOL bResolve)
 	int32_t nHash = strURL.find(  L"TTH:"  );
 	if ( nHash != -1 )
 	{
-		std::wstring strHash = strURL.substr( (std::min)( size_t(  nHash + 4 ), strURL.size() ),  39  );
-		strURL = strURL.substr( (std::min)( size_t(  nHash + 4 + 39  ), strURL.size() ) );
+		std::wstring strHash = strURL.substr( std::min( size_t(  nHash + 4 ), strURL.size() ),  39  );
+		strURL = strURL.substr( std::min( size_t(  nHash + 4 + 39  ), strURL.size() ) );
 
 		if ( ! m_oTiger.fromString( strHash.c_str() ) )
 			return FALSE;
@@ -614,7 +614,7 @@ BOOL CShareazaURL::ParseBTC(const wchar_t* pszURL, BOOL bResolve)
 	if ( nSlash < 7 ) return FALSE;
 
 	m_sAddress	= strURL.substr( 0,  nSlash  );
-	strURL		= strURL.substr( (std::min)( size_t(  nSlash + 1  ), strURL.size() ) );
+	strURL		= strURL.substr( std::min( size_t(  nSlash + 1  ), strURL.size() ) );
 
 	nSlash = strURL.find(  L'/'  );
 	m_oBTC.clear();
@@ -626,7 +626,7 @@ BOOL CShareazaURL::ParseBTC(const wchar_t* pszURL, BOOL bResolve)
 	}
 	else if ( nSlash < 0 ) return FALSE;
 
-	strURL = strURL.substr( (std::min)( size_t(  nSlash + 1  ), strURL.size() ) );
+	strURL = strURL.substr( std::min( size_t(  nSlash + 1  ), strURL.size() ) );
 
 	if ( !m_oBTH.fromString( strURL.c_str() ) ) return FALSE;
 
@@ -676,14 +676,14 @@ BOOL CShareazaURL::ParseMagnet(const wchar_t* pszURL)
 	for ( strURL += L'&' ; strURL.length() ; )
 	{
 		std::wstring strPart = strURL.substr( 0, strURL.find_first_of( L"&" ) );
-		strURL = strURL.substr( (std::min)( size_t(  strPart.length() + 1  ), strURL.size() ) );
+		strURL = strURL.substr( std::min( size_t(  strPart.length() + 1  ), strURL.size() ) );
 
 		int32_t nEquals = strPart.find(  L'='  );
 		if ( nEquals < 0 )
 			continue;
 
 		std::wstring strKey		= URLDecode( strPart.substr( 0,  nEquals  ).c_str() );
-		std::wstring strValue	= URLDecode( strPart.substr( (std::min)( size_t(  nEquals + 1  ), strPart.size() ) ).c_str() );
+		std::wstring strValue	= URLDecode( strPart.substr( std::min( size_t(  nEquals + 1  ), strPart.size() ) ).c_str() );
 
 		SafeString( strKey );
 		SafeString( strValue );
@@ -694,7 +694,7 @@ BOOL CShareazaURL::ParseMagnet(const wchar_t* pszURL)
 		if ( nDot > 0 )
 		{
 			if ( _istdigit( strKey[  nDot + 1  ] ) )
-				nNumber = _tcstoul( strKey.substr( (std::min)( size_t(  nDot + 1  ), strKey.size() ) ).c_str(), NULL, 10 );
+				nNumber = _tcstoul( strKey.substr( std::min( size_t(  nDot + 1  ), strKey.size() ) ).c_str(), NULL, 10 );
 			strKey = strKey.substr( 0,  nDot  );
 		}
 		if ( nMyNumber == (uint32_t)-1 )
@@ -926,7 +926,7 @@ BOOL CShareazaURL::ParseShareazaHost(const wchar_t* pszURL, BOOL bBrowse, PROTOC
 
 	if ( nPos >= 0 )
 	{
-		_stscanf( m_sName.substr( (std::min)( size_t(  nPos + 1  ), m_sName.size() ) ).c_str(), L"%hu", &m_nPort );
+		_stscanf( m_sName.substr( std::min( size_t(  nPos + 1  ), m_sName.size() ) ).c_str(), L"%hu", &m_nPort );
 		m_sName = m_sName.substr( 0,  nPos  );
 	}
 
@@ -934,7 +934,7 @@ BOOL CShareazaURL::ParseShareazaHost(const wchar_t* pszURL, BOOL bBrowse, PROTOC
 	if ( nAt >= 0 )
 	{
 		m_sLogin = URLDecode( m_sName.substr( 0,  nAt  ).c_str() );
-		m_sName = m_sName.substr( (std::min)( size_t(  nAt + 1  ), m_sName.size() ) );
+		m_sName = m_sName.substr( std::min( size_t(  nAt + 1  ), m_sName.size() ) );
 	}
 
 	m_sName.erase( 0, m_sName.find_first_not_of( L" \t\r\n" ) );
@@ -956,7 +956,7 @@ BOOL CShareazaURL::ParseShareazaFile(const wchar_t* pszURL)
 	for ( strURL += '/' ; strURL.length() ; )
 	{
 		std::wstring strPart = strURL.substr( 0, strURL.find_first_of( L"/|" ) );
-		strURL = strURL.substr( (std::min)( size_t(  strPart.length() + 1  ), strURL.size() ) );
+		strURL = strURL.substr( std::min( size_t(  strPart.length() + 1  ), strURL.size() ) );
 
 		strPart.erase( 0, strPart.find_first_not_of( L" \t\r\n" ) );
 		strPart.erase( strPart.find_last_not_of( L" \t\r\n" ) + 1 );
@@ -980,7 +980,7 @@ BOOL CShareazaURL::ParseShareazaFile(const wchar_t* pszURL)
 		}
 		else if ( StartsWith( strPart, _PT("source:") ) )
 		{
-			std::wstring strSource = URLDecode( strPart.substr( (std::min)( size_t(  7  ), strPart.size() ) ).c_str() );
+			std::wstring strSource = URLDecode( strPart.substr( std::min( size_t(  7  ), strPart.size() ) ).c_str() );
 			SafeString( strSource );
 
 			if ( m_sURL.length() ) m_sURL += ',';
@@ -991,7 +991,7 @@ BOOL CShareazaURL::ParseShareazaFile(const wchar_t* pszURL)
 		else if ( StartsWith( strPart, _PT("name:") ) ||
 				  StartsWith( strPart, _PT("file:") ) )
 		{
-			m_sName = URLDecode( strPart.substr( (std::min)( size_t(  5  ), strPart.size() ) ).c_str() );
+			m_sName = URLDecode( strPart.substr( std::min( size_t(  5  ), strPart.size() ) ).c_str() );
 			SafeString( m_sName );
 		}
 		else if ( wcschr( strPart.c_str(), L':' ) == NULL )
@@ -1066,7 +1066,7 @@ BOOL CShareazaURL::ParseDonkey(const wchar_t* pszURL)
 		if ( nSep <= 0 )
 			return FALSE;
 
-		m_sName = URLDecode( sURL.substr( (std::min)( size_t(  0 ), sURL.size() ),  nSep  ).c_str() );
+		m_sName = URLDecode( sURL.substr( std::min( size_t(  0 ), sURL.size() ),  nSep  ).c_str() );
 		m_sName.erase( 0, m_sName.find_first_not_of( L" \t\r\n" ) );
 		m_sName.erase( m_sName.find_last_not_of( L" \t\r\n" ) + 1 );
 
@@ -1095,7 +1095,7 @@ BOOL CShareazaURL::ParseDonkeyFile(const wchar_t* pszURL)
 	nSep = strURL.find(  '|'  );
 	if ( nSep < 0 ) return FALSE;
 	strPart	= strURL.substr( 0,  nSep  );
-	strURL	= strURL.substr( (std::min)( size_t(  nSep + 1  ), strURL.size() ) );
+	strURL	= strURL.substr( std::min( size_t(  nSep + 1  ), strURL.size() ) );
 
 	m_sName = URLDecode( strPart.c_str() );
 	SafeString( m_sName );
@@ -1105,7 +1105,7 @@ BOOL CShareazaURL::ParseDonkeyFile(const wchar_t* pszURL)
 	nSep = strURL.find(  '|'  );
 	if ( nSep < 0 ) return FALSE;
 	strPart	= strURL.substr( 0,  nSep  );
-	strURL	= strURL.substr( (std::min)( size_t(  nSep + 1  ), strURL.size() ) );
+	strURL	= strURL.substr( std::min( size_t(  nSep + 1  ), strURL.size() ) );
 
 	QWORD nSize = 0;
 	if ( _stscanf( strPart.c_str(), L"%I64u", &nSize ) != 1 || nSize == 0 ) return FALSE;
@@ -1115,7 +1115,7 @@ BOOL CShareazaURL::ParseDonkeyFile(const wchar_t* pszURL)
 	nSep = strURL.find(  '|'  );
 	if ( nSep < 0 ) return FALSE;
 	strPart	= strURL.substr( 0,  nSep  );
-	strURL	= strURL.substr( (std::min)( size_t(  nSep + 1  ), strURL.size() ) );
+	strURL	= strURL.substr( std::min( size_t(  nSep + 1  ), strURL.size() ) );
 
 	m_oED2K.fromString( strPart.c_str() );
 
@@ -1126,7 +1126,7 @@ BOOL CShareazaURL::ParseDonkeyFile(const wchar_t* pszURL)
 	nSep = strURL.find(  '|'  );
 	if ( nSep < 0 ) return TRUE;
 	strPart	= strURL.substr( 0,  nSep  );
-	strURL	= strURL.substr( (std::min)( size_t(  nSep + 1  ), strURL.size() ) );
+	strURL	= strURL.substr( std::min( size_t(  nSep + 1  ), strURL.size() ) );
 	while ( strPart != L"/" )
 	{
 
@@ -1134,13 +1134,13 @@ BOOL CShareazaURL::ParseDonkeyFile(const wchar_t* pszURL)
 		{
 			// AICH hash
 			 // theApp.Message(MSG_INFO, _T("AICH") );
-			 strPart = strPart.substr( (std::min)( size_t(  2  ), strPart.size() ) );
+			 strPart = strPart.substr( std::min( size_t(  2  ), strPart.size() ) );
 		}
 		else if ( _tcsncmp( strPart.c_str(), L"s=", 2 ) == 0 )
 		{
 			// HTTP source
 			// theApp.Message(MSG_INFO, _T("HTTP") );
-			strPart = strPart.substr( (std::min)( size_t(  2  ), strPart.size() ) );
+			strPart = strPart.substr( std::min( size_t(  2  ), strPart.size() ) );
 
 			if ( m_sURL.length() ) m_sURL += L", ";
 			SafeString( strPart );
@@ -1150,14 +1150,14 @@ BOOL CShareazaURL::ParseDonkeyFile(const wchar_t* pszURL)
 		{
 			// Hash set
 			// theApp.Message(MSG_INFO, _T("hash set") );
-			strPart = strPart.substr( (std::min)( size_t(  2  ), strPart.size() ) );
+			strPart = strPart.substr( std::min( size_t(  2  ), strPart.size() ) );
 		}
 
 		// Read in next chunk
 		nSep = strURL.find(  '|'  );
 		if ( nSep < 0 ) return TRUE;
 		strPart	= strURL.substr( 0,  nSep  );
-		strURL	= strURL.substr( (std::min)( size_t(  nSep + 1  ), strURL.size() ) );
+		strURL	= strURL.substr( std::min( size_t(  nSep + 1  ), strURL.size() ) );
 
 	}
 
@@ -1167,14 +1167,14 @@ BOOL CShareazaURL::ParseDonkeyFile(const wchar_t* pszURL)
 		nSep = strURL.find(  ','  );
 		if ( nSep < 0 ) return TRUE;
 		strPart	= strURL.substr( 0,  nSep  );
-		strURL	= strURL.substr( (std::min)( size_t(  nSep + 1  ), strURL.size() ) );
+		strURL	= strURL.substr( std::min( size_t(  nSep + 1  ), strURL.size() ) );
 
 		if ( _tcsncmp( strPart.c_str(), L"sources", 7 ) != 0 ) return TRUE;
 
 		nSep = strURL.find(  '|'  );
 		if ( nSep < 0 ) return TRUE;
 		strPart	= strURL.substr( 0,  nSep  );
-		strURL	= strURL.substr( (std::min)( size_t(  nSep + 1  ), strURL.size() ) );
+		strURL	= strURL.substr( std::min( size_t(  nSep + 1  ), strURL.size() ) );
 
 		// Now we have the source in x.x.x.x:port format.
 		std::wstring strEDFTP;
@@ -1248,7 +1248,7 @@ BOOL CShareazaURL::ParsePioletFile(const wchar_t* pszURL)
 	nSep = strURL.find(  '|'  );
 	if ( nSep < 0 ) return FALSE;
 	strPart	= strURL.substr( 0,  nSep  );
-	strURL	= strURL.substr( (std::min)( size_t(  nSep + 1  ), strURL.size() ) );
+	strURL	= strURL.substr( std::min( size_t(  nSep + 1  ), strURL.size() ) );
 
 	m_sName = URLDecode( strPart.c_str() );
 	SafeString( m_sName );
@@ -1257,7 +1257,7 @@ BOOL CShareazaURL::ParsePioletFile(const wchar_t* pszURL)
 	nSep = strURL.find(  '|'  );
 	if ( nSep < 0 ) return FALSE;
 	strPart	= strURL.substr( 0,  nSep  );
-	strURL	= strURL.substr( (std::min)( size_t(  nSep + 1  ), strURL.size() ) );
+	strURL	= strURL.substr( std::min( size_t(  nSep + 1  ), strURL.size() ) );
 
 	QWORD nSize = 0;
 	if ( _stscanf( strPart.c_str(), L"%I64u", &nSize ) != 1 || nSize == 0 ) return FALSE;
@@ -1292,7 +1292,7 @@ BOOL CShareazaURL::ParseDiscovery(const wchar_t* pszURL, int32_t nType)
 	if ( nPos >= 0 )
 	{
 		strURL = strTemp.substr( 0,  nPos  );
-		strNets = strTemp.substr( (std::min)( size_t(  nPos + 1  ), strTemp.size() ) );
+		strNets = strTemp.substr( std::min( size_t(  nPos + 1  ), strTemp.size() ) );
 	}
 	else
 		strURL = strTemp;

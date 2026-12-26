@@ -67,17 +67,17 @@ void CPacket::Seek(uint32_t nPosition, int32_t nRelative)
 	if ( nRelative == seekStart )
 	{
 		// Move the position in the object to the given position, making sure it's in the data
-		m_nPosition = min( m_nLength, nPosition );
+		m_nPosition = std::min( m_nLength, nPosition );
 
 	} // Set the position backwards from the end
 	else if ( nRelative == seekEnd )
 	{
 		// Move the position in the object to m_nLength - nPosition from the start, which is nPosition from the end
-		m_nPosition = min( m_nLength, m_nLength - nPosition );
+		m_nPosition = std::min( m_nLength, m_nLength - nPosition );
 	}
 	else if ( nRelative == seekCurrent )
 	{
-		m_nPosition = min( m_nLength, m_nPosition + nPosition );
+		m_nPosition = std::min( m_nLength, m_nPosition + nPosition );
 	}
 }
 
@@ -86,8 +86,8 @@ void CPacket::Seek(uint32_t nPosition, int32_t nRelative)
 void CPacket::Shorten(uint32_t nLength)
 {
 	// If the given length is within the data of the packet, shorten the packet and our position in it
-	m_nLength	= min( m_nLength, nLength );     // Record that there are only nLength bytes of packet data written in the buffer
-	m_nPosition	= min( m_nPosition, m_nLength ); // Make sure this doesn't move our position beyond the bytes of the packet
+	m_nLength	= std::min( m_nLength, nLength );     // Record that there are only nLength bytes of packet data written in the buffer
+	m_nPosition	= std::min( m_nPosition, m_nLength ); // Make sure this doesn't move our position beyond the bytes of the packet
 }
 
 void CPacket::Remove(uint32_t nLength)
@@ -148,7 +148,7 @@ std::wstring CPacket::ReadString(UINT cp, uint32_t nMaximum)
 	std::wstring strString;
 
 	// If maximum would have us read beyond the end of the packet, make it smaller to read to the end of the packet
-	nMaximum = min( nMaximum, m_nLength - m_nPosition );
+	nMaximum = std::min( nMaximum, m_nLength - m_nPosition );
 	if ( ! nMaximum ) return strString; // If that would have us read nothing, return the new blank string
 
 	// Setup pointers to look at bytes in the packet
@@ -181,7 +181,7 @@ std::wstring CPacket::ReadString(UINT cp, uint32_t nMaximum)
 		0,                            // No character type options
 		pszInput,                     // Pointer to ANSI text
 		nLength,                      // Number of bytes to read there, the number of bytes before we found the null terminator
-		( strString.resize( (std::max)( size_t( nWide ), strString.size() ) ), &strString[0] ), // Get access to the string's buffer, telling it we will write in nWide wide characters
+		( strString.resize( std::max( size_t( nWide ), strString.size() ) ), &strString[0] ), // Get access to the string's buffer, telling it we will write in nWide wide characters
 		nWide );                      // Tell MultiByteToWideChar it can write nWide characters in the buffer
 
 	// Close the string and return it
@@ -291,7 +291,7 @@ uint8_t* CPacket::WriteGetPointer(uint32_t nLength, uint32_t nOffset)
 	if ( m_nLength + nLength > m_nBuffer )
 	{
 		// Increase the size of the buffer by the needed length, or 128 bytes, whichever is bigger
-		m_nBuffer += max( nLength, PACKET_GROW );		// Packet grow is 128 bytes
+		m_nBuffer += std::max( nLength, PACKET_GROW );		// Packet grow is 128 bytes
 		LPBYTE pNew = new uint8_t[ m_nBuffer ];			// Allocate a new buffer of that size
 		if ( pNew == NULL )
 			return NULL;
@@ -338,11 +338,11 @@ std::wstring CPacket::ToHex() const
 	// Setup the alphabet to use when endoing each byte in two hexadecimal characters, 0-9 and A-F
 	const const wchar_t* pszHex = L"0123456789ABCDEF";
 
-	const uint32_t nLength = min( m_nLength, 84ul );
+	const uint32_t nLength = std::min( m_nLength, uint32_t( 84 ) );
 
 	// Make a string and open it to write the characters in it directly, for speed
 	std::wstring strDump;
-	wchar_t* pszDump = ( strDump.resize( (std::max)( size_t( nLength * 3 + 4 ), strDump.size() ) ), &strDump[0] ); // Each byte will become 3 characters
+	wchar_t* pszDump = ( strDump.resize( std::max( size_t( nLength * 3 + 4 ), strDump.size() ) ), &strDump[0] ); // Each byte will become 3 characters
 
 	// Loop i down each byte in the packet
 	for ( uint32_t i = 0 ; i < nLength ; i++ )
@@ -375,11 +375,11 @@ std::wstring CPacket::ToHex() const
 // Returns a string like "abc..fgh.i"
 std::wstring CPacket::ToASCII() const
 {
-	const uint32_t nLength = min( m_nLength, 252ul );
+	const uint32_t nLength = std::min( m_nLength, uint32_t( 252 ) );
 
 	// Make a string and get direct access to its memory buffer
 	std::wstring strDump;
-	wchar_t* pszDump = ( strDump.resize( (std::max)( size_t( nLength + 4 ), strDump.size() ) ), &strDump[0] ); // We'll write a character for each byte, and 1 more for the null terminator
+	wchar_t* pszDump = ( strDump.resize( std::max( size_t( nLength + 4 ), strDump.size() ) ), &strDump[0] ); // We'll write a character for each byte, and 1 more for the null terminator
 
 	// Loop i down each byte in the packet
 	for ( uint32_t i = 0 ; i < nLength ; i++ )

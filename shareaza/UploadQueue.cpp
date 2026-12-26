@@ -127,7 +127,7 @@ BOOL CUploadQueue::Enqueue(CUploadTransfer* pUpload, BOOL bForce, BOOL bStart)
 		if ( GetTransferCount() <= m_nMinTransfers )
 			SpreadBandwidth();
 		else
-			pUpload->m_nBandwidth = Settings.Bandwidth.Uploads / max( 1ul, m_nMinTransfers );
+			pUpload->m_nBandwidth = Settings.Bandwidth.Uploads / std::max( uint32_t( 1 ), m_nMinTransfers );
 	}
 
 	return TRUE;
@@ -274,7 +274,7 @@ uint32_t CUploadQueue::GetBandwidthPoints(uint32_t nTransfers) const
 	if ( nTransfers == 0 ) return 0;
 	if ( nTransfers >= m_nMinTransfers ) return m_nBandwidthPoints;
 
-	return m_nBandwidthPoints * nTransfers / max( 1ul, m_nMinTransfers );
+	return m_nBandwidthPoints * nTransfers / std::max( uint32_t( 1 ), m_nMinTransfers );
 }
 
 uint32_t CUploadQueue::GetBandwidthLimit(uint32_t nTransfers) const
@@ -292,7 +292,7 @@ uint32_t CUploadQueue::GetBandwidthLimit(uint32_t nTransfers) const
 	}
 
 	return Uploads.GetBandwidthLimit() *
-		( nLocalPoints + Settings.Uploads.ThrottleMode ) / max( 1ul, nTotalPoints );
+		( nLocalPoints + Settings.Uploads.ThrottleMode ) / std::max( uint32_t( 1 ), nTotalPoints );
 }
 
 uint32_t CUploadQueue::GetAvailableBandwidth() const
@@ -330,7 +330,7 @@ uint32_t CUploadQueue::GetPredictedBandwidth() const
 {
 	// This could be more accurate
 	return GetBandwidthLimit( m_nMinTransfers ) /
-		min( max( m_nMinTransfers, 1ul ), GetTransferCount() + 1 );
+		std::min( std::max( m_nMinTransfers, uint32_t( 1 ) ), GetTransferCount() + 1 );
 }
 
 //////////////////////////////////////////////////////////////////////

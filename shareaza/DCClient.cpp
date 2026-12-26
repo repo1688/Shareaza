@@ -530,7 +530,7 @@ BOOL CDCClient::OnSupports(const std::string& strParams)
 	{
 		size_t nSpaceEnd = strFeatures.find( L' ' );
 		std::wstring strFeature = ( nSpaceEnd == std::wstring::npos ) ? strFeatures : strFeatures.substr( 0, nSpaceEnd );
-		strFeatures = strFeatures.substr( (std::min)( size_t(  strFeature.length() + 1  ), strFeatures.size() ) );
+		strFeatures = strFeatures.substr( std::min( size_t(  strFeature.length() + 1  ), strFeatures.size() ) );
 		if ( strFeature.empty() )
 			continue;
 		for ( auto& ch : strFeature ) ch = towlower( ch );

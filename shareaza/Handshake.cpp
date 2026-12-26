@@ -307,7 +307,7 @@ BOOL CHandshake::OnAcceptPush()
 	for ( int32_t nByte = 0 ; nByte < 16 ; nByte++ )
 	{
 		int32_t nValue;
-		if ( _stscanf( strLine.substr( (std::min)( size_t(  10 + nByte * 2 ), strLine.size() ),  2  ).c_str(), L"%X", &nValue ) != 1 )
+		if ( _stscanf( strLine.substr( std::min( size_t(  10 + nByte * 2 ), strLine.size() ),  2  ).c_str(), L"%X", &nValue ) != 1 )
 		{
 			Write( _P("GNUTELLA/0.6 503 Bad push\r\n\r\n") );
 			LogOutgoing();
@@ -347,7 +347,7 @@ BOOL CHandshake::OnAcceptGive()
 	if ( nPos > 0 )
 	{
 		// Clip out the part of the line after the slash, URL decode it to turn %20 into spaces, and save that in strFile
-		strFile	= URLDecode( strLine.substr( (std::min)( size_t(  nPos + 1  ), strLine.size() ) ).c_str() );	// Mid takes part after the slash
+		strFile	= URLDecode( strLine.substr( std::min( size_t(  nPos + 1  ), strLine.size() ) ).c_str() );	// Mid takes part after the slash
 		strLine	= strLine.substr( 0,  nPos  );					// Left removes that part and the slash from strLine
 	}
 
@@ -357,8 +357,8 @@ BOOL CHandshake::OnAcceptGive()
 	if ( nPos > 4 )
 	{
 		// Read the number before and text after the colon
-		strClient	= strLine.substr( (std::min)( size_t(  nPos + 1  ), strLine.size() ) );			// Clip out just the "client" part of the example shown above
-		strLine		= strLine.substr( (std::min)( size_t(  4 ), strLine.size() ),  nPos - 4  );		// Starting at 4 to get beyond the "GIV ", clip out "123", any text before the colon at nPos
+		strClient	= strLine.substr( std::min( size_t(  nPos + 1  ), strLine.size() ) );			// Clip out just the "client" part of the example shown above
+		strLine		= strLine.substr( std::min( size_t(  4 ), strLine.size() ),  nPos - 4  );		// Starting at 4 to get beyond the "GIV ", clip out "123", any text before the colon at nPos
 		_stscanf( strLine.c_str(), L"%lu", &nFileIndex );	// Read "123" as a number, this is the file index
 	}
 
@@ -376,7 +376,7 @@ BOOL CHandshake::OnAcceptGive()
 	for ( int32_t nByte = 0 ; nByte < 16 ; nByte++ )
 	{
 		// Convert one set of characters like "00" or "ff" into that byte in pClientID
-		if ( _stscanf( strClient.substr( (std::min)( size_t(  nByte * 2 ), strClient.size() ),  2  ).c_str(), L"%X", &nPos ) != 1 )
+		if ( _stscanf( strClient.substr( std::min( size_t(  nByte * 2 ), strClient.size() ),  2  ).c_str(), L"%X", &nPos ) != 1 )
 		{
 			Write( _P("GNUTELLA/0.6 503 Bad push\r\n\r\n") );
 			LogOutgoing();

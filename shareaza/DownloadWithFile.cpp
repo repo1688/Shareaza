@@ -226,7 +226,7 @@ bool CDownloadWithFile::Rename(const std::wstring& strName)
 				int32_t nPos = strFragmentName.find(  L'\\'  );
 				if ( nPos != -1 )
 				{
-					strLeftover = strFragmentName.substr( (std::min)( size_t(  nPos  ), strFragmentName.size() ) );
+					strLeftover = strFragmentName.substr( std::min( size_t(  nPos  ), strFragmentName.size() ) );
 					strFragmentName = strFragmentName.substr( 0,  nPos  );
 				}
 

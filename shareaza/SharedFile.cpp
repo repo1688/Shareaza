@@ -130,7 +130,7 @@ std::wstring CLibraryFile::GetSearchName() const
 	else
 	{
 		assert( m_pFolder->m_sPath.length() > nBase );
-		str = m_pFolder->m_sPath.substr( (std::min)( size_t(  nBase + 1  ), m_pFolder->m_sPath.size() ) ) + L'\\' + m_sName;
+		str = m_pFolder->m_sPath.substr( std::min( size_t(  nBase + 1  ), m_pFolder->m_sPath.size() ) ) + L'\\' + m_sName;
 	}
 
 	ToLower( str );
@@ -772,7 +772,7 @@ CSharedSource* CLibraryFile::AddAlternateSource(const wchar_t* pszURL, const FIL
 	int32_t nPos = strURL.rfind(  ' '  );
 	if ( nPos > 0 )
 	{
-		std::wstring strTime = strURL.substr( (std::min)( size_t(  nPos + 1  ), strURL.size() ) );
+		std::wstring strTime = strURL.substr( std::min( size_t(  nPos + 1  ), strURL.size() ) );
 		strURL = strURL.substr( 0,  nPos  );
 		strURL.erase( strURL.find_last_not_of( L" \t\r\n" ) + 1 );
 		if ( TimeFromString( strTime.c_str(), &tSeenLocal ) )

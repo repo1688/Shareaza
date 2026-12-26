@@ -219,14 +219,14 @@ void CUploadTransfer::LongTermAverage(uint32_t tNow)
 	if ( m_nState != upsUploading || m_nLength == 0 || m_nLength == SIZE_UNKNOWN ) return;
 
 	uint32_t nSpeed = GetMeasuredSpeed();
-	m_nMaxRate = max( m_nMaxRate, nSpeed );
+	m_nMaxRate = std::max( m_nMaxRate, nSpeed );
 
 	if ( Settings.Live.BandwidthScale < 100 )
 	{
-		nSpeed = nSpeed * 100 / max( 1ul, Settings.Live.BandwidthScale );
+		nSpeed = nSpeed * 100 / std::max( uint32_t( 1 ), Settings.Live.BandwidthScale );
 	}
 
-	m_nAverageRate[ m_nAveragePos ] = max( m_nAverageRate[ m_nAveragePos ], nSpeed );
+	m_nAverageRate[ m_nAveragePos ] = std::max( m_nAverageRate[ m_nAveragePos ], nSpeed );
 
 	if ( tNow - m_tAverageTime < 2000 || m_nAverageRate[ m_nAveragePos ] == 0 ) return;
 
@@ -243,13 +243,13 @@ void CUploadTransfer::LongTermAverage(uint32_t tNow)
 
 	m_nAverageRate[ m_nAveragePos ] = 0;
 	nAverage = nAverage / ULA_SLOTS * 9 / 8;
-	nAverage = max( nAverage, Settings.Uploads.ClampdownFloor );
+	nAverage = std::max( nAverage, Settings.Uploads.ClampdownFloor );
 
 	if ( nAverage < m_nBandwidth * ( 100 - Settings.Uploads.ClampdownFactor ) / 100 )
 	{
 		uint32_t nOld = m_nBandwidth;	// Save
 
-		m_nBandwidth = min( nAverage, m_nBandwidth );
+		m_nBandwidth = std::min( nAverage, m_nBandwidth );
 
 		wprintf( L"Changing upload throttle on %s from %s to %s\n", m_sAddress.c_str(), Settings.SmartSpeed( nOld ).c_str(), Settings.SmartSpeed( m_nBandwidth ).c_str() );
 	}

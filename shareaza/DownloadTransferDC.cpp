@@ -235,7 +235,7 @@ BOOL CDownloadTransferDC::OnRead()
 BOOL CDownloadTransferDC::ReadContent()
 {
 	CLockedBuffer pInput( m_pClient->GetInput() );
-	QWORD nLength = min( (QWORD)pInput->m_nLength, m_nLength - m_nPosition );
+	QWORD nLength = std::min( (QWORD)pInput->m_nLength, m_nLength - m_nPosition );
 
 	BOOL bSubmit = m_pDownload->SubmitData( m_nOffset + m_nPosition,
 		pInput->m_pBuffer, nLength );
@@ -305,7 +305,7 @@ BOOL CDownloadTransferDC::OnDownload(const std::string& strType, const std::stri
 
 	BOOL bZip = ( strOptions.find("ZL1") != std::string::npos );
 
-	m_nLength = min( nLength, m_nLength );
+	m_nLength = std::min( nLength, m_nLength );
 
 	if ( strFilename.substr( 0, 4 ) == "TTH/" )
 	{

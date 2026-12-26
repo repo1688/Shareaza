@@ -70,7 +70,7 @@ public:
 	{
 		// Phase 4: GetCount() → size()
 		const uint32_t nActive = (uint32_t)m_pActive.size();
-		return bMax ? max( nActive, m_nMinTransfers ) : nActive;
+		return bMax ? std::max( nActive, m_nMinTransfers ) : nActive;
 	}
 
 	inline uint32_t GetActiveCount() const

@@ -243,7 +243,9 @@ typedef void* POSITION;		// 容器迭代句柄（CListCompat / CAtlMapCompat 使
 	#define DEBUG_ONLY(code)
 #endif
 
-#include "MinMax.hpp"
+// 防止 Windows SDK 的 min/max 宏干扰 std::min / std::max
+#undef min
+#undef max
 
 // MFC 移除阶段 3.1：原生同步原语（替代 afxmt.h 的 CSyncObject/CCriticalSection/CMutex/CEvent/CSingleLock）
 // 注意：<cassert> 已在诊断宏块之前包含，SyncPrimitives.h 内的 assert() 可直接命中标准实现。

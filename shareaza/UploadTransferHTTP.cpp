@@ -148,9 +148,9 @@ BOOL CUploadTransferHTTP::ReadRequest()
 	m_sLocations.clear();
 	m_sRanges.clear();
 
-	std::wstring strRequest = strLine.substr( (std::min)( size_t(  m_bHead ? 5 : 4 ), strLine.size() ),  nChar - ( m_bHead ? 5 : 4 )  );
+	std::wstring strRequest = strLine.substr( std::min( size_t(  m_bHead ? 5 : 4 ), strLine.size() ),  nChar - ( m_bHead ? 5 : 4 )  );
 
-	if ( strRequest.length() > 5 && strRequest.substr( strRequest.size() - (std::min)( size_t(  1  ), strRequest.size() ) ) == L"/" )
+	if ( strRequest.length() > 5 && strRequest.substr( strRequest.size() - std::min( size_t(  1  ), strRequest.size() ) ) == L"/" )
 	{
 		strRequest = strRequest.substr( 0,  strRequest.length() - 1  );
 	}
@@ -552,11 +552,11 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 	else if ( ::StartsWith( m_sRequest, _PT("/get/") ) )
 	{
 		uint32_t nIndex = 0;
-		std::wstring strFile	= m_sRequest.substr( (std::min)( size_t(  5  ), m_sRequest.size() ) );
+		std::wstring strFile	= m_sRequest.substr( std::min( size_t(  5  ), m_sRequest.size() ) );
 		int32_t nChar = strFile.find(  '/'  );
 		bool bByIndex = ( _stscanf( strFile.c_str(), L"%lu/", &nIndex ) == 1 &&
 			nChar > 0 && nChar < strFile.length() - 1 );
-		strFile = strFile.substr( (std::min)( size_t(  nChar + 1  ), strFile.size() ) );
+		strFile = strFile.substr( std::min( size_t(  nChar + 1  ), strFile.size() ) );
 
 		CRazaSingleLock oLock( &Library.m_pSection );
 		if ( oLock.Lock( 1000 ) )
@@ -578,7 +578,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 	}
 	else
 	{
-		std::wstring strFile = m_sRequest.substr( (std::min)( size_t(  1  ), m_sRequest.size() ) );
+		std::wstring strFile = m_sRequest.substr( std::min( size_t(  1  ), m_sRequest.size() ) );
 
 		CRazaSingleLock oLock( &Library.m_pSection );
 		if ( oLock.Lock( 1000 ) )
@@ -1159,7 +1159,7 @@ BOOL CUploadTransferHTTP::OnWrite()
 			return TRUE;
 		}
 
-		QWORD nPacket = min( m_nLength - m_nPosition, 1024000ull ); // 1000 KB
+		QWORD nPacket = std::min( m_nLength - m_nPosition, 1024000ull ); // 1000 KB
 		auto_array< uint8_t > pBuffer( new uint8_t[ (size_t)nPacket ] );
 
 		if ( m_bBackwards )
@@ -1336,7 +1336,7 @@ BOOL CUploadTransferHTTP::RequestTigerTreeRaw(const CTigerTree* pTigerTree, BOOL
 	if ( m_bRange )
 	{
 		if ( m_nOffset >= nSerialTree ) m_nLength = SIZE_UNKNOWN;
-		else m_nLength = min( m_nLength, nSerialTree - m_nOffset );
+		else m_nLength = std::min( m_nLength, nSerialTree - m_nOffset );
 	}
 	else
 	{
@@ -1463,7 +1463,7 @@ BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int
 	if ( m_bRange )
 	{
 		if ( m_nOffset >= (QWORD)pDIME.m_nLength ) m_nLength = SIZE_UNKNOWN;
-		else m_nLength = min( m_nLength, pDIME.m_nLength - m_nOffset );
+		else m_nLength = std::min( m_nLength, pDIME.m_nLength - m_nOffset );
 	}
 	else
 	{

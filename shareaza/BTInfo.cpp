@@ -87,7 +87,7 @@ const std::wstring& CBTInfo::CBTFile::FindFile()
 	std::wstring strShortPath;
 	int32_t nSlash = m_sPath.find(  L'\\'  );
 	if ( nSlash != -1 )
-		strShortPath = m_sPath.substr( (std::min)( size_t(  nSlash + 1  ), m_sPath.size() ) );
+		strShortPath = m_sPath.substr( std::min( size_t(  nSlash + 1  ), m_sPath.size() ) );
 
 	StringIList mFolders;
 
@@ -481,7 +481,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 			else if ( _tcsnicmp( strEncoding.c_str() , L"Windows-", 8 ) == 0 )
 			{
 				UINT nEncoding = 0;
-				strEncoding = strEncoding.substr( (std::min)( size_t(  8  ), strEncoding.size() ) );
+				strEncoding = strEncoding.substr( std::min( size_t(  8  ), strEncoding.size() ) );
 				if ( ( _stscanf( strEncoding.c_str(), L"%u", &nEncoding ) == 1 ) && ( nEncoding > 0 ) )
 				{
 					m_nEncoding = nEncoding;
@@ -490,7 +490,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 			else if ( _tcsnicmp( strEncoding.c_str() , L"CP", 2 ) == 0 )
 			{
 				UINT nEncoding = 0;
-				strEncoding = strEncoding.substr( (std::min)( size_t(  2  ), strEncoding.size() ) );
+				strEncoding = strEncoding.substr( std::min( size_t(  2  ), strEncoding.size() ) );
 				if ( ( _stscanf( strEncoding.c_str(), L"%u", &nEncoding ) == 1 ) && ( nEncoding > 0 ) )
 				{
 					m_nEncoding = nEncoding;

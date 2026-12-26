@@ -124,7 +124,7 @@ BOOL CRemote::OnHeadersComplete()
 		return FALSE;
 	}
 	
-	m_sHandshake = m_sHandshake.substr( (std::min)( size_t(  4  ), m_sHandshake.size() ) );
+	m_sHandshake = m_sHandshake.substr( std::min( size_t(  4  ), m_sHandshake.size() ) );
 	m_sHandshake = m_sHandshake.substr( 0, m_sHandshake.find_first_of( L" \t" ) );
 	
 	const std::wstring strPath = m_sHandshake.substr( 0, m_sHandshake.find_first_of( L"?&" ) );
@@ -232,7 +232,7 @@ std::wstring CRemote::GetKey(const wchar_t* pszName)
 
 		if ( _wcsicmp( strName.c_str(), pszName ) == 0 )
 		{
-			strName = strPair.substr( (std::min)( size_t(  strName.length() + 1  ), strPair.size() ) );
+			strName = strPair.substr( std::min( size_t(  strName.length() + 1  ), strPair.size() ) );
 			return URLDecode( strName.c_str() );
 		}
 
@@ -359,14 +359,14 @@ void CRemote::Output(const wchar_t* pszName)
 		else if ( nStart >= 0 )
 		{
 			if ( bDisplay && nStart > 0 ) m_sResponse += strBody.substr( 0,  nStart  );
-			strBody = strBody.substr( (std::min)( size_t(  nStart + 2  ), strBody.size() ) );
+			strBody = strBody.substr( std::min( size_t(  nStart + 2  ), strBody.size() ) );
 		}
 		
 		int32_t nEnd = strBody.find(  L"%>"  );
 		if ( nEnd < 0 ) break;
 		
 		std::wstring strKey = strBody.substr( 0,  nEnd  );
-		strBody = strBody.substr( (std::min)( size_t(  nEnd + 2  ), strBody.size() ) );
+		strBody = strBody.substr( std::min( size_t(  nEnd + 2  ), strBody.size() ) );
 		
 		strKey.erase( 0, strKey.find_first_not_of( L" \t\r\n" ) );
 		strKey.erase( strKey.find_last_not_of( L" \t\r\n" ) + 1 );
@@ -376,13 +376,13 @@ void CRemote::Output(const wchar_t* pszName)
 		}
 		else if ( strKey[  0  ] == '=' && bDisplay )
 		{
-			strKey = strKey.substr( (std::min)( size_t(  1  ), strKey.size() ) );
+			strKey = strKey.substr( std::min( size_t(  1  ), strKey.size() ) );
 			strKey.erase( 0, strKey.find_first_not_of( L" \t\r\n" ) ), strKey.erase( strKey.find_last_not_of( L" \t\r\n" ) + 1 );
 			if ( m_pKeys.Lookup( strKey, strValue ) ) m_sResponse += strValue;
 		}
 		else if ( strKey[  0  ] == '?' )
 		{
-			strKey = strKey.substr( (std::min)( size_t(  1  ), strKey.size() ) );
+			strKey = strKey.substr( std::min( size_t(  1  ), strKey.size() ) );
 			strKey.erase( 0, strKey.find_first_not_of( L" \t\r\n" ) ), strKey.erase( strKey.find_last_not_of( L" \t\r\n" ) + 1 );
 			
 			if ( strKey.empty() )
@@ -393,7 +393,7 @@ void CRemote::Output(const wchar_t* pszName)
 			{
 				if ( strKey[  0  ] == '!' )
 				{
-					strKey = strKey.substr( (std::min)( size_t(  1  ), strKey.size() ) );
+					strKey = strKey.substr( std::min( size_t(  1  ), strKey.size() ) );
 					strKey.erase( 0, strKey.find_first_not_of( L" \t\r\n" ) ), strKey.erase( strKey.find_last_not_of( L" \t\r\n" ) + 1 );
 					if ( ! m_pKeys.Lookup( strKey, strValue ) ) strValue.clear();
 					pDisplayStack.push_back( bDisplay );
@@ -992,7 +992,7 @@ void CRemote::PageImage(const std::wstring& strPath)
 	if ( CheckCookie() ) return;
 	
 	CRazaFile hFile;
-	if ( hFile.Open( ( Settings.General.Path + L"\\Remote\\images\\" + SafeFilename( strPath.substr( (std::min)( size_t(  15  ), strPath.size() ) ).c_str() ) ).c_str(), CRazaFile::modeRead ) )
+	if ( hFile.Open( ( Settings.General.Path + L"\\Remote\\images\\" + SafeFilename( strPath.substr( std::min( size_t(  15  ), strPath.size() ) ).c_str() ) ).c_str(), CRazaFile::modeRead ) )
 	{
 		m_pResponse.EnsureBuffer( (uint32_t)hFile.GetLength() );
 		hFile.Read( m_pResponse.m_pBuffer, (UINT)hFile.GetLength() );

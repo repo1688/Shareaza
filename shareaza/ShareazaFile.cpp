@@ -275,7 +275,7 @@ bool CShareazaFile::SplitStringToURLs(const wchar_t* pszURLs, CMapStringToFILETI
 		// Get time
 		FILETIME tSeen = { 0, 0 };
 		int32_t nPos = strURL.rfind(  ' '  );
-		std::wstring strTail = strURL.substr( (std::min)( size_t( nPos + 1 ), strURL.size() ) );
+		std::wstring strTail = strURL.substr( std::min( size_t( nPos + 1 ), strURL.size() ) );
 		strTail.erase( 0, strTail.find_first_not_of( L" \t\r\n" ) );
 		if ( nPos > 8 && TimeFromString( strTail.c_str(), &tSeen ) )
 		{
@@ -289,7 +289,7 @@ bool CShareazaFile::SplitStringToURLs(const wchar_t* pszURLs, CMapStringToFILETI
 			strURL[  nPos + 1  ] != '/' )
 		{
 			int32_t nPort;
-			if ( _stscanf( strURL.substr( (std::min)( size_t( nPos + 1 ), strURL.size() ) ).c_str(), L"%i", &nPort ) != 1 )
+			if ( _stscanf( strURL.substr( std::min( size_t( nPos + 1 ), strURL.size() ) ).c_str(), L"%i", &nPort ) != 1 )
 				nPort = 0;
 			uint32_t nAddress = inet_addr( AnsiEncode(strURL.substr( 0, nPos ).c_str()).c_str() );
 			if ( nPort > 0 && nPort <= USHRT_MAX && nAddress != INADDR_NONE &&

@@ -616,7 +616,7 @@ BOOL CShakeNeighbour::ReadResponse()
 		if ( strLine != L"GNUTELLA/0.6 200 OK" )
 		{
 			// Clip out just the part that says why we were rejected, document it, and set the state to rejected
-			strLine = strLine.substr( (std::min)( size_t(  13 ), strLine.size() ),  3  );
+			strLine = strLine.substr( std::min( size_t(  13 ), strLine.size() ),  3  );
 			m_nState = nrsRejected; // Set the neighbour state in this CShakeNeighbour object to rejected
 			if ( strLine == L"503" )
 			{
@@ -730,7 +730,7 @@ BOOL CShakeNeighbour::OnHeaderLine(std::wstring& strHeader, std::wstring& strVal
 			// Mid clips the strValue text from beyond the colon to the end
 			// _stscanf is like scanf, and %1u means read the text as a long unsigned number
 			// The If block makes sure that _stscanf successfully reads 1 item, and the number it read isn't 0
-			if (_stscanf( strValue.substr( (std::min)( size_t(  nColon + 1  ), strValue.size() ) ).c_str(), L"%d", &nPort ) == 1 && nPort != 0 )
+			if (_stscanf( strValue.substr( std::min( size_t(  nColon + 1  ), strValue.size() ) ).c_str(), L"%d", &nPort ) == 1 && nPort != 0 )
 			{
 				// Save the remote computer port number in the connection object's m_pHost member variable
 				m_pHost.sin_port = htons( u_short( nPort ) ); // Call htons to go from PC little-endian to Internet big-endian byte order
@@ -911,7 +911,7 @@ BOOL CShakeNeighbour::OnHeadersComplete()
 			int32_t nPos = m_sTryDNAHubs.find(  ','  );		// Set nPos to the distance in characters from the start to the comma
 			if ( nPos < 0 ) break;					// If no comma was found, leave the loop
 			std::wstring strHost = m_sTryDNAHubs.substr( 0,  nPos  );// Copy the text up to the comma into strHost
-			m_sTryDNAHubs = m_sTryDNAHubs.substr( (std::min)( size_t(  nPos + 1  ), m_sTryDNAHubs.size() ) );    // Clip that text and the comma off the start of strValue
+			m_sTryDNAHubs = m_sTryDNAHubs.substr( std::min( size_t(  nPos + 1  ), m_sTryDNAHubs.size() ) );    // Clip that text and the comma off the start of strValue
 
 			// Add the host to the Gnutella2 host cache, noting it's a DNA hub
 			// adding host with "GDNA" will not help a lot, if the name is blank, raza might get the name through
@@ -927,7 +927,7 @@ BOOL CShakeNeighbour::OnHeadersComplete()
 			int32_t nPos = m_sTryHubs.find(  ','  );		// Set nPos to the distance in characters from the start to the comma
 			if ( nPos < 0 ) break;					// If no comma was found, leave the loop
 			std::wstring strHost = m_sTryHubs.substr( 0,  nPos  );// Copy the text up to the comma into strHost
-			m_sTryHubs = m_sTryHubs.substr( (std::min)( size_t(  nPos + 1  ), m_sTryHubs.size() ) );    // Clip that text and the comma off the start of strValue
+			m_sTryHubs = m_sTryHubs.substr( std::min( size_t(  nPos + 1  ), m_sTryHubs.size() ) );    // Clip that text and the comma off the start of strValue
 
 			// since there is no clever way to detect what the given Hosts' vender codes are, just add then as NULL
 			// in order to prevent HostCache/KHL pollution done by wrong assumptions.
@@ -951,7 +951,7 @@ BOOL CShakeNeighbour::OnHeadersComplete()
 
 			// Move the text before the comma from the value string to a new string for the host
 			std::wstring strHost = m_sTryUltrapeers.substr( 0,  nPos  ); // Copy the text up to the comma into strHost
-			m_sTryUltrapeers = m_sTryUltrapeers.substr( (std::min)( size_t(  nPos + 1  ), m_sTryUltrapeers.size() ) );     // Clip that text and the comma off the start of strValue
+			m_sTryUltrapeers = m_sTryUltrapeers.substr( std::min( size_t(  nPos + 1  ), m_sTryUltrapeers.size() ) );     // Clip that text and the comma off the start of strValue
 
 			// The remote computer accepts Gnutella2 connection.
 			if ( m_bG2Accept || m_bG2Send )

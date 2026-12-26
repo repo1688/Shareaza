@@ -803,7 +803,7 @@ BOOL CConnection::OnRead()
 		nLimit = m_mInput.CalculateLimit( tNow );
 	}
 
-	nLimit = min( nLimit, (uint32_t)INT_MAX );
+	nLimit = std::min( nLimit, (uint32_t)INT_MAX );
 
 	// Start the total at 0
 	uint32_t nTotal = 0ul;
@@ -816,10 +816,10 @@ BOOL CConnection::OnRead()
 
 		if ( nLength )
 			// Limit nLength to the speed limit
-			nLength = min( nLimit, nLength );
+			nLength = std::min( nLimit, nLength );
 		else
 			// Limit nLength to the maximum receive size
-			nLength = min( nLimit, 16384ul );	// Receive up to 16KB blocks from the socket
+			nLength = std::min( nLimit, uint32_t( 16384 ) );	// Receive up to 16KB blocks from the socket
 
 		// Exit loop if the buffer isn't big enough to hold the data
 		if ( ! m_pInput->EnsureBuffer( nLength ) )
@@ -875,7 +875,7 @@ BOOL CConnection::OnSSLRead()
 		nLimit = m_mInput.CalculateLimit(tNow);
 	}
 
-	nLimit = min(nLimit, (uint32_t)INT_MAX);
+	nLimit = std::min(nLimit, (uint32_t)INT_MAX);
 
 	// Start the total at 0
 	uint32_t nTotal = 0ul;
@@ -888,10 +888,10 @@ BOOL CConnection::OnSSLRead()
 
 		if (nLength)
 			// Limit nLength to the speed limit
-			nLength = min(nLimit, nLength);
+			nLength = std::min(nLimit, nLength);
 		else
 			// Limit nLength to the maximum receive size
-			nLength = min(nLimit, 16384ul);	// Receive up to 16KB blocks from the socket
+			nLength = std::min( nLimit, uint32_t( 16384 ) );	// Receive up to 16KB blocks from the socket
 
 		// Exit loop if the buffer isn't big enough to hold the data
 		if (!m_pInput->EnsureBuffer(nLength))
@@ -946,7 +946,7 @@ BOOL CConnection::OnWrite()
 		nLimit = m_mOutput.CalculateLimit( tNow, Settings.Uploads.ThrottleMode == 0 );
 	}
 
-	nLimit = min( min( nLimit, m_pOutput->GetCount() ), (uint32_t)INT_MAX );
+	nLimit = std::min( std::min( nLimit, m_pOutput->GetCount() ), (uint32_t)INT_MAX );
 
 	// Point to the data to write
 	const uint8_t* pData = m_pOutput->GetData();
@@ -1004,7 +1004,7 @@ BOOL CConnection::OnSSLWrite()
 		nLimit = m_mOutput.CalculateLimit(tNow, Settings.Uploads.ThrottleMode == 0);
 	}
 
-	nLimit = min(min(nLimit, m_pOutput->GetCount()), (uint32_t)INT_MAX);
+	nLimit = std::min(std::min(nLimit, m_pOutput->GetCount()), (uint32_t)INT_MAX);
 
 	// Point to the data to write
 	const uint8_t* pData = m_pOutput->GetData();
@@ -1118,7 +1118,7 @@ BOOL CConnection::ReadHeaders()
 		{
 			// The line is like "header:value", copy out both parts
 			std::wstring strHeader	= strLine.substr( 0,  nPos  );
-			std::wstring strValue	= strLine.substr( (std::min)( size_t(  nPos + 1  ), strLine.size() ) );
+			std::wstring strValue	= strLine.substr( std::min( size_t(  nPos + 1  ), strLine.size() ) );
 			m_sLastHeader = strHeader;
 
 			// Trim spaces from both ends of the value, and see if it still has length
@@ -1175,7 +1175,7 @@ BOOL CConnection::OnHeaderLine(std::wstring& strHeader, std::wstring& strValue)
 		{
 			// Read the number after the colon into nPort
 			int32_t nPort = protocolPorts[ PROTOCOL_G2 ];
-			if ( _stscanf( strValue.substr( (std::min)( size_t(  nColon + 1  ), strValue.size() ) ).c_str(), L"%d", &nPort ) == 1 // Make sure 1 number was found
+			if ( _stscanf( strValue.substr( std::min( size_t(  nColon + 1  ), strValue.size() ) ).c_str(), L"%d", &nPort ) == 1 // Make sure 1 number was found
 				&& nPort != 0 ) // Make sure the found number isn't 0
 			{
 				// Save the found port number in m_pHost
@@ -1300,7 +1300,7 @@ uint32_t CConnection::TCPBandwidthMeter::CalculateLimit( uint32_t tNow, bool bMa
 		// nData = speed limit in bytes per second - bytes we read in the last second
 		// nLimit = speed limit in bytes per second * elapsed time
 		// return the smaller of the two
-		nLimit = min( nLimit, nData );
+		nLimit = std::min( nLimit, nData );
 	}
 	else
 	{

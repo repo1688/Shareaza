@@ -645,20 +645,20 @@ BOOL CDownloadTransferHTTPS::ReadResponseLine()
 
 	if ( strLine.length() >= 12 && strLine.substr( 0,  9  ) == L"HTTP/1.1 " )
 	{
-		strCode		= strLine.substr( (std::min)( size_t(  9 ), strLine.size() ),  3  );
-		strMessage	= strLine.substr( (std::min)( size_t(  12  ), strLine.size() ) );
+		strCode		= strLine.substr( std::min( size_t(  9 ), strLine.size() ),  3  );
+		strMessage	= strLine.substr( std::min( size_t(  12  ), strLine.size() ) );
 		m_bKeepAlive = TRUE;
 	}
 	else if ( strLine.length() >= 12 && strLine.substr( 0,  9  ) == L"HTTP/1.0 " )
 	{
-		strCode		= strLine.substr( (std::min)( size_t(  9 ), strLine.size() ),  3  );
-		strMessage	= strLine.substr( (std::min)( size_t(  12  ), strLine.size() ) );
+		strCode		= strLine.substr( std::min( size_t(  9 ), strLine.size() ),  3  );
+		strMessage	= strLine.substr( std::min( size_t(  12  ), strLine.size() ) );
 		m_bKeepAlive = FALSE;
 	}
 	else if ( strLine.length() >= 8 && strLine.substr( 0,  4  ) == L"HTTP" )
 	{
-		strCode		= strLine.substr( (std::min)( size_t(  5 ), strLine.size() ),  3  );
-		strMessage	= strLine.substr( (std::min)( size_t(  8  ), strLine.size() ) );
+		strCode		= strLine.substr( std::min( size_t(  5 ), strLine.size() ),  3  );
+		strMessage	= strLine.substr( std::min( size_t(  8  ), strLine.size() ) );
 		wprintf( L"HTTP with unknown version: %s\n", strLine.c_str() );
 		m_bKeepAlive = FALSE;
 	}
@@ -886,7 +886,7 @@ BOOL CDownloadTransferHTTPS::OnHeaderLine(std::wstring& strHeader, std::wstring&
 		{
 			strValue = strURNs.substr( 0,  nPos  );
 			strValue.erase( 0, strValue.find_first_not_of( L" \t\r\n" ) );
-			strURNs = strURNs.substr( (std::min)( size_t(  nPos + 1  ), strURNs.size() ) );
+			strURNs = strURNs.substr( std::min( size_t(  nPos + 1  ), strURNs.size() ) );
 			
 			if (   ( !oSHA1 .fromUrn( strValue.c_str() ) || m_pSource->CheckHash( oSHA1  ) )
 				&& ( !oTiger.fromUrn( strValue.c_str() ) || m_pSource->CheckHash( oTiger ) )
@@ -959,33 +959,33 @@ BOOL CDownloadTransferHTTPS::OnHeaderLine(std::wstring& strHeader, std::wstring&
 		ToLower( strValue );
 		
 		int32_t nPos = strValue.find(  L"position="  );
-		if ( nPos >= 0 ) _stscanf( strValue.substr( (std::min)( size_t(  nPos + 9  ), strValue.size() ) ).c_str(), L"%lu", &m_nQueuePos );
+		if ( nPos >= 0 ) _stscanf( strValue.substr( std::min( size_t(  nPos + 9  ), strValue.size() ) ).c_str(), L"%lu", &m_nQueuePos );
 		
 		nPos = strValue.find(  L"length="  );
-		if ( nPos >= 0 ) _stscanf( strValue.substr( (std::min)( size_t(  nPos + 7  ), strValue.size() ) ).c_str(), L"%lu", &m_nQueueLen );
+		if ( nPos >= 0 ) _stscanf( strValue.substr( std::min( size_t(  nPos + 7  ), strValue.size() ) ).c_str(), L"%lu", &m_nQueueLen );
 		
 		uint32_t nLimit = 0;
 		
 		nPos = strValue.find(  L"pollmin="  );
-		if ( nPos >= 0 && _stscanf( strValue.substr( (std::min)( size_t(  nPos + 8  ), strValue.size() ) ).c_str(), L"%lu", &nLimit ) == 1 )
+		if ( nPos >= 0 && _stscanf( strValue.substr( std::min( size_t(  nPos + 8  ), strValue.size() ) ).c_str(), L"%lu", &nLimit ) == 1 )
 		{
-			m_nRetryDelay = max( m_nRetryDelay, nLimit * 1000 + 3000  );
+			m_nRetryDelay = std::max( m_nRetryDelay, nLimit * 1000 + 3000  );
 		}
 		
 		nPos = strValue.find(  L"pollmax="  );
-		if ( nPos >= 0 && _stscanf( strValue.substr( (std::min)( size_t(  nPos + 8  ), strValue.size() ) ).c_str(), L"%lu", &nLimit ) == 1 )
+		if ( nPos >= 0 && _stscanf( strValue.substr( std::min( size_t(  nPos + 8  ), strValue.size() ) ).c_str(), L"%lu", &nLimit ) == 1 )
 		{
-			m_nRetryDelay = min( m_nRetryDelay, nLimit * 1000 - 8000 );
+			m_nRetryDelay = std::min( m_nRetryDelay, nLimit * 1000 - 8000 );
 		}
 
 		nPos = strValue.find(  L"id="  );
 		if ( nPos >= 0 )
 		{
-			m_sQueueName = strValue.substr( (std::min)( size_t(  nPos + 3  ), strValue.size() ) );
+			m_sQueueName = strValue.substr( std::min( size_t(  nPos + 3  ), strValue.size() ) );
 			m_sQueueName.erase( 0, m_sQueueName.find_first_not_of( L" \t\r\n" ) );
 			if ( m_sQueueName.find(  '\"'  ) == 0 )
 			{
-				m_sQueueName = m_sQueueName.substr( (std::min)( size_t(  1  ), m_sQueueName.size() ) );
+				m_sQueueName = m_sQueueName.substr( std::min( size_t(  1  ), m_sQueueName.size() ) );
 				size_t nStop = m_sQueueName.find_first_of( L"\"" );
 				if ( nStop != std::wstring::npos ) m_sQueueName.erase( nStop );
 			}
@@ -1054,7 +1054,7 @@ BOOL CDownloadTransferHTTPS::OnHeaderLine(std::wstring& strHeader, std::wstring&
 			if ( nPos >= 0 )
 			{
 				// If exactly, it should follow RFC 2184 rules
-				const std::wstring strFilenameRaw = strValue.substr( (std::min)( size_t(  nPos + 9  ), strValue.size() ) );
+				const std::wstring strFilenameRaw = strValue.substr( std::min( size_t(  nPos + 9  ), strValue.size() ) );
 				std::wstring strFilename = strFilenameRaw;
 				strFilename.erase( 0, strFilename.find_first_not_of( L"\" \t\r\n" ) );
 				strFilename.erase( strFilename.find_last_not_of( L"\" \t\r\n" ) + 1 );
@@ -1290,7 +1290,7 @@ BOOL CDownloadTransferHTTPS::ReadContent()
 	{
 		m_pSource->SetValid();
 
-		QWORD nLength	= min( (QWORD)pInput->m_nLength, m_nLength - m_nPosition );
+		QWORD nLength	= std::min( (QWORD)pInput->m_nLength, m_nLength - m_nPosition );
 		BOOL bSubmit	= FALSE;
 
 		if ( m_bChunked )
@@ -1585,7 +1585,7 @@ BOOL CDownloadTransferHTTPS::ReadFlush()
 
 	if ( m_nContentLength == SIZE_UNKNOWN ) m_nContentLength = 0;
 	
-	QWORD nRemove = min( (QWORD)pInput->m_nLength, m_nContentLength );
+	QWORD nRemove = std::min( (QWORD)pInput->m_nLength, m_nContentLength );
 	m_nContentLength -= nRemove;
 	
 	pInput->Remove( (size_t)nRemove );

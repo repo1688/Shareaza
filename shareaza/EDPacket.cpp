@@ -322,7 +322,7 @@ void CEDPacket::WriteFile(const CShareazaFile* pShareazaFile, QWORD nSize,
 
 		// File rating
 		if ( pFile->m_nRating )
-			nRating = (uint8_t)min( pFile->m_nRating, 5 );
+			nRating = (uint8_t)std::min( pFile->m_nRating, 5 );
 	}
 
 	// Set the number of tags present
@@ -1460,7 +1460,7 @@ BOOL CEDTag::Read(CRazaFile* pFile)
 				return FALSE;
 			if ( pFile->Read( psz.get(), nBlolbLen ) != nBlolbLen )
 				return FALSE;
-			CopyMemory( ( m_sValue.resize( (std::max)( size_t( ( nBlolbLen + 1 ) / sizeof( wchar_t ) ), m_sValue.size() ) ), &m_sValue[0] ), psz.get(), nBlolbLen );
+			CopyMemory( ( m_sValue.resize( std::max( size_t( ( nBlolbLen + 1 ) / sizeof( wchar_t ) ), m_sValue.size() ) ), &m_sValue[0] ), psz.get(), nBlolbLen );
 			m_sValue.resize( ( nBlolbLen + 1 ) / sizeof( wchar_t ) );
 		}
 		break;

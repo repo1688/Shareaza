@@ -325,7 +325,7 @@ uint32_t CLibraryBuilder::GetNextFileToHash()
 			if ( GetFileAttributesEx( sPath.c_str(), GetFileExInfoStandard, &wfad ) )
 			{
 				int32_t nSlash = sPath.rfind(  L'\\'  );
-				if ( CLibrary::IsBadFile( ( sPath.substr( (std::min)( size_t(  nSlash + 1  ), sPath.size() ) ) ).c_str(), ( sPath.substr( 0,  nSlash  ) ).c_str(), wfad.dwFileAttributes ) )
+				if ( CLibrary::IsBadFile( ( sPath.substr( std::min( size_t(  nSlash + 1  ), sPath.size() ) ) ).c_str(), ( sPath.substr( 0,  nSlash  ) ).c_str(), wfad.dwFileAttributes ) )
 				{
 					// Remove bad file
 					Remove( nIndex );
@@ -531,7 +531,7 @@ bool CLibraryBuilder::HashFile(const wchar_t* szPath, HANDLE hFile)
 	QWORD nLength = nFileSize;
 	while ( nLength )
 	{
-		nBlock	= (uint32_t)min( nLength, (QWORD)MAX_HASH_BUFFER_SIZE );
+		nBlock	= (uint32_t)std::min( nLength, (QWORD)MAX_HASH_BUFFER_SIZE );
 
 		{
 			// Calculate % done (nResult = 0 -> 100)

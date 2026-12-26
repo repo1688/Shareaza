@@ -385,7 +385,7 @@ BOOL CManagedSearch::ExecuteSources(const uint32_t tTicks, const uint32_t tSecs)
 					}
 				}
 
-				if ( !pHost || tSecs - pHost->m_tKeyTime >= max( Settings.Gnutella2.QueryThrottle * 5ul, 5ul * 60ul ) )
+				if ( !pHost || tSecs - pHost->m_tKeyTime >= std::max( Settings.Gnutella2.QueryThrottle * 5ul, 5ul * 60ul ) )
 				{
 					CG2Packet* pPacket = m_pSearch->ToG2Packet( NULL, ( pHost && pHost->m_nKeyValue ) ? pHost->m_nKeyValue : 1 );
 
@@ -569,7 +569,7 @@ BOOL CManagedSearch::ExecuteG2Mesh(const uint32_t /*tTicks*/, const uint32_t tSe
 				}
 			}
 		}
-		else if ( tSecs - pHost->m_tKeyTime >= max( Settings.Gnutella2.QueryThrottle * 5ul, 5ul * 60ul ) )
+		else if ( tSecs - pHost->m_tKeyTime >= std::max( Settings.Gnutella2.QueryThrottle * 5ul, 5ul * 60ul ) )
 		{
 			// Timing wise, we can request a query key now -- but first we must figure
 			// out who should be the receiver

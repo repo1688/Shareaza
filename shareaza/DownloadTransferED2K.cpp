@@ -291,7 +291,7 @@ BOOL CDownloadTransferED2K::OnFileStatus(CEDPacket* pPacket)
 				{
 					QWORD nFrom = ED2K_PART_SIZE * nBlock;
 					QWORD nTo = nFrom + ED2K_PART_SIZE;
-					nTo = min( nTo, m_pDownload->m_nSize );
+					nTo = std::min( nTo, m_pDownload->m_nSize );
 
 					m_pSource->m_oAvailable.insert( m_pSource->m_oAvailable.end(),
 						Fragments::Fragment( nFrom, nTo ) );

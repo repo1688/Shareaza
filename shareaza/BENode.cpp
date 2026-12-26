@@ -9,7 +9,7 @@ static bool Decode(UINT nCodePage, const char* szFrom, std::wstring& strTo)
 	if ( nLength > 0 )
 	{
 		MultiByteToWideChar( nCodePage, 0,
-			szFrom, -1, ( strTo.resize( (std::max)( size_t( nLength ), strTo.size() ) ), &strTo[0] ), nLength );
+			szFrom, -1, ( strTo.resize( std::max( size_t( nLength ), strTo.size() ) ), &strTo[0] ), nLength );
 		strTo.resize( wcslen( strTo.c_str() ) );
 		return true;
 	}
@@ -326,7 +326,7 @@ const std::wstring CBENode::Encode() const
 	case beString:
 		{
 			sOutput += L'\"';
-			uint32_t nLen = (uint32_t)min( m_nValue, 100ll );
+			uint32_t nLen = (uint32_t)std::min( m_nValue, 100ll );
 			for ( uint32_t n = 0; n < nLen; n++ )
 				sOutput += ( ( ( (char*)m_pValue )[ n ] < ' ' ) ? '.' : ( (char*)m_pValue )[ n ] );
 			sOutput += L'\"';

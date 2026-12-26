@@ -991,7 +991,7 @@ BOOL CQueryHit::CheckValid() const
 		int32_t nPos = m_sName.rfind(  L'.'  );
 		if ( nPos >= 0 )
 		{
-			std::wstring sExt = m_sName.substr( (std::min)( size_t(  nPos + 1  ), m_sName.size() ) );
+			std::wstring sExt = m_sName.substr( std::min( size_t(  nPos + 1  ), m_sName.size() ) );
 			if ( _wcsicmp( sExt.c_str(), L"wma" ) == 0 ||
 				 _wcsicmp( sExt.c_str(), L"wmv" ) == 0 )
 			{
@@ -1447,7 +1447,7 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, uint32_t nLength)
 				{
 					m_nRating = -1;
 					_stscanf( pComment->GetAttributeValue( L"rating" ).c_str(), L"%i", &m_nRating );
-					m_nRating = max( 0, min( 6, m_nRating + 1 ) );
+					m_nRating = std::max( 0, std::min( 6, m_nRating + 1 ) );
 					m_sComments = pComment->GetValue();
 					/* Replace */ for ( size_t rpos = 0; ( rpos = m_sComments.find(  L"{n}", rpos ) ) != std::wstring::npos; ) { m_sComments.replace( rpos, wcslen(  L"{n}" ),  L"\r\n"  ); rpos += wcslen(  L"\r\n"  ); };
 					delete pComment;

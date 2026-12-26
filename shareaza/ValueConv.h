@@ -35,7 +35,7 @@ namespace Conv
 			return std::wstring();
 
 		std::wstring str;
-		wchar_t* pszBuffer = ( str.resize( (std::max)( size_t( nWide ), str.size() ) ), &str[0] );
+		wchar_t* pszBuffer = ( str.resize( std::max( size_t( nWide ), str.size() ) ), &str[0] );
 		MultiByteToWideChar( CP_UTF8, 0, pszValue, nLength, pszBuffer, nWide );
 		str.resize( nWide );
 		return str;

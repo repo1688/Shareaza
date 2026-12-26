@@ -177,8 +177,8 @@ public:
 		range_size_type sum = 0;
 		for ( ; sequence.first != sequence.second; ++sequence.first )
 		{
-			sum += min( sequence.first->end(), key.end() )
-				- max( sequence.first->begin(), key.begin() );
+			sum += std::min( sequence.first->end(), key.end() )
+				- std::max( sequence.first->begin(), key.begin() );
 		}
 		return sum;
 	}
@@ -282,10 +282,10 @@ typename RangeT::size_type List< RangeT, TraitsT, ContainerT >::erase(const Rang
 	if ( value.size() == 0 ) return 0;
 	iterator_pair sequence( equal_range( value ) );
 	if ( sequence.first == sequence.second ) return 0;
-	const range_type front( min( sequence.first->begin(), value.begin() ),
+	const range_type front( std::min( sequence.first->begin(), value.begin() ),
 		value.begin(), value.value() );
 	const range_type back( value.end(),
-		max( ( --sequence.second )->end(), value.end() ), value.value() );
+		std::max( ( --sequence.second )->end(), value.end() ), value.value() );
 	range_size_type sum = 0;
 	for ( ++sequence.second; sequence.first != sequence.second; ) sum += erase( sequence.first++ );
 	sum -= insert( sequence.second, front );

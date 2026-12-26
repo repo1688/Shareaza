@@ -449,7 +449,7 @@ void CMatchList::Filter()
 				{
 					if ( nStart < nPos )
 					{
-						pWords.push_back( std::wstring( 1, ( bNot ? L'-' : L'+' ) ) + m_sFilter.substr( (std::min)( size_t(  nStart ), m_sFilter.size() ),  nPos - nStart  ) );
+						pWords.push_back( std::wstring( 1, ( bNot ? L'-' : L'+' ) ) + m_sFilter.substr( std::min( size_t(  nStart ), m_sFilter.size() ),  nPos - nStart  ) );
 						nWordLen += ( nPos - nStart ) + 2;
 					}
 
@@ -470,7 +470,7 @@ void CMatchList::Filter()
 
 			if ( nStart < nPos )
 			{
-				pWords.push_back( std::wstring( 1, ( bNot ? L'-' : L'+' ) ) + m_sFilter.substr( (std::min)( size_t(  nStart ), m_sFilter.size() ),  nPos - nStart  ) );
+				pWords.push_back( std::wstring( 1, ( bNot ? L'-' : L'+' ) ) + m_sFilter.substr( std::min( size_t(  nStart ), m_sFilter.size() ),  nPos - nStart  ) );
 				nWordLen += ( nPos - nStart ) + 2;
 			}
 
@@ -972,7 +972,7 @@ void CMatchFile::RefreshStatus()
 		{
 			m_nFiltered ++;
 		}
-		m_nSources = max( m_nSources, pHit->GetSources() );
+		m_nSources = std::max( m_nSources, pHit->GetSources() );
 		m_nSpeed += pHit->m_nSpeed;
 
 		// Phase 3: CMap Lookup → find/end
@@ -994,7 +994,7 @@ void CMatchFile::RefreshStatus()
 #endif // _DEBUG
 	}
 
-	m_nSources = max( m_nSources, m_nTotal );
+	m_nSources = std::max( m_nSources, m_nTotal );
 
 	if ( m_nFiltered && m_nSpeed )
 		m_sSpeed = Settings.SmartSpeed( m_nSpeed / m_nFiltered, KiloBytes );

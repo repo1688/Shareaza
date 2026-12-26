@@ -100,8 +100,8 @@ protected:
 			int32_t p = in.rfind(  token  );
 			if ( p != -1)
 			{
-				out = in.substr( (std::min)( size_t(  p + 1  ), in.size() ) );
-				in = in.substr( (std::min)( size_t(  0 ), in.size() ),  p  );
+				out = in.substr( std::min( size_t(  p + 1  ), in.size() ) );
+				in = in.substr( std::min( size_t(  0 ), in.size() ),  p  );
 			} else
 			{
 				out = in;
@@ -151,7 +151,7 @@ protected:
 
 				if ( m_pOwner && pInput->m_nLength > 0 )
 				{
-					QWORD nLength = min( (QWORD)pInput->m_nLength,
+					QWORD nLength = std::min( (QWORD)pInput->m_nLength,
 						m_pOwner->m_nLength - m_pOwner->m_nPosition );
 					m_pOwner->m_pDownload->SubmitData(
 						m_pOwner->m_nOffset + m_pOwner->m_nPosition,

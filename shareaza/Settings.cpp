@@ -397,10 +397,10 @@ void CSettings::Load()
 		DC.EnableToday = DC.EnableAlways = false;
 	}
 	// Set number of torrents
-	BitTorrent.DownloadTorrents = min( BitTorrent.DownloadTorrents, ( GetOutgoingBandwidth() / 2u + 2u ) );
+	BitTorrent.DownloadTorrents = std::min( BitTorrent.DownloadTorrents, ( GetOutgoingBandwidth() / 2u + 2u ) );
 
 	// Enforce a few sensible values to avoid being banned/dropped/etc (in case of registry fiddling)
-	Downloads.ConnectThrottle	= max( Downloads.ConnectThrottle, Connection.ConnectThrottle + 50u );
+	Downloads.ConnectThrottle	= std::max( Downloads.ConnectThrottle, Connection.ConnectThrottle + 50u );
 
 	// Make sure download/incomplete folders aren't the same
 	if ( _wcsicmp( Downloads.IncompletePath.c_str(), Downloads.CompletePath.c_str() ) == 0 )
@@ -495,7 +495,7 @@ uint32_t CSettings::GetOutgoingBandwidth() const
 	if ( Settings.Bandwidth.Uploads == 0 )
 		return ( Settings.Connection.OutSpeed / 8 );
 
-	return ( min( ( Settings.Connection.OutSpeed / 8 ), ( Settings.Bandwidth.Uploads / Kilo ) ) );
+	return ( std::min( ( Settings.Connection.OutSpeed / 8 ), ( Settings.Bandwidth.Uploads / Kilo ) ) );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -519,7 +519,7 @@ void CSettings::Item::Load()
 		{
 			assert( ( m_DwordDefault >= m_nMin * m_nScale ) \
 				&& ( m_DwordDefault <= m_nMax * m_nScale ) );
-			*m_pDword = max( min( *m_pDword, m_nMax * m_nScale ), m_nMin * m_nScale );
+			*m_pDword = std::max( std::min( *m_pDword, m_nMax * m_nScale ), m_nMin * m_nScale );
 		}
 	}
 	else if ( m_pString )

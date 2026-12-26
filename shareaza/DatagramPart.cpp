@@ -169,7 +169,7 @@ BOOL CDatagramOut::GetPacket(uint32_t tNow, uint8_t** ppPacket, uint32_t* pnPack
 	uint32_t nPacket = m_nPacket + sizeof(SGP_HEADER);
 
 	*ppPacket = m_pBuffer->m_pBuffer + ( nPart * nPacket );
-	*pnPacket = min( nPacket, m_pBuffer->m_nLength - ( nPart * nPacket ) );
+	*pnPacket = std::min( nPacket, m_pBuffer->m_nLength - ( nPart * nPacket ) );
 
 	return TRUE;
 }

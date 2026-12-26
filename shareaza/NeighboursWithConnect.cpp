@@ -1109,7 +1109,7 @@ void CNeighboursWithConnect::Maintain()
 	else
 	{
 		// Set the limit for Gnutella ultrapeer connections as whichever number from settings is bigger, peers or hubs
-		nLimit[ PROTOCOL_G1 ][ ntHub ] = max( Settings.Gnutella1.NumPeers, Settings.Gnutella1.NumHubs ); // Defaults are 0 and 2
+		nLimit[ PROTOCOL_G1 ][ ntHub ] = std::max( Settings.Gnutella1.NumPeers, Settings.Gnutella1.NumHubs ); // Defaults are 0 and 2
 
 		// Set the limit for Gnutella leaf connections from settings
 		nLimit[ PROTOCOL_G1 ][ ntLeaf ] = Settings.Gnutella1.NumLeafs; // 0 by default
@@ -1129,7 +1129,7 @@ void CNeighboursWithConnect::Maintain()
 	else
 	{	// We're a hub on the Gnutella2 network
 		// Set the limit for Gnutella2 hub connections as whichever number from settings is bigger, peers or hubs
-		nLimit[ PROTOCOL_G2 ][ ntHub ] = max( Settings.Gnutella2.NumPeers, Settings.Gnutella2.NumHubs ); // Defaults are 6 and 2
+		nLimit[ PROTOCOL_G2 ][ ntHub ] = std::max( Settings.Gnutella2.NumPeers, Settings.Gnutella2.NumHubs ); // Defaults are 6 and 2
 
 		// Set the limit for Gnutella2 leaf connections from settings
 		nLimit[ PROTOCOL_G2 ][ ntLeaf ] = Settings.Gnutella2.NumLeafs; // 1024 by default
@@ -1199,7 +1199,7 @@ void CNeighboursWithConnect::Maintain()
 
 			// Lower the needed hub number to avoid hitting Windows XP Service Pack 2's half open connection limit
 			if ( Settings.Downloads.MaxConnectingSources > 0 )
-				nAttempt = min( nAttempt, Settings.Downloads.MaxConnectingSources );
+				nAttempt = std::min( nAttempt, Settings.Downloads.MaxConnectingSources );
 
 			CHostCacheList* pCache = HostCache.ForProtocol( (PROTOCOLID)nProtocol );
 

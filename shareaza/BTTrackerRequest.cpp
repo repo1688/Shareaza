@@ -340,7 +340,7 @@ CBTTrackerRequest::CBTTrackerRequest(CDownload* pDownload, BTTrackerEvent nEvent
 	{
 		// UDP Tracker Protocol for BitTorrent (http://bittorrent.org/beps/bep_0015.html)
 
-		m_sURL = m_sAddress.substr( (std::min)( size_t(  4  ), m_sAddress.size() ) ); // Skip 'udp://'
+		m_sURL = m_sAddress.substr( std::min( size_t(  4  ), m_sAddress.size() ) ); // Skip 'udp://'
 		m_sURL.erase( 0, m_sURL.find_first_not_of( L"/" ) ), m_sURL.erase( m_sURL.find_last_not_of( L"/" ) + 1 );
 		int32_t nSlash = m_sURL.find(  L'/'  );
 		if ( nSlash != -1 )
@@ -382,7 +382,7 @@ std::wstring CBTTrackerRequest::Escape(const Hashes::BtHash& oBTH)
 	static const wchar_t* pszHex = L"0123456789ABCDEF";
 
 	std::wstring str;
-    wchar_t* psz = ( str.resize( (std::max)( size_t( Hashes::BtHash::byteCount * 3 + 1 ), str.size() ) ), &str[0] );
+    wchar_t* psz = ( str.resize( std::max( size_t( Hashes::BtHash::byteCount * 3 + 1 ), str.size() ) ), &str[0] );
 
 	for ( int32_t nByte = 0 ; nByte < Hashes::BtHash::byteCount ; nByte++ )
 	{
@@ -413,7 +413,7 @@ std::wstring CBTTrackerRequest::Escape(const Hashes::BtGuid& oGUID)
 	static const wchar_t* pszHex = L"0123456789ABCDEF";
 
 	std::wstring str;
-    wchar_t* psz = ( str.resize( (std::max)( size_t( Hashes::BtGuid::byteCount * 3 + 1 ), str.size() ) ), &str[0] );
+    wchar_t* psz = ( str.resize( std::max( size_t( Hashes::BtGuid::byteCount * 3 + 1 ), str.size() ) ), &str[0] );
 
 	for ( int32_t nByte = 0 ; nByte < Hashes::BtGuid::byteCount ; nByte++ )
 	{

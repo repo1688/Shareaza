@@ -393,7 +393,7 @@ CXMLElement* CXMLElement::FromString(const wchar_t* pszXML, BOOL bHeader, std::w
 				nEncoding += 10;
 				const int32_t nEnd = sDeclaration.find(  L'\"', nEncoding  );
 				if ( nEnd > nEncoding )
-					*pEncoding += sDeclaration.substr( (std::min)( size_t(  nEncoding ), sDeclaration.size() ),  nEnd - nEncoding  );
+					*pEncoding += sDeclaration.substr( std::min( size_t(  nEncoding ), sDeclaration.size() ),  nEnd - nEncoding  );
 			}
 		}
 
@@ -446,7 +446,7 @@ CXMLElement* CXMLElement::FromBytes(uint8_t* pByte, uint32_t nByte, BOOL bHeader
 			pByte += 2;
 		}
 
-		CopyMemory( ( strXML.resize( (std::max)( size_t( nByte ), strXML.size() ) ), &strXML[0] ), pByte, nByte * sizeof(wchar_t) );
+		CopyMemory( ( strXML.resize( std::max( size_t( nByte ), strXML.size() ) ), &strXML[0] ), pByte, nByte * sizeof(wchar_t) );
 		strXML.resize( nByte );
 	}
 	else

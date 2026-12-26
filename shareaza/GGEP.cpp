@@ -350,7 +350,7 @@ std::wstring CGGEPItem::ToString() const
 {
 	std::wstring strValue;
 
-	wchar_t* pszOut = ( strValue.resize( (std::max)( size_t( m_nLength ), strValue.size() ) ), &strValue[0] );
+	wchar_t* pszOut = ( strValue.resize( std::max( size_t( m_nLength ), strValue.size() ) ), &strValue[0] );
 	const char* pszIn  = (const char*)m_pBuffer;
 
 	for ( uint32_t nChar = 0 ; nChar < m_nLength ; nChar++ )

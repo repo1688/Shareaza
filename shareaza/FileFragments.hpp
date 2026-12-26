@@ -29,7 +29,7 @@ public:
 
 	void ensure(range_size_type limit)
 	{
-		m_limit = ( m_limit == SIZE_UNKNOWN ) ? limit : max( m_limit, limit );
+		m_limit = ( m_limit == SIZE_UNKNOWN ) ? limit : std::max( m_limit, limit );
 	}
 
 // the following functions have to be declared
@@ -55,8 +55,8 @@ protected:
 		if ( sequence.first->begin() <= new_range.begin()
 			&& sequence.first->end() >= new_range.end() ) return 0;
 		range_size_type old_sum = m_length_sum;
-		range_size_type low = min( sequence.first->begin(), new_range.begin() );
-		range_size_type high = max( ( --sequence.second )->end(), new_range.end() );
+		range_size_type low = std::min( sequence.first->begin(), new_range.begin() );
+		range_size_type high = std::max( ( --sequence.second )->end(), new_range.end() );
 		for ( ++sequence.second; sequence.first != sequence.second; )
 		{
 			range_size_type length = sequence.first->size();

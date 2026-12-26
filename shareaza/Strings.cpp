@@ -190,7 +190,7 @@ std::string UTF8Encode(__in_bcount(nInput) const wchar_t* psInput, __in int32_t 
 {
 	std::string strUTF8;
 	int32_t nUTF8 = ::WideCharToMultiByte( CP_UTF8, 0, psInput, nInput,
-		( strUTF8.resize( (std::max)( size_t( nInput * 4 + 1 ), strUTF8.size() ) ), &strUTF8[0] ), nInput * 4 + 1, NULL, NULL );
+		( strUTF8.resize( std::max( size_t( nInput * 4 + 1 ), strUTF8.size() ) ), &strUTF8[0] ), nInput * 4 + 1, NULL, NULL );
 
 	if ( nUTF8 == 0 && GetLastError() == ERROR_INSUFFICIENT_BUFFER )
 	{
@@ -198,7 +198,7 @@ std::string UTF8Encode(__in_bcount(nInput) const wchar_t* psInput, __in int32_t 
 			NULL, 0, NULL, NULL );
 
 		nUTF8 = ::WideCharToMultiByte( CP_UTF8, 0, psInput, nInput,
-			( strUTF8.resize( (std::max)( size_t( nUTF8 ), strUTF8.size() ) ), &strUTF8[0] ), nUTF8, NULL, NULL );
+			( strUTF8.resize( std::max( size_t( nUTF8 ), strUTF8.size() ) ), &strUTF8[0] ), nUTF8, NULL, NULL );
 	}
 	strUTF8.resize( nUTF8 );
 
@@ -220,7 +220,7 @@ std::wstring UTF8Decode(__in_bcount(nInput) const char* psInput, __in int32_t nI
 	if ( nWide > 0 )
 	{
 		nWide = ::MultiByteToWideChar( CP_UTF8, 0, psInput, nInput,
-			( strWide.resize( (std::max)( size_t( nWide ), strWide.size() ) ), &strWide[0] ), nWide );
+			( strWide.resize( std::max( size_t( nWide ), strWide.size() ) ), &strWide[0] ), nWide );
 		strWide.resize( nWide );
 		return strWide;
 	}
@@ -231,7 +231,7 @@ std::wstring UTF8Decode(__in_bcount(nInput) const char* psInput, __in int32_t nI
 	if ( nWide > 0 )
 	{
 		nWide = ::MultiByteToWideChar( CP_ACP, 0, psInput, nInput,
-			( strWide.resize( (std::max)( size_t( nWide ), strWide.size() ) ), &strWide[0] ), nWide );
+			( strWide.resize( std::max( size_t( nWide ), strWide.size() ) ), &strWide[0] ), nWide );
 		strWide.resize( nWide );
 		return strWide;
 	}
@@ -318,7 +318,7 @@ std::wstring URLEncode(const wchar_t* pszInputT)
 	const CHAR* __restrict pszInput = pszUTF8.get();
 
 	// Get the character buffer inside the output string, specifying how much larger to make it
-	wchar_t* __restrict pszOutput = ( strOutput.resize( (std::max)( size_t( static_cast< int32_t >( ( nUTF8 - 1 ) * 3 + 1 ) ), strOutput.size() ) ), &strOutput[0] ); // Times 3 in case every character gets encoded
+	wchar_t* __restrict pszOutput = ( strOutput.resize( std::max( size_t( static_cast< int32_t >( ( nUTF8 - 1 ) * 3 + 1 ) ), strOutput.size() ) ), &strOutput[0] ); // Times 3 in case every character gets encoded
 
 	// Loop for each character of input text
 	for ( ; *pszInput ; pszInput++ )
@@ -384,7 +384,7 @@ std::wstring URLDecodeANSI(const wchar_t* __restrict pszInput)
 	int32_t nHex;						// The hex code of the character we found
 
 	int32_t nLength = (int32_t)_tcslen( pszInput );
-	CHAR* __restrict pszOutput = ( strOutput.resize( (std::max)( size_t( nLength + 1 ), strOutput.size() ) ), &strOutput[0] );
+	CHAR* __restrict pszOutput = ( strOutput.resize( std::max( size_t( nLength + 1 ), strOutput.size() ) ), &strOutput[0] );
 
 	// Loop for each character of input text
 	for ( ; *pszInput ; pszInput++ )
@@ -474,7 +474,7 @@ std::wstring URLDecodeUnicode(const wchar_t* __restrict pszInput)
 	int32_t nHex;						// The hex code of the character we found
 
 	int32_t nLength = (int32_t)_tcslen( pszInput );
-	wchar_t* __restrict pszOutput = ( strOutput.resize( (std::max)( size_t( nLength + 1 ), strOutput.size() ) ), &strOutput[0] );
+	wchar_t* __restrict pszOutput = ( strOutput.resize( std::max( size_t( nLength + 1 ), strOutput.size() ) ), &strOutput[0] );
 
 	for ( ; *pszInput ; ++pszInput )
 	{
@@ -732,7 +732,7 @@ std::wstring LoadFile(const wchar_t* pszPath)
 			pByte += 2; 
 		}
 
-		CopyMemory( ( strXML.resize( (std::max)( size_t( nByte ), strXML.size() ) ), &strXML[0] ), pByte, nByte * sizeof( wchar_t ) );
+		CopyMemory( ( strXML.resize( std::max( size_t( nByte ), strXML.size() ) ), &strXML[0] ), pByte, nByte * sizeof( wchar_t ) );
 		strXML.resize( nByte );
 	}
 	else
@@ -861,7 +861,7 @@ std::wstring HostToString(const SOCKADDR_IN6* pHost)
 {
 	std::wstring sIPv6;
 
-	wchar_t* pBuffer = ( sIPv6.resize( (std::max)( size_t( IP6_ADDRESS_STRING_LENGTH + 1 ), sIPv6.size() ) ), &sIPv6[0] );
+	wchar_t* pBuffer = ( sIPv6.resize( std::max( size_t( IP6_ADDRESS_STRING_LENGTH + 1 ), sIPv6.size() ) ), &sIPv6[0] );
 	uint32_t nBuffer = ( IP6_ADDRESS_STRING_LENGTH + 1 ) * sizeof(wchar_t) ;
 	
 	WSAAddressToString( (struct sockaddr *) pHost, sizeof( SOCKADDR_IN6 ), NULL, pBuffer, (LPDWORD)&nBuffer );
@@ -949,12 +949,12 @@ std::wstring MakeKeywords(const std::wstring& strPhrase, bool bExpression)
 					}
 					else
 					{
-						str += strPhrase.substr( (std::min)( size_t(  nPrevWord ), strPhrase.size() ),  nPos - nDistance - nPrevWord  );
+						str += strPhrase.substr( std::min( size_t(  nPrevWord ), strPhrase.size() ),  nPos - nDistance - nPrevWord  );
 					}
 				}
 				else
 				{
-					str += strPhrase.substr( (std::min)( size_t(  nPrevWord ), strPhrase.size() ),  nPos - nPrevWord  );
+					str += strPhrase.substr( std::min( size_t(  nPrevWord ), strPhrase.size() ),  nPos - nPrevWord  );
 					if ( boundary[ 1 ] == sNone && !bCharacter || *pszPtr == ' ' || !bExpression ||
 						( ( boundary[ 0 ] & ( sHiragana | sKatakana | sKanji ) ) && !bNegative ) )
 						str += L' ';
@@ -984,7 +984,7 @@ std::wstring MakeKeywords(const std::wstring& strPhrase, bool bExpression)
 		if ( ( last1 == L'-' || last1 == L'"' ) && ! bNegative )
 			str += L' ';
 	}
-	str += strPhrase.substr( (std::min)( size_t(  nPrevWord ), strPhrase.size() ),  nPos - nPrevWord  );
+	str += strPhrase.substr( std::min( size_t(  nPrevWord ), strPhrase.size() ),  nPos - nPrevWord  );
 
 	str.erase( 0, str.find_first_not_of( L" \t\r\n" ) );
 	return str.erase( str.find_last_not_of( L" -" ) + 1 );
@@ -1087,7 +1087,7 @@ std::wstring Escape(const std::wstring& strValue)
 
 	std::wstring strXML;
 	int32_t nXMLLength = strValue.length() * 8 + 1;
-	wchar_t* pszXML = ( strXML.resize( (std::max)( size_t( nXMLLength ), strXML.size() ) ), &strXML[0] );
+	wchar_t* pszXML = ( strXML.resize( std::max( size_t( nXMLLength ), strXML.size() ) ), &strXML[0] );
 
 	for ( const wchar_t* pszValue = strValue.c_str() ; nXMLLength > 1 && *pszValue ; ++pszValue )
 	{
@@ -1185,7 +1185,7 @@ std::wstring Unescape(const wchar_t* __restrict pszXML, int32_t nLength)
 	if ( nLength < 0 )
 		nLength = (int32_t)_tcslen( pszXML );
 
-	wchar_t* __restrict pszValue = ( strValue.resize( (std::max)( size_t( nLength + 4 ), strValue.size() ) ), &strValue[0] );
+	wchar_t* __restrict pszValue = ( strValue.resize( std::max( size_t( nLength + 4 ), strValue.size() ) ), &strValue[0] );
 	wchar_t* __restrict pszOut = pszValue;
 	const wchar_t* __restrict pszNull = pszXML + nLength;
 

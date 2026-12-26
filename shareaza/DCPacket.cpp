@@ -60,7 +60,7 @@ std::wstring CDCPacket::ToHex() const
 
 	// Make a string and open it to write the characters in it directly, for speed
 	std::wstring strDump;
-	wchar_t* pszDump = ( strDump.resize( (std::max)( size_t( n * 3 ), strDump.size() ) ), &strDump[0] ); // Each byte will become 3 characters
+	wchar_t* pszDump = ( strDump.resize( std::max( size_t( n * 3 ), strDump.size() ) ), &strDump[0] ); // Each byte will become 3 characters
 
 	// Loop i down each byte in the packet
 	for ( uint32_t i = 0 ; i < n ; i++ )
@@ -103,7 +103,7 @@ std::wstring CDCPacket::ToASCII() const
 
 	// Make a string and get direct access to its memory buffer
 	std::string strDump;
-	char* pszDump = ( strDump.resize( (std::max)( size_t( n + 1 ), strDump.size() ) ), &strDump[0] ); // We'll write a character for each byte, and 1 more for the null terminator
+	char* pszDump = ( strDump.resize( std::max( size_t( n + 1 ), strDump.size() ) ), &strDump[0] ); // We'll write a character for each byte, and 1 more for the null terminator
 
 	// Loop i down each byte in the packet
 	for ( uint32_t i = 0 ; i < n ; i++ )

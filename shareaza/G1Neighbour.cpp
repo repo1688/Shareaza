@@ -709,7 +709,7 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 	}
 
 	// Tell the neighbours object about this pong packet (do)
-	uint8_t nHops = (uint8_t)min( pPacket->m_nHops + 1, PONG_NEEDED_BUFFER - 1 );
+	uint8_t nHops = (uint8_t)std::min( pPacket->m_nHops + 1, PONG_NEEDED_BUFFER - 1 );
 	if ( ! bLocal )
 		Neighbours.OnG1Pong( this, (IN_ADDR*)&nAddress, nPort, nHops + 1, nFiles, nVolume );
 

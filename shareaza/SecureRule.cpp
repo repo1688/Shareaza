@@ -198,7 +198,7 @@ void CSecureRule::SetIPv6(const std::wstring& strIPv6)
 	int32_t nSl = strIPv6.find(  L"/"  );
 	if ( nSl > 0 )
 	{
-		_stscanf( strIPv6.substr( (std::min)( size_t(  nSl + 1  ), strIPv6.size() ) ).c_str(), L"%d", &m_nIPv6PrefixLen );
+		_stscanf( strIPv6.substr( std::min( size_t(  nSl + 1  ), strIPv6.size() ) ).c_str(), L"%d", &m_nIPv6PrefixLen );
 		IPv6FromString( strIPv6.substr( 0,  nSl  ).c_str(), &m_nIPv6 );
 	}
 	else
@@ -234,7 +234,7 @@ void CSecureRule::SetContentWords(const std::wstring& strContent)
 		{
 			if ( nStart < nPos )
 			{
-				pWords.push_back( strContent.substr( (std::min)( size_t(  nStart ), strContent.size() ),  nPos - nStart  ) );
+				pWords.push_back( strContent.substr( std::min( size_t(  nStart ), strContent.size() ),  nPos - nStart  ) );
 				nTotalLength += nPos - nStart + 1;
 			}
 			nStart = nPos + 1;
@@ -243,7 +243,7 @@ void CSecureRule::SetContentWords(const std::wstring& strContent)
 
 	if ( nStart < nPos )
 	{
-		pWords.push_back( strContent.substr( (std::min)( size_t(  nStart ), strContent.size() ),  nPos - nStart  ) );
+		pWords.push_back( strContent.substr( std::min( size_t(  nStart ), strContent.size() ),  nPos - nStart  ) );
 		nTotalLength += nPos - nStart + 1;
 	}
 
@@ -486,7 +486,7 @@ BOOL CSecureRule::FromGnucleusString(std::wstring& str)
 	if ( nPos < 1 ) return FALSE;
 
 	std::wstring strAddress = str.substr( 0,  nPos  );
-	str = str.substr( (std::min)( size_t(  nPos + 1  ), str.size() ) );
+	str = str.substr( std::min( size_t(  nPos + 1  ), str.size() ) );
 
 	if ( _stscanf( strAddress.c_str(), L"%d.%d.%d.%d", &x[0], &x[1], &x[2], &x[3] ) != 4 )
 		return FALSE;
@@ -498,7 +498,7 @@ BOOL CSecureRule::FromGnucleusString(std::wstring& str)
 
 	if ( nPos >= 0 )
 	{
-		strAddress = strAddress.substr( (std::min)( size_t(  nPos + 1  ), strAddress.size() ) );
+		strAddress = strAddress.substr( std::min( size_t(  nPos + 1  ), strAddress.size() ) );
 
 		if ( _stscanf( strAddress.c_str(), L"%d.%d.%d.%d", &x[0], &x[1], &x[2], &x[3] ) != 4 )
 			return FALSE;

@@ -180,12 +180,12 @@ bool InflateStreamTo( CBuffer& input, CBuffer& output, z_streamp& pStream, BOOL*
 		}
 	}
 
-	pStream->avail_in = static_cast< uInt >( min( (size_t)input.GetCount(), (size_t)UINT_MAX ) );
+	pStream->avail_in = static_cast< uInt >( std::min( (size_t)input.GetCount(), (size_t)UINT_MAX ) );
 
 	int32_t nResult = Z_OK;
 	do
 	{
-		const size_t nLength = max( output.GetBufferFree(), (size_t)1024ul );
+		const size_t nLength = std::max<size_t>( output.GetBufferFree(), 1024ul );
 
 		// 用临时块承接解压结果，避免依赖 CBuffer 内部长度字段
 		CBuffer pChunk;

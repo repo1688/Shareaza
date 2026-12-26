@@ -274,7 +274,7 @@ void CRouteCacheTable::Resize(uint32_t nSize)
 {
 	uint32_t nPrevSize = m_nBuffer;
 
-	nSize = min( max( nSize, MIN_BUFFER_SIZE ), MAX_BUFFER_SIZE );
+	nSize = std::min( std::max( nSize, MIN_BUFFER_SIZE ), MAX_BUFFER_SIZE );
 	nSize = ( ( nSize + BUFFER_BLOCK_SIZE - 1 ) / BUFFER_BLOCK_SIZE * BUFFER_BLOCK_SIZE );
 
 	if ( nSize != m_nBuffer )

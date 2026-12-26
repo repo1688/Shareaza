@@ -203,7 +203,7 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Ha
 				uint32_t tSeen		= ( nLength == 6 + 4 || nLength == 6 + 4 + 18 || nLength == 6 + 4 + 18 + 4  ) ?
 					(uint32_t)( (LONG)pPacket->ReadLongBE() + tAdjust ) : tNow;
 				if ( nAddress )
-					HostCache.Gnutella2.Add( (IN_ADDR*)&nAddress, nPort, &pAddressIPv4->sin_addr, min( tNow, tSeen ) );
+					HostCache.Gnutella2.Add( (IN_ADDR*)&nAddress, nPort, &pAddressIPv4->sin_addr, std::min( tNow, tSeen ) );
 			}
 			
 			if ( nLength == 18 || nLength == 18 + 4 || nLength == 6 + 18 
@@ -214,7 +214,7 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Ha
 				uint16_t nPort = pPacket->ReadShortBE();
 				uint32_t tSeen		= ( nLength == 18 + 4 || nLength == 6 + 4 + 18 + 4 ) ?
 					(uint32_t)( (LONG)pPacket->ReadLongBE() + tAdjust ) : tNow;
-				HostCache.Gnutella2.AddIPv6( &nAddressIPv6, nPort, &pAddressIPv6->sin6_addr, min( tNow, tSeen ) );
+				HostCache.Gnutella2.AddIPv6( &nAddressIPv6, nPort, &pAddressIPv6->sin6_addr, std::min( tNow, tSeen ) );
 			}
 
 			nSuggestedHubs ++;
@@ -269,7 +269,7 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Ha
 		CQuickLock oLock( Network.m_pSection );
 		if ( CNeighbour* pNeighbour = Neighbours.Get( *(IN_ADDR*)&nFromIP ) )
 		{
-			pNeighbour->m_tLastQuery = max( pNeighbour->m_tLastQuery, tNow + nRetryAfter );
+			pNeighbour->m_tLastQuery = std::max( pNeighbour->m_tLastQuery, tNow + nRetryAfter );
 		}
 	}
 	
@@ -344,7 +344,7 @@ uint16_t CSearchManager::OnQueryStatusRequest(const Hashes::Guid& oGUID)
 	{
 		if ( CSearchPtr pSearch = Find( oGUID ) )
 		{
-			return (uint16_t)min( uint32_t(0xFFFE), pSearch->m_nHits );
+			return (uint16_t)std::min( uint32_t(0xFFFE), pSearch->m_nHits );
 		}
 	}
 	return 0xFFFF;

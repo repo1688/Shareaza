@@ -503,7 +503,7 @@ bool CQueryHashTable::PatchTo(const CQueryHashTable* pTarget,
 		pPatch->WriteByte( 1 );
 		pPatch->WriteByte( nBits );
 
-		uint32_t nPacket = min( nCompress, nPacketSize );
+		uint32_t nPacket = std::min( nCompress, nPacketSize );
 
 		pPatch->Write( pBuffer, nPacket );
 
@@ -924,14 +924,14 @@ void CQueryHashTable::MakeKeywords(const std::wstring& strPhrase, StringList& oK
 			// word length limit for ASIAN chars, so merging needs to be done.
 			if ( nPos > nNextWord )
 			{
-				MakeKeywords( strPhrase.substr( (std::min)( size_t(  nNextWord ), strPhrase.size() ),  nPos - nNextWord  ), boundary[ 0 ], oKeywords );
+				MakeKeywords( strPhrase.substr( std::min( size_t(  nNextWord ), strPhrase.size() ),  nPos - nNextWord  ), boundary[ 0 ], oKeywords );
 			}
 			nNextWord = nPos;
 			nNextWord += ( bCharacter ? 0 : 1 );
 		}
 	}
 
-	MakeKeywords( strPhrase.substr( strPhrase.size() - (std::min)( size_t(  nPos - nNextWord  ), strPhrase.size() ) ), boundary[ 0 ], oKeywords );
+	MakeKeywords( strPhrase.substr( strPhrase.size() - std::min( size_t(  nPos - nNextWord  ), strPhrase.size() ) ), boundary[ 0 ], oKeywords );
 }
 
 void CQueryHashTable::MakeKeywords(const std::wstring& strWord, uint16_t nWordType, StringList& oKeywords)
@@ -954,7 +954,7 @@ void CQueryHashTable::MakeKeywords(const std::wstring& strWord, uint16_t nWordTy
 		oKeywords.push_back( strWord.substr( 0,  nLength - 1  ) );
 
 		// take off first 1 char
-		oKeywords.push_back( strWord.substr( strWord.size() - (std::min)( size_t(  nLength - 1  ), strWord.size() ) ) );
+		oKeywords.push_back( strWord.substr( strWord.size() - std::min( size_t(  nLength - 1  ), strWord.size() ) ) );
 
 		if ( nLength < 4 )
 			return;
@@ -963,25 +963,25 @@ void CQueryHashTable::MakeKeywords(const std::wstring& strWord, uint16_t nWordTy
 		oKeywords.push_back( strWord.substr( 0,  nLength - 2  ) );
 
 		// take off first 2 chars
-		oKeywords.push_back( strWord.substr( strWord.size() - (std::min)( size_t(  nLength - 2  ), strWord.size() ) ) );
+		oKeywords.push_back( strWord.substr( strWord.size() - std::min( size_t(  nLength - 2  ), strWord.size() ) ) );
 
 		// take off first 1 & last 1 chars
-		oKeywords.push_back( strWord.substr( (std::min)( size_t(  1 ), strWord.size() ),  nLength - 2  ) );
+		oKeywords.push_back( strWord.substr( std::min( size_t(  1 ), strWord.size() ),  nLength - 2  ) );
 
 		if ( nLength < 5 )
 			return;
 
 		// take off first 1 & last 2 chars
-		oKeywords.push_back( strWord.substr( (std::min)( size_t(  1 ), strWord.size() ),  nLength - 3  ) );
+		oKeywords.push_back( strWord.substr( std::min( size_t(  1 ), strWord.size() ),  nLength - 3  ) );
 
 		// take off first 2 & last 1 chars
-		oKeywords.push_back( strWord.substr( (std::min)( size_t(  2 ), strWord.size() ),  nLength - 3  ) );
+		oKeywords.push_back( strWord.substr( std::min( size_t(  2 ), strWord.size() ),  nLength - 3  ) );
 
 		if ( nLength < 6 )
 			return;
 
 		// take off first 2 & last 2 chars
-		oKeywords.push_back( strWord.substr( (std::min)( size_t(  2 ), strWord.size() ),  nLength - 4  ) );
+		oKeywords.push_back( strWord.substr( std::min( size_t(  2 ), strWord.size() ),  nLength - 4  ) );
 
 		return;
 	}
@@ -1001,7 +1001,7 @@ void CQueryHashTable::MakeKeywords(const std::wstring& strWord, uint16_t nWordTy
 		for ( int32_t nLen = 2 ; nLen < nLength ; ++nLen )
 		{
 			oKeywords.push_back( strWord.substr( 0,  nLen  ) );
-			oKeywords.push_back( strWord.substr( strWord.size() - (std::min)( size_t(  nLen  ), strWord.size() ) ) );
+			oKeywords.push_back( strWord.substr( strWord.size() - std::min( size_t(  nLen  ), strWord.size() ) ) );
 		}
 
 		return;
@@ -1022,7 +1022,7 @@ void CQueryHashTable::MakeKeywords(const std::wstring& strWord, uint16_t nWordTy
 		for ( int32_t nLen = 1 ; nLen < nLength ; ++nLen )
 		{
 			oKeywords.push_back( strWord.substr( 0,  nLen  ) );
-			oKeywords.push_back( strWord.substr( strWord.size() - (std::min)( size_t(  nLen  ), strWord.size() ) ) );
+			oKeywords.push_back( strWord.substr( strWord.size() - std::min( size_t(  nLen  ), strWord.size() ) ) );
 		}
 
 		return;

@@ -119,7 +119,7 @@ uint32_t CUploads::GetTorrentCount(int32_t nState) const
 void CUploads::SetStable(uint32_t nSpeed)
 {
 	m_bStable		= TRUE;
-	m_nBestSpeed	= max( m_nBestSpeed, nSpeed );
+	m_nBestSpeed	= std::max( m_nBestSpeed, nSpeed );
 }
 
 uint32_t CUploads::GetBandwidth() const

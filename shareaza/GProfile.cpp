@@ -243,7 +243,7 @@ CG2Packet* CGProfile::CreateAvatar() const
 
 	int32_t nPos = strPath.rfind(  '\\'  );
 	if ( nPos >= 0 )
-		strPath = strPath.substr( (std::min)( size_t(  nPos + 1  ), strPath.size() ) );
+		strPath = strPath.substr( std::min( size_t(  nPos + 1  ), strPath.size() ) );
 
 	CG2Packet* pPacket = CG2Packet::New( G2_PACKET_PROFILE_AVATAR );
 	if ( ! pPacket )

@@ -129,7 +129,7 @@ struct CompareWordEntries
 {
 	bool operator()(const WordEntry& lhs, const WordEntry& rhs) const
 	{
-		int32_t cmp = _tcsnicmp( lhs.first, rhs.first, min( lhs.second, rhs.second ) );
+		int32_t cmp = _tcsnicmp( lhs.first, rhs.first, std::min( lhs.second, rhs.second ) );
 		return ( cmp < 0 || cmp == 0 && lhs.second < rhs.second );
 	}
 };

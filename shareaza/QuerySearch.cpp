@@ -75,7 +75,7 @@ CQuerySearch::~CQuerySearch()
 CG1Packet* CQuerySearch::ToG1Packet(uint32_t nTTL) const
 {
 	CG1Packet* pPacket = CG1Packet::New( G1_PACKET_QUERY,
-		( nTTL ? min( nTTL, Settings.Gnutella1.SearchTTL ) : Settings.Gnutella1.SearchTTL ),
+		( nTTL ? std::min( nTTL, Settings.Gnutella1.SearchTTL ) : Settings.Gnutella1.SearchTTL ),
 		m_oGUID );
 
 	BOOL bWhatsNew = FALSE;
@@ -520,7 +520,7 @@ CEDPacket* CQuerySearch::ToEDPacket(BOOL bUDP, uint32_t nServerFlags) const
 
 			// Size limit (max)
 			pPacket->WriteByte( 3 );
-			pPacket->WriteLongLE( (uint32_t)min( m_nMaxSize, (QWORD)0xFFFFFFFF ) );
+			pPacket->WriteLongLE( (uint32_t)std::min( m_nMaxSize, (QWORD)0xFFFFFFFF ) );
 			pPacket->WriteByte( 2 );
 			pPacket->WriteShortLE( 1 );
 			pPacket->WriteByte( ED2K_FT_FILESIZE );
@@ -1767,7 +1767,7 @@ BOOL CQuerySearch::NumberMatch(const std::wstring& strValue, const std::wstring&
 	else
 	{
 		if ( _stscanf( strRange.substr( 0,  nPos  ).c_str(), L"%lf", &nMinimum ) != 1 ||
-			 _stscanf( strRange.substr( (std::min)( size_t(  nPos + 1  ), strRange.size() ) ).c_str(), L"%lf", &nMaximum ) != 1 ) return FALSE;
+			 _stscanf( strRange.substr( std::min( size_t(  nPos + 1  ), strRange.size() ) ).c_str(), L"%lf", &nMaximum ) != 1 ) return FALSE;
 		return nValue >= nMinimum && nValue <= nMaximum;
 	}
 }
@@ -1848,7 +1848,7 @@ void CQuerySearch::BuildWordList(bool bExpression, bool /* bLocal */ )
 		int32_t nFirstSpace = m_sSearch.find(  L" "  );
 		if ( nFirstSpace != -1 )
 		{
-			m_sSearch = m_sSearch.substr( (std::min)( size_t(  nFirstSpace + 1  ), m_sSearch.size() ) );
+			m_sSearch = m_sSearch.substr( std::min( size_t(  nFirstSpace + 1  ), m_sSearch.size() ) );
 			m_sSearch.erase( 0, m_sSearch.find_first_not_of( L" \t\r\n" ) ), m_sSearch.erase( m_sSearch.find_last_not_of( L" \t\r\n" ) + 1 );
 		}
 		else
