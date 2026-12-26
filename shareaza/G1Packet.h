@@ -191,7 +191,6 @@ inline void CG1Packet::CG1PacketPool::FreePoolImpl(CPacket* pPacket)
 #define G1_PACKET_VENDOR_APP	0x32
 #define G1_PACKET_PUSH			0x40	// Packet asking that we push open a connection to a remote computer 
 										// that can't connect directly to us
-#define G1_PACKET_RUDP			0x41	// Packet used for F2F RUDP transfers
 #define G1_PACKET_QUERY			0x80	// Search query
 #define G1_PACKET_HIT			0x81	// Response to search query, a hit
 
@@ -214,26 +213,18 @@ inline void CG1Packet::CG1PacketPool::FreePoolImpl(CPacket* pPacket)
 #define G1_QF_DYNAMIC			0x10	// Leaf Guided Dynamic Query. When the bit is set to 1, this means that the query is sent by a leaf which wants to control the dynamic query mechanism. This is part of the Leaf guidance of dynamic queries proposal. This information is only used by the ultrapeers shielding this leave if they implement leaf guidance of dynamic queries.
 #define G1_QF_BIN_HASH			0x08	// GGEP "H" allowed. If this bit is set to 1, then the sender is able to parse the GGEP "H" extension which is a replacement for the legacy HUGE GEM extension. This is meant to start replacing the GEM mechanism with GGEP extensions, as GEM extensions are now deprecated.
 #define G1_QF_OOB				0x04	// OOB v2. Out of Band Query. This flag is used to recognize a Query which was sent using the Out Of Band query extension.
-#define G1_QF_FWTRANS			0x02	// Firewalled transfers supported.
 
 #define OLD_LW_MAX_QUERY_FIELD_LEN	30
-#define WHAT_IS_NEW_QUERY_STRING	"whatisnewxoxo"
-#define DEFAULT_URN_QUERY			"\\"
 #define DEFAULT_G1_MCAST_ADDRESS	"234.21.81.1"
 #define DEFAULT_G1_MCAST_PORT		6347
 
-#define QUERY_KEY_LIFETIME		2 * 60 * 60
-#define MIN_QK_SIZE_IN_BYTES	4
-#define MAX_QK_SIZE_IN_BYTES	16
 
 // QueryHit Flags (inside Public data)
 #define G1_QHD_PUSH				0x01
-#define G1_QHD_BAD				0x02
 #define G1_QHD_BUSY				0x04
 #define G1_QHD_STABLE			0x08
 #define G1_QHD_SPEED			0x10
 #define G1_QHD_GGEP				0x20
-#define G1_QHD_MASK				0x3D
 
 #define G1_PACKET_HIT_SEP		0x1C	// Query hit extension separator
 
@@ -331,7 +322,6 @@ inline const wchar_t* const GGEP_HEADER_RETURN_PATH_TTL		= L"RPT";
 // GGEP_HEADER_SUPPORT_CACHE_PONGS - Support Cache Pongs(SCP)
 #define GGEP_SCP_LEAF		0x00 // If we are a leaf
 #define GGEP_SCP_ULTRAPEER	0x01 // If we are a ultrapeer
-#define GGEP_SCP_TLS		0x02 // If we support incoming TLS
 
 // GGEP_HEADER_HASH - Hash query
 #define GGEP_H_SHA1			0x01 // Binary SHA1
@@ -341,8 +331,6 @@ inline const wchar_t* const GGEP_HEADER_RETURN_PATH_TTL		= L"RPT";
 #define GGEP_H_MD4			0x05 // Binary MD4
 
 // GGEP_HEADER_META - MetaType query support
-#define GGEP_META_RESERVED1	0x01 // Reserved
-#define GGEP_META_RESERVED2	0x02 // Reserved
 #define GGEP_META_AUDIO		0x04 // Audio
 #define GGEP_META_VIDEO		0x08 // Video
 #define GGEP_META_DOCUMENTS	0x10 // Documents

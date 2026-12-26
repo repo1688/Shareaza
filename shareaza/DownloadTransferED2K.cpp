@@ -620,14 +620,15 @@ BOOL CDownloadTransferED2K::SendPrimaryRequest()
 	assert( m_pClient != NULL );
 	uint32_t tNow = GetTickCount();
 
-	/*
-	if ( m_pDownload->GetVolumeRemaining() == 0 )
-	{
-		theApp.Message( MSG_INFO, IDS_DOWNLOAD_FRAGMENT_END, (LPCTSTR)m_sAddress );
-		Close( TRI_TRUE );
-		return FALSE;
-	}
-	*/
+	
+
+
+
+
+
+
+
+
 
 	//This source is current requesting
 	SetState( dtsRequesting );
@@ -803,20 +804,21 @@ bool CDownloadTransferED2K::SendFragmentRequests()
 			CEDPacket* pPacket = CEDPacket::New( ED2K_C2C_REQUESTPARTS_I64, ED2K_PROTOCOL_EMULE );
 			pPacket->Write( m_pDownload->m_oED2K );
 
-			/* this commented out code is for BigEndian, only needed when ported to different platform.
-			pPacket->WriteLongLE( (DWORD)( nOffsetBegin[0] & 0x00000000ffffffff ) );
-			pPacket->WriteLongLE( (DWORD)( ( nOffsetBegin[0] & 0xffffffff00000000 ) >> 32 ) );
-			pPacket->WriteLongLE( (DWORD)( nOffsetBegin[1] & 0x00000000ffffffff ) );
-			pPacket->WriteLongLE( (DWORD)( ( nOffsetBegin[1] & 0xffffffff00000000 ) >> 32 ) );
-			pPacket->WriteLongLE( (DWORD)( nOffsetBegin[2] & 0x00000000ffffffff ) );
-			pPacket->WriteLongLE( (DWORD)( ( nOffsetBegin[2] & 0xffffffff00000000 ) >> 32 ) );
-			pPacket->WriteLongLE( (DWORD)( nOffsetEnd[0] & 0x00000000ffffffff ) );
-			pPacket->WriteLongLE( (DWORD)( ( nOffsetEnd[0] & 0xffffffff00000000 ) >> 32 ) );
-			pPacket->WriteLongLE( (DWORD)( nOffsetEnd[1] & 0x00000000ffffffff ) );
-			pPacket->WriteLongLE( (DWORD)( ( nOffsetEnd[1] & 0xffffffff00000000 ) >> 32 ) );
-			pPacket->WriteLongLE( (DWORD)( nOffsetEnd[2] & 0x00000000ffffffff ) );
-			pPacket->WriteLongLE( (DWORD)( ( nOffsetEnd[2] & 0xffffffff00000000 ) >> 32 ) );
-			*/
+			
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 			// If little Endian, no need to use above code
 			pPacket->Write( &nOffsetBegin[0], 8 );

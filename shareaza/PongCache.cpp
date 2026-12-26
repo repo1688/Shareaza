@@ -118,19 +118,20 @@ CPongItem* CPongCache::Lookup(CNeighbour* pFrom) const
 //////////////////////////////////////////////////////////////////////
 // CPongCache list access
 
-/*POSITION CPongCache::GetIterator() const
-{
-	ASSUME_LOCK( Network.m_pSection );
 
-	return m_pCache.GetHeadPosition();
-}
 
-CPongItem* CPongCache::GetNext(POSITION& pos) const
-{
-	ASSUME_LOCK( Network.m_pSection );
 
-	return m_pCache.GetNext( pos );
-}*/
+
+
+
+
+
+
+
+
+
+
+
 
 
 //////////////////////////////////////////////////////////////////////

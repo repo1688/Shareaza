@@ -16,7 +16,6 @@ class CShareazaURL;
 #define DLF_SOURCES		0x04
 #define DLF_PAUSED		0x08
 
-#define DLF_ALL			(DLF_ACTIVE|DLF_QUEUED|DLF_SOURCES|DLF_PAUSED)
 
 
 class CDownloads

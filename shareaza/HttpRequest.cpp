@@ -73,19 +73,20 @@ void CHttpRequest::AddHeader(const wchar_t* pszKey, const wchar_t* pszValue)
 	m_sRequestHeaders += L"\r\n";
 }
 
-/*void CHttpRequest::SetPostData(LPCVOID pBody, DWORD nBody)
-{
-	if ( IsPending() ) return;
-	
-	if ( m_pPost != NULL ) delete m_pPost;
-	m_pPost = NULL;
-	
-	if ( pBody != NULL && nBody > 0 )
-	{
-		m_pPost = new CBuffer();
-		m_pPost->Add( pBody, nBody );
-	}
-}*/
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

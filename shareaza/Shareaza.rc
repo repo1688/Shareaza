@@ -368,10 +368,6 @@ END
 
 
 
-STRINGTABLE 
-BEGIN
-    IDS_MULTIPLE            "Multiple"
-END
 
 
 STRINGTABLE 
@@ -386,13 +382,6 @@ END
 
 
 
-STRINGTABLE 
-BEGIN
-    IDS_TIP_EXISTS_LIBRARY  "You already have this file in your library."
-    IDS_TIP_EXISTS_DOWNLOAD "You already have this file on your download list."
-    IDS_TIP_BOGUS           "This file appears to be spam."
-    IDS_TIP_EXISTS_DELETED  "You have downloaded and deleted this file before."
-END
 
 
 
@@ -458,7 +447,6 @@ BEGIN
     IDS_UPLOAD_TRAFFIC_TIMEOUT 
                             "Closing upload connection %s due to lack of traffic."
     IDS_UPLOAD_BUSY_FAST    "Queued upload %s is re-requesting too fast, closing connection."
-    IDS_UPLOAD_BUSY_HOST    "Refusing upload of ""%s"" to %s (%s), too many concurrent from host."
 END
 
 STRINGTABLE 
@@ -479,10 +467,8 @@ BEGIN
     IDS_UPLOAD_QUEUE_MEDIUM_FILES "Medium Files"
     IDS_UPLOAD_QUEUE_LARGE_FILES "Large Files"
     IDS_UPLOAD_QUEUE_PARTIAL_FILES "Partial Files"
-    IDS_UPLOAD_QUEUE_PARTIAL "Partial"
     IDS_UPLOAD_QUEUE_COMPLETE "All Files"
     IDS_UPLOAD_QUEUE_HTTP_GUARD "HTTP Guard"
-    IDS_UPLOAD_QUEUE_LIBRARY "Library Files"
     IDS_UPLOAD_QUEUE_DC_GUARD "DC++ Guard"
 END
 

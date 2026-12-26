@@ -1022,13 +1022,14 @@ bool CLibraryBuilderInternals::ReadASF(uint32_t nIndex, HANDLE hFile)
 			if ( pGUID == asfVideo2 )
 			{
 				bVideo = true;
-				/*
-				SetFilePointer( hFile, 68, NULL, FILE_CURRENT );
-				ReadFile( hFile, &nVideoWidth, sizeof(nVideoWidth), (LPDWORD)&nRead, NULL );
-				if ( nRead != sizeof(nVideoWidth) ) return false;
-				nVideoHeight = nVideoWidth >> 16;
-				nVideoWidth &= 0xFFFF;
-				*/
+				
+
+
+
+
+
+
+
 			}
 		}
 		else if ( pGUID == asfContent1 )
@@ -2511,51 +2512,52 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, const wcha
 	if ( nOffsetInfo == 0 && nOffsetRoot == 0 && !bBook )
 		return false;
 
-/*	// Get XMP metadata; Not implemented, we should prefer XMP if the file creation time was less
-	// than metadata timestamp
-	// Get matadata from catalog dictionary if available
-	DWORD nOffsetMeta = 0;
-	if ( nOffsetRoot != 0 )
-	{
-		CString strSeek;
-		strSeek = std::format( L"{} 0 obj", nOffsetRoot );
-		SetFilePointer( hFile, pOffset[ nOffsetRoot ], NULL, FILE_BEGIN );
-		strLine = ReadLine( hFile, (LPCTSTR)_T("<") );
-		if ( strLine == strSeek )
-		{
-			if ( ReadLine( hFile, (LPCTSTR)_T("<") ).IsEmpty() &&
-				 ReadLine( hFile, (LPCTSTR)_T("/") ).IsEmpty() &&
-				 ReadLine( hFile, (LPCTSTR)_T("/") ).MakeLower() == _T("type") &&
-				 ReadLine( hFile, (LPCTSTR)_T("/") ).MakeLower() == _T("catalog") )
-			{
-				strLine = ReadLine( hFile, true );
-				while ( !strLine.IsEmpty() )
-				{
-					CString strEntry;
-					int nData = 0;
-					nData = strLine.Find( _T(" ") );
-					strEntry = ToLower( strLine.Left( nData ) );
-					if ( strEntry == _T("metadata") )
-					{
-						if ( _stscanf( strLine.substr( nData + 1 ).c_str(), L"%lu", &nOffsetMeta ) != 1 )
-							return false;
-					}
-					strLine = ReadLine( hFile, true );
-				}
-			}
-		}
-	}
 
-	if ( nOffsetMeta != 0 )
-	{
-		SetFilePointer( hFile, pOffset[ nOffsetMeta ], NULL, FILE_BEGIN );
-		strLine = ReadLine( hFile ); //xxx 0 obj
-		strLine = ReadLine( hFile ); //<</Type /Matadata /Subtype /XML /Length xxx
-		strLine = ReadLine( hFile ); //stream
-		strLine = ReadLine( hFile ); //XML metadata
-		strLine = ReadLine( hFile ); //endstream
-		strLine = ReadLine( hFile ); //endobj
-	}*/
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 	// No page number in info, count manually
 	if ( nPages == 0 )

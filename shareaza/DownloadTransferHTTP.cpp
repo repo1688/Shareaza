@@ -6,7 +6,7 @@
 #include "Downloads.h"
 #include "DownloadSource.h"
 #include "DownloadTransfer.h"
-#include "DownloadTransferHTTP.h"
+#include "DownloadTransferHTTPT.h"
 #include "FragmentedFile.h"
 #include "Network.h"
 #include "Buffer.h"
@@ -19,10 +19,11 @@
 
 
 //////////////////////////////////////////////////////////////////////
-// CDownloadTransferHTTP construction
+// CDownloadTransferHTTPT construction
 
-CDownloadTransferHTTP::CDownloadTransferHTTP(CDownloadSource* pSource) :
-	CDownloadTransfer( pSource, PROTOCOL_HTTP ),
+template< bool bSSL >
+CDownloadTransferHTTPT< bSSL >::CDownloadTransferHTTPT(CDownloadSource* pSource) :
+	CDownloadTransfer( pSource, bSSL ? PROTOCOL_SSL : PROTOCOL_HTTP ),
 	m_nRequests( 0 ),
 	m_tContent( 0 ),
 	m_bBadResponse( FALSE ),
@@ -48,14 +49,16 @@ CDownloadTransferHTTP::CDownloadTransferHTTP(CDownloadSource* pSource) :
 {
 }
 
-CDownloadTransferHTTP::~CDownloadTransferHTTP()
+template< bool bSSL >
+CDownloadTransferHTTPT< bSSL >::~CDownloadTransferHTTPT()
 {
 }
 
 //////////////////////////////////////////////////////////////////////
-// CDownloadTransferHTTP initiate connection
+// CDownloadTransferHTTPT initiate connection
 
-BOOL CDownloadTransferHTTP::Initiate()
+template< bool bSSL >
+BOOL CDownloadTransferHTTPT< bSSL >::Initiate()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
@@ -66,7 +69,7 @@ BOOL CDownloadTransferHTTP::Initiate()
 		m_pDownload->RemoveSource( m_pSource, FALSE );
 		return FALSE;
 	}
-	else if ( m_pSource->m_pAddress.s_addr ? ConnectTo( &m_pSource->m_pAddress, m_pSource->m_nPort ) : ConnectToIPv6( &m_pSource->m_pAddressIPv6, m_pSource->m_nPort ) )
+	else if ( m_pSource->m_pAddress.s_addr ? ( bSSL ? SSLConnectTo( &m_pSource->m_pAddress, m_pSource->m_nPort ) : ConnectTo( &m_pSource->m_pAddress, m_pSource->m_nPort ) ) : ConnectToIPv6( &m_pSource->m_pAddressIPv6, m_pSource->m_nPort ) )
 	{
 		SetState( dtsConnecting );
 		
@@ -87,9 +90,10 @@ BOOL CDownloadTransferHTTP::Initiate()
 }
 
 //////////////////////////////////////////////////////////////////////
-// CDownloadTransferHTTP accept push
+// CDownloadTransferHTTPT accept push
 
-void CDownloadTransferHTTP::AttachTo(CConnection* pConnection)
+template< bool bSSL >
+void CDownloadTransferHTTPT< bSSL >::AttachTo(CConnection* pConnection)
 {
 	CDownloadTransfer::AttachTo( pConnection );
 	
@@ -102,9 +106,10 @@ void CDownloadTransferHTTP::AttachTo(CConnection* pConnection)
 }
 
 //////////////////////////////////////////////////////////////////////
-// CDownloadTransferHTTP close
+// CDownloadTransferHTTPT close
 
-void CDownloadTransferHTTP::Close( TRISTATE bKeepSource, uint32_t nRetryAfter )
+template< bool bSSL >
+void CDownloadTransferHTTPT< bSSL >::Close( TRISTATE bKeepSource, uint32_t nRetryAfter )
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
@@ -126,7 +131,8 @@ void CDownloadTransferHTTP::Close( TRISTATE bKeepSource, uint32_t nRetryAfter )
 	CDownloadTransfer::Close( bKeepSource, nRetryAfter );
 }
 
-void CDownloadTransferHTTP::GiveConnectionToNext()
+template< bool bSSL >
+void CDownloadTransferHTTPT< bSSL >::GiveConnectionToNext()
 {
 	if ( m_hSocket == INVALID_SOCKET )
 		return;
@@ -148,7 +154,7 @@ void CDownloadTransferHTTP::GiveConnectionToNext()
 			CDownloadSource* pSource = pDownload->GetNext( posSource );
 
 			if ( pSource->m_nBusyCount == 0 
-				 && pSource->IsHTTPSource()
+				 && ( bSSL ? pSource->IsSSLSource() : pSource->IsHTTPSource() )
 				 && !pSource->IsConnected()
 				 && pSource->Equals(m_pSource) )
 			{
@@ -168,14 +174,16 @@ void CDownloadTransferHTTP::GiveConnectionToNext()
 }
 
 //////////////////////////////////////////////////////////////////////
-// CDownloadTransferHTTP speed controls
+// CDownloadTransferHTTPT speed controls
 
-void CDownloadTransferHTTP::Boost()
+template< bool bSSL >
+void CDownloadTransferHTTPT< bSSL >::Boost()
 {
 	m_mInput.pLimit = m_mOutput.pLimit = NULL;
 }
 
-uint32_t CDownloadTransferHTTP::GetAverageSpeed()
+template< bool bSSL >
+uint32_t CDownloadTransferHTTPT< bSSL >::GetAverageSpeed()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
@@ -190,9 +198,10 @@ uint32_t CDownloadTransferHTTP::GetAverageSpeed()
 }
 
 //////////////////////////////////////////////////////////////////////
-// CDownloadTransferHTTP connection handler
+// CDownloadTransferHTTPT connection handler
 
-BOOL CDownloadTransferHTTP::OnConnected()
+template< bool bSSL >
+BOOL CDownloadTransferHTTPT< bSSL >::OnConnected()
 {
 	wprintf( L"Download connection to %s established.\n", m_sAddress.c_str() );
 	
@@ -202,9 +211,10 @@ BOOL CDownloadTransferHTTP::OnConnected()
 }
 
 //////////////////////////////////////////////////////////////////////
-// CDownloadTransferHTTP fragment allocation
+// CDownloadTransferHTTPT fragment allocation
 
-BOOL CDownloadTransferHTTP::StartNextFragment()
+template< bool bSSL >
+BOOL CDownloadTransferHTTPT< bSSL >::StartNextFragment()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
@@ -290,9 +300,10 @@ BOOL CDownloadTransferHTTP::StartNextFragment()
 }
 
 //////////////////////////////////////////////////////////////////////
-// CDownloadTransferHTTP subtract pending requests
+// CDownloadTransferHTTPT subtract pending requests
 
-BOOL CDownloadTransferHTTP::SubtractRequested(Fragments::List& ppFragments) const
+template< bool bSSL >
+BOOL CDownloadTransferHTTPT< bSSL >::SubtractRequested(Fragments::List& ppFragments) const
 {
 	if ( m_nOffset < SIZE_UNKNOWN && m_nLength < SIZE_UNKNOWN )
 	{
@@ -307,16 +318,17 @@ BOOL CDownloadTransferHTTP::SubtractRequested(Fragments::List& ppFragments) cons
 }
 
 //////////////////////////////////////////////////////////////////////
-// CDownloadTransferHTTP send request
+// CDownloadTransferHTTPT send request
 
-BOOL CDownloadTransferHTTP::SendRequest()
+template< bool bSSL >
+BOOL CDownloadTransferHTTPT< bSSL >::SendRequest()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
 	std::wstring strLine;
 	
 	CShareazaURL pURL;
-	if ( ! pURL.Parse( m_pSource->m_sURL.c_str(), FALSE ) || pURL.m_nProtocol != PROTOCOL_HTTP ) return FALSE;
+	if ( ! pURL.Parse( m_pSource->m_sURL.c_str(), FALSE ) || pURL.m_nProtocol != ( bSSL ? PROTOCOL_SSL : PROTOCOL_HTTP ) ) return FALSE;
 	
 	if ( m_bTigerFetch )
 	{
@@ -402,7 +414,7 @@ BOOL CDownloadTransferHTTP::SendRequest()
 		}
 	}
 	
-	if ( m_pSource->m_nPort == INTERNET_DEFAULT_HTTP_PORT )
+	if ( m_pSource->m_nPort == ( bSSL ? INTERNET_DEFAULT_HTTPS_PORT : INTERNET_DEFAULT_HTTP_PORT ) )
 	{
 		int32_t nSlash = m_pSource->m_sURL.rfind(  '/'  );
 		if ( nSlash > 0 )
@@ -447,7 +459,7 @@ BOOL CDownloadTransferHTTP::SendRequest()
 			if ( m_pSource->m_bSHA1 && Settings.Library.SourceMesh )
 			{
 				strLine = m_pDownload->GetSourceURLs( &m_pSourcesSent, 15,
-					( m_pSource->m_nGnutella < 2 ) ? PROTOCOL_G1 : PROTOCOL_HTTP, m_pSource );
+					( m_pSource->m_nGnutella < 2 ) ? PROTOCOL_G1 : ( bSSL ? PROTOCOL_SSL : PROTOCOL_HTTP ), m_pSource );
 				if ( strLine.length() )
 				{
 					if ( m_pSource->m_nGnutella < 2 )
@@ -522,15 +534,17 @@ BOOL CDownloadTransferHTTP::SendRequest()
 	
 	m_pSource->SetLastSeen();
 	
-	CDownloadTransfer::OnWrite();
+	if constexpr ( bSSL ) CDownloadTransfer::OnSSLWrite();
+	else CDownloadTransfer::OnWrite();
 	
 	return TRUE;
 }
 
 //////////////////////////////////////////////////////////////////////
-// CDownloadTransferHTTP run handler
+// CDownloadTransferHTTPT run handler
 
-BOOL CDownloadTransferHTTP::OnRun()
+template< bool bSSL >
+BOOL CDownloadTransferHTTPT< bSSL >::OnRun()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
@@ -594,11 +608,13 @@ BOOL CDownloadTransferHTTP::OnRun()
 }
 
 //////////////////////////////////////////////////////////////////////
-// CDownloadTransferHTTP read handler
+// CDownloadTransferHTTPT read handler
 
-BOOL CDownloadTransferHTTP::OnRead()
+template< bool bSSL >
+BOOL CDownloadTransferHTTPT< bSSL >::OnRead()
 {
-	CDownloadTransfer::OnRead();
+	if constexpr ( bSSL ) CDownloadTransfer::OnSSLRead();
+	else CDownloadTransfer::OnRead();
 	
 	switch ( m_nState )
 	{
@@ -628,9 +644,10 @@ BOOL CDownloadTransferHTTP::OnRead()
 }
 
 //////////////////////////////////////////////////////////////////////
-// CDownloadTransferHTTP read response line
+// CDownloadTransferHTTPT read response line
 
-BOOL CDownloadTransferHTTP::ReadResponseLine()
+template< bool bSSL >
+BOOL CDownloadTransferHTTPT< bSSL >::ReadResponseLine()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
@@ -715,9 +732,10 @@ BOOL CDownloadTransferHTTP::ReadResponseLine()
 }
 
 //////////////////////////////////////////////////////////////////////
-// CDownloadTransferHTTP read header lines
+// CDownloadTransferHTTPT read header lines
 
-BOOL CDownloadTransferHTTP::OnHeaderLine(std::wstring& strHeader, std::wstring& strValue)
+template< bool bSSL >
+BOOL CDownloadTransferHTTPT< bSSL >::OnHeaderLine(std::wstring& strHeader, std::wstring& strValue)
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
@@ -1078,9 +1096,10 @@ BOOL CDownloadTransferHTTP::OnHeaderLine(std::wstring& strHeader, std::wstring& 
 }
 
 //////////////////////////////////////////////////////////////////////
-// CDownloadTransferHTTP end of headers
+// CDownloadTransferHTTPT end of headers
 
-BOOL CDownloadTransferHTTP::OnHeadersComplete()
+template< bool bSSL >
+BOOL CDownloadTransferHTTPT< bSSL >::OnHeadersComplete()
 {
 	// Close parameters:
 	// TRI_FALSE   - the source will be added to m_pFailedSources in CDownloadWithSources,
@@ -1278,9 +1297,10 @@ BOOL CDownloadTransferHTTP::OnHeadersComplete()
 }
 
 //////////////////////////////////////////////////////////////////////
-// CDownloadTransferHTTP read content
+// CDownloadTransferHTTPT read content
 
-BOOL CDownloadTransferHTTP::ReadContent()
+template< bool bSSL >
+BOOL CDownloadTransferHTTPT< bSSL >::ReadContent()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
@@ -1458,9 +1478,10 @@ BOOL CDownloadTransferHTTP::ReadContent()
 }
 
 //////////////////////////////////////////////////////////////////////
-// CDownloadTransferHTTP read Metadata
+// CDownloadTransferHTTPT read Metadata
 
-BOOL CDownloadTransferHTTP::ReadMetadata()
+template< bool bSSL >
+BOOL CDownloadTransferHTTPT< bSSL >::ReadMetadata()
 {
 	CLockedBuffer pInput( GetInput() );
 
@@ -1480,9 +1501,10 @@ BOOL CDownloadTransferHTTP::ReadMetadata()
 }
 
 //////////////////////////////////////////////////////////////////////
-// CDownloadTransferHTTP read tiger tree
+// CDownloadTransferHTTPT read tiger tree
 
-BOOL CDownloadTransferHTTP::ReadTiger(bool bDropped)
+template< bool bSSL >
+BOOL CDownloadTransferHTTPT< bSSL >::ReadTiger(bool bDropped)
 {
     // It is a fix for very slow DIME uploads, they get dropped while downloading (e.g. LimeWire).
     m_tContent = m_mInput.tLast = GetTickCount();
@@ -1577,9 +1599,10 @@ BOOL CDownloadTransferHTTP::ReadTiger(bool bDropped)
 }
 
 //////////////////////////////////////////////////////////////////////
-// CDownloadTransferHTTP read flushing
+// CDownloadTransferHTTPT read flushing
 
-BOOL CDownloadTransferHTTP::ReadFlush()
+template< bool bSSL >
+BOOL CDownloadTransferHTTPT< bSSL >::ReadFlush()
 {
 	CLockedBuffer pInput( GetInput() );
 
@@ -1628,9 +1651,10 @@ BOOL CDownloadTransferHTTP::ReadFlush()
 }
 
 //////////////////////////////////////////////////////////////////////
-// CDownloadTransferHTTP dropped connection handler
+// CDownloadTransferHTTPT dropped connection handler
 
-void CDownloadTransferHTTP::OnDropped()
+template< bool bSSL >
+void CDownloadTransferHTTPT< bSSL >::OnDropped()
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
@@ -1679,3 +1703,6 @@ void CDownloadTransferHTTP::OnDropped()
 	}
 }
 
+// Explicit instantiations for plain HTTP and HTTPS transports
+template class CDownloadTransferHTTPT< false >;
+template class CDownloadTransferHTTPT< true >;

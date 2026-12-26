@@ -58,8 +58,6 @@ typedef struct
 #define ED2K_MET						0x0E	// First byte of .met-file
 #define ED2K_MET_I64TAGS				0x0F	// First byte of .met-file with "Large File" support
 
-#define ED2K_FILE_VERSION1_INITIAL		0x01	// First 4 bytes of .emulecollection-file
-#define ED2K_FILE_VERSION2_LARGEFILES	0x02	// First 4 bytes of .emulecollection-file with "Large File" support
 
 class CBuffer;
 class CShareazaFile;
@@ -219,7 +217,6 @@ inline void CEDPacket::CEDPacketPool::FreePoolImpl(CPacket* pPacket)
 #define ED2K_S2CG_DESC_RES				0xA3	// old: <name_len 2><name name_len><desc_len 2 desc_en>, new: <challenge 4><taglist>
 #define ED2K_C2SG_LIST_REQ2				0xA4	//
 
-#define INV_SERV_DESC_LEN				0xF0FF	// used as an 'invalid' string len for new ED2K_C2SG_DESC_REQ/ED2K_S2CG_DESC_RES
 
 // Client - Client, TCP
 #define ED2K_C2C_HELLO					0x01	// 0x10<HASH 16><ID 4><PORT 2><1 Tag_set>
@@ -241,7 +238,6 @@ inline void CEDPacket::CEDPacketPool::FreePoolImpl(CPacket* pPacket)
 #define ED2K_C2C_ASKSHAREDFILES			0x4A	//
 #define ED2K_C2C_ASKSHAREDFILESANSWER	0x4B	// <count 4>(<HASH 16><ID 4><PORT 2><1 Tag_set>)[count]
 #define ED2K_C2C_MESSAGE				0x4E	// <len 2><Message len>
-#define ED2K_C2C_CHANGECLIENTID			0x4D	// <New client ID 4><New server IP 4>
 #define ED2K_C2C_ASKSHAREDDIRS			0x5D    //
 #define ED2K_C2C_ASKSHAREDDIRSANSWER	0x5F    // <count 4>(<len 2><Directory len>)[count]
 #define ED2K_C2C_VIEWSHAREDDIR			0x5E    // <len 2><Directory len>
@@ -256,40 +252,11 @@ inline void CEDPacket::CEDPacketPool::FreePoolImpl(CPacket* pPacket)
 #define ED2K_C2C_FILEDESC				0x61	// <len 2><NAME len>
 #define ED2K_C2C_REQUESTSOURCES			0x81	// *DEPRECATED* <HASH 16>
 #define ED2K_C2C_ANSWERSOURCES			0x82	// *DEPRECATED*
-#define ED2K_C2C_REQUESTSOURCES2		0x83	// <HASH 16><Version 1><Options 2>
-#define ED2K_C2C_ANSWERSOURCES2			0x84	// <Version 1>[content]
-#define ED2K_C2C_PUBLICKEY				0x85	// <len 1><pubkey len>
-#define ED2K_C2C_SIGNATURE				0x86	// v1: <len 1><signature len>  v2:<len 1><signature len><sigIPused 1>
-#define ED2K_C2C_SECIDENTSTATE			0x87	// <state 1><rndchallenge 4>
 #define ED2K_C2C_REQUESTPREVIEW			0x90	// <HASH 16>
 #define ED2K_C2C_PREVIEWANWSER			0x91	// <HASH 16><frames 1>{frames * <len 4><frame len>}
-#define ED2K_C2C_MULTIPACKET			0x92	// *DEPRECATED*
-#define ED2K_C2C_MULTIPACKETANSWER		0x93	// *DEPRECATED*
-#define ED2K_C2C_PEERCACHE_QUERY		0x94	// *DEPRECATED*
-#define ED2K_C2C_PEERCACHE_ANSWER		0x95	// *DEPRECATED*
-#define ED2K_C2C_PEERCACHE_ACK			0x96	// *DEPRECATED*
-#define ED2K_C2C_PUBLICIP_REQ			0x97
-#define ED2K_C2C_PUBLICIP_ANSWER		0x98
-#define ED2K_C2C_CALLBACK				0x99	// <HASH 16><HASH 16><uint 16>
-#define ED2K_C2C_REASKCALLBACKTCP		0x9A
-#define ED2K_C2C_AICHREQUEST			0x9B	// *DEPRECATED* <HASH 16><uint16><HASH aichhashlen>
-#define ED2K_C2C_AICHANSWER				0x9C	// *DEPRECATED* <HASH 16><uint16><HASH aichhashlen> <data>
-#define ED2K_C2C_AICHFILEHASHANS		0x9D	  
-#define ED2K_C2C_AICHFILEHASHREQ		0x9E
-#define ED2K_C2C_BUDDYPING				0x9F
-#define ED2K_C2C_BUDDYPONG				0xA0
 #define ED2K_C2C_COMPRESSEDPART_I64		0xA1	// 64Bit LargeFile support: <HASH 16><von 8><size 4><Daten len:size>
 #define ED2K_C2C_SENDINGPART_I64		0xA2	// 64Bit LargeFile support: <HASH 16><von 8><bis 8><Daten len:(von-bis)>
 #define ED2K_C2C_REQUESTPARTS_I64		0xA3	// 64Bit LargeFile support: <HASH 16><von[3] 8*3><bis[3] 8*3>
-#define ED2K_C2C_MULTIPACKET_EXT		0xA4	// *DEPRECATED*
-#define ED2K_C2C_CHATCAPTCHAREQ			0xA5	// <tags 1>[tags]<Captcha BITMAP>
-#define ED2K_C2C_CHATCAPTCHARES			0xA6	// <status 1>
-#define ED2K_C2C_FWCHECKUDPREQ			0xA7	// <Inter_Port 2><Extern_Port 2><KadUDPKey 4> *Support required for Kadversion >= 6
-#define ED2K_C2C_KAD_FWTCPCHECK_ACK		0xA8	// (null/reserved), replaces KADEMLIA_FIREWALLED_ACK_RES, *Support required for Kadversion >= 7
-#define ED2K_C2C_MULTIPACKET_EXT2		0xA9	// <FileIdentifier> ...
-#define ED2K_C2C_MULTIPACKETANSWER_EXT2 0xB0	// <FileIdentifier> ...
-#define ED2K_C2C_HASHSETREQUEST2		0xB1	// <FileIdentifier><Options 1>
-#define ED2K_C2C_HASHSETANSWER2			0xB2	// <FileIdentifier><Options 1>[<HashSets> Options]
 
 // eMule Client - Client, UDP
 #define ED2K_C2C_UDP_REASKFILEPING		0x90	// <HASH 16>
@@ -302,14 +269,9 @@ inline void CEDPacket::CEDPacketPool::FreePoolImpl(CPacket* pPacket)
 
 // Values for ED2K_CT_SERVER_FLAGS (server capabilities)
 #define ED2K_SRVCAP_ZLIB				0x0001
-#define ED2K_SRVCAP_IP_IN_LOGIN			0x0002
-#define ED2K_SRVCAP_AUXPORT				0x0004
 #define ED2K_SRVCAP_NEWTAGS				0x0008
 #define	ED2K_SRVCAP_UNICODE				0x0010
 #define	ED2K_SRVCAP_LARGEFILES			0x0100
-#define ED2K_SRVCAP_SUPPORTCRYPT		0x0200
-#define ED2K_SRVCAP_REQUESTCRYPT		0x0400
-#define ED2K_SRVCAP_REQUIRECRYPT		0x0800
 
 // Server TCP flags for ED2K_S2C_IDCHANGE (server capabilities)
 #define	ED2K_SERVER_TCP_DEFLATE			0x00000001
@@ -407,12 +369,9 @@ public:
 #define ED2K_TAG_STRING				0x02	// Length prefixed string
 #define ED2K_TAG_INT				0x03	// 32 bit integer
 #define ED2K_TAG_FLOAT				0x04	// 32 bit float
-#define ED2K_TAG_BOOL				0x05
-#define ED2K_TAG_BOOL_ARRAY			0x06
 #define ED2K_TAG_BLOB				0x07	// 32 bit size, then value (eMule versions prior to 0.42e.29 uses 16 bit size)
 #define ED2K_TAG_UINT16				0x08	// 16 bit integer
 #define ED2K_TAG_UINT8				0x09	// 8 bit integer
-#define ED2K_TAG_BSOB				0x0A	// 8 bit size, then value
 #define ED2K_TAG_UINT64				0x0B	// 64 bit integer
 #define ED2K_TAG_SHORTSTRING		0x11	// String <=16 bytes, using tag ID for length
 // 0x10 to 0x20 are reserved for short strings
@@ -420,11 +379,6 @@ public:
 // Server tags / met files
 #define ED2K_ST_SERVERNAME			0x01
 #define ED2K_ST_DESCRIPTION			0x0B
-#define ED2K_ST_PING				0x0C
-#define ED2K_ST_PREFERENCE			0x0E
-#define ED2K_ST_FAIL				0x0D
-#define	ED2K_ST_DYNIP				0x85
-#define ED2K_ST_LASTPING			0x86
 #define ED2K_ST_MAXUSERS			0x87
 #define ED2K_ST_MAXFILES			0x88
 #define ED2K_ST_UDPFLAGS			0x92
@@ -477,42 +431,14 @@ public:
 #define ED2K_FT_FILENAME			0x01	// <string>
 #define ED2K_FT_FILESIZE			0x02	// <uint32> (or <uint64> when supported)
 #define ED2K_FT_FILETYPE			0x03	// <string>
-#define ED2K_FT_FILEFORMAT			0x04	// <string>
 #define ED2K_FT_LASTSEENCOMPLETE	0x05	// <uint32> (0 - currently available)
-#define ED2K_FT_TRANSFERED			0x08	// <uint32>
-#define ED2K_FT_GAPSTART			0x09	// <uint32>
-#define ED2K_FT_GAPEND				0x0A	// <uint32>
 #define ED2K_FT_DESCRIPTION			0x0B	// <string>
-#define ED2K_FT_PARTFILENAME		0x12	// <string>
 //#define ED2K_FT_PRIORITY			0x13	// <uint32> (Not used anymore)
-#define ED2K_FT_STATUS				0x14	// <uint32>
 #define ED2K_FT_SOURCES				0x15	// <uint32>
-#define ED2K_FT_PERMISSIONS			0x16	// <uint32>
 //#define ED2K_FT_ULPRIORITY		0x17	// <uint32> (Not used anymore)
-#define ED2K_FT_DLPRIORITY			0x18	// (Was ED2K_FT_PRIORITY)
-#define ED2K_FT_ULPRIORITY			0x19	// (Was ED2K_FT_ULPRIORITY)
-#define ED2K_FT_COMPRESSION			0x1A
-#define ED2K_FT_CORRUPTED			0x1B
-#define ED2K_FT_KADLASTPUBLISHKEY	0x20	// <uint32>
-#define ED2K_FT_KADLASTPUBLISHSRC	0x21	// <uint32>
-#define ED2K_FT_FLAGS				0x22	// <uint32>
-#define ED2K_FT_DL_ACTIVE_TIME		0x23	// <uint32>
-#define ED2K_FT_CORRUPTEDPARTS		0x24	// <string>
-#define ED2K_FT_DL_PREVIEW			0x25
-#define ED2K_FT_KADLASTPUBLISHNOTES	0x26	// <uint32>
-#define ED2K_FT_AICH_HASH			0x27
-#define ED2K_FT_FILEHASH			0x28
 #define ED2K_FT_COMPLETE_SOURCES	0x30	// <uint32>
-#define ED2K_FT_COLLECTIONAUTHOR	0x31	// <string>
-#define ED2K_FT_COLLECTIONAUTHORKEY	0x32	// <blob>
 #define ED2K_FT_FILESIZE_HI			0x3A	// <uint32>
 // Statistics
-#define ED2K_FT_ATTRANSFERED		0x50	// <uint32>
-#define ED2K_FT_ATREQUESTED			0x51	// <uint32>
-#define ED2K_FT_ATACCEPTED			0x52	// <uint32>
-#define ED2K_FT_CATEGORY			0x53	// <uint32>
-#define ED2K_FT_ATTRANSFERREDHI		0x54	// <uint32>
-#define ED2K_FT_MAXSOURCES			0x55	// <uint32>
 // Metadata
 #define	ED2K_FT_ARTIST				0xD0	// <string>
 #define	ED2K_FT_ALBUM				0xD1	// <string>
@@ -520,7 +446,6 @@ public:
 #define ED2K_FT_LENGTH				0xD3	// <uint32>
 #define ED2K_FT_BITRATE				0xD4	// <uint32>
 #define ED2K_FT_CODEC				0xD5	// <string>
-#define ED2K_FT_FILECOMMENT			0xF6	// <string>
 #define ED2K_FT_FILERATING			0xF7	// <uint8>
 
 
@@ -533,10 +458,7 @@ public:
 #define ED2K_ET_EXTENDEDREQUEST		0x25
 #define ED2K_ET_COMPATIBLECLIENT	0x26	// Client ID.
 #define ED2K_ET_FEATURES			0x27	// Preview and sec ID
-#define ED2K_ET_INCOMPLETEPARTS		0x3D	// ICS
 #define ED2K_ET_L2HAC				0x3E	// L2HAC
-#define ED2K_ET_MOD_FEATURESET		0x54	// [Bloodymad Featureset]
-#define ED2K_ET_MOD_VERSION			0x55	// Mod ver Generic String
 #define ED2K_ET_OS_INFO				0x94	// <string> OS Information (aMule and Hydranode)
 #define ED2K_ET_MOD_PLUS			0x99	// To avoid conflicts with ET_TAROD_VERSION recognized by lugdunum srvers
 
@@ -544,13 +466,11 @@ public:
 #define ED2K_MAXFILESINPACKET		0x20
 
 // Max message (chat) length
-#define ED2K_MESSAGE_MAX			500
 // Max file comment length
 #define ED2K_COMMENT_MAX			250
 // Max file size in 32 bits
 #define MAX_SIZE_32BIT				0xFFFFFFFF
 // Name of incomplete virtual folder
-#define OP_INCOMPLETE_SHARED_FILES	"!Incomplete Files"
 
 // "Unknown" and "Unknown mod" client ID for compatible client variable
 #define ED2K_CLIENT_UNKNOWN			0xFF

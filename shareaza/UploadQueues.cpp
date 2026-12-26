@@ -215,57 +215,61 @@ CUploadQueue* CUploadQueues::SelectQueue(PROTOCOLID nProtocol, const wchar_t* ps
 // CUploadQueues counting
 
 
-/*DWORD CUploadQueues::GetQueueCapacity()
-{
-	CQuickLock oLock( m_pSection );
-	DWORD nCount = 0;
 
-	for ( POSITION pos = GetIterator() ; pos ; )
-	{
-		nCount += GetNext( pos )->GetQueueCapacity();
-	}
 
-	return nCount;
-}*/
 
-/*DWORD CUploadQueues::GetQueuedCount()
-{
-	CQuickLock oLock( m_pSection );
-	DWORD nCount = 0;
 
-	for ( POSITION pos = GetIterator() ; pos ; )
-	{
-		nCount += GetNext( pos )->GetQueuedCount();
-	}
 
-	return nCount;
-}*/
 
-/*DWORD CUploadQueues::GetQueueRemaining()
-{
-	CQuickLock oLock( m_pSection );
-	DWORD nCount = 0;
 
-	for ( POSITION pos = GetIterator() ; pos ; )
-	{
-		nCount += GetNext( pos )->GetQueueRemaining();
-	}
 
-	return nCount;
-}*/
 
-/*DWORD CUploadQueues::GetTransferCount()
-{
-	CQuickLock oLock( m_pSection );
-	DWORD nCount = 0;
 
-	for ( POSITION pos = GetIterator() ; pos ; )
-	{
-		nCount += GetNext( pos )->GetTransferCount();
-	}
 
-	return nCount;
-}*/
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 BOOL CUploadQueues::IsTransferAvailable()
 {

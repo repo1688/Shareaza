@@ -518,92 +518,93 @@ BOOL CDownloadWithFile::MakeComplete()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithFile append intrinsic metadata
 
-/*BOOL CDownloadWithFile::AppendMetadata()
-{
-	if ( !Settings.Library.VirtualFiles )
-		return FALSE;
 
-	if ( GetMetadata() == NULL ) return FALSE;
-	CXMLElement* pXML = GetMetadata()->GetFirstElement();
-	if ( pXML == NULL ) return FALSE;
 
-	HANDLE hFile = CreateFile( m_sPath, GENERIC_READ | GENERIC_WRITE,
-		FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-		NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
-	VERIFY_FILE_ACCESS( hFile, m_sPath )
-	if ( hFile == INVALID_HANDLE_VALUE ) return FALSE;
 
-	std::wstring strURI = GetMetadata()->GetAttributeValue( CXMLAttribute::schemaName );
-	BOOL bSuccess = FALSE;
 
-	if ( CheckURI( strURI, CSchema::uriAudio ) )
-	{
-		if ( _tcsistr( m_sPath, _T(".mp3") ) != NULL )
-		{
-			bSuccess |= AppendMetadataID3v1( hFile, pXML );
-		}
-	}
 
-	CloseHandle( hFile );
 
-	return bSuccess;
-}
 
-BOOL CDownloadWithFile::AppendMetadataID3v1(HANDLE hFile, CXMLElement* pXML)
-{
-	DWORD nBytes;
-	std::wstring str;
 
-	ID3V1 pID3 = {};
-	SetFilePointer( hFile, 0, NULL, FILE_BEGIN );
 
-	if ( !::ReadFile( hFile, &pID3, 3, &nBytes, NULL ) )
-		return FALSE;
 
-	if ( memcmp( pID3.szTag, ID3V2_TAG, 3 ) == 0 )
-		return FALSE;
 
-	ZeroMemory( &pID3, sizeof(pID3) );
-	SetFilePointer( hFile, -(int)sizeof(pID3), NULL, FILE_END );
 
-	if ( !::ReadFile( hFile, &pID3, sizeof(pID3), &nBytes, NULL ) )
-		return FALSE;
 
-	if ( memcmp( pID3.szTag, ID3V1_TAG, 3 ) == 0 )
-		return FALSE;
 
-	ZeroMemory( &pID3, sizeof(pID3) );
-	std::memcpy( pID3.szTag, ID3V1_TAG, 3 );
 
-	str = pXML->GetAttributeValue( _T("title") );
-	if ( str.GetLength() )
-		strncpy( pID3.szSongname, AnsiEncode(str), 30 );
 
-	str = pXML->GetAttributeValue( _T("artist") );
-	if ( str.GetLength() )
-		strncpy( pID3.szArtist, AnsiEncode(str), 30 );
 
-	str = pXML->GetAttributeValue( _T("album") );
-	if ( str.GetLength() )
-		strncpy( pID3.szAlbum, AnsiEncode(str), 30 );
 
-	str = pXML->GetAttributeValue( _T("year") );
-	if ( str.GetLength() )
-		strncpy( pID3.szYear, AnsiEncode(str), 4 );
 
-	str = pXML->GetAttributeValue( _T("genre") );
-	if ( str.GetLength() )
-	{
-		int nGenre = LibraryBuilder.LookupID3v1Genre( str );
-		if ( nGenre != -1 )
-			pID3.nGenre = static_cast< BYTE >( nGenre );
-	}
 
-	SetFilePointer( hFile, 0, NULL, FILE_END );
-	::WriteFile( hFile, &pID3, sizeof(pID3), &nBytes, NULL );
 
-	return TRUE;
-}*/
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithFile serialize

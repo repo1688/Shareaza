@@ -58,28 +58,29 @@ BOOL CDownloadTransferDC::Initiate()
 	assert( m_pClient == NULL );
 	assert( m_nState == dtsNull );
 
-	/*theApp.Message( MSG_INFO, IDS_DOWNLOAD_CONNECTING,
-		(LPCTSTR)CString( inet_ntoa( m_pSource->m_pServerAddress ) ),
-		m_pSource->m_nServerPort,
-		(LPCTSTR)m_pDownload->GetDisplayName() );
+	
 
-	m_pClient = DCClients.Connect( this );
-	if ( ! m_pClient )
-	{
-		Close( TRI_FALSE );
-		return FALSE;
-	}
 
-	if ( m_pClient->m_nState == nrsNull )
-	{
-		delete m_pClient;
-		m_pClient = NULL;
-		Close( TRI_TRUE, 10 );	// Wait 10 seconds for completing connection to hub
-		return FALSE;
-	}
 
-	SetState( dtsConnecting );
-	m_tConnected = GetTickCount();*/
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 	return FALSE;
 }

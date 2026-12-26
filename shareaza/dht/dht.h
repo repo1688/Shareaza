@@ -3,7 +3,6 @@ dht_callback(void *closure, int32_t event,
              const uint8_t *info_hash,
              const void *data, size_t data_len);
 
-#define DHT_EVENT_NONE 0
 #define DHT_EVENT_VALUES 1
 #define DHT_EVENT_VALUES6 2
 #define DHT_EVENT_SEARCH_DONE 3

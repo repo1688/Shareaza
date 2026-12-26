@@ -823,11 +823,12 @@ BOOL CDCClient::OnError(const std::string& strParams)
 			return FALSE;
 	}
 
-	/*if ( m_pUploadTransfer )
-	{
-		if ( ! m_pUploadTransfer->OnError() )
-			return FALSE;
-	}*/
+	
+
+
+
+
+
 
 	TRACE( "[DC++] Got $Error: \"%s\"\n", strParams.c_str() );
 	strParams;

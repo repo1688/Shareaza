@@ -373,14 +373,15 @@ BOOL CLibraryFile::Rename(const wchar_t* pszName)
 		return FALSE;
 	}
 
-/*	if ( m_pMetadata != NULL )
-	{
-		CString strMetaFolder	= m_pFolder->m_sPath + _T("\\Metadata");
-		CString strMetaOld		= strMetaFolder + '\\' + m_sName + _T(".xml");
-		CString strMetaNew		= strMetaFolder + '\\' + pszName + _T(".xml");
 
-		MoveFile( strMetaOld, strMetaNew );
-	}*/
+
+
+
+
+
+
+
+
 
 	Library.RemoveFile( this );
 

@@ -722,10 +722,6 @@ typedef enum
 } TRISTATE;
 
 // Log severity (log level)
-#define MSG_ERROR				0x0000
-#define MSG_NOTICE				0x0002
-#define MSG_INFO				0x0003
-#define MSG_DEBUG				0x0004
 
 //
 // Smaller type check fix (/RTCc)

@@ -461,14 +461,15 @@ BOOL CBTClient::OnHandshake2()
 	{
 		pSource->m_oGUID = transformGuid( m_oGUID );
 
-		/*
-		//ToDo: This seems to trip when it shouldn't. Should be investigated...
-		if ( memcmp( &m_pGUID, &pSource->m_pGUID, 16 ) != 0 )
-		{
-			Close( IDS_BT_CLIENT_WRONG_GUID );
-			return FALSE;
-		}
-		*/
+		
+
+
+
+
+
+
+
+
 	}
 	else	// no transfer exist, so must be initiated from other side.
 	{
@@ -713,10 +714,11 @@ std::wstring CBTClient::GetAzureusStyleUserAgent(const uint8_t* pVendor, size_t 
 				 pVendor[ 1 ] == azureusStyleClients[ i ].signature[ 1 ] )
 			{
 				sUserAgent = azureusStyleClients[ i ].client;
-				/* TODO: Decode this version
-				if ( nVendor == 4 )
-					sUserAgent.AppendFormat( _T( "(%u)" ), ntohs( *(WORD*)&pVendor[ 2 ] ) );
-				else*/ if ( nVendor == 6 )
+				
+
+
+
+ if ( nVendor == 6 )
 				{
 					sUserAgent += L" ";
 					switch ( azureusStyleClients[ i ].style )

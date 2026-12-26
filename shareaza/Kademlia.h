@@ -1,9 +1,6 @@
 #pragma once
 
 // KADEMLIA versions
-#define KADEMLIA_VERSION1_46c			0x01	// eMule 45b - 46c
-#define KADEMLIA_VERSION2_47a			0x02	// eMule 47a
-#define KADEMLIA_VERSION3_47b			0x03	// eMule 47b
 #define KADEMLIA_VERSION				0x05	// current
 
 // PEER[25] = <GUID 16><IP 4><UDP 2><TCP 2><NULL 1>
@@ -51,9 +48,6 @@
 #define KADEMLIA2_PONG					0x61	// (null)
 
 // KADEMLIA parameter
-#define KADEMLIA_FIND_VALUE				0x02
-#define KADEMLIA_STORE					0x04
-#define KADEMLIA_FIND_NODE				0x0B
 
 
 class CEDPacket;

@@ -165,34 +165,35 @@ uint32_t CNeighboursBase::GetCount(PROTOCOLID nProtocol, int32_t nState, int32_t
 // NeighbourExists is faster than GetCount, use it if you don't care how many there are, you just want to know if there are any
 // Takes a protocol, like Gnutella, a state, like connecting, and a node connection type, like we are both ultrapeers
 // Determines if there is at least 1 neighbour in the list that matches these criteria
-/*BOOL CNeighboursBase::NeighbourExists(PROTOCOLID nProtocol, int nState, int nNodeType) const
-{
-	CRazaSingleLock pLock( &Network.m_pSection, FALSE );
-	if ( pLock.Lock( 200 ) )
-	{
-		for ( POSITION pos = GetIterator() ; pos ; )
-		{
-			CNeighbour* pNeighbour = GetNext( pos );
 
-			// If this neighbour has the protocol we are looking for, or nProtocl is negative to count them all
-			if ( nProtocol == PROTOCOL_ANY || nProtocol == pNeighbour->m_nProtocol )
-			{
-				// If this neighbour is currently in the state we are looking for, or nState is negative to count them all
-				if ( nState < 0 || nState == pNeighbour->m_nState )
-				{
-					// If this neighbour is in the ultra or leaf role we are looking for, or nNodeType is null to count them all
-					if ( nNodeType < 0 || nNodeType == pNeighbour->m_nNodeType )
-					{
-						// Found one, return immediately
-						return TRUE;
-					}
-				}
-			}
-		}
-	}
-	// Not found
-	return FALSE;
-}*/
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 //////////////////////////////////////////////////////////////////////
 // CNeighboursBase connect

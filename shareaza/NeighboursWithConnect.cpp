@@ -881,56 +881,57 @@ bool CNeighboursWithConnect::NeedMoreLeafs(PROTOCOLID nProtocol) const
 	}
 }
 
-/*bool CNeighboursWithConnect::IsHubLoaded(PROTOCOLID nProtocol) const
-{
-	if ( ! Network.IsConnected() ) return false;
 
-	switch ( nProtocol )
-	{
-	case PROTOCOL_NULL:
-		if ( ! Settings.Gnutella1.EnableToday && ! Settings.Gnutella2.EnableToday ) return false;
-		break;
 
-	case PROTOCOL_G1:
-		if ( ! Settings.Gnutella1.EnableToday ) return false;
-		break;
 
-	case PROTOCOL_G2:
-		if ( ! Settings.Gnutella2.EnableToday ) return false;
-		break;
 
-	default:
-		return false;
-	}
 
-	DWORD nConnected[ PROTOCOL_LAST ] = {};
-	for ( POSITION pos = GetIterator() ; pos ; )
-	{
-		const CNeighbour* pNeighbour = GetNext( pos );
-		if ( pNeighbour->m_nState == nrsConnected && pNeighbour->m_nNodeType == ntLeaf )
-		{
-			nConnected[ pNeighbour->m_nProtocol ]++;
-		}
-	}
 
-	switch ( nProtocol )
-	{
-	case PROTOCOL_NULL:
-		// If the total connection number is bigger than 75% of the totals from settings, say yes
-		return nConnected[ PROTOCOL_G1 ] + nConnected[ PROTOCOL_G2 ] >= ( Settings.Gnutella1.NumLeafs + Settings.Gnutella2.NumLeafs ) * 3 / 4;
 
-	case PROTOCOL_G1:
-		// If we've got more than 75% of the leaf number from settings, say yes
-		return nConnected[ PROTOCOL_G1 ] > Settings.Gnutella1.NumLeafs * 3 / 4;
 
-	case PROTOCOL_G2:
-		// If we've got more than 75% of the leaf number from settings, say yes
-		return nConnected[ PROTOCOL_G2 ] > Settings.Gnutella2.NumLeafs * 3 / 4;
 
-	default:
-		return false;
-	}
-}*/
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 //////////////////////////////////////////////////////////////////////
 // CNeighboursWithConnect run event

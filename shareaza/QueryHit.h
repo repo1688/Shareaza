@@ -125,6 +125,3 @@ public:
 	}
 };
 
-#define HITEQUALS_NOT		0
-#define HITEQUALS_SIMILAR	1
-#define HITEQUALS_IDENTICAL	2

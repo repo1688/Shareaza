@@ -16,7 +16,6 @@ typedef struct
 
 #pragma pack(pop)
 
-#define SGP_TAG_1		"SGP"
 #define SGP_TAG_2		"GND"
 #define SGP_DEFLATE		0x01
 #define SGP_ACKNOWLEDGE	0x02

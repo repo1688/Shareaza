@@ -322,19 +322,20 @@ INT_PTR CDownloads::GetCount(BOOL bActiveOnly) const
 	return nCount;
 }
 
-/*DWORD CDownloads::GetTransferCount() const
-{
-	DWORD nCount = 0;
 
-	CQuickLock pLock( Transfers.m_pSection );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
-	{
-		nCount += GetNext( pos )->GetTransferCount();
-	}
 
-	return nCount;
-}*/
+
+
+
+
+
+
+
+
+
+
+
 
 uint32_t CDownloads::GetTryingCount(bool bTorrentsOnly, uint32_t nLimit) const
 {

@@ -79,7 +79,6 @@ set(SHAREAZA_SOURCES
     DownloadTransferED2K.cpp
     DownloadTransferFTP.cpp
     DownloadTransferHTTP.cpp
-    DownloadTransferHTTPS.cpp
     DownloadWithExtras.cpp
     DownloadWithFile.cpp
     DownloadWithSearch.cpp
@@ -192,8 +191,6 @@ endif()
 add_executable(Shareaza
     ${SHAREAZA_SOURCES}
     Shareaza.rc
-        DL.cpp
-        DL.h
 )
 
 if(CMAKE_GENERATOR MATCHES "Visual Studio")

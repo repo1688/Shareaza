@@ -698,20 +698,21 @@ BOOL CDownloadTransferFTP::SendCommand(const wchar_t* /*args*/)
 		// Selecting passive or active mode
 		if ( m_bPassive )
 			strLine = L"PASV";
-/*		else
-		{
-			SOCKADDR_IN host;
-			if ( !Handshakes.Add( &m_LIST, host ) )
-			{
-				// Unexpected errors
-				Close();
-				return FALSE;
-			}
-			CString args;
-			MakePORTArgs( host, args );
-			strLine = _T("PORT ");
-			strLine += args;
-		}*/
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 		break;
 
 	case ftpSIZE:
@@ -741,20 +742,21 @@ BOOL CDownloadTransferFTP::SendCommand(const wchar_t* /*args*/)
 		// Selecting passive or active mode
 		if ( m_bPassive )
 			strLine = L"PASV";
-/*		else
-		{
-			SOCKADDR_IN host;
-			if ( !Handshakes.Add( &m_RETR, host ) )
-			{
-				// Unexpected errors
-				Close();
-				return FALSE;
-			}
-			CString args;
-			MakePORTArgs( host, args );
-			strLine = _T("PORT ");
-			strLine += args;
-		}*/
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 		break;
 
 	case ftpRETR_REST:

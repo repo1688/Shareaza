@@ -1620,18 +1620,19 @@ void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServer, BOO
 		}
 		else
 		{
-			/*
-			// Debug check. Remove this when it's working
-			CString s;
-			s.Format ( _T("Tag: %u sTag: %s Type: %u"), pTag.m_nKey, pTag.m_sKey, pTag.m_nType );
-			theApp.Message( MSG_NOTICE, s );
+			
 
-			if ( pTag.m_nType == 2 )
-				s.Format ( _T("Value: %s"), pTag.m_sValue);
-			else
-				s.Format ( _T("Value: %d"), pTag.m_nValue);
-			theApp.Message( MSG_NOTICE, s );
-			*/
+
+
+
+
+
+
+
+
+
+
+
 		}
 	}
 
