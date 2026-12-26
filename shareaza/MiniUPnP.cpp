@@ -118,7 +118,7 @@ void CMiniUPnP::OnRun()
 						sPort = std::format( "{}",  nPort  );
 
 						std::wstring strInfo;
-						strInfo = std::format( L"{} TCP at {}:{}",  CLIENT_NAME_T,  AnsiDecode(internalIPAddress).c_str(),  nPort  );
+						strInfo = std::format( L"Shareaza TCP at {}:{}",  AnsiDecode(internalIPAddress).c_str(),  nPort  );
 						result = UPNP_AddPortMapping( m_sControlURL.c_str(), m_sServiceType.c_str(), sPort.c_str(), sPort.c_str(), internalIPAddress, AnsiEncode(strInfo.c_str()).c_str(), "TCP", NULL, NULL );
 						if ( result == UPNPCOMMAND_SUCCESS )
 						{
@@ -129,7 +129,7 @@ void CMiniUPnP::OnRun()
 								m_nExternalTCPPort = (uint16_t)atoi( sRealPort );
 								wprintf( L"UPnP successfully mapped TCP port %u.\n", m_nExternalTCPPort );
 
-								strInfo = std::format( L"{} UDP at {}:{}",  CLIENT_NAME_T,  AnsiDecode(internalIPAddress).c_str(),  nPort  );
+								strInfo = std::format( L"Shareaza UDP at {}:{}",  AnsiDecode(internalIPAddress).c_str(),  nPort  );
 								result = UPNP_AddPortMapping( m_sControlURL.c_str(), m_sServiceType.c_str(), sPort.c_str(), sPort.c_str(), internalIPAddress, AnsiEncode(strInfo.c_str()).c_str(), "UDP", NULL, NULL );
 								if ( result == UPNPCOMMAND_SUCCESS )
 								{

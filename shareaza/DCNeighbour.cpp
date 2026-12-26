@@ -205,13 +205,9 @@ BOOL CDCNeighbour::SendUserInfo()
 	LibraryMaps.GetStatistics( NULL, &nMyVolume );
 
 	std::wstring sInfo;
-	sInfo = std::format( L"$MyINFO $ALL {} {}<{} V:{},M:{},H:{}/{}/{},S:{}>$ ${:.2f}{}${}${}$|", 
+	sInfo = std::format( L"$MyINFO $ALL {} https://github.com/ansani/Shareaza/releases<Shareaza V:{},M:{},H:{}/{}/{},S:{}>$ ${:.2f}{}${}${}$|", 
 		// Registered nick
 		m_sNick.c_str(), 
-		// Description
-		WEB_SITE_T, 
-		// Client name
-		CLIENT_NAME_T, 
 		// Client version
 		theApp.m_sVersion.c_str(), 
 		// User is in active(A),  passive(P),  or SOCKS5(5) mode 
@@ -751,7 +747,7 @@ BOOL CDCNeighbour::OnValidateDenide()
 	// $ValidateDenide[ Nick]|
 
 	m_bNickValid = FALSE;
-	m_sNick = std::wstring( CLIENT_NAME_T ) + std::format( L"{:04}", GetRandomNum( 0u, 9999u ) );
+	m_sNick = L"Shareaza" + std::format( L"{:04}", GetRandomNum( 0u, 9999u ) );
 
 	if ( CHostCacheHostPtr pServer = HostCache.DC.Find( &m_pHost.sin_addr ) )
 	{

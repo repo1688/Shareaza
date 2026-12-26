@@ -57,7 +57,7 @@ namespace
 			}
 			else
 			{
-				strPath = std::wstring( L"HKEY_CURRENT_USER\\" ) + REGISTRY_KEY;
+				strPath = L"HKEY_CURRENT_USER\\Software\\Shareaza\\Shareaza";
 			}
 
 			if ( pszSection && *pszSection )

@@ -94,8 +94,8 @@ std::string CDCClient::GenerateLock() const
 {
 	char cLock[ 256 ] = {};
 	sprintf_s( cLock,
-		"EXTENDEDPROTOCOL::%s::%s:%u",
-		CLIENT_NAME, inet_ntoa( m_pHost.sin_addr ), htons( m_pHost.sin_port ) );
+		"EXTENDEDPROTOCOL::Shareaza::%s:%u",
+		inet_ntoa( m_pHost.sin_addr ), htons( m_pHost.sin_port ) );
 	return cLock;
 }
 
@@ -848,9 +848,7 @@ BOOL CDCClient::Greetings()
 
 	Write( _P("$Lock ") );
 	Write( sLock.c_str(), sLock.size() );
-	Write( _P(" Pk=") );
-	Write( CLIENT_NAME, sizeof( CLIENT_NAME ) - 1 );
-	Write( _P("/") );
+	Write( _P(" Pk=Shareaza/") );
 	Write( theApp.m_sVersion );
 	Write( _P("|") );
 

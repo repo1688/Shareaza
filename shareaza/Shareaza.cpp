@@ -486,7 +486,7 @@ BOOL CShareazaApp::ParseCommandLine()
 	BOOL bFirst = FALSE;
 	for (;;)
 	{
-		m_pMutex = CreateMutex( NULL, FALSE, ( std::wstring( L"Global\\" ) + CLIENT_NAME_T ).c_str() );
+		m_pMutex = CreateMutex( NULL, FALSE, L"Global\\Shareaza" );
 		if ( m_pMutex != NULL )
 		{
 			if ( GetLastError() == ERROR_ALREADY_EXISTS )
@@ -797,7 +797,7 @@ void CShareazaApp::InitResources()
 #endif
 		L" (commit " STRINGIZE(__REVISION__) L" of " STRINGIZE(__REVISION_DATE__) L")";
 
-	m_sSmartAgent = MOD_CLIENT_NAME_T;
+	m_sSmartAgent = L"iShareaza";
 	m_sSmartAgent += L" ";
 	m_sSmartAgent += m_sVersion;
 
@@ -1386,7 +1386,7 @@ std::wstring LoadRichHTML(UINT nResourceID, std::wstring& strResponse, CShareaza
 		strReplace.erase( strReplace.find_last_not_of( L" \t\r\n" ) + 1 );
 
 		if ( _wcsicmp( strReplace.c_str(), L"Client" ) == 0 )
-			strReplace = MOD_CLIENT_NAME_T;
+			strReplace = L"iShareaza";
 		else if ( _wcsicmp( strReplace.c_str(), L"SmartAgent" ) == 0 )
 			strReplace = theApp.m_sSmartAgent;
 		else if ( _wcsicmp( strReplace.c_str(), L"Name" ) == 0 )
@@ -1581,7 +1581,7 @@ bool LoadGUID(const std::wstring& sFilename, Hashes::Guid& oGUID)
 	bool bSuccess = false;
 	if ( Settings.Library.UseFolderGUID )
 	{
-		HANDLE hFile = CreateFile( ( std::wstring( L"\\\\?\\" ) + sFilename + L":" + CLIENT_NAME_T + L".GUID" ).c_str(),
+		HANDLE hFile = CreateFile( ( std::wstring( L"\\\\?\\" ) + sFilename + L":Shareaza.GUID" ).c_str(),
 			GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
 			NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
 		if ( hFile != INVALID_HANDLE_VALUE )
@@ -1616,7 +1616,7 @@ bool SaveGUID(const std::wstring& sFilename, const Hashes::Guid& oGUID)
 		if ( dwOrigAttr != 0xffffffff && ( dwOrigAttr & FILE_ATTRIBUTE_READONLY ) )
 			bChanged = SetFileAttributes( ( std::wstring( L"\\\\?\\" ) + sFilename ).c_str(), dwOrigAttr & ~FILE_ATTRIBUTE_READONLY );
 
-		HANDLE hStream = CreateFile( ( std::wstring( L"\\\\?\\" ) + sFilename + L":" + CLIENT_NAME_T + L".GUID" ).c_str(),
+		HANDLE hStream = CreateFile( ( std::wstring( L"\\\\?\\" ) + sFilename + L":Shareaza.GUID" ).c_str(),
 			GENERIC_WRITE,
 			FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
 			OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
@@ -1630,7 +1630,7 @@ bool SaveGUID(const std::wstring& sFilename, const Hashes::Guid& oGUID)
 
 			if ( hFile != INVALID_HANDLE_VALUE )
 			{
-				hStream = CreateFile( ( std::wstring( L"\\\\?\\" ) + sFilename + L":" + CLIENT_NAME_T + L".GUID" ).c_str(),
+				hStream = CreateFile( ( std::wstring( L"\\\\?\\" ) + sFilename + L":Shareaza.GUID" ).c_str(),
 					GENERIC_WRITE,
 					FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
 					NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL );

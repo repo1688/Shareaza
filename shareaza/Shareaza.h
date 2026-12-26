@@ -277,15 +277,6 @@ int64_t GetRandomNum<int64_t>(const int64_t& min, const int64_t& max);
 #define HTTP_HEADER_MAX_LINE	(256 * 1024)// Maximum allowed size of single HTTP-header line (256 Kb)
 
 
-// Client's name
-inline constexpr const char CLIENT_NAME[] = "Shareaza";
-inline constexpr const wchar_t CLIENT_NAME_T[] = L"Shareaza";
-
-inline constexpr const wchar_t MOD_CLIENT_NAME_T[] = L"iShareaza";
-
-// Client's settings key
-inline constexpr const wchar_t REGISTRY_KEY[] = L"Software\\Shareaza\\Shareaza";
-
 // Network ID stuff
 
 // 4 Character vendor code (used on G1, G2)
@@ -300,9 +291,6 @@ inline constexpr const wchar_t REGISTRY_KEY[] = L"Software\\Shareaza\\Shareaza";
 // SZ = Shareaza, S~ = old Shareaza alpha/beta , CB = ShareazaPlus with RazaCB core, AZ = Azureus, etc
 #define BT_ID1				'i'
 #define BT_ID2				'S'
-
-inline constexpr const char WEB_SITE[] = "https://github.com/ansani/Shareaza/releases";
-inline constexpr const wchar_t WEB_SITE_T[] = L"https://github.com/ansani/Shareaza/releases";
 
 // URLs used by Shareaza
 // -----------------------------------------------------------------------
