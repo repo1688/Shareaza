@@ -1018,20 +1018,19 @@ BOOL CBTClient::OnPacket(CBTPacket* pPacket)
 		return OnDHTPort( pPacket );
 
 	case BT_PACKET_EXTENSION:
-		switch ( pPacket->m_nExtension )
-		{
-		case BT_EXTENSION_HANDSHAKE:
+		// BEP 10 extension IDs are negotiated per connection. Use the IDs the peer
+		// advertised in its extended handshake, falling back to Shareaza's defaults.
+		if ( pPacket->m_nExtension == BT_EXTENSION_HANDSHAKE )
 			return OnExtendedHandshake( pPacket );
-
-		case BT_EXTENSION_UT_METADATA:
+		if ( ( m_nUtMetadataID && pPacket->m_nExtension == m_nUtMetadataID ) ||
+			 ( ! m_nUtMetadataID && pPacket->m_nExtension == BT_EXTENSION_UT_METADATA ) )
 			return OnMetadataRequest( pPacket );
-
-		case BT_EXTENSION_UT_PEX:
+		if ( ( m_nUtPexID && pPacket->m_nExtension == m_nUtPexID ) ||
+			 ( ! m_nUtPexID && pPacket->m_nExtension == BT_EXTENSION_UT_PEX ) )
 			return OnUtPex( pPacket );
-
-		case BT_EXTENSION_LT_TEX:
+		if ( ( m_nLtTexID && pPacket->m_nExtension == m_nLtTexID ) ||
+			 ( ! m_nLtTexID && pPacket->m_nExtension == BT_EXTENSION_LT_TEX ) )
 			return OnLtTex( pPacket );
-		}
 		break;
 
 	case BT_PACKET_HANDSHAKE:
