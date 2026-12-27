@@ -242,6 +242,8 @@ BOOL CUploadTransferBT::OpenFile()
 	assert( m_nState == upsRequest || m_nState == upsUploading );
 	assert( m_pBaseFile != NULL );
 
+	if ( IsFileOpen() ) return TRUE;
+
 	if ( m_pClient && Downloads.Check( m_pClient->m_pDownload ) )
 	{
 		// TODO: Change to CUploadTransfer::RequestPartial(CDownload* pDownload) ?
@@ -284,57 +286,66 @@ BOOL CUploadTransferBT::ServeRequests()
 	assert( m_pBaseFile != NULL );
 
 	if ( m_bChoked ) return TRUE;
-	if ( m_pClient->GetOutputLength() > Settings.BitTorrent.RequestSize / 3 ) return TRUE;
 
-	while ( ! m_oRequested.empty() && ( m_nLength == SIZE_UNKNOWN || m_nLength == 0 ) )
+	// Queue several pieces at once instead of waiting for the libuv poll loop
+	// after every single 16 KiB block. Without pipelining, each block paid one
+	// event-loop/writable round trip and capped throughput near 3 MB/s on LAN.
+	const DWORD nBufferLimit = std::max< DWORD >( 512 * 1024, Settings.BitTorrent.RequestSize * 8 );
+
+	for ( ;; )
 	{
-		if ( std::find( m_oServed.begin(), m_oServed.end(), *m_oRequested.begin() ) == m_oServed.end()
-			// This should be redundant
-			&& m_oRequested.begin()->begin() < m_nSize
-			&& m_oRequested.begin()->end() <= m_nSize )
+		if ( m_pClient->GetOutputLength() > nBufferLimit ) return TRUE;
+
+		while ( ! m_oRequested.empty() && ( m_nLength == SIZE_UNKNOWN || m_nLength == 0 ) )
 		{
-			m_nOffset = m_oRequested.begin()->begin();
-			m_nLength = m_oRequested.begin()->size();
-			m_nPosition = 0;
+			if ( std::find( m_oServed.begin(), m_oServed.end(), *m_oRequested.begin() ) == m_oServed.end()
+				// This should be redundant
+				&& m_oRequested.begin()->begin() < m_nSize
+				&& m_oRequested.begin()->end() <= m_nSize )
+			{
+				m_nOffset = m_oRequested.begin()->begin();
+				m_nLength = m_oRequested.begin()->size();
+				m_nPosition = 0;
+			}
+			m_oRequested.pop_front();
 		}
-		m_oRequested.pop_front();
+
+		if ( m_nLength != SIZE_UNKNOWN && m_nLength != 0 && m_pDownload->m_pTorrent.m_nBlockSize != 0 )
+		{
+			if ( ! OpenFile() ) return FALSE;
+
+			wprintf( L"Sending upload content range %I64i-%I64i from \"%s\" to host %s (%s).\n", m_nOffset, m_nOffset + m_nLength - 1, m_sName.c_str(), m_sAddress.c_str(), L"BT" );
+
+			CBuffer pBuffer;
+			pBuffer.EnsureBuffer( (size_t)m_nLength );
+
+			QWORD nRead = 0;
+			if ( ! ReadFile( m_nOffset + m_nPosition, pBuffer.m_pBuffer, m_nLength, &nRead ) )
+				return FALSE;
+			pBuffer.m_nLength = (uint32_t)nRead;
+
+			m_pClient->Piece(
+				(uint32_t)( m_nOffset / m_pDownload->m_pTorrent.m_nBlockSize ),
+				(uint32_t)( m_nOffset % m_pDownload->m_pTorrent.m_nBlockSize ),
+				pBuffer.m_nLength, pBuffer.m_pBuffer );
+
+			m_nPosition += m_nLength;
+			m_nUploaded += m_nLength;
+			m_pDownload->m_nTorrentUploaded += m_nLength;
+			m_pDownload->m_pTorrent.m_nTotalUpload += m_nLength;
+
+			m_oServed.push_back( Fragments::Fragment( m_nOffset, m_nOffset + m_nLength ) );
+			m_pBaseFile->AddFragment( m_nOffset, m_nLength );
+
+			m_nState	= upsUploading;
+			m_nLength	= SIZE_UNKNOWN;
+			if ( m_oRequested.empty() ) return TRUE;
+		}
+		else
+		{
+			m_nState = upsRequest;
+			return TRUE;
+		}
 	}
-
-	if ( m_nLength != SIZE_UNKNOWN && m_nLength != 0 && m_pDownload->m_pTorrent.m_nBlockSize != 0 )
-	{
-		if ( ! OpenFile() ) return FALSE;
-
-		wprintf( L"Sending upload content range %I64i-%I64i from \"%s\" to host %s (%s).\n", m_nOffset, m_nOffset + m_nLength - 1, m_sName.c_str(), m_sAddress.c_str(), L"BT" );
-
-		CBuffer pBuffer;
-		pBuffer.EnsureBuffer( (size_t)m_nLength );
-
-		QWORD nRead = 0;
-		if ( ! ReadFile( m_nOffset + m_nPosition, pBuffer.m_pBuffer, m_nLength, &nRead ) )
-			return FALSE;
-		pBuffer.m_nLength = (uint32_t)nRead;
-
-		m_pClient->Piece(
-			(uint32_t)( m_nOffset / m_pDownload->m_pTorrent.m_nBlockSize ),
-			(uint32_t)( m_nOffset % m_pDownload->m_pTorrent.m_nBlockSize ),
-			pBuffer.m_nLength, pBuffer.m_pBuffer );
-
-		m_nPosition += m_nLength;
-		m_nUploaded += m_nLength;
-		m_pDownload->m_nTorrentUploaded += m_nLength;
-		m_pDownload->m_pTorrent.m_nTotalUpload += m_nLength;
-
-		m_oServed.push_back( Fragments::Fragment( m_nOffset, m_nOffset + m_nLength ) );
-		m_pBaseFile->AddFragment( m_nOffset, m_nLength );
-
-		m_nState	= upsUploading;
-		m_nLength	= SIZE_UNKNOWN;
-	}
-	else
-	{
-		m_nState = upsRequest;
-	}
-
-	return TRUE;
 }
 
