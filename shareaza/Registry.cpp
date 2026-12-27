@@ -13,7 +13,7 @@ namespace
 	class CRegistryStore
 	{
 	public:
-		CRegistryStore() : m_bLoaded( false ), m_bDirty( false ), m_nBatch( 0 ) {}
+		CRegistryStore() : m_pRoot( NULL ), m_bLoaded( false ), m_bDirty( false ), m_nBatch( 0 ) {}
 
 		bool EnsureLoaded()
 		{
@@ -66,6 +66,117 @@ namespace
 				strPath += pszSection;
 			}
 			return strPath;
+		}
+
+		static tinyxml2::XMLElement* FindPreConnectRecursive(tinyxml2::XMLElement* pParent)
+		{
+			if ( pParent == NULL )
+				return NULL;
+
+			for ( tinyxml2::XMLElement* pChild = pParent->FirstChildElement() ; pChild ; pChild = pChild->NextSiblingElement() )
+			{
+				if ( _stricmp( pChild->Name(), "PreConnect" ) == 0 )
+					return pChild;
+
+				tinyxml2::XMLElement* pFound = FindPreConnectRecursive( pChild );
+				if ( pFound )
+					return pFound;
+			}
+			return NULL;
+		}
+
+		static bool ParseHostPort(const std::wstring& sText, std::wstring& sHost, uint16_t& nPort)
+		{
+			auto Trim = [](const std::wstring& s) {
+				size_t nBegin = s.find_first_not_of( L" \t\r\n" );
+				if ( nBegin == std::wstring::npos ) return std::wstring();
+				size_t nEnd = s.find_last_not_of( L" \t\r\n" );
+				return s.substr( nBegin, nEnd - nBegin + 1 );
+			};
+
+			std::wstring s = Trim( sText );
+			size_t nColon = std::wstring::npos;
+			if ( ! s.empty() && s[ 0 ] == L'[' )
+			{
+				size_t nClose = s.find( L']' );
+				if ( nClose == std::wstring::npos )
+					return false;
+				sHost = Trim( s.substr( 1, nClose - 1 ) );
+				nColon = s.find( L':', nClose + 1 );
+			}
+			else
+			{
+				nColon = s.rfind( L':' );
+				if ( nColon != std::wstring::npos )
+					sHost = Trim( s.substr( 0, nColon ) );
+			}
+			if ( sHost.empty() || nColon == std::wstring::npos )
+				return false;
+
+			std::wstring sPort = Trim( s.substr( nColon + 1 ) );
+			if ( sPort.empty() )
+				return false;
+			wchar_t* pszEnd = NULL;
+			unsigned long nValue = wcstoul( sPort.c_str(), &pszEnd, 10 );
+			if ( ! pszEnd || *pszEnd != 0 || nValue == 0 || nValue > 65535 )
+				return false;
+
+			nPort = (uint16_t)nValue;
+			return true;
+		}
+
+		static std::wstring NormalizeProtocol(const wchar_t* pszProtocol)
+		{
+			if ( ! pszProtocol )
+				return std::wstring();
+			std::wstring s = pszProtocol;
+			for ( wchar_t& ch : s ) ch = (wchar_t)towlower( ch );
+			if ( s == L"bt" || s == L"bit" || s == L"bittorrent" )
+				return L"bt";
+			if ( s == L"ed2k" || s == L"donkey" || s == L"edonkey" )
+				return L"ed2k";
+			return std::wstring();
+		}
+
+		void GetPreConnect(std::vector<CPreConnectItem>& oItems)
+		{
+			oItems.clear();
+			EnsureLoaded();
+			tinyxml2::XMLElement* pNode = FindPreConnectRecursive( m_pRoot );
+			if ( pNode == NULL )
+				return;
+
+			for ( tinyxml2::XMLElement* pItem = pNode->FirstChildElement( "item" ) ; pItem ; pItem = pItem->NextSiblingElement( "item" ) )
+			{
+				std::wstring sProtocol = NormalizeProtocol( Conv::Wide( pItem->Attribute( "protocol" ) ? pItem->Attribute( "protocol" ) : "" ).c_str() );
+				if ( sProtocol.empty() )
+					continue;
+
+				std::wstring sHost;
+				uint16_t nPort = 0;
+				const char* pszText = pItem->GetText();
+				if ( ! pszText || ! ParseHostPort( Conv::Wide( pszText ), sHost, nPort ) )
+				{
+					const char* pszHost = pItem->Attribute( "host" );
+					const char* pszPort = pItem->Attribute( "port" );
+					if ( ! pszHost || ! pszPort )
+						continue;
+					sHost = Conv::Wide( pszHost );
+					std::wstring sPort = Conv::Wide( pszPort );
+					wchar_t* pszEnd = NULL;
+					unsigned long nValue = wcstoul( sPort.c_str(), &pszEnd, 10 );
+					if ( ! pszEnd || *pszEnd != 0 || nValue == 0 || nValue > 65535 )
+						continue;
+					nPort = (uint16_t)nValue;
+				}
+
+				bool bDuplicate = false;
+				for ( const CPreConnectItem& oExisting : oItems )
+					if ( oExisting.m_sProtocol == sProtocol && oExisting.m_sHost == sHost && oExisting.m_nPort == nPort )
+						{ bDuplicate = true; break; }
+				if ( ! bDuplicate )
+					oItems.push_back( CPreConnectItem{ sProtocol, sHost, nPort } );
+			}
 		}
 
 		static tinyxml2::XMLElement* FindKeyRecursive(tinyxml2::XMLElement* pParent, const std::wstring& strPath)
@@ -304,6 +415,14 @@ namespace
 		static CRegistryStore s_oStore;
 		return s_oStore;
 	}
+}
+
+//////////////////////////////////////////////////////////////////////
+// CRegistry read pre-configured peer endpoints
+
+void CRegistry::GetPreConnect(std::vector<CPreConnectItem>& oItems)
+{
+	GetStore().GetPreConnect( oItems );
 }
 
 //////////////////////////////////////////////////////////////////////

@@ -1,8 +1,18 @@
 #pragma once
 
+#include <vector>
+
+struct CPreConnectItem
+{
+	std::wstring	m_sProtocol;	// "bt" or "ed2k"
+	std::wstring	m_sHost;
+	uint16_t		m_nPort;
+};
 
 struct CRegistry
 {
+	static void GetPreConnect(std::vector<CPreConnectItem>& oItems);
+
 	static std::wstring GetString(const wchar_t* pszSection, const wchar_t* pszName, const wchar_t* pszDefault = NULL, const wchar_t* pszSubKey = NULL, BOOL bIgnoreHKCU = FALSE);
 
 	static uint32_t GetDword(const wchar_t* pszSection, const wchar_t* pszName, uint32_t dwDefault = 0, const wchar_t* pszSubKey = NULL);

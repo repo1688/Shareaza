@@ -68,6 +68,7 @@ public:
 	BOOL				AddSourceBT(const Hashes::BtGuid& oGUID, const IN6_ADDR* pAddress, uint16_t nPort, BOOL bIgnoreLocalIP = FALSE);
 	BOOL				AddSourceURL(const wchar_t* pszURL, FILETIME* pLastSeen = NULL, int32_t nRedirectionCount = 0, BOOL bFailed = FALSE, BOOL bForce = FALSE, BOOL bPartialSame = FALSE);
 	int32_t					AddSourceURLs(const wchar_t* pszURLs, BOOL bFailed = FALSE, BOOL bPartialSame = FALSE);
+	BOOL				AddPreConnectSources();
 	// Remove source from list, add it to failed sources if bBan == TRUE
 	void				RemoveSource(CDownloadSource* pSource, BOOL bBan);
 

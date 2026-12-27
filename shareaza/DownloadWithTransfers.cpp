@@ -245,6 +245,21 @@ BOOL CDownloadWithTransfers::StartNewTransfer(uint32_t tNow)
 	BOOL bConnected = Network.IsConnected();
 	CDownloadSource* pConnectHead = NULL;
 
+	// PreConnect sources from reg.xml are always tried first for both downloading and seeding
+	for ( POSITION posSource = GetIterator(); posSource ; )
+	{
+		CDownloadSource* pSource = GetNext( posSource );
+		if ( ! pSource->m_bPreConnect || ! pSource->IsIdle() )
+			continue;
+		if ( pSource->m_tAttempt != 0 && pSource->m_tAttempt > tNow )
+			continue;
+		if ( ! pSource->CanInitiate( bConnected, FALSE, pSource->m_tAttempt == 0 ) )
+			continue;
+		CDownloadTransfer* pTransfer = pSource->CreateTransfer();
+		if ( pTransfer && pTransfer->Initiate() )
+			return TRUE;
+	}
+
 	// If BT preferencing is on, check them first
 	if ( static_cast< CDownloadWithTorrent* >( this )->IsTorrent() &&
 		( Settings.BitTorrent.PreferenceBTSources ) )

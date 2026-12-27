@@ -244,6 +244,7 @@ void CDownloadSource::Construct(const CDownload* pDownload)
 	m_tAttempt				= 0;
 	m_tLastQuery			= 0;
 	m_bKeep					= FALSE;
+	m_bPreConnect			= FALSE;
 	m_nFailures				= 0;
 	m_nBusyCount			= 0;
 	m_nRedirectionCount		= 0;
@@ -404,7 +405,7 @@ BOOL CDownloadSource::CanInitiate(BOOL bNetwork, BOOL bEstablished, bool bFirstA
 		}
 	}
 
-	if ( ! bEstablished && m_pDownload->LookupFailedSource( m_sURL.c_str() ) != NULL )
+	if ( ! m_bPreConnect && ! bEstablished && m_pDownload->LookupFailedSource( m_sURL.c_str() ) != NULL )
 	{
 		// Don't try to connect to sources which we determined were bad
 		// We will check them later after 2 hours cleanup
@@ -423,7 +424,7 @@ BOOL CDownloadSource::CanInitiate(BOOL bNetwork, BOOL bEstablished, bool bFirstA
 		return FALSE;
 	}
 
-	if ( ( Settings.Connection.IgnoreOwnIP ) && Network.IsSelfIP( m_pAddress ) ) 
+	if ( ! m_bPreConnect && ( Settings.Connection.IgnoreOwnIP ) && Network.IsSelfIP( m_pAddress ) ) 
 		return FALSE;
 	
 	return bEstablished || Downloads.AllowMoreTransfers( (IN_ADDR*)&m_pAddress, bFirstAttempt );
@@ -468,6 +469,15 @@ void CDownloadSource::OnFailure(BOOL bNondestructive, uint32_t nRetryAfter)
 		// Transfer already closed
 		assert( m_pTransfer->GetSource() == NULL );
 		m_pTransfer = NULL;
+	}
+
+	if ( m_bPreConnect )
+	{
+		// Keep configured endpoints alive and retry with a bounded backoff
+		m_nFailures = std::min( m_nFailures + 1, 3u );
+		m_tAttempt = std::max( m_tAttempt, (uint32_t)( GetTickCount() + 5000u ) );
+		m_pDownload->SetModified();
+		return;
 	}
 
 	if ( bNondestructive || ( ++m_nFailures < Settings.Downloads.MaxAllowedFailures ) )

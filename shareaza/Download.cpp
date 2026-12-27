@@ -496,7 +496,8 @@ void CDownload::OnRun()
 		{
 			// This download is trying to download
 			OpenDownload();
-			
+			AddPreConnectSources();
+
 			if (GetEffectiveSourceCount() == 0)
 				Downloads.m_nTryingNoSourcesCount++;
 

@@ -65,6 +65,7 @@ public:
 	uint32_t				m_tAttempt;
 	uint32_t				m_tDropped;
 	BOOL				m_bKeep;				// Source keeped by NeverDrop == TRUE flag
+	BOOL				m_bPreConnect;			// Source from reg.xml <PreConnect> (bypass local IP filter)
 	uint32_t				m_nFailures;			// failure count.
 	uint32_t				m_nBusyCount;			// busy count. (used for incrementing RetryDelay)
 	uint32_t				m_nRedirectionCount;

@@ -13,6 +13,7 @@
 #include "Network.h"
 #include "QueryHashMaster.h"
 #include "QueryHit.h"
+#include "Registry.h"
 #include "Schema.h"
 #include "SchemaCache.h"
 #include "Security.h"
@@ -589,6 +590,95 @@ int32_t CDownloadWithSources::AddSourceURLs(const wchar_t* pszURLs, BOOL bFailed
 }
 
 //////////////////////////////////////////////////////////////////////
+// CDownloadWithSources add pre-configured peers from reg.xml <PreConnect>
+
+BOOL CDownloadWithSources::AddPreConnectSources()
+{
+	static std::vector< CPreConnectItem > oItems;
+	static bool bLoaded = false;
+	if ( ! bLoaded )
+	{
+		CRegistry::GetPreConnect( oItems );
+		bLoaded = true;
+	}
+	if ( oItems.empty() )
+		return FALSE;
+
+	BOOL bAdded = FALSE;
+	const uint32_t tNow = GetTickCount();
+	static std::vector< uint32_t > oLastAdded( oItems.size(), 0 );
+	for ( size_t i = 0; i < oItems.size(); ++i )
+	{
+		const CPreConnectItem& oItem = oItems[ i ];
+		if ( oLastAdded[ i ] != 0 && (int32_t)( tNow - oLastAdded[ i ] ) < 10000 )
+			continue;
+		IN_ADDR addr;
+		std::string sHost = Conv::Utf8( oItem.m_sHost );
+		if ( inet_pton( AF_INET, sHost.c_str(), &addr ) != 1 )
+			continue;
+
+		PROTOCOLID nProto = PROTOCOL_NULL;
+		if ( oItem.m_sProtocol == L"bt" )
+		{
+			if ( ! m_oBTH )
+				continue;
+			nProto = PROTOCOL_BT;
+		}
+		else if ( oItem.m_sProtocol == L"ed2k" )
+		{
+			if ( ! m_oED2K )
+				continue;
+			nProto = PROTOCOL_ED2K;
+		}
+		else
+			continue;
+
+		// Reuse an existing source for the same endpoint instead of creating and deleting a duplicate
+		CDownloadSource* pExisting = NULL;
+		for ( POSITION pos = GetIterator(); pos ; )
+		{
+			CDownloadSource* p = GetNext( pos );
+			if ( p->m_pAddress.s_addr == addr.s_addr && p->m_nPort == oItem.m_nPort )
+			{
+				pExisting = p;
+				break;
+			}
+		}
+		if ( pExisting )
+		{
+			if ( ! pExisting->m_bPreConnect )
+			{
+				pExisting->m_bPreConnect = TRUE;
+				SortSource( pExisting, TRUE );
+				wprintf( L"[PreConnect] Marked existing %s source %s:%u\n",
+					oItem.m_sProtocol.c_str(), oItem.m_sHost.c_str(), oItem.m_nPort );
+			}
+			continue;
+		}
+
+		CDownloadSource* pSource = NULL;
+		if ( nProto == PROTOCOL_BT )
+			pSource = new CDownloadSource( (CDownload*)this, Hashes::BtGuid(), &addr, oItem.m_nPort );
+		else
+			pSource = new CDownloadSource( (CDownload*)this, (uint32_t)addr.s_addr, oItem.m_nPort, 0, 0, Hashes::Guid() );
+		if ( pSource == NULL )
+			continue;
+
+		pSource->m_bPreConnect = TRUE;
+		if ( AddSourceInternal( pSource ) )
+		{
+			SortSource( pSource, TRUE );
+			oLastAdded[ i ] = tNow;
+			wprintf( L"[PreConnect] Added %s source %s:%u\n",
+				oItem.m_sProtocol.c_str(), oItem.m_sHost.c_str(), oItem.m_nPort );
+			bAdded = TRUE;
+		}
+	}
+
+	return bAdded;
+}
+
+//////////////////////////////////////////////////////////////////////
 // CDownloadWithSources internal source adder
 
 BOOL CDownloadWithSources::AddSourceInternal(CDownloadSource* pSource)
@@ -598,7 +688,7 @@ BOOL CDownloadWithSources::AddSourceInternal(CDownloadSource* pSource)
 		return FALSE;
 
 	//Check/Reject if source is invalid
-	if ( ! pSource->m_bPushOnly )
+	if ( ! pSource->m_bPreConnect && ! pSource->m_bPushOnly )
 	{
 		//Reject invalid IPs (Sometimes ed2k sends invalid 0.x.x.x sources)
 		if ( pSource->m_pAddress.S_un.S_un_b.s_b1 == 0 || pSource->m_nPort == 0 )
@@ -622,7 +712,7 @@ BOOL CDownloadWithSources::AddSourceInternal(CDownloadSource* pSource)
 			}
 		}
 	}
-	else if ( pSource->m_nProtocol == PROTOCOL_ED2K )
+	else if ( ! pSource->m_bPreConnect && pSource->m_nProtocol == PROTOCOL_ED2K )
 	{
 		//Reject invalid server IPs (Sometimes ed2k sends invalid 0.x.x.x sources)
 		if ( pSource->m_pServerAddress.S_un.S_un_b.s_b1 == 0 )
@@ -652,6 +742,12 @@ BOOL CDownloadWithSources::AddSourceInternal(CDownloadSource* pSource)
 			{
 				bool bExistingHTTPSource = pExisting->IsHTTPSource() || pExisting->IsSSLSource();
 				pExisting->SetLastSeen();
+
+				if ( pSource->m_bPreConnect && pExisting->m_nProtocol == pSource->m_nProtocol )
+				{
+					pExisting->m_bPreConnect = TRUE;
+					SortSource( pExisting, TRUE );
+				}
 
 				if ( bNeedHTTPSource && bExistingHTTPSource )
 					bNeedHTTPSource = false;
@@ -710,20 +806,24 @@ BOOL CDownloadWithSources::AddSourceInternal(CDownloadSource* pSource)
 		}
 	}
 
-	// Trimming extra sources - Idle and bad or busy
+	// Trimming extra sources - Idle and bad or busy (PreConnect sources are never trimmed)
+	uint32_t nPreConnect = 0;
+	for ( CDownloadSource* pExisting : m_pSources )
+		if ( pExisting->m_bPreConnect ) nPreConnect++;
+	uint32_t nLimit = Settings.Downloads.SourcesWanted + nPreConnect + ( pSource->m_bPreConnect ? 1u : 0u );
 	uint32_t nSourceCount = GetEffectiveSourceCount();
 #ifdef _DEBUG
 	FILETIME tNow;
 	GetSystemTimeAsFileTime( &tNow );
 #endif
-	if ( nSourceCount >= Settings.Downloads.SourcesWanted )
+	if ( nSourceCount >= nLimit )
 	{
 		CSortedSources oIdleSources;
-		for ( POSITION posSource = m_pSources.GetTailPosition(); posSource && nSourceCount >= Settings.Downloads.SourcesWanted; )
+		for ( POSITION posSource = m_pSources.GetTailPosition(); posSource && nSourceCount >= nLimit; )
 		{
 			CDownloadSource* pExisting = m_pSources.GetPrev( posSource );
 
-			if ( pExisting->IsIdle() )
+			if ( pExisting->IsIdle() && ! pExisting->m_bPreConnect )
 			{
 				if ( pExisting->m_nFailures || pExisting->m_nBusyCount )
 				{
@@ -743,7 +843,7 @@ BOOL CDownloadWithSources::AddSourceInternal(CDownloadSource* pSource)
 			}
 		}
 		// Remove older sources first
-		for ( CSortedSources::const_iterator i = oIdleSources.begin(); i != oIdleSources.end() && nSourceCount >= Settings.Downloads.SourcesWanted; ++i )
+		for ( CSortedSources::const_iterator i = oIdleSources.begin(); i != oIdleSources.end() && nSourceCount >= nLimit; ++i )
 		{
 			CDownloadSource* pExisting = (*i);
 #ifdef _DEBUG
@@ -755,7 +855,7 @@ BOOL CDownloadWithSources::AddSourceInternal(CDownloadSource* pSource)
 			delete pExisting;
 			nSourceCount = GetEffectiveSourceCount();
 		}
-		if ( nSourceCount >= Settings.Downloads.SourcesWanted )
+		if ( nSourceCount >= nLimit )
 		{
 			// Still too many sources
 #ifdef _DEBUG
