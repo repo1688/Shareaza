@@ -539,6 +539,11 @@ void CDownload::OnRun()
 				// Mark as collapsed to get correct heights when dragging files
 				if ( ! Settings.General.DebugBTSources && m_bExpanded )
 					m_bExpanded = FALSE;
+
+				// Seeding downloads skip StartTransfersIfNeeded, so still give
+				// reg.xml <PreConnect> peers a chance to connect for uploading.
+				if ( Network.IsConnected() )
+					StartPreConnectTransfer( tNow );
 			}
 			else
 			{

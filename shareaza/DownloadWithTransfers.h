@@ -31,6 +31,7 @@ public:
 	uint32_t		GetMeasuredSpeed() const;
 	BOOL		OnAcceptPush(const Hashes::Guid& oClientID, CConnection* pConnection);
 	BOOL		OnDonkeyCallback(const CEDClient* pClient, CDownloadSource* pExcept = NULL);
+	BOOL		StartPreConnectTransfer(uint32_t tNow = 0);
 	BOOL		StartNewTransfer(uint32_t tNow = 0);
 	BOOL		CanStartTransfers(uint32_t tNow);
 protected:

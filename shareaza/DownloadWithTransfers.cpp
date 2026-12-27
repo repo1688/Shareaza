@@ -238,12 +238,11 @@ BOOL CDownloadWithTransfers::StartTransfersIfNeeded(uint32_t tNow)
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTransfers start a new transfer
 
-BOOL CDownloadWithTransfers::StartNewTransfer(uint32_t tNow)
+BOOL CDownloadWithTransfers::StartPreConnectTransfer(uint32_t tNow)
 {
 	if ( tNow == 0 ) tNow = GetTickCount();
 
 	BOOL bConnected = Network.IsConnected();
-	CDownloadSource* pConnectHead = NULL;
 
 	// PreConnect sources from reg.xml are always tried first for both downloading and seeding
 	for ( POSITION posSource = GetIterator(); posSource ; )
@@ -259,6 +258,19 @@ BOOL CDownloadWithTransfers::StartNewTransfer(uint32_t tNow)
 		if ( pTransfer && pTransfer->Initiate() )
 			return TRUE;
 	}
+
+	return FALSE;
+}
+
+BOOL CDownloadWithTransfers::StartNewTransfer(uint32_t tNow)
+{
+	if ( tNow == 0 ) tNow = GetTickCount();
+
+	if ( StartPreConnectTransfer( tNow ) )
+		return TRUE;
+
+	BOOL bConnected = Network.IsConnected();
+	CDownloadSource* pConnectHead = NULL;
 
 	// If BT preferencing is on, check them first
 	if ( static_cast< CDownloadWithTorrent* >( this )->IsTorrent() &&
