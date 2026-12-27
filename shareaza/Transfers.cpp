@@ -218,6 +218,17 @@ void CTransfers::StartPoll(CTransfer* pTransfer, SOCKET hSocket, uint64_t nGen)
 	if ( hSocket == INVALID_SOCKET )
 		return;
 
+	// Add() posts this lambda while holding m_pSection, but the caller may
+	// Remove() and delete the transfer before the loop thread runs it.
+	// Re-check membership under the lock so poll->data never holds a dead object.
+	{
+		CQuickLock oLock( m_pSection );
+		if ( std::find( m_pList.begin(), m_pList.end(), pTransfer ) == m_pList.end() )
+			return;
+		if ( pTransfer->m_hSocket != hSocket )
+			return;
+	}
+
 	uv_poll_t* poll = new uv_poll_t();
 	poll->data = pTransfer;
 
@@ -279,6 +290,10 @@ void CTransfers::OnUVPoll(uv_poll_t* handle, int status, int /*events*/)
 		return;
 
 	CQuickLock oLock( Transfers.m_pSection );
+	if ( std::find( Transfers.m_pList.begin(), Transfers.m_pList.end(), pTransfer )
+		== Transfers.m_pList.end() )
+		return;
+
 	if ( status < 0 )
 	{
 		pTransfer->Close();
