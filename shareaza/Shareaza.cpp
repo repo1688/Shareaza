@@ -140,6 +140,7 @@ CShareazaCommandLineInfo::CShareazaCommandLineInfo()
 	: m_bNoSplash		( FALSE )
 	, m_bHelp			( FALSE )
 	, m_bWait			( FALSE )
+	, m_bHashing		( FALSE )
 {
 }
 
@@ -176,6 +177,12 @@ void CShareazaCommandLineInfo::ParseParam(const wchar_t* pszParam, BOOL bFlag, B
 			m_bWait = TRUE;
 			return;
 		}
+		else if ( ! _wcsicmp( pszParam, L"hash" ) ||
+				  ! _wcsicmp( pszParam, L"starthash" ) )
+		{
+			m_bHashing = TRUE;
+			return;
+		}
 	}
 	CRazaCommandLineInfo::ParseParam( pszParam, bFlag, bLast );
 }
@@ -197,6 +204,7 @@ CShareazaApp::CShareazaApp()
 	,	m_bInteractive			( false )
 	,	m_bLive					( false )
 	,	m_bClosing				( false )
+	,	m_bHashing				( false )
 	,	m_bIsVistaOrNewer		( false )
 	,	m_bLimitedConnections	( false )
 	,	m_hCryptProv			( NULL )
@@ -482,6 +490,9 @@ BOOL CShareazaApp::ParseCommandLine()
 		m_cmdInfo.ParseParam( bFlag ? pszArg + 1 : pszArg, bFlag, ( k + 1 == oArgs.size() ) );
 	}
 	m_cmdInfo.ParseParam( NULL, FALSE, TRUE );
+
+	// -hash / -starthash: enable automatic library hashing (incl. on startup)
+	m_bHashing = ( m_cmdInfo.m_bHashing != FALSE );
 
 	BOOL bFirst = FALSE;
 	for (;;)

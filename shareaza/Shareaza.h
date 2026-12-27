@@ -56,6 +56,7 @@ public:
 	BOOL	m_bHelp;
 	std::wstring	m_sTask;
 	BOOL	m_bWait;
+	BOOL	m_bHashing;	// -hash / -starthash: hash unhashed library files on startup
 	std::wstring	m_sDestDir;	// -destdir <path>: target folder for AddDownload (URL/magnet on command line)
 
 private:
@@ -86,6 +87,7 @@ public:
 	volatile bool		m_bInteractive;				// Shareaza begins initialization
 	volatile bool		m_bLive;					// Shareaza fully initialized
 	volatile bool		m_bClosing;					// Shareaza begins closing
+	volatile bool		m_bHashing;					// -hash: allow automatic library hashing (incl. startup)
 	bool				m_bIsVistaOrNewer;			// Is OS Vista or newer
 	bool				m_bLimitedConnections;		// Networking is limited (XP SP2)
 	

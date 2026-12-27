@@ -161,7 +161,7 @@ void CSettings::Load()
 
 	Add( L"Gnutella1", L"ClientMode", &Gnutella1.ClientMode, MODE_LEAF, 1, MODE_AUTO, MODE_HUB );
 	Add( L"Gnutella1", L"DefaultTTL", &Gnutella1.DefaultTTL, 3, 1, 1, 3 );
-	Add( L"Gnutella1", L"EnableAlways", &Gnutella1.EnableAlways, false );
+	Add( L"Gnutella1", L"EnableAlways", &Gnutella1.EnableAlways, true );
 	Add( L"Gnutella1", L"EnableGGEP", &Gnutella1.EnableGGEP, true );
 	Add( L"Gnutella1", L"EnableOOB", &Gnutella1.EnableOOB, false );	// TODO: Change this to "true" after OOB fully implemented.
 	Add( L"Gnutella1", L"HostCount", &Gnutella1.HostCount, 15, 1, 1, 50 );
@@ -224,7 +224,7 @@ void CSettings::Load()
 	Add( L"eDonkey", L"CloseNeighboursOnConnect", &eDonkey.CloseNeighboursOnConnect, true );
 	Add( L"eDonkey", L"DefaultServerFlags", &eDonkey.DefaultServerFlags, 0xFFFFFFFF );
 	Add( L"eDonkey", L"DequeueTime", &eDonkey.DequeueTime, 3600, 60, 2, 512, L" m" );
-	Add( L"eDonkey", L"EnableAlways", &eDonkey.EnableAlways, false );
+	Add( L"eDonkey", L"EnableAlways", &eDonkey.EnableAlways, true );
 	Add( L"eDonkey", L"Endgame", &eDonkey.Endgame, true );
 	Add( L"eDonkey", L"ExtendedRequest", &eDonkey.ExtendedRequest, 2, 1, 0, 2 );
 	Add( L"eDonkey", L"FastConnect", &eDonkey.FastConnect, false );
@@ -253,7 +253,7 @@ void CSettings::Load()
 	Add( L"eDonkey", L"AutoDiscovery", &eDonkey.AutoDiscovery, true );
 
 	Add( L"DC", L"DequeueTime", &DC.DequeueTime, 5*60*1000, 1000, 2*60, 60*60, L" s" );
-	Add( L"DC", L"EnableAlways", &DC.EnableAlways, false );
+	Add( L"DC", L"EnableAlways", &DC.EnableAlways, true );
 	Add( L"DC", L"NumServers", &DC.NumServers, 1, 1, 0, 5 );
 	Add( L"DC", L"QueryThrottle", &DC.QueryThrottle, 2*60, 1, 30, 60*60, L" s" );
 	Add( L"DC", L"ReAskTime", &DC.ReAskTime, 60*1000, 1000, 30, 60*60, L" s" );

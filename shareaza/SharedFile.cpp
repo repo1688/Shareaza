@@ -1105,8 +1105,10 @@ BOOL CLibraryFile::ThreadScan(uint32_t nScanCookie, QWORD nSize, FILETIME* pTime
 	}
 	else
 	{
-		// If file is already in library but hashing was delayed - hash it again
-		if ( m_nIndex && ! IsHashed() )
+		// If file is already in library but hashing was delayed - hash it again.
+		// Without -hash/-starthash, pre-existing unhashed files are not
+		// re-queued by periodic folder scans (no automatic hashing).
+		if ( m_nIndex && ! IsHashed() && theApp.m_bHashing )
 		{
 			LibraryBuilder.Add( this );
 		}

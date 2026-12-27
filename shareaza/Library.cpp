@@ -75,7 +75,11 @@ void CLibrary::AddFile(CLibraryFile* pFile)
 		}
 		else
 		{
-			LibraryBuilder.Add( pFile ); // hash the file and add it again
+			// Hash files added at runtime (downloads, etc.). During startup
+			// (before theApp.m_bLive) only hash if -hash/-starthash was given,
+			// so a plain launch does not begin hashing automatically.
+			if ( theApp.m_bLive || theApp.m_bHashing )
+				LibraryBuilder.Add( pFile ); // hash the file and add it again
 		}
 	}
 }
