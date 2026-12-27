@@ -687,12 +687,14 @@ BOOL CDatagrams::TryWrite()
 			if ( *pTime >= tCutoff ) nUsed += *pHistory;
 		}
 
-		nLimit = Settings.Connection.OutSpeed * 128;
+		nLimit = (uint32_t)std::min( (uint64_t)Settings.Connection.OutSpeed * 128,
+			(uint64_t)0xffffffffu );
 		if ( Settings.Bandwidth.UdpOut != 0 ) nLimit = Settings.Bandwidth.UdpOut;
 
 		if ( Settings.Live.BandwidthScale < 100 )
 		{
-			nLimit = nLimit * Settings.Live.BandwidthScale / 100;
+			nLimit = (uint32_t)std::min( ( (uint64_t)nLimit * Settings.Live.BandwidthScale ) / 100,
+				(uint64_t)0xffffffffu );
 		}
 
 		nLimit = ( nUsed >= nLimit ) ? 0 : ( nLimit - nUsed );

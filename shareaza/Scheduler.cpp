@@ -56,8 +56,10 @@ void CScheduler::Execute(const std::wstring& sTaskData)
 		// No Limit
 		Settings.Bandwidth.Downloads	= 0;
 		// Reset upload limit to 90% of capacity, trimmed down to the nearest KB.
-		Settings.Bandwidth.Uploads = ( ( ( Settings.Connection.OutSpeed *
-			( 100 - Settings.Uploads.FreeBandwidthFactor ) ) / 100 ) / Bytes ) * Kilobits;
+		Settings.Bandwidth.Uploads = (uint32_t)std::min(
+			( ( ( (uint64_t)Settings.Connection.OutSpeed *
+				( 100 - Settings.Uploads.FreeBandwidthFactor ) ) / 100 ) / Bytes ) * Kilobits,
+			(uint64_t)0xffffffffu );
 		if ( ! Network.IsConnected() ) Network.Connect( TRUE );
 		break;
 
@@ -68,8 +70,10 @@ void CScheduler::Execute(const std::wstring& sTaskData)
 			// No Limit
 			Settings.Bandwidth.Downloads	= 0;
 			// Reset upload limit to 90% of capacity, trimmed down to the nearest KB.
-			Settings.Bandwidth.Uploads = ( ( ( Settings.Connection.OutSpeed *
-				( 100 - Settings.Uploads.FreeBandwidthFactor ) ) / 100 ) / Bytes ) * Kilobits;
+			Settings.Bandwidth.Uploads = (uint32_t)std::min(
+				( ( ( (uint64_t)Settings.Connection.OutSpeed *
+					( 100 - Settings.Uploads.FreeBandwidthFactor ) ) / 100 ) / Bytes ) * Kilobits,
+				(uint64_t)0xffffffffu );
 		}
 		else
 		{
@@ -77,7 +81,9 @@ void CScheduler::Execute(const std::wstring& sTaskData)
 			Settings.Bandwidth.Downloads	= (uint32_t)std::min(
 				( ( (uint64_t)Settings.Connection.InSpeed * Kilobits / Bytes ) * nLimitDown ) / 100,
 				(uint64_t)0xffffffffu );
-			Settings.Bandwidth.Uploads		= ( ( Settings.Connection.OutSpeed * Kilobits / Bytes ) * nLimitUp   ) / 100;
+			Settings.Bandwidth.Uploads		= (uint32_t)std::min(
+				( ( (uint64_t)Settings.Connection.OutSpeed * Kilobits / Bytes ) * nLimitUp   ) / 100,
+				(uint64_t)0xffffffffu );
 		}
 		if ( ! Network.IsConnected() ) Network.Connect( TRUE );
 		break;

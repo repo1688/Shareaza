@@ -136,7 +136,8 @@ uint32_t CUploads::GetBandwidth() const
 
 uint32_t CUploads::GetBandwidthLimit() const
 {
-	uint32_t nTotal = Settings.Connection.OutSpeed * 128; // Kilobits/s -> Bytes/s
+	uint32_t nTotal = (uint32_t)std::min( (uint64_t)Settings.Connection.OutSpeed * 128,
+		(uint64_t)0xffffffffu ); // Kilobits/s -> Bytes/s
 	uint32_t nLimit = Settings.Bandwidth.Uploads;
 	if ( nLimit == 0 || nLimit > nTotal ) nLimit = nTotal;
 
@@ -146,7 +147,8 @@ uint32_t CUploads::GetBandwidthLimit() const
 
 	// Limit if torrents are active
 	if ( UploadQueues.m_pTorrentQueue->m_nMinTransfers )
-		nLimit = ( nLimit * Settings.BitTorrent.BandwidthPercentage ) / 100;
+		nLimit = (uint32_t)std::min( ( (uint64_t)nLimit * Settings.BitTorrent.BandwidthPercentage ) / 100,
+			(uint64_t)0xffffffffu );
 
 	return nLimit;
 }

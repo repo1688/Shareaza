@@ -288,7 +288,8 @@ uint32_t CUploadQueues::GetMinimumDonkeyBandwidth()
 	CQuickLock oLock( m_pSection );
 
 	// Check ED2K ratio limiter
-	uint32_t nTotal = Settings.Connection.OutSpeed * 128;
+	uint32_t nTotal = (uint32_t)std::min( (uint64_t)Settings.Connection.OutSpeed * 128,
+		(uint64_t)0xffffffffu );
 	uint32_t nLimit = Settings.Bandwidth.Uploads;
 	uint32_t nDonkeyPoints = 0;
 	uint32_t nTotalPoints = 0;
@@ -309,7 +310,8 @@ uint32_t CUploadQueues::GetMinimumDonkeyBandwidth()
 	if ( nTotalPoints < 1 ) nTotalPoints = 1;
 
 
-	nBandwidth = nLimit * nDonkeyPoints / nTotalPoints;
+	nBandwidth = (uint32_t)std::min( ( (uint64_t)nLimit * nDonkeyPoints ) / nTotalPoints,
+		(uint64_t)0xffffffffu );
 
 	return nBandwidth;
 }

@@ -102,7 +102,7 @@ void CSettings::Load()
 	Add( L"Connection", L"OutSpeed", &Connection.OutSpeed, 40960 );
 #else  // LAN_MODE
 	Add( L"Connection", L"InSpeed", &Connection.InSpeed, 0xffffffffu );
-	Add( L"Connection", L"OutSpeed", &Connection.OutSpeed, 256 );
+	Add( L"Connection", L"OutSpeed", &Connection.OutSpeed, 0xffffffffu );
 #endif // LAN_MODE
 	Add( L"Connection", L"OutHost", &Connection.OutHost );
 	Add( L"Connection", L"RandomPort", &Connection.RandomPort, false );
@@ -492,10 +492,12 @@ const std::wstring CSettings::SmartVolume(QWORD nVolume, int32_t nVolumeUnits, b
 
 uint32_t CSettings::GetOutgoingBandwidth() const
 {	// This returns the available (Affected by limit) outgoing bandwidth in KB/s
+	const uint64_t nOutSpeedKBps = (uint64_t)Settings.Connection.OutSpeed / 8;
 	if ( Settings.Bandwidth.Uploads == 0 )
-		return ( Settings.Connection.OutSpeed / 8 );
+		return (uint32_t)std::min( nOutSpeedKBps, (uint64_t)0xffffffffu );
 
-	return ( std::min( ( Settings.Connection.OutSpeed / 8 ), ( Settings.Bandwidth.Uploads / Kilo ) ) );
+	return (uint32_t)std::min( nOutSpeedKBps,
+		(uint64_t)std::min( (uint64_t)Settings.Bandwidth.Uploads / Kilo, (uint64_t)0xffffffffu ) );
 }
 
 //////////////////////////////////////////////////////////////////////
