@@ -772,8 +772,18 @@ BOOL CConnection::OnRun()
 // CConnection read event handler
 
 // Read data waiting in the socket into the input buffer
+// Non-blocking sockets return WSAEWOULDBLOCK while waiting for I/O; any other
+// error means the connection is dead and must be closed, otherwise Windows
+// libuv keeps reporting AFD_POLL_DISCONNECT / AFD_POLL_SEND and spins the loop.
+static bool IsFatalSocketError( int nError )
+{
+	return nError != WSAEWOULDBLOCK && nError != WSAEINTR &&
+		nError != WSAEINPROGRESS && nError != WSAENOBUFS;
+}
+
 BOOL CConnection::OnRead()
 {
+	int nFatalError = 0;
 	CQuickLock oInputLock( *m_pInputSection );
 
 	// Make sure the socket is valid
@@ -829,19 +839,22 @@ BOOL CConnection::OnRead()
 
 		// Exit loop if an error occurs
 		if ( nRead < 0 )
+		{
+			const int nError = WSAGetLastError();
+			if ( IsFatalSocketError( nError ) ) nFatalError = nError;
 			break;
+		}
 
 		m_pInput->m_nLength	+= nRead;	// Add to the buffer size
 		nTotal				+= nRead;	// Add to the total
 		nLimit				-= nRead;	// Adjust the limit
 	}
 
-
 	// If some bytes were read, add # bytes to bandwidth meter
 	if ( nTotal ) m_mInput.Add( nTotal, tNow );
 
-	// Report success
-	return TRUE;
+	// Fatal socket error: the caller closes the connection on DoRun() failure.
+	return ( nFatalError == 0 );
 }
 
 BOOL CConnection::OnSSLRead()
@@ -916,6 +929,7 @@ BOOL CConnection::OnSSLRead()
 // Call to send the contents of the output buffer to the remote computer
 BOOL CConnection::OnWrite()
 {
+	int nFatalError = 0;
 	CQuickLock oOutputLock( *m_pOutputSection );
 
 	// Make sure the socket is valid
@@ -954,7 +968,14 @@ BOOL CConnection::OnWrite()
 
 		// Exit loop if nothing is left or an error occurs
 		if ( nSend <= 0 )
+		{
+			if ( nSend < 0 )
+			{
+				const int nError = WSAGetLastError();
+				if ( IsFatalSocketError( nError ) ) nFatalError = nError;
+			}
 			break;
+		}
 
 		pData	+= nSend;	// Move forward past the sent data
 		nTotal	+= nSend;	// Add to the total
@@ -964,12 +985,11 @@ BOOL CConnection::OnWrite()
 	// Remove sent bytes from the buffer
 	m_pOutput->Remove( nTotal );
 
-
 	// If some bytes were sent, add # bytes to bandwidth meter
 	if ( nTotal ) m_mOutput.Add( nTotal, tNow );
 
-	// Report success
-	return TRUE;
+	// Fatal socket error: the caller closes the connection on DoRun() failure.
+	return ( nFatalError == 0 );
 }
 
 BOOL CConnection::OnSSLWrite()

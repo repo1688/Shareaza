@@ -40,6 +40,9 @@ private:
 
 	void		StartPoll(CTransfer* pTransfer, SOCKET hSocket, uint64_t nGen);
 	void		StopPoll(CTransfer* pTransfer, uint64_t nGen);
+public:
+	void		WakeupWriter(CTransfer* pTransfer);
+private:
 
 	void		OnTick();
 	void		OnCheckExit();

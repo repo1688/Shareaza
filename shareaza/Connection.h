@@ -134,37 +134,49 @@ public:
 
 	inline void WriteReversed(const void* pData, const size_t nLength) throw()
 	{
-		CQuickLock oOutputLock( *m_pOutputSection );
-
-		m_pOutput->AddReversed( pData, nLength );
+		{
+			CQuickLock oOutputLock( *m_pOutputSection );
+			m_pOutput->AddReversed( pData, nLength );
+		}
+		OnOutputQueued();
 	}
+
+	virtual void OnOutputQueued() throw() {}
 
 	inline void Write(const void* pData, const size_t nLength) throw()
 	{
-		CQuickLock oOutputLock( *m_pOutputSection );
-
-		m_pOutput->Add( pData, nLength );
+		{
+			CQuickLock oOutputLock( *m_pOutputSection );
+			m_pOutput->Add( pData, nLength );
+		}
+		OnOutputQueued();
 	}
 
 	inline void Write(const std::wstring& strData, const UINT nCodePage = CP_ACP) throw()
 	{
-		CQuickLock oOutputLock( *m_pOutputSection );
-
-		m_pOutput->Print( strData, nCodePage );
+		{
+			CQuickLock oOutputLock( *m_pOutputSection );
+			m_pOutput->Print( strData, nCodePage );
+		}
+		OnOutputQueued();
 	}
 
 	inline void Write(const CBuffer* pBuffer) throw()
 	{
-		CQuickLock oOutputLock( *m_pOutputSection );
-
-		m_pOutput->Add( pBuffer->m_pBuffer, pBuffer->m_nLength );
+		{
+			CQuickLock oOutputLock( *m_pOutputSection );
+			m_pOutput->Add( pBuffer->m_pBuffer, pBuffer->m_nLength );
+		}
+		OnOutputQueued();
 	}
 
 	inline void Write(CPacket* pPacket) throw()
 	{
-		CQuickLock oOutputLock( *m_pOutputSection );
-
-		pPacket->ToBuffer( m_pOutput );
+		{
+			CQuickLock oOutputLock( *m_pOutputSection );
+			pPacket->ToBuffer( m_pOutput );
+		}
+		OnOutputQueued();
 	}
 
 	template
@@ -177,9 +189,11 @@ public:
 	inline void Write(Hashes::Hash< Descriptor, StoragePolicy,
 		CheckingPolicy, ValidationPolicy >& oHash) throw()
 	{
-		CQuickLock oOutputLock( *m_pOutputSection );
-
-		m_pOutput->Add( &oHash[ 0 ], oHash.byteCount );
+		{
+			CQuickLock oOutputLock( *m_pOutputSection );
+			m_pOutput->Add( &oHash[ 0 ], oHash.byteCount );
+		}
+		OnOutputQueued();
 	}
 
 	template

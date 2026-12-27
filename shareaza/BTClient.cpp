@@ -505,6 +505,15 @@ BOOL CBTClient::OnHandshake2()
 		wprintf( L"Creating new BT upload: %s\n", m_sAddress.c_str() );
 	m_pUploadTransfer = new CUploadTransferBT( this, m_pDownload );
 
+	// Settings.Bandwidth.Request (4096 B/s by default) is meant to throttle
+	// control traffic during handshake, not incoming BT "request" messages on
+	// an upload-only/seeding connection. Leaving it active caps incoming
+	// requests at ~240/s, which caps the upload at ~3.7 MB/s regardless of
+	// OutSpeed. Downloading connections get their input limit from
+	// CDownloadTransferBT instead.
+	if ( m_pDownloadTransfer == NULL )
+		m_mInput.pLimit = NULL;
+
 	m_bOnline = TRUE;
 
 	wprintf( L"BitTorrent coupling with %s established for \"%s\".\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );

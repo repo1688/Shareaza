@@ -82,6 +82,11 @@ void CTransfer::Close(UINT nError)
 	CConnection::Close( nError );
 }
 
+void CTransfer::OnOutputQueued() throw()
+{
+	Transfers.WakeupWriter( this );
+}
+
 //////////////////////////////////////////////////////////////////////
 // CTransfer HTTP headers
 

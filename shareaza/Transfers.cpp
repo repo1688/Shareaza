@@ -234,7 +234,8 @@ void CTransfers::StartPoll(CTransfer* pTransfer, SOCKET hSocket, uint64_t nGen)
 
 	if ( uv_poll_init_socket( UVLoop.GetLoop(), poll, hSocket ) == 0 )
 	{
-		uv_poll_start( poll, UV_READABLE | UV_WRITABLE, OnUVPoll );
+		const int nEvents = UV_READABLE | ( pTransfer->GetOutputLength() ? UV_WRITABLE : 0 );
+		uv_poll_start( poll, nEvents, OnUVPoll );
 		m_pPolls[ pTransfer ] = poll;
 	}
 	else
@@ -242,6 +243,23 @@ void CTransfers::StartPoll(CTransfer* pTransfer, SOCKET hSocket, uint64_t nGen)
 		poll->data = NULL;
 		delete poll;
 	}
+}
+
+void CTransfers::WakeupWriter(CTransfer* pTransfer)
+{
+	// Re-arm UV_WRITABLE when another thread queues output on a socket whose
+	// writable poll was disarmed after its buffer drained.
+	if ( ! UVLoop.IsRunning() )
+		return;
+	UVLoop.Post( [ this, pTransfer ]()
+	{
+		CQuickLock oLock( m_pSection );
+		if ( std::find( m_pList.begin(), m_pList.end(), pTransfer ) == m_pList.end() )
+			return;
+		auto it = m_pPolls.find( pTransfer );
+		if ( it != m_pPolls.end() )
+			uv_poll_start( it->second, UV_READABLE | UV_WRITABLE, OnUVPoll );
+	} );
 }
 
 void CTransfers::StopPoll(CTransfer* pTransfer, uint64_t nGen)
@@ -283,7 +301,7 @@ void CTransfers::OnUVTimerClosed(uv_handle_t* /*handle*/)
 		SetEvent( Transfers.m_hTimerClosed );
 }
 
-void CTransfers::OnUVPoll(uv_poll_t* handle, int status, int /*events*/)
+void CTransfers::OnUVPoll(uv_poll_t* handle, int status, int events)
 {
 	CTransfer* pTransfer = static_cast< CTransfer* >( handle->data );
 	if ( ! pTransfer )
@@ -300,7 +318,36 @@ void CTransfers::OnUVPoll(uv_poll_t* handle, int status, int /*events*/)
 		return;
 	}
 
-	pTransfer->DoRun();
+	const size_t nInBefore  = pTransfer->GetInputLength();
+	const size_t nOutBefore = pTransfer->GetOutputLength();
+	const BOOL bRun = pTransfer->DoRun();
+
+	// DoRun() may have deleted the transfer (e.g. CBTClient::Close), which
+	// clears handle->data via StopPoll(). Never touch the handle or object then.
+	if ( handle->data != pTransfer )
+		return;
+
+	if ( ! bRun || ( events & UV_DISCONNECT ) )
+	{
+		pTransfer->Close();
+		return;
+	}
+
+	// Windows libuv uv_poll uses AFD_POLL_RECEIVE / AFD_POLL_SEND, both
+	// level-triggered. Arm poll events only while DoRun() makes progress;
+	// otherwise a throttled input window, a stalled write, or a peer disconnect
+	// fires the callback ~145k times/sec and starves active transfers.
+	// OnTick() re-arms disarmed sockets periodically, and WakeupWriter()
+	// re-arms queued output from other threads immediately.
+	const size_t nInAfter  = pTransfer->GetInputLength();
+	const size_t nOutAfter = pTransfer->GetOutputLength();
+	int nEvents = 0;
+	if ( nInBefore != nInAfter || nOutBefore != nOutAfter )
+	{
+		nEvents |= UV_READABLE;
+		if ( nOutAfter ) nEvents |= UV_WRITABLE;
+	}
+	uv_poll_start( handle, nEvents, OnUVPoll );
 }
 
 void CTransfers::OnUVPollClosed(uv_handle_t* handle)
@@ -335,6 +382,17 @@ void CTransfers::OnTick()
 		return;
 
 	Uploads.OnRun();
+
+	// Re-arm sockets whose poll was disarmed after a zero-progress event (e.g.
+	// a throttle window or a connect in progress). 20 checks/sec cannot spin
+	// the loop, but guarantees no readable or writable readiness is stranded.
+	{
+		CQuickLock oLock( m_pSection );
+		for ( auto& [pTransfer, poll] : m_pPolls )
+		{
+			uv_poll_start( poll, UV_READABLE | UV_WRITABLE, OnUVPoll );
+		}
+	}
 
 	OnCheckExit();
 

@@ -294,7 +294,8 @@ BOOL CUploadTransferBT::ServeRequests()
 
 	for ( ;; )
 	{
-		if ( m_pClient->GetOutputLength() > nBufferLimit ) return TRUE;
+		if ( m_pClient->GetOutputLength() > nBufferLimit )
+			return TRUE;
 
 		while ( ! m_oRequested.empty() && ( m_nLength == SIZE_UNKNOWN || m_nLength == 0 ) )
 		{
@@ -313,8 +314,6 @@ BOOL CUploadTransferBT::ServeRequests()
 		if ( m_nLength != SIZE_UNKNOWN && m_nLength != 0 && m_pDownload->m_pTorrent.m_nBlockSize != 0 )
 		{
 			if ( ! OpenFile() ) return FALSE;
-
-			wprintf( L"Sending upload content range %I64i-%I64i from \"%s\" to host %s (%s).\n", m_nOffset, m_nOffset + m_nLength - 1, m_sName.c_str(), m_sAddress.c_str(), L"BT" );
 
 			CBuffer pBuffer;
 			pBuffer.EnsureBuffer( (size_t)m_nLength );
@@ -335,11 +334,16 @@ BOOL CUploadTransferBT::ServeRequests()
 			m_pDownload->m_pTorrent.m_nTotalUpload += m_nLength;
 
 			m_oServed.push_back( Fragments::Fragment( m_nOffset, m_nOffset + m_nLength ) );
+			// m_oServed is a linear queue used only to suppress duplicate
+			// requests; bounding it keeps the O(N) duplicate checks cheap.
+			while ( m_oServed.size() > 256 )
+				m_oServed.pop_front();
 			m_pBaseFile->AddFragment( m_nOffset, m_nLength );
 
 			m_nState	= upsUploading;
 			m_nLength	= SIZE_UNKNOWN;
-			if ( m_oRequested.empty() ) return TRUE;
+			if ( m_oRequested.empty() )
+				return TRUE;
 		}
 		else
 		{

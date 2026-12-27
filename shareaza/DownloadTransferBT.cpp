@@ -82,7 +82,13 @@ void CDownloadTransferBT::Close(TRISTATE bKeepSource, uint32_t nRetryAfter)
 		m_pClient->m_pDownloadTransfer = NULL;
 		if ( m_pClient->IsOnline() )
 		{
-			m_pClient->m_mInput.pLimit = &Settings.Bandwidth.Request;
+			// Once the download transfer is gone, a remaining BT connection is
+			// upload-only (seeding). Do not clamp m_mInput.pLimit to
+			// Settings.Bandwidth.Request (4096 B/s by default): incoming BEP-3
+			// "request" messages would be throttled to ~240 requests/s, capping
+			// the upload at ~3.7 MB/s regardless of OutSpeed.
+			m_pClient->m_mInput.pLimit = ( m_pClient->m_pUploadTransfer != NULL )
+				? NULL : &Settings.Bandwidth.Request;
 
 			m_pClient->NotInterested();
 		}
@@ -216,6 +222,10 @@ BOOL CDownloadTransferBT::OnConnected()
 	{
 		// This source is only here to push start torrent uploads. (We don't want to download)
 		m_bInterested = FALSE;
+		// Incoming BEP-3 "request" messages must not inherit the handshake's
+		// Settings.Bandwidth.Request limit (4096 B/s): that caps requests at
+		// ~240/s and the resulting upload at ~3.7 MB/s regardless of OutSpeed.
+		m_pClient->m_mInput.pLimit = NULL;
 		wprintf( L"Initiated push start for upload to %s\n", m_sAddress.c_str() );
 	}
 	else

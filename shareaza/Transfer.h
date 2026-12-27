@@ -29,6 +29,7 @@ public:
 	virtual BOOL	SSLConnectTo(const IN_ADDR* pAddress, uint16_t nPort);
 	virtual void	AttachTo(CConnection* pConnection);
 	virtual void	Close(UINT nError = 0);
+	virtual void	OnOutputQueued() throw();
 
 protected:
 	void			ClearHeaders();
