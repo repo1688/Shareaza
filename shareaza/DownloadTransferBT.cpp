@@ -169,6 +169,10 @@ BOOL CDownloadTransferBT::OnRun()
 					Fragments::Fragment( nOffset, nOffset + nLength ) );
 			}
 		}
+		// Torrent metadata may have arrived after the peer's bitfield. Re-evaluate
+		// interest here, otherwise SendFragmentRequests() returns early on
+		// !m_bInterested and never issues a single block request.
+		ShowInterest();
 		bShowInterest = TRUE;
 	}
 
@@ -492,8 +496,8 @@ bool CDownloadTransferBT::SendFragmentRequests()
 				if ( nFreePipe < nLength / Settings.BitTorrent.RequestSize )
 					ChunkifyRequest( &nOffset, &nLength, Settings.BitTorrent.RequestSize * nFreePipe, FALSE );
 
-				uint32_t nChunkLength = Settings.BitTorrent.RequestSize;
-				uint32_t nChunkStart = nOffset;
+				QWORD nChunkLength = Settings.BitTorrent.RequestSize;
+				QWORD nChunkStart = nOffset;
 
 				for (;nFreePipe && nOffset + nLength > nChunkStart; nFreePipe--, nChunkStart += nChunkLength )
 				{
