@@ -1819,13 +1819,13 @@ void CQueryHit::Resolve()
 
 BOOL CQueryHit::ParseXML(CXMLElement* pMetaData, uint32_t nRealIndex)
 {
-	for ( POSITION pos1 = pMetaData->GetElementIterator() ; pos1 ; )
+	for ( auto pos1 = pMetaData->GetElements().begin() ; pos1 != pMetaData->GetElements().end() ; )
 	{
-		CXMLElement* pXML = pMetaData->GetNextElement( pos1 );
+		CXMLElement* pXML = *pos1++;
 
-		for ( POSITION pos2 = pXML->GetElementIterator() ; pos2 ; )
+		for ( auto pos2 = pXML->GetElements().begin() ; pos2 != pXML->GetElements().end() ; )
 		{
-			CXMLElement* pHit = pXML->GetNextElement( pos2 );
+			CXMLElement* pHit = *pos2++;
 
 			std::wstring sIndex = pHit->GetAttributeValue( L"index", L"-1" );
 			if ( _wtoi( sIndex.c_str() ) == (int32_t)nRealIndex )

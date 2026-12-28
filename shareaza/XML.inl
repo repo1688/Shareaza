@@ -94,32 +94,6 @@ inline CXMLElement* CXMLElement::GetFirstElement() const
 	return m_pElements.front();
 }
 
-inline POSITION CXMLElement::GetElementIterator() const
-{
-	if ( m_pElements.empty() ) return NULL;
-	auto pIt = new CListCompat<CXMLElement*>::const_iterator( m_pElements.begin() );
-	return (POSITION)pIt;
-}
-
-inline CXMLElement* CXMLElement::GetNextElement(POSITION& pos) const
-{
-	auto pIt = (CListCompat<CXMLElement*>::const_iterator*)pos;
-	if ( *pIt != m_pElements.end() )
-	{
-		CXMLElement* pElement = *(*pIt);
-		++(*pIt);
-		if ( *pIt == m_pElements.end() )
-		{
-			delete pIt;
-			pos = NULL;
-		}
-		return pElement;
-	}
-	delete pIt;
-	pos = NULL;
-	return NULL;
-}
-
 inline CXMLElement* CXMLElement::GetElementByName(const wchar_t* pszName) const
 {
 	assert( pszName && *pszName );
@@ -151,35 +125,9 @@ inline void CXMLElement::RemoveElement(CXMLElement* pElement)
 //////////////////////////////////////////////////////////////////////
 // CXMLElement attribute access
 
-// Phase 3: CMap -> std::map, POSITION hack uses heap-allocated const_iterator
 inline int32_t CXMLElement::GetAttributeCount() const
 {
 	return (int32_t)m_pAttributes.size();
-}
-
-inline POSITION CXMLElement::GetAttributeIterator() const
-{
-	auto pIt = new decltype(m_pAttributes)::const_iterator( m_pAttributes.begin() );
-	return (POSITION)pIt;
-}
-
-inline CXMLAttribute* CXMLElement::GetNextAttribute(POSITION& pos) const
-{
-	auto pIt = (decltype(m_pAttributes)::const_iterator*)pos;
-	if ( *pIt != m_pAttributes.end() )
-	{
-		CXMLAttribute* pAttribute = (*pIt)->second;
-		++(*pIt);
-		if ( *pIt == m_pAttributes.end() )
-		{
-			delete pIt;
-			pos = NULL;
-		}
-		return pAttribute;
-	}
-	delete pIt;
-	pos = NULL;
-	return NULL;
 }
 
 inline CXMLAttribute* CXMLElement::GetAttribute(const wchar_t* pszName) const

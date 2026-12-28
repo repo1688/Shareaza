@@ -57,9 +57,8 @@ CHostCache::CHostCache() :
 
 void CHostCache::Clear()
 {
-	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
+	for ( CHostCacheList* pCache : m_pList )
 	{
-		CHostCacheList* pCache = m_pList.GetNext( pos );
 		pCache->Clear();
 	}
 }
@@ -213,9 +212,9 @@ void CHostCache::PruneOldHosts()
 	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 	if ( tNow  > m_tLastPruneTime + 60 ) // Every minute
 	{
-		for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
+		for ( CHostCacheList* pCache : m_pList )
 		{
-			m_pList.GetNext( pos )->PruneOldHosts( tNow );
+			pCache->PruneOldHosts( tNow );
 		}
 
 		m_tLastPruneTime = tNow;
@@ -227,9 +226,8 @@ void CHostCache::PruneOldHosts()
 
 CHostCacheHostPtr CHostCache::Find(const IN_ADDR* pAddress) const
 {
-	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
+	for ( CHostCacheList* pCache : m_pList )
 	{
-		CHostCacheList* pCache = m_pList.GetNext( pos );
 		if ( CHostCacheHostPtr pHost = pCache->Find( pAddress ) ) return pHost;
 	}
 	return NULL;
@@ -237,9 +235,8 @@ CHostCacheHostPtr CHostCache::Find(const IN_ADDR* pAddress) const
 
 CHostCacheHostPtr CHostCache::Find(const IN6_ADDR* pAddress) const
 {
-	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
+	for ( CHostCacheList* pCache : m_pList )
 	{
-		CHostCacheList* pCache = m_pList.GetNext( pos );
 		if ( CHostCacheHostPtr pHost = pCache->Find( pAddress ) ) return pHost;
 	}
 	return NULL;
@@ -247,9 +244,8 @@ CHostCacheHostPtr CHostCache::Find(const IN6_ADDR* pAddress) const
 
 CHostCacheHostPtr CHostCache::Find(const wchar_t* szAddress) const
 {
-	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
+	for ( CHostCacheList* pCache : m_pList )
 	{
-		CHostCacheList* pCache = m_pList.GetNext( pos );
 		if ( CHostCacheHostPtr pHost = pCache->Find( szAddress ) ) return pHost;
 	}
 	return NULL;
@@ -257,9 +253,8 @@ CHostCacheHostPtr CHostCache::Find(const wchar_t* szAddress) const
 
 BOOL CHostCache::Check(const CHostCacheHostPtr pHost) const
 {
-	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
+	for ( CHostCacheList* pCache : m_pList )
 	{
-		CHostCacheList* pCache = m_pList.GetNext( pos );
 		if ( pCache->Check( pHost ) ) return TRUE;
 	}
 	return FALSE;
@@ -267,27 +262,24 @@ BOOL CHostCache::Check(const CHostCacheHostPtr pHost) const
 
 void CHostCache::Remove(CHostCacheHostPtr pHost)
 {
-	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
+	for ( CHostCacheList* pCache : m_pList )
 	{
-		CHostCacheList* pCache = m_pList.GetNext( pos );
 		pCache->Remove( pHost );
 	}
 }
 
 void CHostCache::SanityCheck()
 {
-	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
+	for ( CHostCacheList* pCache : m_pList )
 	{
-		CHostCacheList* pCache = m_pList.GetNext( pos );
 		pCache->SanityCheck();
 	}
 }
 
 void CHostCache::OnResolve(PROTOCOLID nProtocol, const wchar_t* szAddress, const IN_ADDR* pAddress, uint16_t nPort)
 {
-	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
+	for ( CHostCacheList* pCache : m_pList )
 	{
-		CHostCacheList* pCache = m_pList.GetNext( pos );
 		if ( nProtocol == PROTOCOL_NULL || nProtocol == pCache->m_nProtocol )
 			pCache->OnResolve( szAddress, pAddress, nPort );
 	}
@@ -295,9 +287,8 @@ void CHostCache::OnResolve(PROTOCOLID nProtocol, const wchar_t* szAddress, const
 
 void CHostCache::OnFailure(const IN_ADDR* pAddress, uint16_t nPort, PROTOCOLID nProtocol, bool bRemove)
 {
-	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
+	for ( CHostCacheList* pCache : m_pList )
 	{
-		CHostCacheList* pCache = m_pList.GetNext( pos );
 		if ( nProtocol == PROTOCOL_NULL || nProtocol == pCache->m_nProtocol )
 			pCache->OnFailure( pAddress, nPort, bRemove );
 	}
@@ -305,9 +296,8 @@ void CHostCache::OnFailure(const IN_ADDR* pAddress, uint16_t nPort, PROTOCOLID n
 
 void CHostCache::OnFailure(const IN6_ADDR* pAddress, uint16_t nPort, PROTOCOLID nProtocol, bool bRemove)
 {
-	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
+	for ( CHostCacheList* pCache : m_pList )
 	{
-		CHostCacheList* pCache = m_pList.GetNext( pos );
 		if ( nProtocol == PROTOCOL_NULL || nProtocol == pCache->m_nProtocol )
 			pCache->OnFailure( pAddress, nPort, bRemove );
 	}
@@ -315,9 +305,8 @@ void CHostCache::OnFailure(const IN6_ADDR* pAddress, uint16_t nPort, PROTOCOLID 
 
 void CHostCache::OnSuccess(const IN_ADDR* pAddress, uint16_t nPort, PROTOCOLID nProtocol, bool bUpdate)
 {
-	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
+	for ( CHostCacheList* pCache : m_pList )
 	{
-		CHostCacheList* pCache = m_pList.GetNext( pos );
 		if ( nProtocol == PROTOCOL_NULL || nProtocol == pCache->m_nProtocol )
 			pCache->OnSuccess( pAddress, nPort, bUpdate );
 	}
@@ -325,9 +314,8 @@ void CHostCache::OnSuccess(const IN_ADDR* pAddress, uint16_t nPort, PROTOCOLID n
 
 void CHostCache::OnSuccess(const IN6_ADDR* pAddress, uint16_t nPort, PROTOCOLID nProtocol, bool bUpdate)
 {
-	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
+	for ( CHostCacheList* pCache : m_pList )
 	{
-		CHostCacheList* pCache = m_pList.GetNext( pos );
 		if ( nProtocol == PROTOCOL_NULL || nProtocol == pCache->m_nProtocol )
 			pCache->OnSuccess( pAddress, nPort, bUpdate );
 	}
@@ -1133,9 +1121,9 @@ int32_t CHostCache::ImportHubList(HANDLE hFile)
 		{ delete pHublist; return FALSE; }
 
 	int32_t nHubs = 0;
-	for ( POSITION pos = pHubs->GetElementIterator() ; pos ; )
+	for ( auto pos = pHubs->GetElements().begin() ; pos != pHubs->GetElements().end() ; )
 	{
-		CXMLElement* pHub = pHubs->GetNextElement( pos );
+		CXMLElement* pHub = *pos++;
 		if ( pHub->IsNamed( L"Hub" ) )
 		{
 			std::wstring sAddress = pHub->GetAttributeValue( L"Address" );

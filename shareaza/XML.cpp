@@ -76,9 +76,9 @@ CXMLElement* CXMLElement::Clone(CXMLElement* pParent) const
 	CXMLElement* pClone = new CXMLElement( pParent, m_sName.c_str() );
 	if ( ! pClone ) return NULL; // Out of memory
 
-	for ( POSITION pos = GetAttributeIterator() ; pos ; )
+	for ( auto pos = m_pAttributes.begin() ; pos != m_pAttributes.end() ; )
 	{
-		CXMLAttribute* pAttribute = GetNextAttribute( pos )->Clone( pClone );
+		CXMLAttribute* pAttribute = (pos++)->second->Clone( pClone );
 		if ( ! pAttribute ) return NULL; // Out of memory
 		
 		std::wstring strNameLC( pAttribute->m_sName );
@@ -92,9 +92,9 @@ CXMLElement* CXMLElement::Clone(CXMLElement* pParent) const
 		pClone->m_pAttributes[ strNameLC ] = pAttribute;
 	}
 
-	for ( POSITION pos = GetElementIterator() ; pos ; )
+	for ( auto pos = m_pElements.begin() ; pos != m_pElements.end() ; )
 	{
-		const CXMLElement* pElement = GetNextElement( pos );
+		const CXMLElement* pElement = *pos++;
 		pClone->m_pElements.push_back( pElement->Clone( pClone ) );
 	}
 
@@ -111,21 +111,20 @@ CXMLElement* CXMLElement::Prefix(const std::wstring& sPrefix, CXMLElement* pPare
 	{
 		pCloned->SetName( ( sPrefix + pCloned->GetName() ).c_str() );
 
-		for ( POSITION pos = pCloned->GetElementIterator() ; pos ; )
+		for ( auto pos = pCloned->GetElements().begin() ; pos != pCloned->GetElements().end() ; )
 		{
-			CXMLElement* pNode = pCloned->GetNextElement( pos );
+			CXMLElement* pNode = *pos++;
 			pNode->SetName( ( sPrefix + pNode->GetName() ).c_str() );
 		}
 
 		// 属性的 SetName 会在属性映射中移动条目（RemoveKey + SetAt），
 		// 必须先快照指针再改名，避免迭代中修改映射导致重名项被二次加前缀或被跳过
-		CListCompat< CXMLAttribute* > pAttributes;
-		for ( POSITION pos = pCloned->GetAttributeIterator() ; pos ; )
-			pAttributes.push_back( pCloned->GetNextAttribute( pos ) );
+		std::list< CXMLAttribute* > pAttributes;
+		for ( auto pos = pCloned->GetAttributes().begin() ; pos != pCloned->GetAttributes().end() ; )
+			pAttributes.push_back( (pos++)->second );
 
-		for ( POSITION pos = pAttributes.GetHeadPosition() ; pos ; )
+		for ( CXMLAttribute* pNode : pAttributes )
 		{
-			CXMLAttribute* pNode = pAttributes.GetNext( pos );
 			pNode->SetName( ( sPrefix + pNode->GetName() ).c_str() );
 		}
 	}
@@ -137,9 +136,9 @@ CXMLElement* CXMLElement::Prefix(const std::wstring& sPrefix, CXMLElement* pPare
 
 void CXMLElement::DeleteAllElements()
 {
-	for ( POSITION pos = m_pElements.GetHeadPosition() ; pos ; )
+	for ( CXMLElement* pElement : m_pElements )
 	{
-		delete m_pElements.GetNext( pos );
+		delete pElement;
 	}
 	m_pElements.clear();
 }
@@ -190,17 +189,16 @@ void CXMLElement::ToString(std::wstring& strXML, BOOL bNewline) const
 	strXML += L'<';
 	strXML += m_sName;
 
-	POSITION pos = GetAttributeIterator();
-	for ( ; pos ; )
+	for ( auto pos = m_pAttributes.begin() ; pos != m_pAttributes.end() ; )
 	{
 		strXML += L' ';
-		const CXMLAttribute* pAttribute = GetNextAttribute( pos );
+		const CXMLAttribute* pAttribute = (pos++)->second;
 		pAttribute->ToString( strXML );
 	}
 
-	pos = GetElementIterator();
+	auto pos = m_pElements.begin();
 
-	if ( pos == NULL && m_sValue.empty() )
+	if ( m_pElements.empty() && m_sValue.empty() )
 	{
 		strXML += _P(L"/>");
 		if ( bNewline )
@@ -209,12 +207,12 @@ void CXMLElement::ToString(std::wstring& strXML, BOOL bNewline) const
 	}
 
 	strXML += L'>';
-	if ( bNewline && pos )
+	if ( bNewline && ! m_pElements.empty() )
 		strXML += _P(L"\r\n");
 
-	while ( pos )
+	while ( pos != m_pElements.end() )
 	{
-		const CXMLElement* pElement = GetNextElement( pos );
+		const CXMLElement* pElement = *pos++;
 		pElement->ToString( strXML, bNewline );
 	}
 
@@ -505,26 +503,26 @@ BOOL CXMLElement::Equals(const CXMLElement* pXML) const
 	if ( GetAttributeCount() != pXML->GetAttributeCount() ) return FALSE;
 	if ( GetElementCount() != pXML->GetElementCount() ) return FALSE;
 
-	for ( POSITION pos = GetAttributeIterator() ; pos ; )
+	for ( auto pos = m_pAttributes.begin() ; pos != m_pAttributes.end() ; )
 	{
-		const CXMLAttribute* pAttribute1 = GetNextAttribute( pos );
+		const CXMLAttribute* pAttribute1 = (pos++)->second;
 		const CXMLAttribute* pAttribute2 = pXML->GetAttribute( pAttribute1->m_sName.c_str() );
 		if ( pAttribute2 == NULL ) return FALSE;
 		if ( ! pAttribute1->Equals( pAttribute2 ) ) return FALSE;
 	}
 
-	POSITION pos1 = GetElementIterator();
-	POSITION pos2 = pXML->GetElementIterator();
+	auto pos1 = m_pElements.begin();
+	auto pos2 = pXML->GetElements().begin();
 
-	for ( ; pos1 && pos2 ; )
+	for ( ; pos1 != m_pElements.end() && pos2 != pXML->m_pElements.end() ; )
 	{
-		const CXMLElement* pElement1 = GetNextElement( pos1 );
-		const CXMLElement* pElement2 = pXML->GetNextElement( pos2 );
+		const CXMLElement* pElement1 = *pos1++;
+		const CXMLElement* pElement2 = *pos2++;
 		if ( pElement1 == NULL || pElement2 == NULL ) return FALSE;
 		if ( ! pElement1->Equals( pElement2 ) ) return FALSE;
 	}
 
-	if ( pos1 != NULL || pos2 != NULL ) return FALSE;
+	
 
 	return TRUE;
 }
@@ -548,9 +546,9 @@ BOOL CXMLElement::Merge(const CXMLElement* pInput, BOOL bOverwrite)
 
 	BOOL bChanged = FALSE;
 
-	for ( POSITION pos = pInput->GetElementIterator() ; pos ; )
+	for ( auto pos = pInput->GetElements().begin() ; pos != pInput->GetElements().end() ; )
 	{
-		const CXMLElement* pElement	= pInput->GetNextElement( pos );
+		const CXMLElement* pElement	= *pos++;
 		CXMLElement* pTarget	= GetElementByName( pElement->m_sName.c_str() );
 
 		if ( pTarget == NULL )
@@ -564,9 +562,9 @@ BOOL CXMLElement::Merge(const CXMLElement* pInput, BOOL bOverwrite)
 		}
 	}
 
-	for ( POSITION pos = pInput->GetAttributeIterator() ; pos ; )
+	for ( auto pos = pInput->GetAttributes().begin() ; pos != pInput->GetAttributes().end() ; )
 	{
-		const CXMLAttribute* pAttribute	= pInput->GetNextAttribute( pos );
+		const CXMLAttribute* pAttribute	= (pos++)->second;
 		CXMLAttribute* pTarget		= GetAttribute( pAttribute->m_sName.c_str() );
 
 		if ( pTarget == NULL )
@@ -599,9 +597,9 @@ BOOL CXMLElement::Merge(const CXMLElement* pInput, BOOL bOverwrite)
 
 void CXMLElement::AddRecursiveWords(std::wstring& strWords) const
 {
-	for ( POSITION pos = GetAttributeIterator() ; pos ; )
+	for ( auto pos = m_pAttributes.begin() ; pos != m_pAttributes.end() ; )
 	{
-		const CXMLAttribute* pAttribute = GetNextAttribute( pos );
+		const CXMLAttribute* pAttribute = (pos++)->second;
 		std::wstring strText = pAttribute->GetName();
 
 		if ( strText.find(  ':'  ) != std::wstring::npos ) continue;
@@ -611,9 +609,9 @@ void CXMLElement::AddRecursiveWords(std::wstring& strWords) const
 		strWords += pAttribute->GetValue();
 	}
 
-	for ( POSITION pos = GetElementIterator() ; pos ; )
+	for ( auto pos = m_pElements.begin() ; pos != m_pElements.end() ; )
 	{
-		GetNextElement( pos )->AddRecursiveWords( strWords );
+		(*pos++)->AddRecursiveWords( strWords );
 	}
 
 	if ( m_sValue.length() )

@@ -14,7 +14,6 @@ CSchema::CSchema()
 	: m_nType			( stFile )
 	, m_bPrivate		( FALSE )
 {
-	m_pTypeFilters.reserve( 127 );
 }
 
 CSchema::~CSchema()
@@ -25,28 +24,14 @@ CSchema::~CSchema()
 //////////////////////////////////////////////////////////////////////
 // CSchema member access
 
-POSITION CSchema::GetFilterIterator() const
-{
-	return m_pTypeFilters.GetStartPosition();
-}
-
-void CSchema::GetNextFilter(POSITION& pos, std::wstring& sType, BOOL& bResult) const
-{
-	m_pTypeFilters.GetNextAssoc( pos, sType, bResult );
-}
-
-
 std::wstring CSchema::GetFilterSet() const
 {
 	std::wstring sFilters = L"|";
-	for ( POSITION pos = m_pTypeFilters.GetStartPosition(); pos; )
+	for ( const auto& entry : m_pTypeFilters )
 	{
-		std::wstring sType;
-		BOOL bResult;
-		m_pTypeFilters.GetNextAssoc( pos, sType, bResult );
-		if ( bResult )
+		if ( entry.second )
 		{
-			sFilters += sType;
+			sFilters += entry.first;
 			sFilters += L'|';
 		}
 	}
@@ -54,24 +39,13 @@ std::wstring CSchema::GetFilterSet() const
 	return sFilters;
 }
 
-POSITION CSchema::GetMemberIterator() const
-{
-	return m_pMembers.GetHeadPosition();
-}
-
-CSchemaMemberPtr CSchema::GetNextMember(POSITION& pos) const
-{
-	return m_pMembers.GetNext( pos );
-}
-
 
 CSchemaMember* CSchema::GetWritableMember(const wchar_t* pszName) const
 {
 	if ( !pszName || !*pszName ) return NULL;
 
-	for ( POSITION pos = m_pMembers.GetHeadPosition(); pos; )
+	for ( CSchemaMember* pMember : m_pMembers )
 	{
-		CSchemaMember* pMember = m_pMembers.GetNext( pos );
 		if ( _wcsicmp( pMember->m_sName.c_str(), pszName ) == 0 ) return pMember;
 	}
 	return NULL;
@@ -83,9 +57,9 @@ CSchemaMember* CSchema::GetWritableMember(const wchar_t* pszName) const
 
 void CSchema::Clear()
 {
-	for ( POSITION pos = m_pMembers.GetHeadPosition(); pos ; )
+	for ( CSchemaMember* pMember : m_pMembers )
 	{
-		delete m_pMembers.GetNext( pos );
+		delete pMember;
 	}
 
 	m_pMembers.clear();
@@ -158,9 +132,9 @@ BOOL CSchema::LoadSchema(const wchar_t* pszFile)
 	
 	if ( const CXMLElement* pMapping = pRoot->GetElementByName( L"mapping" ) )
 	{
-		for ( POSITION pos = pMapping->GetElementIterator() ; pos ; )
+		for ( auto pos = pMapping->GetElements().begin() ; pos != pMapping->GetElements().end() ; )
 		{
-			if ( const CXMLElement* pNetwork = pMapping->GetNextElement( pos ) )
+			if ( const CXMLElement* pNetwork = *pos++ )
 			{
 				BOOL bFound = pNetwork->IsNamed( L"network" );
 
@@ -188,9 +162,9 @@ BOOL CSchema::LoadPrimary(const CXMLElement* pRoot, const CXMLElement* pType)
 	if ( ! pType->IsNamed( L"complexType" ) &&
 		 ! pType->IsNamed( L"all" ) ) return FALSE;
 
-	for ( POSITION pos = pType->GetElementIterator() ; pos ; )
+	for ( auto pos = pType->GetElements().begin() ; pos != pType->GetElements().end() ; )
 	{
-		const CXMLElement* pElement	= pType->GetNextElement( pos );
+		const CXMLElement* pElement	= *pos++;
 		const std::wstring strElement = pElement->GetName();
 
 		if ( _wcsicmp( strElement.c_str(), L"attribute" ) == 0 ||
@@ -221,9 +195,9 @@ const CXMLElement* CSchema::GetType(const CXMLElement* pRoot, const wchar_t* psz
 {
 	if ( ! pszName || ! *pszName ) return NULL;
 
-	for ( POSITION pos = pRoot->GetElementIterator() ; pos ; )
+	for ( auto pos = pRoot->GetElements().begin() ; pos != pRoot->GetElements().end() ; )
 	{
-		const CXMLElement* pElement = pRoot->GetNextElement( pos );
+		const CXMLElement* pElement = *pos++;
 
 		const std::wstring strElement = pElement->GetName();
 
@@ -255,9 +229,9 @@ BOOL CSchema::LoadDescriptor(const wchar_t* pszFile)
 		return FALSE;
 	}
 	
-	for ( POSITION pos = pRoot->GetElementIterator() ; pos ; )
+	for ( auto pos = pRoot->GetElements().begin() ; pos != pRoot->GetElements().end() ; )
 	{
-		const CXMLElement* pElement = pRoot->GetNextElement( pos );
+		const CXMLElement* pElement = *pos++;
 		
 		if ( pElement->IsNamed( L"object" ) )
 		{
@@ -298,9 +272,9 @@ BOOL CSchema::LoadDescriptor(const wchar_t* pszFile)
 
 void CSchema::LoadDescriptorTitles(const CXMLElement* pElement)
 {
-	for ( POSITION pos = pElement->GetElementIterator() ; pos ; )
+	for ( auto pos = pElement->GetElements().begin() ; pos != pElement->GetElements().end() ; )
 	{
-		const CXMLElement* pTitle = pElement->GetNextElement( pos );
+		const CXMLElement* pTitle = *pos++;
 
 		if ( pTitle->IsNamed( L"title" ) )
 		{
@@ -321,9 +295,9 @@ void CSchema::LoadDescriptorMembers(const CXMLElement* pElement)
 {
 	BOOL bPrompt = FALSE;
 	
-	for ( POSITION pos = pElement->GetElementIterator() ; pos ; )
+	for ( auto pos = pElement->GetElements().begin() ; pos != pElement->GetElements().end() ; )
 	{
-		const CXMLElement* pDisplay = pElement->GetNextElement( pos );
+		const CXMLElement* pDisplay = *pos++;
 		
 		if ( pDisplay->IsNamed( L"member" ) )
 		{
@@ -339,17 +313,17 @@ void CSchema::LoadDescriptorMembers(const CXMLElement* pElement)
 	
 	if ( bPrompt ) return;
 	
-	for ( POSITION pos = m_pMembers.GetHeadPosition(); pos ; )
+	for ( CSchemaMember* pMember : m_pMembers )
 	{
-		m_pMembers.GetNext( pos )->m_bPrompt = TRUE;
+		pMember->m_bPrompt = TRUE;
 	}
 }
 
 void CSchema::LoadDescriptorExtends(const CXMLElement* pElement)
 {
-	for ( POSITION pos = pElement->GetElementIterator() ; pos ; )
+	for ( auto pos = pElement->GetElements().begin() ; pos != pElement->GetElements().end() ; )
 	{
-		const CXMLElement* pExtend = pElement->GetNextElement( pos );
+		const CXMLElement* pExtend = *pos++;
 
 		if ( pExtend->IsNamed( L"schema" ) )
 		{
@@ -361,9 +335,9 @@ void CSchema::LoadDescriptorExtends(const CXMLElement* pElement)
 
 void CSchema::LoadDescriptorTypeFilter(const CXMLElement* pElement)
 {
-	for ( POSITION pos = pElement->GetElementIterator() ; pos ; )
+	for ( auto pos = pElement->GetElements().begin() ; pos != pElement->GetElements().end() ; )
 	{
-		const CXMLElement* pType = pElement->GetNextElement( pos );
+		const CXMLElement* pType = *pos++;
 
 		if ( _wcsicmp( pType->GetName().c_str(), L"type" ) == 0 )
 		{
@@ -374,9 +348,9 @@ void CSchema::LoadDescriptorTypeFilter(const CXMLElement* pElement)
 
 void CSchema::LoadDescriptorHeaderContent(const CXMLElement* pElement)
 {
-	for ( POSITION pos = pElement->GetElementIterator() ; pos ; )
+	for ( auto pos = pElement->GetElements().begin() ; pos != pElement->GetElements().end() ; )
 	{
-		const CXMLElement* pXML = pElement->GetNextElement( pos );
+		const CXMLElement* pXML = *pos++;
 		
 		BOOL bLanguage = _wcsicmp( pXML->GetAttributeValue( L"language" ).c_str(), Settings.General.Language.c_str() ) == 0;
 
@@ -416,9 +390,8 @@ BOOL CSchema::Validate(CXMLElement* pXML, BOOL bFix) const
 	if ( pBody == NULL ) return FALSE;
 	if ( ! pBody->IsNamed( m_sSingular.c_str() ) ) return FALSE;
 	
-	for ( POSITION pos = m_pMembers.GetHeadPosition(); pos ; )
+	for ( CSchemaMemberPtr pMember : m_pMembers )
 	{
-		CSchemaMemberPtr pMember = m_pMembers.GetNext( pos );
 		
 		std::wstring str = pMember->GetValueFrom( pBody, NO_VALUE, FALSE );
 		if ( str == NO_VALUE ) continue;
@@ -489,9 +462,8 @@ std::wstring CSchema::GetIndexedWords(const CXMLElement* pXML) const
 	
 	if ( pXML == NULL ) return str;
 	
-	for ( POSITION pos = m_pMembers.GetHeadPosition(); pos ; )
+	for ( CSchemaMemberPtr pMember : m_pMembers )
 	{
-		CSchemaMemberPtr pMember = m_pMembers.GetNext( pos );
 		
 		if ( pMember->m_bIndexed )
 		{

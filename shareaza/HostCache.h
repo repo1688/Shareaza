@@ -422,7 +422,7 @@ public:
 	}
 
 protected:
-	CListCompat< CHostCacheList* >	m_pList;
+	std::list< CHostCacheList* >	m_pList;
 	mutable CRazaCriticalSection	m_pSection;
 	uint32_t						m_tLastPruneTime;
 

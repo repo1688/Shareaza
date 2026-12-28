@@ -40,7 +40,7 @@ struct CRegistry
 
 	static BOOL	DeleteValue(const wchar_t* pszSection, const wchar_t* pszName, const wchar_t* pszSubKey = NULL);
 
-	static void	GetValueNames(const wchar_t* pszSection, CListCompat<std::wstring>& oNames, const wchar_t* pszSubKey = NULL);
+	static void	GetValueNames(const wchar_t* pszSection, std::list<std::wstring>& oNames, const wchar_t* pszSubKey = NULL);
 
 	static void	BeginBatch();
 	static void	EndBatch();

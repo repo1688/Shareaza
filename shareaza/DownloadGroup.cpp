@@ -170,13 +170,11 @@ void CDownloadGroup::SetSchema(const wchar_t* pszURI, BOOL bRemoveOldFilters)
 		{
 			if ( CSchemaPtr pOldSchema = SchemaCache.Get( m_sSchemaURI.c_str() ) )
 			{
-				for ( POSITION pos = pOldSchema->GetFilterIterator(); pos ; )
+				for ( const auto& entry : pOldSchema->GetTypeFilters() )
 				{
-					std::wstring strFilter;
-					BOOL bResult;
-					pOldSchema->GetNextFilter( pos, strFilter, bResult );
-					if ( bResult )
+					if ( entry.second )
 					{
+						std::wstring strFilter = entry.first;
 						strFilter.insert(  0, 1,  L'.'  );
 						RemoveFilter( strFilter );
 					}
@@ -205,13 +203,11 @@ void CDownloadGroup::SetDefaultFilters()
 {
 	if ( CSchemaPtr pSchema = SchemaCache.Get( m_sSchemaURI.c_str() ) )
 	{
-		for ( POSITION pos = pSchema->GetFilterIterator(); pos ; )
+		for ( const auto& entry : pSchema->GetTypeFilters() )
 		{
-			std::wstring strFilter;
-			BOOL bResult;
-			pSchema->GetNextFilter( pos, strFilter, bResult );
-			if ( bResult )
+			if ( entry.second )
 			{
+				std::wstring strFilter = entry.first;
 				strFilter.insert(  0, 1,  L'.'  );
 				AddFilter( strFilter );
 			}

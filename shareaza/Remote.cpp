@@ -297,17 +297,19 @@ void CRemote::Prepare(const wchar_t* pszPrefix)
 {
 	if ( pszPrefix == NULL )
 	{
-		m_pKeys.RemoveAll();
+		m_pKeys.clear();
 		if ( m_sResponse.empty() ) Output( L"commonHeader" );
 	}
 	else
 	{
-		for ( POSITION pos = m_pKeys.GetStartPosition() ; pos != NULL ; )
+		for ( auto it = m_pKeys.begin() ; it != m_pKeys.end() ; )
 		{
-			std::wstring strKey, strValue;
-			m_pKeys.GetNextAssoc( pos, strKey, strValue );
+			std::wstring strKey = it->first;
 			for ( auto& ch : strKey ) ch = towlower( ch );
-			if ( strKey.find(  pszPrefix  ) == 0 ) m_pKeys.RemoveKey( strKey );
+			if ( strKey.find(  pszPrefix  ) == 0 )
+				it = m_pKeys.erase( it );
+			else
+				++it;
 		}
 	}
 }
@@ -382,7 +384,7 @@ void CRemote::Output(const wchar_t* pszName)
 		{
 			strKey = strKey.substr( std::min( size_t(  1  ), strKey.size() ) );
 			strKey.erase( 0, strKey.find_first_not_of( L" \t\r\n" ) ), strKey.erase( strKey.find_last_not_of( L" \t\r\n" ) + 1 );
-			if ( m_pKeys.Lookup( strKey, strValue ) ) m_sResponse += strValue;
+			if ( auto it = m_pKeys.find( strKey ) ; it != m_pKeys.end() ) m_sResponse += it->second;
 		}
 		else if ( strKey[  0  ] == '?' )
 		{
@@ -399,13 +401,13 @@ void CRemote::Output(const wchar_t* pszName)
 				{
 					strKey = strKey.substr( std::min( size_t(  1  ), strKey.size() ) );
 					strKey.erase( 0, strKey.find_first_not_of( L" \t\r\n" ) ), strKey.erase( strKey.find_last_not_of( L" \t\r\n" ) + 1 );
-					if ( ! m_pKeys.Lookup( strKey, strValue ) ) strValue.clear();
+					if ( auto it = m_pKeys.find( strKey ) ; it != m_pKeys.end() ) strValue = it->second; else strValue.clear();
 					pDisplayStack.push_back( bDisplay );
 					bDisplay = bDisplay && strValue.empty();
 				}
 				else
 				{
-					if ( ! m_pKeys.Lookup( strKey, strValue ) ) strValue.clear();
+					if ( auto it = m_pKeys.find( strKey ) ; it != m_pKeys.end() ) strValue = it->second; else strValue.clear();
 					pDisplayStack.push_back( bDisplay );
 					bDisplay = bDisplay && ! strValue.empty();
 				}
@@ -535,9 +537,9 @@ void CRemote::PageSearch()
 	// 界面已剥离：不再有搜索窗口，仅提供新建搜索表单。
 	std::wstring str;
 
-	for ( POSITION pos = SchemaCache.GetIterator() ; pos != NULL ; )
+	for ( const auto& entry : SchemaCache.GetSchemas() )
 	{
-		CSchemaPtr pSchema = SchemaCache.GetNext( pos );
+		CSchemaPtr pSchema = entry.second;
 		if ( ! pSchema->m_bPrivate && pSchema->m_nType == CSchema::stFile )
 		{
 			str += L"<option value=\"" + pSchema->GetURI();

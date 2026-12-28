@@ -1314,12 +1314,11 @@ BOOL DeleteFileEx(const wchar_t* szFileName, BOOL bShared, BOOL bToRecycleBin, B
 
 void PurgeDeletes()
 {
-	CListCompat< std::wstring > pNames;
+	std::list< std::wstring > pNames;
 	CRegistry::GetValueNames( L"Delete", pNames );
 
-	for ( POSITION pos = pNames.GetHeadPosition() ; pos ; )
+	for ( const std::wstring& strPath : pNames )
 	{
-		std::wstring strPath = pNames.GetNext( pos );
 		std::wstring strMode = theApp.GetProfileString( L"Delete", strPath.c_str() );
 		BOOL bShared = ( strMode.length() > 0 ) && ( strMode[ 0 ] == L'1' );
 		BOOL bToRecycleBin = ( strMode.length() > 1 ) && ( strMode[ 1 ] == L'1' );

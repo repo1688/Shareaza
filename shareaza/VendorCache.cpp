@@ -39,11 +39,8 @@ CVendorPtr CVendorCache::LookupByName(const wchar_t* pszName) const
 	if ( n > 0 )
 		sName = sName.substr( 0,  n  );
 
-	CVendorPtr pVendor;
-	if ( m_pNameMap.Lookup( sName, pVendor ) )
-		return pVendor;
-	else
-		return NULL;
+	auto it = m_pNameMap.find( sName );
+	return ( it != m_pNameMap.end() ) ? it->second : NULL;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -51,15 +48,12 @@ CVendorPtr CVendorCache::LookupByName(const wchar_t* pszName) const
 
 void CVendorCache::Clear()
 {
-	for ( POSITION pos = m_pCodeMap.GetStartPosition() ; pos ; )
+	for ( const auto& entry : m_pCodeMap )
 	{
-		std::wstring strCode;
-		CVendorPtr pItem;
-		m_pCodeMap.GetNextAssoc( pos, strCode, pItem );
-		delete pItem;
+		delete entry.second;
 	}
-	m_pCodeMap.RemoveAll();
-	m_pNameMap.RemoveAll();
+	m_pCodeMap.clear();
+	m_pNameMap.clear();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -91,9 +85,9 @@ BOOL CVendorCache::LoadFrom(const CXMLElement* pXML)
 {
 	if ( ! pXML->IsNamed( L"vendorCache" ) ) return FALSE;
 
-	for ( POSITION pos = pXML->GetElementIterator() ; pos ; )
+	for ( auto pos = pXML->GetElements().begin() ; pos != pXML->GetElements().end() ; )
 	{
-		const CXMLElement* pKey = pXML->GetNextElement( pos );
+		const CXMLElement* pKey = *pos++;
 
 		if ( pKey->IsNamed( L"vendor" ) )
 		{
@@ -101,8 +95,7 @@ BOOL CVendorCache::LoadFrom(const CXMLElement* pXML)
 			
 			if ( pVendor->LoadFrom( pKey ) )
 			{
-				CVendorPtr pFoo;
-				if ( m_pCodeMap.Lookup( pVendor->m_sCode, pFoo ) )
+				if ( m_pCodeMap.find( pVendor->m_sCode ) != m_pCodeMap.end() )
 				{
 					wprintf( L"Duplicate Vendors.xml code for \"%s\"\n", pVendor->m_sCode.c_str() );
 					delete pVendor;
@@ -121,7 +114,7 @@ BOOL CVendorCache::LoadFrom(const CXMLElement* pXML)
 		}
 	}
 	
-	return m_pCodeMap.GetCount() > 0;
+	return ! m_pCodeMap.empty();
 }
 
 bool CVendorCache::IsExtended(const wchar_t* pszCode) const
@@ -172,9 +165,9 @@ BOOL CVendor::LoadFrom(const CXMLElement* pXML)
 	m_sCode = pXML->GetAttributeValue( L"code" );
 	if ( m_sCode.length() != 4 ) return FALSE;
 
-	for ( POSITION pos = pXML->GetElementIterator() ; pos ; )
+	for ( auto pos = pXML->GetElements().begin() ; pos != pXML->GetElements().end() ; )
 	{
-		const CXMLElement* pKey = pXML->GetNextElement( pos );
+		const CXMLElement* pKey = *pos++;
 
 		if ( pKey->IsNamed( L"title" ) )
 		{

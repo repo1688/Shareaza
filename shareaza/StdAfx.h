@@ -736,12 +736,12 @@ public:
 	void RemoveAll() { Base::clear(); }
 };
 
-// Case insensitive string to string map（Phase 5: CAtlMapCompat 替代 CAtlMap）
-typedef CAtlMapCompat< std::wstring, std::wstring > StringIMap;
+// Case insensitive string to string map (native unordered_map)
+typedef std::unordered_map< std::wstring, std::wstring, StringHashI, StringEqualI > StringIMap;
 
-// Phase 4: StringList/StringIList -> CListCompat
-typedef CListCompat< std::wstring > StringIList;
-#define StringList CListCompat<std::wstring>
+// Native string list
+typedef std::list< std::wstring > StringIList;
+#define StringList std::list<std::wstring>
 
 #include "Hashes.hpp"
 

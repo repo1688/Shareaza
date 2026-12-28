@@ -28,8 +28,9 @@ CTransferFile* CTransferFiles::Open(const wchar_t* pszFile, BOOL bWrite)
 {
 	CRazaSingleLock pLock( &m_pSection, TRUE );
 
-	CTransferFile* pFile = NULL;
-	if ( m_pMap.Lookup( pszFile, pFile ) )
+	auto it = m_pMap.find( pszFile );
+	CTransferFile* pFile = ( it != m_pMap.end() ) ? it->second : NULL;
+	if ( pFile )
 	{
 		if ( bWrite && ! pFile->EnsureWrite() )
 			return NULL;
@@ -62,9 +63,8 @@ void CTransferFiles::CommitDeferred()
 {
 	CRazaSingleLock pLock( &m_pSection, TRUE );
 
-	for ( POSITION pos = m_pDeferred.GetHeadPosition() ; pos ; )
+	for ( CTransferFile* pFile : m_pDeferred )
 	{
-		CTransferFile* pFile = m_pDeferred.GetNext( pos );
 		pFile->DeferredWrite( TRUE );
 	}
 
@@ -91,7 +91,7 @@ void CTransferFiles::Remove(CTransferFile* pFile)
 
 	TRACE( "Transfer Files : Closed \"%s\"\n", AnsiEncode(pFile->m_sPath.c_str()).c_str() );
 
-	m_pMap.RemoveKey( pFile->m_sPath );
+	m_pMap.erase( pFile->m_sPath );
 
 	if ( auto it = std::find( m_pDeferred.begin(), m_pDeferred.end(), pFile ); it != m_pDeferred.end() )
 		m_pDeferred.erase( it );

@@ -21,9 +21,8 @@ public:
 		if ( pszCode && pszCode[ 0 ] && pszCode[ 1 ] && pszCode[ 2 ] && pszCode[ 3 ] )
 		{
 			const wchar_t szCode[5] = { (wchar_t)pszCode[0], (wchar_t)pszCode[1], (wchar_t)pszCode[2], (wchar_t)pszCode[3], 0 };
-			CVendorPtr pVendor;
-			if ( m_pCodeMap.Lookup( szCode, pVendor ) )
-				return pVendor;
+			auto it = m_pCodeMap.find( szCode );
+			return ( it != m_pCodeMap.end() ) ? it->second : NULL;
 		}
 		return NULL;
 	}
@@ -34,9 +33,8 @@ public:
 		assert( pszCode );
 		if ( pszCode && pszCode[0] && pszCode[1] && pszCode[2] && pszCode[3] && ! pszCode[4] )
 		{
-			CVendorPtr pVendor;
-			if ( m_pCodeMap.Lookup( pszCode, pVendor ) )
-				return pVendor;
+			auto it = m_pCodeMap.find( pszCode );
+			return ( it != m_pCodeMap.end() ) ? it->second : NULL;
 		}
 		return NULL;
 	}
@@ -51,7 +49,7 @@ public:
 	bool			IsExtended(const wchar_t* pszCode) const;
 
 protected:
-	typedef CAtlMapCompat<std::wstring, CVendorPtr> CVendorMap;
+	typedef std::unordered_map<std::wstring, CVendorPtr, StringHashI, StringEqualI> CVendorMap;
 
 	// Vendor code map
 	CVendorMap m_pCodeMap;

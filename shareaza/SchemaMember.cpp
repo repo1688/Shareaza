@@ -34,18 +34,15 @@ void CSchemaMember::AddItem(const std::wstring& strItem)
 {
 	if ( strItem.length() )
 	{
-		for ( POSITION pos = m_pItems.GetHeadPosition(); pos; )
+		for ( auto it = m_pItems.begin(); it != m_pItems.end(); ++it )
 		{
-			POSITION posCmp = pos;
-			const std::wstring strExisting = m_pItems.GetNext( pos );
-
-			int32_t nCmp = wcscmp( strExisting.c_str(), strItem.c_str() );
+			int32_t nCmp = wcscmp( it->c_str(), strItem.c_str() );
 			if ( nCmp == 0 )
 				// Duplicate
 				return;
 			else if ( nCmp > 0 )
 			{
-				m_pItems.InsertBefore( posCmp, strItem );
+				m_pItems.insert( it, strItem );
 				return;
 			}
 		}
@@ -312,9 +309,9 @@ BOOL CSchemaMember::LoadType(const CXMLElement* pType)
 	m_bYear = m_sType == L"year";
 	m_bGUID = m_sType == L"guidtype";
 	
-	for ( POSITION pos = pType->GetElementIterator() ; pos ; )
+	for ( auto pos = pType->GetElements().begin() ; pos != pType->GetElements().end() ; )
 	{
-		const CXMLElement* pElement = pType->GetNextElement( pos );
+		const CXMLElement* pElement = *pos++;
 		const std::wstring strElement = pElement->GetName();
 
 		if ( _wcsicmp( strElement.c_str(), L"enumeration" ) == 0 )
@@ -351,9 +348,9 @@ BOOL CSchemaMember::LoadDescriptor(const CXMLElement* pXML)
 	const std::wstring strTitle = m_sTitle;
 	m_sTitle.clear();
 	
-	for ( POSITION pos = pXML->GetElementIterator() ; pos ; )
+	for ( auto pos = pXML->GetElements().begin() ; pos != pXML->GetElements().end() ; )
 	{
-		const CXMLElement* pElement = pXML->GetNextElement( pos );
+		const CXMLElement* pElement = *pos++;
 		
 		if ( pElement->IsNamed( L"display" ) )
 		{

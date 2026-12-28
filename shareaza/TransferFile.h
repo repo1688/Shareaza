@@ -9,8 +9,8 @@ public:
 	CTransferFiles();
 	~CTransferFiles();
 
-	typedef CAtlMapCompat<std::wstring, CTransferFile*> CTransferFileMap;
-	typedef CListCompat< CTransferFile* > CTransferFileList;
+	typedef std::unordered_map<std::wstring, CTransferFile*, StringHashI, StringEqualI> CTransferFileMap;
+	typedef std::list< CTransferFile* > CTransferFileList;
 
 	CTransferFile*		Open(const wchar_t* pszFile, BOOL bWrite);
 	void				CommitDeferred();

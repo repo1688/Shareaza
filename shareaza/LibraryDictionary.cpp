@@ -78,9 +78,9 @@ void CLibraryDictionary::ProcessPhrase(const CLibraryFile* pFile, const std::wst
 
 	StringList oKeywords;
 	CQueryHashTable::MakeKeywords( strPhrase, oKeywords );
-	for ( POSITION pos = oKeywords.GetHeadPosition(); pos; )
+	for ( const std::wstring& sWord : oKeywords )
 	{
-		ProcessWord( pFile, oKeywords.GetNext( pos ), bAdd, bCanUpload );
+		ProcessWord( pFile, sWord, bAdd, bCanUpload );
 	}
 }
 

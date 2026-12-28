@@ -855,9 +855,9 @@ BOOL CSecurity::FromXML(CXMLElement* pXML)
 
 	int32_t nCount = 0;
 
-	for ( POSITION pos = pXML->GetElementIterator() ; pos ; )
+	for ( auto pos = pXML->GetElements().begin() ; pos != pXML->GetElements().end() ; )
 	{
-		CXMLElement* pElement = pXML->GetNextElement( pos );
+		CXMLElement* pElement = *pos++;
 
 		if ( pElement->IsNamed( L"rule" ) )
 		{

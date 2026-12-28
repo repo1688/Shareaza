@@ -340,7 +340,7 @@ namespace
 			return TRUE;
 		}
 
-		void GetValueNames(const wchar_t* pszSection, CListCompat<std::wstring>& oNames, const wchar_t* pszSubKey)
+		void GetValueNames(const wchar_t* pszSection, std::list<std::wstring>& oNames, const wchar_t* pszSubKey)
 		{
 			std::wstring strKeyPath = BuildKeyPath( pszSection, pszSubKey );
 			tinyxml2::XMLElement* pKey = FindKey( strKeyPath );
@@ -464,7 +464,7 @@ BOOL CRegistry::DeleteValue(const wchar_t* pszSection, const wchar_t* pszName, c
 	return GetStore().DeleteValue( pszSection, pszName, pszSubKey );
 }
 
-void CRegistry::GetValueNames(const wchar_t* pszSection, CListCompat<std::wstring>& oNames, const wchar_t* pszSubKey)
+void CRegistry::GetValueNames(const wchar_t* pszSection, std::list<std::wstring>& oNames, const wchar_t* pszSubKey)
 {
 	GetStore().GetValueNames( pszSection, oNames, pszSubKey );
 }

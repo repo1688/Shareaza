@@ -224,15 +224,15 @@ BOOL CDownloadWithTorrent::SetTorrent(const CBTInfo* pTorrent)
 	}
 
 	// Add sources from torrents - DWK
-	for ( POSITION pos = m_pTorrent.m_sURLs.GetHeadPosition() ; pos ; )
+	for ( const std::wstring& sURL : m_pTorrent.m_sURLs )
 	{
-		AddSourceURLs( m_pTorrent.m_sURLs.GetNext( pos ).c_str() );
+		AddSourceURLs( sURL.c_str() );
 	}
 
 	// Add DHT nodes to host cache
-	for ( POSITION pos = m_pTorrent.m_oNodes.GetHeadPosition() ; pos ; )
+	for ( const std::wstring& sNode : m_pTorrent.m_oNodes )
 	{
-		HostCache.BitTorrent.Add( m_pTorrent.m_oNodes.GetNext( pos ).c_str() );
+		HostCache.BitTorrent.Add( sNode.c_str() );
 	}
 
 	// Re-link

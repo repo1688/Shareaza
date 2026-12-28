@@ -1595,9 +1595,8 @@ TRISTATE CQuerySearch::MatchMetadata(const wchar_t* pszSchemaURI, const CXMLElem
 	const CXMLElement* pRoot = m_pXML->GetFirstElement();
 	int32_t nCount = 0;
 
-	for ( POSITION pos = m_pSchema->GetMemberIterator() ; pos ; )
+	for ( CSchemaMemberPtr pMember : m_pSchema->GetMembers() )
 	{
-		CSchemaMemberPtr pMember = m_pSchema->GetNextMember( pos );
 
 		std::wstring strSearch = pMember->GetValueFrom( pRoot );
 		std::wstring strTarget = pMember->GetValueFrom( pXML );
@@ -1633,9 +1632,8 @@ BOOL CQuerySearch::MatchMetadataShallow(const wchar_t* pszSchemaURI, const CXMLE
 
 	if ( CSchemaPtr pSchema = SchemaCache.Get( pszSchemaURI ) )
 	{
-		for ( POSITION pos = pSchema->GetMemberIterator() ; pos ; )
+		for ( CSchemaMemberPtr pMember : pSchema->GetMembers() )
 		{
-			CSchemaMemberPtr pMember = pSchema->GetNextMember( pos );
 
 			if ( pMember->m_bSearched )
 			{
@@ -1649,9 +1647,9 @@ BOOL CQuerySearch::MatchMetadataShallow(const wchar_t* pszSchemaURI, const CXMLE
 	}
 	else
 	{
-		for ( POSITION pos = pXML->GetAttributeIterator() ; pos ; )
+		for ( auto pos = pXML->GetAttributes().begin() ; pos != pXML->GetAttributes().end() ; )
 		{
-			const CXMLAttribute* pAttribute = pXML->GetNextAttribute( pos );
+			const CXMLAttribute* pAttribute = (pos++)->second;
 
 			std::wstring strTarget = pAttribute->GetValue();
 

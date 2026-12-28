@@ -58,14 +58,11 @@ int32_t CSchemaCache::Load()
 			m_pURIs[  pSchema->GetURI() ] =  pSchema ;
 			m_pNames[  pSchema->m_sSingular ] =  pSchema ;
 
-			for ( POSITION pos = pSchema->GetFilterIterator(); pos; )
+			for ( const auto& entry : pSchema->GetTypeFilters() )
 			{
-				std::wstring sType;
-				BOOL bResult;
-				pSchema->GetNextFilter( pos, sType, bResult );
-				if ( bResult )
+				if ( entry.second )
 				{
-					m_pTypeFilters[  sType ] =  pSchema ;
+					m_pTypeFilters[ entry.first ] = pSchema;
 				}
 			}
 
@@ -90,7 +87,7 @@ int32_t CSchemaCache::Load()
 #ifdef _DEBUG
 	int64_t nEndTotal = ( int64_t )( uv_hrtime() / 1000ull );
 	TRACE( L"Schemas load time : %I64i ms. Found %d types.\n",
-		( nEndTotal - nStartTotal ) / 1000, m_pTypeFilters.GetCount() );
+		( nEndTotal - nStartTotal ) / 1000, m_pTypeFilters.size() );
 #endif
 
 	return nCount;
@@ -101,14 +98,14 @@ int32_t CSchemaCache::Load()
 
 void CSchemaCache::Clear()
 {
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( const auto& entry : m_pURIs )
 	{
-		delete GetNext( pos );
+		delete entry.second;
 	}
 
-	m_pURIs.RemoveAll();
-	m_pNames.RemoveAll();
-	m_pTypeFilters.RemoveAll();
+	m_pURIs.clear();
+	m_pNames.clear();
+	m_pTypeFilters.clear();
 }
 
 bool CSchemaCache::Normalize(CSchemaPtr& pSchema, CXMLElement*& pXML) const

@@ -35,19 +35,7 @@ public:
 	int32_t			m_nColumnAlign;
 
 
-	inline POSITION GetItemIterator() const
-	{
-		if ( m_pItems.empty() ) return NULL;
-		return (POSITION)&( *m_pItems.begin() );
-	}
-	inline std::wstring GetNextItem(POSITION& pos) const
-	{
-		auto it = m_pItems.CItFromPos( pos );
-		std::wstring val = *it;
-		++it;
-		pos = ( it == m_pItems.end() ) ? NULL : CListCompat<std::wstring>::PosFromIt( it );
-		return val;
-	}
+	const std::list< std::wstring >& GetItems() const { return m_pItems; }
 	inline INT_PTR GetItemCount() const { return m_pItems.size(); }
 	inline bool IsEqual(CSchemaPtr pSchema) const { return ( pSchema == m_pSchema ); }
 
@@ -58,7 +46,7 @@ public:
 
 protected:
 	CSchema*			m_pSchema;
-	CListCompat< std::wstring >	m_pItems;
+	std::list< std::wstring >	m_pItems;
 
 	void		AddItem(const std::wstring& strItem);
 	BOOL		LoadType(const CXMLElement* pType);
@@ -71,4 +59,4 @@ private:
 
 typedef const CSchemaMember* CSchemaMemberPtr;
 
-typedef CListCompat< CSchemaMemberPtr > CSchemaMemberList;
+typedef std::list< CSchemaMemberPtr > CSchemaMemberList;

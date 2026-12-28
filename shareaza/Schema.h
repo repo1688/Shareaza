@@ -22,17 +22,13 @@ public:
 	BOOL		m_bPrivate;
 	std::wstring		m_sDonkeyType;
 
-	CListCompat< CSchemaMember* >	m_pMembers;
-	CListCompat< std::wstring >		m_pExtends;
+	std::list< CSchemaMember* >	m_pMembers;
+	std::list< std::wstring >		m_pExtends;
 	std::wstring		m_sHeaderTitle;
 
 
-	POSITION		GetFilterIterator() const;
-	void			GetNextFilter(POSITION& pos, std::wstring& sType, BOOL& bResult) const;
 	std::wstring			GetFilterSet() const;
 
-	POSITION		GetMemberIterator() const;
-	CSchemaMemberPtr GetNextMember(POSITION& pos) const;
 	const CXMLElement* GetType(const CXMLElement* pRoot, const wchar_t* pszName) const;
 	void			Clear();
 	BOOL			Load(const wchar_t* pszName);
@@ -42,7 +38,7 @@ public:
 
 protected:
 	std::wstring			m_sURI;
-	typedef CAtlMapCompat<std::wstring, BOOL> CSBMap;
+	typedef std::map<std::wstring, BOOL> CSBMap;
 	CSBMap			m_pTypeFilters;
 
 	BOOL			LoadSchema(const wchar_t* pszFile);
@@ -58,6 +54,9 @@ protected:
 
 // Inlines
 public:
+	const std::map< std::wstring, BOOL >& GetTypeFilters() const { return m_pTypeFilters; }
+	const std::list< CSchemaMember* >& GetMembers() const { return m_pMembers; }
+
 	inline std::wstring GetURI() const
 	{
 		return m_sURI;

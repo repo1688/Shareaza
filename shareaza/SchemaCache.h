@@ -12,25 +12,14 @@ public:
 	int32_t			Load();
 	void		Clear();
 
-	POSITION GetIterator() const
-	{
-		return m_pURIs.GetStartPosition();
-	}
 	
-	CSchemaPtr GetNext(POSITION& pos) const
-	{
-		CSchemaPtr pSchema;
-		std::wstring strURI;
-		m_pURIs.GetNextAssoc( pos, strURI, pSchema );
-		return pSchema;
-	}
-	
+	const std::unordered_map<std::wstring, CSchemaPtr, StringHashI, StringEqualI>& GetSchemas() const { return m_pURIs; }
+
 	CSchemaPtr Get(const wchar_t* pszURI) const
 	{
 		if ( ! pszURI || ! *pszURI ) return NULL;
-
-		CSchemaPtr pSchema;
-		return m_pURIs.Lookup( pszURI, pSchema ) ? pSchema : NULL;
+		auto it = m_pURIs.find( pszURI );
+		return ( it != m_pURIs.end() ) ? it->second : NULL;
 	}
 
 	CSchemaPtr GuessByFilename(const wchar_t* pszFile) const
@@ -42,34 +31,36 @@ public:
 		if ( ! *pszExt )
 			return NULL;
 
-		CSchemaPtr pSchema;
-		return m_pTypeFilters.Lookup( pszExt + 1, pSchema ) ? pSchema : NULL;
+		auto it = m_pTypeFilters.find( pszExt + 1 );
+		return ( it != m_pTypeFilters.end() ) ? it->second : NULL;
 	}
 
 	CSchemaPtr Guess(const wchar_t* pszName) const
 	{
 		if ( ! pszName || ! *pszName ) return NULL;
 
-		CSchemaPtr pSchema;
-		return ( m_pNames.Lookup( pszName, pSchema ) ||
-			// A quick hack for Limewire documents schema
-			// ToDo: Remove it when the full schema mapping is ready
-			( _wcsicmp( pszName, L"document" ) == 0 && m_pNames.Lookup( L"wordprocessing", pSchema ) )
-			) ? pSchema : NULL;
+		auto it = m_pNames.find( pszName );
+		if ( it != m_pNames.end() ) return it->second;
+		// A quick hack for Limewire documents schema
+		if ( _wcsicmp( pszName, L"document" ) == 0 )
+		{
+			auto it2 = m_pNames.find( L"wordprocessing" );
+			if ( it2 != m_pNames.end() ) return it2->second;
+		}
+		return NULL;
 	}
 
 
 	inline bool IsFilter(const std::wstring& sType) const
 	{
-		CSchemaPtr pSchema;
-		return m_pTypeFilters.Lookup( sType, pSchema );
+		return m_pTypeFilters.find( sType ) != m_pTypeFilters.end();
 	}
 
 	// Detect schema and normilize resulting XML
 	bool Normalize(CSchemaPtr& pSchema, CXMLElement*& pXML) const;
 
 private:
-	typedef CAtlMapCompat<std::wstring, CSchemaPtr> CSSMap;
+	typedef std::unordered_map<std::wstring, CSchemaPtr, StringHashI, StringEqualI> CSSMap;
 	CSSMap	m_pURIs;
 	CSSMap	m_pNames;
 	CSSMap	m_pTypeFilters;	// Combined "file type":"schema" map

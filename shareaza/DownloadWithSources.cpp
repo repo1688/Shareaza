@@ -1322,9 +1322,9 @@ static void ExportXmlElement(const CXMLElement* pSrc, tinyxml2::XMLDocument& oDo
 		return;
 	pParent->InsertEndChild( pElem );
 
-	for ( POSITION pos = pSrc->GetAttributeIterator() ; pos ; )
+	for ( auto pos = pSrc->GetAttributes().begin() ; pos != pSrc->GetAttributes().end() ; )
 	{
-		const CXMLAttribute* pAttr = pSrc->GetNextAttribute( pos );
+		const CXMLAttribute* pAttr = (pos++)->second;
 		pElem->SetAttribute( Conv::Utf8( pAttr->GetName() ).c_str(), Conv::Utf8( pAttr->GetValue() ).c_str() );
 	}
 
@@ -1332,8 +1332,8 @@ static void ExportXmlElement(const CXMLElement* pSrc, tinyxml2::XMLDocument& oDo
 	if ( ! strValue.empty() )
 		pElem->SetText( Conv::Utf8( strValue ).c_str() );
 
-	for ( POSITION pos = pSrc->GetElementIterator() ; pos ; )
-		ExportXmlElement( pSrc->GetNextElement( pos ), oDoc, pElem );
+	for ( auto pos = pSrc->GetElements().begin() ; pos != pSrc->GetElements().end() ; )
+		ExportXmlElement( *pos++, oDoc, pElem );
 }
 
 //////////////////////////////////////////////////////////////////////

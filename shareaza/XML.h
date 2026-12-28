@@ -51,14 +51,16 @@ public:
 	virtual ~CXMLElement();
 
 protected:
-	CListCompat< CXMLElement* > m_pElements;
-	// Phase 3: CMap<CString,...> → std::map<CString, CXMLAttribute*>（CString 有 operator<）
+	std::list< CXMLElement* > m_pElements;
 	std::map< std::wstring, CXMLAttribute* > m_pAttributes;
 
 	void			AddRecursiveWords(std::wstring& strWords) const;
 	void			ToString(std::wstring& strXML, BOOL bNewline) const;
 
 public:
+	const std::list< CXMLElement* >& GetElements() const { return m_pElements; }
+	const std::map< std::wstring, CXMLAttribute* >& GetAttributes() const { return m_pAttributes; }
+
 	CXMLElement*	Clone(CXMLElement* pParent = NULL) const;
 	// Clone element and then rename all elements and attributes by using specified prefix
 	CXMLElement*	Prefix(const std::wstring& sPrefix, CXMLElement* pParent = NULL) const;
@@ -67,8 +69,6 @@ public:
 	CXMLElement*	AddElement(CXMLElement* pElement);
 	INT_PTR			GetElementCount() const;
 	CXMLElement*	GetFirstElement() const;
-	POSITION		GetElementIterator() const;
-	CXMLElement*	GetNextElement(POSITION& pos) const;
 	CXMLElement*	GetElementByName(const wchar_t* pszName) const;
 	CXMLElement*	GetElementByName(const wchar_t* pszName, BOOL bCreate);
 	void			RemoveElement(CXMLElement* pElement);
@@ -77,8 +77,6 @@ public:
 	CXMLAttribute*	AddAttribute(const wchar_t* pszName, int64_t nValue);
 	CXMLAttribute*	AddAttribute(CXMLAttribute* pAttribute);
 	int32_t				GetAttributeCount() const;
-	POSITION		GetAttributeIterator() const;
-	CXMLAttribute*	GetNextAttribute(POSITION& pos) const;
 	CXMLAttribute*	GetAttribute(const wchar_t* pszName) const;
 	std::wstring			GetAttributeValue(const wchar_t* pszName, const wchar_t* pszDefault = NULL) const;
 	void			RemoveAttribute(CXMLAttribute* pAttribute);

@@ -1045,9 +1045,9 @@ void CQueryHashTable::AddFile(const CShareazaFile& oFile)
 
 	StringList oKeywords;
 	MakeKeywords( oFile.GetSearchName(), oKeywords );
-	for ( POSITION pos = oKeywords.GetHeadPosition(); pos; )
+	for ( const std::wstring& sWord : oKeywords )
 	{
-		AddExactString( oKeywords.GetNext( pos ) );
+		AddExactString( sWord );
 	}
 }
 

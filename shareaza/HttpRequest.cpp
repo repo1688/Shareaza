@@ -541,6 +541,15 @@ bool RunHttpOnce(CHttpRequest* pOwner, const std::string& sURL,
 	return ! sRawOut.empty();
 }
 
+bool LookupHeader(const StringIMap& oHeaders, const std::wstring& sName, std::wstring& sValue)
+{
+	auto it = oHeaders.find( sName );
+	if ( it == oHeaders.end() )
+		return false;
+	sValue = it->second;
+	return true;
+}
+
 void ParseResponse(CHttpRequest* pOwner, const std::string& sRaw,
 	int32_t& nStatusCode, std::wstring& sStatusString,
 	StringIMap& oHeaders, CBuffer*& pResponse, std::string& sLocation)
@@ -585,7 +594,7 @@ void ParseResponse(CHttpRequest* pOwner, const std::string& sRaw,
 			std::wstring sName = TrimAscii( WidenAscii( sLine.substr( 0, nColon ) ) );
 			std::wstring sValue = TrimAscii( WidenAscii( sLine.substr( nColon + 1 ) ) );
 			std::wstring sExisting;
-			while ( oHeaders.Lookup( sName, sExisting ) )
+			while ( LookupHeader( oHeaders, sName, sExisting ) )
 				sName += L'_';
 			oHeaders[ sName ] = sValue;
 			if ( _wcsicmp( sName.c_str(), L"Location" ) == 0 )
@@ -604,7 +613,7 @@ void ParseResponse(CHttpRequest* pOwner, const std::string& sRaw,
 
 	// Decode HTTP/1.1 chunked transfer encoding when present.
 	std::wstring sEncoding;
-	if ( oHeaders.Lookup( L"Transfer-Encoding", sEncoding ) &&
+	if ( LookupHeader( oHeaders, L"Transfer-Encoding", sEncoding ) &&
 		_wcsicmp( sEncoding.c_str(), L"chunked" ) == 0 )
 	{
 		std::string sDecoded;
@@ -678,7 +687,7 @@ void CHttpRequest::Clear()
 	m_nStatusCode	= 0;
 
 	m_sStatusString.clear();
-	m_pResponseHeaders.RemoveAll();
+	m_pResponseHeaders.clear();
 
 	if ( m_pResponse != NULL ) delete m_pResponse;
 	m_pResponse = NULL;
@@ -732,7 +741,9 @@ std::wstring CHttpRequest::GetStatusString() const
 std::wstring CHttpRequest::GetHeader(const wchar_t* pszName) const
 {
 	std::wstring strOut;
-	return ( ! IsPending() && m_pResponseHeaders.Lookup( pszName, strOut ) ) ? strOut : L"";
+	if ( IsPending() ) return L"";
+	auto it = m_pResponseHeaders.find( pszName );
+	return ( it != m_pResponseHeaders.end() ) ? it->second : L"";
 }
 
 std::wstring CHttpRequest::GetResponseString(UINT nCodePage) const
@@ -776,7 +787,7 @@ bool CHttpRequest::Execute(bool bBackground)
 	m_bCancelled.store( false );
 	m_nStatusCode = 0;
 	m_sStatusString.clear();
-	m_pResponseHeaders.RemoveAll();
+	m_pResponseHeaders.clear();
 
 	if ( m_pResponse )
 		delete m_pResponse;

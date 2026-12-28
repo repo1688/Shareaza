@@ -195,9 +195,9 @@ std::wstring CGProfile::GetContact(const wchar_t* pszType) const
 {
 	if ( const CXMLElement* pContacts = m_pXML->GetElementByName( L"contacts" ) )
 	{
-		for ( POSITION pos = pContacts->GetElementIterator() ; pos ; )
+		for ( auto pos = pContacts->GetElements().begin() ; pos != pContacts->GetElements().end() ; )
 		{
-			const CXMLElement* pGroup = pContacts->GetNextElement( pos );
+			const CXMLElement* pGroup = *pos++;
 
 			if ( pGroup->IsNamed( L"group" ) &&
 				 _wcsicmp( pGroup->GetAttributeValue( L"type" ).c_str(), pszType ) == 0 )
