@@ -23,13 +23,12 @@ public:
 
 // Attributes
 protected:
-	CListCompat< CLibraryFolder* > m_pFolders;
+	std::list< CLibraryFolder* > m_pFolders;
 
 // Physical Folder Operations
 public:
 	CXMLElement*	CreateXML(const wchar_t* szRoot, BOOL bSharedOnly, XmlType nType) const;
-	POSITION		GetFolderIterator() const;
-	CLibraryFolder*	GetNextFolder(POSITION& pos) const;
+	const std::list< CLibraryFolder* >& GetList() const { return m_pFolders; }
 	INT_PTR			GetFolderCount() const { return m_pFolders.size(); }
 	CLibraryFolder*	GetFolder(const std::wstring& strPath) const;
 	BOOL			CheckFolder(CLibraryFolder* pFolder, BOOL bRecursive = FALSE) const;

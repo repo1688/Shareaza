@@ -79,33 +79,6 @@ public:
 		return (uint32_t)m_pActive.size();
 	}
 
-	inline POSITION GetActiveIterator() const
-	{
-		// Phase 4: CList POSITION → heap-allocated vector iterator
-		auto pIt = new decltype(m_pActive)::const_iterator( m_pActive.begin() );
-		return (POSITION)pIt;
-	}
-
-	inline CUploadTransfer* GetNextActive(POSITION& nPos) const
-	{
-		// Phase 4: CList GetNext → iterator 解引用 + 推进
-		auto pIt = (decltype(m_pActive)::const_iterator*)nPos;
-		if ( *pIt != m_pActive.end() )
-		{
-			CUploadTransfer* p = *(*pIt);
-			++(*pIt);
-			if ( *pIt == m_pActive.end() )
-			{
-				delete pIt;
-				nPos = NULL;
-			}
-			return p;
-		}
-		delete pIt;
-		nPos = NULL;
-		return NULL;
-	}
-
 	inline CUploadTransfer* GetQueuedAt(INT_PTR nPos) const
 	{
 		return m_pQueued[ nPos ];

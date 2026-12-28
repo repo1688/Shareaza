@@ -85,14 +85,14 @@ CXMLElement* CLibraryFolder::CreateXML(CXMLElement* pRoot, BOOL bSharedOnly, Xml
 
 	if ( pFolder )
 	{
-		for ( POSITION pos = GetFolderIterator() ; pos ; )
+		for ( const auto& entry : m_pFolders )
 		{
-			GetNextFolder( pos )->CreateXML( pFolder, bSharedOnly, nType );
+			entry.second->CreateXML( pFolder, bSharedOnly, nType );
 		}
 
-		for ( POSITION pos = GetFileIterator() ; pos ; )
+		for ( const auto& entry : m_pFiles )
 		{
-			GetNextFile( pos )->CreateXML( pFolder, bSharedOnly, nType );
+			entry.second->CreateXML( pFolder, bSharedOnly, nType );
 		}
 	}
 
@@ -102,36 +102,23 @@ CXMLElement* CLibraryFolder::CreateXML(CXMLElement* pRoot, BOOL bSharedOnly, Xml
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolder folder list
 
-POSITION CLibraryFolder::GetFolderIterator() const
-{
-	ASSUME_LOCK( Library.m_pSection );
-
-	return m_pFolders.GetStartPosition();
-}
-
-CLibraryFolder* CLibraryFolder::GetNextFolder(POSITION& pos) const
-{
-	ASSUME_LOCK( Library.m_pSection );
-
-	return m_pFolders.GetNextValue( pos );
-}
-
 CLibraryFolder* CLibraryFolder::GetFolderByName(const wchar_t* pszName) const
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	CLibraryFolder* pOutput;
 	const wchar_t* szNextName = wcschr( pszName, L'\\' );
 	if ( szNextName )
 	{
 		std::wstring strName( pszName, (int32_t)( szNextName - pszName ) );
-		if ( m_pFolders.Lookup( strName, pOutput ) )
-			return pOutput->GetFolderByName( szNextName + 1 );
+		auto it = m_pFolders.find( strName );
+		if ( it != m_pFolders.end() )
+			return it->second->GetFolderByName( szNextName + 1 );
 	}
 	else
 	{
-		if ( m_pFolders.Lookup( pszName, pOutput ) )
-			return pOutput;
+		auto it = m_pFolders.find( pszName );
+		if ( it != m_pFolders.end() )
+			return it->second;
 	}
 	return NULL;
 }
@@ -154,9 +141,9 @@ CLibraryFolder* CLibraryFolder::GetFolderByPath(const std::wstring& strPath) con
 	}
 
 	// Test for nested folders
-	for ( POSITION pos = GetFolderIterator() ; pos ; )
+	for ( const auto& entry : m_pFolders )
 	{
-		CLibraryFolder* pFolder = GetNextFolder( pos )->GetFolderByPath( strPath );
+		CLibraryFolder* pFolder = entry.second->GetFolderByPath( strPath );
 		if ( pFolder ) return pFolder;
 	}
 
@@ -167,9 +154,9 @@ BOOL CLibraryFolder::CheckFolder(CLibraryFolder* pFolder, BOOL bRecursive) const
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	for ( POSITION pos = GetFolderIterator() ; pos ; )
+	for ( const auto& entry : m_pFolders )
 	{
-		CLibraryFolder* pCheck = GetNextFolder( pos );
+		CLibraryFolder* pCheck = entry.second;
 		if ( pCheck == pFolder ) return TRUE;
 		if ( bRecursive && pCheck->CheckFolder( pFolder, TRUE ) ) return TRUE;
 	}
@@ -181,39 +168,25 @@ uint32_t CLibraryFolder::GetFolderCount() const
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	return (uint32_t)m_pFolders.GetCount();
+	return (uint32_t)m_pFolders.size();
 }
 
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolder file list
 
-POSITION CLibraryFolder::GetFileIterator() const
-{
-	ASSUME_LOCK( Library.m_pSection );
-
-	return m_pFiles.GetStartPosition();
-}
-
-CLibraryFile* CLibraryFolder::GetNextFile(POSITION& pos) const
-{
-	ASSUME_LOCK( Library.m_pSection );
-
-	return m_pFiles.GetNextValue( pos );
-}
-
 CLibraryFile* CLibraryFolder::GetFile(const wchar_t* pszName) const
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	CLibraryFile* pOutput;
-	return ( m_pFiles.Lookup( pszName, pOutput ) ) ? pOutput : NULL;
+	auto it = m_pFiles.find( pszName );
+	return ( it != m_pFiles.end() ) ? it->second : NULL;
 }
 
 uint32_t CLibraryFolder::GetFileCount() const
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	return (uint32_t)m_pFiles.GetCount();
+	return (uint32_t)m_pFiles.size();
 }
 
 uint32_t CLibraryFolder::GetSharedCount(BOOL bRecursive) const
@@ -222,18 +195,16 @@ uint32_t CLibraryFolder::GetSharedCount(BOOL bRecursive) const
 
 	uint32_t nCount = 0;
 
-	for ( POSITION pos = GetFileIterator() ; pos ; )
+	for ( const auto& entry : m_pFiles )
 	{
-		const CLibraryFile* pFile = GetNextFile( pos );
-		if ( pFile->IsShared() ) nCount++;
+		if ( entry.second->IsShared() ) nCount++;
 	}
 
 	if ( bRecursive )
 	{
-		for ( POSITION pos = GetFolderIterator() ; pos ; )
+		for ( const auto& entry : m_pFolders )
 		{
-			const CLibraryFolder* pFolder = GetNextFolder( pos );
-			nCount += pFolder->GetSharedCount( bRecursive );
+			nCount += entry.second->GetSharedCount( bRecursive );
 		}
 	}
 
@@ -247,17 +218,19 @@ void CLibraryFolder::Clear()
 {
 	CloseMonitor();
 
-	while ( POSITION pos = GetFileIterator() )
+	while ( ! m_pFiles.empty() )
 	{
-		CLibraryFile* pFile = GetNextFile( pos );
-		VERIFY( m_pFiles.RemoveKey( pFile->m_sName ) );
+		auto it = m_pFiles.begin();
+		CLibraryFile* pFile = it->second;
+		m_pFiles.erase( it );
 		delete pFile;
 	}
 
-	while ( POSITION pos = GetFolderIterator() )
+	while ( ! m_pFolders.empty() )
 	{
-		CLibraryFolder* pFolder = GetNextFolder( pos );
-		VERIFY( m_pFolders.RemoveKey( pFolder->m_sName ) );
+		auto it = m_pFolders.begin();
+		CLibraryFolder* pFolder = it->second;
+		m_pFolders.erase( it );
 		delete pFolder;
 	}
 
@@ -280,14 +253,14 @@ void CLibraryFolder::ToXML(tinyxml2::XMLElement* pNode)
 	(pNode)->SetAttribute( "shared", Conv::TriToStr( m_bShared ) );
 	(pNode)->SetAttribute( "expanded", m_bExpanded != FALSE );
 
-	for ( POSITION pos = GetFolderIterator() ; pos ; )
+	for ( const auto& entry : m_pFolders )
 	{
-		GetNextFolder( pos )->ToXML( (pNode)->InsertNewChildElement( "folder" ) );
+		entry.second->ToXML( (pNode)->InsertNewChildElement( "folder" ) );
 	}
 
-	for ( POSITION pos = GetFileIterator() ; pos ; )
+	for ( const auto& entry : m_pFiles )
 	{
-		GetNextFile( pos )->ToXML( (pNode)->InsertNewChildElement( "file" ) );
+		entry.second->ToXML( (pNode)->InsertNewChildElement( "file" ) );
 	}
 }
 
@@ -388,7 +361,7 @@ BOOL CLibraryFolder::ThreadScan(uint32_t nScanCookie)
 
 					if ( _wcsicmp( pFolder->m_sName, pFind.cFileName ) != 0 )
 					{
-						VERIFY( m_pFolders.RemoveKey( pFolder->m_sName ) );
+						VERIFY( m_pFolders.erase( pFolder->m_sName ) == 1 );
 						pFolder->OnDelete( Settings.Library.CreateGhosts ? TRI_TRUE : TRI_FALSE );
 						pFolder = new CLibraryFolder( this, ( m_sPath + L"\\" + pFind.cFileName ).c_str() );
 						m_pFolders[  pFolder->m_sName ] =  pFolder ;
@@ -442,45 +415,37 @@ BOOL CLibraryFolder::ThreadScan(uint32_t nScanCookie)
 
 	if ( ! Library.IsThreadEnabled() ) return FALSE;
 
-	CListCompat< CLibraryFolder* > pExtraFolders;
-	for ( POSITION pos = GetFolderIterator() ; pos ; )
+	std::list< CLibraryFolder* > pExtraFolders;
+	for ( const auto& entry : m_pFolders )
 	{
-		CLibraryFolder* pFolder = GetNextFolder( pos );
-
-		if ( pFolder->m_nScanCookie != nScanCookie )
+		if ( entry.second->m_nScanCookie != nScanCookie )
 		{
-			pExtraFolders.push_back( pFolder );
+			pExtraFolders.push_back( entry.second );
 		}
 	}
 
-	CListCompat< CLibraryFile* > pExtraFiles;
-	for ( POSITION pos = GetFileIterator(); pos; )
+	std::list< CLibraryFile* > pExtraFiles;
+	for ( const auto& entry : m_pFiles )
 	{
-		CLibraryFile* pFile = GetNextFile( pos );
-
-		if ( pFile->m_nScanCookie != nScanCookie )
+		if ( entry.second->m_nScanCookie != nScanCookie )
 		{
-			pExtraFiles.push_back( pFile );
+			pExtraFiles.push_back( entry.second );
 		}
 	}
 
-	for ( POSITION pos = pExtraFolders.GetHeadPosition() ; pos ; )
+	for ( CLibraryFolder* pFolder : pExtraFolders )
 	{
-		CLibraryFolder* pFolder = pExtraFolders.GetNext( pos );
-
 		m_nFiles	-= pFolder->m_nFiles;
 		m_nVolume	-= pFolder->m_nVolume;
 
-		VERIFY( m_pFolders.RemoveKey( pFolder->m_sName ) );
+		VERIFY( m_pFolders.erase( pFolder->m_sName ) == 1 );
 		pFolder->OnDelete( Settings.Library.CreateGhosts ? TRI_TRUE : TRI_FALSE );
 
 		bChanged = TRUE;
 	}
 
-	for ( POSITION pos = pExtraFiles.GetHeadPosition(); pos; )
+	for ( CLibraryFile* pFile : pExtraFiles )
 	{
-		CLibraryFile* pFile = pExtraFiles.GetNext( pos );
-
 		pFile->OnDelete( TRUE, Settings.Library.CreateGhosts ? TRI_TRUE : TRI_FALSE );
 
 		bChanged = TRUE;
@@ -617,9 +582,9 @@ BOOL CLibraryFolder::SetOffline()
 		m_bOffline = TRUE;
 		m_nUpdateCookie++;
 
-		for ( POSITION pos = GetFolderIterator() ; pos ; )
+		for ( const auto& entry : m_pFolders )
 		{
-			GetNextFolder( pos )->SetOffline();
+			entry.second->SetOffline();
 		}
 
 		LibraryDictionary.Invalidate();
@@ -636,9 +601,9 @@ BOOL CLibraryFolder::SetOnline()
 		m_bOffline = FALSE;
 		m_nUpdateCookie++;
 
-		for ( POSITION pos = GetFolderIterator() ; pos ; )
+		for ( const auto& entry : m_pFolders )
 		{
-			GetNextFolder( pos )->SetOnline();
+			entry.second->SetOnline();
 		}
 
 		LibraryDictionary.Invalidate();
@@ -653,17 +618,19 @@ BOOL CLibraryFolder::SetOnline()
 
 void CLibraryFolder::OnDelete(TRISTATE bCreateGhost)
 {
-	while ( POSITION pos = GetFileIterator() )
+	while ( ! m_pFiles.empty() )
 	{
-		CLibraryFile* pFile = GetNextFile( pos );
-		VERIFY( m_pFiles.RemoveKey( pFile->m_sName ) );
+		auto it = m_pFiles.begin();
+		CLibraryFile* pFile = it->second;
+		m_pFiles.erase( it );
 		pFile->OnDelete( FALSE, bCreateGhost );
 	}
 
-	while ( POSITION pos = GetFolderIterator() )
+	while ( ! m_pFolders.empty() )
 	{
-		CLibraryFolder* pFolder = GetNextFolder( pos );
-		VERIFY( m_pFolders.RemoveKey( pFolder->m_sName ) );
+		auto it = m_pFolders.begin();
+		CLibraryFolder* pFolder = it->second;
+		m_pFolders.erase( it );
 		pFolder->OnDelete( bCreateGhost );
 	}
 
@@ -672,23 +639,23 @@ void CLibraryFolder::OnDelete(TRISTATE bCreateGhost)
 
 BOOL CLibraryFolder::OnFileDelete(CLibraryFile* pRemovingFile)
 {
-	CLibraryFile* pFile;
-	if ( m_pFiles.Lookup( pRemovingFile->m_sName, pFile ) )
+	auto it = m_pFiles.find( pRemovingFile->m_sName );
+	if ( it != m_pFiles.end() )
 	{
+		CLibraryFile* pFile = it->second;
 		if ( pFile == pRemovingFile )
 		{
 			m_nFiles --;
 			m_nVolume -= pFile->m_nSize;
-			VERIFY( m_pFiles.RemoveKey( pFile->m_sName ) );
+			m_pFiles.erase( it );
 			m_nUpdateCookie++;
 			return TRUE;
 		}
 	}
 
-	for ( POSITION pos = GetFolderIterator() ; pos ; )
+	for ( const auto& entry : m_pFolders )
 	{
-		CLibraryFolder* pFolder = GetNextFolder( pos );
-		if ( pFolder->OnFileDelete( pRemovingFile ) )
+		if ( entry.second->OnFileDelete( pRemovingFile ) )
 			return TRUE;
 	}
 
@@ -697,15 +664,11 @@ BOOL CLibraryFolder::OnFileDelete(CLibraryFile* pRemovingFile)
 
 void CLibraryFolder::OnFileRename(CLibraryFile* pFile)
 {
-	for ( POSITION pos = GetFileIterator() ; pos ; )
+	for ( auto it = m_pFiles.begin(); it != m_pFiles.end(); ++it )
 	{
-		CLibraryFile* pOld;
-		std::wstring strName;
-		m_pFiles.GetNextAssoc( pos, strName, pOld );
-
-		if ( pFile == pOld )
+		if ( pFile == it->second )
 		{
-			VERIFY( m_pFiles.RemoveKey( strName ) );
+			m_pFiles.erase( it );
 			m_pFiles[  pFile->m_sName ] =  pFile ;
 			break;
 		}

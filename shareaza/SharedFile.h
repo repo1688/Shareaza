@@ -46,7 +46,7 @@ public:
 	uint32_t			m_nUploadsToday;
 	uint32_t			m_nUploadsTotal;
 	BOOL			m_bBogus;
-	CListCompat< CSharedSource* >		m_pSources;
+	std::list< CSharedSource* >		m_pSources;
 	// Search helper variables
 	uint32_t			m_nHitsToday;
 	uint32_t			m_nHitsTotal;
@@ -148,7 +148,7 @@ private:
 };
 
 
-typedef CListCompat< CLibraryFile* > CFileList;
+typedef std::list< CLibraryFile* > CFileList;
 
 
 struct Earlier

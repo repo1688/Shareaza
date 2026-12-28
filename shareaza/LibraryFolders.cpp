@@ -64,9 +64,9 @@ CXMLElement* CLibraryFolders::CreateXML(const wchar_t* szRoot, BOOL bSharedOnly,
 	if ( _wcsicmp( szRoot, L"/" ) == 0 )
 	{
 		// All folders
-		for ( POSITION pos = LibraryFolders.GetFolderIterator() ; pos ; )
+		for ( CLibraryFolder* pFolder : LibraryFolders.GetList() )
 		{
-			LibraryFolders.GetNextFolder( pos )->CreateXML( pRoot, bSharedOnly, nType );
+			pFolder->CreateXML( pRoot, bSharedOnly, nType );
 		}
 	}
 	else if ( const CLibraryFolder* pFolder = LibraryFolders.GetFolderByName( szRoot ) )
@@ -79,32 +79,15 @@ CXMLElement* CLibraryFolders::CreateXML(const wchar_t* szRoot, BOOL bSharedOnly,
 }
 
 //////////////////////////////////////////////////////////////////////
-// CLibraryFolders physical folder enumeration
-
-POSITION CLibraryFolders::GetFolderIterator() const
-{
-	ASSUME_LOCK( Library.m_pSection );
-
-	return m_pFolders.GetHeadPosition();
-}
-
-CLibraryFolder* CLibraryFolders::GetNextFolder(POSITION& pos) const
-{
-	ASSUME_LOCK( Library.m_pSection );
-
-	return m_pFolders.GetNext( pos );
-}
-
-//////////////////////////////////////////////////////////////////////
 // CLibraryFolders physical folder search
 
 CLibraryFolder* CLibraryFolders::GetFolder(const std::wstring& strPath) const
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	for ( POSITION pos = GetFolderIterator() ; pos ; )
+	for ( CLibraryFolder* pRoot : m_pFolders )
 	{
-		CLibraryFolder* pFolder = GetNextFolder( pos )->GetFolderByPath( strPath );
+		CLibraryFolder* pFolder = pRoot->GetFolderByPath( strPath );
 		if ( pFolder != NULL )
 			return pFolder;
 	}
@@ -122,9 +105,9 @@ BOOL CLibraryFolders::CheckFolder(CLibraryFolder* pFolder, BOOL bRecursive) cons
 	if ( ! bRecursive )
 		return FALSE;
 
-	for ( POSITION pos = GetFolderIterator() ; pos ; )
+	for ( CLibraryFolder* pRoot : m_pFolders )
 	{
-		if ( GetNextFolder( pos )->CheckFolder( pFolder, TRUE ) )
+		if ( pRoot->CheckFolder( pFolder, TRUE ) )
 			return TRUE;
 	}
 
@@ -140,10 +123,8 @@ CLibraryFolder* CLibraryFolders::GetFolderByName(const wchar_t* pszName) const
 	{
 		std::wstring strName( pszName, (int32_t)( szNextName - pszName ) );
 
-		for ( POSITION pos = GetFolderIterator(); pos; )
+		for ( CLibraryFolder* pFolder : m_pFolders )
 		{
-			CLibraryFolder* pFolder = GetNextFolder( pos );
-
 			if ( _wcsicmp( pFolder->m_sName, strName.c_str() ) == 0 )
 			{
 				return pFolder->GetFolderByName( szNextName + 1 );
@@ -152,10 +133,8 @@ CLibraryFolder* CLibraryFolders::GetFolderByName(const wchar_t* pszName) const
 	}
 	else
 	{
-		for ( POSITION pos = GetFolderIterator(); pos; )
+		for ( CLibraryFolder* pFolder : m_pFolders )
 		{
-			CLibraryFolder* pFolder = GetNextFolder( pos );
-
 			if ( _wcsicmp( pFolder->m_sName, pszName ) == 0 )
 			{
 				return pFolder;
@@ -189,13 +168,11 @@ CLibraryFolder* CLibraryFolders::AddFolder(const wchar_t* pszPath)
 
 	BOOL bAdded = FALSE;
 
-	for ( POSITION pos = GetFolderIterator() ; pos ; )
+	for ( auto it = m_pFolders.begin(); it != m_pFolders.end(); ++it )
 	{
-		POSITION posAdd = pos;
-
-		if ( _wcsicmp( GetNextFolder( pos )->m_sName, pFolder->m_sName ) >= 0 )
+		if ( _wcsicmp( (*it)->m_sName, pFolder->m_sName ) >= 0 )
 		{
-			m_pFolders.InsertBefore( posAdd, pFolder );
+			m_pFolders.insert( it, pFolder );
 			bAdded = TRUE;
 			break;
 		}
@@ -235,10 +212,8 @@ CLibraryFolder* CLibraryFolders::IsFolderShared(const std::wstring& strPath) con
 
 	const int32_t nLength = strPath.length();
 
-	for ( POSITION pos = GetFolderIterator() ; pos ; )
+	for ( CLibraryFolder* pFolder : m_pFolders )
 	{
-		CLibraryFolder* pFolder = GetNextFolder( pos );
-
 		const int32_t nOldLength = pFolder->m_sPath.length();
 		if ( nLength > nOldLength )
 		{
@@ -265,10 +240,8 @@ CLibraryFolder* CLibraryFolders::IsSubFolderShared(const std::wstring& strPath) 
 
 	const int32_t nLength = strPath.length();
 
-	for ( POSITION pos = GetFolderIterator() ; pos ; )
+	for ( CLibraryFolder* pFolder : m_pFolders )
 	{
-		CLibraryFolder* pFolder = GetNextFolder( pos );
-
 		const int32_t nOldLength = pFolder->m_sPath.length();
 		if ( nLength < nOldLength )
 		{
@@ -294,8 +267,8 @@ BOOL CLibraryFolders::OnFileDelete(CLibraryFile* pFile, BOOL bDeleteGhost)
 
 	UNUSED( bDeleteGhost );
 
-	for ( POSITION pos = GetFolderIterator() ; pos ; )
-		if ( GetNextFolder( pos )->OnFileDelete( pFile ) )
+	for ( CLibraryFolder* pFolder : m_pFolders )
+		if ( pFolder->OnFileDelete( pFile ) )
 			return TRUE;
 
 	return FALSE;
@@ -308,8 +281,8 @@ void CLibraryFolders::Clear()
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	for ( POSITION pos = GetFolderIterator() ; pos ; )
-		delete GetNextFolder( pos );
+	for ( CLibraryFolder* pFolder : m_pFolders )
+		delete pFolder;
 	m_pFolders.clear();
 }
 
@@ -321,10 +294,10 @@ void CLibraryFolders::ClearGhosts(BOOL bAll)
 
 	const uint32_t nLimit = bAll ? 0 : Settings.Library.GhostLimit;
 
-	CListCompat< CLibraryFile* > pList;
-	for ( POSITION pos = LibraryMaps.GetFileIterator() ; pos ; )
+	std::list< CLibraryFile* > pList;
+	for ( const auto& entry : LibraryMaps.GetFiles() )
 	{
-		CLibraryFile* pFile = LibraryMaps.GetNextFile( pos );
+		CLibraryFile* pFile = entry.second;
 		if ( pFile && ! pFile->IsAvailable() )
 			pList.push_back( pFile );
 	}
@@ -352,9 +325,10 @@ BOOL CLibraryFolders::ThreadScan(const BOOL bForce)
 
 	BOOL bChanged = FALSE;
 
-	for ( POSITION pos = GetFolderIterator() ; pos && Library.IsThreadEnabled() ; )
+	for ( CLibraryFolder* pFolder : m_pFolders )
 	{
-		CLibraryFolder* pFolder = GetNextFolder( pos );
+		if ( ! Library.IsThreadEnabled() )
+			break;
 
 		if ( GetFileAttributes( ( std::wstring( L"\\\\?\\" ) + pFolder->m_sPath ).c_str() ) != INVALID_FILE_ATTRIBUTES )
 		{
@@ -382,9 +356,9 @@ void CLibraryFolders::ToXML(tinyxml2::XMLElement* pNode)
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	for ( POSITION pos = GetFolderIterator() ; pos ; )
+	for ( CLibraryFolder* pFolder : m_pFolders )
 	{
-		GetNextFolder( pos )->ToXML( (pNode)->InsertNewChildElement( "folder" ) );
+		pFolder->ToXML( (pNode)->InsertNewChildElement( "folder" ) );
 	}
 }
 
@@ -414,10 +388,8 @@ bool CLibraryFolders::FromXML(const tinyxml2::XMLElement* pNode)
 void CLibraryFolders::Maintain()
 {
 	CQuickLock oLock( Library.m_pSection );
-	for ( POSITION pos = GetFolderIterator() ; pos ; )
+	for ( CLibraryFolder* pFolder : m_pFolders )
 	{
-		CLibraryFolder* pFolder = GetNextFolder( pos );
-
 		pFolder->Maintain( TRUE );
 	}
 }

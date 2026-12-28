@@ -28,8 +28,7 @@ public:
 	sTorrentDetails	LastSeededTorrent;		// Most recently seeded torrent (for home page button)
 	sTorrentDetails	LastCompletedTorrent;	// Most recently completed torrent that didn't reach 100% ratio
 
-	POSITION		GetIterator() const;
-	CLibraryRecent*	GetNext(POSITION& pos) const;
+	const std::list< CLibraryRecent* >& GetList() const { return m_pList; }
 	INT_PTR			GetCount() const;
 	void			Clear();
 
@@ -41,7 +40,7 @@ public:
 	bool			FromXML(const tinyxml2::XMLElement* pNode);
 
 protected:
-	CListCompat< CLibraryRecent* > m_pList;
+	std::list< CLibraryRecent* > m_pList;
 
 	CLibraryRecent*	GetByPath(const wchar_t* pszPath) const;
 	void			Prune();

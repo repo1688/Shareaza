@@ -40,20 +40,6 @@ CLibraryHistory::~CLibraryHistory()
 //////////////////////////////////////////////////////////////////////
 // CLibraryHistory file list
 
-POSITION CLibraryHistory::GetIterator() const
-{
-	ASSUME_LOCK( Library.m_pSection );
-
-	return m_pList.GetHeadPosition();
-}
-
-CLibraryRecent* CLibraryHistory::GetNext(POSITION& pos) const
-{
-	ASSUME_LOCK( Library.m_pSection );
-
-	return m_pList.GetNext( pos );
-}
-
 INT_PTR CLibraryHistory::GetCount() const
 {
 	ASSUME_LOCK( Library.m_pSection );
@@ -68,8 +54,8 @@ void CLibraryHistory::Clear()
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
-		delete GetNext( pos );
+	for ( CLibraryRecent* pRecent : m_pList )
+		delete pRecent;
 	m_pList.clear();
 }
 
@@ -83,9 +69,10 @@ BOOL CLibraryHistory::Check(CLibraryRecent* pRecent, int32_t nScope) const
 	if ( nScope == 0 )
 		return ( std::find( m_pList.begin(), m_pList.end(), pRecent ) != m_pList.end() );
 
-	for ( POSITION pos = m_pList.GetHeadPosition() ; pos && nScope > 0 ; )
+	for ( CLibraryRecent* pExisting : m_pList )
 	{
-		CLibraryRecent* pExisting = m_pList.GetNext( pos );
+		if ( nScope <= 0 )
+			break;
 		if ( pRecent == pExisting )
 			return TRUE;
 		if ( pExisting->m_pFile != NULL )
@@ -102,9 +89,8 @@ CLibraryRecent* CLibraryHistory::GetByPath(const wchar_t* pszPath) const
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( CLibraryRecent* pRecent : m_pList )
 	{
-		CLibraryRecent* pRecent = GetNext( pos );
 		if ( _wcsicmp( pRecent->m_sPath.c_str(), pszPath ) == 0 )
 			return pRecent;
 	}
@@ -187,15 +173,14 @@ void CLibraryHistory::OnFileDelete(CLibraryFile* pFile)
 {
 	CRazaSingleLock pLock( &Library.m_pSection, TRUE );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); ++it )
 	{
-		POSITION posCur = pos;
-		CLibraryRecent* pRecent = GetNext( pos );
+		CLibraryRecent* pRecent = *it;
 
 		if ( pRecent->m_pFile == pFile )
 		{
 			delete pRecent;
-			m_pList.RemoveAt( posCur );
+			m_pList.erase( it );
 			break;
 		}
 	}
@@ -213,9 +198,8 @@ void CLibraryHistory::ToXML(tinyxml2::XMLElement* pNode)
 {
 	ASSUME_LOCK( Library.m_pSection );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( CLibraryRecent* pRecent : m_pList )
 	{
-		CLibraryRecent* pRecent = GetNext( pos );
 		if ( pRecent->m_pFile != NULL )
 			pRecent->ToXML( (pNode)->InsertNewChildElement( "recent" ) );
 	}

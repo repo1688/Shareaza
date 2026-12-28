@@ -78,9 +78,9 @@ CLibraryFile::~CLibraryFile()
 
 	delete m_pMetadata;
 
-	for ( POSITION pos = m_pSources.GetHeadPosition() ; pos ; )
+	for ( CSharedSource* pSource : m_pSources )
 	{
-		delete m_pSources.GetNext( pos );
+		delete pSource;
 	}
 
 	assert( Library.LookupFile( m_nIndex ) == NULL );
@@ -418,9 +418,8 @@ BOOL CLibraryFile::AddMetadata(const CLibraryFile* pFile)
 {
 	BOOL bAdded = FALSE;
 
-	for ( POSITION pos = pFile->m_pSources.GetHeadPosition(); pos; )
+	for ( const CSharedSource* pSource : pFile->m_pSources )
 	{
-		const CSharedSource* pSource = pFile->m_pSources.GetNext( pos );
 		if ( AddAlternateSource( pSource->m_sURL.c_str(), &pSource->m_pTime ) )
 		{
 			bAdded = TRUE;
@@ -802,10 +801,8 @@ CSharedSource* CLibraryFile::AddAlternateSource(const wchar_t* pszURL, const FIL
 
 	if ( pURL != *this ) return NULL;
 
-	for ( POSITION pos = m_pSources.GetHeadPosition() ; pos ; )
+	for ( CSharedSource* pSource : m_pSources )
 	{
-		CSharedSource* pSource = m_pSources.GetNext( pos );
-
 		if ( _wcsicmp( pSource->m_sURL.c_str(), strURL.c_str() ) == 0 )
 		{
 			pSource->Freshen( bSeen ? tSeen : NULL );
@@ -828,10 +825,8 @@ std::wstring CLibraryFile::GetAlternateSources(std::list< std::wstring >* pState
 	GetSystemTime( &stNow );
 	SystemTimeToFileTime( &stNow, &ftNow );
 
-	for ( POSITION pos = m_pSources.GetHeadPosition() ; pos ; )
+	for ( CSharedSource* pSource : m_pSources )
 	{
-		CSharedSource* pSource = m_pSources.GetNext( pos );
-
 		if ( ! pSource->IsExpired( ftNow ) &&
 			 ( pState == NULL || std::find( pState->begin(), pState->end(), pSource->m_sURL ) == pState->end() ) )
 		{
@@ -969,9 +964,9 @@ void CLibraryFile::ToXML(tinyxml2::XMLElement* pNode)
 	if ( ! m_pSources.empty() )
 	{
 		tinyxml2::XMLElement* pSources = (pNode)->InsertNewChildElement( "sources" );
-		for ( POSITION pos = m_pSources.GetHeadPosition() ; pos ; )
+		for ( CSharedSource* pSource : m_pSources )
 		{
-			m_pSources.GetNext( pos )->ToXML( (pSources)->InsertNewChildElement( "source" ) );
+			pSource->ToXML( (pSources)->InsertNewChildElement( "source" ) );
 		}
 	}
 }

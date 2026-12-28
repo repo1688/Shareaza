@@ -18,11 +18,10 @@ public:
 	CLibraryMaps();
 	virtual ~CLibraryMaps();
 
-	POSITION		GetFileIterator() const;
-	CLibraryFile*	GetNextFile(POSITION& pos) const;
-	INT_PTR			GetFileCount() const { return m_pIndexMap.GetCount(); }
-	INT_PTR			GetNameCount() const { return m_pNameMap.GetCount(); }
-	INT_PTR			GetPathCount() const { return m_pPathMap.GetCount(); }
+	const std::unordered_map< uint32_t, CLibraryFile* >&	GetFiles() const { return m_pIndexMap; }
+	INT_PTR			GetFileCount() const { return m_pIndexMap.size(); }
+	INT_PTR			GetNameCount() const { return m_pNameMap.size(); }
+	INT_PTR			GetPathCount() const { return m_pPathMap.size(); }
 	void			GetStatistics(uint32_t* pnFiles, QWORD* pnVolume);
 
 	CLibraryFile*	LookupFile(uint32_t nIndex, BOOL bSharedOnly = FALSE, BOOL bAvailableOnly = FALSE) const;
@@ -38,8 +37,8 @@ public:
 	CLibraryFile*	LookupFileByMD5(const Hashes::Md5Hash& oMD5, BOOL bSharedOnly = FALSE, BOOL bAvailableOnly = FALSE) const;
 
 protected:
-	typedef CAtlMapCompat< uint32_t, CLibraryFile* > CIndexMap;
-	typedef CAtlMapCompat<std::wstring, CLibraryFile*> CFileMap;
+	typedef std::unordered_map< uint32_t, CLibraryFile* > CIndexMap;
+	typedef std::unordered_map< std::wstring, CLibraryFile*, StringHashI, StringEqualI > CFileMap;
 
 	CIndexMap			m_pIndexMap;
 	CFileMap			m_pNameMap;

@@ -149,11 +149,9 @@ BOOL CDiscoveryServices::Add(const wchar_t* pszAddress, CDiscoveryService::Type 
 
 	case CDiscoveryService::dsBlocked:
 		pService = new CDiscoveryService( nType, strAddress.c_str() );
-		for ( CDiscoveryService* pService : m_pList )
+		for ( CDiscoveryService* pItem : m_pList )
 		{
-			CDiscoveryService* pItem = pService;
-
-			if ( StrIStr( pItem->m_sAddress.c_str(), pService->m_sAddress.c_str() ) != NULL )
+			if ( StrIStr( pItem->m_sAddress.c_str(), strAddress.c_str() ) != NULL )
 			{
 				if ( pItem->m_nType != CDiscoveryService::dsBlocked )
 				{
@@ -629,6 +627,21 @@ void CDiscoveryServices::AddDefaults()
 //////////////////////////////////////////////////////////////////////
 // CDiscoveryServices Merge URLs
 
+// Remove duplicate service entries by address without invalidating loop indices.
+static void DedupDiscoveryServices( std::vector< CDiscoveryService* >& oServices )
+{
+	for ( size_t i = 0; i < oServices.size(); ++i )
+	{
+		for ( size_t j = i + 1; j < oServices.size(); )
+		{
+			if ( oServices[ i ]->m_sAddress == oServices[ j ]->m_sAddress )
+				oServices.erase( oServices.begin() + j );
+			else
+				++j;
+		}
+	}
+}
+
 void CDiscoveryServices::MergeURLs()
 {
 	ASSUME_LOCK( Network.m_pSection );
@@ -659,81 +672,43 @@ void CDiscoveryServices::MergeURLs()
 		}
 	}
 
-	if ( !MultiURLs.empty() )
+	DedupDiscoveryServices( MultiURLs );
+	DedupDiscoveryServices( G1URLs );
+	DedupDiscoveryServices( G2URLs );
+
+	// Remove G1/G2 services if they match that of a multi.
+	for ( size_t i = 0; i < MultiURLs.size(); ++i )
 	{
-		for ( int32_t index = 0; index < MultiURLs.size(); index++ )
+		const std::wstring& sAddress = MultiURLs[ i ]->m_sAddress;
+		for ( size_t j = 0; j < G1URLs.size(); )
 		{
-			for ( int32_t dup_index = 0; dup_index < MultiURLs.size(); dup_index++ )
-			{
-				//Checking for identical duplicate.
-				if ( MultiURLs[index]->m_sAddress == MultiURLs[dup_index]->m_sAddress && index != dup_index )
-				{
-					MultiURLs.erase( MultiURLs.begin() + dup_index );
-				}
-			}
-			if ( !G1URLs.empty() )
-			{
-				//Remove G1 service if it matches that of a multi.
-				for ( int32_t index2 = 0; index2 < G1URLs.size(); index2++ )
-				{
-					if ( MultiURLs[index]->m_sAddress == G1URLs[index2]->m_sAddress )
-					{
-						G1URLs.erase( G1URLs.begin() + index2 );
-					}
-				}
-			}
-			if ( !G2URLs.empty() )
-			{
-				//Remove G2 service if it matches that of a multi.
-				for ( int32_t index3 = 0; index3 < G2URLs.size(); index3++ )
-				{
-					if ( MultiURLs[index]->m_sAddress == G2URLs[index3]->m_sAddress )
-					{
-						G2URLs.erase( G2URLs.begin() + index3 );
-					}
-				}
-			}
+			if ( sAddress == G1URLs[ j ]->m_sAddress )
+				G1URLs.erase( G1URLs.begin() + j );
+			else
+				++j;
+		}
+		for ( size_t j = 0; j < G2URLs.size(); )
+		{
+			if ( sAddress == G2URLs[ j ]->m_sAddress )
+				G2URLs.erase( G2URLs.begin() + j );
+			else
+				++j;
 		}
 	}
-	if ( !G1URLs.empty() )
+
+	// If G1 and G2 of the same URL exist, drop the G2 one and upgrade G1 to multi status.
+	for ( size_t i = 0; i < G1URLs.size(); ++i )
 	{
-		for (int32_t index4 = 0; index4 < G1URLs.size(); index4++)
+		for ( size_t j = 0; j < G2URLs.size(); )
 		{
-			for ( int32_t dup_index2 = 0; dup_index2 < G1URLs.size(); dup_index2++ )
+			if ( G1URLs[ i ]->m_sAddress == G2URLs[ j ]->m_sAddress )
 			{
-				//Checking for identical duplicate.
-				if ( G1URLs[index4]->m_sAddress == G1URLs[dup_index2]->m_sAddress && index4 != dup_index2 )
-				{
-					G1URLs.erase( G1URLs.begin() + dup_index2 );
-				}
+				G1URLs[ i ]->m_bGnutella2 = true;
+				G2URLs.erase( G2URLs.begin() + j );
 			}
-			if ( !G2URLs.empty() )
+			else
 			{
-				//If G1 and G2 of the same URL exist, drop one and upgrade the other to multi status.
-				for ( int32_t index5 = 0; index5 < G2URLs.size(); index5++ )
-				{
-					if ( G1URLs[index4]->m_sAddress == G2URLs[index5]->m_sAddress )
-					{
-						CDiscoveryService* pService = G1URLs[index4];
-						pService->m_bGnutella2 = true;
-						G1URLs[index4] = pService;
-						G2URLs.erase( G2URLs.begin() + index5 );
-					}
-				}
-			}
-		}
-	}
-	if ( !G2URLs.empty() )
-	{
-		for (int32_t index6 = 0; index6 < G2URLs.size(); index6++)
-		{
-			for ( int32_t dup_index3 = 0; dup_index3 < G2URLs.size(); dup_index3++ )
-			{
-				//Checking for identical duplicate
-				if ( G2URLs[index6]->m_sAddress == G2URLs[dup_index3]->m_sAddress && index6 != dup_index3 )
-				{
-					G2URLs.erase( G2URLs.begin() + dup_index3 );
-				}
+				++j;
 			}
 		}
 	}

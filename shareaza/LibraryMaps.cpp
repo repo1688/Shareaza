@@ -32,19 +32,6 @@ CLibraryMaps::~CLibraryMaps()
 //////////////////////////////////////////////////////////////////////
 // CLibraryMaps file list
 
-POSITION CLibraryMaps::GetFileIterator() const
-{
-	return m_pIndexMap.GetStartPosition();
-}
-
-CLibraryFile* CLibraryMaps::GetNextFile(POSITION& pos) const
-{
-	uint32_t pIndex;
-	CLibraryFile* pFile;
-	m_pIndexMap.GetNextAssoc( pos, pIndex, pFile );
-	return pFile;
-}
-
 void CLibraryMaps::GetStatistics(uint32_t* pnFiles, QWORD* pnVolume)
 {
 	if ( pnFiles ) *pnFiles = m_nFiles;
@@ -60,9 +47,9 @@ CLibraryFile* CLibraryMaps::LookupFile(uint32_t nIndex, BOOL bSharedOnly, BOOL b
 
 	CQuickLock oLock( Library.m_pSection );
 
-	CLibraryFile* pFile;
-	return ( m_pIndexMap.Lookup( nIndex, pFile ) && pFile->CheckFileAttributes(
-		SIZE_UNKNOWN, bSharedOnly, bAvailableOnly ) ) ? pFile : NULL;
+	auto it = m_pIndexMap.find( nIndex );
+	return ( it != m_pIndexMap.end() && it->second->CheckFileAttributes(
+		SIZE_UNKNOWN, bSharedOnly, bAvailableOnly ) ) ? it->second : NULL;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -75,9 +62,9 @@ CLibraryFile* CLibraryMaps::LookupFileByName(const wchar_t* pszName, QWORD nSize
 
 	CQuickLock oLock( Library.m_pSection );
 
-	CLibraryFile* pFile;
-	return ( m_pNameMap.Lookup( PathFindFileName( pszName ), pFile ) && pFile->CheckFileAttributes(
-		nSize, bSharedOnly, bAvailableOnly ) ) ? pFile : NULL;
+	auto it = m_pNameMap.find( PathFindFileName( pszName ) );
+	return ( it != m_pNameMap.end() && it->second->CheckFileAttributes(
+		nSize, bSharedOnly, bAvailableOnly ) ) ? it->second : NULL;
 }
 
 CLibraryFile* CLibraryMaps::LookupFileByPath(const wchar_t* pszPath, BOOL bSharedOnly, BOOL bAvailableOnly) const
@@ -87,9 +74,9 @@ CLibraryFile* CLibraryMaps::LookupFileByPath(const wchar_t* pszPath, BOOL bShare
 
 	CQuickLock oLock( Library.m_pSection );
 
-	CLibraryFile* pFile;
-	return ( m_pPathMap.Lookup( pszPath, pFile ) && pFile->CheckFileAttributes(
-		SIZE_UNKNOWN, bSharedOnly, bAvailableOnly ) ) ? pFile : NULL;
+	auto it = m_pPathMap.find( pszPath );
+	return ( it != m_pPathMap.end() && it->second->CheckFileAttributes(
+		SIZE_UNKNOWN, bSharedOnly, bAvailableOnly ) ) ? it->second : NULL;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -143,7 +130,7 @@ CLibraryFile* CLibraryMaps::LookupFileByHash(const CShareazaFile* pFilter, BOOL 
 
 	if ( CFileList* pList = LookupFilesByHash( pFilter, bSharedOnly, bAvailableOnly ) )
 	{
-		pFile = pList->GetHead();
+		pFile = pList->front();
 		delete pList;
 	}
 
@@ -167,15 +154,15 @@ CFileList* CLibraryMaps::LookupFilesByHash(const CShareazaFile* pFilter, BOOL bS
 			{
 				if ( ! pFiles )
 					pFiles = new CFileList;
-				if ( pFiles->Find( pFile ) == NULL )
+				if ( std::find( pFiles->begin(), pFiles->end(), pFile ) == pFiles->end() )
 				{
 					if ( bSharedOnly )
 					{
 						pFile->m_nHitsToday++;
 						pFile->m_nHitsTotal++;
 					}
-					pFiles->AddTail( pFile );
-					if ( nMaximum && pFiles->GetCount() >= nMaximum )
+					pFiles->push_back( pFile );
+					if ( nMaximum && pFiles->size() >= (size_t)nMaximum )
 						break;
 				}
 			}
@@ -193,15 +180,15 @@ CFileList* CLibraryMaps::LookupFilesByHash(const CShareazaFile* pFilter, BOOL bS
 			{
 				if ( ! pFiles )
 					pFiles = new CFileList;
-				if ( pFiles->Find( pFile ) == NULL )
+				if ( std::find( pFiles->begin(), pFiles->end(), pFile ) == pFiles->end() )
 				{
 					if ( bSharedOnly )
 					{
 						pFile->m_nHitsToday++;
 						pFile->m_nHitsTotal++;
 					}
-					pFiles->AddTail( pFile );
-					if ( nMaximum && pFiles->GetCount() >= nMaximum )
+					pFiles->push_back( pFile );
+					if ( nMaximum && pFiles->size() >= (size_t)nMaximum )
 						break;
 				}
 			}
@@ -219,15 +206,15 @@ CFileList* CLibraryMaps::LookupFilesByHash(const CShareazaFile* pFilter, BOOL bS
 			{
 				if ( ! pFiles )
 					pFiles = new CFileList;
-				if ( pFiles->Find( pFile ) == NULL )
+				if ( std::find( pFiles->begin(), pFiles->end(), pFile ) == pFiles->end() )
 				{
 					if ( bSharedOnly )
 					{
 						pFile->m_nHitsToday++;
 						pFile->m_nHitsTotal++;
 					}
-					pFiles->AddTail( pFile );
-					if ( nMaximum && pFiles->GetCount() >= nMaximum )
+					pFiles->push_back( pFile );
+					if ( nMaximum && pFiles->size() >= (size_t)nMaximum )
 						break;
 				}
 			}
@@ -245,15 +232,15 @@ CFileList* CLibraryMaps::LookupFilesByHash(const CShareazaFile* pFilter, BOOL bS
 			{
 				if ( ! pFiles )
 					pFiles = new CFileList;
-				if ( pFiles->Find( pFile ) == NULL )
+				if ( std::find( pFiles->begin(), pFiles->end(), pFile ) == pFiles->end() )
 				{
 					if ( bSharedOnly )
 					{
 						pFile->m_nHitsToday++;
 						pFile->m_nHitsTotal++;
 					}
-					pFiles->AddTail( pFile );
-					if ( nMaximum && pFiles->GetCount() >= nMaximum )
+					pFiles->push_back( pFile );
+					if ( nMaximum && pFiles->size() >= (size_t)nMaximum )
 						break;
 				}
 			}
@@ -271,15 +258,15 @@ CFileList* CLibraryMaps::LookupFilesByHash(const CShareazaFile* pFilter, BOOL bS
 			{
 				if ( ! pFiles )
 					pFiles = new CFileList;
-				if ( pFiles->Find( pFile ) == NULL )
+				if ( std::find( pFiles->begin(), pFiles->end(), pFile ) == pFiles->end() )
 				{
-					pFiles->AddTail( pFile );
+					pFiles->push_back( pFile );
 					if ( bSharedOnly )
 					{
 						pFile->m_nHitsToday++;
 						pFile->m_nHitsTotal++;
 					}
-					if ( nMaximum && pFiles->GetCount() >= nMaximum )
+					if ( nMaximum && pFiles->size() >= (size_t)nMaximum )
 						break;
 				}
 			}
@@ -293,14 +280,14 @@ CFileList* CLibraryMaps::LookupFilesByHash(const CShareazaFile* pFilter, BOOL bS
 		{
 			if ( ! pFiles )
 				pFiles = new CFileList;
-			if ( pFiles->Find( pFile ) == NULL )
+			if ( std::find( pFiles->begin(), pFiles->end(), pFile ) == pFiles->end() )
 			{
 				if ( bSharedOnly )
 				{
 					pFile->m_nHitsToday++;
 					pFile->m_nHitsTotal++;
 				}
-				pFiles->AddTail( pFile );
+				pFiles->push_back( pFile );
 			}
 		}
 	}
@@ -416,24 +403,24 @@ CLibraryFile* CLibraryMaps::LookupFileByMD5(const Hashes::Md5Hash& oMD5, BOOL bS
 
 void CLibraryMaps::Clear()
 {
-	while ( POSITION pos = GetFileIterator() ) delete GetNextFile( pos );
+	{
+		std::list< CLibraryFile* > oFiles;
+		for ( const auto& entry : m_pIndexMap )
+			oFiles.push_back( entry.second );
+		for ( CLibraryFile* pFile : oFiles )
+			delete pFile;
+	}
 
 	assert( m_pNameMap.empty() );
 	assert( m_pPathMap.empty() );
 #ifdef _DEBUG
-	for ( POSITION p = m_pPathMap.GetStartPosition() ; p ; )
+	for ( const auto& entry : m_pPathMap )
 	{
-		std::wstring k;
-		CLibraryFile* v;
-		m_pPathMap.GetNextAssoc( p, k, v );
-		TRACE ( L"m_pPathMap lost : %ls = 0x%08x\n", k.c_str(), v );
+		TRACE ( L"m_pPathMap lost : %ls = 0x%08x\n", entry.first.c_str(), entry.second );
 	}
-	for ( POSITION p = m_pNameMap.GetStartPosition(); p; )
+	for ( const auto& entry : m_pNameMap )
 	{
-		std::wstring k;
-		CLibraryFile* v;
-		m_pNameMap.GetNextAssoc( p, k, v );
-		TRACE( L"m_pNameMap lost : %ls = 0x%08x\n", k.c_str(), v );
+		TRACE( L"m_pNameMap lost : %ls = 0x%08x\n", entry.first.c_str(), entry.second );
 	}
 	for ( int32_t i = 0; i < FILE_HASH_SIZE; ++i )
 	{
@@ -504,8 +491,8 @@ void CLibraryMaps::OnFileAdd(CLibraryFile* pFile)
 	}
 
 	// Prefer real files
-	CLibraryFile* pDupNameFile;
-	if ( ! m_pNameMap.Lookup( pFile->m_sName, pDupNameFile ) || ! pDupNameFile->IsAvailable() )
+	auto itDupName = m_pNameMap.find( pFile->m_sName );
+	if ( itDupName == m_pNameMap.end() || ! itDupName->second->IsAvailable() )
 	{
 		m_pNameMap[  pFile->m_sName ] =  pFile ;
 	}
@@ -563,7 +550,7 @@ void CLibraryMaps::OnFileRemove(CLibraryFile* pFile)
 	CLibraryFile* pOld = LookupFile( pFile->m_nIndex );
 	if ( pOld == pFile )
 	{
-		VERIFY( m_pIndexMap.RemoveKey( pFile->m_nIndex ) );
+		VERIFY( m_pIndexMap.erase( pFile->m_nIndex ) == 1 );
 		if ( pOld->IsAvailable() )
 		{
 			m_nFiles --;
@@ -572,13 +559,13 @@ void CLibraryMaps::OnFileRemove(CLibraryFile* pFile)
 	}
 
 	pOld = LookupFileByName( pFile->m_sName.c_str(), pFile->m_nSize );
-	if ( pOld == pFile ) VERIFY( m_pNameMap.RemoveKey( pFile->m_sName ) );
+	if ( pOld == pFile ) VERIFY( m_pNameMap.erase( pFile->m_sName ) == 1 );
 
 	if ( pFile->IsAvailable() )
 	{
 		const std::wstring strPath( pFile->GetPath() );
 		pOld = LookupFileByPath( strPath.c_str() );
-		if ( pOld == pFile ) VERIFY( m_pPathMap.RemoveKey( strPath ) );
+		if ( pOld == pFile ) VERIFY( m_pPathMap.erase( strPath ) == 1 );
 	}
 
 	if ( auto it = std::find( m_pDeleted.begin(), m_pDeleted.end(), pFile ); it != m_pDeleted.end() )
@@ -679,9 +666,8 @@ void CLibraryMaps::CullDeletedFiles(CLibraryFile* pMatch)
 
 	if ( CFileList* pList = LookupFilesByHash( pMatch, FALSE, FALSE, 0 ) )
 	{
-		for ( POSITION pos = pList->GetHeadPosition() ; pos ; )
+		for ( CLibraryFile* pFile : *pList )
 		{
-			CLibraryFile* pFile = pList->GetNext( pos );
 			if ( ! pFile->IsAvailable() )
 			{
 				// Restore metadata from the ghost file
@@ -703,16 +689,16 @@ CFileList* CLibraryMaps::Browse(int32_t nMaximum) const
 	ASSUME_LOCK( Library.m_pSection );
 
 	CFileList* pHits = NULL;
-	for ( POSITION pos = GetFileIterator() ; pos ; )
+	for ( const auto& entry : m_pIndexMap )
 	{
-		CLibraryFile* pFile = GetNextFile( pos );
+		CLibraryFile* pFile = entry.second;
 
 		if ( pFile->IsAvailable() && pFile->IsShared() && pFile->m_oSHA1 )
 		{
 			if ( ! pHits )
 				pHits = new CFileList;
-			pHits->AddTail( pFile );
-			if ( nMaximum && pHits->GetCount() >= nMaximum )
+			pHits->push_back( pFile );
+			if ( nMaximum && pHits->size() >= (size_t)nMaximum )
 				break;
 		}
 	}
@@ -725,9 +711,9 @@ CFileList* CLibraryMaps::WhatsNew(const CQuerySearch* pSearch, int32_t nMaximum)
 
 	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 	CFileList* pHits = NULL;
-	for ( POSITION pos = GetFileIterator() ; pos ; )
+	for ( const auto& entry : m_pIndexMap )
 	{
-		CLibraryFile* pFile = GetNextFile( pos );
+		CLibraryFile* pFile = entry.second;
 
 		if ( pFile->IsAvailable() && pFile->IsShared() && pFile->m_oSHA1 &&
 			( ! pSearch->m_pSchema || pSearch->m_pSchema->Equals( pFile->m_pSchema ) ) )
@@ -740,8 +726,8 @@ CFileList* CLibraryMaps::WhatsNew(const CQuerySearch* pSearch, int32_t nMaximum)
 
 				if ( ! pHits )
 					pHits = new CFileList;
-				pHits->AddTail( pFile );
-				if ( nMaximum && pHits->GetCount() >= nMaximum )
+				pHits->push_back( pFile );
+				if ( nMaximum && pHits->size() >= (size_t)nMaximum )
 					break;
 			}
 		}
@@ -763,9 +749,9 @@ void CLibraryMaps::ToXML(tinyxml2::XMLElement* pRoot)
 
 	tinyxml2::XMLElement* pDeleted = (pRoot)->InsertNewChildElement( "deleted" );
 
-	for ( POSITION pos = m_pDeleted.GetHeadPosition() ; pos ; )
+	for ( CLibraryFile* pFile : m_pDeleted )
 	{
-		m_pDeleted.GetNext( pos )->ToXML( (pDeleted)->InsertNewChildElement( "file" ) );
+		pFile->ToXML( (pDeleted)->InsertNewChildElement( "file" ) );
 	}
 }
 

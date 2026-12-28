@@ -26,8 +26,8 @@ public:
 	QWORD			m_nVolume;
 
 protected:
-	typedef CAtlMapCompat<std::wstring, CLibraryFile*> CFileMap;
-	typedef CAtlMapCompat<std::wstring, CLibraryFolder*> CFolderMap;
+	typedef std::unordered_map< std::wstring, CLibraryFile*, StringHashI, StringEqualI > CFileMap;
+	typedef std::unordered_map< std::wstring, CLibraryFolder*, StringHashI, StringEqualI > CFolderMap;
 
 	uint32_t			m_nScanCookie;
 	TRISTATE		m_bShared;
@@ -41,8 +41,7 @@ protected:
 // Operations
 public:
 	CXMLElement*	CreateXML(CXMLElement* pRoot, BOOL bSharedOnly, XmlType nType) const;
-	POSITION		GetFolderIterator() const;
-	CLibraryFolder*	GetNextFolder(POSITION& pos) const;
+	const CFolderMap&	GetFolders() const { return m_pFolders; }
 	CLibraryFolder*	GetFolderByName(const wchar_t* pszName) const;
 	CLibraryFolder*	GetFolderByPath(const std::wstring& strPath) const;
 	BOOL			CheckFolder(CLibraryFolder* pFolder, BOOL bRecursive = FALSE) const;
@@ -52,8 +51,7 @@ public:
 	// Remove existing file recursively
 	// Returns: TRUE - file found and removed, FALSE - not found
 	BOOL			OnFileDelete(CLibraryFile* pRemovingFile);
-	POSITION		GetFileIterator() const;
-	CLibraryFile*	GetNextFile(POSITION& pos) const;
+	const CFileMap&	GetFiles() const { return m_pFiles; }
 	CLibraryFile*	GetFile(const wchar_t* pszName) const;
 	uint32_t			GetFileCount() const;
 	uint32_t			GetSharedCount(BOOL bRecursive) const;

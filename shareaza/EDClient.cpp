@@ -1503,9 +1503,9 @@ BOOL CEDClient::OnAskSharedDirs(CEDPacket* /*pPacket*/)
 		{
 			std::list< std::wstring > oFolderPath;
 			std::list< CLibraryFolder* > oFolders;
-			for ( POSITION pos = LibraryFolders.GetFolderIterator() ; pos ; )
+			for ( CLibraryFolder* pRoot : LibraryFolders.GetList() )
 			{
-				oFolders.push_back( LibraryFolders.GetNextFolder( pos ) );
+				oFolders.push_back( pRoot );
 			}
 			while ( ! oFolders.empty() )
 			{
@@ -1517,9 +1517,9 @@ BOOL CEDClient::OnAskSharedDirs(CEDPacket* /*pPacket*/)
 					oFolderPath.push_back( pFolder->GetRelativeName() );
 				}
 
-				for ( POSITION pos = pFolder->GetFolderIterator(); pos ; )
+				for ( const auto& entry : pFolder->GetFolders() )
 				{
-					oFolders.push_back( pFolder->GetNextFolder( pos ) );
+					oFolders.push_back( entry.second );
 				}
 			}
 			oLock.Unlock();
@@ -1565,11 +1565,9 @@ BOOL CEDClient::OnViewSharedDir(CEDPacket* pPacket)
 			{
 				// Count files
 				uint32_t nCount = 0;
-				for ( POSITION pos = pFolder->GetFileIterator(); pos; )
+				for ( const auto& entry : pFolder->GetFiles() )
 				{
-					CLibraryFile* pFile = pFolder->GetNextFile( pos );
-
-					if ( ! pFile->IsShared() )
+					if ( ! entry.second->IsShared() )
 						continue;
 
 					nCount++;
@@ -1583,10 +1581,12 @@ BOOL CEDClient::OnViewSharedDir(CEDPacket* pPacket)
 					// Number of files
 					pReply->WriteLongLE( nCount );
 
-					for ( POSITION pos = pFolder->GetFileIterator(); pos && nCount; )
+					for ( const auto& entry : pFolder->GetFiles() )
 					{
-						CLibraryFile* pFile = pFolder->GetNextFile( pos );
+						if ( nCount == 0 )
+							break;
 
+						CLibraryFile* pFile = entry.second;
 						if ( ! pFile->IsShared() )
 							continue;
 

@@ -198,10 +198,10 @@ bool CLocalSearch::ExecuteSharedFiles(INT_PTR nMaximum, INT_PTR& nHits)
 	{
 		CFileList oFilesInPacket;
 
-		for ( POSITION pos = pFiles->GetHeadPosition() ;
-			pos && ( ! nMaximum || ( nHits + oFilesInPacket.size() < nMaximum ) ); )
+		for ( CLibraryFile* pFile : *pFiles )
 		{
-			CLibraryFile* pFile = pFiles->GetNext( pos );
+			if ( nMaximum && ( nHits + oFilesInPacket.size() >= nMaximum ) )
+				break;
 
 			if ( IsValidForHit( pFile ) )
 			{
@@ -356,9 +356,8 @@ void CLocalSearch::AddHitG1(CG1Packet* pPacket, CSchemaMap& pSchemas, CLibraryFi
 		{
 			if ( CGGEPItem* pItem = pBlock.Add( GGEP_HEADER_ALTS ) )
 			{
-				for ( POSITION pos = pFile->m_pSources.GetHeadPosition(); pos; )
+				for ( CSharedSource* pSource : pFile->m_pSources )
 				{
-					CSharedSource* pSource = pFile->m_pSources.GetNext( pos );
 					CShareazaURL oURL( pSource->m_sURL.c_str() );
 					if ( oURL.m_pAddress.s_addr && oURL.m_nPort &&
 						! Network.IsSelfIP( oURL.m_pAddress ) )
@@ -1204,9 +1203,9 @@ CG2Packet* CLocalSearch::FoldersToPacket()
 	CG2Packet* pPacket = CG2Packet::New( G2_PACKET_PHYSICAL_FOLDER, TRUE );
 	if ( ! pPacket ) return NULL;
 
-	for ( POSITION pos = LibraryFolders.GetFolderIterator() ; pos ; )
+	for ( CLibraryFolder* pFolder : LibraryFolders.GetList() )
 	{
-		if ( CG2Packet* pChild = FolderToPacket( LibraryFolders.GetNextFolder( pos ) ) )
+		if ( CG2Packet* pChild = FolderToPacket( pFolder ) )
 		{
 			pPacket->WritePacket( pChild );
 			pChild->Release();
@@ -1227,9 +1226,9 @@ CG2Packet* CLocalSearch::FolderToPacket(CLibraryFolder* pFolder)
 	pPacket->WritePacket( G2_PACKET_DESCRIPTIVE_NAME, pPacket->GetStringLen( pFolder->m_sName ) );
 	pPacket->WriteString( pFolder->m_sName, FALSE );
 
-	for ( POSITION pos = pFolder->GetFolderIterator() ; pos ; )
+	for ( const auto& entry : pFolder->GetFolders() )
 	{
-		if ( CG2Packet* pChild = FolderToPacket( pFolder->GetNextFolder( pos ) ) )
+		if ( CG2Packet* pChild = FolderToPacket( entry.second ) )
 		{
 			pPacket->WritePacket( pChild );
 			pChild->Release();
@@ -1240,9 +1239,9 @@ CG2Packet* CLocalSearch::FolderToPacket(CLibraryFolder* pFolder)
 	{
 		pPacket->WritePacket( G2_PACKET_FILES, nFiles * 4u );
 
-		for ( POSITION pos = pFolder->GetFileIterator() ; pos ; )
+		for ( const auto& entry : pFolder->GetFiles() )
 		{
-			const CLibraryFile* pFile = pFolder->GetNextFile( pos );
+			const CLibraryFile* pFile = entry.second;
 			if ( pFile->IsShared() ) pPacket->WriteLongBE( pFile->m_nIndex );
 		}
 	}

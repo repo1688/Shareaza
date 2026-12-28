@@ -717,9 +717,12 @@ BOOL CEDNeighbour::SendSharedFiles()
 	{
 		CQuickLock oLock( Library.m_pSection );
 
-		for ( POSITION pos = LibraryMaps.GetFileIterator() ; pos != NULL && ( m_nFilesSent < m_nFileLimit ) ; )
+		for ( const auto& entry : LibraryMaps.GetFiles() )
 		{
-			const CLibraryFile* pFile = LibraryMaps.GetNextFile( pos );
+			if ( m_nFilesSent >= m_nFileLimit )
+				break;
+
+			const CLibraryFile* pFile = entry.second;
 			const QWORD nSize = pFile->GetSize();
 
 			if ( ( pFile->m_oED2K ) &&

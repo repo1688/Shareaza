@@ -98,12 +98,13 @@ void CLibraryDictionary::ProcessWord(const CLibraryFile* pFile, const std::wstri
 
 	if ( pList )
 	{
-		if ( POSITION pos = pList->Find( const_cast< CLibraryFile* >( pFile ) ) )
+		auto itF = std::find( pList->begin(), pList->end(), const_cast< CLibraryFile* >( pFile ) );
+		if ( itF != pList->end() )
 		{
 			if ( ! bAdd )
 			{
-				pList->RemoveAt( pos );
-				if ( pList->IsEmpty() )
+				pList->erase( itF );
+				if ( pList->empty() )
 				{
 					delete pList;
 
@@ -118,7 +119,7 @@ void CLibraryDictionary::ProcessWord(const CLibraryFile* pFile, const std::wstri
 		{
 			if ( bAdd )
 			{
-				pList->AddTail( const_cast< CLibraryFile* >( pFile ) );
+				pList->push_back( const_cast< CLibraryFile* >( pFile ) );
 
 				if ( bCanUpload && m_bValid )
 					m_pTable->AddExactString( strWord );
@@ -130,7 +131,7 @@ void CLibraryDictionary::ProcessWord(const CLibraryFile* pFile, const std::wstri
 		pList = new CFileList;
 		if ( pList )
 		{
-			pList->AddTail( const_cast< CLibraryFile* >( pFile ) );
+			pList->push_back( const_cast< CLibraryFile* >( pFile ) );
 			m_oWordMap[ strWord ] = pList;
 
 			if ( bCanUpload && m_bValid )
@@ -164,10 +165,8 @@ void CLibraryDictionary::BuildHashTable()
 	// Phase 3: CMap POSITION 遍历 → range-for
 	for ( auto& [strWord, pList] : m_oWordMap )
 	{
-		for ( POSITION pos2 = pList->GetHeadPosition() ; pos2 ; )
+		for ( const CLibraryFile* pFile : *pList )
 		{
-			const CLibraryFile* pFile = pList->GetNext( pos2 );
-
 			// Check if the file can be uploaded
 			if ( pFile->IsShared() )
 			{
@@ -179,9 +178,9 @@ void CLibraryDictionary::BuildHashTable()
 	}
 
 	// Add sha1/ed2k hashes to hash table
-	for ( POSITION pos = LibraryMaps.GetFileIterator() ; pos ; )
+	for ( const auto& entry : LibraryMaps.GetFiles() )
 	{
-		const CLibraryFile* pFile = LibraryMaps.GetNextFile( pos );
+		const CLibraryFile* pFile = entry.second;
 
 		// Check if the file can be uploaded
 		if ( pFile->IsShared() )
@@ -271,10 +270,8 @@ CFileList* CLibraryDictionary::Search(
 		CFileList* pList = ( itW != m_oWordMap.end() ) ? itW->second : NULL;
 		if ( pList )
 		{
-			for ( POSITION pos = pList->GetHeadPosition() ; pos ; )
+			for ( CLibraryFile* pFile : *pList )
 			{
-				CLibraryFile* pFile = pList->GetNext( pos );
-
 				if ( bAvailableOnly && ! pFile->IsAvailable() )
 					continue;
 
@@ -314,7 +311,7 @@ CFileList* CLibraryDictionary::Search(
 			if ( ! pHits )
 				pHits = new CFileList;
 
-			pHits->AddTail( pHit );
+			pHits->push_back( pHit );
 
 			if ( ! bLocal )
 			{
@@ -322,7 +319,7 @@ CFileList* CLibraryDictionary::Search(
 				pHit->m_nHitsTotal ++;
 			}
 
-			if ( nMaximum > 0 && pHits->GetCount() >= nMaximum )
+			if ( nMaximum > 0 && pHits->size() >= (size_t)nMaximum )
 				break;
 		}
 	}
