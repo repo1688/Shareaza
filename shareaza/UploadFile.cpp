@@ -44,22 +44,18 @@ CUploadTransfer* CUploadFile::GetActive() const
 {
 	if ( IsEmpty() ) return NULL;
 
-	for ( POSITION pos = m_pTransfers.GetHeadPosition() ; pos ; )
+	for ( CUploadTransfer* pUpload : m_pTransfers )
 	{
-		CUploadTransfer* pUpload = m_pTransfers.GetNext( pos );
 		if ( pUpload->m_nState != upsNull ) return pUpload;
 	}
 
-	return m_pTransfers.GetTail();
+	return m_pTransfers.back();
 }
 
 void CUploadFile::Remove()
 {
-	for ( POSITION pos = m_pTransfers.GetHeadPosition() ; pos ; )
-	{
-		CUploadTransfer* pUpload = m_pTransfers.GetNext( pos );
-		pUpload->Remove();
-	}
+	for ( auto it = m_pTransfers.begin(); it != m_pTransfers.end(); )
+		(*it++)->Remove();
 }
 
 //////////////////////////////////////////////////////////////////////

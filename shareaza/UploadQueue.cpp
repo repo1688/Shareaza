@@ -285,9 +285,9 @@ uint32_t CUploadQueue::GetBandwidthLimit(uint32_t nTransfers) const
 	uint32_t nTotalPoints = nLocalPoints;
 
 	CQuickLock oLock( UploadQueues.m_pSection );
-	for ( POSITION pos = UploadQueues.GetIterator() ; pos ; )
+	for ( auto pos = UploadQueues.GetList().begin(); pos != UploadQueues.GetList().end(); )
 	{
-		CUploadQueue* pOther = UploadQueues.GetNext( pos );
+		CUploadQueue* pOther = *pos++;
 		if ( pOther != this ) nTotalPoints += pOther->GetBandwidthPoints();
 	}
 

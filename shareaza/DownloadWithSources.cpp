@@ -48,26 +48,19 @@ CDownloadWithSources::~CDownloadWithSources()
 
 	delete m_pXML;
 
-	for ( POSITION pos = m_pFailedSources.GetHeadPosition() ; pos ; )
-		delete m_pFailedSources.GetNext( pos );
+	for ( CFailedSource* pFailed : m_pFailedSources )
+		delete pFailed;
 	m_pFailedSources.clear();
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithSources list access
 
-POSITION CDownloadWithSources::GetIterator() const
+const std::list< CDownloadSource* >& CDownloadWithSources::GetList() const
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	return m_pSources.GetHeadPosition();
-}
-
-CDownloadSource* CDownloadWithSources::GetNext(POSITION& rPosition) const
-{
-	ASSUME_LOCK( Transfers.m_pSection );
-
-	return m_pSources.GetNext( rPosition );
+	return m_pSources;
 }
 
 INT_PTR CDownloadWithSources::GetCount() const
@@ -87,9 +80,9 @@ bool CDownloadWithSources::IsFewOnlineSources() const
 	CQuickLock pLock( Transfers.m_pSection );
 	uint32_t nCount = 0;
 	
-	for ( POSITION posSource = GetIterator() ; posSource ; )
+	for ( auto itSource = m_pSources.begin(); itSource != m_pSources.end(); )
 	{
-		CDownloadSource* pSource = GetNext( posSource );
+		CDownloadSource* pSource = *itSource++;
 		if ( pSource->IsOnline() ) 
 			nCount++;
 		if ( nCount >= Settings.Downloads.MinSources ) 
@@ -108,9 +101,9 @@ uint32_t CDownloadWithSources::GetSourceCount(BOOL bNoPush, BOOL bSane) const
 	uint64_t tNow = uv_hrtime();
 	uint32_t nCount = 0;
 
-	for ( POSITION posSource = GetIterator() ; posSource ; )
+	for ( auto itSource = m_pSources.begin(); itSource != m_pSources.end(); )
 	{
-		CDownloadSource* pSource = GetNext( posSource );
+		CDownloadSource* pSource = *itSource++;
 
 		if ( ! bNoPush || ! pSource->m_bPushOnly )
 		{
@@ -165,9 +158,9 @@ uint32_t CDownloadWithSources::GetBTSourceCount(BOOL bNoPush) const
 	uint64_t tNow = uv_hrtime();
 	uint32_t nCount = 0;
 
-	for ( POSITION posSource = GetIterator() ; posSource ; )
+	for ( auto itSource = m_pSources.begin(); itSource != m_pSources.end(); )
 	{
-		CDownloadSource* pSource = GetNext( posSource );
+		CDownloadSource* pSource = *itSource++;
 
 		if ( ( pSource->m_nProtocol == PROTOCOL_BT ) &&									// Only counting BT sources
 			 ( pSource->m_tAttempt < tNow || pSource->m_tAttempt - tNow <= 900000ull * 1000000ull ) &&	// Don't count dead sources
@@ -187,9 +180,9 @@ uint32_t CDownloadWithSources::GetED2KCompleteSourceCount() const
 	uint64_t tNow = uv_hrtime();
 	uint32_t nCount = 0;
 
-	for ( POSITION posSource = GetIterator() ; posSource ; )
+	for ( auto itSource = m_pSources.begin(); itSource != m_pSources.end(); )
 	{
-		CDownloadSource* pSource = GetNext( posSource );
+		CDownloadSource* pSource = *itSource++;
 
 		if ( ( ! pSource->m_bPushOnly ) &&						// Push sources shouldn't be counted since you often cannot reach them
 			 ( pSource->m_tAttempt < tNow || pSource->m_tAttempt - tNow <= 900000ull * 1000000ull ) &&	// Only count sources that are probably active
@@ -218,9 +211,9 @@ void CDownloadWithSources::ClearSources()
 {
 	CQuickLock pLock( Transfers.m_pSection );
 
-	for ( POSITION posSource = GetIterator() ; posSource ; )
+	for ( auto itSource = m_pSources.begin(); itSource != m_pSources.end(); )
 	{
-		CDownloadSource* pSource = GetNext( posSource );
+		CDownloadSource* pSource = *itSource++;
 
 		pSource->Remove();
 	}
@@ -635,9 +628,9 @@ BOOL CDownloadWithSources::AddPreConnectSources()
 
 		// Reuse an existing source for the same endpoint instead of creating and deleting a duplicate
 		CDownloadSource* pExisting = NULL;
-		for ( POSITION pos = GetIterator(); pos ; )
+		for ( auto itSource = m_pSources.begin(); itSource != m_pSources.end(); )
 		{
-			CDownloadSource* p = GetNext( pos );
+			CDownloadSource* p = *itSource++;
 			if ( p->m_pAddress.s_addr == addr.s_addr && p->m_nPort == oItem.m_nPort )
 			{
 				pExisting = p;
@@ -733,9 +726,9 @@ BOOL CDownloadWithSources::AddSourceInternal(CDownloadSource* pSource)
 			VendorCache.IsExtended( pSource->m_sServer.c_str() );
 
 		// Remove unneeded sources
-		for ( POSITION posSource = GetIterator() ; posSource ; )
+		for ( auto itSource = m_pSources.begin(); itSource != m_pSources.end(); )
 		{
-			CDownloadSource* pExisting = GetNext( posSource );
+			CDownloadSource* pExisting = *itSource++;
 
 			assert( pSource != pExisting );
 			if ( pExisting->Equals( pSource ) ) // IPs and ports are equal
@@ -819,9 +812,9 @@ BOOL CDownloadWithSources::AddSourceInternal(CDownloadSource* pSource)
 	if ( nSourceCount >= nLimit )
 	{
 		CSortedSources oIdleSources;
-		for ( POSITION posSource = m_pSources.GetTailPosition(); posSource && nSourceCount >= nLimit; )
+		for ( auto itSource = m_pSources.rbegin(); itSource != m_pSources.rend() && nSourceCount >= nLimit; )
 		{
-			CDownloadSource* pExisting = m_pSources.GetPrev( posSource );
+			CDownloadSource* pExisting = *itSource++;
 
 			if ( pExisting->IsIdle() && ! pExisting->m_bPreConnect )
 			{
@@ -876,27 +869,27 @@ BOOL CDownloadWithSources::AddSourceInternal(CDownloadSource* pSource)
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithSources query for URLs
 
-std::wstring CDownloadWithSources::GetSourceURLs(CListCompat< std::wstring >* pState, int32_t nMaximum, PROTOCOLID nProtocol, CDownloadSource* pExcept) const
+std::wstring CDownloadWithSources::GetSourceURLs(std::list< std::wstring >* pState, int32_t nMaximum, PROTOCOLID nProtocol, CDownloadSource* pExcept) const
 {
 	CQuickLock pLock( Transfers.m_pSection );
 
 	std::wstring strSources;
 
-	for ( POSITION posSource = GetIterator() ; posSource ; )
+	for ( auto itSource = m_pSources.begin(); itSource != m_pSources.end(); )
 	{
-		CDownloadSource* pSource = GetNext( posSource );
+		CDownloadSource* pSource = *itSource++;
 
 		if ( pSource != pExcept && pSource->m_bPushOnly == FALSE &&
 			 ( ( pSource->m_nFailures == 0 && pSource->m_bReadContent ) || nProtocol == PROTOCOL_NULL ) &&
 			 ( pSource->m_bSHA1 || pSource->m_bTiger || pSource->m_bED2K || pSource->m_bBTH  || pSource->m_bMD5 ) &&
-			 ( pState == NULL || pState->Find( pSource->m_sURL ) == NULL ) )
+			 ( pState == NULL || std::find( pState->begin(), pState->end(), pSource->m_sURL ) == pState->end() ) )
 		{
 			// Only return appropriate sources
 			if ( ( nProtocol == PROTOCOL_HTTP ) && ( pSource->m_nProtocol != PROTOCOL_HTTP ) ) continue;
 			if ((nProtocol == PROTOCOL_SSL) && (pSource->m_nProtocol != PROTOCOL_SSL)) continue;
 			if ( ( nProtocol == PROTOCOL_G1 ) && ( pSource->m_nGnutella != 1 ) ) continue;
 
-			if ( pState != NULL ) pState->AddTail( pSource->m_sURL );
+			if ( pState != NULL ) pState->push_back( pSource->m_sURL );
 
 			if ( nProtocol == PROTOCOL_G1 )
 			{
@@ -947,9 +940,9 @@ std::wstring	CDownloadWithSources::GetTopFailedSources(int32_t nMaximum, PROTOCO
 	std::wstring strSources, str;
 	CFailedSource* pResult = NULL;
 
-	for ( POSITION pos = m_pFailedSources.GetHeadPosition() ; pos ; )
+	for ( CFailedSource* pFailed : m_pFailedSources )
 	{
-		pResult = m_pFailedSources.GetNext( pos );
+		pResult = pFailed;
 		// Only return sources which we detected as failed
 		if ( pResult && pResult->m_bLocal )
 		{
@@ -999,9 +992,9 @@ void CDownloadWithSources::RemoveOverlappingSources(QWORD nOffset, QWORD nLength
 	if ( ! oLock.Lock( 100 ) )
 		return;
 
-	for ( POSITION posSource = GetIterator() ; posSource ; )
+	for ( auto itSource = m_pSources.begin(); itSource != m_pSources.end(); )
 	{
-		CDownloadSource* pSource = GetNext( posSource );
+		CDownloadSource* pSource = *itSource++;
 
 		if ( pSource->TouchedRange( nOffset, nLength ) )
 		{
@@ -1033,9 +1026,9 @@ CFailedSource* CDownloadWithSources::LookupFailedSource(const wchar_t* pszUrl, b
 
 	CFailedSource* pResult = NULL;
 
-	for ( POSITION pos = m_pFailedSources.GetHeadPosition() ; pos ; )
+	for ( CFailedSource* pFailed : m_pFailedSources )
 	{
-		pResult = m_pFailedSources.GetNext( pos );
+		pResult = pFailed;
 		if ( pResult && wcscmp( pResult->m_sURL.c_str(), pszUrl ) == 0 )
 		{
 #ifndef NDEBUG
@@ -1350,10 +1343,11 @@ void CDownloadWithSources::ToXML(tinyxml2::XMLElement* pNode)
 	{
 		tinyxml2::XMLElement* pSources = (pNode)->InsertNewChildElement( "sources" );
 
-		for ( POSITION posSource = GetIterator() ; posSource && nSources ; nSources-- )
+		for ( CDownloadSource* pSource : m_pSources )
 		{
-			CDownloadSource* pSource = GetNext( posSource );
+			if ( ! nSources ) break;
 			pSource->ToXML( (pSources)->InsertNewChildElement( "source" ) );
+			--nSources;
 		}
 	}
 

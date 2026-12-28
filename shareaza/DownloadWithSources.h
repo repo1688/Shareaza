@@ -34,8 +34,8 @@ protected:
 	virtual ~CDownloadWithSources();
 	
 private:
-	CListCompat< CDownloadSource* >	m_pSources;			// Download sources
-	CListCompat< CFailedSource* >		m_pFailedSources;	// Failed source with a timestamp when added
+	std::list< CDownloadSource* >	m_pSources;			// Download sources
+	std::list< CFailedSource* >		m_pFailedSources;	// Failed source with a timestamp when added
 	int32_t					m_nG1SourceCount;
 	int32_t					m_nG2SourceCount;
 	int32_t					m_nEdSourceCount;
@@ -47,7 +47,7 @@ private:
 public:
 	CXMLElement*		m_pXML;
 
-	std::wstring				GetSourceURLs(CListCompat< std::wstring >* pState = NULL, int32_t nMaximum = 0, PROTOCOLID nProtocol = PROTOCOL_NULL, CDownloadSource* pExcept = NULL) const;
+	std::wstring				GetSourceURLs(std::list< std::wstring >* pState = NULL, int32_t nMaximum = 0, PROTOCOLID nProtocol = PROTOCOL_NULL, CDownloadSource* pExcept = NULL) const;
 	std::wstring				GetTopFailedSources(int32_t nMaximum, PROTOCOLID nProtocol);
 	uint32_t				GetEffectiveSourceCount() const;
 	uint32_t				GetSourceCount(BOOL bNoPush = FALSE, BOOL bSane = FALSE) const;
@@ -75,10 +75,7 @@ public:
 	virtual BOOL		OnQueryHits(const CQueryHit* pHits);
 	void				ToXML(tinyxml2::XMLElement* pNode);
 	bool				FromXML(const tinyxml2::XMLElement* pNode);
-	// Get source iterator (first source position)
-	POSITION			GetIterator() const;
-	// Get next source
-	CDownloadSource*	GetNext(POSITION& rPosition) const;
+	const std::list< CDownloadSource* >& GetList() const;
 	// Get source count
 	INT_PTR				GetCount() const;
 

@@ -43,19 +43,11 @@ CDownloads::~CDownloads()
 {
 }
 
-POSITION CDownloads::GetIterator() const
+const std::list< CDownload* >& CDownloads::GetList() const
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	return m_pList.GetHeadPosition();
-}
-
-
-CDownload* CDownloads::GetNext(POSITION& pos) const
-{
-	ASSUME_LOCK( Transfers.m_pSection );
-
-	return m_pList.GetNext( pos );
+	return m_pList;
 }
 
 
@@ -271,9 +263,9 @@ void CDownloads::Clear(bool bShutdown)
 
 	m_bClosing = true;
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		Remove( GetNext( pos ) );
+		Remove( *it++ );
 	}
 
 	m_pList.clear();
@@ -286,9 +278,9 @@ void CDownloads::CloseTransfers()
 
 	m_bClosing = true;
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		GetNext( pos )->CloseTransfers();
+		(*it++)->CloseTransfers();
 	}
 
 	m_bClosing = false;
@@ -311,9 +303,9 @@ INT_PTR CDownloads::GetCount(BOOL bActiveOnly) const
 
 	CQuickLock pLock( Transfers.m_pSection );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		const CDownload* pDownload = GetNext( pos );
+		const CDownload* pDownload = *it++;
 
 		if ( ! pDownload->IsMoving() && ! pDownload->IsPaused() && pDownload->GetEffectiveSourceCount() > 0 )
 				nCount++;
@@ -351,9 +343,9 @@ uint32_t CDownloads::GetTryingCount(bool bTorrentsOnly, uint32_t nLimit) const
 
 	CQuickLock pLock( Transfers.m_pSection );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		const CDownload* pDownload = GetNext( pos );
+		const CDownload* pDownload = *it++;
 
 		if ( pDownload->IsTrying() && ! pDownload->IsPaused() && ! pDownload->IsCompleted() && ( ! bTorrentsOnly || pDownload->IsTorrent() ) )
 			++nCount;
@@ -371,9 +363,9 @@ uint32_t CDownloads::GetConnectingTransferCount(uint32_t nLimit) const
 
 	CQuickLock pLock( Transfers.m_pSection );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		const CDownload* pDownload = GetNext( pos );
+		const CDownload* pDownload = *it++;
 
 		nCount += pDownload->GetTransferCount( dtsConnecting, NULL, nLimit > 0 ? nLimit - nCount: 0 );
 
@@ -401,9 +393,9 @@ BOOL CDownloads::Check(CDownloadSource* pSource) const
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		if ( GetNext( pos )->CheckSource( pSource ) )
+		if ( (*it++)->CheckSource( pSource ) )
 			return TRUE;
 	}
 
@@ -415,9 +407,9 @@ CDownload* CDownloads::FindBySDName(const std::wstring& sSDName) const
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		CDownload* pDownload = GetNext( pos );
+		CDownload* pDownload = *it++;
 		if ( _wcsicmp( sSDName.c_str(), PathFindFileName( pDownload->m_sPath.c_str() ) ) == 0 )
 			return pDownload;
 	}
@@ -428,9 +420,9 @@ CDownload* CDownloads::FindByPath(const std::wstring& sPath) const
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		CDownload* pDownload = GetNext( pos );
+		CDownload* pDownload = *it++;
 		if ( pDownload->FindByPath( sPath ) )
 			return pDownload;
 	}
@@ -478,9 +470,9 @@ CDownload* CDownloads::FindByURN(const wchar_t* pszURN, BOOL bSharedOnly) const
 
 CDownload* CDownloads::FindBySHA1(const Hashes::Sha1Hash& oSHA1, BOOL bSharedOnly) const
 {
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		CDownload* pDownload = GetNext( pos );
+		CDownload* pDownload = *it++;
 		if ( validAndEqual( pDownload->m_oSHA1, oSHA1 ) )
 		{
 			if ( ! bSharedOnly || ( pDownload->IsShared() && pDownload->IsStarted() ) )
@@ -493,9 +485,9 @@ CDownload* CDownloads::FindBySHA1(const Hashes::Sha1Hash& oSHA1, BOOL bSharedOnl
 
 CDownload* CDownloads::FindByTiger(const Hashes::TigerHash& oTiger, BOOL bSharedOnly) const
 {
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		CDownload* pDownload = GetNext( pos );
+		CDownload* pDownload = *it++;
 		if ( validAndEqual( pDownload->m_oTiger, oTiger ) )
 		{
 			if ( ! bSharedOnly || ( pDownload->IsShared() && pDownload->IsStarted() ) )
@@ -508,9 +500,9 @@ CDownload* CDownloads::FindByTiger(const Hashes::TigerHash& oTiger, BOOL bShared
 
 CDownload* CDownloads::FindByED2K(const Hashes::Ed2kHash& oED2K, BOOL bSharedOnly) const
 {
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		CDownload* pDownload = GetNext( pos );
+		CDownload* pDownload = *it++;
 		if ( validAndEqual( pDownload->m_oED2K, oED2K ) )
 		{
 			if ( ! bSharedOnly || ( pDownload->IsShared() && pDownload->IsStarted() )
@@ -524,9 +516,9 @@ CDownload* CDownloads::FindByED2K(const Hashes::Ed2kHash& oED2K, BOOL bSharedOnl
 
 CDownload* CDownloads::FindByBTH(const Hashes::BtHash& oBTH, BOOL bSharedOnly) const
 {
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		CDownload* pDownload = GetNext( pos );
+		CDownload* pDownload = *it++;
 		if ( validAndEqual( pDownload->m_oBTH, oBTH ) )
 		{
 			if ( ! bSharedOnly || ( pDownload->IsShared() ) )
@@ -539,9 +531,9 @@ CDownload* CDownloads::FindByBTH(const Hashes::BtHash& oBTH, BOOL bSharedOnly) c
 
 CDownload* CDownloads::FindByMD5(const Hashes::Md5Hash& oMD5, BOOL bSharedOnly) const
 {
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		CDownload* pDownload = GetNext( pos );
+		CDownload* pDownload = *it++;
 		if ( validAndEqual( pDownload->m_oMD5, oMD5) )
 		{
 			if ( ! bSharedOnly || ( pDownload->IsShared() ) )
@@ -560,9 +552,9 @@ CDownload* CDownloads::FindBySID(uint32_t nSerID) const
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		CDownload* pDownload = GetNext( pos );
+		CDownload* pDownload = *it++;
 		if ( pDownload->m_nSerID == nSerID ) return pDownload;
 	}
 
@@ -576,9 +568,9 @@ uint32_t CDownloads::GetFreeSID()
 	for ( ;; )
 	{
 		uint32_t nSerID = GetRandomNum( 0u, _UI32_MAX );
-		for ( POSITION pos = GetIterator() ; pos ; )
+		for ( auto it = m_pList.begin(); it != m_pList.end(); )
 		{
-			CDownload* pDownload = GetNext( pos );
+			CDownload* pDownload = *it++;
 			if ( pDownload->m_nSerID == nSerID ) { nSerID = 0; break; }
 		}
 
@@ -661,9 +653,9 @@ QWORD CDownloads::GetAmountDownloadedFrom(IN_ADDR* pAddress)
 
 	CQuickLock pLock( Transfers.m_pSection );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		CDownload* pDownload = GetNext( pos );
+		CDownload* pDownload = *it++;
 
 		nTotal += pDownload->GetAmountDownloadedFrom(pAddress);
 	}
@@ -680,9 +672,9 @@ uint32_t CDownloads::GetBandwidth() const
 
 	CQuickLock pLock( Transfers.m_pSection );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		nTotal += GetNext( pos )->GetMeasuredSpeed();
+		nTotal += (*it++)->GetMeasuredSpeed();
 	}
 
 	return nTotal;
@@ -728,9 +720,9 @@ bool CDownloads::AllowMoreTransfers(IN_ADDR* pAddress, bool bFirstAttempt) const
 		if ( it != m_pHostLimits.end() ) nLimit = it->second;
 	}
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		nCount += GetNext( pos )->GetTransferCount( dtsCountAll, pAddress, nLimit > 0 ? nLimit - nCount : 1 );
+		nCount += (*it++)->GetTransferCount( dtsCountAll, pAddress, nLimit > 0 ? nLimit - nCount : 1 );
 
 		if ( nLimit > 0 && nCount >= nLimit )
 			return false;
@@ -795,9 +787,9 @@ void CDownloads::OnRun()
 		++m_nRunCookie;
 
 		QWORD nComplete = 0, nTotal = 0;
-		for ( POSITION pos = GetIterator(); pos; )
+		for ( auto it = m_pList.begin(); it != m_pList.end(); )
 		{
-			CDownload* pDownload = GetNext( pos );
+			CDownload* pDownload = *it++;
 
 			if (  pDownload->m_nSize > 0 &&
 				  pDownload->m_nSize < SIZE_UNKNOWN &&
@@ -835,13 +827,13 @@ void CDownloads::OnRun()
 		BOOL bDonkeyRatioActive		= FALSE;
 
 		{	// Lock transfers section
-			CListCompat<CDownloadTransfer*> pTransfersToLimit;
+			std::list< CDownloadTransfer* > pTransfersToLimit;
 			++m_nRunCookie;
 
 			// Run all the downloads, select the transfers that need bandwidth limiting
-			for ( POSITION pos = GetIterator(); pos; )
+			for ( auto it = m_pList.begin(); it != m_pList.end(); )
 			{
-				CDownload* pDownload = GetNext( pos );
+				CDownload* pDownload = *it++;
 				pDownload->m_nRunCookie = m_nRunCookie;
 				pDownload->OnRun();
 
@@ -907,9 +899,9 @@ void CDownloads::OnRun()
 			}
 
 			// Limit the transfers. Faster transfers get a bigger share of the bandwidth
-			for ( POSITION pos = pTransfersToLimit.GetHeadPosition() ; pos ; )
+			for ( auto it = pTransfersToLimit.begin(); it != pTransfersToLimit.end(); )
 			{
-				CDownloadTransfer* pTransfer = pTransfersToLimit.GetNext( pos );
+				CDownloadTransfer* pTransfer = *it++;
 
 				uint32_t nCurrentSpeed = pTransfer->GetMeasuredSpeed();
 				uint32_t nLimit;
@@ -986,9 +978,9 @@ bool CDownloads::OnQueryHits(const CQueryHit* pHits)
 	if ( ! pLock.Lock( 250 ) )
 		return false;
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		CDownload* pDownload = GetNext( pos );
+		CDownload* pDownload = *it++;
 		if ( ! pDownload->IsCompleted() && ! pDownload->IsMoving() )
 			pDownload->OnQueryHits( pHits );
 	}
@@ -1004,9 +996,9 @@ BOOL CDownloads::OnPush(const Hashes::Guid& oGUID, CConnection* pConnection)
 	CRazaSingleLock pLock( &Transfers.m_pSection );
 	if ( ! pLock.Lock( 250 ) ) return FALSE;
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		CDownload* pDownload = GetNext( pos );
+		CDownload* pDownload = *it++;
 		if ( pDownload->OnAcceptPush( oGUID, pConnection ) ) return TRUE;
 	}
 
@@ -1023,9 +1015,9 @@ BOOL CDownloads::OnDonkeyCallback(CEDClient* pClient, CDownloadSource* pExcept)
 
 	if ( m_bClosing ) return FALSE;
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		CDownload* pDownload = GetNext( pos );
+		CDownload* pDownload = *it++;
 		if ( pDownload->OnDonkeyCallback( pClient, pExcept ) ) return TRUE;
 	}
 
@@ -1040,9 +1032,9 @@ void CDownloads::OnVerify(const CLibraryFile* pFile, TRISTATE bVerified)
 	CRazaSingleLock pLock( &Transfers.m_pSection );
 	if ( ! pLock.Lock( 500 ) ) return;
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		if ( GetNext( pos )->OnVerify( pFile, bVerified ) ) break;
+		if ( (*it++)->OnVerify( pFile, bVerified ) ) break;
 	}
 }
 
@@ -1128,9 +1120,9 @@ void CDownloads::Save(BOOL bForce)
 {
 	CRazaSingleLock pLock( &Transfers.m_pSection, TRUE );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		CDownload* pDownload = GetNext( pos );
+		CDownload* pDownload = *it++;
 		if ( bForce || pDownload->IsModified() )
 			pDownload->Save( TRUE );
 	}

@@ -47,9 +47,9 @@ BOOL CUploadQueues::Enqueue(CUploadTransfer* pUpload, BOOL bForce)
 
 	if ( pUpload->m_nSize == 0 ) return FALSE;
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		CUploadQueue* pQueue = GetNext( pos );
+		CUploadQueue* pQueue = *it++;
 
 		if ( pQueue->CanAccept(	pUpload->m_nProtocol,
 								pUpload->m_sName.c_str(),
@@ -202,11 +202,11 @@ CUploadQueue* CUploadQueues::SelectQueue(PROTOCOLID nProtocol, const wchar_t* ps
 	CQuickLock oLock( m_pSection );
 	int32_t nIndex = 0;
 
-	for ( POSITION pos = GetIterator() ; pos ; nIndex++ )
+	for ( CUploadQueue* pQueue : m_pList )
 	{
-		CUploadQueue* pQueue = GetNext( pos );
 		pQueue->m_nIndex = nIndex;
 		if ( pQueue->CanAccept( nProtocol, pszName, nSize, nFileState, pszShareTags ) ) return pQueue;
+		++nIndex;
 	}
 
 	return NULL;
@@ -276,9 +276,9 @@ BOOL CUploadQueues::IsTransferAvailable()
 {
 	CQuickLock oLock( m_pSection );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		if ( GetNext( pos )->GetAvailableBandwidth() > 0 ) return TRUE;
+		if ( (*it++)->GetAvailableBandwidth() > 0 ) return TRUE;
 	}
 
 	return FALSE;
@@ -298,9 +298,9 @@ uint32_t CUploadQueues::GetMinimumDonkeyBandwidth()
 
 	if ( nLimit == 0 || nLimit > nTotal ) nLimit = nTotal;
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		CUploadQueue* pQueue = GetNext( pos );
+		CUploadQueue* pQueue = *it++;
 
 		nTotalPoints += pQueue->m_nBandwidthPoints;
 
@@ -322,9 +322,9 @@ uint32_t CUploadQueues::GetCurrentDonkeyBandwidth()
 	CQuickLock oLock( m_pSection );
 
 	uint32_t nBandwidth = 0;
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		CUploadQueue* pQueue = GetNext( pos );
+		CUploadQueue* pQueue = *it++;
 
 		if ( pQueue->m_nProtocols == 0 || ( pQueue->m_nProtocols & ( 1 << PROTOCOL_ED2K ) ) != 0 )
 			nBandwidth += pQueue->GetBandwidthLimit( pQueue->m_nMaxTransfers );
@@ -349,9 +349,9 @@ BOOL CUploadQueues::CanUpload(PROTOCOLID nProtocol, CLibraryFile const * const p
 	CQuickLock oLock( m_pSection );
 
 	//Check each queue
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		CUploadQueue* pQueue = GetNext( pos );
+		CUploadQueue* pQueue = *it++;
 
 		if ( pQueue->CanAccept(	nProtocol, pFile->m_sName.c_str(), pFile->m_nSize, CUploadQueue::ulqLibrary, pFile->m_sShareTags.c_str() ) )
 		{	// If this queue will accept this file
@@ -372,9 +372,9 @@ void CUploadQueues::Clear()
 {
 	CQuickLock oLock( m_pSection );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		delete GetNext( pos );
+		delete *it++;
 	}
 
 	m_pList.clear();
@@ -940,8 +940,8 @@ void CUploadQueues::ToXML(tinyxml2::XMLElement* pNode)
 {
 	ASSUME_LOCK( m_pSection );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
-		GetNext( pos )->ToXML( (pNode)->InsertNewChildElement( "queue" ) );
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
+		(*it++)->ToXML( (pNode)->InsertNewChildElement( "queue" ) );
 }
 
 bool CUploadQueues::FromXML(const tinyxml2::XMLElement* pNode)

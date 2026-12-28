@@ -339,13 +339,13 @@ BOOL CManagedSearch::ExecuteSources(const uint64_t tTicks, const uint32_t tSecs)
 	if ( ! pTransfersLock.Lock( 0 ) )
 		return FALSE;
 
-	for ( POSITION pos = Downloads.GetIterator() ; pos != NULL ; )
+	for ( auto pos = Downloads.GetList().begin(); pos != Downloads.GetList().end(); )
 	{
-		CDownload* pDownload = Downloads.GetNext( pos );
-		
-		for ( POSITION posSource = pDownload->GetIterator(); posSource ; )
+		CDownload* pDownload = *pos++;
+
+		for ( auto posSource = pDownload->GetList().begin(); posSource != pDownload->GetList().end(); )
 		{
-			CDownloadSource* pSource = pDownload->GetNext( posSource );
+			CDownloadSource* pSource = *posSource++;
 			
 			bool bIPv6 = pSource->IsIPv6Source();
 

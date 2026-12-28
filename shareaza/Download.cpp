@@ -172,10 +172,8 @@ void CDownload::Resume()
 
 	if ( IsFileOpen() )
 	{
-		for ( POSITION posSource = GetIterator(); posSource ; )
+		for ( CDownloadSource* pSource : GetList() )
 		{
-			CDownloadSource* pSource = GetNext( posSource );
-
 			pSource->OnResume();
 		}
 	}

@@ -90,9 +90,8 @@ BOOL CDownloadGroup::Link(CDownload* pDownload)
 	if ( m_pFilters.empty() )
 		return FALSE;
 
-	for ( POSITION pos = m_pFilters.GetHeadPosition() ; pos ; )
+	for ( const std::wstring& strFilter : m_pFilters )
 	{
-		const std::wstring strFilter = m_pFilters.GetNext( pos );
 		
 		if ( strFilter[  0  ] == L'.' )
 		{
@@ -230,18 +229,18 @@ void CDownloadGroup::ToXML(tinyxml2::XMLElement* pNode) const
 	if ( ! m_pFilters.empty() )
 	{
 		tinyxml2::XMLElement* pFilters = (pNode)->InsertNewChildElement( "filters" );
-		for ( POSITION pos = m_pFilters.GetHeadPosition() ; pos ; )
+		for ( const std::wstring& strFilter : m_pFilters )
 		{
-			{ std::string strVal = Conv::Utf8( m_pFilters.GetNext( pos ) ); if ( !strVal.empty() ) ((pFilters)->InsertNewChildElement( "filter" ))->SetAttribute( "value", strVal.c_str() ); };
+			std::string strVal = Conv::Utf8( strFilter );
+			if ( !strVal.empty() ) ((pFilters)->InsertNewChildElement( "filter" ))->SetAttribute( "value", strVal.c_str() );
 		}
 	}
 
 	if ( ! m_pDownloads.empty() )
 	{
 		tinyxml2::XMLElement* pDownloads = (pNode)->InsertNewChildElement( "downloads" );
-		for ( POSITION pos = GetIterator() ; pos ; )
+		for ( CDownload* pDownload : m_pDownloads )
 		{
-			CDownload* pDownload = GetNext( pos );
 			((pDownloads)->InsertNewChildElement( "download" ))->SetAttribute( "serial", (uint32_t)pDownload->m_nSerID );
 		}
 	}

@@ -41,9 +41,9 @@ void CUploads::Clear(BOOL bMessage)
 {
 	CQuickLock oTransfersLock( Transfers.m_pSection );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		GetNext( pos )->Remove( bMessage );
+		(*it++)->Remove( bMessage );
 	}
 
 	assert( GetCount( NULL, -1 ) == 0 );
@@ -58,9 +58,9 @@ uint32_t CUploads::GetCount(CUploadTransfer* pExcept, int32_t nState) const
 
 	uint32_t nCount = 0;
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		CUploadTransfer* pUpload = GetNext( pos );
+		CUploadTransfer* pUpload = *it++;
 
 		if ( pUpload != pExcept )
 		{
@@ -86,9 +86,9 @@ uint32_t CUploads::GetTorrentCount(int32_t nState) const
 {
 	uint32_t nCount = 0;
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		CUploadTransfer* pUpload = GetNext( pos );
+		CUploadTransfer* pUpload = *it++;
 
 		if ( pUpload->m_nProtocol == PROTOCOL_BT )
 		{
@@ -126,9 +126,9 @@ uint32_t CUploads::GetBandwidth() const
 {
 	uint32_t nTotal = 0;
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		nTotal += GetNext( pos )->GetMeasuredSpeed();
+		nTotal += (*it++)->GetMeasuredSpeed();
 	}
 
 	return nTotal;
@@ -160,9 +160,9 @@ BOOL CUploads::AllowMoreTo(const IN_ADDR* pAddress) const
 {
 	uint32_t nCount = 0;
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		const CUploadTransfer* pUpload = GetNext( pos );
+		const CUploadTransfer* pUpload = *it++;
 
 		if ( pUpload->m_nState == upsUploading ||
 			 pUpload->m_nState == upsQueued )
@@ -179,9 +179,9 @@ BOOL CUploads::AllowMoreTo(const IN6_ADDR* pAddress) const
 {
 	uint32_t nCount = 0;
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		const CUploadTransfer* pUpload = GetNext( pos );
+		const CUploadTransfer* pUpload = *it++;
 
 		if ( pUpload->m_nState == upsUploading ||
 			 pUpload->m_nState == upsQueued )
@@ -198,9 +198,9 @@ BOOL CUploads::CanUploadFileTo(const IN_ADDR* pAddress, const CShareazaFile* pFi
 {
 	uint32_t nCount = 0;
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		const CUploadTransfer* pUpload = GetNext( pos );
+		const CUploadTransfer* pUpload = *it++;
 
 		if ( pUpload->m_nState == upsUploading ||
 			 pUpload->m_nState == upsQueued )
@@ -223,9 +223,9 @@ BOOL CUploads::CanUploadFileTo(const IN6_ADDR* pAddress, const CShareazaFile* pF
 {
 	uint32_t nCount = 0;
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		const CUploadTransfer* pUpload = GetNext( pos );
+		const CUploadTransfer* pUpload = *it++;
 
 		if ( pUpload->m_nState == upsUploading ||
 			 pUpload->m_nState == upsQueued )
@@ -248,9 +248,9 @@ BOOL CUploads::EnforcePerHostLimit(CUploadTransfer* pHit, BOOL bRequest)
 {
 	uint32_t nCount = 0;
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		const CUploadTransfer* pUpload = GetNext( pos );
+		const CUploadTransfer* pUpload = *it++;
 
 		if ( pUpload->m_nState == upsUploading ||
 			 pUpload->m_nState == upsQueued ||
@@ -267,9 +267,9 @@ BOOL CUploads::EnforcePerHostLimit(CUploadTransfer* pHit, BOOL bRequest)
 	{
 		CUploadTransfer* pNewest = NULL;
 
-		for ( POSITION pos = GetIterator() ; pos ; )
+		for ( auto it = m_pList.begin(); it != m_pList.end(); )
 		{
-			CUploadTransfer* pUpload = GetNext( pos );
+			CUploadTransfer* pUpload = *it++;
 
 			if ( pUpload->m_nState == upsUploading ||
 				 pUpload->m_nState == upsQueued ||
@@ -335,17 +335,17 @@ void CUploads::OnRun()
 	m_nBandwidth	= 0;
 
 	// Set measured queue speeds to 0
-	for ( POSITION pos = UploadQueues.GetIterator() ; pos ; )
+	for ( CUploadQueue* pQueue : UploadQueues.GetList() )
 	{
-		UploadQueues.GetNext( pos )->m_nMeasured = 0;
+		pQueue->m_nMeasured = 0;
 	}
 	UploadQueues.m_pTorrentQueue->m_nMeasured = 0;
 	UploadQueues.m_pTorrentQueue->m_nMinTransfers = 0;
 	UploadQueues.m_pTorrentQueue->m_nMaxTransfers = 0;
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		CUploadTransfer* pTransfer = GetNext( pos );
+		CUploadTransfer* pTransfer = *it++;
 
 		uint32_t nMeasured = pTransfer->GetMeasuredSpeed();
 
@@ -425,9 +425,9 @@ BOOL CUploads::OnAccept(CConnection* pConnection)
 
 		if ( CUploadTransfer* pUpload = new CUploadTransferHTTP() )
 		{
-			for ( POSITION pos = GetIterator() ; pos ; )
+			for ( auto it = m_pList.begin(); it != m_pList.end(); )
 			{
-				CUploadTransfer* pTest = GetNext( pos );
+				CUploadTransfer* pTest = *it++;
 				if ( pTest->m_pHost.sin_addr.S_un.S_addr == pConnection->m_pHost.sin_addr.S_un.S_addr )
 				{
 					pTest->m_bLive = FALSE;
@@ -449,8 +449,8 @@ void CUploads::OnRename(const wchar_t* pszSource, const wchar_t* pszTarget)
 {
 	CQuickLock oTransfersLock( Transfers.m_pSection );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
-		GetNext( pos )->OnRename( pszSource, pszTarget );
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
+		(*it++)->OnRename( pszSource, pszTarget );
 }
 
 //////////////////////////////////////////////////////////////////////

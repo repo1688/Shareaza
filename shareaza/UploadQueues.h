@@ -49,21 +49,10 @@ public:
 	void	Validate();
 
 // Inline Access
-	inline POSITION GetIterator() const
+	const std::list< CUploadQueue* >& GetList() const
 	{
 		ASSUME_LOCK( m_pSection );
-		if ( m_pList.empty() ) return NULL;
-		return (POSITION)&( *m_pList.begin() );
-	}
-
-	inline CUploadQueue* GetNext(POSITION& pos) const
-	{
-		ASSUME_LOCK( m_pSection );
-		auto it = m_pList.CItFromPos( pos );
-		CUploadQueue* p = *it;
-		++it;
-		pos = ( it == m_pList.end() ) ? NULL : CListCompat<CUploadQueue*>::PosFromIt( it );
-		return p;
+		return m_pList;
 	}
 
 	inline INT_PTR GetCount() const
@@ -85,7 +74,7 @@ public:
 	}
 
 protected:
-	CListCompat< CUploadQueue* >	m_pList;
+	std::list< CUploadQueue* >	m_pList;
 	BOOL					m_bDonkeyLimited;
 
 };

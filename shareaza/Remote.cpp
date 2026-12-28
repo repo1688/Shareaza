@@ -587,9 +587,9 @@ void CRemote::PageDownloads()
 	BOOL bExclusive = ! GetKey( L"group_exclusive" ).empty();
 	BOOL bReveal = ! GetKey( L"group_reveal" ).empty();
 	
-	for ( POSITION posGroup = DownloadGroups.GetIterator() ; posGroup != NULL ; )
+	for ( auto posGroup = DownloadGroups.GetList().begin(); posGroup != DownloadGroups.GetList().end(); )
 	{
-		CDownloadGroup* pGroup = DownloadGroups.GetNext( posGroup );
+		CDownloadGroup* pGroup = *posGroup++;
 		
 		std::wstring group_id;
 		group_id = std::format( L"{}", (uintptr_t)pGroup );
@@ -632,9 +632,9 @@ void CRemote::PageDownloads()
 	Add( L"filter_show_all", Settings.Downloads.ShowSources ? L"checked=\"checked\"" : L"" );
 	Output( L"downloadsTop" );
 	
-	for ( POSITION posDownload = Downloads.GetIterator() ; posDownload != NULL ; )
+	for ( auto posDownload = Downloads.GetList().begin(); posDownload != Downloads.GetList().end(); )
 	{
-		CDownload* pDownload = Downloads.GetNext( posDownload );
+		CDownload* pDownload = *posDownload++;
 
 		std::wstring download_id;
 		download_id = std::format( L"{}", (uintptr_t)pDownload );
@@ -685,9 +685,9 @@ void CRemote::PageDownloads()
 		
 		CDownloadGroup* pGroup = NULL;
 		
-		for ( POSITION posGroup = DownloadGroups.GetIterator() ; posGroup != NULL ; )
+		for ( auto posGroup = DownloadGroups.GetList().begin(); posGroup != DownloadGroups.GetList().end(); )
 		{
-			pGroup = DownloadGroups.GetNext( posGroup );
+			pGroup = *posGroup++;
 			if ( pGroup->m_bRemoteSelected && pGroup->Contains( pDownload ) ) break;
 			pGroup = NULL;
 		}
@@ -725,9 +725,9 @@ void CRemote::PageDownloads()
 		
 		if ( pDownload->m_bExpanded && IsDownloadExpandable( pDownload ) )
 		{
-			for ( POSITION posSource = pDownload->GetIterator(); posSource ; )
+			for ( auto posSource = pDownload->GetList().begin(); posSource != pDownload->GetList().end(); )
 			{
-				CDownloadSource* pSource = pDownload->GetNext( posSource );
+				CDownloadSource* pSource = *posSource++;
 
 				assert( pSource->m_pDownload == pDownload );
 

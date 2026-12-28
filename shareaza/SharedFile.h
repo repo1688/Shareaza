@@ -90,7 +90,7 @@ public:
 	CED2K*			GetED2K();
 	CSharedSource*	AddAlternateSource(const wchar_t* pszURL, const FILETIME* tSeen = NULL);
 	CSharedSource*	AddAlternateSources(const wchar_t* pszURL);
-	std::wstring			GetAlternateSources(CListCompat< std::wstring >* pState, int32_t nMaximum, PROTOCOLID nProtocol);
+	std::wstring			GetAlternateSources(std::list< std::wstring >* pState, int32_t nMaximum, PROTOCOLID nProtocol);
 	BOOL			OnVerifyDownload(const CLibraryRecent* pRecent);
 
 	// Adds file data to string array using template. Supported template variables:

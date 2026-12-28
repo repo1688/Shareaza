@@ -14,7 +14,7 @@ public:
 
 // Attributes
 protected:
-	CListCompat< CDownload* >	m_pDownloads;		// List of linked downloads
+	std::list< CDownload* >	m_pDownloads;		// List of linked downloads
 
 	// Temporary group: TRI_UNKNOWN	- Persistent group;
 	//                  TRI_FALSE	- Temporary group, not completed yet;
@@ -25,7 +25,7 @@ public:
 	std::wstring				m_sName;			// Group name
 	std::wstring				m_sSchemaURI;		// Default schema (used to fill filters list)
 	std::wstring				m_sFolder;			// Folder for completed downloads
-	CListCompat< std::wstring >	m_pFilters;			// Filters list
+	std::list< std::wstring >	m_pFilters;			// Filters list
 	BOOL				m_bRemoteSelected;	// Active(selected) group for Remote Interface
 	BOOL				m_bTorrent;			// Filter BitTorrent downloads
 
@@ -45,15 +45,7 @@ public:
 
 // Inlines
 public:
-	inline POSITION GetIterator() const
-	{
-		return m_pDownloads.GetHeadPosition();
-	}
-
-	inline CDownload* GetNext(POSITION& pos) const
-	{
-		return m_pDownloads.GetNext( pos );
-	}
+	const std::list< CDownload* >& GetList() const { return m_pDownloads; }
 
 	inline BOOL Contains(CDownload* pDownload) const
 	{

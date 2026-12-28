@@ -155,10 +155,10 @@ bool CLocalSearch::ExecutePartialFiles(INT_PTR nMaximum, INT_PTR& nHits)
 
 	std::list< CDownload* > oFilesInPacket;
 
-	for ( POSITION pos = Downloads.GetIterator() ;
-		pos && ( ! nMaximum || ( nHits + oFilesInPacket.size() < nMaximum ) ); )
+	for ( auto pos = Downloads.GetList().begin();
+		pos != Downloads.GetList().end() && ( ! nMaximum || ( nHits + oFilesInPacket.size() < nMaximum ) ); )
 	{
-		CDownload* pDownload = Downloads.GetNext( pos );
+		CDownload* pDownload = *pos++;
 
 		if ( IsValidForHit( pDownload ) )
 		{
@@ -957,9 +957,9 @@ CG2Packet* CLocalSearch::CreatePacketG2()
 
 	if ( pQueueLock.Lock() )
 	{
-		for ( POSITION pos = UploadQueues.GetIterator() ; pos ; nQueue++ )
+		for ( auto pos = UploadQueues.GetList().begin(); pos != UploadQueues.GetList().end(); )
 		{
-			CUploadQueue* pQueue = UploadQueues.GetNext( pos );
+			CUploadQueue* pQueue = *pos++;
 			pPacket->WritePacket( G2_PACKET_HIT_GROUP, ( 4 + 7 ) + 2, TRUE );
 			pPacket->WritePacket( G2_PACKET_PEER_STATUS, 7 );
 			pPacket->WriteShortBE( uint16_t( pQueue->GetQueuedCount() + pQueue->GetTransferCount() ) );
@@ -967,6 +967,7 @@ CG2Packet* CLocalSearch::CreatePacketG2()
 			pPacket->WriteLongBE( pQueue->GetPredictedBandwidth() * 8 / 1024 );
 			pPacket->WriteByte( 0 );
 			pPacket->WriteByte( uint8_t( nQueue ) );
+			++nQueue;
 		}
 
 		pQueueLock.Unlock();

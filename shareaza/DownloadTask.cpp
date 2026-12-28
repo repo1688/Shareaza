@@ -67,7 +67,7 @@ void CDownloadTask::Copy()
 	VERIFY( BeginThread( "Download Task : Copy" ) );
 }
 
-void CDownloadTask::MergeFile(CListCompat< std::wstring >* pFiles, BOOL bValidation, const Fragments::List* pGaps)
+void CDownloadTask::MergeFile(std::list< std::wstring >* pFiles, BOOL bValidation, const Fragments::List* pGaps)
 {
 	Construct( dtaskMergeFile );
 
@@ -226,9 +226,10 @@ DWORD CALLBACK CDownloadTask::CopyProgressRoutine(LARGE_INTEGER TotalFileSize,
 void CDownloadTask::RunMerge()
 {
 	bool bSuccess = true;
-	for ( POSITION pos = m_oMergeFiles.GetHeadPosition(); IsThreadEnabled() && pos; )
+	for ( const std::wstring& sFile : m_oMergeFiles )
 	{
-		bSuccess = m_pDownload->RunMergeFile( m_oMergeFiles.GetNext( pos ).c_str(), m_bMergeValidation, m_oMergeGaps, this ) && bSuccess;
+		if ( ! IsThreadEnabled() ) break;
+		bSuccess = m_pDownload->RunMergeFile( sFile.c_str(), m_bMergeValidation, m_oMergeGaps, this ) && bSuccess;
 	}
 
 	m_bSuccess = bSuccess;

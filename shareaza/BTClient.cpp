@@ -1141,9 +1141,9 @@ BOOL CBTClient::OnSourceRequest(CBTPacket* /*pPacket*/)
 	assert( pRoot );
 
 	CBENode* pPeers = pRoot->Add( BT_DICT_PEERS );
-	for ( POSITION posSource = m_pDownload->GetIterator(); posSource ; )
+	for ( auto posSource = m_pDownload->GetList().begin(); posSource != m_pDownload->GetList().end(); )
 	{
-		CDownloadSource* pSource = m_pDownload->GetNext( posSource );
+		CDownloadSource* pSource = *posSource++;
 
 		if ( ! pSource->IsConnected() )
 			continue;
@@ -1534,9 +1534,9 @@ void CBTClient::SendUtPex(uint64_t tAfter)
 	//   dropped6: <one or more contacts in IPv6 compact format (string)>
 	// }
 
-	for ( POSITION posSource = m_pDownload->GetIterator(); posSource ; )
+	for ( auto posSource = m_pDownload->GetList().begin(); posSource != m_pDownload->GetList().end(); )
 	{
-		CDownloadSource* pSource = m_pDownload->GetNext( posSource );
+		CDownloadSource* pSource = *posSource++;
 
 		if ( pSource->m_nProtocol != PROTOCOL_BT )
 			 continue;
@@ -1641,13 +1641,13 @@ BOOL CBTClient::OnUtPex(CBTPacket* pPacket)
 		nPeersDropIPv6Count = pPeersDropIPv6->m_nValue / 18;
 
 
-	for ( POSITION posSource = m_pDownload->GetIterator(); 
-		  posSource && ( nPeersAddCount > 0 
-		  || nPeersAddIPv6Count > 0 
+	for ( auto posSource = m_pDownload->GetList().begin();
+		  posSource != m_pDownload->GetList().end() && ( nPeersAddCount > 0
+		  || nPeersAddIPv6Count > 0
 		  ||  nPeersDropCount > 0
 		  || nPeersDropIPv6Count > 0 ) ; )
 	{
-		CDownloadSource* pSource = m_pDownload->GetNext( posSource );
+		CDownloadSource* pSource = *posSource++;
 
 		if ( pSource->m_nProtocol != PROTOCOL_BT )
 			continue;

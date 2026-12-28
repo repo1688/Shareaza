@@ -32,7 +32,7 @@ public:
 	BOOL						m_bSelected;
 
 protected:
-	CListCompat< CUploadTransfer* >	m_pTransfers;
+	std::list< CUploadTransfer* >	m_pTransfers;
 };
 
 #endif // !defined(AFX_UPLOADFILE_H__D2D194F0_8528_482F_A4DA_DE1D9C496335__INCLUDED_)

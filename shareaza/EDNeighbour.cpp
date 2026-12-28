@@ -695,9 +695,9 @@ BOOL CEDNeighbour::SendSharedFiles()
 	{
 		CQuickLock oLock( Transfers.m_pSection );
 
-		for ( POSITION pos = Downloads.GetIterator() ; pos != NULL && ( m_nFilesSent < m_nFileLimit ) ; )
+		for ( auto pos = Downloads.GetList().begin(); pos != Downloads.GetList().end() && ( m_nFilesSent < m_nFileLimit ) ; )
 		{
-			const CDownload* pDownload = Downloads.GetNext( pos );
+			const CDownload* pDownload = *pos++;
 			const QWORD nSize = pDownload->m_nSize;
 
 			if ( ( pDownload->m_oED2K ) &&

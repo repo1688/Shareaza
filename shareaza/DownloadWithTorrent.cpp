@@ -580,9 +580,9 @@ CDownloadTransferBT* CDownloadWithTorrent::CreateTorrentTransfer(CBTClient* pCli
 	CDownloadSource* pSource = NULL;
 
 	Hashes::Guid tmp = transformGuid( pClient->m_oGUID );
-	for ( POSITION posSource = GetIterator(); posSource ; )
+	for ( auto posSource = GetList().begin(); posSource != GetList().end(); )
 	{
-		pSource = GetNext( posSource );
+		pSource = *posSource++;
 
 		if ( pSource->m_nProtocol == PROTOCOL_BT &&
 			validAndEqual( pSource->m_oGUID, tmp ) ) break;

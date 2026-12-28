@@ -819,7 +819,7 @@ CSharedSource* CLibraryFile::AddAlternateSource(const wchar_t* pszURL, const FIL
 	return pSource;
 }
 
-std::wstring CLibraryFile::GetAlternateSources(CListCompat< std::wstring >* pState, int32_t nMaximum, PROTOCOLID nProtocol)
+std::wstring CLibraryFile::GetAlternateSources(std::list< std::wstring >* pState, int32_t nMaximum, PROTOCOLID nProtocol)
 {
 	std::wstring strSources;
 	SYSTEMTIME stNow;
@@ -833,7 +833,7 @@ std::wstring CLibraryFile::GetAlternateSources(CListCompat< std::wstring >* pSta
 		CSharedSource* pSource = m_pSources.GetNext( pos );
 
 		if ( ! pSource->IsExpired( ftNow ) &&
-			 ( pState == NULL || pState->Find( pSource->m_sURL ) == NULL ) )
+			 ( pState == NULL || std::find( pState->begin(), pState->end(), pSource->m_sURL ) == pState->end() ) )
 		{
 			if ( ( nProtocol == PROTOCOL_HTTP ) && ( wcsncmp( pSource->m_sURL.c_str(), L"http://", 7 ) != 0 ) )
 				continue;
@@ -841,7 +841,7 @@ std::wstring CLibraryFile::GetAlternateSources(CListCompat< std::wstring >* pSta
 			if ((nProtocol == PROTOCOL_SSL) && (wcsncmp(pSource->m_sURL.c_str(), L"https://", 8) != 0))
 				continue;
 
-			if ( pState != NULL ) pState->AddTail( pSource->m_sURL );
+			if ( pState != NULL ) pState->push_back( pSource->m_sURL );
 
 			if ( pSource->m_sURL.find(  L"Zhttp://"  ) != std::wstring::npos ||
 				pSource->m_sURL.find(  L"Z%2C http://"  ) != std::wstring::npos )

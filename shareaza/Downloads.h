@@ -42,7 +42,7 @@ public:
 	uint32_t			m_tDateAdded;				// The time file was added in the downloads
 
 private:
-	CListCompat< CDownload* >	m_pList;
+	std::list< CDownload* >	m_pList;
 	// Phase 3: CMap<ULONG,ULONG,DWORD,DWORD> → std::unordered_map
 	std::unordered_map< ULONG, uint32_t > m_pHostLimits;
 	int32_t				m_nRunCookie;
@@ -100,8 +100,7 @@ public:
 	bool		AllowMoreTransfers(IN_ADDR* pAdress, bool bFirstAttempt = false) const;
 	void		Remove(CDownload* pDownload);
 
-	POSITION	GetIterator() const;
-	CDownload*	GetNext(POSITION& pos) const;
+	const std::list< CDownload* >& GetList() const;
 	BOOL		Check(CDownload* pDownload) const;
 private:
 //	DWORD		GetTransferCount() const;

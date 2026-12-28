@@ -245,9 +245,9 @@ BOOL CDownloadWithTransfers::StartPreConnectTransfer(uint64_t tNow)
 	BOOL bConnected = Network.IsConnected();
 
 	// PreConnect sources from reg.xml are always tried first for both downloading and seeding
-	for ( POSITION posSource = GetIterator(); posSource ; )
+	for ( auto posSource = GetList().begin(); posSource != GetList().end(); )
 	{
-		CDownloadSource* pSource = GetNext( posSource );
+		CDownloadSource* pSource = *posSource++;
 		if ( ! pSource->m_bPreConnect || ! pSource->IsIdle() )
 			continue;
 		if ( pSource->m_tAttempt != 0 && pSource->m_tAttempt > tNow )
@@ -276,9 +276,9 @@ BOOL CDownloadWithTransfers::StartNewTransfer(uint64_t tNow)
 	if ( static_cast< CDownloadWithTorrent* >( this )->IsTorrent() &&
 		( Settings.BitTorrent.PreferenceBTSources ) )
 	{
-		for ( POSITION posSource = GetIterator(); posSource ; )
-		{
-			CDownloadSource* pSource = GetNext( posSource );
+		for ( auto posSource = GetList().begin(); posSource != GetList().end(); )
+	{
+		CDownloadSource* pSource = *posSource++;
 
 			if (   pSource->IsIdle() &&						// does not have a transfer
 				 ( pSource->m_bPushOnly == FALSE ) &&		// Not push
@@ -294,9 +294,9 @@ BOOL CDownloadWithTransfers::StartNewTransfer(uint64_t tNow)
 		}
 	}
 
-	for ( POSITION posSource = GetIterator(); posSource ; )
+	for ( auto posSource = GetList().begin(); posSource != GetList().end(); )
 	{
-		CDownloadSource* pSource = GetNext( posSource );
+		CDownloadSource* pSource = *posSource++;
 
 		if ( ! pSource->IsIdle() )
 		{
@@ -447,9 +447,9 @@ BOOL CDownloadWithTransfers::OnAcceptPush(const Hashes::Guid& oClientID, CConnec
 
 	CDownloadSource* pSource = NULL;
 
-	for ( POSITION posSource = GetIterator(); posSource ; )
+	for ( auto posSource = GetList().begin(); posSource != GetList().end(); )
 	{
-		pSource = GetNext( posSource );
+		pSource = *posSource++;
 
 		if ( pSource->CheckPush( oClientID ) )
 			break;
@@ -490,9 +490,9 @@ BOOL CDownloadWithTransfers::OnDonkeyCallback(const CEDClient* pClient, CDownloa
 
 	CDownloadSource* pSource = NULL;
 
-	for ( POSITION posSource = GetIterator(); posSource ; )
+	for ( auto posSource = GetList().begin(); posSource != GetList().end(); )
 	{
-		pSource = GetNext( posSource );
+		pSource = *posSource++;
 
 		if ( pExcept != pSource && pSource->CheckDonkey( pClient ) )
 			break;

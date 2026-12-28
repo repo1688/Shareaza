@@ -24,10 +24,8 @@ CUploadFiles::~CUploadFiles()
 
 void CUploadFiles::Clear()
 {
-	for ( POSITION pos = GetIterator() ; pos ; )
-	{
-		GetNext( pos )->Remove();
-	}
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
+		(*it++)->Remove();
 	
 	assert( GetCount() == 0 );
 }
@@ -37,9 +35,8 @@ void CUploadFiles::Clear()
 
 CUploadFile* CUploadFiles::GetFile(CUploadTransfer* pUpload)
 {
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( CUploadFile* pFile : m_pList )
 	{
-		CUploadFile* pFile = GetNext( pos );
 
 		if ( pFile->m_pAddress.S_un.S_addr == pUpload->m_pHost.sin_addr.S_un.S_addr )
 		{
@@ -62,15 +59,15 @@ CUploadFile* CUploadFiles::GetFile(CUploadTransfer* pUpload)
 
 void CUploadFiles::Remove(CUploadTransfer* pTransfer)
 {
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		POSITION posRemove = pos;
-		CUploadFile* pFile = GetNext( pos );
-		
+		auto itThis = it++;
+		CUploadFile* pFile = *itThis;
+
 		if ( pFile->Remove( pTransfer ) )
 		{
 			delete pFile;
-			m_pList.RemoveAt( posRemove );
+			m_pList.erase( itThis );
 		}
 	}
 }
@@ -80,14 +77,14 @@ void CUploadFiles::Remove(CUploadTransfer* pTransfer)
 
 void CUploadFiles::MoveToHead(CUploadTransfer* pTransfer)
 {
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		POSITION posThis = pos;
-		CUploadFile* pFile = GetNext( pos );
+		auto itThis = it++;
+		CUploadFile* pFile = *itThis;
 
 		if ( pFile->GetActive() == pTransfer )
 		{
-			m_pList.RemoveAt( posThis );
+			m_pList.erase( itThis );
 			m_pList.push_front( pFile );
 			return;
 		}
@@ -96,14 +93,14 @@ void CUploadFiles::MoveToHead(CUploadTransfer* pTransfer)
 
 void CUploadFiles::MoveToTail(CUploadTransfer* pTransfer)
 {
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		POSITION posThis = pos;
-		CUploadFile* pFile = GetNext( pos );
+		auto itThis = it++;
+		CUploadFile* pFile = *itThis;
 
 		if ( pFile->GetActive() == pTransfer )
 		{
-			m_pList.RemoveAt( posThis );
+			m_pList.erase( itThis );
 			m_pList.push_back( pFile );
 			return;
 		}

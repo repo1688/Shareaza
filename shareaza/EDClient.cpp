@@ -1720,9 +1720,8 @@ BOOL CEDClient::OnSourceRequest(CEDPacket* pPacket)
 
 	if ( CDownload* pDownload = Downloads.FindByED2K( oHash, TRUE ))
 	{
-		for ( POSITION posSource = pDownload->GetIterator(); posSource ; )
+		for ( CDownloadSource* pSource : pDownload->GetList() )
 		{
-			CDownloadSource* pSource = pDownload->GetNext( posSource );
 
 			if ( pSource->m_nProtocol == PROTOCOL_ED2K && pSource->m_bReadContent )
 			{

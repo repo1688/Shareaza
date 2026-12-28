@@ -573,9 +573,9 @@ BOOL CQuerySearch::WriteHashesToEDPacket(CEDPacket* pPacket, BOOL bUDP, BOOL bLa
 	uint64_t tNow = uv_hrtime();
 
 	// Run through all active downloads
-	for ( POSITION pos = Downloads.GetIterator() ; pos ; )
+	for ( auto pos = Downloads.GetList().begin(); pos != Downloads.GetList().end(); )
 	{
-		CDownload* pDownload = Downloads.GetNext( pos );
+		CDownload* pDownload = *pos++;
 
 		// Basic check
 		if ( pDownload->m_oED2K &&					// Must have an ed2k hash

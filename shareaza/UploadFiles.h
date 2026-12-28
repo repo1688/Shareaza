@@ -16,7 +16,7 @@ public:
 	
 // Attributes
 protected:
-	CListCompat< CUploadFile* >	m_pList;
+	std::list< CUploadFile* >	m_pList;
 
 // Operations
 public:
@@ -28,15 +28,7 @@ public:
 	
 // List Access
 public:
-	inline POSITION GetIterator() const
-	{
-		return m_pList.GetHeadPosition();
-	}
-	
-	inline CUploadFile* GetNext(POSITION& pos) const
-	{
-		return m_pList.GetNext( pos );
-	}
+	const std::list< CUploadFile* >& GetList() const { return m_pList; }
 	
 	inline INT_PTR GetCount() const
 	{

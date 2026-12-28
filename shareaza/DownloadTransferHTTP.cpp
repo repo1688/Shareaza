@@ -144,9 +144,9 @@ void CDownloadTransferHTTPT< bSSL >::GiveConnectionToNext()
 
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	for ( POSITION pos = Downloads.GetIterator() ; pos != NULL ; )
+	for ( auto pos = Downloads.GetList().begin(); pos != Downloads.GetList().end(); )
 	{
-		CDownload* pDownload = Downloads.GetNext( pos );
+		CDownload* pDownload = *pos++;
 
 		if ( pDownload == m_pDownload )
 			continue;
@@ -154,9 +154,9 @@ void CDownloadTransferHTTPT< bSSL >::GiveConnectionToNext()
 		if ( pDownload->IsComplete() || pDownload->IsCompleted() || pDownload->IsMoving() )
 			continue;
 		
-		for ( POSITION posSource = pDownload->GetIterator(); posSource ; )
+		for ( auto posSource = pDownload->GetList().begin(); posSource != pDownload->GetList().end(); )
 		{
-			CDownloadSource* pSource = pDownload->GetNext( posSource );
+			CDownloadSource* pSource = *posSource++;
 
 			if ( pSource->m_nBusyCount == 0 
 				 && ( bSSL ? pSource->IsSSLSource() : pSource->IsHTTPSource() )

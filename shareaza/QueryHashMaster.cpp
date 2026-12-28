@@ -124,9 +124,9 @@ void CQueryHashMaster::Build()
 	CRazaSingleLock oTransfersLock( &Transfers.m_pSection );
 	if ( oTransfersLock.Lock( 100 ) )
 	{
-		for ( POSITION pos = Downloads.GetIterator() ; pos ; )
+		for ( auto pos = Downloads.GetList().begin(); pos != Downloads.GetList().end(); )
 		{
-			const CDownload& oDownload = *Downloads.GetNext( pos );
+			const CDownload& oDownload = **pos++;
 			if ( oDownload.IsShared() )
 			{
 				AddFile( oDownload );

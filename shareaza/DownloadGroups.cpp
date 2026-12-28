@@ -34,9 +34,8 @@ void CDownloadGroups::GetFolders(StringIList& oFolders) const
 {
 	CQuickLock pLock( m_pSection );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( CDownloadGroup* pGroup : m_pList )
 	{
-		const CDownloadGroup* pGroup = GetNext( pos );
 
 		if ( ! pGroup->m_sFolder.empty() && std::find( oFolders.begin(), oFolders.end(), pGroup->m_sFolder ) == oFolders.end() )
 			oFolders.push_back( pGroup->m_sFolder );
@@ -72,9 +71,8 @@ CDownloadGroup* CDownloadGroups::Add(const wchar_t* pszName, BOOL bTemporary, BO
 
 	if ( bUseExisting )
 	{
-		for ( POSITION pos = m_pList.GetHeadPosition(); pos; )
+		for ( CDownloadGroup* pGroup : m_pList )
 		{
-			CDownloadGroup* pGroup = m_pList.GetNext( pos );
 			if ( ! _wcsicmp( pGroup->m_sName.c_str(), pszName ) )
 			{
 				return pGroup;
@@ -119,9 +117,8 @@ void CDownloadGroups::Link(CDownload* pDownload)
 
 	GetSuperGroup()->Add( pDownload );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( CDownloadGroup* pGroup : m_pList )
 	{
-		CDownloadGroup* pGroup = GetNext( pos );
 		pGroup->Link( pDownload );
 	}
 }
@@ -134,9 +131,8 @@ void CDownloadGroups::Unlink(CDownload* pDownload, BOOL bAndSuper)
 	ASSUME_LOCK( Transfers.m_pSection );
 	CQuickLock pLock( m_pSection );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( CDownloadGroup* pGroup : m_pList )
 	{
-		CDownloadGroup* pGroup = GetNext( pos );
 		if ( bAndSuper || pGroup != m_pSuper ) pGroup->Remove( pDownload );
 	}
 }
@@ -179,9 +175,8 @@ std::wstring CDownloadGroups::GetCompletedPath(CDownload* pDownload) const
 	if ( pDownload != NULL && ! pDownload->m_sTargetFolder.empty() )
 		return pDownload->m_sTargetFolder;
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( CDownloadGroup* pGroup : m_pList )
 	{
-		const CDownloadGroup* pGroup = GetNext( pos );
 
 		if ( pGroup != m_pSuper && pGroup->Contains( pDownload ) )
 		{
@@ -200,8 +195,8 @@ void CDownloadGroups::Clear()
 {
 	CQuickLock pLock( m_pSection );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
-		delete GetNext( pos );
+	for ( CDownloadGroup* pGroup : m_pList )
+		delete pGroup;
 	m_pList.clear();
 
 	m_pSuper = NULL;
@@ -300,16 +295,14 @@ void CDownloadGroups::ToXML(tinyxml2::XMLElement* pNode)
 	if ( Downloads.GetCount() > 0 )
 	{
 		tinyxml2::XMLElement* pDownloads = (pNode)->InsertNewChildElement( "downloads" );
-		for ( POSITION pos = Downloads.GetIterator() ; pos ; )
+		for ( CDownload* pDownload : Downloads.GetList() )
 		{
-			CDownload* pDownload = Downloads.GetNext( pos );
 			((pDownloads)->InsertNewChildElement( "download" ))->SetAttribute( "serial", (uint32_t)pDownload->m_nSerID );
 		}
 	}
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( CDownloadGroup* pGroup : m_pList )
 	{
-		CDownloadGroup* pGroup = GetNext( pos );
 		tinyxml2::XMLElement* pElem = (pNode)->InsertNewChildElement( "group" );
 		if ( pGroup == m_pSuper )
 			(pElem)->SetAttribute( "super", true );
@@ -346,10 +339,8 @@ bool CDownloadGroups::FromXML(const tinyxml2::XMLElement* pNode)
 
 	GetSuperGroup();
 
-	for ( POSITION pos = Downloads.GetIterator() ; pos ; )
-	{
-		m_pSuper->Add( Downloads.GetNext( pos ) );
-	}
+	for ( CDownload* pDownload : Downloads.GetList() )
+		m_pSuper->Add( pDownload );
 
 	return true;
 }

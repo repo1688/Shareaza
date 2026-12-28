@@ -27,7 +27,7 @@ public:
 	INT_PTR		GetActiveCount() const;
 
 private:
-	CListCompat< CTransfer* >	m_pList;
+	std::list< CTransfer* >	m_pList;
 
 	// libuv-driven transfer event loop state (owned by UVLoop thread)
 	std::atomic<bool>			m_bActive;

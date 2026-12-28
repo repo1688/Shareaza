@@ -131,9 +131,9 @@ BOOL CTransfers::IsConnectedTo(const IN_ADDR* pAddress) const
 	if ( ! pLock.Lock( 250 ) )
 		return FALSE;
 
-	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
+	for ( CTransfer* pTransfer : m_pList )
 	{
-		if ( m_pList.GetNext( pos )->m_pHost.sin_addr.S_un.S_addr == pAddress->S_un.S_addr )
+		if ( pTransfer->m_pHost.sin_addr.S_un.S_addr == pAddress->S_un.S_addr )
 			return TRUE;
 	}
 
@@ -146,9 +146,9 @@ BOOL CTransfers::IsConnectedTo(const IN6_ADDR* pAddress) const
 	if ( ! pLock.Lock( 250 ) )
 		return FALSE;
 
-	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
+	for ( CTransfer* pTransfer : m_pList )
 	{
-		if ( IN6_ADDR_EQUAL( &m_pList.GetNext( pos )->m_pHostIPv6.sin6_addr, pAddress ) )
+		if ( IN6_ADDR_EQUAL( &pTransfer->m_pHostIPv6.sin6_addr, pAddress ) )
 			return TRUE;
 	}
 
