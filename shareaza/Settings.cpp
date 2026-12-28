@@ -451,37 +451,38 @@ const std::wstring CSettings::SmartSpeed(QWORD nVolume, int32_t nVolumeUnits, bo
 //
 //	Returns a nicely formatted string displaying a given volume
 
+static std::wstring FormatVolumeValue(bool bTruncate, const wchar_t* szUnit, wchar_t chPrefix, double fValue)
+{
+	if ( bTruncate )
+		return std::format( L"{:.0f} {}{}", fValue, chPrefix, szUnit );
+	return std::format( L"{:.2f} {}{}", fValue, chPrefix, szUnit );
+}
+
 const std::wstring CSettings::SmartVolume(QWORD nVolume, int32_t nVolumeUnits, bool bTruncate) const
 {
 	const wchar_t* szUnit = L"B";
 	std::wstring strVolume;
-	auto FormatVolume = [ bTruncate, szUnit ]( wchar_t chPrefix, double fValue ) -> std::wstring
-	{
-		if ( bTruncate )
-			return std::format( L"{:.0f} {}{}", fValue, chPrefix, szUnit );
-		return std::format( L"{:.2f} {}{}", fValue, chPrefix, szUnit );
-	};
 
 	if ( nVolume < Kilo )
 		return std::format( L"{} {}", nVolume, szUnit );
 	else if ( nVolume < 10 * Kilo )
-		return FormatVolume( L'K', (double)nVolume / fKilo );
+		return FormatVolumeValue( bTruncate, szUnit, L'K', (double)nVolume / fKilo );
 
 	nVolume /= Kilo;
 	if ( nVolume < Kilo )
 		strVolume = std::format( L"{} K{}", nVolume, szUnit );
 	else if ( nVolume < Mega )
-		strVolume = FormatVolume( L'M', (double)nVolume / fKilo );
+		strVolume = FormatVolumeValue( bTruncate, szUnit, L'M', (double)nVolume / fKilo );
 	else
 	{
 		if ( nVolume < Giga )
-			strVolume = FormatVolume( L'G', (double)nVolume / fMega );
+			strVolume = FormatVolumeValue( bTruncate, szUnit, L'G', (double)nVolume / fMega );
 		else if ( nVolume < Tera )
-			strVolume = FormatVolume( L'T', (double)nVolume / fGiga );
+			strVolume = FormatVolumeValue( bTruncate, szUnit, L'T', (double)nVolume / fGiga );
 		else if ( nVolume < Peta )
-			strVolume = FormatVolume( L'P', (double)nVolume / fPeta );
+			strVolume = FormatVolumeValue( bTruncate, szUnit, L'P', (double)nVolume / fPeta );
 		else
-			strVolume = FormatVolume( L'E', (double)nVolume / fExa );
+			strVolume = FormatVolumeValue( bTruncate, szUnit, L'E', (double)nVolume / fExa );
 	}
 	return strVolume;
 }

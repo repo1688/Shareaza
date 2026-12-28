@@ -777,7 +777,7 @@ int32_t CDownload::LoadFile(const wchar_t* pszPath)
 	// New format: semantic XML document
 	if ( PathFileExists( pszPath ) )
 	{
-		tinyxml2::XMLDocument* pDoc = ( [&]() -> tinyxml2::XMLDocument* { tinyxml2::XMLDocument* pXmlDoc = new tinyxml2::XMLDocument(); if ( pXmlDoc->LoadFile( Conv::Utf8( pszPath ).c_str() ) != tinyxml2::XML_SUCCESS || pXmlDoc->RootElement() == NULL ) { delete pXmlDoc; return NULL; } return pXmlDoc; }() );
+		tinyxml2::XMLDocument* pDoc = LoadXMLDocument( pszPath );
 		if ( pDoc != NULL )
 		{
 			bool bLoaded = false;
@@ -851,7 +851,7 @@ BOOL CDownload::Save(BOOL bFlush)
 	// Data is written with FILE_FLAG_WRITE_THROUGH, so no extra flush is needed
 	UNREFERENCED_PARAMETER( bFlush );
 
-	if ( ! ( [&]() -> bool { tinyxml2::XMLPrinter oPrinter( NULL, false, 0 ); oDoc.Print( &oPrinter ); size_t nXmlSize = oPrinter.CStrSize(); if ( nXmlSize > 0 && oPrinter.CStr()[ nXmlSize - 1 ] == 0 ) nXmlSize--; CRazaFile pXmlFile; if ( ! pXmlFile.Open( strSav.c_str(), CRazaFile::modeWrite | CRazaFile::modeCreate | CRazaFile::osWriteThrough ) ) return false; try { if ( nXmlSize ) pXmlFile.Write( oPrinter.CStr(), (UINT)nXmlSize ); pXmlFile.Close(); } catch ( const CRazaException& ) { pXmlFile.Abort(); return false; } return true; }() ) || ! PathFileExists( strSav.c_str() ) )
+	if ( ! SaveXMLDocument( oDoc, strSav ) || ! PathFileExists( strSav.c_str() ) )
 	{
 		DeleteFileEx( ( m_sPath + L".sav" ).c_str(), FALSE, FALSE, FALSE );
 		return FALSE;

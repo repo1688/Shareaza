@@ -10,6 +10,17 @@
 #include <tinyxml2.h>
 #include "ValueConv.h"
 
+// Native (non-lambda) lookup for the first part greater than nOffset
+CFragmentedFile::CVirtualFile::const_iterator CFragmentedFile::FindFirstGreater(
+	const CVirtualFile& oFile, QWORD nOffset)
+{
+	CFragmentedFile::Greater oGreater;
+	for ( CFragmentedFile::CVirtualFile::const_iterator it = oFile.begin();
+		it != oFile.end(); ++it )
+		if ( oGreater( *it, nOffset ) ) return it;
+	return oFile.end();
+}
+
 // Phase 1：去掉 IMPLEMENT_DYNCREATE(CFragmentedFile, CObject)
 
 CFragmentedFile::CVirtualFilePart::CVirtualFilePart() :
@@ -861,8 +872,7 @@ BOOL CFragmentedFile::VirtualRead(QWORD nOffset, char* pBuffer, QWORD nBuffer, Q
 	assert( pBuffer != NULL && RazaIsValidAddress( pBuffer, (UINT_PTR)nBuffer ) );
 
 	// Find first file
-	CVirtualFile::const_iterator i = std::find_if( m_oFile.begin(), m_oFile.end(),
-		[ nOffset ]( const CVirtualFilePart& vf ) { return Greater()( vf, nOffset ); } );
+	CVirtualFile::const_iterator i = FindFirstGreater( m_oFile, nOffset );
 	if ( i != m_oFile.begin() )
 		--i;
 
@@ -913,8 +923,7 @@ BOOL CFragmentedFile::VirtualWrite(QWORD nOffset, const char* pBuffer, QWORD nBu
 	assert( pBuffer != NULL && RazaIsValidAddress( pBuffer, (UINT_PTR)nBuffer ) );
 
 	// Find first file
-	CVirtualFile::const_iterator i = std::find_if( m_oFile.begin(), m_oFile.end(),
-		[ nOffset ]( const CVirtualFilePart& vf ) { return Greater()( vf, nOffset ); } );
+	CVirtualFile::const_iterator i = FindFirstGreater( m_oFile, nOffset );
 	if ( i != m_oFile.begin() )
 		--i;
 
@@ -971,8 +980,7 @@ BOOL CFragmentedFile::VirtualSparse(QWORD nOffset, QWORD nLength)
 {
 
 	// Find first file
-	CVirtualFile::const_iterator i = std::find_if( m_oFile.begin(), m_oFile.end(),
-		[ nOffset ]( const CVirtualFilePart& vf ) { return Greater()( vf, nOffset ); } );
+	CVirtualFile::const_iterator i = FindFirstGreater( m_oFile, nOffset );
 	if ( i != m_oFile.begin() )
 		--i;
 

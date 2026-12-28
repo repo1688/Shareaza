@@ -317,12 +317,16 @@ private:
 	inline typename Base::iterator ItFromPos( POSITION pos )
 	{
 		T* p = (T*)pos;
-		return std::find_if( Base::begin(), Base::end(), [p]( T& x ) { return &x == p; } );
+		for ( typename Base::iterator it = Base::begin(); it != Base::end(); ++it )
+			if ( &( *it ) == p ) return it;
+		return Base::end();
 	}
 	inline typename Base::const_iterator CItFromPos( POSITION pos ) const
 	{
 		const T* p = (const T*)pos;
-		return std::find_if( Base::begin(), Base::end(), [p]( const T& x ) { return &x == p; } );
+		for ( typename Base::const_iterator it = Base::begin(); it != Base::end(); ++it )
+			if ( &( *it ) == p ) return it;
+		return Base::end();
 	}
 	static inline POSITION PosFromIt( typename Base::iterator it )
 	{

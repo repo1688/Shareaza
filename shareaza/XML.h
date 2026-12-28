@@ -1,5 +1,11 @@
 #pragma once
 
+namespace tinyxml2 { class XMLDocument; }
+
+// Native tinyxml2 document load/save helpers (replace duplicated lambda wrappers)
+tinyxml2::XMLDocument* LoadXMLDocument(const std::wstring& sPath);
+bool SaveXMLDocument(tinyxml2::XMLDocument& oDoc, const std::wstring& sPath);
+
 class CXMLNode;
 class CXMLElement;
 class CXMLAttribute;

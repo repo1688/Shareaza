@@ -296,17 +296,17 @@ public:
 		if ( ! szAddress || ! *szAddress )
 			return NULL;
 		CQuickLock oLock( m_pSection );
-		CHostCacheMap::const_iterator i =
-			std::find_if( m_Hosts.begin(), m_Hosts.end(),
-			[&szAddress]( const CHostCacheMapPair& p ) { return is_address()( p, szAddress ); } );
+		CHostCacheMap::const_iterator i = m_Hosts.begin();
+		for ( ; i != m_Hosts.end(); ++i )
+			if ( is_address()( *i, szAddress ) ) break;
 
 		if ( i == m_Hosts.end() )
 		{
-			CHostCacheMapIPv6::const_iterator i =
-			std::find_if( m_HostsIPv6.begin(), m_HostsIPv6.end(),
-			[&szAddress]( const CHostCacheMapPairIPv6& p ) { return is_address_ipv6()( p, szAddress ); } );
-			
-			return ( i != m_HostsIPv6.end() ) ? (*i).second : NULL;
+			CHostCacheMapIPv6::const_iterator i6 = m_HostsIPv6.begin();
+			for ( ; i6 != m_HostsIPv6.end(); ++i6 )
+				if ( is_address_ipv6()( *i6, szAddress ) ) break;
+
+			return ( i6 != m_HostsIPv6.end() ) ? (*i6).second : NULL;
 		}
 
 		return ( i != m_Hosts.end() ) ? (*i).second : NULL;
@@ -322,8 +322,10 @@ public:
 	inline uint32_t CountHosts(const BOOL bCountUncheckedLocally = FALSE) const throw()
 	{
 		CQuickLock oLock( m_pSection );
-		return (uint32_t)(size_t) std::count_if( m_Hosts.begin(), m_Hosts.end(),
-			[&bCountUncheckedLocally]( const CHostCacheMapPair& p ) { return good_host()( p, bCountUncheckedLocally ); } );
+		uint32_t nCount = 0;
+		for ( CHostCacheMap::const_iterator i = m_Hosts.begin(); i != m_Hosts.end(); ++i )
+			if ( good_host()( *i, bCountUncheckedLocally ) ) ++nCount;
+		return nCount;
 	}
 
 protected:
@@ -427,6 +429,7 @@ protected:
 	void				ToXML(tinyxml2::XMLElement* pNode);
 	bool				FromXML(const tinyxml2::XMLElement* pNode);
 	int32_t					LoadDefaultServers(PROTOCOLID nProtocol);
+	void					ProcessServerLine(std::wstring strLine, PROTOCOLID nProtocol, int32_t& nServers);
 };
 
 extern CHostCache HostCache;

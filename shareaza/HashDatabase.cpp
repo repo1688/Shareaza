@@ -1,4 +1,5 @@
 #include "StdAfx.h"
+#include "XML.h"
 #include "Shareaza.h"
 #include "Settings.h"
 #include "HashDatabase.h"
@@ -84,7 +85,7 @@ void CHashDatabase::Close()
 
 bool CHashDatabase::LoadXML()
 {
-	tinyxml2::XMLDocument* pDoc = ( [&]() -> tinyxml2::XMLDocument* { tinyxml2::XMLDocument* pXmlDoc = new tinyxml2::XMLDocument(); if ( pXmlDoc->LoadFile( Conv::Utf8( m_sPath ).c_str() ) != tinyxml2::XML_SUCCESS || pXmlDoc->RootElement() == NULL ) { delete pXmlDoc; return NULL; } return pXmlDoc; }() );
+	tinyxml2::XMLDocument* pDoc = LoadXMLDocument( m_sPath );
 	if ( pDoc == NULL )
 		return false;
 
@@ -243,7 +244,7 @@ bool CHashDatabase::SaveXML()
 
 		std::wstring strTemp = m_sPath + L".tmp";
 
-		if ( ! ( [&]() -> bool { tinyxml2::XMLPrinter oPrinter( NULL, false, 0 ); oDoc.Print( &oPrinter ); size_t nXmlSize = oPrinter.CStrSize(); if ( nXmlSize > 0 && oPrinter.CStr()[ nXmlSize - 1 ] == 0 ) nXmlSize--; CRazaFile pXmlFile; if ( ! pXmlFile.Open( strTemp.c_str(), CRazaFile::modeWrite | CRazaFile::modeCreate | CRazaFile::osWriteThrough ) ) return false; try { if ( nXmlSize ) pXmlFile.Write( oPrinter.CStr(), (UINT)nXmlSize ); pXmlFile.Close(); } catch ( const CRazaException& ) { pXmlFile.Abort(); return false; } return true; }() ) )
+		if ( ! SaveXMLDocument( oDoc, strTemp ) )
 		{
 			DeleteFile( strTemp.c_str() );
 			return false;

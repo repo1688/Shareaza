@@ -144,6 +144,7 @@ protected:
 	BOOL				SendWebCacheRequest(const std::wstring& strURL);
 	BOOL				EnoughServices() const;
 	void				AddDefaults();
+	void				AddServiceByType(wchar_t chType, const std::wstring& strService, int32_t& nCount);
 	void				MergeURLs();
 
 	friend class CDiscoveryService;

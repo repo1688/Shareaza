@@ -70,6 +70,7 @@ protected:
 	};
 
 	typedef std::vector< CVirtualFilePart > CVirtualFile;
+	static CVirtualFile::const_iterator FindFirstGreater(const CVirtualFile& oFile, QWORD nOffset);
 	
 	struct Less
 	{

@@ -1,4 +1,5 @@
 #include "StdAfx.h"
+#include "XML.h"
 #include "Shareaza.h"
 #include "Settings.h"
 #include "Buffer.h"
@@ -414,7 +415,7 @@ BOOL CDiscoveryServices::Load()
 
 	if ( PathFileExists( strFile.c_str() ) )
 	{
-		tinyxml2::XMLDocument* pDoc = ( [&]() -> tinyxml2::XMLDocument* { tinyxml2::XMLDocument* pXmlDoc = new tinyxml2::XMLDocument(); if ( pXmlDoc->LoadFile( Conv::Utf8( strFile ).c_str() ) != tinyxml2::XML_SUCCESS || pXmlDoc->RootElement() == NULL ) { delete pXmlDoc; return NULL; } return pXmlDoc; }() );
+		tinyxml2::XMLDocument* pDoc = LoadXMLDocument( strFile );
 		if ( pDoc != NULL )
 		{
 			try
@@ -463,7 +464,7 @@ BOOL CDiscoveryServices::Save()
 		return FALSE;
 	}
 
-	if ( ! ( [&]() -> bool { tinyxml2::XMLPrinter oPrinter( NULL, false, 0 ); oDoc.Print( &oPrinter ); size_t nXmlSize = oPrinter.CStrSize(); if ( nXmlSize > 0 && oPrinter.CStr()[ nXmlSize - 1 ] == 0 ) nXmlSize--; CRazaFile pXmlFile; if ( ! pXmlFile.Open( strTemp.c_str(), CRazaFile::modeWrite | CRazaFile::modeCreate | CRazaFile::osWriteThrough ) ) return false; try { if ( nXmlSize ) pXmlFile.Write( oPrinter.CStr(), (UINT)nXmlSize ); pXmlFile.Close(); } catch ( const CRazaException& ) { pXmlFile.Abort(); return false; } return true; }() ) )
+	if ( ! SaveXMLDocument( oDoc, strTemp ) )
 	{
 		DeleteFile( strTemp.c_str() );
 		wprintf( L"Failed to save discovery service list: %s\n", strTemp.c_str() );
@@ -528,49 +529,51 @@ BOOL CDiscoveryServices::EnoughServices() const
 //////////////////////////////////////////////////////////////////////
 // CDiscoveryServices defaults
 
+void CDiscoveryServices::AddServiceByType(wchar_t chType, const std::wstring& strService, int32_t& nCount)
+{
+
+	switch ( chType )
+	{
+	case '1':
+		if ( Add( strService.c_str(), CDiscoveryService::dsWebCache, PROTOCOL_G1 ) )	// G1 service
+			nCount ++;
+		break;
+	case '2':
+		if ( Add( strService.c_str(), CDiscoveryService::dsWebCache, PROTOCOL_G2 ) )	// G2 service
+			nCount ++;
+		break;
+	case 'M':
+		if ( Add( strService.c_str(), CDiscoveryService::dsWebCache ) )					// Multi-network service
+			nCount ++;
+		break;
+	case 'D':
+		if ( Add( strService.c_str(), CDiscoveryService::dsServerMet, PROTOCOL_ED2K ) )	// eDonkey service
+			nCount ++;
+		break;
+	case 'C':
+		if ( Add( strService.c_str(), CDiscoveryService::dsDCHubList, PROTOCOL_DC ) )	// DC++ service
+			nCount ++;
+		break;
+	case 'U':
+		if ( Add( strService.c_str(), CDiscoveryService::dsGnutella ) )					// Bootstrap and UDP Discovery Service
+			nCount ++;
+		break;
+	case 'X':
+		if ( Add( strService.c_str(), CDiscoveryService::dsBlocked ) )					// Blocked service
+			nCount ++;
+		break;
+	case '#':																	// Comment line
+		break;
+	default:
+		wprintf( L"Error line in discovery service list: %s\n", strService.c_str() );
+	}
+}
+
 void CDiscoveryServices::AddDefaults()
 {
 	std::wstring strFile = Settings.General.Path + L"\\Data\\DefaultServices.dat";
 	int32_t nCount = 0;
 
-	auto AddServiceByType = [&]( wchar_t chType, const std::wstring& strService ) -> void
-	{
-		switch ( chType )
-		{
-		case '1':
-			if ( Add( strService.c_str(), CDiscoveryService::dsWebCache, PROTOCOL_G1 ) )	// G1 service
-				nCount ++;
-			break;
-		case '2':
-			if ( Add( strService.c_str(), CDiscoveryService::dsWebCache, PROTOCOL_G2 ) )	// G2 service
-				nCount ++;
-			break;
-		case 'M':
-			if ( Add( strService.c_str(), CDiscoveryService::dsWebCache ) )					// Multi-network service
-				nCount ++;
-			break;
-		case 'D':
-			if ( Add( strService.c_str(), CDiscoveryService::dsServerMet, PROTOCOL_ED2K ) )	// eDonkey service
-				nCount ++;
-			break;
-		case 'C':
-			if ( Add( strService.c_str(), CDiscoveryService::dsDCHubList, PROTOCOL_DC ) )	// DC++ service
-				nCount ++;
-			break;
-		case 'U':
-			if ( Add( strService.c_str(), CDiscoveryService::dsGnutella ) )					// Bootstrap and UDP Discovery Service
-				nCount ++;
-			break;
-		case 'X':
-			if ( Add( strService.c_str(), CDiscoveryService::dsBlocked ) )					// Blocked service
-				nCount ++;
-			break;
-		case '#':																	// Comment line
-			break;
-		default:
-			wprintf( L"Error line in discovery service list: %s\n", strService.c_str() );
-		}
-	};
 
 	// New format: semantic XML document
 	if ( PathFileExists( strFile.c_str() ) )
@@ -592,7 +595,7 @@ void CDiscoveryServices::AddDefaults()
 					if ( pszType == NULL || !*pszType || pszUrl == NULL || !*pszUrl )
 						continue;
 
-					AddServiceByType( (wchar_t)pszType[ 0 ], Conv::Wide( pszUrl ) );
+					AddServiceByType( (wchar_t)pszType[ 0 ], Conv::Wide( pszUrl ), nCount );
 				}
 
 				wprintf( L"[DiscoveryServices] Loaded %d services.\n", nCount );
@@ -623,7 +626,7 @@ void CDiscoveryServices::AddDefaults()
 					continue;
 
 				const std::wstring strService = strLine.substr( strLine.size() - std::min( size_t(  strLine.length() - 2  ), strLine.size() ) );
-				AddServiceByType( strLine[  0  ], strService );
+				AddServiceByType( strLine[  0  ], strService, nCount );
 			}
 
 			wprintf( L"[DiscoveryServices] Loaded %d services.\n", nCount );
@@ -2003,7 +2006,6 @@ BOOL CDiscoveryServices::RunWebCacheFile()
 //////////////////////////////////////////////////////////////////////
 // CDiscoveryServices query
 
-
 void CDiscoveryServices::OnResolve(PROTOCOLID nProtocol, const wchar_t* szAddress, const IN_ADDR* pAddress, uint16_t nPort)
 {
 	// code to invoke UDPHC/UDPKHL Sender.
@@ -2280,7 +2282,6 @@ void CDiscoveryService::OnFailure()
 		Remove();
 	}
 }
-
 
 //////////////////////////////////////////////////////////////////////
 // Discovery services XML persistence

@@ -10,6 +10,21 @@
 #include "Settings.h"
 #include "VendorCache.h"
 #include "XML.h"
+
+// Native (non-lambda) host lookup helpers
+static CHostCacheMapItr FindByHost(CHostCacheMap& oHosts, const CHostCacheHostPtr pHost)
+{
+	for ( CHostCacheMapItr it = oHosts.begin(); it != oHosts.end(); ++it )
+		if ( is_host()( *it, pHost ) ) return it;
+	return oHosts.end();
+}
+
+static CHostCacheMapItrIPv6 FindByHost6(CHostCacheMapIPv6& oHosts, const CHostCacheHostPtr pHost)
+{
+	for ( CHostCacheMapItrIPv6 it = oHosts.begin(); it != oHosts.end(); ++it )
+		if ( is_host_ipv6()( *it, pHost ) ) return it;
+	return oHosts.end();
+}
 #include <tinyxml2.h>
 #include "ValueConv.h"
 
@@ -55,7 +70,7 @@ BOOL CHostCache::Load()
 
 	if ( PathFileExists( strFile.c_str() ) )
 	{
-		tinyxml2::XMLDocument* pDoc = ( [&]() -> tinyxml2::XMLDocument* { tinyxml2::XMLDocument* pXmlDoc = new tinyxml2::XMLDocument(); if ( pXmlDoc->LoadFile( Conv::Utf8( strFile ).c_str() ) != tinyxml2::XML_SUCCESS || pXmlDoc->RootElement() == NULL ) { delete pXmlDoc; return NULL; } return pXmlDoc; }() );
+		tinyxml2::XMLDocument* pDoc = LoadXMLDocument( strFile );
 		if ( pDoc != NULL )
 		{
 			bool bOk = false;
@@ -101,7 +116,7 @@ BOOL CHostCache::Save()
 		oDoc.InsertEndChild( pRoot );
 		ToXML( pRoot );
 
-		if ( ! ( [&]() -> bool { tinyxml2::XMLPrinter oPrinter( NULL, false, 0 ); oDoc.Print( &oPrinter ); size_t nXmlSize = oPrinter.CStrSize(); if ( nXmlSize > 0 && oPrinter.CStr()[ nXmlSize - 1 ] == 0 ) nXmlSize--; CRazaFile pXmlFile; if ( ! pXmlFile.Open( strTemp.c_str(), CRazaFile::modeWrite | CRazaFile::modeCreate | CRazaFile::osWriteThrough ) ) return false; try { if ( nXmlSize ) pXmlFile.Write( oPrinter.CStr(), (UINT)nXmlSize ); pXmlFile.Close(); } catch ( const CRazaException& ) { pXmlFile.Abort(); return false; } return true; }() ) )
+		if ( ! SaveXMLDocument( oDoc, strTemp ) )
 		{
 			DeleteFile( strTemp.c_str() );
 			wprintf( L"Failed to save host cache: %s\n", strTemp.c_str() );
@@ -505,7 +520,6 @@ CHostCacheHostPtr CHostCacheList::AddIPv6(const IN6_ADDR* pAddress, uint16_t nPo
 		// Bad IP
 		return NULL;
 
-
 	// Check if we already have the host
 	CHostCacheHostPtr pHost = Find( pAddress );
 
@@ -581,13 +595,13 @@ CHostCacheIterator CHostCacheList::Remove(CHostCacheHostPtr pHost)
 
 	j = m_HostsTime.erase( j );
 
-	CHostCacheMapItr i = std::find_if( m_Hosts.begin(), m_Hosts.end(), [ pHost ]( const CHostCacheMapPair& _Pair ) { return is_host()( _Pair, pHost ); } );
+	CHostCacheMapItr i = FindByHost( m_Hosts, pHost );
 
 	if ( i != m_Hosts.end() )
 		m_Hosts.erase( i );
 	else
 	{
-		CHostCacheMapItrIPv6 x = std::find_if( m_HostsIPv6.begin(), m_HostsIPv6.end(), [ pHost ]( const CHostCacheMapPairIPv6& _Pair ) { return is_host_ipv6()( _Pair, pHost ); } );
+		CHostCacheMapItrIPv6 x = FindByHost6( m_HostsIPv6, pHost );
 		if ( x != m_HostsIPv6.end() )
 			m_HostsIPv6.erase( x );
 	}
@@ -664,15 +678,13 @@ void CHostCacheList::OnResolve(const wchar_t* szAddress, const IN_ADDR* pAddress
 
 		if ( pHost )
 		{
-			CHostCacheMapItr i = std::find_if( m_Hosts.begin(), m_Hosts.end(),
-				[ pHost ]( const CHostCacheMapPair& _Pair ) { return is_host()( _Pair, pHost ); } );
+			CHostCacheMapItr i = FindByHost( m_Hosts, pHost );
 			// Remove from old place
 			if ( i != m_Hosts.end() )
 				m_Hosts.erase( i );
 			else
 			{
-				CHostCacheMapItrIPv6 i = std::find_if( m_HostsIPv6.begin(), m_HostsIPv6.end(),
-					[ pHost ]( const CHostCacheMapPairIPv6& _Pair ) { return is_host_ipv6()( _Pair, pHost ); } );
+				CHostCacheMapItrIPv6 i = FindByHost6( m_HostsIPv6, pHost );
 				if ( i != m_HostsIPv6.end() )
 					m_HostsIPv6.erase( i );
 			}
@@ -894,15 +906,13 @@ void CHostCacheList::PruneHosts()
 		{
 			i = m_HostsTime.erase( i );
 			
-			CHostCacheMapItr index = std::find_if( m_Hosts.begin(), m_Hosts.end(),
-				[ pHost ]( const CHostCacheMapPair& _Pair ) { return is_host()( _Pair, pHost ); } );
+			CHostCacheMapItr index = FindByHost( m_Hosts, pHost );
 
 			if ( index != m_Hosts.end() )
 				m_Hosts.erase( index );
 			else
 			{
-				CHostCacheMapItrIPv6 index = std::find_if( m_HostsIPv6.begin(), m_HostsIPv6.end(),
-					[ pHost ]( const CHostCacheMapPairIPv6& _Pair ) { return is_host_ipv6()( _Pair, pHost ); } );
+				CHostCacheMapItrIPv6 index = FindByHost6( m_HostsIPv6, pHost );
 
 				if ( index != m_HostsIPv6.end() )
 					m_HostsIPv6.erase( index );
@@ -921,15 +931,13 @@ void CHostCacheList::PruneHosts()
 
 		i = m_HostsTime.erase( i );
 			
-		CHostCacheMapItr index = std::find_if( m_Hosts.begin(), m_Hosts.end(),
-				[ pHost ]( const CHostCacheMapPair& _Pair ) { return is_host()( _Pair, pHost ); } );
+		CHostCacheMapItr index = FindByHost( m_Hosts, pHost );
 
 		if ( index != m_Hosts.end() )
 			m_Hosts.erase( index );
 		else
 		{
-			CHostCacheMapItrIPv6 index = std::find_if( m_HostsIPv6.begin(), m_HostsIPv6.end(),
-				[ pHost ]( const CHostCacheMapPairIPv6& _Pair ) { return is_host_ipv6()( _Pair, pHost ); } );
+			CHostCacheMapItrIPv6 index = FindByHost6( m_HostsIPv6, pHost );
 
 			if ( index != m_HostsIPv6.end() )
 				m_HostsIPv6.erase( index );
@@ -1404,76 +1412,78 @@ bool CHostCache::CheckMinimumServers(PROTOCOLID nProtocol)
 //////////////////////////////////////////////////////////////////////
 // CHostCache Default servers import
 
+void CHostCache::ProcessServerLine(std::wstring strLine, PROTOCOLID nProtocol, int32_t& nServers)
+{
+
+	strLine.erase( 0, strLine.find_first_not_of( L" \t\r\n" ) ), strLine.erase( strLine.find_last_not_of( L" \t\r\n" ) + 1 );
+	if ( strLine.length() < 9 )
+		 // Blank comment line
+		return;
+
+	const wchar_t* szServer = strLine.c_str();
+	if ( *szServer == L'#' )
+		// Comment line
+		return;
+
+	BOOL bPriority = FALSE;
+	if ( *szServer == L'P' )
+	{
+		bPriority = TRUE;
+		++szServer;
+	}
+
+	CHostCacheList* pCache = NULL;
+	switch ( *szServer )
+	{
+	case L'L':
+		pCache = &Gnutella1;
+		++szServer;
+		break;
+	case L'G':
+		pCache = &Gnutella2;
+		++szServer;
+		break;
+	case L' ':	// compatibility
+	case L'E':	// new way
+		pCache = &eDonkey;
+		++szServer;
+		break;
+	case L'B':
+		pCache = &BitTorrent;
+		++szServer;
+		break;
+	case L'K':
+		pCache = &Kademlia;
+		++szServer;
+		break;
+	case L'D':
+		pCache = &DC;
+		++szServer;
+		break;
+	}
+	if ( ! pCache )
+		// Unknown protocol
+		return;
+
+	if ( ! ( nProtocol == PROTOCOL_ANY || nProtocol == pCache->m_nProtocol ) )
+		// Unneeded protocol
+		return;
+
+	for ( ; *szServer == L' '; ++szServer );
+
+	CQuickLock oLock( pCache->m_pSection );
+	if ( CHostCacheHostPtr pServer = pCache->Add( szServer ) )
+	{
+		pServer->m_bPriority = bPriority;
+		nServers++;
+	}
+}
+
 int32_t CHostCache::LoadDefaultServers(PROTOCOLID nProtocol)
 {
 	int32_t nServers = 0;
 	std::wstring strFile = Settings.General.Path + L"\\Data\\DefaultServers.dat";
 
-	auto ProcessServerLine = [&]( std::wstring strLine ) -> void
-	{
-		strLine.erase( 0, strLine.find_first_not_of( L" \t\r\n" ) ), strLine.erase( strLine.find_last_not_of( L" \t\r\n" ) + 1 );
-		if ( strLine.length() < 9 )
-			 // Blank comment line
-			return;
-
-		const wchar_t* szServer = strLine.c_str();
-		if ( *szServer == L'#' )
-			// Comment line
-			return;
-
-		BOOL bPriority = FALSE;
-		if ( *szServer == L'P' )
-		{
-			bPriority = TRUE;
-			++szServer;
-		}
-
-		CHostCacheList* pCache = NULL;
-		switch ( *szServer )
-		{
-		case L'L':
-			pCache = &Gnutella1;
-			++szServer;
-			break;
-		case L'G':
-			pCache = &Gnutella2;
-			++szServer;
-			break;
-		case L' ':	// compatibility
-		case L'E':	// new way
-			pCache = &eDonkey;
-			++szServer;
-			break;
-		case L'B':
-			pCache = &BitTorrent;
-			++szServer;
-			break;
-		case L'K':
-			pCache = &Kademlia;
-			++szServer;
-			break;
-		case L'D':
-			pCache = &DC;
-			++szServer;
-			break;
-		}
-		if ( ! pCache )
-			// Unknown protocol
-			return;
-
-		if ( ! ( nProtocol == PROTOCOL_ANY || nProtocol == pCache->m_nProtocol ) )
-			// Unneeded protocol
-			return;
-
-		for ( ; *szServer == L' '; ++szServer );
-
-		CQuickLock oLock( pCache->m_pSection );
-		if ( CHostCacheHostPtr pServer = pCache->Add( szServer ) )
-		{
-			pServer->m_bPriority = bPriority;
-			nServers++;
-		}
-	};
 
 	// New format: semantic XML document
 	if ( PathFileExists( strFile.c_str() ) )
@@ -1501,7 +1511,7 @@ int32_t CHostCache::LoadDefaultServers(PROTOCOLID nProtocol)
 					strLine += (wchar_t)pszType[ 0 ];
 					strLine += L' ';
 					strLine += Conv::Wide( pszHost );
-					ProcessServerLine( strLine );
+					ProcessServerLine( strLine, nProtocol, nServers );
 				}
 
 				return nServers;
@@ -1522,7 +1532,7 @@ int32_t CHostCache::LoadDefaultServers(PROTOCOLID nProtocol)
 				// End of file
 				break;
 
-			ProcessServerLine( strLine );
+			ProcessServerLine( strLine, nProtocol, nServers );
 		}
 	}
 

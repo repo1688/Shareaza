@@ -234,7 +234,7 @@ BOOL CLibrary::Load()
 
 		if ( PathFileExists( strPath.c_str() ) )
 		{
-			tinyxml2::XMLDocument* pDoc = ( [&]() -> tinyxml2::XMLDocument* { tinyxml2::XMLDocument* pXmlDoc = new tinyxml2::XMLDocument(); if ( pXmlDoc->LoadFile( Conv::Utf8( strPath ).c_str() ) != tinyxml2::XML_SUCCESS || pXmlDoc->RootElement() == NULL ) { delete pXmlDoc; return NULL; } return pXmlDoc; }() );
+			tinyxml2::XMLDocument* pDoc = LoadXMLDocument( strPath );
 			if ( pDoc != NULL )
 			{
 				try
@@ -302,7 +302,7 @@ BOOL CLibrary::Save()
 		oDoc.InsertEndChild( pRoot );
 		ToXML( pRoot );
 
-		if ( ! ( [&]() -> bool { tinyxml2::XMLPrinter oPrinter( NULL, false, 0 ); oDoc.Print( &oPrinter ); size_t nXmlSize = oPrinter.CStrSize(); if ( nXmlSize > 0 && oPrinter.CStr()[ nXmlSize - 1 ] == 0 ) nXmlSize--; CRazaFile pXmlFile; if ( ! pXmlFile.Open( strFile.c_str(), CRazaFile::modeWrite | CRazaFile::modeCreate | CRazaFile::osWriteThrough ) ) return false; try { if ( nXmlSize ) pXmlFile.Write( oPrinter.CStr(), (UINT)nXmlSize ); pXmlFile.Close(); } catch ( const CRazaException& ) { pXmlFile.Abort(); return false; } return true; }() ) )
+		if ( ! SaveXMLDocument( oDoc, strFile ) )
 		{
 			wprintf( L"Library save error to: %s\n", strFile.c_str() );
 			return FALSE;

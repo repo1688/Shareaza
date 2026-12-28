@@ -1,5 +1,6 @@
 #include "StdAfx.h"
 #include "Strings.h"
+#include "ValueConv.h"
 #include "XML.h"
 
 #include <tinyxml2.h>
@@ -732,3 +733,45 @@ BOOL CXMLAttribute::Equals(const CXMLAttribute* pXML) const
 //////////////////////////////////////////////////////////////////////
 // CXMLAttribute serialize
 
+
+//////////////////////////////////////////////////////////////////////
+// Native tinyxml2 document load/save helpers
+
+tinyxml2::XMLDocument* LoadXMLDocument(const std::wstring& sPath)
+{
+	tinyxml2::XMLDocument* pXmlDoc = new tinyxml2::XMLDocument();
+	if ( pXmlDoc->LoadFile( Conv::Utf8( sPath ).c_str() ) != tinyxml2::XML_SUCCESS ||
+		pXmlDoc->RootElement() == NULL )
+	{
+		delete pXmlDoc;
+		return NULL;
+	}
+	return pXmlDoc;
+}
+
+bool SaveXMLDocument(tinyxml2::XMLDocument& oDoc, const std::wstring& sPath)
+{
+	tinyxml2::XMLPrinter oPrinter( NULL, false, 0 );
+	oDoc.Print( &oPrinter );
+	size_t nXmlSize = oPrinter.CStrSize();
+	if ( nXmlSize > 0 && oPrinter.CStr()[ nXmlSize - 1 ] == 0 )
+		nXmlSize--;
+
+	CRazaFile pXmlFile;
+	if ( ! pXmlFile.Open( sPath.c_str(),
+		CRazaFile::modeWrite | CRazaFile::modeCreate | CRazaFile::osWriteThrough ) )
+		return false;
+
+	try
+	{
+		if ( nXmlSize )
+			pXmlFile.Write( oPrinter.CStr(), (UINT)nXmlSize );
+		pXmlFile.Close();
+	}
+	catch ( const CRazaException& )
+	{
+		pXmlFile.Abort();
+		return false;
+	}
+	return true;
+}

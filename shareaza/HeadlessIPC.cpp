@@ -174,6 +174,17 @@ namespace
 		theApp.SignalMainThread();
 	}
 
+	static HANDLE CreatePipeInstance(PSECURITY_DESCRIPTOR pSD, LPSECURITY_ATTRIBUTES pSA)
+	{
+		return CreateNamedPipeW( g_sPipeName.c_str(),
+			PIPE_ACCESS_INBOUND | FILE_FLAG_OVERLAPPED,
+			PIPE_TYPE_MESSAGE | PIPE_READMODE_MESSAGE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
+			PIPE_UNLIMITED_INSTANCES,
+			sizeof( IPCMessageHeader ) + IPC_MAX_PAYLOAD,
+			sizeof( IPCMessageHeader ) + IPC_MAX_PAYLOAD,
+			0, pSD ? pSA : NULL );
+	}
+
 	unsigned __stdcall ServerThread(void* /*pParam*/)
 	{
 		SECURITY_ATTRIBUTES sa = {};
@@ -184,24 +195,13 @@ namespace
 
 		std::vector< uint8_t > oBuffer( sizeof( IPCMessageHeader ) + IPC_MAX_PAYLOAD );
 
-		auto CreateInstance = [&]() -> HANDLE
-		{
-			return CreateNamedPipeW( g_sPipeName.c_str(),
-				PIPE_ACCESS_INBOUND | FILE_FLAG_OVERLAPPED,
-				PIPE_TYPE_MESSAGE | PIPE_READMODE_MESSAGE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
-				PIPE_UNLIMITED_INSTANCES,
-				sizeof( IPCMessageHeader ) + IPC_MAX_PAYLOAD,
-				sizeof( IPCMessageHeader ) + IPC_MAX_PAYLOAD,
-				0, pSD ? &sa : NULL );
-		};
-
-		HANDLE hPipe = CreateInstance();
+		HANDLE hPipe = CreatePipeInstance( pSD, &sa );
 		while ( g_bRunning.load() )
 		{
 			if ( hPipe == INVALID_HANDLE_VALUE )
 			{
 				Sleep( 100 );
-				hPipe = CreateInstance();
+				hPipe = CreatePipeInstance( pSD, &sa );
 				continue;
 			}
 
@@ -238,7 +238,7 @@ namespace
 			}
 
 			// 先建立下一个监听实例再关闭当前实例，消除两次连接之间的窗口期
-			HANDLE hNext = g_bRunning.load() ? CreateInstance() : INVALID_HANDLE_VALUE;
+			HANDLE hNext = g_bRunning.load() ? CreatePipeInstance( pSD, &sa ) : INVALID_HANDLE_VALUE;
 			DisconnectNamedPipe( hPipe );
 			if ( ovConn.hEvent ) CloseHandle( ovConn.hEvent );
 			CloseHandle( hPipe );

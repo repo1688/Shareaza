@@ -85,35 +85,37 @@ namespace
 			return NULL;
 		}
 
+		static std::wstring TrimWhitespace(const std::wstring& s)
+		{
+			size_t nBegin = s.find_first_not_of( L" \t\r\n" );
+			if ( nBegin == std::wstring::npos ) return std::wstring();
+			size_t nEnd = s.find_last_not_of( L" \t\r\n" );
+			return s.substr( nBegin, nEnd - nBegin + 1 );
+		}
+
 		static bool ParseHostPort(const std::wstring& sText, std::wstring& sHost, uint16_t& nPort)
 		{
-			auto Trim = [](const std::wstring& s) {
-				size_t nBegin = s.find_first_not_of( L" \t\r\n" );
-				if ( nBegin == std::wstring::npos ) return std::wstring();
-				size_t nEnd = s.find_last_not_of( L" \t\r\n" );
-				return s.substr( nBegin, nEnd - nBegin + 1 );
-			};
 
-			std::wstring s = Trim( sText );
+			std::wstring s = TrimWhitespace( sText );
 			size_t nColon = std::wstring::npos;
 			if ( ! s.empty() && s[ 0 ] == L'[' )
 			{
 				size_t nClose = s.find( L']' );
 				if ( nClose == std::wstring::npos )
 					return false;
-				sHost = Trim( s.substr( 1, nClose - 1 ) );
+				sHost = TrimWhitespace( s.substr( 1, nClose - 1 ) );
 				nColon = s.find( L':', nClose + 1 );
 			}
 			else
 			{
 				nColon = s.rfind( L':' );
 				if ( nColon != std::wstring::npos )
-					sHost = Trim( s.substr( 0, nColon ) );
+					sHost = TrimWhitespace( s.substr( 0, nColon ) );
 			}
 			if ( sHost.empty() || nColon == std::wstring::npos )
 				return false;
 
-			std::wstring sPort = Trim( s.substr( nColon + 1 ) );
+			std::wstring sPort = TrimWhitespace( s.substr( nColon + 1 ) );
 			if ( sPort.empty() )
 				return false;
 			wchar_t* pszEnd = NULL;
