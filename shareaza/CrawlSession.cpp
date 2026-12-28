@@ -142,8 +142,6 @@ CCrawlNode* CCrawlSession::Find(const IN_ADDR* pAddress, BOOL bCreate)
 
 	CCrawlNode* pNode = new CCrawlNode();
 	m_pNodes.push_back( pNode );
-	// Phase 4: POSITION hack - 保存最后插入的 iterator* 作为唯一标识
-	auto pIt = new CListCompat<CCrawlNode*>::const_iterator( std::prev( m_pNodes.end() ) );
 
 	return pNode;
 }

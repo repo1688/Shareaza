@@ -49,20 +49,15 @@ public:
 	inline POSITION GetIterator() const
 	{
 		if ( m_pList.empty() ) return NULL;
-		auto pIt = new CListCompat<CDownloadGroup*>::const_iterator( m_pList.begin() );
-		return (POSITION)pIt;
+		return (POSITION)&( *m_pList.begin() );
 	}
 
 	inline CDownloadGroup* GetNext(POSITION& pos) const
 	{
-		auto pIt = (CListCompat<CDownloadGroup*>::const_iterator*)pos;
-		CDownloadGroup* p = *(*pIt);
-		++(*pIt);
-		if ( *pIt == m_pList.end() )
-		{
-			delete pIt;
-			pos = NULL;
-		}
+		auto it = m_pList.CItFromPos( pos );
+		CDownloadGroup* p = *it;
+		++it;
+		pos = ( it == m_pList.end() ) ? NULL : CListCompat<CDownloadGroup*>::PosFromIt( it );
 		return p;
 	}
 

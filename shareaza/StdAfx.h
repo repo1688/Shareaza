@@ -311,24 +311,47 @@ class CListCompat : public std::list<T>
 public:
 	using Base = std::list<T>;
 
-	// POSITION 指向链表节点元素本身（T*），与 MFC 的 POSITION 语义一致：
-	// std::list 节点地址稳定，POSITION 拷贝不会因 GetNext 推进而失效。
-	// 旧实现用堆分配 iterator* 且 GetNext 会 delete 它，导致 posCmp 等拷贝悬空
-	// （Debug 迭代器调试下触发访问违规）。
-private:
+	// POSITION 保存元素地址（std::list 节点地址稳定）。MSVC Debug 下
+	// std::list::const_iterator 含调试基类且非平凡可复制，不能按位塞入 void*；
+	// 因此此处用首尾双向扫描定位，把平均比较次数减半，且双配置完全一致。
+public:
 	inline typename Base::iterator ItFromPos( POSITION pos )
 	{
 		T* p = (T*)pos;
-		for ( typename Base::iterator it = Base::begin(); it != Base::end(); ++it )
+		if ( ! p ) return Base::end();
+		typename Base::iterator it = Base::begin();
+		typename Base::iterator rit = Base::end();
+		while ( it != rit )
+		{
 			if ( &( *it ) == p ) return it;
+			--rit;
+			if ( it == rit )
+			{
+				if ( &( *it ) == p ) return it;
+				break;
+			}
+			if ( &( *rit ) == p ) return rit;
+		}
 		return Base::end();
 	}
 	inline typename Base::const_iterator CItFromPos( POSITION pos ) const
 	{
 		const T* p = (const T*)pos;
-		for ( typename Base::const_iterator it = Base::begin(); it != Base::end(); ++it )
+		if ( ! p ) return Base::cend();
+		typename Base::const_iterator it = Base::cbegin();
+		typename Base::const_iterator rit = Base::cend();
+		while ( it != rit )
+		{
 			if ( &( *it ) == p ) return it;
-		return Base::end();
+			--rit;
+			if ( it == rit )
+			{
+				if ( &( *it ) == p ) return it;
+				break;
+			}
+			if ( &( *rit ) == p ) return rit;
+		}
+		return Base::cend();
 	}
 	static inline POSITION PosFromIt( typename Base::iterator it )
 	{
@@ -340,6 +363,7 @@ private:
 	}
 
 public:
+
 	// === POSITION 接口 ===
 	inline POSITION GetHeadPosition()
 	{

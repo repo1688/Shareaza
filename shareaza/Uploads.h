@@ -54,20 +54,15 @@ public:
 	inline POSITION GetIterator() const
 	{
 		if ( m_pList.empty() ) return NULL;
-		auto pIt = new CListCompat<CUploadTransfer*>::const_iterator( m_pList.begin() );
-		return (POSITION)pIt;
+		return (POSITION)&( *m_pList.begin() );
 	}
 
 	inline CUploadTransfer* GetNext(POSITION& pos) const
 	{
-		auto pIt = (CListCompat<CUploadTransfer*>::const_iterator*)pos;
-		CUploadTransfer* p = *(*pIt);
-		++(*pIt);
-		if ( *pIt == m_pList.end() )
-		{
-			delete pIt;
-			pos = NULL;
-		}
+		auto it = m_pList.CItFromPos( pos );
+		CUploadTransfer* p = *it;
+		++it;
+		pos = ( it == m_pList.end() ) ? NULL : CListCompat<CUploadTransfer*>::PosFromIt( it );
 		return p;
 	}
 

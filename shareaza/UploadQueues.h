@@ -53,21 +53,16 @@ public:
 	{
 		ASSUME_LOCK( m_pSection );
 		if ( m_pList.empty() ) return NULL;
-		auto pIt = new CListCompat<CUploadQueue*>::const_iterator( m_pList.begin() );
-		return (POSITION)pIt;
+		return (POSITION)&( *m_pList.begin() );
 	}
 
 	inline CUploadQueue* GetNext(POSITION& pos) const
 	{
 		ASSUME_LOCK( m_pSection );
-		auto pIt = (CListCompat<CUploadQueue*>::const_iterator*)pos;
-		CUploadQueue* p = *(*pIt);
-		++(*pIt);
-		if ( *pIt == m_pList.end() )
-		{
-			delete pIt;
-			pos = NULL;
-		}
+		auto it = m_pList.CItFromPos( pos );
+		CUploadQueue* p = *it;
+		++it;
+		pos = ( it == m_pList.end() ) ? NULL : CListCompat<CUploadQueue*>::PosFromIt( it );
 		return p;
 	}
 

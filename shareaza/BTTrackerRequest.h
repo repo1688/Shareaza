@@ -275,19 +275,14 @@ public:
 	inline POSITION GetSources() const
 	{
 		if ( m_pSources.empty() ) return NULL;
-		auto pIt = new CListCompat<CBTTrackerSource>::const_iterator( m_pSources.begin() );
-		return (POSITION)pIt;
+		return (POSITION)&( *m_pSources.begin() );
 	}
 	inline const CBTTrackerSource& GetNextSource(POSITION& rPosition) const
 	{
-		auto pIt = (CListCompat<CBTTrackerSource>::const_iterator*)rPosition;
-		const CBTTrackerSource& val = *(*pIt);
-		++(*pIt);
-		if ( *pIt == m_pSources.end() )
-		{
-			delete pIt;
-			rPosition = NULL;
-		}
+		auto it = m_pSources.CItFromPos( rPosition );
+		const CBTTrackerSource& val = *it;
+		++it;
+		rPosition = ( it == m_pSources.end() ) ? NULL : CBTTrackerSourceList::PosFromIt( it );
 		return val;
 	}
 

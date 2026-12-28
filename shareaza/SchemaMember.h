@@ -38,19 +38,14 @@ public:
 	inline POSITION GetItemIterator() const
 	{
 		if ( m_pItems.empty() ) return NULL;
-		auto pIt = new CListCompat<std::wstring>::const_iterator( m_pItems.begin() );
-		return (POSITION)pIt;
+		return (POSITION)&( *m_pItems.begin() );
 	}
 	inline std::wstring GetNextItem(POSITION& pos) const
 	{
-		auto pIt = (CListCompat<std::wstring>::const_iterator*)pos;
-		std::wstring val = *(*pIt);
-		++(*pIt);
-		if ( *pIt == m_pItems.end() )
-		{
-			delete pIt;
-			pos = NULL;
-		}
+		auto it = m_pItems.CItFromPos( pos );
+		std::wstring val = *it;
+		++it;
+		pos = ( it == m_pItems.end() ) ? NULL : CListCompat<std::wstring>::PosFromIt( it );
 		return val;
 	}
 	inline INT_PTR GetItemCount() const { return m_pItems.size(); }
