@@ -48,9 +48,8 @@ void CQueryHashMaster::Add(CQueryHashTable* pTable)
 	assert( pTable->m_nHash > 0 );
 	assert( pTable->m_pGroup == NULL );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( CQueryHashGroup* pGroup : m_pGroups )
 	{
-		CQueryHashGroup* pGroup = GetNext( pos );
 
 		if ( pGroup->m_nHash == pTable->m_nHash &&
 			 pGroup->GetCount() < m_nPerGroup )
@@ -117,9 +116,8 @@ void CQueryHashMaster::Build()
 
 	oLibraryLock.Unlock();
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( CQueryHashGroup* pGroup : m_pGroups )
 	{
-		CQueryHashGroup* pGroup = GetNext( pos );
 		Merge( pGroup );
 	}
 

@@ -68,8 +68,8 @@ public:
 	CResultFilters*	m_pResultFilters;
 	CMatchFile**	m_pFiles;				// File list
 	uint32_t			m_nFiles;				// File list size
-	CListCompat< CMatchFile* > m_pSelectedFiles;
-	CListCompat< CQueryHit* > m_pSelectedHits;
+	std::list< CMatchFile* > m_pSelectedFiles;
+	std::list< CQueryHit* > m_pSelectedHits;
 protected:
 	uint32_t			m_nBuffer;
 	CMatchFile**	m_pSizeMap;

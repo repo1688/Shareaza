@@ -17,7 +17,7 @@ public:
 
 // Attributes
 protected:
-	CListCompat< CQueryHashGroup* > m_pGroups;
+	std::list< CQueryHashGroup* > m_pGroups;
 	int32_t			m_nPerGroup;
 	BOOL		m_bValid;
 
@@ -30,15 +30,7 @@ public:
 
 // Inlines
 public:
-	inline POSITION GetIterator() const
-	{
-		return m_pGroups.GetHeadPosition();
-	}
-
-	inline CQueryHashGroup* GetNext(POSITION& pos) const
-	{
-		return m_pGroups.GetNext( pos );
-	}
+	const std::list< CQueryHashGroup* >& GetGroups() const { return m_pGroups; }
 
 	inline INT_PTR GetCount() const
 	{

@@ -440,7 +440,7 @@ void CMatchList::Filter()
 			BOOL bQuote = FALSE;
 			BOOL bNot = FALSE;
 
-			CListCompat< std::wstring > pWords;
+			std::list< std::wstring > pWords;
 
 			int32_t nStart = 0, nPos = 0;
 			for ( ; *pszPtr ; nPos++, pszPtr++ )
@@ -477,9 +477,8 @@ void CMatchList::Filter()
 			m_pszFilter = new wchar_t[ nWordLen ];
 			wchar_t* pszFilter = m_pszFilter;
 
-			for ( POSITION pos = pWords.GetHeadPosition() ; pos ; )
+			for ( const std::wstring& strWord : pWords )
 			{
-				std::wstring strWord = pWords.GetNext( pos );
 				CopyMemory( pszFilter, strWord.c_str(), sizeof(wchar_t) * ( strWord.length() + 1 ) );
 				pszFilter += strWord.length() + 1;
 			}

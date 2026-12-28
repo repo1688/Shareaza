@@ -77,15 +77,14 @@ bool CNeighboursWithRouting::CheckQuery(const CQuerySearch* pSearch)
 	else
 		pThisQuery.m_pAddress = pSearch->m_pEndpoint.sin_addr;
 
-	for ( POSITION pos = m_pQueries.GetHeadPosition(); pos; )
+	for ( auto it = m_pQueries.begin(); it != m_pQueries.end(); )
 	{
-		POSITION posOrig = pos;
-		const CIPTime& pLastQuery = m_pQueries.GetNext( pos );
+		const CIPTime& pLastQuery = *it;
 
 		if ( pThisQuery.m_nTime >= pLastQuery.m_nTime + 5ull * 1000000ull )	// Maximum 1 query per 5 seconds
 		{
 			// Remove old
-			m_pQueries.RemoveAt( posOrig );
+			it = m_pQueries.erase( it );
 		}
 		else if ( pThisQuery.m_pAddress.s_addr ? 
 			pThisQuery.m_pAddress.s_addr == pLastQuery.m_pAddress.s_addr 
@@ -93,6 +92,10 @@ bool CNeighboursWithRouting::CheckQuery(const CQuerySearch* pSearch)
 		{
 			// Too early
 			return false;
+		}
+		else
+		{
+			++it;
 		}
 	}
 

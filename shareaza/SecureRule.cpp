@@ -225,7 +225,7 @@ void CSecureRule::SetContentWords(const std::wstring& strContent)
 
 	wchar_t* pszContent	= (wchar_t*)strContent.c_str();
 	int32_t nTotalLength	= 3;
-	CListCompat< std::wstring > pWords;
+	std::list< std::wstring > pWords;
 
 	int32_t nStart = 0, nPos = 0;
 	for ( ; *pszContent ; nPos++, pszContent++ )
@@ -259,9 +259,8 @@ void CSecureRule::SetContentWords(const std::wstring& strContent)
 	m_pContent	= new wchar_t[ m_nContentLength = nTotalLength ];
 	pszContent	= m_pContent;
 
-	for ( POSITION pos = pWords.GetHeadPosition() ; pos ; )
+	for ( const std::wstring& strWord : pWords )
 	{
-		std::wstring strWord = pWords.GetNext( pos );
 		CopyMemory( pszContent, strWord.c_str(), ( strWord.length() + 1 ) * sizeof(wchar_t) );
 		pszContent += strWord.length() + 1;
 	}

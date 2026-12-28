@@ -19,7 +19,7 @@ public:
 	uint32_t		m_nHash;
 	uint32_t		m_nCount;
 protected:
-	CListCompat< CQueryHashTable* > m_pTables;
+	std::list< CQueryHashTable* > m_pTables;
 
 // Operations
 public:
@@ -30,15 +30,7 @@ protected:
 
 // Inlines
 public:
-	inline POSITION GetIterator() const
-	{
-		return m_pTables.GetHeadPosition();
-	}
-
-	inline CQueryHashTable* GetNext(POSITION& pos) const
-	{
-		return m_pTables.GetNext( pos );
-	}
+	const std::list< CQueryHashTable* >& GetTables() const { return m_pTables; }
 
 	inline INT_PTR GetCount() const
 	{

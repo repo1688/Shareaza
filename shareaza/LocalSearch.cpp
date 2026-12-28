@@ -153,7 +153,7 @@ bool CLocalSearch::ExecutePartialFiles(INT_PTR nMaximum, INT_PTR& nHits)
 		// Browse request, or no partials requested, or non Gnutella 2 request
 		return true;
 
-	CListCompat< CDownload* > oFilesInPacket;
+	std::list< CDownload* > oFilesInPacket;
 
 	for ( POSITION pos = Downloads.GetIterator() ;
 		pos && ( ! nMaximum || ( nHits + oFilesInPacket.size() < nMaximum ) ); )
@@ -219,18 +219,18 @@ bool CLocalSearch::ExecuteSharedFiles(INT_PTR nMaximum, INT_PTR& nHits)
 }
 
 template< typename T >
-void CLocalSearch::SendHits(const CListCompat< T* >& oFiles)
+void CLocalSearch::SendHits(const std::list< T* >& oFiles)
 {
 	CPacket* pPacket = NULL;
 	CSchemaMap pSchemas;
 
 	uint8_t nHits = 0;
-	for ( POSITION pos = oFiles.GetHeadPosition(); pos; )
+	for ( T* pFile : oFiles )
 	{
 		if ( ! pPacket )
 			pPacket = CreatePacket();
 
-		AddHit( pPacket, pSchemas, oFiles.GetNext( pos ), nHits ++ );
+		AddHit( pPacket, pSchemas, pFile, nHits ++ );
 
 		bool bSend = false;
 		switch ( m_nProtocol )

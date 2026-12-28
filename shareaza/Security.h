@@ -37,7 +37,7 @@ protected:
 	// Phase 3: CMap<DWORD,DWORD,CComplain*,CComplain*> → std::unordered_map
 	typedef std::unordered_map< uint32_t, CComplain* > CComplainMap;
 
-	CListCompat< CSecureRule* >		m_pRules;
+	std::list< CSecureRule* >		m_pRules;
 	CComplainMap				m_Complains;
 
 	typedef std::set< uint32_t > CAddressMap;
@@ -62,8 +62,7 @@ protected:
 
 // Operations
 public:
-	POSITION		GetIterator() const;
-	CSecureRule*	GetNext(POSITION& pos) const;
+	const std::list< CSecureRule* >& GetRules() const { return m_pRules; }
 	INT_PTR			GetCount() const;
 	BOOL			Check(CSecureRule* pRule) const;
 	void			Add(CSecureRule* pRule);

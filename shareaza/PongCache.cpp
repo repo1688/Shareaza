@@ -24,9 +24,8 @@ CPongCache::~CPongCache()
 
 void CPongCache::Clear()
 {
-	for ( POSITION pos = m_pCache.GetHeadPosition() ; pos ; )
+	for ( CPongItem* pItem : m_pCache )
 	{
-		CPongItem* pItem = m_pCache.GetNext( pos );
 		delete pItem;
 	}
 
@@ -56,9 +55,8 @@ CPongItem* CPongCache::Add(CNeighbour* pNeighbour, IN_ADDR* pAddress, uint16_t n
 {
 	ASSUME_LOCK( Network.m_pSection );
 
-	for ( POSITION pos = m_pCache.GetHeadPosition() ; pos ; )
+	for ( CPongItem* pItem : m_pCache )
 	{
-		CPongItem* pItem = m_pCache.GetNext( pos );
 
 		if ( pItem->m_nPort != nPort ) continue;
 		if ( pItem->m_nHops != nHops ) continue;
@@ -81,18 +79,17 @@ CPongItem* CPongCache::Add(CNeighbour* pNeighbour, IN_ADDR* pAddress, uint16_t n
 //////////////////////////////////////////////////////////////////////
 // CPongCache lookup
 
-CPongItem* CPongCache::Lookup(CNeighbour* pNotFrom, uint8_t nHops, CListCompat< CPongItem* >* pIgnore) const
+CPongItem* CPongCache::Lookup(CNeighbour* pNotFrom, uint8_t nHops, std::list< CPongItem* >* pIgnore) const
 {
 	ASSUME_LOCK( Network.m_pSection );
 
-	for ( POSITION pos = m_pCache.GetHeadPosition() ; pos ; )
+	for ( CPongItem* pItem : m_pCache )
 	{
-		CPongItem* pItem = m_pCache.GetNext( pos );
 
 		if ( pItem->m_nHops != nHops ) continue;
 		if ( pItem->m_pNeighbour == pNotFrom ) continue;
 
-		if ( pIgnore && pIgnore->Find( pItem ) ) continue;
+		if ( pIgnore && std::find( pIgnore->begin(), pIgnore->end(), pItem ) != pIgnore->end() ) continue;
 
 		return pItem;
 	}
@@ -104,9 +101,8 @@ CPongItem* CPongCache::Lookup(CNeighbour* pFrom) const
 {
 	ASSUME_LOCK( Network.m_pSection );
 
-	for ( POSITION pos = m_pCache.GetHeadPosition() ; pos ; )
+	for ( CPongItem* pItem : m_pCache )
 	{
-		CPongItem* pItem = m_pCache.GetNext( pos );
 
 		if ( pItem->m_pNeighbour == pFrom )
 			return pItem;

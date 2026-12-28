@@ -28,16 +28,6 @@ CSecurity::~CSecurity()
 //////////////////////////////////////////////////////////////////////
 // CSecurity rule access
 
-POSITION CSecurity::GetIterator() const
-{
-	return m_pRules.GetHeadPosition();
-}
-
-CSecureRule* CSecurity::GetNext(POSITION& pos) const
-{
-	return m_pRules.GetNext( pos );
-}
-
 INT_PTR CSecurity::GetCount() const
 {
 	return m_pRules.size() + m_pIPRules.size();
@@ -54,9 +44,8 @@ CSecureRule* CSecurity::GetGUID(const GUID& pGUID) const
 {
 	CQuickLock oLock( m_pSection );
 
-	for ( POSITION pos = m_pRules.GetHeadPosition() ; pos ; )
+	for ( CSecureRule* pRule : m_pRules )
 	{
-		CSecureRule* pRule = m_pRules.GetNext( pos );
 		if ( pRule->m_pGUID == pGUID ) return pRule;
 	}
 
@@ -198,9 +187,9 @@ void CSecurity::Clear()
 	}
 	m_Complains.clear();
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( CSecureRule* pRule : m_pRules )
 	{
-		delete GetNext( pos );
+		delete pRule;
 	}
 
 	m_pRules.clear();
@@ -224,14 +213,11 @@ void CSecurity::Ban(const CShareazaFile* pFile, int32_t nBanLength, BOOL bMessag
 
 	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( CSecureRule* pRule : std::list< CSecureRule* >( m_pRules ) )
 	{
-		POSITION posLast = pos;
-		CSecureRule* pRule = GetNext( pos );
-
 		if ( pRule->IsExpired( tNow ) )
 		{
-			m_pRules.RemoveAt( posLast );
+			m_pRules.remove( pRule );
 			delete pRule;
 		}
 		else if ( pRule->Match( pFile ) )
@@ -533,14 +519,11 @@ BOOL CSecurity::IsDenied(const IN_ADDR* pAddress)
 		return m_bDenyPolicy;
 
 	// Third, check whether the IP is still stored in one of the old rules or the IP range blocking rules.
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( CSecureRule* pRule : std::list< CSecureRule* >( m_pRules ) )
 	{
-		POSITION posLast = pos;
-		CSecureRule* pRule = GetNext( pos );
-
 		if ( pRule->IsExpired( nNow ) )
 		{
-			m_pRules.RemoveAt( posLast );
+			m_pRules.remove( pRule );
 			delete pRule;
 		}
 		else if ( pRule->Match( pAddress ) )
@@ -604,14 +587,11 @@ BOOL CSecurity::IsDenied(const IN6_ADDR* pAddress)
 		return m_bDenyPolicy;
 
 	// Third, check whether the IP is still stored in one of the old rules or the IP range blocking rules.
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( CSecureRule* pRule : std::list< CSecureRule* >( m_pRules ) )
 	{
-		POSITION posLast = pos;
-		CSecureRule* pRule = GetNext( pos );
-
 		if ( pRule->IsExpired( nNow ) )
 		{
-			m_pRules.RemoveAt( posLast );
+			m_pRules.remove( pRule );
 			delete pRule;
 		}
 		else if ( pRule->Match( pAddress ) )
@@ -642,14 +622,11 @@ BOOL CSecurity::IsDenied(const wchar_t* pszContent)
 
 	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( CSecureRule* pRule : std::list< CSecureRule* >( m_pRules ) )
 	{
-		POSITION posLast = pos;
-		CSecureRule* pRule = GetNext( pos );
-
 		if ( pRule->IsExpired( tNow ) )
 		{
-			m_pRules.RemoveAt( posLast );
+			m_pRules.remove( pRule );
 			delete pRule;
 		}
 		else if ( pRule->Match( pszContent ) )
@@ -681,14 +658,11 @@ BOOL CSecurity::IsDenied(const CShareazaFile* pFile)
 
 	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( CSecureRule* pRule : std::list< CSecureRule* >( m_pRules ) )
 	{
-		POSITION posLast = pos;
-		CSecureRule* pRule = GetNext( pos );
-
 		if ( pRule->IsExpired( tNow ) )
 		{
-			m_pRules.RemoveAt( posLast );
+			m_pRules.remove( pRule );
 			delete pRule;
 		}
 		else if ( pRule->Match( pFile ) )
@@ -717,14 +691,11 @@ BOOL CSecurity::IsDenied(const CQuerySearch* pQuery, const std::wstring& strCont
 
 	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( CSecureRule* pRule : std::list< CSecureRule* >( m_pRules ) )
 	{
-		POSITION posLast = pos;
-		CSecureRule* pRule = GetNext( pos );
-
 		if ( pRule->IsExpired( tNow ) )
 		{
-			m_pRules.RemoveAt( posLast );
+			m_pRules.remove( pRule );
 			delete pRule;
 		}
 		else if ( pRule->Match( pQuery, strContent ) )
@@ -835,9 +806,9 @@ CXMLElement* CSecurity::ToXML(BOOL bRules)
 
 	if ( bRules )
 	{
-		for ( POSITION pos = GetIterator() ; pos ; )
+		for ( CSecureRule* pRule : m_pRules )
 		{
-			pXML->AddElement( GetNext( pos )->ToXML() );
+			pXML->AddElement( pRule->ToXML() );
 		}
 
 		for ( CAddressRuleMap::const_iterator i = m_pIPRules.begin(); i != m_pIPRules.end(); ++i )
@@ -1262,8 +1233,8 @@ void CSecurity::ToXML(tinyxml2::XMLElement* pNode)
 {
 	(pNode)->SetAttribute( "denyPolicy", m_bDenyPolicy != FALSE );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
-		SecureRuleToXML( GetNext( pos ), pNode );
+	for ( CSecureRule* pRule : m_pRules )
+		SecureRuleToXML( pRule, pNode );
 
 	for ( CAddressRuleMap::const_iterator i = m_pIPRules.begin() ; i != m_pIPRules.end() ; ++i )
 		SecureRuleToXML( ( *i ).second, pNode );

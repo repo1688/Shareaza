@@ -11,17 +11,14 @@ public:
 	CPongCache();
 	~CPongCache();
 
-//	POSITION	GetIterator() const;
-//	CPongItem*	GetNext(POSITION& pos) const;
-
 	void		Clear();
 	BOOL		ClearIfOld();
 	CPongItem*	Add(CNeighbour* pNeighbour, IN_ADDR* pAddress, uint16_t nPort, uint8_t nHops, uint32_t nFiles, uint32_t nVolume);
-	CPongItem*	Lookup(CNeighbour* pNotFrom, uint8_t nHops, CListCompat< CPongItem* >* pIgnore) const;
+	CPongItem*	Lookup(CNeighbour* pNotFrom, uint8_t nHops, std::list< CPongItem* >* pIgnore) const;
 	CPongItem*	Lookup(CNeighbour* pFrom) const;
 
 protected:
-	CListCompat< CPongItem* >	m_pCache;
+	std::list< CPongItem* >	m_pCache;
 	uint32_t				m_nTime;
 };
 

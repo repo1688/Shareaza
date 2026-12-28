@@ -44,7 +44,7 @@ CPongItem* CNeighboursWithG1::AddPong(CNeighbour* pNeighbour, IN_ADDR* pAddress,
 	return m_oPongCache.Add( pNeighbour, pAddress, nPort, nHops, nFiles, nVolume );
 }
 
-CPongItem* CNeighboursWithG1::LookupPong(CNeighbour* pNotFrom, uint8_t nHops, CListCompat< CPongItem* >* pIgnore)
+CPongItem* CNeighboursWithG1::LookupPong(CNeighbour* pNotFrom, uint8_t nHops, std::list< CPongItem* >* pIgnore)
 {
 	ASSUME_LOCK( Network.m_pSection );
 

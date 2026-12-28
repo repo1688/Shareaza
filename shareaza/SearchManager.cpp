@@ -68,9 +68,8 @@ CSearchPtr CSearchManager::Find(const Hashes::Guid& oGUID) const
 {
 	ASSUME_LOCK( m_pSection );
 
-	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
+	for ( CManagedSearch* pManaged : m_pList )
 	{
-		CSearchPtr pManaged = m_pList.GetNext( pos );
 
 		if ( pManaged->IsEqualGUID( oGUID ) )
 			return pManaged;
@@ -106,14 +105,13 @@ void CSearchManager::OnRun()
 
 	for ( int32_t nClass = 0 ; nClass <= CManagedSearch::spMax ; nClass++ )
 	{
-		for ( POSITION pos = m_pList.GetHeadPosition(); pos ; )
+		for ( auto it = m_pList.begin(); it != m_pList.end(); ++it )
 		{
-			POSITION posCur = pos;
-			CManagedSearch* pSearch = m_pList.GetNext( pos );
+			CManagedSearch* pSearch = *it;
 
 			if ( pSearch->Execute( m_nPriorityClass ) )
 			{
-				m_pList.RemoveAt( posCur );
+				m_pList.erase( it );
 				m_pList.push_back( pSearch );
 				m_nPriorityCount++;
 				return;

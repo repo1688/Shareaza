@@ -41,5 +41,5 @@ public:
 	CG1Neighbour* GetPingRoute(const Hashes::Guid& oGUID);
 
 	CPongItem*	AddPong(CNeighbour* pNeighbour, IN_ADDR* pAddress, uint16_t nPort, uint8_t nHops, uint32_t nFiles, uint32_t nVolume);
-	CPongItem*	LookupPong(CNeighbour* pNotFrom, uint8_t nHops, CListCompat< CPongItem* >* pIgnore);
+	CPongItem*	LookupPong(CNeighbour* pNotFrom, uint8_t nHops, std::list< CPongItem* >* pIgnore);
 };

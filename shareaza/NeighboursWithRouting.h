@@ -18,7 +18,7 @@ protected:
 		IN6_ADDR m_pAddressIPv6;
 	} CIPTime;
 
-	CListCompat< CIPTime > m_pQueries;
+	std::list< CIPTime > m_pQueries;
 
 public:
 	virtual void Connect();

@@ -18,7 +18,7 @@ public:
 	uint16_t			OnQueryStatusRequest(const Hashes::Guid& oGUID);
 
 protected:
-	typedef CListCompat< CManagedSearch* > CSearchList;
+	typedef std::list< CManagedSearch* > CSearchList;
 
 	CMutexEx		m_pSection;
 	CSearchList		m_pList;
