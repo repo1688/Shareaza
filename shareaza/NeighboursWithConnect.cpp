@@ -144,11 +144,12 @@ CNeighbour* CNeighboursWithConnect::ConnectTo(
 	{
 	case PROTOCOL_ED2K:
 		{
-			std::unique_ptr< CEDNeighbour > pNeighbour( new CEDNeighbour() );
+			CEDNeighbour* pNeighbour = new CEDNeighbour();
 			if ( pNeighbour->ConnectTo( &pAddress, nPort, bAutomatic ) )
 			{
-				return pNeighbour.release();
+				return pNeighbour;
 			}
+			delete pNeighbour;
 		}
 		break;
 
@@ -167,25 +168,27 @@ CNeighbour* CNeighboursWithConnect::ConnectTo(
 
 	case PROTOCOL_DC:
 		{
-			std::unique_ptr< CDCNeighbour > pNeighbour( new CDCNeighbour() );
+			CDCNeighbour* pNeighbour = new CDCNeighbour();
 			if ( pNeighbour->ConnectTo( &pAddress, nPort, bAutomatic ) )
 			{
-				return pNeighbour.release();
+				return pNeighbour;
 			}
+			delete pNeighbour;
 		}
 		break;
 
 	default:
 		{
-			std::unique_ptr< CShakeNeighbour > pNeighbour( new CShakeNeighbour() );
+			CShakeNeighbour* pNeighbour = new CShakeNeighbour();
 			if ( pNeighbour->ConnectTo( &pAddress, nPort, bAutomatic, bNoUltraPeer ) )
 			{
 				if ( Settings.Gnutella.SpecifyProtocol )
 				{
 					pNeighbour->m_nProtocol = nProtocol;
 				}
-				return pNeighbour.release();
+				return pNeighbour;
 			}
+			delete pNeighbour;
 		}
 	}
 
@@ -278,11 +281,12 @@ CNeighbour* CNeighboursWithConnect::ConnectTo(
 	{
 	case PROTOCOL_ED2K:
 		{
-			std::unique_ptr< CEDNeighbour > pNeighbour( new CEDNeighbour() );
+			CEDNeighbour* pNeighbour = new CEDNeighbour();
 			if ( pNeighbour->ConnectTo( &pAddress, nPort, bAutomatic ) )
 			{
-				return pNeighbour.release();
+				return pNeighbour;
 			}
+			delete pNeighbour;
 		}
 		break;
 
@@ -301,25 +305,27 @@ CNeighbour* CNeighboursWithConnect::ConnectTo(
 
 	case PROTOCOL_DC:
 		{
-			std::unique_ptr< CDCNeighbour > pNeighbour( new CDCNeighbour() );
+			CDCNeighbour* pNeighbour = new CDCNeighbour();
 			if ( pNeighbour->ConnectTo( &pAddress, nPort, bAutomatic ) )
 			{
-				return pNeighbour.release();
+				return pNeighbour;
 			}
+			delete pNeighbour;
 		}
 		break;
 
 	default:
 		{
-			std::unique_ptr< CShakeNeighbour > pNeighbour( new CShakeNeighbour() );
+			CShakeNeighbour* pNeighbour = new CShakeNeighbour();
 			if ( pNeighbour->ConnectTo( &pAddress, nPort, bAutomatic, bNoUltraPeer ) )
 			{
 				if ( Settings.Gnutella.SpecifyProtocol )
 				{
 					pNeighbour->m_nProtocol = nProtocol;
 				}
-				return pNeighbour.release();
+				return pNeighbour;
 			}
+			delete pNeighbour;
 		}
 	}
 

@@ -325,18 +325,21 @@ bool CLibraryFolder::FromXML(const tinyxml2::XMLElement* pNode)
 
 	for ( const tinyxml2::XMLElement* pFileElem = pNode->FirstChildElement( "file" ) ; pFileElem ; pFileElem = pFileElem->NextSiblingElement( "file" ) )
 	{
-		std::unique_ptr< CLibraryFile > pFile( new CLibraryFile( this ) );
+		CLibraryFile* pFile = new CLibraryFile( this );
 		if ( ! pFile )
 			RazaThrowMemoryException();
 		if ( ! pFile->FromXML( pFileElem ) )
+		{
+			delete pFile;
 			continue;
+		}
 
-		m_pFiles[  pFile->m_sName ] =  pFile.get();
+		m_pFiles[  pFile->m_sName ] = pFile;
 
 		m_nFiles	++;
 		m_nVolume	+= pFile->m_nSize;
 
-		Library.AddFile( pFile.release() );
+		Library.AddFile( pFile );
 	}
 
 	return true;

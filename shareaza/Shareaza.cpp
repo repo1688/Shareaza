@@ -700,17 +700,25 @@ BOOL CShareazaApp::OpenURL(const wchar_t* lpszFileName, BOOL bDoIt, BOOL bSilent
 	if ( bDoIt && ! bSilent )
 		wprintf( L"Received URL \"%s\"\n", lpszFileName );
 
-	std::unique_ptr< CShareazaURL > pURL( new CShareazaURL() );
+	CShareazaURL* pURL = new CShareazaURL();
 	if ( pURL && pURL->Parse( lpszFileName ) )
 	{
 		if ( bDoIt )
 		{
 			if ( pURL->m_nAction == CShareazaURL::uriCommand )
+			{
+				delete pURL;
 				return FALSE;	// Headless: no command dialog or WM_COMMAND handler
-			PostCoreEvent( CORE_URL, (uintptr_t)pURL.release() );
+			}
+			PostCoreEvent( CORE_URL, (uintptr_t)pURL );
+		}
+		else
+		{
+			delete pURL;
 		}
 		return TRUE;
 	}
+	delete pURL;
 
 	if ( bDoIt && ! bSilent )
 		wprintf( L"Unable to parse URL: Shareaza does not understand this URL.\n" );
@@ -1766,9 +1774,12 @@ BOOL PostCoreEvent(CoreEvent eEvent, uintptr_t wParam, uintptr_t lParam)
 
 	case CORE_NOW_UPLOADING:
 	{
-		std::unique_ptr< std::wstring > pFilename( (std::wstring*)lParam );
+		std::wstring* pFilename = (std::wstring*)lParam;
 		if ( pFilename )
+		{
 			theApp.OnNowUploading( *pFilename );
+			delete pFilename;
+		}
 		return TRUE;
 	}
 
@@ -1779,10 +1790,11 @@ BOOL PostCoreEvent(CoreEvent eEvent, uintptr_t wParam, uintptr_t lParam)
 	case CORE_TORRENT:
 	case CORE_IMPORT:
 	{
-		std::unique_ptr< wchar_t[] > pszPath( (wchar_t*)wParam );
+		wchar_t* pszPath = (wchar_t*)wParam;
 		if ( pszPath )
 		{
-			std::wstring strPath( pszPath.get() );
+			std::wstring strPath( pszPath );
+			delete [] pszPath;
 			if ( eEvent == CORE_TORRENT )
 				theApp.HandleTorrent( strPath );
 			else
@@ -1932,14 +1944,17 @@ static BOOL AddDownloadString(const std::wstring& strURL, const std::wstring& st
 	if ( strURL.empty() )
 		return FALSE;
 
-	std::unique_ptr< CShareazaURL > pURL( new CShareazaURL() );
+	CShareazaURL* pURL = new CShareazaURL();
 	if ( ! pURL || ! pURL->Parse( strURL.c_str() ) )
 	{
+		delete pURL;
 		wprintf( L"Unable to parse URL: Shareaza does not understand this URL.\n" );
 		return FALSE;
 	}
 
-	return AddParsedDownload( pURL.get(), strDestDir.empty() ? NULL : strDestDir.c_str() );
+	const BOOL bResult = AddParsedDownload( pURL, strDestDir.empty() ? NULL : strDestDir.c_str() );
+	delete pURL;
+	return bResult;
 }
 
 static std::wstring NativeStringFromAnsiOrUtf8(const char* pszText)

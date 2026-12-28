@@ -493,6 +493,7 @@ CBTPacket::CBTPacket()
 
 CBTPacket::~CBTPacket()
 {
+	delete m_pNode;
 }
 
 void CBTPacket::Reset()
@@ -501,13 +502,14 @@ void CBTPacket::Reset()
 
 	m_nType			= BT_PACKET_EXTENSION;
 	m_nExtension	= BT_EXTENSION_NOP;
-	m_pNode.reset	( new CBENode() );
+	delete m_pNode;
+	m_pNode = new CBENode();
 }
 
 CBTPacket* CBTPacket::New(uint8_t nType, uint8_t nExtension, const uint8_t* pBuffer, uint32_t nLength)
 {
 	CBTPacket* pPacket = (CBTPacket*)POOL.New();
-	assert( pPacket && pPacket->m_pNode.get() );
+	assert( pPacket && pPacket->m_pNode );
 	if ( pPacket )
 	{
 		pPacket->m_nType = nType;
@@ -517,8 +519,9 @@ CBTPacket* CBTPacket::New(uint8_t nType, uint8_t nExtension, const uint8_t* pBuf
 			uint32_t nRead = 0;
 			if ( IsEncoded( nType ) )
 			{
-				pPacket->m_pNode.reset( CBENode::Decode( pBuffer, nLength, &nRead ) );
-				if ( ! pPacket->m_pNode.get() )
+				delete pPacket->m_pNode;
+				pPacket->m_pNode = CBENode::Decode( pBuffer, nLength, &nRead );
+				if ( ! pPacket->m_pNode )
 				{
 					pPacket->Release();
 					return NULL;
@@ -540,7 +543,7 @@ CBTPacket* CBTPacket::New(uint8_t nType, uint8_t nExtension, const uint8_t* pBuf
 
 bool CBTPacket::HasEncodedData() const
 {
-	return m_pNode.get() && ! m_pNode->IsType( CBENode::beNull );
+	return m_pNode && ! m_pNode->IsType( CBENode::beNull );
 }
 
 //////////////////////////////////////////////////////////////////////

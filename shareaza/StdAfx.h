@@ -883,8 +883,6 @@ private:
 	CGuarded& operator=(const CGuarded&);
 };
 
-typedef std::shared_ptr< CRazaCriticalSection > CCriticalSectionPtr;
-
 template< typename T, typename L >
 class CLocked
 {

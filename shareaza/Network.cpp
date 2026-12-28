@@ -97,6 +97,10 @@ CNetwork::CNetwork()
 
 CNetwork::~CNetwork()
 {
+	delete UPnPFinder;
+	delete QueryKeys;
+	delete QueryRoute;
+	delete NodeRoute;
 }
 
 BOOL CNetwork::Init()
@@ -122,10 +126,10 @@ void CNetwork::Clear()
 	// Remove port mappings
 	DeletePorts();
 
-	UPnPFinder.reset();
-	QueryKeys.reset();
-	QueryRoute.reset();
-	NodeRoute.reset();
+	delete UPnPFinder;	UPnPFinder = NULL;
+	delete QueryKeys;	QueryKeys = NULL;
+	delete QueryRoute;	QueryRoute = NULL;
+	delete NodeRoute;	NodeRoute = NULL;
 
 	Cleanup();
 }
@@ -630,7 +634,7 @@ BOOL CNetwork::AsyncResolve(const wchar_t* pszAddress, uint16_t nPort, PROTOCOLI
 
 	wprintf( L"Resolving host \"%s\"...\n", pszAddress );
 
-	std::unique_ptr< ResolveStruct > pResolve( new ResolveStruct );
+	ResolveStruct* pResolve = new ResolveStruct;
 	pResolve->m_sAddress = pszAddress;
 	pResolve->m_nProtocol = nProtocol;
 	pResolve->m_nPort = nPort;
@@ -646,13 +650,14 @@ BOOL CNetwork::AsyncResolve(const wchar_t* pszAddress, uint16_t nPort, PROTOCOLI
 	if ( uv_getaddrinfo( UVLoop.GetLoop(), req, OnResolve, sAddress.c_str(), NULL, &hints ) != 0 )
 	{
 		delete req;
+		delete pResolve;
 		wprintf( L"Unable to resolve host \"%s\".\n", pszAddress );
 		return FALSE;
 	}
 
 	{
 		CQuickLock pLock( m_pLookupsSection );
-		m_pLookups[ req ] = pResolve.release();
+		m_pLookups[ req ] = pResolve;
 		DEBUG_ONLY( wprintf( L"Network name resolver has %u pending requests.\n", m_pLookups.size() ) );
 	}
 
@@ -1220,7 +1225,7 @@ void CNetwork::OnRun()
 					if ( m_nUPnPTier < UPNP_MAX )
 					{
 						++m_nUPnPTier;
-						UPnPFinder.reset();
+						delete UPnPFinder;	UPnPFinder = NULL;
 						MapPorts();
 						continue;
 					}
@@ -1315,7 +1320,7 @@ void CNetwork::PostRun()
 		m_nUPnPTier = 0;
 	}
 	DeletePorts();
-	UPnPFinder.reset();
+	delete UPnPFinder;	UPnPFinder = NULL;
 
 	CQuickLock oHALock( m_pHASection );
 	m_pHostAddresses.clear();
@@ -1344,7 +1349,7 @@ void CNetwork::OnResolve(uv_getaddrinfo_t* req, int status, addrinfo* res)
 		DEBUG_ONLY( wprintf( L"Network name resolver has %u pending requests.\n", Network.m_pLookups.size() ) );
 	}
 
-	std::unique_ptr< ResolveStruct > pResolve( pRaw );
+	ResolveStruct* pResolve = pRaw;
 
 	IN_ADDR nAddress = {};
 	bool bSuccess = ( status == 0 && res != NULL && res->ai_family == AF_INET );
@@ -1355,8 +1360,9 @@ void CNetwork::OnResolve(uv_getaddrinfo_t* req, int status, addrinfo* res)
 		uv_freeaddrinfo( res );
 	delete req;
 
-	if ( pResolve.get() && ! pResolve->m_bCancelled )
-		Network.HandleResolved( pResolve.get(), bSuccess ? &nAddress : NULL );
+	if ( pResolve && ! pResolve->m_bCancelled )
+		Network.HandleResolved( pResolve, bSuccess ? &nAddress : NULL );
+	delete pResolve;
 }
 
 void CNetwork::HandleResolved(const ResolveStruct* pResolve, const IN_ADDR* pAddress)
@@ -1973,7 +1979,8 @@ void CNetwork::MapPorts()
 		switch ( m_nUPnPTier )
 		{
 		case 0:
-			UPnPFinder.reset( new CMiniUPnP() );
+			delete UPnPFinder;
+			UPnPFinder = new CMiniUPnP();
 			break;
 		// tiers 1/2 已禁用（依赖 COM 的 UPnPNAT / UPnPFinder）
 		}

@@ -41,8 +41,8 @@ CConnection::CConnection(PROTOCOLID nProtocol)
 	m_pHostIPv6.sin6_family = AF_INET6;
 	ZeroMemory( &m_mInput, sizeof( m_mInput ) );
 	ZeroMemory( &m_mOutput, sizeof( m_mOutput ) );
-	m_pInputSection.reset( new CRazaCriticalSection() );
-	m_pOutputSection.reset( new CRazaCriticalSection() );
+	m_pInputSection = new CRazaCriticalSection();
+	m_pOutputSection = new CRazaCriticalSection();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -73,8 +73,10 @@ void CConnection::AttachTo(CConnection* pConnection)
 	m_bConnected		= pConnection->m_bConnected;
 	m_tConnected		= pConnection->m_tConnected;
 	m_pInputSection		= pConnection->m_pInputSection;
+	pConnection->m_pInputSection = NULL;
 	m_pInput			= pConnection->m_pInput;
 	m_pOutputSection	= pConnection->m_pOutputSection;
+	pConnection->m_pOutputSection = NULL;
 	m_pOutput			= pConnection->m_pOutput;
 	m_sUserAgent		= pConnection->m_sUserAgent;
 	m_bClientExtended	= pConnection->m_bClientExtended;
@@ -107,6 +109,8 @@ CConnection::~CConnection()
 
 	// Delete and mark null the input and output buffers
 	DestroyBuffers();
+	delete m_pInputSection;
+	delete m_pOutputSection;
 }
 
 void CConnection::LogOutgoing()

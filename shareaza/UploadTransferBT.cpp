@@ -247,24 +247,25 @@ BOOL CUploadTransferBT::OpenFile()
 	if ( m_pClient && Downloads.Check( m_pClient->m_pDownload ) )
 	{
 		// TODO: Change to CUploadTransfer::RequestPartial(CDownload* pDownload) ?
-		CFragmentedFilePtr pFile( m_pClient->m_pDownload->GetFile() );
-		if ( pFile.get() )
+		CFragmentedFile* pFile = m_pClient->m_pDownload->GetFile();
+		if ( pFile )
 		{
-			AttachFile( pFile.release() );
+			AttachFile( pFile );
 			return TRUE;
 		}
 
 		// HACK: Open from disk (replace this with SeedTorrent in OnDownloadComplete)
 		if ( m_pClient->m_pDownload->IsSeeding() )
 		{
-			CFragmentedFilePtr pSeedingFile( new CFragmentedFile );
-			if ( pSeedingFile.get() )
+			CFragmentedFile* pSeedingFile = new CFragmentedFile;
+			if ( pSeedingFile )
 			{
 				if ( pSeedingFile->Open( m_pClient->m_pDownload->m_pTorrent, FALSE ) )
 				{
-					AttachFile( pSeedingFile.release() );
+					AttachFile( pSeedingFile );
 					return TRUE;
 				}
+				pSeedingFile->Release();
 			}
 		}
 	}

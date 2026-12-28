@@ -2379,9 +2379,9 @@ bool CDiscoveryServices::FromXML(const tinyxml2::XMLElement* pNode)
 	for ( const tinyxml2::XMLElement* pServiceElem = pNode->FirstChildElement( "service" ) ;
 		pServiceElem != NULL ; pServiceElem = pServiceElem->NextSiblingElement( "service" ) )
 	{
-		std::unique_ptr< CDiscoveryService > pService( new CDiscoveryService() );
+		CDiscoveryService* pService = new CDiscoveryService();
 		pService->FromXML( pServiceElem );
-		m_pList.push_back( pService.release() );
+		m_pList.push_back( pService );
 	}
 
 	return true;

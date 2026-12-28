@@ -402,14 +402,16 @@ uint32_t CBTInfo::GetInfoSize() const
 
 BOOL CBTInfo::LoadTorrentBuffer(const CBuffer* pBuffer)
 {
-	std::unique_ptr< CBENode > pNode ( CBENode::Decode( pBuffer ) );
-	if ( ! pNode.get() )
+	CBENode* pNode = CBENode::Decode( pBuffer );
+	if ( ! pNode )
 	{
 		wprintf( L"[BT] Failed to decode torrent data: %s\n", pBuffer->ReadString( (size_t)-1 ).c_str() );
 		return FALSE;
 	}
 
-	return LoadTorrentTree( pNode.get() );
+	const BOOL bResult = LoadTorrentTree( pNode );
+	delete pNode;
+	return bResult;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -717,7 +719,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 		if ( ! m_nSize )
 			return FALSE;
 
-		std::unique_ptr< CBTFile >pBTFile( new CBTFile( this ) );
+		CBTFile* pBTFile = new CBTFile( this );
 		if ( ! pBTFile )
 			// Out of memory
 			return FALSE;
@@ -729,7 +731,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 		pBTFile->m_oTiger = m_oTiger;
 		pBTFile->m_oED2K = m_oED2K;
 		pBTFile->m_oMD5 = m_oMD5;
-		m_pFiles.push_back( pBTFile.release() );
+		m_pFiles.push_back( pBTFile );
 
 		// Add sources from torrents - DWK
 		if ( const CBENode* pSources = pRoot->GetNode( "sources" ) )
@@ -775,16 +777,16 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 		QWORD nOffset = 0;
 		for ( int32_t nFile = 0 ; nFile < nFiles ; nFile++ )
 		{
-			std::unique_ptr< CBTFile > pBTFile( new CBTFile( this ) );
+			CBTFile* pBTFile = new CBTFile( this );
 			if ( ! pBTFile )
 				// Out of Memory
 				return FALSE;
 
 			const CBENode* pFile = pFiles->GetNode( nFile );
-			if ( ! pFile || ! pFile->IsType( CBENode::beDict ) ) return FALSE;
+			if ( ! pFile || ! pFile->IsType( CBENode::beDict ) ) { delete pBTFile; return FALSE; }
 
 			const CBENode* pLength = pFile->GetNode( "length" );
-			if ( ! pLength || ! pLength->IsType( CBENode::beInt ) ) return FALSE;
+			if ( ! pLength || ! pLength->IsType( CBENode::beInt ) ) { delete pBTFile; return FALSE; }
 			pBTFile->m_nSize = (QWORD)pLength->GetInt();
 
 			pBTFile->m_nOffset = nOffset;
@@ -802,7 +804,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 
 			// Get the regular path
 			pPath = pFile->GetNode( "path" );
-			if ( ! pPath || ! pPath->IsType( CBENode::beList ) ) return FALSE;
+			if ( ! pPath || ! pPath->IsType( CBENode::beList ) ) { delete pBTFile; return FALSE; }
 
 			const CBENode* pPathPart = pPath->GetNode( 0 );
 			if ( pPathPart && pPathPart->IsType( CBENode::beString ) )
@@ -838,8 +840,8 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 				}
 			}
 
-			if ( ! pPath || ! pPath->IsType( CBENode::beList ) ) return FALSE;
-			if ( _wcsicmp( strPath.c_str(), L"#ERROR#" ) == 0 ) return FALSE;
+			if ( ! pPath || ! pPath->IsType( CBENode::beList ) ) { delete pBTFile; return FALSE; }
+			if ( _wcsicmp( strPath.c_str(), L"#ERROR#" ) == 0 ) { delete pBTFile; return FALSE; }
 
 			pBTFile->m_sName = PathFindFileName( strPath.c_str() );
 
@@ -849,7 +851,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 			for ( int32_t nPath = 0 ; nPath < pPath->GetCount() ; nPath++ )
 			{
 				const CBENode* pPart = pPath->GetNode( nPath );
-				if ( ! pPart || ! pPart->IsType( CBENode::beString ) ) return FALSE;
+				if ( ! pPart || ! pPart->IsType( CBENode::beString ) ) { delete pBTFile; return FALSE; }
 
 				const int32_t nPathLength = pBTFile->m_sPath.length();
 				if ( nPathLength && pBTFile->m_sPath[  nPathLength - 1  ] != L'\\' )
@@ -870,7 +872,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 			{
 				if ( ! pSHA1->IsType( CBENode::beString ) )
 				{
-					return FALSE;
+					{ delete pBTFile; return FALSE; }
 				}
 				else if ( pSHA1->m_nValue == Hashes::Sha1Hash::byteCount )
 				{
@@ -885,14 +887,14 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 				}
 				else
 				{
-					return FALSE;
+					{ delete pBTFile; return FALSE; }
 				}
 			}
 
 			if ( const CBENode* pED2K = pFile->GetNode( "ed2k" ) )
 			{
 				if ( ! pED2K->IsType( CBENode::beString ) ||
-					   pED2K->m_nValue != Hashes::Ed2kHash::byteCount ) return FALSE;
+					   pED2K->m_nValue != Hashes::Ed2kHash::byteCount ) { delete pBTFile; return FALSE; }
 				pBTFile->m_oED2K =
 					*static_cast< Hashes::Ed2kHash::RawStorage* >( pED2K->m_pValue );
 			}
@@ -901,7 +903,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 			{
 				if ( ! pMD5->IsType( CBENode::beString ) )
 				{
-					return FALSE;
+					{ delete pBTFile; return FALSE; }
 				}
 				else if ( pMD5->m_nValue == Hashes::Md5Hash::byteCount )
 				{
@@ -916,14 +918,14 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 				}
 				else
 				{
-					return FALSE;
+					{ delete pBTFile; return FALSE; }
 				}
 			}
 
 			if ( const CBENode* pTiger = pFile->GetNode( "tiger" ) )
 			{
 				if ( ! pTiger->IsType( CBENode::beString ) ||
-					   pTiger->m_nValue != Hashes::TigerHash::byteCount ) return FALSE;
+					   pTiger->m_nValue != Hashes::TigerHash::byteCount ) { delete pBTFile; return FALSE; }
 				pBTFile->m_oTiger =
 					*static_cast< Hashes::TigerHash::RawStorage* >( pTiger->m_pValue );
 			}
@@ -931,7 +933,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 			m_nSize += pBTFile->m_nSize;
 			nOffset += pBTFile->m_nSize;
 
-			m_pFiles.push_back( pBTFile.release() );
+			m_pFiles.push_back( pBTFile );
 		}
 
 		if ( nFiles == 1 )
@@ -1560,7 +1562,7 @@ bool CBTInfo::FromXML(const tinyxml2::XMLElement* pNode)
 		for ( const tinyxml2::XMLElement* pFileElem = pFiles->FirstChildElement( "file" ) ;
 			pFileElem != NULL ; pFileElem = pFileElem->NextSiblingElement( "file" ) )
 		{
-			std::unique_ptr< CBTFile > pBTFile( new CBTFile( this ) );
+			CBTFile* pBTFile = new CBTFile( this );
 			if ( ! pBTFile )
 				RazaThrowUserException();
 
@@ -1575,7 +1577,7 @@ bool CBTInfo::FromXML(const tinyxml2::XMLElement* pNode)
 			pBTFile->m_nOffset = nOffset;
 			nOffset += pBTFile->m_nSize;
 
-			m_pFiles.push_back( pBTFile.release() );
+			m_pFiles.push_back( pBTFile );
 		}
 	}
 

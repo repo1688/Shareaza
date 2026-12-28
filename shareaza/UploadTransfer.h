@@ -42,7 +42,7 @@ protected:
 	uint64_t			m_tRatingTime;	// When rating was last calculated
 
 private:
-	CFragmentedFilePtr m_pFile;	// Disk file
+	CFragmentedFile* m_pFile;	// Disk file
 
 public:
 	virtual void	Remove(BOOL bMessage = TRUE, UINT nError = 0);

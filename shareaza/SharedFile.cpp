@@ -463,13 +463,17 @@ BOOL CLibraryFile::AddMetadata(const CLibraryFile* pFile)
 
 	if ( pFile->m_pMetadata )
 	{
-		std::unique_ptr< CXMLElement > pXML( pFile->m_pMetadata->Clone() );
+		CXMLElement* pXML = pFile->m_pMetadata->Clone();
 		if ( ! m_pMetadata || pXML->Merge( m_pMetadata, TRUE ) )
 		{
 			delete m_pMetadata;
-			m_pMetadata = pXML.release();
+			m_pMetadata = pXML;
 			m_bMetadataAuto = pFile->m_bMetadataAuto;
 			bAdded = TRUE;
+		}
+		else
+		{
+			delete pXML;
 		}
 	}
 
@@ -667,14 +671,17 @@ CTigerTree* CLibraryFile::GetTigerTree()
 		// Virtual file
 		return NULL;
 
-	std::unique_ptr< CTigerTree > pTiger( new CTigerTree() );
+	CTigerTree* pTiger = new CTigerTree();
 	if ( ! pTiger )
 		// Out of memory
 		return NULL;
 
-	if ( ! LibraryHashDB.GetTiger( m_nIndex, pTiger.get() ) )
+	if ( ! LibraryHashDB.GetTiger( m_nIndex, pTiger ) )
+	{
+		delete pTiger;
 		// Database error
 		return NULL;
+	}
 
 	pTiger->SetupParameters( m_nSize );
 
@@ -690,11 +697,12 @@ CTigerTree* CLibraryFile::GetTigerTree()
 		m_oTiger.clear();
 		Library.AddFile( this );
 
+		delete pTiger;
 		return NULL;
 	}
 
 	// OK
-	return pTiger.release();
+	return pTiger;
 }
 
 CED2K* CLibraryFile::GetED2K()
@@ -707,14 +715,17 @@ CED2K* CLibraryFile::GetED2K()
 		// Virtual file
 		return NULL;
 
-	std::unique_ptr< CED2K > pED2K( new CED2K() );
+	CED2K* pED2K = new CED2K();
 	if ( ! pED2K )
 		// Out of memory
 		return NULL;
 
-	if ( ! LibraryHashDB.GetED2K( m_nIndex, pED2K.get() ) )
+	if ( ! LibraryHashDB.GetED2K( m_nIndex, pED2K ) )
+	{
+		delete pED2K;
 		// Database error
 		return NULL;
+	}
 
 	Hashes::Ed2kHash oRoot;
 	pED2K->GetRoot( &oRoot[ 0 ] );
@@ -728,10 +739,11 @@ CED2K* CLibraryFile::GetED2K()
 		m_oED2K.clear();
 		Library.AddFile( this );
 
+		delete pED2K;
 		return NULL;
 	}
 
-	return pED2K.release();
+	return pED2K;
 }
 
 //////////////////////////////////////////////////////////////////////

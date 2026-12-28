@@ -21,6 +21,12 @@
 
 CSettings Settings;
 
+CSettings::~CSettings()
+{
+	for ( Item* pItem : m_pItems )
+		delete pItem;
+}
+
 //////////////////////////////////////////////////////////////////////
 // CSettings construction
 

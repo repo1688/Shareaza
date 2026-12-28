@@ -37,15 +37,15 @@ public:
 // Buffers access
 protected:
 	// Class that looks like CBuffer* but with syncronization
-	typedef CLocked< CBuffer*, CCriticalSectionPtr > CLockedBuffer;
+	typedef CLocked< CBuffer*, CRazaCriticalSection* > CLockedBuffer;
 
 	BOOL		m_bAutoDelete;				// Delete this object in Close() method
 	BOOL		m_bPeerClosed;				// Set by OnRead when recv() returns 0
 
 private:
-	CCriticalSectionPtr	m_pInputSection;
+	CRazaCriticalSection*	m_pInputSection;
 	CBuffer*			m_pInput;			// Data from the remote computer, will be compressed if the remote computer is sending compressed data
-	CCriticalSectionPtr	m_pOutputSection;
+	CRazaCriticalSection*	m_pOutputSection;
 	CBuffer*			m_pOutput;			// Data to send to the remote computer, will be compressed if we are sending the remote computer compressed data
 	int32_t			m_nQueuedRun;				// The queued run state of 0, 1, or 2 (do)
 	UINT		m_nDelayCloseReason;		// Reason for DelayClose()
@@ -266,11 +266,13 @@ public:
 
 	inline void DestroyBuffers() throw()
 	{
+		if ( m_pInputSection )
 		{
 			CQuickLock oInputLock( *m_pInputSection );
 			delete m_pInput;
 			m_pInput = NULL;
 		}
+		if ( m_pOutputSection )
 		{
 			CQuickLock oOutputLock( *m_pOutputSection );
 			delete m_pOutput;

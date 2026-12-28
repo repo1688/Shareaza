@@ -14,6 +14,7 @@ class CSettings
 // Construction
 public:
 	CSettings();
+	~CSettings();
 
 // Attributes
 public:
@@ -452,7 +453,7 @@ public:
 	};
 
 protected:
-	std::vector< std::unique_ptr< Item > >	m_pItems;
+	std::vector< Item* >	m_pItems;
 
 // Operations
 public:
@@ -467,22 +468,22 @@ public:
 protected:
 	inline void Add(const wchar_t* szSection, const wchar_t* szName, bool* const pBool, const bool bDefault, const bool bHidden = false) throw()
 	{
-		m_pItems.push_back( std::make_unique< Item >( szSection, szName, pBool, bDefault, bHidden ) );
+		m_pItems.push_back( new Item( szSection, szName, pBool, bDefault, bHidden ) );
 	}
 	inline void Add(const wchar_t* szSection, const wchar_t* szName, uint32_t* const pDword, const uint32_t nDefault,
 		uint32_t nScale = 0, uint32_t nMin = 0, uint32_t nMax = 0, const wchar_t* szSuffix = NULL, const bool bHidden = false) throw()
 	{
-		m_pItems.push_back( std::make_unique< Item >( szSection, szName, pDword, nDefault, nScale, nMin, nMax, szSuffix, bHidden ) );
+		m_pItems.push_back( new Item( szSection, szName, pDword, nDefault, nScale, nMin, nMax, szSuffix, bHidden ) );
 	}
 	inline void Add(const wchar_t* szSection, const wchar_t* szName, std::wstring* const pString,
 		const wchar_t* szDefault = NULL, const bool bHidden = false) throw()
 	{
-		m_pItems.push_back( std::make_unique< Item >( szSection, szName, pString, szDefault, bHidden ) );
+		m_pItems.push_back( new Item( szSection, szName, pString, szDefault, bHidden ) );
 	}
 	inline void Add(const wchar_t* szSection, const wchar_t* szName, string_set* const pSet,
 		const wchar_t* szDefault, const bool bHidden = false) throw()
 	{
-		m_pItems.push_back( std::make_unique< Item >( szSection, szName, pSet, szDefault, bHidden ) );
+		m_pItems.push_back( new Item( szSection, szName, pSet, szDefault, bHidden ) );
 	}
 
 // Inlines

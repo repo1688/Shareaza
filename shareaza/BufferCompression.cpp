@@ -104,35 +104,35 @@ BOOL Ungzip( CBuffer& buffer )
 		if ( ! pOutput.EnsureBuffer( nLength ) )
 			return FALSE;
 
-		std::unique_ptr< z_stream > pStream( new z_stream );
-		ZeroMemory( pStream.get(), sizeof( z_stream ) );
-		if ( Z_OK != inflateInit2( pStream.get(), -MAX_WBITS ) )
+		z_stream oStream;
+		ZeroMemory( &oStream, sizeof( z_stream ) );
+		if ( Z_OK != inflateInit2( &oStream, -MAX_WBITS ) )
 			return FALSE;
 
-		pStream->next_in   = pPayload.data();
-		pStream->avail_in  = static_cast< uInt >( nPayload );
-		pStream->next_out  = pOutput.GetData();
-		pStream->avail_out = static_cast< uInt >( pOutput.GetBufferSize() );
+		oStream.next_in   = pPayload.data();
+		oStream.avail_in  = static_cast< uInt >( nPayload );
+		oStream.next_out  = pOutput.GetData();
+		oStream.avail_out = static_cast< uInt >( pOutput.GetBufferSize() );
 
-		const int32_t nRes = Inflate( pStream.get(), Z_FINISH );
+		const int32_t nRes = Inflate( &oStream, Z_FINISH );
 
 		if ( Z_STREAM_END == nRes )
 		{
 			buffer.Clear();
 			buffer.Add( pOutput.GetData(),
-				pOutput.GetBufferSize() - pStream->avail_out );
+				pOutput.GetBufferSize() - oStream.avail_out );
 
-			inflateEnd( pStream.get() );
+			inflateEnd( &oStream );
 			return TRUE;
 		}
 		else if ( Z_BUF_ERROR == nRes )
 		{
 			nLength *= 2;
-			inflateEnd( pStream.get() );
+			inflateEnd( &oStream );
 		}
 		else
 		{
-			inflateEnd( pStream.get() );
+			inflateEnd( &oStream );
 			return FALSE;
 		}
 	}

@@ -664,7 +664,7 @@ BOOL CDownloadTransferBT::OnPiece(CBTPacket* pPacket)
 
 BOOL CDownloadTransferBT::OnSourceResponse(CBTPacket* pPacket)
 {
-	const CBENode* pRoot = pPacket->m_pNode.get();
+	const CBENode* pRoot = pPacket->m_pNode;
 
 	const CBENode* pPeers = pRoot->GetNode( BT_DICT_PEERS );
 	if ( ! pPeers->IsType( CBENode::beList ) )

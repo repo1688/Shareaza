@@ -19,7 +19,8 @@ CGProfile	MyProfile;
 // CGProfile construction
 
 CGProfile::CGProfile() :
-	m_pXML( new CXMLElement( NULL, L"gProfile" ) )
+	m_pXML( new CXMLElement( NULL, L"gProfile" ) ),
+	m_pXMLExport( NULL )
 {
 	assert( m_pXML );
 	VERIFY( m_pXML->AddAttribute( L"xmlns", xmlns ) );
@@ -27,6 +28,8 @@ CGProfile::CGProfile() :
 
 CGProfile::~CGProfile()
 {
+	delete m_pXML;
+	delete m_pXMLExport;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -46,14 +49,14 @@ CXMLElement* CGProfile::GetXML(const wchar_t* pszElement, BOOL bCreate)
 		return m_pXML->GetElementByName( pszElement, bCreate );
 
 	// Remove "avatar" element
-	m_pXMLExport.reset();
-	m_pXMLExport.reset( m_pXML->Clone() );
+	delete m_pXMLExport;
+	m_pXMLExport = m_pXML->Clone();
 	if ( CXMLElement* pAvatar = m_pXMLExport->GetElementByName( L"avatar", FALSE ) )
 	{
 		pAvatar->Delete();
 	}
 
-	return m_pXMLExport.get();
+	return m_pXMLExport;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -163,8 +166,8 @@ BOOL CGProfile::FromXML(const CXMLElement* pXML)
 	}
 
 	// Replace XML
-	m_pXML.reset();
-	m_pXML.reset( const_cast< CXMLElement* >( pXML ) );
+	delete m_pXML;
+	m_pXML = const_cast< CXMLElement* >( pXML );
 
 	return TRUE;
 }

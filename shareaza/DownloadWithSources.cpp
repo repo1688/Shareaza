@@ -436,7 +436,7 @@ BOOL CDownloadWithSources::AddSourceHit(const CShareazaURL& oURL, BOOL bForce, i
 
 	if ( oURL.m_pTorrent )
 	{
-		((CDownload*)this)->SetTorrent( oURL.m_pTorrent.get() );
+		((CDownload*)this)->SetTorrent( oURL.m_pTorrent );
 	}
 
 	for ( std::wstring sURLs = oURL.m_sURL; sURLs.length(); )

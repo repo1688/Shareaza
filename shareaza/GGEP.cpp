@@ -152,8 +152,8 @@ CGGEPItem* CGGEPBlock::ReadItem(uint8_t nFlags)
 	}
 	szID[ nIDLen ] = 0;
 
-	std::unique_ptr< CGGEPItem > pItem( new CGGEPItem( szID ) );
-	if ( ! pItem.get() )
+	CGGEPItem* pItem = new CGGEPItem( szID );
+	if ( ! pItem )
 		// Error: Out of memory
 		return NULL;
 
@@ -162,12 +162,12 @@ CGGEPItem* CGGEPBlock::ReadItem(uint8_t nFlags)
 	{
 		if ( ! m_nInput )
 			// Error: Too short packet
-			return NULL;
+			{ delete pItem; return NULL; }
 
 		uint8_t nDataLen = ReadByte();
 		if ( nDataLen == 0 )
 			// Error: Embedded zero byte
-			return NULL;
+			{ delete pItem; return NULL; }
 
 		pItem->m_nLength = ( pItem->m_nLength << 6 ) | ( nDataLen & GGEP_LEN_MASK );
 
@@ -175,30 +175,30 @@ CGGEPItem* CGGEPBlock::ReadItem(uint8_t nFlags)
 		{
 			if ( nDataLen & GGEP_LEN_MORE )
 				// Error: Invalid format
-				return NULL;
+				{ delete pItem; return NULL; }
 			// Last length byte
 			break;
 		}
 		if ( ! ( nDataLen & GGEP_LEN_MORE ) )
 			// Error: Invalid format
-			return NULL;
+			{ delete pItem; return NULL; }
 		if ( i == 2 )
 			// Error: Too many data length bytes
-			return NULL;
+			{ delete pItem; return NULL; }
 	}
 
 	if ( pItem->m_nLength == 0 )
 		// OK. Its zero length item
-		return pItem.release();
+		{ CGGEPItem* pResult = pItem; pItem = NULL; return pResult; }
 
 	if ( m_nInput < pItem->m_nLength )
 		// Error: Too short packet
-		return NULL;
+		{ delete pItem; return NULL; }
 
 	pItem->m_pBuffer = new uint8_t[ pItem->m_nLength + 1 ];
 	if ( pItem->m_pBuffer == NULL )
 		// Error: Out of memory
-		return NULL;
+		{ delete pItem; return NULL; }
 
 	CopyMemory( pItem->m_pBuffer, m_pInput, pItem->m_nLength );
 	pItem->m_pBuffer[ pItem->m_nLength ] = 0;
@@ -210,7 +210,7 @@ CGGEPItem* CGGEPBlock::ReadItem(uint8_t nFlags)
 		delete [] pItem->m_pBuffer;
 		pItem->m_pBuffer = NULL;
 		// Error: COBS decode error
-		return NULL;
+		{ delete pItem; return NULL; }
 	}
 
 	if ( ( nFlags & GGEP_HDR_DEFLATE ) && ! pItem->Inflate() )
@@ -218,10 +218,10 @@ CGGEPItem* CGGEPBlock::ReadItem(uint8_t nFlags)
 		delete [] pItem->m_pBuffer;
 		pItem->m_pBuffer = NULL;
 		// Error: Decompress error
-		return NULL;
+		{ delete pItem; return NULL; }
 	}
 
-	return pItem.release();
+	{ CGGEPItem* pResult = pItem; pItem = NULL; return pResult; }
 }
 
 //////////////////////////////////////////////////////////////////////

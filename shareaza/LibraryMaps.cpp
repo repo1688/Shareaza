@@ -778,18 +778,22 @@ bool CLibraryMaps::FromXML(const tinyxml2::XMLElement* pRoot)
 	{
 		for ( const tinyxml2::XMLElement* pFileElem = pDeleted->FirstChildElement( "file" ) ; pFileElem ; pFileElem = pFileElem->NextSiblingElement( "file" ) )
 		{
-			std::unique_ptr< CLibraryFile > pFile( new CLibraryFile( NULL ) );
+			CLibraryFile* pFile = new CLibraryFile( NULL );
 			if ( ! pFile )
 				RazaThrowMemoryException();
 			if ( ! pFile->FromXML( pFileElem ) )
+			{
+				delete pFile;
 				continue;
+			}
 
-			const CLibraryFile* pRealFile = LibraryMaps.LookupFileByHash( pFile.get() );
+			const CLibraryFile* pRealFile = LibraryMaps.LookupFileByHash( pFile );
 			if ( ! pRealFile )
-				Library.AddFile( pFile.release() );
+				Library.AddFile( pFile );
 			else
 			{
 				TRACE( "Ignored ghost file \"%s\" (%I64u bytes) due real file \"%s\" (%I64u bytes)\n", AnsiEncode(pFile->m_sName.c_str()).c_str(), pFile->m_nSize, AnsiEncode(pRealFile->m_sName.c_str()).c_str(), pRealFile->m_nSize );
+				delete pFile;
 			}
 		}
 	}

@@ -92,12 +92,12 @@ CBENode* CBENode::Add(LPCBYTE pKey, size_t nKey)
 		break;
 	}
 
-	std::unique_ptr< CBENode > pNew( new CBENode );
+	CBENode* pNew = new CBENode;
 	if ( ! pNew )
 		// Out of memory
 		return NULL;
 
-	CBENode* pNew_ = pNew.get();
+	CBENode* pNew_ = pNew;
 
 	size_t nValue = static_cast< size_t >( m_nValue );
 
@@ -107,8 +107,10 @@ CBENode* CBENode::Add(LPCBYTE pKey, size_t nKey)
 		assert( nValue + 1 <= SIZE_T_MAX );
 		CBENode** pList = new CBENode*[ nValue + 1 ];
 		if ( ! pList )
-			// Out of memory
+		{
+			delete pNew;
 			return NULL;
+		}
 
 		if ( m_pValue )
 		{
@@ -119,7 +121,8 @@ CBENode* CBENode::Add(LPCBYTE pKey, size_t nKey)
 			delete [] (CBENode**)m_pValue;
 		}
 
-		pList[ nValue ] = pNew.release();
+		pList[ nValue ] = pNew;
+		pNew = NULL;
 
 		m_pValue = pList;
 		++m_nValue;
@@ -130,8 +133,10 @@ CBENode* CBENode::Add(LPCBYTE pKey, size_t nKey)
 		assert( nValue * 2 + 2 <= SIZE_T_MAX );
 		CBENode** pList = new CBENode*[ nValue * 2 + 2 ];
 		if ( ! pList )
-			// Out of memory
+		{
+			delete pNew;
 			return NULL;
+		}
 
 		if ( m_pValue )
 		{
@@ -146,13 +151,15 @@ CBENode* CBENode::Add(LPCBYTE pKey, size_t nKey)
 		if ( ! pxKey )
 		{
 			delete [] pList;
+			delete pNew;
 			return NULL;
 		}
 
 		memcpy( pxKey, pKey, nKey );
 		pxKey[ nKey ] = 0;
 
-		pList[ nValue * 2 ]		= pNew.release();
+		pList[ nValue * 2 ]		= pNew;
+		pNew = NULL;
 		pList[ nValue * 2 + 1 ]	= (CBENode*)pxKey;
 
 		m_pValue = pList;
@@ -389,9 +396,10 @@ CBENode* CBENode::Decode(LPCBYTE pBuffer, uint32_t nLength, uint32_t *pnReaden)
 	if ( pnReaden )
 		*pnReaden = 0;
 
+	CBENode* pNode = NULL;
 	try
 	{
-		std::unique_ptr< CBENode > pNode( new CBENode() );
+		pNode = new CBENode();
 		if ( ! pNode )
 			// Out of memory
 			return NULL;
@@ -412,10 +420,11 @@ CBENode* CBENode::Decode(LPCBYTE pBuffer, uint32_t nLength, uint32_t *pnReaden)
 		if ( pnReaden )
 			*pnReaden = nLength - nInput;
 
-		return pNode.release();
+		return pNode;
 	}
 	catch ( const CRazaException& )
 	{
+		delete pNode;
 		return NULL;
 	}
 }

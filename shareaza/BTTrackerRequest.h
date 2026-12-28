@@ -342,16 +342,6 @@ private:
 	CBTTrackerRequest& operator=(const CBTTrackerRequest&);
 };
 
-struct CBTTrackerRequestDeleter
-{
-	void operator()( CBTTrackerRequest* pRequest ) const throw()
-	{
-		if ( pRequest )
-			pRequest->Release();
-	}
-};
-typedef std::unique_ptr< CBTTrackerRequest, CBTTrackerRequestDeleter > CBTTrackerRequestPtr;
-
 //
 // BitTorrent Tracker request manager
 //

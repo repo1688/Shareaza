@@ -1062,7 +1062,7 @@ void CBTClient::SendBeHandshake()
 {
 	// Send extended handshake (for G2 capable clients)
 	CBTPacket* pPacket = CBTPacket::New( BT_PACKET_HANDSHAKE );
-	CBENode* pRoot = pPacket->m_pNode.get();
+	CBENode* pRoot = pPacket->m_pNode;
 	assert( pRoot );
 
 	std::wstring strNick = MyProfile.GetNick().substr( 0,  255  ); // Truncate to 255 characters
@@ -1079,7 +1079,7 @@ BOOL CBTClient::OnBeHandshake(CBTPacket* pPacket)
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	const CBENode* pRoot = pPacket->m_pNode.get();
+	const CBENode* pRoot = pPacket->m_pNode;
 	assert( pRoot );
 
 	if ( const CBENode* pAgent = pRoot->GetNode( BT_DICT_USER_AGENT ) )
@@ -1137,7 +1137,7 @@ BOOL CBTClient::OnSourceRequest(CBTPacket* /*pPacket*/)
 		return TRUE;
 
 	CBTPacket* pResponse = CBTPacket::New( BT_PACKET_SOURCE_RESPONSE );
-	CBENode* pRoot = pResponse->m_pNode.get();
+	CBENode* pRoot = pResponse->m_pNode;
 	assert( pRoot );
 
 	CBENode* pPeers = pRoot->Add( BT_DICT_PEERS );
@@ -1213,7 +1213,7 @@ void CBTClient::SendExtendedHandshake()
 {
 	if ( CBTPacket* pResponse = CBTPacket::New( BT_PACKET_EXTENSION, BT_EXTENSION_HANDSHAKE ) )
 	{
-		if ( CBENode* pRoot = pResponse->m_pNode.get() )
+		if ( CBENode* pRoot = pResponse->m_pNode )
 		{
 			if ( CBENode* pM = pRoot->Add( BT_DICT_EXT_MSG ) )
 			{
@@ -1267,7 +1267,7 @@ void CBTClient::SendExtendedHandshake()
 
 BOOL CBTClient::OnExtendedHandshake(CBTPacket* pPacket)
 {
-	const CBENode* pRoot = pPacket->m_pNode.get();
+	const CBENode* pRoot = pPacket->m_pNode;
 
 	const CBENode* pVendor = pRoot->GetNode( BT_DICT_VENDOR );
 	if ( pVendor && pVendor->IsType( CBENode::beString ) )
@@ -1420,7 +1420,7 @@ void CBTClient::SendMetadataRequest(QWORD nPiece)
 	assert( m_nUtMetadataID );
 
 	CBTPacket* pResponse = CBTPacket::New( BT_PACKET_EXTENSION, m_nUtMetadataID );
-	CBENode* pRoot = pResponse->m_pNode.get();
+	CBENode* pRoot = pResponse->m_pNode;
 	assert( pRoot );
 
 	pRoot->Add( BT_DICT_PIECE )->SetInt( nPiece );
@@ -1449,7 +1449,7 @@ void CBTClient::SendInfoRequest(QWORD nPiece)
 	uint8_t nUtMetadataID = m_nUtMetadataID ? m_nUtMetadataID : BT_EXTENSION_UT_METADATA;
 
 	CBTPacket* pResponse = CBTPacket::New( BT_PACKET_EXTENSION, nUtMetadataID );
-	CBENode* pRoot = pResponse->m_pNode.get();
+	CBENode* pRoot = pResponse->m_pNode;
 
 	pRoot->Add( BT_DICT_MSG_TYPE )->SetInt( UT_METADATA_REQUEST ); //Request
 	pRoot->Add( BT_DICT_PIECE )->SetInt( nPiece );
@@ -1461,7 +1461,7 @@ BOOL CBTClient::OnMetadataRequest(CBTPacket* pPacket)
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	const CBENode* pRoot = pPacket->m_pNode.get();
+	const CBENode* pRoot = pPacket->m_pNode;
 
 	if ( CBENode* pMsgType = pRoot->GetNode( BT_DICT_MSG_TYPE ) )
 	{
@@ -1601,7 +1601,7 @@ void CBTClient::SendUtPex(uint64_t tAfter)
 	if ( pAddedBuffer.m_nLength )
 	{
 		CBTPacket* pResponse = CBTPacket::New( BT_PACKET_EXTENSION, m_nUtPexID );
-		CBENode* pRoot = pResponse->m_pNode.get();
+		CBENode* pRoot = pResponse->m_pNode;
 
 		pRoot->Add( BT_DICT_ADDED )->SetString( pAddedBuffer.GetData(), pAddedBuffer.GetCount() );
 		pRoot->Add( BT_DICT_ADDED_F )->SetString( pAddedFalgsBuffer.GetData(), pAddedFalgsBuffer.GetCount() );
@@ -1618,7 +1618,7 @@ void CBTClient::SendUtPex(uint64_t tAfter)
 
 BOOL CBTClient::OnUtPex(CBTPacket* pPacket)
 {
-	const CBENode* pRoot = pPacket->m_pNode.get();
+	const CBENode* pRoot = pPacket->m_pNode;
 
 	CBENode* pPeersAdd = pRoot->GetNode( BT_DICT_ADDED );
     QWORD	 nPeersAddCount = 0;
@@ -1775,7 +1775,7 @@ void CBTClient::SendLtTex()
 		return;
 
 	CBTPacket* pResponse = CBTPacket::New( BT_PACKET_EXTENSION, m_nLtTexID );
-	CBENode* pRoot = pResponse->m_pNode.get();
+	CBENode* pRoot = pResponse->m_pNode;
 
 	CBENode* pList = pRoot->Add( BT_DICT_ADDED )->Add();
 	for ( int32_t i = 0; i < nCount; i++ )
@@ -1789,7 +1789,7 @@ void CBTClient::SendLtTex()
 
 BOOL CBTClient::OnLtTex(CBTPacket* pPacket)
 {
-	const CBENode* pRoot = pPacket->m_pNode.get();
+	const CBENode* pRoot = pPacket->m_pNode;
 
 	if ( CBENode* pTrackerList = pRoot->GetNode( BT_DICT_ADDED ) )
 	{

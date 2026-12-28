@@ -505,10 +505,7 @@ bool CLibraryBuilder::HashFile(const wchar_t* szPath, HANDLE hFile)
 	nSizeHigh	= (uint32_t)( nFileBase >> 32 );
 	SetFilePointer( hFile, nSizeLow, (PLONG)&nSizeHigh, FILE_BEGIN );
 
-	std::unique_ptr< CFileHash > pFileHash( new CFileHash( nFileSize ) );
-	if ( ! pFileHash.get() )
-		// Out of memory
-		return false;
+	CFileHash oFileHash( nFileSize );
 
 	// Reset statistics if passed more than 10 seconds
 	uint64_t nCurrent = uv_hrtime();
@@ -577,7 +574,7 @@ bool CLibraryBuilder::HashFile(const wchar_t* szPath, HANDLE hFile)
 		if ( !nBlock )
 			break;
 
-		pFileHash->Add( pBuffer, nBlock );
+		oFileHash.Add( pBuffer, nBlock );
 
 		nLength -= nBlock;
 	}
@@ -595,7 +592,7 @@ bool CLibraryBuilder::HashFile(const wchar_t* szPath, HANDLE hFile)
 	if ( nLength )
 		return false;
 
-	pFileHash->Finish();
+	oFileHash.Finish();
 
 	// Get associated download (if any)
 	CRazaSingleLock oTransfersLock( &Transfers.m_pSection );
@@ -625,7 +622,7 @@ bool CLibraryBuilder::HashFile(const wchar_t* szPath, HANDLE hFile)
 	pFile->m_nVirtualBase	= bVirtual ? nFileBase : 0;
 	pFile->m_nVirtualSize	= bVirtual ? nFileSize : 0;
 
-	pFileHash->CopyTo( pFile );
+	oFileHash.CopyTo( pFile );
 
 	if ( pDownload )
 		pFile->UpdateMetadata( pDownload );
@@ -655,25 +652,38 @@ int32_t CLibraryBuilder::SubmitMetadata(uint32_t nIndex, const wchar_t* pszSchem
 	if ( ! pXMLElement )
 		return 0;
 
-	std::unique_ptr< CXMLElement > pXML( pXMLElement );
+	CXMLElement* pXML = pXMLElement;
 
 	if ( pXML->GetAttributeCount() == 0 && pXML->GetElementCount() == 0 )
+	{
+		delete pXML;
 		return 0;
+	}
 
 	if ( pszSchemaURI == NULL )
+	{
+		delete pXML;
 		return 0;
+	}
 
 	CSchemaPtr pSchema = SchemaCache.Get( pszSchemaURI );
 	if ( pSchema == NULL )
+	{
+		delete pXML;
 		return 0;
+	}
 
 	// Validate schema
-	std::unique_ptr< CXMLElement > pBase( pSchema->Instantiate( true ) );
-	pBase->AddElement( pXML.get() );
-	BOOL bValid = pSchema->Validate( pBase.get(), true );
+	CXMLElement* pBase = pSchema->Instantiate( true );
+	pBase->AddElement( pXML );
+	BOOL bValid = pSchema->Validate( pBase, true );
 	pXML->Detach();
+	delete pBase;
 	if ( ! bValid )
+	{
+		delete pXML;
 		return 0;
+	}
 
 	int32_t nAttributeCount = pXML->GetAttributeCount();
 
@@ -681,9 +691,7 @@ int32_t CLibraryBuilder::SubmitMetadata(uint32_t nIndex, const wchar_t* pszSchem
 	if ( CLibraryFile* pFile = Library.LookupFile( nIndex ) )
 	{
 		BOOL bMetadataAuto = pFile->m_bMetadataAuto;
-		CXMLElement* pXMLRaw = pXML.release();
-		BOOL bMerged = pFile->MergeMetadata( pXMLRaw, TRUE );
-		pXML.reset( pXMLRaw );
+		BOOL bMerged = pFile->MergeMetadata( pXML, TRUE );
 		if ( bMerged )
 		{
 			if ( bMetadataAuto )
@@ -692,6 +700,7 @@ int32_t CLibraryBuilder::SubmitMetadata(uint32_t nIndex, const wchar_t* pszSchem
 		}
 	}
 
+	delete pXML;
 	return nAttributeCount;
 }
 

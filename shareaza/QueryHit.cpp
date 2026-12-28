@@ -77,6 +77,7 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int32_t* pnHops)
 {
 	CQueryHit* pFirstHit	= NULL;
 	CQueryHit* pLastHit		= NULL;
+	CQueryHit* pHit			= NULL;
 	CXMLElement* pXML		= NULL;
 	Hashes::Guid oQueryID;
 
@@ -113,7 +114,7 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int32_t* pnHops)
 		BOOL bBrowseHost = FALSE;
 		while ( nCount-- )
 		{
-			std::unique_ptr< CQueryHit > pHit( new CQueryHit( PROTOCOL_G1, oQueryID ) );
+			pHit = new CQueryHit( PROTOCOL_G1, oQueryID );
 			if ( ! pHit )
 				RazaThrowMemoryException();
 
@@ -124,9 +125,10 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int32_t* pnHops)
 			pHit->ReadG1Packet( pPacket );
 
 			if ( pFirstHit )
-				pLastHit = pLastHit->m_pNext = pHit.release();
+				pLastHit = pLastHit->m_pNext = pHit;
 			else
-				pLastHit = pFirstHit = pHit.release();
+				pLastHit = pFirstHit = pHit;
+			pHit = NULL;
 		}
 
 		// Read Vendor Code
@@ -252,6 +254,7 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int32_t* pnHops)
 	}
 	catch ( const CRazaException& )
 	{
+		delete pHit;
 		if ( pXML ) delete pXML;
 		if ( pFirstHit ) pFirstHit->Delete();
 		return NULL;
@@ -280,6 +283,7 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 
 	CQueryHit* pFirstHit	= NULL;
 	CQueryHit* pLastHit		= NULL;
+	CQueryHit* pHit			= NULL;
 	CXMLElement* pXML		= NULL;
 
 	Hashes::Guid oSearchID;
@@ -327,16 +331,17 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 			case G2_PACKET_HIT_DESCRIPTOR:
 				if ( bCompound )
 				{
-					std::unique_ptr< CQueryHit > pHit( new CQueryHit( PROTOCOL_G2 ) );
+					pHit = new CQueryHit( PROTOCOL_G2 );
 					if ( ! pHit )
 						RazaThrowMemoryException();
 
 					pHit->ReadG2Packet( pPacket, nLength );
 
 					if ( pFirstHit )
-						pLastHit = pLastHit->m_pNext = pHit.release();
+						pLastHit = pLastHit->m_pNext = pHit;
 					else
-						pLastHit = pFirstHit = pHit.release();
+						pLastHit = pFirstHit = pHit;
+					pHit = NULL;
 				}
 				else
 					wprintf( L"[G2 Hit] Error: Got hit descriptor without compound flag\n" );
@@ -575,6 +580,7 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 	}
 	catch ( const CRazaException& )
 	{
+		delete pHit;
 		if ( pXML ) delete pXML;
 		if ( pFirstHit ) pFirstHit->Delete();
 		return NULL;
@@ -662,6 +668,7 @@ CQueryHit* CQueryHit::FromEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServe
 {
 	CQueryHit* pFirstHit	= NULL;
 	CQueryHit* pLastHit		= NULL;
+	CQueryHit* pHit			= NULL;
 
 	try
 	{
@@ -680,7 +687,7 @@ CQueryHit* CQueryHit::FromEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServe
 
 			while ( nCount-- > 0 && pPacket->GetRemaining() >= Hashes::Ed2kHash::byteCount + 10 )
 			{
-				std::unique_ptr< CQueryHit >pHit( new CQueryHit( PROTOCOL_ED2K, oSearchID ) );
+				pHit = new CQueryHit( PROTOCOL_ED2K, oSearchID );
 				if ( ! pHit )
 					RazaThrowMemoryException();
 
@@ -698,9 +705,10 @@ CQueryHit* CQueryHit::FromEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServe
 				}
 
 				if ( pFirstHit )
-					pLastHit = pLastHit->m_pNext = pHit.release();
+					pLastHit = pLastHit->m_pNext = pHit;
 				else
-					pLastHit = pFirstHit = pHit.release();
+					pLastHit = pFirstHit = pHit;
+				pHit = NULL;
 			}
 		}
 		else if (	pPacket->m_nType == ED2K_S2C_FOUNDSOURCES ||
@@ -714,7 +722,7 @@ CQueryHit* CQueryHit::FromEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServe
 
 			while ( nCount-- > 0 && pPacket->GetRemaining() >= 6 )
 			{
-				std::unique_ptr< CQueryHit >pHit( new CQueryHit( PROTOCOL_ED2K, oSearchID ) );
+				pHit = new CQueryHit( PROTOCOL_ED2K, oSearchID );
 				if ( ! pHit )
 					RazaThrowMemoryException();
 
@@ -728,14 +736,16 @@ CQueryHit* CQueryHit::FromEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServe
 				pHit->Resolve();
 
 				if ( pFirstHit )
-					pLastHit = pLastHit->m_pNext = pHit.release();
+					pLastHit = pLastHit->m_pNext = pHit;
 				else
-					pLastHit = pFirstHit = pHit.release();
+					pLastHit = pFirstHit = pHit;
+				pHit = NULL;
 			}
 		}
 	}
 	catch ( const CRazaException& )
 	{
+		delete pHit;
 		if ( pFirstHit ) pFirstHit->Delete();
 		return NULL;
 	}
@@ -855,7 +865,7 @@ CQueryHit* CQueryHit::FromDCPacket(CDCPacket* pPacket)
 	else
 		szNameOnly++;
 
-	std::unique_ptr< CQueryHit > pHit( new CQueryHit( PROTOCOL_DC ) );
+	CQueryHit* pHit = new CQueryHit( PROTOCOL_DC );
 	if ( ! pHit )
 		// Out of memory
 		return NULL;
@@ -879,7 +889,7 @@ CQueryHit* CQueryHit::FromDCPacket(CDCPacket* pPacket)
 
 	pHit->Resolve();
 
-	return pHit.release();
+	return pHit;
 }
 
 //////////////////////////////////////////////////////////////////////

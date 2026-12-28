@@ -1100,24 +1100,25 @@ int32_t CHostCache::ImportHubList(CRazaFile* pFile)
 		return 0;
 
 	std::wstring strEncoding;
-	std::unique_ptr< CXMLElement > pHublist ( CXMLElement::FromString(
-		pBuffer.ReadString( pBuffer.m_nLength ).c_str(), TRUE, &strEncoding ) );
+	CXMLElement* pHublist = CXMLElement::FromString(
+		pBuffer.ReadString( pBuffer.m_nLength ).c_str(), TRUE, &strEncoding );
 	if ( _wcsicmp( strEncoding.c_str(), L"utf-8" ) == 0 )
 		// Reload as UTF-8
-		pHublist.reset( CXMLElement::FromString(
-			pBuffer.ReadString( pBuffer.m_nLength, CP_UTF8 ).c_str(), TRUE ) );
-	if ( ! pHublist.get() )
+		delete pHublist;
+		pHublist = CXMLElement::FromString(
+			pBuffer.ReadString( pBuffer.m_nLength, CP_UTF8 ).c_str(), TRUE );
+	if ( ! pHublist )
 		// XML decoding error
-		return FALSE;
+		{ delete pHublist; return FALSE; }
 
 	if ( ! pHublist->IsNamed( L"Hublist" ) )
 		// Invalid XML file format
-		return FALSE;
+		{ delete pHublist; return FALSE; }
 
 	CXMLElement* pHubs = pHublist->GetFirstElement();
 	if ( !  pHubs || ! pHubs->IsNamed( L"Hubs" ) )
 		// Invalid XML file format
-		return FALSE;
+		{ delete pHublist; return FALSE; }
 
 	int32_t nHubs = 0;
 	for ( POSITION pos = pHubs->GetElementIterator() ; pos ; )

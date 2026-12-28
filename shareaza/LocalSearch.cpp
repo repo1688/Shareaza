@@ -189,12 +189,12 @@ bool CLocalSearch::ExecuteSharedFiles(INT_PTR nMaximum, INT_PTR& nHits)
 		DispatchPacket( FoldersToPacket() );
 	}
 
-	std::unique_ptr< CFileList > pFiles( Library.Search(
+	CFileList* pFiles = Library.Search(
 		m_pSearch, (int32_t)nMaximum, FALSE,
 		// Ghost files only for G2
-		m_nProtocol != PROTOCOL_G2 ) );
+		m_nProtocol != PROTOCOL_G2 );
 
-	if ( pFiles.get() )
+	if ( pFiles )
 	{
 		CFileList oFilesInPacket;
 
@@ -212,6 +212,7 @@ bool CLocalSearch::ExecuteSharedFiles(INT_PTR nMaximum, INT_PTR& nHits)
 		SendHits( oFilesInPacket );
 
 		nHits += oFilesInPacket.size();
+		delete pFiles;
 	}
 
 	return true;

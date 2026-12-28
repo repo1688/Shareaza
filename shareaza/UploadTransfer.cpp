@@ -35,6 +35,7 @@ CUploadTransfer::CUploadTransfer(PROTOCOLID nProtocol)
 	, m_nAveragePos		( 0 )
 	, m_tRatingTime		( 0 )
 	, m_nMaxRate		( 0 )
+	, m_pFile			( NULL )
 {
 	m_nBandwidth		= Settings.Bandwidth.Request;
 	m_nOffset			= 0; // ?
@@ -94,7 +95,7 @@ void CUploadTransfer::Close(UINT nError)
 
 BOOL CUploadTransfer::OnRename(const wchar_t* pszSource, const wchar_t* pszTarget)
 {
-	if ( ! m_pFile.get() || ! m_pFile->FindByPath( pszSource ) )
+	if ( ! m_pFile || ! m_pFile->FindByPath( pszSource ) )
 		// Unknown name
 		return FALSE;
 
@@ -420,11 +421,11 @@ BOOL CUploadTransfer::RequestPartial(CDownload* pDownload)
 	m_bFilePartial = TRUE;
 
 	// Try to get existing file object from download
-	CFragmentedFilePtr pFile( pDownload->GetFile() );
-	if ( ! pFile.get() )
+	CFragmentedFile* pFile = pDownload->GetFile();
+	if ( ! pFile )
 		return FALSE;
 
-	AttachFile( pFile.release() );
+	AttachFile( pFile );
 
 	if ( m_oSHA1 && !pDownload->m_oSHA1 )
 	{
@@ -492,7 +493,7 @@ void CUploadTransfer::AllocateBaseFile()
 
 BOOL CUploadTransfer::IsFileOpen() const
 {
-	return m_pFile.get() && m_pFile->IsOpen();
+	return m_pFile && m_pFile->IsOpen();
 }
 
 BOOL CUploadTransfer::OpenFile()
@@ -500,12 +501,13 @@ BOOL CUploadTransfer::OpenFile()
 	if ( IsFileOpen() )
 		return TRUE;
 
-	CFragmentedFilePtr pFile( new CFragmentedFile );
-	if ( pFile.get() && pFile->Open( this, FALSE ) )
+	CFragmentedFile* pFile = new CFragmentedFile;
+	if ( pFile && pFile->Open( this, FALSE ) )
 	{
-		AttachFile( pFile.release() );
+		AttachFile( pFile );
 		return TRUE;
 	}
+	pFile->Release();
 
 	wprintf( L"Can't open \"%s\" to upload to host %s due to disk or file error.\n", m_sName.c_str(), m_sAddress.c_str() );
 
@@ -514,7 +516,12 @@ BOOL CUploadTransfer::OpenFile()
 
 void CUploadTransfer::CloseFile()
 {
-	m_pFile.reset();
+	if ( m_pFile )
+	{
+		CFragmentedFile* pOld = m_pFile;
+		m_pFile = NULL;
+		pOld->Release();
+	}
 }
 
 BOOL CUploadTransfer::WriteFile(QWORD nOffset, LPCVOID pData, QWORD nLength, QWORD* pnWritten)
@@ -535,8 +542,15 @@ BOOL CUploadTransfer::ReadFile(QWORD nOffset, LPVOID pData, QWORD nLength, QWORD
 
 void CUploadTransfer::AttachFile(CFragmentedFile* pFile)
 {
-	if ( pFile && m_pFile.get() == pFile )
+	if ( pFile && m_pFile == pFile )
+	{
+		m_pFile = NULL;
 		pFile->Release();
+	}
 	else
-		m_pFile.reset( pFile );
+	{
+		CFragmentedFile* pOld = m_pFile;
+		m_pFile = pFile;
+		if ( pOld ) pOld->Release();
+	}
 }

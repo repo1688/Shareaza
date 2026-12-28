@@ -199,26 +199,33 @@ BOOL CBTTrackerPacket::OnPacket(const SOCKADDR_IN* pHost)
 {
 	SmartDump( pHost, TRUE, FALSE );
 
-	CBTTrackerRequestPtr pRequest( TrackerRequests.Lookup( m_nTransactionID ) );
+	CBTTrackerRequest* pRequest = TrackerRequests.Lookup( m_nTransactionID );
 	if ( pRequest )
 	{
+		BOOL bResult = FALSE;
 		switch ( m_nAction )
 		{
 		case BTA_TRACKER_CONNECT:
-			return pRequest->OnConnect( this );
+			bResult = pRequest->OnConnect( this );
+			break;
 
 		case BTA_TRACKER_ANNOUNCE:
-			return pRequest->OnAnnounce( this );
+			bResult = pRequest->OnAnnounce( this );
+			break;
 
 		case BTA_TRACKER_SCRAPE:
-			return pRequest->OnScrape( this );
+			bResult = pRequest->OnScrape( this );
+			break;
 
 		case BTA_TRACKER_ERROR:
-			return pRequest->OnError( this );
+			bResult = pRequest->OnError( this );
+			break;
 
 		default:
 			assert( FALSE );
 		}
+		pRequest->Release();
+		return bResult;
 	}
 
 	return FALSE;
@@ -849,13 +856,14 @@ void CBTTrackerRequests::Clear()
 {
 	for ( ;; )
 	{
-		CBTTrackerRequestPtr pRequest( GetFirst() );
+		CBTTrackerRequest* pRequest = GetFirst();
 		if ( ! pRequest )
 			break;
 
 		pRequest->Cancel();
 
 		pRequest->CloseThread();
+		pRequest->Release();
 	}
 }
 
@@ -863,7 +871,7 @@ uint32_t CBTTrackerRequests::Request(CDownload* pDownload, BTTrackerEvent nEvent
 {
 	CQuickLock oLock( m_pSection );
 
-	CBTTrackerRequestPtr pRequest ( new CBTTrackerRequest( pDownload, nEvent, nNumWant, pOnTrackerEvent ) );
+	CBTTrackerRequest* pRequest = new CBTTrackerRequest( pDownload, nEvent, nNumWant, pOnTrackerEvent );
 	if ( ! pRequest )
 		// Out of memory
 		return 0;
@@ -874,7 +882,7 @@ uint32_t CBTTrackerRequests::Request(CDownload* pDownload, BTTrackerEvent nEvent
 		if ( m_pTrackerRequests.find( nTransactionID ) == m_pTrackerRequests.end() )
 		{
 			pRequest->m_nTransactionID = nTransactionID;
-			m_pTrackerRequests[ nTransactionID ] = pRequest.release();
+			m_pTrackerRequests[ nTransactionID ] = pRequest;
 			return nTransactionID;
 		}
 	}
@@ -927,9 +935,10 @@ BOOL CBTTrackerRequests::Check(uint32_t nTransactionID) const
 
 void CBTTrackerRequests::Cancel(uint32_t nTransactionID)
 {
-	CBTTrackerRequestPtr pRequest( Lookup( nTransactionID ) );
+	CBTTrackerRequest* pRequest = Lookup( nTransactionID );
 	if ( pRequest )
 	{
 		pRequest->Cancel();
+		pRequest->Release();
 	}
 }
