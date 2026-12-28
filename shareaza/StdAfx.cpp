@@ -4,6 +4,8 @@
 
 #include "StdAfx.h"
 
+const HANDLE CRazaFile::hFileNull = INVALID_HANDLE_VALUE;
+
 const wchar_t* protocolNames[] =
 {
 	L"",
@@ -100,11 +102,11 @@ public:
 	}
 
 private:
-	static void __cdecl OutOfMemoryHandlerStd() throw()
+	static void OutOfMemoryHandlerStd() throw()
 	{
 	}
 
-	static int32_t __cdecl OutOfMemoryHandler(size_t /* nSize */) throw()
+	static int32_t OutOfMemoryHandler(size_t /* nSize */) throw()
 	{
 		return 0;
 	}

@@ -195,7 +195,7 @@ typedef void* POSITION;		// 容器迭代句柄（CListCompat / CAtlMapCompat 使
 	}
 #endif
 
-	inline void __cdecl RazaTrace(const char* pszFormat, ...)
+	inline void RazaTrace(const char* pszFormat, ...)
 	{
 		char szBuffer[2048];
 		va_list pArgs;
@@ -205,7 +205,7 @@ typedef void* POSITION;		// 容器迭代句柄（CListCompat / CAtlMapCompat 使
 		::OutputDebugStringA( szBuffer );
 	}
 
-	inline void __cdecl RazaTrace(LPCWSTR pszFormat, ...)
+	inline void RazaTrace(LPCWSTR pszFormat, ...)
 	{
 		WCHAR szBuffer[2048];
 		va_list pArgs;

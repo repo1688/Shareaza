@@ -12,7 +12,7 @@
 #include <windows.h>
 
 // 前置声明：CRazaFileException::ThrowOsError 内部调用
-inline void __declspec(noreturn) RazaThrowFileException( int32_t nCause,
+[[noreturn]] inline void RazaThrowFileException( int32_t nCause,
 	LONG lOsError = -1, const wchar_t* lpszFileName = NULL );
 
 // ---------------------------------------------------------------------------
@@ -124,17 +124,17 @@ public:
 // ---------------------------------------------------------------------------
 // 抛出函数（值抛出，对应原 MFC AfxThrow*）
 // ---------------------------------------------------------------------------
-inline void __declspec(noreturn) RazaThrowUserException()
+[[noreturn]] inline void RazaThrowUserException()
 {
 	throw CRazaException();
 }
 
-inline void __declspec(noreturn) RazaThrowMemoryException()
+[[noreturn]] inline void RazaThrowMemoryException()
 {
 	throw CRazaException();
 }
 
-inline void __declspec(noreturn) RazaThrowFileException( int32_t nCause,
+[[noreturn]] inline void RazaThrowFileException( int32_t nCause,
 	LONG lOsError, const wchar_t* lpszFileName )
 {
 	throw CRazaFileException( nCause, lOsError, lpszFileName );

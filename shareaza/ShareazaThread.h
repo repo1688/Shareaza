@@ -20,7 +20,7 @@
 class CRazaThread
 {
 public:
-	typedef UINT (__cdecl *CRazaThreadProc)(LPVOID);
+	typedef UINT (*CRazaThreadProc)(LPVOID);
 
 	CRazaThread(CRazaThreadProc pfnThreadProc = NULL, LPVOID pParam = NULL);
 	virtual ~CRazaThread();

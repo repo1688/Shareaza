@@ -245,5 +245,3 @@ private:
 	size_t              m_nPos;
 };
 
-// static 数据成员定义（头文件内，inline 变量语义由 selectany 保证单实例）
-__declspec(selectany) const HANDLE CRazaFile::hFileNull = INVALID_HANDLE_VALUE;
