@@ -5,6 +5,10 @@
 
 #pragma once
 
+#ifndef _WIN32_WINNT
+#define _WIN32_WINNT 0x0601
+#endif
+
 // Set "1" for release and "0" for alpha, beta, etc. daily builds
 #ifndef RELEASE_BUILD
 	#define RELEASE_BUILD 1
@@ -100,15 +104,14 @@ typedef void* POSITION;		// 容器迭代句柄（CListCompat / CAtlMapCompat 使
 
 #include <shellapi.h>		// ShellExecute 等 Shell API
 #include <shlobj.h>			// Shell 文件夹 / 路径 API（替代 afxwin.h 传递包含）
+#include <winsock2.h>		// Windows sockets V2 (must precede iphlpapi.h)
+#include <ws2tcpip.h>
 #include <iphlpapi.h>		// IP Stack
 #include <math.h>			// Math
 #include <shlwapi.h>		// Windows Shell API
 #include <wincrypt.h>		// Cryptographic API
-#include <wininet.h>		// Internet
 #include <winioctl.h>		// Sparse files support
-#include <winsock2.h>		// Windows sockets V2
 #include <uv.h>			// libuv native monotonic clock (uv_hrtime)
-#include <ws2tcpip.h>
 #include <ws2ipdef.h>
 #include <wspiapi.h>
 

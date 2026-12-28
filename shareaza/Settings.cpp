@@ -96,7 +96,6 @@ void CSettings::Load()
 	Add( L"Connection", L"FailureLimit", &Connection.FailureLimit, 3, 1, 1, 512 );
 	Add( L"Connection", L"FailurePenalty", &Connection.FailurePenalty, 300, 1, 30, 3600, L" s" );
 	Add( L"Connection", L"FirewallState", &Connection.FirewallState, CONNECTION_AUTO, 1, CONNECTION_AUTO, CONNECTION_OPEN_UDPONLY );
-	Add( L"Connection", L"ForceConnectedState", &Connection.ForceConnectedState, true );
 	Add( L"Connection", L"IgnoreLocalIP", &Connection.IgnoreLocalIP, true );
 	Add( L"Connection", L"IgnoreOwnIP", &Connection.IgnoreOwnIP, true );
 	Add( L"Connection", L"IgnoreOwnUDP", &Connection.IgnoreOwnUDP, true );

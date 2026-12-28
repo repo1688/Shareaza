@@ -172,49 +172,31 @@ BOOL CNetwork::IsSelfIP(const IN6_ADDR& nAddress) const
 	return m_pHostAddressesIPv6.find( nAddress ) != m_pHostAddressesIPv6.end();
 }
 
-HINTERNET CNetwork::InternetOpen()
-{
-	__try
-	{
-		return ::InternetOpen( Settings.SmartAgent().c_str(), INTERNET_OPEN_TYPE_PRECONFIG, NULL, NULL, 0 );
-	}
-	__except( EXCEPTION_EXECUTE_HANDLER )
-	{
-		// Something blocked WinAPI (for example application level firewall)
-	}
-
-	return NULL;
-}
-
-bool CNetwork::InternetConnect()
-{
-	__try
-	{
-		return ( ::InternetAttemptConnect( 0 ) == ERROR_SUCCESS );
-	}
-	__except( EXCEPTION_EXECUTE_HANDLER )
-	{
-		// Something blocked WinAPI (for example application level firewall)
-	}
-
-	return false;
-}
-
 bool CNetwork::IsAvailable() const
 {
-	uint32_t dwState = 0ul;
+	ULONG nSize = 15000;
+	std::vector< uint8_t > pBuffer( nSize );
 
-	__try
+	for ( int i = 0 ; i < 3 ; ++i )
 	{
-		if ( ::InternetGetConnectedState( (LPDWORD)&dwState, 0 ) )
+		ULONG nResult = GetAdaptersAddresses( AF_UNSPEC,
+			GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER,
+			NULL, (IP_ADAPTER_ADDRESSES*)pBuffer.data(), &nSize );
+		if ( nResult == ERROR_BUFFER_OVERFLOW )
 		{
-			if ( !( dwState & INTERNET_CONNECTION_OFFLINE ) )
+			pBuffer.resize( nSize );
+			continue;
+		}
+		if ( nResult != NO_ERROR )
+			return false;
+
+		for ( IP_ADAPTER_ADDRESSES* pAdapter = (IP_ADAPTER_ADDRESSES*)pBuffer.data() ;
+			pAdapter != NULL ; pAdapter = pAdapter->Next )
+		{
+			if ( pAdapter->OperStatus == IfOperStatusUp && pAdapter->FirstGatewayAddress != NULL )
 				return true;
 		}
-	}
-	__except( EXCEPTION_EXECUTE_HANDLER )
-	{
-		// Something blocked WinAPI (for example application level firewall)
+		return false;
 	}
 
 	return false;
@@ -1137,23 +1119,6 @@ bool CNetwork::PreRun()
 	// Act like server application
 	SetThreadExecutionState( ES_SYSTEM_REQUIRED | ES_CONTINUOUS );
 
-	// Make sure WinINet is connected (IE is not in offline mode)
-	if ( Settings.Connection.ForceConnectedState )
-	{
-		INTERNET_CONNECTED_INFO ici = {};
-		HINTERNET hInternet = InternetOpen();
-
-		ici.dwConnectedState = INTERNET_STATE_CONNECTED;
-		InternetSetOption( hInternet, INTERNET_OPTION_CONNECTED_STATE, &ici, sizeof(ici) );
-		InternetCloseHandle( hInternet );
-	}
-
-	if ( ! InternetConnect() )
-	{
-		wprintf( L"Internet connection attempt failed.\n" );
-		return false;
-	}
-
 	m_bConnected = true;
 
 	// Get host name
@@ -1936,18 +1901,6 @@ int32_t CNetwork::RecvFrom(SOCKET s, char* buf, int32_t len, SOCKADDR_IN6* pFrom
 	__except( EXCEPTION_EXECUTE_HANDLER )
 	{
 		return -1;
-	}
-}
-
-HINTERNET CNetwork::InternetOpenUrl(HINTERNET hInternet, const wchar_t* lpszUrl, const wchar_t* lpszHeaders, uint32_t dwHeadersLength, uint32_t dwFlags)
-{
-	__try	// Fix against stupid firewalls like (iS3 Anti-Spyware or Norman Virus Control)
-	{
-		return ::InternetOpenUrl( hInternet, lpszUrl, lpszHeaders, dwHeadersLength, dwFlags, NULL );
-	}
-	__except( EXCEPTION_EXECUTE_HANDLER )
-	{
-		return NULL;
 	}
 }
 

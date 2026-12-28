@@ -953,7 +953,6 @@ std::wstring GetErrorString(uint32_t dwError)
 	{
 		L"netapi32.dll",
 		L"netmsg.dll",
-		L"wininet.dll",
 		L"ntdll.dll",
 		L"ntdsbmsg.dll",
 		NULL

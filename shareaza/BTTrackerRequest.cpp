@@ -711,7 +711,7 @@ void CBTTrackerRequest::Process(const CBENode* pRoot)
 
 void CBTTrackerRequest::ProcessUDP()
 {
-	if ( ! Network.Resolve( m_sURL.c_str(), INTERNET_DEFAULT_HTTP_PORT, &m_pHost, TRUE ) )
+	if ( ! Network.Resolve( m_sURL.c_str(), 80, &m_pHost, TRUE ) )
 	{
 		// Bad tracker name
 		OnTrackerEvent( false, LoadString( IDS_BT_TRACKER_DOWN ).c_str() );

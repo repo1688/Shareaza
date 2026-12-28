@@ -419,7 +419,7 @@ BOOL CDownloadTransferHTTPT< bSSL >::SendRequest()
 		}
 	}
 	
-	if ( m_pSource->m_nPort == ( bSSL ? INTERNET_DEFAULT_HTTPS_PORT : INTERNET_DEFAULT_HTTP_PORT ) )
+	if ( m_pSource->m_nPort == ( bSSL ? 443 : 80 ) )
 	{
 		int32_t nSlash = m_pSource->m_sURL.rfind(  '/'  );
 		if ( nSlash > 0 )

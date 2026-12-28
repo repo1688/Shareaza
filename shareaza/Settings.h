@@ -100,7 +100,6 @@ public:
 		uint32_t		ConnectThrottle;			// Delay between connection attempts to neighbors (milliseconds)
 		uint32_t		FailurePenalty;				// Delay after connection failure (seconds, default = 300) (Neighbour connections)
 		uint32_t		FailureLimit;				// Max allowed connection failures (default = 3) (Neighbour connections)
-		bool		ForceConnectedState;		// Force WinINet into a connected state on startup. (Put IE into online mode)
 		bool		SlowConnect;				// Connect to one network at a time. Don't download while connecting. (XPsp2)
 		bool		EnableUPnP;					// UPnP: Enable forwarded ports on startup
 		bool		DeleteUPnPPorts;			// UPnP: Delete forwarded ports on shutdown

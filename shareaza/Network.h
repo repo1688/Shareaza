@@ -170,9 +170,6 @@ protected:
 	// Cancel pending libuv DNS requests
 	void		ClearResolve();
 
-	// Restore WinINet connection to Internet
-	bool		InternetConnect();
-
 	bool		PreRun();
 	void		OnRun();
 	void		PostRun();
@@ -256,10 +253,6 @@ public:
 	// Safe way to receive UDP data
 	static int32_t RecvFrom(SOCKET s, char* buf, int32_t len, SOCKADDR_IN* pFrom);
 	static int32_t RecvFrom(SOCKET s, char* buf, int32_t len, SOCKADDR_IN6* pFrom);
-	// Safe way to call InternetOpen
-	static HINTERNET InternetOpen();
-	// Safe way to call InternetOpenUrl
-	static HINTERNET InternetOpenUrl(HINTERNET hInternet, const wchar_t* lpszUrl, const wchar_t* lpszHeaders, uint32_t dwHeadersLength, uint32_t dwFlags);
 	// Safe way to call WSACleanup
 	static void Cleanup();
 

@@ -35,7 +35,7 @@ public:
 
 // Data
 protected:
-	HINTERNET	m_hInternet;
+	std::atomic<bool> m_bCancelled;
 	std::wstring		m_sURL;
 	std::wstring		m_sRequestHeaders;
 	uint32_t		m_nLimit;

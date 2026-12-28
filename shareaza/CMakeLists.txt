@@ -269,7 +269,6 @@ target_link_libraries(Shareaza PRIVATE
     winmm
     version
     ws2_32
-    wininet
     iphlpapi
     powrprof
     windowscodecs

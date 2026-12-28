@@ -316,13 +316,13 @@ BOOL CShareazaURL::ParseHTTP(const wchar_t* pszURL, BOOL bResolve)
 		if ( pHost.sin6_port )
 			m_nPort = ntohs( pHost.sin6_port );
 		else
-			m_nPort = INTERNET_DEFAULT_HTTP_PORT;
+			m_nPort = 80;
 	}
 	else
 	{
 		SOCKADDR_IN saHost;
 
-		bResult = Network.Resolve( m_sAddress.c_str(), INTERNET_DEFAULT_HTTP_PORT, &saHost, bResolve );
+		bResult = Network.Resolve( m_sAddress.c_str(), 80, &saHost, bResolve );
 
 		m_pAddress	= saHost.sin_addr;
 		m_nPort		= htons( saHost.sin_port );
@@ -395,13 +395,13 @@ BOOL CShareazaURL::ParseHTTPS(const wchar_t* pszURL, BOOL bResolve)
 		if (pHost.sin6_port)
 			m_nPort = ntohs(pHost.sin6_port);
 		else
-			m_nPort = INTERNET_DEFAULT_HTTPS_PORT;
+			m_nPort = 443;
 	}
 	else
 	{
 		SOCKADDR_IN saHost;
 
-		bResult = Network.Resolve( m_sAddress.c_str(), INTERNET_DEFAULT_HTTPS_PORT, &saHost, bResolve);
+		bResult = Network.Resolve( m_sAddress.c_str(), 443, &saHost, bResolve);
 
 		m_pAddress = saHost.sin_addr;
 		m_nPort = htons(saHost.sin_port);
@@ -478,7 +478,7 @@ BOOL CShareazaURL::ParseFTP(const wchar_t* pszURL, BOOL bResolve, BOOL bFTPS)
 
 	SOCKADDR_IN saHost;
 
-	BOOL bResult = Network.Resolve( m_sAddress.c_str(), INTERNET_DEFAULT_FTP_PORT, &saHost, bResolve );
+	BOOL bResult = Network.Resolve( m_sAddress.c_str(), 21, &saHost, bResolve );
 
 	m_pAddress	= saHost.sin_addr;
 	m_nPort		= htons( saHost.sin_port );
@@ -742,6 +742,8 @@ BOOL CShareazaURL::ParseMagnet(const wchar_t* pszURL)
 			}
 			else if ( StartsWith( strValue, _P(L"http://") ) ||
 					  StartsWith( strValue, _P(L"http%3A//") ) ||
+					  StartsWith( strValue, _P(L"https://") ) ||
+					  StartsWith( strValue, _P(L"https%3A//") ) ||
 					  StartsWith( strValue, _P(L"udp://") ) ||
 					  StartsWith( strValue, _P(L"udp%3A//") ) ||
 					  StartsWith( strValue, _P(L"ftp://") ) ||
