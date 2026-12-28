@@ -4,6 +4,13 @@
 CUVLoop UVLoop;
 CUVWakeup UVWakeup;
 
+struct RunInLoopContext
+{
+	void (*pfn)(void*);
+	void* pContext;
+	HANDLE hDone;
+};
+
 CUVLoop::CUVLoop() :
 	m_loop{},
 	m_async{},
@@ -51,11 +58,17 @@ void CUVLoop::Stop()
 	if ( ! m_bRunning.exchange( false ) )
 		return;
 
-	Post( [ this ]() { uv_stop( &m_loop ); } );
+	Post( StopLoopThunk, this );
 
 	uv_thread_t self = uv_thread_self();
 	if ( ! uv_thread_equal( &m_thread, &self ) )
 		uv_thread_join( &m_thread );
+}
+
+void CUVLoop::StopLoopThunk(void* pContext)
+{
+	CUVLoop* pLoop = static_cast< CUVLoop* >( pContext );
+	uv_stop( &pLoop->m_loop );
 }
 
 bool CUVLoop::IsRunning() const
@@ -80,20 +93,27 @@ void CUVLoop::Wakeup()
 		uv_async_send( &m_async );
 }
 
-void CUVLoop::Post(std::function<void()> fn)
+void CUVLoop::Post(void (*pfn)(void*), void* pContext)
 {
+	if ( pfn == NULL )
+		return;
+
+	UVTask task = { pfn, pContext };
 	{
 		std::lock_guard< std::mutex > oLock( m_queueSection );
-		m_queue.push_back( std::move( fn ) );
+		m_queue.push_back( task );
 	}
 	Wakeup();
 }
 
-void CUVLoop::RunInLoop(std::function<void()> fn)
+void CUVLoop::RunInLoop(void (*pfn)(void*), void* pContext)
 {
+	if ( pfn == NULL )
+		return;
+
 	if ( IsLoopThread() )
 	{
-		fn();
+		pfn( pContext );
 		return;
 	}
 
@@ -101,20 +121,24 @@ void CUVLoop::RunInLoop(std::function<void()> fn)
 	if ( ! hDone )
 		return;
 
-	Post( [ fn = std::move( fn ), hDone ]()
-	{
-		fn();
-		SetEvent( hDone );
-	} );
+	RunInLoopContext oContext = { pfn, pContext, hDone };
+	Post( RunInLoopThunk, &oContext );
 
 	if ( WaitForSingleObject( hDone, 5000 ) == WAIT_TIMEOUT )
 		wprintf( L"WARNING: CUVLoop::RunInLoop timed out.\n" );
 	CloseHandle( hDone );
 }
 
+void CUVLoop::RunInLoopThunk(void* pContext)
+{
+	RunInLoopContext* pTask = static_cast< RunInLoopContext* >( pContext );
+	pTask->pfn( pTask->pContext );
+	SetEvent( pTask->hDone );
+}
+
 void CUVLoop::DrainQueue()
 {
-	std::deque< std::function<void()> > queue;
+	std::deque< UVTask > queue;
 	{
 		std::lock_guard< std::mutex > oLock( m_queueSection );
 		queue.swap( m_queue );
@@ -122,9 +146,9 @@ void CUVLoop::DrainQueue()
 
 	while ( ! queue.empty() )
 	{
-		auto fn = std::move( queue.front() );
+		UVTask task = queue.front();
 		queue.pop_front();
-		fn();
+		task.pfn( task.pContext );
 	}
 }
 
@@ -164,15 +188,17 @@ void CUVLoop::ThreadEntry()
 	uv_run( &m_loop, UV_RUN_DEFAULT );
 
 	// Force-close any handles left behind by late shutdown, then drain close callbacks.
-	uv_walk( &m_loop, []( uv_handle_t* handle, void* )
-	{
-		if ( ! uv_is_closing( handle ) )
-			uv_close( handle, NULL );
-	}, NULL );
+	uv_walk( &m_loop, CloseHandleIfOpen, NULL );
 	uv_run( &m_loop, UV_RUN_DEFAULT );
 
 	m_bReady.store( false );
 	uv_loop_close( &m_loop );
+}
+
+void CUVLoop::CloseHandleIfOpen(uv_handle_t* handle, void* /*pContext*/)
+{
+	if ( ! uv_is_closing( handle ) )
+		uv_close( handle, NULL );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -187,6 +213,40 @@ CUVWakeup::~CUVWakeup()
 	Clear();
 }
 
+struct WatchContext
+{
+	CUVWakeup* pOwner;
+	SOCKET hSocket;
+	HANDLE hWakeup;
+	int nEvents;
+};
+
+void CUVWakeup::WatchThunk(void* pContext)
+{
+	WatchContext* pWatch = static_cast< WatchContext* >( pContext );
+	pWatch->pOwner->WatchOnLoop( pWatch->hSocket, pWatch->hWakeup, pWatch->nEvents );
+	delete pWatch;
+}
+
+struct UnwatchContext
+{
+	CUVWakeup* pOwner;
+	SOCKET hSocket;
+};
+
+void CUVWakeup::UnwatchThunk(void* pContext)
+{
+	UnwatchContext* pUnwatch = static_cast< UnwatchContext* >( pContext );
+	pUnwatch->pOwner->UnwatchOnLoop( pUnwatch->hSocket );
+	delete pUnwatch;
+}
+
+void CUVWakeup::ClearThunk(void* pContext)
+{
+	CUVWakeup* pOwner = static_cast< CUVWakeup* >( pContext );
+	pOwner->ClearOnLoop();
+}
+
 void CUVWakeup::Watch(SOCKET hSocket, HANDLE hWakeup, int nEvents)
 {
 	if ( hSocket == INVALID_SOCKET || ! UVLoop.IsRunning() )
@@ -198,10 +258,8 @@ void CUVWakeup::Watch(SOCKET hSocket, HANDLE hWakeup, int nEvents)
 	}
 	else
 	{
-		UVLoop.Post( [ this, hSocket, hWakeup, nEvents ]()
-		{
-			WatchOnLoop( hSocket, hWakeup, nEvents );
-		} );
+		WatchContext* pContext = new WatchContext{ this, hSocket, hWakeup, nEvents };
+		UVLoop.Post( WatchThunk, pContext );
 	}
 }
 
@@ -216,10 +274,8 @@ void CUVWakeup::Unwatch(SOCKET hSocket)
 	}
 	else
 	{
-		UVLoop.Post( [ this, hSocket ]()
-		{
-			UnwatchOnLoop( hSocket );
-		} );
+		UnwatchContext* pContext = new UnwatchContext{ this, hSocket };
+		UVLoop.Post( UnwatchThunk, pContext );
 	}
 }
 
@@ -227,16 +283,7 @@ void CUVWakeup::Clear()
 {
 	if ( UVLoop.IsRunning() )
 	{
-		UVLoop.RunInLoop( [ this ]()
-		{
-			for ( auto& [hSocket, entry] : m_entries )
-			{
-				uv_poll_stop( entry.poll );
-				entry.poll->data = NULL;
-				uv_close( reinterpret_cast< uv_handle_t* >( entry.poll ), OnClosed );
-			}
-			m_entries.clear();
-		} );
+		UVLoop.RunInLoop( ClearThunk, this );
 	}
 	else
 	{
@@ -245,6 +292,17 @@ void CUVWakeup::Clear()
 			delete entry.poll;
 		m_entries.clear();
 	}
+}
+
+void CUVWakeup::ClearOnLoop()
+{
+	for ( auto& [hSocket, entry] : m_entries )
+	{
+		uv_poll_stop( entry.poll );
+		entry.poll->data = NULL;
+		uv_close( reinterpret_cast< uv_handle_t* >( entry.poll ), OnClosed );
+	}
+	m_entries.clear();
 }
 
 void CUVWakeup::WatchOnLoop(SOCKET hSocket, HANDLE hWakeup, int nEvents)

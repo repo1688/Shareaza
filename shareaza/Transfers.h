@@ -51,6 +51,11 @@ private:
 	static void OnUVTimerClosed(uv_handle_t* handle);
 	static void OnUVPoll(uv_poll_t* handle, int status, int events);
 	static void OnUVPollClosed(uv_handle_t* handle);
+	static void StartUVTimerThunk(void* pContext);
+	static void StopUVTimerThunk(void* pContext);
+	static void StartPollThunk(void* pContext);
+	static void StopPollThunk(void* pContext);
+	static void WakeupWriterThunk(void* pContext);
 };
 
 extern CTransfers Transfers;

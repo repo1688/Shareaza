@@ -19,6 +19,89 @@ CTransfers Transfers;
 //////////////////////////////////////////////////////////////////////
 // CTransfers construction
 
+// Native (non-lambda) UVLoop task contexts
+struct StartPollContext
+{
+	CTransfers* pOwner;
+	CTransfer* pTransfer;
+	SOCKET hSocket;
+	uint64_t nGen;
+};
+
+struct StopPollContext
+{
+	CTransfers* pOwner;
+	CTransfer* pTransfer;
+	uint64_t nGen;
+};
+
+struct WakeupWriterContext
+{
+	CTransfers* pOwner;
+	CTransfer* pTransfer;
+};
+
+void CTransfers::StartUVTimerThunk(void* pContext)
+{
+	CTransfers* pOwner = static_cast< CTransfers* >( pContext );
+	if ( ! pOwner->m_bTimerInitialized )
+	{
+		uv_timer_init( UVLoop.GetLoop(), &pOwner->m_uvTimer );
+		pOwner->m_uvTimer.data = pOwner;
+		pOwner->m_bTimerInitialized = true;
+	}
+	uint32_t nRest = Settings.General.MinTransfersRest;
+	if ( nRest < 1 ) nRest = 1;
+	if ( nRest > 100 ) nRest = 100;
+	uv_timer_start( &pOwner->m_uvTimer, OnUVTimer, 0, nRest );
+}
+
+void CTransfers::StopUVTimerThunk(void* pContext)
+{
+	CTransfers* pOwner = static_cast< CTransfers* >( pContext );
+	if ( pOwner->m_bTimerInitialized )
+	{
+		uv_timer_stop( &pOwner->m_uvTimer );
+		uv_close( reinterpret_cast< uv_handle_t* >( &pOwner->m_uvTimer ), OnUVTimerClosed );
+		pOwner->m_bTimerInitialized = false;
+	}
+	for ( auto& [pTransfer, poll] : pOwner->m_pPolls )
+	{
+		poll->data = NULL;
+		uv_poll_stop( poll );
+		uv_close( reinterpret_cast< uv_handle_t* >( poll ), OnUVPollClosed );
+	}
+	pOwner->m_pPolls.clear();
+}
+
+void CTransfers::StartPollThunk(void* pContext)
+{
+	StartPollContext* pTask = static_cast< StartPollContext* >( pContext );
+	pTask->pOwner->StartPoll( pTask->pTransfer, pTask->hSocket, pTask->nGen );
+	delete pTask;
+}
+
+void CTransfers::StopPollThunk(void* pContext)
+{
+	StopPollContext* pTask = static_cast< StopPollContext* >( pContext );
+	pTask->pOwner->StopPoll( pTask->pTransfer, pTask->nGen );
+	delete pTask;
+}
+
+void CTransfers::WakeupWriterThunk(void* pContext)
+{
+	WakeupWriterContext* pTask = static_cast< WakeupWriterContext* >( pContext );
+	CTransfers* pOwner = pTask->pOwner;
+	CTransfer* pTransfer = pTask->pTransfer;
+	delete pTask;
+	CQuickLock oLock( pOwner->m_pSection );
+	if ( std::find( pOwner->m_pList.begin(), pOwner->m_pList.end(), pTransfer ) == pOwner->m_pList.end() )
+		return;
+	auto it = pOwner->m_pPolls.find( pTransfer );
+	if ( it != pOwner->m_pPolls.end() )
+		uv_poll_start( it->second, UV_READABLE | UV_WRITABLE, OnUVPoll );
+}
+
 CTransfers::CTransfers() :
 	m_bActive( false ),
 	m_uvTimer{},
@@ -85,19 +168,7 @@ BOOL CTransfers::StartThread()
 	if ( ! m_hTimerClosed )
 		m_hTimerClosed = CreateEvent( NULL, TRUE, FALSE, NULL );
 
-	UVLoop.RunInLoop( [ this ]()
-	{
-		if ( ! m_bTimerInitialized )
-		{
-			uv_timer_init( UVLoop.GetLoop(), &m_uvTimer );
-			m_uvTimer.data = this;
-			m_bTimerInitialized = true;
-		}
-		uint32_t nRest = Settings.General.MinTransfersRest;
-		if ( nRest < 1 ) nRest = 1;
-		if ( nRest > 100 ) nRest = 100;
-		uv_timer_start( &m_uvTimer, OnUVTimer, 0, nRest );
-	} );
+	UVLoop.RunInLoop( StartUVTimerThunk, this );
 
 	return TRUE;
 }
@@ -110,23 +181,7 @@ void CTransfers::StopThread()
 	if ( m_hTimerClosed )
 		ResetEvent( m_hTimerClosed );
 
-	UVLoop.RunInLoop( [ this ]()
-	{
-		if ( m_bTimerInitialized )
-		{
-			uv_timer_stop( &m_uvTimer );
-			uv_close( reinterpret_cast< uv_handle_t* >( &m_uvTimer ), OnUVTimerClosed );
-			m_bTimerInitialized = false;
-		}
-
-		for ( auto& [pTransfer, poll] : m_pPolls )
-		{
-			poll->data = NULL;
-			uv_poll_stop( poll );
-			uv_close( reinterpret_cast< uv_handle_t* >( poll ), OnUVPollClosed );
-		}
-		m_pPolls.clear();
-	} );
+	UVLoop.RunInLoop( StopUVTimerThunk, this );
 
 	if ( m_hTimerClosed )
 	{
@@ -172,10 +227,7 @@ void CTransfers::Add(CTransfer* pTransfer)
 	{
 		// Post (not RunInLoop) while holding m_pSection: OnUVPoll also takes this
 		// lock, so a synchronous wait here could deadlock the UVLoop thread.
-		UVLoop.Post( [ this, pTransfer, hSocket, nGen ]()
-		{
-			StartPoll( pTransfer, hSocket, nGen );
-		} );
+		UVLoop.Post( StartPollThunk, new StartPollContext{ this, pTransfer, hSocket, nGen } );
 	}
 }
 
@@ -198,10 +250,7 @@ void CTransfers::Remove(CTransfer* pTransfer)
 	}
 	else
 	{
-		UVLoop.Post( [ this, pTransfer, nGen ]()
-		{
-			StopPoll( pTransfer, nGen );
-		} );
+		UVLoop.Post( StopPollThunk, new StopPollContext{ this, pTransfer, nGen } );
 	}
 }
 
@@ -251,15 +300,7 @@ void CTransfers::WakeupWriter(CTransfer* pTransfer)
 	// writable poll was disarmed after its buffer drained.
 	if ( ! UVLoop.IsRunning() )
 		return;
-	UVLoop.Post( [ this, pTransfer ]()
-	{
-		CQuickLock oLock( m_pSection );
-		if ( std::find( m_pList.begin(), m_pList.end(), pTransfer ) == m_pList.end() )
-			return;
-		auto it = m_pPolls.find( pTransfer );
-		if ( it != m_pPolls.end() )
-			uv_poll_start( it->second, UV_READABLE | UV_WRITABLE, OnUVPoll );
-	} );
+	UVLoop.Post( WakeupWriterThunk, new WakeupWriterContext{ this, pTransfer } );
 }
 
 void CTransfers::StopPoll(CTransfer* pTransfer, uint64_t nGen)

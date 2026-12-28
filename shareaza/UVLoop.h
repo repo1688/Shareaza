@@ -3,7 +3,6 @@
 #include <uv.h>
 #include <atomic>
 #include <deque>
-#include <functional>
 #include <mutex>
 #include <unordered_map>
 
@@ -32,6 +31,10 @@ private:
 
 	void WatchOnLoop(SOCKET hSocket, HANDLE hWakeup, int nEvents);
 	void UnwatchOnLoop(SOCKET hSocket);
+	void ClearOnLoop();
+	static void WatchThunk(void* pContext);
+	static void UnwatchThunk(void* pContext);
+	static void ClearThunk(void* pContext);
 	static void OnPoll(uv_poll_t* handle, int status, int events);
 	static void OnClosed(uv_handle_t* handle);
 };
@@ -49,10 +52,16 @@ public:
 
 	uv_loop_t* GetLoop();
 	void Wakeup();
-	void Post(std::function<void()> fn);
-	void RunInLoop(std::function<void()> fn);
+	void Post(void (*pfn)(void*), void* pContext);
+	void RunInLoop(void (*pfn)(void*), void* pContext);
 
 private:
+	struct UVTask
+	{
+		void (*pfn)(void*);
+		void* pContext;
+	};
+
 	uv_loop_t m_loop;
 	uv_async_t m_async;
 	uv_thread_t m_thread;
@@ -60,12 +69,15 @@ private:
 	std::atomic<bool> m_bRunning;
 	std::atomic<bool> m_bReady;
 	std::mutex m_queueSection;
-	std::deque< std::function<void()> > m_queue;
+	std::deque< UVTask > m_queue;
 
 	void DrainQueue();
 	void ThreadEntry();
 	static void OnAsync(uv_async_t* handle);
 	static void ThreadThunk(void* arg);
+	static void StopLoopThunk(void* pContext);
+	static void RunInLoopThunk(void* pContext);
+	static void CloseHandleIfOpen(uv_handle_t* handle, void* pContext);
 };
 
 extern CUVLoop UVLoop;
