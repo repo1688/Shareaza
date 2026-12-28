@@ -302,7 +302,7 @@ public:
 	BOOL OnError(CBTTrackerPacket* pPacket);
 
 protected:
-	volatile LONG				m_dwRef;			// Reference counter
+	std::atomic<LONG>			m_dwRef;			// Reference counter
 	bool						m_bHTTP;			// HTTP - TRUE, UDP - FALSE.
 	std::wstring						m_sURL;				// Tracker full URL
 	SOCKADDR_IN					m_pHost;			// Resolved tracker address (UDP)

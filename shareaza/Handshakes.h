@@ -22,7 +22,7 @@ public:
 	BOOL IsConnectedTo(const IN6_ADDR* pAddress) const;				// Looks for the IP in the handshake objects list
 
 protected:
-	uint32_t m_nStableCount;				// The number of connections our listening socket has received
+	std::atomic<uint32_t> m_nStableCount;				// The number of connections our listening socket has received
 	uint64_t m_tStableTime;				// The time at least one has been connected (do)
 	SOCKET m_hSocket;					// Our one listening socket
 	SOCKET m_hSocketIPv6;				// Our one listening socket

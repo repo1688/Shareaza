@@ -389,7 +389,7 @@ BOOL CLibrary::ThreadScan()
 	}
 
 	// Scan was requested by Library.Update( true ) call
-	BOOL bForcedScan = InterlockedCompareExchange( &m_nForcedUpdate, FALSE, TRUE );
+	BOOL bForcedScan = m_nForcedUpdate.exchange( FALSE, std::memory_order_acq_rel );
 
 	// If folders not watched then scan them at periodic basis
 	// (default is one time per 5 seconds)

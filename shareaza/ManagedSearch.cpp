@@ -60,7 +60,7 @@ CManagedSearch::~CManagedSearch()
 
 void CManagedSearch::Start()
 {
-	if ( InterlockedCompareExchange( (LONG*)&m_bActive, TRUE, FALSE ) )
+	if ( m_bActive.exchange( TRUE, std::memory_order_acq_rel ) )
 		return;
 
 	CQuickLock oLock( SearchManager.m_pSection );
@@ -76,7 +76,7 @@ void CManagedSearch::Start()
 
 void CManagedSearch::Stop()
 {
-	if ( InterlockedCompareExchange( (LONG*)&m_bActive, FALSE, TRUE ) )
+	if ( m_bActive.exchange( FALSE, std::memory_order_acq_rel ) )
 		Datagrams.PurgeToken( this );
 
 	CQuickLock oLock( SearchManager.m_pSection );

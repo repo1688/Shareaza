@@ -958,8 +958,9 @@ private:
 		{
 			if ( CRazaMutex::Lock( dwTimeout ) )
 			{
-				InterlockedIncrement( &m_nEnterCount );
-				InterlockedCompareExchange( &m_nThreadId, (LONG)GetCurrentThreadId(), 0 );
+				m_nEnterCount.fetch_add( 1, std::memory_order_relaxed );
+				LONG nExpectedThread = 0;
+				m_nThreadId.compare_exchange_strong( nExpectedThread, (LONG)GetCurrentThreadId(), std::memory_order_relaxed );
 				return TRUE;
 			}
 			else
@@ -968,13 +969,13 @@ private:
 
 		virtual BOOL Unlock()
 		{
-			if ( m_nThreadId && InterlockedDecrement( &m_nEnterCount ) == 0 )
-				InterlockedExchange( &m_nThreadId, 0 );
+			if ( m_nThreadId.load( std::memory_order_relaxed ) && m_nEnterCount.fetch_sub( 1, std::memory_order_acq_rel ) - 1 == 0 )
+				m_nThreadId.store( 0, std::memory_order_relaxed );
 			return CRazaMutex::Unlock();
 		}
 
-		volatile LONG m_nThreadId;		// Owner thread
-		volatile LONG m_nEnterCount;	// Re-enter counter
+		std::atomic<LONG> m_nThreadId;		// Owner thread
+		std::atomic<LONG> m_nEnterCount;	// Re-enter counter
 
 	private:
 		CMutexEx(const CMutexEx&);

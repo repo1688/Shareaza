@@ -25,7 +25,7 @@ private:
 	CRazaEvent			m_pCancel;		// Thread cancel event (signaled if abort requested)
 	uint32_t			m_nThreadID;	// Thread ID
 	CRazaEvent			m_pWakeup;		// Thread wakeup event (optional)
-	volatile LONG	m_bCanceling;	// Thread is canceling
+	std::atomic<LONG>	m_bCanceling;	// Thread is canceling
 
 	static UINT ThreadStart(LPVOID pParam)
 	{
@@ -54,27 +54,27 @@ public:
 	{
 		m_pCancel.SetEvent();	// Ask thread for exit
 		m_pWakeup.SetEvent();	// Wakeup thread if any
-		if ( ! InterlockedCompareExchange( &m_bCanceling, TRUE, FALSE ) )
+		if ( ! m_bCanceling.exchange( TRUE, std::memory_order_acq_rel ) )
 		{
 			if ( m_nThreadID != GetCurrentThreadId() )
 			{
 				CRazaThread::CloseThread( m_nThreadID, dwTimeout );
 				m_nThreadID = 0;
 			}
-			InterlockedExchange( &m_bCanceling, FALSE );
+			m_bCanceling.store( FALSE, std::memory_order_relaxed );
 		}
 	}
 
 	inline void Wait() throw()
 	{
-		if ( ! InterlockedCompareExchange( &m_bCanceling, TRUE, FALSE ) )
+		if ( ! m_bCanceling.exchange( TRUE, std::memory_order_acq_rel ) )
 		{
 			if ( m_nThreadID != GetCurrentThreadId() )
 			{
 				CRazaThread::CloseThread( m_nThreadID, INFINITE );
 				m_nThreadID = 0;
 			}
-			InterlockedExchange( &m_bCanceling, FALSE );
+			m_bCanceling.store( FALSE, std::memory_order_relaxed );
 		}
 	}
 

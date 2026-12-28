@@ -1,5 +1,7 @@
 #pragma once
 
+#include <atomic>
+
 // MFC 移除阶段 6：CComObject 不再继承 MFC CCmdTarget，引用计数自实现。
 // 原 MFC 行为（ccmsupport/oleunk.cpp）：
 //   - 构造时 m_dwRef = 1（派生类构造末尾常置 0 表示“尚无持有者”）
@@ -11,22 +13,22 @@ class CComObject
 public:
 	ULONG ComAddRef()
 	{
-		return (ULONG)::InterlockedIncrement( &m_dwRef );
+		return (ULONG)( m_dwRef.fetch_add( 1, std::memory_order_relaxed ) + 1 );
 	}
 
 	ULONG ComRelease()
 	{
 		// 与 MFC CCmdTarget::InternalRelease 一致：已为 0 时不再减为负
-		if ( m_dwRef == 0 )
+		if ( m_dwRef.load( std::memory_order_relaxed ) == 0 )
 			return 0;
-		LONG lResult = ::InterlockedDecrement( &m_dwRef );
+		LONG lResult = m_dwRef.fetch_sub( 1, std::memory_order_acq_rel ) - 1;
 		if ( lResult == 0 )
 			delete this;
 		return (ULONG)lResult;
 	}
 
 	// 与 MFC CCmdTarget::m_dwRef 同语义：派生类可直接读写
-	LONG m_dwRef;
+	std::atomic<LONG> m_dwRef;
 
 protected:
 	CComObject() : m_dwRef( 1 ) {}

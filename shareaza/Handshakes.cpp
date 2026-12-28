@@ -355,7 +355,7 @@ BOOL CHandshakes::AcceptConnection()
 	Network.AcquireLocalAddress( hSocket, false, &pHost.sin_addr );
 
 	// We've listened for and accepted one more stable connection
-	InterlockedIncrement( (PLONG)&m_nStableCount ); // Use an interlocked function to do this in a thread-safe way
+	m_nStableCount.fetch_add( 1, std::memory_order_relaxed ); // Use an interlocked function to do this in a thread-safe way
 
 	// libuv-backed readiness for the accepted handshake socket
 	UVWakeup.Watch( hSocket, GetWakeupEvent(), UV_READABLE | UV_WRITABLE );
@@ -382,7 +382,7 @@ BOOL CHandshakes::AcceptConnectionIPv6()
 
 	
 	// We've listened for and accepted one more stable connection
-	InterlockedIncrement( (PLONG)&m_nStableCount ); // Use an interlocked function to do this in a thread-safe way
+	m_nStableCount.fetch_add( 1, std::memory_order_relaxed ); // Use an interlocked function to do this in a thread-safe way
 
 	// libuv-backed readiness for the accepted handshake socket
 	UVWakeup.Watch( hSocket, GetWakeupEvent(), UV_READABLE | UV_WRITABLE );

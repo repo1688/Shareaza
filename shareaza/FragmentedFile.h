@@ -143,7 +143,7 @@ protected:
 	Fragments::List				m_oFList;
 	uint32_t						m_nFileError;
 	std::wstring						m_sFileError;
-	volatile LONG				m_dwRef;
+	std::atomic<LONG>			m_dwRef;
 	const CDownload*			m_pDownload;	// Reference download object (optional)
 
 	BOOL	VirtualRead(QWORD nOffset, char* pBuffer, QWORD nBuffer, QWORD* pnRead);

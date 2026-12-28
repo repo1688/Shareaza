@@ -78,7 +78,7 @@ protected:
 	HANDLE		m_hFile;
 	BOOL		m_bExists;			// File exists before open
 	BOOL		m_bWrite;			// File opened for write operations
-	volatile LONG m_nRefCount;
+	std::atomic<LONG> m_nRefCount;
 	DefWrite	m_pDeferred[DEFERRED_MAX];
 	int32_t			m_nDeferred;
 

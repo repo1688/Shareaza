@@ -85,15 +85,15 @@ CFragmentedFile::~CFragmentedFile()
 
 ULONG CFragmentedFile::AddRef()
 {
-	return (ULONG)InterlockedIncrement( &m_dwRef );
+	return (ULONG)( m_dwRef.fetch_add( 1, std::memory_order_relaxed ) + 1 );
 }
 
 ULONG CFragmentedFile::Release()
 {
-	if ( m_dwRef == 0 )
+	if ( m_dwRef.load( std::memory_order_relaxed ) == 0 )
 		return 0;
 
-	ULONG ref_count = (ULONG)InterlockedDecrement( &m_dwRef );
+	ULONG ref_count = (ULONG)( m_dwRef.fetch_sub( 1, std::memory_order_acq_rel ) - 1 );
 	if ( ref_count )
 		return ref_count;
 	delete this;

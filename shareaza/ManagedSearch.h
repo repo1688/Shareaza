@@ -39,22 +39,22 @@ public:
 
 	inline bool IsActive() const
 	{
-		return ( m_bActive != FALSE );
+		return ( m_bActive.load( std::memory_order_relaxed ) != FALSE );
 	}
 
 	inline void SetActive(BOOL bActive)
 	{
-		InterlockedExchange( (LONG*)&m_bActive, bActive );
+		m_bActive.store( bActive, std::memory_order_relaxed );
 	}
 
 	inline void SetPriority(int32_t nPriority)
 	{
-		InterlockedExchange( (LONG*)&m_nPriority, nPriority );
+		m_nPriority.store( nPriority, std::memory_order_relaxed );
 	}
 
 	inline int32_t GetPriority()
 	{
-		return m_nPriority;
+		return m_nPriority.load( std::memory_order_relaxed );
 	}
 
 	inline static uint32_t Compress(const IN6_ADDR nAddress)
@@ -83,8 +83,8 @@ public:
 protected:
 	virtual ~CManagedSearch();
 
-	int32_t				m_nPriority;
-	BOOL			m_bActive;
+	std::atomic<int32_t>			m_nPriority;
+	std::atomic<BOOL>			m_bActive;
 	uint64_t			m_tLastG1;					// Time a G1 multicast search was sent
 	uint64_t			m_tLastG2;					// Time a G2 hub was last searched
 	CQuerySearchPtr m_pSearch;					// Search handler	

@@ -129,12 +129,12 @@ CTransferFile::~CTransferFile()
 
 ULONG CTransferFile::AddRef()
 {
-	return (ULONG)InterlockedIncrement( &m_nRefCount );
+	return (ULONG)( m_nRefCount.fetch_add( 1, std::memory_order_relaxed ) + 1 );
 }
 
 ULONG CTransferFile::Release()
 {
-	ULONG ref_count = (ULONG)InterlockedDecrement( &m_nRefCount );
+	ULONG ref_count = (ULONG)( m_nRefCount.fetch_sub( 1, std::memory_order_acq_rel ) - 1 );
 	if ( ref_count )
 		return ref_count;
 

@@ -17,7 +17,7 @@ protected:
 	CPacket(PROTOCOLID nProtocol); // Make a new CPacket object for the given protocol id, like Gnutella or eDonkey2000
 	virtual ~CPacket();            // The destructor is virtual, meaning classes that inherit from CPacket may replace it with their own destructor
 
-	volatile LONG m_nReference;		// The number of other objects that need this packet and point to it, 0 if everyone is done with it
+	std::atomic<LONG> m_nReference;		// The number of other objects that need this packet and point to it, 0 if everyone is done with it
 
 public:
 
@@ -412,14 +412,14 @@ public:
 	// Have this packet object remember that one more thing is referencing it
 	inline void AddRef()
 	{
-		InterlockedIncrement( &m_nReference );
+		m_nReference.fetch_add( 1, std::memory_order_relaxed );
 	}
 
 	// Tell this packet object that one less thing needs it
 	inline void Release()
 	{
-		assert( m_nReference > 0 && this );
-		if ( this != NULL && ! InterlockedDecrement( &m_nReference ) )
+		assert( m_nReference.load( std::memory_order_relaxed ) > 0 && this );
+		if ( this != NULL && m_nReference.fetch_sub( 1, std::memory_order_acq_rel ) - 1 == 0 )
 			Delete();
 	}
 

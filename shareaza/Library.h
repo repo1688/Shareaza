@@ -32,11 +32,11 @@ public:
 	mutable CMutexEx	m_pSection;
 
 protected:
-	volatile LONG	m_nUpdateCookie;		// Library cookie (ms)
-	volatile LONG	m_nScanCookie;			// Used by CLibraryFolder::ThreadScan()
+	std::atomic<LONG>	m_nUpdateCookie;		// Library cookie (ms)
+	std::atomic<LONG>	m_nScanCookie;			// Used by CLibraryFolder::ThreadScan()
 	volatile uint32_t	m_nScanCount;			// Library scan counter
 	volatile uint32_t	m_nScanTime;			// Last library scan time (ms)
-	volatile LONG	m_nForcedUpdate;		// Forced update request
+	std::atomic<LONG>	m_nForcedUpdate;		// Forced update request
 	volatile LONG	m_nSaveCookie;			// Library last save cookie (ms)
 	volatile uint32_t	m_nSaveTime;			// Library last save time (ms)
 	int32_t				m_nFileSwitch;			// Library next save slot number
@@ -45,12 +45,12 @@ protected:
 public:
 	inline uint32_t GetCookie() const
 	{
-		return m_nUpdateCookie;
+		return m_nUpdateCookie.load( std::memory_order_relaxed );
 	}
 
 	inline uint32_t GetScanCookie()
 	{
-		return (uint32_t)InterlockedIncrement( &m_nScanCookie );
+		return (uint32_t)( m_nScanCookie.fetch_add( 1, std::memory_order_relaxed ) + 1 );
 	}
 
 	inline uint32_t GetScanCount() const
@@ -63,10 +63,10 @@ public:
 	// bForce = true - Library has also disk changes so it must be rescanned.
 	inline void Update(bool bForce = false)
 	{
-		InterlockedExchange( &m_nUpdateCookie, (LONG)( uv_hrtime() / 1000000ull ) );
+		m_nUpdateCookie.store( (LONG)( uv_hrtime() / 1000000ull ), std::memory_order_relaxed );
 
 		if ( bForce )
-			InterlockedExchange( &m_nForcedUpdate, TRUE );
+			m_nForcedUpdate.store( TRUE, std::memory_order_relaxed );
 	}
 
 // File and Folder Operations
