@@ -684,32 +684,39 @@ std::wstring LoadFile(const wchar_t* pszPath)
 {
 	std::wstring strXML;
 
-	CRazaFile pFile;
-	if ( ! pFile.Open( pszPath, CRazaFile::modeRead ) )
+	HANDLE hFile = CreateFileW( pszPath, GENERIC_READ, 0, NULL,
+		OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
+	if ( hFile == INVALID_HANDLE_VALUE )
 		// File open error
 		return strXML;
 
-	uint32_t nByte = (uint32_t)pFile.GetLength();
+	LARGE_INTEGER liSize = {};
+	GetFileSizeEx( hFile, &liSize );
+	uint32_t nByte = (uint32_t)liSize.QuadPart;
 	if ( nByte > 4096 * 1024 )
+	{
 		// Too big file (> 4 MB)
+		CloseHandle( hFile );
 		return strXML;
+	}
 
 	std::vector< uint8_t > pBuf( nByte );
 	if ( pBuf.empty() )
-		// Out of memory
-		return strXML;
-
-	try
 	{
-		pFile.Read( pBuf.data(), nByte );
+		// Out of memory
+		CloseHandle( hFile );
+		return strXML;
 	}
-	catch ( const CRazaException& )
+
+	DWORD dwRead = 0;
+	if ( ! ReadFile( hFile, pBuf.data(), nByte, &dwRead, NULL ) )
 	{
 		// File read error
-		pFile.Abort();
+		CloseHandle( hFile );
 		return strXML;
 	}
-	pFile.Close();
+	CloseHandle( hFile );
+	nByte = dwRead;
 
 	uint8_t* pByte = pBuf.data();
 	if ( nByte >= 2 &&

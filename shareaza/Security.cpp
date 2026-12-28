@@ -917,13 +917,18 @@ BOOL CSecurity::FromXML(CXMLElement* pXML)
 BOOL CSecurity::Import(const wchar_t* pszFile)
 {
 	CBuffer pBuffer;
-	CRazaFile pFile;
-
-	if ( ! pFile.Open( pszFile, CRazaFile::modeRead ) ) return FALSE;
-	pBuffer.EnsureBuffer( (uint32_t)pFile.GetLength() );
-	pBuffer.m_nLength = (uint32_t)pFile.GetLength();
-	pFile.Read( pBuffer.m_pBuffer, pBuffer.m_nLength );
-	pFile.Close();
+	HANDLE hFile = CreateFileW( pszFile, GENERIC_READ, 0, NULL,
+		OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
+	if ( hFile == INVALID_HANDLE_VALUE ) return FALSE;
+	LARGE_INTEGER liSize = {};
+	GetFileSizeEx( hFile, &liSize );
+	pBuffer.EnsureBuffer( (uint32_t)liSize.QuadPart );
+	pBuffer.m_nLength = (uint32_t)liSize.QuadPart;
+	DWORD dwRead = 0;
+	if ( ! ReadFile( hFile, pBuffer.m_pBuffer, pBuffer.m_nLength, &dwRead, NULL ) )
+		CRazaFileException::ThrowOsError( GetLastError() );
+	pBuffer.m_nLength = dwRead;
+	CloseHandle( hFile );
 
 	CXMLElement* pXML = CXMLElement::FromBytes( pBuffer.m_pBuffer, pBuffer.m_nLength, TRUE );
 	BOOL bResult = FALSE;

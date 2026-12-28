@@ -124,15 +124,18 @@ BOOL CGProfile::Load()
 
 BOOL CGProfile::Save()
 {
-	CRazaFile pFile;
-	if ( ! pFile.Open( ( Settings.General.UserPath + L"\\Data\\Profile.xml" ).c_str(),
-		CRazaFile::modeWrite | CRazaFile::modeCreate ) )
+	HANDLE hFile = CreateFileW( ( Settings.General.UserPath + L"\\Data\\Profile.xml" ).c_str(),
+		GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL );
+	if ( hFile == INVALID_HANDLE_VALUE )
 		return FALSE;
 
 	std::string strUTF8 = UTF8Encode( m_pXML->ToString( TRUE, TRUE ) );
-	pFile.Write( strUTF8.c_str(), strUTF8.length() );
+	DWORD dwWritten = 0;
+	BOOL bOk = WriteFile( hFile, strUTF8.c_str(), (DWORD)strUTF8.length(), &dwWritten, NULL ) &&
+		dwWritten == strUTF8.length();
+	CloseHandle( hFile );
 
-	return TRUE;
+	return bOk;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -240,8 +243,9 @@ CG2Packet* CGProfile::CreateAvatar() const
 	if ( strPath.empty() )
 		return NULL;
 
-	CRazaFile pFile;
-	if ( ! pFile.Open( strPath.c_str(), CRazaFile::modeRead ) )
+	HANDLE hFile = CreateFileW( strPath.c_str(), GENERIC_READ, 0, NULL,
+		OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
+	if ( hFile == INVALID_HANDLE_VALUE )
 		return NULL;
 
 	int32_t nPos = strPath.rfind(  '\\'  );
@@ -255,11 +259,17 @@ CG2Packet* CGProfile::CreateAvatar() const
 	pPacket->WritePacket( G2_PACKET_NAME, pPacket->GetStringLen( strPath.c_str() ) );
 	pPacket->WriteString( strPath.c_str(), FALSE );
 
-	pPacket->WritePacket( G2_PACKET_BODY, (uint32_t)pFile.GetLength() );
-	if ( LPBYTE pBody = pPacket->WriteGetPointer( (uint32_t)pFile.GetLength() ) )
+	LARGE_INTEGER liSize = {};
+	GetFileSizeEx( hFile, &liSize );
+	DWORD dwSize = (DWORD)liSize.QuadPart;
+	pPacket->WritePacket( G2_PACKET_BODY, dwSize );
+	if ( LPBYTE pBody = pPacket->WriteGetPointer( dwSize ) )
 	{
-		pFile.Read( pBody, (uint32_t)pFile.GetLength() );
+		DWORD dwRead = 0;
+		if ( ! ReadFile( hFile, pBody, dwSize, &dwRead, NULL ) )
+			CRazaFileException::ThrowOsError( GetLastError() );
 	}
+	CloseHandle( hFile );
 
 	return pPacket;
 }

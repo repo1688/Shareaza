@@ -1045,8 +1045,9 @@ int32_t CHostCache::Import(const wchar_t* pszFile, BOOL bFreshOnly)
 			continue;
 		}
 
-		CRazaFile pFile;
-		if ( ! pFile.Open( strPath.c_str(), CRazaFile::modeRead | CRazaFile::shareDenyWrite | CRazaFile::osSequentialScan ) )
+		HANDLE hFile = CreateFileW( strPath.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL,
+			OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL );
+		if ( hFile == INVALID_HANDLE_VALUE )
 		{
 			wprintf( L"Failed to open file: %s\n", strPath.c_str() );
 			continue;
@@ -1056,20 +1057,21 @@ int32_t CHostCache::Import(const wchar_t* pszFile, BOOL bFreshOnly)
 		{
 			wprintf( L"Importing DC++ Hub List file: %s\n", strPath.c_str() );
 
-			nImported = ImportHubList( &pFile );
+			nImported = ImportHubList( hFile );
 		}
 		else if ( _wcsicmp( szExt, L".met" ) == 0 )
 		{
 			wprintf( L"Importing Server.met file: %s\n", strPath.c_str() );
 
-			nImported = ImportMET( &pFile );
+			nImported = ImportMET( hFile );
 		}
 		else if ( _wcsicmp( szExt, L".dat" ) == 0 )
 		{
 			wprintf( L"Importing Kademlia Nodes file: %s\n", strPath.c_str() );
 
-			nImported = ImportNodes( &pFile );
+			nImported = ImportNodes( hFile );
 		}
+		CloseHandle( hFile );
 		}
 		while ( ::FindNextFile( hFind, &wfd ) );
 		::FindClose( hFind );
@@ -1081,16 +1083,26 @@ int32_t CHostCache::Import(const wchar_t* pszFile, BOOL bFreshOnly)
 	return nImported;
 }
 
-int32_t CHostCache::ImportHubList(CRazaFile* pFile)
+static DWORD ReadHostCacheFile(HANDLE hFile, void* pBuffer, DWORD nCount)
 {
-	uint32_t nSize = (uint32_t)pFile->GetLength();
+	DWORD dwRead = 0;
+	if ( ! ::ReadFile( hFile, pBuffer, nCount, &dwRead, NULL ) )
+		return 0;
+	return dwRead;
+}
+
+int32_t CHostCache::ImportHubList(HANDLE hFile)
+{
+	LARGE_INTEGER liSize = {};
+	GetFileSizeEx( hFile, &liSize );
+	uint32_t nSize = (uint32_t)liSize.QuadPart;
 
 	CBuffer pBuffer;
 	if ( ! pBuffer.EnsureBuffer( nSize ) )
 		// Out of memory
 		return 0;
 
-	if ( pFile->Read( pBuffer.GetData(), nSize ) != nSize )
+	if ( ReadHostCacheFile( hFile, pBuffer.GetData(), nSize ) != nSize )
 		// File error
 		return 0;
 	pBuffer.m_nLength = nSize;
@@ -1154,10 +1166,10 @@ int32_t CHostCache::ImportHubList(CRazaFile* pFile)
 	return nHubs;
 }
 
-int32_t CHostCache::ImportMET(CRazaFile* pFile)
+int32_t CHostCache::ImportMET(HANDLE hFile)
 {
 	uint8_t nVersion = 0;
-	pFile->Read( &nVersion, sizeof(nVersion) );
+	ReadHostCacheFile( hFile,  &nVersion, sizeof(nVersion) );
 	if ( nVersion != 0xE0 &&
 		 nVersion != ED2K_MET &&
 		 nVersion != ED2K_MET_I64TAGS ) return 0;
@@ -1165,7 +1177,7 @@ int32_t CHostCache::ImportMET(CRazaFile* pFile)
 	int32_t nServers = 0;
 	uint32_t nCount = 0;
 
-	pFile->Read( &nCount, sizeof(nCount) );
+	ReadHostCacheFile( hFile,  &nCount, sizeof(nCount) );
 
 	while ( nCount-- > 0 )
 	{
@@ -1173,9 +1185,9 @@ int32_t CHostCache::ImportMET(CRazaFile* pFile)
 		uint16_t nPort;
 		uint32_t nTags;
 
-		if ( pFile->Read( &pAddress, sizeof(pAddress) ) != sizeof(pAddress) ) break;
-		if ( pFile->Read( &nPort, sizeof(nPort) ) != sizeof(nPort) ) break;
-		if ( pFile->Read( &nTags, sizeof(nTags) ) != sizeof(nTags) ) break;
+		if ( ReadHostCacheFile( hFile,  &pAddress, sizeof(pAddress) ) != sizeof(pAddress) ) break;
+		if ( ReadHostCacheFile( hFile,  &nPort, sizeof(nPort) ) != sizeof(nPort) ) break;
+		if ( ReadHostCacheFile( hFile,  &nTags, sizeof(nTags) ) != sizeof(nTags) ) break;
 
 		CQuickLock oLock( eDonkey.m_pSection );
 		CHostCacheHostPtr pServer = eDonkey.Add( &pAddress, nPort );
@@ -1183,7 +1195,7 @@ int32_t CHostCache::ImportMET(CRazaFile* pFile)
 		while ( nTags-- > 0 )
 		{
 			CEDTag pTag;
-			if ( ! pTag.Read( pFile ) ) break;
+			if ( ! pTag.Read( hFile ) ) break;
 			if ( pServer == NULL ) continue;
 
 			if ( pTag.Check( ED2K_ST_SERVERNAME, ED2K_TAG_STRING ) )
@@ -1214,22 +1226,22 @@ int32_t CHostCache::ImportMET(CRazaFile* pFile)
 	return nServers;
 }
 
-int32_t CHostCache::ImportNodes(CRazaFile* pFile)
+int32_t CHostCache::ImportNodes(HANDLE hFile)
 {
 	int32_t nServers = 0;
 	uint32_t nVersion = 0;
 
 	uint32_t nCount;
-	if ( pFile->Read( &nCount, sizeof( nCount ) ) != sizeof( nCount ) )
+	if ( ReadHostCacheFile( hFile,  &nCount, sizeof( nCount ) ) != sizeof( nCount ) )
 		return 0;
 	if ( nCount == 0 )
 	{
 		// New format
-		if ( pFile->Read( &nVersion, sizeof( nVersion ) ) != sizeof( nVersion ) )
+		if ( ReadHostCacheFile( hFile,  &nVersion, sizeof( nVersion ) ) != sizeof( nVersion ) )
 			return 0;
 		if ( nVersion == 1 )
 		{
-			if ( pFile->Read( &nCount, sizeof( nCount ) ) != sizeof( nCount ) )
+			if ( ReadHostCacheFile( hFile,  &nCount, sizeof( nCount ) ) != sizeof( nCount ) )
 				return 0;
 		}
 		else
@@ -1239,29 +1251,29 @@ int32_t CHostCache::ImportNodes(CRazaFile* pFile)
 	while ( nCount-- > 0 )
 	{
 		Hashes::Guid oGUID;
-		if ( pFile->Read( &oGUID[0], oGUID.byteCount ) != oGUID.byteCount )
+		if ( ReadHostCacheFile( hFile,  &oGUID[0], oGUID.byteCount ) != oGUID.byteCount )
 			break;
 		oGUID.validate();
 		IN_ADDR pAddress;
-		if ( pFile->Read( &pAddress, sizeof( pAddress ) ) != sizeof( pAddress ) )
+		if ( ReadHostCacheFile( hFile,  &pAddress, sizeof( pAddress ) ) != sizeof( pAddress ) )
 			break;
 		pAddress.s_addr = ntohl( pAddress.s_addr );
 		uint16_t nUDPPort;
-		if ( pFile->Read( &nUDPPort, sizeof( nUDPPort ) ) != sizeof( nUDPPort ) )
+		if ( ReadHostCacheFile( hFile,  &nUDPPort, sizeof( nUDPPort ) ) != sizeof( nUDPPort ) )
 			break;
 		uint16_t nTCPPort;
-		if ( pFile->Read( &nTCPPort, sizeof( nTCPPort ) ) != sizeof( nTCPPort ) )
+		if ( ReadHostCacheFile( hFile,  &nTCPPort, sizeof( nTCPPort ) ) != sizeof( nTCPPort ) )
 			break;
 		uint8_t nKADVersion = 0;
 		uint8_t nType = 0;
 		if ( nVersion == 1 )
 		{
-			if ( pFile->Read( &nKADVersion, sizeof( nKADVersion ) ) != sizeof( nKADVersion ) )
+			if ( ReadHostCacheFile( hFile,  &nKADVersion, sizeof( nKADVersion ) ) != sizeof( nKADVersion ) )
 				break;
 		}
 		else
 		{
-			if ( pFile->Read( &nType, sizeof( nType ) ) != sizeof( nType ) )
+			if ( ReadHostCacheFile( hFile,  &nType, sizeof( nType ) ) != sizeof( nType ) )
 				break;
 		}
 		if ( nType < 4 )
@@ -1521,20 +1533,32 @@ int32_t CHostCache::LoadDefaultServers(PROTOCOLID nProtocol)
 	}
 
 	// Legacy text format
-	CRazaStdioFile pFile;
-	if ( pFile.Open( strFile.c_str(), CRazaFile::modeRead | CRazaFile::shareDenyWrite | CRazaFile::osSequentialScan ) )
+	HANDLE hFile = CreateFileW( strFile.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL,
+		OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL );
+	if ( hFile != INVALID_HANDLE_VALUE )
 	{
 		wprintf( L"Loading default server list for %s: %s\n", protocolNames[ nProtocol ], strFile.c_str() );
 
 		for (;;)
 		{
 			std::wstring strLine;
-			if ( ! pFile.ReadString( strLine ) )
+			char ch;
+			DWORD dwRead = 0;
+			BOOL bAny = FALSE;
+			while ( ::ReadFile( hFile, &ch, 1, &dwRead, NULL ) && dwRead == 1 )
+			{
+				if ( ch == '\n' ) break;
+				if ( ch == '\r' ) continue;
+				bAny = TRUE;
+				strLine += (wchar_t)(uint8_t)ch;
+			}
+			if ( ! bAny && ! ( dwRead == 1 && ch == '\n' ) )
 				// End of file
 				break;
 
 			ProcessServerLine( strLine, nProtocol, nServers );
 		}
+		CloseHandle( hFile );
 	}
 
 	return nServers;

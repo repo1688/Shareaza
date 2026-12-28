@@ -1396,13 +1396,21 @@ BOOL CEDTag::Read(CEDPacket* pPacket, BOOL bUnicode)
 //////////////////////////////////////////////////////////////////////
 // CEDTag read from file
 
-BOOL CEDTag::Read(CRazaFile* pFile)
+static DWORD ReadNativeFile(HANDLE hFile, void* pBuffer, DWORD nCount)
+{
+	DWORD dwRead = 0;
+	if ( ! ::ReadFile( hFile, pBuffer, nCount, &dwRead, NULL ) )
+		return 0;
+	return dwRead;
+}
+
+BOOL CEDTag::Read(HANDLE hFile)
 {
 	uint16_t nLen;
 
 	Clear();
 
-	if ( pFile->Read( &m_nType, sizeof(m_nType) ) != sizeof(m_nType) )
+	if ( ReadNativeFile( hFile, &m_nType, sizeof(m_nType) ) != sizeof(m_nType) )
 		return FALSE;
 
 	if ( m_nType & 0x80 )
@@ -1412,13 +1420,13 @@ BOOL CEDTag::Read(CRazaFile* pFile)
 	}
 	else
 	{
-		if ( pFile->Read( &nLen, sizeof(nLen) ) != sizeof(nLen) )
+		if ( ReadNativeFile( hFile, &nLen, sizeof(nLen) ) != sizeof(nLen) )
 			return FALSE;
 	}
 
 	if ( nLen == 1 )
 	{
-		if ( pFile->Read( &m_nKey, sizeof(m_nKey) ) != sizeof(m_nKey) )
+		if ( ReadNativeFile( hFile, &m_nKey, sizeof(m_nKey) ) != sizeof(m_nKey) )
 			return FALSE;
 	}
 	else if ( nLen > 1 )
@@ -1426,7 +1434,7 @@ BOOL CEDTag::Read(CRazaFile* pFile)
 		std::vector< CHAR > psz( nLen + 1 );
 		if ( ! psz.data() )
 			return FALSE;
-		if ( pFile->Read( psz.data(), nLen ) != nLen )
+		if ( ReadNativeFile( hFile, psz.data(), nLen ) != nLen )
 			return FALSE;
 		psz[ nLen ] = 0;
 		m_sKey = WideFromAscii( psz.data() );
@@ -1435,19 +1443,19 @@ BOOL CEDTag::Read(CRazaFile* pFile)
 	switch ( m_nType )
 	{
 	case ED2K_TAG_HASH:
-		if ( pFile->Read( &m_oValue[ 0 ], Hashes::Ed2kHash::byteCount ) != Hashes::Ed2kHash::byteCount )
+		if ( ReadNativeFile( hFile, &m_oValue[ 0 ], Hashes::Ed2kHash::byteCount ) != Hashes::Ed2kHash::byteCount )
 			return FALSE;
 		m_oValue.validate();
 		break;
 
 	case ED2K_TAG_STRING:
-		if ( pFile->Read( &nLen, sizeof(nLen) ) != sizeof(nLen) )
+		if ( ReadNativeFile( hFile, &nLen, sizeof(nLen) ) != sizeof(nLen) )
 			return FALSE;
 		{
 			std::vector< CHAR > psz( nLen );
 			if ( ! psz.data() )
 				return FALSE;
-			if ( pFile->Read( psz.data(), nLen ) != nLen )
+			if ( ReadNativeFile( hFile, psz.data(), nLen ) != nLen )
 				return FALSE;
 			m_sValue = UTF8Decode( psz.data(), nLen );
 		}
@@ -1456,12 +1464,12 @@ BOOL CEDTag::Read(CRazaFile* pFile)
 	case ED2K_TAG_BLOB:
 		{
 			uint32_t nBlolbLen;
-			if ( pFile->Read( &nBlolbLen, sizeof(nBlolbLen) ) != sizeof(nBlolbLen) )
+			if ( ReadNativeFile( hFile, &nBlolbLen, sizeof(nBlolbLen) ) != sizeof(nBlolbLen) )
 				return FALSE;
 			std::vector< CHAR > psz( nBlolbLen );
 			if ( ! psz.data() )
 				return FALSE;
-			if ( pFile->Read( psz.data(), nBlolbLen ) != nBlolbLen )
+			if ( ReadNativeFile( hFile, psz.data(), nBlolbLen ) != nBlolbLen )
 				return FALSE;
 			CopyMemory( ( m_sValue.resize( std::max( size_t( ( nBlolbLen + 1 ) / sizeof( wchar_t ) ), m_sValue.size() ) ), &m_sValue[0] ), psz.data(), nBlolbLen );
 			m_sValue.resize( ( nBlolbLen + 1 ) / sizeof( wchar_t ) );
@@ -1472,7 +1480,7 @@ BOOL CEDTag::Read(CRazaFile* pFile)
 	case ED2K_TAG_FLOAT:
 		{
 			uint32_t nValue;
-			if ( pFile->Read( &nValue, sizeof(nValue) ) != sizeof(nValue) )
+			if ( ReadNativeFile( hFile, &nValue, sizeof(nValue) ) != sizeof(nValue) )
 				return FALSE;
 			m_nValue = nValue;
 		}
@@ -1481,7 +1489,7 @@ BOOL CEDTag::Read(CRazaFile* pFile)
 	case ED2K_TAG_UINT16:
 		{
 			uint16_t nValue;
-			if ( pFile->Read( &nValue, sizeof(nValue) ) != sizeof(nValue) )
+			if ( ReadNativeFile( hFile, &nValue, sizeof(nValue) ) != sizeof(nValue) )
 				return FALSE;
 			m_nValue = nValue;
 			m_nType = ED2K_TAG_INT;
@@ -1491,7 +1499,7 @@ BOOL CEDTag::Read(CRazaFile* pFile)
 	case ED2K_TAG_UINT8:
 		{
 			uint8_t nValue;
-			if ( pFile->Read( &nValue, sizeof(nValue) ) != sizeof(nValue) )
+			if ( ReadNativeFile( hFile, &nValue, sizeof(nValue) ) != sizeof(nValue) )
 				return FALSE;
 			m_nValue = nValue;
 			m_nType = ED2K_TAG_INT;
@@ -1499,7 +1507,7 @@ BOOL CEDTag::Read(CRazaFile* pFile)
 		break;
 
 	case ED2K_TAG_UINT64:
-		if ( pFile->Read( &m_nValue, sizeof(m_nValue) ) != sizeof(m_nValue) )
+		if ( ReadNativeFile( hFile, &m_nValue, sizeof(m_nValue) ) != sizeof(m_nValue) )
 			return FALSE;
 		m_nType = ED2K_TAG_INT;
 		break;
@@ -1513,7 +1521,7 @@ BOOL CEDTag::Read(CRazaFile* pFile)
 			std::vector< CHAR > psz( nLen );
 			if ( ! psz.data() )
 				return FALSE;
-			if ( pFile->Read( psz.data(), nLen ) != nLen )
+			if ( ReadNativeFile( hFile, psz.data(), nLen ) != nLen )
 				return FALSE;
 			m_sValue = UTF8Decode( psz.data(), nLen );
 		}

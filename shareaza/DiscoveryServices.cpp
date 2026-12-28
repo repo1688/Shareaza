@@ -605,17 +605,23 @@ void CDiscoveryServices::AddDefaults()
 	}
 
 	// Legacy text format
-	CRazaFile pFile;
-	if ( pFile.Open( strFile.c_str(), CRazaFile::modeRead ) )			// Load default list from file if possible
+	HANDLE hFile = CreateFileW( strFile.c_str(), GENERIC_READ, 0, NULL,
+		OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );			// Load default list from file if possible
+	if ( hFile != INVALID_HANDLE_VALUE )
 	{
 		wprintf( L"Loading default discovery service list: %s\n", strFile.c_str() );
 
 		try
 		{
+			LARGE_INTEGER liSize = {};
+			GetFileSizeEx( hFile, &liSize );
 			CBuffer pBuffer;
-			pBuffer.EnsureBuffer( (uint32_t)pFile.GetLength() );
-			pBuffer.m_nLength = (uint32_t)pFile.GetLength();
-			pFile.Read( pBuffer.m_pBuffer, pBuffer.m_nLength );
+			pBuffer.EnsureBuffer( (uint32_t)liSize.QuadPart );
+			pBuffer.m_nLength = (uint32_t)liSize.QuadPart;
+			DWORD dwRead = 0;
+			if ( ! ::ReadFile( hFile, pBuffer.m_pBuffer, pBuffer.m_nLength, &dwRead, NULL ) )
+				CRazaFileException::ThrowOsError( GetLastError() );
+			pBuffer.m_nLength = dwRead;
 
 			std::wstring strLine;
 			while ( pBuffer.ReadLine( strLine ) )
@@ -633,9 +639,9 @@ void CDiscoveryServices::AddDefaults()
 		}
 		catch ( const CRazaException& )
 		{
-			pFile.Abort();
 			wprintf( L"Failed to load discovery service list: %s\n", strFile.c_str() );
 		}
+		CloseHandle( hFile );
 	}
 	else
 		wprintf( L"Failed to load discovery service list: %s\n", strFile.c_str() );
@@ -1966,30 +1972,45 @@ BOOL CDiscoveryServices::RunWebCacheFile()
 
 	const CBuffer* pBuffer = m_pRequest.GetResponseBuffer();
 
-	CRazaMemFile pFile;
-	pFile.Write( pBuffer->m_pBuffer, pBuffer->m_nLength );
-	pFile.Seek( 0, CRazaFile::begin );
-
-	if ( ! pLock.Lock( 250 ) )
+	std::wstring strTempPath = Settings.General.Path + L"\\Data\\WebCache.tmp";
+	HANDLE hFile = CreateFileW( strTempPath.c_str(), GENERIC_READ | GENERIC_WRITE,
+		0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE, NULL );
+	if ( hFile == INVALID_HANDLE_VALUE )
 		return FALSE;
 
-	if ( ! Check( m_pWebCache, nType ) )
-		return FALSE;
+	DWORD dwWritten = 0;
+	BOOL bWritten = ::WriteFile( hFile, pBuffer->m_pBuffer, pBuffer->m_nLength, &dwWritten, NULL );
+	LARGE_INTEGER liZero = {};
+	SetFilePointerEx( hFile, liZero, NULL, FILE_BEGIN );
 
-	int32_t nHosts;
-	switch ( m_nWebCache )
+	int32_t nHosts = 0;
+	if ( bWritten )
 	{
-	case wcmServerMet:
-		nHosts = HostCache.ImportMET( &pFile );
-		break;
+		if ( ! pLock.Lock( 250 ) )
+			bWritten = FALSE;
+		else if ( ! Check( m_pWebCache, nType ) )
+			bWritten = FALSE;
+		else
+		{
+			switch ( m_nWebCache )
+			{
+			case wcmServerMet:
+				nHosts = HostCache.ImportMET( hFile );
+				break;
 
-	case wcmDCHubList:
-		nHosts = HostCache.ImportHubList( &pFile );
-		break;
+			case wcmDCHubList:
+				nHosts = HostCache.ImportHubList( hFile );
+				break;
 
-	default:
-		return FALSE;
+			default:
+				bWritten = FALSE;
+				break;
+			}
+		}
 	}
+	CloseHandle( hFile );
+	if ( ! bWritten )
+		return FALSE;
 
 	if ( ! nHosts )
 		return FALSE;

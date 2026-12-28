@@ -266,7 +266,6 @@ typedef void* POSITION;		// 容器迭代句柄（CListCompat / CAtlMapCompat 使
 // 去 MFC 完成阶段：原生 Win32 文件封装（RAII）。
 // 放在诊断宏与 SyncPrimitives 之后，使内部 assert/VERIFY 命中标准实现。
 // （CArchive 归档层与全部旧二进制 Serialize 已移除，持久化统一走 tinyxml2。）
-#include "NativeFile.h"
 
 #include "../HashLib/HashLib.h"
 

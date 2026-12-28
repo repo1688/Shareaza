@@ -326,16 +326,20 @@ void CRemote::Add(const wchar_t* pszKey, const wchar_t* pszValue)
 void CRemote::Output(const wchar_t* pszName)
 {
 	std::wstring strBody, strValue;
-	CRazaFile hFile;
-	
 	if ( wcsstr( pszName, L".." ) || wcschr( pszName, '/' ) ) return;
 	strValue = Settings.General.Path + L"\\Remote\\" + pszName + L".htm";
-	if ( ! hFile.Open( strValue.c_str(), CRazaFile::modeRead ) ) return;
-	
-	int32_t nBytes		= (int32_t)hFile.GetLength();
+	HANDLE hFile = CreateFileW( strValue.c_str(), GENERIC_READ, 0, NULL,
+		OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
+	if ( hFile == INVALID_HANDLE_VALUE ) return;
+
+	LARGE_INTEGER liSize = {};
+	GetFileSizeEx( hFile, &liSize );
+	int32_t nBytes		= (int32_t)liSize.QuadPart;
 	std::vector< uint8_t > pBytes( nBytes );
-	hFile.Read( pBytes.data(), nBytes );
-	hFile.Close();
+	DWORD dwRead = 0;
+	if ( ! ReadFile( hFile, pBytes.data(), nBytes, &dwRead, NULL ) )
+		CRazaFileException::ThrowOsError( GetLastError() );
+	CloseHandle( hFile );
 	const char* pBody = (const char*)(uint8_t*)pBytes.data();
 	if ( nBytes > 3 && pBytes[0] == 0xEF && pBytes[1] == 0xBB && pBytes[2] == 0xBF )
 	{
@@ -991,12 +995,18 @@ void CRemote::PageImage(const std::wstring& strPath)
 {
 	if ( CheckCookie() ) return;
 	
-	CRazaFile hFile;
-	if ( hFile.Open( ( Settings.General.Path + L"\\Remote\\images\\" + SafeFilename( strPath.substr( std::min( size_t(  15  ), strPath.size() ) ).c_str() ) ).c_str(), CRazaFile::modeRead ) )
+	HANDLE hFile = CreateFileW( ( Settings.General.Path + L"\\Remote\\images\\" + SafeFilename( strPath.substr( std::min( size_t(  15  ), strPath.size() ) ).c_str() ) ).c_str(),
+		GENERIC_READ, 0, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
+	if ( hFile != INVALID_HANDLE_VALUE )
 	{
-		m_pResponse.EnsureBuffer( (uint32_t)hFile.GetLength() );
-		hFile.Read( m_pResponse.m_pBuffer, (UINT)hFile.GetLength() );
-		m_pResponse.m_nLength += (uint32_t)hFile.GetLength();
-		hFile.Close();
+		LARGE_INTEGER liSize = {};
+		GetFileSizeEx( hFile, &liSize );
+		DWORD dwSize = (DWORD)liSize.QuadPart;
+		m_pResponse.EnsureBuffer( dwSize );
+		DWORD dwRead = 0;
+		if ( ! ReadFile( hFile, m_pResponse.m_pBuffer, dwSize, &dwRead, NULL ) )
+			CRazaFileException::ThrowOsError( GetLastError() );
+		m_pResponse.m_nLength += dwRead;
+		CloseHandle( hFile );
 	}
 }

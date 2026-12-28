@@ -743,12 +743,14 @@ void CLibraryFolder::Maintain(BOOL bAdd)
 	if ( bAdd && ! bPresent )
 	{
 		// Unicode file
-		CRazaFile file;
 		uint16_t wMark = 0xfeff;
-		if ( file.Open( sDesktopINI.c_str(), CRazaFile::modeCreate | CRazaFile::modeWrite ) )
+		HANDLE hFile = CreateFileW( sDesktopINI.c_str(), GENERIC_WRITE, 0, NULL,
+			CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL );
+		if ( hFile != INVALID_HANDLE_VALUE )
 		{
-			file.Write( &wMark, 2 );
-			file.Close();
+			DWORD dwWritten = 0;
+			WriteFile( hFile, &wMark, 2, &dwWritten, NULL );
+			CloseHandle( hFile );
 		}
 
 		// Windows 2000/XP

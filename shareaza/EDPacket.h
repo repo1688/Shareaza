@@ -350,7 +350,7 @@ public:
 	void	Clear();
 	void	Write(CEDPacket* pPacket, BOOL bUnicode = FALSE, BOOL bSmallTags = FALSE);
 	BOOL	Read(CEDPacket* pPacket, BOOL bUnicode = FALSE);
-	BOOL	Read(CRazaFile* pFile);
+	BOOL	Read(HANDLE hFile);
 
 	std::wstring ToString() const;
 	static std::wstring ToString(const uint8_t* pData, uint32_t nLength);

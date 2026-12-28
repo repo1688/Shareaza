@@ -757,21 +757,16 @@ bool SaveXMLDocument(tinyxml2::XMLDocument& oDoc, const std::wstring& sPath)
 	if ( nXmlSize > 0 && oPrinter.CStr()[ nXmlSize - 1 ] == 0 )
 		nXmlSize--;
 
-	CRazaFile pXmlFile;
-	if ( ! pXmlFile.Open( sPath.c_str(),
-		CRazaFile::modeWrite | CRazaFile::modeCreate | CRazaFile::osWriteThrough ) )
+	HANDLE hFile = CreateFileW( sPath.c_str(), GENERIC_WRITE, 0, NULL,
+		CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_WRITE_THROUGH, NULL );
+	if ( hFile == INVALID_HANDLE_VALUE )
 		return false;
 
-	try
-	{
-		if ( nXmlSize )
-			pXmlFile.Write( oPrinter.CStr(), (UINT)nXmlSize );
-		pXmlFile.Close();
-	}
-	catch ( const CRazaException& )
-	{
-		pXmlFile.Abort();
-		return false;
-	}
-	return true;
+	DWORD dwWritten = 0;
+	BOOL bOk = ( ! nXmlSize ) ||
+		( ::WriteFile( hFile, oPrinter.CStr(), (DWORD)nXmlSize, &dwWritten, NULL ) &&
+		  dwWritten == nXmlSize );
+	CloseHandle( hFile );
+
+	return bOk;
 }

@@ -271,11 +271,14 @@ CBTInfo& CBTInfo::operator=(const CBTInfo& oSource)
 
 BOOL CBTInfo::LoadTorrentFile(const wchar_t* pszFile)
 {
-	CRazaFile pFile;
-
-	if ( pFile.Open( pszFile, CRazaFile::modeRead|CRazaFile::shareDenyNone ) )
+	HANDLE hFile = CreateFileW( pszFile, GENERIC_READ,
+		FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING,
+		FILE_ATTRIBUTE_NORMAL, NULL );
+	if ( hFile != INVALID_HANDLE_VALUE )
 	{
-		uint32_t nLength = (uint32_t)pFile.GetLength();
+		LARGE_INTEGER liSize = {};
+		GetFileSizeEx( hFile, &liSize );
+		uint32_t nLength = (uint32_t)liSize.QuadPart;
 		m_sPath = pszFile;
 
 		if ( nLength < 20 * 1024 * 1024 && nLength != 0 )
@@ -283,12 +286,16 @@ BOOL CBTInfo::LoadTorrentFile(const wchar_t* pszFile)
 			m_pSource.Clear();
 			if ( m_pSource.EnsureBuffer( nLength ) )
 			{
-				pFile.Read( m_pSource.m_pBuffer, nLength );
-				m_pSource.m_nLength = nLength;
+				DWORD dwRead = 0;
+				if ( ! ReadFile( hFile, m_pSource.m_pBuffer, nLength, &dwRead, NULL ) )
+					CRazaFileException::ThrowOsError( GetLastError() );
+				m_pSource.m_nLength = dwRead;
 
+				CloseHandle( hFile );
 				return LoadTorrentBuffer( &m_pSource );
 			}
 		}
+		CloseHandle( hFile );
 	}
 
 	return FALSE;
@@ -310,12 +317,19 @@ BOOL CBTInfo::SaveTorrentFile(const std::wstring& sFolder)
 		// Same file
 		return TRUE;
 
-	CRazaFile pFile;
-	if ( ! pFile.Open( strPath.c_str(), CRazaFile::modeWrite | CRazaFile::modeCreate ) )
+	HANDLE hFile = CreateFileW( strPath.c_str(), GENERIC_WRITE, 0, NULL,
+		CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL );
+	if ( hFile == INVALID_HANDLE_VALUE )
 		return FALSE;
 
-	pFile.Write( m_pSource.m_pBuffer, m_pSource.m_nLength );
-	pFile.Close();
+	DWORD dwWritten = 0;
+	if ( ! WriteFile( hFile, m_pSource.m_pBuffer, m_pSource.m_nLength, &dwWritten, NULL ) ||
+		dwWritten != m_pSource.m_nLength )
+	{
+		CloseHandle( hFile );
+		return FALSE;
+	}
+	CloseHandle( hFile );
 
 	m_sPath = strPath;
 

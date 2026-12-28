@@ -4,7 +4,6 @@
 
 #include "StdAfx.h"
 
-const HANDLE CRazaFile::hFileNull = INVALID_HANDLE_VALUE;
 
 const wchar_t* protocolNames[] =
 {
