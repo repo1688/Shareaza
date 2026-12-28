@@ -1025,10 +1025,6 @@ typedef std::set < std::wstring, WStringCompareNoCase > string_set;
 
 #define IsIn(x,y) ((x.find((y)))!=(x.end()))
 
-// The GetMicroCount function retrieves the number of microseconds that have elapsed
-// since the application was started.
-int64_t GetMicroCount();
-
 // Produces the best hash table size for CMap::InitHashTable use
 UINT GetBestHashTableSize(UINT nCount);
 

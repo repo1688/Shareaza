@@ -63,8 +63,7 @@ CLibraryBuilder::CLibraryBuilder()
 	, m_nProgress	( 0 )
 	, m_oSkip		( FALSE, TRUE, NULL, NULL )
 {
-	QueryPerformanceFrequency( &m_nFreq );
-	QueryPerformanceCounter( &m_nLastCall );
+	m_nLastCall = uv_hrtime();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -512,12 +511,10 @@ bool CLibraryBuilder::HashFile(const wchar_t* szPath, HANDLE hFile)
 		return false;
 
 	// Reset statistics if passed more than 10 seconds
-	LARGE_INTEGER count1;
-	QueryPerformanceCounter( &count1 );
-	if ( ( ( ( count1.QuadPart - m_nLastCall.QuadPart ) * 1000000ull ) /
-		m_nFreq.QuadPart) > 10000 )
+	uint64_t nCurrent = uv_hrtime();
+	if ( ( nCurrent - m_nLastCall ) / 1000000ull > 10000 )
 	{
-		m_nLastCall.QuadPart = count1.QuadPart;
+		m_nLastCall = nCurrent;
 		m_nElapsed = 0;
 		m_nReaded = 0;
 	}
@@ -547,10 +544,9 @@ bool CLibraryBuilder::HashFile(const wchar_t* szPath, HANDLE hFile)
 		if( !::ReadFile( hFile, pBuffer, nBlock, (LPDWORD)&nBlock, NULL ) )
 			break;
 
-		QueryPerformanceCounter( &count1 );
-		m_nElapsed += ( ( ( count1.QuadPart - m_nLastCall.QuadPart ) * 1000000ull ) /
-			m_nFreq.QuadPart);	// mks
-		m_nLastCall.QuadPart = count1.QuadPart;
+		nCurrent = uv_hrtime();
+		m_nElapsed += (int64_t)( ( nCurrent - m_nLastCall ) / 1000ull );	// mks
+		m_nLastCall = nCurrent;
 		m_nReaded += nBlock;
 
 		if ( m_nElapsed > 0 && m_nReaded > 0 )

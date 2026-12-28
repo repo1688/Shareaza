@@ -175,7 +175,7 @@ BOOL CLibrary::Load()
 	CRazaSingleLock pLock( &m_pSection, TRUE );
 
 #ifdef _DEBUG
-	int64_t nStart = GetMicroCount();
+	int64_t nStart = (int64_t)( uv_hrtime() / 1000ull );
 #endif
 
 	BOOL bLoaded = FALSE;

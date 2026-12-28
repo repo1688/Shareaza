@@ -70,29 +70,6 @@ const uint16_t protocolPorts[] =
 	990		// FTPS (implicit TLS; explicit AUTH TLS also uses 21)
 };
 
-static int64_t GetQPCFrequency()
-{
-	LARGE_INTEGER freq;
-	if ( ! QueryPerformanceFrequency( &freq ) || freq.QuadPart <= 0 )
-		return 0;
-	return freq.QuadPart;
-}
-
-int64_t GetMicroCount()
-{
-	static const int64_t Freq = GetQPCFrequency();
-	if ( Freq == 0 )
-		return (int64_t)GetTickCount() * 1000;
-
-	LARGE_INTEGER count;
-	QueryPerformanceCounter( &count );
-	// Original code computed ( 1000000 * ( Count - FirstCount ) ) / Freq,
-	// which overflows signed 64-bit after ~10 days at a 10 MHz QPC frequency.
-	const int64_t sec = count.QuadPart / Freq;
-	const int64_t rem = count.QuadPart % Freq;
-	return sec * 1000000 + ( rem * 1000000 ) / Freq;
-}
-
 static const UINT primes[] =
 {
 	11,			13,			17,			19,			23,			29,

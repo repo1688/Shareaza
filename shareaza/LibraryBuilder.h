@@ -72,8 +72,7 @@ private:
 	bool						m_bPriority;
 	std::wstring						m_sPath;			// Hashing filename
 	uint32_t						m_nProgress;		// Hashing file progress (0..100%)
-	LARGE_INTEGER				m_nLastCall;		// (ticks)
-	LARGE_INTEGER				m_nFreq;			// (Hz)
+	uint64_t					m_nLastCall;		// uv_hrtime() nanoseconds
 	QWORD						m_nReaded;			// (bytes)
 	int64_t						m_nElapsed;			// (mks)
 	CRazaEvent						m_oSkip;			// Request to skip hashing file

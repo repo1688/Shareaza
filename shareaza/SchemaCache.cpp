@@ -31,7 +31,7 @@ CSchemaCache::~CSchemaCache()
 int32_t CSchemaCache::Load()
 {
 #ifdef _DEBUG
-	int64_t nStartTotal = GetMicroCount();
+	int64_t nStartTotal = ( int64_t )( uv_hrtime() / 1000ull );
 #endif
 
 	Clear();
@@ -48,7 +48,7 @@ int32_t CSchemaCache::Load()
 	do
 	{
 #ifdef _DEBUG
-		int64_t nStart = GetMicroCount();
+		int64_t nStart = ( int64_t )( uv_hrtime() / 1000ull );
 #endif
 		strPath = std::format( L"{}\\Schemas\\{}",  Settings.General.Path.c_str(),  pFind.cFileName  );
 
@@ -78,7 +78,7 @@ int32_t CSchemaCache::Load()
 		}
 
 #ifdef _DEBUG
-		int64_t nEnd = GetMicroCount();
+		int64_t nEnd = ( int64_t )( uv_hrtime() / 1000ull );
 		TRACE( "Schema \"%s\" load time : %I64i ms : %s\n", AnsiEncode(strPath.c_str()).c_str(),
 			( nEnd - nStart ) / 1000, pSchema ? "SUCCESS" : "FAILED" );
 #endif
@@ -88,7 +88,7 @@ int32_t CSchemaCache::Load()
 	FindClose( hSearch );
 
 #ifdef _DEBUG
-	int64_t nEndTotal = GetMicroCount();
+	int64_t nEndTotal = ( int64_t )( uv_hrtime() / 1000ull );
 	TRACE( L"Schemas load time : %I64i ms. Found %d types.\n",
 		( nEndTotal - nStartTotal ) / 1000, m_pTypeFilters.GetCount() );
 #endif
