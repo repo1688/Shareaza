@@ -66,7 +66,7 @@ protected:
 	uint32_t				m_nCountLNIIn;			// Number of LNI packets recievied
 	uint64_t				m_tLastHAWOut;			// Time when HAW packet sent
 	uint64_t				m_tLastQueryIn;			// Time when Q2 packet recievied
-	CListCompat< CG2Packet* >	m_pOutbound;			// Queue of outbound packets
+	std::list< CG2Packet* >	m_pOutbound;			// Queue of outbound packets
 	BOOL				m_bFirewalled;			// Is the client reporting they are firewalled from /LNI/FW
 
 protected:

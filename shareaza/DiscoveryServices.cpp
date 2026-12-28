@@ -44,20 +44,6 @@ CDiscoveryServices::~CDiscoveryServices()
 //////////////////////////////////////////////////////////////////////
 // CDiscoveryServices list access
 
-POSITION CDiscoveryServices::GetIterator() const
-{
-	ASSUME_LOCK( Network.m_pSection );
-
-	return m_pList.GetHeadPosition();
-}
-
-CDiscoveryService* CDiscoveryServices::GetNext(POSITION& pos) const
-{
-	ASSUME_LOCK( Network.m_pSection );
-
-	return m_pList.GetNext( pos );
-}
-
 BOOL CDiscoveryServices::Check(const CDiscoveryService* pService, CDiscoveryService::Type nType) const
 {
 	ASSUME_LOCK( Network.m_pSection );
@@ -71,9 +57,8 @@ uint32_t CDiscoveryServices::GetCount(CDiscoveryService::Type nType, PROTOCOLID 
 	ASSUME_LOCK( Network.m_pSection );
 
 	uint32_t nCount = 0;
-	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
+	for ( CDiscoveryService* ptr : m_pList )
 	{
-		const CDiscoveryService* ptr = m_pList.GetNext( pos );
 		if ( ( nType == CDiscoveryService::dsNull ) || ( ptr->m_nType == nType ) )	// If we're counting all types, or it matches
 		{
 			if ( ( nProtocol == PROTOCOL_NULL ) ||									// If we're counting all protocols
@@ -164,9 +149,9 @@ BOOL CDiscoveryServices::Add(const wchar_t* pszAddress, CDiscoveryService::Type 
 
 	case CDiscoveryService::dsBlocked:
 		pService = new CDiscoveryService( nType, strAddress.c_str() );
-		for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
+		for ( CDiscoveryService* pService : m_pList )
 		{
-			CDiscoveryService* pItem = m_pList.GetNext( pos );
+			CDiscoveryService* pItem = pService;
 
 			if ( StrIStr( pItem->m_sAddress.c_str(), pService->m_sAddress.c_str() ) != NULL )
 			{
@@ -282,10 +267,9 @@ BOOL CDiscoveryServices::CheckWebCacheValid(const wchar_t* pszAddress)
 		return FALSE;
 
 	// Check it's not blocked
-	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
+	for ( CDiscoveryService* pService : m_pList )
 	{
-		CDiscoveryService* pService = m_pList.GetNext( pos );
-
+		
 		if ( pService->m_nType == CDiscoveryService::dsBlocked )
 		{
 			if ( StrIStr( pszAddress, pService->m_sAddress.c_str() ) != NULL )
@@ -346,10 +330,9 @@ CDiscoveryService* CDiscoveryServices::GetByAddress(const wchar_t* pszAddress) c
 {
 	ASSUME_LOCK( Network.m_pSection );
 
-	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
+	for ( CDiscoveryService* pService : m_pList )
 	{
-		CDiscoveryService* pService = m_pList.GetNext( pos );
-
+		
 		int32_t nLen = pService->m_sAddress.length();
 		if ( nLen > 45 )
 		{
@@ -371,10 +354,9 @@ CDiscoveryService* CDiscoveryServices::GetByAddress(const IN_ADDR* pAddress, uin
 {
 	ASSUME_LOCK( Network.m_pSection );
 
-	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
+	for ( CDiscoveryService* pService : m_pList )
 	{
-		CDiscoveryService* pService = m_pList.GetNext( pos );
-
+		
 			if ( pService->m_nSubType == nSubType && pService->m_pAddress.S_un.S_addr == pAddress->S_un.S_addr &&
 				pService->m_nPort == nPort )
 				return pService;
@@ -389,10 +371,8 @@ void CDiscoveryServices::Clear()
 
 	Stop();
 
-	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
-	{
-		delete m_pList.GetNext( pos );
-	}
+	for ( CDiscoveryService* pService : m_pList )
+		delete pService;
 
 	m_pList.clear();
 }
@@ -494,10 +474,9 @@ BOOL CDiscoveryServices::EnoughServices() const
 	if ( ! pLock.Lock( 250 ) )
 		return TRUE;
 
-	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
+	for ( CDiscoveryService* pService : m_pList )
 	{
-		CDiscoveryService* pService = m_pList.GetNext( pos );
-		if ( pService->m_nType == CDiscoveryService::dsWebCache )
+				if ( pService->m_nType == CDiscoveryService::dsWebCache )
 		{
 			nWebCacheCount++;
 
@@ -657,10 +636,9 @@ void CDiscoveryServices::MergeURLs()
 	std::vector< CDiscoveryService* > G1URLs, G2URLs, MultiURLs, OtherURLs;
 
 	//Building the arrays...
-	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
+	for ( CDiscoveryService* pService : m_pList )
 	{
-		CDiscoveryService* pService = m_pList.GetNext( pos );
-		if ( pService->m_nType == CDiscoveryService::dsWebCache )
+				if ( pService->m_nType == CDiscoveryService::dsWebCache )
 		{
 			if ( pService->m_bGnutella1 && pService->m_bGnutella2 )
 			{
@@ -992,10 +970,9 @@ int32_t CDiscoveryServices::ExecuteBootstraps(int32_t nCount, BOOL bUDP, PROTOCO
 	if ( ! pLock.Lock( 250 ) )
 		return 0;
 
-	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
+	for ( CDiscoveryService* pService : m_pList )
 	{
-		CDiscoveryService* pService = m_pList.GetNext( pos );
-		if ( pService->m_nType == CDiscoveryService::dsGnutella &&
+				if ( pService->m_nType == CDiscoveryService::dsGnutella &&
 			( ( bGnutella1 && bGnutella2 ) || ( bGnutella1 == pService->m_bGnutella1 && bGnutella2 == pService->m_bGnutella2 ) ) &&
 			( ( ( pService->m_nSubType == CDiscoveryService::dsGnutellaUDPHC || pService->m_nSubType == CDiscoveryService::dsGnutella2UDPKHL ) && bUDP && ( tNow >= 300 + pService->m_tAccessed ) ) ||
 			( ( pService->m_nSubType == CDiscoveryService::dsOldBootStrap || pService->m_nSubType == CDiscoveryService::dsGnutellaTCP || pService->m_nSubType == CDiscoveryService::dsGnutella2TCP ) && ! bUDP ) ) )
@@ -1060,10 +1037,9 @@ CDiscoveryService* CDiscoveryServices::GetRandomService(PROTOCOLID nProtocol)
 	const uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
 	// Loops through all services
-	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
+	for ( CDiscoveryService* pService : m_pList )
 	{
-		CDiscoveryService* pService = m_pList.GetNext( pos );
-
+		
 		switch ( nProtocol )
 		{
 		case PROTOCOL_G1:
@@ -1125,10 +1101,9 @@ CDiscoveryService* CDiscoveryServices::GetRandomWebCache(PROTOCOLID nProtocol, B
 	std::vector< CDiscoveryService* > pWebCaches;
 	const uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
-	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
+	for ( CDiscoveryService* pService : m_pList )
 	{
-		CDiscoveryService* pService = m_pList.GetNext( pos );
-
+		
 		if ( pService->m_nType == CDiscoveryService::dsWebCache && pService != pExclude )
 		{
 			if ( ! bWorkingOnly || ( pService->m_nAccesses > 0 && pService->m_nFailures == 0 ) )
@@ -2384,8 +2359,8 @@ void CDiscoveryServices::ToXML(tinyxml2::XMLElement* pNode)
 {
 	ASSUME_LOCK( Network.m_pSection );
 
-	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
-		m_pList.GetNext( pos )->ToXML( (pNode)->InsertNewChildElement( "service" ) );
+	for ( CDiscoveryService* pService : m_pList )
+		pService->ToXML( (pNode)->InsertNewChildElement( "service" ) );
 }
 
 bool CDiscoveryServices::FromXML(const tinyxml2::XMLElement* pNode)

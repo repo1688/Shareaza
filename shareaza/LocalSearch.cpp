@@ -935,9 +935,9 @@ CG2Packet* CLocalSearch::CreatePacketG2()
 
 		if ( pNetLock.Lock( 50 ) )
 		{
-			for ( POSITION pos = Neighbours.GetIterator() ; pos ; )
+			for ( const auto& entry : Neighbours.GetIndex() )
 			{
-				CNeighbour* pNeighbour = Neighbours.GetNext( pos );
+				CNeighbour* pNeighbour = entry.second;
 
 				if ( pNeighbour->m_nNodeType != ntLeaf &&
 					 pNeighbour->m_nProtocol == PROTOCOL_G2 )

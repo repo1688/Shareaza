@@ -77,10 +77,10 @@ CEDNeighbour* CNeighboursWithED2K::GetDonkeyServer() const
 	ASSUME_SINGLE_LOCK( Network.m_pSection );
 
 	// Loop through the list of neighbours
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( const auto& entry : GetIndex() )
 	{
 		// Get the neighbour under the current position, and move to the next position
-		CEDNeighbour* pNeighbour = (CEDNeighbour*)GetNext( pos );
+		CEDNeighbour* pNeighbour = (CEDNeighbour*)entry.second;
 
 		// This neighbour really is running eDonkey2000
 		if ( pNeighbour->m_nProtocol == PROTOCOL_ED2K )
@@ -108,10 +108,10 @@ void CNeighboursWithED2K::CloseDonkeys()
 	CRazaSingleLock pLock( &Network.m_pSection, TRUE );
 
 	// Loop through the list of neighbours
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( const auto& entry : GetIndex() )
 	{
 		// Get the neighbour under the current position, and move to the next position
-		CEDNeighbour* pNeighbour = (CEDNeighbour*)GetNext( pos );
+		CEDNeighbour* pNeighbour = (CEDNeighbour*)entry.second;
 
 		// If this neighbour really is running eDonkey2000, close our connection to it
 		if ( pNeighbour->m_nProtocol == PROTOCOL_ED2K ) pNeighbour->Close();
@@ -128,10 +128,10 @@ void CNeighboursWithED2K::SendDonkeyDownload(const CDownloadWithTiger* pDownload
 	CRazaSingleLock pLock( &Network.m_pSection, TRUE );
 
 	// Loop through the list of neighbours
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( const auto& entry : GetIndex() )
 	{
 		// Get the neighbour under the current position, and move to the next position
-		CEDNeighbour* pNeighbour = (CEDNeighbour*)GetNext( pos );
+		CEDNeighbour* pNeighbour = (CEDNeighbour*)entry.second;
 
 		// If this neighbour is running eDonkey2000 software
 		if ( pNeighbour->m_nProtocol == PROTOCOL_ED2K )

@@ -139,9 +139,9 @@ CDCNeighbour* CDCClients::GetHub(const std::wstring& /*sNick*/) const
 	ASSUME_LOCK( Network.m_pSection );
 
 	// 聊天/用户列表功能已移除：无法按昵称匹配 Hub，返回第一个 DC Hub。
-	for ( POSITION pos = Neighbours.GetIterator(); pos; )
+	for ( const auto& entry : Neighbours.GetIndex() )
 	{
-		CNeighbour* pNeighbour = Neighbours.GetNext( pos );
+		CNeighbour* pNeighbour = entry.second;
 
 		if ( pNeighbour->m_nProtocol == PROTOCOL_DC )
 		{

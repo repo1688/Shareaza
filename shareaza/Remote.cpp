@@ -31,7 +31,7 @@
 #include "GProfile.h"
 #include "ShareazaURL.h"
 
-CListCompat<int32_t> CRemote::m_pCookies;
+std::list<int32_t> CRemote::m_pCookies;
 
 static BOOL IsDownloadExpandable(CDownload* pDownload)
 {
@@ -351,7 +351,7 @@ void CRemote::Output(const wchar_t* pszName)
 	}
 	strBody = UTF8Decode( pBody, nBytes );
 
-	CListCompat<BOOL> pDisplayStack;
+	std::list<BOOL> pDisplayStack;
 	
 	for ( BOOL bDisplay = TRUE ; ; )
 	{
@@ -890,9 +890,9 @@ void CRemote::PageNetworkNetwork(int32_t nID, bool* pbConnect, const wchar_t* ps
 	{
 		*pbConnect = FALSE;
 		
-		for ( POSITION pos = Neighbours.GetIterator() ; pos != NULL ; )
+		for ( const auto& entry : Neighbours.GetIndex() )
 		{
-			CNeighbour* pNeighbour = Neighbours.GetNext( pos );
+			CNeighbour* pNeighbour = entry.second;
 			if ( pNeighbour->m_nProtocol == PROTOCOL_NULL ||
 				 pNeighbour->m_nProtocol == nID )
 				 pNeighbour->Close( IDS_CONNECTION_CLOSED );
@@ -904,9 +904,9 @@ void CRemote::PageNetworkNetwork(int32_t nID, bool* pbConnect, const wchar_t* ps
 	if ( *pbConnect ) Add( L"network_connected", L"true" );
 	Output( L"networkNetStart" );
 	
-	for ( POSITION pos = Neighbours.GetIterator() ; pos != NULL ; )
+	for ( const auto& entry : Neighbours.GetIndex() )
 	{
-		CNeighbour* pNeighbour = Neighbours.GetNext( pos );
+		CNeighbour* pNeighbour = entry.second;
 		if ( pNeighbour->m_nProtocol != nID ) continue;
 		pNeighbour->Measure();
 		

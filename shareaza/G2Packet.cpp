@@ -1324,9 +1324,9 @@ BOOL CG2Packet::OnCrawlRequest(const SOCKADDR_IN* pHost)
 		pPacket->WriteLongBE( nGPS );
 	}
 
-	for ( POSITION pos = Neighbours.GetIterator() ; pos ; )
+	for ( const auto& entry : Neighbours.GetIndex() )
 	{
-		CNeighbour* pNeighbour = Neighbours.GetNext( pos );
+		CNeighbour* pNeighbour = entry.second;
 		if ( pNeighbour->m_nState < nrsConnected ) continue;
 
 		int32_t nExtraLen = 0;
@@ -1568,9 +1568,9 @@ BOOL CG2Packet::OnKHLR(const SOCKADDR_IN* pHost)
 
 	//	DWORD nBase = m_nPosition;
 
-	for ( POSITION pos = Neighbours.GetIterator() ; pos ; )
+	for ( const auto& entry : Neighbours.GetIndex() )
 	{
-		CG2Neighbour* pNeighbour = (CG2Neighbour*)Neighbours.GetNext( pos );
+		CG2Neighbour* pNeighbour = (CG2Neighbour*)entry.second;
 
 		if (pNeighbour->m_nProtocol == PROTOCOL_G2 &&
 			pNeighbour->m_nState == nrsConnected &&

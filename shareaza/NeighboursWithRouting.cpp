@@ -45,10 +45,10 @@ int32_t CNeighboursWithRouting::Broadcast(CPacket* pPacket, CNeighbour* pExcept,
 		return 0;
 
 	// Loop through each neighbour in the list
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( const auto& entry : GetIndex() )
 	{
 		// Get the neighbour under pos, and move pos to the next one in the list
-		CNeighbour* pNeighbour = GetNext( pos );
+		CNeighbour* pNeighbour = entry.second;
 
 		if ( Settings.Gnutella1.EnableGGEP )
 		{
@@ -111,7 +111,6 @@ int32_t CNeighboursWithRouting::RouteQuery(const CQuerySearch* pSearch, CPacket*
 {
 	BOOL bHubLoop = FALSE; // We'll set this to true if this is a Gnutella Q2 packet and we found at least one Gnutella2 computer
 	int32_t nCount = 0;        // We'll count how many neighbours we send the packet to
-	POSITION pos;          // Position used looping down the list of neighbours
 
 	// If the given packet is a Gnutella packet, point pG1 at it, otherwise make pG1 NULL, and do the same for pG2
 	CG1Packet* pG1 = ( pPacket->m_nProtocol == PROTOCOL_G1 ) ? (CG1Packet*)pPacket : NULL;
@@ -132,10 +131,10 @@ int32_t CNeighboursWithRouting::RouteQuery(const CQuerySearch* pSearch, CPacket*
 	}
 
 	// Loop for each connected neighbour
-	for ( pos = GetIterator() ; pos ; )
+	for ( const auto& entry : GetIndex() )
 	{
 		// Get the neighbour at pos, and move pos forward to the next one
-		CNeighbour* pNeighbour = (CNeighbour*)GetNext( pos );
+		CNeighbour* pNeighbour = entry.second;
 
 		// If this is the neighbour we got the packet from, or if we're still doing the handshake with this neighbour
 		if ( pNeighbour == pFrom )                 continue; // Skip the rest of the code in this loop and go back to the top
@@ -250,10 +249,10 @@ int32_t CNeighboursWithRouting::RouteQuery(const CQuerySearch* pSearch, CPacket*
 		}
 
 		// Loop through all the computers we're connected to
-		for ( pos = GetIterator() ; pos ; )
+		for ( const auto& entry : GetIndex() )
 		{
 			// Get the neighbouring computer at this position, and move position to the next one
-			CNeighbour* pNeighbour = (CNeighbour*)GetNext( pos );
+			CNeighbour* pNeighbour = entry.second;
 
 			// If this computer should get the packet
 			if ( pNeighbour != pFrom                    && // This isn't the computer we got the packet from, and

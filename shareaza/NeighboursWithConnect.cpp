@@ -379,10 +379,10 @@ void CNeighboursWithConnect::PeerPrune(PROTOCOLID nProtocol)
 	BOOL bNeedMoreAnyProtocol = NeedMoreHubs( PROTOCOL_NULL );
 
 	// Loop through all the neighbours in the list
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( const auto& entry : GetIndex() )
 	{
 		// Get the neighbour at this position in the list, and move to the next one
-		CNeighbour* pNeighbour = GetNext( pos );
+		CNeighbour* pNeighbour = entry.second;
 
 		// This neighbour is on the network the caller wants us to prune, and
 		if ( pNeighbour->m_nProtocol == nProtocol )
@@ -811,9 +811,9 @@ bool CNeighboursWithConnect::NeedMoreHubs(PROTOCOLID nProtocol) const
 	}
 
 	uint32_t nConnected[ PROTOCOL_LAST ] = {};
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( const auto& entry : GetIndex() )
 	{
-		const CNeighbour* pNeighbour = GetNext( pos );
+		const CNeighbour* pNeighbour = entry.second;
 		if ( pNeighbour->m_nState == nrsConnected && pNeighbour->m_nNodeType != ntLeaf )
 		{
 			nConnected[ pNeighbour->m_nProtocol ]++;
@@ -860,9 +860,9 @@ bool CNeighboursWithConnect::NeedMoreLeafs(PROTOCOLID nProtocol) const
 	}
 
 	uint32_t nConnected[ PROTOCOL_LAST ] = {};
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( const auto& entry : GetIndex() )
 	{
-		const CNeighbour* pNeighbour = GetNext( pos );
+		const CNeighbour* pNeighbour = entry.second;
 
 		if ( pNeighbour->m_nState == nrsConnected && pNeighbour->m_nNodeType == ntLeaf )
 		{
@@ -975,9 +975,9 @@ void CNeighboursWithConnect::MaintainNodeStatus()
 	uint32_t nBandwidthIn	= 0;
 	uint32_t nBandwidthOut	= 0;
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( const auto& entry : GetIndex() )
 	{
-		CNeighbour* pNeighbour = GetNext( pos );
+		CNeighbour* pNeighbour = entry.second;
 
 		// We're done with the handshake with this neighbour
 		if ( pNeighbour->m_nState == nrsConnected )
@@ -1034,10 +1034,10 @@ void CNeighboursWithConnect::Maintain()
 	uint32_t nCount[ PROTOCOL_LAST ][3] = {}, nLimit[ PROTOCOL_LAST ][3] = {};
 
 	// Loop down the list of connected neighbours, sorting each by network and role and counting it
-	for ( POSITION pos = GetIterator() ; pos ; ) // We'll also prune leaf to leaf connections, which shouldn't happen
+	for ( const auto& entry : GetIndex() ) // We'll also prune leaf to leaf connections, which shouldn't happen
 	{
 		// Get the next neighbour in the list
-		CNeighbour* pNeighbour = GetNext( pos );
+		CNeighbour* pNeighbour = entry.second;
 
 		// We're done with the handshake and connected to this remote computer
 		if ( pNeighbour->m_nState == nrsConnected )
@@ -1302,10 +1302,10 @@ void CNeighboursWithConnect::Maintain()
 		{
 			// Find the hub we connected to most recently for this protocol
 			CNeighbour* pNewest = NULL;
-			for ( POSITION pos = GetIterator() ; pos ; )
+			for ( const auto& entry : GetIndex() )
 			{
 				// Loop through the list of neighbours
-				CNeighbour* pNeighbour = GetNext( pos );
+				CNeighbour* pNeighbour = entry.second;
 
 				// If this is a hub connection that connected to us recently
 				if (
@@ -1333,10 +1333,10 @@ void CNeighboursWithConnect::Maintain()
 		{
 			// Find the leaf we most recently connected to
 			CNeighbour* pNewest = NULL;
-			for ( POSITION pos = GetIterator() ; pos ; )
+			for ( const auto& entry : GetIndex() )
 			{
 				// Loop for each neighbour in the list
-				CNeighbour* pNeighbour = GetNext( pos );
+				CNeighbour* pNeighbour = entry.second;
 
 				// This connection is down to a leaf and the protocol is correct
 				if ( pNeighbour->m_nNodeType == ntLeaf && pNeighbour->m_nProtocol == nProtocol )

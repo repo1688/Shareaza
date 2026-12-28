@@ -26,47 +26,11 @@ CNeighboursBase::~CNeighboursBase()
 
 //////////////////////////////////////////////////////////////////////
 // CNeighboursBase list access
-// Phase 3: POSITION → heap-allocated CNMap::const_iterator
-// POSITION 本质是 void*，存 iterator 对象指针
-// GetIterator new iterator，GetNext 在 end 时 delete
-// 注意: GetIterator 是 const 方法，所以用 const_iterator
-
-POSITION CNeighboursBase::GetIterator() const
+const std::unordered_map< DWORD_PTR, CNeighbour* >& CNeighboursBase::GetIndex() const
 {
 	ASSUME_LOCK( Network.m_pSection );
 
-	// MFC CMap::GetStartPosition() returns NULL for an empty map. Restore that
-	// contract: callers use "for ( pos = GetIterator(); pos; )" and assume a
-	// non-NULL POSITION means a valid element is available. Returning an
-	// iterator object even when m_pIndex is empty made GetNext() hand back a
-	// NULL neighbour, which OnRun() then dereferenced -> 0xC0000005 on exit
-	// when the last neighbour was removed during shutdown.
-	if ( m_pIndex.empty() )
-		return NULL;
-
-	auto pIt = new CNMap::const_iterator( m_pIndex.begin() );
-	return (POSITION)pIt;
-}
-
-CNeighbour* CNeighboursBase::GetNext(POSITION& pos) const
-{
-	ASSUME_LOCK( Network.m_pSection );
-
-	auto pIt = (CNMap::const_iterator*)pos;
-	if ( *pIt != m_pIndex.end() )
-	{
-		CNeighbour* pNeighbour = (*pIt)->second;
-		++(*pIt);
-		if ( *pIt == m_pIndex.end() )
-		{
-			delete pIt;
-			pos = NULL;
-		}
-		return pNeighbour;
-	}
-	delete pIt;
-	pos = NULL;
-	return NULL;
+	return m_pIndex;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -111,9 +75,9 @@ CNeighbour* CNeighboursBase::GetNewest(PROTOCOLID nProtocol, int32_t nState, int
 	uint64_t tCurrent = uv_hrtime();
 	uint64_t tMinTime = UINT64_MAX;
 	CNeighbour* pMinNeighbour = NULL;
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( const auto& entry : m_pIndex )
 	{
-		CNeighbour* pNeighbour = GetNext( pos );
+		CNeighbour* pNeighbour = entry.second;
 		if ( ( nProtocol == PROTOCOL_ANY || nProtocol == pNeighbour->m_nProtocol ) &&
 			 ( nState < 0 || nState == pNeighbour->m_nState ) &&
 			 ( nNodeType < 0 || nNodeType == pNeighbour->m_nNodeType ) )
@@ -141,9 +105,9 @@ uint32_t CNeighboursBase::GetCount(PROTOCOLID nProtocol, int32_t nState, int32_t
 		return 0;
 
 	uint32_t nCount = 0;
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( const auto& entry : m_pIndex )
 	{
-		const CNeighbour* pNeighbour = GetNext( pos );
+		const CNeighbour* pNeighbour = entry.second;
 
 		// If this neighbour has the protocol we are looking for, or nProtocl is negative to count them all
 		if ( nProtocol == PROTOCOL_ANY || nProtocol == pNeighbour->m_nProtocol )
@@ -211,9 +175,11 @@ void CNeighboursBase::Close()
 {
 	ASSUME_LOCK( Network.m_pSection );
 
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( auto it = m_pIndex.begin(); it != m_pIndex.end(); )
 	{
-		GetNext( pos )->Close();
+		CNeighbour* pNeighbour = it->second;
+		++it;
+		pNeighbour->Close();
 	}
 }
 
@@ -243,10 +209,9 @@ void CNeighboursBase::OnRun()
 		bUpdated = false;
 
 		// Loop through the neighbours in the list
-		for ( POSITION pos = GetIterator() ; pos ; )
+		for ( const auto& entry : m_pIndex )
 		{
-			// Get the neighbour at this position, and move pos to the next position in the m_pUniques map
-			CNeighbour* pNeighbour = GetNext( pos );
+			CNeighbour* pNeighbour = entry.second;
 
 			// If this neighbour doesn't have the new run cookie count yet, we need to run it
 			if ( pNeighbour->m_nRunCookie != m_nRunCookie )

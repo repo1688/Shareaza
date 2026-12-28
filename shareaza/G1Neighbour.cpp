@@ -478,10 +478,10 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 	if ( pPacket->m_nTTL == 2 && pPacket->m_nHops == 0 )
 	{
 		// Loop once for each computer we are connected to
-		for ( POSITION pos = Neighbours.GetIterator() ; pos ; )
+		for ( const auto& entry : Neighbours.GetIndex() )
 		{
 			// Get a pointer to a computer we are connected to
-			CNeighbour* pConnection = Neighbours.GetNext( pos );
+			CNeighbour* pConnection = entry.second;
 			if ( pConnection->m_nState != nrsConnected ) continue; // If that didn't work out, try the loop with the next computer
 
 			// Make a new pong packet, the response to a ping
@@ -540,7 +540,7 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 	Neighbours.OnG1Ping();
 
 	// Make a local CPtrList, the MFC collection class
-	CListCompat< CPongItem* > pIgnore;
+	std::list< CPongItem* > pIgnore;
 
 	// Zero the 32 bytes of the m_nPongNeeded buffer
 	ZeroMemory( m_nPongNeeded, PONG_NEEDED_BUFFER );

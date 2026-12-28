@@ -26,7 +26,7 @@ protected:
 	uint64_t m_tStableTime;				// The time at least one has been connected (do)
 	SOCKET m_hSocket;					// Our one listening socket
 	SOCKET m_hSocketIPv6;				// Our one listening socket
-	CListCompat< CHandshake* > m_pList;		// The list of pointers to CHandshake objects
+	std::list< CHandshake* > m_pList;		// The list of pointers to CHandshake objects
 	mutable CRazaMutex m_pSection;			// Use to make sure only one thread accesses the list at a time
 
 	void Add(CHandshake* pHandshake);	// Add a CHandshake object to the list

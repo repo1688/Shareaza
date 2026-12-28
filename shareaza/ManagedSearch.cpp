@@ -162,9 +162,9 @@ BOOL CManagedSearch::ExecuteNeighbours(const uint64_t tTicks, const uint32_t tSe
 	ASSUME_LOCK( SearchManager.m_pSection );
 
 	int32_t nCount = 0;
-	for ( POSITION pos = Neighbours.GetIterator() ; pos ; )
+	for ( const auto& entry : Neighbours.GetIndex() )
 	{
-		CNeighbour* pNeighbour = Neighbours.GetNext( pos );
+		CNeighbour* pNeighbour = entry.second;
 
 		const uint32_t& nAddress = pNeighbour->IsIPv6Host() ? Compress( pNeighbour->m_pHostIPv6.sin6_addr ) : pNeighbour->m_pHost.sin_addr.S_un.S_addr;
 
@@ -586,9 +586,9 @@ BOOL CManagedSearch::ExecuteG2Mesh(const uint64_t /*tTicks*/, const uint32_t tSe
 			{
 				// Otherwise, we need to find a neighbour G2 hub who has acked
 				// this query already
-				for ( POSITION pos = Neighbours.GetIterator() ; pos ; pCacheHub = NULL )
+				for ( const auto& entry : Neighbours.GetIndex() )
 				{
-					pCacheHub = Neighbours.GetNext( pos );
+					pCacheHub = entry.second;
 
 					uint32_t nAddress = pCacheHub->IsIPv6Host() ? 
 						Compress( pCacheHub->m_pHostIPv6.sin6_addr )

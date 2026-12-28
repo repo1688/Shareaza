@@ -94,7 +94,7 @@ public:
 	};
 
 protected:
-	CListCompat< CDiscoveryService* > m_pList;
+	std::list< CDiscoveryService* > m_pList;
 	CHttpRequest		m_pRequest;
 	CDiscoveryService*	m_pWebCache;
 	Mode				m_nWebCache;
@@ -107,8 +107,7 @@ protected:
 	uint64_t				m_tQueried;					// Time a webcache/MET was last queried
 
 public:
-	POSITION			GetIterator() const;
-	CDiscoveryService*	GetNext(POSITION& pos) const;
+	const std::list< CDiscoveryService* >& GetList() const { return m_pList; }
 	BOOL				Check(const CDiscoveryService* pService, CDiscoveryService::Type nType = CDiscoveryService::dsNull) const;
 	BOOL				Add(CDiscoveryService* pService);
 	BOOL				Add(const wchar_t* pszAddress, CDiscoveryService::Type nType, PROTOCOLID nProtocol = PROTOCOL_NULL);

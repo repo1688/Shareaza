@@ -159,8 +159,8 @@ void CHandshakes::Disconnect()
 	m_tStableTime	= 0;
 
 	// Delete all the handshake objects in the list, and the list itself
-	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
-		delete m_pList.GetNext( pos );	// Delete each handshake object
+	for ( CHandshake* pHandshake : m_pList )
+		delete pHandshake;
 	m_pList.clear();				// Remove all the pointers
 }
 
@@ -230,9 +230,8 @@ BOOL CHandshakes::IsConnectedTo(const IN_ADDR* pAddress) const
 {
 	CRazaSingleLock pLock( &m_pSection, TRUE );
 
-	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
+	for ( CHandshake* pHandshake : m_pList )
 	{
-		const CHandshake* pHandshake = m_pList.GetNext( pos );
 
 		// If the IP address in the list handshake object matches the one given this method, we've found it
 		if ( pHandshake->m_pHost.sin_addr.S_un.S_addr == pAddress->S_un.S_addr )
@@ -247,9 +246,8 @@ BOOL CHandshakes::IsConnectedTo(const IN6_ADDR* pAddress) const
 {
 	CRazaSingleLock pLock( &m_pSection, TRUE );
 
-	for ( POSITION pos = m_pList.GetHeadPosition() ; pos ; )
+	for ( CHandshake* pHandshake : m_pList )
 	{
-		const CHandshake* pHandshake = m_pList.GetNext( pos );
 
 		// If the IP address in the list handshake object matches the one given this method, we've found it
 		if ( IN6_ADDR_EQUAL( &pHandshake->m_pHostIPv6.sin6_addr, pAddress ) )
@@ -321,9 +319,9 @@ void CHandshakes::RunHandshakes()
 		return;
 
 	// Loop through each CHandshake object in the m_pList list of pointers to them
-	for ( POSITION posNext = m_pList.GetHeadPosition() ; posNext ; )
+	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		CHandshake* pHandshake = m_pList.GetNext( posNext );
+		CHandshake* pHandshake = *it++;
 
 		// Send and receive data write with the remote computer, deleting the handshake object if we loose the connection
 		if ( ! pHandshake->DoRun() )

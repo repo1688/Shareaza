@@ -68,7 +68,7 @@ public:
 protected:
 	std::string		m_sHostName;
 	mutable CRazaCriticalSection	m_pHASection;
-	CListCompat< ULONG >	m_pHostAddresses;
+	std::list< ULONG >	m_pHostAddresses;
 
 	struct ipv6_compare {
 		inline bool operator()(const IN6_ADDR& _Left, const IN6_ADDR& _Right) const throw()
@@ -151,7 +151,7 @@ protected:
 		int32_t		m_nStage;
 	};
 	CRazaCriticalSection	m_pJobSection;	// m_oJobs synchronization
-	CListCompat< CJob >		m_oJobs;
+	std::list< CJob >		m_oJobs;
 
 	// Process asynchronous jobs (hits, searches, etc.)
 	void		RunJobs();

@@ -68,10 +68,10 @@ CG2Packet* CNeighboursWithG2::CreateQueryWeb(const Hashes::Guid& oGUID, bool bWi
 			pPacket->WriteShortBE( nLeafs );
 
 			// Loop through the connected computers
-			for ( POSITION pos = GetIterator() ; pos ; )
+			for ( const auto& entry : GetIndex() )
 			{
 				// Get the neighbour object at this position, and move pos to the next one
-				CG2Neighbour* pNeighbour = (CG2Neighbour*)GetNext( pos );
+				CG2Neighbour* pNeighbour = (CG2Neighbour*)entry.second;
 
 				// If this neighbour is running Gnutella2 software
 				if ( pNeighbour->m_nProtocol == PROTOCOL_G2 && // The remote computer is running Gnutella2 software, and
@@ -141,10 +141,10 @@ CG2Neighbour* CNeighboursWithG2::GetRandomHub(CG2Neighbour* pExcept, const Hashe
 	std::vector< CG2Neighbour* > pRandom;
 
 	// Loop through each computer we're connected to
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( const auto& entry : GetIndex() )
 	{
 		// Get the neighbour under the current position, and move to the next one in the list
-		CNeighbour* pNeighbour = GetNext( pos );
+		CNeighbour* pNeighbour = entry.second;
 
 		// If this is a Gnutella2 hub
 		if ( pNeighbour->m_nState == nrsConnected   && // We've finished the handshake with this computer, and

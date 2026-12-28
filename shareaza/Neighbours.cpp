@@ -81,9 +81,9 @@ std::wstring CNeighbours::GetNeighbourList(const wchar_t* szFormat) const
 	std::wstring strOutput;
 	uint64_t tNow = uv_hrtime();
 
-	for ( POSITION pos = Neighbours.GetIterator() ; pos ; )
+	for ( const auto& entry : Neighbours.GetIndex() )
 	{
-		const CNeighbour* pNeighbour = Neighbours.GetNext( pos );
+		const CNeighbour* pNeighbour = entry.second;
 
 		if ( pNeighbour->m_nState == nrsConnected )
 		{

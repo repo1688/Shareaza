@@ -121,14 +121,14 @@ static std::wstring TokenizeNext( const std::wstring& sText, const wchar_t* pszD
 	return sText.substr( nBegin, nEnd - nBegin );
 }
 
-BOOL CShareazaURL::Parse(const std::wstring& sText, CListCompat< std::wstring >& pURLs, BOOL bResolve)
+BOOL CShareazaURL::Parse(const std::wstring& sText, std::list< std::wstring >& pURLs, BOOL bResolve)
 {
 	pURLs.clear();
 
 	// Split text to reverse string list
 	std::wstring sPart;
 	int32_t curPos = 0;
-	CListCompat< std::wstring > oReverse;
+	std::list< std::wstring > oReverse;
 	while ( ( sPart = TokenizeNext( sText, L"\n", curPos ) ).length() )
 	{
 		sPart.erase( 0, sPart.find_first_not_of( L"\r\n\t ><�" ) );
@@ -137,9 +137,8 @@ BOOL CShareazaURL::Parse(const std::wstring& sText, CListCompat< std::wstring >&
 	}
 
 	std::wstring sBuf;
-	for ( POSITION pos = oReverse.GetHeadPosition(); pos; )
+	for ( const std::wstring& sLine : oReverse )
 	{
-		std::wstring sLine( oReverse.GetNext( pos ) );
 		if ( sLine.empty() )
 			// Empty strings breaks URL
 			sBuf.clear();

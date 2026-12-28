@@ -80,7 +80,7 @@ public:
 	void		SetStartFrom(QWORD nStartFrom = 0);
 	void		Allocate();
 	void		Copy();
-	void		MergeFile(CListCompat< std::wstring >* pFiles, BOOL bValidation = TRUE, const Fragments::List* pGaps = NULL);
+	void		MergeFile(std::list< std::wstring >* pFiles, BOOL bValidation = TRUE, const Fragments::List* pGaps = NULL);
 
 private:
 	void		StartTrying();

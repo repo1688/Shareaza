@@ -811,11 +811,11 @@ IN_ADDR CNetwork::GetMyAddressFor( const IN_ADDR* pAddress ) const
 	break;
 	}
 
-	for ( POSITION pos = m_pHostAddresses.GetHeadPosition(); pos; )
+	for ( ULONG nAddress : m_pHostAddresses )
 	{
 		
 		IN_ADDR nMyAddress = { 0 };
-		nMyAddress.s_addr = m_pHostAddresses.GetNext( pos );
+		nMyAddress.s_addr = nAddress;
 		
 		if ( m_pHost.sin_addr.s_addr == nMyAddress.s_addr )
 			continue;
@@ -1391,9 +1391,9 @@ BOOL CNetwork::GetNodeRoute(const Hashes::Guid& oGUID, CNeighbour** ppNeighbour,
 	if ( NodeRoute->Lookup( oGUID, ppNeighbour, pEndpoint ) ) return TRUE;
 	if ( ppNeighbour == NULL ) return FALSE;
 
-	for ( POSITION pos = Neighbours.GetIterator() ; pos ; )
+	for ( const auto& entry : Neighbours.GetIndex() )
 	{
-		CNeighbour* pNeighbour = Neighbours.GetNext( pos );
+		CNeighbour* pNeighbour = entry.second;
 
 		if ( validAndEqual( pNeighbour->m_oGUID, oGUID ) )
 		{

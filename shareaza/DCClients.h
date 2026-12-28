@@ -41,7 +41,7 @@ public:
 	static void CreateGUID(const std::wstring& sNick, Hashes::Guid& oGUID);
 
 private:
-	CListCompat< CDCClient* >	m_pList;
+	std::list< CDCClient* >	m_pList;
 	mutable CMutexEx	m_pSection;	// Object guard
 
 	static std::string KeySubst(const uint8_t* aKey, size_t len, size_t n);

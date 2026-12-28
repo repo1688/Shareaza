@@ -123,10 +123,10 @@ void CNeighboursWithG1::OnG1Ping()
 		Network.CreateID( oGUID );
 
 		// Loop for each neighbour we're connected to
-		for ( POSITION pos = GetIterator() ; pos ; )
+		for ( const auto& entry : GetIndex() )
 		{
 			// Get the neighbour at this position, and move pos to the next one
-			CNeighbour* pNeighbour = GetNext( pos );
+			CNeighbour* pNeighbour = entry.second;
 
 			// If this neighbour is running a Gnutella program that supports pong caching
 			if ( pNeighbour->m_nProtocol == PROTOCOL_G1 && pNeighbour->m_bPongCaching )
@@ -154,10 +154,10 @@ void CNeighboursWithG1::OnG1Pong(CG1Neighbour* pFrom, IN_ADDR* pAddress, uint16_
 		return; // If Add didn't return a CPongItem, (do)
 
 	// Loop through each neighbour we're connected to
-	for ( POSITION pos = GetIterator() ; pos ; )
+	for ( const auto& entry : GetIndex() )
 	{
 		// Get the neighbour at this position, and move post forward
-		CG1Neighbour* pNeighbour = (CG1Neighbour*)GetNext( pos );
+		CG1Neighbour* pNeighbour = (CG1Neighbour*)entry.second;
 
 		// If this neighbour is running Gnutella, and it's not the computer we got the pong packet from
 		if ( pNeighbour->m_nProtocol == PROTOCOL_G1 && pNeighbour != pFrom )

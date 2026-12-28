@@ -60,9 +60,9 @@ CG2Neighbour::~CG2Neighbour()
 	delete m_pHubGroup;
 	delete m_pGUIDCache;
 
-	for ( POSITION pos = m_pOutbound.GetHeadPosition() ; pos ; )
+	for ( auto it = m_pOutbound.begin(); it != m_pOutbound.end(); )
 	{
-		CG2Packet* pOutbound = m_pOutbound.GetNext( pos );
+		CG2Packet* pOutbound = *it++;
 		pOutbound->Release();
 	}
 }
@@ -531,9 +531,9 @@ BOOL CG2Neighbour::OnPing(CG2Packet* pPacket, BOOL bTCP)
 
 		std::vector< CG2Neighbour* > pG2Nodes;
 
-		for ( POSITION pos = Neighbours.GetIterator() ; pos ; )
+		for ( const auto& entry : Neighbours.GetIndex() )
 		{
-			CNeighbour* pNeighbour = Neighbours.GetNext( pos );
+			CNeighbour* pNeighbour = entry.second;
 			if ( pNeighbour->m_nProtocol == PROTOCOL_G2 )
 			{
 				CG2Neighbour* pNeighbour2 = static_cast< CG2Neighbour* >( pNeighbour );
@@ -611,9 +611,9 @@ CG2Packet* CG2Neighbour::CreateLNIPacket(CG2Neighbour* pOwner)
 
 	uint16_t nLeafs = 0;
 
-	for ( POSITION pos = Neighbours.GetIterator() ; pos ; )
+	for ( const auto& entry : Neighbours.GetIndex() )
 	{
-		CNeighbour* pNeighbour = Neighbours.GetNext( pos );
+		CNeighbour* pNeighbour = entry.second;
 
 		if (	pNeighbour != pOwner &&
 				pNeighbour->m_nState == nrsConnected &&
@@ -796,9 +796,9 @@ CG2Packet* CG2Neighbour::CreateKHLPacket(CG2Neighbour* pOwner)
 
 	bool bForIPv6Neighbour = pOwner->IsIPv6Host();
 
-	for ( POSITION pos = Neighbours.GetIterator() ; pos ; )
+	for ( const auto& entry : Neighbours.GetIndex() )
 	{
-		CG2Neighbour* pNeighbour = (CG2Neighbour*)Neighbours.GetNext( pos );
+		CG2Neighbour* pNeighbour = (CG2Neighbour*)entry.second;
 
 		bool bIPv6Neighbour = pNeighbour->IsIPv6Host();
 
@@ -1139,9 +1139,9 @@ void CG2Neighbour::SendHAW()
 
 	Network.CreateID( oGUID );
 
-	for ( POSITION pos = Neighbours.GetIterator() ; pos ; )
+	for ( const auto& entry : Neighbours.GetIndex() )
 	{
-		CNeighbour* pNeighbour = Neighbours.GetNext( pos );
+		CNeighbour* pNeighbour = entry.second;
 
 		if (	pNeighbour != this &&
 				pNeighbour->m_nState == nrsConnected &&

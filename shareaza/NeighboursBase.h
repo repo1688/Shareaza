@@ -13,8 +13,7 @@ protected:
 	virtual void OnRun();   // Calls DoRun on each neighbour in the list, making them send and receive data
 
 public:
-	POSITION    GetIterator()          const;	// Call GetIterator to get the POSITION value
-	CNeighbour* GetNext(POSITION& pos) const;	// Give the POSITION to GetNext to get the neighbour beneath it and move to the next one
+	const std::unordered_map< DWORD_PTR, CNeighbour* >& GetIndex() const;
 	CNeighbour* Get(DWORD_PTR nUnique) const;	// Lookup a neighbour by its unique number, like 2, 3, 4, and so on
 	CNeighbour* Get(const IN_ADDR& pAddress) const;	// Lookup a neighbour by the remote computer's IP address
 	CNeighbour* Get(const IN6_ADDR& pAddress) const;	// Lookup a neighbour by the remote computer's IPv6 address

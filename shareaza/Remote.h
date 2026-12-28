@@ -21,7 +21,7 @@ protected:
 	std::wstring				m_sResponse;
 	CBuffer				m_pResponse;
 	StringIMap			m_pKeys;
-	static CListCompat<int32_t>	m_pCookies;
+	static std::list<int32_t>	m_pCookies;
 
 // Operations
 public:

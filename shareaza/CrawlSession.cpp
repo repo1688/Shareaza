@@ -44,9 +44,9 @@ void CCrawlSession::Bootstrap()
 {
 	CQuickLock oLock( Network.m_pSection );
 
-	for ( POSITION pos = Neighbours.GetIterator() ; pos ; )
+	for ( const auto& entry : Neighbours.GetIndex() )
 	{
-		CNeighbour* pNeighbour = Neighbours.GetNext( pos );
+		CNeighbour* pNeighbour = entry.second;
 
 		if ( pNeighbour->m_nNodeType != ntLeaf &&
 			 pNeighbour->m_nProtocol == PROTOCOL_G2 )
