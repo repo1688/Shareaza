@@ -1528,12 +1528,13 @@ BOOL CUploadTransferHTTP::RequestHostBrowse()
 	if ( m_nAccept == 0 )
 	{
 		// Create library file list
-		std::unique_ptr< CXMLElement > pXML( LibraryFolders.CreateXML( L"/", TRUE, xmlDefault ) );
+		CXMLElement* pXML = LibraryFolders.CreateXML( L"/", TRUE, xmlDefault );
 		if ( ! pXML )
 			// Out of memory
 			return FALSE;
 
 		pBuffer.Print( pXML->ToString( TRUE, TRUE, TRUE, TRI_TRUE ), CP_UTF8 );
+		delete pXML;
 	}
 	else if ( m_nAccept == 1 )
 	{

@@ -1376,12 +1376,15 @@ bool CDownloadWithSources::FromXML(const tinyxml2::XMLElement* pNode)
 		for ( const tinyxml2::XMLElement* pSourceElem = pSources->FirstChildElement( "source" ) ;
 			pSourceElem != NULL ; pSourceElem = pSourceElem->NextSiblingElement( "source" ) )
 		{
-			std::unique_ptr< CDownloadSource > pSource( new CDownloadSource( static_cast< CDownload* >( this ) ) );
+			CDownloadSource* pSource = new CDownloadSource( static_cast< CDownload* >( this ) );
 			if ( ! pSource )
 				RazaThrowMemoryException();
 
 			if ( ! pSource->FromXML( pSourceElem ) )
+			{
+				delete pSource;
 				return false;
+			}
 
 			// Extract ed2k client ID from url (m_pAddress) because it wasn't saved
 			if ( ( ! pSource->m_nPort ) && ( _wcsnicmp( pSource->m_sURL.c_str(), L"ed2kftp://", 10 ) == 0 ) )
@@ -1391,7 +1394,7 @@ bool CDownloadWithSources::FromXML(const tinyxml2::XMLElement* pNode)
 					swscanf_s( strURL.c_str(), L"%lu", &pSource->m_pAddress.S_un.S_addr );
 			}
 
-			InternalAdd( pSource.release() );
+			InternalAdd( pSource );
 		}
 	}
 

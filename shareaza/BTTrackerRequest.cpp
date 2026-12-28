@@ -236,6 +236,7 @@ CBTTrackerRequest::CBTTrackerRequest(CDownload* pDownload, BTTrackerEvent nEvent
 	, m_nTorrentUploaded	( pDownload->m_nTorrentUploaded )
 	, m_nTorrentLeft		( pDownload->GetVolumeRemaining() )
 	, m_pDownload			( pDownload )
+	, m_pRequest			( NULL )
 	, m_sName				( pDownload->GetDisplayName() )
 	, m_sAddress			( pDownload->m_pTorrent.GetTrackerAddress() )
 	, m_nEvent				( nEvent )
@@ -358,6 +359,7 @@ CBTTrackerRequest::~CBTTrackerRequest()
 {
 	assert( m_dwRef == 0 );
 
+	delete m_pRequest;
 	TrackerRequests.Remove( m_nTransactionID );
 }
 
@@ -486,7 +488,8 @@ void CBTTrackerRequest::OnTrackerEvent(bool bSuccess, const wchar_t* pszReason, 
 
 void CBTTrackerRequest::ProcessHTTP()
 {
-	m_pRequest.reset( new CHttpRequest );
+	delete m_pRequest;
+	m_pRequest = new CHttpRequest;
 	if ( ! m_pRequest )
 		// Out of memory
 		return;
@@ -530,11 +533,11 @@ void CBTTrackerRequest::ProcessHTTP()
 		return;
 	}
 
-	std::unique_ptr< const CBENode > pRoot( CBENode::Decode( pBuffer ) );
+	CBENode* pRoot = CBENode::Decode( pBuffer );
 
 	if ( pRoot && pRoot->IsType( CBENode::beDict ) )
 	{
-		Process( pRoot.get() );
+		Process( pRoot );
 	}
 	else if ( pRoot && pRoot->IsType( CBENode::beString ) )
 	{
@@ -551,6 +554,7 @@ void CBTTrackerRequest::ProcessHTTP()
 
 		OnTrackerEvent( false, LoadString( IDS_BT_TRACK_PARSE_ERROR ).c_str() );
 	}
+	delete pRoot;
 }
 
 void CBTTrackerRequest::Process(const CBENode* pRoot)

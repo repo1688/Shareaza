@@ -314,7 +314,7 @@ protected:
 	CDownload*					m_pDownload;		// Handle of owner download
 	std::wstring						m_sName;			// Name of download
 	std::wstring						m_sAddress;			// Tracker original URL
-	std::unique_ptr< CHttpRequest >	m_pRequest;			// HTTP request object
+	CHttpRequest*					m_pRequest;			// HTTP request object
 	BTTrackerEvent				m_nEvent;			// Tracker event (update, announce, etc.)
 	uint32_t						m_nNumWant;			// Number of peers wanted
 	QWORD						m_nConnectionID;	// UDP tracker connection ID

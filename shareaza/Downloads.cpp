@@ -1093,7 +1093,7 @@ CDownload* CDownloads::Load(const std::wstring& strPath)
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	std::unique_ptr< CDownload > pDownload ( new CDownload() );
+	CDownload* pDownload = new CDownload();
 	if ( pDownload->Load( strPath.c_str() ) )
 	{
 		if ( pDownload->IsSeeding() )
@@ -1104,13 +1104,14 @@ CDownload* CDownloads::Load(const std::wstring& strPath)
 				DeleteFileEx( strPath.c_str(), FALSE, TRUE, TRUE );
 				DeleteFileEx( ( strPath + L".sav" ).c_str(), FALSE, FALSE, TRUE );
 				DeleteFileEx( ( strPath + L".png" ).c_str(), FALSE, FALSE, TRUE );
+				delete pDownload;
 				return NULL;
 			}
 			pDownload->m_bComplete = true;
 			pDownload->m_bVerify = TRI_TRUE;
 		}
-		m_pList.push_back( pDownload.get() );
-		return pDownload.release();
+		m_pList.push_back( pDownload );
+		return pDownload;
 	}
 	else
 	{
@@ -1118,6 +1119,7 @@ CDownload* CDownloads::Load(const std::wstring& strPath)
 		DeleteFileEx( strPath.c_str(), FALSE, TRUE, TRUE );
 		DeleteFileEx( ( strPath + L".sav" ).c_str(), FALSE, FALSE, TRUE );
 		DeleteFileEx( ( strPath + L".png" ).c_str(), FALSE, FALSE, TRUE );
+		delete pDownload;
 		return NULL;
 	}
 }

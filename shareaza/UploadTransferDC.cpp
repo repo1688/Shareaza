@@ -489,7 +489,7 @@ BOOL CUploadTransferDC::RequestTigerTree(CLibraryFile* pFile, QWORD nOffset, QWO
 
 	wprintf( L"Uploading tiger-tree data for \"%s\" to %s.\n", m_sName.c_str(), m_sAddress.c_str() );
 
-	std::unique_ptr< const CTigerTree > pTigerTree( pFile->GetTigerTree() );
+	const CTigerTree* pTigerTree = pFile->GetTigerTree();
 	if ( ! pTigerTree )
 	{
 		return FALSE;
@@ -499,6 +499,7 @@ BOOL CUploadTransferDC::RequestTigerTree(CLibraryFile* pFile, QWORD nOffset, QWO
 	uint32_t nSerialTree = 0;
 	if ( ! pTigerTree->ToBytesLevel1( &pSerialTree, &nSerialTree ) )
 	{
+		delete pTigerTree;
 		return FALSE;
 	}
 
@@ -510,6 +511,7 @@ BOOL CUploadTransferDC::RequestTigerTree(CLibraryFile* pFile, QWORD nOffset, QWO
 	if ( nLength > nSerialTree || nOffset + nLength > nSerialTree )
 	{
 		GlobalFree( pSerialTree );
+		delete pTigerTree;
 		return FALSE;
 	}
 
@@ -529,6 +531,7 @@ BOOL CUploadTransferDC::RequestTigerTree(CLibraryFile* pFile, QWORD nOffset, QWO
 	StartSending( upsTigerTree );
 
 	GlobalFree( pSerialTree );
+	delete pTigerTree;
 
 	return TRUE;
 }
@@ -543,12 +546,13 @@ BOOL CUploadTransferDC::RequestFileList(BOOL bFile, BOOL bZip, const std::string
 	m_sName = ( bFile ? std::wstring( L"/" ) : AnsiDecode(strFilename.c_str()).c_str() );
 
 	// Create library file list
-	std::unique_ptr< CXMLElement > pXML( LibraryFolders.CreateXML( m_sName.c_str(), TRUE, xmlDC ) );
+	CXMLElement* pXML = LibraryFolders.CreateXML( m_sName.c_str(), TRUE, xmlDC );
 	if ( ! pXML )
 		// Out of memory
 		return FALSE;
 
 	m_pXML.Print( pXML->ToString( TRUE, TRUE, TRUE, TRI_TRUE ), CP_UTF8 );
+	delete pXML;
 
 	// TODO: Implement partial request of file list
 	nOffset = 0;

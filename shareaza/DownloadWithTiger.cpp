@@ -298,27 +298,29 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 		wprintf( L"Unable to open local file \"%s\" for download, aborting.\n", szFilename );
 		return false;
 	}
-	std::unique_ptr< void, BOOL (WINAPI *)(HANDLE) > oSource( hSource, &CloseHandle );
 
 	QWORD qwSourceLength = 0;
 	LARGE_INTEGER liSourceLength = {};
-	if ( GetFileSizeEx( oSource.get(), &liSourceLength ) )
+	if ( GetFileSizeEx( hSource, &liSourceLength ) )
 		qwSourceLength = (QWORD)liSourceLength.QuadPart;
 	if ( ! qwSourceLength )
 	{
 		// Empty source file
+		CloseHandle( hSource );
 		return true;
 	}
 
 	if ( bMergeValidation && NeedTigerTree() && NeedHashset() && ! IsTorrent() )
 	{
 		// No hashsets
+		CloseHandle( hSource );
 		return true;
 	}
 
 	if ( ! static_cast< CDownload* >( this )->PrepareFile() )
 	{
 		// Destination file open error
+		CloseHandle( hSource );
 		return false;
 	}
 
@@ -334,6 +336,7 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 	if ( ! oList.size() )
 	{
 		// No available fragments
+		CloseHandle( hSource );
 		return true;
 	}
 
@@ -403,7 +406,10 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 	// Read missing file fragments from selected file
 	std::vector< uint8_t > pBuf( nBufferLength );
 	if ( pBuf.empty() )
+	{
+		CloseHandle( hSource );
 		return false;
+	}
 
 	Fragments::List::const_iterator pItr = oList.begin();
 	const Fragments::List::const_iterator pEnd = oList.end();
@@ -432,14 +438,14 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 		QWORD qwFileOffset = ( qwOffset > qwSourceOffset ) ? qwOffset - qwSourceOffset : 0;
 		LARGE_INTEGER liOffset = {};
 		liOffset.QuadPart = qwFileOffset;
-		if ( ! SetFilePointerEx( oSource.get(), liOffset, NULL, FILE_BEGIN ) )
+		if ( ! SetFilePointerEx( hSource, liOffset, NULL, FILE_BEGIN ) )
 			continue;
 
 		DWORD dwToRead;
 		while ( ( dwToRead = (uint32_t)std::min( qwLength, (QWORD)nBufferLength ) ) != 0 && pTask->IsThreadEnabled() )
 		{
 			DWORD dwReaded = 0;
-			if ( ::ReadFile( oSource.get(), pBuf.data(), dwToRead, &dwReaded, NULL ) && dwReaded )
+			if ( ::ReadFile( hSource, pBuf.data(), dwToRead, &dwReaded, NULL ) && dwReaded )
 			{
 				SubmitData( qwOffset, pBuf.data(), (QWORD)dwReaded );
 
@@ -459,6 +465,7 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 		SetModified();
 	}
 
+	CloseHandle( hSource );
 	return true;
 }
 
@@ -521,7 +528,7 @@ BOOL CDownloadWithTiger::FindNewValidationBlock(int32_t nHash)
 	case HASH_TORRENT:
 		if ( ! Settings.Downloads.VerifyTorrent )
 			return FALSE;
-		pBlockPtr	= m_pTorrentBlock.get();
+		pBlockPtr	= m_pTorrentBlock;
 		nBlockCount	= m_nTorrentBlock;
 		nBlockSize	= m_nTorrentSize;
 		break;
@@ -801,7 +808,7 @@ void CDownloadWithTiger::FinishValidation()
 		if ( IsHashsetSet() )
 			SubtractHelper( oCorrupted, m_pHashsetBlock, m_nHashsetBlock, ED2K_PART_SIZE );
 		if ( IsTorrentSet() )
-			SubtractHelper( oCorrupted, m_pTorrentBlock.get(), m_nTorrentBlock, m_nTorrentSize );
+			SubtractHelper( oCorrupted, m_pTorrentBlock, m_nTorrentBlock, m_nTorrentSize );
 
 		Fragments::List::const_iterator pItr = oCorrupted.begin();
 		const Fragments::List::const_iterator pEnd = oCorrupted.end();
@@ -1247,7 +1254,7 @@ void CDownloadWithTiger::ResetVerification()
 
 	if ( m_pTigerBlock   ) ZeroMemory( m_pTigerBlock,   m_nTigerBlock );
 	if ( m_pHashsetBlock ) ZeroMemory( m_pHashsetBlock, m_nHashsetBlock );
-	if ( m_pTorrentBlock ) ZeroMemory( m_pTorrentBlock.get(), m_nTorrentBlock );
+	if ( m_pTorrentBlock ) ZeroMemory( m_pTorrentBlock, m_nTorrentBlock );
 
 	m_nTigerSuccess		= 0;
 	m_nHashsetSuccess	= 0;
