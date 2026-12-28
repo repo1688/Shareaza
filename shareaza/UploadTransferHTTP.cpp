@@ -1160,24 +1160,24 @@ BOOL CUploadTransferHTTP::OnWrite()
 		}
 
 		QWORD nPacket = std::min( m_nLength - m_nPosition, 1024000ull ); // 1000 KB
-		std::unique_ptr< uint8_t[] > pBuffer( new uint8_t[ (size_t)nPacket ] );
+		std::vector< uint8_t > pBuffer( (size_t)nPacket );
 
 		if ( m_bBackwards )
 		{
 			QWORD nRead = 0;
 			if ( ! ReadFile( m_nFileBase + m_nOffset + m_nLength -
-				m_nPosition - nPacket, pBuffer.get(), nPacket, &nRead ) ||
+				m_nPosition - nPacket, pBuffer.data(), nPacket, &nRead ) ||
 				nRead != nPacket )
 				return TRUE;
-			WriteReversed( pBuffer.get(), (uint32_t)nPacket );
+			WriteReversed( pBuffer.data(), (uint32_t)nPacket );
 		}
 		else
 		{
 			if ( ! ReadFile( m_nFileBase + m_nOffset + m_nPosition,
-				pBuffer.get(), nPacket, &nPacket ) ||
+				pBuffer.data(), nPacket, &nPacket ) ||
 				nPacket == 0 )
 				return TRUE;
-			Write( pBuffer.get(), (uint32_t)nPacket );
+			Write( pBuffer.data(), (uint32_t)nPacket );
 		}
 
 		m_nPosition += nPacket;

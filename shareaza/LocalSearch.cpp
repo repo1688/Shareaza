@@ -1031,7 +1031,7 @@ void CLocalSearch::WriteTrailerG1(CG1Packet* pPacket, CSchemaMap& pSchemas, uint
 	// Compress XML
 	uint32_t nXMLLength = sXML.length();
 	uint32_t nCompressedXMLLength = 0;
-	std::unique_ptr< uint8_t[] > pCompressedXML;
+	uint8_t* pCompressedXML = NULL;
 	if ( nXMLLength )
 	{
 		pCompressedXML = CZLib::Compress( sXML.c_str(), nXMLLength, &nCompressedXMLLength );
@@ -1065,7 +1065,7 @@ void CLocalSearch::WriteTrailerG1(CG1Packet* pPacket, CSchemaMap& pSchemas, uint
 	pPacket->WriteByte( 4 ); // Public size: flags (2 bytes) + xml size (2 bytes)
 	pPacket->WriteByte( nFlags[ 0 ] );
 	pPacket->WriteByte( nFlags[ 1 ] );
-	if ( pCompressedXML.get() && nCompressedXMLLength + 9 < nXMLLength + 2 )
+	if ( pCompressedXML && nCompressedXMLLength + 9 < nXMLLength + 2 )
 	{
 		// "{deflate}" (9 bytes) + NUL
 		pPacket->WriteShortLE( (uint16_t)( nCompressedXMLLength + 9 + 1 ) );
@@ -1075,7 +1075,8 @@ void CLocalSearch::WriteTrailerG1(CG1Packet* pPacket, CSchemaMap& pSchemas, uint
 		// "{}" (2 bytes) + NUL
 		pPacket->WriteShortLE( uint16_t( nXMLLength + 2 + 1 ) );
 
-		pCompressedXML.reset();
+		delete [] pCompressedXML;
+		pCompressedXML = NULL;
 		nCompressedXMLLength = 0;
 	}
 	else
@@ -1109,8 +1110,10 @@ void CLocalSearch::WriteTrailerG1(CG1Packet* pPacket, CSchemaMap& pSchemas, uint
 	if ( nCompressedXMLLength )
 	{
 		pPacket->Write( "{deflate}", 9 );
-		pPacket->Write( pCompressedXML.get(), nCompressedXMLLength );
+		pPacket->Write( pCompressedXML, nCompressedXMLLength );
 		pPacket->WriteByte( 0 );
+		delete [] pCompressedXML;
+		pCompressedXML = NULL;
 	}
 	else if ( nXMLLength )
 	{

@@ -380,7 +380,7 @@ bool CG1Packet::ReadXML(CSchemaPtr& pSchema, CXMLElement*& pXML)
 	p = GetCurrent();
 	Seek( len, seekCurrent );
 
-	std::unique_ptr< uint8_t[] > pTmp;
+	uint8_t* pTmp = NULL;
 	if ( len >= 9 && memcmp( p, "{deflate}", 9 ) == 0 )
 	{
 		// Compressed text
@@ -390,10 +390,12 @@ bool CG1Packet::ReadXML(CSchemaPtr& pSchema, CXMLElement*& pXML)
 		// Deflate data
 		uint32_t nRealSize;
 		pTmp = CZLib::Decompress( p, len, &nRealSize );
-		if ( ! pTmp.get() )
-			// Invalid data
+		if ( ! pTmp )
+		{
+			delete [] pTmp;
 			return NULL;
-		p = pTmp.get();
+		}
+		p = pTmp;
 		len = nRealSize;
 	}
 	else if ( len >= 11 && memcmp( p, "{plaintext}", 11 ) == 0 )
@@ -424,6 +426,7 @@ bool CG1Packet::ReadXML(CSchemaPtr& pSchema, CXMLElement*& pXML)
 		// Reconstruct XML from non-XML legacy data
 		pXML = AutoDetectSchema( strXML.c_str() );
 
+	delete [] pTmp;
 	if ( SchemaCache.Normalize( pSchema, pXML ) )
 		return true;
 

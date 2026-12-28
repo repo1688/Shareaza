@@ -473,11 +473,11 @@ bool CQueryHashTable::PatchTo(const CQueryHashTable* pTarget,
 	}
 
 	uint32_t nCompress = 0;
-	std::unique_ptr< uint8_t[] > pCompress( CZLib::Compress( pBuffer, m_nHash / ( 8 / nBits ), &nCompress ) );
+	uint8_t* pCompressedBuffer = CZLib::Compress( pBuffer, m_nHash / ( 8 / nBits ), &nCompress );
 
 	delete [] pBuffer;
 
-	if ( !pCompress.get() )
+	if ( ! pCompressedBuffer )
 		return false;
 
 	uint32_t nPacketSize	= 1024;
@@ -486,7 +486,7 @@ bool CQueryHashTable::PatchTo(const CQueryHashTable* pTarget,
 	if ( nCompress % nPacketSize )
 		++nSequenceMax;
 
-	pBuffer = pCompress.get();
+	pBuffer = pCompressedBuffer;
 
 	for ( uint8_t nSequence = 1 ; nSequence <= nSequenceMax ; ++nSequence )
 	{
@@ -513,6 +513,7 @@ bool CQueryHashTable::PatchTo(const CQueryHashTable* pTarget,
 		pNeighbour->Send( pPatch );
 	}
 
+	delete [] pCompressedBuffer;
 	m_bLive = true;
 
 	return true;

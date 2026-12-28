@@ -278,7 +278,7 @@ std::string CDCClients::MakeKey(const std::string& aLock)
 	if ( aLock.size() < 3 )
 		return std::string();
 
-	std::unique_ptr< uint8_t[] > temp( new uint8_t[ aLock.size() ] );
+	std::vector< uint8_t > temp( aLock.size() );
 	size_t extra = 0;
 	uint8_t v1 = (uint8_t)( (uint8_t)aLock[ 0 ] ^ 5 );
 	v1 = (uint8_t)( ( ( v1 >> 4 ) | ( v1 << 4 ) ) & 0xff );
@@ -300,7 +300,7 @@ std::string CDCClients::MakeKey(const std::string& aLock)
 
 std::string CDCClients::KeySubst(const uint8_t* aKey, size_t len, size_t n)
 {
-	std::unique_ptr< uint8_t[] > temp( new uint8_t[ len + n * 9 ] );
+	std::vector< uint8_t > temp( len + n * 9 );
 	size_t j = 0;	
 	for ( size_t i = 0; i < len; i++ )
 	{

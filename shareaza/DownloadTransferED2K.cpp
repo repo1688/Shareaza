@@ -552,7 +552,7 @@ BOOL CDownloadTransferED2K::OnCompressedPart(CEDPacket* pPacket)
 
 	m_pInflateBuffer->Add( pPacket->m_pBuffer + pPacket->m_nPosition, pPacket->GetRemaining() );
 
-	std::unique_ptr< uint8_t[] > pBuffer( new uint8_t[ BUFFER_SIZE ] );
+	std::vector< uint8_t > pBuffer( BUFFER_SIZE );
 
 	if ( m_pInflateBuffer->m_nLength > 0 && m_nInflateRead < m_nInflateLength )
 	{
@@ -561,7 +561,7 @@ BOOL CDownloadTransferED2K::OnCompressedPart(CEDPacket* pPacket)
 
 		do
 		{
-			m_pInflatePtr->next_out		= pBuffer.get();
+			m_pInflatePtr->next_out		= pBuffer.data();
 			m_pInflatePtr->avail_out	= BUFFER_SIZE;
 
 			RazaCompression::Inflate( m_pInflatePtr, Z_SYNC_FLUSH );
@@ -571,7 +571,7 @@ BOOL CDownloadTransferED2K::OnCompressedPart(CEDPacket* pPacket)
 				QWORD nOffset = m_nInflateOffset + m_nInflateWritten;
 				QWORD nLength = BUFFER_SIZE - m_pInflatePtr->avail_out;
 
-				m_pDownload->SubmitData( nOffset, pBuffer.get(), nLength );
+				m_pDownload->SubmitData( nOffset, pBuffer.data(), nLength );
 
 				m_oRequested.erase( Fragments::Fragment( nOffset, nOffset + nLength ) );
 
@@ -1072,7 +1072,7 @@ BOOL CDownloadTransferED2K::OnCompressedPart64(CEDPacket* pPacket)
 
 	m_pInflateBuffer->Add( pPacket->m_pBuffer + pPacket->m_nPosition, pPacket->GetRemaining() );
 
-	std::unique_ptr< uint8_t[] > pBuffer( new uint8_t[ BUFFER_SIZE ] );
+	std::vector< uint8_t > pBuffer( BUFFER_SIZE );
 
 	if ( m_pInflateBuffer->m_nLength > 0 && m_nInflateRead < m_nInflateLength )
 	{
@@ -1081,7 +1081,7 @@ BOOL CDownloadTransferED2K::OnCompressedPart64(CEDPacket* pPacket)
 
 		do
 		{
-			m_pInflatePtr->next_out		= pBuffer.get();
+			m_pInflatePtr->next_out		= pBuffer.data();
 			m_pInflatePtr->avail_out	= BUFFER_SIZE;
 
 			RazaCompression::Inflate( m_pInflatePtr, Z_SYNC_FLUSH );
@@ -1091,7 +1091,7 @@ BOOL CDownloadTransferED2K::OnCompressedPart64(CEDPacket* pPacket)
 				QWORD nOffset = m_nInflateOffset + m_nInflateWritten;
 				QWORD nLength = BUFFER_SIZE - m_pInflatePtr->avail_out;
 
-				m_pDownload->SubmitData( nOffset, pBuffer.get(), nLength );
+				m_pDownload->SubmitData( nOffset, pBuffer.data(), nLength );
 
 				m_oRequested.erase( Fragments::Fragment( nOffset, nOffset + nLength ) );
 

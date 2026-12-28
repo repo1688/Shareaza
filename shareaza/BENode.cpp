@@ -105,7 +105,7 @@ CBENode* CBENode::Add(LPCBYTE pKey, size_t nKey)
 	{
 		// Overflow check
 		assert( nValue + 1 <= SIZE_T_MAX );
-		std::unique_ptr< CBENode* []> pList( new CBENode*[ nValue + 1 ] );
+		CBENode** pList = new CBENode*[ nValue + 1 ];
 		if ( ! pList )
 			// Out of memory
 			return NULL;
@@ -114,21 +114,21 @@ CBENode* CBENode::Add(LPCBYTE pKey, size_t nKey)
 		{
 			// Overflow check
 			assert( nValue * sizeof( CBENode* ) <= SIZE_T_MAX );
-			memcpy( pList.get(), m_pValue, nValue * sizeof( CBENode* ) );
+			memcpy( pList, m_pValue, nValue * sizeof( CBENode* ) );
 
 			delete [] (CBENode**)m_pValue;
 		}
 
 		pList[ nValue ] = pNew.release();
 
-		m_pValue = pList.release();
+		m_pValue = pList;
 		++m_nValue;
 	}
 	else
 	{
 		// Overflow check
 		assert( nValue * 2 + 2 <= SIZE_T_MAX );
-		std::unique_ptr< CBENode* []> pList( new CBENode*[ nValue * 2 + 2 ] );
+		CBENode** pList = new CBENode*[ nValue * 2 + 2 ];
 		if ( ! pList )
 			// Out of memory
 			return NULL;
@@ -137,23 +137,25 @@ CBENode* CBENode::Add(LPCBYTE pKey, size_t nKey)
 		{
 			// Overflow check
 			assert( 2 * nValue * sizeof( CBENode* ) <= SIZE_T_MAX );
-			memcpy( pList.get(), m_pValue, 2 * nValue * sizeof( CBENode* ) );
+			memcpy( pList, m_pValue, 2 * nValue * sizeof( CBENode* ) );
 
 			delete [] (CBENode**)m_pValue;
 		}
 
-		std::unique_ptr< uint8_t []> pxKey( new uint8_t[ nKey + 1 ] );
+		uint8_t* pxKey = new uint8_t[ nKey + 1 ];
 		if ( ! pxKey )
-			// Out of memory
+		{
+			delete [] pList;
 			return NULL;
+		}
 
-		memcpy( pxKey.get(), pKey, nKey );
+		memcpy( pxKey, pKey, nKey );
 		pxKey[ nKey ] = 0;
 
 		pList[ nValue * 2 ]		= pNew.release();
-		pList[ nValue * 2 + 1 ]	= (CBENode*)pxKey.release();
+		pList[ nValue * 2 + 1 ]	= (CBENode*)pxKey;
 
-		m_pValue = pList.release();
+		m_pValue = pList;
 		++m_nValue;
 	}
 

@@ -442,17 +442,20 @@ BOOL CEDPacket::Deflate()
 		 return FALSE;
 
 	uint32_t nOutput = 0;
-	std::unique_ptr< uint8_t[] > pOutput( CZLib::Compress( m_pBuffer, m_nLength, &nOutput ) );
-	if ( ! pOutput.get() )
+	uint8_t* pOutput = CZLib::Compress( m_pBuffer, m_nLength, &nOutput );
+	if ( ! pOutput )
 		return FALSE;
 
 	if ( nOutput >= m_nLength )
+	{
+		delete [] pOutput;
 		return FALSE;
+	}
 
 	m_nEdProtocol = ED2K_PROTOCOL_EMULE_PACKED;
 
 	delete [] m_pBuffer;
-	m_pBuffer = pOutput.release();
+	m_pBuffer = pOutput;
 	m_nLength = nOutput;
 	m_nBuffer = nOutput;
 	m_nPosition = 0;
@@ -468,8 +471,8 @@ BOOL CEDPacket::Inflate()
 		return TRUE;
 
 	uint32_t nOutput = 0;
-	std::unique_ptr< uint8_t[] > pOutput( CZLib::Decompress( m_pBuffer, m_nLength, &nOutput ) );
-	if ( ! pOutput.get() )
+	uint8_t* pOutput = CZLib::Decompress( m_pBuffer, m_nLength, &nOutput );
+	if ( ! pOutput )
 		return FALSE;
 
 	switch ( m_nEdProtocol )
@@ -486,7 +489,7 @@ BOOL CEDPacket::Inflate()
 	}
 
 	delete [] m_pBuffer;
-	m_pBuffer = pOutput.release();
+	m_pBuffer = pOutput;
 	m_nLength = nOutput;
 	m_nBuffer = nOutput;
 	m_nPosition = 0;
@@ -1420,13 +1423,13 @@ BOOL CEDTag::Read(CRazaFile* pFile)
 	}
 	else if ( nLen > 1 )
 	{
-		std::unique_ptr< CHAR[] > psz( new CHAR[ nLen + 1 ] );
-		if ( ! psz.get() )
+		std::vector< CHAR > psz( nLen + 1 );
+		if ( ! psz.data() )
 			return FALSE;
-		if ( pFile->Read( psz.get(), nLen ) != nLen )
+		if ( pFile->Read( psz.data(), nLen ) != nLen )
 			return FALSE;
 		psz[ nLen ] = 0;
-		m_sKey = WideFromAscii( psz.get() );
+		m_sKey = WideFromAscii( psz.data() );
 	}
 
 	switch ( m_nType )
@@ -1441,12 +1444,12 @@ BOOL CEDTag::Read(CRazaFile* pFile)
 		if ( pFile->Read( &nLen, sizeof(nLen) ) != sizeof(nLen) )
 			return FALSE;
 		{
-			std::unique_ptr< CHAR[] > psz( new CHAR[ nLen ] );
-			if ( ! psz.get() )
+			std::vector< CHAR > psz( nLen );
+			if ( ! psz.data() )
 				return FALSE;
-			if ( pFile->Read( psz.get(), nLen ) != nLen )
+			if ( pFile->Read( psz.data(), nLen ) != nLen )
 				return FALSE;
-			m_sValue = UTF8Decode( psz.get(), nLen );
+			m_sValue = UTF8Decode( psz.data(), nLen );
 		}
 		break;
 
@@ -1455,12 +1458,12 @@ BOOL CEDTag::Read(CRazaFile* pFile)
 			uint32_t nBlolbLen;
 			if ( pFile->Read( &nBlolbLen, sizeof(nBlolbLen) ) != sizeof(nBlolbLen) )
 				return FALSE;
-			std::unique_ptr< CHAR[] > psz( new CHAR[ nBlolbLen ] );
-			if ( ! psz.get() )
+			std::vector< CHAR > psz( nBlolbLen );
+			if ( ! psz.data() )
 				return FALSE;
-			if ( pFile->Read( psz.get(), nBlolbLen ) != nBlolbLen )
+			if ( pFile->Read( psz.data(), nBlolbLen ) != nBlolbLen )
 				return FALSE;
-			CopyMemory( ( m_sValue.resize( std::max( size_t( ( nBlolbLen + 1 ) / sizeof( wchar_t ) ), m_sValue.size() ) ), &m_sValue[0] ), psz.get(), nBlolbLen );
+			CopyMemory( ( m_sValue.resize( std::max( size_t( ( nBlolbLen + 1 ) / sizeof( wchar_t ) ), m_sValue.size() ) ), &m_sValue[0] ), psz.data(), nBlolbLen );
 			m_sValue.resize( ( nBlolbLen + 1 ) / sizeof( wchar_t ) );
 		}
 		break;
@@ -1507,12 +1510,12 @@ BOOL CEDTag::Read(CRazaFile* pFile)
 			// Calculate length of short string
 			nLen = m_nType - ( ED2K_TAG_SHORTSTRING - 1 );
 			m_nType = ED2K_TAG_STRING;
-			std::unique_ptr< CHAR[] > psz( new CHAR[ nLen ] );
-			if ( ! psz.get() )
+			std::vector< CHAR > psz( nLen );
+			if ( ! psz.data() )
 				return FALSE;
-			if ( pFile->Read( psz.get(), nLen ) != nLen )
+			if ( pFile->Read( psz.data(), nLen ) != nLen )
 				return FALSE;
-			m_sValue = UTF8Decode( psz.get(), nLen );
+			m_sValue = UTF8Decode( psz.data(), nLen );
 		}
 		else
 		{

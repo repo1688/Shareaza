@@ -3,32 +3,34 @@
 #include "Settings.h"
 #include "ZLibWarp.h"
 
-std::unique_ptr< uint8_t[] > CZLib::Compress(LPCVOID pInput, uint32_t nInput, uint32_t* pnOutput, uint32_t nSuggest)
+uint8_t* CZLib::Compress(LPCVOID pInput, uint32_t nInput, uint32_t* pnOutput, uint32_t nSuggest)
 {
 	if ( ! nInput )
 	{
 		*pnOutput = 0;
-		return std::unique_ptr< uint8_t[] >();
+		return NULL;
 	}
 
 	*pnOutput = nSuggest ? nSuggest : compressBound( nInput );
 
 	// Allocate a new buffer of pnOutput bytes
-	std::unique_ptr< uint8_t[] >pBuffer( new uint8_t[ *pnOutput ] );
-	if ( ! pBuffer.get() )
+	uint8_t* pBuffer = new uint8_t[ *pnOutput ];
+	if ( ! pBuffer )
 	{
 		*pnOutput = 0;
-		return std::unique_ptr< uint8_t[] >();
+		delete [] pBuffer;
+		return NULL;
 	}
 
 	// Compress the data at pInput into pBuffer, putting how many bytes it wrote under pnOutput
-	int32_t nRes = compress2( pBuffer.get(), (uLongf*)pnOutput, (const uint8_t *)pInput, (uLong)nInput, Settings.Connection.ZLibCompressionLevel );
+	int32_t nRes = compress2( pBuffer, (uLongf*)pnOutput, (const uint8_t *)pInput, (uLong)nInput, Settings.Connection.ZLibCompressionLevel );
 	if ( nRes != Z_OK )
 	{
 		// The compress function reported error
 		assert( Z_BUF_ERROR != nRes );	// TODO
 		*pnOutput = 0;
-		return std::unique_ptr< uint8_t[] >();
+		delete [] pBuffer;
+		return NULL;
 	}
 
 	return pBuffer;
@@ -49,6 +51,7 @@ uint8_t* CZLib::Compress2(LPCVOID pInput, uint32_t nInput, uint32_t* pnOutput, u
 	if ( ! pBuffer )
 	{
 		*pnOutput = 0;
+		delete [] pBuffer;
 		return NULL;
 	}
 
@@ -66,23 +69,24 @@ uint8_t* CZLib::Compress2(LPCVOID pInput, uint32_t nInput, uint32_t* pnOutput, u
 	return pBuffer;
 }
 
-std::unique_ptr< uint8_t[] > CZLib::Decompress(LPCVOID pInput, uint32_t nInput, uint32_t* pnOutput)
+uint8_t* CZLib::Decompress(LPCVOID pInput, uint32_t nInput, uint32_t* pnOutput)
 {
 	// Guess how big the data will be decompressed, use nSuggest, or just guess it will be 3 times as big
 	for ( uint32_t nSuggest = nInput * 3; ; nSuggest *= 2 )
 	{
 		*pnOutput = nSuggest;
 
-		std::unique_ptr< uint8_t[] > pBuffer( new uint8_t[ *pnOutput ] );
-		if ( ! pBuffer.get() )
+		uint8_t* pBuffer = new uint8_t[ *pnOutput ];
+		if ( ! pBuffer )
 		{
 			// Out of memory
 			*pnOutput = 0;
-			return std::unique_ptr< uint8_t[] >();
+					delete [] pBuffer;
+		return NULL;
 		}
 
 		// Uncompress the data from pInput into pBuffer, writing how big it is now in pnOutput
-		int32_t nRes = uncompress( pBuffer.get(), (uLongf*)pnOutput, (const uint8_t *)pInput, (uLong)nInput );
+		int32_t nRes = uncompress( pBuffer, (uLongf*)pnOutput, (const uint8_t *)pInput, (uLong)nInput );
 		if ( Z_OK == nRes )
 			return pBuffer;
 
@@ -90,7 +94,8 @@ std::unique_ptr< uint8_t[] > CZLib::Decompress(LPCVOID pInput, uint32_t nInput, 
 		{
 			// Decompression error
 			*pnOutput = 0;
-			return std::unique_ptr< uint8_t[] >();
+					delete [] pBuffer;
+		return NULL;
 		}
 	}
 }

@@ -1435,15 +1435,15 @@ BOOL CDownloadTransferHTTPT< bSSL >::ReadContent()
 
 		if ( m_bRecvBackwards )
 		{
-			std::unique_ptr< uint8_t []>pBuffer( new uint8_t[ (size_t)nLength ] );
-			if ( ! pBuffer )
+			std::vector< uint8_t > pBuffer( (size_t)nLength );
+			if ( pBuffer.empty() )
 			{
 				// Out of memory
 				Close( TRI_TRUE );
 				return FALSE;
 			}
-			CBuffer::ReverseBuffer( pInput->m_pBuffer, pBuffer.get(), (size_t)nLength );
-			bSubmit = m_pDownload->SubmitData( m_nOffset + m_nLength - m_nPosition - nLength, pBuffer.get(), nLength );
+			CBuffer::ReverseBuffer( pInput->m_pBuffer, pBuffer.data(), (size_t)nLength );
+			bSubmit = m_pDownload->SubmitData( m_nOffset + m_nLength - m_nPosition - nLength, pBuffer.data(), nLength );
 		}
 		else
 		{

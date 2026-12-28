@@ -204,15 +204,15 @@ void CPacket::WriteString(const wchar_t* pszString, BOOL bNull)
 	// Find out how many ANSI bytes the wide characters will become when converted
 	int32_t nByte = WideCharToMultiByte( CP_ACP, 0, pszString, -1, NULL, 0, NULL, NULL );
 
-	std::unique_ptr< CHAR[] > pszByte( new CHAR[ nByte ] );
-	if ( pszByte.get() == NULL )
+	std::vector< CHAR > pszByte( nByte );
+	if ( pszByte.data() == NULL )
 		return;
 
 	// Convert the wide characters into bytes of ANSI text
-	WideCharToMultiByte( CP_ACP, 0, pszString, -1, pszByte.get(), nByte, NULL, NULL );
+	WideCharToMultiByte( CP_ACP, 0, pszString, -1, pszByte.data(), nByte, NULL, NULL );
 
 	// Write the ANSI text into the end of the packet
-	Write( pszByte.get(), nByte - ( bNull ? 0 : 1 ) ); // If bNull is true, also write the null terminator which got converted
+	Write( pszByte.data(), nByte - ( bNull ? 0 : 1 ) ); // If bNull is true, also write the null terminator which got converted
 }
 
 // Takes text
@@ -249,15 +249,15 @@ void CPacket::WriteStringUTF8(const wchar_t* pszString, BOOL bNull)
 	// Find out how many bytes of ASCII text the wide characters will become when converted with the UTF8 code page
 	int32_t nByte = WideCharToMultiByte( CP_UTF8, 0, pszString, -1, NULL, 0, NULL, NULL );
 
-	std::unique_ptr< CHAR[] > pszByte( new CHAR[ nByte ] );
-	if ( pszByte.get() == NULL )
+	std::vector< CHAR > pszByte( nByte );
+	if ( pszByte.data() == NULL )
 		return;
 
 	// Convert the wide characters into bytes of ASCII text
-	WideCharToMultiByte( CP_UTF8, 0, pszString, -1, pszByte.get(), nByte, NULL, NULL );
+	WideCharToMultiByte( CP_UTF8, 0, pszString, -1, pszByte.data(), nByte, NULL, NULL );
 
 	// Write the ASCII text into the end of the packet
-	Write( pszByte.get(), nByte - ( bNull ? 0 : 1 ) ); // If bNull is true, also write the null terminator which got converted
+	Write( pszByte.data(), nByte - ( bNull ? 0 : 1 ) ); // If bNull is true, also write the null terminator which got converted
 }
 
 // Takes text

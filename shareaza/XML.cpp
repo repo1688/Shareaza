@@ -484,11 +484,11 @@ CXMLElement* CXMLElement::FromFile(HANDLE hFile, BOOL bHeader)
 	uint32_t nByte = GetFileSize( hFile, NULL );
 	if ( nByte > 4096*1024 ) return FALSE;
 
-	std::unique_ptr< uint8_t[] > pByte( new uint8_t[ nByte ] );
+	std::vector< uint8_t > pByte( nByte );
 
-	if ( ! ReadFile( hFile, pByte.get(), nByte, (LPDWORD)&nByte, NULL ) ) return FALSE;
+	if ( ! ReadFile( hFile, pByte.data(), nByte, (LPDWORD)&nByte, NULL ) ) return FALSE;
 
-	return FromBytes( pByte.get(), nByte, bHeader );
+	return FromBytes( pByte.data(), nByte, bHeader );
 }
 
 //////////////////////////////////////////////////////////////////////

@@ -179,14 +179,14 @@ BOOL CUploadTransferDC::OnWrite()
 			// Reading next data chunk of file
 			QWORD nToRead = std::min( m_nLength - m_nPosition, 1024000ull ); // 1000 KB
 			QWORD nRead = 0;
-			std::unique_ptr< uint8_t[] > pBuffer( new uint8_t[ (size_t)nToRead ] );
+			std::vector< uint8_t > pBuffer( (size_t)nToRead );
 			if ( ! ReadFile( m_nFileBase + m_nOffset + m_nPosition,
-				pBuffer.get(), nToRead, &nRead ) || nToRead != nRead )
+				pBuffer.data(), nToRead, &nRead ) || nToRead != nRead )
 			{
 				// File error
 				return FALSE;
 			}
-			m_pClient->Write( pBuffer.get(), (uint32_t)nRead );
+			m_pClient->Write( pBuffer.data(), (uint32_t)nRead );
 
 			m_nPosition += nRead;
 			m_nUploaded += nRead;

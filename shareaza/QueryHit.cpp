@@ -891,41 +891,43 @@ CXMLElement* CQueryHit::ReadXML(CG1Packet* pPacket, int32_t nSize)
 		// Empty packet
 		return NULL;
 
-	std::unique_ptr< uint8_t[] > pRaw( new uint8_t[ nSize ] );
-	if ( ! pRaw.get() )
+	uint8_t* pRaw = new uint8_t[ nSize ];
+	if ( ! pRaw )
 		// Out of memory
 		return NULL;
 
-	pPacket->Read( pRaw.get(), nSize );
+	pPacket->Read( pRaw, nSize );
 
 	LPBYTE pszXML = NULL;
-	if ( nSize >= 9 && strncmp( (const char*)pRaw.get(), "{deflate}", 9 ) == 0 )
+	if ( nSize >= 9 && strncmp( (const char*)pRaw, "{deflate}", 9 ) == 0 )
 	{
 		// Deflate data
 		uint32_t nRealSize = 0;
-		std::unique_ptr< uint8_t[] > pText(
-			CZLib::Decompress( pRaw.get() + 9, nSize - 10, &nRealSize ) );
-		if ( ! pText.get() )
-			// Invalid data
+		uint8_t* pText = CZLib::Decompress( pRaw + 9, nSize - 10, &nRealSize );
+		if ( ! pText )
+		{
+			delete [] pRaw;
 			return NULL;
-		pRaw = std::move( pText );
+		}
+		delete [] pRaw;
+		pRaw = pText;
 
-		pszXML = pRaw.get();
+		pszXML = pRaw;
 		nSize = (int32_t)nRealSize;
 	}
-	else if ( nSize >= 11 && strncmp( (const char*)pRaw.get(), "{plaintext}", 11 ) == 0 )
+	else if ( nSize >= 11 && strncmp( (const char*)pRaw, "{plaintext}", 11 ) == 0 )
 	{
-		pszXML = pRaw.get() + 11;
+		pszXML = pRaw + 11;
 		nSize -= 11;
 	}
-	else if ( nSize >= 2 && strncmp( (const char*)pRaw.get(), "{}", 2 ) == 0 )
+	else if ( nSize >= 2 && strncmp( (const char*)pRaw, "{}", 2 ) == 0 )
 	{
-		pszXML = pRaw.get() + 2;
+		pszXML = pRaw + 2;
 		nSize -= 2;
 	}
 	else if ( nSize > 1 )
 	{
-		pszXML = pRaw.get();
+		pszXML = pRaw;
 	}
 
 	CXMLElement* pRoot = NULL;
@@ -965,6 +967,7 @@ CXMLElement* CQueryHit::ReadXML(CG1Packet* pPacket, int32_t nSize)
 		}
 	}
 
+	delete [] pRaw;
 	return pRoot;
 }
 

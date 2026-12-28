@@ -365,19 +365,19 @@ bool CLibraryBuilderInternals::ReadVersion(uint32_t nIndex, const wchar_t* pszPa
 		{
 			pXML->AddAttribute( L"os", L"Windows" );
 
-			std::unique_ptr< uint8_t[] > pBuffer( new uint8_t[ dwSize ] );
-			if ( pBuffer.get() && GetFileVersionInfo( (wchar_t*)pszPath, NULL, dwSize, pBuffer.get() ) )
+			std::vector< uint8_t > pBuffer( dwSize );
+			if ( pBuffer.data() && GetFileVersionInfo( (wchar_t*)pszPath, NULL, dwSize, pBuffer.data() ) )
 			{
-				const uint32_t nLangId = GetBestLanguageId( pBuffer.get() );
+				const uint32_t nLangId = GetBestLanguageId( pBuffer.data() );
 
-				CopyVersionField( pXML.get(), L"title", pBuffer.get(), L"ProductName", nLangId );
-				CopyVersionField( pXML.get(), L"version", pBuffer.get(), L"ProductVersion", nLangId, true );
-				CopyVersionField( pXML.get(), L"fileDescription", pBuffer.get(), L"FileDescription", nLangId );
-				CopyVersionField( pXML.get(), L"fileVersion", pBuffer.get(), L"FileVersion", nLangId, true );
-				CopyVersionField( pXML.get(), L"originalFileName", pBuffer.get(), L"OriginalFilename", nLangId );
-				CopyVersionField( pXML.get(), L"company", pBuffer.get(), L"CompanyName", nLangId );
-				CopyVersionField( pXML.get(), L"copyright", pBuffer.get(), L"LegalCopyright", nLangId );
-				CopyVersionField( pXML.get(), L"comments", pBuffer.get(), L"comments", nLangId );
+				CopyVersionField( pXML.get(), L"title", pBuffer.data(), L"ProductName", nLangId );
+				CopyVersionField( pXML.get(), L"version", pBuffer.data(), L"ProductVersion", nLangId, true );
+				CopyVersionField( pXML.get(), L"fileDescription", pBuffer.data(), L"FileDescription", nLangId );
+				CopyVersionField( pXML.get(), L"fileVersion", pBuffer.data(), L"FileVersion", nLangId, true );
+				CopyVersionField( pXML.get(), L"originalFileName", pBuffer.data(), L"OriginalFilename", nLangId );
+				CopyVersionField( pXML.get(), L"company", pBuffer.data(), L"CompanyName", nLangId );
+				CopyVersionField( pXML.get(), L"copyright", pBuffer.data(), L"LegalCopyright", nLangId );
+				CopyVersionField( pXML.get(), L"comments", pBuffer.data(), L"comments", nLangId );
 			}
 		}
 		LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriApplication, pXML.release() );
@@ -1044,8 +1044,8 @@ bool CLibraryBuilderInternals::ReadASF(uint32_t nIndex, HANDLE hFile)
 			{
 				if ( !nStrLen[ nStr ] || nStrLen[ nStr ] & 1 )
 					continue;
-				std::unique_ptr< wchar_t[] > pStr( new wchar_t[ nStrLen[ nStr ] / 2 ] );
-				if ( ! ReadFile( hFile, pStr.get(), nStrLen[ nStr ], (LPDWORD)&nRead, NULL ) )
+				std::vector< wchar_t > pStr( nStrLen[ nStr ] / 2 );
+				if ( ! ReadFile( hFile, pStr.data(), nStrLen[ nStr ], (LPDWORD)&nRead, NULL ) )
 					return false;
 				if ( nRead != nStrLen[ nStr ] )
 					return false;
@@ -1054,19 +1054,19 @@ bool CLibraryBuilderInternals::ReadASF(uint32_t nIndex, HANDLE hFile)
 				switch ( nStr )
 				{
 				case 0:
-					strTitle = pStr.get();
+					strTitle = pStr.data();
 					break;
 				case 1:
-					strAuthor = pStr.get();
+					strAuthor = pStr.data();
 					break;
 				case 2:
-					strCopyright = pStr.get();
+					strCopyright = pStr.data();
 					break;
 				case 3:
-					strDescription = pStr.get();
+					strDescription = pStr.data();
 					break;
 				case 4:
-					strRating = pStr.get();
+					strRating = pStr.data();
 					break;
 				}
 			}
@@ -1105,15 +1105,15 @@ bool CLibraryBuilderInternals::ReadASF(uint32_t nIndex, HANDLE hFile)
 				if ( nRead != sizeof(nValueLen) )
 					return false;
 
-				std::unique_ptr< wchar_t[] > pStr1( new wchar_t[ nNameLen + 1 ] );
-				if ( ! ReadFile( hFile, pStr1.get(), nNameLen * 2, (LPDWORD)&nRead, NULL ) )
+				std::vector< wchar_t > pStr1( nNameLen + 1 );
+				if ( ! ReadFile( hFile, pStr1.data(), nNameLen * 2, (LPDWORD)&nRead, NULL ) )
 					return false;
 				if ( nRead != (uint32_t)nNameLen * 2 )
 					return false;
 				pStr1[ nNameLen ] = 0;
 
-				std::unique_ptr< wchar_t[] > pStr2( new wchar_t[ nValueLen + 1 ] );
-				if ( ! ReadFile( hFile, pStr2.get(), nValueLen * 2, (LPDWORD)&nRead, NULL ) )
+				std::vector< wchar_t > pStr2( nValueLen + 1 );
+				if ( ! ReadFile( hFile, pStr2.data(), nValueLen * 2, (LPDWORD)&nRead, NULL ) )
 					return false;
 				if ( nRead != (uint32_t)nValueLen * 2 )
 					return false;
@@ -1122,16 +1122,16 @@ bool CLibraryBuilderInternals::ReadASF(uint32_t nIndex, HANDLE hFile)
 				switch ( nFieldType )
 				{
 				case 1:
-					strAuthor = pStr2.get();
+					strAuthor = pStr2.data();
 					break;
 				case 2: case 20:
-					strTitle = pStr2.get();
+					strTitle = pStr2.data();
 					break;
 				case 3:
-					strCopyright = pStr2.get();
+					strCopyright = pStr2.data();
 					break;
 				case 4:
-					strDescription = pStr2.get();
+					strDescription = pStr2.data();
 					break;
 				}
 			}
@@ -1337,10 +1337,10 @@ bool CLibraryBuilderInternals::ReadOGG(uint32_t nIndex, HANDLE hFile)
 
 		// decode UTF-8 string
 		int32_t nLength = strValue.length();
-		std::unique_ptr< CHAR[] > pszDest( new CHAR[ nLength ] );
+		std::vector< CHAR > pszDest( nLength );
 		for ( int32_t nLen = 0 ; nLen < nLength ; nLen++ )
 			pszDest[ nLen ] = (CHAR)strValue[  nLen  ];
-		strValue = UTF8Decode( pszDest.get(), nLength );
+		strValue = UTF8Decode( pszDest.data(), nLength );
 		strValue.erase( 0, strValue.find_first_not_of( L" \t\r\n" ) ), strValue.erase( strValue.find_last_not_of( L" \t\r\n" ) + 1 );
 
 		if ( strValue.empty() )
@@ -1502,10 +1502,11 @@ uint8_t* CLibraryBuilderInternals::ReadOGGPage(HANDLE hFile, uint32_t& nBuffer, 
 		if ( nBuffer < nMinSize )
 			return NULL;
 
-		std::unique_ptr< uint8_t[] > pBuffer( new uint8_t[ nBuffer ] );
-		if ( ReadFile( hFile, pBuffer.get(), nBuffer, (LPDWORD)&nRead, NULL ) &&
+		uint8_t* pBuffer = new uint8_t[ nBuffer ];
+		if ( ReadFile( hFile, pBuffer, nBuffer, (LPDWORD)&nRead, NULL ) &&
 			nRead == nBuffer )
-			return pBuffer.release();
+			return pBuffer;
+		delete [] pBuffer;
 	}
 	else
 	{
@@ -1599,13 +1600,13 @@ bool CLibraryBuilderInternals::ReadAPE(uint32_t nIndex, HANDLE hFile, bool bPref
 		if ( nRead != 1 || strKey.length() >= 255 )
 			break;
 
-		std::unique_ptr< CHAR[] > pszInput( new CHAR[ nLength ] );
-		if ( ! ReadFile( hFile, pszInput.get(), nLength, (LPDWORD)&nRead, NULL ) )
+		std::vector< CHAR > pszInput( nLength );
+		if ( ! ReadFile( hFile, pszInput.data(), nLength, (LPDWORD)&nRead, NULL ) )
 			break;
 		if ( nLength != nRead )
 			break;
 
-		strValue = UTF8Decode( pszInput.get(), nLength );
+		strValue = UTF8Decode( pszInput.data(), nLength );
 
 		strKey.erase( 0, strKey.find_first_not_of( L" \t\r\n" ) ); strKey.erase( strKey.find_last_not_of( L" \t\r\n" ) + 1 );
 		strValue.erase( 0, strValue.find_first_not_of( L" \t\r\n" ) ); strValue.erase( strValue.find_last_not_of( L" \t\r\n" ) + 1 );
@@ -2087,8 +2088,8 @@ bool CLibraryBuilderInternals::ReadAVI(uint32_t nIndex, HANDLE hFile)
 					uint32_t nDataLength = 0;
 					ReadDwordOrBreak( hFile, nDataLength, nRead )
 
-					std::unique_ptr< CHAR[] > strData( new CHAR[ nDataLength ] );
-					if ( ! ReadFile( hFile, (uint8_t*)strData.get(), nDataLength, (LPDWORD)&nRead, NULL ) )
+					std::vector< CHAR > strData( nDataLength );
+					if ( ! ReadFile( hFile, (uint8_t*)strData.data(), nDataLength, (LPDWORD)&nRead, NULL ) )
 						break;
 					if ( nRead != nDataLength )
 						break;
@@ -2097,28 +2098,28 @@ bool CLibraryBuilderInternals::ReadAVI(uint32_t nIndex, HANDLE hFile)
 					case FCC('IARL'): // Archival Location
 						break;
 					case FCC('IART'): // Artist
-						pXML->AddAttribute( L"artist", WideFromAscii( strData.get() ).c_str() );
+						pXML->AddAttribute( L"artist", WideFromAscii( strData.data() ).c_str() );
 						break;
 					case FCC('IAS1'): // Language, not documented (?)
 					case FCC('ILNG'):
-						pXML->AddAttribute( L"language", WideFromAscii( strData.get() ).c_str() );
+						pXML->AddAttribute( L"language", WideFromAscii( strData.data() ).c_str() );
 						break;
 					case FCC('ICMS'): // Commissioned
 						break;
 					case FCC('ICMT'): // Comments
-						pXML->AddAttribute( L"comments", WideFromAscii( strData.get() ).c_str() );
+						pXML->AddAttribute( L"comments", WideFromAscii( strData.data() ).c_str() );
 						break;
 					case FCC('ICOP'): // Copyright
-						pXML->AddAttribute( L"copyright", WideFromAscii( strData.get() ).c_str() );
+						pXML->AddAttribute( L"copyright", WideFromAscii( strData.data() ).c_str() );
 						break;
 					case FCC('IDIT'): // ???
 					case FCC('ICRD'): // Creation date. List dates in year-month-day format,
 									  // padding one-digit months and days with a zero on the left;
 									  // for example, 1553-05-03 for May 3, 1553.
-						pXML->AddAttribute( L"releaseDate", WideFromAscii( strData.get() ).c_str() );
+						pXML->AddAttribute( L"releaseDate", WideFromAscii( strData.data() ).c_str() );
 						break;
 					case FCC('ICRP'): // Cropped, for e.g. "lower-right corner"
-						pXML->AddAttribute( L"qualityNotes", WideFromAscii( strData.get() ).c_str() );
+						pXML->AddAttribute( L"qualityNotes", WideFromAscii( strData.data() ).c_str() );
 						break;
 					case FCC('IDIM'): // Dimensions, for example, 8.5 in h, 11 in w.
 						break;
@@ -2127,37 +2128,37 @@ bool CLibraryBuilderInternals::ReadAVI(uint32_t nIndex, HANDLE hFile)
 					case FCC('IENG'): // Engineer
 						break;
 					case FCC('IGNR'): // Genre
-						pXML->AddAttribute( L"genre", WideFromAscii( strData.get() ).c_str() );
+						pXML->AddAttribute( L"genre", WideFromAscii( strData.data() ).c_str() );
 						break;
 					case FCC('IKEY'): // Keywords
-						pXML->AddAttribute( L"keywords", WideFromAscii( strData.get() ).c_str() );
+						pXML->AddAttribute( L"keywords", WideFromAscii( strData.data() ).c_str() );
 						break;
 					case FCC('ILGT'): // Lightness
 						break;
 					case FCC('IMED'): // Medium
 						break;
 					case FCC('INAM'): // Name
-						pXML->AddAttribute( L"title", WideFromAscii( strData.get() ).c_str() );
+						pXML->AddAttribute( L"title", WideFromAscii( strData.data() ).c_str() );
 						break;
 					case FCC('IPLT'): // Palette Setting
 						break;
 					case FCC('IPRD'): // Product
-						pXML->AddAttribute( L"type", WideFromAscii( strData.get() ).c_str() );
+						pXML->AddAttribute( L"type", WideFromAscii( strData.data() ).c_str() );
 						break;
 					case FCC('ISBJ'): // Subject
-						pXML->AddAttribute( L"description", WideFromAscii( strData.get() ).c_str() );
+						pXML->AddAttribute( L"description", WideFromAscii( strData.data() ).c_str() );
 						break;
 					case FCC('ISFT'): // Software
 						break;
 					case FCC('ISHP'): // Sharpness
 						break;
 					case FCC('ISRC'): // Source
-						pXML->AddAttribute( L"source", WideFromAscii( strData.get() ).c_str() );
+						pXML->AddAttribute( L"source", WideFromAscii( strData.data() ).c_str() );
 						break;
 					case FCC('ISRF'): // Source Form
 						break;
 					case FCC('ITCH'): // Technician
-						pXML->AddAttribute( L"releasegroup", WideFromAscii( strData.get() ).c_str() );
+						pXML->AddAttribute( L"releasegroup", WideFromAscii( strData.data() ).c_str() );
 						break;
 					}
 
@@ -2389,10 +2390,10 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, const wcha
 
 	if ( ! nCount )
 		return false;
-	std::unique_ptr< uint32_t[] > pOffset( new uint32_t[ nCount ] );
-	if ( ! pOffset.get() )
+	std::vector< uint32_t > pOffset( nCount );
+	if ( ! pOffset.data() )
 		return false;
-	ZeroMemory( pOffset.get(), sizeof( uint32_t ) * nCount );
+	ZeroMemory( pOffset.data(), sizeof( uint32_t ) * nCount );
 
 	// The main part: an array is filled with the locations of objects from reference tables
 	uint32_t nOffsetInfo = 0, nOffsetRoot = 0;
@@ -2775,7 +2776,7 @@ std::wstring	CLibraryBuilderInternals::DecodePDFText(std::wstring strInput)
 		bWide = true;
 	}
 
-	std::unique_ptr< wchar_t[] > pByte( new wchar_t[ nByte + 1 ] );
+	std::vector< wchar_t > pByte( nByte + 1 );
 
 	if ( bHex )
 	{
@@ -2882,7 +2883,7 @@ std::wstring	CLibraryBuilderInternals::DecodePDFText(std::wstring strInput)
 	if ( bWide || bCharsToMove == 0 )
 	{
 		CopyMemory( ( strResult.resize( std::max( size_t( nByte ), strResult.size() ) ), &strResult[0] ),
-			pByte.get() + bCharsToMove, ( nByte - bCharsToMove ) * sizeof( wchar_t ) );
+			pByte.data() + bCharsToMove, ( nByte - bCharsToMove ) * sizeof( wchar_t ) );
 		strResult.resize( nByte - bCharsToMove );
 	}
 	else
@@ -3246,8 +3247,8 @@ bool CLibraryBuilderInternals::ReadCHM(uint32_t nIndex, HANDLE hFile, const wcha
 		if ( bCorrupted )
 			nData = 1;
 
-		std::unique_ptr< CHAR[] > szMetadata( new CHAR[ nData ] );
-		if ( ! ReadFile( hFile, szMetadata.get(), nData, (LPDWORD)&nRead, NULL ) )
+		std::vector< CHAR > szMetadata( nData );
+		if ( ! ReadFile( hFile, szMetadata.data(), nData, (LPDWORD)&nRead, NULL ) )
 			break;
 		if ( nRead != nData )
 			bCorrupted = true;
@@ -3256,9 +3257,9 @@ bool CLibraryBuilderInternals::ReadCHM(uint32_t nIndex, HANDLE hFile, const wcha
 			continue;
 
 		// Convert meta data string from ANSI to unicode
-		int32_t nWide = MultiByteToWideChar( nCodePage, 0, szMetadata.get(), nData, NULL, 0 );
+		int32_t nWide = MultiByteToWideChar( nCodePage, 0, szMetadata.data(), nData, NULL, 0 );
 		wchar_t* pszOutput = ( strLine.resize( std::max( size_t( nWide + 1 ), strLine.size() ) ), &strLine[0] );
-		MultiByteToWideChar( nCodePage, 0, szMetadata.get(), nData, pszOutput, nWide );
+		MultiByteToWideChar( nCodePage, 0, szMetadata.data(), nData, pszOutput, nWide );
 		pszOutput[ nWide ] = 0;
 		strLine.resize( wcslen( strLine.c_str() ) );
 		strLine.erase( 0, strLine.find_first_not_of( L" \t\r\n" ) ), strLine.erase( strLine.find_last_not_of( L" \t\r\n" ) + 1 );

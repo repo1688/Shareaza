@@ -652,12 +652,13 @@ BOOL CShareazaApp::OpenImport(const wchar_t* lpszFileName, BOOL bDoIt)
 		return TRUE;
 
 	const size_t nLen = wcslen( lpszFileName ) + 1;
-	std::unique_ptr< wchar_t []> pszPath( new wchar_t[ nLen ] );
+	wchar_t* pszPath = new wchar_t[ nLen ];
 	if ( pszPath )
 	{
-		wcscpy_s( pszPath.get(), nLen, lpszFileName );
-		if ( PostCoreEvent( CORE_IMPORT, (uintptr_t)pszPath.release() ) )
+		wcscpy_s( pszPath, nLen, lpszFileName );
+		if ( PostCoreEvent( CORE_IMPORT, (uintptr_t)pszPath ) )
 			return TRUE;
+		delete [] pszPath;
 	}
 
 	return FALSE;
@@ -682,12 +683,13 @@ BOOL CShareazaApp::OpenTorrent(const wchar_t* lpszFileName, BOOL bDoIt)
 
 	// Open torrent
 	const size_t nLen = wcslen( lpszFileName ) + 1;
-	std::unique_ptr< wchar_t []> pszPath( new wchar_t[ nLen ] );
+	wchar_t* pszPath = new wchar_t[ nLen ];
 	if ( pszPath )
 	{
-		wcscpy_s( pszPath.get(), nLen, lpszFileName );
-		if ( PostCoreEvent( CORE_TORRENT, (uintptr_t)pszPath.release() ) )
+		wcscpy_s( pszPath, nLen, lpszFileName );
+		if ( PostCoreEvent( CORE_TORRENT, (uintptr_t)pszPath ) )
 			return TRUE;
+		delete [] pszPath;
 	}
 
 	return FALSE;
@@ -1247,26 +1249,26 @@ BOOL DeleteFileEx(const wchar_t* szFileName, BOOL bShared, BOOL bToRecycleBin, B
 		len = lstrlen( strFileName.c_str() );
 		bLong = FALSE;
 	}
-	std::unique_ptr< wchar_t []> szPath( new wchar_t[ len + 1 ] );
-	if ( ! szPath )
+	std::vector< wchar_t > szPath( len + 1 );
+	if ( szPath.empty() )
 		return FALSE;
 	if ( bLong )
 	{
-		GetLongPathName( strFileName.c_str(), szPath.get(), len );
+		GetLongPathName( strFileName.c_str(), szPath.data(), len );
 	}
 	else
 	{
-		lstrcpy( szPath.get(), strFileName.c_str() );
+		lstrcpy( szPath.data(), strFileName.c_str() );
 	}
 	szPath[ len ] = 0;
 
 	if ( bShared )
 	{
 		// Stop uploads
-		theApp.OnRename( szPath.get() + 4, NULL );
+		theApp.OnRename( szPath.data() + 4, NULL );
 	}
 
-	uint32_t dwAttr = GetFileAttributes( szPath.get() );
+	uint32_t dwAttr = GetFileAttributes( szPath.data() );
 	if ( ( dwAttr != INVALID_FILE_ATTRIBUTES ) &&		// Filename exist
 		( dwAttr & FILE_ATTRIBUTE_DIRECTORY ) == 0 )	// Not a folder
 	{
@@ -1275,14 +1277,14 @@ BOOL DeleteFileEx(const wchar_t* szFileName, BOOL bShared, BOOL bToRecycleBin, B
 			SHFILEOPSTRUCT sfo = {};
 			sfo.hwnd = GetDesktopWindow();
 			sfo.wFunc = FO_DELETE;
-			sfo.pFrom = szPath.get() + 4;
+			sfo.pFrom = szPath.data() + 4;
 			sfo.fFlags = FOF_ALLOWUNDO | FOF_FILESONLY | FOF_NORECURSION | FOF_NO_UI;
 			SHFileOperation( &sfo );
 		}
 		else
-			DeleteFile( szPath.get() );
+			DeleteFile( szPath.data() );
 
-		dwAttr = GetFileAttributes( szPath.get() );
+		dwAttr = GetFileAttributes( szPath.data() );
 		if ( dwAttr != INVALID_FILE_ATTRIBUTES )
 		{
 			// File still exist
@@ -1291,14 +1293,14 @@ BOOL DeleteFileEx(const wchar_t* szFileName, BOOL bShared, BOOL bToRecycleBin, B
 				// Set delayed deletion
 				std::wstring sJob;
 				sJob = std::format( L"{}{}",  bShared,  bToRecycleBin  );
-				theApp.WriteProfileString( L"Delete", szPath.get() + 4, sJob.c_str() );
+				theApp.WriteProfileString( L"Delete", szPath.data() + 4, sJob.c_str() );
 			}
 			return FALSE;
 		}
 	}
 
 	// Cancel delayed deletion (if any)
-	theApp.WriteProfileString( L"Delete", szPath.get() + 4, NULL );
+	theApp.WriteProfileString( L"Delete", szPath.data() + 4, NULL );
 
 	return TRUE;
 }

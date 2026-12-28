@@ -401,8 +401,8 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 	const uint32_t nBufferLength = 256 * 1024;
 
 	// Read missing file fragments from selected file
-	std::unique_ptr< uint8_t []>pBuf( new uint8_t [ nBufferLength ] );
-	if ( ! pBuf )
+	std::vector< uint8_t > pBuf( nBufferLength );
+	if ( pBuf.empty() )
 		return false;
 
 	Fragments::List::const_iterator pItr = oList.begin();
@@ -439,9 +439,9 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 		while ( ( dwToRead = (uint32_t)std::min( qwLength, (QWORD)nBufferLength ) ) != 0 && pTask->IsThreadEnabled() )
 		{
 			DWORD dwReaded = 0;
-			if ( ::ReadFile( oSource.get(), pBuf.get(), dwToRead, &dwReaded, NULL ) && dwReaded )
+			if ( ::ReadFile( oSource.get(), pBuf.data(), dwToRead, &dwReaded, NULL ) && dwReaded )
 			{
-				SubmitData( qwOffset, pBuf.get(), (QWORD)dwReaded );
+				SubmitData( qwOffset, pBuf.data(), (QWORD)dwReaded );
 
 				qwOffset += (QWORD) dwReaded;
 				qwLength -= (QWORD) dwReaded;
@@ -644,21 +644,21 @@ void CDownloadWithTiger::ContinueValidation()
 	assert( m_nVerifyHash > HASH_NULL );
 	assert( m_nVerifyBlock < 0xFFFFFFFF );
 
-	std::unique_ptr< uint8_t[] > pChunk( new uint8_t[ 256 * 1024ull ] );
+	std::vector< uint8_t > pChunk( 256 * 1024ull );
 
 	for ( int32_t nRound = IsComplete() ? 10 : 2 ; nRound > 0 && m_nVerifyLength > 0 ; nRound-- )
 	{
 		QWORD nChunk = std::min( m_nVerifyLength, 256 * 1024ull );
 
-		if ( ! ReadFile( m_nVerifyOffset, pChunk.get(), nChunk ) )
+		if ( ! ReadFile( m_nVerifyOffset, pChunk.data(), nChunk ) )
 			break;
 
 		if ( m_nVerifyHash == HASH_TIGERTREE )
-			m_pTigerTree.AddToTest( pChunk.get(), (uint32_t)nChunk );
+			m_pTigerTree.AddToTest( pChunk.data(), (uint32_t)nChunk );
 		else if ( m_nVerifyHash == HASH_ED2K )
-			m_pHashset.AddToTest( pChunk.get(), (uint32_t)nChunk );
+			m_pHashset.AddToTest( pChunk.data(), (uint32_t)nChunk );
 		else if ( m_nVerifyHash == HASH_TORRENT )
-			m_pTorrent.AddToTest( pChunk.get(), (uint32_t)nChunk );
+			m_pTorrent.AddToTest( pChunk.data(), (uint32_t)nChunk );
 		else
 			assert( FALSE );
 

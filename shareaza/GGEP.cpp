@@ -420,12 +420,12 @@ BOOL CGGEPItem::Encode()
 		// No need
 		return FALSE;
 
-	std::unique_ptr< uint8_t[] > pOutput( new uint8_t[ m_nLength * 2 ] );
-	if ( ! pOutput.get() )
+	uint8_t* pOutput = new uint8_t[ m_nLength * 2 ];
+	if ( ! pOutput )
 		// Out of memory
 		return FALSE;
 
-	uint8_t* pOut = pOutput.get();
+	uint8_t* pOut = pOutput;
 	uint8_t* pRange = NULL;
 	uint32_t nRange = 0;
 	nLength = m_nLength;
@@ -476,8 +476,8 @@ BOOL CGGEPItem::Encode()
 	}
 
 	delete [] m_pBuffer;
-	m_nLength = static_cast< uint32_t >( pOut - pOutput.get() );
-	m_pBuffer = pOutput.release();
+	m_nLength = static_cast< uint32_t >( pOut - pOutput );
+	m_pBuffer = pOutput;
 
 	return TRUE;
 }
@@ -510,14 +510,14 @@ BOOL CGGEPItem::Decode()
 			nDecodedLength++; // + zero byte
 	}
 
-	std::unique_ptr< uint8_t[] > pOutput( new uint8_t[ nDecodedLength ] );
-	if ( ! pOutput.get() )
+	uint8_t* pOutput = new uint8_t[ nDecodedLength ];
+	if ( ! pOutput )
 		// Out of memory
 		return FALSE;
 
 	// Decode
 	pIn = m_pBuffer;
-	uint8_t* pOut = pOutput.get();
+	uint8_t* pOut = pOutput;
 	for ( uint32_t nLength = m_nLength ; nLength ; )
 	{
 		uint8_t nCode = *pIn++;
@@ -534,7 +534,7 @@ BOOL CGGEPItem::Decode()
 	}
 
 	delete [] m_pBuffer;
-	m_pBuffer = pOutput.release();
+	m_pBuffer = pOutput;
 	m_nLength = nDecodedLength;
 
 	return TRUE;
@@ -549,16 +549,19 @@ BOOL CGGEPItem::Deflate()
 		return FALSE;
 
 	uint32_t nCompressed = 0;
-	std::unique_ptr< uint8_t[] > pCompressed( CZLib::Compress( m_pBuffer, m_nLength, &nCompressed ) );
+	uint8_t* pCompressed = CZLib::Compress( m_pBuffer, m_nLength, &nCompressed );
 
-	if ( !pCompressed.get() )
+	if ( ! pCompressed )
 		return FALSE;
 
 	if ( nCompressed >= m_nLength )
+	{
+		delete [] pCompressed;
 		return FALSE;
+	}
 
 	delete [] m_pBuffer;
-	m_pBuffer = pCompressed.release();
+	m_pBuffer = pCompressed;
 	m_nLength = nCompressed;
 
 	return TRUE;
@@ -570,13 +573,13 @@ BOOL CGGEPItem::Inflate()
 	assert( m_nLength );
 
 	uint32_t nCompressed = 0;
-	std::unique_ptr< uint8_t[] > pCompressed( CZLib::Decompress( m_pBuffer, m_nLength, &nCompressed ) );
+	uint8_t* pCompressed = CZLib::Decompress( m_pBuffer, m_nLength, &nCompressed );
 
-	if ( ! pCompressed.get() )
+	if ( ! pCompressed )
 		return FALSE;
 
 	delete [] m_pBuffer;
-	m_pBuffer = pCompressed.release();
+	m_pBuffer = pCompressed;
 	m_nLength = nCompressed;
 
 	return TRUE;
