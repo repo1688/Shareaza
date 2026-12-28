@@ -96,7 +96,7 @@ public:
 
 // Attributes: Internals
 protected:
-	uint32_t		m_tLastPacket;	// The time that we received the last packet
+	uint64_t		m_tLastPacket;	// The time that we received the last packet
 	CBuffer*	m_pZInput;		// The remote computer is sending compressed data, we'll save it in m_pInput, and then decompress it to here
 	CBuffer*	m_pZOutput;		// We are sending the remote computer compressed data, we're writing it here, and then compressing it to m_pOutput
 	uint32_t		m_nZInput;		// The number of decompressed bytes of data the remote computer sent us
@@ -104,7 +104,7 @@ protected:
 	z_streamp	m_pZSInput;		// Pointer to the zlib z_stream structure for decompression
 	z_streamp	m_pZSOutput;	// Pointer to the zlib z_stream structure for compression
 	BOOL		m_bZFlush;		// True to flush the compressed output buffer to the remote computer
-	uint32_t		m_tZOutput;		// The time that Zlib last compressed something
+	uint64_t		m_tZOutput;		// The time that Zlib last compressed something
 	BOOL		m_bZInputEOS;	// Got End Of Stream while decompressing incoming data
 
 // Operations

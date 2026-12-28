@@ -30,8 +30,8 @@ public:
 
 // Attributes
 public:
-	uint32_t			m_tBandwidthAtMax;			// The last time download bandwidth was all in use
-	uint32_t			m_tBandwidthAtMaxED2K;		// The last time all ed2k bandwidth was used
+	uint64_t			m_tBandwidthAtMax;			// The last time download bandwidth was all in use
+	uint64_t			m_tBandwidthAtMaxED2K;		// The last time all ed2k bandwidth was used
 	uint32_t			m_nTransfers;
 	uint32_t			m_nBandwidth;
 	uint32_t			m_nTryingCount;
@@ -46,7 +46,7 @@ private:
 	// Phase 3: CMap<ULONG,ULONG,DWORD,DWORD> → std::unordered_map
 	std::unordered_map< ULONG, uint32_t > m_pHostLimits;
 	int32_t				m_nRunCookie;
-	uint32_t			m_tBandwidthLastCalc;		// The last time the bandwidth was calculated
+	uint64_t			m_tBandwidthLastCalc;		// The last time the bandwidth was calculated
 	bool			m_bAllowMoreDownloads;
 	bool			m_bAllowMoreTransfers;
 

@@ -99,7 +99,7 @@ BOOL CHandshake::Push(IN_ADDR* pAddress, uint16_t nPort, uint32_t nIndex)
 
 	// Record the push in the member variables
 	m_bPushing		= TRUE;				// We connected to this computer as part of a push
-	m_tConnected	= GetTickCount();	// Record that we connected right now
+	m_tConnected	= uv_hrtime();	// Record that we connected right now
 	m_nIndex		= nIndex;			// Copy the given index number into this object (do)
 
 	// Report success
@@ -119,7 +119,7 @@ BOOL CHandshake::Push(IN6_ADDR* pAddress, uint16_t nPort, uint32_t nIndex)
 
 	// Record the push in the member variables
 	m_bPushing		= TRUE;				// We connected to this computer as part of a push
-	m_tConnected	= GetTickCount();	// Record that we connected right now
+	m_tConnected	= uv_hrtime();	// Record that we connected right now
 	m_nIndex		= nIndex;			// Copy the given index number into this object (do)
 
 	// Report success
@@ -134,7 +134,7 @@ BOOL CHandshake::Push(IN6_ADDR* pAddress, uint16_t nPort, uint32_t nIndex)
 BOOL CHandshake::OnRun()
 {
 	// If we've been connected for longer than the handshake timeout from settings
-	if ( GetTickCount() - m_tConnected > Settings.Connection.TimeoutHandshake )
+	if ( uv_hrtime() - m_tConnected > (uint64_t)Settings.Connection.TimeoutHandshake * 1000000ull )
 	{
 		// Report this, and return false
 		wprintf( L"Timed out handshaking with %s.\n", m_sAddress.c_str() );

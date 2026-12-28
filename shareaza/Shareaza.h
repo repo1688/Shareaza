@@ -286,8 +286,9 @@ int64_t GetRandomNum<int64_t>(const int64_t& min, const int64_t& max);
 #define VENDOR_CODE			"RAZI"
 
 // ed2k client ID number.
-// 0 = eMule, 1 = cDonkey, 4 = old Shareaza alpha/beta/mod/fork, 0x28 (40) = Shareaza, 0xcb (203) = ShareazaPlus with RazaCB core, etc
-#define ED2K_CLIENT_ID		41
+// 0 = eMule, 1 = cDonkey, 4 = Shareaza (official eMule SO_SHAREAZA), 0x28 (40) = Shareaza (ECR), 0xcb (203) = ShareazaPlus with RazaCB core, etc
+// Use 4 so unmodified eMule displays "Shareaza" instead of "eMule Compat"/"Unknown" for all ED2K handshakes.
+#define ED2K_CLIENT_ID		4
 
 // 2 Character BT peer-id code
 // SZ = Shareaza, S~ = old Shareaza alpha/beta , CB = ShareazaPlus with RazaCB core, AZ = Azureus, etc

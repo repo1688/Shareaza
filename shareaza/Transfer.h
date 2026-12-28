@@ -22,7 +22,7 @@ public:
 	QWORD				m_nOffset;			// Fragment offset
 	QWORD				m_nLength;			// Fragment length
 	QWORD				m_nPosition;		// Fragment position
-	uint32_t				m_tRequest;			// The time a request was sent
+	uint64_t				m_tRequest;			// The time a request was sent
 
 	virtual BOOL	ConnectTo(const IN_ADDR* pAddress, uint16_t nPort);
 	virtual BOOL	ConnectToIPv6(const IN6_ADDR* pAddress, uint16_t nPort);

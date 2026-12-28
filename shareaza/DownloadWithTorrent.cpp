@@ -280,13 +280,13 @@ void CDownloadWithTorrent::FindZerosRangesTorrent()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTorrent run
 
-void CDownloadWithTorrent::RunTorrent(uint32_t tNow)
+void CDownloadWithTorrent::RunTorrent(uint64_t tNow)
 {
 	if ( ! IsTorrent() || ! Network.IsConnected() || ! Settings.BitTorrent.EnableToday )
 		return;
 
 	// Choke torrents every 10 seconds
-	if ( tNow > m_tTorrentChoke && tNow - m_tTorrentChoke >= 10000ul )
+	if ( tNow > m_tTorrentChoke && tNow - m_tTorrentChoke >= 10000ull * 1000000ull )
 		ChokeTorrent( tNow );
 
 	if ( !m_bZerosBlocksChecked )
@@ -296,7 +296,7 @@ void CDownloadWithTorrent::RunTorrent(uint32_t tNow)
 	if ( !m_pPeerID )
 		GenerateTorrentDownloadID();
 
-	if ( tNow - m_tTorrentSourcesDHT > Settings.BitTorrent.DefaultTrackerPeriod )
+	if ( tNow - m_tTorrentSourcesDHT > (uint64_t)Settings.BitTorrent.DefaultTrackerPeriod * 1000000ull )
 	{
 		DHT.Search( m_oBTH, m_bSeeding == TRUE );
 		m_tTorrentSourcesDHT = tNow;
@@ -337,7 +337,7 @@ void CDownloadWithTorrent::RunTorrent(uint32_t tNow)
 	// regular update or a request for more sources if the number of known
 	// sources is getting too low.
 	if ( bRegularUpdate
-		|| tNow - m_tTorrentSources > Settings.BitTorrent.DefaultTrackerPeriod )
+		|| tNow - m_tTorrentSources > (uint64_t)Settings.BitTorrent.DefaultTrackerPeriod * 1000000ull )
 	{
 		// Check if the torrent is seeding
 		if ( IsSeeding() )
@@ -426,8 +426,8 @@ void CDownloadWithTorrent::SendStarted(uint32_t nNumWant)
 
 	// Record that the start request has been sent
 	m_bTorrentRequested = TRUE;
-	m_tTorrentTracker = m_tTorrentSources = GetTickCount();
-	m_tTorrentTracker += Settings.BitTorrent.DefaultTrackerPeriod;
+	m_tTorrentTracker = m_tTorrentSources = uv_hrtime();
+	m_tTorrentTracker += (uint64_t)Settings.BitTorrent.DefaultTrackerPeriod * 1000000ull;
 	m_nTorrentDownloaded = m_nTorrentUploaded = 0ull;
 
 	// Return if there is no tracker
@@ -444,8 +444,8 @@ void CDownloadWithTorrent::SendUpdate(uint32_t nNumWant)
 		return;
 
 	// Record that an update has been sent
-	m_tTorrentTracker = m_tTorrentSources = GetTickCount();
-	m_tTorrentTracker += Settings.BitTorrent.DefaultTrackerPeriod;
+	m_tTorrentTracker = m_tTorrentSources = uv_hrtime();
+	m_tTorrentTracker += (uint64_t)Settings.BitTorrent.DefaultTrackerPeriod * 1000000ull;
 
 	// Return if there is no tracker
 	if ( ! m_pTorrent.HasTracker() )
@@ -491,7 +491,7 @@ void CDownloadWithTorrent::OnTrackerEvent(bool bSuccess, const wchar_t* pszReaso
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
-	uint32_t tNow = GetTickCount();
+	uint64_t tNow = uv_hrtime();
 
 	if ( bSuccess )
 	{
@@ -505,7 +505,7 @@ void CDownloadWithTorrent::OnTrackerEvent(bool bSuccess, const wchar_t* pszReaso
 				return;
 
 			m_bTorrentStarted = TRUE;
-			m_tTorrentTracker = tNow + pEvent->GetInterval() * 1000;
+			m_tTorrentTracker = tNow + (uint64_t)pEvent->GetInterval() * 1000000000ull;
 		}
 		m_bTorrentTrackerError = FALSE;
 		m_sTorrentTrackerError.clear();
@@ -535,7 +535,7 @@ void CDownloadWithTorrent::OnTrackerEvent(bool bSuccess, const wchar_t* pszReaso
 		m_sTorrentTrackerError = ( pszTip ? pszTip : pszReason );
 		m_pTorrent.OnTrackerFailure();
 		m_bTorrentRequested = m_bTorrentStarted = FALSE;
-		m_tTorrentTracker = tNow + GetRetryTime();
+		m_tTorrentTracker = tNow + (uint64_t)GetRetryTime() * 1000000ull;
 		m_pTorrent.SetTrackerRetry( m_tTorrentTracker );
 
 		if ( m_pTorrent.IsMultiTracker() )
@@ -679,14 +679,14 @@ void CDownloadWithTorrent::CloseTorrentUploads()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTorrent choking
 
-void CDownloadWithTorrent::ChokeTorrent(uint32_t tNow)
+void CDownloadWithTorrent::ChokeTorrent(uint64_t tNow)
 {
 	BOOL bChooseRandom = TRUE;
 	int32_t nTotalRandom = 0;
 	CListCompat< void* > pSelected;
 
-	if ( ! tNow ) tNow = GetTickCount();
-	if ( tNow > m_tTorrentChoke && tNow - m_tTorrentChoke < 2000 ) return;
+	if ( ! tNow ) tNow = uv_hrtime();
+	if ( tNow > m_tTorrentChoke && tNow - m_tTorrentChoke < 2000ull * 1000000ull ) return;
 	m_tTorrentChoke = tNow;
 
 	// Check if a seeding torrent needs to start some new connections
@@ -710,7 +710,7 @@ void CDownloadWithTorrent::ChokeTorrent(uint32_t tNow)
 
 		if ( pTransfer->m_nRandomUnchoke == 2 )
 		{
-			if ( tNow - pTransfer->m_tRandomUnchoke >= Settings.BitTorrent.RandomPeriod )
+			if ( tNow - pTransfer->m_tRandomUnchoke >= (uint64_t)Settings.BitTorrent.RandomPeriod * 1000000ull )
 			{
 				pTransfer->m_nRandomUnchoke = 1;
 			}
@@ -815,7 +815,7 @@ BOOL CDownloadWithTorrent::FindMoreSources()
 	{
 		assert( IsTorrent() );
 
-		if ( GetTickCount() > m_tTorrentSources + 15000 )
+		if ( uv_hrtime() > m_tTorrentSources + 15000ull * 1000000ull )
 		{
 			SendUpdate( std::min( Settings.BitTorrent.DownloadConnections * 4ul, 100ul ) );
 			return TRUE;

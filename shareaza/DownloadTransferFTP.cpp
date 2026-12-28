@@ -80,9 +80,11 @@ inline bool FTPisOK(const std::wstring& str)
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferFTP construction
 
-CDownloadTransferFTP::CDownloadTransferFTP(CDownloadSource* pSource) :
-	CDownloadTransfer( pSource, PROTOCOL_FTP ),
+CDownloadTransferFTP::CDownloadTransferFTP(CDownloadSource* pSource, BOOL bFTPS) :
+	CDownloadTransfer( pSource, bFTPS ? PROTOCOL_FTPS : PROTOCOL_FTP ),
 	m_FtpState( ftpConnecting ),
+	m_bFTPS( bFTPS ),
+	m_bImplicitTLS( bFTPS && pSource != NULL && pSource->m_nPort == 990 ),
 	m_bPassive( TRUE /* FALSE */ ),
 	m_bSizeChecked( FALSE ),
 	m_bMultiline( FALSE )
@@ -97,10 +99,12 @@ BOOL CDownloadTransferFTP::Initiate()
 {
 	wprintf( L"Initiating a connection to %s port %i to download \"%s\"...\n", WideFromAscii( inet_ntoa( m_pSource->m_pAddress  ) ).c_str(), m_pSource->m_nPort, m_pDownload->GetDisplayName().c_str() );
 
-	m_tConnected	= GetTickCount();
+	m_tConnected	= uv_hrtime();
 	m_FtpState		= ftpConnecting;
 
-	if ( ConnectTo( &m_pSource->m_pAddress, m_pSource->m_nPort ) )
+	if ( m_bImplicitTLS
+		? SSLConnectTo( &m_pSource->m_pAddress, m_pSource->m_nPort )
+		: ConnectTo( &m_pSource->m_pAddress, m_pSource->m_nPort ) )
 	{
 		SetState( dtsConnecting );
 		
@@ -165,7 +169,7 @@ BOOL CDownloadTransferFTP::OnConnected()
 {
 	wprintf( L"Download connection to %s established.\n", m_sAddress.c_str() );
 	
-	m_tConnected = GetTickCount();
+	m_tConnected = uv_hrtime();
 	SetState( dtsRequesting );
 
 	return StartNextFragment();
@@ -196,7 +200,7 @@ BOOL CDownloadTransferFTP::StartNextFragment()
 	else if ( m_FtpState == ftpConnecting )
 	{
 		// Handshaking
-		m_tRequest = GetTickCount();
+		m_tRequest = uv_hrtime();
 		return TRUE;
 	}
 	else if ( m_pDownload->m_nSize == SIZE_UNKNOWN || !m_bSizeChecked )
@@ -249,12 +253,12 @@ BOOL CDownloadTransferFTP::OnRun()
 {
 	CDownloadTransfer::OnRun();
 	
-	uint32_t tNow = GetTickCount();
+	uint64_t tNow = uv_hrtime();
 	
 	switch ( m_nState )
 	{
 	case dtsConnecting:
-		if ( tNow - m_tConnected > Settings.Connection.TimeoutConnect )
+		if ( tNow - m_tConnected > (uint64_t)Settings.Connection.TimeoutConnect * 1000000ull )
 		{
 			wprintf( L"Timed out connecting to %s.\n", m_sAddress.c_str() );
 			if ( m_pSource != NULL )
@@ -266,7 +270,7 @@ BOOL CDownloadTransferFTP::OnRun()
 
 	case dtsRequesting:
 	case dtsHeaders:
-		if ( tNow - m_tRequest > Settings.Connection.TimeoutHandshake )
+		if ( tNow - m_tRequest > (uint64_t)Settings.Connection.TimeoutHandshake * 1000000ull )
 		{
 			wprintf( L"Download request to %s timed out, closing connection.\n", m_sAddress.c_str() );
 			Close();
@@ -278,7 +282,7 @@ BOOL CDownloadTransferFTP::OnRun()
 	case dtsFlushing:
 	case dtsTiger:
 	case dtsMetadata:
-		if ( tNow - m_mInput.tLast > Settings.Connection.TimeoutTraffic * 2 )
+		if ( tNow - m_mInput.tLast > (uint64_t)Settings.Connection.TimeoutTraffic * 2 * 1000000ull )
 		{
 			wprintf( L"Closing download connection %s due to lack of traffic.\n", m_sAddress.c_str() );
 			Close();
@@ -287,7 +291,7 @@ BOOL CDownloadTransferFTP::OnRun()
 		break;
 
 	case dtsBusy:
-		if ( tNow - m_tRequest > 1000 )
+		if ( tNow - m_tRequest > 1000000ull )
 		{
 			wprintf( L"Download host %s is busy, retrying in %i seconds.\n", m_sAddress.c_str(), Settings.Downloads.RetryDelay / 1000 );
 			Close();
@@ -389,11 +393,52 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 				return FALSE;
 			}
 
+			// Explicit FTPS upgrades the control channel before login
+			if ( m_bFTPS && ! m_bImplicitTLS )
+			{
+				m_FtpState = ftpAUTH_TLS;
+				SetState( dtsRequesting );
+				return SendCommand();
+			}
+
 			// Sending login
 			m_FtpState = ftpUSER;
 			SetState( dtsRequesting );
 			return SendCommand();
 		}
+
+	case ftpAUTH_TLS:
+		if ( strHeader == L"234" )			// Ready to start TLS negotiation
+		{
+			if ( ! StartTLS() )
+			{
+				wprintf( L"FTPS TLS handshake failed with %s.\n", m_sAddress.c_str() );
+				Close( TRI_FALSE );
+				return FALSE;
+			}
+			m_FtpState = ftpPBSZ;
+			SetState( dtsRequesting );
+			return SendCommand();
+		}
+		break;
+
+	case ftpPBSZ:
+		if ( strHeader == L"200" )			// Protection buffer size set
+		{
+			m_FtpState = ftpPROT;
+			SetState( dtsRequesting );
+			return SendCommand();
+		}
+		break;
+
+	case ftpPROT:
+		if ( strHeader == L"200" )			// Private data channel protection enabled
+		{
+			m_FtpState = ftpUSER;
+			SetState( dtsRequesting );
+			return SendCommand();
+		}
+		break;
 
 	case ftpUSER:
 		if ( strHeader == L"331" )			// Access allowed
@@ -476,6 +521,13 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 			// Ban
 			Close( TRI_FALSE );
 			return FALSE;
+		}
+		else if ( strHeader == L"500" || strHeader == L"502" || strHeader == L"504" )
+		{
+			// SIZE unsupported: fall back to LIST-based size detection
+			m_FtpState = ftpLIST_TYPE;
+			SetState( dtsRequesting );
+			return SendCommand();
 		}
 		break;
 
@@ -609,6 +661,12 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 					return FALSE;
 				}
 			}
+			if ( m_bFTPS && ! m_RETR.PrepareTLS() )
+			{
+				wprintf( L"Unable to initialize TLS on FTPS data channel to %s.\n", m_sAddress.c_str() );
+				Close( TRI_FALSE );
+				return FALSE;
+			}
 			m_FtpState = ftpRETR_REST;
 			SetState (dtsDownloading);
 			return SendCommand ();
@@ -626,19 +684,48 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 			SetState( dtsDownloading );
 			return SendCommand ();
 		}
+		else if ( strHeader == L"500" || strHeader == L"502" || strHeader == L"504" )
+		{
+			// Server does not implement REST: resume impossible for non-zero fragments
+			if ( m_nOffset == 0 && m_nLength == m_pDownload->m_nSize )
+			{
+				m_FtpState = ftpRETR;
+				SetState( dtsDownloading );
+				return SendCommand();
+			}
+			if ( m_pSource != NULL ) m_pSource->SetAvailableRanges( NULL );
+			wprintf( L"Download host %s does not support REST, cannot resume \"%s\".\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
+			m_RETR.Close();
+			m_FtpState = ftpDownloading;
+			Close( TRI_TRUE );
+			return FALSE;
+		}
 		break;
 
 	case ftpRETR:
 		if ( strHeader == L"125" ||
 			 strHeader == L"150" )			// Transfer started
 		{
-			// Downloading
+			// For FTPS, the data channel drives its own TLS handshake via libuv poll
+			// once the passive TCP connection completes; calling SSL_do_handshake()
+			// here races with the non-blocking connect.
 			return TRUE;
 		}
 		else if ( strHeader == L"226" )			// Transfer completed
 		{
-			// Waiting for last chunk
-			return TRUE;
+			if ( m_nPosition >= m_nLength )
+			{
+				m_FtpState = ftpDownloading;
+				SetState( dtsRequesting );
+				return StartNextFragment();
+			}
+			// Server stopped early: commit received bytes and resume the remainder
+			if ( m_nPosition > 0 && m_pSource != NULL )
+				m_pSource->AddFragment( m_nOffset, m_nPosition );
+			m_RETR.Close();
+			m_FtpState = ftpDownloading;
+			Close( TRI_TRUE );
+			return FALSE;
 		}
 		else if ( strHeader == L"426" )			// Transfer completed
 		{
@@ -676,12 +763,25 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 BOOL CDownloadTransferFTP::SendCommand(const wchar_t* /*args*/)
 {
 	CShareazaURL pURL;
-	if ( !pURL.Parse( m_pSource->m_sURL.c_str(), FALSE ) || pURL.m_nProtocol != PROTOCOL_FTP )
+	if ( !pURL.Parse( m_pSource->m_sURL.c_str(), FALSE ) ||
+		( pURL.m_nProtocol != PROTOCOL_FTP && pURL.m_nProtocol != PROTOCOL_FTPS ) )
 		return FALSE;
 
 	std::wstring strLine;
 	switch( m_FtpState )
 	{
+	case ftpAUTH_TLS:
+		strLine = L"AUTH TLS";
+		break;
+
+	case ftpPBSZ:
+		strLine = L"PBSZ 0";
+		break;
+
+	case ftpPROT:
+		strLine = L"PROT P";
+		break;
+
 	case ftpUSER:
 		// Sending login
 		strLine = L"USER ";
@@ -781,7 +881,7 @@ BOOL CDownloadTransferFTP::SendCommand(const wchar_t* /*args*/)
 	
 	wprintf( L"%s << %s\n", m_sAddress.c_str(), strLine.c_str() );
 
-	m_tRequest = GetTickCount();
+	m_tRequest = uv_hrtime();
 	Write( strLine + L"\r\n" );
 
 	return TRUE;

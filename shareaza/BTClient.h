@@ -33,8 +33,8 @@ protected:
 	BOOL					m_bShake;
 	BOOL					m_bOnline;
 	BOOL					m_bClosing;
-	uint32_t					m_tLastKeepAlive;
-	uint32_t					m_tLastUtPex;
+	uint64_t					m_tLastKeepAlive;
+	uint64_t					m_tLastUtPex;
 	uint8_t					m_nUtMetadataID;
 	QWORD					m_nUtMetadataSize;
 	uint8_t					m_nUtPexID;
@@ -60,7 +60,7 @@ public:
 	void			SendMetadataRequest(QWORD nPiece);
 	void			SendInfoRequest(QWORD nPiece);
 	BOOL			OnMetadataRequest(CBTPacket* pPacket);
-	void			SendUtPex(uint32_t tConnectedAfter = 0);
+	void			SendUtPex(uint64_t tConnectedAfter = 0);
 	BOOL			OnUtPex(CBTPacket* pPacket);
 	void			SendLtTex();
 	BOOL			OnLtTex(CBTPacket* pPacket);

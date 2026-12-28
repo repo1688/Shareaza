@@ -119,7 +119,7 @@ BOOL CG1Neighbour::OnWrite()
 	CBuffer* pOutput = m_pZOutput ? m_pZOutput : (CBuffer*)pOutputLocked; // If we're sending compressed data, we'll put readable bytes in m_pZOutput and then compress them to m_pOutput
 
 	// Record when OnWrite was called
-	uint32_t nExpire = GetTickCount();
+	uint64_t nExpire = uv_hrtime();
 
 	// Call CNeighbour::OnWrite to compress the data, and then CConnection::OnWrite to send it into the socket
 	CNeighbour::OnWrite();
@@ -161,8 +161,8 @@ BOOL CG1Neighbour::OnRun()
 	if ( ! CNeighbour::OnRun() )
 		return FALSE;
 
-	uint32_t tNow = GetTickCount();
-	if ( tNow > m_tLastPingOut + Settings.Gnutella1.PingRate )
+	uint64_t tNow = uv_hrtime();
+	if ( tNow > m_tLastPingOut + (uint64_t)Settings.Gnutella1.PingRate * 1000000ull )
 	{
 		SendPing();
 	}
@@ -277,7 +277,7 @@ BOOL CG1Neighbour::OnPacket(CG1Packet* pPacket)
 {
 	// Count the packet
 	m_nInputCount++;                         // Count this as one more packet from the remote computer
-	m_tLastPacket = GetTickCount();          // Record that we most recently got a packet from this remote computer right now
+	m_tLastPacket = uv_hrtime();          // Record that we most recently got a packet from this remote computer right now
 
 	// Make sure the packet's time to live count isn't too high
 	if (
@@ -355,7 +355,7 @@ BOOL CG1Neighbour::SendPing(const Hashes::Guid& oGUID)
 		Send( pPacket, TRUE, TRUE );
 
 
-		m_tLastPingOut = GetTickCount();
+		m_tLastPingOut = uv_hrtime();
 	}
 	return TRUE;
 }
@@ -380,8 +380,8 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 	BOOL bIsKeepAlive = ( pPacket->m_nTTL == 1 && pPacket->m_nHops == 0 );
 
 	// If we got the most recent ping less than 3 seconds ago, and this isn't a keep alive packet
-	uint32_t dwNow = GetTickCount();
-	if ( dwNow - m_tLastInPing < Settings.Gnutella1.PingFlood && ! bIsKeepAlive )
+	uint64_t dwNow = uv_hrtime();
+	if ( dwNow - m_tLastInPing < (uint64_t)Settings.Gnutella1.PingFlood * 1000000ull && ! bIsKeepAlive )
 	{
 		// Drop it, but stay connected
 		m_nDropCount++;
@@ -1033,7 +1033,7 @@ void CG1Neighbour::SendClusterAdvisor()
 	}
 
 	// Set m_tClusterHost to now (do)
-	m_tClusterHost = GetTickCount();
+	m_tClusterHost = uv_hrtime();
 
 	// If we prepared a packet with at least 1 IP address in it
 	if ( pPacket && nCount )
@@ -1070,7 +1070,7 @@ BOOL CG1Neighbour::OnClusterAdvisor(CG1Packet* pPacket)
 	}
 
 	// Record that now was when we last received a cluster advisor packet from the remote computer
-	m_tClusterHost = GetTickCount();
+	m_tClusterHost = uv_hrtime();
 
 	// Always return true to stay connected to the remote computer
 	return TRUE;

@@ -118,7 +118,7 @@ BOOL CDCClient::CanUpload() const
 
 BOOL CDCClient::Connect()
 {
-	m_tRequest	= GetTickCount();
+	m_tRequest	= uv_hrtime();
 
 	DCClients.Add( this );
 
@@ -192,7 +192,7 @@ void CDCClient::AttachTo(CConnection* pConnection)
 {
 	CTransfer::AttachTo( pConnection );
 
-	m_tConnected = GetTickCount();
+	m_tConnected = uv_hrtime();
 
 	DCClients.Add( this );
 }
@@ -305,7 +305,7 @@ BOOL CDCClient::OnRun()
 
 	if ( ! m_pDownloadTransfer && ! m_pUploadTransfer && ! IsValid() )
 	{
-		if ( GetTickCount() > m_tRequest + Settings.Downloads.PushTimeout )
+		if ( uv_hrtime() > m_tRequest + (uint64_t)Settings.Downloads.PushTimeout * 1000000ull )
 		{
 			// Delete unused client
 			Remove();

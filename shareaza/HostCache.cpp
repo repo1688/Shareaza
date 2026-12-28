@@ -1543,7 +1543,7 @@ CHostCacheHost::CHostCacheHost(PROTOCOLID nProtocol) :
 	m_nFileLimit(0),
 	m_nTCPFlags(0),
 	m_nUDPFlags(0),
-	m_tAdded( GetTickCount() ),
+	m_tAdded( uv_hrtime() ),
 	m_tSeen(0),
 	m_tRetryAfter(0),
 	m_tConnect(0),
@@ -1683,7 +1683,7 @@ void CHostCacheHost::ToXML(tinyxml2::XMLElement* pNode) const
 
 	(pNode)->SetAttribute( "port", (uint32_t)m_nPort );
 	(pNode)->SetAttribute( "udpPort", (uint32_t)m_nUDPPort );
-	// m_tAdded is a GetTickCount() value (ms since boot), not a wall clock time
+	// m_tAdded is a uv_hrtime() value (ns since boot), not a wall clock time
 	(pNode)->SetAttribute( "addedTicks", (uint32_t)m_tAdded );
 	HostCachePutTime( pNode, "seen", m_tSeen );
 	HostCachePutTime( pNode, "retryAfter", m_tRetryAfter );

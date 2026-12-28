@@ -47,8 +47,8 @@ public:
 public:
 	CListCompat< CCrawlNode* > m_pNeighbours;
 public:
-	uint32_t			m_tCrawled;
-	uint32_t			m_tResponse;
+	uint64_t			m_tCrawled;
+	uint64_t			m_tResponse;
 
 	enum { ntUnknown, ntHub, ntLeaf };
 

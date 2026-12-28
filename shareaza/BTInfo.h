@@ -73,9 +73,9 @@ public:
 
 	private:
 		std::wstring		m_sAddress;
-		uint32_t		m_tLastAccess;
-		uint32_t		m_tLastSuccess;
-		uint32_t		m_tNextTry;
+		uint64_t		m_tLastAccess;
+		uint64_t		m_tLastSuccess;
+		uint64_t		m_tNextTry;
 		uint32_t		m_nFailures;
 		INT			m_nTier;
 		INT			m_nType;
@@ -135,12 +135,12 @@ public:
 	BOOL		FinishBlockTest(uint32_t nBlock);
 
 	int32_t			AddTracker(const CBTTracker& oTracker);
-	void		SetTrackerSucceeded(uint32_t tNow);
-	void		SetTrackerRetry(uint32_t tTime);
-	void		SetTrackerNext(uint32_t tTime = 0);
+	void		SetTrackerSucceeded(uint64_t tNow);
+	void		SetTrackerRetry(uint64_t tTime);
+	void		SetTrackerNext(uint64_t tTime = 0);
 	uint32_t		GetTrackerFailures() const;
 	std::wstring		GetTrackerAddress(int32_t nTrackerIndex = -1) const;
-	uint32_t		GetTrackerNextTry() const;
+	uint64_t		GetTrackerNextTry() const;
 	void		OnTrackerFailure();
 
 	BOOL		IsZeroBlock(uint32_t nBlock) const;

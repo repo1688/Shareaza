@@ -339,6 +339,8 @@ CDownloadTransfer* CDownloadSource::CreateTransfer(LPVOID pParam)
 		return ( m_pTransfer = new CDownloadTransferHTTPS(this));
 	case PROTOCOL_FTP:
 		return ( m_pTransfer = new CDownloadTransferFTP( this ) );
+	case PROTOCOL_FTPS:
+		return ( m_pTransfer = new CDownloadTransferFTP( this, TRUE ) );
 	case PROTOCOL_BT:
 		return ( m_pTransfer = new CDownloadTransferBT( this, (CBTClient*)pParam ) );
 	case PROTOCOL_DC:
@@ -392,6 +394,7 @@ BOOL CDownloadSource::CanInitiate(BOOL bNetwork, BOOL bEstablished, bool bFirstA
 			}
 			break;
 		case PROTOCOL_FTP:
+		case PROTOCOL_FTPS:
 			if ( ! bNetwork ) return FALSE;
 			break;
 		case PROTOCOL_BT:
@@ -475,7 +478,7 @@ void CDownloadSource::OnFailure(BOOL bNondestructive, uint32_t nRetryAfter)
 	{
 		// Keep configured endpoints alive and retry with a bounded backoff
 		m_nFailures = std::min( m_nFailures + 1, 3u );
-		m_tAttempt = std::max( m_tAttempt, (uint32_t)( GetTickCount() + 5000u ) );
+		m_tAttempt = std::max( m_tAttempt, uv_hrtime() + 5000ull * 1000000ull );
 		m_pDownload->SetModified();
 		return;
 	}
@@ -499,7 +502,7 @@ void CDownloadSource::OnFailure(BOOL bNondestructive, uint32_t nRetryAfter)
 	}
 }
 
-uint32_t CDownloadSource::CalcFailureDelay(uint32_t nRetryAfter) const
+uint64_t CDownloadSource::CalcFailureDelay(uint32_t nRetryAfter) const
 {
 	uint32_t nDelay;
 
@@ -527,7 +530,7 @@ uint32_t CDownloadSource::CalcFailureDelay(uint32_t nRetryAfter) const
 		}
 	}
 
-	return nDelay + GetTickCount();
+	return (uint64_t)nDelay * 1000000ull + uv_hrtime();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -698,11 +701,11 @@ BOOL CDownloadSource::PushRequest()
 			if ( bSuccess )
 			{
 				wprintf( L"Sending push request for download \"%s\"...\n", m_pDownload->m_sName.c_str() );
-				m_tAttempt = GetTickCount() + Settings.Downloads.PushTimeout;
+				m_tAttempt = uv_hrtime() + (uint64_t)Settings.Downloads.PushTimeout * 1000000ull;
 			}
 			else
 			{
-				m_tAttempt = GetTickCount() + Settings.Downloads.RetryDelay;
+				m_tAttempt = uv_hrtime() + (uint64_t)Settings.Downloads.RetryDelay * 1000000ull;
 			}
 			return TRUE;
 		}
@@ -725,7 +728,7 @@ BOOL CDownloadSource::PushRequest()
 		if ( Neighbours.PushDonkey( m_pAddress.S_un.S_addr, m_pServerAddress, m_nServerPort ) )
 		{
 			wprintf( L"Sending push request for download \"%s\"...\n", m_pDownload->m_sName.c_str() );
-			m_tAttempt = GetTickCount() + Settings.Downloads.PushTimeout;
+			m_tAttempt = uv_hrtime() + (uint64_t)Settings.Downloads.PushTimeout * 1000000ull;
 			return TRUE;
 		}
 		break;
@@ -741,7 +744,7 @@ BOOL CDownloadSource::PushRequest()
 			for ( wchar_t& ch : strGUID ) ch = (wchar_t)towupper( ch );
 			wprintf( L"Sending push request to %s %s...\n", strAddr.c_str(), strGUID.c_str() );
 			wprintf( L"Sending push request for download \"%s\"...\n", m_pDownload->m_sName.c_str() );
-			m_tAttempt = GetTickCount() + Settings.Downloads.PushTimeout;
+			m_tAttempt = uv_hrtime() + (uint64_t)Settings.Downloads.PushTimeout * 1000000ull;
 			return TRUE;
 		}
 	}

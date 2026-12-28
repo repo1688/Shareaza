@@ -20,9 +20,9 @@ public:
 protected:
 
 	// The tick count when something last happened
-	uint32_t m_tLastInPing;  // When the remote computer last sent us a ping packet
-	uint32_t m_tLastPingOut; // When we last sent a ping packet to the remote computer
-	uint32_t m_tClusterHost; // When we last called SendClusterAdvisor (do)
+	uint64_t m_tLastInPing;  // When the remote computer last sent us a ping packet
+	uint64_t m_tLastPingOut; // When we last sent a ping packet to the remote computer
+	uint64_t m_tClusterHost; // When we last called SendClusterAdvisor (do)
 
 protected:
 

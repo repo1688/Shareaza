@@ -30,16 +30,16 @@ public:
 	BOOL			m_bLive;		// Live connection tag
 	uint32_t			m_nRequests;	// Request count
 	QWORD			m_nUploaded;	// Bytes uploaded
-	uint32_t			m_tContent;		// Send start timestamp
+	uint64_t			m_tContent;		// Send start timestamp
 
 protected:
 	BOOL			m_bStopTransfer;// Should this transfer stop? (to allow queue rotation, etc)
-	uint32_t			m_tRotateTime;
-	uint32_t			m_tAverageTime;
+	uint64_t			m_tRotateTime;
+	uint64_t			m_tAverageTime;
 	int32_t				m_nAveragePos;
 	uint32_t			m_nAverageRate[ULA_SLOTS];
 	uint32_t			m_nMaxRate;		// Maximum average speed we got
-	uint32_t			m_tRatingTime;	// When rating was last calculated
+	uint64_t			m_tRatingTime;	// When rating was last calculated
 
 private:
 	CFragmentedFilePtr m_pFile;	// Disk file
@@ -63,9 +63,9 @@ protected:
 	virtual BOOL	OnWrite();
 	virtual void	OnQueueKick() {};
 
-	void		LongTermAverage(uint32_t tNow);
-	void		RotatingQueue(uint32_t tNow);
-	void		CalculateRating(uint32_t tNow);
+	void		LongTermAverage(uint64_t tNow);
+	void		RotatingQueue(uint64_t tNow);
+	void		CalculateRating(uint64_t tNow);
 	void		ClearHashes();
 	BOOL		HashesFromURN(const wchar_t* pszURN);
 	void		ClearRequest();

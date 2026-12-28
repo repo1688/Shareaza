@@ -41,7 +41,7 @@ protected:
 	// Hash database is stored as XML: record payloads are kept in memory
 	// (m_oData) and indexed by m_pIndex (nOffset is relative to m_oData).
 	std::vector< uint8_t >	m_oData;
-	uint32_t			m_tLastCommit;
+	uint64_t			m_tLastCommit;
 	bool			m_bDirty;
 
 	HASHDB_INDEX*	Lookup(uint32_t nIndex, uint32_t nType) const;

@@ -95,7 +95,7 @@ BOOL CRouteCache::Add(const Hashes::Guid& oGUID, const SOCKADDR* pEndpoint)
 CRouteCacheItem* CRouteCache::Add(const Hashes::Guid& oGUID,		// GUID of node
 								  const CNeighbour* pNeighbour,		// pointer to CNeighbour for Destination of GUID
 								  const SOCKADDR* pEndpoint,		// pointer to SOCKADDR structure containing Destination
-								  uint32_t tAdded)						// Time the node added ( TickCount )
+								  uint64_t tAdded)						// Time the node added ( TickCount )
 {
 	if ( m_pRecent->IsFull() )
 	{
@@ -136,7 +136,7 @@ CRouteCacheItem* CRouteCache::Lookup(const Hashes::Guid& oGUID, CNeighbour** ppN
 		CNeighbour* pTempNeighbour = const_cast<CNeighbour*>(pItem->m_pNeighbour);
 		SOCKADDR_IN pTempEndPoint = pItem->m_pEndpoint;
 		SOCKADDR_IN6 pTempEndPointIPv6 = pItem->m_pEndpointIPv6;
-		uint32_t tTempAddTime = pItem->m_tAdded;
+		uint64_t tTempAddTime = pItem->m_tAdded;
 
 		pItem = Add( oTempGUID, pTempNeighbour, pTempEndPoint.sin_addr.s_addr ? (SOCKADDR*)&pTempEndPoint : (SOCKADDR*)&pTempEndPointIPv6, tTempAddTime );
 	}
@@ -199,7 +199,7 @@ CRouteCacheItem* CRouteCacheTable::Find(const Hashes::Guid& oGUID)
 	return NULL;
 }
 
-CRouteCacheItem* CRouteCacheTable::Add(const Hashes::Guid& oGUID, const CNeighbour* pNeighbour, const SOCKADDR* pEndpoint, uint32_t nTime)
+CRouteCacheItem* CRouteCacheTable::Add(const Hashes::Guid& oGUID, const CNeighbour* pNeighbour, const SOCKADDR* pEndpoint, uint64_t nTime)
 {
 	if ( m_nUsed == m_nBuffer || ! m_pFree ) return NULL;
 	
@@ -219,7 +219,7 @@ CRouteCacheItem* CRouteCacheTable::Add(const Hashes::Guid& oGUID, const CNeighbo
 	*pHash = pItem;
 
 	pItem->m_oGUID			= oGUID;
-	pItem->m_tAdded			= nTime ? nTime : GetTickCount();
+	pItem->m_tAdded			= nTime ? nTime : uv_hrtime();
 	pItem->m_pNeighbour		= pNeighbour;
 	if ( pEndpoint )
 	{	
@@ -231,11 +231,11 @@ CRouteCacheItem* CRouteCacheTable::Add(const Hashes::Guid& oGUID, const CNeighbo
 
 	if ( ! m_nUsed++ )
 	{
-		m_tFirst = GetTickCount();
+		m_tFirst = uv_hrtime();
 	}
 	else if ( m_nUsed == m_nBuffer )
 	{
-		m_tLast = GetTickCount();
+		m_tLast = uv_hrtime();
 	}
 
 	return pItem;
@@ -323,7 +323,7 @@ void CRouteCacheTable::Resize(uint32_t nSize)
 
 uint32_t CRouteCacheTable::GetNextSize(uint32_t nDesired)
 {
-	uint32_t nSeconds = ( m_tLast - m_tFirst ) / 1000;
+	uint32_t nSeconds = (uint32_t)( ( m_tLast - m_tFirst ) / 1000000000ull );
 	if ( ! nSeconds ) nSeconds = 1;
 
 	return m_nBuffer * nDesired / nSeconds;

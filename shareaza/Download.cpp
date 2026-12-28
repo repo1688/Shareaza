@@ -182,7 +182,7 @@ void CDownload::Resume()
 
 	m_bPaused				= FALSE;
 	m_bTempPaused			= FALSE;
-	m_tReceived				= GetTickCount();
+	m_tReceived				= uv_hrtime();
 	m_bTorrentTrackerError	= FALSE;
 
 	// Try again
@@ -277,7 +277,7 @@ void CDownload::StartTrying()
 	if ( !Network.IsConnected() && !Network.Connect( TRUE ) )
 		return;
 
-	m_tBegan = GetTickCount();
+	m_tBegan = uv_hrtime();
 	m_nCompletedAtBegan = GetVolumeComplete();
 	Downloads.m_nTryingCount++;
 
@@ -289,16 +289,16 @@ void CDownload::StartTrying()
 
 QWORD CDownload::GetRealSpeed()
 {
-	uint32_t tTime = GetTickCount() - m_tBegan;
+	uint64_t tTime = uv_hrtime() - m_tBegan;
 	if ( tTime > 0 )
-		return ( GetVolumeComplete() - m_nCompletedAtBegan ) * 1000 / tTime;
+		return (uint32_t)( ( GetVolumeComplete() - m_nCompletedAtBegan ) * 1000000000ull / tTime );
 	return 0;
 }
 
 void CDownload::SetStartFrom(QWORD nStartFrom)
 {
 	m_nStartFrom = nStartFrom;
-	m_tStartFromSet = GetTickCount();
+	m_tStartFromSet = uv_hrtime();
 }
 
 QWORD CDownload::GetNonRandomEnd(bool bForce)
@@ -313,7 +313,7 @@ QWORD CDownload::GetNonRandomEnd(bool bForce)
 
 	if ( Settings.Downloads.MediaBuffer && m_tStartFromSet > 0 &&
 		( GetRealSpeed() > nByterate || GetAverageSpeed() > nByterate || bForce ) )
-		return m_nStartFrom + ( ( ( GetTickCount() - m_tStartFromSet + Settings.Downloads.MediaBuffer ) / 1000 ) * nByterate );
+		return m_nStartFrom + ( ( ( uv_hrtime() - m_tStartFromSet + (uint64_t)Settings.Downloads.MediaBuffer * 1000000ull ) / 1000000000ull ) * nByterate );
 
 	return 0;
 }
@@ -321,7 +321,7 @@ QWORD CDownload::GetNonRandomEnd(bool bForce)
 //////////////////////////////////////////////////////////////////////
 // CDownload control : GetStartTimer
 
-uint32_t CDownload::GetStartTimer() const
+uint64_t CDownload::GetStartTimer() const
 {
 	return m_tBegan ;
 }
@@ -478,7 +478,7 @@ void CDownload::OnRun()
 	// (Used to optimize display in Ctrl/Wnd functions)
 	m_bDownloading = false;
 
-	uint32_t tNow = GetTickCount();
+	uint64_t tNow = uv_hrtime();
 
 	if ( ! IsPaused() )
 	{
@@ -502,12 +502,12 @@ void CDownload::OnRun()
 				Downloads.m_nTryingNoSourcesCount++;
 
 			//'Dead download' check- if download appears dead, give up and allow another to start.
-			if ( ! IsCompleted() && ( tNow - GetStartTimer() ) > ( 3 * 60 * 60 * 1000 )  )
+			if ( ! IsCompleted() && ( tNow - GetStartTimer() ) > ( 3ull * 60 * 60 * 1000000000ull )  )
 			{	//If it's not complete, and we've been trying for at least 3 hours
 
 				uint32_t tHoursToTry = std::min( ( GetEffectiveSourceCount() + 49u ) / 50u, uint32_t( 9 ) ) + Settings.Downloads.StarveGiveUp;
 
-				if (  ( tNow - m_tReceived ) > ( tHoursToTry * 60 * 60 * 1000 ) )
+				if (  ( tNow - m_tReceived ) > ( (uint64_t)tHoursToTry * 60 * 60 * 1000000000ull ) )
 				{	//And have had no new data for 5-14 hours
 
 					if ( IsTorrent() )	//If it's a torrent
@@ -625,7 +625,7 @@ void CDownload::OnDownloaded()
 
 	wprintf( L"Completed download of \"%s\".\n", GetDisplayName().c_str() );
 
-	m_tCompleted = GetTickCount();
+	m_tCompleted = uv_hrtime();
 	m_bDownloading = false;
 
 	StopSearch();
@@ -684,7 +684,7 @@ void CDownload::OnMoved()
 
 	// Download finalized, tracker notified, set flags that we completed
 	m_bComplete		= true;
-	m_tCompleted	= GetTickCount();
+	m_tCompleted	= uv_hrtime();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -819,7 +819,7 @@ BOOL CDownload::Save(BOOL bFlush)
 	}
 
 	m_nSaveCookie = m_nCookie;
-	m_tSaved = GetTickCount();
+	m_tSaved = uv_hrtime();
 
 	if ( m_bComplete && !m_bSeeding )
 		return TRUE;

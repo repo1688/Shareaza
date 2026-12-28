@@ -22,7 +22,7 @@ protected:
 
 	CMutexEx		m_pSection;
 	CSearchList		m_pList;
-	uint32_t			m_tLastTick;
+	uint64_t			m_tLastTick;
 	int32_t				m_nPriorityClass;
 	int32_t				m_nPriorityCount;
 	Hashes::Guid	m_oLastSearch;

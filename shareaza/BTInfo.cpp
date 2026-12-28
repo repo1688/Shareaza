@@ -1079,7 +1079,7 @@ BOOL CBTInfo::FinishBlockTest(uint32_t nBlock)
 // CBTInfo tracker handling
 
 
-void CBTInfo::SetTrackerSucceeded(uint32_t tNow)
+void CBTInfo::SetTrackerSucceeded(uint64_t tNow)
 {
 	// Check that there should be a tracker
 	if ( m_oTrackers.empty() )
@@ -1094,7 +1094,7 @@ void CBTInfo::SetTrackerSucceeded(uint32_t tNow)
 	m_oTrackers[ m_nTrackerIndex ].m_nFailures = 0;
 }
 
-void CBTInfo::SetTrackerRetry(uint32_t tTime)
+void CBTInfo::SetTrackerRetry(uint64_t tTime)
 {
 	// Check that there should be a tracker
 	if ( ! HasTracker() )
@@ -1106,7 +1106,7 @@ void CBTInfo::SetTrackerRetry(uint32_t tTime)
 	m_oTrackers[ m_nTrackerIndex ].m_tNextTry = tTime;
 }
 
-void CBTInfo::SetTrackerNext(uint32_t tTime)
+void CBTInfo::SetTrackerNext(uint64_t tTime)
 {
 	if ( m_oTrackers.empty() )
 	{
@@ -1128,7 +1128,7 @@ void CBTInfo::SetTrackerNext(uint32_t tTime)
 
 	// Get current time
 	if ( !tTime )
-		tTime = GetTickCount();
+		tTime = uv_hrtime();
 
 	// Set current mode to searching
 	m_nTrackerMode = tMultiFinding;
@@ -1183,10 +1183,10 @@ std::wstring CBTInfo::GetTrackerAddress(int32_t nTrackerIndex) const
 
 
 
-uint32_t CBTInfo::GetTrackerNextTry() const
+uint64_t CBTInfo::GetTrackerNextTry() const
 {
 	if ( ! HasTracker() )
-		return (uint32_t)-1;
+		return (uint64_t)-1;
 
 	assert( m_nTrackerIndex >= 0 && m_nTrackerIndex < m_oTrackers.size() );
 

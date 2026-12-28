@@ -268,7 +268,7 @@ BOOL CDCNeighbour::OnPacket(CDCPacket* pPacket)
 	pPacket->SmartDump( &m_pHost, FALSE, FALSE, (DWORD_PTR)this );
 
 	m_nInputCount++;
-	m_tLastPacket = GetTickCount();
+	m_tLastPacket = uv_hrtime();
 
 	if ( pPacket->m_nLength < 2  )
 	{

@@ -19,10 +19,10 @@
 #include "Security.h"
 #include "Transfers.h"
 
-#define METER_MINIMUM	100
+#define METER_MINIMUM	100000000ull
 #define METER_LENGTH	24
-#define METER_PERIOD	2000
-#define METER_SECOND	1000
+#define METER_PERIOD	2000000000ull
+#define METER_SECOND	1000000000ull
 
 CDatagrams Datagrams;
 
@@ -646,11 +646,11 @@ void CDatagrams::OnRun()
 
 void CDatagrams::Measure()
 {
-	uint32_t tCutoff		= GetTickCount() - METER_PERIOD;
+	uint64_t tCutoff		= uv_hrtime() - METER_PERIOD;
 	uint32_t* pInHistory	= m_mInput.pHistory;
-	uint32_t* pInTime		= m_mInput.pTimes;
+	uint64_t* pInTime		= m_mInput.pTimes;
 	uint32_t* pOutHistory	= m_mOutput.pHistory;
-	uint32_t* pOutTime		= m_mOutput.pTimes;
+	uint64_t* pOutTime		= m_mOutput.pTimes;
 	uint32_t nInput		= 0;
 	uint32_t nOutput		= 0;
 
@@ -662,8 +662,8 @@ void CDatagrams::Measure()
 		pOutHistory++, pOutTime++;
 	}
 
-	m_nInBandwidth	= m_mInput.nMeasure		= nInput * 1000 / METER_PERIOD;
-	m_nOutBandwidth	= m_mOutput.nMeasure	= nOutput * 1000 / METER_PERIOD;
+	m_nInBandwidth	= m_mInput.nMeasure		= (uint32_t)( (uint64_t)nInput * 1000000000ull / METER_PERIOD );
+	m_nOutBandwidth	= m_mOutput.nMeasure	= (uint32_t)( (uint64_t)nOutput * 1000000000ull / METER_PERIOD );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -671,15 +671,15 @@ void CDatagrams::Measure()
 
 BOOL CDatagrams::TryWrite()
 {
-	uint32_t tNow		= GetTickCount();
+	uint64_t tNow		= uv_hrtime();
 	uint32_t nLimit	= 0xFFFFFFFF;
 	uint32_t nTotal	= 0;
 
 	if ( Settings.Live.BandwidthScale <= 100 )
 	{
-		uint32_t tCutoff	= tNow - METER_SECOND;
+		uint64_t tCutoff	= tNow - METER_SECOND;
 		uint32_t* pHistory	= m_mOutput.pHistory;
-		uint32_t* pTime	= m_mOutput.pTimes;
+		uint64_t* pTime	= m_mOutput.pTimes;
 		uint32_t nUsed		= 0;
 
 		for ( int32_t nSeek = METER_LENGTH ; nSeek ; nSeek--, pHistory++, pTime++ )
@@ -737,7 +737,7 @@ BOOL CDatagrams::TryWrite()
 				else
 					nLimit = 0;
 
-				m_tLastWrite = GetTickCount();
+				m_tLastWrite = uv_hrtime();
 				nTotal += nPacket;
 				m_nOutFrags++;
 
@@ -779,13 +779,13 @@ BOOL CDatagrams::TryWrite()
 
 void CDatagrams::ManageOutput()
 {
-	uint32_t tNow = GetTickCount();
+	uint64_t tNow = uv_hrtime();
 
 	for ( CDatagramOut* pDG = m_pOutputLast ; pDG ; )
 	{
 		CDatagramOut* pNext = pDG->m_pNextTime;
 
-		if ( tNow - pDG->m_tSent > Settings.Gnutella2.UdpOutExpire )
+		if ( tNow - pDG->m_tSent > (uint64_t)Settings.Gnutella2.UdpOutExpire * 1000000ull )
 		{
 			Remove( pDG );
 		}
@@ -842,7 +842,7 @@ BOOL CDatagrams::TryRead(int32_t nIndex)
 	// Clear rest of buffer for security reasons and make it a zero terminated
 	ZeroMemory( m_pReadBuffer + nLength, sizeof( m_pReadBuffer ) - nLength );
 
-	const uint32_t tNow = GetTickCount();
+	const uint64_t tNow = uv_hrtime();
 	if ( tNow - m_mInput.tLastSlot < METER_MINIMUM )
 	{
 		m_mInput.pHistory[ m_mInput.nPosition ] += nLength;
@@ -894,7 +894,7 @@ BOOL CDatagrams::TryReadIPv6()
 	// Clear rest of buffer for security reasons and make it a zero terminated
 	ZeroMemory( m_pReadBuffer + nLength, sizeof( m_pReadBuffer ) - nLength );
 
-	const uint32_t tNow = GetTickCount();
+	const uint64_t tNow = uv_hrtime();
 	if ( tNow - m_mInput.tLastSlot < METER_MINIMUM )
 	{
 		m_mInput.pHistory[ m_mInput.nPosition ] += nLength;
@@ -1524,13 +1524,13 @@ BOOL CDatagrams::OnAcknowledgeSGP(const SOCKADDR_IN6* pHost, const SGP_HEADER* p
 
 void CDatagrams::ManagePartials()
 {
-	uint32_t tNow = GetTickCount();
+	uint64_t tNow = uv_hrtime();
 
 	for ( CDatagramIn* pDG = m_pInputLast ; pDG ; )
 	{
 		CDatagramIn* pNext = pDG->m_pNextTime;
 
-		if ( tNow - pDG->m_tStarted > Settings.Gnutella2.UdpInExpire )
+		if ( tNow - pDG->m_tStarted > (uint64_t)Settings.Gnutella2.UdpInExpire * 1000000ull )
 		{
 			Remove( pDG );
 		}

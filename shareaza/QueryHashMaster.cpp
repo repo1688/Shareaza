@@ -93,15 +93,15 @@ void CQueryHashMaster::Remove(CQueryHashTable* pTable)
 
 void CQueryHashMaster::Build()
 {
-	uint32_t tNow = GetTickCount();
+	uint64_t tNow = uv_hrtime();
 
 	if ( m_bValid )
 	{
-		if ( tNow - m_nCookie < 600000 ) return;
+		if ( tNow - m_nCookie < 600000ull * 1000000ull ) return;
 	}
 	else
 	{
-		if ( tNow - m_nCookie < 20000 ) return;
+		if ( tNow - m_nCookie < 20000ull * 1000000ull ) return;
 	}
 
 	CRazaSingleLock oLibraryLock( &Library.m_pSection );

@@ -31,6 +31,9 @@ CConnection::CConnection(PROTOCOLID nProtocol)
 	, m_nDelayCloseReason	( 0 )
 	, m_bAutoDelete			( FALSE )
 	, m_bPeerClosed			( FALSE )
+	, sslConnection			( NULL )
+	, m_bTLSHandshaked		( FALSE )
+	, m_bTLSClientStart		( FALSE )
 {
 	ZeroMemory( &m_pHost, sizeof( m_pHost ) );
 	m_pHost.sin_family = AF_INET;
@@ -81,7 +84,7 @@ void CConnection::AttachTo(CConnection* pConnection)
 	m_nDelayCloseReason	= pConnection->m_nDelayCloseReason;
 
 	// Record the current time in the input and output TCP bandwidth meters
-	m_mInput.tLast = m_mOutput.tLast = GetTickCount();
+	m_mInput.tLast = m_mOutput.tLast = uv_hrtime();
 
 	// Invalidate the socket in the given connection object so it's just here now
 	pConnection->m_hSocket	= INVALID_SOCKET;
@@ -240,7 +243,7 @@ BOOL CConnection::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 
 	// Record that we initiated this connection, and when it happened
 	m_bInitiated	= TRUE;
-	m_tConnected	= GetTickCount();
+	m_tConnected	= uv_hrtime();
 
 	// Record one more outgoing connection in the statistics
 
@@ -318,7 +321,7 @@ BOOL CConnection::ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort)
 
 	// Record that we initiated this connection, and when it happened
 	m_bInitiated	= TRUE;
-	m_tConnected	= GetTickCount();
+	m_tConnected	= uv_hrtime();
 
 	// Record one more outgoing connection in the statistics
 
@@ -422,38 +425,106 @@ BOOL CConnection::SSLConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 		}
 	}
 
-	// Initialize OpenSSL
-	wprintf( L"Creating SSL context\n" );
-	
-	// Initialize OpenSSL
-	SSL_library_init();
-	SSL_load_error_strings();
-	const SSL_METHOD* method = TLS_client_method();
-	SSL_CTX* ctx = SSL_CTX_new(method);
-
-	// Create an SSL structure for the connection
-	sslConnection = SSL_new(ctx);
-	SSL_set_fd(sslConnection, (int32_t)m_hSocket);
-
-	// Perform the SSL/TLS handshake
-	if (SSL_connect(sslConnection) != 1) {
+	// Perform the native OpenSSL TLS handshake on the connected socket
+	if ( ! StartTLS() )
+	{
 		wprintf( L"SSL_connect failed\n" );
 		CNetwork::CloseSocket(m_hSocket, true);
 		return FALSE;
 	}
-	
+
 	wprintf( L"SSL context created\n" );
 
 	CreateBuffers();
 
 	// Record that we initiated this connection, and when it happened
 	m_bInitiated = TRUE;
-	m_tConnected = GetTickCount();
+	m_tConnected = uv_hrtime();
 
 	// Record one more outgoing connection in the statistics
 
 	// The connection was successfully attempted
 	return TRUE;
+}
+
+BOOL CConnection::PrepareTLS()
+{
+	if ( ! IsValid() || sslConnection != NULL )
+		return FALSE;
+
+	SSL_library_init();
+	SSL_load_error_strings();
+	SSL_CTX* ctx = SSL_CTX_new( TLS_client_method() );
+	if ( ctx == NULL )
+		return FALSE;
+
+	sslConnection = SSL_new( ctx );
+	SSL_CTX_free( ctx );
+	if ( sslConnection == NULL )
+		return FALSE;
+
+	if ( SSL_set_fd( sslConnection, (int32_t)m_hSocket ) != 1 )
+	{
+		SSL_free( sslConnection );
+		sslConnection = NULL;
+		return FALSE;
+	}
+
+	SSL_set_connect_state( sslConnection );
+	m_bTLSHandshaked = FALSE;
+	// Both explicit/implicit FTPS control channels and passive FTPS data channels
+	// initiate TLS from the client side; let their poll loop drive the handshake
+	// once the underlying TCP connection has completed.
+	m_bTLSClientStart = TRUE;
+	return TRUE;
+}
+
+BOOL CConnection::HandshakeTLS()
+{
+	if ( sslConnection == NULL )
+		return FALSE;
+	if ( m_bTLSHandshaked )
+		return TRUE;
+
+	int nResult = SSL_do_handshake( sslConnection );
+	if ( nResult == 1 )
+	{
+		m_bTLSHandshaked = TRUE;
+		return TRUE;
+	}
+
+	int nError = SSL_get_error( sslConnection, nResult );
+	if ( nError == SSL_ERROR_WANT_READ || nError == SSL_ERROR_WANT_WRITE )
+		return TRUE;
+
+	return FALSE;
+}
+
+BOOL CConnection::StartTLS()
+{
+	if ( ! PrepareTLS() )
+		return FALSE;
+
+	m_bTLSClientStart = TRUE;
+	int nResult = SSL_connect( sslConnection );
+	if ( nResult == 1 )
+	{
+		m_bTLSHandshaked = TRUE;
+		return TRUE;
+	}
+
+	// Non-blocking sockets routinely return WANT_READ/WANT_WRITE; the libuv
+	// poll loop completes the handshake via HandshakeTLS() in OnSSLRead().
+	int nError = SSL_get_error( sslConnection, nResult );
+	if ( nError == SSL_ERROR_WANT_READ || nError == SSL_ERROR_WANT_WRITE )
+		return TRUE;
+
+	wprintf( L"SSL_connect failed (OpenSSL error %d).\n", nError );
+		SSL_free( sslConnection );
+		sslConnection = NULL;
+		m_bTLSHandshaked = FALSE;
+		m_bTLSClientStart = FALSE;
+		return FALSE;
 }
 
 BOOL CConnection::SSLConnectTo(const IN6_ADDR* pAddress, uint16_t nPort)
@@ -527,7 +598,7 @@ BOOL CConnection::SSLConnectTo(const IN6_ADDR* pAddress, uint16_t nPort)
 
 	// Record that we initiated this connection, and when it happened
 	m_bInitiated = TRUE;
-	m_tConnected = GetTickCount();
+	m_tConnected = uv_hrtime();
 
 	// Record one more outgoing connection in the statistics
 
@@ -559,7 +630,7 @@ void CConnection::AcceptFrom(SOCKET hSocket, SOCKADDR_IN* pHost)
 	// Facts about the connection
 	m_bInitiated	= FALSE;			// We didn't initiate this connection
 	m_bConnected	= TRUE;				// We're connected right now
-	m_tConnected	= GetTickCount();	// Record the time this happened
+	m_tConnected	= uv_hrtime();	// Record the time this happened
 
 	// Choose asynchronous, non-blocking reading and writing on the new socket
 	u_long dwValue = 1;
@@ -587,7 +658,7 @@ void CConnection::AcceptFrom(SOCKET hSocket, SOCKADDR_IN6* pHost)
 	// Facts about the connection
 	m_bInitiated	= FALSE;			// We didn't initiate this connection
 	m_bConnected	= TRUE;				// We're connected right now
-	m_tConnected	= GetTickCount();	// Record the time this happened
+	m_tConnected	= uv_hrtime();	// Record the time this happened
 
 	// Choose asynchronous, non-blocking reading and writing on the new socket
 	u_long dwValue = 1;
@@ -623,6 +694,16 @@ void CConnection::Close(UINT nError)
 			std::wstring strErrFormat = LoadString( nError );
 			if ( ! strErrFormat.empty() ) wprintf( strErrFormat.c_str(), m_sAddress.c_str() );
 		}
+	}
+
+	if ( sslConnection != NULL )
+	{
+		// SSL_new() holds its own reference to the SSL_CTX, which PrepareTLS()
+		// already released; SSL_free() drops that last reference.
+		SSL_free( sslConnection );
+		sslConnection = NULL;
+		m_bTLSHandshaked = FALSE;
+		m_bTLSClientStart = FALSE;
 	}
 
 	CNetwork::CloseSocket( m_hSocket, false );
@@ -691,7 +772,7 @@ BOOL CConnection::DoRun()
 		}
 
 		m_bConnected = TRUE;
-		m_tConnected = m_mInput.tLast = m_mOutput.tLast = GetTickCount();
+		m_tConnected = m_mInput.tLast = m_mOutput.tLast = uv_hrtime();
 		Network.AcquireLocalAddress( m_hSocket );
 
 		if ( ! OnConnected() )
@@ -783,6 +864,9 @@ static bool IsFatalSocketError( int nError )
 
 BOOL CConnection::OnRead()
 {
+	if ( sslConnection != NULL )
+		return OnSSLRead();
+
 	int nFatalError = 0;
 	CQuickLock oInputLock( *m_pInputSection );
 
@@ -793,7 +877,7 @@ BOOL CConnection::OnRead()
 	if ( m_nDelayCloseReason )
 		return TRUE;
 
-	uint32_t tNow		= GetTickCount();	// The time right now
+	uint64_t tNow		= uv_hrtime();	// The time right now
 	uint32_t nLimit	= ~0ul;				// Make the limit huge
 
 	// If we need to worry about throttling bandwidth, calculate nLimit, the number of bytes we are allowed to read now
@@ -868,7 +952,12 @@ BOOL CConnection::OnSSLRead()
 	if (m_nDelayCloseReason)
 		return TRUE;
 
-	uint32_t tNow = GetTickCount();	// The time right now
+	if ( ! HandshakeTLS() )
+		return FALSE;
+	if ( ! m_bTLSHandshaked )
+		return TRUE;
+
+	uint64_t tNow = uv_hrtime();	// The time right now
 	uint32_t nLimit = ~0ul;				// Make the limit huge
 
 	// If we need to worry about throttling bandwidth, calculate nLimit, the number of bytes we are allowed to read now
@@ -907,7 +996,12 @@ BOOL CConnection::OnSSLRead()
 
 		// Exit loop if nothing is left or an error occurs
 		if (nRead <= 0)
+		{
+			int nSSLError = SSL_get_error( sslConnection, nRead );
+			if ( nSSLError == SSL_ERROR_ZERO_RETURN )
+				m_bPeerClosed = TRUE;
 			break;
+		}
 
 		m_pInput->m_nLength += nRead;	// Add to the buffer size
 		nTotal += nRead;	// Add to the total
@@ -929,6 +1023,9 @@ BOOL CConnection::OnSSLRead()
 // Call to send the contents of the output buffer to the remote computer
 BOOL CConnection::OnWrite()
 {
+	if ( sslConnection != NULL )
+		return OnSSLWrite();
+
 	int nFatalError = 0;
 	CQuickLock oOutputLock( *m_pOutputSection );
 
@@ -940,7 +1037,7 @@ BOOL CConnection::OnWrite()
 	if ( m_pOutput->m_nLength == 0 )
 		return TRUE;
 
-	uint32_t tNow		= GetTickCount();	// The time right now
+	uint64_t tNow		= uv_hrtime();	// The time right now
 	uint32_t nLimit	= ~0ul;				// Make the limit huge
 
 	// If we need to worry about throttling bandwidth, calculate nLimit, the number of bytes we are allowed to write now
@@ -1000,11 +1097,20 @@ BOOL CConnection::OnSSLWrite()
 	if (!IsValid())
 		return FALSE;
 
+	// A passive FTPS data channel does not write until its TLS handshake completes;
+	// a client-initiated TLS channel (HTTPS / implicit FTPS) advances the handshake here.
+	if ( sslConnection != NULL && ! m_bTLSHandshaked )
+	{
+		if ( ! m_bTLSClientStart )
+			return TRUE;
+		return HandshakeTLS();
+	}
+
 	// If there is nothing to send, we succeed without doing anything
 	if (m_pOutput->m_nLength == 0)
 		return TRUE;
 
-	uint32_t tNow = GetTickCount();	// The time right now
+	uint64_t tNow = uv_hrtime();	// The time right now
 	uint32_t nLimit = ~0ul;				// Make the limit huge
 
 	// If we need to worry about throttling bandwidth, calculate nLimit, the number of bytes we are allowed to write now
@@ -1058,7 +1164,7 @@ BOOL CConnection::OnSSLWrite()
 void CConnection::Measure()
 {
 	// Time period for bytes
-	uint32_t tCutoff = GetTickCount() - METER_PERIOD;
+	uint64_t tCutoff = uv_hrtime() - METER_PERIOD;
 	
 	// Calculate Input and Output seperately
 	m_mInput.nMeasure  = m_mInput.CalculateUsage( tCutoff )  / ( METER_PERIOD / METER_SECOND );
@@ -1069,7 +1175,7 @@ void CConnection::Measure()
 void CConnection::MeasureIn()
 {
 	// Time period for bytes
-	uint32_t tCutoff = GetTickCount() - METER_PERIOD;
+	uint64_t tCutoff = uv_hrtime() - METER_PERIOD;
 	
 	// Calculate input speed
 	m_mInput.nMeasure  = m_mInput.CalculateUsage( tCutoff )  / ( METER_PERIOD / METER_SECOND );
@@ -1079,7 +1185,7 @@ void CConnection::MeasureIn()
 void CConnection::MeasureOut()
 {
 	// Time period for bytes
-	uint32_t tCutoff = GetTickCount() - METER_PERIOD;
+	uint64_t tCutoff = uv_hrtime() - METER_PERIOD;
 	
 	// Calculate output speed
 	m_mOutput.nMeasure = m_mOutput.CalculateUsage( tCutoff ) / ( METER_PERIOD / METER_SECOND );
@@ -1285,9 +1391,9 @@ void CConnection::SendHTML(UINT nResourceID)
 // TCPBandwidthMeter Utility routines
 
 // Calculate the number of bytes available for use
-uint32_t CConnection::TCPBandwidthMeter::CalculateLimit( uint32_t tNow, bool bMaxMode ) const
+uint32_t CConnection::TCPBandwidthMeter::CalculateLimit( uint64_t tNow, bool bMaxMode ) const
 {
-	uint32_t tCutoff = tNow - METER_SECOND;			// Time period for bytes
+	uint64_t tCutoff = tNow - METER_SECOND;			// Time period for bytes
 	if ( bMaxMode ) tCutoff += METER_MINIMUM;		// Adjust time period for Max mode
 	uint32_t nData = CalculateUsage( tCutoff, true );	// #bytes in the time period
 
@@ -1307,7 +1413,7 @@ uint32_t CConnection::TCPBandwidthMeter::CalculateLimit( uint32_t tNow, bool bMa
 	if ( bMaxMode )
 	{
 		// Adjust limit for the time elapsed since last time
-		nLimit = nLimit * ( tNow - tLastLimit ) / 1000;
+		nLimit = (uint32_t)( (uint64_t)nLimit * ( tNow - tLastLimit ) / 1000000000ull );
 
 		// nData = speed limit in bytes per second - bytes we read in the last second
 		// nLimit = speed limit in bytes per second * elapsed time
@@ -1324,7 +1430,7 @@ uint32_t CConnection::TCPBandwidthMeter::CalculateLimit( uint32_t tNow, bool bMa
 }
 
 // Count the #bytes used for a given time period ( optimal for time periods more than METER_LENGTH / 2 )
-uint32_t CConnection::TCPBandwidthMeter::CalculateUsage( uint32_t tTime ) const
+uint32_t CConnection::TCPBandwidthMeter::CalculateUsage( uint64_t tTime ) const
 {
 	// Exit early if the last slot used is older than the time limit
 	if ( tLastSlot <= tTime ) return 0;
@@ -1354,7 +1460,7 @@ uint32_t CConnection::TCPBandwidthMeter::CalculateUsage( uint32_t tTime ) const
 }
 
 // Count the #bytes used for a given time period ( optimal for time periods less than METER_LENGTH / 2 )
-uint32_t CConnection::TCPBandwidthMeter::CalculateUsage( uint32_t tTime, bool /*bShortPeriod*/ ) const
+uint32_t CConnection::TCPBandwidthMeter::CalculateUsage( uint64_t tTime, bool /*bShortPeriod*/ ) const
 {
 	// Exit early if the last slot used is older than the time limit
 	if ( tLastSlot <= tTime ) return 0;
@@ -1379,7 +1485,7 @@ uint32_t CConnection::TCPBandwidthMeter::CalculateUsage( uint32_t tTime, bool /*
 }
 
 // Add #bytes to history
-void CConnection::TCPBandwidthMeter::Add( const uint32_t nBytes, const uint32_t tNow )
+void CConnection::TCPBandwidthMeter::Add( const uint32_t nBytes, const uint64_t tNow )
 {
 	if ( tNow - tLastSlot < METER_MINIMUM )
 	{

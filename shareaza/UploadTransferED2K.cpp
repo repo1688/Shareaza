@@ -151,13 +151,13 @@ void CUploadTransferED2K::Close(UINT nError)
 
 BOOL CUploadTransferED2K::OnRun()
 {
-	return OnRunEx( GetTickCount() );
+	return OnRunEx( uv_hrtime() );
 }
 
-BOOL CUploadTransferED2K::OnRunEx(uint32_t tNow)
+BOOL CUploadTransferED2K::OnRunEx(uint64_t tNow)
 {
 	// Limit per-source packet rate
-	if ( tNow - m_tLastRun < Settings.eDonkey.SourceThrottle )
+	if ( tNow - m_tLastRun < (uint64_t)Settings.eDonkey.SourceThrottle * 1000000ull )
 		return FALSE;
 
 	m_tLastRun = tNow;
@@ -165,24 +165,24 @@ BOOL CUploadTransferED2K::OnRunEx(uint32_t tNow)
 	if ( m_nState == upsQueued )
 	{
 		if ( m_pClient->IsOnline() == FALSE && tNow > m_tRequest &&
-			 tNow - m_tRequest >= Settings.eDonkey.DequeueTime * 1000 )
+			 tNow - m_tRequest >= (uint64_t)Settings.eDonkey.DequeueTime * 1000000000ull )
 		{
 			Close( IDS_UPLOAD_QUEUE_TIMEOUT );
 			return FALSE;
 		}
 		else
 		{
-			uint32_t nCheckThrottle;	// Throttle for how often ED2K clients have queue rank checked
+			uint64_t nCheckThrottle;	// Throttle for how often ED2K clients have queue rank checked (ns)
 			if ( m_nRanking <= 2 )
-				nCheckThrottle = 2 * 1000;
+				nCheckThrottle = 2000ull * 1000000ull;
 			else if ( m_nRanking < 10 )
-				nCheckThrottle = 15 * 1000;
+				nCheckThrottle = 15000ull * 1000000ull;
 			else if ( m_nRanking < 50 )
-				nCheckThrottle = 1 * 60 * 1000;
+				nCheckThrottle = 1ull * 60 * 1000000ull;
 			else if ( m_nRanking < 200 )
-				nCheckThrottle = 4 * 60 * 1000;
+				nCheckThrottle = 4ull * 60 * 1000000ull;
 			else
-				nCheckThrottle = 8 * 60 * 1000;
+				nCheckThrottle = 8ull * 60 * 1000000ull;
 
 			if ( tNow > m_tRankingCheck && tNow - m_tRankingCheck >= nCheckThrottle )
 			{
@@ -198,7 +198,7 @@ BOOL CUploadTransferED2K::OnRunEx(uint32_t tNow)
 			return FALSE;
 
 		if ( tNow > m_pClient->m_mOutput.tLast &&
-			 tNow - m_pClient->m_mOutput.tLast > Settings.Connection.TimeoutTraffic * 3 )
+			 tNow - m_pClient->m_mOutput.tLast > (uint64_t)Settings.Connection.TimeoutTraffic * 3 * 1000000ull )
 		{
 			Close( IDS_UPLOAD_TRAFFIC_TIMEOUT );
 			return FALSE;
@@ -206,7 +206,7 @@ BOOL CUploadTransferED2K::OnRunEx(uint32_t tNow)
 	}
 	else if ( m_nState == upsReady || m_nState == upsRequest )
 	{
-		if ( tNow > m_tRequest && tNow - m_tRequest > Settings.Connection.TimeoutHandshake )
+		if ( tNow > m_tRequest && tNow - m_tRequest > (uint64_t)Settings.Connection.TimeoutHandshake * 1000000ull )
 		{
 			Close( IDS_UPLOAD_REQUEST_TIMEOUT );
 			return FALSE;
@@ -214,7 +214,7 @@ BOOL CUploadTransferED2K::OnRunEx(uint32_t tNow)
 	}
 	else if ( m_nState == upsConnecting )
 	{
-		if ( tNow > m_tRequest && tNow - m_tRequest > Settings.Connection.TimeoutConnect + Settings.Connection.TimeoutHandshake + 10000 )
+		if ( tNow > m_tRequest && tNow - m_tRequest > ( (uint64_t)Settings.Connection.TimeoutConnect + Settings.Connection.TimeoutHandshake ) * 1000000ull + 10000ull * 1000000ull )
 		{
 			Close( IDS_UPLOAD_DROPPED );
 			return FALSE;
@@ -231,7 +231,7 @@ BOOL CUploadTransferED2K::OnConnected()
 {
 	if ( m_nState != upsConnecting ) return TRUE;
 
-	m_tRequest = GetTickCount();
+	m_tRequest = uv_hrtime();
 	m_nRanking = -1;
 
 	m_pClient->m_mOutput.pLimit = &m_nBandwidth;
@@ -248,7 +248,7 @@ void CUploadTransferED2K::OnDropped()
 	{
 		wprintf( L"Upload connection to %s was lost, preserving queue position.\n", m_sAddress.c_str() );
 
-		m_tRequest = GetTickCount();
+		m_tRequest = uv_hrtime();
 
 		m_oRequested.clear();
 
@@ -459,7 +459,7 @@ BOOL CUploadTransferED2K::ServeRequests()
 				if ( nQpos > 0 )	// If we aren't uploading any more (the queue wasn't empty)
 				{
 					// Set state to queued, and reset ranking to send a queue ranking packet.
-					m_tRequest = GetTickCount();
+					m_tRequest = uv_hrtime();
 					m_nState = upsQueued;
 					m_nRanking = -1;
 				}
@@ -547,7 +547,7 @@ BOOL CUploadTransferED2K::StartNextRequest()
 	}
 
 	m_nState	= upsUploading;
-	m_tContent	= m_pClient->m_mOutput.tLast = GetTickCount();
+	m_tContent	= m_pClient->m_mOutput.tLast = uv_hrtime();
 
 	wprintf( L"Sending upload content range %I64i-%I64i from \"%s\" to host %s (%s).\n", m_nOffset, m_nOffset + m_nLength - 1, m_sName.c_str(), m_sAddress.c_str(), m_sUserAgent.c_str() );
 
@@ -691,7 +691,7 @@ BOOL CUploadTransferED2K::CheckFinishedRequest()
 
 BOOL CUploadTransferED2K::CheckRanking()
 {
-	uint32_t tNow = GetTickCount();
+	uint64_t tNow = uv_hrtime();
 	int32_t nPosition = UploadQueues.GetPosition( this, TRUE );
 
 	if ( nPosition < 0 )
@@ -740,7 +740,7 @@ BOOL CUploadTransferED2K::CheckRanking()
 		//Upload is queued
 
 		// Check if we should send a ranking packet- If we have not sent one in a while, or one was requested
-		if ( ( tNow > m_tRankingSent && tNow - m_tRankingSent >= Settings.eDonkey.QueueRankThrottle ) ||
+		if ( ( tNow > m_tRankingSent && tNow - m_tRankingSent >= (uint64_t)Settings.eDonkey.QueueRankThrottle * 1000000ull ) ||
 			 (  m_nRanking == -1 ) )
 
 		{
@@ -795,7 +795,7 @@ BOOL CUploadTransferED2K::OnReask()
 	pPacket->WriteShortLE( uint16_t( nPosition ) );
 	Datagrams.Send( &m_pClient->m_pHost.sin_addr, m_pClient->m_nUDP, pPacket );
 
-	m_tRequest = GetTickCount();
+	m_tRequest = uv_hrtime();
 
 	return TRUE;
 }

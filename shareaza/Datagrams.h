@@ -23,13 +23,13 @@ typedef struct
 typedef struct
 {
 	uint32_t		nTotal;
-	uint32_t		tLast;
+	uint64_t		tLast;
 	uint32_t		nMeasure;
 	uint32_t		pHistory[24];
-	uint32_t		pTimes[24];
+	uint64_t		pTimes[24];
 	uint32_t		nPosition;
-	uint32_t		tLastAdd;
-	uint32_t		tLastSlot;
+	uint64_t		tLastAdd;
+	uint64_t		tLastSlot;
 } UDPBandwidthMeter;
 
 class CBuffer;
@@ -100,7 +100,7 @@ protected:
 	uint16_t			m_nSequence;
 	BOOL			m_bStable;
 	BOOL			m_bStableIPv6;
-	uint32_t			m_tLastWrite;
+	uint64_t			m_tLastWrite;
 
 	CBuffer*		m_pBufferBuffer;	// Output buffers
 	uint32_t			m_nBufferBuffer;	// Number of output buffers (Settings.Gnutella2.UdpBuffers)

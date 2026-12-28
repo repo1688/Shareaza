@@ -214,7 +214,7 @@ BOOL CG1PacketBufferType::Add(CG1Packet* pPacket)
 	// Store a pointer to the packet and the time a minute from now when it will expire at the head index of the arrays
 	m_pBuffer[ m_nHead ] = pPacket;          // Store the pointer to the packet
 	m_pTime[ m_nHead ] =                     // A minute from now, the packet we're adding will expire
-		GetTickCount() +                     // The tick count now
+		uv_hrtime() +                     // The tick count now
 		Settings.Gnutella1.PacketBufferTime; // By default, this is 1 minute
 
 	// Have the packet count one more pointer saved to it

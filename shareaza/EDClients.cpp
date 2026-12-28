@@ -254,14 +254,14 @@ bool CEDClients::IsFull(const CEDClient* pCheckThis)
 	}
 
 	// Get the current time
-	uint32_t tNow = GetTickCount();
+	uint64_t tNow = uv_hrtime();
 
 	// If there are more clients current connected than there should be, set the full timer
 	if ( nCount >= Settings.eDonkey.MaxLinks )
 		m_tLastMaxClients = tNow;
 
 	// If we have not been full in the past 2 seconds, then we're okay to start new connections
-	if ( tNow - m_tLastMaxClients > 2ul * 1000ul )
+	if ( tNow - m_tLastMaxClients > 2000ull * 1000000ull )
 		return false;
 
 	// If we're checking a client that's already connected, say we aren't full. (don't drop it)
@@ -303,11 +303,11 @@ BOOL CEDClients::IsMyDownload(const CDownloadTransferED2K* pDownload) const
 
 void CEDClients::OnRun()
 {
-	uint32_t tNow = GetTickCount();
+	uint64_t tNow = uv_hrtime();
 
 	// Delay to limit the rate of ed2k packets being sent.
 	// keep ed2k transfers under 10 KB/s per source
-	if ( tNow - m_tLastRun < Settings.eDonkey.PacketThrottle )
+	if ( tNow - m_tLastRun < (uint64_t)Settings.eDonkey.PacketThrottle * 1000000ull )
 		return;
 
 	CRazaSingleLock oCTranfersLock( &Transfers.m_pSection );

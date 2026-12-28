@@ -84,7 +84,7 @@ void CDatagramOut::Create(const SOCKADDR_IN* pHost, CG2Packet* pPacket, uint16_t
 
 	ZeroMemory( m_pLocked, sizeof(uint32_t) * m_nCount );
 
-	m_tSent = GetTickCount();
+	m_tSent = uv_hrtime();
 }
 
 void CDatagramOut::Create(const SOCKADDR_IN6* pHost, CG2Packet* pPacket, uint16_t nSequence, CBuffer* pBuffer, BOOL bAck)
@@ -132,13 +132,13 @@ void CDatagramOut::Create(const SOCKADDR_IN6* pHost, CG2Packet* pPacket, uint16_
 
 	ZeroMemory( m_pLocked, sizeof(uint32_t) * m_nCount );
 
-	m_tSent = GetTickCount();
+	m_tSent = uv_hrtime();
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDatagramOut fragment packet selection
 
-BOOL CDatagramOut::GetPacket(uint32_t tNow, uint8_t** ppPacket, uint32_t* pnPacket, BOOL bResend)
+BOOL CDatagramOut::GetPacket(uint64_t tNow, uint8_t** ppPacket, uint32_t* pnPacket, BOOL bResend)
 {
 	if ( ! m_pLocked )
 		return FALSE;
@@ -150,7 +150,7 @@ BOOL CDatagramOut::GetPacket(uint32_t tNow, uint8_t** ppPacket, uint32_t* pnPack
 		{
 			if ( bResend )
 			{
-				if ( tNow - m_pLocked[ nPart ] >= Settings.Gnutella2.UdpOutResend )
+				if ( tNow - m_pLocked[ nPart ] >= (uint64_t)Settings.Gnutella2.UdpOutResend * 1000000ull )
 					break;
 			}
 			else

@@ -175,7 +175,7 @@ bool CHashDatabase::LoadXML()
 			m_nOffset = (uint32_t)m_oData.size();
 			m_bOpen = TRUE;
 			m_bDirty = false;
-			m_tLastCommit = GetTickCount();
+			m_tLastCommit = uv_hrtime();
 			bOk = true;
 		}
 	}
@@ -260,7 +260,7 @@ bool CHashDatabase::SaveXML()
 		return false;
 	}
 
-	m_tLastCommit = GetTickCount();
+	m_tLastCommit = uv_hrtime();
 	m_bDirty = false;
 	return true;
 }
@@ -375,8 +375,8 @@ BOOL CHashDatabase::Commit()
 	// Rewriting the whole XML store is much more expensive than appending a
 	// binary record, so bulk hashing flushes at most once per minute; Close()
 	// always flushes the pending changes.
-	const uint32_t tNow = GetTickCount();
-	if ( m_tLastCommit != 0 && (uint32_t)( tNow - m_tLastCommit ) < 60000 )
+	const uint64_t tNow = uv_hrtime();
+	if ( m_tLastCommit != 0 && (uint64_t)( tNow - m_tLastCommit ) < 60000ull * 1000000ull )
 		return TRUE;
 
 	return SaveXML() ? TRUE : FALSE;

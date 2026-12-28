@@ -14,7 +14,7 @@ protected:
 // Attributes
 public:
 	TRISTATE		m_bVerify;			// Verify status (TRI_TRUE - verified, TRI_FALSE - failed, TRI_UNKNOWN - not yet)
-	uint32_t			m_tReceived;
+	uint64_t			m_tReceived;
 private:
 	CFragmentedFilePtr	m_pFile;// File(s)
 	uint32_t			m_nFileError;		// Last file/disk error

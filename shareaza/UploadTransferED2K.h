@@ -17,9 +17,9 @@ public:
 public:
 	CEDClient*		m_pClient;					// The remote client.
 	int32_t				m_nRanking;					// The last queue position the remote client was sent.
-	uint32_t			m_tRankingSent;				// The time a queue ranking packet was last sent.
-	uint32_t			m_tRankingCheck;			// The time the queue position was last checked.
-	uint32_t			m_tLastRun;					// The time the transfer was last run
+	uint64_t			m_tRankingSent;				// The time a queue ranking packet was last sent.
+	uint64_t			m_tRankingCheck;			// The time the queue position was last checked.
+	uint64_t			m_tLastRun;					// The time the transfer was last run
 private:
 	Fragments::Queue m_oRequested;
 	Fragments::Queue m_oServed;
@@ -34,7 +34,7 @@ public:
 	virtual void	OnQueueKick();
 	virtual uint32_t	GetMeasuredSpeed();
 public:
-	BOOL	OnRunEx(uint32_t tNow);
+	BOOL	OnRunEx(uint64_t tNow);
 	BOOL	OnQueueRelease(CEDPacket* pPacket);
 	BOOL	OnRequestParts(CEDPacket* pPacket);
 	BOOL	OnReask();

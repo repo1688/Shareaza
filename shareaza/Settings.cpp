@@ -238,7 +238,7 @@ void CSettings::Load()
 	Add( L"eDonkey", L"MaxShareCount", &eDonkey.MaxShareCount, 1000, 1, 25, 20000 );
 	Add( L"eDonkey", L"MinServerFileSize", &eDonkey.MinServerFileSize, 0, 1, 0, 50, L" MB" );
 	Add( L"eDonkey", L"NumServers", &eDonkey.NumServers, 1, 1, 0, 1 );
-	Add( L"eDonkey", L"PacketThrottle", &eDonkey.PacketThrottle, 500, 1, 250, 5000, L" ms" );
+	Add( L"eDonkey", L"PacketThrottle", &eDonkey.PacketThrottle, 500, 1, 1, 5000, L" ms" );
 	Add( L"eDonkey", L"QueryFileThrottle", &eDonkey.QueryFileThrottle, 60*60*1000, 60*1000, 30, 120, L" m" );
 	Add( L"eDonkey", L"QueryGlobalThrottle", &eDonkey.QueryGlobalThrottle, 1000, 1, 1000, 20000, L" ms" );
 	Add( L"eDonkey", L"QueryThrottle", &eDonkey.QueryThrottle, 120, 1, 60, 60*60, L" s" );
@@ -248,7 +248,7 @@ void CSettings::Load()
 	Add( L"eDonkey", L"RequestSize", &eDonkey.RequestSize, 90*Kilo, Kilo, 10, Kilo, L" KB" );
 	Add( L"eDonkey", L"SendPortServer", &eDonkey.SendPortServer, false );
 	Add( L"eDonkey", L"ServerWalk", &eDonkey.ServerWalk, true );
-	Add( L"eDonkey", L"SourceThrottle", &eDonkey.SourceThrottle, 1000, 1, 250, 5000, L" ms" );
+	Add( L"eDonkey", L"SourceThrottle", &eDonkey.SourceThrottle, 1000, 1, 1, 5000, L" ms" );
 	Add( L"eDonkey", L"StatsServerThrottle", &eDonkey.StatsServerThrottle, 4*60*60, 60, 1, 7*24*60, L" m" );
 	Add( L"eDonkey", L"AutoDiscovery", &eDonkey.AutoDiscovery, true );
 

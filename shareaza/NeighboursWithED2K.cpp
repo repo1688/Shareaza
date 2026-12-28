@@ -51,7 +51,7 @@ void CNeighboursWithED2K::RunGlobalStatsRequests()
 		if ( pHost->CanQuery( tSecs ) && ( tSecs > pHost->m_tStats + Settings.eDonkey.StatsServerThrottle ) )
 		{
 			pHost->m_tStats = tSecs;
-			pHost->m_tAck = Network.IsFirewalled( CHECK_UDP ) ? 0 : GetTickCount();		// Don't count failures when UDP status is uncertain
+			pHost->m_tAck = Network.IsFirewalled( CHECK_UDP ) ? 0 : tSecs;		// Don't count failures when UDP status is uncertain
 			pHost->m_nKeyValue = 0x55AA0000 + GetRandomNum( uint16_t(0), uint16_t(_UI16_MAX) );
 			pHost->m_nUDPPort = pHost->m_nPort + 4;
 
@@ -200,8 +200,8 @@ BOOL CNeighboursWithED2K::FindDonkeySources(const Hashes::Ed2kHash& oED2K, IN_AD
 	// Start out nHash as the lowest byte 0xff of the IP address
 	int32_t nHash = (int32_t)pServerAddress->S_un.S_un_b.s_b4 & 255;
 
-	// Number of milliseconds since the user turned the computer on
-	uint32_t tNow = GetTickCount();
+	// Nanoseconds since boot (uv_hrtime)
+	uint64_t tNow = uv_hrtime();
 
 	// Make sure nHash is between 0 and 255
 	if ( nHash < 0 ) nHash = 0;
@@ -211,13 +211,13 @@ BOOL CNeighboursWithED2K::FindDonkeySources(const Hashes::Ed2kHash& oED2K, IN_AD
 	if ( validAndEqual( m_oEDSources[ nHash ], oED2K ) )
 	{
 		// If the hash in the array is less than an hour old, don't do anything and return false
-		if ( tNow - m_tEDSources[ nHash ] < 3600000 ) return FALSE; // 3600000 milliseconds is 1 hour
+		if ( tNow - m_tEDSources[ nHash ] < 3600000ull * 1000000ull ) return FALSE; // 3600000 milliseconds is 1 hour
 
 	} // The m_pEDSources array doesn't have pED2K at position nHash
 	else
 	{
 		// If that spot in the array was added in the last 15 seconds, don't do anything and return false
-		if ( tNow - m_tEDSources[ nHash ] < 15000 ) return FALSE; // 15000 milliseconds is 15 seconds
+		if ( tNow - m_tEDSources[ nHash ] < 15000ull * 1000000ull ) return FALSE; // 15000 milliseconds is 15 seconds
 
 		// That spot in the array is more than 15 seconds old, put the hash there
 		m_oEDSources[ nHash ] = oED2K;

@@ -31,8 +31,8 @@ public:
 	uint32_t		m_nSerID;
 	BOOL		m_bExpanded;
 	BOOL		m_bSelected;
-	uint32_t		m_tCompleted;
-	uint32_t		m_tAdded;		// The time this download was added to the client queue
+	uint64_t		m_tCompleted;
+	uint64_t		m_tAdded;		// The time this download was added to the client queue
 	std::wstring		m_sTargetFolder;	// Optional override for folder of completed file(s), empty = default
 	int32_t			m_nRunCookie;
 	int32_t			m_nGroupCookie;
@@ -44,10 +44,10 @@ private:
 	BOOL		m_bBoosted;
 	BOOL		m_bShared;
 	bool		m_bComplete;
-	uint32_t		m_tSaved;
-	uint32_t		m_tBegan;		// The time when this download began trying to download (Started
+	uint64_t		m_tSaved;
+	uint64_t		m_tBegan;		// The time when this download began trying to download (Started
 								// searching, etc). 0 means has not tried this session.
-	uint32_t		m_tStartFromSet;
+	uint64_t		m_tStartFromSet;
 	QWORD		m_nCompletedAtBegan;
 	bool		m_bDownloading;	// This is used to store if a download is downloading. (Performance tweak)
 								// You should count the transfers if you need a 100% current answer.
@@ -85,7 +85,7 @@ public:
 private:
 	void		StartTrying();
 	void		StopTrying();
-	uint32_t		GetStartTimer() const;
+	uint64_t		GetStartTimer() const;
 	void		OnDownloaded();
 
 	// Cancel currently running task

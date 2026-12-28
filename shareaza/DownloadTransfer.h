@@ -35,7 +35,7 @@ protected:
 	CTimeAverage< uint32_t, 2000 >	m_AverageSpeed;
 	std::vector< bool >			m_pAvailable;
 
-	uint32_t				m_tSourceRequest;		// When source request was last sent (ms)
+	uint64_t				m_tSourceRequest;		// When source request was last sent (ms)
 	Fragments::Queue	m_oRequested;			// List of requested fragments (eDonkey2K and BitTorrent)
 
 // Operations

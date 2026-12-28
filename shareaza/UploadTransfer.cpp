@@ -139,7 +139,7 @@ float CUploadTransfer::GetProgress() const
 uint32_t CUploadTransfer::GetAverageSpeed()
 {
 	if ( m_nState != upsUploading || m_nLength == 0 || m_nLength == SIZE_UNKNOWN ) return GetMeasuredSpeed();
-	uint32_t nTime = ( GetTickCount() - m_tContent ) / 1000;
+	uint32_t nTime = (uint32_t)( ( uv_hrtime() - m_tContent ) / 1000000000ull );
 	return nTime ? (uint32_t)( m_nPosition / nTime ) : 0;
 }
 
@@ -170,7 +170,7 @@ void CUploadTransfer::SetSpeedLimit(uint32_t nLimit)
 
 BOOL CUploadTransfer::OnRun()
 {
-	uint32_t tNow = GetTickCount();
+	uint64_t tNow = uv_hrtime();
 
 	LongTermAverage( tNow );
 	RotatingQueue( tNow );
@@ -183,7 +183,7 @@ BOOL CUploadTransfer::OnRun()
 
 BOOL CUploadTransfer::OnRead()
 {
-	uint32_t tLastRead = m_mInput.tLast;
+	uint64_t tLastRead = m_mInput.tLast;
 
 	if ( ! CTransfer::OnRead() ) return FALSE;
 
@@ -198,7 +198,7 @@ BOOL CUploadTransfer::OnRead()
 
 BOOL CUploadTransfer::OnWrite()
 {
-	uint32_t tLastSend = m_mOutput.tLast;
+	uint64_t tLastSend = m_mOutput.tLast;
 
 	if ( ! CTransfer::OnWrite() ) return FALSE;
 
@@ -214,7 +214,7 @@ BOOL CUploadTransfer::OnWrite()
 //////////////////////////////////////////////////////////////////////
 // CUploadTransfer long term averaging
 
-void CUploadTransfer::LongTermAverage(uint32_t tNow)
+void CUploadTransfer::LongTermAverage(uint64_t tNow)
 {
 	if ( m_nState != upsUploading || m_nLength == 0 || m_nLength == SIZE_UNKNOWN ) return;
 
@@ -228,7 +228,7 @@ void CUploadTransfer::LongTermAverage(uint32_t tNow)
 
 	m_nAverageRate[ m_nAveragePos ] = std::max( m_nAverageRate[ m_nAveragePos ], nSpeed );
 
-	if ( tNow - m_tAverageTime < 2000 || m_nAverageRate[ m_nAveragePos ] == 0 ) return;
+	if ( tNow - m_tAverageTime < 2000ull * 1000000ull || m_nAverageRate[ m_nAveragePos ] == 0 ) return;
 
 	m_tAverageTime = tNow;
 	m_nAveragePos = ( m_nAveragePos + 1 ) % ULA_SLOTS;
@@ -271,7 +271,7 @@ void CUploadTransfer::LongTermAverage(uint32_t tNow)
 //////////////////////////////////////////////////////////////////////
 // CUploadTransfer rotating queue
 
-void CUploadTransfer::RotatingQueue(uint32_t tNow)
+void CUploadTransfer::RotatingQueue(uint64_t tNow)
 {
 	CRazaSingleLock pLock( &UploadQueues.m_pSection );
 	if ( ! pLock.Lock( 250 ) )
@@ -280,7 +280,7 @@ void CUploadTransfer::RotatingQueue(uint32_t tNow)
 	if ( m_pQueue != NULL && UploadQueues.Check( m_pQueue ) &&	//Is this queue able to rotate?
 		 m_pQueue->m_bRotate && m_pQueue->IsActive( this ) && ! m_bStopTransfer )
 	{
-		uint32_t tRotationLength = m_pQueue->m_nRotateTime * 1000;
+		uint64_t tRotationLength = (uint64_t)m_pQueue->m_nRotateTime * 1000000ull;
 
 		// High ranked users can get a longer rotate time
 		if ( ( m_pQueue->m_bRewardUploaders ) && ( m_nUserRating == urCredit ) )
@@ -306,9 +306,9 @@ void CUploadTransfer::RotatingQueue(uint32_t tNow)
 //////////////////////////////////////////////////////////////////////
 // CUploadTransfer calculate rating
 
-void CUploadTransfer::CalculateRating(uint32_t tNow)
+void CUploadTransfer::CalculateRating(uint64_t tNow)
 {	//calculate a download rating for this transfer / user
-	if ( tNow > m_tRatingTime + 15000 ) //Recalculate rating every 15 seconds
+	if ( tNow > m_tRatingTime + 15000ull * 1000000ull ) //Recalculate rating every 15 seconds
 	{
 		QWORD nDownloaded = Downloads.GetAmountDownloadedFrom( &(m_pHost.sin_addr) );
 		m_tRatingTime = tNow;
@@ -481,7 +481,7 @@ void CUploadTransfer::StartSending(int32_t nState)
 {
 	m_nState	= nState;
 	m_nPosition	= 0;
-	m_tContent	= m_mOutput.tLast = GetTickCount();
+	m_tContent	= m_mOutput.tLast = uv_hrtime();
 	OnWrite();
 }
 

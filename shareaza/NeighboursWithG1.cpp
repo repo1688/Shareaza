@@ -97,8 +97,8 @@ void CNeighboursWithG1::OnRun()
 
 	if ( Settings.Gnutella1.EnableToday && Settings.Connection.EnableMulticast )
 	{
-		uint32_t tNow = GetTickCount();
-		if ( tNow > m_tLastPingOut + Settings.Gnutella1.MCastPingRate )
+		uint64_t tNow = uv_hrtime();
+		if ( tNow > m_tLastPingOut + (uint64_t)Settings.Gnutella1.MCastPingRate * 1000000ull )
 		{
 			SendPing();
 			m_tLastPingOut = tNow;
@@ -188,7 +188,7 @@ void CNeighboursWithG1::SendPing()
 		Datagrams.Send( &pAddress, pPing, TRUE, NULL, FALSE );
 
 
-		m_tLastPingOut = GetTickCount();
+		m_tLastPingOut = uv_hrtime();
 	}
 }
 

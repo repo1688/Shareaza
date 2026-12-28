@@ -19,7 +19,7 @@ public:
 // Attributes
 public:
 	bool				m_bLive;
-	uint32_t				m_nCookie;
+	uint64_t				m_nCookie;
 	uint8_t*				m_pHash;
 	uint32_t				m_nHash;
 	uint32_t				m_nBits;

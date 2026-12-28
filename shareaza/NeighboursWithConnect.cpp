@@ -965,7 +965,7 @@ void CNeighboursWithConnect::MaintainNodeStatus()
 	BOOL bG1Leaf		= FALSE;
 	BOOL bG1Ultrapeer	= FALSE;
 	uint32_t nStableCount	= 0;
-	uint32_t tEstablish	= GetTickCount() - 1500;
+	uint64_t tEstablish	= uv_hrtime() - 1500ull * 1000000ull;
 	uint32_t nBandwidthIn	= 0;
 	uint32_t nBandwidthOut	= 0;
 
@@ -1018,11 +1018,11 @@ void CNeighboursWithConnect::MaintainNodeStatus()
 void CNeighboursWithConnect::Maintain()
 {
 	// Get the time
-	uint32_t tTimer = GetTickCount();							// The time (in ticks)
+	uint64_t tTimer = uv_hrtime();							// The time (in ticks)
 	uint32_t tNow   = static_cast< uint32_t >( time( NULL ) );	// The time (in seconds)
 
 	// Don't initiate neighbour connections too quickly if connections are limited
-	if ( Settings.Connection.ConnectThrottle && tTimer >= m_tLastConnect && tTimer <= m_tLastConnect + Settings.Connection.ConnectThrottle )
+	if ( Settings.Connection.ConnectThrottle && tTimer >= m_tLastConnect && tTimer <= m_tLastConnect + (uint64_t)Settings.Connection.ConnectThrottle * 1000000ull )
 		return;
 
 	uint32_t nCount[ PROTOCOL_LAST ][3] = {}, nLimit[ PROTOCOL_LAST ][3] = {};
@@ -1052,7 +1052,7 @@ void CNeighboursWithConnect::Maintain()
 			else if ( pNeighbour->m_nNodeType != ntLeaf )
 			{
 				// If we've been connected for more than 8 seconds
-				if ( pNeighbour->m_nProtocol == PROTOCOL_ED2K || pNeighbour->m_nProtocol == PROTOCOL_DC || tTimer > pNeighbour->m_tConnected + 8000 )
+				if ( pNeighbour->m_nProtocol == PROTOCOL_ED2K || pNeighbour->m_nProtocol == PROTOCOL_DC || tTimer > pNeighbour->m_tConnected + 8000ull * 1000000ull )
 				{
 					// Count one more hub for this connection's protocol
 					nCount[ pNeighbour->m_nProtocol ][ ntHub ]++;

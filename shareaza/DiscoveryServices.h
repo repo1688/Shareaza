@@ -43,10 +43,10 @@ public:
 	std::wstring		m_sAddress;
 	BOOL		m_bGnutella2;			// Webcache supports Gnutella 2
 	BOOL		m_bGnutella1;			// Webcache supports Gnutella
-	uint32_t		m_tCreated;
-	uint32_t		m_tAccessed;
+	uint64_t		m_tCreated;
+	uint64_t		m_tAccessed;
 	uint32_t		m_nAccesses;
-	uint32_t		m_tUpdated;
+	uint64_t		m_tUpdated;
 	uint32_t		m_nUpdates;
 	uint32_t		m_nHosts;
 	uint32_t		m_nTotalHosts;
@@ -100,11 +100,11 @@ protected:
 	Mode				m_nWebCache;
 	CDiscoveryService*	m_pSubmit;
 	PROTOCOLID			m_nLastQueryProtocol;		// Protocol that was queried most recently
-	uint32_t				m_tUpdated;					// Time a webcache was last updated
+	uint64_t				m_tUpdated;					// Time a webcache was last updated
 	PROTOCOLID			m_nLastUpdateProtocol;		// Protocol that had a service update most recently
 	BOOL				m_bFirstTime;
-	uint32_t				m_tExecute;					// Time the Execute() function was last run
-	uint32_t				m_tQueried;					// Time a webcache/MET was last queried
+	uint64_t				m_tExecute;					// Time the Execute() function was last run
+	uint64_t				m_tQueried;					// Time a webcache/MET was last queried
 
 public:
 	POSITION			GetIterator() const;

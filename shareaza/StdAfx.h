@@ -107,6 +107,7 @@ typedef void* POSITION;		// 容器迭代句柄（CListCompat / CAtlMapCompat 使
 #include <wininet.h>		// Internet
 #include <winioctl.h>		// Sparse files support
 #include <winsock2.h>		// Windows sockets V2
+#include <uv.h>			// libuv native monotonic clock (uv_hrtime)
 #include <ws2tcpip.h>
 #include <ws2ipdef.h>
 #include <wspiapi.h>
@@ -808,7 +809,8 @@ enum PROTOCOLID
 	PROTOCOL_KAD  = 7,
 	PROTOCOL_DC   = 8,
 	PROTOCOL_LAST = 9,
-	PROTOCOL_SSL  = 10
+	PROTOCOL_SSL  = 10,
+	PROTOCOL_FTPS = 11
 };
 
 // Protocol full names
@@ -1042,13 +1044,13 @@ public:
 	inline T operator()(T Val)
 	{
 		// Add new value
-		uint32_t dwNow = GetTickCount();
+		uint64_t dwNow = uv_hrtime();
 		m_Data.push_back( CAveragePair( Val, dwNow ) );
 
 		// Remove outdated values
 		while ( m_Data.size() > 1 )
 		{
-			if ( dwNow - (*(++m_Data.begin())).second < dwMilliseconds )
+			if ( dwNow - (*(++m_Data.begin())).second < (uint64_t)dwMilliseconds * 1000000ull )
 				break;
 			m_Data.pop_front();
 		}
@@ -1061,7 +1063,7 @@ public:
 	}
 
 protected:
-	typedef std::pair< T, uint32_t > CAveragePair;
+	typedef std::pair< T, uint64_t > CAveragePair;
 	typedef CListCompat< CAveragePair > CAverageList;
 	CAverageList m_Data;
 

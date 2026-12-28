@@ -54,7 +54,7 @@ public:
 	BOOL				m_bCloseConn;
 	BOOL				m_bReadContent;
 	FILETIME			m_tLastSeen;
-	uint32_t				m_tLastQuery;
+	uint64_t				m_tLastQuery;
 	int32_t					m_nGnutella;			// Gnutella functionality:
 												// 0 - Pure HTTP
 												// 1 - Pure G1
@@ -62,8 +62,8 @@ public:
 												// 3 - Mixed G1/G2
 	BOOL				m_bClientExtended;		// Does the user support extended (G2) functions? (In practice, this means can we use G2 chat, browse, etc...)
 	uint32_t				m_nSortOrder;			// How should this source be sorted in the list?
-	uint32_t				m_tAttempt;
-	uint32_t				m_tDropped;
+	uint64_t				m_tAttempt;
+	uint64_t				m_tDropped;
 	BOOL				m_bKeep;				// Source keeped by NeverDrop == TRUE flag
 	BOOL				m_bPreConnect;			// Source from reg.xml <PreConnect> (bypass local IP filter)
 	uint32_t				m_nFailures;			// failure count.
@@ -81,7 +81,7 @@ public:
 	// Remove source from download, add it to failed sources if bBan == TRUE, and destroy source itself
 	void		Remove(BOOL bCloseTransfer = TRUE, BOOL bBan = FALSE, uint32_t nRetryAfter = 0);
 	void		OnFailure(BOOL bNondestructive, uint32_t nRetryAfter = 0);
-	uint32_t		CalcFailureDelay(uint32_t nRetryAfter = 0) const;
+	uint64_t		CalcFailureDelay(uint32_t nRetryAfter = 0) const;
 	void		OnResume();
 	void		OnResumeClosed();
 	void		SetValid();

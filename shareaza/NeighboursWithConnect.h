@@ -41,7 +41,7 @@ public:
 	uint32_t GetStableCount() const { return m_nStableCount; }
 
 	// The last time a neighbour connection attempt was made (in ticks)
-	uint32_t LastConnect() const { return m_tLastConnect; }
+	uint64_t LastConnect() const { return m_tLastConnect; }
 
 	// Determine our needs on the given network, Gnutella or Gnutella2
 	bool NeedMoreHubs(PROTOCOLID nProtocol) const;	// Returns true if we need more hub connections on the given network
@@ -62,7 +62,7 @@ private:
 	uint32_t m_tHubG2Promotion;				// Time we were promoted to a G2 hub (in seconds)
 	uint32_t m_tPresent[ PROTOCOL_LAST ];		// The time when we last connected to a hub for each network (in seconds)
 	uint32_t m_tPriority[ PROTOCOL_LAST ];		// The time when we last connected to priority server to make delay between priority and regular servers (in seconds)
-	uint32_t m_tLastConnect;					// The last time a neighbour connection attempt was made (in ticks)
+	uint64_t m_tLastConnect;					// The last time a neighbour connection attempt was made (in ticks)
 
 	// Make new connections and close existing ones
 	void MaintainNodeStatus();				// Determine our node status

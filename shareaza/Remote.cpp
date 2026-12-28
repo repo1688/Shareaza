@@ -62,10 +62,10 @@ CRemote::~CRemote()
 
 BOOL CRemote::OnRun()
 {
-	uint32_t tNow = GetTickCount();
+	uint64_t tNow = uv_hrtime();
 	
 	// 3 minute timeout
-	if ( ( tNow - m_mOutput.tLast > 3 * 60 * 1000 ) || ( ! Network.IsConnected() ) )
+	if ( ( tNow - m_mOutput.tLast > 3ull * 60 * 1000000000ull ) || ( ! Network.IsConnected() ) )
 	{
 		Close();
 		delete this;
@@ -783,11 +783,11 @@ void CRemote::PageDownloads()
 						
 						if ( pSource->m_tAttempt > 0 )
 						{
-							uint32_t tNow = GetTickCount();
+							uint64_t tNow = uv_hrtime();
 							
 							if ( pSource->m_tAttempt >= tNow )
 							{
-								tNow = ( pSource->m_tAttempt - tNow ) / 1000;
+								tNow = ( pSource->m_tAttempt - tNow ) / 1000000000ull;
 								std::wstring source_status;
 								source_status = std::format( L"{:02}:{:02}",  tNow / 60,  tNow % 60  );
 								Add( L"source_status", source_status.c_str() );
@@ -939,7 +939,7 @@ void CRemote::PageNetworkNetwork(int32_t nID, bool* pbConnect, const wchar_t* ps
 			break;
 		case nrsConnected:
 			{
-				uint32_t tNow = ( GetTickCount() - pNeighbour->m_tConnected ) / 1000;
+				uint64_t tNow = ( uv_hrtime() - pNeighbour->m_tConnected ) / 1000000000ull;
 				if ( tNow > 86400 )
 					str = std::format( L"{}:{:02}:{:02}:{:02}",  tNow / 86400,  ( tNow / 3600 ) % 24,  ( tNow / 60 ) % 60,  tNow % 60  );
 				else

@@ -187,6 +187,10 @@ BOOL CShareazaURL::ParseRoot(const wchar_t* pszURL, BOOL bResolve)
 	{
 		return ParseFTP( SkipSlashes( pszURL, 4 ), bResolve );
 	}
+	else if ( wcsncmp( pszURL, L"ftps:", 5 ) == 0 )
+	{
+		return ParseFTPS( SkipSlashes( pszURL, 5 ), bResolve );
+	}
 	else if ( _wcsnicmp( pszURL, L"ed2kftp:", 8 ) == 0 )
 	{
 		return ParseED2KFTP( SkipSlashes( pszURL, 8 ), bResolve );
@@ -411,7 +415,12 @@ BOOL CShareazaURL::ParseHTTPS(const wchar_t* pszURL, BOOL bResolve)
 //////////////////////////////////////////////////////////////////////
 // CShareazaURL FTP
 
-BOOL CShareazaURL::ParseFTP(const wchar_t* pszURL, BOOL bResolve)
+BOOL CShareazaURL::ParseFTPS(const wchar_t* pszURL, BOOL bResolve)
+{
+	return ParseFTP( pszURL, bResolve, TRUE );
+}
+
+BOOL CShareazaURL::ParseFTP(const wchar_t* pszURL, BOOL bResolve, BOOL bFTPS)
 {
 	Clear();
 
@@ -472,8 +481,8 @@ BOOL CShareazaURL::ParseFTP(const wchar_t* pszURL, BOOL bResolve)
 	m_pAddress	= saHost.sin_addr;
 	m_nPort		= htons( saHost.sin_port );
 
-	m_sURL = std::format( L"ftp://{}",  pszURL  );
-	m_nProtocol	= PROTOCOL_FTP;
+	m_sURL = std::format( L"{}://{}", bFTPS ? L"ftps" : L"ftp", pszURL );
+	m_nProtocol	= bFTPS ? PROTOCOL_FTPS : PROTOCOL_FTP;
 	m_nAction	= uriDownload;
 
 	return bResult;

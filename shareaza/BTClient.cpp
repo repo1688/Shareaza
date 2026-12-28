@@ -36,7 +36,7 @@ CBTClient::CBTClient()
 	, m_bShake				( FALSE )
 	, m_bOnline				( FALSE )
 	, m_bClosing			( FALSE )
-	, m_tLastKeepAlive		( GetTickCount() )
+	, m_tLastKeepAlive		( uv_hrtime() )
 	, m_tLastUtPex			( 0 )
 	, m_nUtMetadataID		( 0 )	// 0 or BT_EXTENSION_UT_METADATA
 	, m_nUtMetadataSize		( 0 )
@@ -108,7 +108,7 @@ void CBTClient::AttachTo(CConnection* pConnection)
 		wprintf( L"Attaching new BT client connection: %s\n", m_sAddress.c_str() );
 
 	assert( m_mInput.pLimit != NULL );
-	m_tConnected = GetTickCount();
+	m_tConnected = uv_hrtime();
 	wprintf( L"Incoming connection from %s is a BitTorrent coupling, negotiating...\n", m_sAddress.c_str() );
 }
 
@@ -179,11 +179,11 @@ BOOL CBTClient::OnRun()
 {
 	CTransfer::OnRun();
 
-	uint32_t tNow = GetTickCount();
+	uint64_t tNow = uv_hrtime();
 
 	if ( ! m_bConnected )
 	{
-		if ( tNow - m_tConnected > Settings.Connection.TimeoutConnect )
+		if ( tNow - m_tConnected > (uint64_t)Settings.Connection.TimeoutConnect * 1000000ull )
 		{
 			Close( IDS_BT_CLIENT_CONNECT_TIMEOUT );
 			return FALSE;
@@ -191,7 +191,7 @@ BOOL CBTClient::OnRun()
 	}
 	else if ( ! m_bOnline )
 	{
-		if ( tNow - m_tConnected > Settings.Connection.TimeoutHandshake )
+		if ( tNow - m_tConnected > (uint64_t)Settings.Connection.TimeoutHandshake * 1000000ull )
 		{
 			Close( IDS_BT_CLIENT_HANDSHAKE_TIMEOUT );
 			return FALSE;
@@ -199,19 +199,19 @@ BOOL CBTClient::OnRun()
 	}
 	else
 	{
-		if ( tNow - m_mInput.tLast > Settings.BitTorrent.LinkTimeout * 2 )
+		if ( tNow - m_mInput.tLast > (uint64_t)Settings.BitTorrent.LinkTimeout * 2 * 1000000ull )
 		{
 			Close( IDS_BT_CLIENT_LOST );
 			return FALSE;
 		}
-		else if ( tNow - m_tLastKeepAlive > Settings.BitTorrent.LinkPing )
+		else if ( tNow - m_tLastKeepAlive > (uint64_t)Settings.BitTorrent.LinkPing * 1000000ull )
 		{
 			Send( CBTPacket::New( BT_PACKET_KEEPALIVE ) );
 			m_tLastKeepAlive = tNow;
 		}
 
 		assert( m_pUploadTransfer != NULL );
-		if ( tNow > m_tLastUtPex + Settings.BitTorrent.UtPexPeriod )
+		if ( tNow > m_tLastUtPex + (uint64_t)Settings.BitTorrent.UtPexPeriod * 1000000ull )
 		{
 			SendUtPex( m_tLastUtPex );
 			m_tLastUtPex = tNow;
@@ -1393,7 +1393,7 @@ BOOL CBTClient::OnExtendedHandshake(CBTPacket* pPacket)
 			if ( ! nOldUtPexID && m_nUtPexID )
 			{
 				SendUtPex();
-				m_tLastUtPex = GetTickCount();
+				m_tLastUtPex = uv_hrtime();
 			}
 		}
 
@@ -1507,7 +1507,7 @@ BOOL CBTClient::OnMetadataRequest(CBTPacket* pPacket)
 }
 
 
-void CBTClient::SendUtPex(uint32_t tAfter)
+void CBTClient::SendUtPex(uint64_t tAfter)
 {
 	if ( m_nUtPexID == 0 )
 		// Unsupported

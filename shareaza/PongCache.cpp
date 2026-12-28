@@ -32,14 +32,14 @@ void CPongCache::Clear()
 
 	m_pCache.clear();
 
-	m_nTime = GetTickCount();
+	m_nTime = uv_hrtime();
 }
 
 BOOL CPongCache::ClearIfOld()
 {
 	ASSUME_LOCK( Network.m_pSection );
 
-	if ( GetTickCount() - m_nTime >= Settings.Gnutella1.PongCache )
+	if ( uv_hrtime() - m_nTime >= (uint64_t)Settings.Gnutella1.PongCache * 1000000ull )
 	{
 		Clear();
 		return TRUE;

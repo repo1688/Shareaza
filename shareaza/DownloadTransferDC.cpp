@@ -165,12 +165,12 @@ BOOL CDownloadTransferDC::OnRun()
 	if ( ! CDownloadTransfer::OnRun() )
 		return FALSE;
 
-	uint32_t tNow = GetTickCount();
+	uint64_t tNow = uv_hrtime();
 
 	switch ( m_nState )
 	{
 	case dtsConnecting:
-		if ( tNow > m_tConnected + Settings.Connection.TimeoutConnect )
+		if ( tNow > m_tConnected + (uint64_t)Settings.Connection.TimeoutConnect * 1000000ull )
 		{
 			wprintf( L"Timed out connecting to %s.\n", m_sAddress.c_str() );
 			Close( TRI_TRUE );
@@ -179,7 +179,7 @@ BOOL CDownloadTransferDC::OnRun()
 		break;
 
 	case dtsRequesting:
-		if ( tNow > m_tRequest + Settings.Connection.TimeoutHandshake )
+		if ( tNow > m_tRequest + (uint64_t)Settings.Connection.TimeoutHandshake * 1000000ull )
 		{
 			wprintf( L"Download request to %s timed out, closing connection.\n", m_sAddress.c_str() );
 			Close( TRI_TRUE );
@@ -190,7 +190,7 @@ BOOL CDownloadTransferDC::OnRun()
 	case dtsDownloading:
 	case dtsFlushing:
 	case dtsTiger:
-		if ( tNow > m_mInput.tLast + Settings.Connection.TimeoutTraffic )
+		if ( tNow > m_mInput.tLast + (uint64_t)Settings.Connection.TimeoutTraffic * 1000000ull )
 		{
 			wprintf( L"Closing download connection %s due to lack of traffic.\n", m_sAddress.c_str() );
 			Close( TRI_TRUE );
@@ -199,7 +199,7 @@ BOOL CDownloadTransferDC::OnRun()
 		break;
 
 	case dtsQueued:
-		if ( tNow > m_tRequest + Settings.DC.ReAskTime )
+		if ( tNow > m_tRequest + (uint64_t)Settings.DC.ReAskTime * 1000000ull )
 		{
 			m_tRequest = tNow;
 
@@ -379,7 +379,7 @@ BOOL CDownloadTransferDC::OnQueue(int32_t nQueue)
 
 	SetState( dtsQueued );
 
-	m_tRequest	= GetTickCount();
+	m_tRequest	= uv_hrtime();
 
 	m_nQueuePos	= nQueue;
 	m_nQueueLen	= 0;	// TODO: Read total upload slots
@@ -440,7 +440,7 @@ BOOL CDownloadTransferDC::StartNextFragment()
 		m_nLength = SIZE_UNKNOWN;
 
 		SetState( dtsRequesting );
-		m_tRequest = GetTickCount();
+		m_tRequest = uv_hrtime();
 
 		m_pClient->SendCommand( L"$ADCGET file " + sName + L" 0 -1|" );
 
@@ -454,7 +454,7 @@ BOOL CDownloadTransferDC::StartNextFragment()
 		m_nLength = SIZE_UNKNOWN;
 
 		SetState( dtsRequesting );
-		m_tRequest = GetTickCount();
+		m_tRequest = uv_hrtime();
 
 		m_pClient->SendCommand( L"$ADCGET tthl " + sName + L" 0 -1|" );
 
@@ -467,7 +467,7 @@ BOOL CDownloadTransferDC::StartNextFragment()
 		ChunkifyRequest( &m_nOffset, &m_nLength, Settings.Downloads.ChunkSize, TRUE );
 
 		SetState( dtsRequesting );
-		m_tRequest = GetTickCount();
+		m_tRequest = uv_hrtime();
 
 		std::wstring sRequest;
 		sRequest = std::format( L"$ADCGET file {} {} {}|",  sName.c_str(),  m_nOffset,  m_nLength  );

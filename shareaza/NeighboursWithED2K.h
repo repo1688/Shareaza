@@ -14,7 +14,7 @@ protected:
 	virtual ~CNeighboursWithED2K();
 
 public:
-	uint32_t				m_tLastED2KServerHop;	// The last time the ed2k server was changed due low ID (ticks)
+	uint64_t				m_tLastED2KServerHop;	// The last time the ed2k server was changed due low ID (ticks)
 	uint32_t				m_nLowIDCount;			// Counts the amount of ed2k server low IDs we got (resets on high ID)
 
 	virtual void OnRun();

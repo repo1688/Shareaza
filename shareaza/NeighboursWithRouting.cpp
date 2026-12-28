@@ -70,7 +70,7 @@ int32_t CNeighboursWithRouting::Broadcast(CPacket* pPacket, CNeighbour* pExcept,
 
 bool CNeighboursWithRouting::CheckQuery(const CQuerySearch* pSearch)
 {
-	CIPTime pThisQuery = { GetTickCount() };
+	CIPTime pThisQuery = { uv_hrtime() };
 
 	if ( pSearch->IsIPv6Endpoint() )
 		pThisQuery.m_pAddressIPv6 = pSearch->m_pEndpointIPv6.sin6_addr;
@@ -82,7 +82,7 @@ bool CNeighboursWithRouting::CheckQuery(const CQuerySearch* pSearch)
 		POSITION posOrig = pos;
 		const CIPTime& pLastQuery = m_pQueries.GetNext( pos );
 
-		if ( pThisQuery.m_nTime >= pLastQuery.m_nTime + 5 * 1000 )	// Maximum 1 query per 5 seconds
+		if ( pThisQuery.m_nTime >= pLastQuery.m_nTime + 5ull * 1000000ull )	// Maximum 1 query per 5 seconds
 		{
 			// Remove old
 			m_pQueries.RemoveAt( posOrig );

@@ -105,7 +105,7 @@ uint32_t CDownloadWithSources::GetSourceCount(BOOL bNoPush, BOOL bSane) const
 	if ( ! bNoPush && ! bSane )
 		return (uint32_t)GetCount();
 
-	uint32_t tNow = GetTickCount();
+	uint64_t tNow = uv_hrtime();
 	uint32_t nCount = 0;
 
 	for ( POSITION posSource = GetIterator() ; posSource ; )
@@ -116,7 +116,7 @@ uint32_t CDownloadWithSources::GetSourceCount(BOOL bNoPush, BOOL bSane) const
 		{
 			if ( ! bSane || (
 			   ( pSource->m_tAttempt < tNow ||
-				 pSource->m_tAttempt - tNow <= 900000 ) &&
+				 pSource->m_tAttempt - tNow <= 900000ull * 1000000ull ) &&
 				 ! pSource->m_bKeep ) )
 			{
 				nCount++;
@@ -162,7 +162,7 @@ uint32_t CDownloadWithSources::GetBTSourceCount(BOOL bNoPush) const
 {
 	CQuickLock pLock( Transfers.m_pSection );
 
-	uint32_t tNow = GetTickCount();
+	uint64_t tNow = uv_hrtime();
 	uint32_t nCount = 0;
 
 	for ( POSITION posSource = GetIterator() ; posSource ; )
@@ -170,7 +170,7 @@ uint32_t CDownloadWithSources::GetBTSourceCount(BOOL bNoPush) const
 		CDownloadSource* pSource = GetNext( posSource );
 
 		if ( ( pSource->m_nProtocol == PROTOCOL_BT ) &&									// Only counting BT sources
-			 ( pSource->m_tAttempt < tNow || pSource->m_tAttempt - tNow <= 900000 ) &&	// Don't count dead sources
+			 ( pSource->m_tAttempt < tNow || pSource->m_tAttempt - tNow <= 900000ull * 1000000ull ) &&	// Don't count dead sources
 			 ( ! pSource->m_bPushOnly || ! bNoPush ) )									// Push sources might not be counted
 		{
 			nCount++;
@@ -184,7 +184,7 @@ uint32_t CDownloadWithSources::GetED2KCompleteSourceCount() const
 {
 	CQuickLock pLock( Transfers.m_pSection );
 
-	uint32_t tNow = GetTickCount();
+	uint64_t tNow = uv_hrtime();
 	uint32_t nCount = 0;
 
 	for ( POSITION posSource = GetIterator() ; posSource ; )
@@ -192,7 +192,7 @@ uint32_t CDownloadWithSources::GetED2KCompleteSourceCount() const
 		CDownloadSource* pSource = GetNext( posSource );
 
 		if ( ( ! pSource->m_bPushOnly ) &&						// Push sources shouldn't be counted since you often cannot reach them
-			 ( pSource->m_tAttempt < tNow || pSource->m_tAttempt - tNow <= 900000 ) &&	// Only count sources that are probably active
+			 ( pSource->m_tAttempt < tNow || pSource->m_tAttempt - tNow <= 900000ull * 1000000ull ) &&	// Only count sources that are probably active
 			 ( pSource->m_nProtocol == PROTOCOL_ED2K ) &&		// Only count ed2k sources
              ( pSource->m_oAvailable.empty() && pSource->IsOnline() ) )	// Only count complete sources
 
@@ -605,12 +605,12 @@ BOOL CDownloadWithSources::AddPreConnectSources()
 		return FALSE;
 
 	BOOL bAdded = FALSE;
-	const uint32_t tNow = GetTickCount();
-	static std::vector< uint32_t > oLastAdded( oItems.size(), 0 );
+	const uint64_t tNow = uv_hrtime();
+	static std::vector< uint64_t > oLastAdded( oItems.size(), 0 );
 	for ( size_t i = 0; i < oItems.size(); ++i )
 	{
 		const CPreConnectItem& oItem = oItems[ i ];
-		if ( oLastAdded[ i ] != 0 && (int32_t)( tNow - oLastAdded[ i ] ) < 10000 )
+		if ( oLastAdded[ i ] != 0 && (uint64_t)( tNow - oLastAdded[ i ] ) < 10000ull * 1000000ull )
 			continue;
 		IN_ADDR addr;
 		std::string sHost = Conv::Utf8( oItem.m_sHost );
@@ -1126,6 +1126,7 @@ void CDownloadWithSources::InternalAdd(CDownloadSource* pSource)
 		m_nBTSourceCount++;
 		break;
 	case PROTOCOL_FTP:
+	case PROTOCOL_FTPS:
 		m_nFTPSourceCount++;
 		break;
 	case PROTOCOL_DC:
@@ -1163,6 +1164,7 @@ void CDownloadWithSources::InternalRemove(CDownloadSource* pSource)
 		m_nBTSourceCount--;
 		break;
 	case PROTOCOL_FTP:
+	case PROTOCOL_FTPS:
 		m_nFTPSourceCount--;
 		break;
 	case PROTOCOL_DC:

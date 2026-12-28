@@ -20,12 +20,12 @@ public:
 	uint16_t			m_nSequence;
 	CBuffer*		m_pBuffer;
 	LPVOID			m_pToken;
-	uint32_t			m_tSent;
+	uint64_t			m_tSent;
 	BOOL			m_bAck;
 
 	void	Create(const SOCKADDR_IN* pHost, CG2Packet* pPacket, uint16_t nSequence, CBuffer* pBuffer, BOOL bAck);
 	void	Create(const SOCKADDR_IN6* pHost, CG2Packet* pPacket, uint16_t nSequence, CBuffer* pBuffer, BOOL bAck);
-	BOOL	GetPacket(uint32_t tNow, uint8_t** ppPacket, uint32_t* pnPacket, BOOL bResend);
+	BOOL	GetPacket(uint64_t tNow, uint8_t** ppPacket, uint32_t* pnPacket, BOOL bResend);
 	BOOL	Acknowledge(uint8_t nPart);
 
 	inline bool IsIPv6DG() const throw()

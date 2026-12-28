@@ -23,8 +23,8 @@ private:
 	CEDClient*		m_pFirst;
 	CEDClient*		m_pLast;
 	int32_t				m_nCount;
-	uint32_t			m_tLastRun;
-	uint32_t			m_tLastMaxClients;
+	uint64_t			m_tLastRun;
+	uint64_t			m_tLastMaxClients;
 
 // Operations
 public:

@@ -17,7 +17,7 @@ public:
 public:
 	CEDClient*		m_pClient;
 	bool			m_bHashset;
-	uint32_t			m_tRanking;				//When queue ranking was last received
+	uint64_t			m_tRanking;				//When queue ranking was last received
 	bool			m_bUDP;
 protected:
 	z_streamp		m_pInflatePtr;
@@ -29,7 +29,7 @@ protected:
 
 // Operations
 public:
-	BOOL	OnRunEx(uint32_t tNow);
+	BOOL	OnRunEx(uint64_t tNow);
 	BOOL	OnFileReqAnswer(CEDPacket* pPacket);
 	BOOL	OnFileNotFound(CEDPacket* pPacket);
 	BOOL	OnFileStatus(CEDPacket* pPacket);
@@ -49,7 +49,7 @@ protected:
 	BOOL	SendPrimaryRequest();
 	BOOL	SendSecondaryRequest();
 	void	ClearRequests();
-	BOOL	RunQueued(uint32_t tNow);
+	BOOL	RunQueued(uint64_t tNow);
 
 // Overides
 public:

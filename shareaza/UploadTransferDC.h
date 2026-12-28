@@ -26,7 +26,7 @@ public:
 	BOOL			IsIdle() const;
 
 protected:
-	uint32_t			m_tRankingCheck;	// The time the queue position was last checked
+	uint64_t			m_tRankingCheck;	// The time the queue position was last checked
 	BOOL			m_bGet;				// Client uses $Get
 	CBuffer			m_pXML;				// Cached library file list
 

@@ -108,8 +108,8 @@ CNeighbour* CNeighboursBase::GetNewest(PROTOCOLID nProtocol, int32_t nState, int
 {
 	ASSUME_LOCK( Network.m_pSection );
 
-	uint32_t tCurrent = GetTickCount();
-	uint32_t tMinTime = 0xffffffff;
+	uint64_t tCurrent = uv_hrtime();
+	uint64_t tMinTime = UINT64_MAX;
 	CNeighbour* pMinNeighbour = NULL;
 	for ( POSITION pos = GetIterator() ; pos ; )
 	{
@@ -118,7 +118,7 @@ CNeighbour* CNeighboursBase::GetNewest(PROTOCOLID nProtocol, int32_t nState, int
 			 ( nState < 0 || nState == pNeighbour->m_nState ) &&
 			 ( nNodeType < 0 || nNodeType == pNeighbour->m_nNodeType ) )
 		{
-			uint32_t tTime = tCurrent - pNeighbour->m_tConnected;
+			uint64_t tTime = tCurrent - pNeighbour->m_tConnected;
 			if ( tTime < tMinTime )
 			{
 				tMinTime = tTime;
@@ -225,14 +225,14 @@ void CNeighboursBase::Close()
 void CNeighboursBase::OnRun()
 {
 	// Spend here no more than 100 ms at once
-	uint32_t nStop = GetTickCount() + 100;
+	uint64_t nStop = uv_hrtime() + 100ull * 1000000ull;
 
 	// Have the loop test each neighbour's run cookie count against the next number
 	m_nRunCookie++;			// The first time this runs, it will take the value from 5 to 6
 	bool bUpdated = true;	// Indicate if stats were updated
 
 	// Loop until all updates have been processed
-	while ( bUpdated && GetTickCount() < nStop )
+	while ( bUpdated && uv_hrtime() < nStop )
 	{
 		// Make sure this thread is the only one accessing the network object
 		CRazaSingleLock pLock( &Network.m_pSection );

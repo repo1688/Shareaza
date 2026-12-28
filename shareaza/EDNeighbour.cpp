@@ -133,13 +133,13 @@ BOOL CEDNeighbour::OnRun()
 	if ( ! CNeighbour::OnRun() )
 		return FALSE;
 
-	uint32_t tNow = GetTickCount();
+	uint64_t tNow = uv_hrtime();
 
 	if ( m_nState == nrsConnected )
 	{
 		if ( m_nClientID == 0 )
 		{
-			if ( tNow - m_tConnected > Settings.Connection.TimeoutHandshake )
+			if ( tNow - m_tConnected > (uint64_t)Settings.Connection.TimeoutHandshake * 1000000ull )
 			{
 				Close( IDS_HANDSHAKE_TIMEOUT );
 				return FALSE;
@@ -149,7 +149,7 @@ BOOL CEDNeighbour::OnRun()
 		{
 			// We got a low ID when we should have gotten a high ID.
 			// Most likely, the user's router needs to get a few UDP packets before it opens up.
-			if ( tNow - Neighbours.m_tLastED2KServerHop > ( Neighbours.m_nLowIDCount + 1 ) * 10 * 60 * 1000 )	// 10 minutes x attempts
+			if ( tNow - Neighbours.m_tLastED2KServerHop > (uint64_t)( Neighbours.m_nLowIDCount + 1 ) * 10 * 60 * 1000000000ull )	// 10 minutes x attempts
 			{
 				Neighbours.m_tLastED2KServerHop = tNow;
 				Neighbours.m_nLowIDCount++;
@@ -251,7 +251,7 @@ BOOL CEDNeighbour::OnPacket(CEDPacket* pPacket)
 	pPacket->SmartDump( &m_pHost, FALSE, FALSE, (DWORD_PTR)this );
 
 	m_nInputCount++;
-	m_tLastPacket = GetTickCount();
+	m_tLastPacket = uv_hrtime();
 
 	switch ( pPacket->m_nType )
 	{

@@ -77,26 +77,26 @@ public:
 	BOOL			m_bReceive;
 	uint32_t			m_nHits;					// Total hits
 	uint32_t			m_nLeaves;					// Number of G2 leaves searched
-	uint32_t			m_tLastED2K;				// Time an ed2k server was last searched
-	uint32_t			m_tMoreResults;				// Time more results were requested from an ed2k server
+	uint64_t			m_tLastED2K;				// Time an ed2k server was last searched
+	uint64_t			m_tMoreResults;				// Time more results were requested from an ed2k server
 
 protected:
 	virtual ~CManagedSearch();
 
 	int32_t				m_nPriority;
 	BOOL			m_bActive;
-	uint32_t			m_tLastG1;					// Time a G1 multicast search was sent
-	uint32_t			m_tLastG2;					// Time a G2 hub was last searched
+	uint64_t			m_tLastG1;					// Time a G1 multicast search was sent
+	uint64_t			m_tLastG2;					// Time a G2 hub was last searched
 	CQuerySearchPtr m_pSearch;					// Search handler	
 	CDwordDwordMap	m_pNodes;					// Pair of IPv4 or Compress( IPv6 ) and query time (s)
 	CDwordDwordMap	m_pG1Nodes;					// Pair of IP and last sent packet TTL
-	uint32_t			m_tExecute;					// Search execute time (ticks)
+	uint64_t			m_tExecute;					// Search execute time (ticks)
 
-	BOOL	ExecuteNeighbours(const uint32_t tTicks, const uint32_t tSecs);
-	BOOL	ExecuteSources(const uint32_t tTicks, const uint32_t tSecs);
-	BOOL	ExecuteG1Mesh(const uint32_t tTicks, const uint32_t tSecs);
-	BOOL	ExecuteG2Mesh(const uint32_t tTicks, const uint32_t tSecs);
-	BOOL	ExecuteDonkeyMesh(const uint32_t tTicks, const uint32_t tSecs);
+	BOOL	ExecuteNeighbours(const uint64_t tTicks, const uint32_t tSecs);
+	BOOL	ExecuteSources(const uint64_t tTicks, const uint32_t tSecs);
+	BOOL	ExecuteG1Mesh(const uint64_t tTicks, const uint32_t tSecs);
+	BOOL	ExecuteG2Mesh(const uint64_t tTicks, const uint32_t tSecs);
+	BOOL	ExecuteDonkeyMesh(const uint64_t tTicks, const uint32_t tSecs);
 
 private:
 	CManagedSearch(const CManagedSearch&);

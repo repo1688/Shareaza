@@ -73,7 +73,7 @@ public:
 	void	Merge(CEDClient* pClient);
 	void	CopyCapabilities(CEDClient* pClient);
 	void	Send(CPacket* pPacket, BOOL bRelease = TRUE);
-	void	OnRunEx(uint32_t tNow);
+	void	OnRunEx(uint64_t tNow);
 
 	BOOL	AttachDownload(CDownloadTransferED2K* pDownload);
 	void	OnDownloadClose();

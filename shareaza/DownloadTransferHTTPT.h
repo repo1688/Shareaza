@@ -14,7 +14,7 @@ public:
 // Attributes
 protected:
 	uint32_t			m_nRequests;
-	uint32_t			m_tContent;
+	uint64_t			m_tContent;
 	BOOL			m_bBadResponse;
 	BOOL			m_bBusyFault;
 	BOOL			m_bRangeFault;

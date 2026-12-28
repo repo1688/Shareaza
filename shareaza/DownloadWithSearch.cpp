@@ -37,8 +37,8 @@ BOOL CDownloadWithSearch::FindMoreSources()
 	
 	if ( CanSearch() )
 	{
-		uint32_t tNow = GetTickCount();
-		if ( tNow > m_tSearchTime + Settings.Downloads.SearchPeriod / 4 )
+		uint64_t tNow = uv_hrtime();
+		if ( tNow > m_tSearchTime + (uint64_t)Settings.Downloads.SearchPeriod / 4 * 1000000ull )
 		{
 			m_tSearchTime = tNow;
 			if ( IsSearching() ) m_pSearch->Stop();
@@ -52,7 +52,7 @@ BOOL CDownloadWithSearch::FindMoreSources()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithSearch run process
 
-void CDownloadWithSearch::RunSearch(uint32_t tNow)
+void CDownloadWithSearch::RunSearch(uint64_t tNow)
 {
 	if ( ! CanSearch() )
 	{
@@ -60,13 +60,13 @@ void CDownloadWithSearch::RunSearch(uint32_t tNow)
 		return;
 	}
 	
-	if ( tNow < m_tSearchTime + Settings.Downloads.SearchPeriod )
+	if ( tNow < m_tSearchTime + (uint64_t)Settings.Downloads.SearchPeriod * 1000000ull )
 	{
 		StartManualSearch();
 	}
-	else if ( tNow > m_tSearchCheck + 1000 )
+	else if ( tNow > m_tSearchCheck + 1000000ull )
 	{
-		BOOL bDataStarve = tNow > m_tReceived + Settings.Downloads.StarveTimeout;
+		BOOL bDataStarve = tNow > m_tReceived + (uint64_t)Settings.Downloads.StarveTimeout * 1000000ull;
 		
 		m_tSearchCheck = tNow;
 		

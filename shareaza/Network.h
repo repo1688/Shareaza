@@ -66,7 +66,7 @@ public:
 	
 	BOOL			m_bAutoConnect;
 	volatile bool	m_bConnected;				// Network has finished initializing and is connected
-	uint32_t			m_tStartedConnecting;		// The time Shareaza started trying to connect
+	uint64_t			m_tStartedConnecting;		// The time Shareaza started trying to connect
 	TRISTATE		m_bUPnPPortsForwarded;		// UPnP values are assigned when the discovery is complete
 
 protected:
@@ -85,7 +85,7 @@ protected:
 	ipv6_set m_pHostAddressesIPv6;
 
 	uint32_t			m_nUPnPTier;				// UPnP tier number (0..UPNP_MAX)
-	uint32_t			m_tUPnPMap;					// Time of last UPnP port mapping
+	uint64_t			m_tUPnPMap;					// Time of last UPnP port mapping
 	BOOL			m_bHomeNetworkNAT;				// Home network NAT> LAN NAT> Internet
 
 	typedef struct
@@ -200,7 +200,7 @@ public:
 	uint32_t		GetStableTime() const;
 	BOOL		IsConnectedTo(const IN_ADDR* pAddress) const;
 	BOOL		IsConnectedTo(const IN6_ADDR* pAddress) const;
-	BOOL		ReadyToTransfer(uint32_t tNow) const;		// Are we ready to start downloading?
+	BOOL		ReadyToTransfer(uint64_t tNow) const;		// Are we ready to start downloading?
 
 	BOOL		Connect(BOOL bAutoConnect = FALSE);
 	void		Disconnect();

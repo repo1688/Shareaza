@@ -20,7 +20,7 @@ public:
 	BOOL			m_bInterested;
 public:
 	BOOL			m_bAvailable;
-	uint32_t			m_tRunThrottle;
+	uint64_t			m_tRunThrottle;
 
 // Operations
 public:

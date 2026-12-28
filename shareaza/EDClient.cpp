@@ -169,7 +169,7 @@ BOOL CEDClient::Connect()
 		if ( !Neighbours.PushDonkey( m_nClientID, m_pServer.sin_addr, htons( m_pServer.sin_port ) ) )
 			return FALSE;
 
-		m_tConnected = GetTickCount();
+		m_tConnected = uv_hrtime();
 	}
 	else
 	{
@@ -372,11 +372,11 @@ BOOL CEDClient::OnRun()
 
 	// CTransfer::OnRun();
 
-	uint32_t tNow = GetTickCount();
+	uint64_t tNow = uv_hrtime();
 
 	if ( ! m_bConnected )
 	{
-		if ( tNow - m_tConnected > Settings.Connection.TimeoutConnect )
+		if ( tNow - m_tConnected > (uint64_t)Settings.Connection.TimeoutConnect * 1000000ull )
 		{
 			wprintf( L"Timed out connecting to eDonkey client %s.\n", m_sAddress.c_str() );
 			NotifyDropped();
@@ -386,7 +386,7 @@ BOOL CEDClient::OnRun()
 	}
 	else if ( ! m_bLogin )
 	{
-		if ( tNow - m_tConnected > Settings.Connection.TimeoutHandshake )
+		if ( tNow - m_tConnected > (uint64_t)Settings.Connection.TimeoutHandshake * 1000000ull )
 		{
 			// Handshake timeout
 			wprintf( L"Timed out handshaking with eDonkey client %s.\n", m_sAddress.c_str() );
@@ -397,8 +397,8 @@ BOOL CEDClient::OnRun()
 	}
 	else
 	{
-		if ( tNow - m_mInput.tLast > Settings.Connection.TimeoutTraffic &&
-			 tNow - m_mOutput.tLast > Settings.Connection.TimeoutTraffic )
+		if ( tNow - m_mInput.tLast > (uint64_t)Settings.Connection.TimeoutTraffic * 1000000ull &&
+			 tNow - m_mOutput.tLast > (uint64_t)Settings.Connection.TimeoutTraffic * 1000000ull )
 		{
 			// Don't time out downloading clients.
 			if ( ( m_pDownloadTransfer ) && ( m_pDownloadTransfer->m_nState == dtsDownloading ) )
@@ -413,7 +413,7 @@ BOOL CEDClient::OnRun()
 	return TRUE;
 }
 
-void CEDClient::OnRunEx(uint32_t tNow)
+void CEDClient::OnRunEx(uint64_t tNow)
 {
 	// Already downloading or uploading
 	if ( m_pDownloadTransfer || m_pUploadTransfer )
@@ -1914,7 +1914,7 @@ BOOL CEDClient::OnUdpQueueFull(CEDPacket* /*pPacket*/)
 {
 	if ( m_pDownloadTransfer != NULL )
 	{
-		if ( CDownloadSource* pSource = GetSource() ) pSource->m_tAttempt = GetTickCount() + Settings.eDonkey.ReAskTime * 1000;
+		if ( CDownloadSource* pSource = GetSource() ) pSource->m_tAttempt = uv_hrtime() + (uint64_t)Settings.eDonkey.ReAskTime * 1000000000ull;
 		m_pDownloadTransfer->Close( TRI_UNKNOWN );
 	}
 

@@ -22,7 +22,7 @@ public:
 	BOOL			m_bInterested;
 	BOOL			m_bChoked;
 	int32_t				m_nRandomUnchoke;
-	uint32_t			m_tRandomUnchoke;
+	uint64_t			m_tRandomUnchoke;
 private:
 	Fragments::Queue m_oRequested;
 	Fragments::Queue m_oServed;

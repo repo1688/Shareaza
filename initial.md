@@ -17,6 +17,10 @@
 * 绝对禁止新增的代码中出现只有msvc专有的数据类型和类、方法、函数、库比如 CString LPCTSTR LPCSTR mfc等如果旧代码中有使用应该逐渐修改减少使用，直到完全清理msvc特征
 * 绝对禁止新增的代码中出现boost相关的类、方法、函数、库，如果旧代码中有使用应该逐渐修改减少使用，直到完全清理boost特征
 * 绝对禁止以制作兼容包方式修改代码，应以原生方式修改代码
+* 保证良好的可移植性，任何平台独有的函数用标准/通用的函数或代码，已经使用的平台独有的函数应逐渐重构
 * 未经明确许可不能引入其他库
-* 大型任务结束使用【magnet:?xt=urn:bitprint:PJRBGAZHZYSWFJJTGK7G7CINPOG4ACXM.B6YEYQHF2K4UMSFFWR4MVK6MTUTQ52MXRMTQVJA&xt=urn:ed2khash:e465db484c7ee2f5737af018b92a5e69&dn=Shareaza_2.7.10.2_x64.exe&xl=7437220】验证功能
+* 绝对禁用C++的高级特征，比如Lambda表达式、模板元编程、运算符重载、虚函数、多重继承、RAII等及其他高级特征，已经在用的应该逐渐重构
+* 任何重构功能都绝对不能负面影响上传和下载功能，也绝对不能负面影响稳定性
+* 大型任务结束使用【一号链接】【magnet:?xt=urn:bitprint:PJRBGAZHZYSWFJJTGK7G7CINPOG4ACXM.B6YEYQHF2K4UMSFFWR4MVK6MTUTQ52MXRMTQVJA&xt=urn:ed2khash:e465db484c7ee2f5737af018b92a5e69&dn=Shareaza_2.7.10.2_x64.exe&xl=7437220】验证功能
+* 绝对不能自建兼容封装，必要的时候用原生方法
 * 验证功能成功后提交git或svn

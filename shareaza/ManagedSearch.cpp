@@ -107,10 +107,10 @@ BOOL CManagedSearch::Execute(int32_t nPriorityClass)
 	else if ( m_nPriority == spMedium )
 		nThrottle += Settings.Search.MediumPriorityThrottle; // + 800 ms
 
-	const uint32_t tTicks = GetTickCount();
+	const uint64_t tTicks = uv_hrtime();
 	const uint32_t tSecs = static_cast< uint32_t >( time( NULL ) );
 
-	if ( tTicks - m_tExecute < nThrottle )
+	if ( tTicks - m_tExecute < (uint64_t)nThrottle * 1000000ull )
 		return FALSE;
 	m_tExecute = tTicks;
 
@@ -121,7 +121,7 @@ BOOL CManagedSearch::Execute(int32_t nPriorityClass)
 	// G1 multicast search. (UDP)
 	if ( Settings.Gnutella1.EnableToday && Settings.Connection.EnableMulticast &&
 		 m_bAllowG1 &&
-		 tTicks > m_tLastG1 + Settings.Gnutella1.QueryGlobalThrottle &&
+		 tTicks > m_tLastG1 + (uint64_t)Settings.Gnutella1.QueryGlobalThrottle * 1000000ull &&
 		 Network.IsListening() )
 	{
 		bSuccess |= ExecuteG1Mesh( tTicks, tSecs );
@@ -131,7 +131,7 @@ BOOL CManagedSearch::Execute(int32_t nPriorityClass)
 	// G2 global search. (UDP)
 	if ( Settings.Gnutella2.EnableToday &&
 		 m_bAllowG2 &&
-		 tTicks > m_tLastG2 + Settings.Gnutella2.QueryGlobalThrottle &&
+		 tTicks > m_tLastG2 + (uint64_t)Settings.Gnutella2.QueryGlobalThrottle * 1000000ull &&
 		 Network.IsListening() )
 	{
 		bSuccess |= ExecuteG2Mesh( tTicks, tSecs );
@@ -142,7 +142,7 @@ BOOL CManagedSearch::Execute(int32_t nPriorityClass)
 	if ( Settings.eDonkey.EnableToday &&
 		 Settings.eDonkey.ServerWalk &&
 		 m_bAllowED2K &&
-		 tTicks > m_tLastED2K + Settings.eDonkey.QueryGlobalThrottle &&
+		 tTicks > m_tLastED2K + (uint64_t)Settings.eDonkey.QueryGlobalThrottle * 1000000ull &&
 		 Network.IsListening() &&
 		 ( m_pSearch->m_oED2K || IsLastSearch() ) )
 	{
@@ -157,7 +157,7 @@ BOOL CManagedSearch::Execute(int32_t nPriorityClass)
 //////////////////////////////////////////////////////////////////////
 // CManagedSearch execute the search on neighbours
 
-BOOL CManagedSearch::ExecuteNeighbours(const uint32_t tTicks, const uint32_t tSecs)
+BOOL CManagedSearch::ExecuteNeighbours(const uint64_t tTicks, const uint32_t tSecs)
 {
 	ASSUME_LOCK( SearchManager.m_pSection );
 
@@ -173,7 +173,7 @@ BOOL CManagedSearch::ExecuteNeighbours(const uint32_t tTicks, const uint32_t tSe
 			continue;
 
 		// Must be stable for 15 seconds
-		if ( tTicks - pNeighbour->m_tConnected < 15000 )
+		if ( tTicks - pNeighbour->m_tConnected < 15000ull * 1000000ull )
 			continue;
 
 		// Request more ed2k results (if appropriate)
@@ -186,7 +186,7 @@ BOOL CManagedSearch::ExecuteNeighbours(const uint32_t tTicks, const uint32_t tSe
 			 // and this search is the one with results waiting
 			 IsEqualGUID( pNeighbour->m_oMoreResultsGUID ) &&
 			 // and we've waited a little while (to ensure the search is still active)
-			 m_tMoreResults + 10000 < tTicks )
+			 m_tMoreResults + 10000ull * 1000000ull < tTicks )
 		{
 			// Request more results
 			pNeighbour->Send( CEDPacket::New(  ED2K_C2S_MORERESULTS ) );
@@ -331,7 +331,7 @@ BOOL CManagedSearch::ExecuteNeighbours(const uint32_t tTicks, const uint32_t tSe
 	return ( nCount > 0 );
 }
 
-BOOL CManagedSearch::ExecuteSources(const uint32_t tTicks, const uint32_t tSecs)
+BOOL CManagedSearch::ExecuteSources(const uint64_t tTicks, const uint32_t tSecs)
 {
 	ASSUME_LOCK( SearchManager.m_pSection );
 
@@ -422,7 +422,7 @@ BOOL CManagedSearch::ExecuteSources(const uint32_t tTicks, const uint32_t tSecs)
 //////////////////////////////////////////////////////////////////////
 // CManagedSearch execute the search on the G1 multicast
 
-BOOL CManagedSearch::ExecuteG1Mesh(const uint32_t /*tTicks*/, const uint32_t /*tSecs*/)
+BOOL CManagedSearch::ExecuteG1Mesh(const uint64_t /*tTicks*/, const uint32_t /*tSecs*/)
 {
 	ASSUME_LOCK( SearchManager.m_pSection );
 
@@ -436,7 +436,7 @@ BOOL CManagedSearch::ExecuteG1Mesh(const uint32_t /*tTicks*/, const uint32_t /*t
 //////////////////////////////////////////////////////////////////////
 // CManagedSearch execute the search on the G2 mesh
 
-BOOL CManagedSearch::ExecuteG2Mesh(const uint32_t /*tTicks*/, const uint32_t tSecs)
+BOOL CManagedSearch::ExecuteG2Mesh(const uint64_t /*tTicks*/, const uint32_t tSecs)
 {
 	ASSUME_LOCK( SearchManager.m_pSection );
 
@@ -685,7 +685,7 @@ BOOL CManagedSearch::ExecuteG2Mesh(const uint32_t /*tTicks*/, const uint32_t tSe
 //////////////////////////////////////////////////////////////////////
 // CManagedSearch execute the search on eDonkey2000 servers
 
-BOOL CManagedSearch::ExecuteDonkeyMesh(const uint32_t /*tTicks*/, const uint32_t tSecs)
+BOOL CManagedSearch::ExecuteDonkeyMesh(const uint64_t /*tTicks*/, const uint32_t tSecs)
 {
 	ASSUME_LOCK( SearchManager.m_pSection );
 

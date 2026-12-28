@@ -52,20 +52,20 @@ public:
 	CHubHorizonGroup*	m_pHubGroup;
 
 protected:
-	uint32_t				m_tLastRun;
+	uint64_t				m_tLastRun;
 	LONG				m_tAdjust;				// Time adjust of neighbour
-	uint32_t				m_tLastPingIn;			// Time when /PI packet recievied
-	uint32_t				m_tLastPingOut;			// Time when /PI packet sent
-	uint32_t				m_tLastRelayPingIn;		// Time when /PI/UDP packet recievied
-	uint32_t				m_tLastRelayPingOut;	// Time when /PI/UDP packet sent
+	uint64_t				m_tLastPingIn;			// Time when /PI packet recievied
+	uint64_t				m_tLastPingOut;			// Time when /PI packet sent
+	uint64_t				m_tLastRelayPingIn;		// Time when /PI/UDP packet recievied
+	uint64_t				m_tLastRelayPingOut;	// Time when /PI/UDP packet sent
 	uint32_t				m_nCountRelayPingOut;	// Number of /PI/UDP packets sent
-	uint32_t				m_tLastRelayedPingIn;	// Time when /PI/RELAY/UDP packet recievied
-	uint32_t				m_tLastRelayedPingOut;	// Time when /PI/RELAY/UDP packet sent
-	uint32_t				m_tLastKHLOut;			// Time when KHL packet sent
-	uint32_t				m_tLastLNIOut;			// Time when LNI packet sent
+	uint64_t				m_tLastRelayedPingIn;	// Time when /PI/RELAY/UDP packet recievied
+	uint64_t				m_tLastRelayedPingOut;	// Time when /PI/RELAY/UDP packet sent
+	uint64_t				m_tLastKHLOut;			// Time when KHL packet sent
+	uint64_t				m_tLastLNIOut;			// Time when LNI packet sent
 	uint32_t				m_nCountLNIIn;			// Number of LNI packets recievied
-	uint32_t				m_tLastHAWOut;			// Time when HAW packet sent
-	uint32_t				m_tLastQueryIn;			// Time when Q2 packet recievied
+	uint64_t				m_tLastHAWOut;			// Time when HAW packet sent
+	uint64_t				m_tLastQueryIn;			// Time when Q2 packet recievied
 	CListCompat< CG2Packet* >	m_pOutbound;			// Queue of outbound packets
 	BOOL				m_bFirewalled;			// Is the client reporting they are firewalled from /LNI/FW
 

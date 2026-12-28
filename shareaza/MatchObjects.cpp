@@ -999,7 +999,9 @@ void CMatchFile::RefreshStatus()
 	if ( m_nFiltered && m_nSpeed )
 		m_sSpeed = Settings.SmartSpeed( m_nSpeed / m_nFiltered, KiloBytes );
 
+#ifdef _DEBUG
 	assert( m_nTotal == nTotal );
+#endif
 }
 
 //////////////////////////////////////////////////////////////////////

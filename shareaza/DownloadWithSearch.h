@@ -10,8 +10,8 @@ class CDownloadWithSearch : public CDownloadWithTiger
 {
 public:
 	BOOL			m_bUpdateSearch;	// Search must be updated
-	uint32_t			m_tLastED2KGlobal;	// Time the last ed2k UDP GetSources was done on this download
-	uint32_t			m_tLastED2KLocal;	// Time the last ed2k TCP GetSources was done on this download
+	uint64_t			m_tLastED2KGlobal;	// Time the last ed2k UDP GetSources was done on this download
+	uint64_t			m_tLastED2KLocal;	// Time the last ed2k TCP GetSources was done on this download
 
 	virtual BOOL	FindMoreSources();
 	BOOL			IsSearching(int32_t* pPriority = NULL) const;
@@ -20,13 +20,13 @@ protected:
 	CDownloadWithSearch();
 	virtual ~CDownloadWithSearch();
 
-	void			RunSearch(uint32_t tNow);
+	void			RunSearch(uint64_t tNow);
 	void			StopSearch();
 
 private:
 	CSearchPtr		m_pSearch;			// Managed search object
-	uint32_t			m_tSearchTime;		// Timer for manual search
-	uint32_t			m_tSearchCheck;		// Limit auto searches
+	uint64_t			m_tSearchTime;		// Timer for manual search
+	uint64_t			m_tSearchCheck;		// Limit auto searches
 
 	void			StartManualSearch();
 	void			StartAutomaticSearch();

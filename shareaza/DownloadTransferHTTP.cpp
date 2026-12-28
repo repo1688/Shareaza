@@ -10,6 +10,11 @@
 #include "FragmentedFile.h"
 #include "Network.h"
 #include "Buffer.h"
+
+// A server that closes the connection after each partial response is not a
+// failure: reconnect promptly to request the remaining fragment instead of
+// waiting for the general RetryDelay backoff.
+#define HTTP_CONNECTION_CLOSE_RETRY	1	// seconds
 #include "ShareazaURL.h"
 #include "GProfile.h"
 #include "XML.h"
@@ -189,9 +194,9 @@ uint32_t CDownloadTransferHTTPT< bSSL >::GetAverageSpeed()
 
 	if ( m_nState == dtsDownloading )
 	{
-		uint32_t nTime = GetTickCount() - m_tContent;
+		uint64_t nTime = uv_hrtime() - m_tContent;
 		if ( nTime )
-			m_pSource->m_nSpeed = (uint32_t)( ( m_nPosition * 1000 ) / nTime );
+			m_pSource->m_nSpeed = (uint32_t)( (uint64_t)m_nPosition * 1000000000ull / nTime );
 	}
 	
 	return m_AverageSpeed( m_pSource->m_nSpeed );
@@ -205,7 +210,7 @@ BOOL CDownloadTransferHTTPT< bSSL >::OnConnected()
 {
 	wprintf( L"Download connection to %s established.\n", m_sAddress.c_str() );
 	
-	m_tConnected = GetTickCount();
+	m_tConnected = uv_hrtime();
 	
 	return StartNextFragment();
 }
@@ -514,7 +519,7 @@ BOOL CDownloadTransferHTTPT< bSSL >::SendRequest()
 	Write( _P("\r\n") );
 	
 	SetState( dtsRequesting );
-	m_tRequest			= GetTickCount();
+	m_tRequest			= uv_hrtime();
 	m_bBusyFault		= FALSE;
 	m_bRangeFault		= FALSE;
 	m_bKeepAlive		= FALSE;
@@ -550,12 +555,12 @@ BOOL CDownloadTransferHTTPT< bSSL >::OnRun()
 
 	CDownloadTransfer::OnRun();
 	
-	uint32_t tNow = GetTickCount();
+	uint64_t tNow = uv_hrtime();
 	
 	switch ( m_nState )
 	{
 	case dtsConnecting:
-		if ( tNow - m_tConnected > Settings.Connection.TimeoutConnect )
+		if ( tNow - m_tConnected > (uint64_t)Settings.Connection.TimeoutConnect * 1000000ull )
 		{
 			wprintf( L"Timed out connecting to %s.\n", m_sAddress.c_str() );
 			if ( m_pSource != NULL ) m_pSource->PushRequest();
@@ -566,7 +571,7 @@ BOOL CDownloadTransferHTTPT< bSSL >::OnRun()
 
 	case dtsRequesting:
 	case dtsHeaders:
-		if ( tNow - m_tRequest > Settings.Connection.TimeoutHandshake )
+		if ( tNow - m_tRequest > (uint64_t)Settings.Connection.TimeoutHandshake * 1000000ull )
 		{
 			wprintf( L"Download request to %s timed out, closing connection.\n", m_sAddress.c_str() );
 			Close( m_bBusyFault || m_bQueueFlag ? TRI_TRUE : TRI_UNKNOWN );
@@ -578,7 +583,7 @@ BOOL CDownloadTransferHTTPT< bSSL >::OnRun()
 	case dtsFlushing:
 	case dtsTiger:
 	case dtsMetadata:
-		if ( tNow - m_mInput.tLast > Settings.Connection.TimeoutTraffic * 2 )
+		if ( tNow - m_mInput.tLast > (uint64_t)Settings.Connection.TimeoutTraffic * 2 * 1000000ull )
 		{
 			wprintf( L"Closing download connection %s due to lack of traffic.\n", m_sAddress.c_str() );
 			Close( TRI_TRUE );
@@ -587,7 +592,7 @@ BOOL CDownloadTransferHTTPT< bSSL >::OnRun()
 		break;
 
 	case dtsBusy:
-		if ( tNow - m_tRequest > 1000 )
+		if ( tNow - m_tRequest > 1000000ull )
 		{
 			wprintf( L"Download host %s is busy, retrying in %i seconds.\n", m_sAddress.c_str(), Settings.Downloads.RetryDelay / 1000 );
 			Close( TRI_TRUE );
@@ -1140,21 +1145,21 @@ BOOL CDownloadTransferHTTPT< bSSL >::OnHeadersComplete()
 		}
 		else if ( m_bQueueFlag && m_nRetryDelay >= 600000 )
 		{
-			m_pSource->m_tAttempt = GetTickCount() + m_nRetryDelay;
+			m_pSource->m_tAttempt = uv_hrtime() + (uint64_t)m_nRetryDelay * 1000000ull;
 			m_bQueueFlag = FALSE;
 		}
 		
 		if ( m_bQueueFlag )
 		{
 			SetState( dtsFlushing );
-			m_tContent = m_mInput.tLast = GetTickCount();
+			m_tContent = m_mInput.tLast = uv_hrtime();
 			return ReadFlush();
 		}
 		else
 		{
 			SetState( dtsBusy );
 			m_pSource->m_nBusyCount++;
-			m_tRequest = GetTickCount();
+			m_tRequest = uv_hrtime();
 			return TRUE;
 		}
 	}
@@ -1173,7 +1178,7 @@ BOOL CDownloadTransferHTTPT< bSSL >::OnHeadersComplete()
 		
 		m_nOffset = SIZE_UNKNOWN;
 		SetState( dtsFlushing );
-		m_tContent = m_mInput.tLast = GetTickCount();
+		m_tContent = m_mInput.tLast = uv_hrtime();
 		
 		return ReadFlush();
 	}
@@ -1209,7 +1214,7 @@ BOOL CDownloadTransferHTTPT< bSSL >::OnHeadersComplete()
 		}
 		
 		SetState( dtsTiger );
-		m_tContent = m_mInput.tLast = GetTickCount();
+		m_tContent = m_mInput.tLast = uv_hrtime();
 		
 		wprintf( L"Receiving tiger-tree volume from %s (%s)...\n", m_sAddress.c_str(), m_pSource->m_sServer.c_str() );
 		
@@ -1224,7 +1229,7 @@ BOOL CDownloadTransferHTTPT< bSSL >::OnHeadersComplete()
 		}
 		
 		SetState( dtsMetadata );
-		m_tContent = m_mInput.tLast = GetTickCount();
+		m_tContent = m_mInput.tLast = uv_hrtime();
 		
 		wprintf( L"Receiving tiger-tree data from %s (%s)...\n", m_sAddress.c_str(), m_pSource->m_sServer.c_str() );
 		
@@ -1291,7 +1296,7 @@ BOOL CDownloadTransferHTTPT< bSSL >::OnHeadersComplete()
 	if ( ! m_pDownload->IsBoosted() )
 		m_mInput.pLimit = m_mOutput.pLimit = &m_nBandwidth;
 	m_nPosition = 0;
-	m_tContent = m_mInput.tLast = GetTickCount();
+	m_tContent = m_mInput.tLast = uv_hrtime();
 	
 	return TRUE;
 }
@@ -1471,6 +1476,13 @@ BOOL CDownloadTransferHTTPT< bSSL >::ReadContent()
 	if ( m_nPosition >= m_nLength )
 	{
 		m_pSource->AddFragment( m_nOffset, m_nLength );
+		if ( ! m_bKeepAlive )
+		{
+			// Server declared Connection: close; reconnect to resume instead of
+			// sending another GET on a socket that is about to be closed.
+			Close( TRI_TRUE, HTTP_CONNECTION_CLOSE_RETRY );
+			return FALSE;
+		}
 		return StartNextFragment();
 	}
 
@@ -1507,7 +1519,7 @@ template< bool bSSL >
 BOOL CDownloadTransferHTTPT< bSSL >::ReadTiger(bool bDropped)
 {
     // It is a fix for very slow DIME uploads, they get dropped while downloading (e.g. LimeWire).
-    m_tContent = m_mInput.tLast = GetTickCount();
+    m_tContent = m_mInput.tLast = uv_hrtime();
 
     // Fix for PHEX TTH which never tell content length for DIME block to get into DIME decoding 
     // until the connection drops, if no content length specified and not keep-alive.
@@ -1620,7 +1632,7 @@ BOOL CDownloadTransferHTTPT< bSSL >::ReadFlush()
 			SetState( dtsQueued );
 			if ( ! m_pDownload->IsBoosted() )
 				m_mInput.pLimit = m_mOutput.pLimit = &Settings.Bandwidth.Request;
-			m_tRequest = GetTickCount() + m_nRetryDelay;
+			m_tRequest = uv_hrtime() + (uint64_t)m_nRetryDelay * 1000000ull;
 
 			wprintf( L"Download host %s is busy, waiting in queue at position #%i of %i (\"%s\").\n", m_sAddress.c_str(), m_nQueuePos, m_nQueueLen, m_sQueueName.c_str() );
 		}
@@ -1643,6 +1655,11 @@ BOOL CDownloadTransferHTTPT< bSSL >::ReadFlush()
 		}
 		else
 		{
+			if ( ! m_bKeepAlive )
+			{
+				Close( TRI_TRUE, HTTP_CONNECTION_CLOSE_RETRY );
+				return FALSE;
+			}
 			return StartNextFragment();
 		}
 	}

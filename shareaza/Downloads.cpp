@@ -783,13 +783,13 @@ void CDownloads::OnRun()
 	if ( ! oLock.Lock( 250 ) )
 		return;
 
-	uint32_t tNow = GetTickCount();
+	uint64_t tNow = uv_hrtime();
 
 	m_nTryingNoSourcesCount = 0;
 
 	// Re-calculating bandwidth may be a little CPU heavy if there are a lot of transfers- limit
 	// it to 4 times per second
-	if ( ( ( tNow - m_tBandwidthLastCalc ) < 250 ) && ( tNow > m_tBandwidthLastCalc ) )
+	if ( ( ( tNow - m_tBandwidthLastCalc ) < 250ull * 1000000ull ) && ( tNow > m_tBandwidthLastCalc ) )
 	{
 		// Just run the downloads, don't bother re-calculating bandwidth
 		++m_nRunCookie;

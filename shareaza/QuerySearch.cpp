@@ -570,7 +570,7 @@ BOOL CQuerySearch::WriteHashesToEDPacket(CEDPacket* pPacket, BOOL bUDP, BOOL bLa
 	if ( ! pLock.Lock( 250 ) ) return FALSE;
 
 	int32_t nFiles = 1; // There's one hash in the packet to begin with
-	uint32_t tNow = GetTickCount();
+	uint64_t tNow = uv_hrtime();
 
 	// Run through all active downloads
 	for ( POSITION pos = Downloads.GetIterator() ; pos ; )
@@ -586,7 +586,7 @@ BOOL CQuerySearch::WriteHashesToEDPacket(CEDPacket* pPacket, BOOL bUDP, BOOL bLa
 			 validAndUnequal( pDownload->m_oED2K, m_oED2K ) )// Must not be already added to packet
 		{
 			// If a download is allowed to ask for more sources
-			uint32_t tNextQuery = bUDP ? pDownload->m_tLastED2KGlobal + Settings.eDonkey.QueryFileThrottle : pDownload->m_tLastED2KLocal + Settings.eDonkey.QueryFileThrottle;
+			uint64_t tNextQuery = bUDP ? pDownload->m_tLastED2KGlobal + (uint64_t)Settings.eDonkey.QueryFileThrottle * 1000000ull : pDownload->m_tLastED2KLocal + (uint64_t)Settings.eDonkey.QueryFileThrottle * 1000000ull;
 			if ( tNow > tNextQuery )
 			{
 				// If we want more sources for this file
@@ -594,7 +594,7 @@ BOOL CQuerySearch::WriteHashesToEDPacket(CEDPacket* pPacket, BOOL bUDP, BOOL bLa
 				if ( nSources < ( Settings.Downloads.SourcesWanted / 4u ) )
 				{
 					BOOL bFewSources = nSources < Settings.Downloads.MinSources;
-					BOOL bDataStarve = tNow > pDownload->m_tReceived + Settings.Downloads.StarveTimeout;
+					BOOL bDataStarve = tNow > pDownload->m_tReceived + (uint64_t)Settings.Downloads.StarveTimeout * 1000000ull;
 
 					if ( ( bFewSources ) || ( bDataStarve ) || ( nFiles < 10 ) )
 					{

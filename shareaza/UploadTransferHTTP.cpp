@@ -110,11 +110,11 @@ BOOL CUploadTransferHTTP::ReadRequest()
 
 	if ( m_nState == upsQueued && m_pQueue != NULL )
 	{
-		uint32_t tLimit = Settings.Uploads.QueuePollMin;
+		uint64_t tLimit = (uint64_t)Settings.Uploads.QueuePollMin * 1000000ull;
 
 		tLimit *= m_nReaskMultiplier;
 
-		if ( GetTickCount() - m_tRequest < tLimit )
+		if ( uv_hrtime() - m_tRequest < tLimit )
 		{
 			Close( IDS_UPLOAD_BUSY_FAST );
 			return FALSE;
@@ -173,7 +173,7 @@ BOOL CUploadTransferHTTP::ReadRequest()
 	}
 
 	m_nState	= upsHeaders;
-	m_tRequest	= GetTickCount();
+	m_tRequest	= uv_hrtime();
 
 	return TRUE;
 }
@@ -740,7 +740,7 @@ BOOL CUploadTransferHTTP::RequestPartialFile(CDownload* pDownload)
 
 	if ( pDownload->IsMoving() )
 	{
-		if ( GetTickCount() - pDownload->m_tCompleted < 60 * 60 * 1000 ) // 1 hour
+		if ( uv_hrtime() - pDownload->m_tCompleted < 60ull * 60 * 1000000000ull ) // 1 hour
 		{
 			Write( _P("HTTP/1.1 503 Range Temporarily Unavailable\r\n") );
 			Write( _P("Retry-After: 60\r\n") ); // 1 min
@@ -1190,7 +1190,7 @@ BOOL CUploadTransferHTTP::OnWrite()
 	if ( m_nState >= upsResponse && GetOutputLength() == 0 )
 	{
 		m_nState	= ( m_nState == upsPreQueue ) ? upsQueued : upsRequest;
-		m_tRequest	= GetTickCount();
+		m_tRequest	= uv_hrtime();
 	}
 
 	return TRUE;
@@ -1201,7 +1201,7 @@ void CUploadTransferHTTP::OnCompleted()
 	Uploads.SetStable( GetAverageSpeed() );
 
 	m_nState	= upsRequest;
-	m_tRequest	= GetTickCount();
+	m_tRequest	= uv_hrtime();
 
 	m_pBaseFile->AddFragment( m_nOffset, m_nLength );
 
@@ -1215,7 +1215,7 @@ BOOL CUploadTransferHTTP::OnRun()
 {
 	CUploadTransfer::OnRun();
 
-	uint32_t tNow = GetTickCount();
+	uint64_t tNow = uv_hrtime();
 
 	switch ( m_nState )
 	{
@@ -1227,7 +1227,7 @@ BOOL CUploadTransferHTTP::OnRun()
 		}
 
 	case upsHeaders:
-		if ( tNow - m_tRequest > Settings.Connection.TimeoutHandshake )
+		if ( tNow - m_tRequest > (uint64_t)Settings.Connection.TimeoutHandshake * 1000000ull )
 		{
 			Close( IDS_UPLOAD_REQUEST_TIMEOUT );
 			return FALSE;
@@ -1235,7 +1235,7 @@ BOOL CUploadTransferHTTP::OnRun()
 		break;
 
 	case upsQueued:
-		if ( tNow - m_tRequest > ( Settings.Uploads.QueuePollMax * m_nReaskMultiplier ) )
+		if ( tNow - m_tRequest > (uint64_t)Settings.Uploads.QueuePollMax * m_nReaskMultiplier * 1000000ull )
 		{
 			Close( IDS_UPLOAD_REQUEST_TIMEOUT );
 			return FALSE;
@@ -1248,7 +1248,7 @@ BOOL CUploadTransferHTTP::OnRun()
 	case upsTigerTree:
 	case upsMetadata:
 	case upsPreQueue:
-		if ( tNow - m_mOutput.tLast > Settings.Connection.TimeoutTraffic )
+		if ( tNow - m_mOutput.tLast > (uint64_t)Settings.Connection.TimeoutTraffic * 1000000ull )
 		{
 			Close( IDS_UPLOAD_TRAFFIC_TIMEOUT );
 			return FALSE;

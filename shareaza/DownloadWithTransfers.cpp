@@ -168,11 +168,11 @@ QWORD CDownloadWithTransfers::GetAmountDownloadedFrom(const IN_ADDR* pAddress) c
 // CDownloadWithTransfers consider starting more transfers
 
 // This function checks if it's okay to try opening a new download. (Download throttle, etc)
-BOOL CDownloadWithTransfers::CanStartTransfers(uint32_t tNow)
+BOOL CDownloadWithTransfers::CanStartTransfers(uint64_t tNow)
 {
-	if ( tNow == 0 ) tNow = GetTickCount();
+	if ( tNow == 0 ) tNow = uv_hrtime();
 
-	if ( tNow - m_tTransferStart < 100 )
+	if ( tNow - m_tTransferStart < 100ull * 1000000ull )
 		return FALSE;
 	m_tTransferStart = tNow;
 
@@ -181,7 +181,7 @@ BOOL CDownloadWithTransfers::CanStartTransfers(uint32_t tNow)
 		return FALSE;
 
 	// Limit the connection rate
-	if ( Settings.Downloads.ConnectThrottle && tNow <= Neighbours.LastConnect() + Settings.Downloads.ConnectThrottle )
+	if ( Settings.Downloads.ConnectThrottle && tNow <= Neighbours.LastConnect() + (uint64_t)Settings.Downloads.ConnectThrottle * 1000000ull )
 		return FALSE;
 
 	// Limit the amount of connecting (half-open) sources. (Very important for XP sp2)
@@ -192,9 +192,9 @@ BOOL CDownloadWithTransfers::CanStartTransfers(uint32_t tNow)
 }
 
 // This functions starts a new download transfer if needed and allowed.
-BOOL CDownloadWithTransfers::StartTransfersIfNeeded(uint32_t tNow)
+BOOL CDownloadWithTransfers::StartTransfersIfNeeded(uint64_t tNow)
 {
-	if ( tNow == 0 ) tNow = GetTickCount();
+	if ( tNow == 0 ) tNow = uv_hrtime();
 
 	// Check connection throttles, max open connections, etc
 	if ( ! CanStartTransfers( tNow ) ) return FALSE;
@@ -219,7 +219,7 @@ BOOL CDownloadWithTransfers::StartTransfersIfNeeded(uint32_t tNow)
 			if ( Downloads.AllowMoreTransfers() )
 			{
 				// If download bandwidth isn't at max
-				if ( ( ( tNow - Downloads.m_tBandwidthAtMax ) > 5000 ) )
+				if ( ( ( tNow - Downloads.m_tBandwidthAtMax ) > 5000ull * 1000000ull ) )
 				{
 					// Start a new download
 					if ( StartNewTransfer( tNow ) )
@@ -238,9 +238,9 @@ BOOL CDownloadWithTransfers::StartTransfersIfNeeded(uint32_t tNow)
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTransfers start a new transfer
 
-BOOL CDownloadWithTransfers::StartPreConnectTransfer(uint32_t tNow)
+BOOL CDownloadWithTransfers::StartPreConnectTransfer(uint64_t tNow)
 {
-	if ( tNow == 0 ) tNow = GetTickCount();
+	if ( tNow == 0 ) tNow = uv_hrtime();
 
 	BOOL bConnected = Network.IsConnected();
 
@@ -262,9 +262,9 @@ BOOL CDownloadWithTransfers::StartPreConnectTransfer(uint32_t tNow)
 	return FALSE;
 }
 
-BOOL CDownloadWithTransfers::StartNewTransfer(uint32_t tNow)
+BOOL CDownloadWithTransfers::StartNewTransfer(uint64_t tNow)
 {
-	if ( tNow == 0 ) tNow = GetTickCount();
+	if ( tNow == 0 ) tNow = uv_hrtime();
 
 	if ( StartPreConnectTransfer( tNow ) )
 		return TRUE;
@@ -302,7 +302,7 @@ BOOL CDownloadWithTransfers::StartNewTransfer(uint32_t tNow)
 		{
 			// Already has a transfer
 		}
-		else if ( ( pSource->m_nProtocol == PROTOCOL_ED2K ) && ( ( tNow - Downloads.m_tBandwidthAtMaxED2K ) < 5000 ) )
+		else if ( ( pSource->m_nProtocol == PROTOCOL_ED2K ) && ( ( tNow - Downloads.m_tBandwidthAtMaxED2K ) < 5000ull * 1000000ull ) )
 		{
 			// ED2K use (Ratio) is maxed out, no point in starting new transfers
 		}

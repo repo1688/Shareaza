@@ -49,7 +49,7 @@ public:
 	std::wstring		m_sPass;			// User password on this server
 
 	// Attributes: Contact Times
-	uint32_t		m_tAdded;			// Time when host was constructed (in ticks)
+	uint64_t		m_tAdded;			// Time when host was constructed (in ticks)
 	uint32_t		m_tRetryAfter;		// G2 retry time according G2_PACKET_RETRY_AFTER packet (in seconds)
 	uint32_t		m_tConnect;			// TCP last connect time (in seconds)
 	uint32_t		m_tQuery;			// G2 / ED2K / BitTorrent query time (in seconds)

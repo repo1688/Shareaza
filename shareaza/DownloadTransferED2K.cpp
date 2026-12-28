@@ -78,7 +78,7 @@ BOOL CDownloadTransferED2K::Initiate()
 	}
 
 	SetState( dtsConnecting );
-	m_tConnected = GetTickCount();
+	m_tConnected = uv_hrtime();
 
 	if ( ! m_pClient->AttachDownload( this ) )
 	{
@@ -142,10 +142,10 @@ uint32_t CDownloadTransferED2K::GetMeasuredSpeed()
 
 BOOL CDownloadTransferED2K::OnRun()
 {
-	return OnRunEx( GetTickCount() );
+	return OnRunEx( uv_hrtime() );
 }
 
-BOOL CDownloadTransferED2K::OnRunEx(uint32_t tNow)
+BOOL CDownloadTransferED2K::OnRunEx(uint64_t tNow)
 {
 	if ( !Network.IsConnected() || ( !Settings.eDonkey.EnableToday && Settings.Connection.RequireForTransfers ) )
 	{
@@ -156,7 +156,7 @@ BOOL CDownloadTransferED2K::OnRunEx(uint32_t tNow)
 	switch ( m_nState )
 	{
 	case dtsConnecting:
-		if ( tNow > m_tConnected && tNow - m_tConnected > Settings.Connection.TimeoutConnect * 2 )
+		if ( tNow > m_tConnected && tNow - m_tConnected > (uint64_t)Settings.Connection.TimeoutConnect * 2 * 1000000ull )
 		{
 			wprintf( L"Timed out connecting to eDonkey client %s.\n", m_sAddress.c_str() );
 			Close( TRI_UNKNOWN );
@@ -165,7 +165,7 @@ BOOL CDownloadTransferED2K::OnRunEx(uint32_t tNow)
 		break;
 	case dtsRequesting:
 	case dtsEnqueue:
-		if ( tNow > m_tRequest && tNow - m_tRequest > Settings.Connection.TimeoutHandshake * 2 )
+		if ( tNow > m_tRequest && tNow - m_tRequest > (uint64_t)Settings.Connection.TimeoutHandshake * 2 * 1000000ull )
 		{
 			wprintf( L"Timed out handshaking with eDonkey client %s.\n", m_sAddress.c_str() );
 			Close( TRI_UNKNOWN );
@@ -177,7 +177,7 @@ BOOL CDownloadTransferED2K::OnRunEx(uint32_t tNow)
 	case dtsDownloading:
 	case dtsHashset:
 		if ( tNow > m_pClient->m_mInput.tLast &&
-			 tNow - m_pClient->m_mInput.tLast > Settings.Connection.TimeoutTraffic * 2 )
+			 tNow - m_pClient->m_mInput.tLast > (uint64_t)Settings.Connection.TimeoutTraffic * 2 * 1000000ull )
 		{
 			wprintf( L"eDonkey client connection to %s was idle, closed.\n", m_sAddress.c_str() );
 			Close( TRI_TRUE );
@@ -383,7 +383,7 @@ BOOL CDownloadTransferED2K::OnQueueRank(CEDPacket* pPacket)
 	}
 	else
 	{
-		m_pSource->m_tAttempt = GetTickCount() + Settings.eDonkey.ReAskTime * 1000;
+		m_pSource->m_tAttempt = uv_hrtime() + (uint64_t)Settings.eDonkey.ReAskTime * 1000000000ull;
 		Close( TRI_UNKNOWN );
 	}
 
@@ -441,7 +441,7 @@ BOOL CDownloadTransferED2K::OnFileComment(CEDPacket* pPacket)
 BOOL CDownloadTransferED2K::OnStartUpload(CEDPacket* /*pPacket*/)
 {
 	SetState( dtsDownloading );
-	m_pClient->m_mInput.tLast = GetTickCount();
+	m_pClient->m_mInput.tLast = uv_hrtime();
 
 	ClearRequests();
 
@@ -618,7 +618,7 @@ void CDownloadTransferED2K::Send(CEDPacket* pPacket, BOOL bRelease)
 BOOL CDownloadTransferED2K::SendPrimaryRequest()
 {
 	assert( m_pClient != NULL );
-	uint32_t tNow = GetTickCount();
+	uint64_t tNow = uv_hrtime();
 
 	
 
@@ -669,7 +669,7 @@ BOOL CDownloadTransferED2K::SendPrimaryRequest()
 
 	// TODO: Add new option "SourceExchangePeriod" (default: 10 minutes) like BitTorrent has
 	if ( ( m_pDownload->GetSourceCount() < Settings.Downloads.SourcesWanted ) &&
-		 ( tNow >= m_tSourceRequest + 10 * 60 * 1000 ) &&
+		 ( tNow >= m_tSourceRequest + 10ull * 60 * 1000000000ull ) &&
 		 m_pClient->m_bEmule )
 	{
 		// Set 'last asked for sources' time
@@ -701,7 +701,7 @@ BOOL CDownloadTransferED2K::SendSecondaryRequest()
 		Send( pPacket );
 
 		SetState( dtsHashset );
-		m_pClient->m_mInput.tLast = GetTickCount();
+		m_pClient->m_mInput.tLast = uv_hrtime();
 	}
 	else if ( m_pSource->HasUsefulRanges() )
 	{
@@ -710,11 +710,11 @@ BOOL CDownloadTransferED2K::SendSecondaryRequest()
 		Send( pPacket );
 
 		SetState( dtsEnqueue );
-		m_tRequest = GetTickCount();
+		m_tRequest = uv_hrtime();
 	}
 	else
 	{
-		m_pSource->m_tAttempt = GetTickCount() + Settings.eDonkey.ReAskTime * 500;
+		m_pSource->m_tAttempt = uv_hrtime() + (uint64_t)Settings.eDonkey.ReAskTime * 500ull * 1000000ull;
 		m_pSource->SetAvailableRanges( NULL );
 		wprintf( L"No more download fragments, closing connection to %s.\n", m_sAddress.c_str() );
 		Close( TRI_TRUE );
@@ -903,7 +903,7 @@ BOOL CDownloadTransferED2K::SubtractRequested(Fragments::List& ppFragments) cons
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferED2K run queued state
 
-BOOL CDownloadTransferED2K::RunQueued(uint32_t tNow)
+BOOL CDownloadTransferED2K::RunQueued(uint64_t tNow)
 {
 	assert( m_pClient != NULL );
 	assert( m_nState == dtsQueued );
@@ -914,7 +914,7 @@ BOOL CDownloadTransferED2K::RunQueued(uint32_t tNow)
 		Close( TRI_FALSE );
 		return FALSE;
 	}
-	else if ( m_pClient->m_bConnected == FALSE && tNow > m_tRanking && tNow - m_tRanking > Settings.eDonkey.ReAskTime * 1000 + 20000 )
+	else if ( m_pClient->m_bConnected == FALSE && tNow > m_tRanking && tNow - m_tRanking > (uint64_t)Settings.eDonkey.ReAskTime * 1000000000ull + 20000ull * 1000000ull )
 	{
 		wprintf( L"Timed out waiting for queue update from eDonkey download host %s for file \"%s\".\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 		Close( TRI_UNKNOWN );
@@ -922,16 +922,16 @@ BOOL CDownloadTransferED2K::RunQueued(uint32_t tNow)
 	}
 	else if ( !( CEDPacket::IsLowID( m_pSource->m_pAddress.S_un.S_addr ) || m_pSource->m_bPushOnly ) &&
 				/*!Network.IsFirewalled(CHECK_BOTH)*/!Network.IsFirewalled(CHECK_UDP) && m_pClient->m_nUDP > 0 && ! m_bUDP && tNow > m_tRequest && // Temp disable
-				tNow - m_tRequest > Settings.eDonkey.ReAskTime * 1000 - 20000 )
+				tNow - m_tRequest > (uint64_t)Settings.eDonkey.ReAskTime * 1000000000ull - 20000ull * 1000000ull )
 	{
 		CEDPacket* pPing = CEDPacket::New( ED2K_C2C_UDP_REASKFILEPING, ED2K_PROTOCOL_EMULE );
 		pPing->Write( m_pDownload->m_oED2K );
 		Datagrams.Send( &m_pClient->m_pHost.sin_addr, m_pClient->m_nUDP, pPing );
 		m_bUDP = TRUE;
 	}
-	else if ( tNow > m_tRequest && tNow - m_tRequest > Settings.eDonkey.ReAskTime * 1000 )
+	else if ( tNow > m_tRequest && tNow - m_tRequest > (uint64_t)Settings.eDonkey.ReAskTime * 1000000000ull )
 	{
-		m_tRequest = GetTickCount();
+		m_tRequest = uv_hrtime();
 
 		if ( m_pClient->IsOnline() )
 		{
@@ -951,7 +951,7 @@ BOOL CDownloadTransferED2K::RunQueued(uint32_t tNow)
 
 void CDownloadTransferED2K::SetQueueRank(int32_t nRank)
 {
-	m_tRequest	= m_tRanking = GetTickCount();
+	m_tRequest	= m_tRanking = uv_hrtime();
 	m_nQueuePos	= nRank;
 	m_bUDP		= FALSE;
 

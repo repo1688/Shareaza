@@ -9,7 +9,7 @@
 class CDownloadTransferFTP : public CDownloadTransfer
 {
 public:
-	CDownloadTransferFTP(CDownloadSource* pSource);
+	CDownloadTransferFTP(CDownloadSource* pSource, BOOL bFTPS = FALSE);
 	virtual ~CDownloadTransferFTP() {}
 	virtual BOOL	Initiate();
 	virtual void	Close(TRISTATE bKeepSource = TRI_TRUE, uint32_t nRetryAfter = FTP_RETRY_DELAY);
@@ -115,7 +115,7 @@ protected:
 	class CFTPRETR : public CTransfer
 	{
 	public:
-		CFTPRETR() : m_pOwner( NULL ), m_tContent( 0 ), m_nTotal( 0 ) {}
+		CFTPRETR() : m_pOwner( NULL ), m_tContent( 0 ), m_nTotal( 0 ), m_bComplete( FALSE ) {}
 		virtual ~CFTPRETR() {}
 
 		inline void SetOwner(CDownloadTransferFTP* pOwner)
@@ -131,14 +131,20 @@ protected:
 
 		virtual BOOL ConnectTo(const SOCKADDR_IN* pHost)
 		{
-			m_tContent = GetTickCount();
+			m_tContent = uv_hrtime();
 			m_nTotal = 0;
+			m_bComplete = FALSE;
 			return CConnection::ConnectTo( pHost );
+		}
+
+		BOOL PrepareTLS()
+		{
+			return CConnection::PrepareTLS();
 		}
 
 /*		virtual void AttachTo(CConnection* pConnection)
 		{
-			m_tContent = GetTickCount();
+			m_tContent = uv_hrtime();
 			m_nTotal = 0;
 			CTransfer::AttachTo( pConnection );
 		}*/
@@ -151,29 +157,36 @@ protected:
 
 				if ( m_pOwner && pInput->m_nLength > 0 )
 				{
-					QWORD nLength = std::min( (QWORD)pInput->m_nLength,
-						m_pOwner->m_nLength - m_pOwner->m_nPosition );
-					m_pOwner->m_pDownload->SubmitData(
-						m_pOwner->m_nOffset + m_pOwner->m_nPosition,
-						pInput->m_pBuffer, nLength );
-					m_pOwner->m_nPosition += nLength;
-					m_pOwner->m_nDownloaded += nLength;
+					QWORD nRemaining = ( m_pOwner->m_nPosition < m_pOwner->m_nLength )
+						? m_pOwner->m_nLength - m_pOwner->m_nPosition : 0;
+					QWORD nLength = std::min( (QWORD)pInput->m_nLength, nRemaining );
+					if ( nLength > 0 )
+					{
+						m_pOwner->m_pDownload->SubmitData(
+							m_pOwner->m_nOffset + m_pOwner->m_nPosition,
+							pInput->m_pBuffer, nLength );
+						m_pOwner->m_nPosition += nLength;
+						m_pOwner->m_nDownloaded += nLength;
+					}
 					// Measuring speed
-					uint32_t nCurrent = GetTickCount();
+					uint64_t nCurrent = uv_hrtime();
 					if ( nCurrent - m_tContent != 0) {
 						m_pOwner->GetSource()->m_nSpeed =
-							(uint32_t) ( ( ( pInput->m_nLength + m_nTotal ) /
-							( nCurrent - m_tContent ) ) * 1000 );
+							(uint32_t)( ( (uint64_t)( pInput->m_nLength + m_nTotal ) * 1000000000ull ) /
+							( nCurrent - m_tContent ) );
 						m_tContent = nCurrent;
 						m_nTotal = 0;
 					} else
 						m_nTotal += pInput->m_nLength;
 					pInput->Clear();
-					if ( m_pOwner->m_nPosition >= m_pOwner->m_nLength )
+					// Drain the rest of the server's response instead of closing the
+					// data channel early: an abrupt close can reset the connection
+					// before the control channel sends 226 (and breaks FTPS TLS).
+					if ( ! m_bComplete && m_pOwner->m_nPosition >= m_pOwner->m_nLength )
 					{
+						m_bComplete = TRUE;
 						m_pOwner->GetSource()->AddFragment( m_pOwner->m_nOffset,
 							m_pOwner->m_nLength );
-						Close();
 					}
 				}
 				return TRUE;
@@ -184,14 +197,16 @@ protected:
 
 	protected:
 		CDownloadTransferFTP*	m_pOwner;	// Owner object
-		uint32_t					m_tContent;	// Last Receive time
+		uint64_t					m_tContent;	// Last Receive time
 		QWORD					m_nTotal;	// Received bytes by m_tContent time
+		BOOL					m_bComplete;	// Requested fragment committed
 	};
 
 	enum FTP_STATES {
 		// Initial state
 		ftpConnecting,
-		// Authenticating
+		// Authenticating (explicit FTPS: AUTH TLS -> PBSZ -> PROT P)
+		ftpAUTH_TLS, ftpPBSZ, ftpPROT,
 		ftpUSER, ftpPASS,
 		// File size getting via SIZE: TYPE I -> SIZE
 		ftpSIZE_TYPE, ftpSIZE,
@@ -208,6 +223,8 @@ protected:
 	FTP_STATES		m_FtpState;		// FTP Control chanell state
 	CFTPLIST		m_LIST;			// FTP "LIST" helper object
 	CFTPRETR		m_RETR;			// FTP "RETR" helper object
+	BOOL			m_bFTPS;		// FTP over TLS (explicit AUTH TLS or implicit port 990)
+	BOOL			m_bImplicitTLS;	// Implicit TLS on port 990
 	BOOL			m_bPassive;		// Passive or Active FTP mode
 	BOOL			m_bSizeChecked;	// File size flag
 	BOOL			m_bMultiline;	// Processing multiline reply

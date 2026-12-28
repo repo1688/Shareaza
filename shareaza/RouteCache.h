@@ -12,7 +12,7 @@ public:
 	CRouteCacheItem();
 
 	CRouteCacheItem*	m_pNext;
-	uint32_t				m_tAdded;
+	uint64_t				m_tAdded;
 	Hashes::Guid		m_oGUID;
 	const CNeighbour*	m_pNeighbour;
 	SOCKADDR_IN			m_pEndpoint;
@@ -34,13 +34,13 @@ protected:
 	CRouteCacheItem*	m_pBuffer;
 	uint32_t				m_nBuffer;
 	uint32_t				m_nUsed;
-	uint32_t				m_tFirst;
-	uint32_t				m_tLast;
+	uint64_t				m_tFirst;
+	uint64_t				m_tLast;
 
 // Operations
 public:
 	CRouteCacheItem*	Find(const Hashes::Guid& oGUID);
-	CRouteCacheItem*	Add(const Hashes::Guid& oGUID, const CNeighbour* pNeighbour, const SOCKADDR* pEndpoint, uint32_t nTime = 0);
+	CRouteCacheItem*	Add(const Hashes::Guid& oGUID, const CNeighbour* pNeighbour, const SOCKADDR* pEndpoint, uint64_t nTime = 0);
 	void				Remove(CNeighbour* pNeighbour);
 	void				Resize(uint32_t nSize);
 	uint32_t				GetNextSize(uint32_t nDesired);
@@ -67,7 +67,7 @@ protected:
 	CRouteCacheTable*	m_pRecent;
 	CRouteCacheTable*	m_pHistory;
 
-	CRouteCacheItem*	Add(const Hashes::Guid& oGUID, const CNeighbour* pNeighbour, const SOCKADDR* pEndpoint, uint32_t tAdded);
+	CRouteCacheItem*	Add(const Hashes::Guid& oGUID, const CNeighbour* pNeighbour, const SOCKADDR* pEndpoint, uint64_t tAdded);
 
 // Operations
 public:

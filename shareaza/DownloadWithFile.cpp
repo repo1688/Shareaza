@@ -16,7 +16,7 @@
 
 CDownloadWithFile::CDownloadWithFile()
 	: m_bVerify		( TRI_UNKNOWN )
-	, m_tReceived	( GetTickCount() - Settings.Downloads.StarveTimeout + Settings.Connection.TimeoutTraffic )
+	, m_tReceived	( uv_hrtime() - (uint64_t)Settings.Downloads.StarveTimeout * 1000000ull + (uint64_t)Settings.Connection.TimeoutTraffic * 1000000ull )
 	, m_pFile		( new CFragmentedFile )
 	, m_nFileError	( ERROR_SUCCESS )
 {
@@ -492,7 +492,7 @@ BOOL CDownloadWithFile::GetRandomRange(QWORD& nOffset, QWORD& nLength) const
 BOOL CDownloadWithFile::SubmitData(QWORD nOffset, LPBYTE pData, QWORD nLength)
 {
 	SetModified();
-	m_tReceived = GetTickCount();
+	m_tReceived = uv_hrtime();
 
 	return WriteFile( nOffset, pData, nLength, NULL );
 }

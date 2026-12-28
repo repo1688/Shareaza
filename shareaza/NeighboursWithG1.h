@@ -25,7 +25,7 @@ private:
 	// The ping route and pong caches
 	CRouteCache m_oPingRoute;
 	CPongCache  m_oPongCache;
-	uint32_t		m_tLastPingOut; // When we last sent a multicast ping packet
+	uint64_t		m_tLastPingOut; // When we last sent a multicast ping packet
 
 public:
 	// Relay ping and pong packets to other neighbours

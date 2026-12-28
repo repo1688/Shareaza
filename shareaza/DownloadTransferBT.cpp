@@ -60,7 +60,7 @@ BOOL CDownloadTransferBT::Initiate()
 		return FALSE;
 	}
 	SetState( dtsConnecting );
-	m_tConnected	= GetTickCount();
+	m_tConnected	= uv_hrtime();
 	m_pHost			= m_pClient->m_pHost;
 	m_pHostIPv6		= m_pClient->m_pHostIPv6;
 	m_sAddress		= m_pClient->m_sAddress;
@@ -150,8 +150,8 @@ std::wstring CDownloadTransferBT::GetStateText(BOOL bLong)
 
 BOOL CDownloadTransferBT::OnRun()
 {
-	uint32_t tNow = GetTickCount();
-	BOOL bShowInterest	= ( tNow - m_tRunThrottle >= 2000 );
+	uint64_t tNow = uv_hrtime();
+	BOOL bShowInterest	= ( tNow - m_tRunThrottle >= 2000ull * 1000000ull );
 
 	QWORD nBlockSize	= m_pDownload->m_pTorrent.m_nBlockSize;
 	uint32_t nBlockCount	= m_pDownload->m_pTorrent.m_nBlockCount;
@@ -192,7 +192,7 @@ BOOL CDownloadTransferBT::OnRun()
 	}
 
 	if ( ( m_pDownload->GetSourceCount() < Settings.Downloads.SourcesWanted ) &&
-		 ( tNow >= m_tSourceRequest + Settings.BitTorrent.SourceExchangePeriod * 60 * 1000 ) )
+		 ( tNow >= m_tSourceRequest + (uint64_t)Settings.BitTorrent.SourceExchangePeriod * 60 * 1000000000ull ) )
 	{
 		m_tSourceRequest = tNow;
 

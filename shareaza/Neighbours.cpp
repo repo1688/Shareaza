@@ -79,7 +79,7 @@ std::wstring CNeighbours::GetNeighbourList(const wchar_t* szFormat) const
 		return std::wstring();
 
 	std::wstring strOutput;
-	uint32_t tNow = GetTickCount();
+	uint64_t tNow = uv_hrtime();
 
 	for ( POSITION pos = Neighbours.GetIterator() ; pos ; )
 	{
@@ -89,7 +89,7 @@ std::wstring CNeighbours::GetNeighbourList(const wchar_t* szFormat) const
 		{
 			std::wstring strNode;
 
-			uint32_t nTime = ( tNow - pNeighbour->m_tConnected ) / 1000;
+			uint32_t nTime = ( tNow - pNeighbour->m_tConnected ) / 1000000000ull;
 
 			strNode.resize( 512 );
 			int nWritten = _snwprintf_s( &strNode[ 0 ], strNode.size(), _TRUNCATE, szFormat,

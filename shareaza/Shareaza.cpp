@@ -828,7 +828,7 @@ void CShareazaApp::InitResources()
 
 	CryptAcquireContext( &m_hCryptProv, NULL, NULL, PROV_RSA_FULL, CRYPT_VERIFYCONTEXT );
 
-	srand( GetTickCount() );
+	srand( uv_hrtime() );
 }
 
 /////////////////////////////////////////////////////////////////////////////

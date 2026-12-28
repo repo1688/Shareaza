@@ -54,7 +54,8 @@ protected:
 	// https://[user[:password]@]host[:port]/[filepath], where {filepath} is a regular path or "/uri-res/N2R?hash"
 	BOOL	ParseHTTPS(const wchar_t* pszURL, BOOL bResolve);
 	// ftp://[user[:password]@]host[:port][/path]
-	BOOL	ParseFTP(const wchar_t* pszURL, BOOL bResolve);
+	BOOL	ParseFTP(const wchar_t* pszURL, BOOL bResolve, BOOL bFTPS = FALSE);
+	BOOL	ParseFTPS(const wchar_t* pszURL, BOOL bResolve);
 	// ed2kftp://[client_id@]address:port/{md4_hash}/{size}/
 	BOOL	ParseED2KFTP(const wchar_t* pszURL, BOOL bResolve);
 	// dchub://[login@]address:port/[filepath], where {filepath} can be a regular path or "files.xml.bz2" or "TTH:tiger_hash/size/"

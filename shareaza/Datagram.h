@@ -24,7 +24,7 @@ public:
 	uint16_t			m_nSequence;
 	uint8_t			m_nCount;
 	uint8_t			m_nLeft;
-	uint32_t			m_tStarted;
+	uint64_t			m_tStarted;
 public:
 	CBuffer**		m_pBuffer;
 	BOOL*			m_pLocked;

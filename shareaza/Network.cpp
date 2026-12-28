@@ -321,7 +321,7 @@ BOOL CNetwork::IsConnectedTo(const IN6_ADDR* pAddress) const
 		Transfers.IsConnectedTo( pAddress );
 }
 
-BOOL CNetwork::ReadyToTransfer(uint32_t tNow) const
+BOOL CNetwork::ReadyToTransfer(uint64_t tNow) const
 {
 	if ( !IsConnected() )
 		return FALSE;
@@ -336,9 +336,9 @@ BOOL CNetwork::ReadyToTransfer(uint32_t tNow) const
 
 	// We should wait a short time after starting the connection sequence before starting downloads
 	if ( Settings.Connection.SlowConnect )
-		return ( ( tNow - m_tStartedConnecting ) > 8000 );		// 8 seconds for XPsp2 users
+		return ( ( tNow - m_tStartedConnecting ) > 8000ull * 1000000ull );		// 8 seconds for XPsp2 users
 	else
-		return ( ( tNow - m_tStartedConnecting ) > 4000 );		// 4 seconds for others
+		return ( ( tNow - m_tStartedConnecting ) > 4000ull * 1000000ull );		// 4 seconds for others
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -360,7 +360,7 @@ BOOL CNetwork::Connect(BOOL bAutoConnect)
 	if ( IsConnected() )
 		return TRUE;
 
-	m_tStartedConnecting	= GetTickCount();
+	m_tStartedConnecting	= uv_hrtime();
 	BeginThread( "Network" );
 
 	return TRUE;
@@ -1211,7 +1211,7 @@ void CNetwork::OnRun()
 				continue;
 			}
 
-			uint32_t tNow = GetTickCount();
+			uint64_t tNow = uv_hrtime();
 			if ( Settings.Connection.EnableUPnP )
 			{
 				if ( m_bUPnPPortsForwarded == TRI_FALSE )
@@ -1227,7 +1227,7 @@ void CNetwork::OnRun()
 				}
 
 				// Refresh UPnP port mappings
-				if ( tNow > m_tUPnPMap + Settings.Connection.UPnPRefreshTime )
+				if ( tNow > m_tUPnPMap + (uint64_t)Settings.Connection.UPnPRefreshTime * 1000000ull )
 				{
 					MapPorts();
 					continue;
@@ -1639,11 +1639,11 @@ void CNetwork::OnQueryHits(CQueryHit* pHits)
 void CNetwork::RunJobs()
 {
 	// Spend here no more than 250 ms at once
-	uint32_t nStop = GetTickCount() + 250;
+	uint64_t nStop = uv_hrtime() + 250ull * 1000000ull;
 
 	CRazaSingleLock oJobLock( &m_pJobSection, TRUE );
 
-	while ( ! m_oJobs.empty() && GetTickCount() < nStop )
+	while ( ! m_oJobs.empty() && uv_hrtime() < nStop )
 	{
 		CJob oJob = m_oJobs.front();
 		m_oJobs.pop_front();
@@ -1958,7 +1958,7 @@ void CNetwork::Cleanup()
 
 void CNetwork::MapPorts()
 {
-	m_tUPnPMap = GetTickCount();
+	m_tUPnPMap = uv_hrtime();
 
 	if ( ! Settings.Connection.EnableUPnP )
 		return;
@@ -2003,7 +2003,7 @@ void CNetwork::OnMapSuccess()
 	wprintf( L"UPnP port mapping succeeded (tier %u).\n", m_nUPnPTier );
 
 	m_bUPnPPortsForwarded = TRI_TRUE;
-	m_tUPnPMap = GetTickCount();
+	m_tUPnPMap = uv_hrtime();
 }
 
 void CNetwork::OnMapFailed()
@@ -2011,5 +2011,5 @@ void CNetwork::OnMapFailed()
 	wprintf( L"UPnP port mapping failed (tier %u).\n", m_nUPnPTier );
 
 	m_bUPnPPortsForwarded = TRI_FALSE;
-	m_tUPnPMap = GetTickCount();
+	m_tUPnPMap = uv_hrtime();
 }

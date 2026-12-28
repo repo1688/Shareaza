@@ -85,8 +85,8 @@ CSearchPtr CSearchManager::Find(const Hashes::Guid& oGUID) const
 void CSearchManager::OnRun()
 {
 	// Don't run too often to avoid excess CPU use (and router flooding)
-	uint32_t tNow = GetTickCount();
-	if ( ( tNow - m_tLastTick ) < 125 ) return;
+	uint64_t tNow = uv_hrtime();
+	if ( ( tNow - m_tLastTick ) < 125ull * 1000000ull ) return;
 	m_tLastTick = tNow;
 
 	// Don't run if we aren't connected

@@ -108,10 +108,10 @@ BOOL CG2Neighbour::OnRun()
 	if ( ! CNeighbour::OnRun() )
 		return FALSE;
 
-	uint32_t tNow = GetTickCount();
+	uint64_t tNow = uv_hrtime();
 
 	// Check incoming LNI traffic
-	if ( m_nCountLNIIn == 0 && tNow - m_tConnected > Settings.Gnutella2.LNIPeriod * 3 )
+	if ( m_nCountLNIIn == 0 && tNow - m_tConnected > (uint64_t)Settings.Gnutella2.LNIPeriod * 3 * 1000000ull )
 	{
 		// No LNI packet was received during 3 periods (dead or anonymous host)
 		Close( IDS_CONNECTION_TIMEOUT_TRAFFIC );
@@ -119,9 +119,9 @@ BOOL CG2Neighbour::OnRun()
 	}
 
 	// Is it time to send TCP ping?
-	if ( tNow - m_tLastPingOut >= Settings.Gnutella2.PingRate &&
+	if ( tNow - m_tLastPingOut >= (uint64_t)Settings.Gnutella2.PingRate * 1000000ull &&
 	// But don't ping neighbour if we recently got any packets
-		tNow - m_tLastPacket >= Settings.Connection.TimeoutTraffic / 2 )
+		tNow - m_tLastPacket >= (uint64_t)Settings.Connection.TimeoutTraffic / 2 * 1000000ull )
 	{
 		Send( CG2Packet::New( G2_PACKET_PING ) );
 		m_tLastPingOut = tNow;
@@ -132,7 +132,7 @@ BOOL CG2Neighbour::OnRun()
 	if ( ( IsIPv6Host() ? Network.IsListeningIPv6() && Network.IsFirewalled(CHECK_UDP6)
 		: Network.IsListening() && Network.IsFirewalled(CHECK_UDP) ) &&
 		m_nCountRelayPingOut < 3 &&
-		tNow - m_tLastRelayPingOut >= Settings.Gnutella2.PingRate )
+		tNow - m_tLastRelayPingOut >= (uint64_t)Settings.Gnutella2.PingRate * 1000000ull )
 	{
 		CG2Packet* pPing = CG2Packet::New( G2_PACKET_PING, TRUE );
 		if ( IsIPv6Host() )
@@ -155,19 +155,19 @@ BOOL CG2Neighbour::OnRun()
 	}
 
 	// Is it time to send LNI?
-	if ( tNow - m_tLastLNIOut > Settings.Gnutella2.LNIPeriod )
+	if ( tNow - m_tLastLNIOut > (uint64_t)Settings.Gnutella2.LNIPeriod * 1000000ull )
 	{
 		SendLNI();
 	}
 
 	// Is it time to send KHL?
-	if ( tNow - m_tLastKHLOut > Settings.Gnutella2.KHLPeriod * ( Neighbours.IsG2Leaf() ? 3 : 1 ) )
+	if ( tNow - m_tLastKHLOut > (uint64_t)Settings.Gnutella2.KHLPeriod * ( Neighbours.IsG2Leaf() ? 3ull : 1ull ) * 1000000ull )
 	{
 		SendKHL();
 	}
 
 	// Is it time to send HAW?
-	if ( tNow - m_tLastHAWOut > Settings.Gnutella2.HAWPeriod &&
+	if ( tNow - m_tLastHAWOut > (uint64_t)Settings.Gnutella2.HAWPeriod * 1000000ull &&
 		m_nNodeType == ntNode && ! Neighbours.IsG2Leaf() &&
 		( Neighbours.IsG2Hub() || Neighbours.IsG2HubCapable() ) )
 	{
@@ -251,7 +251,7 @@ void CG2Neighbour::SendStartups()
 	}
 
 	Send( pPing, TRUE, TRUE );
-	m_tLastPingOut = GetTickCount();
+	m_tLastPingOut = uv_hrtime();
 
 	if ( IsIPv6Host() )
 		Datagrams.Send( &m_pHostIPv6, CG2Packet::New( G2_PACKET_PING ) );
@@ -355,7 +355,7 @@ BOOL CG2Neighbour::ProcessPackets(CBuffer* pInput)
 BOOL CG2Neighbour::OnPacket(CG2Packet* pPacket)
 {
 	m_nInputCount++;
-	m_tLastPacket = GetTickCount();
+	m_tLastPacket = uv_hrtime();
 
 	if ( IsIPv6Host() )
 		pPacket->SmartDump( &m_pHostIPv6, FALSE, FALSE, (DWORD_PTR)this );
@@ -413,7 +413,7 @@ BOOL CG2Neighbour::OnPacket(CG2Packet* pPacket)
 BOOL CG2Neighbour::OnPing(CG2Packet* pPacket, BOOL bTCP)
 {
 
-	uint32_t tNow = GetTickCount();
+	uint64_t tNow = uv_hrtime();
 	BOOL bRelay = FALSE;
 	BOOL bUDP = FALSE;
 	IN6_ADDR nAddressIPv6 = IN6ADDR_ANY_INIT;
@@ -455,7 +455,7 @@ BOOL CG2Neighbour::OnPing(CG2Packet* pPacket, BOOL bTCP)
 		if ( ! bRelay )
 		{
 			// This is a direct ping packet
-			if ( tNow - m_tLastPingIn < Settings.Gnutella1.PingFlood )
+			if ( tNow - m_tLastPingIn < (uint64_t)Settings.Gnutella1.PingFlood * 1000000ull )
 				// We are flooded
 				return TRUE;
 			m_tLastPingIn = tNow;
@@ -495,7 +495,7 @@ BOOL CG2Neighbour::OnPing(CG2Packet* pPacket, BOOL bTCP)
 	else if ( bRelay && bTCP )
 	{
 		// This is a TCP relayed ping packet
-		if ( tNow - m_tLastRelayedPingIn < Settings.Gnutella1.PingFlood )
+		if ( tNow - m_tLastRelayedPingIn < (uint64_t)Settings.Gnutella1.PingFlood * 1000000ull )
 			// We are flooded
 			return TRUE;
 		m_tLastRelayedPingIn = tNow;
@@ -513,7 +513,7 @@ BOOL CG2Neighbour::OnPing(CG2Packet* pPacket, BOOL bTCP)
 	else if ( ! bRelay && bTCP )
 	{
 		// This is a TCP relayed ping request packet
-		if ( tNow - m_tLastRelayPingIn < Settings.Gnutella1.PingFlood )
+		if ( tNow - m_tLastRelayPingIn < (uint64_t)Settings.Gnutella1.PingFlood * 1000000ull )
 			// We are flooded
 			return TRUE;
 		m_tLastRelayPingIn = tNow;
@@ -540,7 +540,7 @@ BOOL CG2Neighbour::OnPing(CG2Packet* pPacket, BOOL bTCP)
 				if ( pNeighbour2->m_nState == nrsConnected &&
 					 pNeighbour2 != this &&
 					 !pNeighbour2->m_bFirewalled &&
-					 tNow - pNeighbour2->m_tLastRelayedPingOut >= Settings.Gnutella2.PingRate )
+					 tNow - pNeighbour2->m_tLastRelayedPingOut >= (uint64_t)Settings.Gnutella2.PingRate * 1000000ull )
 				{
 					pG2Nodes.push_back(  pNeighbour2 );
 				}
@@ -598,7 +598,7 @@ void CG2Neighbour::SendLNI()
 {
 	Send( CreateLNIPacket( this ), TRUE, FALSE );
 
-	m_tLastLNIOut = GetTickCount();
+	m_tLastLNIOut = uv_hrtime();
 }
 
 CG2Packet* CG2Neighbour::CreateLNIPacket(CG2Neighbour* pOwner)
@@ -785,7 +785,7 @@ void CG2Neighbour::SendKHL()
 {
 	Send( CreateKHLPacket( this ), TRUE, TRUE );
 
-	m_tLastKHLOut = GetTickCount();
+	m_tLastKHLOut = uv_hrtime();
 }
 
 CG2Packet* CG2Neighbour::CreateKHLPacket(CG2Neighbour* pOwner)
@@ -1180,7 +1180,7 @@ void CG2Neighbour::SendHAW()
 
 	m_pGUIDCache->Add( oGUID, this );
 
-	m_tLastHAWOut = GetTickCount();
+	m_tLastHAWOut = uv_hrtime();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1286,8 +1286,8 @@ BOOL CG2Neighbour::SendQuery(const CQuerySearch* pSearch, CPacket* pPacket, BOOL
 
 BOOL CG2Neighbour::OnQuery(CG2Packet* pPacket)
 {
-	uint32_t tPrevQueryIn = m_tLastQueryIn;
-	m_tLastQueryIn = GetTickCount();
+	uint64_t tPrevQueryIn = m_tLastQueryIn;
+	m_tLastQueryIn = uv_hrtime();
 
 	CQuerySearchPtr pSearch = CQuerySearch::FromPacket( pPacket );
 	if ( ! pSearch  || pSearch->m_bDropMe )
@@ -1329,7 +1329,7 @@ BOOL CG2Neighbour::OnQuery(CG2Packet* pPacket)
 	}
 
 	if ( ( bUseUDP && ! Neighbours.CheckQuery( pSearch ) ) ||	// Too many UDP queries for one return address
-		 ( m_nNodeType == ntLeaf && m_tLastQueryIn < tPrevQueryIn + 5 * 1000 ) )	// Too many queries for this leaf (maximum 1 query per 5 seconds)
+		 ( m_nNodeType == ntLeaf && m_tLastQueryIn < tPrevQueryIn + 5ull * 1000000ull ) )	// Too many queries for this leaf (maximum 1 query per 5 seconds)
 	{
 		if ( m_nNodeType == ntLeaf )
 		{

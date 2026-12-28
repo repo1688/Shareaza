@@ -13,7 +13,7 @@ public:
 
 // Attributes
 public:
-	int32_t			m_nType;
+	int32_t		m_nType;
 	LPVOID		m_pValue;
 	int64_t		m_nValue;
 	QWORD		m_nPosition;

@@ -14,7 +14,10 @@ const wchar_t* protocolNames[] =
 	L"FTP",
 	L"BitTorrent",
 	L"Kademlia",
-	L"DC++"
+	L"DC++",
+	L"",
+	L"HTTPS",
+	L"FTPS"
 };
 
 const wchar_t* protocolAbbr[] =
@@ -27,7 +30,10 @@ const wchar_t* protocolAbbr[] =
 	L"FTP",
 	L"BT",
 	L"KAD",
-	L"DC++"
+	L"DC++",
+	L"",
+	L"HTTPS",
+	L"FTPS"
 };
 
 // Protocol resource IDs (for icons)
@@ -42,7 +48,9 @@ const UINT protocolIDs[] =
 	ID_NETWORK_BT,
 	ID_NETWORK_KAD,
 	ID_NETWORK_DC,
-	NULL
+	NULL,
+	ID_NETWORK_HTTP,
+	ID_NETWORK_FTP
 };
 
 // Protocol default ports
@@ -57,38 +65,33 @@ const uint16_t protocolPorts[] =
 	6881,	// BitTorrent
 	4662,	// Kademlia
 	411,	// DC++
-	0
+	0,		// (unused)
+	443,	// HTTPS
+	990		// FTPS (implicit TLS; explicit AUTH TLS also uses 21)
 };
+
+static int64_t GetQPCFrequency()
+{
+	LARGE_INTEGER freq;
+	if ( ! QueryPerformanceFrequency( &freq ) || freq.QuadPart <= 0 )
+		return 0;
+	return freq.QuadPart;
+}
 
 int64_t GetMicroCount()
 {
-	static int64_t Freq = 0;
-	static int64_t FirstCount = 0;
-	if ( Freq < 0 )
-	{
-		return GetTickCount() * 1000;
-	}
+	static const int64_t Freq = GetQPCFrequency();
 	if ( Freq == 0 )
-	{
-		if ( ! QueryPerformanceFrequency( (LARGE_INTEGER*)&Freq ) )
-		{
-			Freq = -1;
-			return GetMicroCount();
-		}
-		QueryPerformanceCounter( (LARGE_INTEGER*)&FirstCount );
-	}
-	int64_t Count = 0;
-	QueryPerformanceCounter( (LARGE_INTEGER*)&Count );
-	return ( 1000000 * ( Count - FirstCount ) ) / Freq;
+		return (int64_t)GetTickCount() * 1000;
+
+	LARGE_INTEGER count;
+	QueryPerformanceCounter( &count );
+	// Original code computed ( 1000000 * ( Count - FirstCount ) ) / Freq,
+	// which overflows signed 64-bit after ~10 days at a 10 MHz QPC frequency.
+	const int64_t sec = count.QuadPart / Freq;
+	const int64_t rem = count.QuadPart % Freq;
+	return sec * 1000000 + ( rem * 1000000 ) / Freq;
 }
-
-class InitGetMicroCount
-{
-public:
-	inline InitGetMicroCount() throw() { GetMicroCount(); }
-};
-
-InitGetMicroCount initGetMicroCount;
 
 static const UINT primes[] =
 {

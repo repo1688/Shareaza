@@ -34,7 +34,7 @@ void CDatagramIn::Create(const SOCKADDR_IN* pHost, uint8_t nFlags, uint16_t nSeq
 	m_nCount		= nCount;
 	m_nLeft			= nCount;
 
-	m_tStarted	= GetTickCount();
+	m_tStarted	= uv_hrtime();
 
 	if ( m_nBuffer < m_nCount )
 	{
@@ -59,7 +59,7 @@ void CDatagramIn::Create(const SOCKADDR_IN6* pHost, uint8_t nFlags, uint16_t nSe
 	m_nCount		= nCount;
 	m_nLeft			= nCount;
 
-	m_tStarted	= GetTickCount();
+	m_tStarted	= uv_hrtime();
 
 	if ( m_nBuffer < m_nCount )
 	{

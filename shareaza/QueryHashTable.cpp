@@ -51,7 +51,7 @@ void CQueryHashTable::Create()
 	delete [] m_pHash;
 
 	m_bLive		= true;
-	m_nCookie	= GetTickCount() + 1;
+	m_nCookie	= uv_hrtime() + 1;
 	m_nBits		= Settings.Library.QueryRouteSize;
 	m_nHash		= 1u << m_nBits;
 	m_pHash		= new uint8_t[ ( m_nHash + 31 ) / 8 ];
@@ -75,7 +75,7 @@ void CQueryHashTable::Clear()
 	if ( bGrouped )
 		QueryHashMaster.Remove( this );
 
-	m_nCookie	= GetTickCount() + 1;
+	m_nCookie	= uv_hrtime() + 1;
 	m_nCount	= 0;
 
 	FillMemory( m_pHash, ( m_nHash + 31 ) / 8, 0xFF );
@@ -187,7 +187,7 @@ bool CQueryHashTable::Merge(const CQueryHashTable* pSource)
 		}
 	}
 
-	m_nCookie = GetTickCount() + 1;
+	m_nCookie = uv_hrtime() + 1;
 
 	return true;
 }
@@ -279,7 +279,7 @@ bool CQueryHashTable::Merge(const CQueryHashGroup* pSource)
 		}
 	}
 
-	m_nCookie = GetTickCount();
+	m_nCookie = uv_hrtime();
 
 	return true;
 }
@@ -672,7 +672,7 @@ bool CQueryHashTable::OnReset(CPacket* pPacket)
 		QueryHashMaster.Add( this );
 
 	m_bLive		= false;
-	m_nCookie	= GetTickCount();
+	m_nCookie	= uv_hrtime();
 	m_nCount	= 0;
 
 	m_pBuffer->Clear();
@@ -874,7 +874,7 @@ bool CQueryHashTable::OnPatch(CPacket* pPacket)
 	}
 
 	m_bLive		= true;
-	m_nCookie	= GetTickCount();
+	m_nCookie	= uv_hrtime();
 
 	if ( bGroup )
 		QueryHashMaster.Invalidate();
@@ -1091,7 +1091,7 @@ void CQueryHashTable::AddExactString(const std::wstring& strString)
 	uint8_t nMask	= uint8_t( 1 << ( nHash & 7 ) );
 	if ( *pHash & nMask )
 	{
-		m_nCookie = GetTickCount();
+		m_nCookie = uv_hrtime();
 		++m_nCount;
 		*pHash &= ~nMask;
 	}

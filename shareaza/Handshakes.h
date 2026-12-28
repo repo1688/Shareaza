@@ -23,7 +23,7 @@ public:
 
 protected:
 	uint32_t m_nStableCount;				// The number of connections our listening socket has received
-	uint32_t m_tStableTime;				// The time at least one has been connected (do)
+	uint64_t m_tStableTime;				// The time at least one has been connected (do)
 	SOCKET m_hSocket;					// Our one listening socket
 	SOCKET m_hSocketIPv6;				// Our one listening socket
 	CListCompat< CHandshake* > m_pList;		// The list of pointers to CHandshake objects

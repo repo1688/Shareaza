@@ -22,9 +22,9 @@ public:
 	CBTInfo		m_pTorrent;
 	BOOL		m_bTorrentRequested;
 	BOOL		m_bTorrentStarted;
-	uint32_t		m_tTorrentTracker;
-	uint32_t		m_tTorrentSources;
-	uint32_t		m_tTorrentSourcesDHT;
+	uint64_t		m_tTorrentTracker;
+	uint64_t		m_tTorrentSources;
+	uint64_t		m_tTorrentSourcesDHT;
 	QWORD		m_nTorrentUploaded;
 	QWORD		m_nTorrentDownloaded;
 	BOOL		m_bTorrentTrackerError;
@@ -40,7 +40,7 @@ protected:
 	std::unique_ptr< uint8_t []>		m_pTorrentBlock;
 private:
 	CListCompat< CUploadTransferBT* >	m_pTorrentUploads;
-	uint32_t						m_tTorrentChoke;
+	uint64_t						m_tTorrentChoke;
 	bool						m_bZerosBlocksChecked;
 
 // Operations
@@ -54,7 +54,7 @@ public:
 	BOOL			UploadExists(in6_addr* pIPv6) const;
 	BOOL			UploadExists(const Hashes::BtGuid& oGUID) const;
 	virtual void	OnTrackerEvent(bool bSuccess, const wchar_t* pszReason, const wchar_t* pszTip, CBTTrackerRequest* pEvent);
-	void			ChokeTorrent(uint32_t tNow = 0);
+	void			ChokeTorrent(uint64_t tNow = 0);
 	CDownloadTransferBT*	CreateTorrentTransfer(CBTClient* pClient);
 	CBTPacket*		CreateBitfieldPacket();
 	// Apply new .torrent file to download or update from existing one
@@ -71,7 +71,7 @@ public:
 	}
 
 protected:
-	void			RunTorrent(uint32_t tNow);
+	void			RunTorrent(uint64_t tNow);
 	void			SendCompleted();
 	void			CloseTorrent();
 	void			CloseTorrentUploads();

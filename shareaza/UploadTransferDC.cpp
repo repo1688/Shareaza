@@ -102,13 +102,13 @@ BOOL CUploadTransferDC::OnRun()
 	if ( ! CUploadTransfer::OnRun() )
 		return FALSE;
 
-	uint32_t tNow = GetTickCount();
+	uint64_t tNow = uv_hrtime();
 
 	switch ( m_nState )
 	{
 	case upsReady:
 	case upsRequest:
-		if ( tNow > m_tRequest + Settings.Connection.TimeoutHandshake )
+		if ( tNow > m_tRequest + (uint64_t)Settings.Connection.TimeoutHandshake * 1000000ull )
 		{
 			Close( IDS_UPLOAD_REQUEST_TIMEOUT );
 			return FALSE;
@@ -116,12 +116,12 @@ BOOL CUploadTransferDC::OnRun()
 		break;
 
 	case upsQueued:
-		if ( tNow > m_tRequest + Settings.DC.DequeueTime )
+		if ( tNow > m_tRequest + (uint64_t)Settings.DC.DequeueTime * 1000000ull )
 		{
 			Close( IDS_UPLOAD_QUEUE_TIMEOUT );
 			return FALSE;
 		}
-		else if ( tNow > m_tRankingCheck + 5 * 1000 ) // Re-check every 5 seconds
+		else if ( tNow > m_tRankingCheck + 5ull * 1000000ull ) // Re-check every 5 seconds
 		{
 			return CheckRanking();
 		}
@@ -131,7 +131,7 @@ BOOL CUploadTransferDC::OnRun()
 	case upsResponse:
 	case upsBrowse:
 	case upsTigerTree:
-		if ( tNow > m_mOutput.tLast + Settings.Connection.TimeoutTraffic )
+		if ( tNow > m_mOutput.tLast + (uint64_t)Settings.Connection.TimeoutTraffic * 1000000ull )
 		{
 			Close( IDS_UPLOAD_TRAFFIC_TIMEOUT );
 			return FALSE;
@@ -168,7 +168,7 @@ BOOL CUploadTransferDC::OnWrite()
 			Uploads.SetStable( GetAverageSpeed() );
 
 			m_nState = upsRequest;
-			m_tRequest = GetTickCount();
+			m_tRequest = uv_hrtime();
 
 			m_pBaseFile->AddFragment( m_nOffset, m_nLength );
 
@@ -197,7 +197,7 @@ BOOL CUploadTransferDC::OnWrite()
 	{
 		// Current transfer completed
 		m_nState	= ( m_nState == upsPreQueue ) ? upsQueued : upsRequest;
-		m_tRequest	= GetTickCount();
+		m_tRequest	= uv_hrtime();
 	}
 
 	return TRUE;
@@ -226,7 +226,7 @@ BOOL CUploadTransferDC::OnUpload(const std::string& strType, const std::string& 
 	m_pClient->m_mInput.pLimit	= &Settings.Bandwidth.Request;
 	m_pClient->m_mOutput.pLimit = &m_nBandwidth;
 
-	m_tRequest = GetTickCount();
+	m_tRequest = uv_hrtime();
 
 	BOOL bZip = ( strOptions.find("ZL1") != std::string::npos );
 
@@ -327,7 +327,7 @@ BOOL CUploadTransferDC::CheckRanking()
 {
 	assert( m_nState == upsQueued );
 
-	m_tRankingCheck = GetTickCount();
+	m_tRankingCheck = uv_hrtime();
 
 	int32_t nPosition = UploadQueues.GetPosition( this, TRUE );
 	if ( nPosition < 0 )
@@ -339,7 +339,7 @@ BOOL CUploadTransferDC::CheckRanking()
 	else if ( nPosition == 0 )
 	{
 		// Ready to send
-		m_tRankingCheck += 60*1000;
+		m_tRankingCheck += 60ull * 1000000ull;
 
 		if ( m_pClient->IsOnline() )
 			return SendFile();
@@ -425,7 +425,7 @@ BOOL CUploadTransferDC::RequestFile(CLibraryFile* pFile, QWORD nOffset, QWORD nL
 
 		StartSending( upsPreQueue );
 
-		m_tRankingCheck = GetTickCount();
+		m_tRankingCheck = uv_hrtime();
 
 		return TRUE;
 	}

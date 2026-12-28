@@ -19,7 +19,7 @@
 #include "GProfile.h"
 
 // Set Z_TIMER to 1/5th of a second
-#define Z_TIMER 200
+#define Z_TIMER 200000000ull
 
 //////////////////////////////////////////////////////////////////////
 // CNeighbour construction
@@ -109,7 +109,7 @@ CNeighbour::CNeighbour(PROTOCOLID nProtocol, CNeighbour* pBase)
 	, m_nFileVolume				( pBase->m_nFileVolume )
 	, m_pQueryTableRemote		( m_bQueryRouting ? new CQueryHashTable : NULL )
 	, m_pQueryTableLocal		( m_bQueryRouting ? new CQueryHashTable : NULL )
-	, m_tLastPacket				( GetTickCount() )
+	, m_tLastPacket				( uv_hrtime() )
 	, m_pZInput					( pBase->m_pZInput )	// transfer of ownership
 	, m_pZOutput				( pBase->m_pZOutput )	// transfer of ownership
 	, m_nZInput					( pBase->m_nZInput )	// transfer of ownership
@@ -242,11 +242,11 @@ BOOL CNeighbour::OnRun()
 	if ( ! CConnection::OnRun() )
 		return FALSE;
 
-	uint32_t tNow = GetTickCount();
+	uint64_t tNow = uv_hrtime();
 
 	if ( m_nState == nrsConnecting )
 	{
-		if ( tNow - m_tConnected > Settings.Connection.TimeoutConnect )
+		if ( tNow - m_tConnected > (uint64_t)Settings.Connection.TimeoutConnect * 1000000ull )
 		{
 			Close( IDS_CONNECTION_TIMEOUT_CONNECT );
 			return FALSE;
@@ -254,7 +254,7 @@ BOOL CNeighbour::OnRun()
 	}
 	else if ( m_nState < nrsConnected )
 	{
-		if ( tNow - m_tConnected > Settings.Connection.TimeoutHandshake )
+		if ( tNow - m_tConnected > (uint64_t)Settings.Connection.TimeoutHandshake * 1000000ull )
 		{
 			Close( IDS_HANDSHAKE_TIMEOUT );
 			return FALSE;
@@ -264,7 +264,7 @@ BOOL CNeighbour::OnRun()
 	{
 		if ( m_nProtocol != PROTOCOL_ED2K &&	// ED2K has no keep-alive
 			 m_nProtocol != PROTOCOL_DC &&		// DC++ has no keep-alive
-			 tNow - m_tLastPacket > Settings.Connection.TimeoutTraffic )
+			 tNow - m_tLastPacket > (uint64_t)Settings.Connection.TimeoutTraffic * 1000000ull )
 		{
 			// Close the connection, citing traffic timeout as the reason, and return false
 			Close( IDS_CONNECTION_TIMEOUT_TRAFFIC );
@@ -276,11 +276,11 @@ BOOL CNeighbour::OnRun()
 			// And if we have a local query table for this neighbour and its cookie isn't the master cookie (do)
 			 ( m_pQueryTableLocal != NULL && m_pQueryTableLocal->m_nCookie != QueryHashMaster.m_nCookie ) &&
 			// And it's been more than 60 seconds since the last update (do)
-			 ( tNow - m_pQueryTableLocal->m_nCookie > 60000 ) &&
+			 ( tNow - m_pQueryTableLocal->m_nCookie > 60000ull * 1000000ull ) &&
 			// And it's been more than 30 seconds since the master cookie (do)
-			 ( tNow - QueryHashMaster.m_nCookie > 30000 ||
+			 ( tNow - QueryHashMaster.m_nCookie > 30000ull * 1000000ull ||
 			// Or, the master cookie is a minute older than the local one (do)
-				QueryHashMaster.m_nCookie - m_pQueryTableLocal->m_nCookie > 60000 ||
+				QueryHashMaster.m_nCookie - m_pQueryTableLocal->m_nCookie > 60000ull * 1000000ull ||
 			// Or, the local query table is not live (do)
 				! m_pQueryTableLocal->m_bLive ) )
 		{
@@ -304,8 +304,8 @@ BOOL CNeighbour::OnRun()
 void CNeighbour::OnDropped()
 {
 	// Find out how many seconds it's been since this neighbour connected, and since it received the last packet
-	uint32_t nTime1 = ( GetTickCount() - m_tConnected ) / 1000;	// Time since connected in seconds
-	uint32_t nTime2 = ( GetTickCount() - m_tLastPacket ) / 1000;	// Time since last packet received in seconds
+	uint32_t nTime1 = ( uv_hrtime() - m_tConnected ) / 1000000000ull;	// Time since connected in seconds
+	uint32_t nTime2 = ( uv_hrtime() - m_tLastPacket ) / 1000000000ull;	// Time since last packet received in seconds
 
 	// Report these times in a message about the connection being dropped
 	wprintf( L"Dropped neighbour %s (%s), conn: %.2i:%.2i, packet: %.2i:%.2i\n", m_sAddress.c_str(), m_sUserAgent.c_str(), nTime1 / 60, nTime1 % 60, nTime2 / 60, nTime2 % 60 );
@@ -384,7 +384,7 @@ BOOL CNeighbour::OnWrite()
 	}
 
 	// If it's been more than 2 seconds since we've flushed the compressed output buffer to the remote computer, set the flag to do it next
-	uint32_t tNow = GetTickCount();
+	uint64_t tNow = uv_hrtime();
 	if ( tNow - m_tZOutput >= Z_TIMER ) m_bZFlush = TRUE;
 
 	// Loop until all the data in ZOutput has been compressed into Output

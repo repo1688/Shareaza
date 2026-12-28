@@ -32,7 +32,7 @@ public:
 	std::wstring		m_sCountryName;	// The full name of the country
 	BOOL		m_bInitiated;	// True if we initiated the connection, false if the remote computer connected to us
 	BOOL		m_bConnected;	// True when the socket is connected
-	uint32_t		m_tConnected;	// The tick count when the socket connection was made
+	uint64_t		m_tConnected;	// The tick count when the socket connection was made
 	SOCKET		m_hSocket;		// The actual Windows socket for the Internet connection to the remote computer
 	std::wstring		m_sUserAgent;	// The name of the program the remote computer is running
 	BOOL		m_bClientExtended;// Does the remote computer support extended functions i.e. running under Shareaza or compatible mod? In practice, this means can we use chat, browse, etc...
@@ -58,6 +58,8 @@ private:
 	CConnection(const CConnection&);
 	CConnection& operator=(const CConnection&);
 	SSL* sslConnection;
+	BOOL m_bTLSHandshaked;
+	BOOL m_bTLSClientStart;
 
 public:
 	inline CLockedBuffer GetInput() const throw()
@@ -290,6 +292,10 @@ public:
 	virtual BOOL ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort);
 	virtual BOOL SSLConnectTo(const IN_ADDR* pAddress, uint16_t nPort);
 	virtual BOOL SSLConnectTo(const IN6_ADDR* pAddress, uint16_t nPort);
+	// Native OpenSSL TLS helpers on an already-connected socket (FTPS / HTTPS)
+	BOOL PrepareTLS();
+	BOOL HandshakeTLS();
+	BOOL StartTLS();
 	virtual void AcceptFrom(SOCKET hSocket, SOCKADDR_IN* pHost); // Accept a connection from a remote computer
 	virtual void AcceptFrom(SOCKET hSocket, SOCKADDR_IN6* pHost); // Accept a connection from a remote computer
 	virtual void AttachTo(CConnection* pConnection);             // Copy a connection (do)
@@ -310,10 +316,10 @@ public:
 // Statics
 public:
 	// Hard-coded settings for the bandwidth transfer meter
-	static const uint32_t	METER_SECOND	= 1000ul;						// 1000 milliseconds is 1 second
-	static const uint32_t	METER_MINIMUM	= METER_SECOND / 10ul;			// Granuality of bandwidth meter, 1/10th of a second
-	static const uint32_t	METER_LENGTH	= 60ul;							// Number of slots in the bandwidth meter
-	static const uint32_t	METER_PERIOD	= METER_MINIMUM * METER_LENGTH;	// The time that the bandwidth meter keeps information for
+	static const uint64_t	METER_SECOND	= 1000000000ull;				// 1 second in nanoseconds (uv_hrtime)
+	static const uint64_t	METER_MINIMUM	= METER_SECOND / 10ull;			// Granuality of bandwidth meter, 1/10th of a second
+	static const uint64_t	METER_LENGTH	= 60ull;						// Number of slots in the bandwidth meter
+	static const uint64_t	METER_PERIOD	= METER_MINIMUM * METER_LENGTH;	// The time that the bandwidth meter keeps information for
 
 	// Keep track of how fast we are reading or writing bytes to a socket
 	typedef struct
@@ -323,21 +329,21 @@ public:
 
 		// Transfer statistics
 		uint32_t	nTotal;		// The total number of bytes read or written
-		uint32_t	tLast;		// The time the last read or write happened
+		uint64_t	tLast;		// The time the last read or write happened
 		uint32_t	nMeasure;	// The average speed in bytes per second over the last METER_PERIOD
 
 		// The arrays of byte counts and times
 		uint32_t			pHistory[METER_LENGTH];	// Records of a number of bytes transferred
-		uint32_t			pTimes[METER_LENGTH];	// The times each of these transfers happened
+		uint64_t			pTimes[METER_LENGTH];	// The times each of these transfers happened
 		uint32_t			nPosition;				// The next spot in the array to use
-		mutable uint32_t	tLastLimit;				// When we last calculated the limit
-		uint32_t			tLastSlot;				// When we started using this time slot
+		mutable uint64_t	tLastLimit;				// When we last calculated the limit
+		uint64_t			tLastSlot;				// When we started using this time slot
 
-		void	Add(const uint32_t nBytes, const uint32_t tNow);					// Add to History and Time arrays
-		uint32_t	CalculateLimit (uint32_t tNow, bool bMaxMode = true) const;	// Work out the limit
-		uint32_t	CalculateUsage (uint32_t tTime ) const;						// Work out the meter usage from a given time
+		void	Add(const uint32_t nBytes, const uint64_t tNow);					// Add to History and Time arrays
+		uint32_t	CalculateLimit (uint64_t tNow, bool bMaxMode = true) const;	// Work out the limit
+		uint32_t	CalculateUsage (uint64_t tTime ) const;						// Work out the meter usage from a given time
 																			// ( optimal for time periods more than METER_LENGTH / 2 )
-		uint32_t	CalculateUsage (uint32_t tTime, bool bShortPeriod ) const;		// Work out the meter usage from a given time
+		uint32_t	CalculateUsage (uint64_t tTime, bool bShortPeriod ) const;		// Work out the meter usage from a given time
 																			// ( optimal for time periods less than METER_LENGTH / 2 )
 	} TCPBandwidthMeter;
 
