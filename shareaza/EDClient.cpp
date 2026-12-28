@@ -1501,8 +1501,8 @@ BOOL CEDClient::OnAskSharedDirs(CEDPacket* /*pPacket*/)
 		CRazaSingleLock oLock( &Library.m_pSection );
 		if ( oLock.Lock( 1000 ) )
 		{
-			CListCompat< std::wstring > oFolderPath;
-			CListCompat< CLibraryFolder* > oFolders;
+			std::list< std::wstring > oFolderPath;
+			std::list< CLibraryFolder* > oFolders;
 			for ( POSITION pos = LibraryFolders.GetFolderIterator() ; pos ; )
 			{
 				oFolders.push_back( LibraryFolders.GetNextFolder( pos ) );
@@ -1528,9 +1528,8 @@ BOOL CEDClient::OnAskSharedDirs(CEDPacket* /*pPacket*/)
 			{
 				pReply->WriteLongLE( (uint32_t)oFolderPath.size() );
 
-				for ( POSITION pos = oFolderPath.GetHeadPosition(); pos ; )
+				for ( const std::wstring& sPath : oFolderPath )
 				{
-					std::wstring sPath = oFolderPath.GetNext( pos );
 					pReply->WriteEDString( sPath.c_str(), m_bEmUnicode );
 				}
 

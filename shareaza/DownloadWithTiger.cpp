@@ -348,10 +348,9 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 
 		// Try to calculate offset of file by best fit
 		QWORD qwOffset = 0;
-		for ( POSITION pos = m_pTorrent.m_pFiles.GetHeadPosition() ; pos ; )
+		for ( const CBTInfo::CBTFile* pFile : m_pTorrent.m_pFiles )
 		{
-			const CBTInfo::CBTFile* pFile = m_pTorrent.m_pFiles.GetNext( pos );
-
+			
 			const std::wstring& sFileName = pFile->GetBestPath();
 			if ( pFile->m_nSize == qwSourceLength && ! sFileName.empty() && _wcsicmp( sFileName.c_str(), szFilename ) == 0 )
 			{
@@ -366,10 +365,9 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 		if ( ! bFound )
 		{
 			qwOffset = 0;
-			for ( POSITION pos = m_pTorrent.m_pFiles.GetHeadPosition() ; pos ; )
+			for ( const CBTInfo::CBTFile* pFile : m_pTorrent.m_pFiles )
 			{
-				const CBTInfo::CBTFile* pFile = m_pTorrent.m_pFiles.GetNext( pos );
-
+				
 				const std::wstring sFileName = PathFindFileName( pFile->m_sPath.c_str() );
 				if ( pFile->m_nSize == qwSourceLength && _wcsicmp( sFileName.c_str(), sSourceName.c_str() ) == 0 )
 				{
@@ -385,10 +383,9 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 		if ( ! bFound )
 		{
 			qwOffset = 0;
-			for ( POSITION pos = m_pTorrent.m_pFiles.GetHeadPosition() ; pos ; )
+			for ( const CBTInfo::CBTFile* pFile : m_pTorrent.m_pFiles )
 			{
-				const CBTInfo::CBTFile* pFile = m_pTorrent.m_pFiles.GetNext( pos );
-
+				
 				if ( pFile->m_nSize == qwSourceLength )
 				{
 					// Found

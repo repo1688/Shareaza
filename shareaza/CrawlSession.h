@@ -14,7 +14,7 @@ public:
 // Attributes
 public:
 	BOOL		m_bActive;
-	CListCompat<CCrawlNode*> m_pNodes;
+	std::list< CCrawlNode* > m_pNodes;
 
 // Operations
 public:
@@ -45,7 +45,7 @@ public:
 	int32_t				m_nLeaves;
 	std::wstring			m_sNick;
 public:
-	CListCompat< CCrawlNode* > m_pNeighbours;
+	std::list< CCrawlNode* > m_pNeighbours;
 public:
 	uint64_t			m_tCrawled;
 	uint64_t			m_tResponse;

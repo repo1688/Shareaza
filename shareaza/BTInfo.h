@@ -93,7 +93,7 @@ public:
 	Hashes::BtPureHash* m_pBlockBTH;
 	QWORD		m_nTotalUpload;			// Total amount uploaded
 	QWORD		m_nTotalDownload;		// Total amount downloaded
-	CListCompat< CBTFile* > m_pFiles;			// List of files
+	std::list< CBTFile* > m_pFiles;			// List of files
 	UINT		m_nEncoding;
 	std::wstring		m_sComment;
 	uint32_t		m_tCreationDate;

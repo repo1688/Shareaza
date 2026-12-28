@@ -39,7 +39,7 @@ protected:
 	uint32_t		m_nTorrentSize;
 	uint8_t*						m_pTorrentBlock;
 private:
-	CListCompat< CUploadTransferBT* >	m_pTorrentUploads;
+	std::list< CUploadTransferBT* >	m_pTorrentUploads;
 	uint64_t						m_tTorrentChoke;
 	bool						m_bZerosBlocksChecked;
 

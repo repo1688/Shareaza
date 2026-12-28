@@ -21,7 +21,7 @@ public:
 	uint32_t		m_nFileLimit;
 	uint32_t		m_nTCPFlags;
 	uint32_t		m_nUDPFlags;
-	CListCompat< Hashes::Guid > m_pQueries;
+	std::list< Hashes::Guid > m_pQueries;
 	uint32_t		m_nFilesSent;
 
 // Operations

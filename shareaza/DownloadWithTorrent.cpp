@@ -515,9 +515,8 @@ void CDownloadWithTorrent::OnTrackerEvent(bool bSuccess, const wchar_t* pszReaso
 		m_pTorrent.SetTrackerSucceeded( tNow );
 
 		// Get new sources
-		for ( POSITION pos = pEvent->GetSources(); pos; )
+		for ( const CBTTrackerSource& pSource : pEvent->GetSources() )
 		{
-			const CBTTrackerSource& pSource = pEvent->GetNextSource( pos );
 			if ( pSource.IsIPV6Source() )
 				AddSourceBT( pSource.m_pPeerID, &pSource.m_pAddressIPv6.sin6_addr, ntohs( pSource.m_pAddressIPv6.sin6_port ) );
 			else
@@ -672,11 +671,8 @@ void CDownloadWithTorrent::RemoveUpload(CUploadTransferBT* pUpload)
 
 void CDownloadWithTorrent::CloseTorrentUploads()
 {
-	for ( POSITION pos = m_pTorrentUploads.GetHeadPosition() ; pos ; )
-	{
-		CUploadTransferBT* pUpload = m_pTorrentUploads.GetNext( pos );
-		pUpload->Close();
-	}
+	for ( auto it = m_pTorrentUploads.begin(); it != m_pTorrentUploads.end(); )
+		(*it++)->Close();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -686,7 +682,7 @@ void CDownloadWithTorrent::ChokeTorrent(uint64_t tNow)
 {
 	BOOL bChooseRandom = TRUE;
 	int32_t nTotalRandom = 0;
-	CListCompat< void* > pSelected;
+	std::list< void* > pSelected;
 
 	if ( ! tNow ) tNow = uv_hrtime();
 	if ( tNow > m_tTorrentChoke && tNow - m_tTorrentChoke < 2000ull * 1000000ull ) return;
@@ -706,9 +702,9 @@ void CDownloadWithTorrent::ChokeTorrent(uint64_t tNow)
 	}
 
 
-	for ( POSITION pos = m_pTorrentUploads.GetHeadPosition() ; pos ; )
+	for ( CUploadTransferBT* pTransfer : m_pTorrentUploads )
 	{
-		CUploadTransferBT* pTransfer = m_pTorrentUploads.GetNext( pos );
+		
 		if ( pTransfer->m_nProtocol != PROTOCOL_BT ) continue;
 
 		if ( pTransfer->m_nRandomUnchoke == 2 )
@@ -731,9 +727,9 @@ void CDownloadWithTorrent::ChokeTorrent(uint64_t tNow)
 	{
 		nTotalRandom = GetRandomNum( 0, nTotalRandom - 1 );
 
-		for ( POSITION pos = m_pTorrentUploads.GetHeadPosition() ; pos ; )
+		for ( CUploadTransferBT* pTransfer : m_pTorrentUploads )
 		{
-			CUploadTransferBT* pTransfer = m_pTorrentUploads.GetNext( pos );
+			
 			if ( pTransfer->m_nProtocol != PROTOCOL_BT ) continue;
 			if ( pTransfer->m_bInterested == FALSE ) continue;
 
@@ -758,9 +754,9 @@ void CDownloadWithTorrent::ChokeTorrent(uint64_t tNow)
 		CUploadTransferBT* pBest = NULL;
 		uint32_t nBest = 0;
 
-		for ( POSITION pos = m_pTorrentUploads.GetHeadPosition() ; pos ; )
+		for ( CUploadTransferBT* pTransfer : m_pTorrentUploads )
 		{
-			CUploadTransferBT* pTransfer = m_pTorrentUploads.GetNext( pos );
+			
 
 			if (	pTransfer->m_nProtocol == PROTOCOL_BT &&
 					pTransfer->m_bInterested &&
@@ -799,9 +795,9 @@ void CDownloadWithTorrent::ChokeTorrent(uint64_t tNow)
 		pSelected.push_back( pBest->m_pClient );
 	}
 
-	for ( POSITION pos = m_pTorrentUploads.GetHeadPosition() ; pos ; )
+	for ( CUploadTransferBT* pTransfer : m_pTorrentUploads )
 	{
-		CUploadTransferBT* pTransfer = m_pTorrentUploads.GetNext( pos );
+		
 		if ( pTransfer->m_nProtocol != PROTOCOL_BT ) continue;
 
 		pTransfer->SetChoke(	pTransfer->m_bInterested == TRUE &&
@@ -866,9 +862,9 @@ BOOL CDownloadWithTorrent::CheckTorrentRatio() const
 
 BOOL CDownloadWithTorrent::UploadExists(in_addr* pIP) const
 {
-	for ( POSITION pos = m_pTorrentUploads.GetHeadPosition() ; pos ; )
+	for ( CUploadTransferBT* pTransfer : m_pTorrentUploads )
 	{
-		CUploadTransferBT* pTransfer = m_pTorrentUploads.GetNext( pos );
+		
 
 		if ( ( pTransfer->m_nProtocol == PROTOCOL_BT ) &&
 			 ( pTransfer->m_nState != upsNull ) &&
@@ -880,9 +876,9 @@ BOOL CDownloadWithTorrent::UploadExists(in_addr* pIP) const
 
 BOOL CDownloadWithTorrent::UploadExists(in6_addr* pIPv6) const
 {
-	for ( POSITION pos = m_pTorrentUploads.GetHeadPosition() ; pos ; )
+	for ( CUploadTransferBT* pTransfer : m_pTorrentUploads )
 	{
-		CUploadTransferBT* pTransfer = m_pTorrentUploads.GetNext( pos );
+		
 
 		if ( ( pTransfer->m_nProtocol == PROTOCOL_BT ) &&
 			 ( pTransfer->m_nState != upsNull ) &&
@@ -894,9 +890,9 @@ BOOL CDownloadWithTorrent::UploadExists(in6_addr* pIPv6) const
 
 BOOL CDownloadWithTorrent::UploadExists(const Hashes::BtGuid& oGUID) const
 {
-	for ( POSITION pos = m_pTorrentUploads.GetHeadPosition() ; pos ; )
+	for ( CUploadTransferBT* pTransfer : m_pTorrentUploads )
 	{
-		CUploadTransferBT* pTransfer = m_pTorrentUploads.GetNext( pos );
+		
 
 		if ( ( pTransfer->m_nProtocol == PROTOCOL_BT ) &&
 			 ( pTransfer->m_nState != upsNull ) &&

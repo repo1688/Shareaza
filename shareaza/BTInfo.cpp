@@ -565,7 +565,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 			const CBENode* pSubList = pAnnounceList->GetNode( nTier );
 			if ( ( pSubList ) && ( pSubList->IsType( CBENode::beList ) ) )
 			{
-				CListCompat< std::wstring > pTrackers;
+				std::list< std::wstring > pTrackers;
 				// Read in the trackers
 				for ( int32_t nTracker = 0 ; nTracker < pSubList->GetCount() ; nTracker++ )
 				{

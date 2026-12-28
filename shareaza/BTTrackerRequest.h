@@ -174,7 +174,7 @@ public:
 	SOCKADDR_IN6	m_pAddressIPv6;
 };
 
-typedef CListCompat< CBTTrackerSource > CBTTrackerSourceList;
+typedef std::list< CBTTrackerSource > CBTTrackerSourceList;
 
 //
 // BitTorrent tracker packet
@@ -272,19 +272,7 @@ public:
 	inline uint32_t GetInterval() const { return std::min( std::max( m_nInterval, uint32_t( 60 * 2 ) ), uint32_t( 60 * 60 ) ); }
 
 	// Retrieve peers
-	inline POSITION GetSources() const
-	{
-		if ( m_pSources.empty() ) return NULL;
-		return (POSITION)&( *m_pSources.begin() );
-	}
-	inline const CBTTrackerSource& GetNextSource(POSITION& rPosition) const
-	{
-		auto it = m_pSources.CItFromPos( rPosition );
-		const CBTTrackerSource& val = *it;
-		++it;
-		rPosition = ( it == m_pSources.end() ) ? NULL : CBTTrackerSourceList::PosFromIt( it );
-		return val;
-	}
+	inline const CBTTrackerSourceList& GetSources() const { return m_pSources; }
 
     static std::wstring Escape(const Hashes::BtHash& oBTH);
     static std::wstring Escape(const Hashes::BtGuid& oGUID);

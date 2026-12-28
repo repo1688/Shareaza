@@ -659,11 +659,11 @@ void CDownloadWithFile::ToXML(tinyxml2::XMLElement* pNode)
 		if ( static_cast< CDownload* >( this )->IsTorrent() )
 		{
 			CBTInfo& oInfo = static_cast< CDownload* >( this )->m_pTorrent;
-			for ( POSITION pos = oInfo.m_pFiles.GetHeadPosition() ; pos ; ++nIndex )
+			for ( CBTInfo::CBTFile* pBTFile : oInfo.m_pFiles )
 			{
-				CBTInfo::CBTFile* pBTFile = oInfo.m_pFiles.GetNext( pos );
-				if ( m_pFile && m_pFile->GetName( nIndex ).empty() )
-					m_pFile->SetName( nIndex, pBTFile->m_sPath.c_str() );
+				const uint32_t nFileIndex = nIndex++;
+				if ( m_pFile && m_pFile->GetName( nFileIndex ).empty() )
+					m_pFile->SetName( nFileIndex, pBTFile->m_sPath.c_str() );
 			}
 		}
 		else

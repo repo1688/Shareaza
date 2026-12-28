@@ -284,9 +284,8 @@ BOOL CFragmentedFile::Open(const CBTInfo& oInfo, BOOL bWrite)
 		nOffset += oInfo.m_nSize;
 	}
 
-	for ( POSITION pos = oInfo.m_pFiles.GetHeadPosition() ; pos ; ++i )
+	for ( CBTInfo::CBTFile* pBTFile : oInfo.m_pFiles )
 	{
-		CBTInfo::CBTFile* pBTFile = oInfo.m_pFiles.GetNext( pos );
 		assert( pBTFile->m_nSize != SIZE_UNKNOWN );
 
 		std::wstring strSource;
@@ -331,6 +330,7 @@ BOOL CFragmentedFile::Open(const CBTInfo& oInfo, BOOL bWrite)
 		}
 
 		nOffset += pBTFile->m_nSize;
+		++i;
 	}
 
 	return TRUE;
