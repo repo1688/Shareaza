@@ -41,7 +41,7 @@ BOOL CUploadTransferDC::IsIdle() const
 	return ( m_nState < upsUploading );
 }
 
-void CUploadTransferDC::Close(UINT nError)
+void CUploadTransferDC::Close(const wchar_t* pszReason)
 {
 	if ( CDCClient* pClient = m_pClient )
 	{
@@ -52,7 +52,7 @@ void CUploadTransferDC::Close(UINT nError)
 
 	Cleanup();
 
-	CUploadTransfer::Close( nError );
+	CUploadTransfer::Close( pszReason );
 }
 
 void CUploadTransferDC::Cleanup(BOOL bDequeue)
@@ -93,7 +93,7 @@ void CUploadTransferDC::OnDropped()
 	}
 	else
 	{
-		Close( IDS_UPLOAD_DROPPED );
+		Close( L"Upload connection to %s was closed." );
 	}
 }
 
@@ -110,7 +110,7 @@ BOOL CUploadTransferDC::OnRun()
 	case upsRequest:
 		if ( tNow > m_tRequest + (uint64_t)Settings.Connection.TimeoutHandshake * 1000000ull )
 		{
-			Close( IDS_UPLOAD_REQUEST_TIMEOUT );
+			Close( L"Timed out waiting for request from upload host %s." );
 			return FALSE;
 		}
 		break;
@@ -118,7 +118,7 @@ BOOL CUploadTransferDC::OnRun()
 	case upsQueued:
 		if ( tNow > m_tRequest + (uint64_t)Settings.DC.DequeueTime * 1000000ull )
 		{
-			Close( IDS_UPLOAD_QUEUE_TIMEOUT );
+			Close( L"Offline queued upload host %s expired, removing." );
 			return FALSE;
 		}
 		else if ( tNow > m_tRankingCheck + 5ull * 1000000ull ) // Re-check every 5 seconds
@@ -133,7 +133,7 @@ BOOL CUploadTransferDC::OnRun()
 	case upsTigerTree:
 		if ( tNow > m_mOutput.tLast + (uint64_t)Settings.Connection.TimeoutTraffic * 1000000ull )
 		{
-			Close( IDS_UPLOAD_TRAFFIC_TIMEOUT );
+			Close( L"Closing upload connection %s due to lack of traffic." );
 			return FALSE;
 		}
 		break;
@@ -333,7 +333,7 @@ BOOL CUploadTransferDC::CheckRanking()
 	if ( nPosition < 0 )
 	{
 		// Invalid queue position, or queue deleted
-		Close( IDS_UPLOAD_DROPPED );
+		Close( L"Upload connection to %s was closed." );
 		return FALSE;
 	}
 	else if ( nPosition == 0 )

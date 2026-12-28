@@ -350,7 +350,7 @@ BOOL CNeighboursWithConnect::OnAccept(CConnection* pConnection)
 	{
 		pConnection->Write( _P("GNUTELLA/0.6 503 Duplicate connection\r\n\r\n") );
 		pConnection->LogOutgoing();
-		pConnection->DelayClose( IDS_CONNECTION_ALREADY_REFUSE );
+		pConnection->DelayClose( L"Refusing duplicate connection from %s." );
 		return TRUE;
 	}
 
@@ -378,6 +378,9 @@ void CNeighboursWithConnect::PeerPrune(PROTOCOLID nProtocol)
 	// True if we need more hub connections for either Gnutella or Gnutella2
 	BOOL bNeedMoreAnyProtocol = NeedMoreHubs( PROTOCOL_NULL );
 
+	// Collect connections to prune first: Close() removes entries from the index
+	std::list< CNeighbour* > pToClose;
+
 	// Loop through all the neighbours in the list
 	for ( const auto& entry : GetIndex() )
 	{
@@ -394,7 +397,7 @@ void CNeighboursWithConnect::PeerPrune(PROTOCOLID nProtocol)
 				if ( ! bNeedMore || pNeighbour->m_nState == nrsConnected )
 				{
 					// Drop this connection
-					pNeighbour->Close( IDS_CONNECTION_PEERPRUNE );
+					pToClose.push_back( pNeighbour );
 				}
 			}
 
@@ -405,10 +408,13 @@ void CNeighboursWithConnect::PeerPrune(PROTOCOLID nProtocol)
 			if ( pNeighbour->m_bInitiated )
 			{
 				// If we don't need any more hubs, on any protocol, drop this connection
-				if ( !bNeedMoreAnyProtocol ) pNeighbour->Close( IDS_CONNECTION_PEERPRUNE );
+				if ( !bNeedMoreAnyProtocol ) pToClose.push_back( pNeighbour );
 			}
 		}
 	}
+
+	for ( CNeighbour* pNeighbour : pToClose )
+		pNeighbour->Close( L"Closed connection with neighbour %s because it is not a hub." );
 }
 
 // Determines if we are a leaf on the Gnutella2 network right now
@@ -1033,6 +1039,9 @@ void CNeighboursWithConnect::Maintain()
 
 	uint32_t nCount[ PROTOCOL_LAST ][3] = {}, nLimit[ PROTOCOL_LAST ][3] = {};
 
+	// Collect leaf-to-leaf connections to prune after iterating the index
+	std::list< CNeighbour* > pToClose;
+
 	// Loop down the list of connected neighbours, sorting each by network and role and counting it
 	for ( const auto& entry : GetIndex() ) // We'll also prune leaf to leaf connections, which shouldn't happen
 	{
@@ -1046,13 +1055,13 @@ void CNeighboursWithConnect::Maintain()
 			if ( pNeighbour->m_nNodeType != ntHub && m_bG2Leaf && pNeighbour->m_nProtocol == PROTOCOL_G2 )
 			{
 				// Two leaves shouldn't connect, disconnect
-				pNeighbour->Close( IDS_CONNECTION_PEERPRUNE );
+				pToClose.push_back( pNeighbour );
 
 			} // We're both Gnutella leaves
 			else if ( pNeighbour->m_nNodeType != ntHub && m_bG1Leaf && pNeighbour->m_nProtocol == PROTOCOL_G1 )
 			{
 				// Two leaves shouldn't connect, disconnect
-				pNeighbour->Close( IDS_CONNECTION_PEERPRUNE );
+				pToClose.push_back( pNeighbour );
 
 			} // This connection is to a hub above us, or a hub just like us
 			else if ( pNeighbour->m_nNodeType != ntLeaf )
@@ -1080,6 +1089,9 @@ void CNeighboursWithConnect::Maintain()
 			nCount[ pNeighbour->m_nProtocol ][ ntNode ]++;
 		}
 	}
+
+	for ( CNeighbour* pNeighbour : pToClose )
+		pNeighbour->Close( L"Closed connection with neighbour %s because it is not a hub." );
 
 	// Set our "promoted to hub" timer
 	if ( m_bG2Hub == FALSE )

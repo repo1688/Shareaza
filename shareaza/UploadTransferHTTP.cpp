@@ -116,7 +116,7 @@ BOOL CUploadTransferHTTP::ReadRequest()
 
 		if ( uv_hrtime() - m_tRequest < tLimit )
 		{
-			Close( IDS_UPLOAD_BUSY_FAST );
+			Close( L"Queued upload %s is re-requesting too fast, closing connection." );
 			return FALSE;
 		}
 	}
@@ -126,7 +126,7 @@ BOOL CUploadTransferHTTP::ReadRequest()
 	if ( strLine.length() < 14 || nChar < 5 ||
 		 ( strLine.substr( 0,  4  ) != L"GET " && strLine.substr( 0,  5  ) != L"HEAD " ) )
 	{
-		Close( IDS_UPLOAD_NOHTTP );
+		Close( L"Upload host %s sent an invalid HTTP request." );
 		return FALSE;
 	}
 
@@ -302,7 +302,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 	else if ( Security.IsClientBanned( m_sUserAgent ) )
 	{
 		SendResponse( IDR_HTML_BROWSER );
-		Remove( FALSE, IDS_SECURITY_BANNED_USERAGENT );
+		Remove( FALSE, L"Client %s has a prohibited user agent \"%s\", banning." );
 		return FALSE;
 	}
 	else if ( m_bClientExtended )
@@ -311,7 +311,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		if ( m_bNotShareaza )
 		{
 			SendResponse( IDR_HTML_FILENOTFOUND );
-			Remove( FALSE, IDS_SECURITY_BANNED_USERAGENT );
+			Remove( FALSE, L"Client %s has a prohibited user agent \"%s\", banning." );
 			return FALSE;
 		}
 
@@ -1222,14 +1222,14 @@ BOOL CUploadTransferHTTP::OnRun()
 	case upsRequest:
 		if ( ! m_bKeepAlive && GetOutputLength() == 0 )
 		{
-			Close( IDS_UPLOAD_DROPPED );
+			Close( L"Upload connection to %s was closed." );
 			return FALSE;
 		}
 
 	case upsHeaders:
 		if ( tNow - m_tRequest > (uint64_t)Settings.Connection.TimeoutHandshake * 1000000ull )
 		{
-			Close( IDS_UPLOAD_REQUEST_TIMEOUT );
+			Close( L"Timed out waiting for request from upload host %s." );
 			return FALSE;
 		}
 		break;
@@ -1237,7 +1237,7 @@ BOOL CUploadTransferHTTP::OnRun()
 	case upsQueued:
 		if ( tNow - m_tRequest > (uint64_t)Settings.Uploads.QueuePollMax * m_nReaskMultiplier * 1000000ull )
 		{
-			Close( IDS_UPLOAD_REQUEST_TIMEOUT );
+			Close( L"Timed out waiting for request from upload host %s." );
 			return FALSE;
 		}
 		break;
@@ -1250,7 +1250,7 @@ BOOL CUploadTransferHTTP::OnRun()
 	case upsPreQueue:
 		if ( tNow - m_mOutput.tLast > (uint64_t)Settings.Connection.TimeoutTraffic * 1000000ull )
 		{
-			Close( IDS_UPLOAD_TRAFFIC_TIMEOUT );
+			Close( L"Closing upload connection %s due to lack of traffic." );
 			return FALSE;
 		}
 		break;
@@ -1279,7 +1279,7 @@ void CUploadTransferHTTP::OnDropped()
 		m_pBaseFile = NULL;
 	}
 
-	Close( IDS_UPLOAD_DROPPED );
+	Close( L"Upload connection to %s was closed." );
 }
 
 //////////////////////////////////////////////////////////////////////

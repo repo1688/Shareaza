@@ -45,7 +45,7 @@ protected:
 public:
 	virtual BOOL	Connect(CDownloadTransferBT* pDownloadTransfer);
 	virtual void	AttachTo(CConnection* pConnection);
-	virtual void	Close(UINT nError = 0);
+	virtual void	Close(const wchar_t* pszReason = NULL);
 
 	inline BOOL IsOnline() const
 	{

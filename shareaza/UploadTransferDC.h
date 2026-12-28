@@ -13,7 +13,7 @@ public:
 
 	CDCClient*		m_pClient;			// Upload owner
 
-	virtual void	Close(UINT nError = 0);
+	virtual void	Close(const wchar_t* pszReason = NULL);
 	virtual uint32_t	GetMeasuredSpeed();
 	virtual void	OnDropped();
 	virtual BOOL	OnRun();

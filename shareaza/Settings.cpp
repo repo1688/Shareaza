@@ -411,7 +411,7 @@ void CSettings::Load()
 	if ( _wcsicmp( Downloads.IncompletePath.c_str(), Downloads.CompletePath.c_str() ) == 0 )
 	{
 		std::wstring strMessage;
-		LoadString( strMessage, IDS_SETTINGS_FILEPATH_NOT_SAME );
+		strMessage = L"The complete and incomplete folders should not be the same";
 		MsgBox( strMessage.c_str(), MB_ICONEXCLAMATION );
 		// Downloads.IncompletePath = General.Path + L"\\Incomplete");
 	}

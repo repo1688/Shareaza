@@ -97,7 +97,7 @@ protected:
 
 public:
 	virtual void	AttachTo(CConnection* pConnection);
-	virtual void	Close(UINT nError = 0);
+	virtual void	Close(const wchar_t* pszReason = NULL);
 
 protected:
 	virtual BOOL	OnRun();

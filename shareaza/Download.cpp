@@ -383,55 +383,55 @@ std::wstring CDownload::GetDownloadStatus() const
 		if ( IsSeeding() )
 		{
 			if ( m_bTorrentTrackerError )
-				LoadString( strText, IDS_STATUS_TRACKERDOWN );
+				strText = L"Tracker Down";
 			else
-				LoadString( strText, IDS_STATUS_SEEDING );
+				strText = L"Seeding";
 		}
 		else
-			LoadString( strText, IDS_STATUS_COMPLETED );
+			strText = L"Completed";
 	}
 	else if ( IsPaused() )
 	{
 		if ( GetFileError() != ERROR_SUCCESS )
 			if ( IsMoving() )
-				LoadString( strText, IDS_STATUS_CANTMOVE );
+				strText = L"Can't Move";
 			else
-				LoadString( strText, IDS_STATUS_FILEERROR );
+				strText = L"File Error";
 		else
-			LoadString( strText, IDS_STATUS_PAUSED );
+			strText = L"Paused";
 	}
 	else if ( IsMoving() )
-		LoadString( strText, IDS_STATUS_MOVING );
+		strText = L"Moving";
 	else if ( IsStarted() && GetProgress() == 100.0f )
-		LoadString( strText, IDS_STATUS_VERIFYING );
+		strText = L"Verifying";
 	else if ( IsDownloading() )
 	{
 		uint32_t nTime = GetTimeRemaining();
 
 		if ( nTime == 0xFFFFFFFF )
-			LoadString( strText, IDS_STATUS_ACTIVE );
+			strText = L"Active";
 		else if ( nTime == 0 )
-			LoadString( strText, IDS_STATUS_DOWNLOADING );
+			strText = L"Downloading";
 		else if ( nTime > 86400 )
 			strText = std::format( L"{}:{:02}:{:02}:{:02}",  nTime / 86400,  ( nTime / 3600 ) % 24,  ( nTime / 60 ) % 60,  nTime % 60  );
 		else
 			strText = std::format( L"{}:{:02}:{:02}",  nTime / 3600,  ( nTime / 60 ) % 60,  nTime % 60  );
 	}
 	else if ( ! IsTrying() )
-		LoadString( strText, IDS_STATUS_QUEUED );
+		strText = L"Queued";
 	else if ( nSources > 0 )
-		LoadString( strText, IDS_STATUS_PENDING );
+		strText = L"Pending";
 	else if ( IsTorrent() )
 	{
 		if ( GetTaskType() == dtaskAllocate )
-			LoadString( strText, IDS_STATUS_CREATING );
+			strText = L"Creating";
 		else if ( m_bTorrentTrackerError )
-			LoadString( strText, IDS_STATUS_TRACKERDOWN );
+			strText = L"Tracker Down";
 		else
-			LoadString( strText, IDS_STATUS_TORRENT );
+			strText = L"Torrent";
 	}
 	else
-		LoadString( strText, IDS_STATUS_QUEUED );
+		strText = L"Queued";
 
 	return strText;
 }
@@ -446,12 +446,12 @@ std::wstring CDownload::GetDownloadSources() const
 	if ( IsCompleted() )
 	{
 		if ( m_bVerify == TRI_TRUE )
-			LoadString( strText, IDS_STATUS_VERIFIED );
+			strText = L"Verified";
 		else if ( m_bVerify == TRI_FALSE )
-			LoadString( strText, IDS_STATUS_UNVERIFIED );
+			strText = L"Unverified";
 	}
 	else if ( nTotalSources == 0 )
-		LoadString( strText, IDS_STATUS_NOSOURCES );
+		strText = L"(No Sources)";
 	else if ( nSources == nTotalSources )
 	{
 		std::wstring strSource;

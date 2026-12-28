@@ -48,7 +48,7 @@ private:
 	CRazaCriticalSection*	m_pOutputSection;
 	CBuffer*			m_pOutput;			// Data to send to the remote computer, will be compressed if we are sending the remote computer compressed data
 	int32_t			m_nQueuedRun;				// The queued run state of 0, 1, or 2 (do)
-	UINT		m_nDelayCloseReason;		// Reason for DelayClose()
+	const wchar_t*	m_pszDelayCloseReason;		// Reason for DelayClose()
 
 	CConnection(const CConnection&);
 	CConnection& operator=(const CConnection&);
@@ -296,8 +296,8 @@ public:
 	virtual void AcceptFrom(SOCKET hSocket, SOCKADDR_IN* pHost); // Accept a connection from a remote computer
 	virtual void AcceptFrom(SOCKET hSocket, SOCKADDR_IN6* pHost); // Accept a connection from a remote computer
 	virtual void AttachTo(CConnection* pConnection);             // Copy a connection (do)
-	virtual void Close(UINT nError = 0);		// Disconnect from the remote computer
-	virtual void DelayClose(UINT nError);		// Send the buffer then close the socket, record the error given
+	virtual void Close(const wchar_t* pszReason = NULL);		// Disconnect from the remote computer
+	virtual void DelayClose(const wchar_t* pszReason);		// Send the buffer then close the socket, record the error given
 
 	// Read and write data through the socket, and look at headers
 	virtual BOOL OnRun();                // (do) just returns true

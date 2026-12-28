@@ -197,14 +197,14 @@ void CDCClient::AttachTo(CConnection* pConnection)
 	DCClients.Add( this );
 }
 
-void CDCClient::Close(UINT nError)
+void CDCClient::Close(const wchar_t* pszReason)
 {
 	m_bLogin = FALSE;
 
 	m_mInput.pLimit = NULL;
 	m_mOutput.pLimit = NULL;
 
-	CTransfer::Close( nError );
+	CTransfer::Close( pszReason );
 }
 
 void CDCClient::Remove()
@@ -278,11 +278,11 @@ void CDCClient::OnDropped()
 	}
 	else if ( m_nState == nrsConnecting )
 	{
-		Close( IDS_CONNECTION_REFUSED );
+		Close( L"Unable to initiate a neighbour connection with %s (refused)." );
 	}
 	else
 	{
-		Close( IDS_CONNECTION_DROPPED );
+		Close( L"Neighbour %s dropped the connection unexpectedly." );
 	}
 }
 

@@ -694,7 +694,7 @@ void CLibraryFolder::Maintain(BOOL bAdd)
 		sIconFile = sIconResource;
 	}
 	sIconFile.erase( 0, sIconFile.find_first_not_of( L"\"" ) ), sIconFile.erase( sIconFile.find_last_not_of( L"\"" ) + 1 );
-	std::wstring sTip = LoadString( IDS_FOLDER_TIP );
+	std::wstring sTip = L"Files shared over the Internet";
 
 	std::wstring sDesktopINI( m_sPath + L"\\desktop.ini" );
 	uint32_t dwDesktopINIAttr = GetFileAttributes( sDesktopINI.c_str() );

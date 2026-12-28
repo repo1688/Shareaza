@@ -419,7 +419,7 @@ BOOL CUploads::OnAccept(CConnection* pConnection)
 			wprintf( L"Rejecting incoming connection from %s, remote interface disabled.\n", pConnection->m_sAddress.c_str() );
 
 			pConnection->SendHTML( IDR_HTML_FILENOTFOUND );
-			pConnection->DelayClose( IDS_CONNECTION_CLOSED );
+			pConnection->DelayClose( L"Closed connection with neighbour %s." );
 			return TRUE;
 		}
 
@@ -441,7 +441,7 @@ BOOL CUploads::OnAccept(CConnection* pConnection)
 		wprintf( L"Rejecting %s connection from %s, network core overloaded.\n", L"incoming", pConnection->m_sAddress.c_str() );
 
 	pConnection->SendHTML( IDR_HTML_BUSY );
-	pConnection->DelayClose( IDS_CONNECTION_CLOSED );
+	pConnection->DelayClose( L"Closed connection with neighbour %s." );
 	return TRUE;
 }
 

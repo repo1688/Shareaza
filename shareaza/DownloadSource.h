@@ -233,7 +233,7 @@ public:
 	{
 		ASSUME_LOCK( Transfers.m_pSection );
 		return ( m_pTransfer ? m_pTransfer->GetStateText( bLong ) :
-			LoadString( IDS_STATUS_UNKNOWN ) );
+			L"Unknown" );
 	}
 
 	// Source transfer current limit (zero - no limit)

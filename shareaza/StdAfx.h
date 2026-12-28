@@ -339,8 +339,6 @@ typedef std::list< std::wstring > StringIList;
 // Various string functions and classes
 #include "Strings.h"
 
-#undef IDC_HAND		// Defined in Windows.h->WinUser.h and in Resource.h
-
 #include "Resource.h"
 
 // 原 Shareaza.idl 中通过 cpp_quote 输出的日志级别与三态枚举，迁出以避免核心代码依赖 IDL。
@@ -439,7 +437,6 @@ extern const wchar_t* protocolNames[];
 // Protocol short names (4 symbols max)
 extern const wchar_t* protocolAbbr[];
 // Protocol resource IDs (for icons)
-extern const UINT protocolIDs[];
 // Protocol default ports
 extern const uint16_t protocolPorts[];
 
@@ -734,7 +731,6 @@ inline QWORD GetFileSize(const wchar_t* pszFile)
 // MB_RETRYCANCEL		| 0 - ask, 1 - IDRETRY, 2 - IDCANCEL
 // MB_CANCELTRYCONTINUE	| 0 - ask, 1 - IDCANCEL, 2 - IDTRYAGAIN, 3 - IDCONTINUE
 INT_PTR MsgBox(const wchar_t* lpszText, UINT nType = MB_OK, UINT nIDHelp = 0, uint32_t* pnDefault = NULL, uint32_t nTimer = 0);
-INT_PTR MsgBox(UINT nIDPrompt, UINT nType = MB_OK, UINT nIDHelp = 0, uint32_t* pnDefault = NULL, uint32_t nTimer = 0);
 
 
 #if defined _M_IX86

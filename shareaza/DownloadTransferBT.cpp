@@ -127,17 +127,17 @@ std::wstring CDownloadTransferBT::GetStateText(BOOL bLong)
 	if ( m_nState == dtsTorrent )
 	{
 		std::wstring str;
-		if ( ! m_bInterested ) LoadString( str, IDS_STATUS_UNINTERESTED );
-		else if ( m_bChoked ) LoadString( str, IDS_STATUS_CHOKED );
-		else LoadString( str, IDS_STATUS_REQUESTING );
+		if ( ! m_bInterested ) str = L"Uninterested";
+		else if ( m_bChoked ) str = L"Choked";
+		else str = L"Requesting";
 		return str;
 	}
 
 	if ( m_pClient->m_nRequested > 0 || m_oRequested.size() > 0 )
 	{
 		std::wstring str;
-		if ( ! m_bInterested ) LoadString( str, IDS_STATUS_UNINTERESTED );
-		else if ( m_bChoked ) LoadString( str, IDS_STATUS_CHOKED );
+		if ( ! m_bInterested ) str = L"Uninterested";
+		else if ( m_bChoked ) str = L"Choked";
 		else str = CDownloadTransfer::GetStateText( bLong );
 		str = std::format( L"{} ({}/{})",  str.c_str(),  m_pClient->m_nRequested,  m_oRequested.size()  );
 		return str;

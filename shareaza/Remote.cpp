@@ -697,7 +697,7 @@ void CRemote::PageDownloads()
 		Add( L"download_id", download_id.c_str() );
 		Add( L"download_filename", pDownload->GetDisplayName().c_str() );
 		Add( L"download_size", ( pDownload->m_nSize == SIZE_UNKNOWN ) ?
-			LoadString( IDS_STATUS_UNKNOWN ).c_str() : Settings.SmartVolume( pDownload->m_nSize ).c_str() );
+			L"Unknown" : Settings.SmartVolume( pDownload->m_nSize ).c_str() );
 		int32_t nProgress = int32_t( pDownload->GetProgress() );
 		str = std::format( L"{}",  nProgress  );
 		Add( L"download_percent", str.c_str() );
@@ -855,7 +855,7 @@ void CRemote::PageNetwork()
 	{
 		if ( CNeighbour* pNeighbour = Neighbours.Get( nNeighbourID ) )
 		{
-			pNeighbour->Close( IDS_CONNECTION_CLOSED );
+			pNeighbour->Close( L"Closed connection with neighbour %s." );
 		}
 	}
 	
@@ -890,13 +890,16 @@ void CRemote::PageNetworkNetwork(int32_t nID, bool* pbConnect, const wchar_t* ps
 	{
 		*pbConnect = FALSE;
 		
+		std::list< CNeighbour* > pToClose;
 		for ( const auto& entry : Neighbours.GetIndex() )
 		{
 			CNeighbour* pNeighbour = entry.second;
 			if ( pNeighbour->m_nProtocol == PROTOCOL_NULL ||
 				 pNeighbour->m_nProtocol == nID )
-				 pNeighbour->Close( IDS_CONNECTION_CLOSED );
+				 pToClose.push_back( pNeighbour );
 		}
+		for ( CNeighbour* pNeighbour : pToClose )
+			pNeighbour->Close( L"Closed connection with neighbour %s." );
 	}
 	
 	Add( L"network_id", str.c_str() );
@@ -930,18 +933,18 @@ void CRemote::PageNetworkNetwork(int32_t nID, bool* pbConnect, const wchar_t* ps
 		switch ( pNeighbour->m_nState )
 		{
 		case nrsConnecting:
-			LoadString( str, IDS_NEIGHBOUR_CONNECTING );
+			str = L"Connecting";
 			break;
 		case nrsHandshake1:
 		case nrsHandshake2:
 		case nrsHandshake3:
-			LoadString( str, IDS_NEIGHBOUR_HANDSHAKING );
+			str = L"Handshaking";
 			break;
 		case nrsRejected:
-			LoadString( str, IDS_NEIGHBOUR_REJECTED );
+			str = L"Rejected";
 			break;
 		case nrsClosing:
-			LoadString( str, IDS_NEIGHBOUR_CLOSING );
+			str = L"Closing";
 			break;
 		case nrsConnected:
 			{
@@ -954,7 +957,7 @@ void CRemote::PageNetworkNetwork(int32_t nID, bool* pbConnect, const wchar_t* ps
 			break;
 		case nrsNull:
 		default:
-			LoadString( str, IDS_NEIGHBOUR_UNKNOWN );
+			str = L"Unknown";
 			break;
 		}
 		Add( L"row_time", str.c_str() );

@@ -115,7 +115,7 @@ void CBTClient::AttachTo(CConnection* pConnection)
 //////////////////////////////////////////////////////////////////////
 // CBTClient close
 
-void CBTClient::Close(UINT nError)
+void CBTClient::Close(const wchar_t* pszReason)
 {
 	assert( this != NULL );
 
@@ -142,7 +142,7 @@ void CBTClient::Close(UINT nError)
 
 	m_pDownload = NULL;
 
-	CTransfer::Close( nError );
+	CTransfer::Close( pszReason );
 
 	delete this;
 }
@@ -185,7 +185,7 @@ BOOL CBTClient::OnRun()
 	{
 		if ( tNow - m_tConnected > (uint64_t)Settings.Connection.TimeoutConnect * 1000000ull )
 		{
-			Close( IDS_BT_CLIENT_CONNECT_TIMEOUT );
+			Close( L"Timed out connecting to BitTorrent client %s." );
 			return FALSE;
 		}
 	}
@@ -193,7 +193,7 @@ BOOL CBTClient::OnRun()
 	{
 		if ( tNow - m_tConnected > (uint64_t)Settings.Connection.TimeoutHandshake * 1000000ull )
 		{
-			Close( IDS_BT_CLIENT_HANDSHAKE_TIMEOUT );
+			Close( L"Timed out handshaking with BitTorrent client %s." );
 			return FALSE;
 		}
 	}
@@ -201,7 +201,7 @@ BOOL CBTClient::OnRun()
 	{
 		if ( tNow - m_mInput.tLast > (uint64_t)Settings.BitTorrent.LinkTimeout * 2 * 1000000ull )
 		{
-			Close( IDS_BT_CLIENT_LOST );
+			Close( L"Closing BitTorrent coupling with %s due to lack of traffic." );
 			return FALSE;
 		}
 		else if ( tNow - m_tLastKeepAlive > (uint64_t)Settings.BitTorrent.LinkPing * 1000000ull )
@@ -240,11 +240,11 @@ BOOL CBTClient::OnConnected()
 void CBTClient::OnDropped()
 {
 	if ( ! m_bConnected )
-		Close( IDS_BT_CLIENT_DROP_CONNECTING );
+		Close( L"BitTorrent connection to %s was dropped." );
 	else if ( ! m_bOnline )
-		Close( IDS_BT_CLIENT_DROP_HANDSHAKE );
+		Close( L"BitTorrent handshake with %s was dropped." );
 	else
-		Close( IDS_BT_CLIENT_DROP_CONNECTED );
+		Close( L"BitTorrent coupling with %s was dropped." );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -351,7 +351,7 @@ BOOL CBTClient::OnHandshake1()
 	// Read in the BT protocol header
 	if ( ! StartsWith( BT_PROTOCOL_HEADER, BT_PROTOCOL_HEADER_LEN ) )
 	{
-		Close( IDS_HANDSHAKE_FAIL );
+		Close( L"Handshake with %s failed due to invalid data on the wire." );
 		return FALSE;
 	}
 	RemoveFromInput( BT_PROTOCOL_HEADER_LEN );
@@ -374,12 +374,12 @@ BOOL CBTClient::OnHandshake1()
 
 		if ( validAndUnequal( oFileHash, m_pDownload->m_oBTH ) )
 		{	//Display an error and exit
-			Close( IDS_BT_CLIENT_WRONG_FILE );
+			Close( L"BitTorrent coupling with %s responded with the wrong file." );
 			return FALSE;
 		}
 		else if ( ! m_pDownload->IsTrying() && ! m_pDownload->IsSeeding() )
 		{	//Display an error and exit
-			Close( IDS_BT_CLIENT_INACTIVE_FILE );
+			Close( L"BitTorrent coupling with %s requested an inactive file." );
 			return FALSE;
 		}
 	}
@@ -392,27 +392,27 @@ BOOL CBTClient::OnHandshake1()
 
 		if ( m_pDownload == NULL )				// If we can't find the file
 		{	//Display an error and exit
-			Close( IDS_BT_CLIENT_UNKNOWN_FILE );
+			Close( L"BitTorrent coupling with %s requested an unknown file." );
 			return FALSE;
 		}
 		else if ( ! m_pDownload->IsTrying() && ! m_pDownload->IsSeeding() )	// If the file isn't active
 		{	//Display an error and exit
 			m_pDownload = NULL;
-			Close( IDS_BT_CLIENT_INACTIVE_FILE );
+			Close( L"BitTorrent coupling with %s requested an inactive file." );
 			return FALSE;
 		}
 		else if ( m_pHost.sin_addr.s_addr ? m_pDownload->UploadExists( &m_pHost.sin_addr ) : m_pDownload->UploadExists( &m_pHostIPv6.sin6_addr ) )	// If there is already an upload of this file to this client
 		{
 			// Display an error and exit
 			m_pDownload = NULL;
-			Close( IDS_BT_CLIENT_DUPLICATE );
+			Close( L"BitTorrent coupling with %s not accepted, a connection to this client already exists." );
 			return FALSE;
 		}
 		// The file isn't verified yet, close the connection
 		else if ( m_pDownload->m_bVerify != TRI_TRUE
 			&& ( m_pDownload->IsMoving() ||  m_pDownload->IsCompleted() ) )
 		{
-			Close( IDS_BT_CLIENT_INACTIVE_FILE );
+			Close( L"BitTorrent coupling with %s requested an inactive file." );
 			return FALSE;
 		}
 
@@ -421,7 +421,7 @@ BOOL CBTClient::OnHandshake1()
 		// (Prevent routers overloading for very popular torrents)
 		if ( ( m_pDownload->GetTransferCount( dtsCountTorrentAndActive ) ) > ( Settings.BitTorrent.DownloadConnections * 1.25 ) )
 		{
-			Close( IDS_BT_CLIENT_MAX_CONNECTIONS );
+			Close( L"BitTorrent coupling with %s not accepted, maximum connections reached." );
 			return FALSE;
 		}
 
@@ -451,7 +451,7 @@ BOOL CBTClient::OnHandshake2()
 
 	if ( Security.IsClientBanned( m_sUserAgent ) )
 	{
-		Close( IDS_SECURITY_BANNED_USERAGENT );
+		Close( L"Client %s has a prohibited user agent \"%s\", banning." );
 		return FALSE;
 	}
 
@@ -475,7 +475,7 @@ BOOL CBTClient::OnHandshake2()
 	{
 		if ( m_pDownload->UploadExists( m_oGUID ) )
 		{
-			Close( IDS_BT_CLIENT_DUPLICATE );
+			Close( L"BitTorrent coupling with %s not accepted, a connection to this client already exists." );
 			return FALSE;
 		}
 
@@ -493,7 +493,7 @@ BOOL CBTClient::OnHandshake2()
 				if ( m_pDownloadTransfer == NULL )
 				{
 					m_pDownload = NULL;
-					Close( IDS_BT_CLIENT_UNKNOWN_FILE );
+					Close( L"BitTorrent coupling with %s requested an unknown file." );
 					return FALSE;
 				}
 			}
@@ -521,7 +521,7 @@ BOOL CBTClient::OnHandshake2()
 	if ( ! m_pDownload->IsTorrent() ) // perhaps we just finished download; investigate this!
 	{
 		m_pDownload = NULL;
-		Close( IDS_BT_CLIENT_UNKNOWN_FILE );
+		Close( L"BitTorrent coupling with %s requested an unknown file." );
 		return FALSE;
 	}
 
@@ -1093,7 +1093,7 @@ BOOL CBTClient::OnBeHandshake(CBTPacket* pPacket)
 
 			if ( Security.IsClientBanned( m_sUserAgent ) )
 			{
-				Close( IDS_SECURITY_BANNED_USERAGENT );
+				Close( L"Client %s has a prohibited user agent \"%s\", banning." );
 				return FALSE;
 			}
 		}
@@ -1292,7 +1292,7 @@ BOOL CBTClient::OnExtendedHandshake(CBTPacket* pPacket)
 
 			if ( Security.IsClientBanned( m_sUserAgent ) )
 			{
-				Close( IDS_SECURITY_BANNED_USERAGENT );
+				Close( L"Client %s has a prohibited user agent \"%s\", banning." );
 				return FALSE;
 			}
 		}

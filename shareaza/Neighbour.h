@@ -112,10 +112,10 @@ public:
 	virtual BOOL	ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, BOOL bAutomatic);
 	virtual BOOL	ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort, BOOL bAutomatic);
 	virtual BOOL	Send(CPacket* pPacket, BOOL bRelease = TRUE, BOOL bBuffered = FALSE);
-	virtual void	Close(UINT nError = IDS_CONNECTION_CLOSED);
+	virtual void	Close(const wchar_t* pszReason = L"Closed connection with neighbour %s.");
 
 	// Send the buffer then close the socket, record the error given
-	virtual void	DelayClose(UINT nError);
+	virtual void	DelayClose(const wchar_t* pszReason);
 
 	// Validate query
 	virtual BOOL	SendQuery(const CQuerySearch* pSearch, CPacket* pPacket, BOOL bLocal);

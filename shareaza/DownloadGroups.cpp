@@ -50,7 +50,7 @@ CDownloadGroup* CDownloadGroups::GetSuperGroup()
 	CQuickLock pLock( m_pSection );
 
 	std::wstring strCaption;
-	LoadString( strCaption, IDS_GENERAL_ALL );
+	strCaption = L"All";
 
 	if ( m_pSuper != NULL )
 	{

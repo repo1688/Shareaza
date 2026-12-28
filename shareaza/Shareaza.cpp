@@ -290,7 +290,7 @@ BOOL CShareazaApp::InitInstance()
 
 	if ( m_cmdInfo.m_bHelp )
 	{
-		MsgBox( IDS_COMMANDLINE, MB_ICONINFORMATION | MB_OK );
+		MsgBox( L"Command-line options:\n\n-tray : Disable startup splash screen and send application to tray\n-nosplash : Disable startup splash screen\n-nowarn : Disable alpha (daily builds) version warning dialog\n-wait : Wait for other application instance exit\n\nInterface modes:\n\n-basic : Start application in Basic interface mode\n-tabbed : Start application in Tabbed interface mode\n-windowed : Start application in Windowed interface mode", MB_ICONINFORMATION | MB_OK );
 		return FALSE;
 	}
 
@@ -317,7 +317,7 @@ BOOL CShareazaApp::InitInstance()
 		if ( SchemaCache.Load() < 46 )
 		{
 			SplashAbort();
-			MsgBox( IDS_SCHEMA_LOAD_ERROR, MB_ICONHAND | MB_OK );
+			MsgBox( L"Failed to load metadata schemas. Please reinstall application.", MB_ICONHAND | MB_OK );
 			return FALSE;
 		}
 		if ( ! Settings.Library.SafeExecute.size() )
@@ -868,7 +868,7 @@ int32_t CShareazaApp::Run()
 void CShareazaApp::ShowStartupText()
 {
 	std::wstring strBody;
-	LoadString( strBody, IDS_SYSTEM_MESSAGE );
+	strBody = L"!Welcome to Shareaza (version) !\n.\nShareaza is completely free software.\nPlease use it responsibly and respect intellectual property law.\n.";
 
 	const std::wstring sPlaceholder = L"(version)";
 	const std::wstring sVersion = theApp.m_sVersion;
@@ -997,79 +997,17 @@ BOOL IsRunAsAdmin()
 /////////////////////////////////////////////////////////////////////////////
 // String functions
 
-BOOL LoadString(std::wstring& str, UINT nID)
-{
-	if ( nID == 0 )
-		return FALSE;
-	// Win32 资源字符串加载：::LoadStringW 返回写入的字符数（不含结尾 NULL）。
-	// 句柄传 NULL 表示使用创建当前进程时所使用的可执行文件（MSDN 保证）。
-	// 缓冲区从 256 起步，若恰好填满则说明可能被截断，倍增后重试。
-	uint32_t nCapacity = 256;
-	for ( ;; )
-	{
-		std::wstring buffer( nCapacity, L'\0' );
-		int32_t nLength = ::LoadStringW( NULL, nID, &buffer[ 0 ], (int32_t)buffer.size() );
-		if ( nLength <= 0 )
-		{
-			str.clear();
-			return FALSE;
-		}
-		if ( nLength < (int32_t)buffer.size() - 1 )
-		{
-			str.assign( buffer.data(), (size_t)nLength );
-			return TRUE;
-		}
-		// 缓冲区刚好填满（可能截断），扩大后重试
-		if ( nCapacity >= 0x10000 )
-		{
-			str.assign( buffer.data(), (size_t)nLength );
-			return TRUE;
-		}
-		nCapacity *= 2;
-	}
-}
-
-std::wstring LoadString(UINT nID)
-{
-	std::wstring str;
-	LoadString( str, nID );
-	return str;
-}
-
 BOOL LoadSourcesString(std::wstring& str, uint32_t num, bool bFraction)
 {
 	if ( bFraction )
-	{
-		return LoadString( str, IDS_STATUS_SOURCESOF );
-	}
+		str = L"sources";
 	else if ( num == 0 )
-	{
-		return LoadString( str, IDS_STATUS_NOSOURCES );
-	}
+		str = L"(No Sources)";
 	else if ( num == 1 )
-	{
-		return LoadString( str, IDS_STATUS_SOURCE );
-	}
-	else if ( ( ( num % 100 ) > 10) && ( ( num % 100 ) < 20 ) )
-	{
-		return LoadString( str, IDS_STATUS_SOURCES11TO19 );
-	}
+		str = L"source";
 	else
-	{
-		switch ( num % 10 )
-		{
-			case 0:
-				return LoadString( str, IDS_STATUS_SOURCESTENS );
-			case 1:
-				return LoadString( str, IDS_STATUS_SOURCES );
-			case 2:
-			case 3:
-			case 4:
-				return LoadString( str, IDS_STATUS_SOURCES2TO4 );
-			default:
-				return LoadString( str, IDS_STATUS_SOURCES5TO9 );
-		}
-	}
+		str = L"sources";
+	return TRUE;
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -1839,11 +1777,6 @@ INT_PTR MsgBox(const wchar_t* lpszText, UINT nType, UINT nIDHelp, uint32_t* pnDe
 		( ( nType & MB_ICONMASK ) == MB_ICONEXCLAMATION ) ? L"WARN" : L"INFO";
 	wprintf( L"[%s] %s\n", szLevel, lpszText ? lpszText : L"" );
 	return IDOK;
-}
-
-INT_PTR MsgBox(UINT nIDPrompt, UINT nType, UINT nIDHelp, uint32_t* pnDefault, uint32_t nTimer)
-{
-	return MsgBox( LoadString( nIDPrompt ).c_str(), nType, nIDHelp, pnDefault, nTimer );
 }
 
 /////////////////////////////////////////////////////////////////////////////

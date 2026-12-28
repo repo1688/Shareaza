@@ -107,15 +107,15 @@ void CNeighboursWithED2K::CloseDonkeys()
 {
 	CRazaSingleLock pLock( &Network.m_pSection, TRUE );
 
-	// Loop through the list of neighbours
+	// Collect eDonkey2000 neighbours first: Close() erases from the index
+	std::list< CEDNeighbour* > pToClose;
 	for ( const auto& entry : GetIndex() )
 	{
-		// Get the neighbour under the current position, and move to the next position
 		CEDNeighbour* pNeighbour = (CEDNeighbour*)entry.second;
-
-		// If this neighbour really is running eDonkey2000, close our connection to it
-		if ( pNeighbour->m_nProtocol == PROTOCOL_ED2K ) pNeighbour->Close();
+		if ( pNeighbour->m_nProtocol == PROTOCOL_ED2K ) pToClose.push_back( pNeighbour );
 	}
+	for ( CEDNeighbour* pNeighbour : pToClose )
+		pNeighbour->Close();
 }
 
 //////////////////////////////////////////////////////////////////////

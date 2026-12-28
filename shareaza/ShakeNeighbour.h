@@ -81,7 +81,7 @@ protected:
 									// Unknown if it hasn't sent us any headers like that yet
 
 	// Possibly not in use (do)
-	UINT	m_bDelayClose;			// This is DelayClose reason
+	const wchar_t*	m_pszDelayClose;	// This is DelayClose reason
 	QWORD	m_nHereIsTheBug;		// bypass
 	std::wstring	m_sTryUltrapeers;		// Storage of X-Try-Ultrapeers Header
 	std::wstring	m_sTryHubs;				// Storage of X-Try-Hubs Header
@@ -93,7 +93,7 @@ public:
 	virtual BOOL ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, BOOL bAutomatic = FALSE, BOOL bNoUltraPeer = FALSE); // Connect to an ip address and port number
 	virtual BOOL ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort, BOOL bAutomatic = FALSE, BOOL bNoUltraPeer = FALSE); // Connect to an ipv6 address and port number
 	virtual void AttachTo(CConnection* pConnection); // Copy the values from the given CConnection object into the CConnection core of this one
-	virtual void Close(UINT nError = IDS_CONNECTION_CLOSED); // Close the socket and log the reason the connection didn't work
+	virtual void Close(const wchar_t* pszReason = L"Closed connection with neighbour %s."); // Close the socket and log the reason the connection didn't work
 
 protected:
 

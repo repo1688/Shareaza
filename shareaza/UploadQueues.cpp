@@ -388,8 +388,8 @@ BOOL CUploadQueues::Load()
 	{
 		CQuickLock oLock( m_pSection );
 
-		LoadString( m_pTorrentQueue->m_sName, IDS_UPLOAD_QUEUE_TORRENT );
-		LoadString( m_pHistoryQueue->m_sName, IDS_UPLOAD_QUEUE_HISTORY );
+		m_pTorrentQueue->m_sName = L"Torrent Uploads";
+		m_pHistoryQueue->m_sName = L"Completed Uploads";
 	}
 
 	std::wstring strFile = Settings.General.UserPath + L"\\Data\\UploadQueues.dat";
@@ -476,7 +476,7 @@ void CUploadQueues::CreateDefault()
 
 #ifdef LAN_MODE
 	{
-		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_COMPLETE );
+		strQueueName = L"All Files";
 		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 40;
 		pQueue->m_nProtocols		= 0;
@@ -491,7 +491,7 @@ void CUploadQueues::CreateDefault()
 #else // LAN_MODE
 	if ( Settings.Connection.OutSpeed > 1200 )  // 1200 Kb/s (Massive connection)
 	{
-		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_ED2K_PARTIALS );
+		strQueueName = L"eDonkey Partials";
 		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 40;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_ED2K);
@@ -503,7 +503,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nRotateTime		= 10*60;
 		pQueue->m_bRewardUploaders	= TRUE;
 
-		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_ED2K_CORE );
+		strQueueName = L"eDonkey Core";
 		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 20;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_ED2K);
@@ -515,7 +515,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nRotateTime		= 10*60;
 		pQueue->m_bRewardUploaders	= TRUE;
 
-		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_PARTIAL_FILES );
+		strQueueName = L"Partial Files";
 		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 50;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
@@ -526,7 +526,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nRotateTime		= 5*60;
 		pQueue->m_bRewardUploaders	= TRUE;
 
-		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_SMALL_FILES );
+		strQueueName = L"Small Files";
 		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 10;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
@@ -537,7 +537,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nMaxTransfers		= 5;
 		pQueue->m_bRewardUploaders	= FALSE;
 
-		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_MEDIUM_FILES );
+		strQueueName = L"Medium Files";
 		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 10;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
@@ -549,7 +549,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nMaxTransfers		= 5;
 		pQueue->m_bRewardUploaders	= FALSE;
 
-		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_LARGE_FILES );
+		strQueueName = L"Large Files";
 		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 20;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
@@ -564,7 +564,7 @@ void CUploadQueues::CreateDefault()
 	}
 	else if ( Settings.Connection.OutSpeed > 800 )  // 800 Kb/s (Fast Broadband)
 	{
-		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_ED2K_PARTIALS );
+		strQueueName = L"eDonkey Partials";
 		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 40;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_ED2K);
@@ -576,7 +576,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nRotateTime		= 10*60;
 		pQueue->m_bRewardUploaders	= TRUE;
 
-		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_ED2K_CORE );
+		strQueueName = L"eDonkey Core";
 		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 20;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_ED2K);
@@ -588,7 +588,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nRotateTime		= 10*60;
 		pQueue->m_bRewardUploaders	= TRUE;
 
-		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_PARTIAL_FILES );
+		strQueueName = L"Partial Files";
 		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 50;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
@@ -599,7 +599,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nRotateTime		= 5*60;
 		pQueue->m_bRewardUploaders	= TRUE;
 
-		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_SMALL_FILES );
+		strQueueName = L"Small Files";
 		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 10;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
@@ -610,7 +610,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nMaxTransfers		= 4;
 		pQueue->m_bRewardUploaders	= FALSE;
 
-		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_MEDIUM_FILES );
+		strQueueName = L"Medium Files";
 		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 10;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
@@ -622,7 +622,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nMaxTransfers		= 4;
 		pQueue->m_bRewardUploaders	= FALSE;
 
-		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_LARGE_FILES );
+		strQueueName = L"Large Files";
 		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 20;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
@@ -637,7 +637,7 @@ void CUploadQueues::CreateDefault()
 	}
 	else if ( Settings.Connection.OutSpeed > 250 )  // >250 Kb/s (Good Broadband)
 	{
-		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_ED2K_PARTIALS );
+		strQueueName = L"eDonkey Partials";
 		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 30;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_ED2K);
@@ -649,7 +649,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nRotateTime		= 10*60;
 		pQueue->m_bRewardUploaders	= TRUE;
 
-		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_ED2K_CORE );
+		strQueueName = L"eDonkey Core";
 		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 10;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_ED2K);
@@ -661,7 +661,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nRotateTime		= 10*60;
 		pQueue->m_bRewardUploaders	= TRUE;
 
-		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_PARTIAL_FILES );
+		strQueueName = L"Partial Files";
 		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 30;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
@@ -672,7 +672,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nRotateTime		= 5*60;
 		pQueue->m_bRewardUploaders	= TRUE;
 
-		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_SMALL_FILES );
+		strQueueName = L"Small Files";
 		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 10;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
@@ -683,7 +683,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nMaxTransfers		= 4;
 		pQueue->m_bRewardUploaders	= FALSE;
 
-		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_LARGE_FILES );
+		strQueueName = L"Large Files";
 		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 30;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
@@ -698,7 +698,7 @@ void CUploadQueues::CreateDefault()
 	}
 	else if ( Settings.Connection.OutSpeed > 120 )  // >120 Kb/s (Average Broadband)
 	{
-		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_ED2K_PARTIALS );
+		strQueueName = L"eDonkey Partials";
 		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 30;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_ED2K);
@@ -710,7 +710,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nRotateTime		= 10*60;
 		pQueue->m_bRewardUploaders	= TRUE;
 
-		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_ED2K_CORE );
+		strQueueName = L"eDonkey Core";
 		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 10;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_ED2K);
@@ -722,7 +722,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nRotateTime		= 10*60;
 		pQueue->m_bRewardUploaders	= TRUE;
 
-		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_PARTIAL_FILES );
+		strQueueName = L"Partial Files";
 		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 30;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
@@ -733,7 +733,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nRotateTime		= 5*60;
 		pQueue->m_bRewardUploaders	= TRUE;
 
-		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_COMPLETE );
+		strQueueName = L"All Files";
 		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 40;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
@@ -747,7 +747,7 @@ void CUploadQueues::CreateDefault()
 	}
 	else if ( Settings.Connection.OutSpeed > 50 ) // >50 Kb/s (Slow Broadband/ISDN)
 	{
-		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_ED2K_CORE );
+		strQueueName = L"eDonkey Core";
 		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 20;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_ED2K);
@@ -759,7 +759,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nRotateTime		= 30*60;
 		pQueue->m_bRewardUploaders	= TRUE;
 
-		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_PARTIAL_FILES );
+		strQueueName = L"Partial Files";
 		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 20;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
@@ -771,7 +771,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nRotateTime		= 20*60;
 		pQueue->m_bRewardUploaders	= TRUE;
 
-		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_COMPLETE );
+		strQueueName = L"All Files";
 		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 20;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
@@ -785,7 +785,7 @@ void CUploadQueues::CreateDefault()
 	}
 	else  // <50 Kb/s (Dial up modem)
 	{
-		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_ED2K_CORE );
+		strQueueName = L"eDonkey Core";
 		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 20;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_ED2K);
@@ -797,7 +797,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nRotateTime		= 30*60;
 		pQueue->m_bRewardUploaders	= TRUE;
 
-		LoadString ( strQueueName, IDS_UPLOAD_QUEUE_QUEUE );
+		strQueueName = L"Queue";
 		pQueue						= Create( strQueueName.c_str() );
 		pQueue->m_nBandwidthPoints	= 30;
 		pQueue->m_nProtocols		= (1<<PROTOCOL_HTTP);
@@ -844,7 +844,7 @@ void CUploadQueues::Validate()
 
 	if ( bED2K_NoPartial || bED2K_NoLibrary )
 	{
-		CUploadQueue* pQueue		= Create( LoadString( IDS_UPLOAD_QUEUE_ED2K_GUARD ).c_str() );
+		CUploadQueue* pQueue		= Create( L"eDonkey Guard" );
 		pQueue->m_nProtocols		= ( 1 << PROTOCOL_ED2K );
 		pQueue->m_nMaxTransfers		= 5;
 		pQueue->m_bRotate			= TRUE;
@@ -872,7 +872,7 @@ void CUploadQueues::Validate()
 
 	if ( bHTTP_NoPartial || bHTTP_NoLibrary )
 	{
-		CUploadQueue* pQueue		= Create( LoadString( IDS_UPLOAD_QUEUE_HTTP_GUARD ).c_str() );
+		CUploadQueue* pQueue		= Create( L"HTTP Guard" );
 		pQueue->m_nProtocols		= ( 1 << PROTOCOL_HTTP);
 		pQueue->m_nMaxTransfers		= 5;
 		pQueue->m_bRotate			= TRUE;
@@ -898,7 +898,7 @@ void CUploadQueues::Validate()
 
 	if ( bDC_NoPartial || bDC_NoLibrary )
 	{
-		CUploadQueue* pQueue		= Create( LoadString( IDS_UPLOAD_QUEUE_DC_GUARD ).c_str() );
+		CUploadQueue* pQueue		= Create( L"DC++ Guard" );
 		pQueue->m_nProtocols		= ( 1 << PROTOCOL_DC );
 		pQueue->m_nMaxTransfers		= 5;
 		pQueue->m_bRotate			= TRUE;

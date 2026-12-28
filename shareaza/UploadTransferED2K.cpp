@@ -120,7 +120,7 @@ BOOL CUploadTransferED2K::Request(const Hashes::Ed2kHash& oED2K)
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferED2K close
 
-void CUploadTransferED2K::Close(UINT nError)
+void CUploadTransferED2K::Close(const wchar_t* pszReason)
 {
 	if ( m_nState == upsNull )
 	{
@@ -143,7 +143,7 @@ void CUploadTransferED2K::Close(UINT nError)
 	m_pClient->OnUploadClose();
 	m_pClient = NULL;
 
-	CUploadTransfer::Close( nError );
+	CUploadTransfer::Close( pszReason );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -167,7 +167,7 @@ BOOL CUploadTransferED2K::OnRunEx(uint64_t tNow)
 		if ( m_pClient->IsOnline() == FALSE && tNow > m_tRequest &&
 			 tNow - m_tRequest >= (uint64_t)Settings.eDonkey.DequeueTime * 1000000000ull )
 		{
-			Close( IDS_UPLOAD_QUEUE_TIMEOUT );
+			Close( L"Offline queued upload host %s expired, removing." );
 			return FALSE;
 		}
 		else
@@ -200,7 +200,7 @@ BOOL CUploadTransferED2K::OnRunEx(uint64_t tNow)
 		if ( tNow > m_pClient->m_mOutput.tLast &&
 			 tNow - m_pClient->m_mOutput.tLast > (uint64_t)Settings.Connection.TimeoutTraffic * 3 * 1000000ull )
 		{
-			Close( IDS_UPLOAD_TRAFFIC_TIMEOUT );
+			Close( L"Closing upload connection %s due to lack of traffic." );
 			return FALSE;
 		}
 	}
@@ -208,7 +208,7 @@ BOOL CUploadTransferED2K::OnRunEx(uint64_t tNow)
 	{
 		if ( tNow > m_tRequest && tNow - m_tRequest > (uint64_t)Settings.Connection.TimeoutHandshake * 1000000ull )
 		{
-			Close( IDS_UPLOAD_REQUEST_TIMEOUT );
+			Close( L"Timed out waiting for request from upload host %s." );
 			return FALSE;
 		}
 	}
@@ -216,7 +216,7 @@ BOOL CUploadTransferED2K::OnRunEx(uint64_t tNow)
 	{
 		if ( tNow > m_tRequest && tNow - m_tRequest > ( (uint64_t)Settings.Connection.TimeoutConnect + Settings.Connection.TimeoutHandshake ) * 1000000ull + 10000ull * 1000000ull )
 		{
-			Close( IDS_UPLOAD_DROPPED );
+			Close( L"Upload connection to %s was closed." );
 			return FALSE;
 		}
 	}
@@ -256,7 +256,7 @@ void CUploadTransferED2K::OnDropped()
 	}
 	else
 	{
-		Close( IDS_UPLOAD_DROPPED );
+		Close( L"Upload connection to %s was closed." );
 	}
 }
 
@@ -305,7 +305,7 @@ uint32_t CUploadTransferED2K::GetMeasuredSpeed()
 BOOL CUploadTransferED2K::OnQueueRelease(CEDPacket* /*pPacket*/)
 {
 	Cleanup();
-	Close( IDS_UPLOAD_DROPPED );
+	Close( L"Upload connection to %s was closed." );
 	return FALSE;
 }
 
@@ -698,7 +698,7 @@ BOOL CUploadTransferED2K::CheckRanking()
 	{
 		// Invalid queue position, or queue deleted. Drop client and exit.
 		Cleanup();
-		Close( IDS_UPLOAD_DROPPED );
+		Close( L"Upload connection to %s was closed." );
 		return FALSE;
 	}
 

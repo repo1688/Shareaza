@@ -37,23 +37,6 @@ const wchar_t* protocolAbbr[] =
 	L"FTPS"
 };
 
-// Protocol resource IDs (for icons)
-const UINT protocolIDs[] =
-{
-	ID_NETWORK_NULL,
-	ID_NETWORK_G1,
-	ID_NETWORK_G2,
-	ID_NETWORK_ED2K,
-	ID_NETWORK_HTTP,
-	ID_NETWORK_FTP,
-	ID_NETWORK_BT,
-	ID_NETWORK_KAD,
-	ID_NETWORK_DC,
-	NULL,
-	ID_NETWORK_HTTP,
-	ID_NETWORK_FTP
-};
-
 // Protocol default ports
 const uint16_t protocolPorts[] =
 {

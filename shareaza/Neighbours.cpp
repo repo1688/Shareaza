@@ -24,13 +24,13 @@ std::wstring CNeighbours::GetName(const CNeighbour* pNeighbour) const
 		switch ( pNeighbour->m_nNodeType )
 		{
 		case ntNode:
-			return LoadString( IDS_NEIGHBOUR_G1PEER );
+			return L"G1 Peer";
 
 		case ntHub:
-			return LoadString( IDS_NEIGHBOUR_G1ULTRA );
+			return L"G1 Ultrapeer";
 
 		case ntLeaf:
-			return LoadString( IDS_NEIGHBOUR_G1LEAF );
+			return L"G1 Leaf";
 		}
 	}
 	else if ( pNeighbour->m_nProtocol == PROTOCOL_G2 )
@@ -38,13 +38,13 @@ std::wstring CNeighbours::GetName(const CNeighbour* pNeighbour) const
 		switch ( pNeighbour->m_nNodeType )
 		{
 		case ntNode:
-			return LoadString( IDS_NEIGHBOUR_G2PEER );
+			return L"G2 Peer";
 
 		case ntHub:
-			return LoadString( IDS_NEIGHBOUR_G2HUB );
+			return L"G2 Hub";
 
 		case ntLeaf:
-			return LoadString( IDS_NEIGHBOUR_G2LEAF );
+			return L"G2 Leaf";
 		}
 	}
 
@@ -58,10 +58,10 @@ std::wstring CNeighbours::GetAgent(const CNeighbour* pNeighbour) const
 		const CEDNeighbour* pED2K = static_cast< const CEDNeighbour* >( pNeighbour );
 
 		if ( pED2K->m_nClientID )
-			return LoadString( CEDPacket::IsLowID( pED2K->m_nClientID ) ?
-				IDS_NEIGHBOUR_ED2K_LOWID : IDS_NEIGHBOUR_ED2K_HIGHID );
+			return CEDPacket::IsLowID( pED2K->m_nClientID ) ?
+				L"eDonkey (LowID)" : L"eDonkey (HighID)";
 		else
-			return LoadString( IDS_NEIGHBOUR_ED2K_SERVER );
+			return L"eDonkey Server";
 	}
 
 	return pNeighbour->m_sUserAgent;

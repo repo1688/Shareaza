@@ -298,10 +298,10 @@ void CEDClient::AttachTo(CConnection* pConnection)
 //////////////////////////////////////////////////////////////////////
 // CEDClient close
 
-void CEDClient::Close(UINT nError)
+void CEDClient::Close(const wchar_t* pszReason)
 {
 	assert( this != NULL );
-	CTransfer::Close( nError );
+	CTransfer::Close( pszReason );
 	m_bConnected = m_bLogin = FALSE;
 
 	if ( ( m_pDownloadTransfer ) && ( m_pDownloadTransfer->m_nState == dtsDownloading ) )

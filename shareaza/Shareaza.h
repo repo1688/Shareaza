@@ -193,8 +193,6 @@ enum CoreEvent : uint32_t
 };
 BOOL PostCoreEvent(CoreEvent eEvent, uintptr_t wParam = 0, uintptr_t lParam = 0);
 
-BOOL	LoadString(std::wstring& str, UINT nID);
-std::wstring	LoadString(UINT nID);
 BOOL	LoadSourcesString(std::wstring& str, uint32_t num, bool bFraction=false);
 
 uint32_t	TimeFromString(const wchar_t* psz);

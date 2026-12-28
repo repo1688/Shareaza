@@ -114,7 +114,7 @@ BOOL CG2Neighbour::OnRun()
 	if ( m_nCountLNIIn == 0 && tNow - m_tConnected > (uint64_t)Settings.Gnutella2.LNIPeriod * 3 * 1000000ull )
 	{
 		// No LNI packet was received during 3 periods (dead or anonymous host)
-		Close( IDS_CONNECTION_TIMEOUT_TRAFFIC );
+		Close( L"Closing connection to neighbour %s due to lack of traffic." );
 		return FALSE;
 	}
 
@@ -319,7 +319,7 @@ BOOL CG2Neighbour::ProcessPackets(CBuffer* pInput)
 
 		if ( nLength >= Settings.Gnutella.MaximumPacket )
 		{
-			Close( IDS_PROTOCOL_TOO_LARGE );
+			Close( L"Neighbour %s forwarded a packet of excessive size, dropping connection." );
 			return FALSE;
 		}
 

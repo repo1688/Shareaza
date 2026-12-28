@@ -76,10 +76,10 @@ void CTransfer::AttachTo(CConnection* pConnection)
 	Transfers.Add( this );
 }
 
-void CTransfer::Close(UINT nError)
+void CTransfer::Close(const wchar_t* pszReason)
 {
 	Transfers.Remove( this );
-	CConnection::Close( nError );
+	CConnection::Close( pszReason );
 }
 
 void CTransfer::OnOutputQueued() throw()

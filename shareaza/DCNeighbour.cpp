@@ -255,11 +255,11 @@ void CDCNeighbour::OnDropped()
 {
 	if ( m_nState == nrsConnecting )
 	{
-		Close( IDS_CONNECTION_REFUSED );
+		Close( L"Unable to initiate a neighbour connection with %s (refused)." );
 	}
 	else
 	{
-		Close( IDS_CONNECTION_DROPPED );
+		Close( L"Neighbour %s dropped the connection unexpectedly." );
 	}
 }
 

@@ -140,37 +140,37 @@ std::wstring CDownloadTransfer::GetStateText(BOOL bLong)
 	switch ( m_nState )
 	{
 	case dtsConnecting:
-		LoadString( str, IDS_STATUS_CONNECTING );
+		str = L"Connecting";
 		break;
 	case dtsRequesting:
-		LoadString( str, IDS_STATUS_REQUESTING );
+		str = L"Requesting";
 		break;
 	case dtsHeaders:
 	case dtsFlushing:
-		LoadString( str, IDS_STATUS_RESPONSE );
+		str = L"Response";
 		break;
 	case dtsDownloading:
-		LoadString( str, IDS_STATUS_DOWNLOADING );
+		str = L"Downloading";
 		break;
 	case dtsTiger:
-		LoadString( str, IDS_STATUS_TIGERTREE );
+		str = L"TigerTree";
 		break;
 	case dtsHashset:
-		LoadString( str, IDS_STATUS_HASHSET );
+		str = L"Hashset";
 		break;
 	case dtsMetadata:
-		LoadString( str, IDS_STATUS_METADATA );
+		str = L"Metadata";
 		break;
 	case dtsBusy:
-		LoadString( str, IDS_STATUS_BUSY );
+		str = L"Busy";
 		break;
 	case dtsEnqueue:
-		LoadString( str, IDS_STATUS_ENQUEUE );
+		str = L"Enqueue";
 		break;
 	case dtsQueued:
-		LoadString( strQ, IDS_STATUS_Q );
-		LoadString( strQueued, IDS_STATUS_QUEUED );
-		LoadString( strOf, IDS_GENERAL_OF );
+		strQ = L"Q";
+		strQueued = L"Queued";
+		strOf = L"of";
 		if ( ! bLong )
 		{
 			if ( m_nQueueLen )
@@ -200,7 +200,7 @@ std::wstring CDownloadTransfer::GetStateText(BOOL bLong)
 		}
 		break;
 	default:
-		LoadString( str, IDS_STATUS_UNKNOWN );
+		str = L"Unknown";
 		break;
 	}
 

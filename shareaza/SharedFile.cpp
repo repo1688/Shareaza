@@ -485,7 +485,7 @@ BOOL CLibraryFile::AddMetadata(const CLibraryFile* pFile)
 	if ( ! pFile->m_sComments.empty() && m_sComments.empty() )
 	{
 		std::wstring strUntransl;
-		LoadString( strUntransl, IDS_LIBRARY_GHOST_FILE );
+		strUntransl = L"Ghost File";
 		if ( StrIStr( pFile->m_sComments.c_str(), strUntransl.c_str() ) == NULL )
 		{
 			m_sComments = pFile->m_sComments;
@@ -1152,9 +1152,9 @@ void CLibraryFile::OnDelete(BOOL bDeleteGhost, TRISTATE bCreateGhost)
 		{
 			if ( ! IsRated() )
 			{
-				std::wstring strTransl = LoadString( IDS_LIBRARY_GHOST_FILE );
+				std::wstring strTransl = L"Ghost File";
 				std::wstring strUntransl;
-				LoadString( strUntransl, IDS_LIBRARY_GHOST_FILE );
+				strUntransl = L"Ghost File";
 				if ( strTransl == strUntransl )
 				{
 					m_sComments = strUntransl;

@@ -141,7 +141,7 @@ BOOL CEDNeighbour::OnRun()
 		{
 			if ( tNow - m_tConnected > (uint64_t)Settings.Connection.TimeoutHandshake * 1000000ull )
 			{
-				Close( IDS_HANDSHAKE_TIMEOUT );
+				Close( L"Timed out handshaking with %s." );
 				return FALSE;
 			}
 		}
@@ -157,7 +157,7 @@ BOOL CEDNeighbour::OnRun()
 				// Try another server.
 				wprintf( L"eDonkey server %s fake low ID detected.\n", m_sAddress.c_str() );
 
-				Close( IDS_CONNECTION_CLOSED );
+				Close( L"Closed connection with neighbour %s." );
 				return FALSE;
 			}
 		}
@@ -190,11 +190,11 @@ void CEDNeighbour::OnDropped()
 
 	if ( m_nState == nrsConnecting )
 	{
-		Close( IDS_CONNECTION_REFUSED );
+		Close( L"Unable to initiate a neighbour connection with %s (refused)." );
 	}
 	else
 	{
-		Close( IDS_CONNECTION_DROPPED );
+		Close( L"Neighbour %s dropped the connection unexpectedly." );
 	}
 }
 
@@ -286,7 +286,7 @@ BOOL CEDNeighbour::OnPacket(CEDPacket* pPacket)
 
 BOOL CEDNeighbour::OnRejected(CEDPacket* /*pPacket*/)
 {
-	Close( IDS_ED2K_SERVER_REJECTED );
+	Close( L"eDonkey server %s rejected the connection." );
 	return FALSE;
 }
 
@@ -322,7 +322,7 @@ BOOL CEDNeighbour::OnIdChange(CEDPacket* pPacket)
 
 	if ( nClientID == 0 )
 	{
-		Close( IDS_ED2K_SERVER_REFUSED );
+		Close( L"eDonkey server %s refused connection." );
 		return FALSE;
 	}
 

@@ -54,7 +54,7 @@ CUploadTransfer::~CUploadTransfer()
 //////////////////////////////////////////////////////////////////////
 // CUploadTransfer remove record
 
-void CUploadTransfer::Remove(BOOL bMessage, UINT nError)
+void CUploadTransfer::Remove(BOOL bMessage, const wchar_t* pszReason)
 {
 	assert( this != NULL );
 
@@ -64,7 +64,7 @@ void CUploadTransfer::Remove(BOOL bMessage, UINT nError)
 	}
 
 	m_nUploaded = 1;
-	Close( nError );
+	Close( pszReason );
 
 	delete this;
 }
@@ -72,14 +72,14 @@ void CUploadTransfer::Remove(BOOL bMessage, UINT nError)
 //////////////////////////////////////////////////////////////////////
 // CUploadTransfer close connection
 
-void CUploadTransfer::Close(UINT nError)
+void CUploadTransfer::Close(const wchar_t* pszReason)
 {
 	ASSUME_LOCK( Transfers.m_pSection );
 
 	if ( m_nState == upsNull ) return;
 	m_nState = upsNull;
 
-	CTransfer::Close( nError );
+	CTransfer::Close( pszReason );
 	UploadQueues.Dequeue( this );
 	CloseFile();
 

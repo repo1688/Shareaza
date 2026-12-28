@@ -516,13 +516,13 @@ void CBTTrackerRequest::ProcessHTTP()
 
 	if ( ! bSuccess )
 	{
-		OnTrackerEvent( false, LoadString( IDS_BT_TRACKER_DOWN ).c_str() );
+		OnTrackerEvent( false, L"Unable to communicate with tracker" );
 		return;
 	}
 
 	if ( ! m_pRequest->InflateResponse() )
 	{
-		OnTrackerEvent( false, LoadString( IDS_BT_TRACK_PARSE_ERROR ).c_str() );
+		OnTrackerEvent( false, L"Error parsing BitTorrent tracker response." );
 		return;
 	}
 
@@ -530,13 +530,13 @@ void CBTTrackerRequest::ProcessHTTP()
 
 	if ( pBuffer == NULL )
 	{
-		OnTrackerEvent( false, LoadString( IDS_BT_TRACKER_DOWN ).c_str() );
+		OnTrackerEvent( false, L"Unable to communicate with tracker" );
 		return;
 	}
 
 	if ( pBuffer->m_pBuffer == NULL )
 	{
-		OnTrackerEvent( false, LoadString( IDS_BT_TRACK_PARSE_ERROR ).c_str() );
+		OnTrackerEvent( false, L"Error parsing BitTorrent tracker response." );
 		return;
 	}
 
@@ -559,7 +559,7 @@ void CBTTrackerRequest::ProcessHTTP()
 		strData.erase( strData.find_last_not_of( L" \t\r\n" ) + 1 );
 		wprintf( L"[BT] Recieved bad BitTorrent tracker response: %s\n", strData.c_str() );
 
-		OnTrackerEvent( false, LoadString( IDS_BT_TRACK_PARSE_ERROR ).c_str() );
+		OnTrackerEvent( false, L"Error parsing BitTorrent tracker response." );
 	}
 	delete pRoot;
 }
@@ -581,14 +581,14 @@ void CBTTrackerRequest::Process(const CBENode* pRoot)
 	{
 		if ( ! pRoot->IsType( CBENode::beDict ) )
 		{
-			OnTrackerEvent( false, LoadString( IDS_BT_TRACK_PARSE_ERROR ).c_str() );
+			OnTrackerEvent( false, L"Error parsing BitTorrent tracker response." );
 			return;
 		}
 
 		const CBENode* pFiles = pRoot->GetNode( BT_DICT_FILES );
 		if ( ! pFiles || ! pFiles->IsType( CBENode::beDict ) )
 		{
-			OnTrackerEvent( false, LoadString( IDS_BT_TRACK_PARSE_ERROR ).c_str() );
+			OnTrackerEvent( false, L"Error parsing BitTorrent tracker response." );
 			return;
 		}
 
@@ -597,7 +597,7 @@ void CBTTrackerRequest::Process(const CBENode* pRoot)
 		const CBENode* pFile = pFiles->GetNode( nKey, Hashes::BtHash::byteCount );
 		if ( ! pFile || ! pFile->IsType( CBENode::beDict ) )
 		{
-			OnTrackerEvent( false, LoadString( IDS_BT_TRACK_PARSE_ERROR ).c_str() );
+			OnTrackerEvent( false, L"Error parsing BitTorrent tracker response." );
 			return;
 		}
 
@@ -714,7 +714,7 @@ void CBTTrackerRequest::ProcessUDP()
 	if ( ! Network.Resolve( m_sURL.c_str(), 80, &m_pHost, TRUE ) )
 	{
 		// Bad tracker name
-		OnTrackerEvent( false, LoadString( IDS_BT_TRACKER_DOWN ).c_str() );
+		OnTrackerEvent( false, L"Unable to communicate with tracker" );
 		return;
 	}
 
@@ -729,7 +729,7 @@ void CBTTrackerRequest::ProcessUDP()
 	if ( ! bSuccess )
 	{
 		// Time-out
-		OnTrackerEvent( false, LoadString( IDS_BT_TRACKER_DOWN ).c_str() );
+		OnTrackerEvent( false, L"Unable to communicate with tracker" );
 	}
 }
 
@@ -773,14 +773,14 @@ BOOL CBTTrackerRequest::OnConnect(CBTTrackerPacket* pPacket)
 		else
 		{
 			// Network error
-			OnTrackerEvent( false, LoadString( IDS_BT_TRACKER_DOWN ).c_str() );
+			OnTrackerEvent( false, L"Unable to communicate with tracker" );
 			Cancel();
 		}
 	}
 	else
 	{
 		// Out of memory
-		OnTrackerEvent( false, LoadString( IDS_BT_TRACKER_DOWN ).c_str() );
+		OnTrackerEvent( false, L"Unable to communicate with tracker" );
 		Cancel();
 	}
 

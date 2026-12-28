@@ -83,7 +83,7 @@ void CUploadTransferBT::SetChoke(BOOL bChoke)
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferBT close
 
-void CUploadTransferBT::Close(UINT nError)
+void CUploadTransferBT::Close(const wchar_t* pszReason)
 {
 	if ( m_pClient != NULL )
 	{
@@ -102,7 +102,7 @@ void CUploadTransferBT::Close(UINT nError)
 	m_oRequested.clear();
 	m_oServed.clear();
 
-	CUploadTransfer::Close( nError );
+	CUploadTransfer::Close( pszReason );
 }
 
 //////////////////////////////////////////////////////////////////////

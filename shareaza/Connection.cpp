@@ -28,7 +28,7 @@ CConnection::CConnection(PROTOCOLID nProtocol)
 	, m_bClientExtended		( FALSE )
 	, m_nQueuedRun			( 0 )
 	, m_nProtocol			( nProtocol )
-	, m_nDelayCloseReason	( 0 )
+	, m_pszDelayCloseReason	( NULL )
 	, m_bAutoDelete			( FALSE )
 	, m_bPeerClosed			( FALSE )
 	, sslConnection			( NULL )
@@ -83,7 +83,7 @@ void CConnection::AttachTo(CConnection* pConnection)
 	m_nQueuedRun		= pConnection->m_nQueuedRun;
 	if ( m_nProtocol <= PROTOCOL_NULL && pConnection->m_nProtocol > PROTOCOL_NULL )
 		m_nProtocol		= pConnection->m_nProtocol;
-	m_nDelayCloseReason	= pConnection->m_nDelayCloseReason;
+	m_pszDelayCloseReason	= pConnection->m_pszDelayCloseReason;
 
 	// Record the current time in the input and output TCP bandwidth meters
 	m_mInput.tLast = m_mOutput.tLast = uv_hrtime();
@@ -675,15 +675,15 @@ void CConnection::AcceptFrom(SOCKET hSocket, SOCKADDR_IN6* pHost)
 // CConnection close
 
 // Call to close the connection represented by this object
-void CConnection::Close(UINT nError)
+void CConnection::Close(const wchar_t* pszReason)
 {
 	// Make sure this object exists, and is located entirely within the program's memory space
 	assert( this != NULL );
 	assert( RazaIsValidAddress( this, sizeof(*this) ) );
 
-	if ( nError )
+	if ( pszReason != NULL )
 	{
-		if ( nError == IDS_SECURITY_BANNED_USERAGENT )
+		if ( wcscmp( pszReason, L"Client %s has a prohibited user agent \"%s\", banning." ) == 0 )
 		{
 			std::wstring sComment;
 			sComment = std::format( L"Client {{}} has a prohibited user agent \"{{}}\", banning.", m_sAddress.c_str(), m_sUserAgent.c_str() );
@@ -691,13 +691,10 @@ void CConnection::Close(UINT nError)
 
 			wprintf( L"Client %s has a prohibited user agent \"%s\", banning.\n", m_sAddress.c_str(), m_sUserAgent.c_str() );
 		}
-		else if ( nError == IDS_HANDSHAKE_REJECTED )
+		else if ( wcscmp( pszReason, L"Connection to %s rejected (%s)." ) == 0 )
 			wprintf( L"Connection to %s rejected (%s).\n", m_sAddress.c_str(), m_sUserAgent.c_str() );
 		else
-		{
-			std::wstring strErrFormat = LoadString( nError );
-			if ( ! strErrFormat.empty() ) wprintf( strErrFormat.c_str(), m_sAddress.c_str() );
-		}
+			wprintf( pszReason, m_sAddress.c_str() );
 	}
 
 	if ( sslConnection != NULL )
@@ -720,10 +717,10 @@ void CConnection::Close(UINT nError)
 }
 
 // Close the connection, but not until we've written the buffered outgoing data first
-// Takes the reason we're closing the connection, or 0 by default
-void CConnection::DelayClose(UINT nError)
+// Takes the reason we're closing the connection, or NULL by default
+void CConnection::DelayClose(const wchar_t* pszReason)
 {
-	assert( nError );
+	assert( pszReason != NULL );
 
 	// Clear input buffer
 	{
@@ -738,7 +735,7 @@ void CConnection::DelayClose(UINT nError)
 		// Prolong ban (if any) for income connection
 		Security.Complain( &m_pHost.sin_addr );
 
-	m_nDelayCloseReason = nError;
+	m_pszDelayCloseReason = pszReason;
 
 	// Have the connection object write all the outgoing data soon
 	QueueRun();
@@ -838,14 +835,14 @@ void CConnection::OnDropped()
 // Objects that inherit from CConnection have OnRun methods that do things, unlike this one
 BOOL CConnection::OnRun()
 {
-	if ( m_nDelayCloseReason )
+	if ( m_pszDelayCloseReason )
 	{
 		CLockedBuffer pOutputLocked( GetOutput() );
 
 		// If there is nothing to send
 		if ( pOutputLocked->m_nLength == 0 )
 		{
-			Close( m_nDelayCloseReason );
+			Close( m_pszDelayCloseReason );
 			return FALSE;
 		}
 	}
@@ -878,7 +875,7 @@ BOOL CConnection::OnRead()
 	if ( ! IsValid() )
 		return FALSE;
 
-	if ( m_nDelayCloseReason )
+	if ( m_pszDelayCloseReason )
 		return TRUE;
 
 	uint64_t tNow		= uv_hrtime();	// The time right now
@@ -953,7 +950,7 @@ BOOL CConnection::OnSSLRead()
 	if (!IsValid())
 		return FALSE;
 
-	if (m_nDelayCloseReason)
+	if (m_pszDelayCloseReason)
 		return TRUE;
 
 	if ( ! HandshakeTLS() )

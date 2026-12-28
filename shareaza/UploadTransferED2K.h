@@ -27,7 +27,7 @@ private:
 // Operations
 public:
     BOOL			Request(const Hashes::Ed2kHash& oED2K);
-	virtual void	Close(UINT nError = 0);
+	virtual void	Close(const wchar_t* pszReason = NULL);
 	virtual BOOL	OnRun();
 	virtual BOOL	OnConnected();
 	virtual void	OnDropped();

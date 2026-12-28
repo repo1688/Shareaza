@@ -30,7 +30,7 @@ private:
 // Operations
 public:
 	void			SetChoke(BOOL bChoke);
-	virtual void	Close(UINT nError = 0);
+	virtual void	Close(const wchar_t* pszReason = NULL);
 	virtual uint32_t	GetMeasuredSpeed();
 	virtual BOOL	OnConnected();
 	virtual BOOL	OnRun();

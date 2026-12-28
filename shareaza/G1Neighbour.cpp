@@ -243,7 +243,7 @@ BOOL CG1Neighbour::ProcessPackets(CBuffer* pInput)
 		if ( pPacket->m_nLength < 0 || nLength >= Settings.Gnutella.MaximumPacket )
 		{
 			// Close our connection to this remote computer
-			Close( IDS_PROTOCOL_TOO_LARGE );
+			Close( L"Neighbour %s forwarded a packet of excessive size, dropping connection." );
 			return FALSE;
 		}
 

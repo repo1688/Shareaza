@@ -20,7 +20,7 @@ public:
 
 	virtual BOOL	ConnectTo(const IN_ADDR* pAddress, uint16_t nPort);
 	virtual void	AttachTo(CConnection* pConnection);
-	virtual void	Close(UINT nError = 0);
+	virtual void	Close(const wchar_t* pszReason = NULL);
 	virtual BOOL	OnRun();
 
 	// Detect remote user agent

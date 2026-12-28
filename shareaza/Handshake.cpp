@@ -298,7 +298,7 @@ BOOL CHandshake::OnAcceptPush()
 	{
 		Write( _P("GNUTELLA/0.6 503 Bad push\r\n\r\n") );
 		LogOutgoing();
-		DelayClose( IDS_DOWNLOAD_BAD_PUSH );
+		DelayClose( L"Received a faulty push connection from %s, closing connection." );
 		return TRUE;
 	}
 
@@ -311,7 +311,7 @@ BOOL CHandshake::OnAcceptPush()
 		{
 			Write( _P("GNUTELLA/0.6 503 Bad push\r\n\r\n") );
 			LogOutgoing();
-			DelayClose( IDS_DOWNLOAD_BAD_PUSH );
+			DelayClose( L"Received a faulty push connection from %s, closing connection." );
 			return TRUE;
 		}
 		oGUID[ nByte ] = (uint8_t)nValue;
@@ -324,7 +324,7 @@ BOOL CHandshake::OnAcceptPush()
 
 	Write( _P("GNUTELLA/0.6 503 Unknown push\r\n\r\n") );
 	LogOutgoing();
-	DelayClose( IDS_DOWNLOAD_UNKNOWN_PUSH );
+	DelayClose( L"Received an unnecessary push connection from %s." );
 	return TRUE;
 }
 
@@ -367,7 +367,7 @@ BOOL CHandshake::OnAcceptGive()
 	{
 		Write( _P("GNUTELLA/0.6 503 Bad push\r\n\r\n") );
 		LogOutgoing();
-		DelayClose( IDS_DOWNLOAD_BAD_PUSH );
+		DelayClose( L"Received a faulty push connection from %s, closing connection." );
 		return TRUE;
 	}
 
@@ -380,7 +380,7 @@ BOOL CHandshake::OnAcceptGive()
 		{
 			Write( _P("GNUTELLA/0.6 503 Bad push\r\n\r\n") );
 			LogOutgoing();
-			DelayClose( IDS_DOWNLOAD_BAD_PUSH );
+			DelayClose( L"Received a faulty push connection from %s, closing connection." );
 			return TRUE;
 		}
 		oGUID[ nByte ] = (uint8_t)nPos;
@@ -395,6 +395,6 @@ BOOL CHandshake::OnAcceptGive()
 
 	Write( _P("GNUTELLA/0.6 503 Unknown push\r\n\r\n") );
 	LogOutgoing();
-	DelayClose( IDS_DOWNLOAD_UNKNOWN_PUSH );
+	DelayClose( L"Received an unnecessary push connection from %s." );
 	return TRUE;
 }

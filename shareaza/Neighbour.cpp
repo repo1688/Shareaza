@@ -150,8 +150,8 @@ CNeighbour::~CNeighbour()
 // CNeighbour close
 
 // Close the connection to the remote computer
-// Takes the reason we're closing the connection, IDS_CONNECTION_CLOSED by default
-void CNeighbour::Close(UINT nError)
+// Takes the reason we're closing the connection, closed connection with neighbour by default
+void CNeighbour::Close(const wchar_t* pszReason)
 {
 	// Make sure that the socket stored in this CNeighbour object is valid
 	assert( IsValid() );
@@ -160,17 +160,17 @@ void CNeighbour::Close(UINT nError)
 	Neighbours.Remove( this );
 
 	// Actually close the socket connection to the remote computer
-	CConnection::Close( nError );
+	CConnection::Close( pszReason );
 }
 
 // Close the connection, but not until we've written the buffered outgoing data first
-// Takes the reason we're closing the connection, or 0 by default
-void CNeighbour::DelayClose(UINT nError)
+// Takes the reason we're closing the connection, or NULL by default
+void CNeighbour::DelayClose(const wchar_t* pszReason)
 {
 	// Change this object's state to closing
 	m_nState = nrsClosing;
 
-	CConnection::DelayClose( nError );
+	CConnection::DelayClose( pszReason );
 }
 
 BOOL CNeighbour::ConnectTo(const IN6_ADDR* /*pAddress*/, uint16_t /*nPort*/, BOOL /*bAutomatic*/)
@@ -248,7 +248,7 @@ BOOL CNeighbour::OnRun()
 	{
 		if ( tNow - m_tConnected > (uint64_t)Settings.Connection.TimeoutConnect * 1000000ull )
 		{
-			Close( IDS_CONNECTION_TIMEOUT_CONNECT );
+			Close( L"Timed out connecting to %s." );
 			return FALSE;
 		}
 	}
@@ -256,7 +256,7 @@ BOOL CNeighbour::OnRun()
 	{
 		if ( tNow - m_tConnected > (uint64_t)Settings.Connection.TimeoutHandshake * 1000000ull )
 		{
-			Close( IDS_HANDSHAKE_TIMEOUT );
+			Close( L"Timed out handshaking with %s." );
 			return FALSE;
 		}
 	}
@@ -267,7 +267,7 @@ BOOL CNeighbour::OnRun()
 			 tNow - m_tLastPacket > (uint64_t)Settings.Connection.TimeoutTraffic * 1000000ull )
 		{
 			// Close the connection, citing traffic timeout as the reason, and return false
-			Close( IDS_CONNECTION_TIMEOUT_TRAFFIC );
+			Close( L"Closing connection to neighbour %s due to lack of traffic." );
 			return FALSE;
 		}
 
@@ -311,7 +311,7 @@ void CNeighbour::OnDropped()
 	wprintf( L"Dropped neighbour %s (%s), conn: %.2i:%.2i, packet: %.2i:%.2i\n", m_sAddress.c_str(), m_sUserAgent.c_str(), nTime1 / 60, nTime1 % 60, nTime2 / 60, nTime2 % 60 );
 
 	// Close the connection, citing the reason as dropped
-	Close( IDS_CONNECTION_DROPPED );
+	Close( L"Neighbour %s dropped the connection unexpectedly." );
 }
 
 //////////////////////////////////////////////////////////////////////
