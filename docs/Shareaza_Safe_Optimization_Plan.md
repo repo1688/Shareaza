@@ -102,7 +102,7 @@
 | G1 双配置构建 | `cmake-build-atl-minsizerel-pdb`（MinSizeRel）与 `cmake-build-atl-debug`（Debug） | 均 `[100%] Built target Shareaza` |
 | G2 跨平台语法闸门 | MSYS2 CLANG64 对全部 134 个 `.cpp` 执行 `-fsyntax-only -fms-extensions` | `DONE files=134 errors=0` |
 | G3 功能回归 | `.workbuddy/regression.py`（HTTP 下载/上传/优雅退出/IPC）、`.workbuddy/magnet_test.py`（磁力链） | `DOWNLOAD=PASS UPLOAD=PASS SHUTDOWN=PIPE_SHUTDOWN RC=0`、`MAGNET_GATE PASS` |
-| G4 大型任务与稳定性验收 | 一号链接冒烟；涉及下载/上传/TLS/容器的批次另跑 `.workbuddy/resume_test_server.py` + `.workbuddy/resume_test.py` 五协议续传与 ED2K 本机联调 | `rc=0`、无崩溃、五协议 SHA256 全 PASS、ED2K ≥ 4.5 MB/s、`network core overloaded` 不异常 |
+| G4 大型任务与稳定性验收（**每阶段/每批次必过**） | **每一阶段完成（并逐批次）必须执行【一号链接】功能验证**；涉及下载/上传/TLS/容器的批次另跑 `.workbuddy/resume_test_server.py` + `.workbuddy/resume_test.py` 五协议续传与 ED2K 本机联调 | 一号链接 `rc=0`、优雅退出、无崩溃；五协议 SHA256 全 PASS、ED2K ≥ 4.5 MB/s、`network core overloaded` 不异常 |
 
 ### 3.3 产物与依赖核查
 
@@ -347,5 +347,5 @@ magnet:?xt=urn:bitprint:PJRBGAZHZYSWFJJTGK7G7CINPOG4ACXM.B6YEYQHF2K4UMSFFWR4MVK6
 1. **推荐从阶段 0 开始**：先做批次 0A（8 处 `#pragma comment(lib)` + `afxres.h`）与 0B（路径参数化 + C++ 标准统一），零业务风险，立即消除一批 MSVC 专有特征。
 2. **随后按 1A → 1B → 1C → 1D → 2A → 2B → 2C → 2D → 3-0 → 3A~3E 顺序推进**，其中 3-0（`POSITION` O(n)→O(1) 与堆迭代器消除）建议提前至阶段 2 之后立即执行，独立收益最高。
 3. **阶段 4 不自动执行**：虚函数/运算符重载/模板策略涉及架构取舍，须逐项确认，且不得为追求「零特征」而牺牲上传下载稳定性。
-4. **每阶段结束后停靠**：完成一个阶段（如阶段 0 或阶段 1）后汇报门禁结果并等待确认，再进入下一阶段；任何阶段出现稳定性回退立即按检查点回滚。
+4. **每阶段【一号链接】验收**：按用户要求，每一阶段完成都必须执行第 9.4 节的一号链接功能验证，记录 `rc=0`、优雅退出、无崩溃后才进入下一阶段；任何阶段出现稳定性回退立即按检查点回滚。
 5. **本计划不修改代码、不执行测试、不提交 git**；确认执行哪个阶段后再按第 9 章门禁逐批实施。

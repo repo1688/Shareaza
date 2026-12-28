@@ -2,20 +2,9 @@
 //
 #include "resource.h"
 
-#define APSTUDIO_READONLY_SYMBOLS
-/////////////////////////////////////////////////////////////////////////////
-//
-// Generated from the TEXTINCLUDE 2 resource.
-//
-#include "afxres.h"
-
-/////////////////////////////////////////////////////////////////////////////
-#undef APSTUDIO_READONLY_SYMBOLS
-
 /////////////////////////////////////////////////////////////////////////////
 // Neutral resources
 
-#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_NEU)
 #ifdef _WIN32
 LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
 #pragma code_page(1251)
@@ -48,7 +37,7 @@ BEGIN
             VALUE "FileDescription", "HashLib DLL"
             VALUE "FileVersion", "1.0.0.3"
             VALUE "InternalName", "HashLib"
-            VALUE "LegalCopyright", "Copyright © Shareaza Development Team, 2008-2011. All rights reserved."
+            VALUE "LegalCopyright", "Copyright ï¿½ Shareaza Development Team, 2008-2011. All rights reserved."
             VALUE "OriginalFilename", "HashLib.dll"
             VALUE "ProductName", "Shareaza"
             VALUE "ProductVersion", "2.7.10.2"
@@ -60,14 +49,12 @@ BEGIN
     END
 END
 
-#endif    // Neutral resources
 /////////////////////////////////////////////////////////////////////////////
 
 
 /////////////////////////////////////////////////////////////////////////////
 // English (U.S.) resources
 
-#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_ENU)
 #ifdef _WIN32
 LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
 #pragma code_page(1252)
@@ -84,12 +71,6 @@ BEGIN
     "resource.h\0"
 END
 
-2 TEXTINCLUDE 
-BEGIN
-    "#include ""afxres.h""\r\n"
-    "\0"
-END
-
 3 TEXTINCLUDE 
 BEGIN
     "\r\n"
@@ -98,7 +79,6 @@ END
 
 #endif    // APSTUDIO_INVOKED
 
-#endif    // English (U.S.) resources
 /////////////////////////////////////////////////////////////////////////////
 
 

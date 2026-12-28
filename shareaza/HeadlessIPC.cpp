@@ -9,8 +9,6 @@
 #include <mutex>
 #include <vector>
 
-#pragma comment(lib, "bcrypt.lib")
-
 namespace
 {
 #pragma pack(push, 1)

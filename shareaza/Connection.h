@@ -9,11 +9,6 @@
 #include <openssl/ssl.h>
 #include <openssl/err.h>
 
-#pragma comment(lib, "ws2_32.lib")
-#pragma comment(lib, "libssl.lib")
-#pragma comment(lib, "libcrypto.lib")
-
-
 
 // A socket connection to a remote computer on the Internet running peer-to-peer software
 class CConnection

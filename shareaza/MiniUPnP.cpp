@@ -8,10 +8,6 @@
 // Copyright (c) 2005-2015 Thomas Bernard
 #include <miniupnpc/miniupnpc.h>
 #include <miniupnpc/upnpcommands.h>
-#if !defined(SHAREAZA_USE_VCPKG)
-#pragma comment( lib, "miniupnpc" )
-#endif
-
 CMiniUPnP::CMiniUPnP()
 	: m_nExternalTCPPort	( 0 )
 	, m_nExternalUDPPort	( 0 )
