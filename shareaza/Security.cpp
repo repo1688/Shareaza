@@ -11,6 +11,60 @@
 
 CSecurity Security;
 
+namespace
+{
+	// Remove expired rules from a snapshot so callers can iterate m_pRules directly.
+	void ExpireRules(std::list< CSecureRule* >& pRules, uint32_t tNow)
+	{
+		std::list< CSecureRule* > pExpired;
+		for ( CSecureRule* pRule : pRules )
+		{
+			if ( pRule->IsExpired( tNow ) )
+				pExpired.push_back( pRule );
+		}
+		for ( CSecureRule* pRule : pExpired )
+		{
+			pRules.remove( pRule );
+			delete pRule;
+		}
+	}
+
+	// Evaluate rules against a match predicate. Returns TRUE when a rule decided
+	// (bDenied receives the verdict), FALSE when the caller should apply its policy.
+	template< typename TMatch >
+	BOOL CheckRules(std::list< CSecureRule* >& pRules, uint32_t tNow,
+		TMatch match, BOOL bPenalty, BOOL& bDenied)
+	{
+		ExpireRules( pRules, tNow );
+		for ( CSecureRule* pRule : pRules )
+		{
+			if ( match( pRule ) )
+			{
+				pRule->m_nToday ++;
+				pRule->m_nEver ++;
+
+				if ( bPenalty &&
+					pRule->m_nExpire > CSecureRule::srSession &&
+					pRule->m_nExpire < tNow + 300 )
+					// Add 5 min penalty for early access
+					pRule->m_nExpire = tNow + 300;
+
+				if ( pRule->m_nAction == CSecureRule::srAccept )
+				{
+					bDenied = FALSE;
+					return TRUE;
+				}
+				else if ( pRule->m_nAction == CSecureRule::srDeny )
+				{
+					bDenied = TRUE;
+					return TRUE;
+				}
+			}
+		}
+		return FALSE;
+	}
+}
+
 
 //////////////////////////////////////////////////////////////////////
 // CSecurity construction
@@ -213,27 +267,21 @@ void CSecurity::Ban(const CShareazaFile* pFile, int32_t nBanLength, BOOL bMessag
 
 	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
-	for ( CSecureRule* pRule : std::list< CSecureRule* >( m_pRules ) )
+	ExpireRules( m_pRules, tNow );
+
+	for ( CSecureRule* pRule : m_pRules )
 	{
-		if ( pRule->IsExpired( tNow ) )
+		if ( pRule->Match( pFile ) && pRule->m_nAction == CSecureRule::srDeny )
 		{
-			m_pRules.remove( pRule );
-			delete pRule;
-		}
-		else if ( pRule->Match( pFile ) )
-		{
-			if ( pRule->m_nAction == CSecureRule::srDeny )
+			if ( ( nBanLength == banWeek ) && ( pRule->m_nExpire < tNow + 604000 ) )
 			{
-				if ( ( nBanLength == banWeek ) && ( pRule->m_nExpire < tNow + 604000 ) )
-				{
-					pRule->m_nExpire = tNow + 604800;
-				}
-				else if ( ( nBanLength == banForever ) && ( pRule->m_nExpire != CSecureRule::srIndefinite ) )
-				{
-					pRule->m_nExpire = CSecureRule::srIndefinite;
-				}
-				return;
+				pRule->m_nExpire = tNow + 604800;
 			}
+			else if ( ( nBanLength == banForever ) && ( pRule->m_nExpire != CSecureRule::srIndefinite ) )
+			{
+				pRule->m_nExpire = CSecureRule::srIndefinite;
+			}
+			return;
 		}
 	}
 
@@ -519,28 +567,10 @@ BOOL CSecurity::IsDenied(const IN_ADDR* pAddress)
 		return m_bDenyPolicy;
 
 	// Third, check whether the IP is still stored in one of the old rules or the IP range blocking rules.
-	for ( CSecureRule* pRule : std::list< CSecureRule* >( m_pRules ) )
-	{
-		if ( pRule->IsExpired( nNow ) )
-		{
-			m_pRules.remove( pRule );
-			delete pRule;
-		}
-		else if ( pRule->Match( pAddress ) )
-		{
-			pRule->m_nToday ++;
-			pRule->m_nEver ++;
-
-			if ( pRule->m_nExpire > CSecureRule::srSession && pRule->m_nExpire < nNow + 300 )
-				// Add 5 min penalty for early access
-				pRule->m_nExpire = nNow + 300;
-
-			if ( pRule->m_nAction == CSecureRule::srAccept )
-				return FALSE;
-			else if ( pRule->m_nAction == CSecureRule::srDeny )
-				return TRUE;
-		}
-	}
+	BOOL bDenied = FALSE;
+	if ( CheckRules( m_pRules, nNow,
+		[ pAddress ]( CSecureRule* pRule ) { return pRule->Match( pAddress ); }, TRUE, bDenied ) )
+		return bDenied;
 
 	// If the IP is clean, add it to the miss cache
 	m_Cache.insert( *(uint32_t*) pAddress );
@@ -587,28 +617,10 @@ BOOL CSecurity::IsDenied(const IN6_ADDR* pAddress)
 		return m_bDenyPolicy;
 
 	// Third, check whether the IP is still stored in one of the old rules or the IP range blocking rules.
-	for ( CSecureRule* pRule : std::list< CSecureRule* >( m_pRules ) )
-	{
-		if ( pRule->IsExpired( nNow ) )
-		{
-			m_pRules.remove( pRule );
-			delete pRule;
-		}
-		else if ( pRule->Match( pAddress ) )
-		{
-			pRule->m_nToday ++;
-			pRule->m_nEver ++;
-
-			if ( pRule->m_nExpire > CSecureRule::srSession && pRule->m_nExpire < nNow + 300 )
-				// Add 5 min penalty for early access
-				pRule->m_nExpire = nNow + 300;
-
-			if ( pRule->m_nAction == CSecureRule::srAccept )
-				return FALSE;
-			else if ( pRule->m_nAction == CSecureRule::srDeny )
-				return TRUE;
-		}
-	}
+	BOOL bDenied = FALSE;
+	if ( CheckRules( m_pRules, nNow,
+		[ pAddress ]( CSecureRule* pRule ) { return pRule->Match( pAddress ); }, TRUE, bDenied ) )
+		return bDenied;
 
 	// If the IP is clean, add it to the miss cache
 	m_CacheIPv6.insert( *pAddress );
@@ -621,30 +633,11 @@ BOOL CSecurity::IsDenied(const wchar_t* pszContent)
 	CQuickLock oLock( m_pSection );
 
 	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
+	BOOL bDenied = FALSE;
 
-	for ( CSecureRule* pRule : std::list< CSecureRule* >( m_pRules ) )
-	{
-		if ( pRule->IsExpired( tNow ) )
-		{
-			m_pRules.remove( pRule );
-			delete pRule;
-		}
-		else if ( pRule->Match( pszContent ) )
-		{
-			pRule->m_nToday ++;
-			pRule->m_nEver ++;
-
-			if ( pRule->m_nExpire > CSecureRule::srSession &&
-				pRule->m_nExpire < tNow + 300 )
-				// Add 5 min penalty for early access
-				pRule->m_nExpire = tNow + 300;
-
-			if ( pRule->m_nAction == CSecureRule::srAccept )
-				return FALSE;
-			else if ( pRule->m_nAction == CSecureRule::srDeny )
-				return TRUE;
-		}
-	}
+	if ( CheckRules( m_pRules, tNow,
+		[ pszContent ]( CSecureRule* pRule ) { return pRule->Match( pszContent ); }, TRUE, bDenied ) )
+		return bDenied;
 
 	return m_bDenyPolicy;
 }
@@ -657,30 +650,11 @@ BOOL CSecurity::IsDenied(const CShareazaFile* pFile)
 	CQuickLock oLock( m_pSection );
 
 	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
+	BOOL bDenied = FALSE;
 
-	for ( CSecureRule* pRule : std::list< CSecureRule* >( m_pRules ) )
-	{
-		if ( pRule->IsExpired( tNow ) )
-		{
-			m_pRules.remove( pRule );
-			delete pRule;
-		}
-		else if ( pRule->Match( pFile ) )
-		{
-			pRule->m_nToday ++;
-			pRule->m_nEver ++;
-
-			if ( pRule->m_nExpire > CSecureRule::srSession &&
-				pRule->m_nExpire < tNow + 300 )
-				// Add 5 min penalty for early access
-				pRule->m_nExpire = tNow + 300;
-
-			if ( pRule->m_nAction == CSecureRule::srAccept )
-				return FALSE;
-			else if ( pRule->m_nAction == CSecureRule::srDeny )
-				return TRUE;
-		}
-	}
+	if ( CheckRules( m_pRules, tNow,
+		[ pFile ]( CSecureRule* pRule ) { return pRule->Match( pFile ); }, TRUE, bDenied ) )
+		return bDenied;
 
 	return m_bDenyPolicy;
 }
@@ -690,25 +664,11 @@ BOOL CSecurity::IsDenied(const CQuerySearch* pQuery, const std::wstring& strCont
 	CQuickLock oLock( m_pSection );
 
 	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
+	BOOL bDenied = FALSE;
 
-	for ( CSecureRule* pRule : std::list< CSecureRule* >( m_pRules ) )
-	{
-		if ( pRule->IsExpired( tNow ) )
-		{
-			m_pRules.remove( pRule );
-			delete pRule;
-		}
-		else if ( pRule->Match( pQuery, strContent ) )
-		{
-			pRule->m_nToday ++;
-			pRule->m_nEver ++;
-
-			if ( pRule->m_nAction == CSecureRule::srAccept )
-				return FALSE;
-			else if ( pRule->m_nAction == CSecureRule::srDeny )
-				return TRUE;
-		}
-	}
+	if ( CheckRules( m_pRules, tNow,
+		[ pQuery, &strContent ]( CSecureRule* pRule ) { return pRule->Match( pQuery, strContent ); }, FALSE, bDenied ) )
+		return bDenied;
 
 	return m_bDenyPolicy;
 }

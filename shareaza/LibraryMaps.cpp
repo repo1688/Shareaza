@@ -137,6 +137,42 @@ CLibraryFile* CLibraryMaps::LookupFileByHash(const CShareazaFile* pFilter, BOOL 
 	return const_cast< CLibraryFile* >( pFile );
 }
 
+namespace
+{
+	// Append a matched file once, counting hits for shared lookups.
+	// Returns true when nMaximum results have been collected.
+	bool AppendFileHit(CFileList*& pFiles, CLibraryFile* pFile, BOOL bSharedOnly, int32_t nMaximum)
+	{
+		if ( ! pFiles )
+			pFiles = new CFileList;
+		if ( std::find( pFiles->begin(), pFiles->end(), pFile ) != pFiles->end() )
+			return false;
+		if ( bSharedOnly )
+		{
+			pFile->m_nHitsToday++;
+			pFile->m_nHitsTotal++;
+		}
+		pFiles->push_back( pFile );
+		return nMaximum != 0 && pFiles->size() >= (size_t)nMaximum;
+	}
+
+	template< typename THash, typename TNext >
+	void AppendHashMatches(CFileList*& pFiles, CLibraryFile* pFirst,
+		TNext CLibraryFile::* pNext, THash CShareazaFile::* pHash,
+		const CShareazaFile* pFilter, BOOL bSharedOnly, BOOL bAvailableOnly, int32_t nMaximum)
+	{
+		const THash& oFilterHash = pFilter->*pHash;
+		for ( CLibraryFile* pFile = pFirst ; pFile ; pFile = pFile->*pNext )
+		{
+			if ( validAndEqual( pFile->*pHash, oFilterHash ) &&
+				 *pFile == *pFilter &&
+				 pFile->CheckFileAttributes( pFilter->m_nSize, bSharedOnly, bAvailableOnly ) &&
+				 AppendFileHit( pFiles, pFile, bSharedOnly, nMaximum ) )
+				break;
+		}
+	}
+}
+
 CFileList* CLibraryMaps::LookupFilesByHash(const CShareazaFile* pFilter, BOOL bSharedOnly, BOOL bAvailableOnly, int32_t nMaximum) const
 {
 	CQuickLock oLock( Library.m_pSection );
@@ -144,152 +180,30 @@ CFileList* CLibraryMaps::LookupFilesByHash(const CShareazaFile* pFilter, BOOL bS
 	CFileList* pFiles = NULL;
 
 	if ( pFilter->m_oSHA1 )
-	{
-		for ( CLibraryFile* pFile = m_pSHA1Map[ FILE_INDEX( pFilter->m_oSHA1 ) ] ;
-			pFile ; pFile = pFile->m_pNextSHA1 )
-		{
-			if ( validAndEqual( pFile->m_oSHA1, pFilter->m_oSHA1 ) &&
-				 *pFile == *pFilter &&
-				 pFile->CheckFileAttributes( pFilter->m_nSize, bSharedOnly, bAvailableOnly ) )
-			{
-				if ( ! pFiles )
-					pFiles = new CFileList;
-				if ( std::find( pFiles->begin(), pFiles->end(), pFile ) == pFiles->end() )
-				{
-					if ( bSharedOnly )
-					{
-						pFile->m_nHitsToday++;
-						pFile->m_nHitsTotal++;
-					}
-					pFiles->push_back( pFile );
-					if ( nMaximum && pFiles->size() >= (size_t)nMaximum )
-						break;
-				}
-			}
-		}
-		return pFiles;
-	}
+		AppendHashMatches( pFiles, m_pSHA1Map[ FILE_INDEX( pFilter->m_oSHA1 ) ],
+			&CLibraryFile::m_pNextSHA1, &CShareazaFile::m_oSHA1,
+			pFilter, bSharedOnly, bAvailableOnly, nMaximum );
 	else if ( pFilter->m_oED2K )
-	{
-		for ( CLibraryFile* pFile = m_pED2KMap[ FILE_INDEX( pFilter->m_oED2K ) ] ;
-			pFile ; pFile = pFile->m_pNextED2K )
-		{
-			if ( validAndEqual( pFile->m_oED2K, pFilter->m_oED2K ) &&
-				 *pFile == *pFilter &&
-				 pFile->CheckFileAttributes( pFilter->m_nSize, bSharedOnly, bAvailableOnly ) )
-			{
-				if ( ! pFiles )
-					pFiles = new CFileList;
-				if ( std::find( pFiles->begin(), pFiles->end(), pFile ) == pFiles->end() )
-				{
-					if ( bSharedOnly )
-					{
-						pFile->m_nHitsToday++;
-						pFile->m_nHitsTotal++;
-					}
-					pFiles->push_back( pFile );
-					if ( nMaximum && pFiles->size() >= (size_t)nMaximum )
-						break;
-				}
-			}
-		}
-		return pFiles;
-	}
+		AppendHashMatches( pFiles, m_pED2KMap[ FILE_INDEX( pFilter->m_oED2K ) ],
+			&CLibraryFile::m_pNextED2K, &CShareazaFile::m_oED2K,
+			pFilter, bSharedOnly, bAvailableOnly, nMaximum );
 	else if ( pFilter->m_oTiger )
-	{
-		for ( CLibraryFile* pFile = m_pTigerMap[ FILE_INDEX( pFilter->m_oTiger ) ] ;
-			pFile ; pFile = pFile->m_pNextTiger )
-		{
-			if ( validAndEqual( pFile->m_oTiger, pFilter->m_oTiger ) &&
-				 *pFile == *pFilter &&
-				 pFile->CheckFileAttributes( pFilter->m_nSize, bSharedOnly, bAvailableOnly ) )
-			{
-				if ( ! pFiles )
-					pFiles = new CFileList;
-				if ( std::find( pFiles->begin(), pFiles->end(), pFile ) == pFiles->end() )
-				{
-					if ( bSharedOnly )
-					{
-						pFile->m_nHitsToday++;
-						pFile->m_nHitsTotal++;
-					}
-					pFiles->push_back( pFile );
-					if ( nMaximum && pFiles->size() >= (size_t)nMaximum )
-						break;
-				}
-			}
-		}
-		return pFiles;
-	}
+		AppendHashMatches( pFiles, m_pTigerMap[ FILE_INDEX( pFilter->m_oTiger ) ],
+			&CLibraryFile::m_pNextTiger, &CShareazaFile::m_oTiger,
+			pFilter, bSharedOnly, bAvailableOnly, nMaximum );
 	else if ( pFilter->m_oMD5 )
-	{
-		for ( CLibraryFile* pFile = m_pMD5Map[ FILE_INDEX( pFilter->m_oMD5 ) ] ;
-			pFile ; pFile = pFile->m_pNextMD5 )
-		{
-			if ( validAndEqual( pFile->m_oMD5, pFilter->m_oMD5 ) &&
-				 *pFile == *pFilter &&
-				 pFile->CheckFileAttributes( pFilter->m_nSize, bSharedOnly, bAvailableOnly ) )
-			{
-				if ( ! pFiles )
-					pFiles = new CFileList;
-				if ( std::find( pFiles->begin(), pFiles->end(), pFile ) == pFiles->end() )
-				{
-					if ( bSharedOnly )
-					{
-						pFile->m_nHitsToday++;
-						pFile->m_nHitsTotal++;
-					}
-					pFiles->push_back( pFile );
-					if ( nMaximum && pFiles->size() >= (size_t)nMaximum )
-						break;
-				}
-			}
-		}
-		return pFiles;
-	}
+		AppendHashMatches( pFiles, m_pMD5Map[ FILE_INDEX( pFilter->m_oMD5 ) ],
+			&CLibraryFile::m_pNextMD5, &CShareazaFile::m_oMD5,
+			pFilter, bSharedOnly, bAvailableOnly, nMaximum );
 	else if ( pFilter->m_oBTH )
-	{
-		for ( CLibraryFile* pFile = m_pBTHMap[ FILE_INDEX( pFilter->m_oBTH ) ] ;
-			pFile ; pFile = pFile->m_pNextBTH )
-		{
-			if ( validAndEqual( pFile->m_oBTH, pFilter->m_oBTH ) &&
-				 *pFile == *pFilter &&
-				 pFile->CheckFileAttributes( pFilter->m_nSize, bSharedOnly, bAvailableOnly ) )
-			{
-				if ( ! pFiles )
-					pFiles = new CFileList;
-				if ( std::find( pFiles->begin(), pFiles->end(), pFile ) == pFiles->end() )
-				{
-					pFiles->push_back( pFile );
-					if ( bSharedOnly )
-					{
-						pFile->m_nHitsToday++;
-						pFile->m_nHitsTotal++;
-					}
-					if ( nMaximum && pFiles->size() >= (size_t)nMaximum )
-						break;
-				}
-			}
-		}
-		return pFiles;
-	}
+		AppendHashMatches( pFiles, m_pBTHMap[ FILE_INDEX( pFilter->m_oBTH ) ],
+			&CLibraryFile::m_pNextBTH, &CShareazaFile::m_oBTH,
+			pFilter, bSharedOnly, bAvailableOnly, nMaximum );
 	else if ( pFilter->m_sName.length() &&
 		pFilter->m_nSize != SIZE_UNKNOWN && pFilter->m_nSize != 0 )
 	{
 		if ( CLibraryFile* pFile = LibraryMaps.LookupFileByName( pFilter->m_sName.c_str(), pFilter->m_nSize, bSharedOnly, bAvailableOnly ) )
-		{
-			if ( ! pFiles )
-				pFiles = new CFileList;
-			if ( std::find( pFiles->begin(), pFiles->end(), pFile ) == pFiles->end() )
-			{
-				if ( bSharedOnly )
-				{
-					pFile->m_nHitsToday++;
-					pFile->m_nHitsTotal++;
-				}
-				pFiles->push_back( pFile );
-			}
-		}
+			AppendFileHit( pFiles, pFile, bSharedOnly, 0 );
 	}
 
 	return pFiles;
