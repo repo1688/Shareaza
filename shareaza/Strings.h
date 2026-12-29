@@ -1,6 +1,7 @@
 #pragma once
 
 #include <set>
+#include <vector>
 #include <functional>
 
 
@@ -148,3 +149,6 @@ std::wstring Escape(const std::wstring& strValue);
 
 // Unescape unsafe symbols
 std::wstring Unescape(const wchar_t* __restrict pszXML, int32_t nLength = -1);
+
+// Split text into non-empty tokens separated by any character in pszDelims
+std::vector< std::wstring > SplitTokens(const std::wstring& sText, const wchar_t* pszDelims);

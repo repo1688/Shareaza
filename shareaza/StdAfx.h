@@ -721,16 +721,8 @@ inline QWORD GetFileSize(const wchar_t* pszFile)
 		return SIZE_UNKNOWN;
 }
 
-// Powered version of MsgBox()
-// nType				| *pnDefault
-// MB_OK				| 0 - ask, 1 - IDOK
-// MB_OKCANCEL			| 0 - ask, 1 - IDOK, 2 - IDCANCEL
-// MB_ABORTRETRYIGNORE	| 0 - ask, 1 - IDABORT, 2 - IDRETRY, 3 - IDIGNORE
-// MB_YESNOCANCEL		| 0 - ask, 1 - IDNO, 2 - IDYES, 3 - IDCANCEL
-// MB_YESNO				| 0 - ask, 1 - IDNO, 2 - IDYES
-// MB_RETRYCANCEL		| 0 - ask, 1 - IDRETRY, 2 - IDCANCEL
-// MB_CANCELTRYCONTINUE	| 0 - ask, 1 - IDCANCEL, 2 - IDTRYAGAIN, 3 - IDCONTINUE
-INT_PTR MsgBox(const wchar_t* lpszText, UINT nType = MB_OK, UINT nIDHelp = 0, uint32_t* pnDefault = NULL, uint32_t nTimer = 0);
+// Headless diagnostic output; never displays a modal dialog
+INT_PTR MsgBox(const wchar_t* lpszText, UINT nType = MB_OK);
 
 
 #if defined _M_IX86

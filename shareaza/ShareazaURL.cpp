@@ -94,43 +94,16 @@ void CShareazaURL::Clear()
 //////////////////////////////////////////////////////////////////////
 // Parse URL list
 
-// Tokenize helper: mimics the old CString::Tokenize semantics
-// (skips leading delimiters, sets iPos to -1 when no more tokens exist)
-static std::wstring TokenizeNext( const std::wstring& sText, const wchar_t* pszDelims, int32_t& iPos )
-{
-	if ( iPos < 0 || size_t( iPos ) >= sText.length() )
-	{
-		iPos = -1;
-		return std::wstring();
-	}
-	size_t nBegin = size_t( iPos );
-	while ( nBegin < sText.length() && wcschr( pszDelims, sText[ nBegin ] ) != NULL )
-		nBegin ++;
-	if ( nBegin >= sText.length() )
-	{
-		iPos = -1;
-		return std::wstring();
-	}
-	size_t nEnd = sText.find_first_of( pszDelims, nBegin );
-	if ( nEnd == std::wstring::npos )
-	{
-		iPos = -1;
-		return sText.substr( nBegin );
-	}
-	iPos = int32_t( nEnd ) + 1;
-	return sText.substr( nBegin, nEnd - nBegin );
-}
-
 BOOL CShareazaURL::Parse(const std::wstring& sText, std::list< std::wstring >& pURLs, BOOL bResolve)
 {
 	pURLs.clear();
 
 	// Split text to reverse string list
-	std::wstring sPart;
-	int32_t curPos = 0;
+	std::vector< std::wstring > pParts = SplitTokens( sText, L"\n" );
 	std::list< std::wstring > oReverse;
-	while ( ( sPart = TokenizeNext( sText, L"\n", curPos ) ).length() )
+	for ( auto it = pParts.rbegin(); it != pParts.rend(); ++it )
 	{
+		std::wstring sPart = *it;
 		sPart.erase( 0, sPart.find_first_not_of( L"\r\n\t ><�" ) );
 		sPart.erase( sPart.find_last_not_of( L"\r\n\t ><�" ) + 1 );
 		oReverse.push_front( sPart ); // second space is #160

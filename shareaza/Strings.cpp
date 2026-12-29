@@ -2,6 +2,32 @@
 #include "Strings.h"
 #include <WinDNS.h>
 
+// Split text into non-empty tokens separated by any character in pszDelims.
+std::vector< std::wstring > SplitTokens(const std::wstring& sText, const wchar_t* pszDelims)
+{
+	std::vector< std::wstring > pTokens;
+	if ( pszDelims == NULL || pszDelims[ 0 ] == L'\0' )
+	{
+		if ( ! sText.empty() )
+			pTokens.push_back( sText );
+		return pTokens;
+	}
+
+	size_t nBegin = sText.find_first_not_of( pszDelims );
+	while ( nBegin != std::wstring::npos )
+	{
+		size_t nEnd = sText.find_first_of( pszDelims, nBegin );
+		if ( nEnd == std::wstring::npos )
+		{
+			pTokens.push_back( sText.substr( nBegin ) );
+			break;
+		}
+		pTokens.push_back( sText.substr( nBegin, nEnd - nBegin ) );
+		nBegin = sText.find_first_not_of( pszDelims, nEnd );
+	}
+	return pTokens;
+}
+
 bool IsCharacter(const wchar_t nChar)
 {
 	uint16_t nCharType = 0;

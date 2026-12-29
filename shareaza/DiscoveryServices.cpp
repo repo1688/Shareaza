@@ -1288,33 +1288,6 @@ void CDiscoveryServices::OnRun()
 //////////////////////////////////////////////////////////////////////
 // CDiscoveryServices execute hosts request
 
-// Tokenize helper: mimics the old CString::Tokenize semantics
-// (skips leading delimiters, sets iPos to -1 when no more tokens exist)
-static std::wstring TokenizeNext( const std::wstring& sText, const wchar_t* pszDelims, int32_t& iPos )
-{
-	if ( iPos < 0 || size_t( iPos ) >= sText.length() )
-	{
-		iPos = -1;
-		return std::wstring();
-	}
-	size_t nBegin = size_t( iPos );
-	while ( nBegin < sText.length() && wcschr( pszDelims, sText[ nBegin ] ) != NULL )
-		nBegin ++;
-	if ( nBegin >= sText.length() )
-	{
-		iPos = -1;
-		return std::wstring();
-	}
-	size_t nEnd = sText.find_first_of( pszDelims, nBegin );
-	if ( nEnd == std::wstring::npos )
-	{
-		iPos = -1;
-		return sText.substr( nBegin );
-	}
-	iPos = int32_t( nEnd ) + 1;
-	return sText.substr( nBegin, nEnd - nBegin );
-}
-
 BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 {
 	CRazaSingleLock pLock( &Network.m_pSection, FALSE );
@@ -1574,11 +1547,8 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 						if ( oParts.size() >= 4 )
 						{
 							BOOL IsNetwork = FALSE;
-							for ( int32_t i = 0 ; ; )
+							for ( const std::wstring& sNetwork : SplitTokens( oParts[ 3 ], L"-" ) )
 							{
-								std::wstring sNetwork = TokenizeNext( oParts[ 3 ], L"-", i );
-								if ( i == -1 )
-									break;
 								if ( ( ! _wcsicmp( sNetwork.c_str(), L"gnutella2" ) && m_nLastQueryProtocol == PROTOCOL_G2 ) ||
 									 ( ! _wcsicmp( sNetwork.c_str(), L"gnutella" ) && m_nLastQueryProtocol != PROTOCOL_G2 ) )
 								{
@@ -1653,11 +1623,8 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 					if ( oParts.size() >= 3 )
 					{
 						BOOL IsNetwork = FALSE;
-						for ( int32_t i = 0 ; ; )
+						for ( const std::wstring& sNetwork : SplitTokens( oParts[ 2 ], L"-" ) )
 						{
-							if ( i == -1 )
-								break;
-							std::wstring sNetwork = TokenizeNext( oParts[ 2 ], L"-", i );
 							if ( ( ! _wcsicmp( sNetwork.c_str(), L"gnutella2" ) && m_nLastQueryProtocol == PROTOCOL_G2 ) ||
 								 ( ! _wcsicmp( sNetwork.c_str(), L"gnutella" )  && m_nLastQueryProtocol != PROTOCOL_G2 ) )
 							{

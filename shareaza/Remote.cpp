@@ -194,39 +194,9 @@ BOOL CRemote::OnHeadersComplete()
 /////////////////////////////////////////////////////////////////////////////
 // CRemote get a query string key
 
-// Tokenize helper: mimics the old CString::Tokenize semantics
-// (skips leading delimiters, sets iPos to -1 when no more tokens exist)
-static std::wstring TokenizeNext( const std::wstring& sText, const wchar_t* pszDelims, int32_t& iPos )
-{
-	if ( iPos < 0 || size_t( iPos ) >= sText.length() )
-	{
-		iPos = -1;
-		return std::wstring();
-	}
-	size_t nBegin = size_t( iPos );
-	while ( nBegin < sText.length() && wcschr( pszDelims, sText[ nBegin ] ) != NULL )
-		nBegin ++;
-	if ( nBegin >= sText.length() )
-	{
-		iPos = -1;
-		return std::wstring();
-	}
-	size_t nEnd = sText.find_first_of( pszDelims, nBegin );
-	if ( nEnd == std::wstring::npos )
-	{
-		iPos = -1;
-		return sText.substr( nBegin );
-	}
-	iPos = int32_t( nEnd ) + 1;
-	return sText.substr( nBegin, nEnd - nBegin );
-}
-
 std::wstring CRemote::GetKey(const wchar_t* pszName)
 {
-	int32_t nStart = 0;
-	std::wstring strPair = TokenizeNext( m_sHandshake, L"&?", nStart );
-
-	while ( ! strPair.empty() )
+	for ( const std::wstring& strPair : SplitTokens( m_sHandshake, L"&?" ) )
 	{
 		std::wstring strName = strPair.substr( 0, strPair.find_first_of( L"=" ) );
 
@@ -235,12 +205,9 @@ std::wstring CRemote::GetKey(const wchar_t* pszName)
 			strName = strPair.substr( std::min( size_t(  strName.length() + 1  ), strPair.size() ) );
 			return URLDecode( strName.c_str() );
 		}
-
-		strPair = TokenizeNext( m_sHandshake, L"&?", nStart );
 	}
-	
-	strPair.clear();
-	return strPair;
+
+	return std::wstring();
 }
 
 /////////////////////////////////////////////////////////////////////////////

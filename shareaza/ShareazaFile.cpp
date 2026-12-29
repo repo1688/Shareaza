@@ -193,33 +193,6 @@ std::wstring CShareazaFile::GetURN() const
 }
 
 
-// Tokenize helper: mimics the old CString::Tokenize semantics
-// (skips leading delimiters, sets iPos to -1 when no more tokens exist)
-static std::wstring TokenizeNext( const std::wstring& sText, const wchar_t* pszDelims, int32_t& iPos )
-{
-	if ( iPos < 0 || size_t( iPos ) >= sText.length() )
-	{
-		iPos = -1;
-		return std::wstring();
-	}
-	size_t nBegin = size_t( iPos );
-	while ( nBegin < sText.length() && wcschr( pszDelims, sText[ nBegin ] ) != NULL )
-		nBegin ++;
-	if ( nBegin >= sText.length() )
-	{
-		iPos = -1;
-		return std::wstring();
-	}
-	size_t nEnd = sText.find_first_of( pszDelims, nBegin );
-	if ( nEnd == std::wstring::npos )
-	{
-		iPos = -1;
-		return sText.substr( nBegin );
-	}
-	iPos = int32_t( nEnd ) + 1;
-	return sText.substr( nBegin, nEnd - nBegin );
-}
-
 std::wstring CShareazaFile::GetFilename() const
 {
 	std::wstring sFilename;
@@ -263,12 +236,9 @@ bool CShareazaFile::SplitStringToURLs(const wchar_t* pszURLs, CMapStringToFILETI
 		}
 	}
 
-	int32_t nStart = 0;
-	for (;;)
+	for ( const std::wstring& sToken : SplitTokens( strURLs, L"," ) )
 	{
-		std::wstring strURL = TokenizeNext( strURLs, L",", nStart );
-		if ( strURL.empty() )
-			break;
+		std::wstring strURL = sToken;
 		/* Replace */ for ( size_t rpos = 0; ( rpos = strURL.find( L'\x1f', rpos ) ) != std::wstring::npos; ) { strURL.replace( rpos, 1, 1, L',' ); rpos += 1; };	// Restore quoted commas
 		strURL.erase( 0, strURL.find_first_not_of( L" \t\r\n" ) ), strURL.erase( strURL.find_last_not_of( L" \t\r\n" ) + 1 );
 

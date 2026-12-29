@@ -148,12 +148,7 @@ void CShareazaCommandLineInfo::ParseParam(const wchar_t* pszParam, BOOL bFlag, B
 {
 	if ( bFlag )
 	{
-		if ( ! _wcsicmp( pszParam, L"tray" ) )
-		{
-			m_bNoSplash = TRUE;
-			return;
-		}
-		else if ( ! _wcsicmp( pszParam, L"nosplash" ) )
+		if ( ! _wcsicmp( pszParam, L"tray" ) || ! _wcsicmp( pszParam, L"nosplash" ) )
 		{
 			m_bNoSplash = TRUE;
 			return;
@@ -290,7 +285,7 @@ BOOL CShareazaApp::InitInstance()
 
 	if ( m_cmdInfo.m_bHelp )
 	{
-		MsgBox( L"Command-line options:\n\n-tray : Disable startup splash screen and send application to tray\n-nosplash : Disable startup splash screen\n-nowarn : Disable alpha (daily builds) version warning dialog\n-wait : Wait for other application instance exit\n\nInterface modes:\n\n-basic : Start application in Basic interface mode\n-tabbed : Start application in Tabbed interface mode\n-windowed : Start application in Windowed interface mode", MB_ICONINFORMATION | MB_OK );
+		MsgBox( L"Command-line options:\n\n-? : Display this help\n-nosplash : Suppress startup splash step\n-nowarn : Ignore alpha (daily builds) version warning\n-wait : Wait for other application instance exit\n-hash / -starthash : Start with library hashing\n-task<action> : Pass a scheduler task to the running instance", MB_ICONINFORMATION | MB_OK );
 		return FALSE;
 	}
 
@@ -1766,10 +1761,8 @@ int64_t GetRandomNum<int64_t>(const int64_t& min, const int64_t& max)
 	return (int64_t)GetRandomNum<uint64_t>( min, max );
 }
 
-INT_PTR MsgBox(const wchar_t* lpszText, UINT nType, UINT nIDHelp, uint32_t* pnDefault, uint32_t nTimer)
+INT_PTR MsgBox(const wchar_t* lpszText, UINT nType)
 {
-	if ( pnDefault != NULL )
-		*pnDefault = MB_OK;
 	// 深度去 GUI 阶段 1：无头进程绝不弹出模态 MessageBox（会阻塞主线程、
 	// 冻结 libuv 事件循环并使上传/下载全面停摆）。统一输出日志并返回 IDOK，
 	// 保持调用方既有控制流；需要用户决策的分支在后续阶段改为默认安全动作。
