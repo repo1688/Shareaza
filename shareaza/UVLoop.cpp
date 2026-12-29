@@ -124,8 +124,7 @@ void CUVLoop::RunInLoop(void (*pfn)(void*), void* pContext)
 	RunInLoopContext oContext = { pfn, pContext, hDone };
 	Post( RunInLoopThunk, &oContext );
 
-	if ( WaitForSingleObject( hDone, 5000 ) == WAIT_TIMEOUT )
-		wprintf( L"WARNING: CUVLoop::RunInLoop timed out.\n" );
+	WaitForSingleObject( hDone, 5000 );
 	CloseHandle( hDone );
 }
 

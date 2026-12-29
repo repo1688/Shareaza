@@ -1,4 +1,5 @@
 #include "StdAfx.h"
+#include <winioctl.h>
 #include "Shareaza.h"
 #include "Settings.h"
 #include "BTInfo.h"
@@ -13,7 +14,6 @@
 #include "SharedFile.h"
 #include "Transfers.h"
 #include "Uploads.h"
-
 
 /////////////////////////////////////////////////////////////////////////////
 // CDownloadTask construction
@@ -80,7 +80,6 @@ void CDownloadTask::MergeFile(std::list< std::wstring >* pFiles, BOOL bValidatio
 
 	Verify( BeginThread( "Download Task : Merge" ) );
 }
-
 
 uint32_t CDownloadTask::GetFileError() const
 {
@@ -165,7 +164,6 @@ void CDownloadTask::RunAllocate()
 		if ( ! DeviceIoControl( hFile, FSCTL_SET_SPARSE, NULL, 0, NULL, 0, (LPDWORD)&dwOut, NULL ) )
 		{
 			uint32_t nError = GetLastError();
-			wprintf( L"Unable to set sparse file: \"%s\", Win32 error %x.\n", m_pDownload->m_sPath.c_str(), nError );
 		}
 	}
 

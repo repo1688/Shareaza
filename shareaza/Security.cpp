@@ -18,11 +18,41 @@
 
 #include "ValueConv.h"
 
-
+static void ApplyBanLength(CSecureRule* pRule, int32_t nBanLength, uint32_t tNow)
+{
+	switch ( nBanLength )
+	{
+	case banSession:
+	pRule->m_nExpire	= CSecureRule::srSession;
+	pRule->m_sComment	= L"Session Ban";
+	break;
+	case ban5Mins:
+	pRule->m_nExpire	= tNow + 300;
+	pRule->m_sComment	= L"Temp Ignore";
+	break;
+	case ban30Mins:
+	pRule->m_nExpire	= tNow + 1800;
+	pRule->m_sComment	= L"Temp Ignore";
+	break;
+	case ban2Hours:
+	pRule->m_nExpire	= tNow + 7200;
+	pRule->m_sComment	= L"Temp Ignore";
+	break;
+	case banWeek:
+	pRule->m_nExpire	= tNow + 604800;
+	pRule->m_sComment	= L"Client Block";
+	break;
+	case banForever:
+	pRule->m_nExpire	= CSecureRule::srIndefinite;
+	pRule->m_sComment	= L"Ban";
+	break;
+	default:
+	pRule->m_nExpire	= CSecureRule::srSession;
+	pRule->m_sComment	= L"Session Ban";
+	}
+}
 
 CSecurity Security;
-
-
 
 namespace
 
@@ -58,8 +88,6 @@ namespace
 
 	}
 
-
-
 	// Apply a matched rule and return TRUE when it decided the verdict.
 
 	BOOL EvaluateRule(CSecureRule* pRule, uint32_t tNow, BOOL bPenalty, BOOL& bDenied)
@@ -70,8 +98,6 @@ namespace
 
 		pRule->m_nEver ++;
 
-
-
 		if ( bPenalty &&
 
 			pRule->m_nExpire > CSecureRule::srSession &&
@@ -81,8 +107,6 @@ namespace
 			// Add 5 min penalty for early access
 
 			pRule->m_nExpire = tNow + 300;
-
-
 
 		if ( pRule->m_nAction == CSecureRule::srAccept )
 
@@ -110,15 +134,9 @@ namespace
 
 }
 
-
-
-
-
 //////////////////////////////////////////////////////////////////////
 
 // CSecurity construction
-
-
 
 CSecurity::CSecurity()
 
@@ -128,8 +146,6 @@ CSecurity::CSecurity()
 
 }
 
-
-
 CSecurity::~CSecurity()
 
 {
@@ -138,13 +154,9 @@ CSecurity::~CSecurity()
 
 }
 
-
-
 //////////////////////////////////////////////////////////////////////
 
 // CSecurity rule access
-
-
 
 INT_PTR CSecurity::GetCount() const
 
@@ -154,29 +166,21 @@ INT_PTR CSecurity::GetCount() const
 
 }
 
-
-
 BOOL CSecurity::Check(CSecureRule* pRule) const
 
 {
 
 	CQuickLock oLock( m_pSection );
 
-
-
 	return pRule != NULL && GetGUID( pRule->m_pGUID ) != NULL;
 
 }
-
-
 
 CSecureRule* CSecurity::GetGUID(const GUID& pGUID) const
 
 {
 
 	CQuickLock oLock( m_pSection );
-
-
 
 	for ( CSecureRule* pRule : m_pRules )
 
@@ -186,8 +190,6 @@ CSecureRule* CSecurity::GetGUID(const GUID& pGUID) const
 
 	}
 
-
-
 	for ( CAddressRuleMap::const_iterator i = m_pIPRules.begin(); i != m_pIPRules.end(); ++i )
 
 	{
@@ -196,19 +198,13 @@ CSecureRule* CSecurity::GetGUID(const GUID& pGUID) const
 
 	}
 
-
-
 	return NULL;
 
 }
 
-
-
 //////////////////////////////////////////////////////////////////////
 
 // CSecurity rule modification
-
-
 
 void CSecurity::Add(CSecureRule* pRule)
 
@@ -218,11 +214,7 @@ void CSecurity::Add(CSecureRule* pRule)
 
 		CQuickLock oLock( m_pSection );
 
-
-
 		pRule->MaskFix();
-
-
 
 		// If an address rule is added, the mask fix is performed and the miss cache is cleared either in whole or just the relevant address
 
@@ -271,8 +263,6 @@ void CSecurity::Add(CSecureRule* pRule)
 			}
 
 		}
-
-
 
 		// special treatment for single IP security rules
 
@@ -366,11 +356,7 @@ void CSecurity::Add(CSecureRule* pRule)
 
 		}
 
-
-
 	}
-
-
 
 	// Check all lists for newly denied hosts
 
@@ -378,15 +364,11 @@ void CSecurity::Add(CSecureRule* pRule)
 
 }
 
-
-
 void CSecurity::Remove(CSecureRule* pRule)
 
 {
 
 	CQuickLock oLock( m_pSection );
-
-
 
 	auto it = std::find( m_pRules.begin(), m_pRules.end(), pRule );
 
@@ -398,8 +380,6 @@ void CSecurity::Remove(CSecureRule* pRule)
 
 	}
 
-
-
 	// this also accounts for double entries.
 
 	if ( pRule->m_nType == CSecureRule::srAddress )
@@ -407,8 +387,6 @@ void CSecurity::Remove(CSecureRule* pRule)
 	{
 
 		pRule->MaskFix();
-
-
 
 		if ( pRule->m_nType == CSecureRule::srAddress &&
 
@@ -430,26 +408,15 @@ void CSecurity::Remove(CSecureRule* pRule)
 
 	}
 
-
-
 	delete pRule;
 
 }
-
-
-
-
-
-
 
 void CSecurity::Clear()
 
 {
 
 	CQuickLock oLock( m_pSection );
-
-
-
 
 	for ( auto& [key, pComplain] : m_Complains )
 
@@ -461,8 +428,6 @@ void CSecurity::Clear()
 
 	m_Complains.clear();
 
-
-
 	for ( CSecureRule* pRule : m_pRules )
 
 	{
@@ -471,11 +436,7 @@ void CSecurity::Clear()
 
 	}
 
-
-
 	m_pRules.clear();
-
-
 
 	for ( CAddressRuleMap::const_iterator i = m_pIPRules.begin(); i != m_pIPRules.end(); ++i )
 
@@ -485,23 +446,15 @@ void CSecurity::Clear()
 
 	}
 
-
-
 	m_pIPRules.clear();
-
-
 
 	m_Cache.clear();
 
 }
 
-
-
 //////////////////////////////////////////////////////////////////////
 
 // CSecurity ban
-
-
 
 void CSecurity::Ban(const CShareazaFile* pFile, int32_t nBanLength, BOOL bMessage, const wchar_t* szComment)
 
@@ -509,15 +462,9 @@ void CSecurity::Ban(const CShareazaFile* pFile, int32_t nBanLength, BOOL bMessag
 
 	CQuickLock oLock( m_pSection );
 
-
-
 	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
-
-
 	ExpireRules( m_pRules, tNow );
-
-
 
 	for ( CSecureRule* pRule : m_pRules )
 
@@ -549,81 +496,15 @@ void CSecurity::Ban(const CShareazaFile* pFile, int32_t nBanLength, BOOL bMessag
 
 	}
 
-
-
 	CSecureRule* pRule = new CSecureRule();
 
 	pRule->m_nAction = CSecureRule::srDeny;
 
-
-
-	switch ( nBanLength )
-
-	{
-
-	case banSession:
-
-		pRule->m_nExpire	= CSecureRule::srSession;
-
-		pRule->m_sComment	= L"Session Ban";
-
-		break;
-
-	case ban5Mins:
-
-		pRule->m_nExpire	= tNow + 300;
-
-		pRule->m_sComment	= L"Temp Ignore";
-
-		break;
-
-	case ban30Mins:
-
-		pRule->m_nExpire	= tNow + 1800;
-
-		pRule->m_sComment	= L"Temp Ignore";
-
-		break;
-
-	case ban2Hours:
-
-		pRule->m_nExpire	= tNow + 7200;
-
-		pRule->m_sComment	= L"Temp Ignore";
-
-		break;
-
-	case banWeek:
-
-		pRule->m_nExpire	= tNow + 604800;
-
-		pRule->m_sComment	= L"Client Block";
-
-		break;
-
-	case banForever:
-
-		pRule->m_nExpire	= CSecureRule::srIndefinite;
-
-		pRule->m_sComment	= L"Ban";
-
-		break;
-
-	default:
-
-		pRule->m_nExpire	= CSecureRule::srSession;
-
-		pRule->m_sComment	= L"Session Ban";
-
-	}
-
-
+ApplyBanLength( pRule, nBanLength, tNow );
 
 	if ( szComment )
 
 		pRule->m_sComment = szComment;
-
-
 
 	if ( pFile && ( pFile->m_oSHA1 || pFile->m_oED2K || pFile->m_oTiger ||
 
@@ -647,19 +528,9 @@ void CSecurity::Ban(const CShareazaFile* pFile, int32_t nBanLength, BOOL bMessag
 
 	}
 
-
-
 	Add( pRule );
 
-
-
-	if ( bMessage && pFile )
-
-		wprintf( L"Added a security rule to block %s.\n", pFile->m_sName.c_str() );
-
 }
-
-
 
 void CSecurity::Ban(const IN_ADDR* pAddress, int32_t nBanLength, BOOL bMessage, const wchar_t* szComment)
 
@@ -667,11 +538,7 @@ void CSecurity::Ban(const IN_ADDR* pAddress, int32_t nBanLength, BOOL bMessage, 
 
 	CQuickLock oLock( m_pSection );
 
-
-
 	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
-
-
 
 	CAddressRuleMap::const_iterator i = m_pIPRules.find( *(uint32_t*)pAddress );
 
@@ -681,8 +548,6 @@ void CSecurity::Ban(const IN_ADDR* pAddress, int32_t nBanLength, BOOL bMessage, 
 
 		CSecureRule* pIPRule = (*i).second;
 
-
-
 		if ( pIPRule->m_nAction == CSecureRule::srDeny )
 
 		{
@@ -709,103 +574,29 @@ void CSecurity::Ban(const IN_ADDR* pAddress, int32_t nBanLength, BOOL bMessage, 
 
 	}
 
-
-
 	CSecureRule* pIPRule = new CSecureRule();
 
 	pIPRule->m_nAction	= CSecureRule::srDeny;
 
 	pIPRule->m_nType	= CSecureRule::srAddress;
 
-
-
-	switch ( nBanLength )
-
-	{
-
-	case banSession:
-
-		pIPRule->m_nExpire	= CSecureRule::srSession;
-
-		pIPRule->m_sComment	= L"Session Ban";
-
-		break;
-
-	case ban5Mins:
-
-		pIPRule->m_nExpire	= tNow + 300;
-
-		pIPRule->m_sComment	= L"Temp Ignore";
-
-		break;
-
-	case ban30Mins:
-
-		pIPRule->m_nExpire	= tNow + 1800;
-
-		pIPRule->m_sComment	= L"Temp Ignore";
-
-		break;
-
-	case ban2Hours:
-
-		pIPRule->m_nExpire	= tNow + 7200;
-
-		pIPRule->m_sComment	= L"Temp Ignore";
-
-		break;
-
-	case banWeek:
-
-		pIPRule->m_nExpire	= tNow + 604800;
-
-		pIPRule->m_sComment	= L"Client Block";
-
-		break;
-
-	case banForever:
-
-		pIPRule->m_nExpire	= CSecureRule::srIndefinite;
-
-		pIPRule->m_sComment	= L"Ban";
-
-		break;
-
-	default:
-
-		pIPRule->m_nExpire	= CSecureRule::srSession;
-
-		pIPRule->m_sComment	= L"Session Ban";
-
-	}
-
-
+ApplyBanLength( pIPRule, nBanLength, tNow );
 
 	if ( szComment )
 
 		pIPRule->m_sComment = szComment;
 
-
-
 	CopyMemory( pIPRule->m_nIP, pAddress, sizeof pIPRule->m_nIP );
 
-
-
 	Add( pIPRule );
-
-
 
 	if ( bMessage )
 
 	{
 
-		wprintf( L"Added a security rule to block %s.\n", WideFromAscii( inet_ntoa( *pAddress  ) ).c_str() );
-
 	}
 
 }
-
-
 
 void CSecurity::Ban(const IN6_ADDR* pAddress, int32_t nBanLength, BOOL bMessage, const wchar_t* szComment)
 
@@ -813,11 +604,7 @@ void CSecurity::Ban(const IN6_ADDR* pAddress, int32_t nBanLength, BOOL bMessage,
 
 	CQuickLock oLock( m_pSection );
 
-
-
 	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
-
-	
 
 	CAddressIPv6RuleMap::const_iterator i = m_pIPv6Rules.find( *pAddress );
 
@@ -827,8 +614,6 @@ void CSecurity::Ban(const IN6_ADDR* pAddress, int32_t nBanLength, BOOL bMessage,
 
 		CSecureRule* pIPRule = (*i).second; 
 
-
-
 		if ( pIPRule->m_nAction == CSecureRule::srDeny )
 
 		{
@@ -855,111 +640,33 @@ void CSecurity::Ban(const IN6_ADDR* pAddress, int32_t nBanLength, BOOL bMessage,
 
 	}
 
-
-
 	CSecureRule* pIPRule = new CSecureRule();
 
 	pIPRule->m_nAction	= CSecureRule::srDeny;
 
 	pIPRule->m_nType	= CSecureRule::srAddressIPv6;
 
-
-
-	switch ( nBanLength )
-
-	{
-
-	case banSession:
-
-		pIPRule->m_nExpire	= CSecureRule::srSession;
-
-		pIPRule->m_sComment	= L"Session Ban";
-
-		break;
-
-	case ban5Mins:
-
-		pIPRule->m_nExpire	= tNow + 300;
-
-		pIPRule->m_sComment	= L"Temp Ignore";
-
-		break;
-
-	case ban30Mins:
-
-		pIPRule->m_nExpire	= tNow + 1800;
-
-		pIPRule->m_sComment	= L"Temp Ignore";
-
-		break;
-
-	case ban2Hours:
-
-		pIPRule->m_nExpire	= tNow + 7200;
-
-		pIPRule->m_sComment	= L"Temp Ignore";
-
-		break;
-
-	case banWeek:
-
-		pIPRule->m_nExpire	= tNow + 604800;
-
-		pIPRule->m_sComment	= L"Client Block";
-
-		break;
-
-	case banForever:
-
-		pIPRule->m_nExpire	= CSecureRule::srIndefinite;
-
-		pIPRule->m_sComment	= L"Ban";
-
-		break;
-
-	default:
-
-		pIPRule->m_nExpire	= CSecureRule::srSession;
-
-		pIPRule->m_sComment	= L"Session Ban";
-
-	}
-
-
+ApplyBanLength( pIPRule, nBanLength, tNow );
 
 	if ( szComment )
 
 		pIPRule->m_sComment = szComment;
 
-
-
 	pIPRule->m_nIPv6 = *pAddress;
 
-
-
 	Add( pIPRule );
-
-
 
 	if ( bMessage )
 
 	{
 
-		wprintf( L"Added a security rule to block %s.\n", IPv6ToString( pAddress ).c_str() );
-
 	}
 
 }
 
-
-
-
-
 //////////////////////////////////////////////////////////////////////
 
 // CSecurity complain
-
-
 
 bool CSecurity::Complain(const IN_ADDR* pAddress, int32_t nBanLength, int32_t nExpire, int32_t nCount)
 
@@ -967,11 +674,7 @@ bool CSecurity::Complain(const IN_ADDR* pAddress, int32_t nBanLength, int32_t nE
 
 	CQuickLock oLock( m_pSection );
 
-
-
 	uint32_t nNow = static_cast< uint32_t >( time( NULL ) );
-
-
 
 	CComplain* pComplain = NULL;
 
@@ -1033,13 +736,9 @@ bool CSecurity::Complain(const IN_ADDR* pAddress, int32_t nBanLength, int32_t nE
 
 }
 
-
-
 //////////////////////////////////////////////////////////////////////
 
 // CSecurity access check
-
-
 
 BOOL CSecurity::IsDenied(const IN_ADDR* pAddress)
 
@@ -1047,11 +746,7 @@ BOOL CSecurity::IsDenied(const IN_ADDR* pAddress)
 
 	CQuickLock oLock( m_pSection );
 
-
-
 	uint32_t nNow = static_cast< uint32_t >( time( NULL ) );
-
-
 
 	// First check the fast IP lookup map.
 
@@ -1079,15 +774,11 @@ BOOL CSecurity::IsDenied(const IN_ADDR* pAddress)
 
 			pIPRule->m_nEver ++;
 
-
-
 			if ( pIPRule->m_nExpire > CSecureRule::srSession && pIPRule->m_nExpire < nNow + 300 )
 
 				// Add 5 min penalty for early access
 
 				pIPRule->m_nExpire = nNow + 300;
-
-
 
 			if ( pIPRule->m_nAction == CSecureRule::srAccept )
 
@@ -1101,8 +792,6 @@ BOOL CSecurity::IsDenied(const IN_ADDR* pAddress)
 
 	}
 
-
-
 	// Second, check the miss cache if the IP has already been checked and found to be OK.
 
 	// if the address is in cache, it is a miss and no lookup is needed
@@ -1110,8 +799,6 @@ BOOL CSecurity::IsDenied(const IN_ADDR* pAddress)
 	if ( m_Cache.count( *(uint32_t*) pAddress ) )
 
 		return m_bDenyPolicy;
-
-
 
 	// Third, check whether the IP is still stored in one of the old rules or the IP range blocking rules.
 
@@ -1129,13 +816,9 @@ BOOL CSecurity::IsDenied(const IN_ADDR* pAddress)
 
 	}
 
-
-
 	// If the IP is clean, add it to the miss cache
 
 	m_Cache.insert( *(uint32_t*) pAddress );
-
-
 
 	// In this case, return our default policy
 
@@ -1143,19 +826,13 @@ BOOL CSecurity::IsDenied(const IN_ADDR* pAddress)
 
 }
 
-
-
 BOOL CSecurity::IsDenied(const IN6_ADDR* pAddress)
 
 {
 
 	CQuickLock oLock( m_pSection );
 
-
-
 	uint32_t nNow = static_cast< uint32_t >( time( NULL ) );
-
-
 
 	// First check the fast IP lookup map.
 
@@ -1183,15 +860,11 @@ BOOL CSecurity::IsDenied(const IN6_ADDR* pAddress)
 
 			pIPRule->m_nEver ++;
 
-
-
 			if ( pIPRule->m_nExpire > CSecureRule::srSession && pIPRule->m_nExpire < nNow + 300 )
 
 				// Add 5 min penalty for early access
 
 				pIPRule->m_nExpire = nNow + 300;
-
-
 
 			if ( pIPRule->m_nAction == CSecureRule::srAccept )
 
@@ -1205,10 +878,6 @@ BOOL CSecurity::IsDenied(const IN6_ADDR* pAddress)
 
 	}
 
-
-
-	
-
 	// Second, check the miss cache if the IP has already been checked and found to be OK.
 
 	// if the address is in cache, it is a miss and no lookup is needed
@@ -1216,8 +885,6 @@ BOOL CSecurity::IsDenied(const IN6_ADDR* pAddress)
 	if ( m_CacheIPv6.count( *pAddress ) )
 
 		return m_bDenyPolicy;
-
-
 
 	// Third, check whether the IP is still stored in one of the old rules or the IP range blocking rules.
 
@@ -1235,19 +902,13 @@ BOOL CSecurity::IsDenied(const IN6_ADDR* pAddress)
 
 	}
 
-
-
 	// If the IP is clean, add it to the miss cache
 
 	m_CacheIPv6.insert( *pAddress );
 
-
-
 	return FALSE;
 
 }
-
-
 
 BOOL CSecurity::IsDenied(const wchar_t* pszContent)
 
@@ -1255,13 +916,9 @@ BOOL CSecurity::IsDenied(const wchar_t* pszContent)
 
 	CQuickLock oLock( m_pSection );
 
-
-
 	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
 	BOOL bDenied = FALSE;
-
-
 
 	ExpireRules( m_pRules, tNow );
 
@@ -1275,19 +932,13 @@ BOOL CSecurity::IsDenied(const wchar_t* pszContent)
 
 	}
 
-
-
 	return m_bDenyPolicy;
 
 }
 
-
-
 //////////////////////////////////////////////////////////////////////
 
 // CSecurity check file size, hash
-
-
 
 BOOL CSecurity::IsDenied(const CShareazaFile* pFile)
 
@@ -1295,13 +946,9 @@ BOOL CSecurity::IsDenied(const CShareazaFile* pFile)
 
 	CQuickLock oLock( m_pSection );
 
-
-
 	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
 	BOOL bDenied = FALSE;
-
-
 
 	ExpireRules( m_pRules, tNow );
 
@@ -1315,13 +962,9 @@ BOOL CSecurity::IsDenied(const CShareazaFile* pFile)
 
 	}
 
-
-
 	return m_bDenyPolicy;
 
 }
-
-
 
 BOOL CSecurity::IsDenied(const CQuerySearch* pQuery, const std::wstring& strContent)
 
@@ -1329,13 +972,9 @@ BOOL CSecurity::IsDenied(const CQuerySearch* pQuery, const std::wstring& strCont
 
 	CQuickLock oLock( m_pSection );
 
-
-
 	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
 	BOOL bDenied = FALSE;
-
-
 
 	ExpireRules( m_pRules, tNow );
 
@@ -1349,35 +988,23 @@ BOOL CSecurity::IsDenied(const CQuerySearch* pQuery, const std::wstring& strCont
 
 	}
 
-
-
 	return m_bDenyPolicy;
 
 }
-
-
 
 //////////////////////////////////////////////////////////////////////
 
 // CSecurity expire
 
-
-
-
-
 //////////////////////////////////////////////////////////////////////
 
 // CSecurity load and save
-
-
 
 BOOL CSecurity::Load()
 
 {
 
 	std::wstring strFile = Settings.General.UserPath + L"\\Data\\Security.dat";
-
-
 
 	// New format: semantic XML document
 
@@ -1409,19 +1036,9 @@ BOOL CSecurity::Load()
 
 		}
 
-
-
 			delete pDoc;
 
 		pDoc = NULL;
-
-
-
-			if ( ! bLoaded )
-
-				wprintf( L"Failed to load security rules: %s\n", strFile.c_str() );
-
-
 
 			return bLoaded ? TRUE : FALSE;
 
@@ -1429,17 +1046,11 @@ BOOL CSecurity::Load()
 
 	}
 
-
-
 	// Not valid XML
-
-	wprintf( L"Failed to load security rules: %s\n", strFile.c_str() );
 
 	return FALSE;
 
 }
-
-
 
 BOOL CSecurity::Save()
 
@@ -1448,8 +1059,6 @@ BOOL CSecurity::Save()
 	std::wstring strTemp = Settings.General.UserPath + L"\\Data\\Security.tmp";
 
 	std::wstring strFile = Settings.General.UserPath + L"\\Data\\Security.dat";
-
-
 
 	tinyxml2::XMLDocument oDoc;
 
@@ -1460,8 +1069,6 @@ BOOL CSecurity::Save()
 	tinyxml2::XMLElement* pRoot = oDoc.NewElement( "security" );
 
 	oDoc.InsertEndChild( pRoot );
-
-
 
 	try
 
@@ -1479,13 +1086,9 @@ BOOL CSecurity::Save()
 
 		DeleteFile( strTemp.c_str() );
 
-		wprintf( L"Failed to save security rules: %s\n", strTemp.c_str() );
-
 		return FALSE;
 
 	}
-
-
 
 	if ( ! SaveXMLDocument( oDoc, strTemp ) )
 
@@ -1493,13 +1096,9 @@ BOOL CSecurity::Save()
 
 		DeleteFile( strTemp.c_str() );
 
-		wprintf( L"Failed to save security rules: %s\n", strTemp.c_str() );
-
 		return FALSE;
 
 	}
-
-
 
 	if ( ! MoveFileEx( strTemp.c_str(), strFile.c_str(), MOVEFILE_COPY_ALLOWED | MOVEFILE_REPLACE_EXISTING ) )
 
@@ -1507,29 +1106,19 @@ BOOL CSecurity::Save()
 
 		DeleteFile( strTemp.c_str() );
 
-		wprintf( L"Failed to save security rules: %s\n", strFile.c_str() );
-
 		return FALSE;
 
 	}
-
-
 
 	return TRUE;
 
 }
 
-
-
 //////////////////////////////////////////////////////////////////////
 
 // CSecurity XML
 
-
-
 const wchar_t* CSecurity::xmlns = L"http://www.shareaza.com/schemas/Security.xsd";
-
-
 
 CXMLElement* CSecurity::ToXML(BOOL bRules)
 
@@ -1538,8 +1127,6 @@ CXMLElement* CSecurity::ToXML(BOOL bRules)
 	CXMLElement* pXML = new CXMLElement( NULL, L"security" );
 
 	pXML->AddAttribute( L"xmlns", CSecurity::xmlns );
-
-
 
 	if ( bRules )
 
@@ -1553,8 +1140,6 @@ CXMLElement* CSecurity::ToXML(BOOL bRules)
 
 		}
 
-
-
 		for ( CAddressRuleMap::const_iterator i = m_pIPRules.begin(); i != m_pIPRules.end(); ++i )
 
 		{
@@ -1565,13 +1150,9 @@ CXMLElement* CSecurity::ToXML(BOOL bRules)
 
 	}
 
-
-
 	return pXML;
 
 }
-
-
 
 BOOL CSecurity::FromXML(CXMLElement* pXML)
 
@@ -1579,19 +1160,13 @@ BOOL CSecurity::FromXML(CXMLElement* pXML)
 
 	if ( ! pXML->IsNamed( L"security" ) ) return FALSE;
 
-
-
 	int32_t nCount = 0;
-
-
 
 	for ( auto pos = pXML->GetElements().begin() ; pos != pXML->GetElements().end() ; )
 
 	{
 
 		CXMLElement* pElement = *pos++;
-
-
 
 		if ( pElement->IsNamed( L"rule" ) )
 
@@ -1607,15 +1182,11 @@ BOOL CSecurity::FromXML(CXMLElement* pXML)
 
 			GUID pGUID;
 
-
-
 			if ( Hashes::fromGuid( strGUID.c_str(), &pGUID ) )
 
 			{
 
 				if ( ( pRule = GetGUID( pGUID ) ) != NULL ) bExisting = TRUE;
-
-
 
 				if ( pRule == NULL )
 
@@ -1637,8 +1208,6 @@ BOOL CSecurity::FromXML(CXMLElement* pXML)
 
 			}
 
-
-
 			if ( pRule->FromXML( pElement ) )
 
 			{
@@ -1648,8 +1217,6 @@ BOOL CSecurity::FromXML(CXMLElement* pXML)
 				{
 
 					pRule->MaskFix();
-
-
 
 					// special treatment for single IP security rules
 
@@ -1689,19 +1256,13 @@ BOOL CSecurity::FromXML(CXMLElement* pXML)
 
 	}
 
-
-
 	return nCount > 0;
 
 }
 
-
-
 //////////////////////////////////////////////////////////////////////
 
 // CSecurity import
-
-
 
 BOOL CSecurity::Import(const wchar_t* pszFile)
 
@@ -1733,13 +1294,9 @@ BOOL CSecurity::Import(const wchar_t* pszFile)
 
 	CloseHandle( hFile );
 
-
-
 	CXMLElement* pXML = CXMLElement::FromBytes( pBuffer.m_pBuffer, pBuffer.m_nLength, TRUE );
 
 	BOOL bResult = FALSE;
-
-
 
 	if ( pXML != NULL )
 
@@ -1757,8 +1314,6 @@ BOOL CSecurity::Import(const wchar_t* pszFile)
 
 		std::wstring strLine;
 
-
-
 		while ( pBuffer.ReadLine( strLine ) )
 
 		{
@@ -1771,11 +1326,7 @@ BOOL CSecurity::Import(const wchar_t* pszFile)
 
 			if ( strLine[  0  ] == ';' ) continue;
 
-
-
 			CSecureRule* pRule = new CSecureRule();
-
-
 
 			if ( pRule->FromGnucleusString( strLine ) )
 
@@ -1783,11 +1334,7 @@ BOOL CSecurity::Import(const wchar_t* pszFile)
 
 				CQuickLock oLock( m_pSection );
 
-
-
 				pRule->MaskFix();
-
-
 
 				// special treatment for single IP security rules
 
@@ -1809,8 +1356,6 @@ BOOL CSecurity::Import(const wchar_t* pszFile)
 
 				}
 
-
-
 				bResult = TRUE;
 
 			}
@@ -1827,19 +1372,13 @@ BOOL CSecurity::Import(const wchar_t* pszFile)
 
 	}
 
-
-
 	// Check all lists for newly denied hosts
 
 	PostCoreEvent( CORE_SANITY_CHECK );
 
-
-
 	return bResult;
 
 }
-
-
 
 BOOL CSecurity::IsClientBad(const std::wstring& sUserAgent) const
 
@@ -1848,8 +1387,6 @@ BOOL CSecurity::IsClientBad(const std::wstring& sUserAgent) const
 	// No user agent- assume bad
 
 	if ( sUserAgent.empty() )							return TRUE; // They allowed to connect but no searches were performed
-
-
 
 	// Bad/unapproved versions of Shareaza
 
@@ -1887,8 +1424,6 @@ BOOL CSecurity::IsClientBad(const std::wstring& sUserAgent) const
 
 	}
 
-
-
 	// LimeWire
 
 	if ( StrIStr( sUserAgent.c_str(), L"LimeWire" ) )
@@ -1898,8 +1433,6 @@ BOOL CSecurity::IsClientBad(const std::wstring& sUserAgent) const
 		return FALSE;
 
 	}
-
-
 
 	// Dianlei: Shareaza rip-off
 
@@ -1918,8 +1451,6 @@ BOOL CSecurity::IsClientBad(const std::wstring& sUserAgent) const
 		return FALSE;
 
 	}
-
-
 
 	// BearShare
 
@@ -1943,49 +1474,33 @@ BOOL CSecurity::IsClientBad(const std::wstring& sUserAgent) const
 
 	}
 
-
-
 	// iMesh
 
 	if ( StrIStr( sUserAgent.c_str(), L"iMesh" ) )						return TRUE;
-
-
 
 	// Identified Shareaza Leecher Mod
 
 	if ( StrIStr( sUserAgent.c_str(), L"eMule mod (4)" ) )				return TRUE;
 
-
-
 	// Fildelarprogram
 
 	if ( StrIStr( sUserAgent.c_str(), L"Fildelarprogram" ) )			return TRUE;
-
-
 
 	// Trilix
 
 	if ( StrIStr( sUserAgent.c_str(), L"Trilix" ) )						return TRUE;
 
-
-
 	// Gnutella Turbo (Look into this client some more)
 
 	if ( StrIStr( sUserAgent.c_str(), L"Gnutella Turbo" ) )				return TRUE;
-
-
 
 	// Mastermax File Sharing
 
 	if ( StrIStr( sUserAgent.c_str(), L"Mastermax File Sharing" ) )		return TRUE;
 
-
-
 	// Fastload.TV
 
 	if ( StrIStr( sUserAgent.c_str(), L"Fastload.TV" ) )				return TRUE;
-
-
 
 	// GPL breakers- Clients violating the GPL
 
@@ -1993,43 +1508,25 @@ BOOL CSecurity::IsClientBad(const std::wstring& sUserAgent) const
 
 	// Some other breakers outside the list
 
-
-
 	if ( StrIStr( sUserAgent.c_str(), L"K-Lite" ) )						return TRUE; // Is it bad?
-
-
 
 	if ( StrIStr( sUserAgent.c_str(), L"SlingerX" ) )					return TRUE; // Rip-off with bad tweaks
 
-
-
 	if ( StrIStr( sUserAgent.c_str(), L"C -3.0.1" ) )					return TRUE;
-
-
 
 	if ( StrIStr( sUserAgent.c_str(), L"vagaa" ) )						return TRUE; // Not clear why it's bad
 
-
-
 	if ( StrIStr( sUserAgent.c_str(), L"mxie" ) )						return TRUE; // Leechers, do not allow to connect
-
-
 
 	if ( StrIStr( sUserAgent.c_str(), L"WinMX" ) )						return TRUE;
 
-
-
 	if ( StrIStr( sUserAgent.c_str(), L"eTomi" ) )						return TRUE; // outdated rip-off
-
-
 
 	// Unknown- Assume OK
 
 	return FALSE;
 
 }
-
-
 
 BOOL CSecurity::IsClientBanned(const std::wstring& sUserAgent)
 
@@ -2039,21 +1536,15 @@ BOOL CSecurity::IsClientBanned(const std::wstring& sUserAgent)
 
 	if ( sUserAgent.empty() )										return FALSE;
 
-
-
 	// i2hub - leecher client. (Tested, does not upload)
 
 	if ( StrIStr( sUserAgent.c_str(), L"i2hub 2.0" ) )					return TRUE;
-
-
 
 	// foxy - leecher client. (Tested, does not upload)
 
 	// having something like Authentication which is not defined on specification
 
 	if ( StrIStr( sUserAgent.c_str(), L"foxy" ) )						return TRUE;
-
-
 
 	// Check by content filter
 
@@ -2063,8 +1554,6 @@ BOOL CSecurity::IsClientBanned(const std::wstring& sUserAgent)
 
 }
 
-
-
 BOOL CSecurity::IsAgentBlocked(const std::wstring& sUserAgent) const
 
 {
@@ -2072,8 +1561,6 @@ BOOL CSecurity::IsAgentBlocked(const std::wstring& sUserAgent) const
 	// The remote computer didn't send a "User-Agent", or it sent whitespace
 
 	if ( sUserAgent.empty() )										return TRUE;
-
-
 
 	// Loop through the list of programs to block
 
@@ -2087,15 +1574,11 @@ BOOL CSecurity::IsAgentBlocked(const std::wstring& sUserAgent) const
 
 	}
 
-
-
 	// Allow it
 
 	return FALSE;
 
 }
-
-
 
 BOOL CSecurity::IsVendorBlocked(const std::wstring& sVendor) const
 
@@ -2107,23 +1590,15 @@ BOOL CSecurity::IsVendorBlocked(const std::wstring& sVendor) const
 
 	if ( StrIStr( sVendor.c_str(), L"foxy" ) )							return TRUE;
 
-
-
 	// Allow it
 
 	return FALSE;
 
 }
 
-
-
-
-
 //////////////////////////////////////////////////////////////////////
 
 // CSecurity XML persistence (semantic .dat format)
-
-
 
 static void SecureRuleToXML(const CSecureRule* pRule, tinyxml2::XMLElement* pParent)
 
@@ -2131,11 +1606,7 @@ static void SecureRuleToXML(const CSecureRule* pRule, tinyxml2::XMLElement* pPar
 
 	tinyxml2::XMLElement* pNode = (pParent)->InsertNewChildElement( "rule" );
 
-
-
 	{ std::string strVal = Conv::Utf8( pRule->m_sComment ); if ( !strVal.empty() ) (pNode)->SetAttribute( "comment", strVal.c_str() ); };
-
-
 
 	switch ( pRule->m_nType )
 
@@ -2209,8 +1680,6 @@ static void SecureRuleToXML(const CSecureRule* pRule, tinyxml2::XMLElement* pPar
 
 	}
 
-
-
 	const wchar_t* pszAction = L"null";
 
 	if ( pRule->m_nAction == CSecureRule::srAccept )
@@ -2223,13 +1692,9 @@ static void SecureRuleToXML(const CSecureRule* pRule, tinyxml2::XMLElement* pPar
 
 	{ std::string strVal = Conv::Utf8( pszAction ); if ( !strVal.empty() ) (pNode)->SetAttribute( "action", strVal.c_str() ); };
 
-
-
 	(pNode)->SetAttribute( "expire", (uint32_t)pRule->m_nExpire );
 
 	(pNode)->SetAttribute( "ever", (uint32_t)pRule->m_nEver );
-
-
 
 	const GUID& guid = pRule->m_pGUID;
 
@@ -2237,27 +1702,19 @@ static void SecureRuleToXML(const CSecureRule* pRule, tinyxml2::XMLElement* pPar
 
 }
 
-
-
 static bool SecureRuleFromXML(const tinyxml2::XMLElement* pNode, CSecureRule* pRule)
 
 {
 
 	pRule->m_sComment = Conv::Wide( (pNode)->Attribute( "comment" ) );
 
-
-
 	std::wstring strType = Conv::Wide( (pNode)->Attribute( "type" ) );
-
-
 
 	if ( _wcsicmp( strType.c_str(), L"address" ) == 0 )
 
 	{
 
 		pRule->m_nType = CSecureRule::srAddress;
-
-
 
 		uint32_t x[4];
 
@@ -2272,8 +1729,6 @@ static bool SecureRuleFromXML(const tinyxml2::XMLElement* pNode, CSecureRule* pR
 			pRule->m_nIP[2] = (uint8_t)x[2]; pRule->m_nIP[3] = (uint8_t)x[3];
 
 		}
-
-
 
 		if ( swscanf_s( Conv::Wide( (pNode)->Attribute( "mask" ) ).c_str(), L"%u.%u.%u.%u",
 
@@ -2317,8 +1772,6 @@ static bool SecureRuleFromXML(const tinyxml2::XMLElement* pNode, CSecureRule* pR
 
 		pRule->m_nType = CSecureRule::srContentAny;
 
-
-
 		std::wstring strMatch = Conv::Wide( (pNode)->Attribute( "match" ) );
 
 		if ( _wcsicmp( strMatch.c_str(), L"all" ) == 0 )
@@ -2328,8 +1781,6 @@ static bool SecureRuleFromXML(const tinyxml2::XMLElement* pNode, CSecureRule* pR
 		else if ( _wcsicmp( strMatch.c_str(), L"regexp" ) == 0 )
 
 			pRule->m_nType = CSecureRule::srContentRegExp;
-
-
 
 		pRule->SetContentWords( Conv::Wide( (pNode)->Attribute( "content" ) ) );
 
@@ -2346,8 +1797,6 @@ static bool SecureRuleFromXML(const tinyxml2::XMLElement* pNode, CSecureRule* pR
 		return false;
 
 	}
-
-
 
 	std::wstring strAction = Conv::Wide( (pNode)->Attribute( "action" ) );
 
@@ -2367,29 +1816,19 @@ static bool SecureRuleFromXML(const tinyxml2::XMLElement* pNode, CSecureRule* pR
 
 		return false;
 
-
-
 	pRule->m_nExpire = (uint32_t)(pNode)->UnsignedAttribute( "expire" );
 
 	pRule->m_nEver = (uint32_t)(pNode)->UnsignedAttribute( "ever" );
-
-
 
 	if ( ! Hashes::fromGuid( Conv::Wide( (pNode)->Attribute( "guid" ) ).c_str(), &pRule->m_pGUID ) )
 
 		ShareazaCreateGuid( &pRule->m_pGUID );
 
-
-
 	pRule->MaskFix();
-
-
 
 	return true;
 
 }
-
-
 
 void CSecurity::ToXML(tinyxml2::XMLElement* pNode)
 
@@ -2397,27 +1836,19 @@ void CSecurity::ToXML(tinyxml2::XMLElement* pNode)
 
 	(pNode)->SetAttribute( "denyPolicy", m_bDenyPolicy != FALSE );
 
-
-
 	for ( CSecureRule* pRule : m_pRules )
 
 		SecureRuleToXML( pRule, pNode );
 
-
-
 	for ( CAddressRuleMap::const_iterator i = m_pIPRules.begin() ; i != m_pIPRules.end() ; ++i )
 
 		SecureRuleToXML( ( *i ).second, pNode );
-
-
 
 	for ( CAddressIPv6RuleMap::const_iterator i = m_pIPv6Rules.begin() ; i != m_pIPv6Rules.end() ; ++i )
 
 		SecureRuleToXML( ( *i ).second, pNode );
 
 }
-
-
 
 bool CSecurity::FromXML(const tinyxml2::XMLElement* pNode)
 
@@ -2427,23 +1858,13 @@ bool CSecurity::FromXML(const tinyxml2::XMLElement* pNode)
 
 		return false;
 
-
-
 	CQuickLock oLock( m_pSection );
-
-
 
 	Clear();
 
-
-
 	m_bDenyPolicy = (pNode)->BoolAttribute( "denyPolicy", false ) ? TRUE : FALSE;
 
-
-
 	uint32_t nNow = static_cast< uint32_t >( time( NULL ) );
-
-
 
 	for ( const tinyxml2::XMLElement* pRuleElem = pNode->FirstChildElement( "rule" ) ;
 
@@ -2462,8 +1883,6 @@ bool CSecurity::FromXML(const tinyxml2::XMLElement* pNode)
 			continue;
 
 		}
-
-
 
 		if ( ! pRule->IsExpired( nNow, TRUE ) )
 
@@ -2508,8 +1927,6 @@ bool CSecurity::FromXML(const tinyxml2::XMLElement* pNode)
 			delete pRule;
 
 	}
-
-
 
 	return true;
 

@@ -42,7 +42,6 @@ CHandshake::CHandshake(SOCKET hSocket, SOCKADDR_IN* pHost)
 	m_mInput.pLimit = m_mOutput.pLimit = &Settings.Bandwidth.Request;
 
 	// Record that the program accepted this connection
-	wprintf( L"Accepted an incoming connection from %s port %i.\n", m_sAddress.c_str(), htons( m_pHost.sin_port ) );
 }
 
 CHandshake::CHandshake(SOCKET hSocket, SOCKADDR_IN6* pHost)
@@ -56,7 +55,6 @@ CHandshake::CHandshake(SOCKET hSocket, SOCKADDR_IN6* pHost)
 	m_mInput.pLimit = m_mOutput.pLimit = &Settings.Bandwidth.Request;
 
 	// Record that the program accepted this connection
-	wprintf( L"Accepted an incoming connection from %s port %i.\n", m_sAddress.c_str(), htons( m_pHost.sin_port ) );
 }
 
 // Copy a CHandshake object
@@ -89,7 +87,6 @@ CHandshake::~CHandshake()
 BOOL CHandshake::Push(IN_ADDR* pAddress, uint16_t nPort, uint32_t nIndex)
 {
 	// Report we are about to push open a connection to the given IP address and port number now
-	wprintf( L"Initiating a push connection to %s. %s\n", WideFromAscii( inet_ntoa( *pAddress  ) ).c_str(), L"" );
 
 	// Connect the socket in this CHandshake object to the IP address and port number the method got passed
 	if ( ! ConnectTo( pAddress, nPort ) ) return FALSE; // If the connection was not made, leave now
@@ -109,7 +106,6 @@ BOOL CHandshake::Push(IN_ADDR* pAddress, uint16_t nPort, uint32_t nIndex)
 BOOL CHandshake::Push(IN6_ADDR* pAddress, uint16_t nPort, uint32_t nIndex)
 {
 	// Report we are about to push open a connection to the given IP address and port number now
-	wprintf( L"Initiating a push connection to %s. %s\n", IPv6ToString( pAddress ).c_str(), L"" );
 
 	// Connect the socket in this CHandshake object to the IP address and port number the method got passed
 	if ( ! ConnectTo( pAddress, nPort ) ) return FALSE; // If the connection was not made, leave now
@@ -137,7 +133,6 @@ BOOL CHandshake::OnRun()
 	if ( uv_hrtime() - m_tConnected > (uint64_t)Settings.Connection.TimeoutHandshake * 1000000ull )
 	{
 		// Report this, and return false
-		wprintf( L"Timed out handshaking with %s.\n", m_sAddress.c_str() );
 		return FALSE;
 	}
 
@@ -171,8 +166,6 @@ BOOL CHandshake::OnConnected()
 
 	OnWrite();
 
-	wprintf( L"Push connection to %s established, waiting for handshake...\n", m_sAddress.c_str() );
-
 	return TRUE;
 }
 
@@ -183,7 +176,6 @@ void CHandshake::OnDropped()
 	if ( m_bPushing )
 	{
 		// Record a upload connect error
-		wprintf( L"Unable to connect to host %s for push.\n", m_sAddress.c_str() );
 	}
 }
 
@@ -252,7 +244,6 @@ BOOL CHandshake::OnRead()
 	}
 
 	// Record this handshake line as an application message
-	wprintf( L"%s >> HANDSHAKE: %s\n", m_sAddress.c_str(), strLine.c_str() );
 
 	// The first header starts "GET" or "HEAD"
 	if (     StartsWith( "GET " ) ||
@@ -274,7 +265,6 @@ BOOL CHandshake::OnRead()
 	else
 	{
 		// The first header starts with something else, report that we couldn't figure out the handshake
-		wprintf( L"Handshake with %s failed due to invalid data on the wire.\n", m_sAddress.c_str() );
 	}
 
 	// Return false to indicate that we are done sorting the handshake
@@ -386,8 +376,6 @@ BOOL CHandshake::OnAcceptGive()
 		oGUID[ nByte ] = (uint8_t)nPos;
 	}
 	oGUID.validate();
-
-	wprintf( L"Got push answer from %s : %s...\n", WideFromAscii( inet_ntoa( m_pHost.sin_addr  ) ).c_str(), oGUID.toString< Hashes::base16Encoding >().c_str() );
 
 	// If a child window recognizes this guid, return true
 	if ( Network.OnPush( oGUID, this ) )

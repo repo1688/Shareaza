@@ -12,7 +12,6 @@
 #include "DownloadTransferBT.h"
 #include "Transfers.h"
 
-
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransfer construction
 
@@ -292,7 +291,6 @@ void CDownloadTransfer::SetState(int32_t nState)
 				else															// or IP
 					m_pSource->m_nSortOrder += ( ( m_pSource->m_pAddress.S_un.S_un_b.s_b1 << 8 ) |
 												 ( m_pSource->m_pAddress.S_un.S_un_b.s_b2      ) );
-
 
 				if ( nOldSortOrder != m_pSource->m_nSortOrder )
 					//Do the sort

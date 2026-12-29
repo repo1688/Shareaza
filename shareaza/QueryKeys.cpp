@@ -2,7 +2,6 @@
 #include "shareaza.h"
 #include "QueryKeys.h"
 
-
 //////////////////////////////////////////////////////////////////////
 // CQueryKeys construction
 
@@ -74,7 +73,6 @@ uint32_t CQueryKeys::Create(IN6_ADDR nAddress)
 	uint32_t* n = (uint32_t*) &nAddress;
 	return Create( n[0] ^ n[1] ^ n[2] ^ n[3] );
 }
-
 
 //////////////////////////////////////////////////////////////////////
 // CQueryKeys check

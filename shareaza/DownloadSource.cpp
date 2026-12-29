@@ -25,7 +25,6 @@
 #include <tinyxml2.h>
 #include "ValueConv.h"
 
-
 //////////////////////////////////////////////////////////////////////
 // CDownloadSource construction
 
@@ -266,7 +265,6 @@ BOOL CDownloadSource::ResolveURL()
 	
 	if ( ! pURL.Parse( m_sURL.c_str() ) )
 	{
-		wprintf( L"Unable to parse URL: %s\n", m_sURL.c_str() );
 		return FALSE;
 	}
 	
@@ -315,7 +313,6 @@ BOOL CDownloadSource::ResolveURL()
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadSource serialize
-
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadSource create transfer
@@ -700,7 +697,6 @@ BOOL CDownloadSource::PushRequest()
 		{
 			if ( bSuccess )
 			{
-				wprintf( L"Sending push request for download \"%s\"...\n", m_pDownload->m_sName.c_str() );
 				m_tAttempt = uv_hrtime() + (uint64_t)Settings.Downloads.PushTimeout * 1000000ull;
 			}
 			else
@@ -727,7 +723,6 @@ BOOL CDownloadSource::PushRequest()
 		}
 		if ( Neighbours.PushDonkey( m_pAddress.S_un.S_addr, m_pServerAddress, m_nServerPort ) )
 		{
-			wprintf( L"Sending push request for download \"%s\"...\n", m_pDownload->m_sName.c_str() );
 			m_tAttempt = uv_hrtime() + (uint64_t)Settings.Downloads.PushTimeout * 1000000ull;
 			return TRUE;
 		}
@@ -742,8 +737,6 @@ BOOL CDownloadSource::PushRequest()
 			for ( wchar_t& ch : strAddr ) ch = (wchar_t)towupper( ch );
 			std::wstring strGUID = m_oGUID.toString< Hashes::base16Encoding >();
 			for ( wchar_t& ch : strGUID ) ch = (wchar_t)towupper( ch );
-			wprintf( L"Sending push request to %s %s...\n", strAddr.c_str(), strGUID.c_str() );
-			wprintf( L"Sending push request for download \"%s\"...\n", m_pDownload->m_sName.c_str() );
 			m_tAttempt = uv_hrtime() + (uint64_t)Settings.Downloads.PushTimeout * 1000000ull;
 			return TRUE;
 		}
@@ -860,7 +853,6 @@ BOOL CDownloadSource::TouchedRange(QWORD nOffset, QWORD nLength) const
 //////////////////////////////////////////////////////////////////////
 // CDownloadSource colour
 
-
 void CDownloadSource::Close(uint32_t nRetryAfter)
 {
 	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
@@ -871,8 +863,6 @@ void CDownloadSource::Close(uint32_t nRetryAfter)
 		assert( m_pTransfer == NULL );
 	}
 }
-
-
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadSource XML persistence

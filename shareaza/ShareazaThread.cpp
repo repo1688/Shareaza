@@ -28,7 +28,6 @@ inline void SetThreadName(uint32_t dwThreadID, const char* szThreadName)
 	(void)szThreadName;
 }
 
-
 CRazaCriticalSection		CRazaThread::m_ThreadMapSection;
 CRazaThread::CThreadMap	CRazaThread::m_ThreadMap;
 
@@ -235,7 +234,6 @@ void CRazaThread::CloseThread(uint32_t nThreadID, uint32_t dwTimeout)
 				// It's a very dangerous function produces 100% unrecoverable TLS leaks/deadlocks
 				if ( TerminateThread( hThread, 0 ) )
 				{
-					wprintf( L"WARNING: Terminating thread (0x%x).\n", nThreadID );
 					TRACE( L"WARNING: Terminating thread (0x%x).\n", nThreadID );
 
 					DeleteThread( nThreadID );

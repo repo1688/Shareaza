@@ -21,7 +21,6 @@
 #include "UploadQueues.h"
 #include "XML.h"
 
-
 //////////////////////////////////////////////////////////////////////
 // CEDNeighbour construction
 
@@ -57,11 +56,9 @@ BOOL CEDNeighbour::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, BOOL bAuto
 	{
 		UVWakeup.Watch( m_hSocket, Network.GetWakeupEvent(), UV_READABLE | UV_WRITABLE );
 
-		wprintf( L"Initiating connection to eDonkey server at %s...\n", m_sAddress.c_str(), htons( m_pHost.sin_port ) );
 	}
 	else
 	{
-		wprintf( L"Unable to initiate a neighbour connection with %s.\n", WideFromAscii( inet_ntoa( m_pHost.sin_addr  ) ).c_str() );
 		return FALSE;
 	}
 
@@ -79,11 +76,9 @@ BOOL CEDNeighbour::ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort, BOOL bAut
 	{
 		UVWakeup.Watch( m_hSocket, Network.GetWakeupEvent(), UV_READABLE | UV_WRITABLE );
 
-		wprintf( L"Initiating connection to eDonkey server at %s...\n", m_sAddress.c_str(), htons( m_pHost.sin_port ) );
 	}
 	else
 	{
-		wprintf( L"Unable to initiate a neighbour connection with %s.\n", IPv6ToString( pAddress, true ).c_str() );
 		return FALSE;
 	}
 
@@ -155,7 +150,6 @@ BOOL CEDNeighbour::OnRun()
 				Neighbours.m_nLowIDCount++;
 
 				// Try another server.
-				wprintf( L"eDonkey server %s fake low ID detected.\n", m_sAddress.c_str() );
 
 				Close( L"Closed connection with neighbour %s." );
 				return FALSE;
@@ -173,8 +167,6 @@ BOOL CEDNeighbour::OnConnected()
 {
 	if ( ! CNeighbour::OnConnected() )
 		return FALSE;
-
-	wprintf( L"Connected to eDonkey server %s, handshaking...\n", m_sAddress.c_str() );
 
 	m_nState = nrsHandshake1;
 
@@ -307,7 +299,6 @@ BOOL CEDNeighbour::OnServerMessage(CEDPacket* pPacket)
 		if ( strLine.length() > 0 )
 		{
 			strMessage = strMessage.substr( std::min( size_t(  strLine.length()  ), strMessage.size() ) );
-			wprintf( L"ED2K[%s] %s\n", m_sAddress.c_str(), strLine.c_str() );
 		}
 
 		if ( strMessage.length() > 0 ) strMessage = strMessage.substr( std::min( size_t(  1  ), strMessage.size() ) );
@@ -335,7 +326,6 @@ BOOL CEDNeighbour::OnIdChange(CEDPacket* pPacket)
 
 	if ( m_nClientID == 0 )
 	{
-		wprintf( L"eDonkey server %s online, client ID is %lu.\n", m_sAddress.c_str(), nClientID );
 
 		SendSharedFiles();
 
@@ -346,10 +336,7 @@ BOOL CEDNeighbour::OnIdChange(CEDPacket* pPacket)
 	}
 	else
 	{
-		wprintf( L"eDonkey server %s changed our client ID from %lu to %lu.\n", m_sAddress.c_str(), m_nClientID, nClientID );
 	}
-
-	wprintf( L"eDonkey server %s TCP flags: %s\n", m_sAddress.c_str(), GetED2KServerTCPFlags( m_nTCPFlags ).c_str() );
 
 	m_nState	= nrsConnected;
 	m_nClientID	= nClientID;
@@ -364,7 +351,6 @@ BOOL CEDNeighbour::OnIdChange(CEDPacket* pPacket)
 	}
 	else if ( Settings.eDonkey.ForceHighID )
 	{
-		wprintf( L"eDonkey server %s gave a low-id when we were expecting a high-id.\n", m_sAddress.c_str() );
 	}
 
 	return TRUE;
@@ -381,8 +367,6 @@ BOOL CEDNeighbour::OnServerList(CEDPacket* pPacket)
 	{
 		uint32_t nAddress	= pPacket->ReadLongLE();
 		uint16_t nPort		= pPacket->ReadShortLE();
-
-		wprintf( L"CEDNeighbour::OnServerList(): %s: %s:%i\n", m_sAddress.c_str(), WideFromAscii( inet_ntoa( (IN_ADDR&)nAddress ) ).c_str(), nPort );
 
 		if ( Settings.eDonkey.LearnNewServers )
 		{
@@ -490,8 +474,6 @@ BOOL CEDNeighbour::OnServerIdent(CEDPacket* pPacket)
 			pHost->m_nUDPFlags |= ED2K_SERVER_UDP_GETSOURCES2;
 	}
 
-	wprintf( L"eDonkey server %s identified itself as \"%s\".\n", m_sAddress.c_str(), m_sServerName.c_str() );
-
 	return TRUE;
 }
 
@@ -501,7 +483,6 @@ BOOL CEDNeighbour::OnCallbackRequested(CEDPacket* pPacket)
 	if ( pPacket->GetRemaining() < 6 )
 	{
 		// Ignore packet and return that it was handled
-		wprintf( L"Neighbour %s forwarded a push packet with invalid length, ignoring.\n", m_sAddress.c_str() );
 		++m_nDropCount;
 		return TRUE;
 	}
@@ -526,7 +507,6 @@ BOOL CEDNeighbour::OnCallbackRequested(CEDPacket* pPacket)
 	{
 		// Can't push open a connection, ignore packet and return that it was
 		// handled
-		wprintf( L"Neighbour %s forwarded a push request to a firewalled address, ignoring.\n", m_sAddress.c_str() );
 		++m_nDropCount;
 		return TRUE;
 	}
@@ -570,7 +550,6 @@ BOOL CEDNeighbour::OnSearchResults(CEDPacket* pPacket)
 		if ( pPacket->ReadByte() == TRUE )
 		{	// This will be remembered by the neighbour, and if the search continues, more results can be requested.
 			m_oMoreResultsGUID = oGUID;
-			wprintf( L"Additional results packet received.\n" );
 		}
 	}
 

@@ -24,7 +24,6 @@
 #include "VendorCache.h"
 #include "XML.h"
 
-
 //////////////////////////////////////////////////////////////////////
 // CG2Neighbour construction
 
@@ -50,7 +49,6 @@ CG2Neighbour::CG2Neighbour(CNeighbour* pBase) :
 	m_tLastHAWOut		( 0 ),
 	m_tLastQueryIn		( 0 )
 {
-	wprintf( L"Gnutella2 connection with neighbour %s established successfully (%s).\n", m_sAddress.c_str(), m_sUserAgent.empty() ? L"Unknown" : m_sUserAgent.c_str() );
 
 	SendStartups();
 }
@@ -401,7 +399,6 @@ BOOL CG2Neighbour::OnPacket(CG2Packet* pPacket)
 	case G2_PACKET_PROFILE_DELIVERY:
 		return OnProfileDelivery( pPacket );
 	default:
-		wprintf( L"TCP: Received unexpected packet %s from %s\n", pPacket->GetType().c_str(), WideFromAscii( inet_ntoa( m_pHost.sin_addr  ) ).c_str() );
 	}
 
 	return TRUE;
@@ -651,7 +648,6 @@ CG2Packet* CG2Neighbour::CreateLNIPacket(CG2Neighbour* pOwner)
 	pPacket->WriteLongBE( (uint32_t)nMyVolume );
 	if ( pOwner->IsIPv6Host() ? Network.IsFirewalled( CHECK_UDP6 ) : Network.IsFirewalled())
 	{
-		wprintf( L"Sending LNI/FW\n" );
 		pPacket->WritePacket( G2_PACKET_FW, 0 );
 	}
 
@@ -750,11 +746,6 @@ BOOL CG2Neighbour::OnLNI(CG2Packet* pPacket)
 				nPort = htons( m_pHost.sin_port );
 			}
 
-			wprintf( L"Received /LNI/FW from %s:%lu\n", sAddress.c_str(), nPort );
-
-			if ( m_nNodeType == ntHub )
-				wprintf( L"Hub %s:%lu sent LNI with firewall flag\n", sAddress.c_str(), nPort );
-		
 			m_bFirewalled = TRUE;
 		}
 		else if ( nType == G2_PACKET_QUERY_KEY )
@@ -1120,10 +1111,6 @@ BOOL CG2Neighbour::ParseKHLPacket(CG2Packet* pPacket, const SOCKADDR* pHost)
 	else
 		bInvalid = TRUE;
 
-	if ( bInvalid )
-		wprintf( L"[G2] Invalid KHL packet received from %s\n", ( pHostIPv6 ? IPv6ToString( &pHostIPv6->sin6_addr )
-		: WideFromAscii( inet_ntoa( pHostIPv4->sin_addr  ) ) ).c_str() );
-
 	return TRUE;
 }
 
@@ -1189,7 +1176,6 @@ void CG2Neighbour::SendHAW()
 BOOL CG2Neighbour::OnHAW(CG2Packet* pPacket)
 {
 	if ( ! pPacket->m_bCompound ) return TRUE;
-
 
 	std::wstring strVendor;
 	G2_PACKET nType;
@@ -1339,7 +1325,6 @@ BOOL CG2Neighbour::OnQuery(CG2Packet* pPacket)
 			Send( Neighbours.CreateQueryWeb( pSearch->m_oGUID, false, NULL, false ) );
 		}
 
-		wprintf( L"Received a packet from %s for %s which excess query limits, ignoring.\n", (  ( IsIPv6Host() ? HostToString( &m_pHostIPv6 ) : HostToString( &m_pHost ) ) + L" [TCP]"  ).c_str(), (  pSearch->IsIPv6Endpoint() ? HostToString( &pSearch->m_pEndpointIPv6 ) : HostToString( &pSearch->m_pEndpoint )  ).c_str() );
 		m_nDropCount++;
 		return TRUE;
 	}
@@ -1363,7 +1348,6 @@ BOOL CG2Neighbour::OnQuery(CG2Packet* pPacket)
 		// Ack with hub list
 		Send( Neighbours.CreateQueryWeb( pSearch->m_oGUID, true, this ) );
 	}
-
 
 	return TRUE;
 }
@@ -1554,8 +1538,6 @@ BOOL CG2Neighbour::OnQueryKeyAns(CG2Packet* pPacket)
 		std::wstring sAddress = pCache->IsIPv6Host() ? IPv6ToString( &nAddressIPv6 ) 
 			: WideFromAscii( inet_ntoa( *(IN_ADDR*)&nAddress ) );
 
-		wprintf( L"Got a query key for %s:%i via neighbour %s: 0x%x\n", sAddress.c_str(), nPort, m_sAddress.c_str(), nKey );
-
 		if ( pCache->IsIPv6Host() )
 			pCache->SetKeyIPv6( nKey, &m_pHostIPv6.sin6_addr );
 		else
@@ -1579,7 +1561,6 @@ bool CG2Neighbour::OnPush(CG2Packet* pPacket)
 	if ( !pPacket->SkipCompound( nLength, 6 ) )
 	{
 		// Ignore packet and return that it was handled
-		wprintf( L"Neighbour %s forwarded a push packet with invalid length, ignoring.\n", m_sAddress.c_str() );
 		#ifdef _DEBUG
 			 pPacket->Debug( L"BadPush" );
 		#endif
@@ -1613,7 +1594,6 @@ bool CG2Neighbour::OnPush(CG2Packet* pPacket)
 		{
 			// Can't push open a connection, ignore packet and return that it was
 			// handled
-			wprintf( L"Neighbour %s forwarded a push request to a firewalled address, ignoring.\n", m_sAddress.c_str() );
 			++m_nDropCount;
 			return true;
 		}
@@ -1628,7 +1608,6 @@ bool CG2Neighbour::OnPush(CG2Packet* pPacket)
 		IN6_ADDR nAddress	= IN6ADDR_ANY_INIT;
 		pPacket->Read( &nAddress, sizeof( IN6_ADDR ) );
 		uint16_t nPort		= pPacket->ReadShortBE();
-
 
 		// Check the security list to make sure the IP address isn't on it
 		if ( Security.IsDenied( &nAddress ) )
@@ -1646,7 +1625,6 @@ bool CG2Neighbour::OnPush(CG2Packet* pPacket)
 		{
 			// Can't push open a connection, ignore packet and return that it was
 			// handled
-			wprintf( L"Neighbour %s forwarded a push request to a firewalled address, ignoring.\n", m_sAddress.c_str() );
 			++m_nDropCount;
 			return true;
 		}

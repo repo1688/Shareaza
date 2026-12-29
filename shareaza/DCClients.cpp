@@ -231,7 +231,6 @@ BOOL CDCClients::OnAccept(CConnection* pConnection)
 {
 	if ( ! Network.IsConnected() || ( Settings.Connection.RequireForTransfers && ! Settings.DC.EnableToday ) )
 	{
-		wprintf( L"Refusing %s client link from %s because network is disabled.\n", protocolNames[ PROTOCOL_DC ], pConnection->m_sAddress.c_str() );
 		return FALSE;
 	}
 
@@ -246,11 +245,7 @@ BOOL CDCClients::OnAccept(CConnection* pConnection)
 				pClient->AttachTo( pConnection );
 			}
 		}
-		else
-			wprintf( L"Rejecting %s connection from %s, network core overloaded.\n", protocolNames[ PROTOCOL_DC ], pConnection->m_sAddress.c_str() );
 	}
-	else
-		wprintf( L"Rejecting %s connection from %s, network core overloaded.\n", protocolNames[ PROTOCOL_DC ], pConnection->m_sAddress.c_str() );
 
 	return FALSE;
 }

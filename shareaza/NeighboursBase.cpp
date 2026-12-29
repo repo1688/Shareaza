@@ -130,35 +130,6 @@ uint32_t CNeighboursBase::GetCount(PROTOCOLID nProtocol, int32_t nState, int32_t
 // Takes a protocol, like Gnutella, a state, like connecting, and a node connection type, like we are both ultrapeers
 // Determines if there is at least 1 neighbour in the list that matches these criteria
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 //////////////////////////////////////////////////////////////////////
 // CNeighboursBase connect
 

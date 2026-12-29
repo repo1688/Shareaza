@@ -6,7 +6,6 @@
 #include "G2Packet.h"
 #include "Buffer.h"
 
-
 //////////////////////////////////////////////////////////////////////
 // CDatagramOut construction
 
@@ -43,55 +42,20 @@ void CDatagramOut::Create(const SOCKADDR_IN* pHost, CG2Packet* pPacket, uint16_t
 {
 	assert( m_pBuffer == NULL );
 
-	m_pHost		= *pHost;
-	m_nSequence	= nSequence;
-	m_pBuffer	= pBuffer;
-
-	pPacket->ToBuffer( m_pBuffer, false );
-
-	m_bCompressed = RazaCompression::Deflate( *m_pBuffer, TRUE );
-
-	m_nPacket	= Settings.Gnutella2.UdpMTU;
-	m_nCount	= (uint8_t)( ( m_pBuffer->m_nLength + m_nPacket - 1 ) / m_nPacket );
-	m_nAcked	= m_nCount;
-
-	SGP_HEADER pHeader;
-
-	memcpy( pHeader.szTag, SGP_TAG_2, 3 );
-	pHeader.nFlags = m_bCompressed ? SGP_DEFLATE : 0;
-	m_bAck = bAck;
-	if ( bAck ) pHeader.nFlags |= SGP_ACKNOWLEDGE;
-
-	pHeader.nSequence	= m_nSequence;
-	pHeader.nCount		= m_nCount;
-
-	uint32_t nOffset = 0;
-	uint32_t nPacket = m_nPacket + sizeof(SGP_HEADER);
-
-	for ( uint8_t nPart = 0 ; nPart < m_nCount && m_pBuffer ; nPart++, nOffset += nPacket )
-	{
-		pHeader.nPart = nPart + 1;
-		m_pBuffer->Insert( nOffset, &pHeader, sizeof(pHeader) );
-	}
-
-	if ( ! m_pLocked || m_nLocked < m_nCount )
-	{
-		if ( m_pLocked ) delete [] m_pLocked;
-
-		m_nLocked	= m_nCount;
-		m_pLocked	= new uint32_t[ m_nLocked ];
-	}
-
-	ZeroMemory( m_pLocked, sizeof(uint32_t) * m_nCount );
-
-	m_tSent = uv_hrtime();
+	m_pHost = *pHost;
+	CreateCommon( pPacket, nSequence, pBuffer, bAck );
 }
 
 void CDatagramOut::Create(const SOCKADDR_IN6* pHost, CG2Packet* pPacket, uint16_t nSequence, CBuffer* pBuffer, BOOL bAck)
 {
 	assert( m_pBuffer == NULL );
 
-	m_pHostIPv6	= *pHost;
+	m_pHostIPv6 = *pHost;
+	CreateCommon( pPacket, nSequence, pBuffer, bAck );
+}
+
+void CDatagramOut::CreateCommon(CG2Packet* pPacket, uint16_t nSequence, CBuffer* pBuffer, BOOL bAck)
+{
 	m_nSequence	= nSequence;
 	m_pBuffer	= pBuffer;
 
@@ -134,8 +98,7 @@ void CDatagramOut::Create(const SOCKADDR_IN6* pHost, CG2Packet* pPacket, uint16_
 
 	m_tSent = uv_hrtime();
 }
-
-//////////////////////////////////////////////////////////////////////
+	//////////////////////////////////////////////////////////////////////
 // CDatagramOut fragment packet selection
 
 BOOL CDatagramOut::GetPacket(uint64_t tNow, uint8_t** ppPacket, uint32_t* pnPacket, BOOL bResend)

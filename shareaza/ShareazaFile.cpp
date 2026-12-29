@@ -68,8 +68,6 @@ bool CShareazaFile::Equals(const CShareazaFile& pFile) const
 		return true;
 	}
 
-
-
 	if ( validAndUnequal( m_nSize,  pFile.m_nSize  ) ||
 		 validAndUnequal( m_oSHA1,  pFile.m_oSHA1  ) ||
 		 validAndUnequal( m_oTiger, pFile.m_oTiger ) ||
@@ -155,7 +153,6 @@ std::wstring CShareazaFile::GetURN() const
 	else
 		return std::wstring();
 }
-
 
 std::wstring CShareazaFile::GetFilename() const
 {

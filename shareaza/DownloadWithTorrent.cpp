@@ -19,7 +19,6 @@
 #include <tinyxml2.h>
 #include "ValueConv.h"
 
-
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTorrent construction
 
@@ -92,7 +91,6 @@ wchar_t CDownloadWithTorrent::GenerateCharacter() const
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTorrent serialize
-
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTorrent submit data
@@ -279,7 +277,6 @@ void CDownloadWithTorrent::FindZerosRangesTorrent()
 	}
 }
 
-
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTorrent run
 
@@ -389,13 +386,11 @@ void CDownloadWithTorrent::RunTorrent(uint64_t tNow)
 
 BOOL CDownloadWithTorrent::GenerateTorrentDownloadID()
 {
-	wprintf( L"Creating BitTorrent Peer ID\n" );
 
 	//Check ID is not in use
 	assert( !m_pPeerID );
 	if ( m_pPeerID )
 	{
-		wprintf( L"Attempted to re-create an in-use Peer ID\n" );
 		return FALSE;
 	}
 
@@ -526,7 +521,6 @@ void CDownloadWithTorrent::OnTrackerEvent(bool bSuccess, const wchar_t* pszReaso
 		// Lock on this tracker if we were searching for one
 		if ( m_pTorrent.GetTrackerMode() == CBTInfo::tMultiFinding )
 		{
-			wprintf( L"[BT] Locked onto tracker %s\n", m_pTorrent.GetTrackerAddress().c_str() );
 			m_pTorrent.SetTrackerMode( CBTInfo::tMultiFound );
 		}
 	}
@@ -696,11 +690,9 @@ void CDownloadWithTorrent::ChokeTorrent(uint64_t tNow)
 			(uint32_t)m_pTorrentUploads.size() != GetBTSourceCount() &&
 			CanStartTransfers( tNow ) )
 		{
-			wprintf( L"Attempting to push-start a BitTorrent upload for %s\n", m_pTorrent.m_sName.c_str() );
 			StartNewTransfer( tNow );
 		}
 	}
-
 
 	for ( CUploadTransferBT* pTransfer : m_pTorrentUploads )
 	{
@@ -757,7 +749,6 @@ void CDownloadWithTorrent::ChokeTorrent(uint64_t tNow)
 		for ( CUploadTransferBT* pTransfer : m_pTorrentUploads )
 		{
 			
-
 			if (	pTransfer->m_nProtocol == PROTOCOL_BT &&
 					pTransfer->m_bInterested &&
 					std::find( pSelected.begin(), pSelected.end(), pTransfer->m_pClient ) == pSelected.end() &&
@@ -838,7 +829,6 @@ void CDownloadWithTorrent::CloseTorrent()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTorrent stats
 
-
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTorrent Check if it's okay to start a new download transfer
 
@@ -865,7 +855,6 @@ BOOL CDownloadWithTorrent::UploadExists(in_addr* pIP) const
 	for ( CUploadTransferBT* pTransfer : m_pTorrentUploads )
 	{
 		
-
 		if ( ( pTransfer->m_nProtocol == PROTOCOL_BT ) &&
 			 ( pTransfer->m_nState != upsNull ) &&
 			 ( pTransfer->m_pHost.sin_addr.S_un.S_addr == pIP->S_un.S_addr ) )
@@ -879,7 +868,6 @@ BOOL CDownloadWithTorrent::UploadExists(in6_addr* pIPv6) const
 	for ( CUploadTransferBT* pTransfer : m_pTorrentUploads )
 	{
 		
-
 		if ( ( pTransfer->m_nProtocol == PROTOCOL_BT ) &&
 			 ( pTransfer->m_nState != upsNull ) &&
 			 IN6_ADDR_EQUAL( &pTransfer->m_pHostIPv6.sin6_addr, pIPv6 ) )
@@ -893,7 +881,6 @@ BOOL CDownloadWithTorrent::UploadExists(const Hashes::BtGuid& oGUID) const
 	for ( CUploadTransferBT* pTransfer : m_pTorrentUploads )
 	{
 		
-
 		if ( ( pTransfer->m_nProtocol == PROTOCOL_BT ) &&
 			 ( pTransfer->m_nState != upsNull ) &&
 			 validAndEqual( oGUID, pTransfer->m_pClient->m_oGUID ) )
@@ -901,7 +888,6 @@ BOOL CDownloadWithTorrent::UploadExists(const Hashes::BtGuid& oGUID) const
 	}
 	return FALSE;
 }
-
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTorrent XML persistence

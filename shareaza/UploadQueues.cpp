@@ -13,7 +13,6 @@
 
 CUploadQueues UploadQueues;
 
-
 //////////////////////////////////////////////////////////////////////
 // CUploadQueues construction
 
@@ -103,11 +102,7 @@ int32_t CUploadQueues::GetPosition(CUploadTransfer* pUpload, BOOL bStart)
 				pUpload->m_pQueue = NULL;
 			}
 		}
-		else
-			wprintf( L"Rejecting %s connection from %s, network core overloaded.\n", L"upload", pUpload->m_sAddress.c_str() );
 	}
-	else
-		wprintf( L"Rejecting %s connection from %s, network core overloaded.\n", L"upload", pUpload->m_sAddress.c_str() );
 
 	return -1;
 }
@@ -215,63 +210,6 @@ CUploadQueue* CUploadQueues::SelectQueue(PROTOCOLID nProtocol, const wchar_t* ps
 //////////////////////////////////////////////////////////////////////
 // CUploadQueues counting
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 BOOL CUploadQueues::IsTransferAvailable()
 {
 	CQuickLock oLock( m_pSection );
@@ -309,7 +247,6 @@ uint32_t CUploadQueues::GetMinimumDonkeyBandwidth()
 	}
 
 	if ( nTotalPoints < 1 ) nTotalPoints = 1;
-
 
 	nBandwidth = (uint32_t)std::min( ( (uint64_t)nLimit * nDonkeyPoints ) / nTotalPoints,
 		(uint64_t)0xffffffffu );
@@ -406,7 +343,6 @@ BOOL CUploadQueues::Load()
 			}
 			catch ( const CRazaException& )
 			{
-				wprintf( L"Failed to load upload queues: %s\n", strFile.c_str() );
 			}
 			delete pDoc;
 		pDoc = NULL;
@@ -440,21 +376,18 @@ BOOL CUploadQueues::Save()
 	catch ( const CRazaException& )
 	{
 		DeleteFile( strTemp.c_str() );
-		wprintf( L"Failed to save upload queues: %s\n", strTemp.c_str() );
 		return FALSE;
 	}
 
 	if ( ! SaveXMLDocument( oDoc, strTemp ) )
 	{
 		DeleteFile( strTemp.c_str() );
-		wprintf( L"Failed to save upload queues: %s\n", strTemp.c_str() );
 		return FALSE;
 	}
 
 	if ( ! MoveFileEx( strTemp.c_str(), strFile.c_str(), MOVEFILE_COPY_ALLOWED | MOVEFILE_REPLACE_EXISTING ) )
 	{
 		DeleteFile( strTemp.c_str() );
-		wprintf( L"Failed to save upload queues: %s\n", strFile.c_str() );
 		return FALSE;
 	}
 
@@ -467,8 +400,6 @@ BOOL CUploadQueues::Save()
 void CUploadQueues::CreateDefault()
 {
 	CQuickLock oLock( m_pSection );
-
-	wprintf( L"Creating default upload queues\n" );
 
 	CUploadQueue* pQueue = NULL;
 
@@ -932,7 +863,6 @@ void CUploadQueues::Validate()
 		m_bDonkeyLimited = FALSE;
 	}
 }
-
 
 //////////////////////////////////////////////////////////////////////
 // CUploadQueues XML persistence

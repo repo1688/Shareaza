@@ -149,7 +149,6 @@ int32_t MatchSortProc(const wchar_t* sA, const wchar_t* sB)
 }
 }
 
-
 //////////////////////////////////////////////////////////////////////
 // CMatchList construction
 
@@ -203,7 +202,6 @@ CMatchList::CMatchList()
 
 	m_pFiles			= NULL;
 	m_nFiles			= 0;
-
 
 	m_nBuffer	= 0;
 	m_pSizeMap	= new CMatchFile*[ MAP_SIZE ];
@@ -278,10 +276,8 @@ void CMatchList::UpdateStats()
 //////////////////////////////////////////////////////////////////////
 // CMatchList add hits
 
-
 //////////////////////////////////////////////////////////////////////
 // CMatchList insert to a sorted array
-
 
 //////////////////////////////////////////////////////////////////////
 // CMatchList searching
@@ -373,7 +369,6 @@ BOOL CMatchList::Select(CMatchFile* pFile, CQueryHit* pHit, BOOL bSelected)
 
 	return TRUE;
 }
-
 
 BOOL CMatchList::ClearSelection()
 {
@@ -557,7 +552,6 @@ BOOL CMatchList::FilterHit(CQueryHit* pHit)
 //////////////////////////////////////////////////////////////////////
 // CMatchList schema selection
 
-
 //////////////////////////////////////////////////////////////////////
 // CMatchList sort column selection
 
@@ -723,7 +717,6 @@ void CMatchList::ClearNew()
 
 //////////////////////////////////////////////////////////////////////
 // CMatchList serialize
-
 
 void CMatchList::SanityCheck()
 {
@@ -1144,7 +1137,6 @@ BOOL CMatchFile::Check(CQueryHit* pHit) const
 //////////////////////////////////////////////////////////////////////
 // CMatchFile expand/collapse
 
-
 //////////////////////////////////////////////////////////////////////
 // CMatchFile filter
 
@@ -1461,7 +1453,6 @@ int32_t CMatchFile::Compare(CMatchFile* pFile) const
 //////////////////////////////////////////////////////////////////////
 // CMatchFile serialize
 
-
 CQueryHit* CMatchFile::GetHits() const
 {
 	return m_pHits;
@@ -1472,26 +1463,10 @@ CQueryHit*	CMatchFile::GetBest() const
 	return m_pBest;
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
 uint32_t CMatchFile::GetTotalHitsCount() const
 {
 	return m_nTotal;
 }
-
-
-
 
 BOOL CMatchFile::ClearSelection()
 {
@@ -1516,9 +1491,6 @@ BOOL CMatchFile::IsValid() const
 {
 	return ( m_pBest != NULL );
 }
-
-
-
 
 TRISTATE CMatchFile::GetLibraryStatus()
 {

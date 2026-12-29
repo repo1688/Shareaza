@@ -11,8 +11,6 @@
 #include "Network.h"
 #include "Transfers.h"
 
-
-
 static const wchar_t* szEvents[] =
 {
 	NULL,									// BTE_TRACKER_UPDATE
@@ -41,7 +39,6 @@ static const uint32_t nMinResponseSize[] =
 CBTTrackerPacket::CBTTrackerPacketPool CBTTrackerPacket::POOL;
 
 CBTTrackerRequests TrackerRequests;
-
 
 //////////////////////////////////////////////////////////////////////
 // CBTTrackerPacket construction
@@ -124,7 +121,6 @@ CBTTrackerPacket* CBTTrackerPacket::New(const uint8_t* pBuffer, uint32_t nLength
 	return pPacket;
 }
 
-
 //////////////////////////////////////////////////////////////////////
 // CBTTrackerPacket serialize
 
@@ -175,7 +171,7 @@ std::wstring CBTTrackerPacket::GetType() const
 		break;
 
 	default:
-		sType = std::format( L"{}",  m_nAction  );
+		sType = std::to_wstring( m_nAction );
 	}
 	return sType;
 }
@@ -466,22 +462,18 @@ void CBTTrackerRequest::OnRun()
 {
 	if ( ! m_sURL.empty() )
 	{
-		wprintf( L"[BT] Sending BitTorrent %s for \"%s\": %s\n", szEventInfo[ m_nEvent ], m_sName.c_str(), m_sAddress.c_str() );
 
 		if ( m_bHTTP )
 			ProcessHTTP();
 		else
 			ProcessUDP();
 	}
-	else
-		wprintf( L"[BT] BitTorrent %s for \"%s\" is not supported: %s\n", szEventInfo[ m_nEvent ], m_sName.c_str(), m_sAddress.c_str() );
 
 	Release();
 }
 
 void CBTTrackerRequest::OnTrackerEvent(bool bSuccess, const wchar_t* pszReason, const wchar_t* pszTip)
 {
-	wprintf( L"%s \"%s\": %s\n", pszReason, m_sName.c_str(), m_sAddress.c_str() );
 
 	if ( m_pOnTrackerEvent )
 	{
@@ -557,7 +549,6 @@ void CBTTrackerRequest::ProcessHTTP()
 		std::wstring strData( (const char*)pBuffer->m_pBuffer, (const char*)pBuffer->m_pBuffer + pBuffer->m_nLength );
 		strData.erase( 0, strData.find_first_not_of( L" \t\r\n" ) );
 		strData.erase( strData.find_last_not_of( L" \t\r\n" ) + 1 );
-		wprintf( L"[BT] Recieved bad BitTorrent tracker response: %s\n", strData.c_str() );
 
 		OnTrackerEvent( false, L"Error parsing BitTorrent tracker response." );
 	}
@@ -566,7 +557,6 @@ void CBTTrackerRequest::ProcessHTTP()
 
 void CBTTrackerRequest::Process(const CBENode* pRoot)
 {
-	wprintf( L"[BT] Recieved BitTorrent tracker response: %s\n", pRoot->Encode().c_str() );
 
 	// Check for failure
 	if ( const CBENode* pError = pRoot->GetNode( BT_DICT_FAILURE ) )
@@ -838,7 +828,6 @@ BOOL CBTTrackerRequest::OnError(CBTTrackerPacket* pPacket)
 
 	return TRUE;
 }
-
 
 //////////////////////////////////////////////////////////////////////
 // CBTTrackerRequests construction

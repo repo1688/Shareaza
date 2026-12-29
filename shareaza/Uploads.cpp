@@ -15,7 +15,6 @@
 
 CUploads Uploads;
 
-
 //////////////////////////////////////////////////////////////////////
 // CUploads construction
 
@@ -298,7 +297,6 @@ BOOL CUploads::EnforcePerHostLimit(CUploadTransfer* pHit, BOOL bRequest)
 			{
 				UploadQueues.StealPosition( pHit, pNewest );
 
-				wprintf( L"Closing older upload to %s because it has made a fresh connection.\n", pNewest->m_sAddress.c_str() );
 				pNewest->Close( FALSE );
 				nCount--;
 			}
@@ -308,7 +306,6 @@ BOOL CUploads::EnforcePerHostLimit(CUploadTransfer* pHit, BOOL bRequest)
 		}
 		else
 		{
-			wprintf( L"Refusing new upload to %s because an earlier connection is still pending.\n", pNewest->m_sAddress.c_str() );
 			pNewest->Close( FALSE );
 			nCount--;
 		}
@@ -417,8 +414,6 @@ BOOL CUploads::OnAccept(CConnection* pConnection)
 			return FALSE;
 		}
 	}
-	else
-		wprintf( L"Rejecting %s connection from %s, network core overloaded.\n", L"incoming", pConnection->m_sAddress.c_str() );
 
 	pConnection->SendHTML( httpPageBusy );
 	pConnection->DelayClose( L"Closed connection with neighbour %s." );

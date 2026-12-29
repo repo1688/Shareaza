@@ -28,7 +28,6 @@
 #include "GProfile.h"
 #include "Security.h"
 
-
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferHTTP construction
 
@@ -61,8 +60,6 @@ CUploadTransferHTTP::~CUploadTransferHTTP()
 void CUploadTransferHTTP::AttachTo(CConnection* pConnection)
 {
 	CUploadTransfer::AttachTo( pConnection );
-
-	wprintf( L"Incoming connection from %s is a HTTP upload request.\n", m_sAddress.c_str() );
 
 	m_mInput.pLimit		= &Settings.Bandwidth.Request;
 	m_mOutput.pLimit	= &m_nBandwidth;
@@ -104,8 +101,6 @@ BOOL CUploadTransferHTTP::ReadRequest()
 
 	if ( ! Read( strLine ) ) return TRUE;
 	if ( strLine.length() > HTTP_HEADER_MAX_LINE ) strLine = L"#LINE_TOO_LONG#";
-
-	wprintf( L"%s >> UPLOAD REQUEST: %s\n", m_sAddress.c_str(), strLine.c_str() );
 
 	if ( m_nState == upsQueued && m_pQueue != NULL )
 	{
@@ -295,7 +290,6 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 	{
 		// Too many connections from same host
 		SendResponse( httpPageBusy, TRUE );
-		wprintf( L"Refusing upload of \"%s\" to %s (%s), too many concurrent from host.\n", m_oFile.m_sName.c_str(), m_sAddress.c_str(), m_sUserAgent.c_str() );
 		return TRUE;
 	}
 	else if ( Security.IsClientBanned( m_sUserAgent ) )
@@ -339,7 +333,6 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		if ( m_nAccept == 0 && m_sRequest == L"/" )
 		{
 			SendResponse( httpPageOk );
-			wprintf( L"Sending default response to upload host %s (%s).\n", m_sAddress.c_str(), m_sUserAgent.c_str() );
 		}
 		else if ( ( m_nAccept == 0 && ! Settings.Community.ServeFiles ) ||
 				  ( m_nAccept == 1 && ! Settings.Community.ServeFiles ) ||
@@ -347,7 +340,6 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 				  ( ! RequestHostBrowse() ) )
 		{
 			SendResponse( httpPageOk );
-			wprintf( L"Denied browse user request from %s.\n", m_sAddress.c_str() );
 		}
 
 		return TRUE;
@@ -391,7 +383,6 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 	{
 		if ( m_oFile.m_sName.empty() ) m_oFile.m_sName = L"file";
 		SendResponse( httpPageOk );
-		wprintf( L"Upload host %s is on the user-agent block list, denying request.\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 		Security.Complain( &m_pHost.sin_addr );
 		if ( m_sUserAgent.find(  L"Mozilla"  ) != std::wstring::npos ) return TRUE;
 		Remove( FALSE );
@@ -420,7 +411,6 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		else
 			SendResponse( httpPageDisabled );
 
-		wprintf( L"Refusing upload to %s (%s), network disabled.\n", m_sAddress.c_str(), m_sUserAgent.c_str() );
 		if ( IsIPv6Host() )
 			Security.Ban( &m_pHostIPv6.sin6_addr, ban30Mins, FALSE );
 		else
@@ -564,12 +554,10 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 	if ( bBusy )
 	{
 		SendResponse( httpPageBusy );
-		wprintf( L"Refusing upload of \"%s\" to %s, Library is busy.\n", m_oFile.m_sName.c_str(), m_sAddress.c_str() );
 	}
 	else
 	{
 		SendResponse( httpPageFileNotFound );
-		wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 	}
 
 	return TRUE;
@@ -595,7 +583,6 @@ BOOL CUploadTransferHTTP::RequestSharedFile(CLibraryFile* pFile, CRazaSingleLock
 	{
 		oLibraryLock.Unlock();
 		SendResponse( httpPageHashMismatch );
-		wprintf( L"Upload host %s requested \"%s\" with different SHA1.\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 		return TRUE;
 	}
 
@@ -603,7 +590,6 @@ BOOL CUploadTransferHTTP::RequestSharedFile(CLibraryFile* pFile, CRazaSingleLock
 	{
 		oLibraryLock.Unlock();
 		SendResponse( httpPageDisabled );
-		wprintf( L"Refusing upload to %s (%s), network disabled.\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 		return TRUE;
 	}
 
@@ -614,7 +600,6 @@ BOOL CUploadTransferHTTP::RequestSharedFile(CLibraryFile* pFile, CRazaSingleLock
 
 		oLibraryLock.Unlock();
 		SendResponse( httpPageFileNotFound );
-		wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 		return TRUE;
 	}
 
@@ -634,7 +619,6 @@ BOOL CUploadTransferHTTP::RequestSharedFile(CLibraryFile* pFile, CRazaSingleLock
 	{
 		oLibraryLock.Unlock();
 		SendResponse( httpPageBadRange );
-		wprintf( L"Upload host %s requested an unsatisfiable range of file \"%s\".\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 		return TRUE;
 	}
 
@@ -666,7 +650,6 @@ BOOL CUploadTransferHTTP::RequestPartialFile(CDownload* pDownload)
 	if ( ! RequestPartial( pDownload ) )
 	{
 		SendResponse( httpPageHashMismatch );
-		wprintf( L"Upload host %s requested \"%s\" with different SHA1.\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 		return TRUE;
 	}
 
@@ -711,7 +694,6 @@ BOOL CUploadTransferHTTP::RequestPartialFile(CDownload* pDownload)
 		else
 		{
 			SendResponse( httpPageFileNotFound );
-			wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 			return TRUE;
 		}
 	}
@@ -733,8 +715,6 @@ BOOL CUploadTransferHTTP::RequestPartialFile(CDownload* pDownload)
 	LogOutgoing();
 
 	StartSending( upsResponse );
-
-	wprintf( L"Upload host %s requested an unsatisfiable range of file \"%s\".\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 
 	return TRUE;
 }
@@ -760,7 +740,6 @@ BOOL CUploadTransferHTTP::QueueRequest()
 		if ( pQueue ) pQueue->Dequeue( this );
 	}
 
-
 	if ( Uploads.CanUploadFileTo( &m_pHost.sin_addr, &m_oFile ) )	//if ( Uploads.AllowMoreTo( &m_pHost.sin_addr ) )
 	{
 		if ( ( nPosition = UploadQueues.GetPosition( this, TRUE ) ) >= 0 )
@@ -771,7 +750,6 @@ BOOL CUploadTransferHTTP::QueueRequest()
 			if ( ! m_pQueue->CanAccept( m_nProtocol, m_oFile.m_sName.c_str(), m_oFile.m_nSize,
 				( m_bFilePartial ? CUploadQueue::ulqPartial: CUploadQueue::ulqLibrary ), m_sFileTags.c_str() ) )
 			{	// This is probably a partial that has completed
-				wprintf( L"File queue error- Partial may have recently completed\n" );
 
 				// Might as well allow the upload... so don't do anything.
 			}
@@ -848,8 +826,6 @@ BOOL CUploadTransferHTTP::QueueRequest()
 				Settings.Uploads.QueuePollMin / nTimeScale, 
 				Settings.Uploads.QueuePollMax / nTimeScale, 
 				strName.c_str()  );
-
-			wprintf( L"Too busy to upload \"%s\" to %s, queued at #%i of %i (\"%s\").\n", m_oFile.m_sName.c_str(), m_sAddress.c_str(), nPosition, m_pQueue->GetQueuedCount(), strName.c_str() );
 
 		}
 
@@ -1086,7 +1062,6 @@ BOOL CUploadTransferHTTP::OpenFileSendHeaders()
 
 	if ( m_bHead )
 	{
-		wprintf( L"Sending upload headers from \"%s\" to host %s (%s).\n", m_oFile.m_sName.c_str(), m_sAddress.c_str(), m_sUserAgent.c_str() );
 
 		StartSending( upsResponse );
 	}
@@ -1098,7 +1073,6 @@ BOOL CUploadTransferHTTP::OpenFileSendHeaders()
 
 			PostCoreEvent( CORE_NOW_UPLOADING, 0, (uintptr_t)new std::wstring( m_pBaseFile->m_sPath ) );
 		}
-
 
 		StartSending( upsUploading );
 	}
@@ -1168,7 +1142,6 @@ void CUploadTransferHTTP::OnCompleted()
 
 	m_pBaseFile->AddFragment( m_nOffset, m_nLength );
 
-	wprintf( L"Finished uploading part of \"%s\" to %s.\n", m_oFile.m_sName.c_str(), m_sAddress.c_str() );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1269,8 +1242,6 @@ BOOL CUploadTransferHTTP::RequestMetadata(CXMLElement* pMetadata)
 
 	StartSending( upsMetadata );
 
-	wprintf( L"Uploading metadata for \"%s\" to %s.\n", m_oFile.m_sName.c_str(), m_sAddress.c_str() );
-
 	return TRUE;
 }
 
@@ -1288,7 +1259,6 @@ BOOL CUploadTransferHTTP::RequestTigerTreeRaw(const CTigerTree* pTigerTree, BOOL
 		m_sLocations.clear();
 
 		SendResponse( httpPageFileNotFound, TRUE );
-		wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 
 		return TRUE;
 	}
@@ -1336,7 +1306,6 @@ BOOL CUploadTransferHTTP::RequestTigerTreeRaw(const CTigerTree* pTigerTree, BOOL
 
 		StartSending( upsTigerTree );
 
-		wprintf( L"Uploading tiger-tree data for \"%s\" to %s.\n", m_oFile.m_sName.c_str(), m_sAddress.c_str() );
 	}
 	else
 	{
@@ -1345,7 +1314,6 @@ BOOL CUploadTransferHTTP::RequestTigerTreeRaw(const CTigerTree* pTigerTree, BOOL
 		m_sLocations.clear();
 
 		SendResponse( httpPageBadRange, TRUE );
-		wprintf( L"Upload host %s requested an unsatisfiable range of file \"%s\".\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 	}
 
 	GlobalFree( pSerialTree );
@@ -1416,7 +1384,6 @@ BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int
 		m_sLocations.clear();
 
 		SendResponse( httpPageFileNotFound, TRUE );
-		wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 
 		return TRUE;
 	}
@@ -1464,7 +1431,6 @@ BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int
 
 		StartSending( upsTigerTree );
 
-		wprintf( L"Uploading tiger-tree data for \"%s\" to %s.\n", m_oFile.m_sName.c_str(), m_sAddress.c_str() );
 	}
 	else
 	{
@@ -1473,7 +1439,6 @@ BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int
 		m_sLocations.clear();
 
 		SendResponse( httpPageBadRange, TRUE );
-		wprintf( L"Upload host %s requested an unsatisfiable range of file \"%s\".\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 	}
 
 	return TRUE;
@@ -1564,8 +1529,6 @@ BOOL CUploadTransferHTTP::RequestHostBrowse()
 	if ( ! m_bHead ) Write( &pBuffer );
 
 	StartSending( upsBrowse );
-
-	wprintf( L"Upload host %s (%s) sent a browse user request, responding...\n", m_sAddress.c_str(), m_sUserAgent.c_str() );
 
 	return TRUE;
 }

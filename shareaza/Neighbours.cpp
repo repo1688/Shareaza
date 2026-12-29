@@ -6,7 +6,6 @@
 #include "GProfile.h"
 #include "Network.h"
 
-
 CNeighbours Neighbours;
 
 CNeighbours::CNeighbours()

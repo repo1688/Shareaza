@@ -21,7 +21,6 @@
 #include "DownloadSource.h"
 #include "Transfers.h"
 
-
 //////////////////////////////////////////////////////////////////////
 // CManagedSearch construction
 
@@ -55,7 +54,6 @@ CManagedSearch::~CManagedSearch()
 
 //////////////////////////////////////////////////////////////////////
 // CManagedSearch serialize
-
 
 //////////////////////////////////////////////////////////////////////
 // CManagedSearch start and stop
@@ -152,7 +150,6 @@ BOOL CManagedSearch::Execute(int32_t nPriorityClass)
 		m_tLastED2K = tTicks;
 	}
 
-
 	return bSuccess;
 }
 
@@ -199,7 +196,6 @@ BOOL CManagedSearch::ExecuteNeighbours(const uint64_t tTicks, const uint32_t tSe
 			m_tMoreResults = tTicks;
 			m_pNodes[ nAddress ] = tSecs;
 			// Display message in system window
-			wprintf( L"Asking ed2k neighbour for additional search results\n" );
 			continue;
 		}
 
@@ -306,7 +302,6 @@ BOOL CManagedSearch::ExecuteNeighbours(const uint64_t tTicks, const uint32_t tSe
 				m_tMoreResults = 0;
 
 				//Display message in system window
-				wprintf( L"Sending query for \"%s\" to %s.\n", m_pSearch->GetSearch().c_str(), pNeighbour->m_sAddress.c_str() );
 
 				switch ( pNeighbour->m_nProtocol )
 				{
@@ -395,8 +390,6 @@ BOOL CManagedSearch::ExecuteSources(const uint64_t tTicks, const uint32_t tSecs)
 						Datagrams.Send( &pSource->m_pAddressIPv6, pSource->m_nPort, pPacket ) 
 						: Datagrams.Send( &pSource->m_pAddress, pSource->m_nPort, pPacket ) )
 					{
-						wprintf( L"Querying source %s\n", bIPv6 ? IPv6ToString( &pSource->m_pAddressIPv6 ).c_str()
-							: WideFromAscii( inet_ntoa( pSource->m_pAddress  ) ).c_str() );
 
 						if ( pSource->IsIPv6Source() )
 							m_pNodes[ Compress( pSource->m_pAddressIPv6 ) ] = tSecs;
@@ -427,8 +420,6 @@ BOOL CManagedSearch::ExecuteSources(const uint64_t tTicks, const uint32_t tSecs)
 BOOL CManagedSearch::ExecuteG1Mesh(const uint64_t /*tTicks*/, const uint32_t /*tSecs*/)
 {
 	AssumeLock( SearchManager.m_pSection, "SearchManager.m_pSection" );
-
-	wprintf( L"Multicast querying %s neighbours\n", protocolNames[ PROTOCOL_G1 ] );
 
 	Neighbours.SendQuery( m_pSearch );
 
@@ -566,7 +557,6 @@ BOOL CManagedSearch::ExecuteG2Mesh(const uint64_t /*tTicks*/, const uint32_t tSe
 					Datagrams.Send( &pHost->m_pAddressIPv6, pHost->m_nPort, pPacket, TRUE, this, TRUE ) 
 					: Datagrams.Send( &pHost->m_pAddress, pHost->m_nPort, pPacket, TRUE, this, TRUE ) )
 				{
-					wprintf( L"Querying %s\n", WideFromAscii( inet_ntoa( pHost->m_pAddress  ) ).c_str() );
 					return TRUE;
 				}
 			}
@@ -636,8 +626,6 @@ BOOL CManagedSearch::ExecuteG2Mesh(const uint64_t /*tTicks*/, const uint32_t tSe
 						pHost->m_tKeyTime = tSecs;
 						pHost->m_nKeyValue = 0;
 
-						wprintf( L"Requesting query key from %s through %s\n", pHost->IsIPv6Host() ? IPv6ToString( &pHost->m_pAddressIPv6 ).c_str()
-								: WideFromAscii( inet_ntoa( pHost->m_pAddress  ) ).c_str(), WideFromAscii( inet_ntoa( pReceiver->sin_addr  ) ).c_str() );
 						return TRUE;
 					}
 				}
@@ -666,13 +654,9 @@ BOOL CManagedSearch::ExecuteG2Mesh(const uint64_t /*tTicks*/, const uint32_t tSe
 
 						if ( pReceiver == &Network.m_pHost )
 						{
-							wprintf( L"Requesting query key from %s\n", pHost->IsIPv6Host() ? IPv6ToString( &pHost->m_pAddressIPv6 ).c_str()
-								: WideFromAscii( inet_ntoa( pHost->m_pAddress  ) ).c_str() );
 						}
 						else
 						{
-							wprintf( L"Requesting query key from %s for %s\n", pHost->IsIPv6Host() ? IPv6ToString( &pHost->m_pAddressIPv6 ).c_str()
-								: WideFromAscii( inet_ntoa( pHost->m_pAddress  ) ).c_str(), WideFromAscii( inet_ntoa( pReceiver->sin_addr  ) ).c_str() );
 						}
 						return TRUE;
 					}
@@ -727,7 +711,6 @@ BOOL CManagedSearch::ExecuteDonkeyMesh(const uint64_t /*tTicks*/, const uint32_t
 				Datagrams.Send( &pHost->m_pAddressIPv6, pHost->m_nPort + 4, pPacket, TRUE )
 				: Datagrams.Send( &pHost->m_pAddress, pHost->m_nPort + 4, pPacket, TRUE ) )
 			{
-				wprintf( L"Sending UDP query to %s\n", WideFromAscii( inet_ntoa( pHost->m_pAddress  ) ).c_str() );
 				return TRUE;
 			}
 		}

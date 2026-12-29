@@ -160,7 +160,6 @@ void CRouteCache::Clear()
 	m_pTable[1].Clear();
 }
 
-
 //////////////////////////////////////////////////////////////////////
 // CRouteCacheTable construction
 

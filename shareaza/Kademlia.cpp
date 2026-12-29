@@ -1,5 +1,4 @@
 
-
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "Settings.h"
@@ -12,10 +11,7 @@
 #include "Kademlia.h"
 #include "HostCache.h"
 
-
-
 CKademlia Kademlia;
-
 
 BOOL CKademlia::Send(const SOCKADDR_IN* pHost, CEDPacket* pPacket)
 {

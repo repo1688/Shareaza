@@ -175,7 +175,6 @@ BOOL CDCPacket::OnPacket(const SOCKADDR_IN* pHost)
 	{
 		if ( ! OnCommonHit( pHost ) )
 		{
-			wprintf( L"Received a malformatted query hit packet from %s, ignoring.\n", WideFromAscii( inet_ntoa( pHost->sin_addr  ) ).c_str() );
 		}
 		return TRUE;
 	}

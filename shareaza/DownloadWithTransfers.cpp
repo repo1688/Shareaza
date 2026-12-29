@@ -14,7 +14,6 @@
 #include "Neighbours.h"
 #include "EDClient.h"
 
-
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTransfers construction
 

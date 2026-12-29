@@ -145,7 +145,6 @@ set(SHAREAZA_SOURCES
     SecureRule.cpp
     Security.cpp
     Settings.cpp
-    SseIntrinsics.cpp
     ShakeNeighbour.cpp
     Shareaza.cpp
     ShareazaFile.cpp

@@ -20,9 +20,7 @@
 #include "Schema.h"
 #include "SchemaCache.h"
 
-
 CLibrary Library;
-
 
 //////////////////////////////////////////////////////////////////////
 // CLibrary construction
@@ -269,8 +267,6 @@ BOOL CLibrary::Load()
 	LibraryHashDB.Create();
 	LibraryBuilder.BoostPriority( Settings.Library.HighPriorityHash );
 
-
-
 	Update();
 
 	m_nSaveCookie = m_nUpdateCookie;
@@ -306,13 +302,11 @@ BOOL CLibrary::Save()
 
 		if ( ! SaveXMLDocument( oDoc, strFile ) )
 		{
-			wprintf( L"Library save error to: %s\n", strFile.c_str() );
 			return FALSE;
 		}
 	}
 	catch ( const CRazaException& )
 	{
-		wprintf( L"Library save error to: %s\n", strFile.c_str() );
 		return FALSE;
 	}
 

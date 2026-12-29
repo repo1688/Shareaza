@@ -252,7 +252,6 @@ BOOL CFragmentedFile::Open(const CShareazaFile* pSHFile, BOOL bWrite)
 	if ( ! Open( strSource.c_str(), 0, pSHFile->m_nSize, bWrite, pSHFile->m_sName.c_str() ) )
 	{
 		m_sFileError = bWrite ? std::format( L"Unable to create local file \"{}\" for download, aborting.", strSource.c_str() ) : std::format( L"Unable to open local file \"{}\" for download, aborting.", strSource.c_str() );
-		wprintf( L"%s\n", (  m_sFileError + L" " + GetErrorString( m_nFileError )  ).c_str() );
 
 		Close();
 		return FALSE;
@@ -279,7 +278,6 @@ BOOL CFragmentedFile::Open(const CBTInfo& oInfo, BOOL bWrite)
 		if ( ! Open( strSource.c_str(), nOffset, oInfo.m_nSize, bWrite, oInfo.m_sName.c_str() ) )
 		{
 			m_sFileError = bWrite ? std::format( L"Unable to create local file \"{}\" for download, aborting.", strSource.c_str() ) : std::format( L"This torrent includes the file \"{}\", but Shareaza cannot find this file in your library. If possible, move the file to a shared folder and try again.", strSource.c_str() );
-			wprintf( L"%s\n", (  m_sFileError + L" " + GetErrorString( m_nFileError )  ).c_str() );
 
 			Close();
 			return FALSE;
@@ -313,7 +311,6 @@ BOOL CFragmentedFile::Open(const CBTInfo& oInfo, BOOL bWrite)
 		if ( ! Open( strSource.c_str(), nOffset, pBTFile->m_nSize, bWrite, pBTFile->m_sPath.c_str() ) )
 		{
 			m_sFileError = bWrite ? std::format( L"Unable to create local file \"{}\" for download, aborting.", strSource.c_str() ) : std::format( L"This torrent includes the file \"{}\", but Shareaza cannot find this file in your library. If possible, move the file to a shared folder and try again.", strSource.c_str() );
-			wprintf( L"%s\n", (  m_sFileError + L" " + GetErrorString( m_nFileError )  ).c_str() );
 
 			Close();
 			return FALSE;
@@ -641,7 +638,6 @@ uint32_t CFragmentedFile::Move(uint32_t nIndex, const wchar_t* pszDestination, L
 				wcsftime( szTimestamp, 32, L"%Y%m%d%H%M%S", &tLocalTime );
 				std::wstring currentTimestamp = szTimestamp;
 				std::wstring newFileName = fileName + L" (" + currentTimestamp + L")" + fileExtension;
-				wprintf( L"File \"%s\" already exists in the destination folder, renaming it to %s\n", strTarget.c_str(), newFileName.c_str() );
 				strTarget = newFileName;
 			}
 
@@ -790,7 +786,6 @@ BOOL CFragmentedFile::MakeComplete()
 //////////////////////////////////////////////////////////////////////
 // CFragmentedFile serialize
 // Phase 2：主入口 SaveLoad，Serialize 是薄壳代理
-
 
 //////////////////////////////////////////////////////////////////////
 // CFragmentedFile write some data to a range
@@ -979,7 +974,6 @@ BOOL CFragmentedFile::VirtualWrite(QWORD nOffset, const char* pBuffer, QWORD nBu
 	return TRUE;
 }
 
-
 BOOL CFragmentedFile::VirtualSparse(QWORD nOffset, QWORD nLength)
 {
 
@@ -1037,7 +1031,6 @@ BOOL CFragmentedFile::EnsureWrite()
 	return ( std::count_if( m_oFile.begin(), m_oFile.end(),
 		EnsureWriter() ) == (int32_t)m_oFile.size() );
 }
-
 
 //////////////////////////////////////////////////////////////////////
 // CFragmentedFile XML persistence
@@ -1127,7 +1120,6 @@ bool CFragmentedFile::FromXML(const tinyxml2::XMLElement* pNode)
 
 			if ( ! Open( sPath.c_str(), nOffset, nLength, bWrite, sName.c_str(), nPriority ) )
 			{
-				wprintf( L"Unable to open local file \"%s\" for download, aborting.\n", sPath.c_str() );
 				return false;
 			}
 		}

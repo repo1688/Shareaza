@@ -219,6 +219,23 @@ bool CLocalSearch::ExecuteSharedFiles(INT_PTR nMaximum, INT_PTR& nHits)
 //////////////////////////////////////////////////////////////////////
 // CLocalSearch send library hits
 
+bool CLocalSearch::IsHitPacketFull(CPacket* pPacket, uint8_t nHits) const
+{
+	switch ( m_nProtocol )
+	{
+	case PROTOCOL_G1:
+	case PROTOCOL_G2:
+		return nHits >= Settings.Gnutella.HitsPerPacket ||
+			pPacket->m_nLength >= MAX_QUERY_PACKET_SIZE;
+	case PROTOCOL_DC:
+		// One hit per packet in DC++ protocol
+		return true;
+	default:
+		assert( FALSE );
+		return false;
+	}
+}
+
 void CLocalSearch::SendLibraryHits(const std::list< CLibraryFile* >& oFiles)
 {
 	CPacket* pPacket = NULL;
@@ -232,24 +249,8 @@ void CLocalSearch::SendLibraryHits(const std::list< CLibraryFile* >& oFiles)
 
 		AddLibraryHit( pPacket, pSchemas, pFile, nHits ++ );
 
-		bool bSend = false;
-		switch ( m_nProtocol )
-		{
-		case PROTOCOL_G1:
-		case PROTOCOL_G2:
-			bSend = nHits >= Settings.Gnutella.HitsPerPacket ||
-				pPacket->m_nLength >= MAX_QUERY_PACKET_SIZE;
-			break;
-		case PROTOCOL_DC:
-			// One hit per packet in DC++ protocol
-			bSend = true;
-			break;
-		default:
-			assert( FALSE );
-		}
-
 		// Send full packet
-		if ( bSend )
+		if ( IsHitPacketFull( pPacket, nHits ) )
 		{
 			WriteTrailer( pPacket, pSchemas, nHits );
 			DispatchPacket( pPacket );
@@ -268,8 +269,6 @@ void CLocalSearch::SendLibraryHits(const std::list< CLibraryFile* >& oFiles)
 	assert( pPacket == NULL );
 	assert( pSchemas.empty() );
 }
-
-
 
 //////////////////////////////////////////////////////////////////////
 // CLocalSearch send download hits
@@ -287,24 +286,8 @@ void CLocalSearch::SendDownloadHits(const std::list< CDownload* >& oFiles)
 
 		AddDownloadHit( pPacket, pSchemas, pFile, nHits ++ );
 
-		bool bSend = false;
-		switch ( m_nProtocol )
-		{
-		case PROTOCOL_G1:
-		case PROTOCOL_G2:
-			bSend = nHits >= Settings.Gnutella.HitsPerPacket ||
-				pPacket->m_nLength >= MAX_QUERY_PACKET_SIZE;
-			break;
-		case PROTOCOL_DC:
-			// One hit per packet in DC++ protocol
-			bSend = true;
-			break;
-		default:
-			assert( FALSE );
-		}
-
 		// Send full packet
-		if ( bSend )
+		if ( IsHitPacketFull( pPacket, nHits ) )
 		{
 			WriteTrailer( pPacket, pSchemas, nHits );
 			DispatchPacket( pPacket );
@@ -323,8 +306,6 @@ void CLocalSearch::SendDownloadHits(const std::list< CDownload* >& oFiles)
 	assert( pPacket == NULL );
 	assert( pSchemas.empty() );
 }
-
-
 
 //////////////////////////////////////////////////////////////////////
 // CLocalSearch add file hit
@@ -456,7 +437,7 @@ void CLocalSearch::AddHitG1(CG1Packet* pPacket, CSchemaMap& pSchemas, CLibraryFi
 		if ( CXMLElement* pXML = pFile->m_pMetadata->Clone() )
 		{
 			std::wstring strIndex;
-			strIndex = std::format( L"{}",  nIndex  );
+			strIndex = std::to_wstring( nIndex );
 			pXML->AddAttribute( L"index", strIndex.c_str() );
 			pGroup->AddElement( pXML );
 		}
@@ -672,7 +653,6 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 					pPacket->WritePacket( G2_PACKET_BOGUS, 0 );
 			}
 		}
-
 
 		if ( ! m_pSearch )
 		{

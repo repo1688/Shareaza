@@ -178,7 +178,6 @@ int32_t CNeighboursWithRouting::RouteQuery(const CQuerySearch* pSearch, CPacket*
 				if ( pG2 == NULL )
 				{
 					// Turn it into one
-					wprintf( L"CNeighboursWithRouting::RouteQuery not relaying wrapped packet to leaf\n" );
 				}
 
 				// Send the packet to this remote computer
@@ -194,7 +193,6 @@ int32_t CNeighboursWithRouting::RouteQuery(const CQuerySearch* pSearch, CPacket*
 					if ( pG2 == NULL )
 					{
 						// Turn it into one
-						wprintf( L"CNeighboursWithRouting::RouteQuery not relaying wrapped packet to hub\n" );
 					}
 
 					// Send the packet to this remote computer

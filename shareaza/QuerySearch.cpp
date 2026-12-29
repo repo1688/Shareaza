@@ -15,11 +15,9 @@
 #include "GGEP.h"
 #include "XML.h"
 
-
 #include "Download.h"
 #include "Downloads.h"
 #include "Transfers.h"
-
 
 //////////////////////////////////////////////////////////////////////
 // CQuerySearch construction
@@ -756,7 +754,6 @@ BOOL CQuerySearch::ReadG1Packet(CG1Packet* pPacket, const SOCKADDR_IN* pEndpoint
 	if ( pPacket->GetRemaining() < 4 )
 	{
 		// Too short
-		wprintf( L"[G1] Got too short query packet (%d bytes)\n", pPacket->GetRemaining() );
 		return FALSE;
 	}
 
@@ -795,8 +792,6 @@ BOOL CQuerySearch::ReadG1Packet(CG1Packet* pPacket, const SOCKADDR_IN* pEndpoint
 			// Must be last ...
 			if ( uint32_t nLength = pPacket->GetRemaining() )
 				// ... but skip one extra null byte
-				if ( nLength != 1 || pPacket->PeekByte() != 0 )
-					wprintf( L"[G1] Got query packet with extra bytes after GGEP (%d bytes)\n", pPacket->GetRemaining() );
 
 			break;
 		}
@@ -847,59 +842,7 @@ void CQuerySearch::ReadGGEP(CG1Packet* pPacket)
 			nItemCount++, pItemPos = pItemPos->m_pNext )
 		{
 			if ( pItemPos->IsNamed( GGEP_HEADER_HASH ) )
-			{
-				switch ( pItemPos->m_pBuffer[0] )
-				{
-				case GGEP_H_SHA1:
-					if ( pItemPos->m_nLength == 20 + 1 )
-					{
-						oSHA1 = reinterpret_cast< Hashes::Sha1Hash::RawStorage& >(
-							pItemPos->m_pBuffer[ 1 ] );
-					}
-					else
-						wprintf( L"[G1] Got query packet with GGEP \"H\" type SH1 unknown size (%d bytes)\n", pItemPos->m_nLength );
-					break;
-
-				case GGEP_H_BITPRINT:
-					if ( pItemPos->m_nLength == 24 + 20 + 1 )
-					{
-						oSHA1 = reinterpret_cast< Hashes::Sha1Hash::RawStorage& >(
-							pItemPos->m_pBuffer[ 1 ] );
-						oTiger = reinterpret_cast< Hashes::TigerHash::RawStorage& >(
-							pItemPos->m_pBuffer[ 21 ] );
-					}
-					else
-						wprintf( L"[G1] Got query packet with GGEP \"H\" type SH1+TTR unknown size (%d bytes)\n", pItemPos->m_nLength );
-					break;
-
-				case GGEP_H_MD5:
-					if ( pItemPos->m_nLength == 16 + 1 )
-					{
-						oMD5 = reinterpret_cast< Hashes::Md5Hash::RawStorage& >(
-							pItemPos->m_pBuffer[ 1 ] );
-					}
-					else
-						wprintf( L"[G1] Got query packet with GGEP \"H\" type MD5 unknown size (%d bytes)\n", pItemPos->m_nLength );
-					break;
-
-				case GGEP_H_MD4:
-					if ( pItemPos->m_nLength == 16 + 1 )
-					{
-						oED2K = reinterpret_cast< Hashes::Ed2kHash::RawStorage& >(
-							pItemPos->m_pBuffer[ 1 ] );
-					}
-					else
-						wprintf( L"[G1] Got query packet with GGEP \"H\" type MD4 unknown size (%d bytes)\n", pItemPos->m_nLength );
-					break;
-
-				case GGEP_H_UUID:
-					// Unsupported
-					break;
-
-				default:
-					wprintf( L"[G1] Got query packet with GGEP \"H\" unknown type %d (%d bytes)\n", pItemPos->m_pBuffer[0], pItemPos->m_nLength );
-				}
-			}
+				GGEPReadHashItem( pItemPos, oSHA1, oTiger, oED2K, oBTH, oMD5 );
 			else if ( pItemPos->IsNamed( GGEP_HEADER_URN ) )
 			{
 				std::wstring strURN( L"urn:" + pItemPos->ToString() );
@@ -909,8 +852,6 @@ void CQuerySearch::ReadGGEP(CG1Packet* pPacket)
 				else if ( oMD5.fromUrn(   strURN.c_str() ) );	// Got MD5
 				else if ( oBTH.fromUrn(   strURN.c_str() ) );	// Got BTH base32
 				else if ( oBTH.fromUrn< Hashes::base16Encoding >( strURN.c_str() ) );	// Got BTH base16
-				else
-					wprintf( L"[G1] Got query packet with GGEP \"u\" unknown URN: \"%s\" (%d bytes)\n", strURN.c_str(), pItemPos->m_nLength );
 			}
 			else if ( pItemPos->IsNamed( GGEP_HEADER_SECURE_OOB ) )
 			{
@@ -954,8 +895,6 @@ void CQuerySearch::ReadGGEP(CG1Packet* pPacket)
 			{
 				m_bWhatsNew = true;
 			}
-			else
-				wprintf( L"[G1] Got query packet with unknown GGEP \"%s\" (%d bytes)\n", pItemPos->m_sID.c_str(), pItemPos->m_nLength );
 		}
 
 		if ( oSHA1  && ! m_oSHA1 )  m_oSHA1  = oSHA1;
@@ -1189,7 +1128,6 @@ BOOL CQuerySearch::ReadDCPacket(CDCPacket* pPacket, const SOCKADDR_IN* pEndpoint
 	if ( pPacket->GetRemaining() < 24 )
 	{
 		// Too short
-		wprintf( L"[DC] Got too short query packet (%d bytes)\n", pPacket->GetRemaining() );
 		return FALSE;
 	}
 
@@ -1516,7 +1454,6 @@ std::wstring CQuerySearch::GetSearch() const
 {
 	return HasHash() ? GetURN() : m_sSearch;
 }
-
 
 //////////////////////////////////////////////////////////////////////
 // CQuerySearch matching
@@ -1907,11 +1844,8 @@ void CQuerySearch::BuildWordList(bool bExpression, bool /* bLocal */ )
 //////////////////////////////////////////////////////////////////////
 // CQuerySearch serialization
 
-
 //////////////////////////////////////////////////////////////////////
 // CQuerySearch open window
-
-
 
 std::wstring CQuerySearch::BuildRegExp(const std::wstring& strPattern) const
 {

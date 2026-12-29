@@ -4,9 +4,7 @@
 #include "HubHorizon.h"
 #include "G2Packet.h"
 
-
 CHubHorizonPool HubHorizonPool;
-
 
 //////////////////////////////////////////////////////////////////////
 // CHubHorizonPool construction
@@ -143,8 +141,6 @@ int32_t CHubHorizonPool::AddHorizonHubs(CG2Packet* pPacket)
 		pPacket->WritePacket( G2_PACKET_HORIZON, 6 );
 		pPacket->WriteLongLE( pHub->m_pAddress.S_un.S_addr );
 		pPacket->WriteShortBE( pHub->m_nPort );
-
-		wprintf( L"  Try horizon %s\n", WideFromAscii( inet_ntoa( pHub->m_pAddress  ) ).c_str() );
 
 		nCount++;
 	}

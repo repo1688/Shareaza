@@ -23,8 +23,6 @@ inline bool ReadValue(HANDLE hFile, uint32_t& nID, uint32_t& nRead, uint32_t nVa
 	return ReadFile( hFile, &nID, 4, (LPDWORD)&nRead, NULL ) && nRead == 4 && nID == nValue;
 }
 
-
-
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilderInternals extract metadata (threaded)
 
@@ -349,16 +347,16 @@ bool CLibraryBuilderInternals::ScanMP3Frame(CXMLElement* pXML, HANDLE hFile, uin
 
 	std::wstring strValue;
 
-	strValue = bVariable ? std::format( L"{}~", nBaseBitrate / 1000 ) : std::format( L"{}", nBaseBitrate / 1000 );
+	strValue = bVariable ? std::format( L"{}~", nBaseBitrate / 1000 ) : std::to_wstring( nBaseBitrate / 1000 );
 	pXML->AddAttribute( L"bitrate", strValue.c_str() );
 
-	strValue = std::format( L"{}",  nTotalTime  );
+	strValue = std::to_wstring( nTotalTime );
 	pXML->AddAttribute( L"seconds", strValue.c_str() );
 
-	strValue = std::format( L"{}",  nBaseFrequency  );
+	strValue = std::to_wstring( nBaseFrequency );
 	pXML->AddAttribute( L"sampleRate", strValue.c_str() );
 
-	strValue = std::format( L"{}",  nBaseChannel  );
+	strValue = std::to_wstring( nBaseChannel );
 	pXML->AddAttribute( L"channels", strValue.c_str() );
 
 	pXML->AddAttribute( L"soundType", strBaseSoundType.c_str() );
@@ -554,7 +552,6 @@ inline uint32_t GetUI24(const UI24& x)
 }
 inline uint32_t GetUI32(UI32 x) { return Swap32( x ); }
 inline QWORD GetUI64(UI64 x) { return Swap64( x ); }
-
 
 typedef struct
 {
@@ -758,7 +755,7 @@ bool CLibraryBuilderInternals::ReadFLVEMCA(HANDLE hFile, uint32_t& nRemaning, CX
 				if ( varValue.ToUInt32( nUInt ) )
 				{
 					std::wstring strItem;
-					strItem = std::format( L"{}",  nUInt  );
+					strItem = std::to_wstring( nUInt );
 					pXML->AddAttribute( L"width", strItem.c_str() );
 				}
 			}
@@ -767,7 +764,7 @@ bool CLibraryBuilderInternals::ReadFLVEMCA(HANDLE hFile, uint32_t& nRemaning, CX
 				if ( varValue.ToUInt32( nUInt ) )
 				{
 					std::wstring strItem;
-					strItem = std::format( L"{}",  nUInt  );
+					strItem = std::to_wstring( nUInt );
 					pXML->AddAttribute( L"height", strItem.c_str() );
 				}
 			}
@@ -787,7 +784,7 @@ bool CLibraryBuilderInternals::ReadFLVEMCA(HANDLE hFile, uint32_t& nRemaning, CX
 					if ( varValue.ToUInt32( nUInt ) )
 					{
 						std::wstring strItem;
-						strItem = std::format( L"{}",  nUInt  );
+						strItem = std::to_wstring( nUInt );
 						pXML->AddAttribute( L"seconds", strItem.c_str() );
 					}
 				}
@@ -1068,13 +1065,6 @@ bool CLibraryBuilderInternals::ReadASF(uint32_t nIndex, HANDLE hFile)
 			{
 				bVideo = true;
 				
-
-
-
-
-
-
-
 			}
 		}
 		else if ( pGUID == asfContent1 )
@@ -1223,9 +1213,9 @@ bool CLibraryBuilderInternals::ReadASF(uint32_t nIndex, HANDLE hFile)
 
 		if ( nVideoWidth > 0 && nVideoHeight > 0 )
 		{
-			strItem = std::format( L"{}",  nVideoWidth  );
+			strItem = std::to_wstring( nVideoWidth );
 			pXML->AddAttribute( L"width", strItem.c_str() );
-			strItem = std::format( L"{}",  nVideoHeight  );
+			strItem = std::to_wstring( nVideoHeight );
 			pXML->AddAttribute( L"height", strItem.c_str() );
 		}
 	}
@@ -1236,13 +1226,13 @@ bool CLibraryBuilderInternals::ReadASF(uint32_t nIndex, HANDLE hFile)
 
 		if ( nContentLength > 0 )
 		{
-			strItem = std::format( L"{}",  (uint32_t)( nContentLength / 10000000 )  );
+			strItem = std::to_wstring( (uint32_t)( nContentLength / 10000000 ) );
 			pXML->AddAttribute( L"seconds", strItem.c_str() );
 		}
 
 		if ( nBitrate > 0 )
 		{
-			strItem = std::format( L"{}",  nBitrate / 1000  );
+			strItem = std::to_wstring( nBitrate / 1000 );
 			pXML->AddAttribute( L"bitrate", strItem.c_str() );
 		}
 	}
@@ -1296,9 +1286,9 @@ bool CLibraryBuilderInternals::ReadMPEG(uint32_t nIndex, HANDLE hFile)
 	nWidth = ( (uint32_t)nBuffer[0] << 4 ) | (uint32_t)nBuffer[1] >> 4;
 	nHeight = ( ( (uint32_t)nBuffer[1] & 0x0F ) << 8 ) | (uint32_t)nBuffer[2];
 
-	strItem = std::format( L"{}",  nWidth  );
+	strItem = std::to_wstring( nWidth );
 	pXML->AddAttribute( L"width", strItem.c_str() );
-	strItem = std::format( L"{}",  nHeight  );
+	strItem = std::to_wstring( nHeight );
 	pXML->AddAttribute( L"height", strItem.c_str() );
 	pXML->AddAttribute( L"codec", L"MPEG" );
 
@@ -1478,19 +1468,19 @@ bool CLibraryBuilderInternals::ReadOGG(uint32_t nIndex, HANDLE hFile)
 
 	if ( nFrequency > 0 && nLength > 0 && ( nLength / nFrequency ) > 0 )
 	{
-		strComment = std::format( L"{}",  nLength / nFrequency  );
+		strComment = std::to_wstring( nLength / nFrequency );
 		pXML->AddAttribute( L"seconds", strComment.c_str() );
 
 		nBitrate = GetFileSize( hFile, NULL ) / ( nLength / nFrequency ) * 8;
 	}
 
-	strComment = std::format( L"{}",  nBitrate / 1000  );
+	strComment = std::to_wstring( nBitrate / 1000 );
 	pXML->AddAttribute( L"bitrate", strComment.c_str() );
 
-	strComment = std::format( L"{}",  nFrequency  );
+	strComment = std::to_wstring( nFrequency );
 	pXML->AddAttribute( L"sampleRate", strComment.c_str() );
 
-	strComment = std::format( L"{}",  nChannels  );
+	strComment = std::to_wstring( nChannels );
 	pXML->AddAttribute( L"channels", strComment.c_str() );
 
 	LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriAudio, pXML ); pXML = NULL;	// Ownership transferred
@@ -2075,16 +2065,16 @@ bool CLibraryBuilderInternals::ReadAPE(uint32_t nIndex, HANDLE hFile, bool bPref
 
 	std::wstring strItem;
 
-	strItem = std::format( L"{}",  nBitRate  );
+	strItem = std::to_wstring( nBitRate );
 	pXML->AddAttribute( L"bitrate", strItem.c_str() );
 
-	strItem = std::format( L"{}",  nDuration  );
+	strItem = std::to_wstring( nDuration );
 	pXML->AddAttribute( L"seconds", strItem.c_str() );
 
-	strItem = std::format( L"{}",  pNewAPE.nSampleRate  );
+	strItem = std::to_wstring( pNewAPE.nSampleRate );
 	pXML->AddAttribute( L"sampleRate", strItem.c_str() );
 
-	strItem = std::format( L"{}",  pNewAPE.nChannels  );
+	strItem = std::to_wstring( pNewAPE.nChannels );
 	pXML->AddAttribute( L"channels", strItem.c_str() );
 
 	LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriAudio, pXML ); pXML = NULL;	// Ownership transferred
@@ -2314,9 +2304,9 @@ bool CLibraryBuilderInternals::ReadAVI(uint32_t nIndex, HANDLE hFile)
 
 	double nRate = 1000000.0f / (double)pHeader.dwMicroSecPerFrame;
 
-	strItem = std::format( L"{}",  pHeader.dwWidth  );
+	strItem = std::to_wstring( pHeader.dwWidth );
 	pXML->AddAttribute( L"width", strItem.c_str() );
-	strItem = std::format( L"{}",  pHeader.dwHeight  );
+	strItem = std::to_wstring( pHeader.dwHeight );
 	pXML->AddAttribute( L"height", strItem.c_str() );
 	strItem = std::format( L"{:.3f}",  nTime  );
 	pXML->AddAttribute( L"minutes", strItem.c_str() );
@@ -2648,53 +2638,6 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, const wcha
 			return false;
 		}
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 	// No page number in info, count manually
 	if ( nPages == 0 )
 	{
@@ -2834,7 +2777,7 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, const wcha
 
 	if ( nPages > 0 )
 	{
-		strLine = std::format( L"{}",  nPages  );
+		strLine = std::to_wstring( nPages );
 		pXML->AddAttribute( L"pages", strLine.c_str() );
 	}
 
@@ -3042,7 +2985,6 @@ std::wstring	CLibraryBuilderInternals::DecodePDFText(std::wstring strInput)
 		}
 		strResult.resize( nByte );
 	}
-
 
 	// strip off language and country codes
 	// could be useful in the future...
@@ -3627,19 +3569,19 @@ bool CLibraryBuilderInternals::ReadDJVU(uint32_t nIndex, HANDLE hFile)
 	if ( nPages > 1 )
 	{
 		std::wstring strPages;
-		strPages = std::format( L"{}",  nPages  );
+		strPages = std::to_wstring( nPages );
 		pXML->AddAttribute( L"pages", strPages.c_str() );
 	}
 	if ( nWidth )
 	{
 		std::wstring strWidth;
-		strWidth = std::format( L"{}",  nWidth  );
+		strWidth = std::to_wstring( nWidth );
 		pXML->AddAttribute( L"width", strWidth.c_str() );
 	}
 	if ( nHeight )
 	{
 		std::wstring strHeight;
-		strHeight = std::format( L"{}",  nHeight  );
+		strHeight = std::to_wstring( nHeight );
 		pXML->AddAttribute( L"height", strHeight.c_str() );
 	}
 

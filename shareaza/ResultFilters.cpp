@@ -113,7 +113,6 @@ BOOL CResultFilters::Load()
 
 			if ( ! bLoaded )
 			{
-				wprintf( L"Failed to load result filters: %s\n", strFile.c_str() );
 				return FALSE;
 			}
 			return TRUE;
@@ -121,7 +120,6 @@ BOOL CResultFilters::Load()
 	}
 
 	// File missing or not valid XML
-	wprintf( L"Failed to load result filters: %s\n", strFile.c_str() );
 	return FALSE;
 }
 
@@ -151,21 +149,18 @@ BOOL CResultFilters::Save()
 	catch ( const CRazaException& )
 	{
 		DeleteFile( strTemp.c_str() );
-		wprintf( L"Failed to save result filters: %s\n", strTemp.c_str() );
 		return FALSE;
 	}
 
 	if ( ! SaveXMLDocument( oDoc, strTemp ) )
 	{
 		DeleteFile( strTemp.c_str() );
-		wprintf( L"Failed to save result filters: %s\n", strTemp.c_str() );
 		return FALSE;
 	}
 
 	if ( ! MoveFileEx( strTemp.c_str(), strFile.c_str(), MOVEFILE_COPY_ALLOWED | MOVEFILE_REPLACE_EXISTING ) )
 	{
 		DeleteFile( strTemp.c_str() );
-		wprintf( L"Failed to save result filters: %s\n", strFile.c_str() );
 		return FALSE;
 	}
 

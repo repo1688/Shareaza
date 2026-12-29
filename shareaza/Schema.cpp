@@ -6,7 +6,6 @@
 
 #include "XML.h"
 
-
 //////////////////////////////////////////////////////////////////////
 // CSchema construction
 
@@ -39,7 +38,6 @@ std::wstring CSchema::GetFilterSet() const
 	return sFilters;
 }
 
-
 CSchemaMember* CSchema::GetWritableMember(const wchar_t* pszName) const
 {
 	if ( !pszName || !*pszName ) return NULL;
@@ -50,7 +48,6 @@ CSchemaMember* CSchema::GetWritableMember(const wchar_t* pszName) const
 	}
 	return NULL;
 }
-
 
 //////////////////////////////////////////////////////////////////////
 // CSchema clear
@@ -364,7 +361,6 @@ void CSchema::LoadDescriptorHeaderContent(const CXMLElement* pElement)
 	}
 }
 
-
 //////////////////////////////////////////////////////////////////////
 // CSchema instantiate
 
@@ -480,10 +476,8 @@ std::wstring CSchema::GetIndexedWords(const CXMLElement* pXML) const
 	return str;
 }
 
-
 //////////////////////////////////////////////////////////////////////
 // CSchema member resolution
-
 
 //////////////////////////////////////////////////////////////////////
 // CSchema common schema URIs
@@ -543,7 +537,4 @@ const wchar_t*	CSchema::uriGhostFolder				= L"http://www.shareaza.com/schemas/gh
 const wchar_t* CSchema::uriComments				= L"http://www.shareaza.com/schemas/comments.xsd";
 
 const wchar_t* CSchema::uriBitTorrent				= L"http://www.shareaza.com/schemas/bittorrent.xsd";
-
-
-
 

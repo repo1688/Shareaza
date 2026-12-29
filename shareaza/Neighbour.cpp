@@ -288,7 +288,6 @@ BOOL CNeighbour::OnRun()
 			if ( m_pQueryTableLocal->PatchTo( &QueryHashMaster, this ) )
 			{
 				// There was an error, record it
-				wprintf( L"Sending query routing table to neighbour %s (%i bit = %lu[%i], %i%% full)\n", m_sAddress.c_str(), m_pQueryTableLocal->m_nBits, m_pQueryTableLocal->m_nHash, m_pQueryTableLocal->m_nInfinity, m_pQueryTableLocal->GetPercent() );
 			}
 		}
 	}
@@ -308,7 +307,6 @@ void CNeighbour::OnDropped()
 	uint32_t nTime2 = ( uv_hrtime() - m_tLastPacket ) / 1000000000ull;	// Time since last packet received in seconds
 
 	// Report these times in a message about the connection being dropped
-	wprintf( L"Dropped neighbour %s (%s), conn: %.2i:%.2i, packet: %.2i:%.2i\n", m_sAddress.c_str(), m_sUserAgent.c_str(), nTime1 / 60, nTime1 % 60, nTime2 / 60, nTime2 % 60 );
 
 	// Close the connection, citing the reason as dropped
 	Close( L"Neighbour %s dropped the connection unexpectedly." );
@@ -469,7 +467,6 @@ BOOL CNeighbour::OnCommonHit(CPacket* pPacket)
 
 	if ( Security.IsDenied( &pHits->m_pAddress ) )
 	{
-		wprintf( L"Received a malformatted query hit packet from %s, ignoring.\n", m_sAddress.c_str() );
 		m_nDropCount++;
 		pHits->Delete();
 		return TRUE; // Stay connected
@@ -497,20 +494,17 @@ BOOL CNeighbour::OnCommonQueryHash(CPacket* pPacket)
 	if ( m_pQueryTableRemote == NULL )
 	{
 		m_pQueryTableRemote = new CQueryHashTable();
-		wprintf( L"Receiving an unexpected query routing table update from neighbour %s.\n", m_sAddress.c_str() );
 	}
 
 	BOOL bLive = m_pQueryTableRemote->m_bLive;
 
 	if ( ! m_pQueryTableRemote->OnPacket( pPacket ) )
 	{
-		wprintf( L"Neighbour %s sent an invalid query routing table update, dropping connection.\n", m_sAddress.c_str() );
 		return FALSE;
 	}
 
 	if ( m_pQueryTableRemote->m_bLive && ! bLive )
 	{
-		wprintf( L"Neighbour %s updated its query routing table (%i bit = %lu[%i], %i%% full).\n", m_sAddress.c_str(), m_pQueryTableRemote->m_nBits, m_pQueryTableRemote->m_nHash, m_pQueryTableRemote->m_nInfinity, m_pQueryTableRemote->GetPercent() );
 	}
 
 	if ( m_nNodeType == ntLeaf && m_pQueryTableRemote->m_pGroup == NULL )
@@ -523,7 +517,6 @@ BOOL CNeighbour::OnCommonQueryHash(CPacket* pPacket)
 
 //////////////////////////////////////////////////////////////////////
 // CNeighbour compression statistics
-
 
 uint32_t CNeighbour::GetMaxTTL() const
 {

@@ -1,4 +1,6 @@
 #include "StdAfx.h"
+#include <shellapi.h>
+#include <shlobj.h>
 #include "Shareaza.h"
 
 #include "BTClients.h"
@@ -262,12 +264,10 @@ CShareazaApp::~CShareazaApp()
 	}
 }
 
-
 BOOL CShareazaApp::InitInstance()
 {
 	// libuv 事件循环底座：供 DNS 解析、传输事件与定时器使用
-	if ( ! UVLoop.Start() )
-		wprintf( L"WARNING: Failed to start libuv event loop.\n" );
+	UVLoop.Start();
 
 	// MFC 移除 phase 0：不再调 CWinApp 基类。SetRegistryKey() 改自己实现（见 InitResources 底部）。
 	// CWinApp::InitInstance();
@@ -437,8 +437,6 @@ int32_t CShareazaApp::ExitInstance()
 	// 不手动清 SchemaCache：进程退出时 OS 回收所有内存，
 	// 避免静态析构顺序问题。
 	// SchemaCache.Clear();
-
-
 
 	if ( m_hCryptProv )
 		CryptReleaseContext( m_hCryptProv, 0 );
@@ -692,8 +690,6 @@ BOOL CShareazaApp::OpenTorrent(const wchar_t* lpszFileName, BOOL bDoIt)
 
 BOOL CShareazaApp::OpenURL(const wchar_t* lpszFileName, BOOL bDoIt, BOOL bSilent)
 {
-	if ( bDoIt && ! bSilent )
-		wprintf( L"Received URL \"%s\"\n", lpszFileName );
 
 	CShareazaURL* pURL = new CShareazaURL();
 	if ( pURL && pURL->Parse( lpszFileName ) )
@@ -714,9 +710,6 @@ BOOL CShareazaApp::OpenURL(const wchar_t* lpszFileName, BOOL bDoIt, BOOL bSilent
 		return TRUE;
 	}
 	delete pURL;
-
-	if ( bDoIt && ! bSilent )
-		wprintf( L"Unable to parse URL: Shareaza does not understand this URL.\n" );
 
 	return FALSE;
 }
@@ -747,16 +740,9 @@ BOOL CShareazaApp::OpenDownload(const wchar_t* lpszFileName, BOOL bDoIt)
 				// Rename old file
 				::MoveFileEx( ( L"\\\\?\\" + strFileName ).c_str(), ( L"\\\\?\\" + strFileName + L".sav" ).c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH );
 
-				wprintf( L"Download file \"%s\" has been successfully loaded and saved as \"%s\".\n", strFileName.c_str(), pDownload->m_sPath.c_str() );
 			}
-			else
-				wprintf( L"Failed to save download file \"%s\" as \"%s\".\n", strFileName.c_str(), pDownload->m_sPath.c_str() );
 		}
-		else
-			wprintf( L"Failed to load download file \"%s\".\n", strFileName.c_str() );
 	}
-	else
-		wprintf( L"Download file already loaded \"%s\".\n", strFileName.c_str() );
 
 	return TRUE;
 }
@@ -859,7 +845,6 @@ int32_t CShareazaApp::Run()
 /////////////////////////////////////////////////////////////////////////////
 // CShareazaApp message
 
-
 void CShareazaApp::ShowStartupText()
 {
 	std::wstring strBody;
@@ -886,8 +871,6 @@ void CShareazaApp::ShowStartupText()
 
 		if ( _wcsnicmp( strLine.c_str(), L"!", 1 ) == 0 )
 			wprintf( L"%s\n", strLine.c_str() + 1 );
-		else
-			wprintf( L"%s\n", strLine.c_str() );
 	}
 
 	std::wstring strCPU;
@@ -914,9 +897,7 @@ void CShareazaApp::ShowStartupText()
 		strCPU += L" 3DNow";
 	if ( Machine::Supports3DNOWEXT() )
 		strCPU += L" 3DNowExt";
-	wprintf( L"%s\n", strCPU.c_str() );
 
-	wprintf( L"%s\n", IsRunAsAdmin() ? L"Running with administrative privileges." : L"Running without administrative privileges." );
 }
 
 void CShareazaApp::SplashAbort()
@@ -974,7 +955,6 @@ std::wstring GetErrorString(uint32_t dwError)
 	}
 	return std::wstring();
 }
-
 
 BOOL IsRunAsAdmin()
 {
@@ -1108,7 +1088,6 @@ std::wstring	TimeToString(FILETIME* pTime)
 
 	return str;
 }
-
 
 std::wstring CShareazaApp::GetAppDataFolder() const
 {
@@ -1479,7 +1458,6 @@ void CShareazaApp::HandleURL(CShareazaURL* pURL)
 
 void CShareazaApp::HandleTorrent(const std::wstring& sPath)
 {
-	wprintf( L"Torrent seed requested: %s\n", sPath.c_str() );
 }
 
 void CShareazaApp::HandleImport(const std::wstring& sPath)
@@ -1553,7 +1531,6 @@ INT_PTR MsgBox(const wchar_t* lpszText, UINT nType)
 	// 保持调用方既有控制流；需要用户决策的分支在后续阶段改为默认安全动作。
 	const wchar_t* szLevel = ( ( nType & MB_ICONMASK ) == MB_ICONHAND ) ? L"ERROR" :
 		( ( nType & MB_ICONMASK ) == MB_ICONEXCLAMATION ) ? L"WARN" : L"INFO";
-	wprintf( L"[%s] %s\n", szLevel, lpszText ? lpszText : L"" );
 	return IDOK;
 }
 
@@ -1599,7 +1576,6 @@ static BOOL AddParsedDownload(CShareazaURL* pURL, const wchar_t* pszDestDir)
 				strTarget = pszDestDir;
 				if ( ! PrepareTargetFolder( strTarget ) )
 				{
-					wprintf( L"AddDownload: cannot create target folder \"%s\".\n", pszDestDir );
 					strTarget.clear();
 				}
 			}
@@ -1611,7 +1587,6 @@ static BOOL AddParsedDownload(CShareazaURL* pURL, const wchar_t* pszDestDir)
 				strTarget.empty() ? NULL : strTarget.c_str() );
 			if ( pDownload == NULL )
 			{
-				wprintf( L"AddDownload: failed to add download.\n" );
 				return FALSE;
 			}
 
@@ -1657,7 +1632,6 @@ static BOOL AddDownloadString(const std::wstring& strURL, const std::wstring& st
 	if ( ! pURL->Parse( strURL.c_str() ) )
 	{
 		delete pURL;
-		wprintf( L"Unable to parse URL: Shareaza does not understand this URL.\n" );
 		return FALSE;
 	}
 

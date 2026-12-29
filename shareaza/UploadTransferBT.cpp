@@ -14,7 +14,6 @@
 #include "TransferFile.h"
 #include "Buffer.h"
 
-
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferBT construction
 
@@ -77,7 +76,6 @@ void CUploadTransferBT::SetChoke(BOOL bChoke)
 		m_pClient->UnChoke();
 	}
 
-	wprintf( L"%s upload to %s\n", bChoke ? L"Choking" : L"Unchoking", m_sAddress.c_str() );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -87,8 +85,6 @@ void CUploadTransferBT::Close(const wchar_t* pszReason)
 {
 	if ( m_pClient != NULL )
 	{
-		if ( Settings.General.DebugBTSources )
-			wprintf( L"Closing BT upload connection: %s\n", m_pClient->m_sAddress.c_str() );
 		m_pClient->m_pUploadTransfer = NULL;
 		m_pClient->Close();
 		m_pClient = NULL;
@@ -178,7 +174,6 @@ BOOL CUploadTransferBT::OnRequest(CBTPacket* pPacket)
 	if ( nLength > Settings.BitTorrent.RequestLimit )
 	{
 		// error
-		wprintf( L"CUploadTransferBT::OnRequest(): Request size %I64i is too large\n", nLength );
 		Close();
 		return FALSE;
 	}
@@ -186,7 +181,6 @@ BOOL CUploadTransferBT::OnRequest(CBTPacket* pPacket)
 	if ( nOffset + nLength > m_oFile.m_nSize )
 	{
 		// error
-		wprintf( L"CUploadTransferBT::OnRequest(): Request through %I64i > %I64i\n", nLength, m_oFile.m_nSize );
 		Close();
 		return FALSE;
 	}
@@ -270,8 +264,6 @@ BOOL CUploadTransferBT::OpenFile()
 		}
 	}
 	// else Something wrong...
-
-	wprintf( L"Can't open \"%s\" to upload to host %s due to disk or file error.\n", m_oFile.m_sName.c_str(), m_sAddress.c_str() );
 
 	Close();
 

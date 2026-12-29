@@ -146,7 +146,6 @@ namespace
 			nDiff |= (uint8_t)( header.m_szToken[ i ] ^ g_sToken[ i ] );
 		if ( nDiff != 0 || g_sToken.size() != sizeof( header.m_szToken ) )
 		{
-			wprintf( L"[IPC] Rejected unauthenticated command.\n" );
 			return;
 		}
 
@@ -286,8 +285,7 @@ bool HeadlessIPCStartServer()
 	PSECURITY_DESCRIPTOR pSD = CreateCurrentUserSDDL();
 	if ( pSD != NULL )
 	{
-		if ( ! SetFileSecurityW( sPath.c_str(), DACL_SECURITY_INFORMATION, pSD ) )
-			wprintf( L"[IPC] Warning: could not restrict IPC token file ACL.\n" );
+		SetFileSecurityW( sPath.c_str(), DACL_SECURITY_INFORMATION, pSD );
 		LocalFree( pSD );
 	}
 
@@ -303,7 +301,6 @@ bool HeadlessIPCStartServer()
 		return false;
 	}
 	g_bServerStarted = true;
-	wprintf( L"[IPC] Named pipe ready (current-user ACL + random token).\n" );
 	return true;
 }
 

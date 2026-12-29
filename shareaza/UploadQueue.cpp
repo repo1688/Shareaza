@@ -11,7 +11,6 @@
 #include <tinyxml2.h>
 #include "ValueConv.h"
 
-
 //////////////////////////////////////////////////////////////////////
 // CUploadQueue construction
 
@@ -56,7 +55,6 @@ CUploadQueue::~CUploadQueue()
 
 //////////////////////////////////////////////////////////////////////
 // CUploadQueue string criteria
-
 
 //////////////////////////////////////////////////////////////////////
 // CUploadQueue criteria testing
@@ -234,7 +232,6 @@ BOOL CUploadQueue::Start(CUploadTransfer* pUpload, BOOL bPeek)
 		if ( bPeek ) return TRUE;
 		StartImpl( pUpload );
 		SpreadBandwidth();
-		wprintf( L"Starting upload to %s because the minimum has not been reached.\n", pUpload->m_sAddress.c_str() );
 		return TRUE;
 	}
 
@@ -243,7 +240,6 @@ BOOL CUploadQueue::Start(CUploadTransfer* pUpload, BOOL bPeek)
 		if ( bPeek ) return TRUE;
 		StartImpl( pUpload );
 		pUpload->SetSpeedLimit( nAvailable );
-		wprintf( L"Starting upload to %s because there is %s available.\n", pUpload->m_sAddress.c_str(), Settings.SmartSpeed( nAvailable ).c_str() );
 		return TRUE;
 	}
 

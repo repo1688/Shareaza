@@ -221,7 +221,6 @@ BOOL CDiscoveryServices::Add(CDiscoveryService* pService)
 		if ( std::find( m_pList.begin(), m_pList.end(), pService ) == m_pList.end() )
 		{
 			// It's a new service, but we don't want more. We should delete it.
-			wprintf( L"[DiscoveryServices] Maximum discovery service count reached, %s not added\n", pService->m_sAddress.c_str() );
 			delete pService;
 			return FALSE;
 		}
@@ -403,7 +402,6 @@ BOOL CDiscoveryServices::Load()
 			}
 			catch ( const CRazaException& )
 			{
-				wprintf( L"Failed to load discovery service list: %s\n", strFile.c_str() );
 			}
 			delete pDoc;
 		pDoc = NULL;
@@ -439,21 +437,18 @@ BOOL CDiscoveryServices::Save()
 	catch ( const CRazaException& )
 	{
 		DeleteFile( strTemp.c_str() );
-		wprintf( L"Failed to save discovery service list: %s\n", strTemp.c_str() );
 		return FALSE;
 	}
 
 	if ( ! SaveXMLDocument( oDoc, strTemp ) )
 	{
 		DeleteFile( strTemp.c_str() );
-		wprintf( L"Failed to save discovery service list: %s\n", strTemp.c_str() );
 		return FALSE;
 	}
 
 	if ( ! MoveFileEx( strTemp.c_str(), strFile.c_str(), MOVEFILE_COPY_ALLOWED | MOVEFILE_REPLACE_EXISTING ) )
 	{
 		DeleteFile( strTemp.c_str() );
-		wprintf( L"Failed to save discovery service list: %s\n", strFile.c_str() );
 		return FALSE;
 	}
 
@@ -543,7 +538,6 @@ void CDiscoveryServices::AddServiceByType(wchar_t chType, const std::wstring& st
 	case '#':																	// Comment line
 		break;
 	default:
-		wprintf( L"Error line in discovery service list: %s\n", strService.c_str() );
 	}
 }
 
@@ -551,7 +545,6 @@ void CDiscoveryServices::AddDefaults()
 {
 	std::wstring strFile = Settings.General.Path + L"\\Data\\DefaultServices.dat";
 	int32_t nCount = 0;
-
 
 	// New format: semantic XML document
 	if ( PathFileExists( strFile.c_str() ) )
@@ -562,7 +555,6 @@ void CDiscoveryServices::AddDefaults()
 			const tinyxml2::XMLElement* pRoot = oDoc.RootElement();
 			if ( pRoot != NULL && _stricmp( pRoot->Name(), "discoveryServices" ) == 0 )
 			{
-				wprintf( L"Loading default discovery service list: %s\n", strFile.c_str() );
 
 				for ( const tinyxml2::XMLElement* pElem = pRoot->FirstChildElement( "service" ) ; pElem ; pElem = pElem->NextSiblingElement( "service" ) )
 				{
@@ -576,7 +568,6 @@ void CDiscoveryServices::AddDefaults()
 					AddServiceByType( (wchar_t)pszType[ 0 ], Conv::Wide( pszUrl ), nCount );
 				}
 
-				wprintf( L"[DiscoveryServices] Loaded %d services.\n", nCount );
 				return;
 			}
 		}
@@ -587,7 +578,6 @@ void CDiscoveryServices::AddDefaults()
 		OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );			// Load default list from file if possible
 	if ( hFile != INVALID_HANDLE_VALUE )
 	{
-		wprintf( L"Loading default discovery service list: %s\n", strFile.c_str() );
 
 		try
 		{
@@ -613,16 +603,12 @@ void CDiscoveryServices::AddDefaults()
 				AddServiceByType( strLine[  0  ], strService, nCount );
 			}
 
-			wprintf( L"[DiscoveryServices] Loaded %d services.\n", nCount );
 		}
 		catch ( const CRazaException& )
 		{
-			wprintf( L"Failed to load discovery service list: %s\n", strFile.c_str() );
 		}
 		CloseHandle( hFile );
 	}
-	else
-		wprintf( L"Failed to load discovery service list: %s\n", strFile.c_str() );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -875,7 +861,6 @@ BOOL CDiscoveryServices::Execute(PROTOCOLID nProtocol, USHORT nForceDiscovery)
 		bBroadcast = ! bBroadcast;
 		if ( bBroadcast && bG2Required )
 		{
-			wprintf( L"Querying discovery service \"%s\"...\n", L"BROADCAST" );
 			SOCKADDR_IN addr = { AF_INET, Network.m_pHost.sin_port };
 			addr.sin_addr.S_un.S_addr = INADDR_BROADCAST;
 			return Datagrams.Send( &addr, CG2Packet::New( G2_PACKET_DISCOVERY ), TRUE, 0, FALSE );
@@ -906,7 +891,6 @@ BOOL CDiscoveryServices::Execute(PROTOCOLID nProtocol, USHORT nForceDiscovery)
 
 void CDiscoveryServices::ExecuteBootstraps(PROTOCOLID nProtocol)
 {
-	wprintf( L"Querying host discovery services...\n" );
 
 	// TCP bootstraps
 	if ( Settings.Gnutella1.EnableToday && Settings.Gnutella2.EnableToday && nProtocol == PROTOCOL_NULL )
@@ -1181,7 +1165,6 @@ BOOL CDiscoveryServices::RequestWebCache(BOOL bForced, CDiscoveryService* pServi
 	case wcmServerMet:
 	case wcmDCHubList:
 		m_pWebCache	= pService;
-		wprintf( L"Querying discovery service \"%s\"...\n", pService->m_sAddress.c_str() );
 		// Update the 'last queried' settings
 		m_tQueried = tNow;
 		m_nLastQueryProtocol = nProtocol;
@@ -1190,7 +1173,6 @@ BOOL CDiscoveryServices::RequestWebCache(BOOL bForced, CDiscoveryService* pServi
 	case wcmUpdate:
 		m_pSubmit = GetRandomWebCache( nProtocol, TRUE, pService, FALSE );
 		m_pWebCache	= pService;
-		wprintf( L"Sending GWebCache update to service \"%s\"...\n", pService->m_sAddress.c_str() );
 		// Update the 'last updated' settings
 		m_tUpdated = tNow;
 		m_nLastUpdateProtocol = nProtocol;
@@ -1201,7 +1183,6 @@ BOOL CDiscoveryServices::RequestWebCache(BOOL bForced, CDiscoveryService* pServi
 		m_pWebCache = GetRandomWebCache( nProtocol, FALSE, pService, TRUE );
 		if ( m_pWebCache == NULL )
 				return FALSE;
-		wprintf( L"Submitting GWebCache \"%s\" to a random GWebCache...\n", pService->m_sAddress.c_str() );
 		// Update the 'last updated' settings
 		m_tUpdated = tNow;
 		m_nLastUpdateProtocol = nProtocol;
@@ -1332,7 +1313,6 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 		return FALSE;
 
 	std::wstring strOutput = m_pRequest.GetResponseString();
-	wprintf( L"[DiscoveryServices] Response:\n%s\n", strOutput.c_str() );
 
 	const uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
@@ -1538,7 +1518,6 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 					if ( m_nLastQueryProtocol != PROTOCOL_G2 )
 					{
 						// Mystery pong received - possibly a hosted static web page
-						wprintf( L"[DiscoveryServices] Mystery pong received when no ping was given : %s\n", m_pWebCache->m_sAddress.c_str() );
 						return FALSE;
 					}
 					if ( oParts.size() >= 3 )
@@ -1684,7 +1663,6 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 
 	if ( nHosts || nCaches )
 	{
-		wprintf( L"[DiscoveryServices] Retrived %d hosts, %d caches.\n", nHosts, nCaches );
 
 		m_pWebCache->OnSuccess();
 		return TRUE;
@@ -1767,7 +1745,6 @@ BOOL CDiscoveryServices::RunWebCacheUpdate()
 		return FALSE;
 
 	std::wstring strOutput = m_pRequest.GetResponseString();
-	wprintf( L"[DiscoveryServices] Response:\n%s\n", strOutput.c_str() );
 
 	const uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
@@ -1842,11 +1819,7 @@ BOOL CDiscoveryServices::SendWebCacheRequest(const std::wstring& strURL)
 	if ( ! m_pRequest.SetURL( strURL.c_str() ) )
 		return FALSE;
 
-	wprintf( L"[DiscoveryServices] Request: %s\n", strURL.c_str() );
-
 	bool bSuccess = m_pRequest.Execute( false );
-
-	wprintf( L"[DiscoveryServices] Request status: %d %s\n", m_pRequest.GetStatusCode(), m_pRequest.GetStatusString().c_str() );
 
 	return ( bSuccess ? TRUE : FALSE );
 }
@@ -1932,8 +1905,6 @@ BOOL CDiscoveryServices::RunWebCacheFile()
 
 	if ( ! nHosts )
 		return FALSE;
-
-	wprintf( L"[DiscoveryServices] Retrived %d hosts.\n", nHosts );
 
 	HostCache.Save();
 	m_pWebCache->OnHostAdd( nHosts );
@@ -2205,7 +2176,6 @@ void CDiscoveryService::OnSuccess()
 		 m_nType == CDiscoveryService::dsServerMet ||
 		 m_nType == CDiscoveryService::dsDCHubList )
 	{
-		wprintf( L"GWebCache transaction successful (\"%s\").\n", m_sAddress.c_str() );
 	}
 }
 
@@ -2213,11 +2183,8 @@ void CDiscoveryService::OnFailure()
 {
 	m_nFailures++;
 
-	wprintf( L"Discovery service \"%s\" failed, fail count %i.\n", m_sAddress.c_str(), m_nFailures );
-
 	if ( m_nFailures >= Settings.Discovery.FailureLimit )
 	{
-		wprintf( L"Discovery service \"%s\" has failed %i times, removing.\n", m_sAddress.c_str(), m_nFailures );
 		Remove();
 	}
 }

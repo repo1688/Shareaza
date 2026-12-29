@@ -14,7 +14,6 @@
 #include "Download.h"
 #include "Downloads.h"
 
-
 //////////////////////////////////////////////////////////////////////
 // CUploadTransfer construction
 
@@ -60,7 +59,6 @@ void CUploadTransfer::Remove(BOOL bMessage, const wchar_t* pszReason)
 
 	if ( bMessage && m_oFile.m_sName.length() > 0 )
 	{
-		wprintf( L"Removed upload of \"%s\" to %s.\n", m_oFile.m_sName.c_str(), m_sAddress.c_str() );
 	}
 
 	m_nUploaded = 1;
@@ -89,7 +87,6 @@ void CUploadTransfer::Close(const wchar_t* pszReason)
 //////////////////////////////////////////////////////////////////////
 // CUploadTransfer promotion
 
-
 //////////////////////////////////////////////////////////////////////
 // CUploadTransfer rename handler
 
@@ -102,7 +99,6 @@ BOOL CUploadTransfer::OnRename(const wchar_t* pszSource, const wchar_t* pszTarge
 	if ( pszTarget == NULL )
 	{
 		// Dequeue, close transfer and release a file
-		wprintf( L"Stopped uploading \"%s\" to %s because the file was deleted.\n", m_oFile.m_sName.c_str(), m_sAddress.c_str() );
 		Close();
 		return TRUE;
 	}
@@ -122,7 +118,6 @@ BOOL CUploadTransfer::OnRename(const wchar_t* pszSource, const wchar_t* pszTarge
 			return TRUE;
 		}
 
-		wprintf( L"Stopped uploading \"%s\" to %s because the file was deleted.\n", m_oFile.m_sName.c_str(), m_sAddress.c_str() );
 		Close();
 		return FALSE;
 	}
@@ -252,7 +247,6 @@ void CUploadTransfer::LongTermAverage(uint64_t tNow)
 
 		m_nBandwidth = std::min( nAverage, m_nBandwidth );
 
-		wprintf( L"Changing upload throttle on %s from %s to %s\n", m_sAddress.c_str(), Settings.SmartSpeed( nOld ).c_str(), Settings.SmartSpeed( m_nBandwidth ).c_str() );
 	}
 	else if ( m_pQueue && m_pQueue->GetAvailableBandwidth() )
 	{
@@ -265,7 +259,6 @@ void CUploadTransfer::LongTermAverage(uint64_t tNow)
 		else
 			m_nBandwidth = m_nMaxRate;
 
-		wprintf( L"Changing upload throttle on %s from %s to %s\n", m_sAddress.c_str(), Settings.SmartSpeed( nOld ).c_str(), Settings.SmartSpeed( m_nBandwidth ).c_str() );
 	}
 }
 
@@ -508,8 +501,6 @@ BOOL CUploadTransfer::OpenFile()
 		return TRUE;
 	}
 	pFile->Release();
-
-	wprintf( L"Can't open \"%s\" to upload to host %s due to disk or file error.\n", m_oFile.m_sName.c_str(), m_sAddress.c_str() );
 
 	return FALSE;
 }

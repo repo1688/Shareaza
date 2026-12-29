@@ -14,9 +14,7 @@
 #include <tinyxml2.h>
 #include "ValueConv.h"
 
-
 CLibraryFolders LibraryFolders;
-
 
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolders construction
@@ -202,7 +200,6 @@ CLibraryFolder* CLibraryFolders::AddFolder(const wchar_t* pszPath, BOOL bShared)
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolders remove a root physical folder
 
-
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolders check if a physical folder is part of the library
 
@@ -256,7 +253,6 @@ CLibraryFolder* CLibraryFolders::IsSubFolderShared(const std::wstring& strPath) 
 
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolders check if folder is not a system directory, incomplete folder etc...
-
 
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolders file delete handler
@@ -314,7 +310,6 @@ void CLibraryFolders::ClearGhosts(BOOL bAll)
 		pFile->Delete( TRUE );
 	}
 }
-
 
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolders thread scan

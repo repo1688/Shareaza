@@ -27,7 +27,6 @@
 #include "Schema.h"
 #include "XML.h"
 
-
 //////////////////////////////////////////////////////////////////////
 // CEDClient construction
 
@@ -159,7 +158,6 @@ BOOL CEDClient::Connect()
 		// If we're really overloaded, we may have to drop some queued downloads
 		if ( EDClients.IsOverloaded() )
 		{
-			wprintf( L"ED2K Queued download was dropped due to connection overloading\n" );
 			return FALSE;
 		}
 	}
@@ -176,7 +174,6 @@ BOOL CEDClient::Connect()
 		if ( !CConnection::ConnectTo( &m_pHost ) )
 			return FALSE;
 
-		wprintf( L"Initiating eDonkey client connection to %s...\n", m_sAddress.c_str() );
 	}
 
 	return TRUE;
@@ -292,7 +289,6 @@ void CEDClient::AttachTo(CConnection* pConnection)
 {
 	assert( ! IsValid() );
 	CTransfer::AttachTo( pConnection );
-	wprintf( L"Incoming connection from %s is an eDonkey client link.\n", m_sAddress.c_str() );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -306,7 +302,6 @@ void CEDClient::Close(const wchar_t* pszReason)
 
 	if ( ( m_pDownloadTransfer ) && ( m_pDownloadTransfer->m_nState == dtsDownloading ) )
 	{
-		wprintf( L"Warning: CEDClient::Close() called for downloading client %s\n", m_sAddress.c_str() );
 		m_pDownloadTransfer->SetState( dtsNull );
 	}
 }
@@ -378,7 +373,6 @@ BOOL CEDClient::OnRun()
 	{
 		if ( tNow - m_tConnected > (uint64_t)Settings.Connection.TimeoutConnect * 1000000ull )
 		{
-			wprintf( L"Timed out connecting to eDonkey client %s.\n", m_sAddress.c_str() );
 			NotifyDropped();
 			Close();
 			return FALSE;
@@ -389,7 +383,6 @@ BOOL CEDClient::OnRun()
 		if ( tNow - m_tConnected > (uint64_t)Settings.Connection.TimeoutHandshake * 1000000ull )
 		{
 			// Handshake timeout
-			wprintf( L"Timed out handshaking with eDonkey client %s.\n", m_sAddress.c_str() );
 			NotifyDropped();
 			Close();
 			return FALSE;
@@ -404,7 +397,6 @@ BOOL CEDClient::OnRun()
 			if ( ( m_pDownloadTransfer ) && ( m_pDownloadTransfer->m_nState == dtsDownloading ) )
 				return TRUE;
 			// Connection closed (Inactive)
-			wprintf( L"eDonkey client connection to %s was idle, closed.\n", m_sAddress.c_str() );
 			Close();
 			return FALSE;
 		}
@@ -457,7 +449,6 @@ BOOL CEDClient::OnConnected()
 
 void CEDClient::OnDropped()
 {
-	wprintf( L"eDonkey client connection to %s was closed.\n", m_sAddress.c_str() );
 	NotifyDropped();
 	Close();
 }
@@ -640,7 +631,6 @@ BOOL CEDClient::OnPacket(CEDPacket* pPacket)
 		case ED2K_C2C_ANSWERSOURCES:
 			return OnSourceAnswer( pPacket );
 
-
 		// Extented Upload (64Bit LargeFile support)
 		case ED2K_C2C_REQUESTPARTS_I64:
 			if ( m_pUploadTransfer != NULL ) m_pUploadTransfer->OnRequestParts64( pPacket );
@@ -686,7 +676,6 @@ BOOL CEDClient::SendCommentsPacket(int32_t nRating, const wchar_t* pszComments)
 			pComment->WriteLongEDString( strComments.substr( 0, ED2K_COMMENT_MAX ).c_str(), m_bEmUnicode );
 
 			// Send comments / rating
-			wprintf( L"Sending file comments to %s\n", m_sAddress.c_str() );
 			m_bCommentSent = TRUE;
 			Send( pComment );
 
@@ -786,7 +775,6 @@ BOOL CEDClient::OnHello(CEDPacket* pPacket)
 
 	if ( pPacket->GetRemaining() < sizeof(GUID) + 6 + 4 + 6 )
 	{
-		wprintf( L"Error exchanging handshake with eDonkey client %s.\n", m_sAddress.c_str() );
 		Close();
 		return FALSE;
 	}
@@ -803,7 +791,6 @@ BOOL CEDClient::OnHello(CEDPacket* pPacket)
 		CEDTag pTag;
 		if ( ! pTag.Read( pPacket, TRUE ) )
 		{
-			wprintf( L"Error exchanging handshake with eDonkey client %s.\n", m_sAddress.c_str() );
 			Close();
 			return FALSE;
 		}
@@ -896,7 +883,6 @@ BOOL CEDClient::OnHello(CEDPacket* pPacket)
 
 	if ( pPacket->GetRemaining() < 6 )
 	{
-		wprintf( L"Error exchanging handshake with eDonkey client %s.\n", m_sAddress.c_str() );
 		Close();
 		return FALSE;
 	}
@@ -969,7 +955,6 @@ BOOL CEDClient::OnEmuleInfo(CEDPacket* pPacket)
 {
 	if ( pPacket->GetRemaining() < 5 )
 	{
-		wprintf( L"Error exchanging handshake with eDonkey client %s.\n", m_sAddress.c_str() );
 		Close();
 		return FALSE;
 	}
@@ -998,7 +983,6 @@ BOOL CEDClient::OnEmuleInfo(CEDPacket* pPacket)
 		// Read tag
 		if ( ! pTag.Read( pPacket, TRUE ) )
 		{
-			wprintf( L"Error exchanging handshake with eDonkey client %s.\n", m_sAddress.c_str() );
 			Close();
 			return FALSE;
 		}
@@ -1232,15 +1216,15 @@ void CEDClient::DetermineUserAgent()
 			m_sUserAgent = L"eDonkeyHybrid ";
 
 			if ( m_nVersion >= 20000 )		// Unknown
-				m_sUserAgent += std::format( L"{}", m_nVersion );
+				m_sUserAgent += std::to_wstring( m_nVersion );
 			else if ( m_nVersion >= 10100 )	// eDonkey from versions 1.1.0 to latest version
 			{
 				std::wstring strVersion;
-				strVersion = std::format( L"{}",  m_nVersion  );
+				strVersion = std::to_wstring( m_nVersion );
 				m_sUserAgent += std::format( L"v{}.{}.{}", strVersion[0], strVersion[2], strVersion[4] );
 			}
 			else if ( m_nVersion >= 1100 )	// Unknown
-				m_sUserAgent += std::format( L"{}", m_nVersion );
+				m_sUserAgent += std::to_wstring( m_nVersion );
 			else if ( m_nVersion >= 1025 )	// eDonkey 0.xx
 				m_sUserAgent += std::format( L"v0.{}", m_nVersion - 1000 );
 			else if ( m_nVersion >= 1000 )	// eDonkey 1.0.x
@@ -1268,7 +1252,6 @@ BOOL CEDClient::OnFileRequest(CEDPacket* pPacket)
 
 	if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount )
 	{
-		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		return TRUE;
 	}
 
@@ -1282,7 +1265,6 @@ BOOL CEDClient::OnFileRequest(CEDPacket* pPacket)
 	{
 		pReply->m_nType = ED2K_C2C_FILENOTFOUND;
 		Send( pReply );
-		wprintf( L"Security manager denied connection from %s.\n", m_sAddress.c_str() );
 		return TRUE;
 	}
 
@@ -1293,7 +1275,6 @@ BOOL CEDClient::OnFileRequest(CEDPacket* pPacket)
 		std::wstring sComment;
 		sComment = std::format( L"Client {{}} has a prohibited user agent \"{{}}\", banning.", m_sAddress.c_str(), m_sUserAgent.c_str() );
 		Security.Ban( &m_pHost.sin_addr, ban2Hours, FALSE, sComment.c_str() );
-		wprintf( L"Client %s has a prohibited user agent \"%s\", banning.\n", m_sAddress.c_str(), m_sUserAgent.c_str() );
 		return TRUE;
 	}
 
@@ -1339,8 +1320,6 @@ BOOL CEDClient::OnFileRequest(CEDPacket* pPacket)
 	pReply->m_nType = ED2K_C2C_FILENOTFOUND;
 	Send( pReply );
 
-	wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), m_oUpED2K.toUrn().c_str() );
-
 	return TRUE;
 }
 
@@ -1351,7 +1330,6 @@ BOOL CEDClient::OnFileStatusRequest(CEDPacket* pPacket)
 {
 	if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount )
 	{
-		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		return TRUE;
 	}
 
@@ -1397,7 +1375,6 @@ BOOL CEDClient::OnFileStatusRequest(CEDPacket* pPacket)
 	if ( ! bOk )
 	{
 		pReply->m_nType = ED2K_C2C_FILENOTFOUND;
-		wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), m_oUpED2K.toUrn().c_str() );
 		m_oUpED2K.clear();
 	}
 
@@ -1412,7 +1389,6 @@ BOOL CEDClient::OnHashsetRequest(CEDPacket* pPacket)
 {
 	if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount )
 	{
-		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		return TRUE;
 	}
 
@@ -1459,7 +1435,6 @@ BOOL CEDClient::OnHashsetRequest(CEDPacket* pPacket)
 		if ( bDelete ) delete pHashset;
 		Send( pReply );
 
-		wprintf( L"Sending eDonkey hashset for \"%s\" to %s...\n", strName.c_str(), m_sAddress.c_str() );
 	}
 	else
 	{
@@ -1468,7 +1443,6 @@ BOOL CEDClient::OnHashsetRequest(CEDPacket* pPacket)
 		pReply->Write( &oHash[ 0 ], oHash.byteCount );
 		Send( pReply );
 
-		wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), oHash.toUrn().c_str() );
 	}
 
 	return TRUE;
@@ -1712,7 +1686,6 @@ BOOL CEDClient::OnSourceRequest(CEDPacket* pPacket)
 {
 	if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount )
 	{
-		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		return TRUE;
 	}
 
@@ -1771,7 +1744,6 @@ BOOL CEDClient::OnSourceAnswer(CEDPacket* pPacket)
 
 	if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount + 2 )
 	{
-		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		return TRUE;
 	}
 
@@ -1782,7 +1754,6 @@ BOOL CEDClient::OnSourceAnswer(CEDPacket* pPacket)
 
 	if ( pPacket->GetRemaining() < nCount * ( ( m_bEmSources >= 2 ) ? 12u + 16u : 12u ) )
 	{
-		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		return TRUE;
 	}
 

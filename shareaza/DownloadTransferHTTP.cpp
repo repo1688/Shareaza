@@ -22,7 +22,6 @@
 #include "Transfers.h"
 #include "Security.h"
 
-
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferHTTPBase construction
 
@@ -65,8 +64,6 @@ BOOL CDownloadTransferHTTPBase::Initiate()
 {
 	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
-	wprintf( L"Initiating a connection to %s port %i to download \"%s\"...\n", WideFromAscii( inet_ntoa( m_pSource->m_pAddress  ) ).c_str(), m_pSource->m_nPort, m_pDownload->GetDisplayName().c_str() );
-	
 	if ( m_pDownload->IsCompleted() )
 	{
 		m_pDownload->RemoveSource( m_pSource, FALSE );
@@ -86,7 +83,6 @@ BOOL CDownloadTransferHTTPBase::Initiate()
 		// Couldn't connect, keep the source but add to the m_pFailedSources
 		// Mark it as an offline source, it might be good later...
 		m_pDownload->AddFailedSource( m_pSource, true, true );
-		wprintf( L"Unable to connect to download host %s.\n", m_sAddress.c_str() );
 		Close( TRI_UNKNOWN );
 		return FALSE;
 	}
@@ -98,8 +94,6 @@ BOOL CDownloadTransferHTTPBase::Initiate()
 void CDownloadTransferHTTPBase::AttachTo(CConnection* pConnection)
 {
 	CDownloadTransfer::AttachTo( pConnection );
-	
-	wprintf( L"Host %s is pushing download \"%s\", accepting.\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 	
 	if ( ! m_pDownload->IsBoosted() )
 		m_mInput.pLimit = m_mOutput.pLimit = &m_nBandwidth;
@@ -200,7 +194,6 @@ uint32_t CDownloadTransferHTTPBase::GetAverageSpeed()
 
 BOOL CDownloadTransferHTTPBase::OnConnected()
 {
-	wprintf( L"Download connection to %s established.\n", m_sAddress.c_str() );
 	
 	m_tConnected = uv_hrtime();
 	
@@ -227,7 +220,6 @@ BOOL CDownloadTransferHTTPBase::StartNextFragment()
 	if ( ! IsInputExist() || ! IsOutputExist() /* ||
 		 m_pDownload->GetTransferCount( dtsDownloading ) >= Settings.Downloads.MaxFileTransfers */ )
 	{
-		wprintf( L"Closing download connection to %s, no longer required.\n", m_sAddress.c_str() );
 		Close( TRI_TRUE );
 		return FALSE;
 	}
@@ -236,7 +228,6 @@ BOOL CDownloadTransferHTTPBase::StartNextFragment()
 	
 	if ( GetInputLength() > 0 && m_nRequests > 0 )
 	{
-		wprintf( L"Download host %s sent unsolicited data, closing connection.\n", m_sAddress.c_str() );
 		Close( TRI_TRUE );
 		return FALSE;
 	}
@@ -259,7 +250,6 @@ BOOL CDownloadTransferHTTPBase::StartNextFragment()
 
 		if ( ! m_sTigerTree.empty() )
 		{
-			wprintf( L"Requesting tiger-tree volume for \"%s\" from %s...\n", m_pDownload->GetDisplayName().c_str(), m_sAddress.c_str() );
 
 			m_bTigerFetch = TRUE;
 			m_bTigerIgnore = TRUE;
@@ -270,7 +260,6 @@ BOOL CDownloadTransferHTTPBase::StartNextFragment()
 
 	if ( m_pSource && ! m_pSource->m_bMetaIgnore && ! m_sMetadata.empty() )
 	{
-		wprintf( L"Requesting metadata for \"%s\" from %s...\n", m_pDownload->GetDisplayName().c_str(), m_sAddress.c_str() );
 
 		m_bMetaFetch = TRUE;
 		m_pSource->m_bMetaIgnore = TRUE;
@@ -282,14 +271,11 @@ BOOL CDownloadTransferHTTPBase::StartNextFragment()
 	{
 		m_bWantBackwards = ChunkifyRequest( &m_nOffset, &m_nLength, Settings.Downloads.ChunkSize, TRUE );
 		
-		wprintf( L"Requesting download fragment (%I64u-%I64u) of \"%s\" from %s.\n", m_nOffset, m_nOffset + m_nLength - 1, m_pDownload->GetDisplayName().c_str(), m_sAddress.c_str() );
-		
 		return SendRequest();
 	}
 
 	if ( m_pSource != NULL ) m_pSource->SetAvailableRanges( NULL );
 		
-	wprintf( L"No more download fragments, closing connection to %s.\n", m_sAddress.c_str() );
 	Close( TRI_TRUE );
 		
 	return FALSE;
@@ -550,7 +536,6 @@ BOOL CDownloadTransferHTTPBase::OnRun()
 	case dtsConnecting:
 		if ( tNow - m_tConnected > (uint64_t)Settings.Connection.TimeoutConnect * 1000000ull )
 		{
-			wprintf( L"Timed out connecting to %s.\n", m_sAddress.c_str() );
 			if ( m_pSource != NULL ) m_pSource->PushRequest();
 			Close( TRI_UNKNOWN );
 			return FALSE;
@@ -561,7 +546,6 @@ BOOL CDownloadTransferHTTPBase::OnRun()
 	case dtsHeaders:
 		if ( tNow - m_tRequest > (uint64_t)Settings.Connection.TimeoutHandshake * 1000000ull )
 		{
-			wprintf( L"Download request to %s timed out, closing connection.\n", m_sAddress.c_str() );
 			Close( m_bBusyFault || m_bQueueFlag ? TRI_TRUE : TRI_UNKNOWN );
 			return FALSE;
 		}
@@ -573,7 +557,6 @@ BOOL CDownloadTransferHTTPBase::OnRun()
 	case dtsMetadata:
 		if ( tNow - m_mInput.tLast > (uint64_t)Settings.Connection.TimeoutTraffic * 2 * 1000000ull )
 		{
-			wprintf( L"Closing download connection %s due to lack of traffic.\n", m_sAddress.c_str() );
 			Close( TRI_TRUE );
 			return FALSE;
 		}
@@ -582,7 +565,6 @@ BOOL CDownloadTransferHTTPBase::OnRun()
 	case dtsBusy:
 		if ( tNow - m_tRequest > 1000000ull )
 		{
-			wprintf( L"Download host %s is busy, retrying in %i seconds.\n", m_sAddress.c_str(), Settings.Downloads.RetryDelay / 1000 );
 			Close( TRI_TRUE );
 			return FALSE;
 		}
@@ -649,8 +631,6 @@ BOOL CDownloadTransferHTTPBase::ReadResponseLine()
 
 	if ( strLine.length() > HTTP_HEADER_MAX_LINE ) strLine = L"#LINE_TOO_LONG#";
 
-	wprintf( L"%s >> DOWNLOAD RESPONSE: %s\n", m_sAddress.c_str(), strLine.c_str() );
-
 	if ( strLine.length() >= 12 && strLine.substr( 0,  9  ) == L"HTTP/1.1 " )
 	{
 		strCode		= strLine.substr( std::min( size_t(  9 ), strLine.size() ),  3  );
@@ -667,12 +647,10 @@ BOOL CDownloadTransferHTTPBase::ReadResponseLine()
 	{
 		strCode		= strLine.substr( std::min( size_t(  5 ), strLine.size() ),  3  );
 		strMessage	= strLine.substr( std::min( size_t(  8  ), strLine.size() ) );
-		wprintf( L"HTTP with unknown version: %s\n", strLine.c_str() );
 		m_bKeepAlive = FALSE;
 	}
 	else
 	{
-		wprintf( L"Download host %s responded with an invalid HTTP response.\n", m_sAddress.c_str() );
 		Close( TRI_FALSE );
 		return FALSE;
 	}
@@ -712,7 +690,6 @@ BOOL CDownloadTransferHTTPBase::ReadResponseLine()
 	{
 		strMessage.erase( 0, strMessage.find_first_not_of( L" \t\r\n" ) );
 		if ( strMessage.length() > 128 ) strMessage = L"No Message";
-		wprintf( L"Download host %s responded with %s (%s).\n", m_sAddress.c_str(), strCode.c_str(), strMessage.c_str() );
 		SetState( dtsHeaders );
 		m_bBadResponse = TRUE;
 	}
@@ -786,7 +763,6 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 			}
 			else if ( m_pDownload->m_nSize != nTotal )
 			{
-				wprintf( L"Download host %s's version of \"%s\" has a different length, aborting.\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 				Close( TRI_FALSE );
 				return FALSE;
 			}
@@ -809,11 +785,9 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 				m_nOffset = nFirst;
 				m_nLength = nLast - nFirst + 1;
 				
-				wprintf( L"Download host %s responded with a different, but useful range (%I64i-%I64i) of \"%s\".\n", m_sAddress.c_str(), m_nOffset, m_nOffset + m_nLength - 1, m_pDownload->GetDisplayName().c_str() );
 			}
 			else
 			{
-				wprintf( L"Download host %s responded with a useless byte range of \"%s\", pending.\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 				Close( TRI_TRUE );
 				
 				return FALSE;
@@ -834,7 +808,6 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 			m_bRecvBackwards = TRUE;
 			if ( ! Settings.Downloads.AllowBackwards )
 			{
-				wprintf( L"Backwards encoding disabled\n" );
 				Close( TRI_FALSE );
 				return FALSE;
 			}
@@ -842,21 +815,18 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 		if ( StrIStr( strValue.c_str(), L"gzip" ) )		// gzip or x-gzip
 		{
 			m_bGzip = TRUE;
-			wprintf( L"Gzip encoding not supported\n" );
 			Close( TRI_FALSE );
 			return FALSE;
 		}
 		if ( StrIStr( strValue.c_str(), L"compress" ) )	// compress or x-compress
 		{
 			m_bCompress = TRUE;
-			wprintf( L"Compress encoding not supported\n" );
 			Close( TRI_FALSE );
 			return FALSE;
 		}
 		if ( StrIStr( strValue.c_str(), L"deflate" ) )	// deflate
 		{
 			m_bDeflate = TRUE;
-			wprintf( L"Deflate encoding not supported\n" );
 			Close( TRI_FALSE );
 			return FALSE;
 		}
@@ -875,7 +845,6 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 		}
 		else
 		{
-			wprintf( L"Unknown transfer encoding: %s\n", strValue.c_str() );
 			Close( TRI_FALSE );
 			return FALSE;
 		}
@@ -904,7 +873,6 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 			{
 				continue;
 			}
-			wprintf( L"Download host %s's version of \"%s\" has a different URN, aborting.\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 			Close( TRI_FALSE );
 			return FALSE;
 		}
@@ -954,7 +922,6 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 		m_pSource->SetGnutella( 1 );
 		if ( m_pSource->m_oAvailable.empty() )
 		{
-			wprintf( L"header did not include valid ranges, dropping source...\n" );
 			Close( TRI_FALSE );
 			return FALSE;
 		}
@@ -1079,7 +1046,6 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 	{
 		Hashes::Md5Hash oMD5;
 		oMD5.fromString( strValue.c_str() );
-		wprintf( L"Content-MD5: %s\n", oMD5.toString().c_str() );
 	}
 
 	return TRUE;
@@ -1113,7 +1079,6 @@ BOOL CDownloadTransferHTTPBase::OnHeadersComplete()
 	}
 	else if ( ! m_pSource->CanInitiate( TRUE, TRUE ) )
 	{
-		wprintf( L"Aborting download of \"%s\" from %s (%s), network disabled.\n", m_pDownload->GetDisplayName().c_str(), m_sAddress.c_str(), m_sUserAgent.c_str() );
 		Close( m_pSource->m_bED2K ? TRI_FALSE : TRI_UNKNOWN );
 		return FALSE;
 	}
@@ -1123,7 +1088,6 @@ BOOL CDownloadTransferHTTPBase::OnHeadersComplete()
 		
 		if ( Settings.Downloads.QueueLimit > 0 && m_nQueuePos > Settings.Downloads.QueueLimit )
 		{
-			wprintf( L"Dropping download source %s for \"%s\" because queue position %i is too high.\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str(), m_nQueuePos );
 			Close( TRI_FALSE );
 			return FALSE;
 		}
@@ -1172,7 +1136,6 @@ BOOL CDownloadTransferHTTPBase::OnHeadersComplete()
 		{
             // This should fix the PHEX TTH problem with closed connection.
             SetState( dtsTiger );
-            wprintf( L"Receiving tiger-tree volume from %s (%s)...\n", m_sAddress.c_str(), m_pSource->m_sServer.c_str() );
 
             return ReadTiger(); // doesn't actually read but updates timings
 		}
@@ -1183,7 +1146,6 @@ BOOL CDownloadTransferHTTPBase::OnHeadersComplete()
 		}
 		else if ( m_nOffset > 0 )
 		{
-			wprintf( L"Download host %s could not satisfy the tiger-tree request.\n", m_sAddress.c_str() );
 			Close( TRI_FALSE );
 			return FALSE;
 		}
@@ -1192,15 +1154,12 @@ BOOL CDownloadTransferHTTPBase::OnHeadersComplete()
 				_wcsicmp( m_sContentType.c_str(), L"application/dime" ) && 
 				_wcsicmp( m_sContentType.c_str(), L"application/binary" ) ) // Content Type used by Phex 
 		{
-			wprintf( L"Download host %s could not satisfy the tiger-tree request.\n", m_sAddress.c_str() );
 			Close( TRI_TRUE );
 			return FALSE;
 		}
 		
 		SetState( dtsTiger );
 		m_tContent = m_mInput.tLast = uv_hrtime();
-		
-		wprintf( L"Receiving tiger-tree volume from %s (%s)...\n", m_sAddress.c_str(), m_pSource->m_sServer.c_str() );
 		
 		return ReadTiger();
 	}
@@ -1215,8 +1174,6 @@ BOOL CDownloadTransferHTTPBase::OnHeadersComplete()
 		SetState( dtsMetadata );
 		m_tContent = m_mInput.tLast = uv_hrtime();
 		
-		wprintf( L"Receiving tiger-tree data from %s (%s)...\n", m_sAddress.c_str(), m_pSource->m_sServer.c_str() );
-		
 		return ReadMetadata();
 	}
 	else if ( ! m_bGotRange )
@@ -1229,7 +1186,6 @@ BOOL CDownloadTransferHTTPBase::OnHeadersComplete()
 			}
 			else if ( m_pDownload->m_nSize != m_nContentLength )
 			{
-				wprintf( L"Download host %s's version of \"%s\" has a different length, aborting.\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 				Close( TRI_FALSE );
 				return FALSE;
 			}
@@ -1242,7 +1198,6 @@ BOOL CDownloadTransferHTTPBase::OnHeadersComplete()
 		
 		if ( ! m_pDownload->IsPositionEmpty( 0 ) )
 		{
-			wprintf( L"Download host %s responded with a useless byte range of \"%s\", pending.\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 			Close( TRI_TRUE );
 			return FALSE;
 		}
@@ -1267,14 +1222,11 @@ BOOL CDownloadTransferHTTPBase::OnHeadersComplete()
 	
 	if ( m_nContentLength != m_nLength )
 	{
-		wprintf( L"Download host %s responded with a useless byte range of \"%s\", pending.\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 		Close( TRI_FALSE );
 		return FALSE;
 	}
 	
 	if ( ! m_bKeepAlive ) m_pSource->m_bCloseConn = TRUE;
-	
-	wprintf( L"Receiving download content from host %s (%s).\n", m_sAddress.c_str(), m_pSource->m_sServer.c_str() );
 	
 	SetState( dtsDownloading );
 	if ( ! m_pDownload->IsBoosted() )
@@ -1449,7 +1401,6 @@ BOOL CDownloadTransferHTTPBase::ReadContent()
 				m_nLength - m_nPosition );
 			if ( /* m_bInitiated || */ ! bUseful )
 			{
-				wprintf( L"Fragment shortened, closing connection to %s.\n", m_sAddress.c_str() );
 				Close( TRI_TRUE );
 				return FALSE;
 			}
@@ -1525,7 +1476,6 @@ BOOL CDownloadTransferHTTPBase::ReadTiger(bool bDropped)
 		
 		while ( pInput->ReadDIME( &nFlags, &strID, &strType, &nBody ) )
 		{
-			wprintf( L"THEX DIME: %i, '%s', '%s', %i\n", nFlags, strID.c_str(), strType.c_str(), nBody );
 			
 			if ( ( nFlags & 1 ) && _wcsicmp( strType.c_str(), L"text/xml" ) == 0 && nBody < 1024*1024 )
 			{
@@ -1559,8 +1509,6 @@ BOOL CDownloadTransferHTTPBase::ReadTiger(bool bDropped)
 					}
 					delete pXML;
 				}
-				
-				wprintf( L"THEX XML: size=%i, digest=%i, encoding=%i\n", bSize, bDigest, bEncoding );
 				
 				if ( ! bSize || ! bDigest || ! bEncoding ) break;
 			}
@@ -1614,13 +1562,11 @@ BOOL CDownloadTransferHTTPBase::ReadFlush()
 				m_mInput.pLimit = m_mOutput.pLimit = &Settings.Bandwidth.Request;
 			m_tRequest = uv_hrtime() + (uint64_t)m_nRetryDelay * 1000000ull;
 
-			wprintf( L"Download host %s is busy, waiting in queue at position #%i of %i (\"%s\").\n", m_sAddress.c_str(), m_nQueuePos, m_nQueueLen, m_sQueueName.c_str() );
 		}
 		else if ( m_bRangeFault && !m_bGotRanges )
         {
 			/* we got a "requested range unavailable" error but the source doesn't
 			advertise available ranges; don't start to guess, try again later */
-			wprintf( L"Host \"%s\" sent a 416, without providing available ranges. Closing connection.\n", m_sAddress.c_str() );
 			Close( TRI_TRUE );
 			return FALSE;
         }
@@ -1629,7 +1575,6 @@ BOOL CDownloadTransferHTTPBase::ReadFlush()
 			/* we made two requests already and the source does advertise available
             ranges, but we still managed to request a wrong one */
 			// TODO: find the reason why this is happening
-			wprintf( L"BUG: Shareaza requested a fragment from host %s, although it knew that the host doesn't have that fragment\n", m_sAddress.c_str() );
 			Close( TRI_TRUE );
 			return FALSE;
 		}
@@ -1656,19 +1601,16 @@ void CDownloadTransferHTTPBase::OnDropped()
 
 	if ( m_nState == dtsConnecting )
 	{
-		wprintf( L"Unable to connect to download host %s.\n", m_sAddress.c_str() );
 		if ( m_pSource != NULL ) m_pSource->PushRequest();
 		Close( TRI_UNKNOWN );
 	}
 	else if ( m_nState == dtsBusy )
 	{
-		wprintf( L"Download host %s is busy, retrying in %i seconds.\n", m_sAddress.c_str(), Settings.Downloads.RetryDelay / 1000 );
 		Close( TRI_TRUE, m_nRetryAfter );
 	}
 	else if ( m_nState == dtsTiger )
     {
         // this is basically for PHEX DIME download
-        wprintf( L"Reading THEX from the closed connection...\n" );
 		// It was closed connection with no content length, so assume the content length is equal to the 
 		// size of buffer when the connection gets cut. It is important to set it because the DIME decoding 
 		// code check if the content length is equals to size of buffer.
@@ -1681,7 +1623,6 @@ void CDownloadTransferHTTPBase::OnDropped()
     }
 	else if ( m_bBusyFault || m_bQueueFlag )
 	{
-		wprintf( L"Download host %s is busy, retrying in %i seconds.\n", m_sAddress.c_str(), Settings.Downloads.RetryDelay / 1000 );
 		Close( TRI_TRUE, m_nRetryAfter );
 	}
 	else if ( m_nState == dtsDownloading && m_nContentLength == SIZE_UNKNOWN &&
@@ -1694,7 +1635,6 @@ void CDownloadTransferHTTPBase::OnDropped()
 	}
 	else
 	{
-		wprintf( L"Download connection to %s was lost.\n", m_sAddress.c_str() );
 		Close( m_nState >= dtsDownloading ? TRI_TRUE : TRI_UNKNOWN );
 	}
 }

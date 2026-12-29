@@ -1,5 +1,4 @@
 
-
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "Settings.h"
@@ -24,10 +23,7 @@
 #include "Security.h"
 #include "VendorCache.h"
 
-
-
 CG2Packet::CG2PacketPool CG2Packet::POOL;
-
 
 //////////////////////////////////////////////////////////////////////
 // CG2Packet construction
@@ -552,7 +548,7 @@ std::wstring CG2Packet::Dump(uint32_t nTotal)
 			else if ( nType == G2_PACKET_TIMESTAMP )
 			{
 				uint32_t tSeen = ReadLongBE();
-				sTmp = std::format( L"{}",  tSeen  );
+				sTmp = std::to_wstring( tSeen );
 				sASCII += sTmp;
 			}
 			else if ( nType == G2_PACKET_QUERY_DONE )
@@ -779,8 +775,6 @@ BOOL CG2Packet::OnPong(const SOCKADDR_IN* pHost)
 		m_nPosition = nOffset;
 	}
 
-	
-
 	if ( bRelayed && ! Datagrams.IsStable() && ! Network.IsConnectedTo( &pHost->sin_addr ) ){
 		CHostCacheHostPtr pCache = HostCache.Gnutella2.Find( &pHost->sin_addr  );
 		//If we firewaled than we can't get udp packed from host that we don't send it
@@ -788,8 +782,6 @@ BOOL CG2Packet::OnPong(const SOCKADDR_IN* pHost)
 			Datagrams.SetStable();
 	}
 			
-	
-
 	return TRUE;
 }
 
@@ -808,8 +800,6 @@ BOOL CG2Packet::OnPong(const SOCKADDR_IN6* pHost)
 		m_nPosition = nOffset;
 	}
 
-	
-
 	if ( bRelayed && ! Datagrams.IsStable( true ) && ! Network.IsConnectedTo( &pHost->sin6_addr ) ){
 	CHostCacheHostPtr pCache = HostCache.Gnutella2.Find( &pHost->sin6_addr  );
 	//If we firewaled than we can't get udp packed from host that we don't send it
@@ -817,8 +807,6 @@ BOOL CG2Packet::OnPong(const SOCKADDR_IN6* pHost)
 			Datagrams.SetStableIPv6();
 	}
 			
-	
-
 	return TRUE;
 }
 
@@ -856,7 +844,6 @@ BOOL CG2Packet::OnQuery(const SOCKADDR* pHost)
 			: Network.QueryKeys->Create( pSearch->m_pEndpoint.sin_addr.S_un.S_addr );
 
 		std::wstring strNode = WideFromAscii( inet_ntoa( pSearch->m_pEndpoint.sin_addr ) );
-		wprintf( L"Issuing correction for node %s's query key for %s\n", HostToString( pHost ).c_str(), strNode.c_str() );
 
 		CG2Packet* pAnswer = CG2Packet::New( G2_PACKET_QUERY_KEY_ANS, TRUE );
 		pAnswer->WritePacket( G2_PACKET_QUERY_KEY, 4 );
@@ -909,7 +896,6 @@ BOOL CG2Packet::OnQuery(const SOCKADDR* pHost)
 		else	
 			Datagrams.Send( &pSearch->m_pEndpoint, Neighbours.CreateQueryWeb( pSearch->m_oGUID, false, NULL, false ) );
 
-		wprintf( L"Received a packet from %s for %s which excess query limits, ignoring.\n", (  HostToString( pHost ) + L" [UDP]"  ).c_str(), WideFromAscii( inet_ntoa( pSearch->m_pEndpoint.sin_addr  ) ).c_str() );
 		return TRUE;
 	}
 
@@ -922,7 +908,6 @@ BOOL CG2Packet::OnQuery(const SOCKADDR* pHost)
 		Datagrams.Send( &pSearch->m_pEndpointIPv6, Neighbours.CreateQueryWeb( pSearch->m_oGUID, true ) );
 	else
 		Datagrams.Send( &pSearch->m_pEndpoint, Neighbours.CreateQueryWeb( pSearch->m_oGUID, true ) );
-
 
 	return TRUE;
 }
@@ -974,7 +959,6 @@ BOOL CG2Packet::OnCommonHit(const SOCKADDR_IN* pHost)
 
 	if ( pHits == NULL )
 	{
-		wprintf( L"Received a malformatted query hit packet from %s, ignoring.\n", HostToString( pHost ).c_str() );
 		#ifdef _DEBUG
 			 Debug( L"Malformed Hit" );
 		#endif
@@ -987,13 +971,10 @@ BOOL CG2Packet::OnCommonHit(const SOCKADDR_IN* pHost)
 	{
 		if ( !HostCache.Gnutella2.Find( &pHost->sin_addr  ) )
 		{
-			wprintf( L"Received a malformatted query hit packet from %s, ignoring.\n", HostToString( pHost ).c_str() );
-			wprintf( L"%s != %s\n", WideFromAscii( inet_ntoa( pHits->m_pAddress  ) ).c_str(), WideFromAscii( inet_ntoa( pHost->sin_addr  ) ).c_str() );
 
 			#ifdef _DEBUG
 				 Debug( L"Hit sender IP does not match \"Node Address\"" );
 			#endif
-
 
 			pHits->Delete();
 			return TRUE;
@@ -1079,8 +1060,6 @@ BOOL CG2Packet::OnQueryKeyRequest(const SOCKADDR_IN* pHost)
 
 	Datagrams.Send( (IN_ADDR*)&nRequestedAddress, nRequestedPort, pAnswer, TRUE );
 
-	wprintf( L"Node %s asked for a query key (0x%08x) for node %s:%i\n", WideFromAscii( inet_ntoa( pHost->sin_addr  ) ).c_str(), nKey, WideFromAscii( inet_ntoa( *(IN_ADDR*)&nRequestedAddress ) ).c_str(), nRequestedPort );
-
 	return TRUE;
 }
 
@@ -1124,8 +1103,6 @@ BOOL CG2Packet::OnQueryKeyAnswer(const SOCKADDR_IN* pHost)
 
 		m_nPosition = nOffset;
 	}
-
-	wprintf( L"Got a query key for %s:%lu: 0x%x\n", WideFromAscii( inet_ntoa( pHost->sin_addr  ) ).c_str(), htons( pHost->sin_port ), nKey );
 
 	{
 		CQuickLock oLock( HostCache.Gnutella2.m_pSection );
@@ -1183,7 +1160,6 @@ BOOL CG2Packet::OnPush(const SOCKADDR* pHost)
 
 	if ( ! SkipCompound( nLength, 6 ) )
 	{
-		wprintf( L"[G2] Invalid PUSH packet received from %s\n", HostToString( pHost ).c_str() );
 		return FALSE;
 	}
 
@@ -1640,7 +1616,6 @@ BOOL CG2Packet::OnKHLR(const SOCKADDR_IN* pHost)
 				pCHPacket->WriteLongBE( pCachedHost->Seen() );									// 4
 				pKHLA->WritePacket( pCHPacket );
 				pCHPacket->Release();
-
 
 				nCount--;
 			}

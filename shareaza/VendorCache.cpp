@@ -6,7 +6,6 @@
 
 CVendorCache VendorCache;
 
-
 //////////////////////////////////////////////////////////////////////
 // CVendorCache construction
 
@@ -69,11 +68,7 @@ BOOL CVendorCache::Load()
 	{
 		bSuccess = LoadFrom( pXML );
 		delete pXML;
-		if ( ! bSuccess )
-			wprintf( L"Invalid Vendors.xml file\n" );
 	}
-	else
-		wprintf( L"Missed Vendors.xml file\n" );
 
 	return bSuccess;
 }
@@ -97,7 +92,6 @@ BOOL CVendorCache::LoadFrom(const CXMLElement* pXML)
 			{
 				if ( m_pCodeMap.find( pVendor->m_sCode ) != m_pCodeMap.end() )
 				{
-					wprintf( L"Duplicate Vendors.xml code for \"%s\"\n", pVendor->m_sCode.c_str() );
 					delete pVendor;
 				}
 				else
@@ -108,7 +102,6 @@ BOOL CVendorCache::LoadFrom(const CXMLElement* pXML)
 			}
 			else
 			{
-				wprintf( L"Invalid Vendors.xml entry\n" );
 				delete pVendor;
 			}
 		}

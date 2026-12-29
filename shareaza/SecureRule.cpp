@@ -6,7 +6,6 @@
 #include "QuerySearch.h"
 #include "XML.h"
 
-
 //////////////////////////////////////////////////////////////////////
 // CSecureRule construction
 
@@ -294,7 +293,6 @@ std::wstring CSecureRule::GetContentWords() const
 //////////////////////////////////////////////////////////////////////
 // CSecureRule serialize
 
-
 //////////////////////////////////////////////////////////////////////
 // CSecureRule XML
 
@@ -374,7 +372,7 @@ CXMLElement* CSecureRule::ToXML()
 	}
 	else if ( m_nExpire > srSession )
 	{
-		strValue = std::format( L"{}",  m_nExpire  );
+		strValue = std::to_wstring( m_nExpire );
 		pXML->AddAttribute( L"expire", strValue.c_str() );
 	}
 
@@ -475,7 +473,6 @@ BOOL CSecureRule::FromXML(CXMLElement* pXML)
 
 //////////////////////////////////////////////////////////////////////
 // CSecureRule Gnucelus strings
-
 
 BOOL CSecureRule::FromGnucleusString(std::wstring& str)
 {

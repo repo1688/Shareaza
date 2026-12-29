@@ -13,9 +13,7 @@
 #include "Settings.h"
 #include "UploadQueues.h"
 
-
 CLibraryDictionary LibraryDictionary;
-
 
 //////////////////////////////////////////////////////////////////////
 // CLibraryDictionary construction

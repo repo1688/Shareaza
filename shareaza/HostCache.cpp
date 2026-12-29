@@ -85,8 +85,6 @@ BOOL CHostCache::Load()
 			delete pDoc;
 		pDoc = NULL;
 
-			if ( ! bOk )
-				wprintf( L"Failed to load host cache: %s\n", strFile.c_str() );
 		}
 	}
 
@@ -119,21 +117,18 @@ BOOL CHostCache::Save()
 		if ( ! SaveXMLDocument( oDoc, strTemp ) )
 		{
 			DeleteFile( strTemp.c_str() );
-			wprintf( L"Failed to save host cache: %s\n", strTemp.c_str() );
 			return FALSE;
 		}
 	}
 	catch ( const CRazaException& )
 	{
 		DeleteFile( strTemp.c_str() );
-		wprintf( L"Failed to save host cache: %s\n", strTemp.c_str() );
 		return FALSE;
 	}
 
 	if ( ! MoveFileEx( strTemp.c_str(), strFile.c_str(), MOVEFILE_COPY_ALLOWED | MOVEFILE_REPLACE_EXISTING ) )
 	{
 		DeleteFile( strTemp.c_str() );
-		wprintf( L"Failed to save host cache: %s\n", strFile.c_str() );
 		return FALSE;
 	}
 
@@ -1007,8 +1002,6 @@ int32_t CHostCache::Import(const wchar_t* pszFile, BOOL bFreshOnly)
 {
 	int32_t nImported = 0;
 
-	wprintf( L"Looking for: %s\n", pszFile );
-
 	// 原 CFileFind 枚举 → Win32 FindFirstFile（MFC 移除阶段 6）。
 	WIN32_FIND_DATA wfd;
 	HANDLE hFind = ::FindFirstFile( pszFile, &wfd );
@@ -1030,7 +1023,6 @@ int32_t CHostCache::Import(const wchar_t* pszFile, BOOL bFreshOnly)
 		// Ignore too old file
 		if ( bFreshOnly && ! IsFileNewerThan( strPath.c_str(), 90ull * 24 * 60 * 60 * 1000 ) ) // 90 days
 		{
-			wprintf( L"Ignoring too old file: %s\n", strPath.c_str() );
 			continue;
 		}
 
@@ -1038,25 +1030,21 @@ int32_t CHostCache::Import(const wchar_t* pszFile, BOOL bFreshOnly)
 			OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL );
 		if ( hFile == INVALID_HANDLE_VALUE )
 		{
-			wprintf( L"Failed to open file: %s\n", strPath.c_str() );
 			continue;
 		}
 
 		if ( _wcsicmp( szExt, L".bz2" ) == 0 )
 		{
-			wprintf( L"Importing DC++ Hub List file: %s\n", strPath.c_str() );
 
 			nImported = ImportHubList( hFile );
 		}
 		else if ( _wcsicmp( szExt, L".met" ) == 0 )
 		{
-			wprintf( L"Importing Server.met file: %s\n", strPath.c_str() );
 
 			nImported = ImportMET( hFile );
 		}
 		else if ( _wcsicmp( szExt, L".dat" ) == 0 )
 		{
-			wprintf( L"Importing Kademlia Nodes file: %s\n", strPath.c_str() );
 
 			nImported = ImportNodes( hFile );
 		}
@@ -1406,8 +1394,6 @@ bool CHostCache::CheckMinimumServers(PROTOCOLID nProtocol)
 				nImported += Import( ( sRootPathes[ i ] + sHubListPathes[ j ] ).c_str(), TRUE );
 	}
 
-	wprintf( L"Imported %d new servers.\n", nImported );
-
 	return EnoughServers( nProtocol );
 }
 
@@ -1486,7 +1472,6 @@ int32_t CHostCache::LoadDefaultServers(PROTOCOLID nProtocol)
 	int32_t nServers = 0;
 	std::wstring strFile = Settings.General.Path + L"\\Data\\DefaultServers.dat";
 
-
 	// New format: semantic XML document
 	if ( PathFileExists( strFile.c_str() ) )
 	{
@@ -1496,7 +1481,6 @@ int32_t CHostCache::LoadDefaultServers(PROTOCOLID nProtocol)
 			const tinyxml2::XMLElement* pRoot = oDoc.RootElement();
 			if ( pRoot != NULL && _stricmp( pRoot->Name(), "servers" ) == 0 )
 			{
-				wprintf( L"Loading default server list for %s: %s\n", protocolNames[ nProtocol ], strFile.c_str() );
 
 				for ( const tinyxml2::XMLElement* pElem = pRoot->FirstChildElement( "server" ) ; pElem ; pElem = pElem->NextSiblingElement( "server" ) )
 				{
@@ -1526,7 +1510,6 @@ int32_t CHostCache::LoadDefaultServers(PROTOCOLID nProtocol)
 		OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL );
 	if ( hFile != INVALID_HANDLE_VALUE )
 	{
-		wprintf( L"Loading default server list for %s: %s\n", protocolNames[ nProtocol ], strFile.c_str() );
 
 		for (;;)
 		{

@@ -8,7 +8,6 @@
 
 CHashDatabase LibraryHashDB;
 
-
 //////////////////////////////////////////////////////////////////////
 // CHashDatabase construction
 
@@ -54,7 +53,6 @@ BOOL CHashDatabase::Create()
 
 	m_bOpen = FALSE;
 	m_bDirty = FALSE;
-	wprintf( L"Hash Database create error: %s\n", m_sPath.c_str() );
 	return FALSE;
 }
 
@@ -444,7 +442,6 @@ BOOL CHashDatabase::GetTiger(uint32_t nIndex, CTigerTree* pTree)
 	return TRUE;
 }
 
-
 BOOL CHashDatabase::StoreTiger(uint32_t nIndex, CTigerTree* pTree)
 {
 	CRazaSingleLock pLock( &m_pSection, TRUE );
@@ -504,7 +501,6 @@ BOOL CHashDatabase::GetED2K(uint32_t nIndex, CED2K* pSet)
 
 	return TRUE;
 }
-
 
 BOOL CHashDatabase::StoreED2K(uint32_t nIndex, CED2K* pSet)
 {

@@ -6,9 +6,7 @@
 #include <tinyxml2.h>
 #include "ValueConv.h"
 
-
 CLibraryMaps LibraryMaps;
-
 
 //////////////////////////////////////////////////////////////////////
 // CLibraryMaps construction
@@ -691,7 +689,6 @@ CFileList* CLibraryMaps::WhatsNew(const CQuerySearch* pSearch, int32_t nMaximum)
 
 //////////////////////////////////////////////////////////////////////
 // CLibraryMaps serialize
-
 
 //////////////////////////////////////////////////////////////////////
 // CLibraryMaps XML serialization (deleted / ghost files section)

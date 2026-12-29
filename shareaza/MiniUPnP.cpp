@@ -41,8 +41,6 @@ void CMiniUPnP::DeletePorts()
 		result = UPNP_DeletePortMapping( m_sControlURL.c_str(), m_sServiceType.c_str(), sPort.c_str(), "TCP", 0 );
 		if ( result == UPNPCOMMAND_SUCCESS )
 			wprintf( L"UPnP successfully unmapped TCP port %u.\n", m_nExternalTCPPort );
-		else
-			wprintf( L"UPnP failed to unmap TCP port %u, error %d.\n", m_nExternalTCPPort, result );
 		m_nExternalTCPPort = 0;
 	}
 
@@ -52,8 +50,6 @@ void CMiniUPnP::DeletePorts()
 		result = UPNP_DeletePortMapping( m_sControlURL.c_str(), m_sServiceType.c_str(), sPort.c_str(), "UDP", 0 );
 		if ( result == UPNPCOMMAND_SUCCESS )
 			wprintf( L"UPnP successfully unmapped UDP port %u.\n", m_nExternalUDPPort );
-		else
-			wprintf( L"UPnP failed to unmap UDP port %u, error %d.\n", m_nExternalUDPPort, result );
 		m_nExternalUDPPort = 0;
 	}
 }
@@ -73,7 +69,6 @@ void CMiniUPnP::OnRun()
 	{
 		for ( UPNPDev* pDevice = pDevList; ! bSuccess && pDevice && IsThreadEnabled(); pDevice = pDevice->pNext )
 		{
-			wprintf( L"UPnP device: %s : %s\n", AnsiDecode(pDevice->descURL).c_str(), AnsiDecode(pDevice->st).c_str() );
 
 			UPNPUrls urls = {};
 			IGDdatas data = {};
@@ -89,13 +84,10 @@ void CMiniUPnP::OnRun()
 				switch ( result )
 				{
 				case 1:
-					wprintf( L"UPnP IGD found (valid and connected) : %s\n", AnsiDecode(m_sControlURL.c_str()).c_str() );
 					break;
 				case 2:
-					wprintf( L"UPnP IGD found (valid but not connected) . Trying to continue anyway... : %s\n", AnsiDecode(m_sControlURL.c_str()).c_str() );
 					break;
 				default:
-					wprintf( L"UPnP IGD found (not valid). Trying to continue anyway... : %s\n", AnsiDecode(m_sControlURL.c_str()).c_str() );
 				}
 
 				result = UPNP_GetExternalIPAddress( m_sControlURL.c_str(), m_sServiceType.c_str(), externalIPAddress );
@@ -124,7 +116,6 @@ void CMiniUPnP::OnRun()
 							if ( result == UPNPCOMMAND_SUCCESS )
 							{
 								m_nExternalTCPPort = (uint16_t)atoi( sRealPort );
-								wprintf( L"UPnP successfully mapped TCP port %u.\n", m_nExternalTCPPort );
 
 								strInfo = std::format( L"Shareaza UDP at {}:{}",  AnsiDecode(internalIPAddress).c_str(),  nPort  );
 								result = UPNP_AddPortMapping( m_sControlURL.c_str(), m_sServiceType.c_str(), sPort.c_str(), sPort.c_str(), internalIPAddress, AnsiEncode(strInfo.c_str()).c_str(), "UDP", NULL, NULL );
@@ -135,7 +126,6 @@ void CMiniUPnP::OnRun()
 									if ( result == UPNPCOMMAND_SUCCESS )
 									{
 										m_nExternalUDPPort = (uint16_t)atoi( sRealPort );
-										wprintf( L"UPnP successfully mapped UDP port %u.\n", m_nExternalUDPPort );
 
 										bSuccess =  ( m_nExternalTCPPort != 0 ) &&
 													( m_nExternalUDPPort != 0 ) &&
@@ -150,19 +140,11 @@ void CMiniUPnP::OnRun()
 											break;
 										}
 									}
-									else
-										wprintf( L"UPnP failed to get mapped UDP port %u, error %d.\n", nPort, result );
 								}
-								else
-									wprintf( L"UPnP failed to map UDP port %u, error %d.\n", nPort, result );
 
 								DeletePorts();
 							}
-							else
-								wprintf( L"UPnP failed to get mapped TCP port %u, error %d.\n", nPort, result );
 						}
-						else
-							wprintf( L"UPnP failed to map TCP port %u, error %d.\n", nPort, result );
 
 						Sleep( 200 );
 
@@ -171,16 +153,10 @@ void CMiniUPnP::OnRun()
 						bRandomPort = true;
 					}
 				}
-				else
-					wprintf( L"UPnP failed to get external IP address, error %d.\n", result );
 			}
-			else
-				wprintf( L"UPnP bad device.\n" );
 		}
 		freeUPNPDevlist( pDevList );
 	}
-	else
-		wprintf( L"UPnP found no devices.\n" );
 
 	if ( bSuccess )
 	{

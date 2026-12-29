@@ -1,4 +1,5 @@
 #include "StdAfx.h"
+#include <winioctl.h>
 #include "Shareaza.h"
 #include "TransferFile.h"
 #include "Download.h"
@@ -6,7 +7,6 @@
 #include "Transfers.h"
 
 CTransferFiles TransferFiles;
-
 
 //////////////////////////////////////////////////////////////////////
 // CTransferFiles construction
@@ -183,7 +183,6 @@ BOOL CTransferFile::Open(BOOL bWrite)
 			if ( ! DeviceIoControl( m_hFile, FSCTL_SET_SPARSE, NULL, 0, NULL, 0, (LPDWORD)&dwOut, NULL ) )
 			{
 				uint32_t nError = GetLastError();
-				wprintf( L"Unable to set sparse file: \"%s\", Win32 error %x.\n", m_sPath.c_str(), nError );
 			}
 		}
 		m_bWrite = bWrite;
@@ -240,7 +239,6 @@ BOOL CTransferFile::EnsureWrite()
 	return FALSE;
 }
 
-
 //////////////////////////////////////////////////////////////////////
 // CTransferFile read
 
@@ -258,7 +256,6 @@ BOOL CTransferFile::Read(QWORD nOffset, LPVOID pBuffer, QWORD nBuffer, QWORD* pn
 
 	if ( ! ReadFile( m_hFile, pBuffer, (uint32_t)nBuffer, (LPDWORD)pnRead, NULL ) )
 	{
-		wprintf( L"Can't read from file \"%s\". %s\n", m_sPath.c_str(), GetErrorString().c_str() );
 		return FALSE;
 	}
 
@@ -308,7 +305,6 @@ BOOL CTransferFile::Write(QWORD nOffset, LPCVOID pBuffer, QWORD nBuffer, QWORD* 
 
 	if ( ! WriteFile( m_hFile, pBuffer, (uint32_t)nBuffer, (LPDWORD)pnWritten, NULL ) )
 	{
-		wprintf( L"Can't write to file \"%s\". %s\n", m_sPath.c_str(), GetErrorString().c_str() );
 		return FALSE;
 	}
 

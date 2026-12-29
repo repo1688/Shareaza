@@ -56,51 +56,26 @@
 #define __out
 #endif
 #endif
-#include <process.h>		// _beginthreadex 等 CRT 线程函数
-#include <new.h>			// _set_new_handler（原先由 atlbase.h 间接引入）
-
-//
-// WIN32
-//
-
-#include <shellapi.h>		// ShellExecute 等 Shell API
-#include <shlobj.h>			// Shell 文件夹 / 路径 API（替代 afxwin.h 传递包含）
 #include <winsock2.h>		// Windows sockets V2 (must precede iphlpapi.h)
 #include <ws2tcpip.h>
-#include <iphlpapi.h>		// IP Stack
-#include <math.h>			// Math
 #include <shlwapi.h>		// Windows Shell API
-#include <wincrypt.h>		// Cryptographic API
-#include <winioctl.h>		// Sparse files support
+#include <wincrypt.h>		// Cryptographic API (ShareazaCreateGuid)
 #include <uv.h>			// libuv native monotonic clock (uv_hrtime)
 #include <ws2ipdef.h>
-#include <wspiapi.h>
-
-// Work-around for Microsoft double declaration
-#define _interlockedbittestandset _ms_set
-#define _interlockedbittestandreset _ms_reset
-#define _interlockedbittestandset64 _ms_set64
-#define _interlockedbittestandreset64 _ms_reset64
-#include <intrin.h>
-#undef _interlockedbittestandset
-#undef _interlockedbittestandreset
 
 //
 // STL
 //
 
 #include <algorithm>
-#include <array>
 #include <iterator>
 #include <list>
 #include <map>
 #include <unordered_map>
 #include <set>
 #include <string>
-#include <type_traits>
 #include <utility>
 #include <vector>
-#include <limits>
 #include <format>
 #include <cwctype>
 #include <cwchar>

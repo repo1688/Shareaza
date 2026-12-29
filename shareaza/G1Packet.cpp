@@ -363,8 +363,6 @@ bool CG1Packet::ReadHUGE(CShareazaFile* pFile)
 		pFile->m_oBTH   = oBTH;
 	else if ( oBTH.fromUrn< Hashes::base16Encoding >( strURN.c_str() ) )	// Got BTH base16
 		pFile->m_oBTH   = oBTH;
-	else
-		wprintf( L"[G1] Got packet with unknown HUGE \"%s\" (%d bytes)\n", strURN.c_str(), len );
 
 	return true;
 }
@@ -477,10 +475,10 @@ CXMLElement* CG1Packet::AutoDetectAudio(const wchar_t* pszInfo)
 	if ( CXMLElement* pXML = new CXMLElement( NULL, L"audio" ) )
 	{
 		std::wstring strValue;
-		strValue = std::format( L"{}",  nMinutes * 60 + nSeconds  );
+		strValue = std::to_wstring( nMinutes * 60 + nSeconds );
 		pXML->AddAttribute( L"seconds", strValue.c_str() );
 
-		strValue = bVariable ? std::format( L"{}~", nBitrate ) : std::format( L"{}", nBitrate );
+		strValue = bVariable ? std::format( L"{}~", nBitrate ) : std::to_wstring( nBitrate );
 		pXML->AddAttribute( L"bitrate", strValue.c_str() );
 
 		return pXML;
@@ -607,7 +605,6 @@ BOOL CG1Packet::OnPing(const SOCKADDR_IN* pHost)
 
 	Datagrams.Send( pHost, pPong );
 
-
 	return TRUE;
 }
 
@@ -619,7 +616,6 @@ BOOL CG1Packet::OnPong(const SOCKADDR_IN* pHost)
 
 	if ( m_nLength < 14 )
 	{
-		wprintf( L"Neighbour %s forwarded a pong packet with invalid length, ignoring.\n", HostToString( pHost ).c_str() );
 		return FALSE;
 	}
 
@@ -744,14 +740,12 @@ BOOL CG1Packet::OnQuery(const SOCKADDR_IN* pHost)
 	// if the packet payload is too long
 	if ( m_nLength > Settings.Gnutella1.MaximumQuery )
 	{
-		wprintf( L"Neighbour %s forwarded a packet of excessive size, dropping connection.\n", HostToString( pHost ).c_str() );
 		return FALSE;
 	}
 
 	// if TTL is wrong
 	if ( m_nTTL > 1 )
 	{
-		wprintf( L"Neighbour %s forwarded a packet with excessive TTL, dropping packet (TTL=%i, Hops=%i).\n", HostToString( pHost ).c_str(), m_nTTL, m_nHops );
 		return TRUE;
 	}
 
@@ -760,7 +754,6 @@ BOOL CG1Packet::OnQuery(const SOCKADDR_IN* pHost)
 	{
 		if ( ! pSearch )
 		{
-			wprintf( L"Received a malformatted query packet from %s, ignoring.\n", HostToString( pHost ).c_str() );
 			#ifdef _DEBUG
 				 Debug( L"Malformed Query." );
 			#endif
@@ -770,7 +763,6 @@ BOOL CG1Packet::OnQuery(const SOCKADDR_IN* pHost)
 
 	Network.OnQuerySearch( new CLocalSearch( pSearch, PROTOCOL_G1 ) );
 
-
 	return TRUE;
 }
 
@@ -778,14 +770,12 @@ BOOL CG1Packet::OnCommonHit(const SOCKADDR_IN* pHost)
 {
 	if ( m_nLength < 11 + Hashes::Guid::byteCount )
 	{
-		wprintf( L"Received a malformatted query hit packet from %s, ignoring.\n", HostToString( pHost ).c_str() );
 		return FALSE;
 	}
 
 	// if TTL is wrong
 	if ( m_nTTL > 1 )
 	{
-		wprintf( L"Neighbour %s forwarded a packet with excessive TTL, dropping packet (TTL=%i, Hops=%i).\n", HostToString( pHost ).c_str(), m_nTTL, m_nHops );
 		return TRUE;
 	}
 
@@ -794,7 +784,6 @@ BOOL CG1Packet::OnCommonHit(const SOCKADDR_IN* pHost)
 
 	if ( pHits == NULL )
 	{
-		wprintf( L"Received a malformatted query hit packet from %s, ignoring.\n", HostToString( pHost ).c_str() );
 		#ifdef _DEBUG
 			 Debug( L"Malformed Hit" );
 		#endif
@@ -826,7 +815,6 @@ BOOL CG1Packet::OnPush(const SOCKADDR_IN* pHost)
 {
 	if ( m_nLength < 26 )
 	{
-		wprintf( L"Neighbour %s forwarded a push packet with invalid length, ignoring.\n", HostToString( pHost ).c_str() );
 		return FALSE;
 	}
 
@@ -851,7 +839,6 @@ BOOL CG1Packet::OnPush(const SOCKADDR_IN* pHost)
 		Network.IsFirewalledAddress( (IN_ADDR*)&nAddress ) ||
 		Network.IsReserved( (IN_ADDR*)&nAddress ) ) ) )
 	{
-		wprintf( L"Neighbour %s forwarded a push request to a firewalled address, ignoring.\n", HostToString( pHost ).c_str() );
 		return TRUE;
 	}
 
@@ -862,4 +849,53 @@ BOOL CG1Packet::OnPush(const SOCKADDR_IN* pHost)
 	}
 
 	return TRUE;
+}
+
+void GGEPReadHashItem(CGGEPItem* pItemPos,
+	Hashes::Sha1Hash& oSHA1, Hashes::TigerHash& oTiger,
+	Hashes::Ed2kHash& oED2K, Hashes::BtHash& oBTH,
+	Hashes::Md5Hash& oMD5)
+{
+			switch ( pItemPos->m_pBuffer[0] )
+			{
+			case GGEP_H_SHA1:
+				if ( pItemPos->m_nLength == 20 + 1 )
+				{
+					oSHA1 = reinterpret_cast< Hashes::Sha1Hash::RawStorage& >(
+						pItemPos->m_pBuffer[ 1 ] );
+				}
+				break;
+
+			case GGEP_H_BITPRINT:
+				if ( pItemPos->m_nLength == 24 + 20 + 1 )
+				{
+					oSHA1 = reinterpret_cast< Hashes::Sha1Hash::RawStorage& >(
+						pItemPos->m_pBuffer[ 1 ] );
+					oTiger = reinterpret_cast< Hashes::TigerHash::RawStorage& >(
+						pItemPos->m_pBuffer[ 21 ] );
+				}
+				break;
+
+			case GGEP_H_MD5:
+				if ( pItemPos->m_nLength == 16 + 1 )
+				{
+					oMD5 = reinterpret_cast< Hashes::Md5Hash::RawStorage& >(
+						pItemPos->m_pBuffer[ 1 ] );
+				}
+				break;
+
+			case GGEP_H_MD4:
+				if ( pItemPos->m_nLength == 16 + 1 )
+				{
+					oED2K = reinterpret_cast< Hashes::Ed2kHash::RawStorage& >(
+						pItemPos->m_pBuffer[ 1 ] );
+				}
+				break;
+
+			case GGEP_H_UUID:
+				// Unsupported
+				break;
+
+			default:
+			}
 }

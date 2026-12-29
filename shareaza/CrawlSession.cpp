@@ -10,7 +10,6 @@
 
 CCrawlSession CrawlSession;
 
-
 //////////////////////////////////////////////////////////////////////
 // CCrawlSession construction
 
@@ -61,7 +60,6 @@ void CCrawlSession::Bootstrap()
 
 void CCrawlSession::SendCrawl(SOCKADDR_IN* pHost)
 {
-	wprintf( L"CRAWL: Crawling host %s\n", WideFromAscii( inet_ntoa( pHost->sin_addr  ) ).c_str() );
 
 	CG2Packet* pPacket = CG2Packet::New( G2_PACKET_CRAWL_REQ, TRUE );
 	pPacket->WritePacket( G2_PACKET_CRAWL_RLEAF, 0 );
@@ -72,8 +70,6 @@ void CCrawlSession::SendCrawl(SOCKADDR_IN* pHost)
 
 //////////////////////////////////////////////////////////////////////
 // CCrawlSession counts
-
-
 
 //////////////////////////////////////////////////////////////////////
 // CCrawlSession run
@@ -109,8 +105,6 @@ void CCrawlSession::OnCrawl(const SOCKADDR_IN* pHost, CG2Packet* pPacket)
 {
 	if ( ! m_bActive ) return;
 
-	wprintf( L"CRAWL: Response from %s\n", WideFromAscii( inet_ntoa( pHost->sin_addr  ) ).c_str() );
-
 	CCrawlNode* pNode = Find( &pHost->sin_addr, TRUE );
 
 	pNode->OnCrawl( this, pPacket );
@@ -145,7 +139,6 @@ CCrawlNode* CCrawlSession::Find(const IN_ADDR* pAddress, BOOL bCreate)
 
 	return pNode;
 }
-
 
 //////////////////////////////////////////////////////////////////////
 // CCrawlNode construction
@@ -254,7 +247,6 @@ void CCrawlNode::OnNode(CCrawlSession* pSession, CG2Packet* pPacket, uint32_t /*
 		m_nLeaves		= nLeafs;
 		m_sNick			= strNick;
 
-		wprintf( L"CRAWL: Found %s, %s(%i), \"%s\", lat: %.3f, lon: %.3f :\n", WideFromAscii( inet_ntoa( pHost.sin_addr  ) ).c_str(), bHub ? L"hub" : L"leaf", nLeafs, strNick.c_str(), double( nLatitude ), double( nLongitude ) );
 	}
 	else
 	{
@@ -273,6 +265,5 @@ void CCrawlNode::OnNode(CCrawlSession* pSession, CG2Packet* pPacket, uint32_t /*
 			m_pNeighbours.push_back( pNode );
 		}
 
-		wprintf( L"CRAWL:    %s, %s(%i), \"%s\", lat: %.3f, lon: %.3f\n", WideFromAscii( inet_ntoa( pHost.sin_addr  ) ).c_str(), bHub ? L"hub" : L"leaf", nLeafs, strNick.c_str(), double( nLatitude ), double( nLongitude ) );
 	}
 }

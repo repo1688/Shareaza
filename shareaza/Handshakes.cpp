@@ -48,12 +48,10 @@ BOOL CHandshakes::Listen()
 	m_hSocket = socket( PF_INET, SOCK_STREAM, IPPROTO_TCP );
 	if ( ! IsValid() )	// Now, make sure it has been created
 	{
-		wprintf( L"Failed to create TCP socket. (1st Try)\n" );
 		// Second attempt
 		m_hSocket = socket( PF_INET, SOCK_STREAM, IPPROTO_TCP );
 		if ( ! IsValid() )
 		{
-			wprintf( L"Failed to create TCP socket. (2nd Try)\n" );
 			return FALSE;
 		}
 	}
@@ -76,7 +74,6 @@ BOOL CHandshakes::Listen()
 	// First attempt to bind socket
 	if ( bind( m_hSocket, (SOCKADDR*)&saHost, sizeof( saHost ) ) != 0 )
 	{
-		wprintf( L"Can't bind to %s port %i for incoming connections. Incoming connections will not be supported.\n", WideFromAscii( inet_ntoa( saHost.sin_addr  ) ).c_str(), htons( saHost.sin_port ) );
 
 		if ( saHost.sin_addr.s_addr == INADDR_ANY )
 			return FALSE;
@@ -85,13 +82,11 @@ BOOL CHandshakes::Listen()
 		saHost.sin_addr.s_addr = INADDR_ANY;
 		if ( bind( m_hSocket, (SOCKADDR*)&saHost, sizeof( saHost ) ) != 0 )
 		{
-			wprintf( L"Can't bind to %s port %i for incoming connections. Incoming connections will not be supported.\n", WideFromAscii( inet_ntoa( saHost.sin_addr  ) ).c_str(), htons( saHost.sin_port ) );
 			return FALSE;
 		}
 	}
 
 	// Report that we are now listening on our IP address
-	wprintf( L"Accepting incoming TCP connections on %s port %i.\n", WideFromAscii( inet_ntoa( saHost.sin_addr  ) ).c_str(), htons( saHost.sin_port ) );
 
 	// libuv-backed readiness: wake the handshake thread when a remote computer connects
 	UVWakeup.Watch( m_hSocket, GetWakeupEvent(), UV_READABLE );
@@ -123,9 +118,6 @@ BOOL CHandshakes::ListenIPv6()
 
 	if ( bind( m_hSocketIPv6, (SOCKADDR*)&saHost, sizeof( saHost ) ) != 0 )
 		return FALSE;
-
-	wprintf( L"Accepting incoming TCP connections on %s port %i.\n", IPv6ToString( &saHost.sin6_addr ).c_str(), htons( saHost.sin6_port ) );
-
 
 	// libuv-backed readiness for IPv6 listen socket
 	UVWakeup.Watch( m_hSocketIPv6, GetWakeupEvent(), UV_READABLE );
@@ -189,8 +181,6 @@ BOOL CHandshakes::PushTo(IN_ADDR* pAddress, uint16_t nPort, uint32_t nIndex)
 			delete pHandshake;
 		}
 	}
-	else
-		wprintf( L"Refusing push request to %s because it has too many upload connections.\n", WideFromAscii( inet_ntoa( *pAddress  ) ).c_str() );
 
 	return FALSE;
 }
@@ -214,8 +204,6 @@ BOOL CHandshakes::PushTo(IN6_ADDR* pAddress, uint16_t nPort, uint32_t nIndex)
 			delete pHandshake;
 		}
 	}
-	else
-		wprintf( L"Refusing push request to %s because it has too many upload connections.\n", IPv6ToString( pAddress ).c_str() );
 
 	return FALSE;
 }
@@ -367,7 +355,6 @@ BOOL CHandshakes::AcceptConnection()
 	return FALSE;
 }
 
-
 BOOL CHandshakes::AcceptConnectionIPv6()
 {
 	SOCKADDR_IN6 pHost = { AF_INET6 };
@@ -378,7 +365,6 @@ BOOL CHandshakes::AcceptConnectionIPv6()
 	// Disables the Nagle algorithm for send coalescing
 	setsockopt( hSocket, IPPROTO_TCP, TCP_NODELAY, "\x01", 1 );
 
-	
 	// We've listened for and accepted one more stable connection
 	m_nStableCount.fetch_add( 1, std::memory_order_relaxed ); // Use an interlocked function to do this in a thread-safe way
 
@@ -424,7 +410,6 @@ int32_t CALLBACK CHandshakes::AcceptCheck(IN LPWSABUF lpCallerId,
 	// If the remote computer's IP address is on the list of blocked IPs
 	if ( Security.IsDenied( &pHost->sin_addr ) )
 	{
-		wprintf( L"Security manager denied connection from %s.\n", WideFromAscii( inet_ntoa( pHost->sin_addr  ) ).c_str() );
 		return CF_REJECT;
 	}
 

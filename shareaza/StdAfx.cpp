@@ -3,7 +3,7 @@
 #pragma warning ( disable : 4986 )	// exception specification does not match previous declaration
 
 #include "StdAfx.h"
-
+#include <new.h>
 
 const wchar_t* protocolNames[] =
 {

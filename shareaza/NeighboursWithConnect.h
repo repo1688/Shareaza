@@ -8,6 +8,8 @@ class CConnection;
 class CNeighboursWithConnect : public CNeighboursWithRouting
 {
 protected:
+	void EnableProtocolForManualConnect(PROTOCOLID nProtocol);
+
 	CNeighboursWithConnect();
 	virtual ~CNeighboursWithConnect();
 

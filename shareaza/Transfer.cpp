@@ -4,7 +4,6 @@
 #include "Transfers.h"
 #include "Transfer.h"
 
-
 //////////////////////////////////////////////////////////////////////
 // CTransfer construction
 
@@ -68,7 +67,6 @@ BOOL CTransfer::SSLConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 
 	return FALSE;
 }
-
 
 void CTransfer::AttachTo(CConnection* pConnection)
 {

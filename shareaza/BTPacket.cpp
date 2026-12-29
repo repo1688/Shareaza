@@ -14,7 +14,6 @@
 #include "Settings.h"
 #include "Transfers.h"
 
-
 CDHT DHT;
 
 extern "C"
@@ -86,7 +85,6 @@ extern "C"
 
 			return Datagrams.Send( pHost, pPacket ) ?  len : -1;
 		}
-
 
 		const SOCKADDR_IN* pHost = (const SOCKADDR_IN*)to;
 
@@ -249,7 +247,6 @@ bool CDHT::Ping(const IN6_ADDR* pAddress, uint16_t nPort)
 	SOCKADDR_IN6 sa = { AF_INET6, htons( nPort ), 0, *pAddress };
 	return dht_ping_node( (sockaddr*)&sa, sizeof( sa ) ) != -1;
 }
-
 
 void CDHT::OnRun()
 {
@@ -750,7 +747,7 @@ std::wstring CBTPacket::GetType() const
 		sType = L"Keep-Alive";
 		break;
 	default:
-		sType = std::format( L"{}",  m_nType  );
+		sType = std::to_wstring( m_nType );
 	}
 	return sType;
 }
@@ -785,7 +782,6 @@ BOOL CBTPacket::OnPacket(const SOCKADDR_IN* pHost)
 {
 	assert( m_nType == BT_PACKET_EXTENSION );
 	assert( m_nExtension == BT_EXTENSION_NOP );
-
 
 	SmartDump( pHost, TRUE, FALSE );
 
@@ -822,7 +818,6 @@ BOOL CBTPacket::OnPacket(const SOCKADDR_IN* pHost)
 		}
 	}
 
-
 	{
 		CQuickLock oLock( HostCache.BitTorrent.m_pSection );
 
@@ -858,7 +853,6 @@ BOOL CBTPacket::OnPacket(const SOCKADDR_IN6* pHost)
 {
 	assert( m_nType == BT_PACKET_EXTENSION );
 	assert( m_nExtension == BT_EXTENSION_NOP );
-
 
 	SmartDump( pHost, TRUE, FALSE );
 
@@ -915,10 +909,4 @@ BOOL CBTPacket::OnPacket(const SOCKADDR_IN6* pHost)
 
 	return TRUE;
 }
-
-
-
-
-
-
 

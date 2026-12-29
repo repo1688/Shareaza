@@ -7,7 +7,6 @@
 
 #include <openssl/ssl.h>
 
-
 // Native HTTP/HTTPS client request driven by a per-request libuv loop and
 // OpenSSL. No WinINet, no compatibility wrapper: the request thread owns one
 // uv_loop_t and polls the non-blocking socket directly until the response is
@@ -653,7 +652,6 @@ void ParseResponse(CHttpRequest* pOwner, const std::string& sRaw,
 }
 
 } // namespace
-
 
 //////////////////////////////////////////////////////////////////////
 // CHttpRequest construction

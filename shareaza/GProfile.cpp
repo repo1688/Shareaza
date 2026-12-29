@@ -1,12 +1,10 @@
 
-
 #include "StdAfx.h"
 #include "Shareaza.h"
 #include "Settings.h"
 #include "GProfile.h"
 #include "G2Packet.h"
 #include "XML.h"
-
 
 inline uint16_t WordLim(float fValue)
 {
@@ -18,7 +16,6 @@ inline uint16_t WordLim(float fValue)
 const wchar_t* CGProfile::xmlns = L"http://www.shareaza.com/schemas/GProfile.xsd";
 
 CGProfile	MyProfile;
-
 
 //////////////////////////////////////////////////////////////////////
 // CGProfile construction
@@ -194,7 +191,6 @@ std::wstring CGProfile::GetNick() const
 	}
 	return std::wstring();
 }
-
 
 std::wstring CGProfile::GetContact(const wchar_t* pszType) const
 {

@@ -68,11 +68,9 @@ BOOL CDCNeighbour::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, BOOL bAuto
 	{
 		UVWakeup.Watch( m_hSocket, Network.GetWakeupEvent(), UV_READABLE | UV_WRITABLE );
 
-		wprintf( L"Initiating a neighbour connection to %s port %i...\n", sHost.c_str(), htons( m_pHost.sin_port ) );
 	}
 	else
 	{
-		wprintf( L"Unable to initiate a neighbour connection with %s.\n", sHost.c_str() );
 		return FALSE;
 	}
 
@@ -93,11 +91,9 @@ BOOL CDCNeighbour::ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort, BOOL bAut
 	{
 		UVWakeup.Watch( m_hSocket, Network.GetWakeupEvent(), UV_READABLE | UV_WRITABLE );
 
-		wprintf( L"Initiating a neighbour connection to %s port %i...\n", sHost.c_str(), htons( m_pHost.sin_port ) );
 	}
 	else
 	{
-		wprintf( L"Unable to initiate a neighbour connection with %s.\n", sHost.c_str() );
 		return FALSE;
 	}
 
@@ -109,7 +105,6 @@ BOOL CDCNeighbour::ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort, BOOL bAut
 
 	return TRUE;
 }
-
 
 BOOL CDCNeighbour::OnRead()
 {
@@ -244,8 +239,6 @@ BOOL CDCNeighbour::OnConnected()
 	if ( ! CNeighbour::OnConnected() )
 		return FALSE;
 
-	wprintf( L"Established a connection with neighbour %s, handshaking...\n", HostToString( &m_pHost ).c_str() );
-
 	m_nState = nrsHandshake1; // Waiting for $Lock
 
 	return TRUE;
@@ -366,7 +359,6 @@ BOOL CDCNeighbour::OnPacket(CDCPacket* pPacket)
 
 BOOL CDCNeighbour::OnUnknown(CDCPacket* pPacket)
 {
-	wprintf( L"%s >> UNKNOWN COMMAND: %s\n", HostToString( &m_pHost ).c_str(), std::wstring( (const char*)pPacket->m_pBuffer, (const char*)pPacket->m_pBuffer + pPacket->m_nLength ).c_str() );
 
 	return TRUE;
 }

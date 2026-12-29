@@ -14,6 +14,41 @@
 #include "Security.h"
 #include "ShakeNeighbour.h"
 
+void CNeighboursWithConnect::EnableProtocolForManualConnect(PROTOCOLID nProtocol)
+{
+	switch ( nProtocol )
+	{
+	case PROTOCOL_G1:
+		Settings.Gnutella1.EnableToday = true;
+		break;
+
+	case PROTOCOL_G2:
+		Settings.Gnutella2.EnableToday = true;
+		break;
+
+	case PROTOCOL_ED2K:
+		Settings.eDonkey.EnableToday = true;
+		if ( Settings.eDonkey.CloseNeighboursOnConnect )
+			CloseDonkeys();
+		break;
+
+	case PROTOCOL_BT:
+		Settings.BitTorrent.EnableToday = true;
+		break;
+
+	case PROTOCOL_KAD:
+		Settings.eDonkey.EnableToday = true;
+		break;
+
+	case PROTOCOL_DC:
+		Settings.DC.EnableToday = true;
+		break;
+
+	default:
+		;
+	}
+}
+
 //////////////////////////////////////////////////////////////////////
 // CNeighboursWithConnect construction
 
@@ -76,7 +111,6 @@ CNeighbour* CNeighboursWithConnect::ConnectTo(
 		if ( bAutomatic ) return NULL;
 
 		// Report that this address is on the block list, and return no new connection made
-		wprintf( L"Security manager barred a connection to %s.\n", WideFromAscii( inet_ntoa( pAddress  ) ).c_str() );
 		return NULL;
 	}
 
@@ -95,46 +129,10 @@ CNeighbour* CNeighboursWithConnect::ConnectTo(
 		if ( bAutomatic ) return NULL;
 
 		// Report that we're already connected to that computer, and return no new connection made
-		wprintf( L"Already connected to %s, will not establish a second connection.\n", WideFromAscii( inet_ntoa( pAddress  ) ).c_str() );
 		return NULL;
 	}
 
-	// If the caller wants automatic behavior, then make this connection request also connect the network it is for
-	if ( ! bAutomatic )
-	{
-		switch ( nProtocol )
-		{
-		case PROTOCOL_G1:
-			Settings.Gnutella1.EnableToday = true;
-			break;
-
-		case PROTOCOL_G2:
-			Settings.Gnutella2.EnableToday = true;
-			break;
-
-		case PROTOCOL_ED2K:
-			Settings.eDonkey.EnableToday = true;
-			if ( Settings.eDonkey.CloseNeighboursOnConnect )
-				CloseDonkeys();
-			break;
-
-		case PROTOCOL_BT:
-			Settings.BitTorrent.EnableToday = true;
-			break;
-
-		case PROTOCOL_KAD:
-			Settings.eDonkey.EnableToday = true;
-			break;
-
-		case PROTOCOL_DC:
-			Settings.DC.EnableToday = true;
-			break;
-
-		default:
-			;
-		}
-	}
-
+	if ( ! bAutomatic ) EnableProtocolForManualConnect( nProtocol );
 	// Run network connect (do), and leave if it reports an error
 	if ( ! Network.Connect() )
 		return NULL;
@@ -213,7 +211,6 @@ CNeighbour* CNeighboursWithConnect::ConnectTo(
 		if ( bAutomatic ) return NULL;
 
 		// Report that this address is on the block list, and return no new connection made
-		wprintf( L"Security manager barred a connection to %s.\n", IPv6ToString( &pAddress ).c_str() );
 		return NULL;
 	}
 
@@ -232,46 +229,10 @@ CNeighbour* CNeighboursWithConnect::ConnectTo(
 		if ( bAutomatic ) return NULL;
 
 		// Report that we're already connected to that computer, and return no new connection made
-		wprintf( L"Already connected to %s, will not establish a second connection.\n", IPv6ToString( &pAddress ).c_str() );
 		return NULL;
 	}
 
-	// If the caller wants automatic behavior, then make this connection request also connect the network it is for
-	if ( ! bAutomatic )
-	{
-		switch ( nProtocol )
-		{
-		case PROTOCOL_G1:
-			Settings.Gnutella1.EnableToday = true;
-			break;
-
-		case PROTOCOL_G2:
-			Settings.Gnutella2.EnableToday = true;
-			break;
-
-		case PROTOCOL_ED2K:
-			Settings.eDonkey.EnableToday = true;
-			if ( Settings.eDonkey.CloseNeighboursOnConnect )
-				CloseDonkeys();
-			break;
-
-		case PROTOCOL_BT:
-			Settings.BitTorrent.EnableToday = true;
-			break;
-
-		case PROTOCOL_KAD:
-			Settings.eDonkey.EnableToday = true;
-			break;
-
-		case PROTOCOL_DC:
-			Settings.DC.EnableToday = true;
-			break;
-
-		default:
-			;
-		}
-	}
-
+	if ( ! bAutomatic ) EnableProtocolForManualConnect( nProtocol );
 	// Run network connect (do), and leave if it reports an error
 	if ( ! Network.Connect() )
 		return NULL;
@@ -442,13 +403,11 @@ uint32_t CNeighboursWithConnect::IsG2HubCapable(BOOL bIgnoreTime, BOOL bDebug) c
 	uint32_t nRating = 0; // We'll make this number bigger if we find signs we can be a hub
 
 	// If the caller wants us to report debugging information, start out with a header line
-	if ( bDebug ) wprintf( L"Is %s hub capable?\n", protocolNames[ PROTOCOL_G2 ] );
 
 	// We can't be a Gnutella2 hub if the user has not chosen to connect to Gnutella2 in the program settings
 	if ( !Network.IsConnected() || !Settings.Gnutella2.EnableToday )
 	{
 		// Finish the lines of debugging information, and report no, we can't be a hub
-		if ( bDebug ) wprintf( L"NO: %s not enabled\n", protocolNames[ PROTOCOL_G2 ] );
 		return FALSE;
 	}
 
@@ -456,7 +415,6 @@ uint32_t CNeighboursWithConnect::IsG2HubCapable(BOOL bIgnoreTime, BOOL bDebug) c
 	if ( Settings.Gnutella2.ClientMode == MODE_LEAF ) // If the user disalbled hub mode for the program in settings
 	{
 		// Finish the lines of debugging information, and report no, we can't be a hub
-		if ( bDebug ) wprintf( L"NO: hub mode disabled\n" );
 		return FALSE;
 	}
 
@@ -464,21 +422,18 @@ uint32_t CNeighboursWithConnect::IsG2HubCapable(BOOL bIgnoreTime, BOOL bDebug) c
 	if ( IsG2Leaf() )
 	{
 		// We can never be a hub because we are a leaf (do)
-		if ( bDebug ) wprintf( L"NO: leaf\n" );
 		return FALSE;
 
 	} // We are not running as a Gnutella2 leaf right now (do)
 	else
 	{
 		// Note this and keep going
-		if ( bDebug ) wprintf( L"OK: not a leaf\n" );
 	}
 
 	// The user can check a box in settings to let the program become a hub without passing the additional tests below
 	if ( Settings.Gnutella2.ClientMode == MODE_HUB )
 	{
 		// Make a note about this and keep going
-		if ( bDebug ) wprintf( L"YES: hub mode forced\n" );
 
 	} // The user didn't check the force hub box in settings, so the program will have to pass the additional tests below
 	else
@@ -490,21 +445,18 @@ uint32_t CNeighboursWithConnect::IsG2HubCapable(BOOL bIgnoreTime, BOOL bDebug) c
 		if ( pMemory.ullTotalPhys < 250 * 1024 * 1024 ) // It's less than 250 MB
 		{
 			// Not enough memory to be a hub
-			if ( bDebug ) wprintf( L"NO: less than 250 MB RAM\n" );
 			return FALSE;
 
 		} // The computer has 250 MB or more RAM
 		else
 		{
 			// Make a note we passed this test, and keep going
-			if ( bDebug ) wprintf( L"OK: more than 250 MB RAM\n" );
 		}
 
 		// Check the connection speed, make sure the download speed is fast enough
 		if ( Settings.Connection.InSpeed < 200 ) // If the inbound speed is less than 200 (do)
 		{
 			// Download speed too slow
-			if ( bDebug ) wprintf( L"NO: less than 200 Kb/s in\n" );
 			return FALSE;
 		}
 
@@ -512,7 +464,6 @@ uint32_t CNeighboursWithConnect::IsG2HubCapable(BOOL bIgnoreTime, BOOL bDebug) c
 		if ( Settings.Connection.OutSpeed < 200 )
 		{
 			// Upload speed too slow
-			if ( bDebug ) wprintf( L"NO: less than 200 Kb/s out\n" );
 			return FALSE;
 		}
 
@@ -524,12 +475,10 @@ uint32_t CNeighboursWithConnect::IsG2HubCapable(BOOL bIgnoreTime, BOOL bDebug) c
 				// Systems that have been good hubs before can promote in 2 hours
 				if ( Network.GetStableTime() < 7200 )
 				{
-					if ( bDebug ) wprintf( L"NO: not stable for 2 hours\n" );
 					return FALSE;
 				}
 				else
 				{
-					if ( bDebug ) wprintf( L"OK: stable for 2 hours\n" );
 				}
 			}
 			else
@@ -537,12 +486,10 @@ uint32_t CNeighboursWithConnect::IsG2HubCapable(BOOL bIgnoreTime, BOOL bDebug) c
 				// Untested hubs need 3 hours uptime to be considered
 				if ( Network.GetStableTime() < 10800 )
 				{
-					if ( bDebug ) wprintf( L"NO: not stable for 3 hours\n" );
 					return FALSE;
 				}
 				else
 				{
-					if ( bDebug ) wprintf( L"OK: stable for 3 hours\n" );
 				}
 			}
 		}
@@ -551,46 +498,38 @@ uint32_t CNeighboursWithConnect::IsG2HubCapable(BOOL bIgnoreTime, BOOL bDebug) c
 		if ( Network.IsFirewalled(CHECK_UDP) )
 		{
 			// Record this is why we can't be a hub, and return no
-			if ( bDebug ) wprintf( L"NO: datagram not stable\n" );
 			return FALSE;
 
 		} // The datagram is stable (do)
 		else
 		{
 			// Make a note we passed this test, and keep going
-			if ( bDebug ) wprintf( L"OK: datagram stable\n" );
 		}
 
 		// Report that we meet the minimum requirements to be a hub
-		if ( bDebug ) wprintf( L"YES: hub capable by test\n" );
 	}
 
 	// If we've made it this far, change the rating number from 0 to 1
 	nRating = 1 + CalculateSystemPerformanceScore(bDebug); // The higher it is, the better a hub we can be
 
-
 	if ( ! Settings.Gnutella1.EnableToday )
 	{
 		nRating++;
-		if ( bDebug ) wprintf( L"%s not enabled\n", protocolNames[ PROTOCOL_G1 ] );
 	}
 
 	if ( ! Settings.eDonkey.EnableToday ) 
 	{
 		nRating++;
-		if ( bDebug ) wprintf( L"%s not enabled\n", protocolNames[ PROTOCOL_ED2K ] );
 	}
 
 	if ( ! Settings.BitTorrent.EnableToday )
 	{
 		nRating++;
-		if ( bDebug ) wprintf( L"%s not enabled\n", protocolNames[ PROTOCOL_BT ] );
 	}
 
 	if ( ! Settings.DC.EnableToday )
 	{
 		nRating++;
-		if ( bDebug ) wprintf( L"%s not enabled\n", protocolNames[ PROTOCOL_DC ] );
 	}
 
 	if ( bDebug )
@@ -629,19 +568,16 @@ uint32_t CNeighboursWithConnect::IsG1UltrapeerCapable(BOOL bIgnoreTime, BOOL bDe
 	uint32_t nRating = 0; // If we can be an ultrapeer, we'll set this to 1, and then make it higher if we'd be an even better ultrapeer
 
 	// If the caller requested we write out debugging information, start out by titling that the messages that follow come from this method
-	if ( bDebug ) wprintf( L"Is %s ultrapeer capable?\n", protocolNames[ PROTOCOL_G1 ] );
 
 	// We can't be a Gnutella ultrapeer if we're not connected to the Gnutella network
 	if ( !Network.IsConnected() || !Settings.Gnutella1.EnableToday )
 	{
-		if ( bDebug ) wprintf( L"NO: %s not enabled\n", protocolNames[ PROTOCOL_G1 ] );
 		return FALSE;
 	}
 
 	// The user can go into settings and check a box to make the program never become an ultrapeer, even if it could
 	if ( Settings.Gnutella1.ClientMode == MODE_LEAF )
 	{
-		if ( bDebug ) wprintf( L"NO: ultrapeer mode disabled\n" );
 		return FALSE;
 	}
 
@@ -649,20 +585,17 @@ uint32_t CNeighboursWithConnect::IsG1UltrapeerCapable(BOOL bIgnoreTime, BOOL bDe
 	if ( IsG1Leaf() )
 	{
 		// We can never be an ultrapeer because we are a leaf (do)
-		if ( bDebug ) wprintf( L"NO: leaf\n" );
 		return FALSE;
 
 	} // We are running as a Gnutella ultrapeer already (do)
 	else
 	{
-		if ( bDebug ) wprintf( L"OK: not a leaf\n" );
 	}
 
 	// The user can check a box in settings to let the program become an ultrapeer without passing the additional tests below
 	if ( Settings.Gnutella1.ClientMode == MODE_ULTRAPEER )
 	{
 		// Note this and keep going
-		if ( bDebug ) wprintf( L"YES: ultrapeer mode forced\n" );
 
 	} // The user didn't check the force ultrapeer box in settings, so the program will have to pass the additional tests below
 	else
@@ -673,14 +606,12 @@ uint32_t CNeighboursWithConnect::IsG1UltrapeerCapable(BOOL bIgnoreTime, BOOL bDe
 			// ToDo: Check what sort of machine could handle being both a Gnutella ultrapeer and a Gnutella2 hub at the same time
 
 			// Report the reason we can't be an ultrapeer, and return no
-			if ( bDebug ) wprintf( L"NO: Acting as a %s hub\n", protocolNames[ PROTOCOL_G2 ] );
 			return FALSE;
 
 		} // We aren't a Gnutella2 hub right now
 		else
 		{
 			// Make a note we passed this test, and keep going
-			if ( bDebug ) wprintf( L"OK: not a %s hub\n", protocolNames[ PROTOCOL_G2 ] );
 		}
 
 		MEMORYSTATUSEX pMemory = { sizeof( MEMORYSTATUSEX ) };
@@ -690,34 +621,29 @@ uint32_t CNeighboursWithConnect::IsG1UltrapeerCapable(BOOL bIgnoreTime, BOOL bDe
 		if ( pMemory.ullTotalPhys < 250 * 1024 * 1024 ) // It's less than 250 MB
 		{
 			// Not enough memory to become a Gnutella ultrapeer
-			if ( bDebug ) wprintf( L"NO: less than 250 MB RAM\n" );
 			return FALSE;
 
 		} // This computer has 256 MB of memory or more
 		else
 		{
 			// Make a note we passed this test, and keep going
-			if ( bDebug ) wprintf( L"OK: more than 250 MB RAM\n" );
 		}
 
 		// Check the connection speed, make sure the download speed is fast enough
 		if ( Settings.Connection.InSpeed < 200 ) // If the inbound speed is less than 200 (do)
 		{
-			if ( bDebug ) wprintf( L"NO: less than 200 Kb/s in\n" );
 			return FALSE;
 		}
 
 		// Make sure the upload speed is fast enough
 		if ( Settings.Connection.OutSpeed < 200 )
 		{
-			if ( bDebug ) wprintf( L"NO: less than 200 Kb/s out\n" );
 			return FALSE;
 		}
 
 		// Make sure settings aren't limiting the upload speed too much
 		if ( ( Settings.Bandwidth.Uploads <= 4096 ) && ( Settings.Bandwidth.Uploads != 0 ) )
 		{
-			if ( bDebug ) wprintf( L"NO: Upload limit set too low\n" );
 			return FALSE;
 		}
 
@@ -726,28 +652,23 @@ uint32_t CNeighboursWithConnect::IsG1UltrapeerCapable(BOOL bIgnoreTime, BOOL bDe
 		{
 			if ( Network.GetStableTime() < 14400 ) // 14400 seconds is 4 hours
 			{
-				if ( bDebug ) wprintf( L"NO: not stable for 4 hours\n" );
 				return FALSE;
 
 			} // We have been connected to the Gnutella network for more than 4 hours
 			else
 			{
-				if ( bDebug ) wprintf( L"OK: stable for 4 hours\n" );
 			}
 		}
 
 		// Make sure the datagram is stable (do)
 		if ( Network.IsFirewalled(CHECK_UDP) )
 		{
-			if ( bDebug ) wprintf( L"NO: datagram not stable\n" );
 			return FALSE;
 
 		} // The datagram is stable (do)
 		else
 		{
-			if ( bDebug ) wprintf( L"OK: datagram stable\n" );
 		}
-		if ( bDebug ) wprintf( L"YES: ultrapeer capable by test\n" );
 	}
 
 	// If we've made it this far, change the rating number from 0 to 1
@@ -757,25 +678,21 @@ uint32_t CNeighboursWithConnect::IsG1UltrapeerCapable(BOOL bIgnoreTime, BOOL bDe
 	if ( ! Settings.Gnutella2.EnableToday )
 	{
 		nRating++;
-		if ( bDebug ) wprintf( L"%s not enabled\n", protocolNames[ PROTOCOL_G2 ] );
 	}
 
 	if ( ! Settings.eDonkey.EnableToday )
 	{
 		nRating++;
-		if ( bDebug ) wprintf( L"%s not enabled\n", protocolNames[ PROTOCOL_ED2K] );
 	}
 
 	if ( ! Settings.BitTorrent.EnableToday )
 	{
 		nRating++;
-		if ( bDebug ) wprintf( L"%s not enabled\n", protocolNames[ PROTOCOL_BT ] );
 	}
 
 	if ( ! Settings.DC.EnableToday )
 	{
 		nRating++;
-		if ( bDebug ) wprintf( L"%s not enabled\n", protocolNames[ PROTOCOL_DC ] );
 	}
 
 	// If debug mode is enabled, display the ultrapeer rating in the system window log (do)
@@ -892,58 +809,6 @@ bool CNeighboursWithConnect::NeedMoreLeafs(PROTOCOLID nProtocol) const
 		return false;
 	}
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 //////////////////////////////////////////////////////////////////////
 // CNeighboursWithConnect run event
@@ -1374,50 +1239,41 @@ uint32_t CNeighboursWithConnect::CalculateSystemPerformanceScore(BOOL bDebug) co
 	if ( pMemory.ullTotalPhys >= 1024 * 1024 * 1024 ) // The computer here has more than 1 GB of memory
 	{
 		nRating++;
-		if ( bDebug ) wprintf( L"More than 1 GB RAM\n" );
 	}
 
 	if ( pMemory.ullAvailPhys > 1024 * 1024 * 1024 ) // The computer has more than 1 GB of free memory
 	{
 		nRating++;
-		if ( bDebug ) wprintf( L"More than 1 GB free RAM\n" );
 	}
 
 	// Our Internet connection allows fast downloads
 	if ( Settings.Connection.InSpeed > 1000 ) // More than 1 Mbps inbound (do)
 	{
 		nRating++;
-		if ( bDebug ) wprintf( L"More than 1 Mb/s in\n" );
 	}
 
 	// Our Internet connection allows fast uploads
 	if ( Settings.Connection.OutSpeed > 1000 ) // More than 1 Mbps outbound (do)
 	{
 		nRating++;
-		if ( bDebug ) wprintf( L"More than 1 Mb/s out\n" );
 	}
 
 	// If the program has been connected (do) for more than 8 hours, give it another point
 	if ( Network.GetStableTime() > 28800 ) // 28800 seconds is 8 hours
 	{
 		nRating++;
-		if ( bDebug ) wprintf( L"Stable for 8 hours\n" );
 	}
 
 	// Having more CPUs has significant effect on performance
 	if ( System.dwNumberOfProcessors > 1 )
 	{
 		nRating += System.dwNumberOfProcessors / 2;
-		if ( bDebug )
-			wprintf( L"Number of processors: %u\n", System.dwNumberOfProcessors );
 	}
 
 	// 64-bit
 #ifdef _WIN64
 	{
 		nRating++;
-		if ( bDebug )
-			wprintf( L"Mode: 64-bit\n" );
 	}
 #endif // _WIN64
 

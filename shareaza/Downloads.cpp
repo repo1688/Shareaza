@@ -19,7 +19,6 @@
 
 CDownloads Downloads;
 
-
 //////////////////////////////////////////////////////////////////////
 // CDownloads construction
 
@@ -49,7 +48,6 @@ const std::list< CDownload* >& CDownloads::GetList() const
 
 	return m_pList;
 }
-
 
 BOOL CDownloads::Check(CDownload* pDownload) const
 {
@@ -101,7 +99,6 @@ CDownload* CDownloads::Add(CQueryHit* pHit, BOOL bAddToHead)
 
 	if ( pDownload != NULL && ! pDownload->IsSeeding() )
 	{
-		wprintf( L"The file \"%s\" is already being downloaded, adding sources.\n", pDownload->GetDisplayName().c_str() );
 
 		bNew = FALSE;
 	}
@@ -116,7 +113,6 @@ CDownload* CDownloads::Add(CQueryHit* pHit, BOOL bAddToHead)
 
 	if ( bNew )
 	{
-		wprintf( L"Added \"%s\" to download queue with %i source(s).\n", pDownload->GetDisplayName().c_str(), pDownload->GetEffectiveSourceCount() );
 
 		if ( pDownload->m_oSHA1 ) pDownload->m_bSHA1Trusted = true;
 		if ( pDownload->m_oTiger ) pDownload->m_bTigerTrusted = true;
@@ -156,7 +152,6 @@ CDownload* CDownloads::Add(CMatchFile* pFile, BOOL bAddToHead)
 
 	if ( pDownload )
 	{
-		wprintf( L"The file \"%s\" is already being downloaded, adding sources.\n", pDownload->GetDisplayName().c_str() );
 
 		bNew = FALSE;
 	}
@@ -171,7 +166,6 @@ CDownload* CDownloads::Add(CMatchFile* pFile, BOOL bAddToHead)
 
 	if ( bNew )
 	{
-		wprintf( L"Added \"%s\" to download queue with %i source(s).\n", pDownload->GetDisplayName().c_str(), pDownload->GetEffectiveSourceCount() );
 
 		if ( pDownload->m_oSHA1 ) pDownload->m_bSHA1Trusted = true;
 		if ( pDownload->m_oTiger ) pDownload->m_bTigerTrusted = true;
@@ -217,7 +211,6 @@ CDownload* CDownloads::Add(const CShareazaURL& oURL, BOOL bAddToHead, const wcha
 
 	if ( pDownload )
 	{
-		wprintf( L"The file \"%s\" is already being downloaded, adding sources.\n", pDownload->GetDisplayName().c_str() );
 
 		bNew = FALSE;
 	}
@@ -235,7 +228,6 @@ CDownload* CDownloads::Add(const CShareazaURL& oURL, BOOL bAddToHead, const wcha
 
 	if ( bNew )
 	{
-		wprintf( L"Added \"%s\" to download queue with %i source(s).\n", pDownload->GetDisplayName().c_str(), pDownload->GetEffectiveSourceCount() );
 
 		if ( pDownload->m_oSHA1 ) pDownload->m_bSHA1Trusted = true;
 		if ( pDownload->m_oTiger ) pDownload->m_bTigerTrusted = true;
@@ -255,7 +247,6 @@ CDownload* CDownloads::Add(const CShareazaURL& oURL, BOOL bAddToHead, const wcha
 
 //////////////////////////////////////////////////////////////////////
 // CDownloads commands
-
 
 void CDownloads::Clear(bool bShutdown)
 {
@@ -293,7 +284,6 @@ void CDownloads::CloseTransfers()
 //////////////////////////////////////////////////////////////////////
 // CDownloads list access
 
-
 INT_PTR CDownloads::GetCount(BOOL bActiveOnly) const
 {
 	if ( ! bActiveOnly )
@@ -313,21 +303,6 @@ INT_PTR CDownloads::GetCount(BOOL bActiveOnly) const
 
 	return nCount;
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 uint32_t CDownloads::GetTryingCount(bool bTorrentsOnly, uint32_t nLimit) const
 {
@@ -401,7 +376,6 @@ BOOL CDownloads::Check(CDownloadSource* pSource) const
 
 	return FALSE;
 }
-
 
 CDownload* CDownloads::FindBySDName(const std::wstring& sSDName) const
 {
@@ -544,7 +518,6 @@ CDownload* CDownloads::FindByMD5(const Hashes::Md5Hash& oMD5, BOOL bSharedOnly) 
 	return NULL;
 }
 
-
 //////////////////////////////////////////////////////////////////////
 // CDownloads serialization ID
 
@@ -615,7 +588,6 @@ BOOL CDownloads::Move(CDownload* pDownload, int32_t nDelta)
 
 	return TRUE;
 }
-
 
 BOOL CDownloads::Reorder(CDownload* pDownload, CDownload* pBefore)
 {
@@ -1092,7 +1064,6 @@ CDownload* CDownloads::Load(const std::wstring& strPath)
 		{
 			if ( ! Settings.BitTorrent.AutoSeed )
 			{
-				wprintf( L"Cleared download \"%s\".\n", pDownload->m_sName.c_str() );
 				DeleteFileEx( strPath.c_str(), FALSE, TRUE, TRUE );
 				DeleteFileEx( ( strPath + L".sav" ).c_str(), FALSE, FALSE, TRUE );
 				DeleteFileEx( ( strPath + L".png" ).c_str(), FALSE, FALSE, TRUE );
@@ -1107,7 +1078,6 @@ CDownload* CDownloads::Load(const std::wstring& strPath)
 	}
 	else
 	{
-		wprintf( L"Cleared download \"%s\".\n", (  pDownload->m_sName.empty() ? strPath : pDownload->m_sName  ).c_str() );
 		DeleteFileEx( strPath.c_str(), FALSE, TRUE, TRUE );
 		DeleteFileEx( ( strPath + L".sav" ).c_str(), FALSE, FALSE, TRUE );
 		DeleteFileEx( ( strPath + L".png" ).c_str(), FALSE, FALSE, TRUE );

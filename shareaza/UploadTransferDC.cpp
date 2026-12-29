@@ -18,7 +18,6 @@
 #define UPLOAD_BUSY			L"$MaxedOut|"
 #define UPLOAD_QUEUE		L"$MaxedOut {}|"
 
-
 CUploadTransferDC::CUploadTransferDC(CDCClient* pClient)
 	: CUploadTransfer	( PROTOCOL_DC )
 	, m_pClient			( pClient )
@@ -89,7 +88,6 @@ void CUploadTransferDC::OnDropped()
 {
 	if ( m_nState == upsQueued )
 	{
-		wprintf( L"Upload connection to %s was lost, preserving queue position.\n", m_sAddress.c_str() );
 	}
 	else
 	{
@@ -172,7 +170,6 @@ BOOL CUploadTransferDC::OnWrite()
 
 			m_pBaseFile->AddFragment( m_nOffset, m_nLength );
 
-			wprintf( L"Finished uploading part of \"%s\" to %s.\n", m_oFile.m_sName.c_str(), m_sAddress.c_str() );
 		}
 		else
 		{
@@ -316,8 +313,6 @@ BOOL CUploadTransferDC::OnUpload(const std::string& strType, const std::string& 
 		return FALSE;
 	}
 
-	wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), AnsiDecode(strFilename.c_str()).c_str() );
-
 	m_pClient->SendCommand( FILE_NOT_AVAILABLE );
 
 	return TRUE;
@@ -363,7 +358,6 @@ BOOL CUploadTransferDC::RequestFile(CLibraryFile* pFile, QWORD nOffset, QWORD nL
 
 	if ( ! UploadQueues.CanUpload( PROTOCOL_DC, pFile, FALSE ) )
 	{
-		wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 
 		m_pClient->SendCommand( FILE_NOT_AVAILABLE );
 
@@ -379,7 +373,6 @@ BOOL CUploadTransferDC::RequestFile(CLibraryFile* pFile, QWORD nOffset, QWORD nL
 
 	if ( m_nLength > m_oFile.m_nSize || m_nOffset + m_nLength > m_oFile.m_nSize )
 	{
-		wprintf( L"Upload host %s requested an unsatisfiable range of file \"%s\".\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 
 		m_pClient->SendCommand( FILE_NOT_AVAILABLE );	
 
@@ -416,7 +409,6 @@ BOOL CUploadTransferDC::RequestFile(CLibraryFile* pFile, QWORD nOffset, QWORD nL
 	else if ( nPosition > 0 )
 	{
 		// Queued
-		wprintf( L"Too busy to upload \"%s\" to %s, queued at #%i of %i (\"%s\").\n", m_oFile.m_sName.c_str(), m_sAddress.c_str(), nPosition, m_pQueue->GetQueuedCount(), m_pQueue->m_sName.c_str() );
 
 		std::wstring strQueued;
 		strQueued = std::format( UPLOAD_QUEUE, nPosition );
@@ -434,8 +426,6 @@ BOOL CUploadTransferDC::RequestFile(CLibraryFile* pFile, QWORD nOffset, QWORD nL
 		// Unable to queue anywhere
 		UploadQueues.Dequeue( this );
 		assert( m_pQueue == NULL );
-
-		wprintf( L"Refusing upload of \"%s\" to %s (%s), all matching queues are full.\n", m_oFile.m_sName.c_str(), m_sAddress.c_str(), m_sUserAgent.c_str() );
 
 		m_pClient->SendCommand( UPLOAD_BUSY );
 
@@ -472,8 +462,6 @@ BOOL CUploadTransferDC::SendFile()
 		PostCoreEvent( CORE_NOW_UPLOADING, 0, (uintptr_t)new std::wstring( m_pBaseFile->m_sPath ) );
 	}
 	
-	wprintf( L"Sending upload content range %I64i-%I64i from \"%s\" to host %s (%s).\n", m_nOffset, m_nOffset + m_nLength - 1, m_oFile.m_sName.c_str(), m_sAddress.c_str(), m_sUserAgent.c_str() );
-
 	return TRUE;
 }
 
@@ -486,8 +474,6 @@ BOOL CUploadTransferDC::RequestTigerTree(CLibraryFile* pFile, QWORD nOffset, QWO
 		assert( FALSE );
 		return FALSE;
 	}
-
-	wprintf( L"Uploading tiger-tree data for \"%s\" to %s.\n", m_oFile.m_sName.c_str(), m_sAddress.c_str() );
 
 	const CTigerTree* pTigerTree = pFile->GetTigerTree();
 	if ( ! pTigerTree )
@@ -539,8 +525,6 @@ BOOL CUploadTransferDC::RequestTigerTree(CLibraryFile* pFile, QWORD nOffset, QWO
 BOOL CUploadTransferDC::RequestFileList(BOOL bFile, BOOL bZip, const std::string& strFilename, QWORD nOffset, QWORD nLength)
 {
 	m_pXML.Clear();
-
-	wprintf( L"Upload host %s (%s) sent a browse user request, responding...\n", m_sAddress.c_str(), m_sUserAgent.c_str() );
 
 	BOOL bBZip = bFile && ( strFilename == "files.xml.bz2" );
 	m_oFile.m_sName = ( bFile ? std::wstring( L"/" ) : AnsiDecode(strFilename.c_str()).c_str() );

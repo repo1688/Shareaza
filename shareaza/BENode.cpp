@@ -200,7 +200,6 @@ CBENode* CBENode::GetNode(const LPBYTE pKey, int32_t nKey) const
 	return NULL;
 }
 
-
 //////////////////////////////////////////////////////////////////////
 // CBENode Extract a string from a node under this one. (Checks both normal and .utf-8)
 
@@ -344,7 +343,7 @@ const std::wstring CBENode::Encode() const
 		break;
 
 	case beInt:
-		sOutput += std::format( L"{}", m_nValue );
+		sOutput += std::to_wstring( m_nValue );
 		break;
 
 	case beList:

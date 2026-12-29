@@ -278,7 +278,6 @@ BOOL CShareazaURL::ParseHTTP(const wchar_t* pszURL, BOOL bResolve)
 		}
 	}
 
-	
 	BOOL bResult = 0;
 	SOCKADDR_IN6 pHost = {};
 	if ( bResult = IPv6FromString( m_sAddress.c_str(), &pHost ) )
@@ -357,7 +356,6 @@ BOOL CShareazaURL::ParseHTTPS(const wchar_t* pszURL, BOOL bResolve)
 		}
 	}
 
-
 	BOOL bResult = 0;
 	SOCKADDR_IN6 pHost = {};
 	if (bResult = IPv6FromString( m_sAddress.c_str(), &pHost))
@@ -384,7 +382,6 @@ BOOL CShareazaURL::ParseHTTPS(const wchar_t* pszURL, BOOL bResolve)
 
 	return bResult;
 }
-
 
 //////////////////////////////////////////////////////////////////////
 // CShareazaURL FTP
@@ -522,7 +519,6 @@ BOOL CShareazaURL::ParseED2KFTP(const wchar_t* pszURL, BOOL bResolve)
 	return bResult;
 }
 
-
 //////////////////////////////////////////////////////////////////////
 // CShareazaURL DC
 
@@ -639,7 +635,6 @@ BOOL CShareazaURL::ParseBTC(const wchar_t* pszURL, BOOL bResolve)
 
 	return bResult;
 }
-
 
 //////////////////////////////////////////////////////////////////////
 // CShareazaURL parse "magnet:" URLs
@@ -1077,36 +1072,36 @@ BOOL CShareazaURL::ParseDonkey(const wchar_t* pszURL)
 //////////////////////////////////////////////////////////////////////
 // CShareazaURL parse eDonkey2000 file URL
 
+static BOOL PopUrlPart(std::wstring& strURL, std::wstring& strPart)
+{
+	int32_t nSep = strURL.find( '|' );
+	if ( nSep < 0 ) return FALSE;
+	strPart = strURL.substr( 0, nSep );
+	strURL = strURL.substr( std::min( size_t( nSep + 1 ), strURL.size() ) );
+	return TRUE;
+}
+
 BOOL CShareazaURL::ParseDonkeyFile(const wchar_t* pszURL)
 {
 	std::wstring strURL( pszURL ), strPart;
 	int32_t nSep;
 
 	// Name
-	nSep = strURL.find(  '|'  );
-	if ( nSep < 0 ) return FALSE;
-	strPart	= strURL.substr( 0,  nSep  );
-	strURL	= strURL.substr( std::min( size_t(  nSep + 1  ), strURL.size() ) );
+	if ( ! PopUrlPart( strURL, strPart ) ) return FALSE;
 
 	m_sName = URLDecode( strPart.c_str() );
 	SafeString( m_sName );
 	if ( m_sName.empty() ) return FALSE;
 
 	// Size
-	nSep = strURL.find(  '|'  );
-	if ( nSep < 0 ) return FALSE;
-	strPart	= strURL.substr( 0,  nSep  );
-	strURL	= strURL.substr( std::min( size_t(  nSep + 1  ), strURL.size() ) );
+	if ( ! PopUrlPart( strURL, strPart ) ) return FALSE;
 
 	QWORD nSize = 0;
 	if ( swscanf_s( strPart.c_str(), L"%I64u", &nSize ) != 1 || nSize == 0 ) return FALSE;
 	m_nSize = nSize;
 
 	// Hash
-	nSep = strURL.find(  '|'  );
-	if ( nSep < 0 ) return FALSE;
-	strPart	= strURL.substr( 0,  nSep  );
-	strURL	= strURL.substr( std::min( size_t(  nSep + 1  ), strURL.size() ) );
+	if ( ! PopUrlPart( strURL, strPart ) ) return FALSE;
 
 	m_oED2K.fromString( strPart.c_str() );
 
@@ -1236,19 +1231,13 @@ BOOL CShareazaURL::ParsePioletFile(const wchar_t* pszURL)
 	std::wstring strURL( pszURL ), strPart;
 	int32_t nSep;
 
-	nSep = strURL.find(  '|'  );
-	if ( nSep < 0 ) return FALSE;
-	strPart	= strURL.substr( 0,  nSep  );
-	strURL	= strURL.substr( std::min( size_t(  nSep + 1  ), strURL.size() ) );
+	if ( ! PopUrlPart( strURL, strPart ) ) return FALSE;
 
 	m_sName = URLDecode( strPart.c_str() );
 	SafeString( m_sName );
 	if ( m_sName.empty() ) return FALSE;
 
-	nSep = strURL.find(  '|'  );
-	if ( nSep < 0 ) return FALSE;
-	strPart	= strURL.substr( 0,  nSep  );
-	strURL	= strURL.substr( std::min( size_t(  nSep + 1  ), strURL.size() ) );
+	if ( ! PopUrlPart( strURL, strPart ) ) return FALSE;
 
 	QWORD nSize = 0;
 	if ( swscanf_s( strPart.c_str(), L"%I64u", &nSize ) != 1 || nSize == 0 ) return FALSE;

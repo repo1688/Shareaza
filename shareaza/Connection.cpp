@@ -11,9 +11,6 @@
 #include "Buffer.h"
 #include "VendorCache.h"
 
-
-
-
 //////////////////////////////////////////////////////////////////////
 // CConnection construction
 
@@ -119,7 +116,6 @@ void CConnection::LogOutgoing()
 	if ( pOutput->m_nLength )
 	{
 		std::string msg( (const char*)pOutput->m_pBuffer, pOutput->m_nLength );
-		wprintf( L"%s << %s\n", m_sAddress.c_str(), WideFromAscii( msg.c_str() ).c_str() );
 	}
 }
 
@@ -162,7 +158,6 @@ BOOL CConnection::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 	if ( Security.IsDenied( pAddress ) )
 	{
 		// Report that we aren't connecting to this IP address and return false
-		wprintf( L"Security manager barred a connection to %s.\n", WideFromAscii( inet_ntoa( *pAddress ) ).c_str() );
 		return FALSE;
 	}
 
@@ -179,17 +174,14 @@ BOOL CConnection::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 	m_pHost.sin_port	= htons( nPort );					// Copy the port number into the m_pHost structure
 	m_sAddress			= WideFromAscii( inet_ntoa( m_pHost.sin_addr ) );	// Save the IP address as a string of text
 
-
 	// Create a socket and store it in m_hSocket
 	m_hSocket = socket( PF_INET, SOCK_STREAM, IPPROTO_TCP );
 	if ( ! IsValid() )	// Now, make sure it has been created
 	{
-		wprintf( L"Failed to create socket. (1st Try)\n" );
 		// Second attempt
 		m_hSocket = socket( PF_INET, SOCK_STREAM, IPPROTO_TCP );
 		if ( ! IsValid() )
 		{
-			wprintf( L"Failed to create socket. (2nd Try)\n" );
 			return FALSE;
 		}
 	}
@@ -281,12 +273,10 @@ BOOL CConnection::ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort)
 	m_hSocket = socket( AF_INET6, SOCK_STREAM, IPPROTO_TCP );
 	if ( ! IsValid() )	// Now, make sure it has been created
 	{
-		wprintf( L"Failed to create socket. (1st Try)\n" );
 		// Second attempt
 		m_hSocket = socket( AF_INET6, SOCK_STREAM, IPPROTO_TCP );
 		if ( ! IsValid() )
 		{
-			wprintf( L"Failed to create socket. (2nd Try)\n" );
 			return FALSE;
 		}
 	}
@@ -351,7 +341,6 @@ BOOL CConnection::SSLConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 	if (Security.IsDenied(pAddress))
 	{
 		// Report that we aren't connecting to this IP address and return false
-		wprintf( L"Security manager barred a connection to %s.\n", WideFromAscii( inet_ntoa( *pAddress ) ).c_str() );
 		return FALSE;
 	}
 
@@ -368,17 +357,14 @@ BOOL CConnection::SSLConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 	m_pHost.sin_port = htons(nPort);					// Copy the port number into the m_pHost structure
 	m_sAddress = WideFromAscii(inet_ntoa(m_pHost.sin_addr));	// Save the IP address as a string of text
 
-
 	// Create a socket and store it in m_hSocket
 	m_hSocket = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
 	if (!IsValid())	// Now, make sure it has been created
 	{
-		wprintf( L"Failed to create socket. (1st Try)\n" );
 		// Second attempt
 		m_hSocket = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
 		if (!IsValid())
 		{
-			wprintf( L"Failed to create socket. (2nd Try)\n" );
 			return FALSE;
 		}
 	}
@@ -432,12 +418,9 @@ BOOL CConnection::SSLConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 	// Perform the native OpenSSL TLS handshake on the connected socket
 	if ( ! StartTLS() )
 	{
-		wprintf( L"SSL_connect failed\n" );
 		CNetwork::CloseSocket(m_hSocket, true);
 		return FALSE;
 	}
-
-	wprintf( L"SSL context created\n" );
 
 	CreateBuffers();
 
@@ -523,7 +506,6 @@ BOOL CConnection::StartTLS()
 	if ( nError == SSL_ERROR_WANT_READ || nError == SSL_ERROR_WANT_WRITE )
 		return TRUE;
 
-	wprintf( L"SSL_connect failed (OpenSSL error %d).\n", nError );
 		SSL_free( sslConnection );
 		sslConnection = NULL;
 		m_bTLSHandshaked = FALSE;
@@ -558,12 +540,10 @@ BOOL CConnection::SSLConnectTo(const IN6_ADDR* pAddress, uint16_t nPort)
 	m_hSocket = socket(AF_INET6, SOCK_STREAM, IPPROTO_TCP);
 	if (!IsValid())	// Now, make sure it has been created
 	{
-		wprintf( L"Failed to create socket. (1st Try)\n" );
 		// Second attempt
 		m_hSocket = socket(AF_INET6, SOCK_STREAM, IPPROTO_TCP);
 		if (!IsValid())
 		{
-			wprintf( L"Failed to create socket. (2nd Try)\n" );
 			return FALSE;
 		}
 	}
@@ -625,7 +605,6 @@ void CConnection::AcceptFrom(SOCKET hSocket, SOCKADDR_IN* pHost)
 	m_pHost			= *pHost;							// Copy the remote IP address into this object
 	m_sAddress		= WideFromAscii( inet_ntoa( m_pHost.sin_addr ) );	// Store it as a string also
 
-
 	// Make new input and output buffer objects
 	assert( m_pInput == NULL );
 	assert( m_pOutput == NULL );
@@ -652,7 +631,6 @@ void CConnection::AcceptFrom(SOCKET hSocket, SOCKADDR_IN6* pHost)
 	m_hSocket		= hSocket;							// Keep the socket here
 	m_pHostIPv6		= *pHost;							// Copy the remote IP address into this object
 	m_sAddress		= IPv6ToString( &m_pHostIPv6.sin6_addr );	// Store it as a string also
-
 
 	// Make new input and output buffer objects
 	assert( m_pInput == NULL );
@@ -689,12 +667,9 @@ void CConnection::Close(const wchar_t* pszReason)
 			sComment = std::format( L"Client {{}} has a prohibited user agent \"{{}}\", banning.", m_sAddress.c_str(), m_sUserAgent.c_str() );
 			Security.Ban( &m_pHost.sin_addr, ban2Hours, FALSE, sComment.c_str() );
 
-			wprintf( L"Client %s has a prohibited user agent \"%s\", banning.\n", m_sAddress.c_str(), m_sUserAgent.c_str() );
 		}
 		else if ( wcscmp( pszReason, L"Connection to %s rejected (%s)." ) == 0 )
 			wprintf( L"Connection to %s rejected (%s).\n", m_sAddress.c_str(), m_sUserAgent.c_str() );
-		else
-			wprintf( pszReason, m_sAddress.c_str() );
 	}
 
 	if ( sslConnection != NULL )
@@ -1009,14 +984,12 @@ BOOL CConnection::OnSSLRead()
 		nLimit -= nRead;	// Adjust the limit
 	}
 
-
 	// If some bytes were read, add # bytes to bandwidth meter
 	if (nTotal) m_mInput.Add(nTotal, tNow);
 
 	// Report success
 	return TRUE;
 }
-
 
 //////////////////////////////////////////////////////////////////////
 // CConnection write event handler
@@ -1149,14 +1122,12 @@ BOOL CConnection::OnSSLWrite()
 	// Remove sent bytes from the buffer
 	m_pOutput->Remove(nTotal);
 
-
 	// If some bytes were sent, add # bytes to bandwidth meter
 	if (nTotal) m_mOutput.Add(nTotal, tNow);
 
 	// Report success
 	return TRUE;
 }
-
 
 //////////////////////////////////////////////////////////////////////
 // CConnection measure
@@ -1260,7 +1231,6 @@ BOOL CConnection::ReadHeaders()
 // Returns true to have ReadHeaders keep going
 BOOL CConnection::OnHeaderLine(std::wstring& strHeader, std::wstring& strValue)
 {
-	wprintf( L"%s >> %s: %s\n", m_sAddress.c_str(), strHeader.c_str(), strValue.c_str() );
 
 	// It's the user agent header
 	if ( _wcsicmp( strHeader.c_str(), L"User-Agent" ) == 0 )

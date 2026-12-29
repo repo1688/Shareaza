@@ -199,7 +199,6 @@ void CEDPacket::WriteEDString(const wchar_t* psz, BOOL bUnicode)
 	}
 }
 
-
 void CEDPacket::WriteLongEDString(const wchar_t* psz, BOOL bUnicode)
 {
 	if ( bUnicode )
@@ -1152,7 +1151,7 @@ std::wstring CEDTag::ToString() const
 				(uint8_t)( ( m_nValue >> 7  ) & 0x07 ),
 				(uint8_t)(   m_nValue         & 0x7f ) );
 		else
-			strOutput += std::format( L"{}", m_nValue );
+			strOutput += std::to_wstring( m_nValue );
 		break;
 	}
 
@@ -1385,7 +1384,6 @@ BOOL CEDTag::Read(CEDPacket* pPacket, BOOL bUnicode)
 		}
 		else
 		{
-			wprintf( L"Unrecognised ED2K tag type 0x%02x\n", m_nType );
 			return FALSE;
 		}
 	}
@@ -1527,7 +1525,6 @@ BOOL CEDTag::Read(HANDLE hFile)
 		}
 		else
 		{
-			wprintf( L"Unrecognised ED2K tag type 0x%02x\n", m_nType );
 			return FALSE;
 		}
 	}

@@ -1,4 +1,5 @@
 #include "StdAfx.h"
+#include <commctrl.h>
 #include "Shareaza.h"
 #include "Settings.h"
 #include "Schema.h"
@@ -190,12 +191,12 @@ void CSchemaMember::SetValueTo(CXMLElement* pBase, const std::wstring& strValue,
 			switch ( swscanf_s( strNewValue.c_str(), L"%lu:%lu:%lu", &a, &b, &c ) )
 			{
 			case 3:
-				strNewValue = std::format( L"{}",  ( a * 3600 + b * 60 + c )  ); // HH:MM:SS -> seconds
+				strNewValue = std::to_wstring( ( a * 3600 + b * 60 + c ) ); // HH:MM:SS -> seconds
 				SetValueTo( pBase, strNewValue );
 				return;
 
 			case 2:
-				strNewValue = std::format( L"{}",  ( a * 60 + b )  ); // MM:SS -> seconds
+				strNewValue = std::to_wstring( ( a * 60 + b ) ); // MM:SS -> seconds
 				SetValueTo( pBase, strNewValue );
 				return;
 
@@ -229,7 +230,7 @@ void CSchemaMember::SetValueTo(CXMLElement* pBase, const std::wstring& strValue,
 			strNewValue.erase( strNewValue.find_last_not_of( L"kHz" ) + 1 );
 			if ( swscanf_s( strNewValue.c_str(), L"%f", &f ) == 1 )
 			{
-				strNewValue = std::format( L"{}",  (uint32_t)( f * 1000 )  ); // kHZ -> Hz
+				strNewValue = std::to_wstring( (uint32_t)( f * 1000 ) ); // kHZ -> Hz
 				SetValueTo( pBase, strNewValue );
 				return;
 			}
@@ -400,7 +401,6 @@ BOOL CSchemaMember::LoadDisplay(const CXMLElement* pDisplay)
 		m_nFormat = smfBitrate;
 	else if ( _wcsicmp( strFormat.c_str(), L"frequency" ) == 0 )
 		m_nFormat = smfFrequency;
-	
 	
 	if ( _wcsicmp( strAlign.c_str(), L"left" ) == 0 )
 		m_nColumnAlign = LVCFMT_LEFT;

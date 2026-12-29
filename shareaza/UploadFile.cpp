@@ -4,7 +4,6 @@
 #include "UploadTransfer.h"
 #include "FragmentedFile.h"
 
-
 //////////////////////////////////////////////////////////////////////
 // CUploadFile construction
 

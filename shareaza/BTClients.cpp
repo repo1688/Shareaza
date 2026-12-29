@@ -9,7 +9,6 @@
 
 CBTClients BTClients;
 
-
 //////////////////////////////////////////////////////////////////////
 // CBTClients construction
 
@@ -43,7 +42,6 @@ BOOL CBTClients::OnAccept(CConnection* pConnection)
 {
 	if ( ! Network.IsConnected() || ( Settings.Connection.RequireForTransfers && ! Settings.BitTorrent.EnableToday ) )
 	{
-		wprintf( L"BitTorrent coupling with %s was dropped.\n", pConnection->m_sAddress.c_str() );
 		return FALSE;
 	}
 
@@ -55,8 +53,6 @@ BOOL CBTClients::OnAccept(CConnection* pConnection)
 			pClient->AttachTo( pConnection );
 		}
 	}
-	else
-		wprintf( L"Rejecting %s connection from %s, network core overloaded.\n", protocolNames[ PROTOCOL_BT ], pConnection->m_sAddress.c_str() );
 
 	return FALSE;
 }

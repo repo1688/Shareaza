@@ -4,7 +4,6 @@
 #include "Schema.h"
 #include "Registry.h"
 
-
 #define Kilo	( 1024 )
 #define Mega	( Kilo * 1024 )
 #define Giga	( Mega * 1024 )
@@ -17,7 +16,6 @@
 #define fTera	( fGiga * 1024.0 )
 #define fPeta	( fTera * 1024.0 )
 #define fExa	( fPeta * 1024.0 )
-
 
 CSettings Settings;
 
@@ -49,7 +47,6 @@ void CSettings::Load()
 
 	Add( L"Settings", L"IgnoreXPsp2", &General.IgnoreXPsp2, false );
 	Add( L"Settings", L"Language", &General.Language, L"en" );
-
 
 	Add( L"Library", L"CreateGhosts", &Library.CreateGhosts, true );
 	Add( L"Library", L"GhostLimit", &Library.GhostLimit, 1000, 1, 0, 100000, L" files" );
@@ -88,7 +85,6 @@ void CSettings::Load()
 	Add( L"Search", L"GeneralThrottle", &Search.GeneralThrottle, 200, 1, 200, 1000, L" ms" );
 	Add( L"Search", L"SchemaTypes", &Search.SchemaTypes, true );
 	Add( L"Search", L"SpamFilterThreshold", &Search.SpamFilterThreshold, 20, 1, 0, 100, L"%" );
-
 
 	Add( L"Connection", L"ConnectThrottle", &Connection.ConnectThrottle, 250, 1, 0, 5000, L" ms" );
 	Add( L"Connection", L"DeleteUPnPPorts", &Connection.DeleteUPnPPorts, true );
@@ -355,7 +351,6 @@ void CSettings::Load()
 
 	Add( L"Experimental", L"EnableDIPPSupport", &Experimental.EnableDIPPSupport, false );
 
-
 	// Load settings
 	for ( auto& pItem : m_pItems )
 		pItem->Load();
@@ -440,8 +435,6 @@ void CSettings::Save()
 	CRegistry::EndBatch();
 }
 
-
-
 const std::wstring CSettings::SmartSpeed(QWORD nVolume, int32_t nVolumeUnits, bool bTruncate) const
 {
 	return SmartVolume( nVolume * nVolumeUnits / Bytes, Bytes, bTruncate ) + L"/s";
@@ -487,7 +480,6 @@ const std::wstring CSettings::SmartVolume(QWORD nVolume, int32_t nVolumeUnits, b
 	}
 	return strVolume;
 }
-
 
 //////////////////////////////////////////////////////////////////////
 // CSettings::CheckBandwidth

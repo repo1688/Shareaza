@@ -26,6 +26,23 @@
 
 CDatagrams Datagrams;
 
+static uint8_t SGPHostHash(const SOCKADDR_IN* pHost, uint32_t nSequence)
+{
+	return uint8_t( ( pHost->sin_addr.S_un.S_un_b.s_b1
+		+ pHost->sin_addr.S_un.S_un_b.s_b2
+		+ pHost->sin_addr.S_un.S_un_b.s_b3
+		+ pHost->sin_addr.S_un.S_un_b.s_b4
+		+ pHost->sin_port
+		+ nSequence ) & 0xff );
+}
+
+static uint8_t SGPHostHash(const SOCKADDR_IN6* pHost, uint32_t nSequence)
+{
+	uint32_t nSum = pHost->sin6_port + nSequence;
+	for ( int i = 0 ; i < 16 ; ++i ) nSum += pHost->sin6_addr.u.Byte[ i ];
+	return uint8_t( nSum & 0xff );
+}
+
 
 //////////////////////////////////////////////////////////////////////
 // CDatagrams construction
@@ -84,12 +101,10 @@ BOOL CDatagrams::Listen()
 	m_hSocket[ 0 ] = socket( PF_INET, SOCK_DGRAM, IPPROTO_UDP );
 	if ( m_hSocket[ 0 ] == INVALID_SOCKET )	// Now, make sure it has been created
 	{
-		wprintf( L"Failed to create UDP socket. (1st Try)\n" );
 		// Second attempt
 		m_hSocket[ 0 ] = socket( PF_INET, SOCK_DGRAM, IPPROTO_UDP );
 		if ( m_hSocket[ 0 ] == INVALID_SOCKET )
 		{
-			wprintf( L"Failed to create UDP socket. (2nd Try)\n" );
 			return FALSE;
 		}
 	}
@@ -130,7 +145,6 @@ BOOL CDatagrams::Listen()
 	// First attempt to bind socket
 	if ( bind( m_hSocket[ 0 ], (SOCKADDR*)&saHost, sizeof( saHost ) ) != 0 )
 	{
-		wprintf( L"Can't bind to %s port %i for incoming connections. Incoming connections will not be supported.\n", WideFromAscii( inet_ntoa( saHost.sin_addr  ) ).c_str(), htons( saHost.sin_port ) );
 
 		if ( saHost.sin_addr.s_addr == INADDR_ANY )
 			return FALSE;
@@ -139,12 +153,9 @@ BOOL CDatagrams::Listen()
 		saHost.sin_addr.s_addr = INADDR_ANY;
 		if ( bind( m_hSocket[ 0 ], (SOCKADDR*)&saHost, sizeof( saHost ) ) != 0 )
 		{
-			wprintf( L"Can't bind to %s port %i for incoming connections. Incoming connections will not be supported.\n", WideFromAscii( inet_ntoa( saHost.sin_addr  ) ).c_str(), htons( saHost.sin_port ) );
 			return FALSE;
 		}
 	}
-
-	wprintf( L"Listening for UDP datagrams on %s port %i.\n", WideFromAscii( inet_ntoa( saHost.sin_addr  ) ).c_str(), htons( saHost.sin_port ) );
 
 	UVWakeup.Watch( m_hSocket[ 0 ], Network.GetWakeupEvent(), UV_READABLE );
 
@@ -160,7 +171,6 @@ BOOL CDatagrams::Listen()
 			if ( setsockopt( m_hSocket[ 1 ], SOL_SOCKET, SO_BROADCAST, (const char*)&bBoradcast, sizeof( bBoradcast ) ) == 0 &&
 				 bind( m_hSocket[ 1 ], (SOCKADDR*)&saBcastHost, sizeof( saBcastHost ) ) == 0 )
 			{
-				wprintf( L"Listening for UDP datagrams on %s port %i.\n", WideFromAscii( inet_ntoa( saBcastHost.sin_addr  ) ).c_str(), htons( saBcastHost.sin_port ) );
 				UVWakeup.Watch( m_hSocket[ 1 ], Network.GetWakeupEvent(), UV_READABLE );
 			}
 			else
@@ -225,7 +235,6 @@ BOOL CDatagrams::Listen()
 							 setsockopt( m_hSocket[ i ], IPPROTO_IP, IP_MULTICAST_TTL, (const char*)&bTTL, sizeof( bTTL ) ) == 0 &&
 							 setsockopt( m_hSocket[ i ], IPPROTO_IP, IP_ADD_MEMBERSHIP, (const char*)&mr[ i ], sizeof( ip_mreq ) ) == 0 )
 						{
-							wprintf( L"Listening for UDP datagrams on %s port %i.\n", WideFromAscii( inet_ntoa( mr[ i ].imr_multiaddr  ) ).c_str(), htons( saMcastHost.sin_port ) );
 
 							UVWakeup.Watch( m_hSocket[ i ], Network.GetWakeupEvent(), UV_READABLE );
 						}
@@ -300,17 +309,12 @@ BOOL CDatagrams::ListenIPv6()
 	// First attempt to bind socket
 	if ( bind( m_hSocketIPv6, (SOCKADDR*)&saHost, sizeof( saHost ) ) != 0 )
 	{
-		wprintf( L"Can't bind to %s port %i for incoming connections. Incoming connections will not be supported.\n", std::wstring( IPv6ToString( &saHost.sin6_addr ) ).c_str(), htons( saHost.sin6_port ) );
-
 
 		if ( bind( m_hSocketIPv6, (SOCKADDR*)&saHost, sizeof( saHost ) ) != 0 )
 		{
-			wprintf( L"Can't bind to %s port %i for incoming connections. Incoming connections will not be supported.\n", std::wstring( IPv6ToString( &saHost.sin6_addr ) ).c_str(), htons( saHost.sin6_port ) );
 			return FALSE;
 		}
 	}
-
-	wprintf( L"Listening for UDP datagrams on %s port %i.\n", std::wstring( IPv6ToString( &saHost.sin6_addr ) ).c_str(), htons( saHost.sin6_port ) );
 
 	UVWakeup.Watch( m_hSocketIPv6, Network.GetWakeupEvent(), UV_READABLE );
 
@@ -381,7 +385,6 @@ BOOL CDatagrams::ReserveOutput(CPacket* pPacket, BOOL bRelease)
 		if ( m_pOutputLast == NULL )
 		{
 			if ( bRelease ) pPacket->Release();
-			wprintf( L"CDatagrams output frames exhausted.\n" );
 			return FALSE;
 		}
 		Remove( m_pOutputLast );
@@ -390,7 +393,6 @@ BOOL CDatagrams::ReserveOutput(CPacket* pPacket, BOOL bRelease)
 	if ( m_pBufferFree == NULL )
 	{
 		if ( bRelease ) pPacket->Release();
-		wprintf( L"CDatagrams output frames really exhausted.\n" );
 		return FALSE;
 	}
 
@@ -470,17 +472,11 @@ BOOL CDatagrams::Send(const SOCKADDR_IN* pHost, CPacket* pPacket, BOOL bRelease,
 	m_pBufferFree = m_pBufferFree->m_pNext;
 	m_nBufferFree--;
 
-	uint8_t nHash	= uint8_t( ( pHost->sin_addr.S_un.S_un_b.s_b1
-				+ pHost->sin_addr.S_un.S_un_b.s_b2
-				+ pHost->sin_addr.S_un.S_un_b.s_b3
-				+ pHost->sin_addr.S_un.S_un_b.s_b4
-				+ pHost->sin_port
-				+ pDG->m_nSequence ) & 0xff );
+	uint8_t nHash = SGPHostHash( pHost, pDG->m_nSequence );
 
 	AttachOutput( pDG, nHash, pToken );
 
 #ifdef DEBUG_UDP
-	wprintf( L"UDP: Queued SGP (#%i) x%i for %s:%lu\n", pDG->m_nSequence, pDG->m_nCount, WideFromAscii( inet_ntoa( pDG->m_pHost.sin_addr  ) ).c_str(), htons( pDG->m_pHost.sin_port ) );
 #endif
 
 	pPacket->SmartDump( pHost, TRUE, TRUE );
@@ -535,29 +531,11 @@ BOOL CDatagrams::Send(const SOCKADDR_IN6* pHost, CPacket* pPacket, BOOL bRelease
 	m_pBufferFree = m_pBufferFree->m_pNext;
 	m_nBufferFree--;
 
-	uint8_t nHash	= uint8_t( ( pHost->sin6_addr.u.Byte[0]
-				+ pHost->sin6_addr.u.Byte[1]
-				+ pHost->sin6_addr.u.Byte[2]
-				+ pHost->sin6_addr.u.Byte[3]
-				+ pHost->sin6_addr.u.Byte[4]
-				+ pHost->sin6_addr.u.Byte[5]
-				+ pHost->sin6_addr.u.Byte[6]
-				+ pHost->sin6_addr.u.Byte[7]
-				+ pHost->sin6_addr.u.Byte[8]
-				+ pHost->sin6_addr.u.Byte[9]
-				+ pHost->sin6_addr.u.Byte[10]
-				+ pHost->sin6_addr.u.Byte[11]
-				+ pHost->sin6_addr.u.Byte[12]
-				+ pHost->sin6_addr.u.Byte[13]
-				+ pHost->sin6_addr.u.Byte[14]
-				+ pHost->sin6_addr.u.Byte[15]
-				+ pHost->sin6_port
-				+ pDG->m_nSequence ) & 0xff );
+	uint8_t nHash = SGPHostHash( pHost, pDG->m_nSequence );
 
 	AttachOutput( pDG, nHash, pToken );
 
 #ifdef DEBUG_UDP
-	wprintf( L"UDP: Queued SGP (#%i) x%i for %s:%lu\n", pDG->m_nSequence, pDG->m_nCount, WideFromAscii( inet_ntoa( pDG->m_pHost.sin_addr  ) ).c_str(), htons( pDG->m_pHost.sin_port ) );
 #endif
 
 	pPacket->SmartDump( pHost, TRUE, TRUE );
@@ -591,7 +569,6 @@ void CDatagrams::PurgeToken(LPVOID pToken)
 		pDG = pNext;
 	}
 
-	if ( nCount ) wprintf( L"CDatagrams::PurgeToken() = %i\n", nCount );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -721,7 +698,6 @@ BOOL CDatagrams::TryWrite()
 
 #ifdef DEBUG_UDP
 				SGP_HEADER* pTemp = (SGP_HEADER*)pPacket;
-				wprintf( L"UDP: Sending (#%i) %i of %i to %s:%lu\n", pDG->m_nSequence, pTemp->nPart, pTemp->nCount, WideFromAscii( inet_ntoa( pDG->m_pHost.sin_addr  ) ).c_str(), htons( pDG->m_pHost.sin_port ) );
 #endif
 				if( ! pDG->m_bAck ) Remove( pDG );
 
@@ -849,7 +825,6 @@ BOOL CDatagrams::TryRead(int32_t nIndex)
 		{
 			strText += ( ( m_pReadBuffer[ i ] < ' ' ) ? '.' : (char)m_pReadBuffer[ i ] );
 		}
-		wprintf( L"UDP: Received unknown packet (%i bytes) from %s: %s\n", nLength, WideFromAscii( inet_ntoa( pFrom.sin_addr  ) ).c_str(), strText.c_str() );
 		return TRUE;
 	}
 
@@ -895,7 +870,6 @@ BOOL CDatagrams::TryReadIPv6()
 		{
 			strText += ( ( m_pReadBuffer[ i ] < ' ' ) ? '.' : (char)m_pReadBuffer[ i ] );
 		}
-		wprintf( L"UDP: Received unknown packet (%i bytes) from %s: %s\n", nLength, std::wstring( IPv6ToString( &pFrom.sin6_addr ) ).c_str(), strText.c_str() );
 		return TRUE;
 	}
 
@@ -1176,7 +1150,6 @@ BOOL CDatagrams::OnDatagram(const SOCKADDR_IN6* pHost, const uint8_t* pBuffer, u
 BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pHeader, uint32_t nLength)
 {
 #ifdef DEBUG_UDP
-	wprintf( L"UDP: Received SGP (#%i) %i of %i from %s\n", pHeader->nSequence, pHeader->nPart, pHeader->nCount, WideFromAscii( inet_ntoa( pHost->sin_addr  ) ).c_str() );
 #endif
 
 	m_nInFrags++;
@@ -1194,12 +1167,7 @@ BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pHeade
 		CNetwork::SendTo( m_hSocket[ 0 ], (const char*)&pAck, sizeof(pAck), pHost );
 	}
 
-	uint8_t nHash	= uint8_t( ( pHost->sin_addr.S_un.S_un_b.s_b1
-				+ pHost->sin_addr.S_un.S_un_b.s_b2
-				+ pHost->sin_addr.S_un.S_un_b.s_b3
-				+ pHost->sin_addr.S_un.S_un_b.s_b4
-				+ pHost->sin_port
-				+ pHeader->nSequence ) & 0xff );
+	uint8_t nHash = SGPHostHash( pHost, pHeader->nSequence );
 
 	CDatagramIn** pHash = m_pInputHash + ( nHash & DATAGRAM_HASH_MASK );
 
@@ -1303,7 +1271,6 @@ BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pHeade
 BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN6* pHost, const SGP_HEADER* pHeader, uint32_t nLength)
 {
 #ifdef DEBUG_UDP
-	wprintf( L"UDP: Received SGP (#%i) %i of %i from %s\n", pHeader->nSequence, pHeader->nPart, pHeader->nCount, WideFromAscii( inet_ntoa( pHost->sin_addr  ) ).c_str() );
 #endif
 
 	m_nInFrags++;
@@ -1321,24 +1288,7 @@ BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN6* pHost, const SGP_HEADER* pHead
 		CNetwork::SendTo( m_hSocket[ 0 ], (const char*)&pAck, sizeof(pAck), pHost );
 	}
 
-	uint8_t nHash	= uint8_t( ( pHost->sin6_addr.u.Byte[0]
-				+ pHost->sin6_addr.u.Byte[1]
-				+ pHost->sin6_addr.u.Byte[2]
-				+ pHost->sin6_addr.u.Byte[3]
-				+ pHost->sin6_addr.u.Byte[4]
-				+ pHost->sin6_addr.u.Byte[5]
-				+ pHost->sin6_addr.u.Byte[6]
-				+ pHost->sin6_addr.u.Byte[7]
-				+ pHost->sin6_addr.u.Byte[8]
-				+ pHost->sin6_addr.u.Byte[9]
-				+ pHost->sin6_addr.u.Byte[10]
-				+ pHost->sin6_addr.u.Byte[11]
-				+ pHost->sin6_addr.u.Byte[12]
-				+ pHost->sin6_addr.u.Byte[13]
-				+ pHost->sin6_addr.u.Byte[14]
-				+ pHost->sin6_addr.u.Byte[15]
-				+ pHost->sin6_port
-				+ pHeader->nSequence ) & 0xff );
+	uint8_t nHash = SGPHostHash( pHost, pHeader->nSequence );
 
 	CDatagramIn** pHash = m_pInputHash + ( nHash & DATAGRAM_HASH_MASK );
 
@@ -1445,15 +1395,9 @@ BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN6* pHost, const SGP_HEADER* pHead
 BOOL CDatagrams::OnAcknowledgeSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pHeader, uint32_t /*nLength*/)
 {
 #ifdef DEBUG_UDP
-	wprintf( L"UDP: Received SGP ack (#%i) %i from %s\n", pHeader->nSequence, pHeader->nPart, WideFromAscii( inet_ntoa( pHost->sin_addr  ) ).c_str() );
 #endif
 
-	uint8_t nHash	= uint8_t( ( pHost->sin_addr.S_un.S_un_b.s_b1
-				+ pHost->sin_addr.S_un.S_un_b.s_b2
-				+ pHost->sin_addr.S_un.S_un_b.s_b3
-				+ pHost->sin_addr.S_un.S_un_b.s_b4
-				+ pHost->sin_port
-				+ pHeader->nSequence ) & 0xff );
+	uint8_t nHash = SGPHostHash( pHost, pHeader->nSequence );
 
 	CDatagramOut** pHash = m_pOutputHash + ( nHash & DATAGRAM_HASH_MASK );
 
@@ -1473,27 +1417,9 @@ BOOL CDatagrams::OnAcknowledgeSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pH
 BOOL CDatagrams::OnAcknowledgeSGP(const SOCKADDR_IN6* pHost, const SGP_HEADER* pHeader, uint32_t /*nLength*/)
 {
 #ifdef DEBUG_UDP
-	wprintf( L"UDP: Received SGP ack (#%i) %i from %s\n", pHeader->nSequence, pHeader->nPart, WideFromAscii( inet_ntoa( pHost->sin_addr  ) ).c_str() );
 #endif
 
-	uint8_t nHash	= uint8_t( ( pHost->sin6_addr.u.Byte[0]
-				+ pHost->sin6_addr.u.Byte[1]
-				+ pHost->sin6_addr.u.Byte[2]
-				+ pHost->sin6_addr.u.Byte[3]
-				+ pHost->sin6_addr.u.Byte[4]
-				+ pHost->sin6_addr.u.Byte[5]
-				+ pHost->sin6_addr.u.Byte[6]
-				+ pHost->sin6_addr.u.Byte[7]
-				+ pHost->sin6_addr.u.Byte[8]
-				+ pHost->sin6_addr.u.Byte[9]
-				+ pHost->sin6_addr.u.Byte[10]
-				+ pHost->sin6_addr.u.Byte[11]
-				+ pHost->sin6_addr.u.Byte[12]
-				+ pHost->sin6_addr.u.Byte[13]
-				+ pHost->sin6_addr.u.Byte[14]
-				+ pHost->sin6_addr.u.Byte[15]
-				+ pHost->sin6_port
-				+ pHeader->nSequence ) & 0xff );
+	uint8_t nHash = SGPHostHash( pHost, pHeader->nSequence );
 
 	CDatagramOut** pHash = m_pOutputHash + ( nHash & DATAGRAM_HASH_MASK );
 

@@ -43,6 +43,8 @@ public:
 	}
 
 protected:
+	void	CreateCommon(CG2Packet* pPacket, uint16_t nSequence, CBuffer* pBuffer, BOOL bAck);
+
 	BOOL			m_bCompressed;
 	uint32_t			m_nPacket;
 	uint8_t			m_nCount;

@@ -10,7 +10,6 @@
 #include <tinyxml2.h>
 #include "ValueConv.h"
 
-
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithFile construction
 
@@ -178,7 +177,6 @@ void CDownloadWithFile::CloseFile()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithFile clear the file
 
-
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithFile attach the file
 
@@ -302,7 +300,6 @@ uint32_t CDownloadWithFile::MoveFile(const wchar_t* pszDestination, LPPROGRESS_R
 	{
 		std::wstring strMessage;
 		strMessage = std::format( L"Couldn't move download \"{{}}\" to \"{{}}\". Check that the incomplete file is not in use, and that your downloads folder exists and is writable.", GetDisplayName().c_str(), pszDestination );
-		wprintf( L"%s\n", (  strMessage + L" " + GetErrorString( ret )  ).c_str() );
 	}
 	
 	if ( Settings.Downloads.ClearSourcesAfter )
@@ -515,7 +512,6 @@ BOOL CDownloadWithFile::SubmitData(QWORD nOffset, LPBYTE pData, QWORD nLength)
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithFile erase a range
 
-
 BOOL CDownloadWithFile::SetSize(QWORD nSize)
 {
 	m_nSize = nSize;
@@ -533,98 +529,8 @@ BOOL CDownloadWithFile::MakeComplete()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithFile append intrinsic metadata
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithFile serialize
-
-
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithFile verification handler
@@ -641,7 +547,6 @@ BOOL CDownloadWithFile::OnVerify(const CLibraryFile* pFile, TRISTATE bVerified)
 
 	return TRUE;
 }
-
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithFile XML persistence

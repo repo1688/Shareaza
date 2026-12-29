@@ -187,7 +187,6 @@ void CNeighboursWithG1::SendPing()
 		pAddress.sin_port = htons( DEFAULT_G1_MCAST_PORT );
 		Datagrams.Send( &pAddress, pPing, TRUE, NULL, FALSE );
 
-
 		m_tLastPingOut = uv_hrtime();
 	}
 }

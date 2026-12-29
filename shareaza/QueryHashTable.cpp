@@ -13,7 +13,6 @@
 #include "XML.h"
 #include "ZLibWarp.h"
 
-
 //////////////////////////////////////////////////////////////////////
 // CQueryHashTable construction
 
@@ -1124,7 +1123,6 @@ bool CQueryHashTable::CheckHash(const uint32_t nHash) const
 
 	return ! ( *pHash & nMask );
 }
-
 
 //////////////////////////////////////////////////////////////////////
 // CQueryHashTable check query object

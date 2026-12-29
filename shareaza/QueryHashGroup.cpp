@@ -5,7 +5,6 @@
 #include "QueryHashTable.h"
 #include "QueryHashMaster.h"
 
-
 //////////////////////////////////////////////////////////////////////
 // CQueryHashGroup construction
 

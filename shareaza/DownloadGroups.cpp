@@ -13,7 +13,6 @@
 
 CDownloadGroups DownloadGroups;
 
-
 //////////////////////////////////////////////////////////////////////
 // CDownloadGroups construction
 
@@ -231,8 +230,6 @@ BOOL CDownloadGroups::Load()
 			delete pDoc;
 		pDoc = NULL;
 
-			if ( ! bOk )
-				wprintf( L"Failed to load download groups: %s\n", strFile.c_str() );
 		}
 	}
 
@@ -264,7 +261,6 @@ BOOL CDownloadGroups::Save(BOOL bForce)
 		if ( ! SaveXMLDocument( oDoc, strTemp ) )
 		{
 			DeleteFile( strTemp.c_str() );
-			wprintf( L"Failed to save download groups: %s\n", strTemp.c_str() );
 			return FALSE;
 		}
 
@@ -273,14 +269,12 @@ BOOL CDownloadGroups::Save(BOOL bForce)
 	catch ( const CRazaException& )
 	{
 		DeleteFile( strTemp.c_str() );
-		wprintf( L"Failed to save download groups: %s\n", strTemp.c_str() );
 		return FALSE;
 	}
 
 	if ( ! MoveFileEx( strTemp.c_str(), strFile.c_str(), MOVEFILE_COPY_ALLOWED | MOVEFILE_REPLACE_EXISTING ) )
 	{
 		DeleteFile( strTemp.c_str() );
-		wprintf( L"Failed to save download groups: %s\n", strFile.c_str() );
 		return FALSE;
 	}
 

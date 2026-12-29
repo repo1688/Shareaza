@@ -20,7 +20,6 @@
 #include "Uploads.h"
 #include "VendorCache.h"
 
-
 //////////////////////////////////////////////////////////////////////
 // CBTClient construction
 
@@ -49,9 +48,6 @@ CBTClient::CBTClient()
 	m_sUserAgent = protocolNames[ PROTOCOL_BT ];
 	m_mInput.pLimit = m_mOutput.pLimit = &Settings.Bandwidth.Request;
 
-	if ( Settings.General.DebugBTSources )
-		wprintf( L"Adding BT client to collection: %s\n", m_sAddress.c_str() );
-
 	BTClients.Add( this );
 }
 
@@ -61,9 +57,6 @@ CBTClient::~CBTClient()
 	assert( m_pDownloadTransfer == NULL );
 	assert( m_pDownload == NULL );
 	assert( m_pUploadTransfer == NULL );
-
-	if ( Settings.General.DebugBTSources )
-		wprintf( L"Removing BT client from collection: %s\n", m_sAddress.c_str() );
 
 	BTClients.Remove( this );
 }
@@ -90,8 +83,6 @@ BOOL CBTClient::Connect(CDownloadTransferBT* pDownloadTransfer)
 	m_pDownload			= pDownloadTransfer->GetDownload();
 	m_pDownloadTransfer	= pDownloadTransfer;
 
-	wprintf( L"Initiating BitTorrent client coupling with %s...\n", m_sAddress.c_str() );
-
 	return TRUE;
 }
 
@@ -104,12 +95,9 @@ void CBTClient::AttachTo(CConnection* pConnection)
 	assert( ! IsValid() );
 
 	CTransfer::AttachTo( pConnection );
-	if ( Settings.General.DebugBTSources )
-		wprintf( L"Attaching new BT client connection: %s\n", m_sAddress.c_str() );
 
 	assert( m_mInput.pLimit != NULL );
 	m_tConnected = uv_hrtime();
-	wprintf( L"Incoming connection from %s is a BitTorrent coupling, negotiating...\n", m_sAddress.c_str() );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -124,9 +112,6 @@ void CBTClient::Close(const wchar_t* pszReason)
 
 	if ( m_bClosing ) return;
 	m_bClosing = TRUE;
-
-	if ( Settings.General.DebugBTSources )
-		wprintf( L"Deleting BT client: %s\n", m_sAddress.c_str() );
 
 	if ( m_pUploadTransfer != NULL ) m_pUploadTransfer->Close();
 	assert( m_pUploadTransfer == NULL );
@@ -158,7 +143,6 @@ void CBTClient::Send(CBTPacket* pPacket, BOOL bRelease)
 	if ( pPacket != NULL )
 	{
 		assert( pPacket->m_nProtocol == PROTOCOL_BT );
-
 
 		if ( m_pHost.sin_addr.s_addr )
 			pPacket->SmartDump( &m_pHost, FALSE, TRUE );
@@ -229,7 +213,6 @@ BOOL CBTClient::OnRun()
 
 BOOL CBTClient::OnConnected()
 {
-	wprintf( L"Established BitTorrent coupling with %s, handshaking...\n", m_sAddress.c_str() );
 	SendHandshake( TRUE, TRUE );
 	return TRUE;
 }
@@ -366,8 +349,6 @@ BOOL CBTClient::OnHandshake1()
 	Read( &oFileHash[ 0 ], oFileHash.byteCount );
 	oFileHash.validate();
 
-	wprintf( L"BitTorrent coupling with %s requested file: %s\n", m_sAddress.c_str(), oFileHash.toString().c_str() );
-
 	if ( m_pDownload != NULL )	// If we initiated download (download has associated, which means we initiated download)
 	{
 		assert( m_pDownloadTransfer != NULL );
@@ -416,7 +397,6 @@ BOOL CBTClient::OnHandshake1()
 			return FALSE;
 		}
 
-
 		// Check we don't have too many active torrent connections
 		// (Prevent routers overloading for very popular torrents)
 		if ( ( m_pDownload->GetTransferCount( dtsCountTorrentAndActive ) ) > ( Settings.BitTorrent.DownloadConnections * 1.25 ) )
@@ -461,15 +441,6 @@ BOOL CBTClient::OnHandshake2()
 	{
 		pSource->m_oGUID = transformGuid( m_oGUID );
 
-		
-
-
-
-
-
-
-
-
 	}
 	else	// no transfer exist, so must be initiated from other side.
 	{
@@ -501,8 +472,6 @@ BOOL CBTClient::OnHandshake2()
 	}
 
 	assert( m_pUploadTransfer == NULL );
-	if ( Settings.General.DebugBTSources )
-		wprintf( L"Creating new BT upload: %s\n", m_sAddress.c_str() );
 	m_pUploadTransfer = new CUploadTransferBT( this, m_pDownload );
 
 	// Settings.Bandwidth.Request (4096 B/s by default) is meant to throttle
@@ -515,8 +484,6 @@ BOOL CBTClient::OnHandshake2()
 		m_mInput.pLimit = NULL;
 
 	m_bOnline = TRUE;
-
-	wprintf( L"BitTorrent coupling with %s established for \"%s\".\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 
 	if ( ! m_pDownload->IsTorrent() ) // perhaps we just finished download; investigate this!
 	{
@@ -724,9 +691,6 @@ std::wstring CBTClient::GetAzureusStyleUserAgent(const uint8_t* pVendor, size_t 
 			{
 				sUserAgent = azureusStyleClients[ i ].client;
 				
-
-
-
  if ( nVendor == 6 )
 				{
 					sUserAgent += L" ";
@@ -924,7 +888,6 @@ void CBTClient::DetermineUserAgent( const Hashes::BtGuid& oGUID )
 	if ( sUserAgent.empty() )
 	{	// Unknown peer ID string
 		sUserAgent = bClientExtended ? L"Shareaza" : protocolNames[ PROTOCOL_BT ];
-		wprintf( L"[BT] Unknown client: %.20hs\n", (const char*)&oGUID[0] );
 	}
 
 	if ( nNickStart > 0 )
@@ -1114,8 +1077,6 @@ BOOL CBTClient::OnBeHandshake(CBTPacket* pPacket)
 	{
 		m_nSrcExchangeID = (uint8_t)pExchange->GetInt();
 	}
-
-	wprintf( L"BitTorrent coupling with %s is extended protocol, identified \"%s\".\n", m_sAddress.c_str(), m_sUserAgent.c_str() );
 
 	return TRUE;
 }
@@ -1368,7 +1329,6 @@ BOOL CBTClient::OnExtendedHandshake(CBTPacket* pPacket)
 		}
 	}
 
-
 	if ( const CBENode* pMetadata = pRoot->GetNode( BT_DICT_EXT_MSG ) )
 	{
 		if ( const CBENode* pUtMetadata = pMetadata->GetNode( BT_DICT_UT_METADATA ) )
@@ -1506,7 +1466,6 @@ BOOL CBTClient::OnMetadataRequest(CBTPacket* pPacket)
 	return TRUE;
 }
 
-
 void CBTClient::SendUtPex(uint64_t tAfter)
 {
 	if ( m_nUtPexID == 0 )
@@ -1639,7 +1598,6 @@ BOOL CBTClient::OnUtPex(CBTPacket* pPacket)
 	QWORD	 nPeersDropIPv6Count = 0;
 	if ( pPeersDropIPv6 && pPeersDropIPv6->m_nValue && 0 == ( pPeersDropIPv6->m_nValue % 18 )  )
 		nPeersDropIPv6Count = pPeersDropIPv6->m_nValue / 18;
-
 
 	for ( auto posSource = m_pDownload->GetList().begin();
 		  posSource != m_pDownload->GetList().end() && ( nPeersAddCount > 0

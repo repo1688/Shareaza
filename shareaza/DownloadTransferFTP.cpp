@@ -97,7 +97,6 @@ CDownloadTransferFTP::CDownloadTransferFTP(CDownloadSource* pSource, BOOL bFTPS)
 
 BOOL CDownloadTransferFTP::Initiate()
 {
-	wprintf( L"Initiating a connection to %s port %i to download \"%s\"...\n", WideFromAscii( inet_ntoa( m_pSource->m_pAddress  ) ).c_str(), m_pSource->m_nPort, m_pDownload->GetDisplayName().c_str() );
 
 	m_tConnected	= uv_hrtime();
 	m_FtpState		= ftpConnecting;
@@ -118,7 +117,6 @@ BOOL CDownloadTransferFTP::Initiate()
 	}
 	else
 	{
-		wprintf( L"Unable to connect to download host %s.\n", m_sAddress.c_str() );
 		Close();
 		return FALSE;
 	}
@@ -167,7 +165,6 @@ uint32_t CDownloadTransferFTP::GetMeasuredSpeed()
 
 BOOL CDownloadTransferFTP::OnConnected()
 {
-	wprintf( L"Download connection to %s established.\n", m_sAddress.c_str() );
 	
 	m_tConnected = uv_hrtime();
 	SetState( dtsRequesting );
@@ -193,7 +190,6 @@ BOOL CDownloadTransferFTP::StartNextFragment()
 	
 	if ( ! IsInputExist() || ! IsOutputExist() )
 	{
-		wprintf( L"Closing download connection to %s, no longer required.\n", m_sAddress.c_str() );
 		Close();
 		return FALSE;
 	}
@@ -213,7 +209,6 @@ BOOL CDownloadTransferFTP::StartNextFragment()
 	else if ( m_pDownload->GetFragment( this ) )
 	{
 		// Downloading
-		wprintf( L"Requesting download fragment (%I64u-%I64u) of \"%s\" from %s.\n", m_nOffset, m_nOffset + m_nLength - 1, m_pDownload->GetDisplayName().c_str(), m_sAddress.c_str() );
 		// Sending request
 		m_FtpState = ftpRETR_TYPE;
 		SetState( dtsDownloading );
@@ -223,7 +218,6 @@ BOOL CDownloadTransferFTP::StartNextFragment()
 	{
 		if ( m_pSource )
 			m_pSource->SetAvailableRanges( NULL );
-		wprintf( L"No more download fragments, closing connection to %s.\n", m_sAddress.c_str() );
 		Close();
 		return FALSE;
 	}
@@ -260,7 +254,6 @@ BOOL CDownloadTransferFTP::OnRun()
 	case dtsConnecting:
 		if ( tNow - m_tConnected > (uint64_t)Settings.Connection.TimeoutConnect * 1000000ull )
 		{
-			wprintf( L"Timed out connecting to %s.\n", m_sAddress.c_str() );
 			if ( m_pSource != NULL )
 				m_pSource->PushRequest();
 			Close();
@@ -272,7 +265,6 @@ BOOL CDownloadTransferFTP::OnRun()
 	case dtsHeaders:
 		if ( tNow - m_tRequest > (uint64_t)Settings.Connection.TimeoutHandshake * 1000000ull )
 		{
-			wprintf( L"Download request to %s timed out, closing connection.\n", m_sAddress.c_str() );
 			Close();
 			return FALSE;
 		}
@@ -284,7 +276,6 @@ BOOL CDownloadTransferFTP::OnRun()
 	case dtsMetadata:
 		if ( tNow - m_mInput.tLast > (uint64_t)Settings.Connection.TimeoutTraffic * 2 * 1000000ull )
 		{
-			wprintf( L"Closing download connection %s due to lack of traffic.\n", m_sAddress.c_str() );
 			Close();
 			return FALSE;
 		}
@@ -293,7 +284,6 @@ BOOL CDownloadTransferFTP::OnRun()
 	case dtsBusy:
 		if ( tNow - m_tRequest > 1000000ull )
 		{
-			wprintf( L"Download host %s is busy, retrying in %i seconds.\n", m_sAddress.c_str(), Settings.Downloads.RetryDelay / 1000 );
 			Close();
 			return FALSE;
 		}
@@ -412,7 +402,6 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 		{
 			if ( ! StartTLS() )
 			{
-				wprintf( L"FTPS TLS handshake failed with %s.\n", m_sAddress.c_str() );
 				Close( TRI_FALSE );
 				return FALSE;
 			}
@@ -498,7 +487,6 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 			else if ( m_pDownload->m_nSize != nTotal )
 			{
 				// File size changed!
-				wprintf( L"Download host %s's version of \"%s\" has a different length, aborting.\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 				// Ban
 				Close( TRI_FALSE );
 				return FALSE;
@@ -517,7 +505,6 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 		}
 		else if ( strHeader == L"550" )		// File unavailable
 		{
-			wprintf( L"Download host %s does not have the file \"%s\".\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 			// Ban
 			Close( TRI_FALSE );
 			return FALSE;
@@ -563,7 +550,6 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 				if ( !m_LIST.ConnectTo( &host ) )
 				{
 					// Cannot connect
-					wprintf( L"Unable to connect to download host %s.\n", m_sAddress.c_str() );
 					Close();
 					return FALSE;
 				}
@@ -603,7 +589,6 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 			else if ( m_pDownload->m_nSize != size )
 			{
 				// File size changed!
-				wprintf( L"Download host %s's version of \"%s\" has a different length, aborting.\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 				// Ban
 				Close( TRI_FALSE );
 				return FALSE;
@@ -618,7 +603,6 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 		}
 		else if ( strHeader == L"550" )		// File unavailable
 		{
-			wprintf( L"Download host %s does not have the file \"%s\".\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 			// Ban
 			Close( TRI_FALSE );
 			return FALSE;
@@ -656,14 +640,12 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 				if ( ! m_RETR.ConnectTo( &host ) )
 				{
 					// Cannot connect
-					wprintf( L"Unable to connect to download host %s.\n", m_sAddress.c_str() );
 					Close();
 					return FALSE;
 				}
 			}
 			if ( m_bFTPS && ! m_RETR.PrepareTLS() )
 			{
-				wprintf( L"Unable to initialize TLS on FTPS data channel to %s.\n", m_sAddress.c_str() );
 				Close( TRI_FALSE );
 				return FALSE;
 			}
@@ -694,7 +676,6 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 				return SendCommand();
 			}
 			if ( m_pSource != NULL ) m_pSource->SetAvailableRanges( NULL );
-			wprintf( L"Download host %s does not support REST, cannot resume \"%s\".\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 			m_RETR.Close();
 			m_FtpState = ftpDownloading;
 			Close( TRI_TRUE );
@@ -737,7 +718,6 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 		}
 		else if ( strHeader == L"550" )		// File unavailable
 		{
-			wprintf( L"Download host %s does not have the file \"%s\".\n", m_sAddress.c_str(), m_pDownload->GetDisplayName().c_str() );
 			// Ban
 			Close( TRI_FALSE );
 			return FALSE;
@@ -755,7 +735,6 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 		assert( FALSE );
 	}
 
-	wprintf( L"Download host %s responded with %s (%s).\n", m_sAddress.c_str(), strHeader.c_str(), strValue.c_str() );
 	Close();
 	return FALSE;
 }
@@ -799,20 +778,6 @@ BOOL CDownloadTransferFTP::SendCommand(const wchar_t* /*args*/)
 		if ( m_bPassive )
 			strLine = L"PASV";
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 		break;
 
 	case ftpSIZE:
@@ -843,20 +808,6 @@ BOOL CDownloadTransferFTP::SendCommand(const wchar_t* /*args*/)
 		if ( m_bPassive )
 			strLine = L"PASV";
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 		break;
 
 	case ftpRETR_REST:
@@ -879,8 +830,6 @@ BOOL CDownloadTransferFTP::SendCommand(const wchar_t* /*args*/)
 		return TRUE;
 	}
 	
-	wprintf( L"%s << %s\n", m_sAddress.c_str(), strLine.c_str() );
-
 	m_tRequest = uv_hrtime();
 	Write( strLine + L"\r\n" );
 
@@ -894,13 +843,11 @@ void CDownloadTransferFTP::OnDropped()
 {
 	if ( m_nState == dtsConnecting )
 	{
-		wprintf( L"Unable to connect to download host %s.\n", m_sAddress.c_str() );
 		if ( m_pSource != NULL )
 			m_pSource->PushRequest();
 	}
 	else
 	{
-		wprintf( L"Download connection to %s was lost.\n", m_sAddress.c_str() );
 	}
 	Close();
 }

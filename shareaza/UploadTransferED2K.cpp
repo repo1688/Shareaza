@@ -17,7 +17,6 @@
 #include "TransferFile.h"
 #include "FragmentedFile.h"
 
-
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferED2K construction
 
@@ -81,8 +80,6 @@ BOOL CUploadTransferED2K::Request(const Hashes::Ed2kHash& oED2K)
 		{
 			UploadQueues.Dequeue( this );
 
-			wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), oED2K.toUrn().c_str() );
-
 			CEDPacket* pReply = CEDPacket::New( ED2K_C2C_FILENOTFOUND );
 			pReply->Write( oED2K );
 			Send( pReply );
@@ -94,7 +91,6 @@ BOOL CUploadTransferED2K::Request(const Hashes::Ed2kHash& oED2K)
 
 	if ( UploadQueues.GetPosition( this, FALSE ) < 0 && ! UploadQueues.Enqueue( this ) )
 	{
-		wprintf( L"Refusing upload of \"%s\" to %s (%s), all matching queues are full.\n", m_oFile.m_sName.c_str(), m_sAddress.c_str(), L"ED2K" );
 
 		CEDPacket* pReply = CEDPacket::New( ED2K_C2C_FILENOTFOUND );
 		pReply->Write( oED2K );
@@ -246,7 +242,6 @@ void CUploadTransferED2K::OnDropped()
 {
 	if ( m_nState == upsQueued )
 	{
-		wprintf( L"Upload connection to %s was lost, preserving queue position.\n", m_sAddress.c_str() );
 
 		m_tRequest = uv_hrtime();
 
@@ -316,7 +311,6 @@ BOOL CUploadTransferED2K::OnRequestParts(CEDPacket* pPacket)
 {
 	if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount + 4 * 3 * 2 )
 	{
-		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		Close();
 		return FALSE;
 	}
@@ -331,7 +325,6 @@ BOOL CUploadTransferED2K::OnRequestParts(CEDPacket* pPacket)
 
 	if ( m_nState != upsQueued && m_nState != upsRequest && m_nState != upsUploading )
 	{
-		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		Close();
 		return FALSE;
 	}
@@ -353,7 +346,6 @@ BOOL CUploadTransferED2K::OnRequestParts(CEDPacket* pPacket)
 		else
 		{
 			// Invalid request- had an impossible range.
-			wprintf( L"Upload host %s requested an unsatisfiable range of file \"%s\".\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 			// They probably have an incorrent hash associated with a file. Calling close now
 			// will send "file not found" to stop them re-asking, then close the connection.
 			Close();
@@ -549,8 +541,6 @@ BOOL CUploadTransferED2K::StartNextRequest()
 	m_nState	= upsUploading;
 	m_tContent	= m_pClient->m_mOutput.tLast = uv_hrtime();
 
-	wprintf( L"Sending upload content range %I64i-%I64i from \"%s\" to host %s (%s).\n", m_nOffset, m_nOffset + m_nLength - 1, m_oFile.m_sName.c_str(), m_sAddress.c_str(), m_sUserAgent.c_str() );
-
 	return TRUE;
 }
 
@@ -568,7 +558,6 @@ BOOL CUploadTransferED2K::DispatchNextChunk()
 	assert( m_nPosition < m_nLength );
 
 	QWORD nPacket = std::min( m_nLength - m_nPosition, 1024000ull ); // 1000 KB
-
 
 	while ( nPacket )
 	{
@@ -661,7 +650,6 @@ BOOL CUploadTransferED2K::DispatchNextChunk()
 		m_nUploaded += nChunk;
 	}
 
-
 	return TRUE;
 }
 
@@ -676,8 +664,6 @@ BOOL CUploadTransferED2K::CheckFinishedRequest()
 		( Settings.eDonkey.EnableToday ||
 		!Settings.Connection.RequireForTransfers ) )
 		return FALSE;
-
-	wprintf( L"Finished uploading part of \"%s\" to %s.\n", m_oFile.m_sName.c_str(), m_sAddress.c_str() );
 
 	m_oServed.push_back( Fragments::Fragment( m_nOffset, m_nOffset + m_nLength ) );
 	m_pBaseFile->AddFragment( m_nOffset, m_nLength );
@@ -708,7 +694,6 @@ BOOL CUploadTransferED2K::CheckRanking()
 	// If queue ranking hasn't changed, don't bother sending an update
 	// Note: if a rank was requested by the remote client, then m_nRanking will be set to -1.
 	if ( m_nRanking == nPosition ) return TRUE;
-
 
 	if ( nPosition == 0 )
 	{
@@ -749,7 +734,6 @@ BOOL CUploadTransferED2K::CheckRanking()
 
 			if ( UploadQueues.Check( m_pQueue ) )
 			{
-				wprintf( L"Too busy to upload \"%s\" to %s, queued at #%i of %i (\"%s\").\n", m_oFile.m_sName.c_str(), m_sAddress.c_str(), nPosition, m_pQueue->GetQueuedCount(), m_pQueue->m_sName.c_str() );
 			}
 
 			pLock.Unlock();
@@ -800,7 +784,6 @@ BOOL CUploadTransferED2K::OnReask()
 	return TRUE;
 }
 
-
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferED2K 64bit Large file support
 
@@ -808,7 +791,6 @@ BOOL CUploadTransferED2K::OnRequestParts64(CEDPacket* pPacket)
 {
 	if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount + 4 * 3 * 2 )
 	{
-		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		Close();
 		return FALSE;
 	}
@@ -823,7 +805,6 @@ BOOL CUploadTransferED2K::OnRequestParts64(CEDPacket* pPacket)
 
 	if ( m_nState != upsQueued && m_nState != upsRequest && m_nState != upsUploading )
 	{
-		wprintf( L"Received a malformatted eDonkey packet from %s (id=%x).\n", m_sAddress.c_str(), pPacket->m_nType );
 		Close();
 		return FALSE;
 	}
@@ -845,7 +826,6 @@ BOOL CUploadTransferED2K::OnRequestParts64(CEDPacket* pPacket)
 		else
 		{
 			// Invalid request- had an impossible range.
-			wprintf( L"Upload host %s requested an unsatisfiable range of file \"%s\".\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 			// They probably have an incorrent hash associated with a file. Calling close now
 			// will send "file not found" to stop them re-asking, then close the connection.
 			Close();

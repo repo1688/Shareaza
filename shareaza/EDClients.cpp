@@ -17,7 +17,6 @@
 
 CEDClients EDClients;
 
-
 //////////////////////////////////////////////////////////////////////
 // CEDClients construction
 
@@ -122,7 +121,6 @@ bool CEDClients::PushTo(uint32_t nClientID, uint16_t nClientPort)
 	pClient->m_bCallbackRequested = true;
 
 	// Log request
-	wprintf( L"[ED2K] Push request received for %s\n", WideFromAscii( inet_ntoa( pClient->m_pHost.sin_addr  ) ).c_str() );
 
 	// Set up succeeded
 	return true;
@@ -335,7 +333,6 @@ BOOL CEDClients::OnAccept(CConnection* pConnection)
 {
 	if ( ! Network.IsConnected() || ( Settings.Connection.RequireForTransfers && ! Settings.eDonkey.EnableToday ) )
 	{
-		wprintf( L"Refusing eDonkey client link from %s because eDonkey is disabled.\n", pConnection->m_sAddress.c_str() );
 		return FALSE;
 	}
 
@@ -350,12 +347,10 @@ BOOL CEDClients::OnAccept(CConnection* pConnection)
 				// Even if we're full, we still need to accept connections from clients we have queued, etc
 				if ( ( GetByIP( &pConnection->m_pHost.sin_addr ) == NULL ) || ( IsOverloaded() ) )
 				{
-					wprintf( L"Rejecting %s connection from %s, max client connections reached.\n", protocolNames[ PROTOCOL_ED2K ], pConnection->m_sAddress.c_str() );
 					return FALSE;
 				}
 				else
 				{
-					wprintf( L"Accepting %s connection from %s despite client connection limit.\n", protocolNames[ PROTOCOL_ED2K ], pConnection->m_sAddress.c_str() );
 				}
 			}
 
@@ -364,12 +359,7 @@ BOOL CEDClients::OnAccept(CConnection* pConnection)
 				pClient->AttachTo( pConnection );
 			}
 		}
-		else
-			wprintf( L"Rejecting %s connection from %s, network core overloaded.\n", protocolNames[ PROTOCOL_ED2K ], pConnection->m_sAddress.c_str() );
 	}
-	else
-		wprintf( L"Rejecting %s connection from %s, network core overloaded.\n", protocolNames[ PROTOCOL_ED2K ], pConnection->m_sAddress.c_str() );
-
 
 	return FALSE;
 }
@@ -405,7 +395,6 @@ BOOL CEDClients::OnPacket(const SOCKADDR_IN* pHost, CEDPacket* pPacket)
 		CRazaSingleLock pLock( &Transfers.m_pSection );
 		if ( ! pLock.Lock( 250 ) )
 		{
-			wprintf( L"Rejecting %s connection from %s, network core overloaded.\n", protocolNames[ PROTOCOL_ED2K ], WideFromAscii( inet_ntoa( (IN_ADDR&)pHost->sin_addr ) ).c_str() );
 			return FALSE;
 		}
 
@@ -478,12 +467,10 @@ BOOL CEDClients::OnServerStatus(const SOCKADDR_IN* pHost, CEDPacket* pPacket)
 	CHostCacheHostPtr pServer = HostCache.eDonkey.Find( &pHost->sin_addr );
 	if ( pServer == NULL )
 	{
-		wprintf( L"eDonkey server %s:%u status received, but server not found in host cache\n", WideFromAscii( inet_ntoa( pHost->sin_addr  ) ).c_str(), htons( pHost->sin_port ) );
 		return FALSE;
 	}
 	if ( pServer->m_nKeyValue != nKey )
 	{
-		wprintf( L"eDonkey server %s:%u status received, but server key does not match\n", WideFromAscii( inet_ntoa( pHost->sin_addr  ) ).c_str(), htons( pHost->sin_port ) );
 		return FALSE;
 	}
 
@@ -548,8 +535,6 @@ BOOL CEDClients::OnServerStatus(const SOCKADDR_IN* pHost, CEDPacket* pPacket)
 
 	HostCache.eDonkey.Update( pServer );
 
-	wprintf( L"eDonkey server %s:%u UDP flags: %s\n", WideFromAscii( inet_ntoa( pHost->sin_addr  ) ).c_str(), htons( pHost->sin_port ), GetED2KServerUDPFlags( nUDPFlags ).c_str() );
-
 	return TRUE;
 }
 
@@ -560,7 +545,6 @@ BOOL CEDClients::OnServerSearchResult(const SOCKADDR_IN* pHost, CEDPacket* pPack
 	CHostCacheHostPtr pServer = HostCache.eDonkey.Find( &pHost->sin_addr );
 	if ( pServer == NULL )
 	{
-		wprintf( L"eDonkey server %s:%u search result received, but server not found in host cache\n", WideFromAscii( inet_ntoa( pHost->sin_addr  ) ).c_str(), htons( pHost->sin_port ) );
 		return FALSE;
 	}
 

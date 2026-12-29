@@ -13,7 +13,6 @@
 
 CSearchManager SearchManager;
 
-
 //////////////////////////////////////////////////////////////////////
 // CSearchManager construction
 
@@ -249,8 +248,6 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Ha
 
 	pPacket->Read( oGUID );
 
-	wprintf( L"Processing query acknowledge from %s (time adjust %+d seconds): %d hubs, %d leaves, %d suggested hubs, retry after %d seconds.\n", WideFromAscii( inet_ntoa( pAddressIPv4->sin_addr  ) ).c_str(), tAdjust, nHubs, nLeaves, nSuggestedHubs, nRetryAfter );
-
 	// Update host cache
 	if ( nFromIP && nRetryAfter )
 	{
@@ -274,7 +271,6 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Ha
 	CRazaSingleLock oLock( &m_pSection );
 	if ( ! oLock.Lock( 100 ) )
 	{
-		wprintf( L"Rejecting query ack operation, search manager overloaded.\n" );
 		return FALSE;
 	}
 
@@ -282,7 +278,6 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Ha
 	if ( CSearchPtr pSearch = Find( oGUID ) )
 	{
 		pSearch->m_nLeaves += nLeaves;
-
 
 		// (technically not required, but..)
 		pSearch->OnHostAcknowledge( nFromIP ? nFromIP : CManagedSearch::Compress( nFromIPv6 ) );
@@ -308,7 +303,6 @@ BOOL CSearchManager::OnQueryHits(const CQueryHit* pHits)
 	CRazaSingleLock oLock( &m_pSection );
 	if ( ! oLock.Lock( 100 ) )
 	{
-		wprintf( L"Rejecting query hit operation, search manager overloaded.\n" );
 		return FALSE;
 	}
 

@@ -52,7 +52,6 @@ void CFileHash::CopyTo(CLibraryFile* pFile) const
 	LibraryHashDB.StoreED2K( pFile->m_nIndex, const_cast< CED2K* >( &m_pED2K ) );
 }
 
-
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilder construction
 
@@ -396,7 +395,6 @@ void CLibraryBuilder::BoostPriority(bool bPriority)
 	SetThreadPriority( m_bPriority ? THREAD_PRIORITY_BELOW_NORMAL : THREAD_PRIORITY_IDLE );
 }
 
-
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilder thread run (threaded)
 
@@ -422,7 +420,6 @@ void CLibraryBuilder::OnRun()
 			VerifyFileAccess( hFile, m_sPath.c_str() );
 			if ( hFile != INVALID_HANDLE_VALUE )
 			{
-				wprintf( L"Hashing: %s\n", m_sPath.c_str() );
 
 				// ToDo: We need MD5 hash of the audio file without tags...
 				if ( HashFile( m_sPath.c_str(), hFile ) )
@@ -639,8 +636,6 @@ bool CLibraryBuilder::HashFile(const wchar_t* szPath, HANDLE hFile)
 		oTransfersLock.Unlock();
 
 	Library.Update();
-
-	wprintf( L"Hashing completed: %s\n", szPath );
 
 	return true;
 }

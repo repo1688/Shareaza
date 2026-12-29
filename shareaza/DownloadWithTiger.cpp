@@ -18,7 +18,6 @@
 #include "ValueConv.h"
 #include <memory>
 
-
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTiger construction
 
@@ -49,7 +48,6 @@ CDownloadWithTiger::~CDownloadWithTiger()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTiger informational access
 
-
 uint32_t CDownloadWithTiger::GetVerifyLength(PROTOCOLID nProtocol, int32_t nHash) const
 {
 	CQuickLock oLock( m_pTigerSection );
@@ -78,7 +76,6 @@ uint32_t CDownloadWithTiger::GetVerifyLength(PROTOCOLID nProtocol, int32_t nHash
 
 	return 0;
 }
-
 
 bool CDownloadWithTiger::IsFullyVerified() const
 {
@@ -182,7 +179,6 @@ BOOL CDownloadWithTiger::SetTigerTree(uint8_t* pTiger, uint32_t nTiger, BOOL bLe
 		m_pTigerTree.FromBytesLevel1( pTiger, nTiger, m_nSize ) :
 		m_pTigerTree.FromBytes( pTiger, nTiger, nHeight, m_nSize ) ) )
 	{
-		wprintf( L"Download host's tiger-tree data is corrupt or internally inconsistent, ignoring it.\n", GetDisplayName().c_str() );
 		return FALSE;
 	}
 
@@ -193,7 +189,6 @@ BOOL CDownloadWithTiger::SetTigerTree(uint8_t* pTiger, uint32_t nTiger, BOOL bLe
 	if ( validAndUnequal( m_oTiger, oRoot ) )
 	{
 		m_pTigerTree.Clear();
-		wprintf( L"Download host's tiger-tree does not match expected root value.\n", GetDisplayName().c_str() );
 		return FALSE;
 	}
 	else if ( ! m_oTiger )
@@ -208,8 +203,6 @@ BOOL CDownloadWithTiger::SetTigerTree(uint8_t* pTiger, uint32_t nTiger, BOOL bLe
 	ZeroMemory( m_pTigerBlock, sizeof(uint8_t) * m_nTigerBlock );
 
 	SetModified();
-
-	wprintf( L"Received tiger-tree volume for \"%s\", %i levels, minimum verifiable chunk %s.\n", GetDisplayName().c_str(), m_pTigerTree.GetHeight(), Settings.SmartVolume( m_nTigerSize ).c_str() );
 
 	return TRUE;
 }
@@ -251,7 +244,6 @@ BOOL CDownloadWithTiger::SetHashset(uint8_t* pSource, uint32_t nSource)
 		if ( validAndUnequal( m_oED2K, oRoot ) )
 		{
 			m_pHashset.Clear();
-			wprintf( L"Download host's eDonkey hashset is corrupt or internally inconsistent, dropping source.\n", GetDisplayName().c_str() );
 			return FALSE;
 		}
 		else if ( ! m_oED2K )
@@ -261,7 +253,6 @@ BOOL CDownloadWithTiger::SetHashset(uint8_t* pSource, uint32_t nSource)
 	}
 	else
 	{
-		wprintf( L"Download host's eDonkey hashset is corrupt or internally inconsistent, dropping source.\n", GetDisplayName().c_str() );
 		return FALSE;
 	}
 
@@ -271,8 +262,6 @@ BOOL CDownloadWithTiger::SetHashset(uint8_t* pSource, uint32_t nSource)
 	ZeroMemory( m_pHashsetBlock, sizeof(uint8_t) * m_nHashsetBlock );
 
 	SetModified();
-
-	wprintf( L"Received eDonkey hashset for \"%s\", minimum verifiable chunk %s.\n", GetDisplayName().c_str(), Settings.SmartVolume( ED2K_PART_SIZE ).c_str() );
 
 	Neighbours.SendDonkeyDownload( this );
 
@@ -294,7 +283,6 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 	VerifyFileAccess( hSource, szFilename  );if ( hSource == INVALID_HANDLE_VALUE )
 	{
 		// Source file open error
-		wprintf( L"Unable to open local file \"%s\" for download, aborting.\n", szFilename );
 		return false;
 	}
 
@@ -1286,8 +1274,6 @@ void CDownloadWithTiger::ClearVerification()
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTiger serialize
-
-
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTiger XML persistence

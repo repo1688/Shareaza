@@ -336,3 +336,8 @@ inline const wchar_t* const GGEP_HEADER_RETURN_PATH_TTL		= L"RPT";
 #define GGEP_META_IMAGES	0x20 // Images
 #define GGEP_META_WINDOWS	0x40 // Windows Programs/Packages 
 #define GGEP_META_UNIX		0x80 // Linux/Unix/Mac Programs/Packages
+void GGEPReadHashItem(CGGEPItem* pItemPos,
+	Hashes::Sha1Hash& oSHA1, Hashes::TigerHash& oTiger,
+	Hashes::Ed2kHash& oED2K, Hashes::BtHash& oBTH,
+	Hashes::Md5Hash& oMD5);
+

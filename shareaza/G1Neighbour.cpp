@@ -48,7 +48,6 @@ CG1Neighbour::CG1Neighbour(CNeighbour* pBase)
 	m_pOutbound = new CG1PacketBuffer( m_pZOutput ? m_pZOutput : (CBuffer*)pOutput ); // m_pZOutput is where to write data the program will compress
 
 	// Report that a Gnutella connection with the remote computer has been successfully established
-	wprintf( L"Gnutella connection with neighbour %s established successfully (G%i.%i : %s).\n", m_sAddress.c_str(), 0, 6, m_sUserAgent.empty() ? L"Unknown" : m_sUserAgent.c_str() );
 
 	// Send the remote computer a new Gnutella ping packet
 	Send( CG1Packet::New( G1_PACKET_PING ) );
@@ -292,7 +291,6 @@ BOOL CG1Neighbour::OnPacket(CG1Packet* pPacket)
 		pPacket->m_nType != G1_PACKET_PUSH && pPacket->m_nType != G1_PACKET_HIT )
 	{
 		// Record that the packet has a time to live too high, and set it to 1
-		wprintf( L"Neighbour %s forwarded a packet with excessive TTL, dropping packet (TTL=%i, Hops=%i).\n", m_sAddress.c_str(), pPacket->m_nTTL, pPacket->m_nHops );
 		pPacket->m_nTTL = 1;
 	}
 
@@ -314,7 +312,6 @@ BOOL CG1Neighbour::OnPacket(CG1Packet* pPacket)
 	}
 
 	// If control makes it down here, the Gnutella packet had a type we don't know about, document it
-	wprintf( L"Neighbour %s forwarded an unrecognised packet (0x%.2x), ignoring.\n", m_sAddress.c_str(), pPacket->m_nType );
 
 	return TRUE;
 }
@@ -354,7 +351,6 @@ BOOL CG1Neighbour::SendPing(const Hashes::Guid& oGUID)
 
 		Send( pPacket, TRUE, TRUE );
 
-
 		m_tLastPingOut = uv_hrtime();
 	}
 	return TRUE;
@@ -366,7 +362,6 @@ BOOL CG1Neighbour::SendPing(const Hashes::Guid& oGUID)
 BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 {
 	CRazaSingleLock pLock( &Network.m_pSection, TRUE );
-
 
 	// Add the ping's GUID to the neighbours route cache, and if it returns false
 	if ( ! Neighbours.AddPingRoute( pPacket->m_oGUID, this ) )
@@ -422,7 +417,6 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 		else
 		{
 			// It's not, drop the packet, but stay connected
-			wprintf( L"Neighbour %s forwarded an extended packet that is not GGEP encoded.\n", m_sAddress.c_str() );
 			m_nDropCount++;
 			return TRUE;
 		}
@@ -581,10 +575,8 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 {
 	CRazaSingleLock pLock( &Network.m_pSection, TRUE );
 
-
 	if ( pPacket->m_nLength < 14 )
 	{
-		wprintf( L"Neighbour %s forwarded a pong packet with invalid length, ignoring.\n", m_sAddress.c_str() );
 		m_nDropCount++;
 		return TRUE;
 	}
@@ -646,7 +638,6 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 		else
 		{
 			// It's not, drop the packet, but stay connected
-			wprintf( L"Neighbour %s forwarded an extended packet that is not GGEP encoded.\n", m_sAddress.c_str() );
 			m_nDropCount++;
 			return TRUE;
 		}
@@ -676,7 +667,6 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 	if ( pPacket->m_nHops != 0 && bLocal )
 	{
 		// Report a zero pong and don't do anything else with this packet
-		if ( pPacket->m_nHops ) wprintf( L"Neighbour %s forwarded a pong with invalid address data, ignoring.\n", m_sAddress.c_str() );
 		m_nDropCount++;
 		return TRUE;
 	}
@@ -768,7 +758,6 @@ BOOL CG1Neighbour::OnBye(CG1Packet* pPacket)
 	if ( strReason.empty() || strReason.length() > 128 ) strReason = L"No Message";
 
 	// Record the bye message in the program message log
-	wprintf( L"Neighbour %s closed connection (%i : %s).\n", m_sAddress.c_str(), nReason, strReason.c_str() );
 
 	// Return false to disconnect from the remote computer
 	return FALSE;
@@ -1086,7 +1075,6 @@ BOOL CG1Neighbour::OnPush(CG1Packet* pPacket)
 {
 	if ( pPacket->m_nLength < 26 )
 	{
-		wprintf( L"Neighbour %s forwarded a push packet with invalid length, ignoring.\n", m_sAddress.c_str() );
 		++m_nDropCount;
 		return TRUE;
 	}
@@ -1118,7 +1106,6 @@ BOOL CG1Neighbour::OnPush(CG1Packet* pPacket)
 		Network.IsFirewalledAddress( (IN_ADDR*)&nAddress ) ||
 		Network.IsReserved( (IN_ADDR*)&nAddress ) ) ) )
 	{
-		wprintf( L"Neighbour %s forwarded a push request to a firewalled address, ignoring.\n", m_sAddress.c_str() );
 		++m_nDropCount;
 		return TRUE;
 	}
@@ -1201,7 +1188,6 @@ BOOL CG1Neighbour::OnQuery(CG1Packet* pPacket)
 	if ( pPacket->m_nLength > Settings.Gnutella1.MaximumQuery )
 	{
 		// Record it and drop it
-		wprintf( L"Neighbour %s forwarded a packet of excessive size, dropping connection.\n", m_sAddress.c_str() );
 		m_nDropCount++;
 		return FALSE; // Disconnect from the remote computer
 	}
@@ -1210,7 +1196,6 @@ BOOL CG1Neighbour::OnQuery(CG1Packet* pPacket)
 	if ( m_nNodeType == ntLeaf && pPacket->m_nHops > 0 )
 	{
 		// Drop it (do)
-		wprintf( L"Leaf neighbour %s is forwarding queries, dropping connection.\n", m_sAddress.c_str() );
 		m_nDropCount++;
 		return FALSE; // Disconnect from the remote computer
 	}
@@ -1230,7 +1215,6 @@ BOOL CG1Neighbour::OnQuery(CG1Packet* pPacket)
 		// The CQuerySearch class rejected the search, drop the packet
 		if ( ! pSearch )
 		{
-			wprintf( L"Received a malformatted query packet from %s, ignoring.\n", m_sAddress.c_str() );
 			#ifdef _DEBUG
 				 pPacket->Debug( L"Malformed Query." );
 			#endif
@@ -1248,7 +1232,6 @@ BOOL CG1Neighbour::OnQuery(CG1Packet* pPacket)
 
 	// Give the CQuerySearch object to the Network object (do)
 	Network.OnQuerySearch( new CLocalSearch( pSearch, this ) );
-
 
 	return TRUE; // Stay connected to the remote computer
 }
@@ -1285,7 +1268,6 @@ BOOL CG1Neighbour::OnHit(CG1Packet* pPacket)
 	if ( pPacket->m_nLength < 11 + Hashes::Guid::byteCount )
 	{
 		// Drop it
-		wprintf( L"Received a malformatted query hit packet from %s, ignoring.\n", m_sAddress.c_str() );
 		m_nDropCount++;
 		return TRUE; // Stay connected to the remote computer
 	}

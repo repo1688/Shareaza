@@ -142,8 +142,6 @@ void CDownload::Pause(BOOL bRealPause)
 	if ( m_bComplete || m_bPaused )
 		return;
 
-	wprintf( L"Pausing download of \"%s\".\n", GetDisplayName().c_str() );
-
 	m_bTempPaused = TRUE;
 
 	if ( bRealPause )
@@ -167,8 +165,6 @@ void CDownload::Resume()
 		StartTrying();
 		return;
 	}
-
-	wprintf( L"Resuming download of \"%s\".\n", GetDisplayName().c_str() );
 
 	if ( IsFileOpen() )
 	{
@@ -199,8 +195,6 @@ void CDownload::Remove()
 	CloseTransfers();
 	AbortTask();
 
-	wprintf( L"Cleared download \"%s\".\n", GetDisplayName().c_str() );
-
 	if ( IsCompleted() )
 		CloseFile();
 	else
@@ -224,8 +218,6 @@ void CDownload::Boost()
 {
 	if ( ! IsFileOpen() || m_bBoosted ) return;
 
-	wprintf( L"Boosting download \"%s\" by removing bandwidth caps.\n", GetDisplayName().c_str() );
-
 	for ( CDownloadTransfer* pTransfer = GetFirstTransfer() ; pTransfer ; pTransfer = pTransfer->m_pDlNext )
 	{
 		pTransfer->Boost();
@@ -237,7 +229,6 @@ void CDownload::Boost()
 
 //////////////////////////////////////////////////////////////////////
 // CDownload control : sharing
-
 
 //////////////////////////////////////////////////////////////////////
 // CDownload control : Stop trying
@@ -372,7 +363,6 @@ bool CDownload::IsShared() const
 		( Settings.BitTorrent.EnableToday && IsTorrent() && ( IsSeeding() || IsStarted() ) );
 }
 
-
 std::wstring CDownload::GetDownloadStatus() const
 {
 	std::wstring strText;
@@ -435,7 +425,6 @@ std::wstring CDownload::GetDownloadStatus() const
 
 	return strText;
 }
-
 
 std::wstring CDownload::GetDownloadSources() const
 {
@@ -630,7 +619,6 @@ void CDownload::OnDownloaded()
 
 	CloseTransfers();
 
-
 	if ( GetTaskType() == dtaskMergeFile )
 	{
 		AbortTask();
@@ -717,7 +705,6 @@ BOOL CDownload::OpenDownload()
 		sFileError = std::format( L"Insufficient disk space to download \"{{}}\" ({{}}).", m_sName.c_str(), Settings.SmartVolume( m_nSize ).c_str() );
 		SetFileError( ERROR_DISK_FULL, sFileError.c_str() );
 
-		wprintf( L"%s\n", sFileError.c_str() );
 	}
 
 	return FALSE;
@@ -733,7 +720,6 @@ BOOL CDownload::PrepareFile()
 
 //////////////////////////////////////////////////////////////////////
 // CDownload seed
-
 
 //////////////////////////////////////////////////////////////////////
 // CDownload load and save
@@ -796,11 +782,9 @@ int32_t CDownload::LoadFile(const wchar_t* pszPath)
 			if ( bLoaded )
 				return 1;
 
-			wprintf( L"Unable to open local file \"%s\" for download, aborting.\n", pszPath );
 			return 0;
 		}
 		// Not valid XML
-		wprintf( L"Unable to open local file \"%s\" for download, aborting.\n", pszPath );
 		return 0;
 	}
 
@@ -888,7 +872,6 @@ BOOL CDownload::OnVerify(const CLibraryFile* pFile, TRISTATE bVerified)
 		const std::wstring strExt = PathFindExtension( pFile->GetPath().c_str() );
 		if ( _wcsicmp( strExt.c_str(), L".torrent" ) == 0 )
 		{
-			wprintf( L"Auto-starting torrent file: %s\n", pFile->GetPath().c_str() );
 			theApp.OpenTorrent( pFile->GetPath().c_str(), TRUE );
 		}
 	}
@@ -898,7 +881,6 @@ BOOL CDownload::OnVerify(const CLibraryFile* pFile, TRISTATE bVerified)
 
 //////////////////////////////////////////////////////////////////////
 // CDownload serialize
-
 
 BOOL CDownload::Enqueue(int32_t nIndex, CRazaSingleLock* pLock)
 {
@@ -930,7 +912,6 @@ bool CDownload::Resize(QWORD nNewSize)
 
 	return true;
 }
-
 
 //////////////////////////////////////////////////////////////////////
 // CDownload XML persistence

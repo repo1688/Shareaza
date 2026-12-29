@@ -8,7 +8,6 @@
 	#include "ZLibWarp.h"
 #endif // ZLIB_H
 
-
 #define BLOCK_SIZE  1024       // Change the allocated size of the buffer in 1 KB sized blocks
 #define BLOCK_MASK  0xFFFFFC00 // Aids in rounding to the next biggest KB of size
 
@@ -368,9 +367,6 @@ BOOL CBuffer::StartsWith(const char* pszString, const size_t nLength, const BOOL
 	// Report that the buffer does start with the given ASCII text
 	return TRUE;
 }
-
-
-
 
 //////////////////////////////////////////////////////////////////////
 // CBuffer reverse buffer

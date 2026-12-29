@@ -60,12 +60,10 @@ BOOL CShakeNeighbour::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, BOOL bA
 		UVWakeup.Watch( m_hSocket, Network.GetWakeupEvent(), UV_READABLE | UV_WRITABLE );
 
 		// Report that we are attempting this connection
-		wprintf( L"Initiating a neighbour connection to %s port %i...\n", m_sAddress.c_str(), htons( m_pHost.sin_port ) );
 	} // ConnectTo reported that the socket could not be made
 	else
 	{
 		// Report the connection failure
-		wprintf( L"Unable to initiate a neighbour connection with %s.\n", WideFromAscii( inet_ntoa( m_pHost.sin_addr  ) ).c_str() );
 		return FALSE;
 	}
 
@@ -90,12 +88,10 @@ BOOL CShakeNeighbour::ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort, BOOL b
 		UVWakeup.Watch( m_hSocket, Network.GetWakeupEvent(), UV_READABLE | UV_WRITABLE );
 
 		// Report that we are attempting this connection
-		wprintf( L"Initiating a neighbour connection to %s port %i...\n", m_sAddress.c_str(), htons( m_pHostIPv6.sin6_port ) );
 	} // ConnectTo reported that the socket could not be made
 	else
 	{
 		// Report the connection failure
-		wprintf( L"Unable to initiate a neighbour connection with %s.\n", IPv6ToString( &m_pHostIPv6.sin6_addr ).c_str() );
 		return FALSE;
 	}
 
@@ -203,7 +199,6 @@ BOOL CShakeNeighbour::OnConnected()
 	CConnection::OnConnected();
 
 	// Report that this connection was made
-	wprintf( L"Established a connection with neighbour %s, handshaking...\n", m_sAddress.c_str() );
 
 	// We initiated the connection to this computer, send it our first block of handshake headers
 	Write( "GNUTELLA CONNECT/0.6\r\n" ); // Ask to connect
@@ -608,8 +603,6 @@ BOOL CShakeNeighbour::ReadResponse()
 	if ( ! Read( strLine ) ) return TRUE; // The line is still arriving, return true to try this method again
 	if ( strLine.length() > HTTP_HEADER_MAX_LINE ) strLine = L"#LINE_TOO_LONG#"; // Make sure the line isn't too long
 
-	wprintf( L"%s >> HANDSHAKE: %s\n", m_sAddress.c_str(), strLine.c_str() ); // Report handshake lines
-
 	// If we initiated the connection to the remote computer, and now it's responding with "GNUTELLA OK"
 	if ( strLine == L"GNUTELLA OK" && m_bInitiated )
 	{
@@ -678,7 +671,6 @@ BOOL CShakeNeighbour::ReadResponse()
 BOOL CShakeNeighbour::OnHeaderLine(std::wstring& strHeader, std::wstring& strValue)
 {
 	// Record this header
-	wprintf( L"%s >> %s: %s\n", m_sAddress.c_str(), strHeader.c_str(), strValue.c_str() );
 
 	// It's the "User-Agent" header, which will tell the name and version of the remote program
 	if ( _wcsicmp( strHeader.c_str(), L"User-Agent" ) == 0 )
@@ -795,7 +787,6 @@ BOOL CShakeNeighbour::OnHeaderLine(std::wstring& strHeader, std::wstring& strVal
 		m_bG2Accept |= ( strValue.find(  L"application/x-shareaza"  ) != std::wstring::npos );
 		if ( !m_bG1Accept && !m_bG2Accept )
 		{
-			wprintf( L"Unknown app accept header: %s\n", strHeader.c_str() );
 		}
 	} // The remote computer is telling us it is sending a kind of packets
 	else if ( _wcsicmp( strHeader.c_str(), L"Content-Type" ) == 0 ) // And we're connected to Gnutella2
@@ -806,7 +797,6 @@ BOOL CShakeNeighbour::OnHeaderLine(std::wstring& strHeader, std::wstring& strVal
 		m_bG2Send |= ( strValue.find(  L"application/x-shareaza"  ) != std::wstring::npos );
 		if ( !m_bG1Send && !m_bG2Send )
 		{
-			wprintf( L"Unknown app content-type header: %s\n", strHeader.c_str() );
 		}
 	} // The remote computer is telling us it can accept compressed data, and the settings allow us to do compression
 	else if ( _wcsicmp( strHeader.c_str(), L"Accept-Encoding" ) == 0 && m_bCanDeflate ) // Settings allow us to do compression
@@ -1016,7 +1006,6 @@ BOOL CShakeNeighbour::OnHeadersComplete()
 BOOL CShakeNeighbour::OnHeadersCompleteG2()
 {
 	// Report that a set of Gnutella2 headers from a remote computer are complete
-	wprintf( L"Headers Complete: %s client\n", protocolNames[ PROTOCOL_G2 ] );
 
 	if ( m_bUltraPeerSet == TRI_TRUE )
 	{
@@ -1036,7 +1025,6 @@ BOOL CShakeNeighbour::OnHeadersCompleteG2()
 			&& ( Neighbours.IsG2Hub() || Neighbours.IsG2HubCapable() ) ) // And we're either a hub or capable of becoming one
 		{
 			// Report this case
-			wprintf( L"Connecting neighbour %s falling back to shielded leaf mode.\n", m_sAddress.c_str() );
 
 			// This connection is to a leaf below us
 			m_nNodeType = ntLeaf;
@@ -1229,7 +1217,6 @@ BOOL CShakeNeighbour::OnHeadersCompleteG2()
 BOOL CShakeNeighbour::OnHeadersCompleteG1()
 {
 	// Report that a set of Gnutella headers from a remote computer are complete
-	wprintf( L"Headers Complete: %s client\n", protocolNames[ PROTOCOL_G1 ] );
 
 	if ( m_bUltraPeerSet == TRI_TRUE )
 	{
@@ -1264,7 +1251,6 @@ BOOL CShakeNeighbour::OnHeadersCompleteG1()
 			 ( Neighbours.IsG1Ultrapeer() || Neighbours.IsG1UltrapeerCapable() ) ) // And, we're either a Gnutella ultrapeer or we could become one
 		{
 			// Report that the handshake is back to a leaf (do), and consider this connection to be to a leaf below us
-			wprintf( L"Connecting neighbour %s falling back to shielded leaf mode.\n", m_sAddress.c_str() );
 			m_nNodeType = ntLeaf; // This connection is to a leaf below us
 		}
 
@@ -1569,7 +1555,6 @@ void CShakeNeighbour::OnHandshakeComplete()
 	else if ( m_nNodeType == ntHub )
 	{
 		// Report that we got a ultrapeer connection
-		wprintf( L"Hub connection established, closing peer connections.\n" );
 
 		// (do)
 		Neighbours.PeerPrune( pNeighbour->m_nProtocol );
@@ -1577,7 +1562,6 @@ void CShakeNeighbour::OnHandshakeComplete()
 	else if ( m_nNodeType == ntLeaf )
 	{
 		// Report that we connected to a leaf
-		wprintf( L"Acting as a hub for leaf neighbour %s.\n", m_sAddress.c_str() );
 	}
 
 	// Delete this CShakeNeighbour object now that it has been turned into a CG1Neighbour or CG2Neighbour object

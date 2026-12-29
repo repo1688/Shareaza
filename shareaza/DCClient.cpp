@@ -175,11 +175,9 @@ BOOL CDCClient::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 	{
 		UVWakeup.Watch( m_hSocket, Network.GetWakeupEvent(), UV_READABLE | UV_WRITABLE );
 
-		wprintf( L"Initiating a neighbour connection to %s port %i...\n", sHost.c_str(), htons( m_pHost.sin_port ) );
 	}
 	else
 	{
-		wprintf( L"Unable to initiate a neighbour connection with %s.\n", sHost.c_str() );
 		return FALSE;
 	}
 
@@ -333,8 +331,6 @@ BOOL CDCClient::OnRead()
 		std::string strLine;
 		if ( ! ReadCommand( strLine ) )
 			break;
-
-		wprintf( L"%s >> %s|\n", m_sAddress.c_str(), WideFromAscii( strLine.c_str() ).c_str() );
 
 		std::string strCommand, strParams;
 		std::string::size_type nPos = strLine.find( ' ' );
@@ -622,45 +618,41 @@ BOOL CDCClient::OnDirection(const std::string& strParams)
 	return TRUE;
 }
 
-BOOL CDCClient::OnADCGet(const std::string& strParams)
+static BOOL ParseADCParams(const std::string& strParams,
+	std::string& strType, std::string& strFilename,
+	QWORD& nOffset, QWORD& nLength, std::string& strOptions)
 {
-	// $ADCGET (list|file|tthl) Filename Offset Length [ZL1]
-
 	std::string::size_type nPos1 = strParams.find( ' ' );
-	if ( nPos1 == std::string::npos )
-		// Invalid command
-		return FALSE;
-	std::string strType = strParams.substr( 0, nPos1 );
+	if ( nPos1 == std::string::npos ) return FALSE;
+	strType = strParams.substr( 0, nPos1 );
 	std::string::size_type nPos2 = strParams.find( ' ', nPos1 + 1 );
-	if ( nPos2 == std::string::npos )
-		// Invalid command
-		return FALSE;
-	std::string strFilename = strParams.substr( nPos1 + 1, nPos2 - nPos1 - 1 );
+	if ( nPos2 == std::string::npos ) return FALSE;
+	strFilename = strParams.substr( nPos1 + 1, nPos2 - nPos1 - 1 );
 	std::string::size_type nPos3 = strParams.find( ' ', nPos2 + 1 );
-	if ( nPos3 == std::string::npos )
-		// Invalid command
-		return FALSE;
+	if ( nPos3 == std::string::npos ) return FALSE;
 	std::string strOffset = strParams.substr( nPos2 + 1, nPos3 - nPos2 - 1 );
 	std::string::size_type nPos4 = strParams.find( ' ', nPos3 + 1 );
-	std::string strLength, strOptions;
+	std::string strLength;
 	if ( nPos4 == std::string::npos )
-	{
 		strLength = strParams.substr( nPos3 + 1 );
-	}
 	else
 	{
 		strLength = strParams.substr( nPos3 + 1, nPos4 - nPos3 - 1 );
 		strOptions = strParams.substr( nPos4 + 1 );
 	}
-	QWORD nOffset;
-	if ( sscanf_s( strOffset.c_str(), "%I64u", &nOffset ) != 1 )
-		// Invalid command
-		return FALSE;
-	QWORD nLength;
-	if ( sscanf_s( strLength.c_str(), "%I64u", &nLength ) != 1 )
-		// Invalid command
-		return FALSE;
+	if ( sscanf_s( strOffset.c_str(), "%I64u", &nOffset ) != 1 ) return FALSE;
+	if ( sscanf_s( strLength.c_str(), "%I64u", &nLength ) != 1 ) return FALSE;
+	return TRUE;
+}
 
+BOOL CDCClient::OnADCGet(const std::string& strParams)
+{
+	// $ADCGET (list|file|tthl) Filename Offset Length [ZL1]
+
+	std::string strType, strFilename, strOptions;
+	QWORD nOffset, nLength;
+	if ( ! ParseADCParams( strParams, strType, strFilename, nOffset, nLength, strOptions ) )
+		return FALSE;
 	if ( CanUpload() )
 	{
 		// Start uploading...
@@ -690,43 +682,10 @@ BOOL CDCClient::OnADCSnd(const std::string& strParams)
 {
 	// $ADCSND (list|file|tthl) Filename Offset Length [ZL1]
 
-	std::string::size_type nPos1 = strParams.find( ' ' );
-	if ( nPos1 == std::string::npos )
-		// Invalid command
+	std::string strType, strFilename, strOptions;
+	QWORD nOffset, nLength;
+	if ( ! ParseADCParams( strParams, strType, strFilename, nOffset, nLength, strOptions ) )
 		return FALSE;
-	std::string strType = strParams.substr( 0, nPos1 );
-	std::string::size_type nPos2 = strParams.find( ' ', nPos1 + 1 );
-	if ( nPos2 == std::string::npos )
-		// Invalid command
-		return FALSE;
-	std::string strFilename = strParams.substr( nPos1 + 1, nPos2 - nPos1 - 1 );
-	std::string::size_type nPos3 = strParams.find( ' ', nPos2 + 1 );
-	if ( nPos3 == std::string::npos )
-		// Invalid command
-		return FALSE;
-	std::string strOffset = strParams.substr( nPos2 + 1, nPos3 - nPos2 - 1 );
-	std::string::size_type nPos4 = strParams.find( ' ', nPos3 + 1 );
-	std::string strLength, strOptions;
-	if ( nPos4 == std::string::npos )
-	{
-		strLength = strParams.substr( nPos3 + 1 );
-	}
-	else
-	{
-		strLength = strParams.substr( nPos3 + 1, nPos4 - nPos3 - 1 );
-		strOptions = strParams.substr( nPos4 + 1 );
-	}
-
-	QWORD nOffset;
-	if ( sscanf_s( strOffset.c_str(), "%I64u", &nOffset ) != 1 )
-		// Invalid command
-		return FALSE;
-
-	QWORD nLength;
-	if ( sscanf_s( strLength.c_str(), "%I64u", &nLength ) != 1 )
-		// Invalid command
-		return FALSE;
-
 	if ( CanDownload() )
 	{
 		// Start downloading...
@@ -822,13 +781,6 @@ BOOL CDCClient::OnError(const std::string& strParams)
 		if ( ! m_pDownloadTransfer->OnError() )
 			return FALSE;
 	}
-
-	
-
-
-
-
-
 
 	TRACE( "[DC++] Got $Error: \"%s\"\n", strParams.c_str() );
 	strParams;

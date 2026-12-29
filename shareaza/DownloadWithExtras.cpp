@@ -5,7 +5,6 @@
 #include <tinyxml2.h>
 #include "ValueConv.h"
 
-
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithExtras construction
 
@@ -29,21 +28,18 @@ BOOL CDownloadWithExtras::AddReview(IN_ADDR* pIP, int32_t nClientID, int32_t nRa
 	// If we have too may reviews, then exit
 	if ( m_nReviewCount > Settings.Downloads.MaxReviews )
 	{
-		wprintf( L"Maximum number of reviews reached\n" );
 		return FALSE;
 	}
 
 	// If we already have a review from this IP, then exit
 	if ( FindReview( pIP ) )
 	{
-		wprintf( L"Ignoring multiple reviews from %s\n", inet_ntoa( *pIP ) );
 		return FALSE;
 	}
 
 	// If we already have a review from this user name with the same data, then exit
 	if ( FindReview( nRating, pszUserName, pszComment ) )
 	{
-		wprintf( L"Ignoring duplicate review from %s\n", inet_ntoa( *pIP ) );
 		return FALSE;
 	}
 
@@ -67,13 +63,11 @@ BOOL CDownloadWithExtras::AddReview(IN_ADDR* pIP, int32_t nClientID, int32_t nRa
 	return TRUE;
 }
 
-
 BOOL CDownloadWithExtras::AddReview(CDownloadReview* pReview)
 {
 	// If we have too may reviews, then exit
 	if ( m_nReviewCount > Settings.Downloads.MaxReviews )
 	{
-		wprintf( L"Maximum number of reviews reached\n" );
 		delete pReview;
 		return FALSE;
 	}

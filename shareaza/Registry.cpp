@@ -319,7 +319,7 @@ namespace
 			}
 			pValue->SetAttribute( "type", "REG_DWORD" );
 			std::wstring strValue;
-			strValue = std::format( L"{}",  (uint32_t)nValue  );
+			strValue = std::to_wstring( (uint32_t)nValue );
 			pValue->SetText( Conv::Utf8( strValue ).c_str() );
 			m_bDirty = true;
 			AutoFlush();

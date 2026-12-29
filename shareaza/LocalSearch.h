@@ -50,6 +50,7 @@ protected:
 	void		AddHitG1(CG1Packet* pPacket, CSchemaMap& pSchemas, CDownload* pDownload, int32_t nIndex);
 	void		AddHitG2(CG2Packet* pPacket, CSchemaMap& pSchemas, CDownload* pDownload, int32_t nIndex);
 	void		AddHitDC(CDCPacket* pPacket, CSchemaMap& pSchemas, CDownload* pDownload, int32_t nIndex);
+	bool IsHitPacketFull(CPacket* pPacket, uint8_t nHits) const;
 	bool IsValidForLibraryHit(const CLibraryFile* pFile) const;
 	bool IsValidForDownloadHit(const CDownload* pDownload) const;
 

@@ -1,4 +1,5 @@
 #include "StdAfx.h"
+#include <iphlpapi.h>
 #include "Shareaza.h"
 #include "BTPacket.h"
 #include "CrawlSession.h"
@@ -216,7 +217,6 @@ bool CNetwork::IsListening() const
 		&& ( Datagrams.IsValid() );
 }
 
-
 bool CNetwork::IsListeningIPv6() const
 {
 	return ( IsConnected() )
@@ -362,7 +362,6 @@ void CNetwork::Disconnect()
 	if ( !IsConnected() )
 		return;
 
-	wprintf( L"\n" );
 	wprintf( L"Shutting down Shareaza network core...\n" );
 
 	m_bAutoConnect			= FALSE;
@@ -490,7 +489,6 @@ BOOL CNetwork::AcquireLocalAddress(const IN_ADDR& pAddress, uint16_t nPort, cons
 		if ( nNet >= 3 ) // loopback or reserved
 			return FALSE;
 
-
 		CQuickLock oHALock( m_pHASection );
 
 		// Add new address to address list
@@ -610,11 +608,8 @@ BOOL CNetwork::AsyncResolve(const wchar_t* pszAddress, uint16_t nPort, PROTOCOLI
 {
 	if ( ! UVLoop.IsRunning() )
 	{
-		wprintf( L"Unable to resolve host \"%s\" (no event loop).\n", pszAddress );
 		return FALSE;
 	}
-
-	wprintf( L"Resolving host \"%s\"...\n", pszAddress );
 
 	ResolveStruct* pResolve = new ResolveStruct;
 	pResolve->m_sAddress = pszAddress;
@@ -633,7 +628,6 @@ BOOL CNetwork::AsyncResolve(const wchar_t* pszAddress, uint16_t nPort, PROTOCOLI
 	{
 		delete req;
 		delete pResolve;
-		wprintf( L"Unable to resolve host \"%s\".\n", pszAddress );
 		return FALSE;
 	}
 
@@ -780,7 +774,6 @@ IN_ADDR CNetwork::GetMyAddressFor( const IN_ADDR* pAddress ) const
 	IN_ADDR nMyLanAddress = { 0 };
 	IN_ADDR nMyInternetAddress = { 0 };
 
-
 	int32_t nNet = GetNetworkLevel( pAddress );
 
 	if ( nNet <= 1 && IsSelfIP( *pAddress ) )
@@ -864,7 +857,6 @@ IN6_ADDR CNetwork::GetMyAddressFor( const IN6_ADDR* pAddress ) const
 	IN6_ADDR nMyHomeAddress = {};
 	IN6_ADDR nMyLanAddress = {};
 	IN6_ADDR nMyInternetAddress = {};
-
 
 	int32_t nNet = GetNetworkLevel( pAddress );
 
@@ -1118,7 +1110,6 @@ bool CNetwork::PreRun()
 	CQuickLock oLock( m_pSection );
 
 	// Begin network startup
-	wprintf( L"Starting Shareaza network core...\n" );
 
 	// Act like server application
 	SetThreadExecutionState( ES_SYSTEM_REQUIRED | ES_CONTINUOUS );
@@ -1143,18 +1134,13 @@ bool CNetwork::PreRun()
 
 	Resolve( Settings.Connection.InHost.c_str(), Settings.Connection.InPort, &m_pHost );
 
-	if ( /*IsFirewalled()*/Settings.Connection.FirewallState == CONNECTION_FIREWALLED ) // Temp disable
-		wprintf( L"Firewalled, not listening for incoming connections.\n" );
-
 	SOCKADDR_IN pOutgoing;
 
 	if ( Resolve( Settings.Connection.OutHost.c_str(), 0, &pOutgoing ) )
 	{
-		wprintf( L"Outgoing connections will be from %s port %i.\n", WideFromAscii( inet_ntoa( pOutgoing.sin_addr  ) ).c_str(), htons( pOutgoing.sin_port ) );
 	}
 	else if ( Settings.Connection.OutHost.length() )
 	{
-		wprintf( L"Can't resolve %s for outgoing connections. Outgoing connections will use the default interface.\n", Settings.Connection.OutHost.c_str() );
 	}
 
 	// Map ports using NAT UPnP and Control Point UPnP methods and acquire external IP on success
@@ -1297,8 +1283,6 @@ void CNetwork::PostRun()
 	// Act like regular application
 	SetThreadExecutionState( ES_CONTINUOUS );
 
-	wprintf( L"Disconnected from the network.\n" );
-	wprintf( L"\n" );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1365,7 +1349,6 @@ void CNetwork::HandleResolved(const ResolveStruct* pResolve, const IN_ADDR* pAdd
 	}
 	else
 	{
-		wprintf( L"Unable to resolve host \"%s\".\n", pResolve->m_sAddress.c_str() );
 
 		switch ( pResolve->m_nCommand )
 		{
@@ -1795,7 +1778,6 @@ int32_t CNetwork::SSLSend(SSL *s, const char* buf, int32_t len)
 	return SSL_write(s, buf, len);
 }
 
-
 int32_t CNetwork::Send(SOCKET s, const char* buf, int32_t len)
 {
 	return send( s, buf, len, 0 );
@@ -1864,7 +1846,6 @@ void CNetwork::MapPorts()
 
 	if ( UPnPFinder )
 	{
-		wprintf( L"Trying to setup port mappings (tier %u)...\n", m_nUPnPTier );
 		UPnPFinder->StartDiscovery();
 	}
 }
@@ -1883,7 +1864,6 @@ void CNetwork::DeletePorts()
 
 void CNetwork::OnMapSuccess()
 {
-	wprintf( L"UPnP port mapping succeeded (tier %u).\n", m_nUPnPTier );
 
 	m_bUPnPPortsForwarded = TRI_TRUE;
 	m_tUPnPMap = uv_hrtime();
@@ -1891,7 +1871,6 @@ void CNetwork::OnMapSuccess()
 
 void CNetwork::OnMapFailed()
 {
-	wprintf( L"UPnP port mapping failed (tier %u).\n", m_nUPnPTier );
 
 	m_bUPnPPortsForwarded = TRI_FALSE;
 	m_tUPnPMap = uv_hrtime();
