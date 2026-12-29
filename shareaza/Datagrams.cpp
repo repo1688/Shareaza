@@ -374,6 +374,52 @@ BOOL CDatagrams::Send(const IN6_ADDR* pAddress, uint16_t nPort, CPacket* pPacket
 	return Send( &pHost, pPacket, bRelease, pToken, bAck );
 }
 
+BOOL CDatagrams::ReserveOutput(CPacket* pPacket, BOOL bRelease)
+{
+	if ( m_pOutputFree == NULL || m_pBufferFree == NULL )
+	{
+		if ( m_pOutputLast == NULL )
+		{
+			if ( bRelease ) pPacket->Release();
+			wprintf( L"CDatagrams output frames exhausted.\n" );
+			return FALSE;
+		}
+		Remove( m_pOutputLast );
+	}
+
+	if ( m_pBufferFree == NULL )
+	{
+		if ( bRelease ) pPacket->Release();
+		wprintf( L"CDatagrams output frames really exhausted.\n" );
+		return FALSE;
+	}
+
+	return TRUE;
+}
+
+void CDatagrams::AttachOutput(CDatagramOut* pDG, uint8_t nHash, LPVOID pToken)
+{
+	pDG->m_pToken		= pToken;
+	pDG->m_pNextTime	= NULL;
+	pDG->m_pPrevTime	= m_pOutputFirst;
+
+	if ( m_pOutputFirst )
+		m_pOutputFirst->m_pNextTime = pDG;
+	else
+		m_pOutputLast = pDG;
+
+	m_pOutputFirst = pDG;
+
+	CDatagramOut** pHash = m_pOutputHash + ( nHash & DATAGRAM_HASH_MASK );
+
+	if ( *pHash ) (*pHash)->m_pPrevHash = &pDG->m_pNextHash;
+	pDG->m_pNextHash = *pHash;
+	pDG->m_pPrevHash = pHash;
+	*pHash = pDG;
+
+	m_nOutPackets++;
+}
+
 BOOL CDatagrams::Send(const SOCKADDR_IN* pHost, CPacket* pPacket, BOOL bRelease, LPVOID pToken, BOOL bAck)
 {
 	assert( pHost != NULL && pPacket != NULL );
@@ -412,23 +458,7 @@ BOOL CDatagrams::Send(const SOCKADDR_IN* pHost, CPacket* pPacket, BOOL bRelease,
 
 	// Gnutella 2 uses SGP-powered datagrams
 
-	if ( m_pOutputFree == NULL || m_pBufferFree == NULL )
-	{
-		if ( m_pOutputLast == NULL )
-		{
-			if ( bRelease ) pPacket->Release();
-			wprintf( L"CDatagrams output frames exhausted.\n" );
-			return FALSE;
-		}
-		Remove( m_pOutputLast );
-	}
-
-	if ( m_pBufferFree == NULL )
-	{
-		if ( bRelease ) pPacket->Release();
-		wprintf( L"CDatagrams output frames really exhausted.\n" );
-		return FALSE;
-	}
+	if ( ! ReserveOutput( pPacket, bRelease ) ) return FALSE;
 
 	CDatagramOut* pDG = m_pOutputFree;
 	m_pOutputFree = m_pOutputFree->m_pNextHash;
@@ -440,17 +470,6 @@ BOOL CDatagrams::Send(const SOCKADDR_IN* pHost, CPacket* pPacket, BOOL bRelease,
 	m_pBufferFree = m_pBufferFree->m_pNext;
 	m_nBufferFree--;
 
-	pDG->m_pToken		= pToken;
-	pDG->m_pNextTime	= NULL;
-	pDG->m_pPrevTime	= m_pOutputFirst;
-
-	if ( m_pOutputFirst )
-		m_pOutputFirst->m_pNextTime = pDG;
-	else
-		m_pOutputLast = pDG;
-
-	m_pOutputFirst = pDG;
-
 	uint8_t nHash	= uint8_t( ( pHost->sin_addr.S_un.S_un_b.s_b1
 				+ pHost->sin_addr.S_un.S_un_b.s_b2
 				+ pHost->sin_addr.S_un.S_un_b.s_b3
@@ -458,14 +477,7 @@ BOOL CDatagrams::Send(const SOCKADDR_IN* pHost, CPacket* pPacket, BOOL bRelease,
 				+ pHost->sin_port
 				+ pDG->m_nSequence ) & 0xff );
 
-	CDatagramOut** pHash = m_pOutputHash + ( nHash & DATAGRAM_HASH_MASK );
-
-	if ( *pHash ) (*pHash)->m_pPrevHash = &pDG->m_pNextHash;
-	pDG->m_pNextHash = *pHash;
-	pDG->m_pPrevHash = pHash;
-	*pHash = pDG;
-
-	m_nOutPackets++;
+	AttachOutput( pDG, nHash, pToken );
 
 #ifdef DEBUG_UDP
 	wprintf( L"UDP: Queued SGP (#%i) x%i for %s:%lu\n", pDG->m_nSequence, pDG->m_nCount, WideFromAscii( inet_ntoa( pDG->m_pHost.sin_addr  ) ).c_str(), htons( pDG->m_pHost.sin_port ) );
@@ -511,23 +523,7 @@ BOOL CDatagrams::Send(const SOCKADDR_IN6* pHost, CPacket* pPacket, BOOL bRelease
 
 	// Gnutella 2 uses SGP-powered datagrams
 
-	if ( m_pOutputFree == NULL || m_pBufferFree == NULL )
-	{
-		if ( m_pOutputLast == NULL )
-		{
-			if ( bRelease ) pPacket->Release();
-			wprintf( L"CDatagrams output frames exhausted.\n" );
-			return FALSE;
-		}
-		Remove( m_pOutputLast );
-	}
-
-	if ( m_pBufferFree == NULL )
-	{
-		if ( bRelease ) pPacket->Release();
-		wprintf( L"CDatagrams output frames really exhausted.\n" );
-		return FALSE;
-	}
+	if ( ! ReserveOutput( pPacket, bRelease ) ) return FALSE;
 
 	CDatagramOut* pDG = m_pOutputFree;
 	m_pOutputFree = m_pOutputFree->m_pNextHash;
@@ -538,17 +534,6 @@ BOOL CDatagrams::Send(const SOCKADDR_IN6* pHost, CPacket* pPacket, BOOL bRelease
 
 	m_pBufferFree = m_pBufferFree->m_pNext;
 	m_nBufferFree--;
-
-	pDG->m_pToken		= pToken;
-	pDG->m_pNextTime	= NULL;
-	pDG->m_pPrevTime	= m_pOutputFirst;
-
-	if ( m_pOutputFirst )
-		m_pOutputFirst->m_pNextTime = pDG;
-	else
-		m_pOutputLast = pDG;
-
-	m_pOutputFirst = pDG;
 
 	uint8_t nHash	= uint8_t( ( pHost->sin6_addr.u.Byte[0]
 				+ pHost->sin6_addr.u.Byte[1]
@@ -569,14 +554,7 @@ BOOL CDatagrams::Send(const SOCKADDR_IN6* pHost, CPacket* pPacket, BOOL bRelease
 				+ pHost->sin6_port
 				+ pDG->m_nSequence ) & 0xff );
 
-	CDatagramOut** pHash = m_pOutputHash + ( nHash & DATAGRAM_HASH_MASK );
-
-	if ( *pHash ) (*pHash)->m_pPrevHash = &pDG->m_pNextHash;
-	pDG->m_pNextHash = *pHash;
-	pDG->m_pPrevHash = pHash;
-	*pHash = pDG;
-
-	m_nOutPackets++;
+	AttachOutput( pDG, nHash, pToken );
 
 #ifdef DEBUG_UDP
 	wprintf( L"UDP: Queued SGP (#%i) x%i for %s:%lu\n", pDG->m_nSequence, pDG->m_nCount, WideFromAscii( inet_ntoa( pDG->m_pHost.sin_addr  ) ).c_str(), htons( pDG->m_pHost.sin_port ) );

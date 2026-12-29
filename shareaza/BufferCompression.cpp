@@ -114,7 +114,7 @@ BOOL Ungzip( CBuffer& buffer )
 		oStream.next_out  = pOutput.GetData();
 		oStream.avail_out = static_cast< uInt >( pOutput.GetBufferSize() );
 
-		const int32_t nRes = Inflate( &oStream, Z_FINISH );
+		const int32_t nRes = inflate( &oStream, Z_FINISH );
 
 		if ( Z_STREAM_END == nRes )
 		{
@@ -135,30 +135,6 @@ BOOL Ungzip( CBuffer& buffer )
 			inflateEnd( &oStream );
 			return FALSE;
 		}
-	}
-}
-
-int32_t Inflate( z_streamp pStream, int32_t nFlush )
-{
-	__try
-	{
-		return inflate( pStream, nFlush );
-	}
-	__except( EXCEPTION_EXECUTE_HANDLER )
-	{
-		return Z_STREAM_ERROR;
-	}
-}
-
-int32_t Deflate( z_streamp pStream, int32_t nFlush )
-{
-	__try
-	{
-		return deflate( pStream, nFlush );
-	}
-	__except( EXCEPTION_EXECUTE_HANDLER )
-	{
-		return Z_STREAM_ERROR;
 	}
 }
 
@@ -196,7 +172,7 @@ bool InflateStreamTo( CBuffer& input, CBuffer& output, z_streamp& pStream, BOOL*
 		pStream->next_out  = pChunk.GetData();
 		pStream->avail_out = static_cast< uInt >( nLength );
 
-		nResult = Inflate( pStream, Z_SYNC_FLUSH );
+		nResult = inflate( pStream, Z_SYNC_FLUSH );
 
 		switch ( nResult )
 		{
@@ -230,13 +206,7 @@ void InflateStreamCleanup( z_streamp& pStream )
 {
 	if ( pStream )
 	{
-		__try
-		{
-			inflateEnd( pStream );
-		}
-		__except( EXCEPTION_EXECUTE_HANDLER )
-		{
-		}
+		inflateEnd( pStream );
 		delete pStream;
 		pStream = NULL;
 	}
@@ -246,13 +216,7 @@ void DeflateStreamCleanup( z_streamp& pStream )
 {
 	if ( pStream )
 	{
-		__try
-		{
-			deflateEnd( pStream );
-		}
-		__except( EXCEPTION_EXECUTE_HANDLER )
-		{
-		}
+		deflateEnd( pStream );
 		delete pStream;
 		pStream = NULL;
 	}

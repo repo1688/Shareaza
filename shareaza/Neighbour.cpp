@@ -402,7 +402,7 @@ BOOL CNeighbour::OnWrite()
 		m_pZSOutput->avail_out	= pOutput->GetBufferSize() - pOutput->m_nLength;
 
 		// Call zlib inflate to decompress the contents of m_pInput into the end of m_pZInput
-		RazaCompression::Deflate( m_pZSOutput, m_bZFlush ? Z_SYNC_FLUSH : Z_NO_FLUSH ); // Zlib adjusts next in, avail in, next out, and avail out to record what it did
+		deflate( m_pZSOutput, m_bZFlush ? Z_SYNC_FLUSH : Z_NO_FLUSH ); // Zlib adjusts next in, avail in, next out, and avail out to record what it did
 
 		// Add the number of uncompressed bytes that zlib compressed to the m_nZOutput count
 		m_nZOutput += m_pZOutput->m_nLength - m_pZSOutput->avail_in;

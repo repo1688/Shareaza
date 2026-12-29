@@ -21,10 +21,6 @@ namespace RazaCompression
 	BOOL BZip( CBuffer& buffer );
 	BOOL UnBZip( CBuffer& buffer );
 
-	// 带 SEH 保护的 zlib 调用
-	int32_t Inflate( z_streamp pStream, int32_t nFlush );
-	int32_t Deflate( z_streamp pStream, int32_t nFlush );
-
 	// 流式解压：数据从 input 流入 output，pStream 跨调用保存状态
 	bool InflateStreamTo( CBuffer& input, CBuffer& output, z_streamp& pStream,
 		BOOL* pbEndOfStream = NULL );

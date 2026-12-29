@@ -564,7 +564,7 @@ BOOL CDownloadTransferED2K::OnCompressedPart(CEDPacket* pPacket)
 			m_pInflatePtr->next_out		= pBuffer.data();
 			m_pInflatePtr->avail_out	= BUFFER_SIZE;
 
-			RazaCompression::Inflate( m_pInflatePtr, Z_SYNC_FLUSH );
+			inflate( m_pInflatePtr, Z_SYNC_FLUSH );
 
 			if ( m_pInflatePtr->avail_out < BUFFER_SIZE )
 			{
@@ -1084,7 +1084,7 @@ BOOL CDownloadTransferED2K::OnCompressedPart64(CEDPacket* pPacket)
 			m_pInflatePtr->next_out		= pBuffer.data();
 			m_pInflatePtr->avail_out	= BUFFER_SIZE;
 
-			RazaCompression::Inflate( m_pInflatePtr, Z_SYNC_FLUSH );
+			inflate( m_pInflatePtr, Z_SYNC_FLUSH );
 
 			if ( m_pInflatePtr->avail_out < BUFFER_SIZE )
 			{

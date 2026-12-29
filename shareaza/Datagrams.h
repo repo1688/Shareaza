@@ -132,6 +132,8 @@ protected:
 	BOOL	TryWrite();
 	void	ManageOutput();
 	void	Remove(CDatagramOut* pDG);
+	BOOL	ReserveOutput(CPacket* pPacket, BOOL bRelease);
+	void	AttachOutput(CDatagramOut* pDG, uint8_t nHash, LPVOID pToken);
 
 	BOOL	TryRead(int32_t nIndex);
 	BOOL	TryReadIPv6();

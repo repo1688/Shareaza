@@ -5,26 +5,23 @@
 inline void SetThreadName(uint32_t dwThreadID, const char* szThreadName)
 {
 #ifdef _DEBUG
-	struct
+	if ( ::IsDebuggerPresent() )
 	{
-		uint32_t dwType;		// must be 0x1000
-		const char* szName;		// pointer to name (in user addr space)
-		uint32_t dwThreadID;	// thread ID (-1=caller thread)
-		uint32_t dwFlags;		// reserved for future use, must be zero
-	} info =
-	{
-		0x1000,
-		szThreadName,
-		dwThreadID,
-		0
-	};
-	__try
-	{
+		struct
+		{
+			uint32_t dwType;		// must be 0x1000
+			const char* szName;		// pointer to name (in user addr space)
+			uint32_t dwThreadID;	// thread ID (-1=caller thread)
+			uint32_t dwFlags;		// reserved for future use, must be zero
+		} info =
+		{
+			0x1000,
+			szThreadName,
+			dwThreadID,
+			0
+		};
 		RaiseException( MS_VC_EXCEPTION, 0,
 			sizeof( info ) / sizeof( ULONG_PTR ), (ULONG_PTR*)&info );
-	}
-	__except( EXCEPTION_CONTINUE_EXECUTION )
-	{
 	}
 #endif
 	(void)dwThreadID;
@@ -217,42 +214,35 @@ HANDLE CRazaThread::BeginThread(const char* pszName, CRazaThreadProc pfnThreadPr
 
 void CRazaThread::CloseThread(uint32_t nThreadID, uint32_t dwTimeout)
 {
-	__try
+	if ( HANDLE hThread = GetHandle( nThreadID ) )
 	{
-		if ( HANDLE hThread = GetHandle( nThreadID ) )
+		uint32_t dwExitCode;
+		while ( GetExitCodeThread( hThread, (LPDWORD)&dwExitCode ) && dwExitCode == STILL_ACTIVE )
 		{
-			uint32_t dwExitCode;
-			while ( GetExitCodeThread( hThread, (LPDWORD)&dwExitCode ) && dwExitCode == STILL_ACTIVE )
+			if ( ! IsThreadAlive( nThreadID ) )
+				return;
+
+			::SetThreadPriority( hThread, THREAD_PRIORITY_NORMAL );
+
+			// 深度去 GUI 阶段 4：无窗口消息需要泵，直接等待线程信号
+			uint32_t res = WaitForSingleObject( hThread, dwTimeout );
+			if ( res != WAIT_TIMEOUT )
+				break;
+			else
 			{
-				if ( ! IsThreadAlive( nThreadID ) )
-					return;
+				// Timeout
 
-				::SetThreadPriority( hThread, THREAD_PRIORITY_NORMAL );
-
-				// 深度去 GUI 阶段 4：无窗口消息需要泵，直接等待线程信号
-				uint32_t res = WaitForSingleObject( hThread, dwTimeout );
-				if ( res != WAIT_TIMEOUT )
-					break;
-				else
+				// It's a very dangerous function produces 100% unrecoverable TLS leaks/deadlocks
+				if ( TerminateThread( hThread, 0 ) )
 				{
-					// Timeout
-						
-					// It's a very dangerous function produces 100% unrecoverable TLS leaks/deadlocks
-					if ( TerminateThread( hThread, 0 ) )
-					{
-						wprintf( L"WARNING: Terminating thread (0x%x).\n", nThreadID );
-						TRACE( L"WARNING: Terminating thread (0x%x).\n", nThreadID );
+					wprintf( L"WARNING: Terminating thread (0x%x).\n", nThreadID );
+					TRACE( L"WARNING: Terminating thread (0x%x).\n", nThreadID );
 
-						DeleteThread( nThreadID );
-					}
-					break;
+					DeleteThread( nThreadID );
 				}
+				break;
 			}
 		}
-	}
-	__except( EXCEPTION_EXECUTE_HANDLER )
-	{
-		// Thread already ended
 	}
 
 	CRazaThread::Remove( nThreadID );
