@@ -291,8 +291,7 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 	HANDLE hSource = CreateFileW( szFilename, GENERIC_READ,
 		FILE_SHARE_READ | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
 		FILE_ATTRIBUTE_NORMAL, NULL );
-	VERIFY_FILE_ACCESS( hSource, szFilename )
-	if ( hSource == INVALID_HANDLE_VALUE )
+	VerifyFileAccess( hSource, szFilename  );if ( hSource == INVALID_HANDLE_VALUE )
 	{
 		// Source file open error
 		wprintf( L"Unable to open local file \"%s\" for download, aborting.\n", szFilename );
@@ -932,7 +931,7 @@ BOOL CDownloadWithTiger::IsRangeUsefulEnough(CDownloadTransfer* pTransfer, QWORD
 
 Fragments::List CDownloadWithTiger::GetPossibleFragments(const Fragments::List& oAvailable, Fragments::Fragment& oLargest)
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	Fragments::List oPossible( oAvailable );
 
@@ -961,7 +960,7 @@ Fragments::List CDownloadWithTiger::GetPossibleFragments(const Fragments::List& 
 
 BOOL CDownloadWithTiger::GetFragment(CDownloadTransfer* pTransfer)
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	if ( ! static_cast< CDownload* >( this ) ->PrepareFile() )
 		return NULL;

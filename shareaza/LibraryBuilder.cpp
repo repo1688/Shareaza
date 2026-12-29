@@ -62,6 +62,7 @@ CLibraryBuilder::CLibraryBuilder()
 	, m_nElapsed	( 0 )
 	, m_nProgress	( 0 )
 	, m_oSkip		( FALSE, TRUE, NULL, NULL )
+	, m_oThread( &CLibraryBuilder::ThreadEntry, this )
 {
 	m_nLastCall = uv_hrtime();
 }
@@ -79,7 +80,7 @@ bool CLibraryBuilder::Add(const CLibraryFile* pFile)
 		CQuickLock pLock( m_pSection );
 
 		// Check queue
-		if ( std::find( m_pFiles.begin(), m_pFiles.end(), nIndex ) == m_pFiles.end() )
+		if ( FindFileInfo( nIndex ) == m_pFiles.end() )
 		{
 			// Check current file
 			if ( _wcsicmp( m_sPath.c_str(), sPath.c_str() ) != 0 )
@@ -99,7 +100,7 @@ void CLibraryBuilder::Remove(uint32_t nIndex)
 	{
 		CQuickLock oLock( m_pSection );
 
-		CFileInfoList::iterator i = std::find( m_pFiles.begin(), m_pFiles.end(), nIndex );
+		CFileInfoList::iterator i = FindFileInfo( nIndex );
 		if ( i != m_pFiles.end() )
 		{
 			m_pFiles.erase( i );
@@ -227,7 +228,7 @@ void CLibraryBuilder::RequestPriority(const wchar_t* pszPath)
 	{
 		CQuickLock oLock( m_pSection );
 
-		CFileInfoList::iterator i = std::find( m_pFiles.begin(), m_pFiles.end(), nIndex );
+		CFileInfoList::iterator i = FindFileInfo( nIndex );
 		if ( i != m_pFiles.end() )
 		{
 			m_pFiles.erase( i );
@@ -245,7 +246,7 @@ void CLibraryBuilder::Skip(uint32_t nIndex)
 	assert( nIndex );
 
 	CQuickLock oLock( m_pSection );
-	CFileInfoList::iterator i = std::find( m_pFiles.begin(), m_pFiles.end(), nIndex );
+	CFileInfoList::iterator i = FindFileInfo( nIndex );
 	if ( i != m_pFiles.end() )
 	{
 		CFileInfo fi( *i );
@@ -254,7 +255,7 @@ void CLibraryBuilder::Skip(uint32_t nIndex)
 
 		FILETIME ftCurrentTime;
 		GetSystemTimeAsFileTime( &ftCurrentTime );
-		fi.nNextAccessTime = MAKEQWORD( ftCurrentTime.dwLowDateTime, ftCurrentTime.dwHighDateTime ) + 50000000ULL;	// + 5 sec
+		fi.nNextAccessTime = MakeQword( ftCurrentTime.dwLowDateTime, ftCurrentTime.dwHighDateTime ) + 50000000ULL;	// + 5 sec
 
 		m_pFiles.push_back( fi );
 	}
@@ -270,7 +271,7 @@ uint32_t CLibraryBuilder::GetNextFileToHash()
 
 	FILETIME ftCurrentTime;
 	GetSystemTimeAsFileTime( &ftCurrentTime );
-	const QWORD nCurrentTime = MAKEQWORD( ftCurrentTime.dwLowDateTime, ftCurrentTime.dwHighDateTime );
+	const QWORD nCurrentTime = MakeQword( ftCurrentTime.dwLowDateTime, ftCurrentTime.dwHighDateTime );
 
 	{
 		CQuickLock oLock( m_pSection );
@@ -332,8 +333,8 @@ uint32_t CLibraryBuilder::GetNextFileToHash()
 				}
 				else
 				{
-					const QWORD nLastWriteTime = MAKEQWORD( wfad.ftLastWriteTime.dwLowDateTime, wfad.ftLastWriteTime.dwHighDateTime );
-					const QWORD nCreationTime = MAKEQWORD( wfad.ftCreationTime.dwLowDateTime, wfad.ftCreationTime.dwHighDateTime );
+					const QWORD nLastWriteTime = MakeQword( wfad.ftLastWriteTime.dwLowDateTime, wfad.ftLastWriteTime.dwHighDateTime );
+					const QWORD nCreationTime = MakeQword( wfad.ftCreationTime.dwLowDateTime, wfad.ftCreationTime.dwHighDateTime );
 					if ( ( nLastWriteTime < nCurrentTime && nCurrentTime - nLastWriteTime < 50000000ULL ) ||
 						 ( nCreationTime  < nCurrentTime && nCurrentTime - nCreationTime  < 50000000ULL ) )	// 5 seconds
 					{
@@ -418,7 +419,7 @@ void CLibraryBuilder::OnRun()
 			HANDLE hFile = CreateFile( ( std::wstring( L"\\\\?\\" ) + m_sPath ).c_str(), GENERIC_READ,
 				FILE_SHARE_READ | FILE_SHARE_DELETE, NULL,
 				OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL );
-			VERIFY_FILE_ACCESS( hFile, m_sPath.c_str() )
+			VerifyFileAccess( hFile, m_sPath.c_str() );
 			if ( hFile != INVALID_HANDLE_VALUE )
 			{
 				wprintf( L"Hashing: %s\n", m_sPath.c_str() );

@@ -215,7 +215,9 @@ int32_t CG1Packet::GGEPReadCachedHosts(const CGGEPBlock& pGGEP)
 			uint16_t nPort = 0;
 			pIPPs->Read( (void*)&nAddress, 4 );
 			pIPPs->Read( (void*)&nPort, 2 );
-			DEBUG_ONLY( wprintf( L"[G1] Got host %s:%i\n", WideFromAscii( inet_ntoa( *(IN_ADDR*)&nAddress ) ).c_str(), nPort ) );
+			#ifdef _DEBUG
+				 wprintf( L"[G1] Got host %s:%i\n", WideFromAscii( inet_ntoa( *(IN_ADDR*)&nAddress ) ).c_str(), nPort );
+			#endif
 			CHostCacheHostPtr pCachedHost =
 				HostCache.Gnutella1.Add( (IN_ADDR*)&nAddress, nPort );
 			if ( pCachedHost ) nCount++;
@@ -237,7 +239,9 @@ int32_t CG1Packet::GGEPReadCachedHosts(const CGGEPBlock& pGGEP)
 				uint16_t nPort = 0;
 				pGDNAs->Read( (void*)&nAddress, 4 );
 				pGDNAs->Read( (void*)&nPort, 2 );
-				DEBUG_ONLY( wprintf( L"Got GDNA host %s:%i\n", WideFromAscii( inet_ntoa( *(IN_ADDR*)&nAddress ) ).c_str(), nPort ) );
+				#ifdef _DEBUG
+					 wprintf( L"Got GDNA host %s:%i\n", WideFromAscii( inet_ntoa( *(IN_ADDR*)&nAddress ) ).c_str(), nPort );
+				#endif
 				CHostCacheHostPtr pCachedHost =
 					HostCache.Gnutella1.Add( (IN_ADDR*)&nAddress, nPort );
 				if ( pCachedHost ) nCount++;
@@ -307,7 +311,9 @@ void CG1Packet::GGEPWriteRandomCache(CGGEPBlock& pGGEP, const wchar_t* pszID)
 		{
 			pItem->Write( (void*)&pHosts[i].sin_addr.s_addr, 4 );
 			pItem->Write( (void*)&pHosts[i].sin_port, 2 );
-			DEBUG_ONLY( wprintf( L"[G1] Sending host through pong (%s)\n", HostToString( &pHosts[i] ).c_str() ) );
+			#ifdef _DEBUG
+				 wprintf( L"[G1] Sending host through pong (%s)\n", HostToString( &pHosts[i] ).c_str() );
+			#endif
 		}
 	}
 }
@@ -627,8 +633,8 @@ BOOL CG1Packet::OnPong(const SOCKADDR_IN* pHost)
 		return TRUE;
 	}
 
-	UNUSED_ALWAYS(nFiles);
-	UNUSED_ALWAYS(nVolume);
+	(void)nFiles;
+	(void)nVolume;
 
 	std::wstring strVendorCode;
 	CHAR nVersion[ 4 ] = {};
@@ -755,7 +761,9 @@ BOOL CG1Packet::OnQuery(const SOCKADDR_IN* pHost)
 		if ( ! pSearch )
 		{
 			wprintf( L"Received a malformatted query packet from %s, ignoring.\n", HostToString( pHost ).c_str() );
-			DEBUG_ONLY( Debug( L"Malformed Query." ) );
+			#ifdef _DEBUG
+				 Debug( L"Malformed Query." );
+			#endif
 		}
 		return TRUE;
 	}
@@ -787,7 +795,9 @@ BOOL CG1Packet::OnCommonHit(const SOCKADDR_IN* pHost)
 	if ( pHits == NULL )
 	{
 		wprintf( L"Received a malformatted query hit packet from %s, ignoring.\n", HostToString( pHost ).c_str() );
-		DEBUG_ONLY( Debug( L"Malformed Hit" ) );
+		#ifdef _DEBUG
+			 Debug( L"Malformed Hit" );
+		#endif
 		return TRUE;
 	}
 

@@ -341,10 +341,10 @@ std::wstring URLEncode(const wchar_t* pszInputT)
 
 	// Set the null terminator in pszUTF8 to right where you think it should be, and point a new character pointer at it
 	pszUTF8[ nUTF8 - 1 ] = 0;
-	const CHAR* __restrict pszInput = pszUTF8.data();
+	const CHAR* pszInput = pszUTF8.data();
 
 	// Get the character buffer inside the output string, specifying how much larger to make it
-	wchar_t* __restrict pszOutput = ( strOutput.resize( std::max( size_t( static_cast< int32_t >( ( nUTF8 - 1 ) * 3 + 1 ) ), strOutput.size() ) ), &strOutput[0] ); // Times 3 in case every character gets encoded
+	wchar_t* pszOutput = ( strOutput.resize( std::max( size_t( static_cast< int32_t >( ( nUTF8 - 1 ) * 3 + 1 ) ), strOutput.size() ) ), &strOutput[0] ); // Times 3 in case every character gets encoded
 
 	// Loop for each character of input text
 	for ( ; *pszInput ; pszInput++ )
@@ -403,14 +403,14 @@ std::wstring URLDecode(const wchar_t* pszInput)
 }
 
 // Decodes a properly formatted URI, then UTF-8 decodes it
-std::wstring URLDecodeANSI(const wchar_t* __restrict pszInput)
+std::wstring URLDecodeANSI(const wchar_t* pszInput)
 {
 	wchar_t szHex[3] = { 0, 0, 0 };	// A 3 character long array filled with 3 null terminators
 	std::string strOutput;				// The output string, which starts out blank
 	int32_t nHex;						// The hex code of the character we found
 
 	int32_t nLength = (int32_t)wcslen( pszInput );
-	CHAR* __restrict pszOutput = ( strOutput.resize( std::max( size_t( nLength + 1 ), strOutput.size() ) ), &strOutput[0] );
+	CHAR* pszOutput = ( strOutput.resize( std::max( size_t( nLength + 1 ), strOutput.size() ) ), &strOutput[0] );
 
 	// Loop for each character of input text
 	for ( ; *pszInput ; pszInput++ )
@@ -493,14 +493,14 @@ std::wstring URLDecodeANSI(const wchar_t* __restrict pszInput)
 }
 
 // Decodes encoded characters in a unicode string
-std::wstring URLDecodeUnicode(const wchar_t* __restrict pszInput)
+std::wstring URLDecodeUnicode(const wchar_t* pszInput)
 {
 	wchar_t szHex[3] = { 0, 0, 0 };	// A 3 character long array filled with 3 null terminators
 	std::wstring strOutput;				// The output string, which starts out blank
 	int32_t nHex;						// The hex code of the character we found
 
 	int32_t nLength = (int32_t)wcslen( pszInput );
-	wchar_t* __restrict pszOutput = ( strOutput.resize( std::max( size_t( nLength + 1 ), strOutput.size() ) ), &strOutput[0] );
+	wchar_t* pszOutput = ( strOutput.resize( std::max( size_t( nLength + 1 ), strOutput.size() ) ), &strOutput[0] );
 
 	for ( ; *pszInput ; ++pszInput )
 	{
@@ -1208,7 +1208,7 @@ std::wstring Escape(const std::wstring& strValue)
 	}
 }
 
-std::wstring Unescape(const wchar_t* __restrict pszXML, int32_t nLength)
+std::wstring Unescape(const wchar_t* pszXML, int32_t nLength)
 {
 	std::wstring strValue;
 
@@ -1218,9 +1218,9 @@ std::wstring Unescape(const wchar_t* __restrict pszXML, int32_t nLength)
 	if ( nLength < 0 )
 		nLength = (int32_t)wcslen( pszXML );
 
-	wchar_t* __restrict pszValue = ( strValue.resize( std::max( size_t( nLength + 4 ), strValue.size() ) ), &strValue[0] );
-	wchar_t* __restrict pszOut = pszValue;
-	const wchar_t* __restrict pszNull = pszXML + nLength;
+	wchar_t* pszValue = ( strValue.resize( std::max( size_t( nLength + 4 ), strValue.size() ) ), &strValue[0] );
+	wchar_t* pszOut = pszValue;
+	const wchar_t* pszNull = pszXML + nLength;
 
 	while ( pszXML < pszNull && *pszXML )
 	{
@@ -1237,32 +1237,32 @@ std::wstring Unescape(const wchar_t* __restrict pszXML, int32_t nLength)
 			pszXML++;
 			if ( pszXML >= pszNull || ! *pszXML ) break;
 
-			if ( _wcsnicmp( pszXML, _P(L"amp;") ) == 0 )
+			if ( _wcsnicmp( pszXML, L"amp;", 4 ) == 0 )
 			{
 				*pszOut++ = '&';
 				pszXML += 4;
 			}
-			else if ( _wcsnicmp( pszXML, _P(L"lt;") ) == 0 )
+			else if ( _wcsnicmp( pszXML, L"lt;", 3 ) == 0 )
 			{
 				*pszOut++ = '<';
 				pszXML += 3;
 			}
-			else if ( _wcsnicmp( pszXML, _P(L"gt;") ) == 0 )
+			else if ( _wcsnicmp( pszXML, L"gt;", 3 ) == 0 )
 			{
 				*pszOut++ = '>';
 				pszXML += 3;
 			}
-			else if ( _wcsnicmp( pszXML, _P(L"quot;") ) == 0 )
+			else if ( _wcsnicmp( pszXML, L"quot;", 5 ) == 0 )
 			{
 				*pszOut++ = '\"';
 				pszXML += 5;
 			}
-			else if ( _wcsnicmp( pszXML, _P(L"apos;") ) == 0 )
+			else if ( _wcsnicmp( pszXML, L"apos;", 5 ) == 0 )
 			{
 				*pszOut++ = '\'';
 				pszXML += 5;
 			}
-			else if ( _wcsnicmp( pszXML, _P(L"nbsp;") ) == 0 )
+			else if ( _wcsnicmp( pszXML, L"nbsp;", 5 ) == 0 )
 			{
 				*pszOut++ = ' ';
 				pszXML += 5;

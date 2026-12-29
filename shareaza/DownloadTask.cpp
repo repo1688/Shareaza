@@ -53,7 +53,7 @@ void CDownloadTask::Allocate()
 {
 	Construct( dtaskAllocate );
 
-	VERIFY( BeginThread( "Download Task : Allocate" ) );
+	Verify( BeginThread( "Download Task : Allocate" ) );
 }
 
 void CDownloadTask::Copy()
@@ -64,7 +64,7 @@ void CDownloadTask::Copy()
 	while ( ! m_sDestination.empty() && m_sDestination.back() == L'\\' )
 		m_sDestination.pop_back();
 
-	VERIFY( BeginThread( "Download Task : Copy" ) );
+	Verify( BeginThread( "Download Task : Copy" ) );
 }
 
 void CDownloadTask::MergeFile(std::list< std::wstring >* pFiles, BOOL bValidation, const Fragments::List* pGaps)
@@ -78,7 +78,7 @@ void CDownloadTask::MergeFile(std::list< std::wstring >* pFiles, BOOL bValidatio
 		m_oMergeGaps = Fragments::List( m_pDownload->m_nSize );
 	m_bMergeValidation = bValidation;
 
-	VERIFY( BeginThread( "Download Task : Merge" ) );
+	Verify( BeginThread( "Download Task : Merge" ) );
 }
 
 
@@ -147,7 +147,7 @@ void CDownloadTask::RunAllocate()
 	HANDLE hFile = CreateFile( m_pDownload->m_sPath.c_str(), GENERIC_WRITE,
 		FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
 		NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL );
-	VERIFY_FILE_ACCESS( hFile, m_pDownload->m_sPath.c_str() )
+	VerifyFileAccess( hFile, m_pDownload->m_sPath.c_str() );
 	if ( hFile == INVALID_HANDLE_VALUE )
 		return;
 

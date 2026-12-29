@@ -61,7 +61,6 @@ public:
 
 private:
 	CShareazaCommandLineInfo(const CShareazaCommandLineInfo&);
-	CShareazaCommandLineInfo& operator=(const CShareazaCommandLineInfo&);
 };
 
 
@@ -164,7 +163,6 @@ protected:
 
 private:
 	CShareazaApp(const CShareazaApp&);
-	CShareazaApp& operator=(const CShareazaApp&);
 };
 
 extern CShareazaApp			theApp;						// Shareaza Application
@@ -256,35 +254,8 @@ bool SaveGUID(const std::wstring& sFilename, const Hashes::Guid& oGUID);
 // Get Win32 API error description
 std::wstring GetErrorString(uint32_t dwError = GetLastError());
 
-// Use with whole numbers only
-
-template <typename T>
-inline T GetRandomNum(const T& min, const T& max)
-{
-	if ( theApp.m_hCryptProv != 0 )
-	{
-		T nRandom = 0;
-		if ( CryptGenRandom( theApp.m_hCryptProv, sizeof( T ), (uint8_t*)&nRandom ) )
-			return static_cast< T >( (double)nRandom  * ( (double)max - (double)min + 1 ) / ( (double)static_cast< T >( -1 ) + 1 ) + min );
-	}
-
-	// Fallback to non-secure method
-	return static_cast< T >( (double)rand() * ( max - min + 1 ) / ( (double)RAND_MAX + 1 ) + min );
-}
-
-template <>
-int8_t GetRandomNum<int8_t>(const int8_t& min, const int8_t& max);
-
-template <>
-int16_t GetRandomNum<int16_t>(const int16_t& min, const int16_t& max);
-
-template <>
-int32_t GetRandomNum<int32_t>(const int32_t& min, const int32_t& max);
-
-template <>
-int64_t GetRandomNum<int64_t>(const int64_t& min, const int64_t& max);
-
-
+// Uniform random integer in [min, max] using CSPRNG when available
+uint64_t GetRandomNum(uint64_t min, uint64_t max);
 
 #define HTTP_HEADER_MAX_LINE	(256 * 1024)// Maximum allowed size of single HTTP-header line (256 Kb)
 

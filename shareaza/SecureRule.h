@@ -10,7 +10,7 @@ class CSecureRule
 public:
 	CSecureRule(BOOL bCreate = TRUE);
 	CSecureRule(const CSecureRule& pRule);
-	CSecureRule& operator=(const CSecureRule& pRule);
+	CSecureRule& Assign(const CSecureRule& pRule);
 	~CSecureRule();
 
 	typedef enum { srAddress, srContentAny, srContentAll, srContentRegExp, srAddressIPv6 } RuleType;

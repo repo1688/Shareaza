@@ -9,10 +9,10 @@
 // CUploadFile construction
 
 CUploadFile::CUploadFile(CUploadTransfer* pUpload)
-	: CShareazaFile( *pUpload )
+	: CShareazaFile( pUpload->m_oFile )
 	, m_pAddress( pUpload->m_pHost.sin_addr )
 	, m_nRequests( 0 )
-	, m_oFragments( pUpload->m_nSize )
+	, m_oFragments( pUpload->m_oFile.m_nSize )
 	, m_bSelected( FALSE )
 {
 	m_pTransfers.push_back( pUpload );

@@ -178,7 +178,6 @@ public:
 
 private:
 	CBTPacket(const CBTPacket&);
-	CBTPacket& operator=(const CBTPacket&);
 };
 
 inline void CBTPacket::CBTPacketPool::NewPoolImpl(int32_t nSize, CPacket*& pPool, int32_t& nPitch)

@@ -1,5 +1,9 @@
 #pragma once
 
-#include "DownloadTransferHTTPT.h"
+#include "DownloadTransferHTTPBase.h"
 
-typedef CDownloadTransferHTTPT< true > CDownloadTransferHTTPS;
+class CDownloadTransferHTTPS : public CDownloadTransferHTTPBase
+{
+public:
+	CDownloadTransferHTTPS(CDownloadSource* pSource);
+};

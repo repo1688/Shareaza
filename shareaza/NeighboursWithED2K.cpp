@@ -74,7 +74,7 @@ void CNeighboursWithED2K::RunGlobalStatsRequests()
 // Returns a pointer to the first one found, or null if none found in the list
 CEDNeighbour* CNeighboursWithED2K::GetDonkeyServer() const
 {
-	ASSUME_SINGLE_LOCK( Network.m_pSection );
+	AssumeSingleLock( Network.m_pSection, "Network.m_pSection" );
 
 	// Loop through the list of neighbours
 	for ( const auto& entry : GetIndex() )

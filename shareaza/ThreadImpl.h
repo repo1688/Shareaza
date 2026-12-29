@@ -35,7 +35,6 @@ private:
 	}
 
 	CThreadImpl(const CThreadImpl&);
-	CThreadImpl& operator=(const CThreadImpl&);
 
 protected:
 	virtual void OnRun() = 0;
@@ -115,4 +114,20 @@ public:
 	{
 		return CRazaThread::SetThreadPriority( m_nThreadID, nPriority );
 	}
+};
+
+// Composite adapter: supplies thread capability to a class that already has
+// a base class, avoiding C++ multiple inheritance (single inheritance only).
+class CThreadRunner : public CThreadImpl
+{
+public:
+	CThreadRunner(void (*pfnRun)(void*), void* pContext)
+		: m_pfnRun( pfnRun ), m_pContext( pContext ) {}
+public:
+	using CThreadImpl::BeginThread;
+protected:
+	virtual void OnRun() { if ( m_pfnRun ) m_pfnRun( m_pContext ); }
+private:
+	void (*m_pfnRun)(void*);
+	void* m_pContext;
 };

@@ -3,16 +3,16 @@
 #include "DownloadTransfer.h"
 
 
-template< bool bSSL >
-class CDownloadTransferHTTPT : public CDownloadTransfer
+class CDownloadTransferHTTPBase : public CDownloadTransfer
 {
-// Construction
+// Construction (non-template base for plain HTTP and HTTPS)
 public:
-	CDownloadTransferHTTPT(CDownloadSource* pSource);
-	virtual ~CDownloadTransferHTTPT();
+	CDownloadTransferHTTPBase(CDownloadSource* pSource, BOOL bSSL);
+	virtual ~CDownloadTransferHTTPBase();
 
 // Attributes
 protected:
+	BOOL				m_bSSL;
 	uint32_t			m_nRequests;
 	uint64_t			m_tContent;
 	BOOL			m_bBadResponse;

@@ -375,8 +375,8 @@ void CSettings::Load()
 	Downloads.CompletePath = strAppData + L"\\Complete";
 	Downloads.TorrentPath = strAppData + L"\\Torrents";
 
-	if ( ! ( StartsWith( BitTorrent.DefaultTracker, _P(L"http://") ) ||
-			 StartsWith( BitTorrent.DefaultTracker, _P(L"udp://") ) ) )
+	if ( ! ( StartsWith( BitTorrent.DefaultTracker, L"http://" ) ||
+			 StartsWith( BitTorrent.DefaultTracker, L"udp://" ) ) )
 	{
 		BitTorrent.DefaultTracker = L"udp://tracker.openbittorrent.com:80";
 	}

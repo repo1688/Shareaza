@@ -112,7 +112,7 @@ void CDownloadGroups::Remove(CDownloadGroup* pGroup)
 
 void CDownloadGroups::Link(CDownload* pDownload)
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 	CQuickLock pLock( m_pSection );
 
 	GetSuperGroup()->Add( pDownload );
@@ -128,7 +128,7 @@ void CDownloadGroups::Link(CDownload* pDownload)
 
 void CDownloadGroups::Unlink(CDownload* pDownload, BOOL bAndSuper)
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 	CQuickLock pLock( m_pSection );
 
 	for ( CDownloadGroup* pGroup : m_pList )
@@ -229,6 +229,7 @@ BOOL CDownloadGroups::Load()
 			// Ignore parse errors (malformed data)
 		}
 			delete pDoc;
+		pDoc = NULL;
 
 			if ( ! bOk )
 				wprintf( L"Failed to load download groups: %s\n", strFile.c_str() );

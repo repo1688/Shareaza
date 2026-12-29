@@ -131,6 +131,7 @@
 
 #include <algorithm>
 #include <array>
+#include <iterator>
 #include <list>
 #include <map>
 #include <unordered_map>
@@ -157,18 +158,7 @@
 
 #pragma warning ( pop )
 
-// 原 MFC afx.h 提供的参数未使用标记宏（阶段 6 后自行定义）
-#ifndef UNUSED_ALWAYS
-	#define UNUSED_ALWAYS(x) UNREFERENCED_PARAMETER(x)
-#endif
 
-#ifndef UNUSED
-	#ifdef _DEBUG
-		#define UNUSED(x) UNREFERENCED_PARAMETER(x)
-	#else
-		#define UNUSED(x)
-	#endif
-#endif
 
 // 原 MFC 头文件（afx.h/afxcom_.h）传递包含的边界常量
 #ifndef SIZE_T_MAX
@@ -190,7 +180,7 @@
 	inline void RazaReportAssert(const wchar_t* pszExpr, const wchar_t* pszFile, int32_t nLine)
 	{
 		wchar_t szBuffer[2048];
-		_snwprintf_s( szBuffer, _countof(szBuffer), _TRUNCATE,
+		_snwprintf_s( szBuffer, std::size(szBuffer), _TRUNCATE,
 			L"Assertion failed: %s\n  file: %s\n  line: %d\n", pszExpr, pszFile, nLine );
 		::OutputDebugString( szBuffer );
 		__debugbreak();
@@ -202,7 +192,7 @@
 		char szBuffer[2048];
 		va_list pArgs;
 		va_start( pArgs, pszFormat );
-		_vsnprintf_s( szBuffer, _countof(szBuffer), _TRUNCATE, pszFormat, pArgs );
+		_vsnprintf_s( szBuffer, std::size(szBuffer), _TRUNCATE, pszFormat, pArgs );
 		va_end( pArgs );
 		::OutputDebugStringA( szBuffer );
 	}
@@ -212,7 +202,7 @@
 		WCHAR szBuffer[2048];
 		va_list pArgs;
 		va_start( pArgs, pszFormat );
-		_vsnwprintf_s( szBuffer, _countof(szBuffer), _TRUNCATE, pszFormat, pArgs );
+		_vsnwprintf_s( szBuffer, std::size(szBuffer), _TRUNCATE, pszFormat, pArgs );
 		va_end( pArgs );
 		::OutputDebugStringW( szBuffer );
 	}
@@ -244,14 +234,16 @@
 #undef VERIFY
 #undef DEBUG_ONLY
 
+inline void Verify(bool bResult)
+{
+	assert( bResult );
+	(void)bResult;
+}
+
 #ifdef _DEBUG
 	#define TRACE				::RazaTrace
-	#define VERIFY(expr)		assert( expr )
-	#define DEBUG_ONLY(code)	code
 #else
 	#define TRACE(...)			((void)0)
-	#define VERIFY(expr)		((void)(expr))
-	#define DEBUG_ONLY(code)
 #endif
 
 // 防止 Windows SDK 的 min/max 宏干扰 std::min / std::max
@@ -372,8 +364,40 @@ typedef uint64_t QWORD;
 
 const QWORD SIZE_UNKNOWN = ~0ull;
 
-#define	MAKEDWORD(a,b)	((uint32_t) (((a)) | ((uint32_t) ((b))) << 16))
-#define	MAKEQWORD(a,b)	((QWORD) (((a)) | ((QWORD) ((b))) << 32))
+inline uint32_t MakeDword(uint16_t nLow, uint16_t nHigh)
+{
+	return (uint32_t)nLow | ((uint32_t)nHigh << 16);
+}
+
+inline QWORD MakeQword(uint32_t nLow, uint32_t nHigh)
+{
+	return (QWORD)nLow | ((QWORD)nHigh << 32);
+}
+
+inline uint16_t Swap16(uint16_t nValue)
+{
+	return (uint16_t)( ( nValue >> 8 ) | ( nValue << 8 ) );
+}
+
+inline uint32_t Swap32(uint32_t nValue)
+{
+	return ( ( nValue & 0x000000FFu ) << 24 ) |
+		( ( nValue & 0x0000FF00u ) << 8 ) |
+		( ( nValue & 0x00FF0000u ) >> 8 ) |
+		( ( nValue & 0xFF000000u ) >> 24 );
+}
+
+inline QWORD Swap64(QWORD nValue)
+{
+	return ( ( nValue & 0x00000000000000FFull ) << 56 ) |
+		( ( nValue & 0x000000000000FF00ull ) << 40 ) |
+		( ( nValue & 0x0000000000FF0000ull ) << 24 ) |
+		( ( nValue & 0x00000000FF000000ull ) << 8 ) |
+		( ( nValue & 0x000000FF00000000ull ) >> 8 ) |
+		( ( nValue & 0x0000FF0000000000ull ) >> 24 ) |
+		( ( nValue & 0x00FF000000000000ull ) >> 40 ) |
+		( ( nValue & 0xFF00000000000000ull ) >> 56 );
+}
 
 #pragma pack( push, 1 )
 
@@ -440,19 +464,6 @@ extern const wchar_t* protocolAbbr[];
 // Protocol default ports
 extern const uint16_t protocolPorts[];
 
-inline PROTOCOLID& operator++(PROTOCOLID& arg)
-{
-	assert( arg < PROTOCOL_LAST );
-	arg = PROTOCOLID( arg + 1 );
-	return arg;
-}
-
-inline PROTOCOLID& operator--(PROTOCOLID& arg)
-{
-	assert( arg > PROTOCOL_ANY );
-	arg = PROTOCOLID( arg - 1 );
-	return arg;
-}
 
 class CQuickLock
 {
@@ -463,98 +474,91 @@ public:
 private:
 	CRazaSyncObject& m_oMutex;
 	CQuickLock(const CQuickLock&);
-	CQuickLock& operator=(const CQuickLock&);
 	static void* operator new(std::size_t);
 	static void* operator new[](std::size_t);
 	static void operator delete(void*);
 	static void operator delete[](void*);
-	CQuickLock* operator&() const;
 };
 
-template< class T >
-class CGuarded
+class CGuardedGuid
 {
 public:
-	explicit CGuarded() : m_oSection(), m_oValue() { }
-	explicit CGuarded(const CGuarded& other) : m_oSection(), m_oValue( other ) { }
-	CGuarded(const T& oValue) : m_oSection(), m_oValue( oValue ) { }
-	CGuarded& operator=(const T& oValue)
+	explicit CGuardedGuid() : m_oSection(), m_oValue() {}
+	explicit CGuardedGuid(const CGuardedGuid& other) : m_oSection(), m_oValue( other.Get() ) {}
+	CGuardedGuid(const Hashes::Guid& oValue) : m_oSection(), m_oValue( oValue ) {}
+	CGuardedGuid& Assign(const Hashes::Guid& oValue)
 	{
 		CQuickLock oLock( m_oSection );
 		m_oValue = oValue;
 		return *this;
 	}
-	operator T() const
+	Hashes::Guid Get() const
 	{
 		CQuickLock oLock( m_oSection );
 		return m_oValue;
 	}
+	operator Hashes::Guid() const { return Get(); }
 private:
 	mutable CRazaCriticalSection m_oSection;
-	T m_oValue;
-
-	CGuarded* operator&() const; // too unsafe
-	CGuarded& operator=(const CGuarded&);
+	Hashes::Guid m_oValue;
 };
 
-template< typename T, typename L >
-class CLocked
+class CGuardedBtGuid
 {
 public:
-	CLocked(const CLocked& pGB) :
+	explicit CGuardedBtGuid() : m_oSection(), m_oValue() {}
+	explicit CGuardedBtGuid(const CGuardedBtGuid& other) : m_oSection(), m_oValue( other.Get() ) {}
+	CGuardedBtGuid(const Hashes::BtGuid& oValue) : m_oSection(), m_oValue( oValue ) {}
+	CGuardedBtGuid& Assign(const Hashes::BtGuid& oValue)
+	{
+		CQuickLock oLock( m_oSection );
+		m_oValue = oValue;
+		return *this;
+	}
+	Hashes::BtGuid Get() const
+	{
+		CQuickLock oLock( m_oSection );
+		return m_oValue;
+	}
+	operator Hashes::BtGuid() const { return Get(); }
+private:
+	mutable CRazaCriticalSection m_oSection;
+	Hashes::BtGuid m_oValue;
+};
+
+// Class that looks like CBuffer* but with synchronization
+class CLockedBuffer
+{
+public:
+	CLockedBuffer(const CLockedBuffer& pGB) :
 		m_oValue( pGB.m_oValue ),
 		m_oLock( pGB.m_oLock )
 	{
 		m_oLock->Lock();
 	}
 
-	CLocked(T oValue, L oLock) :
+	CLockedBuffer(CBuffer* oValue, CRazaCriticalSection* oLock) :
 		m_oValue( oValue ),
 		m_oLock( oLock )
 	{
 		m_oLock->Lock();
 	}
 
-	~CLocked()
+	~CLockedBuffer()
 	{
 		m_oLock->Unlock();
 	}
-	
-	operator T() const throw()
-	{
-		return m_oValue;
-	}
 
-	T operator->() const throw()
-	{
-		return m_oValue;
-	}
+	operator CBuffer*() const throw() { return m_oValue; }
+	CBuffer* operator->() const throw() { return m_oValue; }
 
 private:
-	T	m_oValue;
-	L	m_oLock;
+	CBuffer* m_oValue;
+	CRazaCriticalSection* m_oLock;
 
-	CLocked* operator&() const;
-	CLocked& operator=(const CLocked&);
 };
 
 #ifdef _DEBUG
-
-	// Assume we already entered to this lock
-	#define ASSUME_LOCK(lock) \
-	if ( (lock).m_nEnterCount < 1 || (lock).m_nThreadId != (LONG)GetCurrentThreadId() ) { \
-		wchar_t szAssumeBuf[1024] = {}; \
-		_snwprintf_s( szAssumeBuf, _countof(szAssumeBuf), _TRUNCATE, \
-			L"%hs\n\nThis code must be protected by " #lock "!", __FILE__ ); \
-		::RazaReportAssert( szAssumeBuf, L"" __FILE__, __LINE__ ); }
-
-	// Assume we already entered to this lock only once
-	#define ASSUME_SINGLE_LOCK(lock) \
-	if ( (lock).m_nEnterCount != 1 || (lock).m_nThreadId != (LONG)GetCurrentThreadId() ) { \
-		wchar_t szAssumeBuf[1024] = {}; \
-		_snwprintf_s( szAssumeBuf, _countof(szAssumeBuf), _TRUNCATE, \
-			L"%hs\n\nThis code must be protected by " #lock "!", __FILE__ ); \
-		::RazaReportAssert( szAssumeBuf, L"" __FILE__, __LINE__ ); }
 
 	class CMutexEx : public CRazaMutex
 	{
@@ -591,44 +595,64 @@ private:
 
 	private:
 		CMutexEx(const CMutexEx&);
-		CMutexEx& operator=(const CMutexEx&);
 	};
+
+	// Assume we already entered to this lock
+	inline void AssumeLock(const CMutexEx& oLock, const char* pszLock,
+		const char* pszFile = __FILE__, int32_t nLine = __LINE__)
+	{
+		if ( oLock.m_nEnterCount.load( std::memory_order_relaxed ) < 1 ||
+			oLock.m_nThreadId.load( std::memory_order_relaxed ) != (LONG)GetCurrentThreadId() )
+		{
+			wchar_t szAssumeBuf[1024] = {};
+			_snwprintf_s( szAssumeBuf, std::size(szAssumeBuf), _TRUNCATE,
+				L"%hs\n\nThis code must be protected by %hs!", pszFile, pszLock );
+			std::wstring wsFile( pszFile, pszFile + strlen( pszFile ) );
+			::RazaReportAssert( szAssumeBuf, wsFile.c_str(), nLine );
+		}
+	}
+
+	// Assume we already entered to this lock only once
+	inline void AssumeSingleLock(const CMutexEx& oLock, const char* pszLock,
+		const char* pszFile = __FILE__, int32_t nLine = __LINE__)
+	{
+		if ( oLock.m_nEnterCount.load( std::memory_order_relaxed ) != 1 ||
+			oLock.m_nThreadId.load( std::memory_order_relaxed ) != (LONG)GetCurrentThreadId() )
+		{
+			wchar_t szAssumeBuf[1024] = {};
+			_snwprintf_s( szAssumeBuf, std::size(szAssumeBuf), _TRUNCATE,
+				L"%hs\n\nThis code must be protected by %hs!", pszFile, pszLock );
+			std::wstring wsFile( pszFile, pszFile + strlen( pszFile ) );
+			::RazaReportAssert( szAssumeBuf, wsFile.c_str(), nLine );
+		}
+	}
 
 #else	// _DEBUG
 
-	#define ASSUME_LOCK(lock) ((void)0)
-	#define ASSUME_SINGLE_LOCK(lock) ((void)0)
+	inline void AssumeLock(const CRazaMutex&, const char*,
+		const char* = NULL, int32_t = 0) {}
+	inline void AssumeSingleLock(const CRazaMutex&, const char*,
+		const char* = NULL, int32_t = 0) {}
 	typedef CRazaMutex CMutexEx;
 
 #endif	// _DEBUG
 
 #ifdef _DEBUG
-	#define VERIFY_FILE_ACCESS(h,f) \
-	{ \
-		if ( ( h ) == INVALID_HANDLE_VALUE ) \
-		{ \
-			uint32_t err = GetLastError(); \
-			wprintf( L"File error \"%s\": %s (0x%08x)", \
-				(const wchar_t*)( f ), GetErrorString( err ).c_str(), err ); \
-		} \
+std::wstring GetErrorString(uint32_t dwError);
+
+inline void VerifyFileAccess(HANDLE hFile, const wchar_t* pszFile)
+{
+	if ( hFile == INVALID_HANDLE_VALUE )
+	{
+		uint32_t err = GetLastError();
+		wprintf( L"File error \"%s\": %s (0x%08x)",
+			pszFile, GetErrorString( err ).c_str(), err );
 	}
+}
 #else
-	#define VERIFY_FILE_ACCESS(h,f) ((void)0);
+inline void VerifyFileAccess(HANDLE, const wchar_t*) {}
 #endif
 
-template<>
-struct std::less< CLSID >
-{
-	inline bool operator()(const CLSID& _Left, const CLSID& _Right) const throw()
-	{
-		return _Left.Data1 < _Right.Data1 || ( _Left.Data1 == _Right.Data1 &&
-			( _Left.Data2 < _Right.Data2 || ( _Left.Data2 == _Right.Data2 &&
-			( _Left.Data3 < _Right.Data3 || ( _Left.Data3 == _Right.Data3 &&
-			( memcmp( _Left.Data4, _Right.Data4, 8 ) < 0 ) ) ) ) ) );
-	}
-};
-
-// 大小写不敏感字符串比较器（原 std::less<CString> 特化改为具名类型）
 struct WStringCompareNoCase
 {
 	inline bool operator()(const std::wstring& _Left, const std::wstring& _Right) const throw()
@@ -640,50 +664,46 @@ struct WStringCompareNoCase
 
 typedef std::set < std::wstring, WStringCompareNoCase > string_set;
 
-#define IsIn(x,y) ((x.find((y)))!=(x.end()))
+inline bool IsIn(const string_set& sValues, const wchar_t* pszValue)
+{
+	return sValues.find( pszValue ) != sValues.end();
+}
 
 // Produces the best hash table size for CMap::InitHashTable use
 UINT GetBestHashTableSize(UINT nCount);
 
 // Compute average of values collected by specified time
-template< class T, uint32_t dwMilliseconds >
-class CTimeAverage
+// Rolling 2-second average of download speed samples
+class CSpeedAverage
 {
 public:
-	CTimeAverage()
-	{
-	}
+	CSpeedAverage() {}
 
-	inline T operator()(T Val)
+	inline uint32_t operator()(uint32_t Val)
 	{
-		// Add new value
 		uint64_t dwNow = uv_hrtime();
 		m_Data.push_back( CAveragePair( Val, dwNow ) );
 
-		// Remove outdated values
 		while ( m_Data.size() > 1 )
 		{
-			if ( dwNow - (*(++m_Data.begin())).second < (uint64_t)dwMilliseconds * 1000000ull )
+			if ( dwNow - (*(++m_Data.begin())).second < 2000000000ull )
 				break;
 			m_Data.pop_front();
 		}
 
-		// Calculate average
-		T sum = 0;
-		for ( typename CAverageList::const_iterator i = m_Data.begin(); i != m_Data.end(); ++i )
+		uint32_t sum = 0;
+		for ( CAverageList::const_iterator i = m_Data.begin(); i != m_Data.end(); ++i )
 			sum += (*i).first;
-		return sum / (T)m_Data.size();
+		return sum / (uint32_t)m_Data.size();
 	}
 
 protected:
-	typedef std::pair< T, uint64_t > CAveragePair;
+	typedef std::pair< uint32_t, uint64_t > CAveragePair;
 	typedef std::list< CAveragePair > CAverageList;
 	CAverageList m_Data;
 
 private:
-	CTimeAverage(const CTimeAverage&);
-	CTimeAverage* operator&() const;
-	CTimeAverage& operator=(const CTimeAverage&);
+	CSpeedAverage(const CSpeedAverage&);
 };
 
 
@@ -703,8 +723,8 @@ inline bool IsFileNewerThan(const wchar_t* pszFile, const QWORD nMilliseconds)
 	FILETIME ftNow = {};
 	GetSystemTimeAsFileTime( &ftNow );
 
-	if ( ( MAKEQWORD( ftNow.dwLowDateTime, ftNow.dwHighDateTime ) -
-		10000ull * nMilliseconds ) > MAKEQWORD( fd.ftLastWriteTime.dwLowDateTime,
+	if ( ( MakeQword( ftNow.dwLowDateTime, ftNow.dwHighDateTime ) -
+		10000ull * nMilliseconds ) > MakeQword( fd.ftLastWriteTime.dwLowDateTime,
 		fd.ftLastWriteTime.dwHighDateTime ) )
 		return false;
 
@@ -716,7 +736,7 @@ inline QWORD GetFileSize(const wchar_t* pszFile)
 	WIN32_FILE_ATTRIBUTE_DATA fd = {};
 	if ( pszFile && pszFile[ 0 ] && GetFileAttributesEx( ( pszFile[ 0 ] == L'\\' ) ?
 		pszFile : ( std::wstring( L"\\\\?\\" ) + pszFile ).c_str(), GetFileExInfoStandard, &fd ) )
-		return MAKEQWORD( fd.nFileSizeLow, fd.nFileSizeHigh );
+		return MakeQword( fd.nFileSizeLow, fd.nFileSizeHigh );
 	else
 		return SIZE_UNKNOWN;
 }

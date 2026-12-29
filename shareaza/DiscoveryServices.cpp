@@ -46,7 +46,7 @@ CDiscoveryServices::~CDiscoveryServices()
 
 BOOL CDiscoveryServices::Check(const CDiscoveryService* pService, CDiscoveryService::Type nType) const
 {
-	ASSUME_LOCK( Network.m_pSection );
+	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 
 	return pService && ( std::find( m_pList.begin(), m_pList.end(), const_cast< CDiscoveryService* >( pService ) ) != m_pList.end() ) &&
 		( ( nType == CDiscoveryService::dsNull ) || ( pService->m_nType == nType ) );
@@ -54,7 +54,7 @@ BOOL CDiscoveryServices::Check(const CDiscoveryService* pService, CDiscoveryServ
 
 uint32_t CDiscoveryServices::GetCount(CDiscoveryService::Type nType, PROTOCOLID nProtocol) const
 {
-	ASSUME_LOCK( Network.m_pSection );
+	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 
 	uint32_t nCount = 0;
 	for ( CDiscoveryService* ptr : m_pList )
@@ -124,22 +124,22 @@ BOOL CDiscoveryServices::Add(const wchar_t* pszAddress, CDiscoveryService::Type 
 		{
 			pService = new CDiscoveryService( nType, strAddress.c_str() );
 
-			if ( _wcsnicmp( strAddress.c_str(), _P( DSGnutellaTCP ) ) == 0 )
+			if ( _wcsnicmp( strAddress.c_str(), DSGnutellaTCP, wcslen(DSGnutellaTCP) ) == 0 )
 			{
 				nProtocol = PROTOCOL_G1;
 				pService->m_nSubType = CDiscoveryService::dsGnutellaTCP;
 			}
-			else if ( _wcsnicmp( strAddress.c_str(), _P( DSGnutella2TCP ) ) == 0 )
+			else if ( _wcsnicmp( strAddress.c_str(), DSGnutella2TCP, wcslen(DSGnutella2TCP) ) == 0 )
 			{
 				nProtocol = PROTOCOL_G2;
 				pService->m_nSubType = CDiscoveryService::dsGnutella2TCP;
 			}
-			else if ( _wcsnicmp( strAddress.c_str(), _P( DSGnutellaUDPHC ) )  == 0 )
+			else if ( _wcsnicmp( strAddress.c_str(), DSGnutellaUDPHC, wcslen(DSGnutellaUDPHC) )  == 0 )
 			{
 				nProtocol = PROTOCOL_G1;
 				pService->m_nSubType = CDiscoveryService::dsGnutellaUDPHC;
 			}
-			else if ( _wcsnicmp( strAddress.c_str(), _P( DSGnutella2UDPKHL ) )  == 0 )
+			else if ( _wcsnicmp( strAddress.c_str(), DSGnutella2UDPKHL, wcslen(DSGnutella2UDPKHL) )  == 0 )
 			{
 				nProtocol = PROTOCOL_G2;
 				pService->m_nSubType = CDiscoveryService::dsGnutella2UDPKHL;
@@ -244,7 +244,7 @@ BOOL CDiscoveryServices::Add(CDiscoveryService* pService)
 
 void CDiscoveryServices::Remove(CDiscoveryService* pService, BOOL bCheck)
 {
-	ASSUME_LOCK( Network.m_pSection );
+	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 
 	auto itFound = std::find( m_pList.begin(), m_pList.end(), pService );
 	if ( itFound != m_pList.end() ) m_pList.erase( itFound );
@@ -276,17 +276,17 @@ BOOL CDiscoveryServices::CheckWebCacheValid(const wchar_t* pszAddress)
 	}
 
 	// Check it has a valid protocol
-	if (	  _wcsnicmp( pszAddress, _P(L"http://") ) == 0 )
+	if (	  _wcsnicmp( pszAddress, L"http://", 7 ) == 0 )
 		pszAddress += 7;
-	else if ( _wcsnicmp( pszAddress, _P(L"https://") ) == 0 )
+	else if ( _wcsnicmp( pszAddress, L"https://", 8 ) == 0 )
 		pszAddress += 8;
-	else if ( _wcsnicmp( pszAddress, _P( DSGnutellaTCP ) ) == 0 )
+	else if ( _wcsnicmp( pszAddress, DSGnutellaTCP, wcslen(DSGnutellaTCP) ) == 0 )
 		return TRUE;
-	else if ( _wcsnicmp( pszAddress, _P( DSGnutella2TCP ) ) == 0 )
+	else if ( _wcsnicmp( pszAddress, DSGnutella2TCP, wcslen(DSGnutella2TCP) ) == 0 )
 		return TRUE;
-	else if ( _wcsnicmp( pszAddress, _P( DSGnutellaUDPHC ) ) == 0 )
+	else if ( _wcsnicmp( pszAddress, DSGnutellaUDPHC, wcslen(DSGnutellaUDPHC) ) == 0 )
 		return TRUE;
-	else if ( _wcsnicmp( pszAddress, _P( DSGnutella2UDPKHL ) ) == 0 )
+	else if ( _wcsnicmp( pszAddress, DSGnutella2UDPKHL, wcslen(DSGnutella2UDPKHL) ) == 0 )
 		return TRUE;
 	else
 		return FALSE;
@@ -326,7 +326,7 @@ uint32_t CDiscoveryServices::LastExecute() const
 
 CDiscoveryService* CDiscoveryServices::GetByAddress(const wchar_t* pszAddress) const
 {
-	ASSUME_LOCK( Network.m_pSection );
+	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 
 	for ( CDiscoveryService* pService : m_pList )
 	{
@@ -350,7 +350,7 @@ CDiscoveryService* CDiscoveryServices::GetByAddress(const wchar_t* pszAddress) c
 
 CDiscoveryService* CDiscoveryServices::GetByAddress(const IN_ADDR* pAddress, uint16_t nPort, CDiscoveryService::SubType nSubType)
 {
-	ASSUME_LOCK( Network.m_pSection );
+	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 
 	for ( CDiscoveryService* pService : m_pList )
 	{
@@ -406,6 +406,7 @@ BOOL CDiscoveryServices::Load()
 				wprintf( L"Failed to load discovery service list: %s\n", strFile.c_str() );
 			}
 			delete pDoc;
+		pDoc = NULL;
 		}
 	}
 
@@ -644,7 +645,7 @@ static void DedupDiscoveryServices( std::vector< CDiscoveryService* >& oServices
 
 void CDiscoveryServices::MergeURLs()
 {
-	ASSUME_LOCK( Network.m_pSection );
+	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 
 	std::vector< CDiscoveryService* > G1URLs, G2URLs, MultiURLs, OtherURLs;
 
@@ -956,7 +957,7 @@ int32_t CDiscoveryServices::ExecuteBootstraps(int32_t nCount, BOOL bUDP, PROTOCO
 
 	for ( nSuccess = 0 ; nCount > 0 && pRandom.size() > 0 ; )
 	{
-		INT_PTR nRandom = GetRandomNum< INT_PTR >( 0, pRandom.size() - 1 );
+		INT_PTR nRandom = (INT_PTR)GetRandomNum( 0, pRandom.size() - 1 );
 		CDiscoveryService* pService = pRandom[nRandom];
 		pRandom.erase( pRandom.begin() + nRandom );
 
@@ -1006,7 +1007,7 @@ BOOL CDiscoveryServices::RequestRandomService(PROTOCOLID nProtocol)
 
 CDiscoveryService* CDiscoveryServices::GetRandomService(PROTOCOLID nProtocol)
 {
-	ASSUME_LOCK( Network.m_pSection );
+	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 
 	std::vector< CDiscoveryService* > pServices;
 	const uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
@@ -1056,7 +1057,7 @@ CDiscoveryService* CDiscoveryServices::GetRandomService(PROTOCOLID nProtocol)
 	if ( pServices.size() > 0 )	// If the list of possible ones isn't empty
 	{
 		// return a random service
-		return pServices[ GetRandomNum< INT_PTR >( 0, (INT_PTR)pServices.size() - 1 ) ];
+		return pServices[ (INT_PTR)GetRandomNum( 0, (INT_PTR)pServices.size() - 1 ) ];
 	}
 	else							// else (No services available)
 	{
@@ -1070,7 +1071,7 @@ CDiscoveryService* CDiscoveryServices::GetRandomService(PROTOCOLID nProtocol)
 
 CDiscoveryService* CDiscoveryServices::GetRandomWebCache(PROTOCOLID nProtocol, BOOL bWorkingOnly, CDiscoveryService* pExclude, BOOL bForUpdate)
 {
-	ASSUME_LOCK( Network.m_pSection );
+	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 
 	// Select a random webcache (G1/G2 only)
 	std::vector< CDiscoveryService* > pWebCaches;
@@ -1111,7 +1112,7 @@ CDiscoveryService* CDiscoveryServices::GetRandomWebCache(PROTOCOLID nProtocol, B
 	if ( pWebCaches.size() > 0 )
 	{
 		// Select a random one
-		return pWebCaches[ GetRandomNum< INT_PTR >( 0, (INT_PTR)pWebCaches.size() - 1 ) ];
+		return pWebCaches[ (INT_PTR)GetRandomNum( 0, (INT_PTR)pWebCaches.size() - 1 ) ];
 	}
 	else
 	{
@@ -1474,8 +1475,8 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 						nCaches++;
 					}
 				}
-				else if ( ( _wcsnicmp( oParts[ 1 ].c_str(), _P( DSGnutellaUDPHC ) ) == 0 && m_nLastQueryProtocol != PROTOCOL_G2 ) ||
-						  ( _wcsnicmp( oParts[ 1 ].c_str(), _P( DSGnutella2UDPKHL ) ) == 0 && m_nLastQueryProtocol == PROTOCOL_G2 ) )
+				else if ( ( _wcsnicmp( oParts[ 1 ].c_str(), DSGnutellaUDPHC, wcslen(DSGnutellaUDPHC) ) == 0 && m_nLastQueryProtocol != PROTOCOL_G2 ) ||
+						  ( _wcsnicmp( oParts[ 1 ].c_str(), DSGnutella2UDPKHL, wcslen(DSGnutella2UDPKHL) ) == 0 && m_nLastQueryProtocol == PROTOCOL_G2 ) )
 				{
 					if ( Add( oParts[ 1 ].c_str(), CDiscoveryService::dsGnutella, m_nLastQueryProtocol ) )
 					{
@@ -2056,7 +2057,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 	OnGivenHosts();
 
 	// Check it has a valid protocol
-	if ( _wcsnicmp( strHost.c_str(), _P( DSGnutellaTCP ) ) == 0 )
+	if ( _wcsnicmp( strHost.c_str(), DSGnutellaTCP, wcslen(DSGnutellaTCP) ) == 0 )
 	{
 		m_nSubType = dsGnutellaTCP;
 		nSkip = 15;
@@ -2064,7 +2065,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 		m_bGnutella2 = FALSE;
 		nPort = protocolPorts[ PROTOCOL_G1 ];
 	}
-	else if ( _wcsnicmp( strHost.c_str(), _P( DSGnutella2TCP ) ) == 0 )
+	else if ( _wcsnicmp( strHost.c_str(), DSGnutella2TCP, wcslen(DSGnutella2TCP) ) == 0 )
 	{
 		m_nSubType = dsGnutella2TCP;
 		nSkip = 15;
@@ -2072,7 +2073,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 		m_bGnutella2 = TRUE;
 		nPort = protocolPorts[ PROTOCOL_G2 ];
 	}
-	else if ( _wcsnicmp( strHost.c_str(), _P( DSGnutellaUDPHC ) ) == 0 )
+	else if ( _wcsnicmp( strHost.c_str(), DSGnutellaUDPHC, wcslen(DSGnutellaUDPHC) ) == 0 )
 	{
 		m_nSubType = dsGnutellaUDPHC;
 		nSkip = 4;
@@ -2080,7 +2081,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 		m_bGnutella2 = FALSE;
 		nPort = 9999;
 	}
-	else if ( _wcsnicmp( strHost.c_str(), _P( DSGnutella2UDPKHL ) ) == 0 )
+	else if ( _wcsnicmp( strHost.c_str(), DSGnutella2UDPKHL, wcslen(DSGnutella2UDPKHL) ) == 0 )
 	{
 		m_nSubType = dsGnutella2UDPKHL;
 		nSkip = 5;
@@ -2271,25 +2272,25 @@ void CDiscoveryService::FromXML(const tinyxml2::XMLElement* pNode)
 	m_sPong = Conv::Wide( (pNode)->Attribute( "pong" ) );
 
 	// Check it has a valid protocol
-	if ( _wcsnicmp( m_sAddress.c_str(), _P( DSGnutellaTCP ) ) == 0 )
+	if ( _wcsnicmp( m_sAddress.c_str(), DSGnutellaTCP, wcslen(DSGnutellaTCP) ) == 0 )
 	{
 		m_bGnutella1 = TRUE;
 		m_bGnutella2 = FALSE;
 		m_nSubType = dsGnutellaTCP;
 	}
-	else if ( _wcsnicmp( m_sAddress.c_str(), _P( DSGnutella2TCP ) ) == 0 )
+	else if ( _wcsnicmp( m_sAddress.c_str(), DSGnutella2TCP, wcslen(DSGnutella2TCP) ) == 0 )
 	{
 		m_bGnutella1 = FALSE;
 		m_bGnutella2 = TRUE;
 		m_nSubType = dsGnutella2TCP;
 	}
-	else if ( _wcsnicmp( m_sAddress.c_str(), _P( DSGnutellaUDPHC ) ) == 0 )
+	else if ( _wcsnicmp( m_sAddress.c_str(), DSGnutellaUDPHC, wcslen(DSGnutellaUDPHC) ) == 0 )
 	{
 		m_bGnutella1 = TRUE;
 		m_bGnutella2 = FALSE;
 		m_nSubType = dsGnutellaUDPHC;
 	}
-	else if ( _wcsnicmp( m_sAddress.c_str(), _P( DSGnutella2UDPKHL ) ) == 0 )
+	else if ( _wcsnicmp( m_sAddress.c_str(), DSGnutella2UDPKHL, wcslen(DSGnutella2UDPKHL) ) == 0 )
 	{
 		m_bGnutella1 = FALSE;
 		m_bGnutella2 = TRUE;
@@ -2299,7 +2300,7 @@ void CDiscoveryService::FromXML(const tinyxml2::XMLElement* pNode)
 
 void CDiscoveryServices::ToXML(tinyxml2::XMLElement* pNode)
 {
-	ASSUME_LOCK( Network.m_pSection );
+	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 
 	for ( CDiscoveryService* pService : m_pList )
 		pService->ToXML( (pNode)->InsertNewChildElement( "service" ) );
@@ -2310,7 +2311,7 @@ bool CDiscoveryServices::FromXML(const tinyxml2::XMLElement* pNode)
 	if ( pNode == NULL || strcmp( pNode->Name(), "discovery" ) != 0 )
 		return false;
 
-	ASSUME_LOCK( Network.m_pSection );
+	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 
 	Clear();
 

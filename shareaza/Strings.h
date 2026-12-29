@@ -7,9 +7,11 @@
 
 // Produces two arguments divided by comma, where first argument is a string itself
 // and second argument is a string length without null terminator
-#define _P(x)	(x),(_countof(x)-1)
 
-#define IsSpaceW(ch)	((ch) == L' ' || (ch) == L'\t' || (ch) == L'\r' || (ch) == L'\n')
+inline bool IsSpaceW(wchar_t ch)
+{
+	return ch == L' ' || ch == L'\t' || ch == L'\r' || ch == L'\n';
+}
 
 bool IsCharacter(wchar_t nChar);
 bool IsHiragana(wchar_t nChar);
@@ -43,7 +45,6 @@ private:
 	wchar_t cTable[ 65536 ];
 
 	CLowerCaseTable(const CLowerCaseTable&);
-	CLowerCaseTable& operator=(const CLowerCaseTable&);
 };
 
 extern const CLowerCaseTable ToLower;
@@ -73,10 +74,10 @@ std::wstring URLDecode(__in_bcount(nInput) const char* psInput, __in int32_t nIn
 std::wstring URLDecode(__in const std::string& strInput);
 
 // Decodes properly encoded URLs
-std::wstring URLDecodeANSI(const wchar_t* __restrict pszInput);
+std::wstring URLDecodeANSI(const wchar_t* pszInput);
 
 // Decodes URLs with extended characters
-std::wstring URLDecodeUnicode(const wchar_t* __restrict pszInput);
+std::wstring URLDecodeUnicode(const wchar_t* pszInput);
 
 // Case independent string search
 const wchar_t* StrIStr(const wchar_t* pszString, const wchar_t* pszSubString);
@@ -90,6 +91,7 @@ void Split(const std::wstring& strSource, wchar_t cDelimiter, std::vector<std::w
 
 // StartsWith("hello world", "hello") is true
 BOOL StartsWith(const std::wstring& sInput, const wchar_t* pszText, size_t nLen);
+inline BOOL StartsWith(const std::wstring& sInput, const wchar_t* pszText) { return StartsWith( sInput, pszText, wcslen( pszText ) ); }
 
 // Load all text from file (Unicode-compatible)
 std::wstring LoadFile(const wchar_t* pszPath);
@@ -148,7 +150,7 @@ void SafeString(std::wstring& strInput);
 std::wstring Escape(const std::wstring& strValue);
 
 // Unescape unsafe symbols
-std::wstring Unescape(const wchar_t* __restrict pszXML, int32_t nLength = -1);
+std::wstring Unescape(const wchar_t* pszXML, int32_t nLength = -1);
 
 // Split text into non-empty tokens separated by any character in pszDelims
 std::vector< std::wstring > SplitTokens(const std::wstring& sText, const wchar_t* pszDelims);

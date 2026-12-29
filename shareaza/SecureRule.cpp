@@ -34,7 +34,7 @@ CSecureRule::CSecureRule(const CSecureRule& pRule)
 	*this = pRule;
 }
 
-CSecureRule& CSecureRule::operator=(const CSecureRule& pRule)
+CSecureRule& CSecureRule::Assign(const CSecureRule& pRule)
 {
 	m_nType		= pRule.m_nType;
 	m_nAction	= pRule.m_nAction;

@@ -483,7 +483,6 @@ public:
 
 private:
 	CSettings(const CSettings&);
-	CSettings& operator=(const CSettings&);
 };
 
 extern CSettings Settings;

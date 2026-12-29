@@ -36,127 +36,40 @@ protected:
 
 private:
 	CComObject(const CComObject&);
-	CComObject& operator=(const CComObject&);
 };
 
 
-// To prevent direct method calling of object held by CComObjectPtr
-template < class T >
-class _StrictCComObjectPtr : public T
-{
-private:
-	virtual ULONG ComAddRef() = 0;
-	virtual ULONG ComRelease() = 0;
-};
-
-
-// Smart pointer for CComObject class (like CComPtr)
-template < class T >
+// Non-template reference-counted smart pointer base for CComObject.
+// Concrete typed wrappers (CSearchPtr, CQuerySearchPtr) derive from this.
 class CComObjectPtr
 {
 public:
-	CComObjectPtr() throw()
-		: p( NULL )
-	{
-	}
+	CComObjectPtr() throw() : p( NULL ) {}
+	CComObjectPtr(CComObject* p2) throw() : p( p2 ) { if ( p ) p->ComAddRef(); }
+	CComObjectPtr(const CComObjectPtr& o) throw() : p( o.p ) { if ( p ) p->ComAddRef(); }
+	~CComObjectPtr() throw() { Release(); }
 
-	CComObjectPtr(T* p2) throw()
-		: p( p2 )
+	CComObjectPtr& operator=(const CComObjectPtr& o) throw()
 	{
-		if ( p )
-			p->ComAddRef();
-	}
-
-	CComObjectPtr(const CComObjectPtr& pObjectPtr) throw()
-		: p( pObjectPtr.p )
-	{
-		if ( p )
-			p->ComAddRef();
-	}
-
-	~CComObjectPtr() throw()
-	{
-		Release();
-	}
-
-	CComObjectPtr& operator=(const CComObjectPtr& pObjectPtr) throw()
-	{
-		if ( *this != pObjectPtr )
+		if ( p != o.p )
 		{
-			if ( pObjectPtr.p )
-				pObjectPtr.p->ComAddRef();
-			Attach( pObjectPtr.p );
+			if ( o.p ) o.p->ComAddRef();
+			Attach( o.p );
 		}
 		return *this;
 	}
 
-	operator T*() const throw()
-	{
-		return p;
-	}
+	operator bool() const throw() { return ( p != NULL ); }
+	bool operator!() const throw() { return ( p == NULL ); }
 
-	T& operator*() const throw()
-	{
-		assert( p != NULL );
-		return *p;
-	}
-
-	_StrictCComObjectPtr< T >* operator->() const throw()
-	{
-		assert( p != NULL );
-		return (_StrictCComObjectPtr< T >*)p;
-	}
-
-	operator bool() const throw()
-	{
-		return ( p != NULL );
-	}
-
-	bool operator!() const throw()
-	{
-		return ( p == NULL );
-	}
-
-	bool operator<(T* pT) const throw()
-	{
-		return ( p < pT );
-	}
-
-	bool operator!=(T* pT) const throw()
-	{
-		return ! operator==( pT );
-	}
-
-	bool operator==(_In_opt_ T* pT) const throw()
-	{
-		return ( p == pT );
-	}
-
-	// Attach to an existing interface (does not ComAddRef)
-	void Attach(T* p2) throw()
-	{
-		Release();
-		p = p2;
-	}
-
-	// Detach the interface (does not ComRelease)
-	T* Detach() throw()
-	{
-		T* pTemp = p;
-		p = NULL;
-		return pTemp;
-	}
-
+	void Attach(CComObject* p2) throw() { Release(); p = p2; }
+	CComObject* Detach() throw() { CComObject* t = p; p = NULL; return t; }
 	void Release() throw()
 	{
-		T* pTemp = p;
-		if ( pTemp )
-		{
-			p = NULL;
-			pTemp->ComRelease();
-		}
+		CComObject* t = p;
+		if ( t ) { p = NULL; t->ComRelease(); }
 	}
 
-private:
-	T* p;
+protected:
+	CComObject* p;
 };

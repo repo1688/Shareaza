@@ -12,13 +12,16 @@ class CDownload;
 #define ULA_SLOTS	16
 
 
-class CUploadTransfer : public CTransfer, public CShareazaFile
+class CUploadTransfer : public CTransfer
 {
 public:
 	CUploadTransfer(PROTOCOLID nProtocol);
 	virtual ~CUploadTransfer();
 
 public:
+	CShareazaFile m_oFile;
+	bool Equals(const CShareazaFile& oFile) const { return m_oFile.Equals( oFile ); }
+
 	CUploadQueue*	m_pQueue;		// Queue reference
 	CUploadFile*	m_pBaseFile;	// Reference file
 	uint32_t			m_nUserRating;	// Has the downloader uploaded anything?

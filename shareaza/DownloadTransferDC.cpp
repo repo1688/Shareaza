@@ -35,7 +35,7 @@ BOOL CDownloadTransferDC::IsIdle() const
 
 void CDownloadTransferDC::AttachTo(CConnection* pConnection)
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 	assert( m_pClient == NULL );
 
 	m_pClient = static_cast< CDCClient* >( pConnection );
@@ -54,7 +54,7 @@ void CDownloadTransferDC::AttachTo(CConnection* pConnection)
 
 BOOL CDownloadTransferDC::Initiate()
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 	assert( m_pClient == NULL );
 	assert( m_nState == dtsNull );
 
@@ -87,7 +87,7 @@ BOOL CDownloadTransferDC::Initiate()
 
 void CDownloadTransferDC::Close(TRISTATE bKeepSource, uint32_t nRetryAfter)
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	if ( CDCClient* pClient = m_pClient )
 	{
@@ -122,7 +122,7 @@ BOOL CDownloadTransferDC::SubtractRequested(Fragments::List& ppFragments) const
 
 BOOL CDownloadTransferDC::OnConnected()
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 	assert( m_pClient != NULL );
 	assert( m_pSource != NULL );
 
@@ -216,7 +216,7 @@ BOOL CDownloadTransferDC::OnRun()
 
 BOOL CDownloadTransferDC::OnRead()
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 	assert( m_pClient );
 
 	m_mInput.tLast = m_pClient->m_mInput.tLast;
@@ -418,7 +418,7 @@ BOOL CDownloadTransferDC::OnError()
 
 BOOL CDownloadTransferDC::StartNextFragment()
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 	assert( m_pClient );
 
 	assert( this != NULL );

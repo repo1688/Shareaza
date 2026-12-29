@@ -76,6 +76,6 @@ protected:
 	// Disable change notification monitor
 	void			CloseMonitor();
 	void			Clear();
-	bool			operator==(const CLibraryFolder& val) const;
+	bool			Equals(const CLibraryFolder& val) const;
 	void			RenewGUID();
 };

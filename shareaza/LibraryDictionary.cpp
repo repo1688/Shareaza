@@ -38,7 +38,7 @@ CLibraryDictionary::~CLibraryDictionary()
 
 void CLibraryDictionary::AddFile(const CLibraryFile* pFile)
 {
-	ASSUME_LOCK( Library.m_pSection );
+	AssumeLock( Library.m_pSection, "Library.m_pSection" );
 
 	const bool bCanUpload = pFile->IsShared();
 
@@ -50,7 +50,7 @@ void CLibraryDictionary::AddFile(const CLibraryFile* pFile)
 
 void CLibraryDictionary::RemoveFile(const CLibraryFile* pFile)
 {
-	ASSUME_LOCK( Library.m_pSection );
+	AssumeLock( Library.m_pSection, "Library.m_pSection" );
 
 	ProcessFile( pFile, false, pFile->IsShared() );
 
@@ -89,7 +89,7 @@ void CLibraryDictionary::ProcessPhrase(const CLibraryFile* pFile, const std::wst
 
 void CLibraryDictionary::ProcessWord(const CLibraryFile* pFile, const std::wstring& strWord, bool bAdd, bool bCanUpload)
 {
-	ASSUME_LOCK( Library.m_pSection );
+	AssumeLock( Library.m_pSection, "Library.m_pSection" );
 
 	CFileList* pList = NULL;
 	auto itW = m_oWordMap.find( strWord );
@@ -108,7 +108,7 @@ void CLibraryDictionary::ProcessWord(const CLibraryFile* pFile, const std::wstri
 				{
 					delete pList;
 
-					VERIFY( m_oWordMap.erase( strWord ) == 1 );
+					Verify( m_oWordMap.erase( strWord ) == 1 );
 
 					if ( bCanUpload && m_bValid )
 						Invalidate();
@@ -145,7 +145,7 @@ void CLibraryDictionary::ProcessWord(const CLibraryFile* pFile, const std::wstri
 
 void CLibraryDictionary::BuildHashTable()
 {
-	ASSUME_LOCK( Library.m_pSection );
+	AssumeLock( Library.m_pSection, "Library.m_pSection" );
 
 	if ( m_bValid )
 		return;
@@ -162,7 +162,6 @@ void CLibraryDictionary::BuildHashTable()
 	m_pTable->Clear();
 
 	// Add words to hash table
-	// Phase 3: CMap POSITION 遍历 → range-for
 	for ( auto& [strWord, pList] : m_oWordMap )
 	{
 		for ( const CLibraryFile* pFile : *pList )
@@ -207,7 +206,7 @@ void CLibraryDictionary::Invalidate()
 
 const CQueryHashTable* CLibraryDictionary::GetHashTable()
 {
-	ASSUME_LOCK( Library.m_pSection );
+	AssumeLock( Library.m_pSection, "Library.m_pSection" );
 
 	BuildHashTable();
 
@@ -219,9 +218,8 @@ const CQueryHashTable* CLibraryDictionary::GetHashTable()
 
 void CLibraryDictionary::Clear()
 {
-	ASSUME_LOCK( Library.m_pSection );
+	AssumeLock( Library.m_pSection, "Library.m_pSection" );
 
-	// Phase 3: CMap POSITION 遍历 → range-for
 	for ( auto& [strWord, pList] : m_oWordMap )
 	{
 		delete pList;
@@ -242,7 +240,7 @@ CFileList* CLibraryDictionary::Search(
 	const CQuerySearch* pSearch, const int32_t nMaximum, const bool bLocal,
 	const bool bAvailableOnly)
 {
-	ASSUME_LOCK( Library.m_pSection );
+	AssumeLock( Library.m_pSection, "Library.m_pSection" );
 
 	if ( !m_bValid )
 	{

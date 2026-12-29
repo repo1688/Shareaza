@@ -53,12 +53,12 @@ protected:
 
 		void Release();
 
-		inline bool operator ==(const wchar_t* pszFile) const
+		inline bool Equals(const wchar_t* pszFile) const
 		{
 			return ! _wcsicmp( m_sPath.c_str(), pszFile );
 		}
 
-		inline bool operator <(const CVirtualFilePart& p) const
+		inline bool Less(const CVirtualFilePart& p) const
 		{
 			return ( m_nOffset < p.m_nOffset );
 		}
@@ -76,7 +76,7 @@ protected:
 	{
 		inline bool operator()(const CVirtualFilePart& _Left, const CVirtualFilePart& _Right) const
 		{
-			return _Left < _Right;
+			return _Left.Less( _Right );
 		}
 	};
 

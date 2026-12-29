@@ -8,7 +8,10 @@ class CQuerySearch;
 namespace tinyxml2 { class XMLElement; }
 
 #define FILE_HASH_SIZE	512
-#define FILE_INDEX(x)	( *(uint16_t*)(&(x)[0]) & 511 )
+inline uint32_t FileIndex(const uint8_t* pHash)
+{
+	return (uint32_t)( ( (uint16_t)pHash[ 0 ] | ( (uint16_t)pHash[ 1 ] << 8 ) ) & 511 );
+}
 
 
 class CLibraryMaps : public CComObject

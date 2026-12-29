@@ -36,6 +36,7 @@ CLibrary::CLibrary()
 	,	m_nSaveCookie	( 0 )
 	,	m_nSaveTime		( 0 )
 	,	m_nFileSwitch	( 0 )
+	,	m_oThread( &CLibrary::ThreadEntry, this )
 {
 }
 
@@ -121,7 +122,7 @@ bool CLibrary::OnQueryHits(const CQueryHit* pHits)
 
 CFileList* CLibrary::Search(const CQuerySearch* pSearch, int32_t nMaximum, bool bLocal, bool bAvailableOnly)
 {
-	ASSUME_LOCK( m_pSection );
+	AssumeLock( m_pSection, "m_pSection" );
 
 	if ( pSearch == NULL )
 	{
@@ -246,6 +247,7 @@ BOOL CLibrary::Load()
 					bLoaded = FALSE;
 				}
 				delete pDoc;
+		pDoc = NULL;
 
 				if ( ! bLoaded )
 					Clear();

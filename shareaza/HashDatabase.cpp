@@ -186,6 +186,7 @@ bool CHashDatabase::LoadXML()
 	}
 
 	delete pDoc;
+		pDoc = NULL;
 
 	if ( ! bOk )
 	{

@@ -157,7 +157,6 @@ protected:
 
 private:
 	CG1Packet(const CG1Packet&);
-	CG1Packet& operator=(const CG1Packet&);
 };
 
 // Takes nSize, the number of CG1Packet objects we want

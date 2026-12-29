@@ -27,8 +27,8 @@ inline void SetThreadName(uint32_t dwThreadID, const char* szThreadName)
 	{
 	}
 #endif
-	UNUSED(dwThreadID);
-	UNUSED(szThreadName);
+	(void)dwThreadID;
+	(void)szThreadName;
 }
 
 
@@ -81,10 +81,10 @@ HANDLE CRazaThread::CreateThread(const char* pszName, int32_t nPriority, uint32_
 
 		Add( this, pszName );
 
-		VERIFY( ::SetThreadPriority( m_hThread, nPriority ) );
+		Verify( ::SetThreadPriority( m_hThread, nPriority ) );
 
 		if ( ! ( dwCreateFlags & CREATE_SUSPENDED ) )
-			VERIFY( ::ResumeThread( m_hThread ) != (uint32_t)-1 );
+			Verify( ::ResumeThread( m_hThread ) != (uint32_t)-1 );
 
 		return m_hThread;
 	}

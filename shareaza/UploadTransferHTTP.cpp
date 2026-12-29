@@ -295,7 +295,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 	{
 		// Too many connections from same host
 		SendResponse( httpPageBusy, TRUE );
-		wprintf( L"Refusing upload of \"%s\" to %s (%s), too many concurrent from host.\n", m_sName.c_str(), m_sAddress.c_str(), m_sUserAgent.c_str() );
+		wprintf( L"Refusing upload of \"%s\" to %s (%s), too many concurrent from host.\n", m_oFile.m_sName.c_str(), m_sAddress.c_str(), m_sUserAgent.c_str() );
 		return TRUE;
 	}
 	else if ( Security.IsClientBanned( m_sUserAgent ) )
@@ -352,7 +352,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 
 		return TRUE;
 	}
-	else if ( ::StartsWith( m_sRequest, _P(L"/gnutella/metadata/v1?urn:") ) && Settings.Uploads.ShareMetadata )
+	else if ( ::StartsWith( m_sRequest, L"/gnutella/metadata/v1?urn:" ) && Settings.Uploads.ShareMetadata )
 	{
 		const wchar_t* pszURN = m_sRequest.c_str() + 22;
 
@@ -364,7 +364,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 				{
 					if ( pShared->m_pMetadata != NULL )
 					{
-						m_sName	= pShared->m_sName;
+						m_oFile.m_sName	= pShared->m_sName;
 						if ( CXMLElement* pMetadata	= pShared->m_pSchema->Instantiate( TRUE ) )
 						{
 							pMetadata->AddElement( pShared->m_pMetadata->Clone() );
@@ -381,7 +381,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		{
 			if ( pDownload->HasMetadata() )
 			{
-				m_sName	= pDownload->m_sName;
+				m_oFile.m_sName	= pDownload->m_sName;
 				if ( CXMLElement* pMetadata	= pDownload->m_pXML->Clone() )
 					return RequestMetadata( pMetadata );
 			}
@@ -389,9 +389,9 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 	}
 	else if ( Security.IsAgentBlocked( m_sUserAgent ) )
 	{
-		if ( m_sName.empty() ) m_sName = L"file";
+		if ( m_oFile.m_sName.empty() ) m_oFile.m_sName = L"file";
 		SendResponse( httpPageOk );
-		wprintf( L"Upload host %s is on the user-agent block list, denying request.\n", m_sAddress.c_str(), m_sName.c_str() );
+		wprintf( L"Upload host %s is on the user-agent block list, denying request.\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 		Security.Complain( &m_pHost.sin_addr );
 		if ( m_sUserAgent.find(  L"Mozilla"  ) != std::wstring::npos ) return TRUE;
 		Remove( FALSE );
@@ -401,7 +401,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 	{
 		// Network isn't active- Check if we should send 404 or 403
 
-		if ( ::StartsWith( m_sRequest, _P(L"/uri-res/N2R?urn:") ) )
+		if ( ::StartsWith( m_sRequest, L"/uri-res/N2R?urn:" ) )
 		{
 			const wchar_t* pszURN = m_sRequest.c_str() + 13;
 
@@ -428,7 +428,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		Remove( FALSE );
 		return FALSE;
 	}
-	else if ( ::StartsWith( m_sRequest, _P(L"/gnutella/tigertree/v3?urn:") ) && Settings.Uploads.ShareTiger )
+	else if ( ::StartsWith( m_sRequest, L"/gnutella/tigertree/v3?urn:" ) && Settings.Uploads.ShareTiger )
 	{
 		const wchar_t* pszURN = m_sRequest.c_str() + 23;
 
@@ -439,7 +439,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 				if ( CLibraryFile* pShared = LibraryMaps.LookupFileByURN( pszURN, TRUE, TRUE ) )
 				{
 					const CTigerTree* pTigerTree = pShared->GetTigerTree();
-					m_sName = pShared->m_sName;
+					m_oFile.m_sName = pShared->m_sName;
 					return RequestTigerTreeRaw( pTigerTree, TRUE );
 				}
 			}
@@ -450,11 +450,11 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		if ( const CDownload* pDownload = Downloads.FindByURN( pszURN ) )
 		{
 			const CTigerTree* pTigerTree = pDownload->GetTigerTree();
-			m_sName = pDownload->m_sName;
+			m_oFile.m_sName = pDownload->m_sName;
 			return RequestTigerTreeRaw( pTigerTree, FALSE );
 		}
 	}
-	else if ( ::StartsWith( m_sRequest, _P(L"/gnutella/thex/v1?urn:") ) && ( Settings.Uploads.ShareTiger || Settings.Uploads.ShareHashset ) )
+	else if ( ::StartsWith( m_sRequest, L"/gnutella/thex/v1?urn:" ) && ( Settings.Uploads.ShareTiger || Settings.Uploads.ShareHashset ) )
 	{
 		const wchar_t* pszURN	= m_sRequest.c_str() + 18;
 		uint32_t nDepth	= 0;
@@ -475,8 +475,8 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 				{
 					const CTigerTree* pTigerTree = bTigerTree ? pShared->GetTigerTree() : NULL;
 					const CED2K* pHashset = bHashset ? pShared->GetED2K() : NULL;
-					m_sName = pShared->m_sName;
-					m_nSize = pShared->GetSize();
+					m_oFile.m_sName = pShared->m_sName;
+					m_oFile.m_nSize = pShared->GetSize();
 					return RequestTigerTreeDIME( pTigerTree, nDepth, pHashset, TRUE );
 				}
 			}
@@ -488,12 +488,12 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		{
 			const CTigerTree* pTigerTree = bTigerTree ? pDownload->GetTigerTree() : NULL;
 			const CED2K* pHashset = bHashset ? pDownload->GetHashset() : NULL;
-			m_sName = pDownload->m_sName;
-			m_nSize = pDownload->m_nSize;
+			m_oFile.m_sName = pDownload->m_sName;
+			m_oFile.m_nSize = pDownload->m_nSize;
 			return RequestTigerTreeDIME( pTigerTree, nDepth, pHashset, FALSE );
 		}
 	}
-	else if ( ::StartsWith( m_sRequest, _P(L"/uri-res/N2R?urn:") ) )
+	else if ( ::StartsWith( m_sRequest, L"/uri-res/N2R?urn:" ) )
 	{
 		const wchar_t* pszURN = m_sRequest.c_str() + 13;
 
@@ -512,7 +512,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		if ( pDownload != NULL && pDownload->IsShared() && pDownload->IsStarted() )
 			return RequestPartialFile( pDownload );
 	}
-	else if ( ::StartsWith( m_sRequest, _P(L"/get/") ) )
+	else if ( ::StartsWith( m_sRequest, L"/get/" ) )
 	{
 		uint32_t nIndex = 0;
 		std::wstring strFile	= m_sRequest.substr( std::min( size_t(  5  ), m_sRequest.size() ) );
@@ -532,7 +532,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 					pFile = NULL;
 			}
 			if ( ! pFile )
-				pFile = LibraryMaps.LookupFileByName( strFile.c_str(), m_nSize, TRUE, TRUE );
+				pFile = LibraryMaps.LookupFileByName( strFile.c_str(), m_oFile.m_nSize, TRUE, TRUE );
 			if ( pFile )
 				return RequestSharedFile( pFile, oLock );
 		}
@@ -546,30 +546,30 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		CRazaSingleLock oLock( &Library.m_pSection );
 		if ( oLock.Lock( 1000 ) )
 		{
-			if ( CLibraryFile* pFile = LibraryMaps.LookupFileByName( strFile.c_str(), m_nSize, TRUE, TRUE ) )
+			if ( CLibraryFile* pFile = LibraryMaps.LookupFileByName( strFile.c_str(), m_oFile.m_nSize, TRUE, TRUE ) )
 				return RequestSharedFile( pFile, oLock );
 		}
 		else
 			bBusy = TRUE;
 	}
 
-	if ( m_sName.empty() )
+	if ( m_oFile.m_sName.empty() )
 	{
-		if ( m_oSHA1 )
-			m_sName = m_oSHA1.toUrn();
+		if ( m_oFile.m_oSHA1 )
+			m_oFile.m_sName = m_oFile.m_oSHA1.toUrn();
 		else
-			m_sName = m_sRequest;
+			m_oFile.m_sName = m_sRequest;
 	}
 
 	if ( bBusy )
 	{
 		SendResponse( httpPageBusy );
-		wprintf( L"Refusing upload of \"%s\" to %s, Library is busy.\n", m_sName.c_str(), m_sAddress.c_str() );
+		wprintf( L"Refusing upload of \"%s\" to %s, Library is busy.\n", m_oFile.m_sName.c_str(), m_sAddress.c_str() );
 	}
 	else
 	{
 		SendResponse( httpPageFileNotFound );
-		wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), m_sName.c_str() );
+		wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 	}
 
 	return TRUE;
@@ -595,7 +595,7 @@ BOOL CUploadTransferHTTP::RequestSharedFile(CLibraryFile* pFile, CRazaSingleLock
 	{
 		oLibraryLock.Unlock();
 		SendResponse( httpPageHashMismatch );
-		wprintf( L"Upload host %s requested \"%s\" with different SHA1.\n", m_sAddress.c_str(), m_sName.c_str() );
+		wprintf( L"Upload host %s requested \"%s\" with different SHA1.\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 		return TRUE;
 	}
 
@@ -603,38 +603,38 @@ BOOL CUploadTransferHTTP::RequestSharedFile(CLibraryFile* pFile, CRazaSingleLock
 	{
 		oLibraryLock.Unlock();
 		SendResponse( httpPageDisabled );
-		wprintf( L"Refusing upload to %s (%s), network disabled.\n", m_sAddress.c_str(), m_sName.c_str() );
+		wprintf( L"Refusing upload to %s (%s), network disabled.\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 		return TRUE;
 	}
 
 	if ( ! UploadQueues.CanUpload( PROTOCOL_HTTP, pFile ) )
 	{
 		// File is not uploadable. (No queue, is a ghost, etc)
-		if ( m_sName.empty() ) m_sName = m_oSHA1.toUrn();
+		if ( m_oFile.m_sName.empty() ) m_oFile.m_sName = m_oFile.m_oSHA1.toUrn();
 
 		oLibraryLock.Unlock();
 		SendResponse( httpPageFileNotFound );
-		wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), m_sName.c_str() );
+		wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 		return TRUE;
 	}
 
-	m_bTigerTree	= bool( m_oTiger );
-	m_bHashset		= bool( m_oED2K );
+	m_bTigerTree	= bool( m_oFile.m_oTiger );
+	m_bHashset		= bool( m_oFile.m_oED2K );
 	m_bMetadata		= ( pFile->m_pMetadata != NULL && ( pFile->m_bMetadataAuto == FALSE || pFile->m_nVirtualSize > 0 ) );
 
-	if ( ! HasHash() )
+	if ( ! m_oFile.HasHash() )
 		m_sLocations.clear();
 
 	if ( m_nOffset == SIZE_UNKNOWN )
 		m_nOffset = 0;
 	if ( m_nLength == SIZE_UNKNOWN )
-		m_nLength = m_nSize - m_nOffset;
+		m_nLength = m_oFile.m_nSize - m_nOffset;
 
-	if ( m_nOffset >= m_nSize || m_nOffset + m_nLength > m_nSize )
+	if ( m_nOffset >= m_oFile.m_nSize || m_nOffset + m_nLength > m_oFile.m_nSize )
 	{
 		oLibraryLock.Unlock();
 		SendResponse( httpPageBadRange );
-		wprintf( L"Upload host %s requested an unsatisfiable range of file \"%s\".\n", m_sAddress.c_str(), m_sName.c_str() );
+		wprintf( L"Upload host %s requested an unsatisfiable range of file \"%s\".\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 		return TRUE;
 	}
 
@@ -666,14 +666,14 @@ BOOL CUploadTransferHTTP::RequestPartialFile(CDownload* pDownload)
 	if ( ! RequestPartial( pDownload ) )
 	{
 		SendResponse( httpPageHashMismatch );
-		wprintf( L"Upload host %s requested \"%s\" with different SHA1.\n", m_sAddress.c_str(), m_sName.c_str() );
+		wprintf( L"Upload host %s requested \"%s\" with different SHA1.\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 		return TRUE;
 	}
 
 	assert( m_nFileBase == 0 );
 
-	m_bTigerTree	= ( m_oTiger && pDownload->GetTigerTree() != NULL );
-	m_bHashset		= ( m_oED2K && pDownload->GetHashset() != NULL );
+	m_bTigerTree	= ( m_oFile.m_oTiger && pDownload->GetTigerTree() != NULL );
+	m_bHashset		= ( m_oFile.m_oED2K && pDownload->GetHashset() != NULL );
 	m_bMetadata		= pDownload->HasMetadata();
 
 	if ( m_sLocations.length() )
@@ -696,7 +696,7 @@ BOOL CUploadTransferHTTP::RequestPartialFile(CDownload* pDownload)
 	if ( m_nOffset == SIZE_UNKNOWN )
 		m_nOffset = 0;
 	if ( m_nLength == SIZE_UNKNOWN )
-		m_nLength = m_nSize - m_nOffset;
+		m_nLength = m_oFile.m_nSize - m_nOffset;
 
 	if ( pDownload->ClipUploadRange( m_nOffset, m_nLength ) )
 		return QueueRequest();
@@ -705,36 +705,36 @@ BOOL CUploadTransferHTTP::RequestPartialFile(CDownload* pDownload)
 	{
 		if ( uv_hrtime() - pDownload->m_tCompleted < 60ull * 60 * 1000000000ull ) // 1 hour
 		{
-			Write( _P("HTTP/1.1 503 Range Temporarily Unavailable\r\n") );
-			Write( _P("Retry-After: 60\r\n") ); // 1 min
+			Write( "HTTP/1.1 503 Range Temporarily Unavailable\r\n" );
+			Write( "Retry-After: 60\r\n" ); // 1 min
 		}
 		else
 		{
 			SendResponse( httpPageFileNotFound );
-			wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), m_sName.c_str() );
+			wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 			return TRUE;
 		}
 	}
 	else if ( pDownload->HasActiveTransfers() )
 	{
-		Write( _P("HTTP/1.1 503 Range Temporarily Unavailable\r\n") );
+		Write( "HTTP/1.1 503 Range Temporarily Unavailable\r\n" );
 	}
 	else
 	{
-		Write( _P("HTTP/1.1 416 Requested Range Unavailable\r\n") );
+		Write( "HTTP/1.1 416 Requested Range Unavailable\r\n" );
 	}
 
 	SendDefaultHeaders();
 	SendFileHeaders();
 
-	Write( _P("Content-Length: 0\r\n") );
-	Write( _P("\r\n") );
+	Write( "Content-Length: 0\r\n" );
+	Write( "\r\n" );
 
 	LogOutgoing();
 
 	StartSending( upsResponse );
 
-	wprintf( L"Upload host %s requested an unsatisfiable range of file \"%s\".\n", m_sAddress.c_str(), m_sName.c_str() );
+	wprintf( L"Upload host %s requested an unsatisfiable range of file \"%s\".\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 
 	return TRUE;
 }
@@ -761,14 +761,14 @@ BOOL CUploadTransferHTTP::QueueRequest()
 	}
 
 
-	if ( Uploads.CanUploadFileTo( &m_pHost.sin_addr, this ) )	//if ( Uploads.AllowMoreTo( &m_pHost.sin_addr ) )
+	if ( Uploads.CanUploadFileTo( &m_pHost.sin_addr, &m_oFile ) )	//if ( Uploads.AllowMoreTo( &m_pHost.sin_addr ) )
 	{
 		if ( ( nPosition = UploadQueues.GetPosition( this, TRUE ) ) >= 0 )
 		{
 			assert( m_pQueue != NULL );
 
 			// If the queue can't accept this file
-			if ( ! m_pQueue->CanAccept( m_nProtocol, m_sName.c_str(), m_nSize,
+			if ( ! m_pQueue->CanAccept( m_nProtocol, m_oFile.m_sName.c_str(), m_oFile.m_nSize,
 				( m_bFilePartial ? CUploadQueue::ulqPartial: CUploadQueue::ulqLibrary ), m_sFileTags.c_str() ) )
 			{	// This is probably a partial that has completed
 				wprintf( L"File queue error- Partial may have recently completed\n" );
@@ -789,7 +789,7 @@ BOOL CUploadTransferHTTP::QueueRequest()
 		else if ( UploadQueues.Enqueue( this ) )
 		{
 			assert( m_pQueue != NULL );
-			assert( m_pQueue->CanAccept( m_nProtocol, m_sName.c_str(), m_nSize,
+			assert( m_pQueue->CanAccept( m_nProtocol, m_oFile.m_sName.c_str(), m_oFile.m_nSize,
 				( m_bFilePartial ? CUploadQueue::ulqPartial : CUploadQueue::ulqLibrary ), m_sFileTags.c_str() ) );
 
 			nPosition = UploadQueues.GetPosition( this, TRUE );
@@ -826,7 +826,7 @@ BOOL CUploadTransferHTTP::QueueRequest()
 	{
 		std::wstring strHeader, strName;
 
-		Write( _P("HTTP/1.1 503 Busy Queued\r\n") );
+		Write( "HTTP/1.1 503 Busy Queued\r\n" );
 
 		SendDefaultHeaders();
 		SendFileHeaders();
@@ -849,14 +849,14 @@ BOOL CUploadTransferHTTP::QueueRequest()
 				Settings.Uploads.QueuePollMax / nTimeScale, 
 				strName.c_str()  );
 
-			wprintf( L"Too busy to upload \"%s\" to %s, queued at #%i of %i (\"%s\").\n", m_sName.c_str(), m_sAddress.c_str(), nPosition, m_pQueue->GetQueuedCount(), strName.c_str() );
+			wprintf( L"Too busy to upload \"%s\" to %s, queued at #%i of %i (\"%s\").\n", m_oFile.m_sName.c_str(), m_sAddress.c_str(), nPosition, m_pQueue->GetQueuedCount(), strName.c_str() );
 
 		}
 
 		pLock.Unlock();
 
 		Write( strHeader );
-		Write( _P("Content-Length: 0\r\n\r\n") );
+		Write( "Content-Length: 0\r\n\r\n" );
 
 		LogOutgoing();
 
@@ -864,7 +864,7 @@ BOOL CUploadTransferHTTP::QueueRequest()
 	}
 	else
 	{
-		// 		IDS_UPLOAD_BUSY_QUEUE : IDS_UPLOAD_BUSY_OLD ) ), m_sName.c_str(), m_sAddress.c_str(), m_sUserAgent.c_str() );  // 日志 API 已随 MFC 日志系统移除
+		// 		IDS_UPLOAD_BUSY_QUEUE : IDS_UPLOAD_BUSY_OLD ) ), m_oFile.m_sName.c_str(), m_sAddress.c_str(), m_sUserAgent.c_str() );  // 日志 API 已随 MFC 日志系统移除
 		SendResponse( httpPageBusy, TRUE );
 	}
 
@@ -902,19 +902,19 @@ void CUploadTransferHTTP::SendDefaultHeaders()
 	if ( IsNetworkDisabled() )
 	{
 		// Ask to retry after some delay in seconds
-		Write( _P("Retry-After: 3600\r\n") ); // 1 hour
+		Write( "Retry-After: 3600\r\n" ); // 1 hour
 	}
 
 	if ( m_bKeepAlive )
 	{
-		Write( _P("Connection: Keep-Alive\r\n") );
+		Write( "Connection: Keep-Alive\r\n" );
 	}
 	else
 	{
-		Write( _P("Connection: close\r\n") );
+		Write( "Connection: close\r\n" );
 	}
 
-	Write( _P("Accept-Ranges: bytes\r\n") );
+	Write( "Accept-Ranges: bytes\r\n" );
 
 	if ( m_nRequests <= 1 )
 	{
@@ -937,78 +937,78 @@ void CUploadTransferHTTP::SendDefaultHeaders()
 
 void CUploadTransferHTTP::SendFileHeaders()
 {
-	if ( ! m_sName.empty() )
+	if ( ! m_oFile.m_sName.empty() )
 	{
-		Write( _P("Content-Disposition: attachment; filename=\"") );
-		Write( URLEncode( PathFindFileName( m_sName.c_str() ) ) );
-		Write( _P("\"\r\n") );
+		Write( "Content-Disposition: attachment; filename=\"" );
+		Write( URLEncode( PathFindFileName( m_oFile.m_sName.c_str() ) ) );
+		Write( "\"\r\n" );
 	}
 
-	if ( m_oSHA1 || m_oTiger )
+	if ( m_oFile.m_oSHA1 || m_oFile.m_oTiger )
 	{
-		Write( _P("X-Content-URN: ") );
-		Write( GetBitprint() );
-		Write( _P("\r\n") );
+		Write( "X-Content-URN: " );
+		Write( m_oFile.GetBitprint() );
+		Write( "\r\n" );
 	}
 
-	if ( m_oED2K )
+	if ( m_oFile.m_oED2K )
 	{
-		Write( _P("X-Content-URN: ") );
-		Write( m_oED2K.toUrn() );
-		Write( _P("\r\n") );
+		Write( "X-Content-URN: " );
+		Write( m_oFile.m_oED2K.toUrn() );
+		Write( "\r\n" );
 	}
 
-	if ( m_oBTH )
+	if ( m_oFile.m_oBTH )
 	{
-		Write( _P("X-Content-URN: ") );
-		Write( m_oBTH.toUrn() );
-		Write( _P("\r\n") );
+		Write( "X-Content-URN: " );
+		Write( m_oFile.m_oBTH.toUrn() );
+		Write( "\r\n" );
 	}
 
-	if ( m_oMD5 )
+	if ( m_oFile.m_oMD5 )
 	{
-		Write( _P("X-Content-URN: ") );
-		Write( m_oMD5.toUrn() );
-		Write( _P("\r\n") );
+		Write( "X-Content-URN: " );
+		Write( m_oFile.m_oMD5.toUrn() );
+		Write( "\r\n" );
 	}
 
 	if ( m_bTigerTree && Settings.Uploads.ShareTiger )
 	{
 		std::wstring strTigerURL;
 		strTigerURL = std::format( L"X-Thex-URI: /gnutella/thex/v1?{}&depth={}&ed2k={};{}\r\n", 
-			m_oTiger.toUrn().c_str(),  Settings.Library.TigerHeight,  ( ( m_bHashset && Settings.Uploads.ShareHashset ) ? 1 : 0 ),  m_oTiger.toString().c_str()  );
+			m_oFile.m_oTiger.toUrn().c_str(),  Settings.Library.TigerHeight,  ( ( m_bHashset && Settings.Uploads.ShareHashset ) ? 1 : 0 ),  m_oFile.m_oTiger.toString().c_str()  );
 		Write( strTigerURL );
 	}
 	else if ( m_bHashset && Settings.Uploads.ShareHashset )
 	{
 		std::wstring strTigerURL;
 		strTigerURL = std::format( L"X-Thex-URI: /gnutella/thex/v1?{}&ed2k=1;{}\r\n", 
-			m_oED2K.toUrn().c_str(),  m_oED2K.toString().c_str()  );
+			m_oFile.m_oED2K.toUrn().c_str(),  m_oFile.m_oED2K.toString().c_str()  );
 		Write( strTigerURL );
 	}
 
 	if ( m_bMetadata )
 	{
-		Write( _P("X-Metadata-Path: /gnutella/metadata/v1?") );
-		Write( m_oTiger ? m_oTiger.toUrn() : m_oED2K.toUrn() );
-		Write( _P("\r\n") );
+		Write( "X-Metadata-Path: /gnutella/metadata/v1?" );
+		Write( m_oFile.m_oTiger ? m_oFile.m_oTiger.toUrn() : m_oFile.m_oED2K.toUrn() );
+		Write( "\r\n" );
 	}
 
 	if ( m_sRanges.length() )
 	{
-		Write( _P("X-Available-Ranges: ") );
+		Write( "X-Available-Ranges: " );
 		Write( m_sRanges );
-		Write( _P("\r\n") );
+		Write( "\r\n" );
 	}
 
 	if ( m_sLocations.length() )
 	{
 		if ( m_sLocations.find(  L"://"  ) == std::wstring::npos )
-			Write( _P("X-Alt: ") );
+			Write( "X-Alt: " );
 		else
-			Write( _P("Alt-Location: ") );
+			Write( "Alt-Location: " );
 		Write( m_sLocations );
-		Write( _P("\r\n") );
+		Write( "\r\n" );
 	}
 
 	if ( m_nGnutella < 2 )
@@ -1018,9 +1018,9 @@ void CUploadTransferHTTP::SendFileHeaders()
 		// Send X-NAlt for partial transfers only
 		if ( CDownload* pDownload = Downloads.FindByURN( pszURN ) )
 		{
-			Write( _P("X-NAlt: ") );
+			Write( "X-NAlt: " );
 			Write( pDownload->GetTopFailedSources( 15, PROTOCOL_G1 ) );
-			Write( _P("\r\n") );
+			Write( "\r\n" );
 		}
 	}
 }
@@ -1055,10 +1055,10 @@ BOOL CUploadTransferHTTP::OpenFileSendHeaders()
 
 	pLock.Unlock();
 
-	if ( m_nLength != m_nSize )
-		Write( _P("HTTP/1.1 206 OK\r\n") );
+	if ( m_nLength != m_oFile.m_nSize )
+		Write( "HTTP/1.1 206 OK\r\n" );
 	else
-		Write( _P("HTTP/1.1 200 OK\r\n") );
+		Write( "HTTP/1.1 200 OK\r\n" );
 
 	SendDefaultHeaders();
 	SendFileHeaders();
@@ -1069,24 +1069,24 @@ BOOL CUploadTransferHTTP::OpenFileSendHeaders()
 	strResponse = std::format( L"Content-Length: {}\r\n",  m_nLength  );
 	Write( strResponse );
 
-	if ( m_nLength != m_nSize )
+	if ( m_nLength != m_oFile.m_nSize )
 	{
-		strResponse = std::format( L"Content-Range: bytes={}-{}/{}\r\n",  m_nOffset,  m_nOffset + m_nLength - 1,  m_nSize  );
+		strResponse = std::format( L"Content-Range: bytes={}-{}/{}\r\n",  m_nOffset,  m_nOffset + m_nLength - 1,  m_oFile.m_nSize  );
 		Write( strResponse );
 	}
 
 	if ( ! m_bHead && m_bBackwards )
 	{
-		Write( _P("Content-Encoding: backwards\r\n") );
+		Write( "Content-Encoding: backwards\r\n" );
 	}
 
-	Write( _P("\r\n") );
+	Write( "\r\n" );
 
 	LogOutgoing();
 
 	if ( m_bHead )
 	{
-		wprintf( L"Sending upload headers from \"%s\" to host %s (%s).\n", m_sName.c_str(), m_sAddress.c_str(), m_sUserAgent.c_str() );
+		wprintf( L"Sending upload headers from \"%s\" to host %s (%s).\n", m_oFile.m_sName.c_str(), m_sAddress.c_str(), m_sUserAgent.c_str() );
 
 		StartSending( upsResponse );
 	}
@@ -1094,7 +1094,7 @@ BOOL CUploadTransferHTTP::OpenFileSendHeaders()
 	{
 		if ( m_pBaseFile->m_nRequests++ == 0 )
 		{
-			wprintf( L"Uploading file \"%s\" to host %s...\n", m_sName.c_str(), m_sAddress.c_str() );
+			wprintf( L"Uploading file \"%s\" to host %s...\n", m_oFile.m_sName.c_str(), m_sAddress.c_str() );
 
 			PostCoreEvent( CORE_NOW_UPLOADING, 0, (uintptr_t)new std::wstring( m_pBaseFile->m_sPath ) );
 		}
@@ -1168,7 +1168,7 @@ void CUploadTransferHTTP::OnCompleted()
 
 	m_pBaseFile->AddFragment( m_nOffset, m_nLength );
 
-	wprintf( L"Finished uploading part of \"%s\" to %s.\n", m_sName.c_str(), m_sAddress.c_str() );
+	wprintf( L"Finished uploading part of \"%s\" to %s.\n", m_oFile.m_sName.c_str(), m_sAddress.c_str() );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1254,14 +1254,14 @@ BOOL CUploadTransferHTTP::RequestMetadata(CXMLElement* pMetadata)
 	std::string strXML = UTF8Encode( pMetadata->ToString( TRUE, TRUE ) );
 	delete pMetadata;
 
-	Write( _P("HTTP/1.1 200 OK\r\n") );
+	Write( "HTTP/1.1 200 OK\r\n" );
 	SendDefaultHeaders();
-	Write( _P("Content-Type: text/xml\r\n") );
+	Write( "Content-Type: text/xml\r\n" );
 
 	std::wstring strHeader;
 	strHeader = std::format( L"Content-Length: {}\r\n",  strXML.length()  );
 	Write( strHeader );
-	Write( _P("\r\n") );
+	Write( "\r\n" );
 
 	LogOutgoing();
 
@@ -1269,7 +1269,7 @@ BOOL CUploadTransferHTTP::RequestMetadata(CXMLElement* pMetadata)
 
 	StartSending( upsMetadata );
 
-	wprintf( L"Uploading metadata for \"%s\" to %s.\n", m_sName.c_str(), m_sAddress.c_str() );
+	wprintf( L"Uploading metadata for \"%s\" to %s.\n", m_oFile.m_sName.c_str(), m_sAddress.c_str() );
 
 	return TRUE;
 }
@@ -1288,7 +1288,7 @@ BOOL CUploadTransferHTTP::RequestTigerTreeRaw(const CTigerTree* pTigerTree, BOOL
 		m_sLocations.clear();
 
 		SendResponse( httpPageFileNotFound, TRUE );
-		wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), m_sName.c_str() );
+		wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 
 		return TRUE;
 	}
@@ -1312,13 +1312,13 @@ BOOL CUploadTransferHTTP::RequestTigerTreeRaw(const CTigerTree* pTigerTree, BOOL
 		std::wstring strHeader;
 
 		if ( m_nLength != nSerialTree )
-			Write( _P("HTTP/1.1 206 OK\r\n") );
+			Write( "HTTP/1.1 206 OK\r\n" );
 		else
-			Write( _P("HTTP/1.1 200 OK\r\n") );
+			Write( "HTTP/1.1 200 OK\r\n" );
 
 		SendDefaultHeaders();
 
-		Write( _P("Content-Type: application/tigertree-breadthfirst\r\n") );
+		Write( "Content-Type: application/tigertree-breadthfirst\r\n" );
 		strHeader = std::format( L"Content-Length: {}\r\n",  m_nLength  );
 		Write( strHeader );
 
@@ -1328,7 +1328,7 @@ BOOL CUploadTransferHTTP::RequestTigerTreeRaw(const CTigerTree* pTigerTree, BOOL
 			Write( strHeader );
 		}
 
-		Write( _P("\r\n") );
+		Write( "\r\n" );
 
 		LogOutgoing();
 
@@ -1336,7 +1336,7 @@ BOOL CUploadTransferHTTP::RequestTigerTreeRaw(const CTigerTree* pTigerTree, BOOL
 
 		StartSending( upsTigerTree );
 
-		wprintf( L"Uploading tiger-tree data for \"%s\" to %s.\n", m_sName.c_str(), m_sAddress.c_str() );
+		wprintf( L"Uploading tiger-tree data for \"%s\" to %s.\n", m_oFile.m_sName.c_str(), m_sAddress.c_str() );
 	}
 	else
 	{
@@ -1345,7 +1345,7 @@ BOOL CUploadTransferHTTP::RequestTigerTreeRaw(const CTigerTree* pTigerTree, BOOL
 		m_sLocations.clear();
 
 		SendResponse( httpPageBadRange, TRUE );
-		wprintf( L"Upload host %s requested an unsatisfiable range of file \"%s\".\n", m_sAddress.c_str(), m_sName.c_str() );
+		wprintf( L"Upload host %s requested an unsatisfiable range of file \"%s\".\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 	}
 
 	GlobalFree( pSerialTree );
@@ -1379,20 +1379,18 @@ BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int
 			nDepth = pTigerTree->GetHeight();
 
 		strXML = std::format( L"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n<!DOCTYPE hashtree SYSTEM \"http://open-content.net/spec/thex/thex.dtd\">\r\n<hashtree>\r\n\t<file size=\"{}\" segmentsize=\"1024\"/>\r\n\t<digest algorithm=\"http://open-content.net/spec/digest/tiger\" outputsize=\"24\"/>\r\n\t<serializedtree depth=\"{}\" type=\"http://open-content.net/spec/thex/breadthfirst\" uri=\"{}\"/>\r\n</hashtree>", 
-						m_nSize,  nDepth,  strUUID.c_str()  );
+						m_oFile.m_nSize,  nDepth,  strUUID.c_str()  );
 
 		std::string strXMLUTF8 = UTF8Encode( strXML );
 
 		int32_t nUUID = WideCharToMultiByte( CP_ACP, 0, strUUID.c_str(), -1, NULL, 0, NULL, NULL );
-		char* pszUUID = new CHAR[ nUUID ];
-		WideCharToMultiByte( CP_ACP, 0, strUUID.c_str(), -1, pszUUID, nUUID, NULL, NULL );
+		std::vector< char > pszUUID( nUUID );
+		WideCharToMultiByte( CP_ACP, 0, strUUID.c_str(), -1, pszUUID.data(), nUUID, NULL, NULL );
 
 		pDIME.WriteDIME( 1, "", 0, "text/xml", 8, strXMLUTF8.c_str(), strXMLUTF8.length() );
-		pDIME.WriteDIME( pHashset ? 0 : 2, pszUUID, nUUID - 1,
+		pDIME.WriteDIME( pHashset ? 0 : 2, pszUUID.data(), nUUID - 1,
 			"http://open-content.net/spec/thex/breadthfirst", ( sizeof( "http://open-content.net/spec/thex/breadthfirst" ) - 1 ), pSerialTree, nSerialTree );
 		GlobalFree( pSerialTree );
-
-		delete [] pszUUID;
 
 		bSendDIME = TRUE;
 	}
@@ -1418,7 +1416,7 @@ BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int
 		m_sLocations.clear();
 
 		SendResponse( httpPageFileNotFound, TRUE );
-		wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), m_sName.c_str() );
+		wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 
 		return TRUE;
 	}
@@ -1439,13 +1437,13 @@ BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int
 		std::wstring strHeader;
 
 		if ( m_nLength != pDIME.m_nLength )
-			Write( _P("HTTP/1.1 206 OK\r\n") );
+			Write( "HTTP/1.1 206 OK\r\n" );
 		else
-			Write( _P("HTTP/1.1 200 OK\r\n") );
+			Write( "HTTP/1.1 200 OK\r\n" );
 
 		SendDefaultHeaders();
 
-		Write( _P("Content-Type: application/dime\r\n") );
+		Write( "Content-Type: application/dime\r\n" );
 		strHeader = std::format( L"Content-Length: {}\r\n",  m_nLength  );
 		Write( strHeader );
 
@@ -1455,7 +1453,7 @@ BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int
 			Write( strHeader );
 		}
 
-		Write( _P("\r\n") );
+		Write( "\r\n" );
 
 		LogOutgoing();
 
@@ -1466,7 +1464,7 @@ BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int
 
 		StartSending( upsTigerTree );
 
-		wprintf( L"Uploading tiger-tree data for \"%s\" to %s.\n", m_sName.c_str(), m_sAddress.c_str() );
+		wprintf( L"Uploading tiger-tree data for \"%s\" to %s.\n", m_oFile.m_sName.c_str(), m_sAddress.c_str() );
 	}
 	else
 	{
@@ -1475,7 +1473,7 @@ BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int
 		m_sLocations.clear();
 
 		SendResponse( httpPageBadRange, TRUE );
-		wprintf( L"Upload host %s requested an unsatisfiable range of file \"%s\".\n", m_sAddress.c_str(), m_sName.c_str() );
+		wprintf( L"Upload host %s requested an unsatisfiable range of file \"%s\".\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 	}
 
 	return TRUE;
@@ -1535,25 +1533,25 @@ BOOL CUploadTransferHTTP::RequestHostBrowse()
 		}
 	}
 
-	Write( _P("HTTP/1.1 200 OK\r\n") );
+	Write( "HTTP/1.1 200 OK\r\n" );
 	SendDefaultHeaders();
 
 	if ( m_nAccept == 0 )
 	{
-		Write( _P("Content-Type: text/xml\r\n") );
+		Write( "Content-Type: text/xml\r\n" );
 	}
 	else if ( m_nAccept == 1 )
 	{
-		Write( _P("Content-Type: application/x-gnutella-packets\r\n") );
+		Write( "Content-Type: application/x-gnutella-packets\r\n" );
 	}
 	else if ( m_nAccept == 2 )
 	{
-		Write( _P("Content-Type: application/x-gnutella2\r\n") );
+		Write( "Content-Type: application/x-gnutella2\r\n" );
 	}
 
 	m_bDeflate = m_bDeflate && RazaCompression::Deflate( pBuffer, TRUE );
 
-	if ( m_bDeflate ) Write( _P("Content-Encoding: deflate\r\n") );
+	if ( m_bDeflate ) Write( "Content-Encoding: deflate\r\n" );
 
 	std::wstring strLength;
 	strLength = std::format( L"Content-Length: {}\r\n\r\n",  pBuffer.m_nLength  );
@@ -1589,9 +1587,9 @@ void CUploadTransferHTTP::SendResponse(HttpPage nPage, BOOL bFileHeaders)
 		SendFileHeaders();
 
 	if ( nPage == httpPageBusy )
-		Write( _P("Retry-After: 30\r\n") );
+		Write( "Retry-After: 30\r\n" );
 
-	Write( _P("Content-Type: text/plain; charset=utf-8\r\n") );
+	Write( "Content-Type: text/plain; charset=utf-8\r\n" );
 
 	std::string strBodyUTF8 = UTF8Encode( oPage.pszBody );
 

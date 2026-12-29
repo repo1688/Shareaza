@@ -42,7 +42,7 @@ CFragmentedFile::CVirtualFilePart::CVirtualFilePart(const CVirtualFilePart& pFil
 
 CFragmentedFile::CVirtualFilePart& CFragmentedFile::CVirtualFilePart::operator=(const CVirtualFilePart& pFile)
 {
-	CShareazaFile::operator=( pFile );
+	CShareazaFile::Assign( pFile );
 	m_pFile = pFile.m_pFile;
 	m_nOffset = pFile.m_nOffset;
 	m_bWrite = pFile.m_bWrite;
@@ -121,7 +121,11 @@ BOOL CFragmentedFile::Open(const wchar_t* pszFile, QWORD nOffset, QWORD nLength,
 
 	m_nFileError = ERROR_SUCCESS;
 
-	CVirtualFile::iterator pItr = std::find( m_oFile.begin(), m_oFile.end(), pszFile );
+	CVirtualFile::iterator pItr = m_oFile.end();
+	for ( CVirtualFile::iterator i = m_oFile.begin(); i != m_oFile.end(); ++i )
+	{
+		if ( i->Equals( pszFile ) ) { pItr = i; break; }
+	}
 	bool bNew = ( pItr == m_oFile.end() );
 	if ( bNew )
 	{

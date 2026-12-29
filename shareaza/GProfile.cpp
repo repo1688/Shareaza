@@ -8,7 +8,12 @@
 #include "XML.h"
 
 
-#define WORDLIM(x)  (uint16_t)( ( (x) < 0 ) ? 0 : ( ( (x) > 65535 ) ? 65535 : (x) ) )
+inline uint16_t WordLim(float fValue)
+{
+	if ( fValue < 0.0f ) return 0;
+	if ( fValue > 65535.0f ) return 65535;
+	return (uint16_t)fValue;
+}
 
 const wchar_t* CGProfile::xmlns = L"http://www.shareaza.com/schemas/GProfile.xsd";
 
@@ -23,7 +28,7 @@ CGProfile::CGProfile() :
 	m_pXMLExport( NULL )
 {
 	assert( m_pXML );
-	VERIFY( m_pXML->AddAttribute( L"xmlns", xmlns ) );
+	Verify( m_pXML->AddAttribute( L"xmlns", xmlns ) );
 }
 
 CGProfile::~CGProfile()
@@ -66,13 +71,13 @@ void CGProfile::Create()
 {
 	// Generate new Gnutella GUID
 	Hashes::Guid tmp;
-	VERIFY( ShareazaCreateGuid( reinterpret_cast< GUID* > ( &tmp[0] ) ) );
+	Verify( ShareazaCreateGuid( reinterpret_cast< GUID* > ( &tmp[0] ) ) );
 	
-	VERIFY( tmp.validate() );
+	Verify( tmp.validate() );
 	oGUID = tmp;
 
 	CXMLElement* pGnutella = m_pXML->GetElementByName( L"gnutella", TRUE );
-	VERIFY( pGnutella->AddAttribute( L"guid", tmp.toString().c_str() ) ) ;
+	Verify( pGnutella->AddAttribute( L"guid", tmp.toString().c_str() ) ) ;
 
 	CreateBT();
 }
@@ -85,11 +90,11 @@ void CGProfile::CreateBT()
 	for ( size_t nByte = ((Hashes::Guid)oGUID).byteCount ; nByte < tmp_bt.byteCount ; nByte++ )
 		tmp_bt[ nByte ] = GetRandomNum( uint8_t(0), uint8_t(_UI8_MAX) );
 	
-	VERIFY( tmp_bt.validate() );
+	Verify( tmp_bt.validate() );
 	oGUIDBT = tmp_bt;
 
 	CXMLElement* pBitTorrent = m_pXML->GetElementByName( L"bittorrent", TRUE );
-	VERIFY( pBitTorrent->AddAttribute( L"guid", tmp_bt.toString().c_str() ) );
+	Verify( pBitTorrent->AddAttribute( L"guid", tmp_bt.toString().c_str() ) );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -222,8 +227,8 @@ uint32_t CGProfile::GetPackedGPS() const
 			if ( swscanf_s( pCoordinates->GetAttributeValue( L"latitude" ).c_str() , L"%f", &nLatitude  ) == 1 &&
 				 swscanf_s( pCoordinates->GetAttributeValue( L"longitude" ).c_str(), L"%f", &nLongitude ) == 1 )
 			{
-				return ( (uint32_t)WORDLIM( ( nLatitude  + 90.0f )  * 65535.0f / 180.0f ) << 16 ) +
-						 (uint32_t)WORDLIM( ( nLongitude + 180.0f ) * 65535.0f / 360.0f );
+				return ( (uint32_t)WordLim( ( nLatitude  + 90.0f )  * 65535.0f / 180.0f ) << 16 ) +
+						 (uint32_t)WordLim( ( nLongitude + 180.0f ) * 65535.0f / 360.0f );
 			}
 		}
 	}

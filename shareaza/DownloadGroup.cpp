@@ -68,7 +68,7 @@ void CDownloadGroup::Clear()
 
 BOOL CDownloadGroup::Link(CDownload* pDownload)
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	if ( DownloadGroups.GetSuperGroup() != this )
 	{

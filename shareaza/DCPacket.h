@@ -18,7 +18,7 @@ public:
 	static	CDCPacket*	ReadBuffer(CBuffer* pBuffer);
 
 #ifdef _DEBUG
-	virtual void Debug(const wchar_t* pszReason) const; // Writes debug information about the packet into the Shareaza.log file
+	virtual void Debug(const wchar_t* pszReason) const; // Writes debug information about the packet into the Shareaza.log file;
 #endif // _DEBUG
 
 // Packet Pool
@@ -62,7 +62,6 @@ protected:
 
 private:
 	CDCPacket(const CDCPacket&);
-	CDCPacket& operator=(const CDCPacket&);
 };
 
 inline void CDCPacket::CDCPacketPool::NewPoolImpl(int32_t nSize, CPacket*& pPool, int32_t& nPitch)

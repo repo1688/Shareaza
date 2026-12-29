@@ -120,18 +120,18 @@ public:
 		};
 
 		// Phase 3: InitHashTable → reserve（unordered_map 支持）
-		m_oTypes.reserve( _countof( pszTypes ) );
+		m_oTypes.reserve( std::size( pszTypes ) );
 
-		for ( int32_t i = 0; i < _countof( pszTypes ); ++i )
+		for ( int32_t i = 0; i < std::size( pszTypes ); ++i )
 		{
-			m_oTypes[ MAKEDWORD( MAKEWORD( pszTypes[ i ].nType, pszTypes[ i ].nProtocol ), MAKEWORD( pszTypes[ i ].bUDP, pszTypes[ i ].bServer ) ) ] = pszTypes[ i ].pszName;
+			m_oTypes[ MakeDword( MAKEWORD( pszTypes[ i ].nType, pszTypes[ i ].nProtocol ), MAKEWORD( pszTypes[ i ].bUDP, pszTypes[ i ].bServer ) ) ] = pszTypes[ i ].pszName;
 		}
 	}
 
 	inline std::wstring GetAt(uint8_t nType, uint8_t nProtocol, BOOL bUDP, BOOL bServer) const throw()
 	{
 		// Phase 3: CMap Lookup → find/end（找不到才用默认值）
-		uint32_t nKey = MAKEDWORD( MAKEWORD( nType, ( ( bServer && nProtocol == ED2K_PROTOCOL_EMULE ) ? ED2K_PROTOCOL_EDONKEY : nProtocol ) ), MAKEWORD( bUDP, bServer ) );
+		uint32_t nKey = MakeDword( MAKEWORD( nType, ( ( bServer && nProtocol == ED2K_PROTOCOL_EMULE ) ? ED2K_PROTOCOL_EDONKEY : nProtocol ) ), MAKEWORD( bUDP, bServer ) );
 		auto it = m_oTypes.find( nKey );
 		if ( it != m_oTypes.end() )
 			return it->second;
@@ -1048,7 +1048,7 @@ CEDTag::CEDTag(const wchar_t* pszKey, const wchar_t* pszValue)
 {
 }
 
-CEDTag& CEDTag::operator=(const CEDTag& t)
+CEDTag& CEDTag::Assign(const CEDTag& t)
 {
 	m_nType = t.m_nType;
 	m_sKey = t.m_sKey;
@@ -1549,7 +1549,9 @@ BOOL CEDPacket::OnPacket(const SOCKADDR_IN* pHost)
 
 	case ED2K_PROTOCOL_REVCONNECT:
 		// TODO: Implement RevConnect KAD
-		DEBUG_ONLY( Debug( L"RevConnect KAD not implemented." ) );
+		#ifdef _DEBUG
+			 Debug( L"RevConnect KAD not implemented." );
+		#endif
 		break;
 
 	default:

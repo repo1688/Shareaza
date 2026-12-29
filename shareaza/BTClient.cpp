@@ -73,7 +73,7 @@ CBTClient::~CBTClient()
 
 BOOL CBTClient::Connect(CDownloadTransferBT* pDownloadTransfer)
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	if ( m_bClosing ) return FALSE;
 	assert( ! IsValid() );
@@ -326,7 +326,7 @@ void CBTClient::SendHandshake(BOOL bPart1, BOOL bPart2)
 	if ( bPart1 )
 	{
 		const QWORD nFlags = BT_FLAG_EXTENSION | BT_FLAG_DHT_PORT;
-		Write( _P(BT_PROTOCOL_HEADER) );
+		Write( BT_PROTOCOL_HEADER );
 		Write( &nFlags, 8 );
 		Write( m_pDownload->m_oBTH );
 	}
@@ -363,7 +363,7 @@ BOOL CBTClient::OnHandshake1()
 
 	// Read in the file ID
 	Hashes::BtHash oFileHash;
-	Read( oFileHash );
+	Read( &oFileHash[ 0 ], oFileHash.byteCount );
 	oFileHash.validate();
 
 	wprintf( L"BitTorrent coupling with %s requested file: %s\n", m_sAddress.c_str(), oFileHash.toString().c_str() );
@@ -441,7 +441,7 @@ BOOL CBTClient::OnHandshake1()
 
 BOOL CBTClient::OnHandshake2()
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	// Second part of the handshake - Peer ID
 	Read( m_oGUID );
@@ -717,7 +717,7 @@ std::wstring CBTClient::GetAzureusStyleUserAgent(const uint8_t* pVendor, size_t 
 	std::wstring sUserAgent;
 	if ( pVendor )
 	{
-		for ( size_t i = 0; i < _countof( azureusStyleClients ); ++i )
+		for ( size_t i = 0; i < std::size( azureusStyleClients ); ++i )
 		{
 			if ( pVendor[ 0 ] == azureusStyleClients[ i ].signature[ 0 ] &&
 				 pVendor[ 1 ] == azureusStyleClients[ i ].signature[ 1 ] )
@@ -780,7 +780,7 @@ std::wstring CBTClient::GetAzureusStyleUserAgent(const uint8_t* pVendor, size_t 
 
 void CBTClient::DetermineUserAgent( const Hashes::BtGuid& oGUID )
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	int32_t nNickStart = 0, nNickEnd = 13;
 	std::wstring sNick, sUserAgent;
@@ -1077,7 +1077,7 @@ void CBTClient::SendBeHandshake()
 
 BOOL CBTClient::OnBeHandshake(CBTPacket* pPacket)
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	const CBENode* pRoot = pPacket->m_pNode;
 	assert( pRoot );
@@ -1459,7 +1459,7 @@ void CBTClient::SendInfoRequest(QWORD nPiece)
 
 BOOL CBTClient::OnMetadataRequest(CBTPacket* pPacket)
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	const CBENode* pRoot = pPacket->m_pNode;
 

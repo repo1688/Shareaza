@@ -21,14 +21,14 @@ CNeighboursWithG1::~CNeighboursWithG1()
 
 BOOL CNeighboursWithG1::AddPingRoute(const Hashes::Guid& oGUID, const CG1Neighbour* pNeighbour)
 {
-	ASSUME_LOCK( Network.m_pSection );
+	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 
 	return m_oPingRoute.Add( oGUID, pNeighbour );
 }
 
 CG1Neighbour* CNeighboursWithG1::GetPingRoute(const Hashes::Guid& oGUID)
 {
-	ASSUME_LOCK( Network.m_pSection );
+	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 
 	CNeighbour* pNeighbour;
 	if ( m_oPingRoute.Lookup( oGUID, &pNeighbour, NULL ) )
@@ -39,14 +39,14 @@ CG1Neighbour* CNeighboursWithG1::GetPingRoute(const Hashes::Guid& oGUID)
 
 CPongItem* CNeighboursWithG1::AddPong(CNeighbour* pNeighbour, IN_ADDR* pAddress, uint16_t nPort, uint8_t nHops, uint32_t nFiles, uint32_t nVolume)
 {
-	ASSUME_LOCK( Network.m_pSection );
+	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 
 	return m_oPongCache.Add( pNeighbour, pAddress, nPort, nHops, nFiles, nVolume );
 }
 
 CPongItem* CNeighboursWithG1::LookupPong(CNeighbour* pNotFrom, uint8_t nHops, std::list< CPongItem* >* pIgnore)
 {
-	ASSUME_LOCK( Network.m_pSection );
+	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 
 	return m_oPongCache.Lookup( pNotFrom, nHops, pIgnore );
 }
@@ -70,7 +70,7 @@ void CNeighboursWithG1::Connect()
 // Call Close on each neighbour in the list, reset the member variables here, and clear the ping route and pong caches
 void CNeighboursWithG1::Close()
 {
-	ASSUME_LOCK( Network.m_pSection );
+	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 
 	// Call Close on each neighbour in the list, and reset the member variables of this CNeighbours object back to 0
 	CNeighboursBase::Close();
@@ -113,7 +113,7 @@ void CNeighboursWithG1::OnRun()
 // Loops through the list of neighbours, pinging those that are running Gnutella software that supports pong caching
 void CNeighboursWithG1::OnG1Ping()
 {
-	ASSUME_LOCK( Network.m_pSection );
+	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 
 	// Clear the old (do) from the pong cache, and make sure that works (do)
 	if ( m_oPongCache.ClearIfOld() )
@@ -146,7 +146,7 @@ void CNeighboursWithG1::OnG1Ping()
 // Sends the pong to other remote computers we're connected to that need it according to their pong needed arrays
 void CNeighboursWithG1::OnG1Pong(CG1Neighbour* pFrom, IN_ADDR* pAddress, uint16_t nPort, uint8_t nHops, uint32_t nFiles, uint32_t nVolume)
 {
-	ASSUME_LOCK( Network.m_pSection );
+	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 
 	// Add the information from the pong packet to the pong cache (do)
 	const CPongItem* pPongCache = AddPong( pFrom, pAddress, nPort, nHops, nFiles, nVolume );

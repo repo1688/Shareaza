@@ -368,7 +368,7 @@ void CEDClient::DetachUpload()
 
 BOOL CEDClient::OnRun()
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	// CTransfer::OnRun();
 
@@ -464,7 +464,7 @@ void CEDClient::OnDropped()
 
 void CEDClient::NotifyDropped()
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	m_bSeeking = TRUE;
 	if ( m_pDownloadTransfer != NULL ) m_pDownloadTransfer->OnDropped();
@@ -656,7 +656,9 @@ BOOL CEDClient::OnPacket(CEDPacket* pPacket)
 		}
 	}
 
-	DEBUG_ONLY( pPacket->Debug( ( L"Unrecognised packet type from " + m_sAddress + L"." ).c_str() ) );
+	#ifdef _DEBUG
+		 pPacket->Debug( ( L"Unrecognised packet type from " + m_sAddress + L"." ).c_str() );
+	#endif
 
 	return TRUE;
 }
@@ -1415,7 +1417,8 @@ BOOL CEDClient::OnHashsetRequest(CEDPacket* pPacket)
 	}
 
 	Hashes::Ed2kHash oHash;
-	pPacket->Read( oHash );
+	pPacket->Read( &oHash[ 0 ], oHash.byteCount );
+	oHash.validate();
 
 	const CED2K* pHashset = NULL;
 	BOOL bDelete = FALSE;
@@ -1446,7 +1449,8 @@ BOOL CEDClient::OnHashsetRequest(CEDPacket* pPacket)
 	if ( pHashset != NULL )
 	{
 		CEDPacket* pReply = CEDPacket::New( ED2K_C2C_HASHSETANSWER );
-		pReply->Write( oHash );
+		if ( ! oHash.isValid() ) RazaThrowUserException();
+		pReply->Write( &oHash[ 0 ], oHash.byteCount );
 		int32_t nBlocks = pHashset->GetBlockCount();
 		if ( nBlocks <= 1 ) nBlocks = 0;
 		pReply->WriteShortLE( (uint16_t)nBlocks );
@@ -1460,7 +1464,8 @@ BOOL CEDClient::OnHashsetRequest(CEDPacket* pPacket)
 	else
 	{
 		CEDPacket* pReply = CEDPacket::New( ED2K_C2C_FILENOTFOUND );
-		pReply->Write( oHash );
+		if ( ! oHash.isValid() ) RazaThrowUserException();
+		pReply->Write( &oHash[ 0 ], oHash.byteCount );
 		Send( pReply );
 
 		wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), oHash.toUrn().c_str() );
@@ -1480,7 +1485,7 @@ BOOL CEDClient::OnQueueRequest(CEDPacket* /*pPacket*/)
 		return TRUE;
 	}
 
-	if ( m_pUploadTransfer != NULL && validAndUnequal( m_pUploadTransfer->m_oED2K, m_oUpED2K ) )
+	if ( m_pUploadTransfer != NULL && validAndUnequal( m_pUploadTransfer->m_oFile.m_oED2K, m_oUpED2K ) )
 		DetachUpload();
 
 	if ( m_pUploadTransfer == NULL )
@@ -1712,7 +1717,8 @@ BOOL CEDClient::OnSourceRequest(CEDPacket* pPacket)
 	}
 
 	Hashes::Ed2kHash oHash;
-	pPacket->Read( oHash );
+	pPacket->Read( &oHash[ 0 ], oHash.byteCount );
+	oHash.validate();
 
 	CEDPacket* pReply = CEDPacket::New( ED2K_C2C_ANSWERSOURCES, ED2K_PROTOCOL_EMULE );
 	int32_t nCount = 0;
@@ -1770,7 +1776,8 @@ BOOL CEDClient::OnSourceAnswer(CEDPacket* pPacket)
 	}
 
 	Hashes::Ed2kHash oHash;
-	pPacket->Read( oHash );
+	pPacket->Read( &oHash[ 0 ], oHash.byteCount );
+	oHash.validate();
 	uint32_t nCount = pPacket->ReadShortLE();
 
 	if ( pPacket->GetRemaining() < nCount * ( ( m_bEmSources >= 2 ) ? 12u + 16u : 12u ) )

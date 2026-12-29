@@ -28,7 +28,7 @@ CNeighboursBase::~CNeighboursBase()
 // CNeighboursBase list access
 const std::unordered_map< DWORD_PTR, CNeighbour* >& CNeighboursBase::GetIndex() const
 {
-	ASSUME_LOCK( Network.m_pSection );
+	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 
 	return m_pIndex;
 }
@@ -38,7 +38,7 @@ const std::unordered_map< DWORD_PTR, CNeighbour* >& CNeighboursBase::GetIndex() 
 
 CNeighbour* CNeighboursBase::Get(DWORD_PTR nUnique) const
 {
-	ASSUME_LOCK( Network.m_pSection );
+	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 
 	auto it = m_pIndex.find( nUnique );
 	if ( it != m_pIndex.end() )
@@ -49,7 +49,7 @@ CNeighbour* CNeighboursBase::Get(DWORD_PTR nUnique) const
 
 CNeighbour* CNeighboursBase::Get(const IN_ADDR& pAddress) const
 {
-	ASSUME_LOCK( Network.m_pSection );
+	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 
 	auto it = m_pNeighbours.find( pAddress );
 	if ( it != m_pNeighbours.end() )
@@ -70,7 +70,7 @@ CNeighbour* CNeighboursBase::Get(const IN6_ADDR& pAddress) const
 // Finds the newest neighbour object
 CNeighbour* CNeighboursBase::GetNewest(PROTOCOLID nProtocol, int32_t nState, int32_t nNodeType) const
 {
-	ASSUME_LOCK( Network.m_pSection );
+	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 
 	uint64_t tCurrent = uv_hrtime();
 	uint64_t tMinTime = UINT64_MAX;
@@ -164,7 +164,7 @@ uint32_t CNeighboursBase::GetCount(PROTOCOLID nProtocol, int32_t nState, int32_t
 
 void CNeighboursBase::Connect()
 {
-	ASSUME_LOCK( Network.m_pSection );
+	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -173,7 +173,7 @@ void CNeighboursBase::Connect()
 // Calls Close on all the neighbours in the list, and resets member variables back to 0
 void CNeighboursBase::Close()
 {
-	ASSUME_LOCK( Network.m_pSection );
+	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 
 	for ( auto it = m_pIndex.begin(); it != m_pIndex.end(); )
 	{
@@ -238,7 +238,7 @@ void CNeighboursBase::OnRun()
 // Adds it to the m_pUniques map using pNeighbour->m_nUnique as the key
 void CNeighboursBase::Add(CNeighbour* pNeighbour)
 {
-	ASSUME_LOCK( Network.m_pSection );
+	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 	if ( pNeighbour->IsIPv6Host() )
 	{
 		assert( Get( pNeighbour->m_pHostIPv6.sin6_addr ) == NULL );
@@ -261,13 +261,12 @@ void CNeighboursBase::Add(CNeighbour* pNeighbour)
 // Removes it from the list
 void CNeighboursBase::Remove(CNeighbour* pNeighbour)
 {
-	ASSUME_LOCK( Network.m_pSection );
+	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 
 	// Tell the network object to remove this neighbour also
 	Network.QueryRoute->Remove( pNeighbour );
 	Network.NodeRoute->Remove( pNeighbour );
 
-	// Phase 3: CMap POSITION 遍历 → std::map iterator（找到即 break）
 	for ( auto it = m_pNeighbours.begin(); it != m_pNeighbours.end(); ++it )
 	{
 		if ( it->second == pNeighbour )
@@ -287,5 +286,5 @@ void CNeighboursBase::Remove(CNeighbour* pNeighbour)
 		else
 			++it;
 	}
-	VERIFY( m_pIndex.erase( (DWORD_PTR)pNeighbour ) == 1 );
+	Verify( m_pIndex.erase( (DWORD_PTR)pNeighbour ) == 1 );
 }

@@ -37,8 +37,7 @@ public:
 // Buffers access
 protected:
 	// Class that looks like CBuffer* but with syncronization
-	typedef CLocked< CBuffer*, CRazaCriticalSection* > CLockedBuffer;
-
+	
 	BOOL		m_bAutoDelete;				// Delete this object in Close() method
 	BOOL		m_bPeerClosed;				// Set by OnRead when recv() returns 0
 
@@ -51,7 +50,6 @@ private:
 	const wchar_t*	m_pszDelayCloseReason;		// Reason for DelayClose()
 
 	CConnection(const CConnection&);
-	CConnection& operator=(const CConnection&);
 	SSL* sslConnection;
 	BOOL m_bTLSHandshaked;
 	BOOL m_bTLSClientStart;
@@ -148,6 +146,9 @@ public:
 		}
 		OnOutputQueued();
 	}
+
+	inline void Write(const char* pszText) throw() { Write( (const void*)pszText, strlen( pszText ) ); }
+	inline void Write(const char* pszText, const size_t nLength) throw() { Write( (const void*)pszText, nLength ); }
 
 	inline void Write(const std::wstring& strData, const UINT nCodePage = CP_ACP) throw()
 	{
@@ -249,6 +250,8 @@ public:
 
 		return m_pInput->StartsWith( pszString, nLength, FALSE );
 	}
+
+	inline BOOL StartsWith(const char* pszString) { return StartsWith( pszString, strlen( pszString ) ); }
 
 	inline void CreateBuffers() throw()
 	{

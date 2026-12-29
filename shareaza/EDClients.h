@@ -14,7 +14,6 @@ public:
 	virtual ~CEDClients();
 private:
 	CEDClients(const CEDClients&);				// Declaration only
-	CEDClients& operator=(const CEDClients&);	// Declaration only
 
 // Attributes
 public:

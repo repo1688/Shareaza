@@ -166,7 +166,6 @@ public:
 
 private:
 	CEDPacket(const CEDPacket&);
-	CEDPacket& operator=(const CEDPacket&);
 };
 
 inline void CEDPacket::CEDPacketPool::NewPoolImpl(int32_t nSize, CPacket*& pPool, int32_t& nPitch)
@@ -334,7 +333,7 @@ public:
 	explicit CEDTag(uint8_t nKey, const wchar_t* pszValue);
 	explicit CEDTag(const wchar_t* pszKey, QWORD nValue);
 	explicit CEDTag(const wchar_t* pszKey, const wchar_t* pszValue);
-	CEDTag& operator=(const CEDTag& t);
+	CEDTag& Assign(const CEDTag& t);
 
 // Attributes
 public:

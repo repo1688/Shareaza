@@ -36,7 +36,6 @@ public:
 
 private:
 	CRazaSyncObject(const CRazaSyncObject&);
-	CRazaSyncObject& operator=(const CRazaSyncObject&);
 };
 
 class CRazaCriticalSection : public CRazaSyncObject
@@ -69,7 +68,6 @@ private:
 	CRITICAL_SECTION m_sect;
 
 	CRazaCriticalSection(const CRazaCriticalSection&);
-	CRazaCriticalSection& operator=(const CRazaCriticalSection&);
 };
 
 class CRazaMutex : public CRazaSyncObject
@@ -100,7 +98,6 @@ public:
 
 private:
 	CRazaMutex(const CRazaMutex&);
-	CRazaMutex& operator=(const CRazaMutex&);
 };
 
 class CRazaEvent : public CRazaSyncObject
@@ -134,7 +131,6 @@ public:
 
 private:
 	CRazaEvent(const CRazaEvent&);
-	CRazaEvent& operator=(const CRazaEvent&);
 };
 
 class CRazaSingleLock
@@ -176,5 +172,4 @@ private:
 	BOOL				m_bAcquired;
 
 	CRazaSingleLock(const CRazaSingleLock&);
-	CRazaSingleLock& operator=(const CRazaSingleLock&);
 };

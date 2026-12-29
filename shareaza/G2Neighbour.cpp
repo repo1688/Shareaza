@@ -553,7 +553,7 @@ BOOL CG2Neighbour::OnPing(CG2Packet* pPacket, BOOL bTCP)
 
 		for ( INT_PTR nCur( 0 ) ; nCur < nCount && nCur < nRelayTo ; ++nCur )
 		{
-			INT_PTR nRand( GetRandomNum< INT_PTR >( 0, pG2Nodes.size() - 1 ) );
+			INT_PTR nRand( (INT_PTR)GetRandomNum( 0, pG2Nodes.size() - 1 ) );
 
 			CG2Neighbour* pNeighbour( pG2Nodes[nRand] );
 			pNeighbour->Send( pPacket, FALSE );
@@ -1294,7 +1294,9 @@ BOOL CG2Neighbour::OnQuery(CG2Packet* pPacket)
 	{
 		if ( ! pSearch )
 		{
-			DEBUG_ONLY( pPacket->Debug( L"Malformed Query." ) );
+			#ifdef _DEBUG
+				 pPacket->Debug( L"Malformed Query." );
+			#endif
 			wprintf( L"Received a malformatted query packet from %s, ignoring.\n", m_sAddress.c_str() );
 		}
 		m_nDropCount++;
@@ -1578,7 +1580,9 @@ bool CG2Neighbour::OnPush(CG2Packet* pPacket)
 	{
 		// Ignore packet and return that it was handled
 		wprintf( L"Neighbour %s forwarded a push packet with invalid length, ignoring.\n", m_sAddress.c_str() );
-		DEBUG_ONLY( pPacket->Debug( L"BadPush" ) );
+		#ifdef _DEBUG
+			 pPacket->Debug( L"BadPush" );
+		#endif
 		++m_nDropCount;
 		return true;
 	}

@@ -70,7 +70,6 @@ public:
 
 private:
 	CDownloadGroups(const CDownloadGroups&);
-	CDownloadGroups& operator=(const CDownloadGroups&);
 };
 
 extern CDownloadGroups DownloadGroups;

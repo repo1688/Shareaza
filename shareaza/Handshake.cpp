@@ -245,7 +245,7 @@ BOOL CHandshake::OnRead()
 		return TRUE; // Keep trying to sort the handshake
 	}
 
-	if ( StartsWith( _P("GNUTELLA") ) )
+	if ( StartsWith( "GNUTELLA" ) )
 	{
 		// Gnutella handshake
 		return Neighbours.OnAccept( this );
@@ -255,18 +255,18 @@ BOOL CHandshake::OnRead()
 	wprintf( L"%s >> HANDSHAKE: %s\n", m_sAddress.c_str(), strLine.c_str() );
 
 	// The first header starts "GET" or "HEAD"
-	if (     StartsWith( _P("GET ") ) ||
-		     StartsWith( _P("HEAD ") ) )
+	if (     StartsWith( "GET " ) ||
+		     StartsWith( "HEAD " ) )
 	{
 		// The remote computer wants a file from us, accept the connection as an upload
 		return Uploads.OnAccept( this );
 	}
-	else if ( StartsWith( _P("PUSH ") ) )
+	else if ( StartsWith( "PUSH " ) )
 	{
 		// Gnutella2-style push
 		return OnAcceptPush();
 	}
-	else if ( StartsWith( _P("GIV ") ) )
+	else if ( StartsWith( "GIV " ) )
 	{
 		// Gnutella giv
 		return OnAcceptGive();
@@ -296,7 +296,7 @@ BOOL CHandshake::OnAcceptPush()
 
 	if ( strLine.length() != 10 + 32 )
 	{
-		Write( _P("GNUTELLA/0.6 503 Bad push\r\n\r\n") );
+		Write( "GNUTELLA/0.6 503 Bad push\r\n\r\n" );
 		LogOutgoing();
 		DelayClose( L"Received a faulty push connection from %s, closing connection." );
 		return TRUE;
@@ -309,7 +309,7 @@ BOOL CHandshake::OnAcceptPush()
 		int32_t nValue;
 		if ( swscanf_s( strLine.substr( std::min( size_t(  10 + nByte * 2 ), strLine.size() ),  2  ).c_str(), L"%X", &nValue ) != 1 )
 		{
-			Write( _P("GNUTELLA/0.6 503 Bad push\r\n\r\n") );
+			Write( "GNUTELLA/0.6 503 Bad push\r\n\r\n" );
 			LogOutgoing();
 			DelayClose( L"Received a faulty push connection from %s, closing connection." );
 			return TRUE;
@@ -322,7 +322,7 @@ BOOL CHandshake::OnAcceptPush()
 	if ( Network.OnPush( oGUID, this ) )
 		return FALSE;
 
-	Write( _P("GNUTELLA/0.6 503 Unknown push\r\n\r\n") );
+	Write( "GNUTELLA/0.6 503 Unknown push\r\n\r\n" );
 	LogOutgoing();
 	DelayClose( L"Received an unnecessary push connection from %s." );
 	return TRUE;
@@ -365,7 +365,7 @@ BOOL CHandshake::OnAcceptGive()
 	// If there was no colon and the file index was not read, or the client text isn't exactly 32 characters long
 	if ( nFileIndex == 0xFFFFFFFF || strClient.length() != 32 )
 	{
-		Write( _P("GNUTELLA/0.6 503 Bad push\r\n\r\n") );
+		Write( "GNUTELLA/0.6 503 Bad push\r\n\r\n" );
 		LogOutgoing();
 		DelayClose( L"Received a faulty push connection from %s, closing connection." );
 		return TRUE;
@@ -378,7 +378,7 @@ BOOL CHandshake::OnAcceptGive()
 		// Convert one set of characters like "00" or "ff" into that byte in pClientID
 		if ( swscanf_s( strClient.substr( std::min( size_t(  nByte * 2 ), strClient.size() ),  2  ).c_str(), L"%X", &nPos ) != 1 )
 		{
-			Write( _P("GNUTELLA/0.6 503 Bad push\r\n\r\n") );
+			Write( "GNUTELLA/0.6 503 Bad push\r\n\r\n" );
 			LogOutgoing();
 			DelayClose( L"Received a faulty push connection from %s, closing connection." );
 			return TRUE;
@@ -393,7 +393,7 @@ BOOL CHandshake::OnAcceptGive()
 	if ( Network.OnPush( oGUID, this ) )
 		return FALSE;
 
-	Write( _P("GNUTELLA/0.6 503 Unknown push\r\n\r\n") );
+	Write( "GNUTELLA/0.6 503 Unknown push\r\n\r\n" );
 	LogOutgoing();
 	DelayClose( L"Received an unnecessary push connection from %s." );
 	return TRUE;

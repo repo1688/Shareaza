@@ -209,7 +209,7 @@ BOOL CUploads::CanUploadFileTo(const IN_ADDR* pAddress, const CShareazaFile* pFi
 				nCount++;
 
 				// If we're already uploading this file to this client
-				if ( *pUpload == *pFile )
+				if ( pUpload->Equals( *pFile ) )
 					return FALSE;
 			}
 		}
@@ -234,7 +234,7 @@ BOOL CUploads::CanUploadFileTo(const IN6_ADDR* pAddress, const CShareazaFile* pF
 				nCount++;
 
 				// If we're already uploading this file to this client
-				if ( *pUpload == *pFile )
+				if ( pUpload->Equals( *pFile ) )
 					return FALSE;
 			}
 		}

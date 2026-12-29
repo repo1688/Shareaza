@@ -45,7 +45,7 @@ CDownloads::~CDownloads()
 
 const std::list< CDownload* >& CDownloads::GetList() const
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	return m_pList;
 }
@@ -53,7 +53,7 @@ const std::list< CDownload* >& CDownloads::GetList() const
 
 BOOL CDownloads::Check(CDownload* pDownload) const
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	return std::find( m_pList.begin(), m_pList.end(), pDownload ) != m_pList.end();
 }
@@ -63,7 +63,7 @@ BOOL CDownloads::Check(CDownload* pDownload) const
 
 CDownload* CDownloads::Add(BOOL bAddToHead)
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	CDownload* pDownload = new CDownload();
 	if ( ! pDownload )
@@ -378,7 +378,7 @@ uint32_t CDownloads::GetConnectingTransferCount(uint32_t nLimit) const
 
 void CDownloads::Remove(CDownload* pDownload)
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	if ( auto it = std::find( m_pList.begin(), m_pList.end(), pDownload ); it != m_pList.end() )
 		m_pList.erase( it );
@@ -391,7 +391,7 @@ void CDownloads::Remove(CDownload* pDownload)
 
 BOOL CDownloads::Check(CDownloadSource* pSource) const
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
@@ -405,7 +405,7 @@ BOOL CDownloads::Check(CDownloadSource* pSource) const
 
 CDownload* CDownloads::FindBySDName(const std::wstring& sSDName) const
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
@@ -418,7 +418,7 @@ CDownload* CDownloads::FindBySDName(const std::wstring& sSDName) const
 
 CDownload* CDownloads::FindByPath(const std::wstring& sPath) const
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
@@ -431,7 +431,7 @@ CDownload* CDownloads::FindByPath(const std::wstring& sPath) const
 
 CDownload* CDownloads::FindByURN(const wchar_t* pszURN, BOOL bSharedOnly) const
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	CDownload* pDownload;
 	Hashes::TigerHash oTiger;
@@ -550,7 +550,7 @@ CDownload* CDownloads::FindByMD5(const Hashes::Md5Hash& oMD5, BOOL bSharedOnly) 
 
 CDownload* CDownloads::FindBySID(uint32_t nSerID) const
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
@@ -563,7 +563,7 @@ CDownload* CDownloads::FindBySID(uint32_t nSerID) const
 
 uint32_t CDownloads::GetFreeSID()
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	for ( ;; )
 	{
@@ -1083,7 +1083,7 @@ void CDownloads::Load()
 
 CDownload* CDownloads::Load(const std::wstring& strPath)
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	CDownload* pDownload = new CDownload();
 	if ( pDownload->Load( strPath.c_str() ) )

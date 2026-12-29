@@ -62,5 +62,4 @@ protected:
 
 private:
 	CRazaThread(const CRazaThread&);
-	CRazaThread& operator=(const CRazaThread&);
 };

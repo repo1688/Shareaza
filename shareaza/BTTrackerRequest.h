@@ -149,7 +149,7 @@ public:
 	{
 	}
 
-	CBTTrackerSource& operator=(const CBTTrackerSource& source)
+	CBTTrackerSource& Assign(const CBTTrackerSource& source)
 	{
 		m_pPeerID = source.m_pPeerID;
 		m_pAddress = source.m_pAddress;
@@ -228,7 +228,6 @@ public:
 
 private:
 	CBTTrackerPacket(const CBTTrackerPacket&);
-	CBTTrackerPacket& operator=(const CBTTrackerPacket&);
 };
 
 inline void CBTTrackerPacket::CBTTrackerPacketPool::NewPoolImpl(int32_t nSize, CPacket*& pPool, int32_t& nPitch)
@@ -322,7 +321,6 @@ protected:
 
 private:
 	CBTTrackerRequest(const CBTTrackerRequest&);
-	CBTTrackerRequest& operator=(const CBTTrackerRequest&);
 };
 
 //

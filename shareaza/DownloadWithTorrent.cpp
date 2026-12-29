@@ -120,7 +120,7 @@ BOOL CDownloadWithTorrent::SubmitData(QWORD nOffset, LPBYTE pData, QWORD nLength
 
 BOOL CDownloadWithTorrent::SetTorrent(const CBTInfo* pTorrent)
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	if ( IsMoving() || IsCompleted() )
 		return FALSE;
@@ -131,7 +131,7 @@ BOOL CDownloadWithTorrent::SetTorrent(const CBTInfo* pTorrent)
 			// Something wrong
 			return FALSE;
 
-		m_pTorrent = *pTorrent;
+		m_pTorrent.Assign( *pTorrent );
 	}
 
 	if ( m_nSize != SIZE_UNKNOWN && // Single file download
@@ -492,7 +492,7 @@ void CDownloadWithTorrent::SendStopped()
 
 void CDownloadWithTorrent::OnTrackerEvent(bool bSuccess, const wchar_t* pszReason, const wchar_t* pszTip, CBTTrackerRequest* pEvent)
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	uint64_t tNow = uv_hrtime();
 

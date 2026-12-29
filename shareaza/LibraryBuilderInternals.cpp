@@ -13,11 +13,15 @@
 #include "XML.h"
 #include "BTInfo.h"
 
-#define ReadDwordOrBreak(hFile, nID, nRead) \
-	if ( ! ReadFile( hFile, &nID, 4, (LPDWORD)(LPDWORD)&nRead, NULL ) || nRead != 4 ) break;
+inline bool ReadDword(HANDLE hFile, uint32_t& nID, uint32_t& nRead)
+{
+	return ReadFile( hFile, &nID, 4, (LPDWORD)&nRead, NULL ) && nRead == 4;
+}
 
-#define ReadValueOrFail(hFile, nID, nRead, nValue, nFile) \
-	if ( ! ReadFile( hFile, &nID, 4, (LPDWORD)(LPDWORD)&nRead, NULL ) || nRead != 4 || nID != nValue ) return false;
+inline bool ReadValue(HANDLE hFile, uint32_t& nID, uint32_t& nRead, uint32_t nValue)
+{
+	return ReadFile( hFile, &nID, 4, (LPDWORD)&nRead, NULL ) && nRead == 4 && nID == nValue;
+}
 
 
 
@@ -143,12 +147,14 @@ bool CLibraryBuilderInternals::ReadMP3Frames(uint32_t nIndex, HANDLE hFile)
 		
 		{
 			delete pXML;
+		pXML = NULL;
 			return false;
 		}
 
-	LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriAudio, pXML ); pXML = NULL;
+	LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriAudio, pXML ); pXML = NULL;	// Ownership transferred
 	{
 		delete pXML;
+		pXML = NULL;
 		return true;
 	}
 }
@@ -246,7 +252,7 @@ bool CLibraryBuilderInternals::ScanMP3Frame(CXMLElement* pXML, HANDLE hFile, uin
 			bool bPadding	= ( nHeader & 0x00000200 ) ? true : false;	//           0010 0000 0000
 			uint8_t nChannels	= (uint8_t)( ( nHeader & 0x000000C0 ) >> 6 );	//                1100 0000
 			bool bCopyRight = ( nHeader & 0x00000008 ) ? true: false;	//                     1000
-			UNUSED_ALWAYS( bCopyRight );
+			(void)bCopyRight ;
 
 			int32_t nBitColumn = 0;
 
@@ -387,10 +393,11 @@ bool CLibraryBuilderInternals::ReadVersion(uint32_t nIndex, const wchar_t* pszPa
 				CopyVersionField( pXML, L"comments", pBuffer.data(), L"comments", nLangId );
 			}
 		}
-		LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriApplication, pXML ); pXML = NULL;
+		LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriApplication, pXML ); pXML = NULL;	// Ownership transferred
 	}
 	{
 		delete pXML;
+		pXML = NULL;
 		return true;
 	}
 }
@@ -540,10 +547,13 @@ typedef uint32_t UI32;			// big-endian
 typedef QWORD UI64;			// big-endian
 
 // big-endian -> little-endian
-#define GetUI16(x) (_byteswap_ushort(x))
-#define GetUI24(x) ( ((uint32_t)((x).b1) << 16) & 0x00ff0000 | ((uint32_t)((x).b2) << 8) & 0x0000ff00 | (uint32_t)((x).b3) & 0x000000ff )
-#define GetUI32(x) (_byteswap_ulong(x))
-#define GetUI64(x) (_byteswap_uint64(x))
+inline uint16_t GetUI16(UI16 x) { return Swap16( x ); }
+inline uint32_t GetUI24(const UI24& x)
+{
+	return ( ( (uint32_t)x.b1 ) << 16 ) | ( ( (uint32_t)x.b2 ) << 8 ) | ( (uint32_t)x.b3 );
+}
+inline uint32_t GetUI32(UI32 x) { return Swap32( x ); }
+inline QWORD GetUI64(UI64 x) { return Swap64( x ); }
 
 
 typedef struct
@@ -824,14 +834,6 @@ bool CLibraryBuilderInternals::ReadFLV(uint32_t nIndex, HANDLE hFile)
 	const bool bVideo = ( header.TypeFlags & FLV_VIDEO );
 
 	CXMLElement* pXML = new CXMLElement( NULL, bVideo ? L"video" : L"audio"  );
-	if ( ! pXML )
-		// Out of memory
-		
-		{
-			delete pXML;
-			return false;
-		}
-
 	uint32_t nLastTagSize = 0;
 	uint32_t nTags = 0;
 	for ( ; ! bMetadata ; ++nTags )
@@ -841,6 +843,7 @@ bool CLibraryBuilderInternals::ReadFLV(uint32_t nIndex, HANDLE hFile)
 			
 			{
 				delete pXML;
+		pXML = NULL;
 				return false;
 			}
 		uint32_t nPreviousTagSize = GetUI32( PreviousTagSize );
@@ -850,6 +853,7 @@ bool CLibraryBuilderInternals::ReadFLV(uint32_t nIndex, HANDLE hFile)
 			
 			{
 				delete pXML;
+		pXML = NULL;
 				return false;
 			}
 		}
@@ -859,6 +863,7 @@ bool CLibraryBuilderInternals::ReadFLV(uint32_t nIndex, HANDLE hFile)
 			
 			{
 				delete pXML;
+		pXML = NULL;
 				return false;
 			}
 		if ( nRead == 0 )
@@ -868,6 +873,7 @@ bool CLibraryBuilderInternals::ReadFLV(uint32_t nIndex, HANDLE hFile)
 			
 			{
 				delete pXML;
+		pXML = NULL;
 				return false;
 			}
 
@@ -886,6 +892,7 @@ bool CLibraryBuilderInternals::ReadFLV(uint32_t nIndex, HANDLE hFile)
 					
 					{
 						delete pXML;
+		pXML = NULL;
 						return false;
 					}
 
@@ -907,11 +914,12 @@ bool CLibraryBuilderInternals::ReadFLV(uint32_t nIndex, HANDLE hFile)
 	{
 		pXML->AddAttribute( L"codec", L"FLV" );
 
-		LibraryBuilder.SubmitMetadata( nIndex, bVideo ? CSchema::uriVideo : CSchema::uriAudio, pXML ); pXML = NULL;
+		LibraryBuilder.SubmitMetadata( nIndex, bVideo ? CSchema::uriVideo : CSchema::uriAudio, pXML ); pXML = NULL;	// Ownership transferred
 	}
 
 	{
 		delete pXML;
+		pXML = NULL;
 		return true;
 	}
 }
@@ -1242,9 +1250,10 @@ bool CLibraryBuilderInternals::ReadASF(uint32_t nIndex, HANDLE hFile)
 	pXML->AddAttribute( L"codec", L"WM" );
 
 	LibraryBuilder.SubmitMetadata( nIndex,
-		bVideo ? CSchema::uriVideo : CSchema::uriAudio, pXML ); pXML = NULL;
+		bVideo ? CSchema::uriVideo : CSchema::uriAudio, pXML ); pXML = NULL;	// Ownership transferred
 	{
 		delete pXML;
+		pXML = NULL;
 		return true;
 	}
 }
@@ -1299,9 +1308,10 @@ bool CLibraryBuilderInternals::ReadMPEG(uint32_t nIndex, HANDLE hFile)
 	if ( nFrameIndex >= 1 && nFrameIndex < 9 )
 		pXML->AddAttribute( L"frameRate", pszFPS[ nFrameIndex - 1 ] );
 
-	LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriVideo, pXML ); pXML = NULL;
+	LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriVideo, pXML ); pXML = NULL;	// Ownership transferred
 	{
 		delete pXML;
+		pXML = NULL;
 		return true;
 	}
 }
@@ -1453,6 +1463,7 @@ bool CLibraryBuilderInternals::ReadOGG(uint32_t nIndex, HANDLE hFile)
 		
 		{
 			delete pXML;
+		pXML = NULL;
 			return false;
 		}
 
@@ -1482,9 +1493,10 @@ bool CLibraryBuilderInternals::ReadOGG(uint32_t nIndex, HANDLE hFile)
 	strComment = std::format( L"{}",  nChannels  );
 	pXML->AddAttribute( L"channels", strComment.c_str() );
 
-	LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriAudio, pXML ); pXML = NULL;
+	LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriAudio, pXML ); pXML = NULL;	// Ownership transferred
 	{
 		delete pXML;
+		pXML = NULL;
 		return true;
 	}
 }
@@ -1608,6 +1620,7 @@ bool CLibraryBuilderInternals::ReadAPE(uint32_t nIndex, HANDLE hFile, bool bPref
 		
 		{
 			delete pXML;
+		pXML = NULL;
 			return false;
 		}
 
@@ -1906,6 +1919,7 @@ bool CLibraryBuilderInternals::ReadAPE(uint32_t nIndex, HANDLE hFile, bool bPref
 		
 		{
 			delete pXML;
+		pXML = NULL;
 			return false;
 		}
 
@@ -1918,6 +1932,7 @@ bool CLibraryBuilderInternals::ReadAPE(uint32_t nIndex, HANDLE hFile, bool bPref
 		
 		{
 			delete pXML;
+		pXML = NULL;
 			return false;
 		}
 
@@ -1938,6 +1953,7 @@ bool CLibraryBuilderInternals::ReadAPE(uint32_t nIndex, HANDLE hFile, bool bPref
 			
 			{
 				delete pXML;
+		pXML = NULL;
 				return false;
 			}
 		bNewAPE = true;
@@ -1965,10 +1981,11 @@ bool CLibraryBuilderInternals::ReadAPE(uint32_t nIndex, HANDLE hFile, bool bPref
 		{
 			if ( !bValidSignature )
 				ScanMP3Frame( pXML, hFile, 0 );
-			LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriAudio, pXML ); pXML = NULL;
+			LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriAudio, pXML ); pXML = NULL;	// Ownership transferred
 			
 			{
 				delete pXML;
+		pXML = NULL;
 				return true;
 			}
 		}
@@ -1976,6 +1993,7 @@ bool CLibraryBuilderInternals::ReadAPE(uint32_t nIndex, HANDLE hFile, bool bPref
 			
 			{
 				delete pXML;
+		pXML = NULL;
 				return false;
 			}
 	}
@@ -2000,6 +2018,7 @@ bool CLibraryBuilderInternals::ReadAPE(uint32_t nIndex, HANDLE hFile, bool bPref
 		
 		{
 			delete pXML;
+		pXML = NULL;
 			return false;
 		}
 
@@ -2009,6 +2028,7 @@ bool CLibraryBuilderInternals::ReadAPE(uint32_t nIndex, HANDLE hFile, bool bPref
 		
 		{
 			delete pXML;
+		pXML = NULL;
 			return false;
 		}
 
@@ -2023,6 +2043,7 @@ bool CLibraryBuilderInternals::ReadAPE(uint32_t nIndex, HANDLE hFile, bool bPref
 			
 			{
 				delete pXML;
+		pXML = NULL;
 				return false;
 			}
 
@@ -2039,6 +2060,7 @@ bool CLibraryBuilderInternals::ReadAPE(uint32_t nIndex, HANDLE hFile, bool bPref
 		
 		{
 			delete pXML;
+		pXML = NULL;
 			return false;
 		}
 
@@ -2047,6 +2069,7 @@ bool CLibraryBuilderInternals::ReadAPE(uint32_t nIndex, HANDLE hFile, bool bPref
 		
 		{
 			delete pXML;
+		pXML = NULL;
 			return false;
 		}
 
@@ -2064,9 +2087,10 @@ bool CLibraryBuilderInternals::ReadAPE(uint32_t nIndex, HANDLE hFile, bool bPref
 	strItem = std::format( L"{}",  pNewAPE.nChannels  );
 	pXML->AddAttribute( L"channels", strItem.c_str() );
 
-	LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriAudio, pXML ); pXML = NULL;
+	LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriAudio, pXML ); pXML = NULL;	// Ownership transferred
 	{
 		delete pXML;
+		pXML = NULL;
 		return true;
 	}
 }
@@ -2074,10 +2098,13 @@ bool CLibraryBuilderInternals::ReadAPE(uint32_t nIndex, HANDLE hFile, bool bPref
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilderInternals AVI (threaded)
 
-#define FCC(ch4) ((((uint32_t)(ch4) & 0xFF) << 24) |     \
-	(((uint32_t)(ch4) & 0xFF00) << 8) |    \
-	(((uint32_t)(ch4) & 0xFF0000) >> 8) |  \
-	(((uint32_t)(ch4) & 0xFF000000) >> 24))
+inline constexpr uint32_t MakeFcc(uint32_t ch4)
+{
+	return ( ( ( ch4 & 0xFF ) << 24 ) |
+		( ( ch4 & 0xFF00 ) << 8 ) |
+		( ( ch4 & 0xFF0000 ) >> 8 ) |
+		( ( ch4 & 0xFF000000 ) >> 24 ) );
+}
 
 bool CLibraryBuilderInternals::ReadAVI(uint32_t nIndex, HANDLE hFile)
 {
@@ -2089,7 +2116,7 @@ bool CLibraryBuilderInternals::ReadAVI(uint32_t nIndex, HANDLE hFile)
 	uint32_t nRead, nNextOffset, nPos;
 	std::string strCodec;
 
-	ReadValueOrFail( hFile, nID, nRead, FCC('RIFF'), nIndex )
+	if ( ! ReadValue( hFile, nID, nRead, MakeFcc('RIFF') ) ) return false;
 	if ( ! ReadFile( hFile, &nID, 4, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 		return false;
 	if ( nRead != 4 )
@@ -2099,15 +2126,14 @@ bool CLibraryBuilderInternals::ReadAVI(uint32_t nIndex, HANDLE hFile)
 		return false;
 	if ( nRead != 4 )
 		return false;
-	if ( nID != FCC('AVI ') )
+	if ( nID != MakeFcc('AVI ') )
 		// Unsupported format for example MPEGs 'CDXA'
 		return true;
 
 	// AVI files include two mandatory LIST chunks ('hdrl' and 'movi')
 	// So, treat file as corrupted if they are missing
 
-	ReadValueOrFail( hFile, nID, nRead, FCC('LIST'), nIndex )
-
+	if ( ! ReadValue( hFile, nID, nRead, MakeFcc('LIST') ) ) return false;
 	// Get next outer LIST offset
 	if ( ! ReadFile( hFile, &nNextOffset, sizeof(uint32_t), (LPDWORD)&nRead, NULL ) )
 		return false;
@@ -2117,9 +2143,8 @@ bool CLibraryBuilderInternals::ReadAVI(uint32_t nIndex, HANDLE hFile)
 	// Remember position
 	nPos = SetFilePointer( hFile, 0, NULL, FILE_CURRENT );
 
-	ReadValueOrFail( hFile, nID, nRead, FCC('hdrl'), nIndex )
-	ReadValueOrFail( hFile, nID, nRead, FCC('avih'), nIndex )
-
+	if ( ! ReadValue( hFile, nID, nRead, MakeFcc('hdrl') ) ) return false;
+	if ( ! ReadValue( hFile, nID, nRead, MakeFcc('avih') ) ) return false;
 	if ( ! ReadFile( hFile, &nID, 4, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 		return false;
 	if ( nRead != 4 )
@@ -2132,21 +2157,20 @@ bool CLibraryBuilderInternals::ReadAVI(uint32_t nIndex, HANDLE hFile)
 		return false;
 
 	// One or more 'strl' chunks must follow the main header
-	ReadValueOrFail( hFile, nID, nRead, FCC('LIST'), nIndex )
+	if ( ! ReadValue( hFile, nID, nRead, MakeFcc('LIST') ) ) return false;
 	if ( ! ReadFile( hFile, &nID, 4, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 		return false;
 	if ( nRead != 4 )
 		return false;
 
-	ReadValueOrFail( hFile, nID, nRead, FCC('strl'), nIndex )
-	ReadValueOrFail( hFile, nID, nRead, FCC('strh'), nIndex )
-
+	if ( ! ReadValue( hFile, nID, nRead, MakeFcc('strl') ) ) return false;
+	if ( ! ReadValue( hFile, nID, nRead, MakeFcc('strh') ) ) return false;
 	if ( ! ReadFile( hFile, &nID, 4, (LPDWORD)(LPDWORD)&nRead, NULL ) )
 		return false;
 	if ( nRead != 4 )
 		return false;
 
-	ReadValueOrFail( hFile, nID, nRead, FCC('vids'), nIndex )
+	if ( ! ReadValue( hFile, nID, nRead, MakeFcc('vids') ) ) return false;
 	CHAR szCodec[4];
 	if ( ! ReadFile( hFile, (uint8_t*)szCodec, 4, (LPDWORD)&nRead, NULL ) )
 		return false;
@@ -2162,28 +2186,28 @@ bool CLibraryBuilderInternals::ReadAVI(uint32_t nIndex, HANDLE hFile)
 		nPos += nNextOffset;
 		if ( SetFilePointer( hFile, nPos, NULL, FILE_BEGIN ) == INVALID_SET_FILE_POINTER )
 			break;
-		ReadDwordOrBreak( hFile, nID, nRead )
+		if ( ! ReadDword( hFile, nID, nRead ) ) break;
 		nNextOffset = 0;
-		ReadDwordOrBreak( hFile, nNextOffset, nRead )
+		if ( ! ReadDword( hFile, nNextOffset, nRead ) ) break;
 		nPos = SetFilePointer( hFile, 0, NULL, FILE_CURRENT );
-		if ( nID == FCC('LIST') )
+		if ( nID == MakeFcc('LIST') )
 		{
-			ReadDwordOrBreak( hFile, nID, nRead )
-			if ( nID == FCC('movi') )
+			if ( ! ReadDword( hFile, nID, nRead ) ) break;
+			if ( nID == MakeFcc('movi') )
 			{
 				bMoviFound = true;
 			}
-			else if ( nID == FCC('INFO') )
+			else if ( nID == MakeFcc('INFO') )
 			{
 				bInfoFound = true;
 				for ( ; ; )
 				{
-					ReadDwordOrBreak( hFile, nID, nRead )
+					if ( ! ReadDword( hFile, nID, nRead ) ) break;
 					if ( (CHAR)( nID & 0x000000FF ) != 'I' )
 						break;
 
 					uint32_t nDataLength = 0;
-					ReadDwordOrBreak( hFile, nDataLength, nRead )
+					if ( ! ReadDword( hFile, nDataLength, nRead ) ) break;
 
 					std::vector< CHAR > strData( nDataLength );
 					if ( ! ReadFile( hFile, (uint8_t*)strData.data(), nDataLength, (LPDWORD)&nRead, NULL ) )
@@ -2192,69 +2216,69 @@ bool CLibraryBuilderInternals::ReadAVI(uint32_t nIndex, HANDLE hFile)
 						break;
 					switch ( nID )
 					{
-					case FCC('IARL'): // Archival Location
+					case MakeFcc('IARL'): // Archival Location
 						break;
-					case FCC('IART'): // Artist
+					case MakeFcc('IART'): // Artist
 						pXML->AddAttribute( L"artist", WideFromAscii( strData.data() ).c_str() );
 						break;
-					case FCC('IAS1'): // Language, not documented (?)
-					case FCC('ILNG'):
+					case MakeFcc('IAS1'): // Language, not documented (?)
+					case MakeFcc('ILNG'):
 						pXML->AddAttribute( L"language", WideFromAscii( strData.data() ).c_str() );
 						break;
-					case FCC('ICMS'): // Commissioned
+					case MakeFcc('ICMS'): // Commissioned
 						break;
-					case FCC('ICMT'): // Comments
+					case MakeFcc('ICMT'): // Comments
 						pXML->AddAttribute( L"comments", WideFromAscii( strData.data() ).c_str() );
 						break;
-					case FCC('ICOP'): // Copyright
+					case MakeFcc('ICOP'): // Copyright
 						pXML->AddAttribute( L"copyright", WideFromAscii( strData.data() ).c_str() );
 						break;
-					case FCC('IDIT'): // ???
-					case FCC('ICRD'): // Creation date. List dates in year-month-day format,
+					case MakeFcc('IDIT'): // ???
+					case MakeFcc('ICRD'): // Creation date. List dates in year-month-day format,
 									  // padding one-digit months and days with a zero on the left;
 									  // for example, 1553-05-03 for May 3, 1553.
 						pXML->AddAttribute( L"releaseDate", WideFromAscii( strData.data() ).c_str() );
 						break;
-					case FCC('ICRP'): // Cropped, for e.g. "lower-right corner"
+					case MakeFcc('ICRP'): // Cropped, for e.g. "lower-right corner"
 						pXML->AddAttribute( L"qualityNotes", WideFromAscii( strData.data() ).c_str() );
 						break;
-					case FCC('IDIM'): // Dimensions, for example, 8.5 in h, 11 in w.
+					case MakeFcc('IDIM'): // Dimensions, for example, 8.5 in h, 11 in w.
 						break;
-					case FCC('IDPI'): // Dots Per Inch
+					case MakeFcc('IDPI'): // Dots Per Inch
 						break;
-					case FCC('IENG'): // Engineer
+					case MakeFcc('IENG'): // Engineer
 						break;
-					case FCC('IGNR'): // Genre
+					case MakeFcc('IGNR'): // Genre
 						pXML->AddAttribute( L"genre", WideFromAscii( strData.data() ).c_str() );
 						break;
-					case FCC('IKEY'): // Keywords
+					case MakeFcc('IKEY'): // Keywords
 						pXML->AddAttribute( L"keywords", WideFromAscii( strData.data() ).c_str() );
 						break;
-					case FCC('ILGT'): // Lightness
+					case MakeFcc('ILGT'): // Lightness
 						break;
-					case FCC('IMED'): // Medium
+					case MakeFcc('IMED'): // Medium
 						break;
-					case FCC('INAM'): // Name
+					case MakeFcc('INAM'): // Name
 						pXML->AddAttribute( L"title", WideFromAscii( strData.data() ).c_str() );
 						break;
-					case FCC('IPLT'): // Palette Setting
+					case MakeFcc('IPLT'): // Palette Setting
 						break;
-					case FCC('IPRD'): // Product
+					case MakeFcc('IPRD'): // Product
 						pXML->AddAttribute( L"type", WideFromAscii( strData.data() ).c_str() );
 						break;
-					case FCC('ISBJ'): // Subject
+					case MakeFcc('ISBJ'): // Subject
 						pXML->AddAttribute( L"description", WideFromAscii( strData.data() ).c_str() );
 						break;
-					case FCC('ISFT'): // Software
+					case MakeFcc('ISFT'): // Software
 						break;
-					case FCC('ISHP'): // Sharpness
+					case MakeFcc('ISHP'): // Sharpness
 						break;
-					case FCC('ISRC'): // Source
+					case MakeFcc('ISRC'): // Source
 						pXML->AddAttribute( L"source", WideFromAscii( strData.data() ).c_str() );
 						break;
-					case FCC('ISRF'): // Source Form
+					case MakeFcc('ISRF'): // Source Form
 						break;
-					case FCC('ITCH'): // Technician
+					case MakeFcc('ITCH'): // Technician
 						pXML->AddAttribute( L"releasegroup", WideFromAscii( strData.data() ).c_str() );
 						break;
 					}
@@ -2278,6 +2302,7 @@ bool CLibraryBuilderInternals::ReadAVI(uint32_t nIndex, HANDLE hFile)
 		
 		{
 			delete pXML;
+		pXML = NULL;
 			return false;
 		}
 
@@ -2299,9 +2324,10 @@ bool CLibraryBuilderInternals::ReadAVI(uint32_t nIndex, HANDLE hFile)
 	pXML->AddAttribute( L"frameRate", strItem.c_str() );
 	pXML->AddAttribute( L"codec", WideFromAscii( strCodec.c_str() ).c_str() );
 
-	LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriVideo, pXML ); pXML = NULL;
+	LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriVideo, pXML ); pXML = NULL;	// Ownership transferred
 	{
 		delete pXML;
+		pXML = NULL;
 		return true;
 	}
 }
@@ -2618,6 +2644,7 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, const wcha
 		
 		{
 			delete pXML;
+		pXML = NULL;
 			return false;
 		}
 
@@ -2722,6 +2749,7 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, const wcha
 				
 				{
 					delete pXML;
+		pXML = NULL;
 					return false;
 				}
 			strLine = ReadPDFLine( hFile, false, true );
@@ -2814,7 +2842,7 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, const wcha
 	{
 		pXML->AddAttribute( L"format", L"PDF" );
 		pXML->AddAttribute( L"back", L"Digital" );
-		LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriBook, pXML ); pXML = NULL;
+		LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriBook, pXML ); pXML = NULL;	// Ownership transferred
 	}
 	else
 	{
@@ -2822,10 +2850,11 @@ bool CLibraryBuilderInternals::ReadPDF(uint32_t nIndex, HANDLE hFile, const wcha
 		std::wstring strTemp;
 		strTemp = std::format( L"1.{}",  nVersion  );
 		pXML->AddAttribute( L"formatVersion", strTemp.c_str() );
-		LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriDocument, pXML ); pXML = NULL;
+		LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriDocument, pXML ); pXML = NULL;	// Ownership transferred
 	}
 	{
 		delete pXML;
+		pXML = NULL;
 		return true;
 	}
 }
@@ -3430,6 +3459,7 @@ bool CLibraryBuilderInternals::ReadCHM(uint32_t nIndex, HANDLE hFile, const wcha
 			
 			{
 				delete pXML;
+		pXML = NULL;
 				return LibraryBuilder.SubmitCorrupted( nIndex );
 			}
 	}
@@ -3438,6 +3468,7 @@ bool CLibraryBuilderInternals::ReadCHM(uint32_t nIndex, HANDLE hFile, const wcha
 		
 		{
 			delete pXML;
+		pXML = NULL;
 			return false;
 		}
 
@@ -3450,9 +3481,10 @@ bool CLibraryBuilderInternals::ReadCHM(uint32_t nIndex, HANDLE hFile, const wcha
 	else
 		strTemp = CSchema::uriDocument;
 
-	LibraryBuilder.SubmitMetadata( nIndex, strTemp.c_str(), pXML ); pXML = NULL;
+	LibraryBuilder.SubmitMetadata( nIndex, strTemp.c_str(), pXML ); pXML = NULL;	// Ownership transferred
 	{
 		delete pXML;
+		pXML = NULL;
 		return true;
 	}
 }
@@ -3493,9 +3525,10 @@ bool CLibraryBuilderInternals::ReadTorrent(uint32_t nIndex, HANDLE /*hFile*/, co
 		pXML->AddAttribute( L"comments", oTorrent.m_sComment.c_str() );
 	pXML->AddAttribute( L"privateflag", oTorrent.m_bPrivate ? L"true" : L"false" );
 
-	LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriBitTorrent, pXML ); pXML = NULL;
+	LibraryBuilder.SubmitMetadata( nIndex, CSchema::uriBitTorrent, pXML ); pXML = NULL;	// Ownership transferred
 	{
 		delete pXML;
+		pXML = NULL;
 		return true;
 	}
 }
@@ -3520,7 +3553,7 @@ bool CLibraryBuilderInternals::ReadDJVU(uint32_t nIndex, HANDLE hFile)
 	uint32_t nFileSize;
 	if ( ! ReadFile( hFile, &nFileSize, sizeof( nFileSize ), (LPDWORD)&nRead, NULL ) || nRead != sizeof( nFileSize ) )
 		return false;
-	nFileSize = _byteswap_ulong( nFileSize ) + sizeof( pMagic ) + sizeof( nFileSize );
+	nFileSize = Swap32( nFileSize ) + sizeof( pMagic ) + sizeof( nFileSize );
 	const uint32_t nRealFileSize = GetFileSize( hFile, NULL );
 	if ( nRealFileSize < nFileSize )
 		return false;
@@ -3547,7 +3580,7 @@ bool CLibraryBuilderInternals::ReadDJVU(uint32_t nIndex, HANDLE hFile)
 		uint16_t nFiles;
 		if ( ! ReadFile( hFile, &nFiles, sizeof( nFiles ), (LPDWORD)&nRead, NULL ) || nRead != sizeof( nFiles ) )
 			return false;
-		nFiles = _byteswap_ushort( nFiles );
+		nFiles = Swap16( nFiles );
 
 		// Skip offsets array
 		if ( bBundled )
@@ -3569,12 +3602,12 @@ bool CLibraryBuilderInternals::ReadDJVU(uint32_t nIndex, HANDLE hFile)
 		// Image width (MSB)
 		if ( ! ReadFile( hFile, &nWidth, sizeof( nWidth ), (LPDWORD)&nRead, NULL ) || nRead != sizeof( nWidth ) )
 			return false;
-		nWidth = _byteswap_ushort( nWidth );
+		nWidth = Swap16( nWidth );
 
 		// Image height (MSB)
 		if ( ! ReadFile( hFile, &nHeight, sizeof( nHeight ), (LPDWORD)&nRead, NULL ) || nRead != sizeof( nHeight ) )
 			return false;
-		nHeight = _byteswap_ushort( nHeight );
+		nHeight = Swap16( nHeight );
 
 		// Version
 		if ( ! ReadFile( hFile, &nVersion, sizeof( nVersion ), (LPDWORD)&nRead, NULL ) || nRead != sizeof( nVersion ) )
@@ -3589,13 +3622,6 @@ bool CLibraryBuilderInternals::ReadDJVU(uint32_t nIndex, HANDLE hFile)
 
 	const bool bBook = ( nWidth == 0 && nHeight == 0 );
 	CXMLElement* pXML = new CXMLElement( NULL, bBook ? L"wordprocessing" : L"image"  );
-	if ( ! pXML )
-		
-		{
-			delete pXML;
-			return true;
-		}
-
 	pXML->AddAttribute( bBook ? L"format" : L"description", L"Lizardtech DjVu" );
 
 	if ( nPages > 1 )
@@ -3617,9 +3643,10 @@ bool CLibraryBuilderInternals::ReadDJVU(uint32_t nIndex, HANDLE hFile)
 		pXML->AddAttribute( L"height", strHeight.c_str() );
 	}
 
-	LibraryBuilder.SubmitMetadata( nIndex, bBook ? CSchema::uriDocument : CSchema::uriImage, pXML ); pXML = NULL;
+	LibraryBuilder.SubmitMetadata( nIndex, bBook ? CSchema::uriDocument : CSchema::uriImage, pXML ); pXML = NULL;	// Ownership transferred
 	{
 		delete pXML;
+		pXML = NULL;
 		return true;
 	}
 }

@@ -28,7 +28,7 @@ CDownloadWithTransfers::CDownloadWithTransfers() :
 
 CDownloadWithTransfers::~CDownloadWithTransfers()
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	CloseTransfers();
 }
@@ -387,7 +387,7 @@ BOOL CDownloadWithTransfers::StartNewTransfer(uint64_t tNow)
 
 void CDownloadWithTransfers::CloseTransfers()
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	bool bBackup = Downloads.m_bClosing;
 	Downloads.m_bClosing = true;
@@ -537,7 +537,7 @@ void CDownloadWithTransfers::AddTransfer(CDownloadTransfer* pTransfer)
 
 void CDownloadWithTransfers::RemoveTransfer(CDownloadTransfer* pTransfer)
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	assert( m_nTransferCount > 0 );
 	m_nTransferCount --;

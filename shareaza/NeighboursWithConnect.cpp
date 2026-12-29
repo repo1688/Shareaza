@@ -348,7 +348,7 @@ BOOL CNeighboursWithConnect::OnAccept(CConnection* pConnection)
 
 	if ( Neighbours.Get( pConnection->m_pHost.sin_addr ) )
 	{
-		pConnection->Write( _P("GNUTELLA/0.6 503 Duplicate connection\r\n\r\n") );
+		pConnection->Write( "GNUTELLA/0.6 503 Duplicate connection\r\n\r\n" );
 		pConnection->LogOutgoing();
 		pConnection->DelayClose( L"Refusing duplicate connection from %s." );
 		return TRUE;

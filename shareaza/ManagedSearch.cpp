@@ -47,7 +47,9 @@ CManagedSearch::CManagedSearch(CQuerySearch* pSearch, int32_t nPriority) :
 
 CManagedSearch::~CManagedSearch()
 {
-	DEBUG_ONLY( CQuickLock( SearchManager.m_pSection ) );
+	#ifdef _DEBUG
+		 CQuickLock( SearchManager.m_pSection );
+	#endif
 	assert( std::find( SearchManager.m_pList.begin(), SearchManager.m_pList.end(), this ) == SearchManager.m_pList.end() );
 }
 
@@ -95,7 +97,7 @@ void CManagedSearch::CreateGUID()
 
 BOOL CManagedSearch::Execute(int32_t nPriorityClass)
 {
-	ASSUME_LOCK( SearchManager.m_pSection );
+	AssumeLock( SearchManager.m_pSection, "SearchManager.m_pSection" );
 
 	if ( m_nPriority != nPriorityClass || ! m_bActive || ! m_pSearch )
 		return FALSE;
@@ -159,7 +161,7 @@ BOOL CManagedSearch::Execute(int32_t nPriorityClass)
 
 BOOL CManagedSearch::ExecuteNeighbours(const uint64_t tTicks, const uint32_t tSecs)
 {
-	ASSUME_LOCK( SearchManager.m_pSection );
+	AssumeLock( SearchManager.m_pSection, "SearchManager.m_pSection" );
 
 	int32_t nCount = 0;
 	for ( const auto& entry : Neighbours.GetIndex() )
@@ -333,7 +335,7 @@ BOOL CManagedSearch::ExecuteNeighbours(const uint64_t tTicks, const uint32_t tSe
 
 BOOL CManagedSearch::ExecuteSources(const uint64_t tTicks, const uint32_t tSecs)
 {
-	ASSUME_LOCK( SearchManager.m_pSection );
+	AssumeLock( SearchManager.m_pSection, "SearchManager.m_pSection" );
 
 	CRazaSingleLock pTransfersLock( &Transfers.m_pSection );
 	if ( ! pTransfersLock.Lock( 0 ) )
@@ -424,7 +426,7 @@ BOOL CManagedSearch::ExecuteSources(const uint64_t tTicks, const uint32_t tSecs)
 
 BOOL CManagedSearch::ExecuteG1Mesh(const uint64_t /*tTicks*/, const uint32_t /*tSecs*/)
 {
-	ASSUME_LOCK( SearchManager.m_pSection );
+	AssumeLock( SearchManager.m_pSection, "SearchManager.m_pSection" );
 
 	wprintf( L"Multicast querying %s neighbours\n", protocolNames[ PROTOCOL_G1 ] );
 
@@ -438,7 +440,7 @@ BOOL CManagedSearch::ExecuteG1Mesh(const uint64_t /*tTicks*/, const uint32_t /*t
 
 BOOL CManagedSearch::ExecuteG2Mesh(const uint64_t /*tTicks*/, const uint32_t tSecs)
 {
-	ASSUME_LOCK( SearchManager.m_pSection );
+	AssumeLock( SearchManager.m_pSection, "SearchManager.m_pSection" );
 
 	// Look at all known Gnutella2 hubs, newest first
 
@@ -687,7 +689,7 @@ BOOL CManagedSearch::ExecuteG2Mesh(const uint64_t /*tTicks*/, const uint32_t tSe
 
 BOOL CManagedSearch::ExecuteDonkeyMesh(const uint64_t /*tTicks*/, const uint32_t tSecs)
 {
-	ASSUME_LOCK( SearchManager.m_pSection );
+	AssumeLock( SearchManager.m_pSection, "SearchManager.m_pSection" );
 
 	CQuickLock oLock( HostCache.eDonkey.m_pSection );
 
@@ -739,7 +741,7 @@ BOOL CManagedSearch::ExecuteDonkeyMesh(const uint64_t /*tTicks*/, const uint32_t
 
 void CManagedSearch::OnHostAcknowledge(uint32_t nAddress)
 {
-	ASSUME_LOCK( SearchManager.m_pSection );
+	AssumeLock( SearchManager.m_pSection, "SearchManager.m_pSection" );
 
 	m_pNodes[ nAddress ] = static_cast< uint32_t >( time( NULL ) );
 }

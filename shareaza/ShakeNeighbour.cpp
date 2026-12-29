@@ -206,7 +206,7 @@ BOOL CShakeNeighbour::OnConnected()
 	wprintf( L"Established a connection with neighbour %s, handshaking...\n", m_sAddress.c_str() );
 
 	// We initiated the connection to this computer, send it our first block of handshake headers
-	Write( _P("GNUTELLA CONNECT/0.6\r\n") ); // Ask to connect
+	Write( "GNUTELLA CONNECT/0.6\r\n" ); // Ask to connect
 	SendPublicHeaders();                            // User agent, ip addresses, Gnutella2 and deflate, advanced Gnutella
 													// features
 	// POSSIBLE POLLUTION ALERT:
@@ -214,7 +214,7 @@ BOOL CShakeNeighbour::OnConnected()
 	// calling this function here sends Cached G1 address to remote host, but since RAZA tells the remote that it is G2 capable
 	// and if the remote host is RAZA, it will store GNUTELLA1 nodes into GNUTELLA2 cache.
 
-	Write( _P("\r\n") );                     // A blank line ends this first block of headers
+	Write( "\r\n" );                     // A blank line ends this first block of headers
 
 	// We've finished sending a group of headers, and await the response
 	m_nState = nrsHandshake1;
@@ -284,36 +284,36 @@ BOOL CShakeNeighbour::OnWrite()
 void CShakeNeighbour::SendMinimalHeaders()
 {
 	// Tell the remote we are running Shareaza
-	Write( _P("User-Agent: ") );
+	Write( "User-Agent: " );
 	Write( Settings.SmartAgent() );
-	Write( _P("\r\n") );
+	Write( "\r\n" );
 
 	if ( m_bInitiated )
 	{
 		if ( m_nProtocol == PROTOCOL_G1 )
 		{
 			// Tell the remote computer we accept Gnutella packets
-			Write( _P("Accept: application/x-gnutella-packets\r\n") );
+			Write( "Accept: application/x-gnutella-packets\r\n" );
 		}
 		else if ( m_nProtocol == PROTOCOL_G2 )
 		{
 			// Tell the remote computer we accept Gnutella2 packets
-			Write( _P("Accept: application/x-gnutella2\r\n") );
+			Write( "Accept: application/x-gnutella2\r\n" );
 		}
 		else if ( m_nProtocol == PROTOCOL_NULL )
 		{
 			if ( Settings.Gnutella1.EnableToday && Settings.Gnutella2.EnableToday )
 			{
 				// Tell the remote computer we know how to read Gnutella and Gnutella2 packets
-				Write( _P("Accept: application/x-gnutella2,application/x-gnutella-packets\r\n") );
+				Write( "Accept: application/x-gnutella2,application/x-gnutella-packets\r\n" );
 			}
 			else if ( Settings.Gnutella2.EnableToday )
 			{
-				Write( _P("Accept: application/x-gnutella2\r\n") );
+				Write( "Accept: application/x-gnutella2\r\n" );
 			}
 			else if ( Settings.Gnutella1.EnableToday )
 			{
-				Write( _P("Accept: application/x-gnutella-packets\r\n") );
+				Write( "Accept: application/x-gnutella-packets\r\n" );
 			}
 		}
 	}
@@ -323,15 +323,15 @@ void CShakeNeighbour::SendMinimalHeaders()
 		if ( m_bG2Accept && Settings.Gnutella2.EnableToday &&
 			( m_nProtocol != PROTOCOL_G1 ) )
 		{
-			Write( _P("Accept: application/x-gnutella2\r\n") );					// We can read Gnutella2 packets
-			Write( _P("Content-Type: application/x-gnutella2\r\n") );			// You will be getting them from us
+			Write( "Accept: application/x-gnutella2\r\n" );					// We can read Gnutella2 packets
+			Write( "Content-Type: application/x-gnutella2\r\n" );			// You will be getting them from us
 		}
 		// The remote computer contacted us, and accepts Gnutella packets
 		else if ( m_bG1Accept && Settings.Gnutella1.EnableToday &&
 			( m_nProtocol != PROTOCOL_G2 ) )
 		{
-			Write( _P("Accept: application/x-gnutella-packets\r\n") );			// We can read Gnutella1 packets
-			Write( _P("Content-Type: application/x-gnutella-packets\r\n") );	// You will be getting them from us
+			Write( "Accept: application/x-gnutella-packets\r\n" );			// We can read Gnutella1 packets
+			Write( "Content-Type: application/x-gnutella-packets\r\n" );	// You will be getting them from us
 		}
 	}
 
@@ -369,31 +369,31 @@ void CShakeNeighbour::SendPublicHeaders()
 	if ( m_bCanDeflate )
 	{
 		// Tell the remote computer we can accept compressed data
-		Write( _P("Accept-Encoding: deflate\r\n") );
+		Write( "Accept-Encoding: deflate\r\n" );
 
 		// If the remote computer connected to us and accepts compressed data
 		if ( ! m_bInitiated && m_bDeflateAccept )
 		{
 			// Tell it we will be sending compressed data
-			Write( _P("Content-Encoding: deflate\r\n") );
+			Write( "Content-Encoding: deflate\r\n" );
 		}
 	}
 
 	// If the settings say connect to Gnutella and this function got passed Gnutella or the unknown network
 	if ( Settings.Gnutella1.EnableToday && m_nProtocol != PROTOCOL_G2 )
 	{
-		Write( _P("X-Requeries: False\r\n") );
+		Write( "X-Requeries: False\r\n" );
 
 		// Tell the remote computer all the Gnutella features we support
-		if ( Settings.Gnutella1.EnableGGEP ) Write( _P("GGEP: 0.5\r\n") );			// We support GGEP blocks
-		Write( _P("Pong-Caching: 0.1\r\n") );										// We support pong caching
-		if ( Settings.Gnutella1.VendorMsg ) Write( _P("Vendor-Message: 0.1\r\n") );	// We support vendor-specific messages
+		if ( Settings.Gnutella1.EnableGGEP ) Write( "GGEP: 0.5\r\n" );			// We support GGEP blocks
+		Write( "Pong-Caching: 0.1\r\n" );										// We support pong caching
+		if ( Settings.Gnutella1.VendorMsg ) Write( "Vendor-Message: 0.1\r\n" );	// We support vendor-specific messages
 
-		Write( _P("X-Query-Routing: 0.1\r\n") );										// We support the query routing protocol
-		Write( _P("X-Ultrapeer-Query-Routing: 0.1\r\n") );
+		Write( "X-Query-Routing: 0.1\r\n" );										// We support the query routing protocol
+		Write( "X-Ultrapeer-Query-Routing: 0.1\r\n" );
 
-		Write( _P("X-Dynamic-Querying: 0.1\r\n") );
-		Write( _P("X-Ext-Probes: 0.1\r\n") );
+		Write( "X-Dynamic-Querying: 0.1\r\n" );
+		Write( "X-Ext-Probes: 0.1\r\n" );
 
 		strHeader = std::format( L"X-Degree: {}\r\n",  Settings.Gnutella1.NumPeers  );
 		Write( strHeader );
@@ -456,14 +456,14 @@ void CShakeNeighbour::SendXUltrapeerHeaders()
 	}
 
 	if ( bXUltrapeer )
-		Write( _P("X-Ultrapeer: True\r\n") );
+		Write( "X-Ultrapeer: True\r\n" );
 	else
-		Write( _P("X-Ultrapeer: False\r\n") );
+		Write( "X-Ultrapeer: False\r\n" );
 
 	if ( bXUltrapeerNeeded )
-		Write( _P("X-Ultrapeer-Needed: True\r\n") );
+		Write( "X-Ultrapeer-Needed: True\r\n" );
 	else
-		Write( _P("X-Ultrapeer-Needed: False\r\n") );
+		Write( "X-Ultrapeer-Needed: False\r\n" );
 }
 
 // Reply to a remote computer's headers with more headers, confirming Gnutella2 packets and data compression
@@ -476,14 +476,14 @@ void CShakeNeighbour::SendPrivateHeaders()
 	if ( m_bInitiated && m_bG2Send && m_bG2Accept && ( m_nProtocol != PROTOCOL_G1 ) )
 	{
 		// Tell it we also accept gnutella2 packets, and we're also going to send them
-		Write( _P("Accept: application/x-gnutella2\r\n") );
-		Write( _P("Content-Type: application/x-gnutella2\r\n") );
+		Write( "Accept: application/x-gnutella2\r\n" );
+		Write( "Content-Type: application/x-gnutella2\r\n" );
 	}
 	else if ( m_bInitiated && m_bG1Send && m_bG1Accept && ( m_nProtocol != PROTOCOL_G2 ) )
 	{
 		// Tell it we also accept gnutella1 packets, and we're also going to send them
-		Write( _P("Accept: application/x-gnutella-packets\r\n") );
-		Write( _P("Content-Type: application/x-gnutella-packets\r\n") );
+		Write( "Accept: application/x-gnutella-packets\r\n" );
+		Write( "Content-Type: application/x-gnutella-packets\r\n" );
 	}
 
 	// If we initiated the connection to the remote computer
@@ -493,22 +493,24 @@ void CShakeNeighbour::SendPrivateHeaders()
 		if ( m_bDeflateSend )
 		{
 			// Tell it we accept compressed data too
-			Write( _P("Accept-Encoding: deflate\r\n") );
+			Write( "Accept-Encoding: deflate\r\n" );
 		}
 
 		// The remote computer accepts compressed data
 		if ( m_bDeflateAccept )
 		{
 			// Tell it all the data we send it will be compressed
-			Write( _P("Content-Encoding: deflate\r\n") );
+			Write( "Content-Encoding: deflate\r\n" );
 		}
 	}
 }
 
 // Takes a line like "GNUTELLA/0.6 503 Need an Ultrapeer"
 // Sends it with the X-Try-Hubs/X-Try-Ultrapeers header
-void CShakeNeighbour::SendHostHeaders(const char* pszMessage, size_t nLength)
+void CShakeNeighbour::SendHostHeaders(const char* pszMessage)
 {
+	size_t nLength = pszMessage ? strlen( pszMessage ) : 0;
+
 	// Local variables
 	uint32_t nTime = static_cast< uint32_t >( time( NULL ) );	// The number of seconds since midnight on January 1, 1970
 
@@ -517,7 +519,7 @@ void CShakeNeighbour::SendHostHeaders(const char* pszMessage, size_t nLength)
 	{
 		// Send it to the remote computer, along with the minimal headers
 		Write( pszMessage, nLength );
-		Write( _P("\r\n") );
+		Write( "\r\n" );
 		SendMinimalHeaders(); // Say we are Shareaza, and understand Gnutella2 packets
 	}
 
@@ -552,9 +554,9 @@ void CShakeNeighbour::SendHostHeaders(const char* pszMessage, size_t nLength)
 		// If we have any G2 hosts to tell the remote computer about
 		if ( strHosts.length() )
 		{
-			Write( _P("X-Try-Hubs: ") );
+			Write( "X-Try-Hubs: " );
 			Write( strHosts );
-			Write( _P("\r\n") );
+			Write( "\r\n" );
 		}
 	}
 	else if ( ( m_bG1Accept || m_bG1Send ) && m_nProtocol != PROTOCOL_G2 )
@@ -584,14 +586,14 @@ void CShakeNeighbour::SendHostHeaders(const char* pszMessage, size_t nLength)
 		// If we have any G1 hosts to tell the remote computer about
 		if ( strHosts.length() )
 		{
-			Write( _P("X-Try-Ultrapeers: ") );
+			Write( "X-Try-Ultrapeers: " );
 			Write( strHosts );
-			Write( _P("\r\n") );
+			Write( "\r\n" );
 		}
 	}
 
 	// If this method started the handshake with a message line, end it with the blank line
-	if ( pszMessage ) Write( _P("\r\n") ); // Sends a blank line, marking the end of the handshake
+	if ( pszMessage ) Write( "\r\n" ); // Sends a blank line, marking the end of the handshake
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1002,7 +1004,7 @@ BOOL CShakeNeighbour::OnHeadersComplete()
 	}
 	else
 	{
-		SendHostHeaders( _P("GNUTELLA/0.6 503 Wrong Protocol\r\n") );
+		SendHostHeaders( "GNUTELLA/0.6 503 Wrong Protocol\r\n" );
 		DelayClose(L"Connection to %s rejected (%s).");
 	}
 	return bResult;
@@ -1069,7 +1071,7 @@ BOOL CShakeNeighbour::OnHeadersCompleteG2()
 				if ( Neighbours.GetCount( PROTOCOL_G2, nrsConnected, ntLeaf ) > 0 )
 				{
 					// Tell the remote computer we can't connect (do)
-					SendHostHeaders( _P("GNUTELLA/0.6 503 I have leaves") );
+					SendHostHeaders( "GNUTELLA/0.6 503 I have leaves" );
 					DelayClose( L"Hub neighbour %s won't accept us as a hub, closing connection." ); // Send the buffer then close the socket
 					return FALSE; // Return false all the way back to CHandshakes::RunHandshakes, which will delete this object
 				}
@@ -1078,7 +1080,7 @@ BOOL CShakeNeighbour::OnHeadersCompleteG2()
 				if ( Settings.Gnutella2.ClientMode == MODE_HUB )
 				{
 					// We are a hub, and the remote computer doesn't need any more hub connections, tell it we can't connect
-					SendHostHeaders( _P("GNUTELLA/0.6 503 Ultrapeer disabled") );
+					SendHostHeaders( "GNUTELLA/0.6 503 Ultrapeer disabled" );
 					DelayClose( L"Neighbour %s wants to be a hub, closing connection." ); // Send the buffer then close the socket
 					return FALSE; // Return false all the way back to CHandshakes::RunHandshakes, which will delete this object
 				}
@@ -1094,7 +1096,7 @@ BOOL CShakeNeighbour::OnHeadersCompleteG2()
 			if ( Settings.Gnutella2.ClientMode == MODE_HUB )
 			{
 				// (do)
-				SendHostHeaders( _P("GNUTELLA/0.6 503 Ultrapeer disabled") );
+				SendHostHeaders( "GNUTELLA/0.6 503 Ultrapeer disabled" );
 				DelayClose( L"Neighbour %s wants to be a hub, closing connection." ); // Send the buffer then close the socket
 				return FALSE; // Return false all the way back to CHandshakes::RunHandshakes, which will delete this object
 			}
@@ -1108,7 +1110,7 @@ BOOL CShakeNeighbour::OnHeadersCompleteG2()
 			if ( Settings.Gnutella2.ClientMode == MODE_LEAF )
 			{
 				// Tell the remote computer we can't connect because we need a hub
-				SendHostHeaders( _P("GNUTELLA/0.6 503 Need an Ultrapeer") );
+				SendHostHeaders( "GNUTELLA/0.6 503 Need an Ultrapeer" );
 				DelayClose( L"Neighbour %s is not a hub, closing connection." ); // Send the buffer then close the socket
 				return FALSE; // Return false all the way back to CHandshakes::RunHandshakes, which will delete this object
 			}
@@ -1119,7 +1121,7 @@ BOOL CShakeNeighbour::OnHeadersCompleteG2()
 			if ( Settings.Gnutella2.ClientMode == MODE_LEAF )
 			{
 				// Tell the remote computer we can't connect because we need a hub
-				SendHostHeaders( _P("GNUTELLA/0.6 503 Need an Ultrapeer") );
+				SendHostHeaders( "GNUTELLA/0.6 503 Need an Ultrapeer" );
 				DelayClose( L"Neighbour %s is not a hub, closing connection." ); // Send the buffer then close the socket
 				return FALSE; // Return false all the way back to CHandshakes::RunHandshakes, which will delete this object
 			}
@@ -1127,10 +1129,10 @@ BOOL CShakeNeighbour::OnHeadersCompleteG2()
 		}
 
 		// If the connection doesn't fall into any of those error cases, accept it with a batch of reply headers
-		Write( _P("GNUTELLA/0.6 200 OK\r\n") );                 // Accept the connection
+		Write( "GNUTELLA/0.6 200 OK\r\n" );                 // Accept the connection
 		SendPrivateHeaders();                                          // Respond to each header, setting up Gnutella2 packets and compression
-		if ( bFallback ) Write( _P("X-Ultrapeer: False\r\n") ); // Tell it we're a leaf so we can still connect
-		Write( _P("\r\n") );                                    // Send a blank line to end this group of headers
+		if ( bFallback ) Write( "X-Ultrapeer: False\r\n" ); // Tell it we're a leaf so we can still connect
+		Write( "\r\n" );                                    // Send a blank line to end this group of headers
 
 		// Turn this CShakeNeighbour object into a CG2Neighbour one, and delete this one
 		OnHandshakeComplete();
@@ -1148,7 +1150,7 @@ BOOL CShakeNeighbour::OnHeadersCompleteG2()
 				HostCache.Gnutella2.Remove( &m_pHostIPv6.sin6_addr );
 			}
 			// Tell the remote computer we can't connect because we are a shielded leaf right now
-			SendHostHeaders( _P("GNUTELLA/0.6 503 Shielded leaf node") );
+			SendHostHeaders( "GNUTELLA/0.6 503 Shielded leaf node" );
 			DelayClose( L"Refusing connection from %s because this is a shielded leaf node." ); // Send the buffer then close the socket
 			return FALSE; // Return false all the way back to CHandshakes::RunHandshakes, which will delete this object
 		} // We are a Gnutella2 hub, or at least we are capable of becoming one
@@ -1184,7 +1186,7 @@ BOOL CShakeNeighbour::OnHeadersCompleteG2()
 			 ( m_nNodeType == ntLeaf && ! m_bClientExtended && Neighbours.GetCount(PROTOCOL_G2, nrsConnected, ntLeaf ) > Settings.Gnutella2.NumLeafs - 5 ) )
 		{
 			// Tell the remote computer that we can't connect because we have too many connections already, and close the connection
-			SendHostHeaders( _P("GNUTELLA/0.6 503 Maximum connections reached") ); // Send this error code along with some more IP addresses it can try
+			SendHostHeaders( "GNUTELLA/0.6 503 Maximum connections reached" ); // Send this error code along with some more IP addresses it can try
 			DelayClose( L"Closing surplus connection from %s." );
 			return FALSE;
 		} // Or, if we're both in the same role on the network
@@ -1192,27 +1194,27 @@ BOOL CShakeNeighbour::OnHeadersCompleteG2()
 				  ( m_nNodeType == ntLeaf && ( Settings.Gnutella2.ClientMode == MODE_LEAF ) ) ) // We're both leaves
 		{
 			// Tell the remote computer that we can't connect
-			SendHostHeaders( _P("GNUTELLA/0.6 503 Ultrapeer disabled") ); // Send the error code along with more IP addresses the remote computer can try
+			SendHostHeaders( "GNUTELLA/0.6 503 Ultrapeer disabled" ); // Send the error code along with more IP addresses the remote computer can try
 			DelayClose( L"Neighbour %s wants to be a hub, closing connection." ); // Close the connection, but not until we've written the buffered outgoing data first
 			return FALSE; // Return false all the way back to CHandshakes::RunHandshakes, which will delete this object
 		} // This connection isn't to a hub above us, and we're a leaf
 		else if ( m_nNodeType != ntHub && ( Settings.Gnutella2.ClientMode == MODE_LEAF ) )
 		{
 			// Tell the remote computer we can't connect because we need a hub
-			SendHostHeaders( _P("GNUTELLA/0.6 503 Need an Ultrapeer") );
+			SendHostHeaders( "GNUTELLA/0.6 503 Need an Ultrapeer" );
 			DelayClose( L"Neighbour %s is not a hub, closing connection." ); // Send the buffer then close the socket
 			return FALSE; // Return false all the way back to CHandshakes::RunHandshakes, which will delete this object
 		} // Otherwise, the connection is probably alright
 		else
 		{
 			// Send reply headers to the remote computer
-			Write( _P("GNUTELLA/0.6 200 OK\r\n") );	// Start our group of response headers to the other computer with the 200 OK message
+			Write( "GNUTELLA/0.6 200 OK\r\n" );	// Start our group of response headers to the other computer with the 200 OK message
 			SendPublicHeaders();							// Send the initial Gnutella2 headers
 			SendPrivateHeaders();							// Send headers in response to those we got from the remote computer
 			// maybe good idea, but it should not send Host headers if negotiated successfully.
 
 			// End this block of headers with a blank line
-			Write( _P("\r\n") );
+			Write( "\r\n" );
 			m_nState = nrsHandshake1; // We've finished sending a group of headers, and await the response
 		}
 	}
@@ -1238,9 +1240,9 @@ BOOL CShakeNeighbour::OnHeadersCompleteG1()
 	if ( ! Settings.Gnutella1.EnableToday && m_nState < nrsRejected ) // And make sure the state is before getting rejected
 	{
 		// Tell the remote computer that we're only connecting to Gnutella2 today
-		Write( _P("GNUTELLA/0.6 503 G2 Required\r\n") );
+		Write( "GNUTELLA/0.6 503 G2 Required\r\n" );
 		SendMinimalHeaders();       // Tell the remote computer we're Shareaza and we can exchange Gnutella2 packets
-		Write( _P("\r\n") ); // End the group of headers with a blank line
+		Write( "\r\n" ); // End the group of headers with a blank line
 
 		// Close the connection citing not Gnutella2 as the reason, but send the departing buffer first
 		DelayClose( L"Closing connection to non-Gnutella2 neighbour %s." );
@@ -1295,7 +1297,7 @@ BOOL CShakeNeighbour::OnHeadersCompleteG1()
 				if ( Neighbours.GetCount( PROTOCOL_G1, nrsConnected, ntLeaf ) > 0 )
 				{
 					// Tell the remote computer we can't connect (do)
-					SendHostHeaders( _P("GNUTELLA/0.6 503 I have leaves") );
+					SendHostHeaders( "GNUTELLA/0.6 503 I have leaves" );
 					DelayClose( L"Hub neighbour %s won't accept us as a hub, closing connection." ); // Send the buffer then close the socket
 					return FALSE; // Return false all the way back to CHandshakes::RunHandshakes, which will delete this object
 				}
@@ -1304,7 +1306,7 @@ BOOL CShakeNeighbour::OnHeadersCompleteG1()
 				if ( Settings.Gnutella1.ClientMode == MODE_ULTRAPEER )
 				{
 					// Tell the remote computer we can't connect
-					SendHostHeaders( _P("GNUTELLA/0.6 503 Ultrapeer disabled") );
+					SendHostHeaders( "GNUTELLA/0.6 503 Ultrapeer disabled" );
 					DelayClose( L"Neighbour %s wants to be a hub, closing connection." ); // Send the buffer then close the socket
 					return FALSE; // Return false all the way back to CHandshakes::RunHandshakes, which will delete this object
 				}
@@ -1320,7 +1322,7 @@ BOOL CShakeNeighbour::OnHeadersCompleteG1()
 			if ( Settings.Gnutella1.ClientMode == MODE_ULTRAPEER )
 			{
 				// Tell the remote computer we can't connect
-				SendHostHeaders( _P("GNUTELLA/0.6 503 Ultrapeer disabled") );
+				SendHostHeaders( "GNUTELLA/0.6 503 Ultrapeer disabled" );
 				DelayClose( L"Neighbour %s wants to be a hub, closing connection." ); // Send the buffer then close the socket
 				return FALSE; // Return false all the way back to CHandshakes::RunHandshakes, which will delete this object
 			}
@@ -1334,21 +1336,21 @@ BOOL CShakeNeighbour::OnHeadersCompleteG1()
 			if ( Settings.Gnutella1.ClientMode == MODE_LEAF )
 			{
 				// Tell the remote computer that we can't connect because we're both leaves
-				SendHostHeaders( _P("GNUTELLA/0.6 503 Need an Ultrapeer") );
+				SendHostHeaders( "GNUTELLA/0.6 503 Need an Ultrapeer" );
 				DelayClose( L"Neighbour %s is not a hub, closing connection." ); // Send the buffer, close the socket, cite need a peer as the reason
 				return FALSE;                          // Return false all the way back to CHandshakes::RunHandshakes, which will delete this object
 			}
 		}
 
 		// Tell the remote computer that we accept the connection, and send reply headers
-		Write( _P("GNUTELLA/0.6 200 OK\r\n") ); // Begin our response headers with the OK message
+		Write( "GNUTELLA/0.6 200 OK\r\n" ); // Begin our response headers with the OK message
 		SendPrivateHeaders();                          // Respond to each header, setting up Gnutella2 packets and compression
 
 		// If we are an ultrapeer or could become one, but the remote computer is an ultrapeer that doesn't need any more ultrapeer connections
-		if ( bFallback ) Write( _P("X-Ultrapeer: False\r\n") ); // Tell it we're a leaf so we can still connect
+		if ( bFallback ) Write( "X-Ultrapeer: False\r\n" ); // Tell it we're a leaf so we can still connect
 
 		// Send a blank line to end this group of headers
-		Write( _P("\r\n") );
+		Write( "\r\n" );
 
 		// Turn this CShakeNeighbour object into a CG1Neighbour one, and delete this one
 		OnHandshakeComplete();
@@ -1366,7 +1368,7 @@ BOOL CShakeNeighbour::OnHeadersCompleteG1()
 				HostCache.Gnutella1.Remove( &m_pHostIPv6.sin6_addr );
 			}
 			// Tell the remote computer we can't connect because we are a shielded leaf right now
-			SendHostHeaders( _P("GNUTELLA/0.6 503 Shielded leaf node") );
+			SendHostHeaders( "GNUTELLA/0.6 503 Shielded leaf node" );
 			DelayClose( L"Refusing connection from %s because this is a shielded leaf node." ); // Send the buffer and then close the socket citing our being a leaf as the reason
 			return FALSE; // Return false all the way back to CHandshakes::RunHandshakes, which will delete this object
 		} // We are an ultrapeer, or at least we are capable of becoming one
@@ -1396,7 +1398,7 @@ BOOL CShakeNeighbour::OnHeadersCompleteG1()
 			 ( m_nNodeType != ntLeaf && ! Neighbours.NeedMoreHubs( PROTOCOL_G1 ) ) )
 		{
 			// Tell the remote computer we can't connect because we already have too many connections
-			SendHostHeaders( _P("GNUTELLA/0.6 503 Maximum connections reached") );
+			SendHostHeaders( "GNUTELLA/0.6 503 Maximum connections reached" );
 			DelayClose( L"Closing surplus connection from %s." );
 			return FALSE;
 		} // Or, if we're both in the same role on the network
@@ -1404,27 +1406,27 @@ BOOL CShakeNeighbour::OnHeadersCompleteG1()
 				  ( m_nNodeType == ntLeaf && ( Settings.Gnutella1.ClientMode == MODE_LEAF ) ) )      // Or, this connection is down to a leaf like us
 		{
 			// Tell the remote computer we can't connect
-			SendHostHeaders( _P("GNUTELLA/0.6 503 Ultrapeer disabled") );
+			SendHostHeaders( "GNUTELLA/0.6 503 Ultrapeer disabled" );
 			DelayClose( L"Neighbour %s wants to be a hub, closing connection." ); // Send the buffer then close the socket
 			return FALSE; // Return false all the way back to CHandshakes::RunHandshakes, which will delete this object
 		} // Weed out another nonsense combination that should never happen
 		else if ( m_nNodeType != ntHub && ( Settings.Gnutella1.ClientMode == MODE_LEAF ) )
 		{
 			// Tell the remote computer we can't connect
-			SendHostHeaders( _P("GNUTELLA/0.6 503 Need an Ultrapeer") );
+			SendHostHeaders( "GNUTELLA/0.6 503 Need an Ultrapeer" );
 			DelayClose( L"Neighbour %s is not a hub, closing connection." ); // Send the buffer then close the socket
 			return FALSE; // Return false all the way back to CHandshakes::RunHandshakes, which will delete this object
 		} // Otherwise, the connection is probably alright
 		else
 		{
 			// Send reply headers to the remote computer
-			Write( _P("GNUTELLA/0.6 200 OK\r\n") );	// Start our group of response headers to the other computer with the 200 OK message
+			Write( "GNUTELLA/0.6 200 OK\r\n" );	// Start our group of response headers to the other computer with the 200 OK message
 			SendPublicHeaders();							// Send the initial Gnutella headers
 			SendPrivateHeaders();							// Send headers in response to those we got from the remote computer
 			// maybe good idea, but it should not send Host headers if negotiated successfully.
 
 			// End this block of headers with a blank line
-			Write( _P("\r\n") );
+			Write( "\r\n" );
 			m_nState = nrsHandshake1; // We've finished sending a group of headers, and await the response
 		}
 	}

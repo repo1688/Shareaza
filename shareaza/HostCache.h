@@ -127,7 +127,6 @@ protected:
 
 private:
 	CHostCacheHost(const CHostCacheHost&);
-	CHostCacheHost& operator=(const CHostCacheHost&);
 };
 
 typedef CHostCacheHost* CHostCacheHostPtr;
@@ -159,8 +158,7 @@ typedef std::pair< IN6_ADDR, CHostCacheHostPtr > CHostCacheMapPairIPv6;
 typedef CHostCacheMap::iterator CHostCacheMapItr;
 typedef CHostCacheMapIPv6::iterator CHostCacheMapItrIPv6;
 
-template<>
-struct std::less< CHostCacheHostPtr >
+struct CHostCacheHostLess
 {
 	inline bool operator()(const CHostCacheHostPtr& _Left, const CHostCacheHostPtr& _Right) const throw()
 	{
@@ -168,7 +166,7 @@ struct std::less< CHostCacheHostPtr >
 	}
 };
 
-typedef std::multiset< CHostCacheHostPtr > CHostCacheIndex;
+typedef std::multiset< CHostCacheHostPtr, CHostCacheHostLess > CHostCacheIndex;
 typedef std::pair < CHostCacheIndex::iterator, CHostCacheIndex::iterator > CHostCacheTimeItPair;
 typedef CHostCacheIndex::const_iterator CHostCacheIterator;
 typedef CHostCacheIndex::const_reverse_iterator CHostCacheRIterator;

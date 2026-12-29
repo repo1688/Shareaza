@@ -1231,7 +1231,9 @@ BOOL CG1Neighbour::OnQuery(CG1Packet* pPacket)
 		if ( ! pSearch )
 		{
 			wprintf( L"Received a malformatted query packet from %s, ignoring.\n", m_sAddress.c_str() );
-			DEBUG_ONLY( pPacket->Debug( L"Malformed Query." ) );
+			#ifdef _DEBUG
+				 pPacket->Debug( L"Malformed Query." );
+			#endif
 		}
 		m_nDropCount++;
 		return TRUE; // Stay connected to the remote computer

@@ -61,7 +61,7 @@ CDatagrams::CDatagrams()
 	, m_mOutput			()
 	, m_pReadBuffer		()
 {
-	for ( int32_t i = 0; i < _countof( m_hSocket ); ++i )
+	for ( int32_t i = 0; i < sizeof( m_hSocket ) / sizeof( m_hSocket[ 0 ] ); ++i )
 		m_hSocket[ i ] = INVALID_SOCKET;
 }
 
@@ -96,7 +96,7 @@ BOOL CDatagrams::Listen()
 
 	if ( Settings.Connection.EnableBroadcast )
 	{
-		VERIFY( setsockopt( m_hSocket[ 0 ], SOL_SOCKET, SO_BROADCAST, (const char*)&bBoradcast, sizeof( bBoradcast ) ) == 0 );
+		Verify( setsockopt( m_hSocket[ 0 ], SOL_SOCKET, SO_BROADCAST, (const char*)&bBoradcast, sizeof( bBoradcast ) ) == 0 );
 	}
 
 	SOCKADDR_IN saHost = {};
@@ -108,7 +108,7 @@ BOOL CDatagrams::Listen()
 		else
 		{
 			// Set the exclusive address option
-			VERIFY( setsockopt( m_hSocket[ 0 ], SOL_SOCKET, SO_EXCLUSIVEADDRUSE, (const char*)&bExclusive, sizeof( bExclusive ) ) == 0 );
+			Verify( setsockopt( m_hSocket[ 0 ], SOL_SOCKET, SO_EXCLUSIVEADDRUSE, (const char*)&bExclusive, sizeof( bExclusive ) ) == 0 );
 		}
 	}
 	else if ( Network.Resolve( Settings.Connection.OutHost.c_str(), Settings.Connection.InPort, &saHost ) )
@@ -123,7 +123,7 @@ BOOL CDatagrams::Listen()
 		else
 		{
 			// Set the exclusive address option
-			VERIFY( setsockopt( m_hSocket[ 0 ], SOL_SOCKET, SO_EXCLUSIVEADDRUSE, (const char*)&bExclusive, sizeof( bExclusive ) ) == 0 );
+			Verify( setsockopt( m_hSocket[ 0 ], SOL_SOCKET, SO_EXCLUSIVEADDRUSE, (const char*)&bExclusive, sizeof( bExclusive ) ) == 0 );
 		}
 	}
 
@@ -174,8 +174,8 @@ BOOL CDatagrams::Listen()
 		const uint32_t bLoop = Settings.Connection.MulticastLoop ? TRUE : FALSE;
 		const uint32_t bTTL = Settings.Connection.MulticastTTL;
 
-		USHORT nPorts[ _countof( m_hSocket ) ] = {};
-		ip_mreq mr[ _countof( m_hSocket ) ] = {};
+		USHORT nPorts[ sizeof( m_hSocket ) / sizeof( m_hSocket[ 0 ] ) ] = {};
+		ip_mreq mr[ sizeof( m_hSocket ) / sizeof( m_hSocket[ 0 ] ) ] = {};
 
 		if ( Settings.eDonkey.EnableToday )
 		{
@@ -195,7 +195,7 @@ BOOL CDatagrams::Listen()
 			nPorts[ 4 ] = htons( DEFAULT_BT_MCAST_PORT );
 		}
 
-		for ( int32_t i = 2; i < _countof( m_hSocket ); ++i )
+		for ( int32_t i = 2; i < sizeof( m_hSocket ) / sizeof( m_hSocket[ 0 ] ); ++i )
 		{
 			if ( nPorts[ i ] )
 			{
@@ -210,11 +210,11 @@ BOOL CDatagrams::Listen()
 					m_hSocket[ i ] = socket( PF_INET, SOCK_DGRAM, IPPROTO_UDP );
 					if ( m_hSocket[ i ] != INVALID_SOCKET )
 					{
-						VERIFY( setsockopt( m_hSocket[ i ], SOL_SOCKET, SO_REUSEADDR, (const char*)&bReuse, sizeof( bReuse ) ) == 0 );
+						Verify( setsockopt( m_hSocket[ i ], SOL_SOCKET, SO_REUSEADDR, (const char*)&bReuse, sizeof( bReuse ) ) == 0 );
 						
 						if ( Settings.Connection.EnableBroadcast )
 						{
-							VERIFY( setsockopt( m_hSocket[ i ], SOL_SOCKET, SO_BROADCAST, (const char*)&bBoradcast, sizeof( bBoradcast ) ) == 0 );
+							Verify( setsockopt( m_hSocket[ i ], SOL_SOCKET, SO_BROADCAST, (const char*)&bBoradcast, sizeof( bBoradcast ) ) == 0 );
 						}
 
 						SOCKADDR_IN saMcastHost = {};
@@ -326,7 +326,7 @@ void CDatagrams::Disconnect()
 
 	DHT.Disconnect();
 
-	for ( int32_t i = 0; i < _countof( m_hSocket ); ++i )
+	for ( int32_t i = 0; i < sizeof( m_hSocket ) / sizeof( m_hSocket[ 0 ] ); ++i )
 		CNetwork::CloseSocket( m_hSocket[ i ], false );
 
 	CNetwork::CloseSocket( m_hSocketIPv6, false );
@@ -629,7 +629,7 @@ void CDatagrams::OnRun()
 	TryWrite();
 	ManageOutput();
 
-	for ( int32_t i = 0; i < _countof( m_hSocket ); ++i )
+	for ( int32_t i = 0; i < sizeof( m_hSocket ) / sizeof( m_hSocket[ 0 ] ); ++i )
 	{
 		do
 		{
@@ -949,7 +949,9 @@ BOOL CDatagrams::OnDatagram(const SOCKADDR_IN* pHost, const uint8_t* pBuffer, ui
 				}
 				catch ( const CRazaException& )
 				{
-					DEBUG_ONLY( pPacket->Debug( L"Malformed packet." ) );
+					#ifdef _DEBUG
+						 pPacket->Debug( L"Malformed packet." );
+					#endif
 				}
 				pPacket->Release();
 
@@ -1003,7 +1005,9 @@ BOOL CDatagrams::OnDatagram(const SOCKADDR_IN* pHost, const uint8_t* pBuffer, ui
 				}
 				catch ( const CRazaException& )
 				{
-					DEBUG_ONLY( pPacket->Debug( L"Malformed packet." ) );
+					#ifdef _DEBUG
+						 pPacket->Debug( L"Malformed packet." );
+					#endif
 				}
 				pPacket->Release();
 
@@ -1084,7 +1088,7 @@ BOOL CDatagrams::OnDatagram(const SOCKADDR_IN* pHost, const uint8_t* pBuffer, ui
 	//  should not exceed 1400 bytes to avoid MTU/fragmentation problems.
 
 	if ( nLength > 22 &&
-		 memcmp( pBuffer, _P("BT-SEARCH * HTTP/1.1\r\n") ) == 0 )
+		 memcmp( pBuffer, "BT-SEARCH * HTTP/1.1\r\n", 22 ) == 0 )
 	{
 		uint16_t nPort = 0;
 		const char* pStart = (const char*)pBuffer;
@@ -1096,11 +1100,11 @@ BOOL CDatagrams::OnDatagram(const SOCKADDR_IN* pHost, const uint8_t* pBuffer, ui
 
 			const size_t nPart = pEnd ? ( pEnd - pNext ) : ( nLength - ( pNext - pStart ) );
 
-			if ( nPart >= 5 + 1 && _strnicmp( pNext, _P("port:") ) == 0 )
+			if ( nPart >= 5 + 1 && _strnicmp( pNext, "port:", 5 ) == 0 )
 			{
 				sscanf_s( pNext + 5, "%hu", &nPort );
 			}
-			else if ( nPort && nPart >= 9 + 40 && _strnicmp( pNext, _P("infohash:") ) == 0 )
+			else if ( nPort && nPart >= 9 + 40 && _strnicmp( pNext, "infohash:", 9 ) == 0 )
 			{
 				Hashes::BtHash oHash;
 				std::wstring strHash( pNext + 9, pNext + 9 + ( (int32_t)nPart - 9 ) );
@@ -1241,7 +1245,9 @@ BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pHeade
 					}
 					catch ( const CRazaException& )
 					{
-						DEBUG_ONLY( pPacket->Debug( L"Malformed packet." ) );
+						#ifdef _DEBUG
+							 pPacket->Debug( L"Malformed packet." );
+						#endif
 					}
 					pPacket->Release();
 				}
@@ -1285,7 +1291,9 @@ BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pHeade
 			}
 			catch ( const CRazaException& )
 			{
-				DEBUG_ONLY( pPacket->Debug( L"Malformed packet." ) );
+				#ifdef _DEBUG
+					 pPacket->Debug( L"Malformed packet." );
+				#endif
 			}
 			pPacket->Release();
 		}
@@ -1376,7 +1384,9 @@ BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN6* pHost, const SGP_HEADER* pHead
 					}
 					catch ( const CRazaException& )
 					{
-						DEBUG_ONLY( pPacket->Debug( L"Malformed packet." ) );
+						#ifdef _DEBUG
+							 pPacket->Debug( L"Malformed packet." );
+						#endif
 					}
 					pPacket->Release();
 				}
@@ -1420,7 +1430,9 @@ BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN6* pHost, const SGP_HEADER* pHead
 			}
 			catch ( const CRazaException& )
 			{
-				DEBUG_ONLY( pPacket->Debug( L"Malformed packet." ) );
+				#ifdef _DEBUG
+					 pPacket->Debug( L"Malformed packet." );
+				#endif
 			}
 			pPacket->Release();
 		}

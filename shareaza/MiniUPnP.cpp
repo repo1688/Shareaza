@@ -11,6 +11,7 @@
 CMiniUPnP::CMiniUPnP()
 	: m_nExternalTCPPort	( 0 )
 	, m_nExternalUDPPort	( 0 )
+	, m_oThread( &CMiniUPnP::ThreadEntry, this )
 {
 }
 

@@ -144,7 +144,6 @@ protected:
 
 private:
 	CLibraryFile(const CLibraryFile& pFile);
-	CLibraryFile& operator=(const CLibraryFile& pFile);
 };
 
 

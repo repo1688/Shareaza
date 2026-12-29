@@ -12,9 +12,9 @@ public:
 	virtual ~CGProfile();
 
 	// Gnutella GUID (128 bit)
-	CGuarded< Hashes::Guid >	oGUID;
+	CGuardedGuid	oGUID;
 	// BitTorrent GUID (160 bit), first 128 bit are same as oGUID
-	CGuarded< Hashes::BtGuid >	oGUIDBT;
+	CGuardedBtGuid	oGUIDBT;
 
 	// Create default local profile
 	void			Create();

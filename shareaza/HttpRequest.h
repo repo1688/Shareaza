@@ -50,5 +50,4 @@ protected:
 
 private:
 	CHttpRequest(const CHttpRequest&);
-	CHttpRequest& operator=(const CHttpRequest&);
 };

@@ -42,7 +42,7 @@ CLibraryHistory::~CLibraryHistory()
 
 INT_PTR CLibraryHistory::GetCount() const
 {
-	ASSUME_LOCK( Library.m_pSection );
+	AssumeLock( Library.m_pSection, "Library.m_pSection" );
 
 	return m_pList.size();
 }
@@ -52,7 +52,7 @@ INT_PTR CLibraryHistory::GetCount() const
 
 void CLibraryHistory::Clear()
 {
-	ASSUME_LOCK( Library.m_pSection );
+	AssumeLock( Library.m_pSection, "Library.m_pSection" );
 
 	for ( CLibraryRecent* pRecent : m_pList )
 		delete pRecent;
@@ -64,7 +64,7 @@ void CLibraryHistory::Clear()
 
 BOOL CLibraryHistory::Check(CLibraryRecent* pRecent, int32_t nScope) const
 {
-	ASSUME_LOCK( Library.m_pSection );
+	AssumeLock( Library.m_pSection, "Library.m_pSection" );
 
 	if ( nScope == 0 )
 		return ( std::find( m_pList.begin(), m_pList.end(), pRecent ) != m_pList.end() );
@@ -87,7 +87,7 @@ BOOL CLibraryHistory::Check(CLibraryRecent* pRecent, int32_t nScope) const
 
 CLibraryRecent* CLibraryHistory::GetByPath(const wchar_t* pszPath) const
 {
-	ASSUME_LOCK( Library.m_pSection );
+	AssumeLock( Library.m_pSection, "Library.m_pSection" );
 
 	for ( CLibraryRecent* pRecent : m_pList )
 	{
@@ -140,7 +140,7 @@ void CLibraryHistory::Submit(CLibraryFile* pFile)
 
 void CLibraryHistory::Prune()
 {
-	ASSUME_LOCK( Library.m_pSection );
+	AssumeLock( Library.m_pSection, "Library.m_pSection" );
 
 	FILETIME tNow;
 	GetSystemTimeAsFileTime( &tNow );
@@ -154,8 +154,8 @@ void CLibraryHistory::Prune()
 			// Keep not verified files
 			continue;
 
-		uint32_t nDays = (uint32_t)( ( MAKEQWORD( tNow.dwLowDateTime, tNow.dwHighDateTime ) -
-			 MAKEQWORD( pRecent->m_tAdded.dwLowDateTime, pRecent->m_tAdded.dwHighDateTime ) ) / 
+		uint32_t nDays = (uint32_t)( ( MakeQword( tNow.dwLowDateTime, tNow.dwHighDateTime ) -
+			 MakeQword( pRecent->m_tAdded.dwLowDateTime, pRecent->m_tAdded.dwHighDateTime ) ) / 
 			 ( 10000000ull * 60 * 60 * 24 ) );
 		if ( nDays > Settings.Library.HistoryDays ||
 			GetCount() > (int32_t)Settings.Library.HistoryTotal )
@@ -196,7 +196,7 @@ void CLibraryHistory::OnFileDelete(CLibraryFile* pFile)
 
 void CLibraryHistory::ToXML(tinyxml2::XMLElement* pNode)
 {
-	ASSUME_LOCK( Library.m_pSection );
+	AssumeLock( Library.m_pSection, "Library.m_pSection" );
 
 	for ( CLibraryRecent* pRecent : m_pList )
 	{
@@ -216,7 +216,7 @@ void CLibraryHistory::ToXML(tinyxml2::XMLElement* pNode)
 
 bool CLibraryHistory::FromXML(const tinyxml2::XMLElement* pNode)
 {
-	ASSUME_LOCK( Library.m_pSection );
+	AssumeLock( Library.m_pSection, "Library.m_pSection" );
 
 	if ( pNode == NULL )
 		return false;

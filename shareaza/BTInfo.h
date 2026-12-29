@@ -15,7 +15,7 @@ class CBTInfo : public CShareazaFile
 public:
 	CBTInfo();
 	CBTInfo(const CBTInfo& oSource);
-	CBTInfo& operator=(const CBTInfo& oSource);
+	CBTInfo& Assign(const CBTInfo& oSource);
 	virtual ~CBTInfo();
 
 	// Tracker status/types
@@ -67,9 +67,9 @@ public:
 	public:
 		CBTTracker(const wchar_t* szAddress = NULL, INT nTier = 0);
 		CBTTracker(const CBTTracker& oSource);
-		CBTTracker& operator=(const CBTTracker& oSource);
+		CBTTracker& Assign(const CBTTracker& oSource);
 
-		bool operator==(const CBTTracker& oSource);
+		bool Equals(const CBTTracker& oSource);
 
 	private:
 		std::wstring		m_sAddress;

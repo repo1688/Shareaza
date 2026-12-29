@@ -109,6 +109,7 @@ BOOL CResultFilters::Load()
 			// Ignore parse errors (malformed data)
 		}
 			delete pDoc;
+		pDoc = NULL;
 
 			if ( ! bLoaded )
 			{

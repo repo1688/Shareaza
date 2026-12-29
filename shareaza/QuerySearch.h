@@ -12,7 +12,14 @@ class CDCPacket;
 class CQuerySearch;
 
 
-typedef CComObjectPtr< CQuerySearch > CQuerySearchPtr;
+class CQuerySearchPtr : public CComObjectPtr
+{
+public:
+	CQuerySearchPtr() throw() {}
+	CQuerySearchPtr(CQuerySearch* p2) throw();
+	CQuerySearch* operator->() const throw();
+	operator CQuerySearch*() const throw();
+};
 
 
 class CQuerySearch : public CShareazaFile
@@ -160,5 +167,9 @@ protected:
 
 private:
 	CQuerySearch(const CQuerySearch&);
-	CQuerySearch& operator=(const CQuerySearch&);
 };
+
+
+inline CQuerySearchPtr::CQuerySearchPtr(CQuerySearch* p2) throw() : CComObjectPtr( p2 ) {}
+inline CQuerySearch* CQuerySearchPtr::operator->() const throw() { assert( p != NULL ); return (CQuerySearch*)p; }
+inline CQuerySearchPtr::operator CQuerySearch*() const throw() { return (CQuerySearch*)p; }

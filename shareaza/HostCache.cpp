@@ -83,6 +83,7 @@ BOOL CHostCache::Load()
 			// Ignore parse errors (malformed data)
 		}
 			delete pDoc;
+		pDoc = NULL;
 
 			if ( ! bOk )
 				wprintf( L"Failed to load host cache: %s\n", strFile.c_str() );
@@ -158,7 +159,7 @@ void CHostCache::ToXML(tinyxml2::XMLElement* pNode)
 		{ &DC,			L"DC" }
 	};
 
-	for ( size_t nIndex = 0 ; nIndex < _countof( aLists ) ; nIndex++ )
+	for ( size_t nIndex = 0 ; nIndex < std::size( aLists ) ; nIndex++ )
 	{
 		tinyxml2::XMLElement* pList = (pNode)->InsertNewChildElement( "list" );
 		{ std::string strVal = Conv::Utf8( aLists[nIndex].pszName ); if ( !strVal.empty() ) (pList)->SetAttribute( "name", strVal.c_str() ); };
@@ -191,7 +192,7 @@ bool CHostCache::FromXML(const tinyxml2::XMLElement* pNode)
 	for ( const tinyxml2::XMLElement* pList = pNode->FirstChildElement( "list" ) ; pList ; pList = pList->NextSiblingElement( "list" ) )
 	{
 		const std::wstring strName = Conv::Wide( (pList)->Attribute( "name" ) );
-		for ( size_t nIndex = 0 ; nIndex < _countof( aLists ) ; nIndex++ )
+		for ( size_t nIndex = 0 ; nIndex < std::size( aLists ) ; nIndex++ )
 		{
 			if ( _wcsicmp( strName.c_str(), WideFromAscii( aLists[nIndex].pszName ).c_str() ) == 0 )
 			{
@@ -1383,8 +1384,8 @@ bool CHostCache::CheckMinimumServers(PROTOCOLID nProtocol)
 			{ L"\\hebMule\\server.met" }
 		};
 
-		for ( int32_t i = 0; i < _countof( sRootPathes ); ++i )
-			for ( int32_t j = 0; j < _countof( sServerMetPathes ); ++j )
+		for ( int32_t i = 0; i < std::size( sRootPathes ); ++i )
+			for ( int32_t j = 0; j < std::size( sServerMetPathes ); ++j )
 				nImported += Import( ( sRootPathes[ i ] + sServerMetPathes[ j ] ).c_str(), TRUE );
 	}
 	// Get the hub list from DC++ (mods) if possible
@@ -1400,8 +1401,8 @@ bool CHostCache::CheckMinimumServers(PROTOCOLID nProtocol)
 			{ L"\\PeLinkDC\\Settings\\HubLists\\*.xml.bz2" }
 		};
 
-		for ( int32_t i = 0; i < _countof( sRootPathes ); ++i )
-			for ( int32_t j = 0; j < _countof( sHubListPathes ); ++j )
+		for ( int32_t i = 0; i < std::size( sRootPathes ); ++i )
+			for ( int32_t j = 0; j < std::size( sHubListPathes ); ++j )
 				nImported += Import( ( sRootPathes[ i ] + sHubListPathes[ j ] ).c_str(), TRUE );
 	}
 

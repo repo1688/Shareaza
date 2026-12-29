@@ -54,7 +54,6 @@ protected:
 
 private:
 	CSchemaMember(const CSchemaMember&);
-	CSchemaMember& operator=(const CSchemaMember&);
 };
 
 typedef const CSchemaMember* CSchemaMemberPtr;

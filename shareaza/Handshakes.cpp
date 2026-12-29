@@ -59,7 +59,7 @@ BOOL CHandshakes::Listen()
 	}
 
 	// Disables the Nagle algorithm for send coalescing
-	VERIFY( setsockopt( m_hSocket, IPPROTO_TCP, TCP_NODELAY, "\x01", 1) == 0 );
+	Verify( setsockopt( m_hSocket, IPPROTO_TCP, TCP_NODELAY, "\x01", 1) == 0 );
 
 	// Get our computer's Internet IP address and port number from the network object
 	SOCKADDR_IN saHost = Network.m_pHost; // This is the address of our computer as visible to remote computers on the Internet
@@ -70,7 +70,7 @@ BOOL CHandshakes::Listen()
 	else
 	{
 		// Set the exclusive address option
-		VERIFY( setsockopt( m_hSocket, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, "\x01", 1 ) == 0 );
+		Verify( setsockopt( m_hSocket, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, "\x01", 1 ) == 0 );
 	}
 
 	// First attempt to bind socket

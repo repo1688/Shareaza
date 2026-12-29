@@ -1046,7 +1046,7 @@ BOOL CMatchFile::Add(CQueryHit* pHit, BOOL bForce)
 			if ( bName && pHit->m_pAddress.S_un.S_addr == pOld->m_pAddress.S_un.S_addr &&
 				 pHit->m_nPort == pOld->m_nPort )
 			{
-				*pOld = *pHit;
+				pOld->Assign( *pHit );
 				delete pHit;
 				pHit = pOld;
 				bForce = bSubstituted = TRUE;

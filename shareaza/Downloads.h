@@ -108,7 +108,6 @@ private:
 	BOOL		OnDonkeyCallback(CEDClient* pClient, CDownloadSource* pExcept = NULL);
 
 	CDownloads(const CDownloads&);
-	CDownloads& operator=(const CDownloads&);
 };
 
 extern CDownloads Downloads;

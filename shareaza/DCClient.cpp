@@ -443,11 +443,11 @@ BOOL CDCClient::OnCommand(const std::string& strCommand, const std::string& strP
 		strCommand == "$UGetZBlock" ||
 		strCommand == "$GetListLen" )
 	{
-		Write( _P("$Error Command not supported. Use ADCGET/ADCSND instead|") );
+		Write( "$Error Command not supported. Use ADCGET/ADCSND instead|" );
 	}
 	else
 	{
-		Write( _P("$Error Unknown command|") );
+		Write( "$Error Unknown command|" );
 	}
 
 	LogOutgoing();
@@ -841,17 +841,17 @@ BOOL CDCClient::Greetings()
 	assert( IsValid() );
 	assert( ! m_sNick.empty() );
 
-	Write( _P("$MyNick ") );
+	Write( "$MyNick " );
 	Write( m_sNick );
-	Write( _P("|") );
+	Write( "|" );
 
 	std::string sLock = GenerateLock();
 
-	Write( _P("$Lock ") );
+	Write( "$Lock " );
 	Write( sLock.c_str(), sLock.size() );
-	Write( _P(" Pk=Shareaza/") );
+	Write( " Pk=Shareaza/" );
 	Write( theApp.m_sVersion );
-	Write( _P("|") );
+	Write( "|" );
 
 	return TRUE;
 }
@@ -942,7 +942,7 @@ BOOL CDCClient::Handshake()
 		Greetings();
 	}
 
-	Write( _P(DC_CLIENT_SUPPORTS) );
+	Write( DC_CLIENT_SUPPORTS );
 
 	std::wstring strDirection;
 	strDirection = std::format( L"$Direction {} {}|", 
@@ -954,9 +954,9 @@ BOOL CDCClient::Handshake()
 
 	if ( ! m_strKey.empty() )
 	{
-		Write( _P("$Key ") );
+		Write( "$Key " );
 		Write( m_strKey.c_str(), m_strKey.size() );
-		Write( _P("|") );
+		Write( "|" );
 	}
 
 	LogOutgoing();

@@ -7,7 +7,14 @@ class CNeighbour;
 class CManagedSearch;
 
 
-typedef CComObjectPtr< CManagedSearch > CSearchPtr;
+class CSearchPtr : public CComObjectPtr
+{
+public:
+	CSearchPtr() throw() {}
+	CSearchPtr(CManagedSearch* p2) throw();
+	CManagedSearch* operator->() const throw();
+	operator CManagedSearch*() const throw();
+};
 
 
 class CManagedSearch : public CComObject
@@ -100,5 +107,9 @@ protected:
 
 private:
 	CManagedSearch(const CManagedSearch&);
-	CManagedSearch& operator=(const CManagedSearch&);
 };
+
+
+inline CSearchPtr::CSearchPtr(CManagedSearch* p2) throw() : CComObjectPtr( p2 ) {}
+inline CManagedSearch* CSearchPtr::operator->() const throw() { assert( p != NULL ); return (CManagedSearch*)p; }
+inline CSearchPtr::operator CManagedSearch*() const throw() { return (CManagedSearch*)p; }

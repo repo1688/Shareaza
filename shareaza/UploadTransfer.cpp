@@ -58,9 +58,9 @@ void CUploadTransfer::Remove(BOOL bMessage, const wchar_t* pszReason)
 {
 	assert( this != NULL );
 
-	if ( bMessage && m_sName.length() > 0 )
+	if ( bMessage && m_oFile.m_sName.length() > 0 )
 	{
-		wprintf( L"Removed upload of \"%s\" to %s.\n", m_sName.c_str(), m_sAddress.c_str() );
+		wprintf( L"Removed upload of \"%s\" to %s.\n", m_oFile.m_sName.c_str(), m_sAddress.c_str() );
 	}
 
 	m_nUploaded = 1;
@@ -74,7 +74,7 @@ void CUploadTransfer::Remove(BOOL bMessage, const wchar_t* pszReason)
 
 void CUploadTransfer::Close(const wchar_t* pszReason)
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	if ( m_nState == upsNull ) return;
 	m_nState = upsNull;
@@ -102,7 +102,7 @@ BOOL CUploadTransfer::OnRename(const wchar_t* pszSource, const wchar_t* pszTarge
 	if ( pszTarget == NULL )
 	{
 		// Dequeue, close transfer and release a file
-		wprintf( L"Stopped uploading \"%s\" to %s because the file was deleted.\n", m_sName.c_str(), m_sAddress.c_str() );
+		wprintf( L"Stopped uploading \"%s\" to %s because the file was deleted.\n", m_oFile.m_sName.c_str(), m_sAddress.c_str() );
 		Close();
 		return TRUE;
 	}
@@ -115,14 +115,14 @@ BOOL CUploadTransfer::OnRename(const wchar_t* pszSource, const wchar_t* pszTarge
 	else
 	{
 		// Reopen file
-		m_sPath = pszTarget;
+		m_oFile.m_sPath = pszTarget;
 		if ( OpenFile() )
 		{
 			// Successfully reopened
 			return TRUE;
 		}
 
-		wprintf( L"Stopped uploading \"%s\" to %s because the file was deleted.\n", m_sName.c_str(), m_sAddress.c_str() );
+		wprintf( L"Stopped uploading \"%s\" to %s because the file was deleted.\n", m_oFile.m_sName.c_str(), m_sAddress.c_str() );
 		Close();
 		return FALSE;
 	}
@@ -337,21 +337,21 @@ void CUploadTransfer::CalculateRating(uint64_t tNow)
 
 void CUploadTransfer::ClearHashes()
 {
-	m_oSHA1.clear();
-	m_oTiger.clear();
-	m_oED2K.clear();
-	m_oBTH.clear();
-	m_oMD5.clear();
+	m_oFile.m_oSHA1.clear();
+	m_oFile.m_oTiger.clear();
+	m_oFile.m_oED2K.clear();
+	m_oFile.m_oBTH.clear();
+	m_oFile.m_oMD5.clear();
 }
 
 BOOL CUploadTransfer::HashesFromURN(const wchar_t* pszURN)
 {
-	if ( !m_oSHA1 ) m_oSHA1.fromUrn( pszURN );
-	if ( !m_oTiger ) m_oTiger.fromUrn( pszURN );
-	if ( !m_oED2K ) m_oED2K.fromUrn( pszURN );
-	if ( !m_oMD5 ) m_oMD5.fromUrn( pszURN );
-	if ( !m_oBTH ) m_oBTH.fromUrn( pszURN );
-	if ( !m_oBTH ) m_oBTH.fromUrn< Hashes::base16Encoding >( pszURN );
+	if ( !m_oFile.m_oSHA1 ) m_oFile.m_oSHA1.fromUrn( pszURN );
+	if ( !m_oFile.m_oTiger ) m_oFile.m_oTiger.fromUrn( pszURN );
+	if ( !m_oFile.m_oED2K ) m_oFile.m_oED2K.fromUrn( pszURN );
+	if ( !m_oFile.m_oMD5 ) m_oFile.m_oMD5.fromUrn( pszURN );
+	if ( !m_oFile.m_oBTH ) m_oFile.m_oBTH.fromUrn( pszURN );
+	if ( !m_oFile.m_oBTH ) m_oFile.m_oBTH.fromUrn< Hashes::base16Encoding >( pszURN );
 	return TRUE;
 }
 
@@ -360,12 +360,12 @@ BOOL CUploadTransfer::HashesFromURN(const wchar_t* pszURN)
 
 void CUploadTransfer::ClearRequest()
 {
-	m_sName.clear();
-	m_sPath.clear();
+	m_oFile.m_sName.clear();
+	m_oFile.m_sPath.clear();
 	m_sFileTags.clear();
 
 	m_nFileBase		= 0;
-	m_nSize			= 0;
+	m_oFile.m_nSize			= 0;
 	m_bFilePartial	= FALSE;
 
 	m_nOffset		= SIZE_UNKNOWN;
@@ -381,24 +381,24 @@ BOOL CUploadTransfer::RequestComplete(const CLibraryFile* pFile)
 {
 	assert( pFile != NULL );
 
-	// Check all hashes except m_oBTH
-	if ( validAndUnequal( m_oSHA1, pFile->m_oSHA1 ) ) return FALSE;
-	if ( validAndUnequal( m_oTiger, pFile->m_oTiger ) ) return FALSE;
-	if ( validAndUnequal( m_oED2K, pFile->m_oED2K ) ) return FALSE;
-	if ( validAndUnequal( m_oMD5, pFile->m_oMD5 ) ) return FALSE;
+	// Check all hashes except m_oFile.m_oBTH
+	if ( validAndUnequal( m_oFile.m_oSHA1, pFile->m_oSHA1 ) ) return FALSE;
+	if ( validAndUnequal( m_oFile.m_oTiger, pFile->m_oTiger ) ) return FALSE;
+	if ( validAndUnequal( m_oFile.m_oED2K, pFile->m_oED2K ) ) return FALSE;
+	if ( validAndUnequal( m_oFile.m_oMD5, pFile->m_oMD5 ) ) return FALSE;
 
-	m_sName	= pFile->m_sName;
-	m_sPath	= pFile->GetPath();
+	m_oFile.m_sName	= pFile->m_sName;
+	m_oFile.m_sPath	= pFile->GetPath();
 	m_nFileBase	= pFile->GetBase();
-	m_nSize	= pFile->GetSize();
+	m_oFile.m_nSize	= pFile->GetSize();
 	m_sFileTags	= pFile->m_sShareTags;
 	m_bFilePartial = FALSE;
 
-	m_oSHA1 = pFile->m_oSHA1;
-	m_oTiger = pFile->m_oTiger;
-	m_oED2K = pFile->m_oED2K;
-	m_oBTH = pFile->m_oBTH;
-	m_oMD5 = pFile->m_oMD5;
+	m_oFile.m_oSHA1 = pFile->m_oSHA1;
+	m_oFile.m_oTiger = pFile->m_oTiger;
+	m_oFile.m_oED2K = pFile->m_oED2K;
+	m_oFile.m_oBTH = pFile->m_oBTH;
+	m_oFile.m_oMD5 = pFile->m_oMD5;
 
 	return TRUE;
 }
@@ -407,16 +407,16 @@ BOOL CUploadTransfer::RequestPartial(CDownload* pDownload)
 {
 	assert( pDownload != NULL );
 
-	// Check all hashes except m_oBTH
-	if ( validAndUnequal( m_oSHA1, pDownload->m_oSHA1 ) ) return FALSE;
-	if ( validAndUnequal( m_oTiger, pDownload->m_oTiger ) ) return FALSE;
-	if ( validAndUnequal( m_oED2K, pDownload->m_oED2K ) ) return FALSE;
-	if ( validAndUnequal( m_oMD5, pDownload->m_oMD5 ) ) return FALSE;
+	// Check all hashes except m_oFile.m_oBTH
+	if ( validAndUnequal( m_oFile.m_oSHA1, pDownload->m_oSHA1 ) ) return FALSE;
+	if ( validAndUnequal( m_oFile.m_oTiger, pDownload->m_oTiger ) ) return FALSE;
+	if ( validAndUnequal( m_oFile.m_oED2K, pDownload->m_oED2K ) ) return FALSE;
+	if ( validAndUnequal( m_oFile.m_oMD5, pDownload->m_oMD5 ) ) return FALSE;
 
-	m_sName	= pDownload->m_sName;
-    m_sPath = pDownload->GetPath( 0 );
+	m_oFile.m_sName	= pDownload->m_sName;
+    m_oFile.m_sPath = pDownload->GetPath( 0 );
 	m_nFileBase	= 0;
-	m_nSize	= pDownload->m_nSize;
+	m_oFile.m_nSize	= pDownload->m_nSize;
 	m_sFileTags.clear();
 	m_bFilePartial = TRUE;
 
@@ -427,49 +427,49 @@ BOOL CUploadTransfer::RequestPartial(CDownload* pDownload)
 
 	AttachFile( pFile );
 
-	if ( m_oSHA1 && !pDownload->m_oSHA1 )
+	if ( m_oFile.m_oSHA1 && !pDownload->m_oSHA1 )
 	{
-		pDownload->m_oSHA1 = m_oSHA1;
+		pDownload->m_oSHA1 = m_oFile.m_oSHA1;
 	}
 	else
 	{
-		m_oSHA1 = pDownload->m_oSHA1;
+		m_oFile.m_oSHA1 = pDownload->m_oSHA1;
 	}
 
-	if ( m_oTiger && ! pDownload->m_oTiger )
+	if ( m_oFile.m_oTiger && ! pDownload->m_oTiger )
 	{
-		pDownload->m_oTiger = m_oTiger;
+		pDownload->m_oTiger = m_oFile.m_oTiger;
 	}
 	else
 	{
-		m_oTiger = pDownload->m_oTiger;
+		m_oFile.m_oTiger = pDownload->m_oTiger;
 	}
 
-	if ( m_oED2K && ! pDownload->m_oED2K )
+	if ( m_oFile.m_oED2K && ! pDownload->m_oED2K )
 	{
-		pDownload->m_oED2K = m_oED2K;
+		pDownload->m_oED2K = m_oFile.m_oED2K;
 	}
 	else
 	{
-		m_oED2K = pDownload->m_oED2K;
+		m_oFile.m_oED2K = pDownload->m_oED2K;
 	}
 
-	if ( m_oBTH && ! pDownload->m_oBTH )
+	if ( m_oFile.m_oBTH && ! pDownload->m_oBTH )
 	{
-		pDownload->m_oBTH = m_oBTH;
+		pDownload->m_oBTH = m_oFile.m_oBTH;
 	}
 	else
 	{
-		m_oBTH = pDownload->m_oBTH;
+		m_oFile.m_oBTH = pDownload->m_oBTH;
 	}
 
-	if ( m_oMD5 && ! pDownload->m_oMD5 )
+	if ( m_oFile.m_oMD5 && ! pDownload->m_oMD5 )
 	{
-		pDownload->m_oMD5 = m_oMD5;
+		pDownload->m_oMD5 = m_oFile.m_oMD5;
 	}
 	else
 	{
-		m_oMD5 = pDownload->m_oMD5;
+		m_oFile.m_oMD5 = pDownload->m_oMD5;
 	}
 
 	return TRUE;
@@ -502,14 +502,14 @@ BOOL CUploadTransfer::OpenFile()
 		return TRUE;
 
 	CFragmentedFile* pFile = new CFragmentedFile;
-	if ( pFile && pFile->Open( this, FALSE ) )
+	if ( pFile && pFile->Open( &m_oFile, FALSE ) )
 	{
 		AttachFile( pFile );
 		return TRUE;
 	}
 	pFile->Release();
 
-	wprintf( L"Can't open \"%s\" to upload to host %s due to disk or file error.\n", m_sName.c_str(), m_sAddress.c_str() );
+	wprintf( L"Can't open \"%s\" to upload to host %s due to disk or file error.\n", m_oFile.m_sName.c_str(), m_sAddress.c_str() );
 
 	return FALSE;
 }

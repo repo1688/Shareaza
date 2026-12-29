@@ -127,7 +127,6 @@ public:
 
 private:
 	CSchema(const CSchema&);
-	CSchema& operator=(const CSchema&);
 };
 
 #define NO_VALUE		(L"(~ns~)")

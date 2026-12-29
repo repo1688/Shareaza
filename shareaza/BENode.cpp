@@ -280,42 +280,42 @@ void CBENode::Encode(CBuffer* pBuffer) const
 
 	if ( m_nType == beString )
 	{
-		pBuffer->Print( szBuffer, sprintf_s( szBuffer, _countof( szBuffer ), "%I64i:", m_nValue ) );
+		pBuffer->Print( szBuffer, sprintf_s( szBuffer, std::size( szBuffer ), "%I64i:", m_nValue ) );
 		pBuffer->Add( m_pValue, (uint32_t)m_nValue );
 	}
 	else if ( m_nType == beInt )
 	{
-		pBuffer->Print( szBuffer, sprintf_s( szBuffer, _countof( szBuffer ), "i%I64ie", m_nValue ) );
+		pBuffer->Print( szBuffer, sprintf_s( szBuffer, std::size( szBuffer ), "i%I64ie", m_nValue ) );
 	}
 	else if ( m_nType == beList )
 	{
 		CBENode** pNode = (CBENode**)m_pValue;
 
-		pBuffer->Print( _P("l") );
+		pBuffer->Print( "l" );
 
 		for ( uint32_t nItem = 0 ; nItem < (uint32_t)m_nValue ; nItem++, pNode++ )
 		{
 			(*pNode)->Encode( pBuffer );
 		}
 
-		pBuffer->Print( _P("e") );
+		pBuffer->Print( "e" );
 	}
 	else if ( m_nType == beDict )
 	{
 		CBENode** pNode = (CBENode**)m_pValue;
 
-		pBuffer->Print( _P("d") );
+		pBuffer->Print( "d" );
 
 		for ( uint32_t nItem = 0 ; nItem < (uint32_t)m_nValue ; nItem++, pNode += 2 )
 		{
 			const char* pszKey = (const char*)pNode[1];
 			size_t nKeyLength = strlen( pszKey );
-			pBuffer->Print( szBuffer, sprintf_s( szBuffer, _countof( szBuffer ), "%lu:", (uint32_t)nKeyLength ) );
+			pBuffer->Print( szBuffer, sprintf_s( szBuffer, std::size( szBuffer ), "%lu:", (uint32_t)nKeyLength ) );
 			pBuffer->Print( pszKey, nKeyLength );
 			(*pNode)->Encode( pBuffer );
 		}
 
-		pBuffer->Print( _P("e") );
+		pBuffer->Print( "e" );
 	}
 	else
 	{
@@ -381,7 +381,11 @@ const std::wstring CBENode::Encode() const
 	return sOutput;
 }
 
-#define INC(x) { pInput += (x); nInput -= (x); }
+inline void AdvanceInput(LPCBYTE& pInput, uint32_t& nInput, uint32_t nStep)
+{
+	pInput += nStep;
+	nInput -= nStep;
+}
 
 //////////////////////////////////////////////////////////////////////
 // CBENode decoding
@@ -412,7 +416,7 @@ CBENode* CBENode::Decode(LPCBYTE pBuffer, uint32_t nLength, uint32_t *pnReaden)
 			// IIS based trackers may insert unneeded EOL at the beginning
 			// of the torrent files or scrape responses, due to IIS bug.
 			// We will skip it.
-			INC( 2 );
+			AdvanceInput( pInput, nInput, 2 );
 		}
 
 		pNode->Decode( pInput, nInput, nInput );
@@ -440,7 +444,7 @@ void CBENode::Decode(LPCBYTE& pInput, uint32_t& nInput, uint32_t nSize)
 
 	if ( *pInput == 'i' )
 	{
-		INC( 1 );
+		AdvanceInput( pInput, nInput, 1 );
 
 		uint32_t nSeek = 1;
 		for ( ; nSeek < 40 ; nSeek++ )
@@ -456,13 +460,13 @@ void CBENode::Decode(LPCBYTE& pInput, uint32_t& nInput, uint32_t nSize)
 		if ( ! atoin( (const char*)pInput, nSeek, m_nValue ) )
 			RazaThrowUserException();
 
-		INC( nSeek + 1 );
+		AdvanceInput( pInput, nInput, nSeek + 1 );
 		m_nType = beInt;
 	}
 	else if ( *pInput == 'l' )
 	{
 		m_nType = beList;
-		INC( 1 );
+		AdvanceInput( pInput, nInput, 1 );
 
 		for (;;)
 		{
@@ -473,12 +477,12 @@ void CBENode::Decode(LPCBYTE& pInput, uint32_t& nInput, uint32_t nSize)
 			Add()->Decode( pInput, nInput, nSize );
 		}
 
-		INC( 1 );
+		AdvanceInput( pInput, nInput, 1 );
 	}
 	else if ( *pInput == 'd' )
 	{
 		m_nType = beDict;
-		INC( 1 );
+		AdvanceInput( pInput, nInput, 1 );
 
 		for (;;)
 		{
@@ -489,11 +493,11 @@ void CBENode::Decode(LPCBYTE& pInput, uint32_t& nInput, uint32_t nSize)
 
 			int32_t nLen = DecodeLen( pInput, nInput );
 			LPCBYTE pKey = pInput;
-			INC( nLen );
+			AdvanceInput( pInput, nInput, nLen );
 			Add( pKey, nLen )->Decode( pInput, nInput, nSize );
 		}
 
-		INC( 1 );
+		AdvanceInput( pInput, nInput, 1 );
 	}
 	else if ( *pInput >= '0' && *pInput <= '9' )
 	{
@@ -503,7 +507,7 @@ void CBENode::Decode(LPCBYTE& pInput, uint32_t& nInput, uint32_t nSize)
 		CopyMemory( m_pValue, pInput, (uint32_t)m_nValue );
 		((LPBYTE)m_pValue)[ (uint32_t)m_nValue ] = 0;
 
-		INC( (uint32_t)m_nValue );
+		AdvanceInput( pInput, nInput, (uint32_t)m_nValue );
 	}
 	else
 	{
@@ -529,7 +533,7 @@ int32_t CBENode::DecodeLen(LPCBYTE& pInput, uint32_t& nInput)
 	int64_t nLen;
 	if ( ! atoin( (const char*)pInput, nSeek, nLen ) || nLen < 0 )
 		RazaThrowUserException();
-	INC( nSeek + 1 );
+	AdvanceInput( pInput, nInput, nSeek + 1 );
 
 	if ( nInput < (uint32_t)nLen )
 		RazaThrowUserException();

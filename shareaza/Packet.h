@@ -61,6 +61,7 @@ public:
 	void Remove(uint32_t nLength);
 	// Compare (case-sensetive) content of packet buffer with string at specified offset
 	BOOL Compare(const void* szString, uint32_t nLength, uint32_t nOffset = 0) const;
+	inline BOOL Compare(const char* pszText, uint32_t nOffset = 0) const { return Compare( pszText, (uint32_t)strlen( pszText ), nOffset ); }
 	// Find character inside packet buffer. Returns character offset or -1 if not found.
 	int32_t Find(uint8_t c, uint32_t nOffset = 0) const;
 	// Get character at specified (range-safe) offset from packet buffer
@@ -302,6 +303,7 @@ public:
 		}
 		return TRUE;
 	}
+	inline BOOL Write(const char* pszText) { return Write( (LPCVOID)pszText, (uint32_t)strlen( pszText ) ); }
 
 	// Write any Hash directly into a packet ( just the raw data )
 	template
@@ -450,7 +452,6 @@ public:
 
 private:
 	CPacket(const CPacket&);
-	CPacket& operator=(const CPacket&);
 };
 
 // Allocates and holds array of 256 packets so we can grab a packet to use it quickly

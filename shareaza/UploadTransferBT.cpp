@@ -183,10 +183,10 @@ BOOL CUploadTransferBT::OnRequest(CBTPacket* pPacket)
 		return FALSE;
 	}
 
-	if ( nOffset + nLength > m_nSize )
+	if ( nOffset + nLength > m_oFile.m_nSize )
 	{
 		// error
-		wprintf( L"CUploadTransferBT::OnRequest(): Request through %I64i > %I64i\n", nLength, m_nSize );
+		wprintf( L"CUploadTransferBT::OnRequest(): Request through %I64i > %I64i\n", nLength, m_oFile.m_nSize );
 		Close();
 		return FALSE;
 	}
@@ -204,7 +204,7 @@ BOOL CUploadTransferBT::OnRequest(CBTPacket* pPacket)
 
 		if ( m_pBaseFile->m_nRequests++ == 0 )
 		{
-			wprintf( L"Uploading file \"%s\" to host %s...\n", m_sName.c_str(), m_sAddress.c_str() );
+			wprintf( L"Uploading file \"%s\" to host %s...\n", m_oFile.m_sName.c_str(), m_sAddress.c_str() );
 
 			PostCoreEvent( CORE_NOW_UPLOADING, 0, (uintptr_t)new std::wstring( m_pBaseFile->m_sPath ) );
 		}
@@ -271,7 +271,7 @@ BOOL CUploadTransferBT::OpenFile()
 	}
 	// else Something wrong...
 
-	wprintf( L"Can't open \"%s\" to upload to host %s due to disk or file error.\n", m_sName.c_str(), m_sAddress.c_str() );
+	wprintf( L"Can't open \"%s\" to upload to host %s due to disk or file error.\n", m_oFile.m_sName.c_str(), m_sAddress.c_str() );
 
 	Close();
 
@@ -302,8 +302,8 @@ BOOL CUploadTransferBT::ServeRequests()
 		{
 			if ( std::find( m_oServed.begin(), m_oServed.end(), *m_oRequested.begin() ) == m_oServed.end()
 				// This should be redundant
-				&& m_oRequested.begin()->begin() < m_nSize
-				&& m_oRequested.begin()->end() <= m_nSize )
+				&& m_oRequested.begin()->begin() < m_oFile.m_nSize
+				&& m_oRequested.begin()->end() <= m_oFile.m_nSize )
 			{
 				m_nOffset = m_oRequested.begin()->begin();
 				m_nLength = m_oRequested.begin()->size();

@@ -65,8 +65,7 @@ CLocalSearch::CLocalSearch(CBuffer* pBuffer, PROTOCOLID nProtocol) :
 {
 }
 
-template<>
-bool CLocalSearch::IsValidForHit< CDownload >(const CDownload* pDownload) const
+bool CLocalSearch::IsValidForDownloadHit(const CDownload* pDownload) const
 {
 	return
 		// If download shareable and ...
@@ -77,8 +76,7 @@ bool CLocalSearch::IsValidForHit< CDownload >(const CDownload* pDownload) const
 		m_pSearch->Match( pDownload->GetSearchName().c_str(), NULL, NULL, pDownload );
 }
 
-template<>
-bool CLocalSearch::IsValidForHit< CLibraryFile >(const CLibraryFile* pFile) const
+bool CLocalSearch::IsValidForLibraryHit(const CLibraryFile* pFile) const
 {
 	switch ( m_nProtocol )
 	{
@@ -160,13 +158,13 @@ bool CLocalSearch::ExecutePartialFiles(INT_PTR nMaximum, INT_PTR& nHits)
 	{
 		CDownload* pDownload = *pos++;
 
-		if ( IsValidForHit( pDownload ) )
+		if ( IsValidForDownloadHit( pDownload ) )
 		{
 			oFilesInPacket.push_back( pDownload );
 		}
 	}
 
-	SendHits( oFilesInPacket );
+	SendDownloadHits( oFilesInPacket );
 
 	nHits += oFilesInPacket.size();
 
@@ -203,13 +201,13 @@ bool CLocalSearch::ExecuteSharedFiles(INT_PTR nMaximum, INT_PTR& nHits)
 			if ( nMaximum && ( nHits + oFilesInPacket.size() >= nMaximum ) )
 				break;
 
-			if ( IsValidForHit( pFile ) )
+			if ( IsValidForLibraryHit( pFile ) )
 			{
 				oFilesInPacket.push_back( pFile );
 			}
 		}
 
-		SendHits( oFilesInPacket );
+		SendLibraryHits( oFilesInPacket );
 
 		nHits += oFilesInPacket.size();
 		delete pFiles;
@@ -218,19 +216,21 @@ bool CLocalSearch::ExecuteSharedFiles(INT_PTR nMaximum, INT_PTR& nHits)
 	return true;
 }
 
-template< typename T >
-void CLocalSearch::SendHits(const std::list< T* >& oFiles)
+//////////////////////////////////////////////////////////////////////
+// CLocalSearch send library hits
+
+void CLocalSearch::SendLibraryHits(const std::list< CLibraryFile* >& oFiles)
 {
 	CPacket* pPacket = NULL;
 	CSchemaMap pSchemas;
 
 	uint8_t nHits = 0;
-	for ( T* pFile : oFiles )
+	for ( auto pFile : oFiles )
 	{
 		if ( ! pPacket )
 			pPacket = CreatePacket();
 
-		AddHit( pPacket, pSchemas, pFile, nHits ++ );
+		AddLibraryHit( pPacket, pSchemas, pFile, nHits ++ );
 
 		bool bSend = false;
 		switch ( m_nProtocol )
@@ -269,11 +269,67 @@ void CLocalSearch::SendHits(const std::list< T* >& oFiles)
 	assert( pSchemas.empty() );
 }
 
+
+
+//////////////////////////////////////////////////////////////////////
+// CLocalSearch send download hits
+
+void CLocalSearch::SendDownloadHits(const std::list< CDownload* >& oFiles)
+{
+	CPacket* pPacket = NULL;
+	CSchemaMap pSchemas;
+
+	uint8_t nHits = 0;
+	for ( auto pFile : oFiles )
+	{
+		if ( ! pPacket )
+			pPacket = CreatePacket();
+
+		AddDownloadHit( pPacket, pSchemas, pFile, nHits ++ );
+
+		bool bSend = false;
+		switch ( m_nProtocol )
+		{
+		case PROTOCOL_G1:
+		case PROTOCOL_G2:
+			bSend = nHits >= Settings.Gnutella.HitsPerPacket ||
+				pPacket->m_nLength >= MAX_QUERY_PACKET_SIZE;
+			break;
+		case PROTOCOL_DC:
+			// One hit per packet in DC++ protocol
+			bSend = true;
+			break;
+		default:
+			assert( FALSE );
+		}
+
+		// Send full packet
+		if ( bSend )
+		{
+			WriteTrailer( pPacket, pSchemas, nHits );
+			DispatchPacket( pPacket );
+			pPacket = NULL;
+			nHits = 0;
+		}
+	}
+
+	if ( nHits )
+	{
+		WriteTrailer( pPacket, pSchemas, nHits );
+		DispatchPacket( pPacket );
+		pPacket = NULL;
+	}
+
+	assert( pPacket == NULL );
+	assert( pSchemas.empty() );
+}
+
+
+
 //////////////////////////////////////////////////////////////////////
 // CLocalSearch add file hit
 
-template<>
-void CLocalSearch::AddHit< CLibraryFile >(CPacket* pPacket, CSchemaMap& pSchemas, CLibraryFile* pFile, int32_t nIndex)
+void CLocalSearch::AddLibraryHit(CPacket* pPacket, CSchemaMap& pSchemas, CLibraryFile* pFile, int32_t nIndex)
 {
 	assert( pPacket != NULL );
 
@@ -426,7 +482,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 		{
 			const char prefix[] = "bp";
 			if ( bCalculate )
-				nGroup += G2_PACKET_LEN( G2_PACKET_URN, sizeof( prefix ) + Hashes::Sha1Hash::byteCount + Hashes::TigerHash::byteCount );
+				nGroup += G2PacketLen( G2_PACKET_URN, sizeof( prefix ) + Hashes::Sha1Hash::byteCount + Hashes::TigerHash::byteCount );
 			else
 			{
 				pPacket->WritePacket( G2_PACKET_URN, sizeof( prefix ) + Hashes::Sha1Hash::byteCount + Hashes::TigerHash::byteCount );
@@ -439,7 +495,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 		{
 			const char prefix[] = "ttr";
 			if ( bCalculate )
-				nGroup += G2_PACKET_LEN( G2_PACKET_URN, sizeof( prefix ) + Hashes::TigerHash::byteCount );
+				nGroup += G2PacketLen( G2_PACKET_URN, sizeof( prefix ) + Hashes::TigerHash::byteCount );
 			else
 			{
 				pPacket->WritePacket( G2_PACKET_URN, sizeof( prefix ) + Hashes::TigerHash::byteCount );
@@ -451,7 +507,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 		{
 			const char prefix[] = "sha1";
 			if ( bCalculate )
-				nGroup += G2_PACKET_LEN( G2_PACKET_URN, sizeof( prefix ) + Hashes::Sha1Hash::byteCount );
+				nGroup += G2PacketLen( G2_PACKET_URN, sizeof( prefix ) + Hashes::Sha1Hash::byteCount );
 			else
 			{
 				pPacket->WritePacket( G2_PACKET_URN, sizeof( prefix ) + Hashes::Sha1Hash::byteCount );
@@ -464,7 +520,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 		{
 			const char prefix[] = "ed2k";
 			if ( bCalculate )
-				nGroup += G2_PACKET_LEN( G2_PACKET_URN, sizeof( prefix ) + Hashes::Ed2kHash::byteCount );
+				nGroup += G2PacketLen( G2_PACKET_URN, sizeof( prefix ) + Hashes::Ed2kHash::byteCount );
 			else
 			{
 				pPacket->WritePacket( G2_PACKET_URN, sizeof( prefix ) + Hashes::Ed2kHash::byteCount );
@@ -477,7 +533,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 		{
 			const char prefix[] = "btih";
 			if ( bCalculate )
-				nGroup += G2_PACKET_LEN( G2_PACKET_URN, sizeof( prefix ) + Hashes::BtHash::byteCount );
+				nGroup += G2PacketLen( G2_PACKET_URN, sizeof( prefix ) + Hashes::BtHash::byteCount );
 			else
 			{
 				pPacket->WritePacket( G2_PACKET_URN, sizeof( prefix ) + Hashes::BtHash::byteCount );
@@ -490,7 +546,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 		{
 			const char prefix[] = "md5";
 			if ( bCalculate )
-				nGroup += G2_PACKET_LEN( G2_PACKET_URN, sizeof( prefix ) + Hashes::Md5Hash::byteCount );
+				nGroup += G2PacketLen( G2_PACKET_URN, sizeof( prefix ) + Hashes::Md5Hash::byteCount );
 			else
 			{
 				pPacket->WritePacket( G2_PACKET_URN, sizeof( prefix ) + Hashes::Md5Hash::byteCount );
@@ -504,7 +560,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 			if ( pFile->GetSize() <= 0xFFFFFFFF )
 			{
 				if ( bCalculate )
-					nGroup += G2_PACKET_LEN( G2_PACKET_DESCRIPTIVE_NAME, sizeof( uint32_t ) + pPacket->GetStringLen( pFile->m_sName.c_str() ) );
+					nGroup += G2PacketLen( G2_PACKET_DESCRIPTIVE_NAME, sizeof( uint32_t ) + pPacket->GetStringLen( pFile->m_sName.c_str() ) );
 				else
 				{
 					pPacket->WritePacket( G2_PACKET_DESCRIPTIVE_NAME, sizeof( uint32_t ) + pPacket->GetStringLen( pFile->m_sName.c_str() ) );
@@ -515,8 +571,8 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 			else
 			{
 				if ( bCalculate )
-					nGroup += G2_PACKET_LEN( G2_PACKET_SIZE, sizeof( QWORD ) ) +
-						G2_PACKET_LEN( G2_PACKET_DESCRIPTIVE_NAME, pPacket->GetStringLen( pFile->m_sName.c_str() ) );
+					nGroup += G2PacketLen( G2_PACKET_SIZE, sizeof( QWORD ) ) +
+						G2PacketLen( G2_PACKET_DESCRIPTIVE_NAME, pPacket->GetStringLen( pFile->m_sName.c_str() ) );
 				else
 				{
 					pPacket->WritePacket( G2_PACKET_SIZE, sizeof( QWORD ) );
@@ -535,7 +591,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 					if ( ! pFile->m_bBogus )
 					{
 						if ( bCalculate )
-							nGroup += G2_PACKET_LEN( G2_PACKET_COLLECTION, 0 );
+							nGroup += G2PacketLen( G2_PACKET_COLLECTION, 0 );
 						else
 							pPacket->WritePacket( G2_PACKET_COLLECTION, 0 );
 					}
@@ -546,14 +602,14 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 		if ( ! m_pSearch || m_pSearch->m_bWantURL )
 		{
 			if ( bCalculate )
-				nGroup += G2_PACKET_LEN( G2_PACKET_URL, 0 );
+				nGroup += G2PacketLen( G2_PACKET_URL, 0 );
 			else
 				pPacket->WritePacket( G2_PACKET_URL, 0 );
 
 			if ( INT_PTR nCount = pFile->m_pSources.size() )
 			{
 				if ( bCalculate )
-					nGroup += G2_PACKET_LEN( G2_PACKET_CACHED_SOURCES, sizeof( uint16_t ) );
+					nGroup += G2PacketLen( G2_PACKET_CACHED_SOURCES, sizeof( uint16_t ) );
 				else
 				{
 					pPacket->WritePacket( G2_PACKET_CACHED_SOURCES, sizeof( uint16_t ) );
@@ -566,7 +622,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 		{
 			std::wstring strMetadata = pFile->m_pMetadata->ToString();
 			if ( bCalculate )
-				nGroup += G2_PACKET_LEN( G2_PACKET_METADATA, pPacket->GetStringLen( strMetadata.c_str() ) );
+				nGroup += G2PacketLen( G2_PACKET_METADATA, pPacket->GetStringLen( strMetadata.c_str() ) );
 			else
 			{
 				pPacket->WritePacket( G2_PACKET_METADATA, pPacket->GetStringLen( strMetadata.c_str() ) );
@@ -578,7 +634,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 			CQuickLock pQueueLock( UploadQueues.m_pSection );
 			CUploadQueue* pQueue = UploadQueues.SelectQueue( PROTOCOL_HTTP, pFile );
 			if ( bCalculate )
-				nGroup += G2_PACKET_LEN( G2_PACKET_GROUP_ID, sizeof( uint8_t ) );
+				nGroup += G2PacketLen( G2_PACKET_GROUP_ID, sizeof( uint8_t ) );
 			else
 			{
 				pPacket->WritePacket( G2_PACKET_GROUP_ID, sizeof( uint8_t ) );
@@ -600,7 +656,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 				strComment += L"</comment>";
 				/* Replace */ for ( size_t rpos = 0; ( rpos = strComment.find(  L"\r\n", rpos ) ) != std::wstring::npos; ) { strComment.replace( rpos, wcslen(  L"\r\n" ),  L"{n}"  ); rpos += wcslen(  L"{n}"  ); };
 				if ( bCalculate )
-					nGroup += G2_PACKET_LEN( G2_PACKET_COMMENT, pPacket->GetStringLen( strComment.c_str() ) );
+					nGroup += G2PacketLen( G2_PACKET_COMMENT, pPacket->GetStringLen( strComment.c_str() ) );
 				else
 				{
 					pPacket->WritePacket( G2_PACKET_COMMENT, pPacket->GetStringLen( strComment.c_str() ) );
@@ -611,7 +667,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 			if ( pFile->m_bBogus )
 			{
 				if ( bCalculate )
-					nGroup += G2_PACKET_LEN( G2_PACKET_BOGUS, 0 );
+					nGroup += G2PacketLen( G2_PACKET_BOGUS, 0 );
 				else
 					pPacket->WritePacket( G2_PACKET_BOGUS, 0 );
 			}
@@ -621,7 +677,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 		if ( ! m_pSearch )
 		{
 			if ( bCalculate )
-				nGroup += G2_PACKET_LEN( G2_PACKET_OBJECT_ID, sizeof( uint32_t ) );
+				nGroup += G2PacketLen( G2_PACKET_OBJECT_ID, sizeof( uint32_t ) );
 			else
 			{
 				pPacket->WritePacket( G2_PACKET_OBJECT_ID, sizeof( uint32_t ) );
@@ -656,25 +712,25 @@ void CLocalSearch::AddHitDC(CDCPacket* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 		sHubName = m_pSearch->m_sMyHub;
 
 	CBuffer pAnswer;
-	pAnswer.Add( _P("$SR ") );
+	pAnswer.Add( "$SR " );
 	pAnswer.Print( m_pSearch->m_sMyNick );
-	pAnswer.Add( _P(" ") );
+	pAnswer.Add( " " );
 	pAnswer.Print( pFile->m_sName );
-	pAnswer.Add( _P("\x05") );
+	pAnswer.Add( "\x05" );
 	std::wstring strSize;
 	strSize = std::format( L"{} {}/{}",  pFile->m_nSize,  nFreeSlots,  nTotalSlots  );
 	pAnswer.Print( strSize );
-	pAnswer.Add( _P("\x05") );
+	pAnswer.Add( "\x05" );
 	pAnswer.Print( sHubName );
-	pAnswer.Add( _P(" (") );
+	pAnswer.Add( " (" );
 	pAnswer.Print( HostToString( &m_pSearch->m_pMyHub ) );
-	pAnswer.Add( _P(")") );
+	pAnswer.Add( ")" );
 	if ( ! m_pSearch->m_bUDP )
 	{
-		pAnswer.Add( _P("\x05") );
+		pAnswer.Add( "\x05" );
 		pAnswer.Print( m_pSearch->m_sUserNick );
 	}
-	pAnswer.Add( _P("|") );
+	pAnswer.Add( "|" );
 
 	pPacket->Write( pAnswer.m_pBuffer, pAnswer.m_nLength );
 }
@@ -682,8 +738,7 @@ void CLocalSearch::AddHitDC(CDCPacket* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 //////////////////////////////////////////////////////////////////////
 // CLocalSearch add download hit
 
-template<>
-void CLocalSearch::AddHit< CDownload >(CPacket* pPacket, CSchemaMap& pSchemas, CDownload* pDownload, int32_t nIndex)
+void CLocalSearch::AddDownloadHit(CPacket* pPacket, CSchemaMap& pSchemas, CDownload* pDownload, int32_t nIndex)
 {
 	assert( pPacket != NULL );
 
@@ -727,7 +782,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CDownl
 		{
 			const char prefix[] = "bp";
 			if ( bCalculate )
-				nGroup += G2_PACKET_LEN( G2_PACKET_URN, sizeof( prefix ) + Hashes::Sha1Hash::byteCount + Hashes::TigerHash::byteCount );
+				nGroup += G2PacketLen( G2_PACKET_URN, sizeof( prefix ) + Hashes::Sha1Hash::byteCount + Hashes::TigerHash::byteCount );
 			else
 			{
 				pPacket->WritePacket( G2_PACKET_URN, sizeof( prefix ) + Hashes::Sha1Hash::byteCount + Hashes::TigerHash::byteCount );
@@ -740,7 +795,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CDownl
 		{
 			const char prefix[] = "ttr";
 			if ( bCalculate )
-				nGroup += G2_PACKET_LEN( G2_PACKET_URN, sizeof( prefix ) + Hashes::TigerHash::byteCount );
+				nGroup += G2PacketLen( G2_PACKET_URN, sizeof( prefix ) + Hashes::TigerHash::byteCount );
 			else
 			{
 				pPacket->WritePacket( G2_PACKET_URN, sizeof( prefix ) + Hashes::TigerHash::byteCount );
@@ -752,7 +807,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CDownl
 		{
 			const char prefix[] = "sha1";
 			if ( bCalculate )
-				nGroup += G2_PACKET_LEN( G2_PACKET_URN, sizeof( prefix ) + Hashes::Sha1Hash::byteCount );
+				nGroup += G2PacketLen( G2_PACKET_URN, sizeof( prefix ) + Hashes::Sha1Hash::byteCount );
 			else
 			{
 				pPacket->WritePacket( G2_PACKET_URN, sizeof( prefix ) + Hashes::Sha1Hash::byteCount );
@@ -765,7 +820,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CDownl
 		{
 			const char prefix[] = "ed2k";
 			if ( bCalculate )
-				nGroup += G2_PACKET_LEN( G2_PACKET_URN, sizeof( prefix ) + Hashes::Ed2kHash::byteCount );
+				nGroup += G2PacketLen( G2_PACKET_URN, sizeof( prefix ) + Hashes::Ed2kHash::byteCount );
 			else
 			{
 				pPacket->WritePacket( G2_PACKET_URN, sizeof( prefix ) + Hashes::Ed2kHash::byteCount );
@@ -778,7 +833,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CDownl
 		{
 			const char prefix[] = "btih";
 			if ( bCalculate )
-				nGroup += G2_PACKET_LEN( G2_PACKET_URN, sizeof( prefix ) + Hashes::BtHash::byteCount );
+				nGroup += G2PacketLen( G2_PACKET_URN, sizeof( prefix ) + Hashes::BtHash::byteCount );
 			else
 			{
 				pPacket->WritePacket( G2_PACKET_URN, sizeof( prefix ) + Hashes::BtHash::byteCount );
@@ -791,7 +846,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CDownl
 		{
 			const char prefix[] = "md5";
 			if ( bCalculate )
-				nGroup += G2_PACKET_LEN( G2_PACKET_URN, sizeof( prefix ) + Hashes::Md5Hash::byteCount );
+				nGroup += G2PacketLen( G2_PACKET_URN, sizeof( prefix ) + Hashes::Md5Hash::byteCount );
 			else
 			{
 				pPacket->WritePacket( G2_PACKET_URN, sizeof( prefix ) + Hashes::Md5Hash::byteCount );
@@ -805,7 +860,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CDownl
 			if ( pDownload->m_nSize <= 0xFFFFFFFF )
 			{
 				if ( bCalculate )
-					nGroup += G2_PACKET_LEN( G2_PACKET_DESCRIPTIVE_NAME, sizeof( uint32_t ) + pPacket->GetStringLen( pDownload->m_sName.c_str() ) );
+					nGroup += G2PacketLen( G2_PACKET_DESCRIPTIVE_NAME, sizeof( uint32_t ) + pPacket->GetStringLen( pDownload->m_sName.c_str() ) );
 				else
 				{
 					pPacket->WritePacket( G2_PACKET_DESCRIPTIVE_NAME, sizeof( uint32_t ) + pPacket->GetStringLen( pDownload->m_sName.c_str() ) );
@@ -816,8 +871,8 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CDownl
 			else
 			{
 				if ( bCalculate )
-					nGroup += G2_PACKET_LEN( G2_PACKET_SIZE, sizeof( QWORD ) ) +
-						G2_PACKET_LEN( G2_PACKET_DESCRIPTIVE_NAME, pPacket->GetStringLen( pDownload->m_sName.c_str() ) );
+					nGroup += G2PacketLen( G2_PACKET_SIZE, sizeof( QWORD ) ) +
+						G2PacketLen( G2_PACKET_DESCRIPTIVE_NAME, pPacket->GetStringLen( pDownload->m_sName.c_str() ) );
 				else
 				{
 					pPacket->WritePacket( G2_PACKET_SIZE, sizeof( QWORD ) );
@@ -831,7 +886,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CDownl
 		if ( m_pSearch->m_bWantURL )
 		{
 			if ( bCalculate )
-				nGroup += G2_PACKET_LEN( G2_PACKET_URL, 0 );
+				nGroup += G2PacketLen( G2_PACKET_URL, 0 );
 			else
 				pPacket->WritePacket( G2_PACKET_URL, 0 );
 		}
@@ -840,7 +895,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CDownl
 		if ( nComplete <= 0xFFFFFFFF )
 		{
 			if ( bCalculate )
-				nGroup += G2_PACKET_LEN( G2_PACKET_PARTIAL, sizeof( uint32_t ) );
+				nGroup += G2PacketLen( G2_PACKET_PARTIAL, sizeof( uint32_t ) );
 			else
 			{
 				pPacket->WritePacket( G2_PACKET_PARTIAL, sizeof( uint32_t ) );
@@ -850,7 +905,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CDownl
 		else
 		{
 			if ( bCalculate )
-				nGroup += G2_PACKET_LEN( G2_PACKET_PARTIAL, sizeof( QWORD ) );
+				nGroup += G2PacketLen( G2_PACKET_PARTIAL, sizeof( QWORD ) );
 			else
 			{
 				pPacket->WritePacket( G2_PACKET_PARTIAL, sizeof( QWORD ) );
@@ -1021,7 +1076,6 @@ void CLocalSearch::WriteTrailerG1(CG1Packet* pPacket, CSchemaMap& pSchemas, uint
 {
 	// Prepare XML
 	std::string sXML;
-	// Phase 3: CMap POSITION 遍历 → range-for
 	for ( auto& [pSchema, pGroup] : pSchemas )
 	{
 		sXML += UTF8Encode( pGroup->ToString( TRUE, FALSE ) );

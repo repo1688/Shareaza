@@ -34,7 +34,7 @@ CSearchManager::~CSearchManager()
 
 bool CSearchManager::Add(CManagedSearch* pSearch)
 {
-	ASSUME_LOCK( m_pSection );
+	AssumeLock( m_pSection, "m_pSection" );
 
 	if ( std::find( m_pList.begin(), m_pList.end(), pSearch ) != m_pList.end() )
 		// Already started
@@ -48,7 +48,7 @@ bool CSearchManager::Add(CManagedSearch* pSearch)
 
 bool CSearchManager::Remove(CManagedSearch* pSearch)
 {
-	ASSUME_LOCK( m_pSection );
+	AssumeLock( m_pSection, "m_pSection" );
 
 	auto it = std::find( m_pList.begin(), m_pList.end(), pSearch );
 	if ( it == m_pList.end() )
@@ -66,7 +66,7 @@ bool CSearchManager::Remove(CManagedSearch* pSearch)
 
 CSearchPtr CSearchManager::Find(const Hashes::Guid& oGUID) const
 {
-	ASSUME_LOCK( m_pSection );
+	AssumeLock( m_pSection, "m_pSection" );
 
 	for ( CManagedSearch* pManaged : m_pList )
 	{

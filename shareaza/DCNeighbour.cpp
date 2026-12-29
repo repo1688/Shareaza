@@ -284,15 +284,15 @@ BOOL CDCNeighbour::OnPacket(CDCPacket* pPacket)
 		return OnUnknown( pPacket );
 	}
 
-	if ( pPacket->Compare( _P("$Search ") ) )
+	if ( pPacket->Compare( "$Search " ) )
 	{
 		return OnQuery( pPacket );
 	}
-	else if ( pPacket->Compare( _P("$HubTopic ") ) )
+	else if ( pPacket->Compare( "$HubTopic " ) )
 	{
 		return OnHubTopic( pPacket );
 	}
-	else if ( pPacket->Compare( _P("$HubName" ) ) )
+	else if ( pPacket->Compare( "$HubName" ) )
 	{
 		return OnHubName( pPacket );
 	}
@@ -392,7 +392,9 @@ BOOL CDCNeighbour::OnQuery(CDCPacket* pPacket)
 	{
 		if ( ! pSearch )
 		{
-			DEBUG_ONLY( pPacket->Debug( L"Malformed Query." ) );
+			#ifdef _DEBUG
+				 pPacket->Debug( L"Malformed Query." );
+			#endif
 			wprintf( L"Received a malformatted query packet from %s, ignoring.\n", m_sAddress.c_str() );
 		}
 		m_nDropCount++;
@@ -427,7 +429,7 @@ BOOL CDCNeighbour::OnLock(char* szParams)
 
 	if  ( char* szLock = szParams )
 	{
-		m_bExtended = ( strncmp( szParams, _P("EXTENDEDPROTOCOL") ) == 0 );
+		m_bExtended = ( strncmp( szParams, "EXTENDEDPROTOCOL", 16 ) == 0 );
 
 		if ( char* szUserAgent = strstr( szParams, " Pk=" ) )
 		{
@@ -461,7 +463,7 @@ BOOL CDCNeighbour::OnLock(char* szParams)
 		{
 			if ( CDCPacket* pPacket = CDCPacket::New() )
 			{
-				pPacket->Write( _P(DC_HUB_SUPPORTS) );
+				pPacket->Write( DC_HUB_SUPPORTS );
 				Send( pPacket );
 			}
 		}
@@ -469,9 +471,9 @@ BOOL CDCNeighbour::OnLock(char* szParams)
 		std::string strKey = DCClients.MakeKey( szLock );
 		if ( CDCPacket* pPacket = CDCPacket::New() )
 		{
-			pPacket->Write( _P("$Key ") );
+			pPacket->Write( "$Key " );
 			pPacket->Write( strKey.c_str(), (uint32_t)strKey.size() );
-			pPacket->Write( _P("|") );
+			pPacket->Write( "|" );
 			Send( pPacket );
 		}
 
@@ -486,9 +488,9 @@ BOOL CDCNeighbour::OnLock(char* szParams)
 
 		if ( CDCPacket* pPacket = CDCPacket::New() )
 		{
-			pPacket->Write( _P("$ValidateNick ") );
+			pPacket->Write( "$ValidateNick " );
 			pPacket->WriteString( m_sNick.c_str(), FALSE );
-			pPacket->Write( _P("|") );
+			pPacket->Write( "|" );
 			Send( pPacket );
 		}
 	}
@@ -539,7 +541,7 @@ BOOL CDCNeighbour::OnHello(char* szNick)
 	// NMDC version
 	if ( CDCPacket* pPacket = CDCPacket::New() )
 	{
-		pPacket->Write( _P("$Version 1,0091|") );
+		pPacket->Write( "$Version 1,0091|" );
 		Send( pPacket );
 	}
 
@@ -548,7 +550,7 @@ BOOL CDCNeighbour::OnHello(char* szNick)
 	// Request nick list
 	if ( CDCPacket* pPacket = CDCPacket::New() )
 	{
-		pPacket->Write( _P("$GetNickList|") );
+		pPacket->Write( "$GetNickList|" );
 		Send( pPacket );
 	}
 
@@ -756,9 +758,9 @@ BOOL CDCNeighbour::OnValidateDenide()
 
 	if ( CDCPacket* pPacket = CDCPacket::New() )
 	{
-		pPacket->Write( _P("$ValidateNick ") );
+		pPacket->Write( "$ValidateNick " );
 		pPacket->WriteString( m_sNick.c_str(), FALSE );
-		pPacket->Write( _P("|") );
+		pPacket->Write( "|" );
 		Send( pPacket );
 	}
 

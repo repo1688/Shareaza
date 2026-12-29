@@ -274,7 +274,9 @@ BOOL CEDNeighbour::OnPacket(CEDPacket* pPacket)
 	case ED2K_S2C_FOUNDSOURCES:
 		return OnFoundSources( pPacket );
 	default:
-		DEBUG_ONLY( pPacket->Debug( ( L"Unknown packet type from " + m_sAddress + L"." ).c_str() ) );
+		#ifdef _DEBUG
+			 pPacket->Debug( ( L"Unknown packet type from " + m_sAddress + L"." ).c_str() );
+		#endif
 		break;
 	}
 
@@ -552,7 +554,9 @@ BOOL CEDNeighbour::OnSearchResults(CEDPacket* pPacket)
 	{
 		if ( pPacket->m_nLength != 17 && pPacket->m_nLength != 5 )
 		{
-			DEBUG_ONLY( pPacket->Debug( L"BadSearchResult" ) );
+			#ifdef _DEBUG
+				 pPacket->Debug( L"BadSearchResult" );
+			#endif
 			wprintf( L"Received a malformatted query hit packet from %s, ignoring.\n", m_sAddress.c_str() );
 			m_nDropCount++;
 		}
@@ -584,7 +588,9 @@ BOOL CEDNeighbour::OnFoundSources(CEDPacket* pPacket)
 
 		if ( pPacket->m_nLength != 17 && pPacket->m_nLength != 5 )
 		{
-			DEBUG_ONLY( pPacket->Debug( L"BadSearchResult" ) );
+			#ifdef _DEBUG
+				 pPacket->Debug( L"BadSearchResult" );
+			#endif
 			wprintf( L"Received a malformatted query hit packet from %s, ignoring.\n", m_sAddress.c_str() );
 			m_nDropCount++;
 		}

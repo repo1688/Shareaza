@@ -256,7 +256,7 @@ CBTTrackerRequest::CBTTrackerRequest(CDownload* pDownload, BTTrackerEvent nEvent
 	, m_nIncomplete			( 0 )
 	, m_nInterval			( 0 )
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 	assert( nEvent <= BTE_TRACKER_SCRAPE );
 	assert( pDownload && pDownload->IsTorrent() );
 
@@ -270,8 +270,8 @@ CBTTrackerRequest::CBTTrackerRequest(CDownload* pDownload, BTTrackerEvent nEvent
 			m_pPeerID[ i + 1 ] = (uint8_t)Settings.BitTorrent.PeerID[  i  ];
 	}
 
-	if ( StartsWith( m_sAddress, _P(L"http:") ) ||
-		 StartsWith( m_sAddress, _P(L"https:") ) )
+	if ( StartsWith( m_sAddress, L"http:" ) ||
+		 StartsWith( m_sAddress, L"https:" ) )
 	{
 		// Create the basic URL (http://wiki.theory.org/BitTorrentSpecification#Tracker_HTTP.2FHTTPS_Protocol)
 
@@ -345,7 +345,7 @@ CBTTrackerRequest::CBTTrackerRequest(CDownload* pDownload, BTTrackerEvent nEvent
 			m_sURL += IPv6ToString( &Network.m_pHostIPv6.sin6_addr, false );
 		}
 	}
-	else if ( StartsWith( m_sAddress, _P(L"udp:") ) )
+	else if ( StartsWith( m_sAddress, L"udp:" ) )
 	{
 		// UDP Tracker Protocol for BitTorrent (http://bittorrent.org/beps/bep_0015.html)
 

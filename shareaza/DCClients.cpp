@@ -114,7 +114,7 @@ std::wstring CDCClients::CreateNick(const wchar_t* szNick)
 
 CDCClient* CDCClients::GetClient(const std::wstring& sNick) const
 {
-	ASSUME_LOCK( m_pSection );
+	AssumeLock( m_pSection, "m_pSection" );
 
 	if ( sNick.empty() )
 		return NULL;
@@ -136,7 +136,7 @@ CDCClient* CDCClients::GetClient(const std::wstring& sNick) const
 
 CDCNeighbour* CDCClients::GetHub(const std::wstring& /*sNick*/) const
 {
-	ASSUME_LOCK( Network.m_pSection );
+	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 
 	// 聊天/用户列表功能已移除：无法按昵称匹配 Hub，返回第一个 DC Hub。
 	for ( const auto& entry : Neighbours.GetIndex() )

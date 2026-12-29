@@ -965,7 +965,10 @@ void CQuerySearch::ReadGGEP(CG1Packet* pPacket)
 		if ( oMD5   && ! m_oMD5 )   m_oMD5   = oMD5;
 	}
 	else
-		DEBUG_ONLY( pPacket->Debug( L"Malformed GGEP." ) );
+		#ifdef _DEBUG
+			 pPacket->Debug( L"Malformed GGEP." );
+		#endif
+		;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1523,12 +1526,12 @@ BOOL CQuerySearch::Match(const wchar_t* pszFilename, const wchar_t* pszSchemaURI
 	if ( pFile->m_nSize == SIZE_UNKNOWN ||
 		 pFile->m_nSize < m_nMinSize ||
 		 pFile->m_nSize > m_nMaxSize ||
-		 *this != *pFile )
+		 ! Equals( *pFile ) )
 	{
 		return FALSE;
 	}
 
-	if ( *this == *pFile )
+	if ( Equals( *pFile ) )
 	{
 		return TRUE;
 	}

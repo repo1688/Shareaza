@@ -8,25 +8,33 @@ class CG1Packet;
 
 typedef QWORD G2_PACKET;
 
-#define G2_TYPE_LEN(p)( \
-	( ! ( (G2_PACKET)((p)) & 0x00000000000000ffULL ) ) ? 0 : ( \
-	( ! ( (G2_PACKET)((p)) & 0x000000000000ff00ULL ) ) ? 1 : ( \
-	( ! ( (G2_PACKET)((p)) & 0x0000000000ff0000ULL ) ) ? 2 : ( \
-	( ! ( (G2_PACKET)((p)) & 0x00000000ff000000ULL ) ) ? 3 : ( \
-	( ! ( (G2_PACKET)((p)) & 0x000000ff00000000ULL ) ) ? 4 : ( \
-	( ! ( (G2_PACKET)((p)) & 0x0000ff0000000000ULL ) ) ? 5 : ( \
-	( ! ( (G2_PACKET)((p)) & 0x00ff000000000000ULL ) ) ? 6 : ( \
-	( ! ( (G2_PACKET)((p)) & 0xff00000000000000ULL ) ) ? 7 : ( \
-	8 )))))))))
+inline constexpr G2_PACKET MakeG2Packet(
+	uint8_t a, uint8_t b, uint8_t c, uint8_t d,
+	uint8_t e, uint8_t f, uint8_t g, uint8_t h)
+{
+	return (G2_PACKET)a
+		| ( (G2_PACKET)b << 8 )
+		| ( (G2_PACKET)c << 16 )
+		| ( (G2_PACKET)d << 24 )
+		| ( (G2_PACKET)e << 32 )
+		| ( (G2_PACKET)f << 40 )
+		| ( (G2_PACKET)g << 48 )
+		| ( (G2_PACKET)h << 56 );
+}
 
-#define	MAKE_G2_PACKET(a,b,c,d,e,f,g,h) \
-	MAKEQWORD(	MAKEDWORD(MAKEWORD(((a)),((b))),MAKEWORD(((c)),((d)))), \
-				MAKEDWORD(MAKEWORD(((e)),((f))),MAKEWORD(((g)),((h)))) \
-	)
+inline uint8_t G2TypeLen(G2_PACKET pType)
+{
+	for ( uint8_t nLen = 0 ; nLen < 8 ; ++nLen )
+		if ( ( ( pType >> ( nLen * 8 ) ) & 0xFFULL ) == 0 )
+			return nLen;
+	return 8;
+}
 
-
-#define G2_PACKET_LEN(p,len) \
-	(1+(((len)>0xFF)?(((len)>0xFFFF)?3:2):1)+G2_TYPE_LEN(p)+(len))
+inline size_t G2PacketLen(G2_PACKET pType, size_t nLength)
+{
+	return 1 + ( ( nLength > 0xFFFF ) ? 3 : ( ( nLength > 0xFF ) ? 2 : 1 ) )
+		+ G2TypeLen( pType ) + nLength;
+}
 
 //
 // G2 Packet Flags
@@ -39,146 +47,146 @@ typedef QWORD G2_PACKET;
 // G2 Packet Types
 //
 
-const G2_PACKET G2_PACKET_NULL				= MAKE_G2_PACKET(  0 ,  0 ,  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_BODY				= MAKE_G2_PACKET( 'B', 'O', 'D', 'Y',  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_BOGUS				= MAKE_G2_PACKET( 'B', 'O', 'G', 'U', 'S',  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_BROWSE_HOST		= MAKE_G2_PACKET( 'B', 'H',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_BROWSE_PROFILE	= MAKE_G2_PACKET( 'B', 'U', 'P',  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_CACHED_HUB		= MAKE_G2_PACKET( 'C', 'H',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_CACHED_SOURCES	= MAKE_G2_PACKET( 'C', 'S', 'C',  0 ,  0 ,  0 ,  0 ,  0  );	// /QH2/H/CSC - Cached Source Count
-const G2_PACKET G2_PACKET_CHAT_ACCEPT		= MAKE_G2_PACKET( 'A', 'C', 'C', 'E', 'P', 'T',  0 ,  0  );
-const G2_PACKET G2_PACKET_CHAT_ACTION		= MAKE_G2_PACKET( 'A', 'C', 'T',  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_CHAT_ANSWER		= MAKE_G2_PACKET( 'C', 'H', 'A', 'T', 'A', 'N', 'S',  0  );
-const G2_PACKET G2_PACKET_CHAT_AWAY			= MAKE_G2_PACKET( 'A', 'W', 'A', 'Y',  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_CHAT_DENY			= MAKE_G2_PACKET( 'D', 'E', 'N', 'Y',  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_CHAT_MESSAGE		= MAKE_G2_PACKET( 'C', 'M', 'S', 'G',  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_CHAT_REQUEST		= MAKE_G2_PACKET( 'C', 'H', 'A', 'T', 'R', 'E', 'Q',  0  );
-const G2_PACKET G2_PACKET_COLLECTION		= MAKE_G2_PACKET( 'C', 'O', 'L', 'L', 'E', 'C', 'T',  0  );
-const G2_PACKET G2_PACKET_COMMENT			= MAKE_G2_PACKET( 'C', 'O', 'M',  0 ,  0 ,  0 ,  0 ,  0  );	// /QH2/H/COM - User Comment
-const G2_PACKET G2_PACKET_CRAWL_ANS			= MAKE_G2_PACKET( 'C', 'R', 'A', 'W', 'L', 'A',  0 ,  0  );
-const G2_PACKET G2_PACKET_CRAWL_REQ			= MAKE_G2_PACKET( 'C', 'R', 'A', 'W', 'L', 'R',  0 ,  0  );
-const G2_PACKET G2_PACKET_CRAWL_REXT		= MAKE_G2_PACKET( 'R', 'E', 'X', 'T',  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_CRAWL_RGPS		= MAKE_G2_PACKET( 'R', 'G', 'P', 'S',  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_CRAWL_RLEAF		= MAKE_G2_PACKET( 'R', 'L', 'E', 'A', 'F',  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_CRAWL_RNAME		= MAKE_G2_PACKET( 'R', 'N', 'A', 'M', 'E',  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_DESCRIPTIVE_NAME	= MAKE_G2_PACKET( 'D', 'N',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );	// /QH2/H/DN - Descriptive Name (Generic) Criteria
-const G2_PACKET G2_PACKET_DISCOVERY			= MAKE_G2_PACKET( 'D', 'I', 'S',  0 ,  0 ,  0 ,  0 ,  0  );	// Extension. UDP request for node /KHL (Ryo-oh-ki)
-const G2_PACKET G2_PACKET_DISCOVERY_ANS		= MAKE_G2_PACKET( 'D', 'I', 'S', 'C', 'A',  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_DISCOVERY_HUB		= MAKE_G2_PACKET( 'D', 'I', 'S', 'C', 'H',  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_DISCOVERY_LOG		= MAKE_G2_PACKET( 'D', 'I', 'S', 'C', 'L',  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_DISCOVERY_REQ		= MAKE_G2_PACKET( 'D', 'I', 'S', 'C', 'R',  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_FILES				= MAKE_G2_PACKET( 'F', 'I', 'L', 'E', 'S',  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_FROM_ADDRESS		= MAKE_G2_PACKET( 'F', 'R',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_FW				= MAKE_G2_PACKET( 'F', 'W',  0 ,  0 ,  0 ,  0 ,  0 ,  0  ); // Extension. LNI Firewall Flag. From GnucDNAR3
-const G2_PACKET G2_PACKET_G1				= MAKE_G2_PACKET( 'G', '1',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_GPS				= MAKE_G2_PACKET( 'G', 'P', 'S',  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_GROUP_ID			= MAKE_G2_PACKET( 'G',  0 ,  0 ,  0 ,  0 ,  0 ,  0 ,  0  );	// /QH2/H/G - Group Identifier
-const G2_PACKET G2_PACKET_HAW				= MAKE_G2_PACKET( 'H', 'A', 'W',  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_HIT				= MAKE_G2_PACKET( 'Q', 'H', '2',  0 ,  0 ,  0 ,  0 ,  0  );	// /QH2 - Query Hit
-const G2_PACKET G2_PACKET_HIT_DESCRIPTOR	= MAKE_G2_PACKET( 'H',  0 ,  0 ,  0 ,  0 ,  0 ,  0 ,  0  );	// /QH2/H - Hit Descriptor
-const G2_PACKET G2_PACKET_HIT_GROUP			= MAKE_G2_PACKET( 'H', 'G',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );	// /QH2/HG - Hit Group Descriptor
-const G2_PACKET G2_PACKET_HIT_WRAP			= MAKE_G2_PACKET( 'Q', 'H', '1',  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_HIT_ALT			= MAKE_G2_PACKET( 'A', 'L', 'T',  0 ,  0 ,  0 ,  0 ,  0  );	// /QH2/H/ALT - Alternate Locations 
-const G2_PACKET G2_PACKET_HIT_CREATION_TIME	= MAKE_G2_PACKET( 'C', 'T',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );	// /QH2/H/CT - Creation Time
-const G2_PACKET G2_PACKET_HORIZON			= MAKE_G2_PACKET( 'S',  0 ,  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_HUB				= MAKE_G2_PACKET( 'H', 'U', 'B',  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_HUB_STATUS		= MAKE_G2_PACKET( 'H', 'S',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_INTEREST			= MAKE_G2_PACKET( 'I',  0 ,  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_KHL				= MAKE_G2_PACKET( 'K', 'H', 'L',  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_KHL_ANS			= MAKE_G2_PACKET( 'K', 'H', 'L', 'A',  0 ,  0 ,  0 ,  0  );	// Answer on G2_PACKET_KHL_REQ packet below
-const G2_PACKET G2_PACKET_KHL_REQ			= MAKE_G2_PACKET( 'K', 'H', 'L', 'R',  0 ,  0 ,  0 ,  0  );	// UDPKHL request used for "ukhl:"-caches during G2 boot process
-const G2_PACKET G2_PACKET_LEAF				= MAKE_G2_PACKET( 'L', 'E', 'A', 'F',  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_LIBRARY_STATUS	= MAKE_G2_PACKET( 'L', 'S',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_LNI				= MAKE_G2_PACKET( 'L', 'N', 'I',  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_METADATA			= MAKE_G2_PACKET( 'M', 'D',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );	// /QH2/H/MD - Metadata
-const G2_PACKET G2_PACKET_NAME				= MAKE_G2_PACKET( 'N', 'A', 'M', 'E',  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_NEIGHBOUR_HUB		= MAKE_G2_PACKET( 'N', 'H',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_NEIGHBOUR_LEAF	= MAKE_G2_PACKET( 'N', 'L',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );	// Extension. /CRAWL leaf info
-const G2_PACKET G2_PACKET_NICK				= MAKE_G2_PACKET( 'N', 'I', 'C', 'K',  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_NODE_ADDRESS		= MAKE_G2_PACKET( 'N', 'A',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_NODE_GUID			= MAKE_G2_PACKET( 'G', 'U',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_NODE_INFO			= MAKE_G2_PACKET( 'N', 'I',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );	// Obsolete. Equal to G2_PACKET_NODE_ADDRESS
-const G2_PACKET G2_PACKET_OBJECT_ID			= MAKE_G2_PACKET( 'I', 'D',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );	// /QH2/H/ID - Object Identifier
-const G2_PACKET G2_PACKET_PARTIAL			= MAKE_G2_PACKET( 'P', 'A', 'R', 'T',  0 ,  0 ,  0 ,  0  );	// /QH2/H/PART - Partial Content Tag
-const G2_PACKET G2_PACKET_PEER_BUSY			= MAKE_G2_PACKET( 'B', 'U', 'S', 'Y',  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_PEER_FIREWALLED	= MAKE_G2_PACKET( 'F', 'W',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_PEER_STATUS		= MAKE_G2_PACKET( 'S', 'S',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_PEER_UNSTABLE		= MAKE_G2_PACKET( 'U', 'N', 'S', 'T', 'A',  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_PHYSICAL_FOLDER	= MAKE_G2_PACKET( 'P', 'F',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_PING				= MAKE_G2_PACKET( 'P', 'I',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_PONG				= MAKE_G2_PACKET( 'P', 'O',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_PROFILE			= MAKE_G2_PACKET( 'U', 'P', 'R', 'O',  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_PROFILE_AVATAR	= MAKE_G2_PACKET( 'U', 'P', 'R', 'O', 'A', 'V', 'T', 'R' );
-const G2_PACKET G2_PACKET_PROFILE_CHALLENGE	= MAKE_G2_PACKET( 'U', 'P', 'R', 'O', 'C',  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_PROFILE_DELIVERY	= MAKE_G2_PACKET( 'U', 'P', 'R', 'O', 'D',  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_PUSH				= MAKE_G2_PACKET( 'P', 'U', 'S', 'H',  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_QHT				= MAKE_G2_PACKET( 'Q', 'H', 'T',  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_QKY				= MAKE_G2_PACKET( 'Q', 'K', 'Y',  0 ,  0 ,  0 ,  0 ,  0  );	// Extension. /Q2 query key without /Q2/UDP
-const G2_PACKET G2_PACKET_QUERY				= MAKE_G2_PACKET( 'Q', '2',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_QUERY_ACK			= MAKE_G2_PACKET( 'Q', 'A',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_QUERY_ADDRESS		= MAKE_G2_PACKET( 'Q', 'N', 'A',  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_QUERY_CACHED		= MAKE_G2_PACKET( 'C', 'A', 'C', 'H', 'E', 'D',  0 ,  0  );
-const G2_PACKET G2_PACKET_QUERY_DONE		= MAKE_G2_PACKET( 'D',  0 ,  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_QUERY_KEY			= MAKE_G2_PACKET( 'Q', 'K',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_QUERY_KEY_ANS		= MAKE_G2_PACKET( 'Q', 'K', 'A',  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_QUERY_KEY_REQ		= MAKE_G2_PACKET( 'Q', 'K', 'R',  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_QUERY_REFRESH		= MAKE_G2_PACKET( 'R', 'E', 'F',  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_QUERY_SEARCH		= MAKE_G2_PACKET( 'S',  0 ,  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_QUERY_WRAP		= MAKE_G2_PACKET( 'Q', '1',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );	// Obsolete
-const G2_PACKET G2_PACKET_RELAY				= MAKE_G2_PACKET( 'R', 'E', 'L', 'A', 'Y',  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_REQUEST_ADDRESS	= MAKE_G2_PACKET( 'R', 'N', 'A',  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_RETRY_AFTER		= MAKE_G2_PACKET( 'R', 'A',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_SELF				= MAKE_G2_PACKET( 'S', 'E', 'L', 'F',  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_SEND_ADDRESS		= MAKE_G2_PACKET( 'S', 'N', 'A',  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_SIZE				= MAKE_G2_PACKET( 'S', 'Z',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );	// /QH2/H/SZ - Object Size
-const G2_PACKET G2_PACKET_SIZE_RESTRICTION	= MAKE_G2_PACKET( 'S', 'Z', 'R',  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_TIMESTAMP			= MAKE_G2_PACKET( 'T', 'S',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_TO				= MAKE_G2_PACKET( 'T', 'O',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_UDP				= MAKE_G2_PACKET( 'U', 'D', 'P',  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_URL				= MAKE_G2_PACKET( 'U', 'R', 'L',  0 ,  0 ,  0 ,  0 ,  0  );	// /QH2/H/URL - Universal Resource Location
-const G2_PACKET G2_PACKET_URN				= MAKE_G2_PACKET( 'U', 'R', 'N',  0 ,  0 ,  0 ,  0 ,  0  );	// /QH2/H/URN - Universal Resource Name
-const G2_PACKET G2_PACKET_USER_GUID			= MAKE_G2_PACKET( 'U', 'S', 'E', 'R', 'G', 'U', 'I', 'D' );
-const G2_PACKET G2_PACKET_VENDOR			= MAKE_G2_PACKET( 'V',  0 ,  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_VERSION			= MAKE_G2_PACKET( 'C', 'V',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_VIRTUAL_FOLDER	= MAKE_G2_PACKET( 'V', 'F',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_XML				= MAKE_G2_PACKET( 'X', 'M', 'L',  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_NULL				= MakeG2Packet(  0 ,  0 ,  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_BODY				= MakeG2Packet( 'B', 'O', 'D', 'Y',  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_BOGUS				= MakeG2Packet( 'B', 'O', 'G', 'U', 'S',  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_BROWSE_HOST		= MakeG2Packet( 'B', 'H',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_BROWSE_PROFILE	= MakeG2Packet( 'B', 'U', 'P',  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_CACHED_HUB		= MakeG2Packet( 'C', 'H',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_CACHED_SOURCES	= MakeG2Packet( 'C', 'S', 'C',  0 ,  0 ,  0 ,  0 ,  0  );	// /QH2/H/CSC - Cached Source Count
+const G2_PACKET G2_PACKET_CHAT_ACCEPT		= MakeG2Packet( 'A', 'C', 'C', 'E', 'P', 'T',  0 ,  0  );
+const G2_PACKET G2_PACKET_CHAT_ACTION		= MakeG2Packet( 'A', 'C', 'T',  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_CHAT_ANSWER		= MakeG2Packet( 'C', 'H', 'A', 'T', 'A', 'N', 'S',  0  );
+const G2_PACKET G2_PACKET_CHAT_AWAY			= MakeG2Packet( 'A', 'W', 'A', 'Y',  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_CHAT_DENY			= MakeG2Packet( 'D', 'E', 'N', 'Y',  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_CHAT_MESSAGE		= MakeG2Packet( 'C', 'M', 'S', 'G',  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_CHAT_REQUEST		= MakeG2Packet( 'C', 'H', 'A', 'T', 'R', 'E', 'Q',  0  );
+const G2_PACKET G2_PACKET_COLLECTION		= MakeG2Packet( 'C', 'O', 'L', 'L', 'E', 'C', 'T',  0  );
+const G2_PACKET G2_PACKET_COMMENT			= MakeG2Packet( 'C', 'O', 'M',  0 ,  0 ,  0 ,  0 ,  0  );	// /QH2/H/COM - User Comment
+const G2_PACKET G2_PACKET_CRAWL_ANS			= MakeG2Packet( 'C', 'R', 'A', 'W', 'L', 'A',  0 ,  0  );
+const G2_PACKET G2_PACKET_CRAWL_REQ			= MakeG2Packet( 'C', 'R', 'A', 'W', 'L', 'R',  0 ,  0  );
+const G2_PACKET G2_PACKET_CRAWL_REXT		= MakeG2Packet( 'R', 'E', 'X', 'T',  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_CRAWL_RGPS		= MakeG2Packet( 'R', 'G', 'P', 'S',  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_CRAWL_RLEAF		= MakeG2Packet( 'R', 'L', 'E', 'A', 'F',  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_CRAWL_RNAME		= MakeG2Packet( 'R', 'N', 'A', 'M', 'E',  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_DESCRIPTIVE_NAME	= MakeG2Packet( 'D', 'N',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );	// /QH2/H/DN - Descriptive Name (Generic) Criteria
+const G2_PACKET G2_PACKET_DISCOVERY			= MakeG2Packet( 'D', 'I', 'S',  0 ,  0 ,  0 ,  0 ,  0  );	// Extension. UDP request for node /KHL (Ryo-oh-ki)
+const G2_PACKET G2_PACKET_DISCOVERY_ANS		= MakeG2Packet( 'D', 'I', 'S', 'C', 'A',  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_DISCOVERY_HUB		= MakeG2Packet( 'D', 'I', 'S', 'C', 'H',  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_DISCOVERY_LOG		= MakeG2Packet( 'D', 'I', 'S', 'C', 'L',  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_DISCOVERY_REQ		= MakeG2Packet( 'D', 'I', 'S', 'C', 'R',  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_FILES				= MakeG2Packet( 'F', 'I', 'L', 'E', 'S',  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_FROM_ADDRESS		= MakeG2Packet( 'F', 'R',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_FW				= MakeG2Packet( 'F', 'W',  0 ,  0 ,  0 ,  0 ,  0 ,  0  ); // Extension. LNI Firewall Flag. From GnucDNAR3
+const G2_PACKET G2_PACKET_G1				= MakeG2Packet( 'G', '1',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_GPS				= MakeG2Packet( 'G', 'P', 'S',  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_GROUP_ID			= MakeG2Packet( 'G',  0 ,  0 ,  0 ,  0 ,  0 ,  0 ,  0  );	// /QH2/H/G - Group Identifier
+const G2_PACKET G2_PACKET_HAW				= MakeG2Packet( 'H', 'A', 'W',  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_HIT				= MakeG2Packet( 'Q', 'H', '2',  0 ,  0 ,  0 ,  0 ,  0  );	// /QH2 - Query Hit
+const G2_PACKET G2_PACKET_HIT_DESCRIPTOR	= MakeG2Packet( 'H',  0 ,  0 ,  0 ,  0 ,  0 ,  0 ,  0  );	// /QH2/H - Hit Descriptor
+const G2_PACKET G2_PACKET_HIT_GROUP			= MakeG2Packet( 'H', 'G',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );	// /QH2/HG - Hit Group Descriptor
+const G2_PACKET G2_PACKET_HIT_WRAP			= MakeG2Packet( 'Q', 'H', '1',  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_HIT_ALT			= MakeG2Packet( 'A', 'L', 'T',  0 ,  0 ,  0 ,  0 ,  0  );	// /QH2/H/ALT - Alternate Locations 
+const G2_PACKET G2_PACKET_HIT_CREATION_TIME	= MakeG2Packet( 'C', 'T',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );	// /QH2/H/CT - Creation Time
+const G2_PACKET G2_PACKET_HORIZON			= MakeG2Packet( 'S',  0 ,  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_HUB				= MakeG2Packet( 'H', 'U', 'B',  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_HUB_STATUS		= MakeG2Packet( 'H', 'S',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_INTEREST			= MakeG2Packet( 'I',  0 ,  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_KHL				= MakeG2Packet( 'K', 'H', 'L',  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_KHL_ANS			= MakeG2Packet( 'K', 'H', 'L', 'A',  0 ,  0 ,  0 ,  0  );	// Answer on G2_PACKET_KHL_REQ packet below
+const G2_PACKET G2_PACKET_KHL_REQ			= MakeG2Packet( 'K', 'H', 'L', 'R',  0 ,  0 ,  0 ,  0  );	// UDPKHL request used for "ukhl:"-caches during G2 boot process
+const G2_PACKET G2_PACKET_LEAF				= MakeG2Packet( 'L', 'E', 'A', 'F',  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_LIBRARY_STATUS	= MakeG2Packet( 'L', 'S',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_LNI				= MakeG2Packet( 'L', 'N', 'I',  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_METADATA			= MakeG2Packet( 'M', 'D',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );	// /QH2/H/MD - Metadata
+const G2_PACKET G2_PACKET_NAME				= MakeG2Packet( 'N', 'A', 'M', 'E',  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_NEIGHBOUR_HUB		= MakeG2Packet( 'N', 'H',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_NEIGHBOUR_LEAF	= MakeG2Packet( 'N', 'L',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );	// Extension. /CRAWL leaf info
+const G2_PACKET G2_PACKET_NICK				= MakeG2Packet( 'N', 'I', 'C', 'K',  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_NODE_ADDRESS		= MakeG2Packet( 'N', 'A',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_NODE_GUID			= MakeG2Packet( 'G', 'U',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_NODE_INFO			= MakeG2Packet( 'N', 'I',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );	// Obsolete. Equal to G2_PACKET_NODE_ADDRESS
+const G2_PACKET G2_PACKET_OBJECT_ID			= MakeG2Packet( 'I', 'D',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );	// /QH2/H/ID - Object Identifier
+const G2_PACKET G2_PACKET_PARTIAL			= MakeG2Packet( 'P', 'A', 'R', 'T',  0 ,  0 ,  0 ,  0  );	// /QH2/H/PART - Partial Content Tag
+const G2_PACKET G2_PACKET_PEER_BUSY			= MakeG2Packet( 'B', 'U', 'S', 'Y',  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_PEER_FIREWALLED	= MakeG2Packet( 'F', 'W',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_PEER_STATUS		= MakeG2Packet( 'S', 'S',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_PEER_UNSTABLE		= MakeG2Packet( 'U', 'N', 'S', 'T', 'A',  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_PHYSICAL_FOLDER	= MakeG2Packet( 'P', 'F',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_PING				= MakeG2Packet( 'P', 'I',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_PONG				= MakeG2Packet( 'P', 'O',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_PROFILE			= MakeG2Packet( 'U', 'P', 'R', 'O',  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_PROFILE_AVATAR	= MakeG2Packet( 'U', 'P', 'R', 'O', 'A', 'V', 'T', 'R' );
+const G2_PACKET G2_PACKET_PROFILE_CHALLENGE	= MakeG2Packet( 'U', 'P', 'R', 'O', 'C',  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_PROFILE_DELIVERY	= MakeG2Packet( 'U', 'P', 'R', 'O', 'D',  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_PUSH				= MakeG2Packet( 'P', 'U', 'S', 'H',  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_QHT				= MakeG2Packet( 'Q', 'H', 'T',  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_QKY				= MakeG2Packet( 'Q', 'K', 'Y',  0 ,  0 ,  0 ,  0 ,  0  );	// Extension. /Q2 query key without /Q2/UDP
+const G2_PACKET G2_PACKET_QUERY				= MakeG2Packet( 'Q', '2',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_QUERY_ACK			= MakeG2Packet( 'Q', 'A',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_QUERY_ADDRESS		= MakeG2Packet( 'Q', 'N', 'A',  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_QUERY_CACHED		= MakeG2Packet( 'C', 'A', 'C', 'H', 'E', 'D',  0 ,  0  );
+const G2_PACKET G2_PACKET_QUERY_DONE		= MakeG2Packet( 'D',  0 ,  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_QUERY_KEY			= MakeG2Packet( 'Q', 'K',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_QUERY_KEY_ANS		= MakeG2Packet( 'Q', 'K', 'A',  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_QUERY_KEY_REQ		= MakeG2Packet( 'Q', 'K', 'R',  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_QUERY_REFRESH		= MakeG2Packet( 'R', 'E', 'F',  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_QUERY_SEARCH		= MakeG2Packet( 'S',  0 ,  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_QUERY_WRAP		= MakeG2Packet( 'Q', '1',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );	// Obsolete
+const G2_PACKET G2_PACKET_RELAY				= MakeG2Packet( 'R', 'E', 'L', 'A', 'Y',  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_REQUEST_ADDRESS	= MakeG2Packet( 'R', 'N', 'A',  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_RETRY_AFTER		= MakeG2Packet( 'R', 'A',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_SELF				= MakeG2Packet( 'S', 'E', 'L', 'F',  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_SEND_ADDRESS		= MakeG2Packet( 'S', 'N', 'A',  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_SIZE				= MakeG2Packet( 'S', 'Z',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );	// /QH2/H/SZ - Object Size
+const G2_PACKET G2_PACKET_SIZE_RESTRICTION	= MakeG2Packet( 'S', 'Z', 'R',  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_TIMESTAMP			= MakeG2Packet( 'T', 'S',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_TO				= MakeG2Packet( 'T', 'O',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_UDP				= MakeG2Packet( 'U', 'D', 'P',  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_URL				= MakeG2Packet( 'U', 'R', 'L',  0 ,  0 ,  0 ,  0 ,  0  );	// /QH2/H/URL - Universal Resource Location
+const G2_PACKET G2_PACKET_URN				= MakeG2Packet( 'U', 'R', 'N',  0 ,  0 ,  0 ,  0 ,  0  );	// /QH2/H/URN - Universal Resource Name
+const G2_PACKET G2_PACKET_USER_GUID			= MakeG2Packet( 'U', 'S', 'E', 'R', 'G', 'U', 'I', 'D' );
+const G2_PACKET G2_PACKET_VENDOR			= MakeG2Packet( 'V',  0 ,  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_VERSION			= MakeG2Packet( 'C', 'V',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_VIRTUAL_FOLDER	= MakeG2Packet( 'V', 'F',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_XML				= MakeG2Packet( 'X', 'M', 'L',  0 ,  0 ,  0 ,  0 ,  0  );
 // GnucDNA Extensions
-const G2_PACKET G2_PACKET_CONNECT_REQUEST	= MAKE_G2_PACKET( 'C', 'R',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_MODE_CHANGE_REQ	= MAKE_G2_PACKET( 'M', 'C', 'R',  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_MODE_CHANGE_ACK	= MAKE_G2_PACKET( 'M', 'C', 'A',  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_PRIVATE_MESSAGE	= MAKE_G2_PACKET( 'P', 'M',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_IDENT				= MAKE_G2_PACKET( 'I', 'D', 'E', 'N', 'T',  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_TEST_FIREWALL		= MAKE_G2_PACKET( 'T', 'F', 'W',  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_CLOSE				= MAKE_G2_PACKET( 'C', 'L', 'O', 'S', 'E',  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_dna				= MAKE_G2_PACKET( 'd', 'n', 'a',  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_HUB_ABLE			= MAKE_G2_PACKET( 'H', 'A',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_PEER_BEHINDROUTER	= MAKE_G2_PACKET( 'R', 'T', 'R',  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_CPU_AND_MEMORY	= MAKE_G2_PACKET( 'H', 'A',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_UPTIME			= MAKE_G2_PACKET( 'U', 'P',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_NETWORK_BANDWIDTH	= MAKE_G2_PACKET( 'N', 'B', 'W',  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_CONNECT_REQUEST	= MakeG2Packet( 'C', 'R',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_MODE_CHANGE_REQ	= MakeG2Packet( 'M', 'C', 'R',  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_MODE_CHANGE_ACK	= MakeG2Packet( 'M', 'C', 'A',  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_PRIVATE_MESSAGE	= MakeG2Packet( 'P', 'M',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_IDENT				= MakeG2Packet( 'I', 'D', 'E', 'N', 'T',  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_TEST_FIREWALL		= MakeG2Packet( 'T', 'F', 'W',  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_CLOSE				= MakeG2Packet( 'C', 'L', 'O', 'S', 'E',  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_dna				= MakeG2Packet( 'd', 'n', 'a',  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_HUB_ABLE			= MakeG2Packet( 'H', 'A',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_PEER_BEHINDROUTER	= MakeG2Packet( 'R', 'T', 'R',  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_CPU_AND_MEMORY	= MakeG2Packet( 'H', 'A',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_UPTIME			= MakeG2Packet( 'U', 'P',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_NETWORK_BANDWIDTH	= MakeG2Packet( 'N', 'B', 'W',  0 ,  0 ,  0 ,  0 ,  0  );
 // Shareaza Plus Extras
-const G2_PACKET G2_PACKET_WEB_FW_CHECK		= MAKE_G2_PACKET( 'J', 'C', 'T',  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_NAT_DESC			= MAKE_G2_PACKET( 'N', 'A', 'T',  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_SFL_DESC			= MAKE_G2_PACKET( 'S', 'F', 'L',  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_VER_DESC			= MAKE_G2_PACKET( 'V', 'E', 'R',  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_AGENT_NAME		= MAKE_G2_PACKET( 'A', 'N',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_AGENT_VERSION		= MAKE_G2_PACKET( 'A', 'V',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_VENDORCODE		= MAKE_G2_PACKET( 'V', 'C',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_FOLDERNAME		= MAKE_G2_PACKET( 'F', 'N',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_SRC_IP_AND_PORT	= MAKE_G2_PACKET( 'S', 'I', 'P', 'P',  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_DST_IP_AND_PORT	= MAKE_G2_PACKET( 'D', 'I', 'P', 'P',  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_G2DESC			= MAKE_G2_PACKET( 'G', '2',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_UDPKHL_DESC		= MAKE_G2_PACKET( 'U', 'D', 'P', 'K', 'H', 'L',  0 ,  0  );
-const G2_PACKET G2_PACKET_PEER_NOTFIREWALLED= MAKE_G2_PACKET( 'N', 'F', 'W',  0 ,  0 ,  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_TCP_NOT_FIREWALLED= MAKE_G2_PACKET( 'T', 'C', 'P', 'N', 'F', 'W',  0 ,  0  );
-const G2_PACKET G2_PACKET_UDP_NOT_FIREWALLED= MAKE_G2_PACKET( 'U', 'D', 'P', 'N', 'F', 'W',  0 ,  0  );
-const G2_PACKET G2_PACKET_TCP_FIREWALLED	= MAKE_G2_PACKET( 'T', 'C', 'P', 'F', 'W',  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_UDP_FIREWALLED	= MAKE_G2_PACKET( 'U', 'D', 'P', 'F', 'W',  0 ,  0 ,  0  );
-const G2_PACKET G2_PACKET_CONNECT			= MAKE_G2_PACKET( 'C', 'O', 'N', 'N', 'E', 'C', 'T',  0  );
-const G2_PACKET G2_PACKET_CONNECT_ACK		= MAKE_G2_PACKET( 'C', 'O', 'N', 'N', 'A', 'C', 'K',  0  );
-const G2_PACKET G2_PACKET_YOURIP			= MAKE_G2_PACKET( 'Y', 'O', 'U', 'R', 'I', 'P',  0 ,  0  );	// Your IP extension for KHL/KHLA
-const G2_PACKET G2_PACKET_HASHED_URN		= MAKE_G2_PACKET( 'H', 'U', 'R', 'N',  0 ,  0 ,  0 ,  0  );	// hashed URNs
-const G2_PACKET G2_PACKET_HASHED_KEYWORD	= MAKE_G2_PACKET( 'H', 'K', 'E', 'Y',  0 ,  0 ,  0 ,  0  );	// hashed keywords
+const G2_PACKET G2_PACKET_WEB_FW_CHECK		= MakeG2Packet( 'J', 'C', 'T',  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_NAT_DESC			= MakeG2Packet( 'N', 'A', 'T',  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_SFL_DESC			= MakeG2Packet( 'S', 'F', 'L',  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_VER_DESC			= MakeG2Packet( 'V', 'E', 'R',  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_AGENT_NAME		= MakeG2Packet( 'A', 'N',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_AGENT_VERSION		= MakeG2Packet( 'A', 'V',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_VENDORCODE		= MakeG2Packet( 'V', 'C',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_FOLDERNAME		= MakeG2Packet( 'F', 'N',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_SRC_IP_AND_PORT	= MakeG2Packet( 'S', 'I', 'P', 'P',  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_DST_IP_AND_PORT	= MakeG2Packet( 'D', 'I', 'P', 'P',  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_G2DESC			= MakeG2Packet( 'G', '2',  0 ,  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_UDPKHL_DESC		= MakeG2Packet( 'U', 'D', 'P', 'K', 'H', 'L',  0 ,  0  );
+const G2_PACKET G2_PACKET_PEER_NOTFIREWALLED= MakeG2Packet( 'N', 'F', 'W',  0 ,  0 ,  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_TCP_NOT_FIREWALLED= MakeG2Packet( 'T', 'C', 'P', 'N', 'F', 'W',  0 ,  0  );
+const G2_PACKET G2_PACKET_UDP_NOT_FIREWALLED= MakeG2Packet( 'U', 'D', 'P', 'N', 'F', 'W',  0 ,  0  );
+const G2_PACKET G2_PACKET_TCP_FIREWALLED	= MakeG2Packet( 'T', 'C', 'P', 'F', 'W',  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_UDP_FIREWALLED	= MakeG2Packet( 'U', 'D', 'P', 'F', 'W',  0 ,  0 ,  0  );
+const G2_PACKET G2_PACKET_CONNECT			= MakeG2Packet( 'C', 'O', 'N', 'N', 'E', 'C', 'T',  0  );
+const G2_PACKET G2_PACKET_CONNECT_ACK		= MakeG2Packet( 'C', 'O', 'N', 'N', 'A', 'C', 'K',  0  );
+const G2_PACKET G2_PACKET_YOURIP			= MakeG2Packet( 'Y', 'O', 'U', 'R', 'I', 'P',  0 ,  0  );	// Your IP extension for KHL/KHLA
+const G2_PACKET G2_PACKET_HASHED_URN		= MakeG2Packet( 'H', 'U', 'R', 'N',  0 ,  0 ,  0 ,  0  );	// hashed URNs
+const G2_PACKET G2_PACKET_HASHED_KEYWORD	= MakeG2Packet( 'H', 'K', 'E', 'Y',  0 ,  0 ,  0 ,  0  );	// hashed keywords
 
 //
 // G2 SS
@@ -303,7 +311,6 @@ protected:
 
 private:
 	CG2Packet(const CG2Packet&);
-	CG2Packet& operator=(const CG2Packet&);
 };
 
 inline void CG2Packet::CG2PacketPool::NewPoolImpl(int32_t nSize, CPacket*& pPool, int32_t& nPitch)

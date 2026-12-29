@@ -66,7 +66,6 @@ private:
 	CSSMap	m_pTypeFilters;	// Combined "file type":"schema" map
 
 	CSchemaCache(const CSchemaCache&);
-	CSchemaCache& operator=(const CSchemaCache&);
 };
 
 extern CSchemaCache	SchemaCache;

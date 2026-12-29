@@ -143,10 +143,10 @@ void CG2Packet::WritePacket(CG2Packet* pPacket)
 
 void CG2Packet::WritePacket(G2_PACKET nType, uint32_t nLength, BOOL bCompound)
 {
-	assert( G2_TYPE_LEN( nType ) > 0 && G2_TYPE_LEN( nType ) < 9 );
+	assert( G2TypeLen( nType ) > 0 && G2TypeLen( nType ) < 9 );
 	assert( nLength <= 0xFFFFFF );
 
-	uint8_t nTypeLen	= (uint8_t)( G2_TYPE_LEN( nType ) - 1 ) & 0x07;	// 0..7
+	uint8_t nTypeLen	= (uint8_t)( G2TypeLen( nType ) - 1 ) & 0x07;	// 0..7
 	uint8_t nLenLen	= 1;	// 1, 2, 3
 
 	if ( nLength > 0xFF )
@@ -391,10 +391,10 @@ int32_t CG2Packet::GetStringLen(const wchar_t* pszString) const
 
 void CG2Packet::ToBuffer(CBuffer* pBuffer, bool /*bTCP*/)
 {
-	assert( G2_TYPE_LEN( m_nType ) > 0 );
+	assert( G2TypeLen( m_nType ) > 0 );
 
 	uint8_t nLenLen	= 1;
-	uint8_t nTypeLen	= (uint8_t)( G2_TYPE_LEN( m_nType ) - 1 ) & 0x07;
+	uint8_t nTypeLen	= (uint8_t)( G2TypeLen( m_nType ) - 1 ) & 0x07;
 
 	if ( m_nLength > 0xFF )
 	{
@@ -488,7 +488,7 @@ CG2Packet* CG2Packet::ReadBuffer(CBuffer* pBuffer)
 std::wstring CG2Packet::GetType() const
 {
 	std::string sType;
-	sType.append( (const char*)&m_nType, G2_TYPE_LEN( m_nType ) );
+	sType.append( (const char*)&m_nType, G2TypeLen( m_nType ) );
 
 	return WideFromAscii( sType.c_str() );
 }
@@ -531,7 +531,7 @@ std::wstring CG2Packet::Dump(uint32_t nTotal)
 		if ( ! sASCII.empty() ) sASCII += L", ";
 
 		std::string sType;
-		sType.append( (const char*)&nType, G2_TYPE_LEN( nType ) );
+		sType.append( (const char*)&nType, G2TypeLen( nType ) );
 		sASCII += WideFromAscii( sType.c_str() );
 
 		if ( nLength )
@@ -834,7 +834,9 @@ BOOL CG2Packet::OnQuery(const SOCKADDR* pHost)
 	{
 		if ( ! pSearch || ! pSearch->m_bUDP )
 		{
-			DEBUG_ONLY( Debug( L"Malformed Query." ) );
+			#ifdef _DEBUG
+				 Debug( L"Malformed Query." );
+			#endif
 			wprintf( L"Received a malformatted query packet from %s, ignoring.\n", HostToString( pHost ).c_str() );
 		}
 		return FALSE;
@@ -973,7 +975,9 @@ BOOL CG2Packet::OnCommonHit(const SOCKADDR_IN* pHost)
 	if ( pHits == NULL )
 	{
 		wprintf( L"Received a malformatted query hit packet from %s, ignoring.\n", HostToString( pHost ).c_str() );
-		DEBUG_ONLY( Debug( L"Malformed Hit" ) );
+		#ifdef _DEBUG
+			 Debug( L"Malformed Hit" );
+		#endif
 		return FALSE;
 	}
 
@@ -986,7 +990,9 @@ BOOL CG2Packet::OnCommonHit(const SOCKADDR_IN* pHost)
 			wprintf( L"Received a malformatted query hit packet from %s, ignoring.\n", HostToString( pHost ).c_str() );
 			wprintf( L"%s != %s\n", WideFromAscii( inet_ntoa( pHits->m_pAddress  ) ).c_str(), WideFromAscii( inet_ntoa( pHost->sin_addr  ) ).c_str() );
 
-			DEBUG_ONLY( Debug( L"Hit sender IP does not match \"Node Address\"" ) );
+			#ifdef _DEBUG
+				 Debug( L"Hit sender IP does not match \"Node Address\"" );
+			#endif
 
 
 			pHits->Delete();

@@ -40,7 +40,7 @@ CUploadFile* CUploadFiles::GetFile(CUploadTransfer* pUpload)
 
 		if ( pFile->m_pAddress.S_un.S_addr == pUpload->m_pHost.sin_addr.S_un.S_addr )
 		{
-			if ( _wcsicmp( pFile->m_sPath.c_str(), pUpload->m_sPath.c_str() ) == 0 )
+			if ( _wcsicmp( pFile->m_sPath.c_str(), pUpload->m_oFile.m_sPath.c_str() ) == 0 )
 			{
 				pFile->Add( pUpload );
 				return pFile;

@@ -21,7 +21,6 @@ protected:
 
 private:
 	CBTClients(const CBTClients&);
-	CBTClients& operator=(const CBTClients&);
 };
 
 extern CBTClients BTClients;

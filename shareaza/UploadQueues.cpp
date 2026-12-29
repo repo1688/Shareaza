@@ -45,15 +45,15 @@ BOOL CUploadQueues::Enqueue(CUploadTransfer* pUpload, BOOL bForce)
 
 	assert( pUpload->m_pQueue == NULL );
 
-	if ( pUpload->m_nSize == 0 ) return FALSE;
+	if ( pUpload->m_oFile.m_nSize == 0 ) return FALSE;
 
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
 		CUploadQueue* pQueue = *it++;
 
 		if ( pQueue->CanAccept(	pUpload->m_nProtocol,
-								pUpload->m_sName.c_str(),
-								pUpload->m_nSize,
+								pUpload->m_oFile.m_sName.c_str(),
+								pUpload->m_oFile.m_nSize,
 								( pUpload->m_bFilePartial ? CUploadQueue::ulqPartial : CUploadQueue::ulqLibrary ),
 								pUpload->m_sFileTags.c_str() ) )
 		{
@@ -409,6 +409,7 @@ BOOL CUploadQueues::Load()
 				wprintf( L"Failed to load upload queues: %s\n", strFile.c_str() );
 			}
 			delete pDoc;
+		pDoc = NULL;
 		}
 	}
 
@@ -938,7 +939,7 @@ void CUploadQueues::Validate()
 
 void CUploadQueues::ToXML(tinyxml2::XMLElement* pNode)
 {
-	ASSUME_LOCK( m_pSection );
+	AssumeLock( m_pSection, "m_pSection" );
 
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 		(*it++)->ToXML( (pNode)->InsertNewChildElement( "queue" ) );
@@ -949,7 +950,7 @@ bool CUploadQueues::FromXML(const tinyxml2::XMLElement* pNode)
 	if ( pNode == NULL || strcmp( pNode->Name(), "uploadQueues" ) != 0 )
 		return false;
 
-	ASSUME_LOCK( m_pSection );
+	AssumeLock( m_pSection, "m_pSection" );
 
 	Clear();
 

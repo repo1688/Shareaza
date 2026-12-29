@@ -213,7 +213,7 @@ CDownloadSource::CDownloadSource(const CDownload* pDownload, const wchar_t* pszU
 
 void CDownloadSource::Construct(const CDownload* pDownload)
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 	assert( pDownload != NULL );
 
 	m_pTransfer				= NULL;
@@ -253,7 +253,7 @@ void CDownloadSource::Construct(const CDownload* pDownload)
 
 CDownloadSource::~CDownloadSource()
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 	assert( m_pTransfer == NULL );
 }
 
@@ -322,7 +322,7 @@ BOOL CDownloadSource::ResolveURL()
 
 CDownloadTransfer* CDownloadSource::CreateTransfer(LPVOID pParam)
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 	assert( m_pTransfer == NULL );
 	
 	switch ( m_nProtocol )
@@ -438,7 +438,7 @@ BOOL CDownloadSource::CanInitiate(BOOL bNetwork, BOOL bEstablished, bool bFirstA
 
 void CDownloadSource::Remove(BOOL bCloseTransfer, BOOL bBan, uint32_t nRetryAfter)
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	if ( m_pTransfer != NULL )
 	{
@@ -465,7 +465,7 @@ void CDownloadSource::Remove(BOOL bCloseTransfer, BOOL bBan, uint32_t nRetryAfte
 
 void CDownloadSource::OnFailure(BOOL bNondestructive, uint32_t nRetryAfter)
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	if ( m_pTransfer != NULL )
 	{
@@ -546,7 +546,7 @@ void CDownloadSource::OnResume()
 
 void CDownloadSource::OnResumeClosed()
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	if ( m_pTransfer != NULL )
 	{
@@ -863,7 +863,7 @@ BOOL CDownloadSource::TouchedRange(QWORD nOffset, QWORD nLength) const
 
 void CDownloadSource::Close(uint32_t nRetryAfter)
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	if ( m_pTransfer )
 	{

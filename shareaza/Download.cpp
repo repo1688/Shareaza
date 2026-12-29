@@ -791,6 +791,7 @@ int32_t CDownload::LoadFile(const wchar_t* pszPath)
 		}
 
 			delete pDoc;
+		pDoc = NULL;
 
 			if ( bLoaded )
 				return 1;
@@ -867,7 +868,7 @@ BOOL CDownload::Save(BOOL bFlush)
 
 BOOL CDownload::OnVerify(const CLibraryFile* pFile, TRISTATE bVerified)
 {
-	ASSUME_LOCK( Library.m_pSection );
+	AssumeLock( Library.m_pSection, "Library.m_pSection" );
 
 	if ( ! CDownloadWithExtras::OnVerify( pFile, bVerified ) )
 		return FALSE;

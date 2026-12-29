@@ -104,7 +104,7 @@ CDHT::CDHT()
 
 void CDHT::Connect()
 {
-	ASSUME_LOCK( Network.m_pSection );
+	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 
 	if ( m_bConnected || ! Settings.BitTorrent.EnableToday || ! Settings.BitTorrent.EnableDHT )
 		return;
@@ -155,7 +155,7 @@ void CDHT::Connect()
 
 void CDHT::Disconnect()
 {
-	ASSUME_LOCK( Network.m_pSection );
+	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 
 	if ( m_bConnected )
 	{
@@ -253,7 +253,7 @@ bool CDHT::Ping(const IN6_ADDR* pAddress, uint16_t nPort)
 
 void CDHT::OnRun()
 {
-	ASSUME_LOCK( Network.m_pSection );
+	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 
 	if ( ! Settings.BitTorrent.EnableToday || ! Settings.BitTorrent.EnableDHT )
 	{
@@ -300,7 +300,7 @@ void CDHT::OnRun()
 
 void CDHT::OnPacket(const SOCKADDR_IN* pHost, CBTPacket* pPacket)
 {
-	ASSUME_LOCK( Network.m_pSection );
+	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 
 	if ( ! m_bConnected || ! Settings.BitTorrent.EnableToday || ! Settings.BitTorrent.EnableDHT )
 		return;
@@ -316,7 +316,7 @@ void CDHT::OnPacket(const SOCKADDR_IN* pHost, CBTPacket* pPacket)
 
 void CDHT::OnPacket(const SOCKADDR_IN6* pHost, CBTPacket* pPacket)
 {
-	ASSUME_LOCK( Network.m_pSection );
+	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 
 	if ( ! m_bConnected || ! Settings.BitTorrent.EnableToday || ! Settings.BitTorrent.EnableDHT )
 		return;

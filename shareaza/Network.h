@@ -117,7 +117,7 @@ protected:
 		{
 		}
 
-		CJob& operator=(const CJob& oJob)
+		CJob& Assign(const CJob& oJob)
 		{
 			m_nType = oJob.m_nType;
 			m_pData = oJob.m_pData;

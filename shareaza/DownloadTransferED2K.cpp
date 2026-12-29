@@ -38,7 +38,7 @@ CDownloadTransferED2K::CDownloadTransferED2K(CDownloadSource* pSource)
 
 CDownloadTransferED2K::~CDownloadTransferED2K()
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	// This never happens
 	if ( m_pClient ) m_pClient->m_mInput.pLimit = m_pClient->m_mOutput.pLimit = NULL;
@@ -103,7 +103,7 @@ BOOL CDownloadTransferED2K::Initiate()
 
 void CDownloadTransferED2K::Close(TRISTATE bKeepSource, uint32_t nRetryAfter)
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	SetState( dtsNull );
 
@@ -216,7 +216,7 @@ BOOL CDownloadTransferED2K::OnConnected()
 
 void CDownloadTransferED2K::OnDropped()
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	if ( m_nState == dtsQueued )
 	{
@@ -731,7 +731,7 @@ BOOL CDownloadTransferED2K::SendSecondaryRequest()
 
 bool CDownloadTransferED2K::SendFragmentRequests()
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	assert( m_pClient != NULL );
 

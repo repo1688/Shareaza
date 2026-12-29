@@ -78,7 +78,7 @@ protected:
 
 // Operations
 public:
-	CQueryHit&	operator=(const CQueryHit& pOther);
+	CQueryHit&	Assign(const CQueryHit& pOther);
 	void		Delete();
 	void		Ban(int32_t nBanLength);	// Ban by host IP only
 	void		Resolve();

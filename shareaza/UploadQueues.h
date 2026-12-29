@@ -51,7 +51,7 @@ public:
 // Inline Access
 	const std::list< CUploadQueue* >& GetList() const
 	{
-		ASSUME_LOCK( m_pSection );
+		AssumeLock( m_pSection, "m_pSection" );
 		return m_pList;
 	}
 

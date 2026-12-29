@@ -54,7 +54,7 @@ CUploadTransferED2K::~CUploadTransferED2K()
 BOOL CUploadTransferED2K::Request(const Hashes::Ed2kHash& oED2K)
 {
 	assert( oED2K );
-	BOOL bSame = validAndEqual( m_oED2K, oED2K );
+	BOOL bSame = validAndEqual( m_oFile.m_oED2K, oED2K );
 
 	Cleanup( ! bSame );
 
@@ -94,7 +94,7 @@ BOOL CUploadTransferED2K::Request(const Hashes::Ed2kHash& oED2K)
 
 	if ( UploadQueues.GetPosition( this, FALSE ) < 0 && ! UploadQueues.Enqueue( this ) )
 	{
-		wprintf( L"Refusing upload of \"%s\" to %s (%s), all matching queues are full.\n", m_sName.c_str(), m_sAddress.c_str(), L"ED2K" );
+		wprintf( L"Refusing upload of \"%s\" to %s (%s), all matching queues are full.\n", m_oFile.m_sName.c_str(), m_sAddress.c_str(), L"ED2K" );
 
 		CEDPacket* pReply = CEDPacket::New( ED2K_C2C_FILENOTFOUND );
 		pReply->Write( oED2K );
@@ -108,7 +108,7 @@ BOOL CUploadTransferED2K::Request(const Hashes::Ed2kHash& oED2K)
 
 	if ( m_pBaseFile->m_nRequests++ == 0 )
 	{
-		wprintf( L"Uploading file \"%s\" to host %s...\n", m_sName.c_str(), m_sAddress.c_str() );
+		wprintf( L"Uploading file \"%s\" to host %s...\n", m_oFile.m_sName.c_str(), m_sAddress.c_str() );
 
 		PostCoreEvent( CORE_NOW_UPLOADING, 0, (uintptr_t)new std::wstring( m_pBaseFile->m_sPath ) );
 	}
@@ -324,7 +324,7 @@ BOOL CUploadTransferED2K::OnRequestParts(CEDPacket* pPacket)
 	Hashes::Ed2kHash oED2K;
 	pPacket->Read( oED2K );
 
-	if ( validAndUnequal( oED2K, m_oED2K ) )
+	if ( validAndUnequal( oED2K, m_oFile.m_oED2K ) )
 	{
 		if ( ! Request( oED2K ) ) return FALSE;
 	}
@@ -341,7 +341,7 @@ BOOL CUploadTransferED2K::OnRequestParts(CEDPacket* pPacket)
 
 	for ( int32_t nRequest = 0 ; nRequest < 3 ; nRequest++ )
 	{
-		if ( nOffset[1][nRequest] <= m_nSize )
+		if ( nOffset[1][nRequest] <= m_oFile.m_nSize )
 		{
 			// Valid (or null) request
 			if ( nOffset[0][nRequest] < nOffset[1][nRequest] )
@@ -353,7 +353,7 @@ BOOL CUploadTransferED2K::OnRequestParts(CEDPacket* pPacket)
 		else
 		{
 			// Invalid request- had an impossible range.
-			wprintf( L"Upload host %s requested an unsatisfiable range of file \"%s\".\n", m_sAddress.c_str(), m_sName.c_str() );
+			wprintf( L"Upload host %s requested an unsatisfiable range of file \"%s\".\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 			// They probably have an incorrent hash associated with a file. Calling close now
 			// will send "file not found" to stop them re-asking, then close the connection.
 			Close();
@@ -474,7 +474,7 @@ BOOL CUploadTransferED2K::ServeRequests()
 		if ( ! OpenFile() )
 		{
 			CEDPacket* pReply = CEDPacket::New( ED2K_C2C_FILENOTFOUND );
-			pReply->Write( m_oED2K );
+			pReply->Write( m_oFile.m_oED2K );
 			Send( pReply );
 
 			Cleanup();
@@ -524,8 +524,8 @@ BOOL CUploadTransferED2K::StartNextRequest()
 		Fragments::Queue::const_iterator iRequested = m_oRequested.begin();
 		if ( std::find( m_oServed.begin(), m_oServed.end(), *iRequested ) == m_oServed.end()
 			// This should be redundant (Camper)
-			&& iRequested->begin() < m_nSize
-			&& iRequested->end() <= m_nSize )
+			&& iRequested->begin() < m_oFile.m_nSize
+			&& iRequested->end() <= m_oFile.m_nSize )
 		{
 			m_nOffset = iRequested->begin();
 			m_nLength = iRequested->size();
@@ -549,7 +549,7 @@ BOOL CUploadTransferED2K::StartNextRequest()
 	m_nState	= upsUploading;
 	m_tContent	= m_pClient->m_mOutput.tLast = uv_hrtime();
 
-	wprintf( L"Sending upload content range %I64i-%I64i from \"%s\" to host %s (%s).\n", m_nOffset, m_nOffset + m_nLength - 1, m_sName.c_str(), m_sAddress.c_str(), m_sUserAgent.c_str() );
+	wprintf( L"Sending upload content range %I64i-%I64i from \"%s\" to host %s (%s).\n", m_nOffset, m_nOffset + m_nLength - 1, m_oFile.m_sName.c_str(), m_sAddress.c_str(), m_sUserAgent.c_str() );
 
 	return TRUE;
 }
@@ -585,7 +585,7 @@ BOOL CUploadTransferED2K::DispatchNextChunk()
 				// Out of memory
 				return FALSE;
 
-			pPacket->Write( m_oED2K );
+			pPacket->Write( m_oFile.m_oED2K );
 			pPacket->WriteLongLE( nOffset & 0x00000000ffffffff );
 			pPacket->WriteLongLE( ( nOffset & 0xffffffff00000000 ) >> 32 );
 			pPacket->WriteLongLE( ( nOffset + nChunk ) & 0x00000000ffffffff );
@@ -598,7 +598,7 @@ BOOL CUploadTransferED2K::DispatchNextChunk()
 				// Out of memory
 				return FALSE;
 
-			pPacket->Write( m_oED2K );
+			pPacket->Write( m_oFile.m_oED2K );
 			pPacket->WriteLongLE( (uint32_t)nOffset );
 			pPacket->WriteLongLE( (uint32_t)( nOffset + nChunk ) );
 		}
@@ -626,8 +626,8 @@ BOOL CUploadTransferED2K::DispatchNextChunk()
 
 			pHeader->nProtocol	= ED2K_PROTOCOL_EMULE;
 			pHeader->nType		= ED2K_C2C_SENDINGPART_I64;
-			pHeader->nLength	= (uint32_t)( 1 + m_oED2K.byteCount + 16 + nChunk );
-			CopyMemory( &*pHeader->pMD4.begin(), &*m_oED2K.begin(), m_oED2K.byteCount );
+			pHeader->nLength	= (uint32_t)( 1 + m_oFile.m_oED2K.byteCount + 16 + nChunk );
+			CopyMemory( &*pHeader->pMD4.begin(), &*m_oFile.m_oED2K.begin(), m_oFile.m_oED2K.byteCount );
 			pHeader->nOffset1	= nOffset;
 			pHeader->nOffset2	= nOffset + nChunk;
 
@@ -647,8 +647,8 @@ BOOL CUploadTransferED2K::DispatchNextChunk()
 
 			pHeader->nProtocol	= ED2K_PROTOCOL_EDONKEY;
 			pHeader->nType		= ED2K_C2C_SENDINGPART;
-			pHeader->nLength	= (uint32_t)( 1 + m_oED2K.byteCount + 8 + nChunk );
-			CopyMemory( &*pHeader->pMD4.begin(), &*m_oED2K.begin(), m_oED2K.byteCount );
+			pHeader->nLength	= (uint32_t)( 1 + m_oFile.m_oED2K.byteCount + 8 + nChunk );
+			CopyMemory( &*pHeader->pMD4.begin(), &*m_oFile.m_oED2K.begin(), m_oFile.m_oED2K.byteCount );
 			pHeader->nOffset1	= (uint32_t)nOffset;
 			pHeader->nOffset2	= (uint32_t)( nOffset + nChunk );
 
@@ -677,7 +677,7 @@ BOOL CUploadTransferED2K::CheckFinishedRequest()
 		!Settings.Connection.RequireForTransfers ) )
 		return FALSE;
 
-	wprintf( L"Finished uploading part of \"%s\" to %s.\n", m_sName.c_str(), m_sAddress.c_str() );
+	wprintf( L"Finished uploading part of \"%s\" to %s.\n", m_oFile.m_sName.c_str(), m_sAddress.c_str() );
 
 	m_oServed.push_back( Fragments::Fragment( m_nOffset, m_nOffset + m_nLength ) );
 	m_pBaseFile->AddFragment( m_nOffset, m_nLength );
@@ -749,7 +749,7 @@ BOOL CUploadTransferED2K::CheckRanking()
 
 			if ( UploadQueues.Check( m_pQueue ) )
 			{
-				wprintf( L"Too busy to upload \"%s\" to %s, queued at #%i of %i (\"%s\").\n", m_sName.c_str(), m_sAddress.c_str(), nPosition, m_pQueue->GetQueuedCount(), m_pQueue->m_sName.c_str() );
+				wprintf( L"Too busy to upload \"%s\" to %s, queued at #%i of %i (\"%s\").\n", m_oFile.m_sName.c_str(), m_sAddress.c_str(), nPosition, m_pQueue->GetQueuedCount(), m_pQueue->m_sName.c_str() );
 			}
 
 			pLock.Unlock();
@@ -816,7 +816,7 @@ BOOL CUploadTransferED2K::OnRequestParts64(CEDPacket* pPacket)
 	Hashes::Ed2kHash oED2K;
 	pPacket->Read( oED2K );
 
-	if ( validAndUnequal( oED2K, m_oED2K ) )
+	if ( validAndUnequal( oED2K, m_oFile.m_oED2K ) )
 	{
 		if ( ! Request( oED2K ) ) return FALSE;
 	}
@@ -833,7 +833,7 @@ BOOL CUploadTransferED2K::OnRequestParts64(CEDPacket* pPacket)
 
 	for ( int32_t nRequest = 0 ; nRequest < 3 ; nRequest++ )
 	{
-		if ( nOffset[1][nRequest] <= m_nSize )
+		if ( nOffset[1][nRequest] <= m_oFile.m_nSize )
 		{
 			// Valid (or null) request
 			if ( nOffset[0][nRequest] < nOffset[1][nRequest] )
@@ -845,7 +845,7 @@ BOOL CUploadTransferED2K::OnRequestParts64(CEDPacket* pPacket)
 		else
 		{
 			// Invalid request- had an impossible range.
-			wprintf( L"Upload host %s requested an unsatisfiable range of file \"%s\".\n", m_sAddress.c_str(), m_sName.c_str() );
+			wprintf( L"Upload host %s requested an unsatisfiable range of file \"%s\".\n", m_sAddress.c_str(), m_oFile.m_sName.c_str() );
 			// They probably have an incorrent hash associated with a file. Calling close now
 			// will send "file not found" to stop them re-asking, then close the connection.
 			Close();

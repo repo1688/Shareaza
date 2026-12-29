@@ -29,14 +29,14 @@ CDownloadTransfer::CDownloadTransfer(CDownloadSource* pSource, PROTOCOLID nProto
 	, m_pSource			( pSource )
 	, m_tSourceRequest	( 0ul )
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	m_pDownload->AddTransfer( this );
 }
 
 CDownloadTransfer::~CDownloadTransfer()
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	assert( m_pSource == NULL );
 }
@@ -52,7 +52,7 @@ CDownloadTransfer::~CDownloadTransfer()
 
 void CDownloadTransfer::Close(TRISTATE bKeepSource, uint32_t nRetryAfter)
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	if ( bKeepSource == TRI_TRUE )
 		SetState( dtsKeepSource );
@@ -102,7 +102,7 @@ void CDownloadTransfer::Boost()
 
 uint32_t CDownloadTransfer::GetAverageSpeed()
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	return m_AverageSpeed( m_pSource->m_nSpeed = GetMeasuredSpeed() );
 }
@@ -118,14 +118,14 @@ uint32_t CDownloadTransfer::GetMeasuredSpeed()
 
 CDownload* CDownloadTransfer::GetDownload() const
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 	assert( Downloads.Check( m_pDownload ) );
 	return m_pDownload;
 }
 
 CDownloadSource* CDownloadTransfer::GetSource() const
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 	assert( ! m_pSource || GetDownload()->CheckSource( m_pSource ) );
 	return m_pSource;
 }
@@ -220,7 +220,7 @@ BOOL CDownloadTransfer::OnRun()
 
 void CDownloadTransfer::SetState(int32_t nState)
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	if ( m_pSource->m_nSortOrder < ~0u )
 	{
@@ -320,7 +320,7 @@ void CDownloadTransfer::SetState(int32_t nState)
 
 bool CDownloadTransfer::ChunkifyRequest(QWORD* pnOffset, QWORD* pnLength, uint32_t nChunk, BOOL bVerifyLock) const
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	assert( pnOffset != NULL && pnLength != NULL );
 
@@ -391,7 +391,7 @@ bool CDownloadTransfer::ChunkifyRequest(QWORD* pnOffset, QWORD* pnLength, uint32
 
 blockPair CDownloadTransfer::SelectBlock(const Fragments::List& oPossible, const std::vector< bool >& pAvailable, bool bEndGame) const
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	if ( oPossible.empty() )
 		return std::make_pair( 0ull, 0ull );
@@ -409,7 +409,7 @@ blockPair CDownloadTransfer::SelectBlock(const Fragments::List& oPossible, const
 				std::make_pair( pItr->begin(), pItr->end() - pItr->begin() ) );
 		}
 
-		return oPartials[ GetRandomNum< size_t >( 0u, oPartials.size() - 1u ) ];
+		return oPartials[ (size_t)GetRandomNum( 0u, oPartials.size() - 1u ) ];
 	}
 
 	if ( pItr->begin() < Settings.Downloads.ChunkStrap )
@@ -494,7 +494,7 @@ blockPair CDownloadTransfer::SelectBlock(const Fragments::List& oPossible, const
 			
 			for ( QWORD  nCount = 0 ; nCount < nBlockCount; nCount++ )
 			{
-				QWORD nBlock = GetRandomNum< size_t >( nBlockBegin, nBlockEnd );
+				QWORD nBlock = (size_t)GetRandomNum( nBlockBegin, nBlockEnd );
 
 				if ( nBlock >= pAvailable.size() || pAvailable[ (uint32_t)nBlock ] )
 				{
@@ -518,7 +518,7 @@ blockPair CDownloadTransfer::SelectBlock(const Fragments::List& oPossible, const
 			
 			for ( QWORD  nCount = 0 ; nCount < nBlockCount; nCount++ )
 			{
-				QWORD nBlock = GetRandomNum< size_t >( nBlockBegin, nBlockEnd );
+				QWORD nBlock = (size_t)GetRandomNum( nBlockBegin, nBlockEnd );
 
 				if ( nBlock >= pAvailable.size() || pAvailable[ (uint32_t)nBlock ] )
 				{
@@ -573,7 +573,7 @@ void CDownloadTransfer::CheckRange(QWORD* nRange, QWORD* nBestRange) const
 bool CDownloadTransfer::SelectFragment(const Fragments::List& oPossible,
 	QWORD& nOffset, QWORD& nLength, bool bEndGame) const
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	blockPair oSelection( SelectBlock( oPossible, m_pAvailable, bEndGame ) );
 
@@ -585,7 +585,7 @@ bool CDownloadTransfer::SelectFragment(const Fragments::List& oPossible,
 
 bool CDownloadTransfer::UnrequestRange(QWORD /*nOffset*/, QWORD /*nLength*/, bool /* bSendCancel */)
 {
-	ASSUME_LOCK( Transfers.m_pSection );
+	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 
 	return false;
 }

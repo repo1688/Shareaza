@@ -16,7 +16,6 @@ private:
 	uint32_t		m_nMBlock;	// The size of the allocated block
 
 	CBuffer(const CBuffer&);
-	CBuffer& operator=(const CBuffer&);
 
 // Accessors
 public:
@@ -28,8 +27,9 @@ public:
 
 // Operations
 public:
-	void	Add(const void* __restrict pData, const size_t nLength) throw();		// Add data to the end of the buffer
-	void	Insert(const uint32_t nOffset, const void* __restrict pData, const size_t nLength);	// Insert the data into the buffer
+	void	Add(const void* pData, const size_t nLength) throw();
+	inline void Add(const char* pszText) throw() { Add( (const void*)pszText, strlen( pszText ) ); }		// Add data to the end of the buffer
+	void	Insert(const uint32_t nOffset, const void* pData, const size_t nLength);	// Insert the data into the buffer
 	void	Remove(const size_t nLength) throw();									// Removes data from the start of the buffer
 	uint32_t	AddBuffer(CBuffer* pBuffer, const size_t nLength);					// Copy all or part of the data in another CBuffer object into this one
 	bool	EnsureBuffer(const size_t nLength) throw();								// Tell the buffer to prepare to receive this number of additional bytes
@@ -49,7 +49,8 @@ public:
 
 	BOOL	Read(void* pData, const size_t nLength) throw();
 	BOOL    ReadLine(std::wstring& strLine, BOOL bPeek = FALSE);		// Reads until "\r\n". Encoding detection.
-	BOOL    StartsWith(const char* pszString, const size_t nLength, const BOOL bRemove = FALSE) throw();// Returns true if the buffer starts with this text
+	BOOL    StartsWith(const char* pszString, const size_t nLength, const BOOL bRemove = FALSE) throw();
+	inline BOOL StartsWith(const char* pszString) throw() { return StartsWith( pszString, strlen( pszString ), FALSE ); }// Returns true if the buffer starts with this text
 
 	// Read and write a DIME message in the buffer
 	void	WriteDIME(uint32_t nFlags, const char* pszID, size_t nIDLength, const char* pszType, size_t nTypeLength, LPCVOID pBody, size_t nBody);
@@ -70,6 +71,7 @@ public:
 
 	// Add ASCII text to the buffer
 	void	Print(const char* pszText, const size_t nLength) { Add( (void*)pszText, nLength ); }
+	void	Print(const char* pszText) { Print( pszText, strlen( pszText ) ); }
 	void	Print(const std::string& strText) { Print( strText.c_str(), strText.length() ); }
 
 	// Convert Unicode text to ASCII and add it to the buffer

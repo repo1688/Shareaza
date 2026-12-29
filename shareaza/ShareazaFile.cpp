@@ -45,7 +45,7 @@ CShareazaFile::CShareazaFile(const CShareazaFile& pFile) :
 {
 }
 
-CShareazaFile& CShareazaFile::operator=(const CShareazaFile& pFile)
+CShareazaFile& CShareazaFile::Assign(const CShareazaFile& pFile)
 {
 	m_sName = pFile.m_sName;
 	m_nSize = pFile.m_nSize;
@@ -60,7 +60,7 @@ CShareazaFile& CShareazaFile::operator=(const CShareazaFile& pFile)
 	return *this;
 }
 
-bool CShareazaFile::operator==(const CShareazaFile& pFile) const
+bool CShareazaFile::Equals(const CShareazaFile& pFile) const
 {
 	if ( this == &pFile )
 	{
@@ -68,43 +68,7 @@ bool CShareazaFile::operator==(const CShareazaFile& pFile) const
 		return true;
 	}
 
-	if ( validAndUnequal( m_nSize,  pFile.m_nSize  ) ||
-		 validAndUnequal( m_oSHA1,  pFile.m_oSHA1  ) ||
-		 validAndUnequal( m_oTiger, pFile.m_oTiger ) ||
-		 validAndUnequal( m_oED2K,  pFile.m_oED2K  ) ||
-		 validAndUnequal( m_oMD5,   pFile.m_oMD5   ) )
-	{
-		// Different sizes or hashes (excluding BitTorrent)
-		return false;
-	}
 
-	if ( validAndEqual( m_oSHA1,  pFile.m_oSHA1  ) ||
-		 validAndEqual( m_oTiger, pFile.m_oTiger ) ||
-		 validAndEqual( m_oED2K,  pFile.m_oED2K  ) ||
-		 validAndEqual( m_oMD5,   pFile.m_oMD5   ) )
-	{
-		// Same hash (excluding BitTorrent)
-		return true;
-	}
-
-	if ( validAndEqual( m_oBTH,  pFile.m_oBTH  ) &&
-		 validAndEqual( m_sName, pFile.m_sName ) )
-	{
-		// Same name and BitTorrent hash
-		return true;
-	}
-
-	// Insufficient data
-	return false;
-}
-
-bool CShareazaFile::operator!=(const CShareazaFile& pFile) const
-{
-	if ( this == &pFile )
-	{
-		// Same object
-		return false;
-	}
 
 	if ( validAndUnequal( m_nSize,  pFile.m_nSize  ) ||
 		 validAndUnequal( m_oSHA1,  pFile.m_oSHA1  ) ||

@@ -32,7 +32,7 @@ public:
 protected:
 	CDownload*					m_pDownload;
 	CDownloadSource*			m_pSource;
-	CTimeAverage< uint32_t, 2000 >	m_AverageSpeed;
+	CSpeedAverage	m_AverageSpeed;
 	std::vector< bool >			m_pAvailable;
 
 	uint64_t				m_tSourceRequest;		// When source request was last sent (ms)

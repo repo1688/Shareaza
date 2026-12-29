@@ -10,7 +10,7 @@ class CShareazaFile : public CComObject
 public:
 	CShareazaFile();
 	CShareazaFile(const CShareazaFile& pFile);
-	CShareazaFile& operator=(const CShareazaFile& pFile);
+	CShareazaFile& Assign(const CShareazaFile& pFile);
 
 	std::wstring				m_sName;	// Filename only
 	QWORD				m_nSize;	/* Size if any
@@ -49,10 +49,10 @@ public:
 	bool SplitStringToURLs(const wchar_t* pszURLs, CMapStringToFILETIME& oUrls) const;
 
 	// Are files sufficient equal?
-	bool operator==(const CShareazaFile& pFile) const;
+	bool Equals(const CShareazaFile& pFile) const;
 
 	// Are files sufficient unequal? (i.e. has diffrent sizes or hashes)
-	bool operator!=(const CShareazaFile& pFile) const;
+	
 
 	// Are some of hashes present?
 	inline bool HasHash() const

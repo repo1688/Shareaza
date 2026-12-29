@@ -54,7 +54,7 @@ void CBuffer::Align()
 // CBuffer add
 
 // Add data to the buffer
-void CBuffer::Add(const void* __restrict pData, const size_t nLength) throw()
+void CBuffer::Add(const void* pData, const size_t nLength) throw()
 {
 	// If the text is blank, don't do anything
 	if ( pData == NULL ) return;
@@ -73,7 +73,7 @@ void CBuffer::Add(const void* __restrict pData, const size_t nLength) throw()
 
 // Takes offset, a position in the memory block to insert some new memory at
 // Inserts the memory there, shifting anything after it further to the right
-void CBuffer::Insert(const uint32_t nOffset, const void* __restrict pData, const size_t nLength)
+void CBuffer::Insert(const uint32_t nOffset, const void* pData, const size_t nLength)
 {
 	assert( pData );
 	if ( pData == NULL ) return;

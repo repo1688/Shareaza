@@ -459,7 +459,9 @@ BOOL CNeighbour::OnCommonHit(CPacket* pPacket)
 
 	if ( pHits == NULL )
 	{
-		DEBUG_ONLY( pPacket->Debug( L"Malformed Hit" ) );
+		#ifdef _DEBUG
+			 pPacket->Debug( L"Malformed Hit" );
+		#endif
 		wprintf( L"Received a malformatted query hit packet from %s, ignoring.\n", m_sAddress.c_str() );
 		m_nDropCount++;
 		return TRUE; // Stay connected

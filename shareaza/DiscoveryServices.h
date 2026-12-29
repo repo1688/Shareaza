@@ -150,7 +150,6 @@ protected:
 
 private:
 	CDiscoveryServices(const CDiscoveryServices&);
-	CDiscoveryServices& operator=(const CDiscoveryServices&);
 };
 
 extern CDiscoveryServices DiscoveryServices;

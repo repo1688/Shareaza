@@ -84,6 +84,34 @@ void CQueryHashTable::Clear()
 		QueryHashMaster.Add( this );
 }
 
+inline uint32_t MergeHashBitsByValue(LPBYTE pDestPtr, uint8_t nDestByte, uint8_t nSourceByte)
+{
+	uint32_t nCleared = 0;
+	for ( uint8_t nMask = 0x01 ; nMask != 0 ; nMask <<= 1 )
+	{
+		if ( ! ( nSourceByte & nMask ) && ( nDestByte & nMask ) )
+		{
+			*pDestPtr &= ~ nMask;
+			++nCleared;
+		}
+	}
+	return nCleared;
+}
+
+inline uint32_t MergeHashBitsByScale(LPBYTE pDestPtr, uint8_t nDestByte, LPBYTE& pSourcePtr)
+{
+	uint32_t nCleared = 0;
+	for ( uint8_t nMask = 0x01 ; nMask != 0 ; nMask <<= 1 )
+	{
+		if ( *pSourcePtr++ && ( nDestByte & nMask ) )
+		{
+			*pDestPtr &= ~ nMask;
+			++nCleared;
+		}
+	}
+	return nCleared;
+}
+
 //////////////////////////////////////////////////////////////////////
 // CQueryHashTable merge tables
 
@@ -102,16 +130,7 @@ bool CQueryHashTable::Merge(const CQueryHashTable* pSource)
 			uint8_t nSourceByte = *pSourcePtr;
 			uint8_t nDestByte = *pDestPtr;
 
-#define DO_MERGE(MASKVAL) \
-			if ( ! ( nSourceByte & MASKVAL ) && ( nDestByte & MASKVAL ) ) \
-			{ \
-				*pDestPtr &= ~ MASKVAL; \
-				++m_nCount; \
-			}
-
-			DO_MERGE(0x01); DO_MERGE(0x02); DO_MERGE(0x04); DO_MERGE(0x08);
-			DO_MERGE(0x10); DO_MERGE(0x20); DO_MERGE(0x40); DO_MERGE(0x80);
-#undef DO_MERGE
+m_nCount += MergeHashBitsByValue( pDestPtr, nDestByte, nSourceByte );
 
 			++pSourcePtr;
 			++pDestPtr;
@@ -206,16 +225,7 @@ bool CQueryHashTable::Merge(const CQueryHashGroup* pSource)
 		{
 			uint8_t nDestByte = *pDestPtr;
 
-#define DO_MERGE(MASKVAL) \
-			if ( *pSourcePtr++ && ( nDestByte & MASKVAL ) ) \
-			{ \
-				*pDestPtr &= ~ MASKVAL; \
-				m_nCount++; \
-			}
-
-			DO_MERGE(0x01); DO_MERGE(0x02); DO_MERGE(0x04); DO_MERGE(0x08);
-			DO_MERGE(0x10); DO_MERGE(0x20); DO_MERGE(0x40); DO_MERGE(0x80);
-#undef DO_MERGE
+m_nCount += MergeHashBitsByScale( pDestPtr, nDestByte, pSourcePtr );
 
 			++pDestPtr;
 		}

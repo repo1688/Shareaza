@@ -97,8 +97,8 @@ namespace
 			return;
 		wchar_t szToken[ 128 ] = {};
 		wchar_t szPipe[ 512 ] = {};
-		if ( fgetws( szToken, _countof( szToken ), pFile ) &&
-			 fgetws( szPipe, _countof( szPipe ), pFile ) )
+		if ( fgetws( szToken, std::size( szToken ), pFile ) &&
+			 fgetws( szPipe, std::size( szPipe ), pFile ) )
 		{
 			std::wstring sLine1( szToken );
 			while ( ! sLine1.empty() && ( sLine1.back() == L'\n' || sLine1.back() == L'\r' ) )

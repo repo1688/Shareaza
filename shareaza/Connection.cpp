@@ -195,10 +195,10 @@ BOOL CConnection::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 	}
 
 	// Disables the Nagle algorithm for send coalescing
-	VERIFY( setsockopt( m_hSocket, IPPROTO_TCP, TCP_NODELAY, "\x01", 1 ) == 0 );
+	Verify( setsockopt( m_hSocket, IPPROTO_TCP, TCP_NODELAY, "\x01", 1 ) == 0 );
 
 	// Allows the socket to be bound to an address that is already in use
-	VERIFY( setsockopt( m_hSocket, SOL_SOCKET, SO_REUSEADDR, "\x01", 1 ) == 0 );
+	Verify( setsockopt( m_hSocket, SOL_SOCKET, SO_REUSEADDR, "\x01", 1 ) == 0 );
 
 	// Choose asynchronous, non-blocking reading and writing on our new socket
 	u_long dwValue = 1;
@@ -294,7 +294,7 @@ BOOL CConnection::ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort)
 	// Disables the Nagle algorithm for send coalescing
 
 	// Allows the socket to be bound to an address that is already in use
-	VERIFY( setsockopt( m_hSocket, SOL_SOCKET, SO_REUSEADDR, "\x01", 1 ) == 0 );
+	Verify( setsockopt( m_hSocket, SOL_SOCKET, SO_REUSEADDR, "\x01", 1 ) == 0 );
 
 	// Choose asynchronous, non-blocking reading and writing on our new socket
 	u_long dwValue = 1;
@@ -571,7 +571,7 @@ BOOL CConnection::SSLConnectTo(const IN6_ADDR* pAddress, uint16_t nPort)
 	// Disables the Nagle algorithm for send coalescing
 
 	// Allows the socket to be bound to an address that is already in use
-	VERIFY(setsockopt(m_hSocket, SOL_SOCKET, SO_REUSEADDR, "\x01", 1) == 0);
+	Verify(setsockopt(m_hSocket, SOL_SOCKET, SO_REUSEADDR, "\x01", 1) == 0);
 
 	// Choose asynchronous, non-blocking reading and writing on our new socket
 	u_long dwValue = 1;
@@ -1369,9 +1369,9 @@ void CConnection::SendHTML(HttpPage nPage)
 	Write( oPage.pszStatus );
 
 	if ( nPage == httpPageBusy )
-		Write( _P("Retry-After: 30\r\n") );
+		Write( "Retry-After: 30\r\n" );
 
-	Write( _P("Content-Type: text/plain; charset=utf-8\r\n") );
+	Write( "Content-Type: text/plain; charset=utf-8\r\n" );
 
 	std::string strBodyUTF8 = UTF8Encode( oPage.pszBody );
 
