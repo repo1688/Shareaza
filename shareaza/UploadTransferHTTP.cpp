@@ -10,7 +10,6 @@
 #include "UploadTransferHTTP.h"
 #include "TransferFile.h"
 #include "Transfers.h"
-#include "Remote.h"
 #include "Buffer.h"
 #include "Schema.h"
 #include "XML.h"
@@ -295,13 +294,13 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 	if ( Uploads.EnforcePerHostLimit( this, TRUE ) )
 	{
 		// Too many connections from same host
-		SendResponse( IDR_HTML_BUSY, TRUE );
+		SendResponse( httpPageBusy, TRUE );
 		wprintf( L"Refusing upload of \"%s\" to %s (%s), too many concurrent from host.\n", m_sName.c_str(), m_sAddress.c_str(), m_sUserAgent.c_str() );
 		return TRUE;
 	}
 	else if ( Security.IsClientBanned( m_sUserAgent ) )
 	{
-		SendResponse( IDR_HTML_BROWSER );
+		SendResponse( httpPageOk );
 		Remove( FALSE, L"Client %s has a prohibited user agent \"%s\", banning." );
 		return FALSE;
 	}
@@ -310,7 +309,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		// Check for non-shareaza clients spoofing a Shareaza user agent
 		if ( m_bNotShareaza )
 		{
-			SendResponse( IDR_HTML_FILENOTFOUND );
+			SendResponse( httpPageFileNotFound );
 			Remove( FALSE, L"Client %s has a prohibited user agent \"%s\", banning." );
 			return FALSE;
 		}
@@ -333,61 +332,25 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		m_nGnutella |= 3;
 	}
 
-	CBuffer pResponse;
-	std::wstring sHeader;
-	if ( ResourceRequest( m_sRequest, pResponse, sHeader ) )
-	{
-		m_nBandwidth = 0;
-
-		Write( _P("HTTP/1.1 200 OK\r\n") );
-		SendDefaultHeaders();
-		std::wstring strLength;
-		strLength = std::format( L"Content-Length: {}\r\n",  pResponse.m_nLength  );
-		Write( strLength );
-		if ( ! sHeader.empty() )
-			Write( sHeader );
-		Write( _P("\r\n") );
-
-		LogOutgoing();
-
-		Write( &pResponse );
-
-		StartSending( upsResponse );
-
-		return TRUE;
-	}
-	else if ( m_sRequest == L"/" || m_sRequest == L"/gnutella/browse/v1" )
+	if ( m_sRequest == L"/" || m_sRequest == L"/gnutella/browse/v1" )
 	{
 		// Requests for "/" or the browse path are handled the same way
 
 		if ( m_nAccept == 0 && m_sRequest == L"/" )
 		{
-			SendResponse( IDR_HTML_ABOUT );
-			wprintf( L"Sending default HTML response to upload host %s (%s).\n", m_sAddress.c_str(), m_sUserAgent.c_str() );
+			SendResponse( httpPageOk );
+			wprintf( L"Sending default response to upload host %s (%s).\n", m_sAddress.c_str(), m_sUserAgent.c_str() );
 		}
 		else if ( ( m_nAccept == 0 && ! Settings.Community.ServeFiles ) ||
 				  ( m_nAccept == 1 && ! Settings.Community.ServeFiles ) ||
 				  ( m_nAccept == 2 && ! Settings.Community.ServeProfile && ! Settings.Community.ServeFiles ) ||
 				  ( ! RequestHostBrowse() ) )
 		{
-			SendResponse( IDR_HTML_ABOUT );
+			SendResponse( httpPageOk );
 			wprintf( L"Denied browse user request from %s.\n", m_sAddress.c_str() );
 		}
 
 		return TRUE;
-	}
-	else if ( ::StartsWith( m_sRequest, _P(L"/remote") ) )
-	{
-		// A web client can start requesting remote pages on the same keep-alive
-		// connection after previously requesting other system objects
-
-		if ( Settings.Remote.Enable )
-		{
-			Prefix( _P("GET /remote/ HTTP/1.1\r\n\r\n") );
-			new CRemote( this );
-			Remove( FALSE );
-			return FALSE;
-		}
 	}
 	else if ( ::StartsWith( m_sRequest, _P(L"/gnutella/metadata/v1?urn:") ) && Settings.Uploads.ShareMetadata )
 	{
@@ -427,7 +390,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 	else if ( Security.IsAgentBlocked( m_sUserAgent ) )
 	{
 		if ( m_sName.empty() ) m_sName = L"file";
-		SendResponse( IDR_HTML_BROWSER );
+		SendResponse( httpPageOk );
 		wprintf( L"Upload host %s is on the user-agent block list, denying request.\n", m_sAddress.c_str(), m_sName.c_str() );
 		Security.Complain( &m_pHost.sin_addr );
 		if ( m_sUserAgent.find(  L"Mozilla"  ) != std::wstring::npos ) return TRUE;
@@ -446,16 +409,16 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 			if ( oLock.Lock( 1000 ) )
 			{
 				if ( LibraryMaps.LookupFileByURN( pszURN, TRUE, TRUE ) )
-					SendResponse( IDR_HTML_DISABLED );
+					SendResponse( httpPageDisabled );
 				else
 					// Network is disabled, but we don't have the file anyway.
-					SendResponse( IDR_HTML_FILENOTFOUND );
+					SendResponse( httpPageFileNotFound );
 			}
 			else
-				SendResponse( IDR_HTML_BUSY );
+				SendResponse( httpPageBusy );
 		}
 		else
-			SendResponse( IDR_HTML_DISABLED );
+			SendResponse( httpPageDisabled );
 
 		wprintf( L"Refusing upload to %s (%s), network disabled.\n", m_sAddress.c_str(), m_sUserAgent.c_str() );
 		if ( IsIPv6Host() )
@@ -600,12 +563,12 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 
 	if ( bBusy )
 	{
-		SendResponse( IDR_HTML_BUSY );
+		SendResponse( httpPageBusy );
 		wprintf( L"Refusing upload of \"%s\" to %s, Library is busy.\n", m_sName.c_str(), m_sAddress.c_str() );
 	}
 	else
 	{
-		SendResponse( IDR_HTML_FILENOTFOUND );
+		SendResponse( httpPageFileNotFound );
 		wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), m_sName.c_str() );
 	}
 
@@ -631,7 +594,7 @@ BOOL CUploadTransferHTTP::RequestSharedFile(CLibraryFile* pFile, CRazaSingleLock
 	if ( ! RequestComplete( pFile ) )
 	{
 		oLibraryLock.Unlock();
-		SendResponse( IDR_HTML_HASHMISMATCH );
+		SendResponse( httpPageHashMismatch );
 		wprintf( L"Upload host %s requested \"%s\" with different SHA1.\n", m_sAddress.c_str(), m_sName.c_str() );
 		return TRUE;
 	}
@@ -639,7 +602,7 @@ BOOL CUploadTransferHTTP::RequestSharedFile(CLibraryFile* pFile, CRazaSingleLock
 	if ( IsNetworkDisabled() )
 	{
 		oLibraryLock.Unlock();
-		SendResponse( IDR_HTML_DISABLED );
+		SendResponse( httpPageDisabled );
 		wprintf( L"Refusing upload to %s (%s), network disabled.\n", m_sAddress.c_str(), m_sName.c_str() );
 		return TRUE;
 	}
@@ -650,7 +613,7 @@ BOOL CUploadTransferHTTP::RequestSharedFile(CLibraryFile* pFile, CRazaSingleLock
 		if ( m_sName.empty() ) m_sName = m_oSHA1.toUrn();
 
 		oLibraryLock.Unlock();
-		SendResponse( IDR_HTML_FILENOTFOUND );
+		SendResponse( httpPageFileNotFound );
 		wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), m_sName.c_str() );
 		return TRUE;
 	}
@@ -670,7 +633,7 @@ BOOL CUploadTransferHTTP::RequestSharedFile(CLibraryFile* pFile, CRazaSingleLock
 	if ( m_nOffset >= m_nSize || m_nOffset + m_nLength > m_nSize )
 	{
 		oLibraryLock.Unlock();
-		SendResponse( IDR_HTML_BADRANGE );
+		SendResponse( httpPageBadRange );
 		wprintf( L"Upload host %s requested an unsatisfiable range of file \"%s\".\n", m_sAddress.c_str(), m_sName.c_str() );
 		return TRUE;
 	}
@@ -702,7 +665,7 @@ BOOL CUploadTransferHTTP::RequestPartialFile(CDownload* pDownload)
 
 	if ( ! RequestPartial( pDownload ) )
 	{
-		SendResponse( IDR_HTML_HASHMISMATCH );
+		SendResponse( httpPageHashMismatch );
 		wprintf( L"Upload host %s requested \"%s\" with different SHA1.\n", m_sAddress.c_str(), m_sName.c_str() );
 		return TRUE;
 	}
@@ -747,7 +710,7 @@ BOOL CUploadTransferHTTP::RequestPartialFile(CDownload* pDownload)
 		}
 		else
 		{
-			SendResponse( IDR_HTML_FILENOTFOUND );
+			SendResponse( httpPageFileNotFound );
 			wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), m_sName.c_str() );
 			return TRUE;
 		}
@@ -902,7 +865,7 @@ BOOL CUploadTransferHTTP::QueueRequest()
 	else
 	{
 		// 		IDS_UPLOAD_BUSY_QUEUE : IDS_UPLOAD_BUSY_OLD ) ), m_sName.c_str(), m_sAddress.c_str(), m_sUserAgent.c_str() );  // 日志 API 已随 MFC 日志系统移除
-		SendResponse( IDR_HTML_BUSY, TRUE );
+		SendResponse( httpPageBusy, TRUE );
 	}
 
 	return TRUE;
@@ -1069,7 +1032,7 @@ BOOL CUploadTransferHTTP::OpenFileSendHeaders()
 {
 	if ( ! OpenFile() )
 	{
-		SendResponse( IDR_HTML_FILENOTFOUND );
+		SendResponse( httpPageFileNotFound );
 
 		return TRUE;
 	}
@@ -1324,7 +1287,7 @@ BOOL CUploadTransferHTTP::RequestTigerTreeRaw(const CTigerTree* pTigerTree, BOOL
 		ClearHashes();
 		m_sLocations.clear();
 
-		SendResponse( IDR_HTML_FILENOTFOUND, TRUE );
+		SendResponse( httpPageFileNotFound, TRUE );
 		wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), m_sName.c_str() );
 
 		return TRUE;
@@ -1381,7 +1344,7 @@ BOOL CUploadTransferHTTP::RequestTigerTreeRaw(const CTigerTree* pTigerTree, BOOL
 		ClearHashes();
 		m_sLocations.clear();
 
-		SendResponse( IDR_HTML_BADRANGE, TRUE );
+		SendResponse( httpPageBadRange, TRUE );
 		wprintf( L"Upload host %s requested an unsatisfiable range of file \"%s\".\n", m_sAddress.c_str(), m_sName.c_str() );
 	}
 
@@ -1454,7 +1417,7 @@ BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int
 		ClearHashes();
 		m_sLocations.clear();
 
-		SendResponse( IDR_HTML_FILENOTFOUND, TRUE );
+		SendResponse( httpPageFileNotFound, TRUE );
 		wprintf( L"Upload host %s requested unknown or unavailable object \"%s\".\n", m_sAddress.c_str(), m_sName.c_str() );
 
 		return TRUE;
@@ -1511,7 +1474,7 @@ BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int
 		ClearHashes();
 		m_sLocations.clear();
 
-		SendResponse( IDR_HTML_BADRANGE, TRUE );
+		SendResponse( httpPageBadRange, TRUE );
 		wprintf( L"Upload host %s requested an unsatisfiable range of file \"%s\".\n", m_sAddress.c_str(), m_sName.c_str() );
 	}
 
@@ -1612,29 +1575,25 @@ BOOL CUploadTransferHTTP::RequestHostBrowse()
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferHTTP formatted response
 
-void CUploadTransferHTTP::SendResponse(UINT nResourceID, BOOL bFileHeaders)
+void CUploadTransferHTTP::SendResponse(HttpPage nPage, BOOL bFileHeaders)
 {
 	m_nBandwidth = 0;
 
-	std::wstring strResponse;
-	std::wstring strBody = LoadRichHTML( nResourceID, strResponse, this );
+	const HttpResponse& oPage = HttpPageResponse( nPage );
 
-	if ( strResponse.empty() )
-		Write( _P("HTTP/1.1 200 OK\r\n") );
-	else
-		Write( L"HTTP/1.1 " + strResponse );
+	Write( oPage.pszStatus );
 
 	SendDefaultHeaders();
 
 	if ( bFileHeaders )
 		SendFileHeaders();
 
-	if ( nResourceID == IDR_HTML_BUSY )
+	if ( nPage == httpPageBusy )
 		Write( _P("Retry-After: 30\r\n") );
 
-	Write( _P("Content-Type: text/html\r\n") );
+	Write( _P("Content-Type: text/plain; charset=utf-8\r\n") );
 
-	std::string strBodyUTF8 = UTF8Encode( strBody );
+	std::string strBodyUTF8 = UTF8Encode( oPage.pszBody );
 
 	std::wstring strLength;
 	strLength = std::format( L"Content-Length: {}\r\n\r\n",  strBodyUTF8.length()  );

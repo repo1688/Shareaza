@@ -135,7 +135,6 @@ set(SHAREAZA_SOURCES
     QueryKeys.cpp
     QuerySearch.cpp
     Registry.cpp
-    Remote.cpp
     ResultFilters.cpp
     RouteCache.cpp
     Scheduler.cpp

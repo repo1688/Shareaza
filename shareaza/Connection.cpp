@@ -1362,22 +1362,18 @@ BOOL CConnection::SendMyAddress()
 	return FALSE;
 }
 
-void CConnection::SendHTML(UINT nResourceID)
+void CConnection::SendHTML(HttpPage nPage)
 {
-	std::wstring strResponse;
-	std::wstring strBody = LoadRichHTML( nResourceID, strResponse );
+	const HttpResponse& oPage = HttpPageResponse( nPage );
 
-	if ( strResponse.empty() )
-		Write( _P("HTTP/1.1 200 OK\r\n") );
-	else
-		Write( L"HTTP/1.1 " + strResponse );
+	Write( oPage.pszStatus );
 
-	if ( nResourceID == IDR_HTML_BUSY )
+	if ( nPage == httpPageBusy )
 		Write( _P("Retry-After: 30\r\n") );
 
-	Write( _P("Content-Type: text/html\r\n") );
+	Write( _P("Content-Type: text/plain; charset=utf-8\r\n") );
 
-	std::string strBodyUTF8 = UTF8Encode( strBody );
+	std::string strBodyUTF8 = UTF8Encode( oPage.pszBody );
 
 	std::wstring strLength;
 	strLength = std::format( L"Content-Length: {}\r\n\r\n",  strBodyUTF8.length()  );

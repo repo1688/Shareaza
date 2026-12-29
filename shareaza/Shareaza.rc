@@ -60,8 +60,6 @@ BEGIN
     "#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_ENU)\r\n"
     "LANGUAGE LANG_ENGLISH, SUBLANG_NEUTRAL\r\n"
     "#pragma code_page(1252)\r\n"
-    "#include ""Res\\Shareaza.rc2""  // non-Microsoft Visual C++ edited resources\r\n"
-    "#include ""afxres.rc""         // Standard components\r\n"
     "#endif\r\n"
     "\r\n"
     "\0"
@@ -267,22 +265,6 @@ END
 
 /////////////////////////////////////////////////////////////////////////////
 //
-// HTML
-//
-
-IDR_HTML_FILENOTFOUND   HTML                    "Res\\FileNotFound.htm"
-
-IDR_HTML_HASHMISMATCH   HTML                    "Res\\HashMismatch.htm"
-
-IDR_HTML_BUSY           HTML                    "Res\\Busy.htm"
-
-IDR_HTML_BADRANGE       HTML                    "Res\\BadRange.htm"
-
-IDR_HTML_DISABLED       HTML                    "Res\\Disabled.htm"
-
-
-/////////////////////////////////////////////////////////////////////////////
-//
 // Dialog Info
 //
 
@@ -316,20 +298,6 @@ IDR_HTML_DISABLED       HTML                    "Res\\Disabled.htm"
 
 
 
-/////////////////////////////////////////////////////////////////////////////
-//
-// PNG
-//
-
-IDR_HOME_HEADER_1       PNG                     "Res\\HomeHeader.1.png"
-
-IDR_HOME_HEADER_2       PNG                     "Res\\HomeHeader.2.png"
-
-
-
-
-
-
 
 
 
@@ -353,7 +321,6 @@ IDR_HOME_HEADER_2       PNG                     "Res\\HomeHeader.2.png"
 #if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_ENU)
 LANGUAGE LANG_ENGLISH, SUBLANG_NEUTRAL
 #pragma code_page(1252)
-#include "Res\Shareaza.rc2"  // non-Microsoft Visual C++ edited resources
 // MFC standard resources removed with MFC
 #endif
 

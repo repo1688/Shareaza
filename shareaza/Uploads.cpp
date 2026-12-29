@@ -12,7 +12,6 @@
 #include "Buffer.h"
 #include "Transfers.h"
 #include "Neighbours.h"
-#include "Remote.h"
 
 CUploads Uploads;
 
@@ -404,25 +403,6 @@ BOOL CUploads::OnAccept(CConnection* pConnection)
 	CRazaSingleLock oTransfersLock( &Transfers.m_pSection );
 	if ( oTransfersLock.Lock( 250 ) )
 	{
-		if ( pConnection->StartsWith( _P("GET /remote/") ) ||
-			// The user entered the remote page into a browser, but forgot the trailing '/'
-			 pConnection->StartsWith( _P("GET /remote HTTP") ) )
-		{
-			if ( Settings.Remote.Enable )
-			{
-				if ( new CRemote( pConnection ) )
-				{
-					return FALSE;
-				}
-			}
-			
-			wprintf( L"Rejecting incoming connection from %s, remote interface disabled.\n", pConnection->m_sAddress.c_str() );
-
-			pConnection->SendHTML( IDR_HTML_FILENOTFOUND );
-			pConnection->DelayClose( L"Closed connection with neighbour %s." );
-			return TRUE;
-		}
-
 		if ( CUploadTransfer* pUpload = new CUploadTransferHTTP() )
 		{
 			for ( auto it = m_pList.begin(); it != m_pList.end(); )
@@ -440,7 +420,7 @@ BOOL CUploads::OnAccept(CConnection* pConnection)
 	else
 		wprintf( L"Rejecting %s connection from %s, network core overloaded.\n", L"incoming", pConnection->m_sAddress.c_str() );
 
-	pConnection->SendHTML( IDR_HTML_BUSY );
+	pConnection->SendHTML( httpPageBusy );
 	pConnection->DelayClose( L"Closed connection with neighbour %s." );
 	return TRUE;
 }

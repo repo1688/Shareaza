@@ -367,14 +367,6 @@ public:
 		uint32_t		RewardQueuePercentage;		// The percentage of each reward queue reserved for uploaders
 	} Uploads;
 
-	struct sRemote
-	{
-		bool		Enable;
-		std::wstring		Username;
-		std::wstring		Password;
-	} Remote;
-
-
 	struct sLive
 	{
 		uint32_t		BandwidthScale;				// Monitor slider settings

@@ -78,7 +78,7 @@ public:
 	BOOL ReadHeaders();		// Read text headers sitting in the input buffer
 	BOOL SendMyAddress();	// If we are listening on a port, tell the other computer our IP address and port number
 
-	void SendHTML(UINT nResourceID);
+	void SendHTML(HttpPage nPage);
 	void LogOutgoing();
 
 	// True if the socket is valid, false if its closed

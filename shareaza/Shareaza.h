@@ -225,12 +225,24 @@ BOOL DeleteFileEx(const wchar_t* szFileName, BOOL bShared, BOOL bToRecycleBin, B
 // Delete postponed file
 void PurgeDeletes();
 
-// Loads RT_HTML or RT_GZIP resource as string
-std::wstring LoadHTML(HINSTANCE hInstance, UINT nResourceID);
-std::wstring LoadRichHTML(UINT nResourceID, std::wstring& strResponse, CShareazaFile* pFile = NULL);
+// Static HTTP response text for upload-side status pages (no embedded web UI)
+enum HttpPage
+{
+	httpPageOk,
+	httpPageFileNotFound,
+	httpPageHashMismatch,
+	httpPageBusy,
+	httpPageBadRange,
+	httpPageDisabled
+};
 
-// Loads well-known resource for HTTP-uploading
-bool ResourceRequest(const std::wstring& strPath, CBuffer& pResponse, std::wstring& sHeader);
+struct HttpResponse
+{
+	const wchar_t* pszStatus;
+	const wchar_t* pszBody;
+};
+
+const HttpResponse& HttpPageResponse(HttpPage nPage);
 
 // Mark file as downloaded from Internet (using NTFS stream)
 bool MarkFileAsDownload(const std::wstring& sFilename);

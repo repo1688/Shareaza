@@ -22,5 +22,6 @@
 * 绝对禁用C++的高级特征，比如Lambda表达式、模板元编程、运算符重载、虚函数、多重继承、RAII等及其他高级特征，已经在用的应该逐渐重构
 * 任何重构功能都绝对不能负面影响上传和下载功能，也绝对不能负面影响稳定性
 * 大型任务结束使用【一号链接】【magnet:?xt=urn:bitprint:PJRBGAZHZYSWFJJTGK7G7CINPOG4ACXM.B6YEYQHF2K4UMSFFWR4MVK6MTUTQ52MXRMTQVJA&xt=urn:ed2khash:e465db484c7ee2f5737af018b92a5e69&dn=Shareaza_2.7.10.2_x64.exe&xl=7437220】验证功能
-* 绝对不能自建兼容封装，必要的时候用原生方法
+* 绝对不能自建兼容封装作为最终交付，但作为中间状态能允许，必要的时候用原生方法
+* 【二号链接】【magnet:?xt=urn:btih:55d51d75bb21ef9fc848e5f54885e30920b99611&xt=urn:ed2khash:353e01d6c4f6fbe312e18b62334754d3&dn=zh-cn_windows_11_business_editions_version_26h2_updated_dec_2026_arm64_dvd_700bcea0.iso&xl=9294610432】此链接不自动启动，一般手动指定测试
 * 验证功能成功后提交git或svn

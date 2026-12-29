@@ -353,10 +353,6 @@ void CSettings::Load()
 	Add( L"Uploads", L"ShareTiger", &Uploads.ShareTiger, true );
 	Add( L"Uploads", L"ThrottleMode", &Uploads.ThrottleMode, true );
 
-	Add( L"Remote", L"Enable", &Remote.Enable, true );
-	Add( L"Remote", L"Password", &Remote.Password );
-	Add( L"Remote", L"Username", &Remote.Username );
-
 	Add( L"Experimental", L"EnableDIPPSupport", &Experimental.EnableDIPPSupport, false );
 
 

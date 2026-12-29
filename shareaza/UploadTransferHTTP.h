@@ -61,7 +61,7 @@ protected:
 	void	SendDefaultHeaders();
 	void	SendFileHeaders();
 	void	OnCompleted();
-	void	SendResponse(UINT nResourceID, BOOL bFileHeaders = FALSE);
+	void	SendResponse(HttpPage nPage, BOOL bFileHeaders = FALSE);
 
 	virtual BOOL	OnRun();
 	virtual void	OnDropped();
