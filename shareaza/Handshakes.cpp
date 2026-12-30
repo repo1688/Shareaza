@@ -68,7 +68,7 @@ BOOL CHandshakes::Listen()
 	else
 	{
 		// Set the exclusive address option
-		Verify( setsockopt( m_hSocket, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, "\x01", 1 ) == 0 );
+		Verify( RazaSetExclusiveAddr( m_hSocket ) == 0 );
 	}
 
 	// First attempt to bind socket
@@ -328,7 +328,7 @@ void CHandshakes::RunHandshakes()
 BOOL CHandshakes::AcceptConnection()
 {
 	SOCKADDR_IN pHost = { AF_INET };
-	SOCKET hSocket = CNetwork::AcceptSocket( m_hSocket, &pHost, AcceptCheck );
+	SOCKET hSocket = CNetwork::AcceptSocket( m_hSocket, &pHost );
 	if ( hSocket == INVALID_SOCKET )
 		return FALSE;
 	
@@ -358,7 +358,7 @@ BOOL CHandshakes::AcceptConnection()
 BOOL CHandshakes::AcceptConnectionIPv6()
 {
 	SOCKADDR_IN6 pHost = { AF_INET6 };
-	SOCKET hSocket = CNetwork::AcceptSocket( m_hSocketIPv6, &pHost, AcceptCheck );
+	SOCKET hSocket = CNetwork::AcceptSocket( m_hSocketIPv6, &pHost );
 	if ( hSocket == INVALID_SOCKET )
 		return FALSE;
 
@@ -392,29 +392,34 @@ BOOL CHandshakes::AcceptConnectionIPv6()
 //////////////////////////////////////////////////////////////////////
 // CHandshakes inbound connection security check callback
 
-// This is the WSAAccept condition function, that's why it has so many weird parameters
-// Makes sure we know the remote IP address, and it's not on the security watch list
-// Returns CF_ACCEPT or CF_REJECT to tell WSAAccept what to do
+#if defined(_WIN32)
+// WSAAccept condition callback: reject unknown or denied peer addresses.
 int32_t CALLBACK CHandshakes::AcceptCheck(IN LPWSABUF lpCallerId,
 	IN LPWSABUF /*lpCallerData*/, IN OUT LPQOS /*lpSQOS*/, IN OUT LPQOS /*lpGQOS*/,
 	IN LPWSABUF /*lpCalleeId*/, IN LPWSABUF /*lpCalleeData*/, OUT GROUP FAR * /*g*/,
 	IN DWORD_PTR /*dwCallbackData*/)
 {
-	// If the address of the remote computer is unknown or too short, reject the connection
-	if ( lpCallerId == NULL )                    return CF_REJECT; // WSAAccept didn't get the remote computer's IP and port
-	if ( lpCallerId->len < sizeof(SOCKADDR_IN) ) return CF_REJECT; // The IP and port aren't long enough
-
-	// Copy out the IP address and port number of the remote computer
-	const SOCKADDR_IN* pHost = (const SOCKADDR_IN*)lpCallerId->buf;
-	
-	// If the remote computer's IP address is on the list of blocked IPs
-	if ( Security.IsDenied( &pHost->sin_addr ) )
-	{
+	if ( lpCallerId == NULL || lpCallerId->buf == NULL ||
+		 lpCallerId->len < sizeof(SOCKADDR_IN) )
 		return CF_REJECT;
+
+	const SOCKADDR* pSockAddr = (const SOCKADDR*)lpCallerId->buf;
+	if ( pSockAddr->sa_family == AF_INET6 && lpCallerId->len >= sizeof(SOCKADDR_IN6) )
+	{
+		const SOCKADDR_IN6* pHost6 = (const SOCKADDR_IN6*)pSockAddr;
+		if ( Security.IsDenied( &pHost6->sin6_addr ) )
+			return CF_REJECT;
+	}
+	else
+	{
+		const SOCKADDR_IN* pHost = (const SOCKADDR_IN*)pSockAddr;
+		if ( Security.IsDenied( &pHost->sin_addr ) )
+			return CF_REJECT;
 	}
 
 	return CF_ACCEPT;
 }
+#endif
 
 //////////////////////////////////////////////////////////////////////
 // CHandshakes update stable state

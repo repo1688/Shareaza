@@ -13,7 +13,7 @@ public:
 	CUVWakeup();
 	~CUVWakeup();
 
-	void Watch(SOCKET hSocket, HANDLE hWakeup, int nEvents);
+	void Watch(SOCKET hSocket, RazaEvent hWakeup, int nEvents);
 	void Unwatch(SOCKET hSocket);
 	void Clear();
 
@@ -21,7 +21,7 @@ private:
 	struct Entry
 	{
 		SOCKET		hSocket;
-		HANDLE		hWakeup;
+		RazaEvent	hWakeup;
 		int			nEvents;
 		uv_poll_t*	poll;
 	};
@@ -29,7 +29,7 @@ private:
 	// Owned exclusively by the UVLoop thread
 	std::unordered_map< SOCKET, Entry > m_entries;
 
-	void WatchOnLoop(SOCKET hSocket, HANDLE hWakeup, int nEvents);
+	void WatchOnLoop(SOCKET hSocket, RazaEvent hWakeup, int nEvents);
 	void UnwatchOnLoop(SOCKET hSocket);
 	void ClearOnLoop();
 	static void WatchThunk(void* pContext);
@@ -65,7 +65,7 @@ private:
 	uv_loop_t m_loop;
 	uv_async_t m_async;
 	uv_thread_t m_thread;
-	HANDLE m_hReady;
+	RazaEvent m_hReady;
 	std::atomic<bool> m_bRunning;
 	std::atomic<bool> m_bReady;
 	std::mutex m_queueSection;

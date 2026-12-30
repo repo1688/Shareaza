@@ -96,7 +96,6 @@ BOOL CDatagrams::Listen()
 		return TRUE;
 
 	const BOOL bBoradcast = TRUE;
-	const BOOL bExclusive = TRUE;
 
 	m_hSocket[ 0 ] = socket( PF_INET, SOCK_DGRAM, IPPROTO_UDP );
 	if ( m_hSocket[ 0 ] == INVALID_SOCKET )	// Now, make sure it has been created
@@ -123,7 +122,7 @@ BOOL CDatagrams::Listen()
 		else
 		{
 			// Set the exclusive address option
-			Verify( setsockopt( m_hSocket[ 0 ], SOL_SOCKET, SO_EXCLUSIVEADDRUSE, (const char*)&bExclusive, sizeof( bExclusive ) ) == 0 );
+			Verify( RazaSetExclusiveAddr( m_hSocket[ 0 ] ) == 0 );
 		}
 	}
 	else if ( Network.Resolve( Settings.Connection.OutHost.c_str(), Settings.Connection.InPort, &saHost ) )
@@ -138,7 +137,7 @@ BOOL CDatagrams::Listen()
 		else
 		{
 			// Set the exclusive address option
-			Verify( setsockopt( m_hSocket[ 0 ], SOL_SOCKET, SO_EXCLUSIVEADDRUSE, (const char*)&bExclusive, sizeof( bExclusive ) ) == 0 );
+			Verify( RazaSetExclusiveAddr( m_hSocket[ 0 ] ) == 0 );
 		}
 	}
 

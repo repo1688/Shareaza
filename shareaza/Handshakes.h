@@ -38,8 +38,11 @@ protected:
 	
 	void RunStableUpdate();				// Update the discovery services (do)
 
+#if defined(_WIN32)
 	// Tell WSAAccept if we want to accept a connection from a computer that just called us
 	static int32_t CALLBACK AcceptCheck(IN LPWSABUF lpCallerId, IN LPWSABUF lpCallerData, IN OUT LPQOS lpSQOS, IN OUT LPQOS lpGQOS, IN LPWSABUF lpCalleeId, IN LPWSABUF lpCalleeData, OUT GROUP FAR * g, IN DWORD_PTR dwCallbackData);
+	friend class CNetwork;
+#endif
 
 public:
 	// True if the socket is valid, false if its closed

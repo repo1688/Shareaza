@@ -293,7 +293,7 @@ void Advance(CHttpRequestState* pState)
 			}
 			else
 			{
-				int nError = pState->bHttps ? SSL_get_error( pState->ssl, nResult ) : WSAGetLastError();
+				int nError = pState->bHttps ? SSL_get_error( pState->ssl, nResult ) : RazaSockLastError();
 				if ( pState->bHttps )
 				{
 					if ( nError == SSL_ERROR_WANT_READ )
@@ -309,7 +309,7 @@ void Advance(CHttpRequestState* pState)
 						break;
 					}
 				}
-				else if ( nError == WSAEWOULDBLOCK )
+				else if ( nError == RazaSockWouldBlock )
 				{
 					nEvents = UV_WRITABLE;
 					bWantEvents = true;
@@ -344,7 +344,7 @@ void Advance(CHttpRequestState* pState)
 			}
 			else
 			{
-				int nError = pState->bHttps ? SSL_get_error( pState->ssl, nResult ) : WSAGetLastError();
+				int nError = pState->bHttps ? SSL_get_error( pState->ssl, nResult ) : RazaSockLastError();
 				if ( pState->bHttps )
 				{
 					if ( nError == SSL_ERROR_WANT_READ )
@@ -360,7 +360,7 @@ void Advance(CHttpRequestState* pState)
 						break;
 					}
 				}
-				else if ( nError == WSAEWOULDBLOCK )
+				else if ( nError == RazaSockWouldBlock )
 				{
 					nEvents = UV_READABLE;
 					bWantEvents = true;

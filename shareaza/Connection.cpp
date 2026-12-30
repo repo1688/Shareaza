@@ -194,8 +194,7 @@ BOOL CConnection::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 	Verify( setsockopt( m_hSocket, SOL_SOCKET, SO_REUSEADDR, "\x01", 1 ) == 0 );
 
 	// Choose asynchronous, non-blocking reading and writing on our new socket
-	u_long dwValue = 1;
-	ioctlsocket( m_hSocket, FIONBIO, &dwValue );
+	RazaSetNonBlocking( m_hSocket );
 
 	// If the OutHost string in connection settings has an IP address written in it
 	if ( Settings.Connection.OutHost.length() )
@@ -218,17 +217,17 @@ BOOL CConnection::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 	DestroyBuffers();
 
 	// Try to connect to the remote computer
-	if ( WSAConnect(
+	if ( RazaConnect(
 		m_hSocket,					// Our socket
 		(SOCKADDR*)&m_pHost,		// The remote IP address and port number
-		sizeof(SOCKADDR_IN),		// How many bytes the function can read
-		NULL, NULL, NULL, NULL ) )	// No advanced features
+		sizeof(SOCKADDR_IN)		// How many bytes the function can read
+		) )	// No advanced features
 	{
-		// If no error occurs, WSAConnect returns 0, so if we're here an error happened
-		int32_t nError = WSAGetLastError(); // Get the last Windows Sockets error number
+		// If no error occurs, RazaConnect returns 0, so if we're here an error happened
+		int32_t nError = RazaSockLastError(); // Get the last Windows Sockets error number
 
 		// An error of "would block" is normal because connections can't be made instantly and this is a non-blocking socket
-		if ( nError != WSAEWOULDBLOCK )
+		if ( nError != RazaSockWouldBlock )
 		{
 			CNetwork::CloseSocket( m_hSocket, true );
 
@@ -288,23 +287,22 @@ BOOL CConnection::ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort)
 	Verify( setsockopt( m_hSocket, SOL_SOCKET, SO_REUSEADDR, "\x01", 1 ) == 0 );
 
 	// Choose asynchronous, non-blocking reading and writing on our new socket
-	u_long dwValue = 1;
-	ioctlsocket( m_hSocket, FIONBIO, &dwValue );
+	RazaSetNonBlocking( m_hSocket );
 
 	DestroyBuffers();
 
 	// Try to connect to the remote computer
-	if ( WSAConnect(
+	if ( RazaConnect(
 		m_hSocket,					// Our socket
 		(SOCKADDR*)&m_pHostIPv6,		// The remote IP address and port number
-		sizeof(SOCKADDR_IN6),		// How many bytes the function can read
-		NULL, NULL, NULL, NULL ) )	// No advanced features
+		sizeof(SOCKADDR_IN6)		// How many bytes the function can read
+		) )	// No advanced features
 	{
-		// If no error occurs, WSAConnect returns 0, so if we're here an error happened
-		int32_t nError = WSAGetLastError(); // Get the last Windows Sockets error number
+		// If no error occurs, RazaConnect returns 0, so if we're here an error happened
+		int32_t nError = RazaSockLastError(); // Get the last Windows Sockets error number
 
 		// An error of "would block" is normal because connections can't be made instantly and this is a non-blocking socket
-		if ( nError != WSAEWOULDBLOCK )
+		if ( nError != RazaSockWouldBlock )
 		{
 			CNetwork::CloseSocket( m_hSocket, true );
 
@@ -398,17 +396,17 @@ BOOL CConnection::SSLConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 	DestroyBuffers();
 
 	// Try to connect to the remote computer
-	if (WSAConnect(
+	if (RazaConnect(
 		m_hSocket,					// Our socket
 		(SOCKADDR*)&m_pHost,		// The remote IP address and port number
-		sizeof(SOCKADDR_IN),		// How many bytes the function can read
-		NULL, NULL, NULL, NULL))	// No advanced features
+		sizeof(SOCKADDR_IN)		// How many bytes the function can read
+		))	// No advanced features
 	{
-		// If no error occurs, WSAConnect returns 0, so if we're here an error happened
-		int32_t nError = WSAGetLastError(); // Get the last Windows Sockets error number
+		// If no error occurs, RazaConnect returns 0, so if we're here an error happened
+		int32_t nError = RazaSockLastError(); // Get the last Windows Sockets error number
 
 		// An error of "would block" is normal because connections can't be made instantly and this is a non-blocking socket
-		if (nError != WSAEWOULDBLOCK)
+		if (nError != RazaSockWouldBlock)
 		{
 			CNetwork::CloseSocket(m_hSocket, true);
 
@@ -555,23 +553,22 @@ BOOL CConnection::SSLConnectTo(const IN6_ADDR* pAddress, uint16_t nPort)
 	Verify(setsockopt(m_hSocket, SOL_SOCKET, SO_REUSEADDR, "\x01", 1) == 0);
 
 	// Choose asynchronous, non-blocking reading and writing on our new socket
-	u_long dwValue = 1;
-	ioctlsocket(m_hSocket, FIONBIO, &dwValue);
+	RazaSetNonBlocking( m_hSocket );
 
 	DestroyBuffers();
 
 	// Try to connect to the remote computer
-	if (WSAConnect(
+	if (RazaConnect(
 		m_hSocket,					// Our socket
 		(SOCKADDR*)&m_pHostIPv6,		// The remote IP address and port number
-		sizeof(SOCKADDR_IN6),		// How many bytes the function can read
-		NULL, NULL, NULL, NULL))	// No advanced features
+		sizeof(SOCKADDR_IN6)		// How many bytes the function can read
+		))	// No advanced features
 	{
-		// If no error occurs, WSAConnect returns 0, so if we're here an error happened
-		int32_t nError = WSAGetLastError(); // Get the last Windows Sockets error number
+		// If no error occurs, RazaConnect returns 0, so if we're here an error happened
+		int32_t nError = RazaSockLastError(); // Get the last Windows Sockets error number
 
 		// An error of "would block" is normal because connections can't be made instantly and this is a non-blocking socket
-		if (nError != WSAEWOULDBLOCK)
+		if (nError != RazaSockWouldBlock)
 		{
 			CNetwork::CloseSocket(m_hSocket, true);
 
@@ -617,8 +614,7 @@ void CConnection::AcceptFrom(SOCKET hSocket, SOCKADDR_IN* pHost)
 	m_tConnected	= uv_hrtime();	// Record the time this happened
 
 	// Choose asynchronous, non-blocking reading and writing on the new socket
-	u_long dwValue = 1;
-	ioctlsocket( m_hSocket, FIONBIO, &dwValue );
+	RazaSetNonBlocking( m_hSocket );
 
 	// Record one more incoming connection in the statistics
 }
@@ -644,8 +640,7 @@ void CConnection::AcceptFrom(SOCKET hSocket, SOCKADDR_IN6* pHost)
 	m_tConnected	= uv_hrtime();	// Record the time this happened
 
 	// Choose asynchronous, non-blocking reading and writing on the new socket
-	u_long dwValue = 1;
-	ioctlsocket( m_hSocket, FIONBIO, &dwValue );
+	RazaSetNonBlocking( m_hSocket );
 
 	// Record one more incoming connection in the statistics
 }
@@ -736,7 +731,7 @@ BOOL CConnection::DoRun()
 		fd_set writefds = {};
 		FD_SET( m_hSocket, &writefds );
 		const timeval tvZero = { 0, 0 };
-		const int nReady = select( 0, NULL, &writefds, NULL, &tvZero );
+		const int nReady = select( RazaSelectNfds( m_hSocket ), NULL, &writefds, NULL, &tvZero );
 		if ( nReady == 0 )
 			return TRUE;	// Still connecting
 
@@ -831,13 +826,13 @@ BOOL CConnection::OnRun()
 // CConnection read event handler
 
 // Read data waiting in the socket into the input buffer
-// Non-blocking sockets return WSAEWOULDBLOCK while waiting for I/O; any other
+// Non-blocking sockets return RazaSockWouldBlock while waiting for I/O; any other
 // error means the connection is dead and must be closed, otherwise Windows
 // libuv keeps reporting AFD_POLL_DISCONNECT / AFD_POLL_SEND and spins the loop.
 static bool IsFatalSocketError( int nError )
 {
-	return nError != WSAEWOULDBLOCK && nError != WSAEINTR &&
-		nError != WSAEINPROGRESS && nError != WSAENOBUFS;
+	return nError != RazaSockWouldBlock && nError != WSAEINTR &&
+		nError != RazaSockInProgress && nError != RazaSockNoBufs;
 }
 
 BOOL CConnection::OnRead()
@@ -902,7 +897,7 @@ BOOL CConnection::OnRead()
 		// Exit loop if an error occurs
 		if ( nRead < 0 )
 		{
-			const int nError = WSAGetLastError();
+			const int nError = RazaSockLastError();
 			if ( IsFatalSocketError( nError ) ) nFatalError = nError;
 			break;
 		}
@@ -1044,7 +1039,7 @@ BOOL CConnection::OnWrite()
 		{
 			if ( nSend < 0 )
 			{
-				const int nError = WSAGetLastError();
+				const int nError = RazaSockLastError();
 				if ( IsFatalSocketError( nError ) ) nFatalError = nError;
 			}
 			break;

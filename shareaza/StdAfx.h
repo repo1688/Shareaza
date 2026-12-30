@@ -67,6 +67,8 @@
 #else
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
 #include <fcntl.h>
 #include <unistd.h>
 #include <cerrno>
@@ -93,6 +95,7 @@
 #include <ctime>
 #include <atomic>
 #include <mutex>
+#include <condition_variable>
 #include <chrono>
 
 //
@@ -125,6 +128,124 @@ inline const std::wstring RazaLongPathPrefix = L"\\\\?\\";
 #else
 inline constexpr RazaChar RazaPathSep = u'/';
 inline const std::wstring RazaLongPathPrefix;
+#endif
+
+// Thin platform-native socket helpers (S4): Win32 on Windows, POSIX on Unix.
+#if defined(_WIN32)
+inline int RazaSockLastError() { return WSAGetLastError(); }
+inline constexpr int RazaSockWouldBlock = WSAEWOULDBLOCK;
+inline constexpr int RazaSockInProgress = WSAEINPROGRESS;
+inline constexpr int RazaSockNoBufs     = WSAENOBUFS;
+inline int RazaSetNonBlocking(SOCKET hSocket, bool bNonBlocking = true)
+{
+	u_long dwValue = bNonBlocking ? 1 : 0;
+	return ioctlsocket( hSocket, FIONBIO, &dwValue );
+}
+inline int RazaConnect(SOCKET hSocket, const SOCKADDR* pAddr, int nAddrLen)
+{
+	return WSAConnect( hSocket, pAddr, nAddrLen, NULL, NULL, NULL, NULL );
+}
+inline int RazaSelectNfds(SOCKET) { return 0; } // Windows ignores nfds
+inline int RazaSetExclusiveAddr(SOCKET hSocket)
+{
+	int nExclusive = 1;
+	return setsockopt( hSocket, SOL_SOCKET, SO_EXCLUSIVEADDRUSE,
+		(const char*)&nExclusive, sizeof( nExclusive ) );
+}
+#else
+inline int RazaSockLastError() { return errno; }
+inline constexpr int RazaSockWouldBlock = EWOULDBLOCK;
+inline constexpr int RazaSockInProgress = EINPROGRESS;
+inline constexpr int RazaSockNoBufs     = ENOBUFS;
+inline int RazaSetNonBlocking(int hSocket, bool bNonBlocking = true)
+{
+	int nFlags = ::fcntl( hSocket, F_GETFL, 0 );
+	if ( nFlags < 0 ) return -1;
+	return ::fcntl( hSocket, F_SETFL,
+		bNonBlocking ? ( nFlags | O_NONBLOCK ) : ( nFlags & ~O_NONBLOCK ) );
+}
+inline int RazaConnect(int hSocket, const sockaddr* pAddr, int nAddrLen)
+{
+	return ::connect( hSocket, pAddr, static_cast< socklen_t >( nAddrLen ) );
+}
+inline int RazaSelectNfds(int hSocket) { return hSocket + 1; } // POSIX requires maxfd+1
+inline int RazaSetExclusiveAddr(int hSocket)
+{
+	// POSIX has no SO_EXCLUSIVEADDRUSE; clearing SO_REUSEADDR gives exclusive bind.
+	int nReuse = 0;
+	return setsockopt( hSocket, SOL_SOCKET, SO_REUSEADDR, &nReuse, sizeof( nReuse ) );
+}
+#endif
+
+// Thin platform-native event primitives (S4): preserve Win32 auto-reset
+// semantics ("SetEvent with no waiter stays signaled") on Unix via condvar.
+#if defined(_WIN32)
+inline constexpr uint32_t RazaWaitObject0 = WAIT_OBJECT_0;
+inline constexpr uint32_t RazaWaitTimeout = WAIT_TIMEOUT;
+inline constexpr uint32_t RazaWaitFailed  = WAIT_FAILED;
+inline constexpr uint32_t RazaInfinite    = INFINITE;
+using RazaEvent = HANDLE;
+inline RazaEvent RazaCreateEvent(bool bManualReset, bool bInitialState)
+{
+	return ::CreateEventW( NULL, bManualReset ? TRUE : FALSE, bInitialState ? TRUE : FALSE, NULL );
+}
+inline void RazaSetEvent(RazaEvent hEvent) { ::SetEvent( hEvent ); }
+inline void RazaResetEvent(RazaEvent hEvent) { ::ResetEvent( hEvent ); }
+inline uint32_t RazaWaitEvent(RazaEvent hEvent, uint32_t dwTimeoutMs)
+{
+	return ::WaitForSingleObject( hEvent, dwTimeoutMs );
+}
+inline void RazaCloseEvent(RazaEvent hEvent) { ::CloseHandle( hEvent ); }
+#else
+inline constexpr uint32_t RazaWaitObject0 = 0;
+inline constexpr uint32_t RazaWaitTimeout = 0x102;
+inline constexpr uint32_t RazaWaitFailed  = 0xFFFFFFFF;
+inline constexpr uint32_t RazaInfinite    = 0xFFFFFFFF;
+struct RazaEventImpl
+{
+	std::mutex m_oMutex;
+	std::condition_variable m_oCond;
+	bool m_bSignaled = false;
+	bool m_bManualReset = false;
+};
+using RazaEvent = RazaEventImpl*;
+inline RazaEvent RazaCreateEvent(bool bManualReset, bool bInitialState)
+{
+	RazaEventImpl* pEvent = new RazaEventImpl();
+	pEvent->m_bManualReset = bManualReset;
+	pEvent->m_bSignaled = bInitialState;
+	return pEvent;
+}
+inline void RazaSetEvent(RazaEvent hEvent)
+{
+	if ( ! hEvent ) return;
+	{
+		std::lock_guard< std::mutex > oLock( hEvent->m_oMutex );
+		hEvent->m_bSignaled = true;
+	}
+	hEvent->m_oCond.notify_all();
+}
+inline void RazaResetEvent(RazaEvent hEvent)
+{
+	if ( ! hEvent ) return;
+	std::lock_guard< std::mutex > oLock( hEvent->m_oMutex );
+	hEvent->m_bSignaled = false;
+}
+inline uint32_t RazaWaitEvent(RazaEvent hEvent, uint32_t dwTimeoutMs)
+{
+	if ( ! hEvent ) return RazaWaitFailed;
+	std::unique_lock< std::mutex > oLock( hEvent->m_oMutex );
+	auto pred = [ hEvent ] { return hEvent->m_bSignaled; };
+	if ( dwTimeoutMs == RazaInfinite )
+		hEvent->m_oCond.wait( oLock, pred );
+	else if ( ! hEvent->m_oCond.wait_for( oLock,
+		std::chrono::milliseconds( dwTimeoutMs ), pred ) )
+		return RazaWaitTimeout;
+	if ( ! hEvent->m_bManualReset )
+		hEvent->m_bSignaled = false;
+	return RazaWaitObject0;
+}
+inline void RazaCloseEvent(RazaEvent hEvent) { delete hEvent; }
 #endif
 
 // Native file handle type for each platform (S3).

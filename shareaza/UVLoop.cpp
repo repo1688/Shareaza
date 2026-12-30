@@ -8,7 +8,7 @@ struct RunInLoopContext
 {
 	void (*pfn)(void*);
 	void* pContext;
-	HANDLE hDone;
+	RazaEvent hDone;
 };
 
 CUVLoop::CUVLoop() :
@@ -31,7 +31,7 @@ bool CUVLoop::Start()
 	if ( m_bRunning.load() )
 		return true;
 
-	m_hReady = CreateEvent( NULL, TRUE, FALSE, NULL );
+	m_hReady = RazaCreateEvent( true, false );
 	if ( ! m_hReady )
 		return false;
 
@@ -41,13 +41,13 @@ bool CUVLoop::Start()
 	if ( uv_thread_create( &m_thread, ThreadThunk, this ) != 0 )
 	{
 		m_bRunning.store( false );
-		CloseHandle( m_hReady );
+		RazaCloseEvent( m_hReady );
 		m_hReady = NULL;
 		return false;
 	}
 
-	WaitForSingleObject( m_hReady, INFINITE );
-	CloseHandle( m_hReady );
+	RazaWaitEvent( m_hReady, RazaInfinite );
+	RazaCloseEvent( m_hReady );
 	m_hReady = NULL;
 
 	return m_bReady.load();
@@ -117,22 +117,22 @@ void CUVLoop::RunInLoop(void (*pfn)(void*), void* pContext)
 		return;
 	}
 
-	HANDLE hDone = CreateEvent( NULL, TRUE, FALSE, NULL );
+	RazaEvent hDone = RazaCreateEvent( true, false );
 	if ( ! hDone )
 		return;
 
 	RunInLoopContext oContext = { pfn, pContext, hDone };
 	Post( RunInLoopThunk, &oContext );
 
-	WaitForSingleObject( hDone, 5000 );
-	CloseHandle( hDone );
+	RazaWaitEvent( hDone, 5000 );
+	RazaCloseEvent( hDone );
 }
 
 void CUVLoop::RunInLoopThunk(void* pContext)
 {
 	RunInLoopContext* pTask = static_cast< RunInLoopContext* >( pContext );
 	pTask->pfn( pTask->pContext );
-	SetEvent( pTask->hDone );
+	RazaSetEvent( pTask->hDone );
 }
 
 void CUVLoop::DrainQueue()
@@ -167,7 +167,7 @@ void CUVLoop::ThreadEntry()
 {
 	if ( uv_loop_init( &m_loop ) != 0 )
 	{
-		if ( m_hReady ) SetEvent( m_hReady );
+		if ( m_hReady ) RazaSetEvent( m_hReady );
 		m_bRunning.store( false );
 		return;
 	}
@@ -176,13 +176,13 @@ void CUVLoop::ThreadEntry()
 	if ( uv_async_init( &m_loop, &m_async, OnAsync ) != 0 )
 	{
 		uv_loop_close( &m_loop );
-		if ( m_hReady ) SetEvent( m_hReady );
+		if ( m_hReady ) RazaSetEvent( m_hReady );
 		m_bRunning.store( false );
 		return;
 	}
 
 	m_bReady.store( true );
-	if ( m_hReady ) SetEvent( m_hReady );
+	if ( m_hReady ) RazaSetEvent( m_hReady );
 
 	uv_run( &m_loop, UV_RUN_DEFAULT );
 
@@ -216,7 +216,7 @@ struct WatchContext
 {
 	CUVWakeup* pOwner;
 	SOCKET hSocket;
-	HANDLE hWakeup;
+	RazaEvent hWakeup;
 	int nEvents;
 };
 
@@ -246,7 +246,7 @@ void CUVWakeup::ClearThunk(void* pContext)
 	pOwner->ClearOnLoop();
 }
 
-void CUVWakeup::Watch(SOCKET hSocket, HANDLE hWakeup, int nEvents)
+void CUVWakeup::Watch(SOCKET hSocket, RazaEvent hWakeup, int nEvents)
 {
 	if ( hSocket == INVALID_SOCKET || ! UVLoop.IsRunning() )
 		return;
@@ -304,7 +304,7 @@ void CUVWakeup::ClearOnLoop()
 	m_entries.clear();
 }
 
-void CUVWakeup::WatchOnLoop(SOCKET hSocket, HANDLE hWakeup, int nEvents)
+void CUVWakeup::WatchOnLoop(SOCKET hSocket, RazaEvent hWakeup, int nEvents)
 {
 	if ( ! UVLoop.IsRunning() )
 		return;
@@ -317,9 +317,7 @@ void CUVWakeup::WatchOnLoop(SOCKET hSocket, HANDLE hWakeup, int nEvents)
 		uv_poll_start( it->second.poll, nEvents, OnPoll );
 		return;
 	}
-
-	u_long uNonBlocking = 1;
-	ioctlsocket( hSocket, FIONBIO, &uNonBlocking );
+	RazaSetNonBlocking( hSocket );
 
 	uv_poll_t* poll = new uv_poll_t();
 	if ( uv_poll_init_socket( UVLoop.GetLoop(), poll, hSocket ) != 0 )
@@ -362,7 +360,7 @@ void CUVWakeup::OnPoll(uv_poll_t* handle, int status, int events)
 	}
 
 	if ( entry->hWakeup )
-		SetEvent( entry->hWakeup );
+		RazaSetEvent( entry->hWakeup );
 
 	// uv_poll UV_WRITABLE is level-triggered. Disarm writability after the first
 	// notification so an idle writable socket cannot spin the loop; the threads'

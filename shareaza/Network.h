@@ -236,8 +236,8 @@ public:
 	void		OnQueryHits(CQueryHit* pHits);
 
 	// Safe way to accept socket
-	static SOCKET AcceptSocket(SOCKET hSocket, SOCKADDR_IN* addr, LPCONDITIONPROC lpfnCondition, DWORD_PTR dwCallbackData = 0);
-	static SOCKET AcceptSocket(SOCKET hSocket, SOCKADDR_IN6* addr, LPCONDITIONPROC lpfnCondition, DWORD_PTR dwCallbackData = 0);
+	static SOCKET AcceptSocket(SOCKET hSocket, SOCKADDR_IN* addr);
+	static SOCKET AcceptSocket(SOCKET hSocket, SOCKADDR_IN6* addr);
 
 	// Safe way to close socket
 	static void	CloseSocket(SOCKET& hSocket, const bool bForce);

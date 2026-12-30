@@ -1,6 +1,9 @@
 #include "StdAfx.h"
+#if defined(_WIN32)
 #include <iphlpapi.h>
+#endif
 #include "Shareaza.h"
+#include "Security.h"
 #include "BTPacket.h"
 #include "CrawlSession.h"
 #include "Datagrams.h"
@@ -175,6 +178,7 @@ BOOL CNetwork::IsSelfIP(const IN6_ADDR& nAddress) const
 
 bool CNetwork::IsAvailable() const
 {
+#if defined(_WIN32)
 	ULONG nSize = 15000;
 	std::vector< uint8_t > pBuffer( nSize );
 
@@ -201,6 +205,40 @@ bool CNetwork::IsAvailable() const
 	}
 
 	return false;
+#else
+	// uv_interface_addresses replaces GetAdaptersAddresses; POSIX reports no
+	// gateway per adapter, so any non-internal routable address means available.
+	int nCount = 0;
+	uv_interface_address_t* pAddresses = NULL;
+	if ( uv_interface_addresses( &pAddresses, &nCount ) != 0 || pAddresses == NULL )
+		return false;
+	bool bAvailable = false;
+	for ( int i = 0 ; i < nCount ; ++i )
+	{
+		const uv_interface_address_t& oAddr = pAddresses[ i ];
+		if ( oAddr.is_internal ) continue;
+		if ( oAddr.address.ss_family == AF_INET )
+		{
+			const uint32_t nIp = oAddr.address.address4.sin_addr.s_addr;
+			if ( nIp != 0 && nIp != htonl( INADDR_LOOPBACK ) )
+			{
+				bAvailable = true;
+				break;
+			}
+		}
+		else if ( oAddr.address.ss_family == AF_INET6 )
+		{
+			if ( ! IN6_IS_ADDR_LOOPBACK( &oAddr.address.address6.sin6_addr ) &&
+				 ! IN6_IS_ADDR_UNSPECIFIED( &oAddr.address.address6.sin6_addr ) )
+			{
+				bAvailable = true;
+				break;
+			}
+		}
+	}
+	uv_free_interface_addresses( pAddresses, nCount );
+	return bAvailable;
+#endif
 }
 
 bool CNetwork::IsConnected() const
@@ -1740,16 +1778,44 @@ bool CNetwork::ProcessQueryHits(CNetwork::CJob& oJob)
 	return true;
 }
 
-SOCKET CNetwork::AcceptSocket(SOCKET hSocket, SOCKADDR_IN* addr, LPCONDITIONPROC lpfnCondition, DWORD_PTR dwCallbackData)
+SOCKET CNetwork::AcceptSocket(SOCKET hSocket, SOCKADDR_IN* addr)
 {
+#if defined(_WIN32)
 	int32_t len = sizeof( SOCKADDR_IN );
-	return WSAAccept( hSocket, (SOCKADDR*)addr, &len, lpfnCondition, dwCallbackData );
+	return WSAAccept( hSocket, (SOCKADDR*)addr, &len, CHandshakes::AcceptCheck, 0 );
+#else
+	SOCKADDR_IN peer = {};
+	socklen_t len = sizeof( peer );
+	SOCKET hAccepted = ::accept( hSocket, (sockaddr*)&peer, &len );
+	if ( hAccepted == INVALID_SOCKET ) return INVALID_SOCKET;
+	if ( Security.IsDenied( &peer.sin_addr ) )
+	{
+		::close( hAccepted );
+		return INVALID_SOCKET;
+	}
+	if ( addr ) *addr = peer;
+	return hAccepted;
+#endif
 }
 
-SOCKET CNetwork::AcceptSocket(SOCKET hSocket, SOCKADDR_IN6* addr, LPCONDITIONPROC lpfnCondition, DWORD_PTR dwCallbackData)
+SOCKET CNetwork::AcceptSocket(SOCKET hSocket, SOCKADDR_IN6* addr)
 {
+#if defined(_WIN32)
 	int32_t len = sizeof( SOCKADDR_IN6 );
-	return WSAAccept( hSocket, (SOCKADDR*)addr, &len, lpfnCondition, dwCallbackData );
+	return WSAAccept( hSocket, (SOCKADDR*)addr, &len, CHandshakes::AcceptCheck, 0 );
+#else
+	SOCKADDR_IN6 peer = {};
+	socklen_t len = sizeof( peer );
+	SOCKET hAccepted = ::accept( hSocket, (sockaddr*)&peer, &len );
+	if ( hAccepted == INVALID_SOCKET ) return INVALID_SOCKET;
+	if ( Security.IsDenied( &peer.sin6_addr ) )
+	{
+		::close( hAccepted );
+		return INVALID_SOCKET;
+	}
+	if ( addr ) *addr = peer;
+	return hAccepted;
+#endif
 }
 
 void CNetwork::CloseSocket(SOCKET& hSocket, const bool bForce)

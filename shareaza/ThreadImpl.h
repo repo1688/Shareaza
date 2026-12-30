@@ -10,8 +10,8 @@ class CThreadImpl
 {
 public:
 	CThreadImpl()
-		: m_pCancel		( ::CreateEvent( NULL, TRUE, FALSE, NULL ) )
-		, m_pWakeup		( ::CreateEvent( NULL, FALSE, FALSE, NULL ) )
+		: m_pCancel		( RazaCreateEvent( true, false ) )
+		, m_pWakeup		( RazaCreateEvent( false, false ) )
 		, m_nThreadID	( 0 )
 		, m_bCanceling	( FALSE )
 	{
@@ -20,14 +20,14 @@ public:
 	virtual ~CThreadImpl()
 	{
 		RazaDetachThread( m_nThreadID );
-		if ( m_pCancel != NULL ) ::CloseHandle( m_pCancel );
-		if ( m_pWakeup != NULL ) ::CloseHandle( m_pWakeup );
+		if ( m_pCancel != NULL ) RazaCloseEvent( m_pCancel );
+		if ( m_pWakeup != NULL ) RazaCloseEvent( m_pWakeup );
 	}
 
 private:
-	HANDLE				m_pCancel;		// Thread cancel event (signaled if abort requested)
+	RazaEvent			m_pCancel;		// Thread cancel event (signaled if abort requested)
 	uint32_t			m_nThreadID;	// Thread ID
-	HANDLE				m_pWakeup;		// Thread wakeup event (optional)
+	RazaEvent			m_pWakeup;		// Thread wakeup event (optional)
 	std::atomic<LONG>	m_bCanceling;	// Thread is canceling
 
 	static UINT ThreadStart(LPVOID pParam)
@@ -47,15 +47,15 @@ protected:
 		if ( IsThreadAlive() )
 			return true;
 
-		::ResetEvent( m_pCancel );	// Enable thread run
+		RazaResetEvent( m_pCancel );	// Enable thread run
 		return ( RazaBeginThread( szName, ThreadStart, this, nPriority, 0, 0, NULL, &m_nThreadID ) != NULL );
 	}
 
 public:
 	inline void CloseThread(uint32_t dwTimeout = ALMOST_INFINITE) throw()
 	{
-		::SetEvent( m_pCancel );	// Ask thread for exit
-		::SetEvent( m_pWakeup );	// Wakeup thread if any
+		RazaSetEvent( m_pCancel );	// Ask thread for exit
+		RazaSetEvent( m_pWakeup );	// Wakeup thread if any
 		if ( ! m_bCanceling.exchange( TRUE, std::memory_order_acq_rel ) )
 		{
 			if ( m_nThreadID != GetCurrentThreadId() )
@@ -73,7 +73,7 @@ public:
 		{
 			if ( m_nThreadID != GetCurrentThreadId() )
 			{
-				RazaCloseThread( m_nThreadID, INFINITE );
+				RazaCloseThread( m_nThreadID, RazaInfinite );
 				m_nThreadID = 0;
 			}
 			m_bCanceling.store( FALSE, std::memory_order_relaxed );
@@ -82,17 +82,18 @@ public:
 
 	inline bool Wakeup() throw()
 	{
-		return ( ::SetEvent( m_pWakeup ) != FALSE );
+		RazaSetEvent( m_pWakeup );
+		return true;
 	}
 
 	inline void Doze(uint32_t dwTimeout) throw()
 	{
 		SwitchToThread();
 		// 深度去 GUI 阶段 4：无窗口消息泵，仅等待唤醒事件或超时
-		WaitForSingleObject( m_pWakeup, dwTimeout );
+		RazaWaitEvent( m_pWakeup, dwTimeout );
 	}
 
-	inline HANDLE GetWakeupEvent() const throw()
+	inline RazaEvent GetWakeupEvent() const throw()
 	{
 		return m_pWakeup;
 	}
@@ -100,7 +101,7 @@ public:
 	// Can thread continue?
 	inline bool IsThreadEnabled(uint32_t dwTimeout = 0) const throw()
 	{
-		return ( WaitForSingleObject( m_pCancel, dwTimeout ) == WAIT_TIMEOUT );
+		return ( RazaWaitEvent( m_pCancel, dwTimeout ) == RazaWaitTimeout );
 	}
 
 	inline bool IsThreadAlive() const throw()
@@ -110,7 +111,7 @@ public:
 
 	inline void Exit() throw()
 	{
-		::SetEvent( m_pCancel );
+		RazaSetEvent( m_pCancel );
 	}
 
 	inline bool SetThreadPriority(int32_t nPriority) throw()
