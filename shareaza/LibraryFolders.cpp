@@ -57,7 +57,7 @@ CXMLElement* CLibraryFolders::CreateXML(const wchar_t* szRoot, BOOL bSharedOnly,
 		// Out of memory
 		return NULL;
 
-	CRazaSingleLock oLock( &Library.m_pSection, TRUE );
+	std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 
 	if ( _wcsicmp( szRoot, L"/" ) == 0 )
 	{
@@ -81,8 +81,6 @@ CXMLElement* CLibraryFolders::CreateXML(const wchar_t* szRoot, BOOL bSharedOnly,
 
 CLibraryFolder* CLibraryFolders::GetFolder(const std::wstring& strPath) const
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	for ( CLibraryFolder* pRoot : m_pFolders )
 	{
 		CLibraryFolder* pFolder = pRoot->GetFolderByPath( strPath );
@@ -95,8 +93,6 @@ CLibraryFolder* CLibraryFolders::GetFolder(const std::wstring& strPath) const
 
 BOOL CLibraryFolders::CheckFolder(CLibraryFolder* pFolder, BOOL bRecursive) const
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	if ( std::find( m_pFolders.begin(), m_pFolders.end(), pFolder ) != m_pFolders.end() )
 		return TRUE;
 
@@ -114,8 +110,6 @@ BOOL CLibraryFolders::CheckFolder(CLibraryFolder* pFolder, BOOL bRecursive) cons
 
 CLibraryFolder* CLibraryFolders::GetFolderByName(const wchar_t* pszName) const
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	const wchar_t* szNextName = wcschr( pszName, L'\\' );
 	if ( szNextName )
 	{
@@ -147,7 +141,7 @@ CLibraryFolder* CLibraryFolders::GetFolderByName(const wchar_t* pszName) const
 
 CLibraryFolder* CLibraryFolders::AddFolder(const wchar_t* pszPath)
 {
-	CQuickLock oLock( Library.m_pSection );
+	std::lock_guard< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 
 	std::wstring strPath = pszPath;
 
@@ -205,7 +199,7 @@ CLibraryFolder* CLibraryFolders::AddFolder(const wchar_t* pszPath, BOOL bShared)
 
 CLibraryFolder* CLibraryFolders::IsFolderShared(const std::wstring& strPath) const
 {
-	CQuickLock oLock( Library.m_pSection );
+	std::lock_guard< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 
 	const int32_t nLength = strPath.length();
 
@@ -233,7 +227,7 @@ CLibraryFolder* CLibraryFolders::IsFolderShared(const std::wstring& strPath) con
 
 CLibraryFolder* CLibraryFolders::IsSubFolderShared(const std::wstring& strPath) const
 {
-	CQuickLock oLock( Library.m_pSection );
+	std::lock_guard< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 
 	const int32_t nLength = strPath.length();
 
@@ -259,8 +253,6 @@ CLibraryFolder* CLibraryFolders::IsSubFolderShared(const std::wstring& strPath) 
 
 BOOL CLibraryFolders::OnFileDelete(CLibraryFile* pFile, BOOL bDeleteGhost)
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	(void)bDeleteGhost ;
 
 	for ( CLibraryFolder* pFolder : m_pFolders )
@@ -275,8 +267,6 @@ BOOL CLibraryFolders::OnFileDelete(CLibraryFile* pFile, BOOL bDeleteGhost)
 
 void CLibraryFolders::Clear()
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	for ( CLibraryFolder* pFolder : m_pFolders )
 		delete pFolder;
 	m_pFolders.clear();
@@ -286,8 +276,6 @@ void CLibraryFolders::Clear()
 // 专辑树移除后改为直接扫描 LibraryMaps，语义等价：超过 GhostLimit 时按时间删最旧的。
 void CLibraryFolders::ClearGhosts(BOOL bAll)
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	const uint32_t nLimit = bAll ? 0 : Settings.Library.GhostLimit;
 
 	std::list< CLibraryFile* > pList;
@@ -316,8 +304,6 @@ void CLibraryFolders::ClearGhosts(BOOL bAll)
 
 BOOL CLibraryFolders::ThreadScan(const BOOL bForce)
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	BOOL bChanged = FALSE;
 
 	for ( CLibraryFolder* pFolder : m_pFolders )
@@ -349,8 +335,6 @@ BOOL CLibraryFolders::ThreadScan(const BOOL bForce)
 
 void CLibraryFolders::ToXML(tinyxml2::XMLElement* pNode)
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	for ( CLibraryFolder* pFolder : m_pFolders )
 	{
 		pFolder->ToXML( (pNode)->InsertNewChildElement( "folder" ) );
@@ -359,8 +343,6 @@ void CLibraryFolders::ToXML(tinyxml2::XMLElement* pNode)
 
 bool CLibraryFolders::FromXML(const tinyxml2::XMLElement* pNode)
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	if ( pNode == NULL )
 		return false;
 
@@ -381,7 +363,7 @@ bool CLibraryFolders::FromXML(const tinyxml2::XMLElement* pNode)
 
 void CLibraryFolders::Maintain()
 {
-	CQuickLock oLock( Library.m_pSection );
+	std::lock_guard< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 	for ( CLibraryFolder* pFolder : m_pFolders )
 	{
 		pFolder->Maintain( TRUE );

@@ -102,8 +102,8 @@ void CQueryHashMaster::Build()
 		if ( tNow - m_nCookie < 20000ull * 1000000ull ) return;
 	}
 
-	CRazaSingleLock oLibraryLock( &Library.m_pSection );
-	if ( !oLibraryLock.Lock( 500 ) )
+	std::unique_lock< decltype(Library.m_pSection) > oLibraryLock( Library.m_pSection, std::defer_lock );
+	if ( !oLibraryLock.try_lock_for( std::chrono::milliseconds(500) ) )
 		return;
 
 	const CQueryHashTable* pLocalTable = LibraryDictionary.GetHashTable();
@@ -113,15 +113,15 @@ void CQueryHashMaster::Build()
 	Clear();
 	Merge( pLocalTable );
 
-	oLibraryLock.Unlock();
+	oLibraryLock.unlock();
 
 	for ( CQueryHashGroup* pGroup : m_pGroups )
 	{
 		Merge( pGroup );
 	}
 
-	CRazaSingleLock oTransfersLock( &Transfers.m_pSection );
-	if ( oTransfersLock.Lock( 100 ) )
+	std::unique_lock< decltype(Transfers.m_pSection) > oTransfersLock( Transfers.m_pSection, std::defer_lock );
+	if ( oTransfersLock.try_lock_for( std::chrono::milliseconds(100) ) )
 	{
 		for ( auto pos = Downloads.GetList().begin(); pos != Downloads.GetList().end(); )
 		{

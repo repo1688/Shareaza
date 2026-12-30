@@ -51,7 +51,7 @@ public:
 	std::wstring				GetPath(uint32_t nIndex) const;
 	std::wstring				GetName(uint32_t nIndex) const;
 	QWORD				GetCompleted(uint32_t nIndex) const;
-	int32_t					SelectFile(CRazaSingleLock* pLock) const;
+	int32_t					SelectFile(std::unique_lock< std::recursive_timed_mutex >* pLock) const;
 	uint32_t				GetFileError() const;
 	const std::wstring&		GetFileErrorString() const;
 	void				SetFileError(uint32_t nFileError, const wchar_t* szFileError);

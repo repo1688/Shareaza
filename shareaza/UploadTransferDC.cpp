@@ -145,7 +145,6 @@ BOOL CUploadTransferDC::OnRun()
 
 BOOL CUploadTransferDC::OnWrite()
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 	assert( m_pClient );
 
 	m_mOutput.tLast = m_pClient->m_mOutput.tLast;
@@ -207,7 +206,8 @@ BOOL CUploadTransferDC::OnUpload(const std::string& strType, const std::string& 
 	if ( m_nState >= upsUploading )
 	{
 		// Drop unsent data
-		CLockedBuffer pOutput( m_pClient->GetOutput() );
+		std::lock_guard< std::recursive_mutex > pOutputSectionLock( *m_pClient->OutputSection() );
+		CBuffer* pOutput = m_pClient->GetOutput();
 		pOutput->Clear();
 
 		m_nState = upsRequest;
@@ -236,8 +236,8 @@ BOOL CUploadTransferDC::OnUpload(const std::string& strType, const std::string& 
 			Hashes::TigerHash oTiger;
 			if ( oTiger.fromString( AnsiDecode(strFilename.substr( 4 ).c_str()).c_str() ) )
 			{
-				CRazaSingleLock oLock( &Library.m_pSection );
-				if ( oLock.Lock( 1000 ) )
+				std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection, std::defer_lock );
+				if ( oLock.try_lock_for( std::chrono::milliseconds(1000) ) )
 				{
 					if ( CLibraryFile* pFile = LibraryMaps.LookupFileByTiger( oTiger, TRUE, TRUE ) )
 					{
@@ -262,8 +262,8 @@ BOOL CUploadTransferDC::OnUpload(const std::string& strType, const std::string& 
 			Hashes::TigerHash oTiger;
 			if ( oTiger.fromString( AnsiDecode(strFilename.substr( 4 ).c_str()).c_str() ) )
 			{
-				CRazaSingleLock oLock( &Library.m_pSection );
-				if ( oLock.Lock( 1000 ) )
+				std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection, std::defer_lock );
+				if ( oLock.try_lock_for( std::chrono::milliseconds(1000) ) )
 				{
 					if ( CLibraryFile* pFile = LibraryMaps.LookupFileByTiger( oTiger, TRUE, TRUE ) )
 					{

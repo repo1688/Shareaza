@@ -35,8 +35,6 @@ void CPongCache::Clear()
 
 BOOL CPongCache::ClearIfOld()
 {
-	AssumeLock( Network.m_pSection, "Network.m_pSection" );
-
 	if ( uv_hrtime() - m_nTime >= (uint64_t)Settings.Gnutella1.PongCache * 1000000ull )
 	{
 		Clear();
@@ -51,8 +49,6 @@ BOOL CPongCache::ClearIfOld()
 
 CPongItem* CPongCache::Add(CNeighbour* pNeighbour, IN_ADDR* pAddress, uint16_t nPort, uint8_t nHops, uint32_t nFiles, uint32_t nVolume)
 {
-	AssumeLock( Network.m_pSection, "Network.m_pSection" );
-
 	for ( CPongItem* pItem : m_pCache )
 	{
 
@@ -79,8 +75,6 @@ CPongItem* CPongCache::Add(CNeighbour* pNeighbour, IN_ADDR* pAddress, uint16_t n
 
 CPongItem* CPongCache::Lookup(CNeighbour* pNotFrom, uint8_t nHops, std::list< CPongItem* >* pIgnore) const
 {
-	AssumeLock( Network.m_pSection, "Network.m_pSection" );
-
 	for ( CPongItem* pItem : m_pCache )
 	{
 
@@ -97,8 +91,6 @@ CPongItem* CPongCache::Lookup(CNeighbour* pNotFrom, uint8_t nHops, std::list< CP
 
 CPongItem* CPongCache::Lookup(CNeighbour* pFrom) const
 {
-	AssumeLock( Network.m_pSection, "Network.m_pSection" );
-
 	for ( CPongItem* pItem : m_pCache )
 	{
 

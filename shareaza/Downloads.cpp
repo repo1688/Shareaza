@@ -44,15 +44,11 @@ CDownloads::~CDownloads()
 
 const std::list< CDownload* >& CDownloads::GetList() const
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	return m_pList;
 }
 
 BOOL CDownloads::Check(CDownload* pDownload) const
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	return std::find( m_pList.begin(), m_pList.end(), pDownload ) != m_pList.end();
 }
 
@@ -61,8 +57,6 @@ BOOL CDownloads::Check(CDownload* pDownload) const
 
 CDownload* CDownloads::Add(BOOL bAddToHead)
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	CDownload* pDownload = new CDownload();
 	if ( ! pDownload )
 		// Out of memory
@@ -81,7 +75,7 @@ CDownload* CDownloads::Add(BOOL bAddToHead)
 
 CDownload* CDownloads::Add(CQueryHit* pHit, BOOL bAddToHead)
 {
-	CRazaSingleLock pLock( &Transfers.m_pSection, TRUE );
+	std::unique_lock< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	CDownload* pDownload = NULL;
 	BOOL bNew = TRUE;
@@ -134,7 +128,7 @@ CDownload* CDownloads::Add(CQueryHit* pHit, BOOL bAddToHead)
 
 CDownload* CDownloads::Add(CMatchFile* pFile, BOOL bAddToHead)
 {
-	CRazaSingleLock pLock( &Transfers.m_pSection, TRUE );
+	std::unique_lock< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	CDownload* pDownload = NULL;
 	BOOL bNew = TRUE;
@@ -193,7 +187,7 @@ CDownload* CDownloads::Add(const CShareazaURL& oURL, BOOL bAddToHead, const wcha
 	if ( oURL.m_nAction != CShareazaURL::uriDownload &&
 		 oURL.m_nAction != CShareazaURL::uriSource ) return NULL;
 
-	CRazaSingleLock pLock( &Transfers.m_pSection, TRUE );
+	std::unique_lock< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	CDownload* pDownload = NULL;
 	BOOL bNew = TRUE;
@@ -250,7 +244,7 @@ CDownload* CDownloads::Add(const CShareazaURL& oURL, BOOL bAddToHead, const wcha
 
 void CDownloads::Clear(bool bShutdown)
 {
-	CQuickLock pLock( Transfers.m_pSection );
+	std::lock_guard< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	m_bClosing = true;
 
@@ -265,7 +259,7 @@ void CDownloads::Clear(bool bShutdown)
 
 void CDownloads::CloseTransfers()
 {
-	CQuickLock pLock( Transfers.m_pSection );
+	std::lock_guard< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	m_bClosing = true;
 
@@ -291,7 +285,7 @@ INT_PTR CDownloads::GetCount(BOOL bActiveOnly) const
 
 	INT_PTR nCount = 0;
 
-	CQuickLock pLock( Transfers.m_pSection );
+	std::lock_guard< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
@@ -316,7 +310,7 @@ uint32_t CDownloads::GetTryingCount(bool bTorrentsOnly, uint32_t nLimit) const
 
 	uint32_t nCount = 0;
 
-	CQuickLock pLock( Transfers.m_pSection );
+	std::lock_guard< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
@@ -336,7 +330,7 @@ uint32_t CDownloads::GetConnectingTransferCount(uint32_t nLimit) const
 {
 	uint32_t nCount = 0;
 
-	CQuickLock pLock( Transfers.m_pSection );
+	std::lock_guard< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
@@ -353,8 +347,6 @@ uint32_t CDownloads::GetConnectingTransferCount(uint32_t nLimit) const
 
 void CDownloads::Remove(CDownload* pDownload)
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	if ( auto it = std::find( m_pList.begin(), m_pList.end(), pDownload ); it != m_pList.end() )
 		m_pList.erase( it );
 
@@ -366,8 +358,6 @@ void CDownloads::Remove(CDownload* pDownload)
 
 BOOL CDownloads::Check(CDownloadSource* pSource) const
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
 		if ( (*it++)->CheckSource( pSource ) )
@@ -379,8 +369,6 @@ BOOL CDownloads::Check(CDownloadSource* pSource) const
 
 CDownload* CDownloads::FindBySDName(const std::wstring& sSDName) const
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
 		CDownload* pDownload = *it++;
@@ -392,8 +380,6 @@ CDownload* CDownloads::FindBySDName(const std::wstring& sSDName) const
 
 CDownload* CDownloads::FindByPath(const std::wstring& sPath) const
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
 		CDownload* pDownload = *it++;
@@ -405,8 +391,6 @@ CDownload* CDownloads::FindByPath(const std::wstring& sPath) const
 
 CDownload* CDownloads::FindByURN(const wchar_t* pszURN, BOOL bSharedOnly) const
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	CDownload* pDownload;
 	Hashes::TigerHash oTiger;
 	Hashes::Sha1Hash oSHA1;
@@ -523,8 +507,6 @@ CDownload* CDownloads::FindByMD5(const Hashes::Md5Hash& oMD5, BOOL bSharedOnly) 
 
 CDownload* CDownloads::FindBySID(uint32_t nSerID) const
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
 		CDownload* pDownload = *it++;
@@ -536,8 +518,6 @@ CDownload* CDownloads::FindBySID(uint32_t nSerID) const
 
 uint32_t CDownloads::GetFreeSID()
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	for ( ;; )
 	{
 		uint32_t nSerID = GetRandomNum( 0u, _UI32_MAX );
@@ -556,7 +536,7 @@ uint32_t CDownloads::GetFreeSID()
 
 BOOL CDownloads::Move(CDownload* pDownload, int32_t nDelta)
 {
-	CQuickLock pLock( Transfers.m_pSection );
+	std::lock_guard< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	auto itMe = std::find( m_pList.begin(), m_pList.end(), pDownload );
 	if ( itMe == m_pList.end() ) return FALSE;
@@ -591,7 +571,7 @@ BOOL CDownloads::Move(CDownload* pDownload, int32_t nDelta)
 
 BOOL CDownloads::Reorder(CDownload* pDownload, CDownload* pBefore)
 {
-	CQuickLock pLock( Transfers.m_pSection );
+	std::lock_guard< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	auto it1 = std::find( m_pList.begin(), m_pList.end(), pDownload );
 	if ( it1 == m_pList.end() ) return FALSE;
@@ -623,7 +603,7 @@ QWORD CDownloads::GetAmountDownloadedFrom(IN_ADDR* pAddress)
 
 	if ( pAddress == NULL ) return 0;
 
-	CQuickLock pLock( Transfers.m_pSection );
+	std::lock_guard< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
@@ -642,7 +622,7 @@ uint32_t CDownloads::GetBandwidth() const
 {
 	uint32_t nTotal = 0;
 
-	CQuickLock pLock( Transfers.m_pSection );
+	std::lock_guard< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
@@ -675,8 +655,8 @@ bool CDownloads::AllowMoreTransfers(IN_ADDR* pAddress, bool bFirstAttempt) const
 {
 	uint32_t nCount = 0, nLimit = 0;
 
-	CRazaSingleLock oLock( &Transfers.m_pSection );
-	if ( ! oLock.Lock( 100 ) )
+	std::unique_lock< decltype(Transfers.m_pSection) > oLock( Transfers.m_pSection, std::defer_lock );
+	if ( ! oLock.try_lock_for( std::chrono::milliseconds(100) ) )
 		return false;
 
 	if ( pAddress == NULL || bFirstAttempt )
@@ -743,8 +723,8 @@ BOOL CDownloads::IsSpaceAvailable(QWORD nVolume, int32_t nPath)
 
 void CDownloads::OnRun()
 {
-	CRazaSingleLock oLock( &Transfers.m_pSection );
-	if ( ! oLock.Lock( 250 ) )
+	std::unique_lock< decltype(Transfers.m_pSection) > oLock( Transfers.m_pSection, std::defer_lock );
+	if ( ! oLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		return;
 
 	uint64_t tNow = uv_hrtime();
@@ -946,8 +926,8 @@ void CDownloads::OnRun()
 
 bool CDownloads::OnQueryHits(const CQueryHit* pHits)
 {
-	CRazaSingleLock pLock( &Transfers.m_pSection );
-	if ( ! pLock.Lock( 250 ) )
+	std::unique_lock< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		return false;
 
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
@@ -965,8 +945,8 @@ bool CDownloads::OnQueryHits(const CQueryHit* pHits)
 
 BOOL CDownloads::OnPush(const Hashes::Guid& oGUID, CConnection* pConnection)
 {
-	CRazaSingleLock pLock( &Transfers.m_pSection );
-	if ( ! pLock.Lock( 250 ) ) return FALSE;
+	std::unique_lock< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) ) return FALSE;
 
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
@@ -982,8 +962,8 @@ BOOL CDownloads::OnPush(const Hashes::Guid& oGUID, CConnection* pConnection)
 
 BOOL CDownloads::OnDonkeyCallback(CEDClient* pClient, CDownloadSource* pExcept)
 {
-	CRazaSingleLock pLock( &Transfers.m_pSection );
-	if ( ! pLock.Lock( 250 ) ) return FALSE;
+	std::unique_lock< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) ) return FALSE;
 
 	if ( m_bClosing ) return FALSE;
 
@@ -1001,8 +981,8 @@ BOOL CDownloads::OnDonkeyCallback(CEDClient* pClient, CDownloadSource* pExcept)
 
 void CDownloads::OnVerify(const CLibraryFile* pFile, TRISTATE bVerified)
 {
-	CRazaSingleLock pLock( &Transfers.m_pSection );
-	if ( ! pLock.Lock( 500 ) ) return;
+	std::unique_lock< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(500) ) ) return;
 
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
@@ -1012,7 +992,7 @@ void CDownloads::OnVerify(const CLibraryFile* pFile, TRISTATE bVerified)
 
 void CDownloads::OnRename(const wchar_t* pszSource, const wchar_t* /*pszTarget*/)
 {
-	CQuickLock oTransfersLock( Transfers.m_pSection );
+	std::lock_guard< decltype(Transfers.m_pSection) > oTransfersLock( Transfers.m_pSection );
 
 	if ( CDownload* pDownload = Downloads.FindByPath( pszSource ) )
 	{
@@ -1029,7 +1009,7 @@ void CDownloads::OnRename(const wchar_t* pszSource, const wchar_t* /*pszTarget*/
 void CDownloads::Load()
 {
 
-	CRazaSingleLock pLock( &Transfers.m_pSection, TRUE );
+	std::unique_lock< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	DownloadGroups.CreateDefault();
 
@@ -1055,8 +1035,6 @@ void CDownloads::Load()
 
 CDownload* CDownloads::Load(const std::wstring& strPath)
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	CDownload* pDownload = new CDownload();
 	if ( pDownload->Load( strPath.c_str() ) )
 	{
@@ -1088,7 +1066,7 @@ CDownload* CDownloads::Load(const std::wstring& strPath)
 
 void CDownloads::Save(BOOL bForce)
 {
-	CRazaSingleLock pLock( &Transfers.m_pSection, TRUE );
+	std::unique_lock< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{

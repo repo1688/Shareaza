@@ -27,7 +27,7 @@ public:
 
 // Attributes
 public:
-	mutable CMutexEx	m_pSection;
+	mutable std::recursive_timed_mutex	m_pSection;
 
 protected:
 	std::atomic<LONG>	m_nUpdateCookie;		// Library cookie (ms)

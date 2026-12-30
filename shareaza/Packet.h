@@ -472,7 +472,7 @@ protected:
 protected:
 
 	// Used to make sure only one thread can access this object at a time
-	CRazaCriticalSection m_pSection;
+	std::recursive_mutex m_pSection;
 
 	// Phase 3: CArray<CPacket*> → std::vector（指向 256 packet 池数组）
 	std::vector< CPacket* > m_pPools;
@@ -496,7 +496,7 @@ public:
 	inline CPacket* New()
 	{
 		// Make sure this is the only thread accessing this CPacketPool object at this time
-		m_pSection.Lock();
+		m_pSection.lock();
 
 		// If there aren't any packet pools yet, make one
 		if ( m_nFree == 0 ) NewPool(); // Now, m_pFree will point to the last packet in that pool, and the first packet will point to null
@@ -508,7 +508,7 @@ public:
 		m_nFree--;                  // Record that there is one fewer packet linked together in all the packet pools here
 
 		// We're done, let other threads stuck on a Lock line like that one above inside
-		m_pSection.Unlock();
+		m_pSection.unlock();
 
 		// Prepare the packet for use
 		pPacket->Reset();  // Clear the values of the packet we just unlinked from the list
@@ -526,7 +526,7 @@ public:
 		assert( pPacket->m_nReference == 0 );
 
 		// Make sure this is the only thread accessing this CPacketPool object at this time
-		m_pSection.Lock();
+		m_pSection.lock();
 
 		// Link the given packet back into the list of free ones we can use later
 		pPacket->m_pNext = m_pFree; // Link the given packet into the front of the free list
@@ -534,6 +534,6 @@ public:
 		m_nFree++;                  // Record one more packet is in the free list
 
 		// We're done, let other threads stuck on a Lock line like that one above inside
-		m_pSection.Unlock();
+		m_pSection.unlock();
 	}
 };

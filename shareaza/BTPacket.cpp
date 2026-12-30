@@ -102,15 +102,13 @@ CDHT::CDHT()
 
 void CDHT::Connect()
 {
-	AssumeLock( Network.m_pSection, "Network.m_pSection" );
-
 	if ( m_bConnected || ! Settings.BitTorrent.EnableToday || ! Settings.BitTorrent.EnableDHT )
 		return;
 
 	Hashes::BtGuid oID = MyProfile.oGUIDBT;
 	if ( dht_init( 0, 0, &oID[ 0 ], theApp.m_pBTVersion ) >= 0 )
 	{
-		CQuickLock oLock( HostCache.BitTorrent.m_pSection );
+		std::lock_guard< decltype(HostCache.BitTorrent.m_pSection) > oLock( HostCache.BitTorrent.m_pSection );
 
 		int32_t nCount = 0;
 		for ( CHostCacheRIterator i = HostCache.BitTorrent.RBegin() ; i != HostCache.BitTorrent.REnd(); ++i )
@@ -153,8 +151,6 @@ void CDHT::Connect()
 
 void CDHT::Disconnect()
 {
-	AssumeLock( Network.m_pSection, "Network.m_pSection" );
-
 	if ( m_bConnected )
 	{
 		int32_t nCount = 100, nZero = 0;
@@ -162,7 +158,7 @@ void CDHT::Disconnect()
 		std::vector< uint8_t > pIDs( nCount * Hashes::BtGuid::byteCount );
 		if ( dht_get_nodes( pHosts.data(), pIDs.data(), &nCount, NULL, NULL, &nZero ) >= 0 )
 		{
-			CQuickLock oLock( HostCache.BitTorrent.m_pSection );
+			std::lock_guard< decltype(HostCache.BitTorrent.m_pSection) > oLock( HostCache.BitTorrent.m_pSection );
 
 			for ( int32_t i = 0; i < nCount; ++i )
 			{
@@ -184,8 +180,8 @@ void CDHT::Search(const Hashes::BtHash& oBTH, bool bSeed, bool bAnnounce )
 	if ( ! Settings.BitTorrent.EnableToday || ! Settings.BitTorrent.EnableDHT )
 		return;
 
-	CRazaSingleLock oLock( &Network.m_pSection, FALSE );
-	if ( oLock.Lock( 250 ) )
+	std::unique_lock< decltype(Network.m_pSection) > oLock( Network.m_pSection, std::defer_lock );
+	if ( oLock.try_lock_for( std::chrono::milliseconds(250) ) )
 	{
 		dht_search( &oBTH[ 0 ], ( bAnnounce ? Network.GetPort() : 0 ), bSeed, bSeed, AF_INET6, &CDHT::OnEvent, NULL );
 		dht_search( &oBTH[ 0 ], ( bAnnounce ? Network.GetPort() : 0 ), bSeed, bSeed, AF_INET, &CDHT::OnEvent, NULL );
@@ -197,13 +193,13 @@ bool CDHT::Ping(const IN_ADDR* pAddress, uint16_t nPort)
 	if ( ! m_bConnected || ! Settings.BitTorrent.EnableToday || ! Settings.BitTorrent.EnableDHT )
 		return false;
 
-	CRazaSingleLock oNetworkLock( &Network.m_pSection, FALSE );
-	if ( ! oNetworkLock.Lock( 250 ) )
+	std::unique_lock< decltype(Network.m_pSection) > oNetworkLock( Network.m_pSection, std::defer_lock );
+	if ( ! oNetworkLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		return false;
 	
 	{
-		CRazaSingleLock oLock( &HostCache.BitTorrent.m_pSection, FALSE );
-		if ( oLock.Lock( 250 ) )
+		std::unique_lock< decltype(HostCache.BitTorrent.m_pSection) > oLock( HostCache.BitTorrent.m_pSection, std::defer_lock );
+		if ( oLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		{
 			if ( CHostCacheHostPtr pCache = HostCache.BitTorrent.Add( pAddress, nPort ) )
 			{
@@ -225,13 +221,13 @@ bool CDHT::Ping(const IN6_ADDR* pAddress, uint16_t nPort)
 	if ( ! m_bConnected || ! Settings.BitTorrent.EnableToday || ! Settings.BitTorrent.EnableDHT )
 		return false;
 
-	CRazaSingleLock oNetworkLock( &Network.m_pSection, FALSE );
-	if ( ! oNetworkLock.Lock( 250 ) )
+	std::unique_lock< decltype(Network.m_pSection) > oNetworkLock( Network.m_pSection, std::defer_lock );
+	if ( ! oNetworkLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		return false;
 	
 	{
-		CRazaSingleLock oLock( &HostCache.BitTorrent.m_pSection, FALSE );
-		if ( oLock.Lock( 250 ) )
+		std::unique_lock< decltype(HostCache.BitTorrent.m_pSection) > oLock( HostCache.BitTorrent.m_pSection, std::defer_lock );
+		if ( oLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		{
 			if ( CHostCacheHostPtr pCache = HostCache.BitTorrent.AddIPv6( pAddress, nPort ) )
 			{
@@ -250,8 +246,6 @@ bool CDHT::Ping(const IN6_ADDR* pAddress, uint16_t nPort)
 
 void CDHT::OnRun()
 {
-	AssumeLock( Network.m_pSection, "Network.m_pSection" );
-
 	if ( ! Settings.BitTorrent.EnableToday || ! Settings.BitTorrent.EnableDHT )
 	{
 		if ( m_bConnected )
@@ -272,8 +266,8 @@ void CDHT::OnRun()
 	if ( nNodes == 0 )
 	{
 		// Need a node
-		CRazaSingleLock oLock( &HostCache.BitTorrent.m_pSection, FALSE );
-		if ( oLock.Lock( 250 ) )
+		std::unique_lock< decltype(HostCache.BitTorrent.m_pSection) > oLock( HostCache.BitTorrent.m_pSection, std::defer_lock );
+		if ( oLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		{
 			uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
@@ -297,8 +291,6 @@ void CDHT::OnRun()
 
 void CDHT::OnPacket(const SOCKADDR_IN* pHost, CBTPacket* pPacket)
 {
-	AssumeLock( Network.m_pSection, "Network.m_pSection" );
-
 	if ( ! m_bConnected || ! Settings.BitTorrent.EnableToday || ! Settings.BitTorrent.EnableDHT )
 		return;
 
@@ -313,8 +305,6 @@ void CDHT::OnPacket(const SOCKADDR_IN* pHost, CBTPacket* pPacket)
 
 void CDHT::OnPacket(const SOCKADDR_IN6* pHost, CBTPacket* pPacket)
 {
-	AssumeLock( Network.m_pSection, "Network.m_pSection" );
-
 	if ( ! m_bConnected || ! Settings.BitTorrent.EnableToday || ! Settings.BitTorrent.EnableDHT )
 		return;
 
@@ -337,7 +327,7 @@ void CDHT::OnEvent(void* /*closure*/, int32_t evt, const uint8_t* info_hash, con
 		{
 			const SOCKADDR_IN* pHost = (const SOCKADDR_IN*)data;
 
-			CQuickLock oLock( HostCache.BitTorrent.m_pSection );
+			std::lock_guard< decltype(HostCache.BitTorrent.m_pSection) > oLock( HostCache.BitTorrent.m_pSection );
 
 			// Node just added
 			if ( CHostCacheHostPtr pCache = HostCache.BitTorrent.Add( &pHost->sin_addr, htons( pHost->sin_port ) ) )
@@ -352,7 +342,7 @@ void CDHT::OnEvent(void* /*closure*/, int32_t evt, const uint8_t* info_hash, con
 		{
 			const SOCKADDR_IN6* pHost = (const SOCKADDR_IN6*)data;
 
-			CQuickLock oLock( HostCache.BitTorrent.m_pSection );
+			std::lock_guard< decltype(HostCache.BitTorrent.m_pSection) > oLock( HostCache.BitTorrent.m_pSection );
 
 			// Node just added
 			if ( CHostCacheHostPtr pCache = HostCache.BitTorrent.AddIPv6( &pHost->sin6_addr, htons( pHost->sin6_port ) ) )
@@ -373,7 +363,7 @@ void CDHT::OnEvent(void* /*closure*/, int32_t evt, const uint8_t* info_hash, con
 
 			const SOCKADDR_IN* pHost = (const SOCKADDR_IN*)data;
 
-			CQuickLock oLock( HostCache.BitTorrent.m_pSection );
+			std::lock_guard< decltype(HostCache.BitTorrent.m_pSection) > oLock( HostCache.BitTorrent.m_pSection );
 
 			// Got reply from node
 			if ( CHostCacheHostPtr pCache = HostCache.BitTorrent.OnSuccess( &pHost->sin_addr, htons( pHost->sin_port ) ) )
@@ -390,7 +380,7 @@ void CDHT::OnEvent(void* /*closure*/, int32_t evt, const uint8_t* info_hash, con
 
 			const SOCKADDR_IN6* pHost = (const SOCKADDR_IN6*)data;
 
-			CQuickLock oLock( HostCache.BitTorrent.m_pSection );
+			std::lock_guard< decltype(HostCache.BitTorrent.m_pSection) > oLock( HostCache.BitTorrent.m_pSection );
 
 			// Got reply from node
 			if ( CHostCacheHostPtr pCache = HostCache.BitTorrent.OnSuccess( &pHost->sin6_addr, htons( pHost->sin6_port ) ) )
@@ -407,7 +397,7 @@ void CDHT::OnEvent(void* /*closure*/, int32_t evt, const uint8_t* info_hash, con
 		{
 			const SOCKADDR_IN* pHost = (const SOCKADDR_IN*)data;
 			
-			CQuickLock oLock( HostCache.BitTorrent.m_pSection );
+			std::lock_guard< decltype(HostCache.BitTorrent.m_pSection) > oLock( HostCache.BitTorrent.m_pSection );
 
 			HostCache.BitTorrent.Remove( &pHost->sin_addr );
 
@@ -417,7 +407,7 @@ void CDHT::OnEvent(void* /*closure*/, int32_t evt, const uint8_t* info_hash, con
 		{
 			const SOCKADDR_IN6* pHost = (const SOCKADDR_IN6*)data;
 
-			CQuickLock oLock( HostCache.BitTorrent.m_pSection );
+			std::lock_guard< decltype(HostCache.BitTorrent.m_pSection) > oLock( HostCache.BitTorrent.m_pSection );
 
 			HostCache.BitTorrent.Remove( &pHost->sin6_addr );
 
@@ -427,8 +417,8 @@ void CDHT::OnEvent(void* /*closure*/, int32_t evt, const uint8_t* info_hash, con
 
 	case DHT_EVENT_VALUES:
 		{
-			CRazaSingleLock oLock( &Transfers.m_pSection, FALSE );
-			if ( oLock.Lock( 250 ) )
+			std::unique_lock< decltype(Transfers.m_pSection) > oLock( Transfers.m_pSection, std::defer_lock );
+			if ( oLock.try_lock_for( std::chrono::milliseconds(250) ) )
 			{
 				Hashes::BtHash oHash;
 				CopyMemory( &oHash[ 0 ], info_hash, Hashes::BtHash::byteCount );
@@ -448,8 +438,8 @@ void CDHT::OnEvent(void* /*closure*/, int32_t evt, const uint8_t* info_hash, con
 		break;
 	case DHT_EVENT_VALUES6:
 		{
-			CRazaSingleLock oLock( &Transfers.m_pSection, FALSE );
-			if ( oLock.Lock( 250 ) )
+			std::unique_lock< decltype(Transfers.m_pSection) > oLock( Transfers.m_pSection, std::defer_lock );
+			if ( oLock.try_lock_for( std::chrono::milliseconds(250) ) )
 			{
 				Hashes::BtHash oHash;
 				CopyMemory( &oHash[ 0 ], info_hash, Hashes::BtHash::byteCount );
@@ -804,7 +794,7 @@ BOOL CBTPacket::OnPacket(const SOCKADDR_IN* pHost)
 
 			if ( Network.GetPort() == ntohs( *pPort ) && ! Datagrams.IsStable() )
 			{
-				CQuickLock oLock( HostCache.BitTorrent.m_pSection );
+				std::lock_guard< decltype(HostCache.BitTorrent.m_pSection) > oLock( HostCache.BitTorrent.m_pSection );
 				const char* pszHostAddr = inet_ntoa( pHost->sin_addr );
 			CHostCacheHostPtr pCache = HostCache.BitTorrent.Find( std::wstring( pszHostAddr, pszHostAddr + strlen( pszHostAddr ) ).c_str() );
 			//If we firewaled than we can't get udp packed from host that we don't send it
@@ -819,7 +809,7 @@ BOOL CBTPacket::OnPacket(const SOCKADDR_IN* pHost)
 	}
 
 	{
-		CQuickLock oLock( HostCache.BitTorrent.m_pSection );
+		std::lock_guard< decltype(HostCache.BitTorrent.m_pSection) > oLock( HostCache.BitTorrent.m_pSection );
 
 		if ( CHostCacheHostPtr pCache = HostCache.BitTorrent.OnSuccess( &pHost->sin_addr, htons( pHost->sin_port ) ) )
 		{
@@ -863,7 +853,7 @@ BOOL CBTPacket::OnPacket(const SOCKADDR_IN6* pHost)
 		return TRUE;
 
 	{
-		CQuickLock oLock( HostCache.BitTorrent.m_pSection );
+		std::lock_guard< decltype(HostCache.BitTorrent.m_pSection) > oLock( HostCache.BitTorrent.m_pSection );
 
 		if ( CHostCacheHostPtr pCache = HostCache.BitTorrent.OnSuccess( &pHost->sin6_addr, htons( pHost->sin6_port ) ) )
 		{

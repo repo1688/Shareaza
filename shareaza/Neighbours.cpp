@@ -73,8 +73,8 @@ std::wstring CNeighbours::GetNick(const CNeighbour* pNeighbour) const
 
 std::wstring CNeighbours::GetNeighbourList(const wchar_t* szFormat) const
 {
-	CRazaSingleLock pLock( &Network.m_pSection );
-	if ( ! pLock.Lock( 100 ) )
+	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(100) ) )
 		return std::wstring();
 
 	std::wstring strOutput;

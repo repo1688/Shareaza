@@ -65,8 +65,6 @@ void CDownloadGroup::Clear()
 
 BOOL CDownloadGroup::Link(CDownload* pDownload)
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	if ( DownloadGroups.GetSuperGroup() != this )
 	{
 		auto itFound = std::find( m_pDownloads.begin(), m_pDownloads.end(), pDownload );

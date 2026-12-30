@@ -46,16 +46,12 @@ CDiscoveryServices::~CDiscoveryServices()
 
 BOOL CDiscoveryServices::Check(const CDiscoveryService* pService, CDiscoveryService::Type nType) const
 {
-	AssumeLock( Network.m_pSection, "Network.m_pSection" );
-
 	return pService && ( std::find( m_pList.begin(), m_pList.end(), const_cast< CDiscoveryService* >( pService ) ) != m_pList.end() ) &&
 		( ( nType == CDiscoveryService::dsNull ) || ( pService->m_nType == nType ) );
 }
 
 uint32_t CDiscoveryServices::GetCount(CDiscoveryService::Type nType, PROTOCOLID nProtocol) const
 {
-	AssumeLock( Network.m_pSection, "Network.m_pSection" );
-
 	uint32_t nCount = 0;
 	for ( CDiscoveryService* ptr : m_pList )
 	{
@@ -77,8 +73,8 @@ uint32_t CDiscoveryServices::GetCount(CDiscoveryService::Type nType, PROTOCOLID 
 
 BOOL CDiscoveryServices::Add(const wchar_t* pszAddress, CDiscoveryService::Type nType, PROTOCOLID nProtocol)
 {
-	CRazaSingleLock pLock( &Network.m_pSection, FALSE );
-	if ( ! pLock.Lock( 250 ) )
+	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		return FALSE;
 
 	std::wstring strAddress( pszAddress );
@@ -211,7 +207,7 @@ BOOL CDiscoveryServices::Add(CDiscoveryService* pService)
 		pService->m_bGnutella1 = TRUE;
 	}
 
-	CQuickLock pLock( Network.m_pSection );
+	std::lock_guard< decltype(Network.m_pSection) > pLock( Network.m_pSection );
 
 	// Stop if we already have enough caches
 	if ( ( pService->m_bGnutella2 && ( GetCount( pService->m_nType, PROTOCOL_G2 ) >= Settings.Discovery.CacheCount ) ) ||
@@ -243,8 +239,6 @@ BOOL CDiscoveryServices::Add(CDiscoveryService* pService)
 
 void CDiscoveryServices::Remove(CDiscoveryService* pService, BOOL bCheck)
 {
-	AssumeLock( Network.m_pSection, "Network.m_pSection" );
-
 	auto itFound = std::find( m_pList.begin(), m_pList.end(), pService );
 	if ( itFound != m_pList.end() ) m_pList.erase( itFound );
 	delete pService;
@@ -259,8 +253,8 @@ BOOL CDiscoveryServices::CheckWebCacheValid(const wchar_t* pszAddress)
 	if ( wcslen( pszAddress ) < 12 )
 		return FALSE;
 
-	CRazaSingleLock pLock( &Network.m_pSection, FALSE );
-	if ( ! pLock.Lock( 250 ) )
+	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		return FALSE;
 
 	// Check it's not blocked
@@ -325,8 +319,6 @@ uint32_t CDiscoveryServices::LastExecute() const
 
 CDiscoveryService* CDiscoveryServices::GetByAddress(const wchar_t* pszAddress) const
 {
-	AssumeLock( Network.m_pSection, "Network.m_pSection" );
-
 	for ( CDiscoveryService* pService : m_pList )
 	{
 		
@@ -349,8 +341,6 @@ CDiscoveryService* CDiscoveryServices::GetByAddress(const wchar_t* pszAddress) c
 
 CDiscoveryService* CDiscoveryServices::GetByAddress(const IN_ADDR* pAddress, uint16_t nPort, CDiscoveryService::SubType nSubType)
 {
-	AssumeLock( Network.m_pSection, "Network.m_pSection" );
-
 	for ( CDiscoveryService* pService : m_pList )
 	{
 		
@@ -364,7 +354,7 @@ CDiscoveryService* CDiscoveryServices::GetByAddress(const IN_ADDR* pAddress, uin
 
 void CDiscoveryServices::Clear()
 {
-	CQuickLock pLock( Network.m_pSection );
+	std::lock_guard< decltype(Network.m_pSection) > pLock( Network.m_pSection );
 
 	Stop();
 
@@ -397,7 +387,7 @@ BOOL CDiscoveryServices::Load()
 		{
 			try
 			{
-				CQuickLock pLock( Network.m_pSection );
+				std::lock_guard< decltype(Network.m_pSection) > pLock( Network.m_pSection );
 				FromXML( pDoc->RootElement() );
 			}
 			catch ( const CRazaException& )
@@ -431,7 +421,7 @@ BOOL CDiscoveryServices::Save()
 
 	try
 	{
-		CQuickLock pLock( Network.m_pSection );
+		std::lock_guard< decltype(Network.m_pSection) > pLock( Network.m_pSection );
 		ToXML( pRoot );
 	}
 	catch ( const CRazaException& )
@@ -464,8 +454,8 @@ BOOL CDiscoveryServices::EnoughServices() const
 	int32_t nWebCacheCount = 0, nServerMetCount = 0, nDCHubList = 0;	// Types of services
 	int32_t nG1Count = 0, nG2Count = 0;					// Protocols
 
-	CRazaSingleLock pLock( &Network.m_pSection, FALSE );
-	if ( ! pLock.Lock( 250 ) )
+	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		return TRUE;
 
 	for ( CDiscoveryService* pService : m_pList )
@@ -631,8 +621,6 @@ static void DedupDiscoveryServices( std::vector< CDiscoveryService* >& oServices
 
 void CDiscoveryServices::MergeURLs()
 {
-	AssumeLock( Network.m_pSection, "Network.m_pSection" );
-
 	std::vector< CDiscoveryService* > G1URLs, G2URLs, MultiURLs, OtherURLs;
 
 	//Building the arrays...
@@ -776,8 +764,8 @@ BOOL CDiscoveryServices::Update()
 	if ( Neighbours.GetCount( nProtocol, -1, ntNode ) < 4 ) return FALSE;
 #endif // LAN_MODE
 
-	CRazaSingleLock pLock( &Network.m_pSection, FALSE );
-	if ( ! pLock.Lock( 250 ) )
+	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		return FALSE;
 
 	if ( m_pRequest.IsPending() )
@@ -813,8 +801,8 @@ BOOL CDiscoveryServices::Execute(PROTOCOLID nProtocol, USHORT nForceDiscovery)
 			2 - Unlimited discovery. No time limit but there is the check if it is needed ( Only from QuickStart Wizard )
 	*/
 
-	CRazaSingleLock pLock( &Network.m_pSection, FALSE );
-	if ( ! pLock.Lock( 250 ) )
+	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		return FALSE;
 
 	if ( m_pRequest.IsPending() )
@@ -926,8 +914,8 @@ int32_t CDiscoveryServices::ExecuteBootstraps(int32_t nCount, BOOL bUDP, PROTOCO
 	if ( nCount < 1 )
 		return 0;
 
-	CRazaSingleLock pLock( &Network.m_pSection, FALSE );
-	if ( ! pLock.Lock( 250 ) )
+	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		return 0;
 
 	for ( CDiscoveryService* pService : m_pList )
@@ -991,8 +979,6 @@ BOOL CDiscoveryServices::RequestRandomService(PROTOCOLID nProtocol)
 
 CDiscoveryService* CDiscoveryServices::GetRandomService(PROTOCOLID nProtocol)
 {
-	AssumeLock( Network.m_pSection, "Network.m_pSection" );
-
 	std::vector< CDiscoveryService* > pServices;
 	const uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
@@ -1055,8 +1041,6 @@ CDiscoveryService* CDiscoveryServices::GetRandomService(PROTOCOLID nProtocol)
 
 CDiscoveryService* CDiscoveryServices::GetRandomWebCache(PROTOCOLID nProtocol, BOOL bWorkingOnly, CDiscoveryService* pExclude, BOOL bForUpdate)
 {
-	AssumeLock( Network.m_pSection, "Network.m_pSection" );
-
 	// Select a random webcache (G1/G2 only)
 	std::vector< CDiscoveryService* > pWebCaches;
 	const uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
@@ -1116,8 +1100,8 @@ BOOL CDiscoveryServices::RequestWebCache(BOOL bForced, CDiscoveryService* pServi
 
 	Stop();
 
-	CRazaSingleLock pLock( &Network.m_pSection, FALSE );
-	if ( ! pLock.Lock( 250 ) )
+	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		return FALSE;
 
 	const uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
@@ -1214,13 +1198,13 @@ void CDiscoveryServices::OnRun()
 		bSuccess = RunWebCacheGet( FALSE );
 		if ( bSuccess )
 		{
-			CRazaSingleLock pLock( &Network.m_pSection, FALSE );
-			if ( pLock.Lock( 250 ) )
+			std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
+			if ( pLock.try_lock_for( std::chrono::milliseconds(250) ) )
 			{
 				if ( m_bFirstTime || ( GetCount( CDiscoveryService::dsWebCache ) < Settings.Discovery.Lowpoint ) )
 				{
 					m_bFirstTime = FALSE;
-					pLock.Unlock();
+					pLock.unlock();
 
 					bSuccess = RunWebCacheGet( TRUE );
 				}
@@ -1259,8 +1243,8 @@ void CDiscoveryServices::OnRun()
 			m_nLastQueryProtocol = PROTOCOL_NULL;
 		}
 
-		CRazaSingleLock pLock( &Network.m_pSection );
-		if ( pLock.Lock( 250 ) && Check( m_pWebCache ) )
+		std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
+		if ( pLock.try_lock_for( std::chrono::milliseconds(250) ) && Check( m_pWebCache ) )
 			m_pWebCache->OnFailure();
 	}
 
@@ -1272,8 +1256,8 @@ void CDiscoveryServices::OnRun()
 
 BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 {
-	CRazaSingleLock pLock( &Network.m_pSection, FALSE );
-	if ( ! pLock.Lock( 250 ) )
+	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		return FALSE;
 
 	if ( ! Check( m_pWebCache ) )
@@ -1307,7 +1291,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 
 	strURL += L"&getleaves=1&getnetworks=1&getclusters=0&getvendors=1&getuptime=1";	//Specification 2.1 additions... (cluster output disabled, as clustering concept was vague)
 
-	pLock.Unlock();
+	pLock.unlock();
 
 	if ( ! SendWebCacheRequest( strURL ) )
 		return FALSE;
@@ -1316,7 +1300,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 
 	const uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
-	if ( ! pLock.Lock( 250 ) )
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		return FALSE;
 
 	if ( ! Check( m_pWebCache ) )
@@ -1676,8 +1660,8 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 
 BOOL CDiscoveryServices::RunWebCacheUpdate()
 {
-	CRazaSingleLock pLock( &Network.m_pSection, FALSE );
-	if ( ! pLock.Lock( 250 ) )
+	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		return FALSE;
 
 	if ( ! Check( m_pWebCache, CDiscoveryService::dsWebCache ) )
@@ -1739,7 +1723,7 @@ BOOL CDiscoveryServices::RunWebCacheUpdate()
 		strURL += theApp.m_sVersion;
 	}
 
-	pLock.Unlock();
+	pLock.unlock();
 
 	if ( ! SendWebCacheRequest( strURL ) )
 		return FALSE;
@@ -1748,7 +1732,7 @@ BOOL CDiscoveryServices::RunWebCacheUpdate()
 
 	const uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
-	if ( ! pLock.Lock( 250 ) )
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		return FALSE;
 
 	if ( ! Check( m_pWebCache, CDiscoveryService::dsWebCache ) )
@@ -1829,8 +1813,8 @@ BOOL CDiscoveryServices::SendWebCacheRequest(const std::wstring& strURL)
 
 BOOL CDiscoveryServices::RunWebCacheFile()
 {
-	CRazaSingleLock pLock( &Network.m_pSection, FALSE );
-	if ( ! pLock.Lock( 250 ) )
+	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		return FALSE;
 
 	CDiscoveryService::Type nType;
@@ -1856,7 +1840,7 @@ BOOL CDiscoveryServices::RunWebCacheFile()
 
 	std::wstring strURL = m_pWebCache->m_sAddress;
 
-	pLock.Unlock();
+	pLock.unlock();
 
 	if ( ! SendWebCacheRequest( strURL ) )
 		return FALSE;
@@ -1877,7 +1861,7 @@ BOOL CDiscoveryServices::RunWebCacheFile()
 	int32_t nHosts = 0;
 	if ( bWritten )
 	{
-		if ( ! pLock.Lock( 250 ) )
+		if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
 			bWritten = FALSE;
 		else if ( ! Check( m_pWebCache, nType ) )
 			bWritten = FALSE;
@@ -1924,7 +1908,7 @@ void CDiscoveryServices::OnResolve(PROTOCOLID nProtocol, const wchar_t* szAddres
 		std::wstring strAddress( ( nProtocol == PROTOCOL_G1 ) ? L"uhc:" : L"ukhl:" );
 		strAddress += szAddress;
 
-		CRazaSingleLock pLock( &Network.m_pSection, TRUE );
+		std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection );
 
 		CDiscoveryService* pService = GetByAddress( strAddress.c_str() );
 		if ( pService == NULL )
@@ -2267,8 +2251,6 @@ void CDiscoveryService::FromXML(const tinyxml2::XMLElement* pNode)
 
 void CDiscoveryServices::ToXML(tinyxml2::XMLElement* pNode)
 {
-	AssumeLock( Network.m_pSection, "Network.m_pSection" );
-
 	for ( CDiscoveryService* pService : m_pList )
 		pService->ToXML( (pNode)->InsertNewChildElement( "service" ) );
 }
@@ -2277,9 +2259,6 @@ bool CDiscoveryServices::FromXML(const tinyxml2::XMLElement* pNode)
 {
 	if ( pNode == NULL || strcmp( pNode->Name(), "discovery" ) != 0 )
 		return false;
-
-	AssumeLock( Network.m_pSection, "Network.m_pSection" );
-
 	Clear();
 
 	for ( const tinyxml2::XMLElement* pServiceElem = pNode->FirstChildElement( "service" ) ;

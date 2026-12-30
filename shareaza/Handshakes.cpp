@@ -43,7 +43,7 @@ BOOL CHandshakes::Listen()
 		return TRUE;
 
 	// Make sure only one thread can execute the code of this method at a time
-	CRazaSingleLock pLock( &m_pSection, TRUE ); // When the method exits, local pLock will be destructed, and the lock released
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection ); // When the method exits, local pLock will be destructed, and the lock released
 
 	m_hSocket = socket( PF_INET, SOCK_STREAM, IPPROTO_TCP );
 	if ( ! IsValid() )	// Now, make sure it has been created
@@ -144,7 +144,7 @@ void CHandshakes::Disconnect()
 	CloseThread();
 
 	// Make sure only one thread can execute the remaining code of this method at a time
-	CRazaSingleLock pLock( &m_pSection, TRUE ); // When the method exits, local pLock will be destructed, and the lock released
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection ); // When the method exits, local pLock will be destructed, and the lock released
 
 	// Zero the statistics about how many connections we've received
 	m_nStableCount	= 0; // Reset our count of how many connections we've accepted
@@ -164,10 +164,10 @@ void CHandshakes::Disconnect()
 // Returns true if the connection is made, false if we couldn't connect
 BOOL CHandshakes::PushTo(IN_ADDR* pAddress, uint16_t nPort, uint32_t nIndex)
 {
-	CRazaSingleLock pLock1( &Transfers.m_pSection );
-	if ( pLock1.Lock( 250 ) && Uploads.AllowMoreTo( pAddress ) )
+	std::unique_lock< decltype(Transfers.m_pSection) > pLock1( Transfers.m_pSection, std::defer_lock );
+	if ( pLock1.try_lock_for( std::chrono::milliseconds(250) ) && Uploads.AllowMoreTo( pAddress ) )
 	{
-		pLock1.Unlock();
+		pLock1.unlock();
 
 		// Make a new CHandshake object, and open a connection to the computer at pAddress and pPort
 		if ( CHandshake* pHandshake = new CHandshake() )
@@ -187,10 +187,10 @@ BOOL CHandshakes::PushTo(IN_ADDR* pAddress, uint16_t nPort, uint32_t nIndex)
 
 BOOL CHandshakes::PushTo(IN6_ADDR* pAddress, uint16_t nPort, uint32_t nIndex)
 {
-	CRazaSingleLock pLock1( &Transfers.m_pSection );
-	if ( pLock1.Lock( 250 ) && Uploads.AllowMoreTo( pAddress ) )
+	std::unique_lock< decltype(Transfers.m_pSection) > pLock1( Transfers.m_pSection, std::defer_lock );
+	if ( pLock1.try_lock_for( std::chrono::milliseconds(250) ) && Uploads.AllowMoreTo( pAddress ) )
 	{
-		pLock1.Unlock();
+		pLock1.unlock();
 
 		// Make a new CHandshake object, and open a connection to the computer at pAddress and pPort
 		if ( CHandshake* pHandshake = new CHandshake() )
@@ -216,7 +216,7 @@ BOOL CHandshakes::PushTo(IN6_ADDR* pAddress, uint16_t nPort, uint32_t nIndex)
 // Returns true if its in the list, false if we couldn't find it
 BOOL CHandshakes::IsConnectedTo(const IN_ADDR* pAddress) const
 {
-	CRazaSingleLock pLock( &m_pSection, TRUE );
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 
 	for ( CHandshake* pHandshake : m_pList )
 	{
@@ -232,7 +232,7 @@ BOOL CHandshakes::IsConnectedTo(const IN_ADDR* pAddress) const
 
 BOOL CHandshakes::IsConnectedTo(const IN6_ADDR* pAddress) const
 {
-	CRazaSingleLock pLock( &m_pSection, TRUE );
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 
 	for ( CHandshake* pHandshake : m_pList )
 	{
@@ -251,7 +251,7 @@ BOOL CHandshakes::IsConnectedTo(const IN6_ADDR* pAddress) const
 
 void CHandshakes::Add(CHandshake* pHandshake)
 {
-	CRazaSingleLock pLock( &m_pSection, TRUE );
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 
 	assert( std::find( m_pList.begin(), m_pList.end(), pHandshake ) == m_pList.end() );
 	m_pList.push_back( pHandshake );
@@ -261,7 +261,7 @@ void CHandshakes::Add(CHandshake* pHandshake)
 // Removes the pointer from the list and deletes the object
 void CHandshakes::Remove(CHandshake* pHandshake)
 {
-	CRazaSingleLock pLock( &m_pSection, TRUE );
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 
 	auto it = std::find( m_pList.begin(), m_pList.end(), pHandshake );
 	assert( it != m_pList.end() );
@@ -302,8 +302,8 @@ void CHandshakes::OnRun()
 void CHandshakes::RunHandshakes()
 {
 	// Make sure only one thread can execute the code of this method at a time
-	CRazaSingleLock pLock( &m_pSection );
-	if ( ! pLock.Lock( 250 ) )
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		return;
 
 	// Loop through each CHandshake object in the m_pList list of pointers to them

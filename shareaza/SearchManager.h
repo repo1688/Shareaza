@@ -20,7 +20,7 @@ public:
 protected:
 	typedef std::list< CManagedSearch* > CSearchList;
 
-	CMutexEx		m_pSection;
+	std::recursive_timed_mutex		m_pSection;
 	CSearchList		m_pList;
 	uint64_t			m_tLastTick;
 	int32_t				m_nPriorityClass;

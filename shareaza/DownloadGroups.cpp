@@ -31,7 +31,7 @@ CDownloadGroups::~CDownloadGroups()
 
 void CDownloadGroups::GetFolders(StringIList& oFolders) const
 {
-	CQuickLock pLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > pLock( m_pSection );
 
 	for ( CDownloadGroup* pGroup : m_pList )
 	{
@@ -46,7 +46,7 @@ void CDownloadGroups::GetFolders(StringIList& oFolders) const
 
 CDownloadGroup* CDownloadGroups::GetSuperGroup()
 {
-	CQuickLock pLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > pLock( m_pSection );
 
 	std::wstring strCaption;
 	strCaption = L"All";
@@ -66,7 +66,7 @@ CDownloadGroup* CDownloadGroups::GetSuperGroup()
 
 CDownloadGroup* CDownloadGroups::Add(const wchar_t* pszName, BOOL bTemporary, BOOL bUseExisting)
 {
-	CQuickLock pLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > pLock( m_pSection );
 
 	if ( bUseExisting )
 	{
@@ -93,7 +93,7 @@ CDownloadGroup* CDownloadGroups::Add(const wchar_t* pszName, BOOL bTemporary, BO
 
 void CDownloadGroups::Remove(CDownloadGroup* pGroup)
 {
-	CQuickLock pLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > pLock( m_pSection );
 
 	if ( std::find( m_pList.begin(), m_pList.end(), pGroup ) != m_pList.end() )
 	{
@@ -111,8 +111,7 @@ void CDownloadGroups::Remove(CDownloadGroup* pGroup)
 
 void CDownloadGroups::Link(CDownload* pDownload)
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-	CQuickLock pLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > pLock( m_pSection );
 
 	GetSuperGroup()->Add( pDownload );
 
@@ -127,8 +126,7 @@ void CDownloadGroups::Link(CDownload* pDownload)
 
 void CDownloadGroups::Unlink(CDownload* pDownload, BOOL bAndSuper)
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-	CQuickLock pLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > pLock( m_pSection );
 
 	for ( CDownloadGroup* pGroup : m_pList )
 	{
@@ -141,7 +139,7 @@ void CDownloadGroups::Unlink(CDownload* pDownload, BOOL bAndSuper)
 
 void CDownloadGroups::CreateDefault()
 {
-	CQuickLock pLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > pLock( m_pSection );
 
 	CDownloadGroup* pGroup	= GetSuperGroup();
 
@@ -168,7 +166,7 @@ void CDownloadGroups::CreateDefault()
 
 std::wstring CDownloadGroups::GetCompletedPath(CDownload* pDownload) const
 {
-	CQuickLock pLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > pLock( m_pSection );
 
 	// Per-download target folder (AddDownload destdir / magnet API)
 	if ( pDownload != NULL && ! pDownload->m_sTargetFolder.empty() )
@@ -192,7 +190,7 @@ std::wstring CDownloadGroups::GetCompletedPath(CDownload* pDownload) const
 
 void CDownloadGroups::Clear()
 {
-	CQuickLock pLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > pLock( m_pSection );
 
 	for ( CDownloadGroup* pGroup : m_pList )
 		delete pGroup;
@@ -218,8 +216,8 @@ BOOL CDownloadGroups::Load()
 			bool bOk = false;
 			try
 			{
-				CQuickLock pTransfersLock( Transfers.m_pSection );
-				CQuickLock pLock( m_pSection );
+				std::lock_guard< decltype(Transfers.m_pSection) > pTransfersLock( Transfers.m_pSection );
+				std::lock_guard< decltype(m_pSection) > pLock( m_pSection );
 
 				bOk = FromXML( pDoc->RootElement() );
 			}
@@ -248,8 +246,8 @@ BOOL CDownloadGroups::Save(BOOL bForce)
 
 	try
 	{
-		CQuickLock pTransfersLock( Transfers.m_pSection );
-		CQuickLock pLock( m_pSection );
+		std::lock_guard< decltype(Transfers.m_pSection) > pTransfersLock( Transfers.m_pSection );
+		std::lock_guard< decltype(m_pSection) > pLock( m_pSection );
 
 		tinyxml2::XMLDocument oDoc;
 		oDoc.Clear();

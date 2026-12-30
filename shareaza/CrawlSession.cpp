@@ -41,7 +41,7 @@ void CCrawlSession::Clear()
 
 void CCrawlSession::Bootstrap()
 {
-	CQuickLock oLock( Network.m_pSection );
+	std::lock_guard< decltype(Network.m_pSection) > oLock( Network.m_pSection );
 
 	for ( const auto& entry : Neighbours.GetIndex() )
 	{

@@ -252,7 +252,6 @@ CBTTrackerRequest::CBTTrackerRequest(CDownload* pDownload, BTTrackerEvent nEvent
 	, m_nIncomplete			( 0 )
 	, m_nInterval			( 0 )
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 	assert( nEvent <= BTE_TRACKER_SCRAPE );
 	assert( pDownload && pDownload->IsTorrent() );
 
@@ -477,8 +476,8 @@ void CBTTrackerRequest::OnTrackerEvent(bool bSuccess, const wchar_t* pszReason, 
 
 	if ( m_pOnTrackerEvent )
 	{
-		CRazaSingleLock oLock( &Transfers.m_pSection, FALSE );
-		while ( ! oLock.Lock( 100 ) ) { if ( ! IsThreadEnabled() ) return; }
+		std::unique_lock< decltype(Transfers.m_pSection) > oLock( Transfers.m_pSection, std::defer_lock );
+		while ( ! oLock.try_lock_for( std::chrono::milliseconds(100) ) ) { if ( ! IsThreadEnabled() ) return; }
 		if ( ! IsThreadEnabled() || ! Downloads.Check( m_pDownload ) || ! m_pOnTrackerEvent ) return;
 
 		m_pOnTrackerEvent->OnTrackerEvent( bSuccess, pszReason, pszTip, this );
@@ -858,7 +857,7 @@ void CBTTrackerRequests::Clear()
 
 uint32_t CBTTrackerRequests::Request(CDownload* pDownload, BTTrackerEvent nEvent, uint32_t nNumWant, CTrackerEvent* pOnTrackerEvent)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	CBTTrackerRequest* pRequest = new CBTTrackerRequest( pDownload, nEvent, nNumWant, pOnTrackerEvent );
 	if ( ! pRequest )
@@ -879,14 +878,14 @@ uint32_t CBTTrackerRequests::Request(CDownload* pDownload, BTTrackerEvent nEvent
 
 void CBTTrackerRequests::Remove(uint32_t nTransactionID)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	m_pTrackerRequests.erase( nTransactionID );
 }
 
 CBTTrackerRequest* CBTTrackerRequests::Lookup(uint32_t nTransactionID) const
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	CBTTrackerRequest* pRequest = NULL;
 	auto itTR = m_pTrackerRequests.find( nTransactionID );
@@ -901,7 +900,7 @@ CBTTrackerRequest* CBTTrackerRequests::Lookup(uint32_t nTransactionID) const
 
 CBTTrackerRequest* CBTTrackerRequests::GetFirst() const
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	// Phase 3: GetStartPosition/GetNextAssoc → unordered_map iterator
 	CBTTrackerRequest* pRequest = NULL;
@@ -917,7 +916,7 @@ CBTTrackerRequest* CBTTrackerRequests::GetFirst() const
 
 BOOL CBTTrackerRequests::Check(uint32_t nTransactionID) const
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	return ( m_pTrackerRequests.find( nTransactionID ) != m_pTrackerRequests.end() );
 }

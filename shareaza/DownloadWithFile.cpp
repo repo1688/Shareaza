@@ -100,7 +100,7 @@ QWORD CDownloadWithFile::GetCompleted(uint32_t nIndex) const
 }
 
 // Select subfile (with user interaction)
-int32_t CDownloadWithFile::SelectFile(CRazaSingleLock* pLock) const
+int32_t CDownloadWithFile::SelectFile(std::unique_lock< std::recursive_timed_mutex >* pLock) const
 {
 	return m_pFile ? m_pFile->SelectFile( pLock ) : -1;
 }

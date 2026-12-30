@@ -43,7 +43,7 @@ CLibraryFile* CLibraryMaps::LookupFile(uint32_t nIndex, BOOL bSharedOnly, BOOL b
 {
 	if ( ! nIndex ) return NULL;
 
-	CQuickLock oLock( Library.m_pSection );
+	std::lock_guard< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 
 	auto it = m_pIndexMap.find( nIndex );
 	return ( it != m_pIndexMap.end() && it->second->CheckFileAttributes(
@@ -58,7 +58,7 @@ CLibraryFile* CLibraryMaps::LookupFileByName(const wchar_t* pszName, QWORD nSize
 	assert( (this) != NULL );
 	assert( pszName && *pszName );
 
-	CQuickLock oLock( Library.m_pSection );
+	std::lock_guard< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 
 	auto it = m_pNameMap.find( PathFindFileName( pszName ) );
 	return ( it != m_pNameMap.end() && it->second->CheckFileAttributes(
@@ -70,7 +70,7 @@ CLibraryFile* CLibraryMaps::LookupFileByPath(const wchar_t* pszPath, BOOL bShare
 	assert( (this) != NULL );
 	assert( pszPath && *pszPath );
 
-	CQuickLock oLock( Library.m_pSection );
+	std::lock_guard< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 
 	auto it = m_pPathMap.find( pszPath );
 	return ( it != m_pPathMap.end() && it->second->CheckFileAttributes(
@@ -122,7 +122,7 @@ CLibraryFile* CLibraryMaps::LookupFileByURN(const wchar_t* pszURN, BOOL bSharedO
 
 CLibraryFile* CLibraryMaps::LookupFileByHash(const CShareazaFile* pFilter, BOOL bSharedOnly, BOOL bAvailableOnly) const
 {
-	CQuickLock oLock( Library.m_pSection );
+	std::lock_guard< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 
 	const CLibraryFile* pFile = NULL;
 
@@ -218,7 +218,7 @@ namespace
 
 CFileList* CLibraryMaps::LookupFilesByHash(const CShareazaFile* pFilter, BOOL bSharedOnly, BOOL bAvailableOnly, int32_t nMaximum) const
 {
-	CQuickLock oLock( Library.m_pSection );
+	std::lock_guard< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 
 	CFileList* pFiles = NULL;
 
@@ -254,7 +254,7 @@ CLibraryFile* CLibraryMaps::LookupFileBySHA1(const Hashes::Sha1Hash& oSHA1, BOOL
 {
 	if ( !oSHA1 ) return NULL;
 
-	CQuickLock oLock( Library.m_pSection );
+	std::lock_guard< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 
 	CLibraryFile* pFile = m_pSHA1Map[ FileIndex( &oSHA1[ 0 ] ) ];
 
@@ -274,7 +274,7 @@ CLibraryFile* CLibraryMaps::LookupFileByTiger(const Hashes::TigerHash& oTiger, B
 {
 	if ( !oTiger ) return NULL;
 
-	CQuickLock oLock( Library.m_pSection );
+	std::lock_guard< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 
 	CLibraryFile* pFile = m_pTigerMap[ FileIndex( &oTiger[ 0 ] ) ];
 
@@ -294,7 +294,7 @@ CLibraryFile* CLibraryMaps::LookupFileByED2K(const Hashes::Ed2kHash& oED2K, BOOL
 {
 	if ( !oED2K ) return NULL;
 
-	CQuickLock oLock( Library.m_pSection );
+	std::lock_guard< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 
 	CLibraryFile* pFile = m_pED2KMap[ FileIndex( &oED2K[ 0 ] ) ];
 
@@ -314,7 +314,7 @@ CLibraryFile* CLibraryMaps::LookupFileByBTH(const Hashes::BtHash& oBTH, BOOL bSh
 {
 	if ( !oBTH ) return NULL;
 
-	CQuickLock oLock( Library.m_pSection );
+	std::lock_guard< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 
 	CLibraryFile* pFile = m_pBTHMap[ FileIndex( &oBTH[ 0 ] ) ];
 
@@ -334,7 +334,7 @@ CLibraryFile* CLibraryMaps::LookupFileByMD5(const Hashes::Md5Hash& oMD5, BOOL bS
 {
 	if ( !oMD5 ) return NULL;
 
-	CQuickLock oLock( Library.m_pSection );
+	std::lock_guard< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 
 	CLibraryFile* pFile = m_pMD5Map[ FileIndex( &oMD5[ 0 ] ) ];
 
@@ -614,8 +614,6 @@ void CLibraryMaps::OnFileRemove(CLibraryFile* pFile)
 
 void CLibraryMaps::CullDeletedFiles(CLibraryFile* pMatch)
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	if ( CFileList* pList = LookupFilesByHash( pMatch, FALSE, FALSE, 0 ) )
 	{
 		for ( CLibraryFile* pFile : *pList )
@@ -638,8 +636,6 @@ void CLibraryMaps::CullDeletedFiles(CLibraryFile* pMatch)
 
 CFileList* CLibraryMaps::Browse(int32_t nMaximum) const
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	CFileList* pHits = NULL;
 	for ( const auto& entry : m_pIndexMap )
 	{
@@ -659,8 +655,6 @@ CFileList* CLibraryMaps::Browse(int32_t nMaximum) const
 
 CFileList* CLibraryMaps::WhatsNew(const CQuerySearch* pSearch, int32_t nMaximum) const
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 	CFileList* pHits = NULL;
 	for ( const auto& entry : m_pIndexMap )

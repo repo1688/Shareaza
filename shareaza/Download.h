@@ -72,7 +72,7 @@ public:
 	BOOL		Load(const wchar_t* pszPath);
 	BOOL		Save(BOOL bFlush = FALSE);
 	void		OnRun();
-	BOOL		Enqueue(int32_t nIndex, CRazaSingleLock* pLock);
+	BOOL		Enqueue(int32_t nIndex, std::unique_lock< std::recursive_timed_mutex >* pLock);
 	BOOL		OpenDownload();
 	BOOL		PrepareFile();
 	QWORD		GetRealSpeed();

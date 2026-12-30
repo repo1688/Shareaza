@@ -71,7 +71,7 @@ void CGProfile::Create()
 	Verify( ShareazaCreateGuid( reinterpret_cast< GUID* > ( &tmp[0] ) ) );
 	
 	Verify( tmp.validate() );
-	oGUID = tmp;
+	oGUID.Assign( tmp );
 
 	CXMLElement* pGnutella = m_pXML->GetElementByName( L"gnutella", TRUE );
 	Verify( pGnutella->AddAttribute( L"guid", tmp.toString().c_str() ) ) ;
@@ -88,7 +88,7 @@ void CGProfile::CreateBT()
 		tmp_bt[ nByte ] = GetRandomNum( uint8_t(0), uint8_t(_UI8_MAX) );
 	
 	Verify( tmp_bt.validate() );
-	oGUIDBT = tmp_bt;
+	oGUIDBT.Assign( tmp_bt );
 
 	CXMLElement* pBitTorrent = m_pXML->GetElementByName( L"bittorrent", TRUE );
 	Verify( pBitTorrent->AddAttribute( L"guid", tmp_bt.toString().c_str() ) );
@@ -160,14 +160,14 @@ BOOL CGProfile::FromXML(const CXMLElement* pXML)
 	if ( ! tmp.fromString( pGnutella->GetAttributeValue( L"guid" ).c_str() ) )
 		return FALSE;
 
-	oGUID = tmp;
+	oGUID.Assign( tmp );
 
 	// Loading BitTorrent GUID (optional)
 	if ( const CXMLElement* pBitTorrent = pXML->GetElementByName( L"bittorrent" ) )
 	{
 		Hashes::BtGuid tmp_bt;
 		if ( tmp_bt.fromString( pBitTorrent->GetAttributeValue( L"guid" ).c_str() ) )
-			oGUIDBT = tmp_bt;
+			oGUIDBT.Assign( tmp_bt );
 	}
 
 	// Replace XML

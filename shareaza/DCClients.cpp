@@ -28,23 +28,23 @@ CDCClients::~CDCClients()
 
 void CDCClients::Clear()
 {
-	CRazaSingleLock oLock( &m_pSection, TRUE );
+	std::unique_lock< decltype(m_pSection) > oLock( m_pSection );
 
 	while ( ! m_pList.empty() )
 	{
 		CDCClient* pClient = m_pList.front();
 
-		oLock.Unlock();
+		oLock.unlock();
 
 		pClient->Remove();
 		
-		oLock.Lock();
+		oLock.lock();
 	}
 }
 
 void CDCClients::Add(CDCClient* pClient)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	if ( std::find( m_pList.begin(), m_pList.end(), pClient ) == m_pList.end() )
 		m_pList.push_back( pClient );
@@ -52,7 +52,7 @@ void CDCClients::Add(CDCClient* pClient)
 
 void CDCClients::Remove(CDCClient* pClient)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	auto it = std::find( m_pList.begin(), m_pList.end(), pClient );
 	if ( it != m_pList.end() )
@@ -61,14 +61,14 @@ void CDCClients::Remove(CDCClient* pClient)
 
 int32_t CDCClients::GetCount() const
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	return (int32_t)m_pList.size();
 }
 
 void CDCClients::OnRun()
 {
-	CRazaSingleLock oLock( &m_pSection, TRUE );
+	std::unique_lock< decltype(m_pSection) > oLock( m_pSection );
 
 	for ( auto it = m_pList.begin() ; it != m_pList.end() ; ++it )
 	{
@@ -76,17 +76,17 @@ void CDCClients::OnRun()
 
 		if ( ! pClient->IsValid() )
 		{
-			oLock.Unlock();
+			oLock.unlock();
 
 			{
-				CRazaSingleLock oTransfersLock( &Transfers.m_pSection, FALSE );
-				if ( ! oTransfersLock.Lock( 250 ) )
+				std::unique_lock< decltype(Transfers.m_pSection) > oTransfersLock( Transfers.m_pSection, std::defer_lock );
+				if ( ! oTransfersLock.try_lock_for( std::chrono::milliseconds(250) ) )
 					return;
 
 				pClient->OnRun();
 			}
 
-			oLock.Lock();
+			oLock.lock();
 		}
 	}
 }
@@ -114,8 +114,6 @@ std::wstring CDCClients::CreateNick(const wchar_t* szNick)
 
 CDCClient* CDCClients::GetClient(const std::wstring& sNick) const
 {
-	AssumeLock( m_pSection, "m_pSection" );
-
 	if ( sNick.empty() )
 		return NULL;
 
@@ -136,8 +134,6 @@ CDCClient* CDCClients::GetClient(const std::wstring& sNick) const
 
 CDCNeighbour* CDCClients::GetHub(const std::wstring& /*sNick*/) const
 {
-	AssumeLock( Network.m_pSection, "Network.m_pSection" );
-
 	// 聊天/用户列表功能已移除：无法按昵称匹配 Hub，返回第一个 DC Hub。
 	for ( const auto& entry : Neighbours.GetIndex() )
 	{
@@ -162,8 +158,8 @@ void CDCClients::CreateGUID(const std::wstring& sNick, Hashes::Guid& oGUID)
 
 BOOL CDCClients::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, CDCNeighbour* pHub, const std::wstring& sRemoteNick)
 {
-	CRazaSingleLock oDCLock( &m_pSection, FALSE );
-	if ( ! oDCLock.Lock( 250 ) )
+	std::unique_lock< decltype(m_pSection) > oDCLock( m_pSection, std::defer_lock );
+	if ( ! oDCLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		// DC++ core overload
 		return FALSE;
 
@@ -193,13 +189,13 @@ BOOL CDCClients::Connect(const IN_ADDR* pHubAddress, uint16_t nHubPort, const st
 	if ( pHubAddress->s_addr == INADDR_ANY || nHubPort == 0 || sRemoteNick.empty() )
 		return FALSE;
 
-	CRazaSingleLock oNetLock( &Network.m_pSection, FALSE );
-	if ( ! oNetLock.Lock( 250 ) )
+	std::unique_lock< decltype(Network.m_pSection) > oNetLock( Network.m_pSection, std::defer_lock );
+	if ( ! oNetLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		// Network core overload
 		return FALSE;
 
-	CRazaSingleLock oDCLock( &m_pSection, FALSE );
-	if ( ! oDCLock.Lock( 250 ) )
+	std::unique_lock< decltype(m_pSection) > oDCLock( m_pSection, std::defer_lock );
+	if ( ! oDCLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		// DC++ core overload
 		return FALSE;
 
@@ -234,11 +230,11 @@ BOOL CDCClients::OnAccept(CConnection* pConnection)
 		return FALSE;
 	}
 
-	CRazaSingleLock oTransfersLock( &Transfers.m_pSection );
-	if ( oTransfersLock.Lock( 250 ) )
+	std::unique_lock< decltype(Transfers.m_pSection) > oTransfersLock( Transfers.m_pSection, std::defer_lock );
+	if ( oTransfersLock.try_lock_for( std::chrono::milliseconds(250) ) )
 	{
-		CRazaSingleLock oDCLock( &m_pSection );
-		if ( oDCLock.Lock( 250 ) )
+		std::unique_lock< decltype(m_pSection) > oDCLock( m_pSection, std::defer_lock );
+		if ( oDCLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		{
 			if ( CDCClient* pClient = new CDCClient() )
 			{
@@ -252,7 +248,7 @@ BOOL CDCClients::OnAccept(CConnection* pConnection)
 
 BOOL CDCClients::Merge(CDCClient* pClient)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	for ( auto it = m_pList.begin() ; it != m_pList.end() ; ++it )
 	{

@@ -24,7 +24,7 @@ public:
 
 // Attributes
 public:
-	mutable CRazaCriticalSection	m_pSection;
+	mutable std::recursive_mutex	m_pSection;
 	BOOL						m_bDenyPolicy;
 	static const wchar_t*				xmlns;
 

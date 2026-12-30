@@ -117,7 +117,7 @@ BOOL CFragmentedFile::Open(const wchar_t* pszFile, QWORD nOffset, QWORD nLength,
 		return FALSE;
 	}
 
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	m_nFileError = ERROR_SUCCESS;
 
@@ -242,7 +242,7 @@ BOOL CFragmentedFile::Open(const CShareazaFile* pSHFile, BOOL bWrite)
 	else
 	{
 		// Open existing file from library
-		CRazaSingleLock oLock( &Library.m_pSection, TRUE );
+		std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 		if ( CLibraryFile* pFile = LibraryMaps.LookupFileByHash( pSHFile, FALSE, TRUE ) )
 		{
 			strSource = pFile->GetPath();
@@ -317,7 +317,7 @@ BOOL CFragmentedFile::Open(const CBTInfo& oInfo, BOOL bWrite)
 		}
 
 		// Refill missed hashes
-		CQuickLock oLock( Library.m_pSection );
+		std::lock_guard< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 		if ( const CLibraryFile* pLibraryFile = LibraryMaps.LookupFileByPath( strSource.c_str() ) )
 		{
 			if ( ! pBTFile->m_oSHA1 && pLibraryFile->m_oSHA1 )
@@ -339,7 +339,7 @@ BOOL CFragmentedFile::Open(const CBTInfo& oInfo, BOOL bWrite)
 
 BOOL CFragmentedFile::FindByPath(const std::wstring& sPath) const
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	for ( CVirtualFile::const_iterator i = m_oFile.begin(); i != m_oFile.end(); ++i )
 		if ( ! _wcsicmp( (*i).m_sPath.c_str(), sPath.c_str() ) )
@@ -351,7 +351,7 @@ BOOL CFragmentedFile::FindByPath(const std::wstring& sPath) const
 
 BOOL CFragmentedFile::IsOpen() const
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	if ( m_oFile.empty() )
 		// No subfiles
@@ -367,28 +367,28 @@ BOOL CFragmentedFile::IsOpen() const
 
 QWORD CFragmentedFile::GetOffset(uint32_t nIndex) const
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	return ( nIndex < m_oFile.size() ) ? m_oFile[ nIndex ].m_nOffset : 0;
 }
 
 QWORD CFragmentedFile::GetLength(uint32_t nIndex) const
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	return ( nIndex < m_oFile.size() ) ? m_oFile[ nIndex ].m_nSize : SIZE_UNKNOWN;
 }
 
 std::wstring CFragmentedFile::GetPath(uint32_t nIndex) const
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	return ( nIndex < m_oFile.size() ) ? m_oFile[ nIndex ].m_sPath : std::wstring();
 }
 
 void CFragmentedFile::SetPath(uint32_t nIndex, const wchar_t* szPath)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	if ( nIndex < m_oFile.size() )
 		m_oFile[ nIndex ].m_sPath = szPath;
@@ -396,14 +396,14 @@ void CFragmentedFile::SetPath(uint32_t nIndex, const wchar_t* szPath)
 
 std::wstring CFragmentedFile::GetName(uint32_t nIndex) const
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	return ( nIndex < m_oFile.size() ) ? m_oFile[ nIndex ].m_sName : std::wstring();
 }
 
 void CFragmentedFile::SetName(uint32_t nIndex, const wchar_t* szName)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	if ( nIndex < m_oFile.size() )
 		m_oFile[ nIndex ].m_sName = SafeFilename( szName, true );
@@ -411,14 +411,14 @@ void CFragmentedFile::SetName(uint32_t nIndex, const wchar_t* szName)
 
 int32_t CFragmentedFile::GetPriority(uint32_t nIndex) const
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	return ( nIndex < m_oFile.size() ) ? m_oFile[ nIndex ].m_nPriority : prNotWanted;
 }
 
 void CFragmentedFile::SetPriority(uint32_t nIndex, int32_t nPriority)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	if ( nIndex < m_oFile.size() )
 		m_oFile[ nIndex ].m_nPriority = nPriority;
@@ -426,7 +426,7 @@ void CFragmentedFile::SetPriority(uint32_t nIndex, int32_t nPriority)
 
 float CFragmentedFile::GetProgress(uint32_t nIndex) const
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	if ( nIndex >= m_oFile.size() )
 		return -1.f;
@@ -439,7 +439,7 @@ float CFragmentedFile::GetProgress(uint32_t nIndex) const
 
 Fragments::List CFragmentedFile::GetFullFragmentList() const
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	Fragments::List oList( m_oFList.limit() );
 	CVirtualFile::const_iterator pItr = m_oFile.begin();
@@ -455,7 +455,7 @@ Fragments::List CFragmentedFile::GetFullFragmentList() const
 
 Fragments::List CFragmentedFile::GetWantedFragmentList() const
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	// TODO: Implement several priorities
 	// TODO: Optimize this by caching
@@ -471,7 +471,7 @@ Fragments::List CFragmentedFile::GetWantedFragmentList() const
 
 QWORD CFragmentedFile::GetCompleted(QWORD nOffset, QWORD nLength) const
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	// TODO: Optimize this
 	Fragments::List oList( m_oFList );
@@ -483,13 +483,13 @@ QWORD CFragmentedFile::GetCompleted(QWORD nOffset, QWORD nLength) const
 
 QWORD CFragmentedFile::GetCompleted(uint32_t nIndex) const
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	return ( nIndex < m_oFile.size() ) ?
 		GetCompleted( m_oFile[ nIndex ].m_nOffset, m_oFile[ nIndex ].m_nSize ) : 0;
 }
 
-int32_t CFragmentedFile::SelectFile(CRazaSingleLock* pLock) const
+int32_t CFragmentedFile::SelectFile(std::unique_lock< std::recursive_timed_mutex >* pLock) const
 {
 	int32_t nCount = GetCount();
 	if ( nCount == 1 )
@@ -503,7 +503,7 @@ int32_t CFragmentedFile::SelectFile(CRazaSingleLock* pLock) const
 		std::vector< int32_t> pIndexes;
 
 		{
-			CQuickLock oLock( m_pSection );
+			std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 			int32_t index = 0;
 			for( CVirtualFile::const_iterator i = m_oFile.begin(); i != m_oFile.end(); ++i, ++index )
 				if ( GetCompleted( (*i).m_nOffset, (*i).m_nSize ) > 0 )
@@ -513,11 +513,11 @@ int32_t CFragmentedFile::SelectFile(CRazaSingleLock* pLock) const
 				}
 		}
 
-		if ( pLock ) pLock->Unlock();
+		if ( pLock ) pLock->unlock();
 
 		int32_t nResult = -1;
 
-		if ( pLock ) pLock->Lock();
+		if ( pLock ) pLock->lock();
 
 		return nResult;
 	}
@@ -536,7 +536,7 @@ void CFragmentedFile::Delete()
 	CVirtualFile oFoo;
 
 	{
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 		// Enumerate all subfiles
 		CVirtualFile::const_iterator pItr = m_oFile.begin();
@@ -569,7 +569,7 @@ uint32_t CFragmentedFile::Move(uint32_t nIndex, const wchar_t* pszDestination, L
 
 	// Get subfile attributes
 	{
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 		if ( nIndex >= m_oFile.size() )
 			return ERROR_FILE_NOT_FOUND;
@@ -670,7 +670,7 @@ uint32_t CFragmentedFile::Move(uint32_t nIndex, const wchar_t* pszDestination, L
 
 BOOL CFragmentedFile::Flush()
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	if ( m_nUnflushed == 0 )
 		// No unflushed data left
@@ -697,7 +697,7 @@ void CFragmentedFile::Close()
 	if ( m_oFile.empty() )
 		return;
 
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	// Close own handles
 	std::for_each( m_oFile.begin(), m_oFile.end(), Releaser() );
@@ -713,7 +713,7 @@ void CFragmentedFile::Clear()
 	if ( m_oFile.empty() )
 		return;
 
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	Close();
 
@@ -722,7 +722,7 @@ void CFragmentedFile::Clear()
 
 BOOL CFragmentedFile::SetSize(QWORD nSize)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	if ( m_oFile.empty() )
 		// File is not opened
@@ -760,7 +760,7 @@ BOOL CFragmentedFile::SetSize(QWORD nSize)
 
 BOOL CFragmentedFile::MakeComplete()
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	assert( (this) != NULL );
 
@@ -796,7 +796,7 @@ BOOL CFragmentedFile::Write(QWORD nOffset, LPCVOID pData, QWORD nLength, QWORD* 
 		// No data to write
 		return TRUE;
 
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	assert( (this) != NULL );
 
@@ -854,7 +854,7 @@ BOOL CFragmentedFile::Read(QWORD nOffset, LPVOID pData, QWORD nLength, QWORD* pn
 		// No data to read
 		return TRUE;
 
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	assert( (this) != NULL );
 
@@ -1019,14 +1019,14 @@ BOOL CFragmentedFile::VirtualSparse(QWORD nOffset, QWORD nLength)
 
 QWORD CFragmentedFile::InvalidateRange(QWORD nOffset, QWORD nLength)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	return m_oFList.insert( Fragments::Fragment( nOffset, nOffset + nLength ) );
 }
 
 BOOL CFragmentedFile::EnsureWrite()
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	return ( std::count_if( m_oFile.begin(), m_oFile.end(),
 		EnsureWriter() ) == (int32_t)m_oFile.size() );
@@ -1037,7 +1037,7 @@ BOOL CFragmentedFile::EnsureWrite()
 
 void CFragmentedFile::ToXML(tinyxml2::XMLElement* pNode)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	tinyxml2::XMLElement* pFragments = (pNode)->InsertNewChildElement( "fragments" );
 	(pFragments)->SetAttribute( "total", (uint64_t)((uint64_t)m_oFList.limit()) );
@@ -1070,7 +1070,7 @@ void CFragmentedFile::ToXML(tinyxml2::XMLElement* pNode)
 
 bool CFragmentedFile::FromXML(const tinyxml2::XMLElement* pNode)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	if ( pNode == NULL )
 		return false;

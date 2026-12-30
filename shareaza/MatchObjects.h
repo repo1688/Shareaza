@@ -44,7 +44,7 @@ public:
 	virtual ~CMatchList();
 	
 public:
-	CRazaMutex			m_pSection;
+	std::recursive_timed_mutex			m_pSection;
 	std::wstring			m_sFilter;
 	BOOL			m_bFilterBusy;
 	BOOL			m_bFilterComments;

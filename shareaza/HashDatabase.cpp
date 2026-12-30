@@ -32,7 +32,7 @@ CHashDatabase::~CHashDatabase()
 
 BOOL CHashDatabase::Create()
 {
-	CRazaSingleLock pLock( &m_pSection, TRUE );
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 
 	Close();
 
@@ -61,7 +61,7 @@ BOOL CHashDatabase::Create()
 
 void CHashDatabase::Close()
 {
-	CRazaSingleLock pLock( &m_pSection, TRUE );
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 
 	if ( m_bOpen && m_bDirty )
 		SaveXML();
@@ -387,7 +387,7 @@ BOOL CHashDatabase::Commit()
 
 BOOL CHashDatabase::DeleteAll(uint32_t nIndex)
 {
-	CRazaSingleLock pLock( &m_pSection, TRUE );
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 	if ( m_bOpen == FALSE ) return FALSE;
 	if ( nIndex == 0 ) return FALSE;
 
@@ -418,7 +418,7 @@ BOOL CHashDatabase::GetTiger(uint32_t nIndex, CTigerTree* pTree)
 {
 	pTree->Clear();
 
-	CRazaSingleLock pLock( &m_pSection, TRUE );
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 	if ( m_bOpen == FALSE ) return FALSE;
 
 	HASHDB_INDEX* pIndex = Lookup( nIndex, HASH_TIGERTREE );
@@ -444,7 +444,7 @@ BOOL CHashDatabase::GetTiger(uint32_t nIndex, CTigerTree* pTree)
 
 BOOL CHashDatabase::StoreTiger(uint32_t nIndex, CTigerTree* pTree)
 {
-	CRazaSingleLock pLock( &m_pSection, TRUE );
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 	if ( m_bOpen == FALSE ) return FALSE;
 
 	const uint32_t nSize = pTree->GetSerialSize();
@@ -466,7 +466,7 @@ BOOL CHashDatabase::StoreTiger(uint32_t nIndex, CTigerTree* pTree)
 
 BOOL CHashDatabase::DeleteTiger(uint32_t nIndex)
 {
-	CRazaSingleLock pLock( &m_pSection, TRUE );
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 	if ( m_bOpen == FALSE ) return FALSE;
 	return Erase( nIndex, HASH_TIGERTREE );
 }
@@ -478,7 +478,7 @@ BOOL CHashDatabase::GetED2K(uint32_t nIndex, CED2K* pSet)
 {
 	pSet->Clear();
 
-	CRazaSingleLock pLock( &m_pSection, TRUE );
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 	if ( m_bOpen == FALSE ) return FALSE;
 
 	HASHDB_INDEX* pIndex = Lookup( nIndex, HASH_ED2K );
@@ -504,7 +504,7 @@ BOOL CHashDatabase::GetED2K(uint32_t nIndex, CED2K* pSet)
 
 BOOL CHashDatabase::StoreED2K(uint32_t nIndex, CED2K* pSet)
 {
-	CRazaSingleLock pLock( &m_pSection, TRUE );
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 	if ( m_bOpen == FALSE ) return FALSE;
 
 	const uint32_t nSize = pSet->GetSerialSize();
@@ -527,7 +527,7 @@ BOOL CHashDatabase::StoreED2K(uint32_t nIndex, CED2K* pSet)
 
 BOOL CHashDatabase::DeleteED2K(uint32_t nIndex)
 {
-	CRazaSingleLock pLock( &m_pSection, TRUE );
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 	if ( m_bOpen == FALSE ) return FALSE;
 	return Erase( nIndex, HASH_ED2K );
 }

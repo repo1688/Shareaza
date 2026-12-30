@@ -36,7 +36,7 @@ CUploadQueues::~CUploadQueues()
 
 BOOL CUploadQueues::Enqueue(CUploadTransfer* pUpload, BOOL bForce)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	assert( pUpload != NULL );
 
@@ -65,7 +65,7 @@ BOOL CUploadQueues::Enqueue(CUploadTransfer* pUpload, BOOL bForce)
 
 BOOL CUploadQueues::Dequeue(CUploadTransfer* pUpload)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	assert( pUpload != NULL );
 
@@ -87,11 +87,11 @@ int32_t CUploadQueues::GetPosition(CUploadTransfer* pUpload, BOOL bStart)
 {
 	assert( pUpload != NULL );
 
-	CRazaSingleLock oLock1( &Network.m_pSection );
-	if ( oLock1.Lock( 250 ) )
+	std::unique_lock< decltype(Network.m_pSection) > oLock1( Network.m_pSection, std::defer_lock );
+	if ( oLock1.try_lock_for( std::chrono::milliseconds(250) ) )
 	{
-		CRazaSingleLock oLock2( &m_pSection );
-		if ( oLock2.Lock( 250 ) )
+		std::unique_lock< decltype(m_pSection) > oLock2( m_pSection, std::defer_lock );
+		if ( oLock2.try_lock_for( std::chrono::milliseconds(250) ) )
 		{
 			if ( Check( pUpload->m_pQueue ) )
 			{
@@ -112,7 +112,7 @@ int32_t CUploadQueues::GetPosition(CUploadTransfer* pUpload, BOOL bStart)
 
 BOOL CUploadQueues::StealPosition(CUploadTransfer* pTarget, CUploadTransfer* pSource)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	assert( pTarget != NULL );
 	assert( pSource != NULL );
@@ -129,7 +129,7 @@ BOOL CUploadQueues::StealPosition(CUploadTransfer* pTarget, CUploadTransfer* pSo
 
 CUploadQueue* CUploadQueues::Create(const wchar_t* pszName, BOOL bTop)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	CUploadQueue* pQueue = new CUploadQueue();
 	if ( pszName != NULL ) pQueue->m_sName = pszName;
@@ -145,7 +145,7 @@ CUploadQueue* CUploadQueues::Create(const wchar_t* pszName, BOOL bTop)
 
 void CUploadQueues::Delete(CUploadQueue* pQueue)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	if ( ! Check( pQueue ) )
 		return;
@@ -158,7 +158,7 @@ void CUploadQueues::Delete(CUploadQueue* pQueue)
 
 BOOL CUploadQueues::Reorder(CUploadQueue* pQueue, CUploadQueue* pBefore)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	auto it1 = std::find( m_pList.begin(), m_pList.end(), pQueue );
 	if ( it1 == m_pList.end() ) return FALSE;
@@ -194,7 +194,7 @@ CUploadQueue* CUploadQueues::SelectQueue(PROTOCOLID nProtocol, CDownload const *
 
 CUploadQueue* CUploadQueues::SelectQueue(PROTOCOLID nProtocol, const wchar_t* pszName, QWORD nSize, uint32_t nFileState, const wchar_t* pszShareTags)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 	int32_t nIndex = 0;
 
 	for ( CUploadQueue* pQueue : m_pList )
@@ -212,7 +212,7 @@ CUploadQueue* CUploadQueues::SelectQueue(PROTOCOLID nProtocol, const wchar_t* ps
 
 BOOL CUploadQueues::IsTransferAvailable()
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
@@ -224,7 +224,7 @@ BOOL CUploadQueues::IsTransferAvailable()
 
 uint32_t CUploadQueues::GetMinimumDonkeyBandwidth()
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	// Check ED2K ratio limiter
 	uint32_t nTotal = (uint32_t)std::min( (uint64_t)Settings.Connection.OutSpeed * 128,
@@ -256,7 +256,7 @@ uint32_t CUploadQueues::GetMinimumDonkeyBandwidth()
 
 uint32_t CUploadQueues::GetCurrentDonkeyBandwidth()
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	uint32_t nBandwidth = 0;
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
@@ -283,7 +283,7 @@ BOOL CUploadQueues::CanUpload(PROTOCOLID nProtocol, CLibraryFile const * const p
 	if ( ( nProtocol == PROTOCOL_G1 ) || ( nProtocol == PROTOCOL_G2 ) )
 		nProtocol = PROTOCOL_HTTP;
 
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	//Check each queue
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
@@ -307,7 +307,7 @@ BOOL CUploadQueues::CanUpload(PROTOCOLID nProtocol, CLibraryFile const * const p
 
 void CUploadQueues::Clear()
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
@@ -323,7 +323,7 @@ void CUploadQueues::Clear()
 BOOL CUploadQueues::Load()
 {
 	{
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 		m_pTorrentQueue->m_sName = L"Torrent Uploads";
 		m_pHistoryQueue->m_sName = L"Completed Uploads";
@@ -338,7 +338,7 @@ BOOL CUploadQueues::Load()
 		{
 			try
 			{
-				CQuickLock oLock( m_pSection );
+				std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 				FromXML( pDoc->RootElement() );
 			}
 			catch ( const CRazaException& )
@@ -369,7 +369,7 @@ BOOL CUploadQueues::Save()
 
 	try
 	{
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 		ToXML( pRoot );
 	}
@@ -399,7 +399,7 @@ BOOL CUploadQueues::Save()
 
 void CUploadQueues::CreateDefault()
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	CUploadQueue* pQueue = NULL;
 
@@ -751,7 +751,7 @@ void CUploadQueues::CreateDefault()
 
 void CUploadQueues::Validate()
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	bool bED2K_NoPartial =
 		SelectQueue( PROTOCOL_ED2K, L"Filename", 1, CUploadQueue::ulqPartial ) == NULL ||
@@ -869,8 +869,6 @@ void CUploadQueues::Validate()
 
 void CUploadQueues::ToXML(tinyxml2::XMLElement* pNode)
 {
-	AssumeLock( m_pSection, "m_pSection" );
-
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 		(*it++)->ToXML( (pNode)->InsertNewChildElement( "queue" ) );
 }
@@ -879,9 +877,6 @@ bool CUploadQueues::FromXML(const tinyxml2::XMLElement* pNode)
 {
 	if ( pNode == NULL || strcmp( pNode->Name(), "uploadQueues" ) != 0 )
 		return false;
-
-	AssumeLock( m_pSection, "m_pSection" );
-
 	Clear();
 
 	for ( const tinyxml2::XMLElement* pQueueElem = pNode->FirstChildElement( "queue" ) ;

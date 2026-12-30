@@ -15,7 +15,7 @@ public:
 	CTransfers();
 	virtual ~CTransfers();
 
-	mutable CMutexEx	m_pSection;
+	mutable std::recursive_timed_mutex	m_pSection;
 
 	BOOL		IsConnectedTo(const IN_ADDR* pAddress) const;
 	BOOL		IsConnectedTo(const IN6_ADDR* pAddress) const;

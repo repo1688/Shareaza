@@ -284,7 +284,7 @@ void CMatchList::UpdateStats()
 
 uint32_t CMatchList::FileToItem(CMatchFile* pFile)
 {
-	CRazaSingleLock pLock( &m_pSection, TRUE );
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 
 	CMatchFile** pLoop = m_pFiles;
 
@@ -301,7 +301,7 @@ uint32_t CMatchList::FileToItem(CMatchFile* pFile)
 
 void CMatchList::Clear()
 {
-	CRazaSingleLock pLock( &m_pSection, TRUE );
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 
 	m_pSelectedFiles.clear();
 	m_pSelectedHits.clear();
@@ -372,7 +372,7 @@ BOOL CMatchList::Select(CMatchFile* pFile, CQueryHit* pHit, BOOL bSelected)
 
 BOOL CMatchList::ClearSelection()
 {
-	CRazaSingleLock pLock( &m_pSection, TRUE );
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 
 	CMatchFile** pLoop = m_pFiles;
 	BOOL bChanged = FALSE;
@@ -403,7 +403,7 @@ std::wstring CMatchList::CreateRegExpFilter(const std::wstring& strPattern)
 
 void CMatchList::Filter()
 {
-	CRazaSingleLock pLock( &m_pSection, TRUE );
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 
 	Settings.Search.FilterMask = 0;
 
@@ -705,7 +705,7 @@ void CMatchList::ClearUpdated()
 
 void CMatchList::ClearNew()
 {
-	CRazaSingleLock pLock( &m_pSection, TRUE );
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 
 	for ( uint32_t nFile = 0 ; nFile < m_nFiles ; nFile++ )
 	{
@@ -1085,9 +1085,9 @@ BOOL CMatchFile::Add(CQueryHit* pHit, BOOL bForce)
 
 	if ( ! m_bDownload && GetLibraryStatus() == TRI_UNKNOWN && HasHash() )
 	{
-		CRazaSingleLock pLock2( &Transfers.m_pSection );
+		std::unique_lock< decltype(Transfers.m_pSection) > pLock2( Transfers.m_pSection, std::defer_lock );
 
-		if ( pLock2.Lock( 50 ) )
+		if ( pLock2.try_lock_for( std::chrono::milliseconds(50) ) )
 		{
 			if ( ! m_bDownload && m_oSHA1 && Downloads.FindBySHA1( m_oSHA1 ) != NULL )
 			{
@@ -1496,8 +1496,8 @@ TRISTATE CMatchFile::GetLibraryStatus()
 {
 	// TODO: Is some cache needed?
 
-	CRazaSingleLock pLock( &Library.m_pSection );
-	if (  pLock.Lock( 100 ) )
+	std::unique_lock< decltype(Library.m_pSection) > pLock( Library.m_pSection, std::defer_lock );
+	if (  pLock.try_lock_for( std::chrono::milliseconds(100) ) )
 	{
 		CLibraryFile* pExisting;
 
@@ -1523,7 +1523,7 @@ TRISTATE CMatchFile::GetLibraryStatus()
 			if ( m_bExisting == TRI_FALSE )
 				m_bExisting = TRI_TRUE;
 		}
-		pLock.Unlock();
+		pLock.unlock();
 	}
 	return m_bExisting;
 }

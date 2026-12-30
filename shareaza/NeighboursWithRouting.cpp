@@ -33,8 +33,8 @@ void CNeighboursWithRouting::Connect()
 int32_t CNeighboursWithRouting::Broadcast(CPacket* pPacket, CNeighbour* pExcept, BOOL bGGEP)
 {
 	// Have this thread get exclusive access to the network object (do)
-	CRazaSingleLock pLock( &Network.m_pSection ); // When this method returns, pLock will go out of scope and release access
-	if ( ! pLock.Lock( 100 ) )
+	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock ); // When this method returns, pLock will go out of scope and release access
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(100) ) )
 		return 0;
 
 	// Count how many neighbours we will send this packet to

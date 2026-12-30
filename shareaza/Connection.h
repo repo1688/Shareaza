@@ -42,9 +42,9 @@ protected:
 	BOOL		m_bPeerClosed;				// Set by OnRead when recv() returns 0
 
 private:
-	CRazaCriticalSection*	m_pInputSection;
+	std::recursive_mutex*	m_pInputSection;
 	CBuffer*			m_pInput;			// Data from the remote computer, will be compressed if the remote computer is sending compressed data
-	CRazaCriticalSection*	m_pOutputSection;
+	std::recursive_mutex*	m_pOutputSection;
 	CBuffer*			m_pOutput;			// Data to send to the remote computer, will be compressed if we are sending the remote computer compressed data
 	int32_t			m_nQueuedRun;				// The queued run state of 0, 1, or 2 (do)
 	const wchar_t*	m_pszDelayCloseReason;		// Reason for DelayClose()
@@ -55,14 +55,24 @@ private:
 	BOOL m_bTLSClientStart;
 
 public:
-	inline CLockedBuffer GetInput() const throw()
+	inline std::recursive_mutex* InputSection() const throw()
 	{
-		return CLockedBuffer( m_pInput, m_pInputSection );
+		return m_pInputSection;
 	}
 
-	inline CLockedBuffer GetOutput() const throw()
+	inline std::recursive_mutex* OutputSection() const throw()
 	{
-		return CLockedBuffer( m_pOutput, m_pOutputSection );
+		return m_pOutputSection;
+	}
+
+	inline CBuffer* GetInput() const throw()
+	{
+		return m_pInput;
+	}
+
+	inline CBuffer* GetOutput() const throw()
+	{
+		return m_pOutput;
 	}
 
 // Operations
@@ -101,28 +111,28 @@ public:
 
 	inline bool IsOutputExist() const throw()
 	{
-		CQuickLock oOutputLock( *m_pOutputSection );
+		std::lock_guard< std::recursive_mutex > oOutputLock( *m_pOutputSection );
 
 		return ( m_pOutput != NULL );
 	}
 
 	inline bool IsInputExist() const throw()
 	{
-		CQuickLock oOutputLock( *m_pInputSection );
+		std::lock_guard< std::recursive_mutex > oOutputLock( *m_pInputSection );
 
 		return ( m_pInput != NULL );
 	}
 
 	inline uint32_t GetOutputLength() const throw()
 	{
-		CQuickLock oOutputLock( *m_pOutputSection );
+		std::lock_guard< std::recursive_mutex > oOutputLock( *m_pOutputSection );
 
 		return m_pOutput->m_nLength;
 	}
 
 	inline uint32_t GetInputLength() const throw()
 	{
-		CQuickLock oOutputLock( *m_pInputSection );
+		std::lock_guard< std::recursive_mutex > oOutputLock( *m_pInputSection );
 
 		return m_pInput->m_nLength;
 	}
@@ -130,7 +140,7 @@ public:
 	inline void WriteReversed(const void* pData, const size_t nLength) throw()
 	{
 		{
-			CQuickLock oOutputLock( *m_pOutputSection );
+			std::lock_guard< std::recursive_mutex > oOutputLock( *m_pOutputSection );
 			m_pOutput->AddReversed( pData, nLength );
 		}
 		OnOutputQueued();
@@ -141,7 +151,7 @@ public:
 	inline void Write(const void* pData, const size_t nLength) throw()
 	{
 		{
-			CQuickLock oOutputLock( *m_pOutputSection );
+			std::lock_guard< std::recursive_mutex > oOutputLock( *m_pOutputSection );
 			m_pOutput->Add( pData, nLength );
 		}
 		OnOutputQueued();
@@ -153,7 +163,7 @@ public:
 	inline void Write(const std::wstring& strData, const UINT nCodePage = CP_ACP) throw()
 	{
 		{
-			CQuickLock oOutputLock( *m_pOutputSection );
+			std::lock_guard< std::recursive_mutex > oOutputLock( *m_pOutputSection );
 			m_pOutput->Print( strData, nCodePage );
 		}
 		OnOutputQueued();
@@ -162,7 +172,7 @@ public:
 	inline void Write(const CBuffer* pBuffer) throw()
 	{
 		{
-			CQuickLock oOutputLock( *m_pOutputSection );
+			std::lock_guard< std::recursive_mutex > oOutputLock( *m_pOutputSection );
 			m_pOutput->Add( pBuffer->m_pBuffer, pBuffer->m_nLength );
 		}
 		OnOutputQueued();
@@ -171,7 +181,7 @@ public:
 	inline void Write(CPacket* pPacket) throw()
 	{
 		{
-			CQuickLock oOutputLock( *m_pOutputSection );
+			std::lock_guard< std::recursive_mutex > oOutputLock( *m_pOutputSection );
 			pPacket->ToBuffer( m_pOutput );
 		}
 		OnOutputQueued();
@@ -188,7 +198,7 @@ public:
 		CheckingPolicy, ValidationPolicy >& oHash) throw()
 	{
 		{
-			CQuickLock oOutputLock( *m_pOutputSection );
+			std::lock_guard< std::recursive_mutex > oOutputLock( *m_pOutputSection );
 			m_pOutput->Add( &oHash[ 0 ], oHash.byteCount );
 		}
 		OnOutputQueued();
@@ -204,49 +214,49 @@ public:
 	inline void Read(Hashes::Hash< Descriptor, StoragePolicy,
 		CheckingPolicy, ValidationPolicy >& oHash) throw()
 	{
-		CQuickLock oInputLock( *m_pInputSection );
+		std::lock_guard< std::recursive_mutex > oInputLock( *m_pInputSection );
 
 		m_pInput->Read( &oHash[ 0 ], oHash.byteCount );
 	}
 
 	inline BOOL Read(void* pData, const size_t nLength) throw()
 	{
-		CQuickLock oInputLock( *m_pInputSection );
+		std::lock_guard< std::recursive_mutex > oInputLock( *m_pInputSection );
 
 		return m_pInput->Read( pData, nLength );
 	}
 
 	inline BOOL Read(std::wstring& strData, BOOL bPeek = FALSE) throw()
 	{
-		CQuickLock oInputLock( *m_pInputSection );
+		std::lock_guard< std::recursive_mutex > oInputLock( *m_pInputSection );
 
 		return m_pInput->ReadLine( strData, bPeek );
 	}
 
 	inline void RemoveFromInput(const size_t nLength) throw()
 	{
-		CQuickLock oInputLock( *m_pInputSection );
+		std::lock_guard< std::recursive_mutex > oInputLock( *m_pInputSection );
 
 		m_pInput->Remove( nLength );
 	}
 
 	inline void Prefix(const char* pszText, const size_t nLength) throw()
 	{
-		CQuickLock oInputLock( *m_pInputSection );
+		std::lock_guard< std::recursive_mutex > oInputLock( *m_pInputSection );
 
 		m_pInput->Prefix( pszText, nLength );
 	}
 
 	inline uint8_t PeekAt(const size_t nPos) const throw()
 	{
-		CQuickLock oInputLock( *m_pInputSection );
+		std::lock_guard< std::recursive_mutex > oInputLock( *m_pInputSection );
 
 		return m_pInput->m_pBuffer[ nPos ];
 	}
 
 	inline BOOL StartsWith(const char* pszString, const size_t nLength)
 	{
-		CQuickLock oInputLock( *m_pInputSection );
+		std::lock_guard< std::recursive_mutex > oInputLock( *m_pInputSection );
 
 		return m_pInput->StartsWith( pszString, nLength, FALSE );
 	}
@@ -256,12 +266,12 @@ public:
 	inline void CreateBuffers() throw()
 	{
 		{
-			CQuickLock oInputLock( *m_pInputSection );
+			std::lock_guard< std::recursive_mutex > oInputLock( *m_pInputSection );
 			if ( ! m_pInput )
 				m_pInput = new CBuffer();
 		}
 		{
-			CQuickLock oOutputLock( *m_pOutputSection );
+			std::lock_guard< std::recursive_mutex > oOutputLock( *m_pOutputSection );
 			if ( ! m_pOutput )
 				m_pOutput = new CBuffer();
 		}
@@ -271,13 +281,13 @@ public:
 	{
 		if ( m_pInputSection )
 		{
-			CQuickLock oInputLock( *m_pInputSection );
+			std::lock_guard< std::recursive_mutex > oInputLock( *m_pInputSection );
 			delete m_pInput;
 			m_pInput = NULL;
 		}
 		if ( m_pOutputSection )
 		{
-			CQuickLock oOutputLock( *m_pOutputSection );
+			std::lock_guard< std::recursive_mutex > oOutputLock( *m_pOutputSection );
 			delete m_pOutput;
 			m_pOutput = NULL;
 		}

@@ -564,8 +564,8 @@ CEDPacket* CQuerySearch::ToEDPacket(BOOL bUDP, uint32_t nServerFlags) const
 
 BOOL CQuerySearch::WriteHashesToEDPacket(CEDPacket* pPacket, BOOL bUDP, BOOL bLargeFiles) const
 {
-	CRazaSingleLock pLock( &Transfers.m_pSection );
-	if ( ! pLock.Lock( 250 ) ) return FALSE;
+	std::unique_lock< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) ) return FALSE;
 
 	int32_t nFiles = 1; // There's one hash in the packet to begin with
 	uint64_t tNow = uv_hrtime();

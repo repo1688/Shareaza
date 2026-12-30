@@ -17,7 +17,7 @@ private:
 
 // Attributes
 public:
-	mutable CRazaMutex	m_pSection;	// EDClients Guard
+	mutable std::recursive_timed_mutex	m_pSection;	// EDClients Guard
 private:
 	CEDClient*		m_pFirst;
 	CEDClient*		m_pLast;

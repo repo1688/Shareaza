@@ -118,8 +118,8 @@ CNeighbour* CNeighboursWithConnect::ConnectTo(
 	if ( bAutomatic && Network.IsFirewalledAddress( &pAddress, TRUE ) )
 		return NULL;
 	
-	CRazaSingleLock pLock( &Network.m_pSection );
-	if ( ! pLock.Lock( 100 ) )
+	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(100) ) )
 		return NULL;
 
 	// If the list of connected computers already has this IP address
@@ -218,8 +218,8 @@ CNeighbour* CNeighboursWithConnect::ConnectTo(
 	if ( bAutomatic && Network.IsFirewalledAddress( &pAddress, TRUE ) )
 		return NULL;
 	
-	CRazaSingleLock pLock( &Network.m_pSection );
-	if ( ! pLock.Lock( 100 ) )
+	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(100) ) )
 		return NULL;
 
 	// If the list of connected computers already has this IP address
@@ -302,8 +302,8 @@ CNeighbour* CNeighboursWithConnect::ConnectTo(
 // Returns a pointer to the CShakeNeighbour object
 BOOL CNeighboursWithConnect::OnAccept(CConnection* pConnection)
 {
-	CRazaSingleLock pLock( &Network.m_pSection );
-	if ( ! pLock.Lock( 100 ) )
+	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(100) ) )
 		// Try later
 		return TRUE;
 
@@ -818,8 +818,8 @@ void CNeighboursWithConnect::OnRun()
 {
 	CNeighboursWithRouting::OnRun();
 
-	CRazaSingleLock pLock( &Network.m_pSection );
-	if ( ! pLock.Lock( 100 ) )
+	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(100) ) )
 		return;
 
 	MaintainNodeStatus();
@@ -1087,8 +1087,8 @@ void CNeighboursWithConnect::Maintain()
 
 			CHostCacheList* pCache = HostCache.ForProtocol( (PROTOCOLID)nProtocol );
 
-			CRazaSingleLock oLock( &pCache->m_pSection, FALSE );
-			if ( ! oLock.Lock( 250 ) )
+			std::unique_lock< decltype(pCache->m_pSection) > oLock( pCache->m_pSection, std::defer_lock );
+			if ( ! oLock.try_lock_for( std::chrono::milliseconds(250) ) )
 				return;
 
 			// Handle priority servers

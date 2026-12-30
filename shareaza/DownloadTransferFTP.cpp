@@ -177,8 +177,6 @@ BOOL CDownloadTransferFTP::OnConnected()
 
 BOOL CDownloadTransferFTP::StartNextFragment()
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	assert( this != NULL );
 	if ( this == NULL )
 		return FALSE;

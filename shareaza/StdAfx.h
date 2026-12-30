@@ -81,6 +81,8 @@
 #include <cwchar>
 #include <ctime>
 #include <atomic>
+#include <mutex>
+#include <chrono>
 
 //
 // Standard headers
@@ -186,14 +188,13 @@ inline void Verify(bool bResult)
 #undef max
 
 // MFC 移除阶段 3.1：原生同步原语（替代 afxmt.h 的 CSyncObject/CCriticalSection/CMutex/CEvent/CSingleLock）
-// 注意：<cassert> 已在诊断宏块之前包含，SyncPrimitives.h 内的 assert() 可直接命中标准实现。
-#include "SyncPrimitives.h"
+// <cassert> 已在诊断宏块之前包含，assert() 命中标准实现。
 
 // 去 MFC 完成阶段：标准 C++ 值异常（std::exception 派生），以值抛出、const 引用捕获。
 #include "NativeException.h"
 
 // 去 MFC 完成阶段：原生 Win32 文件封装（RAII）。
-// 放在诊断宏与 SyncPrimitives 之后，使内部 assert/VERIFY 命中标准实现。
+// 放在诊断宏之后，使内部 assert/VERIFY 命中标准实现。
 // （CArchive 归档层与全部旧二进制 Serialize 已移除，持久化统一走 tinyxml2。）
 
 #include "../HashLib/HashLib.h"
@@ -400,21 +401,6 @@ extern const wchar_t* protocolAbbr[];
 extern const uint16_t protocolPorts[];
 
 
-class CQuickLock
-{
-public:
-	// MFC 移除阶段 3.1：签名从 CRazaSyncObject& 解绑，改为自有同步原语基类
-	explicit CQuickLock(CRazaSyncObject& oMutex) : m_oMutex( oMutex ) { oMutex.Lock(); }
-	~CQuickLock() { m_oMutex.Unlock(); }
-private:
-	CRazaSyncObject& m_oMutex;
-	CQuickLock(const CQuickLock&);
-	static void* operator new(std::size_t);
-	static void* operator new[](std::size_t);
-	static void operator delete(void*);
-	static void operator delete[](void*);
-};
-
 class CGuardedGuid
 {
 public:
@@ -423,18 +409,18 @@ public:
 	CGuardedGuid(const Hashes::Guid& oValue) : m_oSection(), m_oValue( oValue ) {}
 	CGuardedGuid& Assign(const Hashes::Guid& oValue)
 	{
-		CQuickLock oLock( m_oSection );
+		std::lock_guard< std::recursive_mutex > oLock( m_oSection );
 		m_oValue = oValue;
 		return *this;
 	}
 	Hashes::Guid Get() const
 	{
-		CQuickLock oLock( m_oSection );
+		std::lock_guard< std::recursive_mutex > oLock( m_oSection );
 		return m_oValue;
 	}
 	operator Hashes::Guid() const { return Get(); }
 private:
-	mutable CRazaCriticalSection m_oSection;
+	mutable std::recursive_mutex m_oSection;
 	Hashes::Guid m_oValue;
 };
 
@@ -446,131 +432,20 @@ public:
 	CGuardedBtGuid(const Hashes::BtGuid& oValue) : m_oSection(), m_oValue( oValue ) {}
 	CGuardedBtGuid& Assign(const Hashes::BtGuid& oValue)
 	{
-		CQuickLock oLock( m_oSection );
+		std::lock_guard< std::recursive_mutex > oLock( m_oSection );
 		m_oValue = oValue;
 		return *this;
 	}
 	Hashes::BtGuid Get() const
 	{
-		CQuickLock oLock( m_oSection );
+		std::lock_guard< std::recursive_mutex > oLock( m_oSection );
 		return m_oValue;
 	}
 	operator Hashes::BtGuid() const { return Get(); }
 private:
-	mutable CRazaCriticalSection m_oSection;
+	mutable std::recursive_mutex m_oSection;
 	Hashes::BtGuid m_oValue;
 };
-
-// Class that looks like CBuffer* but with synchronization
-class CLockedBuffer
-{
-public:
-	CLockedBuffer(const CLockedBuffer& pGB) :
-		m_oValue( pGB.m_oValue ),
-		m_oLock( pGB.m_oLock )
-	{
-		m_oLock->Lock();
-	}
-
-	CLockedBuffer(CBuffer* oValue, CRazaCriticalSection* oLock) :
-		m_oValue( oValue ),
-		m_oLock( oLock )
-	{
-		m_oLock->Lock();
-	}
-
-	~CLockedBuffer()
-	{
-		m_oLock->Unlock();
-	}
-
-	operator CBuffer*() const throw() { return m_oValue; }
-	CBuffer* operator->() const throw() { return m_oValue; }
-
-private:
-	CBuffer* m_oValue;
-	CRazaCriticalSection* m_oLock;
-
-};
-
-#ifdef _DEBUG
-
-	class CMutexEx : public CRazaMutex
-	{
-	public:
-		CMutexEx(BOOL bInitiallyOwn = FALSE, const wchar_t* lpszName = NULL, LPSECURITY_ATTRIBUTES lpsaAttribute = NULL)
-			: CRazaMutex( bInitiallyOwn, lpszName, lpsaAttribute )
-			, m_nThreadId( 0 )
-			, m_nEnterCount( 0 )
-		{
-		}
-
-		virtual BOOL Lock(uint32_t dwTimeout = INFINITE)
-		{
-			if ( CRazaMutex::Lock( dwTimeout ) )
-			{
-				m_nEnterCount.fetch_add( 1, std::memory_order_relaxed );
-				LONG nExpectedThread = 0;
-				m_nThreadId.compare_exchange_strong( nExpectedThread, (LONG)GetCurrentThreadId(), std::memory_order_relaxed );
-				return TRUE;
-			}
-			else
-				return FALSE;
-		}
-
-		virtual BOOL Unlock()
-		{
-			if ( m_nThreadId.load( std::memory_order_relaxed ) && m_nEnterCount.fetch_sub( 1, std::memory_order_acq_rel ) - 1 == 0 )
-				m_nThreadId.store( 0, std::memory_order_relaxed );
-			return CRazaMutex::Unlock();
-		}
-
-		std::atomic<LONG> m_nThreadId;		// Owner thread
-		std::atomic<LONG> m_nEnterCount;	// Re-enter counter
-
-	private:
-		CMutexEx(const CMutexEx&);
-	};
-
-	// Assume we already entered to this lock
-	inline void AssumeLock(const CMutexEx& oLock, const char* pszLock,
-		const char* pszFile = __FILE__, int32_t nLine = __LINE__)
-	{
-		if ( oLock.m_nEnterCount.load( std::memory_order_relaxed ) < 1 ||
-			oLock.m_nThreadId.load( std::memory_order_relaxed ) != (LONG)GetCurrentThreadId() )
-		{
-			wchar_t szAssumeBuf[1024] = {};
-			_snwprintf_s( szAssumeBuf, std::size(szAssumeBuf), _TRUNCATE,
-				L"%hs\n\nThis code must be protected by %hs!", pszFile, pszLock );
-			std::wstring wsFile( pszFile, pszFile + strlen( pszFile ) );
-			::RazaReportAssert( szAssumeBuf, wsFile.c_str(), nLine );
-		}
-	}
-
-	// Assume we already entered to this lock only once
-	inline void AssumeSingleLock(const CMutexEx& oLock, const char* pszLock,
-		const char* pszFile = __FILE__, int32_t nLine = __LINE__)
-	{
-		if ( oLock.m_nEnterCount.load( std::memory_order_relaxed ) != 1 ||
-			oLock.m_nThreadId.load( std::memory_order_relaxed ) != (LONG)GetCurrentThreadId() )
-		{
-			wchar_t szAssumeBuf[1024] = {};
-			_snwprintf_s( szAssumeBuf, std::size(szAssumeBuf), _TRUNCATE,
-				L"%hs\n\nThis code must be protected by %hs!", pszFile, pszLock );
-			std::wstring wsFile( pszFile, pszFile + strlen( pszFile ) );
-			::RazaReportAssert( szAssumeBuf, wsFile.c_str(), nLine );
-		}
-	}
-
-#else	// _DEBUG
-
-	inline void AssumeLock(const CRazaMutex&, const char*,
-		const char* = NULL, int32_t = 0) {}
-	inline void AssumeSingleLock(const CRazaMutex&, const char*,
-		const char* = NULL, int32_t = 0) {}
-	typedef CRazaMutex CMutexEx;
-
-#endif	// _DEBUG
 
 #ifdef _DEBUG
 std::wstring GetErrorString(uint32_t dwError);

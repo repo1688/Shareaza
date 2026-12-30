@@ -97,8 +97,8 @@ void CLibrary::RemoveFile(CLibraryFile* pFile)
 
 bool CLibrary::OnQueryHits(const CQueryHit* pHits)
 {
-	CRazaSingleLock oLock( &m_pSection );
-	if ( ! oLock.Lock( 250 ) )
+	std::unique_lock< decltype(m_pSection) > oLock( m_pSection, std::defer_lock );
+	if ( ! oLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		return false;
 
 	for ( const CQueryHit* pHit = pHits ; pHit; pHit = pHit->m_pNext )
@@ -120,8 +120,6 @@ bool CLibrary::OnQueryHits(const CQueryHit* pHits)
 
 CFileList* CLibrary::Search(const CQuerySearch* pSearch, int32_t nMaximum, bool bLocal, bool bAvailableOnly)
 {
-	AssumeLock( m_pSection, "m_pSection" );
-
 	if ( pSearch == NULL )
 	{
 		// Host browsing
@@ -152,7 +150,7 @@ CFileList* CLibrary::Search(const CQuerySearch* pSearch, int32_t nMaximum, bool 
 
 void CLibrary::Clear()
 {
-	CRazaSingleLock pLock( &m_pSection, TRUE );
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 
 	LibraryHistory.Clear();
 	LibraryDictionary.Clear();
@@ -171,7 +169,7 @@ void CLibrary::StopThread()
 
 BOOL CLibrary::Load()
 {
-	CRazaSingleLock pLock( &m_pSection, TRUE );
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 
 #ifdef _DEBUG
 	int64_t nStart = (int64_t)( uv_hrtime() / 1000ull );
@@ -282,7 +280,7 @@ BOOL CLibrary::Load()
 
 BOOL CLibrary::Save()
 {
-	CRazaSingleLock pLock( &m_pSection, TRUE );
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 
 	std::wstring strFile;
 	strFile = std::format( L"{}\\Data\\Library{}.dat", 
@@ -377,8 +375,8 @@ BOOL CLibrary::ThreadScan()
 	// Do not start scanning until app is loaded
 	if ( ! theApp.m_bLive || theApp.m_bClosing ) return FALSE;
 
-	CRazaSingleLock pLock( &m_pSection );
-	if ( ! pLock.Lock( 100 ) )
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(100) ) )
 	{
 		Wakeup();	// skip default delay
 		return FALSE;

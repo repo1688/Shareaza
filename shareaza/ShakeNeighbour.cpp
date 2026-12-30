@@ -529,7 +529,7 @@ void CShakeNeighbour::SendHostHeaders(const char* pszMessage)
 
 		int32_t nCount = Settings.Gnutella2.HostCount;		// Set max length of list
 
-		CQuickLock oLock( HostCache.Gnutella2.m_pSection );
+		std::lock_guard< decltype(HostCache.Gnutella2.m_pSection) > oLock( HostCache.Gnutella2.m_pSection );
 
 		// Loop through the Gnutella2 host cache from newest to oldest
 		std::wstring strHosts;
@@ -560,7 +560,7 @@ void CShakeNeighbour::SendHostHeaders(const char* pszMessage)
 
 		int32_t nCount = Settings.Gnutella1.HostCount;		// Set max length of list
 
-		CQuickLock oLock( HostCache.Gnutella1.m_pSection );
+		std::lock_guard< decltype(HostCache.Gnutella1.m_pSection) > oLock( HostCache.Gnutella1.m_pSection );
 
 		// Loop through the Gnutella host cache from newest to oldest
 		std::wstring strHosts;

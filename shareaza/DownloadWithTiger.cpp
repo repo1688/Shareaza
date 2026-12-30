@@ -50,7 +50,7 @@ CDownloadWithTiger::~CDownloadWithTiger()
 
 uint32_t CDownloadWithTiger::GetVerifyLength(PROTOCOLID nProtocol, int32_t nHash) const
 {
-	CQuickLock oLock( m_pTigerSection );
+	std::lock_guard< decltype(m_pTigerSection) > oLock( m_pTigerSection );
 
 	if ( nHash == HASH_NULL )
 	{
@@ -79,7 +79,7 @@ uint32_t CDownloadWithTiger::GetVerifyLength(PROTOCOLID nProtocol, int32_t nHash
 
 bool CDownloadWithTiger::IsFullyVerified() const
 {
-	CQuickLock oLock( m_pTigerSection );
+	std::lock_guard< decltype(m_pTigerSection) > oLock( m_pTigerSection );
 
 	// Quick check
 	if ( ( m_nTorrentBlock && m_nTorrentSuccess >= m_nTorrentBlock ) ||
@@ -158,14 +158,14 @@ bool CDownloadWithTiger::IsFullyVerified() const
 
 BOOL CDownloadWithTiger::NeedTigerTree() const
 {
-	CQuickLock oLock( m_pTigerSection );
+	std::lock_guard< decltype(m_pTigerSection) > oLock( m_pTigerSection );
 
 	return ( m_nSize < SIZE_UNKNOWN && m_pTigerTree.IsAvailable() == FALSE );
 }
 
 BOOL CDownloadWithTiger::SetTigerTree(uint8_t* pTiger, uint32_t nTiger, BOOL bLevel1)
 {
-	CQuickLock oLock( m_pTigerSection );
+	std::lock_guard< decltype(m_pTigerSection) > oLock( m_pTigerSection );
 
 	if ( m_nSize == SIZE_UNKNOWN )
 		return FALSE;
@@ -209,7 +209,7 @@ BOOL CDownloadWithTiger::SetTigerTree(uint8_t* pTiger, uint32_t nTiger, BOOL bLe
 
 const CTigerTree* CDownloadWithTiger::GetTigerTree() const
 {
-	CQuickLock oLock( m_pTigerSection );
+	std::lock_guard< decltype(m_pTigerSection) > oLock( m_pTigerSection );
 
 	return m_pTigerTree.IsAvailable() ? &m_pTigerTree : NULL;
 }
@@ -219,14 +219,14 @@ const CTigerTree* CDownloadWithTiger::GetTigerTree() const
 
 BOOL CDownloadWithTiger::NeedHashset() const
 {
-	CQuickLock oLock( m_pTigerSection );
+	std::lock_guard< decltype(m_pTigerSection) > oLock( m_pTigerSection );
 
 	return ( m_nSize < SIZE_UNKNOWN && m_pHashset.IsAvailable() == FALSE );
 }
 
 BOOL CDownloadWithTiger::SetHashset(uint8_t* pSource, uint32_t nSource)
 {
-	CQuickLock oLock( m_pTigerSection );
+	std::lock_guard< decltype(m_pTigerSection) > oLock( m_pTigerSection );
 
 	if ( m_nSize == SIZE_UNKNOWN ) return FALSE;
 	if ( m_pHashset.IsAvailable() ) return TRUE;
@@ -270,7 +270,7 @@ BOOL CDownloadWithTiger::SetHashset(uint8_t* pSource, uint32_t nSource)
 
 const CED2K* CDownloadWithTiger::GetHashset() const
 {
-	CQuickLock oLock( m_pTigerSection );
+	std::lock_guard< decltype(m_pTigerSection) > oLock( m_pTigerSection );
 
 	return m_pHashset.IsAvailable() ? &m_pHashset : NULL;
 }
@@ -458,8 +458,8 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 
 void CDownloadWithTiger::RunValidation()
 {
-	CRazaSingleLock oLock( &m_pTigerSection );
-	if ( ! oLock.Lock( 50 ) )
+	std::unique_lock< decltype(m_pTigerSection) > oLock( m_pTigerSection, std::defer_lock );
+	if ( ! oLock.try_lock_for( std::chrono::milliseconds(50) ) )
 		return;
 
 	if ( ! ( IsTigerSet() || IsHashsetSet() || IsTorrentSet() ) )
@@ -872,8 +872,8 @@ Fragments::List CDownloadWithTiger::GetHashableFragmentList() const
 
 Fragments::List CDownloadWithTiger::GetWantedFragmentList() const
 {
-	CRazaSingleLock oLock( &m_pTigerSection );
-	if ( ! oLock.Lock( 100 ) )
+	std::unique_lock< decltype(m_pTigerSection) > oLock( m_pTigerSection, std::defer_lock );
+	if ( ! oLock.try_lock_for( std::chrono::milliseconds(100) ) )
 		return Fragments::List( 0 );
 
 	const QWORD nNow = GetVolumeComplete();
@@ -919,8 +919,6 @@ BOOL CDownloadWithTiger::IsRangeUsefulEnough(CDownloadTransfer* pTransfer, QWORD
 
 Fragments::List CDownloadWithTiger::GetPossibleFragments(const Fragments::List& oAvailable, Fragments::Fragment& oLargest)
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	Fragments::List oPossible( oAvailable );
 
 	if ( oAvailable.empty() )
@@ -948,8 +946,6 @@ Fragments::List CDownloadWithTiger::GetPossibleFragments(const Fragments::List& 
 
 BOOL CDownloadWithTiger::GetFragment(CDownloadTransfer* pTransfer)
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	if ( ! static_cast< CDownload* >( this ) ->PrepareFile() )
 		return NULL;
 
@@ -1221,7 +1217,7 @@ BOOL CDownloadWithTiger::GetFragment(CDownloadTransfer* pTransfer)
 
 void CDownloadWithTiger::ResetVerification()
 {
-	CQuickLock oLock( m_pTigerSection );
+	std::lock_guard< decltype(m_pTigerSection) > oLock( m_pTigerSection );
 
 	if ( m_nVerifyHash == HASH_TIGERTREE )
 	{
@@ -1253,7 +1249,7 @@ void CDownloadWithTiger::ResetVerification()
 
 void CDownloadWithTiger::ClearVerification()
 {
-	CQuickLock oLock( m_pTigerSection );
+	std::lock_guard< decltype(m_pTigerSection) > oLock( m_pTigerSection );
 
 	ResetVerification();
 
@@ -1282,7 +1278,7 @@ void CDownloadWithTiger::ToXML(tinyxml2::XMLElement* pNode)
 {
 	CDownloadWithTorrent::ToXML( pNode );
 
-	CQuickLock oLock( m_pTigerSection );
+	std::lock_guard< decltype(m_pTigerSection) > oLock( m_pTigerSection );
 
 	tinyxml2::XMLElement* pHashes = (pNode)->InsertNewChildElement( "hashes" );
 
@@ -1337,7 +1333,7 @@ bool CDownloadWithTiger::FromXML(const tinyxml2::XMLElement* pNode)
 	if ( ! CDownloadWithTorrent::FromXML( pNode ) )
 		return false;
 
-	CQuickLock oLock( m_pTigerSection );
+	std::lock_guard< decltype(m_pTigerSection) > oLock( m_pTigerSection );
 
 	const tinyxml2::XMLElement* pHashes = (pNode)->FirstChildElement( "hashes" );
 	if ( pHashes == NULL )

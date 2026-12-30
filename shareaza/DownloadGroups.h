@@ -15,7 +15,7 @@ public:
 
 // Attributes
 public:
-	mutable CRazaCriticalSection	m_pSection;
+	mutable std::recursive_mutex	m_pSection;
 
 protected:
 	std::list< CDownloadGroup* > m_pList;

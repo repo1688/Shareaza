@@ -121,7 +121,7 @@ BOOL CKademlia::OnPacket(const SOCKADDR_IN* pHost, CEDPacket* pPacket)
 
 	// TODO: Kademlia packets statistics
 
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	switch ( pPacket->m_nType )
 	{
@@ -238,7 +238,7 @@ BOOL CKademlia::OnPacket_KADEMLIA2_BOOTSTRAP_RES(const SOCKADDR_IN* pHost, CEDPa
 
 	// TODO: Packet track check
 
-	CQuickLock oLock( HostCache.Kademlia.m_pSection );
+	std::lock_guard< decltype(HostCache.Kademlia.m_pSection) > oLock( HostCache.Kademlia.m_pSection );
 
 	CHostCacheHostPtr pCache = HostCache.Kademlia.Add( &pHost->sin_addr, nTCPPort, &pHost->sin_addr );
 	if ( ! pCache )

@@ -99,8 +99,8 @@ BOOL CDownloadWithTorrent::SubmitData(QWORD nOffset, LPBYTE pData, QWORD nLength
 {
 	if ( IsTorrentSet() )
 	{
-		CRazaSingleLock oLock( &Transfers.m_pSection );
-		if ( oLock.Lock( 250 ) )
+		std::unique_lock< decltype(Transfers.m_pSection) > oLock( Transfers.m_pSection, std::defer_lock );
+		if ( oLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		{
 			for ( CDownloadTransfer* pTransfer = GetFirstTransfer() ; pTransfer ; pTransfer = pTransfer->m_pDlNext )
 			{
@@ -118,8 +118,6 @@ BOOL CDownloadWithTorrent::SubmitData(QWORD nOffset, LPBYTE pData, QWORD nLength
 
 BOOL CDownloadWithTorrent::SetTorrent(const CBTInfo* pTorrent)
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	if ( IsMoving() || IsCompleted() )
 		return FALSE;
 
@@ -487,8 +485,6 @@ void CDownloadWithTorrent::SendStopped()
 
 void CDownloadWithTorrent::OnTrackerEvent(bool bSuccess, const wchar_t* pszReason, const wchar_t* pszTip, CBTTrackerRequest* pEvent)
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	uint64_t tNow = uv_hrtime();
 
 	if ( bSuccess )

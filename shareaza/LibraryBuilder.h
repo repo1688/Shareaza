@@ -26,6 +26,7 @@ class CLibraryBuilder : public CLibraryBuilderInternals
 {
 public:
 	CLibraryBuilder();
+	~CLibraryBuilder();
 
 	bool		Add(const CLibraryFile* pFile);		// Add file to list
 	void		Remove(const wchar_t* szPath);				// Remove file from list
@@ -72,7 +73,7 @@ private:
 		return m_pFiles.end();
 	}
 
-	mutable CRazaMutex				m_pSection;			// Guarding
+	mutable std::recursive_timed_mutex				m_pSection;			// Guarding
 	CFileInfoList				m_pFiles;			// File list
 	bool						m_bPriority;
 	std::wstring						m_sPath;			// Hashing filename
@@ -80,7 +81,7 @@ private:
 	uint64_t					m_nLastCall;		// uv_hrtime() nanoseconds
 	QWORD						m_nReaded;			// (bytes)
 	int64_t						m_nElapsed;			// (mks)
-	CRazaEvent						m_oSkip;			// Request to skip hashing file
+	HANDLE							m_oSkip;			// Request to skip hashing file
 
 	void		Remove(uint32_t nIndex);				// Remove file from list
 	void		Skip(uint32_t nIndex);					// Move file to the end of list

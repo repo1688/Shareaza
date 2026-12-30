@@ -28,8 +28,6 @@ CNeighboursBase::~CNeighboursBase()
 // CNeighboursBase list access
 const std::unordered_map< DWORD_PTR, CNeighbour* >& CNeighboursBase::GetIndex() const
 {
-	AssumeLock( Network.m_pSection, "Network.m_pSection" );
-
 	return m_pIndex;
 }
 
@@ -38,8 +36,6 @@ const std::unordered_map< DWORD_PTR, CNeighbour* >& CNeighboursBase::GetIndex() 
 
 CNeighbour* CNeighboursBase::Get(DWORD_PTR nUnique) const
 {
-	AssumeLock( Network.m_pSection, "Network.m_pSection" );
-
 	auto it = m_pIndex.find( nUnique );
 	if ( it != m_pIndex.end() )
 		return it->second;
@@ -49,8 +45,6 @@ CNeighbour* CNeighboursBase::Get(DWORD_PTR nUnique) const
 
 CNeighbour* CNeighboursBase::Get(const IN_ADDR& pAddress) const
 {
-	AssumeLock( Network.m_pSection, "Network.m_pSection" );
-
 	auto it = m_pNeighbours.find( pAddress );
 	if ( it != m_pNeighbours.end() )
 		return it->second;
@@ -70,8 +64,6 @@ CNeighbour* CNeighboursBase::Get(const IN6_ADDR& pAddress) const
 // Finds the newest neighbour object
 CNeighbour* CNeighboursBase::GetNewest(PROTOCOLID nProtocol, int32_t nState, int32_t nNodeType) const
 {
-	AssumeLock( Network.m_pSection, "Network.m_pSection" );
-
 	uint64_t tCurrent = uv_hrtime();
 	uint64_t tMinTime = UINT64_MAX;
 	CNeighbour* pMinNeighbour = NULL;
@@ -100,8 +92,8 @@ CNeighbour* CNeighboursBase::GetNewest(PROTOCOLID nProtocol, int32_t nState, int
 // Counts the number of neighbours in the list that match these criteria, pass -1 to count them all
 uint32_t CNeighboursBase::GetCount(PROTOCOLID nProtocol, int32_t nState, int32_t nNodeType) const
 {
-	CRazaSingleLock pLock( &Network.m_pSection );
-	if ( ! pLock.Lock( 100 ) )
+	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(100) ) )
 		return 0;
 
 	uint32_t nCount = 0;
@@ -135,7 +127,6 @@ uint32_t CNeighboursBase::GetCount(PROTOCOLID nProtocol, int32_t nState, int32_t
 
 void CNeighboursBase::Connect()
 {
-	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -144,8 +135,6 @@ void CNeighboursBase::Connect()
 // Calls Close on all the neighbours in the list, and resets member variables back to 0
 void CNeighboursBase::Close()
 {
-	AssumeLock( Network.m_pSection, "Network.m_pSection" );
-
 	for ( auto it = m_pIndex.begin(); it != m_pIndex.end(); )
 	{
 		CNeighbour* pNeighbour = it->second;
@@ -172,8 +161,8 @@ void CNeighboursBase::OnRun()
 	while ( bUpdated && uv_hrtime() < nStop )
 	{
 		// Make sure this thread is the only one accessing the network object
-		CRazaSingleLock pLock( &Network.m_pSection );
-		if ( ! pLock.Lock( 100 ) )
+		std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
+		if ( ! pLock.try_lock_for( std::chrono::milliseconds(100) ) )
 			continue;
 
 		// Indicate if stats were updated
@@ -209,7 +198,6 @@ void CNeighboursBase::OnRun()
 // Adds it to the m_pUniques map using pNeighbour->m_nUnique as the key
 void CNeighboursBase::Add(CNeighbour* pNeighbour)
 {
-	AssumeLock( Network.m_pSection, "Network.m_pSection" );
 	if ( pNeighbour->IsIPv6Host() )
 	{
 		assert( Get( pNeighbour->m_pHostIPv6.sin6_addr ) == NULL );
@@ -232,8 +220,6 @@ void CNeighboursBase::Add(CNeighbour* pNeighbour)
 // Removes it from the list
 void CNeighboursBase::Remove(CNeighbour* pNeighbour)
 {
-	AssumeLock( Network.m_pSection, "Network.m_pSection" );
-
 	// Tell the network object to remove this neighbour also
 	Network.QueryRoute->Remove( pNeighbour );
 	Network.NodeRoute->Remove( pNeighbour );

@@ -77,7 +77,8 @@ BOOL CG2Neighbour::OnRead()
 
 BOOL CG2Neighbour::OnWrite()
 {
-	CLockedBuffer pOutputLocked( GetOutput() );
+	std::lock_guard< std::recursive_mutex > pOutputLockedSectionLock( *OutputSection() );
+	CBuffer* pOutputLocked = GetOutput();
 
 	CBuffer* pOutput = m_pZOutput ? m_pZOutput : (CBuffer*)pOutputLocked;
 
@@ -265,7 +266,8 @@ void CG2Neighbour::SendStartups()
 
 BOOL CG2Neighbour::ProcessPackets()
 {
-	CLockedBuffer pInputLocked( GetInput() );
+	std::lock_guard< std::recursive_mutex > pInputLockedSectionLock( *InputSection() );
+	CBuffer* pInputLocked = GetInput();
 
 	CBuffer* pInput = m_pZInput ? m_pZInput : (CBuffer*)pInputLocked;
 
@@ -834,7 +836,7 @@ CG2Packet* CG2Neighbour::CreateKHLPacket(CG2Neighbour* pOwner)
 	pPacket->WritePacket( G2_PACKET_TIMESTAMP, 4 );
 	pPacket->WriteLongBE( tNow );
 
-	CQuickLock oLock( HostCache.Gnutella2.m_pSection );
+	std::lock_guard< decltype(HostCache.Gnutella2.m_pSection) > oLock( HostCache.Gnutella2.m_pSection );
 
 	for ( CHostCacheIterator i = HostCache.Gnutella2.Begin() ;
 		i != HostCache.Gnutella2.End() && nCount > 0; ++i )
@@ -1041,7 +1043,7 @@ BOOL CG2Neighbour::ParseKHLPacket(CG2Packet* pPacket, const SOCKADDR* pHost)
 					( pHostIPv6 ? ! Security.IsDeniedComplexCheck( &nAddressIPv6, &pHostIPv6->sin6_addr )
 					: ! Security.IsDeniedComplexCheck( (IN_ADDR*)&nAddress, &pHostIPv4->sin_addr ) ) )
 				{
-					CQuickLock oLock( HostCache.Gnutella2.m_pSection );
+					std::lock_guard< decltype(HostCache.Gnutella2.m_pSection) > oLock( HostCache.Gnutella2.m_pSection );
 					CHostCacheHostPtr pCached = NULL;
 					if ( pHostIPv6 )
 						pCached = HostCache.Gnutella2.AddIPv6(
@@ -1420,7 +1422,7 @@ BOOL CG2Neighbour::OnQueryKeyReq(CG2Packet* pPacket)
 
 	if ( bCacheOkay )
 	{
-		CQuickLock oLock( HostCache.Gnutella2.m_pSection );
+		std::lock_guard< decltype(HostCache.Gnutella2.m_pSection) > oLock( HostCache.Gnutella2.m_pSection );
 		if ( nPort )
 		{
 			CHostCacheHostPtr pCached = HostCache.Gnutella2.Find( (IN_ADDR*)&nAddress );
@@ -1523,7 +1525,7 @@ BOOL CG2Neighbour::OnQueryKeyAns(CG2Packet* pPacket)
 		pPacket->m_nPosition = nOffset;
 	}
 
-	CQuickLock oLock( HostCache.Gnutella2.m_pSection );
+	std::lock_guard< decltype(HostCache.Gnutella2.m_pSection) > oLock( HostCache.Gnutella2.m_pSection );
 
 	CHostCacheHostPtr pCache = NULL;
 
@@ -1687,7 +1689,7 @@ BOOL CG2Neighbour::OnProfileDelivery(CG2Packet* pPacket)
 
 	if ( m_pProfile )
 	{
-		CQuickLock oLock( HostCache.Gnutella2.m_pSection );
+		std::lock_guard< decltype(HostCache.Gnutella2.m_pSection) > oLock( HostCache.Gnutella2.m_pSection );
 
 		CHostCacheHostPtr pHost = NULL;
 		

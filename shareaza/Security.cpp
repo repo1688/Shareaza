@@ -170,7 +170,7 @@ BOOL CSecurity::Check(CSecureRule* pRule) const
 
 {
 
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	return pRule != NULL && GetGUID( pRule->m_pGUID ) != NULL;
 
@@ -180,7 +180,7 @@ CSecureRule* CSecurity::GetGUID(const GUID& pGUID) const
 
 {
 
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	for ( CSecureRule* pRule : m_pRules )
 
@@ -212,7 +212,7 @@ void CSecurity::Add(CSecureRule* pRule)
 
 	{
 
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 		pRule->MaskFix();
 
@@ -368,7 +368,7 @@ void CSecurity::Remove(CSecureRule* pRule)
 
 {
 
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	auto it = std::find( m_pRules.begin(), m_pRules.end(), pRule );
 
@@ -416,7 +416,7 @@ void CSecurity::Clear()
 
 {
 
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	for ( auto& [key, pComplain] : m_Complains )
 
@@ -460,7 +460,7 @@ void CSecurity::Ban(const CShareazaFile* pFile, int32_t nBanLength, BOOL bMessag
 
 {
 
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
@@ -536,7 +536,7 @@ void CSecurity::Ban(const IN_ADDR* pAddress, int32_t nBanLength, BOOL bMessage, 
 
 {
 
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
@@ -602,7 +602,7 @@ void CSecurity::Ban(const IN6_ADDR* pAddress, int32_t nBanLength, BOOL bMessage,
 
 {
 
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
@@ -672,7 +672,7 @@ bool CSecurity::Complain(const IN_ADDR* pAddress, int32_t nBanLength, int32_t nE
 
 {
 
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	uint32_t nNow = static_cast< uint32_t >( time( NULL ) );
 
@@ -744,7 +744,7 @@ BOOL CSecurity::IsDenied(const IN_ADDR* pAddress)
 
 {
 
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	uint32_t nNow = static_cast< uint32_t >( time( NULL ) );
 
@@ -830,7 +830,7 @@ BOOL CSecurity::IsDenied(const IN6_ADDR* pAddress)
 
 {
 
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	uint32_t nNow = static_cast< uint32_t >( time( NULL ) );
 
@@ -914,7 +914,7 @@ BOOL CSecurity::IsDenied(const wchar_t* pszContent)
 
 {
 
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
@@ -944,7 +944,7 @@ BOOL CSecurity::IsDenied(const CShareazaFile* pFile)
 
 {
 
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
@@ -970,7 +970,7 @@ BOOL CSecurity::IsDenied(const CQuerySearch* pQuery, const std::wstring& strCont
 
 {
 
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
 
@@ -1074,7 +1074,7 @@ BOOL CSecurity::Save()
 
 	{
 
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 		ToXML( pRoot );
 
@@ -1172,7 +1172,7 @@ BOOL CSecurity::FromXML(CXMLElement* pXML)
 
 		{
 
-			CQuickLock oLock( m_pSection );
+			std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 			CSecureRule* pRule	= NULL;
 
@@ -1332,7 +1332,7 @@ BOOL CSecurity::Import(const wchar_t* pszFile)
 
 			{
 
-				CQuickLock oLock( m_pSection );
+				std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 				pRule->MaskFix();
 
@@ -1858,7 +1858,7 @@ bool CSecurity::FromXML(const tinyxml2::XMLElement* pNode)
 
 		return false;
 
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	Clear();
 

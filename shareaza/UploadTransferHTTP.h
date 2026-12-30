@@ -48,7 +48,7 @@ protected:
 	std::wstring		m_sRanges;
 
 	BOOL	ReadRequest();
-	BOOL	RequestSharedFile(CLibraryFile* pFile, CRazaSingleLock& oLibraryLock);
+	BOOL	RequestSharedFile(CLibraryFile* pFile, std::unique_lock< std::recursive_timed_mutex >& oLibraryLock);
 	BOOL	RequestPartialFile(CDownload* pFile);
 	BOOL	RequestTigerTreeRaw(const CTigerTree* pTigerTree, BOOL bDelete);
 	BOOL	RequestTigerTreeDIME(const CTigerTree* pTigerTree, int32_t nDepth, const CED2K* pHashset, BOOL bDelete);

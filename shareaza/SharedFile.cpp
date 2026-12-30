@@ -369,9 +369,6 @@ CXMLElement* CLibraryFile::CreateXML(CXMLElement* pRoot, BOOL bSharedOnly, XmlTy
 bool CLibraryFile::IsShared(bool bIgnoreOverride) const
 
 {
-
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	// Don't share offline files
 
 	if ( m_pFolder && m_pFolder->IsOffline() )
@@ -895,9 +892,6 @@ void CLibraryFile::UpdateMetadata(const CDownload* pDownload)
 BOOL CLibraryFile::SetMetadata(CXMLElement*& pXML, BOOL bMerge, BOOL bOverwrite)
 
 {
-
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	if ( m_pMetadata == NULL && pXML == NULL )
 
 		// No need
@@ -1765,9 +1759,6 @@ bool CLibraryFile::FromXML(const tinyxml2::XMLElement* pNode)
 BOOL CLibraryFile::ThreadScan(uint32_t nScanCookie, QWORD nSize, FILETIME* pTime/*, const wchar_t* pszMetaData*/)
 
 {
-
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	assert( m_pFolder );
 
 	m_nScanCookie = nScanCookie;
@@ -1933,9 +1924,6 @@ void CLibraryFile::OnDelete(BOOL bDeleteGhost, TRISTATE bCreateGhost)
 void CLibraryFile::Ghost()
 
 {
-
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	SYSTEMTIME pTime;
 
 	GetSystemTime( &pTime );

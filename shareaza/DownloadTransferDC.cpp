@@ -35,7 +35,6 @@ BOOL CDownloadTransferDC::IsIdle() const
 
 void CDownloadTransferDC::AttachTo(CConnection* pConnection)
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 	assert( m_pClient == NULL );
 
 	m_pClient = static_cast< CDCClient* >( pConnection );
@@ -54,7 +53,6 @@ void CDownloadTransferDC::AttachTo(CConnection* pConnection)
 
 BOOL CDownloadTransferDC::Initiate()
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 	assert( m_pClient == NULL );
 	assert( m_nState == dtsNull );
 
@@ -63,8 +61,6 @@ BOOL CDownloadTransferDC::Initiate()
 
 void CDownloadTransferDC::Close(TRISTATE bKeepSource, uint32_t nRetryAfter)
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	if ( CDCClient* pClient = m_pClient )
 	{
 		m_pClient = NULL;
@@ -98,7 +94,6 @@ BOOL CDownloadTransferDC::SubtractRequested(Fragments::List& ppFragments) const
 
 BOOL CDownloadTransferDC::OnConnected()
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 	assert( m_pClient != NULL );
 	assert( m_pSource != NULL );
 
@@ -185,7 +180,6 @@ BOOL CDownloadTransferDC::OnRun()
 
 BOOL CDownloadTransferDC::OnRead()
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 	assert( m_pClient );
 
 	m_mInput.tLast = m_pClient->m_mInput.tLast;
@@ -204,7 +198,8 @@ BOOL CDownloadTransferDC::OnRead()
 
 BOOL CDownloadTransferDC::ReadContent()
 {
-	CLockedBuffer pInput( m_pClient->GetInput() );
+	std::lock_guard< std::recursive_mutex > pInputSectionLock( *m_pClient->InputSection() );
+	CBuffer* pInput = m_pClient->GetInput();
 	QWORD nLength = std::min( (QWORD)pInput->m_nLength, m_nLength - m_nPosition );
 
 	BOOL bSubmit = m_pDownload->SubmitData( m_nOffset + m_nPosition,
@@ -246,7 +241,8 @@ BOOL CDownloadTransferDC::ReadTiger()
 {
 	assert( m_nTigerLength != 0 && m_nTigerLength != SIZE_UNKNOWN );
 
-	CLockedBuffer pInput( m_pClient->GetInput() );
+	std::lock_guard< std::recursive_mutex > pInputSectionLock( *m_pClient->InputSection() );
+	CBuffer* pInput = m_pClient->GetInput();
 
 	if ( pInput->m_nLength < m_nTigerLength )
 		// Not yet
@@ -382,7 +378,6 @@ BOOL CDownloadTransferDC::OnError()
 
 BOOL CDownloadTransferDC::StartNextFragment()
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 	assert( m_pClient );
 
 	assert( this != NULL );

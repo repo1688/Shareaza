@@ -26,7 +26,7 @@ CTransferFiles::~CTransferFiles()
 
 CTransferFile* CTransferFiles::Open(const wchar_t* pszFile, BOOL bWrite)
 {
-	CRazaSingleLock pLock( &m_pSection, TRUE );
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 
 	auto it = m_pMap.find( pszFile );
 	CTransferFile* pFile = ( it != m_pMap.end() ) ? it->second : NULL;
@@ -61,7 +61,7 @@ CTransferFile* CTransferFiles::Open(const wchar_t* pszFile, BOOL bWrite)
 
 void CTransferFiles::CommitDeferred()
 {
-	CRazaSingleLock pLock( &m_pSection, TRUE );
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 
 	for ( CTransferFile* pFile : m_pDeferred )
 	{
@@ -76,7 +76,7 @@ void CTransferFiles::CommitDeferred()
 
 void CTransferFiles::QueueDeferred(CTransferFile* pFile)
 {
-	CRazaSingleLock pLock( &m_pSection, TRUE );
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 
 	if ( std::find( m_pDeferred.begin(), m_pDeferred.end(), pFile ) == m_pDeferred.end() )
 		m_pDeferred.push_back( pFile );
@@ -87,7 +87,7 @@ void CTransferFiles::QueueDeferred(CTransferFile* pFile)
 
 void CTransferFiles::Remove(CTransferFile* pFile)
 {
-	CRazaSingleLock pLock( &m_pSection, TRUE );
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 
 	TRACE( "Transfer Files : Closed \"%s\"\n", AnsiEncode(pFile->m_sPath.c_str()).c_str() );
 
@@ -138,7 +138,7 @@ ULONG CTransferFile::Release()
 	if ( ref_count )
 		return ref_count;
 
-	CRazaSingleLock pLock( &TransferFiles.m_pSection, TRUE );
+	std::unique_lock< decltype(TransferFiles.m_pSection) > pLock( TransferFiles.m_pSection );
 	TransferFiles.Remove( this );
 	delete this;
 	return 0;
@@ -149,7 +149,7 @@ ULONG CTransferFile::Release()
 
 HANDLE CTransferFile::GetHandle(BOOL bWrite)
 {
-	CRazaSingleLock pLock( &TransferFiles.m_pSection, TRUE );
+	std::unique_lock< decltype(TransferFiles.m_pSection) > pLock( TransferFiles.m_pSection );
 
 	if ( bWrite && ! m_bWrite ) return INVALID_HANDLE_VALUE;
 	if ( m_nDeferred > 0 ) DeferredWrite();
@@ -244,7 +244,7 @@ BOOL CTransferFile::EnsureWrite()
 
 BOOL CTransferFile::Read(QWORD nOffset, LPVOID pBuffer, QWORD nBuffer, QWORD* pnRead)
 {
-	CRazaSingleLock pLock( &TransferFiles.m_pSection, TRUE );
+	std::unique_lock< decltype(TransferFiles.m_pSection) > pLock( TransferFiles.m_pSection );
 
 	*pnRead = 0;
 	if ( m_hFile == INVALID_HANDLE_VALUE ) return IsFolder();
@@ -269,7 +269,7 @@ BOOL CTransferFile::Read(QWORD nOffset, LPVOID pBuffer, QWORD nBuffer, QWORD* pn
 
 BOOL CTransferFile::Write(QWORD nOffset, LPCVOID pBuffer, QWORD nBuffer, QWORD* pnWritten)
 {
-	CRazaSingleLock pLock( &TransferFiles.m_pSection, TRUE );
+	std::unique_lock< decltype(TransferFiles.m_pSection) > pLock( TransferFiles.m_pSection );
 
 	*pnWritten = 0;
 	if ( m_hFile == INVALID_HANDLE_VALUE ) return IsFolder();

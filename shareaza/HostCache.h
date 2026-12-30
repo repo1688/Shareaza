@@ -220,7 +220,7 @@ public:
 
 	PROTOCOLID			m_nProtocol;
 	uint32_t				m_nCookie;
-	mutable CRazaMutex		m_pSection;
+	mutable std::recursive_timed_mutex		m_pSection;
 
 	CHostCacheHostPtr	Add(const IN_ADDR* pAddress, uint16_t nPort, const IN_ADDR* pFromAddress = NULL, uint32_t tSeen = 0, const wchar_t* pszVendor = NULL, uint32_t nUptime = 0, uint32_t nCurrentLeaves = 0, uint32_t nLeafLimit = 0, const wchar_t* szAddress = NULL);
 	CHostCacheHostPtr	AddIPv6(const IN6_ADDR* pAddress, uint16_t nPort, const IN6_ADDR* pFromAddress = NULL, uint32_t tSeen = 0, const wchar_t* pszVendor = NULL, uint32_t nUptime = 0, uint32_t nCurrentLeaves = 0, uint32_t nLeafLimit = 0, const wchar_t* szAddress = NULL);
@@ -277,14 +277,14 @@ public:
 		if ( pAddress->s_addr == INADDR_ANY ||
 			 pAddress->s_addr == INADDR_NONE )
 			return NULL;
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 		CHostCacheMap::const_iterator i = m_Hosts.find( *pAddress );
 		return ( i != m_Hosts.end() ) ? (*i).second : NULL;
 	}
 
 	inline CHostCacheHostPtr Find(const IN6_ADDR* pAddress) const throw()
 	{
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 		CHostCacheMapIPv6::const_iterator i = m_HostsIPv6.find( *pAddress );
 		return ( i != m_HostsIPv6.end() ) ? (*i).second : NULL;
 	}
@@ -293,7 +293,7 @@ public:
 	{
 		if ( ! szAddress || ! *szAddress )
 			return NULL;
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 		CHostCacheMap::const_iterator i = m_Hosts.begin();
 		for ( ; i != m_Hosts.end(); ++i )
 			if ( is_address()( *i, szAddress ) ) break;
@@ -312,14 +312,14 @@ public:
 
 	inline bool Check(const CHostCacheHostPtr pHost) const throw()
 	{
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 		return std::find( m_HostsTime.begin(), m_HostsTime.end(), pHost ) !=
 			m_HostsTime.end();
 	}
 
 	inline uint32_t CountHosts(const BOOL bCountUncheckedLocally = FALSE) const throw()
 	{
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 		uint32_t nCount = 0;
 		for ( CHostCacheMap::const_iterator i = m_Hosts.begin(); i != m_Hosts.end(); ++i )
 			if ( good_host()( *i, bCountUncheckedLocally ) ) ++nCount;
@@ -421,7 +421,7 @@ public:
 
 protected:
 	std::list< CHostCacheList* >	m_pList;
-	mutable CRazaCriticalSection	m_pSection;
+	mutable std::recursive_mutex	m_pSection;
 	uint32_t						m_tLastPruneTime;
 
 	void				ToXML(tinyxml2::XMLElement* pNode);

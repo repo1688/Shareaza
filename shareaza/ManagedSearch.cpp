@@ -47,7 +47,7 @@ CManagedSearch::CManagedSearch(CQuerySearch* pSearch, int32_t nPriority) :
 CManagedSearch::~CManagedSearch()
 {
 	#ifdef _DEBUG
-		 CQuickLock( SearchManager.m_pSection );
+		std::lock_guard< std::recursive_timed_mutex > oLock( SearchManager.m_pSection );
 	#endif
 	assert( std::find( SearchManager.m_pList.begin(), SearchManager.m_pList.end(), this ) == SearchManager.m_pList.end() );
 }
@@ -63,7 +63,7 @@ void CManagedSearch::Start()
 	if ( m_bActive.exchange( TRUE, std::memory_order_acq_rel ) )
 		return;
 
-	CQuickLock oLock( SearchManager.m_pSection );
+	std::lock_guard< decltype(SearchManager.m_pSection) > oLock( SearchManager.m_pSection );
 
 	if ( SearchManager.Add( this ) )
 	{
@@ -79,7 +79,7 @@ void CManagedSearch::Stop()
 	if ( m_bActive.exchange( FALSE, std::memory_order_acq_rel ) )
 		Datagrams.PurgeToken( this );
 
-	CQuickLock oLock( SearchManager.m_pSection );
+	std::lock_guard< decltype(SearchManager.m_pSection) > oLock( SearchManager.m_pSection );
 
 	SearchManager.Remove( this );
 }
@@ -95,8 +95,6 @@ void CManagedSearch::CreateGUID()
 
 BOOL CManagedSearch::Execute(int32_t nPriorityClass)
 {
-	AssumeLock( SearchManager.m_pSection, "SearchManager.m_pSection" );
-
 	if ( m_nPriority != nPriorityClass || ! m_bActive || ! m_pSearch )
 		return FALSE;
 
@@ -158,8 +156,6 @@ BOOL CManagedSearch::Execute(int32_t nPriorityClass)
 
 BOOL CManagedSearch::ExecuteNeighbours(const uint64_t tTicks, const uint32_t tSecs)
 {
-	AssumeLock( SearchManager.m_pSection, "SearchManager.m_pSection" );
-
 	int32_t nCount = 0;
 	for ( const auto& entry : Neighbours.GetIndex() )
 	{
@@ -330,10 +326,8 @@ BOOL CManagedSearch::ExecuteNeighbours(const uint64_t tTicks, const uint32_t tSe
 
 BOOL CManagedSearch::ExecuteSources(const uint64_t tTicks, const uint32_t tSecs)
 {
-	AssumeLock( SearchManager.m_pSection, "SearchManager.m_pSection" );
-
-	CRazaSingleLock pTransfersLock( &Transfers.m_pSection );
-	if ( ! pTransfersLock.Lock( 0 ) )
+	std::unique_lock< decltype(Transfers.m_pSection) > pTransfersLock( Transfers.m_pSection, std::defer_lock );
+	if ( ! pTransfersLock.try_lock_for( std::chrono::milliseconds(0) ) )
 		return FALSE;
 
 	for ( auto pos = Downloads.GetList().begin(); pos != Downloads.GetList().end(); )
@@ -419,8 +413,6 @@ BOOL CManagedSearch::ExecuteSources(const uint64_t tTicks, const uint32_t tSecs)
 
 BOOL CManagedSearch::ExecuteG1Mesh(const uint64_t /*tTicks*/, const uint32_t /*tSecs*/)
 {
-	AssumeLock( SearchManager.m_pSection, "SearchManager.m_pSection" );
-
 	Neighbours.SendQuery( m_pSearch );
 
 	return TRUE;
@@ -431,11 +423,9 @@ BOOL CManagedSearch::ExecuteG1Mesh(const uint64_t /*tTicks*/, const uint32_t /*t
 
 BOOL CManagedSearch::ExecuteG2Mesh(const uint64_t /*tTicks*/, const uint32_t tSecs)
 {
-	AssumeLock( SearchManager.m_pSection, "SearchManager.m_pSection" );
-
 	// Look at all known Gnutella2 hubs, newest first
 
-	CQuickLock oLock( HostCache.Gnutella2.m_pSection );
+	std::lock_guard< decltype(HostCache.Gnutella2.m_pSection) > oLock( HostCache.Gnutella2.m_pSection );
 
 	for ( CHostCacheIterator i = HostCache.Gnutella2.Begin() ;
 		i != HostCache.Gnutella2.End();	++i )
@@ -673,9 +663,7 @@ BOOL CManagedSearch::ExecuteG2Mesh(const uint64_t /*tTicks*/, const uint32_t tSe
 
 BOOL CManagedSearch::ExecuteDonkeyMesh(const uint64_t /*tTicks*/, const uint32_t tSecs)
 {
-	AssumeLock( SearchManager.m_pSection, "SearchManager.m_pSection" );
-
-	CQuickLock oLock( HostCache.eDonkey.m_pSection );
+	std::lock_guard< decltype(HostCache.eDonkey.m_pSection) > oLock( HostCache.eDonkey.m_pSection );
 
 	for ( CHostCacheIterator i = HostCache.eDonkey.Begin() ; i != HostCache.eDonkey.End();	++i )
 	{
@@ -724,8 +712,6 @@ BOOL CManagedSearch::ExecuteDonkeyMesh(const uint64_t /*tTicks*/, const uint32_t
 
 void CManagedSearch::OnHostAcknowledge(uint32_t nAddress)
 {
-	AssumeLock( SearchManager.m_pSection, "SearchManager.m_pSection" );
-
 	m_pNodes[ nAddress ] = static_cast< uint32_t >( time( NULL ) );
 }
 

@@ -137,7 +137,7 @@ protected:
 		}
 	};
 
-	mutable CRazaCriticalSection	m_pSection;
+	mutable std::recursive_mutex	m_pSection;
 	CVirtualFile				m_oFile;
 	QWORD						m_nUnflushed;
 	Fragments::List				m_oFList;
@@ -197,7 +197,7 @@ public:
 	// Get subfile
 	inline const CShareazaFile* GetAt(uint32_t nIndex) const
 	{
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 		return nIndex < m_oFile.size() ? 
 			static_cast< const CShareazaFile* >( &m_oFile[ nIndex ] ) : NULL;
@@ -219,7 +219,7 @@ public:
 	void SetPath(uint32_t nIndex, const wchar_t* szPath);
 
 	// Select subfile (with user interaction)
-	int32_t SelectFile(CRazaSingleLock* pLock = NULL) const;
+	int32_t SelectFile(std::unique_lock< std::recursive_timed_mutex >* pLock = NULL) const;
 
 	// Get subfile original name
 	std::wstring GetName(uint32_t nIndex) const;
@@ -256,14 +256,14 @@ public:
 	// Get total size of whole file (in bytes)
 	inline QWORD GetTotal() const
 	{
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 		return m_oFList.limit();
 	}
 
 	inline QWORD GetRemaining() const
 	{
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 		return ( ( m_oFList.limit() == 0 ) ||
 			( m_oFList.limit() == SIZE_UNKNOWN && m_oFList.length_sum() ) ) ?
@@ -276,7 +276,7 @@ public:
 	// Get list of empty fragments
 	inline Fragments::List GetEmptyFragmentList() const
 	{
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 		return m_oFList;
 	}
@@ -286,21 +286,21 @@ public:
 
 	inline BOOL IsPositionRemaining(QWORD nOffset) const
 	{
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 		return m_oFList.has_position( nOffset );
 	}
 
 	inline BOOL DoesRangeOverlap(QWORD nOffset, QWORD nLength) const
 	{
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 		return m_oFList.overlaps( Fragments::Fragment( nOffset, nOffset + nLength ) );
 	}
 
 	inline QWORD GetRangeOverlap(QWORD nOffset, QWORD nLength) const
 	{
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 		return m_oFList.overlapping_sum( Fragments::Fragment( nOffset, nOffset + nLength ) );
 	}
@@ -308,7 +308,7 @@ public:
 	// Get completed size of whole file (in bytes)
 	inline QWORD GetCompleted() const
 	{
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 		return m_oFList.missing();
 	}
@@ -319,20 +319,20 @@ public:
 	// Is download complete?
 	inline bool IsComplete() const
 	{
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 		return IsValid() && GetWantedFragmentList().empty();
 	}
 
 //	inline QWORD GetEmptyFragmentCount() const
 //	{
-//		CQuickLock oLock( m_pSection );
+//		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 //
 //	}
 	
 //	inline BOOL IsFlushNeeded() const
 //	{
-//		CQuickLock oLock( m_pSection );
+//		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 //
 //	}
 };

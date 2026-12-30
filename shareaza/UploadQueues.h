@@ -15,7 +15,7 @@ public:
 	virtual ~CUploadQueues();
 
 public:
-	mutable CMutexEx	m_pSection;
+	mutable std::recursive_timed_mutex	m_pSection;
 	CUploadQueue*		m_pTorrentQueue;
 	CUploadQueue*		m_pHistoryQueue;
 
@@ -51,19 +51,18 @@ public:
 // Inline Access
 	const std::list< CUploadQueue* >& GetList() const
 	{
-		AssumeLock( m_pSection, "m_pSection" );
 		return m_pList;
 	}
 
 	inline INT_PTR GetCount() const
 	{
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 		return (INT_PTR)m_pList.size();
 	}
 
 	inline bool Check(CUploadQueue* pQueue) const
 	{
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 		if ( pQueue == NULL ) return FALSE;
 		return std::find( m_pList.begin(), m_pList.end(), pQueue ) != m_pList.end();
 	}

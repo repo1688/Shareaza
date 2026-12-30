@@ -103,8 +103,6 @@ CXMLElement* CLibraryFolder::CreateXML(CXMLElement* pRoot, BOOL bSharedOnly, Xml
 
 CLibraryFolder* CLibraryFolder::GetFolderByName(const wchar_t* pszName) const
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	const wchar_t* szNextName = wcschr( pszName, L'\\' );
 	if ( szNextName )
 	{
@@ -124,8 +122,6 @@ CLibraryFolder* CLibraryFolder::GetFolderByName(const wchar_t* pszName) const
 
 CLibraryFolder* CLibraryFolder::GetFolderByPath(const std::wstring& strPath) const
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	// Test for exact match
 	if ( _wcsicmp( m_sPath.c_str(), strPath.c_str() ) == 0 )
 		return const_cast< CLibraryFolder* >( this );
@@ -151,8 +147,6 @@ CLibraryFolder* CLibraryFolder::GetFolderByPath(const std::wstring& strPath) con
 
 BOOL CLibraryFolder::CheckFolder(CLibraryFolder* pFolder, BOOL bRecursive) const
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	for ( const auto& entry : m_pFolders )
 	{
 		CLibraryFolder* pCheck = entry.second;
@@ -165,8 +159,6 @@ BOOL CLibraryFolder::CheckFolder(CLibraryFolder* pFolder, BOOL bRecursive) const
 
 uint32_t CLibraryFolder::GetFolderCount() const
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	return (uint32_t)m_pFolders.size();
 }
 
@@ -175,23 +167,17 @@ uint32_t CLibraryFolder::GetFolderCount() const
 
 CLibraryFile* CLibraryFolder::GetFile(const wchar_t* pszName) const
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	auto it = m_pFiles.find( pszName );
 	return ( it != m_pFiles.end() ) ? it->second : NULL;
 }
 
 uint32_t CLibraryFolder::GetFileCount() const
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	return (uint32_t)m_pFiles.size();
 }
 
 uint32_t CLibraryFolder::GetSharedCount(BOOL bRecursive) const
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	uint32_t nCount = 0;
 
 	for ( const auto& entry : m_pFiles )
@@ -326,8 +312,6 @@ std::wstring CLibraryFolder::GetRelativeName() const
 
 BOOL CLibraryFolder::ThreadScan(uint32_t nScanCookie)
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	if ( _wcsicmp( m_sPath.c_str(), Settings.Downloads.IncompletePath.c_str() ) == 0 )
 		return FALSE;
 
@@ -453,7 +437,7 @@ BOOL CLibraryFolder::ThreadScan(uint32_t nScanCookie)
 
 CLibraryFile* CLibraryFolder::AddFile(const wchar_t* szName, BOOL& bNew)
 {
-	CQuickLock oLock( Library.m_pSection );
+	std::lock_guard< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 
 	CLibraryFile* pFile = GetFile( szName );
 	if ( pFile == NULL )

@@ -40,7 +40,7 @@ void CNeighboursWithED2K::RunGlobalStatsRequests()
 {
 	uint32_t tSecs	= static_cast< uint32_t >( time( NULL ) );
 
-	CQuickLock oLock( HostCache.eDonkey.m_pSection );
+	std::lock_guard< decltype(HostCache.eDonkey.m_pSection) > oLock( HostCache.eDonkey.m_pSection );
 
 	// Loop through servers in the host cache
 	for ( CHostCacheIterator i = HostCache.eDonkey.Begin() ; i != HostCache.eDonkey.End(); ++i )
@@ -72,8 +72,6 @@ void CNeighboursWithED2K::RunGlobalStatsRequests()
 // Returns a pointer to the first one found, or null if none found in the list
 CEDNeighbour* CNeighboursWithED2K::GetDonkeyServer() const
 {
-	AssumeSingleLock( Network.m_pSection, "Network.m_pSection" );
-
 	// Loop through the list of neighbours
 	for ( const auto& entry : GetIndex() )
 	{
@@ -103,7 +101,7 @@ CEDNeighbour* CNeighboursWithED2K::GetDonkeyServer() const
 // Calls Close() on all the eDonkey2000 computers in the list of neighbours we're connected to
 void CNeighboursWithED2K::CloseDonkeys()
 {
-	CRazaSingleLock pLock( &Network.m_pSection, TRUE );
+	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection );
 
 	// Collect eDonkey2000 neighbours first: Close() erases from the index
 	std::list< CEDNeighbour* > pToClose;
@@ -123,7 +121,7 @@ void CNeighboursWithED2K::CloseDonkeys()
 // Tells all the eDonkey2000 computers we're connected to about it
 void CNeighboursWithED2K::SendDonkeyDownload(const CDownloadWithTiger* pDownload)
 {
-	CRazaSingleLock pLock( &Network.m_pSection, TRUE );
+	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection );
 
 	// Loop through the list of neighbours
 	for ( const auto& entry : GetIndex() )
@@ -148,8 +146,8 @@ void CNeighboursWithED2K::SendDonkeyDownload(const CDownloadWithTiger* pDownload
 // Returns true if we sent the packet, false if we couldn't find the computer
 BOOL CNeighboursWithED2K::PushDonkey(uint32_t nClientID, const IN_ADDR& pServerAddress, uint16_t) // Was named nServerPort (do)
 {
-	CRazaSingleLock oNetworkLock( &Network.m_pSection );
-	if ( !oNetworkLock.Lock( 250 ) )
+	std::unique_lock< decltype(Network.m_pSection) > oNetworkLock( Network.m_pSection, std::defer_lock );
+	if ( !oNetworkLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		return FALSE;
 
 	// If we don't have a socket listening for incoming connections, leave now

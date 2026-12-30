@@ -350,7 +350,7 @@ protected:
 	// Phase 3: CMap<DWORD,DWORD,CBTTrackerRequest*,CBTTrackerRequest*> → std::unordered_map
 	typedef std::unordered_map< uint32_t, CBTTrackerRequest* > CBTTrackerRequestMap;
 
-	mutable CRazaCriticalSection	m_pSection;
+	mutable std::recursive_mutex	m_pSection;
 	CBTTrackerRequestMap		m_pTrackerRequests;	// Tracker ID to tracker pointer map
 
 	void Remove(uint32_t nTransactionID);

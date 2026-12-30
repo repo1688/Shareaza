@@ -551,8 +551,8 @@ BOOL CDatagrams::Send(const SOCKADDR_IN6* pHost, CPacket* pPacket, BOOL bRelease
 
 void CDatagrams::PurgeToken(LPVOID pToken)
 {
-	CRazaSingleLock pLock( &Network.m_pSection );
-	if ( ! pLock.Lock( 100 ) ) return;
+	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(100) ) ) return;
 
 	int32_t nCount = 0;
 
@@ -1064,8 +1064,8 @@ BOOL CDatagrams::OnDatagram(const SOCKADDR_IN* pHost, const uint8_t* pBuffer, ui
 				strHash.erase( strHash.find_last_not_of( L" \t\r\n" ) + 1 );
 				if ( oHash.fromString< Hashes::base16Encoding >( strHash.c_str() ) )
 				{
-					CRazaSingleLock oLock( &Transfers.m_pSection, FALSE );
-					if ( oLock.Lock( 250 ) )
+					std::unique_lock< decltype(Transfers.m_pSection) > oLock( Transfers.m_pSection, std::defer_lock );
+					if ( oLock.try_lock_for( std::chrono::milliseconds(250) ) )
 					{
 						if ( CDownload* pDownload = Downloads.FindByBTH( oHash ) )
 							pDownload->AddSourceBT( Hashes::BtGuid(), &pHost->sin_addr, nPort );

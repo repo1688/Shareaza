@@ -49,7 +49,7 @@ public:
 	uint32_t				m_nDefault; // the index of the default filter options
 
 private:
-	mutable CRazaCriticalSection m_pSection;
+	mutable std::recursive_mutex m_pSection;
 
 	void Clear();
 };

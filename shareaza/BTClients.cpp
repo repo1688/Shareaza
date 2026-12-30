@@ -26,12 +26,12 @@ CBTClients::~CBTClients()
 
 void CBTClients::Clear()
 {
-	CRazaSingleLock oLock( &m_pListSection, TRUE );
+	std::unique_lock< decltype(m_pListSection) > oLock( m_pListSection );
 	while ( ! m_pList.empty() )
 	{
-		oLock.Unlock();
+		oLock.unlock();
 		m_pList.front()->Close();
-		oLock.Lock();
+		oLock.lock();
 	}
 }
 
@@ -45,8 +45,8 @@ BOOL CBTClients::OnAccept(CConnection* pConnection)
 		return FALSE;
 	}
 
-	CRazaSingleLock pLock( &Transfers.m_pSection );
-	if ( pLock.Lock( 250 ) )
+	std::unique_lock< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection, std::defer_lock );
+	if ( pLock.try_lock_for( std::chrono::milliseconds(250) ) )
 	{
 		if ( CBTClient* pClient = new CBTClient() )
 		{
@@ -62,7 +62,7 @@ BOOL CBTClients::OnAccept(CConnection* pConnection)
 
 void CBTClients::Add(CBTClient* pClient)
 {
-	CQuickLock oLock( m_pListSection );
+	std::lock_guard< decltype(m_pListSection) > oLock( m_pListSection );
 
 	assert( std::find( m_pList.begin(), m_pList.end(), pClient ) == m_pList.end() );
 	m_pList.push_front( pClient );
@@ -70,7 +70,7 @@ void CBTClients::Add(CBTClient* pClient)
 
 void CBTClients::Remove(CBTClient* pClient)
 {
-	CQuickLock oLock( m_pListSection );
+	std::lock_guard< decltype(m_pListSection) > oLock( m_pListSection );
 
 	auto it = std::find( m_pList.begin(), m_pList.end(), pClient );
 	assert( it != m_pList.end() );

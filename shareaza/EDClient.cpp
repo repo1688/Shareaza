@@ -363,8 +363,6 @@ void CEDClient::DetachUpload()
 
 BOOL CEDClient::OnRun()
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	// CTransfer::OnRun();
 
 	uint64_t tNow = uv_hrtime();
@@ -455,8 +453,6 @@ void CEDClient::OnDropped()
 
 void CEDClient::NotifyDropped()
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	m_bSeeking = TRUE;
 	if ( m_pDownloadTransfer != NULL ) m_pDownloadTransfer->OnDropped();
 	if ( m_pUploadTransfer != NULL ) m_pUploadTransfer->OnDropped();
@@ -481,7 +477,8 @@ BOOL CEDClient::OnRead()
 
 	CTransfer::OnRead();
 
-	CLockedBuffer pInput( GetInput() );
+	std::lock_guard< std::recursive_mutex > pInputSectionLock( *InputSection() );
+	CBuffer* pInput = GetInput();
 
 	while ( CEDPacket* pPacket = CEDPacket::ReadBuffer( pInput ) )
 	{
@@ -699,8 +696,8 @@ void CEDClient::SendHello(uint8_t nType)
 	}
 
 	CEDNeighbour* pServer = NULL;
-	CRazaSingleLock oNetworkLock( &Network.m_pSection );
-	if ( oNetworkLock.Lock( 250 ) )
+	std::unique_lock< decltype(Network.m_pSection) > oNetworkLock( Network.m_pSection, std::defer_lock );
+	if ( oNetworkLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		pServer = Neighbours.GetDonkeyServer();
 
 	// Write user GUID
@@ -1278,8 +1275,8 @@ BOOL CEDClient::OnFileRequest(CEDPacket* pPacket)
 		return TRUE;
 	}
 
-	CRazaSingleLock oLock( &Library.m_pSection );
-	if ( oLock.Lock( 1000 ) )
+	std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection, std::defer_lock );
+	if ( oLock.try_lock_for( std::chrono::milliseconds(1000) ) )
 	{
 		CLibraryFile* pFile = LibraryMaps.LookupFileByED2K( m_oUpED2K, TRUE, TRUE );
 		if ( ( pFile ) && ( UploadQueues.CanUpload( PROTOCOL_ED2K, pFile, TRUE ) ) )
@@ -1291,7 +1288,7 @@ BOOL CEDClient::OnFileRequest(CEDPacket* pPacket)
 				// Get the comments/rating data
 				nRating = pFile->m_nRating;
 				strComments = pFile->m_sComments;
-				oLock.Unlock();
+				oLock.unlock();
 
 				// Send reply
 				Send( pReply );
@@ -1300,14 +1297,14 @@ BOOL CEDClient::OnFileRequest(CEDPacket* pPacket)
 			}
 			else
 			{
-				oLock.Unlock();
+				oLock.unlock();
 
 				pReply->m_nType = ED2K_C2C_FILENOTFOUND;
 				Send( pReply );
 			}
 			return TRUE;
 		}
-		oLock.Unlock();
+		oLock.unlock();
 	}
 
 	if ( CDownload* pDownload = Downloads.FindByED2K( m_oUpED2K, TRUE ) )
@@ -1341,8 +1338,8 @@ BOOL CEDClient::OnFileStatusRequest(CEDPacket* pPacket)
 	BOOL bOk = FALSE;
 
 	{
-		CRazaSingleLock oLock( &Library.m_pSection, FALSE );
-		if ( oLock.Lock( 1000 ) )
+		std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection, std::defer_lock );
+		if ( oLock.try_lock_for( std::chrono::milliseconds(1000) ) )
 		{
 			if ( CLibraryFile* pFile = LibraryMaps.LookupFileByED2K( m_oUpED2K, TRUE, TRUE ) )
 			{
@@ -1401,8 +1398,8 @@ BOOL CEDClient::OnHashsetRequest(CEDPacket* pPacket)
 	std::wstring strName;
 
 	{
-		CRazaSingleLock oLock( &Library.m_pSection, FALSE );
-		if ( oLock.Lock( 1000 ) )
+		std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection, std::defer_lock );
+		if ( oLock.try_lock_for( std::chrono::milliseconds(1000) ) )
 		{
 			if ( CLibraryFile* pFile = LibraryMaps.LookupFileByED2K( oHash, TRUE, TRUE ) )
 			{
@@ -1477,8 +1474,8 @@ BOOL CEDClient::OnAskSharedDirs(CEDPacket* /*pPacket*/)
 {
 	if ( Settings.Community.ServeFiles )
 	{
-		CRazaSingleLock oLock( &Library.m_pSection );
-		if ( oLock.Lock( 1000 ) )
+		std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection, std::defer_lock );
+		if ( oLock.try_lock_for( std::chrono::milliseconds(1000) ) )
 		{
 			std::list< std::wstring > oFolderPath;
 			std::list< CLibraryFolder* > oFolders;
@@ -1501,7 +1498,7 @@ BOOL CEDClient::OnAskSharedDirs(CEDPacket* /*pPacket*/)
 					oFolders.push_back( entry.second );
 				}
 			}
-			oLock.Unlock();
+			oLock.unlock();
 
 			if ( CEDPacket* pReply = CEDPacket::New( ED2K_C2C_ASKSHAREDDIRSANSWER ) )
 			{
@@ -1536,8 +1533,8 @@ BOOL CEDClient::OnViewSharedDir(CEDPacket* pPacket)
 
 	if ( Settings.Community.ServeFiles )
 	{
-		CRazaSingleLock oLock( &Library.m_pSection );
-		if ( oLock.Lock( 1000 ) )
+		std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection, std::defer_lock );
+		if ( oLock.try_lock_for( std::chrono::milliseconds(1000) ) )
 		{
 			CLibraryFolder* pFolder = LibraryFolders.GetFolderByName( sDir.c_str() );
 			if ( pFolder && pFolder->IsShared() )
@@ -1574,7 +1571,7 @@ BOOL CEDClient::OnViewSharedDir(CEDPacket* pPacket)
 						pReply->WriteFile( pFile, pFile->GetSize(), this );
 					}
 
-					oLock.Unlock();
+					oLock.unlock();
 
 					Send( pReply );
 

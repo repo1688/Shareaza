@@ -62,7 +62,7 @@ public:
 	BOOL OnPacket(const SOCKADDR_IN* pHost, CEDPacket* pPacket);
 
 protected:
-	CRazaCriticalSection m_pSection;
+	std::recursive_mutex m_pSection;
 
 	BOOL Send(const SOCKADDR_IN* pHost, CEDPacket* pPacket);
 	BOOL Send(const SOCKADDR_IN6* pHost, CEDPacket* pPacket);

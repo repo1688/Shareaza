@@ -918,7 +918,7 @@ BOOL CG2Packet::OnQuery(const SOCKADDR* pHost)
 BOOL CG2Packet::OnQueryAck(const SOCKADDR_IN* pHost)
 {
 	{
-		CQuickLock oLock( HostCache.Gnutella2.m_pSection );
+		std::lock_guard< decltype(HostCache.Gnutella2.m_pSection) > oLock( HostCache.Gnutella2.m_pSection );
 
 		CHostCacheHostPtr pCache = HostCache.Gnutella2.Add( &pHost->sin_addr, htons( pHost->sin_port ) );
 		if ( pCache ) pCache->m_tAck = pCache->m_nFailures = 0;
@@ -1105,7 +1105,7 @@ BOOL CG2Packet::OnQueryKeyAnswer(const SOCKADDR_IN* pHost)
 	}
 
 	{
-		CQuickLock oLock( HostCache.Gnutella2.m_pSection );
+		std::lock_guard< decltype(HostCache.Gnutella2.m_pSection) > oLock( HostCache.Gnutella2.m_pSection );
 
 		CHostCacheHostPtr pCache = HostCache.Gnutella2.Add(
 			&pHost->sin_addr, htons( pHost->sin_port ) );
@@ -1589,7 +1589,7 @@ BOOL CG2Packet::OnKHLR(const SOCKADDR_IN* pHost)
 	pKHLA->WriteLongBE( tNow );
 
 	{
-		CQuickLock oLock( HostCache.Gnutella2.m_pSection );
+		std::lock_guard< decltype(HostCache.Gnutella2.m_pSection) > oLock( HostCache.Gnutella2.m_pSection );
 
 		for ( CHostCacheIterator i = HostCache.Gnutella2.Begin() ;
 			i != HostCache.Gnutella2.End() && nCount > 0; ++i )

@@ -30,7 +30,7 @@ public:
 
 
 protected:
-	CRazaCriticalSection m_pSection;
+	std::recursive_mutex m_pSection;
 	std::wstring			m_sPath;
 	BOOL			m_bOpen;
 	uint32_t			m_nOffset;

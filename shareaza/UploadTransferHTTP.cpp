@@ -349,8 +349,8 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		const wchar_t* pszURN = m_sRequest.c_str() + 22;
 
 		{
-			CRazaSingleLock oLock( &Library.m_pSection );
-			if ( oLock.Lock( 1000 ) )
+			std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection, std::defer_lock );
+			if ( oLock.try_lock_for( std::chrono::milliseconds(1000) ) )
 			{
 				if ( CLibraryFile* pShared = LibraryMaps.LookupFileByURN( pszURN, TRUE, TRUE ) )
 				{
@@ -396,8 +396,8 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		{
 			const wchar_t* pszURN = m_sRequest.c_str() + 13;
 
-			CRazaSingleLock oLock( &Library.m_pSection );
-			if ( oLock.Lock( 1000 ) )
+			std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection, std::defer_lock );
+			if ( oLock.try_lock_for( std::chrono::milliseconds(1000) ) )
 			{
 				if ( LibraryMaps.LookupFileByURN( pszURN, TRUE, TRUE ) )
 					SendResponse( httpPageDisabled );
@@ -423,8 +423,8 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		const wchar_t* pszURN = m_sRequest.c_str() + 23;
 
 		{
-			CRazaSingleLock oLock( &Library.m_pSection );
-			if ( oLock.Lock( 1000 ) )
+			std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection, std::defer_lock );
+			if ( oLock.try_lock_for( std::chrono::milliseconds(1000) ) )
 			{
 				if ( CLibraryFile* pShared = LibraryMaps.LookupFileByURN( pszURN, TRUE, TRUE ) )
 				{
@@ -458,8 +458,8 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		const bool bHashset = ( StrIStr( m_sRequest.c_str(), L"ed2k=1" ) != NULL ) && Settings.Uploads.ShareHashset;
 
 		{
-			CRazaSingleLock oLock( &Library.m_pSection );
-			if ( oLock.Lock( 1000 ) )
+			std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection, std::defer_lock );
+			if ( oLock.try_lock_for( std::chrono::milliseconds(1000) ) )
 			{
 				if ( CLibraryFile* pShared = LibraryMaps.LookupFileByURN( pszURN, TRUE, TRUE ) )
 				{
@@ -488,8 +488,8 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		const wchar_t* pszURN = m_sRequest.c_str() + 13;
 
 		{
-			CRazaSingleLock oLock( &Library.m_pSection );
-			if ( oLock.Lock( 1000 ) )
+			std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection, std::defer_lock );
+			if ( oLock.try_lock_for( std::chrono::milliseconds(1000) ) )
 			{
 				if ( CLibraryFile* pShared = LibraryMaps.LookupFileByURN( pszURN, TRUE, TRUE ) )
 					return RequestSharedFile( pShared, oLock );
@@ -511,8 +511,8 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 			nChar > 0 && nChar < strFile.length() - 1 );
 		strFile = strFile.substr( std::min( size_t(  nChar + 1  ), strFile.size() ) );
 
-		CRazaSingleLock oLock( &Library.m_pSection );
-		if ( oLock.Lock( 1000 ) )
+		std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection, std::defer_lock );
+		if ( oLock.try_lock_for( std::chrono::milliseconds(1000) ) )
 		{
 			CLibraryFile* pFile = NULL;
 			if ( bByIndex )
@@ -533,8 +533,8 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 	{
 		std::wstring strFile = m_sRequest.substr( std::min( size_t(  1  ), m_sRequest.size() ) );
 
-		CRazaSingleLock oLock( &Library.m_pSection );
-		if ( oLock.Lock( 1000 ) )
+		std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection, std::defer_lock );
+		if ( oLock.try_lock_for( std::chrono::milliseconds(1000) ) )
 		{
 			if ( CLibraryFile* pFile = LibraryMaps.LookupFileByName( strFile.c_str(), m_oFile.m_nSize, TRUE, TRUE ) )
 				return RequestSharedFile( pFile, oLock );
@@ -575,20 +575,20 @@ BOOL CUploadTransferHTTP::IsNetworkDisabled()
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferHTTP request a shared file
 
-BOOL CUploadTransferHTTP::RequestSharedFile(CLibraryFile* pFile, CRazaSingleLock& oLibraryLock)
+BOOL CUploadTransferHTTP::RequestSharedFile(CLibraryFile* pFile, std::unique_lock< std::recursive_timed_mutex >& oLibraryLock)
 {
 	assert( pFile != NULL );
 
 	if ( ! RequestComplete( pFile ) )
 	{
-		oLibraryLock.Unlock();
+		oLibraryLock.unlock();
 		SendResponse( httpPageHashMismatch );
 		return TRUE;
 	}
 
 	if ( IsNetworkDisabled() )
 	{
-		oLibraryLock.Unlock();
+		oLibraryLock.unlock();
 		SendResponse( httpPageDisabled );
 		return TRUE;
 	}
@@ -598,7 +598,7 @@ BOOL CUploadTransferHTTP::RequestSharedFile(CLibraryFile* pFile, CRazaSingleLock
 		// File is not uploadable. (No queue, is a ghost, etc)
 		if ( m_oFile.m_sName.empty() ) m_oFile.m_sName = m_oFile.m_oSHA1.toUrn();
 
-		oLibraryLock.Unlock();
+		oLibraryLock.unlock();
 		SendResponse( httpPageFileNotFound );
 		return TRUE;
 	}
@@ -617,7 +617,7 @@ BOOL CUploadTransferHTTP::RequestSharedFile(CLibraryFile* pFile, CRazaSingleLock
 
 	if ( m_nOffset >= m_oFile.m_nSize || m_nOffset + m_nLength > m_oFile.m_nSize )
 	{
-		oLibraryLock.Unlock();
+		oLibraryLock.unlock();
 		SendResponse( httpPageBadRange );
 		return TRUE;
 	}
@@ -634,7 +634,7 @@ BOOL CUploadTransferHTTP::RequestSharedFile(CLibraryFile* pFile, CRazaSingleLock
 			PROTOCOL_HTTP );
 	}
 
-	oLibraryLock.Unlock();
+	oLibraryLock.unlock();
 
 	return QueueRequest();
 }
@@ -812,7 +812,7 @@ BOOL CUploadTransferHTTP::QueueRequest()
 		m_nReaskMultiplier=( nPosition <= 9 ) ? ( (nPosition+1) / 2 ) : 5;
 		uint32_t nTimeScale = 1000 / m_nReaskMultiplier;
 
-		CRazaSingleLock pLock( &UploadQueues.m_pSection, TRUE );
+		std::unique_lock< decltype(UploadQueues.m_pSection) > pLock( UploadQueues.m_pSection );
 
 		if ( UploadQueues.Check( m_pQueue ) )
 		{
@@ -829,7 +829,7 @@ BOOL CUploadTransferHTTP::QueueRequest()
 
 		}
 
-		pLock.Unlock();
+		pLock.unlock();
 
 		Write( strHeader );
 		Write( "Content-Length: 0\r\n\r\n" );
@@ -1013,7 +1013,7 @@ BOOL CUploadTransferHTTP::OpenFileSendHeaders()
 		return TRUE;
 	}
 
-	CRazaSingleLock pLock( &UploadQueues.m_pSection, TRUE );
+	std::unique_lock< decltype(UploadQueues.m_pSection) > pLock( UploadQueues.m_pSection );
 
 	if ( m_pQueue != NULL && UploadQueues.Check( m_pQueue ) && m_pQueue->m_bRotate )
 	{
@@ -1029,7 +1029,7 @@ BOOL CUploadTransferHTTP::OpenFileSendHeaders()
 		}
 	}
 
-	pLock.Unlock();
+	pLock.unlock();
 
 	if ( m_nLength != m_oFile.m_nSize )
 		Write( "HTTP/1.1 206 OK\r\n" );

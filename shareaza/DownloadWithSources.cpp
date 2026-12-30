@@ -101,9 +101,6 @@ CDownloadWithSources::~CDownloadWithSources()
 const std::list< CDownloadSource* >& CDownloadWithSources::GetList() const
 
 {
-
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	return m_pSources;
 
 }
@@ -111,9 +108,6 @@ const std::list< CDownloadSource* >& CDownloadWithSources::GetList() const
 INT_PTR CDownloadWithSources::GetCount() const
 
 {
-
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	return m_pSources.size();
 
 }
@@ -130,7 +124,7 @@ bool CDownloadWithSources::IsFewOnlineSources() const
 
 {
 
-	CQuickLock pLock( Transfers.m_pSection );
+	std::lock_guard< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	uint32_t nCount = 0;
 
@@ -158,7 +152,7 @@ uint32_t CDownloadWithSources::GetSourceCount(BOOL bNoPush, BOOL bSane) const
 
 {
 
-	CQuickLock pLock( Transfers.m_pSection );
+	std::lock_guard< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	if ( ! bNoPush && ! bSane )
 
@@ -248,7 +242,7 @@ uint32_t CDownloadWithSources::GetBTSourceCount(BOOL bNoPush) const
 
 {
 
-	CQuickLock pLock( Transfers.m_pSection );
+	std::lock_guard< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	uint64_t tNow = uv_hrtime();
 
@@ -282,7 +276,7 @@ uint32_t CDownloadWithSources::GetED2KCompleteSourceCount() const
 
 {
 
-	CQuickLock pLock( Transfers.m_pSection );
+	std::lock_guard< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	uint64_t tNow = uv_hrtime();
 
@@ -318,7 +312,7 @@ BOOL CDownloadWithSources::CheckSource(CDownloadSource* pCheck) const
 
 {
 
-	CQuickLock pLock( Transfers.m_pSection );
+	std::lock_guard< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	return ( std::find( m_pSources.begin(), m_pSources.end(), pCheck ) != m_pSources.end() );
 
@@ -332,7 +326,7 @@ void CDownloadWithSources::ClearSources()
 
 {
 
-	CQuickLock pLock( Transfers.m_pSection );
+	std::lock_guard< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	for ( auto itSource = m_pSources.begin(); itSource != m_pSources.end(); )
 
@@ -371,9 +365,6 @@ void CDownloadWithSources::ClearSources()
 BOOL CDownloadWithSources::AddSource(const CShareazaFile* pHit, BOOL bForce)
 
 {
-
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	const bool bHasHash = HasHash();
 
 	const bool bHitHasHash = pHit->HasHash();
@@ -560,7 +551,7 @@ BOOL CDownloadWithSources::AddSourceHit(const CQueryHit* pHit, BOOL bForce)
 
 {
 
-	CQuickLock oLock( Transfers.m_pSection );
+	std::lock_guard< decltype(Transfers.m_pSection) > oLock( Transfers.m_pSection );
 
 	if ( ! AddSource( pHit, bForce ) )
 
@@ -646,7 +637,7 @@ BOOL CDownloadWithSources::AddSourceHit(const CMatchFile* pMatchFile, BOOL bForc
 
 {
 
-	CQuickLock oLock( Transfers.m_pSection );
+	std::lock_guard< decltype(Transfers.m_pSection) > oLock( Transfers.m_pSection );
 
 	BOOL bRet = AddSource( pMatchFile, bForce );
 
@@ -700,7 +691,7 @@ BOOL CDownloadWithSources::AddSourceHit(const CShareazaURL& oURL, BOOL bForce, i
 
 {
 
-	CQuickLock oLock( Transfers.m_pSection );
+	std::lock_guard< decltype(Transfers.m_pSection) > oLock( Transfers.m_pSection );
 
 	if ( ! AddSource( &oURL, bForce ) )
 
@@ -862,7 +853,7 @@ BOOL CDownloadWithSources::AddSourceURL(const wchar_t* pszURL, FILETIME* pLastSe
 
 	}
 
-	CQuickLock pLock( Transfers.m_pSection );
+	std::lock_guard< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	if ( CFailedSource* pBadSource = LookupFailedSource( pszURL ) )
 
@@ -1188,7 +1179,7 @@ BOOL CDownloadWithSources::AddSourceInternal(CDownloadSource* pSource)
 
 	}
 
-	CQuickLock pLock( Transfers.m_pSection );
+	std::lock_guard< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	if ( pSource->m_nRedirectionCount == 0 ) // Don't check for existing sources if source is a redirection
 
@@ -1464,7 +1455,7 @@ std::wstring CDownloadWithSources::GetSourceURLs(std::list< std::wstring >* pSta
 
 {
 
-	CQuickLock pLock( Transfers.m_pSection );
+	std::lock_guard< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	std::wstring strSources;
 
@@ -1568,9 +1559,9 @@ std::wstring	CDownloadWithSources::GetTopFailedSources(int32_t nMaximum, PROTOCO
 
 		return std::wstring();
 
-	CRazaSingleLock oLock( &Transfers.m_pSection );
+	std::unique_lock< decltype(Transfers.m_pSection) > oLock( Transfers.m_pSection, std::defer_lock );
 
-	if ( ! oLock.Lock( 100 ) )
+	if ( ! oLock.try_lock_for( std::chrono::milliseconds(100) ) )
 
 		return std::wstring();
 
@@ -1658,9 +1649,9 @@ void CDownloadWithSources::RemoveOverlappingSources(QWORD nOffset, QWORD nLength
 
 {
 
-	CRazaSingleLock oLock( &Transfers.m_pSection );
+	std::unique_lock< decltype(Transfers.m_pSection) > oLock( Transfers.m_pSection, std::defer_lock );
 
-	if ( ! oLock.Lock( 100 ) )
+	if ( ! oLock.try_lock_for( std::chrono::milliseconds(100) ) )
 
 		return;
 
@@ -1714,9 +1705,9 @@ CFailedSource* CDownloadWithSources::LookupFailedSource(const wchar_t* pszUrl, b
 
 {
 
-	CRazaSingleLock oLock( &Transfers.m_pSection );
+	std::unique_lock< decltype(Transfers.m_pSection) > oLock( Transfers.m_pSection, std::defer_lock );
 
-	if ( ! oLock.Lock( 100 ) )
+	if ( ! oLock.try_lock_for( std::chrono::milliseconds(100) ) )
 
 		return NULL;
 
@@ -1799,9 +1790,6 @@ void CDownloadWithSources::AddFailedSource(const CDownloadSource* pSource, bool 
 void CDownloadWithSources::AddFailedSource(const wchar_t* pszUrl, bool bLocal, bool bOffline)
 
 {
-
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	if ( LookupFailedSource( pszUrl ) == NULL )
 
 	{
@@ -1841,9 +1829,6 @@ void CDownloadWithSources::VoteSource(const wchar_t* pszUrl, bool bPositively)
 void CDownloadWithSources::InternalAdd(CDownloadSource* pSource)
 
 {
-
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	assert( std::find( m_pSources.begin(), m_pSources.end(), pSource ) == m_pSources.end() );
 
 	m_pSources.push_back( pSource );
@@ -1909,9 +1894,6 @@ void CDownloadWithSources::InternalAdd(CDownloadSource* pSource)
 void CDownloadWithSources::InternalRemove(CDownloadSource* pSource)
 
 {
-
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	auto itSource = std::find( m_pSources.begin(), m_pSources.end(), pSource );
 
 	assert( itSource != m_pSources.end() );
@@ -1983,9 +1965,6 @@ void CDownloadWithSources::InternalRemove(CDownloadSource* pSource)
 void CDownloadWithSources::RemoveSource(CDownloadSource* pSource, BOOL bBan)
 
 {
-
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	InternalRemove( pSource );
 
 	if ( bBan && pSource->m_sURL.length() )
@@ -2008,7 +1987,7 @@ void CDownloadWithSources::SortSource(CDownloadSource* pSource, BOOL bTop)
 
 {
 
-	CQuickLock pLock( Transfers.m_pSection );
+	std::lock_guard< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	if ( m_pSources.size() == 1 )
 
@@ -2040,7 +2019,7 @@ void CDownloadWithSources::SortSource(CDownloadSource* pSource)
 
 {
 
-	CQuickLock pLock( Transfers.m_pSection );
+	std::lock_guard< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	if ( m_pSources.size() == 1 )
 
@@ -2090,7 +2069,7 @@ void CDownloadWithSources::MergeMetadata(const CXMLElement* pXML)
 
 {
 
-	CQuickLock pLock( Transfers.m_pSection );
+	std::lock_guard< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	if ( m_pXML )
 
@@ -2232,7 +2211,7 @@ void CDownloadWithSources::ToXML(tinyxml2::XMLElement* pNode)
 
 	CDownloadBase::ToXML( pNode );
 
-	CQuickLock pLock( Transfers.m_pSection );
+	std::lock_guard< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	// Don't save more than 500 sources
 
@@ -2278,7 +2257,7 @@ bool CDownloadWithSources::FromXML(const tinyxml2::XMLElement* pNode)
 
 		return false;
 
-	CQuickLock pLock( Transfers.m_pSection );
+	std::lock_guard< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	if ( const tinyxml2::XMLElement* pSources = (pNode)->FirstChildElement( "sources" ) )
 

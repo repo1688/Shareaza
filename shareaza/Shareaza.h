@@ -75,7 +75,7 @@ public:
 	virtual ~CShareazaApp();
 
 	HANDLE				m_pMutex;
-	CRazaMutex				m_pSection;
+	std::recursive_timed_mutex				m_pSection;
 	uint16_t				m_nVersion[4];
 	uint8_t				m_pBTVersion[4];			// SZxx
 	std::wstring				m_sVersion;					// x.x.x.x

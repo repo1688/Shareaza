@@ -33,7 +33,8 @@
 CG1Neighbour::CG1Neighbour(CNeighbour* pBase)
 	: CNeighbour( PROTOCOL_G1, pBase ) // First, call the CNeighbour constructor
 {
-	CLockedBuffer pOutput( GetOutput() );
+	std::lock_guard< std::recursive_mutex > pOutputSectionLock( *OutputSection() );
+	CBuffer* pOutput = GetOutput();
 
 	// The member variable m_nPongNeeded is just an array of 32 bytes, start them each out as 0
 	ZeroMemory( m_nPongNeeded, PONG_NEEDED_BUFFER );
@@ -112,7 +113,8 @@ BOOL CG1Neighbour::OnRead()
 // Always returns true
 BOOL CG1Neighbour::OnWrite()
 {
-	CLockedBuffer pOutputLocked( GetOutput() );
+	std::lock_guard< std::recursive_mutex > pOutputLockedSectionLock( *OutputSection() );
+	CBuffer* pOutputLocked = GetOutput();
 
 	// Point pOutput at the buffer where we should write data for the remote computer
 	CBuffer* pOutput = m_pZOutput ? m_pZOutput : (CBuffer*)pOutputLocked; // If we're sending compressed data, we'll put readable bytes in m_pZOutput and then compress them to m_pOutput
@@ -213,7 +215,8 @@ BOOL CG1Neighbour::Send(CPacket* pPacket, BOOL bRelease, BOOL bBuffered)
 // Returns false if the remote computer did something weird and we closed the connection, true to keep talking
 BOOL CG1Neighbour::ProcessPackets()
 {
-	CLockedBuffer pInputLocked( GetInput() );
+	std::lock_guard< std::recursive_mutex > pInputLockedSectionLock( *InputSection() );
+	CBuffer* pInputLocked = GetInput();
 
 	CBuffer* pInput = m_pZInput ? m_pZInput : (CBuffer*)pInputLocked;
 
@@ -361,7 +364,7 @@ BOOL CG1Neighbour::SendPing(const Hashes::Guid& oGUID)
 // Always returns true
 BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 {
-	CRazaSingleLock pLock( &Network.m_pSection, TRUE );
+	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection );
 
 	// Add the ping's GUID to the neighbours route cache, and if it returns false
 	if ( ! Neighbours.AddPingRoute( pPacket->m_oGUID, this ) )
@@ -573,7 +576,7 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 // Always returns true
 BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 {
-	CRazaSingleLock pLock( &Network.m_pSection, TRUE );
+	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection );
 
 	if ( pPacket->m_nLength < 14 )
 	{
@@ -986,7 +989,7 @@ void CG1Neighbour::SendClusterAdvisor()
 	uint16_t nCount = 0;           // Loop up to 20 times
 
 	{
-		CQuickLock oLock( HostCache.Gnutella1.m_pSection );
+		std::lock_guard< decltype(HostCache.Gnutella1.m_pSection) > oLock( HostCache.Gnutella1.m_pSection );
 
 		// Loop through the Gnutella host cache,
 		for ( CHostCacheIterator i = HostCache.Gnutella1.Begin() ;

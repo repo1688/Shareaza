@@ -212,7 +212,6 @@ CDownloadSource::CDownloadSource(const CDownload* pDownload, const wchar_t* pszU
 
 void CDownloadSource::Construct(const CDownload* pDownload)
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 	assert( pDownload != NULL );
 
 	m_pTransfer				= NULL;
@@ -252,7 +251,6 @@ void CDownloadSource::Construct(const CDownload* pDownload)
 
 CDownloadSource::~CDownloadSource()
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 	assert( m_pTransfer == NULL );
 }
 
@@ -319,7 +317,6 @@ BOOL CDownloadSource::ResolveURL()
 
 CDownloadTransfer* CDownloadSource::CreateTransfer(LPVOID pParam)
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 	assert( m_pTransfer == NULL );
 	
 	switch ( m_nProtocol )
@@ -435,8 +432,6 @@ BOOL CDownloadSource::CanInitiate(BOOL bNetwork, BOOL bEstablished, bool bFirstA
 
 void CDownloadSource::Remove(BOOL bCloseTransfer, BOOL bBan, uint32_t nRetryAfter)
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	if ( m_pTransfer != NULL )
 	{
 		if ( bCloseTransfer )
@@ -462,8 +457,6 @@ void CDownloadSource::Remove(BOOL bCloseTransfer, BOOL bBan, uint32_t nRetryAfte
 
 void CDownloadSource::OnFailure(BOOL bNondestructive, uint32_t nRetryAfter)
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	if ( m_pTransfer != NULL )
 	{
 		// Transfer already closed
@@ -543,8 +536,6 @@ void CDownloadSource::OnResume()
 
 void CDownloadSource::OnResumeClosed()
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	if ( m_pTransfer != NULL )
 	{
 		// Transfer already closed
@@ -855,8 +846,6 @@ BOOL CDownloadSource::TouchedRange(QWORD nOffset, QWORD nLength) const
 
 void CDownloadSource::Close(uint32_t nRetryAfter)
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	if ( m_pTransfer )
 	{
 		m_pTransfer->Close( TRI_TRUE, nRetryAfter );

@@ -122,8 +122,8 @@ BOOL CDCClient::Connect()
 
 	DCClients.Add( this );
 
-	CRazaSingleLock oLock( &Network.m_pSection );
-	if ( ! oLock.Lock( 250 ) )
+	std::unique_lock< decltype(Network.m_pSection) > oLock( Network.m_pSection, std::defer_lock );
+	if ( ! oLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		return FALSE;
 
 	CDCNeighbour* pDCNeighbour = NULL;
@@ -353,7 +353,8 @@ BOOL CDCClient::ReadCommand(std::string& strLine)
 {
 	strLine.clear();
 
-	CLockedBuffer pInput( GetInput() );
+	std::lock_guard< std::recursive_mutex > pInputSectionLock( *InputSection() );
+	CBuffer* pInput = GetInput();
 
 	if ( ! pInput->m_nLength )
 		return FALSE;
@@ -815,8 +816,8 @@ void CDCClient::AttachDownload(CDownloadTransferDC* pTransfer)
 	pTransfer->m_tConnected = m_tConnected;
 
 	// Get nick from connected hub
-	CRazaSingleLock oLock( &Network.m_pSection );
-	if ( oLock.Lock( 250 ) )
+	std::unique_lock< decltype(Network.m_pSection) > oLock( Network.m_pSection, std::defer_lock );
+	if ( oLock.try_lock_for( std::chrono::milliseconds(250) ) )
 	{
 		if ( CDownloadSource* pSource = pTransfer->GetSource() )
 		{

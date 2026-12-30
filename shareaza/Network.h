@@ -56,7 +56,7 @@ public:
 	CQueryKeys*		QueryKeys;
 	CUPnP*			UPnPFinder;			// UPnP
 
-	CMutexEx		m_pSection;
+	std::recursive_timed_mutex		m_pSection;
 	SOCKADDR_IN		m_pHost;					// Structure (Windows Sockets) which holds address of the local machine
 	SOCKADDR_IN6	m_pHostIPv6;				// Structure (Windows Sockets) which holds address of the local machine
 	
@@ -67,7 +67,7 @@ public:
 
 protected:
 	std::string		m_sHostName;
-	mutable CRazaCriticalSection	m_pHASection;
+	mutable std::recursive_mutex	m_pHASection;
 	std::list< ULONG >	m_pHostAddresses;
 
 	struct ipv6_compare {
@@ -96,7 +96,7 @@ protected:
 	typedef std::unordered_map< uv_getaddrinfo_t*, ResolveStruct* > CResolveMap;
 
 	CResolveMap					m_pLookups;
-	mutable CRazaCriticalSection	m_pLookupsSection;
+	mutable std::recursive_mutex	m_pLookupsSection;
 
 	class CJob
 	{
@@ -150,7 +150,7 @@ protected:
 		void*	m_pData;
 		int32_t		m_nStage;
 	};
-	CRazaCriticalSection	m_pJobSection;	// m_oJobs synchronization
+	std::recursive_mutex	m_pJobSection;	// m_oJobs synchronization
 	std::list< CJob >		m_oJobs;
 
 	// Process asynchronous jobs (hits, searches, etc.)

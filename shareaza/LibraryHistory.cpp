@@ -41,8 +41,6 @@ CLibraryHistory::~CLibraryHistory()
 
 INT_PTR CLibraryHistory::GetCount() const
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	return m_pList.size();
 }
 
@@ -51,8 +49,6 @@ INT_PTR CLibraryHistory::GetCount() const
 
 void CLibraryHistory::Clear()
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	for ( CLibraryRecent* pRecent : m_pList )
 		delete pRecent;
 	m_pList.clear();
@@ -63,8 +59,6 @@ void CLibraryHistory::Clear()
 
 BOOL CLibraryHistory::Check(CLibraryRecent* pRecent, int32_t nScope) const
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	if ( nScope == 0 )
 		return ( std::find( m_pList.begin(), m_pList.end(), pRecent ) != m_pList.end() );
 
@@ -86,8 +80,6 @@ BOOL CLibraryHistory::Check(CLibraryRecent* pRecent, int32_t nScope) const
 
 CLibraryRecent* CLibraryHistory::GetByPath(const wchar_t* pszPath) const
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	for ( CLibraryRecent* pRecent : m_pList )
 	{
 		if ( _wcsicmp( pRecent->m_sPath.c_str(), pszPath ) == 0 )
@@ -102,7 +94,7 @@ CLibraryRecent* CLibraryHistory::GetByPath(const wchar_t* pszPath) const
 
 void CLibraryHistory::Add(const wchar_t* pszPath, const CDownload* pDownload)
 {
-	CRazaSingleLock pLock( &Library.m_pSection, TRUE );
+	std::unique_lock< decltype(Library.m_pSection) > pLock( Library.m_pSection );
 
 	CLibraryRecent* pRecent = GetByPath( pszPath );
 	if ( pRecent == NULL )
@@ -121,7 +113,7 @@ void CLibraryHistory::Add(const wchar_t* pszPath, const CDownload* pDownload)
 
 void CLibraryHistory::Submit(CLibraryFile* pFile)
 {
-	CRazaSingleLock pLock( &Library.m_pSection, TRUE );
+	std::unique_lock< decltype(Library.m_pSection) > pLock( Library.m_pSection );
 
 	if ( CLibraryRecent* pRecent = GetByPath( pFile->GetPath().c_str() ) )
 	{
@@ -139,8 +131,6 @@ void CLibraryHistory::Submit(CLibraryFile* pFile)
 
 void CLibraryHistory::Prune()
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	FILETIME tNow;
 	GetSystemTimeAsFileTime( &tNow );
 
@@ -170,7 +160,7 @@ void CLibraryHistory::Prune()
 
 void CLibraryHistory::OnFileDelete(CLibraryFile* pFile)
 {
-	CRazaSingleLock pLock( &Library.m_pSection, TRUE );
+	std::unique_lock< decltype(Library.m_pSection) > pLock( Library.m_pSection );
 
 	for ( auto it = m_pList.begin(); it != m_pList.end(); ++it )
 	{
@@ -193,8 +183,6 @@ void CLibraryHistory::OnFileDelete(CLibraryFile* pFile)
 
 void CLibraryHistory::ToXML(tinyxml2::XMLElement* pNode)
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	for ( CLibraryRecent* pRecent : m_pList )
 	{
 		if ( pRecent->m_pFile != NULL )
@@ -213,8 +201,6 @@ void CLibraryHistory::ToXML(tinyxml2::XMLElement* pNode)
 
 bool CLibraryHistory::FromXML(const tinyxml2::XMLElement* pNode)
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	if ( pNode == NULL )
 		return false;
 

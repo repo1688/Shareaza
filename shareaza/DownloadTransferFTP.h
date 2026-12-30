@@ -52,7 +52,8 @@ protected:
 		{
 			if ( CTransfer::OnRead() )
 			{
-				CLockedBuffer pInput( GetInput() );
+				std::lock_guard< std::recursive_mutex > pInputSectionLock( *InputSection() );
+				CBuffer* pInput = GetInput();
 				if ( pInput->m_nLength > 0 )
 				{
 					const char* pszData = (const char*)pInput->m_pBuffer;
@@ -153,7 +154,8 @@ protected:
 		{
 			if ( CTransfer::OnRead() )
 			{
-				CLockedBuffer pInput( GetInput() );
+				std::lock_guard< std::recursive_mutex > pInputSectionLock( *InputSection() );
+				CBuffer* pInput = GetInput();
 
 				if ( m_pOwner && pInput->m_nLength > 0 )
 				{

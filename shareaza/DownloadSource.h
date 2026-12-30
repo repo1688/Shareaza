@@ -162,7 +162,6 @@ public:
 				return true;
 			else
 			{
-				AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 				return m_pTransfer ? m_pTransfer->IsIPv6Host() : false;
 			}
 		}
@@ -172,49 +171,42 @@ public:
 	// Source have live connection
 	inline bool IsConnected() const
 	{
-		AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 		return ( m_pTransfer && m_pTransfer->m_nState > dtsConnecting );
 	}
 
 	// Source have no transfer
 	inline bool IsIdle() const
 	{
-		AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 		return ( m_pTransfer == NULL );
 	}
 
 	// Source transfer state
 	inline int32_t GetState() const
 	{
-		AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 		return ( m_pTransfer ? m_pTransfer->m_nState : dtsNull );
 	}
 
 	// Source transfer protocol
 	inline PROTOCOLID GetTransferProtocol() const
 	{
-		AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 		return ( m_pTransfer ? m_pTransfer->m_nProtocol : PROTOCOL_NULL );
 	};
 
 	// Source transfer speed
 	inline uint32_t GetMeasuredSpeed() const
 	{
-		AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 		return ( m_pTransfer ? m_pTransfer->GetMeasuredSpeed() : 0 );
 	}
 
 	// Source transfer host address
 	inline std::wstring GetAddress() const
 	{
-		AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 		return ( m_pTransfer ? m_pTransfer->m_sAddress : std::wstring() );
 	}
 
 	// Source transfer host port (in network byte order)
 	inline uint16_t GetPort() const
 	{
-		AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 		if ( m_pTransfer ? m_pTransfer->IsIPv6Host() : 0 )
 			return ( m_pTransfer ? m_pTransfer->m_pHostIPv6.sin6_port : 0 );
 		else
@@ -224,14 +216,12 @@ public:
 	// Source transfer downloaded bytes
 	inline QWORD GetDownloaded() const
 	{
-		AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 		return ( m_pTransfer ? m_pTransfer->m_nDownloaded : 0 );
 	}
 
 	// Source transfer state
 	inline std::wstring GetState(BOOL bLong) const
 	{
-		AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 		return ( m_pTransfer ? m_pTransfer->GetStateText( bLong ) :
 			L"Unknown" );
 	}
@@ -239,7 +229,6 @@ public:
 	// Source transfer current limit (zero - no limit)
 	inline uint32_t GetLimit() const
 	{
-		AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 		return ( ( m_pTransfer && m_pTransfer->m_mInput.pLimit ) ?
 			*m_pTransfer->m_mInput.pLimit : 0 );
 	}
@@ -247,7 +236,6 @@ public:
 	// Direct access to transfer
 	inline const CDownloadTransfer* GetTransfer() const
 	{
-		AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 		return m_pTransfer;
 	}
 };

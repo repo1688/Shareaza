@@ -280,7 +280,7 @@ uint32_t CUploadQueue::GetBandwidthLimit(uint32_t nTransfers) const
 
 	uint32_t nTotalPoints = nLocalPoints;
 
-	CQuickLock oLock( UploadQueues.m_pSection );
+	std::lock_guard< decltype(UploadQueues.m_pSection) > oLock( UploadQueues.m_pSection );
 	for ( auto pos = UploadQueues.GetList().begin(); pos != UploadQueues.GetList().end(); )
 	{
 		CUploadQueue* pOther = *pos++;

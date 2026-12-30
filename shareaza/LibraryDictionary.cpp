@@ -36,8 +36,6 @@ CLibraryDictionary::~CLibraryDictionary()
 
 void CLibraryDictionary::AddFile(const CLibraryFile* pFile)
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	const bool bCanUpload = pFile->IsShared();
 
 	ProcessFile( pFile, true, bCanUpload );
@@ -48,8 +46,6 @@ void CLibraryDictionary::AddFile(const CLibraryFile* pFile)
 
 void CLibraryDictionary::RemoveFile(const CLibraryFile* pFile)
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	ProcessFile( pFile, false, pFile->IsShared() );
 
 	// Always invalidate the table when removing a hashed file
@@ -87,8 +83,6 @@ void CLibraryDictionary::ProcessPhrase(const CLibraryFile* pFile, const std::wst
 
 void CLibraryDictionary::ProcessWord(const CLibraryFile* pFile, const std::wstring& strWord, bool bAdd, bool bCanUpload)
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	CFileList* pList = NULL;
 	auto itW = m_oWordMap.find( strWord );
 	if ( itW != m_oWordMap.end() )
@@ -143,8 +137,6 @@ void CLibraryDictionary::ProcessWord(const CLibraryFile* pFile, const std::wstri
 
 void CLibraryDictionary::BuildHashTable()
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	if ( m_bValid )
 		return;
 
@@ -204,8 +196,6 @@ void CLibraryDictionary::Invalidate()
 
 const CQueryHashTable* CLibraryDictionary::GetHashTable()
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	BuildHashTable();
 
 	return m_pTable;
@@ -216,8 +206,6 @@ const CQueryHashTable* CLibraryDictionary::GetHashTable()
 
 void CLibraryDictionary::Clear()
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	for ( auto& [strWord, pList] : m_oWordMap )
 	{
 		delete pList;
@@ -238,8 +226,6 @@ CFileList* CLibraryDictionary::Search(
 	const CQuerySearch* pSearch, const int32_t nMaximum, const bool bLocal,
 	const bool bAvailableOnly)
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	if ( !m_bValid )
 	{
 		BuildHashTable();

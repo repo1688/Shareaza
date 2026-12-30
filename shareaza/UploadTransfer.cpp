@@ -72,8 +72,6 @@ void CUploadTransfer::Remove(BOOL bMessage, const wchar_t* pszReason)
 
 void CUploadTransfer::Close(const wchar_t* pszReason)
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	if ( m_nState == upsNull ) return;
 	m_nState = upsNull;
 
@@ -267,8 +265,8 @@ void CUploadTransfer::LongTermAverage(uint64_t tNow)
 
 void CUploadTransfer::RotatingQueue(uint64_t tNow)
 {
-	CRazaSingleLock pLock( &UploadQueues.m_pSection );
-	if ( ! pLock.Lock( 250 ) )
+	std::unique_lock< decltype(UploadQueues.m_pSection) > pLock( UploadQueues.m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		return;
 
 	if ( m_pQueue != NULL && UploadQueues.Check( m_pQueue ) &&	//Is this queue able to rotate?
@@ -280,7 +278,7 @@ void CUploadTransfer::RotatingQueue(uint64_t tNow)
 		if ( ( m_pQueue->m_bRewardUploaders ) && ( m_nUserRating == urCredit ) )
 			tRotationLength <<= 1;
 
-		pLock.Unlock();
+		pLock.unlock();
 
 		if ( m_tRotateTime == 0 )									//If the upload hasn't started yet
 		{

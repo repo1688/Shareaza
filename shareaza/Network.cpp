@@ -154,7 +154,7 @@ BOOL CNetwork::IsSelfIP(const IN_ADDR& nAddress) const
 		return TRUE;
 	}
 
-	CQuickLock oHALock( m_pHASection );
+	std::lock_guard< decltype(m_pHASection) > oHALock( m_pHASection );
 	return ( std::find( m_pHostAddresses.begin(), m_pHostAddresses.end(), nAddress.s_addr ) != m_pHostAddresses.end() );
 }
 
@@ -169,7 +169,7 @@ BOOL CNetwork::IsSelfIP(const IN6_ADDR& nAddress) const
 	if ( IN6_ADDR_EQUAL( &nAddress, &m_pHostIPv6.sin6_addr ) )
 		return TRUE;
 
-	CQuickLock oHALock( m_pHASection );
+	std::lock_guard< decltype(m_pHASection) > oHALock( m_pHASection );
 	return m_pHostAddressesIPv6.find( nAddress ) != m_pHostAddressesIPv6.end();
 }
 
@@ -335,7 +335,7 @@ BOOL CNetwork::Connect(BOOL bAutoConnect)
 	if ( theApp.m_bClosing )
 		return FALSE;
 
-	CRazaSingleLock pLock( &m_pSection, TRUE );
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 
 	if ( bAutoConnect )
 	{
@@ -357,7 +357,7 @@ BOOL CNetwork::Connect(BOOL bAutoConnect)
 
 void CNetwork::Disconnect()
 {
-	CRazaSingleLock pLock( &m_pSection, TRUE );
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 
 	if ( !IsConnected() )
 		return;
@@ -367,7 +367,7 @@ void CNetwork::Disconnect()
 	m_bAutoConnect			= FALSE;
 	m_tStartedConnecting	= 0;
 
-	pLock.Unlock();
+	pLock.unlock();
 
 	CloseThread();
 }
@@ -489,7 +489,7 @@ BOOL CNetwork::AcquireLocalAddress(const IN_ADDR& pAddress, uint16_t nPort, cons
 		if ( nNet >= 3 ) // loopback or reserved
 			return FALSE;
 
-		CQuickLock oHALock( m_pHASection );
+		std::lock_guard< decltype(m_pHASection) > oHALock( m_pHASection );
 
 		// Add new address to address list
 		if ( std::find( m_pHostAddresses.begin(), m_pHostAddresses.end(), pAddress.s_addr ) == m_pHostAddresses.end() )
@@ -529,7 +529,7 @@ BOOL CNetwork::AcquireLocalAddress(const IN6_ADDR& pAddress, uint16_t nPort, con
 		if ( nNet >= 3 ) // loopback or reserved
 			return FALSE;
 
-		CQuickLock oHALock( m_pHASection );
+		std::lock_guard< decltype(m_pHASection) > oHALock( m_pHASection );
 
 		if ( m_pHostAddressesIPv6.find( pAddress ) == m_pHostAddressesIPv6.end() )
 			m_pHostAddressesIPv6.insert( pAddress );
@@ -632,7 +632,7 @@ BOOL CNetwork::AsyncResolve(const wchar_t* pszAddress, uint16_t nPort, PROTOCOLI
 	}
 
 	{
-		CQuickLock pLock( m_pLookupsSection );
+		std::lock_guard< decltype(m_pLookupsSection) > pLock( m_pLookupsSection );
 		m_pLookups[ req ] = pResolve;
 		#ifdef _DEBUG
 			 wprintf( L"Network name resolver has %u pending requests.\n", m_pLookups.size() );
@@ -646,14 +646,14 @@ BOOL CNetwork::AsyncResolve(const wchar_t* pszAddress, uint16_t nPort, PROTOCOLI
 
 UINT CNetwork::GetResolveCount() const
 {
-	CQuickLock pLock( m_pLookupsSection );
+	std::lock_guard< decltype(m_pLookupsSection) > pLock( m_pLookupsSection );
 
 	return (UINT)m_pLookups.size();
 }
 
 void CNetwork::ClearResolve()
 {
-	CQuickLock pLock( m_pLookupsSection );
+	std::lock_guard< decltype(m_pLookupsSection) > pLock( m_pLookupsSection );
 
 	for ( auto it = m_pLookups.begin(); it != m_pLookups.end(); )
 	{
@@ -1107,7 +1107,7 @@ uint16_t CNetwork::RandomPort() const
 
 bool CNetwork::PreRun()
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	// Begin network startup
 
@@ -1194,8 +1194,8 @@ void CNetwork::OnRun()
 				}
 			}
 
-			CRazaSingleLock oLock( &m_pSection, FALSE );
-			if ( oLock.Lock( 100 ) )
+			std::unique_lock< decltype(m_pSection) > oLock( m_pSection, std::defer_lock );
+			if ( oLock.try_lock_for( std::chrono::milliseconds(100) ) )
 			{
 				if ( ! bListen )
 				{
@@ -1209,7 +1209,7 @@ void CNetwork::OnRun()
 						// Change port to random
 						Settings.Connection.InPort = Network.RandomPort();
 
-						oLock.Unlock();
+						oLock.unlock();
 
 						Sleep( 1000 );
 
@@ -1233,7 +1233,7 @@ void CNetwork::OnRun()
 				QueryHashMaster.Build();
 				CrawlSession.OnRun();
 
-				oLock.Unlock();
+				oLock.unlock();
 			}
 			else if ( ! bListen )
 				continue;
@@ -1251,7 +1251,7 @@ void CNetwork::OnRun()
 
 void CNetwork::PostRun()
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	m_bConnected = false;
 
@@ -1277,7 +1277,7 @@ void CNetwork::PostRun()
 	DeletePorts();
 	delete UPnPFinder;	UPnPFinder = NULL;
 
-	CQuickLock oHALock( m_pHASection );
+	std::lock_guard< decltype(m_pHASection) > oHALock( m_pHASection );
 	m_pHostAddresses.clear();
 
 	// Act like regular application
@@ -1292,7 +1292,7 @@ void CNetwork::OnResolve(uv_getaddrinfo_t* req, int status, addrinfo* res)
 {
 	ResolveStruct* pRaw = NULL;
 	{
-		CQuickLock pLock( Network.m_pLookupsSection );
+		std::lock_guard< decltype(Network.m_pLookupsSection) > pLock( Network.m_pLookupsSection );
 		auto it = Network.m_pLookups.find( req );
 		if ( it != Network.m_pLookups.end() )
 		{
@@ -1437,8 +1437,8 @@ BOOL CNetwork::RoutePacket(CG2Packet* pPacket)
 
 BOOL CNetwork::SendPush(const Hashes::Guid& oGUID, uint32_t nIndex)
 {
-	CRazaSingleLock pLock( &m_pSection );
-	if ( ! pLock.Lock( 250 ) ) return TRUE;
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) ) return TRUE;
 
 	if ( ! IsListening() ) return FALSE;
 
@@ -1580,7 +1580,7 @@ BOOL CNetwork::OnPush(const Hashes::Guid& oGUID, CConnection* pConnection)
 
 void CNetwork::OnQuerySearch(CLocalSearch* pSearch)
 {
-	CQuickLock oLock( m_pJobSection );
+	std::lock_guard< decltype(m_pJobSection) > oLock( m_pJobSection );
 
 	// TODO: Add overload protection code
 
@@ -1589,7 +1589,7 @@ void CNetwork::OnQuerySearch(CLocalSearch* pSearch)
 
 void CNetwork::OnQueryHits(CQueryHit* pHits)
 {
-	CQuickLock oLock( m_pJobSection );
+	std::lock_guard< decltype(m_pJobSection) > oLock( m_pJobSection );
 
 	// TODO: Add overload protection code
 
@@ -1601,17 +1601,17 @@ void CNetwork::RunJobs()
 	// Spend here no more than 250 ms at once
 	uint64_t nStop = uv_hrtime() + 250ull * 1000000ull;
 
-	CRazaSingleLock oJobLock( &m_pJobSection, TRUE );
+	std::unique_lock< decltype(m_pJobSection) > oJobLock( m_pJobSection );
 
 	while ( ! m_oJobs.empty() && uv_hrtime() < nStop )
 	{
 		CJob oJob = m_oJobs.front();
 		m_oJobs.pop_front();
-		oJobLock.Unlock();
+		oJobLock.unlock();
 
 		bool bKeep = true;
-		CRazaSingleLock oNetworkLock( &m_pSection, FALSE );
-		if ( oNetworkLock.Lock( 250 ) )
+		std::unique_lock< decltype(m_pSection) > oNetworkLock( m_pSection, std::defer_lock );
+		if ( oNetworkLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		{
 			switch ( oJob.GetType() )
 			{
@@ -1626,10 +1626,10 @@ void CNetwork::RunJobs()
 			default:
 				;
 			}
-			oNetworkLock.Unlock();
+			oNetworkLock.unlock();
 		}
 
-		oJobLock.Lock();
+		oJobLock.lock();
 		if ( bKeep )
 		{
 			// Go to next iteration
@@ -1640,7 +1640,7 @@ void CNetwork::RunJobs()
 
 void CNetwork::ClearJobs()
 {
-	CQuickLock oLock( m_pJobSection );
+	std::lock_guard< decltype(m_pJobSection) > oLock( m_pJobSection );
 
 	while ( ! m_oJobs.empty() )
 	{

@@ -36,7 +36,7 @@ CEDClients::~CEDClients()
 
 void CEDClients::Add(CEDClient* pClient)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	assert( pClient->m_pEdPrev == NULL );
 	assert( pClient->m_pEdNext == NULL );
@@ -59,7 +59,7 @@ void CEDClients::Add(CEDClient* pClient)
 
 void CEDClients::Remove(CEDClient* pClient)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	assert( m_nCount > 0 );
 
@@ -78,7 +78,7 @@ void CEDClients::Remove(CEDClient* pClient)
 
 void CEDClients::Clear()
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	for ( CEDClient* pClient = m_pFirst ; pClient ; )
 	{
@@ -94,7 +94,7 @@ void CEDClients::Clear()
 
 int32_t CEDClients::GetCount() const
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	return m_nCount;
 }
@@ -108,7 +108,7 @@ int32_t CEDClients::GetCount() const
 bool CEDClients::PushTo(uint32_t nClientID, uint16_t nClientPort)
 {
 	// Lock this object until we are finished with it
-	CQuickLock oCEDClientsLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oCEDClientsLock( m_pSection );
 
 	// Set up connection object
 	CEDClient* pClient = Connect( nClientID, nClientPort, NULL, 0, Hashes::Guid() );
@@ -134,7 +134,7 @@ CEDClient* CEDClients::Connect(uint32_t nClientID, uint16_t nClientPort, IN_ADDR
 	CEDClient* pClient = NULL;
 
 	{
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 		if ( oGUID )
 		{
@@ -176,7 +176,7 @@ CEDClient* CEDClients::Connect(uint32_t nClientID, uint16_t nClientPort, IN_ADDR
 
 CEDClient* CEDClients::GetByIP(const IN_ADDR* pAddress) const
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	for ( CEDClient* pClient = m_pFirst ; pClient ; pClient = pClient->m_pEdNext )
 	{
@@ -219,7 +219,7 @@ CEDClient* CEDClients::GetByGUID(const Hashes::Guid& oGUID) const
 
 BOOL CEDClients::Merge(CEDClient* pClient)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	assert( pClient != NULL );
 
@@ -241,7 +241,7 @@ BOOL CEDClients::Merge(CEDClient* pClient)
 
 bool CEDClients::IsFull(const CEDClient* pCheckThis)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	// Count the number of connected clients
 	uint32_t nCount = 0;
@@ -272,7 +272,7 @@ bool CEDClients::IsFull(const CEDClient* pCheckThis)
 
 BOOL CEDClients::IsOverloaded() const
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	uint32_t nCount = 0;
 
@@ -286,7 +286,7 @@ BOOL CEDClients::IsOverloaded() const
 
 BOOL CEDClients::IsMyDownload(const CDownloadTransferED2K* pDownload) const
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	for ( CEDClient* pClient = m_pFirst ; pClient ; pClient = pClient->m_pEdNext )
 	{
@@ -308,12 +308,12 @@ void CEDClients::OnRun()
 	if ( tNow - m_tLastRun < (uint64_t)Settings.eDonkey.PacketThrottle * 1000000ull )
 		return;
 
-	CRazaSingleLock oCTranfersLock( &Transfers.m_pSection );
-	if ( ! oCTranfersLock.Lock( 250 ) )
+	std::unique_lock< decltype(Transfers.m_pSection) > oCTranfersLock( Transfers.m_pSection, std::defer_lock );
+	if ( ! oCTranfersLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		return;
 
-	CRazaSingleLock oCEDClientsLock( &m_pSection );
-	if ( ! oCEDClientsLock.Lock( 250 ) )
+	std::unique_lock< decltype(m_pSection) > oCEDClientsLock( m_pSection, std::defer_lock );
+	if ( ! oCEDClientsLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		return;
 
 	for ( CEDClient* pClient = m_pFirst ; pClient ; )
@@ -336,11 +336,11 @@ BOOL CEDClients::OnAccept(CConnection* pConnection)
 		return FALSE;
 	}
 
-	CRazaSingleLock oTransfersLock( &Transfers.m_pSection );
-	if ( oTransfersLock.Lock( 250 ) )
+	std::unique_lock< decltype(Transfers.m_pSection) > oTransfersLock( Transfers.m_pSection, std::defer_lock );
+	if ( oTransfersLock.try_lock_for( std::chrono::milliseconds(250) ) )
 	{
-		CRazaSingleLock oEDClientsLock( &m_pSection );
-		if ( oEDClientsLock.Lock( 250 ) )
+		std::unique_lock< decltype(m_pSection) > oEDClientsLock( m_pSection, std::defer_lock );
+		if ( oEDClientsLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		{
 			if ( IsFull() )
 			{
@@ -392,13 +392,13 @@ BOOL CEDClients::OnPacket(const SOCKADDR_IN* pHost, CEDPacket* pPacket)
 	}
 	else
 	{
-		CRazaSingleLock pLock( &Transfers.m_pSection );
-		if ( ! pLock.Lock( 250 ) )
+		std::unique_lock< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection, std::defer_lock );
+		if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		{
 			return FALSE;
 		}
 
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 		switch ( pPacket->m_nType )
 		{
@@ -462,7 +462,7 @@ BOOL CEDClients::OnServerStatus(const SOCKADDR_IN* pHost, CEDPacket* pPacket)
 	// Read in and check the key value to make sure we requested this update
 	uint32_t nKey = pPacket->ReadLongLE();
 
-	CQuickLock oLock( HostCache.eDonkey.m_pSection );
+	std::lock_guard< decltype(HostCache.eDonkey.m_pSection) > oLock( HostCache.eDonkey.m_pSection );
 
 	CHostCacheHostPtr pServer = HostCache.eDonkey.Find( &pHost->sin_addr );
 	if ( pServer == NULL )
@@ -540,7 +540,7 @@ BOOL CEDClients::OnServerStatus(const SOCKADDR_IN* pHost, CEDPacket* pPacket)
 
 BOOL CEDClients::OnServerSearchResult(const SOCKADDR_IN* pHost, CEDPacket* pPacket)
 {
-	CQuickLock oLock( HostCache.eDonkey.m_pSection );
+	std::lock_guard< decltype(HostCache.eDonkey.m_pSection) > oLock( HostCache.eDonkey.m_pSection );
 
 	CHostCacheHostPtr pServer = HostCache.eDonkey.Find( &pHost->sin_addr );
 	if ( pServer == NULL )

@@ -16,7 +16,7 @@ public:
 	void				CommitDeferred();
 
 protected:
-	CRazaCriticalSection	m_pSection;
+	std::recursive_mutex	m_pSection;
 	CTransferFileMap	m_pMap;
 	CTransferFileList	m_pDeferred;
 

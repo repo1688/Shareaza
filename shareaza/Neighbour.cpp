@@ -323,7 +323,8 @@ BOOL CNeighbour::OnRead()
 	if ( ! CConnection::OnRead() )
 		return FALSE;
 
-	CLockedBuffer pInput( GetInput() );
+	std::lock_guard< std::recursive_mutex > pInputSectionLock( *InputSection() );
+	CBuffer* pInput = GetInput();
 
 	// If compression is off, we're done, return true now
 	// Otherwise, compression is on, the bytes we read into the input buffer are compressed, and we have to decompress them
@@ -371,7 +372,8 @@ BOOL CNeighbour::OnWrite()
 		}
 	}
 
-	CLockedBuffer pOutput( GetOutput() );
+	std::lock_guard< std::recursive_mutex > pOutputSectionLock( *OutputSection() );
+	CBuffer* pOutput = GetOutput();
 
 	// If there is data in the output buffer already
 	if ( pOutput->m_nLength )

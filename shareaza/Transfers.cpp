@@ -93,7 +93,7 @@ void CTransfers::WakeupWriterThunk(void* pContext)
 	CTransfers* pOwner = pTask->pOwner;
 	CTransfer* pTransfer = pTask->pTransfer;
 	delete pTask;
-	CQuickLock oLock( pOwner->m_pSection );
+	std::lock_guard< decltype(pOwner->m_pSection) > oLock( pOwner->m_pSection );
 	if ( std::find( pOwner->m_pList.begin(), pOwner->m_pList.end(), pTransfer ) == pOwner->m_pList.end() )
 		return;
 	auto it = pOwner->m_pPolls.find( pTransfer );
@@ -126,8 +126,8 @@ INT_PTR CTransfers::GetActiveCount() const
 
 BOOL CTransfers::IsConnectedTo(const IN_ADDR* pAddress) const
 {
-	CRazaSingleLock pLock( &m_pSection );
-	if ( ! pLock.Lock( 250 ) )
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		return FALSE;
 
 	for ( CTransfer* pTransfer : m_pList )
@@ -141,8 +141,8 @@ BOOL CTransfers::IsConnectedTo(const IN_ADDR* pAddress) const
 
 BOOL CTransfers::IsConnectedTo(const IN6_ADDR* pAddress) const
 {
-	CRazaSingleLock pLock( &m_pSection );
-	if ( ! pLock.Lock( 250 ) )
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		return FALSE;
 
 	for ( CTransfer* pTransfer : m_pList )
@@ -206,7 +206,7 @@ void CTransfers::Add(CTransfer* pTransfer)
 
 	StartThread();
 
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 	assert( std::find( m_pList.begin(), m_pList.end(), pTransfer ) == m_pList.end() );
 	m_pList.push_front( pTransfer );
 
@@ -232,7 +232,7 @@ void CTransfers::Add(CTransfer* pTransfer)
 
 void CTransfers::Remove(CTransfer* pTransfer)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	if ( auto it = std::find( m_pList.begin(), m_pList.end(), pTransfer ); it != m_pList.end() )
 		m_pList.erase( it );
@@ -270,7 +270,7 @@ void CTransfers::StartPoll(CTransfer* pTransfer, SOCKET hSocket, uint64_t nGen)
 	// Remove() and delete the transfer before the loop thread runs it.
 	// Re-check membership under the lock so poll->data never holds a dead object.
 	{
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 		if ( std::find( m_pList.begin(), m_pList.end(), pTransfer ) == m_pList.end() )
 			return;
 		if ( pTransfer->m_hSocket != hSocket )
@@ -347,7 +347,7 @@ void CTransfers::OnUVPoll(uv_poll_t* handle, int status, int events)
 	if ( ! pTransfer )
 		return;
 
-	CQuickLock oLock( Transfers.m_pSection );
+	std::lock_guard< decltype(Transfers.m_pSection) > oLock( Transfers.m_pSection );
 	if ( std::find( Transfers.m_pList.begin(), Transfers.m_pList.end(), pTransfer )
 		== Transfers.m_pList.end() )
 		return;
@@ -427,7 +427,7 @@ void CTransfers::OnTick()
 	// a throttle window or a connect in progress). 20 checks/sec cannot spin
 	// the loop, but guarantees no readable or writable readiness is stranded.
 	{
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 		for ( auto& [pTransfer, poll] : m_pPolls )
 		{
 			uv_poll_start( poll, UV_READABLE | UV_WRITABLE, OnUVPoll );
@@ -444,8 +444,8 @@ void CTransfers::OnCheckExit()
 	// Quick check to avoid locking
 	if ( m_pList.empty() )
 	{
-		CRazaSingleLock oLock( &m_pSection, FALSE );
-		if ( oLock.Lock( 250 ) )
+		std::unique_lock< decltype(m_pSection) > oLock( m_pSection, std::defer_lock );
+		if ( oLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		{
 			if ( m_pList.size() == 0 &&
 				Downloads.GetCount() == 0 &&

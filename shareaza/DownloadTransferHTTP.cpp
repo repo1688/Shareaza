@@ -62,8 +62,6 @@ CDownloadTransferHTTPBase::~CDownloadTransferHTTPBase()
 
 BOOL CDownloadTransferHTTPBase::Initiate()
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	if ( m_pDownload->IsCompleted() )
 	{
 		m_pDownload->RemoveSource( m_pSource, FALSE );
@@ -106,8 +104,6 @@ void CDownloadTransferHTTPBase::AttachTo(CConnection* pConnection)
 
 void CDownloadTransferHTTPBase::Close( TRISTATE bKeepSource, uint32_t nRetryAfter )
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	if ( m_pSource != NULL && m_nState == dtsDownloading && m_nPosition )
 	{
 		if ( m_bRecvBackwards )
@@ -130,9 +126,6 @@ void CDownloadTransferHTTPBase::GiveConnectionToNext()
 {
 	if ( m_hSocket == INVALID_SOCKET )
 		return;
-
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	for ( auto pos = Downloads.GetList().begin(); pos != Downloads.GetList().end(); )
 	{
 		CDownload* pDownload = *pos++;
@@ -177,8 +170,6 @@ void CDownloadTransferHTTPBase::Boost()
 
 uint32_t CDownloadTransferHTTPBase::GetAverageSpeed()
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	if ( m_nState == dtsDownloading )
 	{
 		uint64_t nTime = uv_hrtime() - m_tContent;
@@ -205,8 +196,6 @@ BOOL CDownloadTransferHTTPBase::OnConnected()
 
 BOOL CDownloadTransferHTTPBase::StartNextFragment()
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	assert( this != NULL );
 	if ( this == NULL ) return FALSE;
 
@@ -303,8 +292,6 @@ BOOL CDownloadTransferHTTPBase::SubtractRequested(Fragments::List& ppFragments) 
 
 BOOL CDownloadTransferHTTPBase::SendRequest()
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	std::wstring strLine;
 	
 	CShareazaURL pURL;
@@ -525,8 +512,6 @@ BOOL CDownloadTransferHTTPBase::SendRequest()
 
 BOOL CDownloadTransferHTTPBase::OnRun()
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	CDownloadTransfer::OnRun();
 	
 	uint64_t tNow = uv_hrtime();
@@ -622,8 +607,6 @@ BOOL CDownloadTransferHTTPBase::OnRead()
 
 BOOL CDownloadTransferHTTPBase::ReadResponseLine()
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	std::wstring strLine, strCode, strMessage;
 
 	if ( ! Read( strLine ) ) return TRUE;
@@ -704,8 +687,6 @@ BOOL CDownloadTransferHTTPBase::ReadResponseLine()
 
 BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstring& strValue)
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	if ( ! CDownloadTransfer::OnHeaderLine( strHeader, strValue ) )
 		return FALSE;
 
@@ -1062,9 +1043,6 @@ BOOL CDownloadTransferHTTPBase::OnHeadersComplete()
 	// TRI_TRUE    - keeps the source and will be distributed as X-Alt
 	// TRI_UNKNOWN - keeps the source and will be dropped after several retries, will be
 	//            - added to m_pFailedSources when removed
-
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	if ( m_bBadResponse )
 	{
 		Close( TRI_FALSE );
@@ -1242,9 +1220,8 @@ BOOL CDownloadTransferHTTPBase::OnHeadersComplete()
 
 BOOL CDownloadTransferHTTPBase::ReadContent()
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
-	CLockedBuffer pInput( GetInput() );
+	std::lock_guard< std::recursive_mutex > pInputSectionLock( *InputSection() );
+	CBuffer* pInput = GetInput();
 
 	while ( pInput->m_nLength > 0 )
 	{
@@ -1428,7 +1405,8 @@ BOOL CDownloadTransferHTTPBase::ReadContent()
 
 BOOL CDownloadTransferHTTPBase::ReadMetadata()
 {
-	CLockedBuffer pInput( GetInput() );
+	std::lock_guard< std::recursive_mutex > pInputSectionLock( *InputSection() );
+	CBuffer* pInput = GetInput();
 
 	if ( pInput->m_nLength < m_nLength ) return TRUE;
 	
@@ -1457,7 +1435,8 @@ BOOL CDownloadTransferHTTPBase::ReadTiger(bool bDropped)
     // until the connection drops, if no content length specified and not keep-alive.
     if ( !m_bKeepAlive && m_nContentLength == SIZE_UNKNOWN ) return TRUE;
 
-	CLockedBuffer pInput( GetInput() );
+	std::lock_guard< std::recursive_mutex > pInputSectionLock( *InputSection() );
+	CBuffer* pInput = GetInput();
 
     if ( pInput->m_nLength < m_nLength ) return TRUE;
 	
@@ -1544,7 +1523,8 @@ BOOL CDownloadTransferHTTPBase::ReadTiger(bool bDropped)
 
 BOOL CDownloadTransferHTTPBase::ReadFlush()
 {
-	CLockedBuffer pInput( GetInput() );
+	std::lock_guard< std::recursive_mutex > pInputSectionLock( *InputSection() );
+	CBuffer* pInput = GetInput();
 
 	if ( m_nContentLength == SIZE_UNKNOWN ) m_nContentLength = 0;
 	
@@ -1597,8 +1577,6 @@ BOOL CDownloadTransferHTTPBase::ReadFlush()
 
 void CDownloadTransferHTTPBase::OnDropped()
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	if ( m_nState == dtsConnecting )
 	{
 		if ( m_pSource != NULL ) m_pSource->PushRequest();

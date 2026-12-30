@@ -20,7 +20,7 @@ CResultFilters::~CResultFilters()
 
 void CResultFilters::Clear()
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	if ( m_pFilters )
 	{
@@ -39,7 +39,7 @@ void CResultFilters::Clear()
 
 void CResultFilters::Add(CFilterOptions *pOptions)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	CFilterOptions **pFilters = new CFilterOptions * [m_nFilters + 1];
 
@@ -55,7 +55,7 @@ void CResultFilters::Add(CFilterOptions *pOptions)
 // Search for (first) filter with name strName, return index if found, -1 (NONE) otherwise
 int32_t CResultFilters::Search(const std::wstring& strName) const
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	for ( uint32_t index = 0; index < m_nFilters; index++ )
 	{
@@ -69,7 +69,7 @@ int32_t CResultFilters::Search(const std::wstring& strName) const
 
 void CResultFilters::Remove(uint32_t index)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	if ( index < m_nFilters )
 	{
@@ -86,7 +86,7 @@ void CResultFilters::Remove(uint32_t index)
 
 BOOL CResultFilters::Load()
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	// Delete old content first
 	Clear();
@@ -125,7 +125,7 @@ BOOL CResultFilters::Load()
 
 BOOL CResultFilters::Save()
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	std::wstring strTemp = Settings.General.UserPath + L"\\Data\\Filters.tmp";
 	std::wstring strFile = Settings.General.UserPath + L"\\Data\\Filters.dat";
@@ -169,7 +169,7 @@ BOOL CResultFilters::Save()
 
 void CResultFilters::ToXML(tinyxml2::XMLElement* pNode)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	(pNode)->SetAttribute( "default", (uint32_t)m_nDefault );
 
@@ -185,7 +185,7 @@ bool CResultFilters::FromXML(const tinyxml2::XMLElement* pNode)
 	if ( pNode == NULL || strcmp( pNode->Name(), "resultFilters" ) != 0 )
 		return false;
 
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	Clear();
 

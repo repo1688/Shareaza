@@ -31,7 +31,7 @@ private:
 	QWORD		m_nVerifyOffset;
 	QWORD		m_nVerifyLength;
 
-	mutable CMutexEx			m_pTigerSection;
+	mutable std::recursive_timed_mutex			m_pTigerSection;
 
 	mutable QWORD				m_nWFLCookie;		// Wanted fragment list cookie
 	mutable Fragments::List		m_oWFLCache;		// Wanted fragment list cache

@@ -632,7 +632,7 @@ BOOL CShareazaApp::Open(const wchar_t* lpszFileName, BOOL bDoIt, BOOL bDisplay)
 
 BOOL CShareazaApp::DisplayFile(const wchar_t* lpszFileName, BOOL bDoIt)
 {
-	CRazaSingleLock pLibraryLock( &Library.m_pSection, TRUE );
+	std::unique_lock< decltype(Library.m_pSection) > pLibraryLock( Library.m_pSection );
 	if ( LibraryMaps.LookupFileByPath( lpszFileName ) != NULL )
 		return TRUE;
 
@@ -725,7 +725,7 @@ BOOL CShareazaApp::OpenDownload(const wchar_t* lpszFileName, BOOL bDoIt)
 
 	const std::wstring strSDName = PathFindFileName( strFileName.c_str() );
 
-	CRazaSingleLock pLock( &Transfers.m_pSection, TRUE );
+	std::unique_lock< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	// Check for already loaded file
 	if ( Downloads.FindBySDName( strSDName ) == NULL )
@@ -1438,7 +1438,7 @@ void CShareazaApp::OnNowUploading(const std::wstring& sPath)
 	if ( sPath.empty() )
 		return;
 
-	CQuickLock oLock( Library.m_pSection );
+	std::lock_guard< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 	if ( CLibraryFile* pFile = LibraryMaps.LookupFileByPath( sPath.c_str() ) )
 	{
 		pFile->m_nUploadsToday++;

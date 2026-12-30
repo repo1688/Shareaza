@@ -75,7 +75,7 @@ BOOL CHostCache::Load()
 			bool bOk = false;
 			try
 			{
-				CQuickLock oLock( m_pSection );
+				std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 				bOk = FromXML( pDoc->RootElement() );
 			}
 			catch ( const CRazaException& )
@@ -105,7 +105,7 @@ BOOL CHostCache::Save()
 
 	try
 	{
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 		tinyxml2::XMLDocument oDoc;
 		oDoc.Clear();
@@ -336,7 +336,7 @@ CHostCacheList::~CHostCacheList()
 
 void CHostCacheList::Clear()
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	for( CHostCacheMapItr i = m_Hosts.begin(); i != m_Hosts.end(); ++i )
 	{
@@ -442,7 +442,7 @@ CHostCacheHostPtr CHostCacheList::Add(const IN_ADDR* pAddress, uint16_t nPort, c
 			return NULL;
 	}
 
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	// Check if we already have the host
 	CHostCacheHostPtr pHost = Find( pAddress );
@@ -544,7 +544,7 @@ CHostCacheHostPtr CHostCacheList::AddIPv6(const IN6_ADDR* pAddress, uint16_t nPo
 
 void CHostCacheList::Update(CHostCacheHostPtr pHost, uint16_t nPort, uint32_t tSeen, const wchar_t* pszVendor, uint32_t nUptime, uint32_t nCurrentLeaves, uint32_t nLeafLimit)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	assert( m_Hosts.size() + m_HostsIPv6.size() == m_HostsTime.size() );
 
@@ -569,7 +569,7 @@ void CHostCacheList::Update(CHostCacheHostPtr pHost, uint16_t nPort, uint32_t tS
 
 CHostCacheIterator CHostCacheList::Remove(CHostCacheHostPtr pHost)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	CHostCacheIterator j = std::find( m_HostsTime.begin(), m_HostsTime.end(), pHost );
 
@@ -602,7 +602,7 @@ void CHostCacheList::Remove(const IN_ADDR* pAddress)
 {
 	if ( !pAddress || pAddress->s_addr == 0 ) return;
 
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	CHostCacheMapItr i = m_Hosts.find( *pAddress );
 	if ( i != m_Hosts.end() )
@@ -614,7 +614,7 @@ void CHostCacheList::Remove(const IN6_ADDR* pAddress)
 {
 	if ( !pAddress || IN6_IS_ADDR_UNSPECIFIED( pAddress ) ) return;
 
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	CHostCacheMapItrIPv6 i = m_HostsIPv6.find( *pAddress );
 	if ( i != m_HostsIPv6.end() )
@@ -624,7 +624,7 @@ void CHostCacheList::Remove(const IN6_ADDR* pAddress)
 
 void CHostCacheList::SanityCheck()
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	for( CHostCacheIterator i = m_HostsTime.begin(); i != m_HostsTime.end(); )
 	{
@@ -644,7 +644,7 @@ void CHostCacheList::OnResolve(const wchar_t* szAddress, const IN_ADDR* pAddress
 {
 	if ( pAddress )
 	{
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 		CHostCacheHostPtr pHost = Find( szAddress );
 
@@ -700,7 +700,7 @@ void CHostCacheList::OnResolve(const wchar_t* szAddress, const IN_ADDR* pAddress
 
 void CHostCacheList::OnFailure(const IN_ADDR* pAddress, uint16_t nPort, bool bRemove)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	CHostCacheHostPtr pHost = Find( pAddress );
 
@@ -727,7 +727,7 @@ void CHostCacheList::OnFailure(const IN_ADDR* pAddress, uint16_t nPort, bool bRe
 
 void CHostCacheList::OnFailure(const IN6_ADDR* pAddress, uint16_t nPort, bool bRemove)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	CHostCacheHostPtr pHost = Find( pAddress );
 
@@ -752,7 +752,7 @@ void CHostCacheList::OnFailure(const IN6_ADDR* pAddress, uint16_t nPort, bool bR
 
 void CHostCacheList::OnFailure(const wchar_t* szAddress, bool bRemove)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	CHostCacheHostPtr pHost = Find( szAddress );
 
@@ -776,7 +776,7 @@ void CHostCacheList::OnFailure(const wchar_t* szAddress, bool bRemove)
 
 CHostCacheHostPtr CHostCacheList::OnSuccess(const IN_ADDR* pAddress, uint16_t nPort, bool bUpdate)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	CHostCacheHostPtr pHost = Add( const_cast< IN_ADDR* >( pAddress ), nPort );
 	if ( pHost && ( ! nPort || pHost->m_nPort == nPort ) )
@@ -793,7 +793,7 @@ CHostCacheHostPtr CHostCacheList::OnSuccess(const IN_ADDR* pAddress, uint16_t nP
 
 CHostCacheHostPtr CHostCacheList::OnSuccess(const IN6_ADDR* pAddress, uint16_t nPort, bool bUpdate)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	CHostCacheHostPtr pHost = AddIPv6( const_cast< IN6_ADDR* >( pAddress ), nPort );
 	if ( pHost && ( ! nPort || pHost->m_nPort == nPort ) )
@@ -813,7 +813,7 @@ CHostCacheHostPtr CHostCacheList::OnSuccess(const IN6_ADDR* pAddress, uint16_t n
 
 void CHostCacheList::PruneOldHosts(uint32_t tNow)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	uint32_t nCount = 0;
 
@@ -878,7 +878,7 @@ void CHostCacheList::PruneOldHosts(uint32_t tNow)
 
 void CHostCacheList::PruneHosts()
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	for( CHostCacheIndex::iterator i = m_HostsTime.end();
 		m_HostsTime.size() > Settings.Gnutella.HostCacheSize && i != m_HostsTime.begin(); )
@@ -939,7 +939,7 @@ void CHostCacheList::PruneHosts()
 
 void CHostCacheList::ToXML(tinyxml2::XMLElement* pNode)
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	for ( CHostCacheIndex::iterator i = m_HostsTime.begin() ; i != m_HostsTime.end() ; ++i )
 	{
@@ -952,7 +952,7 @@ bool CHostCacheList::FromXML(const tinyxml2::XMLElement* pNode)
 	if ( pNode == NULL )
 		return false;
 
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	for ( const tinyxml2::XMLElement* pHostElem = pNode->FirstChildElement( "host" ) ; pHostElem ; pHostElem = pHostElem->NextSiblingElement( "host" ) )
 	{
@@ -1128,7 +1128,7 @@ int32_t CHostCache::ImportHubList(HANDLE hFile)
 			int32_t nUsers = _wtoi( pHub->GetAttributeValue( L"Users" ).c_str() );
 			int32_t nMaxusers = _wtoi( pHub->GetAttributeValue( L"Maxusers" ).c_str() );
 
-			CQuickLock oLock( DC.m_pSection );
+			std::lock_guard< decltype(DC.m_pSection) > oLock( DC.m_pSection );
 			CHostCacheHostPtr pServer = DC.Add( NULL, protocolPorts[ PROTOCOL_DC ], NULL, 0,
 				protocolNames[ PROTOCOL_DC ], 0, nUsers, nMaxusers, sAddress.c_str() );
 			if ( pServer )
@@ -1166,7 +1166,7 @@ int32_t CHostCache::ImportMET(HANDLE hFile)
 		if ( ReadHostCacheFile( hFile,  &nPort, sizeof(nPort) ) != sizeof(nPort) ) break;
 		if ( ReadHostCacheFile( hFile,  &nTags, sizeof(nTags) ) != sizeof(nTags) ) break;
 
-		CQuickLock oLock( eDonkey.m_pSection );
+		std::lock_guard< decltype(eDonkey.m_pSection) > oLock( eDonkey.m_pSection );
 		CHostCacheHostPtr pServer = eDonkey.Add( &pAddress, nPort );
 
 		while ( nTags-- > 0 )
@@ -1255,7 +1255,7 @@ int32_t CHostCache::ImportNodes(HANDLE hFile)
 		}
 		if ( nType < 4 )
 		{
-			CQuickLock oLock( Kademlia.m_pSection );
+			std::lock_guard< decltype(Kademlia.m_pSection) > oLock( Kademlia.m_pSection );
 			CHostCacheHostPtr pCache = Kademlia.Add( &pAddress, nTCPPort );
 			if ( pCache )
 			{
@@ -1459,7 +1459,7 @@ void CHostCache::ProcessServerLine(std::wstring strLine, PROTOCOLID nProtocol, i
 
 	for ( ; *szServer == L' '; ++szServer );
 
-	CQuickLock oLock( pCache->m_pSection );
+	std::lock_guard< decltype(pCache->m_pSection) > oLock( pCache->m_pSection );
 	if ( CHostCacheHostPtr pServer = pCache->Add( szServer ) )
 	{
 		pServer->m_bPriority = bPriority;

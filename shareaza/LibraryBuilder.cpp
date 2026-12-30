@@ -60,10 +60,16 @@ CLibraryBuilder::CLibraryBuilder()
 	, m_nReaded		( 0 )
 	, m_nElapsed	( 0 )
 	, m_nProgress	( 0 )
-	, m_oSkip		( FALSE, TRUE, NULL, NULL )
+	, m_oSkip		( ::CreateEvent( NULL, TRUE, FALSE, NULL ) )
 	, m_oThread( &CLibraryBuilder::ThreadEntry, this )
 {
 	m_nLastCall = uv_hrtime();
+}
+
+CLibraryBuilder::~CLibraryBuilder()
+{
+	if ( m_oSkip != NULL )
+		::CloseHandle( m_oSkip );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -76,7 +82,7 @@ bool CLibraryBuilder::Add(const CLibraryFile* pFile)
 
 	if ( pFile->IsReadable() )
 	{
-		CQuickLock pLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > pLock( m_pSection );
 
 		// Check queue
 		if ( FindFileInfo( nIndex ) == m_pFiles.end() )
@@ -97,7 +103,7 @@ void CLibraryBuilder::Remove(uint32_t nIndex)
 {
 	if ( nIndex )
 	{
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 		CFileInfoList::iterator i = FindFileInfo( nIndex );
 		if ( i != m_pFiles.end() )
@@ -118,12 +124,12 @@ void CLibraryBuilder::Remove(const CLibraryFile* pFile)
 	for (;;)
 	{
 		{
-			CQuickLock oLock( m_pSection );
+			std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 			if ( m_nProgress == 100 || _wcsicmp( m_sPath.c_str(), sPath.c_str() ) != 0 || theApp.m_bClosing )
 				break;
 
-			m_oSkip.SetEvent();
+			::SetEvent( m_oSkip );
 		}
 
 		Sleep( 100 );
@@ -135,8 +141,8 @@ void CLibraryBuilder::Remove(const wchar_t* szPath)
 	uint32_t nIndex = 0;
 
 	{
-		CRazaSingleLock oLibraryLock( &Library.m_pSection );
-		if ( oLibraryLock.Lock( 100 ) )
+		std::unique_lock< decltype(Library.m_pSection) > oLibraryLock( Library.m_pSection, std::defer_lock );
+		if ( oLibraryLock.try_lock_for( std::chrono::milliseconds(100) ) )
 		{
 			if ( const CLibraryFile* pFile = LibraryMaps.LookupFileByPath( szPath ) )
 			{
@@ -152,12 +158,12 @@ void CLibraryBuilder::Remove(const wchar_t* szPath)
 	for (;;)
 	{
 		{
-			CQuickLock oLock( m_pSection );
+			std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 			if ( m_nProgress == 100 || _wcsicmp( m_sPath.c_str(), szPath ) != 0 )
 				break;
 
-			m_oSkip.SetEvent();
+			::SetEvent( m_oSkip );
 		}
 
 		Sleep( 100 );
@@ -170,7 +176,7 @@ std::wstring CLibraryBuilder::GetCurrent() const
 
 	// Return currently hashing file
 	{
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 		if ( ! m_sPath.empty()  )
 			return m_sPath;
 		else if ( m_pFiles.size() )
@@ -181,8 +187,8 @@ std::wstring CLibraryBuilder::GetCurrent() const
 
 	// else first file from queue
 	{
-		CRazaSingleLock oLibraryLock( &Library.m_pSection );
-		if ( oLibraryLock.Lock( 100 ) )
+		std::unique_lock< decltype(Library.m_pSection) > oLibraryLock( Library.m_pSection, std::defer_lock );
+		if ( oLibraryLock.try_lock_for( std::chrono::milliseconds(100) ) )
 		{
 			if ( const CLibraryFile* pFile = LibraryMaps.LookupFile( nIndex ) )
 			{
@@ -196,13 +202,13 @@ std::wstring CLibraryBuilder::GetCurrent() const
 
 size_t CLibraryBuilder::GetRemaining() const
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 	return m_pFiles.size();
 }
 
 uint32_t CLibraryBuilder::GetProgress() const
 {
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 	return m_nProgress;
 }
 
@@ -213,8 +219,8 @@ void CLibraryBuilder::RequestPriority(const wchar_t* pszPath)
 	uint32_t nIndex = 0;
 
 	{
-		CRazaSingleLock oLibraryLock( &Library.m_pSection );
-		if ( oLibraryLock.Lock( 100 ) )
+		std::unique_lock< decltype(Library.m_pSection) > oLibraryLock( Library.m_pSection, std::defer_lock );
+		if ( oLibraryLock.try_lock_for( std::chrono::milliseconds(100) ) )
 		{
 			if ( const CLibraryFile* pFile = LibraryMaps.LookupFileByPath( pszPath ) )
 			{
@@ -225,7 +231,7 @@ void CLibraryBuilder::RequestPriority(const wchar_t* pszPath)
 
 	if ( nIndex )
 	{
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 		CFileInfoList::iterator i = FindFileInfo( nIndex );
 		if ( i != m_pFiles.end() )
@@ -244,7 +250,7 @@ void CLibraryBuilder::Skip(uint32_t nIndex)
 {
 	assert( nIndex );
 
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 	CFileInfoList::iterator i = FindFileInfo( nIndex );
 	if ( i != m_pFiles.end() )
 	{
@@ -273,7 +279,7 @@ uint32_t CLibraryBuilder::GetNextFileToHash()
 	const QWORD nCurrentTime = MakeQword( ftCurrentTime.dwLowDateTime, ftCurrentTime.dwHighDateTime );
 
 	{
-		CQuickLock oLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 		if ( m_pFiles.empty() )
 		{
@@ -297,15 +303,15 @@ uint32_t CLibraryBuilder::GetNextFileToHash()
 
 	if ( nIndex )
 	{
-		CRazaSingleLock oLibraryLock( &Library.m_pSection );
-		if ( oLibraryLock.Lock( 100 ) )
+		std::unique_lock< decltype(Library.m_pSection) > oLibraryLock( Library.m_pSection, std::defer_lock );
+		if ( oLibraryLock.try_lock_for( std::chrono::milliseconds(100) ) )
 		{
 			const CLibraryFile* pFile = LibraryMaps.LookupFile( nIndex );
 			if ( pFile )
 			{
 				sPath = pFile->GetPath();
 			}
-			oLibraryLock.Unlock();
+			oLibraryLock.unlock();
 
 			if ( ! pFile )
 			{
@@ -362,7 +368,7 @@ uint32_t CLibraryBuilder::GetNextFileToHash()
 		}
 	}
 
-	CQuickLock oLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 	if ( nIndex )
 		m_sPath = sPath;
 	else
@@ -385,7 +391,7 @@ void CLibraryBuilder::StopThread()
 
 void CLibraryBuilder::BoostPriority(bool bPriority)
 {
-	CQuickLock pLock( m_pSection );
+	std::lock_guard< decltype(m_pSection) > pLock( m_pSection );
 
 	if ( m_bPriority == bPriority )
 		return;
@@ -473,10 +479,10 @@ void CLibraryBuilder::OnRun()
 			}
 
 			{
-				CQuickLock pLock( m_pSection );
+				std::lock_guard< decltype(m_pSection) > pLock( m_pSection );
 				m_sPath.clear();
 				m_nProgress = 0;
-				m_oSkip.ResetEvent();
+				::ResetEvent( m_oSkip );
 			}
 		}
 	}
@@ -527,7 +533,7 @@ bool CLibraryBuilder::HashFile(const wchar_t* szPath, HANDLE hFile)
 
 		{
 			// Calculate % done (nResult = 0 -> 100)
-			CQuickLock pLock( m_pSection );
+			std::lock_guard< decltype(m_pSection) > pLock( m_pSection );
 			QWORD nResult = ( ( nFileSize - nLength ) * 100ull ) / nFileSize;
 			m_nProgress = static_cast< uint32_t >( nResult );
 		}
@@ -581,7 +587,7 @@ bool CLibraryBuilder::HashFile(const wchar_t* szPath, HANDLE hFile)
 		::SetThreadPriority( GetCurrentThread(), THREAD_MODE_BACKGROUND_END );
 
 	{
-		CQuickLock pLock( m_pSection );
+		std::lock_guard< decltype(m_pSection) > pLock( m_pSection );
 		m_nProgress = 100ul;
 	}
 
@@ -593,18 +599,18 @@ bool CLibraryBuilder::HashFile(const wchar_t* szPath, HANDLE hFile)
 	oFileHash.Finish();
 
 	// Get associated download (if any)
-	CRazaSingleLock oTransfersLock( &Transfers.m_pSection );
-	for ( int32_t i = 0; ! oTransfersLock.Lock( 100 ); ++i )
+	std::unique_lock< decltype(Transfers.m_pSection) > oTransfersLock( Transfers.m_pSection, std::defer_lock );
+	for ( int32_t i = 0; ! oTransfersLock.try_lock_for( std::chrono::milliseconds(100) ); ++i )
 	{
 		if ( i > 10 || IsSkipped() )
 			return false;
 	}
 	const CDownload* pDownload = Downloads.FindByPath( szPath );
 	if ( ! pDownload )
-		oTransfersLock.Unlock();
+		oTransfersLock.unlock();
 
-	CRazaSingleLock oLibraryLock( &Library.m_pSection );
-	for ( int32_t i = 0; ! oLibraryLock.Lock( 100 ); ++i )
+	std::unique_lock< decltype(Library.m_pSection) > oLibraryLock( Library.m_pSection, std::defer_lock );
+	for ( int32_t i = 0; ! oLibraryLock.try_lock_for( std::chrono::milliseconds(100) ); ++i )
 	{
 		if ( i > 10 || IsSkipped() )
 			return false;
@@ -630,10 +636,10 @@ bool CLibraryBuilder::HashFile(const wchar_t* szPath, HANDLE hFile)
 
 	Library.AddFile( pFile );
 
-	oLibraryLock.Unlock();
+	oLibraryLock.unlock();
 
 	if ( pDownload )
-		oTransfersLock.Unlock();
+		oTransfersLock.unlock();
 
 	Library.Update();
 
@@ -683,7 +689,7 @@ int32_t CLibraryBuilder::SubmitMetadata(uint32_t nIndex, const wchar_t* pszSchem
 
 	int32_t nAttributeCount = pXML->GetAttributeCount();
 
-	CQuickLock oLibraryLock( Library.m_pSection );
+	std::lock_guard< decltype(Library.m_pSection) > oLibraryLock( Library.m_pSection );
 	if ( CLibraryFile* pFile = Library.LookupFile( nIndex ) )
 	{
 		BOOL bMetadataAuto = pFile->m_bMetadataAuto;
@@ -705,7 +711,7 @@ int32_t CLibraryBuilder::SubmitMetadata(uint32_t nIndex, const wchar_t* pszSchem
 
 bool CLibraryBuilder::SubmitCorrupted(uint32_t nIndex)
 {
-	CQuickLock oLibraryLock( Library.m_pSection );
+	std::lock_guard< decltype(Library.m_pSection) > oLibraryLock( Library.m_pSection );
 	if ( CLibraryFile* pFile = Library.LookupFile( nIndex ) )
 	{
 		pFile->m_bBogus = TRUE;

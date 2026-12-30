@@ -115,7 +115,8 @@ BOOL CDCNeighbour::OnRead()
 
 BOOL CDCNeighbour::ProcessPackets()
 {
-	CLockedBuffer pInputLocked( GetInput() );
+	std::lock_guard< std::recursive_mutex > pInputLockedSectionLock( *InputSection() );
+	CBuffer* pInputLocked = GetInput();
 
 	if ( m_pZInput )
 	{

@@ -90,7 +90,7 @@ CG2Packet* CNeighboursWithG2::CreateQueryWeb(const Hashes::Guid& oGUID, bool bWi
 			// If the caller didn't give us a computer to ignore, make nCount 3, if it did give us an except, make nCount 25
 			int32_t nCount = ( pExcept == NULL ) ? 3 : 25; // Will put up to 3 or 25 IP addresses in the packet
 
-			CQuickLock oLock( HostCache.Gnutella2.m_pSection );
+			std::lock_guard< decltype(HostCache.Gnutella2.m_pSection) > oLock( HostCache.Gnutella2.m_pSection );
 
 			// Loop, starting with the newest entry in the Gnutella2 host cache, then stepping to the one before that
 			for ( CHostCacheIterator i = HostCache.Gnutella2.Begin() ; i != HostCache.Gnutella2.End() ; ++i )

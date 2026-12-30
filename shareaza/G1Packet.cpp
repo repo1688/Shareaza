@@ -259,7 +259,7 @@ void CG1Packet::GGEPWriteRandomCache(CGGEPBlock& pGGEP, const wchar_t* pszID)
 
 	if ( _wcsicmp( pszID, GGEP_HEADER_PACKED_IPPORTS ) == 0 )
 	{
-		CQuickLock oLock( HostCache.Gnutella1.m_pSection );
+		std::lock_guard< decltype(HostCache.Gnutella1.m_pSection) > oLock( HostCache.Gnutella1.m_pSection );
 
 		for ( CHostCacheIterator i = HostCache.Gnutella1.Begin();
 			i != HostCache.Gnutella1.End(); ++i )
@@ -280,7 +280,7 @@ void CG1Packet::GGEPWriteRandomCache(CGGEPBlock& pGGEP, const wchar_t* pszID)
 	else if ( _wcsicmp( pszID, GGEP_HEADER_GDNA_PACKED_IPPORTS ) == 0 ||
 			  _wcsicmp( pszID, GGEP_HEADER_GDNA_PACKED_IPPORTS_x ) == 0 )
 	{
-		CQuickLock oLock( HostCache.G1DNA.m_pSection );
+		std::lock_guard< decltype(HostCache.G1DNA.m_pSection) > oLock( HostCache.G1DNA.m_pSection );
 
 		for ( CHostCacheIterator i = HostCache.G1DNA.Begin();
 			i != HostCache.G1DNA.End(); ++i )

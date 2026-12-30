@@ -17,7 +17,7 @@ public:
 
 protected:
 	std::list< CBTClient* >	m_pList;
-	CRazaMutex				m_pListSection;	// m_pList guard
+	std::recursive_timed_mutex				m_pListSection;	// m_pList guard
 
 private:
 	CBTClients(const CBTClients&);

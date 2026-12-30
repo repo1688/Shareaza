@@ -25,15 +25,12 @@ CDownloadTransferBT::CDownloadTransferBT(CDownloadSource* pSource, CBTClient* pC
 	, m_bAvailable		( FALSE )
 	, m_tRunThrottle	( 0 )
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	m_nState			= pClient ? dtsConnecting : dtsNull;
 	m_sUserAgent		= protocolNames[ PROTOCOL_BT ];
 }
 
 CDownloadTransferBT::~CDownloadTransferBT()
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 	assert( m_pClient == NULL );
 
 	// This never happens
@@ -45,7 +42,6 @@ CDownloadTransferBT::~CDownloadTransferBT()
 
 BOOL CDownloadTransferBT::Initiate()
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 	assert( m_pClient == NULL );
 	assert( m_nState == dtsNull );
 
@@ -203,7 +199,6 @@ BOOL CDownloadTransferBT::OnRun()
 
 BOOL CDownloadTransferBT::OnConnected()
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
 	assert( m_pClient != NULL );
 	assert( m_pSource != NULL );
 
@@ -244,8 +239,6 @@ BOOL CDownloadTransferBT::OnConnected()
 
 BOOL CDownloadTransferBT::OnBitfield(CBTPacket* pPacket)
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	QWORD nBlockSize	= m_pDownload->m_pTorrent.m_nBlockSize;
 	uint32_t nBlockCount	= m_pDownload->m_pTorrent.m_nBlockCount;
 
@@ -299,8 +292,6 @@ void CDownloadTransferBT::SendFinishedBlock(uint32_t nBlock)
 
 BOOL CDownloadTransferBT::OnHave(CBTPacket* pPacket)
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	if ( pPacket->GetRemaining() != 4 )
 		return TRUE;
 
@@ -339,8 +330,6 @@ BOOL CDownloadTransferBT::OnHave(CBTPacket* pPacket)
 
 BOOL CDownloadTransferBT::ShowInterest(Fragments::List* oPossible)
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	BOOL bInterested = FALSE;
 
 	// TODO: Use an algorithm similar to CDownloadWithTiger::FindNext.., rather
@@ -388,8 +377,6 @@ BOOL CDownloadTransferBT::ShowInterest(Fragments::List* oPossible)
 
 BOOL CDownloadTransferBT::OnChoked(CBTPacket* /*pPacket*/)
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	if ( m_bChoked )
 		return TRUE;
 
@@ -410,8 +397,6 @@ BOOL CDownloadTransferBT::OnChoked(CBTPacket* /*pPacket*/)
 
 BOOL CDownloadTransferBT::OnUnchoked(CBTPacket* /*pPacket*/)
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	m_bChoked = FALSE;
 	SetState( dtsTorrent );
 
@@ -423,8 +408,6 @@ BOOL CDownloadTransferBT::OnUnchoked(CBTPacket* /*pPacket*/)
 
 bool CDownloadTransferBT::SendFragmentRequests()
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	assert( m_nState == dtsTorrent || m_nState == dtsRequesting || m_nState == dtsDownloading );
 	if ( m_bChoked || ! m_bInterested )
 	{
@@ -548,8 +531,6 @@ bool CDownloadTransferBT::SendFragmentRequests()
 
 BOOL CDownloadTransferBT::SubtractRequested(Fragments::List& ppFragments) const
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	if ( m_oRequested.empty() || m_bChoked )
 		return FALSE;
 
@@ -559,8 +540,6 @@ BOOL CDownloadTransferBT::SubtractRequested(Fragments::List& ppFragments) const
 
 bool CDownloadTransferBT::UnrequestRange(QWORD nOffset, QWORD nLength, bool bSendCancel)
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	if ( m_oRequested.empty() )
 		return false;
 
@@ -611,8 +590,6 @@ bool CDownloadTransferBT::UnrequestRange(QWORD nOffset, QWORD nLength, bool bSen
 
 BOOL CDownloadTransferBT::OnPiece(CBTPacket* pPacket)
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	assert( m_pClient != NULL );
 	if ( pPacket->GetRemaining() < 8 ) return TRUE;
 	if ( m_nState != dtsRequesting && m_nState != dtsDownloading ) return TRUE;

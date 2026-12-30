@@ -33,8 +33,6 @@ CSearchManager::~CSearchManager()
 
 bool CSearchManager::Add(CManagedSearch* pSearch)
 {
-	AssumeLock( m_pSection, "m_pSection" );
-
 	if ( std::find( m_pList.begin(), m_pList.end(), pSearch ) != m_pList.end() )
 		// Already started
 		return false;
@@ -47,8 +45,6 @@ bool CSearchManager::Add(CManagedSearch* pSearch)
 
 bool CSearchManager::Remove(CManagedSearch* pSearch)
 {
-	AssumeLock( m_pSection, "m_pSection" );
-
 	auto it = std::find( m_pList.begin(), m_pList.end(), pSearch );
 	if ( it == m_pList.end() )
 		// Already stopped
@@ -65,8 +61,6 @@ bool CSearchManager::Remove(CManagedSearch* pSearch)
 
 CSearchPtr CSearchManager::Find(const Hashes::Guid& oGUID) const
 {
-	AssumeLock( m_pSection, "m_pSection" );
-
 	for ( CManagedSearch* pManaged : m_pList )
 	{
 
@@ -90,8 +84,8 @@ void CSearchManager::OnRun()
 	// Don't run if we aren't connected
 	if ( ! Network.IsWellConnected() ) return;
 
-	CRazaSingleLock pLock( &m_pSection );
-	if ( ! pLock.Lock( 100 ) )
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(100) ) )
 		return;
 
 	const int32_t nPriorityFactor[ 3 ] = { 8, 4, 1 };
@@ -251,7 +245,7 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Ha
 	// Update host cache
 	if ( nFromIP && nRetryAfter )
 	{
-		CQuickLock oLock( HostCache.Gnutella2.m_pSection );
+		std::lock_guard< decltype(HostCache.Gnutella2.m_pSection) > oLock( HostCache.Gnutella2.m_pSection );
 		if ( CHostCacheHostPtr pHost = HostCache.Gnutella2.Find( (IN_ADDR*)&nFromIP ) )
 		{
 			pHost->m_tRetryAfter = tNow + nRetryAfter;
@@ -261,15 +255,15 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Ha
 	// Update neighbours
 	if ( nFromIP && nRetryAfter )
 	{
-		CQuickLock oLock( Network.m_pSection );
+		std::lock_guard< decltype(Network.m_pSection) > oLock( Network.m_pSection );
 		if ( CNeighbour* pNeighbour = Neighbours.Get( *(IN_ADDR*)&nFromIP ) )
 		{
 			pNeighbour->m_tLastQuery = std::max( pNeighbour->m_tLastQuery, tNow + nRetryAfter );
 		}
 	}
 	
-	CRazaSingleLock oLock( &m_pSection );
-	if ( ! oLock.Lock( 100 ) )
+	std::unique_lock< decltype(m_pSection) > oLock( m_pSection, std::defer_lock );
+	if ( ! oLock.try_lock_for( std::chrono::milliseconds(100) ) )
 	{
 		return FALSE;
 	}
@@ -300,8 +294,8 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Ha
 
 BOOL CSearchManager::OnQueryHits(const CQueryHit* pHits)
 {
-	CRazaSingleLock oLock( &m_pSection );
-	if ( ! oLock.Lock( 100 ) )
+	std::unique_lock< decltype(m_pSection) > oLock( m_pSection, std::defer_lock );
+	if ( ! oLock.try_lock_for( std::chrono::milliseconds(100) ) )
 	{
 		return FALSE;
 	}
@@ -331,8 +325,8 @@ BOOL CSearchManager::OnQueryHits(const CQueryHit* pHits)
 
 uint16_t CSearchManager::OnQueryStatusRequest(const Hashes::Guid& oGUID)
 {
-	CRazaSingleLock pLock( &m_pSection );
-	if ( pLock.Lock( 100 ) )
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection, std::defer_lock );
+	if ( pLock.try_lock_for( std::chrono::milliseconds(100) ) )
 	{
 		if ( CSearchPtr pSearch = Find( oGUID ) )
 		{

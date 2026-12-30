@@ -632,7 +632,7 @@ void CDownload::OnDownloaded()
 
 void CDownload::OnMoved()
 {
-	CRazaSingleLock pTransfersLock( &Transfers.m_pSection, TRUE );
+	std::unique_lock< decltype(Transfers.m_pSection) > pTransfersLock( Transfers.m_pSection );
 
 	// We just completed torrent
 	if ( IsTorrent() )
@@ -793,7 +793,7 @@ int32_t CDownload::LoadFile(const wchar_t* pszPath)
 
 BOOL CDownload::Save(BOOL bFlush)
 {
-	CRazaSingleLock pTransfersLock( &Transfers.m_pSection, TRUE );
+	std::unique_lock< decltype(Transfers.m_pSection) > pTransfersLock( Transfers.m_pSection );
 
 	if ( m_sPath.empty() )
 	{
@@ -852,8 +852,6 @@ BOOL CDownload::Save(BOOL bFlush)
 
 BOOL CDownload::OnVerify(const CLibraryFile* pFile, TRISTATE bVerified)
 {
-	AssumeLock( Library.m_pSection, "Library.m_pSection" );
-
 	if ( ! CDownloadWithExtras::OnVerify( pFile, bVerified ) )
 		return FALSE;
 
@@ -882,7 +880,7 @@ BOOL CDownload::OnVerify(const CLibraryFile* pFile, TRISTATE bVerified)
 //////////////////////////////////////////////////////////////////////
 // CDownload serialize
 
-BOOL CDownload::Enqueue(int32_t nIndex, CRazaSingleLock* pLock)
+BOOL CDownload::Enqueue(int32_t nIndex, std::unique_lock< std::recursive_timed_mutex >* pLock)
 {
 	UNREFERENCED_PARAMETER( nIndex );
 	UNREFERENCED_PARAMETER( pLock );

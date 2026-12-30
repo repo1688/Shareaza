@@ -66,8 +66,6 @@ CBTClient::~CBTClient()
 
 BOOL CBTClient::Connect(CDownloadTransferBT* pDownloadTransfer)
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	if ( m_bClosing ) return FALSE;
 	assert( ! IsValid() );
 	assert( m_pDownload == NULL );
@@ -254,7 +252,8 @@ BOOL CBTClient::OnRead()
 	if ( ! CTransfer::OnRead() )
 		return FALSE;
 
-	CLockedBuffer pInput( GetInput() );
+	std::lock_guard< std::recursive_mutex > pInputSectionLock( *InputSection() );
+	CBuffer* pInput = GetInput();
 
 	BOOL bSuccess = TRUE;
 	if ( m_bOnline )
@@ -421,8 +420,6 @@ BOOL CBTClient::OnHandshake1()
 
 BOOL CBTClient::OnHandshake2()
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	// Second part of the handshake - Peer ID
 	Read( m_oGUID );
 	m_oGUID.validate();
@@ -744,8 +741,6 @@ std::wstring CBTClient::GetAzureusStyleUserAgent(const uint8_t* pVendor, size_t 
 
 void CBTClient::DetermineUserAgent( const Hashes::BtGuid& oGUID )
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	int32_t nNickStart = 0, nNickEnd = 13;
 	std::wstring sNick, sUserAgent;
 
@@ -1040,8 +1035,6 @@ void CBTClient::SendBeHandshake()
 
 BOOL CBTClient::OnBeHandshake(CBTPacket* pPacket)
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	const CBENode* pRoot = pPacket->m_pNode;
 	assert( pRoot );
 
@@ -1419,8 +1412,6 @@ void CBTClient::SendInfoRequest(QWORD nPiece)
 
 BOOL CBTClient::OnMetadataRequest(CBTPacket* pPacket)
 {
-	AssumeLock( Transfers.m_pSection, "Transfers.m_pSection" );
-
 	const CBENode* pRoot = pPacket->m_pNode;
 
 	if ( CBENode* pMsgType = pRoot->GetNode( BT_DICT_MSG_TYPE ) )

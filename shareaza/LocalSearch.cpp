@@ -143,8 +143,8 @@ bool CLocalSearch::Execute(INT_PTR nMaximum, bool bPartial, bool bShared)
 
 bool CLocalSearch::ExecutePartialFiles(INT_PTR nMaximum, INT_PTR& nHits)
 {
-	CRazaSingleLock pLock( &Transfers.m_pSection );
-	if ( ! pLock.Lock( 100 ) )
+	std::unique_lock< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(100) ) )
 		return false;
 
 	if ( ! m_pSearch || ! m_pSearch->m_bWantPFS || m_nProtocol != PROTOCOL_G2 )
@@ -176,8 +176,8 @@ bool CLocalSearch::ExecutePartialFiles(INT_PTR nMaximum, INT_PTR& nHits)
 
 bool CLocalSearch::ExecuteSharedFiles(INT_PTR nMaximum, INT_PTR& nHits)
 {
-	CRazaSingleLock oLock( &Library.m_pSection );
-	if ( ! oLock.Lock( 250 ) )
+	std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection, std::defer_lock );
+	if ( ! oLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		return false;
 
 	// Is it a browser request?
@@ -612,7 +612,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 		}
 
 		{
-			CQuickLock pQueueLock( UploadQueues.m_pSection );
+			std::lock_guard< decltype(UploadQueues.m_pSection) > pQueueLock( UploadQueues.m_pSection );
 			CUploadQueue* pQueue = UploadQueues.SelectQueue( PROTOCOL_HTTP, pFile );
 			if ( bCalculate )
 				nGroup += G2PacketLen( G2_PACKET_GROUP_ID, sizeof( uint8_t ) );
@@ -965,9 +965,9 @@ CG2Packet* CLocalSearch::CreatePacketG2()
 	}
 
 	{
-		CRazaSingleLock pNetLock( &Network.m_pSection );
+		std::unique_lock< decltype(Network.m_pSection) > pNetLock( Network.m_pSection, std::defer_lock );
 
-		if ( pNetLock.Lock( 50 ) )
+		if ( pNetLock.try_lock_for( std::chrono::milliseconds(50) ) )
 		{
 			for ( const auto& entry : Neighbours.GetIndex() )
 			{
@@ -986,10 +986,10 @@ CG2Packet* CLocalSearch::CreatePacketG2()
 
 	if ( ! Uploads.m_bStable ) pPacket->WritePacket( G2_PACKET_PEER_UNSTABLE, 0 );
 
-	CRazaSingleLock pQueueLock( &UploadQueues.m_pSection );
+	std::unique_lock< decltype(UploadQueues.m_pSection) > pQueueLock( UploadQueues.m_pSection, std::defer_lock );
 	int32_t nQueue = 1;
 
-	if ( pQueueLock.Lock() )
+	if ( pQueueLock.try_lock_for( std::chrono::milliseconds( INFINITE ) ) )
 	{
 		for ( auto pos = UploadQueues.GetList().begin(); pos != UploadQueues.GetList().end(); )
 		{
@@ -1004,7 +1004,7 @@ CG2Packet* CLocalSearch::CreatePacketG2()
 			++nQueue;
 		}
 
-		pQueueLock.Unlock();
+		pQueueLock.unlock();
 	}
 
 	std::wstring strNick = MyProfile.GetNick();
@@ -1216,7 +1216,7 @@ void CLocalSearch::DispatchPacket(CPacket* pPacket)
 	}
 	else
 	{
-		CQuickLock oLock( Network.m_pSection );
+		std::lock_guard< decltype(Network.m_pSection) > oLock( Network.m_pSection );
 		if ( CNeighbour* pNeighbour = Neighbours.Get( m_pEndpoint.sin_addr ) )
 		{
 			if ( pNeighbour->m_nProtocol == m_nProtocol )

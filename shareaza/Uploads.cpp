@@ -37,7 +37,7 @@ CUploads::~CUploads()
 
 void CUploads::Clear(BOOL bMessage)
 {
-	CQuickLock oTransfersLock( Transfers.m_pSection );
+	std::lock_guard< decltype(Transfers.m_pSection) > oTransfersLock( Transfers.m_pSection );
 
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
@@ -319,12 +319,12 @@ BOOL CUploads::EnforcePerHostLimit(CUploadTransfer* pHit, BOOL bRequest)
 
 void CUploads::OnRun()
 {
-	CRazaSingleLock oTransfersLock( &Transfers.m_pSection );
-	if ( ! oTransfersLock.Lock( 250 ) )
+	std::unique_lock< decltype(Transfers.m_pSection) > oTransfersLock( Transfers.m_pSection, std::defer_lock );
+	if ( ! oTransfersLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		return;
 
-	CRazaSingleLock oUploadQueuesLock( &UploadQueues.m_pSection );
-	if ( ! oUploadQueuesLock.Lock( 250 ) )
+	std::unique_lock< decltype(UploadQueues.m_pSection) > oUploadQueuesLock( UploadQueues.m_pSection, std::defer_lock );
+	if ( ! oUploadQueuesLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		return;
 
 	m_nCount		= 0;
@@ -397,8 +397,8 @@ void CUploads::OnRun()
 
 BOOL CUploads::OnAccept(CConnection* pConnection)
 {
-	CRazaSingleLock oTransfersLock( &Transfers.m_pSection );
-	if ( oTransfersLock.Lock( 250 ) )
+	std::unique_lock< decltype(Transfers.m_pSection) > oTransfersLock( Transfers.m_pSection, std::defer_lock );
+	if ( oTransfersLock.try_lock_for( std::chrono::milliseconds(250) ) )
 	{
 		if ( CUploadTransfer* pUpload = new CUploadTransferHTTP() )
 		{
@@ -422,7 +422,7 @@ BOOL CUploads::OnAccept(CConnection* pConnection)
 
 void CUploads::OnRename(const wchar_t* pszSource, const wchar_t* pszTarget)
 {
-	CQuickLock oTransfersLock( Transfers.m_pSection );
+	std::lock_guard< decltype(Transfers.m_pSection) > oTransfersLock( Transfers.m_pSection );
 
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 		(*it++)->OnRename( pszSource, pszTarget );

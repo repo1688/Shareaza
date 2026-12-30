@@ -38,8 +38,8 @@ CConnection::CConnection(PROTOCOLID nProtocol)
 	m_pHostIPv6.sin6_family = AF_INET6;
 	ZeroMemory( &m_mInput, sizeof( m_mInput ) );
 	ZeroMemory( &m_mOutput, sizeof( m_mOutput ) );
-	m_pInputSection = new CRazaCriticalSection();
-	m_pOutputSection = new CRazaCriticalSection();
+	m_pInputSection = new std::recursive_mutex();
+	m_pOutputSection = new std::recursive_mutex();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -56,8 +56,8 @@ void CConnection::AttachTo(CConnection* pConnection)
 
 	DestroyBuffers();
 
-	CQuickLock oOutputLock( *pConnection->m_pOutputSection );
-	CQuickLock oInputLock( *pConnection->m_pInputSection );
+	std::lock_guard< decltype(*pConnection->m_pOutputSection) > oOutputLock( *pConnection->m_pOutputSection );
+	std::lock_guard< decltype(*pConnection->m_pInputSection) > oInputLock( *pConnection->m_pInputSection );
 
 	// Copy values from the given CConnection object to this one
 	m_pHost				= pConnection->m_pHost;
@@ -112,7 +112,8 @@ CConnection::~CConnection()
 
 void CConnection::LogOutgoing()
 {
-	CLockedBuffer pOutput( GetOutput() );
+	std::lock_guard< std::recursive_mutex > pOutputSectionLock( *OutputSection() );
+	CBuffer* pOutput = GetOutput();
 	if ( pOutput->m_nLength )
 	{
 		std::string msg( (const char*)pOutput->m_pBuffer, pOutput->m_nLength );
@@ -699,7 +700,7 @@ void CConnection::DelayClose(const wchar_t* pszReason)
 
 	// Clear input buffer
 	{
-		CQuickLock oInputLock( *m_pInputSection );
+		std::lock_guard< std::recursive_mutex > oInputLock( *m_pInputSection );
 		m_pInput->Clear();
 	}
 
@@ -812,7 +813,8 @@ BOOL CConnection::OnRun()
 {
 	if ( m_pszDelayCloseReason )
 	{
-		CLockedBuffer pOutputLocked( GetOutput() );
+		std::lock_guard< std::recursive_mutex > pOutputLockedSectionLock( *OutputSection() );
+		CBuffer* pOutputLocked = GetOutput();
 
 		// If there is nothing to send
 		if ( pOutputLocked->m_nLength == 0 )
@@ -844,7 +846,7 @@ BOOL CConnection::OnRead()
 		return OnSSLRead();
 
 	int nFatalError = 0;
-	CQuickLock oInputLock( *m_pInputSection );
+	std::lock_guard< std::recursive_mutex > oInputLock( *m_pInputSection );
 
 	// Make sure the socket is valid
 	if ( ! IsValid() )
@@ -919,7 +921,7 @@ BOOL CConnection::OnRead()
 
 BOOL CConnection::OnSSLRead()
 {
-	CQuickLock oInputLock(*m_pInputSection);
+	std::lock_guard< std::recursive_mutex > oInputLock( *m_pInputSection );
 
 	// Make sure the socket is valid
 	if (!IsValid())
@@ -1001,7 +1003,7 @@ BOOL CConnection::OnWrite()
 		return OnSSLWrite();
 
 	int nFatalError = 0;
-	CQuickLock oOutputLock( *m_pOutputSection );
+	std::lock_guard< std::recursive_mutex > oOutputLock( *m_pOutputSection );
 
 	// Make sure the socket is valid
 	if ( ! IsValid() )
@@ -1065,7 +1067,7 @@ BOOL CConnection::OnWrite()
 
 BOOL CConnection::OnSSLWrite()
 {
-	CQuickLock oOutputLock(*m_pOutputSection);
+	std::lock_guard< std::recursive_mutex > oOutputLock( *m_pOutputSection );
 
 	// Make sure the socket is valid
 	if (!IsValid())

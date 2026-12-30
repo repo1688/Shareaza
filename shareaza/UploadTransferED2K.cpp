@@ -57,20 +57,20 @@ BOOL CUploadTransferED2K::Request(const Hashes::Ed2kHash& oED2K)
 
 	Cleanup( ! bSame );
 
-	CRazaSingleLock oLock( &Library.m_pSection );
-	BOOL bLocked = oLock.Lock( 1000 );
+	std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection, std::defer_lock );
+	BOOL bLocked = oLock.try_lock_for( std::chrono::milliseconds(1000) );
 	if ( CLibraryFile* pFile = ( bLocked ? LibraryMaps.LookupFileByED2K( oED2K, TRUE, TRUE ) : NULL ) )
 	{
 		// Send comments if necessary
 		if ( m_pClient ) m_pClient->SendCommentsPacket( pFile->m_nRating, pFile->m_sComments.c_str() );
 
 		RequestComplete( pFile );
-		oLock.Unlock();
+		oLock.unlock();
 	}
 	else
 	{
 		if ( bLocked )
-			oLock.Unlock();
+			oLock.unlock();
 
 		if ( CDownload* pDownload = Downloads.FindByED2K( oED2K, TRUE ) )
 		{
@@ -730,13 +730,13 @@ BOOL CUploadTransferED2K::CheckRanking()
 
 		{
 			// Send a queue rank packet
-			CRazaSingleLock pLock( &UploadQueues.m_pSection, TRUE );
+			std::unique_lock< decltype(UploadQueues.m_pSection) > pLock( UploadQueues.m_pSection );
 
 			if ( UploadQueues.Check( m_pQueue ) )
 			{
 			}
 
-			pLock.Unlock();
+			pLock.unlock();
 
 			m_nState = upsQueued;
 

@@ -202,7 +202,8 @@ BOOL CEDNeighbour::OnRead()
 
 BOOL CEDNeighbour::ProcessPackets()
 {
-	CLockedBuffer pInputLocked( GetInput() );
+	std::lock_guard< std::recursive_mutex > pInputLockedSectionLock( *InputSection() );
+	CBuffer* pInputLocked = GetInput();
 
 	CBuffer* pInput = m_pZInput ? m_pZInput : (CBuffer*)pInputLocked;
 
@@ -384,7 +385,7 @@ BOOL CEDNeighbour::OnServerStatus(CEDPacket* pPacket)
 	m_nUserCount	= pPacket->ReadLongLE();
 	m_nFileCount	= pPacket->ReadLongLE();
 
-	CQuickLock oLock( HostCache.eDonkey.m_pSection );
+	std::lock_guard< decltype(HostCache.eDonkey.m_pSection) > oLock( HostCache.eDonkey.m_pSection );
 
 	if ( CHostCacheHostPtr pHost = HostCache.eDonkey.Add( &m_pHost.sin_addr, htons( m_pHost.sin_port ) ) )
 	{
@@ -453,7 +454,7 @@ BOOL CEDNeighbour::OnServerIdent(CEDPacket* pPacket)
 		m_sUserAgent = protocolNames[ PROTOCOL_ED2K ];
 	m_sUserAgent += L" Server";
 
-	CQuickLock oLock( HostCache.eDonkey.m_pSection );
+	std::lock_guard< decltype(HostCache.eDonkey.m_pSection) > oLock( HostCache.eDonkey.m_pSection );
 
 	if ( CHostCacheHostPtr pHost = HostCache.eDonkey.Add( &m_pHost.sin_addr, htons( m_pHost.sin_port ) ) )
 	{
@@ -658,7 +659,7 @@ BOOL CEDNeighbour::SendSharedFiles()
 	m_nFileLimit = Settings.eDonkey.MaxShareCount;
 
 	{
-		CQuickLock oLock( HostCache.eDonkey.m_pSection );
+		std::lock_guard< decltype(HostCache.eDonkey.m_pSection) > oLock( HostCache.eDonkey.m_pSection );
 
 		CHostCacheHost *pServer = HostCache.eDonkey.Find( &m_pHost.sin_addr );
 		if ( pServer && ( pServer->m_nFileLimit > 10 ) )
@@ -678,7 +679,7 @@ BOOL CEDNeighbour::SendSharedFiles()
 
 	// Send files on download list to ed2k server (partials)
 	{
-		CQuickLock oLock( Transfers.m_pSection );
+		std::lock_guard< decltype(Transfers.m_pSection) > oLock( Transfers.m_pSection );
 
 		for ( auto pos = Downloads.GetList().begin(); pos != Downloads.GetList().end() && ( m_nFilesSent < m_nFileLimit ) ; )
 		{
@@ -700,7 +701,7 @@ BOOL CEDNeighbour::SendSharedFiles()
 
 	// Send files in library to ed2k server (Complete files)
 	{
-		CQuickLock oLock( Library.m_pSection );
+		std::lock_guard< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 
 		for ( const auto& entry : LibraryMaps.GetFiles() )
 		{
