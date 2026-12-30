@@ -100,12 +100,12 @@ std::wstring CSchemaMember::GetValueFrom(const CXMLElement* pBase, const wchar_t
 		else if ( m_bBoolean )
 		{
 			if ( strValue == L"1" ||
-				_wcsicmp( strValue.c_str(), L"true" ) == 0 ||
-				_wcsicmp( strValue.c_str(), L"yes" ) == 0 )
+				RazaStrICmp( strValue.c_str(), L"true" ) == 0 ||
+				RazaStrICmp( strValue.c_str(), L"yes" ) == 0 )
 				strValue = L"true";
 			else if ( strValue == L"0" ||
-				_wcsicmp( strValue.c_str(), L"false" ) == 0 ||
-				_wcsicmp( strValue.c_str(), L"no" ) == 0 )
+				RazaStrICmp( strValue.c_str(), L"false" ) == 0 ||
+				RazaStrICmp( strValue.c_str(), L"no" ) == 0 )
 				strValue = L"false";
 			else
 				strValue = ( pszDefault ? pszDefault : L"" );
@@ -259,7 +259,7 @@ void CSchemaMember::SetValueTo(CXMLElement* pBase, const std::wstring& strValue,
 
 BOOL CSchemaMember::LoadSchema(const CXMLElement* pRoot, const CXMLElement* pElement)
 {
-	m_bElement = _wcsicmp( pElement->GetName().c_str(), L"element" ) == 0;
+	m_bElement = RazaStrICmp( pElement->GetName().c_str(), L"element" ) == 0;
 
 	m_sName = pElement->GetAttributeValue( L"name", L"" );
 	if ( m_sName.empty() ) return FALSE;
@@ -299,8 +299,8 @@ BOOL CSchemaMember::LoadType(const CXMLElement* pType)
 {
 	const std::wstring strName = pType->GetName();
 
-	if ( _wcsicmp( strName.c_str(), L"simpleType" ) &&
-		 _wcsicmp( strName.c_str(), L"complexType" ) ) return FALSE;
+	if ( RazaStrICmp( strName.c_str(), L"simpleType" ) &&
+		 RazaStrICmp( strName.c_str(), L"complexType" ) ) return FALSE;
 
 	m_sType = pType->GetAttributeValue( L"base", L"" );
 	ToLower( m_sType );
@@ -315,11 +315,11 @@ BOOL CSchemaMember::LoadType(const CXMLElement* pType)
 		const CXMLElement* pElement = *pos++;
 		const std::wstring strElement = pElement->GetName();
 
-		if ( _wcsicmp( strElement.c_str(), L"enumeration" ) == 0 )
+		if ( RazaStrICmp( strElement.c_str(), L"enumeration" ) == 0 )
 		{
 			AddItem( pElement->GetAttributeValue( L"value", L"" ) );
 		}
-		else if ( _wcsicmp( strElement.c_str(), L"maxInclusive" ) == 0 )
+		else if ( RazaStrICmp( strElement.c_str(), L"maxInclusive" ) == 0 )
 		{
 			std::wstring strValue = pElement->GetAttributeValue( L"value", L"0" );
 			swscanf_s( strValue.c_str(), L"%i", &m_nMaxLength );
@@ -336,12 +336,12 @@ BOOL CSchemaMember::LoadDescriptor(const CXMLElement* pXML)
 {
 	std::wstring strSearch = pXML->GetAttributeValue( L"search" );
 	
-	if ( _wcsicmp( strSearch.c_str(), L"generic" ) == 0 )
+	if ( RazaStrICmp( strSearch.c_str(), L"generic" ) == 0 )
 	{
 		m_bIndexed	= TRUE;
 		m_bSearched	= TRUE;
 	}
-	else if ( _wcsicmp( strSearch.c_str(), L"indexed" ) == 0 )
+	else if ( RazaStrICmp( strSearch.c_str(), L"indexed" ) == 0 )
 	{
 		m_bIndexed = TRUE;
 	}
@@ -359,7 +359,7 @@ BOOL CSchemaMember::LoadDescriptor(const CXMLElement* pXML)
 		}
 		else if ( pElement->IsNamed( L"title" ) )
 		{
-			if ( _wcsicmp( pElement->GetAttributeValue( L"language" ).c_str(), Settings.General.Language.c_str() ) == 0 )
+			if ( RazaStrICmp( pElement->GetAttributeValue( L"language" ).c_str(), Settings.General.Language.c_str() ) == 0 )
 			{
 				m_sTitle = pElement->GetValue();
 			}
@@ -387,33 +387,33 @@ BOOL CSchemaMember::LoadDisplay(const CXMLElement* pDisplay)
 	std::wstring strSearch	= pDisplay->GetAttributeValue( L"prompt" );
 	std::wstring strHidden	= pDisplay->GetAttributeValue( L"hidden" );	
 
-	if ( _wcsicmp( strHidden.c_str(), L"true" ) == 0 )
+	if ( RazaStrICmp( strHidden.c_str(), L"true" ) == 0 )
 	{
 		m_bHidden = TRUE;
 		strSearch = strColumn = L"false";
 	}
 
-	if ( _wcsicmp( strFormat.c_str(), L"timeMMSS" ) == 0 )
+	if ( RazaStrICmp( strFormat.c_str(), L"timeMMSS" ) == 0 )
 		m_nFormat = smfTimeMMSS;
-	else if ( _wcsicmp( strFormat.c_str(), L"timeHHMMSSdec" ) == 0 )
+	else if ( RazaStrICmp( strFormat.c_str(), L"timeHHMMSSdec" ) == 0 )
 		m_nFormat = smfTimeHHMMSSdec;
-	else if ( _wcsicmp( strFormat.c_str(), L"bitrate" ) == 0 )
+	else if ( RazaStrICmp( strFormat.c_str(), L"bitrate" ) == 0 )
 		m_nFormat = smfBitrate;
-	else if ( _wcsicmp( strFormat.c_str(), L"frequency" ) == 0 )
+	else if ( RazaStrICmp( strFormat.c_str(), L"frequency" ) == 0 )
 		m_nFormat = smfFrequency;
 	
-	if ( _wcsicmp( strAlign.c_str(), L"left" ) == 0 )
+	if ( RazaStrICmp( strAlign.c_str(), L"left" ) == 0 )
 		m_nColumnAlign = LVCFMT_LEFT;
-	else if ( _wcsicmp( strAlign.c_str(), L"center" ) == 0 )
+	else if ( RazaStrICmp( strAlign.c_str(), L"center" ) == 0 )
 		m_nColumnAlign = LVCFMT_CENTER;
-	else if ( _wcsicmp( strAlign.c_str(), L"right" ) == 0 )
+	else if ( RazaStrICmp( strAlign.c_str(), L"right" ) == 0 )
 		m_nColumnAlign = LVCFMT_RIGHT;
 	
-	if ( _wcsicmp( strColumn.c_str(), L"true" ) == 0 )
+	if ( RazaStrICmp( strColumn.c_str(), L"true" ) == 0 )
 	{
 	}
 	
-	if ( _wcsicmp( strSearch.c_str(), L"true" ) == 0 )
+	if ( RazaStrICmp( strSearch.c_str(), L"true" ) == 0 )
 	{
 		m_bPrompt = TRUE;
 	}

@@ -530,7 +530,7 @@ BOOL CDCClient::OnSupports(const std::string& strParams)
 		strFeatures = strFeatures.substr( std::min( size_t(  strFeature.length() + 1  ), strFeatures.size() ) );
 		if ( strFeature.empty() )
 			continue;
-		for ( auto& ch : strFeature ) ch = towlower( ch );
+		for ( auto& ch : strFeature ) ch = RazaToLower16( ch );
 		if ( std::find( m_oFeatures.begin(), m_oFeatures.end(), strFeature ) == m_oFeatures.end() )
 		{
 			m_oFeatures.push_back( strFeature );

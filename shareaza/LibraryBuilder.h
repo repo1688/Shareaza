@@ -1,10 +1,8 @@
 #pragma once
 
 #include "ThreadImpl.h"
-#include "LibraryBuilderInternals.h"
 
 class CLibraryFile;
-class CXMLElement;
 
 class CFileHash
 {
@@ -22,7 +20,7 @@ protected:
 	CMD5		m_pMD5;
 };
 
-class CLibraryBuilder : public CLibraryBuilderInternals
+class CLibraryBuilder
 {
 public:
 	CLibraryBuilder();
@@ -38,10 +36,6 @@ public:
 	std::wstring		GetCurrent() const;					// Hashing filename
 	size_t		GetRemaining() const;				// Hashing queue size
 	uint32_t		GetProgress() const;				// Hashing file progress (0..100%)
-
-	int32_t			SubmitMetadata(uint32_t nIndex, const wchar_t* pszSchemaURI, CXMLElement* pXML);
-	bool		SubmitCorrupted(uint32_t nIndex);
-
 
 private:
 	class CFileInfo
@@ -89,7 +83,7 @@ private:
 	// Returns 0 if no file available, sets m_sPath to current file and m_bThread to false if no files left.
 	uint32_t		GetNextFileToHash();
 	void		OnRun();
-	bool		HashFile(const wchar_t* szPath, HANDLE hFile);
+	bool		HashFile(const wchar_t* szPath, RazaFileHandle hFile);
 	bool		DetectVirtualFile(const wchar_t* szPath, HANDLE hFile, QWORD& nOffset, QWORD& nLength);
 	bool		DetectVirtualLAME(HANDLE hFile, QWORD& nOffset, QWORD& nLength);
 	bool		DetectVirtualAPEHeader(HANDLE hFile, QWORD& nOffset, QWORD& nLength);

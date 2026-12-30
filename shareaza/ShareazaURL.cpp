@@ -165,56 +165,56 @@ BOOL CShareazaURL::ParseRoot(const wchar_t* pszURL, BOOL bResolve)
 	{
 		return ParseFTPS( SkipSlashes( pszURL, 5 ), bResolve );
 	}
-	else if ( _wcsnicmp( pszURL, L"ed2kftp:", 8 ) == 0 )
+	else if ( RazaStrNICmp( pszURL, L"ed2kftp:", 8 ) == 0 )
 	{
 		return ParseED2KFTP( SkipSlashes( pszURL, 8 ), bResolve );
 	}
-	else if ( _wcsnicmp( pszURL, L"btc:", 4 ) == 0 )
+	else if ( RazaStrNICmp( pszURL, L"btc:", 4 ) == 0 )
 	{
 		return ParseBTC( SkipSlashes( pszURL, 4 ), bResolve );
 	}
-	else if ( _wcsnicmp( pszURL, L"magnet:", 7 ) == 0 )
+	else if ( RazaStrNICmp( pszURL, L"magnet:", 7 ) == 0 )
 	{
 		return ParseMagnet( SkipSlashes( pszURL, 7 ) );
 	}
-	else if ( _wcsnicmp( pszURL, L"foxy:", 5 ) == 0 )
+	else if ( RazaStrNICmp( pszURL, L"foxy:", 5 ) == 0 )
 	{
 		pszURL = SkipSlashes( pszURL, 5 );
-		if ( _wcsnicmp( pszURL, L"download?", 9 ) == 0 )			// Original
+		if ( RazaStrNICmp( pszURL, L"download?", 9 ) == 0 )			// Original
 		{
 			return ParseMagnet( pszURL + 9 );
 		}
-		else if ( _wcsnicmp( pszURL, L"download/?", 10 ) == 0 )	// "Fixed" by IE
+		else if ( RazaStrNICmp( pszURL, L"download/?", 10 ) == 0 )	// "Fixed" by IE
 		{
 			return ParseMagnet( pszURL + 10 );
 		}
 	}
-	else if (	_wcsnicmp( pszURL, L"shareaza:", 9 ) == 0 ||
-				_wcsnicmp( pszURL, L"gnutella:", 9 ) == 0 )
+	else if (	RazaStrNICmp( pszURL, L"shareaza:", 9 ) == 0 ||
+				RazaStrNICmp( pszURL, L"gnutella:", 9 ) == 0 )
 	{
 		return ParseShareaza( SkipSlashes( pszURL, 9 ) );
 	}
-	else if ( _wcsnicmp( pszURL, L"gnet:", 5 ) == 0 )
+	else if ( RazaStrNICmp( pszURL, L"gnet:", 5 ) == 0 )
 	{
 		return ParseShareaza( SkipSlashes( pszURL, 5 ) );
 	}
-	else if ( _wcsnicmp( pszURL, L"ed2k:", 5 ) == 0 )
+	else if ( RazaStrNICmp( pszURL, L"ed2k:", 5 ) == 0 )
 	{
 		return ParseDonkey( SkipSlashes( pszURL, 5 ) );
 	}
-	else if ( _wcsnicmp( pszURL, L"mp2p:", 5 ) == 0 )
+	else if ( RazaStrNICmp( pszURL, L"mp2p:", 5 ) == 0 )
 	{
 		return ParsePiolet( SkipSlashes( pszURL, 5 ) );
 	}
-	else if ( _wcsnicmp( pszURL, L"gwc:", 4 ) == 0 ||
-			  _wcsnicmp( pszURL, DSGnutellaUDPHC, wcslen(DSGnutellaUDPHC) ) == 0 ||
-			  _wcsnicmp( pszURL, DSGnutella2UDPKHL, wcslen(DSGnutella2UDPKHL) ) == 0 ||
-			  _wcsnicmp( pszURL, DSGnutellaTCP, wcslen(DSGnutellaTCP) ) == 0 ||
-			  _wcsnicmp( pszURL, DSGnutella2TCP, wcslen(DSGnutella2TCP) ) == 0 )
+	else if ( RazaStrNICmp( pszURL, L"gwc:", 4 ) == 0 ||
+			  RazaStrNICmp( pszURL, DSGnutellaUDPHC, wcslen(DSGnutellaUDPHC) ) == 0 ||
+			  RazaStrNICmp( pszURL, DSGnutella2UDPKHL, wcslen(DSGnutella2UDPKHL) ) == 0 ||
+			  RazaStrNICmp( pszURL, DSGnutellaTCP, wcslen(DSGnutellaTCP) ) == 0 ||
+			  RazaStrNICmp( pszURL, DSGnutella2TCP, wcslen(DSGnutella2TCP) ) == 0 )
 	{
 		return ParseShareaza( pszURL );
 	}
-	else if ( _wcsnicmp( pszURL, L"dchub:", 6 ) == 0 )
+	else if ( RazaStrNICmp( pszURL, L"dchub:", 6 ) == 0 )
 	{
 		return ParseDCHub( SkipSlashes( pszURL, 6 ), bResolve );
 	}
@@ -681,7 +681,7 @@ BOOL CShareazaURL::ParseMagnet(const wchar_t* pszURL)
 		if ( strKey.empty() || strValue.empty() )
 			continue;
 
-		for ( auto& ch : strKey ) ch = towlower( ch );
+		for ( auto& ch : strKey ) ch = RazaToLower16( ch );
 
 		if ( strKey == L"xt" ||	// "eXact Topic" (URN containing file hash)
 			 strKey == L"xs" ||	// "eXact Source" (p2p link)
@@ -785,7 +785,7 @@ BOOL CShareazaURL::ParseMagnet(const wchar_t* pszURL)
 			// Nodes are common
 			pTorrent->SetNode( strValue );
 		}
-		else if ( _wcsicmp( strKey.c_str(), L"br" ) == 0 )
+		else if ( RazaStrICmp( strKey.c_str(), L"br" ) == 0 )
 		{
 			QWORD nBitrate;
 			if ( swscanf_s( strValue.c_str(), L"%I64i", &nBitrate ) == 1 )
@@ -840,43 +840,43 @@ BOOL CShareazaURL::ParseShareaza(const wchar_t* pszURL)
 	{
 		return ParseShareazaHost( pszURL );
 	}
-	else if ( _wcsnicmp( pszURL, L"host:", 5 ) == 0 ||
-			  _wcsnicmp( pszURL, L"node:", 5 ) == 0 )
+	else if ( RazaStrNICmp( pszURL, L"host:", 5 ) == 0 ||
+			  RazaStrNICmp( pszURL, L"node:", 5 ) == 0 )
 	{
 		return ParseShareazaHost( SkipSlashes( pszURL, 5 ) );
 	}
-	else if ( _wcsnicmp( pszURL, L"hub:", 4 ) == 0 )
+	else if ( RazaStrNICmp( pszURL, L"hub:", 4 ) == 0 )
 	{
 		return ParseShareazaHost( SkipSlashes( pszURL, 4 ) );
 	}
-	else if ( _wcsnicmp( pszURL, L"server:", 7 ) == 0 )
+	else if ( RazaStrNICmp( pszURL, L"server:", 7 ) == 0 )
 	{
 		return ParseShareazaHost( SkipSlashes( pszURL, 7 ) );
 	}
-	else if ( _wcsnicmp( pszURL, L"browse:", 7 ) == 0 )
+	else if ( RazaStrNICmp( pszURL, L"browse:", 7 ) == 0 )
 	{
 		return ParseShareazaHost( SkipSlashes( pszURL, 7 ), TRUE );
 	}
-	else if ( _wcsnicmp( pszURL, L"gwc:", 4 ) == 0 )
+	else if ( RazaStrNICmp( pszURL, L"gwc:", 4 ) == 0 )
 	{
 		return ParseDiscovery( SkipSlashes( pszURL, 4 ), CDiscoveryService::dsWebCache );
 	}
-	else if ( _wcsnicmp( pszURL, L"meturl:", 7 ) == 0 )
+	else if ( RazaStrNICmp( pszURL, L"meturl:", 7 ) == 0 )
 	{
 		return ParseDiscovery( SkipSlashes( pszURL, 7 ), CDiscoveryService::dsServerMet );
 	}
-	else if ( _wcsnicmp( pszURL, DSGnutellaUDPHC, wcslen(DSGnutellaUDPHC) ) == 0 ||
-			  _wcsnicmp( pszURL, DSGnutella2UDPKHL, wcslen(DSGnutella2UDPKHL) ) == 0 ||
-			  _wcsnicmp( pszURL, DSGnutellaTCP, wcslen(DSGnutellaTCP) ) == 0 ||
-			  _wcsnicmp( pszURL, DSGnutella2TCP, wcslen(DSGnutella2TCP) ) == 0 )
+	else if ( RazaStrNICmp( pszURL, DSGnutellaUDPHC, wcslen(DSGnutellaUDPHC) ) == 0 ||
+			  RazaStrNICmp( pszURL, DSGnutella2UDPKHL, wcslen(DSGnutella2UDPKHL) ) == 0 ||
+			  RazaStrNICmp( pszURL, DSGnutellaTCP, wcslen(DSGnutellaTCP) ) == 0 ||
+			  RazaStrNICmp( pszURL, DSGnutella2TCP, wcslen(DSGnutella2TCP) ) == 0 )
 	{
 		return ParseDiscovery( pszURL, CDiscoveryService::dsGnutella );
 	}
-	else if ( _wcsnicmp( pszURL, L"url:", 4 ) == 0 )
+	else if ( RazaStrNICmp( pszURL, L"url:", 4 ) == 0 )
 	{
 		return Parse( SkipSlashes( pszURL, 4 ) );
 	}
-	else if ( _wcsnicmp( pszURL, L"btnode:", 7 ) == 0 )
+	else if ( RazaStrNICmp( pszURL, L"btnode:", 7 ) == 0 )
 	{
 		if ( ParseShareazaHost( SkipSlashes( pszURL, 7 ), FALSE, PROTOCOL_BT ) )
 		{
@@ -885,7 +885,7 @@ BOOL CShareazaURL::ParseShareaza(const wchar_t* pszURL)
 		}
 		return FALSE;
 	}
-	else if ( _wcsnicmp( pszURL, L"command:", 8 ) == 0 )
+	else if ( RazaStrNICmp( pszURL, L"command:", 8 ) == 0 )
 	{
 		m_sName = pszURL + 8;
 		if ( m_sName.empty() )
@@ -1021,28 +1021,28 @@ BOOL CShareazaURL::ParseDonkey(const wchar_t* pszURL)
 {
 	Clear();
 
-	if ( _wcsnicmp( pszURL, L"|file|", 6 ) == 0 )
+	if ( RazaStrNICmp( pszURL, L"|file|", 6 ) == 0 )
 	{
 		// ed2k://|file|Shareaza1600.exe|789544|3fb626ed1a9f4cb9921107f510148370|/
 		// ed2k://|file|Shareaza_2.1.0.0.exe|3304944|A63D221505E99043B7E7308C67F81986|h=XY5VGKFVGJFYWMOAR5XS44YCEPXSL2JZ|/|sources,1.2.3.4:5555|/
 
 		return ParseDonkeyFile( pszURL + 6 );
 	}
-	else if ( _wcsnicmp( pszURL, L"|server|", 8 ) == 0 )
+	else if ( RazaStrNICmp( pszURL, L"|server|", 8 ) == 0 )
 	{
 		// ed2k://|server|1.2.3.4|4661|/
 
 		return ParseDonkeyServer( pszURL + 8 );
 	}
-	else if ( _wcsnicmp( pszURL, L"|meturl|", 8 ) == 0 )
+	else if ( RazaStrNICmp( pszURL, L"|meturl|", 8 ) == 0 )
 	{
 		return ParseDiscovery( pszURL + 8, CDiscoveryService::dsServerMet );
 	}
-	else if ( _wcsnicmp( pszURL, L"|serverlist|", 12 ) == 0 )
+	else if ( RazaStrNICmp( pszURL, L"|serverlist|", 12 ) == 0 )
 	{
 		return ParseDiscovery( pszURL + 12, CDiscoveryService::dsServerMet );
 	}
-	else if ( _wcsnicmp( pszURL, L"|search|", 8 ) == 0 )
+	else if ( RazaStrNICmp( pszURL, L"|search|", 8 ) == 0 )
 	{
 		// ed2k://|search|Shareaza|/
 
@@ -1205,13 +1205,13 @@ BOOL CShareazaURL::ParsePiolet(const wchar_t* pszURL)
 {
 	Clear();
 
-	if ( _wcsnicmp( pszURL, L"file|", 5 ) == 0 )
+	if ( RazaStrNICmp( pszURL, L"file|", 5 ) == 0 )
 	{
 		// mp2p://file|Shareaza1600.exe|789544|3fb626ed1a9f4cb9921107f510148370/
 
 		return ParsePioletFile( pszURL + 5 );
 	}
-	else if ( _wcsnicmp( pszURL, L"|file|", 6 ) == 0 )
+	else if ( RazaStrNICmp( pszURL, L"|file|", 6 ) == 0 )
 	{
 		// mp2p://|file|Shareaza1600.exe|789544|3fb626ed1a9f4cb9921107f510148370/
 

@@ -15,12 +15,12 @@ inline bool validAndUnequal(QWORD nLeft, QWORD nRight)
 
 inline bool validAndEqual(const std::wstring& sLeft, const std::wstring& sRight)
 {
-	return ( sLeft.length() && sRight.length() && ! _wcsicmp( sLeft.c_str(), sRight.c_str() ) );
+	return ( sLeft.length() && sRight.length() && ! RazaStrICmp( sLeft.c_str(), sRight.c_str() ) );
 }
 
 inline bool validAndUnequal(const std::wstring& sLeft, const std::wstring& sRight)
 {
-	return ( sLeft.length() && sRight.length() && _wcsicmp( sLeft.c_str(), sRight.c_str() ) );
+	return ( sLeft.length() && sRight.length() && RazaStrICmp( sLeft.c_str(), sRight.c_str() ) );
 }
 
 // CShareazaFile

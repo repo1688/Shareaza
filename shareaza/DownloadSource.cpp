@@ -725,9 +725,9 @@ BOOL CDownloadSource::PushRequest()
 		if ( Network.SendPush( m_oGUID, m_nIndex ) )
 		{
 			std::wstring strAddr = WideFromAscii( inet_ntoa( m_pAddress ) );
-			for ( wchar_t& ch : strAddr ) ch = (wchar_t)towupper( ch );
+			for ( wchar_t& ch : strAddr ) ch = (wchar_t)RazaToUpper16( ch );
 			std::wstring strGUID = m_oGUID.toString< Hashes::base16Encoding >();
-			for ( wchar_t& ch : strGUID ) ch = (wchar_t)towupper( ch );
+			for ( wchar_t& ch : strGUID ) ch = (wchar_t)RazaToUpper16( ch );
 			m_tAttempt = uv_hrtime() + (uint64_t)Settings.Downloads.PushTimeout * 1000000ull;
 			return TRUE;
 		}
@@ -777,7 +777,7 @@ void CDownloadSource::SetAvailableRanges(const wchar_t* pszRanges)
     m_oAvailable.clear();
 	
 	if ( ! pszRanges || ! *pszRanges ) return;
-	if ( _wcsnicmp( pszRanges, L"bytes", 5 ) ) return;
+	if ( RazaStrNICmp( pszRanges, L"bytes", 5 ) ) return;
 	
 	std::wstring strRanges( pszRanges + 6 );
 	

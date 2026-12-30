@@ -41,34 +41,34 @@ inline bool ParsePASVArgs(const std::wstring& args, SOCKADDR_IN& host)
 	d = strValue.find( L',' );
 	if (d == -1)
 		return false;
-	host.sin_addr.S_un.S_un_b.s_b1 = (uint8_t) (_wtoi (strValue.substr( std::min( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff);
+	host.sin_addr.S_un.S_un_b.s_b1 = (uint8_t) (RazaStrToInt(strValue.substr( std::min( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff);
 	strValue = strValue.substr( std::min( size_t( d + 1 ), strValue.size() ) );
 	// h2
 	d = strValue.find( L',' );
 	if (d == -1)
 		return false;
-	host.sin_addr.S_un.S_un_b.s_b2 = (uint8_t) (_wtoi (strValue.substr( std::min( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff);
+	host.sin_addr.S_un.S_un_b.s_b2 = (uint8_t) (RazaStrToInt(strValue.substr( std::min( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff);
 	strValue = strValue.substr( std::min( size_t( d + 1 ), strValue.size() ) );
 	// h3
 	d = strValue.find( L',' );
 	if (d == -1)
 		return false;
-	host.sin_addr.S_un.S_un_b.s_b3 = (uint8_t) (_wtoi (strValue.substr( std::min( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff);
+	host.sin_addr.S_un.S_un_b.s_b3 = (uint8_t) (RazaStrToInt(strValue.substr( std::min( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff);
 	strValue = strValue.substr( std::min( size_t( d + 1 ), strValue.size() ) );
 	// h4
 	d = strValue.find( L',' );
 	if (d == -1)
 		return false;
-	host.sin_addr.S_un.S_un_b.s_b4 = (uint8_t) (_wtoi (strValue.substr( std::min( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff);
+	host.sin_addr.S_un.S_un_b.s_b4 = (uint8_t) (RazaStrToInt(strValue.substr( std::min( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff);
 	strValue = strValue.substr( std::min( size_t( d + 1 ), strValue.size() ) );
 	// p1
 	d = strValue.find( L',' );
 	if (d == -1)
 		return false;
-	host.sin_port = (uint8_t) (_wtoi (strValue.substr( std::min( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff);
+	host.sin_port = (uint8_t) (RazaStrToInt(strValue.substr( std::min( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff);
 	strValue = strValue.substr( std::min( size_t( d + 1 ), strValue.size() ) );
 	// p2
-	host.sin_port += (uint8_t) (_wtoi (strValue.c_str()) & 0xff) * 256;
+	host.sin_port += (uint8_t) (RazaStrToInt(strValue.c_str()) & 0xff) * 256;
 	return true;
 }
 

@@ -165,7 +165,7 @@ namespace Hashes
 			for ( size_t i = 0; i < numUrns; ++i )
 			{
 				if ( inputLen >= Descriptor::urns[ i ].minimumLength
-						&& _wcsnicmp( input, Descriptor::urns[ i ].signature,
+						&& RazaStrNICmp( input, Descriptor::urns[ i ].signature,
 								Descriptor::urns[ i ].signatureLength ) == 0 )
 				{
 					return fromString< encoding >( input + Descriptor::urns[ i ].hashOffset );

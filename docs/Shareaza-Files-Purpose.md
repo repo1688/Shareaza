@@ -1,6 +1,6 @@
 # Shareaza 文件用途清单（含下载/上传核心判定）
 
-> 扫描基线：`shareaza/` 下全部 `.cpp`/`.h`/`.hpp`/`.inl` 共 261 个文件，另附外部库与资源目录。
+> 扫描基线：`shareaza/` 下全部 `.cpp`/`.h`/`.hpp`/`.inl` 共 259 个文件，另附外部库与资源目录。
 > 仅做静态归属判定，未改动任何源码。
 
 ## 判定标准
@@ -27,8 +27,8 @@
 | 核心·上传 | 24 |
 | 核心·双向 | 42 |
 | 核心支撑 | 73 |
-| 非核心 | 88 |
-| 合计 | 267 |
+| 非核心 | 86 |
+| 合计 | 265 |
 
 ## 核心·下载（40）
 
@@ -228,7 +228,7 @@
 | `ZLibWarp.cpp` | CZLib：zlib 压缩/解压/校验包装 | 核心支撑 |
 | `ZLibWarp.h` | CZLib 声明 | 核心支撑 |
 
-## 非核心（88）
+## 非核心（86）
 
 | 文件 | 用途 | 下载/上传核心 |
 | --- | --- | --- |
@@ -253,8 +253,6 @@
 | `HubHorizon.h` | CHubHorizon* 声明 | 非核心 |
 | `Kademlia.cpp` | Kademlia DHT：节点表、查找、源/关键词发布 | 非核心 |
 | `Kademlia.h` | CKademlia 声明 | 非核心 |
-| `LibraryBuilderInternals.cpp` | 元数据解析内部实现（FLV/ID3/XML 等） | 非核心 |
-| `LibraryBuilderInternals.h` | CLibraryBuilderInternals 声明 | 非核心 |
 | `LibraryDictionary.cpp` | 媒体库关键词词典（供 G2 查询哈希与搜索使用） | 非核心 |
 | `LibraryDictionary.h` | CLibraryDictionary 声明 | 非核心 |
 | `LibraryFolders.cpp` | 共享文件夹集合管理与遍历 | 非核心 |

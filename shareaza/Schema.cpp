@@ -34,7 +34,7 @@ std::wstring CSchema::GetFilterSet() const
 			sFilters += L'|';
 		}
 	}
-	for ( auto& ch : sFilters ) ch = towlower( ch );
+	for ( auto& ch : sFilters ) ch = RazaToLower16( ch );
 	return sFilters;
 }
 
@@ -44,7 +44,7 @@ CSchemaMember* CSchema::GetWritableMember(const wchar_t* pszName) const
 
 	for ( CSchemaMember* pMember : m_pMembers )
 	{
-		if ( _wcsicmp( pMember->m_sName.c_str(), pszName ) == 0 ) return pMember;
+		if ( RazaStrICmp( pMember->m_sName.c_str(), pszName ) == 0 ) return pMember;
 	}
 	return NULL;
 }
@@ -164,8 +164,8 @@ BOOL CSchema::LoadPrimary(const CXMLElement* pRoot, const CXMLElement* pType)
 		const CXMLElement* pElement	= *pos++;
 		const std::wstring strElement = pElement->GetName();
 
-		if ( _wcsicmp( strElement.c_str(), L"attribute" ) == 0 ||
-			 _wcsicmp( strElement.c_str(), L"element" ) == 0 )
+		if ( RazaStrICmp( strElement.c_str(), L"attribute" ) == 0 ||
+			 RazaStrICmp( strElement.c_str(), L"element" ) == 0 )
 		{
 			CSchemaMember* pMember = new CSchemaMember( this );
 
@@ -179,7 +179,7 @@ BOOL CSchema::LoadPrimary(const CXMLElement* pRoot, const CXMLElement* pType)
 				return FALSE;
 			}
 		}
-		else if ( _wcsicmp( strElement.c_str(), L"all" ) == 0 )
+		else if ( RazaStrICmp( strElement.c_str(), L"all" ) == 0 )
 		{
 			if ( ! LoadPrimary( pRoot, pElement ) ) return FALSE;
 		}
@@ -198,10 +198,10 @@ const CXMLElement* CSchema::GetType(const CXMLElement* pRoot, const wchar_t* psz
 
 		const std::wstring strElement = pElement->GetName();
 
-		if ( _wcsicmp( strElement.c_str(), L"simpleType" ) == 0 ||
-			 _wcsicmp( strElement.c_str(), L"complexType" ) == 0 )
+		if ( RazaStrICmp( strElement.c_str(), L"simpleType" ) == 0 ||
+			 RazaStrICmp( strElement.c_str(), L"complexType" ) == 0 )
 		{
-			if ( _wcsicmp( pElement->GetAttributeValue( L"name", L"?" ).c_str(), pszName ) == 0 )
+			if ( RazaStrICmp( pElement->GetAttributeValue( L"name", L"?" ).c_str(), pszName ) == 0 )
 			{
 				return pElement;
 			}
@@ -233,9 +233,9 @@ BOOL CSchema::LoadDescriptor(const wchar_t* pszFile)
 		if ( pElement->IsNamed( L"object" ) )
 		{
 			const std::wstring strType = pElement->GetAttributeValue( L"type" );
-			if ( _wcsicmp( strType.c_str(), L"file" ) == 0 )
+			if ( RazaStrICmp( strType.c_str(), L"file" ) == 0 )
 				m_nType = stFile;
-			else if ( _wcsicmp( strType.c_str(), L"folder" ) == 0 || _wcsicmp( strType.c_str(), L"album" ) == 0 )
+			else if ( RazaStrICmp( strType.c_str(), L"folder" ) == 0 || RazaStrICmp( strType.c_str(), L"album" ) == 0 )
 				m_nType = stFolder;
 			
 			if ( pElement->GetAttribute( L"private" ) ) m_bPrivate = TRUE;
@@ -275,7 +275,7 @@ void CSchema::LoadDescriptorTitles(const CXMLElement* pElement)
 
 		if ( pTitle->IsNamed( L"title" ) )
 		{
-			if ( _wcsicmp( pTitle->GetAttributeValue( L"language" ).c_str(), Settings.General.Language.c_str() ) == 0 )
+			if ( RazaStrICmp( pTitle->GetAttributeValue( L"language" ).c_str(), Settings.General.Language.c_str() ) == 0 )
 			{
 				m_sTitle = pTitle->GetValue();
 				break;
@@ -336,7 +336,7 @@ void CSchema::LoadDescriptorTypeFilter(const CXMLElement* pElement)
 	{
 		const CXMLElement* pType = *pos++;
 
-		if ( _wcsicmp( pType->GetName().c_str(), L"type" ) == 0 )
+		if ( RazaStrICmp( pType->GetName().c_str(), L"type" ) == 0 )
 		{
 			m_pTypeFilters[  pType->GetAttributeValue( L"extension" ) ] =  TRUE ;
 		}
@@ -349,7 +349,7 @@ void CSchema::LoadDescriptorHeaderContent(const CXMLElement* pElement)
 	{
 		const CXMLElement* pXML = *pos++;
 		
-		BOOL bLanguage = _wcsicmp( pXML->GetAttributeValue( L"language" ).c_str(), Settings.General.Language.c_str() ) == 0;
+		BOOL bLanguage = RazaStrICmp( pXML->GetAttributeValue( L"language" ).c_str(), Settings.General.Language.c_str() ) == 0;
 
 		if ( pXML->IsNamed( L"title" ) )
 		{
@@ -437,9 +437,9 @@ BOOL CSchema::Validate(CXMLElement* pXML, BOOL bFix) const
 		}
 		else if ( pMember->m_bBoolean )
 		{
-			if ( str == L"1" || _wcsicmp( str.c_str(), L"true" ) == 0 )
+			if ( str == L"1" || RazaStrICmp( str.c_str(), L"true" ) == 0 )
 				str = L"true";
-			else if ( str == L"0" || _wcsicmp( str.c_str(), L"false" ) == 0 )
+			else if ( str == L"0" || RazaStrICmp( str.c_str(), L"false" ) == 0 )
 				str = L"false";
 			else if ( !bFix ) return FALSE;
 			pMember->SetValueTo( pBody );

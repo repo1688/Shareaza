@@ -394,7 +394,7 @@ BOOL CSecureRule::FromXML(CXMLElement* pXML)
 
 	std::wstring strType = pXML->GetAttributeValue( L"type" );
 
-	if ( _wcsicmp( strType.c_str(), L"address" ) == 0 )
+	if ( RazaStrICmp( strType.c_str(), L"address" ) == 0 )
 	{
 		int32_t x[4];
 
@@ -414,18 +414,18 @@ BOOL CSecureRule::FromXML(CXMLElement* pXML)
 			m_nMask[2] = (uint8_t)x[2]; m_nMask[3] = (uint8_t)x[3];
 		}
 	}
-	else if ( _wcsicmp( strType.c_str(), L"ipv6address" ) == 0 )
+	else if ( RazaStrICmp( strType.c_str(), L"ipv6address" ) == 0 )
 	{
 		m_nType = srAddressIPv6;
 		SetIPv6( pXML->GetAttributeValue( L"address" ) );
 	}
-	else if ( _wcsicmp( strType.c_str(), L"content" ) == 0 )
+	else if ( RazaStrICmp( strType.c_str(), L"content" ) == 0 )
 	{
 		m_nType = srContentAny;
 		std::wstring strMatch = pXML->GetAttributeValue( L"match" );
-		if ( _wcsicmp( strMatch.c_str(), L"all" ) == 0 )
+		if ( RazaStrICmp( strMatch.c_str(), L"all" ) == 0 )
 			m_nType = srContentAll;
-		else if ( _wcsicmp( strMatch.c_str(), L"regexp" ) == 0 )
+		else if ( RazaStrICmp( strMatch.c_str(), L"regexp" ) == 0 )
 			m_nType = srContentRegExp;
 		SetContentWords( pXML->GetAttributeValue( L"content" ) );
 		if ( m_pContent == NULL ) return FALSE;
@@ -437,15 +437,15 @@ BOOL CSecureRule::FromXML(CXMLElement* pXML)
 
 	std::wstring strAction = pXML->GetAttributeValue( L"action" );
 
-	if ( _wcsicmp( strAction.c_str(), L"null" ) == 0 )
+	if ( RazaStrICmp( strAction.c_str(), L"null" ) == 0 )
 	{
 		m_nAction = srNull;
 	}
-	else if ( _wcsicmp( strAction.c_str(), L"accept" ) == 0 )
+	else if ( RazaStrICmp( strAction.c_str(), L"accept" ) == 0 )
 	{
 		m_nAction = srAccept;
 	}
-	else if ( _wcsicmp( strAction.c_str(), L"deny" ) == 0 || strAction.empty() )
+	else if ( RazaStrICmp( strAction.c_str(), L"deny" ) == 0 || strAction.empty() )
 	{
 		m_nAction = srDeny;
 	}
@@ -457,11 +457,11 @@ BOOL CSecureRule::FromXML(CXMLElement* pXML)
 	std::wstring strExpire = pXML->GetAttributeValue( L"expire" );
 	m_nExpire = srIndefinite;
 
-	if ( _wcsicmp( strExpire.c_str(), L"session" ) == 0 )
+	if ( RazaStrICmp( strExpire.c_str(), L"session" ) == 0 )
 	{
 		m_nExpire = srSession;
 	}
-	else if ( _wcsicmp( strExpire.c_str(), L"indefinite" ) != 0 )
+	else if ( RazaStrICmp( strExpire.c_str(), L"indefinite" ) != 0 )
 	{
 		swscanf_s( strExpire.c_str(), L"%lu", &m_nExpire );
 	}

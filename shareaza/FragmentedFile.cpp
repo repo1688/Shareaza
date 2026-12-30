@@ -152,11 +152,11 @@ BOOL CFragmentedFile::Open(const wchar_t* pszFile, QWORD nOffset, QWORD nLength,
 
 	// Guess existing path
 	std::wstring& strPath = (*pItr).m_sPath;
-	if ( GetFileAttributes( ( L"\\\\?\\" + strPath ).c_str() ) == INVALID_FILE_ATTRIBUTES )
+	if ( GetFileAttributes( ( RazaLongPathPrefix + strPath ).c_str() ) == INVALID_FILE_ATTRIBUTES )
 	{
 		const std::wstring strFileName = PathFindFileName( strPath.c_str() );
 		const std::wstring strIncompletePath = Settings.Downloads.IncompletePath + L"\\" + strFileName;
-		if ( GetFileAttributes( ( L"\\\\?\\" + strIncompletePath ).c_str() ) != INVALID_FILE_ATTRIBUTES )
+		if ( GetFileAttributes( ( RazaLongPathPrefix + strIncompletePath ).c_str() ) != INVALID_FILE_ATTRIBUTES )
 		{
 			strPath = strIncompletePath;
 		}
@@ -164,8 +164,8 @@ BOOL CFragmentedFile::Open(const wchar_t* pszFile, QWORD nOffset, QWORD nLength,
 		{
 			if ( m_pDownload )
 			{
-				const std::wstring strSDPath = m_pDownload->m_sPath.substr( 0,  m_pDownload->m_sPath.rfind(  L'\\'  ) + 1  ) + strFileName;
-				if ( GetFileAttributes( ( L"\\\\?\\" + strSDPath ).c_str() ) != INVALID_FILE_ATTRIBUTES )
+				const std::wstring strSDPath = m_pDownload->m_sPath.substr( 0,  m_pDownload->m_sPath.rfind(  RazaPathSep  ) + 1  ) + strFileName;
+				if ( GetFileAttributes( ( RazaLongPathPrefix + strSDPath ).c_str() ) != INVALID_FILE_ATTRIBUTES )
 				{
 					strPath = strSDPath;
 				}
@@ -234,7 +234,7 @@ BOOL CFragmentedFile::Open(const CShareazaFile* pSHFile, BOOL bWrite)
 		strSource = std::format( L"{}\\{}.partial", 
 			Settings.Downloads.IncompletePath.c_str(),  pSHFile->GetFilename().c_str()  );
 	}
-	else if ( GetFileAttributes( ( std::wstring( L"\\\\?\\" ) + pSHFile->m_sPath ).c_str() ) != INVALID_FILE_ATTRIBUTES )
+	else if ( GetFileAttributes( ( std::wstring( RazaLongPathPrefix ) + pSHFile->m_sPath ).c_str() ) != INVALID_FILE_ATTRIBUTES )
 	{
 		// Use specified file path
 		strSource = pSHFile->m_sPath;
@@ -342,7 +342,7 @@ BOOL CFragmentedFile::FindByPath(const std::wstring& sPath) const
 	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	for ( CVirtualFile::const_iterator i = m_oFile.begin(); i != m_oFile.end(); ++i )
-		if ( ! _wcsicmp( (*i).m_sPath.c_str(), sPath.c_str() ) )
+		if ( ! RazaStrICmp( (*i).m_sPath.c_str(), sPath.c_str() ) )
 			// Our subfile
 			return TRUE;
 
@@ -588,10 +588,10 @@ uint32_t CFragmentedFile::Move(uint32_t nIndex, const wchar_t* pszDestination, L
 	assert( ! sName.empty() );
 
 	std::wstring strTarget( std::wstring( pszDestination ) + L"\\" + sName );
-	std::wstring strTargetDir = strTarget.substr( 0,  strTarget.rfind(  L'\\'  ) + 1  );
-	const BOOL bIsFolder = ( sName[  sName.length() - 1  ] == L'\\' );
+	std::wstring strTargetDir = strTarget.substr( 0,  strTarget.rfind(  RazaPathSep  ) + 1  );
+	const BOOL bIsFolder = ( sName[  sName.length() - 1  ] == RazaPathSep );
 
-	if ( ! _wcsicmp( strTarget.c_str(), sPath.c_str() ) )
+	if ( ! RazaStrICmp( strTarget.c_str(), sPath.c_str() ) )
 		// Already moved
 		return ERROR_SUCCESS;
 
@@ -604,7 +604,7 @@ uint32_t CFragmentedFile::Move(uint32_t nIndex, const wchar_t* pszDestination, L
 	theApp.OnRename( sPath.c_str() );
 
 	// Create directory for file recursively
-	BOOL bSuccess = CreateDirectory( ( strTarget.substr( 0,  strTarget.rfind(  L'\\'  )  ) ).c_str() );
+	BOOL bSuccess = CreateDirectory( ( strTarget.substr( 0,  strTarget.rfind(  RazaPathSep  )  ) ).c_str() );
 	uint32_t dwError = ::GetLastError();
 	if ( bSuccess )
 	{
@@ -642,8 +642,8 @@ uint32_t CFragmentedFile::Move(uint32_t nIndex, const wchar_t* pszDestination, L
 			}
 
 			// Move/copy file using very long filenames
-			bSuccess = MoveFileWithProgress( ( std::wstring( L"\\\\?\\" ) + sPath ).c_str(),
-				( std::wstring( L"\\\\?\\" ) + strTarget ).c_str(), lpProgressRoutine, pTask,
+			bSuccess = MoveFileWithProgress( ( std::wstring( RazaLongPathPrefix ) + sPath ).c_str(),
+				( std::wstring( RazaLongPathPrefix ) + strTarget ).c_str(), lpProgressRoutine, pTask,
 				MOVEFILE_REPLACE_EXISTING | MOVEFILE_COPY_ALLOWED | MOVEFILE_WRITE_THROUGH );
 		}
 		dwError = ::GetLastError();

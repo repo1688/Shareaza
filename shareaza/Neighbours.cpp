@@ -91,7 +91,7 @@ std::wstring CNeighbours::GetNeighbourList(const wchar_t* szFormat) const
 			uint32_t nTime = ( tNow - pNeighbour->m_tConnected ) / 1000000000ull;
 
 			strNode.resize( 512 );
-			int nWritten = _snwprintf_s( &strNode[ 0 ], strNode.size(), _TRUNCATE, szFormat,
+			int nWritten = swprintf( &strNode[ 0 ], strNode.size(), szFormat,
 				pNeighbour->m_sAddress.c_str(), htons( pNeighbour->m_pHost.sin_port ),
 				pNeighbour->m_sAddress.c_str(), htons( pNeighbour->m_pHost.sin_port ),
 				nTime / 3600, ( nTime % 3600 ) / 60, nTime % 60,
@@ -101,7 +101,7 @@ std::wstring CNeighbours::GetNeighbourList(const wchar_t* szFormat) const
 			while ( nWritten == -1 )
 			{
 				strNode.resize( strNode.size() * 2 );
-				nWritten = _snwprintf_s( &strNode[ 0 ], strNode.size(), _TRUNCATE, szFormat,
+				nWritten = swprintf( &strNode[ 0 ], strNode.size(), szFormat,
 					pNeighbour->m_sAddress.c_str(), htons( pNeighbour->m_pHost.sin_port ),
 					pNeighbour->m_sAddress.c_str(), htons( pNeighbour->m_pHost.sin_port ),
 					nTime / 3600, ( nTime % 3600 ) / 60, nTime % 60,

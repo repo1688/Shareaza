@@ -180,24 +180,24 @@ BOOL CUploadTransferHTTP::OnHeaderLine(std::wstring& strHeader, std::wstring& st
 	if ( ! CUploadTransfer::OnHeaderLine( strHeader, strValue ) )
 		return FALSE;
 
-	if ( _wcsicmp( strHeader.c_str(), L"Connection" ) == 0 )
+	if ( RazaStrICmp( strHeader.c_str(), L"Connection" ) == 0 )
 	{
-		if ( _wcsicmp( strValue.c_str(), L"Keep-Alive" ) == 0 ) m_bKeepAlive = TRUE;
-		if ( _wcsicmp( strValue.c_str(), L"close" ) == 0 ) m_bKeepAlive = FALSE;
+		if ( RazaStrICmp( strValue.c_str(), L"Keep-Alive" ) == 0 ) m_bKeepAlive = TRUE;
+		if ( RazaStrICmp( strValue.c_str(), L"close" ) == 0 ) m_bKeepAlive = FALSE;
 		m_bConnectHdr = TRUE;
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"Accept" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"Accept" ) == 0 )
 	{
 		if ( StrIStr( strValue.c_str(), L"application/x-gnutella-packets" ) ) m_nAccept = 1;
 		if ( StrIStr( strValue.c_str(), L"application/x-gnutella2" ) ) m_nAccept = 2;
 		if ( StrIStr( strValue.c_str(), L"application/x-shareaza" ) ) m_nAccept = 2;
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"Accept-Encoding" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"Accept-Encoding" ) == 0 )
 	{
 		if ( StrIStr( strValue.c_str(), L"deflate" ) ) m_bDeflate = TRUE;
 		if ( Settings.Uploads.AllowBackwards && StrIStr( strValue.c_str(), L"backwards" ) ) m_bBackwards = TRUE;
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"Range" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"Range" ) == 0 )
 	{
 		QWORD nFrom = 0, nTo = 0;
 
@@ -214,22 +214,22 @@ BOOL CUploadTransferHTTP::OnHeaderLine(std::wstring& strHeader, std::wstring& st
 			m_bRange	= TRUE;
 		}
 	}
-	else if (	_wcsicmp( strHeader.c_str(), L"X-Gnutella-Content-URN" ) == 0 ||
-				_wcsicmp( strHeader.c_str(), L"X-Content-URN" ) == 0 ||
-				_wcsicmp( strHeader.c_str(), L"Content-URN" ) == 0 )
+	else if (	RazaStrICmp( strHeader.c_str(), L"X-Gnutella-Content-URN" ) == 0 ||
+				RazaStrICmp( strHeader.c_str(), L"X-Content-URN" ) == 0 ||
+				RazaStrICmp( strHeader.c_str(), L"Content-URN" ) == 0 )
 	{
 		HashesFromURN( strValue.c_str() );
 		m_nGnutella |= 1;
 	}
-	else if (	_wcsicmp( strHeader.c_str(), L"X-Gnutella-Alternate-Location" ) == 0 ||
-				_wcsicmp( strHeader.c_str(), L"Alt-Location" ) == 0 ||
-				_wcsicmp( strHeader.c_str(), L"X-Alt" ) == 0 )
+	else if (	RazaStrICmp( strHeader.c_str(), L"X-Gnutella-Alternate-Location" ) == 0 ||
+				RazaStrICmp( strHeader.c_str(), L"Alt-Location" ) == 0 ||
+				RazaStrICmp( strHeader.c_str(), L"X-Alt" ) == 0 )
 	{
 		if ( Settings.Library.SourceMesh )
 			m_sLocations = strValue;
 		m_nGnutella |= 1;
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"X-NAlt" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"X-NAlt" ) == 0 )
 	{
 		// Dead alt-sources
 		const wchar_t* pszURN = m_sRequest.c_str() + 13;
@@ -246,32 +246,32 @@ BOOL CUploadTransferHTTP::OnHeaderLine(std::wstring& strHeader, std::wstring& st
 		}
 		m_nGnutella |= 1;
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"X-Node" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"X-Node" ) == 0 )
 	{
 		m_bNotShareaza = TRUE; // Shareaza doesn't send this header
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"X-Queue" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"X-Queue" ) == 0 )
 	{
 		m_bQueueMe = TRUE;
 		m_nGnutella |= 1;
 		if ( strValue == L"1.0" ) m_bNotShareaza = TRUE;			// Shareaza doesn't send this value
 	}
-	else if (	_wcsicmp( strHeader.c_str(), L"X-Nick" ) == 0 ||
-				_wcsicmp( strHeader.c_str(), L"X-Name" ) == 0 ||
-				_wcsicmp( strHeader.c_str(), L"X-UserName" ) == 0 )
+	else if (	RazaStrICmp( strHeader.c_str(), L"X-Nick" ) == 0 ||
+				RazaStrICmp( strHeader.c_str(), L"X-Name" ) == 0 ||
+				RazaStrICmp( strHeader.c_str(), L"X-UserName" ) == 0 )
 	{
 		m_sRemoteNick = URLDecode( strValue.c_str() );
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"X-Features" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"X-Features" ) == 0 )
 	{
 		if ( StrIStr( strValue.c_str(), L"g2/" ) != NULL ) m_nGnutella |= 2;
 		if ( StrIStr( strValue.c_str(), L"gnet2/" ) != NULL ) m_nGnutella |= 2;
 		if ( StrIStr( strValue.c_str(), L"gnutella2/" ) != NULL ) m_nGnutella |= 2;
 		if ( m_nGnutella == 0 ) m_nGnutella = 1;
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"X-PAlt" ) == 0 ||
-			  _wcsicmp( strHeader.c_str(), L"FP-1a" ) == 0 ||
-			  _wcsicmp( strHeader.c_str(), L"FP-Auth-Challenge" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"X-PAlt" ) == 0 ||
+			  RazaStrICmp( strHeader.c_str(), L"FP-1a" ) == 0 ||
+			  RazaStrICmp( strHeader.c_str(), L"FP-Auth-Challenge" ) == 0 )
 	{
 		m_nGnutella |= 1;
 	}
@@ -518,7 +518,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 			if ( bByIndex )
 			{
 				pFile = Library.LookupFile( nIndex, TRUE, TRUE );
-				if ( pFile && _wcsicmp( pFile->m_sName.c_str(), strFile.c_str() ) )
+				if ( pFile && RazaStrICmp( pFile->m_sName.c_str(), strFile.c_str() ) )
 					pFile = NULL;
 			}
 			if ( ! pFile )

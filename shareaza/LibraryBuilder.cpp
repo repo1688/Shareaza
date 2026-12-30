@@ -88,7 +88,7 @@ bool CLibraryBuilder::Add(const CLibraryFile* pFile)
 		if ( FindFileInfo( nIndex ) == m_pFiles.end() )
 		{
 			// Check current file
-			if ( _wcsicmp( m_sPath.c_str(), sPath.c_str() ) != 0 )
+			if ( RazaStrICmp( m_sPath.c_str(), sPath.c_str() ) != 0 )
 			{
 				m_pFiles.push_back( nIndex );
 				BeginThread( "LibraryBuilder", m_bPriority ? THREAD_PRIORITY_BELOW_NORMAL : THREAD_PRIORITY_IDLE );
@@ -126,7 +126,7 @@ void CLibraryBuilder::Remove(const CLibraryFile* pFile)
 		{
 			std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
-			if ( m_nProgress == 100 || _wcsicmp( m_sPath.c_str(), sPath.c_str() ) != 0 || theApp.m_bClosing )
+			if ( m_nProgress == 100 || RazaStrICmp( m_sPath.c_str(), sPath.c_str() ) != 0 || theApp.m_bClosing )
 				break;
 
 			::SetEvent( m_oSkip );
@@ -160,7 +160,7 @@ void CLibraryBuilder::Remove(const wchar_t* szPath)
 		{
 			std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
-			if ( m_nProgress == 100 || _wcsicmp( m_sPath.c_str(), szPath ) != 0 )
+			if ( m_nProgress == 100 || RazaStrICmp( m_sPath.c_str(), szPath ) != 0 )
 				break;
 
 			::SetEvent( m_oSkip );
@@ -329,7 +329,7 @@ uint32_t CLibraryBuilder::GetNextFileToHash()
 			WIN32_FILE_ATTRIBUTE_DATA wfad;
 			if ( GetFileAttributesEx( sPath.c_str(), GetFileExInfoStandard, &wfad ) )
 			{
-				int32_t nSlash = sPath.rfind(  L'\\'  );
+				int32_t nSlash = sPath.rfind(  RazaPathSep  );
 				if ( CLibrary::IsBadFile( ( sPath.substr( std::min( size_t(  nSlash + 1  ), sPath.size() ) ) ).c_str(), ( sPath.substr( 0,  nSlash  ) ).c_str(), wfad.dwFileAttributes ) )
 				{
 					// Remove bad file
@@ -420,29 +420,23 @@ void CLibraryBuilder::OnRun()
 
 		if ( uint32_t nIndex = GetNextFileToHash() )
 		{
-			HANDLE hFile = CreateFile( ( std::wstring( L"\\\\?\\" ) + m_sPath ).c_str(), GENERIC_READ,
+#if defined(_WIN32)
+			HANDLE hFile = CreateFile( ( std::wstring( RazaLongPathPrefix ) + m_sPath ).c_str(), GENERIC_READ,
 				FILE_SHARE_READ | FILE_SHARE_DELETE, NULL,
 				OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL );
 			VerifyFileAccess( hFile, m_sPath.c_str() );
-			if ( hFile != INVALID_HANDLE_VALUE )
+			const bool bOpened = ( hFile != INVALID_HANDLE_VALUE );
+#else
+			RazaFileHandle hFile = ::open( RazaUtf16ToUtf8( m_sPath.c_str() ).c_str(), O_RDONLY | O_CLOEXEC );
+			const bool bOpened = ( hFile >= 0 );
+#endif
+			if ( bOpened )
 			{
 
 				// ToDo: We need MD5 hash of the audio file without tags...
 				if ( HashFile( m_sPath.c_str(), hFile ) )
 				{
 					nAttempts = 0;
-					SetFilePointer( hFile, 0, NULL, FILE_BEGIN );
-
-					ExtractProperties( nIndex, m_sPath );
-
-					try
-					{
-						ExtractMetadata( nIndex, m_sPath, hFile );
-					}
-					catch ( const CRazaException& )
-					{
-			// Ignore parse errors (malformed data)
-		}
 
 					// Done
 					Remove( nIndex );
@@ -458,12 +452,21 @@ void CLibraryBuilder::OnRun()
 						Skip( nIndex );
 				}
 
+#if defined(_WIN32)
 				CloseHandle( hFile );
+#else
+				::close( hFile );
+#endif
 			}
 			else
 			{
+#if defined(_WIN32)
 				uint32_t err = GetLastError();
 				if ( err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND )
+#else
+				int err = errno;
+				if ( err == ENOENT || err == ENOTDIR )
+#endif
 					// Fatal error
 					Remove( nIndex );
 				else
@@ -493,11 +496,17 @@ void CLibraryBuilder::OnRun()
 
 #define MAX_HASH_BUFFER_SIZE	1024ul*256ul	// 256 Kb
 
-bool CLibraryBuilder::HashFile(const wchar_t* szPath, HANDLE hFile)
+bool CLibraryBuilder::HashFile(const wchar_t* szPath, RazaFileHandle hFile)
 {
+#if defined(_WIN32)
 	uint32_t nSizeHigh	= 0;
 	uint32_t nSizeLow	= GetFileSize( hFile, (LPDWORD)&nSizeHigh );
 	QWORD nFileSize	= (QWORD)nSizeLow | ( (QWORD)nSizeHigh << 32 );
+#else
+	struct stat st = {};
+	if ( fstat( hFile, &st ) != 0 ) return false;
+	QWORD nFileSize = static_cast< QWORD >( st.st_size );
+#endif
 	QWORD nFileBase	= 0;
 
 	bool bVirtual = false;
@@ -505,9 +514,14 @@ bool CLibraryBuilder::HashFile(const wchar_t* szPath, HANDLE hFile)
 	if ( Settings.Library.VirtualFiles )
 		bVirtual = DetectVirtualFile( szPath, hFile, nFileBase, nFileSize );
 
+#if defined(_WIN32)
 	nSizeLow	= (uint32_t)( nFileBase & 0xFFFFFFFF );
 	nSizeHigh	= (uint32_t)( nFileBase >> 32 );
 	SetFilePointer( hFile, nSizeLow, (PLONG)&nSizeHigh, FILE_BEGIN );
+#else
+	if ( nFileBase > 0 )
+		::lseek( hFile, static_cast< off_t >( nFileBase ), SEEK_SET );
+#endif
 
 	CFileHash oFileHash( nFileSize );
 
@@ -520,10 +534,16 @@ bool CLibraryBuilder::HashFile(const wchar_t* szPath, HANDLE hFile)
 		m_nReaded = 0;
 	}
 
+#if defined(_WIN32)
 	void* pBuffer = VirtualAlloc( NULL, MAX_HASH_BUFFER_SIZE, MEM_COMMIT, PAGE_READWRITE );
 
 	if ( theApp.m_bIsVistaOrNewer && ! m_bPriority )
 		::SetThreadPriority( GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN );
+#else
+	void* pBuffer = nullptr;
+	if ( ::posix_memalign( &pBuffer, 4096, MAX_HASH_BUFFER_SIZE ) != 0 )
+		return false;
+#endif
 
 	uint32_t nBlock;
 	QWORD nLength = nFileSize;
@@ -542,8 +562,15 @@ bool CLibraryBuilder::HashFile(const wchar_t* szPath, HANDLE hFile)
 			break;
 
 		// Exit loop on read error
+#if defined(_WIN32)
 		if( !::ReadFile( hFile, pBuffer, nBlock, (LPDWORD)&nBlock, NULL ) )
 			break;
+#else
+		const ssize_t nRead = ::read( hFile, pBuffer, nBlock );
+		if ( nRead <= 0 )
+			break;
+		nBlock = static_cast< uint32_t >( nRead );
+#endif
 
 		nCurrent = uv_hrtime();
 		m_nElapsed += (int64_t)( ( nCurrent - m_nLastCall ) / 1000ull );	// mks
@@ -583,15 +610,21 @@ bool CLibraryBuilder::HashFile(const wchar_t* szPath, HANDLE hFile)
 		nLength -= nBlock;
 	}
 
+#if defined(_WIN32)
 	if ( theApp.m_bIsVistaOrNewer )
 		::SetThreadPriority( GetCurrentThread(), THREAD_MODE_BACKGROUND_END );
+#endif
 
 	{
 		std::lock_guard< decltype(m_pSection) > pLock( m_pSection );
 		m_nProgress = 100ul;
 	}
 
+#if defined(_WIN32)
 	VirtualFree( pBuffer, 0, MEM_RELEASE );
+#else
+	free( pBuffer );
+#endif
 
 	if ( nLength )
 		return false;
@@ -644,81 +677,6 @@ bool CLibraryBuilder::HashFile(const wchar_t* szPath, HANDLE hFile)
 	Library.Update();
 
 	return true;
-}
-
-//////////////////////////////////////////////////////////////////////
-// CLibraryBuilder metadata submission (threaded)
-
-int32_t CLibraryBuilder::SubmitMetadata(uint32_t nIndex, const wchar_t* pszSchemaURI, CXMLElement* pXMLElement)
-{
-	if ( ! pXMLElement )
-		return 0;
-
-	CXMLElement* pXML = pXMLElement;
-
-	if ( pXML->GetAttributeCount() == 0 && pXML->GetElementCount() == 0 )
-	{
-		delete pXML;
-		return 0;
-	}
-
-	if ( pszSchemaURI == NULL )
-	{
-		delete pXML;
-		return 0;
-	}
-
-	CSchemaPtr pSchema = SchemaCache.Get( pszSchemaURI );
-	if ( pSchema == NULL )
-	{
-		delete pXML;
-		return 0;
-	}
-
-	// Validate schema
-	CXMLElement* pBase = pSchema->Instantiate( true );
-	pBase->AddElement( pXML );
-	BOOL bValid = pSchema->Validate( pBase, true );
-	pXML->Detach();
-	delete pBase;
-	if ( ! bValid )
-	{
-		delete pXML;
-		return 0;
-	}
-
-	int32_t nAttributeCount = pXML->GetAttributeCount();
-
-	std::lock_guard< decltype(Library.m_pSection) > oLibraryLock( Library.m_pSection );
-	if ( CLibraryFile* pFile = Library.LookupFile( nIndex ) )
-	{
-		BOOL bMetadataAuto = pFile->m_bMetadataAuto;
-		BOOL bMerged = pFile->MergeMetadata( pXML, TRUE );
-		if ( bMerged )
-		{
-			if ( bMetadataAuto )
-				pFile->m_bMetadataAuto = TRUE;
-			Library.Update();
-		}
-	}
-
-	delete pXML;
-	return nAttributeCount;
-}
-
-//////////////////////////////////////////////////////////////////////
-// CLibraryBuilder bogus/corrupted state submission (threaded)
-
-bool CLibraryBuilder::SubmitCorrupted(uint32_t nIndex)
-{
-	std::lock_guard< decltype(Library.m_pSection) > oLibraryLock( Library.m_pSection );
-	if ( CLibraryFile* pFile = Library.LookupFile( nIndex ) )
-	{
-		pFile->m_bBogus = TRUE;
-		return true;
-	}
-
-	return false;
 }
 
 //////////////////////////////////////////////////////////////////////

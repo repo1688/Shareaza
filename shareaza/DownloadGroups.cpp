@@ -72,7 +72,7 @@ CDownloadGroup* CDownloadGroups::Add(const wchar_t* pszName, BOOL bTemporary, BO
 	{
 		for ( CDownloadGroup* pGroup : m_pList )
 		{
-			if ( ! _wcsicmp( pGroup->m_sName.c_str(), pszName ) )
+			if ( ! RazaStrICmp( pGroup->m_sName.c_str(), pszName ) )
 			{
 				return pGroup;
 			}

@@ -55,7 +55,7 @@ protected:
 
 		inline bool Equals(const wchar_t* pszFile) const
 		{
-			return ! _wcsicmp( m_sPath.c_str(), pszFile );
+			return ! RazaStrICmp( m_sPath.c_str(), pszFile );
 		}
 
 		inline bool Less(const CVirtualFilePart& p) const
@@ -94,7 +94,15 @@ protected:
 		{
 			if ( p.m_pFile )
 			{
-				FlushFileBuffers( p.m_pFile->GetHandle() );
+				RazaFileHandle hFile = p.m_pFile->GetHandle();
+				if ( hFile != RazaInvalidFile )
+				{
+#if defined(_WIN32)
+					FlushFileBuffers( hFile );
+#else
+					::fsync( hFile );
+#endif
+				}
 			}
 		}
 	};
@@ -117,13 +125,17 @@ protected:
 		{
 			if ( p.m_pFile )
 			{
-				HANDLE hFile = p.m_pFile->GetHandle( TRUE );
-				if ( hFile != INVALID_HANDLE_VALUE )
+				RazaFileHandle hFile = p.m_pFile->GetHandle( TRUE );
+				if ( hFile != RazaInvalidFile )
 				{
+#if defined(_WIN32)
 					LARGE_INTEGER nLength;
 					nLength.QuadPart = p.m_nSize;
 					SetFilePointerEx( hFile, nLength, NULL, FILE_BEGIN );
 					SetEndOfFile( hFile );
+#else
+					::ftruncate( hFile, static_cast< off_t >( p.m_nSize ) );
+#endif
 				}
 			}
 		}

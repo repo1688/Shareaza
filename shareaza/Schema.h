@@ -70,10 +70,10 @@ public:
 	inline bool CheckURI(const wchar_t* pszURI) const
 	{
 		if ( ! pszURI ) return false;
-		if ( _wcsicmp( m_sURI.c_str(), pszURI ) == 0 ) return true;
+		if ( RazaStrICmp( m_sURI.c_str(), pszURI ) == 0 ) return true;
 		for ( auto it = m_pExtends.begin() ; it != m_pExtends.end() ; ++it )
 		{
-			if ( _wcsicmp( it->c_str(), pszURI ) == 0 ) return true;
+			if ( RazaStrICmp( it->c_str(), pszURI ) == 0 ) return true;
 		}
 		return false;
 	}

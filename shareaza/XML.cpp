@@ -128,7 +128,7 @@ CXMLElement* CXMLElement::Clone(CXMLElement* pParent) const
 
 		std::wstring strNameLC( pAttribute->m_sName );
 
-		for ( auto& ch : strNameLC ) ch = towlower( ch );
+		for ( auto& ch : strNameLC ) ch = RazaToLower16( ch );
 
 		// Phase 3: CMap::Lookup → std::map::find + it->second
 
@@ -804,7 +804,7 @@ BOOL CXMLElement::Equals(const CXMLElement* pXML) const
 
 	if ( pXML == this ) return TRUE;
 
-	if ( _wcsicmp( m_sName.c_str(), pXML->m_sName.c_str() ) != 0 ) return FALSE;
+	if ( RazaStrICmp( m_sName.c_str(), pXML->m_sName.c_str() ) != 0 ) return FALSE;
 
 	if ( m_sValue != pXML->m_sValue ) return FALSE;
 
@@ -864,7 +864,7 @@ BOOL CXMLElement::Merge(const CXMLElement* pInput, BOOL bOverwrite)
 
 	TRACE( "      and XML: %s\n", AnsiEncode(pInput->ToString( FALSE, FALSE ).c_str()).c_str() );
 
-	if ( _wcsicmp( m_sName.c_str(), pInput->m_sName.c_str() ) != 0 )
+	if ( RazaStrICmp( m_sName.c_str(), pInput->m_sName.c_str() ) != 0 )
 
 	{
 
@@ -972,7 +972,7 @@ void CXMLElement::AddRecursiveWords(std::wstring& strWords) const
 
 		if ( strText.find(  ':'  ) != std::wstring::npos ) continue;
 
-		if ( _wcsicmp( strText.c_str(), L"SHA1" ) == 0 ) continue;	// NOTE: Shareaza Specific
+		if ( RazaStrICmp( strText.c_str(), L"SHA1" ) == 0 ) continue;	// NOTE: Shareaza Specific
 
 		if ( strWords.length() ) strWords += ' ';
 
@@ -1048,7 +1048,7 @@ CXMLAttribute* CXMLElement::AddAttribute(const wchar_t* pszName, const wchar_t* 
 
 		std::wstring strNameLC( pszName );
 
-		for ( auto& ch : strNameLC ) ch = towlower( ch );
+		for ( auto& ch : strNameLC ) ch = RazaToLower16( ch );
 
 		// Phase 3: CMap::Lookup → std::map::find
 
@@ -1088,7 +1088,7 @@ CXMLAttribute* CXMLElement::AddAttribute(CXMLAttribute* pAttribute)
 
 	std::wstring strNameLC( pAttribute->m_sName );
 
-	for ( auto& ch : strNameLC ) ch = towlower( ch );
+	for ( auto& ch : strNameLC ) ch = RazaToLower16( ch );
 
 	// Phase 3: CMap::Lookup → std::map::find
 
@@ -1150,7 +1150,7 @@ BOOL CXMLAttribute::Equals(const CXMLAttribute* pXML) const
 
 	if ( pXML == this ) return TRUE;
 
-	if ( _wcsicmp( m_sName.c_str(), pXML->m_sName.c_str() ) != 0 ) return FALSE;
+	if ( RazaStrICmp( m_sName.c_str(), pXML->m_sName.c_str() ) != 0 ) return FALSE;
 
 	if ( m_sValue != pXML->m_sValue ) return FALSE;
 

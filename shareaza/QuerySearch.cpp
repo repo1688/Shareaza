@@ -812,7 +812,7 @@ BOOL CQuerySearch::ReadG1Packet(CG1Packet* pPacket, const SOCKADDR_IN* pEndpoint
 	}
 
 	// Legacy detection of "Whats New" search
-	if ( _wcsicmp( m_sSearch.c_str(), L"whatisnewxoxo" ) == 0 )
+	if ( RazaStrICmp( m_sSearch.c_str(), L"whatisnewxoxo" ) == 0 )
 	{
 		m_sSearch.clear();
 		m_bWhatsNew = true;

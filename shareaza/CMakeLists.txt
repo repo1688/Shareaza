@@ -13,10 +13,13 @@ else()
     enable_language(RC)
 endif()
 
-set(CMAKE_PREFIX_PATH "G:/Shareaza/vcpkg_installed/x64-windows-static/x64-windows-static" CACHE PATH "Additional install prefixes")
+set(_shareaza_vcpkg "${CMAKE_CURRENT_SOURCE_DIR}/../vcpkg_installed/x64-windows-static/x64-windows-static")
+if(EXISTS "${_shareaza_vcpkg}")
+    list(PREPEND CMAKE_PREFIX_PATH "${_shareaza_vcpkg}")
+endif()
 
-if(NOT WIN32 OR NOT MSVC)
-    message(FATAL_ERROR "Shareaza requires Windows and MSVC.")
+if(WIN32 AND NOT MSVC)
+    message(FATAL_ERROR "Windows builds require an MSVC-compatible toolchain.")
 endif()
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
@@ -107,7 +110,6 @@ set(SHAREAZA_SOURCES
     Kademlia.cpp
     Library.cpp
     LibraryBuilder.cpp
-    LibraryBuilderInternals.cpp
     LibraryDictionary.cpp
     LibraryFolders.cpp
     LibraryHistory.cpp
@@ -186,17 +188,24 @@ endif()
 
 # 深度去 GUI 阶段 4：CONSOLE 子系统，无窗口、无消息泵；
 # 入口为 Shareaza.cpp 的 wmain，__argc/__targv 由 CRT 提供。
+set(SHAREAZA_PLATFORM_SOURCES)
+if(WIN32)
+    list(APPEND SHAREAZA_PLATFORM_SOURCES Shareaza.rc)
+endif()
+
 add_executable(Shareaza
     ${SHAREAZA_SOURCES}
-    Shareaza.rc
+    ${SHAREAZA_PLATFORM_SOURCES}
 )
 
-if(CMAKE_GENERATOR MATCHES "Visual Studio")
-    target_sources(Shareaza PRIVATE compatibility.manifest)
-elseif(MSVC)
-    target_link_options(Shareaza PRIVATE
-        "/MANIFESTINPUT:${CMAKE_CURRENT_SOURCE_DIR}/compatibility.manifest"
-    )
+if(WIN32)
+    if(CMAKE_GENERATOR MATCHES "Visual Studio")
+        target_sources(Shareaza PRIVATE compatibility.manifest)
+    elseif(MSVC)
+        target_link_options(Shareaza PRIVATE
+            "/MANIFESTINPUT:${CMAKE_CURRENT_SOURCE_DIR}/compatibility.manifest"
+        )
+    endif()
 endif()
 
 # Drop unreferenced functions/data and fold identical COMDATs to shrink the exe.
@@ -227,18 +236,30 @@ target_include_directories(Shareaza PRIVATE
 )
 
 target_compile_definitions(Shareaza PRIVATE
-    UNICODE
-    _UNICODE
-    WIN32
-    _WINDOWS
     _SHAREAZA
-    ZLIB_WINAPI
     ZLIB_STATIC
     SHAREAZA_USE_VCPKG
-    _SCL_SECURE_NO_WARNINGS
-    _WINSOCK_DEPRECATED_NO_WARNINGS
     $<$<CONFIG:Debug>:_DEBUG>
 )
+
+if(WIN32)
+    target_compile_definitions(Shareaza PRIVATE
+        UNICODE
+        _UNICODE
+        WIN32
+        _WINDOWS
+        ZLIB_WINAPI
+    )
+    if(MSVC)
+        target_compile_definitions(Shareaza PRIVATE
+            _SCL_SECURE_NO_WARNINGS
+            _WINSOCK_DEPRECATED_NO_WARNINGS
+        )
+    endif()
+    set_source_files_properties(Shareaza.rc PROPERTIES
+        COMPILE_OPTIONS "/I\"${CMAKE_CURRENT_BINARY_DIR}\""
+    )
+endif()
 
 if(MSVC)
     # Set /W0 in place so the compiler does not warn D9025 about overriding /W3.
@@ -246,9 +267,24 @@ if(MSVC)
     string(REPLACE "/W3" "/W0" CMAKE_C_FLAGS "${CMAKE_C_FLAGS}")
 endif()
 
-set_source_files_properties(Shareaza.rc PROPERTIES
-    COMPILE_OPTIONS "/I\"${CMAKE_CURRENT_BINARY_DIR}\""
-)
+set(SHAREAZA_WIN32_LIBS)
+if(WIN32)
+    set(SHAREAZA_WIN32_LIBS
+        crypt32
+        bcrypt
+        advapi32
+        user32
+        secur32
+        winmm
+        version
+        ws2_32
+        iphlpapi
+        powrprof
+        windowscodecs
+        comctl32
+        shlwapi
+    )
+endif()
 
 target_link_libraries(Shareaza PRIVATE
     HashLib
@@ -259,19 +295,7 @@ target_link_libraries(Shareaza PRIVATE
     libuv::uv_a
     OpenSSL::SSL
     OpenSSL::Crypto
-    crypt32
-    bcrypt
-    advapi32
-    user32
-    secur32
-    winmm
-    version
-    ws2_32
-    iphlpapi
-    powrprof
-    windowscodecs
-    comctl32
-    shlwapi
+    ${SHAREAZA_WIN32_LIBS}
 )
 
 if(MSVC)

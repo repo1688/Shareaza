@@ -78,7 +78,7 @@ protected:
 						break;
 				if ( i == out.length() && out [0] != L'0' && n != 2 )
 				{
-					QWORD size = _wtoi64( out.c_str() );
+					QWORD size = RazaStrToInt64( out.c_str() );
 					TRACE( L"File size: %ld bytes\n", size );
 					return size;
 				}

@@ -141,7 +141,7 @@ const std::wstring& CBTInfo::CBTFile::FindFile()
 
 	std::wstring strShortPath;
 
-	int32_t nSlash = m_sPath.find(  L'\\'  );
+	int32_t nSlash = m_sPath.find(  RazaPathSep  );
 
 	if ( nSlash != -1 )
 
@@ -167,7 +167,7 @@ const std::wstring& CBTInfo::CBTFile::FindFile()
 
 	// Try folder of original .torrent
 
-	mFolders.push_back( m_pInfo->m_sPath.substr( 0,  m_pInfo->m_sPath.rfind(  L'\\'  )  ) );
+	mFolders.push_back( m_pInfo->m_sPath.substr( 0,  m_pInfo->m_sPath.rfind(  RazaPathSep  )  ) );
 
 
 
@@ -595,7 +595,7 @@ BOOL CBTInfo::SaveTorrentFile(const std::wstring& sFolder)
 
 	std::wstring strPath = sFolder + L"\\" + SafeFilename( m_sName + L".torrent" );
 
-	if ( _wcsicmp( m_sPath.c_str(), strPath.c_str() ) == 0 )
+	if ( RazaStrICmp( m_sPath.c_str(), strPath.c_str() ) == 0 )
 
 		// Same file
 
@@ -959,7 +959,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 
 				m_nEncoding = 932;
 
-			else if ( _wcsnicmp( strEncoding.c_str() , L"Windows-", 8 ) == 0 )
+			else if ( RazaStrNICmp( strEncoding.c_str() , L"Windows-", 8 ) == 0 )
 
 			{
 
@@ -977,7 +977,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 
 			}
 
-			else if ( _wcsnicmp( strEncoding.c_str() , L"CP", 2 ) == 0 )
+			else if ( RazaStrNICmp( strEncoding.c_str() , L"CP", 2 ) == 0 )
 
 			{
 
@@ -1681,7 +1681,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 
 			if ( ! pPath || ! pPath->IsType( CBENode::beList ) ) { delete pBTFile; return FALSE; }
 
-			if ( _wcsicmp( strPath.c_str(), L"#ERROR#" ) == 0 ) { delete pBTFile; return FALSE; }
+			if ( RazaStrICmp( strPath.c_str(), L"#ERROR#" ) == 0 ) { delete pBTFile; return FALSE; }
 
 
 
@@ -1707,9 +1707,9 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 
 				const int32_t nPathLength = pBTFile->m_sPath.length();
 
-				if ( nPathLength && pBTFile->m_sPath[  nPathLength - 1  ] != L'\\' )
+				if ( nPathLength && pBTFile->m_sPath[  nPathLength - 1  ] != RazaPathSep )
 
-					pBTFile->m_sPath += L'\\';
+					pBTFile->m_sPath += RazaPathSep;
 
 
 
@@ -1719,7 +1719,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 
 				// Check for encoding error
 
-				if ( _wcsicmp( pPart->GetString().c_str(), L"#ERROR#" ) == 0 )
+				if ( RazaStrICmp( pPart->GetString().c_str(), L"#ERROR#" ) == 0 )
 
 					strPath = SafeFilename( pPart->DecodeString( m_nEncoding ), true );
 

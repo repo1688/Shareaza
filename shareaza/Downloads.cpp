@@ -372,7 +372,7 @@ CDownload* CDownloads::FindBySDName(const std::wstring& sSDName) const
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
 		CDownload* pDownload = *it++;
-		if ( _wcsicmp( sSDName.c_str(), PathFindFileName( pDownload->m_sPath.c_str() ) ) == 0 )
+		if ( RazaStrICmp( sSDName.c_str(), PathFindFileName( pDownload->m_sPath.c_str() ) ) == 0 )
 			return pDownload;
 	}
 	return NULL;
@@ -1016,7 +1016,7 @@ void CDownloads::Load()
 	const std::wstring strRootPath = Settings.Downloads.IncompletePath + L"\\";
 
 	WIN32_FIND_DATA pFind = {};
-	HANDLE hSearch = FindFirstFile( ( L"\\\\?\\" + strRootPath + L"*.sd" ).c_str(), &pFind );
+	HANDLE hSearch = FindFirstFile( ( RazaLongPathPrefix + strRootPath + L"*.sd" ).c_str(), &pFind );
 	if ( hSearch != INVALID_HANDLE_VALUE )
 	{
 		do

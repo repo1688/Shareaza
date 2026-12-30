@@ -150,32 +150,32 @@ void CShareazaCommandLineInfo::ParseParam(const wchar_t* pszParam, BOOL bFlag, B
 {
 	if ( bFlag )
 	{
-		if ( ! _wcsicmp( pszParam, L"tray" ) || ! _wcsicmp( pszParam, L"nosplash" ) )
+		if ( ! RazaStrICmp( pszParam, L"tray" ) || ! RazaStrICmp( pszParam, L"nosplash" ) )
 		{
 			m_bNoSplash = TRUE;
 			return;
 		}
-		else if ( ! _wcsicmp( pszParam, L"nowarn" ) )
+		else if ( ! RazaStrICmp( pszParam, L"nowarn" ) )
 		{
 			return;
 		}
-		else if ( ! _wcsicmp( pszParam, L"?" ) )
+		else if ( ! RazaStrICmp( pszParam, L"?" ) )
 		{
 			m_bHelp = TRUE;
 			return;
 		}
-		else if ( ! _wcsnicmp( pszParam, L"task", 4 ) )
+		else if ( ! RazaStrNICmp( pszParam, L"task", 4 ) )
 		{
 			m_sTask = pszParam + 4;
 			return;
 		}
-		else if ( ! _wcsicmp( pszParam, L"wait" ) )
+		else if ( ! RazaStrICmp( pszParam, L"wait" ) )
 		{
 			m_bWait = TRUE;
 			return;
 		}
-		else if ( ! _wcsicmp( pszParam, L"hash" ) ||
-				  ! _wcsicmp( pszParam, L"starthash" ) )
+		else if ( ! RazaStrICmp( pszParam, L"hash" ) ||
+				  ! RazaStrICmp( pszParam, L"starthash" ) )
 		{
 			m_bHashing = TRUE;
 			return;
@@ -465,9 +465,9 @@ BOOL CShareazaApp::ParseCommandLine()
 	std::vector< int32_t > oArgs;
 	for ( int32_t i = 1 ; i < __argc ; i++ )
 	{
-		if ( ! _wcsicmp( __wargv[i], L"-destdir" ) ||
-			 ! _wcsicmp( __wargv[i], L"--destdir" ) ||
-			 ! _wcsicmp( __wargv[i], L"-dest" ) )
+		if ( ! RazaStrICmp( __wargv[i], L"-destdir" ) ||
+			 ! RazaStrICmp( __wargv[i], L"--destdir" ) ||
+			 ! RazaStrICmp( __wargv[i], L"-dest" ) )
 		{
 			if ( i + 1 < __argc )
 				m_cmdInfo.m_sDestDir = __wargv[ ++i ];
@@ -580,7 +580,7 @@ std::wstring GetShareazaAppDataPath()
 	wchar_t szExe[ MAX_PATH ] = {};
 	GetModuleFileName( NULL, szExe, MAX_PATH );
 	std::wstring strDir( szExe );
-	int32_t nSlash = strDir.rfind(  L'\\'  );
+	int32_t nSlash = strDir.rfind(  RazaPathSep  );
 	if ( nSlash >= 0 )
 		strDir = strDir.substr( 0,  nSlash  );
 
@@ -596,7 +596,7 @@ std::wstring GetShareazaAppDataPath()
 			return s_strAppData;
 		}
 
-		int32_t nPos = strCur.rfind(  L'\\'  );
+		int32_t nPos = strCur.rfind(  RazaPathSep  );
 		if ( nPos < 0 )
 			break;
 		strCur = strCur.substr( 0,  nPos  );
@@ -612,17 +612,17 @@ std::wstring GetShareazaAppDataPath()
 BOOL CShareazaApp::Open(const wchar_t* lpszFileName, BOOL bDoIt, BOOL bDisplay)
 {
 	size_t nLength = wcslen( lpszFileName );
-	if (      nLength > 8  && ! _wcsicmp( lpszFileName + nLength - 8,  L".torrent" ) )
+	if (      nLength > 8  && ! RazaStrICmp( lpszFileName + nLength - 8,  L".torrent" ) )
 		return OpenTorrent( lpszFileName, bDoIt );
-	else if ( nLength > 3  && ! _wcsicmp( lpszFileName + nLength - 3,  L".sd" ) )
+	else if ( nLength > 3  && ! RazaStrICmp( lpszFileName + nLength - 3,  L".sd" ) )
 		return OpenDownload( lpszFileName, bDoIt );
-	else if ( nLength > 15 && ! _wcsicmp( lpszFileName + nLength - 15, L"hublist.xml.bz2" ) )
+	else if ( nLength > 15 && ! RazaStrICmp( lpszFileName + nLength - 15, L"hublist.xml.bz2" ) )
 		return OpenImport( lpszFileName, bDoIt );
-	else if ( nLength > 4  && ! _wcsicmp( lpszFileName + nLength - 4,  L".url" ) )
+	else if ( nLength > 4  && ! RazaStrICmp( lpszFileName + nLength - 4,  L".url" ) )
 		return OpenInternetShortcut( lpszFileName, bDoIt );
-	else if ( nLength > 4  && ! _wcsicmp( lpszFileName + nLength - 4,  L".met" ) )
+	else if ( nLength > 4  && ! RazaStrICmp( lpszFileName + nLength - 4,  L".met" ) )
 		return OpenImport( lpszFileName, bDoIt );
-	else if ( nLength > 4  && ! _wcsicmp( lpszFileName + nLength - 4,  L".dat" ) )
+	else if ( nLength > 4  && ! RazaStrICmp( lpszFileName + nLength - 4,  L".dat" ) )
 		return OpenImport( lpszFileName, bDoIt );
 	else if ( bDisplay && DisplayFile( lpszFileName, bDoIt ) )
 		return TRUE;
@@ -738,7 +738,7 @@ BOOL CShareazaApp::OpenDownload(const wchar_t* lpszFileName, BOOL bDoIt)
 			if ( pDownload->Save( TRUE ) )
 			{
 				// Rename old file
-				::MoveFileEx( ( L"\\\\?\\" + strFileName ).c_str(), ( L"\\\\?\\" + strFileName + L".sav" ).c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH );
+				::MoveFileEx( ( RazaLongPathPrefix + strFileName ).c_str(), ( RazaLongPathPrefix + strFileName + L".sav" ).c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH );
 
 			}
 		}
@@ -869,7 +869,7 @@ void CShareazaApp::ShowStartupText()
 
 		if ( strLine == L"." ) strLine.clear();
 
-		if ( _wcsnicmp( strLine.c_str(), L"!", 1 ) == 0 )
+		if ( RazaStrNICmp( strLine.c_str(), L"!", 1 ) == 0 )
 			wprintf( L"%s\n", strLine.c_str() + 1 );
 	}
 
@@ -1126,37 +1126,69 @@ std::wstring SafeFilename(std::wstring strName, bool bPath)
 
 BOOL CreateDirectory(const wchar_t* szPath)
 {
+#if defined(_WIN32)
 	std::wstring strDir = szPath;
 
 	uint32_t dwAttr = ( strDir.length() == 2 ) ?
 		// Disk only
-		GetFileAttributes( ( std::wstring( L"\\\\?\\" ) + strDir + L"\\" ).c_str() ) :
+		GetFileAttributes( ( std::wstring( RazaLongPathPrefix ) + strDir + L"\\" ).c_str() ) :
 		// Normal directory
-		GetFileAttributes( ( std::wstring( L"\\\\?\\" ) + strDir ).c_str() );
+		GetFileAttributes( ( std::wstring( RazaLongPathPrefix ) + strDir ).c_str() );
 	if ( ( dwAttr != INVALID_FILE_ATTRIBUTES ) &&
 		( dwAttr & FILE_ATTRIBUTE_DIRECTORY ) )
 		return TRUE;
 
 	for ( int32_t nStart = 3; ; )
 	{
-		int32_t nSlash = strDir.find(  L'\\', nStart  );
+		int32_t nSlash = strDir.find(  RazaPathSep, nStart  );
 		if ( ( nSlash == -1 ) || ( nSlash == strDir.length() - 1 ) )
 			break;
 		std::wstring strSubDir( strDir.substr( 0,  nSlash + 1  ) );
-		dwAttr = GetFileAttributes( ( std::wstring( L"\\\\?\\" ) + strSubDir ).c_str() );
+		dwAttr = GetFileAttributes( ( std::wstring( RazaLongPathPrefix ) + strSubDir ).c_str() );
 		if ( ( dwAttr == INVALID_FILE_ATTRIBUTES ) ||
 			! ( dwAttr & FILE_ATTRIBUTE_DIRECTORY ) )
-			if ( ! CreateDirectory( ( std::wstring( L"\\\\?\\" ) + strSubDir ).c_str(), NULL ) )
+			if ( ! CreateDirectory( ( std::wstring( RazaLongPathPrefix ) + strSubDir ).c_str(), NULL ) )
 				return FALSE;
 		nStart = nSlash + 1;
 	}
-	return CreateDirectory( ( std::wstring( L"\\\\?\\" ) + szPath ).c_str(), NULL );
+	return CreateDirectory( ( std::wstring( RazaLongPathPrefix ) + szPath ).c_str(), NULL );
+#else
+	// POSIX recursive mkdir, native UTF-8 path; no "\\?\" prefix.
+	const std::string sUtf8 = RazaUtf16ToUtf8( szPath );
+	if ( sUtf8.empty() ) return FALSE;
+	struct stat st = {};
+	if ( ::stat( sUtf8.c_str(), &st ) == 0 )
+		return S_ISDIR( st.st_mode ) ? TRUE : FALSE;
+	std::string sPartial;
+	for ( size_t i = 0 ; i < sUtf8.size() ; ++i )
+	{
+		if ( sUtf8[ i ] != '/' && i + 1 != sUtf8.size() ) continue;
+		sPartial.assign( sUtf8, 0, i + 1 );
+		if ( sPartial.empty() || sPartial == "/" ) continue;
+		if ( ::mkdir( sPartial.c_str(), 0755 ) != 0 && errno != EEXIST )
+			return FALSE;
+	}
+	return TRUE;
+#endif
 }
 
 BOOL DeleteFileEx(const wchar_t* szFileName, BOOL bShared, BOOL bToRecycleBin, BOOL bEnableDelayed)
 {
+#if ! defined(_WIN32)
+	// POSIX unlink; no "\\?\" prefix, no Shell recycle bin, no delayed deletion.
+	( void )bToRecycleBin; ( void )bEnableDelayed;
+	if ( bShared ) theApp.OnRename( szFileName, NULL );
+	const std::string sUtf8 = RazaUtf16ToUtf8( szFileName );
+	struct stat st = {};
+	if ( ::lstat( sUtf8.c_str(), &st ) == 0 && ! S_ISDIR( st.st_mode ) )
+	{
+		if ( ::unlink( sUtf8.c_str() ) != 0 )
+			return FALSE;
+	}
+	return TRUE;
+#endif
 	// Should be double zeroed long path
-	std::wstring strFileName = std::wstring( L"\\\\?\\" ) + szFileName;
+	std::wstring strFileName = std::wstring( RazaLongPathPrefix ) + szFileName;
 	BOOL bLong;
 	uint32_t len = GetLongPathName( strFileName.c_str(), NULL, 0 );
 	if ( len )
@@ -1255,31 +1287,36 @@ const HttpResponse& HttpPageResponse(HttpPage nPage)
 
 bool MarkFileAsDownload(const std::wstring& sFilename)
 {
+#if ! defined(_WIN32)
+	// NTFS Zone.Identifier alternate data stream has no POSIX equivalent.
+	( void )sFilename;
+	return false;
+#endif
 	bool bSuccess = false;
 
 	if ( Settings.Library.MarkFileAsDownload )
 	{
 		// Temporary clear R/O attribute
 		BOOL bChanged = FALSE;
-		uint32_t dwOrigAttr = GetFileAttributes( ( std::wstring( L"\\\\?\\" ) + sFilename ).c_str() );
+		uint32_t dwOrigAttr = GetFileAttributes( ( std::wstring( RazaLongPathPrefix ) + sFilename ).c_str() );
 		if ( dwOrigAttr != INVALID_FILE_ATTRIBUTES && ( dwOrigAttr & FILE_ATTRIBUTE_READONLY ) )
-			bChanged = SetFileAttributes( ( std::wstring( L"\\\\?\\" ) + sFilename ).c_str(), dwOrigAttr & ~FILE_ATTRIBUTE_READONLY );
+			bChanged = SetFileAttributes( ( std::wstring( RazaLongPathPrefix ) + sFilename ).c_str(), dwOrigAttr & ~FILE_ATTRIBUTE_READONLY );
 
-		HANDLE hStream = CreateFile( ( std::wstring( L"\\\\?\\" ) + sFilename + L":Zone.Identifier" ).c_str(),
+		HANDLE hStream = CreateFile( ( std::wstring( RazaLongPathPrefix ) + sFilename + L":Zone.Identifier" ).c_str(),
 			GENERIC_WRITE,
 			FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
 			OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
 
 		if ( hStream == INVALID_HANDLE_VALUE )
 		{
-			HANDLE hFile = CreateFile( ( std::wstring( L"\\\\?\\" ) + sFilename ).c_str(), GENERIC_WRITE,
+			HANDLE hFile = CreateFile( ( std::wstring( RazaLongPathPrefix ) + sFilename ).c_str(), GENERIC_WRITE,
 				FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
 				OPEN_EXISTING,
 				FILE_ATTRIBUTE_NORMAL | FILE_FLAG_BACKUP_SEMANTICS, NULL );
 
 			if ( hFile != INVALID_HANDLE_VALUE )
 			{
-				hStream = CreateFile( ( std::wstring( L"\\\\?\\" ) + sFilename + L":Zone.Identifier" ).c_str(),
+				hStream = CreateFile( ( std::wstring( RazaLongPathPrefix ) + sFilename + L":Zone.Identifier" ).c_str(),
 					GENERIC_WRITE,
 					FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
 					NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL );
@@ -1298,17 +1335,22 @@ bool MarkFileAsDownload(const std::wstring& sFilename)
 			TRACE( "MarkFileAsDownload() : CreateFile \"%s\" error %d\n", AnsiEncode(sFilename.c_str()).c_str(), GetLastError() );
 
 		if ( bChanged )
-			SetFileAttributes( ( std::wstring( L"\\\\?\\" ) + sFilename ).c_str(), dwOrigAttr );
+			SetFileAttributes( ( std::wstring( RazaLongPathPrefix ) + sFilename ).c_str(), dwOrigAttr );
 	}
 	return bSuccess;
 }
 
 bool LoadGUID(const std::wstring& sFilename, Hashes::Guid& oGUID)
 {
+#if ! defined(_WIN32)
+	// NTFS ":Shareaza.GUID" alternate data stream has no POSIX equivalent.
+	( void )sFilename; ( void )oGUID;
+	return false;
+#endif
 	bool bSuccess = false;
 	if ( Settings.Library.UseFolderGUID )
 	{
-		HANDLE hFile = CreateFile( ( std::wstring( L"\\\\?\\" ) + sFilename + L":Shareaza.GUID" ).c_str(),
+		HANDLE hFile = CreateFile( ( std::wstring( RazaLongPathPrefix ) + sFilename + L":Shareaza.GUID" ).c_str(),
 			GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
 			NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
 		if ( hFile != INVALID_HANDLE_VALUE )
@@ -1330,6 +1372,11 @@ bool LoadGUID(const std::wstring& sFilename, Hashes::Guid& oGUID)
 
 bool SaveGUID(const std::wstring& sFilename, const Hashes::Guid& oGUID)
 {
+#if ! defined(_WIN32)
+	// NTFS ":Shareaza.GUID" alternate data stream has no POSIX equivalent.
+	( void )sFilename; ( void )oGUID;
+	return false;
+#endif
 	bool bSuccess = false;
 	if ( Settings.Library.UseFolderGUID )
 	{
@@ -1339,25 +1386,25 @@ bool SaveGUID(const std::wstring& sFilename, const Hashes::Guid& oGUID)
 
 		// Temporary clear R/O attribute
 		BOOL bChanged = FALSE;
-		uint32_t dwOrigAttr = GetFileAttributes( ( std::wstring( L"\\\\?\\" ) + sFilename ).c_str() );
+		uint32_t dwOrigAttr = GetFileAttributes( ( std::wstring( RazaLongPathPrefix ) + sFilename ).c_str() );
 		if ( dwOrigAttr != 0xffffffff && ( dwOrigAttr & FILE_ATTRIBUTE_READONLY ) )
-			bChanged = SetFileAttributes( ( std::wstring( L"\\\\?\\" ) + sFilename ).c_str(), dwOrigAttr & ~FILE_ATTRIBUTE_READONLY );
+			bChanged = SetFileAttributes( ( std::wstring( RazaLongPathPrefix ) + sFilename ).c_str(), dwOrigAttr & ~FILE_ATTRIBUTE_READONLY );
 
-		HANDLE hStream = CreateFile( ( std::wstring( L"\\\\?\\" ) + sFilename + L":Shareaza.GUID" ).c_str(),
+		HANDLE hStream = CreateFile( ( std::wstring( RazaLongPathPrefix ) + sFilename + L":Shareaza.GUID" ).c_str(),
 			GENERIC_WRITE,
 			FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
 			OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
 
 		if ( hStream == INVALID_HANDLE_VALUE )
 		{
-			HANDLE hFile = CreateFile( ( std::wstring( L"\\\\?\\" ) + sFilename ).c_str(), GENERIC_WRITE,
+			HANDLE hFile = CreateFile( ( std::wstring( RazaLongPathPrefix ) + sFilename ).c_str(), GENERIC_WRITE,
 				FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
 				OPEN_EXISTING,
 				FILE_ATTRIBUTE_NORMAL | FILE_FLAG_BACKUP_SEMANTICS, NULL );
 
 			if ( hFile != INVALID_HANDLE_VALUE )
 			{
-				hStream = CreateFile( ( std::wstring( L"\\\\?\\" ) + sFilename + L":Shareaza.GUID" ).c_str(),
+				hStream = CreateFile( ( std::wstring( RazaLongPathPrefix ) + sFilename + L":Shareaza.GUID" ).c_str(),
 					GENERIC_WRITE,
 					FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
 					NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL );
@@ -1374,7 +1421,7 @@ bool SaveGUID(const std::wstring& sFilename, const Hashes::Guid& oGUID)
 		}
 
 		if ( bChanged )
-			SetFileAttributes( ( std::wstring( L"\\\\?\\" ) + sFilename ).c_str(), dwOrigAttr );
+			SetFileAttributes( ( std::wstring( RazaLongPathPrefix ) + sFilename ).c_str(), dwOrigAttr );
 	}
 	return bSuccess;
 }
@@ -1549,7 +1596,7 @@ static BOOL PrepareTargetFolder(std::wstring& strDir)
 		strDir = szFull;
 
 	while ( strDir.length() > 3 &&
-		( strDir[  strDir.length() - 1  ] == L'\\' ||
+		( strDir[  strDir.length() - 1  ] == RazaPathSep ||
 		  strDir[  strDir.length() - 1  ] == L'/' ) )
 		strDir = strDir.substr( 0,  strDir.length() - 1  );
 

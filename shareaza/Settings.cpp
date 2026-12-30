@@ -399,7 +399,7 @@ void CSettings::Load()
 	Downloads.ConnectThrottle	= std::max( Downloads.ConnectThrottle, Connection.ConnectThrottle + 50u );
 
 	// Make sure download/incomplete folders aren't the same
-	if ( _wcsicmp( Downloads.IncompletePath.c_str(), Downloads.CompletePath.c_str() ) == 0 )
+	if ( RazaStrICmp( Downloads.IncompletePath.c_str(), Downloads.CompletePath.c_str() ) == 0 )
 	{
 		std::wstring strMessage;
 		strMessage = L"The complete and incomplete folders should not be the same";

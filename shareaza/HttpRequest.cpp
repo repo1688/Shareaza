@@ -596,7 +596,7 @@ void ParseResponse(CHttpRequest* pOwner, const std::string& sRaw,
 			while ( LookupHeader( oHeaders, sName, sExisting ) )
 				sName += L'_';
 			oHeaders[ sName ] = sValue;
-			if ( _wcsicmp( sName.c_str(), L"Location" ) == 0 )
+			if ( RazaStrICmp( sName.c_str(), L"Location" ) == 0 )
 				sLocation = NarrowAscii( sValue );
 		}
 		nPos = nEnd + 1;
@@ -613,7 +613,7 @@ void ParseResponse(CHttpRequest* pOwner, const std::string& sRaw,
 	// Decode HTTP/1.1 chunked transfer encoding when present.
 	std::wstring sEncoding;
 	if ( LookupHeader( oHeaders, L"Transfer-Encoding", sEncoding ) &&
-		_wcsicmp( sEncoding.c_str(), L"chunked" ) == 0 )
+		RazaStrICmp( sEncoding.c_str(), L"chunked" ) == 0 )
 	{
 		std::string sDecoded;
 		size_t nOff = 0;
@@ -761,11 +761,11 @@ BOOL CHttpRequest::InflateResponse()
 
 	std::wstring strEncoding( GetHeader( L"Content-Encoding" ) );
 
-	if ( _wcsicmp( strEncoding.c_str(), L"deflate" ) == 0 )
+	if ( RazaStrICmp( strEncoding.c_str(), L"deflate" ) == 0 )
 	{
 		return RazaCompression::Inflate( *m_pResponse );
 	}
-	else if ( _wcsicmp( strEncoding.c_str(), L"gzip" ) == 0 )
+	else if ( RazaStrICmp( strEncoding.c_str(), L"gzip" ) == 0 )
 	{
 		return RazaCompression::Ungzip( *m_pResponse );
 	}

@@ -105,7 +105,7 @@ const CLowerCaseTable ToLower;
 CLowerCaseTable::CLowerCaseTable()
 {
 	for ( size_t i = 0; i < 65536; ++i ) cTable[ i ] = wchar_t( i );
-	CharLowerBuff( cTable, 65536 );
+	for ( size_t i = 0; i < 65536; ++i ) cTable[ i ] = (wchar_t)RazaToLower16( uint32_t( i ) );
 	
 	cTable[ 0x0130 ] = 0x0069;	// Turkish Capital I with dot above to Latin Small I
 
@@ -438,32 +438,32 @@ std::wstring URLDecodeANSI(const wchar_t* pszInput)
 		}
 		else if ( *pszInput == '&' )
 		{
-			if ( _wcsnicmp( pszInput + 1, L"amp;", 4 ) == 0 )
+			if ( RazaStrNICmp( pszInput + 1, L"amp;", 4 ) == 0 )
 			{
 				*pszOutput++ = '&';
 				pszInput += 4;
 			}
-			else if ( _wcsnicmp( pszInput + 1, L"lt;", 3 ) == 0 )
+			else if ( RazaStrNICmp( pszInput + 1, L"lt;", 3 ) == 0 )
 			{
 				*pszOutput++ = '<';
 				pszInput += 3;
 			}
-			else if ( _wcsnicmp( pszInput + 1, L"gt;", 3 ) == 0 )
+			else if ( RazaStrNICmp( pszInput + 1, L"gt;", 3 ) == 0 )
 			{
 				*pszOutput++ = '>';
 				pszInput += 3;
 			}
-			else if ( _wcsnicmp( pszInput + 1, L"quot;", 5 ) == 0 )
+			else if ( RazaStrNICmp( pszInput + 1, L"quot;", 5 ) == 0 )
 			{
 				*pszOutput++ = '\"';
 				pszInput += 5;
 			}
-			else if ( _wcsnicmp( pszInput + 1, L"apos;", 5 ) == 0 )
+			else if ( RazaStrNICmp( pszInput + 1, L"apos;", 5 ) == 0 )
 			{
 				*pszOutput++ = '\'';
 				pszInput += 5;
 			}
-			else if ( _wcsnicmp( pszInput + 1, L"nbsp;", 5 ) == 0 )
+			else if ( RazaStrNICmp( pszInput + 1, L"nbsp;", 5 ) == 0 )
 			{
 				*pszOutput++ = ' ';
 				pszInput += 5;
@@ -527,32 +527,32 @@ std::wstring URLDecodeUnicode(const wchar_t* pszInput)
 		}
 		else if ( *pszInput == '&' )
 		{
-			if ( _wcsnicmp( pszInput + 1, L"amp;", 4 ) == 0 )
+			if ( RazaStrNICmp( pszInput + 1, L"amp;", 4 ) == 0 )
 			{
 				*pszOutput++ = '&';
 				pszInput += 4;
 			}
-			else if ( _wcsnicmp( pszInput + 1, L"lt;", 3 ) == 0 )
+			else if ( RazaStrNICmp( pszInput + 1, L"lt;", 3 ) == 0 )
 			{
 				*pszOutput++ = '<';
 				pszInput += 3;
 			}
-			else if ( _wcsnicmp( pszInput + 1, L"gt;", 3 ) == 0 )
+			else if ( RazaStrNICmp( pszInput + 1, L"gt;", 3 ) == 0 )
 			{
 				*pszOutput++ = '>';
 				pszInput += 3;
 			}
-			else if ( _wcsnicmp( pszInput + 1, L"quot;", 5 ) == 0 )
+			else if ( RazaStrNICmp( pszInput + 1, L"quot;", 5 ) == 0 )
 			{
 				*pszOutput++ = '\"';
 				pszInput += 5;
 			}
-			else if ( _wcsnicmp( pszInput + 1, L"apos;", 5 ) == 0 )
+			else if ( RazaStrNICmp( pszInput + 1, L"apos;", 5 ) == 0 )
 			{
 				*pszOutput++ = '\'';
 				pszInput += 5;
 			}
-			else if ( _wcsnicmp( pszInput + 1, L"nbsp;", 5 ) == 0 )
+			else if ( RazaStrNICmp( pszInput + 1, L"nbsp;", 5 ) == 0 )
 			{
 				*pszOutput++ = ' ';
 				pszInput += 5;
@@ -703,7 +703,7 @@ void Split(const std::wstring& strSource, wchar_t cDelimiter, std::vector<std::w
 BOOL StartsWith(const std::wstring& sInput, const wchar_t* pszText, size_t nLen)
 {
 	return ( (size_t)sInput.length() >= nLen ) &&
-		! _wcsnicmp( sInput.c_str(), pszText, nLen );
+		! RazaStrNICmp( sInput.c_str(), pszText, nLen );
 }
 
 std::wstring LoadFile(const wchar_t* pszPath)
@@ -1237,32 +1237,32 @@ std::wstring Unescape(const wchar_t* pszXML, int32_t nLength)
 			pszXML++;
 			if ( pszXML >= pszNull || ! *pszXML ) break;
 
-			if ( _wcsnicmp( pszXML, L"amp;", 4 ) == 0 )
+			if ( RazaStrNICmp( pszXML, L"amp;", 4 ) == 0 )
 			{
 				*pszOut++ = '&';
 				pszXML += 4;
 			}
-			else if ( _wcsnicmp( pszXML, L"lt;", 3 ) == 0 )
+			else if ( RazaStrNICmp( pszXML, L"lt;", 3 ) == 0 )
 			{
 				*pszOut++ = '<';
 				pszXML += 3;
 			}
-			else if ( _wcsnicmp( pszXML, L"gt;", 3 ) == 0 )
+			else if ( RazaStrNICmp( pszXML, L"gt;", 3 ) == 0 )
 			{
 				*pszOut++ = '>';
 				pszXML += 3;
 			}
-			else if ( _wcsnicmp( pszXML, L"quot;", 5 ) == 0 )
+			else if ( RazaStrNICmp( pszXML, L"quot;", 5 ) == 0 )
 			{
 				*pszOut++ = '\"';
 				pszXML += 5;
 			}
-			else if ( _wcsnicmp( pszXML, L"apos;", 5 ) == 0 )
+			else if ( RazaStrNICmp( pszXML, L"apos;", 5 ) == 0 )
 			{
 				*pszOut++ = '\'';
 				pszXML += 5;
 			}
-			else if ( _wcsnicmp( pszXML, L"nbsp;", 5 ) == 0 )
+			else if ( RazaStrNICmp( pszXML, L"nbsp;", 5 ) == 0 )
 			{
 				*pszOut++ = ' ';
 				pszXML += 5;

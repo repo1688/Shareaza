@@ -200,7 +200,7 @@ struct is_address
 {
 	inline bool operator()(const CHostCacheMapPair& _Pair, const wchar_t* _bLocally) const throw()
 	{
-		return ( _wcsicmp( _Pair.second->m_sAddress.c_str(), _bLocally ) == 0 );
+		return ( RazaStrICmp( _Pair.second->m_sAddress.c_str(), _bLocally ) == 0 );
 	}
 };
 
@@ -208,7 +208,7 @@ struct is_address_ipv6
 {
 	inline bool operator()(const CHostCacheMapPairIPv6& _Pair, const wchar_t* _bLocally) const throw()
 	{
-		return ( _wcsicmp( _Pair.second->m_sAddress.c_str(), _bLocally ) == 0 );
+		return ( RazaStrICmp( _Pair.second->m_sAddress.c_str(), _bLocally ) == 0 );
 	}
 };
 

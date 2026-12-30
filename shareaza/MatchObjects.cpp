@@ -145,7 +145,7 @@ int32_t MatchSortProc(const wchar_t* sA, const wchar_t* sB)
 		else
 			return 0;
 	}
-	return _wcsicoll( sA, sB );
+	return RazaStrICmp( sA, sB );
 }
 }
 
@@ -1032,7 +1032,7 @@ BOOL CMatchFile::Add(CQueryHit* pHit, BOOL bForce)
 	{
 		for ( CQueryHit* pOld = m_pHits ; pOld ; pOld = pOld->m_pNext )
 		{
-			BOOL bName = _wcsicmp( pHit->m_sName.c_str(), pOld->m_sName.c_str() ) == 0;
+			BOOL bName = RazaStrICmp( pHit->m_sName.c_str(), pOld->m_sName.c_str() ) == 0;
 
 			if ( ! bForce && bName ) bForce = TRUE;
 
@@ -1211,7 +1211,7 @@ void CMatchFile::Added(CQueryHit* pHit)
 
 		for ( int32_t nCount = 0 ; nCount < m_nColumns ; nCount ++, pMember ++ )
 		{
-			if ( _wcsicmp( (*pMember)->m_sName.c_str(), L"SHA1" ) == 0 )
+			if ( RazaStrICmp( (*pMember)->m_sName.c_str(), L"SHA1" ) == 0 )
 			{
 				if ( pHit->m_oSHA1 )
 				{
@@ -1267,22 +1267,22 @@ void CMatchFile::Added(CQueryHit* pHit)
 		const wchar_t* pszExt = pHit->m_sName.c_str() + nExt;
 
 		// Set torrent bool
-		if ( ( _wcsicmp( pszExt, L"torrent" ) == 0 ) ) m_bTorrent = TRUE;
+		if ( ( RazaStrICmp( pszExt, L"torrent" ) == 0 ) ) m_bTorrent = TRUE;
 
 		// Check if file is suspicious
 		if ( ! m_bSuspicious )
 		{
 			// These are basically always viral or useless
-			if ( ( _wcsicmp( pszExt, L"vbs" ) == 0 ) ||
-				 ( _wcsicmp( pszExt, L"lnk" ) == 0 ) ||
-				 ( _wcsicmp( pszExt, L"pif" ) == 0 ) )
+			if ( ( RazaStrICmp( pszExt, L"vbs" ) == 0 ) ||
+				 ( RazaStrICmp( pszExt, L"lnk" ) == 0 ) ||
+				 ( RazaStrICmp( pszExt, L"pif" ) == 0 ) )
 			{
 				m_bSuspicious = TRUE;
 			}
 
 			// Basic viral check. User still needs a virus scanner, but this may help. ;)
-			if ( ( _wcsicmp( pszExt, L"exe" ) == 0 ) ||
-				 ( _wcsicmp( pszExt, L"com" ) == 0 ) )
+			if ( ( RazaStrICmp( pszExt, L"exe" ) == 0 ) ||
+				 ( RazaStrICmp( pszExt, L"com" ) == 0 ) )
 			{
 				if ( m_nSize < 128 * 1024 )
 				{
@@ -1292,8 +1292,8 @@ void CMatchFile::Added(CQueryHit* pHit)
 			}
 
 			// Really common spam types
-			if ( ( _wcsicmp( pszExt, L"wmv" ) == 0 ) ||
-				 ( _wcsicmp( pszExt, L"wma" ) == 0 ) )
+			if ( ( RazaStrICmp( pszExt, L"wmv" ) == 0 ) ||
+				 ( RazaStrICmp( pszExt, L"wma" ) == 0 ) )
 			{
 				if ( m_nSize < 256 * 1024 )
 				{
@@ -1303,8 +1303,8 @@ void CMatchFile::Added(CQueryHit* pHit)
 			}
 
 			// ZIP/RAR spam
-			if ( ( _wcsicmp( pszExt, L"zip" ) == 0 ) ||
-				 ( _wcsicmp( pszExt, L"rar" ) == 0 ) )
+			if ( ( RazaStrICmp( pszExt, L"zip" ) == 0 ) ||
+				 ( RazaStrICmp( pszExt, L"rar" ) == 0 ) )
 			{
 				if ( m_nSize < 128 * 1024 )
 				{
@@ -1354,7 +1354,7 @@ int32_t CMatchFile::Compare(CMatchFile* pFile) const
 		else if ( ! pszB )
 			x = 1;
 		else
-			x = _wcsicmp( pszA, pszB );
+			x = RazaStrICmp( pszA, pszB );
 		break;
 
 	case MATCH_COL_SIZE:
@@ -1390,7 +1390,7 @@ int32_t CMatchFile::Compare(CMatchFile* pFile) const
 		else if ( ! pszB )
 			x = 1;
 		else
-			x = _wcsicmp( pszA, pszB );
+			x = RazaStrICmp( pszA, pszB );
 		break;
 
 	case MATCH_COL_TIME:
@@ -1411,7 +1411,7 @@ int32_t CMatchFile::Compare(CMatchFile* pFile) const
 		else if ( ! pszB )
 			x = 1;
 		else
-			x = _wcsicmp( pszA, pszB );
+			x = RazaStrICmp( pszA, pszB );
 		break;
 
 	default:

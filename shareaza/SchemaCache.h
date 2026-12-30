@@ -42,7 +42,7 @@ public:
 		auto it = m_pNames.find( pszName );
 		if ( it != m_pNames.end() ) return it->second;
 		// A quick hack for Limewire documents schema
-		if ( _wcsicmp( pszName, L"document" ) == 0 )
+		if ( RazaStrICmp( pszName, L"document" ) == 0 )
 		{
 			auto it2 = m_pNames.find( L"wordprocessing" );
 			if ( it2 != m_pNames.end() ) return it2->second;
@@ -73,7 +73,7 @@ extern CSchemaCache	SchemaCache;
 // Compare two schema URIs with schema mapping
 inline bool CheckURI(const std::wstring& strURI1, const wchar_t* szURI2)
 {
-	if ( _wcsicmp( strURI1.c_str(), szURI2 ) == 0 )
+	if ( RazaStrICmp( strURI1.c_str(), szURI2 ) == 0 )
 		return true;
 	CSchemaPtr pSchema1 = SchemaCache.Get( strURI1.c_str() );
 	if ( pSchema1 && pSchema1->CheckURI( szURI2 ) )

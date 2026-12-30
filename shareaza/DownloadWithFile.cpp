@@ -236,14 +236,14 @@ bool CDownloadWithFile::Rename(const std::wstring& strName)
 			std::wstring strFragmentName = m_pFile->GetName( nIndex ), strLeftover;
 			if ( ! strFragmentName.empty() )
 			{
-				int32_t nPos = strFragmentName.find(  L'\\'  );
+				int32_t nPos = strFragmentName.find(  RazaPathSep  );
 				if ( nPos != -1 )
 				{
 					strLeftover = strFragmentName.substr( std::min( size_t(  nPos  ), strFragmentName.size() ) );
 					strFragmentName = strFragmentName.substr( 0,  nPos  );
 				}
 
-				if ( _wcsicmp( strFragmentName.c_str(), m_sName.c_str() ) == 0 )
+				if ( RazaStrICmp( strFragmentName.c_str(), m_sName.c_str() ) == 0 )
 					strFragmentName = strNewName + strLeftover;
 				else
 					strFragmentName = strNewName + L"\\" + strFragmentName + strLeftover;

@@ -33,6 +33,7 @@
 #define _CRT_SECURE_CPP_OVERLOAD_STANDARD_NAMES 1		// Enable secure template overloads
 #define _CRT_SECURE_CPP_OVERLOAD_STANDARD_NAMES_COUNT 1	// Enable secure template overloads
 
+#if defined(_MSC_VER)
 #pragma warning ( push )			// Suppress Microsoft warnings
 
 #pragma warning ( disable : 4302 )	// afxwin4.inl : 'type cast' : truncation from 'HIMAGELIST' to 'WCHAR'
@@ -40,12 +41,14 @@
 #pragma warning ( disable : 4917 )	// ocidl.h : 'symbol' a GUID can only be associated with a class, interface or namespace
 #pragma warning ( disable : 4987 )	// nonstandard extension used: 'throw (...)'
 #pragma warning ( disable : 4996 )	// Function call with parameters that may be unsafe
+#endif
 
 
 //
-// Win32 基础类型与容器迭代句柄
+// 平台原生基础头：Windows 使用 Win32 原生类型，Unix 使用 POSIX 原生类型
 //
 
+#if defined(_WIN32)
 #include <windows.h>
 #include <sal.h>	// __in/__out SAL annotations (mingw needs explicit include)		// 基础 Win32 类型与宏
 #ifdef __cplusplus
@@ -60,8 +63,16 @@
 #include <ws2tcpip.h>
 #include <shlwapi.h>		// Windows Shell API
 #include <wincrypt.h>		// Cryptographic API (ShareazaCreateGuid)
-#include <uv.h>			// libuv native monotonic clock (uv_hrtime)
 #include <ws2ipdef.h>
+#else
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <cerrno>
+#include <openssl/rand.h>
+#endif
+#include <uv.h>			// libuv native monotonic clock (uv_hrtime)
 
 //
 // STL
@@ -93,9 +104,116 @@
 #include "zlib.h"
 #include "BufferCompression.h"
 
+#if defined(_MSC_VER)
 #pragma warning ( pop )
+#endif
 
+// UTF-16 16-bit code-unit kernel (S2).
+// Windows wchar_t is 16-bit UTF-16 and is the native Win32 ABI type, so it
+// aligns with Free Pascal UnicodeString with zero transcoding; Unix wchar_t is
+// 32-bit, so char16_t preserves the same UTF-16 code-unit semantics there.
+#if defined(_WIN32)
+using RazaChar = wchar_t;
+#else
+using RazaChar = char16_t;
+#endif
+using RazaString = std::basic_string< RazaChar >;
 
+#if defined(_WIN32)
+inline constexpr RazaChar RazaPathSep = L'\\';
+inline const std::wstring RazaLongPathPrefix = L"\\\\?\\";
+#else
+inline constexpr RazaChar RazaPathSep = u'/';
+inline const std::wstring RazaLongPathPrefix;
+#endif
+
+// Native file handle type for each platform (S3).
+#if defined(_WIN32)
+using RazaFileHandle = HANDLE;
+inline const RazaFileHandle RazaInvalidFile = INVALID_HANDLE_VALUE;
+#else
+using RazaFileHandle = int;
+inline constexpr RazaFileHandle RazaInvalidFile = -1;
+#endif
+
+// Portable UTF-16 <-> UTF-8 conversion used at POSIX path boundaries.
+inline std::string RazaUtf16ToUtf8(const RazaChar* psz)
+{
+	std::string out;
+	if ( ! psz ) return out;
+	for ( const RazaChar* p = psz ; *p ; ++p )
+	{
+		uint32_t c = static_cast< uint32_t >( *p );
+		if ( c >= 0xD800 && c <= 0xDBFF &&
+			static_cast< uint32_t >( p[ 1 ] ) >= 0xDC00 &&
+			static_cast< uint32_t >( p[ 1 ] ) <= 0xDFFF )
+		{
+			c = 0x10000 + ( ( c - 0xD800 ) << 10 ) +
+				( static_cast< uint32_t >( p[ 1 ] ) - 0xDC00 );
+			++p;
+		}
+		else if ( c >= 0xD800 && c <= 0xDFFF )
+		{
+			c = 0xFFFD;
+		}
+		if ( c < 0x80 )
+			out.push_back( static_cast< char >( c ) );
+		else if ( c < 0x800 )
+		{
+			out.push_back( static_cast< char >( 0xC0 | ( c >> 6 ) ) );
+			out.push_back( static_cast< char >( 0x80 | ( c & 0x3F ) ) );
+		}
+		else if ( c < 0x10000 )
+		{
+			out.push_back( static_cast< char >( 0xE0 | ( c >> 12 ) ) );
+			out.push_back( static_cast< char >( 0x80 | ( ( c >> 6 ) & 0x3F ) ) );
+			out.push_back( static_cast< char >( 0x80 | ( c & 0x3F ) ) );
+		}
+		else
+		{
+			out.push_back( static_cast< char >( 0xF0 | ( c >> 18 ) ) );
+			out.push_back( static_cast< char >( 0x80 | ( ( c >> 12 ) & 0x3F ) ) );
+			out.push_back( static_cast< char >( 0x80 | ( ( c >> 6 ) & 0x3F ) ) );
+			out.push_back( static_cast< char >( 0x80 | ( c & 0x3F ) ) );
+		}
+	}
+	return out;
+}
+
+inline RazaString RazaUtf8ToUtf16(const char* psz)
+{
+	RazaString out;
+	if ( ! psz ) return out;
+	const uint8_t* p = reinterpret_cast< const uint8_t* >( psz );
+	while ( *p )
+	{
+		uint32_t c = *p;
+		int extra = 0;
+		if ( c < 0x80 ) {}
+		else if ( ( c & 0xE0 ) == 0xC0 ) { c &= 0x1F; extra = 1; }
+		else if ( ( c & 0xF0 ) == 0xE0 ) { c &= 0x0F; extra = 2; }
+		else if ( ( c & 0xF8 ) == 0xF0 ) { c &= 0x07; extra = 3; }
+		else c = 0xFFFD;
+		++p;
+		for ( int i = 0 ; i < extra ; ++i )
+		{
+			if ( ( *p & 0xC0 ) != 0x80 ) { c = 0xFFFD; break; }
+			c = ( c << 6 ) | ( *p++ & 0x3F );
+		}
+		if ( c > 0x10FFFF ) c = 0xFFFD;
+		if ( c > 0xFFFF )
+		{
+			c -= 0x10000;
+			out.push_back( static_cast< RazaChar >( 0xD800 + ( c >> 10 ) ) );
+			out.push_back( static_cast< RazaChar >( 0xDC00 + ( c & 0x3FF ) ) );
+		}
+		else
+		{
+			out.push_back( static_cast< RazaChar >( c ) );
+		}
+	}
+	return out;
+}
 
 // 原 MFC 头文件（afx.h/afxcom_.h）传递包含的边界常量
 #ifndef SIZE_T_MAX
@@ -117,10 +235,15 @@
 	inline void RazaReportAssert(const wchar_t* pszExpr, const wchar_t* pszFile, int32_t nLine)
 	{
 		wchar_t szBuffer[2048];
-		_snwprintf_s( szBuffer, std::size(szBuffer), _TRUNCATE,
+		swprintf( szBuffer, std::size(szBuffer),
 			L"Assertion failed: %s\n  file: %s\n  line: %d\n", pszExpr, pszFile, nLine );
+#if defined(_WIN32)
 		::OutputDebugString( szBuffer );
 		__debugbreak();
+#else
+		fwprintf( stderr, L"%ls", szBuffer );
+		__builtin_trap();
+#endif
 	}
 #endif
 
@@ -129,9 +252,13 @@
 		char szBuffer[2048];
 		va_list pArgs;
 		va_start( pArgs, pszFormat );
-		_vsnprintf_s( szBuffer, std::size(szBuffer), _TRUNCATE, pszFormat, pArgs );
+		vsnprintf( szBuffer, std::size(szBuffer), pszFormat, pArgs );
 		va_end( pArgs );
+#if defined(_WIN32)
 		::OutputDebugStringA( szBuffer );
+#else
+		fputs( szBuffer, stderr );
+#endif
 	}
 
 	inline void RazaTrace(LPCWSTR pszFormat, ...)
@@ -139,17 +266,22 @@
 		WCHAR szBuffer[2048];
 		va_list pArgs;
 		va_start( pArgs, pszFormat );
-		_vsnwprintf_s( szBuffer, std::size(szBuffer), _TRUNCATE, pszFormat, pArgs );
+		vswprintf( szBuffer, std::size(szBuffer), pszFormat, pArgs );
 		va_end( pArgs );
+#if defined(_WIN32)
 		::OutputDebugStringW( szBuffer );
+#else
+		fwprintf( stderr, L"%ls", szBuffer );
+#endif
 	}
 
-	// 替代 AfxIsValidAddress：Release 恒为 true（与 MFC 一致），Debug 用 VirtualQuery 检查
+	// 替代 AfxIsValidAddress：Release 恒为 true（与 MFC 一致），Debug 做平台检查
 	inline bool RazaIsValidAddress(const void* pAddress, size_t nLength, bool bWrite = false)
 	{
 #ifdef _DEBUG
 		if ( pAddress == NULL )
 			return false;
+#if defined(_WIN32)
 		MEMORY_BASIC_INFORMATION mbi = {};
 		if ( ::VirtualQuery( pAddress, &mbi, sizeof( mbi ) ) == 0 )
 			return false;
@@ -160,6 +292,10 @@
 			return false;
 		return ( reinterpret_cast< const uint8_t* >( pAddress ) + nLength <=
 			reinterpret_cast< const uint8_t* >( mbi.BaseAddress ) + mbi.RegionSize );
+#else
+		( void )nLength; ( void )bWrite;
+		return true;
+#endif
 #else
 		( void )pAddress; ( void )nLength; ( void )bWrite;
 		return true;
@@ -207,6 +343,7 @@ inline BOOL ShareazaCreateGuid(GUID* pGuid)
 {
 	if ( pGuid == NULL ) return FALSE;
 
+#if defined(_WIN32)
 	HCRYPTPROV hProv = 0;
 	if ( ! CryptAcquireContext( &hProv, NULL, NULL, PROV_RSA_FULL,
 		CRYPT_VERIFYCONTEXT | CRYPT_SILENT ) )
@@ -217,12 +354,71 @@ inline BOOL ShareazaCreateGuid(GUID* pGuid)
 
 	if ( ! bResult ) return FALSE;
 
-	// Set UUID version 4 (Data3 high byte = offset 7 on little-endian)
-	// and RFC 4122 variant bits (Data4[0] = offset 8)
-	uint8_t* pBytes = reinterpret_cast< uint8_t* >( pGuid );
-	pBytes[7] = ( pBytes[7] & 0x0F ) | 0x40;
-	pBytes[8] = ( pBytes[8] & 0x3F ) | 0x80;
+#else
+	if ( RAND_bytes( reinterpret_cast< unsigned char* >( pGuid ), sizeof( GUID ) ) != 1 )
+		return FALSE;
+#endif
+
+	// Explicit UUID version/variant bits independent of byte-swap assumptions.
+	pGuid->Data3 = static_cast< uint16_t >( ( pGuid->Data3 & 0x0FFF ) | 0x4000 );
+	pGuid->Data4[ 0 ] = static_cast< uint8_t >( ( pGuid->Data4[ 0 ] & 0x3F ) | 0x80 );
 	return TRUE;
+}
+
+// UTF-16 code-unit case folding shared by RazaChar (wchar_t on Windows,
+// char16_t on Unix) and StringHashI/StringEqualI. Masking to 16 bits keeps
+// case folding and hash keys identical across platforms.
+inline int RazaToLower16(uint32_t c)
+{
+	if ( c >= L'A' && c <= L'Z' ) return int(c + 32);
+	if ( c < 0x80 ) return int(c);
+	return towlower( static_cast< wint_t >( c & 0xFFFF ) );
+}
+
+inline int RazaToUpper16(uint32_t c)
+{
+	if ( c >= L'a' && c <= L'z' ) return int(c - 32);
+	if ( c < 0x80 ) return int(c);
+	return towupper( static_cast< wint_t >( c & 0xFFFF ) );
+}
+
+inline int RazaStrICmp(const wchar_t* a, const wchar_t* b)
+{
+	if ( a == b ) return 0;
+	if ( ! a ) return -1;
+	if ( ! b ) return 1;
+	while ( *a && *b )
+	{
+		int ca = RazaToLower16( *a++ );
+		int cb = RazaToLower16( *b++ );
+		if ( ca != cb ) return ca - cb;
+	}
+	return RazaToLower16( *a ) - RazaToLower16( *b );
+}
+
+inline int RazaStrNICmp(const wchar_t* a, const wchar_t* b, size_t n)
+{
+	if ( a == b || n == 0 ) return 0;
+	if ( ! a ) return -1;
+	if ( ! b ) return 1;
+	for ( size_t i = 0; i < n; ++i )
+	{
+		int ca = RazaToLower16( a[ i ] );
+		int cb = RazaToLower16( b[ i ] );
+		if ( ca != cb ) return ca - cb;
+		if ( ca == 0 ) break;
+	}
+	return 0;
+}
+
+inline int RazaStrToInt(const wchar_t* s)
+{
+	return s ? (int)wcstol( s, NULL, 10 ) : 0;
+}
+
+inline int64_t RazaStrToInt64(const wchar_t* s)
+{
+	return s ? (int64_t)wcstoll( s, NULL, 10 ) : 0;
 }
 
 typedef std::wstring StringType;
@@ -235,7 +431,7 @@ struct StringHashI
 		std::wstring t;
 		t.reserve( s.size() );
 		for ( wchar_t c : s )
-			t.push_back( (wchar_t)towlower( c ) );
+			t.push_back( (wchar_t)RazaToLower16( c ) );
 		return std::hash< std::wstring >()( t );
 	}
 };
@@ -248,7 +444,7 @@ struct StringEqualI
 			return false;
 		for ( size_t i = 0; i < a.size(); i ++ )
 		{
-			if ( towlower( a[ i ] ) != towlower( b[ i ] ) )
+			if ( RazaToLower16( a[ i ] ) != RazaToLower16( b[ i ] ) )
 				return false;
 		}
 		return true;
@@ -467,7 +663,7 @@ struct WStringCompareNoCase
 {
 	inline bool operator()(const std::wstring& _Left, const std::wstring& _Right) const throw()
 	{
-		int32_t nResult = _wcsicmp( _Left.c_str(), _Right.c_str() );
+		int32_t nResult = RazaStrICmp( _Left.c_str(), _Right.c_str() );
 		return ( nResult < 0 );
 	}
 };
@@ -526,6 +722,7 @@ inline std::wstring WideFromAscii( const char* psz )
 
 inline bool IsFileNewerThan(const wchar_t* pszFile, const QWORD nMilliseconds)
 {
+#if defined(_WIN32)
 	WIN32_FILE_ATTRIBUTE_DATA fd = {};
 	if ( ! GetFileAttributesEx( pszFile, GetFileExInfoStandard, &fd ) )
 		return false;
@@ -539,22 +736,39 @@ inline bool IsFileNewerThan(const wchar_t* pszFile, const QWORD nMilliseconds)
 		return false;
 
 	return true;
+#else
+	struct stat st = {};
+	if ( ! pszFile || stat( RazaUtf16ToUtf8( pszFile ).c_str(), &st ) != 0 )
+		return false;
+	const int64_t nowMs = std::chrono::duration_cast< std::chrono::milliseconds >(
+		std::chrono::system_clock::now().time_since_epoch() ).count();
+	const int64_t mtimeMs = static_cast< int64_t >( st.st_mtime ) * 1000;
+	return ( nowMs - static_cast< int64_t >( nMilliseconds ) ) <= mtimeMs;
+#endif
 }
 
 inline QWORD GetFileSize(const wchar_t* pszFile)
 {
+#if defined(_WIN32)
 	WIN32_FILE_ATTRIBUTE_DATA fd = {};
 	if ( pszFile && pszFile[ 0 ] && GetFileAttributesEx( ( pszFile[ 0 ] == L'\\' ) ?
-		pszFile : ( std::wstring( L"\\\\?\\" ) + pszFile ).c_str(), GetFileExInfoStandard, &fd ) )
+		pszFile : ( std::wstring( RazaLongPathPrefix ) + pszFile ).c_str(), GetFileExInfoStandard, &fd ) )
 		return MakeQword( fd.nFileSizeLow, fd.nFileSizeHigh );
 	else
 		return SIZE_UNKNOWN;
+#else
+	struct stat st = {};
+	if ( pszFile && pszFile[ 0 ] && stat( RazaUtf16ToUtf8( pszFile ).c_str(), &st ) == 0 )
+		return static_cast< QWORD >( st.st_size );
+	return SIZE_UNKNOWN;
+#endif
 }
 
 // Headless diagnostic output; never displays a modal dialog
 INT_PTR MsgBox(const wchar_t* lpszText, UINT nType = MB_OK);
 
 
+#if defined(_MSC_VER)
 #if defined _M_IX86
 #pragma comment(linker,"/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='x86' publicKeyToken='6595b64144ccf1df' language='*'\"")
 #elif defined _M_IA64
@@ -563,4 +777,5 @@ INT_PTR MsgBox(const wchar_t* lpszText, UINT nType = MB_OK);
 #pragma comment(linker,"/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='amd64' publicKeyToken='6595b64144ccf1df' language='*'\"")
 #else
 #pragma comment(linker,"/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
+#endif
 #endif

@@ -172,7 +172,7 @@ std::wstring CLibraryFile::GetPath() const
 
 	if ( m_pFolder )
 
-		return m_pFolder->m_sPath + L'\\' + m_sName;
+		return m_pFolder->m_sPath + RazaPathSep + m_sName;
 
 	else
 
@@ -224,7 +224,7 @@ std::wstring CLibraryFile::GetSearchName() const
 
 		assert( m_pFolder->m_sPath.length() > nBase );
 
-		str = m_pFolder->m_sPath.substr( std::min( size_t(  nBase + 1  ), m_pFolder->m_sPath.size() ) ) + L'\\' + m_sName;
+		str = m_pFolder->m_sPath.substr( std::min( size_t(  nBase + 1  ), m_pFolder->m_sPath.size() ) ) + RazaPathSep + m_sName;
 
 	}
 
@@ -449,7 +449,7 @@ bool CLibraryFile::IsPrivateTorrent() const
 
 		m_pSchema->CheckURI( CSchema::uriBitTorrent ) &&
 
-		_wcsicmp( m_pMetadata->GetAttributeValue( L"privateflag", L"true" ).c_str(), L"true" ) == 0 );
+		RazaStrICmp( m_pMetadata->GetAttributeValue( L"privateflag", L"true" ).c_str(), L"true" ) == 0 );
 
 }
 
@@ -465,7 +465,7 @@ uint32_t CLibraryFile::GetCreationTime()
 
 		return 0;
 
-	HANDLE hFile = CreateFile( ( std::wstring( L"\\\\?\\" ) + GetPath() ).c_str(), FILE_READ_ATTRIBUTES,
+	HANDLE hFile = CreateFile( ( std::wstring( RazaLongPathPrefix ) + GetPath() ).c_str(), FILE_READ_ATTRIBUTES,
 
 		FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
 
@@ -579,7 +579,7 @@ BOOL CLibraryFile::Rename(const wchar_t* pszName)
 
 	if ( wcschr( pszName, '\\' ) ) return FALSE;
 
-	std::wstring strNew = m_pFolder->m_sPath + L'\\' + pszName;
+	std::wstring strNew = m_pFolder->m_sPath + RazaPathSep + pszName;
 
 	// Close the file handle
 
@@ -1290,7 +1290,7 @@ CSharedSource* CLibraryFile::AddAlternateSource(const wchar_t* pszURL, const FIL
 
 	{
 
-		if ( _wcsicmp( pSource->m_sURL.c_str(), strURL.c_str() ) == 0 )
+		if ( RazaStrICmp( pSource->m_sURL.c_str(), strURL.c_str() ) == 0 )
 
 		{
 
@@ -1821,7 +1821,7 @@ BOOL CLibraryFile::IsReadable() const
 
 		return FALSE;
 
-	HANDLE hFile = CreateFile( ( std::wstring( L"\\\\?\\" ) + GetPath() ).c_str(), GENERIC_READ,
+	HANDLE hFile = CreateFile( ( std::wstring( RazaLongPathPrefix ) + GetPath() ).c_str(), GENERIC_READ,
 
 		FILE_SHARE_READ | FILE_SHARE_DELETE, NULL,
 

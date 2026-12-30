@@ -257,7 +257,7 @@ void CG1Packet::GGEPWriteRandomCache(CGGEPBlock& pGGEP, const wchar_t* pszID)
 {
 	std::vector< SOCKADDR_IN > pHosts;
 
-	if ( _wcsicmp( pszID, GGEP_HEADER_PACKED_IPPORTS ) == 0 )
+	if ( RazaStrICmp( pszID, GGEP_HEADER_PACKED_IPPORTS ) == 0 )
 	{
 		std::lock_guard< decltype(HostCache.Gnutella1.m_pSection) > oLock( HostCache.Gnutella1.m_pSection );
 
@@ -277,8 +277,8 @@ void CG1Packet::GGEPWriteRandomCache(CGGEPBlock& pGGEP, const wchar_t* pszID)
 			}
 		}
 	}
-	else if ( _wcsicmp( pszID, GGEP_HEADER_GDNA_PACKED_IPPORTS ) == 0 ||
-			  _wcsicmp( pszID, GGEP_HEADER_GDNA_PACKED_IPPORTS_x ) == 0 )
+	else if ( RazaStrICmp( pszID, GGEP_HEADER_GDNA_PACKED_IPPORTS ) == 0 ||
+			  RazaStrICmp( pszID, GGEP_HEADER_GDNA_PACKED_IPPORTS_x ) == 0 )
 	{
 		std::lock_guard< decltype(HostCache.G1DNA.m_pSection) > oLock( HostCache.G1DNA.m_pSection );
 

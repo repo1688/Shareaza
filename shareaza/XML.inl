@@ -45,7 +45,7 @@ inline BOOL CXMLNode::IsNamed(const wchar_t* pszName) const
 {
 	assert( pszName && *pszName );
 	if ( this == NULL ) return FALSE;
-	return _wcsicmp( m_sName.c_str(), pszName ) == 0;
+	return RazaStrICmp( m_sName.c_str(), pszName ) == 0;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -99,7 +99,7 @@ inline CXMLElement* CXMLElement::GetElementByName(const wchar_t* pszName) const
 	assert( pszName && *pszName );
 	for ( auto it = m_pElements.begin() ; it != m_pElements.end() ; ++it )
 	{
-		if ( _wcsicmp( (*it)->GetName().c_str(), pszName ) == 0 ) return *it;
+		if ( RazaStrICmp( (*it)->GetName().c_str(), pszName ) == 0 ) return *it;
 	}
 	return NULL;
 }
@@ -109,7 +109,7 @@ inline CXMLElement* CXMLElement::GetElementByName(const wchar_t* pszName, BOOL b
 	assert( pszName && *pszName );
 	for ( auto it = m_pElements.begin() ; it != m_pElements.end() ; ++it )
 	{
-		if ( _wcsicmp( (*it)->GetName().c_str(), pszName ) == 0 ) return *it;
+		if ( RazaStrICmp( (*it)->GetName().c_str(), pszName ) == 0 ) return *it;
 	}
 
 	return bCreate ? AddElement( pszName ) : NULL;

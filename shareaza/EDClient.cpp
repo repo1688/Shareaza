@@ -862,7 +862,7 @@ BOOL CEDClient::OnHello(CEDPacket* pPacket)
 			if ( ! m_nEmCompatible ) m_nEmCompatible = 8;
 			break;
 		default:
-			if ( _wcsicmp( pTag.m_sKey.c_str(), L"pr" ) == 0 )
+			if ( RazaStrICmp( pTag.m_sKey.c_str(), L"pr" ) == 0 )
 			{
 				// TODO: Detect eDonkeyHybrid client.
 			}

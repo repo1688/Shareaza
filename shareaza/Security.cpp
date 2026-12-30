@@ -1710,7 +1710,7 @@ static bool SecureRuleFromXML(const tinyxml2::XMLElement* pNode, CSecureRule* pR
 
 	std::wstring strType = Conv::Wide( (pNode)->Attribute( "type" ) );
 
-	if ( _wcsicmp( strType.c_str(), L"address" ) == 0 )
+	if ( RazaStrICmp( strType.c_str(), L"address" ) == 0 )
 
 	{
 
@@ -1752,7 +1752,7 @@ static bool SecureRuleFromXML(const tinyxml2::XMLElement* pNode, CSecureRule* pR
 
 	}
 
-	else if ( _wcsicmp( strType.c_str(), L"ipv6address" ) == 0 )
+	else if ( RazaStrICmp( strType.c_str(), L"ipv6address" ) == 0 )
 
 	{
 
@@ -1766,7 +1766,7 @@ static bool SecureRuleFromXML(const tinyxml2::XMLElement* pNode, CSecureRule* pR
 
 	}
 
-	else if ( _wcsicmp( strType.c_str(), L"content" ) == 0 )
+	else if ( RazaStrICmp( strType.c_str(), L"content" ) == 0 )
 
 	{
 
@@ -1774,11 +1774,11 @@ static bool SecureRuleFromXML(const tinyxml2::XMLElement* pNode, CSecureRule* pR
 
 		std::wstring strMatch = Conv::Wide( (pNode)->Attribute( "match" ) );
 
-		if ( _wcsicmp( strMatch.c_str(), L"all" ) == 0 )
+		if ( RazaStrICmp( strMatch.c_str(), L"all" ) == 0 )
 
 			pRule->m_nType = CSecureRule::srContentAll;
 
-		else if ( _wcsicmp( strMatch.c_str(), L"regexp" ) == 0 )
+		else if ( RazaStrICmp( strMatch.c_str(), L"regexp" ) == 0 )
 
 			pRule->m_nType = CSecureRule::srContentRegExp;
 
@@ -1800,15 +1800,15 @@ static bool SecureRuleFromXML(const tinyxml2::XMLElement* pNode, CSecureRule* pR
 
 	std::wstring strAction = Conv::Wide( (pNode)->Attribute( "action" ) );
 
-	if ( _wcsicmp( strAction.c_str(), L"null" ) == 0 )
+	if ( RazaStrICmp( strAction.c_str(), L"null" ) == 0 )
 
 		pRule->m_nAction = CSecureRule::srNull;
 
-	else if ( _wcsicmp( strAction.c_str(), L"accept" ) == 0 )
+	else if ( RazaStrICmp( strAction.c_str(), L"accept" ) == 0 )
 
 		pRule->m_nAction = CSecureRule::srAccept;
 
-	else if ( _wcsicmp( strAction.c_str(), L"deny" ) == 0 || strAction.empty() )
+	else if ( RazaStrICmp( strAction.c_str(), L"deny" ) == 0 || strAction.empty() )
 
 		pRule->m_nAction = CSecureRule::srDeny;
 

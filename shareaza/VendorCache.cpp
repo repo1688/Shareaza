@@ -176,11 +176,11 @@ BOOL CVendor::LoadFrom(const CXMLElement* pXML)
 		{
 			const std::wstring strCap = pKey->GetAttributeValue( L"name" );
 
-			if ( _wcsicmp( strCap.c_str(), L"htmlhostbrowse" ) == 0 )
+			if ( RazaStrICmp( strCap.c_str(), L"htmlhostbrowse" ) == 0 )
 			{
 				m_bBrowseFlag = true;
 			}
-			else if ( _wcsicmp( strCap.c_str(), L"extended" ) == 0 )
+			else if ( RazaStrICmp( strCap.c_str(), L"extended" ) == 0 )
 			{
 				m_bExtended = true;
 			}			

@@ -690,7 +690,7 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 	if ( ! CDownloadTransfer::OnHeaderLine( strHeader, strValue ) )
 		return FALSE;
 
-	if ( _wcsicmp( strHeader.c_str(), L"Server" ) == 0 )
+	if ( RazaStrICmp( strHeader.c_str(), L"Server" ) == 0 )
 	{
 		m_sUserAgent = strValue;
 		m_bClientExtended = VendorCache.IsExtended( m_sUserAgent.c_str() );
@@ -711,12 +711,12 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 		if ( StrIStr( m_sUserAgent.c_str(), L"mxie" ) != NULL ) m_pSource->SetGnutella( 3 );
 		if ( StrIStr( m_sUserAgent.c_str(), L"adagio" ) != NULL ) m_pSource->SetGnutella( 2 );
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"Connection" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"Connection" ) == 0 )
 	{
-		if ( _wcsicmp( strValue.c_str(), L"Keep-Alive" ) == 0 ) m_bKeepAlive = TRUE;
-		if ( _wcsicmp( strValue.c_str(), L"close" ) == 0 ) m_bKeepAlive = FALSE;
+		if ( RazaStrICmp( strValue.c_str(), L"Keep-Alive" ) == 0 ) m_bKeepAlive = TRUE;
+		if ( RazaStrICmp( strValue.c_str(), L"close" ) == 0 ) m_bKeepAlive = FALSE;
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"Content-Length" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"Content-Length" ) == 0 )
 	{
 		QWORD nTotal;
 		if ( swscanf_s( strValue.c_str(), L"%I64u", &nTotal ) == 1 && nTotal > 0 )
@@ -724,7 +724,7 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 			m_nContentLength = nTotal;
 		}
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"Content-Range" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"Content-Range" ) == 0 )
 	{
 		QWORD nFirst, nLast, nTotal;
 		if ( ( swscanf_s( strValue.c_str(), L"bytes %I64u-%I64u/%I64u", &nFirst, &nLast, &nTotal ) == 3 ||
@@ -778,11 +778,11 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 			m_bGotRange = TRUE;
 		}
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"Content-Type" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"Content-Type" ) == 0 )
 	{
 		m_sContentType = strValue;
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"Content-Encoding" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"Content-Encoding" ) == 0 )
 	{
 		if ( StrIStr( strValue.c_str(), L"backwards" ) )
 		{
@@ -812,11 +812,11 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 			return FALSE;
 		}
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"Content-Language" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"Content-Language" ) == 0 )
 	{
 		// It would be nice to show in the future
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"Transfer-Encoding" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"Transfer-Encoding" ) == 0 )
 	{
 		if ( StrIStr( strValue.c_str(), L"chunked" ) )
 		{
@@ -830,9 +830,9 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 			return FALSE;
 		}
 	}
-	else if (	_wcsicmp( strHeader.c_str(), L"X-Gnutella-Content-URN" ) == 0 ||
-				_wcsicmp( strHeader.c_str(), L"X-Content-URN" ) == 0 ||
-				_wcsicmp( strHeader.c_str(), L"Content-URN" ) == 0 )
+	else if (	RazaStrICmp( strHeader.c_str(), L"X-Gnutella-Content-URN" ) == 0 ||
+				RazaStrICmp( strHeader.c_str(), L"X-Content-URN" ) == 0 ||
+				RazaStrICmp( strHeader.c_str(), L"Content-URN" ) == 0 )
 	{
 		Hashes::Sha1Hash oSHA1;
 		Hashes::TigerHash oTiger;
@@ -859,12 +859,12 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 		}
 		m_pSource->SetGnutella( 1 );
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"X-Metadata-Path" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"X-Metadata-Path" ) == 0 )
 	{
 		if ( Settings.Downloads.Metadata )
 			m_sMetadata = strValue;
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"X-TigerTree-Path" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"X-TigerTree-Path" ) == 0 )
 	{
 		if ( Settings.Downloads.VerifyTiger && ! m_bTigerIgnore )
 		{
@@ -875,7 +875,7 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 			}
 		}
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"X-Thex-URI" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"X-Thex-URI" ) == 0 )
 	{
 		if ( Settings.Downloads.VerifyTiger && ! m_bTigerIgnore )
 		{
@@ -888,15 +888,15 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 		}
 		m_pSource->SetGnutella( 1 );
 	}
-	else if (	_wcsicmp( strHeader.c_str(), L"X-Gnutella-Alternate-Location" ) == 0 ||
-				_wcsicmp( strHeader.c_str(), L"Alt-Location" ) == 0 ||
-				_wcsicmp( strHeader.c_str(), L"X-Alt" ) == 0 )
+	else if (	RazaStrICmp( strHeader.c_str(), L"X-Gnutella-Alternate-Location" ) == 0 ||
+				RazaStrICmp( strHeader.c_str(), L"Alt-Location" ) == 0 ||
+				RazaStrICmp( strHeader.c_str(), L"X-Alt" ) == 0 )
 	{
 		if ( Settings.Library.SourceMesh )
 			m_pDownload->AddSourceURLs( strValue.c_str(), 0, m_pSource->m_bPartialSame );
 		m_pSource->SetGnutella( 1 );
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"X-Available-Ranges" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"X-Available-Ranges" ) == 0 )
 	{
 		m_bGotRanges = TRUE;
 		m_pSource->SetAvailableRanges( strValue.c_str() );
@@ -907,7 +907,7 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 			return FALSE;
 		}
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"X-Queue" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"X-Queue" ) == 0 )
 	{
 		m_pSource->SetGnutella( 1 );
 		
@@ -954,7 +954,7 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 			else if ( m_sQueueName == L"l" ) m_sQueueName = L"Large Queue";
 		}
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"Retry-After" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"Retry-After" ) == 0 )
 	{
 		uint32_t nLimit = 0;
 
@@ -963,8 +963,8 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 			m_nRetryAfter = nLimit;
 		}
 	}
-	else if (	_wcsicmp( strHeader.c_str(), L"X-PerHost" ) == 0 ||
-				_wcsicmp( strHeader.c_str(), L"X-Gnutella-maxSlotsPerHost" ) == 0 )
+	else if (	RazaStrICmp( strHeader.c_str(), L"X-PerHost" ) == 0 ||
+				RazaStrICmp( strHeader.c_str(), L"X-Gnutella-maxSlotsPerHost" ) == 0 )
 	{
 		uint32_t nLimit = 0;
 		
@@ -973,36 +973,36 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 			Downloads.SetPerHostLimit( &m_pHost.sin_addr, nLimit );
 		}
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"X-Delete-Source" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"X-Delete-Source" ) == 0 )
 	{
 		m_bBadResponse = TRUE;
 	}
-	else if (	_wcsicmp( strHeader.c_str(), L"X-Nick" ) == 0 ||
-				_wcsicmp( strHeader.c_str(), L"X-Name" ) == 0 ||
-				_wcsicmp( strHeader.c_str(), L"X-UserName" ) == 0 )
+	else if (	RazaStrICmp( strHeader.c_str(), L"X-Nick" ) == 0 ||
+				RazaStrICmp( strHeader.c_str(), L"X-Name" ) == 0 ||
+				RazaStrICmp( strHeader.c_str(), L"X-UserName" ) == 0 )
 	{
 		m_pSource->m_sNick = URLDecode( strValue.c_str() );
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"X-Features" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"X-Features" ) == 0 )
 	{
 		if ( StrIStr( strValue.c_str(), L"g2/" ) != NULL ) m_pSource->SetGnutella( 2 );
 		if ( StrIStr( strValue.c_str(), L"gnet2/" ) != NULL ) m_pSource->SetGnutella( 2 );
 		if ( StrIStr( strValue.c_str(), L"gnutella2/" ) != NULL ) m_pSource->SetGnutella( 2 );
 		m_pSource->SetGnutella( 1 );
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"Location" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"Location" ) == 0 )
 	{
 		m_sRedirectionURL = strValue;
 		m_pDownload->SetStableName( false );
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"X-NAlt" ) == 0 ||
-			  _wcsicmp( strHeader.c_str(), L"X-PAlt" ) == 0 ||
-			  _wcsicmp( strHeader.c_str(), L"FP-1a" ) == 0 ||
-			  _wcsicmp( strHeader.c_str(), L"FP-Auth-Challenge" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"X-NAlt" ) == 0 ||
+			  RazaStrICmp( strHeader.c_str(), L"X-PAlt" ) == 0 ||
+			  RazaStrICmp( strHeader.c_str(), L"FP-1a" ) == 0 ||
+			  RazaStrICmp( strHeader.c_str(), L"FP-Auth-Challenge" ) == 0 )
 	{
 		m_pSource->SetGnutella( 1 );
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"Content-Disposition" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"Content-Disposition" ) == 0 )
 	{
 		if ( ! m_pDownload->HasStableName() )
 		{ 
@@ -1023,7 +1023,7 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 			}		
 		}
 	}	
-	else if ( _wcsicmp( strHeader.c_str(), L"Content-MD5" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"Content-MD5" ) == 0 )
 	{
 		Hashes::Md5Hash oMD5;
 		oMD5.fromString( strValue.c_str() );
@@ -1128,9 +1128,9 @@ BOOL CDownloadTransferHTTPBase::OnHeadersComplete()
 			return FALSE;
 		}
 		
-		if (	_wcsicmp( m_sContentType.c_str(), L"application/tigertree-breadthfirst" ) &&
-				_wcsicmp( m_sContentType.c_str(), L"application/dime" ) && 
-				_wcsicmp( m_sContentType.c_str(), L"application/binary" ) ) // Content Type used by Phex 
+		if (	RazaStrICmp( m_sContentType.c_str(), L"application/tigertree-breadthfirst" ) &&
+				RazaStrICmp( m_sContentType.c_str(), L"application/dime" ) && 
+				RazaStrICmp( m_sContentType.c_str(), L"application/binary" ) ) // Content Type used by Phex 
 		{
 			Close( TRI_TRUE );
 			return FALSE;
@@ -1440,15 +1440,15 @@ BOOL CDownloadTransferHTTPBase::ReadTiger(bool bDropped)
 
     if ( pInput->m_nLength < m_nLength ) return TRUE;
 	
-	if ( _wcsicmp( m_sContentType.c_str(), L"application/tigertree-breadthfirst" ) == 0 )
+	if ( RazaStrICmp( m_sContentType.c_str(), L"application/tigertree-breadthfirst" ) == 0 )
 	{
 		if ( m_pDownload->SetTigerTree( pInput->m_pBuffer, (uint32_t)m_nLength ) )
 			m_pDownload->FindZerosRangesTreeTiger();
 
 		pInput->Remove( (uint32_t)m_nLength );
 	}
-	else if ( _wcsicmp( m_sContentType.c_str(), L"application/dime" ) == 0 ||
-			  _wcsicmp( m_sContentType.c_str(), L"application/binary" ) == 0 )
+	else if ( RazaStrICmp( m_sContentType.c_str(), L"application/dime" ) == 0 ||
+			  RazaStrICmp( m_sContentType.c_str(), L"application/binary" ) == 0 )
 	{
 		std::wstring strID, strType, strUUID = L"x";
 		uint32_t nFlags, nBody;
@@ -1456,7 +1456,7 @@ BOOL CDownloadTransferHTTPBase::ReadTiger(bool bDropped)
 		while ( pInput->ReadDIME( &nFlags, &strID, &strType, &nBody ) )
 		{
 			
-			if ( ( nFlags & 1 ) && _wcsicmp( strType.c_str(), L"text/xml" ) == 0 && nBody < 1024*1024 )
+			if ( ( nFlags & 1 ) && RazaStrICmp( strType.c_str(), L"text/xml" ) == 0 && nBody < 1024*1024 )
 			{
 				BOOL bSize = FALSE, bDigest = FALSE, bEncoding = FALSE;
 				std::wstring strXML;
@@ -1475,14 +1475,14 @@ BOOL CDownloadTransferHTTPBase::ReadTiger(bool bDropped)
 						}
 						if ( CXMLElement* pxDigest = pXML->GetElementByName( L"digest" ) )
 						{
-							if ( _wcsicmp( pxDigest->GetAttributeValue( L"type" ).c_str(), L"http://open-content.net/spec/digest/tiger" ) == 0 )
+							if ( RazaStrICmp( pxDigest->GetAttributeValue( L"type" ).c_str(), L"http://open-content.net/spec/digest/tiger" ) == 0 )
 							{
 								bDigest = ( pxDigest->GetAttributeValue( L"outputsize" ) == L"24" );
 							}
 						}
 						if ( CXMLElement* pxTree = pXML->GetElementByName( L"serializedtree" ) )
 						{
-							bEncoding = ( _wcsicmp( pxTree->GetAttributeValue( L"type" ).c_str(), L"http://open-content.net/spec/thex/breadthfirst" ) == 0 );
+							bEncoding = ( RazaStrICmp( pxTree->GetAttributeValue( L"type" ).c_str(), L"http://open-content.net/spec/thex/breadthfirst" ) == 0 );
 							strUUID = pxTree->GetAttributeValue( L"uri" );
 						}
 					}
@@ -1491,12 +1491,12 @@ BOOL CDownloadTransferHTTPBase::ReadTiger(bool bDropped)
 				
 				if ( ! bSize || ! bDigest || ! bEncoding ) break;
 			}
-			else if ( ( strID == strUUID || strID.empty() ) && _wcsicmp( strType.c_str(), L"http://open-content.net/spec/thex/breadthfirst" ) == 0 )
+			else if ( ( strID == strUUID || strID.empty() ) && RazaStrICmp( strType.c_str(), L"http://open-content.net/spec/thex/breadthfirst" ) == 0 )
 			{
 				if ( m_pDownload->SetTigerTree( pInput->m_pBuffer, nBody ) )
 					m_pDownload->FindZerosRangesTreeTiger();
 			}
-			else if ( _wcsicmp( strType.c_str(), L"http://edonkey2000.com/spec/md4-hashset" ) == 0 )
+			else if ( RazaStrICmp( strType.c_str(), L"http://edonkey2000.com/spec/md4-hashset" ) == 0 )
 			{
 				if ( m_pDownload->SetHashset( pInput->m_pBuffer, nBody ) )
 					m_pDownload->FindZerosRangesHashset();

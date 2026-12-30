@@ -1235,24 +1235,24 @@ BOOL CConnection::OnHeaderLine(std::wstring& strHeader, std::wstring& strValue)
 {
 
 	// It's the user agent header
-	if ( _wcsicmp( strHeader.c_str(), L"User-Agent" ) == 0 )
+	if ( RazaStrICmp( strHeader.c_str(), L"User-Agent" ) == 0 )
 	{
 		// Copy the value into the user agent member string
 		m_sUserAgent = strValue; // This tells what software the remote computer is running
 		m_bClientExtended = VendorCache.IsExtended( m_sUserAgent.c_str() );
 
 	} // It's the remote IP header
-	else if ( _wcsicmp( strHeader.c_str(), L"Remote-IP" ) == 0
-			  || _wcsicmp( strHeader.c_str(), L"Host" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"Remote-IP" ) == 0
+			  || RazaStrICmp( strHeader.c_str(), L"Host" ) == 0 )
 	{
 		// Add this address to our record of them
 		Network.AcquireLocalAddress( strValue.c_str(), 0, &m_pHost.sin_addr, &m_pHostIPv6.sin6_addr );
 	
 	} // It's the x my address, listen IP, or node header, like "X-My-Address: 10.254.0.16:6349"
-	else if (  _wcsicmp( strHeader.c_str(), L"X-My-Address" ) == 0
-			|| _wcsicmp( strHeader.c_str(), L"Listen-IP" ) == 0
-			|| _wcsicmp( strHeader.c_str(), L"X-Node" ) == 0
-			|| _wcsicmp( strHeader.c_str(), L"Node" ) == 0 )
+	else if (  RazaStrICmp( strHeader.c_str(), L"X-My-Address" ) == 0
+			|| RazaStrICmp( strHeader.c_str(), L"Listen-IP" ) == 0
+			|| RazaStrICmp( strHeader.c_str(), L"X-Node" ) == 0
+			|| RazaStrICmp( strHeader.c_str(), L"Node" ) == 0 )
 	{
 		// Find another colon in the value
 		int32_t nColon = strValue.find(  L"]:"  );
@@ -1274,7 +1274,7 @@ BOOL CConnection::OnHeaderLine(std::wstring& strHeader, std::wstring& strValue)
 			}
 		}
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"Accept" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"Accept" ) == 0 )
 	{
 		if ( StrIStr( strValue.c_str(), L"application/x-gnutella-packets" ) &&
 			m_nProtocol != PROTOCOL_G2 )

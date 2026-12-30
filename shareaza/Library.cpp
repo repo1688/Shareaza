@@ -428,7 +428,7 @@ BOOL CLibrary::IsBadFile(const wchar_t* pszFilenameOnly, const wchar_t* pszPathO
 
 	// Ignore metadata file or folder
 	if ( pszFilenameOnly && (
-		_wcsicmp( pszFilenameOnly, L"Metadata" ) == 0 ) ) return TRUE;
+		RazaStrICmp( pszFilenameOnly, L"Metadata" ) == 0 ) ) return TRUE;
 
 	if ( ! ( dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY ) )
 	{
@@ -437,27 +437,27 @@ BOOL CLibrary::IsBadFile(const wchar_t* pszFilenameOnly, const wchar_t* pszPathO
 
 		if ( pszFilenameOnly && (
 		// Ignore our thumbnail database
-			_wcsicmp( pszFilenameOnly, L"SThumbs.dat" ) == 0 ||
+			RazaStrICmp( pszFilenameOnly, L"SThumbs.dat" ) == 0 ||
 		// Ignore windows thumbnail database
-			_wcsicmp( pszFilenameOnly, L"Thumbs.db" ) == 0 ||
+			RazaStrICmp( pszFilenameOnly, L"Thumbs.db" ) == 0 ||
 		// Ignore video tag-file
-			_wcsicmp( pszFilenameOnly, L"dxva_sig.txt" ) == 0 ||
+			RazaStrICmp( pszFilenameOnly, L"dxva_sig.txt" ) == 0 ||
 		// Ignore uTorrent part files
-			_wcsnicmp( pszFilenameOnly, L"~uTorrentPartFile_", 18 ) == 0 ||
+			RazaStrNICmp( pszFilenameOnly, L"~uTorrentPartFile_", 18 ) == 0 ||
 		// Ignore Ares Galaxy partials
-			_wcsnicmp( pszFilenameOnly, L"___ARESTRA___", 13 ) == 0 ||
+			RazaStrNICmp( pszFilenameOnly, L"___ARESTRA___", 13 ) == 0 ||
 		// Ignore Opera password storage
-			_wcsicmp( pszFilenameOnly, L"wand.dat" ) == 0 ||
+			RazaStrICmp( pszFilenameOnly, L"wand.dat" ) == 0 ||
 		// Ignore Thunderbird, Sunbird, and Firefox < v1.5 password storage
-			_wcsicmp( pszFilenameOnly, L"signons.txt" ) == 0 ||
+			RazaStrICmp( pszFilenameOnly, L"signons.txt" ) == 0 ||
 		// Ignore Firefox >= v1.5 < v.3.0 password storage
-			_wcsicmp( pszFilenameOnly, L"signons2.txt" ) == 0 ||
+			RazaStrICmp( pszFilenameOnly, L"signons2.txt" ) == 0 ||
 		// Ignore Firefox >= v.3.0 < v.3.1 password storage
-			_wcsicmp( pszFilenameOnly, L"signons3.txt" ) == 0 ||
+			RazaStrICmp( pszFilenameOnly, L"signons3.txt" ) == 0 ||
 		// Ignore Firefox >= v.3.1 password storage
-			_wcsicmp( pszFilenameOnly, L"signons.sqlite" ) == 0 ||
+			RazaStrICmp( pszFilenameOnly, L"signons.sqlite" ) == 0 ||
 		// Ignore Firefox key storage
-			_wcsicmp( pszFilenameOnly, L"key3.db" ) == 0 ) ) return TRUE;
+			RazaStrICmp( pszFilenameOnly, L"key3.db" ) == 0 ) ) return TRUE;
 
 		if ( pszFilenameOnly )
 		{
@@ -471,7 +471,7 @@ BOOL CLibrary::IsBadFile(const wchar_t* pszFilenameOnly, const wchar_t* pszPathO
 
 				if ( pszPathOnly && (
 				// Ignore .dat files in Kazaa folder
-					StrIStr( pszPathOnly, L"kazaa" ) && _wcsicmp( pszExt, L"dat" ) == 0 ) ) return TRUE;
+					StrIStr( pszPathOnly, L"kazaa" ) && RazaStrICmp( pszExt, L"dat" ) == 0 ) ) return TRUE;
 			}
 		}
 	}

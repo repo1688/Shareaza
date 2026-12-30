@@ -82,7 +82,7 @@ CLibraryRecent* CLibraryHistory::GetByPath(const wchar_t* pszPath) const
 {
 	for ( CLibraryRecent* pRecent : m_pList )
 	{
-		if ( _wcsicmp( pRecent->m_sPath.c_str(), pszPath ) == 0 )
+		if ( RazaStrICmp( pRecent->m_sPath.c_str(), pszPath ) == 0 )
 			return pRecent;
 	}
 

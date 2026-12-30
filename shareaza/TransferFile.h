@@ -33,9 +33,9 @@ class CTransferFile
 public:
 	CTransferFile(const wchar_t* pszPath);
 
-	ULONG		AddRef();
-	ULONG		Release();
-	HANDLE		GetHandle(BOOL bWrite = FALSE);
+	uint32_t	AddRef();
+	uint32_t	Release();
+	RazaFileHandle	GetHandle(BOOL bWrite = FALSE);
 	QWORD		GetSize() const;
 	void		ExtendSize(QWORD nSize);
 	BOOL		Read(QWORD nOffset, LPVOID pBuffer, QWORD nBuffer, QWORD* pnRead);
@@ -44,7 +44,7 @@ public:
 
 	inline BOOL	IsOpen() const throw()
 	{
-		return ( m_hFile != INVALID_HANDLE_VALUE ) || IsFolder();
+		return ( m_hFile != RazaInvalidFile ) || IsFolder();
 	}
 
 	inline BOOL	IsExists() const throw()
@@ -59,7 +59,7 @@ public:
 
 	inline BOOL	IsFolder() const throw()
 	{
-		return ( m_sPath[  m_sPath.length() - 1  ] == L'\\' );
+		return ( ! m_sPath.empty() && m_sPath.back() == RazaPathSep );
 	}
 
 protected:
@@ -75,10 +75,10 @@ protected:
 	};
 
 	std::wstring		m_sPath;
-	HANDLE		m_hFile;
+	RazaFileHandle		m_hFile;
 	BOOL		m_bExists;			// File exists before open
 	BOOL		m_bWrite;			// File opened for write operations
-	std::atomic<LONG> m_nRefCount;
+	std::atomic<int32_t> m_nRefCount;
 	DefWrite	m_pDeferred[DEFERRED_MAX];
 	int32_t			m_nDeferred;
 

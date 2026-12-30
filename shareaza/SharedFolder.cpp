@@ -103,7 +103,7 @@ CXMLElement* CLibraryFolder::CreateXML(CXMLElement* pRoot, BOOL bSharedOnly, Xml
 
 CLibraryFolder* CLibraryFolder::GetFolderByName(const wchar_t* pszName) const
 {
-	const wchar_t* szNextName = wcschr( pszName, L'\\' );
+	const wchar_t* szNextName = wcschr( pszName, RazaPathSep );
 	if ( szNextName )
 	{
 		std::wstring strName( pszName, (int32_t)( szNextName - pszName ) );
@@ -123,7 +123,7 @@ CLibraryFolder* CLibraryFolder::GetFolderByName(const wchar_t* pszName) const
 CLibraryFolder* CLibraryFolder::GetFolderByPath(const std::wstring& strPath) const
 {
 	// Test for exact match
-	if ( _wcsicmp( m_sPath.c_str(), strPath.c_str() ) == 0 )
+	if ( RazaStrICmp( m_sPath.c_str(), strPath.c_str() ) == 0 )
 		return const_cast< CLibraryFolder* >( this );
 
 	// Test for partial match
@@ -131,7 +131,7 @@ CLibraryFolder* CLibraryFolder::GetFolderByPath(const std::wstring& strPath) con
 	{
 		const std::wstring strPart = m_sPath.substr( m_sPath.size() - std::min( size_t(  strPath.length()  ), m_sPath.size() ) );
 		const wchar_t cDel = m_sPath[  m_sPath.length() - strPath.length() - 1  ];
-		if ( cDel == L'\\' && _wcsicmp( strPart.c_str(), strPath.c_str() ) == 0 )
+		if ( cDel == RazaPathSep && RazaStrICmp( strPart.c_str(), strPath.c_str() ) == 0 )
 			return const_cast< CLibraryFolder* >( this );
 	}
 
@@ -312,11 +312,11 @@ std::wstring CLibraryFolder::GetRelativeName() const
 
 BOOL CLibraryFolder::ThreadScan(uint32_t nScanCookie)
 {
-	if ( _wcsicmp( m_sPath.c_str(), Settings.Downloads.IncompletePath.c_str() ) == 0 )
+	if ( RazaStrICmp( m_sPath.c_str(), Settings.Downloads.IncompletePath.c_str() ) == 0 )
 		return FALSE;
 
 	WIN32_FIND_DATA pFind;
-	HANDLE hSearch = FindFirstFile( ( std::wstring( L"\\\\?\\" ) + m_sPath + L"\\*.*" ).c_str(), &pFind );
+	HANDLE hSearch = FindFirstFile( ( std::wstring( RazaLongPathPrefix ) + m_sPath + L"\\*.*" ).c_str(), &pFind );
 
 	m_nScanCookie	= nScanCookie;
 	nScanCookie		= Library.GetScanCookie();
@@ -338,7 +338,7 @@ BOOL CLibraryFolder::ThreadScan(uint32_t nScanCookie)
 					m_nFiles	-= pFolder->m_nFiles;
 					m_nVolume	-= pFolder->m_nVolume;
 
-					if ( _wcsicmp( pFolder->m_sName, pFind.cFileName ) != 0 )
+					if ( RazaStrICmp( pFolder->m_sName, pFind.cFileName ) != 0 )
 					{
 						Verify( m_pFolders.erase( pFolder->m_sName ) == 1 );
 						pFolder->OnDelete( Settings.Library.CreateGhosts ? TRI_TRUE : TRI_FALSE );
@@ -367,7 +367,7 @@ BOOL CLibraryFolder::ThreadScan(uint32_t nScanCookie)
 				if ( ! bNew )
 				{
 					m_nVolume -= pFile->m_nSize;
-					if ( _wcsicmp( pFile->m_sName.c_str(), pFind.cFileName ) )
+					if ( RazaStrICmp( pFile->m_sName.c_str(), pFind.cFileName ) )
 					{
 						Library.RemoveFile( pFile );
 						pFile->m_sName = pFind.cFileName;
@@ -660,7 +660,7 @@ void CLibraryFolder::Maintain(BOOL bAdd)
 	std::wstring sIconIndex, sIconFile;
 	std::wstring sIconResource = theApp.m_strBinaryPath + L",0";
 	int32_t nPos = sIconResource.rfind(  L','  );
-	if ( nPos != -1 && nPos > sIconResource.rfind(  L'\\'  ) )
+	if ( nPos != -1 && nPos > sIconResource.rfind(  RazaPathSep  ) )
 	{
 		sIconIndex = sIconResource.substr( std::min( size_t(  nPos + 1  ), sIconResource.size() ) );
 		sIconFile = sIconResource.substr( 0,  nPos  );
@@ -716,7 +716,7 @@ void CLibraryFolder::Maintain(BOOL bAdd)
 		sPath.resize( wcslen( sPath.c_str() ) );
 		sPath.erase( 0, sPath.find_first_not_of( L" \t\r\n" ) ), sPath.erase( sPath.find_last_not_of( L" \t\r\n" ) + 1 );
 		if ( ! sPath.empty() )
-			bOur = ( _wcsicmp( sPath.c_str(), sIconFile.c_str() ) == 0 ) || ( StrIStr( sPath.c_str(), L"shareaza" ) != NULL );
+			bOur = ( RazaStrICmp( sPath.c_str(), sIconFile.c_str() ) == 0 ) || ( StrIStr( sPath.c_str(), L"shareaza" ) != NULL );
 		else
 		{
 			// Windows Vista
@@ -724,7 +724,7 @@ void CLibraryFolder::Maintain(BOOL bAdd)
 			sPath.resize( wcslen( sPath.c_str() ) );
 			sPath.erase( 0, sPath.find_first_not_of( L" \t\r\n" ) ), sPath.erase( sPath.find_last_not_of( L" \t\r\n" ) + 1 );
 			if ( ! sPath.empty() )
-				bOur = ( _wcsicmp( sPath.c_str(), sIconResource.c_str() ) == 0 ) || ( StrIStr( sPath.c_str(), L"shareaza" ) != NULL );
+				bOur = ( RazaStrICmp( sPath.c_str(), sIconResource.c_str() ) == 0 ) || ( StrIStr( sPath.c_str(), L"shareaza" ) != NULL );
 			else
 				bOur = FALSE;
 		}

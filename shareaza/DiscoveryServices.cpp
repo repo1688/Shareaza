@@ -120,22 +120,22 @@ BOOL CDiscoveryServices::Add(const wchar_t* pszAddress, CDiscoveryService::Type 
 		{
 			pService = new CDiscoveryService( nType, strAddress.c_str() );
 
-			if ( _wcsnicmp( strAddress.c_str(), DSGnutellaTCP, wcslen(DSGnutellaTCP) ) == 0 )
+			if ( RazaStrNICmp( strAddress.c_str(), DSGnutellaTCP, wcslen(DSGnutellaTCP) ) == 0 )
 			{
 				nProtocol = PROTOCOL_G1;
 				pService->m_nSubType = CDiscoveryService::dsGnutellaTCP;
 			}
-			else if ( _wcsnicmp( strAddress.c_str(), DSGnutella2TCP, wcslen(DSGnutella2TCP) ) == 0 )
+			else if ( RazaStrNICmp( strAddress.c_str(), DSGnutella2TCP, wcslen(DSGnutella2TCP) ) == 0 )
 			{
 				nProtocol = PROTOCOL_G2;
 				pService->m_nSubType = CDiscoveryService::dsGnutella2TCP;
 			}
-			else if ( _wcsnicmp( strAddress.c_str(), DSGnutellaUDPHC, wcslen(DSGnutellaUDPHC) )  == 0 )
+			else if ( RazaStrNICmp( strAddress.c_str(), DSGnutellaUDPHC, wcslen(DSGnutellaUDPHC) )  == 0 )
 			{
 				nProtocol = PROTOCOL_G1;
 				pService->m_nSubType = CDiscoveryService::dsGnutellaUDPHC;
 			}
-			else if ( _wcsnicmp( strAddress.c_str(), DSGnutella2UDPKHL, wcslen(DSGnutella2UDPKHL) )  == 0 )
+			else if ( RazaStrNICmp( strAddress.c_str(), DSGnutella2UDPKHL, wcslen(DSGnutella2UDPKHL) )  == 0 )
 			{
 				nProtocol = PROTOCOL_G2;
 				pService->m_nSubType = CDiscoveryService::dsGnutella2UDPKHL;
@@ -269,17 +269,17 @@ BOOL CDiscoveryServices::CheckWebCacheValid(const wchar_t* pszAddress)
 	}
 
 	// Check it has a valid protocol
-	if (	  _wcsnicmp( pszAddress, L"http://", 7 ) == 0 )
+	if (	  RazaStrNICmp( pszAddress, L"http://", 7 ) == 0 )
 		pszAddress += 7;
-	else if ( _wcsnicmp( pszAddress, L"https://", 8 ) == 0 )
+	else if ( RazaStrNICmp( pszAddress, L"https://", 8 ) == 0 )
 		pszAddress += 8;
-	else if ( _wcsnicmp( pszAddress, DSGnutellaTCP, wcslen(DSGnutellaTCP) ) == 0 )
+	else if ( RazaStrNICmp( pszAddress, DSGnutellaTCP, wcslen(DSGnutellaTCP) ) == 0 )
 		return TRUE;
-	else if ( _wcsnicmp( pszAddress, DSGnutella2TCP, wcslen(DSGnutella2TCP) ) == 0 )
+	else if ( RazaStrNICmp( pszAddress, DSGnutella2TCP, wcslen(DSGnutella2TCP) ) == 0 )
 		return TRUE;
-	else if ( _wcsnicmp( pszAddress, DSGnutellaUDPHC, wcslen(DSGnutellaUDPHC) ) == 0 )
+	else if ( RazaStrNICmp( pszAddress, DSGnutellaUDPHC, wcslen(DSGnutellaUDPHC) ) == 0 )
 		return TRUE;
-	else if ( _wcsnicmp( pszAddress, DSGnutella2UDPKHL, wcslen(DSGnutella2UDPKHL) ) == 0 )
+	else if ( RazaStrNICmp( pszAddress, DSGnutella2UDPKHL, wcslen(DSGnutella2UDPKHL) ) == 0 )
 		return TRUE;
 	else
 		return FALSE;
@@ -326,12 +326,12 @@ CDiscoveryService* CDiscoveryServices::GetByAddress(const wchar_t* pszAddress) c
 		if ( nLen > 45 )
 		{
 			// If it's a long webcache address, ignore the last few characters when checking
-			if ( _wcsnicmp( pService->m_sAddress.c_str(), pszAddress, nLen - 2 ) == 0 )
+			if ( RazaStrNICmp( pService->m_sAddress.c_str(), pszAddress, nLen - 2 ) == 0 )
 				return pService;
 		}
 		else
 		{
-			if ( _wcsicmp( pService->m_sAddress.c_str(), pszAddress ) == 0 )
+			if ( RazaStrICmp( pService->m_sAddress.c_str(), pszAddress ) == 0 )
 				return pService;
 		}
 	}
@@ -1330,7 +1330,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 			oParts.push_back( sPart );
 		}
 
-		if ( oParts.size() >= 1 && ! _wcsicmp( oParts[ 0 ].c_str(), L"h" ) )
+		if ( oParts.size() >= 1 && ! RazaStrICmp( oParts[ 0 ].c_str(), L"h" ) )
 		{
 			// Hosts: "h|Host:Port|Age|Cluster|CurrentLeaves|VendorCode|Uptime|LeafLimit"
 			if ( oParts.size() >= 3 )
@@ -1426,12 +1426,12 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 				// Empty
 				return FALSE;
 		}
-		else if ( oParts.size() >= 1 && ! _wcsicmp( oParts[ 0 ].c_str(), L"u" ) )
+		else if ( oParts.size() >= 1 && ! RazaStrICmp( oParts[ 0 ].c_str(), L"u" ) )
 		{
 			// URLs: "u|URL|Age"
 			if ( oParts.size() >= 2 )
 			{
-				if ( _wcsnicmp( oParts[ 1 ].c_str(), L"http://", 7 ) == 0 )
+				if ( RazaStrNICmp( oParts[ 1 ].c_str(), L"http://", 7 ) == 0 )
 				{
 					if ( Add( oParts[ 1 ].c_str(), CDiscoveryService::dsWebCache, m_nLastQueryProtocol ) )
 					{
@@ -1439,8 +1439,8 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 						nCaches++;
 					}
 				}
-				else if ( ( _wcsnicmp( oParts[ 1 ].c_str(), DSGnutellaUDPHC, wcslen(DSGnutellaUDPHC) ) == 0 && m_nLastQueryProtocol != PROTOCOL_G2 ) ||
-						  ( _wcsnicmp( oParts[ 1 ].c_str(), DSGnutella2UDPKHL, wcslen(DSGnutella2UDPKHL) ) == 0 && m_nLastQueryProtocol == PROTOCOL_G2 ) )
+				else if ( ( RazaStrNICmp( oParts[ 1 ].c_str(), DSGnutellaUDPHC, wcslen(DSGnutellaUDPHC) ) == 0 && m_nLastQueryProtocol != PROTOCOL_G2 ) ||
+						  ( RazaStrNICmp( oParts[ 1 ].c_str(), DSGnutella2UDPKHL, wcslen(DSGnutella2UDPKHL) ) == 0 && m_nLastQueryProtocol == PROTOCOL_G2 ) )
 				{
 					if ( Add( oParts[ 1 ].c_str(), CDiscoveryService::dsGnutella, m_nLastQueryProtocol ) )
 					{
@@ -1453,7 +1453,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 				// Empty
 				return FALSE;
 		}
-		else if ( ! _wcsicmp( oParts[ 0 ].c_str(), L"UHC" ) )
+		else if ( ! RazaStrICmp( oParts[ 0 ].c_str(), L"UHC" ) )
 		{
 			// UDP Host Cache URL (For Gnutella1 ONLY)
 			if ( oParts.size() >= 2 )
@@ -1471,7 +1471,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 				// Empty
 				return FALSE;
 		}
-		else if ( ! _wcsicmp( oParts[ 0 ].c_str(), L"UKHL" ) )
+		else if ( ! RazaStrICmp( oParts[ 0 ].c_str(), L"UKHL" ) )
 		{
 			// UDP Known Hub List URL (For Gnutella2 ONLY)
 			if ( oParts.size() >= 2 )
@@ -1489,12 +1489,12 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 				// Empty
 				return FALSE;
 		}
-		else if ( ! _wcsicmp( oParts[ 0 ].c_str(), L"i" ) )
+		else if ( ! RazaStrICmp( oParts[ 0 ].c_str(), L"i" ) )
 		{
 			// Informational Response: "i|command|...."
 			if ( oParts.size() >= 2 )
 			{
-				if ( ! _wcsicmp( oParts[ 1 ].c_str(), L"pong" ) )
+				if ( ! RazaStrICmp( oParts[ 1 ].c_str(), L"pong" ) )
 				{
 					// "i|pong|vendor x.x.x|networks"
 					// pong v2 (Skulls-type PONG network extension usage)
@@ -1513,8 +1513,8 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 							BOOL IsNetwork = FALSE;
 							for ( const std::wstring& sNetwork : SplitTokens( oParts[ 3 ], L"-" ) )
 							{
-								if ( ( ! _wcsicmp( sNetwork.c_str(), L"gnutella2" ) && m_nLastQueryProtocol == PROTOCOL_G2 ) ||
-									 ( ! _wcsicmp( sNetwork.c_str(), L"gnutella" ) && m_nLastQueryProtocol != PROTOCOL_G2 ) )
+								if ( ( ! RazaStrICmp( sNetwork.c_str(), L"gnutella2" ) && m_nLastQueryProtocol == PROTOCOL_G2 ) ||
+									 ( ! RazaStrICmp( sNetwork.c_str(), L"gnutella" ) && m_nLastQueryProtocol != PROTOCOL_G2 ) )
 								{
 									IsNetwork = TRUE;
 								}
@@ -1524,11 +1524,11 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 						}
 					}
 				}
-				else if ( ! _wcsicmp( oParts[ 1 ].c_str(), L"access" ) )
+				else if ( ! RazaStrICmp( oParts[ 1 ].c_str(), L"access" ) )
 				{
 					// "i|access|..."
 					if ( oParts.size() >= 4 &&
-						! _wcsicmp( oParts[ 2 ].c_str(), L"period" ) )
+						! RazaStrICmp( oParts[ 2 ].c_str(), L"period" ) )
 					{
 						// "i|access|period|access period"
 						uint32_t nAccessPeriod;
@@ -1538,30 +1538,30 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 						}
 					}
 				}
-				else if ( ! _wcsicmp( oParts[ 1 ].c_str(), L"force" ) )
+				else if ( ! RazaStrICmp( oParts[ 1 ].c_str(), L"force" ) )
 				{
 					// "i|force|..."
 					if ( oParts.size() >= 3 &&
-						! _wcsicmp( oParts[ 2 ].c_str(), L"remove" ) )
+						! RazaStrICmp( oParts[ 2 ].c_str(), L"remove" ) )
 					{
 						// "i|force|remove"
 						m_pWebCache->Remove();
 						return FALSE;
 					}
 				}
-				else if ( ! _wcsicmp( oParts[ 1 ].c_str(), L"update" ) )
+				else if ( ! RazaStrICmp( oParts[ 1 ].c_str(), L"update" ) )
 				{
 					// "i|update|..."
 					if ( oParts.size() >= 4 &&
-						! _wcsicmp( oParts[ 2 ].c_str(), L"warning" ) &&
-						! _wcsicmp( oParts[ 3 ].c_str(), L"bad url" ) )
+						! RazaStrICmp( oParts[ 2 ].c_str(), L"warning" ) &&
+						! RazaStrICmp( oParts[ 3 ].c_str(), L"bad url" ) )
 					{
 						// "i|update|warning|bad url"
 						m_pWebCache->Remove();
 						return FALSE;
 					}
 				}
-				else if ( ! _wcsicmp( oParts[ 0 ].c_str(), L"networks" ) )
+				else if ( ! RazaStrICmp( oParts[ 0 ].c_str(), L"networks" ) )
 				{
 					// Beacon Cache type output
 					// Used to check if cache supports requested network.
@@ -1570,8 +1570,8 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 						BOOL IsNetwork = FALSE;
 						for ( int32_t i = 2 ; i < oParts.size(); i++ )
 						{
-							if ( ( ! _wcsicmp( oParts[ i ].c_str(), L"gnutella2" ) && m_nLastQueryProtocol == PROTOCOL_G2 ) ||
-								 ( ! _wcsicmp( oParts[ i ].c_str(), L"gnutella" )  && m_nLastQueryProtocol != PROTOCOL_G2 ) )
+							if ( ( ! RazaStrICmp( oParts[ i ].c_str(), L"gnutella2" ) && m_nLastQueryProtocol == PROTOCOL_G2 ) ||
+								 ( ! RazaStrICmp( oParts[ i ].c_str(), L"gnutella" )  && m_nLastQueryProtocol != PROTOCOL_G2 ) )
 							{
 								IsNetwork = TRUE;
 							}
@@ -1580,7 +1580,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 							return FALSE;
 					}
 				}
-				else if ( ! _wcsicmp( oParts[ 0 ].c_str(), L"nets" ) )
+				else if ( ! RazaStrICmp( oParts[ 0 ].c_str(), L"nets" ) )
 				{
 					// Skulls type output
 					// Used to check if cache supports requested network.
@@ -1589,8 +1589,8 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 						BOOL IsNetwork = FALSE;
 						for ( const std::wstring& sNetwork : SplitTokens( oParts[ 2 ], L"-" ) )
 						{
-							if ( ( ! _wcsicmp( sNetwork.c_str(), L"gnutella2" ) && m_nLastQueryProtocol == PROTOCOL_G2 ) ||
-								 ( ! _wcsicmp( sNetwork.c_str(), L"gnutella" )  && m_nLastQueryProtocol != PROTOCOL_G2 ) )
+							if ( ( ! RazaStrICmp( sNetwork.c_str(), L"gnutella2" ) && m_nLastQueryProtocol == PROTOCOL_G2 ) ||
+								 ( ! RazaStrICmp( sNetwork.c_str(), L"gnutella" )  && m_nLastQueryProtocol != PROTOCOL_G2 ) )
 							{
 								IsNetwork = TRUE;
 							}
@@ -1601,7 +1601,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 				}
 			}
 		}
-		else if ( _wcsnicmp( strLine.c_str(), L"PONG", 4 ) == 0 )
+		else if ( RazaStrNICmp( strLine.c_str(), L"PONG", 4 ) == 0 )
 		{
 			// pong v1
 			if ( m_nLastQueryProtocol != PROTOCOL_G2 )
@@ -1769,7 +1769,7 @@ BOOL CDiscoveryServices::RunWebCacheUpdate()
 			// else Misc error. (Often CGI limits error)
 			return FALSE;
 		}
-		else if ( _wcsnicmp( strLine.c_str(), L"i|access|period|", 16 ) == 0 )
+		else if ( RazaStrNICmp( strLine.c_str(), L"i|access|period|", 16 ) == 0 )
 		{
 			uint32_t nAccessPeriod;
 			if ( swscanf_s( strLine.c_str() + 16, L"%lu", &nAccessPeriod ) == 1 )
@@ -1777,7 +1777,7 @@ BOOL CDiscoveryServices::RunWebCacheUpdate()
 				m_pWebCache->m_nAccessPeriod = nAccessPeriod;
 			}
 		}
-		else if ( _wcsnicmp( strLine.c_str(), L"i|update|period|", 16 ) == 0 )
+		else if ( RazaStrNICmp( strLine.c_str(), L"i|update|period|", 16 ) == 0 )
 		{
 			uint32_t nUpdatePeriod;
 			if ( swscanf_s( strLine.c_str() + 16, L"%lu", &nUpdatePeriod ) == 1 )
@@ -2012,7 +2012,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 	OnGivenHosts();
 
 	// Check it has a valid protocol
-	if ( _wcsnicmp( strHost.c_str(), DSGnutellaTCP, wcslen(DSGnutellaTCP) ) == 0 )
+	if ( RazaStrNICmp( strHost.c_str(), DSGnutellaTCP, wcslen(DSGnutellaTCP) ) == 0 )
 	{
 		m_nSubType = dsGnutellaTCP;
 		nSkip = 15;
@@ -2020,7 +2020,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 		m_bGnutella2 = FALSE;
 		nPort = protocolPorts[ PROTOCOL_G1 ];
 	}
-	else if ( _wcsnicmp( strHost.c_str(), DSGnutella2TCP, wcslen(DSGnutella2TCP) ) == 0 )
+	else if ( RazaStrNICmp( strHost.c_str(), DSGnutella2TCP, wcslen(DSGnutella2TCP) ) == 0 )
 	{
 		m_nSubType = dsGnutella2TCP;
 		nSkip = 15;
@@ -2028,7 +2028,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 		m_bGnutella2 = TRUE;
 		nPort = protocolPorts[ PROTOCOL_G2 ];
 	}
-	else if ( _wcsnicmp( strHost.c_str(), DSGnutellaUDPHC, wcslen(DSGnutellaUDPHC) ) == 0 )
+	else if ( RazaStrNICmp( strHost.c_str(), DSGnutellaUDPHC, wcslen(DSGnutellaUDPHC) ) == 0 )
 	{
 		m_nSubType = dsGnutellaUDPHC;
 		nSkip = 4;
@@ -2036,7 +2036,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 		m_bGnutella2 = FALSE;
 		nPort = 9999;
 	}
-	else if ( _wcsnicmp( strHost.c_str(), DSGnutella2UDPKHL, wcslen(DSGnutella2UDPKHL) ) == 0 )
+	else if ( RazaStrNICmp( strHost.c_str(), DSGnutella2UDPKHL, wcslen(DSGnutella2UDPKHL) ) == 0 )
 	{
 		m_nSubType = dsGnutella2UDPKHL;
 		nSkip = 5;
@@ -2223,25 +2223,25 @@ void CDiscoveryService::FromXML(const tinyxml2::XMLElement* pNode)
 	m_sPong = Conv::Wide( (pNode)->Attribute( "pong" ) );
 
 	// Check it has a valid protocol
-	if ( _wcsnicmp( m_sAddress.c_str(), DSGnutellaTCP, wcslen(DSGnutellaTCP) ) == 0 )
+	if ( RazaStrNICmp( m_sAddress.c_str(), DSGnutellaTCP, wcslen(DSGnutellaTCP) ) == 0 )
 	{
 		m_bGnutella1 = TRUE;
 		m_bGnutella2 = FALSE;
 		m_nSubType = dsGnutellaTCP;
 	}
-	else if ( _wcsnicmp( m_sAddress.c_str(), DSGnutella2TCP, wcslen(DSGnutella2TCP) ) == 0 )
+	else if ( RazaStrNICmp( m_sAddress.c_str(), DSGnutella2TCP, wcslen(DSGnutella2TCP) ) == 0 )
 	{
 		m_bGnutella1 = FALSE;
 		m_bGnutella2 = TRUE;
 		m_nSubType = dsGnutella2TCP;
 	}
-	else if ( _wcsnicmp( m_sAddress.c_str(), DSGnutellaUDPHC, wcslen(DSGnutellaUDPHC) ) == 0 )
+	else if ( RazaStrNICmp( m_sAddress.c_str(), DSGnutellaUDPHC, wcslen(DSGnutellaUDPHC) ) == 0 )
 	{
 		m_bGnutella1 = TRUE;
 		m_bGnutella2 = FALSE;
 		m_nSubType = dsGnutellaUDPHC;
 	}
-	else if ( _wcsnicmp( m_sAddress.c_str(), DSGnutella2UDPKHL, wcslen(DSGnutella2UDPKHL) ) == 0 )
+	else if ( RazaStrNICmp( m_sAddress.c_str(), DSGnutella2UDPKHL, wcslen(DSGnutella2UDPKHL) ) == 0 )
 	{
 		m_bGnutella1 = FALSE;
 		m_bGnutella2 = TRUE;

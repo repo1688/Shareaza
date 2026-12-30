@@ -59,7 +59,7 @@ CXMLElement* CLibraryFolders::CreateXML(const wchar_t* szRoot, BOOL bSharedOnly,
 
 	std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 
-	if ( _wcsicmp( szRoot, L"/" ) == 0 )
+	if ( RazaStrICmp( szRoot, L"/" ) == 0 )
 	{
 		// All folders
 		for ( CLibraryFolder* pFolder : LibraryFolders.GetList() )
@@ -110,14 +110,14 @@ BOOL CLibraryFolders::CheckFolder(CLibraryFolder* pFolder, BOOL bRecursive) cons
 
 CLibraryFolder* CLibraryFolders::GetFolderByName(const wchar_t* pszName) const
 {
-	const wchar_t* szNextName = wcschr( pszName, L'\\' );
+	const wchar_t* szNextName = wcschr( pszName, RazaPathSep );
 	if ( szNextName )
 	{
 		std::wstring strName( pszName, (int32_t)( szNextName - pszName ) );
 
 		for ( CLibraryFolder* pFolder : m_pFolders )
 		{
-			if ( _wcsicmp( pFolder->m_sName, strName.c_str() ) == 0 )
+			if ( RazaStrICmp( pFolder->m_sName, strName.c_str() ) == 0 )
 			{
 				return pFolder->GetFolderByName( szNextName + 1 );
 			}
@@ -127,7 +127,7 @@ CLibraryFolder* CLibraryFolders::GetFolderByName(const wchar_t* pszName) const
 	{
 		for ( CLibraryFolder* pFolder : m_pFolders )
 		{
-			if ( _wcsicmp( pFolder->m_sName, pszName ) == 0 )
+			if ( RazaStrICmp( pFolder->m_sName, pszName ) == 0 )
 			{
 				return pFolder;
 			}
@@ -162,7 +162,7 @@ CLibraryFolder* CLibraryFolders::AddFolder(const wchar_t* pszPath)
 
 	for ( auto it = m_pFolders.begin(); it != m_pFolders.end(); ++it )
 	{
-		if ( _wcsicmp( (*it)->m_sName, pFolder->m_sName ) >= 0 )
+		if ( RazaStrICmp( (*it)->m_sName, pFolder->m_sName ) >= 0 )
 		{
 			m_pFolders.insert( it, pFolder );
 			bAdded = TRUE;
@@ -208,13 +208,13 @@ CLibraryFolder* CLibraryFolders::IsFolderShared(const std::wstring& strPath) con
 		const int32_t nOldLength = pFolder->m_sPath.length();
 		if ( nLength > nOldLength )
 		{
-			if ( strPath[  nOldLength  ] == L'\\' &&
-				 _wcsicmp( strPath.substr( 0, nOldLength ).c_str(), pFolder->m_sPath.c_str() ) == 0 )
+			if ( strPath[  nOldLength  ] == RazaPathSep &&
+				 RazaStrICmp( strPath.substr( 0, nOldLength ).c_str(), pFolder->m_sPath.c_str() ) == 0 )
 				return pFolder;
 		}
 		else
 		{
-			if ( nLength == nOldLength && _wcsicmp( strPath.c_str(), pFolder->m_sPath.c_str() ) == 0 )
+			if ( nLength == nOldLength && RazaStrICmp( strPath.c_str(), pFolder->m_sPath.c_str() ) == 0 )
 				return pFolder;
 		}
 	}
@@ -236,8 +236,8 @@ CLibraryFolder* CLibraryFolders::IsSubFolderShared(const std::wstring& strPath) 
 		const int32_t nOldLength = pFolder->m_sPath.length();
 		if ( nLength < nOldLength )
 		{
-			if ( pFolder->m_sPath[  nLength  ] == L'\\' &&
-				 _wcsicmp( pFolder->m_sPath.substr( 0, nLength ).c_str(), strPath.c_str() ) == 0 )
+			if ( pFolder->m_sPath[  nLength  ] == RazaPathSep &&
+				 RazaStrICmp( pFolder->m_sPath.substr( 0, nLength ).c_str(), strPath.c_str() ) == 0 )
 				return pFolder;
 		}
 	}
@@ -311,7 +311,7 @@ BOOL CLibraryFolders::ThreadScan(const BOOL bForce)
 		if ( ! Library.IsThreadEnabled() )
 			break;
 
-		if ( GetFileAttributes( ( std::wstring( L"\\\\?\\" ) + pFolder->m_sPath ).c_str() ) != INVALID_FILE_ATTRIBUTES )
+		if ( GetFileAttributes( ( std::wstring( RazaLongPathPrefix ) + pFolder->m_sPath ).c_str() ) != INVALID_FILE_ATTRIBUTES )
 		{
 			if ( pFolder->SetOnline() ) bChanged = TRUE;
 

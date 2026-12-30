@@ -147,7 +147,7 @@ BOOL CGProfile::FromXML(const CXMLElement* pXML)
 {
 	// Checking XML for validness
 	if ( pXML == NULL ||
-		 _wcsicmp( pXML->GetAttributeValue( L"xmlns" ).c_str(), xmlns ) ||
+		 RazaStrICmp( pXML->GetAttributeValue( L"xmlns" ).c_str(), xmlns ) ||
 		 pXML->IsNamed( L"gProfile" ) == FALSE )
 		 return FALSE;
 
@@ -201,7 +201,7 @@ std::wstring CGProfile::GetContact(const wchar_t* pszType) const
 			const CXMLElement* pGroup = *pos++;
 
 			if ( pGroup->IsNamed( L"group" ) &&
-				 _wcsicmp( pGroup->GetAttributeValue( L"type" ).c_str(), pszType ) == 0 )
+				 RazaStrICmp( pGroup->GetAttributeValue( L"type" ).c_str(), pszType ) == 0 )
 			{
 				if ( const CXMLElement* pAddress = pGroup->GetElementByName( L"address" ) )
 				{

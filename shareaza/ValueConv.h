@@ -138,7 +138,7 @@ namespace Conv
 		const uint32_t nFraction = (uint32_t)( nTotal - nBase );
 
 		char szValue[48];
-		_snprintf_s( szValue, sizeof( szValue ), _TRUNCATE,
+		std::snprintf( szValue, sizeof( szValue ),
 			"%04u-%02u-%02uT%02u:%02u:%02u.%07uZ",
 			st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, nFraction );
 		return std::string( szValue );
@@ -223,7 +223,7 @@ namespace Conv
 			return std::string();
 
 		char szValue[32];
-		_snprintf_s( szValue, sizeof( szValue ), _TRUNCATE, "%04d-%02d-%02dT%02d:%02d:%02dZ",
+		std::snprintf( szValue, sizeof( szValue ), "%04d-%02d-%02dT%02d:%02d:%02dZ",
 			oTime.tm_year + 1900, oTime.tm_mon + 1, oTime.tm_mday,
 			oTime.tm_hour, oTime.tm_min, oTime.tm_sec );
 		return std::string( szValue );

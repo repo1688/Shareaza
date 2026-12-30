@@ -92,6 +92,28 @@ namespace
 
 	void LoadClientToken(std::wstring& sPipeName, std::string& sToken)
 	{
+#if ! defined(_WIN32)
+		// POSIX UTF-8 path/fopen; token file stores plain UTF-8 lines.
+		FILE* pFile = fopen( RazaUtf16ToUtf8( GetTokenFilePath().c_str() ).c_str(), "r" );
+		if ( pFile == NULL )
+			return;
+		char szToken[ 128 ] = {};
+		char szPipe[ 512 ] = {};
+		if ( fgets( szToken, std::size( szToken ), pFile ) &&
+			 fgets( szPipe, std::size( szPipe ), pFile ) )
+		{
+			std::wstring sLine1 = RazaUtf8ToUtf16( szToken );
+			while ( ! sLine1.empty() && ( sLine1.back() == L'\n' || sLine1.back() == L'\r' ) )
+				sLine1.pop_back();
+			sToken.assign( sLine1.begin(), sLine1.end() );
+			std::wstring sLine2 = RazaUtf8ToUtf16( szPipe );
+			while ( ! sLine2.empty() && ( sLine2.back() == L'\n' || sLine2.back() == L'\r' ) )
+				sLine2.pop_back();
+			sPipeName = sLine2;
+		}
+		fclose( pFile );
+		return;
+#endif
 		FILE* pFile = _wfopen( GetTokenFilePath().c_str(), L"r, ccs=UTF-8" );
 		if ( pFile == NULL )
 			return;
@@ -272,14 +294,23 @@ bool HeadlessIPCStartServer()
 		WideFromAscii( g_sToken.substr( 0, 24 ).c_str() );
 
 	const std::wstring sPath = GetTokenFilePath();
+#if defined(_WIN32)
 	FILE* pFile = _wfopen( sPath.c_str(), L"w, ccs=UTF-8" );
+#else
+	FILE* pFile = fopen( RazaUtf16ToUtf8( sPath.c_str() ).c_str(), "w" );
+#endif
 	if ( pFile == NULL )
 	{
 		CloseHandle( g_hStopEvent );
 		g_hStopEvent = NULL;
 		return false;
 	}
+#if defined(_WIN32)
 	fwprintf( pFile, L"%hs\n%s\n", g_sToken.c_str(), g_sPipeName.c_str() );
+#else
+	fprintf( pFile, "%s\n%s\n", g_sToken.c_str(),
+		RazaUtf16ToUtf8( g_sPipeName.c_str() ).c_str() );
+#endif
 	fclose( pFile );
 
 	PSECURITY_DESCRIPTOR pSD = CreateCurrentUserSDDL();

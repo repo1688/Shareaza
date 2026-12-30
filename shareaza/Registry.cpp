@@ -50,7 +50,7 @@ namespace
 			std::wstring strPath;
 			if ( pszSubKey && *pszSubKey )
 			{
-				if ( _wcsnicmp( pszSubKey, L"HKEY_", 5 ) == 0 )
+				if ( RazaStrNICmp( pszSubKey, L"HKEY_", 5 ) == 0 )
 					strPath = pszSubKey;
 				else
 					strPath = std::wstring( L"HKEY_CURRENT_USER\\" ) + pszSubKey;
@@ -132,7 +132,7 @@ namespace
 			if ( ! pszProtocol )
 				return std::wstring();
 			std::wstring s = pszProtocol;
-			for ( wchar_t& ch : s ) ch = (wchar_t)towlower( ch );
+			for ( wchar_t& ch : s ) ch = (wchar_t)RazaToLower16( ch );
 			if ( s == L"bt" || s == L"bit" || s == L"bittorrent" )
 				return L"bt";
 			if ( s == L"ed2k" || s == L"donkey" || s == L"edonkey" )
@@ -189,7 +189,7 @@ namespace
 			for ( tinyxml2::XMLElement* pKey = pParent->FirstChildElement( "key" ) ; pKey ; pKey = pKey->NextSiblingElement( "key" ) )
 			{
 				const char* pszPath = pKey->Attribute( "path" );
-				if ( pszPath && _wcsicmp( Conv::Wide( pszPath ).c_str(), strPath.c_str() ) == 0 )
+				if ( pszPath && RazaStrICmp( Conv::Wide( pszPath ).c_str(), strPath.c_str() ) == 0 )
 					return pKey;
 
 				tinyxml2::XMLElement* pFound = FindKeyRecursive( pKey, strPath );
@@ -241,7 +241,7 @@ namespace
 			for ( tinyxml2::XMLElement* pValue = pKey->FirstChildElement( "value" ) ; pValue ; pValue = pValue->NextSiblingElement( "value" ) )
 			{
 				const char* pszValueName = pValue->Attribute( "name" );
-				if ( pszValueName && _wcsicmp( Conv::Wide( pszValueName ).c_str(), pszName ) == 0 )
+				if ( pszValueName && RazaStrICmp( Conv::Wide( pszValueName ).c_str(), pszName ) == 0 )
 					return pValue;
 			}
 			return NULL;

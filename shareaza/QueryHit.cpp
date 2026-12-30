@@ -391,7 +391,7 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 							if ( ip != INADDR_NONE && wcscmp( WideFromAscii( inet_ntoa( *(IN_ADDR*)&ip ) ).c_str(), strNick.c_str() ) == 0 &&
 								nAddress != ip )
 								bSpam = true;
-							if ( ! _wcsicmp( strNick.c_str(), L"RAZI" ) )
+							if ( ! RazaStrICmp( strNick.c_str(), L"RAZI" ) )
 								bSpam = true; // VendorCode Nick Spam
 						}
 						pPacket->m_nPosition = nSkipInner;
@@ -973,8 +973,8 @@ BOOL CQueryHit::CheckValid() const
 		if ( nPos >= 0 )
 		{
 			std::wstring sExt = m_sName.substr( std::min( size_t(  nPos + 1  ), m_sName.size() ) );
-			if ( _wcsicmp( sExt.c_str(), L"wma" ) == 0 ||
-				 _wcsicmp( sExt.c_str(), L"wmv" ) == 0 )
+			if ( RazaStrICmp( sExt.c_str(), L"wma" ) == 0 ||
+				 RazaStrICmp( sExt.c_str(), L"wmv" ) == 0 )
 			{
 				return FALSE;
 			}
@@ -1702,7 +1702,7 @@ BOOL CQueryHit::ParseXML(CXMLElement* pMetaData, uint32_t nRealIndex)
 			CXMLElement* pHit = *pos2++;
 
 			std::wstring sIndex = pHit->GetAttributeValue( L"index", L"-1" );
-			if ( _wtoi( sIndex.c_str() ) == (int32_t)nRealIndex )
+			if ( RazaStrToInt( sIndex.c_str() ) == (int32_t)nRealIndex )
 			{
 				if ( m_pXML ) m_pXML->Delete();
 				m_pXML = NULL;

@@ -11,21 +11,12 @@ if(MSVC)
     cmake_policy(SET CMP0091 NEW)
     set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-    include_directories("D:/tools/dev/ide/Community/VC/Tools/MSVC/14.52.37025/include")
-    include_directories("D:/tools/dev/ide/Community/VC/Auxiliary/VS/include")
-    include_directories("D:/Windows Kits/10/include/10.0.26100.0/ucrt")
-    include_directories("D:/Windows Kits/10/include/10.0.26100.0/um")
-    include_directories("D:/Windows Kits/10/include/10.0.26100.0/shared")
-    include_directories("D:/Windows Kits/10/include/10.0.26100.0/winrt")
-    include_directories("D:/Windows Kits/10/include/10.0.26100.0/cppwinrt")
-    
-    link_directories("D:/tools/dev/ide/Community/VC/Tools/MSVC/14.52.37025/lib/x64")
-    link_directories("D:/Windows Kits/10/lib/10.0.26100.0/ucrt/x64")
-    link_directories("D:/Windows Kits/10/lib/10.0.26100.0/um/x64")
-    
-    set(CMAKE_PREFIX_PATH "G:/Shareaza/vcpkg_installed/x64-windows-static/x64-windows-static" CACHE PATH "Additional install prefixes")
-
-
+    # MSVC 工具链与 Windows SDK 的 include/lib 由 CMake 自动探测，
+    # 不再硬编码本机安装目录；vcpkg 前缀按源码树位置推导。
+    set(_shareaza_vcpkg "${CMAKE_CURRENT_SOURCE_DIR}/vcpkg_installed/x64-windows-static/x64-windows-static")
+    if(EXISTS "${_shareaza_vcpkg}")
+        list(PREPEND CMAKE_PREFIX_PATH "${_shareaza_vcpkg}")
+    endif()
 endif()
 
 project(Shareaza)

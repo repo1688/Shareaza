@@ -44,11 +44,13 @@ private:
 
 	void				Construct(dtask nTask);
 
+#if defined(_WIN32)
 	static DWORD CALLBACK CopyProgressRoutine(LARGE_INTEGER TotalFileSize,
 		LARGE_INTEGER TotalBytesTransferred, LARGE_INTEGER StreamSize,
 		LARGE_INTEGER StreamBytesTransferred, DWORD dwStreamNumber,
 		DWORD dwCallbackReason, HANDLE hSourceFile, HANDLE hDestinationFile,
 		LPVOID lpData);
+#endif
 
 	void				RunAllocate();
 	void				RunCopy();

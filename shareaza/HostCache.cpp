@@ -189,7 +189,7 @@ bool CHostCache::FromXML(const tinyxml2::XMLElement* pNode)
 		const std::wstring strName = Conv::Wide( (pList)->Attribute( "name" ) );
 		for ( size_t nIndex = 0 ; nIndex < std::size( aLists ) ; nIndex++ )
 		{
-			if ( _wcsicmp( strName.c_str(), WideFromAscii( aLists[nIndex].pszName ).c_str() ) == 0 )
+			if ( RazaStrICmp( strName.c_str(), WideFromAscii( aLists[nIndex].pszName ).c_str() ) == 0 )
 			{
 				aLists[nIndex].pList->FromXML( pList );
 				break;
@@ -1008,7 +1008,7 @@ int32_t CHostCache::Import(const wchar_t* pszFile, BOOL bFreshOnly)
 	if ( hFind != INVALID_HANDLE_VALUE )
 	{
 		std::wstring strDir( pszFile );
-		int32_t nSlash = strDir.rfind(  L'\\'  );
+		int32_t nSlash = strDir.rfind(  RazaPathSep  );
 		if ( nSlash < 0 ) nSlash = strDir.rfind(  L'/'  );
 		strDir = ( nSlash >= 0 ) ? strDir.substr( 0,  nSlash + 1  ) : std::wstring();
 
@@ -1033,17 +1033,17 @@ int32_t CHostCache::Import(const wchar_t* pszFile, BOOL bFreshOnly)
 			continue;
 		}
 
-		if ( _wcsicmp( szExt, L".bz2" ) == 0 )
+		if ( RazaStrICmp( szExt, L".bz2" ) == 0 )
 		{
 
 			nImported = ImportHubList( hFile );
 		}
-		else if ( _wcsicmp( szExt, L".met" ) == 0 )
+		else if ( RazaStrICmp( szExt, L".met" ) == 0 )
 		{
 
 			nImported = ImportMET( hFile );
 		}
-		else if ( _wcsicmp( szExt, L".dat" ) == 0 )
+		else if ( RazaStrICmp( szExt, L".dat" ) == 0 )
 		{
 
 			nImported = ImportNodes( hFile );
@@ -1091,7 +1091,7 @@ int32_t CHostCache::ImportHubList(HANDLE hFile)
 	std::wstring strEncoding;
 	CXMLElement* pHublist = CXMLElement::FromString(
 		pBuffer.ReadString( pBuffer.m_nLength ).c_str(), TRUE, &strEncoding );
-	if ( _wcsicmp( strEncoding.c_str(), L"utf-8" ) == 0 )
+	if ( RazaStrICmp( strEncoding.c_str(), L"utf-8" ) == 0 )
 		// Reload as UTF-8
 		delete pHublist;
 		pHublist = CXMLElement::FromString(
@@ -1116,17 +1116,17 @@ int32_t CHostCache::ImportHubList(HANDLE hFile)
 		if ( pHub->IsNamed( L"Hub" ) )
 		{
 			std::wstring sAddress = pHub->GetAttributeValue( L"Address" );
-			if ( _wcsnicmp( sAddress.c_str(), L"dchub://", 8 ) == 0 )
+			if ( RazaStrNICmp( sAddress.c_str(), L"dchub://", 8 ) == 0 )
 				sAddress = sAddress.substr( std::min( size_t(  8  ), sAddress.size() ) );
-			else if ( _wcsnicmp( sAddress.c_str(), L"adc://", 6 ) == 0 )
+			else if ( RazaStrNICmp( sAddress.c_str(), L"adc://", 6 ) == 0 )
 				// Skip ADC-hubs
 				continue;
-			else if ( _wcsnicmp( sAddress.c_str(), L"adcs://", 7 ) == 0 )
+			else if ( RazaStrNICmp( sAddress.c_str(), L"adcs://", 7 ) == 0 )
 				// Skip ADCS-hubs
 				continue;
 
-			int32_t nUsers = _wtoi( pHub->GetAttributeValue( L"Users" ).c_str() );
-			int32_t nMaxusers = _wtoi( pHub->GetAttributeValue( L"Maxusers" ).c_str() );
+			int32_t nUsers = RazaStrToInt( pHub->GetAttributeValue( L"Users" ).c_str() );
+			int32_t nMaxusers = RazaStrToInt( pHub->GetAttributeValue( L"Maxusers" ).c_str() );
 
 			std::lock_guard< decltype(DC.m_pSection) > oLock( DC.m_pSection );
 			CHostCacheHostPtr pServer = DC.Add( NULL, protocolPorts[ PROTOCOL_DC ], NULL, 0,

@@ -447,7 +447,7 @@ BOOL CDownloadWithSources::AddSource(const CShareazaFile* pHit, BOOL bForce)
 
 		if ( m_nSize != pHit->m_nSize ) return FALSE;
 
-		if ( _wcsicmp( m_sName.c_str(), pHit->m_sName.c_str() ) ) return FALSE;
+		if ( RazaStrICmp( m_sName.c_str(), pHit->m_sName.c_str() ) ) return FALSE;
 
 	}
 
@@ -1367,9 +1367,9 @@ BOOL CDownloadWithSources::AddSourceInternal(CDownloadSource* pSource)
 
 					std::wstring strGUID = pExisting->m_oGUID.toString< Hashes::base16Encoding >();
 
-					for ( wchar_t& ch : strGUID ) ch = (wchar_t)towupper( ch );
+					for ( wchar_t& ch : strGUID ) ch = (wchar_t)RazaToUpper16( ch );
 
-					wprintf( L"Removed extra source %s %s (%I64d seconds old)\n", pExisting->m_sURL.c_str(), strGUID.c_str(), ( *( (LONGLONG*)&tNow ) - *( (LONGLONG*)&pExisting->m_tLastSeen ) ) / 10000000 );
+					wprintf( L"Removed extra source %s %s (%lld seconds old)\n", pExisting->m_sURL.c_str(), strGUID.c_str(), (long long)( ( *( (LONGLONG*)&tNow ) - *( (LONGLONG*)&pExisting->m_tLastSeen ) ) / 10000000 ) );
 
 #endif
 
@@ -1405,9 +1405,9 @@ BOOL CDownloadWithSources::AddSourceInternal(CDownloadSource* pSource)
 
 			std::wstring strGUID = pExisting->m_oGUID.toString< Hashes::base16Encoding >();
 
-			for ( wchar_t& ch : strGUID ) ch = (wchar_t)towupper( ch );
+			for ( wchar_t& ch : strGUID ) ch = (wchar_t)RazaToUpper16( ch );
 
-			wprintf( L"Removed extra source %s %s (%I64d seconds old)\n", pExisting->m_sURL.c_str(), strGUID.c_str(), ( *( (LONGLONG*)&tNow ) - *( (LONGLONG*)&pExisting->m_tLastSeen ) ) / 10000000 );
+			wprintf( L"Removed extra source %s %s (%lld seconds old)\n", pExisting->m_sURL.c_str(), strGUID.c_str(), (long long)( ( *( (LONGLONG*)&tNow ) - *( (LONGLONG*)&pExisting->m_tLastSeen ) ) / 10000000 ) );
 
 #endif
 
@@ -2079,7 +2079,7 @@ void CDownloadWithSources::MergeMetadata(const CXMLElement* pXML)
 
 		const CXMLAttribute* pAttr2 = pXML->GetAttribute( CXMLAttribute::schemaName );
 
-		if ( pAttr1 && pAttr2 && _wcsicmp( pAttr1->GetValue().c_str(), pAttr2->GetValue().c_str() ) == 0 )
+		if ( pAttr1 && pAttr2 && RazaStrICmp( pAttr1->GetValue().c_str(), pAttr2->GetValue().c_str() ) == 0 )
 
 		{
 
@@ -2283,7 +2283,7 @@ bool CDownloadWithSources::FromXML(const tinyxml2::XMLElement* pNode)
 
 			// Extract ed2k client ID from url (m_pAddress) because it wasn't saved
 
-			if ( ( ! pSource->m_nPort ) && ( _wcsnicmp( pSource->m_sURL.c_str(), L"ed2kftp://", 10 ) == 0 ) )
+			if ( ( ! pSource->m_nPort ) && ( RazaStrNICmp( pSource->m_sURL.c_str(), L"ed2kftp://", 10 ) == 0 ) )
 
 			{
 

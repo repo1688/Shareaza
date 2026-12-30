@@ -673,7 +673,7 @@ BOOL CShakeNeighbour::OnHeaderLine(std::wstring& strHeader, std::wstring& strVal
 	// Record this header
 
 	// It's the "User-Agent" header, which will tell the name and version of the remote program
-	if ( _wcsicmp( strHeader.c_str(), L"User-Agent" ) == 0 )
+	if ( RazaStrICmp( strHeader.c_str(), L"User-Agent" ) == 0 )
 	{
 		// Save the name and version of the remote program
 		m_sUserAgent = strValue;
@@ -705,16 +705,16 @@ BOOL CShakeNeighbour::OnHeaderLine(std::wstring& strHeader, std::wstring& strVal
 			m_pszDelayClose = L"Connection to %s rejected (%s).";
 		}
 	} // The remote computer is telling us our IP address
-	else if ( _wcsicmp( strHeader.c_str(), L"Remote-IP" ) == 0 
-			  || _wcsicmp( strHeader.c_str(), L"Host" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"Remote-IP" ) == 0 
+			  || RazaStrICmp( strHeader.c_str(), L"Host" ) == 0 )
 	{
 		// Give the value, which is text like "1.2.3.4", to the Network object
 		Network.AcquireLocalAddress( strValue.c_str(), 0, &m_pHost.sin_addr, &m_pHostIPv6.sin6_addr );
 	} // The remote computer is telling us its IP address
-	else if (	_wcsicmp( strHeader.c_str(), L"X-My-Address" ) == 0 ||
-				_wcsicmp( strHeader.c_str(), L"Listen-IP" ) == 0 ||
-				_wcsicmp( strHeader.c_str(), L"X-Node" ) == 0 ||
-				_wcsicmp( strHeader.c_str(), L"Node" ) == 0 )
+	else if (	RazaStrICmp( strHeader.c_str(), L"X-My-Address" ) == 0 ||
+				RazaStrICmp( strHeader.c_str(), L"Listen-IP" ) == 0 ||
+				RazaStrICmp( strHeader.c_str(), L"X-Node" ) == 0 ||
+				RazaStrICmp( strHeader.c_str(), L"Node" ) == 0 )
 	{
 		// Find the index of the first colon in the text
 		int32_t nColon = strValue.find(  L"]:"  );
@@ -738,39 +738,39 @@ BOOL CShakeNeighbour::OnHeaderLine(std::wstring& strHeader, std::wstring& strVal
 			}
 		}
 	} // The remote computer is telling us it supports Gnutella pong caching
-	else if ( _wcsicmp( strHeader.c_str(), L"Pong-Caching" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"Pong-Caching" ) == 0 )
 	{
 		// Record this ability in the member variable
 		m_bPongCaching = TRUE;
 	} // The remote computer is telling us it supports vendor-specific Gnutella messages
-	else if ( _wcsicmp( strHeader.c_str(), L"Vendor-Message" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"Vendor-Message" ) == 0 )
 	{
 		// Record this ability in the member variable
 		m_bVendorMsg = TRUE;
 	} // The remote computer is telling us it supports Gnutella query routing
-	else if ( _wcsicmp( strHeader.c_str(), L"X-Query-Routing" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"X-Query-Routing" ) == 0 )
 	{
 		// Only set m_bQueryRouting true if the value isn't "0" or "0.0"
 		m_bQueryRouting = ( strValue != L"0" && strValue != L"0.0" );
 	} // The remote computer is telling us if it is an hub or a leaf
-	else if (	_wcsicmp( strHeader.c_str(), L"X-Ultrapeer" ) == 0 ||
-				_wcsicmp( strHeader.c_str(), L"X-Hub" ) == 0 )
+	else if (	RazaStrICmp( strHeader.c_str(), L"X-Ultrapeer" ) == 0 ||
+				RazaStrICmp( strHeader.c_str(), L"X-Hub" ) == 0 )
 	{
 		// If the value is the text "True", set m_bUltraPeerSet to true, otherwise set it to false
-		m_bUltraPeerSet = ( _wcsicmp( strValue.c_str(), L"True" ) == 0 ) ? TRI_TRUE : TRI_FALSE;
+		m_bUltraPeerSet = ( RazaStrICmp( strValue.c_str(), L"True" ) == 0 ) ? TRI_TRUE : TRI_FALSE;
 	} // The remote computer is telling us if it needs more connections to ultrapeers or not
-	else if (	_wcsicmp( strHeader.c_str(), L"X-Ultrapeer-Needed" ) == 0 ||
-				_wcsicmp( strHeader.c_str(), L"X-Hub-Needed" ) == 0 )
+	else if (	RazaStrICmp( strHeader.c_str(), L"X-Ultrapeer-Needed" ) == 0 ||
+				RazaStrICmp( strHeader.c_str(), L"X-Hub-Needed" ) == 0 )
 	{
 		// If the value is the text "True", set m_bUltraPeerNeeded to true, otherwise set it to false
-		m_bUltraPeerNeeded = ( _wcsicmp( strValue.c_str(), L"True" ) == 0 ) ? TRI_TRUE : TRI_FALSE;
+		m_bUltraPeerNeeded = ( RazaStrICmp( strValue.c_str(), L"True" ) == 0 ) ? TRI_TRUE : TRI_FALSE;
 	} // The remote computer is telling us the "X-Ultrapeer-Loaded" header, which may not be in use (do)
-	else if (	_wcsicmp( strHeader.c_str(), L"X-Ultrapeer-Loaded" ) == 0 ||
-				_wcsicmp( strHeader.c_str(), L"X-Hub-Loaded" ) == 0 )
+	else if (	RazaStrICmp( strHeader.c_str(), L"X-Ultrapeer-Loaded" ) == 0 ||
+				RazaStrICmp( strHeader.c_str(), L"X-Hub-Loaded" ) == 0 )
 	{
 		// If the value is the text "True", set m_bUltraPeerLoaded to true, otherwise set it to false
 	} // The remote computer is telling us it understands GGEP blocks
-	else if ( _wcsicmp( strHeader.c_str(), L"GGEP" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"GGEP" ) == 0 )
 	{
 		// If we also have GGEP blocks enabled
 		if ( Settings.Gnutella1.EnableGGEP )
@@ -779,7 +779,7 @@ BOOL CShakeNeighbour::OnHeaderLine(std::wstring& strHeader, std::wstring& strVal
 			m_bGGEP = ( strValue != L"0" && strValue != L"0.0" );
 		}
 	} // The remote computer is telling us it accepts and can understand a kind of packets
-	else if ( _wcsicmp( strHeader.c_str(), L"Accept" ) == 0 ) // And we're connected to Gnutella2
+	else if ( RazaStrICmp( strHeader.c_str(), L"Accept" ) == 0 ) // And we're connected to Gnutella2
 	{
 		// Set m_bG2Accept to true if it accepts Gnutella2 or Shareaza packets
 		m_bG1Accept |= ( strValue.find(  L"application/x-gnutella-packets"  ) != std::wstring::npos );
@@ -789,7 +789,7 @@ BOOL CShakeNeighbour::OnHeaderLine(std::wstring& strHeader, std::wstring& strVal
 		{
 		}
 	} // The remote computer is telling us it is sending a kind of packets
-	else if ( _wcsicmp( strHeader.c_str(), L"Content-Type" ) == 0 ) // And we're connected to Gnutella2
+	else if ( RazaStrICmp( strHeader.c_str(), L"Content-Type" ) == 0 ) // And we're connected to Gnutella2
 	{
 		// Set m_bG2Send to true if it is sending Gnutella2 or Shareaza packets
 		m_bG1Send |= ( strValue.find(  L"application/x-gnutella-packets"  ) != std::wstring::npos );
@@ -799,46 +799,46 @@ BOOL CShakeNeighbour::OnHeaderLine(std::wstring& strHeader, std::wstring& strVal
 		{
 		}
 	} // The remote computer is telling us it can accept compressed data, and the settings allow us to do compression
-	else if ( _wcsicmp( strHeader.c_str(), L"Accept-Encoding" ) == 0 && m_bCanDeflate ) // Settings allow us to do compression
+	else if ( RazaStrICmp( strHeader.c_str(), L"Accept-Encoding" ) == 0 && m_bCanDeflate ) // Settings allow us to do compression
 	{
 		// Look for the text "deflate", and make m_bDeflateAccept true if it's found
 		m_bDeflateAccept |= ( strValue.find(  L"deflate"  ) != std::wstring::npos );
 	} // The remote computer is telling us it will send compressed data, and the settings allow us to do compression
-	else if ( _wcsicmp( strHeader.c_str(), L"Content-Encoding" ) == 0 && m_bCanDeflate ) // Settings allow us to do compression
+	else if ( RazaStrICmp( strHeader.c_str(), L"Content-Encoding" ) == 0 && m_bCanDeflate ) // Settings allow us to do compression
 	{
 		// Look for the text "deflate", and make m_bDeflateSend true if it's found
 		m_bDeflateSend |= ( strValue.find(  L"deflate"  ) != std::wstring::npos );
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"X-Degree" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"X-Degree" ) == 0 )
 	{
-		int32_t nValue = _wtoi( strValue.c_str() );
+		int32_t nValue = RazaStrToInt( strValue.c_str() );
 		if ( nValue > 0 && nValue < 256 )
 			m_nDegree = (uint32_t)nValue;
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"X-Max-TTL" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"X-Max-TTL" ) == 0 )
 	{
-		int32_t nValue = _wtoi( strValue.c_str() );
+		int32_t nValue = RazaStrToInt( strValue.c_str() );
 		if ( nValue > 0 && nValue < 10 )
 			m_nMaxTTL = (uint32_t)nValue;
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"X-Dynamic-Querying" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"X-Dynamic-Querying" ) == 0 )
 	{
 		m_bDynamicQuerying = ( strValue != L"0" && strValue != L"0.0" );
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"X-Ultrapeer-Query-Routing" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"X-Ultrapeer-Query-Routing" ) == 0 )
 	{
 		m_bUltrapeerQueryRouting = ( strValue != L"0" && strValue != L"0.0" );
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"X-Locale-Pref" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"X-Locale-Pref" ) == 0 )
 	{
 		m_sLocalePref = strValue;
-		for ( auto& ch : m_sLocalePref ) ch = towlower( ch );
+		for ( auto& ch : m_sLocalePref ) ch = RazaToLower16( ch );
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"X-Requeries" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"X-Requeries" ) == 0 )
 	{
-		m_bRequeries = ( _wcsicmp( strValue.c_str(), L"False" ) != 0 );
+		m_bRequeries = ( RazaStrICmp( strValue.c_str(), L"False" ) != 0 );
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"X-Ext-Probes" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"X-Ext-Probes" ) == 0 )
 	{
 		m_bExtProbes = ( strValue != L"0" && strValue != L"0.0" );
 	}
@@ -852,15 +852,15 @@ BOOL CShakeNeighbour::OnHeaderLine(std::wstring& strHeader, std::wstring& strVal
 		// if we accept connection from remote and is header for first request, any of "X-Try" headers should not be
 		// processed, because no guarantee the given list of nodes are not old.
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"X-Try-DNA-Hubs" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"X-Try-DNA-Hubs" ) == 0 )
 	{	// The remote computer is giving us a list GnucDNA G2 hubs
 		m_sTryDNAHubs = strValue;
 	}
-	else if ( _wcsicmp( strHeader.c_str(), L"X-Try-Hubs" ) == 0 )
+	else if ( RazaStrICmp( strHeader.c_str(), L"X-Try-Hubs" ) == 0 )
 	{	// The remote computer is giving us a list G2 hubs
 		m_sTryHubs = strValue;
 	}
-	else if (	_wcsicmp( strHeader.c_str(), L"X-Try-Ultrapeers" ) == 0 )
+	else if (	RazaStrICmp( strHeader.c_str(), L"X-Try-Ultrapeers" ) == 0 )
 	{	// This header has been used for several things. In general, it's giving us a list of
 		// Gnutella Ultrapeers, however some older versions of Shareaza can send G2 hubs in it,
 		// if the client advertises G2 capability

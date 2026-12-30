@@ -339,7 +339,7 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 		{
 			
 			const std::wstring& sFileName = pFile->GetBestPath();
-			if ( pFile->m_nSize == qwSourceLength && ! sFileName.empty() && _wcsicmp( sFileName.c_str(), szFilename ) == 0 )
+			if ( pFile->m_nSize == qwSourceLength && ! sFileName.empty() && RazaStrICmp( sFileName.c_str(), szFilename ) == 0 )
 			{
 				// Found
 				bFound = TRUE;
@@ -356,7 +356,7 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 			{
 				
 				const std::wstring sFileName = PathFindFileName( pFile->m_sPath.c_str() );
-				if ( pFile->m_nSize == qwSourceLength && _wcsicmp( sFileName.c_str(), sSourceName.c_str() ) == 0 )
+				if ( pFile->m_nSize == qwSourceLength && RazaStrICmp( sFileName.c_str(), sSourceName.c_str() ) == 0 )
 				{
 					// Found
 					bFound = TRUE;

@@ -829,7 +829,7 @@ BOOL CDownload::Save(BOOL bFlush)
 		return FALSE;
 	}
 
-	const std::wstring strSav = std::wstring( L"\\\\?\\" ) + m_sPath + L".sav";
+	const std::wstring strSav = std::wstring( RazaLongPathPrefix ) + m_sPath + L".sav";
 
 	// Data is written with FILE_FLAG_WRITE_THROUGH, so no extra flush is needed
 	UNREFERENCED_PARAMETER( bFlush );
@@ -841,7 +841,7 @@ BOOL CDownload::Save(BOOL bFlush)
 	}
 
 	BOOL bSuccess = ::MoveFileEx( strSav.c_str(),
-		( std::wstring( L"\\\\?\\" ) + m_sPath ).c_str(),
+		( std::wstring( RazaLongPathPrefix ) + m_sPath ).c_str(),
 		MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH );
 
 	if ( ! bSuccess )
@@ -868,7 +868,7 @@ BOOL CDownload::OnVerify(const CLibraryFile* pFile, TRISTATE bVerified)
 
 		// Auto-start for certain file extensions
 		const std::wstring strExt = PathFindExtension( pFile->GetPath().c_str() );
-		if ( _wcsicmp( strExt.c_str(), L".torrent" ) == 0 )
+		if ( RazaStrICmp( strExt.c_str(), L".torrent" ) == 0 )
 		{
 			theApp.OpenTorrent( pFile->GetPath().c_str(), TRUE );
 		}
