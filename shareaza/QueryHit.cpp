@@ -772,7 +772,7 @@ CQueryHit* CQueryHit::FromDCPacket(CDCPacket* pPacket)
 	if ( nTotalSlots < 0 || nFreeSlots > nTotalSlots )
 		return NULL;
 	QWORD nSize = 0;
-	if ( sscanf_s( szFileSize, "%I64u", &nSize ) != 1 )
+	if ( std::sscanf( szFileSize, "%" SCNu64, &nSize ) != 1 )
 		return NULL;
 
 	IN_ADDR nHubAddress = {};
@@ -1347,7 +1347,7 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, uint32_t nLength)
 				if ( CXMLElement* pComment = CXMLElement::FromString( strXML.c_str() ) )
 				{
 					m_nRating = -1;
-					swscanf_s( pComment->GetAttributeValue( L"rating" ).c_str(), L"%i", &m_nRating );
+					std::swscanf( pComment->GetAttributeValue( L"rating" ).c_str(), L"%i", &m_nRating );
 					m_nRating = std::max( 0, std::min( 6, m_nRating + 1 ) );
 					m_sComments = pComment->GetValue();
 					/* Replace */ for ( size_t rpos = 0; ( rpos = m_sComments.find(  L"{n}", rpos ) ) != std::wstring::npos; ) { m_sComments.replace( rpos, wcslen(  L"{n}" ),  L"\r\n"  ); rpos += wcslen(  L"\r\n"  ); };
@@ -1492,15 +1492,15 @@ void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServer, BOO
 
 			if ( pTag.m_sValue.length() < 3 )
 			{
-				swscanf_s( pTag.m_sValue.c_str(), L"%lu", &nSecs );
+				std::swscanf( pTag.m_sValue.c_str(), L"%lu", &nSecs );
 			}
 			else if ( pTag.m_sValue.length() < 6 )
 			{
-				swscanf_s( pTag.m_sValue.c_str(), L"%lu:%lu", &nMins, &nSecs );
+				std::swscanf( pTag.m_sValue.c_str(), L"%lu:%lu", &nMins, &nSecs );
 			}
 			else
 			{
-				swscanf_s( pTag.m_sValue.c_str(), L"%lu:%lu:%lu", &nHours, &nMins, &nSecs );
+				std::swscanf( pTag.m_sValue.c_str(), L"%lu:%lu:%lu", &nHours, &nMins, &nSecs );
 			}
 
 			nLength = (nHours * 60 * 60) + (nMins * 60) + (nSecs);

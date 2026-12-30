@@ -68,7 +68,7 @@ extern "C"
 
 	int32_t dht_random_bytes(void *buf, size_t size)
 	{
-		return CryptGenRandom( theApp.m_hCryptProv, (uint32_t)size, (uint8_t*)buf ) ? 0 : -1;
+		return RAND_bytes( (unsigned char*)buf, (int)size ) == 1 ? 0 : -1;
 	}
 
 	int32_t dht_sendto(int32_t /*s*/, const void *buf, int32_t len, int32_t /*flags*/, const struct sockaddr *to, int32_t tolen)

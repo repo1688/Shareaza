@@ -151,7 +151,7 @@ namespace Conv
 
 		uint32_t nYear = 0, nMonth = 0, nDay = 0, nHour = 0, nMinute = 0, nSecond = 0;
 		int32_t nUsed = 0;
-		if ( sscanf_s( pszValue, "%u-%u-%uT%u:%u:%u%n",
+		if ( std::sscanf( pszValue, "%u-%u-%uT%u:%u:%u%n",
 				&nYear, &nMonth, &nDay, &nHour, &nMinute, &nSecond, &nUsed ) < 6 )
 			return false;
 
@@ -235,7 +235,7 @@ namespace Conv
 			return 0;
 
 		int32_t nYear = 0, nMonth = 0, nDay = 0, nHour = 0, nMinute = 0, nSecond = 0;
-		if ( sscanf_s( pszValue, "%d-%d-%dT%d:%d:%d",
+		if ( std::sscanf( pszValue, "%d-%d-%dT%d:%d:%d",
 				&nYear, &nMonth, &nDay, &nHour, &nMinute, &nSecond ) != 6 )
 			return 0;
 		if ( nYear < 1970 || nMonth < 1 || nMonth > 12 || nDay < 1 || nDay > 31 )

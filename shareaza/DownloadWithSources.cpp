@@ -583,15 +583,17 @@ BOOL CDownloadWithSources::AddSourceHit(const CQueryHit* pHit, BOOL bForce)
 
 			double nMins = 0.0;
 
-			swscanf_s( sMinutes.c_str(), L"%lf", &nMins );
+			std::swscanf( sMinutes.c_str(), L"%lf", &nMins );
 
 			nLength = (QWORD)( nMins * (double)60 );	// Convert to seconds
 
 		}
 
 		if (!sSeconds.empty())
-
-			swscanf_s( sSeconds.c_str(), L"%I64i", &nLength );
+		{
+			int64_t nParsed = 0;
+			if ( RazaParseI64( sSeconds.c_str(), &nParsed ) ) nLength = (QWORD)nParsed;
+		}
 
 		if (m_nSize > 0 && nLength > 0)
 
@@ -2291,7 +2293,7 @@ bool CDownloadWithSources::FromXML(const tinyxml2::XMLElement* pNode)
 
 				if ( strURL.length() )
 
-					swscanf_s( strURL.c_str(), L"%lu", &pSource->m_pAddress.S_un.S_addr );
+					std::swscanf( strURL.c_str(), L"%lu", &pSource->m_pAddress.S_un.S_addr );
 
 			}
 

@@ -395,7 +395,14 @@ BOOL CNetwork::Connect(BOOL bAutoConnect)
 
 void CNetwork::Disconnect()
 {
-	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
+	std::unique_lock< decltype(m_pSection) > pLock( m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds( 2000 ) ) )
+	{
+		// 退出期间网络线程可能长时间持有 m_pSection；有界等待线程结束，
+		// 避免主退出序列无限阻塞导致门禁 90s 超时强杀。
+		CloseThread();
+		return;
+	}
 
 	if ( !IsConnected() )
 		return;
@@ -480,7 +487,7 @@ BOOL CNetwork::AcquireLocalAddress(SOCKET hSocket, bool bPort, const IN_ADDR* pF
 BOOL CNetwork::AcquireLocalAddress(const wchar_t* pszHeader, uint16_t nPort, const IN_ADDR* pFromAddress, const IN6_ADDR* pFromIPv6Address)
 {
 	int32_t nIPb1, nIPb2, nIPb3, nIPb4;
-	if ( swscanf_s( pszHeader, L"%i.%i.%i.%i", &nIPb1, &nIPb2, &nIPb3, &nIPb4 ) != 4 ||
+	if ( std::swscanf( pszHeader, L"%i.%i.%i.%i", &nIPb1, &nIPb2, &nIPb3, &nIPb4 ) != 4 ||
 		nIPb1 < 0 || nIPb1 > 255 ||
 		nIPb2 < 0 || nIPb2 > 255 ||
 		nIPb3 < 0 || nIPb3 > 255 ||
@@ -609,7 +616,7 @@ BOOL CNetwork::Resolve(const wchar_t* pszHost, int32_t nPort, SOCKADDR_IN* pHost
 
 	if ( nColon >= 0 )
 	{
-		if ( swscanf_s( strHost.substr( std::min( size_t(  nColon + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
+		if ( std::swscanf( strHost.substr( std::min( size_t(  nColon + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
 		{
 			pHost->sin_port = htons( u_short( nPort ) );
 		}

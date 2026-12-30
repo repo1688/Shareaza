@@ -7,7 +7,8 @@
 	#define MS_VC_EXCEPTION	0x406D1388
 	#define ALMOST_INFINITE	INFINITE
 #else
-	#define ALMOST_INFINITE	20000
+	// 有界关闭：多个后台线程顺序退出时，总耗时必须小于门禁的 90s 等待上限
+	#define ALMOST_INFINITE	3000
 #endif
 
 typedef UINT (*RAZA_THREAD_PROC)(LPVOID);

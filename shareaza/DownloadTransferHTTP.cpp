@@ -718,17 +718,20 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 	}
 	else if ( RazaStrICmp( strHeader.c_str(), L"Content-Length" ) == 0 )
 	{
-		QWORD nTotal;
-		if ( swscanf_s( strValue.c_str(), L"%I64u", &nTotal ) == 1 && nTotal > 0 )
+		QWORD nTotal = 0;
+		if ( RazaParseU64( strValue.c_str(), &nTotal ) && nTotal > 0 )
 		{
 			m_nContentLength = nTotal;
 		}
 	}
 	else if ( RazaStrICmp( strHeader.c_str(), L"Content-Range" ) == 0 )
 	{
-		QWORD nFirst, nLast, nTotal;
-		if ( ( swscanf_s( strValue.c_str(), L"bytes %I64u-%I64u/%I64u", &nFirst, &nLast, &nTotal ) == 3 ||
-			   swscanf_s( strValue.c_str(), L"bytes=%I64u-%I64u/%I64u", &nFirst, &nLast, &nTotal ) == 3 ) &&
+		QWORD nFirst = 0, nLast = 0, nTotal = 0;
+		const wchar_t* pRange = strValue.c_str();
+		RazaSkipWideSpace( pRange );
+		if ( ( wcsncmp( pRange, L"bytes ", 6 ) == 0 || wcsncmp( pRange, L"bytes=", 6 ) == 0 ) &&
+			   RazaScanU64Pair( pRange + 6, L'-', &nFirst, &nLast, &pRange ) &&
+			   *pRange == L'/' && RazaParseU64( pRange + 1, &nTotal ) &&
 			   nFirst <= nLast && nTotal > 0 && nLast < nTotal )
 		{
 			if ( m_bTigerFetch || m_bMetaFetch )
@@ -915,21 +918,21 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 		ToLower( strValue );
 		
 		int32_t nPos = strValue.find(  L"position="  );
-		if ( nPos >= 0 ) swscanf_s( strValue.substr( std::min( size_t(  nPos + 9  ), strValue.size() ) ).c_str(), L"%lu", &m_nQueuePos );
+		if ( nPos >= 0 ) std::swscanf( strValue.substr( std::min( size_t(  nPos + 9  ), strValue.size() ) ).c_str(), L"%lu", &m_nQueuePos );
 		
 		nPos = strValue.find(  L"length="  );
-		if ( nPos >= 0 ) swscanf_s( strValue.substr( std::min( size_t(  nPos + 7  ), strValue.size() ) ).c_str(), L"%lu", &m_nQueueLen );
+		if ( nPos >= 0 ) std::swscanf( strValue.substr( std::min( size_t(  nPos + 7  ), strValue.size() ) ).c_str(), L"%lu", &m_nQueueLen );
 		
 		uint32_t nLimit = 0;
 		
 		nPos = strValue.find(  L"pollmin="  );
-		if ( nPos >= 0 && swscanf_s( strValue.substr( std::min( size_t(  nPos + 8  ), strValue.size() ) ).c_str(), L"%lu", &nLimit ) == 1 )
+		if ( nPos >= 0 && std::swscanf( strValue.substr( std::min( size_t(  nPos + 8  ), strValue.size() ) ).c_str(), L"%lu", &nLimit ) == 1 )
 		{
 			m_nRetryDelay = std::max( m_nRetryDelay, nLimit * 1000 + 3000  );
 		}
 		
 		nPos = strValue.find(  L"pollmax="  );
-		if ( nPos >= 0 && swscanf_s( strValue.substr( std::min( size_t(  nPos + 8  ), strValue.size() ) ).c_str(), L"%lu", &nLimit ) == 1 )
+		if ( nPos >= 0 && std::swscanf( strValue.substr( std::min( size_t(  nPos + 8  ), strValue.size() ) ).c_str(), L"%lu", &nLimit ) == 1 )
 		{
 			m_nRetryDelay = std::min( m_nRetryDelay, nLimit * 1000 - 8000 );
 		}
@@ -958,7 +961,7 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 	{
 		uint32_t nLimit = 0;
 
-		if ( swscanf_s( strValue.c_str(), L"%lu", &nLimit ) == 1 )
+		if ( std::swscanf( strValue.c_str(), L"%lu", &nLimit ) == 1 )
 		{
 			m_nRetryAfter = nLimit;
 		}
@@ -968,7 +971,7 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 	{
 		uint32_t nLimit = 0;
 		
-		if ( swscanf_s( strValue.c_str(), L"%lu", &nLimit ) == 1 )
+		if ( std::swscanf( strValue.c_str(), L"%lu", &nLimit ) == 1 )
 		{
 			Downloads.SetPerHostLimit( &m_pHost.sin_addr, nLimit );
 		}
@@ -1250,7 +1253,7 @@ BOOL CDownloadTransferHTTPBase::ReadContent()
 					}
 					if ( i < pInput->m_nLength - 1 )
 					{
-						if ( sscanf_s( (const char*)pInput->m_pBuffer, "%I64x",
+						if ( std::sscanf( (const char*)pInput->m_pBuffer, "%" SCNx64,
 							&m_nChunkLength ) == 1 )
 						{
 							if ( m_nChunkLength == 0 )
@@ -1470,7 +1473,7 @@ BOOL CDownloadTransferHTTPBase::ReadTiger(bool bDropped)
 						if ( CXMLElement* pxFile = pXML->GetElementByName( L"file" ) )
 						{
 							QWORD nSize = 0;
-							swscanf_s( pxFile->GetAttributeValue( L"size" ).c_str(), L"%I64u", &nSize );
+							RazaParseU64( pxFile->GetAttributeValue( L"size" ).c_str(), &nSize );
 							bSize = ( nSize == m_pDownload->m_nSize );
 						}
 						if ( CXMLElement* pxDigest = pXML->GetElementByName( L"digest" ) )

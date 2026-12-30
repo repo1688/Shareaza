@@ -201,13 +201,17 @@ BOOL CUploadTransferHTTP::OnHeaderLine(std::wstring& strHeader, std::wstring& st
 	{
 		QWORD nFrom = 0, nTo = 0;
 
-		if ( swscanf_s( strValue.c_str(), L"bytes=%I64u-%I64u", &nFrom, &nTo ) == 2 )
+		const wchar_t* pRange = strValue.c_str();
+		RazaSkipWideSpace( pRange );
+		if ( wcsncmp( pRange, L"bytes=", 6 ) == 0 &&
+			 RazaScanU64Pair( pRange + 6, L'-', &nFrom, &nTo, &pRange ) )
 		{
 			m_nOffset	= nFrom;
 			m_nLength	= nTo + 1 - nFrom;
 			m_bRange	= TRUE;
 		}
-		else if ( swscanf_s( strValue.c_str(), L"bytes=%I64u-", &nFrom ) == 1 )
+		else if ( wcsncmp( pRange, L"bytes=", 6 ) == 0 &&
+			      RazaParseU64( pRange + 6, &nFrom, &pRange ) && *pRange == L'-' )
 		{
 			m_nOffset	= nFrom;
 			m_nLength	= SIZE_UNKNOWN;
@@ -451,7 +455,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 
 		if ( const wchar_t* pszDepth = StrIStr( m_sRequest.c_str(), L"depth=" ) )
 		{
-			swscanf_s( pszDepth + 6, L"%lu", &nDepth );
+			std::swscanf( pszDepth + 6, L"%lu", &nDepth );
 		}
 
 		const bool bTigerTree = Settings.Uploads.ShareTiger;
@@ -507,7 +511,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		uint32_t nIndex = 0;
 		std::wstring strFile	= m_sRequest.substr( std::min( size_t(  5  ), m_sRequest.size() ) );
 		int32_t nChar = strFile.find(  '/'  );
-		bool bByIndex = ( swscanf_s( strFile.c_str(), L"%lu/", &nIndex ) == 1 &&
+		bool bByIndex = ( std::swscanf( strFile.c_str(), L"%lu/", &nIndex ) == 1 &&
 			nChar > 0 && nChar < strFile.length() - 1 );
 		strFile = strFile.substr( std::min( size_t(  nChar + 1  ), strFile.size() ) );
 

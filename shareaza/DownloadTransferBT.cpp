@@ -611,7 +611,7 @@ BOOL CDownloadTransferBT::OnPiece(CBTPacket* pPacket)
 	BOOL bSuccess = m_pDownload->SubmitData( nOffset,
 		pPacket->m_pBuffer + pPacket->m_nPosition, nLength );
 	if ( ! bSuccess )
-		TRACE( "[BT] Failed to submit data %I64u-%I64u to \"%ls\".\n", nOffset, nOffset + nLength, m_pDownload->m_sPath.c_str() );
+		TRACE( "[BT] Failed to submit data %llu-%llu to \"%ls\".\n", (unsigned long long)nOffset, (unsigned long long)( nOffset + nLength ), m_pDownload->m_sPath.c_str() );
 
 	// TODO: SendRequests and ShowInterest could be combined.. SendRequests
 	// is probably going to tell us if we are interested or not

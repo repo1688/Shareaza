@@ -967,7 +967,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 
 				strEncoding = strEncoding.substr( std::min( size_t(  8  ), strEncoding.size() ) );
 
-				if ( ( swscanf_s( strEncoding.c_str(), L"%u", &nEncoding ) == 1 ) && ( nEncoding > 0 ) )
+				if ( ( std::swscanf( strEncoding.c_str(), L"%u", &nEncoding ) == 1 ) && ( nEncoding > 0 ) )
 
 				{
 
@@ -985,7 +985,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 
 				strEncoding = strEncoding.substr( std::min( size_t(  2  ), strEncoding.size() ) );
 
-				if ( ( swscanf_s( strEncoding.c_str(), L"%u", &nEncoding ) == 1 ) && ( nEncoding > 0 ) )
+				if ( ( std::swscanf( strEncoding.c_str(), L"%u", &nEncoding ) == 1 ) && ( nEncoding > 0 ) )
 
 				{
 

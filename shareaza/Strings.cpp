@@ -420,7 +420,7 @@ std::wstring URLDecodeANSI(const wchar_t* pszInput)
 		{
 			if ( ( szHex[0] = pszInput[1] ) != 0 &&
 				 ( szHex[1] = pszInput[2] ) != 0 &&
-				 swscanf_s( szHex, L"%x", &nHex ) == 1 &&
+				 std::swscanf( szHex, L"%x", &nHex ) == 1 &&
 				 nHex > 0 )
 			{
 				*pszOutput++ = (CHAR)nHex;
@@ -469,7 +469,7 @@ std::wstring URLDecodeANSI(const wchar_t* pszInput)
 				pszInput += 5;
 			}
 			else if ( pszInput[ 1 ] == '#' &&
-				swscanf_s( &pszInput[ 2 ], L"%d;", &nHex ) == 1 &&
+				std::swscanf( &pszInput[ 2 ], L"%d;", &nHex ) == 1 &&
 				nHex > 0 )
 			{
 				*pszOutput++ = (CHAR)nHex;
@@ -509,7 +509,7 @@ std::wstring URLDecodeUnicode(const wchar_t* pszInput)
 		{
 			if ( ( szHex[0] = pszInput[1] ) != 0 &&
 				( szHex[1] = pszInput[2] ) != 0 &&
-				swscanf_s( szHex, L"%x", &nHex ) == 1 &&
+				std::swscanf( szHex, L"%x", &nHex ) == 1 &&
 				nHex > 0 )
 			{
 				*pszOutput++ = (wchar_t)nHex;
@@ -558,7 +558,7 @@ std::wstring URLDecodeUnicode(const wchar_t* pszInput)
 				pszInput += 5;
 			}
 			else if ( pszInput[ 1 ] == '#' &&
-				swscanf_s( &pszInput[ 2 ], L"%d;", &nHex ) == 1 &&
+				std::swscanf( &pszInput[ 2 ], L"%d;", &nHex ) == 1 &&
 				nHex > 0 )
 			{
 				*pszOutput++ = (wchar_t)nHex;
@@ -1127,31 +1127,31 @@ std::wstring Escape(const std::wstring& strValue)
 		switch ( *pszValue )
 		{
 		case L'&':
-			wcscpy_s( pszXML, nXMLLength, L"&amp;" );
+			wcscpy( pszXML, L"&amp;" );
 			pszXML += 5;
 			nXMLLength -= 5;
 			bChanged = true;
 			break;
 		case L'<':
-			wcscpy_s( pszXML, nXMLLength, L"&lt;" );
+			wcscpy( pszXML, L"&lt;" );
 			pszXML += 4;
 			nXMLLength -= 4;
 			bChanged = true;
 			break;
 		case L'>':
-			wcscpy_s( pszXML, nXMLLength, L"&gt;" );
+			wcscpy( pszXML, L"&gt;" );
 			pszXML += 4;
 			nXMLLength -= 4;
 			bChanged = true;
 			break;
 		case L'\"':
-			wcscpy_s( pszXML, nXMLLength, L"&quot;" );
+			wcscpy( pszXML, L"&quot;" );
 			pszXML += 6;
 			nXMLLength -= 6;
 			bChanged = true;
 			break;
 		case L'\'':
-			wcscpy_s( pszXML, nXMLLength, L"&apos;" );
+			wcscpy( pszXML, L"&apos;" );
 			pszXML += 6;
 			nXMLLength -= 6;
 			bChanged = true;
@@ -1181,7 +1181,8 @@ std::wstring Escape(const std::wstring& strValue)
 						nCode = 0xFFFD;
 				}
 
-				int32_t n = swprintf_s( pszXML, nXMLLength, L"&#%u;", nCode );
+				int32_t n = std::swprintf( pszXML, (size_t)nXMLLength, L"&#%u;", nCode );
+				if ( n <= 0 ) break;
 				pszXML += n;
 				nXMLLength -= n;
 				bChanged = true;
@@ -1273,7 +1274,7 @@ std::wstring Unescape(const wchar_t* pszXML, int32_t nLength)
 				pszXML++;
 				if ( pszXML >= pszNull || ! *pszXML || ! iswdigit( *pszXML ) ) break;
 
-				if ( swscanf_s( pszXML, L"%d;", &nChar ) == 1 )
+				if ( std::swscanf( pszXML, L"%d;", &nChar ) == 1 )
 				{
 					*pszOut++ = (wchar_t)nChar;
 					while ( *pszXML && *pszXML != ';' ) pszXML++;

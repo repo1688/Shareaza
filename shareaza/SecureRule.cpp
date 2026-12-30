@@ -197,7 +197,7 @@ void CSecureRule::SetIPv6(const std::wstring& strIPv6)
 	int32_t nSl = strIPv6.find(  L"/"  );
 	if ( nSl > 0 )
 	{
-		swscanf_s( strIPv6.substr( std::min( size_t(  nSl + 1  ), strIPv6.size() ) ).c_str(), L"%d", &m_nIPv6PrefixLen );
+		std::swscanf( strIPv6.substr( std::min( size_t(  nSl + 1  ), strIPv6.size() ) ).c_str(), L"%d", &m_nIPv6PrefixLen );
 		IPv6FromString( strIPv6.substr( 0,  nSl  ).c_str(), &m_nIPv6 );
 	}
 	else
@@ -214,7 +214,7 @@ void CSecureRule::SetContentWords(const std::wstring& strContent)
 		delete [] m_pContent;
 		m_nContentLength = strContent.length() + 2;
 		wchar_t* pszContent = new wchar_t[ m_nContentLength ];
-		wcscpy_s( pszContent, m_nContentLength, strContent.c_str() );
+		wcscpy( pszContent, strContent.c_str() );
 		m_pContent = pszContent;
 		pszContent += strContent.length();
 		*pszContent++ = 0;
@@ -401,14 +401,14 @@ BOOL CSecureRule::FromXML(CXMLElement* pXML)
 		m_nType = srAddress;
 
 		std::wstring strAddress = pXML->GetAttributeValue( L"address" );
-		if ( swscanf_s( strAddress.c_str(), L"%d.%d.%d.%d", &x[0], &x[1], &x[2], &x[3] ) == 4 )
+		if ( std::swscanf( strAddress.c_str(), L"%d.%d.%d.%d", &x[0], &x[1], &x[2], &x[3] ) == 4 )
 		{
 			m_nIP[0] = (uint8_t)x[0]; m_nIP[1] = (uint8_t)x[1];
 			m_nIP[2] = (uint8_t)x[2]; m_nIP[3] = (uint8_t)x[3];
 		}
 
 		std::wstring strMask = pXML->GetAttributeValue( L"mask" );
-		if ( swscanf_s( strMask.c_str(), L"%d.%d.%d.%d", &x[0], &x[1], &x[2], &x[3] ) == 4 )
+		if ( std::swscanf( strMask.c_str(), L"%d.%d.%d.%d", &x[0], &x[1], &x[2], &x[3] ) == 4 )
 		{
 			m_nMask[0] = (uint8_t)x[0]; m_nMask[1] = (uint8_t)x[1];
 			m_nMask[2] = (uint8_t)x[2]; m_nMask[3] = (uint8_t)x[3];
@@ -463,7 +463,7 @@ BOOL CSecureRule::FromXML(CXMLElement* pXML)
 	}
 	else if ( RazaStrICmp( strExpire.c_str(), L"indefinite" ) != 0 )
 	{
-		swscanf_s( strExpire.c_str(), L"%lu", &m_nExpire );
+		std::swscanf( strExpire.c_str(), L"%lu", &m_nExpire );
 	}
 
 	MaskFix();
@@ -484,7 +484,7 @@ BOOL CSecureRule::FromGnucleusString(std::wstring& str)
 	std::wstring strAddress = str.substr( 0,  nPos  );
 	str = str.substr( std::min( size_t(  nPos + 1  ), str.size() ) );
 
-	if ( swscanf_s( strAddress.c_str(), L"%d.%d.%d.%d", &x[0], &x[1], &x[2], &x[3] ) != 4 )
+	if ( std::swscanf( strAddress.c_str(), L"%d.%d.%d.%d", &x[0], &x[1], &x[2], &x[3] ) != 4 )
 		return FALSE;
 
 	m_nIP[0] = (uint8_t)x[0]; m_nIP[1] = (uint8_t)x[1];
@@ -496,7 +496,7 @@ BOOL CSecureRule::FromGnucleusString(std::wstring& str)
 	{
 		strAddress = strAddress.substr( std::min( size_t(  nPos + 1  ), strAddress.size() ) );
 
-		if ( swscanf_s( strAddress.c_str(), L"%d.%d.%d.%d", &x[0], &x[1], &x[2], &x[3] ) != 4 )
+		if ( std::swscanf( strAddress.c_str(), L"%d.%d.%d.%d", &x[0], &x[1], &x[2], &x[3] ) != 4 )
 			return FALSE;
 
 		for ( int32_t nByte = 0 ; nByte < 4 ; nByte++ )

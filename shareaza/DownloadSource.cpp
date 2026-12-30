@@ -798,7 +798,7 @@ void CDownloadSource::SetAvailableRanges(const wchar_t* pszRanges)
 		QWORD nFirst = 0, nLast = 0;
 		
 		// 0 - 0 has special meaning
-		if ( swscanf_s( strRange.c_str(), L"%I64u-%I64u", &nFirst, &nLast ) == 2 && nLast > nFirst )
+		if ( RazaScanU64Pair( strRange.c_str(), L'-', &nFirst, &nLast ) && nLast > nFirst )
 		{
             if( nFirst < m_oAvailable.limit() ) // Sanity check
             {
@@ -867,7 +867,7 @@ static std::wstring FormatIPv4Address(const IN_ADDR& addr)
 static void ParseIPv4Address(const std::wstring& strValue, IN_ADDR& addr)
 {
 	uint32_t nA = 0, nB = 0, nC = 0, nD = 0;
-	if ( swscanf_s( strValue.c_str(), L"%u.%u.%u.%u", &nA, &nB, &nC, &nD ) == 4 &&
+	if ( std::swscanf( strValue.c_str(), L"%u.%u.%u.%u", &nA, &nB, &nC, &nD ) == 4 &&
 		nA < 256 && nB < 256 && nC < 256 && nD < 256 )
 	{
 		uint8_t* pBytes = (uint8_t*)&addr;

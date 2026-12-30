@@ -75,8 +75,8 @@ int32_t CSchemaCache::Load()
 
 #ifdef _DEBUG
 		int64_t nEnd = ( int64_t )( uv_hrtime() / 1000ull );
-		TRACE( "Schema \"%s\" load time : %I64i ms : %s\n", AnsiEncode(strPath.c_str()).c_str(),
-			( nEnd - nStart ) / 1000, pSchema ? "SUCCESS" : "FAILED" );
+		TRACE( "Schema \"%s\" load time : %lld ms : %s\n", AnsiEncode(strPath.c_str()).c_str(),
+			(long long)( ( nEnd - nStart ) / 1000 ), pSchema ? "SUCCESS" : "FAILED" );
 #endif
 	}
 	while ( FindNextFile( hSearch, &pFind ) );
@@ -85,7 +85,7 @@ int32_t CSchemaCache::Load()
 
 #ifdef _DEBUG
 	int64_t nEndTotal = ( int64_t )( uv_hrtime() / 1000ull );
-	TRACE( L"Schemas load time : %I64i ms. Found %d types.\n",
+	TRACE( L"Schemas load time : %lld ms. Found %d types.\n",
 		( nEndTotal - nStartTotal ) / 1000, m_pTypeFilters.size() );
 #endif
 

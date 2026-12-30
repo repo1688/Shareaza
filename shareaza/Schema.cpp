@@ -397,7 +397,7 @@ BOOL CSchema::Validate(CXMLElement* pXML, BOOL bFix) const
 			float nNumber = 0.0f;
 			bool bValid = true;
 
-			if ( str.length() && swscanf_s( str.c_str(), L"%f", &nNumber ) != 1 ) 
+			if ( str.length() && std::swscanf( str.c_str(), L"%f", &nNumber ) != 1 ) 
 				bValid = false;
 			if ( nNumber < pMember->m_nMinOccurs || nNumber > pMember->m_nMaxOccurs )
 				bValid = false;
@@ -410,7 +410,7 @@ BOOL CSchema::Validate(CXMLElement* pXML, BOOL bFix) const
 		else if ( pMember->m_bYear )
 		{
 			int32_t nYear = 0;
-			if ( swscanf_s( str.c_str(), L"%i", &nYear ) != 1 || nYear < 1000 || nYear > 9999 )
+			if ( std::swscanf( str.c_str(), L"%i", &nYear ) != 1 || nYear < 1000 || nYear > 9999 )
 			{
 				if ( !bFix ) return FALSE;
 				pMember->SetValueTo( pBody );

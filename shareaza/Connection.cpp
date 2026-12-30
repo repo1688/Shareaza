@@ -1261,7 +1261,7 @@ BOOL CConnection::OnHeaderLine(std::wstring& strHeader, std::wstring& strValue)
 		{
 			// Read the number after the colon into nPort
 			int32_t nPort = protocolPorts[ PROTOCOL_G2 ];
-			if ( swscanf_s( strValue.substr( std::min( size_t(  nColon + 1  ), strValue.size() ) ).c_str(), L"%d", &nPort ) == 1 // Make sure 1 number was found
+			if ( std::swscanf( strValue.substr( std::min( size_t(  nColon + 1  ), strValue.size() ) ).c_str(), L"%d", &nPort ) == 1 // Make sure 1 number was found
 				&& nPort != 0 ) // Make sure the found number isn't 0
 			{
 				// Save the found port number in m_pHost

@@ -1341,9 +1341,9 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 				int32_t nPos = oParts[ 1 ].find(  L':'  );
 				if ( nPos > 6 &&
 					( nAddress = inet_addr( Conv::Utf8( oParts[ 1 ].substr( 0,  nPos  ) ).c_str() ) ) != INADDR_NONE &&
-					swscanf_s( oParts[ 1 ].substr(  nPos + 1  ).c_str(), L"%i", &nPort ) == 1 &&
+					std::swscanf( oParts[ 1 ].substr(  nPos + 1  ).c_str(), L"%i", &nPort ) == 1 &&
 					nPort > 0 && nPort < 65536 &&
-					swscanf_s( oParts[ 2 ].c_str(), L"%i", &nSeconds ) == 1 )
+					std::swscanf( oParts[ 2 ].c_str(), L"%i", &nSeconds ) == 1 )
 				{
 					nSeconds = std::max( std::min( nSeconds, 60 * 60 * 24 * 365 ), 0 );
 					uint32_t tSeen	= tNow - nSeconds;
@@ -1355,7 +1355,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 					if ( oParts.size() >= 5 && ! oParts[ 4 ].empty() )
 					{
 						int32_t nCurrentLeavesTmp;
-						if ( swscanf_s( oParts[ 4 ].c_str(), L"%i", &nCurrentLeavesTmp ) == 1 &&
+						if ( std::swscanf( oParts[ 4 ].c_str(), L"%i", &nCurrentLeavesTmp ) == 1 &&
 							nCurrentLeavesTmp >= 0 && nCurrentLeavesTmp < 2048 )
 						{
 							nCurrentLeaves = nCurrentLeavesTmp;
@@ -1381,7 +1381,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 					if ( oParts.size() >= 7 && ! oParts[ 6 ].empty() )
 					{
 						int32_t tUptimeTmp;
-						if ( swscanf_s( oParts[ 6 ].c_str(), L"%i", &tUptimeTmp ) == 1 &&
+						if ( std::swscanf( oParts[ 6 ].c_str(), L"%i", &tUptimeTmp ) == 1 &&
 							tUptimeTmp > 60 && tUptimeTmp < 60 * 60 * 24 * 365 )
 						{
 							tUptime = tUptimeTmp;
@@ -1396,7 +1396,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 					if ( oParts.size() >= 8 && ! oParts[ 7 ].empty() )
 					{
 						int32_t nLeafLimitTmp;
-						if ( swscanf_s( oParts[ 7 ].c_str(), L"%i", &nLeafLimitTmp ) == 1 &&
+						if ( std::swscanf( oParts[ 7 ].c_str(), L"%i", &nLeafLimitTmp ) == 1 &&
 							nLeafLimitTmp >= 0 && nLeafLimitTmp < 2048 )
 						{
 							nLeafLimit = nLeafLimitTmp;
@@ -1532,7 +1532,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 					{
 						// "i|access|period|access period"
 						uint32_t nAccessPeriod;
-						if ( swscanf_s( oParts[ 3 ].c_str(), L"%lu", &nAccessPeriod ) == 1 )
+						if ( std::swscanf( oParts[ 3 ].c_str(), L"%lu", &nAccessPeriod ) == 1 )
 						{
 							m_pWebCache->m_nAccessPeriod = nAccessPeriod;
 						}
@@ -1772,7 +1772,7 @@ BOOL CDiscoveryServices::RunWebCacheUpdate()
 		else if ( RazaStrNICmp( strLine.c_str(), L"i|access|period|", 16 ) == 0 )
 		{
 			uint32_t nAccessPeriod;
-			if ( swscanf_s( strLine.c_str() + 16, L"%lu", &nAccessPeriod ) == 1 )
+			if ( std::swscanf( strLine.c_str() + 16, L"%lu", &nAccessPeriod ) == 1 )
 			{
 				m_pWebCache->m_nAccessPeriod = nAccessPeriod;
 			}
@@ -1780,7 +1780,7 @@ BOOL CDiscoveryServices::RunWebCacheUpdate()
 		else if ( RazaStrNICmp( strLine.c_str(), L"i|update|period|", 16 ) == 0 )
 		{
 			uint32_t nUpdatePeriod;
-			if ( swscanf_s( strLine.c_str() + 16, L"%lu", &nUpdatePeriod ) == 1 )
+			if ( std::swscanf( strLine.c_str() + 16, L"%lu", &nUpdatePeriod ) == 1 )
 			{
 				m_pWebCache->m_nUpdatePeriod = nUpdatePeriod;
 			}
@@ -2048,7 +2048,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 	if (m_nSubType == dsOldBootStrap)
 	{
 		int32_t nPos = strHost.find(  ':'  );
-		if ( nPos >= 0 && swscanf_s( strHost.substr( std::min( size_t(  nPos + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
+		if ( nPos >= 0 && std::swscanf( strHost.substr( std::min( size_t(  nPos + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
 			strHost = strHost.substr( 0,  nPos  );
 
 		if ( Network.AsyncResolve( strHost.c_str(), (uint16_t)nPort, PROTOCOL_G1, RESOLVE_ONLY ) )
@@ -2061,7 +2061,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 	{
 		strHost = strHost.substr( std::min( size_t(  nSkip  ), strHost.size() ) );
 		int32_t nPos		= strHost.find(  ':' );
-		if ( nPos >= 0 && swscanf_s( strHost.substr( std::min( size_t(  nPos + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
+		if ( nPos >= 0 && std::swscanf( strHost.substr( std::min( size_t(  nPos + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
 			strHost = strHost.substr( 0,  nPos  );
 
 		if ( Network.AsyncResolve( strHost.c_str(), (uint16_t)nPort, PROTOCOL_G1, RESOLVE_CONNECT_ULTRAPEER ) )
@@ -2074,7 +2074,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 	{
 		strHost = strHost.substr( std::min( size_t(  nSkip  ), strHost.size() ) );
 		int32_t nPos		= strHost.find(  ':' );
-		if ( nPos >= 0 && swscanf_s( strHost.substr( std::min( size_t(  nPos + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
+		if ( nPos >= 0 && std::swscanf( strHost.substr( std::min( size_t(  nPos + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
 			strHost = strHost.substr( 0,  nPos  );
 
 		if ( Network.AsyncResolve( strHost.c_str(), (uint16_t)nPort, PROTOCOL_G2, RESOLVE_CONNECT_ULTRAPEER ) )
@@ -2087,7 +2087,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 	{
 		strHost = strHost.substr( std::min( size_t(  nSkip  ), strHost.size() ) );
 		int32_t nPos		= strHost.find(  ':' );
-		if ( nPos >= 0 && swscanf_s( strHost.substr( std::min( size_t(  nPos + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
+		if ( nPos >= 0 && std::swscanf( strHost.substr( std::min( size_t(  nPos + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
 			strHost = strHost.substr( 0,  nPos  );
 
 		if ( Network.AsyncResolve( strHost.c_str(), (uint16_t)nPort, PROTOCOL_G1, RESOLVE_DISCOVERY ) )
@@ -2100,7 +2100,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 	{
 		strHost = strHost.substr( std::min( size_t(  nSkip  ), strHost.size() ) );
 		int32_t nPos		= strHost.find(  ':' );
-		if ( nPos >= 0 && swscanf_s( strHost.substr( std::min( size_t(  nPos + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
+		if ( nPos >= 0 && std::swscanf( strHost.substr( std::min( size_t(  nPos + 1  ), strHost.size() ) ).c_str(), L"%i", &nPort ) == 1 )
 			strHost = strHost.substr( 0,  nPos  );
 
 		if ( Network.AsyncResolve( strHost.c_str(), (uint16_t)nPort, PROTOCOL_G2, RESOLVE_DISCOVERY ) )

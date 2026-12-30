@@ -62,7 +62,6 @@
 #include <winsock2.h>		// Windows sockets V2 (must precede iphlpapi.h)
 #include <ws2tcpip.h>
 #include <shlwapi.h>		// Windows Shell API
-#include <wincrypt.h>		// Cryptographic API (ShareazaCreateGuid)
 #include <ws2ipdef.h>
 #else
 #include <sys/types.h>
@@ -72,9 +71,10 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <cerrno>
-#include <openssl/rand.h>
 #endif
+#include <openssl/rand.h>
 #include <uv.h>			// libuv native monotonic clock (uv_hrtime)
+
 
 //
 // STL
@@ -92,6 +92,7 @@
 #include <format>
 #include <cwctype>
 #include <cwchar>
+#include <cinttypes>
 #include <ctime>
 #include <atomic>
 #include <mutex>
@@ -252,9 +253,13 @@ inline void RazaCloseEvent(RazaEvent hEvent) { delete hEvent; }
 #if defined(_WIN32)
 using RazaFileHandle = HANDLE;
 inline const RazaFileHandle RazaInvalidFile = INVALID_HANDLE_VALUE;
+using RazaMutexHandle = HANDLE;
+inline const RazaMutexHandle RazaInvalidMutex = NULL;
 #else
 using RazaFileHandle = int;
 inline constexpr RazaFileHandle RazaInvalidFile = -1;
+using RazaMutexHandle = int;
+inline constexpr RazaMutexHandle RazaInvalidMutex = -1;
 #endif
 
 // Portable UTF-16 <-> UTF-8 conversion used at POSIX path boundaries.
@@ -458,27 +463,13 @@ inline void Verify(bool bResult)
 
 #include "RegExpHelper.h"
 
-// Pure Win32 GUID v4 generator (replaces COM CoCreateGuid).
-// Uses CryptoAPI via advapi32, which is already linked by the project.
+// GUID v4 generator backed by OpenSSL RAND_bytes (cross-platform, no CryptoAPI).
 inline BOOL ShareazaCreateGuid(GUID* pGuid)
 {
 	if ( pGuid == NULL ) return FALSE;
 
-#if defined(_WIN32)
-	HCRYPTPROV hProv = 0;
-	if ( ! CryptAcquireContext( &hProv, NULL, NULL, PROV_RSA_FULL,
-		CRYPT_VERIFYCONTEXT | CRYPT_SILENT ) )
-		return FALSE;
-
-	BOOL bResult = CryptGenRandom( hProv, sizeof( GUID ), reinterpret_cast< uint8_t* >( pGuid ) );
-	CryptReleaseContext( hProv, 0 );
-
-	if ( ! bResult ) return FALSE;
-
-#else
 	if ( RAND_bytes( reinterpret_cast< unsigned char* >( pGuid ), sizeof( GUID ) ) != 1 )
 		return FALSE;
-#endif
 
 	// Explicit UUID version/variant bits independent of byte-swap assumptions.
 	pGuid->Data3 = static_cast< uint16_t >( ( pGuid->Data3 & 0x0FFF ) | 0x4000 );
@@ -540,6 +531,53 @@ inline int RazaStrToInt(const wchar_t* s)
 inline int64_t RazaStrToInt64(const wchar_t* s)
 {
 	return s ? (int64_t)wcstoll( s, NULL, 10 ) : 0;
+}
+
+// Portable 64-bit decimal parsing from UTF-16 strings.
+// MSVC's wide swscanf rejects C99 %llu/%lld while Unix rejects MSVC %I64u/%I64i,
+// so all 64-bit wide numeric parsing goes through wcstoull/wcstoll instead.
+inline bool RazaParseU64(const wchar_t* psz, uint64_t* pnOut, const wchar_t** ppEnd = nullptr)
+{
+	if ( ! psz || ! pnOut ) return false;
+	wchar_t* pEnd = nullptr;
+	errno = 0;
+	const unsigned long long nValue = std::wcstoull( psz, &pEnd, 10 );
+	if ( pEnd == psz || errno == ERANGE ) return false;
+	*pnOut = static_cast< uint64_t >( nValue );
+	if ( ppEnd ) *ppEnd = pEnd;
+	return true;
+}
+
+inline bool RazaParseI64(const wchar_t* psz, int64_t* pnOut, const wchar_t** ppEnd = nullptr)
+{
+	if ( ! psz || ! pnOut ) return false;
+	wchar_t* pEnd = nullptr;
+	errno = 0;
+	const long long nValue = std::wcstoll( psz, &pEnd, 10 );
+	if ( pEnd == psz || errno == ERANGE ) return false;
+	*pnOut = static_cast< int64_t >( nValue );
+	if ( ppEnd ) *ppEnd = pEnd;
+	return true;
+}
+
+inline void RazaSkipWideSpace(const wchar_t*& p)
+{
+	while ( *p == L' ' || *p == L'\t' || *p == L'\r' || *p == L'\n' ) ++p;
+}
+
+inline bool RazaScanU64Pair(const wchar_t* psz, wchar_t cSep, uint64_t* pnFirst, uint64_t* pnLast, const wchar_t** ppEnd = nullptr)
+{
+	const wchar_t* p = psz;
+	uint64_t nFirst = 0, nLast = 0;
+	if ( ! RazaParseU64( p, &nFirst, &p ) ) return false;
+	RazaSkipWideSpace( p );
+	if ( *p != cSep ) return false;
+	++p;
+	if ( ! RazaParseU64( p, &nLast, &p ) ) return false;
+	*pnFirst = nFirst;
+	*pnLast = nLast;
+	if ( ppEnd ) *ppEnd = p;
+	return true;
 }
 
 typedef std::wstring StringType;

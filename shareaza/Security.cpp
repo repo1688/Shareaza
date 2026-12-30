@@ -1718,7 +1718,7 @@ static bool SecureRuleFromXML(const tinyxml2::XMLElement* pNode, CSecureRule* pR
 
 		uint32_t x[4];
 
-		if ( swscanf_s( Conv::Wide( (pNode)->Attribute( "address" ) ).c_str(), L"%u.%u.%u.%u",
+		if ( std::swscanf( Conv::Wide( (pNode)->Attribute( "address" ) ).c_str(), L"%u.%u.%u.%u",
 
 			&x[0], &x[1], &x[2], &x[3] ) == 4 )
 
@@ -1730,7 +1730,7 @@ static bool SecureRuleFromXML(const tinyxml2::XMLElement* pNode, CSecureRule* pR
 
 		}
 
-		if ( swscanf_s( Conv::Wide( (pNode)->Attribute( "mask" ) ).c_str(), L"%u.%u.%u.%u",
+		if ( std::swscanf( Conv::Wide( (pNode)->Attribute( "mask" ) ).c_str(), L"%u.%u.%u.%u",
 
 			&x[0], &x[1], &x[2], &x[3] ) == 4 )
 

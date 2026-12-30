@@ -1,6 +1,10 @@
 #include "StdAfx.h"
+#if defined(_WIN32)
 #include <shellapi.h>
 #include <shlobj.h>
+#else
+#include <sys/file.h>
+#endif
 #include "Shareaza.h"
 
 #include "BTClients.h"
@@ -197,21 +201,20 @@ SYSTEM_INFO			System = {};
 // CShareazaApp construction
 
 CShareazaApp::CShareazaApp()
-	:	m_pMutex				( NULL )
+	:	m_pMutex				( RazaInvalidMutex )
 	,	m_bInteractive			( false )
 	,	m_bLive					( false )
 	,	m_bClosing				( false )
 	,	m_bHashing				( false )
 	,	m_bIsVistaOrNewer		( false )
 	,	m_bLimitedConnections	( false )
-	,	m_hCryptProv			( NULL )
 	,	m_pRegisterApplicationRestart( NULL )
 	,	m_hMainWakeup								( NULL )
 	,	m_bShutdownRequested						( false )
 	,	m_bSanityRequested							( false )
 
 {
-	m_hMainWakeup = CreateEvent( NULL, TRUE, FALSE, NULL );
+	m_hMainWakeup = RazaCreateEvent( true, false );
 	// Determine the version of Windows
 	OSVERSIONINFOEX osvi = { sizeof( osvi ) };
 	const uint64_t dwlMajorMinorPack = VerSetConditionMask( VerSetConditionMask( VerSetConditionMask( 0, VER_MAJORVERSION, VER_GREATER_EQUAL ),
@@ -258,9 +261,14 @@ CShareazaApp::CShareazaApp()
 
 CShareazaApp::~CShareazaApp()
 {
-	if ( m_pMutex != NULL )
+	if ( m_pMutex != RazaInvalidMutex )
 	{
+#if defined(_WIN32)
 		CloseHandle( m_pMutex );
+#else
+		::flock( m_pMutex, LOCK_UN );
+		::close( m_pMutex );
+#endif
 	}
 }
 
@@ -438,15 +446,12 @@ int32_t CShareazaApp::ExitInstance()
 	// 避免静态析构顺序问题。
 	// SchemaCache.Clear();
 
-	if ( m_hCryptProv )
-		CryptReleaseContext( m_hCryptProv, 0 );
-
 	UVWakeup.Clear();
 	UVLoop.Stop();
 
 	if ( m_hMainWakeup != NULL )
 	{
-		CloseHandle( m_hMainWakeup );
+		RazaCloseEvent( m_hMainWakeup );
 		m_hMainWakeup = NULL;
 	}
 
@@ -490,6 +495,7 @@ BOOL CShareazaApp::ParseCommandLine()
 	BOOL bFirst = FALSE;
 	for (;;)
 	{
+#if defined(_WIN32)
 		m_pMutex = CreateMutex( NULL, FALSE, L"Global\\Shareaza" );
 		if ( m_pMutex != NULL )
 		{
@@ -503,6 +509,21 @@ BOOL CShareazaApp::ParseCommandLine()
 				bFirst = TRUE;
 		}
 		// else Probably mutex created in another user's session
+#else
+		// POSIX single-instance advisory lock: fd kept open for process lifetime.
+		const std::string sLockPath = RazaUtf16ToUtf8( GetShareazaAppDataPath().c_str() ) + "/Shareaza.lock";
+		int hLock = ::open( sLockPath.c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600 );
+		if ( hLock >= 0 )
+		{
+			if ( ::flock( hLock, LOCK_EX | LOCK_NB ) == 0 )
+			{
+				m_pMutex = hLock;
+				bFirst = TRUE;
+			}
+			else
+				::close( hLock );
+		}
+#endif
 
 		if ( ! m_cmdInfo.m_bWait || bFirst )
 			break;
@@ -646,7 +667,7 @@ BOOL CShareazaApp::OpenImport(const wchar_t* lpszFileName, BOOL bDoIt)
 
 	const size_t nLen = wcslen( lpszFileName ) + 1;
 	wchar_t* pszPath = new wchar_t[ nLen ];
-	wcscpy_s( pszPath, nLen, lpszFileName );
+	wcscpy( pszPath, lpszFileName );
 	if ( PostCoreEvent( CORE_IMPORT, (uintptr_t)pszPath ) )
 	{
 		pszPath = NULL;	// Ownership handed off to the core thread
@@ -677,7 +698,7 @@ BOOL CShareazaApp::OpenTorrent(const wchar_t* lpszFileName, BOOL bDoIt)
 	// Open torrent
 	const size_t nLen = wcslen( lpszFileName ) + 1;
 	wchar_t* pszPath = new wchar_t[ nLen ];
-	wcscpy_s( pszPath, nLen, lpszFileName );
+	wcscpy( pszPath, lpszFileName );
 	if ( PostCoreEvent( CORE_TORRENT, (uintptr_t)pszPath ) )
 	{
 		pszPath = NULL;	// Ownership handed off to the core thread
@@ -817,8 +838,6 @@ void CShareazaApp::InitResources()
 	// 深度去 GUI 阶段 3：单实例 IPC 已改为受当前用户 ACL 保护的命名管道，
 	// 不再需要 ChangeWindowMessageFilter 放行低完整性进程的 WM_COPYDATA/WM_CLOSE。
 
-	CryptAcquireContext( &m_hCryptProv, NULL, NULL, PROV_RSA_FULL, CRYPT_VERIFYCONTEXT );
-
 	srand( uv_hrtime() );
 }
 
@@ -832,10 +851,10 @@ int32_t CShareazaApp::Run()
 	// 处理内部任务（HostCache 去抖、命名管道 IPC 命令）与优雅退出信号。
 	while ( ! IsShutdownRequested() )
 	{
-		DWORD nWait = WaitForSingleObject( m_hMainWakeup, INFINITE );
-		if ( nWait != WAIT_OBJECT_0 )
+		DWORD nWait = RazaWaitEvent( m_hMainWakeup, RazaInfinite );
+		if ( nWait != RazaWaitObject0 )
 			break;
-		ResetEvent( m_hMainWakeup );
+		RazaResetEvent( m_hMainWakeup );
 		DrainMainTasks();
 	}
 
@@ -1001,19 +1020,19 @@ uint32_t TimeFromString(const wchar_t* pszTime)
 
 	tm pTime = {};
 
-	if ( swscanf_s( pszTime, L"%i", &nTemp ) != 1 ) return 0;
+	if ( std::swscanf( pszTime, L"%i", &nTemp ) != 1 ) return 0;
 	pTime.tm_year = nTemp - 1900;
 	for ( psz = pszTime + 5 ; *psz == '0' ; psz++ );
-	if ( swscanf_s( psz, L"%i", &nTemp ) != 1 ) return 0;
+	if ( std::swscanf( psz, L"%i", &nTemp ) != 1 ) return 0;
 	pTime.tm_mon = nTemp - 1;
 	for ( psz = pszTime + 8 ; *psz == '0' ; psz++ );
-	if ( swscanf_s( psz, L"%i", &nTemp ) != 1 ) return 0;
+	if ( std::swscanf( psz, L"%i", &nTemp ) != 1 ) return 0;
 	pTime.tm_mday = nTemp;
 	for ( psz = pszTime + 11 ; *psz == '0' ; psz++ );
-	if ( swscanf_s( psz, L"%i", &nTemp ) != 1 ) return 0;
+	if ( std::swscanf( psz, L"%i", &nTemp ) != 1 ) return 0;
 	pTime.tm_hour = nTemp;
 	for ( psz = pszTime + 14 ; *psz == '0' ; psz++ );
-	if ( swscanf_s( psz, L"%i", &nTemp ) != 1 ) return 0;
+	if ( std::swscanf( psz, L"%i", &nTemp ) != 1 ) return 0;
 	pTime.tm_min = nTemp;
 
 	time_t tGMT = mktime( &pTime ), tSub;
@@ -1057,19 +1076,19 @@ BOOL TimeFromString(const wchar_t* pszTime, FILETIME* pTime)
 
 	SYSTEMTIME pOut = {};
 
-	if ( swscanf_s( pszTime, L"%i", &nTemp ) != 1 ) return FALSE;
+	if ( std::swscanf( pszTime, L"%i", &nTemp ) != 1 ) return FALSE;
 	pOut.wYear = uint16_t( nTemp );
 	for ( psz = pszTime + 5 ; *psz == '0' ; psz++ );
-	if ( swscanf_s( psz, L"%i", &nTemp ) != 1 ) return FALSE;
+	if ( std::swscanf( psz, L"%i", &nTemp ) != 1 ) return FALSE;
 	pOut.wMonth = uint16_t( nTemp );
 	for ( psz = pszTime + 8 ; *psz == '0' ; psz++ );
-	if ( swscanf_s( psz, L"%i", &nTemp ) != 1 ) return FALSE;
+	if ( std::swscanf( psz, L"%i", &nTemp ) != 1 ) return FALSE;
 	pOut.wDay = uint16_t( nTemp );
 	for ( psz = pszTime + 11 ; *psz == '0' ; psz++ );
-	if ( swscanf_s( psz, L"%i", &nTemp ) != 1 ) return FALSE;
+	if ( std::swscanf( psz, L"%i", &nTemp ) != 1 ) return FALSE;
 	pOut.wHour = uint16_t( nTemp );
 	for ( psz = pszTime + 14 ; *psz == '0' ; psz++ );
-	if ( swscanf_s( psz, L"%i", &nTemp ) != 1 ) return FALSE;
+	if ( std::swscanf( psz, L"%i", &nTemp ) != 1 ) return FALSE;
 	pOut.wMinute = uint16_t( nTemp );
 
 	return SystemTimeToFileTime( &pOut, pTime );
@@ -1429,7 +1448,7 @@ bool SaveGUID(const std::wstring& sFilename, const Hashes::Guid& oGUID)
 void CShareazaApp::SignalMainThread()
 {
 	if ( m_hMainWakeup != NULL )
-		SetEvent( m_hMainWakeup );
+		RazaSetEvent( m_hMainWakeup );
 }
 
 void CShareazaApp::RequestShutdown()
@@ -1560,12 +1579,9 @@ BOOL PostCoreEvent(CoreEvent eEvent, uintptr_t wParam, uintptr_t lParam)
 
 uint64_t GetRandomNum(uint64_t min, uint64_t max)
 {
-	if ( theApp.m_hCryptProv != 0 )
-	{
-		uint64_t nRandom = 0;
-		if ( CryptGenRandom( theApp.m_hCryptProv, sizeof( nRandom ), (uint8_t*)&nRandom ) )
-			return (uint64_t)( (double)nRandom * ( (double)max - (double)min + 1 ) / ( (double)UINT64_MAX + 1 ) + min );
-	}
+	uint64_t nRandom = 0;
+	if ( RAND_bytes( (unsigned char*)&nRandom, sizeof( nRandom ) ) == 1 )
+		return (uint64_t)( (double)nRandom * ( (double)max - (double)min + 1 ) / ( (double)UINT64_MAX + 1 ) + min );
 
 	// Fallback to non-secure method
 	return (uint64_t)( (double)rand() * ( (double)max - (double)min + 1 ) / ( (double)RAND_MAX + 1 ) + min );

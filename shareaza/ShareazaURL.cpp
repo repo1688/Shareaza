@@ -484,7 +484,7 @@ BOOL CShareazaURL::ParseED2KFTP(const wchar_t* pszURL, BOOL bResolve)
 	if ( !m_oED2K.fromString( strHash.c_str() ) ) return FALSE;
 
 	QWORD nSize = 0;
-	if ( swscanf_s( strURL.c_str(), L"%I64u", &nSize ) != 1 || nSize == 0 ) return FALSE;
+	if ( ! RazaParseU64( strURL.c_str(), &nSize ) || nSize == 0 ) return FALSE;
 	m_nSize = nSize;
 
 	nSlash = m_sAddress.find(  L'@'  );
@@ -493,7 +493,7 @@ BOOL CShareazaURL::ParseED2KFTP(const wchar_t* pszURL, BOOL bResolve)
 	{
 		strHash = m_sAddress.substr( 0,  nSlash  );
 		m_sAddress = m_sAddress.substr( std::min( size_t(  nSlash + 1  ), m_sAddress.size() ) );
-		if ( swscanf_s( strHash.c_str(), L"%lu", &m_pAddress.S_un.S_addr ) != 1 ) return FALSE;
+		if ( std::swscanf( strHash.c_str(), L"%lu", &m_pAddress.S_un.S_addr ) != 1 ) return FALSE;
 		bPush = TRUE;
 	}
 
@@ -560,7 +560,7 @@ BOOL CShareazaURL::ParseDCHub(const wchar_t* pszURL, BOOL bResolve)
 			return FALSE;
 
 		QWORD nSize = 0;
-		if ( swscanf_s( strURL.c_str(), L"/%I64u", &nSize ) == 1 && nSize != 0 )
+		if ( ( strURL.c_str()[ 0 ] == L'/' && RazaParseU64( strURL.c_str() + 1, &nSize ) ) && nSize != 0 )
 			m_nSize = nSize;
 	}
 	else
@@ -774,7 +774,7 @@ BOOL CShareazaURL::ParseMagnet(const wchar_t* pszURL)
 			if ( nMyNumber == nNumber )
 			{
 				QWORD nSize = 0;
-				if ( m_nSize == SIZE_UNKNOWN && swscanf_s( strValue.c_str(), L"%I64u", &nSize ) == 1 && nSize != 0 )
+				if ( m_nSize == SIZE_UNKNOWN && RazaParseU64( strValue.c_str(), &nSize ) && nSize != 0 )
 				{
 					m_nSize = nSize;
 				}
@@ -787,8 +787,8 @@ BOOL CShareazaURL::ParseMagnet(const wchar_t* pszURL)
 		}
 		else if ( RazaStrICmp( strKey.c_str(), L"br" ) == 0 )
 		{
-			QWORD nBitrate;
-			if ( swscanf_s( strValue.c_str(), L"%I64i", &nBitrate ) == 1 )
+			int64_t nBitrate = 0;
+			if ( RazaParseI64( strValue.c_str(), &nBitrate ) )
 				m_nBitrate = nBitrate;
 	}
 	}
@@ -836,7 +836,7 @@ BOOL CShareazaURL::ParseShareaza(const wchar_t* pszURL)
 
 	int32_t nIP[4];
 
-	if ( swscanf_s( pszURL, L"%i.%i.%i.%i", &nIP[0], &nIP[1], &nIP[2], &nIP[3] ) == 4 )
+	if ( std::swscanf( pszURL, L"%i.%i.%i.%i", &nIP[0], &nIP[1], &nIP[2], &nIP[3] ) == 4 )
 	{
 		return ParseShareazaHost( pszURL );
 	}
@@ -912,7 +912,7 @@ BOOL CShareazaURL::ParseShareazaHost(const wchar_t* pszURL, BOOL bBrowse, PROTOC
 
 	if ( nPos >= 0 )
 	{
-		swscanf_s( m_sName.substr( std::min( size_t(  nPos + 1  ), m_sName.size() ) ).c_str(), L"%hu", &m_nPort );
+		std::swscanf( m_sName.substr( std::min( size_t(  nPos + 1  ), m_sName.size() ) ).c_str(), L"%hu", &m_nPort );
 		m_sName = m_sName.substr( 0,  nPos  );
 	}
 
@@ -1097,7 +1097,7 @@ BOOL CShareazaURL::ParseDonkeyFile(const wchar_t* pszURL)
 	if ( ! PopUrlPart( strURL, strPart ) ) return FALSE;
 
 	QWORD nSize = 0;
-	if ( swscanf_s( strPart.c_str(), L"%I64u", &nSize ) != 1 || nSize == 0 ) return FALSE;
+	if ( ! RazaParseU64( strPart.c_str(), &nSize ) || nSize == 0 ) return FALSE;
 	m_nSize = nSize;
 
 	// Hash
@@ -1181,7 +1181,7 @@ BOOL CShareazaURL::ParseDonkeyServer(const wchar_t* pszURL)
 	const wchar_t* pszPort = wcschr( pszURL, L'|' );
 	if ( pszPort == NULL ) return FALSE;
 
-	if ( swscanf_s( pszPort + 1, L"%hu", &m_nPort ) != 1 ) return FALSE;
+	if ( std::swscanf( pszPort + 1, L"%hu", &m_nPort ) != 1 ) return FALSE;
 
 	m_sName = pszURL;
 	m_sName = m_sName.substr( 0,  static_cast< int32_t >( pszPort - pszURL )  );
@@ -1240,7 +1240,7 @@ BOOL CShareazaURL::ParsePioletFile(const wchar_t* pszURL)
 	if ( ! PopUrlPart( strURL, strPart ) ) return FALSE;
 
 	QWORD nSize = 0;
-	if ( swscanf_s( strPart.c_str(), L"%I64u", &nSize ) != 1 || nSize == 0 ) return FALSE;
+	if ( ! RazaParseU64( strPart.c_str(), &nSize ) || nSize == 0 ) return FALSE;
 	m_nSize = nSize;
 
 	strPart = strURL.substr( 0, strURL.find_first_of( L" |/" ) );

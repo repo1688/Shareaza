@@ -724,7 +724,7 @@ bool CLibraryMaps::FromXML(const tinyxml2::XMLElement* pRoot)
 			}
 			else
 			{
-				TRACE( "Ignored ghost file \"%s\" (%I64u bytes) due real file \"%s\" (%I64u bytes)\n", AnsiEncode(pFile->m_sName.c_str()).c_str(), pFile->m_nSize, AnsiEncode(pRealFile->m_sName.c_str()).c_str(), pRealFile->m_nSize );
+				TRACE( "Ignored ghost file \"%s\" (%llu bytes) due real file \"%s\" (%llu bytes)\n", AnsiEncode(pFile->m_sName.c_str()).c_str(), (unsigned long long)pFile->m_nSize, AnsiEncode(pRealFile->m_sName.c_str()).c_str(), (unsigned long long)pRealFile->m_nSize );
 				delete pFile;
 			}
 		}

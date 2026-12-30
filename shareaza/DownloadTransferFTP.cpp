@@ -470,7 +470,7 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 		if ( strHeader == L"213" )			// SIZE reply
 		{
 			QWORD nTotal;
-			if ( swscanf_s( strValue.c_str(), L"%I64u", &nTotal ) != 1 || nTotal == 0 )
+			if ( ! RazaParseU64( strValue.c_str(), &nTotal ) || nTotal == 0 )
 			{
 				// Wrong SIZE reply format
 				assert( FALSE );

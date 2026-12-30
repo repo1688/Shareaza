@@ -731,7 +731,7 @@ BOOL CShakeNeighbour::OnHeaderLine(std::wstring& strHeader, std::wstring& strVal
 			// Mid clips the strValue text from beyond the colon to the end
 			// swscanf_s is like scanf, and %1u means read the text as a long unsigned number
 			// The If block makes sure that swscanf_s successfully reads 1 item, and the number it read isn't 0
-			if (swscanf_s( strValue.substr( std::min( size_t(  nColon + 1  ), strValue.size() ) ).c_str(), L"%d", &nPort ) == 1 && nPort != 0 )
+			if (std::swscanf( strValue.substr( std::min( size_t(  nColon + 1  ), strValue.size() ) ).c_str(), L"%d", &nPort ) == 1 && nPort != 0 )
 			{
 				// Save the remote computer port number in the connection object's m_pHost member variable
 				m_pHost.sin_port = htons( u_short( nPort ) ); // Call htons to go from PC little-endian to Internet big-endian byte order

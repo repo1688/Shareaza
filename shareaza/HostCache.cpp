@@ -1617,7 +1617,7 @@ static std::wstring HostCacheFormatIPv4(const IN_ADDR& addr)
 static void HostCacheParseIPv4(const std::wstring& strValue, IN_ADDR& addr)
 {
 	uint32_t nA = 0, nB = 0, nC = 0, nD = 0;
-	if ( swscanf_s( strValue.c_str(), L"%u.%u.%u.%u", &nA, &nB, &nC, &nD ) == 4 &&
+	if ( std::swscanf( strValue.c_str(), L"%u.%u.%u.%u", &nA, &nB, &nC, &nD ) == 4 &&
 		nA < 256 && nB < 256 && nC < 256 && nD < 256 )
 	{
 		uint8_t* pBytes = (uint8_t*)&addr;
@@ -1652,7 +1652,7 @@ static uint32_t HostCacheParseTime(const std::wstring& strValue)
 		return 0;
 
 	int32_t nYear = 0, nMonth = 0, nDay = 0, nHour = 0, nMinute = 0, nSecond = 0;
-	if ( swscanf_s( strValue.c_str(), L"%d-%d-%dT%d:%d:%d",
+	if ( std::swscanf( strValue.c_str(), L"%d-%d-%dT%d:%d:%d",
 		&nYear, &nMonth, &nDay, &nHour, &nMinute, &nSecond ) != 6 )
 		return 0;
 	if ( nYear < 1970 || nMonth < 1 || nMonth > 12 || nDay < 1 || nDay > 31 )

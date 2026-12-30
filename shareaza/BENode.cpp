@@ -279,12 +279,12 @@ void CBENode::Encode(CBuffer* pBuffer) const
 
 	if ( m_nType == beString )
 	{
-		pBuffer->Print( szBuffer, sprintf_s( szBuffer, std::size( szBuffer ), "%I64i:", m_nValue ) );
+		pBuffer->Print( szBuffer, std::snprintf( szBuffer, std::size( szBuffer ), "%" PRId64 ":", m_nValue ) );
 		pBuffer->Add( m_pValue, (uint32_t)m_nValue );
 	}
 	else if ( m_nType == beInt )
 	{
-		pBuffer->Print( szBuffer, sprintf_s( szBuffer, std::size( szBuffer ), "i%I64ie", m_nValue ) );
+		pBuffer->Print( szBuffer, std::snprintf( szBuffer, std::size( szBuffer ), "i%" PRId64 "e", m_nValue ) );
 	}
 	else if ( m_nType == beList )
 	{
@@ -309,7 +309,7 @@ void CBENode::Encode(CBuffer* pBuffer) const
 		{
 			const char* pszKey = (const char*)pNode[1];
 			size_t nKeyLength = strlen( pszKey );
-			pBuffer->Print( szBuffer, sprintf_s( szBuffer, std::size( szBuffer ), "%lu:", (uint32_t)nKeyLength ) );
+			pBuffer->Print( szBuffer, std::snprintf( szBuffer, std::size( szBuffer ), "%lu:", (unsigned long)nKeyLength ) );
 			pBuffer->Print( pszKey, nKeyLength );
 			(*pNode)->Encode( pBuffer );
 		}

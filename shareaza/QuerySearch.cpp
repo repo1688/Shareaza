@@ -1191,7 +1191,7 @@ BOOL CQuerySearch::ReadDCPacket(CDCPacket* pPacket, const SOCKADDR_IN* pEndpoint
 		 ( ! bIsMaxSize     && *szFlag2 != 'F' ) )
 		return FALSE;
 	QWORD nSize = 0;
-	if ( sscanf_s( szSize, "%I64u", &nSize ) != 1 )
+	if ( std::sscanf( szSize, "%" SCNu64, &nSize ) != 1 )
 		return FALSE;
 	int32_t nType = atoi( szType );
 	if ( nType < 1 )
@@ -1686,26 +1686,26 @@ BOOL CQuerySearch::NumberMatch(const std::wstring& strValue, const std::wstring&
 {
 	double nValue, nMinimum, nMaximum = 0;
 
-	if ( swscanf_s( strValue.c_str(), L"%lf", &nValue ) != 1 ) return FALSE;
+	if ( std::swscanf( strValue.c_str(), L"%lf", &nValue ) != 1 ) return FALSE;
 
 	int32_t nPos = strRange.find(  '-'  );
 
 	if ( nPos < 0 )
 	{
-		return swscanf_s( strRange.c_str(), L"%lf", &nMinimum ) == 1 && nValue == nMinimum;
+		return std::swscanf( strRange.c_str(), L"%lf", &nMinimum ) == 1 && nValue == nMinimum;
 	}
 	else if ( nPos == 0 )
 	{
-		return swscanf_s( strRange.c_str() + 1, L"%lf", &nMaximum ) && nValue <= nMaximum;
+		return std::swscanf( strRange.c_str() + 1, L"%lf", &nMaximum ) && nValue <= nMaximum;
 	}
 	else if ( nPos == strRange.length() - 1 )
 	{
-		return swscanf_s( strRange.c_str(), L"%lf", &nMinimum ) && nValue >= nMinimum;
+		return std::swscanf( strRange.c_str(), L"%lf", &nMinimum ) && nValue >= nMinimum;
 	}
 	else
 	{
-		if ( swscanf_s( strRange.substr( 0,  nPos  ).c_str(), L"%lf", &nMinimum ) != 1 ||
-			 swscanf_s( strRange.substr( std::min( size_t(  nPos + 1  ), strRange.size() ) ).c_str(), L"%lf", &nMaximum ) != 1 ) return FALSE;
+		if ( std::swscanf( strRange.substr( 0,  nPos  ).c_str(), L"%lf", &nMinimum ) != 1 ||
+			 std::swscanf( strRange.substr( std::min( size_t(  nPos + 1  ), strRange.size() ) ).c_str(), L"%lf", &nMaximum ) != 1 ) return FALSE;
 		return nValue >= nMinimum && nValue <= nMaximum;
 	}
 }
@@ -1893,7 +1893,7 @@ std::wstring CQuerySearch::BuildRegExp(const std::wstring& strPattern) const
 					int32_t nNumber = 0;
 
 					// Numbers from 1 to 9, no more
-					if ( swscanf_s( &pszPattern[0], L"%i", &nNumber ) != 1 )
+					if ( std::swscanf( &pszPattern[0], L"%i", &nNumber ) != 1 )
 						nNumber = ++nTotal;
 
 					int32_t nWord = 1;

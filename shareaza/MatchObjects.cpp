@@ -119,14 +119,14 @@ int32_t MatchSortProc(const wchar_t* sA, const wchar_t* sB)
 		double nA = 0, nB = 0;
 
 		if ( *sA == '(' || *sA == 'Q' )
-			swscanf_s( sA+1, L"%lf", &nA );
+			std::swscanf( sA+1, L"%lf", &nA );
 		else
-			swscanf_s( sA, L"%lf (%lf)", &nA, &nA );
+			std::swscanf( sA, L"%lf (%lf)", &nA, &nA );
 
 		if ( *sB == '(' || *sB == 'Q' )
-			swscanf_s( sB+1, L"%lf", &nB );
+			std::swscanf( sB+1, L"%lf", &nB );
 		else
-			swscanf_s( sB, L"%lf (%lf)", &nB, &nB );
+			std::swscanf( sB, L"%lf (%lf)", &nB, &nB );
 
 		if ( wcsstr( sA, L" K" ) ) nA *= 1024;
 		if ( wcsstr( sA, L" M" ) ) nA *= 1024*1024;

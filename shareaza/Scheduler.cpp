@@ -9,7 +9,7 @@
 void CScheduler::Execute(const std::wstring& sTaskData)
 {
 	int32_t nAction, nLimitDown, nLimitUp, nDisabled, nEnabled;
-	if ( swscanf_s( sTaskData.c_str(), L"%d:%d:%d:%d:%d",
+	if ( std::swscanf( sTaskData.c_str(), L"%d:%d:%d:%d:%d",
 		&nAction, &nLimitDown, &nLimitUp, &nDisabled, &nEnabled ) != 5 ||
 		nAction < BANDWIDTH_FULLSPEED || nAction > SYSTEM_START ||
 		nAction == 3 /* legacy SYSTEM_DIALUP_DC */ ||

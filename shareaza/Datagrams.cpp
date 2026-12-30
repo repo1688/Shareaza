@@ -1053,7 +1053,7 @@ BOOL CDatagrams::OnDatagram(const SOCKADDR_IN* pHost, const uint8_t* pBuffer, ui
 
 			if ( nPart >= 5 + 1 && _strnicmp( pNext, "port:", 5 ) == 0 )
 			{
-				sscanf_s( pNext + 5, "%hu", &nPort );
+				std::sscanf( pNext + 5, "%hu", &nPort );
 			}
 			else if ( nPort && nPart >= 9 + 40 && _strnicmp( pNext, "infohash:", 9 ) == 0 )
 			{

@@ -297,7 +297,7 @@ BOOL CHandshake::OnAcceptPush()
 	for ( int32_t nByte = 0 ; nByte < 16 ; nByte++ )
 	{
 		int32_t nValue;
-		if ( swscanf_s( strLine.substr( std::min( size_t(  10 + nByte * 2 ), strLine.size() ),  2  ).c_str(), L"%X", &nValue ) != 1 )
+		if ( std::swscanf( strLine.substr( std::min( size_t(  10 + nByte * 2 ), strLine.size() ),  2  ).c_str(), L"%X", &nValue ) != 1 )
 		{
 			Write( "GNUTELLA/0.6 503 Bad push\r\n\r\n" );
 			LogOutgoing();
@@ -349,7 +349,7 @@ BOOL CHandshake::OnAcceptGive()
 		// Read the number before and text after the colon
 		strClient	= strLine.substr( std::min( size_t(  nPos + 1  ), strLine.size() ) );			// Clip out just the "client" part of the example shown above
 		strLine		= strLine.substr( std::min( size_t(  4 ), strLine.size() ),  nPos - 4  );		// Starting at 4 to get beyond the "GIV ", clip out "123", any text before the colon at nPos
-		swscanf_s( strLine.c_str(), L"%lu", &nFileIndex );	// Read "123" as a number, this is the file index
+		std::swscanf( strLine.c_str(), L"%lu", &nFileIndex );	// Read "123" as a number, this is the file index
 	}
 
 	// If there was no colon and the file index was not read, or the client text isn't exactly 32 characters long
@@ -366,7 +366,7 @@ BOOL CHandshake::OnAcceptGive()
 	for ( int32_t nByte = 0 ; nByte < 16 ; nByte++ )
 	{
 		// Convert one set of characters like "00" or "ff" into that byte in pClientID
-		if ( swscanf_s( strClient.substr( std::min( size_t(  nByte * 2 ), strClient.size() ),  2  ).c_str(), L"%X", &nPos ) != 1 )
+		if ( std::swscanf( strClient.substr( std::min( size_t(  nByte * 2 ), strClient.size() ),  2  ).c_str(), L"%X", &nPos ) != 1 )
 		{
 			Write( "GNUTELLA/0.6 503 Bad push\r\n\r\n" );
 			LogOutgoing();

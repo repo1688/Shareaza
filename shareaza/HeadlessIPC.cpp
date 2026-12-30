@@ -2,8 +2,14 @@
 #include "HeadlessIPC.h"
 #include "Shareaza.h"
 
-#include <bcrypt.h>
+#if defined(_WIN32)
 #include <sddl.h>
+#else
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <poll.h>
+#include <thread>
+#endif
 #include <algorithm>
 #include <deque>
 #include <mutex>
@@ -27,15 +33,19 @@ namespace
 	std::deque< std::pair< uint32_t, std::wstring > > g_oQueue;
 	std::atomic< bool >		g_bRunning( false );
 	bool					g_bServerStarted = false;
+#if defined(_WIN32)
 	HANDLE					g_hStopEvent = NULL;
 	HANDLE					g_hServerThread = NULL;
+#else
+	std::thread				g_oServerThread;
+#endif
 	std::string				g_sToken;
 	std::wstring			g_sPipeName;
 
 	bool GetHexRandom(std::string& sToken)
 	{
 		uint8_t oBytes[32] = {};
-		if ( ! BCRYPT_SUCCESS( BCryptGenRandom( NULL, oBytes, sizeof( oBytes ), BCRYPT_USE_SYSTEM_PREFERRED_RNG ) ) )
+		if ( RAND_bytes( oBytes, sizeof( oBytes ) ) != 1 )
 			return false;
 		static const char szHex[] = "0123456789abcdef";
 		sToken.resize( sizeof( oBytes ) * 2 );
@@ -47,6 +57,7 @@ namespace
 		return true;
 	}
 
+#if defined(_WIN32)
 	std::wstring GetCurrentUserSidString()
 	{
 		HANDLE hToken = NULL;
@@ -84,6 +95,7 @@ namespace
 			return NULL;
 		return pSD;
 	}
+#endif
 
 	std::wstring GetTokenFilePath()
 	{
@@ -134,6 +146,7 @@ namespace
 		fclose( pFile );
 	}
 
+#if defined(_WIN32)
 	BOOL WaitOverlappedWithStop(HANDLE hEvent, HANDLE hPipe, uint32_t dwTimeoutMs)
 	{
 		// 轮询停止事件，避免停止时无限期阻塞在内核等待上。
@@ -152,6 +165,7 @@ namespace
 		CancelIoEx( hPipe, NULL );
 		return FALSE;
 	}
+#endif
 
 	void HandleIncomingMessage(const uint8_t* pData, uint32_t nBytes)
 	{
@@ -195,6 +209,7 @@ namespace
 		theApp.SignalMainThread();
 	}
 
+#if defined(_WIN32)
 	static HANDLE CreatePipeInstance(PSECURITY_DESCRIPTOR pSD, LPSECURITY_ATTRIBUTES pSA)
 	{
 		return CreateNamedPipeW( g_sPipeName.c_str(),
@@ -258,12 +273,9 @@ namespace
 				if ( ovRead.hEvent ) CloseHandle( ovRead.hEvent );
 			}
 
-			// 先建立下一个监听实例再关闭当前实例，消除两次连接之间的窗口期
-			HANDLE hNext = g_bRunning.load() ? CreatePipeInstance( pSD, &sa ) : INVALID_HANDLE_VALUE;
-			DisconnectNamedPipe( hPipe );
+			// 复用同一管道实例重新监听：无实例重建窗口，避免关闭帧在连接瞬间丢失
 			if ( ovConn.hEvent ) CloseHandle( ovConn.hEvent );
-			CloseHandle( hPipe );
-			hPipe = hNext;
+			DisconnectNamedPipe( hPipe );
 		}
 		if ( hPipe != INVALID_HANDLE_VALUE )
 			CloseHandle( hPipe );
@@ -271,6 +283,66 @@ namespace
 		if ( pSD ) LocalFree( pSD );
 		return 0;
 	}
+#else
+	void ServerThread(void* /*pParam*/)
+	{
+		const std::string sUtf8Path = RazaUtf16ToUtf8( g_sPipeName.c_str() );
+		::unlink( sUtf8Path.c_str() );
+
+		int hListen = ::socket( AF_UNIX, SOCK_STREAM, 0 );
+		if ( hListen < 0 ) return;
+
+		sockaddr_un addr = {};
+		addr.sun_family = AF_UNIX;
+		if ( sUtf8Path.size() >= sizeof( addr.sun_path ) )
+		{
+			::close( hListen );
+			return;
+		}
+		memcpy( addr.sun_path, sUtf8Path.c_str(), sUtf8Path.size() + 1 );
+		if ( ::bind( hListen, (sockaddr*)&addr, sizeof( addr ) ) != 0 ||
+			 ::chmod( sUtf8Path.c_str(), 0600 ) != 0 ||
+			 ::listen( hListen, 16 ) != 0 )
+		{
+			::unlink( sUtf8Path.c_str() );
+			::close( hListen );
+			return;
+		}
+
+		std::vector< uint8_t > oBuffer( sizeof( IPCMessageHeader ) + IPC_MAX_PAYLOAD );
+		while ( g_bRunning.load() )
+		{
+			pollfd oPoll = { hListen, POLLIN, 0 };
+			if ( ::poll( &oPoll, 1, 100 ) <= 0 || ! ( oPoll.revents & POLLIN ) )
+				continue;
+			int hClient = ::accept( hListen, NULL, NULL );
+			if ( hClient < 0 ) continue;
+
+			size_t nTotal = 0;
+			while ( nTotal < oBuffer.size() )
+			{
+				ssize_t nRead = ::recv( hClient, oBuffer.data() + nTotal,
+					oBuffer.size() - nTotal, 0 );
+				if ( nRead <= 0 ) break;
+				nTotal += static_cast< size_t >( nRead );
+				if ( nTotal >= sizeof( IPCMessageHeader ) )
+				{
+					IPCMessageHeader header = {};
+					memcpy( &header, oBuffer.data(), sizeof( header ) );
+					if ( header.m_nPayloadBytes > IPC_MAX_PAYLOAD ||
+						 nTotal >= sizeof( header ) + header.m_nPayloadBytes )
+						break;
+				}
+			}
+			if ( nTotal >= sizeof( IPCMessageHeader ) )
+				HandleIncomingMessage( oBuffer.data(), static_cast< uint32_t >( nTotal ) );
+			::close( hClient );
+		}
+
+		::close( hListen );
+		::unlink( sUtf8Path.c_str() );
+	}
+#endif
 }
 
 bool HeadlessIPCStartServer()
@@ -278,20 +350,29 @@ bool HeadlessIPCStartServer()
 	if ( g_bRunning.load() )
 		return true;
 
+#if defined(_WIN32)
 	g_hStopEvent = CreateEvent( NULL, TRUE, FALSE, NULL );
 	if ( g_hStopEvent == NULL )
 		return false;
+#endif
 
 	if ( ! GetHexRandom( g_sToken ) )
 	{
+#if defined(_WIN32)
 		CloseHandle( g_hStopEvent );
 		g_hStopEvent = NULL;
+#endif
 		return false;
 	}
 
 	// 管道名使用令牌派生的不可预测后缀，消息体内再校验完整令牌。
+#if defined(_WIN32)
 	g_sPipeName = std::wstring( L"\\\\.\\pipe\\ShareazaIpc_" ) +
 		WideFromAscii( g_sToken.substr( 0, 24 ).c_str() );
+#else
+	g_sPipeName = RazaUtf8ToUtf16( ( "/tmp/ShareazaIpc_" +
+		g_sToken.substr( 0, 24 ) ).c_str() );
+#endif
 
 	const std::wstring sPath = GetTokenFilePath();
 #if defined(_WIN32)
@@ -301,8 +382,10 @@ bool HeadlessIPCStartServer()
 #endif
 	if ( pFile == NULL )
 	{
+#if defined(_WIN32)
 		CloseHandle( g_hStopEvent );
 		g_hStopEvent = NULL;
+#endif
 		return false;
 	}
 #if defined(_WIN32)
@@ -313,14 +396,17 @@ bool HeadlessIPCStartServer()
 #endif
 	fclose( pFile );
 
+#if defined(_WIN32)
 	PSECURITY_DESCRIPTOR pSD = CreateCurrentUserSDDL();
 	if ( pSD != NULL )
 	{
 		SetFileSecurityW( sPath.c_str(), DACL_SECURITY_INFORMATION, pSD );
 		LocalFree( pSD );
 	}
+#endif
 
 	g_bRunning.store( true );
+#if defined(_WIN32)
 	uint32_t nThreadID = 0;
 	g_hServerThread = (HANDLE)_beginthreadex( NULL, 0, ServerThread, NULL, 0, &nThreadID );
 	if ( g_hServerThread == NULL )
@@ -331,6 +417,18 @@ bool HeadlessIPCStartServer()
 		g_hStopEvent = NULL;
 		return false;
 	}
+#else
+	try
+	{
+		g_oServerThread = std::thread( ServerThread, nullptr );
+	}
+	catch ( ... )
+	{
+		g_bRunning.store( false );
+		::unlink( RazaUtf16ToUtf8( sPath.c_str() ).c_str() );
+		return false;
+	}
+#endif
 	g_bServerStarted = true;
 	return true;
 }
@@ -341,6 +439,7 @@ void HeadlessIPCStopServer()
 		return;
 	g_bServerStarted = false;
 	g_bRunning.store( false );
+#if defined(_WIN32)
 	if ( g_hStopEvent != NULL )
 		SetEvent( g_hStopEvent );
 	if ( g_hServerThread != NULL )
@@ -355,6 +454,11 @@ void HeadlessIPCStopServer()
 		g_hStopEvent = NULL;
 	}
 	DeleteFileW( GetTokenFilePath().c_str() );
+#else
+	if ( g_oServerThread.joinable() )
+		g_oServerThread.join();
+	::unlink( RazaUtf16ToUtf8( GetTokenFilePath().c_str() ).c_str() );
+#endif
 	{
 		std::lock_guard< std::mutex > oLock( g_oQueueLock );
 		g_oQueue.clear();
@@ -382,8 +486,9 @@ bool HeadlessIPCSend(uint32_t nCmd, const std::wstring& sPayload)
 	if ( ! sPayload.empty() )
 		memcpy( oMessage.data() + sizeof( header ), sPayload.data(), header.m_nPayloadBytes );
 
+#if defined(_WIN32)
 	HANDLE hPipe = INVALID_HANDLE_VALUE;
-	for ( int32_t i = 0; i < 20; ++i )
+	for ( int32_t i = 0; i < 40; ++i )
 	{
 		hPipe = CreateFileW( sPipeName.c_str(), GENERIC_WRITE, 0, NULL, OPEN_EXISTING, 0, NULL );
 		if ( hPipe != INVALID_HANDLE_VALUE )
@@ -397,6 +502,27 @@ bool HeadlessIPCSend(uint32_t nCmd, const std::wstring& sPayload)
 	BOOL bOk = WriteFile( hPipe, oMessage.data(), (DWORD)oMessage.size(), &nWritten, NULL );
 	CloseHandle( hPipe );
 	return bOk && nWritten == oMessage.size();
+#else
+	const std::string sUtf8Path = RazaUtf16ToUtf8( sPipeName.c_str() );
+	int hClient = ::socket( AF_UNIX, SOCK_STREAM, 0 );
+	if ( hClient < 0 ) return false;
+	sockaddr_un addr = {};
+	addr.sun_family = AF_UNIX;
+	if ( sUtf8Path.size() >= sizeof( addr.sun_path ) )
+	{
+		::close( hClient );
+		return false;
+	}
+	memcpy( addr.sun_path, sUtf8Path.c_str(), sUtf8Path.size() + 1 );
+	if ( ::connect( hClient, (sockaddr*)&addr, sizeof( addr ) ) != 0 )
+	{
+		::close( hClient );
+		return false;
+	}
+	const ssize_t nWritten = ::send( hClient, oMessage.data(), oMessage.size(), 0 );
+	::close( hClient );
+	return nWritten == static_cast< ssize_t >( oMessage.size() );
+#endif
 }
 
 bool HeadlessIPCPop(uint32_t& nCmd, std::wstring& sPayload)

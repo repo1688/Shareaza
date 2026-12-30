@@ -463,11 +463,11 @@ CXMLElement* CG1Packet::AutoDetectAudio(const wchar_t* pszInfo)
 	int32_t nSeconds	= 0;
 	BOOL bVariable	= FALSE;
 
-	if ( swscanf_s( pszInfo, L"%i Kbps %i kHz %i:%i", &nBitrate, &nFrequency,
+	if ( std::swscanf( pszInfo, L"%i Kbps %i kHz %i:%i", &nBitrate, &nFrequency,
 		&nMinutes, &nSeconds ) != 4 )
 	{
 		bVariable = TRUE;
-		if ( swscanf_s( pszInfo, L"%i Kbps(VBR) %i kHz %i:%i", &nBitrate, &nFrequency,
+		if ( std::swscanf( pszInfo, L"%i Kbps(VBR) %i kHz %i:%i", &nBitrate, &nFrequency,
 			&nMinutes, &nSeconds ) != 4 )
 			return NULL;
 	}

@@ -93,7 +93,7 @@ void CDCClient::Merge(CDCClient* pClient)
 std::string CDCClient::GenerateLock() const
 {
 	char cLock[ 256 ] = {};
-	sprintf_s( cLock,
+	std::snprintf( cLock, std::size( cLock ),
 		"EXTENDEDPROTOCOL::Shareaza::%s:%u",
 		inet_ntoa( m_pHost.sin_addr ), htons( m_pHost.sin_port ) );
 	return cLock;
@@ -641,8 +641,8 @@ static BOOL ParseADCParams(const std::string& strParams,
 		strLength = strParams.substr( nPos3 + 1, nPos4 - nPos3 - 1 );
 		strOptions = strParams.substr( nPos4 + 1 );
 	}
-	if ( sscanf_s( strOffset.c_str(), "%I64u", &nOffset ) != 1 ) return FALSE;
-	if ( sscanf_s( strLength.c_str(), "%I64u", &nLength ) != 1 ) return FALSE;
+	if ( std::sscanf( strOffset.c_str(), "%" SCNu64, &nOffset ) != 1 ) return FALSE;
+	if ( std::sscanf( strLength.c_str(), "%" SCNu64, &nLength ) != 1 ) return FALSE;
 	return TRUE;
 }
 
@@ -714,7 +714,7 @@ BOOL CDCClient::OnGet(const std::string& strParams)
 	std::string strOffset = strParams.substr( nPos1 + 1 );
 
 	QWORD nOffset;
-	if ( sscanf_s( strOffset.c_str(), "%I64u", &nOffset ) != 1 || nOffset < 1 )
+	if ( std::sscanf( strOffset.c_str(), "%" SCNu64, &nOffset ) != 1 || nOffset < 1 )
 		// Invalid command
 		return FALSE;
 	nOffset--;

@@ -296,11 +296,11 @@ void CEDPacket::WriteFile(const CShareazaFile* pShareazaFile, QWORD nSize,
 
 					// Bitrate
 					if ( pFile->m_pMetadata->GetAttributeValue( L"bitrate" ).length() )
-						swscanf_s( pFile->m_pMetadata->GetAttributeValue( L"bitrate" ).c_str(), L"%lu", &nBitrate );
+						std::swscanf( pFile->m_pMetadata->GetAttributeValue( L"bitrate" ).c_str(), L"%lu", &nBitrate );
 
 					// Length
 					if ( pFile->m_pMetadata->GetAttributeValue( L"seconds" ).length() )
-						swscanf_s( pFile->m_pMetadata->GetAttributeValue( L"seconds" ).c_str(), L"%lu", &nLength );
+						std::swscanf( pFile->m_pMetadata->GetAttributeValue( L"seconds" ).c_str(), L"%lu", &nLength );
 				}
 				else if ( pFile->IsSchemaURI( CSchema::uriVideo ) )
 				{
@@ -312,7 +312,7 @@ void CEDPacket::WriteFile(const CShareazaFile* pShareazaFile, QWORD nSize,
 					if ( pFile->m_pMetadata->GetAttributeValue( L"minutes" ).length() )
 					{
 						double nMins = 0.0;
-						swscanf_s( pFile->m_pMetadata->GetAttributeValue( L"minutes" ).c_str(), L"%lf", &nMins );
+						std::swscanf( pFile->m_pMetadata->GetAttributeValue( L"minutes" ).c_str(), L"%lf", &nMins );
 						nLength = (uint32_t)( nMins * (double)60 );	// Convert to seconds
 					}
 				}

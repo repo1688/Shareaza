@@ -74,7 +74,7 @@ public:
 	CShareazaApp();
 	virtual ~CShareazaApp();
 
-	HANDLE				m_pMutex;
+	RazaMutexHandle		m_pMutex;
 	std::recursive_timed_mutex				m_pSection;
 	uint16_t				m_nVersion[4];
 	uint8_t				m_pBTVersion[4];			// SZxx
@@ -93,13 +93,12 @@ public:
 	CShareazaCommandLineInfo m_cmdInfo;				// Command-line options
 
 	// Cryptography Context handle
-	HCRYPTPROV			m_hCryptProv;
 
 	// Kernel functions
 	HRESULT		(WINAPI *m_pRegisterApplicationRestart)( __in_opt PCWSTR pwzCommandline, __in uint32_t dwFlags );
 
 	// 深度去 GUI：主线程任务与优雅退出信号（替代内部 WM_* 消息）
-	HANDLE				m_hMainWakeup;
+	RazaEvent			m_hMainWakeup;
 	std::atomic<bool>	m_bShutdownRequested;
 	std::atomic<bool>	m_bSanityRequested;
 	void				SignalMainThread();
