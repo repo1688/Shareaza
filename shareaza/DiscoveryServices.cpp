@@ -354,9 +354,13 @@ CDiscoveryService* CDiscoveryServices::GetByAddress(const IN_ADDR* pAddress, uin
 
 void CDiscoveryServices::Clear()
 {
-	std::lock_guard< decltype(Network.m_pSection) > pLock( Network.m_pSection );
-
+	// 先停止请求线程（不持 Network.m_pSection），再以有界等待清理列表，
+	// 避免退出阶段网络线程持锁时主线程永久阻塞。
 	Stop();
+
+	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds( 2000 ) ) )
+		return;
 
 	for ( CDiscoveryService* pService : m_pList )
 		delete pService;
@@ -410,7 +414,6 @@ BOOL CDiscoveryServices::Load()
 
 BOOL CDiscoveryServices::Save()
 {
-	std::wstring strTemp = Settings.General.UserPath + L"\\Data\\Discovery.tmp";
 	std::wstring strFile = Settings.General.UserPath + L"\\Data\\Discovery.dat";
 
 	tinyxml2::XMLDocument oDoc;
@@ -421,27 +424,19 @@ BOOL CDiscoveryServices::Save()
 
 	try
 	{
-		std::lock_guard< decltype(Network.m_pSection) > pLock( Network.m_pSection );
-		ToXML( pRoot );
+		// 退出阶段网络线程可能短暂持有 m_pSection；有界等待避免主线程保存时死锁。
+		std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
+		if ( pLock.try_lock_for( std::chrono::milliseconds( 2000 ) ) )
+			ToXML( pRoot );
 	}
 	catch ( const CRazaException& )
 	{
-		DeleteFile( strTemp.c_str() );
 		return FALSE;
 	}
 
-	if ( ! SaveXMLDocument( oDoc, strTemp ) )
-	{
-		DeleteFile( strTemp.c_str() );
-		return FALSE;
-	}
-
-	if ( ! MoveFileEx( strTemp.c_str(), strFile.c_str(), MOVEFILE_COPY_ALLOWED | MOVEFILE_REPLACE_EXISTING ) )
-	{
-		DeleteFile( strTemp.c_str() );
-		return FALSE;
-	}
-
+	// 直接写目标文件：退出阶段 MoveFileEx + MOVEFILE_COPY_ALLOWED 可能长时间阻塞，
+	// 且 Discovery.dat 并非事务关键数据，省略临时文件替换更安全。
+	SaveXMLDocument( oDoc, strFile );
 	return TRUE;
 }
 

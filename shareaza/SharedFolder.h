@@ -33,7 +33,7 @@ protected:
 	TRISTATE		m_bShared;
 	CFileMap		m_pFiles;
 	CFolderMap		m_pFolders;
-	HANDLE			m_hMonitor;
+	RazaFolderMonitor	m_hMonitor;
 	BOOL			m_bForceScan;		// TRUE - next scan forced (root folder only)
 	BOOL			m_bOffline;			// TRUE - folder absent (root folder only)
 	Hashes::Guid	m_oGUID;

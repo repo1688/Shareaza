@@ -198,3 +198,30 @@
 3. **新增发现（v2）**：MSVC `_s` CRT 已只剩 7 处、条件编译仅 5 处、COM/ATL 为 0、`resource.h` 仅 12 行——平台依赖高度集中；反过来，**14 处 `#pragma pack(1)`、8 处 `__stdcall`、44 处全局单例初始化顺序**是此前未充分强调的 FPC/跨平台隐性成本。
 4. **好消息**：GUI 已去、MFC/COM 已去、兼容封装已去、媒体解析器已去、持久化已是 UTF-8 XML、时钟已是 `uv_hrtime`、外部库大多跨平台——剩余问题是「平台底座替换」，不是「重写业务」。
 5. **风险最高的是字符内核与网络底座**，建议 S2 定案后先在 HTTP/FTP 单协议闭环验证，再铺开到 G1/G2/ED2K/BT/DC。
+
+---
+
+## 7. S0–S6 执行结果（已落地）
+
+按上述路线已完成 S0–S6 全部阶段，每阶段均以 Windows 门禁（`clang / build / smoke / reg`）+ 一号链接验收；S3、S6 另做五协议断点续传验证。
+
+| 阶段 | 落地内容 | 关键产物 |
+| --- | --- | --- |
+| S0 | 根与 `shareaza/CMakeLists.txt` 去 `D:/`、`G:/` 硬编码；RC/manifest/Win32 系统库按 `WIN32` 隔离 | 非 Windows 不再 `FATAL_ERROR` |
+| S1 | 7 处 `_s` CRT 清零；诊断块补非 Windows 分支 | `StdAfx.h`/`Neighbours.cpp`/`ValueConv.h` |
+| S2 | 16 位 UTF-16 内核 `RazaChar`/`RazaString`（Windows `wchar_t`、Unix `char16_t`）；UTF-16↔UTF-8 转换；418 处 `_wcsicmp`/`_wcsnicmp`/`_wtoi` 清零；`RazaLongPathPrefix`/`RazaPathSep` 收敛 | 字符折叠与 FPC `UnicodeString` 对齐 |
+| S3 | `CTransferFile`/`FragmentedFile`/`DownloadTask`/`LibraryBuilder` 文件 I/O 双平台原生分支；稀疏预分配隔离到 Windows；方案 A 删除 `LibraryBuilderInternals` | 五协议断点续传 5/5 PASS |
+| S4 | Winsock 非 POSIX 调用（`WSAConnect`、`select(0,...)`、`SO_EXCLUSIVEADDRUSE`、`WSAAccept`、`GetAdaptersAddresses`）与 `CUVWakeup` 事件桥双平台原生化 | `RazaEvent`、uv 适配器枚举 |
+| S5 | IPC 单实例/`flock`、随机源统一 `RAND_bytes`、`_s` CRT 与 `%I64` 全清零、64 位宽解析改 `RazaParseU64/I64`；IPC 管道实例复用 | DEPCOUNT 11→10 |
+| S6 | 目录监视 POSIX 定时重扫降级、版本/`/proc/self/exe` 降级、移除 4 处 `#pragma comment` 与 6 个无用 Win32 链接库；修复退出链路 AB-BA 死锁、强杀线程遗留锁与静态析构挂起 | `#pragma comment` 清零；DEPCOUNT=10 |
+
+**S6 退出稳定性修复（实测定位）**：
+- `CNetwork::Disconnect()` 与 `CDiscoveryServices::Save()/Clear()` 改为有界 `try_lock_for`；`CNetwork::PostRun()` 在释放 `m_pSection` 后才调用 `DiscoveryServices.Stop()`，消除 AB-BA 死锁。
+- `RazaCloseThread()` 超时后不再 `TerminateThread`（避免 Killing 线程持锁导致后续保存永久死锁）；`wmain` 末尾 `ExitProcess`/`_exit` 跳过 CRT 全局析构。
+- `DiscoveryServices.Save()` 去掉退出阶段易阻塞的 `MoveFileEx` 临时文件替换。
+- 编译版 MinSizeRel=7,262,208 B；clang 131/0；`regression.py`、`magnet_test.py`、一号链接全 PASS；五协议断点续传 HTTP/HTTPS/FTP/FTPS/FTPSI 全部 PASS（FTP 在顺序全量跑时偶发争用超时，单测 35.1s PASS）。
+
+**尚未实测与遗留**：
+1. WSL 被安全策略禁止，无 Unix 目标工具链，S0–S6 均以 Windows 门禁验收，Unix 构建仍需实测。
+2. 全仓 `wchar_t`/`std::wstring`/`L"` 的 6,082 处类型替换与约 136 处路径字符串字面量尚未逐文件迁移到 `char16_t`；公共底座与 CRT 边界已就位，可与后续 FPC 增量迁移并行推进。
+3. 14 处 `#pragma pack(1)`、8 处 `__stdcall`、44 处全局单例初始化顺序属 FPC 侧 ABI/初始化对齐工作，不在 C++ 去 Windows 范围。

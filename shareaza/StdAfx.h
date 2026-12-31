@@ -255,11 +255,16 @@ using RazaFileHandle = HANDLE;
 inline const RazaFileHandle RazaInvalidFile = INVALID_HANDLE_VALUE;
 using RazaMutexHandle = HANDLE;
 inline const RazaMutexHandle RazaInvalidMutex = NULL;
+using RazaFolderMonitor = HANDLE;
+inline const RazaFolderMonitor RazaInvalidFolderMonitor = INVALID_HANDLE_VALUE;
 #else
 using RazaFileHandle = int;
 inline constexpr RazaFileHandle RazaInvalidFile = -1;
 using RazaMutexHandle = int;
 inline constexpr RazaMutexHandle RazaInvalidMutex = -1;
+// POSIX directory watch degraded to timed rescan: stores last poll timestamp (ms).
+using RazaFolderMonitor = uint64_t;
+inline constexpr RazaFolderMonitor RazaInvalidFolderMonitor = 0;
 #endif
 
 // Portable UTF-16 <-> UTF-8 conversion used at POSIX path boundaries.
@@ -926,15 +931,3 @@ inline QWORD GetFileSize(const wchar_t* pszFile)
 // Headless diagnostic output; never displays a modal dialog
 INT_PTR MsgBox(const wchar_t* lpszText, UINT nType = MB_OK);
 
-
-#if defined(_MSC_VER)
-#if defined _M_IX86
-#pragma comment(linker,"/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='x86' publicKeyToken='6595b64144ccf1df' language='*'\"")
-#elif defined _M_IA64
-#pragma comment(linker,"/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='ia64' publicKeyToken='6595b64144ccf1df' language='*'\"")
-#elif defined _M_X64
-#pragma comment(linker,"/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='amd64' publicKeyToken='6595b64144ccf1df' language='*'\"")
-#else
-#pragma comment(linker,"/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
-#endif
-#endif

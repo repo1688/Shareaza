@@ -395,6 +395,8 @@ BOOL CNetwork::Connect(BOOL bAutoConnect)
 
 void CNetwork::Disconnect()
 {
+	wprintf( L"Shutting down Shareaza network core...\n" );
+
 	std::unique_lock< decltype(m_pSection) > pLock( m_pSection, std::defer_lock );
 	if ( ! pLock.try_lock_for( std::chrono::milliseconds( 2000 ) ) )
 	{
@@ -406,8 +408,6 @@ void CNetwork::Disconnect()
 
 	if ( !IsConnected() )
 		return;
-
-	wprintf( L"Shutting down Shareaza network core...\n" );
 
 	m_bAutoConnect			= FALSE;
 	m_tStartedConnecting	= 0;
@@ -1296,7 +1296,7 @@ void CNetwork::OnRun()
 
 void CNetwork::PostRun()
 {
-	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
+	std::unique_lock< decltype(m_pSection) > oLock( m_pSection );
 
 	m_bConnected = false;
 
@@ -1313,6 +1313,9 @@ void CNetwork::PostRun()
 
 	ClearJobs();
 
+	// DiscoveryServices.Stop 会等待 HTTP 请求线程退出，而该线程可能回调
+	// Network.m_pSection（如 OnResolve）；持锁调用会形成 AB-BA 死锁。
+	oLock.unlock();
 	DiscoveryServices.Stop();
 
 	if ( m_bUPnPPortsForwarded == TRI_FALSE )

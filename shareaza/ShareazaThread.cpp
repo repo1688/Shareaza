@@ -205,16 +205,12 @@ void RazaCloseThread(uint32_t nThreadID, uint32_t dwTimeout)
 			uint32_t res = WaitForSingleObject( hThread, dwTimeout );
 			if ( res != WAIT_TIMEOUT )
 				break;
-			else
-			{
-				// TerminateThread 会导致 TLS 泄漏与死锁，仅在超时后作为最后手段
-				if ( TerminateThread( hThread, 0 ) )
-				{
-					TRACE( L"WARNING: Terminating thread (0x%x).\n", nThreadID );
-					RazaDeleteThread( nThreadID );
-				}
-				break;
-			}
+
+			// 超时后不强杀线程：TerminateThread 可能恰好在线程持有全局 std::mutex 时
+			// 中断它，导致后续保存/清理阶段永久死锁。无界面进程在 wmain 末尾直接
+			// ExitProcess 回收所有句柄与内存，因此放弃等待即可。
+			TRACE( L"WARNING: Thread (0x%x) did not exit within %u ms; leaving it to process exit.\n", nThreadID, dwTimeout );
+			break;
 		}
 	}
 

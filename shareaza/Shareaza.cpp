@@ -1774,11 +1774,14 @@ int wmain(int32_t /*argc*/, wchar_t** /*argv*/)
 	setvbuf( stdout, NULL, _IONBF, 0 );	// 无缓冲日志：便于无界面模式下实时查看状态
 	::SetConsoleCtrlHandler( ConsoleCtrlHandler, TRUE );
 
-	if ( ! theApp.InitInstance() )
-	{
-		// InitInstance 失败：确保 ExitInstance 执行（Run 没被调）
-		return theApp.ExitInstance();
-	}
+	const int32_t nResult = theApp.InitInstance() ? theApp.Run() : theApp.ExitInstance();
 
-	return theApp.Run();
+	// 所有持久化已在 ExitInstance 完成。跳过 CRT 全局析构：
+	// 后台线程超时结束时可能遗留 std::mutex 锁，全局对象析构会与之死锁，
+	// 使无界面进程在退出后仍挂起直至门禁强杀。资源由 OS 直接回收。
+#if defined(_WIN32)
+	::ExitProcess( (UINT)nResult );
+#else
+	::_exit( nResult );
+#endif
 }

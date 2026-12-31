@@ -269,19 +269,14 @@ endif()
 
 set(SHAREAZA_WIN32_LIBS)
 if(WIN32)
+    # 仅保留实际产生导入表的系统库（其余 6 个已随去 GUI/CryptoAPI 消失）
     set(SHAREAZA_WIN32_LIBS
         crypt32
-        bcrypt
         advapi32
         user32
-        secur32
-        winmm
         version
         ws2_32
         iphlpapi
-        powrprof
-        windowscodecs
-        comctl32
         shlwapi
     )
 endif()

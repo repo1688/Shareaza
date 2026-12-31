@@ -24,7 +24,7 @@ CLibraryFolder::CLibraryFolder(CLibraryFolder* pParent, const wchar_t* pszPath)
 	, m_bExpanded		( pParent ? FALSE : TRUE )
 	, m_nFiles			( 0 )
 	, m_nVolume			( 0 )
-	, m_hMonitor		( INVALID_HANDLE_VALUE )
+	, m_hMonitor		( RazaInvalidFolderMonitor )
 	, m_bForceScan		( TRUE )
 	, m_bOffline		( FALSE )
 {
@@ -38,10 +38,12 @@ CLibraryFolder::~CLibraryFolder()
 
 void CLibraryFolder::CloseMonitor()
 {
-	if ( m_hMonitor != INVALID_HANDLE_VALUE )
+	if ( m_hMonitor != RazaInvalidFolderMonitor )
 	{
+#if defined(_WIN32)
 		FindCloseChangeNotification( m_hMonitor );
-		m_hMonitor = INVALID_HANDLE_VALUE;
+#endif
+		m_hMonitor = RazaInvalidFolderMonitor;
 		m_bForceScan = FALSE;
 	}
 }
@@ -462,8 +464,9 @@ BOOL CLibraryFolder::IsChanged()
 {
 	BOOL bChanged = FALSE;
 
+#if defined(_WIN32)
 	// Monitor changes
-	if ( m_hMonitor != INVALID_HANDLE_VALUE )
+	if ( m_hMonitor != RazaInvalidFolderMonitor )
 	{
 		switch ( WaitForSingleObject( m_hMonitor, 0 ) )
 		{
@@ -485,18 +488,36 @@ BOOL CLibraryFolder::IsChanged()
 		}
 	}
 
-	if ( m_hMonitor == INVALID_HANDLE_VALUE && Settings.Library.WatchFolders )
+	if ( m_hMonitor == RazaInvalidFolderMonitor && Settings.Library.WatchFolders )
 	{
 		// Enable monitor
 		m_hMonitor = FindFirstChangeNotification( m_sPath.c_str(), TRUE,
 			FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME |
 			FILE_NOTIFY_CHANGE_ATTRIBUTES | FILE_NOTIFY_CHANGE_LAST_WRITE );
 	}
-	else if ( m_hMonitor != INVALID_HANDLE_VALUE && ! Settings.Library.WatchFolders )
+	else if ( m_hMonitor != RazaInvalidFolderMonitor && ! Settings.Library.WatchFolders )
 	{
 		// Disable monitor
 		CloseMonitor();
 	}
+#else
+	// POSIX: degrade native notifications to a 2-second timed rescan.
+	const uint64_t tNow = uv_hrtime() / 1000000ull;
+	if ( Settings.Library.WatchFolders )
+	{
+		if ( m_hMonitor == RazaInvalidFolderMonitor )
+			m_hMonitor = tNow;
+		else if ( tNow >= m_hMonitor + 2000 )
+		{
+			m_hMonitor = tNow;
+			bChanged = TRUE;
+		}
+	}
+	else if ( m_hMonitor != RazaInvalidFolderMonitor )
+	{
+		CloseMonitor();
+	}
+#endif
 
 	if ( m_bForceScan )
 	{
