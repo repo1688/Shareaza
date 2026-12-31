@@ -25,7 +25,7 @@ public:
 	bool		GetStatusSuccess() const;
 	std::wstring		GetStatusString() const;
 	std::wstring		GetHeader(const wchar_t* pszName) const;
-	std::wstring		GetResponseString(UINT nCodePage = CP_UTF8) const;
+	std::wstring		GetResponseString(UINT nCodePage = RazaEncodingUtf8) const;
 	CBuffer*	GetResponseBuffer() const;
 	BOOL		InflateResponse();
 	bool		Execute(bool bBackground);

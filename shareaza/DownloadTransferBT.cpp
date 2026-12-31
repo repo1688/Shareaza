@@ -653,7 +653,7 @@ BOOL CDownloadTransferBT::OnSourceResponse(CBTPacket* pPacket)
 			const CBENode* pPort = pPeer->GetNode( BT_DICT_PEER_PORT );
 			if ( ! pPort->IsType( CBENode::beInt ) ) continue;
 
-			SOCKADDR_IN saPeer = {};
+			sockaddr_in saPeer = {};
 			if ( ! Network.Resolve( pIP->GetString().c_str(), (int32_t)pPort->GetInt(), &saPeer ) ) continue;
 
 			const CBENode* pID = pPeer->GetNode( BT_DICT_PEER_ID );

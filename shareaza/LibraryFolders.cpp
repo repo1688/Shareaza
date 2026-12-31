@@ -110,7 +110,7 @@ BOOL CLibraryFolders::CheckFolder(CLibraryFolder* pFolder, BOOL bRecursive) cons
 
 CLibraryFolder* CLibraryFolders::GetFolderByName(const wchar_t* pszName) const
 {
-	const wchar_t* szNextName = wcschr( pszName, RazaPathSep );
+	const wchar_t* szNextName = std::wcspbrk( pszName, L"/\\" );
 	if ( szNextName )
 	{
 		std::wstring strName( pszName, (int32_t)( szNextName - pszName ) );
@@ -208,7 +208,7 @@ CLibraryFolder* CLibraryFolders::IsFolderShared(const std::wstring& strPath) con
 		const int32_t nOldLength = pFolder->m_sPath.length();
 		if ( nLength > nOldLength )
 		{
-			if ( strPath[  nOldLength  ] == RazaPathSep &&
+			if ( RazaIsPathSep( strPath[  nOldLength  ] ) &&
 				 RazaStrICmp( strPath.substr( 0, nOldLength ).c_str(), pFolder->m_sPath.c_str() ) == 0 )
 				return pFolder;
 		}
@@ -236,7 +236,7 @@ CLibraryFolder* CLibraryFolders::IsSubFolderShared(const std::wstring& strPath) 
 		const int32_t nOldLength = pFolder->m_sPath.length();
 		if ( nLength < nOldLength )
 		{
-			if ( pFolder->m_sPath[  nLength  ] == RazaPathSep &&
+			if ( RazaIsPathSep( pFolder->m_sPath[  nLength  ] ) &&
 				 RazaStrICmp( pFolder->m_sPath.substr( 0, nLength ).c_str(), strPath.c_str() ) == 0 )
 				return pFolder;
 		}
@@ -311,7 +311,7 @@ BOOL CLibraryFolders::ThreadScan(const BOOL bForce)
 		if ( ! Library.IsThreadEnabled() )
 			break;
 
-		if ( GetFileAttributes( ( std::wstring( RazaLongPathPrefix ) + pFolder->m_sPath ).c_str() ) != INVALID_FILE_ATTRIBUTES )
+		if ( RazaGetFileAttributes( ( pFolder->m_sPath ).c_str() ) != RazaAttrInvalid )
 		{
 			if ( pFolder->SetOnline() ) bChanged = TRUE;
 

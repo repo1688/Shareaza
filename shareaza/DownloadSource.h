@@ -14,8 +14,8 @@ public:
 	CDownloadSource(const CDownload* pDownload);
 	CDownloadSource(const CDownload* pDownload, const CQueryHit* pHit);
 	CDownloadSource(const CDownload* pDownload, uint32_t nClientID, uint16_t nClientPort, uint32_t nServerIP, uint16_t nServerPort, const Hashes::Guid& oGUID);
-    CDownloadSource(const CDownload* pDownload, const Hashes::BtGuid& oGUID, const IN_ADDR* pAddress, uint16_t nPort);
-	CDownloadSource(const CDownload* pDownload, const Hashes::BtGuid& oGUID, const IN6_ADDR* pAddress, uint16_t nPort);
+    CDownloadSource(const CDownload* pDownload, const Hashes::BtGuid& oGUID, const in_addr* pAddress, uint16_t nPort);
+	CDownloadSource(const CDownload* pDownload, const Hashes::BtGuid& oGUID, const in6_addr* pAddress, uint16_t nPort);
 	CDownloadSource(const CDownload* pDownload, const wchar_t* pszURL, BOOL bHashAuth = FALSE, FILETIME* pLastSeen = NULL, int32_t nRedirectionCount = 0, BOOL bPartialSame = FALSE);
 	~CDownloadSource();
 
@@ -30,11 +30,11 @@ public:
 	std::wstring				m_sURL;
 	PROTOCOLID			m_nProtocol;
 	Hashes::Guid		m_oGUID;
-	IN_ADDR				m_pAddress;
-	IN6_ADDR			m_pAddressIPv6;
+	in_addr				m_pAddress;
+	in6_addr			m_pAddressIPv6;
 	uint16_t				m_nPort;
-	IN_ADDR				m_pServerAddress;
-	IN6_ADDR			m_pIPv6ServerAddress;
+	in_addr				m_pServerAddress;
+	in6_addr			m_pIPv6ServerAddress;
 	uint16_t				m_nServerPort;
 	std::wstring				m_sCountry;
 	std::wstring				m_sCountryName;
@@ -119,16 +119,16 @@ public:
 		else if ( m_nServerPort > 0 )
 		{
 			// Push
-			if ( m_pServerAddress.S_un.S_addr != pSource->m_pServerAddress.S_un.S_addr ) return FALSE;
-			if ( !IN6_ADDR_EQUAL( &m_pIPv6ServerAddress, &pSource->m_pIPv6ServerAddress ) ) return FALSE;
-			if ( m_pAddress.S_un.S_addr != pSource->m_pAddress.S_un.S_addr ) return FALSE;
-			if ( !IN6_ADDR_EQUAL( &m_pAddressIPv6, &pSource->m_pAddressIPv6 ) ) return FALSE;
+			if ( m_pServerAddress.s_addr != pSource->m_pServerAddress.s_addr ) return FALSE;
+			if ( !IN6_ARE_ADDR_EQUAL( &m_pIPv6ServerAddress, &pSource->m_pIPv6ServerAddress ) ) return FALSE;
+			if ( m_pAddress.s_addr != pSource->m_pAddress.s_addr ) return FALSE;
+			if ( !IN6_ARE_ADDR_EQUAL( &m_pAddressIPv6, &pSource->m_pAddressIPv6 ) ) return FALSE;
 		}
 		else
 		{
 			// Direct
-			if ( m_pAddress.S_un.S_addr != pSource->m_pAddress.S_un.S_addr ) return FALSE;
-			if ( !IN6_ADDR_EQUAL( &m_pAddressIPv6, &pSource->m_pAddressIPv6 ) ) return FALSE;
+			if ( m_pAddress.s_addr != pSource->m_pAddress.s_addr ) return FALSE;
+			if ( !IN6_ARE_ADDR_EQUAL( &m_pAddressIPv6, &pSource->m_pAddressIPv6 ) ) return FALSE;
 			if ( m_nPort != pSource->m_nPort ) return FALSE;
 		}
 
@@ -156,7 +156,7 @@ public:
 		{
 			int32_t i = 0;
 
-			for (; i < 8 && m_pAddressIPv6.u.Word[i] == 0 ; i++ );
+			for (; i < 16 && m_pAddressIPv6.s6_addr[i] == 0 ; i++ );
 
 			if ( i < 8 )
 				return true;
@@ -244,7 +244,7 @@ struct CDownloadSourceTimeLess
 {
 	inline bool operator()( const CDownloadSource* _Left, const CDownloadSource* _Right ) const throw( )
 	{
-		return ( CompareFileTime( &_Left->m_tLastSeen, &_Right->m_tLastSeen ) < 0 );
+		return ( RazaCompareFileTime( &_Left->m_tLastSeen, &_Right->m_tLastSeen ) < 0 );
 	}
 };
 

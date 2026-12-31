@@ -41,8 +41,8 @@ public:
 	std::wstring GetFilename() const;
 
 	// Returns "http://nAddress:nPort/uri-res/N2R?{SHA1|TIGER|ED2K|MD5|BTH}"
-	std::wstring GetURL(const IN_ADDR& nAddress, uint16_t nPort) const;
-	std::wstring GetURL(const IN6_ADDR& nAddress, uint16_t nPort) const;
+	std::wstring GetURL(const in_addr& nAddress, uint16_t nPort) const;
+	std::wstring GetURL(const in6_addr& nAddress, uint16_t nPort) const;
 	std::wstring GetURL(std::wstring sAddress, uint16_t nPort) const;
 
 	// Split string of URLs delimited by commas to URL list

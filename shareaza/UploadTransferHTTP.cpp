@@ -920,7 +920,7 @@ void CUploadTransferHTTP::SendFileHeaders()
 	if ( ! m_oFile.m_sName.empty() )
 	{
 		Write( "Content-Disposition: attachment; filename=\"" );
-		Write( URLEncode( PathFindFileName( m_oFile.m_sName.c_str() ) ) );
+		Write( URLEncode( RazaPathFindFileName( m_oFile.m_sName.c_str() ) ) );
 		Write( "\"\r\n" );
 	}
 
@@ -1100,7 +1100,7 @@ BOOL CUploadTransferHTTP::OnWrite()
 			return TRUE;
 		}
 
-		QWORD nPacket = std::min( m_nLength - m_nPosition, 1024000ull ); // 1000 KB
+		QWORD nPacket = std::min< QWORD >( m_nLength - m_nPosition, 1024000ull ); // 1000 KB
 		std::vector< uint8_t > pBuffer( (size_t)nPacket );
 
 		if ( m_bBackwards )
@@ -1320,7 +1320,7 @@ BOOL CUploadTransferHTTP::RequestTigerTreeRaw(const CTigerTree* pTigerTree, BOOL
 		SendResponse( httpPageBadRange, TRUE );
 	}
 
-	GlobalFree( pSerialTree );
+	std::free( pSerialTree );
 
 	return TRUE;
 }
@@ -1355,14 +1355,15 @@ BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int
 
 		std::string strXMLUTF8 = UTF8Encode( strXML );
 
-		int32_t nUUID = WideCharToMultiByte( CP_ACP, 0, strUUID.c_str(), -1, NULL, 0, NULL, NULL );
-		std::vector< char > pszUUID( nUUID );
-		WideCharToMultiByte( CP_ACP, 0, strUUID.c_str(), -1, pszUUID.data(), nUUID, NULL, NULL );
+		const std::string sUUID = RazaUtf16ToUtf8( strUUID.c_str(), -1 );
+		const int32_t nUUID = static_cast< int32_t >( sUUID.size() + 1 );
+		std::vector< char > pszUUID( sUUID.begin(), sUUID.end() );
+		pszUUID.push_back( 0 );
 
 		pDIME.WriteDIME( 1, "", 0, "text/xml", 8, strXMLUTF8.c_str(), strXMLUTF8.length() );
 		pDIME.WriteDIME( pHashset ? 0 : 2, pszUUID.data(), nUUID - 1,
 			"http://open-content.net/spec/thex/breadthfirst", ( sizeof( "http://open-content.net/spec/thex/breadthfirst" ) - 1 ), pSerialTree, nSerialTree );
-		GlobalFree( pSerialTree );
+		std::free( pSerialTree );
 
 		bSendDIME = TRUE;
 	}
@@ -1374,7 +1375,7 @@ BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int
 	{
 		pDIME.WriteDIME( 2, "", 0,
 			"http://edonkey2000.com/spec/md4-hashset", ( sizeof( "http://edonkey2000.com/spec/md4-hashset" ) - 1 ), pSerialTree, nSerialTree );
-		GlobalFree( pSerialTree );
+		std::free( pSerialTree );
 
 		bSendDIME = TRUE;
 	}
@@ -1463,7 +1464,7 @@ BOOL CUploadTransferHTTP::RequestHostBrowse()
 			// Out of memory
 			return FALSE;
 
-		pBuffer.Print( pXML->ToString( TRUE, TRUE, TRUE, TRI_TRUE ), CP_UTF8 );
+		pBuffer.Print( pXML->ToString( TRUE, TRUE, TRUE, TRI_TRUE ), RazaEncodingUtf8 );
 		delete pXML;
 	}
 	else if ( m_nAccept == 1 )

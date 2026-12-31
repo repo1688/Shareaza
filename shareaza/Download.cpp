@@ -24,11 +24,11 @@
 uint32_t GetCurrentTimeInSeconds() {
 	// Get the current system time
 	SYSTEMTIME st;
-	GetSystemTime(&st);
+	RazaGetSystemTime(&st);
 
 	// Convert the SYSTEMTIME to FILETIME
 	FILETIME ft;
-	SystemTimeToFileTime(&st, &ft);
+	RazaSystemTimeToFileTime(&st, &ft);
 
 	// Convert the FILETIME to ULARGE_INTEGER to handle the large 64-bit value
 	ULARGE_INTEGER uli;
@@ -37,7 +37,7 @@ uint32_t GetCurrentTimeInSeconds() {
 
 	// Convert 100-nanosecond intervals since January 1, 1601 (UTC) to seconds since January 1, 1970 (UTC)
 	// Subtract the number of 100-nanosecond intervals from 1601 to 1970
-	const ULONGLONG EPOCH_DIFFERENCE = 116444736000000000ULL;
+	const uint64_t EPOCH_DIFFERENCE = 116444736000000000ULL;
 	uli.QuadPart -= EPOCH_DIFFERENCE;
 
 	// Convert 100-nanosecond intervals to seconds
@@ -382,7 +382,7 @@ std::wstring CDownload::GetDownloadStatus() const
 	}
 	else if ( IsPaused() )
 	{
-		if ( GetFileError() != ERROR_SUCCESS )
+		if ( GetFileError() != RazaErrorSuccess )
 			if ( IsMoving() )
 				strText = L"Can't Move";
 			else
@@ -469,7 +469,7 @@ void CDownload::OnRun()
 
 	if ( ! IsPaused() )
 	{
-		if ( GetFileError() != ERROR_SUCCESS  )
+		if ( GetFileError() != RazaErrorSuccess  )
 		{
 			// File or disk errors
 			Pause( FALSE );
@@ -703,7 +703,7 @@ BOOL CDownload::OpenDownload()
 	{
 		std::wstring sFileError;
 		sFileError = std::format( L"Insufficient disk space to download \"{{}}\" ({{}}).", m_sName.c_str(), Settings.SmartVolume( m_nSize ).c_str() );
-		SetFileError( ERROR_DISK_FULL, sFileError.c_str() );
+		SetFileError( RazaErrorDiskFull, sFileError.c_str() );
 
 	}
 
@@ -759,7 +759,7 @@ BOOL CDownload::Load(const wchar_t* pszName)
 int32_t CDownload::LoadFile(const wchar_t* pszPath)
 {
 	// New format: semantic XML document
-	if ( PathFileExists( pszPath ) )
+	if ( RazaPathFileExists( pszPath ) )
 	{
 		tinyxml2::XMLDocument* pDoc = LoadXMLDocument( pszPath );
 		if ( pDoc != NULL )
@@ -829,20 +829,18 @@ BOOL CDownload::Save(BOOL bFlush)
 		return FALSE;
 	}
 
-	const std::wstring strSav = std::wstring( RazaLongPathPrefix ) + m_sPath + L".sav";
+	const std::wstring strSav = m_sPath + L".sav";
 
 	// Data is written with FILE_FLAG_WRITE_THROUGH, so no extra flush is needed
-	UNREFERENCED_PARAMETER( bFlush );
+	(void)( bFlush );
 
-	if ( ! SaveXMLDocument( oDoc, strSav ) || ! PathFileExists( strSav.c_str() ) )
+	if ( ! SaveXMLDocument( oDoc, strSav ) || ! RazaPathFileExists( strSav.c_str() ) )
 	{
 		DeleteFileEx( ( m_sPath + L".sav" ).c_str(), FALSE, FALSE, FALSE );
 		return FALSE;
 	}
 
-	BOOL bSuccess = ::MoveFileEx( strSav.c_str(),
-		( std::wstring( RazaLongPathPrefix ) + m_sPath ).c_str(),
-		MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH );
+	BOOL bSuccess = RazaMoveFileReplace(strSav.c_str(), ( m_sPath ).c_str());
 
 	if ( ! bSuccess )
 		DeleteFileEx( ( m_sPath + L".sav" ).c_str(), FALSE, FALSE, FALSE );
@@ -867,7 +865,7 @@ BOOL CDownload::OnVerify(const CLibraryFile* pFile, TRISTATE bVerified)
 			m_oMD5 = pFile->m_oMD5;
 
 		// Auto-start for certain file extensions
-		const std::wstring strExt = PathFindExtension( pFile->GetPath().c_str() );
+		const std::wstring strExt = RazaPathFindExtension( pFile->GetPath().c_str() );
 		if ( RazaStrICmp( strExt.c_str(), L".torrent" ) == 0 )
 		{
 			theApp.OpenTorrent( pFile->GetPath().c_str(), TRUE );
@@ -882,8 +880,8 @@ BOOL CDownload::OnVerify(const CLibraryFile* pFile, TRISTATE bVerified)
 
 BOOL CDownload::Enqueue(int32_t nIndex, std::unique_lock< std::recursive_timed_mutex >* pLock)
 {
-	UNREFERENCED_PARAMETER( nIndex );
-	UNREFERENCED_PARAMETER( pLock );
+	(void)( nIndex );
+	(void)( pLock );
 
 	return TRUE;
 }

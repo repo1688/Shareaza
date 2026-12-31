@@ -46,7 +46,7 @@ protected:
 
 // Operations
 public:
-	BOOL		AddReview(IN_ADDR* pIP, int32_t nUserPicture, int32_t nRating, const wchar_t* pszUserName, const wchar_t* pszComment);
+	BOOL		AddReview(in_addr* pIP, int32_t nUserPicture, int32_t nRating, const wchar_t* pszUserName, const wchar_t* pszComment);
 	BOOL		AddReview(CDownloadReview* pReview);
 	void		DeleteReviews();
 	void		ToXML(tinyxml2::XMLElement* pNode);
@@ -56,7 +56,7 @@ protected:
 public:
 	CDownloadReview* GetFirstReview() const { return m_pReviewFirst; }
 private:
-	CDownloadReview* FindReview(IN_ADDR* pIP) const;
+	CDownloadReview* FindReview(in_addr* pIP) const;
 	CDownloadReview* FindReview(const wchar_t* pszUserName) const;
 	CDownloadReview* FindReview(int32_t nRating, const wchar_t* pszName, const wchar_t* pszComment) const;
 

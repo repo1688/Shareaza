@@ -60,7 +60,7 @@ CLibraryFile* CLibraryMaps::LookupFileByName(const wchar_t* pszName, QWORD nSize
 
 	std::lock_guard< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 
-	auto it = m_pNameMap.find( PathFindFileName( pszName ) );
+	auto it = m_pNameMap.find( RazaPathFindFileName( pszName ) );
 	return ( it != m_pNameMap.end() && it->second->CheckFileAttributes(
 		nSize, bSharedOnly, bAvailableOnly ) ) ? it->second : NULL;
 }
@@ -384,11 +384,11 @@ void CLibraryMaps::Clear()
 	}
 #endif
 
-	ZeroMemory( m_pSHA1Map, sizeof( m_pSHA1Map ) );
-	ZeroMemory( m_pTigerMap, sizeof( m_pTigerMap ) );
-	ZeroMemory( m_pED2KMap, sizeof( m_pED2KMap ) );
-	ZeroMemory( m_pBTHMap, sizeof( m_pBTHMap ) );
-	ZeroMemory( m_pMD5Map, sizeof( m_pMD5Map ) );
+	std::memset( m_pSHA1Map, 0,  sizeof( m_pSHA1Map ) );
+	std::memset( m_pTigerMap, 0,  sizeof( m_pTigerMap ) );
+	std::memset( m_pED2KMap, 0,  sizeof( m_pED2KMap ) );
+	std::memset( m_pBTHMap, 0,  sizeof( m_pBTHMap ) );
+	std::memset( m_pMD5Map, 0,  sizeof( m_pMD5Map ) );
 
 	assert( m_nFiles == 0 );
 	m_nFiles  = 0;

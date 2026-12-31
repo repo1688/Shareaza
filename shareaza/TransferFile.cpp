@@ -1,7 +1,4 @@
 #include "StdAfx.h"
-#if defined(_WIN32)
-#include <winioctl.h>
-#endif
 #include "Shareaza.h"
 #include "TransferFile.h"
 #include "Download.h"
@@ -44,15 +41,9 @@ CTransferFile* CTransferFiles::Open(const wchar_t* pszFile, BOOL bWrite)
 		pFile = new CTransferFile( pszFile );
 		if ( ! pFile->Open( bWrite ) )
 		{
-#if defined(_WIN32)
-			uint32_t dwError = GetLastError();
+			const int nError = uv_translate_sys_error( errno );
 			pFile->Release();
-			SetLastError( dwError );
-#else
-			int nError = errno;
-			pFile->Release();
-			errno = nError;
-#endif
+			errno = -nError;
 			return NULL;
 		}
 
@@ -116,7 +107,7 @@ CTransferFile::CTransferFile(const wchar_t* pszPath) :
 ,	m_nRefCount( 1 )
 ,	m_nDeferred( 0 )
 {
-	ZeroMemory( m_pDeferred, sizeof( m_pDeferred ) );
+	std::memset( m_pDeferred, 0,  sizeof( m_pDeferred ) );
 }
 
 CTransferFile::~CTransferFile()
@@ -127,11 +118,7 @@ CTransferFile::~CTransferFile()
 
 	if ( m_hFile != RazaInvalidFile )
 	{
-#if defined(_WIN32)
-		CloseHandle( m_hFile );
-#else
-		::close( m_hFile );
-#endif
+		RazaCloseFile( m_hFile );
 		m_hFile = RazaInvalidFile;
 	}
 }
@@ -176,79 +163,38 @@ BOOL CTransferFile::Open(BOOL bWrite)
 {
 	if ( m_hFile != RazaInvalidFile ) return FALSE;
 
-#if defined(_WIN32)
-	m_bExists = ( GetFileAttributes( ( std::wstring( RazaLongPathPrefix ) + m_sPath ).c_str() ) != INVALID_FILE_ATTRIBUTES );
+	m_bExists = RazaPathFileExists( m_sPath.c_str() );
 	if ( IsFolder() )
 	{
 		m_bWrite = bWrite;
 		return TRUE;
 	}
-	m_hFile = CreateFile( ( std::wstring( RazaLongPathPrefix ) + m_sPath ).c_str(),
-		GENERIC_READ | ( bWrite ? GENERIC_WRITE : 0 ),
-		FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-		NULL, ( bWrite ? OPEN_ALWAYS : OPEN_EXISTING ), FILE_FLAG_RANDOM_ACCESS, NULL );
-	if ( m_hFile != INVALID_HANDLE_VALUE )
-	{
-		if ( bWrite )
-		{
-			uint32_t dwOut = 0;
-			DeviceIoControl( m_hFile, FSCTL_SET_SPARSE, NULL, 0, NULL, 0, (LPDWORD)&dwOut, NULL );
-		}
-		m_bWrite = bWrite;
-		return TRUE;
-	}
-#else
-	const std::string sUtf8Path = RazaUtf16ToUtf8( m_sPath.c_str() );
-	struct stat st = {};
-	m_bExists = ( stat( sUtf8Path.c_str(), &st ) == 0 );
-	if ( IsFolder() )
+
+	const int nFlags = bWrite
+		? ( UV_FS_O_RDWR | UV_FS_O_CREAT )
+		: UV_FS_O_RDONLY;
+	m_hFile = RazaOpenFile( m_sPath.c_str(), nFlags, 0644 );
+	if ( m_hFile != RazaInvalidFile )
 	{
 		m_bWrite = bWrite;
 		return TRUE;
 	}
-	const int nFlags = bWrite ? ( O_RDWR | O_CREAT ) : O_RDONLY;
-	m_hFile = ::open( sUtf8Path.c_str(), nFlags | O_CLOEXEC, 0644 );
-	if ( m_hFile >= 0 )
-	{
-		m_bWrite = bWrite;
-		return TRUE;
-	}
-#endif
 
 	return FALSE;
 }
 
 QWORD CTransferFile::GetSize() const
 {
-	if ( IsFolder() )
-		return 0;
-
-#if defined(_WIN32)
-	LARGE_INTEGER nSize;
-	if ( m_hFile != INVALID_HANDLE_VALUE && GetFileSizeEx( m_hFile, &nSize ) )
-		return nSize.QuadPart;
-#else
-	struct stat st = {};
-	if ( m_hFile >= 0 && fstat( m_hFile, &st ) == 0 )
-		return static_cast< QWORD >( st.st_size );
-#endif
-	return SIZE_UNKNOWN;
+	if ( IsFolder() ) return 0;
+	const int64_t nSize = RazaGetFileSizeHandle( m_hFile );
+	return nSize < 0 ? SIZE_UNKNOWN : static_cast< QWORD >( nSize );
 }
 
 void CTransferFile::ExtendSize(QWORD nSize)
 {
 	if ( m_hFile == RazaInvalidFile || nSize <= GetSize() )
 		return;
-
-#if defined(_WIN32)
-	LARGE_INTEGER nOffset;
-	nOffset.QuadPart = nSize;
-	SetFilePointerEx( m_hFile, nOffset, NULL, FILE_BEGIN );
-	SetEndOfFile( m_hFile );
-#else
-	// POSIX ftruncate extends the file to the requested 64-bit size directly.
-	::ftruncate( m_hFile, static_cast< off_t >( nSize ) );
-#endif
+	RazaTruncateFile( m_hFile, static_cast< int64_t >( nSize ) );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -261,26 +207,16 @@ BOOL CTransferFile::EnsureWrite()
 
 	if ( m_hFile != RazaInvalidFile )
 	{
-#if defined(_WIN32)
-		CloseHandle( m_hFile );
-#else
-		::close( m_hFile );
-#endif
+		RazaCloseFile( m_hFile );
 		m_hFile = RazaInvalidFile;
 	}
 
 	if ( Open( TRUE ) )
 		return TRUE;
 
-#if defined(_WIN32)
-	const uint32_t dwError = GetLastError();
+	const int nError = uv_translate_sys_error( errno );
 	Open( FALSE );
-	SetLastError( dwError );
-#else
-	const int nError = errno;
-	Open( FALSE );
-	errno = nError;
-#endif
+	errno = -nError;
 
 	return FALSE;
 }
@@ -296,20 +232,10 @@ BOOL CTransferFile::Read(QWORD nOffset, LPVOID pBuffer, QWORD nBuffer, QWORD* pn
 	if ( m_hFile == RazaInvalidFile ) return IsFolder();
 	if ( m_nDeferred > 0 ) DeferredWrite();
 
-#if defined(_WIN32)
-	LARGE_INTEGER nPosition;
-	nPosition.QuadPart = nOffset;
-	SetFilePointerEx( m_hFile, nPosition, NULL, FILE_BEGIN );
-
-	if ( ! ReadFile( m_hFile, pBuffer, (uint32_t)nBuffer, (LPDWORD)pnRead, NULL ) )
-		return FALSE;
-#else
-	const ssize_t nResult = ::pread( m_hFile, pBuffer, static_cast< size_t >( nBuffer ),
-		static_cast< off_t >( nOffset ) );
-	if ( nResult < 0 )
-		return FALSE;
+	const int64_t nResult = RazaReadFile( m_hFile, pBuffer,
+		static_cast< size_t >( nBuffer ), static_cast< int64_t >( nOffset ) );
+	if ( nResult < 0 ) return FALSE;
 	*pnRead = static_cast< QWORD >( nResult );
-#endif
 
 	return TRUE;
 }
@@ -329,15 +255,9 @@ BOOL CTransferFile::Write(QWORD nOffset, LPCVOID pBuffer, QWORD nBuffer, QWORD* 
 
 	if ( nOffset > DEFERRED_THRESHOLD )
 	{
-#if defined(_WIN32)
-		LARGE_INTEGER nCurrentSize = {};
-		if ( ! GetFileSizeEx( m_hFile, &nCurrentSize ) ) return FALSE;
-		QWORD nSize = static_cast< QWORD >( nCurrentSize.QuadPart );
-#else
-		struct stat st = {};
-		if ( fstat( m_hFile, &st ) != 0 ) return FALSE;
-		QWORD nSize = static_cast< QWORD >( st.st_size );
-#endif
+		const int64_t nCurrent = RazaGetFileSizeHandle( m_hFile );
+		if ( nCurrent < 0 ) return FALSE;
+		const QWORD nSize = static_cast< QWORD >( nCurrent );
 
 		if ( nOffset > nSize && nOffset - nSize > DEFERRED_THRESHOLD )
 		{
@@ -350,27 +270,17 @@ BOOL CTransferFile::Write(QWORD nOffset, LPCVOID pBuffer, QWORD nBuffer, QWORD* 
 			pWrite->m_nOffset	= nOffset;
 			pWrite->m_nLength	= (uint32_t)nBuffer;
 			pWrite->m_pBuffer	= new uint8_t[ (uint32_t)nBuffer ];
-			CopyMemory( pWrite->m_pBuffer, pBuffer, (uint32_t)nBuffer );
+			std::memcpy( pWrite->m_pBuffer, pBuffer, (uint32_t)nBuffer );
 			*pnWritten = nBuffer;
 
 			return TRUE;
 		}
 	}
 
-#if defined(_WIN32)
-	LARGE_INTEGER nPosition;
-	nPosition.QuadPart = nOffset;
-	SetFilePointerEx( m_hFile, nPosition, NULL, FILE_BEGIN );
-
-	if ( ! WriteFile( m_hFile, pBuffer, (uint32_t)nBuffer, (LPDWORD)pnWritten, NULL ) )
-		return FALSE;
-#else
-	const ssize_t nResult = ::pwrite( m_hFile, pBuffer, static_cast< size_t >( nBuffer ),
-		static_cast< off_t >( nOffset ) );
-	if ( nResult < 0 )
-		return FALSE;
+	const int64_t nResult = RazaWriteFile( m_hFile, pBuffer,
+		static_cast< size_t >( nBuffer ), static_cast< int64_t >( nOffset ) );
+	if ( nResult < 0 ) return FALSE;
 	*pnWritten = static_cast< QWORD >( nResult );
-#endif
 
 	return TRUE;
 }
@@ -388,18 +298,8 @@ void CTransferFile::DeferredWrite(BOOL /*bOffline*/)
 
 	for ( int32_t nDeferred = 0 ; nDeferred < m_nDeferred ; nDeferred++, pWrite++ )
 	{
-#if defined(_WIN32)
-		LARGE_INTEGER nPosition;
-		nPosition.QuadPart = pWrite->m_nOffset;
-		SetFilePointerEx( m_hFile, nPosition, NULL, FILE_BEGIN );
-
-		uint32_t nWritten = 0;
-		WriteFile( m_hFile, pWrite->m_pBuffer, pWrite->m_nLength, (LPDWORD)&nWritten, NULL );
-#else
-		::pwrite( m_hFile, pWrite->m_pBuffer, pWrite->m_nLength,
-			static_cast< off_t >( pWrite->m_nOffset ) );
-#endif
-
+		RazaWriteFile( m_hFile, pWrite->m_pBuffer, pWrite->m_nLength,
+			static_cast< int64_t >( pWrite->m_nOffset ) );
 		delete [] pWrite->m_pBuffer;
 	}
 

@@ -62,12 +62,12 @@ void CHubHorizonPool::Clear()
 //////////////////////////////////////////////////////////////////////
 // CHubHorizonPool add
 
-CHubHorizonHub* CHubHorizonPool::Add(IN_ADDR* pAddress, uint16_t nPort)
+CHubHorizonHub* CHubHorizonPool::Add(in_addr* pAddress, uint16_t nPort)
 {
     CHubHorizonHub* pHub = m_pActive;
 	for ( ; pHub ; pHub = pHub->m_pNext )
 	{
-		if ( pHub->m_pAddress.S_un.S_addr == pAddress->S_un.S_addr )
+		if ( pHub->m_pAddress.s_addr == pAddress->s_addr )
 		{
 			pHub->m_nPort = nPort;
 			pHub->m_nReference ++;
@@ -116,11 +116,11 @@ void CHubHorizonPool::Remove(CHubHorizonHub* pHub)
 //////////////////////////////////////////////////////////////////////
 // CHubHorizonPool find
 
-CHubHorizonHub* CHubHorizonPool::Find(IN_ADDR* pAddress)
+CHubHorizonHub* CHubHorizonPool::Find(in_addr* pAddress)
 {
 	for ( CHubHorizonHub* pHub = m_pActive ; pHub ; pHub = pHub->m_pNext )
 	{
-		if ( pHub->m_pAddress.S_un.S_addr == pAddress->S_un.S_addr )
+		if ( pHub->m_pAddress.s_addr == pAddress->s_addr )
 		{
 			return pHub;
 		}
@@ -139,7 +139,7 @@ int32_t CHubHorizonPool::AddHorizonHubs(CG2Packet* pPacket)
 	for ( CHubHorizonHub* pHub = m_pActive ; pHub ; pHub = pHub->m_pNext )
 	{
 		pPacket->WritePacket( G2_PACKET_HORIZON, 6 );
-		pPacket->WriteLongLE( pHub->m_pAddress.S_un.S_addr );
+		pPacket->WriteLongLE( pHub->m_pAddress.s_addr );
 		pPacket->WriteShortBE( pHub->m_nPort );
 
 		nCount++;
@@ -167,13 +167,13 @@ CHubHorizonGroup::~CHubHorizonGroup()
 //////////////////////////////////////////////////////////////////////
 // CHubHorizonGroup add
 
-void CHubHorizonGroup::Add(IN_ADDR* pAddress, uint16_t nPort)
+void CHubHorizonGroup::Add(in_addr* pAddress, uint16_t nPort)
 {
 	CHubHorizonHub** ppHub = m_pList;
 
 	for ( uint32_t nCount = m_nCount ; nCount ; nCount--, ppHub++ )
 	{
-		if ( (*ppHub)->m_pAddress.S_un.S_addr == pAddress->S_un.S_addr )
+		if ( (*ppHub)->m_pAddress.s_addr == pAddress->s_addr )
 		{
 			(*ppHub)->m_nPort = nPort;
 			return;
@@ -189,7 +189,7 @@ void CHubHorizonGroup::Add(IN_ADDR* pAddress, uint16_t nPort)
 		CHubHorizonHub** pList = new CHubHorizonHub*[ m_nBuffer ];
 		if ( m_pList )
 		{
-			if ( m_nCount ) CopyMemory( pList, m_pList, sizeof(CHubHorizonHub*) * m_nCount );
+			if ( m_nCount ) std::memcpy( pList, m_pList, sizeof(CHubHorizonHub*) * m_nCount );
 			delete [] m_pList;
 		}
 		m_pList = pList;

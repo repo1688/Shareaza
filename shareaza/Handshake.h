@@ -12,8 +12,8 @@ public:
 
 	// Make a new CHanshake object
 	CHandshake();                                   // Make a new object with null and default values
-	CHandshake(SOCKET hSocket, SOCKADDR_IN* pHost); // Make a new one with this socket and IP address
-	CHandshake(SOCKET hSocket, SOCKADDR_IN6* pHost); // Make a new one with this socket and IPv6 address
+	CHandshake(SOCKET hSocket, sockaddr_in* pHost); // Make a new one with this socket and IP address
+	CHandshake(SOCKET hSocket, sockaddr_in6* pHost); // Make a new one with this socket and IPv6 address
 	CHandshake(CHandshake* pCopy);                  // Make a new object that is a copy of this given one
 
 	// Delete this CHandshake object
@@ -28,8 +28,8 @@ public:
 public:
 
 	// Push open a connection to the remote computer with the given IP address
-	virtual BOOL Push(IN_ADDR* pAddress, uint16_t nPort, uint32_t nIndex);
-	virtual BOOL Push(IN6_ADDR* pAddress, uint16_t nPort, uint32_t nIndex);
+	virtual BOOL Push(in_addr* pAddress, uint16_t nPort, uint32_t nIndex);
+	virtual BOOL Push(in6_addr* pAddress, uint16_t nPort, uint32_t nIndex);
 
 protected:
 

@@ -557,7 +557,7 @@ BOOL CUploadTransferED2K::DispatchNextChunk()
 	assert( m_nLength < SIZE_UNKNOWN );
 	assert( m_nPosition < m_nLength );
 
-	QWORD nPacket = std::min( m_nLength - m_nPosition, 1024000ull ); // 1000 KB
+	QWORD nPacket = std::min< QWORD >( m_nLength - m_nPosition, 1024000ull ); // 1000 KB
 
 	while ( nPacket )
 	{
@@ -616,7 +616,7 @@ BOOL CUploadTransferED2K::DispatchNextChunk()
 			pHeader->nProtocol	= ED2K_PROTOCOL_EMULE;
 			pHeader->nType		= ED2K_C2C_SENDINGPART_I64;
 			pHeader->nLength	= (uint32_t)( 1 + m_oFile.m_oED2K.byteCount + 16 + nChunk );
-			CopyMemory( &*pHeader->pMD4.begin(), &*m_oFile.m_oED2K.begin(), m_oFile.m_oED2K.byteCount );
+			std::memcpy( &*pHeader->pMD4.begin(), &*m_oFile.m_oED2K.begin(), m_oFile.m_oED2K.byteCount );
 			pHeader->nOffset1	= nOffset;
 			pHeader->nOffset2	= nOffset + nChunk;
 
@@ -637,7 +637,7 @@ BOOL CUploadTransferED2K::DispatchNextChunk()
 			pHeader->nProtocol	= ED2K_PROTOCOL_EDONKEY;
 			pHeader->nType		= ED2K_C2C_SENDINGPART;
 			pHeader->nLength	= (uint32_t)( 1 + m_oFile.m_oED2K.byteCount + 8 + nChunk );
-			CopyMemory( &*pHeader->pMD4.begin(), &*m_oFile.m_oED2K.begin(), m_oFile.m_oED2K.byteCount );
+			std::memcpy( &*pHeader->pMD4.begin(), &*m_oFile.m_oED2K.begin(), m_oFile.m_oED2K.byteCount );
 			pHeader->nOffset1	= (uint32_t)nOffset;
 			pHeader->nOffset2	= (uint32_t)( nOffset + nChunk );
 

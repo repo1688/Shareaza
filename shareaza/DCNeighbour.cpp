@@ -22,7 +22,7 @@ CDCNeighbour::CDCNeighbour()
 	, m_bNickValid	( FALSE )
 	, m_nMyAddress	()
 {
-	m_nMyAddress.S_un.S_addr = 0;
+	m_nMyAddress.s_addr = 0;
 	m_nNodeType = ntHub;
 }
 
@@ -42,9 +42,9 @@ BOOL CDCNeighbour::ConnectToMe(const std::wstring& sNick)
 
 	std::wstring strRequest;
 
-	SOCKADDR_IN nHost( Network.m_pHost );
+	sockaddr_in nHost( Network.m_pHost );
 
-	if (m_nMyAddress.S_un.S_addr)
+	if (m_nMyAddress.s_addr)
 		nHost.sin_addr = m_nMyAddress;
 	
 	strRequest = std::format( L"$ConnectToMe {} {}|", 
@@ -60,7 +60,7 @@ BOOL CDCNeighbour::ConnectToMe(const std::wstring& sNick)
 	return TRUE;
 }
 
-BOOL CDCNeighbour::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, BOOL bAutomatic)
+BOOL CDCNeighbour::ConnectTo(const in_addr* pAddress, uint16_t nPort, BOOL bAutomatic)
 {
 	std::wstring sHost = WideFromAscii( inet_ntoa( *pAddress ) );
 
@@ -83,7 +83,7 @@ BOOL CDCNeighbour::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, BOOL bAuto
 	return TRUE;
 }
 
-BOOL CDCNeighbour::ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort, BOOL bAutomatic)
+BOOL CDCNeighbour::ConnectTo(const in6_addr* pAddress, uint16_t nPort, BOOL bAutomatic)
 {
 	std::wstring sHost( IPv6ToString( pAddress ) );
 
@@ -180,7 +180,7 @@ BOOL CDCNeighbour::Send(CPacket* pPacket, BOOL bRelease, BOOL /*bBuffered*/)
 
 	QueueRun();
 
-	pPacket->SmartDump( &m_pHost, FALSE, TRUE, (DWORD_PTR)this );
+	pPacket->SmartDump( &m_pHost, FALSE, TRUE, (uintptr_t)this );
 
 	if ( bRelease ) pPacket->Release();
 
@@ -259,7 +259,7 @@ void CDCNeighbour::OnDropped()
 
 BOOL CDCNeighbour::OnPacket(CDCPacket* pPacket)
 {
-	pPacket->SmartDump( &m_pHost, FALSE, FALSE, (DWORD_PTR)this );
+	pPacket->SmartDump( &m_pHost, FALSE, FALSE, (uintptr_t)this );
 
 	m_nInputCount++;
 	m_tLastPacket = uv_hrtime();
@@ -623,7 +623,7 @@ BOOL CDCNeighbour::OnUserIP(char* szIP)
 
 			if ( m_bNickValid && m_sNick == sNick )
 			{
-				m_nMyAddress.S_un.S_addr = inet_addr( szAddress );
+				m_nMyAddress.s_addr = inet_addr( szAddress );
 				Network.AcquireLocalAddress( m_nMyAddress, 0, &m_pHost.sin_addr );
 			}
 		}
@@ -663,7 +663,7 @@ BOOL CDCNeighbour::OnConnectToMe(char* szParams)
 			{
 				*szPort++ = 0;
 				int32_t nPort = atoi( szPort );
-				IN_ADDR nAddress;
+				in_addr nAddress;
 				nAddress.s_addr = inet_addr( szAddress );
 				if ( m_sNick == sMyNick )
 				{

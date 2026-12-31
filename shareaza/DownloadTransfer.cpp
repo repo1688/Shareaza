@@ -277,8 +277,8 @@ void CDownloadTransfer::SetState(int32_t nState)
 				if ( nState == dtsQueued )										//Then queue postion
 					m_pSource->m_nSortOrder += std::min( m_nQueuePos, uint32_t( 10000 ) ) & 0xFFFFlu;
 				else															// or IP
-					m_pSource->m_nSortOrder += ( ( m_pSource->m_pAddress.S_un.S_un_b.s_b1 << 8 ) |
-												 ( m_pSource->m_pAddress.S_un.S_un_b.s_b2      ) );
+					m_pSource->m_nSortOrder += ( ( RazaIpv4Octet( m_pSource->m_pAddress, 1 ) << 8 ) |
+												 ( RazaIpv4Octet( m_pSource->m_pAddress, 2 )      ) );
 
 				if ( nOldSortOrder != m_pSource->m_nSortOrder )
 					//Do the sort
@@ -430,7 +430,7 @@ blockPair CDownloadTransfer::SelectBlock(const Fragments::List& oPossible, const
 
 				if ( nPos >= nStartFrom && ( pAvailable.empty() || pAvailable[ nBlock ] ) )
 				{
-					QWORD nLength = std::min( pItr->end(), nBlockSize * ( nBlock + 1ull ) );
+					QWORD nLength = std::min< QWORD >( pItr->end(), nBlockSize * ( nBlock + 1ull ) );
 					nLength -=  nPos;
 					return std::make_pair( nPos , nLength );
 				}
@@ -441,7 +441,7 @@ blockPair CDownloadTransfer::SelectBlock(const Fragments::List& oPossible, const
 		if ( nPart[0] % nBlockSize
 			&& ( nBlockBegin >= pAvailable.size() || pAvailable[ (uint32_t)nBlockBegin ] ) )
 		{
-			nPart[1] = std::min( pItr->end(), nBlockSize * ( nBlockBegin + 1ull ) );
+			nPart[1] = std::min< QWORD >( pItr->end(), nBlockSize * ( nBlockBegin + 1ull ) );
 			nPart[1] -= nPart[0];
 			CheckPart( nPart, nBlockBegin, nRange, nRangeBlock, nBestRange );
 		}

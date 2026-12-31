@@ -38,7 +38,7 @@ CUploadTransfer::CUploadTransfer(PROTOCOLID nProtocol)
 {
 	m_nBandwidth		= Settings.Bandwidth.Request;
 	m_nOffset			= 0; // ?
-	ZeroMemory( m_nAverageRate, sizeof( m_nAverageRate ) );
+	std::memset( m_nAverageRate, 0,  sizeof( m_nAverageRate ) );
 
 	Uploads.Add( this );
 }
@@ -153,7 +153,7 @@ uint32_t CUploadTransfer::GetMeasuredSpeed()
 
 void CUploadTransfer::SetSpeedLimit(uint32_t nLimit)
 {
-	ZeroMemory( m_nAverageRate, sizeof m_nAverageRate );
+	std::memset( m_nAverageRate, 0,  sizeof m_nAverageRate );
 	m_nBandwidth	= nLimit;
 	m_tAverageTime	= 0;
 	m_nAveragePos	= 0;
@@ -249,7 +249,7 @@ void CUploadTransfer::LongTermAverage(uint64_t tNow)
 	else if ( m_pQueue && m_pQueue->GetAvailableBandwidth() )
 	{
 		uint32_t nOld = m_nBandwidth;	// Save
-		ZeroMemory( m_nAverageRate, sizeof( m_nAverageRate ) );
+		std::memset( m_nAverageRate, 0,  sizeof( m_nAverageRate ) );
 
 		uint32_t nIncrease = m_pQueue->GetAvailableBandwidth() / ( m_pQueue->GetTransferCount() + 1 );
 		if ( nIncrease + m_nBandwidth < m_nMaxRate )

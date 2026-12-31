@@ -1,5 +1,4 @@
 #include "StdAfx.h"
-#include <commctrl.h>
 #include "Shareaza.h"
 #include "Settings.h"
 #include "Schema.h"
@@ -129,7 +128,7 @@ std::wstring CSchemaMember::GetValueFrom(const CXMLElement* pBase, const wchar_t
 			float nMinutes = 0;
 			if ( std::swscanf( strValue.c_str(), L"%f", &nMinutes ) == 1 )
 			{
-				uint32_t nSeconds = (uint32_t)floor( nMinutes * 60 + 0.5 );
+				uint32_t nSeconds = static_cast< uint32_t >( std::floor( nMinutes * 60 + 0.5 ) );
 				strValue = std::format( L"{:02}:{:02}:{:02}",  nSeconds / 3600,  ( nSeconds / 60 ) % 60,  nSeconds % 60  );
 			}
 			else

@@ -16,10 +16,10 @@ public:
 	BOOL ListenIPv6();					// Listen on the socket
 	void Disconnect();					// Stop listening
 
-	BOOL PushTo(IN_ADDR* pAddress, uint16_t nPort, uint32_t nIndex = 0);	// Connect to the given IP
-	BOOL PushTo(IN6_ADDR* pAddress, uint16_t nPort, uint32_t nIndex = 0);	// Connect to the given IP
-	BOOL IsConnectedTo(const IN_ADDR* pAddress) const;				// Looks for the IP in the handshake objects list
-	BOOL IsConnectedTo(const IN6_ADDR* pAddress) const;				// Looks for the IP in the handshake objects list
+	BOOL PushTo(in_addr* pAddress, uint16_t nPort, uint32_t nIndex = 0);	// Connect to the given IP
+	BOOL PushTo(in6_addr* pAddress, uint16_t nPort, uint32_t nIndex = 0);	// Connect to the given IP
+	BOOL IsConnectedTo(const in_addr* pAddress) const;				// Looks for the IP in the handshake objects list
+	BOOL IsConnectedTo(const in6_addr* pAddress) const;				// Looks for the IP in the handshake objects list
 
 protected:
 	std::atomic<uint32_t> m_nStableCount;				// The number of connections our listening socket has received
@@ -38,11 +38,7 @@ protected:
 	
 	void RunStableUpdate();				// Update the discovery services (do)
 
-#if defined(_WIN32)
-	// Tell WSAAccept if we want to accept a connection from a computer that just called us
-	static int32_t CALLBACK AcceptCheck(IN LPWSABUF lpCallerId, IN LPWSABUF lpCallerData, IN OUT LPQOS lpSQOS, IN OUT LPQOS lpGQOS, IN LPWSABUF lpCalleeId, IN LPWSABUF lpCalleeData, OUT GROUP FAR * g, IN DWORD_PTR dwCallbackData);
-	friend class CNetwork;
-#endif
+
 
 public:
 	// True if the socket is valid, false if its closed

@@ -2,134 +2,109 @@
 #include "Shareaza.h"
 #include "ShareazaThread.h"
 
-inline void SetThreadName(uint32_t dwThreadID, const char* szThreadName)
-{
-#ifdef _DEBUG
-	if ( ::IsDebuggerPresent() )
-	{
-		struct
-		{
-			uint32_t dwType;		// must be 0x1000
-			const char* szName;		// pointer to name (in user addr space)
-			uint32_t dwThreadID;	// thread ID (-1=caller thread)
-			uint32_t dwFlags;		// reserved for future use, must be zero
-		} info =
-		{
-			0x1000,
-			szThreadName,
-			dwThreadID,
-			0
-		};
-		RaiseException( MS_VC_EXCEPTION, 0,
-			sizeof( info ) / sizeof( ULONG_PTR ), (ULONG_PTR*)&info );
-	}
-#endif
-	(void)dwThreadID;
-	(void)szThreadName;
-}
+// Unified C++20 thread registry. The same implementation runs on Windows and
+// Unix: no OS-specific thread API, no _beginthreadex, no Win32 handles.
 
 struct RazaThreadRecord
 {
-	HANDLE		hThread;
-	uint32_t*	pnOwnerThreadID;
-	const char*	pszName;
+	std::thread			oThread;
+	std::thread::id		nStdID{};
+	uint32_t*			pnOwnerThreadID = nullptr;
+	const char*			pszName = nullptr;
+	std::shared_future< void > oFinished;
 };
 
 static std::mutex g_oThreadMapSection;
-static std::unordered_map< uint32_t, RazaThreadRecord > g_oThreadMap;
+static std::unordered_map< uint32_t, std::unique_ptr< RazaThreadRecord > > g_oThreadMap;
+static std::atomic< uint32_t > g_nNextThreadID{ 1 };
 
-struct RazaThreadStartParam
+uint32_t RazaCurrentThreadId()
 {
-	RAZA_THREAD_PROC	pfnProc;
-	LPVOID				pParam;
-	HANDLE				hThread;
-	uint32_t			nThreadID;
-	uint32_t*			pnOwnerThreadID;
-};
+	std::lock_guard< std::mutex > oLock( g_oThreadMapSection );
+	const auto nSelf = std::this_thread::get_id();
+	for ( const auto& oEntry : g_oThreadMap )
+		if ( oEntry.second->nStdID == nSelf )
+			return oEntry.first;
+	return 0;
+}
 
 static void RazaRemove(uint32_t nThreadID)
 {
-	if ( ! nThreadID )
-		return;
-
 	std::lock_guard< std::mutex > oLock( g_oThreadMapSection );
 	auto it = g_oThreadMap.find( nThreadID );
 	if ( it != g_oThreadMap.end() )
 	{
 		TRACE( L"Removing '%hs' thread (0x%x). Count: %d\n",
-			( it->second.pszName ? it->second.pszName : "unnamed" ), nThreadID, (int32_t)g_oThreadMap.size() );
+			( it->second->pszName ? it->second->pszName : "unnamed" ),
+			nThreadID, (int32_t)g_oThreadMap.size() );
 		g_oThreadMap.erase( it );
 	}
 }
 
-static UINT __stdcall RazaThreadEntry(LPVOID pParam)
+static UINT RazaThreadEntry(uint32_t nThreadID, RAZA_THREAD_PROC pfnProc,
+	LPVOID pContext, const char* pszName, std::shared_ptr< std::promise< void > > pDone)
 {
-	RazaThreadStartParam* pStart = static_cast< RazaThreadStartParam* >( pParam );
-	RAZA_THREAD_PROC pfnProc = pStart->pfnProc;
-	LPVOID pContext = pStart->pParam;
-	HANDLE hThread = pStart->hThread;
-	uint32_t nThreadID = pStart->nThreadID;
-	delete pStart;
+	{
+		std::lock_guard< std::mutex > oLock( g_oThreadMapSection );
+		auto it = g_oThreadMap.find( nThreadID );
+		if ( it != g_oThreadMap.end() )
+			it->second->nStdID = std::this_thread::get_id();
+	}
 
-	UINT ret = pfnProc( pContext );
+	UINT ret = 0;
+	try
+	{
+		ret = pfnProc( pContext );
+	}
+	catch ( ... )
+	{
+		// A worker thread must never let an exception escape std::thread.
+	}
 
 	// 宿主对象先于线程销毁时，DetachThread 已清空注册表里的回写指针
 	{
 		std::lock_guard< std::mutex > oLock( g_oThreadMapSection );
 		auto it = g_oThreadMap.find( nThreadID );
-		if ( it != g_oThreadMap.end() && it->second.pnOwnerThreadID != NULL )
-			*it->second.pnOwnerThreadID = 0;
+		if ( it != g_oThreadMap.end() )
+		{
+			if ( it->second->pnOwnerThreadID != nullptr )
+				*it->second->pnOwnerThreadID = 0;
+			if ( pszName )
+				(void)pszName;
+		}
 	}
-	RazaRemove( nThreadID );
-
-	if ( hThread != NULL )
-		::CloseHandle( hThread );
+	pDone->set_value();
 	return ret;
 }
 
 HANDLE RazaBeginThread(const char* pszName, RAZA_THREAD_PROC pfnThreadProc, LPVOID pParam,
-	int32_t nPriority, UINT nStackSize, uint32_t dwCreateFlags, LPSECURITY_ATTRIBUTES lpSecurityAttrs, uint32_t* pnThreadID)
+	int32_t nPriority, UINT nStackSize, uint32_t dwCreateFlags, void* lpSecurityAttrs, uint32_t* pnThreadID)
 {
-	RazaThreadStartParam* pStart = new RazaThreadStartParam;
-	pStart->pfnProc = pfnThreadProc;
-	pStart->pParam = pParam;
-	pStart->hThread = NULL;
-	pStart->nThreadID = 0;
-	pStart->pnOwnerThreadID = pnThreadID;
+	(void)nPriority;
+	(void)nStackSize;
+	(void)dwCreateFlags;
+	(void)lpSecurityAttrs;
 
-	HANDLE hThread = (HANDLE)_beginthreadex( lpSecurityAttrs, nStackSize, RazaThreadEntry, pStart,
-		dwCreateFlags | CREATE_SUSPENDED, &pStart->nThreadID );
+	uint32_t nThreadID = g_nNextThreadID.fetch_add( 1, std::memory_order_relaxed );
+	auto pDone = std::make_shared< std::promise< void > >();
+	auto pRec = std::make_unique< RazaThreadRecord >();
+	pRec->pnOwnerThreadID = pnThreadID;
+	pRec->pszName = pszName;
+	pRec->oFinished = pDone->get_future().share();
 
-	if ( hThread == NULL )
-	{
-		delete pStart;
-		if ( pnThreadID )
-			*pnThreadID = 0;
-		return NULL;
-	}
-
-	pStart->hThread = hThread;
-	uint32_t nThreadID = (uint32_t)pStart->nThreadID;
-	if ( pnThreadID )
-		*pnThreadID = nThreadID;
+	std::thread oThread( RazaThreadEntry, nThreadID, pfnThreadProc, pParam, pszName, pDone );
+	pRec->oThread = std::move( oThread );
 
 	{
 		std::lock_guard< std::mutex > oLock( g_oThreadMapSection );
-		assert( g_oThreadMap.find( nThreadID ) == g_oThreadMap.end() );
-		RazaThreadRecord rec = { hThread, pnThreadID, pszName };
-		g_oThreadMap[ nThreadID ] = rec;
-		if ( pszName )
-			SetThreadName( nThreadID, pszName );
-		TRACE( L"Creating '%hs' thread (0x%x). Count: %d\n",
-			( pszName ? pszName : "unnamed" ), nThreadID, (int32_t)g_oThreadMap.size() );
+		g_oThreadMap[ nThreadID ] = std::move( pRec );
 	}
+	if ( pnThreadID )
+		*pnThreadID = nThreadID;
 
-	Verify( ::SetThreadPriority( hThread, nPriority ) );
-
-	if ( ! ( dwCreateFlags & CREATE_SUSPENDED ) )
-		Verify( ::ResumeThread( hThread ) != (uint32_t)-1 );
-
-	return hThread;
+	TRACE( L"Creating '%hs' thread (0x%x). Count: %d\n",
+		( pszName ? pszName : "unnamed" ), nThreadID, (int32_t)g_oThreadMap.size() );
+	return reinterpret_cast< HANDLE >( static_cast< uintptr_t >( nThreadID ) );
 }
 
 bool RazaIsThreadAlive(uint32_t nThreadID)
@@ -138,7 +113,9 @@ bool RazaIsThreadAlive(uint32_t nThreadID)
 		return false;
 
 	std::lock_guard< std::mutex > oLock( g_oThreadMapSection );
-	return ( g_oThreadMap.find( nThreadID ) != g_oThreadMap.end() );
+	auto it = g_oThreadMap.find( nThreadID );
+	return ( it != g_oThreadMap.end() &&
+		it->second->oFinished.wait_for( std::chrono::seconds( 0 ) ) != std::future_status::ready );
 }
 
 void RazaDetachThread(uint32_t nThreadID)
@@ -149,27 +126,22 @@ void RazaDetachThread(uint32_t nThreadID)
 	std::lock_guard< std::mutex > oLock( g_oThreadMapSection );
 	auto it = g_oThreadMap.find( nThreadID );
 	if ( it != g_oThreadMap.end() )
-		it->second.pnOwnerThreadID = NULL;
+		it->second->pnOwnerThreadID = nullptr;
 }
 
 bool RazaSetThreadPriority(uint32_t nThreadID, int32_t nPriority)
 {
-	if ( ! nThreadID )
-		return false;
-
-	std::lock_guard< std::mutex > oLock( g_oThreadMapSection );
-	auto it = g_oThreadMap.find( nThreadID );
-	return ( it != g_oThreadMap.end() && ::SetThreadPriority( it->second.hThread, nPriority ) != FALSE );
+	(void)nPriority;
+	return RazaIsThreadAlive( nThreadID );
 }
 
 HANDLE RazaGetThreadHandle(uint32_t nThreadID)
 {
 	if ( ! nThreadID )
 		return NULL;
-
 	std::lock_guard< std::mutex > oLock( g_oThreadMapSection );
-	auto it = g_oThreadMap.find( nThreadID );
-	return ( it != g_oThreadMap.end() ? it->second.hThread : NULL );
+	return ( g_oThreadMap.find( nThreadID ) != g_oThreadMap.end()
+		? reinterpret_cast< HANDLE >( static_cast< uintptr_t >( nThreadID ) ) : NULL );
 }
 
 void RazaDeleteThread(uint32_t nThreadID)
@@ -177,42 +149,47 @@ void RazaDeleteThread(uint32_t nThreadID)
 	if ( ! nThreadID )
 		return;
 
-	HANDLE hThread = NULL;
+	std::unique_ptr< RazaThreadRecord > pRec;
 	{
 		std::lock_guard< std::mutex > oLock( g_oThreadMapSection );
 		auto it = g_oThreadMap.find( nThreadID );
 		if ( it == g_oThreadMap.end() )
 			return;
-		hThread = it->second.hThread;
+		pRec = std::move( it->second );
 		g_oThreadMap.erase( it );
 	}
-	if ( hThread != NULL )
-		::CloseHandle( hThread );
+	if ( pRec->oThread.joinable() )
+	{
+		if ( pRec->oFinished.wait_for( std::chrono::seconds( 0 ) ) == std::future_status::ready )
+			pRec->oThread.join();
+		else
+			pRec->oThread.detach();
+	}
 }
 
 void RazaCloseThread(uint32_t nThreadID, uint32_t dwTimeout)
 {
-	if ( HANDLE hThread = RazaGetThreadHandle( nThreadID ) )
+	std::unique_ptr< RazaThreadRecord > pRec;
 	{
-		uint32_t dwExitCode;
-		while ( GetExitCodeThread( hThread, (LPDWORD)&dwExitCode ) && dwExitCode == STILL_ACTIVE )
-		{
-			if ( ! RazaIsThreadAlive( nThreadID ) )
-				return;
-
-			::SetThreadPriority( hThread, THREAD_PRIORITY_NORMAL );
-
-			uint32_t res = WaitForSingleObject( hThread, dwTimeout );
-			if ( res != WAIT_TIMEOUT )
-				break;
-
-			// 超时后不强杀线程：TerminateThread 可能恰好在线程持有全局 std::mutex 时
-			// 中断它，导致后续保存/清理阶段永久死锁。无界面进程在 wmain 末尾直接
-			// ExitProcess 回收所有句柄与内存，因此放弃等待即可。
-			TRACE( L"WARNING: Thread (0x%x) did not exit within %u ms; leaving it to process exit.\n", nThreadID, dwTimeout );
-			break;
-		}
+		std::lock_guard< std::mutex > oLock( g_oThreadMapSection );
+		auto it = g_oThreadMap.find( nThreadID );
+		if ( it == g_oThreadMap.end() )
+			return;
+		pRec = std::move( it->second );
+		g_oThreadMap.erase( it );
 	}
 
-	RazaRemove( nThreadID );
+	if ( pRec->oFinished.wait_for( std::chrono::milliseconds( dwTimeout ) ) == std::future_status::ready )
+	{
+		if ( pRec->oThread.joinable() )
+			pRec->oThread.join();
+		return;
+	}
+
+	// 超时后不强杀线程：离开锁并 detach，让线程随进程退出自行结束，
+	// 避免在持有全局 std::mutex 时中断导致后续清理阶段死锁。
+	TRACE( L"WARNING: Thread (0x%x) did not exit within %u ms; leaving it to process exit.\n",
+		nThreadID, dwTimeout );
+	if ( pRec->oThread.joinable() )
+		pRec->oThread.detach();
 }

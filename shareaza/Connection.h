@@ -20,8 +20,8 @@ protected:
 
 // Attributes
 public:
-	SOCKADDR_IN	m_pHost;		// The remote computer's IP address in Windows Sockets format
-	SOCKADDR_IN6 m_pHostIPv6;		// The remote computer's IPv6 address in Windows Sockets format
+	sockaddr_in	m_pHost;		// The remote computer's IP address in Windows Sockets format
+	sockaddr_in6 m_pHostIPv6;		// The remote computer's IPv6 address in Windows Sockets format
 	std::wstring		m_sAddress;		// The same IP address in a string like "1.2.3.4"
 	std::wstring		m_sCountry;		// The two letter country code of this host
 	std::wstring		m_sCountryName;	// The full name of the country
@@ -101,7 +101,7 @@ public:
 		{
 			int32_t i = 0;
 
-			for (; i < 8 && m_pHostIPv6.sin6_addr.u.Word[i] == 0 ; i++ );
+			for (; i < 16 && m_pHostIPv6.sin6_addr.s6_addr[i] == 0 ; i++ );
 
 			if ( i < 8 )
 				return true;
@@ -160,7 +160,7 @@ public:
 	inline void Write(const char* pszText) throw() { Write( (const void*)pszText, strlen( pszText ) ); }
 	inline void Write(const char* pszText, const size_t nLength) throw() { Write( (const void*)pszText, nLength ); }
 
-	inline void Write(const std::wstring& strData, const UINT nCodePage = CP_ACP) throw()
+	inline void Write(const std::wstring& strData, const UINT nCodePage = RazaEncodingAnsi) throw()
 	{
 		{
 			std::lock_guard< std::recursive_mutex > oOutputLock( *m_pOutputSection );
@@ -296,18 +296,18 @@ public:
 // Overrides
 public:
 	// Make a connection, accept a connection, copy a connection, and close a connection
-	virtual BOOL ConnectTo(const SOCKADDR_IN* pHost);                  // Connect to an IP address and port number
-	virtual BOOL ConnectTo(const SOCKADDR_IN6* pHost);
-	virtual BOOL ConnectTo(const IN_ADDR* pAddress, uint16_t nPort);
-	virtual BOOL ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort);
-	virtual BOOL SSLConnectTo(const IN_ADDR* pAddress, uint16_t nPort);
-	virtual BOOL SSLConnectTo(const IN6_ADDR* pAddress, uint16_t nPort);
+	virtual BOOL ConnectTo(const sockaddr_in* pHost);                  // Connect to an IP address and port number
+	virtual BOOL ConnectTo(const sockaddr_in6* pHost);
+	virtual BOOL ConnectTo(const in_addr* pAddress, uint16_t nPort);
+	virtual BOOL ConnectTo(const in6_addr* pAddress, uint16_t nPort);
+	virtual BOOL SSLConnectTo(const in_addr* pAddress, uint16_t nPort);
+	virtual BOOL SSLConnectTo(const in6_addr* pAddress, uint16_t nPort);
 	// Native OpenSSL TLS helpers on an already-connected socket (FTPS / HTTPS)
 	BOOL PrepareTLS();
 	BOOL HandshakeTLS();
 	BOOL StartTLS();
-	virtual void AcceptFrom(SOCKET hSocket, SOCKADDR_IN* pHost); // Accept a connection from a remote computer
-	virtual void AcceptFrom(SOCKET hSocket, SOCKADDR_IN6* pHost); // Accept a connection from a remote computer
+	virtual void AcceptFrom(SOCKET hSocket, sockaddr_in* pHost); // Accept a connection from a remote computer
+	virtual void AcceptFrom(SOCKET hSocket, sockaddr_in6* pHost); // Accept a connection from a remote computer
 	virtual void AttachTo(CConnection* pConnection);             // Copy a connection (do)
 	virtual void Close(const wchar_t* pszReason = NULL);		// Disconnect from the remote computer
 	virtual void DelayClose(const wchar_t* pszReason);		// Send the buffer then close the socket, record the error given

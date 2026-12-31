@@ -27,7 +27,7 @@ public:
 		if ( ! pszFile || ! *pszFile )
 			return NULL;
 
-		const wchar_t* pszExt = PathFindExtension( pszFile );
+		const wchar_t* pszExt = RazaPathFindExtension( pszFile );
 		if ( ! *pszExt )
 			return NULL;
 

@@ -30,12 +30,12 @@ public:
 
 public:
 	// Split phrase to keywords
-	static void		MakeKeywords(const std::wstring& strPhrase, StringList& oKeywords);
+	static void		MakeKeywords(const std::wstring& strPhrase, std::list< std::wstring >& oKeywords);
 	static uint32_t	HashWord(const wchar_t* pszString, size_t nStart, size_t nLength, uint32_t nBits);
 
 protected:
 	// Split word to keywords (Katakana/Hiragana/Kanji helper)
-	static void		MakeKeywords(const std::wstring& strWord, uint16_t nWordType, StringList& oKeywords);
+	static void		MakeKeywords(const std::wstring& strWord, uint16_t nWordType, std::list< std::wstring >& oKeywords);
 
 // Operations
 public:

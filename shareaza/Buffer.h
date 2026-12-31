@@ -37,7 +37,7 @@ public:
 	void	Attach(CBuffer* pBuffer);												// Get ownership of another CBuffer object data
 
 	// Convert Unicode text to ASCII and add it to the buffer
-	void	Print(const wchar_t* pszText, const size_t nLength, const UINT nCodePage = CP_ACP);
+	void	Print(const wchar_t* pszText, const size_t nLength, const UINT nCodePage = RazaEncodingAnsi);
 
 	inline uint32_t ReadDWORD() const throw()
 	{
@@ -45,7 +45,7 @@ public:
 	}
 
 	// Read the data in the buffer as text
-	std::wstring ReadString(const size_t nBytes, const UINT nCodePage = CP_ACP) const;          // Reads nBytes of ASCII characters as a string
+	std::wstring ReadString(const size_t nBytes, const UINT nCodePage = RazaEncodingAnsi) const;          // Reads nBytes of ASCII characters as a string
 
 	BOOL	Read(void* pData, const size_t nLength) throw();
 	BOOL    ReadLine(std::wstring& strLine, BOOL bPeek = FALSE);		// Reads until "\r\n". Encoding detection.
@@ -75,7 +75,7 @@ public:
 	void	Print(const std::string& strText) { Print( strText.c_str(), strText.length() ); }
 
 	// Convert Unicode text to ASCII and add it to the buffer
-	void	Print(const std::wstring& strText, const UINT nCodePage = CP_ACP) { Print( strText.c_str(), strText.length(), nCodePage); }
+	void	Print(const std::wstring& strText, const UINT nCodePage = RazaEncodingAnsi) { Print( strText.c_str(), strText.length(), nCodePage); }
 
 	// Add ASCII text to the start of this buffer, shifting everything else forward
 	void	Prefix(const char* pszText, const size_t nLength) { Insert( 0, (void*)pszText, nLength ); }

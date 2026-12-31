@@ -154,7 +154,7 @@ struct Earlier
 {
 	inline bool operator()( const CLibraryFile* _Left, const CLibraryFile* _Right ) const
 	{
-		return CompareFileTime( &_Left->m_pTime, &_Right->m_pTime ) < 0;
+		return RazaCompareFileTime( &_Left->m_pTime, &_Right->m_pTime ) < 0;
 	}
 };
 

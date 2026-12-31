@@ -11,7 +11,7 @@ public:
 	CTransfer(PROTOCOLID nProtocol = PROTOCOL_ANY);
 	virtual ~CTransfer();
 
-	SOCKADDR_IN			m_pServer;			// Reference server (ED2K, DC++)
+	sockaddr_in			m_pServer;			// Reference server (ED2K, DC++)
 	std::wstring				m_sRemoteNick;		// Remote user nick
 	std::list< std::wstring >	m_pSourcesSent;
 	std::vector< std::wstring >	m_pHeaderName;
@@ -23,9 +23,9 @@ public:
 	QWORD				m_nPosition;		// Fragment position
 	uint64_t				m_tRequest;			// The time a request was sent
 
-	virtual BOOL	ConnectTo(const IN_ADDR* pAddress, uint16_t nPort);
-	virtual BOOL	ConnectToIPv6(const IN6_ADDR* pAddress, uint16_t nPort);
-	virtual BOOL	SSLConnectTo(const IN_ADDR* pAddress, uint16_t nPort);
+	virtual BOOL	ConnectTo(const in_addr* pAddress, uint16_t nPort);
+	virtual BOOL	ConnectToIPv6(const in6_addr* pAddress, uint16_t nPort);
+	virtual BOOL	SSLConnectTo(const in_addr* pAddress, uint16_t nPort);
 	virtual void	AttachTo(CConnection* pConnection);
 	virtual void	Close(const wchar_t* pszReason = NULL);
 	virtual void	OnOutputQueued() throw();

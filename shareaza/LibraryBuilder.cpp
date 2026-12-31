@@ -31,17 +31,17 @@ void CFileHash::Add(const void* pBuffer, uint32_t nBlock)
 
 void CFileHash::Finish()
 {
-	m_pSHA1.Finish();
-	m_pMD5.Finish();
+	m_pSHA1.Finish( m_aSHA1.data() );
+	m_pMD5.Finish( m_aMD5.data() );
 	m_pTiger.FinishFile();
 	m_pED2K.FinishFile();
 }
 
 void CFileHash::CopyTo(CLibraryFile* pFile) const
 {
-	m_pSHA1.GetHash( &pFile->m_oSHA1[ 0 ] );
+	std::memcpy( &pFile->m_oSHA1[ 0 ], m_aSHA1.data(), m_aSHA1.size() );
 	pFile->m_oSHA1.validate();
-	m_pMD5.GetHash( &pFile->m_oMD5[ 0 ] );
+	std::memcpy( &pFile->m_oMD5[ 0 ], m_aMD5.data(), m_aMD5.size() );
 	pFile->m_oMD5.validate();
 	m_pTiger.GetRoot( &pFile->m_oTiger[ 0 ] );
 	pFile->m_oTiger.validate();
@@ -60,7 +60,7 @@ CLibraryBuilder::CLibraryBuilder()
 	, m_nReaded		( 0 )
 	, m_nElapsed	( 0 )
 	, m_nProgress	( 0 )
-	, m_oSkip		( ::CreateEvent( NULL, TRUE, FALSE, NULL ) )
+	, m_oSkip		( RazaCreateEvent( true, false ) )
 	, m_oThread( &CLibraryBuilder::ThreadEntry, this )
 {
 	m_nLastCall = uv_hrtime();
@@ -69,7 +69,7 @@ CLibraryBuilder::CLibraryBuilder()
 CLibraryBuilder::~CLibraryBuilder()
 {
 	if ( m_oSkip != NULL )
-		::CloseHandle( m_oSkip );
+		RazaCloseEvent( m_oSkip );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -91,7 +91,7 @@ bool CLibraryBuilder::Add(const CLibraryFile* pFile)
 			if ( RazaStrICmp( m_sPath.c_str(), sPath.c_str() ) != 0 )
 			{
 				m_pFiles.push_back( nIndex );
-				BeginThread( "LibraryBuilder", m_bPriority ? THREAD_PRIORITY_BELOW_NORMAL : THREAD_PRIORITY_IDLE );
+				BeginThread( "LibraryBuilder", m_bPriority ? RazaThreadPriorityBelowNormal : RazaThreadPriorityIdle );
 				return true;
 			}
 		}
@@ -129,10 +129,10 @@ void CLibraryBuilder::Remove(const CLibraryFile* pFile)
 			if ( m_nProgress == 100 || RazaStrICmp( m_sPath.c_str(), sPath.c_str() ) != 0 || theApp.m_bClosing )
 				break;
 
-			::SetEvent( m_oSkip );
+			RazaSetEvent( m_oSkip );
 		}
 
-		Sleep( 100 );
+		RazaSleep( 100 );
 	}
 }
 
@@ -163,10 +163,10 @@ void CLibraryBuilder::Remove(const wchar_t* szPath)
 			if ( m_nProgress == 100 || RazaStrICmp( m_sPath.c_str(), szPath ) != 0 )
 				break;
 
-			::SetEvent( m_oSkip );
+			RazaSetEvent( m_oSkip );
 		}
 
-		Sleep( 100 );
+		RazaSleep( 100 );
 	}
 }
 
@@ -259,7 +259,7 @@ void CLibraryBuilder::Skip(uint32_t nIndex)
 		m_pFiles.erase( i );
 
 		FILETIME ftCurrentTime;
-		GetSystemTimeAsFileTime( &ftCurrentTime );
+		RazaGetSystemTimeAsFileTime( &ftCurrentTime );
 		fi.nNextAccessTime = MakeQword( ftCurrentTime.dwLowDateTime, ftCurrentTime.dwHighDateTime ) + 50000000ULL;	// + 5 sec
 
 		m_pFiles.push_back( fi );
@@ -275,7 +275,7 @@ uint32_t CLibraryBuilder::GetNextFileToHash()
 	std::wstring sPath;
 
 	FILETIME ftCurrentTime;
-	GetSystemTimeAsFileTime( &ftCurrentTime );
+	RazaGetSystemTimeAsFileTime( &ftCurrentTime );
 	const QWORD nCurrentTime = MakeQword( ftCurrentTime.dwLowDateTime, ftCurrentTime.dwHighDateTime );
 
 	{
@@ -326,10 +326,10 @@ uint32_t CLibraryBuilder::GetNextFileToHash()
 
 		if ( nIndex )
 		{
-			WIN32_FILE_ATTRIBUTE_DATA wfad;
-			if ( GetFileAttributesEx( sPath.c_str(), GetFileExInfoStandard, &wfad ) )
+			RazaFileAttributes wfad;
+			if ( RazaGetFileAttributesEx(sPath.c_str(), wfad) )
 			{
-				int32_t nSlash = sPath.rfind(  RazaPathSep  );
+				const size_t nSlash = RazaFindPathSep( sPath );
 				if ( CLibrary::IsBadFile( ( sPath.substr( std::min( size_t(  nSlash + 1  ), sPath.size() ) ) ).c_str(), ( sPath.substr( 0,  nSlash  ) ).c_str(), wfad.dwFileAttributes ) )
 				{
 					// Remove bad file
@@ -351,8 +351,8 @@ uint32_t CLibraryBuilder::GetNextFileToHash()
 			}
 			else
 			{
-				uint32_t err = GetLastError();
-				if ( err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND )
+				uint32_t err = RazaGetLastError();
+				if ( err == RazaErrorFileNotFound || err == RazaErrorPathNotFound )
 				{
 					// Remove if error is fatal
 					Remove( nIndex );
@@ -398,7 +398,7 @@ void CLibraryBuilder::BoostPriority(bool bPriority)
 
 	m_bPriority = bPriority;
 
-	SetThreadPriority( m_bPriority ? THREAD_PRIORITY_BELOW_NORMAL : THREAD_PRIORITY_IDLE );
+	SetThreadPriority( m_bPriority ? RazaThreadPriorityBelowNormal : RazaThreadPriorityIdle );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -410,35 +410,24 @@ void CLibraryBuilder::OnRun()
 
 	while ( IsThreadEnabled() )
 	{
-		Sleep( 100 );	// Max 10 files per second
+		RazaSleep( 100 );	// Max 10 files per second
 
 		if ( ! theApp.m_bLive )
 		{
-			Sleep( 0 );
+			RazaSleep( 0 );
 			continue;
 		}
 
 		if ( uint32_t nIndex = GetNextFileToHash() )
 		{
-#if defined(_WIN32)
-			HANDLE hFile = CreateFile( ( std::wstring( RazaLongPathPrefix ) + m_sPath ).c_str(), GENERIC_READ,
-				FILE_SHARE_READ | FILE_SHARE_DELETE, NULL,
-				OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL );
+			RazaFileHandle hFile = RazaOpenFile( m_sPath.c_str(), UV_FS_O_RDONLY );
 			VerifyFileAccess( hFile, m_sPath.c_str() );
-			const bool bOpened = ( hFile != INVALID_HANDLE_VALUE );
-#else
-			RazaFileHandle hFile = ::open( RazaUtf16ToUtf8( m_sPath.c_str() ).c_str(), O_RDONLY | O_CLOEXEC );
-			const bool bOpened = ( hFile >= 0 );
-#endif
-			if ( bOpened )
+			if ( hFile != RazaInvalidFile )
 			{
-
 				// ToDo: We need MD5 hash of the audio file without tags...
 				if ( HashFile( m_sPath.c_str(), hFile ) )
 				{
 					nAttempts = 0;
-
-					// Done
 					Remove( nIndex );
 				}
 				else
@@ -452,21 +441,12 @@ void CLibraryBuilder::OnRun()
 						Skip( nIndex );
 				}
 
-#if defined(_WIN32)
-				CloseHandle( hFile );
-#else
-				::close( hFile );
-#endif
+				RazaCloseFile( hFile );
 			}
 			else
 			{
-#if defined(_WIN32)
-				uint32_t err = GetLastError();
-				if ( err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND )
-#else
-				int err = errno;
-				if ( err == ENOENT || err == ENOTDIR )
-#endif
+				const int nUvErr = -uv_translate_sys_error( errno );
+				if ( nUvErr == UV_ENOENT || nUvErr == UV_ENOTDIR )
 					// Fatal error
 					Remove( nIndex );
 				else
@@ -485,7 +465,7 @@ void CLibraryBuilder::OnRun()
 				std::lock_guard< decltype(m_pSection) > pLock( m_pSection );
 				m_sPath.clear();
 				m_nProgress = 0;
-				::ResetEvent( m_oSkip );
+				RazaResetEvent( m_oSkip );
 			}
 		}
 	}
@@ -498,30 +478,14 @@ void CLibraryBuilder::OnRun()
 
 bool CLibraryBuilder::HashFile(const wchar_t* szPath, RazaFileHandle hFile)
 {
-#if defined(_WIN32)
-	uint32_t nSizeHigh	= 0;
-	uint32_t nSizeLow	= GetFileSize( hFile, (LPDWORD)&nSizeHigh );
-	QWORD nFileSize	= (QWORD)nSizeLow | ( (QWORD)nSizeHigh << 32 );
-#else
-	struct stat st = {};
-	if ( fstat( hFile, &st ) != 0 ) return false;
-	QWORD nFileSize = static_cast< QWORD >( st.st_size );
-#endif
-	QWORD nFileBase	= 0;
+	const int64_t nSizeRaw = RazaGetFileSizeHandle( hFile );
+	if ( nSizeRaw < 0 ) return false;
+	QWORD nFileSize = static_cast< QWORD >( nSizeRaw );
+	QWORD nFileBase = 0;
 
 	bool bVirtual = false;
-
 	if ( Settings.Library.VirtualFiles )
 		bVirtual = DetectVirtualFile( szPath, hFile, nFileBase, nFileSize );
-
-#if defined(_WIN32)
-	nSizeLow	= (uint32_t)( nFileBase & 0xFFFFFFFF );
-	nSizeHigh	= (uint32_t)( nFileBase >> 32 );
-	SetFilePointer( hFile, nSizeLow, (PLONG)&nSizeHigh, FILE_BEGIN );
-#else
-	if ( nFileBase > 0 )
-		::lseek( hFile, static_cast< off_t >( nFileBase ), SEEK_SET );
-#endif
 
 	CFileHash oFileHash( nFileSize );
 
@@ -534,22 +498,13 @@ bool CLibraryBuilder::HashFile(const wchar_t* szPath, RazaFileHandle hFile)
 		m_nReaded = 0;
 	}
 
-#if defined(_WIN32)
-	void* pBuffer = VirtualAlloc( NULL, MAX_HASH_BUFFER_SIZE, MEM_COMMIT, PAGE_READWRITE );
-
-	if ( theApp.m_bIsVistaOrNewer && ! m_bPriority )
-		::SetThreadPriority( GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN );
-#else
-	void* pBuffer = nullptr;
-	if ( ::posix_memalign( &pBuffer, 4096, MAX_HASH_BUFFER_SIZE ) != 0 )
-		return false;
-#endif
+	std::vector< uint8_t > pBuffer( MAX_HASH_BUFFER_SIZE );
 
 	uint32_t nBlock;
 	QWORD nLength = nFileSize;
 	while ( nLength )
 	{
-		nBlock	= (uint32_t)std::min( nLength, (QWORD)MAX_HASH_BUFFER_SIZE );
+		nBlock = (uint32_t)std::min( nLength, (QWORD)MAX_HASH_BUFFER_SIZE );
 
 		{
 			// Calculate % done (nResult = 0 -> 100)
@@ -562,16 +517,11 @@ bool CLibraryBuilder::HashFile(const wchar_t* szPath, RazaFileHandle hFile)
 			break;
 
 		// Exit loop on read error
-#if defined(_WIN32)
-		if( !::ReadFile( hFile, pBuffer, nBlock, (LPDWORD)&nBlock, NULL ) )
-			break;
-#else
-		const ssize_t nRead = ::read( hFile, pBuffer, nBlock );
+		const int64_t nOffset = static_cast< int64_t >( nFileBase + ( nFileSize - nLength ) );
+		const int64_t nRead = RazaReadFile( hFile, pBuffer.data(), nBlock, nOffset );
 		if ( nRead <= 0 )
 			break;
 		nBlock = static_cast< uint32_t >( nRead );
-#endif
-
 		nCurrent = uv_hrtime();
 		m_nElapsed += (int64_t)( ( nCurrent - m_nLastCall ) / 1000ull );	// mks
 		m_nLastCall = nCurrent;
@@ -594,7 +544,7 @@ bool CLibraryBuilder::HashFile(const wchar_t* szPath, RazaFileHandle hFile)
 					nDelay = 1;		// 1 ms
 
 				// Compensation
-				Sleep( nDelay );
+				RazaSleep( nDelay );
 			}
 
 			m_nElapsed = 0;	// mks
@@ -605,26 +555,15 @@ bool CLibraryBuilder::HashFile(const wchar_t* szPath, RazaFileHandle hFile)
 		if ( !nBlock )
 			break;
 
-		oFileHash.Add( pBuffer, nBlock );
+		oFileHash.Add( pBuffer.data(), nBlock );
 
 		nLength -= nBlock;
 	}
-
-#if defined(_WIN32)
-	if ( theApp.m_bIsVistaOrNewer )
-		::SetThreadPriority( GetCurrentThread(), THREAD_MODE_BACKGROUND_END );
-#endif
 
 	{
 		std::lock_guard< decltype(m_pSection) > pLock( m_pSection );
 		m_nProgress = 100ul;
 	}
-
-#if defined(_WIN32)
-	VirtualFree( pBuffer, 0, MEM_RELEASE );
-#else
-	free( pBuffer );
-#endif
 
 	if ( nLength )
 		return false;
@@ -682,7 +621,7 @@ bool CLibraryBuilder::HashFile(const wchar_t* szPath, RazaFileHandle hFile)
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilder virtual file detection (threaded)
 
-bool CLibraryBuilder::DetectVirtualFile(const wchar_t* szPath, HANDLE hFile, QWORD& nOffset, QWORD& nLength)
+bool CLibraryBuilder::DetectVirtualFile(const wchar_t* szPath, RazaFileHandle hFile, QWORD& nOffset, QWORD& nLength)
 {
 	bool bVirtual = false;
 
@@ -696,4 +635,3 @@ bool CLibraryBuilder::DetectVirtualFile(const wchar_t* szPath, HANDLE hFile, QWO
 
 	return bVirtual;
 }
-

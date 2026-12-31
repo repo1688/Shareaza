@@ -26,9 +26,9 @@ public:
 	// Find hub by user nick
 	CDCNeighbour* GetHub(const std::wstring& sNick) const;
 	// Initiate connection to hub
-	BOOL 		Connect(const IN_ADDR* pHubAddress, uint16_t nHubPort, const std::wstring& sRemoteNick, BOOL& bSuccess);
+	BOOL 		Connect(const in_addr* pHubAddress, uint16_t nHubPort, const std::wstring& sRemoteNick, BOOL& bSuccess);
 	// Initiate connection to client
-	BOOL		ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, CDCNeighbour* pHub, const std::wstring& sRemoteNick);
+	BOOL		ConnectTo(const in_addr* pAddress, uint16_t nPort, CDCNeighbour* pHub, const std::wstring& sRemoteNick);
 	// Accept incoming TCP connection
 	BOOL		OnAccept(CConnection* pConnection);
 	// Merge same connections into one

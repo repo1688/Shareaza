@@ -62,7 +62,7 @@ BOOL CDownloadTransferED2K::Initiate()
 	}
 
 	m_pClient = EDClients.Connect(
-		m_pSource->m_pAddress.S_un.S_addr,
+		m_pSource->m_pAddress.s_addr,
 		m_pSource->m_nPort,
 		m_pSource->m_nServerPort ? &m_pSource->m_pServerAddress : NULL,
 		m_pSource->m_nServerPort,
@@ -508,7 +508,7 @@ BOOL CDownloadTransferED2K::OnCompressedPart(CEDPacket* pPacket)
 		m_pInflateBuffer->Clear();
 
 		m_pInflatePtr = new z_stream;
-		ZeroMemory( m_pInflatePtr, sizeof(z_stream) );
+		std::memset( m_pInflatePtr, 0,  sizeof(z_stream) );
 
 		if ( inflateInit( m_pInflatePtr ) != Z_OK )
 		{
@@ -856,7 +856,7 @@ BOOL CDownloadTransferED2K::RunQueued(uint64_t tNow)
 		Close( TRI_UNKNOWN );
 		return FALSE;
 	}
-	else if ( !( CEDPacket::IsLowID( m_pSource->m_pAddress.S_un.S_addr ) || m_pSource->m_bPushOnly ) &&
+	else if ( !( CEDPacket::IsLowID( m_pSource->m_pAddress.s_addr ) || m_pSource->m_bPushOnly ) &&
 				/*!Network.IsFirewalled(CHECK_BOTH)*/!Network.IsFirewalled(CHECK_UDP) && m_pClient->m_nUDP > 0 && ! m_bUDP && tNow > m_tRequest && // Temp disable
 				tNow - m_tRequest > (uint64_t)Settings.eDonkey.ReAskTime * 1000000000ull - 20000ull * 1000000ull )
 	{
@@ -983,7 +983,7 @@ BOOL CDownloadTransferED2K::OnCompressedPart64(CEDPacket* pPacket)
 		m_pInflateBuffer->Clear();
 
 		m_pInflatePtr = new z_stream;
-		ZeroMemory( m_pInflatePtr, sizeof(z_stream) );
+		std::memset( m_pInflatePtr, 0,  sizeof(z_stream) );
 
 		if ( inflateInit( m_pInflatePtr ) != Z_OK )
 		{

@@ -88,7 +88,7 @@ bool CNeighboursWithRouting::CheckQuery(const CQuerySearch* pSearch)
 		}
 		else if ( pThisQuery.m_pAddress.s_addr ? 
 			pThisQuery.m_pAddress.s_addr == pLastQuery.m_pAddress.s_addr 
-			: IN6_ADDR_EQUAL( &pThisQuery.m_pAddressIPv6, &pLastQuery.m_pAddressIPv6 ) )
+			: IN6_ARE_ADDR_EQUAL( &pThisQuery.m_pAddressIPv6, &pLastQuery.m_pAddressIPv6 ) )
 		{
 			// Too early
 			return false;
@@ -230,10 +230,10 @@ int32_t CNeighboursWithRouting::RouteQuery(const CQuerySearch* pSearch, CPacket*
 			*pPtr++ = 'U';
 			*pPtr++ = 'D';
 			*pPtr++ = 'P';
-			*pPtr++ = Network.m_pHost.sin_addr.S_un.S_un_b.s_b1;
-			*pPtr++ = Network.m_pHost.sin_addr.S_un.S_un_b.s_b2;
-			*pPtr++ = Network.m_pHost.sin_addr.S_un.S_un_b.s_b3;
-			*pPtr++ = Network.m_pHost.sin_addr.S_un.S_un_b.s_b4;
+			*pPtr++ = RazaIpv4Octet( Network.m_pHost.sin_addr, 1 );
+			*pPtr++ = RazaIpv4Octet( Network.m_pHost.sin_addr, 2 );
+			*pPtr++ = RazaIpv4Octet( Network.m_pHost.sin_addr, 3 );
+			*pPtr++ = RazaIpv4Octet( Network.m_pHost.sin_addr, 4 );
 			if ( pPacket->m_bBigEndian )
 			{
 				*pPtr++ = (uint8_t)( Network.m_pHost.sin_port & 0xFF );

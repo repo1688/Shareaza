@@ -200,7 +200,7 @@ BOOL CDownloadWithTiger::SetTigerTree(uint8_t* pTiger, uint32_t nTiger, BOOL bLe
 	m_nTigerBlock	= m_pTigerTree.GetBlockCount();
 	m_pTigerBlock	= new uint8_t[ m_nTigerBlock ];
 
-	ZeroMemory( m_pTigerBlock, sizeof(uint8_t) * m_nTigerBlock );
+	std::memset( m_pTigerBlock, 0,  sizeof(uint8_t) * m_nTigerBlock );
 
 	SetModified();
 
@@ -259,7 +259,7 @@ BOOL CDownloadWithTiger::SetHashset(uint8_t* pSource, uint32_t nSource)
 	m_nHashsetBlock	= m_pHashset.GetBlockCount();
 	m_pHashsetBlock	= new uint8_t[ m_nHashsetBlock ];
 
-	ZeroMemory( m_pHashsetBlock, sizeof(uint8_t) * m_nHashsetBlock );
+	std::memset( m_pHashsetBlock, 0,  sizeof(uint8_t) * m_nHashsetBlock );
 
 	SetModified();
 
@@ -277,37 +277,34 @@ const CED2K* CDownloadWithTiger::GetHashset() const
 
 bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeValidation, const Fragments::List& oMissedGaps, CDownloadTask* pTask)
 {
-	HANDLE hSource = CreateFileW( szFilename, GENERIC_READ,
-		FILE_SHARE_READ | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
-		FILE_ATTRIBUTE_NORMAL, NULL );
-	VerifyFileAccess( hSource, szFilename  );if ( hSource == INVALID_HANDLE_VALUE )
+	RazaFileHandle hSource = RazaOpenFile( szFilename, UV_FS_O_RDONLY );
+	VerifyFileAccess( hSource, szFilename );
+	if ( hSource == RazaInvalidFile )
 	{
 		// Source file open error
 		return false;
 	}
 
-	QWORD qwSourceLength = 0;
-	LARGE_INTEGER liSourceLength = {};
-	if ( GetFileSizeEx( hSource, &liSourceLength ) )
-		qwSourceLength = (QWORD)liSourceLength.QuadPart;
+	const int64_t nSourceLength = RazaGetFileSizeHandle( hSource );
+	const QWORD qwSourceLength = nSourceLength > 0 ? static_cast< QWORD >( nSourceLength ) : 0;
 	if ( ! qwSourceLength )
 	{
 		// Empty source file
-		CloseHandle( hSource );
+		RazaCloseFile( hSource );
 		return true;
 	}
 
 	if ( bMergeValidation && NeedTigerTree() && NeedHashset() && ! IsTorrent() )
 	{
 		// No hashsets
-		CloseHandle( hSource );
+		RazaCloseFile( hSource );
 		return true;
 	}
 
 	if ( ! static_cast< CDownload* >( this )->PrepareFile() )
 	{
 		// Destination file open error
-		CloseHandle( hSource );
+		RazaCloseFile( hSource );
 		return false;
 	}
 
@@ -323,14 +320,14 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 	if ( ! oList.size() )
 	{
 		// No available fragments
-		CloseHandle( hSource );
+		RazaCloseFile( hSource );
 		return true;
 	}
 
 	QWORD qwSourceOffset = 0;
 	if ( IsTorrent() && ! IsSingleFileTorrent() )
 	{
-		const std::wstring sSourceName = PathFindFileName( szFilename );
+		const std::wstring sSourceName = RazaPathFindFileName( szFilename );
 		BOOL bFound = FALSE;
 
 		// Try to calculate offset of file by best fit
@@ -355,7 +352,7 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 			for ( const CBTInfo::CBTFile* pFile : m_pTorrent.m_pFiles )
 			{
 				
-				const std::wstring sFileName = PathFindFileName( pFile->m_sPath.c_str() );
+				const std::wstring sFileName = RazaPathFindFileName( pFile->m_sPath.c_str() );
 				if ( pFile->m_nSize == qwSourceLength && RazaStrICmp( sFileName.c_str(), sSourceName.c_str() ) == 0 )
 				{
 					// Found
@@ -391,7 +388,7 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 	std::vector< uint8_t > pBuf( nBufferLength );
 	if ( pBuf.empty() )
 	{
-		CloseHandle( hSource );
+		RazaCloseFile( hSource );
 		return false;
 	}
 
@@ -420,21 +417,19 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 
 		// Calculate file offset if any
 		QWORD qwFileOffset = ( qwOffset > qwSourceOffset ) ? qwOffset - qwSourceOffset : 0;
-		LARGE_INTEGER liOffset = {};
-		liOffset.QuadPart = qwFileOffset;
-		if ( ! SetFilePointerEx( hSource, liOffset, NULL, FILE_BEGIN ) )
-			continue;
-
+		QWORD qwReadPos = qwFileOffset;
 		DWORD dwToRead;
 		while ( ( dwToRead = (uint32_t)std::min( qwLength, (QWORD)nBufferLength ) ) != 0 && pTask->IsThreadEnabled() )
 		{
-			DWORD dwReaded = 0;
-			if ( ::ReadFile( hSource, pBuf.data(), dwToRead, &dwReaded, NULL ) && dwReaded )
+			const int64_t nReaded = RazaReadFile( hSource, pBuf.data(), dwToRead,
+				static_cast< int64_t >( qwReadPos ) );
+			if ( nReaded > 0 )
 			{
-				SubmitData( qwOffset, pBuf.data(), (QWORD)dwReaded );
+				SubmitData( qwOffset, pBuf.data(), static_cast< QWORD >( nReaded ) );
 
-				qwOffset += (QWORD) dwReaded;
-				qwLength -= (QWORD) dwReaded;
+				qwReadPos += static_cast< QWORD >( nReaded );
+				qwOffset += static_cast< QWORD >( nReaded );
+				qwLength -= static_cast< QWORD >( nReaded );
 			}
 			else
 			{
@@ -449,7 +444,7 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 		SetModified();
 	}
 
-	CloseHandle( hSource );
+	RazaCloseFile( hSource );
 	return true;
 }
 
@@ -639,7 +634,7 @@ void CDownloadWithTiger::ContinueValidation()
 
 	for ( int32_t nRound = IsComplete() ? 10 : 2 ; nRound > 0 && m_nVerifyLength > 0 ; nRound-- )
 	{
-		QWORD nChunk = std::min( m_nVerifyLength, 256 * 1024ull );
+		QWORD nChunk = std::min< QWORD >( m_nVerifyLength, 256 * 1024ull );
 
 		if ( ! ReadFile( m_nVerifyOffset, pChunk.data(), nChunk ) )
 			break;
@@ -863,7 +858,7 @@ Fragments::List CDownloadWithTiger::GetHashableFragmentList() const
 	for ( ; pItr != pEnd ; ++pItr )
 	{
 		QWORD nStart = ( pItr->begin() / nSmallest ) * nSmallest;
-		QWORD nEnd   = std::min( ( ( pItr->end() - 1ull ) / nSmallest + 1ull ) * nSmallest, m_nSize );
+		QWORD nEnd   = std::min< QWORD >( ( ( pItr->end() - 1ull ) / nSmallest + 1ull ) * nSmallest, m_nSize );
 		oResultList.insert( Fragments::Fragment( nStart, nEnd ) );
 	}
 
@@ -1232,9 +1227,9 @@ void CDownloadWithTiger::ResetVerification()
 		m_pTorrent.FinishBlockTest( m_nVerifyBlock );
 	}
 
-	if ( m_pTigerBlock   ) ZeroMemory( m_pTigerBlock,   m_nTigerBlock );
-	if ( m_pHashsetBlock ) ZeroMemory( m_pHashsetBlock, m_nHashsetBlock );
-	if ( m_pTorrentBlock ) ZeroMemory( m_pTorrentBlock, m_nTorrentBlock );
+	if ( m_pTigerBlock   ) std::memset( m_pTigerBlock, 0,    m_nTigerBlock );
+	if ( m_pHashsetBlock ) std::memset( m_pHashsetBlock, 0,  m_nHashsetBlock );
+	if ( m_pTorrentBlock ) std::memset( m_pTorrentBlock, 0,  m_nTorrentBlock );
 
 	m_nTigerSuccess		= 0;
 	m_nHashsetSuccess	= 0;

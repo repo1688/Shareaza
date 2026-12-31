@@ -17,7 +17,7 @@
 #include "UploadTransferDC.h"
 #include "VendorCache.h"
 
-CDCClient::CDCClient(const IN_ADDR* pHubAddress, uint16_t nHubPort, const wchar_t* szNick, const wchar_t* szRemoteNick)
+CDCClient::CDCClient(const in_addr* pHubAddress, uint16_t nHubPort, const wchar_t* szNick, const wchar_t* szRemoteNick)
 	: CTransfer				( PROTOCOL_DC )
 	, m_sNick				( DCClients.CreateNick( szNick ) )
 	, m_bExtended			( FALSE )
@@ -35,7 +35,7 @@ CDCClient::CDCClient(const IN_ADDR* pHubAddress, uint16_t nHubPort, const wchar_
 	m_mInput.pLimit = &Settings.Bandwidth.Request;
 	m_mOutput.pLimit = &Settings.Bandwidth.Request;
 
-	ZeroMemory( &m_pServer, sizeof( m_pServer ) );
+	std::memset( &m_pServer, 0,  sizeof( m_pServer ) );
 	m_pServer.sin_family = AF_INET;
 	if ( pHubAddress ) m_pServer.sin_addr = *pHubAddress;
 	if ( nHubPort ) m_pServer.sin_port = htons( nHubPort );
@@ -167,7 +167,7 @@ BOOL CDCClient::Connect()
 	return FALSE;
 }
 
-BOOL CDCClient::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
+BOOL CDCClient::ConnectTo(const in_addr* pAddress, uint16_t nPort)
 {
 	std::wstring sHost = WideFromAscii( inet_ntoa( *pAddress ) );
 

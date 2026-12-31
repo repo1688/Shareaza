@@ -26,7 +26,7 @@ public:
 	uint32_t		m_nEver;
 	uint8_t		m_nIP[4];
 	uint8_t		m_nMask[4];
-	IN6_ADDR	m_nIPv6;
+	in6_addr	m_nIPv6;
 	uint8_t		m_nIPv6PrefixLen;
 	wchar_t*		m_pContent;
 	uint32_t		m_nContentLength;
@@ -35,8 +35,8 @@ public:
 	void			Reset();
 	void			MaskFix();
 	BOOL			IsExpired(uint32_t nNow, BOOL bSession = FALSE) const;
-	BOOL			Match(const IN6_ADDR* pAddress) const;
-	BOOL			Match(const IN_ADDR* pAddress) const;
+	BOOL			Match(const in6_addr* pAddress) const;
+	BOOL			Match(const in_addr* pAddress) const;
 	BOOL			Match(const wchar_t* pszContent) const;
 	BOOL			Match(const CShareazaFile* pFile) const;
 	BOOL			Match(const CQuerySearch* pQuery, const std::wstring& strContent) const;

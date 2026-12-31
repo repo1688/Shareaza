@@ -17,8 +17,8 @@ public:
 
 	mutable std::recursive_timed_mutex	m_pSection;
 
-	BOOL		IsConnectedTo(const IN_ADDR* pAddress) const;
-	BOOL		IsConnectedTo(const IN6_ADDR* pAddress) const;
+	BOOL		IsConnectedTo(const in_addr* pAddress) const;
+	BOOL		IsConnectedTo(const in6_addr* pAddress) const;
 	BOOL		StartThread();
 	void		StopThread();
 	void		Add(CTransfer* pTransfer);
@@ -33,7 +33,7 @@ private:
 	std::atomic<bool>			m_bActive;
 	uv_timer_t				m_uvTimer;
 	bool					m_bTimerInitialized;
-	HANDLE					m_hTimerClosed;
+	RazaEvent m_hTimerClosed;
 	std::unordered_map< CTransfer*, uv_poll_t* >	m_pPolls;
 	uint64_t				m_nGen;
 	uint64_t				m_nLoopGen;

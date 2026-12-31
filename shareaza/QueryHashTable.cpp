@@ -56,7 +56,7 @@ void CQueryHashTable::Create()
 	m_pHash		= new uint8_t[ ( m_nHash + 31 ) / 8 ];
 	m_nCount	= 0;
 
-	FillMemory( m_pHash, ( m_nHash + 31 ) / 8, 0xFF );
+	std::memset( m_pHash, ( m_nHash + 31 ) / 8, 0xFF );
 
 	if ( bGrouped )
 		QueryHashMaster.Add( this );
@@ -77,7 +77,7 @@ void CQueryHashTable::Clear()
 	m_nCookie	= uv_hrtime() + 1;
 	m_nCount	= 0;
 
-	FillMemory( m_pHash, ( m_nHash + 31 ) / 8, 0xFF );
+	std::memset( m_pHash, ( m_nHash + 31 ) / 8, 0xFF );
 
 	if ( bGrouped )
 		QueryHashMaster.Add( this );
@@ -319,7 +319,7 @@ bool CQueryHashTable::PatchTo(const CQueryHashTable* pTarget,
 		m_nHash		= pTarget->m_nHash;
 		m_pHash		= new uint8_t[ ( m_nHash + 31 ) / 8 ];
 
-		FillMemory( m_pHash, ( m_nHash + 31 ) / 8, 0xFF );
+		std::memset( m_pHash, ( m_nHash + 31 ) / 8, 0xFF );
 
 		if ( pNeighbour->m_nProtocol == PROTOCOL_G1 )
 		{
@@ -676,7 +676,7 @@ bool CQueryHashTable::OnReset(CPacket* pPacket)
 		m_pHash	= new uint8_t[ ( m_nHash + 31 ) / 8 ];
 	}
 
-	FillMemory( m_pHash, ( m_nHash + 31 ) / 8, 0xFF );
+	std::memset( m_pHash, ( m_nHash + 31 ) / 8, 0xFF );
 
 	if ( bGrouped )
 		QueryHashMaster.Add( this );
@@ -892,13 +892,13 @@ bool CQueryHashTable::OnPatch(CPacket* pPacket)
 	return true;
 }
 
-void CQueryHashTable::MakeKeywords(const std::wstring& strPhrase, StringList& oKeywords)
+void CQueryHashTable::MakeKeywords(const std::wstring& strPhrase, std::list< std::wstring >& oKeywords)
 {
 	if ( strPhrase.empty() )
 		return;
 
-	uint16_t boundary[ 2 ] = { C3_NOTAPPLICABLE, C3_NOTAPPLICABLE };
-	uint16_t nKanaType[ 2 ] = { C3_NOTAPPLICABLE, C3_NOTAPPLICABLE };
+	uint16_t boundary[ 2 ] = { RAZA_C3_NOTAPPLICABLE, RAZA_C3_NOTAPPLICABLE };
+	uint16_t nKanaType[ 2 ] = { RAZA_C3_NOTAPPLICABLE, RAZA_C3_NOTAPPLICABLE };
 	int32_t nPos = 0, nNextWord = 0;
 
 	for ( ; nPos < strPhrase.length() ; ++nPos )
@@ -908,10 +908,10 @@ void CQueryHashTable::MakeKeywords(const std::wstring& strPhrase, StringList& oK
 		boundary[ 0 ] = boundary[ 1 ];
 		nKanaType[ 0 ] = nKanaType[ 1 ];
 		const wchar_t nChar = strPhrase[ nPos ];
-		GetStringTypeW( CT_CTYPE3, &nChar, 1, &boundary[ 1 ] );
+		boundary[ 1 ] = RazaGetStringType3( nChar );
 
-		nKanaType[ 1 ] = boundary[ 1 ] & ( C3_KATAKANA | C3_HIRAGANA );
-		if ( nKanaType[ 1 ] == ( C3_KATAKANA | C3_HIRAGANA )
+		nKanaType[ 1 ] = boundary[ 1 ] & ( RAZA_C3_KATAKANA | RAZA_C3_HIRAGANA );
+		if ( nKanaType[ 1 ] == ( RAZA_C3_KATAKANA | RAZA_C3_HIRAGANA )
 			&& nKanaType[ 0 ] )
 		{
 			boundary[ 1 ] = boundary[ 0 ];
@@ -921,9 +921,9 @@ void CQueryHashTable::MakeKeywords(const std::wstring& strPhrase, StringList& oK
 		// Letter is a character if it is alpha-numeric
 		// Work-around for WinXP: Katakana/Hiragana diacritic characters in
 		// the NLS table aren't marked as being alpha (Win2000 & >Vista are OK)
-		const bool bCharacter = ( boundary[ 1 ] & C3_ALPHA )
+		const bool bCharacter = ( boundary[ 1 ] & RAZA_C3_ALPHA )
 			|| iswdigit( nChar )
-			|| ( nKanaType[ 1 ] && ( boundary[ 1 ] & C3_DIACRITIC ) );
+			|| ( nKanaType[ 1 ] && ( boundary[ 1 ] & RAZA_C3_DIACRITIC ) );
 
 		if ( !bCharacter
 			|| ( nKanaType[ 0 ] && boundary[ 0 ] != boundary[ 1 ] ) )
@@ -944,7 +944,7 @@ void CQueryHashTable::MakeKeywords(const std::wstring& strPhrase, StringList& oK
 	MakeKeywords( strPhrase.substr( strPhrase.size() - std::min( size_t(  nPos - nNextWord  ), strPhrase.size() ) ), boundary[ 0 ], oKeywords );
 }
 
-void CQueryHashTable::MakeKeywords(const std::wstring& strWord, uint16_t nWordType, StringList& oKeywords)
+void CQueryHashTable::MakeKeywords(const std::wstring& strWord, uint16_t nWordType, std::list< std::wstring >& oKeywords)
 {
 	const int32_t nLength = strWord.length();
 	if ( ! nLength )
@@ -952,7 +952,7 @@ void CQueryHashTable::MakeKeywords(const std::wstring& strWord, uint16_t nWordTy
 
 	oKeywords.push_back( strWord );
 
-	if ( nWordType & C3_HIRAGANA )
+	if ( nWordType & RAZA_C3_HIRAGANA )
 	{
 		// Continuous Hiragana string can be structured with a few prefix or
 		// postfix or both. Assume Prefix/Postfix length is MAX 2 chars.
@@ -996,7 +996,7 @@ void CQueryHashTable::MakeKeywords(const std::wstring& strWord, uint16_t nWordTy
 		return;
 	}
 
-	if ( nWordType & C3_KATAKANA )
+	if ( nWordType & RAZA_C3_KATAKANA )
 	{
 		// Continuous Katakana string does not have Prefix or postfix
 		// but can contain a few words in one continuous string
@@ -1017,7 +1017,7 @@ void CQueryHashTable::MakeKeywords(const std::wstring& strWord, uint16_t nWordTy
 		return;
 	}
 
-	if ( nWordType & C3_IDEOGRAPH )
+	if ( nWordType & RAZA_C3_IDEOGRAPH )
 	{
 		// Continuous Kanji string may have Prefix or postfix
 		// but can contain a few words in one continuous string
@@ -1052,7 +1052,7 @@ void CQueryHashTable::AddFile(const CShareazaFile& oFile)
 
 	AddHashes( oFile );
 
-	StringList oKeywords;
+	std::list< std::wstring > oKeywords;
 	MakeKeywords( oFile.GetSearchName(), oKeywords );
 	for ( const std::wstring& sWord : oKeywords )
 	{

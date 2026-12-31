@@ -154,7 +154,7 @@ uint32_t CUploads::GetBandwidthLimit() const
 //////////////////////////////////////////////////////////////////////
 // CUploads per-host limiting
 
-BOOL CUploads::AllowMoreTo(const IN_ADDR* pAddress) const
+BOOL CUploads::AllowMoreTo(const in_addr* pAddress) const
 {
 	uint32_t nCount = 0;
 
@@ -173,7 +173,7 @@ BOOL CUploads::AllowMoreTo(const IN_ADDR* pAddress) const
 	return ( nCount <= Settings.Uploads.MaxPerHost );
 }
 
-BOOL CUploads::AllowMoreTo(const IN6_ADDR* pAddress) const
+BOOL CUploads::AllowMoreTo(const in6_addr* pAddress) const
 {
 	uint32_t nCount = 0;
 
@@ -184,7 +184,7 @@ BOOL CUploads::AllowMoreTo(const IN6_ADDR* pAddress) const
 		if ( pUpload->m_nState == upsUploading ||
 			 pUpload->m_nState == upsQueued )
 		{
-			if ( IN6_ADDR_EQUAL( &pUpload->m_pHostIPv6.sin6_addr, pAddress ) )
+			if ( IN6_ARE_ADDR_EQUAL( &pUpload->m_pHostIPv6.sin6_addr, pAddress ) )
 				nCount++;
 		}
 	}
@@ -192,7 +192,7 @@ BOOL CUploads::AllowMoreTo(const IN6_ADDR* pAddress) const
 	return ( nCount <= Settings.Uploads.MaxPerHost );
 }
 
-BOOL CUploads::CanUploadFileTo(const IN_ADDR* pAddress, const CShareazaFile* pFile) const
+BOOL CUploads::CanUploadFileTo(const in_addr* pAddress, const CShareazaFile* pFile) const
 {
 	uint32_t nCount = 0;
 
@@ -217,7 +217,7 @@ BOOL CUploads::CanUploadFileTo(const IN_ADDR* pAddress, const CShareazaFile* pFi
 	return ( nCount < Settings.Uploads.MaxPerHost );
 }
 
-BOOL CUploads::CanUploadFileTo(const IN6_ADDR* pAddress, const CShareazaFile* pFile) const
+BOOL CUploads::CanUploadFileTo(const in6_addr* pAddress, const CShareazaFile* pFile) const
 {
 	uint32_t nCount = 0;
 
@@ -228,7 +228,7 @@ BOOL CUploads::CanUploadFileTo(const IN6_ADDR* pAddress, const CShareazaFile* pF
 		if ( pUpload->m_nState == upsUploading ||
 			 pUpload->m_nState == upsQueued )
 		{
-			if ( IN6_ADDR_EQUAL( &pUpload->m_pHostIPv6.sin6_addr, pAddress ) )
+			if ( IN6_ARE_ADDR_EQUAL( &pUpload->m_pHostIPv6.sin6_addr, pAddress ) )
 			{
 				nCount++;
 
@@ -405,7 +405,7 @@ BOOL CUploads::OnAccept(CConnection* pConnection)
 			for ( auto it = m_pList.begin(); it != m_pList.end(); )
 			{
 				CUploadTransfer* pTest = *it++;
-				if ( pTest->m_pHost.sin_addr.S_un.S_addr == pConnection->m_pHost.sin_addr.S_un.S_addr )
+				if ( pTest->m_pHost.sin_addr.s_addr == pConnection->m_pHost.sin_addr.s_addr )
 				{
 					pTest->m_bLive = FALSE;
 				}

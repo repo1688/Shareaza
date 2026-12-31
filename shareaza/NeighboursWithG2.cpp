@@ -52,14 +52,14 @@ CG2Packet* CNeighboursWithG2::CreateQueryWeb(const Hashes::Guid& oGUID, bool bWi
 
 	// Write in header information about us
 	pPacket->WritePacket( G2_PACKET_FROM_ADDRESS, 4 );
-	pPacket->WriteLongLE( Network.m_pHost.sin_addr.S_un.S_addr );
+	pPacket->WriteLongLE( Network.m_pHost.sin_addr.s_addr );
 	pPacket->WritePacket( G2_PACKET_RETRY_AFTER, 4 );
 	pPacket->WriteLongBE( Settings.Gnutella2.QueryThrottle );
 
 	if ( bDone )
 	{
 		pPacket->WritePacket( G2_PACKET_QUERY_DONE, 8 );
-		pPacket->WriteLongLE( Network.m_pHost.sin_addr.S_un.S_addr );
+		pPacket->WriteLongLE( Network.m_pHost.sin_addr.s_addr );
 		pPacket->WriteShortBE( htons( Network.m_pHost.sin_port ) );
 
 		if ( bWithHubs )
@@ -81,7 +81,7 @@ CG2Packet* CNeighboursWithG2::CreateQueryWeb(const Hashes::Guid& oGUID, bool bWi
 				{
 					// Write information about this connected computer into the packet
 					pPacket->WritePacket( G2_PACKET_QUERY_DONE, 8 );
-					pPacket->WriteLongLE( pNeighbour->m_pHost.sin_addr.S_un.S_addr );
+					pPacket->WriteLongLE( pNeighbour->m_pHost.sin_addr.s_addr );
 					pPacket->WriteShortBE( htons( pNeighbour->m_pHost.sin_port ) );
 					pPacket->WriteShortBE( (uint16_t)pNeighbour->m_nLeafCount );
 				}
@@ -104,7 +104,7 @@ CG2Packet* CNeighboursWithG2::CreateQueryWeb(const Hashes::Guid& oGUID, bool bWi
 				{
 					// Add the IP address to the packet we're making
 					pPacket->WritePacket( G2_PACKET_QUERY_SEARCH, 10 );
-					pPacket->WriteLongLE( pHost->m_pAddress.S_un.S_addr );
+					pPacket->WriteLongLE( pHost->m_pAddress.s_addr );
 					pPacket->WriteShortBE( pHost->m_nPort );
 					pPacket->WriteLongBE( pHost->Seen() );
 

@@ -30,10 +30,10 @@ public:
 	uint32_t		GetCount(CUploadTransfer* pExcept, int32_t nState = -1) const;
 	uint32_t		GetTorrentCount(int32_t nState) const;
 public:
-	BOOL		AllowMoreTo(const IN_ADDR* pAddress) const;
-	BOOL		AllowMoreTo(const IN6_ADDR* pAddress) const;
-	BOOL		CanUploadFileTo(const IN_ADDR* pAddress, const CShareazaFile* pFile) const;
-	BOOL		CanUploadFileTo(const IN6_ADDR* pAddress, const CShareazaFile* pFile) const;
+	BOOL		AllowMoreTo(const in_addr* pAddress) const;
+	BOOL		AllowMoreTo(const in6_addr* pAddress) const;
+	BOOL		CanUploadFileTo(const in_addr* pAddress, const CShareazaFile* pFile) const;
+	BOOL		CanUploadFileTo(const in6_addr* pAddress, const CShareazaFile* pFile) const;
 	BOOL		EnforcePerHostLimit(CUploadTransfer* pUpload, BOOL bRequest = FALSE);
 public:
 	void		SetStable(uint32_t nSpeed);

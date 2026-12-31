@@ -1,7 +1,4 @@
 #include "StdAfx.h"
-#if defined(_WIN32)
-#include <winioctl.h>
-#endif
 #include "Shareaza.h"
 #include "Settings.h"
 #include "BTInfo.h"
@@ -63,7 +60,7 @@ void CDownloadTask::Copy()
 	Construct( dtaskCopy );
 
 	m_sDestination = DownloadGroups.GetCompletedPath( m_pDownload );
-	while ( ! m_sDestination.empty() && m_sDestination.back() == RazaPathSep )
+	while ( ! m_sDestination.empty() && RazaIsPathSep( m_sDestination.back() ) )
 		m_sDestination.pop_back();
 
 	Verify( BeginThread( "Download Task : Copy" ) );
@@ -145,61 +142,21 @@ void CDownloadTask::OnRun()
 
 void CDownloadTask::RunAllocate()
 {
-#if defined(_WIN32)
-	HANDLE hFile = CreateFile( m_pDownload->m_sPath.c_str(), GENERIC_WRITE,
-		FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-		NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL );
+	RazaFileHandle hFile = RazaOpenFile( m_pDownload->m_sPath.c_str(),
+		UV_FS_O_WRONLY | UV_FS_O_CREAT );
 	VerifyFileAccess( hFile, m_pDownload->m_sPath.c_str() );
-	if ( hFile == INVALID_HANDLE_VALUE )
-		return;
+	if ( hFile == RazaInvalidFile ) return;
 
-	if ( GetFileSize( hFile, NULL ) != 0 )
+	if ( RazaGetFileSizeHandle( hFile ) != 0 )
 	{
-		CloseHandle( hFile );
-		return;
-	}
-
-	if ( Settings.Downloads.SparseThreshold &&
-		 m_pDownload->m_nSize != SIZE_UNKNOWN &&
-		 m_pDownload->m_nSize >= Settings.Downloads.SparseThreshold * 1024 )
-	{
-		uint32_t dwOut = 0;
-		DeviceIoControl( hFile, FSCTL_SET_SPARSE, NULL, 0, NULL, 0, (LPDWORD)&dwOut, NULL );
-	}
-
-	if ( m_pDownload->m_nSize > 0 && m_pDownload->m_nSize != SIZE_UNKNOWN )
-	{
-		LARGE_INTEGER nOffset;
-		nOffset.QuadPart = m_pDownload->m_nSize - 1;
-		SetFilePointerEx( hFile, nOffset, NULL, FILE_BEGIN );
-
-		uint8_t bZero = 0;
-		uint32_t nSize = 0;
-		WriteFile( hFile, &bZero, 1, (LPDWORD)&nSize, NULL );
-	}
-
-	CloseHandle( hFile );
-#else
-	// POSIX has no FSCTL_SET_SPARSE equivalent; ftruncate sets the logical
-	// size so resume offsets and progress behave identically.
-	const std::string sUtf8Path = RazaUtf16ToUtf8( m_pDownload->m_sPath.c_str() );
-	RazaFileHandle hFile = ::open( sUtf8Path.c_str(), O_WRONLY | O_CREAT | O_CLOEXEC, 0644 );
-	if ( hFile < 0 )
-		return;
-
-	struct stat st = {};
-	if ( fstat( hFile, &st ) == 0 && st.st_size != 0 )
-	{
-		::close( hFile );
+		RazaCloseFile( hFile );
 		return;
 	}
 
 	if ( m_pDownload->m_nSize > 0 && m_pDownload->m_nSize != SIZE_UNKNOWN )
-		::ftruncate( hFile, static_cast< off_t >( m_pDownload->m_nSize ) );
+		RazaTruncateFile( hFile, static_cast< int64_t >( m_pDownload->m_nSize ) );
 
-	::close( hFile );
-#endif
-
+	RazaCloseFile( hFile );
 	m_bSuccess = true;
 }
 
@@ -210,7 +167,7 @@ void CDownloadTask::RunCopy()
 {
 	m_nFileError = m_pDownload->MoveFile( m_sDestination.c_str(), CopyProgressRoutine, this );
 
-	m_bSuccess = ( m_nFileError == ERROR_SUCCESS );
+	m_bSuccess = ( m_nFileError == RazaErrorSuccess );
 
 	// Check if task was aborted
 	if ( IsThreadEnabled() )
@@ -222,23 +179,15 @@ void CDownloadTask::RunCopy()
 	}
 }
 
-#if defined(_WIN32)
-DWORD CALLBACK CDownloadTask::CopyProgressRoutine(LARGE_INTEGER TotalFileSize,
-	LARGE_INTEGER TotalBytesTransferred, LARGE_INTEGER /*StreamSize*/,
-	LARGE_INTEGER /*StreamBytesTransferred*/, DWORD /*dwStreamNumber*/,
-	DWORD /*dwCallbackReason*/, HANDLE /*hSourceFile*/, HANDLE /*hDestinationFile*/,
-	LPVOID lpData)
+bool CDownloadTask::CopyProgressRoutine(uint64_t nTotal, uint64_t nTransferred, void* pData)
 {
-	CDownloadTask* pThis = (CDownloadTask*)lpData;
-
-	if ( TotalFileSize.QuadPart )
-		pThis->m_fProgress = (float)( TotalBytesTransferred.QuadPart * 100 ) / (float)TotalFileSize.QuadPart;
+	CDownloadTask* pThis = static_cast< CDownloadTask* >( pData );
+	if ( nTotal )
+		pThis->m_fProgress = static_cast< float >( nTransferred * 100 ) / static_cast< float >( nTotal );
 	else
 		pThis->m_fProgress = 100.0f;
-
-	return pThis->IsThreadEnabled() ? PROGRESS_CONTINUE : PROGRESS_CANCEL;
+	return pThis->IsThreadEnabled();
 }
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDownloadTask merge

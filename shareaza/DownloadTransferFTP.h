@@ -36,7 +36,7 @@ protected:
 			CTransfer::Close();
 		}*/
 
-		virtual BOOL ConnectTo(const SOCKADDR_IN* pHost)
+		virtual BOOL ConnectTo(const sockaddr_in* pHost)
 		{
 			m_sData.clear();
 			return CConnection::ConnectTo( pHost );
@@ -130,7 +130,7 @@ protected:
 			CTransfer::Close();
 		}*/
 
-		virtual BOOL ConnectTo(const SOCKADDR_IN* pHost)
+		virtual BOOL ConnectTo(const sockaddr_in* pHost)
 		{
 			m_tContent = uv_hrtime();
 			m_nTotal = 0;

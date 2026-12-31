@@ -15,18 +15,18 @@
 //////////////////////////////////////////////////////////////////////
 // Service functions
 
-inline void MakePORTArgs(const SOCKADDR_IN& host, std::wstring& strValue)
+inline void MakePORTArgs(const sockaddr_in& host, std::wstring& strValue)
 {
 	strValue = std::format( L"{},{},{},{},{},{}", 
-		uint32_t( host.sin_addr.S_un.S_un_b.s_b1 ), 
-		uint32_t( host.sin_addr.S_un.S_un_b.s_b2 ), 
-		uint32_t( host.sin_addr.S_un.S_un_b.s_b3 ), 
-		uint32_t( host.sin_addr.S_un.S_un_b.s_b4 ), 
+		uint32_t( RazaIpv4Octet( host.sin_addr, 1 ) ), 
+		uint32_t( RazaIpv4Octet( host.sin_addr, 2 ) ), 
+		uint32_t( RazaIpv4Octet( host.sin_addr, 3 ) ), 
+		uint32_t( RazaIpv4Octet( host.sin_addr, 4 ) ), 
 		(uint8_t)(   host.sin_port       & 0xff ), 
 		(uint8_t)( ( host.sin_port >> 8) & 0xff )  );
 }
 
-inline bool ParsePASVArgs(const std::wstring& args, SOCKADDR_IN& host)
+inline bool ParsePASVArgs(const std::wstring& args, sockaddr_in& host)
 {
 	std::wstring strValue (args);
 	int32_t begin = strValue.find( L'(' );
@@ -34,32 +34,32 @@ inline bool ParsePASVArgs(const std::wstring& args, SOCKADDR_IN& host)
 	if (begin == -1 || end == -1 || end - begin < 12)
 		return false;
 	strValue = strValue.substr( std::min( size_t( begin + 1 ), strValue.size() ),  end - begin - 1 );
-	ZeroMemory (&host, sizeof (host));
+	std::memset(&host, 0,  sizeof (host));
 	host.sin_family = AF_INET;
 	int32_t d;
 	// h1
 	d = strValue.find( L',' );
 	if (d == -1)
 		return false;
-	host.sin_addr.S_un.S_un_b.s_b1 = (uint8_t) (RazaStrToInt(strValue.substr( std::min( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff);
+	RazaSetIpv4Octet( host.sin_addr, 1, static_cast<uint8_t>( (uint8_t) (RazaStrToInt(strValue.substr( std::min( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff) ) );
 	strValue = strValue.substr( std::min( size_t( d + 1 ), strValue.size() ) );
 	// h2
 	d = strValue.find( L',' );
 	if (d == -1)
 		return false;
-	host.sin_addr.S_un.S_un_b.s_b2 = (uint8_t) (RazaStrToInt(strValue.substr( std::min( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff);
+	RazaSetIpv4Octet( host.sin_addr, 2, static_cast<uint8_t>( (uint8_t) (RazaStrToInt(strValue.substr( std::min( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff) ) );
 	strValue = strValue.substr( std::min( size_t( d + 1 ), strValue.size() ) );
 	// h3
 	d = strValue.find( L',' );
 	if (d == -1)
 		return false;
-	host.sin_addr.S_un.S_un_b.s_b3 = (uint8_t) (RazaStrToInt(strValue.substr( std::min( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff);
+	RazaSetIpv4Octet( host.sin_addr, 3, static_cast<uint8_t>( (uint8_t) (RazaStrToInt(strValue.substr( std::min( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff) ) );
 	strValue = strValue.substr( std::min( size_t( d + 1 ), strValue.size() ) );
 	// h4
 	d = strValue.find( L',' );
 	if (d == -1)
 		return false;
-	host.sin_addr.S_un.S_un_b.s_b4 = (uint8_t) (RazaStrToInt(strValue.substr( std::min( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff);
+	RazaSetIpv4Octet( host.sin_addr, 4, static_cast<uint8_t>( (uint8_t) (RazaStrToInt(strValue.substr( std::min( size_t( 0 ), strValue.size() ),  d ).c_str()) & 0xff) ) );
 	strValue = strValue.substr( std::min( size_t( d + 1 ), strValue.size() ) );
 	// p1
 	d = strValue.find( L',' );
@@ -537,7 +537,7 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 			if ( m_bPassive )
 			{
 				// Passive mode
-				SOCKADDR_IN host;
+				sockaddr_in host;
 				if ( ! ParsePASVArgs( strValue, host ) )
 				{
 					// Wrong PASV reply format
@@ -627,7 +627,7 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 			// File fragment choosing
 			if ( m_bPassive )
 			{
-				SOCKADDR_IN host;
+				sockaddr_in host;
 				if ( ! ParsePASVArgs( strValue, host ) )
 				{
 					// Wrong PASV reply format

@@ -64,7 +64,7 @@ public:
 		return m_nPriority.load( std::memory_order_relaxed );
 	}
 
-	inline static uint32_t Compress(const IN6_ADDR nAddress)
+	inline static uint32_t Compress(const in6_addr nAddress)
 	{
 		const uint32_t* n = (uint32_t*) &nAddress;
 		return n[0] ^ n[1] ^ n[2] ^ n[3];

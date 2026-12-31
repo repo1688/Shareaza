@@ -43,7 +43,7 @@ void CResultFilters::Add(CFilterOptions *pOptions)
 
 	CFilterOptions **pFilters = new CFilterOptions * [m_nFilters + 1];
 
-	CopyMemory(pFilters, m_pFilters, sizeof(CFilterOptions *) * m_nFilters);
+	std::memcpy(pFilters, m_pFilters, sizeof(CFilterOptions *) * m_nFilters);
 
 	pFilters[m_nFilters++] = pOptions;
 
@@ -74,7 +74,7 @@ void CResultFilters::Remove(uint32_t index)
 	if ( index < m_nFilters )
 	{
 		delete m_pFilters[index];
-		CopyMemory(&m_pFilters[index], &m_pFilters[index + 1], sizeof(CFilterOptions *) * (m_nFilters - index));
+		std::memcpy(&m_pFilters[index], &m_pFilters[index + 1], sizeof(CFilterOptions *) * (m_nFilters - index));
 		m_nFilters--;
 
 		if ( index == m_nDefault ) m_nDefault = NONE;
@@ -94,7 +94,7 @@ BOOL CResultFilters::Load()
 	std::wstring strFile = Settings.General.UserPath + L"\\Data\\Filters.dat";
 
 	// New format: semantic XML document
-	if ( PathFileExists( strFile.c_str() ) )
+	if ( RazaPathFileExists( strFile.c_str() ) )
 	{
 		tinyxml2::XMLDocument* pDoc = LoadXMLDocument( strFile );
 		if ( pDoc != NULL )
@@ -132,7 +132,7 @@ BOOL CResultFilters::Save()
 
 	if ( m_nFilters == 0 )
 	{
-		DeleteFile( strFile.c_str() );
+		RazaDeleteFile(strFile.c_str());
 		return TRUE;
 	}
 
@@ -148,19 +148,19 @@ BOOL CResultFilters::Save()
 	}
 	catch ( const CRazaException& )
 	{
-		DeleteFile( strTemp.c_str() );
+		RazaDeleteFile(strTemp.c_str());
 		return FALSE;
 	}
 
 	if ( ! SaveXMLDocument( oDoc, strTemp ) )
 	{
-		DeleteFile( strTemp.c_str() );
+		RazaDeleteFile(strTemp.c_str());
 		return FALSE;
 	}
 
-	if ( ! MoveFileEx( strTemp.c_str(), strFile.c_str(), MOVEFILE_COPY_ALLOWED | MOVEFILE_REPLACE_EXISTING ) )
+	if ( ! RazaMoveFileReplace(strTemp.c_str(), strFile.c_str()) )
 	{
-		DeleteFile( strTemp.c_str() );
+		RazaDeleteFile(strTemp.c_str());
 		return FALSE;
 	}
 

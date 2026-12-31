@@ -7,7 +7,7 @@
 
 typedef struct
 {
-	CHAR	szTag[3];
+	char	szTag[3];
 	uint8_t	nFlags;
 	uint16_t	nSequence;
 	uint8_t	nPart;
@@ -81,11 +81,11 @@ public:
 		m_bStableIPv6 = bStable;
 	}
 
-	BOOL	Send(const IN_ADDR* pAddress, uint16_t nPort, CPacket* pPacket, BOOL bRelease = TRUE, LPVOID pToken = NULL, BOOL bAck = TRUE);
-	BOOL	Send(const IN6_ADDR* pAddress, uint16_t nPort, CPacket* pPacket, BOOL bRelease = TRUE, LPVOID pToken = NULL, BOOL bAck = TRUE);
+	BOOL	Send(const in_addr* pAddress, uint16_t nPort, CPacket* pPacket, BOOL bRelease = TRUE, LPVOID pToken = NULL, BOOL bAck = TRUE);
+	BOOL	Send(const in6_addr* pAddress, uint16_t nPort, CPacket* pPacket, BOOL bRelease = TRUE, LPVOID pToken = NULL, BOOL bAck = TRUE);
 	
-	BOOL	Send(const SOCKADDR_IN* pHost, CPacket* pPacket, BOOL bRelease = TRUE, LPVOID pToken = NULL, BOOL bAck = TRUE);
-	BOOL	Send(const SOCKADDR_IN6* pHost, CPacket* pPacket, BOOL bRelease = TRUE, LPVOID pToken = NULL, BOOL bAck = TRUE);
+	BOOL	Send(const sockaddr_in* pHost, CPacket* pPacket, BOOL bRelease = TRUE, LPVOID pToken = NULL, BOOL bAck = TRUE);
+	BOOL	Send(const sockaddr_in6* pHost, CPacket* pPacket, BOOL bRelease = TRUE, LPVOID pToken = NULL, BOOL bAck = TRUE);
 	
 	void	PurgeToken(LPVOID pToken);
 	void	OnRun();
@@ -137,12 +137,12 @@ protected:
 
 	BOOL	TryRead(int32_t nIndex);
 	BOOL	TryReadIPv6();
-	BOOL	OnDatagram(const SOCKADDR_IN* pHost, const uint8_t* pBuffer, uint32_t nLength);
-	BOOL	OnDatagram(const SOCKADDR_IN6* pHost, const uint8_t* pBuffer, uint32_t nLength);
-	BOOL	OnReceiveSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pHeader, uint32_t nLength);
-	BOOL	OnReceiveSGP(const SOCKADDR_IN6* pHost, const SGP_HEADER* pHeader, uint32_t nLength);
-	BOOL	OnAcknowledgeSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pHeader, uint32_t nLength);
-	BOOL	OnAcknowledgeSGP(const SOCKADDR_IN6* pHost, const SGP_HEADER* pHeader, uint32_t nLength);
+	BOOL	OnDatagram(const sockaddr_in* pHost, const uint8_t* pBuffer, uint32_t nLength);
+	BOOL	OnDatagram(const sockaddr_in6* pHost, const uint8_t* pBuffer, uint32_t nLength);
+	BOOL	OnReceiveSGP(const sockaddr_in* pHost, const SGP_HEADER* pHeader, uint32_t nLength);
+	BOOL	OnReceiveSGP(const sockaddr_in6* pHost, const SGP_HEADER* pHeader, uint32_t nLength);
+	BOOL	OnAcknowledgeSGP(const sockaddr_in* pHost, const SGP_HEADER* pHeader, uint32_t nLength);
+	BOOL	OnAcknowledgeSGP(const sockaddr_in6* pHost, const SGP_HEADER* pHeader, uint32_t nLength);
 	void	ManagePartials();
 	void	Remove(CDatagramIn* pDG, BOOL bReclaimOnly = FALSE);
 };

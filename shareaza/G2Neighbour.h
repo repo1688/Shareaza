@@ -42,7 +42,7 @@ public:
 
 	static CG2Packet* CreateLNIPacket(CG2Neighbour* pOwner = NULL);
 	static CG2Packet* CreateKHLPacket(CG2Neighbour* pOwner = NULL);
-	static BOOL		ParseKHLPacket(CG2Packet* pPacket, const SOCKADDR* pHost);
+	static BOOL		ParseKHLPacket(CG2Packet* pPacket, const sockaddr* pHost);
 
 public:
 	uint32_t				m_nLeafCount;

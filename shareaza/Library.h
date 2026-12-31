@@ -93,7 +93,7 @@ protected:
 protected:
 	CThreadRunner m_oThread;
 	static void ThreadEntry(void* pContext) { ((CLibrary*)pContext)->OnRun(); }
-	inline bool BeginThread(const char* szName = NULL, int32_t nPriority = THREAD_PRIORITY_NORMAL) throw()
+	inline bool BeginThread(const char* szName = NULL, int32_t nPriority = 0) throw()
 		{ return m_oThread.BeginThread( szName, nPriority ); }
 public:
 	inline void CloseThread(uint32_t dwTimeout = ALMOST_INFINITE) throw() { m_oThread.CloseThread( dwTimeout ); }

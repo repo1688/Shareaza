@@ -439,9 +439,9 @@ BOOL CDownloadTransferHTTPBase::SendRequest()
 
 				if ( m_pDownload->IsShared() && m_pDownload->IsStarted() && Network.IsStable() )
 				{
-					IN_ADDR MyAddress = Network.GetMyAddressFor( &m_pHost.sin_addr );
+					in_addr MyAddress = Network.GetMyAddressFor( &m_pHost.sin_addr );
 					
-					if ( MyAddress.S_un.S_addr )
+					if ( MyAddress.s_addr )
 					{
 						if ( m_pSource->m_nGnutella < 2 )
 						{
@@ -1413,7 +1413,7 @@ BOOL CDownloadTransferHTTPBase::ReadMetadata()
 
 	if ( pInput->m_nLength < m_nLength ) return TRUE;
 	
-	std::wstring strXML = pInput->ReadString( (uint32_t)m_nLength, CP_UTF8 );
+	std::wstring strXML = pInput->ReadString( (uint32_t)m_nLength, RazaEncodingUtf8 );
 	
 	if ( CXMLElement* pXML = CXMLElement::FromString( strXML.c_str(), TRUE ) )
 	{
@@ -1464,7 +1464,7 @@ BOOL CDownloadTransferHTTPBase::ReadTiger(bool bDropped)
 				BOOL bSize = FALSE, bDigest = FALSE, bEncoding = FALSE;
 				std::wstring strXML;
 				
-				strXML = pInput->ReadString( nBody, CP_UTF8 );
+				strXML = pInput->ReadString( nBody, RazaEncodingUtf8 );
 				
 				if ( CXMLElement* pXML = CXMLElement::FromString( strXML.c_str() ) )
 				{

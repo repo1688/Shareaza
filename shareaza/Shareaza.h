@@ -95,7 +95,6 @@ public:
 	// Cryptography Context handle
 
 	// Kernel functions
-	HRESULT		(WINAPI *m_pRegisterApplicationRestart)( __in_opt PCWSTR pwzCommandline, __in uint32_t dwFlags );
 
 	// 深度去 GUI：主线程任务与优雅退出信号（替代内部 WM_* 消息）
 	RazaEvent			m_hMainWakeup;
@@ -205,7 +204,7 @@ std::wstring	TimeToString(FILETIME* pTime);
 // url     - URL string (UTF-8, falls back to ANSI if not valid UTF-8)
 // destdir - optional target folder for the completed file(s), NULL/empty = default
 // Returns TRUE if the URL parsed and the download was added to the queue.
-extern "C" __declspec(dllexport) BOOL AddDownload(const char* url, const char* destdir);
+extern "C" BOOL AddDownload(const char* url, const char* destdir);
 
 //LRESULT CALLBACK KbdHook(int nCode, WPARAM wParam, LPARAM lParam);
 //LRESULT CALLBACK MouseHook(int nCode, WPARAM wParam, LPARAM lParam);
@@ -251,7 +250,7 @@ bool LoadGUID(const std::wstring& sFilename, Hashes::Guid& oGUID);
 bool SaveGUID(const std::wstring& sFilename, const Hashes::Guid& oGUID);
 
 // Get Win32 API error description
-std::wstring GetErrorString(uint32_t dwError = GetLastError());
+std::wstring GetErrorString(uint32_t dwError = RazaGetLastError());
 
 // Uniform random integer in [min, max] using CSPRNG when available
 uint64_t GetRandomNum(uint64_t min, uint64_t max);

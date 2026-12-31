@@ -20,12 +20,12 @@ public:
 public:
 	void		Clear();
 	void		Bootstrap();
-	void		SendCrawl(SOCKADDR_IN* pHost);
+	void		SendCrawl(sockaddr_in* pHost);
 public:
 	void		OnRun();
-	void		OnCrawl(const SOCKADDR_IN* pHost, CG2Packet* pPacket);
+	void		OnCrawl(const sockaddr_in* pHost, CG2Packet* pPacket);
 protected:
-	CCrawlNode*	Find(const IN_ADDR* pAddress, BOOL bCreate);
+	CCrawlNode*	Find(const in_addr* pAddress, BOOL bCreate);
 
 	friend class CCrawlNode;
 };
@@ -40,7 +40,7 @@ public:
 
 // Attributes
 public:
-	SOCKADDR_IN		m_pHost;
+	sockaddr_in		m_pHost;
 	int32_t				m_nType;
 	int32_t				m_nLeaves;
 	std::wstring			m_sNick;

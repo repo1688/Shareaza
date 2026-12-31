@@ -23,7 +23,7 @@ CDownloadWithExtras::~CDownloadWithExtras()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithExtras review file management
 
-BOOL CDownloadWithExtras::AddReview(IN_ADDR* pIP, int32_t nClientID, int32_t nRating, const wchar_t* pszUserName, const wchar_t* pszComment)
+BOOL CDownloadWithExtras::AddReview(in_addr* pIP, int32_t nClientID, int32_t nRating, const wchar_t* pszUserName, const wchar_t* pszComment)
 {
 	// If we have too may reviews, then exit
 	if ( m_nReviewCount > Settings.Downloads.MaxReviews )
@@ -109,14 +109,14 @@ void CDownloadWithExtras::DeleteReviews()
 }
 
 // Find a review given an IP
-CDownloadReview* CDownloadWithExtras::FindReview(IN_ADDR* pIP) const
+CDownloadReview* CDownloadWithExtras::FindReview(in_addr* pIP) const
 {
 	CDownloadReview *pReview = m_pReviewFirst;
 	if ( pIP == NULL ) return NULL;
 
 	while ( pReview )
 	{
-		if ( pReview->m_pUserIP.S_un.S_addr == pIP->S_un.S_addr )
+		if ( pReview->m_pUserIP.s_addr == pIP->s_addr )
 			return pReview;
 		pReview = pReview->m_pNext;
 	}
@@ -190,7 +190,7 @@ CDownloadReview::CDownloadReview(in_addr *pIP, int32_t nUserPicture, int32_t nRa
 	}
 	else
 	{
-		m_pUserIP.S_un.S_addr = 0;
+		m_pUserIP.s_addr = 0;
 	}
 }
 
@@ -206,7 +206,7 @@ CDownloadReview::~CDownloadReview()
 
 void CDownloadReview::ToXML(tinyxml2::XMLElement* pNode)
 {
-	(pNode)->SetAttribute( "ip", (uint32_t)m_pUserIP.S_un.S_addr );
+	(pNode)->SetAttribute( "ip", (uint32_t)m_pUserIP.s_addr );
 	(pNode)->SetAttribute( "userPicture", m_nUserPicture );
 	{ std::string strVal = Conv::Utf8( m_sUserName ); if ( !strVal.empty() ) (pNode)->SetAttribute( "userName", strVal.c_str() ); };
 	(pNode)->SetAttribute( "rating", m_nFileRating );
@@ -215,7 +215,7 @@ void CDownloadReview::ToXML(tinyxml2::XMLElement* pNode)
 
 void CDownloadReview::FromXML(const tinyxml2::XMLElement* pNode)
 {
-	m_pUserIP.S_un.S_addr = (ULONG)(uint32_t)(pNode)->UnsignedAttribute( "ip" );
+	m_pUserIP.s_addr = (ULONG)(uint32_t)(pNode)->UnsignedAttribute( "ip" );
 	m_nUserPicture = (int32_t)(pNode)->IntAttribute( "userPicture" );
 	m_sUserName = Conv::Wide( (pNode)->Attribute( "userName" ) );
 	m_nFileRating = (int32_t)(pNode)->IntAttribute( "rating" );

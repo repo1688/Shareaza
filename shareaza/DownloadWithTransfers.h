@@ -24,8 +24,8 @@ private:
 public:
 	bool		HasActiveTransfers() const;
 	uint32_t		GetTransferCount() const;
-	uint32_t		GetTransferCount(int32_t nState, const IN_ADDR* pAddress = NULL, uint32_t nLimit = 0) const;
-	QWORD		GetAmountDownloadedFrom(const IN_ADDR* pAddress) const;
+	uint32_t		GetTransferCount(int32_t nState, const in_addr* pAddress = NULL, uint32_t nLimit = 0) const;
+	QWORD		GetAmountDownloadedFrom(const in_addr* pAddress) const;
 	void		CloseTransfers();
 	uint32_t		GetAverageSpeed() const;
 	uint32_t		GetMeasuredSpeed() const;
@@ -42,7 +42,7 @@ private:
 
 // Inlines
 public:
-	inline bool ValidTransfer(const IN_ADDR* pAddress, const CDownloadTransfer* pTransfer) const;
+	inline bool ValidTransfer(const in_addr* pAddress, const CDownloadTransfer* pTransfer) const;
 	inline CDownloadTransfer* GetFirstTransfer() const { return m_pTransferFirst; }
 
 	friend class CDownloadTransfer; // AddTransfer && RemoveTransfer

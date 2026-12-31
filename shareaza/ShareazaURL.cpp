@@ -81,10 +81,10 @@ void CShareazaURL::Clear()
 	m_pTorrent = NULL;
 	m_sAddress.clear();
 	m_pAddress.s_addr		= 0;
-	IN6_SET_ADDR_UNSPECIFIED( &m_pAddressIPv6 );
+	RazaSetAddrUnspecified( &m_pAddressIPv6 );
 	m_nPort					= 0;
 	m_pServerAddress.s_addr = 0;
-	IN6_SET_ADDR_UNSPECIFIED( &m_pIPv6ServerAddress );
+	RazaSetAddrUnspecified( &m_pIPv6ServerAddress );
 	m_nServerPort			= 0;
 	m_sLogin.clear();
 	m_sPassword.clear();
@@ -279,7 +279,7 @@ BOOL CShareazaURL::ParseHTTP(const wchar_t* pszURL, BOOL bResolve)
 	}
 
 	BOOL bResult = 0;
-	SOCKADDR_IN6 pHost = {};
+	sockaddr_in6 pHost = {};
 	if ( bResult = IPv6FromString( m_sAddress.c_str(), &pHost ) )
 	{
 		m_pAddressIPv6 = pHost.sin6_addr;
@@ -291,7 +291,7 @@ BOOL CShareazaURL::ParseHTTP(const wchar_t* pszURL, BOOL bResolve)
 	}
 	else
 	{
-		SOCKADDR_IN saHost;
+		sockaddr_in saHost;
 
 		bResult = Network.Resolve( m_sAddress.c_str(), 80, &saHost, bResolve );
 
@@ -357,7 +357,7 @@ BOOL CShareazaURL::ParseHTTPS(const wchar_t* pszURL, BOOL bResolve)
 	}
 
 	BOOL bResult = 0;
-	SOCKADDR_IN6 pHost = {};
+	sockaddr_in6 pHost = {};
 	if (bResult = IPv6FromString( m_sAddress.c_str(), &pHost))
 	{
 		m_pAddressIPv6 = pHost.sin6_addr;
@@ -369,7 +369,7 @@ BOOL CShareazaURL::ParseHTTPS(const wchar_t* pszURL, BOOL bResolve)
 	}
 	else
 	{
-		SOCKADDR_IN saHost;
+		sockaddr_in saHost;
 
 		bResult = Network.Resolve( m_sAddress.c_str(), 443, &saHost, bResolve);
 
@@ -445,7 +445,7 @@ BOOL CShareazaURL::ParseFTP(const wchar_t* pszURL, BOOL bResolve, BOOL bFTPS)
 		}
 	}
 
-	SOCKADDR_IN saHost;
+	sockaddr_in saHost;
 
 	BOOL bResult = Network.Resolve( m_sAddress.c_str(), 21, &saHost, bResolve );
 
@@ -493,11 +493,11 @@ BOOL CShareazaURL::ParseED2KFTP(const wchar_t* pszURL, BOOL bResolve)
 	{
 		strHash = m_sAddress.substr( 0,  nSlash  );
 		m_sAddress = m_sAddress.substr( std::min( size_t(  nSlash + 1  ), m_sAddress.size() ) );
-		if ( std::swscanf( strHash.c_str(), L"%lu", &m_pAddress.S_un.S_addr ) != 1 ) return FALSE;
+		if ( std::swscanf( strHash.c_str(), L"%lu", &m_pAddress.s_addr ) != 1 ) return FALSE;
 		bPush = TRUE;
 	}
 
-	SOCKADDR_IN saHost;
+	sockaddr_in saHost;
 	BOOL bResult = Network.Resolve( m_sAddress.c_str(), protocolPorts[ PROTOCOL_ED2K ], &saHost, bResolve );
 
 	if ( bPush )
@@ -568,7 +568,7 @@ BOOL CShareazaURL::ParseDCHub(const wchar_t* pszURL, BOOL bResolve)
 		m_sName = URLDecode( strURL.c_str() );
 	}
 
-	SOCKADDR_IN saHost = {};
+	sockaddr_in saHost = {};
 	BOOL bResult = Network.Resolve( m_sAddress.c_str(), protocolPorts[ PROTOCOL_DC ], &saHost, bResolve );
 
 	m_pServerAddress	= saHost.sin_addr;
@@ -610,7 +610,7 @@ BOOL CShareazaURL::ParseBTC(const wchar_t* pszURL, BOOL bResolve)
 	if ( !m_oBTH.fromString( strURL.c_str() ) ) return FALSE;
 
 	BOOL bResult = 0;
-	SOCKADDR_IN6 pHost = {};
+	sockaddr_in6 pHost = {};
 	if ( bResult = IPv6FromString( m_sAddress.c_str(), &pHost ) )
 	{
 		m_pAddressIPv6 = pHost.sin6_addr;
@@ -622,7 +622,7 @@ BOOL CShareazaURL::ParseBTC(const wchar_t* pszURL, BOOL bResolve)
 	}
 	else
 	{
-		SOCKADDR_IN saHost = {};
+		sockaddr_in saHost = {};
 		bResult = Network.Resolve( m_sAddress.c_str(), protocolPorts[ PROTOCOL_BT ], &saHost, bResolve );
 
 		m_pAddress	= saHost.sin_addr;

@@ -13,31 +13,31 @@
 
 CKademlia Kademlia;
 
-BOOL CKademlia::Send(const SOCKADDR_IN* pHost, CEDPacket* pPacket)
+BOOL CKademlia::Send(const sockaddr_in* pHost, CEDPacket* pPacket)
 {
 	// TODO: Kademlia packets statistics
 
 	return Datagrams.Send( pHost, pPacket );
 }
 
-BOOL CKademlia::Send(const SOCKADDR_IN6* pHost, CEDPacket* pPacket)
+BOOL CKademlia::Send(const sockaddr_in6* pHost, CEDPacket* pPacket)
 {
 	// TODO: Kademlia packets statistics
 
 	return Datagrams.Send( pHost, pPacket );
 }
 
-BOOL CKademlia::Send(const SOCKADDR_IN* pHost, uint8_t nType)
+BOOL CKademlia::Send(const sockaddr_in* pHost, uint8_t nType)
 {
 	return Send( pHost, CEDPacket::New( nType, ED2K_PROTOCOL_KAD ) );
 }
 
-BOOL CKademlia::Send(const SOCKADDR_IN6* pHost, uint8_t nType)
+BOOL CKademlia::Send(const sockaddr_in6* pHost, uint8_t nType)
 {
 	return Send( pHost, CEDPacket::New( nType, ED2K_PROTOCOL_KAD ) );
 }
 
-BOOL CKademlia::Bootstrap(const SOCKADDR_IN* pHost, bool bKad2)
+BOOL CKademlia::Bootstrap(const sockaddr_in* pHost, bool bKad2)
 {
 	if ( bKad2 )
 	{
@@ -49,7 +49,7 @@ BOOL CKademlia::Bootstrap(const SOCKADDR_IN* pHost, bool bKad2)
 	}
 }
 
-BOOL CKademlia::Bootstrap(const SOCKADDR_IN6* pHost, bool bKad2)
+BOOL CKademlia::Bootstrap(const sockaddr_in6* pHost, bool bKad2)
 {
 	if ( bKad2 )
 	{
@@ -61,7 +61,7 @@ BOOL CKademlia::Bootstrap(const SOCKADDR_IN6* pHost, bool bKad2)
 	}
 }
 
-BOOL CKademlia::SendMyDetails(const SOCKADDR_IN* pHost, uint8_t nType, bool bKad2)
+BOOL CKademlia::SendMyDetails(const sockaddr_in* pHost, uint8_t nType, bool bKad2)
 {
 	CEDPacket* pPacket = CEDPacket::New( nType, ED2K_PROTOCOL_KAD );
 	if ( ! pPacket )
@@ -80,7 +80,7 @@ BOOL CKademlia::SendMyDetails(const SOCKADDR_IN* pHost, uint8_t nType, bool bKad
 	else
 	{
 		pPacket->Write( oGUID );
-		pPacket->WriteLongLE( Network.m_pHost.sin_addr.S_un.S_addr );
+		pPacket->WriteLongLE( Network.m_pHost.sin_addr.s_addr );
 		pPacket->WriteShortLE( htons( Network.m_pHost.sin_port ) );	// UDP
 		pPacket->WriteShortLE( htons( Network.m_pHost.sin_port ) );	// TCP
 		pPacket->WriteByte( 0 );
@@ -88,7 +88,7 @@ BOOL CKademlia::SendMyDetails(const SOCKADDR_IN* pHost, uint8_t nType, bool bKad
 	}
 }
 
-BOOL CKademlia::SendMyDetails(const SOCKADDR_IN6* pHost, uint8_t nType, bool bKad2)
+BOOL CKademlia::SendMyDetails(const sockaddr_in6* pHost, uint8_t nType, bool bKad2)
 {
 	CEDPacket* pPacket = CEDPacket::New( nType, ED2K_PROTOCOL_KAD );
 	if ( ! pPacket )
@@ -107,7 +107,7 @@ BOOL CKademlia::SendMyDetails(const SOCKADDR_IN6* pHost, uint8_t nType, bool bKa
 	else
 	{
 		pPacket->Write( oGUID );
-		pPacket->Write( &Network.m_pHostIPv6.sin6_addr, sizeof( IN6_ADDR ) );
+		pPacket->Write( &Network.m_pHostIPv6.sin6_addr, sizeof( in6_addr ) );
 		pPacket->WriteShortLE( htons( Network.m_pHostIPv6.sin6_port ) );	// UDP
 		pPacket->WriteShortLE( htons( Network.m_pHostIPv6.sin6_port ) );	// TCP
 		pPacket->WriteByte( 0 );
@@ -115,7 +115,7 @@ BOOL CKademlia::SendMyDetails(const SOCKADDR_IN6* pHost, uint8_t nType, bool bKa
 	}
 }
 
-BOOL CKademlia::OnPacket(const SOCKADDR_IN* pHost, CEDPacket* pPacket)
+BOOL CKademlia::OnPacket(const sockaddr_in* pHost, CEDPacket* pPacket)
 {
 	pPacket->SmartDump( pHost, TRUE, FALSE );
 
@@ -180,10 +180,10 @@ BOOL CKademlia::OnPacket(const SOCKADDR_IN* pHost, CEDPacket* pPacket)
 	return FALSE;
 }
 
-BOOL CKademlia::OnPacket_KADEMLIA_BOOTSTRAP_RES(const SOCKADDR_IN* pHost, CEDPacket* pPacket)
+BOOL CKademlia::OnPacket_KADEMLIA_BOOTSTRAP_RES(const sockaddr_in* pHost, CEDPacket* pPacket)
 {
 	Hashes::Guid oGUID;
-	IN_ADDR pAddress;
+	in_addr pAddress;
 	uint16_t nUDPPort, nTCPPort;
 	uint16_t nCount;
 
@@ -217,10 +217,10 @@ BOOL CKademlia::OnPacket_KADEMLIA_BOOTSTRAP_RES(const SOCKADDR_IN* pHost, CEDPac
 	return TRUE;
 }
 
-BOOL CKademlia::OnPacket_KADEMLIA2_BOOTSTRAP_RES(const SOCKADDR_IN* pHost, CEDPacket* pPacket)
+BOOL CKademlia::OnPacket_KADEMLIA2_BOOTSTRAP_RES(const sockaddr_in* pHost, CEDPacket* pPacket)
 {
 	Hashes::Guid oGUID;
-	IN_ADDR pAddress;
+	in_addr pAddress;
 	uint16_t nUDPPort, nTCPPort;
 	uint8_t nVersion;
 	uint16_t nCount;
@@ -275,12 +275,12 @@ BOOL CKademlia::OnPacket_KADEMLIA2_BOOTSTRAP_RES(const SOCKADDR_IN* pHost, CEDPa
 	return TRUE;
 }
 
-BOOL CKademlia::OnPacket_KADEMLIA2_PING(const SOCKADDR_IN* pHost, CEDPacket* /*pPacket*/)
+BOOL CKademlia::OnPacket_KADEMLIA2_PING(const sockaddr_in* pHost, CEDPacket* /*pPacket*/)
 {
 	return Send( pHost, KADEMLIA2_PONG ); 
 }
 
-BOOL CKademlia::OnPacket_KADEMLIA2_PONG(const SOCKADDR_IN* /*pHost*/, CEDPacket* /*pPacket*/)
+BOOL CKademlia::OnPacket_KADEMLIA2_PONG(const sockaddr_in* /*pHost*/, CEDPacket* /*pPacket*/)
 {
 	// TODO: Implement Kademlia Pong packet handling
 

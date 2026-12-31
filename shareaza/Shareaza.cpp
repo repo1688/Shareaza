@@ -1,10 +1,4 @@
 #include "StdAfx.h"
-#if defined(_WIN32)
-#include <shellapi.h>
-#include <shlobj.h>
-#else
-#include <sys/file.h>
-#endif
 #include "Shareaza.h"
 
 #include "BTClients.h"
@@ -89,11 +83,11 @@ void CRazaCommandLineInfo::ParseParam(const wchar_t* pszParam, BOOL bFlag, BOOL 
 
 void CRazaCommandLineInfo::ParseParamFlag(const char* pszParam)
 {
-	if ( lstrcmpA( pszParam, "pt" ) == 0 )
+	if ( std::strcmp( pszParam, "pt" ) == 0 )
 		m_nShellCommand = FilePrintTo;
-	else if ( lstrcmpA( pszParam, "p" ) == 0 )
+	else if ( std::strcmp( pszParam, "p" ) == 0 )
 		m_nShellCommand = FilePrint;
-	else if ( _strnicmp( pszParam, "RestartByRestartManager", 23 ) == 0 )
+	else if ( RazaStrNICmp( pszParam, "RestartByRestartManager", 23 ) == 0 )
 	{
 		std::wstring strParam( WideFromAscii( pszParam ) );
 		if ( strParam.length() == 23 + 36 )
@@ -101,16 +95,16 @@ void CRazaCommandLineInfo::ParseParamFlag(const char* pszParam)
 			m_nShellCommand = RestartByRestartManager;
 		}
 	}
-	else if ( lstrcmpA( pszParam, "ddenoshow" ) == 0 )
+	else if ( std::strcmp( pszParam, "ddenoshow" ) == 0 )
 		m_nShellCommand = FileDDENoShow;
-	else if ( lstrcmpA( pszParam, "dde" ) == 0 )
+	else if ( std::strcmp( pszParam, "dde" ) == 0 )
 		m_nShellCommand = FileDDE;
-	else if ( _stricmp( pszParam, "Embedding" ) == 0 )
+	else if ( RazaStrICmp( pszParam, "Embedding" ) == 0 )
 	{
 		m_bRunEmbedded = TRUE;
 		m_bShowSplash = FALSE;
 	}
-	else if ( _stricmp( pszParam, "Automation" ) == 0 )
+	else if ( RazaStrICmp( pszParam, "Automation" ) == 0 )
 	{
 		m_bRunAutomated = TRUE;
 		m_bShowSplash = FALSE;
@@ -194,7 +188,8 @@ void CShareazaCommandLineInfo::ParseParam(const wchar_t* pszParam, BOOL bFlag, B
 // CShareazaApp 不再继承 CWinApp，改为普通类
 
 CShareazaApp		theApp;
-OSVERSIONINFOEX		Windows = { sizeof( OSVERSIONINFOEX ) };
+int32_t				g_nArgc = 0;
+wchar_t**			g_pArgv = NULL;
 SYSTEM_INFO			System = {};
 
 /////////////////////////////////////////////////////////////////////////////
@@ -208,54 +203,31 @@ CShareazaApp::CShareazaApp()
 	,	m_bHashing				( false )
 	,	m_bIsVistaOrNewer		( false )
 	,	m_bLimitedConnections	( false )
-	,	m_pRegisterApplicationRestart( NULL )
 	,	m_hMainWakeup								( NULL )
 	,	m_bShutdownRequested						( false )
 	,	m_bSanityRequested							( false )
 
 {
 	m_hMainWakeup = RazaCreateEvent( true, false );
-	// Determine the version of Windows
-	OSVERSIONINFOEX osvi = { sizeof( osvi ) };
-	const uint64_t dwlMajorMinorPack = VerSetConditionMask( VerSetConditionMask( VerSetConditionMask( 0, VER_MAJORVERSION, VER_GREATER_EQUAL ),
-		VER_MINORVERSION, VER_GREATER_EQUAL ), VER_SERVICEPACKMAJOR, VER_GREATER_EQUAL );
-
-	// Windows Vista
-	osvi.dwMajorVersion = 6;
-	osvi.dwMinorVersion = 0;
-	m_bIsVistaOrNewer = VerifyVersionInfo( &osvi, VER_MAJORVERSION | VER_MINORVERSION | VER_SERVICEPACKMAJOR, dwlMajorMinorPack ) != FALSE;
+	// Determine the OS version capabilities through the unified platform base
+	m_bIsVistaOrNewer = RazaIsOsAtLeast( 6, 0, 0 );
 
 	// Half-Open limit from Windows XP SP2 to Windows Vista SP1
 	bool bCanBeRegistryPatched = false;
-	osvi.dwMajorVersion = 5;
-	osvi.dwMinorVersion = 1;
-	osvi.wServicePackMajor = 2;
-	if ( VerifyVersionInfo( &osvi, VER_MAJORVERSION | VER_MINORVERSION | VER_SERVICEPACKMAJOR, dwlMajorMinorPack ) )
+	if ( RazaIsOsAtLeast( 5, 1, 2 ) )
 	{
-		// >= Windows XP SP2
-		osvi.dwMajorVersion = 6;
-		osvi.dwMinorVersion = 0;
-		osvi.wServicePackMajor = 2;
-		if ( VerifyVersionInfo( &osvi, VER_MAJORVERSION | VER_MINORVERSION | VER_SERVICEPACKMAJOR, dwlMajorMinorPack ) )
-			// >= Windows Vista SP2
-			bCanBeRegistryPatched = true;
-		else
-			// < Windows Vista SP2
-			m_bLimitedConnections = true;
+		if ( RazaIsOsAtLeast( 6, 0, 2 ) ) bCanBeRegistryPatched = true;
+		else m_bLimitedConnections = true;
 	}
-	// No limit on Windows Server
-	osvi.wProductType = VER_NT_WORKSTATION;
-	if ( ! VerifyVersionInfo( &osvi, VER_PRODUCT_TYPE, VerSetConditionMask( 0, VER_PRODUCT_TYPE, VER_EQUAL ) ) )
-	{
-		m_bLimitedConnections = false;
-	}
+	// No limit on non-workstation systems
+	if ( ! RazaIsWorkstation() ) m_bLimitedConnections = false;
 	// 不再读取 HKLM 注册表判断连接数限制，统一使用系统版本默认判断
 	(void)bCanBeRegistryPatched;
 
-	GetSystemInfo( (SYSTEM_INFO*)&System );
+	RazaGetSystemInfo( &System );
 
-	ZeroMemory( m_nVersion, sizeof( m_nVersion ) );
-	ZeroMemory( m_pBTVersion, sizeof( m_pBTVersion ) );
+	std::memset( m_nVersion, 0,  sizeof( m_nVersion ) );
+	std::memset( m_pBTVersion, 0,  sizeof( m_pBTVersion ) );
 
 }
 
@@ -263,12 +235,9 @@ CShareazaApp::~CShareazaApp()
 {
 	if ( m_pMutex != RazaInvalidMutex )
 	{
-#if defined(_WIN32)
-		CloseHandle( m_pMutex );
-#else
-		::flock( m_pMutex, LOCK_UN );
-		::close( m_pMutex );
-#endif
+		RazaCloseFile( m_pMutex );
+		RazaDeleteFile( ( GetShareazaAppDataPath() + L"\\Shareaza.lock" ).c_str() );
+		m_pMutex = RazaInvalidMutex;
 	}
 }
 
@@ -297,9 +266,6 @@ BOOL CShareazaApp::InitInstance()
 		return FALSE;
 	}
 
-	if ( m_pRegisterApplicationRestart )
-		m_pRegisterApplicationRestart( L"-nowarn", 0 );
-
 	ShowStartupText();
 
 #if ! RELEASE_BUILD
@@ -326,7 +292,7 @@ BOOL CShareazaApp::InitInstance()
 		if ( ! Settings.Library.SafeExecute.size() )
 		{
 			std::wstring sTypeFilter;
-			static const const wchar_t* szTypes[] =
+			static const wchar_t* szTypes[] =
 			{
 				CSchema::uriArchive,
 				CSchema::uriAudio,
@@ -462,27 +428,27 @@ int32_t CShareazaApp::ExitInstance()
 BOOL CShareazaApp::ParseCommandLine()
 {
 	// MFC 移除 phase 0：自己遍历命令行参数，代替 CWinApp::ParseCommandLine
-	// MFC 版只是遍历 __argc/__wargv，对每个参数调 ParseParam——和我们一样。
+	// MFC 版只是遍历 argc/argv，对每个参数调 ParseParam——和我们一样。
 	// CWinApp::ParseCommandLine( m_cmdInfo );
 	m_cmdInfo.ParseParam( NULL, FALSE, TRUE );
 
 	// 预扫描 -destdir/-dest <folder>：从参数序列中剥离，避免文件夹被当成文件名。
 	std::vector< int32_t > oArgs;
-	for ( int32_t i = 1 ; i < __argc ; i++ )
+	for ( int32_t i = 1 ; i < g_nArgc ; i++ )
 	{
-		if ( ! RazaStrICmp( __wargv[i], L"-destdir" ) ||
-			 ! RazaStrICmp( __wargv[i], L"--destdir" ) ||
-			 ! RazaStrICmp( __wargv[i], L"-dest" ) )
+		if ( ! RazaStrICmp( g_pArgv[i], L"-destdir" ) ||
+			 ! RazaStrICmp( g_pArgv[i], L"--destdir" ) ||
+			 ! RazaStrICmp( g_pArgv[i], L"-dest" ) )
 		{
-			if ( i + 1 < __argc )
-				m_cmdInfo.m_sDestDir = __wargv[ ++i ];
+			if ( i + 1 < g_nArgc )
+				m_cmdInfo.m_sDestDir = g_pArgv[ ++i ];
 			continue;
 		}
 		oArgs.push_back( i );
 	}
 	for ( size_t k = 0 ; k < oArgs.size() ; k++ )
 	{
-		const wchar_t* pszArg = __wargv[ oArgs[ k ] ];
+		const wchar_t* pszArg = g_pArgv[ oArgs[ k ] ];
 		const BOOL bFlag = ( pszArg[0] == L'-' || pszArg[0] == L'/' );
 		// MFC 的 ParseParam 收到的是去掉前导 '-' 或 '/' 之后的参数名
 		m_cmdInfo.ParseParam( bFlag ? pszArg + 1 : pszArg, bFlag, ( k + 1 == oArgs.size() ) );
@@ -495,41 +461,57 @@ BOOL CShareazaApp::ParseCommandLine()
 	BOOL bFirst = FALSE;
 	for (;;)
 	{
-#if defined(_WIN32)
-		m_pMutex = CreateMutex( NULL, FALSE, L"Global\\Shareaza" );
-		if ( m_pMutex != NULL )
-		{
-			if ( GetLastError() == ERROR_ALREADY_EXISTS )
-			{
-				CloseHandle( m_pMutex );
-				m_pMutex = NULL;
-			}
-			else
-				// We are first!
-				bFirst = TRUE;
-		}
-		// else Probably mutex created in another user's session
-#else
-		// POSIX single-instance advisory lock: fd kept open for process lifetime.
-		const std::string sLockPath = RazaUtf16ToUtf8( GetShareazaAppDataPath().c_str() ) + "/Shareaza.lock";
-		int hLock = ::open( sLockPath.c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600 );
+		// Unified single-instance PID lock file (libuv, no OS-specific mutex).
+		const std::wstring sLockPath = GetShareazaAppDataPath() + L"\\Shareaza.lock";
+		const std::string sLockUtf8 = RazaUtf16ToUtf8( sLockPath.c_str() );
+		uv_fs_t oReq = {};
+		int hLock = uv_fs_open( nullptr, &oReq, sLockUtf8.c_str(),
+			UV_FS_O_CREAT | UV_FS_O_EXCL | UV_FS_O_RDWR, 0600, nullptr );
+		uv_fs_req_cleanup( &oReq );
 		if ( hLock >= 0 )
 		{
-			if ( ::flock( hLock, LOCK_EX | LOCK_NB ) == 0 )
-			{
-				m_pMutex = hLock;
-				bFirst = TRUE;
-			}
-			else
-				::close( hLock );
+			const std::string sPid = std::to_string( uv_os_getpid() );
+			uv_buf_t oBuf = uv_buf_init( const_cast< char* >( sPid.c_str() ),
+				static_cast< unsigned int >( sPid.size() ) );
+			uv_fs_t oWrite = {};
+			uv_fs_write( nullptr, &oWrite, hLock, &oBuf, 1, 0, nullptr );
+			uv_fs_req_cleanup( &oWrite );
+			m_pMutex = hLock;
+			bFirst = TRUE;
 		}
-#endif
+		else
+		{
+			// Check whether the recorded owner process is still alive.
+			uv_fs_t oOpen = {};
+			const int hExisting = uv_fs_open( nullptr, &oOpen, sLockUtf8.c_str(), UV_FS_O_RDONLY, 0, nullptr );
+			uv_fs_req_cleanup( &oOpen );
+			int nOwnerPid = -1;
+			if ( hExisting >= 0 )
+			{
+				char szBuf[ 64 ] = {};
+				uv_buf_t oBuf = uv_buf_init( szBuf, sizeof( szBuf ) - 1 );
+				uv_fs_t oRead = {};
+				const int64_t nRead = uv_fs_read( nullptr, &oRead, hExisting, &oBuf, 1, 0, nullptr );
+				uv_fs_req_cleanup( &oRead );
+				RazaCloseFile( hExisting );
+				if ( nRead > 0 )
+				{
+					szBuf[ nRead ] = '\0';
+					nOwnerPid = atoi( szBuf );
+				}
+			}
+			if ( nOwnerPid <= 0 || uv_kill( nOwnerPid, 0 ) < 0 )
+			{
+				RazaDeleteFile( sLockPath.c_str() );
+				continue;
+			}
+		}
 
 		if ( ! m_cmdInfo.m_bWait || bFirst )
 			break;
 
 		// Wait for first instance exit
-		Sleep( 250 );
+		RazaSleep( 250 );
 	}
 
 	if ( ! m_cmdInfo.m_sTask.empty() )
@@ -566,7 +548,7 @@ BOOL CShareazaApp::ParseCommandLine()
 
 	if ( m_cmdInfo.m_bWait )
 		// Wait for other instance complete exit
-		Sleep( 1000 );
+		RazaSleep( 1000 );
 
 	// Continue Shareaza execution
 	return TRUE;
@@ -598,32 +580,30 @@ std::wstring GetShareazaAppDataPath()
 	if ( ! s_strAppData.empty() )
 		return s_strAppData;
 
-	wchar_t szExe[ MAX_PATH ] = {};
-	GetModuleFileName( NULL, szExe, MAX_PATH );
-	std::wstring strDir( szExe );
-	int32_t nSlash = strDir.rfind(  RazaPathSep  );
-	if ( nSlash >= 0 )
+	std::wstring strDir = RazaGetModuleFileName();
+	const size_t nSlash = RazaFindPathSep( strDir );
+	if ( nSlash != std::wstring::npos )
 		strDir = strDir.substr( 0,  nSlash  );
 
 	// 从可执行文件目录向上查找包含 Data 与 reg.xml 的 AppData 目录
 	std::wstring strCur = strDir;
-	for ( int32_t i = 0 ; i < 6 ; i++ )
+	for ( int32_t i = 0 ; i < 8 ; i++ )
 	{
-		std::wstring strCandidate = strCur + L"\\AppData";
-		if ( PathFileExists( ( strCandidate + L"\\Data" ).c_str() ) &&
-			 PathFileExists( ( strCandidate + L"\\reg.xml" ).c_str() ) )
+		const std::wstring strCandidate = RazaJoinPath( strCur, L"AppData" );
+		if ( RazaPathFileExists( RazaJoinPath( strCandidate, L"Data" ).c_str() ) &&
+			 RazaPathFileExists( RazaJoinPath( strCandidate, L"reg.xml" ).c_str() ) )
 		{
 			s_strAppData = strCandidate;
 			return s_strAppData;
 		}
 
-		int32_t nPos = strCur.rfind(  RazaPathSep  );
-		if ( nPos < 0 )
+		const size_t nPos = RazaFindPathSep( strCur );
+		if ( nPos == std::wstring::npos )
 			break;
 		strCur = strCur.substr( 0,  nPos  );
 	}
 
-	s_strAppData = strDir + L"\\..\\..\\AppData";
+	s_strAppData = RazaJoinPath( strDir, L".." ) + RazaPathSep + L".." + RazaPathSep + L"AppData";
 	return s_strAppData;
 }
 
@@ -681,7 +661,7 @@ BOOL CShareazaApp::OpenImport(const wchar_t* lpszFileName, BOOL bDoIt)
 BOOL CShareazaApp::OpenInternetShortcut(const wchar_t* lpszFileName, BOOL bDoIt)
 {
 	std::wstring sURL;
-	BOOL bResult = ( GetPrivateProfileString( L"InternetShortcut", L"URL",
+	BOOL bResult = ( RazaGetPrivateProfileString( L"InternetShortcut", L"URL",
 		L"", ( sURL.resize( std::max( size_t( MAX_PATH ), sURL.size() ) ), &sURL[0] ), MAX_PATH, lpszFileName ) > 3 );
 	sURL.resize( wcslen( sURL.c_str() ) );
 	if ( ! bResult || sURL.empty() )
@@ -741,10 +721,8 @@ BOOL CShareazaApp::OpenDownload(const wchar_t* lpszFileName, BOOL bDoIt)
 		return TRUE;
 
 	std::wstring strFileName = lpszFileName;
-	GetLongPathName( lpszFileName, ( strFileName.resize( std::max( size_t( MAX_PATH * 2 ), strFileName.size() ) ), &strFileName[0] ), MAX_PATH * 2 );
-	strFileName.resize( wcslen( strFileName.c_str() ) );
 
-	const std::wstring strSDName = PathFindFileName( strFileName.c_str() );
+	const std::wstring strSDName = RazaPathFindFileName( strFileName.c_str() );
 
 	std::unique_lock< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
@@ -759,7 +737,7 @@ BOOL CShareazaApp::OpenDownload(const wchar_t* lpszFileName, BOOL bDoIt)
 			if ( pDownload->Save( TRUE ) )
 			{
 				// Rename old file
-				::MoveFileEx( ( RazaLongPathPrefix + strFileName ).c_str(), ( RazaLongPathPrefix + strFileName + L".sav" ).c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH );
+				RazaMoveFileReplace(( strFileName ).c_str(), ( strFileName + L".sav" ).c_str());
 
 			}
 		}
@@ -773,32 +751,12 @@ BOOL CShareazaApp::OpenDownload(const wchar_t* lpszFileName, BOOL bDoIt)
 
 void CShareazaApp::InitResources()
 {
-	// Get .exe-file name
-	GetModuleFileName( NULL, ( m_strBinaryPath.resize( std::max( size_t( MAX_PATH ), m_strBinaryPath.size() ) ), &m_strBinaryPath[0] ), MAX_PATH );
-	m_strBinaryPath.resize( MAX_PATH );
-
-	// Load version from .exe-file properties
-	m_nVersion[0] = m_nVersion[1] = m_nVersion[2] = m_nVersion[3] = 0;
-	uint32_t dwSize;
-	dwSize = GetFileVersionInfoSize( m_strBinaryPath.c_str(), (LPDWORD)&dwSize );
-	if ( dwSize )
-	{
-		if ( uint8_t* pBuffer = new uint8_t[ dwSize ] )
-		{
-			if ( GetFileVersionInfo( m_strBinaryPath.c_str(), NULL, dwSize, pBuffer ) )
-			{
-				VS_FIXEDFILEINFO* pTable;
-				if ( VerQueryValue( pBuffer, L"\\", (VOID**)&pTable, (UINT*)&dwSize ) )
-				{
-					m_nVersion[0] = (uint16_t)( pTable->dwFileVersionMS >> 16 );
-					m_nVersion[1] = (uint16_t)( pTable->dwFileVersionMS & 0xFFFF );
-					m_nVersion[2] = (uint16_t)( pTable->dwFileVersionLS >> 16 );
-					m_nVersion[3] = (uint16_t)( pTable->dwFileVersionLS & 0xFFFF );
-				}
-			}
-			delete [] pBuffer;
-		}
-	}
+	// Get .exe-file name and version (single source shared by both platforms).
+	m_strBinaryPath = RazaGetModuleFileName();
+	m_nVersion[0] = 2;
+	m_nVersion[1] = 7;
+	m_nVersion[2] = 10;
+	m_nVersion[3] = 6;
 
 	m_sVersion = std::format( L"{}.{}.{}.{}", 
 		m_nVersion[0],  m_nVersion[1], 
@@ -806,19 +764,14 @@ void CShareazaApp::InitResources()
 
 	m_sVersionLong = m_sVersion +
 #ifdef _DEBUG
-		L" Debug"
+		( sizeof( void* ) == 8 ? L" Debug 64-bit" : L" Debug 32-bit" )
 #else
-		L" Release"
-#endif
-#ifdef _WIN64
-		L" 64-bit"
-#else
-		L" 32-bit"
+		( sizeof( void* ) == 8 ? L" Release 64-bit" : L" Release 32-bit" )
 #endif
 #ifdef LAN_MODE
 		L" LAN"
 #endif
-		L" (commit " STRINGIZE(__REVISION__) L" of " STRINGIZE(__REVISION_DATE__) L")";
+		+ L" (commit " STRINGIZE(__REVISION__) L" of " STRINGIZE(__REVISION_DATE__) L")";
 
 	m_sSmartAgent = L"iShareaza";
 	m_sSmartAgent += L" ";
@@ -828,12 +781,6 @@ void CShareazaApp::InitResources()
 	m_pBTVersion[ 1 ] = BT_ID2;
 	m_pBTVersion[ 2 ] = (uint8_t)m_nVersion[ 0 ];
 	m_pBTVersion[ 3 ] = (uint8_t)m_nVersion[ 1 ];
-
-	// Get pointers to some functions that require Windows Vista or greater
-	if ( HMODULE hKernel32 = GetModuleHandle( L"kernel32.dll" ) )
-	{
-		(FARPROC&)m_pRegisterApplicationRestart = GetProcAddress( hKernel32, "RegisterApplicationRestart" );
-	}
 
 	// 深度去 GUI 阶段 3：单实例 IPC 已改为受当前用户 ACL 保护的命名管道，
 	// 不再需要 ChangeWindowMessageFilter 放行低完整性进程的 WM_COPYDATA/WM_CLOSE。
@@ -892,30 +839,6 @@ void CShareazaApp::ShowStartupText()
 			wprintf( L"%s\n", strLine.c_str() + 1 );
 	}
 
-	std::wstring strCPU;
-	strCPU = std::format( L"\n{} x CPU. Features:",  System.dwNumberOfProcessors  );
-	if ( Machine::SupportsMMX() )
-		strCPU += L" MMX";
-	if ( Machine::SupportsSSE() )
-		strCPU += L" SSE";
-	if ( Machine::SupportsSSE2() )
-		strCPU += L" SSE2";
-	if ( Machine::SupportsSSE3() )
-		strCPU += L" SSE3";
-	if ( Machine::SupportsSSSE3() )
-		strCPU += L" SSSE3";
-	if ( Machine::SupportsSSE41() )
-		strCPU += L" SSE4.1";
-	if ( Machine::SupportsSSE42() )
-		strCPU += L" SSE4.2";
-	if ( Machine::SupportsSSE4A() )
-		strCPU += L" SSE4A";
-	if ( Machine::SupportsSSE5() )
-		strCPU += L" SSE5";
-	if ( Machine::Supports3DNOW() )
-		strCPU += L" 3DNow";
-	if ( Machine::Supports3DNOWEXT() )
-		strCPU += L" 3DNowExt";
 
 }
 
@@ -930,62 +853,13 @@ void CShareazaApp::SplashStep(const wchar_t* pszMessage, int32_t /*nMax*/, bool 
 
 std::wstring GetErrorString(uint32_t dwError)
 {
-	wchar_t* MessageBuffer = NULL;
-	std::wstring strMessage;
-	if ( FormatMessage (
-		FORMAT_MESSAGE_ALLOCATE_BUFFER |
-		FORMAT_MESSAGE_IGNORE_INSERTS |
-		FORMAT_MESSAGE_FROM_SYSTEM,
-		NULL, dwError, 0, (wchar_t*)&MessageBuffer, 0, NULL ) )
-	{
-		strMessage = MessageBuffer;
-		strMessage.erase( 0, strMessage.find_first_not_of( L" \t\r\n" ) ), strMessage.erase( strMessage.find_last_not_of( L" \t\r\n" ) + 1 );
-		LocalFree( MessageBuffer );
-		return strMessage;
-	}
-
-	static const wchar_t* const szModules [] =
-	{
-		L"netapi32.dll",
-		L"netmsg.dll",
-		L"ntdll.dll",
-		L"ntdsbmsg.dll",
-		NULL
-	};
-	for ( int32_t i = 0; szModules[ i ]; i++ )
-	{
-		HMODULE hModule = LoadLibraryEx( szModules[ i ], NULL, LOAD_LIBRARY_AS_DATAFILE );
-		if ( hModule )
-		{
-			uint32_t bResult = FormatMessage(
-				FORMAT_MESSAGE_ALLOCATE_BUFFER |
-				FORMAT_MESSAGE_IGNORE_INSERTS |
-				FORMAT_MESSAGE_FROM_HMODULE,
-				hModule, dwError, 0, (wchar_t*)&MessageBuffer, 0, NULL );
-			FreeLibrary( hModule );
-			if ( bResult )
-			{
-				strMessage = MessageBuffer;
-				strMessage.erase( 0, strMessage.find_first_not_of( L" \t\r\n" ) ), strMessage.erase( strMessage.find_last_not_of( L" \t\r\n" ) + 1 );
-				LocalFree( MessageBuffer );
-				return strMessage;
-			}
-		}
-	}
-	return std::wstring();
+	const char* pszText = uv_strerror( uv_translate_sys_error( static_cast< int >( dwError ) ) );
+	return pszText ? RazaUtf8ToUtf16( pszText ) : std::wstring();
 }
 
 BOOL IsRunAsAdmin()
 {
-	BOOL bIsRunAsAdmin = FALSE;
-	PSID pAdministratorsGroup = NULL;
-	SID_IDENTIFIER_AUTHORITY NtAuthority = SECURITY_NT_AUTHORITY;
-	if ( AllocateAndInitializeSid( &NtAuthority, 2, SECURITY_BUILTIN_DOMAIN_RID, DOMAIN_ALIAS_RID_ADMINS, 0, 0, 0, 0, 0, 0, &pAdministratorsGroup ) )
-	{
-		CheckTokenMembership( NULL, pAdministratorsGroup, &bIsRunAsAdmin );
-		FreeSid( pAdministratorsGroup );
-	}
-	return bIsRunAsAdmin;
+	return RazaIsRunAsAdmin() ? TRUE : FALSE;
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -1038,7 +912,7 @@ uint32_t TimeFromString(const wchar_t* pszTime)
 	time_t tGMT = mktime( &pTime ), tSub;
 	tm pGM = {};
 	if ( tGMT == -1 ||
-		gmtime_s( &pGM, &tGMT ) != 0 ||
+		RazaGmtime( &pGM, &tGMT ) != 0 ||
 		( tSub = mktime( &pGM ) ) == -1 )
 	{
 		return 0;
@@ -1051,7 +925,7 @@ std::wstring TimeToString(time_t tVal)
 {
 	tm time = {};
 	std::wstring str;
-	if ( gmtime_s( &time, &tVal ) == 0 )
+	if ( RazaGmtime( &time, &tVal ) == 0 )
 	{
 		str = std::format( L"{:04}-{:02}-{:02}T{:02}:{:02}Z", 
 			time.tm_year + 1900,  time.tm_mon + 1,  time.tm_mday, 
@@ -1091,7 +965,7 @@ BOOL TimeFromString(const wchar_t* pszTime, FILETIME* pTime)
 	if ( std::swscanf( psz, L"%i", &nTemp ) != 1 ) return FALSE;
 	pOut.wMinute = uint16_t( nTemp );
 
-	return SystemTimeToFileTime( &pOut, pTime );
+	return RazaSystemTimeToFileTime( &pOut, pTime );
 }
 
 std::wstring	TimeToString(FILETIME* pTime)
@@ -1099,7 +973,7 @@ std::wstring	TimeToString(FILETIME* pTime)
 	SYSTEMTIME pOut;
 	std::wstring str;
 
-	FileTimeToSystemTime( pTime, &pOut );
+	RazaFileTimeToSystemTime( pTime, &pOut );
 
 	str = std::format( L"{:04}-{:02}-{:02}T{:02}:{:02}Z", 
 		pOut.wYear,  pOut.wMonth,  pOut.wDay, 
@@ -1145,133 +1019,36 @@ std::wstring SafeFilename(std::wstring strName, bool bPath)
 
 BOOL CreateDirectory(const wchar_t* szPath)
 {
-#if defined(_WIN32)
-	std::wstring strDir = szPath;
-
-	uint32_t dwAttr = ( strDir.length() == 2 ) ?
-		// Disk only
-		GetFileAttributes( ( std::wstring( RazaLongPathPrefix ) + strDir + L"\\" ).c_str() ) :
-		// Normal directory
-		GetFileAttributes( ( std::wstring( RazaLongPathPrefix ) + strDir ).c_str() );
-	if ( ( dwAttr != INVALID_FILE_ATTRIBUTES ) &&
-		( dwAttr & FILE_ATTRIBUTE_DIRECTORY ) )
-		return TRUE;
-
-	for ( int32_t nStart = 3; ; )
+	if ( ! szPath || ! szPath[ 0 ] )
 	{
-		int32_t nSlash = strDir.find(  RazaPathSep, nStart  );
-		if ( ( nSlash == -1 ) || ( nSlash == strDir.length() - 1 ) )
-			break;
-		std::wstring strSubDir( strDir.substr( 0,  nSlash + 1  ) );
-		dwAttr = GetFileAttributes( ( std::wstring( RazaLongPathPrefix ) + strSubDir ).c_str() );
-		if ( ( dwAttr == INVALID_FILE_ATTRIBUTES ) ||
-			! ( dwAttr & FILE_ATTRIBUTE_DIRECTORY ) )
-			if ( ! CreateDirectory( ( std::wstring( RazaLongPathPrefix ) + strSubDir ).c_str(), NULL ) )
-				return FALSE;
-		nStart = nSlash + 1;
+		RazaSetLastError( static_cast< uint32_t >( UV_EINVAL ) );
+		return FALSE;
 	}
-	return CreateDirectory( ( std::wstring( RazaLongPathPrefix ) + szPath ).c_str(), NULL );
-#else
-	// POSIX recursive mkdir, native UTF-8 path; no "\\?\" prefix.
-	const std::string sUtf8 = RazaUtf16ToUtf8( szPath );
-	if ( sUtf8.empty() ) return FALSE;
-	struct stat st = {};
-	if ( ::stat( sUtf8.c_str(), &st ) == 0 )
-		return S_ISDIR( st.st_mode ) ? TRUE : FALSE;
-	std::string sPartial;
-	for ( size_t i = 0 ; i < sUtf8.size() ; ++i )
-	{
-		if ( sUtf8[ i ] != '/' && i + 1 != sUtf8.size() ) continue;
-		sPartial.assign( sUtf8, 0, i + 1 );
-		if ( sPartial.empty() || sPartial == "/" ) continue;
-		if ( ::mkdir( sPartial.c_str(), 0755 ) != 0 && errno != EEXIST )
-			return FALSE;
-	}
-	return TRUE;
-#endif
+	const uint32_t dwAttr = RazaGetFileAttributes( szPath );
+	if ( dwAttr != RazaAttrInvalid && ( dwAttr & RazaAttrDirectory ) ) return TRUE;
+	const int nResult = RazaMakePath( szPath );
+	if ( nResult < 0 ) RazaSetLastError( static_cast< uint32_t >( -nResult ) );
+	return nResult == 0 ? TRUE : FALSE;
 }
 
 BOOL DeleteFileEx(const wchar_t* szFileName, BOOL bShared, BOOL bToRecycleBin, BOOL bEnableDelayed)
 {
-#if ! defined(_WIN32)
-	// POSIX unlink; no "\\?\" prefix, no Shell recycle bin, no delayed deletion.
-	( void )bToRecycleBin; ( void )bEnableDelayed;
+	( void )bToRecycleBin;
+	if ( ! szFileName || ! szFileName[ 0 ] ) return FALSE;
 	if ( bShared ) theApp.OnRename( szFileName, NULL );
-	const std::string sUtf8 = RazaUtf16ToUtf8( szFileName );
-	struct stat st = {};
-	if ( ::lstat( sUtf8.c_str(), &st ) == 0 && ! S_ISDIR( st.st_mode ) )
+	const uint32_t dwAttr = RazaGetFileAttributes( szFileName );
+	if ( dwAttr == RazaAttrInvalid ) return TRUE;
+	if ( dwAttr & RazaAttrDirectory ) return FALSE;
+	if ( RazaDeleteFile( szFileName ) != 0 )
 	{
-		if ( ::unlink( sUtf8.c_str() ) != 0 )
-			return FALSE;
-	}
-	return TRUE;
-#endif
-	// Should be double zeroed long path
-	std::wstring strFileName = std::wstring( RazaLongPathPrefix ) + szFileName;
-	BOOL bLong;
-	uint32_t len = GetLongPathName( strFileName.c_str(), NULL, 0 );
-	if ( len )
-	{
-		bLong = TRUE;
-	}
-	else
-	{
-		len = lstrlen( strFileName.c_str() );
-		bLong = FALSE;
-	}
-	std::vector< wchar_t > szPath( len + 1 );
-	if ( szPath.empty() )
+		if ( bEnableDelayed )
+		{
+			const std::wstring sJob = std::format( L"{}{}", bShared, bToRecycleBin );
+			theApp.WriteProfileString( L"Delete", szFileName, sJob.c_str() );
+		}
 		return FALSE;
-	if ( bLong )
-	{
-		GetLongPathName( strFileName.c_str(), szPath.data(), len );
 	}
-	else
-	{
-		lstrcpy( szPath.data(), strFileName.c_str() );
-	}
-	szPath[ len ] = 0;
-
-	if ( bShared )
-	{
-		// Stop uploads
-		theApp.OnRename( szPath.data() + 4, NULL );
-	}
-
-	uint32_t dwAttr = GetFileAttributes( szPath.data() );
-	if ( ( dwAttr != INVALID_FILE_ATTRIBUTES ) &&		// Filename exist
-		( dwAttr & FILE_ATTRIBUTE_DIRECTORY ) == 0 )	// Not a folder
-	{
-		if ( bToRecycleBin )
-		{
-			SHFILEOPSTRUCT sfo = {};
-			sfo.hwnd = GetDesktopWindow();
-			sfo.wFunc = FO_DELETE;
-			sfo.pFrom = szPath.data() + 4;
-			sfo.fFlags = FOF_ALLOWUNDO | FOF_FILESONLY | FOF_NORECURSION | FOF_NO_UI;
-			SHFileOperation( &sfo );
-		}
-		else
-			DeleteFile( szPath.data() );
-
-		dwAttr = GetFileAttributes( szPath.data() );
-		if ( dwAttr != INVALID_FILE_ATTRIBUTES )
-		{
-			// File still exist
-			if ( bEnableDelayed )
-			{
-				// Set delayed deletion
-				std::wstring sJob;
-				sJob = std::format( L"{}{}",  bShared,  bToRecycleBin  );
-				theApp.WriteProfileString( L"Delete", szPath.data() + 4, sJob.c_str() );
-			}
-			return FALSE;
-		}
-	}
-
-	// Cancel delayed deletion (if any)
-	theApp.WriteProfileString( L"Delete", szPath.data() + 4, NULL );
-
+	theApp.WriteProfileString( L"Delete", szFileName, NULL );
 	return TRUE;
 }
 
@@ -1306,8 +1083,8 @@ const HttpResponse& HttpPageResponse(HttpPage nPage)
 
 bool MarkFileAsDownload(const std::wstring& sFilename)
 {
-#if ! defined(_WIN32)
-	// NTFS Zone.Identifier alternate data stream has no POSIX equivalent.
+#if ! RAZA_HAS_ADS
+	// Alternate data streams are a filesystem capability, not an OS API choice.
 	( void )sFilename;
 	return false;
 #endif
@@ -1315,75 +1092,61 @@ bool MarkFileAsDownload(const std::wstring& sFilename)
 
 	if ( Settings.Library.MarkFileAsDownload )
 	{
-		// Temporary clear R/O attribute
-		BOOL bChanged = FALSE;
-		uint32_t dwOrigAttr = GetFileAttributes( ( std::wstring( RazaLongPathPrefix ) + sFilename ).c_str() );
-		if ( dwOrigAttr != INVALID_FILE_ATTRIBUTES && ( dwOrigAttr & FILE_ATTRIBUTE_READONLY ) )
-			bChanged = SetFileAttributes( ( std::wstring( RazaLongPathPrefix ) + sFilename ).c_str(), dwOrigAttr & ~FILE_ATTRIBUTE_READONLY );
+		const uint32_t dwOrigAttr = RazaGetFileAttributes( sFilename.c_str() );
+		const BOOL bChanged = ( dwOrigAttr != RazaAttrInvalid && ( dwOrigAttr & RazaAttrReadonly ) )
+			? RazaSetFileAttributes( sFilename.c_str(), dwOrigAttr & ~RazaAttrReadonly ) : FALSE;
 
-		HANDLE hStream = CreateFile( ( std::wstring( RazaLongPathPrefix ) + sFilename + L":Zone.Identifier" ).c_str(),
-			GENERIC_WRITE,
-			FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
-			OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
+		const std::wstring sStream = sFilename + L":Zone.Identifier";
+		RazaFileHandle hStream = RazaOpenWrite( sStream.c_str() );
+		RazaCloseFile( hStream );
 
-		if ( hStream == INVALID_HANDLE_VALUE )
+		if ( hStream == RazaInvalidFile )
 		{
-			HANDLE hFile = CreateFile( ( std::wstring( RazaLongPathPrefix ) + sFilename ).c_str(), GENERIC_WRITE,
-				FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
-				OPEN_EXISTING,
-				FILE_ATTRIBUTE_NORMAL | FILE_FLAG_BACKUP_SEMANTICS, NULL );
-
-			if ( hFile != INVALID_HANDLE_VALUE )
+			RazaFileHandle hFile = RazaOpenReadWrite( sFilename.c_str() );
+			if ( hFile != RazaInvalidFile )
 			{
-				hStream = CreateFile( ( std::wstring( RazaLongPathPrefix ) + sFilename + L":Zone.Identifier" ).c_str(),
-					GENERIC_WRITE,
-					FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-					NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL );
-				CloseHandle( hFile );
+				RazaCloseFile( hFile );
+				hStream = RazaOpenWrite( sStream.c_str() );
 			}
 		}
 
-		if ( hStream != INVALID_HANDLE_VALUE )
+		if ( hStream != RazaInvalidFile )
 		{
-			uint32_t dwWritten = 0;
-			bSuccess = ( WriteFile( hStream, "[ZoneTransfer]\r\nZoneID=3\r\n", 26,
-				(LPDWORD)&dwWritten, NULL ) && dwWritten == 26 );
-			CloseHandle( hStream );
+			const char szZone[] = "[ZoneTransfer]\r\nZoneID=3\r\n";
+			bSuccess = ( RazaWriteFile( hStream, szZone, sizeof( szZone ) - 1, 0 )
+				== static_cast< int64_t >( sizeof( szZone ) - 1 ) );
+			RazaCloseFile( hStream );
 		}
 		else
-			TRACE( "MarkFileAsDownload() : CreateFile \"%s\" error %d\n", AnsiEncode(sFilename.c_str()).c_str(), GetLastError() );
+			TRACE( "MarkFileAsDownload() : open ADS error %d\n", RazaGetLastError() );
 
 		if ( bChanged )
-			SetFileAttributes( ( std::wstring( RazaLongPathPrefix ) + sFilename ).c_str(), dwOrigAttr );
+			RazaSetFileAttributes( sFilename.c_str(), dwOrigAttr );
 	}
 	return bSuccess;
 }
 
 bool LoadGUID(const std::wstring& sFilename, Hashes::Guid& oGUID)
 {
-#if ! defined(_WIN32)
-	// NTFS ":Shareaza.GUID" alternate data stream has no POSIX equivalent.
+#if ! RAZA_HAS_ADS
 	( void )sFilename; ( void )oGUID;
 	return false;
 #endif
 	bool bSuccess = false;
 	if ( Settings.Library.UseFolderGUID )
 	{
-		HANDLE hFile = CreateFile( ( std::wstring( RazaLongPathPrefix ) + sFilename + L":Shareaza.GUID" ).c_str(),
-			GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-			NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
-		if ( hFile != INVALID_HANDLE_VALUE )
+		RazaFileHandle hFile = RazaOpenRead( ( sFilename + L":Shareaza.GUID" ).c_str() );
+		if ( hFile != RazaInvalidFile )
 		{
 			Hashes::Guid oTmpGUID;
-			uint32_t dwReaded = 0;
-			bSuccess = ( ReadFile( hFile, &*oTmpGUID.begin(), oTmpGUID.byteCount,
-				(LPDWORD)&dwReaded, NULL ) && dwReaded == oTmpGUID.byteCount );
+			bSuccess = ( RazaReadFile( hFile, &*oTmpGUID.begin(), oTmpGUID.byteCount, 0 )
+				== static_cast< int64_t >( oTmpGUID.byteCount ) );
 			if ( bSuccess )
 			{
 				oTmpGUID.validate();
 				oGUID = oTmpGUID;
 			}
-			CloseHandle( hFile );
+			RazaCloseFile( hFile );
 		}
 	}
 	return bSuccess;
@@ -1391,8 +1154,7 @@ bool LoadGUID(const std::wstring& sFilename, Hashes::Guid& oGUID)
 
 bool SaveGUID(const std::wstring& sFilename, const Hashes::Guid& oGUID)
 {
-#if ! defined(_WIN32)
-	// NTFS ":Shareaza.GUID" alternate data stream has no POSIX equivalent.
+#if ! RAZA_HAS_ADS
 	( void )sFilename; ( void )oGUID;
 	return false;
 #endif
@@ -1403,44 +1165,33 @@ bool SaveGUID(const std::wstring& sFilename, const Hashes::Guid& oGUID)
 		if ( LoadGUID( sFilename, oCurrentGUID ) && oCurrentGUID == oGUID )
 			return true;
 
-		// Temporary clear R/O attribute
-		BOOL bChanged = FALSE;
-		uint32_t dwOrigAttr = GetFileAttributes( ( std::wstring( RazaLongPathPrefix ) + sFilename ).c_str() );
-		if ( dwOrigAttr != 0xffffffff && ( dwOrigAttr & FILE_ATTRIBUTE_READONLY ) )
-			bChanged = SetFileAttributes( ( std::wstring( RazaLongPathPrefix ) + sFilename ).c_str(), dwOrigAttr & ~FILE_ATTRIBUTE_READONLY );
+		const uint32_t dwOrigAttr = RazaGetFileAttributes( sFilename.c_str() );
+		const BOOL bChanged = ( dwOrigAttr != RazaAttrInvalid && ( dwOrigAttr & RazaAttrReadonly ) )
+			? RazaSetFileAttributes( sFilename.c_str(), dwOrigAttr & ~RazaAttrReadonly ) : FALSE;
 
-		HANDLE hStream = CreateFile( ( std::wstring( RazaLongPathPrefix ) + sFilename + L":Shareaza.GUID" ).c_str(),
-			GENERIC_WRITE,
-			FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
-			OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
+		const std::wstring sStream = sFilename + L":Shareaza.GUID";
+		RazaFileHandle hStream = RazaOpenWrite( sStream.c_str() );
+		RazaCloseFile( hStream );
 
-		if ( hStream == INVALID_HANDLE_VALUE )
+		if ( hStream == RazaInvalidFile )
 		{
-			HANDLE hFile = CreateFile( ( std::wstring( RazaLongPathPrefix ) + sFilename ).c_str(), GENERIC_WRITE,
-				FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
-				OPEN_EXISTING,
-				FILE_ATTRIBUTE_NORMAL | FILE_FLAG_BACKUP_SEMANTICS, NULL );
-
-			if ( hFile != INVALID_HANDLE_VALUE )
+			RazaFileHandle hFile = RazaOpenReadWrite( sFilename.c_str() );
+			if ( hFile != RazaInvalidFile )
 			{
-				hStream = CreateFile( ( std::wstring( RazaLongPathPrefix ) + sFilename + L":Shareaza.GUID" ).c_str(),
-					GENERIC_WRITE,
-					FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-					NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL );
-				CloseHandle( hFile );
+				RazaCloseFile( hFile );
+				hStream = RazaOpenWrite( sStream.c_str() );
 			}
 		}
 
-		if ( hStream != INVALID_HANDLE_VALUE )
+		if ( hStream != RazaInvalidFile )
 		{
-			uint32_t dwWritten = 0;
-			bSuccess = ( WriteFile( hStream, &*oGUID.begin(), oGUID.byteCount,
-				(LPDWORD)&dwWritten, NULL ) && dwWritten == oGUID.byteCount );
-			CloseHandle( hStream );
+			bSuccess = ( RazaWriteFile( hStream, &*oGUID.begin(), oGUID.byteCount, 0 )
+				== static_cast< int64_t >( oGUID.byteCount ) );
+			RazaCloseFile( hStream );
 		}
 
 		if ( bChanged )
-			SetFileAttributes( ( std::wstring( RazaLongPathPrefix ) + sFilename ).c_str(), dwOrigAttr );
+			RazaSetFileAttributes( sFilename.c_str(), dwOrigAttr );
 	}
 	return bSuccess;
 }
@@ -1603,24 +1354,9 @@ INT_PTR MsgBox(const wchar_t* lpszText, UINT nType)
 
 static BOOL PrepareTargetFolder(std::wstring& strDir)
 {
-	if ( strDir.empty() )
-		return FALSE;
-
-	wchar_t szFull[ MAX_PATH * 4 ];
-	uint32_t nFull = ::GetFullPathName( strDir.c_str(), std::size( szFull ), szFull, NULL );
-	if ( nFull > 0 && nFull < std::size( szFull ) )
-		strDir = szFull;
-
-	while ( strDir.length() > 3 &&
-		( strDir[  strDir.length() - 1  ] == RazaPathSep ||
-		  strDir[  strDir.length() - 1  ] == L'/' ) )
-		strDir = strDir.substr( 0,  strDir.length() - 1  );
-
-	if ( ::PathIsDirectory( strDir.c_str() ) )
-		return TRUE;
-
-	int32_t nError = ::SHCreateDirectoryEx( NULL, strDir.c_str(), NULL );
-	return ( nError == ERROR_SUCCESS || nError == ERROR_ALREADY_EXISTS || nError == ERROR_FILE_EXISTS );
+	if ( strDir.empty() ) return FALSE;
+	if ( RazaPathIsDirectory( strDir.c_str() ) ) return TRUE;
+	return RazaMakePath( strDir.c_str() ) == 0;
 }
 
 static BOOL AddParsedDownload(CShareazaURL* pURL, const wchar_t* pszDestDir)
@@ -1709,26 +1445,14 @@ static std::wstring NativeStringFromAnsiOrUtf8(const char* pszText)
 	if ( pszText == NULL || *pszText == 0 )
 		return strResult;
 
-	const int32_t nLength = (int32_t)strlen( pszText );
-	UINT nCodePage = CP_UTF8;
-	uint32_t nFlags = MB_ERR_INVALID_CHARS;
-	int32_t nWide = ::MultiByteToWideChar( nCodePage, nFlags, pszText, nLength, NULL, 0 );
-	if ( nWide <= 0 )
-	{
-		nCodePage = CP_ACP;
-		nFlags = 0;
-		nWide = ::MultiByteToWideChar( nCodePage, nFlags, pszText, nLength, NULL, 0 );
-	}
-	if ( nWide <= 0 )
-		return strResult;
-
-	wchar_t* pszBuf = ( strResult.resize( std::max( size_t( nWide ), strResult.size() ) ), &strResult[0] );
-	::MultiByteToWideChar( nCodePage, nFlags, pszText, nLength, pszBuf, nWide );
-	strResult.resize( nWide );
+	const int32_t nLength = static_cast< int32_t >( strlen( pszText ) );
+	strResult = RazaUtf8ToUtf16( pszText, nLength, true );
+	if ( strResult.empty() )
+		strResult = RazaUtf8ToUtf16( pszText, nLength, false );
 	return strResult;
 }
 
-extern "C" __declspec(dllexport) BOOL AddDownload(const char* url, const char* destdir)
+extern "C" BOOL AddDownload(const char* url, const char* destdir)
 {
 	if ( url == NULL || *url == 0 )
 		return FALSE;
@@ -1748,40 +1472,31 @@ extern "C" __declspec(dllexport) BOOL AddDownload(const char* url, const char* d
 //
 // 调用序列：InitInstance() → Run()（内部自己会在 WM_QUIT 时调 ExitInstance）
 
-static BOOL WINAPI ConsoleCtrlHandler(DWORD dwCtrlType)
+static void RazaSignalHandler(int /*nSignal*/)
 {
-	// 深度去 GUI 阶段 4：无窗口后由控制台/会话信号接管优雅退出，
-	// 保证保存序列与 libuv/IPC 清理仍能执行（替代原 WM_ENDSESSION/WM_CLOSE）。
-	switch ( dwCtrlType )
-	{
-	case CTRL_C_EVENT:
-	case CTRL_BREAK_EVENT:
-	case CTRL_CLOSE_EVENT:
-	case CTRL_LOGOFF_EVENT:
-	case CTRL_SHUTDOWN_EVENT:
-		theApp.RequestShutdown();
-		return TRUE;
-	}
-	return FALSE;
+	theApp.RequestShutdown();
 }
 
-int wmain(int32_t /*argc*/, wchar_t** /*argv*/)
+int main(int32_t argc, char** argv)
 {
-	// MFC 移除阶段 6：原 AfxWinInit 仅做错误模式设置与 MFC 模块/线程状态初始化。
-	// MFC 全局态已不再使用，模块/资源句柄统一由 ::GetModuleHandle( NULL ) 获取；
-	// 这里只保留原 AfxWinInit 的错误模式设置（避免 Windows 弹出系统错误框）。
-	::SetErrorMode( ::SetErrorMode( 0 ) | SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX );
+	std::vector< std::wstring > oWideArgs;
+	oWideArgs.reserve( argc );
+	for ( int32_t i = 0; i < argc; ++i )
+		oWideArgs.push_back( RazaUtf8ToUtf16( argv[ i ] ) );
+	std::vector< wchar_t* > oArgvPtrs;
+	oArgvPtrs.reserve( argc );
+	for ( std::wstring& sArg : oWideArgs )
+		oArgvPtrs.push_back( const_cast< wchar_t* >( sArg.c_str() ) );
+	g_nArgc = argc;
+	g_pArgv = oArgvPtrs.data();
 	setvbuf( stdout, NULL, _IONBF, 0 );	// 无缓冲日志：便于无界面模式下实时查看状态
-	::SetConsoleCtrlHandler( ConsoleCtrlHandler, TRUE );
+	std::signal( SIGINT, RazaSignalHandler );
+	std::signal( SIGTERM, RazaSignalHandler );
 
 	const int32_t nResult = theApp.InitInstance() ? theApp.Run() : theApp.ExitInstance();
 
 	// 所有持久化已在 ExitInstance 完成。跳过 CRT 全局析构：
 	// 后台线程超时结束时可能遗留 std::mutex 锁，全局对象析构会与之死锁，
 	// 使无界面进程在退出后仍挂起直至门禁强杀。资源由 OS 直接回收。
-#if defined(_WIN32)
-	::ExitProcess( (UINT)nResult );
-#else
-	::_exit( nResult );
-#endif
+	std::_Exit( nResult );
 }

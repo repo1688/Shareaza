@@ -90,7 +90,7 @@ public:
 	static CXMLElement*	FromString(const wchar_t* pszXML, BOOL bHeader = FALSE, std::wstring* pEncoding = NULL);
 	static CXMLElement* FromBytes(uint8_t* pByte, uint32_t nByte, BOOL bHeader = FALSE);
 	static CXMLElement* FromFile(const wchar_t* pszPath, BOOL bHeader = FALSE);
-	static CXMLElement* FromFile(HANDLE hFile, BOOL bHeader = FALSE);
+	static CXMLElement* FromFile(RazaFileHandle hFile, BOOL bHeader = FALSE);
 };
 
 

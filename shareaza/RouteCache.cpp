@@ -63,7 +63,7 @@ BOOL CRouteCache::Add(const Hashes::Guid& oGUID, const CNeighbour* pNeighbour)
 	return TRUE;
 }
 
-BOOL CRouteCache::Add(const Hashes::Guid& oGUID, const SOCKADDR* pEndpoint)
+BOOL CRouteCache::Add(const Hashes::Guid& oGUID, const sockaddr* pEndpoint)
 {
 	if ( CRouteCacheItem* pItem = Lookup( oGUID ) )
 	{
@@ -71,9 +71,9 @@ BOOL CRouteCache::Add(const Hashes::Guid& oGUID, const SOCKADDR* pEndpoint)
 		if ( pEndpoint )
 		{	
 			if ( pEndpoint->sa_family == AF_INET6 )
-				pItem->m_pEndpointIPv6 =  *(SOCKADDR_IN6*) pEndpoint;
+				pItem->m_pEndpointIPv6 =  *(sockaddr_in6*) pEndpoint;
 			else
-				pItem->m_pEndpoint = *(SOCKADDR_IN*) pEndpoint;
+				pItem->m_pEndpoint = *(sockaddr_in*) pEndpoint;
 		}
 		return FALSE;
 	}
@@ -94,7 +94,7 @@ BOOL CRouteCache::Add(const Hashes::Guid& oGUID, const SOCKADDR* pEndpoint)
 
 CRouteCacheItem* CRouteCache::Add(const Hashes::Guid& oGUID,		// GUID of node
 								  const CNeighbour* pNeighbour,		// pointer to CNeighbour for Destination of GUID
-								  const SOCKADDR* pEndpoint,		// pointer to SOCKADDR structure containing Destination
+								  const sockaddr* pEndpoint,		// pointer to sockaddr structure containing Destination
 								  uint64_t tAdded)						// Time the node added ( TickCount )
 {
 	if ( m_pRecent->IsFull() )
@@ -109,7 +109,7 @@ CRouteCacheItem* CRouteCache::Add(const Hashes::Guid& oGUID,		// GUID of node
 	return m_pRecent->Add( oGUID, pNeighbour, pEndpoint, tAdded );
 }
 
-CRouteCacheItem* CRouteCache::Lookup(const Hashes::Guid& oGUID, CNeighbour** ppNeighbour, SOCKADDR_IN* pEndpoint, SOCKADDR_IN6* pEndpointIPv6)
+CRouteCacheItem* CRouteCache::Lookup(const Hashes::Guid& oGUID, CNeighbour** ppNeighbour, sockaddr_in* pEndpoint, sockaddr_in6* pEndpointIPv6)
 {
 	CRouteCacheItem* pItem = m_pRecent->Find( oGUID );
 
@@ -120,8 +120,8 @@ CRouteCacheItem* CRouteCache::Lookup(const Hashes::Guid& oGUID, CNeighbour** ppN
 		if ( pItem == NULL )
 		{
 			if ( ppNeighbour ) *ppNeighbour = NULL;
-			if ( pEndpoint ) ZeroMemory( pEndpoint, sizeof(SOCKADDR_IN) );
-			if ( pEndpointIPv6 ) ZeroMemory( pEndpointIPv6, sizeof(SOCKADDR_IN6) );
+			if ( pEndpoint ) std::memset( pEndpoint, 0,  sizeof(sockaddr_in) );
+			if ( pEndpointIPv6 ) std::memset( pEndpointIPv6, 0,  sizeof(sockaddr_in6) );
 
 			return NULL;
 		}
@@ -134,11 +134,11 @@ CRouteCacheItem* CRouteCache::Lookup(const Hashes::Guid& oGUID, CNeighbour** ppN
 		// thus need to copy data member of CRouteCacheItem if it is in m_pHistory, before it gets deleted.
 		Hashes::Guid oTempGUID( pItem->m_oGUID);
 		CNeighbour* pTempNeighbour = const_cast<CNeighbour*>(pItem->m_pNeighbour);
-		SOCKADDR_IN pTempEndPoint = pItem->m_pEndpoint;
-		SOCKADDR_IN6 pTempEndPointIPv6 = pItem->m_pEndpointIPv6;
+		sockaddr_in pTempEndPoint = pItem->m_pEndpoint;
+		sockaddr_in6 pTempEndPointIPv6 = pItem->m_pEndpointIPv6;
 		uint64_t tTempAddTime = pItem->m_tAdded;
 
-		pItem = Add( oTempGUID, pTempNeighbour, pTempEndPoint.sin_addr.s_addr ? (SOCKADDR*)&pTempEndPoint : (SOCKADDR*)&pTempEndPointIPv6, tTempAddTime );
+		pItem = Add( oTempGUID, pTempNeighbour, pTempEndPoint.sin_addr.s_addr ? (sockaddr*)&pTempEndPoint : (sockaddr*)&pTempEndPointIPv6, tTempAddTime );
 	}
 
 	if ( ppNeighbour ) *ppNeighbour = (CNeighbour*)pItem->m_pNeighbour;
@@ -198,7 +198,7 @@ CRouteCacheItem* CRouteCacheTable::Find(const Hashes::Guid& oGUID)
 	return NULL;
 }
 
-CRouteCacheItem* CRouteCacheTable::Add(const Hashes::Guid& oGUID, const CNeighbour* pNeighbour, const SOCKADDR* pEndpoint, uint64_t nTime)
+CRouteCacheItem* CRouteCacheTable::Add(const Hashes::Guid& oGUID, const CNeighbour* pNeighbour, const sockaddr* pEndpoint, uint64_t nTime)
 {
 	if ( m_nUsed == m_nBuffer || ! m_pFree ) return NULL;
 	
@@ -223,9 +223,9 @@ CRouteCacheItem* CRouteCacheTable::Add(const Hashes::Guid& oGUID, const CNeighbo
 	if ( pEndpoint )
 	{	
 		if ( pEndpoint->sa_family == AF_INET6 )
-			pItem->m_pEndpointIPv6 =  * (SOCKADDR_IN6*) pEndpoint;
+			pItem->m_pEndpointIPv6 =  * (sockaddr_in6*) pEndpoint;
 		else
-			pItem->m_pEndpoint = * (SOCKADDR_IN*)pEndpoint;
+			pItem->m_pEndpoint = * (sockaddr_in*)pEndpoint;
 	}
 
 	if ( ! m_nUsed++ )
@@ -298,7 +298,7 @@ void CRouteCacheTable::Resize(uint32_t nSize)
 		}
 	}
 
-	ZeroMemory( m_pHash, sizeof( m_pHash ) );
+	std::memset( m_pHash, 0,  sizeof( m_pHash ) );
 
 	m_pFree		= m_pBuffer;
 	m_nUsed		= 0;

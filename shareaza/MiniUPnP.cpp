@@ -88,6 +88,7 @@ void CMiniUPnP::OnRun()
 				case 2:
 					break;
 				default:
+					break;
 				}
 
 				result = UPNP_GetExternalIPAddress( m_sControlURL.c_str(), m_sServiceType.c_str(), externalIPAddress );
@@ -146,7 +147,7 @@ void CMiniUPnP::OnRun()
 							}
 						}
 
-						Sleep( 200 );
+						RazaSleep( 200 );
 
 						// Change port to random
 						nPort = Network.RandomPort();

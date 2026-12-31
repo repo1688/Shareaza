@@ -83,9 +83,9 @@ void CGProfile::CreateBT()
 {
 	// Convert Gnutella GUID (128 bits) to BitTorrent GUID (160 bits)
 	Hashes::BtGuid tmp_bt;
-	CopyMemory( &tmp_bt[0], &((Hashes::Guid)oGUID)[0], ((Hashes::Guid)oGUID).byteCount );
+	std::memcpy( &tmp_bt[0], &((Hashes::Guid)oGUID)[0], ((Hashes::Guid)oGUID).byteCount );
 	for ( size_t nByte = ((Hashes::Guid)oGUID).byteCount ; nByte < tmp_bt.byteCount ; nByte++ )
-		tmp_bt[ nByte ] = GetRandomNum( uint8_t(0), uint8_t(_UI8_MAX) );
+		tmp_bt[ nByte ] = GetRandomNum( uint8_t(0), std::numeric_limits< uint8_t >::max() );
 	
 	Verify( tmp_bt.validate() );
 	oGUIDBT.Assign( tmp_bt );
@@ -126,16 +126,14 @@ BOOL CGProfile::Load()
 
 BOOL CGProfile::Save()
 {
-	HANDLE hFile = CreateFileW( ( Settings.General.UserPath + L"\\Data\\Profile.xml" ).c_str(),
-		GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL );
-	if ( hFile == INVALID_HANDLE_VALUE )
+	RazaFileHandle hFile = RazaOpenWrite( ( Settings.General.UserPath + L"\\Data\\Profile.xml" ).c_str() );
+	if ( hFile == RazaInvalidFile )
 		return FALSE;
 
-	std::string strUTF8 = UTF8Encode( m_pXML->ToString( TRUE, TRUE ) );
-	DWORD dwWritten = 0;
-	BOOL bOk = WriteFile( hFile, strUTF8.c_str(), (DWORD)strUTF8.length(), &dwWritten, NULL ) &&
-		dwWritten == strUTF8.length();
-	CloseHandle( hFile );
+	const std::string strUTF8 = UTF8Encode( m_pXML->ToString( TRUE, TRUE ) );
+	const int64_t nWritten = RazaWriteFile( hFile, strUTF8.data(), strUTF8.length(), -1 );
+	RazaCloseFile( hFile );
+	const BOOL bOk = ( nWritten == static_cast< int64_t >( strUTF8.length() ) );
 
 	return bOk;
 }
@@ -244,9 +242,8 @@ CG2Packet* CGProfile::CreateAvatar() const
 	if ( strPath.empty() )
 		return NULL;
 
-	HANDLE hFile = CreateFileW( strPath.c_str(), GENERIC_READ, 0, NULL,
-		OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
-	if ( hFile == INVALID_HANDLE_VALUE )
+	RazaFileHandle hFile = RazaOpenRead( strPath.c_str() );
+	if ( hFile == RazaInvalidFile )
 		return NULL;
 
 	int32_t nPos = strPath.rfind(  '\\'  );
@@ -260,17 +257,15 @@ CG2Packet* CGProfile::CreateAvatar() const
 	pPacket->WritePacket( G2_PACKET_NAME, pPacket->GetStringLen( strPath.c_str() ) );
 	pPacket->WriteString( strPath.c_str(), FALSE );
 
-	LARGE_INTEGER liSize = {};
-	GetFileSizeEx( hFile, &liSize );
-	DWORD dwSize = (DWORD)liSize.QuadPart;
+	const int64_t nSize = RazaGetFileSizeHandle( hFile );
+	const DWORD dwSize = nSize > 0 ? static_cast< DWORD >( nSize ) : 0;
 	pPacket->WritePacket( G2_PACKET_BODY, dwSize );
 	if ( LPBYTE pBody = pPacket->WriteGetPointer( dwSize ) )
 	{
-		DWORD dwRead = 0;
-		if ( ! ReadFile( hFile, pBody, dwSize, &dwRead, NULL ) )
-			CRazaFileException::ThrowOsError( GetLastError() );
+		if ( RazaReadFile( hFile, pBody, dwSize, -1 ) < 0 )
+			CRazaFileException::ThrowOsError( RazaGetLastError() );
 	}
-	CloseHandle( hFile );
+	RazaCloseFile( hFile );
 
 	return pPacket;
 }

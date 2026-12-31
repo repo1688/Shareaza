@@ -129,7 +129,7 @@ bool CEDClients::PushTo(uint32_t nClientID, uint16_t nClientPort)
 //////////////////////////////////////////////////////////////////////
 // CEDClients connection setup
 
-CEDClient* CEDClients::Connect(uint32_t nClientID, uint16_t nClientPort, IN_ADDR* pServerAddress, uint16_t nServerPort, const Hashes::Guid& oGUID)
+CEDClient* CEDClients::Connect(uint32_t nClientID, uint16_t nClientPort, in_addr* pServerAddress, uint16_t nServerPort, const Hashes::Guid& oGUID)
 {
 	CEDClient* pClient = NULL;
 
@@ -155,7 +155,7 @@ CEDClient* CEDClients::Connect(uint32_t nClientID, uint16_t nClientPort, IN_ADDR
 		}
 		else
 		{
-			if ( Security.IsDenied( (IN_ADDR*)&nClientID ) )
+			if ( Security.IsDenied( (in_addr*)&nClientID ) )
 				return NULL;
 
 			pClient = GetByID( nClientID, NULL, oGUID );
@@ -174,24 +174,24 @@ CEDClient* CEDClients::Connect(uint32_t nClientID, uint16_t nClientPort, IN_ADDR
 //////////////////////////////////////////////////////////////////////
 // CEDClients find by client ID and/or GUID
 
-CEDClient* CEDClients::GetByIP(const IN_ADDR* pAddress) const
+CEDClient* CEDClients::GetByIP(const in_addr* pAddress) const
 {
 	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	for ( CEDClient* pClient = m_pFirst ; pClient ; pClient = pClient->m_pEdNext )
 	{
-		if ( pClient->m_pHost.sin_addr.S_un.S_addr == pAddress->S_un.S_addr )
+		if ( pClient->m_pHost.sin_addr.s_addr == pAddress->s_addr )
 			return pClient;
 	}
 
 	return NULL;
 }
 
-CEDClient* CEDClients::GetByID(uint32_t nClientID, IN_ADDR* pServer, const Hashes::Guid& oGUID) const
+CEDClient* CEDClients::GetByID(uint32_t nClientID, in_addr* pServer, const Hashes::Guid& oGUID) const
 {
 	for ( CEDClient* pClient = m_pFirst ; pClient ; pClient = pClient->m_pEdNext )
 	{
-		if ( pServer && pClient->m_pServer.sin_addr.S_un.S_addr != pServer->S_un.S_addr )
+		if ( pServer && pClient->m_pServer.sin_addr.s_addr != pServer->s_addr )
 			continue;
 
 		if ( pClient->m_nClientID == nClientID )
@@ -367,7 +367,7 @@ BOOL CEDClients::OnAccept(CConnection* pConnection)
 //////////////////////////////////////////////////////////////////////
 // CEDClients process UDP Packets
 
-BOOL CEDClients::OnPacket(const SOCKADDR_IN* pHost, CEDPacket* pPacket)
+BOOL CEDClients::OnPacket(const sockaddr_in* pHost, CEDPacket* pPacket)
 {
 	pPacket->SmartDump( pHost, TRUE, FALSE );
 
@@ -453,7 +453,7 @@ BOOL CEDClients::OnPacket(const SOCKADDR_IN* pHost, CEDPacket* pPacket)
 	return TRUE;
 }
 
-BOOL CEDClients::OnServerStatus(const SOCKADDR_IN* pHost, CEDPacket* pPacket)
+BOOL CEDClients::OnServerStatus(const sockaddr_in* pHost, CEDPacket* pPacket)
 {
 	uint32_t nLen = pPacket->GetRemaining();
 	if ( nLen < 4 )
@@ -538,7 +538,7 @@ BOOL CEDClients::OnServerStatus(const SOCKADDR_IN* pHost, CEDPacket* pPacket)
 	return TRUE;
 }
 
-BOOL CEDClients::OnServerSearchResult(const SOCKADDR_IN* pHost, CEDPacket* pPacket)
+BOOL CEDClients::OnServerSearchResult(const sockaddr_in* pHost, CEDPacket* pPacket)
 {
 	std::lock_guard< decltype(HostCache.eDonkey.m_pSection) > oLock( HostCache.eDonkey.m_pSection );
 
@@ -548,7 +548,7 @@ BOOL CEDClients::OnServerSearchResult(const SOCKADDR_IN* pHost, CEDPacket* pPack
 		return FALSE;
 	}
 
-	SOCKADDR_IN pAddress = {};
+	sockaddr_in pAddress = {};
 	pAddress.sin_addr = pServer->m_pAddress;
 	pAddress.sin_port = htons( pServer->m_nPort + 4 );
 

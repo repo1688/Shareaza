@@ -32,25 +32,25 @@ public:
 	void			Clear();
 	int32_t				GetCount() const;
 	bool			PushTo(uint32_t nClientID, uint16_t nClientPort);
-	CEDClient*		GetByIP(const IN_ADDR* pAddress) const;
+	CEDClient*		GetByIP(const in_addr* pAddress) const;
 	// Connect to new or known eD2K-client (nClientPort and nServerPort must be in host byte order)
-	CEDClient*		Connect(uint32_t nClientID, uint16_t nClientPort, IN_ADDR* pServerAddress, uint16_t nServerPort, const Hashes::Guid& oGUID);
+	CEDClient*		Connect(uint32_t nClientID, uint16_t nClientPort, in_addr* pServerAddress, uint16_t nServerPort, const Hashes::Guid& oGUID);
 	BOOL			Merge(CEDClient* pClient);
 	void			OnRun();
 	BOOL			OnAccept(CConnection* pConnection);
-	BOOL			OnPacket(const SOCKADDR_IN* pHost, CEDPacket* pPacket);
+	BOOL			OnPacket(const sockaddr_in* pHost, CEDPacket* pPacket);
 	bool			IsFull(const CEDClient* pCheckThis = NULL);
 	BOOL			IsOverloaded() const;
 	BOOL			IsMyDownload(const CDownloadTransferED2K* pDownload) const;
 
 protected:
-	CEDClient*		GetByID(uint32_t nClientID, IN_ADDR* pServer, const Hashes::Guid& oGUID) const;
+	CEDClient*		GetByID(uint32_t nClientID, in_addr* pServer, const Hashes::Guid& oGUID) const;
 	CEDClient*		GetByGUID(const Hashes::Guid& oGUID) const;
 
 	// Server status packet received
-	BOOL			OnServerStatus(const SOCKADDR_IN* pHost, CEDPacket* pPacket);
+	BOOL			OnServerStatus(const sockaddr_in* pHost, CEDPacket* pPacket);
 	// Server search result packet received
-	BOOL			OnServerSearchResult(const SOCKADDR_IN* pHost, CEDPacket* pPacket);
+	BOOL			OnServerSearchResult(const sockaddr_in* pHost, CEDPacket* pPacket);
 };
 
 extern CEDClients EDClients;

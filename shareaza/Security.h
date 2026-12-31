@@ -48,16 +48,16 @@ protected:
 	CAddressRuleMap	m_pIPRules;
 
 	struct ipv6_compare {
-		inline bool operator()(const IN6_ADDR& _Left, const IN6_ADDR& _Right) const throw()
+		inline bool operator()(const in6_addr& _Left, const in6_addr& _Right) const throw()
 		{
-			return ( memcmp( &_Left, &_Right, sizeof( IN6_ADDR ) ) > 0 );
+			return ( memcmp( &_Left, &_Right, sizeof( in6_addr ) ) > 0 );
 		}
 	};
 
-	typedef std::set< IN6_ADDR, ipv6_compare > CAddressIPv6Map;
+	typedef std::set< in6_addr, ipv6_compare > CAddressIPv6Map;
 	CAddressIPv6Map		m_CacheIPv6; // miss cache
 
-	typedef std::map< IN6_ADDR, CSecureRule*, ipv6_compare > CAddressIPv6RuleMap;
+	typedef std::map< in6_addr, CSecureRule*, ipv6_compare > CAddressIPv6RuleMap;
 	CAddressIPv6RuleMap	m_pIPv6Rules;
 
 // Operations
@@ -68,19 +68,19 @@ public:
 	void			Add(CSecureRule* pRule);
 	void			Remove(CSecureRule* pRule);
 
-	void			Ban(const IN_ADDR* pAddress, int32_t nBanLength, BOOL bMessage = TRUE, const wchar_t* szComment = NULL);
-	void			Ban(const IN6_ADDR* pAddress, int32_t nBanLength, BOOL bMessage = TRUE, const wchar_t* szComment = NULL);
+	void			Ban(const in_addr* pAddress, int32_t nBanLength, BOOL bMessage = TRUE, const wchar_t* szComment = NULL);
+	void			Ban(const in6_addr* pAddress, int32_t nBanLength, BOOL bMessage = TRUE, const wchar_t* szComment = NULL);
 	void			Ban(const CShareazaFile* pFile, int32_t nBanLength, BOOL bMessage = TRUE, const wchar_t* szComment = NULL);
 
-	bool			Complain(const IN_ADDR* pAddress, int32_t nBanLength = ban5Mins, int32_t nExpire = 10, int32_t nCount = 3);
+	bool			Complain(const in_addr* pAddress, int32_t nBanLength = ban5Mins, int32_t nExpire = 10, int32_t nCount = 3);
 	void			Clear();
-	BOOL			IsDenied(const IN_ADDR* pAddress);
-	BOOL			IsDenied(const IN6_ADDR* pAddress);
+	BOOL			IsDenied(const in_addr* pAddress);
+	BOOL			IsDenied(const in6_addr* pAddress);
 	BOOL			IsDenied(const wchar_t* pszContent);
 	BOOL			IsDenied(const CShareazaFile* pFile);
 	BOOL			IsDenied(const CQuerySearch* pQuery, const std::wstring& strContent);
 
-	inline  BOOL    IsDeniedComplexCheck(const IN_ADDR* pAddress, const IN_ADDR* pForAddress, BOOL bIncludeSelf = FALSE)
+	inline  BOOL    IsDeniedComplexCheck(const in_addr* pAddress, const in_addr* pForAddress, BOOL bIncludeSelf = FALSE)
 	{
 		return Network.IsFirewalledAddress( pAddress, bIncludeSelf ) ||
 			   Network.IsReserved( pAddress ) ||
@@ -88,7 +88,7 @@ public:
 			   IsDenied( pAddress );
 	}
 
-	inline  BOOL    IsDeniedComplexCheck(const IN6_ADDR* pAddress, const IN6_ADDR* pForAddress, BOOL bIncludeSelf = FALSE)
+	inline  BOOL    IsDeniedComplexCheck(const in6_addr* pAddress, const in6_addr* pForAddress, BOOL bIncludeSelf = FALSE)
 	{
 		return Network.IsFirewalledAddress( pAddress, bIncludeSelf ) ||
 			   Network.IsReserved( pAddress ) ||

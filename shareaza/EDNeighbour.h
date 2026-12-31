@@ -45,8 +45,8 @@ private:
 
 // Overrides
 public:
-	virtual BOOL	ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, BOOL bAutomatic);
-	virtual BOOL	ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort, BOOL bAutomatic);
+	virtual BOOL	ConnectTo(const in_addr* pAddress, uint16_t nPort, BOOL bAutomatic);
+	virtual BOOL	ConnectTo(const in6_addr* pAddress, uint16_t nPort, BOOL bAutomatic);
 	virtual BOOL	Send(CPacket* pPacket, BOOL bRelease = TRUE, BOOL bBuffered = FALSE);
 	virtual uint32_t	GetUserCount() const { return m_nUserCount; }
 	virtual uint32_t	GetUserLimit() const { return m_nUserLimit; }

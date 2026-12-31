@@ -24,9 +24,9 @@ CDatagramIn::~CDatagramIn()
 //////////////////////////////////////////////////////////////////////
 // CDatagramIn prepare to handle a datagram
 
-void CDatagramIn::Create(const SOCKADDR_IN* pHost, uint8_t nFlags, uint16_t nSequence, uint8_t nCount)
+void CDatagramIn::Create(const sockaddr_in* pHost, uint8_t nFlags, uint16_t nSequence, uint8_t nCount)
 {
-	CopyMemory( &m_pHost, pHost, sizeof(SOCKADDR_IN) );
+	std::memcpy( &m_pHost, pHost, sizeof(sockaddr_in) );
 
 	m_bCompressed	= ( nFlags & SGP_DEFLATE ) ? TRUE : FALSE;
 	m_nSequence		= nSequence;
@@ -45,13 +45,13 @@ void CDatagramIn::Create(const SOCKADDR_IN* pHost, uint8_t nFlags, uint16_t nSeq
 		m_pLocked	= new BOOL[ m_nBuffer ];
 	}
 
-	ZeroMemory( m_pBuffer, sizeof(CBuffer*) * m_nBuffer );
-	ZeroMemory( m_pLocked, sizeof(BOOL) * m_nBuffer );
+	std::memset( m_pBuffer, 0,  sizeof(CBuffer*) * m_nBuffer );
+	std::memset( m_pLocked, 0,  sizeof(BOOL) * m_nBuffer );
 }
 
-void CDatagramIn::Create(const SOCKADDR_IN6* pHost, uint8_t nFlags, uint16_t nSequence, uint8_t nCount)
+void CDatagramIn::Create(const sockaddr_in6* pHost, uint8_t nFlags, uint16_t nSequence, uint8_t nCount)
 {
-	CopyMemory( &m_pHostIPv6, pHost, sizeof(SOCKADDR_IN6) );
+	std::memcpy( &m_pHostIPv6, pHost, sizeof(sockaddr_in6) );
 
 	m_bCompressed	= ( nFlags & SGP_DEFLATE ) ? TRUE : FALSE;
 	m_nSequence		= nSequence;
@@ -70,8 +70,8 @@ void CDatagramIn::Create(const SOCKADDR_IN6* pHost, uint8_t nFlags, uint16_t nSe
 		m_pLocked	= new BOOL[ m_nBuffer ];
 	}
 
-	ZeroMemory( m_pBuffer, sizeof(CBuffer*) * m_nBuffer );
-	ZeroMemory( m_pLocked, sizeof(BOOL) * m_nBuffer );
+	std::memset( m_pBuffer, 0,  sizeof(CBuffer*) * m_nBuffer );
+	std::memset( m_pLocked, 0,  sizeof(BOOL) * m_nBuffer );
 }
 
 //////////////////////////////////////////////////////////////////////

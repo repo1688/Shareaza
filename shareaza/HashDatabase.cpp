@@ -39,7 +39,7 @@ BOOL CHashDatabase::Create()
 	m_sPath = Settings.General.UserPath + L"\\Data\\TigerTree.dat";
 
 	// XML format
-	if ( PathFileExists( m_sPath.c_str() ) && LoadXML() )
+	if ( RazaPathFileExists( m_sPath.c_str() ) && LoadXML() )
 		return TRUE;
 
 	Close();
@@ -92,7 +92,7 @@ bool CHashDatabase::LoadXML()
 	try
 	{
 		const tinyxml2::XMLElement* pRoot = pDoc->RootElement();
-		if ( pRoot != NULL && _stricmp( pRoot->Name(), "hashDatabase" ) == 0 )
+		if ( pRoot != NULL && RazaStrICmp( pRoot->Name(), "hashDatabase" ) == 0 )
 		{
 			delete [] m_pIndex;
 			m_pIndex = NULL;
@@ -104,14 +104,14 @@ bool CHashDatabase::LoadXML()
 			uint32_t nRecords = 0;
 			for ( const tinyxml2::XMLElement* pElem = pRoot->FirstChildElement() ; pElem ; pElem = pElem->NextSiblingElement() )
 			{
-				if ( _stricmp( pElem->Name(), "tigerTree" ) == 0 || _stricmp( pElem->Name(), "ed2k" ) == 0 )
+				if ( RazaStrICmp( pElem->Name(), "tigerTree" ) == 0 || RazaStrICmp( pElem->Name(), "ed2k" ) == 0 )
 					nRecords++;
 			}
 
 			if ( nRecords != 0 )
 			{
 				m_pIndex = new HASHDB_INDEX[ nRecords ];
-				ZeroMemory( m_pIndex, sizeof(HASHDB_INDEX) * nRecords );
+				std::memset( m_pIndex, 0,  sizeof(HASHDB_INDEX) * nRecords );
 				m_nBuffer = nRecords;
 			}
 
@@ -125,7 +125,7 @@ bool CHashDatabase::LoadXML()
 				uint32_t nHeader = 0;
 				uint32_t nSerialSize = 0;
 
-				if ( _stricmp( pElem->Name(), "tigerTree" ) == 0 )
+				if ( RazaStrICmp( pElem->Name(), "tigerTree" ) == 0 )
 				{
 					nType = HASH_TIGERTREE;
 					nHeader = (uint32_t)(pElem)->UnsignedAttribute( "height" );
@@ -133,7 +133,7 @@ bool CHashDatabase::LoadXML()
 					oTree.SetHeight( nHeader );
 					nSerialSize = oTree.GetSerialSize();
 				}
-				else if ( _stricmp( pElem->Name(), "ed2k" ) == 0 )
+				else if ( RazaStrICmp( pElem->Name(), "ed2k" ) == 0 )
 				{
 					nType = HASH_ED2K;
 					nHeader = (uint32_t)(pElem)->UnsignedAttribute( "size" );
@@ -245,13 +245,13 @@ bool CHashDatabase::SaveXML()
 
 		if ( ! SaveXMLDocument( oDoc, strTemp ) )
 		{
-			DeleteFile( strTemp.c_str() );
+			RazaDeleteFile(strTemp.c_str());
 			return false;
 		}
 
-		if ( ! MoveFileEx( strTemp.c_str(), m_sPath.c_str(), MOVEFILE_COPY_ALLOWED | MOVEFILE_REPLACE_EXISTING ) )
+		if ( ! RazaMoveFileReplace(strTemp.c_str(), m_sPath.c_str()) )
 		{
-			DeleteFile( strTemp.c_str() );
+			RazaDeleteFile(strTemp.c_str());
 			return false;
 		}
 	}
@@ -328,7 +328,7 @@ HASHDB_INDEX* CHashDatabase::PrepareToStore(uint32_t nIndex, uint32_t nType, uin
 			HASHDB_INDEX* pNew = new HASHDB_INDEX[ m_nBuffer ];
 			if ( m_pIndex )
 			{
-				if ( m_nIndex ) CopyMemory( pNew, m_pIndex, sizeof(HASHDB_INDEX) * m_nIndex );
+				if ( m_nIndex ) std::memcpy( pNew, m_pIndex, sizeof(HASHDB_INDEX) * m_nIndex );
 				delete [] m_pIndex;
 			}
 			m_pIndex = pNew;

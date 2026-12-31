@@ -33,7 +33,7 @@ CG1Neighbour* CNeighboursWithG1::GetPingRoute(const Hashes::Guid& oGUID)
 		return NULL;
 }
 
-CPongItem* CNeighboursWithG1::AddPong(CNeighbour* pNeighbour, IN_ADDR* pAddress, uint16_t nPort, uint8_t nHops, uint32_t nFiles, uint32_t nVolume)
+CPongItem* CNeighboursWithG1::AddPong(CNeighbour* pNeighbour, in_addr* pAddress, uint16_t nPort, uint8_t nHops, uint32_t nFiles, uint32_t nVolume)
 {
 	return m_oPongCache.Add( pNeighbour, pAddress, nPort, nHops, nFiles, nVolume );
 }
@@ -132,7 +132,7 @@ void CNeighboursWithG1::OnG1Ping()
 // CG1Neighbour::OnPong calls this when a remote computer has sent a pong packet, and we've added it to the Gnutella host cache
 // Takes information from the pong packet
 // Sends the pong to other remote computers we're connected to that need it according to their pong needed arrays
-void CNeighboursWithG1::OnG1Pong(CG1Neighbour* pFrom, IN_ADDR* pAddress, uint16_t nPort, uint8_t nHops, uint32_t nFiles, uint32_t nVolume)
+void CNeighboursWithG1::OnG1Pong(CG1Neighbour* pFrom, in_addr* pAddress, uint16_t nPort, uint8_t nHops, uint32_t nFiles, uint32_t nVolume)
 {
 	// Add the information from the pong packet to the pong cache (do)
 	const CPongItem* pPongCache = AddPong( pFrom, pAddress, nPort, nHops, nFiles, nVolume );
@@ -168,7 +168,7 @@ void CNeighboursWithG1::SendPing()
 			pBlock.Write( pPing );
 		}
 
-		SOCKADDR_IN pAddress = { AF_INET };
+		sockaddr_in pAddress = { AF_INET };
 		pAddress.sin_addr.s_addr = inet_addr( DEFAULT_G1_MCAST_ADDRESS );
 		pAddress.sin_port = htons( DEFAULT_G1_MCAST_PORT );
 		Datagrams.Send( &pAddress, pPing, TRUE, NULL, FALSE );
@@ -181,7 +181,7 @@ void CNeighboursWithG1::SendQuery(CQuerySearchPtr pSearch)
 {
 	if ( CG1Packet* pQuery = pSearch->ToG1Packet( 1 ) )
 	{
-		SOCKADDR_IN pAddress = { AF_INET };
+		sockaddr_in pAddress = { AF_INET };
 		pAddress.sin_addr.s_addr = inet_addr( DEFAULT_G1_MCAST_ADDRESS );
 		pAddress.sin_port = htons( DEFAULT_G1_MCAST_PORT );
 		Datagrams.Send( &pAddress, pQuery, TRUE, NULL, FALSE );

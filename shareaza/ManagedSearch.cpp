@@ -161,7 +161,7 @@ BOOL CManagedSearch::ExecuteNeighbours(const uint64_t tTicks, const uint32_t tSe
 	{
 		CNeighbour* pNeighbour = entry.second;
 
-		const uint32_t& nAddress = pNeighbour->IsIPv6Host() ? Compress( pNeighbour->m_pHostIPv6.sin6_addr ) : pNeighbour->m_pHost.sin_addr.S_un.S_addr;
+		const uint32_t& nAddress = pNeighbour->IsIPv6Host() ? Compress( pNeighbour->m_pHostIPv6.sin6_addr ) : pNeighbour->m_pHost.sin_addr.s_addr;
 
 		// Must be connected
 		if ( pNeighbour->m_nState != nrsConnected )
@@ -266,9 +266,9 @@ BOOL CManagedSearch::ExecuteNeighbours(const uint64_t tTicks, const uint32_t tSe
 		{
 			m_pSearch->m_bAndG1 = ( Settings.Gnutella1.EnableToday && m_bAllowG1 );
 			if ( pNeighbour->IsIPv6Host() )
-				pPacket = m_pSearch->ToG2Packet( (SOCKADDR *) ( ! Network.IsFirewalled(CHECK_UDP6) ? &Network.m_pHostIPv6 : NULL ), 0 );
+				pPacket = m_pSearch->ToG2Packet( (sockaddr *) ( ! Network.IsFirewalled(CHECK_UDP6) ? &Network.m_pHostIPv6 : NULL ), 0 );
 			else
-				pPacket = m_pSearch->ToG2Packet( (SOCKADDR *) ( ! Network.IsFirewalled(CHECK_UDP) ? &Network.m_pHost : NULL ), 0 );
+				pPacket = m_pSearch->ToG2Packet( (sockaddr *) ( ! Network.IsFirewalled(CHECK_UDP) ? &Network.m_pHost : NULL ), 0 );
 		}
 		else if ( pNeighbour->m_nProtocol == PROTOCOL_ED2K )
 		{
@@ -445,8 +445,8 @@ BOOL CManagedSearch::ExecuteG2Mesh(const uint64_t /*tTicks*/, const uint32_t tSe
 
 		// Check if we have an appropriate query key for this host, and if so,
 		// record the receiver address
-		SOCKADDR_IN* pReceiver = NULL;
-		SOCKADDR_IN6* pReceiverIPv6 = NULL;
+		sockaddr_in* pReceiver = NULL;
+		sockaddr_in6* pReceiverIPv6 = NULL;
 
 		if ( pHost->m_nKeyValue == 0 )
 		{
@@ -456,9 +456,9 @@ BOOL CManagedSearch::ExecuteG2Mesh(const uint64_t /*tTicks*/, const uint32_t tSe
 		{
 			// If we are "stable", we have to TX/RX our own UDP traffic,
 			// so we must have a query key for the local addess
-			if ( pHost->IsIPv6KeyHost() && IN6_ADDR_EQUAL( &pHost->m_nKeyHostIPv6, &Network.m_pHostIPv6.sin6_addr ) )
+			if ( pHost->IsIPv6KeyHost() && IN6_ARE_ADDR_EQUAL( &pHost->m_nKeyHostIPv6, &Network.m_pHostIPv6.sin6_addr ) )
 				pReceiverIPv6 = &Network.m_pHostIPv6;
-			else if ( pHost->m_nKeyHost && pHost->m_nKeyHost == Network.m_pHost.sin_addr.S_un.S_addr )
+			else if ( pHost->m_nKeyHost && pHost->m_nKeyHost == Network.m_pHost.sin_addr.s_addr )
 				pReceiver = &Network.m_pHost;
 			else
 				pHost->m_nKeyValue = 0;
@@ -470,10 +470,10 @@ BOOL CManagedSearch::ExecuteG2Mesh(const uint64_t /*tTicks*/, const uint32_t tSe
 			
 			bool bIPv6KH = pHost->IsIPv6KeyHost();
 			if ( bIPv6KH ? 
-				!IN6_ADDR_EQUAL( &pHost->m_nKeyHostIPv6, &Network.m_pHostIPv6.sin6_addr ) 
-				: pHost->m_nKeyHost != Network.m_pHost.sin_addr.S_un.S_addr )
+				!IN6_ARE_ADDR_EQUAL( &pHost->m_nKeyHostIPv6, &Network.m_pHostIPv6.sin6_addr ) 
+				: pHost->m_nKeyHost != Network.m_pHost.sin_addr.s_addr )
 			{
-				if ( CNeighbour* pNeighbour = bIPv6KH ? Neighbours.Get( pHost->m_nKeyHostIPv6 ) : Neighbours.Get( *(IN_ADDR*)&pHost->m_nKeyHost ) )
+				if ( CNeighbour* pNeighbour = bIPv6KH ? Neighbours.Get( pHost->m_nKeyHostIPv6 ) : Neighbours.Get( *(in_addr*)&pHost->m_nKeyHost ) )
 				{
 					auto itN = m_pNodes.find( bIPv6KH ? Compress( pHost->m_nKeyHostIPv6 ) :  pHost->m_nKeyHost );
 					if ( itN != m_pNodes.end() )
@@ -540,7 +540,7 @@ BOOL CManagedSearch::ExecuteG2Mesh(const uint64_t /*tTicks*/, const uint32_t tSe
 
 			m_pSearch->m_bAndG1 = ( Settings.Gnutella1.EnableToday && m_bAllowG1 );
 
-			if ( CPacket* pPacket = m_pSearch->ToG2Packet( pReceiver ? (SOCKADDR *) pReceiver : (SOCKADDR *) pReceiverIPv6 , pHost->m_nKeyValue ) )
+			if ( CPacket* pPacket = m_pSearch->ToG2Packet( pReceiver ? (sockaddr *) pReceiver : (sockaddr *) pReceiverIPv6 , pHost->m_nKeyValue ) )
 			{
 
 				if ( pHost->IsIPv6Host() ? 
@@ -606,7 +606,7 @@ BOOL CManagedSearch::ExecuteG2Mesh(const uint64_t /*tTicks*/, const uint32_t tSe
 				if ( CG2Packet* pPacket = CG2Packet::New( G2_PACKET_QUERY_KEY_REQ, TRUE ) )
 				{
 					pPacket->WritePacket( G2_PACKET_QUERY_ADDRESS, 6 );
-					pPacket->WriteLongLE( pHost->m_pAddress.S_un.S_addr );
+					pPacket->WriteLongLE( pHost->m_pAddress.s_addr );
 					pPacket->WriteShortBE( pHost->m_nPort );
 
 					if ( pCacheHub->Send( pPacket ) )
@@ -629,7 +629,7 @@ BOOL CManagedSearch::ExecuteG2Mesh(const uint64_t /*tTicks*/, const uint32_t tSe
 					{
 						// We are not the receiver, so include receiver address
 						pPacket->WritePacket( G2_PACKET_REQUEST_ADDRESS, 6 );
-						pPacket->WriteLongLE( pReceiver->sin_addr.S_un.S_addr );
+						pPacket->WriteLongLE( pReceiver->sin_addr.s_addr );
 						pPacket->WriteShortBE( ntohs( pReceiver->sin_port ) );
 					}
 

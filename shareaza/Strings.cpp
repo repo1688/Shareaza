@@ -1,6 +1,5 @@
 #include "StdAfx.h"
 #include "Strings.h"
-#include <WinDNS.h>
 
 // Split text into non-empty tokens separated by any character in pszDelims.
 std::vector< std::wstring > SplitTokens(const std::wstring& sText, const wchar_t* pszDelims)
@@ -30,44 +29,25 @@ std::vector< std::wstring > SplitTokens(const std::wstring& sText, const wchar_t
 
 bool IsCharacter(const wchar_t nChar)
 {
-	uint16_t nCharType = 0;
-
-	if ( GetStringTypeW( CT_CTYPE3, &nChar, 1, &nCharType ) )
-		return ( nCharType & C3_ALPHA
-			|| ( ( nCharType & ( C3_KATAKANA | C3_HIRAGANA ) ) && ( nCharType & C3_DIACRITIC ) )
-			|| iswdigit( nChar ) );
-
-	return false;
+	const uint16_t nCharType = RazaGetStringType3( nChar );
+	return ( nCharType & RAZA_C3_ALPHA ) != 0
+		|| ( ( nCharType & ( RAZA_C3_KATAKANA | RAZA_C3_HIRAGANA ) ) && ( nCharType & RAZA_C3_DIACRITIC ) )
+		|| iswdigit( nChar ) != 0;
 }
 
 bool IsHiragana(const wchar_t nChar)
 {
-	uint16_t nCharType = 0;
-
-	if ( GetStringTypeW( CT_CTYPE3, &nChar, 1, &nCharType ) )
-		return ( nCharType & C3_HIRAGANA ) != 0;
-
-	return false;
+	return ( RazaGetStringType3( nChar ) & RAZA_C3_HIRAGANA ) != 0;
 }
 
 bool IsKatakana(const wchar_t nChar)
 {
-	uint16_t nCharType = 0;
-
-	if ( GetStringTypeW( CT_CTYPE3, &nChar, 1, &nCharType ) )
-		return ( nCharType & C3_KATAKANA ) != 0;
-
-	return false;
+	return ( RazaGetStringType3( nChar ) & RAZA_C3_KATAKANA ) != 0;
 }
 
 bool IsKanji(const wchar_t nChar)
 {
-	uint16_t nCharType = 0;
-
-	if ( GetStringTypeW( CT_CTYPE3, &nChar, 1, &nCharType ) )
-		return ( nCharType & C3_IDEOGRAPH ) != 0;
-
-	return false;
+	return ( RazaGetStringType3( nChar ) & RAZA_C3_IDEOGRAPH ) != 0;
 }
 
 bool IsWord(const wchar_t* pszString, size_t nStart, size_t nLength)
@@ -207,76 +187,32 @@ std::wstring& CLowerCaseTable::Clean(std::wstring& strSource) const
 	return strSource;
 }
 
-std::string UTF8Encode(__in const std::wstring& strInput)
+std::string UTF8Encode(const std::wstring& strInput)
 {
 	return UTF8Encode( strInput.c_str(), strInput.length() );
 }
 
-std::string UTF8Encode(__in_bcount(nInput) const wchar_t* psInput, __in int32_t nInput)
+std::string UTF8Encode(const wchar_t* psInput, int32_t nInput)
 {
-	std::string strUTF8;
-	int32_t nUTF8 = ::WideCharToMultiByte( CP_UTF8, 0, psInput, nInput,
-		( strUTF8.resize( std::max( size_t( nInput * 4 + 1 ), strUTF8.size() ) ), &strUTF8[0] ), nInput * 4 + 1, NULL, NULL );
-
-	if ( nUTF8 == 0 && GetLastError() == ERROR_INSUFFICIENT_BUFFER )
-	{
-		nUTF8 = ::WideCharToMultiByte( CP_UTF8, 0, psInput, nInput,
-			NULL, 0, NULL, NULL );
-
-		nUTF8 = ::WideCharToMultiByte( CP_UTF8, 0, psInput, nInput,
-			( strUTF8.resize( std::max( size_t( nUTF8 ), strUTF8.size() ) ), &strUTF8[0] ), nUTF8, NULL, NULL );
-	}
-	strUTF8.resize( nUTF8 );
-
-	return strUTF8;
+	return RazaUtf16ToUtf8( psInput, nInput );
 }
 
-std::wstring UTF8Decode(__in const std::string& strInput)
+std::wstring UTF8Decode(const std::string& strInput)
 {
 	return UTF8Decode( strInput.c_str(), strInput.length() );
 }
 
-std::wstring UTF8Decode(__in_bcount(nInput) const char* psInput, __in int32_t nInput)
+std::wstring UTF8Decode(const char* psInput, int32_t nInput)
 {
-	std::wstring strWide;
-
-	// Try UTF-8
-	int32_t nWide = ::MultiByteToWideChar( CP_UTF8, MB_ERR_INVALID_CHARS,
-		psInput, nInput, NULL, 0 );
-	if ( nWide > 0 )
-	{
-		nWide = ::MultiByteToWideChar( CP_UTF8, 0, psInput, nInput,
-			( strWide.resize( std::max( size_t( nWide ), strWide.size() ) ), &strWide[0] ), nWide );
-		strWide.resize( nWide );
-		return strWide;
-	}
-
-	// Try ANSI
-	nWide = ::MultiByteToWideChar( CP_ACP, MB_ERR_INVALID_CHARS,
-		psInput, nInput, NULL, 0 );
-	if ( nWide > 0 )
-	{
-		nWide = ::MultiByteToWideChar( CP_ACP, 0, psInput, nInput,
-			( strWide.resize( std::max( size_t( nWide ), strWide.size() ) ), &strWide[0] ), nWide );
-		strWide.resize( nWide );
-		return strWide;
-	}
-
-	// As-is
-	return std::wstring( psInput, psInput + nInput );
+	const int32_t nLen = nInput < 0 ? static_cast< int32_t >( strlen( psInput ) ) : nInput;
+	std::wstring strWide = RazaUtf8ToUtf16( psInput, nLen, true );
+	if ( ! strWide.empty() || nLen == 0 ) return strWide;
+	return RazaUtf8ToUtf16( psInput, nLen, false );
 }
 
 std::string AnsiEncode(const wchar_t* psInput, int32_t nInput)
 {
-	int32_t nAnsi = ::WideCharToMultiByte( CP_ACP, 0, psInput, nInput, NULL, 0, NULL, NULL );
-	if ( nAnsi <= 0 )
-		return std::string();
-
-	std::string strAnsi( (size_t)nAnsi, '\0' );
-	::WideCharToMultiByte( CP_ACP, 0, psInput, nInput, &strAnsi[0], nAnsi, NULL, NULL );
-	if ( nInput < 0 )
-		strAnsi.resize( (size_t)( nAnsi - 1 ) );
-	return strAnsi;
+	return RazaUtf16ToUtf8( psInput, nInput );
 }
 
 std::string AnsiEncode(const std::wstring& strInput)
@@ -286,15 +222,7 @@ std::string AnsiEncode(const std::wstring& strInput)
 
 std::wstring AnsiDecode(const char* psInput, int32_t nInput)
 {
-	int32_t nWide = ::MultiByteToWideChar( CP_ACP, 0, psInput, nInput, NULL, 0 );
-	if ( nWide <= 0 )
-		return std::wstring();
-
-	std::wstring strWide( (size_t)nWide, L'\0' );
-	::MultiByteToWideChar( CP_ACP, 0, psInput, nInput, &strWide[0], nWide );
-	if ( nInput < 0 )
-		strWide.resize( (size_t)( nWide - 1 ) );
-	return strWide;
+	return RazaUtf8ToUtf16( psInput, nInput, false );
 }
 
 std::wstring AnsiDecode(const std::string& strInput)
@@ -316,32 +244,10 @@ std::wstring URLEncode(const wchar_t* pszInputT)
 	// If the input character pointer points to null or points to the null terminator, just return the blank output string
 	if ( pszInputT == NULL || *pszInputT == 0 ) return strOutput;
 
-	// Map the wide character string to a new character set
-	int32_t nUTF8 = WideCharToMultiByte(
-		CP_UTF8,	// Translate using UTF-8, the default encoding for Unicode
-		0,			// Must be 0 for UTF-8 encoding
-		pszInputT,	// Points to the wide character string to be converted
-		-1,			// The string is null terminated
-		NULL,		// We just want to find out how long the buffer for the output string needs to be
-		0,
-		NULL,		// Both must be NULL for UTF-8 encoding
-		NULL );
-
-	// If the converted text would take less than 2 bytes, which is 1 character, just return blank
+	const std::string sUTF8 = RazaUtf16ToUtf8( pszInputT, -1 );
+	const int32_t nUTF8 = static_cast< int32_t >( sUTF8.size() + 1 );
 	if ( nUTF8 < 2 ) return strOutput;
-
-	// Make a new array of CHARs which is nUTF8 bytes long
-	std::vector< CHAR > pszUTF8( static_cast< UINT>( nUTF8 ) );
-	if ( pszUTF8.empty() )
-		// Out of memory
-		return strOutput;
-
-	// Call WideCharToMultiByte again, this time it has the output buffer and will actually do the conversion
-	WideCharToMultiByte( CP_UTF8, 0, pszInputT, -1, pszUTF8.data(), nUTF8, NULL, NULL );
-
-	// Set the null terminator in pszUTF8 to right where you think it should be, and point a new character pointer at it
-	pszUTF8[ nUTF8 - 1 ] = 0;
-	const CHAR* pszInput = pszUTF8.data();
+	const char* pszInput = sUTF8.c_str();
 
 	// Get the character buffer inside the output string, specifying how much larger to make it
 	wchar_t* pszOutput = ( strOutput.resize( std::max( size_t( static_cast< int32_t >( ( nUTF8 - 1 ) * 3 + 1 ) ), strOutput.size() ) ), &strOutput[0] ); // Times 3 in case every character gets encoded
@@ -373,12 +279,12 @@ std::wstring URLEncode(const wchar_t* pszInputT)
 	return strOutput;
 }
 
-std::wstring URLDecode(__in_bcount(nInput) const char* psInput, __in int32_t nInput)
+std::wstring URLDecode(const char* psInput, int32_t nInput)
 {
 	return URLDecode( UTF8Decode( psInput, nInput ).c_str() );
 }
 
-std::wstring URLDecode(__in const std::string& strInput)
+std::wstring URLDecode(const std::string& strInput)
 {
 	return URLDecode( UTF8Decode( strInput ).c_str() );
 }
@@ -410,7 +316,7 @@ std::wstring URLDecodeANSI(const wchar_t* pszInput)
 	int32_t nHex;						// The hex code of the character we found
 
 	int32_t nLength = (int32_t)wcslen( pszInput );
-	CHAR* pszOutput = ( strOutput.resize( std::max( size_t( nLength + 1 ), strOutput.size() ) ), &strOutput[0] );
+	char* pszOutput = ( strOutput.resize( std::max( size_t( nLength + 1 ), strOutput.size() ) ), &strOutput[0] );
 
 	// Loop for each character of input text
 	for ( ; *pszInput ; pszInput++ )
@@ -423,7 +329,7 @@ std::wstring URLDecodeANSI(const wchar_t* pszInput)
 				 std::swscanf( szHex, L"%x", &nHex ) == 1 &&
 				 nHex > 0 )
 			{
-				*pszOutput++ = (CHAR)nHex;
+				*pszOutput++ = (char)nHex;
 				pszInput += 2;
 			}
 			else
@@ -472,7 +378,7 @@ std::wstring URLDecodeANSI(const wchar_t* pszInput)
 				std::swscanf( &pszInput[ 2 ], L"%d;", &nHex ) == 1 &&
 				nHex > 0 )
 			{
-				*pszOutput++ = (CHAR)nHex;
+				*pszOutput++ = (char)nHex;
 				while ( *pszInput && *pszInput != ';' ) ++pszInput;
 			}
 			else
@@ -483,7 +389,7 @@ std::wstring URLDecodeANSI(const wchar_t* pszInput)
 		else
 		{
 			// Copy it across
-			*pszOutput++ = (CHAR)*pszInput;
+			*pszOutput++ = (char)*pszInput;
 		}
 	}
 
@@ -664,7 +570,7 @@ const wchar_t* StrNIStr(const wchar_t* pszString, const wchar_t* pszSubString, s
 	}
 }
 
-bool atoin(__in_bcount(nLen) const char* pszString, __in size_t nLen, int64_t& nNum)
+bool atoin(const char* pszString, size_t nLen, int64_t& nNum)
 {
 	bool bNeg = false;
 	nNum = 0;
@@ -710,19 +616,17 @@ std::wstring LoadFile(const wchar_t* pszPath)
 {
 	std::wstring strXML;
 
-	HANDLE hFile = CreateFileW( pszPath, GENERIC_READ, 0, NULL,
-		OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
-	if ( hFile == INVALID_HANDLE_VALUE )
+	RazaFileHandle hFile = RazaOpenRead( pszPath );
+	if ( hFile == RazaInvalidFile )
 		// File open error
 		return strXML;
 
-	LARGE_INTEGER liSize = {};
-	GetFileSizeEx( hFile, &liSize );
-	uint32_t nByte = (uint32_t)liSize.QuadPart;
+	const int64_t nSize = RazaGetFileSizeHandle( hFile );
+	uint32_t nByte = nSize > 0 ? static_cast< uint32_t >( nSize ) : 0;
 	if ( nByte > 4096 * 1024 )
 	{
 		// Too big file (> 4 MB)
-		CloseHandle( hFile );
+		RazaCloseFile( hFile );
 		return strXML;
 	}
 
@@ -730,19 +634,18 @@ std::wstring LoadFile(const wchar_t* pszPath)
 	if ( pBuf.empty() )
 	{
 		// Out of memory
-		CloseHandle( hFile );
+		RazaCloseFile( hFile );
 		return strXML;
 	}
 
-	DWORD dwRead = 0;
-	if ( ! ReadFile( hFile, pBuf.data(), nByte, &dwRead, NULL ) )
+	const int64_t nRead = RazaReadFile( hFile, pBuf.data(), nByte, -1 );
+	RazaCloseFile( hFile );
+	if ( nRead < 0 )
 	{
 		// File read error
-		CloseHandle( hFile );
 		return strXML;
 	}
-	CloseHandle( hFile );
-	nByte = dwRead;
+	nByte = static_cast< uint32_t >( nRead );
 
 	uint8_t* pByte = pBuf.data();
 	if ( nByte >= 2 &&
@@ -765,7 +668,7 @@ std::wstring LoadFile(const wchar_t* pszPath)
 			pByte += 2; 
 		}
 
-		CopyMemory( ( strXML.resize( std::max( size_t( nByte ), strXML.size() ) ), &strXML[0] ), pByte, nByte * sizeof( wchar_t ) );
+		std::memcpy( ( strXML.resize( std::max( size_t( nByte ), strXML.size() ) ), &strXML[0] ), pByte, nByte * sizeof( wchar_t ) );
 		strXML.resize( nByte );
 	}
 	else
@@ -819,11 +722,9 @@ fail:
 	return bModified;
 }
 
-#ifdef _WINSOCKAPI_
-
-BOOL IPv6FromString(std::wstring sIPv6, IN6_ADDR* pAddress)
+BOOL IPv6FromString(std::wstring sIPv6, in6_addr* pAddress)
 {
-	SOCKADDR_IN6 nHost = { AF_INET6 };
+	sockaddr_in6 nHost = { AF_INET6 };
 	if ( IPv6FromString( sIPv6, &nHost ) )
 	{
 		*pAddress = nHost.sin6_addr;
@@ -832,17 +733,15 @@ BOOL IPv6FromString(std::wstring sIPv6, IN6_ADDR* pAddress)
 	return FALSE;
 }
 
-BOOL IPv6FromString(std::wstring sIPv6, SOCKADDR_IN6* pAddress)
+BOOL IPv6FromString(std::wstring sIPv6, sockaddr_in6* pAddress)
 {
-	wchar_t* psIPv6 = &sIPv6[0];
-
-	int32_t size = sizeof(SOCKADDR_IN6);
-	BOOL bCoverted = ( WSAStringToAddress( psIPv6, AF_INET6, NULL, (struct sockaddr *) pAddress, &size ) == 0 );
-	sIPv6.resize( wcslen( sIPv6.c_str() ) );
-	return bCoverted;
+	std::string sUtf8 = RazaUtf16ToUtf8( sIPv6.c_str() );
+	if ( sUtf8.size() >= 2 && sUtf8.front() == '[' && sUtf8.back() == ']' )
+		sUtf8 = sUtf8.substr( 1, sUtf8.size() - 2 );
+	return uv_ip6_addr( sUtf8.c_str(), 0, pAddress ) == 0 ? TRUE : FALSE;
 }
 
-std::wstring IPv4Or6ToString(IN_ADDR* pIPv4, IN6_ADDR* pIPv6)
+std::wstring IPv4Or6ToString(in_addr* pIPv4, in6_addr* pIPv6)
 {
 	if ( pIPv4 && pIPv6 )
 	{
@@ -859,10 +758,10 @@ std::wstring IPv4Or6ToString(IN_ADDR* pIPv4, IN6_ADDR* pIPv6)
 		return std::wstring();
 }
 
-std::wstring IPv6ToString(const IN6_ADDR* pAddress, bool bForUrl)
+std::wstring IPv6ToString(const in6_addr* pAddress, bool bForUrl)
 {
 	// #TODO: check why this assert fails
-	SOCKADDR_IN6 pHost = { AF_INET6 };
+	sockaddr_in6 pHost = { AF_INET6 };
 	pHost.sin6_addr = (*pAddress);
 	if ( bForUrl )
 	{
@@ -873,36 +772,35 @@ std::wstring IPv6ToString(const IN6_ADDR* pAddress, bool bForUrl)
 	return HostToString( &pHost );
 }
 
-std::wstring HostToString(const SOCKADDR* pHost)
+std::wstring HostToString(const sockaddr* pHost)
 {
 	if ( pHost->sa_family == AF_INET )
-		return HostToString( (SOCKADDR_IN*) pHost );
+		return HostToString( (sockaddr_in*) pHost );
 	else if( pHost->sa_family == AF_INET6 )
-		return HostToString( (SOCKADDR_IN6*) pHost );
+		return HostToString( (sockaddr_in6*) pHost );
 	else
 		return std::wstring();
 }
 
-std::wstring HostToString(const SOCKADDR_IN* pHost)
+std::wstring HostToString(const sockaddr_in* pHost)
 {
 	std::wstring sHost;
 	sHost = std::format( L"{}:{}",  WideFromAscii( inet_ntoa( pHost->sin_addr  ) ).c_str(),  ntohs( pHost->sin_port )  );
 	return sHost;
 }
 
-std::wstring HostToString(const SOCKADDR_IN6* pHost)
+std::wstring HostToString(const sockaddr_in6* pHost)
 {
 	std::wstring sIPv6;
 
-	wchar_t* pBuffer = ( sIPv6.resize( std::max( size_t( IP6_ADDRESS_STRING_LENGTH + 1 ), sIPv6.size() ) ), &sIPv6[0] );
-	uint32_t nBuffer = ( IP6_ADDRESS_STRING_LENGTH + 1 ) * sizeof(wchar_t) ;
-	
-	WSAAddressToString( (struct sockaddr *) pHost, sizeof( SOCKADDR_IN6 ), NULL, pBuffer, (LPDWORD)&nBuffer );
-
-	sIPv6.resize( wcslen( sIPv6.c_str() ) );
-	return sIPv6;
+	char pBuffer[ INET6_ADDRSTRLEN + 64 ] = {};
+	if ( uv_ip6_name( pHost, pBuffer, sizeof( pBuffer ) ) != 0 )
+		return std::wstring();
+	const uint16_t nPort = ntohs( pHost->sin6_port );
+	if ( nPort )
+		return std::format( L"[{}]:{}", WideFromAscii( pBuffer ), nPort );
+	return WideFromAscii( pBuffer );
 }
-#endif // _WINSOCKAPI_
 
 std::wstring MakeKeywords(const std::wstring& strPhrase, bool bExpression)
 {

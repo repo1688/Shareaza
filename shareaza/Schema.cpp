@@ -68,7 +68,7 @@ void CSchema::Clear()
 BOOL CSchema::Load(const wchar_t* pszFile)
 {
 	std::wstring strFile( pszFile );
-	PathRemoveExtension( &strFile[0] );
+	RazaPathRemoveExtension( &strFile[0] );
 	strFile.resize( wcslen( strFile.c_str() ) );
 
 	if ( ! LoadSchema( ( strFile + L".xsd" ).c_str() ) ) return FALSE;

@@ -286,26 +286,26 @@ public:
 	}
 
 	// Packet handler
-	virtual BOOL OnPacket(const SOCKADDR_IN* pHost);
-	virtual BOOL OnPacket(const SOCKADDR_IN6* pHost);
+	virtual BOOL OnPacket(const sockaddr_in* pHost);
+	virtual BOOL OnPacket(const sockaddr_in6* pHost);
 
 protected:
-	BOOL OnPing(const SOCKADDR_IN* pHost);
-	BOOL OnPing(const SOCKADDR_IN6* pHost);
-	BOOL OnPong(const SOCKADDR_IN* pHost);
-	BOOL OnPong(const SOCKADDR_IN6* pHost);
-	BOOL OnQuery(const SOCKADDR* pHost);
-	BOOL OnQueryAck(const SOCKADDR_IN* pHost);
-	BOOL OnCommonHit(const SOCKADDR_IN* pHost);
-	BOOL OnQueryKeyRequest(const SOCKADDR_IN* pHost);
-	BOOL OnQueryKeyAnswer(const SOCKADDR_IN* pHost);
-	BOOL OnPush(const SOCKADDR* pHost);
-	BOOL OnCrawlRequest(const SOCKADDR_IN* pHost);
-	BOOL OnCrawlAnswer(const SOCKADDR_IN* pHost);
-	BOOL OnDiscovery(const SOCKADDR_IN* pHost);
-	BOOL OnKHL(const SOCKADDR_IN* pHost);
-	BOOL OnKHLA(const SOCKADDR_IN* pHost);
-	BOOL OnKHLR(const SOCKADDR_IN* pHost);
+	BOOL OnPing(const sockaddr_in* pHost);
+	BOOL OnPing(const sockaddr_in6* pHost);
+	BOOL OnPong(const sockaddr_in* pHost);
+	BOOL OnPong(const sockaddr_in6* pHost);
+	BOOL OnQuery(const sockaddr* pHost);
+	BOOL OnQueryAck(const sockaddr_in* pHost);
+	BOOL OnCommonHit(const sockaddr_in* pHost);
+	BOOL OnQueryKeyRequest(const sockaddr_in* pHost);
+	BOOL OnQueryKeyAnswer(const sockaddr_in* pHost);
+	BOOL OnPush(const sockaddr* pHost);
+	BOOL OnCrawlRequest(const sockaddr_in* pHost);
+	BOOL OnCrawlAnswer(const sockaddr_in* pHost);
+	BOOL OnDiscovery(const sockaddr_in* pHost);
+	BOOL OnKHL(const sockaddr_in* pHost);
+	BOOL OnKHLA(const sockaddr_in* pHost);
+	BOOL OnKHLR(const sockaddr_in* pHost);
 
 	friend class CG2Packet::CG2PacketPool;
 

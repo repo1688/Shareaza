@@ -53,10 +53,10 @@ CQuerySearch::CQuerySearch(BOOL bGUID) :
 {
 	if ( bGUID ) Network.CreateID( m_oGUID );
 
-	ZeroMemory( &m_pEndpoint, sizeof( m_pEndpoint ) );
+	std::memset( &m_pEndpoint, 0,  sizeof( m_pEndpoint ) );
 	m_pEndpoint.sin_family = AF_INET;
 
-	ZeroMemory( &m_pMyHub, sizeof( m_pMyHub ) );
+	std::memset( &m_pMyHub, 0,  sizeof( m_pMyHub ) );
 	m_pMyHub.sin_family = AF_INET;
 
 	m_dwRef = 0;
@@ -271,7 +271,7 @@ CG1Packet* CQuerySearch::ToG1Packet(uint32_t nTTL) const
 //////////////////////////////////////////////////////////////////////
 // CQuerySearch to G2 packet
 
-CG2Packet* CQuerySearch::ToG2Packet(SOCKADDR* pUDP,  uint32_t nKey) const
+CG2Packet* CQuerySearch::ToG2Packet(sockaddr* pUDP,  uint32_t nKey) const
 {
 	CG2Packet* pPacket = CG2Packet::New( G2_PACKET_QUERY, TRUE );
 
@@ -279,20 +279,20 @@ CG2Packet* CQuerySearch::ToG2Packet(SOCKADDR* pUDP,  uint32_t nKey) const
 	{
 		if ( pUDP->sa_family == AF_INET )
 		{
-			SOCKADDR_IN* pUDPv4 = ( SOCKADDR_IN* ) pUDP;
+			sockaddr_in* pUDPv4 = ( sockaddr_in* ) pUDP;
 			pPacket->WritePacket( G2_PACKET_UDP, nKey ? 10 : 6 );
-			pPacket->WriteLongLE( pUDPv4->sin_addr.S_un.S_addr );
+			pPacket->WriteLongLE( pUDPv4->sin_addr.s_addr );
 			pPacket->WriteShortBE( htons( pUDPv4->sin_port ) );
 			if ( nKey ) pPacket->WriteLongBE( nKey );
 		}
 		else if( pUDP->sa_family == AF_INET6 )
 		{
-			SOCKADDR_IN6* pUDPv6 = ( SOCKADDR_IN6* ) pUDP;
+			sockaddr_in6* pUDPv6 = ( sockaddr_in6* ) pUDP;
 			pPacket->WritePacket( G2_PACKET_UDP, 28 );
 			pPacket->WriteLongLE( 0 );
 			pPacket->WriteShortBE( 0 );
 			pPacket->WriteLongBE( nKey );
-			pPacket->Write( &pUDPv6->sin6_addr, sizeof( IN6_ADDR ) );
+			pPacket->Write( &pUDPv6->sin6_addr, sizeof( in6_addr ) );
 			pPacket->WriteShortBE( htons( pUDPv6->sin6_port ) );
 		}
 	}
@@ -668,9 +668,9 @@ CDCPacket* CQuerySearch::ToDCPacket() const
 
 	std::wstring strAddress;
 
-	SOCKADDR_IN nMyHost(Network.m_pHost);
+	sockaddr_in nMyHost(Network.m_pHost);
 
-	if (m_nMyAddress.S_un.S_addr)
+	if (m_nMyAddress.s_addr)
 		nMyHost.sin_addr = m_nMyAddress;
 
 	if ( Network.IsFirewalled( CHECK_IP ) )
@@ -697,7 +697,7 @@ CDCPacket* CQuerySearch::ToDCPacket() const
 //////////////////////////////////////////////////////////////////////
 // CQuerySearch from packet root
 
-CQuerySearchPtr CQuerySearch::FromPacket(CPacket* pPacket, const SOCKADDR* pEndpoint, BOOL bGUID)
+CQuerySearchPtr CQuerySearch::FromPacket(CPacket* pPacket, const sockaddr* pEndpoint, BOOL bGUID)
 {
 	CQuerySearchPtr pSearch = new CQuerySearch( bGUID );
 
@@ -705,7 +705,7 @@ CQuerySearchPtr CQuerySearch::FromPacket(CPacket* pPacket, const SOCKADDR* pEndp
 	{
 		if ( pPacket->m_nProtocol == PROTOCOL_G1 )
 		{
-			if ( pSearch->ReadG1Packet( (CG1Packet*)pPacket, (SOCKADDR_IN*)pEndpoint ) )
+			if ( pSearch->ReadG1Packet( (CG1Packet*)pPacket, (sockaddr_in*)pEndpoint ) )
 				return pSearch;
 		}
 		else if ( pPacket->m_nProtocol == PROTOCOL_G2 )
@@ -715,7 +715,7 @@ CQuerySearchPtr CQuerySearch::FromPacket(CPacket* pPacket, const SOCKADDR* pEndp
 		}
 		else if ( pPacket->m_nProtocol == PROTOCOL_DC )
 		{
-			if ( pSearch->ReadDCPacket( (CDCPacket*)pPacket, (SOCKADDR_IN*)pEndpoint ) )
+			if ( pSearch->ReadDCPacket( (CDCPacket*)pPacket, (sockaddr_in*)pEndpoint ) )
 				return pSearch;
 		}
 	}
@@ -730,7 +730,7 @@ CQuerySearchPtr CQuerySearch::FromPacket(CPacket* pPacket, const SOCKADDR* pEndp
 //////////////////////////////////////////////////////////////////////
 // CQuerySearch from G1 packet
 
-BOOL CQuerySearch::ReadG1Packet(CG1Packet* pPacket, const SOCKADDR_IN* pEndpoint)
+BOOL CQuerySearch::ReadG1Packet(CG1Packet* pPacket, const sockaddr_in* pEndpoint)
 {
 	m_nHops = pPacket->m_nHops;
 
@@ -913,7 +913,7 @@ void CQuerySearch::ReadGGEP(CG1Packet* pPacket)
 //////////////////////////////////////////////////////////////////////
 // CQuerySearch from G2 packet
 
-BOOL CQuerySearch::ReadG2Packet(CG2Packet* pPacket, const SOCKADDR * pEndpoint)
+BOOL CQuerySearch::ReadG2Packet(CG2Packet* pPacket, const sockaddr * pEndpoint)
 {
 	if ( ! pPacket->m_bCompound )
 		return FALSE;
@@ -923,8 +923,8 @@ BOOL CQuerySearch::ReadG2Packet(CG2Packet* pPacket, const SOCKADDR * pEndpoint)
 
 	m_bAndG1 = FALSE;
 
-	const SOCKADDR_IN* pEndpointIPv4 = pEndpoint && pEndpoint->sa_family == AF_INET ? (SOCKADDR_IN*) pEndpoint : NULL;
-	const SOCKADDR_IN6* pEndpointIPv6 = pEndpoint && pEndpoint->sa_family == AF_INET6 ? (SOCKADDR_IN6*) pEndpoint : NULL;
+	const sockaddr_in* pEndpointIPv4 = pEndpoint && pEndpoint->sa_family == AF_INET ? (sockaddr_in*) pEndpoint : NULL;
+	const sockaddr_in6* pEndpointIPv6 = pEndpoint && pEndpoint->sa_family == AF_INET6 ? (sockaddr_in6*) pEndpoint : NULL;
 
 	while ( pPacket->ReadPacket( nType, nLength ) )
 	{
@@ -934,7 +934,7 @@ BOOL CQuerySearch::ReadG2Packet(CG2Packet* pPacket, const SOCKADDR * pEndpoint)
 		{
 			if ( pEndpointIPv4 )
 			{
-				if ( m_pEndpoint.sin_addr.S_un.S_addr == 0 )
+				if ( m_pEndpoint.sin_addr.s_addr == 0 )
 					m_pEndpoint = *pEndpointIPv4;
 			}
 			else if( pEndpointIPv6 )
@@ -959,10 +959,10 @@ BOOL CQuerySearch::ReadG2Packet(CG2Packet* pPacket, const SOCKADDR * pEndpoint)
 			//	||   IPv4p + Key + IPv6p || IPv4p + Key + IPv6p + Key
 				|| nLength == 6 + 4 + 18 || nLength == 6 + 4 + 18 + 4 ) // IPv4
 			{
-				m_pEndpoint.sin_addr.S_un.S_addr = pPacket->ReadLongLE();
+				m_pEndpoint.sin_addr.s_addr = pPacket->ReadLongLE();
 				m_pEndpoint.sin_port = htons( pPacket->ReadShortBE() );
 
-				if ( m_pEndpoint.sin_addr.S_un.S_addr == 0 && pEndpointIPv4 != NULL )
+				if ( m_pEndpoint.sin_addr.s_addr == 0 && pEndpointIPv4 != NULL )
 					m_pEndpoint = *pEndpointIPv4;
 
 				m_bUDP = ! Network.IsFirewalledAddress( &m_pEndpoint.sin_addr );
@@ -983,7 +983,7 @@ BOOL CQuerySearch::ReadG2Packet(CG2Packet* pPacket, const SOCKADDR * pEndpoint)
 			//  ||  IPv4p + Key + IPv6p  || IPv4p + Key + IPv6p + Key
 				|| nLength == 6 + 4 + 18 || nLength == 6 + 4 + 18 + 4 ) // IPv6
 			{
-				pPacket->Read( &m_pEndpointIPv6.sin6_addr, sizeof( IN6_ADDR ) );
+				pPacket->Read( &m_pEndpointIPv6.sin6_addr, sizeof( in6_addr ) );
 				m_pEndpointIPv6.sin6_port = htons( pPacket->ReadShortBE() );
 
 				if ( IN6_IS_ADDR_UNSPECIFIED( &m_pEndpointIPv6.sin6_addr ) && pEndpointIPv6 != NULL )
@@ -1118,7 +1118,7 @@ BOOL CQuerySearch::ReadG2Packet(CG2Packet* pPacket, const SOCKADDR * pEndpoint)
 	return CheckValid( true );
 }
 
-BOOL CQuerySearch::ReadDCPacket(CDCPacket* pPacket, const SOCKADDR_IN* pEndpoint)
+BOOL CQuerySearch::ReadDCPacket(CDCPacket* pPacket, const sockaddr_in* pEndpoint)
 {
 	// Active user
 	// $Search SenderIP:SenderPort (F|T)?(F|T)?Size?Type?String|
@@ -1167,7 +1167,7 @@ BOOL CQuerySearch::ReadDCPacket(CDCPacket* pPacket, const SOCKADDR_IN* pEndpoint
 		return FALSE;
 	*szString++ = 0;
 
-	IN_ADDR nAddress;
+	in_addr nAddress;
 	nAddress.s_addr = inet_addr( szAddress );
 	int32_t nPort = atoi( szPort );
 	if ( nAddress.s_addr == INADDR_NONE || nPort <= 0 || nPort > USHRT_MAX )
@@ -1213,7 +1213,7 @@ BOOL CQuerySearch::ReadDCPacket(CDCPacket* pPacket, const SOCKADDR_IN* pEndpoint
 	{
 		// Hash search
 
-		if ( _strnicmp( szString, "TTH:", 4 ) != 0 )
+		if ( RazaStrNICmp( szString, "TTH:", 4 ) != 0 )
 			// Unknown hash prefix
 			return FALSE;
 

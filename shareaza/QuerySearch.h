@@ -51,8 +51,8 @@ public:
 	BOOL				m_bAndG1;
 	uint8_t				m_nHops;		// G1: Received packet hops
 	BOOL				m_bUDP;			// G2: Packet received over UDP
-	SOCKADDR_IN			m_pEndpoint;	// G1,G2: Packet received from this host
-	SOCKADDR_IN6		m_pEndpointIPv6;// G1,G2: Packet received from this ipv6 host
+	sockaddr_in			m_pEndpoint;	// G1,G2: Packet received from this host
+	sockaddr_in6		m_pEndpointIPv6;// G1,G2: Packet received from this ipv6 host
 	uint32_t				m_nKey;			// G2: Hub query key
 	bool				m_bFirewall;	// G1: Firewalled host
 	bool				m_bDynamic;		// G1: Leaf Guided Dynamic Query
@@ -66,7 +66,7 @@ public:
 	bool				m_bDropMe;		// Silently drop this packet (to avoid overflow) 
 
 	std::wstring				m_sUserNick;	// DC: Nick of passive user
-	SOCKADDR_IN			m_pMyHub;		// DC: Hub address
+	sockaddr_in			m_pMyHub;		// DC: Hub address
 	std::wstring				m_sMyHub;		// DC: Hub name
 	std::wstring				m_sMyNick;		// DC: Nick
 	in_addr				m_nMyAddress;	// DC: IP
@@ -104,14 +104,14 @@ private:
 // Packet Operations
 public:
 	CG1Packet*				ToG1Packet(uint32_t nTTL = 0) const;
-	CG2Packet*				ToG2Packet(SOCKADDR* pUDP, uint32_t nKey) const;
+	CG2Packet*				ToG2Packet(sockaddr* pUDP, uint32_t nKey) const;
 	CEDPacket*				ToEDPacket(BOOL bUDP, uint32_t nServerFlags = 0) const;
 	CDCPacket*				ToDCPacket() const;
 private:
-	BOOL					ReadG1Packet(CG1Packet* pPacket, const SOCKADDR_IN* pEndpoint = NULL);
+	BOOL					ReadG1Packet(CG1Packet* pPacket, const sockaddr_in* pEndpoint = NULL);
 	void					ReadGGEP(CG1Packet* pPacket);
-	BOOL					ReadG2Packet(CG2Packet* pPacket, const SOCKADDR* pEndpoint = NULL);
-	BOOL					ReadDCPacket(CDCPacket* pPacket, const SOCKADDR_IN* pEndpoint = NULL);
+	BOOL					ReadG2Packet(CG2Packet* pPacket, const sockaddr* pEndpoint = NULL);
+	BOOL					ReadDCPacket(CDCPacket* pPacket, const sockaddr_in* pEndpoint = NULL);
 
 // Operations
 public:
@@ -144,7 +144,7 @@ public:
 		{
 			int32_t i = 0;
 
-			for (; i < 8 && m_pEndpointIPv6.sin6_addr.u.Word[i] == 0 ; i++ );
+			for (; i < 16 && m_pEndpointIPv6.sin6_addr.s6_addr[i] == 0 ; i++ );
 
 			if ( i < 8 )
 				return true;
@@ -157,7 +157,7 @@ private:
 
 // Utilities
 public:
-	static CQuerySearchPtr	FromPacket(CPacket* pPacket, const SOCKADDR* pEndpoint = NULL, BOOL bGUID = FALSE);
+	static CQuerySearchPtr	FromPacket(CPacket* pPacket, const sockaddr* pEndpoint = NULL, BOOL bGUID = FALSE);
 	static BOOL				WordMatch(const wchar_t* pszString, const wchar_t* pszFind, bool* bReject = NULL);
 	static BOOL				NumberMatch(const std::wstring& strValue, const std::wstring& strRange);
 	static BOOL				CheckOverflow(const std::wstring& sSearch);

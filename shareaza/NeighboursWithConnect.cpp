@@ -83,8 +83,8 @@ void CNeighboursWithConnect::Close()
 	m_bG1Ultrapeer	= FALSE;
 	m_nStableCount	= 0;
 	m_tHubG2Promotion = 0;
-	ZeroMemory( &m_tPresent, sizeof( m_tPresent ) );
-	ZeroMemory( &m_tPriority, sizeof( m_tPriority ) );
+	std::memset( &m_tPresent, 0,  sizeof( m_tPresent ) );
+	std::memset( &m_tPriority, 0,  sizeof( m_tPriority ) );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -94,7 +94,7 @@ void CNeighboursWithConnect::Close()
 // Takes an IP address and port number from the host cache, and connects to it
 // Returns a pointer to the new neighbour in the connected list, or null if no connection was made
 CNeighbour* CNeighboursWithConnect::ConnectTo(
-	const IN_ADDR& pAddress, // IP address from the host cache to connect to, like 67.163.208.23
+	const in_addr& pAddress, // IP address from the host cache to connect to, like 67.163.208.23
 	uint16_t       nPort,        // Port number that goes with that IP address, like 6346
 	PROTOCOLID nProtocol,    // Protocol name, like PROTOCOL_G1 for Gnutella
 	BOOL       bAutomatic,   // True to (do)
@@ -159,7 +159,7 @@ CNeighbour* CNeighboursWithConnect::ConnectTo(
 
 	case PROTOCOL_KAD:
 		{
-			SOCKADDR_IN pHost = { AF_INET, htons( nPort ), pAddress };
+			sockaddr_in pHost = { AF_INET, htons( nPort ), pAddress };
 			Kademlia.Bootstrap( &pHost );
 		}
 		break;
@@ -194,7 +194,7 @@ CNeighbour* CNeighboursWithConnect::ConnectTo(
 }
 
 CNeighbour* CNeighboursWithConnect::ConnectTo(
-	const IN6_ADDR& pAddress, // IPv6 address from the host cache to connect to, like 67.163.208.23
+	const in6_addr& pAddress, // IPv6 address from the host cache to connect to, like 67.163.208.23
 	uint16_t       nPort,        // Port number that goes with that IP address, like 6346
 	PROTOCOLID nProtocol,    // Protocol name, like PROTOCOL_G1 for Gnutella
 	BOOL       bAutomatic,   // True to (do)
@@ -259,7 +259,7 @@ CNeighbour* CNeighboursWithConnect::ConnectTo(
 
 	case PROTOCOL_KAD:
 		{
-			SOCKADDR_IN6 pHost = { AF_INET6, htons( nPort ), 0, pAddress };
+			sockaddr_in6 pHost = { AF_INET6, htons( nPort ), 0, pAddress };
 			Kademlia.Bootstrap( &pHost );
 		}
 		break;
@@ -438,11 +438,11 @@ uint32_t CNeighboursWithConnect::IsG2HubCapable(BOOL bIgnoreTime, BOOL bDebug) c
 	} // The user didn't check the force hub box in settings, so the program will have to pass the additional tests below
 	else
 	{
-		MEMORYSTATUSEX pMemory = { sizeof( MEMORYSTATUSEX ) };
-		GlobalMemoryStatusEx( &pMemory );
+		uint64_t nTotalPhys = 0, nAvailPhys = 0;
+		RazaGetMemoryStatus( nTotalPhys, nAvailPhys );
 
 		// See how much physical memory the computer we are running on has
-		if ( pMemory.ullTotalPhys < 250 * 1024 * 1024 ) // It's less than 250 MB
+		if ( nTotalPhys < 250 * 1024 * 1024 ) // It's less than 250 MB
 		{
 			// Not enough memory to be a hub
 			return FALSE;
@@ -614,11 +614,11 @@ uint32_t CNeighboursWithConnect::IsG1UltrapeerCapable(BOOL bIgnoreTime, BOOL bDe
 			// Make a note we passed this test, and keep going
 		}
 
-		MEMORYSTATUSEX pMemory = { sizeof( MEMORYSTATUSEX ) };
-		GlobalMemoryStatusEx( &pMemory );
+		uint64_t nTotalPhys = 0, nAvailPhys = 0;
+		RazaGetMemoryStatus( nTotalPhys, nAvailPhys );
 
 		// See how much physical memory the computer we are running on has
-		if ( pMemory.ullTotalPhys < 250 * 1024 * 1024 ) // It's less than 250 MB
+		if ( nTotalPhys < 250 * 1024 * 1024 ) // It's less than 250 MB
 		{
 			// Not enough memory to become a Gnutella ultrapeer
 			return FALSE;
@@ -1233,15 +1233,15 @@ uint32_t CNeighboursWithConnect::CalculateSystemPerformanceScore(BOOL bDebug) co
 {
 	uint32_t nRating = 0;
 	
-	MEMORYSTATUSEX pMemory = { sizeof( MEMORYSTATUSEX ) };
-	GlobalMemoryStatusEx( &pMemory );
+	uint64_t nTotalPhys = 0, nAvailPhys = 0;
+	RazaGetMemoryStatus( nTotalPhys, nAvailPhys );
 
-	if ( pMemory.ullTotalPhys >= 1024 * 1024 * 1024 ) // The computer here has more than 1 GB of memory
+	if ( nTotalPhys >= 1024 * 1024 * 1024 ) // The computer here has more than 1 GB of memory
 	{
 		nRating++;
 	}
 
-	if ( pMemory.ullAvailPhys > 1024 * 1024 * 1024 ) // The computer has more than 1 GB of free memory
+	if ( nAvailPhys > 1024 * 1024 * 1024 ) // The computer has more than 1 GB of free memory
 	{
 		nRating++;
 	}
@@ -1271,11 +1271,10 @@ uint32_t CNeighboursWithConnect::CalculateSystemPerformanceScore(BOOL bDebug) co
 	}
 
 	// 64-bit
-#ifdef _WIN64
+	if constexpr ( sizeof( void* ) == 8 )
 	{
 		nRating++;
 	}
-#endif // _WIN64
 
 	// ToDo: Find out more about the computer to award more rating points
 	// CPU: Add a CPU check, award a point if this computer has a fast processor

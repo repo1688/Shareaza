@@ -36,7 +36,7 @@ namespace Hashes
 			ZeroInit(iterator input)
 				: Descriptor()
 			{
-				CopyMemory( &*begin(), &*input, Descriptor::byteCount );
+				std::memcpy( &*begin(), &*input, Descriptor::byteCount );
 			}
 			ZeroInit(const RawStorage& rhs)
 				: Descriptor(), m_storage( rhs )
@@ -54,7 +54,7 @@ namespace Hashes
 
 			void clear()
 			{
-				ZeroMemory( &*begin(), Descriptor::byteCount );
+				std::memset( &*begin(), 0,  Descriptor::byteCount );
 			}
 
 			uint8_t& operator[](size_t index) { return m_storage[ index ]; }
@@ -104,7 +104,7 @@ namespace Hashes
 			NoInit(iterator input)
 				: Descriptor()
 			{
-				CopyMemory( &*begin(), &*input, Descriptor::byteCount );
+				std::memcpy( &*begin(), &*input, Descriptor::byteCount );
 			}
 			NoInit(const RawStorage& rhs)
 				: Descriptor(), m_storage( rhs )

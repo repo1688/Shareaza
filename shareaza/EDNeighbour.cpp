@@ -50,7 +50,7 @@ uint32_t CEDNeighbour::GetID() const
 //////////////////////////////////////////////////////////////////////
 // CEDNeighbour connect to
 
-BOOL CEDNeighbour::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, BOOL bAutomatic)
+BOOL CEDNeighbour::ConnectTo(const in_addr* pAddress, uint16_t nPort, BOOL bAutomatic)
 {
 	if ( CConnection::ConnectTo( pAddress, nPort ) )
 	{
@@ -70,7 +70,7 @@ BOOL CEDNeighbour::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, BOOL bAuto
 	return TRUE;
 }
 
-BOOL CEDNeighbour::ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort, BOOL bAutomatic)
+BOOL CEDNeighbour::ConnectTo(const in6_addr* pAddress, uint16_t nPort, BOOL bAutomatic)
 {
 	if ( CConnection::ConnectTo( pAddress, nPort ) )
 	{
@@ -101,7 +101,7 @@ BOOL CEDNeighbour::Send(CPacket* pPacket, BOOL bRelease, BOOL /*bBuffered*/)
 	{
 		if ( pPacket->m_nProtocol == PROTOCOL_ED2K )
 		{
-			pPacket->SmartDump( &m_pHost, FALSE, TRUE, (DWORD_PTR)this );
+			pPacket->SmartDump( &m_pHost, FALSE, TRUE, (uintptr_t)this );
 
 			m_nOutputCount++;
 
@@ -241,7 +241,7 @@ BOOL CEDNeighbour::ProcessPackets(CBuffer* pInput)
 
 BOOL CEDNeighbour::OnPacket(CEDPacket* pPacket)
 {
-	pPacket->SmartDump( &m_pHost, FALSE, FALSE, (DWORD_PTR)this );
+	pPacket->SmartDump( &m_pHost, FALSE, FALSE, (uintptr_t)this );
 
 	m_nInputCount++;
 	m_tLastPacket = uv_hrtime();
@@ -346,7 +346,7 @@ BOOL CEDNeighbour::OnIdChange(CEDPacket* pPacket)
 	{
 		Neighbours.m_nLowIDCount = 0;
 
-		IN_ADDR pMyAddress;
+		in_addr pMyAddress;
 		pMyAddress.s_addr = m_nClientID;
 		Network.AcquireLocalAddress( pMyAddress, 0, &m_pHost.sin_addr );
 	}
@@ -371,7 +371,7 @@ BOOL CEDNeighbour::OnServerList(CEDPacket* pPacket)
 
 		if ( Settings.eDonkey.LearnNewServers )
 		{
-			HostCache.eDonkey.Add( (IN_ADDR*)&nAddress, nPort, &m_pHost.sin_addr );
+			HostCache.eDonkey.Add( (in_addr*)&nAddress, nPort, &m_pHost.sin_addr );
 		}
 	}
 
@@ -493,7 +493,7 @@ BOOL CEDNeighbour::OnCallbackRequested(CEDPacket* pPacket)
 	uint16_t nPort		= pPacket->ReadShortLE();
 
 	// Check the security list to make sure the IP address isn't on it
-	if ( Security.IsDenied( (IN_ADDR*)&nAddress ) )
+	if ( Security.IsDenied( (in_addr*)&nAddress ) )
 	{
 		// Failed security check, ignore packet and return that it was handled
 		++m_nDropCount;
@@ -503,8 +503,8 @@ BOOL CEDNeighbour::OnCallbackRequested(CEDPacket* pPacket)
 	// Check that remote client has a port number, isn't firewalled or using a
 	// reserved address
 	if ( !nPort
-		|| Network.IsFirewalledAddress( (IN_ADDR*)&nAddress )
-		|| Network.IsReserved( (IN_ADDR*)&nAddress ) )
+		|| Network.IsFirewalledAddress( (in_addr*)&nAddress )
+		|| Network.IsReserved( (in_addr*)&nAddress ) )
 	{
 		// Can't push open a connection, ignore packet and return that it was
 		// handled

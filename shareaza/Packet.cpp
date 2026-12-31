@@ -104,7 +104,7 @@ void CPacket::Remove(uint32_t nLength)
 		else
 			m_nPosition = 0;
 		m_nLength -= nLength;
-		MoveMemory( m_pBuffer, m_pBuffer + nLength, m_nLength );
+		std::memmove( m_pBuffer, m_pBuffer + nLength, m_nLength );
 	}
 }
 
@@ -166,27 +166,8 @@ std::wstring CPacket::ReadString(UINT cp, uint32_t nMaximum)
 		if ( ! *pszScan++ ) break;
 	}
 
-	// Find out how many wide characters the ANSI bytes will become when converted
-	int32_t nWide = MultiByteToWideChar(
-		cp,   // Use the code page for ANSI
-		0,        // No character type options
-		pszInput, // Pointer to ASCII text in the packet
-		nLength,  // Number of bytes to read there, the number of bytes before we found the null terminator
-		NULL,     // No output buffer, we just want to know how many wide characters one would need to hold
-		0 );
-
-	// Convert the ASCII bytes into wide characters
-	MultiByteToWideChar(
-		cp,                       // Use the UTF8 code page
-		0,                            // No character type options
-		pszInput,                     // Pointer to ANSI text
-		nLength,                      // Number of bytes to read there, the number of bytes before we found the null terminator
-		( strString.resize( std::max( size_t( nWide ), strString.size() ) ), &strString[0] ), // Get access to the string's buffer, telling it we will write in nWide wide characters
-		nWide );                      // Tell MultiByteToWideChar it can write nWide characters in the buffer
-
-	// Close the string and return it
-	strString.resize( nWide );
-	return strString;
+	( void )cp;
+	return RazaUtf8ToUtf16( pszInput, nLength, false );
 }
 
 // Takes the number of bytes to look at from our position in the packet as ANSI text
@@ -194,25 +175,15 @@ std::wstring CPacket::ReadString(UINT cp, uint32_t nMaximum)
 // Returns a string
 std::wstring CPacket::ReadStringASCII(uint32_t nMaximum)
 {
-	return ReadString(CP_ACP, nMaximum);
+	return ReadString(RazaEncodingAnsi, nMaximum);
 }
 
 // Takes text, and true to also write a null terminator
 // Converts the text into ANSI bytes using the ANSI code page, and writes them into the end of the packet
 void CPacket::WriteString(const wchar_t* pszString, BOOL bNull)
 {
-	// Find out how many ANSI bytes the wide characters will become when converted
-	int32_t nByte = WideCharToMultiByte( CP_ACP, 0, pszString, -1, NULL, 0, NULL, NULL );
-
-	std::vector< CHAR > pszByte( nByte );
-	if ( pszByte.data() == NULL )
-		return;
-
-	// Convert the wide characters into bytes of ANSI text
-	WideCharToMultiByte( CP_ACP, 0, pszString, -1, pszByte.data(), nByte, NULL, NULL );
-
-	// Write the ANSI text into the end of the packet
-	Write( pszByte.data(), nByte - ( bNull ? 0 : 1 ) ); // If bNull is true, also write the null terminator which got converted
+	const std::string sUtf8 = RazaUtf16ToUtf8( pszString, -1 );
+	Write( sUtf8.data(), static_cast< uint32_t >( sUtf8.size() + ( bNull ? 1 : 0 ) ) );
 }
 
 // Takes text
@@ -226,9 +197,7 @@ int32_t CPacket::GetStringLen(const wchar_t* pszString) const
 	// Find the number of characters in the text
 	int32_t nLength = static_cast< int32_t >( wcslen( pszString ) ); // Same as lstrlen, doesn't include null terminator
 
-	// Find out how many ANSI bytes the text would convert into, and return that number
-	nLength = WideCharToMultiByte( CP_ACP, 0, pszString, nLength, NULL, 0, NULL, NULL );
-	return nLength;
+	return static_cast< int32_t >( RazaUtf16ToUtf8( pszString, -1 ).size() );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -239,25 +208,15 @@ int32_t CPacket::GetStringLen(const wchar_t* pszString) const
 // Returns the string of converted Unicode wide characters
 std::wstring CPacket::ReadStringUTF8(uint32_t nMaximum)
 {
-	return ReadString(CP_UTF8, nMaximum);
+	return ReadString(RazaEncodingUtf8, nMaximum);
 }
 
 // Takes Unicode text, and true to also write a null terminator into the packet
 // Converts it into ASCII bytes using the UTF8 code page, and writes them into the end of the packet
 void CPacket::WriteStringUTF8(const wchar_t* pszString, BOOL bNull)
 {
-	// Find out how many bytes of ASCII text the wide characters will become when converted with the UTF8 code page
-	int32_t nByte = WideCharToMultiByte( CP_UTF8, 0, pszString, -1, NULL, 0, NULL, NULL );
-
-	std::vector< CHAR > pszByte( nByte );
-	if ( pszByte.data() == NULL )
-		return;
-
-	// Convert the wide characters into bytes of ASCII text
-	WideCharToMultiByte( CP_UTF8, 0, pszString, -1, pszByte.data(), nByte, NULL, NULL );
-
-	// Write the ASCII text into the end of the packet
-	Write( pszByte.data(), nByte - ( bNull ? 0 : 1 ) ); // If bNull is true, also write the null terminator which got converted
+	const std::string sUtf8 = RazaUtf16ToUtf8( pszString, -1 );
+	Write( sUtf8.data(), static_cast< uint32_t >( sUtf8.size() + ( bNull ? 1 : 0 ) ) );
 }
 
 // Takes text
@@ -271,9 +230,7 @@ int32_t CPacket::GetStringLenUTF8(const wchar_t* pszString) const
 	// Find the number of characters in the text
 	int32_t nLength = static_cast< int32_t >( wcslen( pszString ) ); // Same as lstrlen, doesn't include null terminator
 
-	// Find out how many ASCII bytes the text would convert into using the UTF8 code page, and return that number
-	nLength = WideCharToMultiByte( CP_UTF8, 0, pszString, nLength, NULL, 0, NULL, NULL );
-	return nLength;
+	return static_cast< int32_t >( RazaUtf16ToUtf8( pszString, -1 ).size() );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -297,7 +254,7 @@ uint8_t* CPacket::WriteGetPointer(uint32_t nLength, uint32_t nOffset)
 			return NULL;
 		if ( m_pBuffer )
 		{
-			CopyMemory( pNew, m_pBuffer, m_nLength );	// Copy all the memory of the old buffer into the new bigger one
+			std::memcpy( pNew, m_pBuffer, m_nLength );	// Copy all the memory of the old buffer into the new bigger one
 			delete [] m_pBuffer;						// Free the old buffer
 		}
 		m_pBuffer = pNew;								// Point this packet object at its new, bigger buffer
@@ -307,7 +264,7 @@ uint8_t* CPacket::WriteGetPointer(uint32_t nLength, uint32_t nOffset)
 	if ( nOffset != m_nLength )
 	{
 		// Shift the fragment beyond the offset into the buffer further to make a gap m_nLength big to hold the new data
-		MoveMemory(
+		std::memmove(
 			m_pBuffer + nOffset + nLength, // Destination is beyond the offset and the length of what we're going to insert
 			m_pBuffer + nOffset,           // Source is at the offset
 			m_nLength - nOffset );         // Size is the number of bytes written in the buffer beyond the offset
@@ -336,7 +293,7 @@ std::wstring	CPacket::GetType() const // Saying const indicates this method does
 std::wstring CPacket::ToHex() const
 {
 	// Setup the alphabet to use when endoing each byte in two hexadecimal characters, 0-9 and A-F
-	const const wchar_t* pszHex = L"0123456789ABCDEF";
+	const wchar_t* pszHex = L"0123456789ABCDEF";
 
 	const uint32_t nLength = std::min( m_nLength, uint32_t( 84 ) );
 
@@ -424,7 +381,7 @@ void CPacket::Debug(const wchar_t* pszReason) const
 
 // Takes a CNeighbour object, an IP address without a port number, and true if we are sending the packet, false if we received it
 // Gives this packet and related objects to each window in the tab bar for them to process it
-void CPacket::SmartDump(const SOCKADDR_IN* /*pAddress*/, BOOL bUDP, BOOL bOutgoing, DWORD_PTR nNeighbourUnique)
+void CPacket::SmartDump(const sockaddr_in* /*pAddress*/, BOOL bUDP, BOOL bOutgoing, uintptr_t nNeighbourUnique)
 {
 	m_bUDP = bUDP;
 	m_bOutgoing = bOutgoing;
@@ -433,7 +390,7 @@ void CPacket::SmartDump(const SOCKADDR_IN* /*pAddress*/, BOOL bUDP, BOOL bOutgoi
 	// 界面已剥离：数据包窗口已删除，不再分发。
 }
 
-void CPacket::SmartDump(const SOCKADDR_IN6* /*pAddress*/, BOOL bUDP, BOOL bOutgoing, DWORD_PTR nNeighbourUnique)
+void CPacket::SmartDump(const sockaddr_in6* /*pAddress*/, BOOL bUDP, BOOL bOutgoing, uintptr_t nNeighbourUnique)
 {
 	m_bUDP = bUDP;
 	m_bOutgoing = bOutgoing;

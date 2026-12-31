@@ -444,7 +444,7 @@ static std::string SanitizeAmpersands(const char* pszIn, size_t nLength)
 
 				const size_t nName = strlen( pszKnown[k] );
 
-				if ( nLength - (i + 1) >= nName && ! _strnicmp( pszIn + i + 1, pszKnown[k], nName ) )
+				if ( nLength - (i + 1) >= nName && ! RazaStrNICmp( pszIn + i + 1, pszKnown[k], nName ) )
 
 				{
 
@@ -712,7 +712,7 @@ CXMLElement* CXMLElement::FromBytes(uint8_t* pByte, uint32_t nByte, BOOL bHeader
 
 			{
 
-				CHAR nTemp = pByte[ ( nSwap << 1 ) + 0 ];
+				char nTemp = pByte[ ( nSwap << 1 ) + 0 ];
 
 				pByte[ ( nSwap << 1 ) + 0 ] = pByte[ ( nSwap << 1 ) + 1 ];
 
@@ -730,7 +730,7 @@ CXMLElement* CXMLElement::FromBytes(uint8_t* pByte, uint32_t nByte, BOOL bHeader
 
 		}
 
-		CopyMemory( ( strXML.resize( std::max( size_t( nByte ), strXML.size() ) ), &strXML[0] ), pByte, nByte * sizeof(wchar_t) );
+		std::memcpy( ( strXML.resize( std::max( size_t( nByte ), strXML.size() ) ), &strXML[0] ), pByte, nByte * sizeof(wchar_t) );
 
 		strXML.resize( nByte );
 
@@ -764,31 +764,35 @@ CXMLElement* CXMLElement::FromFile(const wchar_t* pszPath, BOOL bHeader)
 
 {
 
-	HANDLE hFile = CreateFile(	pszPath, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
+	RazaFileHandle hFile = RazaOpenRead( pszPath );
 
-	if ( hFile == INVALID_HANDLE_VALUE ) return NULL;
+	if ( hFile == RazaInvalidFile ) return NULL;
 
 	CXMLElement* pXML = FromFile( hFile, bHeader );
 
-	CloseHandle( hFile );
+	RazaCloseFile( hFile );
 
 	return pXML;
 
 }
 
-CXMLElement* CXMLElement::FromFile(HANDLE hFile, BOOL bHeader)
+CXMLElement* CXMLElement::FromFile(RazaFileHandle hFile, BOOL bHeader)
 
 {
 
-	uint32_t nByte = GetFileSize( hFile, NULL );
+	const int64_t nSize = RazaGetFileSizeHandle( hFile );
 
-	if ( nByte > 4096*1024 ) return FALSE;
+	if ( nSize < 0 || nSize > 4096*1024 ) return FALSE;
+
+	uint32_t nByte = static_cast< uint32_t >( nSize );
 
 	std::vector< uint8_t > pByte( nByte );
 
-	if ( ! ReadFile( hFile, pByte.data(), nByte, (LPDWORD)&nByte, NULL ) ) return FALSE;
+	const int64_t nRead = RazaReadFile( hFile, pByte.data(), nByte, -1 );
 
-	return FromBytes( pByte.data(), nByte, bHeader );
+	if ( nRead < 0 ) return FALSE;
+
+	return FromBytes( pByte.data(), static_cast< uint32_t >( nRead ), bHeader );
 
 }
 
@@ -1202,23 +1206,19 @@ bool SaveXMLDocument(tinyxml2::XMLDocument& oDoc, const std::wstring& sPath)
 
 		nXmlSize--;
 
-	HANDLE hFile = CreateFileW( sPath.c_str(), GENERIC_WRITE, 0, NULL,
+	RazaFileHandle hFile = RazaOpenWrite( sPath.c_str() );
 
-		CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_WRITE_THROUGH, NULL );
-
-	if ( hFile == INVALID_HANDLE_VALUE )
+	if ( hFile == RazaInvalidFile )
 
 		return false;
 
-	DWORD dwWritten = 0;
+	const int64_t nWritten = nXmlSize ? RazaWriteFile( hFile, oPrinter.CStr(), nXmlSize, -1 ) : 0;
 
-	BOOL bOk = ( ! nXmlSize ) ||
+	if ( nWritten >= 0 ) RazaFlushFile( hFile );
 
-		( ::WriteFile( hFile, oPrinter.CStr(), (DWORD)nXmlSize, &dwWritten, NULL ) &&
+	RazaCloseFile( hFile );
 
-		  dwWritten == nXmlSize );
-
-	CloseHandle( hFile );
+	const BOOL bOk = ( nWritten == static_cast< int64_t >( nXmlSize ) );
 
 	return bOk;
 

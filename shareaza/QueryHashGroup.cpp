@@ -12,7 +12,7 @@ CQueryHashGroup::CQueryHashGroup(uint32_t nHash)
 {
 	m_nHash = nHash ? nHash : 1u << Settings.Library.QueryRouteSize;
 	m_pHash = new uint8_t[ m_nHash ];
-	ZeroMemory( m_pHash, m_nHash );
+	std::memset( m_pHash, 0,  m_nHash );
 	m_nCount = 0;
 }
 

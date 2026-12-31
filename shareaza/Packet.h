@@ -38,7 +38,7 @@ public:
 	
 	BOOL  m_bUDP;
 	BOOL  m_bOutgoing;
-	DWORD_PTR m_nNeighbourUnique;
+	uintptr_t m_nNeighbourUnique;
 
 	// Set the position a given distance forwards from the start, or backwards from the end
 	enum { seekStart, seekEnd, seekCurrent };
@@ -101,8 +101,8 @@ public:
 #endif // _DEBUG
 
 	// Gives this packet and related objects to each window in the tab bar for them to process it
-	virtual void SmartDump(const SOCKADDR_IN* pAddress, BOOL bUDP, BOOL bOutgoing, DWORD_PTR nNeighbourUnique = 0);
-	virtual void SmartDump(const SOCKADDR_IN6* pAddress, BOOL bUDP, BOOL bOutgoing, DWORD_PTR nNeighbourUnique = 0);
+	virtual void SmartDump(const sockaddr_in* pAddress, BOOL bUDP, BOOL bOutgoing, uintptr_t nNeighbourUnique = 0);
+	virtual void SmartDump(const sockaddr_in6* pAddress, BOOL bUDP, BOOL bOutgoing, uintptr_t nNeighbourUnique = 0);
 
 public:
 	// Does nothing (do)
@@ -132,7 +132,7 @@ public:
 		if ( m_nPosition + nLength > m_nLength ) RazaThrowUserException();
 
 		// Copy memory from the packet to the given buffer
-		CopyMemory(
+		std::memcpy(
 			pData,                   // Destination is the given pointer
 			m_pBuffer + m_nPosition, // Source is our position in the packet
 			nLength );               // Size is the requested length
@@ -267,7 +267,7 @@ public:
 				return FALSE;
 			if ( m_pBuffer )
 			{
-				CopyMemory( pNew, m_pBuffer, m_nLength );	// Copy the packet data from the old buffer to the new one
+				std::memcpy( pNew, m_pBuffer, m_nLength );	// Copy the packet data from the old buffer to the new one
 				delete [] m_pBuffer;						// If there is an old buffer, free it
 			}
 			m_pBuffer = pNew;							// Point the packet object's member variable pointer at the new buffer
@@ -289,7 +289,7 @@ public:
 				return FALSE;
 			if ( m_pBuffer )
 			{
-				CopyMemory( pNew, m_pBuffer, m_nLength );	// Copy the data from the old buffer to the new one
+				std::memcpy( pNew, m_pBuffer, m_nLength );	// Copy the data from the old buffer to the new one
 				delete [] m_pBuffer;						// Delete the old buffer
 			}
 			m_pBuffer = pNew;							// Point m_pBuffer at the new, bigger buffer
@@ -298,7 +298,7 @@ public:
 		// Add the given data to the end of the packet
 		if ( nLength && pData )
 		{
-			CopyMemory( m_pBuffer + m_nLength, pData, nLength ); // Copy the data into the end
+			std::memcpy( m_pBuffer + m_nLength, pData, nLength ); // Copy the data into the end
 			m_nLength += nLength;                                // Record that the new bytes are stored here
 		}
 		return TRUE;
@@ -445,7 +445,7 @@ public:
 	virtual inline void Delete() = 0;
 
 	// Packet handler
-	virtual BOOL OnPacket(const SOCKADDR_IN* pHost) = 0;
+	virtual BOOL OnPacket(const sockaddr_in* pHost) = 0;
 
 	// Let the CPacketPool class access the private members of this one
 	friend class CPacketPool;

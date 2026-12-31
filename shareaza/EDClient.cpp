@@ -96,7 +96,7 @@ uint32_t CEDClient::GetID() const
 //////////////////////////////////////////////////////////////////////
 // CEDClient outbound connection
 
-BOOL CEDClient::ConnectTo(uint32_t nClientID, uint16_t nClientPort, IN_ADDR* pServerAddress, uint16_t nServerPort, const Hashes::Guid& oGUID)
+BOOL CEDClient::ConnectTo(uint32_t nClientID, uint16_t nClientPort, in_addr* pServerAddress, uint16_t nServerPort, const Hashes::Guid& oGUID)
 {
 	assert( m_nClientID == 0 );
 
@@ -104,7 +104,7 @@ BOOL CEDClient::ConnectTo(uint32_t nClientID, uint16_t nClientPort, IN_ADDR* pSe
 	m_oGUID = oGUID;
 
 	m_pHost.sin_family		= AF_INET;
-	m_pHost.sin_addr		= (IN_ADDR&)nClientID;
+	m_pHost.sin_addr		= (in_addr&)nClientID;
 	m_pHost.sin_port		= htons( nClientPort );
 
 	if ( pServerAddress != NULL && nServerPort != 0 )
@@ -115,7 +115,7 @@ BOOL CEDClient::ConnectTo(uint32_t nClientID, uint16_t nClientPort, IN_ADDR* pSe
 	}
 	else
 	{
-		ZeroMemory( &m_pServer, sizeof(m_pServer) );
+		std::memset( &m_pServer, 0,  sizeof(m_pServer) );
 	}
 
 	return TRUE;
@@ -134,11 +134,11 @@ BOOL CEDClient::Equals(CEDClient* pClient)
 	if ( CEDPacket::IsLowID( m_nClientID ) &&
 		 CEDPacket::IsLowID( pClient->m_nClientID ) )
 	{
-		return	( m_pServer.sin_addr.S_un.S_addr == pClient->m_pServer.sin_addr.S_un.S_addr ) &&
+		return	( m_pServer.sin_addr.s_addr == pClient->m_pServer.sin_addr.s_addr ) &&
 				( m_nClientID == pClient->m_nClientID );
 	}
 
-	return m_pHost.sin_addr.S_un.S_addr == pClient->m_pHost.sin_addr.S_un.S_addr;
+	return m_pHost.sin_addr.s_addr == pClient->m_pHost.sin_addr.s_addr;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -885,7 +885,7 @@ BOOL CEDClient::OnHello(CEDPacket* pPacket)
 	}
 
 	// Read their server IP / port
-	m_pServer.sin_addr.S_un.S_addr = pPacket->ReadLongLE();
+	m_pServer.sin_addr.s_addr = pPacket->ReadLongLE();
 	m_pServer.sin_port = htons( pPacket->ReadShortLE() );
 
 	// If we are learning new servers from clients
@@ -1363,7 +1363,7 @@ BOOL CEDClient::OnFileStatusRequest(CEDPacket* pPacket)
 			m_nUpSize = pDownload->m_nSize;
 
 			if ( ! pDownload->IsMoving() && ! pDownload->IsCompleted() )
-				pDownload->AddSourceED2K( m_nClientID, htons( m_pHost.sin_port ), m_pServer.sin_addr.S_un.S_addr, htons( m_pServer.sin_port ), m_oGUID );
+				pDownload->AddSourceED2K( m_nClientID, htons( m_pHost.sin_port ), m_pServer.sin_addr.s_addr, htons( m_pServer.sin_port ), m_oGUID );
 
 			bOk = TRUE;
 		}
@@ -1700,9 +1700,9 @@ BOOL CEDClient::OnSourceRequest(CEDPacket* pPacket)
 
 			if ( pSource->m_nProtocol == PROTOCOL_ED2K && pSource->m_bReadContent )
 			{
-				pReply->WriteLongLE( pSource->m_pAddress.S_un.S_addr );
+				pReply->WriteLongLE( pSource->m_pAddress.s_addr );
 				pReply->WriteShortLE( pSource->m_nPort );
-				pReply->WriteLongLE( pSource->m_pServerAddress.S_un.S_addr );
+				pReply->WriteLongLE( pSource->m_pServerAddress.s_addr );
 				pReply->WriteShortLE( (uint16_t)pSource->m_nServerPort );
 				if ( m_bEmSources >= 2 ) pReply->Write( pSource->m_oGUID );
 				nCount++;

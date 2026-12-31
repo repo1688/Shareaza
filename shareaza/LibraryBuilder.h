@@ -16,8 +16,10 @@ public:
 protected:
 	CTigerTree	m_pTiger;
 	CED2K		m_pED2K;
-	CSHA		m_pSHA1;
-	CMD5		m_pMD5;
+	RazaDigestStream	m_pSHA1{ RazaSha1Digest() };
+	RazaDigestStream	m_pMD5{ RazaMd5Digest() };
+	std::array< uint8_t, 20 >	m_aSHA1{};
+	std::array< uint8_t, 16 >	m_aMD5{};
 };
 
 class CLibraryBuilder
@@ -75,7 +77,7 @@ private:
 	uint64_t					m_nLastCall;		// uv_hrtime() nanoseconds
 	QWORD						m_nReaded;			// (bytes)
 	int64_t						m_nElapsed;			// (mks)
-	HANDLE							m_oSkip;			// Request to skip hashing file
+	RazaEvent						m_oSkip;			// Request to skip hashing file
 
 	void		Remove(uint32_t nIndex);				// Remove file from list
 	void		Skip(uint32_t nIndex);					// Move file to the end of list
@@ -84,13 +86,13 @@ private:
 	uint32_t		GetNextFileToHash();
 	void		OnRun();
 	bool		HashFile(const wchar_t* szPath, RazaFileHandle hFile);
-	bool		DetectVirtualFile(const wchar_t* szPath, HANDLE hFile, QWORD& nOffset, QWORD& nLength);
+	bool		DetectVirtualFile(const wchar_t* szPath, RazaFileHandle hFile, QWORD& nOffset, QWORD& nLength);
 	bool		DetectVirtualLAME(HANDLE hFile, QWORD& nOffset, QWORD& nLength);
 	bool		DetectVirtualAPEHeader(HANDLE hFile, QWORD& nOffset, QWORD& nLength);
 	bool		DetectVirtualAPEFooter(HANDLE hFile, QWORD& nOffset, QWORD& nLength);
 	bool		DetectVirtualLyrics(HANDLE hFile, QWORD& nOffset, QWORD& nLength);
 
-	inline bool	IsSkipped() { return WaitForSingleObject( m_oSkip, 0 ) != WAIT_TIMEOUT; }
+	inline bool	IsSkipped() { return RazaWaitSingleObject( m_oSkip, 0 ) != RazaWaitTimeout; }
 
 	inline int32_t	GetVbrHeaderOffset(int32_t nId, int32_t nMode)
 	{
@@ -115,7 +117,7 @@ private:
 protected:
 	CThreadRunner m_oThread;
 	static void ThreadEntry(void* pContext) { ((CLibraryBuilder*)pContext)->OnRun(); }
-	inline bool BeginThread(const char* szName = NULL, int32_t nPriority = THREAD_PRIORITY_NORMAL) throw()
+	inline bool BeginThread(const char* szName = NULL, int32_t nPriority = 0) throw()
 		{ return m_oThread.BeginThread( szName, nPriority ); }
 public:
 	inline void CloseThread(uint32_t dwTimeout = ALMOST_INFINITE) throw() { m_oThread.CloseThread( dwTimeout ); }

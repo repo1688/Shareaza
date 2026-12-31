@@ -26,7 +26,7 @@ public:
 	}
 
 public:
-	IN_ADDR						m_pAddress;
+	in_addr						m_pAddress;
 	uint32_t						m_nRequests;
 	Fragments::List				m_oFragments;
 	BOOL						m_bSelected;

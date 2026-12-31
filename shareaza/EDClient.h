@@ -20,7 +20,7 @@ public:
 	Hashes::Guid m_oGUID;
 	uint32_t		m_nClientID;
 	uint16_t		m_nUDP;
-	SOCKADDR_IN	m_pServer;
+	sockaddr_in	m_pServer;
 
 	std::wstring		m_sNick;
 	uint32_t		m_nVersion;
@@ -66,7 +66,7 @@ public:
 
 	uint32_t		m_nDirsWaiting;
 
-	BOOL	ConnectTo(uint32_t nClientID, uint16_t nClientPort, IN_ADDR* pServerAddress, uint16_t nServerPort, const Hashes::Guid& oGUID);
+	BOOL	ConnectTo(uint32_t nClientID, uint16_t nClientPort, in_addr* pServerAddress, uint16_t nServerPort, const Hashes::Guid& oGUID);
 	BOOL	Equals(CEDClient* pClient);
 	BOOL	Connect();
 	void	Remove();

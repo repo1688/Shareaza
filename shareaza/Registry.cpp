@@ -75,7 +75,7 @@ namespace
 
 			for ( tinyxml2::XMLElement* pChild = pParent->FirstChildElement() ; pChild ; pChild = pChild->NextSiblingElement() )
 			{
-				if ( _stricmp( pChild->Name(), "PreConnect" ) == 0 )
+				if ( RazaStrICmp( pChild->Name(), "PreConnect" ) == 0 )
 					return pChild;
 
 				tinyxml2::XMLElement* pFound = FindPreConnectRecursive( pChild );
@@ -255,7 +255,7 @@ namespace
 			if ( pValue )
 			{
 				const char* pszType = pValue->Attribute( "type" );
-				if ( pszType == NULL || _stricmp( pszType, "REG_SZ" ) == 0 || _stricmp( pszType, "REG_EXPAND_SZ" ) == 0 )
+				if ( pszType == NULL || RazaStrICmp( pszType, "REG_SZ" ) == 0 || RazaStrICmp( pszType, "REG_EXPAND_SZ" ) == 0 )
 				{
 					const char* pszText = pValue->GetText();
 					return pszText ? Conv::Wide( pszText ) : std::wstring();
@@ -272,7 +272,7 @@ namespace
 			if ( pValue )
 			{
 				const char* pszType = pValue->Attribute( "type" );
-				if ( pszType && _stricmp( pszType, "REG_DWORD" ) == 0 )
+				if ( pszType && RazaStrICmp( pszType, "REG_DWORD" ) == 0 )
 				{
 					const char* pszText = pValue->GetText();
 					if ( pszText && *pszText )
@@ -390,17 +390,16 @@ namespace
 			std::wstring strFile = GetRegistryFilePath();
 			std::wstring strTemp = strFile + L".tmp";
 
-			HANDLE hFile = CreateFile( strTemp.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL );
-			if ( hFile == INVALID_HANDLE_VALUE )
+			RazaFileHandle hFile = RazaOpenWrite( strTemp.c_str() );
+			if ( hFile == RazaInvalidFile )
 				return;
 
-			uint32_t nWritten = 0;
-			BOOL bOk = WriteFile( hFile, oPrinter.CStr(), (uint32_t)nSize, (LPDWORD)&nWritten, NULL );
-			CloseHandle( hFile );
+			const int64_t nWritten = RazaWriteFile( hFile, oPrinter.CStr(), nSize, -1 );
+			RazaCloseFile( hFile );
 
-			if ( bOk && nWritten == (uint32_t)nSize )
+			if ( nWritten == static_cast< int64_t >( nSize ) )
 			{
-				if ( MoveFileEx( strTemp.c_str(), strFile.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH ) )
+				if ( RazaMoveFileReplace(strTemp.c_str(), strFile.c_str()) )
 					m_bDirty = false;
 			}
 		}

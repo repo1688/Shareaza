@@ -9,7 +9,7 @@ class CG2Packet;
 class CHubHorizonHub
 {
 public:
-	IN_ADDR			m_pAddress;
+	in_addr			m_pAddress;
 	uint16_t			m_nPort;
 	uint32_t			m_nReference;
 	CHubHorizonHub*	m_pNext;
@@ -31,7 +31,7 @@ protected:
 
 // Operations
 public:
-	void		Add(IN_ADDR* pAddress, uint16_t nPort);
+	void		Add(in_addr* pAddress, uint16_t nPort);
 	void		Clear();
 
 };
@@ -56,9 +56,9 @@ protected:
 public:
 	void				Setup();
 	void				Clear();
-	CHubHorizonHub*		Add(IN_ADDR* pAddress, uint16_t nPort);
+	CHubHorizonHub*		Add(in_addr* pAddress, uint16_t nPort);
 	void				Remove(CHubHorizonHub* pHub);
-	CHubHorizonHub*		Find(IN_ADDR* pAddress);
+	CHubHorizonHub*		Find(in_addr* pAddress);
 	int32_t					AddHorizonHubs(CG2Packet* pPacket);
 
 };

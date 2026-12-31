@@ -109,8 +109,8 @@ protected:
 
 // Operations
 public:
-	virtual BOOL	ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, BOOL bAutomatic);
-	virtual BOOL	ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort, BOOL bAutomatic);
+	virtual BOOL	ConnectTo(const in_addr* pAddress, uint16_t nPort, BOOL bAutomatic);
+	virtual BOOL	ConnectTo(const in6_addr* pAddress, uint16_t nPort, BOOL bAutomatic);
 	virtual BOOL	Send(CPacket* pPacket, BOOL bRelease = TRUE, BOOL bBuffered = FALSE);
 	virtual void	Close(const wchar_t* pszReason = L"Closed connection with neighbour %s.");
 

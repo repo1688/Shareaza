@@ -1,6 +1,6 @@
 #include "StdAfx.h"
 #include <cassert>
-#include "HashLib.h"
+#include "TigerTree.h"
 
 
 const uint32_t BLOCK_SIZE = 1024u;
@@ -14,43 +14,16 @@ typedef union
 	uint64_t	w[3];
 } TIGEROOT;
 
-struct CSectionLock
-{
-	CSectionLock( CRITICAL_SECTION* pSection ) :
-		m_pSection( pSection )
-	{
-		EnterCriticalSection( m_pSection );
-	}
-	~CSectionLock()
-	{
-		LeaveCriticalSection( m_pSection );
-	}
-	CRITICAL_SECTION* m_pSection;
-};
 
 CTigerNode::CTigerNode() :
 	bValid( false )
 {
-	ZeroMemory( value, sizeof( value ) ) ;
+	std::memset( value, 0,  sizeof( value ) ) ;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CTigerTree construction
 
-#ifdef HASHLIB_USE_ASM
-
-namespace
-{
-
-	extern "C" void __stdcall TigerTree_Tiger_p5(const void* str, uint64_t* state);
-	extern "C" void __stdcall TigerTree_Tiger_SSE2(const void* str, uint64_t* state);
-	void (__stdcall* const Tiger)(const void*, uint64_t*) = Machine::SupportsSSE2()
-		? &TigerTree_Tiger_SSE2
-		: &TigerTree_Tiger_p5;
-
-} // namespace
-
-#else // HASHLIB_USE_ASM
 
 namespace
 {
@@ -578,7 +551,7 @@ namespace
 		}
 	};
 
-	template< int32_t round > __forceinline void tigerRound(uint64_t& a, uint64_t& b, uint64_t& c, const uint64_t* x)
+	template< int32_t round > inline void tigerRound(uint64_t& a, uint64_t& b, uint64_t& c, const uint64_t* x)
 	{
 		static const uint32_t mul = ( round / 8 ) * 2 + 5;
 		c ^= x[ round % 8 ];
@@ -593,7 +566,7 @@ namespace
 		b *= mul;
 	}
 
-	__forceinline void keySchedule(uint64_t* x)
+	inline void keySchedule(uint64_t* x)
 	{
 		x[ 0 ] -= x[ 7 ] ^ 0xA5A5A5A5A5A5A5A5;
 		x[ 1 ] ^= x[ 0 ];
@@ -658,7 +631,6 @@ namespace
 
 } // namespace
 
-#endif // HASHLIB_USE_ASM
 
 CTigerTree::CTigerTree() :
 	m_nHeight		( 0 )
@@ -673,7 +645,7 @@ CTigerTree::CTigerTree() :
 ,	m_pStackBase	( NULL )
 ,	m_pStackTop		( NULL )
 {
-	InitializeCriticalSection( &m_pSection );
+	
 }
 
 CTigerTree::~CTigerTree()
@@ -682,7 +654,7 @@ CTigerTree::~CTigerTree()
 
 	delete [] m_pStackBase;
 
-	DeleteCriticalSection( &m_pSection );
+	
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -690,7 +662,7 @@ CTigerTree::~CTigerTree()
 
 void CTigerTree::SetupAndAllocate(uint32_t nHeight, uint64_t nLength)
 {
-	CSectionLock oLock( &m_pSection );
+	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 
 	Clear();
 
@@ -724,7 +696,7 @@ void CTigerTree::SetupAndAllocate(uint32_t nHeight, uint64_t nLength)
 
 void CTigerTree::SetupParameters(uint64_t nLength)
 {
-	CSectionLock oLock( &m_pSection );
+	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 
 	uint64_t nCount = nLength / BLOCK_SIZE;
 	if ( nLength % BLOCK_SIZE ) nCount++;
@@ -753,7 +725,7 @@ void CTigerTree::SetupParameters(uint64_t nLength)
 
 void CTigerTree::Clear()
 {
-	CSectionLock oLock( &m_pSection );
+	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 
 	delete [] m_pNode;
 
@@ -764,14 +736,14 @@ void CTigerTree::Clear()
 
 void CTigerTree::Save(uint8_t* pBuf) const
 {
-	CSectionLock oLock( &m_pSection );
+	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 
 	if ( m_nHeight )
 	{
 		CTigerNode* pNode = m_pNode;
 		for ( uint32_t nStep = m_nNodeCount ; nStep ; nStep--, pNode++ )
 		{
-			CopyMemory( pBuf, pNode->value, TIGER_SIZE );
+			std::memcpy( pBuf, pNode->value, TIGER_SIZE );
 			pBuf += TIGER_SIZE;
 			*(bool*)pBuf = pNode->bValid;
 			pBuf += sizeof( bool );
@@ -781,7 +753,7 @@ void CTigerTree::Save(uint8_t* pBuf) const
 
 void CTigerTree::Load(const uint8_t* pBuf)
 {
-	CSectionLock oLock( &m_pSection );
+	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 
 	if ( m_nHeight )
 	{
@@ -791,7 +763,7 @@ void CTigerTree::Load(const uint8_t* pBuf)
 			m_pNode = pNode;
 			for ( uint32_t nStep = m_nNodeCount ; nStep ; nStep--, pNode++ )
 			{
-				CopyMemory( pNode->value, pBuf, TIGER_SIZE );
+				std::memcpy( pNode->value, pBuf, TIGER_SIZE );
 				pBuf += TIGER_SIZE;
 				pNode->bValid = *(bool*)pBuf;
 				pBuf += sizeof( bool );
@@ -802,7 +774,7 @@ void CTigerTree::Load(const uint8_t* pBuf)
 
 void CTigerTree::SetHeight(uint32_t nHeight)
 {
-	CSectionLock oLock( &m_pSection );
+	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 
 	Clear();
 
@@ -823,14 +795,14 @@ void CTigerTree::SetHeight(uint32_t nHeight)
 
 uint32_t CTigerTree::GetSerialSize() const
 {
-	CSectionLock oLock( &m_pSection );
+	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 
 	return m_nNodeCount * ( TIGER_SIZE + 1 );
 }
 
-BOOL CTigerTree::GetRoot(__in_bcount(24) uint8_t* pHash) const
+BOOL CTigerTree::GetRoot(uint8_t* pHash) const
 {
-	CSectionLock oLock( &m_pSection );
+	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 	if ( m_pNode == NULL )
 		return FALSE;
 	std::copy( &m_pNode->value[ 0 ], &m_pNode->value[ 3 ], (uint64_t*)pHash );
@@ -842,7 +814,7 @@ BOOL CTigerTree::GetRoot(__in_bcount(24) uint8_t* pHash) const
 
 //void CTigerTree::Assume(CTigerTree* pSource)
 //{
-//	CSectionLock oLock( &m_pSection );
+//	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 //
 //	Clear();
 //	if ( pSource->m_pNode == NULL ) return;
@@ -861,7 +833,7 @@ BOOL CTigerTree::GetRoot(__in_bcount(24) uint8_t* pHash) const
 
 void CTigerTree::BeginFile(uint32_t nHeight, uint64_t nLength)
 {
-	CSectionLock oLock( &m_pSection );
+	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 
 	SetupAndAllocate( nHeight, nLength );
 
@@ -873,9 +845,9 @@ void CTigerTree::BeginFile(uint32_t nHeight, uint64_t nLength)
 //////////////////////////////////////////////////////////////////////
 // CTigerTree add data to the file
 
-void CTigerTree::AddToFile(LPCVOID pInput, uint32_t nLength)
+void CTigerTree::AddToFile(const void* pInput, uint32_t nLength)
 {
-	CSectionLock oLock( &m_pSection );
+	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 
 	LPBYTE pBlock = (LPBYTE)pInput;
 
@@ -909,7 +881,7 @@ void CTigerTree::AddToFile(LPCVOID pInput, uint32_t nLength)
 
 BOOL CTigerTree::FinishFile()
 {
-	CSectionLock oLock( &m_pSection );
+	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 
 	if ( m_pStackTop == NULL ) return FALSE;
 	if ( m_nBaseUsed == 0 )
@@ -958,7 +930,7 @@ BOOL CTigerTree::FinishFile()
 
 void CTigerTree::BeginBlockTest()
 {
-	CSectionLock oLock( &m_pSection );
+	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 
 	if ( m_pStackBase == NULL ) m_pStackBase = new (std::nothrow) CTigerNode[ STACK_SIZE ];
 	m_pStackTop	= m_pStackBase;
@@ -968,9 +940,9 @@ void CTigerTree::BeginBlockTest()
 //////////////////////////////////////////////////////////////////////
 // CTigerTree add data to a block test
 
-void CTigerTree::AddToTest(LPCVOID pInput, uint32_t nLength)
+void CTigerTree::AddToTest(const void* pInput, uint32_t nLength)
 {
-	CSectionLock oLock( &m_pSection );
+	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 
 	LPBYTE pBlock = (LPBYTE)pInput;
 
@@ -999,7 +971,7 @@ void CTigerTree::AddToTest(LPCVOID pInput, uint32_t nLength)
 
 BOOL CTigerTree::FinishBlockTest(uint32_t nBlock)
 {
-	CSectionLock oLock( &m_pSection );
+	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 
 	if ( nBlock >= m_nBaseUsed ) return FALSE;
 
@@ -1019,7 +991,7 @@ BOOL CTigerTree::FinishBlockTest(uint32_t nBlock)
 
 BOOL CTigerTree::ToBytes(uint8_t** ppOutput, uint32_t* pnOutput, uint32_t nHeight) const
 {
-	CSectionLock oLock( &m_pSection );
+	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 
 	if ( m_pNode == NULL )
 		return FALSE;
@@ -1030,7 +1002,7 @@ BOOL CTigerTree::ToBytes(uint8_t** ppOutput, uint32_t* pnOutput, uint32_t nHeigh
 
 	nNodeCount	= std::min( nNodeCount, m_nNodeCount );
 	*pnOutput	= nNodeCount * TIGER_SIZE;
-	uint8_t* pOut = *ppOutput	= (uint8_t*)GlobalAlloc( GPTR, *pnOutput );
+	uint8_t* pOut = *ppOutput	= (uint8_t*)std::malloc( *pnOutput );
 	if ( ! *ppOutput )
 		return FALSE;
 
@@ -1039,7 +1011,7 @@ BOOL CTigerTree::ToBytes(uint8_t** ppOutput, uint32_t* pnOutput, uint32_t nHeigh
 	{
 		if ( pNode->bValid )
 		{
-			CopyMemory( pOut, pNode->value, TIGER_SIZE );
+			std::memcpy( pOut, pNode->value, TIGER_SIZE );
 			pOut += TIGER_SIZE;
 		}
 		else
@@ -1053,13 +1025,13 @@ BOOL CTigerTree::ToBytes(uint8_t** ppOutput, uint32_t* pnOutput, uint32_t nHeigh
 
 BOOL CTigerTree::ToBytesLevel1(uint8_t** ppOutput, uint32_t* pnOutput) const
 {
-	CSectionLock oLock( &m_pSection );
+	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 
 	if ( m_pNode == NULL )
 		return FALSE;
 
 	*pnOutput	= m_nBaseUsed * TIGER_SIZE;
-	uint8_t* pOut = *ppOutput	= (uint8_t*)GlobalAlloc( GPTR, *pnOutput );
+	uint8_t* pOut = *ppOutput	= (uint8_t*)std::malloc( *pnOutput );
 	if ( ! *ppOutput )
 		return FALSE;
 
@@ -1069,7 +1041,7 @@ BOOL CTigerTree::ToBytesLevel1(uint8_t** ppOutput, uint32_t* pnOutput) const
 	{
 		if ( pNode->bValid )
 		{
-			CopyMemory( pOut, pNode->value, TIGER_SIZE );
+			std::memcpy( pOut, pNode->value, TIGER_SIZE );
 			pOut += TIGER_SIZE;
 		}
 		else
@@ -1086,7 +1058,7 @@ BOOL CTigerTree::ToBytesLevel1(uint8_t** ppOutput, uint32_t* pnOutput) const
 
 BOOL CTigerTree::FromBytes(const uint8_t* pInput, uint32_t nInput, uint32_t nHeight, uint64_t nLength)
 {
-	CSectionLock oLock( &m_pSection );
+	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 
 	SetupAndAllocate( nHeight, nLength );
 
@@ -1120,7 +1092,7 @@ BOOL CTigerTree::FromBytes(const uint8_t* pInput, uint32_t nInput, uint32_t nHei
 	{
 		if ( m_pNode[ nStep ].bValid )
 		{
-			CopyMemory( m_pNode[ nStep ].value, pTiger->w, TIGER_SIZE );
+			std::memcpy( m_pNode[ nStep ].value, pTiger->w, TIGER_SIZE );
 			pTiger ++; nInput --;
 		}
 
@@ -1152,7 +1124,7 @@ BOOL CTigerTree::FromBytes(const uint8_t* pInput, uint32_t nInput, uint32_t nHei
 
 BOOL CTigerTree::FromBytesLevel1(const uint8_t* pInput, uint32_t nInput, uint64_t nLength)
 {
-	CSectionLock oLock( &m_pSection );
+	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 
 	uint32_t nCount = nInput / TIGER_SIZE;
 	if ( nInput % TIGER_SIZE != 0 )
@@ -1177,7 +1149,7 @@ BOOL CTigerTree::FromBytesLevel1(const uint8_t* pInput, uint32_t nInput, uint64_
 
 	for ( uint32_t i = 0; i < m_nBaseUsed; ++i, ++pBase )
 	{
-		CopyMemory( pBase->value, &pInput[ i * TIGER_SIZE ], TIGER_SIZE );
+		std::memcpy( pBase->value, &pInput[ i * TIGER_SIZE ], TIGER_SIZE );
 		pBase->bValid = true;
 	}
 
@@ -1195,7 +1167,7 @@ BOOL CTigerTree::FromBytesLevel1(const uint8_t* pInput, uint32_t nInput, uint64_
 
 BOOL CTigerTree::CheckIntegrity() const
 {
-	CSectionLock oLock( &m_pSection );
+	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 
 	if ( m_pNode == NULL ) return FALSE;
 
@@ -1248,10 +1220,10 @@ BOOL CTigerTree::CheckIntegrity() const
 	return TRUE;
 }
 
-COLORREF CTigerTree::GetColor(uint32_t nBlock) const
+uint32_t CTigerTree::GetColor(uint32_t nBlock) const
 {
 	CTigerNode* pBase = m_pNode + m_nNodeCount - m_nNodeBase + nBlock;
-	return (COLORREF) (pBase->value[0] ^ pBase->value[1] ^ pBase->value[2]) & 0xFFFFFF;
+	return (uint32_t) (pBase->value[0] ^ pBase->value[1] ^ pBase->value[2]) & 0xFFFFFF;
 }
 
 uint32_t CTigerTree::FindBlockCopy(uint32_t nBlock) const
@@ -1355,7 +1327,7 @@ BOOL CTigerTree::IsZeroBlock(uint32_t nBlock) const
 		{ 0xD18368FB6974377F, 0x1923CF527F663133, 0xC463A39410314648 }
 	};
 
-	CSectionLock oLock( &m_pSection );
+	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 	
 	if ( nBlock >= m_nBaseUsed ) return FALSE;
 	if ( m_nActualHeight < m_nHeight ) return FALSE;
@@ -1370,25 +1342,25 @@ BOOL CTigerTree::IsZeroBlock(uint32_t nBlock) const
 
 BOOL CTigerTree::IsAvailable() const
 {
-	CSectionLock oLock( &m_pSection );
+	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 	return ( m_pNode != NULL );
 }
 
 uint32_t CTigerTree::GetHeight() const
 {
-	CSectionLock oLock( &m_pSection );
+	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 	return m_nHeight;
 }
 
 uint32_t CTigerTree::GetBlockLength() const
 {
-	CSectionLock oLock( &m_pSection );
+	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 	return BLOCK_SIZE * m_nBlockCount;
 }
 
 uint32_t CTigerTree::GetBlockCount() const
 {
-	CSectionLock oLock( &m_pSection );
+	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 	return m_nBaseUsed;
 }
 
@@ -1398,7 +1370,7 @@ uint32_t CTigerTree::GetBlockCount() const
 // Portions created and released into the public domain by Eli Biham
 //
 
-void CTigerTree::Tiger(LPCVOID pInput, uint64_t nInput, uint64_t* pOutput, uint64_t* pInput1, uint64_t* pInput2)
+void CTigerTree::Tiger(const void* pInput, uint64_t nInput, uint64_t* pOutput, uint64_t* pInput1, uint64_t* pInput2)
 {
 	uint64_t i, j = 0;
 	uint8_t pTemp[64];
@@ -1418,7 +1390,7 @@ void CTigerTree::Tiger(LPCVOID pInput, uint64_t nInput, uint64_t* pOutput, uint6
 		else
 		{
 			pTemp[0] = 0x00;
-			CopyMemory( pTemp + 1, pInput, 63 );
+			std::memcpy( pTemp + 1, pInput, 63 );
 			::Tiger( (uint64_t*)pTemp, pOutput );
 
 			const uint64_t* pWords = (const uint64_t*)( (const uint8_t*)pInput + 63 );
@@ -1436,8 +1408,8 @@ void CTigerTree::Tiger(LPCVOID pInput, uint64_t nInput, uint64_t* pOutput, uint6
 	else if ( pInput1 != NULL && pInput2 != NULL )
 	{
 		pTemp[0] = 0x01;
-		CopyMemory( pTemp + 1, pInput1, TIGER_SIZE );
-		CopyMemory( pTemp + TIGER_SIZE + 1, pInput2, TIGER_SIZE );
+		std::memcpy( pTemp + 1, pInput1, TIGER_SIZE );
+		std::memcpy( pTemp + TIGER_SIZE + 1, pInput2, TIGER_SIZE );
 		j = TIGER_SIZE * 2 + 1;
 		nInput = j;
 	}

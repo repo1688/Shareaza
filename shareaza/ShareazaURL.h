@@ -23,11 +23,11 @@ public:
 	URI_TYPE			m_nAction;
 	CBTInfo*					m_pTorrent;
 	std::wstring				m_sAddress;
-	IN_ADDR				m_pAddress;
-	IN6_ADDR			m_pAddressIPv6;
+	in_addr				m_pAddress;
+	in6_addr			m_pAddressIPv6;
 	uint16_t				m_nPort;
-	IN_ADDR				m_pServerAddress;
-	IN6_ADDR			m_pIPv6ServerAddress;
+	in_addr				m_pServerAddress;
+	in6_addr			m_pIPv6ServerAddress;
 	uint16_t				m_nServerPort;
 	std::wstring				m_sLogin;
 	std::wstring				m_sPassword;

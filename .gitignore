@@ -239,3 +239,6 @@ AppData
 /cmake-build-debug-visual-studio
 /cmake-build-minsizerel-visual-studio
 /Downloads
+
+# WSL/Debian build tree
+.wsl-build/

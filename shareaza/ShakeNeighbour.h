@@ -90,8 +90,8 @@ protected:
 public:
 
 	// Connect, disconnect, and copy
-	virtual BOOL ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, BOOL bAutomatic = FALSE, BOOL bNoUltraPeer = FALSE); // Connect to an ip address and port number
-	virtual BOOL ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort, BOOL bAutomatic = FALSE, BOOL bNoUltraPeer = FALSE); // Connect to an ipv6 address and port number
+	virtual BOOL ConnectTo(const in_addr* pAddress, uint16_t nPort, BOOL bAutomatic = FALSE, BOOL bNoUltraPeer = FALSE); // Connect to an ip address and port number
+	virtual BOOL ConnectTo(const in6_addr* pAddress, uint16_t nPort, BOOL bAutomatic = FALSE, BOOL bNoUltraPeer = FALSE); // Connect to an ipv6 address and port number
 	virtual void AttachTo(CConnection* pConnection); // Copy the values from the given CConnection object into the CConnection core of this one
 	virtual void Close(const wchar_t* pszReason = L"Closed connection with neighbour %s."); // Close the socket and log the reason the connection didn't work
 

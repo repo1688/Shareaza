@@ -50,18 +50,18 @@ private:
 extern const CLowerCaseTable ToLower;
 
 // Encode Unicode text to UTF-8 text
-std::string UTF8Encode(__in const std::wstring& strInput);
-std::string UTF8Encode(__in_bcount(nInput) const wchar_t* psInput, __in int32_t nInput);
+std::string UTF8Encode(const std::wstring& strInput);
+std::string UTF8Encode(const wchar_t* psInput, int32_t nInput);
 
 // Decode UTF-8 text to Unicode text
-std::wstring UTF8Decode(__in const std::string& strInput);
-std::wstring UTF8Decode(__in_bcount(nInput) const char* psInput, __in int32_t nInput);
+std::wstring UTF8Decode(const std::string& strInput);
+std::wstring UTF8Decode(const char* psInput, int32_t nInput);
 
-// Encode Unicode text to the system ANSI code page (CP_ACP)
+// Encode Unicode text to the system ANSI code page (RazaEncodingAnsi)
 std::string AnsiEncode(const wchar_t* psInput, int32_t nInput = -1);
 std::string AnsiEncode(const std::wstring& strInput);
 
-// Decode the system ANSI code page (CP_ACP) to Unicode text
+// Decode the system ANSI code page (RazaEncodingAnsi) to Unicode text
 std::wstring AnsiDecode(const char* psInput, int32_t nInput = -1);
 std::wstring AnsiDecode(const std::string& strInput);
 
@@ -70,8 +70,8 @@ std::wstring URLEncode(const wchar_t* pszInput);
 
 // Decode "hello%20world" back to "hello world"
 std::wstring URLDecode(const wchar_t* pszInput);
-std::wstring URLDecode(__in_bcount(nInput) const char* psInput, __in int32_t nInput);
-std::wstring URLDecode(__in const std::string& strInput);
+std::wstring URLDecode(const char* psInput, int32_t nInput);
+std::wstring URLDecode(const std::string& strInput);
 
 // Decodes properly encoded URLs
 std::wstring URLDecodeANSI(const wchar_t* pszInput);
@@ -84,7 +84,7 @@ const wchar_t* StrIStr(const wchar_t* pszString, const wchar_t* pszSubString);
 const wchar_t* StrNIStr(const wchar_t* pszString, const wchar_t* pszSubString, size_t nlen);
 
 // Convert string to integer (64-bit, decimal only, with sign, no spaces allowed). Returns false on error.
-bool atoin(__in_bcount(nLen) const char* pszString, __in size_t nLen, int64_t& nNum);
+bool atoin(const char* pszString, size_t nLen, int64_t& nNum);
 
 // Split string using delimiter to string vector
 void Split(const std::wstring& strSource, wchar_t cDelimiter, std::vector<std::wstring>& pAddIt, BOOL bAddFirstEmpty = FALSE);
@@ -99,22 +99,20 @@ std::wstring LoadFile(const wchar_t* pszPath);
 // Replaces a substring with another (case-insensitive)
 BOOL ReplaceNoCase(std::wstring& sInStr, const wchar_t* pszOldStr, const wchar_t* pszNewStr);
 
-#ifdef _WINSOCKAPI_
-BOOL IPv6FromString(std::wstring sIPv6, SOCKADDR_IN6* pAddress);
-BOOL IPv6FromString(std::wstring sIPv6, IN6_ADDR* pAddress);
+BOOL IPv6FromString(std::wstring sIPv6, sockaddr_in6* pAddress);
+BOOL IPv6FromString(std::wstring sIPv6, in6_addr* pAddress);
 
-std::wstring IPv4Or6ToString(IN_ADDR* pIPv4, IN6_ADDR* pIPv6);
+std::wstring IPv4Or6ToString(in_addr* pIPv4, in6_addr* pIPv6);
 
-std::wstring IPv6ToString(const IN6_ADDR* pAddress, bool bForUrl = true);
+std::wstring IPv6ToString(const in6_addr* pAddress, bool bForUrl = true);
 
-std::wstring HostToString(const SOCKADDR* pHost);
+std::wstring HostToString(const sockaddr* pHost);
 
 // Returns "a.a.a.a:port"
-std::wstring HostToString(const SOCKADDR_IN* pHost);
+std::wstring HostToString(const sockaddr_in* pHost);
 
 // Returns "[FFFF:FFFF:FFFF:FFFF:FFFF:FFFF:FFFF:FFFF]:port"
-std::wstring HostToString(const SOCKADDR_IN6* pHost);
-#endif // _WINSOCKAPI_
+std::wstring HostToString(const sockaddr_in6* pHost);
 
 // Function is used to split a phrase in Asian languages to separate keywords
 // to ease keyword matching, allowing user to type as in the natural language.

@@ -173,7 +173,7 @@ BOOL CUploadTransferDC::OnWrite()
 		else
 		{
 			// Reading next data chunk of file
-			QWORD nToRead = std::min( m_nLength - m_nPosition, 1024000ull ); // 1000 KB
+			QWORD nToRead = std::min< QWORD >( m_nLength - m_nPosition, 1024000ull ); // 1000 KB
 			QWORD nRead = 0;
 			std::vector< uint8_t > pBuffer( (size_t)nToRead );
 			if ( ! ReadFile( m_nFileBase + m_nOffset + m_nPosition,
@@ -496,7 +496,7 @@ BOOL CUploadTransferDC::RequestTigerTree(CLibraryFile* pFile, QWORD nOffset, QWO
 
 	if ( nLength > nSerialTree || nOffset + nLength > nSerialTree )
 	{
-		GlobalFree( pSerialTree );
+		std::free( pSerialTree );
 		delete pTigerTree;
 		return FALSE;
 	}
@@ -516,7 +516,7 @@ BOOL CUploadTransferDC::RequestTigerTree(CLibraryFile* pFile, QWORD nOffset, QWO
 
 	StartSending( upsTigerTree );
 
-	GlobalFree( pSerialTree );
+	std::free( pSerialTree );
 	delete pTigerTree;
 
 	return TRUE;
@@ -535,7 +535,7 @@ BOOL CUploadTransferDC::RequestFileList(BOOL bFile, BOOL bZip, const std::string
 		// Out of memory
 		return FALSE;
 
-	m_pXML.Print( pXML->ToString( TRUE, TRUE, TRUE, TRI_TRUE ), CP_UTF8 );
+	m_pXML.Print( pXML->ToString( TRUE, TRUE, TRUE, TRI_TRUE ), RazaEncodingUtf8 );
 	delete pXML;
 
 	// TODO: Implement partial request of file list

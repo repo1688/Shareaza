@@ -28,7 +28,7 @@ extern "C"
 	#endif
 
 	#include "dht/dht.h"
-	#include "dht/dht.c"
+	#include <dht/dht.c>
 
 	#pragma warning(pop)
 
@@ -36,15 +36,15 @@ extern "C"
 
 	int32_t dht_blacklisted(const struct sockaddr *sa, int32_t salen)
 	{
-		if ( salen != sizeof( SOCKADDR_IN ) )
+		if ( salen != sizeof( sockaddr_in ) )
 		{
-			if ( salen != sizeof( SOCKADDR_IN6 ) )
+			if ( salen != sizeof( sockaddr_in6 ) )
 				return 1;
 			else
 				return 0;
 		}
 
-		const SOCKADDR_IN* pHost = (const SOCKADDR_IN*)sa;
+		const sockaddr_in* pHost = (const sockaddr_in*)sa;
 
 		return ( pHost->sin_port == 0 ||
 			Network.IsFirewalledAddress( &pHost->sin_addr, Settings.Connection.IgnoreOwnIP ) ||
@@ -54,16 +54,15 @@ extern "C"
 
 	void dht_hash(void *hash_return, int32_t hash_size, const void *v1, int32_t len1, const void *v2, int32_t len2, const void *v3, int32_t len3)
 	{
-		CMD5 md5;
-		md5.Add( v1, len1);
-		md5.Add( v2, len2);
-		md5.Add( v3, len3);
-		md5.Finish();
-		CMD5::Digest pDataMD5;
-		md5.GetHash( (uint8_t*)&pDataMD5[ 0 ] );
+		uint8_t pDataMD5[ 16 ];
+		RazaDigestStream md5( RazaMd5Digest() );
+		md5.Add( v1, len1 );
+		md5.Add( v2, len2 );
+		md5.Add( v3, len3 );
+		md5.Finish( pDataMD5 );
 		if ( hash_size > 16 )
 			memset( (char*)hash_return + 16, 0, hash_size - 16 );
-		memcpy( hash_return, &pDataMD5[ 0 ], ( hash_size > 16 ) ? 16 : hash_size );
+		memcpy( hash_return, pDataMD5, ( hash_size > 16 ) ? 16 : hash_size );
 	}
 
 	int32_t dht_random_bytes(void *buf, size_t size)
@@ -73,12 +72,12 @@ extern "C"
 
 	int32_t dht_sendto(int32_t /*s*/, const void *buf, int32_t len, int32_t /*flags*/, const struct sockaddr *to, int32_t tolen)
 	{
-		if ( tolen != sizeof( SOCKADDR_IN ) )
+		if ( tolen != sizeof( sockaddr_in ) )
 		{
-			if ( tolen != sizeof( SOCKADDR_IN6 ) )
+			if ( tolen != sizeof( sockaddr_in6 ) )
 				return -1;
 			
-			const SOCKADDR_IN6* pHost = (const SOCKADDR_IN6*)to;
+			const sockaddr_in6* pHost = (const sockaddr_in6*)to;
 			
 			// TODO: Remove extra copy
 			CBTPacket* pPacket = CBTPacket::New( BT_PACKET_EXTENSION, BT_EXTENSION_NOP, (const uint8_t*)buf, len );
@@ -86,7 +85,7 @@ extern "C"
 			return Datagrams.Send( pHost, pPacket ) ?  len : -1;
 		}
 
-		const SOCKADDR_IN* pHost = (const SOCKADDR_IN*)to;
+		const sockaddr_in* pHost = (const sockaddr_in*)to;
 
 		// TODO: Remove extra copy
 		CBTPacket* pPacket = CBTPacket::New( BT_PACKET_EXTENSION, BT_EXTENSION_NOP, (const uint8_t*)buf, len );
@@ -119,13 +118,13 @@ void CDHT::Connect()
 			{
 				if ( pCache->IsIPv6Host() )
 				{
-					SOCKADDR_IN6 sa6 = { AF_INET6, htons( pCache->m_nPort ), 0, pCache->m_pAddressIPv6 };
-					dht_insert_node( &pCache->m_oBtGUID[ 0 ], (sockaddr*)&sa6, sizeof( SOCKADDR_IN6 ) );
+					sockaddr_in6 sa6 = { AF_INET6, htons( pCache->m_nPort ), 0, pCache->m_pAddressIPv6 };
+					dht_insert_node( &pCache->m_oBtGUID[ 0 ], (sockaddr*)&sa6, sizeof( sockaddr_in6 ) );
 				}
 				else
 				{
-					SOCKADDR_IN sa = { AF_INET, htons( pCache->m_nPort ), pCache->m_pAddress };
-					dht_insert_node( &pCache->m_oBtGUID[ 0 ], (sockaddr*)&sa, sizeof( SOCKADDR_IN ) );
+					sockaddr_in sa = { AF_INET, htons( pCache->m_nPort ), pCache->m_pAddress };
+					dht_insert_node( &pCache->m_oBtGUID[ 0 ], (sockaddr*)&sa, sizeof( sockaddr_in ) );
 				}
 
 				nCount++;
@@ -137,11 +136,11 @@ void CDHT::Connect()
 			{
 				CHostCacheHostPtr pCache = (*i);
 
-				SOCKADDR_IN sa;
+				sockaddr_in sa;
 				if ( Network.Resolve( pCache->Address().c_str(), pCache->m_nPort, &sa ) ){
 					uint8_t tid[4];
 					make_tid(tid, "fn", 0);
-					send_find_node( (sockaddr*)&sa, sizeof( SOCKADDR_IN ), tid, 4, &oID[ 0 ], 3, 0 );
+					send_find_node( (sockaddr*)&sa, sizeof( sockaddr_in ), tid, 4, &oID[ 0 ], 3, 0 );
 				}
 			}
 
@@ -154,7 +153,7 @@ void CDHT::Disconnect()
 	if ( m_bConnected )
 	{
 		int32_t nCount = 100, nZero = 0;
-		std::vector< SOCKADDR_IN > pHosts( nCount );
+		std::vector< sockaddr_in > pHosts( nCount );
 		std::vector< uint8_t > pIDs( nCount * Hashes::BtGuid::byteCount );
 		if ( dht_get_nodes( pHosts.data(), pIDs.data(), &nCount, NULL, NULL, &nZero ) >= 0 )
 		{
@@ -164,7 +163,7 @@ void CDHT::Disconnect()
 			{
 				if ( CHostCacheHostPtr pCache = HostCache.BitTorrent.Add( &pHosts[ i ].sin_addr, pHosts[ i].sin_port ) )
 				{
-					CopyMemory( &pCache->m_oBtGUID[ 0 ], &pIDs[ i * Hashes::BtGuid::byteCount ], Hashes::BtGuid::byteCount );
+					std::memcpy( &pCache->m_oBtGUID[ 0 ], &pIDs[ i * Hashes::BtGuid::byteCount ], Hashes::BtGuid::byteCount );
 					pCache->m_oBtGUID.validate();
 				}
 			}
@@ -188,7 +187,7 @@ void CDHT::Search(const Hashes::BtHash& oBTH, bool bSeed, bool bAnnounce )
 	}
 }
 
-bool CDHT::Ping(const IN_ADDR* pAddress, uint16_t nPort)
+bool CDHT::Ping(const in_addr* pAddress, uint16_t nPort)
 {
 	if ( ! m_bConnected || ! Settings.BitTorrent.EnableToday || ! Settings.BitTorrent.EnableDHT )
 		return false;
@@ -212,11 +211,11 @@ bool CDHT::Ping(const IN_ADDR* pAddress, uint16_t nPort)
 		}
 	}
 
-	SOCKADDR_IN sa = { AF_INET, htons( nPort ), *pAddress };
+	sockaddr_in sa = { AF_INET, htons( nPort ), *pAddress };
 	return dht_ping_node( (sockaddr*)&sa, sizeof( sa ) ) != -1;
 }
 
-bool CDHT::Ping(const IN6_ADDR* pAddress, uint16_t nPort)
+bool CDHT::Ping(const in6_addr* pAddress, uint16_t nPort)
 {
 	if ( ! m_bConnected || ! Settings.BitTorrent.EnableToday || ! Settings.BitTorrent.EnableDHT )
 		return false;
@@ -240,7 +239,7 @@ bool CDHT::Ping(const IN6_ADDR* pAddress, uint16_t nPort)
 		}
 	}
 
-	SOCKADDR_IN6 sa = { AF_INET6, htons( nPort ), 0, *pAddress };
+	sockaddr_in6 sa = { AF_INET6, htons( nPort ), 0, *pAddress };
 	return dht_ping_node( (sockaddr*)&sa, sizeof( sa ) ) != -1;
 }
 
@@ -289,7 +288,7 @@ void CDHT::OnRun()
 	dht_periodic( NULL, 0, NULL, 0, &tosleep, &CDHT::OnEvent, NULL );
 }
 
-void CDHT::OnPacket(const SOCKADDR_IN* pHost, CBTPacket* pPacket)
+void CDHT::OnPacket(const sockaddr_in* pHost, CBTPacket* pPacket)
 {
 	if ( ! m_bConnected || ! Settings.BitTorrent.EnableToday || ! Settings.BitTorrent.EnableDHT )
 		return;
@@ -300,10 +299,10 @@ void CDHT::OnPacket(const SOCKADDR_IN* pHost, CBTPacket* pPacket)
 	pBufffer.Add( "", 1 );	// zero terminated
 
 	time_t tosleep = 0;
-	dht_periodic( pBufffer.m_pBuffer, pBufffer.m_nLength - 1, (sockaddr*)pHost, sizeof( SOCKADDR_IN ), &tosleep, &CDHT::OnEvent, NULL );
+	dht_periodic( pBufffer.m_pBuffer, pBufffer.m_nLength - 1, (sockaddr*)pHost, sizeof( sockaddr_in ), &tosleep, &CDHT::OnEvent, NULL );
 }
 
-void CDHT::OnPacket(const SOCKADDR_IN6* pHost, CBTPacket* pPacket)
+void CDHT::OnPacket(const sockaddr_in6* pHost, CBTPacket* pPacket)
 {
 	if ( ! m_bConnected || ! Settings.BitTorrent.EnableToday || ! Settings.BitTorrent.EnableDHT )
 		return;
@@ -314,7 +313,7 @@ void CDHT::OnPacket(const SOCKADDR_IN6* pHost, CBTPacket* pPacket)
 	pBufffer.Add( "", 1 );	// zero terminated
 
 	time_t tosleep = 0;
-	dht_periodic( pBufffer.m_pBuffer, pBufffer.m_nLength - 1, (sockaddr*)pHost, sizeof( SOCKADDR_IN6 ), &tosleep, &CDHT::OnEvent, NULL );
+	dht_periodic( pBufffer.m_pBuffer, pBufffer.m_nLength - 1, (sockaddr*)pHost, sizeof( sockaddr_in6 ), &tosleep, &CDHT::OnEvent, NULL );
 }
 
 void CDHT::OnEvent(void* /*closure*/, int32_t evt, const uint8_t* info_hash, const void* data, size_t data_len)
@@ -323,31 +322,31 @@ void CDHT::OnEvent(void* /*closure*/, int32_t evt, const uint8_t* info_hash, con
 	{
 	case DHT_EVENT_ADDED:
 	case DHT_EVENT_SENT:
-		if ( data_len == sizeof( SOCKADDR_IN ) )
+		if ( data_len == sizeof( sockaddr_in ) )
 		{
-			const SOCKADDR_IN* pHost = (const SOCKADDR_IN*)data;
+			const sockaddr_in* pHost = (const sockaddr_in*)data;
 
 			std::lock_guard< decltype(HostCache.BitTorrent.m_pSection) > oLock( HostCache.BitTorrent.m_pSection );
 
 			// Node just added
 			if ( CHostCacheHostPtr pCache = HostCache.BitTorrent.Add( &pHost->sin_addr, htons( pHost->sin_port ) ) )
 			{
-				CopyMemory( &pCache->m_oBtGUID[ 0 ], info_hash, Hashes::BtGuid::byteCount );
+				std::memcpy( &pCache->m_oBtGUID[ 0 ], info_hash, Hashes::BtGuid::byteCount );
 				pCache->m_oBtGUID.validate();
 
 				HostCache.BitTorrent.m_nCookie++;
 			}
 		}
-		else if( data_len == sizeof( SOCKADDR_IN6 ) )
+		else if( data_len == sizeof( sockaddr_in6 ) )
 		{
-			const SOCKADDR_IN6* pHost = (const SOCKADDR_IN6*)data;
+			const sockaddr_in6* pHost = (const sockaddr_in6*)data;
 
 			std::lock_guard< decltype(HostCache.BitTorrent.m_pSection) > oLock( HostCache.BitTorrent.m_pSection );
 
 			// Node just added
 			if ( CHostCacheHostPtr pCache = HostCache.BitTorrent.AddIPv6( &pHost->sin6_addr, htons( pHost->sin6_port ) ) )
 			{
-				CopyMemory( &pCache->m_oBtGUID[ 0 ], info_hash, Hashes::BtGuid::byteCount );
+				std::memcpy( &pCache->m_oBtGUID[ 0 ], info_hash, Hashes::BtGuid::byteCount );
 				pCache->m_oBtGUID.validate();
 
 				HostCache.BitTorrent.m_nCookie++;
@@ -356,12 +355,12 @@ void CDHT::OnEvent(void* /*closure*/, int32_t evt, const uint8_t* info_hash, con
 		break;
 
 	case DHT_EVENT_REPLY:
-		if ( data_len == sizeof( SOCKADDR_IN ) )
+		if ( data_len == sizeof( sockaddr_in ) )
 		{
 			// Assume UDP is stable
 			Datagrams.SetStable();
 
-			const SOCKADDR_IN* pHost = (const SOCKADDR_IN*)data;
+			const sockaddr_in* pHost = (const sockaddr_in*)data;
 
 			std::lock_guard< decltype(HostCache.BitTorrent.m_pSection) > oLock( HostCache.BitTorrent.m_pSection );
 
@@ -373,12 +372,12 @@ void CDHT::OnEvent(void* /*closure*/, int32_t evt, const uint8_t* info_hash, con
 				HostCache.BitTorrent.m_nCookie++;
 			}
 		}
-		else if ( data_len == sizeof( SOCKADDR_IN6 ) )
+		else if ( data_len == sizeof( sockaddr_in6 ) )
 		{
 			// Assume UDP is stable
 			Datagrams.SetStableIPv6();
 
-			const SOCKADDR_IN6* pHost = (const SOCKADDR_IN6*)data;
+			const sockaddr_in6* pHost = (const sockaddr_in6*)data;
 
 			std::lock_guard< decltype(HostCache.BitTorrent.m_pSection) > oLock( HostCache.BitTorrent.m_pSection );
 
@@ -393,9 +392,9 @@ void CDHT::OnEvent(void* /*closure*/, int32_t evt, const uint8_t* info_hash, con
 		break;
 
 	case DHT_EVENT_REMOVED:
-		if ( data_len == sizeof( SOCKADDR_IN ) )
+		if ( data_len == sizeof( sockaddr_in ) )
 		{
-			const SOCKADDR_IN* pHost = (const SOCKADDR_IN*)data;
+			const sockaddr_in* pHost = (const sockaddr_in*)data;
 			
 			std::lock_guard< decltype(HostCache.BitTorrent.m_pSection) > oLock( HostCache.BitTorrent.m_pSection );
 
@@ -403,9 +402,9 @@ void CDHT::OnEvent(void* /*closure*/, int32_t evt, const uint8_t* info_hash, con
 
 			HostCache.BitTorrent.m_nCookie++;
 		}
-		else if ( data_len == sizeof( SOCKADDR_IN6 ) )
+		else if ( data_len == sizeof( sockaddr_in6 ) )
 		{
-			const SOCKADDR_IN6* pHost = (const SOCKADDR_IN6*)data;
+			const sockaddr_in6* pHost = (const sockaddr_in6*)data;
 
 			std::lock_guard< decltype(HostCache.BitTorrent.m_pSection) > oLock( HostCache.BitTorrent.m_pSection );
 
@@ -421,7 +420,7 @@ void CDHT::OnEvent(void* /*closure*/, int32_t evt, const uint8_t* info_hash, con
 			if ( oLock.try_lock_for( std::chrono::milliseconds(250) ) )
 			{
 				Hashes::BtHash oHash;
-				CopyMemory( &oHash[ 0 ], info_hash, Hashes::BtHash::byteCount );
+				std::memcpy( &oHash[ 0 ], info_hash, Hashes::BtHash::byteCount );
 				oHash.validate();
 
 				if ( CDownload* pDownload = Downloads.FindByBTH( oHash ) )
@@ -430,7 +429,7 @@ void CDHT::OnEvent(void* /*closure*/, int32_t evt, const uint8_t* info_hash, con
 					for ( size_t i = 0; i < nCount; ++i )
 					{
 						const char* p = &((const char*)data)[ i * 6 ];
-						pDownload->AddSourceBT( Hashes::BtGuid(), (IN_ADDR*)p, ntohs( *(uint16_t*)(p + 4) ) );
+						pDownload->AddSourceBT( Hashes::BtGuid(), (in_addr*)p, ntohs( *(uint16_t*)(p + 4) ) );
 					}
 				}
 			}
@@ -442,7 +441,7 @@ void CDHT::OnEvent(void* /*closure*/, int32_t evt, const uint8_t* info_hash, con
 			if ( oLock.try_lock_for( std::chrono::milliseconds(250) ) )
 			{
 				Hashes::BtHash oHash;
-				CopyMemory( &oHash[ 0 ], info_hash, Hashes::BtHash::byteCount );
+				std::memcpy( &oHash[ 0 ], info_hash, Hashes::BtHash::byteCount );
 				oHash.validate();
 
 				if ( CDownload* pDownload = Downloads.FindByBTH( oHash ) )
@@ -451,7 +450,7 @@ void CDHT::OnEvent(void* /*closure*/, int32_t evt, const uint8_t* info_hash, con
 					for ( size_t i = 0; i < nCount; ++i )
 					{
 						const char* p = &((const char*)data)[ i * 18 ];
-						pDownload->AddSourceBT( Hashes::BtGuid(), (IN6_ADDR*)p, ntohs( *(uint16_t*)(p + 16) ) );
+						pDownload->AddSourceBT( Hashes::BtGuid(), (in6_addr*)p, ntohs( *(uint16_t*)(p + 16) ) );
 					}
 				}
 			}
@@ -601,7 +600,7 @@ CBTPacket* CBTPacket::ReadBuffer(CBuffer* pBuffer)
 			bValid = false;
 		else
 		{
-			nLength = transformFromBE( pBuffer->ReadDWORD() );
+			nLength = swapEndianess( pBuffer->ReadDWORD() );
 			if ( pBuffer->m_nLength - sizeof( uint32_t ) < nLength )
 				bValid = false;
 		}
@@ -642,7 +641,7 @@ CBTPacket* CBTPacket::ReadBuffer(CBuffer* pBuffer)
 
 //////////////////////////////////////////////////////////////////////
 // CBTPacket debugging
-void CBTPacket::SmartDump(const SOCKADDR_IN* pAddress, BOOL bUDP, BOOL bOutgoing, DWORD_PTR nNeighbourUnique)
+void CBTPacket::SmartDump(const sockaddr_in* pAddress, BOOL bUDP, BOOL bOutgoing, uintptr_t nNeighbourUnique)
 {
 	switch ( m_nType )
 	{
@@ -656,7 +655,7 @@ void CBTPacket::SmartDump(const SOCKADDR_IN* pAddress, BOOL bUDP, BOOL bOutgoing
 	CPacket::SmartDump( pAddress, bUDP, bOutgoing, nNeighbourUnique );
 }
 
-void CBTPacket::SmartDump(const SOCKADDR_IN6* pAddress, BOOL bUDP, BOOL bOutgoing, DWORD_PTR nNeighbourUnique)
+void CBTPacket::SmartDump(const sockaddr_in6* pAddress, BOOL bUDP, BOOL bOutgoing, uintptr_t nNeighbourUnique)
 {
 	switch ( m_nType )
 	{
@@ -768,7 +767,7 @@ std::wstring CBTPacket::ToASCII() const
 	return HasEncodedData() ? m_pNode->Encode() : CPacket::ToASCII();
 }
 
-BOOL CBTPacket::OnPacket(const SOCKADDR_IN* pHost)
+BOOL CBTPacket::OnPacket(const sockaddr_in* pHost)
 {
 	assert( m_nType == BT_PACKET_EXTENSION );
 	assert( m_nExtension == BT_EXTENSION_NOP );
@@ -787,7 +786,7 @@ BOOL CBTPacket::OnPacket(const SOCKADDR_IN* pHost)
 		if ( pYourIPPort->m_nValue == 6 )
 		{
 			// IPv4
-			Network.AcquireLocalAddress( *(const IN_ADDR*)pYourIPPort->m_pValue, 0, &pHost->sin_addr );
+			Network.AcquireLocalAddress( *(const in_addr*)pYourIPPort->m_pValue, 0, &pHost->sin_addr );
 
 			// Port
 			u_short* pPort = ( (u_short*) pYourIPPort->m_pValue ) + 2;
@@ -830,7 +829,7 @@ BOOL CBTPacket::OnPacket(const SOCKADDR_IN* pHost)
 		if ( pYourIP->m_nValue == 4 )
 		{
 			// IPv4
-			Network.AcquireLocalAddress( *(const IN_ADDR*)pYourIP->m_pValue, 0, &pHost->sin_addr );
+			Network.AcquireLocalAddress( *(const in_addr*)pYourIP->m_pValue, 0, &pHost->sin_addr );
 		}
 	}
 
@@ -839,7 +838,7 @@ BOOL CBTPacket::OnPacket(const SOCKADDR_IN* pHost)
 	return TRUE;
 }
 
-BOOL CBTPacket::OnPacket(const SOCKADDR_IN6* pHost)
+BOOL CBTPacket::OnPacket(const sockaddr_in6* pHost)
 {
 	assert( m_nType == BT_PACKET_EXTENSION );
 	assert( m_nExtension == BT_EXTENSION_NOP );
@@ -874,7 +873,7 @@ BOOL CBTPacket::OnPacket(const SOCKADDR_IN6* pHost)
 		if ( pYourIPPort->m_nValue == 18 )
 		{
 			// IPv6
-			Network.AcquireLocalAddress( *(const IN6_ADDR*)pYourIPPort->m_pValue, 0, &pHost->sin6_addr );
+			Network.AcquireLocalAddress( *(const in6_addr*)pYourIPPort->m_pValue, 0, &pHost->sin6_addr );
 
 			// Port
 			u_short* pPort = ( (u_short*) pYourIPPort->m_pValue ) + 8;
@@ -889,7 +888,7 @@ BOOL CBTPacket::OnPacket(const SOCKADDR_IN6* pHost)
 		if ( pYourIP->m_nValue == 16 )
 		{
 			// IPv6
-			Network.AcquireLocalAddress( *(const IN6_ADDR*)pYourIP->m_pValue, 0, &pHost->sin6_addr );
+			Network.AcquireLocalAddress( *(const in6_addr*)pYourIP->m_pValue, 0, &pHost->sin6_addr );
 		}
 	}
 

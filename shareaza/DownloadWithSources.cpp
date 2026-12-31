@@ -609,7 +609,7 @@ BOOL CDownloadWithSources::AddSourceHit(const CQueryHit* pHit, BOOL bForce)
 
 		Neighbours.FindDonkeySources( pHit->m_oED2K,
 
-			(IN_ADDR*)pHit->m_oClientID.begin(), (WORD)pHit->m_oClientID.begin()[1] );
+			(in_addr*)pHit->m_oClientID.begin(), (WORD)pHit->m_oClientID.begin()[1] );
 
 	}
 
@@ -751,7 +751,7 @@ BOOL CDownloadWithSources::AddSourceED2K(uint32_t nClientID, uint16_t nClientPor
 
 }
 
-BOOL CDownloadWithSources::AddSourceBT(const Hashes::BtGuid& oGUID, const IN_ADDR* pAddress, uint16_t nPort, BOOL bIgnoreLocalIP)
+BOOL CDownloadWithSources::AddSourceBT(const Hashes::BtGuid& oGUID, const in_addr* pAddress, uint16_t nPort, BOOL bIgnoreLocalIP)
 
 {
 
@@ -765,7 +765,7 @@ BOOL CDownloadWithSources::AddSourceBT(const Hashes::BtGuid& oGUID, const IN_ADD
 
 }
 
-BOOL CDownloadWithSources::AddSourceBT(const Hashes::BtGuid& oGUID, const IN6_ADDR* pAddress, uint16_t nPort, BOOL bIgnoreLocalIP)
+BOOL CDownloadWithSources::AddSourceBT(const Hashes::BtGuid& oGUID, const in6_addr* pAddress, uint16_t nPort, BOOL bIgnoreLocalIP)
 
 {
 
@@ -989,7 +989,7 @@ BOOL CDownloadWithSources::AddPreConnectSources()
 
 			continue;
 
-		IN_ADDR addr;
+		in_addr addr;
 
 		std::string sHost = Conv::Utf8( oItem.m_sHost );
 
@@ -1123,7 +1123,7 @@ BOOL CDownloadWithSources::AddSourceInternal(CDownloadSource* pSource)
 
 		//Reject invalid IPs (Sometimes ed2k sends invalid 0.x.x.x sources)
 
-		if ( pSource->m_pAddress.S_un.S_un_b.s_b1 == 0 || pSource->m_nPort == 0 )
+		if ( RazaIpv4Octet( pSource->m_pAddress, 1 ) == 0 || pSource->m_nPort == 0 )
 
 		{
 
@@ -1169,7 +1169,7 @@ BOOL CDownloadWithSources::AddSourceInternal(CDownloadSource* pSource)
 
 		//Reject invalid server IPs (Sometimes ed2k sends invalid 0.x.x.x sources)
 
-		if ( pSource->m_pServerAddress.S_un.S_un_b.s_b1 == 0 )
+		if ( RazaIpv4Octet( pSource->m_pServerAddress, 1 ) == 0 )
 
 		{
 
@@ -1341,7 +1341,7 @@ BOOL CDownloadWithSources::AddSourceInternal(CDownloadSource* pSource)
 
 	FILETIME tNow;
 
-	GetSystemTimeAsFileTime( &tNow );
+	RazaGetSystemTimeAsFileTime( &tNow );
 
 #endif
 
@@ -2217,7 +2217,7 @@ void CDownloadWithSources::ToXML(tinyxml2::XMLElement* pNode)
 
 	// Don't save more than 500 sources
 
-	DWORD_PTR nSources = std::min( (DWORD_PTR)GetCount(), (DWORD_PTR)Settings.Downloads.SourcesWanted );
+	uintptr_t nSources = std::min( (uintptr_t)GetCount(), (uintptr_t)Settings.Downloads.SourcesWanted );
 
 	if ( nSources )
 
@@ -2293,7 +2293,7 @@ bool CDownloadWithSources::FromXML(const tinyxml2::XMLElement* pNode)
 
 				if ( strURL.length() )
 
-					std::swscanf( strURL.c_str(), L"%lu", &pSource->m_pAddress.S_un.S_addr );
+					std::swscanf( strURL.c_str(), L"%lu", &pSource->m_pAddress.s_addr );
 
 			}
 

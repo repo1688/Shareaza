@@ -70,7 +70,7 @@ void CLibraryDictionary::ProcessPhrase(const CLibraryFile* pFile, const std::wst
 	if ( strPhrase.empty() )
 		return;
 
-	StringList oKeywords;
+	std::list< std::wstring > oKeywords;
 	CQueryHashTable::MakeKeywords( strPhrase, oKeywords );
 	for ( const std::wstring& sWord : oKeywords )
 	{

@@ -532,7 +532,7 @@ ApplyBanLength( pRule, nBanLength, tNow );
 
 }
 
-void CSecurity::Ban(const IN_ADDR* pAddress, int32_t nBanLength, BOOL bMessage, const wchar_t* szComment)
+void CSecurity::Ban(const in_addr* pAddress, int32_t nBanLength, BOOL bMessage, const wchar_t* szComment)
 
 {
 
@@ -586,7 +586,7 @@ ApplyBanLength( pIPRule, nBanLength, tNow );
 
 		pIPRule->m_sComment = szComment;
 
-	CopyMemory( pIPRule->m_nIP, pAddress, sizeof pIPRule->m_nIP );
+	std::memcpy( pIPRule->m_nIP, pAddress, sizeof pIPRule->m_nIP );
 
 	Add( pIPRule );
 
@@ -598,7 +598,7 @@ ApplyBanLength( pIPRule, nBanLength, tNow );
 
 }
 
-void CSecurity::Ban(const IN6_ADDR* pAddress, int32_t nBanLength, BOOL bMessage, const wchar_t* szComment)
+void CSecurity::Ban(const in6_addr* pAddress, int32_t nBanLength, BOOL bMessage, const wchar_t* szComment)
 
 {
 
@@ -668,7 +668,7 @@ ApplyBanLength( pIPRule, nBanLength, tNow );
 
 // CSecurity complain
 
-bool CSecurity::Complain(const IN_ADDR* pAddress, int32_t nBanLength, int32_t nExpire, int32_t nCount)
+bool CSecurity::Complain(const in_addr* pAddress, int32_t nBanLength, int32_t nExpire, int32_t nCount)
 
 {
 
@@ -740,7 +740,7 @@ bool CSecurity::Complain(const IN_ADDR* pAddress, int32_t nBanLength, int32_t nE
 
 // CSecurity access check
 
-BOOL CSecurity::IsDenied(const IN_ADDR* pAddress)
+BOOL CSecurity::IsDenied(const in_addr* pAddress)
 
 {
 
@@ -826,7 +826,7 @@ BOOL CSecurity::IsDenied(const IN_ADDR* pAddress)
 
 }
 
-BOOL CSecurity::IsDenied(const IN6_ADDR* pAddress)
+BOOL CSecurity::IsDenied(const in6_addr* pAddress)
 
 {
 
@@ -1008,7 +1008,7 @@ BOOL CSecurity::Load()
 
 	// New format: semantic XML document
 
-	if ( PathFileExists( strFile.c_str() ) )
+	if ( RazaPathFileExists( strFile.c_str() ) )
 
 	{
 
@@ -1084,7 +1084,7 @@ BOOL CSecurity::Save()
 
 	{
 
-		DeleteFile( strTemp.c_str() );
+		RazaDeleteFile(strTemp.c_str());
 
 		return FALSE;
 
@@ -1094,17 +1094,17 @@ BOOL CSecurity::Save()
 
 	{
 
-		DeleteFile( strTemp.c_str() );
+		RazaDeleteFile(strTemp.c_str());
 
 		return FALSE;
 
 	}
 
-	if ( ! MoveFileEx( strTemp.c_str(), strFile.c_str(), MOVEFILE_COPY_ALLOWED | MOVEFILE_REPLACE_EXISTING ) )
+	if ( ! RazaMoveFileReplace(strTemp.c_str(), strFile.c_str()) )
 
 	{
 
-		DeleteFile( strTemp.c_str() );
+		RazaDeleteFile(strTemp.c_str());
 
 		return FALSE;
 
@@ -1270,29 +1270,25 @@ BOOL CSecurity::Import(const wchar_t* pszFile)
 
 	CBuffer pBuffer;
 
-	HANDLE hFile = CreateFileW( pszFile, GENERIC_READ, 0, NULL,
+	RazaFileHandle hFile = RazaOpenRead( pszFile );
 
-		OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
+	if ( hFile == RazaInvalidFile ) return FALSE;
 
-	if ( hFile == INVALID_HANDLE_VALUE ) return FALSE;
+	const int64_t nSize = RazaGetFileSizeHandle( hFile );
 
-	LARGE_INTEGER liSize = {};
+	pBuffer.EnsureBuffer( nSize > 0 ? static_cast< uint32_t >( nSize ) : 0 );
 
-	GetFileSizeEx( hFile, &liSize );
+	pBuffer.m_nLength = nSize > 0 ? static_cast< uint32_t >( nSize ) : 0;
 
-	pBuffer.EnsureBuffer( (uint32_t)liSize.QuadPart );
+	const int64_t nRead = RazaReadFile( hFile, pBuffer.m_pBuffer, pBuffer.m_nLength, -1 );
 
-	pBuffer.m_nLength = (uint32_t)liSize.QuadPart;
+	if ( nRead < 0 )
 
-	DWORD dwRead = 0;
+		CRazaFileException::ThrowOsError( RazaGetLastError() );
 
-	if ( ! ReadFile( hFile, pBuffer.m_pBuffer, pBuffer.m_nLength, &dwRead, NULL ) )
+	pBuffer.m_nLength = static_cast< uint32_t >( nRead );
 
-		CRazaFileException::ThrowOsError( GetLastError() );
-
-	pBuffer.m_nLength = dwRead;
-
-	CloseHandle( hFile );
+	RazaCloseFile( hFile );
 
 	CXMLElement* pXML = CXMLElement::FromBytes( pBuffer.m_pBuffer, pBuffer.m_nLength, TRUE );
 
@@ -1758,7 +1754,7 @@ static bool SecureRuleFromXML(const tinyxml2::XMLElement* pNode, CSecureRule* pR
 
 		pRule->m_nType = CSecureRule::srAddressIPv6;
 
-		pRule->m_nIPv6 = IN6_ADDR();
+		pRule->m_nIPv6 = in6_addr();
 
 		IPv6FromString( Conv::Wide( (pNode)->Attribute( "address" ) ), &pRule->m_nIPv6 );
 

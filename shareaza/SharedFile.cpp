@@ -108,9 +108,9 @@ CLibraryFile::CLibraryFile(CLibraryFolder* pFolder, const wchar_t* pszName) :
 
 {
 
-	ZeroMemory( &m_pTime, sizeof(m_pTime) );
+	std::memset( &m_pTime, 0,  sizeof(m_pTime) );
 
-	ZeroMemory( &m_pMetadataTime, sizeof(m_pMetadataTime) );
+	std::memset( &m_pMetadataTime, 0,  sizeof(m_pMetadataTime) );
 
 	if ( pszName )
 
@@ -172,7 +172,7 @@ std::wstring CLibraryFile::GetPath() const
 
 	if ( m_pFolder )
 
-		return m_pFolder->m_sPath + RazaPathSep + m_sName;
+		return RazaJoinPath( m_pFolder->m_sPath, m_sName );
 
 	else
 
@@ -224,7 +224,7 @@ std::wstring CLibraryFile::GetSearchName() const
 
 		assert( m_pFolder->m_sPath.length() > nBase );
 
-		str = m_pFolder->m_sPath.substr( std::min( size_t(  nBase + 1  ), m_pFolder->m_sPath.size() ) ) + RazaPathSep + m_sName;
+		str = RazaJoinPath( m_pFolder->m_sPath.substr( std::min( size_t(  nBase + 1  ), m_pFolder->m_sPath.size() ) ), m_sName );
 
 	}
 
@@ -465,21 +465,11 @@ uint32_t CLibraryFile::GetCreationTime()
 
 		return 0;
 
-	HANDLE hFile = CreateFile( ( std::wstring( RazaLongPathPrefix ) + GetPath() ).c_str(), FILE_READ_ATTRIBUTES,
+	RazaFileAttributes oAttr;
 
-		FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
+	const BOOL bResult = RazaGetFileAttributesEx( ( GetPath() ).c_str(), oAttr ) ? TRUE : FALSE;
 
-		OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
-
-	if ( hFile == INVALID_HANDLE_VALUE )
-
-		return 0;
-
-	FILETIME ftLastWriteTime;
-
-	BOOL bResult = GetFileTime( hFile, NULL, NULL, &ftLastWriteTime );
-
-	CloseHandle( hFile );
+	const FILETIME ftLastWriteTime = oAttr.ftLastWriteTime;
 
 	if ( ! bResult )
 
@@ -579,13 +569,13 @@ BOOL CLibraryFile::Rename(const wchar_t* pszName)
 
 	if ( wcschr( pszName, '\\' ) ) return FALSE;
 
-	std::wstring strNew = m_pFolder->m_sPath + RazaPathSep + pszName;
+	std::wstring strNew = RazaJoinPath( m_pFolder->m_sPath, pszName );
 
 	// Close the file handle
 
 	theApp.OnRename( GetPath().c_str() );
 
-	if ( MoveFile( GetPath().c_str(), strNew.c_str() ) )
+	if ( RazaMoveFileReplace( GetPath().c_str(), strNew.c_str() ) )
 
 	{
 
@@ -633,7 +623,7 @@ BOOL CLibraryFile::Delete(BOOL bDeleteGhost)
 
 		// Delete file
 
-		BOOL bToRecycleBin = ( ( GetAsyncKeyState( VK_SHIFT ) & 0x8000 ) == 0 );
+		BOOL bToRecycleBin = RazaIsShiftPressed() ? FALSE : TRUE;
 
 		if ( ! DeleteFileEx( GetPath().c_str(), TRUE, bToRecycleBin, TRUE ) )
 
@@ -1036,7 +1026,7 @@ void CLibraryFile::ModifyMetadata()
 
 	m_bMetadataModified = TRUE;
 
-	GetSystemTimeAsFileTime( &m_pMetadataTime );
+	RazaGetSystemTimeAsFileTime( &m_pMetadataTime );
 
 }
 
@@ -1282,7 +1272,7 @@ CSharedSource* CLibraryFile::AddAlternateSource(const wchar_t* pszURL, const FIL
 
 	if ( Network.IsFirewalledAddress( &pURL.m_pAddress, Settings.Connection.IgnoreOwnIP ) ||
 
-		 Network.IsReserved( (IN_ADDR*)&pURL.m_pAddress ) ) return NULL;
+		 Network.IsReserved( (in_addr*)&pURL.m_pAddress ) ) return NULL;
 
 	if ( ! pURL.Equals( *this ) ) return NULL;
 
@@ -1320,9 +1310,9 @@ std::wstring CLibraryFile::GetAlternateSources(std::list< std::wstring >* pState
 
 	FILETIME ftNow;
 
-	GetSystemTime( &stNow );
+	RazaGetSystemTime( &stNow );
 
-	SystemTimeToFileTime( &stNow, &ftNow );
+	RazaSystemTimeToFileTime( &stNow, &ftNow );
 
 	for ( CSharedSource* pSource : m_pSources )
 
@@ -1710,9 +1700,9 @@ bool CLibraryFile::FromXML(const tinyxml2::XMLElement* pNode)
 
 	FILETIME ftNow;
 
-	GetSystemTime( &stNow );
+	RazaGetSystemTime( &stNow );
 
-	SystemTimeToFileTime( &stNow, &ftNow );
+	RazaSystemTimeToFileTime( &stNow, &ftNow );
 
 	for ( const tinyxml2::XMLElement* pSources = pNode->FirstChildElement( "sources" ) ; pSources ; pSources = pSources->NextSiblingElement( "sources" ) )
 
@@ -1765,13 +1755,13 @@ BOOL CLibraryFile::ThreadScan(uint32_t nScanCookie, QWORD nSize, FILETIME* pTime
 
 	m_nScanCookie = nScanCookie;
 
-	if ( m_nSize != nSize || CompareFileTime( &m_pTime, pTime ) != 0 )
+	if ( m_nSize != nSize || RazaCompareFileTime( &m_pTime, pTime ) != 0 )
 
 	{
 
 		Library.RemoveFile( this );
 
-		CopyMemory( &m_pTime, pTime, sizeof(FILETIME) );
+		std::memcpy( &m_pTime, pTime, sizeof(FILETIME) );
 
 		m_nSize = nSize;
 
@@ -1823,17 +1813,13 @@ BOOL CLibraryFile::IsReadable() const
 
 		return FALSE;
 
-	HANDLE hFile = CreateFile( ( std::wstring( RazaLongPathPrefix ) + GetPath() ).c_str(), GENERIC_READ,
+	RazaFileHandle hFile = RazaOpenRead( ( GetPath() ).c_str() );
 
-		FILE_SHARE_READ | FILE_SHARE_DELETE, NULL,
-
-		OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
-
-	if ( hFile != INVALID_HANDLE_VALUE )
+	if ( hFile != RazaInvalidFile )
 
 	{
 
-		CloseHandle( hFile );
+		RazaCloseFile( hFile );
 
 		return TRUE;
 
@@ -1928,9 +1914,9 @@ void CLibraryFile::Ghost()
 {
 	SYSTEMTIME pTime;
 
-	GetSystemTime( &pTime );
+	RazaGetSystemTime( &pTime );
 
-	SystemTimeToFileTime( &pTime, &m_pTime );
+	RazaSystemTimeToFileTime( &pTime, &m_pTime );
 
 	// Remove file from library maps, builder and dictionaries
 
@@ -2046,7 +2032,7 @@ CSharedSource::CSharedSource(const wchar_t* pszURL, const FILETIME* pTime)
 
 {
 
-	ZeroMemory( &m_pTime, sizeof( m_pTime ) );
+	std::memset( &m_pTime, 0,  sizeof( m_pTime ) );
 
 	if ( pszURL != NULL )
 
@@ -2098,7 +2084,7 @@ void CSharedSource::Freshen(const FILETIME* pTime)
 
 	SYSTEMTIME tNow1;
 
-	GetSystemTime( &tNow1 );
+	RazaGetSystemTime( &tNow1 );
 
 	if ( pTime != NULL )
 
@@ -2106,11 +2092,11 @@ void CSharedSource::Freshen(const FILETIME* pTime)
 
 		FILETIME tNow2;
 
-		SystemTimeToFileTime( &tNow1, &tNow2 );
+		RazaSystemTimeToFileTime( &tNow1, &tNow2 );
 
-		(LONGLONG&)tNow2 += 10000000;
+		RazaU64ToFileTime( RazaFileTimeToU64( tNow2 ) + 10000000ULL, tNow2 );
 
-		if ( CompareFileTime( pTime, &tNow2 ) <= 0 )
+		if ( RazaCompareFileTime( pTime, &tNow2 ) <= 0 )
 
 		{
 
@@ -2122,7 +2108,7 @@ void CSharedSource::Freshen(const FILETIME* pTime)
 
 		{
 
-			SystemTimeToFileTime( &tNow1, &m_pTime );
+			RazaSystemTimeToFileTime( &tNow1, &m_pTime );
 
 		}
 
@@ -2132,7 +2118,7 @@ void CSharedSource::Freshen(const FILETIME* pTime)
 
 	{
 
-		SystemTimeToFileTime( &tNow1, &m_pTime );
+		RazaSystemTimeToFileTime( &tNow1, &m_pTime );
 
 	}
 
@@ -2142,9 +2128,10 @@ BOOL CSharedSource::IsExpired(FILETIME& tNow) const
 
 {
 
-	LONGLONG nElapse = *((LONGLONG*)&tNow) - *((LONGLONG*)&m_pTime);
+	const int64_t nElapse = static_cast< int64_t >( RazaFileTimeToU64( tNow ) ) -
+		static_cast< int64_t >( RazaFileTimeToU64( m_pTime ) );
 
-	return nElapse > (LONGLONG)Settings.Library.SourceExpire * 10000000;
+	return nElapse > static_cast< int64_t >( Settings.Library.SourceExpire ) * 10000000;
 
 }
 

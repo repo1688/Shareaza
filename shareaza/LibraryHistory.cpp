@@ -132,7 +132,7 @@ void CLibraryHistory::Submit(CLibraryFile* pFile)
 void CLibraryHistory::Prune()
 {
 	FILETIME tNow;
-	GetSystemTimeAsFileTime( &tNow );
+	RazaGetSystemTimeAsFileTime( &tNow );
 
 	for ( auto it = m_pList.end() ; it != m_pList.begin() ; )
 	{
@@ -238,7 +238,7 @@ bool CLibraryHistory::FromXML(const tinyxml2::XMLElement* pNode)
 CLibraryRecent::CLibraryRecent()
 	: m_pFile		( NULL )
 {
-	ZeroMemory( &m_tAdded, sizeof( m_tAdded ) );
+	std::memset( &m_tAdded, 0,  sizeof( m_tAdded ) );
 }
 
 CLibraryRecent::CLibraryRecent(const wchar_t* pszPath, const CDownload* pDownload)
@@ -259,7 +259,7 @@ CLibraryRecent::CLibraryRecent(const wchar_t* pszPath, const CDownload* pDownloa
 		if ( pDownload->m_bMD5Trusted ) m_oMD5.signalTrusted();
 		m_sSources = pDownload->GetSourceURLs();
 	}
-	GetSystemTimeAsFileTime( &m_tAdded );	
+	RazaGetSystemTimeAsFileTime( &m_tAdded );	
 }
 
 //////////////////////////////////////////////////////////////////////

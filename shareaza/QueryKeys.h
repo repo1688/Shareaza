@@ -20,7 +20,7 @@ protected:
 // Operations
 public:
 	uint32_t	Create(uint32_t nAddress);
-	uint32_t	Create(IN6_ADDR nAddress);
+	uint32_t	Create(in6_addr nAddress);
 	BOOL	Check(uint32_t nAddress, uint32_t nKey);
-	BOOL	Check(IN6_ADDR nAddress, uint32_t nKey);
+	BOOL	Check(in6_addr nAddress, uint32_t nKey);
 };

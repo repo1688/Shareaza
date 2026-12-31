@@ -216,10 +216,10 @@ int32_t CG1Packet::GGEPReadCachedHosts(const CGGEPBlock& pGGEP)
 			pIPPs->Read( (void*)&nAddress, 4 );
 			pIPPs->Read( (void*)&nPort, 2 );
 			#ifdef _DEBUG
-				 wprintf( L"[G1] Got host %s:%i\n", WideFromAscii( inet_ntoa( *(IN_ADDR*)&nAddress ) ).c_str(), nPort );
+				 wprintf( L"[G1] Got host %s:%i\n", WideFromAscii( inet_ntoa( *(in_addr*)&nAddress ) ).c_str(), nPort );
 			#endif
 			CHostCacheHostPtr pCachedHost =
-				HostCache.Gnutella1.Add( (IN_ADDR*)&nAddress, nPort );
+				HostCache.Gnutella1.Add( (in_addr*)&nAddress, nPort );
 			if ( pCachedHost ) nCount++;
 		}
 	}
@@ -240,12 +240,12 @@ int32_t CG1Packet::GGEPReadCachedHosts(const CGGEPBlock& pGGEP)
 				pGDNAs->Read( (void*)&nAddress, 4 );
 				pGDNAs->Read( (void*)&nPort, 2 );
 				#ifdef _DEBUG
-					 wprintf( L"Got GDNA host %s:%i\n", WideFromAscii( inet_ntoa( *(IN_ADDR*)&nAddress ) ).c_str(), nPort );
+					 wprintf( L"Got GDNA host %s:%i\n", WideFromAscii( inet_ntoa( *(in_addr*)&nAddress ) ).c_str(), nPort );
 				#endif
 				CHostCacheHostPtr pCachedHost =
-					HostCache.Gnutella1.Add( (IN_ADDR*)&nAddress, nPort );
+					HostCache.Gnutella1.Add( (in_addr*)&nAddress, nPort );
 				if ( pCachedHost ) nCount++;
-				HostCache.G1DNA.Add( (IN_ADDR*)&nAddress, nPort, NULL, 0, L"GDNA" );
+				HostCache.G1DNA.Add( (in_addr*)&nAddress, nPort, NULL, 0, L"GDNA" );
 			}
 		}
 	}
@@ -255,7 +255,7 @@ int32_t CG1Packet::GGEPReadCachedHosts(const CGGEPBlock& pGGEP)
 
 void CG1Packet::GGEPWriteRandomCache(CGGEPBlock& pGGEP, const wchar_t* pszID)
 {
-	std::vector< SOCKADDR_IN > pHosts;
+	std::vector< sockaddr_in > pHosts;
 
 	if ( RazaStrICmp( pszID, GGEP_HEADER_PACKED_IPPORTS ) == 0 )
 	{
@@ -272,7 +272,7 @@ void CG1Packet::GGEPWriteRandomCache(CGGEPBlock& pGGEP, const wchar_t* pszID)
 				 pHost->m_bCheckedLocally &&
 				! ( pHost->m_pVendor && pHost->m_pVendor->m_sCode == L"GDNA" ) )
 			{
-				SOCKADDR_IN tmp = { AF_INET, pHost->m_nPort, pHost->m_pAddress };
+				sockaddr_in tmp = { AF_INET, pHost->m_nPort, pHost->m_pAddress };
 				pHosts.push_back( tmp );
 			}
 		}
@@ -293,7 +293,7 @@ void CG1Packet::GGEPWriteRandomCache(CGGEPBlock& pGGEP, const wchar_t* pszID)
 				  pHost->m_bCheckedLocally &&
 				( pHost->m_pVendor && pHost->m_pVendor->m_sCode == L"GDNA" ) )
 			{
-				SOCKADDR_IN tmp = { AF_INET, pHost->m_nPort, pHost->m_pAddress };
+				sockaddr_in tmp = { AF_INET, pHost->m_nPort, pHost->m_pAddress };
 				pHosts.push_back( tmp );
 			}
 		}
@@ -490,7 +490,7 @@ CXMLElement* CG1Packet::AutoDetectAudio(const wchar_t* pszInfo)
 //////////////////////////////////////////////////////////////////////
 // UDP packet handler
 
-BOOL CG1Packet::OnPacket(const SOCKADDR_IN* pHost)
+BOOL CG1Packet::OnPacket(const sockaddr_in* pHost)
 {
 
 	SmartDump( pHost, TRUE, FALSE );
@@ -526,7 +526,7 @@ BOOL CG1Packet::OnPacket(const SOCKADDR_IN* pHost)
 //////////////////////////////////////////////////////////////////////
 // PING packet handler for G1UDP
 
-BOOL CG1Packet::OnPing(const SOCKADDR_IN* pHost)
+BOOL CG1Packet::OnPing(const sockaddr_in* pHost)
 {
 
 	bool bSCP = false;
@@ -558,7 +558,7 @@ BOOL CG1Packet::OnPing(const SOCKADDR_IN* pHost)
 	CG1Packet* pPong = New( G1_PACKET_PONG, m_nHops, m_oGUID );
 
 	pPong->WriteShortLE( htons( Network.m_pHost.sin_port ) );
-	pPong->WriteLongLE( Network.m_pHost.sin_addr.S_un.S_addr );
+	pPong->WriteLongLE( Network.m_pHost.sin_addr.s_addr );
 	pPong->WriteLongLE( nMyFiles );
 	pPong->WriteLongLE( (uint32_t)nMyVolume );
 
@@ -611,7 +611,7 @@ BOOL CG1Packet::OnPing(const SOCKADDR_IN* pHost)
 //////////////////////////////////////////////////////////////////////
 // PONG packet handler
 
-BOOL CG1Packet::OnPong(const SOCKADDR_IN* pHost)
+BOOL CG1Packet::OnPong(const sockaddr_in* pHost)
 {
 
 	if ( m_nLength < 14 )
@@ -624,7 +624,7 @@ BOOL CG1Packet::OnPong(const SOCKADDR_IN* pHost)
 	uint32_t nFiles   = ReadLongLE();  // 4 bytes, the number of files the source computer is sharing
 	uint32_t nVolume  = ReadLongLE();  // 4 bytes, the total size of all those files
 
-	if ( Security.IsDenied( (IN_ADDR*)&nAddress ) )
+	if ( Security.IsDenied( (in_addr*)&nAddress ) )
 	{
 		return TRUE;
 	}
@@ -633,7 +633,7 @@ BOOL CG1Packet::OnPong(const SOCKADDR_IN* pHost)
 	(void)nVolume;
 
 	std::wstring strVendorCode;
-	CHAR nVersion[ 4 ] = {};
+	char nVersion[ 4 ] = {};
 	uint32_t nUptime = 0;
 	bool bUltrapeer = false;
 	bool bGDNA = false;
@@ -647,7 +647,7 @@ BOOL CG1Packet::OnPong(const SOCKADDR_IN* pHost)
 			// Read vendor code
 			if ( CGGEPItem* pVC = pGGEP.Find( GGEP_HEADER_VENDOR_INFO, 4  ) )
 			{
-				CHAR szaVendor[ 5 ] = {};
+				char szaVendor[ 5 ] = {};
 				pVC->Read( szaVendor, 4 );
 				strVendorCode = WideFromAscii( szaVendor );
 				if ( pVC->m_nLength == 5 )
@@ -680,10 +680,10 @@ BOOL CG1Packet::OnPong(const SOCKADDR_IN* pHost)
 
 	if ( bUltrapeer )
 	{
-		HostCache.Gnutella1.Add( (IN_ADDR*)&nAddress, nPort, &pHost->sin_addr, 0, strVendorCode.c_str(), nUptime );
+		HostCache.Gnutella1.Add( (in_addr*)&nAddress, nPort, &pHost->sin_addr, 0, strVendorCode.c_str(), nUptime );
 
 		if ( bGDNA )
-			HostCache.G1DNA.Add( (IN_ADDR*)&nAddress, nPort, &pHost->sin_addr, 0, strVendorCode.c_str(), nUptime );
+			HostCache.G1DNA.Add( (in_addr*)&nAddress, nPort, &pHost->sin_addr, 0, strVendorCode.c_str(), nUptime );
 	}
 
 	// Update Gnutella UDPHC state
@@ -702,7 +702,7 @@ BOOL CG1Packet::OnPong(const SOCKADDR_IN* pHost)
 	return TRUE;
 }
 
-BOOL CG1Packet::OnVendor(const SOCKADDR_IN* pHost)
+BOOL CG1Packet::OnVendor(const sockaddr_in* pHost)
 {
 	if ( m_nLength < 8 || ! Settings.Gnutella1.VendorMsg )
 	{
@@ -734,7 +734,7 @@ BOOL CG1Packet::OnVendor(const SOCKADDR_IN* pHost)
 	return TRUE;
 }
 
-BOOL CG1Packet::OnQuery(const SOCKADDR_IN* pHost)
+BOOL CG1Packet::OnQuery(const sockaddr_in* pHost)
 {
 
 	// if the packet payload is too long
@@ -749,7 +749,7 @@ BOOL CG1Packet::OnQuery(const SOCKADDR_IN* pHost)
 		return TRUE;
 	}
 
-	CQuerySearchPtr pSearch = CQuerySearch::FromPacket( this, (SOCKADDR*) pHost );
+	CQuerySearchPtr pSearch = CQuerySearch::FromPacket( this, (sockaddr*) pHost );
 	if ( ! pSearch || pSearch->m_bDropMe )
 	{
 		if ( ! pSearch )
@@ -766,7 +766,7 @@ BOOL CG1Packet::OnQuery(const SOCKADDR_IN* pHost)
 	return TRUE;
 }
 
-BOOL CG1Packet::OnCommonHit(const SOCKADDR_IN* pHost)
+BOOL CG1Packet::OnCommonHit(const sockaddr_in* pHost)
 {
 	if ( m_nLength < 11 + Hashes::Guid::byteCount )
 	{
@@ -811,7 +811,7 @@ BOOL CG1Packet::OnCommonHit(const SOCKADDR_IN* pHost)
 	return TRUE;
 }
 
-BOOL CG1Packet::OnPush(const SOCKADDR_IN* pHost)
+BOOL CG1Packet::OnPush(const sockaddr_in* pHost)
 {
 	if ( m_nLength < 26 )
 	{
@@ -824,7 +824,7 @@ BOOL CG1Packet::OnPush(const SOCKADDR_IN* pHost)
 	uint32_t nAddress   = ReadLongLE();  // 4 bytes, the IP address of
 	uint16_t nPort       = ReadShortLE(); // 2 bytes, the port number
 
-	if ( Security.IsDenied( (IN_ADDR*)&nAddress ) )
+	if ( Security.IsDenied( (in_addr*)&nAddress ) )
 	{
 		return TRUE;
 	}
@@ -836,15 +836,15 @@ BOOL CG1Packet::OnPush(const SOCKADDR_IN* pHost)
 	}
 
 	if ( ! nPort || ( m_nHops && (
-		Network.IsFirewalledAddress( (IN_ADDR*)&nAddress ) ||
-		Network.IsReserved( (IN_ADDR*)&nAddress ) ) ) )
+		Network.IsFirewalledAddress( (in_addr*)&nAddress ) ||
+		Network.IsReserved( (in_addr*)&nAddress ) ) ) )
 	{
 		return TRUE;
 	}
 
 	if ( validAndEqual( oClientID, Hashes::Guid( MyProfile.oGUID ) ) )
 	{
-		Handshakes.PushTo( (IN_ADDR*)&nAddress, nPort, nFileIndex );
+		Handshakes.PushTo( (in_addr*)&nAddress, nPort, nFileIndex );
 		return TRUE;
 	}
 
@@ -897,5 +897,6 @@ void GGEPReadHashItem(CGGEPItem* pItemPos,
 				break;
 
 			default:
+				break;
 			}
 }

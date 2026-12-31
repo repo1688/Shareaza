@@ -142,15 +142,15 @@ public:
 	}
 
 	// Packet handler
-	virtual BOOL OnPacket(const SOCKADDR_IN* pHost);
+	virtual BOOL OnPacket(const sockaddr_in* pHost);
 
 protected:
-	BOOL OnPing(const SOCKADDR_IN* pHost);
-	BOOL OnPong(const SOCKADDR_IN* pHost);
-	BOOL OnVendor(const SOCKADDR_IN* pHost);
-	BOOL OnQuery(const SOCKADDR_IN* pHost);
-	BOOL OnCommonHit(const SOCKADDR_IN* pHost);
-	BOOL OnPush(const SOCKADDR_IN* pHost);
+	BOOL OnPing(const sockaddr_in* pHost);
+	BOOL OnPong(const sockaddr_in* pHost);
+	BOOL OnVendor(const sockaddr_in* pHost);
+	BOOL OnQuery(const sockaddr_in* pHost);
+	BOOL OnCommonHit(const sockaddr_in* pHost);
+	BOOL OnPush(const sockaddr_in* pHost);
 
 	// Let the nested CG1PacketPool class access the private members of this CG1Packet class
 	friend class CG1Packet::CG1PacketPool;

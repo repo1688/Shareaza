@@ -15,8 +15,8 @@ public:
 	uint64_t				m_tAdded;
 	Hashes::Guid		m_oGUID;
 	const CNeighbour*	m_pNeighbour;
-	SOCKADDR_IN			m_pEndpoint;
-	SOCKADDR_IN6		m_pEndpointIPv6;
+	sockaddr_in			m_pEndpoint;
+	sockaddr_in6		m_pEndpointIPv6;
 };
 
 
@@ -40,7 +40,7 @@ protected:
 // Operations
 public:
 	CRouteCacheItem*	Find(const Hashes::Guid& oGUID);
-	CRouteCacheItem*	Add(const Hashes::Guid& oGUID, const CNeighbour* pNeighbour, const SOCKADDR* pEndpoint, uint64_t nTime = 0);
+	CRouteCacheItem*	Add(const Hashes::Guid& oGUID, const CNeighbour* pNeighbour, const sockaddr* pEndpoint, uint64_t nTime = 0);
 	void				Remove(CNeighbour* pNeighbour);
 	void				Resize(uint32_t nSize);
 	uint32_t				GetNextSize(uint32_t nDesired);
@@ -67,15 +67,15 @@ protected:
 	CRouteCacheTable*	m_pRecent;
 	CRouteCacheTable*	m_pHistory;
 
-	CRouteCacheItem*	Add(const Hashes::Guid& oGUID, const CNeighbour* pNeighbour, const SOCKADDR* pEndpoint, uint64_t tAdded);
+	CRouteCacheItem*	Add(const Hashes::Guid& oGUID, const CNeighbour* pNeighbour, const sockaddr* pEndpoint, uint64_t tAdded);
 
 // Operations
 public:
 	void		SetDuration(uint32_t nSeconds);
 	BOOL		Add(const Hashes::Guid& oGUID, const CNeighbour* pNeighbour);
-	BOOL		Add(const Hashes::Guid& oGUID, const SOCKADDR* pEndpoint);
+	BOOL		Add(const Hashes::Guid& oGUID, const sockaddr* pEndpoint);
 	void		Remove(CNeighbour* pNeighbour);
 	void		Clear();
 
-	CRouteCacheItem*	Lookup(const Hashes::Guid& oGUID, CNeighbour** ppNeighbour = NULL, SOCKADDR_IN* pEndpoint = NULL, SOCKADDR_IN6* pEndpointIPv6 = NULL);
+	CRouteCacheItem*	Lookup(const Hashes::Guid& oGUID, CNeighbour** ppNeighbour = NULL, sockaddr_in* pEndpoint = NULL, sockaddr_in6* pEndpointIPv6 = NULL);
 };

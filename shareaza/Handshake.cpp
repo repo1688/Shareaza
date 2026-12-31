@@ -29,9 +29,9 @@ CHandshake::CHandshake()
 }
 
 // Called when a remote computer wants to connect to us
-// Make a new CHanshake object given a socket, and a MFC SOCKADDR_IN structure which contains an IP address and port number
+// Make a new CHanshake object given a socket, and a MFC sockaddr_in structure which contains an IP address and port number
 // Uses AcceptFrom to make a new object with this socket and ip address
-CHandshake::CHandshake(SOCKET hSocket, SOCKADDR_IN* pHost)
+CHandshake::CHandshake(SOCKET hSocket, sockaddr_in* pHost)
 	: m_bPushing( FALSE )
 	, m_nIndex	( 0 )
 {
@@ -44,7 +44,7 @@ CHandshake::CHandshake(SOCKET hSocket, SOCKADDR_IN* pHost)
 	// Record that the program accepted this connection
 }
 
-CHandshake::CHandshake(SOCKET hSocket, SOCKADDR_IN6* pHost)
+CHandshake::CHandshake(SOCKET hSocket, sockaddr_in6* pHost)
 	: m_bPushing( FALSE )
 	, m_nIndex	( 0 )
 {
@@ -84,7 +84,7 @@ CHandshake::~CHandshake()
 // Open a connection to a new remote computer
 // Takes the IP address and port number of the remote computer, as well as the index (do)
 // Connects this socket to the new computer, but does not make any communications yet
-BOOL CHandshake::Push(IN_ADDR* pAddress, uint16_t nPort, uint32_t nIndex)
+BOOL CHandshake::Push(in_addr* pAddress, uint16_t nPort, uint32_t nIndex)
 {
 	// Report we are about to push open a connection to the given IP address and port number now
 
@@ -103,7 +103,7 @@ BOOL CHandshake::Push(IN_ADDR* pAddress, uint16_t nPort, uint32_t nIndex)
 	return TRUE;
 }
 
-BOOL CHandshake::Push(IN6_ADDR* pAddress, uint16_t nPort, uint32_t nIndex)
+BOOL CHandshake::Push(in6_addr* pAddress, uint16_t nPort, uint32_t nIndex)
 {
 	// Report we are about to push open a connection to the given IP address and port number now
 

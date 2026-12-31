@@ -14,7 +14,7 @@
 //////////////////////////////////////////////////////////////////////
 // CDownloadGroup construction
 
-CDownloadGroup::CDownloadGroup(const const wchar_t* szName, const BOOL bTemporary) :
+CDownloadGroup::CDownloadGroup(const wchar_t* szName, const BOOL bTemporary) :
 	m_sName				( szName ? szName : L"" ),
 	m_bRemoteSelected	( TRUE ),
 	m_bTemporary		( bTemporary ? TRI_FALSE : TRI_UNKNOWN ),
@@ -274,7 +274,7 @@ bool CDownloadGroup::FromXML(const tinyxml2::XMLElement* pNode)
 	// Restore default folder for Torrents
 	if ( CheckURI( m_sSchemaURI, CSchema::uriBitTorrent ) )
 	{
-		if ( m_sFolder.empty() || ! PathIsDirectory( m_sFolder.c_str() ) )
+		if ( m_sFolder.empty() || ! RazaPathIsDirectory( m_sFolder.c_str() ) )
 		{
 			m_sFolder = Settings.Downloads.TorrentPath;
 		}

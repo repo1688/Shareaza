@@ -37,7 +37,7 @@ CUploadFile* CUploadFiles::GetFile(CUploadTransfer* pUpload)
 	for ( CUploadFile* pFile : m_pList )
 	{
 
-		if ( pFile->m_pAddress.S_un.S_addr == pUpload->m_pHost.sin_addr.S_un.S_addr )
+		if ( pFile->m_pAddress.s_addr == pUpload->m_pHost.sin_addr.s_addr )
 		{
 			if ( RazaStrICmp( pFile->m_sPath.c_str(), pUpload->m_oFile.m_sPath.c_str() ) == 0 )
 			{

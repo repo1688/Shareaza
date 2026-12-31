@@ -32,17 +32,6 @@ enum // AsyncResolver command
 	RESOLVE_DISCOVERY			// Resolve and update discovery services
 };
 
-// mingw-w64 的 ws2ipdef.h 未提供 MSVC SDK 的 IN6_IS_ADDR_GLOBAL，
-// 按 MSVC ws2ipdef.h 相同语义补齐：非特殊前缀（高 4 位不全 0 也不全 F）的
-// 全局单播地址，排除 v4 兼容/映射、回环、组播、链路本地与站点本地。
-#if defined(__MINGW32__)
-inline BOOLEAN IN6_IS_ADDR_GLOBAL( CONST IN6_ADDR* pAddress )
-{
-	ULONG High = ( pAddress->s6_bytes[ 0 ] & 0xf0u );
-	return (BOOLEAN)( ( High != 0 ) && ( High != 0xf0 ) );
-}
-#endif
-
 class CNetwork : public CThreadImpl
 {
 public:
@@ -57,8 +46,8 @@ public:
 	CUPnP*			UPnPFinder;			// UPnP
 
 	std::recursive_timed_mutex		m_pSection;
-	SOCKADDR_IN		m_pHost;					// Structure (Windows Sockets) which holds address of the local machine
-	SOCKADDR_IN6	m_pHostIPv6;				// Structure (Windows Sockets) which holds address of the local machine
+	sockaddr_in		m_pHost;					// Structure (Windows Sockets) which holds address of the local machine
+	sockaddr_in6	m_pHostIPv6;				// Structure (Windows Sockets) which holds address of the local machine
 	
 	BOOL			m_bAutoConnect;
 	volatile bool	m_bConnected;				// Network has finished initializing and is connected
@@ -71,13 +60,13 @@ protected:
 	std::list< ULONG >	m_pHostAddresses;
 
 	struct ipv6_compare {
-		inline bool operator()(const IN6_ADDR& _Left, const IN6_ADDR& _Right) const throw()
+		inline bool operator()(const in6_addr& _Left, const in6_addr& _Right) const throw()
 		{
-			return ( memcmp( &_Left, &_Right, sizeof( IN6_ADDR ) ) > 0 );
+			return ( memcmp( &_Left, &_Right, sizeof( in6_addr ) ) > 0 );
 		}
 	};
 
-	typedef std::set< IN6_ADDR, ipv6_compare > ipv6_set;
+	typedef std::set< in6_addr, ipv6_compare > ipv6_set;
 	ipv6_set m_pHostAddressesIPv6;
 
 	uint32_t			m_nUPnPTier;				// UPnP tier number (0..UPNP_MAX)
@@ -165,7 +154,7 @@ protected:
 
 	// libuv getaddrinfo completion
 	static void OnResolve(uv_getaddrinfo_t* req, int status, addrinfo* res);
-	void HandleResolved(const ResolveStruct* pResolve, const IN_ADDR* pAddress);
+	void HandleResolved(const ResolveStruct* pResolve, const in_addr* pAddress);
 
 	// Cancel pending libuv DNS requests
 	void		ClearResolve();
@@ -180,8 +169,8 @@ public:
 	BOOL		Init();
 	// Shutdown network
 	void		Clear();
-	BOOL		IsSelfIP(const IN_ADDR& nAddress) const;
-	BOOL		IsSelfIP(const IN6_ADDR& nAddress) const;
+	BOOL		IsSelfIP(const in_addr& nAddress) const;
+	BOOL		IsSelfIP(const in6_addr& nAddress) const;
 	bool		IsAvailable() const;
 	bool		IsConnected() const;
 	bool		IsListening() const;
@@ -191,38 +180,38 @@ public:
 	bool		IsStableIPv6() const;
 	BOOL		IsFirewalled(int32_t nCheck = CHECK_UDP) const;
 	uint32_t		GetStableTime() const;
-	BOOL		IsConnectedTo(const IN_ADDR* pAddress) const;
-	BOOL		IsConnectedTo(const IN6_ADDR* pAddress) const;
+	BOOL		IsConnectedTo(const in_addr* pAddress) const;
+	BOOL		IsConnectedTo(const in6_addr* pAddress) const;
 	BOOL		ReadyToTransfer(uint64_t tNow) const;		// Are we ready to start downloading?
 
 	BOOL		Connect(BOOL bAutoConnect = FALSE);
 	void		Disconnect();
 	BOOL		ConnectTo(const wchar_t* pszAddress, int32_t nPort = 0, PROTOCOLID nProtocol = PROTOCOL_NULL, BOOL bNoUltraPeer = FALSE);
-	BOOL		AcquireLocalAddress(SOCKET hSocket, bool bPort = false, const IN_ADDR* pFromAddress = NULL, const IN6_ADDR* pFromIPv6Address = NULL);
-	BOOL		AcquireLocalAddress(const wchar_t* pszHeader, uint16_t nPort = 0, const IN_ADDR* pFromAddress = NULL, const IN6_ADDR* pFromIPv6Address = NULL);
-	BOOL		AcquireLocalAddress(const IN_ADDR& pAddress, uint16_t nPort = 0, const IN_ADDR* pFromAddress = NULL);
-	BOOL		AcquireLocalAddress(const IN6_ADDR& pAddress, uint16_t nPort = 0, const IN6_ADDR* pFromAddress = NULL);
-	static BOOL	Resolve(const wchar_t* pszHost, int32_t nPort, SOCKADDR_IN* pHost, BOOL bNames = TRUE);
+	BOOL		AcquireLocalAddress(SOCKET hSocket, bool bPort = false, const in_addr* pFromAddress = NULL, const in6_addr* pFromIPv6Address = NULL);
+	BOOL		AcquireLocalAddress(const wchar_t* pszHeader, uint16_t nPort = 0, const in_addr* pFromAddress = NULL, const in6_addr* pFromIPv6Address = NULL);
+	BOOL		AcquireLocalAddress(const in_addr& pAddress, uint16_t nPort = 0, const in_addr* pFromAddress = NULL);
+	BOOL		AcquireLocalAddress(const in6_addr& pAddress, uint16_t nPort = 0, const in6_addr* pFromAddress = NULL);
+	static BOOL	Resolve(const wchar_t* pszHost, int32_t nPort, sockaddr_in* pHost, BOOL bNames = TRUE);
 	BOOL		AsyncResolve(const wchar_t* pszAddress, uint16_t nPort, PROTOCOLID nProtocol, uint8_t nCommand);
 	// Pending network name resolves queue size
 	UINT		GetResolveCount() const;
-	BOOL		IsReserved(const IN_ADDR* pAddress) const;
-	BOOL		IsReserved(const IN6_ADDR* pAddress) const;
+	BOOL		IsReserved(const in_addr* pAddress) const;
+	BOOL		IsReserved(const in6_addr* pAddress) const;
 	uint16_t		RandomPort() const;
 	void		CreateID(Hashes::Guid& oID);
-	BOOL		IsFirewalledAddress(const IN_ADDR* pAddress, BOOL bIncludeSelf = FALSE, BOOL bIgnoreLocalIP = Settings.Connection.IgnoreLocalIP) const;
-	BOOL		IsFirewalledAddress(const IN6_ADDR* pAddress, BOOL bIncludeSelf = FALSE, BOOL bIgnoreLocalIP = Settings.Connection.IgnoreLocalIP) const;
-	BOOL		IsValidAddressFor(const IN_ADDR* pForAddress, const IN_ADDR* pAddress) const;
-	BOOL		IsValidAddressFor(const IN6_ADDR* pForAddress, const IN6_ADDR* pAddress) const;
-	BOOL		IsHomeNetwork(const IN_ADDR* pAddress) const;
-	BOOL		IsLocalAreaNetwork(const IN_ADDR* pAddress) const;
-	int32_t			GetNetworkLevel(const IN_ADDR* pAddress) const;
-	int32_t			GetNetworkLevel(const IN6_ADDR* pAddress) const;
-	IN_ADDR		GetMyAddressFor(const IN_ADDR* pAddress) const;
-	IN6_ADDR	GetMyAddressFor(const IN6_ADDR* pAddress) const;
+	BOOL		IsFirewalledAddress(const in_addr* pAddress, BOOL bIncludeSelf = FALSE, BOOL bIgnoreLocalIP = Settings.Connection.IgnoreLocalIP) const;
+	BOOL		IsFirewalledAddress(const in6_addr* pAddress, BOOL bIncludeSelf = FALSE, BOOL bIgnoreLocalIP = Settings.Connection.IgnoreLocalIP) const;
+	BOOL		IsValidAddressFor(const in_addr* pForAddress, const in_addr* pAddress) const;
+	BOOL		IsValidAddressFor(const in6_addr* pForAddress, const in6_addr* pAddress) const;
+	BOOL		IsHomeNetwork(const in_addr* pAddress) const;
+	BOOL		IsLocalAreaNetwork(const in_addr* pAddress) const;
+	int32_t			GetNetworkLevel(const in_addr* pAddress) const;
+	int32_t			GetNetworkLevel(const in6_addr* pAddress) const;
+	in_addr		GetMyAddressFor(const in_addr* pAddress) const;
+	in6_addr	GetMyAddressFor(const in6_addr* pAddress) const;
 	uint16_t		GetPort() const;
 
-	BOOL		GetNodeRoute(const Hashes::Guid& oGUID, CNeighbour** ppNeighbour, SOCKADDR_IN* pEndpoint);
+	BOOL		GetNodeRoute(const Hashes::Guid& oGUID, CNeighbour** ppNeighbour, sockaddr_in* pEndpoint);
 	BOOL		RoutePacket(CG2Packet* pPacket);
 	BOOL		SendPush(const Hashes::Guid& oGUID, uint32_t nIndex = 0);
 	BOOL		RouteHits(CQueryHit* pHits, CPacket* pPacket);
@@ -236,8 +225,8 @@ public:
 	void		OnQueryHits(CQueryHit* pHits);
 
 	// Safe way to accept socket
-	static SOCKET AcceptSocket(SOCKET hSocket, SOCKADDR_IN* addr);
-	static SOCKET AcceptSocket(SOCKET hSocket, SOCKADDR_IN6* addr);
+	static SOCKET AcceptSocket(SOCKET hSocket, sockaddr_in* addr);
+	static SOCKET AcceptSocket(SOCKET hSocket, sockaddr_in6* addr);
 
 	// Safe way to close socket
 	static void	CloseSocket(SOCKET& hSocket, const bool bForce);
@@ -245,14 +234,14 @@ public:
 	static int32_t Send(SOCKET s, const char* buf, int32_t len);
 	static int32_t SSLSend(SSL* s, const char* buf, int32_t len);
 	// Safe way to send UDP data
-	static int32_t SendTo(SOCKET s, const char* buf, int32_t len, const SOCKADDR_IN* pTo);
-	static int32_t SendTo(SOCKET s, const char* buf, int32_t len, const SOCKADDR_IN6* pTo);
+	static int32_t SendTo(SOCKET s, const char* buf, int32_t len, const sockaddr_in* pTo);
+	static int32_t SendTo(SOCKET s, const char* buf, int32_t len, const sockaddr_in6* pTo);
 	// Safe way to receive TCP data
 	static int32_t Recv(SOCKET s, char* buf, int32_t len);
 	static int32_t SSLRecv(SSL* s, char* buf, int32_t len);
 	// Safe way to receive UDP data
-	static int32_t RecvFrom(SOCKET s, char* buf, int32_t len, SOCKADDR_IN* pFrom);
-	static int32_t RecvFrom(SOCKET s, char* buf, int32_t len, SOCKADDR_IN6* pFrom);
+	static int32_t RecvFrom(SOCKET s, char* buf, int32_t len, sockaddr_in* pFrom);
+	static int32_t RecvFrom(SOCKET s, char* buf, int32_t len, sockaddr_in6* pFrom);
 	// Safe way to call WSACleanup
 	static void Cleanup();
 

@@ -4,19 +4,12 @@
 
 static bool Decode(UINT nCodePage, const char* szFrom, std::wstring& strTo)
 {
-	int32_t nLength = MultiByteToWideChar( nCodePage, MB_ERR_INVALID_CHARS,
-		szFrom, -1, NULL, 0 );
-	if ( nLength > 0 )
-	{
-		MultiByteToWideChar( nCodePage, 0,
-			szFrom, -1, ( strTo.resize( std::max( size_t( nLength ), strTo.size() ) ), &strTo[0] ), nLength );
-		strTo.resize( wcslen( strTo.c_str() ) );
-		return true;
-	}
-	return false;
+	( void )nCodePage;
+	strTo = RazaUtf8ToUtf16( szFrom, -1, true );
+	return ! strTo.empty();
 }
 
-UINT CBENode::m_nDefaultCP = CP_ACP;
+UINT CBENode::m_nDefaultCP = RazaEncodingAnsi;
 
 //////////////////////////////////////////////////////////////////////
 // CBENode construction/destruction
@@ -257,17 +250,16 @@ std::wstring CBENode::GetStringFromSubNode(int32_t nItem, UINT nEncoding) const
 //////////////////////////////////////////////////////////////////////
 // CBENode SHA1 computation
 
-CSHA CBENode::GetSHA1() const
+std::array< uint8_t, 20 > CBENode::GetSHA1() const
 {
 	assert( this != NULL );
 
 	CBuffer pBuffer;
 	Encode( &pBuffer );
 
-	CSHA pSHA;
-	pSHA.Add( pBuffer.m_pBuffer, pBuffer.m_nLength );
-	pSHA.Finish();
-	return pSHA;
+	std::array< uint8_t, 20 > aHash;
+	RazaDigestBytes( pBuffer.m_pBuffer, pBuffer.m_nLength, RazaSha1Digest(), aHash.data() );
+	return aHash;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -275,7 +267,7 @@ CSHA CBENode::GetSHA1() const
 
 void CBENode::Encode(CBuffer* pBuffer) const
 {
-	CHAR szBuffer[64];
+	char szBuffer[64];
 
 	if ( m_nType == beString )
 	{
@@ -334,7 +326,7 @@ const std::wstring CBENode::Encode() const
 	case beString:
 		{
 			sOutput += L'\"';
-			uint32_t nLen = (uint32_t)std::min( m_nValue, 100ll );
+			uint32_t nLen = (uint32_t)std::min< int64_t >( m_nValue, 100 );
 			for ( uint32_t n = 0; n < nLen; n++ )
 				sOutput += ( ( ( (char*)m_pValue )[ n ] < ' ' ) ? '.' : ( (char*)m_pValue )[ n ] );
 			sOutput += L'\"';
@@ -502,8 +494,8 @@ void CBENode::Decode(LPCBYTE& pInput, uint32_t& nInput, uint32_t nSize)
 	{
 		m_nType		= beString;
 		m_nValue	= DecodeLen( pInput, nInput );
-		m_pValue	= new CHAR[ (uint32_t)m_nValue + 1 ];
-		CopyMemory( m_pValue, pInput, (uint32_t)m_nValue );
+		m_pValue	= new char[ (uint32_t)m_nValue + 1 ];
+		std::memcpy( m_pValue, pInput, (uint32_t)m_nValue );
 		((LPBYTE)m_pValue)[ (uint32_t)m_nValue ] = 0;
 
 		AdvanceInput( pInput, nInput, (uint32_t)m_nValue );
@@ -549,7 +541,7 @@ std::wstring CBENode::GetString() const
 	const char* szValue = (const char*)m_pValue;
 
 	// Decode from UTF-8
-	if ( ::Decode( CP_UTF8, szValue, str ) )
+	if ( ::Decode( RazaEncodingUtf8, szValue, str ) )
 		return str;
 
 	// Use as is
@@ -564,7 +556,7 @@ bool CBENode::GetString(Hashes::BtGuid& oGUID) const
 		 m_nValue != oGUID.byteCount )
 		 return false;
 
-	CopyMemory( &oGUID[0], m_pValue, oGUID.byteCount );
+	std::memcpy( &oGUID[0], m_pValue, oGUID.byteCount );
 	oGUID.validate();
 
 	return true;
@@ -581,21 +573,21 @@ std::wstring CBENode::DecodeString(UINT nCodePage) const
 	const char* szValue = (const char*)m_pValue;
 
 	// Use the torrent code page (if present)
-	if ( nCodePage != CP_ACP )
+	if ( nCodePage != RazaEncodingAnsi )
 	{
 		if ( ::Decode( nCodePage, szValue, str ) )
 			return str;
 	}
 
 	// Try the user-specified code page if it's set
-	if ( m_nDefaultCP != CP_ACP && m_nDefaultCP != nCodePage )
+	if ( m_nDefaultCP != RazaEncodingAnsi && m_nDefaultCP != nCodePage )
 	{
 		if ( ::Decode( m_nDefaultCP, szValue, str ) )
 			return str;
 	}
 
 	// Try OEM
-	UINT nOEMCodePage = GetOEMCP();
+	UINT nOEMCodePage = RazaEncodingAnsi;
 	if ( nOEMCodePage != nCodePage && nOEMCodePage != m_nDefaultCP )
 	{
 		if ( ::Decode( nOEMCodePage, szValue, str ) )
@@ -603,7 +595,7 @@ std::wstring CBENode::DecodeString(UINT nCodePage) const
 	}
 
 	// Try ACP. (Should convert anything, but badly)
-	if ( ::Decode( CP_ACP, szValue, str ) )
+	if ( ::Decode( RazaEncodingAnsi, szValue, str ) )
 		return str;
 
 	// Use as is

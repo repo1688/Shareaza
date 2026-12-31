@@ -18,8 +18,8 @@ public:
 	CDatagramIn*	m_pNextTime;
 	CDatagramIn*	m_pPrevTime;
 public:
-	SOCKADDR_IN		m_pHost;
-	SOCKADDR_IN6	m_pHostIPv6;
+	sockaddr_in		m_pHost;
+	sockaddr_in6	m_pHostIPv6;
 	BOOL			m_bCompressed;
 	uint16_t			m_nSequence;
 	uint8_t			m_nCount;
@@ -32,8 +32,8 @@ public:
 
 // Operations
 public:
-	void		Create(const SOCKADDR_IN* pHost, uint8_t nFlags, uint16_t nSequence, uint8_t nCount);
-	void		Create(const SOCKADDR_IN6* pHost, uint8_t nFlags, uint16_t nSequence, uint8_t nCount);
+	void		Create(const sockaddr_in* pHost, uint8_t nFlags, uint16_t nSequence, uint8_t nCount);
+	void		Create(const sockaddr_in6* pHost, uint8_t nFlags, uint16_t nSequence, uint8_t nCount);
 	BOOL		Add(uint8_t nPart, LPCVOID pData, uint32_t nLength);
 	CG2Packet*	ToG2Packet();
 

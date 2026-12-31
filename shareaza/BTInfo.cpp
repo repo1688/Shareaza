@@ -141,9 +141,9 @@ const std::wstring& CBTInfo::CBTFile::FindFile()
 
 	std::wstring strShortPath;
 
-	int32_t nSlash = m_sPath.find(  RazaPathSep  );
+	const size_t nSlash = RazaFindFirstPathSep( m_sPath );
 
-	if ( nSlash != -1 )
+	if ( nSlash != std::wstring::npos )
 
 		strShortPath = m_sPath.substr( std::min( size_t(  nSlash + 1  ), m_sPath.size() ) );
 
@@ -167,7 +167,10 @@ const std::wstring& CBTInfo::CBTFile::FindFile()
 
 	// Try folder of original .torrent
 
-	mFolders.push_back( m_pInfo->m_sPath.substr( 0,  m_pInfo->m_sPath.rfind(  RazaPathSep  )  ) );
+	{
+		const size_t nSep = RazaFindPathSep( m_pInfo->m_sPath );
+		mFolders.push_back( m_pInfo->m_sPath.substr( 0,  nSep == std::wstring::npos ? 0 : nSep ) );
+	}
 
 
 
@@ -511,21 +514,15 @@ BOOL CBTInfo::LoadTorrentFile(const wchar_t* pszFile)
 
 {
 
-	HANDLE hFile = CreateFileW( pszFile, GENERIC_READ,
+	RazaFileHandle hFile = RazaOpenRead( pszFile );
 
-		FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING,
-
-		FILE_ATTRIBUTE_NORMAL, NULL );
-
-	if ( hFile != INVALID_HANDLE_VALUE )
+	if ( hFile != RazaInvalidFile )
 
 	{
 
-		LARGE_INTEGER liSize = {};
+		const int64_t nSize = RazaGetFileSizeHandle( hFile );
 
-		GetFileSizeEx( hFile, &liSize );
-
-		uint32_t nLength = (uint32_t)liSize.QuadPart;
+		uint32_t nLength = nSize > 0 ? static_cast< uint32_t >( nSize ) : 0;
 
 		m_sPath = pszFile;
 
@@ -541,17 +538,17 @@ BOOL CBTInfo::LoadTorrentFile(const wchar_t* pszFile)
 
 			{
 
-				DWORD dwRead = 0;
+				const int64_t nRead = RazaReadFile( hFile, m_pSource.m_pBuffer, nLength, -1 );
 
-				if ( ! ReadFile( hFile, m_pSource.m_pBuffer, nLength, &dwRead, NULL ) )
+				if ( nRead < 0 )
 
-					CRazaFileException::ThrowOsError( GetLastError() );
+					CRazaFileException::ThrowOsError( RazaGetLastError() );
 
-				m_pSource.m_nLength = dwRead;
+				m_pSource.m_nLength = static_cast< uint32_t >( nRead );
 
 
 
-				CloseHandle( hFile );
+				RazaCloseFile( hFile );
 
 				return LoadTorrentBuffer( &m_pSource );
 
@@ -559,7 +556,7 @@ BOOL CBTInfo::LoadTorrentFile(const wchar_t* pszFile)
 
 		}
 
-		CloseHandle( hFile );
+		RazaCloseFile( hFile );
 
 	}
 
@@ -603,31 +600,27 @@ BOOL CBTInfo::SaveTorrentFile(const std::wstring& sFolder)
 
 
 
-	HANDLE hFile = CreateFileW( strPath.c_str(), GENERIC_WRITE, 0, NULL,
+	RazaFileHandle hFile = RazaOpenWrite( strPath.c_str() );
 
-		CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL );
-
-	if ( hFile == INVALID_HANDLE_VALUE )
+	if ( hFile == RazaInvalidFile )
 
 		return FALSE;
 
 
 
-	DWORD dwWritten = 0;
+	const int64_t nWritten = RazaWriteFile( hFile, m_pSource.m_pBuffer, m_pSource.m_nLength, -1 );
 
-	if ( ! WriteFile( hFile, m_pSource.m_pBuffer, m_pSource.m_nLength, &dwWritten, NULL ) ||
-
-		dwWritten != m_pSource.m_nLength )
+	if ( nWritten != static_cast< int64_t >( m_pSource.m_nLength ) )
 
 	{
 
-		CloseHandle( hFile );
+		RazaCloseFile( hFile );
 
 		return FALSE;
 
 	}
 
-	CloseHandle( hFile );
+	RazaCloseFile( hFile );
 
 
 
@@ -863,11 +856,11 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 
 	{
 
-		CSHA oSHA = pInfo->GetSHA1();
+		const std::array< uint8_t, 20 > aSHA = pInfo->GetSHA1();
 
 		Hashes::BtHash oBTH;
 
-		oSHA.GetHash( &oBTH[ 0 ] );
+		std::memcpy( &oBTH[ 0 ], aSHA.data(), aSHA.size() );
 
 		oBTH.validate();
 
@@ -921,11 +914,11 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 
 					  StrIStr( strEncoding.c_str() , L"UTF8" ) != NULL )
 
-				m_nEncoding = CP_UTF8;
+				m_nEncoding = RazaEncodingUtf8;
 
 			else if ( StrIStr( strEncoding.c_str() , L"ANSI" ) != NULL )
 
-				m_nEncoding = CP_ACP;
+				m_nEncoding = RazaEncodingAnsi;
 
 			else if ( StrIStr( strEncoding.c_str() , L"BIG5" ) != NULL )
 
@@ -1283,7 +1276,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 
 	if ( m_sName.empty() )
 
-		m_sName = std::format( L"Unnamed_Torrent_{}",  GetRandomNum( 0, _I32_MAX )  );
+		m_sName = std::format( L"Unnamed_Torrent_{}",  GetRandomNum( 0, std::numeric_limits<int32_t>::max() )  );
 
 
 
@@ -1447,7 +1440,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 
 		pBTFile->m_sPath = m_sName;
 
-		pBTFile->m_sName = PathFindFileName( m_sName.c_str() );
+		pBTFile->m_sName = RazaPathFindFileName( m_sName.c_str() );
 
 		pBTFile->m_nSize = m_nSize;
 
@@ -1685,7 +1678,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 
 
 
-			pBTFile->m_sName = PathFindFileName( strPath.c_str() );
+			pBTFile->m_sName = RazaPathFindFileName( strPath.c_str() );
 
 
 
@@ -1707,7 +1700,7 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 
 				const int32_t nPathLength = pBTFile->m_sPath.length();
 
-				if ( nPathLength && pBTFile->m_sPath[  nPathLength - 1  ] != RazaPathSep )
+				if ( nPathLength && ! RazaIsPathSep( pBTFile->m_sPath[  nPathLength - 1  ] ) )
 
 					pBTFile->m_sPath += RazaPathSep;
 
@@ -1983,9 +1976,9 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 
 
 
-	CSHA oSHA = pInfo->GetSHA1();
+	const std::array< uint8_t, 20 > aSHA = pInfo->GetSHA1();
 
-	oSHA.GetHash( &m_oBTH[ 0 ] );
+	std::memcpy( &m_oBTH[ 0 ], aSHA.data(), aSHA.size() );
 
 	m_oBTH.validate();
 
@@ -2001,13 +1994,8 @@ BOOL CBTInfo::LoadTorrentTree(const CBENode* pRoot)
 
 		Hashes::BtHash oBTH;
 
-		CSHA pBTH;
-
-		pBTH.Add( &m_pSource.m_pBuffer[pInfo->m_nPosition], (uint32_t)pInfo->m_nSize );
-
-		pBTH.Finish();
-
-		pBTH.GetHash( &oBTH[0] );
+		RazaDigestBytes( &m_pSource.m_pBuffer[pInfo->m_nPosition], pInfo->m_nSize,
+			RazaSha1Digest(), &oBTH[ 0 ] );
 
 
 
@@ -2139,9 +2127,7 @@ BOOL CBTInfo::FinishBlockTest(uint32_t nBlock)
 
 	Hashes::BtHash oBTH;
 
-	m_pTestSHA1.Finish();
-
-	m_pTestSHA1.GetHash( &oBTH[ 0 ] );
+	m_pTestSHA1.Finish( &oBTH[ 0 ] );
 
 	oBTH.validate();
 
@@ -2505,7 +2491,7 @@ void LoadDefaultTrackers(CBTInfo& pTorrent)
 
 	const std::wstring sPath = GetShareazaAppDataPath() + L"\\Tracker.txt";
 
-	std::ifstream oFile( sPath.c_str() );
+	std::ifstream oFile( RazaUtf16ToUtf8( sPath.c_str() ) );
 
 	if ( ! oFile.is_open() )
 
@@ -2591,17 +2577,9 @@ std::wstring CBTInfo::GetTrackerHash() const
 
 	// Get SHA1 of it
 
-	CSHA oSHA;
-
-	oSHA.Add( sAddress.c_str(), sAddress.length() );
-
-	oSHA.Finish();
-
-
-
 	Hashes::Sha1Hash oSHA1;
 
-	oSHA.GetHash( &oSHA1[ 0 ] );
+	RazaDigestBytes( sAddress.c_str(), sAddress.length(), RazaSha1Digest(), &oSHA1[ 0 ] );
 
 	oSHA1.validate();
 
@@ -2741,7 +2719,7 @@ BOOL CBTInfo::IsZeroBlock(uint32_t nBlock) const
 
 
 
-CBTInfo::CBTTracker::CBTTracker(const wchar_t* szAddress, INT nTier)
+CBTInfo::CBTTracker::CBTTracker(const wchar_t* szAddress, int nTier)
 
 	: m_sAddress		( szAddress ? szAddress : L"" )
 

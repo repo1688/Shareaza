@@ -58,7 +58,7 @@ void CCrawlSession::Bootstrap()
 //////////////////////////////////////////////////////////////////////
 // CCrawlSession send a crawl request
 
-void CCrawlSession::SendCrawl(SOCKADDR_IN* pHost)
+void CCrawlSession::SendCrawl(sockaddr_in* pHost)
 {
 
 	CG2Packet* pPacket = CG2Packet::New( G2_PACKET_CRAWL_REQ, TRUE );
@@ -101,7 +101,7 @@ void CCrawlSession::OnRun()
 //////////////////////////////////////////////////////////////////////
 // CCrawlSession process a crawl reply
 
-void CCrawlSession::OnCrawl(const SOCKADDR_IN* pHost, CG2Packet* pPacket)
+void CCrawlSession::OnCrawl(const sockaddr_in* pHost, CG2Packet* pPacket)
 {
 	if ( ! m_bActive ) return;
 
@@ -114,7 +114,7 @@ void CCrawlSession::OnCrawl(const SOCKADDR_IN* pHost, CG2Packet* pPacket)
 //////////////////////////////////////////////////////////////////////
 // CCrawlSession find a crawled node
 
-CCrawlNode* CCrawlSession::Find(const IN_ADDR* pAddress, BOOL bCreate)
+CCrawlNode* CCrawlSession::Find(const in_addr* pAddress, BOOL bCreate)
 {
 	// 反向遍历: GetTailPosition()/GetPrev() 语义
 	if ( ! m_pNodes.empty() )
@@ -123,7 +123,7 @@ CCrawlNode* CCrawlSession::Find(const IN_ADDR* pAddress, BOOL bCreate)
 		{
 			CCrawlNode* pNode = *it;
 
-			if ( pNode->m_pHost.sin_addr.S_un.S_addr == pAddress->S_un.S_addr )
+			if ( pNode->m_pHost.sin_addr.s_addr == pAddress->s_addr )
 			{
 				return pNode;
 			}
@@ -145,7 +145,7 @@ CCrawlNode* CCrawlSession::Find(const IN_ADDR* pAddress, BOOL bCreate)
 
 CCrawlNode::CCrawlNode()
 {
-	ZeroMemory( &m_pHost, sizeof(m_pHost) );
+	std::memset( &m_pHost, 0,  sizeof(m_pHost) );
 
 	m_nType			= ntUnknown;
 	m_nLeaves		= 0;
@@ -196,7 +196,7 @@ void CCrawlNode::OnCrawl(CCrawlSession* pSession, CG2Packet* pPacket)
 
 void CCrawlNode::OnNode(CCrawlSession* pSession, CG2Packet* pPacket, uint32_t /*nPacket*/, int32_t nType)
 {
-	SOCKADDR_IN pHost = { 0 };
+	sockaddr_in pHost = { 0 };
 	pHost.sin_family = PF_INET + 1;
 
 	BOOL bHub = FALSE;
@@ -216,7 +216,7 @@ void CCrawlNode::OnNode(CCrawlSession* pSession, CG2Packet* pPacket, uint32_t /*
 		if ( nInnerType == G2_PACKET_NODE_ADDRESS && nLength >= 6 )
 		{
 			pHost.sin_family = PF_INET;
-			pHost.sin_addr.S_un.S_addr = pPacket->ReadLongLE();
+			pHost.sin_addr.s_addr = pPacket->ReadLongLE();
 			pHost.sin_port = htons( pPacket->ReadShortBE() );
 		}
 		else if ( nInnerType == G2_PACKET_HUB_STATUS && nLength >= 2 )

@@ -133,7 +133,7 @@ CNeighbour::CNeighbour(PROTOCOLID nProtocol, CNeighbour* pBase)
 // Delete this CNeighbour object
 CNeighbour::~CNeighbour()
 {
-	assert( Neighbours.Get( (DWORD_PTR)this ) == NULL );
+	assert( Neighbours.Get( (uintptr_t)this ) == NULL );
 
 	RazaCompression::DeflateStreamCleanup( m_pZSOutput );
 	RazaCompression::InflateStreamCleanup( m_pZSInput );
@@ -173,12 +173,12 @@ void CNeighbour::DelayClose(const wchar_t* pszReason)
 	CConnection::DelayClose( pszReason );
 }
 
-BOOL CNeighbour::ConnectTo(const IN6_ADDR* /*pAddress*/, uint16_t /*nPort*/, BOOL /*bAutomatic*/)
+BOOL CNeighbour::ConnectTo(const in6_addr* /*pAddress*/, uint16_t /*nPort*/, BOOL /*bAutomatic*/)
 {
 	return FALSE;
 }
 
-BOOL CNeighbour::ConnectTo(const IN_ADDR* /*pAddress*/, uint16_t /*nPort*/, BOOL /*bAutomatic*/)
+BOOL CNeighbour::ConnectTo(const in_addr* /*pAddress*/, uint16_t /*nPort*/, BOOL /*bAutomatic*/)
 {
 	return FALSE;
 }
@@ -360,7 +360,7 @@ BOOL CNeighbour::OnWrite()
 	if ( bNew )
 	{
 		// Zero the z_stream structure and set it up for compression
-		ZeroMemory( m_pZSOutput, sizeof(z_stream) );
+		std::memset( m_pZSOutput, 0,  sizeof(z_stream) );
 		if ( deflateInit( m_pZSOutput, Settings.Connection.ZLibCompressionLevel ) != Z_OK )
 		{
 			// There was an error setting up zlib, clean up and leave now

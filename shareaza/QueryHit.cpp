@@ -117,7 +117,7 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int32_t* pnHops)
 			if ( ! pHit )
 				RazaThrowMemoryException();
 
-			pHit->m_pAddress	= (IN_ADDR&)nAddress;
+			pHit->m_pAddress	= (in_addr&)nAddress;
 			pHit->m_nPort		= nPort;
 			pHit->m_nSpeed		= nSpeed;
 
@@ -134,7 +134,7 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int32_t* pnHops)
 		CVendorPtr pVendor = VendorCache.m_pNull;
 		if ( pPacket->GetRemaining() >= Hashes::Guid::byteCount + 4u )
 		{
-			CHAR szaVendor[ 4 ];
+			char szaVendor[ 4 ];
 			pPacket->Read( szaVendor, 4 );
 			wchar_t szVendor[ 5 ] = { (wchar_t)szaVendor[0], (wchar_t)szaVendor[1], (wchar_t)szaVendor[2], (wchar_t)szaVendor[3], 0 };
 			if ( Security.IsVendorBlocked( szVendor ) )
@@ -219,7 +219,7 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int32_t* pnHops)
 			}
 		}
 
-		if ( ! nPort || Network.IsFirewalledAddress( (IN_ADDR*)&nAddress ) )
+		if ( ! nPort || Network.IsFirewalledAddress( (in_addr*)&nAddress ) )
 		{
 			nFlags[0] |= G1_QHD_PUSH;
 			nFlags[1] |= G1_QHD_PUSH;
@@ -283,7 +283,7 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 	Hashes::Guid oClientID;
 
 	uint32_t		nAddress	= 0;
-	IN6_ADDR	nIPv6Address = { 0 };
+	in6_addr	nIPv6Address = { 0 };
 	uint16_t		nPort		= 0;
 	BOOL		bBusy		= FALSE;
 	BOOL		bPush		= FALSE;
@@ -388,7 +388,7 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 							strNick = pPacket->ReadString( nInner );
 							std::string sIP( AnsiEncode( strNick.c_str() ) );
 							ip = inet_addr( sIP.c_str() );
-							if ( ip != INADDR_NONE && wcscmp( WideFromAscii( inet_ntoa( *(IN_ADDR*)&ip ) ).c_str(), strNick.c_str() ) == 0 &&
+							if ( ip != INADDR_NONE && wcscmp( WideFromAscii( inet_ntoa( *(in_addr*)&ip ) ).c_str(), strNick.c_str() ) == 0 &&
 								nAddress != ip )
 								bSpam = true;
 							if ( ! RazaStrICmp( strNick.c_str(), L"RAZI" ) )
@@ -402,11 +402,11 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 			case G2_PACKET_NEIGHBOUR_HUB:
 				if ( nLength == 6 )
 				{
-					SOCKADDR_IN pHub;
-					pHub.sin_addr.S_un.S_addr = pPacket->ReadLongLE();
+					sockaddr_in pHub;
+					pHub.sin_addr.s_addr = pPacket->ReadLongLE();
 					pHub.sin_port = htons( pPacket->ReadShortBE() );
 					nodeTested = pTestNodeList.insert(
-						AddrPortPair( pHub.sin_addr.S_un.S_addr, pHub.sin_port ) );
+						AddrPortPair( pHub.sin_addr.s_addr, pHub.sin_port ) );
 					if ( ! nodeTested.second )
 					{
 						// Not a unique IP and port pair
@@ -428,7 +428,7 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 				if ( nLength == 6 ) // IPv4
 				{
 					nAddress = pPacket->ReadLongLE();
-					if ( Network.IsReserved( (IN_ADDR*)&nAddress ) || Security.IsDenied( (IN_ADDR*)&nAddress ) )
+					if ( Network.IsReserved( (in_addr*)&nAddress ) || Security.IsDenied( (in_addr*)&nAddress ) )
 						bSpam = true;
 
 					nPort = pPacket->ReadShortBE();
@@ -448,7 +448,7 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 				{
 					nAddress = pPacket->ReadLongLE();
 					nPort = pPacket->ReadShortBE();
-					if ( Network.IsReserved( (IN_ADDR*)&nAddress ) || Security.IsDenied( (IN_ADDR*)&nAddress ) )
+					if ( Network.IsReserved( (in_addr*)&nAddress ) || Security.IsDenied( (in_addr*)&nAddress ) )
 						nAddress = 0;
 
 					pPacket->Read( &nIPv6Address, 16 );
@@ -531,6 +531,7 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 				break;
 
 			default:
+				break;
 			}
 
 			pPacket->m_nPosition = nSkip;
@@ -560,7 +561,7 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 	}
 
 	if ( ! bPush )
-		bPush = ( nPort == 0 || Network.IsFirewalledAddress( (IN_ADDR*)&nAddress ) );
+		bPush = ( nPort == 0 || Network.IsFirewalledAddress( (in_addr*)&nAddress ) );
 
 #ifdef LAN_MODE
 	bPush = FALSE;	// No push in LAN mode
@@ -574,7 +575,7 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 
 		pHit->m_oSearchID	= oSearchID;
 		pHit->m_oClientID	= oClientID;
-		pHit->m_pAddress	= *(IN_ADDR*)&nAddress;
+		pHit->m_pAddress	= *(in_addr*)&nAddress;
 		pHit->m_pAddressIPv6 = nIPv6Address;
 		pHit->m_nPort		= nPort;
 		pHit->m_pVendor		= pVendor;
@@ -622,10 +623,10 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 		for ( NodeIter iter = pTestNodeList.begin( ) ;
 			  iter != pTestNodeList.end( ) ; ++iter )
 		{
-			SOCKADDR_IN pHub = { AF_INET };
+			sockaddr_in pHub = { AF_INET };
 			pHub.sin_addr.s_addr = iter->first;
 			pHub.sin_port = iter->second;
-			Network.NodeRoute->Add( oClientID, (SOCKADDR*) &pHub );
+			Network.NodeRoute->Add( oClientID, (sockaddr*) &pHub );
 		}
 	}
 
@@ -637,7 +638,7 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 //////////////////////////////////////////////////////////////////////
 // CQueryHit from ED2K packet
 
-CQueryHit* CQueryHit::FromEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServer, BOOL bUnicode, const Hashes::Guid& oSearchID )
+CQueryHit* CQueryHit::FromEDPacket(CEDPacket* pPacket, const sockaddr_in* pServer, BOOL bUnicode, const Hashes::Guid& oSearchID )
 {
 	CQueryHit* pFirstHit	= NULL;
 	CQueryHit* pLastHit		= NULL;
@@ -775,7 +776,7 @@ CQueryHit* CQueryHit::FromDCPacket(CDCPacket* pPacket)
 	if ( std::sscanf( szFileSize, "%" SCNu64, &nSize ) != 1 )
 		return NULL;
 
-	IN_ADDR nHubAddress = {};
+	in_addr nHubAddress = {};
 	int32_t nHubPort = protocolPorts[ PROTOCOL_DC ];
 	if ( *szAddress == '(' )
 	{
@@ -1371,6 +1372,7 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, uint32_t nLength)
 			break;
 
 		default:
+			break;
 		}
 
 		pPacket->m_nPosition = nSkip;
@@ -1383,7 +1385,7 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, uint32_t nLength)
 //////////////////////////////////////////////////////////////////////
 // CQueryHit ED2K result entry reader
 
-void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServer, BOOL bUnicode)
+void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const sockaddr_in* pServer, BOOL bUnicode)
 {
 	std::wstring strLength, strBitrate, strCodec;
 	uint32_t nLength = 0;
@@ -1588,16 +1590,16 @@ void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServer, BOO
 	}
 }
 
-void CQueryHit::ReadEDAddress(CEDPacket* pPacket, const SOCKADDR_IN* pServer)
+void CQueryHit::ReadEDAddress(CEDPacket* pPacket, const sockaddr_in* pServer)
 {
-	uint32_t nAddress = m_pAddress.S_un.S_addr = pPacket->ReadLongLE();
-	if ( ! CEDPacket::IsLowID( nAddress ) && Security.IsDenied( (IN_ADDR*)&nAddress ) )
+	uint32_t nAddress = m_pAddress.s_addr = pPacket->ReadLongLE();
+	if ( ! CEDPacket::IsLowID( nAddress ) && Security.IsDenied( (in_addr*)&nAddress ) )
 		RazaThrowUserException();
 
 	m_nPort = pPacket->ReadShortLE();
 
 	Hashes::Guid::iterator i = m_oClientID.begin();
-	*i++ = pServer->sin_addr.S_un.S_addr;
+	*i++ = pServer->sin_addr.s_addr;
 	*i++ = htons( pServer->sin_port );
 	*i++ = nAddress;
 	*i++ = m_nPort;
@@ -1609,7 +1611,7 @@ void CQueryHit::ReadEDAddress(CEDPacket* pPacket, const SOCKADDR_IN* pServer)
 		m_bPush = TRI_UNKNOWN;
 	}
 	else if ( CEDPacket::IsLowID( nAddress ) ||
-		Network.IsFirewalledAddress( (IN_ADDR*)&nAddress ) || ! m_nPort )
+		Network.IsFirewalledAddress( (in_addr*)&nAddress ) || ! m_nPort )
 	{
 		m_bPush = TRI_TRUE;
 	}
@@ -1644,7 +1646,7 @@ void CQueryHit::Resolve()
 		{
 			m_sURL = std::format( L"ed2kftp://{}@{}:{}/{}/{}/", 
 				m_oClientID.begin()[2], 
-				WideFromAscii( inet_ntoa( (IN_ADDR&)m_oClientID.begin()[0] ) ).c_str(), 
+				WideFromAscii( inet_ntoa( (in_addr&)m_oClientID.begin()[0] ) ).c_str(), 
 				m_oClientID.begin()[1], 
 				m_oED2K.toString().c_str(),  m_bSize ? m_nSize : 0  );
 		}

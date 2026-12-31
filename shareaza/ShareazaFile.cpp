@@ -82,12 +82,12 @@ bool CShareazaFile::Equals(const CShareazaFile& pFile) const
 	return false;
 }
 
-std::wstring CShareazaFile::GetURL(const IN_ADDR& nAddress, uint16_t nPort) const
+std::wstring CShareazaFile::GetURL(const in_addr& nAddress, uint16_t nPort) const
 {
 	return GetURL( WideFromAscii( inet_ntoa( nAddress  ) ), nPort );
 }
 
-std::wstring CShareazaFile::GetURL(const IN6_ADDR& nAddress, uint16_t nPort) const
+std::wstring CShareazaFile::GetURL(const in6_addr& nAddress, uint16_t nPort) const
 {
 	return GetURL( IPv6ToString( &nAddress, true), nPort );
 }
@@ -224,10 +224,10 @@ bool CShareazaFile::SplitStringToURLs(const wchar_t* pszURLs, CMapStringToFILETI
 				nPort = 0;
 			uint32_t nAddress = inet_addr( AnsiEncode(strURL.substr( 0, nPos ).c_str()).c_str() );
 			if ( nPort > 0 && nPort <= USHRT_MAX && nAddress != INADDR_NONE &&
-				! Network.IsFirewalledAddress( (IN_ADDR*)&nAddress, TRUE ) &&
-				! Network.IsReserved( (IN_ADDR*)&nAddress ) )
+				! Network.IsFirewalledAddress( (in_addr*)&nAddress, TRUE ) &&
+				! Network.IsReserved( (in_addr*)&nAddress ) )
 			{
-				strURL = GetURL( *(IN_ADDR*)&nAddress, static_cast< uint16_t >( nPort ) );
+				strURL = GetURL( *(in_addr*)&nAddress, static_cast< uint16_t >( nPort ) );
 			}
 			else
 			{

@@ -30,7 +30,7 @@ private:
 public:
 	// Relay ping and pong packets to other neighbours
 	void OnG1Ping();
-	void OnG1Pong(CG1Neighbour* pFrom, IN_ADDR* pAddress, uint16_t nPort, uint8_t nHops, uint32_t nFiles, uint32_t nVolume);
+	void OnG1Pong(CG1Neighbour* pFrom, in_addr* pAddress, uint16_t nPort, uint8_t nHops, uint32_t nFiles, uint32_t nVolume);
 
 	// Send multicast ping
 	void SendPing();
@@ -40,6 +40,6 @@ public:
 	BOOL AddPingRoute(const Hashes::Guid& oGUID, const CG1Neighbour* pNeighbour);
 	CG1Neighbour* GetPingRoute(const Hashes::Guid& oGUID);
 
-	CPongItem*	AddPong(CNeighbour* pNeighbour, IN_ADDR* pAddress, uint16_t nPort, uint8_t nHops, uint32_t nFiles, uint32_t nVolume);
+	CPongItem*	AddPong(CNeighbour* pNeighbour, in_addr* pAddress, uint16_t nPort, uint8_t nHops, uint32_t nFiles, uint32_t nVolume);
 	CPongItem*	LookupPong(CNeighbour* pNotFrom, uint8_t nHops, std::list< CPongItem* >* pIgnore);
 };

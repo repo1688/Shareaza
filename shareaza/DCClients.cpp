@@ -149,14 +149,11 @@ CDCNeighbour* CDCClients::GetHub(const std::wstring& /*sNick*/) const
 
 void CDCClients::CreateGUID(const std::wstring& sNick, Hashes::Guid& oGUID)
 {
-	CMD5 pMD5;
-	pMD5.Add( sNick.c_str(), sNick.length() * sizeof( wchar_t ) );
-	pMD5.Finish();
-	pMD5.GetHash( &oGUID[ 0 ] );
+	RazaDigestBytes( sNick.c_str(), sNick.length() * sizeof( wchar_t ), RazaMd5Digest(), &oGUID[ 0 ] );
 	oGUID.validate();
 }
 
-BOOL CDCClients::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, CDCNeighbour* pHub, const std::wstring& sRemoteNick)
+BOOL CDCClients::ConnectTo(const in_addr* pAddress, uint16_t nPort, CDCNeighbour* pHub, const std::wstring& sRemoteNick)
 {
 	std::unique_lock< decltype(m_pSection) > oDCLock( m_pSection, std::defer_lock );
 	if ( ! oDCLock.try_lock_for( std::chrono::milliseconds(250) ) )
@@ -182,7 +179,7 @@ BOOL CDCClients::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, CDCNeighbour
 	return FALSE;
 }
 
-BOOL CDCClients::Connect(const IN_ADDR* pHubAddress, uint16_t nHubPort, const std::wstring& sRemoteNick, BOOL& bSuccess)
+BOOL CDCClients::Connect(const in_addr* pHubAddress, uint16_t nHubPort, const std::wstring& sRemoteNick, BOOL& bSuccess)
 {
 	bSuccess = FALSE;
 

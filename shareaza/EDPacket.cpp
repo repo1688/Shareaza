@@ -354,7 +354,10 @@ void CEDPacket::WriteFile(const CShareazaFile* pShareazaFile, QWORD nSize,
 
 	// Last seen
 	if ( pClient )
-		CEDTag( ED2K_FT_LASTSEENCOMPLETE, 0ull ).Write( this, bUnicode, bSmlTags );
+	{
+		const QWORD nLastSeenComplete = 0;
+		CEDTag( ED2K_FT_LASTSEENCOMPLETE, nLastSeenComplete ).Write( this, bUnicode, bSmlTags );
+	}
 
 	// File type
 	if ( strType.length() )
@@ -570,7 +573,7 @@ std::wstring CEDPacket::ToASCII() const
 				if ( m_nLength >= Hashes::Ed2kHash::byteCount + 4 + 2 + 4 )
 				{
 					const Hashes::Ed2kHash oMD4( *(const Hashes::Ed2kHash::RawStorage*)( m_pBuffer ));
-					const IN_ADDR& nID = *(const IN_ADDR*)( m_pBuffer+ Hashes::Ed2kHash::byteCount );
+					const in_addr& nID = *(const in_addr*)( m_pBuffer+ Hashes::Ed2kHash::byteCount );
 					const uint16_t& nPort = *(const uint16_t*)( m_pBuffer + Hashes::Ed2kHash::byteCount + 4 );
 					strOutput += std::format( L"hash: {}, id: {}, port: {}, tags: {}", oMD4.toString().c_str(), nID.s_addr, nPort,
 						CEDTag::ToString( m_pBuffer + Hashes::Ed2kHash::byteCount + 4 + 2, m_nLength - ( Hashes::Ed2kHash::byteCount + 4 + 2 ) ) );
@@ -608,7 +611,7 @@ std::wstring CEDPacket::ToASCII() const
 					strOutput = std::format( L"hash: {}, number: {}",  oMD4.toString().c_str(),  nCount  );
 					if ( nCount && m_nLength >= Hashes::Ed2kHash::byteCount + 1 + 4 + 2 )
 					{
-						const IN_ADDR& nID = *(const IN_ADDR*)( m_pBuffer + Hashes::Ed2kHash::byteCount + 1 );
+						const in_addr& nID = *(const in_addr*)( m_pBuffer + Hashes::Ed2kHash::byteCount + 1 );
 						const uint16_t& nPort = *(const uint16_t*)( m_pBuffer + Hashes::Ed2kHash::byteCount + 1 + 4 );
 						strOutput += std::format( L" -> id: {}, port: {}", nID.s_addr, nPort );
 					}
@@ -635,7 +638,7 @@ std::wstring CEDPacket::ToASCII() const
 				if ( m_nLength >= Hashes::Guid::byteCount + 4 + 2 + 4 )
 				{
 					const Hashes::Guid oGUID( *(const Hashes::Guid::RawStorage*)( m_pBuffer ));
-					const IN_ADDR& nIP = *(const IN_ADDR*)( m_pBuffer + Hashes::Guid::byteCount );
+					const in_addr& nIP = *(const in_addr*)( m_pBuffer + Hashes::Guid::byteCount );
 					const uint16_t& nPort = *(const uint16_t*)( m_pBuffer + Hashes::Guid::byteCount + 4 );
 					strOutput = std::format( L"guid: {}, address: {}:{}, tags: {}",  oGUID.toString().c_str(),  WideFromAscii( inet_ntoa( nIP  ) ).c_str(),  nPort, 
 						CEDTag::ToString( m_pBuffer + Hashes::Guid::byteCount + 4 + 2, m_nLength - ( Hashes::Guid::byteCount + 4 + 2 ) )  );
@@ -653,7 +656,7 @@ std::wstring CEDPacket::ToASCII() const
 			case ED2K_S2C_CALLBACKREQUESTED:
 				if ( m_nLength >= 4 + 2 )
 				{
-					const IN_ADDR& nIP = *(const IN_ADDR*)( m_pBuffer );
+					const in_addr& nIP = *(const in_addr*)( m_pBuffer );
 					const uint16_t& nPort = *(const uint16_t*)( m_pBuffer + 4 );
 					strOutput = std::format( L"address: {}:{}",  WideFromAscii( inet_ntoa( nIP  ) ).c_str(),  nPort  );
 				}
@@ -675,7 +678,7 @@ std::wstring CEDPacket::ToASCII() const
 					strOutput = std::format( L"hash: {}, number: {}",  oMD4.toString().c_str(),  nCount  );
 					if ( nCount && m_nLength >= Hashes::Ed2kHash::byteCount + 1 + 4 + 2 )
 					{
-						const IN_ADDR& nID = *(const IN_ADDR*)( m_pBuffer + Hashes::Ed2kHash::byteCount + 1 );
+						const in_addr& nID = *(const in_addr*)( m_pBuffer + Hashes::Ed2kHash::byteCount + 1 );
 						const uint16_t& nPort = *(const uint16_t*)( m_pBuffer + Hashes::Ed2kHash::byteCount + 1 + 4 );
 						strOutput += std::format( L" -> id: {}, port: {}", nID.s_addr, nPort );
 					}
@@ -731,7 +734,7 @@ std::wstring CEDPacket::ToASCII() const
 					{
 						// First hit only
 						const Hashes::Ed2kHash oMD4( *(const Hashes::Ed2kHash::RawStorage*)( m_pBuffer + 4 ));
-						const IN_ADDR& nID = *(const IN_ADDR*)( m_pBuffer + 4 + Hashes::Ed2kHash::byteCount );
+						const in_addr& nID = *(const in_addr*)( m_pBuffer + 4 + Hashes::Ed2kHash::byteCount );
 						const uint16_t& nPort = *(const uint16_t*)( m_pBuffer + 4 + Hashes::Ed2kHash::byteCount + 4 );
 						strOutput += std::format( L" -> hash: {}, id: {}, port: {}, tags: {}{}", oMD4.toString().c_str(), nID.s_addr, nPort,
 							CEDTag::ToString( m_pBuffer + 4 + Hashes::Ed2kHash::byteCount + 4 + 2, m_nLength - ( 4 + Hashes::Ed2kHash::byteCount + 4 + 2 ) ),
@@ -798,7 +801,7 @@ std::wstring CEDPacket::ToASCII() const
 						const Hashes::Guid oGUID( *(const Hashes::Guid::RawStorage*)(m_pBuffer) );
 						const uint32_t& nClientID = *(const uint32_t*)( m_pBuffer + Hashes::Guid::byteCount );
 						const uint16_t& nPort = *(const uint16_t*)( m_pBuffer + Hashes::Guid::byteCount + 4 );
-						const IN_ADDR& nServerIP = *(const IN_ADDR*)( m_pBuffer + m_nLength - 2 - 4 );
+						const in_addr& nServerIP = *(const in_addr*)( m_pBuffer + m_nLength - 2 - 4 );
 						const uint16_t& nServerPort = *(const uint16_t*)( m_pBuffer + m_nLength - 2 );
 						strOutput = std::format( L"guid: {}, id: {}, port: {}, tags: {}, server: {}:{}",  oGUID.toString().c_str(),  nClientID,  nPort, 
 							CEDTag::ToString( m_pBuffer + Hashes::Guid::byteCount + 4 + 2, m_nLength - ( Hashes::Guid::byteCount + 4 + 2 ) ), 
@@ -1394,15 +1397,13 @@ BOOL CEDTag::Read(CEDPacket* pPacket, BOOL bUnicode)
 //////////////////////////////////////////////////////////////////////
 // CEDTag read from file
 
-static DWORD ReadNativeFile(HANDLE hFile, void* pBuffer, DWORD nCount)
+static uint32_t ReadNativeFile(RazaFileHandle hFile, void* pBuffer, uint32_t nCount)
 {
-	DWORD dwRead = 0;
-	if ( ! ::ReadFile( hFile, pBuffer, nCount, &dwRead, NULL ) )
-		return 0;
-	return dwRead;
+	const int64_t nRead = RazaReadFile( hFile, pBuffer, nCount, -1 );
+	return nRead > 0 ? static_cast< uint32_t >( nRead ) : 0;
 }
 
-BOOL CEDTag::Read(HANDLE hFile)
+BOOL CEDTag::Read(RazaFileHandle hFile)
 {
 	uint16_t nLen;
 
@@ -1429,7 +1430,7 @@ BOOL CEDTag::Read(HANDLE hFile)
 	}
 	else if ( nLen > 1 )
 	{
-		std::vector< CHAR > psz( nLen + 1 );
+		std::vector< char > psz( nLen + 1 );
 		if ( ! psz.data() )
 			return FALSE;
 		if ( ReadNativeFile( hFile, psz.data(), nLen ) != nLen )
@@ -1450,7 +1451,7 @@ BOOL CEDTag::Read(HANDLE hFile)
 		if ( ReadNativeFile( hFile, &nLen, sizeof(nLen) ) != sizeof(nLen) )
 			return FALSE;
 		{
-			std::vector< CHAR > psz( nLen );
+			std::vector< char > psz( nLen );
 			if ( ! psz.data() )
 				return FALSE;
 			if ( ReadNativeFile( hFile, psz.data(), nLen ) != nLen )
@@ -1464,12 +1465,12 @@ BOOL CEDTag::Read(HANDLE hFile)
 			uint32_t nBlolbLen;
 			if ( ReadNativeFile( hFile, &nBlolbLen, sizeof(nBlolbLen) ) != sizeof(nBlolbLen) )
 				return FALSE;
-			std::vector< CHAR > psz( nBlolbLen );
+			std::vector< char > psz( nBlolbLen );
 			if ( ! psz.data() )
 				return FALSE;
 			if ( ReadNativeFile( hFile, psz.data(), nBlolbLen ) != nBlolbLen )
 				return FALSE;
-			CopyMemory( ( m_sValue.resize( std::max( size_t( ( nBlolbLen + 1 ) / sizeof( wchar_t ) ), m_sValue.size() ) ), &m_sValue[0] ), psz.data(), nBlolbLen );
+			std::memcpy( ( m_sValue.resize( std::max( size_t( ( nBlolbLen + 1 ) / sizeof( wchar_t ) ), m_sValue.size() ) ), &m_sValue[0] ), psz.data(), nBlolbLen );
 			m_sValue.resize( ( nBlolbLen + 1 ) / sizeof( wchar_t ) );
 		}
 		break;
@@ -1516,7 +1517,7 @@ BOOL CEDTag::Read(HANDLE hFile)
 			// Calculate length of short string
 			nLen = m_nType - ( ED2K_TAG_SHORTSTRING - 1 );
 			m_nType = ED2K_TAG_STRING;
-			std::vector< CHAR > psz( nLen );
+			std::vector< char > psz( nLen );
 			if ( ! psz.data() )
 				return FALSE;
 			if ( ReadNativeFile( hFile, psz.data(), nLen ) != nLen )
@@ -1532,7 +1533,7 @@ BOOL CEDTag::Read(HANDLE hFile)
 	return TRUE;
 }
 
-BOOL CEDPacket::OnPacket(const SOCKADDR_IN* pHost)
+BOOL CEDPacket::OnPacket(const sockaddr_in* pHost)
 {
 
 	switch ( m_nEdProtocol )

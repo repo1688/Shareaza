@@ -112,7 +112,7 @@ std::wstring CDCPacket::ToASCII() const
 		int32_t nChar = p[i];
 
 		// If the byte is 32 or greater, read it as an ASCII character and copy that character into the string
-		*pszDump++ = CHAR( nChar >= 32 ? nChar : '.' ); // If it's 0-31, copy in a period instead
+		*pszDump++ = char( nChar >= 32 ? nChar : '.' ); // If it's 0-31, copy in a period instead
 	}
 
 	// Write a null terminator beyond the characters we wrote, close direct memory access to the string, and return it
@@ -167,7 +167,7 @@ void CDCPacket::Debug(const wchar_t* pszReason) const
 
 #endif // _DEBUG
 
-BOOL CDCPacket::OnPacket(const SOCKADDR_IN* pHost)
+BOOL CDCPacket::OnPacket(const sockaddr_in* pHost)
 {
 	SmartDump( pHost, TRUE, FALSE );
 
@@ -192,7 +192,7 @@ BOOL CDCPacket::OnPacket(const SOCKADDR_IN* pHost)
 	return FALSE;
 }
 
-BOOL CDCPacket::OnCommonHit(const SOCKADDR_IN* /* pHost */)
+BOOL CDCPacket::OnCommonHit(const sockaddr_in* /* pHost */)
 {
 	if ( CQueryHit* pHit = CQueryHit::FromDCPacket( this ) )
 	{

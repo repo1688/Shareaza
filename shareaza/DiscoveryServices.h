@@ -56,7 +56,7 @@ public:
 	uint32_t		m_nAccessPeriod;
 	uint32_t		m_nUpdatePeriod;
 	SubType		m_nSubType;
-	IN_ADDR		m_pAddress;
+	in_addr		m_pAddress;
 	uint16_t		m_nPort;
 	std::wstring		m_sPong;
 
@@ -115,17 +115,17 @@ public:
 //	DWORD				MetQueried() const;
 	uint32_t				LastExecute() const;
 	CDiscoveryService*	GetByAddress(const wchar_t* pszAddress) const;
-	CDiscoveryService*	GetByAddress(const IN_ADDR* pAddress, uint16_t nPort, CDiscoveryService::SubType nSubType );
+	CDiscoveryService*	GetByAddress(const in_addr* pAddress, uint16_t nPort, CDiscoveryService::SubType nSubType );
 	BOOL				Load();
 	BOOL				Save();
 	void			ToXML(tinyxml2::XMLElement* pNode);
 	bool			FromXML(const tinyxml2::XMLElement* pNode);
 	BOOL				Update();
-	BOOL				Execute(PROTOCOLID nProtocol = PROTOCOL_NULL, USHORT nForceDiscovery = FALSE);
+	BOOL				Execute(PROTOCOLID nProtocol = PROTOCOL_NULL, uint16_t nForceDiscovery = FALSE);
 	void				ExecuteBootstraps(PROTOCOLID nProtocol = PROTOCOL_NULL);
 	void				Stop();
 	void				Clear();
-	void				OnResolve(PROTOCOLID nProtocol, const wchar_t* szAddress, const IN_ADDR* pAddress = NULL, uint16_t nPort = 0);
+	void				OnResolve(PROTOCOLID nProtocol, const wchar_t* szAddress, const in_addr* pAddress = NULL, uint16_t nPort = 0);
 
 protected:
 	void				Remove(CDiscoveryService* pService, BOOL bCheck = TRUE);

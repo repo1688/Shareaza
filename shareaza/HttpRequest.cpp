@@ -81,7 +81,7 @@ bool ParseHttpUrl(const std::string& sURL, std::string& sHost, std::string& sSer
 	if ( nScheme == std::string::npos )
 		return false;
 
-	bHttps = ( _strnicmp( sURL.c_str(), "https://", 8 ) == 0 );
+	bHttps = ( RazaStrNICmp( sURL.c_str(), "https://", 8 ) == 0 );
 	size_t nStart = nScheme + 3;
 	size_t nSlash = sURL.find( '/', nStart );
 	std::string sAuthority = ( nSlash == std::string::npos ) ? sURL.substr( nStart ) : sURL.substr( nStart, nSlash - nStart );
@@ -282,7 +282,7 @@ void Advance(CHttpRequestState* pState)
 			int nLeft = (int)( pState->sRequest.size() - pState->nSent );
 			int nResult = pState->bHttps
 				? SSL_write( pState->ssl, pState->sRequest.data() + pState->nSent, nLeft )
-				: ::send( (SOCKET)pState->tcp.socket, pState->sRequest.data() + pState->nSent, nLeft, 0 );
+				: ::send( (SOCKET)RazaUvTcpSocket( pState->tcp ), pState->sRequest.data() + pState->nSent, nLeft, 0 );
 
 			if ( nResult > 0 )
 			{
@@ -325,7 +325,7 @@ void Advance(CHttpRequestState* pState)
 			char pBuffer[ 8192 ];
 			int nResult = pState->bHttps
 				? SSL_read( pState->ssl, pBuffer, sizeof( pBuffer ) )
-				: ::recv( (SOCKET)pState->tcp.socket, pBuffer, sizeof( pBuffer ), 0 );
+				: ::recv( (SOCKET)RazaUvTcpSocket( pState->tcp ), pBuffer, sizeof( pBuffer ), 0 );
 
 			if ( nResult > 0 )
 			{
@@ -408,7 +408,7 @@ void OnConnected(uv_connect_t* pReq, int nStatus)
 
 	uv_tcp_nodelay( &pState->tcp, 1 );
 
-	if ( uv_poll_init_socket( &pState->loop, &pState->poll, pState->tcp.socket ) != 0 )
+	if ( uv_poll_init_socket( &pState->loop, &pState->poll, RazaUvTcpSocket( pState->tcp ) ) != 0 )
 	{
 		FinishRequest( pState, -1 );
 		return;
@@ -433,7 +433,7 @@ void OnConnected(uv_connect_t* pReq, int nStatus)
 			return;
 		}
 		SSL_set_tlsext_host_name( pState->ssl, pState->sHost.c_str() );
-		if ( SSL_set_fd( pState->ssl, (int)pState->tcp.socket ) != 1 )
+		if ( SSL_set_fd( pState->ssl, (int)RazaUvTcpSocket( pState->tcp ) ) != 1 )
 		{
 			FinishRequest( pState, -1 );
 			return;

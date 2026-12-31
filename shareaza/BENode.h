@@ -29,7 +29,7 @@ public:
 	CBENode*	Add(LPCBYTE pKey, size_t nKey);
 	CBENode*	GetNode(const char* pszKey) const;
 	CBENode*	GetNode(const LPBYTE pKey, int32_t nKey) const;
-	CSHA		GetSHA1() const;
+	std::array< uint8_t, 20 >	GetSHA1() const;
 	std::wstring		GetStringFromSubNode(const char* pszKey, UINT nEncoding) const;
 	std::wstring		GetStringFromSubNode(int32_t nItem, UINT nEncoding) const;
 	void		Encode(CBuffer* pBuffer) const;
@@ -79,7 +79,7 @@ public:
 		m_nType		= beString;
 		m_nValue	= (int64_t)nLength;
 		m_pValue	= new uint8_t[ nLength + ( bNull ? 1 : 0 ) ];
-		CopyMemory( m_pValue, pString, nLength + ( bNull ? 1 : 0 ) );
+		std::memcpy( m_pValue, pString, nLength + ( bNull ? 1 : 0 ) );
 	}
 
 #ifdef HASHES_HPP_INCLUDED

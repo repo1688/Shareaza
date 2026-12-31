@@ -31,7 +31,7 @@ struct CRegistry
 	{
 		std::wstring buf;
 		buf = std::format( L"{:g}",  fDefault  );
-		return _wtof( GetString( pszSection, pszName, buf.c_str(), pszSubKey ).c_str() );
+		return RazaStrToDouble( GetString( pszSection, pszName, buf.c_str(), pszSubKey ).c_str() );
 	}
 
 	static BOOL	SetString(const wchar_t* pszSection, const wchar_t* pszName, const wchar_t* pszValue, const wchar_t* pszSubKey = NULL);

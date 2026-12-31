@@ -192,8 +192,8 @@ BOOL CLibrary::Load()
 		std::wstring strPath;
 		strPath = std::format( L"{}{}.dat",  strBase.c_str(),  nSlot  );
 
-		WIN32_FILE_ATTRIBUTE_DATA oInfo;
-		if ( GetFileAttributesEx( strPath.c_str(), GetFileExInfoStandard, &oInfo ) )
+		RazaFileAttributes oInfo;
+		if ( RazaGetFileAttributesEx(strPath.c_str(), oInfo) )
 		{
 			astrCandidates[ nCandidateCount ] = strPath;
 			aftCandidates[ nCandidateCount ] = oInfo.ftLastWriteTime;
@@ -205,8 +205,8 @@ BOOL CLibrary::Load()
 	{
 		std::wstring strPath = strBase + L".dat";
 
-		WIN32_FILE_ATTRIBUTE_DATA oInfo;
-		if ( GetFileAttributesEx( strPath.c_str(), GetFileExInfoStandard, &oInfo ) )
+		RazaFileAttributes oInfo;
+		if ( RazaGetFileAttributesEx(strPath.c_str(), oInfo) )
 		{
 			astrCandidates[0] = strPath;
 			aftCandidates[0] = oInfo.ftLastWriteTime;
@@ -214,7 +214,7 @@ BOOL CLibrary::Load()
 		}
 	}
 
-	if ( nCandidateCount == 2 && CompareFileTime( &aftCandidates[0], &aftCandidates[1] ) < 0 )
+	if ( nCandidateCount == 2 && RazaCompareFileTime( &aftCandidates[0], &aftCandidates[1] ) < 0 )
 	{
 		std::wstring strSwap = astrCandidates[0];
 		astrCandidates[0] = astrCandidates[1];
@@ -229,7 +229,7 @@ BOOL CLibrary::Load()
 	{
 		const std::wstring& strPath = astrCandidates[ nCandidate ];
 
-		if ( PathFileExists( strPath.c_str() ) )
+		if ( RazaPathFileExists( strPath.c_str() ) )
 		{
 			tinyxml2::XMLDocument* pDoc = LoadXMLDocument( strPath );
 			if ( pDoc != NULL )
@@ -332,7 +332,7 @@ void CLibrary::ToXML(tinyxml2::XMLElement* pRoot)
 
 bool CLibrary::FromXML(const tinyxml2::XMLElement* pRoot)
 {
-	if ( pRoot == NULL || _stricmp( pRoot->Name(), "library" ) != 0 )
+	if ( pRoot == NULL || RazaStrICmp( pRoot->Name(), "library" ) != 0 )
 		return false;
 
 	LibraryMaps.m_nNextIndex = (uint32_t)(pRoot)->UnsignedAttribute( "nextIndex" );
@@ -359,7 +359,7 @@ void CLibrary::OnRun()
 
 		if ( ! theApp.m_bLive )
 		{
-			Sleep( 0 );
+			RazaSleep( 0 );
 			continue;
 		}
 
@@ -418,22 +418,22 @@ BOOL CLibrary::ThreadScan()
 BOOL CLibrary::IsBadFile(const wchar_t* pszFilenameOnly, const wchar_t* pszPathOnly, uint32_t dwFileAttributes)
 {
 	// Ignore error files (probably access denied)
-	if ( dwFileAttributes == INVALID_FILE_ATTRIBUTES ) return TRUE;
+	if ( dwFileAttributes == RazaAttrInvalid ) return TRUE;
 
 	// Ignore files or folders begins from dot
 	if ( pszFilenameOnly && pszFilenameOnly[ 0 ] == L'.' ) return TRUE;
 
 	// Ignore hidden or system files or folders
-	if ( dwFileAttributes & (FILE_ATTRIBUTE_HIDDEN|FILE_ATTRIBUTE_SYSTEM) ) return TRUE;
+	if ( dwFileAttributes & (RazaAttrHidden|RazaAttrSystem) ) return TRUE;
 
 	// Ignore metadata file or folder
 	if ( pszFilenameOnly && (
 		RazaStrICmp( pszFilenameOnly, L"Metadata" ) == 0 ) ) return TRUE;
 
-	if ( ! ( dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY ) )
+	if ( ! ( dwFileAttributes & RazaAttrDirectory ) )
 	{
 		// Ignore encrypted files
-		if ( ( dwFileAttributes & FILE_ATTRIBUTE_ENCRYPTED ) ) return TRUE;
+		if ( ( dwFileAttributes & RazaAttrEncrypted ) ) return TRUE;
 
 		if ( pszFilenameOnly && (
 		// Ignore our thumbnail database

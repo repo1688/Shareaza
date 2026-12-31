@@ -339,12 +339,12 @@ CDiscoveryService* CDiscoveryServices::GetByAddress(const wchar_t* pszAddress) c
 	return NULL;
 }
 
-CDiscoveryService* CDiscoveryServices::GetByAddress(const IN_ADDR* pAddress, uint16_t nPort, CDiscoveryService::SubType nSubType)
+CDiscoveryService* CDiscoveryServices::GetByAddress(const in_addr* pAddress, uint16_t nPort, CDiscoveryService::SubType nSubType)
 {
 	for ( CDiscoveryService* pService : m_pList )
 	{
 		
-			if ( pService->m_nSubType == nSubType && pService->m_pAddress.S_un.S_addr == pAddress->S_un.S_addr &&
+			if ( pService->m_nSubType == nSubType && pService->m_pAddress.s_addr == pAddress->s_addr &&
 				pService->m_nPort == nPort )
 				return pService;
 	}
@@ -384,7 +384,7 @@ BOOL CDiscoveryServices::Load()
 {
 	std::wstring strFile = Settings.General.UserPath + L"\\Data\\Discovery.dat";
 
-	if ( PathFileExists( strFile.c_str() ) )
+	if ( RazaPathFileExists( strFile.c_str() ) )
 	{
 		tinyxml2::XMLDocument* pDoc = LoadXMLDocument( strFile );
 		if ( pDoc != NULL )
@@ -523,6 +523,7 @@ void CDiscoveryServices::AddServiceByType(wchar_t chType, const std::wstring& st
 	case '#':																	// Comment line
 		break;
 	default:
+		break;
 	}
 }
 
@@ -532,13 +533,13 @@ void CDiscoveryServices::AddDefaults()
 	int32_t nCount = 0;
 
 	// New format: semantic XML document
-	if ( PathFileExists( strFile.c_str() ) )
+	if ( RazaPathFileExists( strFile.c_str() ) )
 	{
 		tinyxml2::XMLDocument oDoc;
 		if ( oDoc.LoadFile( Conv::Utf8( strFile ).c_str() ) == tinyxml2::XML_SUCCESS )
 		{
 			const tinyxml2::XMLElement* pRoot = oDoc.RootElement();
-			if ( pRoot != NULL && _stricmp( pRoot->Name(), "discoveryServices" ) == 0 )
+			if ( pRoot != NULL && RazaStrICmp( pRoot->Name(), "discoveryServices" ) == 0 )
 			{
 
 				for ( const tinyxml2::XMLElement* pElem = pRoot->FirstChildElement( "service" ) ; pElem ; pElem = pElem->NextSiblingElement( "service" ) )
@@ -559,22 +560,20 @@ void CDiscoveryServices::AddDefaults()
 	}
 
 	// Legacy text format
-	HANDLE hFile = CreateFileW( strFile.c_str(), GENERIC_READ, 0, NULL,
-		OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );			// Load default list from file if possible
-	if ( hFile != INVALID_HANDLE_VALUE )
+	RazaFileHandle hFile = RazaOpenRead( strFile.c_str() );			// Load default list from file if possible
+	if ( hFile != RazaInvalidFile )
 	{
 
 		try
 		{
-			LARGE_INTEGER liSize = {};
-			GetFileSizeEx( hFile, &liSize );
+			const int64_t nSize = RazaGetFileSizeHandle( hFile );
 			CBuffer pBuffer;
-			pBuffer.EnsureBuffer( (uint32_t)liSize.QuadPart );
-			pBuffer.m_nLength = (uint32_t)liSize.QuadPart;
-			DWORD dwRead = 0;
-			if ( ! ::ReadFile( hFile, pBuffer.m_pBuffer, pBuffer.m_nLength, &dwRead, NULL ) )
-				CRazaFileException::ThrowOsError( GetLastError() );
-			pBuffer.m_nLength = dwRead;
+			pBuffer.EnsureBuffer( nSize > 0 ? static_cast< uint32_t >( nSize ) : 0 );
+			pBuffer.m_nLength = nSize > 0 ? static_cast< uint32_t >( nSize ) : 0;
+			const int64_t nRead = RazaReadFile( hFile, pBuffer.m_pBuffer, pBuffer.m_nLength, -1 );
+			if ( nRead < 0 )
+				CRazaFileException::ThrowOsError( RazaGetLastError() );
+			pBuffer.m_nLength = static_cast< uint32_t >( nRead );
 
 			std::wstring strLine;
 			while ( pBuffer.ReadLine( strLine ) )
@@ -592,7 +591,7 @@ void CDiscoveryServices::AddDefaults()
 		catch ( const CRazaException& )
 		{
 		}
-		CloseHandle( hFile );
+		RazaCloseFile( hFile );
 	}
 }
 
@@ -785,7 +784,7 @@ BOOL CDiscoveryServices::Update()
 // You should never query server.met files, because of the load it would create.
 // This is public, and will be called quite regularly.
 
-BOOL CDiscoveryServices::Execute(PROTOCOLID nProtocol, USHORT nForceDiscovery)
+BOOL CDiscoveryServices::Execute(PROTOCOLID nProtocol, uint16_t nForceDiscovery)
 {
 	/*
 		nProtocol:
@@ -844,8 +843,8 @@ BOOL CDiscoveryServices::Execute(PROTOCOLID nProtocol, USHORT nForceDiscovery)
 		bBroadcast = ! bBroadcast;
 		if ( bBroadcast && bG2Required )
 		{
-			SOCKADDR_IN addr = { AF_INET, Network.m_pHost.sin_port };
-			addr.sin_addr.S_un.S_addr = INADDR_BROADCAST;
+			sockaddr_in addr = { AF_INET, Network.m_pHost.sin_port };
+			addr.sin_addr.s_addr = INADDR_BROADCAST;
 			return Datagrams.Send( &addr, CG2Packet::New( G2_PACKET_DISCOVERY ), TRUE, 0, FALSE );
 		}
 	}
@@ -1402,10 +1401,10 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 					}
 
 					if ( ( m_nLastQueryProtocol == PROTOCOL_G2 ) ?
-						HostCache.Gnutella2.Add( (IN_ADDR*)&nAddress, (uint16_t)nPort, NULL,
+						HostCache.Gnutella2.Add( (in_addr*)&nAddress, (uint16_t)nPort, NULL,
 							tSeen, ( pVendor ? pVendor->m_sCode.c_str() : NULL ),
 							tUptime, nCurrentLeaves, nLeafLimit ) :
-						HostCache.Gnutella1.Add( (IN_ADDR*)&nAddress, (uint16_t)nPort, NULL,
+						HostCache.Gnutella1.Add( (in_addr*)&nAddress, (uint16_t)nPort, NULL,
 							tSeen, ( pVendor ? pVendor->m_sCode.c_str() : NULL ),
 							tUptime,nCurrentLeaves, nLeafLimit ) )
 					{
@@ -1843,15 +1842,19 @@ BOOL CDiscoveryServices::RunWebCacheFile()
 	const CBuffer* pBuffer = m_pRequest.GetResponseBuffer();
 
 	std::wstring strTempPath = Settings.General.Path + L"\\Data\\WebCache.tmp";
-	HANDLE hFile = CreateFileW( strTempPath.c_str(), GENERIC_READ | GENERIC_WRITE,
-		0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE, NULL );
-	if ( hFile == INVALID_HANDLE_VALUE )
+	RazaFileHandle hFile = RazaOpenWrite( strTempPath.c_str() );
+	if ( hFile == RazaInvalidFile )
 		return FALSE;
 
-	DWORD dwWritten = 0;
-	BOOL bWritten = ::WriteFile( hFile, pBuffer->m_pBuffer, pBuffer->m_nLength, &dwWritten, NULL );
-	LARGE_INTEGER liZero = {};
-	SetFilePointerEx( hFile, liZero, NULL, FILE_BEGIN );
+	const int64_t nWritten = RazaWriteFile( hFile, pBuffer->m_pBuffer, pBuffer->m_nLength, -1 );
+	BOOL bWritten = ( nWritten == static_cast< int64_t >( pBuffer->m_nLength ) );
+	RazaCloseFile( hFile );
+	hFile = RazaOpenRead( strTempPath.c_str() );
+	if ( hFile == RazaInvalidFile )
+	{
+		RazaDeleteFile( strTempPath.c_str() );
+		return FALSE;
+	}
 
 	int32_t nHosts = 0;
 	if ( bWritten )
@@ -1878,7 +1881,8 @@ BOOL CDiscoveryServices::RunWebCacheFile()
 			}
 		}
 	}
-	CloseHandle( hFile );
+	RazaCloseFile( hFile );
+	RazaDeleteFile( strTempPath.c_str() );
 	if ( ! bWritten )
 		return FALSE;
 
@@ -1895,7 +1899,7 @@ BOOL CDiscoveryServices::RunWebCacheFile()
 //////////////////////////////////////////////////////////////////////
 // CDiscoveryServices query
 
-void CDiscoveryServices::OnResolve(PROTOCOLID nProtocol, const wchar_t* szAddress, const IN_ADDR* pAddress, uint16_t nPort)
+void CDiscoveryServices::OnResolve(PROTOCOLID nProtocol, const wchar_t* szAddress, const in_addr* pAddress, uint16_t nPort)
 {
 	// code to invoke UDPHC/UDPKHL Sender.
 	if ( nProtocol == PROTOCOL_G1 || nProtocol == PROTOCOL_G2 )

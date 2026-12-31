@@ -331,7 +331,7 @@ BOOL CUploadQueues::Load()
 
 	std::wstring strFile = Settings.General.UserPath + L"\\Data\\UploadQueues.dat";
 
-	if ( PathFileExists( strFile.c_str() ) )
+	if ( RazaPathFileExists( strFile.c_str() ) )
 	{
 		tinyxml2::XMLDocument* pDoc = LoadXMLDocument( strFile );
 		if ( pDoc != NULL )
@@ -375,19 +375,19 @@ BOOL CUploadQueues::Save()
 	}
 	catch ( const CRazaException& )
 	{
-		DeleteFile( strTemp.c_str() );
+		RazaDeleteFile(strTemp.c_str());
 		return FALSE;
 	}
 
 	if ( ! SaveXMLDocument( oDoc, strTemp ) )
 	{
-		DeleteFile( strTemp.c_str() );
+		RazaDeleteFile(strTemp.c_str());
 		return FALSE;
 	}
 
-	if ( ! MoveFileEx( strTemp.c_str(), strFile.c_str(), MOVEFILE_COPY_ALLOWED | MOVEFILE_REPLACE_EXISTING ) )
+	if ( ! RazaMoveFileReplace(strTemp.c_str(), strFile.c_str()) )
 	{
-		DeleteFile( strTemp.c_str() );
+		RazaDeleteFile(strTemp.c_str());
 		return FALSE;
 	}
 

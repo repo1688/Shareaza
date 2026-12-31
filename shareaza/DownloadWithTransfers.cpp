@@ -60,14 +60,14 @@ uint32_t CDownloadWithTransfers::GetTransferCount() const
 	return nCount;
 }
 
-bool CDownloadWithTransfers::ValidTransfer(const IN_ADDR* pAddress, const CDownloadTransfer* pTransfer) const
+bool CDownloadWithTransfers::ValidTransfer(const in_addr* pAddress, const CDownloadTransfer* pTransfer) const
 {
-	return ( ! pAddress || pAddress->S_un.S_addr == pTransfer->m_pHost.sin_addr.S_un.S_addr ) &&
+	return ( ! pAddress || pAddress->s_addr == pTransfer->m_pHost.sin_addr.s_addr ) &&
 		( pTransfer->m_nState >= dtsConnecting ) &&
 		( pTransfer->m_nProtocol != PROTOCOL_ED2K || pTransfer->m_nState != dtsQueued );
 }
 
-uint32_t CDownloadWithTransfers::GetTransferCount(int32_t nState, const IN_ADDR* pAddress, uint32_t nLimit) const
+uint32_t CDownloadWithTransfers::GetTransferCount(int32_t nState, const in_addr* pAddress, uint32_t nLimit) const
 {
 	uint32_t nCount = 0;
 
@@ -102,7 +102,7 @@ uint32_t CDownloadWithTransfers::GetTransferCount(int32_t nState, const IN_ADDR*
 	case dtsCountNotConnecting:
 		for ( CDownloadTransfer* pTransfer = m_pTransferFirst ; pTransfer ; pTransfer = pTransfer->m_pDlNext )
 		{
-			if ( ( ! pAddress || pAddress->S_un.S_addr == pTransfer->m_pHost.sin_addr.S_un.S_addr ) &&
+			if ( ( ! pAddress || pAddress->s_addr == pTransfer->m_pHost.sin_addr.s_addr ) &&
 				 ( pTransfer->m_nState > dtsConnecting ) )
 			{
 				++nCount;
@@ -148,13 +148,13 @@ uint32_t CDownloadWithTransfers::GetTransferCount(int32_t nState, const IN_ADDR*
 //////////////////////////////////////////////////////////////////////
 // GetAmountDownloadedFrom total volume from an IP
 
-QWORD CDownloadWithTransfers::GetAmountDownloadedFrom(const IN_ADDR* pAddress) const
+QWORD CDownloadWithTransfers::GetAmountDownloadedFrom(const in_addr* pAddress) const
 {
 	QWORD nTotal = 0;
 
 	for ( CDownloadTransfer* pTransfer = m_pTransferFirst ; pTransfer ; pTransfer = pTransfer->m_pDlNext )
 	{
-		if ( pAddress->S_un.S_addr == pTransfer->m_pHost.sin_addr.S_un.S_addr )
+		if ( pAddress->s_addr == pTransfer->m_pHost.sin_addr.s_addr )
 			nTotal += pTransfer->m_nDownloaded;
 	}
 

@@ -51,7 +51,7 @@ CShakeNeighbour::~CShakeNeighbour()
 // Takes an IP address and port number to connect to, the automatic setting (do), and true if (do)
 // Connects the socket in this object to the remote computer
 // Returns false if the connection could not be made
-BOOL CShakeNeighbour::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, BOOL bAutomatic, BOOL bNoUltraPeer)
+BOOL CShakeNeighbour::ConnectTo(const in_addr* pAddress, uint16_t nPort, BOOL bAutomatic, BOOL bNoUltraPeer)
 {
 	// Connect the socket in this object to the given ip address and port number
 	if ( CConnection::ConnectTo( pAddress, nPort ) )
@@ -79,7 +79,7 @@ BOOL CShakeNeighbour::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort, BOOL bA
 	return TRUE;
 }
 
-BOOL CShakeNeighbour::ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort, BOOL bAutomatic, BOOL bNoUltraPeer)
+BOOL CShakeNeighbour::ConnectTo(const in6_addr* pAddress, uint16_t nPort, BOOL bAutomatic, BOOL bNoUltraPeer)
 {
 	// Connect the socket in this object to the given ip address and port number
 	if ( CConnection::ConnectTo( pAddress, nPort ) )

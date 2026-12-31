@@ -191,7 +191,7 @@ std::wstring CBTTrackerPacket::ToASCII() const
 	return strHeader + CPacket::ToASCII();
 }
 
-BOOL CBTTrackerPacket::OnPacket(const SOCKADDR_IN* pHost)
+BOOL CBTTrackerPacket::OnPacket(const sockaddr_in* pHost)
 {
 	SmartDump( pHost, TRUE, FALSE );
 
@@ -255,7 +255,7 @@ CBTTrackerRequest::CBTTrackerRequest(CDownload* pDownload, BTTrackerEvent nEvent
 	assert( nEvent <= BTE_TRACKER_SCRAPE );
 	assert( pDownload && pDownload->IsTorrent() );
 
-	ZeroMemory( &m_pHost, sizeof( m_pHost ) );
+	std::memset( &m_pHost, 0,  sizeof( m_pHost ) );
 	m_pHost.sin_family = AF_INET;
 
 	if ( Settings.BitTorrent.PeerID.length() >= 6 )
@@ -310,8 +310,8 @@ CBTTrackerRequest::CBTTrackerRequest(CDownload* pDownload, BTTrackerEvent nEvent
 				// If event is 'started' and the IP is valid, add it.
 				if ( m_nEvent == BTE_TRACKER_STARTED )
 				{
-					IN_ADDR nMyAddress = Network.GetMyAddressFor( &m_pHost.sin_addr );
-					if ( nMyAddress.S_un.S_addr )
+					in_addr nMyAddress = Network.GetMyAddressFor( &m_pHost.sin_addr );
+					if ( nMyAddress.s_addr )
 					{
 						// Note: Some trackers ignore this value and take the IP the request came from. (Usually the same)
 						m_sURL += L"&ip=";
@@ -334,7 +334,7 @@ CBTTrackerRequest::CBTTrackerRequest(CDownload* pDownload, BTTrackerEvent nEvent
 			m_sURL += pDownload->m_sKey;
 		}
 
-		if ( IN6_IS_ADDR_GLOBAL( &Network.m_pHostIPv6.sin6_addr ) && ! m_sURL.empty() )
+		if ( RazaIsGlobalIPv6( &Network.m_pHostIPv6.sin6_addr ) && ! m_sURL.empty() )
 		{
 			m_sURL += L"&ipv6=";
 			m_sURL += IPv6ToString( &Network.m_pHostIPv6.sin6_addr, false );
@@ -614,8 +614,8 @@ void CBTTrackerRequest::Process(const CBENode* pRoot)
 	}
 	else
 	{
-		SOCKADDR_IN saPeer = { AF_INET };
-		SOCKADDR_IN6 saPeerIPv6 = { AF_INET6 };
+		sockaddr_in saPeer = { AF_INET };
+		sockaddr_in6 saPeerIPv6 = { AF_INET6 };
 
 		// Get the interval (next tracker contact)
 		m_nInterval = 0;
@@ -670,7 +670,7 @@ void CBTTrackerRequest::Process(const CBENode* pRoot)
 
 				for ( int32_t nPeer = (int32_t)pPeers->m_nValue / 6 ; nPeer > 0 ; nPeer --, pPointer += 6 )
 				{
-					saPeer.sin_addr = *(const IN_ADDR*)pPointer;
+					saPeer.sin_addr = *(const in_addr*)pPointer;
 					saPeer.sin_port = *(const uint16_t*)( pPointer + 4 );
 					m_pSources.push_back( CBTTrackerSource( Hashes::BtGuid(), saPeer ) );
 				}
@@ -685,7 +685,7 @@ void CBTTrackerRequest::Process(const CBENode* pRoot)
 
 				for ( int32_t nPeer = (int32_t)pPeers->m_nValue / 18 ; nPeer > 0 ; nPeer --, pPointer += 18 )
 				{
-					saPeerIPv6.sin6_addr = *(const IN6_ADDR*)pPointer;
+					saPeerIPv6.sin6_addr = *(const in6_addr*)pPointer;
 					saPeerIPv6.sin6_port = *(const uint16_t*)( pPointer + 16 );
 					m_pSources.push_back( CBTTrackerSource( Hashes::BtGuid(), saPeerIPv6 ) );
 				}
@@ -782,7 +782,7 @@ BOOL CBTTrackerRequest::OnAnnounce(CBTTrackerPacket* pPacket)
 	m_nIncomplete = pPacket->ReadLongBE();
 	m_nComplete = pPacket->ReadLongBE();
 
-	SOCKADDR_IN saPeer = { AF_INET };
+	sockaddr_in saPeer = { AF_INET };
 	while ( pPacket->GetRemaining() >= sizeof( bt_peer_t ) )
 	{
 		saPeer.sin_addr.s_addr = pPacket->ReadLongLE();
@@ -866,7 +866,7 @@ uint32_t CBTTrackerRequests::Request(CDownload* pDownload, BTTrackerEvent nEvent
 
 	for (;;)
 	{
-		uint32_t nTransactionID = GetRandomNum( 1u, _UI32_MAX );
+		uint32_t nTransactionID = GetRandomNum( 1u, std::numeric_limits<uint32_t>::max() );
 		if ( m_pTrackerRequests.find( nTransactionID ) == m_pTrackerRequests.end() )
 		{
 			pRequest->m_nTransactionID = nTransactionID;

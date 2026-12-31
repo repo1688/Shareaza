@@ -53,10 +53,10 @@ public:
 	}
 
 	// Packet handler
-	virtual BOOL OnPacket(const SOCKADDR_IN* pHost);
+	virtual BOOL OnPacket(const sockaddr_in* pHost);
 
 protected:
-	BOOL OnCommonHit(const SOCKADDR_IN* pHost);
+	BOOL OnCommonHit(const sockaddr_in* pHost);
 
 	friend class CDCPacket::CDCPacketPool;
 

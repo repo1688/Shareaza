@@ -217,12 +217,12 @@ CMatchList::CMatchList()
 
 	ClearUpdated();
 
-	ZeroMemory( m_pSizeMap, MAP_SIZE * sizeof *m_pSizeMap );
-	ZeroMemory( m_pMapSHA1, MAP_SIZE * sizeof *m_pMapSHA1 );
-	ZeroMemory( m_pMapTiger, MAP_SIZE * sizeof *m_pMapTiger );
-	ZeroMemory( m_pMapED2K, MAP_SIZE * sizeof *m_pMapED2K );
-	ZeroMemory( m_pMapBTH, MAP_SIZE * sizeof *m_pMapBTH );
-	ZeroMemory( m_pMapMD5, MAP_SIZE * sizeof *m_pMapMD5 );
+	std::memset( m_pSizeMap, 0,  MAP_SIZE * sizeof *m_pSizeMap );
+	std::memset( m_pMapSHA1, 0,  MAP_SIZE * sizeof *m_pMapSHA1 );
+	std::memset( m_pMapTiger, 0,  MAP_SIZE * sizeof *m_pMapTiger );
+	std::memset( m_pMapED2K, 0,  MAP_SIZE * sizeof *m_pMapED2K );
+	std::memset( m_pMapBTH, 0,  MAP_SIZE * sizeof *m_pMapBTH );
+	std::memset( m_pMapMD5, 0,  MAP_SIZE * sizeof *m_pMapMD5 );
 
 	SetSortColumn( MATCH_COL_COUNT, TRUE );
 }
@@ -306,12 +306,12 @@ void CMatchList::Clear()
 	m_pSelectedFiles.clear();
 	m_pSelectedHits.clear();
 
-	ZeroMemory( m_pSizeMap, MAP_SIZE * sizeof *m_pSizeMap );
-	ZeroMemory( m_pMapSHA1, MAP_SIZE * sizeof *m_pMapSHA1 );
-	ZeroMemory( m_pMapTiger, MAP_SIZE * sizeof *m_pMapTiger );
-	ZeroMemory( m_pMapED2K, MAP_SIZE * sizeof *m_pMapED2K );
-	ZeroMemory( m_pMapBTH, MAP_SIZE * sizeof *m_pMapBTH );
-	ZeroMemory( m_pMapMD5, MAP_SIZE * sizeof *m_pMapMD5 );
+	std::memset( m_pSizeMap, 0,  MAP_SIZE * sizeof *m_pSizeMap );
+	std::memset( m_pMapSHA1, 0,  MAP_SIZE * sizeof *m_pMapSHA1 );
+	std::memset( m_pMapTiger, 0,  MAP_SIZE * sizeof *m_pMapTiger );
+	std::memset( m_pMapED2K, 0,  MAP_SIZE * sizeof *m_pMapED2K );
+	std::memset( m_pMapBTH, 0,  MAP_SIZE * sizeof *m_pMapBTH );
+	std::memset( m_pMapMD5, 0,  MAP_SIZE * sizeof *m_pMapMD5 );
 
 	if ( m_pFiles )
 	{
@@ -474,7 +474,7 @@ void CMatchList::Filter()
 
 			for ( const std::wstring& strWord : pWords )
 			{
-				CopyMemory( pszFilter, strWord.c_str(), sizeof(wchar_t) * ( strWord.length() + 1 ) );
+				std::memcpy( pszFilter, strWord.c_str(), sizeof(wchar_t) * ( strWord.length() + 1 ) );
 				pszFilter += strWord.length() + 1;
 			}
 
@@ -513,7 +513,14 @@ BOOL CMatchList::FilterHit(CQueryHit* pHit)
 
 	if ( m_bRegExp && ! m_sRegexPattern.empty() )
 	{
-		if ( ! RegExp::Match( m_sRegexPattern.c_str(), pHit->m_sName.c_str() ) )
+		bool bRegexMatch = false;
+		try
+		{
+			bRegexMatch = std::regex_search( pHit->m_sName,
+				std::wregex( m_sRegexPattern, std::regex_constants::ECMAScript | std::regex_constants::icase ) );
+		}
+		catch ( ... ) {}
+		if ( ! bRegexMatch )
 			return FALSE;
 	}
 
@@ -733,7 +740,7 @@ void CMatchList::SanityCheck()
 			m_nFiles--;
 			if ( nFile < m_nFiles )
 			{
-				MoveMemory( m_pFiles + nFile, m_pFiles + nFile + 1,
+				std::memmove( m_pFiles + nFile, m_pFiles + nFile + 1,
 					( m_nFiles - nFile ) * sizeof *m_pFiles );
 				UpdateRange( nFile );
 			}
@@ -1036,7 +1043,7 @@ BOOL CMatchFile::Add(CQueryHit* pHit, BOOL bForce)
 
 			if ( ! bForce && bName ) bForce = TRUE;
 
-			if ( bName && pHit->m_pAddress.S_un.S_addr == pOld->m_pAddress.S_un.S_addr &&
+			if ( bName && pHit->m_pAddress.s_addr == pOld->m_pAddress.s_addr &&
 				 pHit->m_nPort == pOld->m_nPort )
 			{
 				pOld->Assign( *pHit );

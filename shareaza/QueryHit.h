@@ -29,8 +29,8 @@ public:
 public:
 	PROTOCOLID		m_nProtocol;
 	Hashes::Guid	m_oClientID;
-	IN_ADDR			m_pAddress;
-	IN6_ADDR		m_pAddressIPv6;
+	in_addr			m_pAddress;
+	in6_addr		m_pAddressIPv6;
 	std::wstring			m_sCountry;
 	uint16_t			m_nPort;
 	uint32_t			m_nSpeed;
@@ -71,7 +71,7 @@ protected:
 public:
 	static CQueryHit*	FromG1Packet(CG1Packet* pPacket, int32_t* pnHops = NULL);
 	static CQueryHit*	FromG2Packet(CG2Packet* pPacket, int32_t* pnHops = NULL);
-	static CQueryHit*	FromEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServer, BOOL bUnicode, const Hashes::Guid& pSearchID = Hashes::Guid());
+	static CQueryHit*	FromEDPacket(CEDPacket* pPacket, const sockaddr_in* pServer, BOOL bUnicode, const Hashes::Guid& pSearchID = Hashes::Guid());
 	static CQueryHit*	FromDCPacket(CDCPacket* pPacket);
 protected:
 	static CXMLElement*	ReadXML(CG1Packet* pPacket, int32_t nSize);
@@ -82,14 +82,14 @@ public:
 	void		Delete();
 	void		Ban(int32_t nBanLength);	// Ban by host IP only
 	void		Resolve();
-	void		ReadEDPacket(CEDPacket* pPacket, const SOCKADDR_IN* pServer, BOOL bUnicode);
+	void		ReadEDPacket(CEDPacket* pPacket, const sockaddr_in* pServer, BOOL bUnicode);
 protected:
 	void		ParseAttributes(const Hashes::Guid& pClientID, CVendorPtr pVendor, uint8_t* nFlags, BOOL bBrowseHost);
 	void		ReadG1Packet(CG1Packet* pPacket);
 	void		ReadGGEP(CG1Packet* pPacket);
 	BOOL		CheckValid() const;
 	void		ReadG2Packet(CG2Packet* pPacket, uint32_t nLength);
-	void		ReadEDAddress(CEDPacket* pPacket, const SOCKADDR_IN* pServer);
+	void		ReadEDAddress(CEDPacket* pPacket, const sockaddr_in* pServer);
 	BOOL		ParseXML(CXMLElement* pXML, uint32_t nRealIndex);
 
 // Inlines
@@ -116,7 +116,7 @@ public:
 		{
 			int32_t i = 0;
 
-			for (; i < 8 && m_pAddressIPv6.u.Word[i] == 0 ; i++ );
+			for (; i < 16 && m_pAddressIPv6.s6_addr[i] == 0 ; i++ );
 
 			if ( i < 8 )
 				return true;

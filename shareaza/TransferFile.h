@@ -59,7 +59,7 @@ public:
 
 	inline BOOL	IsFolder() const throw()
 	{
-		return ( ! m_sPath.empty() && m_sPath.back() == RazaPathSep );
+		return ( ! m_sPath.empty() && RazaIsPathSep( m_sPath.back() ) );
 	}
 
 protected:

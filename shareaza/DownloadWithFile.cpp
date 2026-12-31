@@ -17,7 +17,7 @@ CDownloadWithFile::CDownloadWithFile()
 	: m_bVerify		( TRI_UNKNOWN )
 	, m_tReceived	( uv_hrtime() - (uint64_t)Settings.Downloads.StarveTimeout * 1000000ull + (uint64_t)Settings.Connection.TimeoutTraffic * 1000000ull )
 	, m_pFile		( new CFragmentedFile )
-	, m_nFileError	( ERROR_SUCCESS )
+	, m_nFileError	( RazaErrorSuccess )
 {
 	if ( m_pFile ) m_pFile->SetDownload( static_cast< CDownload*>( this ) );
 }
@@ -127,7 +127,7 @@ void CDownloadWithFile::SetFileError(uint32_t nFileError, const wchar_t* szFileE
 // Clear file/disk error status
 void CDownloadWithFile::ClearFileError()
 {
-	m_nFileError = ERROR_SUCCESS;
+	m_nFileError = RazaErrorSuccess;
 	m_sFileError.clear();
 }
 
@@ -236,8 +236,8 @@ bool CDownloadWithFile::Rename(const std::wstring& strName)
 			std::wstring strFragmentName = m_pFile->GetName( nIndex ), strLeftover;
 			if ( ! strFragmentName.empty() )
 			{
-				int32_t nPos = strFragmentName.find(  RazaPathSep  );
-				if ( nPos != -1 )
+				const size_t nPos = RazaFindFirstPathSep( strFragmentName );
+				if ( nPos != std::wstring::npos )
 				{
 					strLeftover = strFragmentName.substr( std::min( size_t(  nPos  ), strFragmentName.size() ) );
 					strFragmentName = strFragmentName.substr( 0,  nPos  );
@@ -261,18 +261,18 @@ bool CDownloadWithFile::Rename(const std::wstring& strName)
 }
 
 // Move file(s) to destination. Returns 0 on success or file error number.
-uint32_t CDownloadWithFile::MoveFile(const wchar_t* pszDestination, LPPROGRESS_ROUTINE lpProgressRoutine, CDownloadTask* pTask)
+uint32_t CDownloadWithFile::MoveFile(const wchar_t* pszDestination, RazaProgressRoutine lpProgressRoutine, CDownloadTask* pTask)
 {
 	assert( IsMoving() );
 
-	uint32_t ret = ERROR_SUCCESS;
+	uint32_t ret = RazaErrorSuccess;
 	if ( m_pFile )
 	{
 		uint32_t nCount = m_pFile->GetCount();
 		for( uint32_t nIndex = 0; nIndex < nCount; ++nIndex )
 		{
 			ret = m_pFile->Move( nIndex, pszDestination, lpProgressRoutine, pTask );
-			if ( ret != ERROR_SUCCESS )
+			if ( ret != RazaErrorSuccess )
 				break;
 
 			// Save download every move
@@ -292,9 +292,9 @@ uint32_t CDownloadWithFile::MoveFile(const wchar_t* pszDestination, LPPROGRESS_R
 		}
 	}
 	else
-		ret = ERROR_FILE_NOT_FOUND;
+		ret = RazaErrorFileNotFound;
 
-	if ( ret == ERROR_SUCCESS )
+	if ( ret == RazaErrorSuccess )
 		wprintf( L"Moved \"%s\" to \"%s\", download complete.\n", GetDisplayName().c_str(), pszDestination );
 	else
 	{

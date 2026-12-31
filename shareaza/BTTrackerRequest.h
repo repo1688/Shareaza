@@ -128,14 +128,14 @@ public:
 	{
 	}
 
-	CBTTrackerSource(const Hashes::BtGuid& pPeerID, const SOCKADDR_IN& pAddress)
+	CBTTrackerSource(const Hashes::BtGuid& pPeerID, const sockaddr_in& pAddress)
 		: m_pPeerID	( pPeerID )
 		, m_pAddress( pAddress )
 		, m_pAddressIPv6()
 	{
 	}
 
-	CBTTrackerSource(const Hashes::BtGuid& pPeerID, const SOCKADDR_IN6& pAddress)
+	CBTTrackerSource(const Hashes::BtGuid& pPeerID, const sockaddr_in6& pAddress)
 		: m_pPeerID	( pPeerID )
 		, m_pAddress()
 		, m_pAddressIPv6( pAddress )
@@ -170,8 +170,8 @@ public:
 	}
 
 	Hashes::BtGuid	m_pPeerID;
-	SOCKADDR_IN		m_pAddress;
-	SOCKADDR_IN6	m_pAddressIPv6;
+	sockaddr_in		m_pAddress;
+	sockaddr_in6	m_pAddressIPv6;
 };
 
 typedef std::list< CBTTrackerSource > CBTTrackerSourceList;
@@ -222,7 +222,7 @@ public:
 	}
 
 	// Packet handler
-	virtual BOOL OnPacket(const SOCKADDR_IN* pHost);
+	virtual BOOL OnPacket(const sockaddr_in* pHost);
 
 	friend class CBTTrackerPacket::CBTTrackerPacketPool;
 
@@ -287,7 +287,7 @@ protected:
 	std::atomic<LONG>			m_dwRef;			// Reference counter
 	bool						m_bHTTP;			// HTTP - TRUE, UDP - FALSE.
 	std::wstring						m_sURL;				// Tracker full URL
-	SOCKADDR_IN					m_pHost;			// Resolved tracker address (UDP)
+	sockaddr_in					m_pHost;			// Resolved tracker address (UDP)
 	Hashes::BtHash				m_oBTH;				// BitTorrent Info Hash (Base32)
 	Hashes::BtGuid				m_pPeerID;			// Shareaza Peer ID
 	QWORD						m_nTorrentUploaded;

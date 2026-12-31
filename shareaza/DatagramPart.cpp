@@ -38,7 +38,7 @@ CDatagramOut::~CDatagramOut()
 //////////////////////////////////////////////////////////////////////
 // CDatagramOut create
 
-void CDatagramOut::Create(const SOCKADDR_IN* pHost, CG2Packet* pPacket, uint16_t nSequence, CBuffer* pBuffer, BOOL bAck)
+void CDatagramOut::Create(const sockaddr_in* pHost, CG2Packet* pPacket, uint16_t nSequence, CBuffer* pBuffer, BOOL bAck)
 {
 	assert( m_pBuffer == NULL );
 
@@ -46,7 +46,7 @@ void CDatagramOut::Create(const SOCKADDR_IN* pHost, CG2Packet* pPacket, uint16_t
 	CreateCommon( pPacket, nSequence, pBuffer, bAck );
 }
 
-void CDatagramOut::Create(const SOCKADDR_IN6* pHost, CG2Packet* pPacket, uint16_t nSequence, CBuffer* pBuffer, BOOL bAck)
+void CDatagramOut::Create(const sockaddr_in6* pHost, CG2Packet* pPacket, uint16_t nSequence, CBuffer* pBuffer, BOOL bAck)
 {
 	assert( m_pBuffer == NULL );
 
@@ -94,7 +94,7 @@ void CDatagramOut::CreateCommon(CG2Packet* pPacket, uint16_t nSequence, CBuffer*
 		m_pLocked	= new uint32_t[ m_nLocked ];
 	}
 
-	ZeroMemory( m_pLocked, sizeof(uint32_t) * m_nCount );
+	std::memset( m_pLocked, 0,  sizeof(uint32_t) * m_nCount );
 
 	m_tSent = uv_hrtime();
 }

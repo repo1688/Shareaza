@@ -92,17 +92,11 @@ protected:
 	{
 		inline void operator()(const CVirtualFilePart& p) const
 		{
-			if ( p.m_pFile )
+					if ( p.m_pFile )
 			{
 				RazaFileHandle hFile = p.m_pFile->GetHandle();
 				if ( hFile != RazaInvalidFile )
-				{
-#if defined(_WIN32)
-					FlushFileBuffers( hFile );
-#else
-					::fsync( hFile );
-#endif
-				}
+					RazaFlushFile( hFile );
 			}
 		}
 	};
@@ -127,21 +121,12 @@ protected:
 			{
 				RazaFileHandle hFile = p.m_pFile->GetHandle( TRUE );
 				if ( hFile != RazaInvalidFile )
-				{
-#if defined(_WIN32)
-					LARGE_INTEGER nLength;
-					nLength.QuadPart = p.m_nSize;
-					SetFilePointerEx( hFile, nLength, NULL, FILE_BEGIN );
-					SetEndOfFile( hFile );
-#else
-					::ftruncate( hFile, static_cast< off_t >( p.m_nSize ) );
-#endif
-				}
+					RazaTruncateFile( hFile, static_cast< int64_t >( p.m_nSize ) );
 			}
 		}
 	};
 
-	struct EnsureWriter
+struct EnsureWriter
 	{
 		inline bool operator()(const CVirtualFilePart& p) const
 		{
@@ -193,7 +178,7 @@ public:
 	// Delete all subfiles
 	void	Delete();
 	// Move file to destination. Returns 0 on success or file error number.
-	uint32_t	Move(uint32_t nIndex, const wchar_t* pszDestination, LPPROGRESS_ROUTINE lpProgressRoutine = NULL, CDownloadTask* pTask = NULL);
+	uint32_t	Move(uint32_t nIndex, const wchar_t* pszDestination, RazaProgressRoutine lpProgressRoutine = NULL, CDownloadTask* pTask = NULL);
 	BOOL	Write(QWORD nOffset, LPCVOID pData, QWORD nLength, QWORD* pnWritten = NULL);
 	BOOL	Read(QWORD nOffset, LPVOID pData, QWORD nLength, QWORD* pnRead = NULL);
 	QWORD	InvalidateRange(QWORD nOffset, QWORD nLength);

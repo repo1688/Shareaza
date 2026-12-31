@@ -38,9 +38,9 @@ int32_t CSchemaCache::Load()
 	std::wstring strPath;
 	strPath = std::format( L"{}\\Schemas\\*.xsd",  Settings.General.Path.c_str()  );
 
-	WIN32_FIND_DATA pFind = {};
-	HANDLE hSearch = FindFirstFile( strPath.c_str(), &pFind );
-	if ( hSearch == INVALID_HANDLE_VALUE )
+	RazaFindData pFind = {};
+	RazaFind hSearch = RazaFindFirst( strPath.c_str(), pFind );
+	if ( hSearch == nullptr )
 		return 0;
 
 	int32_t nCount = 0;
@@ -79,9 +79,9 @@ int32_t CSchemaCache::Load()
 			(long long)( ( nEnd - nStart ) / 1000 ), pSchema ? "SUCCESS" : "FAILED" );
 #endif
 	}
-	while ( FindNextFile( hSearch, &pFind ) );
+	while ( RazaFindNext( hSearch, pFind ) );
 
-	FindClose( hSearch );
+	RazaFindClose( hSearch );
 
 #ifdef _DEBUG
 	int64_t nEndTotal = ( int64_t )( uv_hrtime() / 1000ull );

@@ -26,7 +26,7 @@ CNeighboursBase::~CNeighboursBase()
 
 //////////////////////////////////////////////////////////////////////
 // CNeighboursBase list access
-const std::unordered_map< DWORD_PTR, CNeighbour* >& CNeighboursBase::GetIndex() const
+const std::unordered_map< uintptr_t, CNeighbour* >& CNeighboursBase::GetIndex() const
 {
 	return m_pIndex;
 }
@@ -34,7 +34,7 @@ const std::unordered_map< DWORD_PTR, CNeighbour* >& CNeighboursBase::GetIndex() 
 //////////////////////////////////////////////////////////////////////
 // CNeighboursBase lookup
 
-CNeighbour* CNeighboursBase::Get(DWORD_PTR nUnique) const
+CNeighbour* CNeighboursBase::Get(uintptr_t nUnique) const
 {
 	auto it = m_pIndex.find( nUnique );
 	if ( it != m_pIndex.end() )
@@ -43,7 +43,7 @@ CNeighbour* CNeighboursBase::Get(DWORD_PTR nUnique) const
 	return NULL;
 }
 
-CNeighbour* CNeighboursBase::Get(const IN_ADDR& pAddress) const
+CNeighbour* CNeighboursBase::Get(const in_addr& pAddress) const
 {
 	auto it = m_pNeighbours.find( pAddress );
 	if ( it != m_pNeighbours.end() )
@@ -52,7 +52,7 @@ CNeighbour* CNeighboursBase::Get(const IN_ADDR& pAddress) const
 	return NULL;
 }
 
-CNeighbour* CNeighboursBase::Get(const IN6_ADDR& pAddress) const
+CNeighbour* CNeighboursBase::Get(const in6_addr& pAddress) const
 {
 	CA6Map::const_iterator in = m_pNeighboursIPv6.find(pAddress);
 	if ( in != m_pNeighboursIPv6.end() )
@@ -211,9 +211,9 @@ void CNeighboursBase::Add(CNeighbour* pNeighbour)
 		m_pNeighbours[ pNeighbour->m_pHost.sin_addr ] = pNeighbour;
 	}
 
-	assert( Get( (DWORD_PTR)pNeighbour ) == NULL );
+	assert( Get( (uintptr_t)pNeighbour ) == NULL );
 
-	m_pIndex[ (DWORD_PTR)pNeighbour ] = pNeighbour;
+	m_pIndex[ (uintptr_t)pNeighbour ] = pNeighbour;
 }
 
 // Takes a pointer to a neighbour object
@@ -243,5 +243,5 @@ void CNeighboursBase::Remove(CNeighbour* pNeighbour)
 		else
 			++it;
 	}
-	Verify( m_pIndex.erase( (DWORD_PTR)pNeighbour ) == 1 );
+	Verify( m_pIndex.erase( (uintptr_t)pNeighbour ) == 1 );
 }

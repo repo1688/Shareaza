@@ -47,7 +47,7 @@ BOOL CPongCache::ClearIfOld()
 //////////////////////////////////////////////////////////////////////
 // CPongCache add
 
-CPongItem* CPongCache::Add(CNeighbour* pNeighbour, IN_ADDR* pAddress, uint16_t nPort, uint8_t nHops, uint32_t nFiles, uint32_t nVolume)
+CPongItem* CPongCache::Add(CNeighbour* pNeighbour, in_addr* pAddress, uint16_t nPort, uint8_t nHops, uint32_t nFiles, uint32_t nVolume)
 {
 	for ( CPongItem* pItem : m_pCache )
 	{
@@ -55,7 +55,7 @@ CPongItem* CPongCache::Add(CNeighbour* pNeighbour, IN_ADDR* pAddress, uint16_t n
 		if ( pItem->m_nPort != nPort ) continue;
 		if ( pItem->m_nHops != nHops ) continue;
 
-		if ( memcmp( &pItem->m_pAddress, pAddress, sizeof(IN_ADDR) ) == 0 )
+		if ( memcmp( &pItem->m_pAddress, pAddress, sizeof(in_addr) ) == 0 )
 		{
 			pItem->m_nFiles		= nFiles;
 			pItem->m_nVolume	= nVolume;
@@ -107,7 +107,7 @@ CPongItem* CPongCache::Lookup(CNeighbour* pFrom) const
 //////////////////////////////////////////////////////////////////////
 // CPongItem construction
 
-CPongItem::CPongItem(CNeighbour* pNeighbour, IN_ADDR* pAddress, uint16_t nPort, uint8_t nHops, uint32_t nFiles, uint32_t nVolume)
+CPongItem::CPongItem(CNeighbour* pNeighbour, in_addr* pAddress, uint16_t nPort, uint8_t nHops, uint32_t nFiles, uint32_t nVolume)
 	: m_pNeighbour	( pNeighbour )
 	, m_pAddress	( *pAddress )
 	, m_nPort		( nPort )

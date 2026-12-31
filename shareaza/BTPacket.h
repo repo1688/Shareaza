@@ -128,8 +128,8 @@ public:
 	virtual void		Reset();
 	virtual	void		ToBuffer(CBuffer* pBuffer, bool bTCP = true);
 	static	CBTPacket*	ReadBuffer(CBuffer* pBuffer);
-	virtual void		SmartDump(const SOCKADDR_IN* pAddress, BOOL bUDP, BOOL bOutgoing, DWORD_PTR nNeighbourUnique = 0);
-	virtual void		SmartDump(const SOCKADDR_IN6* pAddress, BOOL bUDP, BOOL bOutgoing, DWORD_PTR nNeighbourUnique = 0);
+	virtual void		SmartDump(const sockaddr_in* pAddress, BOOL bUDP, BOOL bOutgoing, uintptr_t nNeighbourUnique = 0);
+	virtual void		SmartDump(const sockaddr_in6* pAddress, BOOL bUDP, BOOL bOutgoing, uintptr_t nNeighbourUnique = 0);
 	virtual std::wstring		GetType() const;
 	virtual std::wstring		ToHex()   const;
 	virtual std::wstring		ToASCII() const;
@@ -168,11 +168,11 @@ public:
 	}
 
 	// Packet handler
-	virtual BOOL OnPacket(const SOCKADDR_IN* pHost);
-	virtual BOOL OnPacket(const SOCKADDR_IN6* pHost);
+	virtual BOOL OnPacket(const sockaddr_in* pHost);
+	virtual BOOL OnPacket(const sockaddr_in6* pHost);
 
-//	BOOL OnPing(const SOCKADDR_IN* pHost);
-//	BOOL OnError(const SOCKADDR_IN* pHost);
+//	BOOL OnPing(const sockaddr_in* pHost);
+//	BOOL OnError(const sockaddr_in* pHost);
 
 	friend class CBTPacket::CBTPacketPool;
 
@@ -222,15 +222,15 @@ public:
 	void Search(const Hashes::BtHash& oBTH, bool bSeed = false, bool bAnnounce = true );
 
 	// Ping this host
-	bool Ping(const IN_ADDR* pAddress, uint16_t nPort);
-	bool Ping(const IN6_ADDR* pAddress, uint16_t nPort);
+	bool Ping(const in_addr* pAddress, uint16_t nPort);
+	bool Ping(const in6_addr* pAddress, uint16_t nPort);
 
 	// Run this periodically
 	void OnRun();
 
 	// Packet processor
-	void OnPacket(const SOCKADDR_IN* pHost, CBTPacket* pPacket);
-	void OnPacket(const SOCKADDR_IN6* pHost, CBTPacket* pPacket);
+	void OnPacket(const sockaddr_in* pHost, CBTPacket* pPacket);
+	void OnPacket(const sockaddr_in6* pHost, CBTPacket* pPacket);
 
 protected:
 	bool	m_bConnected;

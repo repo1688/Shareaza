@@ -14,8 +14,8 @@ protected:
 	typedef struct
 	{
 		uint64_t	m_nTime;
-		IN_ADDR	m_pAddress;
-		IN6_ADDR m_pAddressIPv6;
+		in_addr	m_pAddress;
+		in6_addr m_pAddressIPv6;
 	} CIPTime;
 
 	std::list< CIPTime > m_pQueries;

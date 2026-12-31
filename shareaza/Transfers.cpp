@@ -124,7 +124,7 @@ INT_PTR CTransfers::GetActiveCount() const
 	return Downloads.GetCount( TRUE ) + Uploads.GetTransferCount();
 }
 
-BOOL CTransfers::IsConnectedTo(const IN_ADDR* pAddress) const
+BOOL CTransfers::IsConnectedTo(const in_addr* pAddress) const
 {
 	std::unique_lock< decltype(m_pSection) > pLock( m_pSection, std::defer_lock );
 	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
@@ -132,14 +132,14 @@ BOOL CTransfers::IsConnectedTo(const IN_ADDR* pAddress) const
 
 	for ( CTransfer* pTransfer : m_pList )
 	{
-		if ( pTransfer->m_pHost.sin_addr.S_un.S_addr == pAddress->S_un.S_addr )
+		if ( pTransfer->m_pHost.sin_addr.s_addr == pAddress->s_addr )
 			return TRUE;
 	}
 
 	return FALSE;
 }
 
-BOOL CTransfers::IsConnectedTo(const IN6_ADDR* pAddress) const
+BOOL CTransfers::IsConnectedTo(const in6_addr* pAddress) const
 {
 	std::unique_lock< decltype(m_pSection) > pLock( m_pSection, std::defer_lock );
 	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
@@ -147,7 +147,7 @@ BOOL CTransfers::IsConnectedTo(const IN6_ADDR* pAddress) const
 
 	for ( CTransfer* pTransfer : m_pList )
 	{
-		if ( IN6_ADDR_EQUAL( &pTransfer->m_pHostIPv6.sin6_addr, pAddress ) )
+		if ( IN6_ARE_ADDR_EQUAL( &pTransfer->m_pHostIPv6.sin6_addr, pAddress ) )
 			return TRUE;
 	}
 
@@ -165,7 +165,7 @@ BOOL CTransfers::StartThread()
 		return TRUE;
 
 	if ( ! m_hTimerClosed )
-		m_hTimerClosed = CreateEvent( NULL, TRUE, FALSE, NULL );
+		m_hTimerClosed = RazaCreateEvent( true, false );
 
 	UVLoop.RunInLoop( StartUVTimerThunk, this );
 
@@ -178,14 +178,14 @@ void CTransfers::StopThread()
 		return;
 
 	if ( m_hTimerClosed )
-		ResetEvent( m_hTimerClosed );
+		RazaResetEvent( m_hTimerClosed );
 
 	UVLoop.RunInLoop( StopUVTimerThunk, this );
 
 	if ( m_hTimerClosed )
 	{
-		WaitForSingleObject( m_hTimerClosed, 5000 );
-		CloseHandle( m_hTimerClosed );
+		RazaWaitSingleObject( m_hTimerClosed, 5000 );
+		RazaCloseEvent( m_hTimerClosed );
 		m_hTimerClosed = NULL;
 	}
 
@@ -338,7 +338,7 @@ void CTransfers::OnUVTimer(uv_timer_t* handle)
 void CTransfers::OnUVTimerClosed(uv_handle_t* /*handle*/)
 {
 	if ( Transfers.m_hTimerClosed )
-		SetEvent( Transfers.m_hTimerClosed );
+		RazaSetEvent( Transfers.m_hTimerClosed );
 }
 
 void CTransfers::OnUVPoll(uv_poll_t* handle, int status, int events)
@@ -402,7 +402,7 @@ void CTransfers::OnTick()
 {
 	if ( ! theApp.m_bLive || ! Handshakes.IsValid() || ! Datagrams.IsValid() )
 	{
-		Sleep( 0 );
+		RazaSleep( 0 );
 		return;
 	}
 

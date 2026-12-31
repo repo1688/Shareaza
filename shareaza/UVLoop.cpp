@@ -14,7 +14,7 @@ struct RunInLoopContext
 CUVLoop::CUVLoop() :
 	m_loop{},
 	m_async{},
-	m_thread(nullptr),
+	m_thread{},
 	m_hReady(NULL),
 	m_bRunning(false),
 	m_bReady(false)

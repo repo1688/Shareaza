@@ -42,7 +42,7 @@ private:
 protected:
 	virtual void OnRun() = 0;
 
-	inline bool BeginThread(const char* szName = NULL, int32_t nPriority = THREAD_PRIORITY_NORMAL) throw()
+	inline bool BeginThread(const char* szName = NULL, int32_t nPriority = 0) throw()
 	{
 		if ( IsThreadAlive() )
 			return true;
@@ -58,7 +58,7 @@ public:
 		RazaSetEvent( m_pWakeup );	// Wakeup thread if any
 		if ( ! m_bCanceling.exchange( TRUE, std::memory_order_acq_rel ) )
 		{
-			if ( m_nThreadID != GetCurrentThreadId() )
+			if ( m_nThreadID != RazaCurrentThreadId() )
 			{
 				RazaCloseThread( m_nThreadID, dwTimeout );
 				m_nThreadID = 0;
@@ -71,7 +71,7 @@ public:
 	{
 		if ( ! m_bCanceling.exchange( TRUE, std::memory_order_acq_rel ) )
 		{
-			if ( m_nThreadID != GetCurrentThreadId() )
+			if ( m_nThreadID != RazaCurrentThreadId() )
 			{
 				RazaCloseThread( m_nThreadID, RazaInfinite );
 				m_nThreadID = 0;
@@ -88,7 +88,7 @@ public:
 
 	inline void Doze(uint32_t dwTimeout) throw()
 	{
-		SwitchToThread();
+		std::this_thread::yield();
 		// 深度去 GUI 阶段 4：无窗口消息泵，仅等待唤醒事件或超时
 		RazaWaitEvent( m_pWakeup, dwTimeout );
 	}

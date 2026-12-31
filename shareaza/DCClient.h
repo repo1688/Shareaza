@@ -13,12 +13,12 @@ class CUploadTransferDC;
 class CDCClient : public CTransfer
 {
 public:
-	CDCClient(const IN_ADDR* pHubAddress = NULL, uint16_t nHubPort = 0, const wchar_t* szNick = NULL, const wchar_t* szRemoteNick = NULL);
+	CDCClient(const in_addr* pHubAddress = NULL, uint16_t nHubPort = 0, const wchar_t* szNick = NULL, const wchar_t* szRemoteNick = NULL);
 	virtual ~CDCClient();
 
 	Hashes::Guid	m_oGUID;				// GUID to identify callback connections
 
-	virtual BOOL	ConnectTo(const IN_ADDR* pAddress, uint16_t nPort);
+	virtual BOOL	ConnectTo(const in_addr* pAddress, uint16_t nPort);
 	virtual void	AttachTo(CConnection* pConnection);
 	virtual void	Close(const wchar_t* pszReason = NULL);
 	virtual BOOL	OnRun();
@@ -58,7 +58,7 @@ protected:
 	CUploadTransferDC*		m_pUploadTransfer;		// Upload stream
 	std::string		m_strKey;				// Key calculated for remote client lock
 	BOOL			m_bExtended;			// Using extended protocol
-	StringList		m_oFeatures;			// Remote client supported features
+	std::list< std::wstring >		m_oFeatures;			// Remote client supported features
 	TRISTATE		m_bDirection;			// Got $Direction command: TRI_TRUE - remote client want download, TRI_FALSE - upload.
 	BOOL			m_bNumberSent;			// My $Direction number sent
 	int32_t				m_nNumber;				// My $Direction number (0...0x7fff)

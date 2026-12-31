@@ -406,7 +406,7 @@ BOOL CDownloadWithTorrent::GenerateTorrentDownloadID()
 	// Random characters for the rest of the Client ID
 	for ( int32_t nByte = 8 ; nByte < 20 ; nByte++ )
 	{
-		m_pPeerID[ nByte ] = GetRandomNum( uint8_t(0), uint8_t(_UI8_MAX) );
+		m_pPeerID[ nByte ] = GetRandomNum( uint8_t(0), std::numeric_limits< uint8_t >::max() );
 	}
 	m_pPeerID.validate();
 	return TRUE;
@@ -853,7 +853,7 @@ BOOL CDownloadWithTorrent::UploadExists(in_addr* pIP) const
 		
 		if ( ( pTransfer->m_nProtocol == PROTOCOL_BT ) &&
 			 ( pTransfer->m_nState != upsNull ) &&
-			 ( pTransfer->m_pHost.sin_addr.S_un.S_addr == pIP->S_un.S_addr ) )
+			 ( pTransfer->m_pHost.sin_addr.s_addr == pIP->s_addr ) )
 			return TRUE;
 	}
 	return FALSE;
@@ -866,7 +866,7 @@ BOOL CDownloadWithTorrent::UploadExists(in6_addr* pIPv6) const
 		
 		if ( ( pTransfer->m_nProtocol == PROTOCOL_BT ) &&
 			 ( pTransfer->m_nState != upsNull ) &&
-			 IN6_ADDR_EQUAL( &pTransfer->m_pHostIPv6.sin6_addr, pIPv6 ) )
+			 IN6_ARE_ADDR_EQUAL( &pTransfer->m_pHostIPv6.sin6_addr, pIPv6 ) )
 			return TRUE;
 	}
 	return FALSE;

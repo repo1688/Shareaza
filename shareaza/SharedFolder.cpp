@@ -1,4 +1,5 @@
 #include "StdAfx.h"
+#include "UVLoop.h"
 #include "Shareaza.h"
 #include "Settings.h"
 #include "SharedFolder.h"
@@ -19,7 +20,7 @@ CLibraryFolder::CLibraryFolder(CLibraryFolder* pParent, const wchar_t* pszPath)
 	, m_nSelectCookie	( 0 )
 	, m_pParent			( pParent )
 	, m_sPath			( pszPath )
-	, m_sName			( PathFindFileName( m_sPath.c_str() ) )
+	, m_sName			( RazaPathFindFileName( m_sPath.c_str() ) )
 	, m_bShared			( pParent ? TRI_UNKNOWN : TRI_TRUE )
 	, m_bExpanded		( pParent ? FALSE : TRUE )
 	, m_nFiles			( 0 )
@@ -36,15 +37,75 @@ CLibraryFolder::~CLibraryFolder()
 	Clear();
 }
 
+// Unified libuv directory watcher: every uv handle is created and closed on
+// the UVLoop thread through UVLoop.Post; the owning folder only reads the
+// atomic bChanged flag and posts start/stop requests.
+struct RazaFolderWatchState
+{
+	uv_fs_event_t oEvent{};
+	std::string sPathUtf8;
+	std::atomic< bool > bChanged{ false };
+	bool bStarted = false;	// UVLoop thread only
+	bool bStop = false;		// UVLoop thread only
+};
+
+static void RazaFolderOnChanged(uv_fs_event_t* pHandle, const char*, int, int)
+{
+	if ( auto* pState = static_cast< RazaFolderWatchState* >( pHandle->data ) )
+		pState->bChanged.store( true, std::memory_order_relaxed );
+}
+
+static void RazaFolderOnClose(uv_handle_t* pHandle)
+{
+	delete static_cast< RazaFolderWatchState* >( pHandle->data );
+}
+
+static void RazaFolderOnCloseHandle(uv_handle_t*)
+{
+	// Handle close without releasing state; RazaFolderStopThunk owns deletion.
+}
+
+static void RazaFolderStartThunk(void* pContext)
+{
+	auto* pState = static_cast< RazaFolderWatchState* >( pContext );
+	if ( ! pState || pState->bStop )
+		return;	// Stop arrived first; RazaFolderStopThunk owns deletion
+	if ( uv_fs_event_init( UVLoop.GetLoop(), &pState->oEvent ) != 0 )
+		return;	// Keep state alive until RazaFolderStopThunk deletes it
+	pState->oEvent.data = pState;
+	if ( uv_fs_event_start( &pState->oEvent, RazaFolderOnChanged,
+		pState->sPathUtf8.c_str(), UV_FS_EVENT_RECURSIVE ) == 0 )
+	{
+		pState->bStarted = true;
+		return;
+	}
+	uv_close( reinterpret_cast< uv_handle_t* >( &pState->oEvent ), RazaFolderOnCloseHandle );
+}
+
+static void RazaFolderStopThunk(void* pContext)
+{
+	auto* pState = static_cast< RazaFolderWatchState* >( pContext );
+	if ( ! pState ) return;
+	pState->bStop = true;
+	if ( pState->bStarted )
+	{
+		pState->bStarted = false;
+		uv_close( reinterpret_cast< uv_handle_t* >( &pState->oEvent ), RazaFolderOnClose );
+	}
+	else
+	{
+		delete pState;
+	}
+}
+
 void CLibraryFolder::CloseMonitor()
 {
 	if ( m_hMonitor != RazaInvalidFolderMonitor )
 	{
-#if defined(_WIN32)
-		FindCloseChangeNotification( m_hMonitor );
-#endif
+		RazaFolderWatchState* pState = m_hMonitor;
 		m_hMonitor = RazaInvalidFolderMonitor;
 		m_bForceScan = FALSE;
+		UVLoop.Post( RazaFolderStopThunk, pState );
 	}
 }
 
@@ -105,7 +166,7 @@ CXMLElement* CLibraryFolder::CreateXML(CXMLElement* pRoot, BOOL bSharedOnly, Xml
 
 CLibraryFolder* CLibraryFolder::GetFolderByName(const wchar_t* pszName) const
 {
-	const wchar_t* szNextName = wcschr( pszName, RazaPathSep );
+	const wchar_t* szNextName = std::wcspbrk( pszName, L"/\\" );
 	if ( szNextName )
 	{
 		std::wstring strName( pszName, (int32_t)( szNextName - pszName ) );
@@ -133,7 +194,7 @@ CLibraryFolder* CLibraryFolder::GetFolderByPath(const std::wstring& strPath) con
 	{
 		const std::wstring strPart = m_sPath.substr( m_sPath.size() - std::min( size_t(  strPath.length()  ), m_sPath.size() ) );
 		const wchar_t cDel = m_sPath[  m_sPath.length() - strPath.length() - 1  ];
-		if ( cDel == RazaPathSep && RazaStrICmp( strPart.c_str(), strPath.c_str() ) == 0 )
+		if ( RazaIsPathSep( cDel ) && RazaStrICmp( strPart.c_str(), strPath.c_str() ) == 0 )
 			return const_cast< CLibraryFolder* >( this );
 	}
 
@@ -258,7 +319,7 @@ bool CLibraryFolder::FromXML(const tinyxml2::XMLElement* pNode)
 	Clear();
 
 	m_sPath = Conv::Wide( (pNode)->Attribute( "path" ) );
-	m_sName = PathFindFileName( m_sPath.c_str() );
+	m_sName = RazaPathFindFileName( m_sPath.c_str() );
 
 	LoadGUID( m_sPath, m_oGUID );
 
@@ -317,22 +378,22 @@ BOOL CLibraryFolder::ThreadScan(uint32_t nScanCookie)
 	if ( RazaStrICmp( m_sPath.c_str(), Settings.Downloads.IncompletePath.c_str() ) == 0 )
 		return FALSE;
 
-	WIN32_FIND_DATA pFind;
-	HANDLE hSearch = FindFirstFile( ( std::wstring( RazaLongPathPrefix ) + m_sPath + L"\\*.*" ).c_str(), &pFind );
+	RazaFindData pFind = {};
+	RazaFind hSearch = RazaFindFirst( ( m_sPath + L"\\*.*" ).c_str(), pFind );
 
 	m_nScanCookie	= nScanCookie;
 	nScanCookie		= Library.GetScanCookie();
 
 	BOOL bChanged = FALSE;
 
-	if ( hSearch != INVALID_HANDLE_VALUE )
+	if ( hSearch != nullptr )
 	{
 		do
 		{
 			if ( CLibrary::IsBadFile( pFind.cFileName, m_sPath.c_str(), pFind.dwFileAttributes )  )
 				continue;
 
-			if ( pFind.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY )
+			if ( pFind.dwFileAttributes & RazaAttrDirectory )
 			{
 				CLibraryFolder* pFolder = GetFolderByName( pFind.cFileName );
 				if ( pFolder != NULL )
@@ -380,8 +441,7 @@ BOOL CLibraryFolder::ThreadScan(uint32_t nScanCookie)
 				else
 					bChanged = TRUE;
 
-				QWORD nLongSize = (QWORD)pFind.nFileSizeLow |
-					( (QWORD)pFind.nFileSizeHigh << 32 );
+				const QWORD nLongSize = pFind.nFileSize;
 
 				if ( pFile->ThreadScan( nScanCookie, nLongSize, &pFind.ftLastWriteTime ) )
 					bChanged = TRUE;
@@ -389,9 +449,9 @@ BOOL CLibraryFolder::ThreadScan(uint32_t nScanCookie)
 				m_nVolume += pFile->m_nSize;
 			}
 		}
-		while ( Library.IsThreadEnabled() && FindNextFile( hSearch, &pFind ) );
+		while ( Library.IsThreadEnabled() && RazaFindNext( hSearch, pFind ) );
 
-		FindClose( hSearch );
+		RazaFindClose( hSearch );
 	}
 
 	if ( ! Library.IsThreadEnabled() ) return FALSE;
@@ -464,52 +524,17 @@ BOOL CLibraryFolder::IsChanged()
 {
 	BOOL bChanged = FALSE;
 
-#if defined(_WIN32)
-	// Monitor changes
-	if ( m_hMonitor != RazaInvalidFolderMonitor )
-	{
-		switch ( WaitForSingleObject( m_hMonitor, 0 ) )
-		{
-		case WAIT_TIMEOUT:
-			// No changes
-			break;
-
-		case WAIT_OBJECT_0:
-			// Changes detected
-			bChanged = TRUE;
-
-			// Reset monitor
-			if ( FindNextChangeNotification( m_hMonitor ) )
-				break;
-
-		default:
-			// Errors
-			CloseMonitor();
-		}
-	}
-
-	if ( m_hMonitor == RazaInvalidFolderMonitor && Settings.Library.WatchFolders )
-	{
-		// Enable monitor
-		m_hMonitor = FindFirstChangeNotification( m_sPath.c_str(), TRUE,
-			FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME |
-			FILE_NOTIFY_CHANGE_ATTRIBUTES | FILE_NOTIFY_CHANGE_LAST_WRITE );
-	}
-	else if ( m_hMonitor != RazaInvalidFolderMonitor && ! Settings.Library.WatchFolders )
-	{
-		// Disable monitor
-		CloseMonitor();
-	}
-#else
-	// POSIX: degrade native notifications to a 2-second timed rescan.
-	const uint64_t tNow = uv_hrtime() / 1000000ull;
 	if ( Settings.Library.WatchFolders )
 	{
 		if ( m_hMonitor == RazaInvalidFolderMonitor )
-			m_hMonitor = tNow;
-		else if ( tNow >= m_hMonitor + 2000 )
 		{
-			m_hMonitor = tNow;
+			auto* pState = new RazaFolderWatchState();
+			pState->sPathUtf8 = RazaUtf16ToUtf8( m_sPath.c_str() );
+			m_hMonitor = pState;
+			UVLoop.Post( RazaFolderStartThunk, pState );
+		}
+		else if ( m_hMonitor->bChanged.exchange( false, std::memory_order_relaxed ) )
+		{
 			bChanged = TRUE;
 		}
 	}
@@ -517,7 +542,6 @@ BOOL CLibraryFolder::IsChanged()
 	{
 		CloseMonitor();
 	}
-#endif
 
 	if ( m_bForceScan )
 	{
@@ -676,86 +700,7 @@ void CLibraryFolder::OnFileRename(CLibraryFile* pFile)
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolders maintain physical folder
 
-void CLibraryFolder::Maintain(BOOL bAdd)
+void CLibraryFolder::Maintain(BOOL /*bAdd*/)
 {
-	std::wstring sIconIndex, sIconFile;
-	std::wstring sIconResource = theApp.m_strBinaryPath + L",0";
-	int32_t nPos = sIconResource.rfind(  L','  );
-	if ( nPos != -1 && nPos > sIconResource.rfind(  RazaPathSep  ) )
-	{
-		sIconIndex = sIconResource.substr( std::min( size_t(  nPos + 1  ), sIconResource.size() ) );
-		sIconFile = sIconResource.substr( 0,  nPos  );
-	}
-	else
-	{
-		sIconIndex = L"0";
-		sIconFile = sIconResource;
-	}
-	sIconFile.erase( 0, sIconFile.find_first_not_of( L"\"" ) ), sIconFile.erase( sIconFile.find_last_not_of( L"\"" ) + 1 );
-	std::wstring sTip = L"Files shared over the Internet";
-
-	std::wstring sDesktopINI( m_sPath + L"\\desktop.ini" );
-	uint32_t dwDesktopINIAttr = GetFileAttributes( sDesktopINI.c_str() );
-	BOOL bPresent = ( dwDesktopINIAttr != INVALID_FILE_ATTRIBUTES );
-
-	if ( ! Settings.Library.UseCustomFolders )
-		bAdd = FALSE;
-
-	if ( bAdd && ! bPresent )
-	{
-		// Unicode file
-		uint16_t wMark = 0xfeff;
-		HANDLE hFile = CreateFileW( sDesktopINI.c_str(), GENERIC_WRITE, 0, NULL,
-			CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL );
-		if ( hFile != INVALID_HANDLE_VALUE )
-		{
-			DWORD dwWritten = 0;
-			WriteFile( hFile, &wMark, 2, &dwWritten, NULL );
-			CloseHandle( hFile );
-		}
-
-		// Windows 2000/XP
-		WritePrivateProfileString( L".ShellClassInfo", L"ConfirmFileOp", L"0", sDesktopINI.c_str() );
-		WritePrivateProfileString( L".ShellClassInfo", L"IconFile", sIconFile.c_str(), sDesktopINI.c_str() );
-		WritePrivateProfileString( L".ShellClassInfo", L"IconIndex", sIconIndex.c_str(), sDesktopINI.c_str() );
-		WritePrivateProfileString( L".ShellClassInfo", L"InfoTip", sTip.c_str(), sDesktopINI.c_str() );
-
-		// Windows Vista
-		WritePrivateProfileString( L".ShellClassInfo", L"IconResource", sIconResource.c_str(), sDesktopINI.c_str() );
-
-		SetFileAttributes( sDesktopINI.c_str(), dwDesktopINIAttr | FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM );
-		PathMakeSystemFolder( m_sPath.c_str() );
-	}
-	else if ( ! bAdd && bPresent  )
-	{
-		// Check if this is our desktop.ini
-		BOOL bOur;
-
-		// Windows 2000/XP
-		std::wstring sPath;
-		GetPrivateProfileString( L".ShellClassInfo", L"IconFile", L"", ( sPath.resize( std::max( size_t( MAX_PATH ), sPath.size() ) ), &sPath[0] ), MAX_PATH, sDesktopINI.c_str() );
-		sPath.resize( wcslen( sPath.c_str() ) );
-		sPath.erase( 0, sPath.find_first_not_of( L" \t\r\n" ) ), sPath.erase( sPath.find_last_not_of( L" \t\r\n" ) + 1 );
-		if ( ! sPath.empty() )
-			bOur = ( RazaStrICmp( sPath.c_str(), sIconFile.c_str() ) == 0 ) || ( StrIStr( sPath.c_str(), L"shareaza" ) != NULL );
-		else
-		{
-			// Windows Vista
-			GetPrivateProfileString( L".ShellClassInfo", L"IconResource", L"", ( sPath.resize( std::max( size_t( MAX_PATH ), sPath.size() ) ), &sPath[0] ), MAX_PATH, sDesktopINI.c_str() );
-			sPath.resize( wcslen( sPath.c_str() ) );
-			sPath.erase( 0, sPath.find_first_not_of( L" \t\r\n" ) ), sPath.erase( sPath.find_last_not_of( L" \t\r\n" ) + 1 );
-			if ( ! sPath.empty() )
-				bOur = ( RazaStrICmp( sPath.c_str(), sIconResource.c_str() ) == 0 ) || ( StrIStr( sPath.c_str(), L"shareaza" ) != NULL );
-			else
-				bOur = FALSE;
-		}
-
-		if ( bOur )
-		{
-			PathUnmakeSystemFolder( m_sPath.c_str() );
-			SetFileAttributes( sDesktopINI.c_str(), dwDesktopINIAttr & ~( FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM | FILE_ATTRIBUTE_READONLY ) );
-
-			DeleteFileEx( sDesktopINI.c_str(), FALSE, FALSE, FALSE );
-		}
-	}
+	// Headless build: Windows Explorer desktop.ini customization is not applicable.
 }

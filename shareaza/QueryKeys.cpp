@@ -32,10 +32,10 @@ void CQueryKeys::Alloc()
 
 	for ( uint32_t nCount = m_nTable ; nCount ; nCount-- )
 	{
-		*pFill++ = GetRandomNum( uint8_t(0), uint8_t(_UI8_MAX) );
-		*pFill++ = GetRandomNum( uint8_t(0), uint8_t(_UI8_MAX) );
-		*pFill++ = GetRandomNum( uint8_t(0), uint8_t(_UI8_MAX) );
-		*pFill++ = GetRandomNum( uint8_t(0), uint8_t(_UI8_MAX) );
+		*pFill++ = GetRandomNum( uint8_t(0), std::numeric_limits< uint8_t >::max() );
+		*pFill++ = GetRandomNum( uint8_t(0), std::numeric_limits< uint8_t >::max() );
+		*pFill++ = GetRandomNum( uint8_t(0), std::numeric_limits< uint8_t >::max() );
+		*pFill++ = GetRandomNum( uint8_t(0), std::numeric_limits< uint8_t >::max() );
 	}
 
 	// TODO: Add check for invalid (for Shareaza) zero keys
@@ -68,7 +68,7 @@ uint32_t CQueryKeys::Create(uint32_t nAddress)
 	return m_pTable[ nHash & ( m_nTable - 1 ) ];
 }
 
-uint32_t CQueryKeys::Create(IN6_ADDR nAddress)
+uint32_t CQueryKeys::Create(in6_addr nAddress)
 {
 	uint32_t* n = (uint32_t*) &nAddress;
 	return Create( n[0] ^ n[1] ^ n[2] ^ n[3] );
@@ -82,7 +82,7 @@ BOOL CQueryKeys::Check(uint32_t nAddress, uint32_t nKey)
 	return nKey == Create( nAddress );
 }
 
-BOOL CQueryKeys::Check(IN6_ADDR nAddress, uint32_t nKey)
+BOOL CQueryKeys::Check(in6_addr nAddress, uint32_t nKey)
 {
 	return nKey == Create( nAddress );
 }

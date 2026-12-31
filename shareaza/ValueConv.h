@@ -30,15 +30,7 @@ namespace Conv
 		if ( nLength == 0 )
 			return std::wstring();
 
-		int32_t nWide = MultiByteToWideChar( CP_UTF8, 0, pszValue, nLength, NULL, 0 );
-		if ( nWide <= 0 )
-			return std::wstring();
-
-		std::wstring str;
-		wchar_t* pszBuffer = ( str.resize( std::max( size_t( nWide ), str.size() ) ), &str[0] );
-		MultiByteToWideChar( CP_UTF8, 0, pszValue, nLength, pszBuffer, nWide );
-		str.resize( nWide );
-		return str;
+		return RazaUtf8ToUtf16( pszValue, nLength, true );
 	}
 
 	inline const char* Base64Alphabet()
@@ -121,13 +113,13 @@ namespace Conv
 			return std::string();
 
 		SYSTEMTIME st;
-		if ( ! FileTimeToSystemTime( &ft, &st ) )
+		if ( ! RazaFileTimeToSystemTime( &ft, &st ) )
 			return std::string();
 
 		// 保留 100ns 精度：FileTimeToSystemTime 只有毫秒，余数从原始 tick 计算
 		FILETIME ftBase = {};
 		st.wMilliseconds = 0;
-		if ( ! SystemTimeToFileTime( &st, &ftBase ) )
+		if ( ! RazaSystemTimeToFileTime( &st, &ftBase ) )
 			return std::string();
 
 		const uint64_t nTotal = ( (uint64_t)ft.dwHighDateTime << 32 ) | ft.dwLowDateTime;
@@ -176,7 +168,7 @@ namespace Conv
 			return false;
 
 		SYSTEMTIME st;
-		ZeroMemory( &st, sizeof( st ) );
+		std::memset( &st, 0,  sizeof( st ) );
 		st.wYear	= (uint16_t)nYear;
 		st.wMonth	= (uint16_t)nMonth;
 		st.wDay		= (uint16_t)nDay;
@@ -185,7 +177,7 @@ namespace Conv
 		st.wSecond	= (uint16_t)nSecond;
 
 		FILETIME ftBase = {};
-		if ( ! SystemTimeToFileTime( &st, &ftBase ) )
+		if ( ! RazaSystemTimeToFileTime( &st, &ftBase ) )
 			return false;
 
 		const uint64_t nBase = ( (uint64_t)ftBase.dwHighDateTime << 32 ) | ftBase.dwLowDateTime;
@@ -205,9 +197,9 @@ namespace Conv
 	{
 		if ( pszValue == NULL || *pszValue == 0 )
 			return nDefault;
-		if ( ! _stricmp( pszValue, "true" ) || ! _stricmp( pszValue, "yes" ) || ! strcmp( pszValue, "1" ) )
+		if ( ! RazaStrICmp( pszValue, "true" ) || ! RazaStrICmp( pszValue, "yes" ) || ! strcmp( pszValue, "1" ) )
 			return TRI_TRUE;
-		if ( ! _stricmp( pszValue, "false" ) || ! _stricmp( pszValue, "no" ) || ! strcmp( pszValue, "0" ) )
+		if ( ! RazaStrICmp( pszValue, "false" ) || ! RazaStrICmp( pszValue, "no" ) || ! strcmp( pszValue, "0" ) )
 			return TRI_FALSE;
 		return nDefault;
 	}
@@ -219,7 +211,7 @@ namespace Conv
 
 		time_t tTime = (time_t)tValue;
 		tm oTime = {};
-		if ( gmtime_s( &oTime, &tTime ) != 0 )
+		if ( RazaGmtime( &oTime, &tTime ) != 0 )
 			return std::string();
 
 		char szValue[32];
@@ -249,7 +241,7 @@ namespace Conv
 		oTime.tm_min = nMinute;
 		oTime.tm_sec = nSecond;
 
-		const time_t tValue = _mkgmtime( &oTime );
+		const time_t tValue = RazaMkGmTime( &oTime );
 		return ( tValue == (time_t)-1 ) ? 0 : (uint32_t)tValue;
 	}
 }

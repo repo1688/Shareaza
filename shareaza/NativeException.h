@@ -9,7 +9,7 @@
 
 #include <exception>
 #include <string>
-#include <windows.h>
+#include <uv.h>
 
 // 前置声明：CRazaFileException::ThrowOsError 内部调用
 [[noreturn]] inline void RazaThrowFileException( int32_t nCause,
@@ -65,47 +65,31 @@ public:
 	{
 	}
 
-	// 与原 MFC CFileException::OsErrorToException 逐条一致（filex.cpp）
+	// Map the platform OS error through libuv into unified UV_* codes.
 	static int32_t OsErrorToException( LONG lOsErr )
 	{
-		switch ( (UINT)lOsErr )
+		switch ( -uv_translate_sys_error( static_cast<int>( lOsErr ) ) )
 		{
-		case NO_ERROR:                    return none;
-		case ERROR_FILE_NOT_FOUND:        return fileNotFound;
-		case ERROR_PATH_NOT_FOUND:        return badPath;
-		case ERROR_TOO_MANY_OPEN_FILES:   return tooManyOpenFiles;
-		case ERROR_ACCESS_DENIED:         return accessDenied;
-		case ERROR_INVALID_HANDLE:        return fileNotFound;
-		case ERROR_BAD_FORMAT:            return invalidFile;
-		case ERROR_INVALID_ACCESS:        return accessDenied;
-		case ERROR_INVALID_DRIVE:         return badPath;
-		case ERROR_CURRENT_DIRECTORY:     return removeCurrentDir;
-		case ERROR_NOT_SAME_DEVICE:       return badPath;
-		case ERROR_NO_MORE_FILES:         return fileNotFound;
-		case ERROR_WRITE_PROTECT:         return accessDenied;
-		case ERROR_BAD_UNIT:              return hardIO;
-		case ERROR_NOT_READY:             return hardIO;
-		case ERROR_BAD_COMMAND:           return hardIO;
-		case ERROR_CRC:                   return hardIO;
-		case ERROR_BAD_LENGTH:            return badSeek;
-		case ERROR_SEEK:                  return badSeek;
-		case ERROR_NOT_DOS_DISK:          return invalidFile;
-		case ERROR_SECTOR_NOT_FOUND:      return badSeek;
-		case ERROR_WRITE_FAULT:           return accessDenied;
-		case ERROR_READ_FAULT:            return badSeek;
-		case ERROR_SHARING_VIOLATION:     return sharingViolation;
-		case ERROR_LOCK_VIOLATION:        return lockViolation;
-		case ERROR_WRONG_DISK:            return badPath;
-		case ERROR_SHARING_BUFFER_EXCEEDED: return tooManyOpenFiles;
-		case ERROR_HANDLE_EOF:            return endOfFile;
-		case ERROR_HANDLE_DISK_FULL:      return diskFull;
-		case ERROR_BAD_NETPATH:           return badPath;
-		case ERROR_NETWORK_BUSY:          return accessDenied;
-		case ERROR_DEV_NOT_EXIST:         return badPath;
-		case ERROR_UNEXP_NET_ERR:         return hardIO;
-		case ERROR_NETNAME_DELETED:       return accessDenied;
-		case ERROR_NETWORK_ACCESS_DENIED: return accessDenied;
-		default:                          return genericException;
+		case 0:                    return none;
+		case UV_ENOENT:            return fileNotFound;
+		case UV_EACCES:
+		case UV_EPERM:             return accessDenied;
+		case UV_EMFILE:
+		case UV_ENFILE:            return tooManyOpenFiles;
+		case UV_EBADF:             return invalidFile;
+		case UV_EINVAL:
+		case UV_ENOTDIR:           return badPath;
+		case UV_EEXIST:            return sharingViolation;
+		case UV_EBUSY:             return lockViolation;
+		case UV_ENOSPC:            return diskFull;
+		case UV_EIO:
+		case UV_ENODEV:            return hardIO;
+		case UV_EISDIR:            return removeCurrentDir;
+		case UV_EXDEV:             return badPath;
+		case UV_EFBIG:             return diskFull;
+		case UV_ESPIPE:            return badSeek;
+		case UV_EPIPE:             return hardIO;
+		default:                   return genericException;
 		}
 	}
 

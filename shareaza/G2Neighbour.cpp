@@ -139,13 +139,13 @@ BOOL CG2Neighbour::OnRun()
 			pPing->WritePacket( G2_PACKET_UDP, 24 );
 			pPing->WriteLongLE( 0 );
 			pPing->WriteShortBE( 0 );
-			pPing->Write( &Network.m_pHostIPv6.sin6_addr, sizeof( IN6_ADDR ) );
+			pPing->Write( &Network.m_pHostIPv6.sin6_addr, sizeof( in6_addr ) );
 			pPing->WriteShortBE( htons( Network.m_pHostIPv6.sin6_port ) );
 		}
 		else
 		{
 			pPing->WritePacket( G2_PACKET_UDP, 6 );
-			pPing->WriteLongLE( Network.m_pHost.sin_addr.S_un.S_addr );
+			pPing->WriteLongLE( Network.m_pHost.sin_addr.s_addr );
 			pPing->WriteShortBE( htons( Network.m_pHost.sin_port ) );
 		}
 		Send( pPing );
@@ -212,9 +212,9 @@ BOOL CG2Neighbour::Send(CPacket* pPacket, BOOL bRelease, BOOL bBuffered)
 		QueueRun();
 
 		if ( IsIPv6Host() )
-			pPacket->SmartDump( &m_pHostIPv6, FALSE, TRUE, (DWORD_PTR)this );
+			pPacket->SmartDump( &m_pHostIPv6, FALSE, TRUE, (uintptr_t)this );
 		else
-			pPacket->SmartDump( &m_pHost, FALSE, TRUE, (DWORD_PTR)this );
+			pPacket->SmartDump( &m_pHost, FALSE, TRUE, (uintptr_t)this );
 
 		bSuccess = TRUE;
 	}
@@ -244,7 +244,7 @@ void CG2Neighbour::SendStartups()
 		else
 		{
 			pPing->WritePacket( G2_PACKET_UDP, 6 );
-			pPing->WriteLongLE( Network.m_pHost.sin_addr.S_un.S_addr );
+			pPing->WriteLongLE( Network.m_pHost.sin_addr.s_addr );
 			pPing->WriteShortBE( htons( Network.m_pHost.sin_port ) );
 		}
 	}
@@ -358,9 +358,9 @@ BOOL CG2Neighbour::OnPacket(CG2Packet* pPacket)
 	m_tLastPacket = uv_hrtime();
 
 	if ( IsIPv6Host() )
-		pPacket->SmartDump( &m_pHostIPv6, FALSE, FALSE, (DWORD_PTR)this );
+		pPacket->SmartDump( &m_pHostIPv6, FALSE, FALSE, (uintptr_t)this );
 	else
-		pPacket->SmartDump( &m_pHost, FALSE, FALSE, (DWORD_PTR)this );
+		pPacket->SmartDump( &m_pHost, FALSE, FALSE, (uintptr_t)this );
 
 	if ( Network.RoutePacket( pPacket ) )
 		return TRUE;
@@ -401,6 +401,7 @@ BOOL CG2Neighbour::OnPacket(CG2Packet* pPacket)
 	case G2_PACKET_PROFILE_DELIVERY:
 		return OnProfileDelivery( pPacket );
 	default:
+		break;
 	}
 
 	return TRUE;
@@ -415,7 +416,7 @@ BOOL CG2Neighbour::OnPing(CG2Packet* pPacket, BOOL bTCP)
 	uint64_t tNow = uv_hrtime();
 	BOOL bRelay = FALSE;
 	BOOL bUDP = FALSE;
-	IN6_ADDR nAddressIPv6 = IN6ADDR_ANY_INIT;
+	in6_addr nAddressIPv6 = IN6ADDR_ANY_INIT;
 	uint32_t nAddress = 0;
 	uint16_t nPort = 0;
 
@@ -476,9 +477,9 @@ BOOL CG2Neighbour::OnPing(CG2Packet* pPacket, BOOL bTCP)
 		}
 	}
 	else if ( nAddress && ( ! nPort ||
-		 Network.IsFirewalledAddress( (IN_ADDR*)&nAddress ) ||
-		 Network.IsReserved( (IN_ADDR*)&nAddress ) ||
-		 Security.IsDenied( (IN_ADDR*)&nAddress ) ) )
+		 Network.IsFirewalledAddress( (in_addr*)&nAddress ) ||
+		 Network.IsReserved( (in_addr*)&nAddress ) ||
+		 Security.IsDenied( (in_addr*)&nAddress ) ) )
 	{
 		// Invalid /PI/UDP address
 		return TRUE;
@@ -503,7 +504,7 @@ BOOL CG2Neighbour::OnPing(CG2Packet* pPacket, BOOL bTCP)
 		pPong->WritePacket( G2_PACKET_RELAY, 0 );
 		
 		if ( nAddress )
-			Datagrams.Send( (IN_ADDR*)&nAddress, nPort, pPong );
+			Datagrams.Send( (in_addr*)&nAddress, nPort, pPong );
 		else
 			Datagrams.Send( &nAddressIPv6, nPort, pPong );
 
@@ -629,13 +630,13 @@ CG2Packet* CG2Neighbour::CreateLNIPacket(CG2Neighbour* pOwner)
 		pPacket->WritePacket( G2_PACKET_NODE_ADDRESS, 22 );
 		pPacket->WriteLongLE( 0 );
 		pPacket->WriteShortBE( 0 );
-		pPacket->Write( &Network.m_pHostIPv6.sin6_addr, sizeof( IN6_ADDR ) );
+		pPacket->Write( &Network.m_pHostIPv6.sin6_addr, sizeof( in6_addr ) );
 		pPacket->WriteShortBE( htons( Network.m_pHostIPv6.sin6_port ) );
 	}
 	else
 	{
 		pPacket->WritePacket( G2_PACKET_NODE_ADDRESS, 6 );
-		pPacket->WriteLongLE( Network.m_pHost.sin_addr.S_un.S_addr );
+		pPacket->WriteLongLE( Network.m_pHost.sin_addr.s_addr );
 		pPacket->WriteShortBE( htons( Network.m_pHost.sin_port ) );
 	}
 
@@ -700,7 +701,7 @@ BOOL CG2Neighbour::OnLNI(CG2Packet* pPacket)
 
 			if ( nLength == 18 || nLength == 6 + 18 ) // IPv6
 			{
-				IN6_ADDR nAddress = {};
+				in6_addr nAddress = {};
 				pPacket->Read( &nAddress, sizeof( nAddress ) );
 				uint16_t nPort = pPacket->ReadShortBE();
 				if ( nPort && ! IN6_IS_ADDR_UNSPECIFIED( &nAddress ) ) // skip [::]:0
@@ -717,7 +718,7 @@ BOOL CG2Neighbour::OnLNI(CG2Packet* pPacket)
 		}
 		else if ( nType == G2_PACKET_VENDOR && nLength >= 4 )
 		{
-			CHAR szVendor[5] = { 0, 0, 0, 0, 0 };
+			char szVendor[5] = { 0, 0, 0, 0, 0 };
 			pPacket->Read( szVendor, 4 );
 			m_pVendor = VendorCache.Lookup( szVendor );
 		}
@@ -735,7 +736,7 @@ BOOL CG2Neighbour::OnLNI(CG2Packet* pPacket)
 		else if ( nType == G2_PACKET_FW && nLength == 0 )
 		{
 			std::wstring sAddress;
-			USHORT nPort;
+			uint16_t nPort;
 
 			if ( IsIPv6Host() )
 			{
@@ -822,12 +823,12 @@ CG2Packet* CG2Neighbour::CreateKHLPacket(CG2Neighbour* pOwner)
 
 			if ( bIPv6Neighbour )
 			{			
-				pPacket->Write( &pNeighbour->m_pHostIPv6.sin6_addr, sizeof( IN6_ADDR ) );	// 16
+				pPacket->Write( &pNeighbour->m_pHostIPv6.sin6_addr, sizeof( in6_addr ) );	// 16
 				pPacket->WriteShortBE( htons( pNeighbour->m_pHostIPv6.sin6_port ) );		// 2
 			}
 			else
 			{
-				pPacket->WriteLongLE( pNeighbour->m_pHost.sin_addr.S_un.S_addr );	// 4
+				pPacket->WriteLongLE( pNeighbour->m_pHost.sin_addr.s_addr );	// 4
 				pPacket->WriteShortBE( htons( pNeighbour->m_pHost.sin_port ) );		// 2
 			}
 		}
@@ -865,7 +866,7 @@ CG2Packet* CG2Neighbour::CreateKHLPacket(CG2Neighbour* pOwner)
 
 			if ( pHost->m_pVendor && pHost->m_pVendor->m_sCode.length() == 4 )
 				nLength += 7;
-			if ( pOwner && pOwner->m_nNodeType == ntLeaf && pHost->m_nKeyValue != 0 && pHost->m_nKeyHost == Network.m_pHost.sin_addr.S_un.S_addr )
+			if ( pOwner && pOwner->m_nNodeType == ntLeaf && pHost->m_nKeyValue != 0 && pHost->m_nKeyHost == Network.m_pHost.sin_addr.s_addr )
 				nLength += 8;
 			if ( nLength > nAddressInfoLength )
 				nLength ++;
@@ -878,7 +879,7 @@ CG2Packet* CG2Neighbour::CreateKHLPacket(CG2Neighbour* pOwner)
 				pPacket->WriteString( pHost->m_pVendor->m_sCode.c_str(), FALSE );	// 4
 			}
 
-			if ( pOwner && pOwner->m_nNodeType == ntLeaf && pHost->m_nKeyValue != 0 && pHost->m_nKeyHost == Network.m_pHost.sin_addr.S_un.S_addr )
+			if ( pOwner && pOwner->m_nNodeType == ntLeaf && pHost->m_nKeyValue != 0 && pHost->m_nKeyHost == Network.m_pHost.sin_addr.s_addr )
 			{
 				pPacket->WritePacket( G2_PACKET_QUERY_KEY, 4 );				// 4
 				pPacket->WriteLongBE( pHost->m_nKeyValue );					// 4
@@ -887,9 +888,9 @@ CG2Packet* CG2Neighbour::CreateKHLPacket(CG2Neighbour* pOwner)
 			if ( nLength > nAddressInfoLength ) pPacket->WriteByte( 0 );	// 1
 
 			if ( bIPv6Host )
-				pPacket->Write( &pHost->m_pAddressIPv6, sizeof( IN6_ADDR ) ); // 16
+				pPacket->Write( &pHost->m_pAddressIPv6, sizeof( in6_addr ) ); // 16
 			else
-				pPacket->WriteLongLE( pHost->m_pAddress.S_un.S_addr );		  // 4
+				pPacket->WriteLongLE( pHost->m_pAddress.s_addr );		  // 4
 
 			pPacket->WriteShortBE( pHost->m_nPort );					// 2
 			pPacket->WriteLongBE( pHost->Seen() );						// 4
@@ -907,23 +908,23 @@ CG2Packet* CG2Neighbour::CreateKHLPacket(CG2Neighbour* pOwner)
 BOOL CG2Neighbour::OnKHL(CG2Packet* pPacket)
 {
 	if ( IsIPv6Host() )
-		return ParseKHLPacket( pPacket, (SOCKADDR *) &m_pHostIPv6 );
+		return ParseKHLPacket( pPacket, (sockaddr *) &m_pHostIPv6 );
 	else
-		return ParseKHLPacket( pPacket, (SOCKADDR *) &m_pHost );
+		return ParseKHLPacket( pPacket, (sockaddr *) &m_pHost );
 }
 
-BOOL CG2Neighbour::ParseKHLPacket(CG2Packet* pPacket, const SOCKADDR* pHost)
+BOOL CG2Neighbour::ParseKHLPacket(CG2Packet* pPacket, const sockaddr* pHost)
 {
 	BOOL			bInvalid = FALSE;
-	SOCKADDR_IN6*	pHostIPv6 = NULL;
-	SOCKADDR_IN*	pHostIPv4 = NULL;
+	sockaddr_in6*	pHostIPv6 = NULL;
+	sockaddr_in*	pHostIPv4 = NULL;
 
 	if ( pHost->sa_family == AF_INET6 )
-		pHostIPv6 = (SOCKADDR_IN6*) pHost;
+		pHostIPv6 = (sockaddr_in6*) pHost;
 	else
 	{
 		assert( pHost->sa_family == AF_INET );
-		pHostIPv4 = (SOCKADDR_IN*) pHost;
+		pHostIPv4 = (sockaddr_in*) pHost;
 	}
 
 	CNeighbour* pNeighbour = NULL;
@@ -952,7 +953,7 @@ BOOL CG2Neighbour::ParseKHLPacket(CG2Packet* pPacket, const SOCKADDR* pHost)
 			if (	nType == G2_PACKET_NEIGHBOUR_HUB ||
 					nType == G2_PACKET_CACHED_HUB )
 			{
-				IN6_ADDR nAddressIPv6 = IN6ADDR_ANY_INIT;
+				in6_addr nAddressIPv6 = IN6ADDR_ANY_INIT;
 				uint32_t nAddress = 0, nKey = 0, tSeen = tNow;
 				uint16_t nPort = 0, nLeafs = 0, nLeafLimit = 0;
 				std::wstring strVendor;
@@ -972,14 +973,14 @@ BOOL CG2Neighbour::ParseKHLPacket(CG2Packet* pPacket, const SOCKADDR* pHost)
 						}
 						else if ( nInnerType == G2_PACKET_NODE_ADDRESS && nInner == 18 ) //IPv6
 						{
-							pPacket->Read( &nAddressIPv6, sizeof( IN6_ADDR ) );
+							pPacket->Read( &nAddressIPv6, sizeof( in6_addr ) );
 							nPort = pPacket->ReadShortBE();
 						}
 						else if ( nInnerType == G2_PACKET_NODE_ADDRESS && nInner == 22 ) //IPv4 + IPv6
 						{
 							nAddress = pPacket->ReadLongLE();
 							nPort = pPacket->ReadShortBE();
-							pPacket->Read( &nAddressIPv6, sizeof( IN6_ADDR ) );
+							pPacket->Read( &nAddressIPv6, sizeof( in6_addr ) );
 							nPort = pPacket->ReadShortBE();
 						}
 						else if ( nInnerType == G2_PACKET_VENDOR && nInner >= 4 )
@@ -1034,14 +1035,14 @@ BOOL CG2Neighbour::ParseKHLPacket(CG2Packet* pPacket, const SOCKADDR* pHost)
 				//  IPv4p + tSeen + IPv6p || IPv4p + tSeen + IPv6p + tSeen
 					nLength == 6 + 4 + 18 || nLength == 6 + 4 + 18 + 4 )
 				{
-					pPacket->Read( &nAddressIPv6, sizeof( IN6_ADDR ) );
+					pPacket->Read( &nAddressIPv6, sizeof( in6_addr ) );
 					nPort = pPacket->ReadShortBE();
 					if ( nLength == 18 + 4 || nLength == 6 + 4 + 18 + 4 ) tSeen = pPacket->ReadLongBE() + tAdjust;
 				}
 
 				if ( nPort &&
 					( pHostIPv6 ? ! Security.IsDeniedComplexCheck( &nAddressIPv6, &pHostIPv6->sin6_addr )
-					: ! Security.IsDeniedComplexCheck( (IN_ADDR*)&nAddress, &pHostIPv4->sin_addr ) ) )
+					: ! Security.IsDeniedComplexCheck( (in_addr*)&nAddress, &pHostIPv4->sin_addr ) ) )
 				{
 					std::lock_guard< decltype(HostCache.Gnutella2.m_pSection) > oLock( HostCache.Gnutella2.m_pSection );
 					CHostCacheHostPtr pCached = NULL;
@@ -1050,7 +1051,7 @@ BOOL CG2Neighbour::ParseKHLPacket(CG2Packet* pPacket, const SOCKADDR* pHost)
 							&nAddressIPv6, nPort, &pHostIPv6->sin6_addr, tSeen, strVendor.c_str() );
 					else if ( pHostIPv4 )
 						pCached = HostCache.Gnutella2.Add(
-							(IN_ADDR*)&nAddress, nPort, &pHostIPv4->sin_addr, tSeen, strVendor.c_str() );
+							(in_addr*)&nAddress, nPort, &pHostIPv4->sin_addr, tSeen, strVendor.c_str() );
 
 					if ( pCached != NULL )
 					{
@@ -1059,8 +1060,8 @@ BOOL CG2Neighbour::ParseKHLPacket(CG2Packet* pPacket, const SOCKADDR* pHost)
 						if ( pOwner && pOwner->m_nNodeType == ntHub )
 						{
 							if ( pCached->m_nKeyValue == 0 ||
-								( pCached->m_nKeyHost != Network.m_pHost.sin_addr.S_un.S_addr
-								&& ! IN6_ADDR_EQUAL( &pCached->m_nKeyHostIPv6, &Network.m_pHostIPv6.sin6_addr ) ) )
+								( pCached->m_nKeyHost != Network.m_pHost.sin_addr.s_addr
+								&& ! IN6_ARE_ADDR_EQUAL( &pCached->m_nKeyHostIPv6, &Network.m_pHostIPv6.sin6_addr ) ) )
 							{
 								if ( pOwner->IsIPv6Host() )
 									pCached->SetKeyIPv6( nKey, &(pOwner->m_pHostIPv6.sin6_addr) );
@@ -1075,7 +1076,7 @@ BOOL CG2Neighbour::ParseKHLPacket(CG2Packet* pPacket, const SOCKADDR* pHost)
 						if ( pOwner )
 						{
 							if ( pOwner->m_pHubGroup )
-								pOwner->m_pHubGroup->Add( (IN_ADDR*)&nAddress, nPort );
+								pOwner->m_pHubGroup->Add( (in_addr*)&nAddress, nPort );
 						}
 					}
 
@@ -1086,17 +1087,17 @@ BOOL CG2Neighbour::ParseKHLPacket(CG2Packet* pPacket, const SOCKADDR* pHost)
 			{
 				tAdjust = (LONG)tNow - (LONG)pPacket->ReadLongBE();
 			}
-			else if ( nType == G2_PACKET_YOURIP && nLength == sizeof( IN_ADDR ) )
+			else if ( nType == G2_PACKET_YOURIP && nLength == sizeof( in_addr ) )
 			{
-				IN_ADDR pMyAddress;
+				in_addr pMyAddress;
 				pMyAddress.s_addr = pPacket->ReadLongLE();
 				if ( pHostIPv4 )
 					Network.AcquireLocalAddress( pMyAddress, 0, &pHostIPv4->sin_addr );
 			}
-			else if ( nType == G2_PACKET_YOURIP && nLength == sizeof( IN6_ADDR ) )
+			else if ( nType == G2_PACKET_YOURIP && nLength == sizeof( in6_addr ) )
 			{
-				IN6_ADDR pMyAddress;
-				pPacket->Read( &pMyAddress, sizeof( IN6_ADDR ) );
+				in6_addr pMyAddress;
+				pPacket->Read( &pMyAddress, sizeof( in6_addr ) );
 				if ( pHostIPv6 )
 					Network.AcquireLocalAddress( pMyAddress, 0, &pHostIPv6->sin6_addr );
 			}
@@ -1151,7 +1152,7 @@ void CG2Neighbour::SendHAW()
 	else
 	{
 		pPacket->WritePacket( G2_PACKET_NODE_ADDRESS, 6 );
-		pPacket->WriteLongLE( Network.m_pHost.sin_addr.S_un.S_addr );
+		pPacket->WriteLongLE( Network.m_pHost.sin_addr.s_addr );
 		pPacket->WriteShortBE( htons( Network.m_pHost.sin_port ) );
 	}
 
@@ -1183,7 +1184,7 @@ BOOL CG2Neighbour::OnHAW(CG2Packet* pPacket)
 	G2_PACKET nType;
 	uint32_t nLength;
 
-	IN6_ADDR nAddressIPv6 = IN6ADDR_ANY_INIT;
+	in6_addr nAddressIPv6 = IN6ADDR_ANY_INIT;
 	uint16_t nPortIPv6	= 0;
 	uint32_t nAddress	= 0;
 	uint16_t nPort		= 0;
@@ -1219,7 +1220,7 @@ BOOL CG2Neighbour::OnHAW(CG2Packet* pPacket)
 	if ( nAddress )
 	{
 		if ( ! nPort ||
-			Security.IsDeniedComplexCheck( (IN_ADDR*)&nAddress, &m_pHost.sin_addr ) ) return TRUE;
+			Security.IsDeniedComplexCheck( (in_addr*)&nAddress, &m_pHost.sin_addr ) ) return TRUE;
 	}
 	
 	if ( ! IN6_IS_ADDR_UNSPECIFIED( &nAddressIPv6 ) )
@@ -1239,7 +1240,7 @@ BOOL CG2Neighbour::OnHAW(CG2Packet* pPacket)
 	pPacket->Read( oGUID );
 	
 	if ( nAddress )
-		HostCache.Gnutella2.Add( (IN_ADDR*)&nAddress, nPort, &m_pHost.sin_addr, 0, strVendor.c_str() );
+		HostCache.Gnutella2.Add( (in_addr*)&nAddress, nPort, &m_pHost.sin_addr, 0, strVendor.c_str() );
 
 	if ( !IN6_IS_ADDR_UNSPECIFIED( &nAddressIPv6 ) )
 		HostCache.Gnutella2.AddIPv6( &nAddressIPv6, nPortIPv6, &m_pHostIPv6.sin6_addr, 0, strVendor.c_str() );
@@ -1297,7 +1298,7 @@ BOOL CG2Neighbour::OnQuery(CG2Packet* pPacket)
 
 	if ( bUseUDP && ( IsIPv6Host() == bIPv6 ) )
 	{
-		if ( bIPv6 && IN6_ADDR_EQUAL( &pSearch->m_pEndpointIPv6.sin6_addr, &m_pHostIPv6.sin6_addr ) )
+		if ( bIPv6 && IN6_ARE_ADDR_EQUAL( &pSearch->m_pEndpointIPv6.sin6_addr, &m_pHostIPv6.sin6_addr ) )
 			bUseUDP = FALSE;
 		else if( !bIPv6 && pSearch->m_pEndpoint.sin_addr.s_addr == m_pHost.sin_addr.s_addr )
 			bUseUDP = FALSE;
@@ -1362,7 +1363,7 @@ BOOL CG2Neighbour::OnQueryAck(CG2Packet* pPacket)
 		HostCache.Gnutella2.Add( &m_pHost.sin_addr, htons( m_pHost.sin_port ) );
 
 	Hashes::Guid oGuid;
-	SearchManager.OnQueryAck( pPacket, (SOCKADDR*) &m_pHost, oGuid );
+	SearchManager.OnQueryAck( pPacket, (sockaddr*) &m_pHost, oGuid );
 	return TRUE;
 }
 
@@ -1375,7 +1376,7 @@ BOOL CG2Neighbour::OnQueryKeyReq(CG2Packet* pPacket)
 	if ( m_nNodeType != ntLeaf ) return TRUE;
 
 	uint32_t nLength, nAddress = 0;
-	IN6_ADDR nAddressIPv6 = {};
+	in6_addr nAddressIPv6 = {};
 	BOOL bCacheOkay = TRUE;
 	G2_PACKET nType;
 	uint16_t nPort = 0;
@@ -1408,9 +1409,9 @@ BOOL CG2Neighbour::OnQueryKeyReq(CG2Packet* pPacket)
 	}
 
 	if ( nPort &&
-		( Network.IsReserved( (IN_ADDR*)&nAddress ) ||
-		Network.IsFirewalledAddress( (IN_ADDR*)&nAddress, TRUE ) ||
-		Security.IsDenied( (IN_ADDR*)&nAddress ) ) ) return TRUE;
+		( Network.IsReserved( (in_addr*)&nAddress ) ||
+		Network.IsFirewalledAddress( (in_addr*)&nAddress, TRUE ) ||
+		Security.IsDenied( (in_addr*)&nAddress ) ) ) return TRUE;
 
 	if ( nPortIPv6 &&
 		( Network.IsReserved( &nAddressIPv6 ) ||
@@ -1425,9 +1426,9 @@ BOOL CG2Neighbour::OnQueryKeyReq(CG2Packet* pPacket)
 		std::lock_guard< decltype(HostCache.Gnutella2.m_pSection) > oLock( HostCache.Gnutella2.m_pSection );
 		if ( nPort )
 		{
-			CHostCacheHostPtr pCached = HostCache.Gnutella2.Find( (IN_ADDR*)&nAddress );
+			CHostCacheHostPtr pCached = HostCache.Gnutella2.Find( (in_addr*)&nAddress );
 			if ( pCached != NULL && pCached->m_nKeyValue != 0 &&
-				 pCached->m_nKeyHost == Network.m_pHost.sin_addr.S_un.S_addr &&
+				 pCached->m_nKeyHost == Network.m_pHost.sin_addr.s_addr &&
 				 !pCached->IsIPv6KeyHost() )
 			{
 				CG2Packet* pAnswer = CG2Packet::New( G2_PACKET_QUERY_KEY_ANS, TRUE );
@@ -1446,13 +1447,13 @@ BOOL CG2Neighbour::OnQueryKeyReq(CG2Packet* pPacket)
 			CHostCacheHostPtr pCached = HostCache.Gnutella2.Find( &nAddressIPv6 );
 			if ( pCached != NULL && pCached->m_nKeyValue != 0 &&
 				pCached->IsIPv6KeyHost() &&
-				IN6_ADDR_EQUAL( &pCached->m_nKeyHostIPv6, &Network.m_pHostIPv6.sin6_addr ) )
+				IN6_ARE_ADDR_EQUAL( &pCached->m_nKeyHostIPv6, &Network.m_pHostIPv6.sin6_addr ) )
 			{
 				CG2Packet* pAnswer = CG2Packet::New( G2_PACKET_QUERY_KEY_ANS, TRUE );
 				pAnswer->WritePacket( G2_PACKET_QUERY_ADDRESS, 6 + 18 );
 				pAnswer->WriteLongLE( 0 );
 				pAnswer->WriteShortBE( 0 );
-				pAnswer->Write( &nAddressIPv6, sizeof( IN6_ADDR ) );
+				pAnswer->Write( &nAddressIPv6, sizeof( in6_addr ) );
 				pAnswer->WriteShortBE( nPortIPv6 );
 				pAnswer->WritePacket( G2_PACKET_QUERY_KEY, 4 );
 				pAnswer->WriteLongBE( pCached->m_nKeyValue );
@@ -1468,16 +1469,16 @@ BOOL CG2Neighbour::OnQueryKeyReq(CG2Packet* pPacket)
 	{
 		pRequest->WritePacket( G2_PACKET_SEND_ADDRESS, 4 + 16 );
 		pRequest->WriteLongLE( 0 );
-		pRequest->Write( &m_pHostIPv6, sizeof( IN6_ADDR ) );
+		pRequest->Write( &m_pHostIPv6, sizeof( in6_addr ) );
 	}
 	else
 	{
 		pRequest->WritePacket( G2_PACKET_SEND_ADDRESS, 4 );
-		pRequest->WriteLongLE( m_pHost.sin_addr.S_un.S_addr );
+		pRequest->WriteLongLE( m_pHost.sin_addr.s_addr );
 	}
 
 	if ( nPort )
-		Datagrams.Send( (IN_ADDR*)&nAddress, nPort, pRequest, TRUE, NULL, FALSE );
+		Datagrams.Send( (in_addr*)&nAddress, nPort, pRequest, TRUE, NULL, FALSE );
 	else
 		Datagrams.Send( &nAddressIPv6, nPortIPv6, pRequest, TRUE, NULL, FALSE );
 
@@ -1492,7 +1493,7 @@ BOOL CG2Neighbour::OnQueryKeyAns(CG2Packet* pPacket)
 	if ( ! pPacket->m_bCompound ) return TRUE;
 	if ( m_nNodeType != ntHub ) return TRUE;
 
-	IN6_ADDR nAddressIPv6 = IN6ADDR_ANY_INIT;
+	in6_addr nAddressIPv6 = IN6ADDR_ANY_INIT;
 	uint32_t nKey = 0, nAddress = 0;
 	uint16_t nPort = 0;
 
@@ -1512,9 +1513,9 @@ BOOL CG2Neighbour::OnQueryKeyAns(CG2Packet* pPacket)
 			nAddress	= pPacket->ReadLongLE();
 			nPort		= pPacket->ReadShortBE();
 		}
-		else if ( nType == G2_PACKET_QUERY_ADDRESS && nLength == sizeof( IN6_ADDR ) + 2 ) // IPv6
+		else if ( nType == G2_PACKET_QUERY_ADDRESS && nLength == sizeof( in6_addr ) + 2 ) // IPv6
 		{
-			pPacket->Read( &nAddressIPv6, sizeof( IN6_ADDR ) );
+			pPacket->Read( &nAddressIPv6, sizeof( in6_addr ) );
 			nPort		= pPacket->ReadShortBE();
 		}
 		else if ( nType == G2_PACKET_QUERY_CACHED )
@@ -1530,15 +1531,15 @@ BOOL CG2Neighbour::OnQueryKeyAns(CG2Packet* pPacket)
 	CHostCacheHostPtr pCache = NULL;
 
 	if ( nAddress )
-		pCache = HostCache.Gnutella2.Add( (IN_ADDR*)&nAddress, nPort, &m_pHost.sin_addr );
+		pCache = HostCache.Gnutella2.Add( (in_addr*)&nAddress, nPort, &m_pHost.sin_addr );
 	else
-		pCache = HostCache.Gnutella2.AddIPv6( (IN6_ADDR*)&nAddressIPv6, nPort, &m_pHostIPv6.sin6_addr );
+		pCache = HostCache.Gnutella2.AddIPv6( (in6_addr*)&nAddressIPv6, nPort, &m_pHostIPv6.sin6_addr );
 
 	if ( pCache != NULL )
 	{
 
 		std::wstring sAddress = pCache->IsIPv6Host() ? IPv6ToString( &nAddressIPv6 ) 
-			: WideFromAscii( inet_ntoa( *(IN_ADDR*)&nAddress ) );
+			: WideFromAscii( inet_ntoa( *(in_addr*)&nAddress ) );
 
 		if ( pCache->IsIPv6Host() )
 			pCache->SetKeyIPv6( nKey, &m_pHostIPv6.sin6_addr );
@@ -1581,7 +1582,7 @@ bool CG2Neighbour::OnPush(CG2Packet* pPacket)
 		uint16_t nPort		= pPacket->ReadShortBE();
 
 		// Check the security list to make sure the IP address isn't on it
-		if ( Security.IsDenied( (IN_ADDR*)&nAddress ) )
+		if ( Security.IsDenied( (in_addr*)&nAddress ) )
 		{
 			// Failed security check, ignore packet and return that it was handled
 			++m_nDropCount;
@@ -1591,8 +1592,8 @@ bool CG2Neighbour::OnPush(CG2Packet* pPacket)
 		// Check that remote client has a port number, isn't firewalled or using a
 		// reserved address
 		if ( !nPort
-			|| Network.IsFirewalledAddress( (IN_ADDR*)&nAddress )
-			|| Network.IsReserved( (IN_ADDR*)&nAddress ) )
+			|| Network.IsFirewalledAddress( (in_addr*)&nAddress )
+			|| Network.IsReserved( (in_addr*)&nAddress ) )
 		{
 			// Can't push open a connection, ignore packet and return that it was
 			// handled
@@ -1601,14 +1602,14 @@ bool CG2Neighbour::OnPush(CG2Packet* pPacket)
 		}
 
 		// Set up push connection
-		bConnected = Handshakes.PushTo( (IN_ADDR*)&nAddress, nPort );
+		bConnected = Handshakes.PushTo( (in_addr*)&nAddress, nPort );
 	}
 	
 	if( nLength == 18 || nLength == 6 + 18 )
 	{
 		// Get IPv6 address and port
-		IN6_ADDR nAddress	= IN6ADDR_ANY_INIT;
-		pPacket->Read( &nAddress, sizeof( IN6_ADDR ) );
+		in6_addr nAddress	= IN6ADDR_ANY_INIT;
+		pPacket->Read( &nAddress, sizeof( in6_addr ) );
 		uint16_t nPort		= pPacket->ReadShortBE();
 
 		// Check the security list to make sure the IP address isn't on it

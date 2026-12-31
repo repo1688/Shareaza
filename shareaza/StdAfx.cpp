@@ -3,7 +3,6 @@
 #pragma warning ( disable : 4986 )	// exception specification does not match previous declaration
 
 #include "StdAfx.h"
-#include <new.h>
 
 const wchar_t* protocolNames[] =
 {
@@ -71,27 +70,3 @@ UINT GetBestHashTableSize(UINT nCount)
 	const UINT value  = ( nCount + nCount / 5 );
 	return * std::lower_bound( primes, last, value, std::less< UINT >() );	// + 20%
 }
-
-// Disable exceptions if the memory allocation fails
-
-class NoThrowNew
-{
-public:
-	NoThrowNew() throw()
-	{
-		std::set_new_handler( &NoThrowNew::OutOfMemoryHandlerStd );
-		_set_new_handler( &NoThrowNew::OutOfMemoryHandler );
-	}
-
-private:
-	static void OutOfMemoryHandlerStd() throw()
-	{
-	}
-
-	static int32_t OutOfMemoryHandler(size_t /* nSize */) throw()
-	{
-		return 0;
-	}
-};
-
-NoThrowNew initNoThrowNew;

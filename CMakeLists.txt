@@ -63,7 +63,6 @@ endif()
   #target_link_libraries(main PRIVATE ZLIB::ZLIB)
     
 
-add_subdirectory(HashLib)
 #add_subdirectory(sdk)
 add_subdirectory(shareaza)
 #add_subdirectory(TorrentWizard)

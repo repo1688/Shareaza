@@ -357,18 +357,18 @@ void CSettings::Load()
 
 	// 程序只使用项目 AppData 目录作为唯一数据根目录（忽略注册表/历史路径设置）
 	std::wstring strAppData = GetShareazaAppDataPath();
-	CreateDirectory( strAppData.c_str(), NULL );
-	CreateDirectory( ( strAppData + L"\\Data" ).c_str(), NULL );
-	CreateDirectory( ( strAppData + L"\\Complete" ).c_str(), NULL );
-	CreateDirectory( ( strAppData + L"\\Incomplete" ).c_str(), NULL );
-	CreateDirectory( ( strAppData + L"\\Torrents" ).c_str(), NULL );
-	CreateDirectory( ( strAppData + L"\\Collections" ).c_str(), NULL );
+	CreateDirectory( strAppData.c_str());
+	CreateDirectory( RazaJoinPath( strAppData, L"Data" ).c_str());
+	CreateDirectory( RazaJoinPath( strAppData, L"Complete" ).c_str());
+	CreateDirectory( RazaJoinPath( strAppData, L"Incomplete" ).c_str());
+	CreateDirectory( RazaJoinPath( strAppData, L"Torrents" ).c_str());
+	CreateDirectory( RazaJoinPath( strAppData, L"Collections" ).c_str());
 
 	General.Path = strAppData;
 	General.UserPath = strAppData;
-	Downloads.IncompletePath = strAppData + L"\\Incomplete";
-	Downloads.CompletePath = strAppData + L"\\Complete";
-	Downloads.TorrentPath = strAppData + L"\\Torrents";
+	Downloads.IncompletePath = RazaJoinPath( strAppData, L"Incomplete" );
+	Downloads.CompletePath = RazaJoinPath( strAppData, L"Complete" );
+	Downloads.TorrentPath = RazaJoinPath( strAppData, L"Torrents" );
 
 	if ( ! ( StartsWith( BitTorrent.DefaultTracker, L"http://" ) ||
 			 StartsWith( BitTorrent.DefaultTracker, L"udp://" ) ) )

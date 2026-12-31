@@ -43,7 +43,7 @@ void CBuffer::Align()
 	assert( m_pMBlock + m_nRemoved == m_pBuffer );
 	if ( m_nRemoved > 0 )
 	{
-		MoveMemory( m_pMBlock, m_pBuffer, m_nLength );
+		std::memmove( m_pMBlock, m_pBuffer, m_nLength );
 		m_pBuffer = m_pMBlock;
 		m_nRemoved = 0;
 	}
@@ -61,7 +61,7 @@ void CBuffer::Add(const void* pData, const size_t nLength) throw()
 	if ( ! EnsureBuffer( nLength ) ) return;
 
 	// Copy the given memory into the end of the memory block
-	CopyMemory( m_pBuffer + m_nLength, pData, nLength );
+	std::memcpy( m_pBuffer + m_nLength, pData, nLength );
 
 	// Add the length of the new memory to the total length in the buffer
 	m_nLength += static_cast< uint32_t >( nLength );
@@ -80,13 +80,13 @@ void CBuffer::Insert(const uint32_t nOffset, const void* pData, const size_t nLe
 	if ( ! EnsureBuffer( nLength ) ) return;
 
 	// Cut the memory block sitting in the buffer in two, slicing it at offset and shifting that part forward nLength
-	MoveMemory(
+	std::memmove(
 		m_pBuffer + nOffset + nLength, // Destination is the offset plus the length of the memory block to insert
 		m_pBuffer + nOffset,           // Source is at the offset
 		m_nLength - nOffset );         // Length is the size of the memory block beyond the offset
 
 	// Now that there is nLength of free space in the buffer at nOffset, copy the given memory to fill it
-	CopyMemory(
+	std::memcpy(
 		m_pBuffer + nOffset, // Destination is at the offset in the buffer
 		pData,               // Source is the given pointer to the memory to insert
 		nLength );           // Length is the length of that memory
@@ -232,7 +232,7 @@ bool CBuffer::EnsureBuffer(const size_t nLength) throw()
 }
 
 // Convert Unicode text to ASCII and add it to the buffer
-void CBuffer::Print(const const wchar_t* pszText, const size_t nLength, const UINT nCodePage)
+void CBuffer::Print(const wchar_t* pszText, const size_t nLength, const UINT nCodePage)
 {
 	// primitive overflow protection (relevant for 64bit)
 	if ( nLength > INT_MAX ) return;
@@ -241,17 +241,14 @@ void CBuffer::Print(const const wchar_t* pszText, const size_t nLength, const UI
 	assert( pszText );
 	if ( pszText == NULL ) return;
 
-	// Find out the required buffer size, in bytes, for the translated string
-	int32_t nBytes = WideCharToMultiByte( nCodePage, 0, pszText,
-		static_cast< int32_t >( nLength ), NULL, 0, NULL, NULL );
+	( void )nCodePage;
+	const std::string sUtf8 = RazaUtf16ToUtf8( pszText, static_cast< int32_t >( nLength ) );
 
 	// Make sure the buffer is big enough for this, making it larger if necessary
-	if ( ! EnsureBuffer( nBytes ) ) return;
+	if ( ! EnsureBuffer( sUtf8.size() ) ) return;
 
-	// Convert the Unicode string into ASCII characters in the buffer
-	WideCharToMultiByte( nCodePage, 0, pszText, static_cast< int32_t >( nLength ),
-		(char*)( m_pBuffer + m_nLength ), nBytes, NULL, NULL );
-	m_nLength += nBytes;
+	std::memcpy( m_pBuffer + m_nLength, sUtf8.data(), sUtf8.size() );
+	m_nLength += sUtf8.size();
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -268,26 +265,8 @@ std::wstring CBuffer::ReadString(const size_t nBytes, const UINT nCodePage) cons
 	// Set nSource to whichever is smaller, the number of bytes in the buffer, or the number we can look at there
 	int32_t nSource = (int32_t)( nBytes < m_nLength ? nBytes : m_nLength );
 
-	// Find out how many wide characters a buffer must be able to hold to convert this text to Unicode, null terminator not included
-	int32_t nLength = MultiByteToWideChar( // If the bytes "hello" are in the buffer, and nSource is 5, nLength will be 5 also
-		nCodePage,                     // Code page to use, CP_ACP ANSI code page for ASCII text, the default
-		0,                             // No special options about difficult to translate characters
-		(const char*)m_pBuffer,             // Use the start of this buffer as the source, where the ASCII text is
-		nSource,                       // Convert this number of bytes there
-		NULL,                          // No output buffer, we want to find out how long one must be
-		0 );
-
-	// Convert the ASCII characters at the start of this buffer to Unicode
-	MultiByteToWideChar(          // Convert ASCII text to Unicode
-		nCodePage,                // Code page to use, CP_ACP ANSI code page for ASCII text, the default
-		0,                        // No special options about difficult to translate characters
-		(const char*)m_pBuffer,        // Use the start of this buffer as the source, where the ASCII text is
-		nSource,                  // Convert this number of bytes there
-		( str.resize( std::max( size_t( nLength ), str.size() ) ), &str[0] ), // Get direct access to the memory buffer for the string object, telling it to be able to hold nLength characters
-		nLength );                // Size of the buffer in wide characters
-
-	// Release our direct manipulation of the string's buffer
-	str.resize( nLength ); // Tell it how many wide characters we wrote there, null terminator not included
+	( void )nCodePage;
+	str = RazaUtf8ToUtf16( (const char*)m_pBuffer, nSource, false );
 
 	// Return the string
 	return str;
@@ -301,7 +280,7 @@ BOOL CBuffer::Read(void* pData, const size_t nLength) throw()
 	if ( nLength > m_nLength )
 		return FALSE;
 
-	CopyMemory( pData, m_pBuffer, nLength );
+	std::memcpy( pData, m_pBuffer, nLength );
 	Remove( nLength );
 
 	return TRUE;
@@ -310,7 +289,7 @@ BOOL CBuffer::Read(void* pData, const size_t nLength) throw()
 ///////////////////////////////////////////////////////////////////////////////
 // CBuffer read line helper
 
-// Takes access to a string, default peek false to move a line from the buffer to the string, and default CP_ACP to read ASCII text
+// Takes access to a string, default peek false to move a line from the buffer to the string, and default RazaEncodingAnsi to read ASCII text
 // Looks for bytes like "line\r\n" in the buffer, and moves them from the buffer to the string, throwing away the "\r\n" part
 // Returns true if a line was found and moved from the buffer to the string, false if there isn't a '\n' in the buffer right now
 BOOL CBuffer::ReadLine(std::wstring& strLine, BOOL bPeek)

@@ -65,7 +65,7 @@ public:
 	class CBTTracker
 	{
 	public:
-		CBTTracker(const wchar_t* szAddress = NULL, INT nTier = 0);
+		CBTTracker(const wchar_t* szAddress = NULL, int nTier = 0);
 		CBTTracker(const CBTTracker& oSource);
 		CBTTracker& Assign(const CBTTracker& oSource);
 
@@ -77,8 +77,8 @@ public:
 		uint64_t		m_tLastSuccess;
 		uint64_t		m_tNextTry;
 		uint32_t		m_nFailures;
-		INT			m_nTier;
-		INT			m_nType;
+		int			m_nTier;
+		int			m_nType;
 
 
 		friend class CBTInfo;
@@ -86,8 +86,8 @@ public:
 
 // Attributes
 public:
-	StringList m_sURLs;				// Add sources from torrents - DWK
-	StringList	m_oNodes;				// DHT nodes list
+	std::list< std::wstring > m_sURLs;				// Add sources from torrents - DWK
+	std::list< std::wstring >	m_oNodes;				// DHT nodes list
 	uint32_t		m_nBlockSize;
 	uint32_t		m_nBlockCount;
 	Hashes::BtPureHash* m_pBlockBTH;
@@ -107,7 +107,7 @@ private:
 	int32_t			m_nTrackerIndex;		// The tracker we are currently using
 	int32_t			m_nTrackerMode;			// The current tracker situation
 	bool		m_bEncodingError;		// Torrent has encoding errors
-	CSHA		m_pTestSHA1;
+	RazaDigestStream	m_pTestSHA1{ RazaSha1Digest() };
 	uint32_t		m_nTestByte;
 	CBuffer		m_pSource;
 	uint32_t		m_nInfoStart;

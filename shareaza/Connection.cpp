@@ -32,12 +32,12 @@ CConnection::CConnection(PROTOCOLID nProtocol)
 	, m_bTLSHandshaked		( FALSE )
 	, m_bTLSClientStart		( FALSE )
 {
-	ZeroMemory( &m_pHost, sizeof( m_pHost ) );
+	std::memset( &m_pHost, 0,  sizeof( m_pHost ) );
 	m_pHost.sin_family = AF_INET;
-	ZeroMemory( &m_pHostIPv6, sizeof( m_pHostIPv6 ) );
+	std::memset( &m_pHostIPv6, 0,  sizeof( m_pHostIPv6 ) );
 	m_pHostIPv6.sin6_family = AF_INET6;
-	ZeroMemory( &m_mInput, sizeof( m_mInput ) );
-	ZeroMemory( &m_mOutput, sizeof( m_mOutput ) );
+	std::memset( &m_mInput, 0,  sizeof( m_mInput ) );
+	std::memset( &m_mOutput, 0,  sizeof( m_mOutput ) );
 	m_pInputSection = new std::recursive_mutex();
 	m_pOutputSection = new std::recursive_mutex();
 }
@@ -93,8 +93,8 @@ void CConnection::AttachTo(CConnection* pConnection)
 	pConnection->m_pOutput	= NULL;
 
 	// Zero the memory of the input and output TCPBandwidthMeter objects
-	ZeroMemory( &pConnection->m_mInput, sizeof( m_mInput ) );
-	ZeroMemory( &pConnection->m_mOutput, sizeof( m_mOutput ) );
+	std::memset( &pConnection->m_mInput, 0,  sizeof( m_mInput ) );
+	std::memset( &pConnection->m_mOutput, 0,  sizeof( m_mOutput ) );
 }
 
 // Delete this CConnection object
@@ -124,15 +124,15 @@ void CConnection::LogOutgoing()
 // CConnection connect to
 
 // Connect this CConnection object to a remote computer on the Internet
-// Takes pHost, a pointer to a SOCKADDR_IN structure, which is MFC's way of holding an IP address and port number
+// Takes pHost, a pointer to a sockaddr_in structure, which is MFC's way of holding an IP address and port number
 // Returns true if connected
-BOOL CConnection::ConnectTo(const SOCKADDR_IN* pHost)
+BOOL CConnection::ConnectTo(const sockaddr_in* pHost)
 {
 	// Call the next ConnectTo method, and return the result
 	return ConnectTo( &pHost->sin_addr, htons( pHost->sin_port ) );
 }
 
-BOOL CConnection::ConnectTo(const SOCKADDR_IN6* pHost)
+BOOL CConnection::ConnectTo(const sockaddr_in6* pHost)
 {
 	// Call the next ConnectTo method, and return the result
 	return ConnectTo( &pHost->sin6_addr, htons( pHost->sin6_port ) );
@@ -141,7 +141,7 @@ BOOL CConnection::ConnectTo(const SOCKADDR_IN6* pHost)
 // Connect this CConnection object to a remote computer on the Internet
 // Takes pAddress, a Windows Sockets structure that holds an IP address, and takes the port number seprately
 // Returns true if connected
-BOOL CConnection::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
+BOOL CConnection::ConnectTo(const in_addr* pAddress, uint16_t nPort)
 {
 	// Make sure the socket isn't already connected somehow
 	if ( IsValid() )
@@ -151,8 +151,8 @@ BOOL CConnection::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 	if ( pAddress == NULL || nPort == 0 )
 		return FALSE;
 
-	// S_un.S_addr is the IP as a single unsigned 4-byte long
-	if ( pAddress->S_un.S_addr == 0 )
+	// s_addr is the IP as a single unsigned 4-byte long
+	if ( pAddress->s_addr == 0 )
 		return FALSE;
 
 	// The IP address is in the security list of government and corporate addresses we want to avoid
@@ -162,11 +162,11 @@ BOOL CConnection::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 		return FALSE;
 	}
 
-	// The IN_ADDR structure we just got passed isn't the same as the one already stored in this object
+	// The in_addr structure we just got passed isn't the same as the one already stored in this object
 	if ( pAddress != &m_pHost.sin_addr )
 	{
-		// Zero the memory of the entire SOCKADDR_IN structure m_pHost, and then copy in the sin_addr part
-		ZeroMemory( &m_pHost, sizeof(m_pHost) );
+		// Zero the memory of the entire sockaddr_in structure m_pHost, and then copy in the sin_addr part
+		std::memset( &m_pHost, 0,  sizeof(m_pHost) );
 		m_pHost.sin_addr = *pAddress;
 	}
 
@@ -199,18 +199,18 @@ BOOL CConnection::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 	// If the OutHost string in connection settings has an IP address written in it
 	if ( Settings.Connection.OutHost.length() )
 	{
-		// Read the text and copy the IP address and port into a new local MFC SOCKADDR_IN structure called pOutgoing
-		SOCKADDR_IN pOutgoing;
+		// Read the text and copy the IP address and port into a new local MFC sockaddr_in structure called pOutgoing
+		sockaddr_in pOutgoing;
 		Network.Resolve( Settings.Connection.OutHost.c_str(), 0, &pOutgoing );
 
 		// S_addr is the IP address as a single long number, if it's not zero
-		if ( pOutgoing.sin_addr.S_un.S_addr )
+		if ( pOutgoing.sin_addr.s_addr )
 		{
 			// Call bind in Windows Sockets to associate the local address with the socket
 			bind(
 				m_hSocket,				// Our socket
-				(SOCKADDR*)&pOutgoing,	// The IP address this computer appears to have on the Internet (do)
-				sizeof(SOCKADDR_IN) );	// Tell bind how many bytes it can read at the pointer
+				(sockaddr*)&pOutgoing,	// The IP address this computer appears to have on the Internet (do)
+				sizeof(sockaddr_in) );	// Tell bind how many bytes it can read at the pointer
 		}
 	}
 
@@ -219,8 +219,8 @@ BOOL CConnection::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 	// Try to connect to the remote computer
 	if ( RazaConnect(
 		m_hSocket,					// Our socket
-		(SOCKADDR*)&m_pHost,		// The remote IP address and port number
-		sizeof(SOCKADDR_IN)		// How many bytes the function can read
+		(sockaddr*)&m_pHost,		// The remote IP address and port number
+		sizeof(sockaddr_in)		// How many bytes the function can read
 		) )	// No advanced features
 	{
 		// If no error occurs, RazaConnect returns 0, so if we're here an error happened
@@ -247,7 +247,7 @@ BOOL CConnection::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 	return TRUE;
 }
 
-BOOL CConnection::ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort)
+BOOL CConnection::ConnectTo(const in6_addr* pAddress, uint16_t nPort)
 {
 	if ( IsValid() )
 		return FALSE;
@@ -256,11 +256,11 @@ BOOL CConnection::ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort)
 	if ( pAddress == NULL || nPort == 0 )
 		return FALSE;
 
-	// The IN_ADDR structure we just got passed isn't the same as the one already stored in this object
+	// The in_addr structure we just got passed isn't the same as the one already stored in this object
 	if ( pAddress != &m_pHostIPv6.sin6_addr )
 	{
-		// Zero the memory of the entire SOCKADDR_IN structure m_pHost, and then copy in the sin_addr part
-		ZeroMemory( &m_pHostIPv6, sizeof(m_pHostIPv6) );
+		// Zero the memory of the entire sockaddr_in structure m_pHost, and then copy in the sin_addr part
+		std::memset( &m_pHostIPv6, 0,  sizeof(m_pHostIPv6) );
 		m_pHostIPv6.sin6_addr = *pAddress;
 	}
 
@@ -294,8 +294,8 @@ BOOL CConnection::ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort)
 	// Try to connect to the remote computer
 	if ( RazaConnect(
 		m_hSocket,					// Our socket
-		(SOCKADDR*)&m_pHostIPv6,		// The remote IP address and port number
-		sizeof(SOCKADDR_IN6)		// How many bytes the function can read
+		(sockaddr*)&m_pHostIPv6,		// The remote IP address and port number
+		sizeof(sockaddr_in6)		// How many bytes the function can read
 		) )	// No advanced features
 	{
 		// If no error occurs, RazaConnect returns 0, so if we're here an error happened
@@ -322,7 +322,7 @@ BOOL CConnection::ConnectTo(const IN6_ADDR* pAddress, uint16_t nPort)
 	return TRUE;
 }
 
-BOOL CConnection::SSLConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
+BOOL CConnection::SSLConnectTo(const in_addr* pAddress, uint16_t nPort)
 {
 	// Make sure the socket isn't already connected somehow
 	if (IsValid())
@@ -332,8 +332,8 @@ BOOL CConnection::SSLConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 	if (pAddress == NULL || nPort == 0)
 		return FALSE;
 
-	// S_un.S_addr is the IP as a single unsigned 4-byte long
-	if (pAddress->S_un.S_addr == 0)
+	// s_addr is the IP as a single unsigned 4-byte long
+	if (pAddress->s_addr == 0)
 		return FALSE;
 
 	// The IP address is in the security list of government and corporate addresses we want to avoid
@@ -343,11 +343,11 @@ BOOL CConnection::SSLConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 		return FALSE;
 	}
 
-	// The IN_ADDR structure we just got passed isn't the same as the one already stored in this object
+	// The in_addr structure we just got passed isn't the same as the one already stored in this object
 	if (pAddress != &m_pHost.sin_addr)
 	{
-		// Zero the memory of the entire SOCKADDR_IN structure m_pHost, and then copy in the sin_addr part
-		ZeroMemory(&m_pHost, sizeof(m_pHost));
+		// Zero the memory of the entire sockaddr_in structure m_pHost, and then copy in the sin_addr part
+		std::memset(&m_pHost, 0,  sizeof(m_pHost));
 		m_pHost.sin_addr = *pAddress;
 	}
 
@@ -378,18 +378,18 @@ BOOL CConnection::SSLConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 	// If the OutHost string in connection settings has an IP address written in it
 	if (Settings.Connection.OutHost.length())
 	{
-		// Read the text and copy the IP address and port into a new local MFC SOCKADDR_IN structure called pOutgoing
-		SOCKADDR_IN pOutgoing;
+		// Read the text and copy the IP address and port into a new local MFC sockaddr_in structure called pOutgoing
+		sockaddr_in pOutgoing;
 		Network.Resolve(Settings.Connection.OutHost.c_str(), 0, &pOutgoing);
 
 		// S_addr is the IP address as a single long number, if it's not zero
-		if (pOutgoing.sin_addr.S_un.S_addr)
+		if (pOutgoing.sin_addr.s_addr)
 		{
 			// Call bind in Windows Sockets to associate the local address with the socket
 			bind(
 				m_hSocket,				// Our socket
-				(SOCKADDR*)&pOutgoing,	// The IP address this computer appears to have on the Internet (do)
-				sizeof(SOCKADDR_IN));	// Tell bind how many bytes it can read at the pointer
+				(sockaddr*)&pOutgoing,	// The IP address this computer appears to have on the Internet (do)
+				sizeof(sockaddr_in));	// Tell bind how many bytes it can read at the pointer
 		}
 	}
 
@@ -398,8 +398,8 @@ BOOL CConnection::SSLConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 	// Try to connect to the remote computer
 	if (RazaConnect(
 		m_hSocket,					// Our socket
-		(SOCKADDR*)&m_pHost,		// The remote IP address and port number
-		sizeof(SOCKADDR_IN)		// How many bytes the function can read
+		(sockaddr*)&m_pHost,		// The remote IP address and port number
+		sizeof(sockaddr_in)		// How many bytes the function can read
 		))	// No advanced features
 	{
 		// If no error occurs, RazaConnect returns 0, so if we're here an error happened
@@ -512,7 +512,7 @@ BOOL CConnection::StartTLS()
 		return FALSE;
 }
 
-BOOL CConnection::SSLConnectTo(const IN6_ADDR* pAddress, uint16_t nPort)
+BOOL CConnection::SSLConnectTo(const in6_addr* pAddress, uint16_t nPort)
 {
 	//TODO: make it ready for IPV6
 	if (IsValid())
@@ -522,11 +522,11 @@ BOOL CConnection::SSLConnectTo(const IN6_ADDR* pAddress, uint16_t nPort)
 	if (pAddress == NULL || nPort == 0)
 		return FALSE;
 
-	// The IN_ADDR structure we just got passed isn't the same as the one already stored in this object
+	// The in_addr structure we just got passed isn't the same as the one already stored in this object
 	if (pAddress != &m_pHostIPv6.sin6_addr)
 	{
-		// Zero the memory of the entire SOCKADDR_IN structure m_pHost, and then copy in the sin_addr part
-		ZeroMemory(&m_pHostIPv6, sizeof(m_pHostIPv6));
+		// Zero the memory of the entire sockaddr_in structure m_pHost, and then copy in the sin_addr part
+		std::memset(&m_pHostIPv6, 0,  sizeof(m_pHostIPv6));
 		m_pHostIPv6.sin6_addr = *pAddress;
 	}
 
@@ -560,8 +560,8 @@ BOOL CConnection::SSLConnectTo(const IN6_ADDR* pAddress, uint16_t nPort)
 	// Try to connect to the remote computer
 	if (RazaConnect(
 		m_hSocket,					// Our socket
-		(SOCKADDR*)&m_pHostIPv6,		// The remote IP address and port number
-		sizeof(SOCKADDR_IN6)		// How many bytes the function can read
+		(sockaddr*)&m_pHostIPv6,		// The remote IP address and port number
+		sizeof(sockaddr_in6)		// How many bytes the function can read
 		))	// No advanced features
 	{
 		// If no error occurs, RazaConnect returns 0, so if we're here an error happened
@@ -593,7 +593,7 @@ BOOL CConnection::SSLConnectTo(const IN6_ADDR* pAddress, uint16_t nPort)
 
 // Called when a remote computer wants to connect to us
 // When WSAAccept accepted the connection, it created a new socket hSocket for it and wrote the remote IP in pHost
-void CConnection::AcceptFrom(SOCKET hSocket, SOCKADDR_IN* pHost)
+void CConnection::AcceptFrom(SOCKET hSocket, sockaddr_in* pHost)
 {
 	// Make sure the newly accepted socket is valid
 	assert( ! IsValid() );
@@ -619,7 +619,7 @@ void CConnection::AcceptFrom(SOCKET hSocket, SOCKADDR_IN* pHost)
 	// Record one more incoming connection in the statistics
 }
 
-void CConnection::AcceptFrom(SOCKET hSocket, SOCKADDR_IN6* pHost)
+void CConnection::AcceptFrom(SOCKET hSocket, sockaddr_in6* pHost)
 {
 	// Make sure the newly accepted socket is valid
 	assert( ! IsValid() );
@@ -700,7 +700,7 @@ void CConnection::DelayClose(const wchar_t* pszReason)
 	}
 
 	// Disable incoming data
-	shutdown( m_hSocket, SD_RECEIVE );
+	shutdown( m_hSocket, RazaShutRd );
 
 	if ( ! m_bInitiated )
 		// Prolong ban (if any) for income connection
@@ -730,13 +730,13 @@ BOOL CConnection::DoRun()
 	{
 		fd_set writefds = {};
 		FD_SET( m_hSocket, &writefds );
-		const timeval tvZero = { 0, 0 };
+		timeval tvZero = { 0, 0 };
 		const int nReady = select( RazaSelectNfds( m_hSocket ), NULL, &writefds, NULL, &tvZero );
 		if ( nReady == 0 )
 			return TRUE;	// Still connecting
 
 		int nErr = 0;
-		int nLen = sizeof( nErr );
+		RazaSockLen nLen = sizeof( nErr );
 		if ( nReady < 0 || getsockopt( m_hSocket, SOL_SOCKET, SO_ERROR, (char*)&nErr, &nLen ) != 0 || nErr != 0 )
 		{
 			OnDropped();
@@ -831,7 +831,7 @@ BOOL CConnection::OnRun()
 // libuv keeps reporting AFD_POLL_DISCONNECT / AFD_POLL_SEND and spins the loop.
 static bool IsFatalSocketError( int nError )
 {
-	return nError != RazaSockWouldBlock && nError != WSAEINTR &&
+	return nError != RazaSockWouldBlock && nError != RazaSockIntr &&
 		nError != RazaSockInProgress && nError != RazaSockNoBufs;
 }
 

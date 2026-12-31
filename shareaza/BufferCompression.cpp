@@ -105,7 +105,7 @@ BOOL Ungzip( CBuffer& buffer )
 			return FALSE;
 
 		z_stream oStream;
-		ZeroMemory( &oStream, sizeof( z_stream ) );
+		std::memset( &oStream, 0,  sizeof( z_stream ) );
 		if ( Z_OK != inflateInit2( &oStream, -MAX_WBITS ) )
 			return FALSE;
 
@@ -147,7 +147,7 @@ bool InflateStreamTo( CBuffer& input, CBuffer& output, z_streamp& pStream, BOOL*
 	if ( ! pStream )
 	{
 		pStream = new z_stream;
-		ZeroMemory( pStream, sizeof( z_stream ) );
+		std::memset( pStream, 0,  sizeof( z_stream ) );
 		if ( inflateInit( pStream ) != Z_OK )
 		{
 			delete pStream;

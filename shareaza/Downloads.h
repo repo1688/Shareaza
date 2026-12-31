@@ -57,7 +57,7 @@ public:
 	BOOL		Check(CDownloadSource* pSource) const;
 	BOOL		Move(CDownload* pDownload, int32_t nDelta);
 	BOOL		Reorder(CDownload* pDownload, CDownload* pBefore);
-	QWORD		GetAmountDownloadedFrom(IN_ADDR* pAddress);
+	QWORD		GetAmountDownloadedFrom(in_addr* pAddress);
 
 	CDownload*	FindBySDName(const std::wstring& sSDName) const;
 	CDownload*	FindByPath(const std::wstring& sPath) const;
@@ -83,13 +83,13 @@ public:
 	// Rename, delete or release downloading file.
 	// pszTarget == 0 - delete file; pszTarget == 1 - release file.
 	void		OnRename(const wchar_t* pszSource, const wchar_t* pszTarget);
-	void		SetPerHostLimit(IN_ADDR* pAddress, uint32_t nLimit);
+	void		SetPerHostLimit(in_addr* pAddress, uint32_t nLimit);
 	BOOL		IsSpaceAvailable(QWORD nVolume, int32_t nPath = dlPathNull);
 
 	void		UpdateAllows();
 	bool		AllowMoreDownloads() const;
 	bool		AllowMoreTransfers() const;
-	bool		AllowMoreTransfers(IN_ADDR* pAdress, bool bFirstAttempt = false) const;
+	bool		AllowMoreTransfers(in_addr* pAdress, bool bFirstAttempt = false) const;
 	void		Remove(CDownload* pDownload);
 
 	const std::list< CDownload* >& GetList() const;

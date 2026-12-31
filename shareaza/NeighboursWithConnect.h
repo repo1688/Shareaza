@@ -21,8 +21,8 @@ public:
 	uint32_t BandwidthOut() const { return m_nBandwidthOut; }
 
 	// Connect to a computer at an IP address, and accept a connection from a computer that has connected to us
-	CNeighbour* ConnectTo(const IN_ADDR& pAddress, uint16_t nPort, PROTOCOLID nProtocol, BOOL bAutomatic = FALSE, BOOL bNoUltraPeer = FALSE);
-	CNeighbour* ConnectTo(const IN6_ADDR& pAddress, uint16_t nPort, PROTOCOLID nProtocol, BOOL bAutomatic = FALSE, BOOL bNoUltraPeer = FALSE);
+	CNeighbour* ConnectTo(const in_addr& pAddress, uint16_t nPort, PROTOCOLID nProtocol, BOOL bAutomatic = FALSE, BOOL bNoUltraPeer = FALSE);
+	CNeighbour* ConnectTo(const in6_addr& pAddress, uint16_t nPort, PROTOCOLID nProtocol, BOOL bAutomatic = FALSE, BOOL bNoUltraPeer = FALSE);
 	
 	BOOL OnAccept(CConnection* pConnection);
 

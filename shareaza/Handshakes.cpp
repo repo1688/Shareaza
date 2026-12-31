@@ -60,7 +60,7 @@ BOOL CHandshakes::Listen()
 	Verify( setsockopt( m_hSocket, IPPROTO_TCP, TCP_NODELAY, "\x01", 1) == 0 );
 
 	// Get our computer's Internet IP address and port number from the network object
-	SOCKADDR_IN saHost = Network.m_pHost; // This is the address of our computer as visible to remote computers on the Internet
+	sockaddr_in saHost = Network.m_pHost; // This is the address of our computer as visible to remote computers on the Internet
 
 	// If the program connection settings disallow binding, zero the 4 bytes of the IP address
 	if ( ! Settings.Connection.InBind )
@@ -72,7 +72,7 @@ BOOL CHandshakes::Listen()
 	}
 
 	// First attempt to bind socket
-	if ( bind( m_hSocket, (SOCKADDR*)&saHost, sizeof( saHost ) ) != 0 )
+	if ( bind( m_hSocket, (sockaddr*)&saHost, sizeof( saHost ) ) != 0 )
 	{
 
 		if ( saHost.sin_addr.s_addr == INADDR_ANY )
@@ -80,7 +80,7 @@ BOOL CHandshakes::Listen()
 
 		// Second attempt to bind socket
 		saHost.sin_addr.s_addr = INADDR_ANY;
-		if ( bind( m_hSocket, (SOCKADDR*)&saHost, sizeof( saHost ) ) != 0 )
+		if ( bind( m_hSocket, (sockaddr*)&saHost, sizeof( saHost ) ) != 0 )
 		{
 			return FALSE;
 		}
@@ -111,12 +111,12 @@ BOOL CHandshakes::ListenIPv6()
 	if ( m_hSocketIPv6 == INVALID_SOCKET )
 		return FALSE;
 
-	SOCKADDR_IN6 saHost = { AF_INET6 };
+	sockaddr_in6 saHost = { AF_INET6 };
 	saHost.sin6_port = Network.m_pHostIPv6.sin6_port = Network.m_pHost.sin_port;
 	
 	setsockopt( m_hSocketIPv6, IPPROTO_TCP, TCP_NODELAY, "\x01", 1);
 
-	if ( bind( m_hSocketIPv6, (SOCKADDR*)&saHost, sizeof( saHost ) ) != 0 )
+	if ( bind( m_hSocketIPv6, (sockaddr*)&saHost, sizeof( saHost ) ) != 0 )
 		return FALSE;
 
 	// libuv-backed readiness for IPv6 listen socket
@@ -162,7 +162,7 @@ void CHandshakes::Disconnect()
 // Takes an IP address and port number, and the Gnutella index (do)
 // Connects to the remote computer, and makes a CHandshake object about it in m_pList
 // Returns true if the connection is made, false if we couldn't connect
-BOOL CHandshakes::PushTo(IN_ADDR* pAddress, uint16_t nPort, uint32_t nIndex)
+BOOL CHandshakes::PushTo(in_addr* pAddress, uint16_t nPort, uint32_t nIndex)
 {
 	std::unique_lock< decltype(Transfers.m_pSection) > pLock1( Transfers.m_pSection, std::defer_lock );
 	if ( pLock1.try_lock_for( std::chrono::milliseconds(250) ) && Uploads.AllowMoreTo( pAddress ) )
@@ -185,7 +185,7 @@ BOOL CHandshakes::PushTo(IN_ADDR* pAddress, uint16_t nPort, uint32_t nIndex)
 	return FALSE;
 }
 
-BOOL CHandshakes::PushTo(IN6_ADDR* pAddress, uint16_t nPort, uint32_t nIndex)
+BOOL CHandshakes::PushTo(in6_addr* pAddress, uint16_t nPort, uint32_t nIndex)
 {
 	std::unique_lock< decltype(Transfers.m_pSection) > pLock1( Transfers.m_pSection, std::defer_lock );
 	if ( pLock1.try_lock_for( std::chrono::milliseconds(250) ) && Uploads.AllowMoreTo( pAddress ) )
@@ -214,7 +214,7 @@ BOOL CHandshakes::PushTo(IN6_ADDR* pAddress, uint16_t nPort, uint32_t nIndex)
 // Takes an IP address
 // Searches the list of handshake objects to see if we are connected to it
 // Returns true if its in the list, false if we couldn't find it
-BOOL CHandshakes::IsConnectedTo(const IN_ADDR* pAddress) const
+BOOL CHandshakes::IsConnectedTo(const in_addr* pAddress) const
 {
 	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 
@@ -222,7 +222,7 @@ BOOL CHandshakes::IsConnectedTo(const IN_ADDR* pAddress) const
 	{
 
 		// If the IP address in the list handshake object matches the one given this method, we've found it
-		if ( pHandshake->m_pHost.sin_addr.S_un.S_addr == pAddress->S_un.S_addr )
+		if ( pHandshake->m_pHost.sin_addr.s_addr == pAddress->s_addr )
 			return TRUE;
 	}
 
@@ -230,7 +230,7 @@ BOOL CHandshakes::IsConnectedTo(const IN_ADDR* pAddress) const
 	return FALSE;
 }
 
-BOOL CHandshakes::IsConnectedTo(const IN6_ADDR* pAddress) const
+BOOL CHandshakes::IsConnectedTo(const in6_addr* pAddress) const
 {
 	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 
@@ -238,7 +238,7 @@ BOOL CHandshakes::IsConnectedTo(const IN6_ADDR* pAddress) const
 	{
 
 		// If the IP address in the list handshake object matches the one given this method, we've found it
-		if ( IN6_ADDR_EQUAL( &pHandshake->m_pHostIPv6.sin6_addr, pAddress ) )
+		if ( IN6_ARE_ADDR_EQUAL( &pHandshake->m_pHostIPv6.sin6_addr, pAddress ) )
 			return TRUE;
 	}
 
@@ -327,7 +327,7 @@ void CHandshakes::RunHandshakes()
 // Returns true or false if we accepted the connection
 BOOL CHandshakes::AcceptConnection()
 {
-	SOCKADDR_IN pHost = { AF_INET };
+	sockaddr_in pHost = { AF_INET };
 	SOCKET hSocket = CNetwork::AcceptSocket( m_hSocket, &pHost );
 	if ( hSocket == INVALID_SOCKET )
 		return FALSE;
@@ -357,7 +357,7 @@ BOOL CHandshakes::AcceptConnection()
 
 BOOL CHandshakes::AcceptConnectionIPv6()
 {
-	SOCKADDR_IN6 pHost = { AF_INET6 };
+	sockaddr_in6 pHost = { AF_INET6 };
 	SOCKET hSocket = CNetwork::AcceptSocket( m_hSocketIPv6, &pHost );
 	if ( hSocket == INVALID_SOCKET )
 		return FALSE;
@@ -375,10 +375,10 @@ BOOL CHandshakes::AcceptConnectionIPv6()
 	{
 		Add( pHandshake );
 
-		SOCKADDR_IN6 pAddress;
-		int32_t nSockLen = sizeof( pAddress );
+		sockaddr_in6 pAddress;
+		RazaSockLen nSockLen = sizeof( pAddress );
 
-		if ( getsockname( hSocket, (SOCKADDR*)&pAddress, &nSockLen ) != 0 )
+		if ( getsockname( hSocket, (sockaddr*)&pAddress, &nSockLen ) != 0 )
 			return TRUE;
 
 		Network.AcquireLocalAddress( hSocket, false, NULL, &pHost.sin6_addr );
@@ -388,38 +388,6 @@ BOOL CHandshakes::AcceptConnectionIPv6()
 
 	return FALSE;
 }
-
-//////////////////////////////////////////////////////////////////////
-// CHandshakes inbound connection security check callback
-
-#if defined(_WIN32)
-// WSAAccept condition callback: reject unknown or denied peer addresses.
-int32_t CALLBACK CHandshakes::AcceptCheck(IN LPWSABUF lpCallerId,
-	IN LPWSABUF /*lpCallerData*/, IN OUT LPQOS /*lpSQOS*/, IN OUT LPQOS /*lpGQOS*/,
-	IN LPWSABUF /*lpCalleeId*/, IN LPWSABUF /*lpCalleeData*/, OUT GROUP FAR * /*g*/,
-	IN DWORD_PTR /*dwCallbackData*/)
-{
-	if ( lpCallerId == NULL || lpCallerId->buf == NULL ||
-		 lpCallerId->len < sizeof(SOCKADDR_IN) )
-		return CF_REJECT;
-
-	const SOCKADDR* pSockAddr = (const SOCKADDR*)lpCallerId->buf;
-	if ( pSockAddr->sa_family == AF_INET6 && lpCallerId->len >= sizeof(SOCKADDR_IN6) )
-	{
-		const SOCKADDR_IN6* pHost6 = (const SOCKADDR_IN6*)pSockAddr;
-		if ( Security.IsDenied( &pHost6->sin6_addr ) )
-			return CF_REJECT;
-	}
-	else
-	{
-		const SOCKADDR_IN* pHost = (const SOCKADDR_IN*)pSockAddr;
-		if ( Security.IsDenied( &pHost->sin_addr ) )
-			return CF_REJECT;
-	}
-
-	return CF_ACCEPT;
-}
-#endif
 
 //////////////////////////////////////////////////////////////////////
 // CHandshakes update stable state

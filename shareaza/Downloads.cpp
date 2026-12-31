@@ -372,7 +372,7 @@ CDownload* CDownloads::FindBySDName(const std::wstring& sSDName) const
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
 		CDownload* pDownload = *it++;
-		if ( RazaStrICmp( sSDName.c_str(), PathFindFileName( pDownload->m_sPath.c_str() ) ) == 0 )
+		if ( RazaStrICmp( sSDName.c_str(), RazaPathFindFileName( pDownload->m_sPath.c_str() ) ) == 0 )
 			return pDownload;
 	}
 	return NULL;
@@ -520,7 +520,7 @@ uint32_t CDownloads::GetFreeSID()
 {
 	for ( ;; )
 	{
-		uint32_t nSerID = GetRandomNum( 0u, _UI32_MAX );
+		uint32_t nSerID = GetRandomNum( 0u, std::numeric_limits<uint32_t>::max() );
 		for ( auto it = m_pList.begin(); it != m_pList.end(); )
 		{
 			CDownload* pDownload = *it++;
@@ -597,7 +597,7 @@ BOOL CDownloads::Reorder(CDownload* pDownload, CDownload* pBefore)
 //////////////////////////////////////////////////////////////////////
 // CDownloads find amount downloaded from a user
 
-QWORD CDownloads::GetAmountDownloadedFrom(IN_ADDR* pAddress)
+QWORD CDownloads::GetAmountDownloadedFrom(in_addr* pAddress)
 {
 	QWORD nTotal = 0;
 
@@ -651,7 +651,7 @@ bool CDownloads::AllowMoreTransfers() const
 	return m_bAllowMoreTransfers;
 }
 
-bool CDownloads::AllowMoreTransfers(IN_ADDR* pAddress, bool bFirstAttempt) const
+bool CDownloads::AllowMoreTransfers(in_addr* pAddress, bool bFirstAttempt) const
 {
 	uint32_t nCount = 0, nLimit = 0;
 
@@ -668,7 +668,7 @@ bool CDownloads::AllowMoreTransfers(IN_ADDR* pAddress, bool bFirstAttempt) const
 	}
 	else
 	{
-		auto it = m_pHostLimits.find( pAddress->S_un.S_addr );
+		auto it = m_pHostLimits.find( pAddress->s_addr );
 		if ( it != m_pHostLimits.end() ) nLimit = it->second;
 	}
 
@@ -685,9 +685,9 @@ bool CDownloads::AllowMoreTransfers(IN_ADDR* pAddress, bool bFirstAttempt) const
 	return true;
 }
 
-void CDownloads::SetPerHostLimit(IN_ADDR* pAddress, uint32_t nLimit)
+void CDownloads::SetPerHostLimit(in_addr* pAddress, uint32_t nLimit)
 {
-	m_pHostLimits[ pAddress->S_un.S_addr ] = nLimit;
+	m_pHostLimits[ pAddress->s_addr ] = nLimit;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -697,21 +697,19 @@ BOOL CDownloads::IsSpaceAvailable(QWORD nVolume, int32_t nPath)
 {
 	QWORD nMargin = 10485760;
 
-	ULARGE_INTEGER nFree, nNull;
+	uint64_t nFree = 0;
 
 	if ( ( !nPath || nPath == dlPathIncomplete )
-		&& GetDiskFreeSpaceEx( Settings.Downloads.IncompletePath.c_str(), &nFree,
-			&nNull, &nNull ) )
+		&& RazaGetDiskFreeSpace( Settings.Downloads.IncompletePath.c_str(), nFree ) )
 	{
-		if ( nFree.QuadPart < nVolume + nMargin )
+		if ( nFree < nVolume + nMargin )
 			return FALSE;
 	}
 
 	if ( ( !nPath || nPath == dlPathComplete )
-		&& GetDiskFreeSpaceEx( Settings.Downloads.CompletePath.c_str(), &nFree,
-			&nNull, &nNull ) )
+		&& RazaGetDiskFreeSpace( Settings.Downloads.CompletePath.c_str(), nFree ) )
 	{
-		if ( nFree.QuadPart < nVolume + nMargin )
+		if ( nFree < nVolume + nMargin )
 			return FALSE;
 	}
 
@@ -1015,17 +1013,17 @@ void CDownloads::Load()
 
 	const std::wstring strRootPath = Settings.Downloads.IncompletePath + L"\\";
 
-	WIN32_FIND_DATA pFind = {};
-	HANDLE hSearch = FindFirstFile( ( RazaLongPathPrefix + strRootPath + L"*.sd" ).c_str(), &pFind );
-	if ( hSearch != INVALID_HANDLE_VALUE )
+	RazaFindData pFind = {};
+	RazaFind hSearch = RazaFindFirst( ( strRootPath + L"*.sd" ).c_str(), pFind );
+	if ( hSearch != nullptr )
 	{
 		do
 		{
 			Load( strRootPath + pFind.cFileName );
 		}
-		while ( FindNextFile( hSearch, &pFind ) );
+		while ( RazaFindNext( hSearch, pFind ) );
 
-		FindClose( hSearch );
+		RazaFindClose( hSearch );
 	}
 
 	Save( FALSE );

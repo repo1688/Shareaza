@@ -26,20 +26,20 @@
 
 CDatagrams Datagrams;
 
-static uint8_t SGPHostHash(const SOCKADDR_IN* pHost, uint32_t nSequence)
+static uint8_t SGPHostHash(const sockaddr_in* pHost, uint32_t nSequence)
 {
-	return uint8_t( ( pHost->sin_addr.S_un.S_un_b.s_b1
-		+ pHost->sin_addr.S_un.S_un_b.s_b2
-		+ pHost->sin_addr.S_un.S_un_b.s_b3
-		+ pHost->sin_addr.S_un.S_un_b.s_b4
+	return uint8_t( ( RazaIpv4Octet( pHost->sin_addr, 1 )
+		+ RazaIpv4Octet( pHost->sin_addr, 2 )
+		+ RazaIpv4Octet( pHost->sin_addr, 3 )
+		+ RazaIpv4Octet( pHost->sin_addr, 4 )
 		+ pHost->sin_port
 		+ nSequence ) & 0xff );
 }
 
-static uint8_t SGPHostHash(const SOCKADDR_IN6* pHost, uint32_t nSequence)
+static uint8_t SGPHostHash(const sockaddr_in6* pHost, uint32_t nSequence)
 {
 	uint32_t nSum = pHost->sin6_port + nSequence;
-	for ( int i = 0 ; i < 16 ; ++i ) nSum += pHost->sin6_addr.u.Byte[ i ];
+	for ( int i = 0 ; i < 16 ; ++i ) nSum += pHost->sin6_addr.s6_addr[ i ];
 	return uint8_t( nSum & 0xff );
 }
 
@@ -113,7 +113,7 @@ BOOL CDatagrams::Listen()
 		Verify( setsockopt( m_hSocket[ 0 ], SOL_SOCKET, SO_BROADCAST, (const char*)&bBoradcast, sizeof( bBoradcast ) ) == 0 );
 	}
 
-	SOCKADDR_IN saHost = {};
+	sockaddr_in saHost = {};
 	if ( Network.Resolve( Settings.Connection.InHost.c_str(), Settings.Connection.InPort, &saHost ) )
 	{
 		// Inbound resolved
@@ -142,7 +142,7 @@ BOOL CDatagrams::Listen()
 	}
 
 	// First attempt to bind socket
-	if ( bind( m_hSocket[ 0 ], (SOCKADDR*)&saHost, sizeof( saHost ) ) != 0 )
+	if ( bind( m_hSocket[ 0 ], (sockaddr*)&saHost, sizeof( saHost ) ) != 0 )
 	{
 
 		if ( saHost.sin_addr.s_addr == INADDR_ANY )
@@ -150,7 +150,7 @@ BOOL CDatagrams::Listen()
 
 		// Second attempt to bind socket
 		saHost.sin_addr.s_addr = INADDR_ANY;
-		if ( bind( m_hSocket[ 0 ], (SOCKADDR*)&saHost, sizeof( saHost ) ) != 0 )
+		if ( bind( m_hSocket[ 0 ], (sockaddr*)&saHost, sizeof( saHost ) ) != 0 )
 		{
 			return FALSE;
 		}
@@ -160,7 +160,7 @@ BOOL CDatagrams::Listen()
 
 	if ( Settings.Connection.EnableBroadcast && saHost.sin_port != htons( protocolPorts[ PROTOCOL_G2 ] ) )
 	{
-		SOCKADDR_IN saBcastHost = { 0 };
+		sockaddr_in saBcastHost = { 0 };
 		saBcastHost.sin_family = AF_INET;
 		saBcastHost.sin_addr.s_addr = INADDR_ANY;
 		saBcastHost.sin_port = htons( protocolPorts[ PROTOCOL_G2 ] );
@@ -168,7 +168,7 @@ BOOL CDatagrams::Listen()
 		if ( m_hSocket[ 1 ] != INVALID_SOCKET )
 		{
 			if ( setsockopt( m_hSocket[ 1 ], SOL_SOCKET, SO_BROADCAST, (const char*)&bBoradcast, sizeof( bBoradcast ) ) == 0 &&
-				 bind( m_hSocket[ 1 ], (SOCKADDR*)&saBcastHost, sizeof( saBcastHost ) ) == 0 )
+				 bind( m_hSocket[ 1 ], (sockaddr*)&saBcastHost, sizeof( saBcastHost ) ) == 0 )
 			{
 				UVWakeup.Watch( m_hSocket[ 1 ], Network.GetWakeupEvent(), UV_READABLE );
 			}
@@ -183,7 +183,7 @@ BOOL CDatagrams::Listen()
 		const uint32_t bLoop = Settings.Connection.MulticastLoop ? TRUE : FALSE;
 		const uint32_t bTTL = Settings.Connection.MulticastTTL;
 
-		USHORT nPorts[ sizeof( m_hSocket ) / sizeof( m_hSocket[ 0 ] ) ] = {};
+		uint16_t nPorts[ sizeof( m_hSocket ) / sizeof( m_hSocket[ 0 ] ) ] = {};
 		ip_mreq mr[ sizeof( m_hSocket ) / sizeof( m_hSocket[ 0 ] ) ] = {};
 
 		if ( Settings.eDonkey.EnableToday )
@@ -226,10 +226,10 @@ BOOL CDatagrams::Listen()
 							Verify( setsockopt( m_hSocket[ i ], SOL_SOCKET, SO_BROADCAST, (const char*)&bBoradcast, sizeof( bBoradcast ) ) == 0 );
 						}
 
-						SOCKADDR_IN saMcastHost = {};
+						sockaddr_in saMcastHost = {};
 						saMcastHost.sin_family = AF_INET;
 						saMcastHost.sin_port = nPorts[ i ];
-						if ( bind( m_hSocket[ i ], (SOCKADDR*)&saMcastHost, sizeof( saMcastHost ) ) == 0 &&
+						if ( bind( m_hSocket[ i ], (sockaddr*)&saMcastHost, sizeof( saMcastHost ) ) == 0 &&
 							 setsockopt( m_hSocket[ i ], IPPROTO_IP, IP_MULTICAST_LOOP, (const char*)&bLoop, sizeof( bLoop ) ) == 0 &&
 							 setsockopt( m_hSocket[ i ], IPPROTO_IP, IP_MULTICAST_TTL, (const char*)&bTTL, sizeof( bTTL ) ) == 0 &&
 							 setsockopt( m_hSocket[ i ], IPPROTO_IP, IP_ADD_MEMBERSHIP, (const char*)&mr[ i ], sizeof( ip_mreq ) ) == 0 )
@@ -281,8 +281,8 @@ BOOL CDatagrams::Listen()
 		pDGO->m_pNextHash = ( nPos == 1 ) ? NULL : ( pDGO + 1 );
 	}
 
-	ZeroMemory( m_pInputHash,  sizeof( m_pInputHash ) );
-	ZeroMemory( m_pOutputHash, sizeof( m_pOutputHash ) );
+	std::memset( m_pInputHash, 0,   sizeof( m_pInputHash ) );
+	std::memset( m_pOutputHash, 0,  sizeof( m_pOutputHash ) );
 
 	m_pInputFirst	= m_pInputLast	= NULL;
 	m_pOutputFirst	= m_pOutputLast	= NULL;
@@ -301,15 +301,15 @@ BOOL CDatagrams::ListenIPv6()
 {
 	m_hSocketIPv6 = socket( AF_INET6, SOCK_DGRAM, IPPROTO_UDP );
 
-	SOCKADDR_IN6 saHost = { AF_INET6 };
+	sockaddr_in6 saHost = { AF_INET6 };
 
 	saHost.sin6_port = Network.m_pHost.sin_port;
 
 	// First attempt to bind socket
-	if ( bind( m_hSocketIPv6, (SOCKADDR*)&saHost, sizeof( saHost ) ) != 0 )
+	if ( bind( m_hSocketIPv6, (sockaddr*)&saHost, sizeof( saHost ) ) != 0 )
 	{
 
-		if ( bind( m_hSocketIPv6, (SOCKADDR*)&saHost, sizeof( saHost ) ) != 0 )
+		if ( bind( m_hSocketIPv6, (sockaddr*)&saHost, sizeof( saHost ) ) != 0 )
 		{
 			return FALSE;
 		}
@@ -357,9 +357,9 @@ void CDatagrams::Disconnect()
 //////////////////////////////////////////////////////////////////////
 // CDatagrams send
 
-BOOL CDatagrams::Send(const IN_ADDR* pAddress, uint16_t nPort, CPacket* pPacket, BOOL bRelease, LPVOID pToken, BOOL bAck)
+BOOL CDatagrams::Send(const in_addr* pAddress, uint16_t nPort, CPacket* pPacket, BOOL bRelease, LPVOID pToken, BOOL bAck)
 {
-	SOCKADDR_IN pHost = {};
+	sockaddr_in pHost = {};
 	pHost.sin_family = PF_INET;
 	pHost.sin_addr = *pAddress;
 	pHost.sin_port = htons( nPort );
@@ -367,9 +367,9 @@ BOOL CDatagrams::Send(const IN_ADDR* pAddress, uint16_t nPort, CPacket* pPacket,
 	return Send( &pHost, pPacket, bRelease, pToken, bAck );
 }
 
-BOOL CDatagrams::Send(const IN6_ADDR* pAddress, uint16_t nPort, CPacket* pPacket, BOOL bRelease, LPVOID pToken, BOOL bAck)
+BOOL CDatagrams::Send(const in6_addr* pAddress, uint16_t nPort, CPacket* pPacket, BOOL bRelease, LPVOID pToken, BOOL bAck)
 {
-	SOCKADDR_IN6 pHost = {};
+	sockaddr_in6 pHost = {};
 	pHost.sin6_family = AF_INET6;
 	pHost.sin6_addr = *pAddress;
 	pHost.sin6_port = htons( nPort );
@@ -421,7 +421,7 @@ void CDatagrams::AttachOutput(CDatagramOut* pDG, uint8_t nHash, LPVOID pToken)
 	m_nOutPackets++;
 }
 
-BOOL CDatagrams::Send(const SOCKADDR_IN* pHost, CPacket* pPacket, BOOL bRelease, LPVOID pToken, BOOL bAck)
+BOOL CDatagrams::Send(const sockaddr_in* pHost, CPacket* pPacket, BOOL bRelease, LPVOID pToken, BOOL bAck)
 {
 	assert( pHost != NULL && pPacket != NULL );
 
@@ -486,7 +486,7 @@ BOOL CDatagrams::Send(const SOCKADDR_IN* pHost, CPacket* pPacket, BOOL bRelease,
 	return TRUE;
 }
 
-BOOL CDatagrams::Send(const SOCKADDR_IN6* pHost, CPacket* pPacket, BOOL bRelease, LPVOID pToken, BOOL bAck)
+BOOL CDatagrams::Send(const sockaddr_in6* pHost, CPacket* pPacket, BOOL bRelease, LPVOID pToken, BOOL bAck)
 {
 	assert( pHost != NULL && pPacket != NULL );
 
@@ -655,7 +655,7 @@ BOOL CDatagrams::TryWrite()
 	}
 
 	uint32_t nLastHost = 0;
-	IN6_ADDR nLastHostIPv6 = {};
+	in6_addr nLastHostIPv6 = {};
 
 	while ( nLimit > 0 )
 	{
@@ -666,8 +666,8 @@ BOOL CDatagrams::TryWrite()
 			uint32_t nPacket;
 
 			if ( pDG->IsIPv6DG() ? 
-				( IN6_ADDR_EQUAL( &pDG->m_pHostIPv6.sin6_addr, &nLastHostIPv6 ) )
-				: nLastHost == pDG->m_pHost.sin_addr.S_un.S_addr )
+				( IN6_ARE_ADDR_EQUAL( &pDG->m_pHostIPv6.sin6_addr, &nLastHostIPv6 ) )
+				: nLastHost == pDG->m_pHost.sin_addr.s_addr )
 			{
 				// Same host, skip it
 			}
@@ -683,7 +683,7 @@ BOOL CDatagrams::TryWrite()
 				else
 				{
 					CNetwork::SendTo( m_hSocket[ 0 ], (const char*)pPacket, nPacket, &pDG->m_pHost );
-					nLastHost = pDG->m_pHost.sin_addr.S_un.S_addr;
+					nLastHost = pDG->m_pHost.sin_addr.s_addr;
 					nLastHostIPv6 = in6addr_any;
 				}
 				if ( nLimit >= nPacket )
@@ -786,14 +786,14 @@ BOOL CDatagrams::TryRead(int32_t nIndex)
 	if ( m_hSocket[ nIndex ] == INVALID_SOCKET )
 		return FALSE;
 
-	SOCKADDR_IN pFrom = {};
+	sockaddr_in pFrom = {};
 	int32_t nLength	= CNetwork::RecvFrom( m_hSocket[ nIndex ], (char*)m_pReadBuffer, sizeof( m_pReadBuffer ) - 1, &pFrom );
 
 	if ( nLength < 1 )
 		return FALSE;
 
 	// Clear rest of buffer for security reasons and make it a zero terminated
-	ZeroMemory( m_pReadBuffer + nLength, sizeof( m_pReadBuffer ) - nLength );
+	std::memset( m_pReadBuffer + nLength, 0,  sizeof( m_pReadBuffer ) - nLength );
 
 	const uint64_t tNow = uv_hrtime();
 	if ( tNow - m_mInput.tLastSlot < METER_MINIMUM )
@@ -837,14 +837,14 @@ BOOL CDatagrams::TryReadIPv6()
 	if ( m_hSocketIPv6 == INVALID_SOCKET )
 		return FALSE;
 
-	SOCKADDR_IN6 pFrom = {};
+	sockaddr_in6 pFrom = {};
 	int32_t nLength	= CNetwork::RecvFrom( m_hSocketIPv6, (char*)m_pReadBuffer, sizeof( m_pReadBuffer ) - 1, &pFrom );
 
 	if ( nLength < 1 )
 		return FALSE;
 
 	// Clear rest of buffer for security reasons and make it a zero terminated
-	ZeroMemory( m_pReadBuffer + nLength, sizeof( m_pReadBuffer ) - nLength );
+	std::memset( m_pReadBuffer + nLength, 0,  sizeof( m_pReadBuffer ) - nLength );
 
 	const uint64_t tNow = uv_hrtime();
 	if ( tNow - m_mInput.tLastSlot < METER_MINIMUM )
@@ -880,7 +880,7 @@ BOOL CDatagrams::TryReadIPv6()
 //////////////////////////////////////////////////////////////////////
 // CDatagrams datagram handler
 
-BOOL CDatagrams::OnDatagram(const SOCKADDR_IN* pHost, const uint8_t* pBuffer, uint32_t nLength)
+BOOL CDatagrams::OnDatagram(const sockaddr_in* pHost, const uint8_t* pBuffer, uint32_t nLength)
 {
 	BOOL bHandled = FALSE;
 
@@ -1051,11 +1051,11 @@ BOOL CDatagrams::OnDatagram(const SOCKADDR_IN* pHost, const uint8_t* pBuffer, ui
 
 			const size_t nPart = pEnd ? ( pEnd - pNext ) : ( nLength - ( pNext - pStart ) );
 
-			if ( nPart >= 5 + 1 && _strnicmp( pNext, "port:", 5 ) == 0 )
+			if ( nPart >= 5 + 1 && RazaStrNICmp( pNext, "port:", 5 ) == 0 )
 			{
 				std::sscanf( pNext + 5, "%hu", &nPort );
 			}
-			else if ( nPort && nPart >= 9 + 40 && _strnicmp( pNext, "infohash:", 9 ) == 0 )
+			else if ( nPort && nPart >= 9 + 40 && RazaStrNICmp( pNext, "infohash:", 9 ) == 0 )
 			{
 				Hashes::BtHash oHash;
 				std::wstring strHash( pNext + 9, pNext + 9 + ( (int32_t)nPart - 9 ) );
@@ -1097,7 +1097,7 @@ BOOL CDatagrams::OnDatagram(const SOCKADDR_IN* pHost, const uint8_t* pBuffer, ui
 	return FALSE;
 }
 
-BOOL CDatagrams::OnDatagram(const SOCKADDR_IN6* pHost, const uint8_t* pBuffer, uint32_t nLength)
+BOOL CDatagrams::OnDatagram(const sockaddr_in6* pHost, const uint8_t* pBuffer, uint32_t nLength)
 {
 	BOOL bHandled = FALSE;
 
@@ -1146,7 +1146,7 @@ BOOL CDatagrams::OnDatagram(const SOCKADDR_IN6* pHost, const uint8_t* pBuffer, u
 //////////////////////////////////////////////////////////////////////
 // CDatagrams SGP receive handler
 
-BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pHeader, uint32_t nLength)
+BOOL CDatagrams::OnReceiveSGP(const sockaddr_in* pHost, const SGP_HEADER* pHeader, uint32_t nLength)
 {
 #ifdef DEBUG_UDP
 #endif
@@ -1173,7 +1173,7 @@ BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pHeade
     CDatagramIn* pDG = *pHash;
 	for ( ; pDG ; pDG = pDG->m_pNextHash )
 	{
-		if (	pDG->m_pHost.sin_addr.S_un.S_addr == pHost->sin_addr.S_un.S_addr &&
+		if (	pDG->m_pHost.sin_addr.s_addr == pHost->sin_addr.s_addr &&
 				pDG->m_pHost.sin_port == pHost->sin_port &&
 				pDG->m_nSequence == pHeader->nSequence &&
 				pDG->m_nCount == pHeader->nCount )
@@ -1267,7 +1267,7 @@ BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pHeade
 	return TRUE;
 }
 
-BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN6* pHost, const SGP_HEADER* pHeader, uint32_t nLength)
+BOOL CDatagrams::OnReceiveSGP(const sockaddr_in6* pHost, const SGP_HEADER* pHeader, uint32_t nLength)
 {
 #ifdef DEBUG_UDP
 #endif
@@ -1294,7 +1294,7 @@ BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN6* pHost, const SGP_HEADER* pHead
     CDatagramIn* pDG = *pHash;
 	for ( ; pDG ; pDG = pDG->m_pNextHash )
 	{
-		if (	IN6_ADDR_EQUAL( &pDG->m_pHostIPv6.sin6_addr, &pHost->sin6_addr ) &&
+		if (	IN6_ARE_ADDR_EQUAL( &pDG->m_pHostIPv6.sin6_addr, &pHost->sin6_addr ) &&
 				pDG->m_pHostIPv6.sin6_port == pHost->sin6_port &&
 				pDG->m_nSequence == pHeader->nSequence &&
 				pDG->m_nCount == pHeader->nCount )
@@ -1391,7 +1391,7 @@ BOOL CDatagrams::OnReceiveSGP(const SOCKADDR_IN6* pHost, const SGP_HEADER* pHead
 //////////////////////////////////////////////////////////////////////
 // CDatagrams SGP acknowledgment handler
 
-BOOL CDatagrams::OnAcknowledgeSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pHeader, uint32_t /*nLength*/)
+BOOL CDatagrams::OnAcknowledgeSGP(const sockaddr_in* pHost, const SGP_HEADER* pHeader, uint32_t /*nLength*/)
 {
 #ifdef DEBUG_UDP
 #endif
@@ -1402,7 +1402,7 @@ BOOL CDatagrams::OnAcknowledgeSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pH
 
 	for ( CDatagramOut* pDG = *pHash ; pDG ; pDG = pDG->m_pNextHash )
 	{
-		if (	pDG->m_pHost.sin_addr.S_un.S_addr == pHost->sin_addr.S_un.S_addr &&
+		if (	pDG->m_pHost.sin_addr.s_addr == pHost->sin_addr.s_addr &&
 				pDG->m_pHost.sin_port == pHost->sin_port &&
 				pDG->m_nSequence == pHeader->nSequence )
 		{
@@ -1413,7 +1413,7 @@ BOOL CDatagrams::OnAcknowledgeSGP(const SOCKADDR_IN* pHost, const SGP_HEADER* pH
 	return TRUE;
 }
 
-BOOL CDatagrams::OnAcknowledgeSGP(const SOCKADDR_IN6* pHost, const SGP_HEADER* pHeader, uint32_t /*nLength*/)
+BOOL CDatagrams::OnAcknowledgeSGP(const sockaddr_in6* pHost, const SGP_HEADER* pHeader, uint32_t /*nLength*/)
 {
 #ifdef DEBUG_UDP
 #endif
@@ -1424,7 +1424,7 @@ BOOL CDatagrams::OnAcknowledgeSGP(const SOCKADDR_IN6* pHost, const SGP_HEADER* p
 
 	for ( CDatagramOut* pDG = *pHash ; pDG ; pDG = pDG->m_pNextHash )
 	{
-		if (	IN6_ADDR_EQUAL( &pDG->m_pHostIPv6.sin6_addr, &pHost->sin6_addr ) &&
+		if (	IN6_ARE_ADDR_EQUAL( &pDG->m_pHostIPv6.sin6_addr, &pHost->sin6_addr ) &&
 				pDG->m_pHostIPv6.sin6_port == pHost->sin6_port &&
 				pDG->m_nSequence == pHeader->nSequence )
 		{

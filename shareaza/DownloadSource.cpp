@@ -105,13 +105,13 @@ CDownloadSource::CDownloadSource(const CDownload* pDownload, uint32_t nClientID,
 	{
 		m_sURL = std::format( L"ed2kftp://{}@{}:{}/{}/{}/",
 			nClientID,
-			WideFromAscii( inet_ntoa( (IN_ADDR&)nServerIP ) ).c_str(),  nServerPort,
+			WideFromAscii( inet_ntoa( (in_addr&)nServerIP ) ).c_str(),  nServerPort,
             m_pDownload->m_oED2K.toString().c_str(),  m_pDownload->m_nSize  );
 	}
 	else
 	{
 		m_sURL = std::format( L"ed2kftp://{}:{}/{}/{}/",
-			WideFromAscii( inet_ntoa( (IN_ADDR&)nClientID ) ).c_str(),  nClientPort,
+			WideFromAscii( inet_ntoa( (in_addr&)nClientID ) ).c_str(),  nClientPort,
             m_pDownload->m_oED2K.toString().c_str(),  m_pDownload->m_nSize  );
 	}
 
@@ -126,7 +126,7 @@ CDownloadSource::CDownloadSource(const CDownload* pDownload, uint32_t nClientID,
 // CDownloadSource construction from BitTorrent
 
 CDownloadSource::CDownloadSource(const CDownload* pDownload,
-	const Hashes::BtGuid& oGUID, const IN_ADDR* pAddress, uint16_t nPort)
+	const Hashes::BtGuid& oGUID, const in_addr* pAddress, uint16_t nPort)
 	: m_oAvailable		( pDownload->m_nSize )
 	, m_oPastFragments	( pDownload->m_nSize )
 {
@@ -154,7 +154,7 @@ CDownloadSource::CDownloadSource(const CDownload* pDownload,
 }
 
 CDownloadSource::CDownloadSource(const CDownload* pDownload,
-	const Hashes::BtGuid& oGUID, const IN6_ADDR* pAddress, uint16_t nPort)
+	const Hashes::BtGuid& oGUID, const in6_addr* pAddress, uint16_t nPort)
 	: m_oAvailable		( pDownload->m_nSize )
 	, m_oPastFragments	( pDownload->m_nSize )
 {
@@ -199,9 +199,9 @@ CDownloadSource::CDownloadSource(const CDownload* pDownload, const wchar_t* pszU
 
 	if ( pLastSeen )
 	{
-		FILETIME tNow = m_tLastSeen;
-		(LONGLONG&)tNow += 10000000;
-		if ( CompareFileTime( pLastSeen, &tNow ) <= 0 )
+		FILETIME tNow = {};
+		RazaU64ToFileTime( RazaFileTimeToU64( m_tLastSeen ) + 10000000ULL, tNow );
+		if ( RazaCompareFileTime( pLastSeen, &tNow ) <= 0 )
 			m_tLastSeen = *pLastSeen;
 	}
 
@@ -219,7 +219,7 @@ void CDownloadSource::Construct(const CDownload* pDownload)
 	m_bSelected				= FALSE;
 	m_nProtocol				= PROTOCOL_NULL;
 	m_pAddress.s_addr		= 0;
-	IN6_SET_ADDR_UNSPECIFIED( &m_pAddressIPv6 );
+	RazaSetAddrUnspecified( &m_pAddressIPv6 );
 	m_nPort					= 0;
 	m_pServerAddress.s_addr	= 0;
 	m_nServerPort			= 0;
@@ -235,7 +235,7 @@ void CDownloadSource::Construct(const CDownload* pDownload)
 	m_bPushOnly				= FALSE;
 	m_bCloseConn			= FALSE;
 	m_bReadContent			= FALSE;
-	GetSystemTimeAsFileTime( &m_tLastSeen );
+	RazaGetSystemTimeAsFileTime( &m_tLastSeen );
 	m_nGnutella				= 0;
 	m_bClientExtended		= FALSE;
 	m_nSortOrder			= 0xFFFFFFFF;
@@ -349,7 +349,7 @@ CDownloadTransfer* CDownloadSource::CreateTransfer(LPVOID pParam)
 
 BOOL CDownloadSource::CanInitiate(BOOL bNetwork, BOOL bEstablished, bool bFirstAttempt)
 {
-	if( !Network.IsConnected() ) return FALSE;
+	if ( !Network.IsConnected() ) return FALSE;
 
 	if ( Settings.Connection.RequireForTransfers )
 	{
@@ -421,10 +421,10 @@ BOOL CDownloadSource::CanInitiate(BOOL bNetwork, BOOL bEstablished, bool bFirstA
 		return FALSE;
 	}
 
-	if ( ! m_bPreConnect && ( Settings.Connection.IgnoreOwnIP ) && Network.IsSelfIP( m_pAddress ) ) 
+	if ( ! m_bPreConnect && ( Settings.Connection.IgnoreOwnIP ) && Network.IsSelfIP( m_pAddress ) )
 		return FALSE;
-	
-	return bEstablished || Downloads.AllowMoreTransfers( (IN_ADDR*)&m_pAddress, bFirstAttempt );
+
+	return bEstablished || Downloads.AllowMoreTransfers( (in_addr*)&m_pAddress, bFirstAttempt );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -468,7 +468,7 @@ void CDownloadSource::OnFailure(BOOL bNondestructive, uint32_t nRetryAfter)
 	{
 		// Keep configured endpoints alive and retry with a bounded backoff
 		m_nFailures = std::min( m_nFailures + 1, 3u );
-		m_tAttempt = std::max( m_tAttempt, uv_hrtime() + 5000ull * 1000000ull );
+		m_tAttempt = std::max< uint64_t >( m_tAttempt, uv_hrtime() + 5000ull * 1000000ull );
 		m_pDownload->SetModified();
 		return;
 	}
@@ -561,8 +561,8 @@ void CDownloadSource::SetValid()
 void CDownloadSource::SetLastSeen()
 {
 	SYSTEMTIME pTime;
-	GetSystemTime( &pTime );
-	SystemTimeToFileTime( &pTime, &m_tLastSeen );
+	RazaGetSystemTime( &pTime );
+	RazaSystemTimeToFileTime( &pTime, &m_tLastSeen );
 	m_bKeep = FALSE;
 	m_pDownload->SetModified();
 }
@@ -703,7 +703,7 @@ BOOL CDownloadSource::PushRequest()
 			return FALSE;
 		if ( EDClients.IsFull() )
 			return TRUE;
-		if ( CEDClient* pClient = EDClients.Connect( m_pAddress.S_un.S_addr, m_nPort,
+		if ( CEDClient* pClient = EDClients.Connect( m_pAddress.s_addr, m_nPort,
 			&m_pServerAddress, m_nServerPort, m_oGUID ) )
 		{
 			if ( pClient->m_bConnected )
@@ -712,7 +712,7 @@ BOOL CDownloadSource::PushRequest()
 				return TRUE;
 			}
 		}
-		if ( Neighbours.PushDonkey( m_pAddress.S_un.S_addr, m_pServerAddress, m_nServerPort ) )
+		if ( Neighbours.PushDonkey( m_pAddress.s_addr, m_pServerAddress, m_nServerPort ) )
 		{
 			m_tAttempt = uv_hrtime() + (uint64_t)Settings.Downloads.PushTimeout * 1000000ull;
 			return TRUE;
@@ -750,12 +750,12 @@ BOOL CDownloadSource::CheckDonkey(const CEDClient* pClient)
 	
 	if ( m_bPushOnly )
 	{
-		return	m_pServerAddress.S_un.S_addr == pClient->m_pServer.sin_addr.S_un.S_addr &&
-				m_pAddress.S_un.S_addr == pClient->m_nClientID;
+		return	m_pServerAddress.s_addr == pClient->m_pServer.sin_addr.s_addr &&
+				m_pAddress.s_addr == pClient->m_nClientID;
 	}
 	else
 	{
-		return m_pAddress.S_un.S_addr == pClient->m_pHost.sin_addr.S_un.S_addr;
+		return m_pAddress.s_addr == pClient->m_pHost.sin_addr.s_addr;
 	}
 }
 
@@ -856,7 +856,7 @@ void CDownloadSource::Close(uint32_t nRetryAfter)
 //////////////////////////////////////////////////////////////////////
 // CDownloadSource XML persistence
 
-static std::wstring FormatIPv4Address(const IN_ADDR& addr)
+static std::wstring FormatIPv4Address(const in_addr& addr)
 {
 	const uint8_t* pBytes = (const uint8_t*)&addr;
 	std::wstring strValue;
@@ -864,7 +864,7 @@ static std::wstring FormatIPv4Address(const IN_ADDR& addr)
 	return strValue;
 }
 
-static void ParseIPv4Address(const std::wstring& strValue, IN_ADDR& addr)
+static void ParseIPv4Address(const std::wstring& strValue, in_addr& addr)
 {
 	uint32_t nA = 0, nB = 0, nC = 0, nD = 0;
 	if ( std::swscanf( strValue.c_str(), L"%u.%u.%u.%u", &nA, &nB, &nC, &nD ) == 4 &&
@@ -950,7 +950,7 @@ bool CDownloadSource::FromXML(const tinyxml2::XMLElement* pNode)
 	if ( m_nPort )
 	{
 		ParseIPv4Address( Conv::Wide( (pNode)->Attribute( "address" ) ), m_pAddress );
-		m_pAddressIPv6 = IN6_ADDR();
+		m_pAddressIPv6 = in6_addr();
 		IPv6FromString( Conv::Wide( (pNode)->Attribute( "address6" ) ), &m_pAddressIPv6 );
 	}
 
@@ -958,7 +958,7 @@ bool CDownloadSource::FromXML(const tinyxml2::XMLElement* pNode)
 	if ( m_nServerPort )
 	{
 		ParseIPv4Address( Conv::Wide( (pNode)->Attribute( "serverAddress" ) ), m_pServerAddress );
-		m_pIPv6ServerAddress = IN6_ADDR();
+		m_pIPv6ServerAddress = in6_addr();
 		IPv6FromString( Conv::Wide( (pNode)->Attribute( "serverAddress6" ) ), &m_pIPv6ServerAddress );
 	}
 
@@ -980,7 +980,7 @@ bool CDownloadSource::FromXML(const tinyxml2::XMLElement* pNode)
 	m_bCloseConn = (pNode)->BoolAttribute( "closeConn", false ) ? TRUE : FALSE;
 	m_bReadContent = (pNode)->BoolAttribute( "readContent", false ) ? TRUE : FALSE;
 
-	ZeroMemory( &m_tLastSeen, sizeof( m_tLastSeen ) );
+	std::memset( &m_tLastSeen, 0,  sizeof( m_tLastSeen ) );
 	Conv::IsoToFileTime( (pNode)->Attribute( "lastSeen" ), m_tLastSeen );
 
 	if ( const tinyxml2::XMLElement* pPast = (pNode)->FirstChildElement( "pastFragments" ) )

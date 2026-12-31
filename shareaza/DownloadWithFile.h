@@ -58,7 +58,7 @@ public:
 	void				ClearFileError();
 	// Set download new (and safe) name
 	virtual bool		Rename(const std::wstring& strName);
-	uint32_t				MoveFile(const wchar_t* pszDestination, LPPROGRESS_ROUTINE lpProgressRoutine = NULL, CDownloadTask* pTask = NULL);
+	uint32_t				MoveFile(const wchar_t* pszDestination, RazaProgressRoutine lpProgressRoutine = NULL, CDownloadTask* pTask = NULL);
 
 protected:
 	// Open files of this download

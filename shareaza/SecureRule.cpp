@@ -17,7 +17,7 @@ CSecureRule::CSecureRule(BOOL bCreate)
 	m_nToday	= 0;
 	m_nEver		= 0;
 
-	memset( &m_nIPv6, 0, sizeof( IN6_ADDR ) );
+	memset( &m_nIPv6, 0, sizeof( in6_addr ) );
 	m_nIPv6PrefixLen = 128;
 	m_nIP[0]	= m_nIP[1] = m_nIP[2] = m_nIP[3] = 0;
 	m_nMask[0]	= m_nMask[1] = m_nMask[2] = m_nMask[3] = 255;
@@ -56,7 +56,7 @@ CSecureRule& CSecureRule::Assign(const CSecureRule& pRule)
 	delete [] m_pContent;
 	m_pContent	= pRule.m_nContentLength ? new wchar_t[ pRule.m_nContentLength ] : NULL;
 	m_nContentLength = pRule.m_nContentLength;
-	CopyMemory( m_pContent, pRule.m_pContent, m_nContentLength * sizeof( wchar_t ) );
+	std::memcpy( m_pContent, pRule.m_pContent, m_nContentLength * sizeof( wchar_t ) );
 
 	return *this;
 }
@@ -92,7 +92,7 @@ BOOL CSecureRule::IsExpired(uint32_t nNow, BOOL bSession) const
 //////////////////////////////////////////////////////////////////////
 // CSecureRule match
 
-BOOL CSecureRule::Match(const IN6_ADDR* pAddress) const
+BOOL CSecureRule::Match(const in6_addr* pAddress) const
 {
 	if ( ( m_nType == srAddressIPv6 ) && pAddress )
 	{
@@ -107,7 +107,7 @@ BOOL CSecureRule::Match(const IN6_ADDR* pAddress) const
 		if ( !nIndex || memcmp( pAddress, &m_nIPv6, nIndex) == 0 )
 		{
 			if ( nMask )
-				return ( pAddress->u.Byte[ nIndex ] & nMask ) == m_nIPv6.u.Byte[ nIndex ];
+				return ( pAddress->s6_addr[ nIndex ] & nMask ) == m_nIPv6.s6_addr[ nIndex ];
 
 			return TRUE;
 		}
@@ -115,7 +115,7 @@ BOOL CSecureRule::Match(const IN6_ADDR* pAddress) const
 	return FALSE;
 }
 
-BOOL CSecureRule::Match(const IN_ADDR* pAddress) const
+BOOL CSecureRule::Match(const in_addr* pAddress) const
 {
 	return ( m_nType == srAddress ) && pAddress &&
 		( pAddress->s_addr & *(uint32_t*)m_nMask ) == *(uint32_t*)m_nIP;
@@ -154,7 +154,7 @@ BOOL CSecureRule::Match(const CShareazaFile* pFile) const
 	{
 		if ( pFile->m_nSize != 0 && pFile->m_nSize != SIZE_UNKNOWN )
 		{
-			const wchar_t* pszExt = PathFindExtension( pFile->m_sName.c_str() );
+			const wchar_t* pszExt = RazaPathFindExtension( pFile->m_sName.c_str() );
 			if ( *pszExt == L'.' )
 			{
 				std::wstring strExtension;
@@ -189,7 +189,15 @@ BOOL CSecureRule::Match(const CQuerySearch* pQuery, const std::wstring& strConte
 	if ( strFilter.empty() )
 		return FALSE;
 
-	return RegExp::Match( strFilter.c_str(), strContent.c_str() );
+	try
+	{
+		return std::regex_search( strContent,
+			std::wregex( strFilter, std::regex_constants::ECMAScript | std::regex_constants::icase ) );
+	}
+	catch ( ... )
+	{
+		return FALSE;
+	}
 }
 
 void CSecureRule::SetIPv6(const std::wstring& strIPv6)
@@ -260,7 +268,7 @@ void CSecureRule::SetContentWords(const std::wstring& strContent)
 
 	for ( const std::wstring& strWord : pWords )
 	{
-		CopyMemory( pszContent, strWord.c_str(), ( strWord.length() + 1 ) * sizeof(wchar_t) );
+		std::memcpy( pszContent, strWord.c_str(), ( strWord.length() + 1 ) * sizeof(wchar_t) );
 		pszContent += strWord.length() + 1;
 	}
 
@@ -608,12 +616,12 @@ void  CSecureRule::MaskFix()
 		{
 			if ( nMask )
 			{
-				m_nIPv6.u.Byte[nIndex] = m_nIPv6.u.Byte[nIndex] & nMask;
+				m_nIPv6.s6_addr[nIndex] = m_nIPv6.s6_addr[nIndex] & nMask;
 				nIndex++;
 			}
 
 			for (int32_t i = nIndex; i < 16; i++)
-				m_nIPv6.u.Byte[i] = 0;
+				m_nIPv6.s6_addr[i] = 0;
 		}
 	}
 }

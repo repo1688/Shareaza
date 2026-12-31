@@ -56,25 +56,25 @@ class CEDPacket;
 class CKademlia
 {
 public:
-	BOOL Bootstrap(const SOCKADDR_IN* pHost, bool bKad2 = true);
-	BOOL Bootstrap(const SOCKADDR_IN6* pHost, bool bKad2 = true);
+	BOOL Bootstrap(const sockaddr_in* pHost, bool bKad2 = true);
+	BOOL Bootstrap(const sockaddr_in6* pHost, bool bKad2 = true);
 
-	BOOL OnPacket(const SOCKADDR_IN* pHost, CEDPacket* pPacket);
+	BOOL OnPacket(const sockaddr_in* pHost, CEDPacket* pPacket);
 
 protected:
 	std::recursive_mutex m_pSection;
 
-	BOOL Send(const SOCKADDR_IN* pHost, CEDPacket* pPacket);
-	BOOL Send(const SOCKADDR_IN6* pHost, CEDPacket* pPacket);
-	BOOL Send(const SOCKADDR_IN* pHost, uint8_t nType);
-	BOOL Send(const SOCKADDR_IN6* pHost, uint8_t nType);
-	BOOL SendMyDetails(const SOCKADDR_IN* pHost, uint8_t nType, bool bKad2);
-	BOOL SendMyDetails(const SOCKADDR_IN6* pHost, uint8_t nType, bool bKad2);
+	BOOL Send(const sockaddr_in* pHost, CEDPacket* pPacket);
+	BOOL Send(const sockaddr_in6* pHost, CEDPacket* pPacket);
+	BOOL Send(const sockaddr_in* pHost, uint8_t nType);
+	BOOL Send(const sockaddr_in6* pHost, uint8_t nType);
+	BOOL SendMyDetails(const sockaddr_in* pHost, uint8_t nType, bool bKad2);
+	BOOL SendMyDetails(const sockaddr_in6* pHost, uint8_t nType, bool bKad2);
 
-	BOOL OnPacket_KADEMLIA_BOOTSTRAP_RES(const SOCKADDR_IN* pHost, CEDPacket* pPacket);
-	BOOL OnPacket_KADEMLIA2_BOOTSTRAP_RES(const SOCKADDR_IN* pHost, CEDPacket* pPacket);
-	BOOL OnPacket_KADEMLIA2_PING(const SOCKADDR_IN* pHost, CEDPacket* pPacket);
-	BOOL OnPacket_KADEMLIA2_PONG(const SOCKADDR_IN* pHost, CEDPacket* pPacket);
+	BOOL OnPacket_KADEMLIA_BOOTSTRAP_RES(const sockaddr_in* pHost, CEDPacket* pPacket);
+	BOOL OnPacket_KADEMLIA2_BOOTSTRAP_RES(const sockaddr_in* pHost, CEDPacket* pPacket);
+	BOOL OnPacket_KADEMLIA2_PING(const sockaddr_in* pHost, CEDPacket* pPacket);
+	BOOL OnPacket_KADEMLIA2_PONG(const sockaddr_in* pHost, CEDPacket* pPacket);
 };
 
 extern CKademlia Kademlia;

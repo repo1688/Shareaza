@@ -13,10 +13,10 @@ protected:
 	virtual void OnRun();   // Calls DoRun on each neighbour in the list, making them send and receive data
 
 public:
-	const std::unordered_map< DWORD_PTR, CNeighbour* >& GetIndex() const;
-	CNeighbour* Get(DWORD_PTR nUnique) const;	// Lookup a neighbour by its unique number, like 2, 3, 4, and so on
-	CNeighbour* Get(const IN_ADDR& pAddress) const;	// Lookup a neighbour by the remote computer's IP address
-	CNeighbour* Get(const IN6_ADDR& pAddress) const;	// Lookup a neighbour by the remote computer's IPv6 address
+	const std::unordered_map< uintptr_t, CNeighbour* >& GetIndex() const;
+	CNeighbour* Get(uintptr_t nUnique) const;	// Lookup a neighbour by its unique number, like 2, 3, 4, and so on
+	CNeighbour* Get(const in_addr& pAddress) const;	// Lookup a neighbour by the remote computer's IP address
+	CNeighbour* Get(const in6_addr& pAddress) const;	// Lookup a neighbour by the remote computer's IPv6 address
 	CNeighbour* GetNewest(PROTOCOLID nProtocol, int32_t nState, int32_t nNodeType) const;	// Finds the newest neighbour object
 
 	// Count how many computers we are connected to, specifying various filtering characteristics
@@ -31,23 +31,23 @@ public:
 private:
 
 	struct ipv6_compare {
-		inline bool operator()(const IN6_ADDR& _Left, const IN6_ADDR& _Right) const throw()
+		inline bool operator()(const in6_addr& _Left, const in6_addr& _Right) const throw()
 		{
-			return ( memcmp( &_Left, &_Right, sizeof( IN6_ADDR ) ) > 0 );
+			return ( memcmp( &_Left, &_Right, sizeof( in6_addr ) ) > 0 );
 		}
 	};
 
 	// Phase 3: CMap → STL
-	// CAMap (IN_ADDR) 用 std::map + IN_ADDR 比较器（与 CA6Map 风格一致）
+	// CAMap (in_addr) 用 std::map + in_addr 比较器（与 CA6Map 风格一致）
 	struct in_addr_compare {
-		inline bool operator()(const IN_ADDR& _Left, const IN_ADDR& _Right) const throw()
+		inline bool operator()(const in_addr& _Left, const in_addr& _Right) const throw()
 		{
-			return ( memcmp( &_Left, &_Right, sizeof( IN_ADDR ) ) > 0 );
+			return ( memcmp( &_Left, &_Right, sizeof( in_addr ) ) > 0 );
 		}
 	};
-	typedef std::map< IN_ADDR, CNeighbour*, in_addr_compare > CAMap;
-	typedef std::map< IN6_ADDR, CNeighbour*, ipv6_compare > CA6Map;
-	typedef std::unordered_map< DWORD_PTR, CNeighbour* > CNMap;
+	typedef std::map< in_addr, CNeighbour*, in_addr_compare > CAMap;
+	typedef std::map< in6_addr, CNeighbour*, ipv6_compare > CA6Map;
+	typedef std::unordered_map< uintptr_t, CNeighbour* > CNMap;
 
 	CAMap	m_pNeighbours;	// The list of remote computers we are connected to
 	CA6Map	m_pNeighboursIPv6;// The list of remote computers we are connected to

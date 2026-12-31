@@ -198,7 +198,7 @@ CGGEPItem* CGGEPBlock::ReadItem(uint8_t nFlags)
 		// Error: Out of memory
 		{ delete pItem; return NULL; }
 
-	CopyMemory( pItem->m_pBuffer, m_pInput, pItem->m_nLength );
+	std::memcpy( pItem->m_pBuffer, m_pInput, pItem->m_nLength );
 	pItem->m_pBuffer[ pItem->m_nLength ] = 0;
 	m_pInput += pItem->m_nLength;
 	m_nInput -= pItem->m_nLength;
@@ -263,7 +263,7 @@ void CGGEPItem::Read(LPVOID pData, int32_t nLength)
 {
 	if ( m_nPosition + (uint32_t)nLength > m_nLength )
 		nLength = m_nLength;
-	CopyMemory( pData, m_pBuffer + m_nPosition, nLength );
+	std::memcpy( pData, m_pBuffer + m_nPosition, nLength );
 	m_nPosition += nLength;
 }
 
@@ -283,12 +283,12 @@ void CGGEPItem::Write(LPCVOID pData, int32_t nLength)
 
 	if ( m_pBuffer )
 	{
-		CopyMemory( pNew, m_pBuffer, m_nLength );
+		std::memcpy( pNew, m_pBuffer, m_nLength );
 		delete [] m_pBuffer;
 	}
 
 	m_pBuffer = pNew;
-	CopyMemory( m_pBuffer + m_nLength, pData, nLength );
+	std::memcpy( m_pBuffer + m_nLength, pData, nLength );
 	m_nLength += nLength;
 }
 
@@ -315,7 +315,7 @@ void CGGEPItem::WriteInt64(QWORD nValue)
 void CGGEPItem::WriteUTF8(const std::wstring& strText)
 {
 	CBuffer pBuffer;
-	pBuffer.Print( strText, CP_UTF8 );
+	pBuffer.Print( strText, RazaEncodingUtf8 );
 	Write( pBuffer.m_pBuffer, pBuffer.m_nLength );
 }
 
@@ -431,7 +431,7 @@ BOOL CGGEPItem::Encode()
 			{
 				assert( nRange > 0 && nRange < 254 );
 				*pOut++ = (uint8_t)( nRange + 1 );
-				CopyMemory( pOut, pRange, nRange );
+				std::memcpy( pOut, pRange, nRange );
 				pOut += nRange;
 				pRange = NULL;
 				nRange = 0;
@@ -446,7 +446,7 @@ BOOL CGGEPItem::Encode()
 			if ( ++nRange == 254 )
 			{
 				*pOut++ = 255;
-				CopyMemory( pOut, pRange, 254 );
+				std::memcpy( pOut, pRange, 254 );
 				pOut += 254;
 				pRange = NULL;
 				nRange = 0;
@@ -463,7 +463,7 @@ BOOL CGGEPItem::Encode()
 	{
 		assert( nRange > 0 && nRange < 254 );
 		*pOut++ = (uint8_t)( nRange + 1 );
-		CopyMemory( pOut, pRange, nRange );
+		std::memcpy( pOut, pRange, nRange );
 		pOut += nRange;
 		pRange = NULL;
 		nRange = 0;

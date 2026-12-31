@@ -1198,11 +1198,11 @@ void CBTClient::SendExtendedHandshake()
 				else
 					pRoot->Add( BT_DICT_YOURIP )->SetString( &m_pHost.sin_addr, 4 );
 
-				IN6_ADDR nMyAddressIPv6 = Network.GetMyAddressFor( &m_pHostIPv6.sin6_addr );
+				in6_addr nMyAddressIPv6 = Network.GetMyAddressFor( &m_pHostIPv6.sin6_addr );
 				if ( !IN6_IS_ADDR_UNSPECIFIED( &nMyAddressIPv6 ) )
 						pRoot->Add( BT_DICT_IPV6 )->SetString( &nMyAddressIPv6, 16 );
 
-				IN_ADDR nMyAddress = Network.GetMyAddressFor( &m_pHost.sin_addr );
+				in_addr nMyAddress = Network.GetMyAddressFor( &m_pHost.sin_addr );
 				if ( nMyAddress.s_addr != 0 )
 					pRoot->Add( BT_DICT_IPV4 )->SetString( &nMyAddress, 4 );
 
@@ -1259,14 +1259,14 @@ BOOL CBTClient::OnExtendedHandshake(CBTPacket* pPacket)
 		{
 			if ( pYourIP->m_nValue == 16 )
 				// IPv6
-				Network.AcquireLocalAddress( *(const IN6_ADDR*)pYourIP->m_pValue, 0, &m_pHostIPv6.sin6_addr);
+				Network.AcquireLocalAddress( *(const in6_addr*)pYourIP->m_pValue, 0, &m_pHostIPv6.sin6_addr);
 			
 		}
 		else
 		{
 			if ( pYourIP->m_nValue == 4 )
 				// IPv4
-				Network.AcquireLocalAddress( *(const IN_ADDR*)pYourIP->m_pValue, 0, &m_pHost.sin_addr );
+				Network.AcquireLocalAddress( *(const in_addr*)pYourIP->m_pValue, 0, &m_pHost.sin_addr );
 		}
 	}
 
@@ -1295,7 +1295,7 @@ BOOL CBTClient::OnExtendedHandshake(CBTPacket* pPacket)
 				{
 					if ( pIPv4->m_nValue == 4 )
 					{
-						IN_ADDR nAddress = * ( IN_ADDR * ) pIPv4->m_pValue;
+						in_addr nAddress = * ( in_addr * ) pIPv4->m_pValue;
 						m_pDownload->AddSourceBT( Hashes::BtGuid(), &nAddress, nPort );
 					}
 				}
@@ -1315,7 +1315,7 @@ BOOL CBTClient::OnExtendedHandshake(CBTPacket* pPacket)
 				{
 					if ( pIPv6->m_nValue == 16 )
 					{
-						IN6_ADDR nAddress = * ( IN6_ADDR * ) pIPv6->m_pValue;
+						in6_addr nAddress = * ( in6_addr * ) pIPv6->m_pValue;
 						m_pDownload->AddSourceBT( Hashes::BtGuid(), &nAddress, nPort );
 					}
 				}
@@ -1502,7 +1502,7 @@ void CBTClient::SendUtPex(uint64_t tAfter)
 			{
 				if ( pSource->IsIPv6Source() )
 				{
-					pDroppedBufferIPv6.Add( &pSource->m_pAddressIPv6, sizeof( IN6_ADDR ) );
+					pDroppedBufferIPv6.Add( &pSource->m_pAddressIPv6, sizeof( in6_addr ) );
 					pDroppedBufferIPv6.Add( &nPort, 2 );
 				}
 				else
@@ -1533,7 +1533,7 @@ void CBTClient::SendUtPex(uint64_t tAfter)
 
 		if ( pSource->IsIPv6Source() )
 		{
-			pAddedBufferIPv6.Add( &pSource->m_pAddressIPv6, sizeof( IN6_ADDR ) );
+			pAddedBufferIPv6.Add( &pSource->m_pAddressIPv6, sizeof( in6_addr ) );
 			pAddedBufferIPv6.Add( &nPort, 2 );
 
 			pAddedFalgsBufferIPv6.Add ( &nFlag, 1 );
@@ -1688,7 +1688,7 @@ BOOL CBTClient::OnUtPex(CBTPacket* pPacket)
 
 		for ( int32_t nPeer = (int32_t)pPeersAdd->m_nValue / 6 ; nPeer > 0; nPeer --, pPointer += 6 )
 		{
-			const IN_ADDR* pAddress = (const IN_ADDR*)pPointer;
+			const in_addr* pAddress = (const in_addr*)pPointer;
 			uint16_t nPort = *(const uint16_t*)( pPointer + 4 );
 			m_pDownload->AddSourceBT( Hashes::BtGuid(), pAddress, ntohs( nPort ) );
 		}
@@ -1700,7 +1700,7 @@ BOOL CBTClient::OnUtPex(CBTPacket* pPacket)
 
 		for ( int32_t nPeer = (int32_t)pPeersAddIPv6->m_nValue / 18 ; nPeer > 0; nPeer --, pPointer += 18 )
 		{
-			const IN6_ADDR* pAddress = (const IN6_ADDR*)pPointer;
+			const in6_addr* pAddress = (const in6_addr*)pPointer;
 			uint16_t nPort = *(const uint16_t*)( pPointer + 16 );
 			m_pDownload->AddSourceBT( Hashes::BtGuid(), pAddress, ntohs( nPort ) );
 		}

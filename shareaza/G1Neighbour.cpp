@@ -37,7 +37,7 @@ CG1Neighbour::CG1Neighbour(CNeighbour* pBase)
 	CBuffer* pOutput = GetOutput();
 
 	// The member variable m_nPongNeeded is just an array of 32 bytes, start them each out as 0
-	ZeroMemory( m_nPongNeeded, PONG_NEEDED_BUFFER );
+	std::memset( m_nPongNeeded, 0,  PONG_NEEDED_BUFFER );
 	// Say we sent a ping packet when we last got any packet from the remote computer (do)
 	m_tLastPingOut = m_tLastPacket;
 	m_nLastPingHops = 0;
@@ -195,7 +195,7 @@ BOOL CG1Neighbour::Send(CPacket* pPacket, BOOL bRelease, BOOL bBuffered)
 		QueueRun(); // (do)
 
 		// Show this packet to all the windows on the tab bar
-		pPacketG1->SmartDump( &m_pHost, FALSE, TRUE, (DWORD_PTR)this );
+		pPacketG1->SmartDump( &m_pHost, FALSE, TRUE, (uintptr_t)this );
 
 		// Record that we sent the packet
 		bSuccess = TRUE;
@@ -298,7 +298,7 @@ BOOL CG1Neighbour::OnPacket(CG1Packet* pPacket)
 	}
 
 	// Show this packet to all the windows on the tab bar
-	pPacket->SmartDump( &m_pHost, FALSE, FALSE, (DWORD_PTR)this );
+	pPacket->SmartDump( &m_pHost, FALSE, FALSE, (uintptr_t)this );
 
 	// Sort the packet by type, hand it to the correct packet handler, and return the result from that
 	switch ( pPacket->m_nType )
@@ -486,7 +486,7 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 
 			// Tell the remote computer it's IP address and port number in the payload bytes of the pong packet
 			pPong->WriteShortLE( htons( pConnection->m_pHost.sin_port ) );   // Port number, 2 bytes reversed
-			pPong->WriteLongLE( pConnection->m_pHost.sin_addr.S_un.S_addr ); // IP address, 4 bytes
+			pPong->WriteLongLE( pConnection->m_pHost.sin_addr.s_addr ); // IP address, 4 bytes
 
 			// Then, write in the information about how many files we are sharing
 			pPong->WriteLongLE( nMyFiles );
@@ -512,7 +512,7 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 
 		// Start the pong's payload with the IP address and port number from the Network object (do)
 		pPong->WriteShortLE( htons( Network.m_pHost.sin_port ) );
-		pPong->WriteLongLE( Network.m_pHost.sin_addr.S_un.S_addr );
+		pPong->WriteLongLE( Network.m_pHost.sin_addr.s_addr );
 
 		// Then, write in the information about how many files we are sharing
 		pPong->WriteLongLE( nMyFiles );
@@ -540,7 +540,7 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 	std::list< CPongItem* > pIgnore;
 
 	// Zero the 32 bytes of the m_nPongNeeded buffer
-	ZeroMemory( m_nPongNeeded, PONG_NEEDED_BUFFER );
+	std::memset( m_nPongNeeded, 0,  PONG_NEEDED_BUFFER );
 
 	// Loop nHops from 1 through the packet's TTL
 	for ( uint8_t nHops = 1 ; nHops <= pPacket->m_nTTL ; nHops++ )
@@ -589,14 +589,14 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 	uint32_t nFiles   = pPacket->ReadLongLE();  // 4 bytes, the number of files the source computer is sharing
 	uint32_t nVolume  = pPacket->ReadLongLE();  // 4 bytes, the total size of all those files
 
-	if ( Security.IsDenied( (IN_ADDR*)&nAddress ) )
+	if ( Security.IsDenied( (in_addr*)&nAddress ) )
 	{
 		m_nDropCount++;
 		return TRUE;
 	}
 
 	std::wstring strVendorCode;
-	CHAR nVersion[ 4 ] = {};
+	char nVersion[ 4 ] = {};
 	uint32_t nUptime = 0;
 	bool bUltrapeer = false;
 	bool bGDNA = false;
@@ -609,7 +609,7 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 			// Read vendor code
 			if ( CGGEPItem* pVC = pGGEP.Find( GGEP_HEADER_VENDOR_INFO, 4  ) )
 			{
-				CHAR szaVendor[ 5 ] = {};
+				char szaVendor[ 5 ] = {};
 				pVC->Read( szaVendor, 4 );
 				strVendorCode = WideFromAscii( szaVendor );
 				if ( pVC->m_nLength == 5 )
@@ -664,7 +664,7 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 
 	// If the pong said it's port number is 0, or we know it's IP address is firewalled, set bLocal to true
 	BOOL bLocal = ! nPort ||                                // The pong specified no port number, or
-		Network.IsFirewalledAddress( (IN_ADDR*)&nAddress ); // The network object knows that the pong's IP address is firewalled
+		Network.IsFirewalledAddress( (in_addr*)&nAddress ); // The network object knows that the pong's IP address is firewalled
 
 	// If the packet has traveled across the Internet, but the computer that made it is firewalled
 	if ( pPacket->m_nHops != 0 && bLocal )
@@ -675,7 +675,7 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 	}
 
 	// If the IP address and port number in the pong is reachable
-	if ( ! bLocal && ! Network.IsFirewalledAddress( (IN_ADDR*)&nAddress, TRUE ) )
+	if ( ! bLocal && ! Network.IsFirewalledAddress( (in_addr*)&nAddress, TRUE ) )
 	{
 		// If the pong hasn't hopped at all yet, and the address in it is the address of this remote computer
 		if ( pPacket->m_nHops == 0 && nAddress == m_pHost.sin_addr.s_addr )
@@ -685,26 +685,26 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 			m_nFileVolume = nVolume;
 
 			// Add the IP address and port number to the Gnutella host cache of computers we can try to connect to
-			HostCache.Gnutella1.Add( (IN_ADDR*)&nAddress, nPort, &m_pHost.sin_addr, 0, strVendorCode.c_str(), nUptime );
+			HostCache.Gnutella1.Add( (in_addr*)&nAddress, nPort, &m_pHost.sin_addr, 0, strVendorCode.c_str(), nUptime );
 
 			if ( bGDNA )
-				HostCache.G1DNA.Add( (IN_ADDR*)&nAddress, nPort, &m_pHost.sin_addr, 0, strVendorCode.c_str(), nUptime );
+				HostCache.G1DNA.Add( (in_addr*)&nAddress, nPort, &m_pHost.sin_addr, 0, strVendorCode.c_str(), nUptime );
 
 		} // This pong packet wasn't made by the remote computer, just sent to us by it
 		else if ( bUltrapeer )
 		{
 			// Add the IP address and port number to the Gnutella host cache of computers we can try to connect to
-			HostCache.Gnutella1.Add( (IN_ADDR*)&nAddress, nPort, &m_pHost.sin_addr, 0, strVendorCode.c_str(), nUptime );
+			HostCache.Gnutella1.Add( (in_addr*)&nAddress, nPort, &m_pHost.sin_addr, 0, strVendorCode.c_str(), nUptime );
 
 			if ( bGDNA )
-				HostCache.G1DNA.Add( (IN_ADDR*)&nAddress, nPort, &m_pHost.sin_addr, 0, strVendorCode.c_str(), nUptime );
+				HostCache.G1DNA.Add( (in_addr*)&nAddress, nPort, &m_pHost.sin_addr, 0, strVendorCode.c_str(), nUptime );
 		}
 	}
 
 	// Tell the neighbours object about this pong packet (do)
 	uint8_t nHops = (uint8_t)std::min( pPacket->m_nHops + 1, PONG_NEEDED_BUFFER - 1 );
 	if ( ! bLocal )
-		Neighbours.OnG1Pong( this, (IN_ADDR*)&nAddress, nPort, nHops + 1, nFiles, nVolume );
+		Neighbours.OnG1Pong( this, (in_addr*)&nAddress, nPort, nHops + 1, nFiles, nVolume );
 
 	return TRUE;
 }
@@ -1015,7 +1015,7 @@ void CG1Neighbour::SendClusterAdvisor()
 				}
 
 				// Add the IP address and port number to the packet
-				pPacket->WriteLongLE( pHost->m_pAddress.S_un.S_addr );
+				pPacket->WriteLongLE( pHost->m_pAddress.s_addr );
 				pPacket->WriteShortLE( pHost->m_nPort );
 
 				// Increase the count to make sure we only write 20 IP addresses into the packet
@@ -1058,7 +1058,7 @@ BOOL CG1Neighbour::OnClusterAdvisor(CG1Packet* pPacket)
 		// Read the IP address and port number from the packet, and add them to the Gnutella host cache
 		uint32_t nAddress = pPacket->ReadLongLE();
 		uint16_t nPort     = pPacket->ReadShortLE();
-		HostCache.Gnutella1.Add( (IN_ADDR*)&nAddress, nPort, &m_pHost.sin_addr, 0, L"RAZI" );
+		HostCache.Gnutella1.Add( (in_addr*)&nAddress, nPort, &m_pHost.sin_addr, 0, L"RAZI" );
 	}
 
 	// Record that now was when we last received a cluster advisor packet from the remote computer
@@ -1088,7 +1088,7 @@ BOOL CG1Neighbour::OnPush(CG1Packet* pPacket)
 	uint32_t nAddress   = pPacket->ReadLongLE();  // 4 bytes, the IP address of (do)
 	uint16_t nPort       = pPacket->ReadShortLE(); // 2 bytes, the port number
 
-	if ( Security.IsDenied( (IN_ADDR*)&nAddress ) )
+	if ( Security.IsDenied( (in_addr*)&nAddress ) )
 	{
 		++m_nDropCount;
 		return TRUE;
@@ -1106,8 +1106,8 @@ BOOL CG1Neighbour::OnPush(CG1Packet* pPacket)
 	}
 
 	if ( ! nPort || ( pPacket->m_nHops && (
-		Network.IsFirewalledAddress( (IN_ADDR*)&nAddress ) ||
-		Network.IsReserved( (IN_ADDR*)&nAddress ) ) ) )
+		Network.IsFirewalledAddress( (in_addr*)&nAddress ) ||
+		Network.IsReserved( (in_addr*)&nAddress ) ) ) )
 	{
 		++m_nDropCount;
 		return TRUE;
@@ -1117,7 +1117,7 @@ BOOL CG1Neighbour::OnPush(CG1Packet* pPacket)
 	if ( validAndEqual( oClientID, Hashes::Guid( MyProfile.oGUID ) ) )
 	{
 		// Set up push connection and return that packet was handled
-		Handshakes.PushTo( (IN_ADDR*)&nAddress, nPort, nFileIndex );
+		Handshakes.PushTo( (in_addr*)&nAddress, nPort, nFileIndex );
 		return TRUE;
 	}
 

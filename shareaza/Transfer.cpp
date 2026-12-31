@@ -9,7 +9,7 @@
 
 CTransfer::CTransfer(PROTOCOLID nProtocol)
 	: CConnection		( nProtocol )
-	, m_pServer			( SOCKADDR_IN() )
+	, m_pServer			( sockaddr_in() )
 	, m_nState			( 0 )
 	, m_nBandwidth		( 0ul )
 	, m_nOffset			( SIZE_UNKNOWN )
@@ -29,7 +29,7 @@ CTransfer::~CTransfer()
 //////////////////////////////////////////////////////////////////////
 // CTransfer operations
 
-BOOL CTransfer::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
+BOOL CTransfer::ConnectTo(const in_addr* pAddress, uint16_t nPort)
 {
 	m_nState = 0;
 
@@ -42,7 +42,7 @@ BOOL CTransfer::ConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
 	return FALSE;
 }
 
-BOOL CTransfer::ConnectToIPv6(const IN6_ADDR* pAddress, uint16_t nPort)
+BOOL CTransfer::ConnectToIPv6(const in6_addr* pAddress, uint16_t nPort)
 {
 	m_nState = 0;
 
@@ -55,7 +55,7 @@ BOOL CTransfer::ConnectToIPv6(const IN6_ADDR* pAddress, uint16_t nPort)
 	return FALSE;
 }
 
-BOOL CTransfer::SSLConnectTo(const IN_ADDR* pAddress, uint16_t nPort)
+BOOL CTransfer::SSLConnectTo(const in_addr* pAddress, uint16_t nPort)
 {
 	m_nState = 0;
 

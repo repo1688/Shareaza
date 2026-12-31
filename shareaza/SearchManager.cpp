@@ -119,16 +119,16 @@ void CSearchManager::OnRun()
 //////////////////////////////////////////////////////////////////////
 // CSearchManager query acknowledgment
 
-BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Hashes::Guid& oGUID)
+BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const sockaddr* pAddress, Hashes::Guid& oGUID)
 {
 	if ( ! pPacket->m_bCompound )
 		RazaThrowUserException();
 
-	SOCKADDR_IN* pAddressIPv4 = pAddress->sa_family == AF_INET ? ( SOCKADDR_IN* ) pAddress: NULL;
-	SOCKADDR_IN6* pAddressIPv6 = pAddress->sa_family == AF_INET6 ? ( SOCKADDR_IN6* ) pAddress: NULL;
+	sockaddr_in* pAddressIPv4 = pAddress->sa_family == AF_INET ? ( sockaddr_in* ) pAddress: NULL;
+	sockaddr_in6* pAddressIPv6 = pAddress->sa_family == AF_INET6 ? ( sockaddr_in6* ) pAddress: NULL;
 
-	uint32_t nFromIP = pAddressIPv4 ? pAddressIPv4->sin_addr.S_un.S_addr: 0;
-	IN6_ADDR nFromIPv6 = {};
+	uint32_t nFromIP = pAddressIPv4 ? pAddressIPv4->sin_addr.s_addr: 0;
+	in6_addr nFromIPv6 = {};
 	if ( pAddressIPv6 )
 		nFromIPv6 = pAddressIPv6->sin6_addr;
 
@@ -156,7 +156,7 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Ha
 				{
 					uint16_t nPort = pPacket->ReadShortBE();
 					if ( nAddress )
-						HostCache.Gnutella2.Add( (IN_ADDR*)&nAddress, nPort, &pAddressIPv4->sin_addr, tNow );
+						HostCache.Gnutella2.Add( (in_addr*)&nAddress, nPort, &pAddressIPv4->sin_addr, tNow );
 				}
 
 				if ( nLength == 4 + 2 + 2 )
@@ -167,8 +167,8 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Ha
 
 			if ( nLength == 16 || nLength == 16 + 2 || nLength == 16 + 2 + 2 || nLength == 4 + 2 + 2 + 16 )
 			{
-				IN6_ADDR nAddress = {};
-				pPacket->Read( &nAddress, sizeof(IN6_ADDR) );
+				in6_addr nAddress = {};
+				pPacket->Read( &nAddress, sizeof(in6_addr) );
 				pDone.push_back( CManagedSearch::Compress( nAddress ) );
 
 				if ( nLength == 16 + 2 )
@@ -194,14 +194,14 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Ha
 				uint32_t tSeen		= ( nLength == 6 + 4 || nLength == 6 + 4 + 18 || nLength == 6 + 4 + 18 + 4  ) ?
 					(uint32_t)( (LONG)pPacket->ReadLongBE() + tAdjust ) : tNow;
 				if ( nAddress )
-					HostCache.Gnutella2.Add( (IN_ADDR*)&nAddress, nPort, &pAddressIPv4->sin_addr, std::min( tNow, tSeen ) );
+					HostCache.Gnutella2.Add( (in_addr*)&nAddress, nPort, &pAddressIPv4->sin_addr, std::min( tNow, tSeen ) );
 			}
 			
 			if ( nLength == 18 || nLength == 18 + 4 || nLength == 6 + 18 
 				|| nLength == 6 + 4 + 18 || nLength == 6 + 4 + 18 + 4 )
 			{
-				IN6_ADDR nAddressIPv6 = {};
-				pPacket->Read( &nAddressIPv6, sizeof( IN6_ADDR ) );
+				in6_addr nAddressIPv6 = {};
+				pPacket->Read( &nAddressIPv6, sizeof( in6_addr ) );
 				uint16_t nPort = pPacket->ReadShortBE();
 				uint32_t tSeen		= ( nLength == 18 + 4 || nLength == 6 + 4 + 18 + 4 ) ?
 					(uint32_t)( (LONG)pPacket->ReadLongBE() + tAdjust ) : tNow;
@@ -231,7 +231,7 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Ha
 				nFromIP = pPacket->ReadLongLE();
 
 			if ( nLength == 16 || nLength == 4 + 16 )
-				pPacket->Read( &nFromIPv6, sizeof(IN6_ADDR) );
+				pPacket->Read( &nFromIPv6, sizeof(in6_addr) );
 		}
 
 		pPacket->m_nPosition = nOffset;
@@ -246,7 +246,7 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Ha
 	if ( nFromIP && nRetryAfter )
 	{
 		std::lock_guard< decltype(HostCache.Gnutella2.m_pSection) > oLock( HostCache.Gnutella2.m_pSection );
-		if ( CHostCacheHostPtr pHost = HostCache.Gnutella2.Find( (IN_ADDR*)&nFromIP ) )
+		if ( CHostCacheHostPtr pHost = HostCache.Gnutella2.Find( (in_addr*)&nFromIP ) )
 		{
 			pHost->m_tRetryAfter = tNow + nRetryAfter;
 		}
@@ -256,7 +256,7 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const SOCKADDR* pAddress, Ha
 	if ( nFromIP && nRetryAfter )
 	{
 		std::lock_guard< decltype(Network.m_pSection) > oLock( Network.m_pSection );
-		if ( CNeighbour* pNeighbour = Neighbours.Get( *(IN_ADDR*)&nFromIP ) )
+		if ( CNeighbour* pNeighbour = Neighbours.Get( *(in_addr*)&nFromIP ) )
 		{
 			pNeighbour->m_tLastQuery = std::max( pNeighbour->m_tLastQuery, tNow + nRetryAfter );
 		}
