@@ -65,7 +65,7 @@ void CFragmentedFile::CVirtualFilePart::Release()
 CFragmentedFile::CFragmentedFile() :
 	m_nUnflushed	( 0 )
 ,	m_oFList		( 0 )
-,	m_nFileError	( RazaErrorSuccess )
+,	m_nFileError	( 0 )
 ,	m_dwRef			( 1 )
 ,	m_pDownload		( NULL )
 {
@@ -113,13 +113,13 @@ BOOL CFragmentedFile::Open(const wchar_t* pszFile, QWORD nOffset, QWORD nLength,
 	if ( ! pszFile || ! *pszFile )
 	{
 		// Bad file name
-		m_nFileError = RazaErrorFileNotFound;
+		m_nFileError = ENOENT;
 		return FALSE;
 	}
 
 	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
-	m_nFileError = RazaErrorSuccess;
+	m_nFileError = 0;
 
 	CVirtualFile::iterator pItr = m_oFile.end();
 	for ( CVirtualFile::iterator i = m_oFile.begin(); i != m_oFile.end(); ++i )
@@ -178,7 +178,7 @@ BOOL CFragmentedFile::Open(const wchar_t* pszFile, QWORD nOffset, QWORD nLength,
 	CTransferFile* pFile = TransferFiles.Open( strPath.c_str(), bWrite );
 	if ( pFile )
 	{
-		m_nFileError = RazaErrorSuccess;
+		m_nFileError = 0;
 		nRealLength = pFile->GetSize();
 		if ( pFile->IsExists() && nLength == SIZE_UNKNOWN )
 		{
@@ -189,7 +189,7 @@ BOOL CFragmentedFile::Open(const wchar_t* pszFile, QWORD nOffset, QWORD nLength,
 			// Wrong file
 			pFile->Release();
 			pFile = NULL;
-			m_nFileError = RazaErrorFileInvalid;
+			m_nFileError = EIO;
 		}
 	}
 	else
@@ -216,7 +216,7 @@ BOOL CFragmentedFile::Open(const wchar_t* pszFile, QWORD nOffset, QWORD nLength,
 
 	assert( (this) != NULL );
 
-	return pFile && ( m_nFileError == RazaErrorSuccess );
+	return pFile && ( m_nFileError == 0 );
 }
 
 BOOL CFragmentedFile::Open(const CShareazaFile* pSHFile, BOOL bWrite)
@@ -573,7 +573,7 @@ uint32_t CFragmentedFile::Move(uint32_t nIndex, const wchar_t* pszDestination, R
 		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 		if ( nIndex >= m_oFile.size() )
-			return RazaErrorFileNotFound;
+			return ENOENT;
 
 		sPath = m_oFile[ nIndex ].m_sPath;
 		sName = m_oFile[ nIndex ].m_sName;
@@ -595,7 +595,7 @@ uint32_t CFragmentedFile::Move(uint32_t nIndex, const wchar_t* pszDestination, R
 
 	if ( ! RazaStrICmp( strTarget.c_str(), sPath.c_str() ) )
 		// Already moved
-		return RazaErrorSuccess;
+		return 0;
 
 	if ( bSkip )
 		wprintf( L"Skipping \"%s\"...\n", sPath.c_str() );
@@ -643,9 +643,14 @@ uint32_t CFragmentedFile::Move(uint32_t nIndex, const wchar_t* pszDestination, R
 				const std::wstring fileExtension = bTargetHasDot ? strTarget.substr( nTargetDot ) : std::wstring();
 				const std::wstring fileName = bTargetHasDot ? strTarget.substr( 0, nTargetDot ) : strTarget;
 				wchar_t szTimestamp[ 32 ] = {};
-				time_t tNowTime = time( NULL );
-				struct tm tLocalTime;
-				RazaLocalTime( &tLocalTime, &tNowTime );
+				const std::time_t tNowTime = std::time( nullptr );
+				static std::mutex s_oLocalTimeLock;
+				std::tm tLocalTime = {};
+				{
+					std::lock_guard< std::mutex > oLock( s_oLocalTimeLock );
+					if ( const std::tm* pLocal = std::localtime( &tNowTime ) )
+						tLocalTime = *pLocal;
+				}
 				wcsftime( szTimestamp, 32, L"%Y%m%d%H%M%S", &tLocalTime );
 				std::wstring currentTimestamp = szTimestamp;
 				std::wstring newFileName = fileName + L" (" + currentTimestamp + L")" + fileExtension;
@@ -749,7 +754,7 @@ uint32_t CFragmentedFile::Move(uint32_t nIndex, const wchar_t* pszDestination, R
 
 	Library.Update( true );
 
-	return ( bSuccess ? RazaErrorSuccess : dwError );
+	return ( bSuccess ? 0 : dwError );
 }
 
 //////////////////////////////////////////////////////////////////////

@@ -145,14 +145,6 @@ inline std::wstring RazaJoinPath(const std::wstring& sDir, const std::wstring& s
 }
 
 
-// Unified status codes. libuv/POSIX errno values coincide with the classic
-// Win32 error numbers for the errors used by the download/file layer.
-inline constexpr uint32_t RazaErrorSuccess            = 0;
-inline constexpr uint32_t RazaErrorFileNotFound        = 2;
-inline constexpr uint32_t RazaErrorPathNotFound        = 3;
-inline constexpr uint32_t RazaErrorDiskFull            = 112;
-inline constexpr uint32_t RazaErrorFileInvalid          = 1006;
-
 // Portable code-page scalars (no Win32 API dependency).
 inline constexpr UINT RazaEncodingAnsi = 0;
 inline constexpr UINT RazaEncodingUtf8 = 65001;
@@ -293,17 +285,6 @@ inline bool RazaShutdownComputer()
 inline int RazaInterfaceFamily(const uv_interface_address_t& oAddr)
 {
 	return oAddr.address.address4.sin_family;
-}
-
-// Unified local-time conversion (thread-safe on both platforms).
-inline int RazaLocalTime(std::tm* pTm, const std::time_t* pTime)
-{
-	if ( ! pTm || ! pTime ) return -1;
-#if RAZA_POSIX_SOCKETS
-	return localtime_r( pTime, pTm ) ? 0 : -1;
-#else
-	return localtime_s( pTm, pTime ) == 0 ? 0 : -1;
-#endif
 }
 
 // Portable IPv6 global unicast classification (equivalent to MSVC's RazaIsGlobalIPv6).
@@ -1193,46 +1174,6 @@ inline QWORD GetFileSize(const wchar_t* pszFile)
 	const QWORD nSize = nResult < 0 ? SIZE_UNKNOWN : static_cast< QWORD >( oReq.statbuf.st_size );
 	uv_fs_req_cleanup( &oReq );
 	return nSize;
-}
-
-// Unified physical memory query (total and available bytes).
-inline void RazaGetMemoryStatus(uint64_t& nTotalPhys, uint64_t& nAvailPhys)
-{
-	nTotalPhys = 0;
-	nAvailPhys = 0;
-#if RAZA_POSIX_SOCKETS
-	std::ifstream oFile( "/proc/meminfo" );
-	std::string sLine;
-	while ( std::getline( oFile, sLine ) )
-	{
-		uint64_t nKb = 0;
-		if ( sLine.rfind( "MemTotal:", 0 ) == 0 )
-		{
-			if ( std::istringstream( sLine.substr( 9 ) ) >> nKb ) nTotalPhys = nKb * 1024ull;
-		}
-		else if ( sLine.rfind( "MemAvailable:", 0 ) == 0 )
-		{
-			if ( std::istringstream( sLine.substr( 13 ) ) >> nKb ) nAvailPhys = nKb * 1024ull;
-		}
-	}
-#else
-	MEMORYSTATUSEX oStatus = { sizeof( MEMORYSTATUSEX ) };
-	if ( GlobalMemoryStatusEx( &oStatus ) )
-	{
-		nTotalPhys = oStatus.ullTotalPhys;
-		nAvailPhys = oStatus.ullAvailPhys;
-	}
-#endif
-}
-
-// Unified sleep-prevention hint used while the network thread is active.
-inline void RazaSetSystemAwake(bool bAwake)
-{
-#if ! RAZA_POSIX_SOCKETS
-	SetThreadExecutionState( bAwake ? ( ES_SYSTEM_REQUIRED | ES_CONTINUOUS ) : ES_CONTINUOUS );
-#else
-	( void )bAwake;
-#endif
 }
 
 // Unified CT_CTYPE3 character classification (identical GDF keyword rules on

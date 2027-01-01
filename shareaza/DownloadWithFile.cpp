@@ -17,7 +17,7 @@ CDownloadWithFile::CDownloadWithFile()
 	: m_bVerify		( TRI_UNKNOWN )
 	, m_tReceived	( uv_hrtime() - (uint64_t)Settings.Downloads.StarveTimeout * 1000000ull + (uint64_t)Settings.Connection.TimeoutTraffic * 1000000ull )
 	, m_pFile		( new CFragmentedFile )
-	, m_nFileError	( RazaErrorSuccess )
+	, m_nFileError	( 0 )
 {
 	if ( m_pFile ) m_pFile->SetDownload( static_cast< CDownload*>( this ) );
 }
@@ -127,7 +127,7 @@ void CDownloadWithFile::SetFileError(uint32_t nFileError, const wchar_t* szFileE
 // Clear file/disk error status
 void CDownloadWithFile::ClearFileError()
 {
-	m_nFileError = RazaErrorSuccess;
+	m_nFileError = 0;
 	m_sFileError.clear();
 }
 
@@ -265,14 +265,14 @@ uint32_t CDownloadWithFile::MoveFile(const wchar_t* pszDestination, RazaProgress
 {
 	assert( IsMoving() );
 
-	uint32_t ret = RazaErrorSuccess;
+	uint32_t ret = 0;
 	if ( m_pFile )
 	{
 		uint32_t nCount = m_pFile->GetCount();
 		for( uint32_t nIndex = 0; nIndex < nCount; ++nIndex )
 		{
 			ret = m_pFile->Move( nIndex, pszDestination, lpProgressRoutine, pTask );
-			if ( ret != RazaErrorSuccess )
+			if ( ret != 0 )
 				break;
 
 			// Save download every move
@@ -292,9 +292,9 @@ uint32_t CDownloadWithFile::MoveFile(const wchar_t* pszDestination, RazaProgress
 		}
 	}
 	else
-		ret = RazaErrorFileNotFound;
+		ret = ENOENT;
 
-	if ( ret == RazaErrorSuccess )
+	if ( ret == 0 )
 		wprintf( L"Moved \"%s\" to \"%s\", download complete.\n", GetDisplayName().c_str(), pszDestination );
 	else
 	{

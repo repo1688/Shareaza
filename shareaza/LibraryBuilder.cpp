@@ -353,8 +353,8 @@ uint32_t CLibraryBuilder::GetNextFileToHash()
 			uv_fs_req_cleanup( &oStat );
 			if ( nStat != 0 )
 			{
-				uint32_t err = static_cast< uint32_t >( errno );
-				if ( err == RazaErrorFileNotFound || err == RazaErrorPathNotFound )
+				const int err = -nStat;
+				if ( err == ENOENT || err == ENOTDIR )
 				{
 					// Remove if error is fatal
 					Remove( nIndex );

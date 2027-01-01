@@ -438,8 +438,8 @@ uint32_t CNeighboursWithConnect::IsG2HubCapable(BOOL bIgnoreTime, BOOL bDebug) c
 	} // The user didn't check the force hub box in settings, so the program will have to pass the additional tests below
 	else
 	{
-		uint64_t nTotalPhys = 0, nAvailPhys = 0;
-		RazaGetMemoryStatus( nTotalPhys, nAvailPhys );
+		const uint64_t nTotalPhys = uv_get_total_memory();
+		const uint64_t nAvailPhys = uv_get_free_memory();
 
 		// See how much physical memory the computer we are running on has
 		if ( nTotalPhys < 250 * 1024 * 1024 ) // It's less than 250 MB
@@ -614,8 +614,8 @@ uint32_t CNeighboursWithConnect::IsG1UltrapeerCapable(BOOL bIgnoreTime, BOOL bDe
 			// Make a note we passed this test, and keep going
 		}
 
-		uint64_t nTotalPhys = 0, nAvailPhys = 0;
-		RazaGetMemoryStatus( nTotalPhys, nAvailPhys );
+		const uint64_t nTotalPhys = uv_get_total_memory();
+		const uint64_t nAvailPhys = uv_get_free_memory();
 
 		// See how much physical memory the computer we are running on has
 		if ( nTotalPhys < 250 * 1024 * 1024 ) // It's less than 250 MB
@@ -1233,8 +1233,8 @@ uint32_t CNeighboursWithConnect::CalculateSystemPerformanceScore(BOOL bDebug) co
 {
 	uint32_t nRating = 0;
 	
-	uint64_t nTotalPhys = 0, nAvailPhys = 0;
-	RazaGetMemoryStatus( nTotalPhys, nAvailPhys );
+	const uint64_t nTotalPhys = uv_get_total_memory();
+	const uint64_t nAvailPhys = uv_get_free_memory();
 
 	if ( nTotalPhys >= 1024 * 1024 * 1024 ) // The computer here has more than 1 GB of memory
 	{

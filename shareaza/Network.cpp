@@ -1105,9 +1105,6 @@ bool CNetwork::PreRun()
 
 	// Begin network startup
 
-	// Act like server application
-	RazaSetSystemAwake( true );
-
 	m_bConnected = true;
 
 	// Get host name
@@ -1276,9 +1273,6 @@ void CNetwork::PostRun()
 
 	std::lock_guard< decltype(m_pHASection) > oHALock( m_pHASection );
 	m_pHostAddresses.clear();
-
-	// Act like regular application
-	RazaSetSystemAwake( false );
 
 }
 

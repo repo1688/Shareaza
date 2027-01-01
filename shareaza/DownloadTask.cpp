@@ -169,7 +169,7 @@ void CDownloadTask::RunCopy()
 {
 	m_nFileError = m_pDownload->MoveFile( m_sDestination.c_str(), CopyProgressRoutine, this );
 
-	m_bSuccess = ( m_nFileError == RazaErrorSuccess );
+	m_bSuccess = ( m_nFileError == 0 );
 
 	// Check if task was aborted
 	if ( IsThreadEnabled() )

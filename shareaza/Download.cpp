@@ -361,7 +361,7 @@ std::wstring CDownload::GetDownloadStatus() const
 	}
 	else if ( IsPaused() )
 	{
-		if ( GetFileError() != RazaErrorSuccess )
+		if ( GetFileError() != 0 )
 			if ( IsMoving() )
 				strText = L"Can't Move";
 			else
@@ -448,7 +448,7 @@ void CDownload::OnRun()
 
 	if ( ! IsPaused() )
 	{
-		if ( GetFileError() != RazaErrorSuccess  )
+		if ( GetFileError() != 0  )
 		{
 			// File or disk errors
 			Pause( FALSE );
@@ -682,7 +682,7 @@ BOOL CDownload::OpenDownload()
 	{
 		std::wstring sFileError;
 		sFileError = std::format( L"Insufficient disk space to download \"{{}}\" ({{}}).", m_sName.c_str(), Settings.SmartVolume( m_nSize ).c_str() );
-		SetFileError( RazaErrorDiskFull, sFileError.c_str() );
+		SetFileError( ENOSPC, sFileError.c_str() );
 
 	}
 
