@@ -51,7 +51,7 @@ void CBENode::Clear()
 			for ( ; m_nValue-- ; pNode++ )
 			{
 				delete *pNode++;
-				delete [] (LPBYTE)*pNode;
+				delete [] (uint8_t*)*pNode;
 			}
 			delete [] (CBENode**)m_pValue;
 		}
@@ -179,7 +179,7 @@ CBENode* CBENode::GetNode(const char* pszKey) const
 	return NULL;
 }
 
-CBENode* CBENode::GetNode(const LPBYTE pKey, int32_t nKey) const
+CBENode* CBENode::GetNode(const uint8_t* pKey, int32_t nKey) const
 {
 	if ( m_nType != beDict ) return NULL;
 
@@ -187,7 +187,7 @@ CBENode* CBENode::GetNode(const LPBYTE pKey, int32_t nKey) const
 
 	for ( uint32_t nNode = (uint32_t)m_nValue ; nNode ; nNode--, pNode += 2 )
 	{
-		if ( memcmp( pKey, (LPBYTE)pNode[1], nKey ) == 0 ) return *pNode;
+		if ( memcmp( pKey, (uint8_t*)pNode[1], nKey ) == 0 ) return *pNode;
 	}
 
 	return NULL;
@@ -496,7 +496,7 @@ void CBENode::Decode(LPCBYTE& pInput, uint32_t& nInput, uint32_t nSize)
 		m_nValue	= DecodeLen( pInput, nInput );
 		m_pValue	= new char[ (uint32_t)m_nValue + 1 ];
 		std::memcpy( m_pValue, pInput, (uint32_t)m_nValue );
-		((LPBYTE)m_pValue)[ (uint32_t)m_nValue ] = 0;
+		((uint8_t*)m_pValue)[ (uint32_t)m_nValue ] = 0;
 
 		AdvanceInput( pInput, nInput, (uint32_t)m_nValue );
 	}

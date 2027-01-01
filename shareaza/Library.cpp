@@ -184,7 +184,7 @@ BOOL CLibrary::Load()
 	// Library.dat is the legacy single-file location. Both XML and legacy
 	// binary files are accepted, newest file first.
 	std::wstring astrCandidates[2];
-	FILETIME aftCandidates[2] = { { 0, 0 }, { 0, 0 } };
+	std::chrono::system_clock::time_point aftCandidates[2] = {};
 	int32_t nCandidateCount = 0;
 
 	for ( int32_t nSlot = 1 ; nSlot <= 2 ; nSlot++ )
@@ -192,35 +192,43 @@ BOOL CLibrary::Load()
 		std::wstring strPath;
 		strPath = std::format( L"{}{}.dat",  strBase.c_str(),  nSlot  );
 
-		RazaFileAttributes oInfo;
-		if ( RazaGetFileAttributesEx(strPath.c_str(), oInfo) )
+		uv_fs_t oStat = {};
+		if ( uv_fs_stat( nullptr, &oStat, RazaUtf16ToUtf8( strPath.c_str() ).c_str(), nullptr ) == 0 )
 		{
 			astrCandidates[ nCandidateCount ] = strPath;
-			aftCandidates[ nCandidateCount ] = oInfo.ftLastWriteTime;
+			aftCandidates[ nCandidateCount ] = std::chrono::system_clock::from_time_t(
+				static_cast< std::time_t >( oStat.statbuf.st_mtim.tv_sec ) )
+				+ std::chrono::duration_cast< std::chrono::system_clock::duration >(
+				std::chrono::nanoseconds( oStat.statbuf.st_mtim.tv_nsec ) );
 			nCandidateCount++;
 		}
+		uv_fs_req_cleanup( &oStat );
 	}
 
 	if ( nCandidateCount == 0 )
 	{
 		std::wstring strPath = strBase + L".dat";
 
-		RazaFileAttributes oInfo;
-		if ( RazaGetFileAttributesEx(strPath.c_str(), oInfo) )
+		uv_fs_t oStat = {};
+		if ( uv_fs_stat( nullptr, &oStat, RazaUtf16ToUtf8( strPath.c_str() ).c_str(), nullptr ) == 0 )
 		{
 			astrCandidates[0] = strPath;
-			aftCandidates[0] = oInfo.ftLastWriteTime;
+			aftCandidates[0] = std::chrono::system_clock::from_time_t(
+				static_cast< std::time_t >( oStat.statbuf.st_mtim.tv_sec ) )
+				+ std::chrono::duration_cast< std::chrono::system_clock::duration >(
+				std::chrono::nanoseconds( oStat.statbuf.st_mtim.tv_nsec ) );
 			nCandidateCount = 1;
 		}
+		uv_fs_req_cleanup( &oStat );
 	}
 
-	if ( nCandidateCount == 2 && RazaCompareFileTime( &aftCandidates[0], &aftCandidates[1] ) < 0 )
+	if ( nCandidateCount == 2 && aftCandidates[0] < aftCandidates[1] )
 	{
 		std::wstring strSwap = astrCandidates[0];
 		astrCandidates[0] = astrCandidates[1];
 		astrCandidates[1] = strSwap;
 
-		FILETIME ftSwap = aftCandidates[0];
+		std::chrono::system_clock::time_point ftSwap = aftCandidates[0];
 		aftCandidates[0] = aftCandidates[1];
 		aftCandidates[1] = ftSwap;
 	}
@@ -415,26 +423,20 @@ BOOL CLibrary::ThreadScan()
 	return bChanged;
 }
 
-BOOL CLibrary::IsBadFile(const wchar_t* pszFilenameOnly, const wchar_t* pszPathOnly, uint32_t dwFileAttributes)
+BOOL CLibrary::IsBadFile(const wchar_t* pszFilenameOnly, const wchar_t* pszPathOnly, uint32_t nStatMode)
 {
 	// Ignore error files (probably access denied)
-	if ( dwFileAttributes == RazaAttrInvalid ) return TRUE;
+	if ( nStatMode == 0 ) return TRUE;
 
 	// Ignore files or folders begins from dot
 	if ( pszFilenameOnly && pszFilenameOnly[ 0 ] == L'.' ) return TRUE;
-
-	// Ignore hidden or system files or folders
-	if ( dwFileAttributes & (RazaAttrHidden|RazaAttrSystem) ) return TRUE;
 
 	// Ignore metadata file or folder
 	if ( pszFilenameOnly && (
 		RazaStrICmp( pszFilenameOnly, L"Metadata" ) == 0 ) ) return TRUE;
 
-	if ( ! ( dwFileAttributes & RazaAttrDirectory ) )
+	if ( ( nStatMode & 0x4000 ) == 0 )
 	{
-		// Ignore encrypted files
-		if ( ( dwFileAttributes & RazaAttrEncrypted ) ) return TRUE;
-
 		if ( pszFilenameOnly && (
 		// Ignore our thumbnail database
 			RazaStrICmp( pszFilenameOnly, L"SThumbs.dat" ) == 0 ||

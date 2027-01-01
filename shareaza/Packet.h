@@ -262,7 +262,7 @@ public:
 		{
 			// Switch to a new bigger one
 			m_nBuffer += std::max( nLength, PACKET_GROW );	// Size the buffer larger by the requested amount, or the packet grow size of 128 bytes
-			LPBYTE pNew = new (std::nothrow) uint8_t[ m_nBuffer ];		// Allocate a new block of memory of that size
+			uint8_t* pNew = new (std::nothrow) uint8_t[ m_nBuffer ];		// Allocate a new block of memory of that size
 			if ( pNew == NULL )							// Check for out of memory error
 				return FALSE;
 			if ( m_pBuffer )
@@ -284,7 +284,7 @@ public:
 		{
 			// Make it bigger
 			m_nBuffer += std::max( nLength, PACKET_GROW );	// Calculate the new size to be nLength or 128 bytes bigger
-			LPBYTE pNew = new (std::nothrow) uint8_t[ m_nBuffer ];		// Allocate a new buffer of that size
+			uint8_t* pNew = new (std::nothrow) uint8_t[ m_nBuffer ];		// Allocate a new buffer of that size
 			if ( pNew == NULL )							// Check for out of memory error
 				return FALSE;
 			if ( m_pBuffer )

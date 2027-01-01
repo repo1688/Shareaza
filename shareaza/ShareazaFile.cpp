@@ -174,7 +174,7 @@ std::wstring CShareazaFile::GetFilename() const
 	return sFilename;
 }
 
-bool CShareazaFile::SplitStringToURLs(const wchar_t* pszURLs, CMapStringToFILETIME& oUrls) const
+bool CShareazaFile::SplitStringToURLs(const wchar_t* pszURLs, SourceSeenMap& oUrls) const
 {
 	std::wstring strURLs( pszURLs );
 
@@ -204,7 +204,7 @@ bool CShareazaFile::SplitStringToURLs(const wchar_t* pszURLs, CMapStringToFILETI
 		strURL.erase( 0, strURL.find_first_not_of( L" \t\r\n" ) ), strURL.erase( strURL.find_last_not_of( L" \t\r\n" ) + 1 );
 
 		// Get time
-		FILETIME tSeen = { 0, 0 };
+		std::chrono::system_clock::time_point tSeen = {};
 		int32_t nPos = strURL.rfind(  ' '  );
 		std::wstring strTail = strURL.substr( std::min( size_t( nPos + 1 ), strURL.size() ) );
 		strTail.erase( 0, strTail.find_first_not_of( L" \t\r\n" ) );

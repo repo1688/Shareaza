@@ -465,19 +465,17 @@ uint32_t CLibraryFile::GetCreationTime()
 
 		return 0;
 
-	RazaFileAttributes oAttr;
-
-	const BOOL bResult = RazaGetFileAttributesEx( ( GetPath() ).c_str(), oAttr ) ? TRUE : FALSE;
-
-	const FILETIME ftLastWriteTime = oAttr.ftLastWriteTime;
-
-	if ( ! bResult )
-
+	uv_fs_t oStat = {};
+	const int nStat = uv_fs_stat( nullptr, &oStat, RazaUtf16ToUtf8( GetPath().c_str() ).c_str(), nullptr );
+	if ( nStat != 0 )
+	{
+		uv_fs_req_cleanup( &oStat );
 		return 0;
+	}
+	const uint64_t nSec = static_cast< uint64_t >( oStat.statbuf.st_mtim.tv_sec );
+	uv_fs_req_cleanup( &oStat );
 
-	return m_tCreateTime = (uint32_t)( ( MakeQword( ftLastWriteTime.dwLowDateTime,
-
-		ftLastWriteTime.dwHighDateTime ) ) / 10000000ULL - 11644473600ULL );
+	return m_tCreateTime = static_cast< uint32_t >( nSec );
 
 }
 
@@ -1026,7 +1024,7 @@ void CLibraryFile::ModifyMetadata()
 
 	m_bMetadataModified = TRUE;
 
-	RazaGetSystemTimeAsFileTime( &m_pMetadataTime );
+	m_pMetadataTime = std::chrono::system_clock::now();
 
 }
 
@@ -1206,7 +1204,7 @@ CSharedSource* CLibraryFile::AddAlternateSources(const wchar_t* pszURLs)
 
 	CSharedSource* pFirst = NULL;
 
-	CMapStringToFILETIME oUrls;
+	SourceSeenMap oUrls;
 
 	SplitStringToURLs( pszURLs, oUrls );
 
@@ -1228,7 +1226,7 @@ CSharedSource* CLibraryFile::AddAlternateSources(const wchar_t* pszURLs)
 
 }
 
-CSharedSource* CLibraryFile::AddAlternateSource(const wchar_t* pszURL, const FILETIME* tSeen)
+CSharedSource* CLibraryFile::AddAlternateSource(const wchar_t* pszURL, const std::chrono::system_clock::time_point* tSeen)
 
 {
 
@@ -1240,9 +1238,9 @@ CSharedSource* CLibraryFile::AddAlternateSource(const wchar_t* pszURL, const FIL
 
 	CShareazaURL pURL;
 
-	FILETIME tSeenLocal = {};
+	std::chrono::system_clock::time_point tSeenLocal = {};
 
-	BOOL bSeen = tSeen && tSeen->dwLowDateTime && tSeen->dwHighDateTime;
+	BOOL bSeen = tSeen && *tSeen != std::chrono::system_clock::time_point();
 
 	int32_t nPos = strURL.rfind(  ' '  );
 
@@ -1306,13 +1304,7 @@ std::wstring CLibraryFile::GetAlternateSources(std::list< std::wstring >* pState
 
 	std::wstring strSources;
 
-	SYSTEMTIME stNow;
-
-	FILETIME ftNow;
-
-	RazaGetSystemTime( &stNow );
-
-	RazaSystemTimeToFileTime( &stNow, &ftNow );
+	const auto ftNow = std::chrono::system_clock::now();
 
 	for ( CSharedSource* pSource : m_pSources )
 
@@ -1696,13 +1688,7 @@ bool CLibraryFile::FromXML(const tinyxml2::XMLElement* pNode)
 
 	m_bBogus = (pNode)->BoolAttribute( "bogus", false ) ? TRUE : FALSE;
 
-	SYSTEMTIME stNow;
-
-	FILETIME ftNow;
-
-	RazaGetSystemTime( &stNow );
-
-	RazaSystemTimeToFileTime( &stNow, &ftNow );
+	const auto ftNow = std::chrono::system_clock::now();
 
 	for ( const tinyxml2::XMLElement* pSources = pNode->FirstChildElement( "sources" ) ; pSources ; pSources = pSources->NextSiblingElement( "sources" ) )
 
@@ -1748,20 +1734,20 @@ bool CLibraryFile::FromXML(const tinyxml2::XMLElement* pNode)
 
 // CLibraryFile threaded scan
 
-BOOL CLibraryFile::ThreadScan(uint32_t nScanCookie, QWORD nSize, FILETIME* pTime/*, const wchar_t* pszMetaData*/)
+BOOL CLibraryFile::ThreadScan(uint32_t nScanCookie, QWORD nSize, const std::chrono::system_clock::time_point* pTime/*, const wchar_t* pszMetaData*/)
 
 {
 	assert( m_pFolder );
 
 	m_nScanCookie = nScanCookie;
 
-	if ( m_nSize != nSize || RazaCompareFileTime( &m_pTime, pTime ) != 0 )
+	if ( m_nSize != nSize || m_pTime != *pTime )
 
 	{
 
 		Library.RemoveFile( this );
 
-		std::memcpy( &m_pTime, pTime, sizeof(FILETIME) );
+		m_pTime = *pTime;
 
 		m_nSize = nSize;
 
@@ -1913,11 +1899,7 @@ void CLibraryFile::OnDelete(BOOL bDeleteGhost, TRISTATE bCreateGhost)
 void CLibraryFile::Ghost()
 
 {
-	SYSTEMTIME pTime;
-
-	RazaGetSystemTime( &pTime );
-
-	RazaSystemTimeToFileTime( &pTime, &m_pTime );
+	m_pTime = std::chrono::system_clock::now();
 
 	// Remove file from library maps, builder and dictionaries
 
@@ -2029,7 +2011,7 @@ BOOL CLibraryFile::OnVerifyDownload(const CLibraryRecent* pRecent)
 
 // CSharedSource construction
 
-CSharedSource::CSharedSource(const wchar_t* pszURL, const FILETIME* pTime)
+CSharedSource::CSharedSource(const wchar_t* pszURL, const std::chrono::system_clock::time_point* pTime)
 
 {
 
@@ -2079,60 +2061,25 @@ bool CSharedSource::FromXML(const tinyxml2::XMLElement* pNode)
 
 }
 
-void CSharedSource::Freshen(const FILETIME* pTime)
-
+void CSharedSource::Freshen(const std::chrono::system_clock::time_point* pTime)
 {
-
-	SYSTEMTIME tNow1;
-
-	RazaGetSystemTime( &tNow1 );
-
+	const auto tNow = std::chrono::system_clock::now();
 	if ( pTime != NULL )
-
 	{
-
-		FILETIME tNow2;
-
-		RazaSystemTimeToFileTime( &tNow1, &tNow2 );
-
-		RazaU64ToFileTime( RazaFileTimeToU64( tNow2 ) + 10000000ULL, tNow2 );
-
-		if ( RazaCompareFileTime( pTime, &tNow2 ) <= 0 )
-
-		{
-
+		if ( *pTime <= tNow + std::chrono::seconds( 1 ) )
 			m_pTime = *pTime;
-
-		}
-
 		else
-
-		{
-
-			RazaSystemTimeToFileTime( &tNow1, &m_pTime );
-
-		}
-
+			m_pTime = tNow;
 	}
-
 	else
-
 	{
-
-		RazaSystemTimeToFileTime( &tNow1, &m_pTime );
-
+		m_pTime = tNow;
 	}
-
 }
 
-BOOL CSharedSource::IsExpired(FILETIME& tNow) const
-
+BOOL CSharedSource::IsExpired(const std::chrono::system_clock::time_point& tNow) const
 {
-
-	const int64_t nElapse = static_cast< int64_t >( RazaFileTimeToU64( tNow ) ) -
-		static_cast< int64_t >( RazaFileTimeToU64( m_pTime ) );
-
-	return nElapse > static_cast< int64_t >( Settings.Library.SourceExpire ) * 10000000;
-
+	const auto nElapse = std::chrono::duration_cast< std::chrono::seconds >( tNow - m_pTime ).count();
+	return nElapse > static_cast< int64_t >( Settings.Library.SourceExpire );
 }
 

@@ -83,7 +83,7 @@ void CQueryHashTable::Clear()
 		QueryHashMaster.Add( this );
 }
 
-inline uint32_t MergeHashBitsByValue(LPBYTE pDestPtr, uint8_t nDestByte, uint8_t nSourceByte)
+inline uint32_t MergeHashBitsByValue(uint8_t* pDestPtr, uint8_t nDestByte, uint8_t nSourceByte)
 {
 	uint32_t nCleared = 0;
 	for ( uint8_t nMask = 0x01 ; nMask != 0 ; nMask <<= 1 )
@@ -97,7 +97,7 @@ inline uint32_t MergeHashBitsByValue(LPBYTE pDestPtr, uint8_t nDestByte, uint8_t
 	return nCleared;
 }
 
-inline uint32_t MergeHashBitsByScale(LPBYTE pDestPtr, uint8_t nDestByte, LPBYTE& pSourcePtr)
+inline uint32_t MergeHashBitsByScale(uint8_t* pDestPtr, uint8_t nDestByte, uint8_t*& pSourcePtr)
 {
 	uint32_t nCleared = 0;
 	for ( uint8_t nMask = 0x01 ; nMask != 0 ; nMask <<= 1 )
@@ -121,8 +121,8 @@ bool CQueryHashTable::Merge(const CQueryHashTable* pSource)
 
 	if ( m_nHash == pSource->m_nHash )
 	{
-		LPBYTE pSourcePtr	= pSource->m_pHash;
-		LPBYTE pDestPtr		= m_pHash;
+		uint8_t* pSourcePtr	= pSource->m_pHash;
+		uint8_t* pDestPtr		= m_pHash;
 
 		for ( uint32_t nPosition = m_nHash >> 3 ; nPosition ; --nPosition )
 		{
@@ -159,8 +159,8 @@ m_nCount += MergeHashBitsByValue( pDestPtr, nDestByte, nSourceByte );
 				return false;
 		}
 
-		LPBYTE pSourcePtr	= pSource->m_pHash;
-		LPBYTE pDestPtr		= m_pHash;
+		uint8_t* pSourcePtr	= pSource->m_pHash;
+		uint8_t* pDestPtr		= m_pHash;
 		uint8_t nSourceMask	= 0x01;
 		uint8_t nDestMask		= 0x01;
 
@@ -217,8 +217,8 @@ bool CQueryHashTable::Merge(const CQueryHashGroup* pSource)
 
 	if ( m_nHash == pSource->m_nHash )
 	{
-		LPBYTE pSourcePtr	= pSource->m_pHash;
-		LPBYTE pDestPtr		= m_pHash;
+		uint8_t* pSourcePtr	= pSource->m_pHash;
+		uint8_t* pDestPtr		= m_pHash;
 
 		for ( uint32_t nPosition = m_nHash >> 3 ; nPosition ; --nPosition )
 		{
@@ -253,8 +253,8 @@ m_nCount += MergeHashBitsByScale( pDestPtr, nDestByte, pSourcePtr );
 				return false;
 		}
 
-		LPBYTE pSourcePtr	= pSource->m_pHash;
-		LPBYTE pDestPtr		= m_pHash;
+		uint8_t* pSourcePtr	= pSource->m_pHash;
+		uint8_t* pDestPtr		= m_pHash;
 		uint8_t nDestMask		= 0x01;
 
 		for ( uint32_t nDest = 0, nSource = 0 ; nDest < m_nHash && nSource < pSource->m_nHash ; )

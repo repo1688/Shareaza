@@ -131,8 +131,7 @@ void CLibraryHistory::Submit(CLibraryFile* pFile)
 
 void CLibraryHistory::Prune()
 {
-	FILETIME tNow;
-	RazaGetSystemTimeAsFileTime( &tNow );
+	const auto tNow = std::chrono::system_clock::now();
 
 	for ( auto it = m_pList.end() ; it != m_pList.begin() ; )
 	{
@@ -143,9 +142,8 @@ void CLibraryHistory::Prune()
 			// Keep not verified files
 			continue;
 
-		uint32_t nDays = (uint32_t)( ( MakeQword( tNow.dwLowDateTime, tNow.dwHighDateTime ) -
-			 MakeQword( pRecent->m_tAdded.dwLowDateTime, pRecent->m_tAdded.dwHighDateTime ) ) / 
-			 ( 10000000ull * 60 * 60 * 24 ) );
+		const uint32_t nDays = static_cast< uint32_t >(
+			std::chrono::duration_cast< std::chrono::hours >( tNow - pRecent->m_tAdded ).count() / 24 );
 		if ( nDays > Settings.Library.HistoryDays ||
 			GetCount() > (int32_t)Settings.Library.HistoryTotal )
 		{
@@ -259,7 +257,7 @@ CLibraryRecent::CLibraryRecent(const wchar_t* pszPath, const CDownload* pDownloa
 		if ( pDownload->m_bMD5Trusted ) m_oMD5.signalTrusted();
 		m_sSources = pDownload->GetSourceURLs();
 	}
-	RazaGetSystemTimeAsFileTime( &m_tAdded );	
+	m_tAdded = std::chrono::system_clock::now();	
 }
 
 //////////////////////////////////////////////////////////////////////

@@ -264,12 +264,12 @@ CG2Packet* CGProfile::CreateAvatar() const
 	{ uv_fs_t oFs42 = {}; const int nRes42 = uv_fs_fstat( nullptr, &oFs42, hFile, nullptr ); nSize = nRes42 < 0 ? -1 : static_cast< int64_t >( oFs42.statbuf.st_size ); uv_fs_req_cleanup( &oFs42 ); }
 	const DWORD dwSize = nSize > 0 ? static_cast< DWORD >( nSize ) : 0;
 	pPacket->WritePacket( G2_PACKET_BODY, dwSize );
-	if ( LPBYTE pBody = pPacket->WriteGetPointer( dwSize ) )
+	if ( uint8_t* pBody = pPacket->WriteGetPointer( dwSize ) )
 	{
 		int64_t nReadBody = 0;
 		{ uv_fs_t oFsM5 = {}; uv_buf_t oBufM5 = uv_buf_init( reinterpret_cast< char* >( pBody ), static_cast< unsigned int >( dwSize ) ); nReadBody = ( (hFile) < 0 || (dwSize) == 0 ) ? -1 : uv_fs_read( nullptr, &oFsM5, hFile, &oBufM5, 1, -1, nullptr ); uv_fs_req_cleanup( &oFsM5 ); }
 		if ( nReadBody < 0 )
-			CRazaFileException::ThrowOsError( RazaGetLastError() );
+			CRazaFileException::ThrowOsError( static_cast< uint32_t >( errno ) );
 	}
 	{ uv_fs_t oFs43 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs43, hFile, nullptr ); uv_fs_req_cleanup( &oFs43 ); } }
 

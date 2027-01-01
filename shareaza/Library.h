@@ -82,7 +82,7 @@ public:
 	BOOL			Load();
 	BOOL			Save();
 	void			StopThread();
-	static BOOL		IsBadFile(const wchar_t* szFilenameOnly, const wchar_t* szPathOnly = NULL, uint32_t dwFileAttributes = 0);
+	static BOOL		IsBadFile(const wchar_t* szFilenameOnly, const wchar_t* szPathOnly = NULL, uint32_t nStatMode = 0);
 
 protected:
 	void			OnRun();

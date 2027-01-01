@@ -255,9 +255,9 @@ void CLibraryBuilder::Skip(uint32_t nIndex)
 
 		m_pFiles.erase( i );
 
-		FILETIME ftCurrentTime;
-		RazaGetSystemTimeAsFileTime( &ftCurrentTime );
-		fi.nNextAccessTime = MakeQword( ftCurrentTime.dwLowDateTime, ftCurrentTime.dwHighDateTime ) + 50000000ULL;	// + 5 sec
+		const auto nNow100ns = std::chrono::duration_cast< std::chrono::duration< QWORD, std::ratio< 1, 10000000 > > >(
+			std::chrono::system_clock::now().time_since_epoch() ).count();
+		fi.nNextAccessTime = nNow100ns + 50000000ULL;	// + 5 sec
 
 		m_pFiles.push_back( fi );
 	}
@@ -271,9 +271,8 @@ uint32_t CLibraryBuilder::GetNextFileToHash()
 	uint32_t nIndex = 0;
 	std::wstring sPath;
 
-	FILETIME ftCurrentTime;
-	RazaGetSystemTimeAsFileTime( &ftCurrentTime );
-	const QWORD nCurrentTime = MakeQword( ftCurrentTime.dwLowDateTime, ftCurrentTime.dwHighDateTime );
+	const QWORD nCurrentTime = std::chrono::duration_cast< std::chrono::duration< QWORD, std::ratio< 1, 10000000 > > >(
+		std::chrono::system_clock::now().time_since_epoch() ).count();
 
 	{
 		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
@@ -323,11 +322,12 @@ uint32_t CLibraryBuilder::GetNextFileToHash()
 
 		if ( nIndex )
 		{
-			RazaFileAttributes wfad;
-			if ( RazaGetFileAttributesEx(sPath.c_str(), wfad) )
+			uv_fs_t oStat = {};
+			const int nStat = uv_fs_stat( nullptr, &oStat, RazaUtf16ToUtf8( sPath.c_str() ).c_str(), nullptr );
+			if ( nStat == 0 )
 			{
 				const size_t nSlash = RazaFindPathSep( sPath );
-				if ( CLibrary::IsBadFile( ( sPath.substr( std::min( size_t(  nSlash + 1  ), sPath.size() ) ) ).c_str(), ( sPath.substr( 0,  nSlash  ) ).c_str(), wfad.dwFileAttributes ) )
+				if ( CLibrary::IsBadFile( ( sPath.substr( std::min( size_t(  nSlash + 1  ), sPath.size() ) ) ).c_str(), ( sPath.substr( 0,  nSlash  ) ).c_str(), static_cast< uint32_t >( oStat.statbuf.st_mode ) ) )
 				{
 					// Remove bad file
 					Remove( nIndex );
@@ -335,8 +335,12 @@ uint32_t CLibraryBuilder::GetNextFileToHash()
 				}
 				else
 				{
-					const QWORD nLastWriteTime = MakeQword( wfad.ftLastWriteTime.dwLowDateTime, wfad.ftLastWriteTime.dwHighDateTime );
-					const QWORD nCreationTime = MakeQword( wfad.ftCreationTime.dwLowDateTime, wfad.ftCreationTime.dwHighDateTime );
+					const auto nStat100ns = []( const uv_timespec_t& ts ) -> QWORD {
+						return static_cast< QWORD >( ts.tv_sec ) * 10000000ULL
+							+ static_cast< QWORD >( ts.tv_nsec / 100 );
+					};
+					const QWORD nLastWriteTime = nStat100ns( oStat.statbuf.st_mtim );
+					const QWORD nCreationTime = nStat100ns( oStat.statbuf.st_ctim );
 					if ( ( nLastWriteTime < nCurrentTime && nCurrentTime - nLastWriteTime < 50000000ULL ) ||
 						 ( nCreationTime  < nCurrentTime && nCurrentTime - nCreationTime  < 50000000ULL ) )	// 5 seconds
 					{
@@ -346,9 +350,10 @@ uint32_t CLibraryBuilder::GetNextFileToHash()
 					}
 				}
 			}
-			else
+			uv_fs_req_cleanup( &oStat );
+			if ( nStat != 0 )
 			{
-				uint32_t err = RazaGetLastError();
+				uint32_t err = static_cast< uint32_t >( errno );
 				if ( err == RazaErrorFileNotFound || err == RazaErrorPathNotFound )
 				{
 					// Remove if error is fatal

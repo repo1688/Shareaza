@@ -185,7 +185,7 @@ CDownloadSource::CDownloadSource(const CDownload* pDownload,
 // CDownloadSource construction from URL
 
 CDownloadSource::CDownloadSource(const CDownload* pDownload, const wchar_t* pszURL,
-	BOOL bHashAuth, FILETIME* pLastSeen, int32_t nRedirectionCount, BOOL bPartialSame)
+	BOOL bHashAuth, const std::chrono::system_clock::time_point* pLastSeen, int32_t nRedirectionCount, BOOL bPartialSame)
 	: m_oAvailable		( pDownload->m_nSize )
 	, m_oPastFragments	( pDownload->m_nSize )
 {
@@ -199,9 +199,8 @@ CDownloadSource::CDownloadSource(const CDownload* pDownload, const wchar_t* pszU
 
 	if ( pLastSeen )
 	{
-		FILETIME tNow = {};
-		RazaU64ToFileTime( RazaFileTimeToU64( m_tLastSeen ) + 10000000ULL, tNow );
-		if ( RazaCompareFileTime( pLastSeen, &tNow ) <= 0 )
+		const auto tNow = m_tLastSeen + std::chrono::seconds( 1 );
+		if ( *pLastSeen <= tNow )
 			m_tLastSeen = *pLastSeen;
 	}
 
@@ -235,7 +234,7 @@ void CDownloadSource::Construct(const CDownload* pDownload)
 	m_bPushOnly				= FALSE;
 	m_bCloseConn			= FALSE;
 	m_bReadContent			= FALSE;
-	RazaGetSystemTimeAsFileTime( &m_tLastSeen );
+	m_tLastSeen = std::chrono::system_clock::now();
 	m_nGnutella				= 0;
 	m_bClientExtended		= FALSE;
 	m_nSortOrder			= 0xFFFFFFFF;
@@ -560,9 +559,7 @@ void CDownloadSource::SetValid()
 
 void CDownloadSource::SetLastSeen()
 {
-	SYSTEMTIME pTime;
-	RazaGetSystemTime( &pTime );
-	RazaSystemTimeToFileTime( &pTime, &m_tLastSeen );
+	m_tLastSeen = std::chrono::system_clock::now();
 	m_bKeep = FALSE;
 	m_pDownload->SetModified();
 }

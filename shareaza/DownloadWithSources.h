@@ -66,7 +66,7 @@ public:
 	BOOL				AddSourceED2K(uint32_t nClientID, uint16_t nClientPort, uint32_t nServerIP, uint16_t nServerPort, const Hashes::Guid& oGUID);
     BOOL				AddSourceBT(const Hashes::BtGuid& oGUID, const in_addr* pAddress, uint16_t nPort, BOOL bIgnoreLocalIP = FALSE);
 	BOOL				AddSourceBT(const Hashes::BtGuid& oGUID, const in6_addr* pAddress, uint16_t nPort, BOOL bIgnoreLocalIP = FALSE);
-	BOOL				AddSourceURL(const wchar_t* pszURL, FILETIME* pLastSeen = NULL, int32_t nRedirectionCount = 0, BOOL bFailed = FALSE, BOOL bForce = FALSE, BOOL bPartialSame = FALSE);
+	BOOL				AddSourceURL(const wchar_t* pszURL, const std::chrono::system_clock::time_point* pLastSeen = NULL, int32_t nRedirectionCount = 0, BOOL bFailed = FALSE, BOOL bForce = FALSE, BOOL bPartialSame = FALSE);
 	int32_t					AddSourceURLs(const wchar_t* pszURLs, BOOL bFailed = FALSE, BOOL bPartialSame = FALSE);
 	BOOL				AddPreConnectSources();
 	// Remove source from list, add it to failed sources if bBan == TRUE

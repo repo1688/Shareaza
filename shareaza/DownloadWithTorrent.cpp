@@ -95,7 +95,7 @@ wchar_t CDownloadWithTorrent::GenerateCharacter() const
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTorrent submit data
 
-BOOL CDownloadWithTorrent::SubmitData(QWORD nOffset, LPBYTE pData, QWORD nLength)
+BOOL CDownloadWithTorrent::SubmitData(QWORD nOffset, uint8_t* pData, QWORD nLength)
 {
 	if ( IsTorrentSet() )
 	{

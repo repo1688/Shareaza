@@ -31,14 +31,14 @@ public:
 	uint32_t			m_nUpdateCookie;
 	uint32_t			m_nSelectCookie;
 	uint32_t			m_nIndex;
-	FILETIME		m_pTime;
+	std::chrono::system_clock::time_point		m_pTime;
 	QWORD			m_nVirtualBase;
 	QWORD			m_nVirtualSize;
 	TRISTATE		m_bVerify;
 	CSchemaPtr		m_pSchema;
 	CXMLElement*	m_pMetadata;
 	BOOL			m_bMetadataAuto;		// Metadata is auto-generated
-	FILETIME		m_pMetadataTime;		// Metadata time
+	std::chrono::system_clock::time_point		m_pMetadataTime;		// Metadata time
 	BOOL			m_bMetadataModified;	// Metadata must be saved
 	int32_t				m_nRating;
 	std::wstring			m_sComments;
@@ -88,7 +88,7 @@ public:
 	void			ModifyMetadata();		// Mark metadata as modified
 	CTigerTree*		GetTigerTree();
 	CED2K*			GetED2K();
-	CSharedSource*	AddAlternateSource(const wchar_t* pszURL, const FILETIME* tSeen = NULL);
+	CSharedSource*	AddAlternateSource(const wchar_t* pszURL, const std::chrono::system_clock::time_point* tSeen = NULL);
 	CSharedSource*	AddAlternateSources(const wchar_t* pszURL);
 	std::wstring			GetAlternateSources(std::list< std::wstring >* pState, int32_t nMaximum, PROTOCOLID nProtocol);
 	BOOL			OnVerifyDownload(const CLibraryRecent* pRecent);
@@ -134,7 +134,7 @@ protected:
 
 	void			ToXML(tinyxml2::XMLElement* pNode);
 	bool			FromXML(const tinyxml2::XMLElement* pNode);
-	BOOL			ThreadScan(uint32_t nScanCookie, QWORD nSize, FILETIME* pTime/*, const wchar_t* pszMetaData*/);
+	BOOL			ThreadScan(uint32_t nScanCookie, QWORD nSize, const std::chrono::system_clock::time_point* pTime/*, const wchar_t* pszMetaData*/);
 	void			OnDelete(BOOL bDeleteGhost = FALSE, TRISTATE bCreateGhost = TRI_UNKNOWN);
 	void			Ghost();
 
@@ -154,7 +154,7 @@ struct Earlier
 {
 	inline bool operator()( const CLibraryFile* _Left, const CLibraryFile* _Right ) const
 	{
-		return RazaCompareFileTime( &_Left->m_pTime, &_Right->m_pTime ) < 0;
+		return _Left->m_pTime < _Right->m_pTime;
 	}
 };
 
@@ -163,18 +163,18 @@ class CSharedSource
 {
 // Construction
 public:
-	CSharedSource(const wchar_t* pszURL = NULL, const FILETIME* pTime = NULL);
+	CSharedSource(const wchar_t* pszURL = NULL, const std::chrono::system_clock::time_point* pTime = NULL);
 
 // Attributes
 public:
 	std::wstring		m_sURL;									// The URL
-	FILETIME	m_pTime;								// Time last seen
+	std::chrono::system_clock::time_point	m_pTime;								// Time last seen
 
 // Operations
 public:
 	void	ToXML(tinyxml2::XMLElement* pNode) const;
 	bool	FromXML(const tinyxml2::XMLElement* pNode);
-	void	Freshen(const FILETIME* pTime = NULL);
-	BOOL	IsExpired(FILETIME& tNow) const;
+	void	Freshen(const std::chrono::system_clock::time_point* pTime = NULL);
+	BOOL	IsExpired(const std::chrono::system_clock::time_point& tNow) const;
 
 };

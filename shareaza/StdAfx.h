@@ -74,34 +74,6 @@
 # endif
 #endif
 
-// Portable 100-ns timestamp / broken-down time structs shared by the whole
-// application layer (identical layout on Windows and Unix).
-#if RAZA_POSIX_SOCKETS
-#define RAZA_STDAFX_TYPES_DEFINED
-struct FILETIME
-{
-	uint32_t dwLowDateTime;
-	uint32_t dwHighDateTime;
-};
-struct SYSTEMTIME
-{
-	uint16_t wYear;
-	uint16_t wMonth;
-	uint16_t wDayOfWeek;
-	uint16_t wDay;
-	uint16_t wHour;
-	uint16_t wMinute;
-	uint16_t wSecond;
-	uint16_t wMilliseconds;
-};
-using LPBYTE = uint8_t*;
-union ULARGE_INTEGER
-{
-	struct { uint32_t LowPart; uint32_t HighPart; };
-	uint64_t QuadPart;
-};
-#endif
-
 // Scalar aliases retained by the existing codebase; all map to standard C++ types.
 // Match the target C data model so aliases coincide with platform ABI typedefs
 // on LLP64 (Windows) and stay 32-bit on LP64 (Unix), without OS #ifdefs.
@@ -180,14 +152,6 @@ inline constexpr uint32_t RazaErrorFileNotFound        = 2;
 inline constexpr uint32_t RazaErrorPathNotFound        = 3;
 inline constexpr uint32_t RazaErrorDiskFull            = 112;
 inline constexpr uint32_t RazaErrorFileInvalid          = 1006;
-
-// Portable file attribute bits derived from uv_fs_stat st_mode.
-inline constexpr uint32_t RazaAttrInvalid    = 0xFFFFFFFFu;
-inline constexpr uint32_t RazaAttrDirectory  = 0x10u;
-inline constexpr uint32_t RazaAttrHidden     = 0x02u;
-inline constexpr uint32_t RazaAttrSystem     = 0x04u;
-inline constexpr uint32_t RazaAttrReadonly   = 0x01u;
-inline constexpr uint32_t RazaAttrEncrypted  = 0x40u;
 
 // Portable code-page scalars (no Win32 API dependency).
 inline constexpr UINT RazaEncodingAnsi = 0;
@@ -579,51 +543,6 @@ inline std::wstring RazaGetModuleFileName()
 	return RazaUtf8ToUtf16( szBuf );
 }
 
-inline uint64_t RazaFileTimeToU64(const FILETIME& ft)
-{
-	return ( static_cast< uint64_t >( ft.dwHighDateTime ) << 32 ) | ft.dwLowDateTime;
-}
-inline void RazaU64ToFileTime(uint64_t n, FILETIME& ft)
-{
-	ft.dwLowDateTime = static_cast< DWORD >( n );
-	ft.dwHighDateTime = static_cast< DWORD >( n >> 32 );
-}
-
-struct RazaFileAttributes
-{
-	uint32_t dwFileAttributes = 0;
-	FILETIME ftCreationTime = {};
-	FILETIME ftLastAccessTime = {};
-	FILETIME ftLastWriteTime = {};
-	uint64_t nFileSize = 0;
-};
-inline void RazaStatToAttributes(const uv_stat_t& st, RazaFileAttributes& oOut)
-{
-	oOut.dwFileAttributes = 0;
-	if ( ( st.st_mode & 0x4000 ) != 0 ) oOut.dwFileAttributes |= RazaAttrDirectory;
-	if ( ( st.st_mode & 0x0100 ) == 0 ) oOut.dwFileAttributes |= RazaAttrReadonly;
-	oOut.nFileSize = static_cast< uint64_t >( st.st_size );
-	RazaU64ToFileTime( static_cast< uint64_t >( st.st_ctim.tv_sec ) * 10000000ULL
-		+ static_cast< uint64_t >( st.st_ctim.tv_nsec / 100 ), oOut.ftCreationTime );
-	RazaU64ToFileTime( static_cast< uint64_t >( st.st_atim.tv_sec ) * 10000000ULL
-		+ static_cast< uint64_t >( st.st_atim.tv_nsec / 100 ), oOut.ftLastAccessTime );
-	RazaU64ToFileTime( static_cast< uint64_t >( st.st_mtim.tv_sec ) * 10000000ULL
-		+ static_cast< uint64_t >( st.st_mtim.tv_nsec / 100 ), oOut.ftLastWriteTime );
-}
-inline bool RazaGetFileAttributesEx(const wchar_t* pszPath, RazaFileAttributes& oOut)
-{
-	if ( ! pszPath || ! pszPath[ 0 ] ) return false;
-	uv_fs_t oReq = {};
-	const int nResult = uv_fs_stat( nullptr, &oReq, RazaUtf16ToUtf8( pszPath ).c_str(), nullptr );
-	if ( nResult < 0 )
-	{
-		uv_fs_req_cleanup( &oReq );
-		return false;
-	}
-	RazaStatToAttributes( oReq.statbuf, oOut );
-	uv_fs_req_cleanup( &oReq );
-	return true;
-}
 inline bool RazaGetDiskFreeSpace(const wchar_t* pszPath, uint64_t& nFreeBytes)
 {
 	if ( ! pszPath || ! pszPath[ 0 ] ) return false;
@@ -643,24 +562,6 @@ inline bool RazaGetDiskFreeSpace(const wchar_t* pszPath, uint64_t& nFreeBytes)
 	nFreeBytes = pStat->f_bavail * pStat->f_bsize;
 	uv_fs_req_cleanup( &oReq );
 	return true;
-}
-
-inline uint32_t RazaGetFileAttributes(const wchar_t* pszPath)
-{
-	RazaFileAttributes oAttr;
-	return RazaGetFileAttributesEx( pszPath, oAttr ) ? oAttr.dwFileAttributes : RazaAttrInvalid;
-}
-inline bool RazaSetFileAttributes(const wchar_t* pszPath, uint32_t dwAttributes)
-{
-	RazaFileAttributes oAttr;
-	if ( ! RazaGetFileAttributesEx( pszPath, oAttr ) ) return false;
-	unsigned int nMode = ( oAttr.dwFileAttributes & RazaAttrReadonly ) ? 0444 : 0644;
-	if ( dwAttributes & RazaAttrReadonly ) nMode &= ~0222u;
-	else nMode |= 0200u;
-	uv_fs_t oReq = {};
-	const int nResult = uv_fs_chmod( nullptr, &oReq, RazaUtf16ToUtf8( pszPath ).c_str(), nMode, nullptr );
-	uv_fs_req_cleanup( &oReq );
-	return nResult == 0;
 }
 
 // Unified directory enumeration built on uv_fs_scandir.
@@ -789,14 +690,7 @@ inline void RazaSetIpv4Octet(in_addr& addr, unsigned nIndex, uint8_t nValue)
 		| ( static_cast< uint32_t >( nValue ) << nShift );
 }
 
-// Unified UTC time conversion and last-error accessor. Pure standard C++20,
-// identical on Windows and Unix; no OS-specific time API.
-inline int RazaCompareFileTime(const FILETIME* pLeft, const FILETIME* pRight)
-{
-	const uint64_t nLeft  = pLeft  ? RazaFileTimeToU64( *pLeft )  : 0;
-	const uint64_t nRight = pRight ? RazaFileTimeToU64( *pRight ) : 0;
-	return ( nLeft < nRight ) ? -1 : ( nLeft > nRight ) ? 1 : 0;
-}
+// Native UTC calendar helpers (std::gmtime + Howard Hinnant civil-date algorithm).
 inline int64_t RazaDaysFromCivil(int64_t nYear, unsigned nMonth, unsigned nDay)
 {
 	nYear -= ( nMonth <= 2 );
@@ -805,23 +699,6 @@ inline int64_t RazaDaysFromCivil(int64_t nYear, unsigned nMonth, unsigned nDay)
 	const unsigned nDoy = ( 153 * ( nMonth + ( nMonth > 2 ? -3 : 9 ) ) + 2 ) / 5 + nDay - 1;
 	const unsigned nDoe = nYoe * 365 + nYoe / 4 - nYoe / 100 + nDoy;
 	return nEra * 146097 + static_cast< int64_t >( nDoe ) - 719468;
-}
-inline uint64_t RazaFileTimeFromUnix(int64_t nUnixSec, uint32_t nMillis = 0)
-{
-	return static_cast< uint64_t >( nUnixSec + 11644473600LL ) * 10000000ULL
-		+ static_cast< uint64_t >( nMillis ) * 10000ULL;
-}
-inline int64_t RazaUnixFromFileTime(uint64_t nFt)
-{
-	return static_cast< int64_t >( nFt / 10000000ULL ) - 11644473600LL;
-}
-inline void RazaGetSystemTimeAsFileTime(FILETIME* pFt)
-{
-	const auto nNow = std::chrono::system_clock::now().time_since_epoch();
-	const int64_t nSec = std::chrono::duration_cast< std::chrono::seconds >( nNow ).count();
-	const uint32_t nMs = static_cast< uint32_t >(
-		std::chrono::duration_cast< std::chrono::milliseconds >( nNow ).count() % 1000 );
-	RazaU64ToFileTime( RazaFileTimeFromUnix( nSec, nMs ), *pFt );
 }
 inline int RazaGmtime(std::tm* pTm, const std::time_t* pTime)
 {
@@ -844,47 +721,6 @@ inline std::time_t RazaMkGmTime(std::tm* pTm)
 		+ static_cast< int64_t >( pTm->tm_min ) * 60
 		+ static_cast< int64_t >( pTm->tm_sec ) );
 }
-inline bool RazaSystemTimeToFileTime(const SYSTEMTIME* pSt, FILETIME* pFt)
-{
-	if ( ! pSt || ! pFt ) return false;
-	const int64_t nDays = RazaDaysFromCivil( pSt->wYear, pSt->wMonth, pSt->wDay );
-	const int64_t nSec = nDays * 86400 + static_cast< int64_t >( pSt->wHour ) * 3600
-		+ static_cast< int64_t >( pSt->wMinute ) * 60 + static_cast< int64_t >( pSt->wSecond );
-	RazaU64ToFileTime( RazaFileTimeFromUnix( nSec, pSt->wMilliseconds ), *pFt );
-	return true;
-}
-inline bool RazaFileTimeToSystemTime(const FILETIME* pFt, SYSTEMTIME* pSt)
-{
-	if ( ! pFt || ! pSt ) return false;
-	const uint64_t nU64 = RazaFileTimeToU64( *pFt );
-	std::time_t tValue = static_cast< std::time_t >( RazaUnixFromFileTime( nU64 ) );
-	std::tm oTm = {};
-	if ( RazaGmtime( &oTm, &tValue ) != 0 ) return false;
-	pSt->wYear = static_cast< uint16_t >( oTm.tm_year + 1900 );
-	pSt->wMonth = static_cast< uint16_t >( oTm.tm_mon + 1 );
-	pSt->wDayOfWeek = static_cast< uint16_t >( oTm.tm_wday );
-	pSt->wDay = static_cast< uint16_t >( oTm.tm_mday );
-	pSt->wHour = static_cast< uint16_t >( oTm.tm_hour );
-	pSt->wMinute = static_cast< uint16_t >( oTm.tm_min );
-	pSt->wSecond = static_cast< uint16_t >( oTm.tm_sec );
-	pSt->wMilliseconds = static_cast< uint16_t >( ( nU64 / 10000ULL ) % 1000ULL );
-	return true;
-}
-inline void RazaGetSystemTime(SYSTEMTIME* pSt)
-{
-	FILETIME ft = {};
-	RazaGetSystemTimeAsFileTime( &ft );
-	RazaFileTimeToSystemTime( &ft, pSt );
-}
-inline uint32_t RazaGetLastError()
-{
-	return static_cast< uint32_t >( errno );
-}
-inline void RazaSetLastError(uint32_t dwError)
-{
-	errno = static_cast< int >( dwError );
-}
-
 // GUID v4 generator backed by OpenSSL RAND_bytes (cross-platform, no CryptoAPI).
 inline BOOL ShareazaCreateGuid(GUID* pGuid)
 {
@@ -1117,11 +953,6 @@ const QWORD SIZE_UNKNOWN = ~0ull;
 inline uint32_t MakeDword(uint16_t nLow, uint16_t nHigh)
 {
 	return (uint32_t)nLow | ((uint32_t)nHigh << 16);
-}
-
-inline QWORD MakeQword(uint32_t nLow, uint32_t nHigh)
-{
-	return (QWORD)nLow | ((QWORD)nHigh << 32);
 }
 
 inline uint16_t Swap16(uint16_t nValue)

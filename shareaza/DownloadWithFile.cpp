@@ -501,7 +501,7 @@ BOOL CDownloadWithFile::GetRandomRange(QWORD& nOffset, QWORD& nLength) const
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithFile submit data
 
-BOOL CDownloadWithFile::SubmitData(QWORD nOffset, LPBYTE pData, QWORD nLength)
+BOOL CDownloadWithFile::SubmitData(QWORD nOffset, uint8_t* pData, QWORD nLength)
 {
 	SetModified();
 	m_tReceived = uv_hrtime();

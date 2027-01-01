@@ -50,7 +50,7 @@ protected:
 class CLibraryRecent
 {
 public:
-	FILETIME					m_tAdded;
+	std::chrono::system_clock::time_point					m_tAdded;
 	CLibraryFile*				m_pFile;
 	std::wstring						m_sSources;
 	std::wstring						m_sPath;

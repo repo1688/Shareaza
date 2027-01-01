@@ -311,7 +311,7 @@ BOOL CLibraryFolders::ThreadScan(const BOOL bForce)
 		if ( ! Library.IsThreadEnabled() )
 			break;
 
-		if ( RazaGetFileAttributes( ( pFolder->m_sPath ).c_str() ) != RazaAttrInvalid )
+		if ( RazaPathFileExists(  ( pFolder->m_sPath ).c_str()  ) )
 		{
 			if ( pFolder->SetOnline() ) bChanged = TRUE;
 

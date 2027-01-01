@@ -2,8 +2,8 @@
 
 #pragma once
 
-// Phase 3: CMap<CString, FILETIME> → std::map（CString 有 operator<，FILETIME 默认比较）
-typedef std::map< std::wstring, FILETIME > CMapStringToFILETIME;
+// Source URL -> last-seen time map (native chrono time_point).
+using SourceSeenMap = std::map< std::wstring, std::chrono::system_clock::time_point >;
 
 class CShareazaFile : public CComObject
 {
@@ -46,7 +46,7 @@ public:
 	std::wstring GetURL(std::wstring sAddress, uint16_t nPort) const;
 
 	// Split string of URLs delimited by commas to URL list
-	bool SplitStringToURLs(const wchar_t* pszURLs, CMapStringToFILETIME& oUrls) const;
+	bool SplitStringToURLs(const wchar_t* pszURLs, SourceSeenMap& oUrls) const;
 
 	// Are files sufficient equal?
 	bool Equals(const CShareazaFile& pFile) const;

@@ -249,7 +249,7 @@ uint8_t* CPacket::WriteGetPointer(uint32_t nLength, uint32_t nOffset)
 	{
 		// Increase the size of the buffer by the needed length, or 128 bytes, whichever is bigger
 		m_nBuffer += std::max( nLength, PACKET_GROW );		// Packet grow is 128 bytes
-		LPBYTE pNew = new uint8_t[ m_nBuffer ];			// Allocate a new buffer of that size
+		uint8_t* pNew = new uint8_t[ m_nBuffer ];			// Allocate a new buffer of that size
 		if ( pNew == NULL )
 			return NULL;
 		if ( m_pBuffer )

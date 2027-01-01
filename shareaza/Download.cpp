@@ -22,29 +22,8 @@
 #include <chrono>
 
 uint32_t GetCurrentTimeInSeconds() {
-	// Get the current system time
-	SYSTEMTIME st;
-	RazaGetSystemTime(&st);
-
-	// Convert the SYSTEMTIME to FILETIME
-	FILETIME ft;
-	RazaSystemTimeToFileTime(&st, &ft);
-
-	// Convert the FILETIME to ULARGE_INTEGER to handle the large 64-bit value
-	ULARGE_INTEGER uli;
-	uli.LowPart = ft.dwLowDateTime;
-	uli.HighPart = ft.dwHighDateTime;
-
-	// Convert 100-nanosecond intervals since January 1, 1601 (UTC) to seconds since January 1, 1970 (UTC)
-	// Subtract the number of 100-nanosecond intervals from 1601 to 1970
-	const uint64_t EPOCH_DIFFERENCE = 116444736000000000ULL;
-	uli.QuadPart -= EPOCH_DIFFERENCE;
-
-	// Convert 100-nanosecond intervals to seconds
-	uli.QuadPart /= 10000000;
-
-	// Cast to DWORD. Note: This will overflow in 2106.
-	return static_cast<uint32_t>(uli.QuadPart);
+	return static_cast< uint32_t >( std::chrono::duration_cast< std::chrono::seconds >(
+		std::chrono::system_clock::now().time_since_epoch() ).count() );
 }
 
 //////////////////////////////////////////////////////////////////////

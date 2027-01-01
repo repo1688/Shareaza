@@ -930,9 +930,9 @@ std::wstring TimeToString(time_t tVal)
 }
 
 /////////////////////////////////////////////////////////////////////////////
-// Time Management Functions (FILETIME)
+// Time Management Functions (std::chrono::system_clock::time_point)
 
-BOOL TimeFromString(const wchar_t* pszTime, FILETIME* pTime)
+BOOL TimeFromString(const wchar_t* pszTime, std::chrono::system_clock::time_point* pTime)
 {
 	// 2002-04-30T08:30Z
 
@@ -943,36 +943,40 @@ BOOL TimeFromString(const wchar_t* pszTime, FILETIME* pTime)
 	const wchar_t* psz;
 	int32_t nTemp;
 
-	SYSTEMTIME pOut = {};
+	std::tm pOut = {};
 
 	if ( std::swscanf( pszTime, L"%i", &nTemp ) != 1 ) return FALSE;
-	pOut.wYear = uint16_t( nTemp );
+	pOut.tm_year = int( nTemp ) - 1900;
 	for ( psz = pszTime + 5 ; *psz == '0' ; psz++ );
 	if ( std::swscanf( psz, L"%i", &nTemp ) != 1 ) return FALSE;
-	pOut.wMonth = uint16_t( nTemp );
+	pOut.tm_mon = int( nTemp ) - 1;
 	for ( psz = pszTime + 8 ; *psz == '0' ; psz++ );
 	if ( std::swscanf( psz, L"%i", &nTemp ) != 1 ) return FALSE;
-	pOut.wDay = uint16_t( nTemp );
+	pOut.tm_mday = int( nTemp );
 	for ( psz = pszTime + 11 ; *psz == '0' ; psz++ );
 	if ( std::swscanf( psz, L"%i", &nTemp ) != 1 ) return FALSE;
-	pOut.wHour = uint16_t( nTemp );
+	pOut.tm_hour = int( nTemp );
 	for ( psz = pszTime + 14 ; *psz == '0' ; psz++ );
 	if ( std::swscanf( psz, L"%i", &nTemp ) != 1 ) return FALSE;
-	pOut.wMinute = uint16_t( nTemp );
+	pOut.tm_min = int( nTemp );
 
-	return RazaSystemTimeToFileTime( &pOut, pTime );
+	const std::time_t tVal = RazaMkGmTime( &pOut );
+	if ( tVal == static_cast< std::time_t >( -1 ) ) return FALSE;
+	*pTime = std::chrono::system_clock::from_time_t( tVal );
+	return TRUE;
 }
 
-std::wstring	TimeToString(FILETIME* pTime)
+std::wstring	TimeToString(std::chrono::system_clock::time_point* pTime)
 {
-	SYSTEMTIME pOut;
 	std::wstring str;
+	if ( ! pTime ) return str;
+	const std::time_t tVal = std::chrono::system_clock::to_time_t( *pTime );
+	std::tm pOut = {};
+	if ( RazaGmtime( &pOut, &tVal ) != 0 ) return str;
 
-	RazaFileTimeToSystemTime( pTime, &pOut );
-
-	str = std::format( L"{:04}-{:02}-{:02}T{:02}:{:02}Z", 
-		pOut.wYear,  pOut.wMonth,  pOut.wDay, 
-		pOut.wHour,  pOut.wMinute  );
+	str = std::format( L"{:04}-{:02}-{:02}T{:02}:{:02}Z",
+		pOut.tm_year + 1900,  pOut.tm_mon + 1,  pOut.tm_mday,
+		pOut.tm_hour,  pOut.tm_min  );
 
 	return str;
 }
@@ -1016,11 +1020,16 @@ BOOL CreateDirectory(const wchar_t* szPath)
 {
 	if ( ! szPath || ! szPath[ 0 ] )
 	{
-		RazaSetLastError( static_cast< uint32_t >( UV_EINVAL ) );
+		errno = static_cast< int >( static_cast< uint32_t >( UV_EINVAL ) );
 		return FALSE;
 	}
-	const uint32_t dwAttr = RazaGetFileAttributes( szPath );
-	if ( dwAttr != RazaAttrInvalid && ( dwAttr & RazaAttrDirectory ) ) return TRUE;
+	{
+		uv_fs_t oStat = {};
+		const int nStat = uv_fs_stat( nullptr, &oStat, RazaUtf16ToUtf8( szPath ).c_str(), nullptr );
+		const bool bDir = ( nStat == 0 ) && ( ( oStat.statbuf.st_mode & 0x4000 ) != 0 );
+		uv_fs_req_cleanup( &oStat );
+		if ( bDir ) return TRUE;
+	}
 	int nResult = 0;
 	{
 		const std::string sUtf8 = RazaUtf16ToUtf8( szPath );
@@ -1048,7 +1057,7 @@ BOOL CreateDirectory(const wchar_t* szPath)
 			if ( nRes < 0 && nRes != -UV_EEXIST ) nResult = nRes;
 		}
 	}
-	if ( nResult < 0 ) RazaSetLastError( static_cast< uint32_t >( -nResult ) );
+	if ( nResult < 0 ) errno = static_cast< int >( static_cast< uint32_t >( -nResult ) );
 	return nResult == 0 ? TRUE : FALSE;
 }
 
@@ -1057,9 +1066,14 @@ BOOL DeleteFileEx(const wchar_t* szFileName, BOOL bShared, BOOL bToRecycleBin, B
 	( void )bToRecycleBin;
 	if ( ! szFileName || ! szFileName[ 0 ] ) return FALSE;
 	if ( bShared ) theApp.OnRename( szFileName, NULL );
-	const uint32_t dwAttr = RazaGetFileAttributes( szFileName );
-	if ( dwAttr == RazaAttrInvalid ) return TRUE;
-	if ( dwAttr & RazaAttrDirectory ) return FALSE;
+	{
+		uv_fs_t oStat = {};
+		const int nStat = uv_fs_stat( nullptr, &oStat, RazaUtf16ToUtf8( szFileName ).c_str(), nullptr );
+		const bool bDir = ( nStat == 0 ) && ( ( oStat.statbuf.st_mode & 0x4000 ) != 0 );
+		uv_fs_req_cleanup( &oStat );
+		if ( nStat < 0 ) return TRUE;
+		if ( bDir ) return FALSE;
+	}
 	uv_fs_t oFsM7 = {}; const int nResM7 = ( szFileName != NULL ) ? uv_fs_unlink( nullptr, &oFsM7, RazaUtf16ToUtf8( szFileName ).c_str(), nullptr ) : -1; uv_fs_req_cleanup( &oFsM7 ); if ( nResM7 != 0 )
 	{
 		if ( bEnableDelayed )
@@ -1113,9 +1127,16 @@ bool MarkFileAsDownload(const std::wstring& sFilename)
 
 	if ( Settings.Library.MarkFileAsDownload )
 	{
-		const uint32_t dwOrigAttr = RazaGetFileAttributes( sFilename.c_str() );
-		const BOOL bChanged = ( dwOrigAttr != RazaAttrInvalid && ( dwOrigAttr & RazaAttrReadonly ) )
-			? RazaSetFileAttributes( sFilename.c_str(), dwOrigAttr & ~RazaAttrReadonly ) : FALSE;
+		uv_fs_t oOrigStat = {};
+		const int nOrigStat = uv_fs_stat( nullptr, &oOrigStat, RazaUtf16ToUtf8( sFilename.c_str() ).c_str(), nullptr );
+		const bool bWasReadonly = ( nOrigStat == 0 ) && ( ( oOrigStat.statbuf.st_mode & 0x0100 ) == 0 );
+		uv_fs_req_cleanup( &oOrigStat );
+		if ( bWasReadonly )
+		{
+			uv_fs_t oChmod = {};
+			uv_fs_chmod( nullptr, &oChmod, RazaUtf16ToUtf8( sFilename.c_str() ).c_str(), 0644, nullptr );
+			uv_fs_req_cleanup( &oChmod );
+		}
 
 		const std::wstring sStream = sFilename + L":Zone.Identifier";
 		uv_file hStream;
@@ -1142,10 +1163,14 @@ bool MarkFileAsDownload(const std::wstring& sFilename)
 			{ uv_fs_t oFs93 = {}; if ( (hStream) >= 0 ) { uv_fs_close( nullptr, &oFs93, hStream, nullptr ); uv_fs_req_cleanup( &oFs93 ); } }
 		}
 		else
-			TRACE( "MarkFileAsDownload() : open ADS error %d\n", RazaGetLastError() );
+			TRACE( "MarkFileAsDownload() : open ADS error %d\n", static_cast< uint32_t >( errno ) );
 
-		if ( bChanged )
-			RazaSetFileAttributes( sFilename.c_str(), dwOrigAttr );
+		if ( bWasReadonly )
+		{
+			uv_fs_t oChmod = {};
+			uv_fs_chmod( nullptr, &oChmod, RazaUtf16ToUtf8( sFilename.c_str() ).c_str(), 0444, nullptr );
+			uv_fs_req_cleanup( &oChmod );
+		}
 	}
 	return bSuccess;
 }
@@ -1191,9 +1216,16 @@ bool SaveGUID(const std::wstring& sFilename, const Hashes::Guid& oGUID)
 		if ( LoadGUID( sFilename, oCurrentGUID ) && oCurrentGUID == oGUID )
 			return true;
 
-		const uint32_t dwOrigAttr = RazaGetFileAttributes( sFilename.c_str() );
-		const BOOL bChanged = ( dwOrigAttr != RazaAttrInvalid && ( dwOrigAttr & RazaAttrReadonly ) )
-			? RazaSetFileAttributes( sFilename.c_str(), dwOrigAttr & ~RazaAttrReadonly ) : FALSE;
+		uv_fs_t oOrigStat = {};
+		const int nOrigStat = uv_fs_stat( nullptr, &oOrigStat, RazaUtf16ToUtf8( sFilename.c_str() ).c_str(), nullptr );
+		const bool bWasReadonly = ( nOrigStat == 0 ) && ( ( oOrigStat.statbuf.st_mode & 0x0100 ) == 0 );
+		uv_fs_req_cleanup( &oOrigStat );
+		if ( bWasReadonly )
+		{
+			uv_fs_t oChmod = {};
+			uv_fs_chmod( nullptr, &oChmod, RazaUtf16ToUtf8( sFilename.c_str() ).c_str(), 0644, nullptr );
+			uv_fs_req_cleanup( &oChmod );
+		}
 
 		const std::wstring sStream = sFilename + L":Shareaza.GUID";
 		uv_file hStream;
@@ -1219,8 +1251,12 @@ bool SaveGUID(const std::wstring& sFilename, const Hashes::Guid& oGUID)
 			{ uv_fs_t oFs101 = {}; if ( (hStream) >= 0 ) { uv_fs_close( nullptr, &oFs101, hStream, nullptr ); uv_fs_req_cleanup( &oFs101 ); } }
 		}
 
-		if ( bChanged )
-			RazaSetFileAttributes( sFilename.c_str(), dwOrigAttr );
+		if ( bWasReadonly )
+		{
+			uv_fs_t oChmod = {};
+			uv_fs_chmod( nullptr, &oChmod, RazaUtf16ToUtf8( sFilename.c_str() ).c_str(), 0444, nullptr );
+			uv_fs_req_cleanup( &oChmod );
+		}
 	}
 	return bSuccess;
 }

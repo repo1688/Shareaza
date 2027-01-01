@@ -107,36 +107,27 @@ namespace Conv
 		return ! oData.empty();
 	}
 
-	inline std::string FileTimeToIso(const FILETIME& ft)
+	inline std::string FileTimeToIso(const std::chrono::system_clock::time_point& ft)
 	{
-		if ( ft.dwLowDateTime == 0 && ft.dwHighDateTime == 0 )
+		if ( ft == std::chrono::system_clock::time_point() )
 			return std::string();
 
-		SYSTEMTIME st;
-		if ( ! RazaFileTimeToSystemTime( &ft, &st ) )
+		const std::time_t tVal = std::chrono::system_clock::to_time_t( ft );
+		std::tm st = {};
+		if ( RazaGmtime( &st, &tVal ) != 0 )
 			return std::string();
 
-		// 保留 100ns 精度：FileTimeToSystemTime 只有毫秒，余数从原始 tick 计算
-		FILETIME ftBase = {};
-		st.wMilliseconds = 0;
-		if ( ! RazaSystemTimeToFileTime( &st, &ftBase ) )
-			return std::string();
-
-		const uint64_t nTotal = ( (uint64_t)ft.dwHighDateTime << 32 ) | ft.dwLowDateTime;
-		const uint64_t nBase = ( (uint64_t)ftBase.dwHighDateTime << 32 ) | ftBase.dwLowDateTime;
-		if ( nTotal < nBase || nTotal - nBase >= 10000000ULL )
-			return std::string();
-
-		const uint32_t nFraction = (uint32_t)( nTotal - nBase );
+		const auto nWholeSec = std::chrono::system_clock::from_time_t( tVal );
+		const auto nFraction = std::chrono::duration_cast< std::chrono::duration< uint32_t, std::ratio< 1, 10000000 > > >( ft - nWholeSec ).count();
 
 		char szValue[48];
 		std::snprintf( szValue, sizeof( szValue ),
 			"%04u-%02u-%02uT%02u:%02u:%02u.%07uZ",
-			st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, nFraction );
+			st.tm_year + 1900, st.tm_mon + 1, st.tm_mday, st.tm_hour, st.tm_min, st.tm_sec, nFraction );
 		return std::string( szValue );
 	}
 
-	inline bool IsoToFileTime(const char* pszValue, FILETIME& ft)
+	inline bool IsoToFileTime(const char* pszValue, std::chrono::system_clock::time_point& ft)
 	{
 		if ( pszValue == NULL || *pszValue == 0 )
 			return false;
@@ -167,24 +158,21 @@ namespace Conv
 		if ( *pszFraction != 'Z' && *pszFraction != 0 )
 			return false;
 
-		SYSTEMTIME st;
-		std::memset( &st, 0,  sizeof( st ) );
-		st.wYear	= (uint16_t)nYear;
-		st.wMonth	= (uint16_t)nMonth;
-		st.wDay		= (uint16_t)nDay;
-		st.wHour	= (uint16_t)nHour;
-		st.wMinute	= (uint16_t)nMinute;
-		st.wSecond	= (uint16_t)nSecond;
+		std::tm st = {};
+		st.tm_year	= (int)nYear - 1900;
+		st.tm_mon	= (int)nMonth - 1;
+		st.tm_mday	= (int)nDay;
+		st.tm_hour	= (int)nHour;
+		st.tm_min	= (int)nMinute;
+		st.tm_sec	= (int)nSecond;
 
-		FILETIME ftBase = {};
-		if ( ! RazaSystemTimeToFileTime( &st, &ftBase ) )
+		const std::time_t tBase = RazaMkGmTime( &st );
+		if ( tBase == static_cast< std::time_t >( -1 ) )
 			return false;
 
-		const uint64_t nBase = ( (uint64_t)ftBase.dwHighDateTime << 32 ) | ftBase.dwLowDateTime;
-		const uint64_t nTotal = nBase + nFraction;
-
-		ft.dwLowDateTime  = (uint32_t)( nTotal & 0xFFFFFFFFULL );
-		ft.dwHighDateTime = (uint32_t)( nTotal >> 32 );
+		ft = std::chrono::system_clock::from_time_t( tBase )
+			+ std::chrono::duration_cast< std::chrono::system_clock::duration >(
+				std::chrono::duration< uint64_t, std::ratio< 1, 10000000 > >( nFraction ) );
 		return true;
 	}
 

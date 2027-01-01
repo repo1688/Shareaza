@@ -193,8 +193,8 @@ BOOL	LoadSourcesString(std::wstring& str, uint32_t num, bool bFraction=false);
 
 uint32_t	TimeFromString(const wchar_t* psz);
 std::wstring	TimeToString(time_t tVal);
-BOOL	TimeFromString(const wchar_t* psz, FILETIME* pTime);
-std::wstring	TimeToString(FILETIME* pTime);
+BOOL	TimeFromString(const wchar_t* psz, std::chrono::system_clock::time_point* pTime);
+std::wstring	TimeToString(std::chrono::system_clock::time_point* pTime);
 
 // Load 16x16, 32x32, 48x48 icons from .ico, .exe, .dll files
 // Create mirrored icon. Returns:
@@ -250,7 +250,7 @@ bool LoadGUID(const std::wstring& sFilename, Hashes::Guid& oGUID);
 bool SaveGUID(const std::wstring& sFilename, const Hashes::Guid& oGUID);
 
 // Get Win32 API error description
-std::wstring GetErrorString(uint32_t dwError = RazaGetLastError());
+std::wstring GetErrorString(uint32_t dwError = static_cast< uint32_t >( errno ));
 
 // Uniform random integer in [min, max] using CSPRNG when available
 uint64_t GetRandomNum(uint64_t min, uint64_t max);

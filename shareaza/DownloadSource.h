@@ -16,7 +16,7 @@ public:
 	CDownloadSource(const CDownload* pDownload, uint32_t nClientID, uint16_t nClientPort, uint32_t nServerIP, uint16_t nServerPort, const Hashes::Guid& oGUID);
     CDownloadSource(const CDownload* pDownload, const Hashes::BtGuid& oGUID, const in_addr* pAddress, uint16_t nPort);
 	CDownloadSource(const CDownload* pDownload, const Hashes::BtGuid& oGUID, const in6_addr* pAddress, uint16_t nPort);
-	CDownloadSource(const CDownload* pDownload, const wchar_t* pszURL, BOOL bHashAuth = FALSE, FILETIME* pLastSeen = NULL, int32_t nRedirectionCount = 0, BOOL bPartialSame = FALSE);
+	CDownloadSource(const CDownload* pDownload, const wchar_t* pszURL, BOOL bHashAuth = FALSE, const std::chrono::system_clock::time_point* pLastSeen = NULL, int32_t nRedirectionCount = 0, BOOL bPartialSame = FALSE);
 	~CDownloadSource();
 
 private:
@@ -53,7 +53,7 @@ public:
 	BOOL				m_bPushOnly;
 	BOOL				m_bCloseConn;
 	BOOL				m_bReadContent;
-	FILETIME			m_tLastSeen;
+	std::chrono::system_clock::time_point			m_tLastSeen;
 	uint64_t				m_tLastQuery;
 	int32_t					m_nGnutella;			// Gnutella functionality:
 												// 0 - Pure HTTP
@@ -244,7 +244,7 @@ struct CDownloadSourceTimeLess
 {
 	inline bool operator()( const CDownloadSource* _Left, const CDownloadSource* _Right ) const throw( )
 	{
-		return ( RazaCompareFileTime( &_Left->m_tLastSeen, &_Right->m_tLastSeen ) < 0 );
+		return _Left->m_tLastSeen < _Right->m_tLastSeen;
 	}
 };
 

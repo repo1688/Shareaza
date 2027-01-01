@@ -386,12 +386,21 @@ BOOL CLibraryFolder::ThreadScan(uint32_t nScanCookie)
 	for ( const std::wstring& sName : RazaListDirectory( m_sPath ) )
 	{
 		if ( ! Library.IsThreadEnabled() ) break;
-		RazaFileAttributes oAttr;
-		RazaGetFileAttributesEx( ( m_sPath + L"\\" + sName ).c_str(), oAttr );
-		if ( CLibrary::IsBadFile( sName.c_str(), m_sPath.c_str(), oAttr.dwFileAttributes ) )
+		uv_fs_t oStat = {};
+		const int nStat = uv_fs_stat( nullptr, &oStat,
+			RazaUtf16ToUtf8( RazaJoinPath( m_sPath, sName ).c_str() ).c_str(), nullptr );
+		const uint32_t nStatMode = ( nStat == 0 ) ? static_cast< uint32_t >( oStat.statbuf.st_mode ) : 0;
+		const QWORD nLongSize = ( nStat == 0 ) ? static_cast< QWORD >( oStat.statbuf.st_size ) : 0;
+		const auto tLastWrite = ( nStat == 0 )
+			? ( std::chrono::system_clock::from_time_t( static_cast< std::time_t >( oStat.statbuf.st_mtim.tv_sec ) )
+				+ std::chrono::duration_cast< std::chrono::system_clock::duration >(
+					std::chrono::nanoseconds( oStat.statbuf.st_mtim.tv_nsec ) ) )
+			: std::chrono::system_clock::time_point();
+		uv_fs_req_cleanup( &oStat );
+		if ( CLibrary::IsBadFile( sName.c_str(), m_sPath.c_str(), nStatMode ) )
 			continue;
 
-		if ( oAttr.dwFileAttributes & RazaAttrDirectory )
+		if ( ( nStatMode & 0x4000 ) != 0 )
 			{
 				CLibraryFolder* pFolder = GetFolderByName( sName.c_str() );
 				if ( pFolder != NULL )
@@ -439,9 +448,9 @@ BOOL CLibraryFolder::ThreadScan(uint32_t nScanCookie)
 				else
 					bChanged = TRUE;
 
-				const QWORD nLongSize = oAttr.nFileSize;
+				
 
-				if ( pFile->ThreadScan( nScanCookie, nLongSize, &oAttr.ftLastWriteTime ) )
+				if ( pFile->ThreadScan( nScanCookie, nLongSize, &tLastWrite ) )
 					bChanged = TRUE;
 
 				m_nVolume += pFile->m_nSize;

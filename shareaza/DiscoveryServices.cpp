@@ -575,7 +575,7 @@ void CDiscoveryServices::AddDefaults()
 			int64_t nRead;
 			{ uv_fs_t oFs11 = {}; uv_buf_t oBuf11 = uv_buf_init( reinterpret_cast< char* >( pBuffer.m_pBuffer ), static_cast< unsigned int >( pBuffer.m_nLength ) ); nRead = ( (hFile) < 0 || (pBuffer.m_nLength) == 0 ) ? -1 : uv_fs_read( nullptr, &oFs11, hFile, &oBuf11, 1, -1, nullptr ); uv_fs_req_cleanup( &oFs11 ); }
 			if ( nRead < 0 )
-				CRazaFileException::ThrowOsError( RazaGetLastError() );
+				CRazaFileException::ThrowOsError( static_cast< uint32_t >( errno ) );
 			pBuffer.m_nLength = static_cast< uint32_t >( nRead );
 
 			std::wstring strLine;

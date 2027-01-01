@@ -28,7 +28,7 @@ public:
 	void		Clear();
 	CBENode*	Add(LPCBYTE pKey, size_t nKey);
 	CBENode*	GetNode(const char* pszKey) const;
-	CBENode*	GetNode(const LPBYTE pKey, int32_t nKey) const;
+	CBENode*	GetNode(const uint8_t* pKey, int32_t nKey) const;
 	std::array< uint8_t, 20 >	GetSHA1() const;
 	std::wstring		GetStringFromSubNode(const char* pszKey, UINT nEncoding) const;
 	std::wstring		GetStringFromSubNode(int32_t nItem, UINT nEncoding) const;
@@ -95,7 +95,7 @@ public:
 
 	inline CBENode* Add(const char* pszKey = NULL)
 	{
-		return Add( (LPBYTE)pszKey, pszKey != NULL ? strlen( pszKey ) : 0 );
+		return Add( (uint8_t*)pszKey, pszKey != NULL ? strlen( pszKey ) : 0 );
 	}
 
 	inline int32_t GetCount() const

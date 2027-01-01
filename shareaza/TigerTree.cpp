@@ -849,7 +849,7 @@ void CTigerTree::AddToFile(const void* pInput, uint32_t nLength)
 {
 	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 
-	LPBYTE pBlock = (LPBYTE)pInput;
+	uint8_t* pBlock = (uint8_t*)pInput;
 
 	while ( nLength > 0 )
 	{
@@ -944,7 +944,7 @@ void CTigerTree::AddToTest(const void* pInput, uint32_t nLength)
 {
 	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 
-	LPBYTE pBlock = (LPBYTE)pInput;
+	uint8_t* pBlock = (uint8_t*)pInput;
 
 	while ( nLength > 0 )
 	{

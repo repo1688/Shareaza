@@ -783,7 +783,7 @@ BOOL CDownloadWithSources::AddSourceBT(const Hashes::BtGuid& oGUID, const in6_ad
 
 // CDownloadWithSources add a single URL source
 
-BOOL CDownloadWithSources::AddSourceURL(const wchar_t* pszURL, FILETIME* pLastSeen, int32_t nRedirectionCount, BOOL bFailed, BOOL bForce, BOOL bPartialSame )
+BOOL CDownloadWithSources::AddSourceURL(const wchar_t* pszURL, const std::chrono::system_clock::time_point* pLastSeen, int32_t nRedirectionCount, BOOL bFailed, BOOL bForce, BOOL bPartialSame )
 
 {
 
@@ -913,7 +913,7 @@ int32_t CDownloadWithSources::AddSourceURLs(const wchar_t* pszURLs, BOOL bFailed
 
 	int32_t nCount = 0;
 
-	CMapStringToFILETIME oUrls;
+	std::map< std::wstring, std::chrono::system_clock::time_point > oUrls;
 
 	SplitStringToURLs( pszURLs, oUrls );
 
@@ -921,7 +921,7 @@ int32_t CDownloadWithSources::AddSourceURLs(const wchar_t* pszURLs, BOOL bFailed
 
 	{
 
-		if ( AddSourceURL( strURL.c_str(), ( tSeen.dwLowDateTime | tSeen.dwHighDateTime ) ? &tSeen : NULL, 0, bFailed, 0, bPartialSame ) )
+		if ( AddSourceURL( strURL.c_str(), ( tSeen != std::chrono::system_clock::time_point() ) ? &tSeen : NULL, 0, bFailed, 0, bPartialSame ) )
 
 		{
 
@@ -1339,9 +1339,7 @@ BOOL CDownloadWithSources::AddSourceInternal(CDownloadSource* pSource)
 
 #ifdef _DEBUG
 
-	FILETIME tNow;
-
-	RazaGetSystemTimeAsFileTime( &tNow );
+	const auto tNow = std::chrono::system_clock::now();
 
 #endif
 
@@ -1371,7 +1369,7 @@ BOOL CDownloadWithSources::AddSourceInternal(CDownloadSource* pSource)
 
 					for ( wchar_t& ch : strGUID ) ch = (wchar_t)RazaToUpper16( ch );
 
-					wprintf( L"Removed extra source %s %s (%lld seconds old)\n", pExisting->m_sURL.c_str(), strGUID.c_str(), (long long)( ( *( (LONGLONG*)&tNow ) - *( (LONGLONG*)&pExisting->m_tLastSeen ) ) / 10000000 ) );
+					wprintf( L"Removed extra source %s %s (%lld seconds old)\n", pExisting->m_sURL.c_str(), strGUID.c_str(), (long long)std::chrono::duration_cast< std::chrono::seconds >( tNow - pExisting->m_tLastSeen ).count() );
 
 #endif
 
@@ -1409,7 +1407,7 @@ BOOL CDownloadWithSources::AddSourceInternal(CDownloadSource* pSource)
 
 			for ( wchar_t& ch : strGUID ) ch = (wchar_t)RazaToUpper16( ch );
 
-			wprintf( L"Removed extra source %s %s (%lld seconds old)\n", pExisting->m_sURL.c_str(), strGUID.c_str(), (long long)( ( *( (LONGLONG*)&tNow ) - *( (LONGLONG*)&pExisting->m_tLastSeen ) ) / 10000000 ) );
+			wprintf( L"Removed extra source %s %s (%lld seconds old)\n", pExisting->m_sURL.c_str(), strGUID.c_str(), (long long)std::chrono::duration_cast< std::chrono::seconds >( tNow - pExisting->m_tLastSeen ).count() );
 
 #endif
 

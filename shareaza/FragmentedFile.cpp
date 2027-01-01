@@ -152,11 +152,11 @@ BOOL CFragmentedFile::Open(const wchar_t* pszFile, QWORD nOffset, QWORD nLength,
 
 	// Guess existing path
 	std::wstring& strPath = (*pItr).m_sPath;
-	if ( RazaGetFileAttributes( ( strPath ).c_str() ) == RazaAttrInvalid )
+	if ( ! RazaPathFileExists(  ( strPath ).c_str()  ) )
 	{
 		const std::wstring strFileName = RazaPathFindFileName( strPath.c_str() );
 		const std::wstring strIncompletePath = Settings.Downloads.IncompletePath + L"\\" + strFileName;
-		if ( RazaGetFileAttributes( ( strIncompletePath ).c_str() ) != RazaAttrInvalid )
+		if ( RazaPathFileExists(  ( strIncompletePath ).c_str()  ) )
 		{
 			strPath = strIncompletePath;
 		}
@@ -166,7 +166,7 @@ BOOL CFragmentedFile::Open(const wchar_t* pszFile, QWORD nOffset, QWORD nLength,
 			{
 				const size_t nSep = RazaFindPathSep( m_pDownload->m_sPath );
 			const std::wstring strSDPath = ( nSep == std::wstring::npos ? std::wstring() : m_pDownload->m_sPath.substr( 0,  nSep + 1  ) ) + strFileName;
-				if ( RazaGetFileAttributes( ( strSDPath ).c_str() ) != RazaAttrInvalid )
+				if ( RazaPathFileExists(  ( strSDPath ).c_str()  ) )
 				{
 					strPath = strSDPath;
 				}
@@ -195,7 +195,7 @@ BOOL CFragmentedFile::Open(const wchar_t* pszFile, QWORD nOffset, QWORD nLength,
 	else
 	{
 		// File error
-		m_nFileError = ::RazaGetLastError();
+		m_nFileError = static_cast< uint32_t >( errno );
 	}
 	(*pItr).m_nSize = nLength;
 	(*pItr).m_pFile = pFile;
@@ -235,7 +235,7 @@ BOOL CFragmentedFile::Open(const CShareazaFile* pSHFile, BOOL bWrite)
 		strSource = std::format( L"{}\\{}.partial", 
 			Settings.Downloads.IncompletePath.c_str(),  pSHFile->GetFilename().c_str()  );
 	}
-	else if ( RazaGetFileAttributes( ( pSHFile->m_sPath ).c_str() ) != RazaAttrInvalid )
+	else if ( RazaPathFileExists(  ( pSHFile->m_sPath ).c_str()  ) )
 	{
 		// Use specified file path
 		strSource = pSHFile->m_sPath;
@@ -608,7 +608,7 @@ uint32_t CFragmentedFile::Move(uint32_t nIndex, const wchar_t* pszDestination, R
 	// Create directory for file recursively
 	const size_t nDirSep = RazaFindPathSep( strTarget );
 	BOOL bSuccess = CreateDirectory( ( nDirSep == std::wstring::npos ? L"." : strTarget.substr( 0,  nDirSep  ).c_str() ) );
-	uint32_t dwError = ::RazaGetLastError();
+	uint32_t dwError = static_cast< uint32_t >( errno );
 	if ( bSuccess )
 	{
 		if ( bSkip || bIsFolder )
@@ -621,7 +621,7 @@ uint32_t CFragmentedFile::Move(uint32_t nIndex, const wchar_t* pszDestination, R
 			const std::wstring strBase = RazaNormalizePath( pszDestination ? pszDestination : L"" );
 
 			if (Settings.Downloads.RenameIfExists)
-				for (int32_t index = 0; RazaGetFileAttributes( strTarget.c_str() ) != RazaAttrInvalid; index++ )
+				for (int32_t index = 0; RazaPathFileExists(  strTarget.c_str()  ); index++ )
 				{
 					if ( bHasDot )
 						strTarget = RazaJoinPath( strBase, std::format( L"{}_{}{}", sName.substr( 0,  nDot  ), index, sName.substr( nDot ) ) );
@@ -631,8 +631,10 @@ uint32_t CFragmentedFile::Move(uint32_t nIndex, const wchar_t* pszDestination, R
 
 			// Check if the target file exists
 			// Try to get the file attributes
-			RazaFileAttributes fileAttr;
-			if (RazaGetFileAttributesEx(strTarget.c_str(), fileAttr))
+			uv_fs_t oStat = {};
+			const bool bTargetExists = ( uv_fs_stat( nullptr, &oStat, RazaUtf16ToUtf8( strTarget.c_str() ).c_str(), nullptr ) == 0 );
+			uv_fs_req_cleanup( &oStat );
+			if ( bTargetExists )
 			{
 				// The file exists
 				const size_t nLastSep = RazaFindPathSep( strTarget );
@@ -727,11 +729,11 @@ uint32_t CFragmentedFile::Move(uint32_t nIndex, const wchar_t* pszDestination, R
 				}
 				else
 				{
-					RazaSetLastError( static_cast< uint32_t >( -nRes ) );
+					errno = static_cast< int >( static_cast< uint32_t >( -nRes ) );
 				}
 			}
 		}
-		dwError = ::RazaGetLastError();
+		dwError = static_cast< uint32_t >( errno );
 	}
 
 	if ( ! bSuccess )

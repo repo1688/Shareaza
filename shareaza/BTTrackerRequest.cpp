@@ -581,7 +581,7 @@ void CBTTrackerRequest::Process(const CBENode* pRoot)
 			return;
 		}
 
-		const LPBYTE nKey = &m_oBTH[ 0 ];
+		const uint8_t* nKey = &m_oBTH[ 0 ];
 
 		const CBENode* pFile = pFiles->GetNode( nKey, Hashes::BtHash::byteCount );
 		if ( ! pFile || ! pFile->IsType( CBENode::beDict ) )

@@ -545,7 +545,7 @@ BOOL CBTInfo::LoadTorrentFile(const wchar_t* pszFile)
 
 				if ( nRead < 0 )
 
-					CRazaFileException::ThrowOsError( RazaGetLastError() );
+					CRazaFileException::ThrowOsError( static_cast< uint32_t >( errno ) );
 
 				m_pSource.m_nLength = static_cast< uint32_t >( nRead );
 

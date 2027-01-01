@@ -35,7 +35,7 @@ public:
 	BOOL				ClipUploadRange(QWORD nOffset, QWORD& nLength) const;
 	BOOL				GetRandomRange(QWORD& nOffset, QWORD& nLength) const;
 	bool				GetAvailableRanges( std::wstring& strRanges ) const;
-	virtual BOOL		SubmitData(QWORD nOffset, LPBYTE pData, QWORD nLength);
+	virtual BOOL		SubmitData(QWORD nOffset, uint8_t* pData, QWORD nLength);
 	BOOL				SetSize(QWORD nSize);
 	BOOL				MakeComplete();
 	QWORD				InvalidateFileRange(QWORD nOffset, QWORD nLength);

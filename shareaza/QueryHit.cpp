@@ -879,7 +879,7 @@ CXMLElement* CQueryHit::ReadXML(CG1Packet* pPacket, int32_t nSize)
 	uint8_t* pRaw = new uint8_t[ nSize ];
 	pPacket->Read( pRaw, nSize );
 
-	LPBYTE pszXML = NULL;
+	uint8_t* pszXML = NULL;
 	if ( nSize >= 9 && strncmp( (const char*)pRaw, "{deflate}", 9 ) == 0 )
 	{
 		// Deflate data
@@ -1395,7 +1395,7 @@ void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const sockaddr_in* pServer, BOO
 
 	uint32_t nTags = pPacket->ReadLongLE();
 
-	ULARGE_INTEGER nSize = {};
+	uint64_t nSize = 0;
 
 	while ( nTags-- > 0 )
 	{
@@ -1413,16 +1413,13 @@ void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const sockaddr_in* pServer, BOO
 		else if ( pTag.m_nKey == ED2K_FT_FILESIZE )
 		{
 			if ( pTag.m_nValue <= 0xFFFFFFFF )
-				nSize.LowPart = (uint32_t)pTag.m_nValue;
+				nSize = (uint32_t)pTag.m_nValue;
 			else
-			{
-				nSize.LowPart =  (uint32_t)(   pTag.m_nValue & 0x00000000FFFFFFFF );
-				nSize.HighPart = (uint32_t)( ( pTag.m_nValue & 0xFFFFFFFF00000000 ) >> 32 );
-			}
+				nSize = (uint64_t)pTag.m_nValue;
 		}
 		else if ( pTag.m_nKey == ED2K_FT_FILESIZE_HI )
 		{
-			nSize.HighPart = (uint32_t)pTag.m_nValue;
+			nSize = ( nSize & 0xFFFFFFFFULL ) | ( static_cast< uint64_t >( static_cast< uint32_t >( pTag.m_nValue ) ) << 32 );
 		}
 		else if ( pTag.m_nKey == ED2K_FT_LASTSEENCOMPLETE )
 		{
@@ -1525,10 +1522,10 @@ void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const sockaddr_in* pServer, BOO
 		}
 	}
 
-	if ( nSize.QuadPart )
+	if ( nSize )
 	{
 		m_bSize = TRUE;
-		m_nSize = nSize.QuadPart;
+		m_nSize = nSize;
 	}
 	else
 	{

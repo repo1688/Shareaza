@@ -1287,7 +1287,7 @@ BOOL CSecurity::Import(const wchar_t* pszFile)
 
 	if ( nRead < 0 )
 
-		CRazaFileException::ThrowOsError( RazaGetLastError() );
+		CRazaFileException::ThrowOsError( static_cast< uint32_t >( errno ) );
 
 	pBuffer.m_nLength = static_cast< uint32_t >( nRead );
 

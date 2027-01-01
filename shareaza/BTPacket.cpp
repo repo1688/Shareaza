@@ -816,7 +816,7 @@ BOOL CBTPacket::OnPacket(const sockaddr_in* pHost)
 			const CBENode* pVersion = m_pNode->GetNode( BT_DICT_VENDOR );
 			if ( pVersion && pVersion->IsType( CBENode::beString ) )
 			{
-				pCache->m_sName = CBTClient::GetAzureusStyleUserAgent( (LPBYTE)pVersion->m_pValue, 4 );
+				pCache->m_sName = CBTClient::GetAzureusStyleUserAgent( (uint8_t*)pVersion->m_pValue, 4 );
 			}
 
 			HostCache.BitTorrent.m_nCookie++;
@@ -860,7 +860,7 @@ BOOL CBTPacket::OnPacket(const sockaddr_in6* pHost)
 			const CBENode* pVersion = m_pNode->GetNode( BT_DICT_VENDOR );
 			if ( pVersion && pVersion->IsType( CBENode::beString ) )
 			{
-				pCache->m_sName = CBTClient::GetAzureusStyleUserAgent( (LPBYTE)pVersion->m_pValue, 4 );
+				pCache->m_sName = CBTClient::GetAzureusStyleUserAgent( (uint8_t*)pVersion->m_pValue, 4 );
 			}
 
 			HostCache.BitTorrent.m_nCookie++;
