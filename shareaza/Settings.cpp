@@ -403,7 +403,7 @@ void CSettings::Load()
 	{
 		std::wstring strMessage;
 		strMessage = L"The complete and incomplete folders should not be the same";
-		MsgBox( strMessage.c_str(), MB_ICONEXCLAMATION );
+		std::fputs( "The complete and incomplete folders should not be the same\n", stderr );
 		// Downloads.IncompletePath = General.Path + L"\\Incomplete");
 	}
 

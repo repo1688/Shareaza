@@ -21,7 +21,7 @@ CDownloadTask::CDownloadTask(CDownload* pDownload)
 	: m_pDownload		( pDownload )
 	, m_nTask			( dtaskNone )
 	, m_bSuccess		( false )
-	, m_nFileError		( NO_ERROR )
+	, m_nFileError		( 0 )
 	, m_bMergeValidation( FALSE )
 	, m_fProgress		( 0 )
 	, m_oMergeGaps		( 0 )
@@ -42,7 +42,7 @@ void CDownloadTask::Construct(dtask nTask)
 	m_nTask = nTask;
 	m_bSuccess = false;
 	m_sDestination.clear();
-	m_nFileError = NO_ERROR;
+	m_nFileError = 0;
 	m_oMergeFiles.clear();
 	m_bMergeValidation = FALSE;
 	m_fProgress = 0;

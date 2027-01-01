@@ -875,7 +875,7 @@ BOOL CFragmentedFile::Read(QWORD nOffset, LPVOID pData, QWORD nLength, QWORD* pn
 BOOL CFragmentedFile::VirtualRead(QWORD nOffset, char* pBuffer, QWORD nBuffer, QWORD* pnRead)
 {
 	assert( nBuffer != 0 && nBuffer != SIZE_UNKNOWN );
-	assert( pBuffer != NULL && RazaIsValidAddress( pBuffer, (UINT_PTR)nBuffer ) );
+	assert( pBuffer != NULL );
 
 	// Find first file
 	CVirtualFile::const_iterator i = FindFirstGreater( m_oFile, nOffset );
@@ -926,7 +926,7 @@ BOOL CFragmentedFile::VirtualRead(QWORD nOffset, char* pBuffer, QWORD nBuffer, Q
 BOOL CFragmentedFile::VirtualWrite(QWORD nOffset, const char* pBuffer, QWORD nBuffer, QWORD* pnWritten)
 {
 	assert( nBuffer != 0 && nBuffer != SIZE_UNKNOWN );
-	assert( pBuffer != NULL && RazaIsValidAddress( pBuffer, (UINT_PTR)nBuffer ) );
+	assert( pBuffer != NULL );
 
 	// Find first file
 	CVirtualFile::const_iterator i = FindFirstGreater( m_oFile, nOffset );

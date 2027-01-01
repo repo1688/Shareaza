@@ -51,7 +51,7 @@ void CConnection::AttachTo(CConnection* pConnection)
 {
 	// Make sure the socket isn't valid yet
 	assert( ! IsValid() );								// Make sure the socket here isn't valid yet
-	assert( RazaIsValidAddress( pConnection, sizeof( *pConnection ) ) );
+	assert( pConnection != NULL );
 	assert( pConnection->IsValid() );					// And make sure its socket exists
 
 	DestroyBuffers();
@@ -653,7 +653,6 @@ void CConnection::Close(const wchar_t* pszReason)
 {
 	// Make sure this object exists, and is located entirely within the program's memory space
 	assert( this != NULL );
-	assert( RazaIsValidAddress( this, sizeof(*this) ) );
 
 	if ( pszReason != NULL )
 	{
@@ -931,7 +930,7 @@ BOOL CConnection::OnSSLRead()
 		return TRUE;
 
 	uint64_t tNow = uv_hrtime();	// The time right now
-	uint32_t nLimit = ~0ul;				// Make the limit huge
+	uint32_t nLimit = 0xFFFFFFFFu;				// Make the limit huge
 
 	// If we need to worry about throttling bandwidth, calculate nLimit, the number of bytes we are allowed to read now
 	if (m_mInput.pLimit							// If there is a limit
@@ -1082,7 +1081,7 @@ BOOL CConnection::OnSSLWrite()
 		return TRUE;
 
 	uint64_t tNow = uv_hrtime();	// The time right now
-	uint32_t nLimit = ~0ul;				// Make the limit huge
+	uint32_t nLimit = 0xFFFFFFFFu;				// Make the limit huge
 
 	// If we need to worry about throttling bandwidth, calculate nLimit, the number of bytes we are allowed to write now
 	if (m_mOutput.pLimit							// If there is a limit

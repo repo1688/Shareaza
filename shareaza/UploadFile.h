@@ -1,5 +1,4 @@
-#if !defined(AFX_UPLOADFILE_H__D2D194F0_8528_482F_A4DA_DE1D9C496335__INCLUDED_)
-#define AFX_UPLOADFILE_H__D2D194F0_8528_482F_A4DA_DE1D9C496335__INCLUDED_
+#pragma once
 
 #pragma once
 
@@ -35,4 +34,3 @@ protected:
 	std::list< CUploadTransfer* >	m_pTransfers;
 };
 
-#endif // !defined(AFX_UPLOADFILE_H__D2D194F0_8528_482F_A4DA_DE1D9C496335__INCLUDED_)

@@ -35,21 +35,19 @@ int32_t CSchemaCache::Load()
 
 	Clear();
 
-	std::wstring strPath;
-	strPath = std::format( L"{}\\Schemas\\*.xsd",  Settings.General.Path.c_str()  );
-
-	RazaFindData pFind = {};
-	RazaFind hSearch = RazaFindFirst( strPath.c_str(), pFind );
-	if ( hSearch == nullptr )
+	const auto oNames = RazaListDirectory( std::format( L"{}\\Schemas", Settings.General.Path.c_str() ) );
+	if ( oNames.empty() )
 		return 0;
 
 	int32_t nCount = 0;
-	do
+	for ( const std::wstring& sName : oNames )
 	{
+		if ( RazaStrICmp( RazaPathFindExtension( sName.c_str() ), L".xsd" ) != 0 )
+			continue;
 #ifdef _DEBUG
 		int64_t nStart = ( int64_t )( uv_hrtime() / 1000ull );
 #endif
-		strPath = std::format( L"{}\\Schemas\\{}",  Settings.General.Path.c_str(),  pFind.cFileName  );
+		const std::wstring strPath = std::format( L"{}\\Schemas\\{}", Settings.General.Path.c_str(), sName );
 
 		CSchema* pSchema = new CSchema();
 		if ( pSchema && pSchema->Load( strPath.c_str() ) )
@@ -79,9 +77,6 @@ int32_t CSchemaCache::Load()
 			(long long)( ( nEnd - nStart ) / 1000 ), pSchema ? "SUCCESS" : "FAILED" );
 #endif
 	}
-	while ( RazaFindNext( hSearch, pFind ) );
-
-	RazaFindClose( hSearch );
 
 #ifdef _DEBUG
 	int64_t nEndTotal = ( int64_t )( uv_hrtime() / 1000ull );

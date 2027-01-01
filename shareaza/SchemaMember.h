@@ -32,7 +32,8 @@ public:
 
 	BOOL		m_bPrompt;
 	Format		m_nFormat;
-	int32_t			m_nColumnAlign;
+	enum ColumnAlign : int32_t { AlignLeft = 0, AlignCenter = 1, AlignRight = 2 };
+	ColumnAlign		m_nColumnAlign;
 
 
 	const std::list< std::wstring >& GetItems() const { return m_pItems; }

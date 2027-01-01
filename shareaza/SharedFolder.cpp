@@ -378,41 +378,39 @@ BOOL CLibraryFolder::ThreadScan(uint32_t nScanCookie)
 	if ( RazaStrICmp( m_sPath.c_str(), Settings.Downloads.IncompletePath.c_str() ) == 0 )
 		return FALSE;
 
-	RazaFindData pFind = {};
-	RazaFind hSearch = RazaFindFirst( ( m_sPath + L"\\*.*" ).c_str(), pFind );
-
 	m_nScanCookie	= nScanCookie;
 	nScanCookie		= Library.GetScanCookie();
 
 	BOOL bChanged = FALSE;
 
-	if ( hSearch != nullptr )
+	for ( const std::wstring& sName : RazaListDirectory( m_sPath ) )
 	{
-		do
-		{
-			if ( CLibrary::IsBadFile( pFind.cFileName, m_sPath.c_str(), pFind.dwFileAttributes )  )
-				continue;
+		if ( ! Library.IsThreadEnabled() ) break;
+		RazaFileAttributes oAttr;
+		RazaGetFileAttributesEx( ( m_sPath + L"\\" + sName ).c_str(), oAttr );
+		if ( CLibrary::IsBadFile( sName.c_str(), m_sPath.c_str(), oAttr.dwFileAttributes ) )
+			continue;
 
-			if ( pFind.dwFileAttributes & RazaAttrDirectory )
+		if ( oAttr.dwFileAttributes & RazaAttrDirectory )
 			{
-				CLibraryFolder* pFolder = GetFolderByName( pFind.cFileName );
+				CLibraryFolder* pFolder = GetFolderByName( sName.c_str() );
 				if ( pFolder != NULL )
 				{
 					m_nFiles	-= pFolder->m_nFiles;
 					m_nVolume	-= pFolder->m_nVolume;
 
-					if ( RazaStrICmp( pFolder->m_sName, pFind.cFileName ) != 0 )
+					if ( RazaStrICmp( pFolder->m_sName, sName.c_str() ) != 0 )
 					{
 						Verify( m_pFolders.erase( pFolder->m_sName ) == 1 );
 						pFolder->OnDelete( Settings.Library.CreateGhosts ? TRI_TRUE : TRI_FALSE );
-						pFolder = new CLibraryFolder( this, ( m_sPath + L"\\" + pFind.cFileName ).c_str() );
+						pFolder = new CLibraryFolder( this, ( m_sPath + L"\\" + sName ).c_str() );
 						m_pFolders[  pFolder->m_sName ] =  pFolder ;
 						bChanged = TRUE;
 					}
 				}
 				else
 				{
-					pFolder = new CLibraryFolder( this, ( m_sPath + L"\\" + pFind.cFileName ).c_str() );
+					pFolder = new CLibraryFolder( this, ( m_sPath + L"\\" + sName ).c_str() );
 					m_pFolders[  pFolder->m_sName ] =  pFolder ;
 					bChanged = TRUE;
 				}
@@ -426,14 +424,14 @@ BOOL CLibraryFolder::ThreadScan(uint32_t nScanCookie)
 			else
 			{
 				BOOL bNew;
-				CLibraryFile* pFile = AddFile( pFind.cFileName, bNew );
+				CLibraryFile* pFile = AddFile( sName.c_str(), bNew );
 				if ( ! bNew )
 				{
 					m_nVolume -= pFile->m_nSize;
-					if ( RazaStrICmp( pFile->m_sName.c_str(), pFind.cFileName ) )
+					if ( RazaStrICmp( pFile->m_sName.c_str(), sName.c_str() ) )
 					{
 						Library.RemoveFile( pFile );
-						pFile->m_sName = pFind.cFileName;
+						pFile->m_sName = sName;
 						Library.AddFile( pFile );
 						bChanged = TRUE;
 					}
@@ -441,17 +439,13 @@ BOOL CLibraryFolder::ThreadScan(uint32_t nScanCookie)
 				else
 					bChanged = TRUE;
 
-				const QWORD nLongSize = pFind.nFileSize;
+				const QWORD nLongSize = oAttr.nFileSize;
 
-				if ( pFile->ThreadScan( nScanCookie, nLongSize, &pFind.ftLastWriteTime ) )
+				if ( pFile->ThreadScan( nScanCookie, nLongSize, &oAttr.ftLastWriteTime ) )
 					bChanged = TRUE;
 
 				m_nVolume += pFile->m_nSize;
 			}
-		}
-		while ( Library.IsThreadEnabled() && RazaFindNext( hSearch, pFind ) );
-
-		RazaFindClose( hSearch );
 	}
 
 	if ( ! Library.IsThreadEnabled() ) return FALSE;

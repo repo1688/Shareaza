@@ -1,7 +1,7 @@
 //! \file       StdAfx.h
-//! \brief      Standard header for prcompiled header feature.
+//! \brief      Standard header for precompiled header feature.
 //!
-//! Includes MFC header files. Contains several global definitions.
+//! Declares the unified libuv + C++20 platform base and global definitions.
 
 #pragma once
 
@@ -21,10 +21,7 @@
 
 #if defined(_MSC_VER)
 #pragma warning ( push )			// Suppress Microsoft warnings
-
-#pragma warning ( disable : 4302 )	// afxwin4.inl : 'type cast' : truncation from 'HIMAGELIST' to 'WCHAR'
-#pragma warning ( disable : 4668 )	// 'symbol' is not defined as a preprocessor macro, replacing with '0' for '#if/#elif'
-#pragma warning ( disable : 4917 )	// ocidl.h : 'symbol' a GUID can only be associated with a class, interface or namespace
+#pragma warning ( disable : 4668 )	// 'symbol' is not defined as a preprocessor macro
 #pragma warning ( disable : 4987 )	// nonstandard extension used: 'throw (...)'
 #pragma warning ( disable : 4996 )	// Function call with parameters that may be unsafe
 #endif
@@ -99,25 +96,10 @@ struct SYSTEMTIME
 };
 using HANDLE = void*;
 using LPBYTE = uint8_t*;
-using LPCTSTR = const wchar_t*;
 union ULARGE_INTEGER
 {
 	struct { uint32_t LowPart; uint32_t HighPart; };
 	uint64_t QuadPart;
-};
-struct SYSTEM_INFO
-{
-	uint16_t wProcessorArchitecture;
-	uint16_t wReserved;
-	uint32_t dwPageSize;
-	void* lpMinimumApplicationAddress;
-	void* lpMaximumApplicationAddress;
-	uintptr_t dwActiveProcessorMask;
-	uint32_t dwNumberOfProcessors;
-	uint32_t dwProcessorType;
-	uint32_t dwAllocationGranularity;
-	uint16_t wProcessorLevel;
-	uint16_t wProcessorRevision;
 };
 #endif
 
@@ -125,8 +107,6 @@ struct SYSTEM_INFO
 // Match the target C data model so aliases coincide with platform ABI typedefs
 // on LLP64 (Windows) and stay 32-bit on LP64 (Unix), without OS #ifdefs.
 using BOOL     = int;
-using BYTE     = unsigned char;
-using WORD     = unsigned short;
 using DWORD    = std::conditional_t< sizeof(unsigned long) == 4, unsigned long, uint32_t >;
 using QWORD    = uint64_t;
 using LONG     = std::conditional_t< sizeof(long) == 4, long, int32_t >;
@@ -135,9 +115,6 @@ using UINT     = unsigned int;
 using INT_PTR  = intptr_t;
 using LPVOID   = void*;
 using LPCVOID  = const void*;
-using WCHAR    = wchar_t;
-using LPWSTR   = wchar_t*;
-using LPCWSTR  = const wchar_t*;
 #if __has_include(<guiddef.h>)
 #include <guiddef.h>
 #elif !defined(_GUID_DEFINED)
@@ -150,6 +127,8 @@ inline bool operator==(const GUID& a, const GUID& b)
 		std::memcmp( a.Data4, b.Data4, sizeof( a.Data4 ) ) == 0;
 }
 inline bool operator!=(const GUID& a, const GUID& b) { return ! ( a == b ); }
+#endif
+#ifndef REFCLSID
 using CLSID = GUID;
 using REFCLSID = const GUID&;
 #endif
@@ -159,57 +138,6 @@ using REFCLSID = const GUID&;
 #endif
 #ifndef FALSE
 #define FALSE 0
-#endif
-#ifndef MB_OK
-#define MB_OK 0
-#endif
-#ifndef IDOK
-#define IDOK 1
-#endif
-#ifndef MB_ICONHAND
-#define MB_ICONHAND 0x0010
-#endif
-#ifndef MB_ICONEXCLAMATION
-#define MB_ICONEXCLAMATION 0x0030
-#endif
-#ifndef MB_ICONINFORMATION
-#define MB_ICONINFORMATION 0x0040
-#endif
-#ifndef MB_ICONMASK
-#define MB_ICONMASK 0x00F0
-#endif
-#ifndef LVCFMT_LEFT
-#define LVCFMT_LEFT 0x0000
-#endif
-#ifndef LVCFMT_CENTER
-#define LVCFMT_CENTER 0x0001
-#endif
-#ifndef LVCFMT_RIGHT
-#define LVCFMT_RIGHT 0x0002
-#endif
-#ifndef IP6_ADDRESS_STRING_LENGTH
-#define IP6_ADDRESS_STRING_LENGTH 46
-#endif
-#ifndef NO_ERROR
-#define NO_ERROR 0
-#endif
-#ifndef MAX_PATH
-#define MAX_PATH 32768
-#endif
-#ifndef MAXDWORD
-#define MAXDWORD 0xFFFFFFFFu
-#endif
-#ifndef WAIT_OBJECT_0
-#define WAIT_OBJECT_0 0
-#endif
-#ifndef WAIT_TIMEOUT
-#define WAIT_TIMEOUT 0x102
-#endif
-#ifndef WAIT_FAILED
-#define WAIT_FAILED 0xFFFFFFFFu
-#endif
-#ifndef INFINITE
-#define INFINITE 0xFFFFFFFFu
 #endif
 #ifndef INVALID_SOCKET
 #define INVALID_SOCKET (-1)
@@ -247,12 +175,6 @@ inline std::wstring RazaJoinPath(const std::wstring& sDir, const std::wstring& s
 	return RazaIsPathSep( sDir.back() ) ? ( sDir + sName ) : ( sDir + RazaPathSep + sName );
 }
 
-
-#define MAKEWORD(a, b) ((WORD)(((BYTE)(a)) | ((WORD)((BYTE)(b))) << 8))
-#define HIBYTE(w) ((BYTE)(((WORD)(w) >> 8) & 0xFF))
-#define LOBYTE(w) ((BYTE)((w) & 0xFF))
-#define HIWORD(w) ((WORD)(((uint32_t)(w) >> 16) & 0xFFFF))
-#define LOWORD(w) ((WORD)((uint32_t)(w) & 0xFFFF))
 
 // Unified status codes. libuv/POSIX errno values coincide with the classic
 // Win32 error numbers for the errors used by the download/file layer.
@@ -377,11 +299,6 @@ inline uint32_t RazaWaitEvent(RazaEvent hEvent, uint32_t dwTimeoutMs)
 	return RazaWaitObject0;
 }
 inline void RazaCloseEvent(RazaEvent hEvent) { delete hEvent; }
-inline uint32_t RazaWaitSingleObject(RazaEvent hEvent, uint32_t dwTimeoutMs)
-{
-	return RazaWaitEvent( hEvent, dwTimeoutMs );
-}
-
 // Socket helpers: one API surface on both platforms. Only the low-level
 // non-blocking switch differs between Winsock ioctlsocket and POSIX fcntl.
 #if RAZA_POSIX_SOCKETS
@@ -479,21 +396,6 @@ inline bool RazaShutdownComputer()
 inline int RazaInterfaceFamily(const uv_interface_address_t& oAddr)
 {
 	return oAddr.address.address4.sin_family;
-}
-
-inline void RazaGetSystemInfo(SYSTEM_INFO* pInfo)
-{
-	if ( ! pInfo ) return;
-	std::memset( pInfo, 0, sizeof( *pInfo ) );
-	uv_cpu_info_t* pCpus = nullptr;
-	int nCount = 0;
-	if ( uv_cpu_info( &pCpus, &nCount ) == 0 && pCpus )
-	{
-		pInfo->dwNumberOfProcessors = static_cast< uint32_t >( nCount );
-		uv_free_cpu_info( pCpus, nCount );
-	}
-	else
-		pInfo->dwNumberOfProcessors = std::thread::hardware_concurrency();
 }
 
 // Unified local-time conversion (thread-safe on both platforms).
@@ -1023,97 +925,28 @@ inline bool RazaSetFileAttributes(const wchar_t* pszPath, uint32_t dwAttributes)
 }
 
 // Unified directory enumeration built on uv_fs_scandir.
-struct RazaFindData
+inline std::vector< std::wstring > RazaListDirectory(const std::wstring& sDir)
 {
-	wchar_t cFileName[ 4096 ];
-	uint32_t dwFileAttributes = 0;
-	uint64_t nFileSize = 0;
-	FILETIME ftLastWriteTime = {};
-};
-struct RazaFindState
-{
-	std::vector< RazaFindData > oEntries;
-	size_t nIndex = 0;
-};
-using RazaFind = RazaFindState*;
-inline bool RazaWildcardMatch(const wchar_t* pszPattern, const wchar_t* pszText)
-{
-	const wchar_t* pStar = nullptr;
-	const wchar_t* pMatch = nullptr;
-	while ( *pszText )
-	{
-		const int cText = std::towlower( static_cast< wint_t >( *pszText & 0xFFFF ) );
-		if ( *pszPattern == L'?' ||
-			std::towlower( static_cast< wint_t >( *pszPattern & 0xFFFF ) ) == cText )
-		{
-			++pszPattern; ++pszText;
-		}
-		else if ( *pszPattern == L'*' )
-		{
-			pStar = pszPattern++; pMatch = pszText;
-		}
-		else if ( pStar )
-		{
-			pszPattern = pStar + 1; pszText = ++pMatch;
-		}
-		else return false;
-	}
-	while ( *pszPattern == L'*' ) ++pszPattern;
-	return *pszPattern == L'\0';
-}
-inline RazaFind RazaFindFirst(const wchar_t* pszPattern, RazaFindData& oData)
-{
-	if ( ! pszPattern ) return nullptr;
-	const std::wstring sPattern( pszPattern );
-	const wchar_t* pName = RazaPathFindFileName( pszPattern );
-	std::wstring sDir = sPattern.substr( 0, static_cast< size_t >( pName - pszPattern ) );
-	if ( sDir.size() >= 2 && ( sDir.back() == L'\\' || sDir.back() == L'/' ) ) sDir.pop_back();
-	if ( sDir.empty() ) sDir = L".";
+	std::vector< std::wstring > oNames;
 	uv_fs_t oReq = {};
 	if ( uv_fs_scandir( nullptr, &oReq, RazaUtf16ToUtf8( sDir.c_str() ).c_str(), 0, nullptr ) < 0 )
 	{
 		uv_fs_req_cleanup( &oReq );
-		return nullptr;
+		return oNames;
 	}
-	RazaFindState* pState = new RazaFindState();
 	uv_dirent_t oEnt = {};
 	while ( uv_fs_scandir_next( &oReq, &oEnt ) == 0 )
 	{
+		if ( ! oEnt.name || ! oEnt.name[ 0 ] ) continue;
 		const std::wstring sName = RazaUtf8ToUtf16( oEnt.name );
-		if ( sName.empty() || sName == L"." || sName == L".." ) continue;
-		if ( ! RazaWildcardMatch( pName, sName.c_str() ) ) continue;
-		RazaFindData oItem = {};
-		wcsncpy( oItem.cFileName, sName.c_str(), std::min< size_t >( sName.size(), 4095 ) );
-		RazaFileAttributes oAttr;
-		if ( RazaGetFileAttributesEx( ( sDir + L"/" + sName ).c_str(), oAttr ) )
-		{
-			oItem.dwFileAttributes = oAttr.dwFileAttributes;
-			oItem.nFileSize = oAttr.nFileSize;
-			oItem.ftLastWriteTime = oAttr.ftLastWriteTime;
-		}
-		pState->oEntries.push_back( oItem );
+		if ( sName != L"." && sName != L".." ) oNames.push_back( sName );
 	}
 	uv_fs_req_cleanup( &oReq );
-	if ( pState->oEntries.empty() ) { delete pState; return nullptr; }
-	oData = pState->oEntries[ 0 ];
-	pState->nIndex = 1;
-	return pState;
+	return oNames;
 }
-inline bool RazaFindNext(RazaFind hFind, RazaFindData& oData)
-{
-	if ( ! hFind || hFind->nIndex >= hFind->oEntries.size() ) return false;
-	oData = hFind->oEntries[ hFind->nIndex++ ];
-	return true;
-}
-inline void RazaFindClose(RazaFind hFind) { delete hFind; }
-
-// 原 MFC 头文件（afx.h/afxcom_.h）传递包含的边界常量
-#ifndef SIZE_T_MAX
-	#define SIZE_T_MAX ((size_t)-1)
-#endif
 
 //
-// 诊断宏：ASSERT 调用点已全部改为标准 <cassert> 的 assert()；TRACE/VERIFY/DEBUG_ONLY 仍为兼容宏
+// 诊断宏：ASSERT 调用点已全部改为标准 <cassert> 的 assert()；TRACE 仍为兼容宏
 //
 // assert() 由 NDEBUG 控制：Debug 求值并触发 CRT 断言，Release 完全不求值。
 // VERIFY 保留自定义实现，确保 Release 下仍求值参数（如 setsockopt、RemoveKey 等副作用调用）。
@@ -1145,27 +978,15 @@ inline void RazaFindClose(RazaFind hFind) { delete hFind; }
 		fputs( szBuffer, stderr );
 	}
 
-	inline void RazaTrace(LPCWSTR pszFormat, ...)
+	inline void RazaTrace(const wchar_t* pszFormat, ...)
 	{
-		WCHAR szBuffer[2048];
+		wchar_t szBuffer[2048];
 		va_list pArgs;
 		va_start( pArgs, pszFormat );
 		vswprintf( szBuffer, std::size(szBuffer), pszFormat, pArgs );
 		va_end( pArgs );
 		const std::string sUtf8 = RazaUtf16ToUtf8( szBuffer );
 		fputs( sUtf8.c_str(), stderr );
-	}
-
-	// 替代 AfxIsValidAddress：Release 恒为 true；Debug 仅做空指针检查。
-	inline bool RazaIsValidAddress(const void* pAddress, size_t nLength, bool bWrite = false)
-	{
-		( void )nLength; ( void )bWrite;
-#ifdef _DEBUG
-		return pAddress != NULL;
-#else
-		( void )pAddress;
-		return true;
-#endif
 	}
 
 #undef TRACE
@@ -1300,14 +1121,14 @@ inline bool RazaFileTimeToSystemTime(const FILETIME* pFt, SYSTEMTIME* pSt)
 	std::time_t tValue = static_cast< std::time_t >( RazaUnixFromFileTime( nU64 ) );
 	std::tm oTm = {};
 	if ( RazaGmtime( &oTm, &tValue ) != 0 ) return false;
-	pSt->wYear = static_cast< WORD >( oTm.tm_year + 1900 );
-	pSt->wMonth = static_cast< WORD >( oTm.tm_mon + 1 );
-	pSt->wDayOfWeek = static_cast< WORD >( oTm.tm_wday );
-	pSt->wDay = static_cast< WORD >( oTm.tm_mday );
-	pSt->wHour = static_cast< WORD >( oTm.tm_hour );
-	pSt->wMinute = static_cast< WORD >( oTm.tm_min );
-	pSt->wSecond = static_cast< WORD >( oTm.tm_sec );
-	pSt->wMilliseconds = static_cast< WORD >( ( nU64 / 10000ULL ) % 1000ULL );
+	pSt->wYear = static_cast< uint16_t >( oTm.tm_year + 1900 );
+	pSt->wMonth = static_cast< uint16_t >( oTm.tm_mon + 1 );
+	pSt->wDayOfWeek = static_cast< uint16_t >( oTm.tm_wday );
+	pSt->wDay = static_cast< uint16_t >( oTm.tm_mday );
+	pSt->wHour = static_cast< uint16_t >( oTm.tm_hour );
+	pSt->wMinute = static_cast< uint16_t >( oTm.tm_min );
+	pSt->wSecond = static_cast< uint16_t >( oTm.tm_sec );
+	pSt->wMilliseconds = static_cast< uint16_t >( ( nU64 / 10000ULL ) % 1000ULL );
 	return true;
 }
 inline void RazaGetSystemTime(SYSTEMTIME* pSt)
@@ -1808,107 +1629,6 @@ inline QWORD GetFileSize(const wchar_t* pszFile)
 	return nSize;
 }
 
-// Unified OS version capability checks (legacy XP/Vista half-open limit logic).
-inline bool RazaIsOsAtLeast(uint32_t nMajor, uint32_t nMinor, uint32_t nServicePack)
-{
-#if RAZA_POSIX_SOCKETS
-	( void )nMajor; ( void )nMinor; ( void )nServicePack;
-	return true;
-#else
-	OSVERSIONINFOEX oInfo = { sizeof( oInfo ) };
-	oInfo.dwMajorVersion = nMajor;
-	oInfo.dwMinorVersion = nMinor;
-	oInfo.wServicePackMajor = static_cast< WORD >( nServicePack );
-	const uint64_t nMask = VerSetConditionMask(
-		VerSetConditionMask(
-			VerSetConditionMask( 0, VER_MAJORVERSION, VER_GREATER_EQUAL ),
-			VER_MINORVERSION, VER_GREATER_EQUAL ),
-		VER_SERVICEPACKMAJOR, VER_GREATER_EQUAL );
-	return VerifyVersionInfo( &oInfo,
-		VER_MAJORVERSION | VER_MINORVERSION | VER_SERVICEPACKMAJOR, nMask ) != FALSE;
-#endif
-}
-
-inline bool RazaIsWorkstation()
-{
-#if RAZA_POSIX_SOCKETS
-	return true;
-#else
-	OSVERSIONINFOEX oInfo = { sizeof( oInfo ) };
-	oInfo.wProductType = VER_NT_WORKSTATION;
-	return VerifyVersionInfo( &oInfo, VER_PRODUCT_TYPE,
-		VerSetConditionMask( 0, VER_PRODUCT_TYPE, VER_EQUAL ) ) != FALSE;
-#endif
-}
-
-// Unified administrator/elevated privilege check.
-inline bool RazaIsRunAsAdmin()
-{
-#if RAZA_POSIX_SOCKETS
-	return geteuid() == 0;
-#else
-	BOOL bIsAdmin = FALSE;
-	PSID pAdministratorsGroup = NULL;
-	SID_IDENTIFIER_AUTHORITY NtAuthority = SECURITY_NT_AUTHORITY;
-	if ( AllocateAndInitializeSid( &NtAuthority, 2,
-		SECURITY_BUILTIN_DOMAIN_RID, DOMAIN_ALIAS_RID_ADMINS,
-		0, 0, 0, 0, 0, 0, &pAdministratorsGroup ) )
-	{
-		CheckTokenMembership( NULL, pAdministratorsGroup, &bIsAdmin );
-		FreeSid( pAdministratorsGroup );
-	}
-	return bIsAdmin != FALSE;
-#endif
-}
-
-// Unified .ini-style profile string reader (used by .url internet shortcuts).
-inline uint32_t RazaGetPrivateProfileString(const wchar_t* pszSection,
-	const wchar_t* pszKey, const wchar_t* pszDefault, wchar_t* pszOut,
-	uint32_t nOutSize, const wchar_t* pszFile)
-{
-	if ( ! pszOut || ! nOutSize ) return 0;
-	std::wstring sValue = pszDefault ? pszDefault : L"";
-	if ( pszFile )
-	{
-		std::ifstream oFile( RazaUtf16ToUtf8( pszFile ) );
-		std::string sLine;
-		bool bInSection = false;
-		const std::string sSection = RazaUtf16ToUtf8( pszSection );
-		const std::string sKey = RazaUtf16ToUtf8( pszKey );
-		while ( std::getline( oFile, sLine ) )
-		{
-			while ( ! sLine.empty() && ( sLine.back() == '\r' || sLine.back() == '\n' ) )
-				sLine.pop_back();
-			const size_t nFirst = sLine.find_first_not_of( " \t" );
-			if ( nFirst == std::string::npos ) continue;
-			if ( sLine[ nFirst ] == '[' )
-			{
-				const size_t nEnd = sLine.find( ']', nFirst );
-				bInSection = ( nEnd != std::string::npos ) &&
-					( sLine.substr( nFirst + 1, nEnd - nFirst - 1 ) == sSection );
-				continue;
-			}
-			if ( ! bInSection ) continue;
-			const size_t nEq = sLine.find( '=', nFirst );
-			if ( nEq == std::string::npos ) continue;
-			size_t nKeyEnd = nEq;
-			while ( nKeyEnd > nFirst && ( sLine[ nKeyEnd - 1 ] == ' ' || sLine[ nKeyEnd - 1 ] == '\t' ) )
-				--nKeyEnd;
-			if ( sLine.substr( nFirst, nKeyEnd - nFirst ) == sKey )
-			{
-				size_t nValStart = sLine.find_first_not_of( " \t", nEq + 1 );
-				if ( nValStart == std::string::npos ) nValStart = sLine.size();
-				sValue = RazaUtf8ToUtf16( sLine.substr( nValStart ).c_str() );
-				break;
-			}
-		}
-	}
-	const uint32_t nCopy = static_cast< uint32_t >( std::min< size_t >( sValue.size(), nOutSize - 1 ) );
-	std::memcpy( pszOut, sValue.data(), nCopy * sizeof( wchar_t ) );
-	pszOut[ nCopy ] = 0;
-	return nCopy;
-}
-
 // Unified physical memory query (total and available bytes).
 inline void RazaGetMemoryStatus(uint64_t& nTotalPhys, uint64_t& nAvailPhys)
 {
@@ -1936,16 +1656,6 @@ inline void RazaGetMemoryStatus(uint64_t& nTotalPhys, uint64_t& nAvailPhys)
 		nTotalPhys = oStatus.ullTotalPhys;
 		nAvailPhys = oStatus.ullAvailPhys;
 	}
-#endif
-}
-
-// Unified Shift-key query (headless builds never receive local keyboard input).
-inline bool RazaIsShiftPressed()
-{
-#if RAZA_POSIX_SOCKETS
-	return false;
-#else
-	return ( GetAsyncKeyState( VK_SHIFT ) & 0x8000 ) != 0;
 #endif
 }
 
@@ -1987,12 +1697,4 @@ inline uint16_t RazaGetStringType3(wchar_t nChar)
 	return RAZA_C3_NOTAPPLICABLE;
 }
 
-// Windows SDK rpcndr.h defines "small" as a MIDL keyword; undo it so
-// portable C++ identifiers (e.g. FileFragments) remain valid.
-#if defined(small)
-#undef small
-#endif
-
-// Headless diagnostic output; never displays a modal dialog
-INT_PTR MsgBox(const wchar_t* lpszText, UINT nType = MB_OK);
 

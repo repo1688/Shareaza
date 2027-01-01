@@ -22,7 +22,7 @@ CSchemaMember::CSchemaMember(CSchema* pSchema)
 	, m_nMaxLength	( 128 )
 	, m_bPrompt		( FALSE )
 	, m_nFormat		( smfNone )
-	, m_nColumnAlign( LVCFMT_LEFT )
+	, m_nColumnAlign( AlignLeft )
 	, m_pSchema		( pSchema )
 {
 }
@@ -402,11 +402,11 @@ BOOL CSchemaMember::LoadDisplay(const CXMLElement* pDisplay)
 		m_nFormat = smfFrequency;
 	
 	if ( RazaStrICmp( strAlign.c_str(), L"left" ) == 0 )
-		m_nColumnAlign = LVCFMT_LEFT;
+		m_nColumnAlign = AlignLeft;
 	else if ( RazaStrICmp( strAlign.c_str(), L"center" ) == 0 )
-		m_nColumnAlign = LVCFMT_CENTER;
+		m_nColumnAlign = AlignCenter;
 	else if ( RazaStrICmp( strAlign.c_str(), L"right" ) == 0 )
-		m_nColumnAlign = LVCFMT_RIGHT;
+		m_nColumnAlign = AlignRight;
 	
 	if ( RazaStrICmp( strColumn.c_str(), L"true" ) == 0 )
 	{

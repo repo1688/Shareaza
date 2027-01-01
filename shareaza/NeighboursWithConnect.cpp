@@ -1265,9 +1265,10 @@ uint32_t CNeighboursWithConnect::CalculateSystemPerformanceScore(BOOL bDebug) co
 	}
 
 	// Having more CPUs has significant effect on performance
-	if ( System.dwNumberOfProcessors > 1 )
+	const uint32_t nProcessors = std::thread::hardware_concurrency();
+	if ( nProcessors > 1 )
 	{
-		nRating += System.dwNumberOfProcessors / 2;
+		nRating += nProcessors / 2;
 	}
 
 	// 64-bit

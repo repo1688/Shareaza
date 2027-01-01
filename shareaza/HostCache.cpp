@@ -1003,21 +1003,16 @@ int32_t CHostCache::Import(const wchar_t* pszFile, BOOL bFreshOnly)
 	int32_t nImported = 0;
 
 	// Unified libuv directory enumeration.
-	RazaFindData wfd;
-	RazaFind hFind = RazaFindFirst( pszFile, wfd );
-	if ( hFind != nullptr )
+	std::wstring strDir( pszFile ? pszFile : L"" );
+	const size_t nSlash = RazaFindPathSep( strDir );
+	strDir = ( nSlash != std::wstring::npos ) ? strDir.substr( 0, nSlash + 1 ) : L".";
+
+	for ( const std::wstring& sName : RazaListDirectory( strDir ) )
 	{
-		std::wstring strDir( pszFile );
-		const size_t nSlash = RazaFindPathSep( strDir );
-		strDir = ( nSlash != std::wstring::npos ) ? strDir.substr( 0,  nSlash + 1  ) : std::wstring();
-
-		do
-		{
-			if ( wfd.dwFileAttributes & RazaAttrDirectory )
-				continue;
-
-			const std::wstring strPath = strDir + wfd.cFileName;
-			const wchar_t* szExt = RazaPathFindExtension( strPath.c_str() );
+		const std::wstring strPath = strDir + sName;
+		if ( RazaPathIsDirectory( strPath.c_str() ) )
+			continue;
+		const wchar_t* szExt = RazaPathFindExtension( strPath.c_str() );
 
 		// Ignore too old file
 		if ( bFreshOnly && ! IsFileNewerThan( strPath.c_str(), 90ull * 24 * 60 * 60 * 1000 ) ) // 90 days
@@ -1047,9 +1042,6 @@ int32_t CHostCache::Import(const wchar_t* pszFile, BOOL bFreshOnly)
 			nImported = ImportNodes( hFile );
 		}
 		RazaCloseFile( hFile );
-		}
-		while ( RazaFindNext( hFind, wfd ) );
-		RazaFindClose( hFind );
 	}
 
 	if ( nImported )

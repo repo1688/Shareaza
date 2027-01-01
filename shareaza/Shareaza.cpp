@@ -190,7 +190,6 @@ void CShareazaCommandLineInfo::ParseParam(const wchar_t* pszParam, BOOL bFlag, B
 CShareazaApp		theApp;
 int32_t				g_nArgc = 0;
 wchar_t**			g_pArgv = NULL;
-SYSTEM_INFO			System = {};
 
 /////////////////////////////////////////////////////////////////////////////
 // CShareazaApp construction
@@ -209,22 +208,9 @@ CShareazaApp::CShareazaApp()
 
 {
 	m_hMainWakeup = RazaCreateEvent( true, false );
-	// Determine the OS version capabilities through the unified platform base
-	m_bIsVistaOrNewer = RazaIsOsAtLeast( 6, 0, 0 );
-
-	// Half-Open limit from Windows XP SP2 to Windows Vista SP1
-	bool bCanBeRegistryPatched = false;
-	if ( RazaIsOsAtLeast( 5, 1, 2 ) )
-	{
-		if ( RazaIsOsAtLeast( 6, 0, 2 ) ) bCanBeRegistryPatched = true;
-		else m_bLimitedConnections = true;
-	}
-	// No limit on non-workstation systems
-	if ( ! RazaIsWorkstation() ) m_bLimitedConnections = false;
-	// 不再读取 HKLM 注册表判断连接数限制，统一使用系统版本默认判断
-	(void)bCanBeRegistryPatched;
-
-	RazaGetSystemInfo( &System );
+	// Modern platforms have no XP-era half-open connection limit.
+	m_bIsVistaOrNewer = true;
+	m_bLimitedConnections = false;
 
 	std::memset( m_nVersion, 0,  sizeof( m_nVersion ) );
 	std::memset( m_pBTVersion, 0,  sizeof( m_pBTVersion ) );
@@ -262,7 +248,7 @@ BOOL CShareazaApp::InitInstance()
 
 	if ( m_cmdInfo.m_bHelp )
 	{
-		MsgBox( L"Command-line options:\n\n-? : Display this help\n-nosplash : Suppress startup splash step\n-nowarn : Ignore alpha (daily builds) version warning\n-wait : Wait for other application instance exit\n-hash / -starthash : Start with library hashing\n-task<action> : Pass a scheduler task to the running instance", MB_ICONINFORMATION | MB_OK );
+		std::fputs( "Command-line options:\n\n-? : Display this help\n-nosplash : Suppress startup splash step\n-nowarn : Ignore alpha (daily builds) version warning\n-wait : Wait for other application instance exit\n-hash / -starthash : Start with library hashing\n-task<action> : Pass a scheduler task to the running instance\n", stderr );
 		return FALSE;
 	}
 
@@ -277,7 +263,7 @@ BOOL CShareazaApp::InitInstance()
 		if ( ! Network.Init() )
 		{
 			SplashAbort();
-			MsgBox( L"Failed to initialize Windows Sockets.", MB_ICONHAND | MB_OK );
+			std::fputs( "Failed to initialize network sockets.\n", stderr );
 			return FALSE;
 		}
 	SplashStep( L"Database" );
@@ -286,7 +272,7 @@ BOOL CShareazaApp::InitInstance()
 		if ( SchemaCache.Load() < 46 )
 		{
 			SplashAbort();
-			MsgBox( L"Failed to load metadata schemas. Please reinstall application.", MB_ICONHAND | MB_OK );
+			std::fputs( "Failed to load metadata schemas. Please reinstall application.\n", stderr );
 			return FALSE;
 		}
 		if ( ! Settings.Library.SafeExecute.size() )
@@ -661,10 +647,30 @@ BOOL CShareazaApp::OpenImport(const wchar_t* lpszFileName, BOOL bDoIt)
 BOOL CShareazaApp::OpenInternetShortcut(const wchar_t* lpszFileName, BOOL bDoIt)
 {
 	std::wstring sURL;
-	BOOL bResult = ( RazaGetPrivateProfileString( L"InternetShortcut", L"URL",
-		L"", ( sURL.resize( std::max( size_t( MAX_PATH ), sURL.size() ) ), &sURL[0] ), MAX_PATH, lpszFileName ) > 3 );
-	sURL.resize( wcslen( sURL.c_str() ) );
-	if ( ! bResult || sURL.empty() )
+	if ( lpszFileName )
+	{
+		std::ifstream oFile( RazaUtf16ToUtf8( lpszFileName ) );
+		std::string sLine;
+		bool bInSection = false;
+		while ( std::getline( oFile, sLine ) )
+		{
+			while ( ! sLine.empty() && ( sLine.back() == '\r' || sLine.back() == '\n' ) )
+				sLine.pop_back();
+			const size_t nFirst = sLine.find_first_not_of( " \t" );
+			if ( nFirst == std::string::npos ) continue;
+			if ( sLine[ nFirst ] == '[' )
+			{
+				const size_t nEnd = sLine.find( ']', nFirst );
+				bInSection = ( nEnd != std::string::npos ) &&
+					( sLine.compare( nFirst + 1, nEnd - nFirst - 1, "InternetShortcut" ) == 0 );
+				continue;
+			}
+			if ( ! bInSection || sLine.compare( nFirst, 4, "URL=" ) != 0 ) continue;
+			sURL = RazaUtf8ToUtf16( sLine.substr( nFirst + 4 ).c_str() );
+			break;
+		}
+	}
+	if ( sURL.empty() )
 		return FALSE;
 
 	return OpenURL( sURL.c_str(), bDoIt );
@@ -855,11 +861,6 @@ std::wstring GetErrorString(uint32_t dwError)
 {
 	const char* pszText = uv_strerror( uv_translate_sys_error( static_cast< int >( dwError ) ) );
 	return pszText ? RazaUtf8ToUtf16( pszText ) : std::wstring();
-}
-
-BOOL IsRunAsAdmin()
-{
-	return RazaIsRunAsAdmin() ? TRUE : FALSE;
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -1336,16 +1337,6 @@ uint64_t GetRandomNum(uint64_t min, uint64_t max)
 
 	// Fallback to non-secure method
 	return (uint64_t)( (double)rand() * ( (double)max - (double)min + 1 ) / ( (double)RAND_MAX + 1 ) + min );
-}
-
-INT_PTR MsgBox(const wchar_t* lpszText, UINT nType)
-{
-	// 深度去 GUI 阶段 1：无头进程绝不弹出模态 MessageBox（会阻塞主线程、
-	// 冻结 libuv 事件循环并使上传/下载全面停摆）。统一输出日志并返回 IDOK，
-	// 保持调用方既有控制流；需要用户决策的分支在后续阶段改为默认安全动作。
-	const wchar_t* szLevel = ( ( nType & MB_ICONMASK ) == MB_ICONHAND ) ? L"ERROR" :
-		( ( nType & MB_ICONMASK ) == MB_ICONEXCLAMATION ) ? L"WARN" : L"INFO";
-	return IDOK;
 }
 
 /////////////////////////////////////////////////////////////////////////////

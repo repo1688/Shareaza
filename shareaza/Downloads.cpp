@@ -1013,17 +1013,10 @@ void CDownloads::Load()
 
 	const std::wstring strRootPath = Settings.Downloads.IncompletePath + L"\\";
 
-	RazaFindData pFind = {};
-	RazaFind hSearch = RazaFindFirst( ( strRootPath + L"*.sd" ).c_str(), pFind );
-	if ( hSearch != nullptr )
+	for ( const std::wstring& sName : RazaListDirectory( Settings.Downloads.IncompletePath ) )
 	{
-		do
-		{
-			Load( strRootPath + pFind.cFileName );
-		}
-		while ( RazaFindNext( hSearch, pFind ) );
-
-		RazaFindClose( hSearch );
+		if ( RazaStrICmp( RazaPathFindExtension( sName.c_str() ), L".sd" ) == 0 )
+			Load( strRootPath + sName );
 	}
 
 	Save( FALSE );

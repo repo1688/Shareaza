@@ -157,7 +157,7 @@ inline void CXMLElement::RemoveAttribute(CXMLAttribute* pAttribute)
 	m_pAttributes.erase( strNameLC );
 }
 
-inline void CXMLElement::DeleteAttribute(LPCTSTR pszName)
+inline void CXMLElement::DeleteAttribute(const wchar_t* pszName)
 {
 	assert( pszName && *pszName );
 	CXMLAttribute* pAttribute = GetAttribute( pszName );

@@ -1,5 +1,4 @@
-#if !defined(AFX_HUBHORIZON_H__CDEFE0F8_036F_4647_9A85_CE2E41984B01__INCLUDED_)
-#define AFX_HUBHORIZON_H__CDEFE0F8_036F_4647_9A85_CE2E41984B01__INCLUDED_
+#pragma once
 
 #pragma once
 
@@ -65,4 +64,3 @@ public:
 
 extern CHubHorizonPool	HubHorizonPool;
 
-#endif // !defined(AFX_HUBHORIZON_H__CDEFE0F8_036F_4647_9A85_CE2E41984B01__INCLUDED_)

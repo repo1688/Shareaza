@@ -184,7 +184,7 @@ void CTransfers::StopThread()
 
 	if ( m_hTimerClosed )
 	{
-		RazaWaitSingleObject( m_hTimerClosed, 5000 );
+		RazaWaitEvent( m_hTimerClosed, 5000 );
 		RazaCloseEvent( m_hTimerClosed );
 		m_hTimerClosed = NULL;
 	}

@@ -124,14 +124,19 @@ public:
 
 		for ( int32_t i = 0; i < std::size( pszTypes ); ++i )
 		{
-			m_oTypes[ MakeDword( MAKEWORD( pszTypes[ i ].nType, pszTypes[ i ].nProtocol ), MAKEWORD( pszTypes[ i ].bUDP, pszTypes[ i ].bServer ) ) ] = pszTypes[ i ].pszName;
+			m_oTypes[ MakeDword(
+				static_cast< uint16_t >( pszTypes[ i ].nType | ( pszTypes[ i ].nProtocol << 8 ) ),
+				static_cast< uint16_t >( pszTypes[ i ].bUDP | ( pszTypes[ i ].bServer << 8 ) ) ) ] = pszTypes[ i ].pszName;
 		}
 	}
 
 	inline std::wstring GetAt(uint8_t nType, uint8_t nProtocol, BOOL bUDP, BOOL bServer) const throw()
 	{
 		// Phase 3: CMap Lookup → find/end（找不到才用默认值）
-		uint32_t nKey = MakeDword( MAKEWORD( nType, ( ( bServer && nProtocol == ED2K_PROTOCOL_EMULE ) ? ED2K_PROTOCOL_EDONKEY : nProtocol ) ), MAKEWORD( bUDP, bServer ) );
+		const uint8_t nKeyProto = ( bServer && nProtocol == ED2K_PROTOCOL_EMULE ) ? ED2K_PROTOCOL_EDONKEY : nProtocol;
+		uint32_t nKey = MakeDword(
+			static_cast< uint16_t >( nType | ( nKeyProto << 8 ) ),
+			static_cast< uint16_t >( bUDP | ( bServer << 8 ) ) );
 		auto it = m_oTypes.find( nKey );
 		if ( it != m_oTypes.end() )
 			return it->second;

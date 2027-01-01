@@ -989,7 +989,7 @@ CG2Packet* CLocalSearch::CreatePacketG2()
 	std::unique_lock< decltype(UploadQueues.m_pSection) > pQueueLock( UploadQueues.m_pSection, std::defer_lock );
 	int32_t nQueue = 1;
 
-	if ( pQueueLock.try_lock_for( std::chrono::milliseconds( INFINITE ) ) )
+	if ( pQueueLock.try_lock_for( std::chrono::milliseconds( 0xFFFFFFFFu ) ) )
 	{
 		for ( auto pos = UploadQueues.GetList().begin(); pos != UploadQueues.GetList().end(); )
 		{

@@ -231,8 +231,8 @@ void CCrawlNode::OnNode(CCrawlSession* pSession, CG2Packet* pPacket, uint32_t /*
 		else if ( nInnerType == G2_PACKET_GPS && nLength >= 4 )
 		{
 			uint32_t nGPS = pPacket->ReadLongBE();
-			nLatitude	= (float)HIWORD( nGPS ) / 65535.0f * 180.0f - 90.0f;
-			nLongitude	= (float)LOWORD( nGPS ) / 65535.0f * 360.0f - 180.0f;
+			nLatitude	= (float)( ( nGPS >> 16 ) & 0xFFFFu ) / 65535.0f * 180.0f - 90.0f;
+			nLongitude	= (float)( nGPS & 0xFFFFu ) / 65535.0f * 360.0f - 180.0f;
 		}
 
 		pPacket->m_nPosition = nNext;

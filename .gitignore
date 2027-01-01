@@ -242,3 +242,4 @@ AppData
 
 # WSL/Debian build tree
 .wsl-build/
+.wsl-build-clang/

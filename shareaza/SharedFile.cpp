@@ -623,7 +623,7 @@ BOOL CLibraryFile::Delete(BOOL bDeleteGhost)
 
 		// Delete file
 
-		BOOL bToRecycleBin = RazaIsShiftPressed() ? FALSE : TRUE;
+		BOOL bToRecycleBin = TRUE;
 
 		if ( ! DeleteFileEx( GetPath().c_str(), TRUE, bToRecycleBin, TRUE ) )
 

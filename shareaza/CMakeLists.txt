@@ -257,8 +257,12 @@ if(MSVC AND CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND
 endif()
 if(NOT MSVC AND CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND
    CMAKE_BUILD_TYPE STREQUAL "MinSizeRel")
-    string(APPEND CMAKE_CXX_FLAGS " -Oz -flto=thin -fno-rtti")
-    add_link_options("-flto=thin")
+    # Append to the per-config flags so -Oz comes after CMake's default -Os.
+    # Full LTO (-flto) must be on both the compile and link sides: it produces
+    # LLVM bitcode objects and lets lld optimize across all translation units.
+    string(APPEND CMAKE_CXX_FLAGS_MINSIZEREL " -Oz -flto -fno-rtti -ffunction-sections -fdata-sections")
+    string(APPEND CMAKE_C_FLAGS_MINSIZEREL " -Oz -flto -ffunction-sections -fdata-sections")
+    target_link_options(Shareaza PRIVATE "-flto" "-Wl,--gc-sections" "-Wl,--icf=all" "-s")
 endif()
 if(NOT MSVC AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND
    CMAKE_BUILD_TYPE STREQUAL "MinSizeRel")
@@ -294,6 +298,8 @@ if(NOT WIN32)
     file(MAKE_DIRECTORY "${_hashes_shim_dir}/Hashes")
     configure_file("${CMAKE_CURRENT_SOURCE_DIR}/Hashes.hpp"
         "${_hashes_shim_dir}/Hashes.hpp" COPYONLY)
+    file(RELATIVE_PATH _hashes_stdafx_rel "${_hashes_shim_dir}/Hashes"
+        "${CMAKE_CURRENT_SOURCE_DIR}/StdAfx.h")
     file(GLOB _hashes_files "${CMAKE_CURRENT_SOURCE_DIR}/Hashes/*")
     foreach(_src IN LISTS _hashes_files)
         if(EXISTS "${_src}" AND NOT IS_DIRECTORY "${_src}")
@@ -301,14 +307,14 @@ if(NOT WIN32)
             configure_file("${_src}" "${_hashes_shim_dir}/Hashes/${_name}" COPYONLY)
             if(_name MATCHES "\\.cpp$")
                 file(READ "${_hashes_shim_dir}/Hashes/${_name}" _copy_src)
-                string(REGEX REPLACE "#include \"\.\.\\\\StdAfx\\.h\"" "" _copy_src "${_copy_src}")
+                # Keep the dependency on StdAfx.h: GCC picks it up via PCH, but
+                # Clang builds without PCH and these TUs must include it explicitly.
+                string(REGEX REPLACE "#include \"\.\.\\\\StdAfx\\.h\""
+                    "#include \"${_hashes_stdafx_rel}\"" _copy_src "${_copy_src}")
                 file(WRITE "${_hashes_shim_dir}/Hashes/${_name}" "${_copy_src}")
             endif()
         endif()
     endforeach()
-    # Hashes/*.cpp use a Windows-style relative include ("..\\StdAfx.h");
-    # provide a forwarding header with that literal name in the build tree.
-    file(WRITE "${_hashes_shim_dir}/..\\StdAfx.h" "#pragma once\n")
     file(READ "${_hashes_shim_dir}/Hashes/CheckingPolicies.hpp" _checking_src)
     string(REGEX REPLACE
         "template<> struct CheckHelper< 1 >[ \t\r\n]*\\{[ \t\r\n]*bool operator\\(\\)\\(const_iterator storage\\)[ \t\r\n]*\\{[ \t\r\n]*return \\*storage != 0;[ \t\r\n]*\\}[ \t\r\n]*\\};"
@@ -323,6 +329,21 @@ if(NOT WIN32)
     endif()
     file(WRITE "${_hashes_shim_dir}/Hashes/CheckingPolicies.hpp" "${_checking_src}")
     target_include_directories(Shareaza BEFORE PRIVATE "${_hashes_shim_dir}")
+    # The originals include "..\\StdAfx.h" (Windows-only separator) and rely on
+    # the MSVC include path; compile the patched build-tree copies on Unix so
+    # both GCC and Clang (which builds without PCH here) see the real StdAfx.h.
+    get_target_property(_shareaza_sources Shareaza SOURCES)
+    list(REMOVE_ITEM _shareaza_sources
+        Hashes/HashDescriptors.cpp
+        Hashes/HashStringConversion.cpp
+        "${CMAKE_CURRENT_SOURCE_DIR}/Hashes/HashDescriptors.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Hashes/HashStringConversion.cpp"
+    )
+    list(APPEND _shareaza_sources
+        "${_hashes_shim_dir}/Hashes/HashDescriptors.cpp"
+        "${_hashes_shim_dir}/Hashes/HashStringConversion.cpp"
+    )
+    set_property(TARGET Shareaza PROPERTY SOURCES "${_shareaza_sources}")
 
     # External dht/ stays untouched: materialize a build-tree copy where the
     # Win32-only gettimeofday fallback is skipped on POSIX (native glibc is used).
@@ -404,5 +425,3 @@ if(NOT WIN32)
     target_link_libraries(Shareaza PRIVATE pthread ${CMAKE_DL_LIBS})
 endif()
 
-if(MSVC)
-endif()

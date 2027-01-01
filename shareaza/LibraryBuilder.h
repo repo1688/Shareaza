@@ -92,7 +92,7 @@ private:
 	bool		DetectVirtualAPEFooter(HANDLE hFile, QWORD& nOffset, QWORD& nLength);
 	bool		DetectVirtualLyrics(HANDLE hFile, QWORD& nOffset, QWORD& nLength);
 
-	inline bool	IsSkipped() { return RazaWaitSingleObject( m_oSkip, 0 ) != RazaWaitTimeout; }
+	inline bool	IsSkipped() { return RazaWaitEvent( m_oSkip, 0 ) != RazaWaitTimeout; }
 
 	inline int32_t	GetVbrHeaderOffset(int32_t nId, int32_t nMode)
 	{

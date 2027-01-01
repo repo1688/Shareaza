@@ -164,7 +164,6 @@ private:
 };
 
 extern CShareazaApp			theApp;						// Shareaza Application
-extern SYSTEM_INFO			System;						// System Information
 
 
 //
@@ -172,7 +171,6 @@ extern SYSTEM_INFO			System;						// System Information
 //
 
 // Detect Administrative privileges
-BOOL IsRunAsAdmin();
 
 // Root data directory used by the application (always <workspace>\AppData)
 std::wstring GetShareazaAppDataPath();
