@@ -77,7 +77,7 @@ static UINT RazaThreadEntry(uint32_t nThreadID, RAZA_THREAD_PROC pfnProc,
 	return ret;
 }
 
-HANDLE RazaBeginThread(const char* pszName, RAZA_THREAD_PROC pfnThreadProc, LPVOID pParam,
+uint32_t RazaBeginThread(const char* pszName, RAZA_THREAD_PROC pfnThreadProc, LPVOID pParam,
 	int32_t nPriority, UINT nStackSize, uint32_t dwCreateFlags, void* lpSecurityAttrs, uint32_t* pnThreadID)
 {
 	(void)nPriority;
@@ -104,7 +104,7 @@ HANDLE RazaBeginThread(const char* pszName, RAZA_THREAD_PROC pfnThreadProc, LPVO
 
 	TRACE( L"Creating '%hs' thread (0x%x). Count: %d\n",
 		( pszName ? pszName : "unnamed" ), nThreadID, (int32_t)g_oThreadMap.size() );
-	return reinterpret_cast< HANDLE >( static_cast< uintptr_t >( nThreadID ) );
+	return nThreadID;
 }
 
 bool RazaIsThreadAlive(uint32_t nThreadID)
@@ -133,15 +133,6 @@ bool RazaSetThreadPriority(uint32_t nThreadID, int32_t nPriority)
 {
 	(void)nPriority;
 	return RazaIsThreadAlive( nThreadID );
-}
-
-HANDLE RazaGetThreadHandle(uint32_t nThreadID)
-{
-	if ( ! nThreadID )
-		return NULL;
-	std::lock_guard< std::mutex > oLock( g_oThreadMapSection );
-	return ( g_oThreadMap.find( nThreadID ) != g_oThreadMap.end()
-		? reinterpret_cast< HANDLE >( static_cast< uintptr_t >( nThreadID ) ) : NULL );
 }
 
 void RazaDeleteThread(uint32_t nThreadID)

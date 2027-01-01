@@ -650,8 +650,86 @@ uint32_t CFragmentedFile::Move(uint32_t nIndex, const wchar_t* pszDestination, R
 				strTarget = newFileName;
 			}
 
-			// Move/copy file using very long filenames
-			bSuccess = ( RazaMoveFile( sPath.c_str(), strTarget.c_str(), lpProgressRoutine, pTask ) == 0 );
+			// Move/copy file using uv_fs_rename with cross-volume chunked copy fallback.
+			{
+				const std::string sFrom = RazaUtf16ToUtf8( sPath.c_str() );
+				const std::string sTo = RazaUtf16ToUtf8( strTarget.c_str() );
+				uv_fs_t oReq = {};
+				int nRes = uv_fs_rename( nullptr, &oReq, sFrom.c_str(), sTo.c_str(), nullptr );
+				uv_fs_req_cleanup( &oReq );
+				if ( nRes == 0 )
+				{
+					if ( lpProgressRoutine )
+					{
+						uv_fs_t oStatReq = {};
+						const int nStat = uv_fs_stat( nullptr, &oStatReq, sTo.c_str(), nullptr );
+						const uint64_t nTotal = nStat < 0 ? 0 : static_cast< uint64_t >( oStatReq.statbuf.st_size );
+						uv_fs_req_cleanup( &oStatReq );
+						lpProgressRoutine( nTotal, nTotal, pTask );
+					}
+					bSuccess = TRUE;
+				}
+				else if ( nRes == -UV_EXDEV )
+				{
+					uv_fs_t oOpenReq = {};
+					const uv_file hSrc = uv_fs_open( nullptr, &oOpenReq, sFrom.c_str(), UV_FS_O_RDONLY, 0, nullptr );
+					uv_fs_req_cleanup( &oOpenReq );
+					if ( hSrc >= 0 )
+					{
+						uv_fs_t oSizeReq = {};
+						const int nStat = uv_fs_fstat( nullptr, &oSizeReq, hSrc, nullptr );
+						const int64_t nTotal = nStat < 0 ? -1 : static_cast< int64_t >( oSizeReq.statbuf.st_size );
+						uv_fs_req_cleanup( &oSizeReq );
+						uv_fs_t oDstReq = {};
+						const uv_file hDst = uv_fs_open( nullptr, &oDstReq, sTo.c_str(),
+							UV_FS_O_WRONLY | UV_FS_O_CREAT | UV_FS_O_TRUNC, 0644, nullptr );
+						uv_fs_req_cleanup( &oDstReq );
+						if ( hDst >= 0 )
+						{
+							std::vector< uint8_t > oBuf( 1024 * 1024 );
+							int64_t nCopied = 0;
+							while ( nTotal < 0 || nCopied < nTotal )
+							{
+								const size_t nWant = nTotal < 0 ? oBuf.size()
+									: static_cast< size_t >( std::min< int64_t >( oBuf.size(), nTotal - nCopied ) );
+								uv_buf_t oChunk = uv_buf_init( reinterpret_cast< char* >( oBuf.data() ),
+									static_cast< unsigned int >( nWant ) );
+								uv_fs_t oReadReq = {};
+								const int64_t nRead = uv_fs_read( nullptr, &oReadReq, hSrc, &oChunk, 1, nCopied, nullptr );
+								uv_fs_req_cleanup( &oReadReq );
+								if ( nRead <= 0 ) break;
+								uv_buf_t oOut = uv_buf_init( reinterpret_cast< char* >( oBuf.data() ),
+									static_cast< unsigned int >( nRead ) );
+								uv_fs_t oWriteReq = {};
+								const int64_t nWritten = uv_fs_write( nullptr, &oWriteReq, hDst, &oOut, 1, nCopied, nullptr );
+								uv_fs_req_cleanup( &oWriteReq );
+								if ( nWritten != nRead ) break;
+								nCopied += nRead;
+								if ( lpProgressRoutine )
+									lpProgressRoutine( nTotal > 0 ? static_cast< uint64_t >( nTotal ) : 0,
+										static_cast< uint64_t >( nCopied ), pTask );
+							}
+							uv_fs_t oCloseDst = {};
+							uv_fs_close( nullptr, &oCloseDst, hDst, nullptr );
+							uv_fs_req_cleanup( &oCloseDst );
+							if ( nTotal < 0 || nCopied == nTotal )
+							{
+								uv_fs_t oUnlinkReq = {};
+								const int nUnlink = uv_fs_unlink( nullptr, &oUnlinkReq, sFrom.c_str(), nullptr );
+								uv_fs_req_cleanup( &oUnlinkReq );
+								bSuccess = ( nUnlink == 0 );
+							}
+						}
+						uv_fs_t oCloseSrc = {};
+						uv_fs_close( nullptr, &oCloseSrc, hSrc, nullptr );
+						uv_fs_req_cleanup( &oCloseSrc );
+					}
+				}
+				else
+				{
+					RazaSetLastError( static_cast< uint32_t >( -nRes ) );
+				}
+			}
 		}
 		dwError = ::RazaGetLastError();
 	}

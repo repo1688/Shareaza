@@ -60,7 +60,6 @@ CLibraryBuilder::CLibraryBuilder()
 	, m_nReaded		( 0 )
 	, m_nElapsed	( 0 )
 	, m_nProgress	( 0 )
-	, m_oSkip		( RazaCreateEvent( true, false ) )
 	, m_oThread( &CLibraryBuilder::ThreadEntry, this )
 {
 	m_nLastCall = uv_hrtime();
@@ -68,8 +67,6 @@ CLibraryBuilder::CLibraryBuilder()
 
 CLibraryBuilder::~CLibraryBuilder()
 {
-	if ( m_oSkip != NULL )
-		RazaCloseEvent( m_oSkip );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -129,7 +126,7 @@ void CLibraryBuilder::Remove(const CLibraryFile* pFile)
 			if ( m_nProgress == 100 || RazaStrICmp( m_sPath.c_str(), sPath.c_str() ) != 0 || theApp.m_bClosing )
 				break;
 
-			RazaSetEvent( m_oSkip );
+			m_bSkip.store( true, std::memory_order_release );
 		}
 
 		RazaSleep( 100 );
@@ -163,7 +160,7 @@ void CLibraryBuilder::Remove(const wchar_t* szPath)
 			if ( m_nProgress == 100 || RazaStrICmp( m_sPath.c_str(), szPath ) != 0 )
 				break;
 
-			RazaSetEvent( m_oSkip );
+			m_bSkip.store( true, std::memory_order_release );
 		}
 
 		RazaSleep( 100 );
@@ -420,9 +417,10 @@ void CLibraryBuilder::OnRun()
 
 		if ( uint32_t nIndex = GetNextFileToHash() )
 		{
-			RazaFileHandle hFile = RazaOpenFile( m_sPath.c_str(), UV_FS_O_RDONLY );
+			uv_file hFile;
+			{ uv_fs_t oFs65 = {}; hFile = uv_fs_open( nullptr, &oFs65, RazaUtf16ToUtf8( m_sPath.c_str() ).c_str(), UV_FS_O_RDONLY, 0644, nullptr ); uv_fs_req_cleanup( &oFs65 ); }
 			VerifyFileAccess( hFile, m_sPath.c_str() );
-			if ( hFile != RazaInvalidFile )
+			if ( hFile != -1 )
 			{
 				// ToDo: We need MD5 hash of the audio file without tags...
 				if ( HashFile( m_sPath.c_str(), hFile ) )
@@ -441,7 +439,7 @@ void CLibraryBuilder::OnRun()
 						Skip( nIndex );
 				}
 
-				RazaCloseFile( hFile );
+				{ uv_fs_t oFs66 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs66, hFile, nullptr ); uv_fs_req_cleanup( &oFs66 ); } }
 			}
 			else
 			{
@@ -465,7 +463,7 @@ void CLibraryBuilder::OnRun()
 				std::lock_guard< decltype(m_pSection) > pLock( m_pSection );
 				m_sPath.clear();
 				m_nProgress = 0;
-				RazaResetEvent( m_oSkip );
+				m_bSkip.store( false, std::memory_order_release );
 			}
 		}
 	}
@@ -476,9 +474,10 @@ void CLibraryBuilder::OnRun()
 
 #define MAX_HASH_BUFFER_SIZE	1024ul*256ul	// 256 Kb
 
-bool CLibraryBuilder::HashFile(const wchar_t* szPath, RazaFileHandle hFile)
+bool CLibraryBuilder::HashFile(const wchar_t* szPath, uv_file hFile)
 {
-	const int64_t nSizeRaw = RazaGetFileSizeHandle( hFile );
+	int64_t nSizeRaw;
+	{ uv_fs_t oFs67 = {}; const int nRes67 = uv_fs_fstat( nullptr, &oFs67, hFile, nullptr ); nSizeRaw = nRes67 < 0 ? -1 : static_cast< int64_t >( oFs67.statbuf.st_size ); uv_fs_req_cleanup( &oFs67 ); }
 	if ( nSizeRaw < 0 ) return false;
 	QWORD nFileSize = static_cast< QWORD >( nSizeRaw );
 	QWORD nFileBase = 0;
@@ -518,7 +517,8 @@ bool CLibraryBuilder::HashFile(const wchar_t* szPath, RazaFileHandle hFile)
 
 		// Exit loop on read error
 		const int64_t nOffset = static_cast< int64_t >( nFileBase + ( nFileSize - nLength ) );
-		const int64_t nRead = RazaReadFile( hFile, pBuffer.data(), nBlock, nOffset );
+		int64_t nRead;
+		{ uv_fs_t oFs68 = {}; uv_buf_t oBuf68 = uv_buf_init( reinterpret_cast< char* >( pBuffer.data() ), static_cast< unsigned int >( nBlock ) ); nRead = ( (hFile) < 0 || (nBlock) == 0 ) ? -1 : uv_fs_read( nullptr, &oFs68, hFile, &oBuf68, 1, nOffset, nullptr ); uv_fs_req_cleanup( &oFs68 ); }
 		if ( nRead <= 0 )
 			break;
 		nBlock = static_cast< uint32_t >( nRead );
@@ -621,7 +621,7 @@ bool CLibraryBuilder::HashFile(const wchar_t* szPath, RazaFileHandle hFile)
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilder virtual file detection (threaded)
 
-bool CLibraryBuilder::DetectVirtualFile(const wchar_t* szPath, RazaFileHandle hFile, QWORD& nOffset, QWORD& nLength)
+bool CLibraryBuilder::DetectVirtualFile(const wchar_t* szPath, uv_file hFile, QWORD& nOffset, QWORD& nLength)
 {
 	bool bVirtual = false;
 

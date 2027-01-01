@@ -116,19 +116,19 @@ BOOL CHostCache::Save()
 
 		if ( ! SaveXMLDocument( oDoc, strTemp ) )
 		{
-			RazaDeleteFile(strTemp.c_str());
+			{ uv_fs_t oFs56 = {}; if ( strTemp.c_str() ) { uv_fs_unlink( nullptr, &oFs56, RazaUtf16ToUtf8( strTemp.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFs56 ); } }
 			return FALSE;
 		}
 	}
 	catch ( const CRazaException& )
 	{
-		RazaDeleteFile(strTemp.c_str());
+		{ uv_fs_t oFs57 = {}; if ( strTemp.c_str() ) { uv_fs_unlink( nullptr, &oFs57, RazaUtf16ToUtf8( strTemp.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFs57 ); } }
 		return FALSE;
 	}
 
-	if ( ! RazaMoveFileReplace(strTemp.c_str(), strFile.c_str()) )
+	uv_fs_t oFsM18 = {}; const int nResM18 = uv_fs_rename( nullptr, &oFsM18, RazaUtf16ToUtf8( strTemp.c_str() ).c_str(), RazaUtf16ToUtf8( strFile.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFsM18 ); if ( nResM18 != 0 )
 	{
-		RazaDeleteFile(strTemp.c_str());
+		{ uv_fs_t oFs58 = {}; if ( strTemp.c_str() ) { uv_fs_unlink( nullptr, &oFs58, RazaUtf16ToUtf8( strTemp.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFs58 ); } }
 		return FALSE;
 	}
 
@@ -1020,8 +1020,9 @@ int32_t CHostCache::Import(const wchar_t* pszFile, BOOL bFreshOnly)
 			continue;
 		}
 
-		RazaFileHandle hFile = RazaOpenRead( strPath.c_str() );
-		if ( hFile == RazaInvalidFile )
+		uv_file hFile;
+		{ uv_fs_t oFs59 = {}; hFile = uv_fs_open( nullptr, &oFs59, RazaUtf16ToUtf8( strPath.c_str() ).c_str(), UV_FS_O_RDONLY, 0, nullptr ); uv_fs_req_cleanup( &oFs59 ); }
+		if ( hFile == -1 )
 		{
 			continue;
 		}
@@ -1041,7 +1042,7 @@ int32_t CHostCache::Import(const wchar_t* pszFile, BOOL bFreshOnly)
 
 			nImported = ImportNodes( hFile );
 		}
-		RazaCloseFile( hFile );
+		{ uv_fs_t oFs60 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs60, hFile, nullptr ); uv_fs_req_cleanup( &oFs60 ); } }
 	}
 
 	if ( nImported )
@@ -1050,15 +1051,17 @@ int32_t CHostCache::Import(const wchar_t* pszFile, BOOL bFreshOnly)
 	return nImported;
 }
 
-static uint32_t ReadHostCacheFile(RazaFileHandle hFile, void* pBuffer, uint32_t nCount)
+static uint32_t ReadHostCacheFile(uv_file hFile, void* pBuffer, uint32_t nCount)
 {
-	const int64_t nRead = RazaReadFile( hFile, pBuffer, nCount, -1 );
+	int64_t nRead;
+	{ uv_fs_t oFs61 = {}; uv_buf_t oBuf61 = uv_buf_init( reinterpret_cast< char* >( pBuffer ), static_cast< unsigned int >( nCount ) ); nRead = ( (hFile) < 0 || (nCount) == 0 ) ? -1 : uv_fs_read( nullptr, &oFs61, hFile, &oBuf61, 1, -1, nullptr ); uv_fs_req_cleanup( &oFs61 ); }
 	return nRead > 0 ? static_cast< uint32_t >( nRead ) : 0;
 }
 
-int32_t CHostCache::ImportHubList(RazaFileHandle hFile)
+int32_t CHostCache::ImportHubList(uv_file hFile)
 {
-	const int64_t nSize = RazaGetFileSizeHandle( hFile );
+	int64_t nSize;
+	{ uv_fs_t oFs62 = {}; const int nRes62 = uv_fs_fstat( nullptr, &oFs62, hFile, nullptr ); nSize = nRes62 < 0 ? -1 : static_cast< int64_t >( oFs62.statbuf.st_size ); uv_fs_req_cleanup( &oFs62 ); }
 	if ( nSize < 0 ) return 0;
 
 	CBuffer pBuffer;
@@ -1130,7 +1133,7 @@ int32_t CHostCache::ImportHubList(RazaFileHandle hFile)
 	return nHubs;
 }
 
-int32_t CHostCache::ImportMET(RazaFileHandle hFile)
+int32_t CHostCache::ImportMET(uv_file hFile)
 {
 	uint8_t nVersion = 0;
 	ReadHostCacheFile( hFile,  &nVersion, sizeof(nVersion) );
@@ -1190,7 +1193,7 @@ int32_t CHostCache::ImportMET(RazaFileHandle hFile)
 	return nServers;
 }
 
-int32_t CHostCache::ImportNodes(RazaFileHandle hFile)
+int32_t CHostCache::ImportNodes(uv_file hFile)
 {
 	int32_t nServers = 0;
 	uint32_t nVersion = 0;
@@ -1493,8 +1496,9 @@ int32_t CHostCache::LoadDefaultServers(PROTOCOLID nProtocol)
 	}
 
 	// Legacy text format
-	RazaFileHandle hFile = RazaOpenRead( strFile.c_str() );
-	if ( hFile != RazaInvalidFile )
+	uv_file hFile;
+	{ uv_fs_t oFs63 = {}; hFile = uv_fs_open( nullptr, &oFs63, RazaUtf16ToUtf8( strFile.c_str() ).c_str(), UV_FS_O_RDONLY, 0, nullptr ); uv_fs_req_cleanup( &oFs63 ); }
+	if ( hFile != -1 )
 	{
 
 		for (;;)
@@ -1503,8 +1507,11 @@ int32_t CHostCache::LoadDefaultServers(PROTOCOLID nProtocol)
 			char ch;
 			int64_t nRead = 0;
 			BOOL bAny = FALSE;
-			while ( ( nRead = RazaReadFile( hFile, &ch, 1, -1 ) ) == 1 )
+			uv_fs_t oFsM6 = {};
+			uv_buf_t oBufM6 = uv_buf_init( reinterpret_cast< char* >( &ch ), 1 );
+			while ( ( nRead = ( (hFile) < 0 ) ? -1 : uv_fs_read( nullptr, &oFsM6, hFile, &oBufM6, 1, -1, nullptr ) ) == 1 )
 			{
+				uv_fs_req_cleanup( &oFsM6 );
 				if ( ch == '\n' ) break;
 				if ( ch == '\r' ) continue;
 				bAny = TRUE;
@@ -1516,7 +1523,7 @@ int32_t CHostCache::LoadDefaultServers(PROTOCOLID nProtocol)
 
 			ProcessServerLine( strLine, nProtocol, nServers );
 		}
-		RazaCloseFile( hFile );
+		{ uv_fs_t oFs64 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs64, hFile, nullptr ); uv_fs_req_cleanup( &oFs64 ); } }
 	}
 
 	return nServers;

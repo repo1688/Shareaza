@@ -390,16 +390,18 @@ namespace
 			std::wstring strFile = GetRegistryFilePath();
 			std::wstring strTemp = strFile + L".tmp";
 
-			RazaFileHandle hFile = RazaOpenWrite( strTemp.c_str() );
-			if ( hFile == RazaInvalidFile )
+			uv_file hFile;
+			{ uv_fs_t oFs69 = {}; hFile = uv_fs_open( nullptr, &oFs69, RazaUtf16ToUtf8( strTemp.c_str() ).c_str(), UV_FS_O_WRONLY | UV_FS_O_CREAT | UV_FS_O_TRUNC, 0644, nullptr ); uv_fs_req_cleanup( &oFs69 ); }
+			if ( hFile == -1 )
 				return;
 
-			const int64_t nWritten = RazaWriteFile( hFile, oPrinter.CStr(), nSize, -1 );
-			RazaCloseFile( hFile );
+			int64_t nWritten;
+			{ uv_fs_t oFs70 = {}; uv_buf_t oBuf70 = uv_buf_init( reinterpret_cast< char* >( const_cast< void* >( static_cast< const void* >( oPrinter.CStr() ) ) ), static_cast< unsigned int >( nSize ) ); nWritten = ( (hFile) < 0 || (nSize) == 0 ) ? -1 : uv_fs_write( nullptr, &oFs70, hFile, &oBuf70, 1, -1, nullptr ); uv_fs_req_cleanup( &oFs70 ); }
+			{ uv_fs_t oFs71 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs71, hFile, nullptr ); uv_fs_req_cleanup( &oFs71 ); } }
 
 			if ( nWritten == static_cast< int64_t >( nSize ) )
 			{
-				if ( RazaMoveFileReplace(strTemp.c_str(), strFile.c_str()) )
+				uv_fs_t oFsM19 = {}; const int nResM19 = uv_fs_rename( nullptr, &oFsM19, RazaUtf16ToUtf8( strTemp.c_str() ).c_str(), RazaUtf16ToUtf8( strFile.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFsM19 ); if ( nResM19 == 0 )
 					m_bDirty = false;
 			}
 		}

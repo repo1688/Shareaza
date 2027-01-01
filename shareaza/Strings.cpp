@@ -616,17 +616,19 @@ std::wstring LoadFile(const wchar_t* pszPath)
 {
 	std::wstring strXML;
 
-	RazaFileHandle hFile = RazaOpenRead( pszPath );
-	if ( hFile == RazaInvalidFile )
+	uv_file hFile;
+	{ uv_fs_t oFs104 = {}; hFile = uv_fs_open( nullptr, &oFs104, RazaUtf16ToUtf8( pszPath ).c_str(), UV_FS_O_RDONLY, 0, nullptr ); uv_fs_req_cleanup( &oFs104 ); }
+	if ( hFile == -1 )
 		// File open error
 		return strXML;
 
-	const int64_t nSize = RazaGetFileSizeHandle( hFile );
+	int64_t nSize;
+	{ uv_fs_t oFs105 = {}; const int nRes105 = uv_fs_fstat( nullptr, &oFs105, hFile, nullptr ); nSize = nRes105 < 0 ? -1 : static_cast< int64_t >( oFs105.statbuf.st_size ); uv_fs_req_cleanup( &oFs105 ); }
 	uint32_t nByte = nSize > 0 ? static_cast< uint32_t >( nSize ) : 0;
 	if ( nByte > 4096 * 1024 )
 	{
 		// Too big file (> 4 MB)
-		RazaCloseFile( hFile );
+		{ uv_fs_t oFs106 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs106, hFile, nullptr ); uv_fs_req_cleanup( &oFs106 ); } }
 		return strXML;
 	}
 
@@ -634,12 +636,13 @@ std::wstring LoadFile(const wchar_t* pszPath)
 	if ( pBuf.empty() )
 	{
 		// Out of memory
-		RazaCloseFile( hFile );
+		{ uv_fs_t oFs107 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs107, hFile, nullptr ); uv_fs_req_cleanup( &oFs107 ); } }
 		return strXML;
 	}
 
-	const int64_t nRead = RazaReadFile( hFile, pBuf.data(), nByte, -1 );
-	RazaCloseFile( hFile );
+	int64_t nRead;
+	{ uv_fs_t oFs108 = {}; uv_buf_t oBuf108 = uv_buf_init( reinterpret_cast< char* >( pBuf.data() ), static_cast< unsigned int >( nByte ) ); nRead = ( (hFile) < 0 || (nByte) == 0 ) ? -1 : uv_fs_read( nullptr, &oFs108, hFile, &oBuf108, 1, -1, nullptr ); uv_fs_req_cleanup( &oFs108 ); }
+	{ uv_fs_t oFs109 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs109, hFile, nullptr ); uv_fs_req_cleanup( &oFs109 ); } }
 	if ( nRead < 0 )
 	{
 		// File read error

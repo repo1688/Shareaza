@@ -33,7 +33,8 @@ private:
 	std::atomic<bool>			m_bActive;
 	uv_timer_t				m_uvTimer;
 	bool					m_bTimerInitialized;
-	RazaEvent m_hTimerClosed;
+	std::shared_ptr< std::promise< void > > m_pTimerClosed;
+	std::future< void > m_oTimerClosedFuture;
 	std::unordered_map< CTransfer*, uv_poll_t* >	m_pPolls;
 	uint64_t				m_nGen;
 	uint64_t				m_nLoopGen;

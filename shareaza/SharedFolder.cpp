@@ -25,7 +25,7 @@ CLibraryFolder::CLibraryFolder(CLibraryFolder* pParent, const wchar_t* pszPath)
 	, m_bExpanded		( pParent ? FALSE : TRUE )
 	, m_nFiles			( 0 )
 	, m_nVolume			( 0 )
-	, m_hMonitor		( RazaInvalidFolderMonitor )
+	, m_pMonitor		( nullptr )
 	, m_bForceScan		( TRUE )
 	, m_bOffline		( FALSE )
 {
@@ -40,7 +40,7 @@ CLibraryFolder::~CLibraryFolder()
 // Unified libuv directory watcher: every uv handle is created and closed on
 // the UVLoop thread through UVLoop.Post; the owning folder only reads the
 // atomic bChanged flag and posts start/stop requests.
-struct RazaFolderWatchState
+struct FolderWatchState
 {
 	uv_fs_event_t oEvent{};
 	std::string sPathUtf8;
@@ -49,48 +49,48 @@ struct RazaFolderWatchState
 	bool bStop = false;		// UVLoop thread only
 };
 
-static void RazaFolderOnChanged(uv_fs_event_t* pHandle, const char*, int, int)
+static void FolderOnChanged(uv_fs_event_t* pHandle, const char*, int, int)
 {
-	if ( auto* pState = static_cast< RazaFolderWatchState* >( pHandle->data ) )
+	if ( auto* pState = static_cast< FolderWatchState* >( pHandle->data ) )
 		pState->bChanged.store( true, std::memory_order_relaxed );
 }
 
-static void RazaFolderOnClose(uv_handle_t* pHandle)
+static void FolderOnClose(uv_handle_t* pHandle)
 {
-	delete static_cast< RazaFolderWatchState* >( pHandle->data );
+	delete static_cast< FolderWatchState* >( pHandle->data );
 }
 
-static void RazaFolderOnCloseHandle(uv_handle_t*)
+static void FolderOnCloseHandle(uv_handle_t*)
 {
-	// Handle close without releasing state; RazaFolderStopThunk owns deletion.
+	// Handle close without releasing state; FolderStopThunk owns deletion.
 }
 
-static void RazaFolderStartThunk(void* pContext)
+static void FolderStartThunk(void* pContext)
 {
-	auto* pState = static_cast< RazaFolderWatchState* >( pContext );
+	auto* pState = static_cast< FolderWatchState* >( pContext );
 	if ( ! pState || pState->bStop )
-		return;	// Stop arrived first; RazaFolderStopThunk owns deletion
+		return;	// Stop arrived first; FolderStopThunk owns deletion
 	if ( uv_fs_event_init( UVLoop.GetLoop(), &pState->oEvent ) != 0 )
-		return;	// Keep state alive until RazaFolderStopThunk deletes it
+		return;	// Keep state alive until FolderStopThunk deletes it
 	pState->oEvent.data = pState;
-	if ( uv_fs_event_start( &pState->oEvent, RazaFolderOnChanged,
+	if ( uv_fs_event_start( &pState->oEvent, FolderOnChanged,
 		pState->sPathUtf8.c_str(), UV_FS_EVENT_RECURSIVE ) == 0 )
 	{
 		pState->bStarted = true;
 		return;
 	}
-	uv_close( reinterpret_cast< uv_handle_t* >( &pState->oEvent ), RazaFolderOnCloseHandle );
+	uv_close( reinterpret_cast< uv_handle_t* >( &pState->oEvent ), FolderOnCloseHandle );
 }
 
-static void RazaFolderStopThunk(void* pContext)
+static void FolderStopThunk(void* pContext)
 {
-	auto* pState = static_cast< RazaFolderWatchState* >( pContext );
+	auto* pState = static_cast< FolderWatchState* >( pContext );
 	if ( ! pState ) return;
 	pState->bStop = true;
 	if ( pState->bStarted )
 	{
 		pState->bStarted = false;
-		uv_close( reinterpret_cast< uv_handle_t* >( &pState->oEvent ), RazaFolderOnClose );
+		uv_close( reinterpret_cast< uv_handle_t* >( &pState->oEvent ), FolderOnClose );
 	}
 	else
 	{
@@ -100,12 +100,12 @@ static void RazaFolderStopThunk(void* pContext)
 
 void CLibraryFolder::CloseMonitor()
 {
-	if ( m_hMonitor != RazaInvalidFolderMonitor )
+	if ( m_pMonitor != nullptr )
 	{
-		RazaFolderWatchState* pState = m_hMonitor;
-		m_hMonitor = RazaInvalidFolderMonitor;
+		FolderWatchState* pState = m_pMonitor;
+		m_pMonitor = nullptr;
 		m_bForceScan = FALSE;
-		UVLoop.Post( RazaFolderStopThunk, pState );
+		UVLoop.Post( FolderStopThunk, pState );
 	}
 }
 
@@ -520,19 +520,19 @@ BOOL CLibraryFolder::IsChanged()
 
 	if ( Settings.Library.WatchFolders )
 	{
-		if ( m_hMonitor == RazaInvalidFolderMonitor )
+		if ( m_pMonitor == nullptr )
 		{
-			auto* pState = new RazaFolderWatchState();
+			auto* pState = new FolderWatchState();
 			pState->sPathUtf8 = RazaUtf16ToUtf8( m_sPath.c_str() );
-			m_hMonitor = pState;
-			UVLoop.Post( RazaFolderStartThunk, pState );
+			m_pMonitor = pState;
+			UVLoop.Post( FolderStartThunk, pState );
 		}
-		else if ( m_hMonitor->bChanged.exchange( false, std::memory_order_relaxed ) )
+		else if ( m_pMonitor->bChanged.exchange( false, std::memory_order_relaxed ) )
 		{
 			bChanged = TRUE;
 		}
 	}
-	else if ( m_hMonitor != RazaInvalidFolderMonitor )
+	else if ( m_pMonitor != nullptr )
 	{
 		CloseMonitor();
 	}

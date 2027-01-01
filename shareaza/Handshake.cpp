@@ -92,7 +92,7 @@ BOOL CHandshake::Push(in_addr* pAddress, uint16_t nPort, uint32_t nIndex)
 	if ( ! ConnectTo( pAddress, nPort ) ) return FALSE; // If the connection was not made, leave now
 
 	// libuv-backed readiness for push connection
-	UVWakeup.Watch( m_hSocket, Handshakes.GetWakeupEvent(), UV_READABLE | UV_WRITABLE );
+	UVWakeup.Watch( m_hSocket, &Handshakes, UV_READABLE | UV_WRITABLE );
 
 	// Record the push in the member variables
 	m_bPushing		= TRUE;				// We connected to this computer as part of a push
@@ -111,7 +111,7 @@ BOOL CHandshake::Push(in6_addr* pAddress, uint16_t nPort, uint32_t nIndex)
 	if ( ! ConnectTo( pAddress, nPort ) ) return FALSE; // If the connection was not made, leave now
 
 	// libuv-backed readiness for push connection
-	UVWakeup.Watch( m_hSocket, Handshakes.GetWakeupEvent(), UV_READABLE | UV_WRITABLE );
+	UVWakeup.Watch( m_hSocket, &Handshakes, UV_READABLE | UV_WRITABLE );
 
 	// Record the push in the member variables
 	m_bPushing		= TRUE;				// We connected to this computer as part of a push

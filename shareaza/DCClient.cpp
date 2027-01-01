@@ -173,7 +173,7 @@ BOOL CDCClient::ConnectTo(const in_addr* pAddress, uint16_t nPort)
 
 	if ( CTransfer::ConnectTo( pAddress, nPort ) )
 	{
-		UVWakeup.Watch( m_hSocket, Network.GetWakeupEvent(), UV_READABLE | UV_WRITABLE );
+		UVWakeup.Watch( m_hSocket, &Network, UV_READABLE | UV_WRITABLE );
 
 	}
 	else

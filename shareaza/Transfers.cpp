@@ -105,7 +105,6 @@ CTransfers::CTransfers() :
 	m_bActive( false ),
 	m_uvTimer{},
 	m_bTimerInitialized( false ),
-	m_hTimerClosed( NULL ),
 	m_nGen( 0 ),
 	m_nLoopGen( 0 )
 {
@@ -164,8 +163,11 @@ BOOL CTransfers::StartThread()
 	if ( m_bActive.exchange( true ) )
 		return TRUE;
 
-	if ( ! m_hTimerClosed )
-		m_hTimerClosed = RazaCreateEvent( true, false );
+	if ( ! m_pTimerClosed )
+	{
+		m_pTimerClosed = std::make_shared< std::promise< void > >();
+		m_oTimerClosedFuture = m_pTimerClosed->get_future();
+	}
 
 	UVLoop.RunInLoop( StartUVTimerThunk, this );
 
@@ -177,17 +179,11 @@ void CTransfers::StopThread()
 	if ( ! m_bActive.exchange( false ) )
 		return;
 
-	if ( m_hTimerClosed )
-		RazaResetEvent( m_hTimerClosed );
-
 	UVLoop.RunInLoop( StopUVTimerThunk, this );
 
-	if ( m_hTimerClosed )
-	{
-		RazaWaitEvent( m_hTimerClosed, 5000 );
-		RazaCloseEvent( m_hTimerClosed );
-		m_hTimerClosed = NULL;
-	}
+	if ( m_oTimerClosedFuture.valid() )
+		m_oTimerClosedFuture.wait_for( std::chrono::seconds( 5 ) );
+	m_pTimerClosed.reset();
 
 	Downloads.m_nComplete	= 0;
 	Downloads.m_nTotal		= 0;
@@ -337,8 +333,8 @@ void CTransfers::OnUVTimer(uv_timer_t* handle)
 
 void CTransfers::OnUVTimerClosed(uv_handle_t* /*handle*/)
 {
-	if ( Transfers.m_hTimerClosed )
-		RazaSetEvent( Transfers.m_hTimerClosed );
+	if ( Transfers.m_pTimerClosed )
+		Transfers.m_pTimerClosed->set_value();
 }
 
 void CTransfers::OnUVPoll(uv_poll_t* handle, int status, int events)

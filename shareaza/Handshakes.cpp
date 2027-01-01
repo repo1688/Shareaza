@@ -89,7 +89,7 @@ BOOL CHandshakes::Listen()
 	// Report that we are now listening on our IP address
 
 	// libuv-backed readiness: wake the handshake thread when a remote computer connects
-	UVWakeup.Watch( m_hSocket, GetWakeupEvent(), UV_READABLE );
+	UVWakeup.Watch( m_hSocket, this, UV_READABLE );
 
 	// Have the socket wait, listening for remote computer on the Internet to connect to it
 	listen(			// Place a socket in a state in which it is listening for an incoming connection
@@ -120,7 +120,7 @@ BOOL CHandshakes::ListenIPv6()
 		return FALSE;
 
 	// libuv-backed readiness for IPv6 listen socket
-	UVWakeup.Watch( m_hSocketIPv6, GetWakeupEvent(), UV_READABLE );
+	UVWakeup.Watch( m_hSocketIPv6, this, UV_READABLE );
 
 	// Have the socket wait, listening for remote computer on the Internet to connect to it
 	listen(			// Place a socket in a state in which it is listening for an incoming connection
@@ -344,7 +344,7 @@ BOOL CHandshakes::AcceptConnection()
 	m_nStableCount.fetch_add( 1, std::memory_order_relaxed ); // Use an interlocked function to do this in a thread-safe way
 
 	// libuv-backed readiness for the accepted handshake socket
-	UVWakeup.Watch( hSocket, GetWakeupEvent(), UV_READABLE | UV_WRITABLE );
+	UVWakeup.Watch( hSocket, this, UV_READABLE | UV_WRITABLE );
 
 	if ( CHandshake* pHandshake = new CHandshake( hSocket, &pHost ) )
 	{
@@ -369,7 +369,7 @@ BOOL CHandshakes::AcceptConnectionIPv6()
 	m_nStableCount.fetch_add( 1, std::memory_order_relaxed ); // Use an interlocked function to do this in a thread-safe way
 
 	// libuv-backed readiness for the accepted handshake socket
-	UVWakeup.Watch( hSocket, GetWakeupEvent(), UV_READABLE | UV_WRITABLE );
+	UVWakeup.Watch( hSocket, this, UV_READABLE | UV_WRITABLE );
 	
 	if ( CHandshake* pHandshake = new CHandshake( hSocket, &pHost ) )
 	{

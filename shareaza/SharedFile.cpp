@@ -575,7 +575,7 @@ BOOL CLibraryFile::Rename(const wchar_t* pszName)
 
 	theApp.OnRename( GetPath().c_str() );
 
-	if ( RazaMoveFileReplace( GetPath().c_str(), strNew.c_str() ) )
+	uv_fs_t oFsM23 = {}; const int nResM23 = uv_fs_rename( nullptr, &oFsM23, RazaUtf16ToUtf8( GetPath().c_str() ).c_str(), RazaUtf16ToUtf8( strNew.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFsM23 ); if ( nResM23 == 0 )
 
 	{
 
@@ -1813,13 +1813,14 @@ BOOL CLibraryFile::IsReadable() const
 
 		return FALSE;
 
-	RazaFileHandle hFile = RazaOpenRead( ( GetPath() ).c_str() );
+	uv_file hFile;
+	{ uv_fs_t oFs102 = {}; hFile = uv_fs_open( nullptr, &oFs102, RazaUtf16ToUtf8( ( GetPath() ).c_str() ).c_str(), UV_FS_O_RDONLY, 0, nullptr ); uv_fs_req_cleanup( &oFs102 ); }
 
-	if ( hFile != RazaInvalidFile )
+	if ( hFile != -1 )
 
 	{
 
-		RazaCloseFile( hFile );
+		{ uv_fs_t oFs103 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs103, hFile, nullptr ); uv_fs_req_cleanup( &oFs103 ); } }
 
 		return TRUE;
 

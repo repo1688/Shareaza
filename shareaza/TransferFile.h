@@ -35,7 +35,7 @@ public:
 
 	uint32_t	AddRef();
 	uint32_t	Release();
-	RazaFileHandle	GetHandle(BOOL bWrite = FALSE);
+	uv_file	GetHandle(BOOL bWrite = FALSE);
 	QWORD		GetSize() const;
 	void		ExtendSize(QWORD nSize);
 	BOOL		Read(QWORD nOffset, LPVOID pBuffer, QWORD nBuffer, QWORD* pnRead);
@@ -44,7 +44,7 @@ public:
 
 	inline BOOL	IsOpen() const throw()
 	{
-		return ( m_hFile != RazaInvalidFile ) || IsFolder();
+		return ( m_hFile != -1 ) || IsFolder();
 	}
 
 	inline BOOL	IsExists() const throw()
@@ -75,7 +75,7 @@ protected:
 	};
 
 	std::wstring		m_sPath;
-	RazaFileHandle		m_hFile;
+	uv_file		m_hFile;
 	BOOL		m_bExists;			// File exists before open
 	BOOL		m_bWrite;			// File opened for write operations
 	std::atomic<int32_t> m_nRefCount;

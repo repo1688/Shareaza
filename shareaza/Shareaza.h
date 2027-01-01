@@ -74,7 +74,7 @@ public:
 	CShareazaApp();
 	virtual ~CShareazaApp();
 
-	RazaMutexHandle		m_pMutex;
+	uv_file				m_pMutex = -1;
 	std::recursive_timed_mutex				m_pSection;
 	uint16_t				m_nVersion[4];
 	uint8_t				m_pBTVersion[4];			// SZxx
@@ -97,7 +97,9 @@ public:
 	// Kernel functions
 
 	// 深度去 GUI：主线程任务与优雅退出信号（替代内部 WM_* 消息）
-	RazaEvent			m_hMainWakeup;
+	std::mutex			m_oMainWakeupMutex;
+	std::condition_variable	m_oMainWakeupCond;
+	bool				m_bMainWakeup = false;
 	std::atomic<bool>	m_bShutdownRequested;
 	std::atomic<bool>	m_bSanityRequested;
 	void				SignalMainThread();

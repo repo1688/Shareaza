@@ -355,11 +355,11 @@ public:
 	// Import DC++, ED2K or Kademlia file. Returns imported host count.
 	int32_t					Import(const wchar_t* pszFile, BOOL bFreshOnly = FALSE);
 	// Import DC++ hub list .xml.bz2-file. Returns imported host count.
-	int32_t					ImportHubList(RazaFileHandle hFile);
+	int32_t					ImportHubList(uv_file hFile);
 	// Import eDonkey2000 servers .met-file. Returns imported host count.
-	int32_t					ImportMET(RazaFileHandle hFile);
+	int32_t					ImportMET(uv_file hFile);
 	// Import Kademlia nodes .dat-file. Returns imported host count.
-	int32_t					ImportNodes(RazaFileHandle hFile);
+	int32_t					ImportNodes(uv_file hFile);
 
 	bool				CheckMinimumServers(PROTOCOLID nProtocol);
 	CHostCacheHostPtr	Find(const in_addr* pAddress) const;

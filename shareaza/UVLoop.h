@@ -2,34 +2,38 @@
 
 #include <uv.h>
 #include <atomic>
+#include <condition_variable>
 #include <deque>
+#include <future>
 #include <mutex>
 #include <unordered_map>
 
-// Bridges socket readiness from the libuv loop to thread wakeup events via uv_poll_t handles.
+class CThreadImpl;
+
+// Bridges socket readiness from the libuv loop to thread wakeup via uv_poll_t handles.
 class CUVWakeup
 {
 public:
 	CUVWakeup();
 	~CUVWakeup();
 
-	void Watch(SOCKET hSocket, RazaEvent hWakeup, int nEvents);
+	void Watch(SOCKET hSocket, CThreadImpl* pThread, int nEvents);
 	void Unwatch(SOCKET hSocket);
 	void Clear();
 
 private:
 	struct Entry
 	{
-		SOCKET		hSocket;
-		RazaEvent	hWakeup;
-		int			nEvents;
-		uv_poll_t*	poll;
+		SOCKET			hSocket;
+		CThreadImpl*	pThread;
+		int				nEvents;
+		uv_poll_t*		poll;
 	};
 
 	// Owned exclusively by the UVLoop thread
 	std::unordered_map< SOCKET, Entry > m_entries;
 
-	void WatchOnLoop(SOCKET hSocket, RazaEvent hWakeup, int nEvents);
+	void WatchOnLoop(SOCKET hSocket, CThreadImpl* pThread, int nEvents);
 	void UnwatchOnLoop(SOCKET hSocket);
 	void ClearOnLoop();
 	static void WatchThunk(void* pContext);
@@ -65,7 +69,8 @@ private:
 	uv_loop_t m_loop;
 	uv_async_t m_async;
 	uv_thread_t m_thread;
-	RazaEvent m_hReady;
+	std::mutex m_oReadyMutex;
+	std::condition_variable m_oReadyCond;
 	std::atomic<bool> m_bRunning;
 	std::atomic<bool> m_bReady;
 	std::mutex m_queueSection;

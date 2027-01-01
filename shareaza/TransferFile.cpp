@@ -101,7 +101,7 @@ void CTransferFiles::Remove(CTransferFile* pFile)
 
 CTransferFile::CTransferFile(const wchar_t* pszPath) :
 	m_sPath( pszPath )
-,	m_hFile( RazaInvalidFile )
+,	m_hFile( -1 )
 ,	m_bExists( FALSE )
 ,	m_bWrite( FALSE )
 ,	m_nRefCount( 1 )
@@ -116,10 +116,10 @@ CTransferFile::~CTransferFile()
 
 	DeferredWrite();
 
-	if ( m_hFile != RazaInvalidFile )
+	if ( m_hFile != -1 )
 	{
-		RazaCloseFile( m_hFile );
-		m_hFile = RazaInvalidFile;
+		{ uv_fs_t oFs110 = {}; if ( (m_hFile) >= 0 ) { uv_fs_close( nullptr, &oFs110, m_hFile, nullptr ); uv_fs_req_cleanup( &oFs110 ); } }
+		m_hFile = -1;
 	}
 }
 
@@ -146,11 +146,11 @@ uint32_t CTransferFile::Release()
 //////////////////////////////////////////////////////////////////////
 // CTransferFile handle
 
-RazaFileHandle CTransferFile::GetHandle(BOOL bWrite)
+uv_file CTransferFile::GetHandle(BOOL bWrite)
 {
 	std::unique_lock< decltype(TransferFiles.m_pSection) > pLock( TransferFiles.m_pSection );
 
-	if ( bWrite && ! m_bWrite ) return RazaInvalidFile;
+	if ( bWrite && ! m_bWrite ) return -1;
 	if ( m_nDeferred > 0 ) DeferredWrite();
 
 	return m_hFile;
@@ -161,7 +161,7 @@ RazaFileHandle CTransferFile::GetHandle(BOOL bWrite)
 
 BOOL CTransferFile::Open(BOOL bWrite)
 {
-	if ( m_hFile != RazaInvalidFile ) return FALSE;
+	if ( m_hFile != -1 ) return FALSE;
 
 	m_bExists = RazaPathFileExists( m_sPath.c_str() );
 	if ( IsFolder() )
@@ -173,8 +173,8 @@ BOOL CTransferFile::Open(BOOL bWrite)
 	const int nFlags = bWrite
 		? ( UV_FS_O_RDWR | UV_FS_O_CREAT )
 		: UV_FS_O_RDONLY;
-	m_hFile = RazaOpenFile( m_sPath.c_str(), nFlags, 0644 );
-	if ( m_hFile != RazaInvalidFile )
+	{ uv_fs_t oFs111 = {}; m_hFile = uv_fs_open( nullptr, &oFs111, RazaUtf16ToUtf8( m_sPath.c_str() ).c_str(), nFlags, 0644, nullptr ); uv_fs_req_cleanup( &oFs111 ); }
+	if ( m_hFile != -1 )
 	{
 		m_bWrite = bWrite;
 		return TRUE;
@@ -186,15 +186,16 @@ BOOL CTransferFile::Open(BOOL bWrite)
 QWORD CTransferFile::GetSize() const
 {
 	if ( IsFolder() ) return 0;
-	const int64_t nSize = RazaGetFileSizeHandle( m_hFile );
+	int64_t nSize;
+	{ uv_fs_t oFs112 = {}; const int nRes112 = uv_fs_fstat( nullptr, &oFs112, m_hFile, nullptr ); nSize = nRes112 < 0 ? -1 : static_cast< int64_t >( oFs112.statbuf.st_size ); uv_fs_req_cleanup( &oFs112 ); }
 	return nSize < 0 ? SIZE_UNKNOWN : static_cast< QWORD >( nSize );
 }
 
 void CTransferFile::ExtendSize(QWORD nSize)
 {
-	if ( m_hFile == RazaInvalidFile || nSize <= GetSize() )
+	if ( m_hFile == -1 || nSize <= GetSize() )
 		return;
-	RazaTruncateFile( m_hFile, static_cast< int64_t >( nSize ) );
+	{ uv_fs_t oFs113 = {}; if ( (m_hFile) >= 0 ) { uv_fs_ftruncate( nullptr, &oFs113, m_hFile, static_cast< int64_t >( nSize ), nullptr ); uv_fs_req_cleanup( &oFs113 ); } }
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -202,13 +203,13 @@ void CTransferFile::ExtendSize(QWORD nSize)
 
 BOOL CTransferFile::EnsureWrite()
 {
-	if ( m_hFile == RazaInvalidFile && ! IsFolder() ) return FALSE;
+	if ( m_hFile == -1 && ! IsFolder() ) return FALSE;
 	if ( m_bWrite ) return TRUE;
 
-	if ( m_hFile != RazaInvalidFile )
+	if ( m_hFile != -1 )
 	{
-		RazaCloseFile( m_hFile );
-		m_hFile = RazaInvalidFile;
+		{ uv_fs_t oFs114 = {}; if ( (m_hFile) >= 0 ) { uv_fs_close( nullptr, &oFs114, m_hFile, nullptr ); uv_fs_req_cleanup( &oFs114 ); } }
+		m_hFile = -1;
 	}
 
 	if ( Open( TRUE ) )
@@ -229,11 +230,11 @@ BOOL CTransferFile::Read(QWORD nOffset, LPVOID pBuffer, QWORD nBuffer, QWORD* pn
 	std::unique_lock< decltype(TransferFiles.m_pSection) > pLock( TransferFiles.m_pSection );
 
 	*pnRead = 0;
-	if ( m_hFile == RazaInvalidFile ) return IsFolder();
+	if ( m_hFile == -1 ) return IsFolder();
 	if ( m_nDeferred > 0 ) DeferredWrite();
 
-	const int64_t nResult = RazaReadFile( m_hFile, pBuffer,
-		static_cast< size_t >( nBuffer ), static_cast< int64_t >( nOffset ) );
+	int64_t nResult;
+	{ uv_fs_t oFsM11 = {}; uv_buf_t oBufM11 = uv_buf_init( reinterpret_cast< char* >( pBuffer ), static_cast< unsigned int >( nBuffer ) ); nResult = ( m_hFile < 0 || nBuffer == 0 ) ? -1 : uv_fs_read( nullptr, &oFsM11, m_hFile, &oBufM11, 1, static_cast< int64_t >( nOffset ), nullptr ); uv_fs_req_cleanup( &oFsM11 ); }
 	if ( nResult < 0 ) return FALSE;
 	*pnRead = static_cast< QWORD >( nResult );
 
@@ -250,12 +251,13 @@ BOOL CTransferFile::Write(QWORD nOffset, LPCVOID pBuffer, QWORD nBuffer, QWORD* 
 	std::unique_lock< decltype(TransferFiles.m_pSection) > pLock( TransferFiles.m_pSection );
 
 	*pnWritten = 0;
-	if ( m_hFile == RazaInvalidFile ) return IsFolder();
+	if ( m_hFile == -1 ) return IsFolder();
 	if ( ! m_bWrite ) return FALSE;
 
 	if ( nOffset > DEFERRED_THRESHOLD )
 	{
-		const int64_t nCurrent = RazaGetFileSizeHandle( m_hFile );
+		int64_t nCurrent;
+		{ uv_fs_t oFs115 = {}; const int nRes115 = uv_fs_fstat( nullptr, &oFs115, m_hFile, nullptr ); nCurrent = nRes115 < 0 ? -1 : static_cast< int64_t >( oFs115.statbuf.st_size ); uv_fs_req_cleanup( &oFs115 ); }
 		if ( nCurrent < 0 ) return FALSE;
 		const QWORD nSize = static_cast< QWORD >( nCurrent );
 
@@ -277,8 +279,8 @@ BOOL CTransferFile::Write(QWORD nOffset, LPCVOID pBuffer, QWORD nBuffer, QWORD* 
 		}
 	}
 
-	const int64_t nResult = RazaWriteFile( m_hFile, pBuffer,
-		static_cast< size_t >( nBuffer ), static_cast< int64_t >( nOffset ) );
+	int64_t nResult;
+	{ uv_fs_t oFsM12 = {}; uv_buf_t oBufM12 = uv_buf_init( const_cast< char* >( static_cast< const char* >( pBuffer ) ), static_cast< unsigned int >( nBuffer ) ); nResult = ( m_hFile < 0 || nBuffer == 0 ) ? -1 : uv_fs_write( nullptr, &oFsM12, m_hFile, &oBufM12, 1, static_cast< int64_t >( nOffset ), nullptr ); uv_fs_req_cleanup( &oFsM12 ); }
 	if ( nResult < 0 ) return FALSE;
 	*pnWritten = static_cast< QWORD >( nResult );
 
@@ -291,15 +293,14 @@ BOOL CTransferFile::Write(QWORD nOffset, LPCVOID pBuffer, QWORD nBuffer, QWORD* 
 void CTransferFile::DeferredWrite(BOOL /*bOffline*/)
 {
 	if ( m_nDeferred == 0 ) return;
-	if ( m_hFile == RazaInvalidFile ) return;
+	if ( m_hFile == -1 ) return;
 	if ( ! m_bWrite ) return;
 
 	DefWrite* pWrite = m_pDeferred;
 
 	for ( int32_t nDeferred = 0 ; nDeferred < m_nDeferred ; nDeferred++, pWrite++ )
 	{
-		RazaWriteFile( m_hFile, pWrite->m_pBuffer, pWrite->m_nLength,
-			static_cast< int64_t >( pWrite->m_nOffset ) );
+		{ uv_fs_t oFsM13 = {}; uv_buf_t oBufM13 = uv_buf_init( reinterpret_cast< char* >( pWrite->m_pBuffer ), static_cast< unsigned int >( pWrite->m_nLength ) ); if ( m_hFile >= 0 && pWrite->m_nLength ) uv_fs_write( nullptr, &oFsM13, m_hFile, &oBufM13, 1, static_cast< int64_t >( pWrite->m_nOffset ), nullptr ); uv_fs_req_cleanup( &oFsM13 ); }
 		delete [] pWrite->m_pBuffer;
 	}
 

@@ -514,13 +514,15 @@ BOOL CBTInfo::LoadTorrentFile(const wchar_t* pszFile)
 
 {
 
-	RazaFileHandle hFile = RazaOpenRead( pszFile );
+	uv_file hFile;
+	{ uv_fs_t oFs1 = {}; hFile = uv_fs_open( nullptr, &oFs1, RazaUtf16ToUtf8( pszFile ).c_str(), UV_FS_O_RDONLY, 0, nullptr ); uv_fs_req_cleanup( &oFs1 ); }
 
-	if ( hFile != RazaInvalidFile )
+	if ( hFile != -1 )
 
 	{
 
-		const int64_t nSize = RazaGetFileSizeHandle( hFile );
+		int64_t nSize;
+		{ uv_fs_t oFs2 = {}; const int nRes2 = uv_fs_fstat( nullptr, &oFs2, hFile, nullptr ); nSize = nRes2 < 0 ? -1 : static_cast< int64_t >( oFs2.statbuf.st_size ); uv_fs_req_cleanup( &oFs2 ); }
 
 		uint32_t nLength = nSize > 0 ? static_cast< uint32_t >( nSize ) : 0;
 
@@ -538,7 +540,8 @@ BOOL CBTInfo::LoadTorrentFile(const wchar_t* pszFile)
 
 			{
 
-				const int64_t nRead = RazaReadFile( hFile, m_pSource.m_pBuffer, nLength, -1 );
+				int64_t nRead;
+				{ uv_fs_t oFs3 = {}; uv_buf_t oBuf3 = uv_buf_init( reinterpret_cast< char* >( m_pSource.m_pBuffer ), static_cast< unsigned int >( nLength ) ); nRead = ( (hFile) < 0 || (nLength) == 0 ) ? -1 : uv_fs_read( nullptr, &oFs3, hFile, &oBuf3, 1, -1, nullptr ); uv_fs_req_cleanup( &oFs3 ); }
 
 				if ( nRead < 0 )
 
@@ -548,7 +551,7 @@ BOOL CBTInfo::LoadTorrentFile(const wchar_t* pszFile)
 
 
 
-				RazaCloseFile( hFile );
+				{ uv_fs_t oFs4 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs4, hFile, nullptr ); uv_fs_req_cleanup( &oFs4 ); } }
 
 				return LoadTorrentBuffer( &m_pSource );
 
@@ -556,7 +559,7 @@ BOOL CBTInfo::LoadTorrentFile(const wchar_t* pszFile)
 
 		}
 
-		RazaCloseFile( hFile );
+		{ uv_fs_t oFs5 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs5, hFile, nullptr ); uv_fs_req_cleanup( &oFs5 ); } }
 
 	}
 
@@ -600,27 +603,29 @@ BOOL CBTInfo::SaveTorrentFile(const std::wstring& sFolder)
 
 
 
-	RazaFileHandle hFile = RazaOpenWrite( strPath.c_str() );
+	uv_file hFile;
+	{ uv_fs_t oFs6 = {}; hFile = uv_fs_open( nullptr, &oFs6, RazaUtf16ToUtf8( strPath.c_str() ).c_str(), UV_FS_O_WRONLY | UV_FS_O_CREAT | UV_FS_O_TRUNC, 0644, nullptr ); uv_fs_req_cleanup( &oFs6 ); }
 
-	if ( hFile == RazaInvalidFile )
+	if ( hFile == -1 )
 
 		return FALSE;
 
 
 
-	const int64_t nWritten = RazaWriteFile( hFile, m_pSource.m_pBuffer, m_pSource.m_nLength, -1 );
+	int64_t nWritten;
+	{ uv_fs_t oFs7 = {}; uv_buf_t oBuf7 = uv_buf_init( reinterpret_cast< char* >( const_cast< void* >( static_cast< const void* >( m_pSource.m_pBuffer ) ) ), static_cast< unsigned int >( m_pSource.m_nLength ) ); nWritten = ( (hFile) < 0 || (m_pSource.m_nLength) == 0 ) ? -1 : uv_fs_write( nullptr, &oFs7, hFile, &oBuf7, 1, -1, nullptr ); uv_fs_req_cleanup( &oFs7 ); }
 
 	if ( nWritten != static_cast< int64_t >( m_pSource.m_nLength ) )
 
 	{
 
-		RazaCloseFile( hFile );
+		{ uv_fs_t oFs8 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs8, hFile, nullptr ); uv_fs_req_cleanup( &oFs8 ); } }
 
 		return FALSE;
 
 	}
 
-	RazaCloseFile( hFile );
+	{ uv_fs_t oFs9 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs9, hFile, nullptr ); uv_fs_req_cleanup( &oFs9 ); } }
 
 
 

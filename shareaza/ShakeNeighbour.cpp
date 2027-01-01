@@ -57,7 +57,7 @@ BOOL CShakeNeighbour::ConnectTo(const in_addr* pAddress, uint16_t nPort, BOOL bA
 	if ( CConnection::ConnectTo( pAddress, nPort ) )
 	{
 		// libuv-backed readiness: signal the network thread when the socket is ready
-		UVWakeup.Watch( m_hSocket, Network.GetWakeupEvent(), UV_READABLE | UV_WRITABLE );
+		UVWakeup.Watch( m_hSocket, &Network, UV_READABLE | UV_WRITABLE );
 
 		// Report that we are attempting this connection
 	} // ConnectTo reported that the socket could not be made
@@ -85,7 +85,7 @@ BOOL CShakeNeighbour::ConnectTo(const in6_addr* pAddress, uint16_t nPort, BOOL b
 	if ( CConnection::ConnectTo( pAddress, nPort ) )
 	{
 		// libuv-backed readiness: signal the network thread when the socket is ready
-		UVWakeup.Watch( m_hSocket, Network.GetWakeupEvent(), UV_READABLE | UV_WRITABLE );
+		UVWakeup.Watch( m_hSocket, &Network, UV_READABLE | UV_WRITABLE );
 
 		// Report that we are attempting this connection
 	} // ConnectTo reported that the socket could not be made
@@ -118,7 +118,7 @@ void CShakeNeighbour::AttachTo(CConnection* pConnection)
 	CConnection::AttachTo( pConnection );
 
 	// libuv-backed readiness for the attached neighbour socket
-	UVWakeup.Watch( m_hSocket, Network.GetWakeupEvent(), UV_READABLE | UV_WRITABLE );
+	UVWakeup.Watch( m_hSocket, &Network, UV_READABLE | UV_WRITABLE );
 
 	// Put this CShakeNeighbour object into the Handshake1 state (do)
 	m_nState = nrsHandshake1; // We are waiting the request message

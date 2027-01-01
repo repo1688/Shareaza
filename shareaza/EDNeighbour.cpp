@@ -54,7 +54,7 @@ BOOL CEDNeighbour::ConnectTo(const in_addr* pAddress, uint16_t nPort, BOOL bAuto
 {
 	if ( CConnection::ConnectTo( pAddress, nPort ) )
 	{
-		UVWakeup.Watch( m_hSocket, Network.GetWakeupEvent(), UV_READABLE | UV_WRITABLE );
+		UVWakeup.Watch( m_hSocket, &Network, UV_READABLE | UV_WRITABLE );
 
 	}
 	else
@@ -74,7 +74,7 @@ BOOL CEDNeighbour::ConnectTo(const in6_addr* pAddress, uint16_t nPort, BOOL bAut
 {
 	if ( CConnection::ConnectTo( pAddress, nPort ) )
 	{
-		UVWakeup.Watch( m_hSocket, Network.GetWakeupEvent(), UV_READABLE | UV_WRITABLE );
+		UVWakeup.Watch( m_hSocket, &Network, UV_READABLE | UV_WRITABLE );
 
 	}
 	else

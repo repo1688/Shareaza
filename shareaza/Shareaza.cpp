@@ -195,19 +195,16 @@ wchar_t**			g_pArgv = NULL;
 // CShareazaApp construction
 
 CShareazaApp::CShareazaApp()
-	:	m_pMutex				( RazaInvalidMutex )
-	,	m_bInteractive			( false )
+	:	m_bInteractive			( false )
 	,	m_bLive					( false )
 	,	m_bClosing				( false )
 	,	m_bHashing				( false )
 	,	m_bIsVistaOrNewer		( false )
 	,	m_bLimitedConnections	( false )
-	,	m_hMainWakeup								( NULL )
 	,	m_bShutdownRequested						( false )
 	,	m_bSanityRequested							( false )
 
 {
-	m_hMainWakeup = RazaCreateEvent( true, false );
 	// Modern platforms have no XP-era half-open connection limit.
 	m_bIsVistaOrNewer = true;
 	m_bLimitedConnections = false;
@@ -219,11 +216,11 @@ CShareazaApp::CShareazaApp()
 
 CShareazaApp::~CShareazaApp()
 {
-	if ( m_pMutex != RazaInvalidMutex )
+	if ( m_pMutex >= 0 )
 	{
-		RazaCloseFile( m_pMutex );
-		RazaDeleteFile( ( GetShareazaAppDataPath() + L"\\Shareaza.lock" ).c_str() );
-		m_pMutex = RazaInvalidMutex;
+		{ uv_fs_t oFs83 = {}; if ( (m_pMutex) >= 0 ) { uv_fs_close( nullptr, &oFs83, m_pMutex, nullptr ); uv_fs_req_cleanup( &oFs83 ); } }
+		{ uv_fs_t oFs84 = {}; if ( ( GetShareazaAppDataPath() + L"\\Shareaza.lock" ).c_str() ) { uv_fs_unlink( nullptr, &oFs84, RazaUtf16ToUtf8( ( GetShareazaAppDataPath() + L"\\Shareaza.lock" ).c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFs84 ); } }
+		m_pMutex = -1;
 	}
 }
 
@@ -401,12 +398,6 @@ int32_t CShareazaApp::ExitInstance()
 	UVWakeup.Clear();
 	UVLoop.Stop();
 
-	if ( m_hMainWakeup != NULL )
-	{
-		RazaCloseEvent( m_hMainWakeup );
-		m_hMainWakeup = NULL;
-	}
-
 	// MFC 移除 phase 0：不再调 CWinApp 基类清理
 	return 0;
 }
@@ -479,7 +470,7 @@ BOOL CShareazaApp::ParseCommandLine()
 				uv_fs_t oRead = {};
 				const int64_t nRead = uv_fs_read( nullptr, &oRead, hExisting, &oBuf, 1, 0, nullptr );
 				uv_fs_req_cleanup( &oRead );
-				RazaCloseFile( hExisting );
+				{ uv_fs_t oFs85 = {}; if ( (hExisting) >= 0 ) { uv_fs_close( nullptr, &oFs85, hExisting, nullptr ); uv_fs_req_cleanup( &oFs85 ); } }
 				if ( nRead > 0 )
 				{
 					szBuf[ nRead ] = '\0';
@@ -488,7 +479,7 @@ BOOL CShareazaApp::ParseCommandLine()
 			}
 			if ( nOwnerPid <= 0 || uv_kill( nOwnerPid, 0 ) < 0 )
 			{
-				RazaDeleteFile( sLockPath.c_str() );
+				{ uv_fs_t oFs86 = {}; if ( sLockPath.c_str() ) { uv_fs_unlink( nullptr, &oFs86, RazaUtf16ToUtf8( sLockPath.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFs86 ); } }
 				continue;
 			}
 		}
@@ -743,7 +734,7 @@ BOOL CShareazaApp::OpenDownload(const wchar_t* lpszFileName, BOOL bDoIt)
 			if ( pDownload->Save( TRUE ) )
 			{
 				// Rename old file
-				RazaMoveFileReplace(( strFileName ).c_str(), ( strFileName + L".sav" ).c_str());
+				{ uv_fs_t oFs87 = {}; uv_fs_rename( nullptr, &oFs87, RazaUtf16ToUtf8( ( strFileName ).c_str() ).c_str(), RazaUtf16ToUtf8( ( strFileName + L".sav" ).c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFs87 ); }
 
 			}
 		}
@@ -804,10 +795,13 @@ int32_t CShareazaApp::Run()
 	// 处理内部任务（HostCache 去抖、命名管道 IPC 命令）与优雅退出信号。
 	while ( ! IsShutdownRequested() )
 	{
-		DWORD nWait = RazaWaitEvent( m_hMainWakeup, RazaInfinite );
-		if ( nWait != RazaWaitObject0 )
+		{
+			std::unique_lock< std::mutex > oLock( m_oMainWakeupMutex );
+			m_oMainWakeupCond.wait( oLock, [ this ] { return m_bMainWakeup || IsShutdownRequested(); } );
+			m_bMainWakeup = false;
+		}
+		if ( IsShutdownRequested() )
 			break;
-		RazaResetEvent( m_hMainWakeup );
 		DrainMainTasks();
 	}
 
@@ -1027,7 +1021,33 @@ BOOL CreateDirectory(const wchar_t* szPath)
 	}
 	const uint32_t dwAttr = RazaGetFileAttributes( szPath );
 	if ( dwAttr != RazaAttrInvalid && ( dwAttr & RazaAttrDirectory ) ) return TRUE;
-	const int nResult = RazaMakePath( szPath );
+	int nResult = 0;
+	{
+		const std::string sUtf8 = RazaUtf16ToUtf8( szPath );
+		std::string sCur;
+		for ( size_t i = 0 ; i < sUtf8.size() ; ++i )
+		{
+			const char c = sUtf8[ i ];
+			if ( c == '/' || c == '\\' )
+			{
+				if ( ! sCur.empty() )
+				{
+					uv_fs_t oReq = {};
+					const int nRes = uv_fs_mkdir( nullptr, &oReq, sCur.c_str(), 0755, nullptr );
+					uv_fs_req_cleanup( &oReq );
+					if ( nRes < 0 && nRes != -UV_EEXIST ) { nResult = nRes; break; }
+				}
+			}
+			sCur.push_back( c );
+		}
+		if ( nResult == 0 && ! sCur.empty() )
+		{
+			uv_fs_t oReq = {};
+			const int nRes = uv_fs_mkdir( nullptr, &oReq, sCur.c_str(), 0755, nullptr );
+			uv_fs_req_cleanup( &oReq );
+			if ( nRes < 0 && nRes != -UV_EEXIST ) nResult = nRes;
+		}
+	}
 	if ( nResult < 0 ) RazaSetLastError( static_cast< uint32_t >( -nResult ) );
 	return nResult == 0 ? TRUE : FALSE;
 }
@@ -1040,7 +1060,7 @@ BOOL DeleteFileEx(const wchar_t* szFileName, BOOL bShared, BOOL bToRecycleBin, B
 	const uint32_t dwAttr = RazaGetFileAttributes( szFileName );
 	if ( dwAttr == RazaAttrInvalid ) return TRUE;
 	if ( dwAttr & RazaAttrDirectory ) return FALSE;
-	if ( RazaDeleteFile( szFileName ) != 0 )
+	uv_fs_t oFsM7 = {}; const int nResM7 = ( szFileName != NULL ) ? uv_fs_unlink( nullptr, &oFsM7, RazaUtf16ToUtf8( szFileName ).c_str(), nullptr ) : -1; uv_fs_req_cleanup( &oFsM7 ); if ( nResM7 != 0 )
 	{
 		if ( bEnableDelayed )
 		{
@@ -1098,25 +1118,28 @@ bool MarkFileAsDownload(const std::wstring& sFilename)
 			? RazaSetFileAttributes( sFilename.c_str(), dwOrigAttr & ~RazaAttrReadonly ) : FALSE;
 
 		const std::wstring sStream = sFilename + L":Zone.Identifier";
-		RazaFileHandle hStream = RazaOpenWrite( sStream.c_str() );
-		RazaCloseFile( hStream );
+		uv_file hStream;
+		{ uv_fs_t oFs88 = {}; hStream = uv_fs_open( nullptr, &oFs88, RazaUtf16ToUtf8( sStream.c_str() ).c_str(), UV_FS_O_WRONLY | UV_FS_O_CREAT | UV_FS_O_TRUNC, 0644, nullptr ); uv_fs_req_cleanup( &oFs88 ); }
+		{ uv_fs_t oFs89 = {}; if ( (hStream) >= 0 ) { uv_fs_close( nullptr, &oFs89, hStream, nullptr ); uv_fs_req_cleanup( &oFs89 ); } }
 
-		if ( hStream == RazaInvalidFile )
+		if ( hStream == -1 )
 		{
-			RazaFileHandle hFile = RazaOpenReadWrite( sFilename.c_str() );
-			if ( hFile != RazaInvalidFile )
+			uv_file hFile;
+			{ uv_fs_t oFs90 = {}; hFile = uv_fs_open( nullptr, &oFs90, RazaUtf16ToUtf8( sFilename.c_str() ).c_str(), UV_FS_O_RDWR | UV_FS_O_CREAT, 0644, nullptr ); uv_fs_req_cleanup( &oFs90 ); }
+			if ( hFile != -1 )
 			{
-				RazaCloseFile( hFile );
-				hStream = RazaOpenWrite( sStream.c_str() );
+				{ uv_fs_t oFs91 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs91, hFile, nullptr ); uv_fs_req_cleanup( &oFs91 ); } }
+				{ uv_fs_t oFs92 = {}; hStream = uv_fs_open( nullptr, &oFs92, RazaUtf16ToUtf8( sStream.c_str() ).c_str(), UV_FS_O_WRONLY | UV_FS_O_CREAT | UV_FS_O_TRUNC, 0644, nullptr ); uv_fs_req_cleanup( &oFs92 ); }
 			}
 		}
 
-		if ( hStream != RazaInvalidFile )
+		if ( hStream != -1 )
 		{
 			const char szZone[] = "[ZoneTransfer]\r\nZoneID=3\r\n";
-			bSuccess = ( RazaWriteFile( hStream, szZone, sizeof( szZone ) - 1, 0 )
-				== static_cast< int64_t >( sizeof( szZone ) - 1 ) );
-			RazaCloseFile( hStream );
+			int64_t nZoneWritten = 0;
+			{ uv_fs_t oFsM8 = {}; uv_buf_t oBufM8 = uv_buf_init( const_cast< char* >( szZone ), static_cast< unsigned int >( sizeof( szZone ) - 1 ) ); nZoneWritten = ( (hStream) < 0 ) ? -1 : uv_fs_write( nullptr, &oFsM8, hStream, &oBufM8, 1, 0, nullptr ); uv_fs_req_cleanup( &oFsM8 ); }
+			bSuccess = ( nZoneWritten == static_cast< int64_t >( sizeof( szZone ) - 1 ) );
+			{ uv_fs_t oFs93 = {}; if ( (hStream) >= 0 ) { uv_fs_close( nullptr, &oFs93, hStream, nullptr ); uv_fs_req_cleanup( &oFs93 ); } }
 		}
 		else
 			TRACE( "MarkFileAsDownload() : open ADS error %d\n", RazaGetLastError() );
@@ -1136,18 +1159,20 @@ bool LoadGUID(const std::wstring& sFilename, Hashes::Guid& oGUID)
 	bool bSuccess = false;
 	if ( Settings.Library.UseFolderGUID )
 	{
-		RazaFileHandle hFile = RazaOpenRead( ( sFilename + L":Shareaza.GUID" ).c_str() );
-		if ( hFile != RazaInvalidFile )
+		uv_file hFile;
+		{ uv_fs_t oFs94 = {}; hFile = uv_fs_open( nullptr, &oFs94, RazaUtf16ToUtf8( ( sFilename + L":Shareaza.GUID" ).c_str() ).c_str(), UV_FS_O_RDONLY, 0, nullptr ); uv_fs_req_cleanup( &oFs94 ); }
+		if ( hFile != -1 )
 		{
 			Hashes::Guid oTmpGUID;
-			bSuccess = ( RazaReadFile( hFile, &*oTmpGUID.begin(), oTmpGUID.byteCount, 0 )
-				== static_cast< int64_t >( oTmpGUID.byteCount ) );
+			int64_t nGuidRead = 0;
+			{ uv_fs_t oFsM9 = {}; uv_buf_t oBufM9 = uv_buf_init( reinterpret_cast< char* >( &*oTmpGUID.begin() ), static_cast< unsigned int >( oTmpGUID.byteCount ) ); nGuidRead = ( (hFile) < 0 ) ? -1 : uv_fs_read( nullptr, &oFsM9, hFile, &oBufM9, 1, 0, nullptr ); uv_fs_req_cleanup( &oFsM9 ); }
+			bSuccess = ( nGuidRead == static_cast< int64_t >( oTmpGUID.byteCount ) );
 			if ( bSuccess )
 			{
 				oTmpGUID.validate();
 				oGUID = oTmpGUID;
 			}
-			RazaCloseFile( hFile );
+			{ uv_fs_t oFs95 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs95, hFile, nullptr ); uv_fs_req_cleanup( &oFs95 ); } }
 		}
 	}
 	return bSuccess;
@@ -1171,24 +1196,27 @@ bool SaveGUID(const std::wstring& sFilename, const Hashes::Guid& oGUID)
 			? RazaSetFileAttributes( sFilename.c_str(), dwOrigAttr & ~RazaAttrReadonly ) : FALSE;
 
 		const std::wstring sStream = sFilename + L":Shareaza.GUID";
-		RazaFileHandle hStream = RazaOpenWrite( sStream.c_str() );
-		RazaCloseFile( hStream );
+		uv_file hStream;
+		{ uv_fs_t oFs96 = {}; hStream = uv_fs_open( nullptr, &oFs96, RazaUtf16ToUtf8( sStream.c_str() ).c_str(), UV_FS_O_WRONLY | UV_FS_O_CREAT | UV_FS_O_TRUNC, 0644, nullptr ); uv_fs_req_cleanup( &oFs96 ); }
+		{ uv_fs_t oFs97 = {}; if ( (hStream) >= 0 ) { uv_fs_close( nullptr, &oFs97, hStream, nullptr ); uv_fs_req_cleanup( &oFs97 ); } }
 
-		if ( hStream == RazaInvalidFile )
+		if ( hStream == -1 )
 		{
-			RazaFileHandle hFile = RazaOpenReadWrite( sFilename.c_str() );
-			if ( hFile != RazaInvalidFile )
+			uv_file hFile;
+			{ uv_fs_t oFs98 = {}; hFile = uv_fs_open( nullptr, &oFs98, RazaUtf16ToUtf8( sFilename.c_str() ).c_str(), UV_FS_O_RDWR | UV_FS_O_CREAT, 0644, nullptr ); uv_fs_req_cleanup( &oFs98 ); }
+			if ( hFile != -1 )
 			{
-				RazaCloseFile( hFile );
-				hStream = RazaOpenWrite( sStream.c_str() );
+				{ uv_fs_t oFs99 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs99, hFile, nullptr ); uv_fs_req_cleanup( &oFs99 ); } }
+				{ uv_fs_t oFs100 = {}; hStream = uv_fs_open( nullptr, &oFs100, RazaUtf16ToUtf8( sStream.c_str() ).c_str(), UV_FS_O_WRONLY | UV_FS_O_CREAT | UV_FS_O_TRUNC, 0644, nullptr ); uv_fs_req_cleanup( &oFs100 ); }
 			}
 		}
 
-		if ( hStream != RazaInvalidFile )
+		if ( hStream != -1 )
 		{
-			bSuccess = ( RazaWriteFile( hStream, &*oGUID.begin(), oGUID.byteCount, 0 )
-				== static_cast< int64_t >( oGUID.byteCount ) );
-			RazaCloseFile( hStream );
+			int64_t nGuidWritten = 0;
+			{ uv_fs_t oFsM10 = {}; uv_buf_t oBufM10 = uv_buf_init( const_cast< char* >( reinterpret_cast< const char* >( &*oGUID.begin() ) ), static_cast< unsigned int >( oGUID.byteCount ) ); nGuidWritten = ( (hStream) < 0 ) ? -1 : uv_fs_write( nullptr, &oFsM10, hStream, &oBufM10, 1, 0, nullptr ); uv_fs_req_cleanup( &oFsM10 ); }
+			bSuccess = ( nGuidWritten == static_cast< int64_t >( oGUID.byteCount ) );
+			{ uv_fs_t oFs101 = {}; if ( (hStream) >= 0 ) { uv_fs_close( nullptr, &oFs101, hStream, nullptr ); uv_fs_req_cleanup( &oFs101 ); } }
 		}
 
 		if ( bChanged )
@@ -1199,8 +1227,11 @@ bool SaveGUID(const std::wstring& sFilename, const Hashes::Guid& oGUID)
 
 void CShareazaApp::SignalMainThread()
 {
-	if ( m_hMainWakeup != NULL )
-		RazaSetEvent( m_hMainWakeup );
+	{
+		std::lock_guard< std::mutex > oLock( m_oMainWakeupMutex );
+		m_bMainWakeup = true;
+	}
+	m_oMainWakeupCond.notify_one();
 }
 
 void CShareazaApp::RequestShutdown()
@@ -1347,7 +1378,32 @@ static BOOL PrepareTargetFolder(std::wstring& strDir)
 {
 	if ( strDir.empty() ) return FALSE;
 	if ( RazaPathIsDirectory( strDir.c_str() ) ) return TRUE;
-	return RazaMakePath( strDir.c_str() ) == 0;
+	const std::string sUtf8 = RazaUtf16ToUtf8( strDir.c_str() );
+	std::string sCur;
+	int nResult = 0;
+	for ( size_t i = 0 ; i < sUtf8.size() ; ++i )
+	{
+		const char c = sUtf8[ i ];
+		if ( c == '/' || c == '\\' )
+		{
+			if ( ! sCur.empty() )
+			{
+				uv_fs_t oReq = {};
+				const int nRes = uv_fs_mkdir( nullptr, &oReq, sCur.c_str(), 0755, nullptr );
+				uv_fs_req_cleanup( &oReq );
+				if ( nRes < 0 && nRes != -UV_EEXIST ) { nResult = nRes; break; }
+			}
+		}
+		sCur.push_back( c );
+	}
+	if ( nResult == 0 && ! sCur.empty() )
+	{
+		uv_fs_t oReq = {};
+		const int nRes = uv_fs_mkdir( nullptr, &oReq, sCur.c_str(), 0755, nullptr );
+		uv_fs_req_cleanup( &oReq );
+		if ( nRes < 0 && nRes != -UV_EEXIST ) nResult = nRes;
+	}
+	return nResult == 0;
 }
 
 static BOOL AddParsedDownload(CShareazaURL* pURL, const wchar_t* pszDestDir)

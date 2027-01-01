@@ -32,7 +32,6 @@ public:
 	inline void Wait() throw() { m_oThread.Wait(); }
 	inline bool Wakeup() throw() { return m_oThread.Wakeup(); }
 	inline void Doze(uint32_t dwTimeout) throw() { m_oThread.Doze( dwTimeout ); }
-	inline HANDLE GetWakeupEvent() const throw() { return m_oThread.GetWakeupEvent(); }
 	inline bool IsThreadEnabled(uint32_t dwTimeout = 0) const throw() { return m_oThread.IsThreadEnabled( dwTimeout ); }
 	inline bool IsThreadAlive() const throw() { return m_oThread.IsThreadAlive(); }
 	inline void Exit() throw() { m_oThread.Exit(); }

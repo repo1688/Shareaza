@@ -245,13 +245,13 @@ bool CHashDatabase::SaveXML()
 
 		if ( ! SaveXMLDocument( oDoc, strTemp ) )
 		{
-			RazaDeleteFile(strTemp.c_str());
+			{ uv_fs_t oFs44 = {}; if ( strTemp.c_str() ) { uv_fs_unlink( nullptr, &oFs44, RazaUtf16ToUtf8( strTemp.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFs44 ); } }
 			return false;
 		}
 
-		if ( ! RazaMoveFileReplace(strTemp.c_str(), m_sPath.c_str()) )
+		uv_fs_t oFsM17 = {}; const int nResM17 = uv_fs_rename( nullptr, &oFsM17, RazaUtf16ToUtf8( strTemp.c_str() ).c_str(), RazaUtf16ToUtf8( m_sPath.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFsM17 ); if ( nResM17 != 0 )
 		{
-			RazaDeleteFile(strTemp.c_str());
+			{ uv_fs_t oFs45 = {}; if ( strTemp.c_str() ) { uv_fs_unlink( nullptr, &oFs45, RazaUtf16ToUtf8( strTemp.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFs45 ); } }
 			return false;
 		}
 	}

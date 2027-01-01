@@ -277,34 +277,36 @@ const CED2K* CDownloadWithTiger::GetHashset() const
 
 bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeValidation, const Fragments::List& oMissedGaps, CDownloadTask* pTask)
 {
-	RazaFileHandle hSource = RazaOpenFile( szFilename, UV_FS_O_RDONLY );
+	uv_file hSource;
+	{ uv_fs_t oFs27 = {}; hSource = uv_fs_open( nullptr, &oFs27, RazaUtf16ToUtf8( szFilename ).c_str(), UV_FS_O_RDONLY, 0644, nullptr ); uv_fs_req_cleanup( &oFs27 ); }
 	VerifyFileAccess( hSource, szFilename );
-	if ( hSource == RazaInvalidFile )
+	if ( hSource == -1 )
 	{
 		// Source file open error
 		return false;
 	}
 
-	const int64_t nSourceLength = RazaGetFileSizeHandle( hSource );
+	int64_t nSourceLength;
+	{ uv_fs_t oFs28 = {}; const int nRes28 = uv_fs_fstat( nullptr, &oFs28, hSource, nullptr ); nSourceLength = nRes28 < 0 ? -1 : static_cast< int64_t >( oFs28.statbuf.st_size ); uv_fs_req_cleanup( &oFs28 ); }
 	const QWORD qwSourceLength = nSourceLength > 0 ? static_cast< QWORD >( nSourceLength ) : 0;
 	if ( ! qwSourceLength )
 	{
 		// Empty source file
-		RazaCloseFile( hSource );
+		{ uv_fs_t oFs29 = {}; if ( (hSource) >= 0 ) { uv_fs_close( nullptr, &oFs29, hSource, nullptr ); uv_fs_req_cleanup( &oFs29 ); } }
 		return true;
 	}
 
 	if ( bMergeValidation && NeedTigerTree() && NeedHashset() && ! IsTorrent() )
 	{
 		// No hashsets
-		RazaCloseFile( hSource );
+		{ uv_fs_t oFs30 = {}; if ( (hSource) >= 0 ) { uv_fs_close( nullptr, &oFs30, hSource, nullptr ); uv_fs_req_cleanup( &oFs30 ); } }
 		return true;
 	}
 
 	if ( ! static_cast< CDownload* >( this )->PrepareFile() )
 	{
 		// Destination file open error
-		RazaCloseFile( hSource );
+		{ uv_fs_t oFs31 = {}; if ( (hSource) >= 0 ) { uv_fs_close( nullptr, &oFs31, hSource, nullptr ); uv_fs_req_cleanup( &oFs31 ); } }
 		return false;
 	}
 
@@ -320,7 +322,7 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 	if ( ! oList.size() )
 	{
 		// No available fragments
-		RazaCloseFile( hSource );
+		{ uv_fs_t oFs32 = {}; if ( (hSource) >= 0 ) { uv_fs_close( nullptr, &oFs32, hSource, nullptr ); uv_fs_req_cleanup( &oFs32 ); } }
 		return true;
 	}
 
@@ -388,7 +390,7 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 	std::vector< uint8_t > pBuf( nBufferLength );
 	if ( pBuf.empty() )
 	{
-		RazaCloseFile( hSource );
+		{ uv_fs_t oFs33 = {}; if ( (hSource) >= 0 ) { uv_fs_close( nullptr, &oFs33, hSource, nullptr ); uv_fs_req_cleanup( &oFs33 ); } }
 		return false;
 	}
 
@@ -421,8 +423,8 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 		DWORD dwToRead;
 		while ( ( dwToRead = (uint32_t)std::min( qwLength, (QWORD)nBufferLength ) ) != 0 && pTask->IsThreadEnabled() )
 		{
-			const int64_t nReaded = RazaReadFile( hSource, pBuf.data(), dwToRead,
-				static_cast< int64_t >( qwReadPos ) );
+			int64_t nReaded;
+			{ uv_fs_t oFsM4 = {}; uv_buf_t oBufM4 = uv_buf_init( reinterpret_cast< char* >( pBuf.data() ), static_cast< unsigned int >( dwToRead ) ); nReaded = ( (hSource) < 0 || (dwToRead) == 0 ) ? -1 : uv_fs_read( nullptr, &oFsM4, hSource, &oBufM4, 1, static_cast< int64_t >( qwReadPos ), nullptr ); uv_fs_req_cleanup( &oFsM4 ); }
 			if ( nReaded > 0 )
 			{
 				SubmitData( qwOffset, pBuf.data(), static_cast< QWORD >( nReaded ) );
@@ -444,7 +446,7 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 		SetModified();
 	}
 
-	RazaCloseFile( hSource );
+	{ uv_fs_t oFs34 = {}; if ( (hSource) >= 0 ) { uv_fs_close( nullptr, &oFs34, hSource, nullptr ); uv_fs_req_cleanup( &oFs34 ); } }
 	return true;
 }
 

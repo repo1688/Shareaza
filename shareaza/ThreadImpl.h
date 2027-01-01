@@ -10,9 +10,7 @@ class CThreadImpl
 {
 public:
 	CThreadImpl()
-		: m_pCancel		( RazaCreateEvent( true, false ) )
-		, m_pWakeup		( RazaCreateEvent( false, false ) )
-		, m_nThreadID	( 0 )
+		: m_nThreadID	( 0 )
 		, m_bCanceling	( FALSE )
 	{
 	}
@@ -20,15 +18,17 @@ public:
 	virtual ~CThreadImpl()
 	{
 		RazaDetachThread( m_nThreadID );
-		if ( m_pCancel != NULL ) RazaCloseEvent( m_pCancel );
-		if ( m_pWakeup != NULL ) RazaCloseEvent( m_pWakeup );
 	}
 
 private:
-	RazaEvent			m_pCancel;		// Thread cancel event (signaled if abort requested)
-	uint32_t			m_nThreadID;	// Thread ID
-	RazaEvent			m_pWakeup;		// Thread wakeup event (optional)
-	std::atomic<LONG>	m_bCanceling;	// Thread is canceling
+	mutable std::mutex				m_oCancelMutex;
+	mutable std::condition_variable		m_oCancelCond;
+	bool								m_bCancelSignaled = false;
+	std::mutex							m_oWakeupMutex;
+	std::condition_variable				m_oWakeupCond;
+	bool								m_bWakeupSignaled = false;
+	uint32_t							m_nThreadID;	// Thread ID
+	std::atomic<LONG>					m_bCanceling;	// Thread is canceling
 
 	static UINT ThreadStart(LPVOID pParam)
 	{
@@ -47,15 +47,18 @@ protected:
 		if ( IsThreadAlive() )
 			return true;
 
-		RazaResetEvent( m_pCancel );	// Enable thread run
-		return ( RazaBeginThread( szName, ThreadStart, this, nPriority, 0, 0, NULL, &m_nThreadID ) != NULL );
+		{
+			std::lock_guard< std::mutex > oLock( m_oCancelMutex );
+			m_bCancelSignaled = false;
+		}
+		return ( RazaBeginThread( szName, ThreadStart, this, nPriority, 0, 0, NULL, &m_nThreadID ) != 0 );
 	}
 
 public:
 	inline void CloseThread(uint32_t dwTimeout = ALMOST_INFINITE) throw()
 	{
-		RazaSetEvent( m_pCancel );	// Ask thread for exit
-		RazaSetEvent( m_pWakeup );	// Wakeup thread if any
+		Exit();		// Ask thread for exit
+		Wakeup();	// Wakeup thread if any
 		if ( ! m_bCanceling.exchange( TRUE, std::memory_order_acq_rel ) )
 		{
 			if ( m_nThreadID != RazaCurrentThreadId() )
@@ -73,7 +76,7 @@ public:
 		{
 			if ( m_nThreadID != RazaCurrentThreadId() )
 			{
-				RazaCloseThread( m_nThreadID, RazaInfinite );
+				RazaCloseThread( m_nThreadID, std::numeric_limits< uint32_t >::max() );
 				m_nThreadID = 0;
 			}
 			m_bCanceling.store( FALSE, std::memory_order_relaxed );
@@ -82,26 +85,30 @@ public:
 
 	inline bool Wakeup() throw()
 	{
-		RazaSetEvent( m_pWakeup );
+		{
+			std::lock_guard< std::mutex > oLock( m_oWakeupMutex );
+			m_bWakeupSignaled = true;
+		}
+		m_oWakeupCond.notify_all();
 		return true;
 	}
 
 	inline void Doze(uint32_t dwTimeout) throw()
 	{
 		std::this_thread::yield();
-		// 深度去 GUI 阶段 4：无窗口消息泵，仅等待唤醒事件或超时
-		RazaWaitEvent( m_pWakeup, dwTimeout );
-	}
-
-	inline RazaEvent GetWakeupEvent() const throw()
-	{
-		return m_pWakeup;
+		// 无窗口消息泵，仅等待唤醒信号或超时
+		std::unique_lock< std::mutex > oLock( m_oWakeupMutex );
+		m_oWakeupCond.wait_for( oLock, std::chrono::milliseconds( dwTimeout ),
+			[ this ] { return m_bWakeupSignaled; } );
+		m_bWakeupSignaled = false;
 	}
 
 	// Can thread continue?
 	inline bool IsThreadEnabled(uint32_t dwTimeout = 0) const throw()
 	{
-		return ( RazaWaitEvent( m_pCancel, dwTimeout ) == RazaWaitTimeout );
+		std::unique_lock< std::mutex > oLock( m_oCancelMutex );
+		return ! m_oCancelCond.wait_for( oLock, std::chrono::milliseconds( dwTimeout ),
+			[ this ] { return m_bCancelSignaled; } );
 	}
 
 	inline bool IsThreadAlive() const throw()
@@ -111,7 +118,11 @@ public:
 
 	inline void Exit() throw()
 	{
-		RazaSetEvent( m_pCancel );
+		{
+			std::lock_guard< std::mutex > oLock( m_oCancelMutex );
+			m_bCancelSignaled = true;
+		}
+		m_oCancelCond.notify_all();
 	}
 
 	inline bool SetThreadPriority(int32_t nPriority) throw()

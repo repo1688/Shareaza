@@ -142,21 +142,23 @@ void CDownloadTask::OnRun()
 
 void CDownloadTask::RunAllocate()
 {
-	RazaFileHandle hFile = RazaOpenFile( m_pDownload->m_sPath.c_str(),
-		UV_FS_O_WRONLY | UV_FS_O_CREAT );
+	uv_file hFile;
+	{ uv_fs_t oFsM2 = {}; hFile = uv_fs_open( nullptr, &oFsM2, RazaUtf16ToUtf8( m_pDownload->m_sPath.c_str() ).c_str(), UV_FS_O_WRONLY | UV_FS_O_CREAT, 0644, nullptr ); uv_fs_req_cleanup( &oFsM2 ); }
 	VerifyFileAccess( hFile, m_pDownload->m_sPath.c_str() );
-	if ( hFile == RazaInvalidFile ) return;
+	if ( hFile == -1 ) return;
 
-	if ( RazaGetFileSizeHandle( hFile ) != 0 )
+	int64_t nAllocSize = 0;
+	{ uv_fs_t oFsM3 = {}; const int nResM3 = uv_fs_fstat( nullptr, &oFsM3, hFile, nullptr ); nAllocSize = nResM3 < 0 ? -1 : static_cast< int64_t >( oFsM3.statbuf.st_size ); uv_fs_req_cleanup( &oFsM3 ); }
+	if ( nAllocSize != 0 )
 	{
-		RazaCloseFile( hFile );
+		{ uv_fs_t oFs24 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs24, hFile, nullptr ); uv_fs_req_cleanup( &oFs24 ); } }
 		return;
 	}
 
 	if ( m_pDownload->m_nSize > 0 && m_pDownload->m_nSize != SIZE_UNKNOWN )
-		RazaTruncateFile( hFile, static_cast< int64_t >( m_pDownload->m_nSize ) );
+		{ uv_fs_t oFs25 = {}; if ( (hFile) >= 0 ) { uv_fs_ftruncate( nullptr, &oFs25, hFile, static_cast< int64_t >( m_pDownload->m_nSize ), nullptr ); uv_fs_req_cleanup( &oFs25 ); } }
 
-	RazaCloseFile( hFile );
+	{ uv_fs_t oFs26 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs26, hFile, nullptr ); uv_fs_req_cleanup( &oFs26 ); } }
 	m_bSuccess = true;
 }
 

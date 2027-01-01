@@ -375,19 +375,19 @@ BOOL CUploadQueues::Save()
 	}
 	catch ( const CRazaException& )
 	{
-		RazaDeleteFile(strTemp.c_str());
+		{ uv_fs_t oFs116 = {}; if ( strTemp.c_str() ) { uv_fs_unlink( nullptr, &oFs116, RazaUtf16ToUtf8( strTemp.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFs116 ); } }
 		return FALSE;
 	}
 
 	if ( ! SaveXMLDocument( oDoc, strTemp ) )
 	{
-		RazaDeleteFile(strTemp.c_str());
+		{ uv_fs_t oFs117 = {}; if ( strTemp.c_str() ) { uv_fs_unlink( nullptr, &oFs117, RazaUtf16ToUtf8( strTemp.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFs117 ); } }
 		return FALSE;
 	}
 
-	if ( ! RazaMoveFileReplace(strTemp.c_str(), strFile.c_str()) )
+	uv_fs_t oFsM24 = {}; const int nResM24 = uv_fs_rename( nullptr, &oFsM24, RazaUtf16ToUtf8( strTemp.c_str() ).c_str(), RazaUtf16ToUtf8( strFile.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFsM24 ); if ( nResM24 != 0 )
 	{
-		RazaDeleteFile(strTemp.c_str());
+		{ uv_fs_t oFs118 = {}; if ( strTemp.c_str() ) { uv_fs_unlink( nullptr, &oFs118, RazaUtf16ToUtf8( strTemp.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFs118 ); } }
 		return FALSE;
 	}
 

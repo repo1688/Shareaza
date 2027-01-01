@@ -1084,7 +1084,7 @@ BOOL CSecurity::Save()
 
 	{
 
-		RazaDeleteFile(strTemp.c_str());
+		{ uv_fs_t oFs76 = {}; if ( strTemp.c_str() ) { uv_fs_unlink( nullptr, &oFs76, RazaUtf16ToUtf8( strTemp.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFs76 ); } }
 
 		return FALSE;
 
@@ -1094,17 +1094,17 @@ BOOL CSecurity::Save()
 
 	{
 
-		RazaDeleteFile(strTemp.c_str());
+		{ uv_fs_t oFs77 = {}; if ( strTemp.c_str() ) { uv_fs_unlink( nullptr, &oFs77, RazaUtf16ToUtf8( strTemp.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFs77 ); } }
 
 		return FALSE;
 
 	}
 
-	if ( ! RazaMoveFileReplace(strTemp.c_str(), strFile.c_str()) )
+	uv_fs_t oFsM21 = {}; const int nResM21 = uv_fs_rename( nullptr, &oFsM21, RazaUtf16ToUtf8( strTemp.c_str() ).c_str(), RazaUtf16ToUtf8( strFile.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFsM21 ); if ( nResM21 != 0 )
 
 	{
 
-		RazaDeleteFile(strTemp.c_str());
+		{ uv_fs_t oFs78 = {}; if ( strTemp.c_str() ) { uv_fs_unlink( nullptr, &oFs78, RazaUtf16ToUtf8( strTemp.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFs78 ); } }
 
 		return FALSE;
 
@@ -1270,17 +1270,20 @@ BOOL CSecurity::Import(const wchar_t* pszFile)
 
 	CBuffer pBuffer;
 
-	RazaFileHandle hFile = RazaOpenRead( pszFile );
+	uv_file hFile;
+	{ uv_fs_t oFs79 = {}; hFile = uv_fs_open( nullptr, &oFs79, RazaUtf16ToUtf8( pszFile ).c_str(), UV_FS_O_RDONLY, 0, nullptr ); uv_fs_req_cleanup( &oFs79 ); }
 
-	if ( hFile == RazaInvalidFile ) return FALSE;
+	if ( hFile == -1 ) return FALSE;
 
-	const int64_t nSize = RazaGetFileSizeHandle( hFile );
+	int64_t nSize;
+	{ uv_fs_t oFs80 = {}; const int nRes80 = uv_fs_fstat( nullptr, &oFs80, hFile, nullptr ); nSize = nRes80 < 0 ? -1 : static_cast< int64_t >( oFs80.statbuf.st_size ); uv_fs_req_cleanup( &oFs80 ); }
 
 	pBuffer.EnsureBuffer( nSize > 0 ? static_cast< uint32_t >( nSize ) : 0 );
 
 	pBuffer.m_nLength = nSize > 0 ? static_cast< uint32_t >( nSize ) : 0;
 
-	const int64_t nRead = RazaReadFile( hFile, pBuffer.m_pBuffer, pBuffer.m_nLength, -1 );
+	int64_t nRead;
+	{ uv_fs_t oFs81 = {}; uv_buf_t oBuf81 = uv_buf_init( reinterpret_cast< char* >( pBuffer.m_pBuffer ), static_cast< unsigned int >( pBuffer.m_nLength ) ); nRead = ( (hFile) < 0 || (pBuffer.m_nLength) == 0 ) ? -1 : uv_fs_read( nullptr, &oFs81, hFile, &oBuf81, 1, -1, nullptr ); uv_fs_req_cleanup( &oFs81 ); }
 
 	if ( nRead < 0 )
 
@@ -1288,7 +1291,7 @@ BOOL CSecurity::Import(const wchar_t* pszFile)
 
 	pBuffer.m_nLength = static_cast< uint32_t >( nRead );
 
-	RazaCloseFile( hFile );
+	{ uv_fs_t oFs82 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs82, hFile, nullptr ); uv_fs_req_cleanup( &oFs82 ); } }
 
 	CXMLElement* pXML = CXMLElement::FromBytes( pBuffer.m_pBuffer, pBuffer.m_nLength, TRUE );
 

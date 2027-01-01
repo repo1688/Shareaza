@@ -764,23 +764,25 @@ CXMLElement* CXMLElement::FromFile(const wchar_t* pszPath, BOOL bHeader)
 
 {
 
-	RazaFileHandle hFile = RazaOpenRead( pszPath );
+	uv_file hFile;
+	{ uv_fs_t oFs119 = {}; hFile = uv_fs_open( nullptr, &oFs119, RazaUtf16ToUtf8( pszPath ).c_str(), UV_FS_O_RDONLY, 0, nullptr ); uv_fs_req_cleanup( &oFs119 ); }
 
-	if ( hFile == RazaInvalidFile ) return NULL;
+	if ( hFile == -1 ) return NULL;
 
 	CXMLElement* pXML = FromFile( hFile, bHeader );
 
-	RazaCloseFile( hFile );
+	{ uv_fs_t oFs120 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs120, hFile, nullptr ); uv_fs_req_cleanup( &oFs120 ); } }
 
 	return pXML;
 
 }
 
-CXMLElement* CXMLElement::FromFile(RazaFileHandle hFile, BOOL bHeader)
+CXMLElement* CXMLElement::FromFile(uv_file hFile, BOOL bHeader)
 
 {
 
-	const int64_t nSize = RazaGetFileSizeHandle( hFile );
+	int64_t nSize;
+	{ uv_fs_t oFs121 = {}; const int nRes121 = uv_fs_fstat( nullptr, &oFs121, hFile, nullptr ); nSize = nRes121 < 0 ? -1 : static_cast< int64_t >( oFs121.statbuf.st_size ); uv_fs_req_cleanup( &oFs121 ); }
 
 	if ( nSize < 0 || nSize > 4096*1024 ) return FALSE;
 
@@ -788,7 +790,8 @@ CXMLElement* CXMLElement::FromFile(RazaFileHandle hFile, BOOL bHeader)
 
 	std::vector< uint8_t > pByte( nByte );
 
-	const int64_t nRead = RazaReadFile( hFile, pByte.data(), nByte, -1 );
+	int64_t nRead;
+	{ uv_fs_t oFs122 = {}; uv_buf_t oBuf122 = uv_buf_init( reinterpret_cast< char* >( pByte.data() ), static_cast< unsigned int >( nByte ) ); nRead = ( (hFile) < 0 || (nByte) == 0 ) ? -1 : uv_fs_read( nullptr, &oFs122, hFile, &oBuf122, 1, -1, nullptr ); uv_fs_req_cleanup( &oFs122 ); }
 
 	if ( nRead < 0 ) return FALSE;
 
@@ -1206,17 +1209,24 @@ bool SaveXMLDocument(tinyxml2::XMLDocument& oDoc, const std::wstring& sPath)
 
 		nXmlSize--;
 
-	RazaFileHandle hFile = RazaOpenWrite( sPath.c_str() );
+	uv_file hFile;
+	{ uv_fs_t oFs123 = {}; hFile = uv_fs_open( nullptr, &oFs123, RazaUtf16ToUtf8( sPath.c_str() ).c_str(), UV_FS_O_WRONLY | UV_FS_O_CREAT | UV_FS_O_TRUNC, 0644, nullptr ); uv_fs_req_cleanup( &oFs123 ); }
 
-	if ( hFile == RazaInvalidFile )
+	if ( hFile == -1 )
 
 		return false;
 
-	const int64_t nWritten = nXmlSize ? RazaWriteFile( hFile, oPrinter.CStr(), nXmlSize, -1 ) : 0;
+	int64_t nWritten = 0;
+	if ( nXmlSize )
+	{
+		uv_fs_t oFsM14 = {};
+		uv_buf_t oBufM14 = uv_buf_init( const_cast< char* >( oPrinter.CStr() ), static_cast< unsigned int >( nXmlSize ) );
+		nWritten = ( hFile < 0 ) ? -1 : uv_fs_write( nullptr, &oFsM14, hFile, &oBufM14, 1, -1, nullptr );
+		uv_fs_req_cleanup( &oFsM14 );
+	}
+	if ( nWritten >= 0 ) { uv_fs_t oFsM15 = {}; if ( hFile >= 0 ) uv_fs_fsync( nullptr, &oFsM15, hFile, nullptr ); uv_fs_req_cleanup( &oFsM15 ); }
 
-	if ( nWritten >= 0 ) RazaFlushFile( hFile );
-
-	RazaCloseFile( hFile );
+	{ uv_fs_t oFs124 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs124, hFile, nullptr ); uv_fs_req_cleanup( &oFs124 ); } }
 
 	const BOOL bOk = ( nWritten == static_cast< int64_t >( nXmlSize ) );
 

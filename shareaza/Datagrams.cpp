@@ -156,7 +156,7 @@ BOOL CDatagrams::Listen()
 		}
 	}
 
-	UVWakeup.Watch( m_hSocket[ 0 ], Network.GetWakeupEvent(), UV_READABLE );
+	UVWakeup.Watch( m_hSocket[ 0 ], &Network, UV_READABLE );
 
 	if ( Settings.Connection.EnableBroadcast && saHost.sin_port != htons( protocolPorts[ PROTOCOL_G2 ] ) )
 	{
@@ -170,7 +170,7 @@ BOOL CDatagrams::Listen()
 			if ( setsockopt( m_hSocket[ 1 ], SOL_SOCKET, SO_BROADCAST, (const char*)&bBoradcast, sizeof( bBoradcast ) ) == 0 &&
 				 bind( m_hSocket[ 1 ], (sockaddr*)&saBcastHost, sizeof( saBcastHost ) ) == 0 )
 			{
-				UVWakeup.Watch( m_hSocket[ 1 ], Network.GetWakeupEvent(), UV_READABLE );
+				UVWakeup.Watch( m_hSocket[ 1 ], &Network, UV_READABLE );
 			}
 			else
 				CNetwork::CloseSocket( m_hSocket[ 1 ], false );
@@ -235,7 +235,7 @@ BOOL CDatagrams::Listen()
 							 setsockopt( m_hSocket[ i ], IPPROTO_IP, IP_ADD_MEMBERSHIP, (const char*)&mr[ i ], sizeof( ip_mreq ) ) == 0 )
 						{
 
-							UVWakeup.Watch( m_hSocket[ i ], Network.GetWakeupEvent(), UV_READABLE );
+							UVWakeup.Watch( m_hSocket[ i ], &Network, UV_READABLE );
 						}
 						else
 							CNetwork::CloseSocket( m_hSocket[ i ], false );
@@ -315,7 +315,7 @@ BOOL CDatagrams::ListenIPv6()
 		}
 	}
 
-	UVWakeup.Watch( m_hSocketIPv6, Network.GetWakeupEvent(), UV_READABLE );
+	UVWakeup.Watch( m_hSocketIPv6, &Network, UV_READABLE );
 
 	return TRUE;
 }

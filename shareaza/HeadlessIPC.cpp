@@ -58,14 +58,17 @@ namespace
 
 	void LoadClientToken(std::wstring& sPipeName, std::string& sToken)
 	{
-		const RazaFileHandle hFile = RazaOpenRead( GetTokenFilePath().c_str() );
-		if ( hFile == RazaInvalidFile )
+		uv_file hFile;
+		{ uv_fs_t oFs46 = {}; hFile = uv_fs_open( nullptr, &oFs46, RazaUtf16ToUtf8( GetTokenFilePath().c_str() ).c_str(), UV_FS_O_RDONLY, 0, nullptr ); uv_fs_req_cleanup( &oFs46 ); }
+		if ( hFile == -1 )
 			return;
-		const int64_t nSize = RazaGetFileSizeHandle( hFile );
+		int64_t nSize;
+		{ uv_fs_t oFs47 = {}; const int nRes47 = uv_fs_fstat( nullptr, &oFs47, hFile, nullptr ); nSize = nRes47 < 0 ? -1 : static_cast< int64_t >( oFs47.statbuf.st_size ); uv_fs_req_cleanup( &oFs47 ); }
 		if ( nSize > 0 && nSize <= 4096 )
 		{
 			std::vector< char > oBuf( static_cast< size_t >( nSize ) );
-			const int64_t nRead = RazaReadFile( hFile, oBuf.data(), oBuf.size(), 0 );
+			int64_t nRead;
+			{ uv_fs_t oFs48 = {}; uv_buf_t oBuf48 = uv_buf_init( reinterpret_cast< char* >( oBuf.data() ), static_cast< unsigned int >( oBuf.size() ) ); nRead = ( (hFile) < 0 || (oBuf.size()) == 0 ) ? -1 : uv_fs_read( nullptr, &oFs48, hFile, &oBuf48, 1, 0, nullptr ); uv_fs_req_cleanup( &oFs48 ); }
 			if ( nRead > 0 )
 			{
 				const std::string sAll( oBuf.data(), static_cast< size_t >( nRead ) );
@@ -79,7 +82,7 @@ namespace
 				}
 			}
 		}
-		RazaCloseFile( hFile );
+		{ uv_fs_t oFs49 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs49, hFile, nullptr ); uv_fs_req_cleanup( &oFs49 ); } }
 	}
 
 	void HandleIncomingMessage(const uint8_t* pData, uint32_t nBytes)
@@ -205,14 +208,16 @@ bool HeadlessIPCStartServer()
 
 	const std::wstring sPath = GetTokenFilePath();
 	const std::string sContent = g_sToken + "\n" + RazaUtf16ToUtf8( g_sPipeName.c_str() ) + "\n";
-	const RazaFileHandle hFile = RazaOpenWrite( sPath.c_str() );
-	if ( hFile == RazaInvalidFile )
+	uv_file hFile;
+	{ uv_fs_t oFs50 = {}; hFile = uv_fs_open( nullptr, &oFs50, RazaUtf16ToUtf8( sPath.c_str() ).c_str(), UV_FS_O_WRONLY | UV_FS_O_CREAT | UV_FS_O_TRUNC, 0644, nullptr ); uv_fs_req_cleanup( &oFs50 ); }
+	if ( hFile == -1 )
 		return false;
-	const int64_t nWritten = RazaWriteFile( hFile, sContent.data(), sContent.size(), 0 );
-	RazaCloseFile( hFile );
+	int64_t nWritten;
+	{ uv_fs_t oFs51 = {}; uv_buf_t oBuf51 = uv_buf_init( reinterpret_cast< char* >( const_cast< void* >( static_cast< const void* >( sContent.data() ) ) ), static_cast< unsigned int >( sContent.size() ) ); nWritten = ( (hFile) < 0 || (sContent.size()) == 0 ) ? -1 : uv_fs_write( nullptr, &oFs51, hFile, &oBuf51, 1, 0, nullptr ); uv_fs_req_cleanup( &oFs51 ); }
+	{ uv_fs_t oFs52 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs52, hFile, nullptr ); uv_fs_req_cleanup( &oFs52 ); } }
 	if ( nWritten != static_cast< int64_t >( sContent.size() ) )
 	{
-		RazaDeleteFile( sPath.c_str() );
+		{ uv_fs_t oFs53 = {}; if ( sPath.c_str() ) { uv_fs_unlink( nullptr, &oFs53, RazaUtf16ToUtf8( sPath.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFs53 ); } }
 		return false;
 	}
 
@@ -224,7 +229,7 @@ bool HeadlessIPCStartServer()
 	catch ( ... )
 	{
 		g_bRunning.store( false );
-		RazaDeleteFile( sPath.c_str() );
+		{ uv_fs_t oFs54 = {}; if ( sPath.c_str() ) { uv_fs_unlink( nullptr, &oFs54, RazaUtf16ToUtf8( sPath.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFs54 ); } }
 		return false;
 	}
 	g_bServerStarted = true;
@@ -243,7 +248,7 @@ void HeadlessIPCStopServer()
 		uv_async_send( pStop );
 	if ( g_oServerThread.joinable() )
 		g_oServerThread.join();
-	RazaDeleteFile( GetTokenFilePath().c_str() );
+	{ uv_fs_t oFs55 = {}; if ( GetTokenFilePath().c_str() ) { uv_fs_unlink( nullptr, &oFs55, RazaUtf16ToUtf8( GetTokenFilePath().c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFs55 ); } }
 	{
 		std::lock_guard< std::mutex > oLock( g_oQueueLock );
 		g_oQueue.clear();

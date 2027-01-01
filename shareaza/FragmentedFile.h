@@ -94,9 +94,9 @@ protected:
 		{
 					if ( p.m_pFile )
 			{
-				RazaFileHandle hFile = p.m_pFile->GetHandle();
-				if ( hFile != RazaInvalidFile )
-					RazaFlushFile( hFile );
+				uv_file hFile = p.m_pFile->GetHandle();
+				if ( hFile != -1 )
+					{ uv_fs_t oFs36 = {}; if ( (hFile) >= 0 ) { uv_fs_fsync( nullptr, &oFs36, hFile, nullptr ); uv_fs_req_cleanup( &oFs36 ); } }
 			}
 		}
 	};
@@ -119,9 +119,9 @@ protected:
 		{
 			if ( p.m_pFile )
 			{
-				RazaFileHandle hFile = p.m_pFile->GetHandle( TRUE );
-				if ( hFile != RazaInvalidFile )
-					RazaTruncateFile( hFile, static_cast< int64_t >( p.m_nSize ) );
+				uv_file hFile = p.m_pFile->GetHandle( TRUE );
+				if ( hFile != -1 )
+					{ uv_fs_t oFs37 = {}; if ( (hFile) >= 0 ) { uv_fs_ftruncate( nullptr, &oFs37, hFile, static_cast< int64_t >( p.m_nSize ), nullptr ); uv_fs_req_cleanup( &oFs37 ); } }
 			}
 		}
 	};

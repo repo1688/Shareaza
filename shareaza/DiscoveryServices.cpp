@@ -560,17 +560,20 @@ void CDiscoveryServices::AddDefaults()
 	}
 
 	// Legacy text format
-	RazaFileHandle hFile = RazaOpenRead( strFile.c_str() );			// Load default list from file if possible
-	if ( hFile != RazaInvalidFile )
+	uv_file hFile;
+{ uv_fs_t oFsM1 = {}; hFile = uv_fs_open( nullptr, &oFsM1, RazaUtf16ToUtf8( strFile.c_str() ).c_str(), UV_FS_O_RDONLY, 0, nullptr ); uv_fs_req_cleanup( &oFsM1 ); }			// Load default list from file if possible
+	if ( hFile != -1 )
 	{
 
 		try
 		{
-			const int64_t nSize = RazaGetFileSizeHandle( hFile );
+			int64_t nSize;
+			{ uv_fs_t oFs10 = {}; const int nRes10 = uv_fs_fstat( nullptr, &oFs10, hFile, nullptr ); nSize = nRes10 < 0 ? -1 : static_cast< int64_t >( oFs10.statbuf.st_size ); uv_fs_req_cleanup( &oFs10 ); }
 			CBuffer pBuffer;
 			pBuffer.EnsureBuffer( nSize > 0 ? static_cast< uint32_t >( nSize ) : 0 );
 			pBuffer.m_nLength = nSize > 0 ? static_cast< uint32_t >( nSize ) : 0;
-			const int64_t nRead = RazaReadFile( hFile, pBuffer.m_pBuffer, pBuffer.m_nLength, -1 );
+			int64_t nRead;
+			{ uv_fs_t oFs11 = {}; uv_buf_t oBuf11 = uv_buf_init( reinterpret_cast< char* >( pBuffer.m_pBuffer ), static_cast< unsigned int >( pBuffer.m_nLength ) ); nRead = ( (hFile) < 0 || (pBuffer.m_nLength) == 0 ) ? -1 : uv_fs_read( nullptr, &oFs11, hFile, &oBuf11, 1, -1, nullptr ); uv_fs_req_cleanup( &oFs11 ); }
 			if ( nRead < 0 )
 				CRazaFileException::ThrowOsError( RazaGetLastError() );
 			pBuffer.m_nLength = static_cast< uint32_t >( nRead );
@@ -591,7 +594,7 @@ void CDiscoveryServices::AddDefaults()
 		catch ( const CRazaException& )
 		{
 		}
-		RazaCloseFile( hFile );
+		{ uv_fs_t oFs12 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs12, hFile, nullptr ); uv_fs_req_cleanup( &oFs12 ); } }
 	}
 }
 
@@ -1842,17 +1845,19 @@ BOOL CDiscoveryServices::RunWebCacheFile()
 	const CBuffer* pBuffer = m_pRequest.GetResponseBuffer();
 
 	std::wstring strTempPath = Settings.General.Path + L"\\Data\\WebCache.tmp";
-	RazaFileHandle hFile = RazaOpenWrite( strTempPath.c_str() );
-	if ( hFile == RazaInvalidFile )
+	uv_file hFile;
+	{ uv_fs_t oFs13 = {}; hFile = uv_fs_open( nullptr, &oFs13, RazaUtf16ToUtf8( strTempPath.c_str() ).c_str(), UV_FS_O_WRONLY | UV_FS_O_CREAT | UV_FS_O_TRUNC, 0644, nullptr ); uv_fs_req_cleanup( &oFs13 ); }
+	if ( hFile == -1 )
 		return FALSE;
 
-	const int64_t nWritten = RazaWriteFile( hFile, pBuffer->m_pBuffer, pBuffer->m_nLength, -1 );
+	int64_t nWritten;
+	{ uv_fs_t oFs14 = {}; uv_buf_t oBuf14 = uv_buf_init( reinterpret_cast< char* >( const_cast< void* >( static_cast< const void* >( pBuffer->m_pBuffer ) ) ), static_cast< unsigned int >( pBuffer->m_nLength ) ); nWritten = ( (hFile) < 0 || (pBuffer->m_nLength) == 0 ) ? -1 : uv_fs_write( nullptr, &oFs14, hFile, &oBuf14, 1, -1, nullptr ); uv_fs_req_cleanup( &oFs14 ); }
 	BOOL bWritten = ( nWritten == static_cast< int64_t >( pBuffer->m_nLength ) );
-	RazaCloseFile( hFile );
-	hFile = RazaOpenRead( strTempPath.c_str() );
-	if ( hFile == RazaInvalidFile )
+	{ uv_fs_t oFs15 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs15, hFile, nullptr ); uv_fs_req_cleanup( &oFs15 ); } }
+	{ uv_fs_t oFs16 = {}; hFile = uv_fs_open( nullptr, &oFs16, RazaUtf16ToUtf8( strTempPath.c_str() ).c_str(), UV_FS_O_RDONLY, 0, nullptr ); uv_fs_req_cleanup( &oFs16 ); }
+	if ( hFile == -1 )
 	{
-		RazaDeleteFile( strTempPath.c_str() );
+		{ uv_fs_t oFs17 = {}; if ( strTempPath.c_str() ) { uv_fs_unlink( nullptr, &oFs17, RazaUtf16ToUtf8( strTempPath.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFs17 ); } }
 		return FALSE;
 	}
 
@@ -1881,8 +1886,8 @@ BOOL CDiscoveryServices::RunWebCacheFile()
 			}
 		}
 	}
-	RazaCloseFile( hFile );
-	RazaDeleteFile( strTempPath.c_str() );
+	{ uv_fs_t oFs18 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs18, hFile, nullptr ); uv_fs_req_cleanup( &oFs18 ); } }
+	{ uv_fs_t oFs19 = {}; if ( strTempPath.c_str() ) { uv_fs_unlink( nullptr, &oFs19, RazaUtf16ToUtf8( strTempPath.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFs19 ); } }
 	if ( ! bWritten )
 		return FALSE;
 

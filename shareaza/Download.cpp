@@ -840,7 +840,8 @@ BOOL CDownload::Save(BOOL bFlush)
 		return FALSE;
 	}
 
-	BOOL bSuccess = RazaMoveFileReplace(strSav.c_str(), ( m_sPath ).c_str());
+	BOOL bSuccess;
+	{ uv_fs_t oFs20 = {}; bSuccess = ( uv_fs_rename( nullptr, &oFs20, RazaUtf16ToUtf8( strSav.c_str() ).c_str(), RazaUtf16ToUtf8( ( m_sPath ).c_str() ).c_str(), nullptr ) == 0 ); uv_fs_req_cleanup( &oFs20 ); }
 
 	if ( ! bSuccess )
 		DeleteFileEx( ( m_sPath + L".sav" ).c_str(), FALSE, FALSE, FALSE );

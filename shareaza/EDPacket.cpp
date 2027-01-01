@@ -1402,13 +1402,14 @@ BOOL CEDTag::Read(CEDPacket* pPacket, BOOL bUnicode)
 //////////////////////////////////////////////////////////////////////
 // CEDTag read from file
 
-static uint32_t ReadNativeFile(RazaFileHandle hFile, void* pBuffer, uint32_t nCount)
+static uint32_t ReadNativeFile(uv_file hFile, void* pBuffer, uint32_t nCount)
 {
-	const int64_t nRead = RazaReadFile( hFile, pBuffer, nCount, -1 );
+	int64_t nRead;
+	{ uv_fs_t oFs35 = {}; uv_buf_t oBuf35 = uv_buf_init( reinterpret_cast< char* >( pBuffer ), static_cast< unsigned int >( nCount ) ); nRead = ( (hFile) < 0 || (nCount) == 0 ) ? -1 : uv_fs_read( nullptr, &oFs35, hFile, &oBuf35, 1, -1, nullptr ); uv_fs_req_cleanup( &oFs35 ); }
 	return nRead > 0 ? static_cast< uint32_t >( nRead ) : 0;
 }
 
-BOOL CEDTag::Read(RazaFileHandle hFile)
+BOOL CEDTag::Read(uv_file hFile)
 {
 	uint16_t nLen;
 

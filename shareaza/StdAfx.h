@@ -94,7 +94,6 @@ struct SYSTEMTIME
 	uint16_t wSecond;
 	uint16_t wMilliseconds;
 };
-using HANDLE = void*;
 using LPBYTE = uint8_t*;
 union ULARGE_INTEGER
 {
@@ -143,8 +142,6 @@ using REFCLSID = const GUID&;
 #define INVALID_SOCKET (-1)
 #endif
 using SOCKET = uv_os_sock_t;
-using RazaChar = char16_t;
-using RazaString = std::u16string;
 inline constexpr wchar_t RazaPathSep = L'/';
 
 // Paths may arrive with either separator (Windows APIs and CLI arguments use
@@ -181,10 +178,7 @@ inline std::wstring RazaJoinPath(const std::wstring& sDir, const std::wstring& s
 inline constexpr uint32_t RazaErrorSuccess            = 0;
 inline constexpr uint32_t RazaErrorFileNotFound        = 2;
 inline constexpr uint32_t RazaErrorPathNotFound        = 3;
-inline constexpr uint32_t RazaErrorAccessDenied        = 5;
-inline constexpr uint32_t RazaErrorSharingViolation    = 32;
 inline constexpr uint32_t RazaErrorDiskFull            = 112;
-inline constexpr uint32_t RazaErrorInsufficientBuffer  = 122;
 inline constexpr uint32_t RazaErrorFileInvalid          = 1006;
 
 // Portable file attribute bits derived from uv_fs_stat st_mode.
@@ -200,16 +194,6 @@ inline constexpr UINT RazaEncodingAnsi = 0;
 inline constexpr UINT RazaEncodingUtf8 = 65001;
 inline constexpr int32_t RazaThreadPriorityBelowNormal = -1;
 inline constexpr int32_t RazaThreadPriorityIdle = -15;
-
-// libuv file descriptors are int on both platforms.
-using RazaFileHandle = uv_file;
-inline constexpr RazaFileHandle RazaInvalidFile = -1;
-using RazaMutexHandle = uv_file;
-inline constexpr RazaMutexHandle RazaInvalidMutex = -1;
-struct RazaFolderWatchState;
-using RazaFolderMonitor = RazaFolderWatchState*;
-inline constexpr RazaFolderMonitor RazaInvalidFolderMonitor = nullptr;
-
 
 //
 // STL
@@ -248,57 +232,6 @@ inline constexpr RazaFolderMonitor RazaInvalidFolderMonitor = nullptr;
 #pragma warning ( pop )
 #endif
 
-// Unified auto-reset / manual-reset event semantics (C++20, no Win32 HANDLE).
-// "SetEvent with no waiter stays signaled" is preserved on every platform.
-inline constexpr uint32_t RazaWaitObject0 = 0;
-inline constexpr uint32_t RazaWaitTimeout = 0x102;
-inline constexpr uint32_t RazaWaitFailed  = 0xFFFFFFFF;
-inline constexpr uint32_t RazaInfinite    = 0xFFFFFFFF;
-struct RazaEventImpl
-{
-	std::mutex m_oMutex;
-	std::condition_variable m_oCond;
-	bool m_bSignaled = false;
-	bool m_bManualReset = false;
-};
-using RazaEvent = RazaEventImpl*;
-inline RazaEvent RazaCreateEvent(bool bManualReset, bool bInitialState)
-{
-	RazaEventImpl* pEvent = new RazaEventImpl();
-	pEvent->m_bManualReset = bManualReset;
-	pEvent->m_bSignaled = bInitialState;
-	return pEvent;
-}
-inline void RazaSetEvent(RazaEvent hEvent)
-{
-	if ( ! hEvent ) return;
-	{
-		std::lock_guard< std::mutex > oLock( hEvent->m_oMutex );
-		hEvent->m_bSignaled = true;
-	}
-	hEvent->m_oCond.notify_all();
-}
-inline void RazaResetEvent(RazaEvent hEvent)
-{
-	if ( ! hEvent ) return;
-	std::lock_guard< std::mutex > oLock( hEvent->m_oMutex );
-	hEvent->m_bSignaled = false;
-}
-inline uint32_t RazaWaitEvent(RazaEvent hEvent, uint32_t dwTimeoutMs)
-{
-	if ( ! hEvent ) return RazaWaitFailed;
-	std::unique_lock< std::mutex > oLock( hEvent->m_oMutex );
-	auto pred = [ hEvent ] { return hEvent->m_bSignaled; };
-	if ( dwTimeoutMs == RazaInfinite )
-		hEvent->m_oCond.wait( oLock, pred );
-	else if ( ! hEvent->m_oCond.wait_for( oLock,
-		std::chrono::milliseconds( dwTimeoutMs ), pred ) )
-		return RazaWaitTimeout;
-	if ( ! hEvent->m_bManualReset )
-		hEvent->m_bSignaled = false;
-	return RazaWaitObject0;
-}
-inline void RazaCloseEvent(RazaEvent hEvent) { delete hEvent; }
 // Socket helpers: one API surface on both platforms. Only the low-level
 // non-blocking switch differs between Winsock ioctlsocket and POSIX fcntl.
 #if RAZA_POSIX_SOCKETS
@@ -631,202 +564,8 @@ inline void RazaPathRemoveExtension(wchar_t* pszPath)
 	const wchar_t* pExt = RazaPathFindExtension( pszPath );
 	if ( *pExt == L'.' ) const_cast< wchar_t* >( pExt )[ 0 ] = L'\0';
 }
-inline RazaFileHandle RazaOpenFile(const wchar_t* pszPath, int nFlags, int nMode = 0644)
-{
-	if ( ! pszPath ) return RazaInvalidFile;
-	uv_fs_t oReq = {};
-	const RazaFileHandle hFile = uv_fs_open( nullptr, &oReq,
-		RazaUtf16ToUtf8( pszPath ).c_str(), nFlags, nMode, nullptr );
-	uv_fs_req_cleanup( &oReq );
-	return hFile;
-}
-inline int RazaCloseFile(RazaFileHandle hFile)
-{
-	if ( hFile == RazaInvalidFile ) return 0;
-	uv_fs_t oReq = {};
-	const int nResult = uv_fs_close( nullptr, &oReq, hFile, nullptr );
-	uv_fs_req_cleanup( &oReq );
-	return nResult;
-}
-inline int64_t RazaReadFile(RazaFileHandle hFile, void* pBuffer, size_t nLength, int64_t nOffset)
-{
-	if ( hFile == RazaInvalidFile || nLength == 0 ) return -1;
-	uv_buf_t oBuf = uv_buf_init( static_cast< char* >( pBuffer ), static_cast< unsigned int >( nLength ) );
-	uv_fs_t oReq = {};
-	const int64_t nResult = uv_fs_read( nullptr, &oReq, hFile, &oBuf, 1, nOffset, nullptr );
-	uv_fs_req_cleanup( &oReq );
-	return nResult;
-}
-inline int64_t RazaWriteFile(RazaFileHandle hFile, const void* pBuffer, size_t nLength, int64_t nOffset)
-{
-	if ( hFile == RazaInvalidFile || nLength == 0 ) return -1;
-	uv_buf_t oBuf = uv_buf_init( static_cast< char* >( const_cast< void* >( pBuffer ) ),
-		static_cast< unsigned int >( nLength ) );
-	uv_fs_t oReq = {};
-	const int64_t nResult = uv_fs_write( nullptr, &oReq, hFile, &oBuf, 1, nOffset, nullptr );
-	uv_fs_req_cleanup( &oReq );
-	return nResult;
-}
-inline int64_t RazaGetFileSizeHandle(RazaFileHandle hFile)
-{
-	if ( hFile == RazaInvalidFile ) return -1;
-	uv_fs_t oReq = {};
-	const int nResult = uv_fs_fstat( nullptr, &oReq, hFile, nullptr );
-	const int64_t nSize = nResult < 0 ? -1 : static_cast< int64_t >( oReq.statbuf.st_size );
-	uv_fs_req_cleanup( &oReq );
-	return nSize;
-}
-inline int RazaTruncateFile(RazaFileHandle hFile, int64_t nLength)
-{
-	if ( hFile == RazaInvalidFile ) return -1;
-	uv_fs_t oReq = {};
-	const int nResult = uv_fs_ftruncate( nullptr, &oReq, hFile, nLength, nullptr );
-	uv_fs_req_cleanup( &oReq );
-	return nResult;
-}
-inline int RazaDeleteFile(const wchar_t* pszPath)
-{
-	if ( ! pszPath ) return -1;
-	uv_fs_t oReq = {};
-	const int nResult = uv_fs_unlink( nullptr, &oReq, RazaUtf16ToUtf8( pszPath ).c_str(), nullptr );
-	uv_fs_req_cleanup( &oReq );
-	return nResult;
-}
-inline int RazaRenameFile(const wchar_t* pszFrom, const wchar_t* pszTo)
-{
-	if ( ! pszFrom || ! pszTo ) return -1;
-	uv_fs_t oReq = {};
-	const int nResult = uv_fs_rename( nullptr, &oReq,
-		RazaUtf16ToUtf8( pszFrom ).c_str(), RazaUtf16ToUtf8( pszTo ).c_str(), nullptr );
-	uv_fs_req_cleanup( &oReq );
-	return nResult;
-}
 using RazaProgressRoutine = bool (*)(uint64_t nTotal, uint64_t nTransferred, void* pData);
 
-// Unified file move: uv_fs_rename when possible, chunked copy + unlink across volumes.
-inline uint32_t RazaMoveFile(const wchar_t* pszFrom, const wchar_t* pszTo,
-	RazaProgressRoutine pfnProgress = nullptr, void* pData = nullptr)
-{
-	const std::string sFrom = RazaUtf16ToUtf8( pszFrom );
-	const std::string sTo = RazaUtf16ToUtf8( pszTo );
-	uv_fs_t oReq = {};
-	int nResult = uv_fs_rename( nullptr, &oReq, sFrom.c_str(), sTo.c_str(), nullptr );
-	uv_fs_req_cleanup( &oReq );
-	if ( nResult >= 0 )
-	{
-		if ( pfnProgress )
-		{
-			RazaFileHandle hMoved = RazaOpenFile( pszTo, UV_FS_O_RDONLY );
-			const int64_t nTotal = RazaGetFileSizeHandle( hMoved );
-			RazaCloseFile( hMoved );
-			pfnProgress( nTotal > 0 ? static_cast< uint64_t >( nTotal ) : 0,
-				nTotal > 0 ? static_cast< uint64_t >( nTotal ) : 0, pData );
-		}
-		return 0;
-	}
-	if ( nResult != -UV_EXDEV )
-		return static_cast< uint32_t >( -nResult );
-
-	RazaFileHandle hSrc = RazaOpenFile( pszFrom, UV_FS_O_RDONLY );
-	if ( hSrc == RazaInvalidFile ) return static_cast< uint32_t >( -nResult );
-	const int64_t nTotal = RazaGetFileSizeHandle( hSrc );
-	RazaFileHandle hDst = RazaOpenFile( pszTo, UV_FS_O_WRONLY | UV_FS_O_CREAT | UV_FS_O_TRUNC );
-	if ( hDst == RazaInvalidFile )
-	{
-		RazaCloseFile( hSrc );
-		return static_cast< uint32_t >( -uv_translate_sys_error( errno ) );
-	}
-
-	std::vector< uint8_t > oBuf( 1024 * 1024 );
-	int64_t nCopied = 0;
-	while ( nTotal < 0 || nCopied < nTotal )
-	{
-		const size_t nWant = nTotal < 0 ? oBuf.size()
-			: static_cast< size_t >( std::min< int64_t >( oBuf.size(), nTotal - nCopied ) );
-		const int64_t nRead = RazaReadFile( hSrc, oBuf.data(), nWant, nCopied );
-		if ( nRead <= 0 ) break;
-		if ( RazaWriteFile( hDst, oBuf.data(), static_cast< size_t >( nRead ), nCopied ) != nRead )
-			break;
-		nCopied += nRead;
-		if ( pfnProgress )
-			pfnProgress( nTotal > 0 ? static_cast< uint64_t >( nTotal ) : 0,
-				static_cast< uint64_t >( nCopied ), pData );
-	}
-	RazaCloseFile( hDst );
-	RazaCloseFile( hSrc );
-	if ( nTotal >= 0 && nCopied != nTotal )
-		return static_cast< uint32_t >( UV_EIO );
-	RazaDeleteFile( pszFrom );
-	return 0;
-}
-
-// Recursive directory creation (unified replacement for SHCreateDirectoryEx).
-inline int RazaMakePath(const wchar_t* pszPath, int nMode = 0755)
-{
-	const std::string sUtf8 = RazaUtf16ToUtf8( pszPath );
-	if ( sUtf8.empty() ) return -1;
-	std::string sCur;
-	for ( size_t i = 0 ; i < sUtf8.size() ; ++i )
-	{
-		const char c = sUtf8[ i ];
-		if ( c == '/' || c == '\\' )
-		{
-			if ( ! sCur.empty() )
-			{
-				uv_fs_t oReq = {};
-				const int nRes = uv_fs_mkdir( nullptr, &oReq, sCur.c_str(), nMode, nullptr );
-				uv_fs_req_cleanup( &oReq );
-				if ( nRes < 0 && nRes != -UV_EEXIST )
-					return nRes;
-			}
-		}
-		sCur.push_back( c );
-	}
-	if ( ! sCur.empty() )
-	{
-		uv_fs_t oReq = {};
-		const int nRes = uv_fs_mkdir( nullptr, &oReq, sCur.c_str(), nMode, nullptr );
-		uv_fs_req_cleanup( &oReq );
-		if ( nRes < 0 && nRes != -UV_EEXIST )
-			return nRes;
-	}
-	return 0;
-}
-
-inline int RazaMakeDir(const wchar_t* pszPath, int nMode = 0755)
-{
-	if ( ! pszPath ) return -1;
-	uv_fs_t oReq = {};
-	const int nResult = uv_fs_mkdir( nullptr, &oReq, RazaUtf16ToUtf8( pszPath ).c_str(), nMode, nullptr );
-	uv_fs_req_cleanup( &oReq );
-	return nResult;
-}
-inline int RazaFlushFile(RazaFileHandle hFile)
-{
-	if ( hFile == RazaInvalidFile ) return -1;
-	uv_fs_t oReq = {};
-	const int nResult = uv_fs_fsync( nullptr, &oReq, hFile, nullptr );
-	uv_fs_req_cleanup( &oReq );
-	return nResult;
-}
-
-// Unified file open helpers: libuv O flags mean the same on both platforms.
-inline RazaFileHandle RazaOpenRead(const wchar_t* pszPath)
-{
-	return RazaOpenFile( pszPath, UV_FS_O_RDONLY, 0 );
-}
-inline RazaFileHandle RazaOpenWrite(const wchar_t* pszPath)
-{
-	return RazaOpenFile( pszPath, UV_FS_O_WRONLY | UV_FS_O_CREAT | UV_FS_O_TRUNC, 0644 );
-}
-inline RazaFileHandle RazaOpenReadWrite(const wchar_t* pszPath)
-{
-	return RazaOpenFile( pszPath, UV_FS_O_RDWR | UV_FS_O_CREAT, 0644 );
-}
-inline bool RazaMoveFileReplace(const wchar_t* pszFrom, const wchar_t* pszTo)
-{
-	return RazaMoveFile( pszFrom, pszTo ) == 0;
-}
 inline void RazaSleep(uint32_t dwMilliseconds)
 {
 	if ( dwMilliseconds == 0 ) std::this_thread::yield();
@@ -1136,10 +875,6 @@ inline void RazaGetSystemTime(SYSTEMTIME* pSt)
 	FILETIME ft = {};
 	RazaGetSystemTimeAsFileTime( &ft );
 	RazaFileTimeToSystemTime( &ft, pSt );
-}
-inline void RazaGetLocalTime(SYSTEMTIME* pSt)
-{
-	RazaGetSystemTime( pSt );
 }
 inline uint32_t RazaGetLastError()
 {
@@ -1528,10 +1263,10 @@ private:
 
 std::wstring GetErrorString(uint32_t dwError);
 
-inline void VerifyFileAccess(RazaFileHandle hFile, const wchar_t* pszFile)
+inline void VerifyFileAccess(uv_file hFile, const wchar_t* pszFile)
 {
 #ifdef _DEBUG
-	if ( hFile == RazaInvalidFile )
+	if ( hFile == -1 )
 		wprintf( L"File error \"%s\": %s", pszFile,
 			RazaUtf8ToUtf16( uv_strerror( uv_translate_sys_error( errno ) ) ).c_str() );
 #else

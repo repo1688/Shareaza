@@ -77,7 +77,7 @@ private:
 	uint64_t					m_nLastCall;		// uv_hrtime() nanoseconds
 	QWORD						m_nReaded;			// (bytes)
 	int64_t						m_nElapsed;			// (mks)
-	RazaEvent						m_oSkip;			// Request to skip hashing file
+	std::atomic<bool>				m_bSkip{ false };	// Request to skip hashing file
 
 	void		Remove(uint32_t nIndex);				// Remove file from list
 	void		Skip(uint32_t nIndex);					// Move file to the end of list
@@ -85,14 +85,14 @@ private:
 	// Returns 0 if no file available, sets m_sPath to current file and m_bThread to false if no files left.
 	uint32_t		GetNextFileToHash();
 	void		OnRun();
-	bool		HashFile(const wchar_t* szPath, RazaFileHandle hFile);
-	bool		DetectVirtualFile(const wchar_t* szPath, RazaFileHandle hFile, QWORD& nOffset, QWORD& nLength);
-	bool		DetectVirtualLAME(HANDLE hFile, QWORD& nOffset, QWORD& nLength);
-	bool		DetectVirtualAPEHeader(HANDLE hFile, QWORD& nOffset, QWORD& nLength);
-	bool		DetectVirtualAPEFooter(HANDLE hFile, QWORD& nOffset, QWORD& nLength);
-	bool		DetectVirtualLyrics(HANDLE hFile, QWORD& nOffset, QWORD& nLength);
+	bool		HashFile(const wchar_t* szPath, uv_file hFile);
+	bool		DetectVirtualFile(const wchar_t* szPath, uv_file hFile, QWORD& nOffset, QWORD& nLength);
+	bool		DetectVirtualLAME(uv_file hFile, QWORD& nOffset, QWORD& nLength);
+	bool		DetectVirtualAPEHeader(uv_file hFile, QWORD& nOffset, QWORD& nLength);
+	bool		DetectVirtualAPEFooter(uv_file hFile, QWORD& nOffset, QWORD& nLength);
+	bool		DetectVirtualLyrics(uv_file hFile, QWORD& nOffset, QWORD& nLength);
 
-	inline bool	IsSkipped() { return RazaWaitEvent( m_oSkip, 0 ) != RazaWaitTimeout; }
+	inline bool	IsSkipped() { return m_bSkip.load( std::memory_order_acquire ); }
 
 	inline int32_t	GetVbrHeaderOffset(int32_t nId, int32_t nMode)
 	{
@@ -124,7 +124,6 @@ public:
 	inline void Wait() throw() { m_oThread.Wait(); }
 	inline bool Wakeup() throw() { return m_oThread.Wakeup(); }
 	inline void Doze(uint32_t dwTimeout) throw() { m_oThread.Doze( dwTimeout ); }
-	inline HANDLE GetWakeupEvent() const throw() { return m_oThread.GetWakeupEvent(); }
 	inline bool IsThreadEnabled(uint32_t dwTimeout = 0) const throw() { return m_oThread.IsThreadEnabled( dwTimeout ); }
 	inline bool IsThreadAlive() const throw() { return m_oThread.IsThreadAlive(); }
 	inline void Exit() throw() { m_oThread.Exit(); }
