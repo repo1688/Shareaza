@@ -90,7 +90,7 @@ namespace
 
 	// Apply a matched rule and return TRUE when it decided the verdict.
 
-	BOOL EvaluateRule(CSecureRule* pRule, uint32_t tNow, BOOL bPenalty, BOOL& bDenied)
+	bool EvaluateRule(CSecureRule* pRule, uint32_t tNow, bool bPenalty, bool& bDenied)
 
 	{
 
@@ -112,9 +112,9 @@ namespace
 
 		{
 
-			bDenied = FALSE;
+			bDenied = false;
 
-			return TRUE;
+			return true;
 
 		}
 
@@ -122,13 +122,13 @@ namespace
 
 		{
 
-			bDenied = TRUE;
+			bDenied = true;
 
-			return TRUE;
+			return true;
 
 		}
 
-		return FALSE;
+		return false;
 
 	}
 
@@ -142,7 +142,7 @@ CSecurity::CSecurity()
 
 {
 
-	m_bDenyPolicy = FALSE;
+	m_bDenyPolicy = false;
 
 }
 
@@ -158,7 +158,7 @@ CSecurity::~CSecurity()
 
 // CSecurity rule access
 
-INT_PTR CSecurity::GetCount() const
+intptr_t CSecurity::GetCount() const
 
 {
 
@@ -166,17 +166,17 @@ INT_PTR CSecurity::GetCount() const
 
 }
 
-BOOL CSecurity::Check(CSecureRule* pRule) const
+bool CSecurity::Check(CSecureRule* pRule) const
 
 {
 
 	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
-	return pRule != NULL && GetGUID( pRule->m_pGUID ) != NULL;
+	return pRule != nullptr && GetGUID( pRule->m_pGUID ) != nullptr;
 
 }
 
-CSecureRule* CSecurity::GetGUID(const GUID& pGUID) const
+CSecureRule* CSecurity::GetGUID(const Hashes::Guid& pGUID) const
 
 {
 
@@ -198,7 +198,7 @@ CSecureRule* CSecurity::GetGUID(const GUID& pGUID) const
 
 	}
 
-	return NULL;
+	return nullptr;
 
 }
 
@@ -336,7 +336,7 @@ void CSecurity::Add(CSecureRule* pRule)
 
 			CSecureRule* pExistingRule = GetGUID( pRule->m_pGUID );
 
-			if ( pExistingRule == NULL )
+			if ( pExistingRule == nullptr )
 
 			{
 
@@ -456,13 +456,13 @@ void CSecurity::Clear()
 
 // CSecurity ban
 
-void CSecurity::Ban(const CShareazaFile* pFile, int32_t nBanLength, BOOL bMessage, const wchar_t* szComment)
+void CSecurity::Ban(const CShareazaFile* pFile, int32_t nBanLength, bool bMessage, const wchar_t* szComment)
 
 {
 
 	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
-	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
+	uint32_t tNow = static_cast< uint32_t >( time( nullptr ) );
 
 	ExpireRules( m_pRules, tNow );
 
@@ -532,13 +532,13 @@ ApplyBanLength( pRule, nBanLength, tNow );
 
 }
 
-void CSecurity::Ban(const in_addr* pAddress, int32_t nBanLength, BOOL bMessage, const wchar_t* szComment)
+void CSecurity::Ban(const in_addr* pAddress, int32_t nBanLength, bool bMessage, const wchar_t* szComment)
 
 {
 
 	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
-	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
+	uint32_t tNow = static_cast< uint32_t >( time( nullptr ) );
 
 	CAddressRuleMap::const_iterator i = m_pIPRules.find( *(uint32_t*)pAddress );
 
@@ -598,13 +598,13 @@ ApplyBanLength( pIPRule, nBanLength, tNow );
 
 }
 
-void CSecurity::Ban(const in6_addr* pAddress, int32_t nBanLength, BOOL bMessage, const wchar_t* szComment)
+void CSecurity::Ban(const in6_addr* pAddress, int32_t nBanLength, bool bMessage, const wchar_t* szComment)
 
 {
 
 	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
-	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
+	uint32_t tNow = static_cast< uint32_t >( time( nullptr ) );
 
 	CAddressIPv6RuleMap::const_iterator i = m_pIPv6Rules.find( *pAddress );
 
@@ -674,9 +674,9 @@ bool CSecurity::Complain(const in_addr* pAddress, int32_t nBanLength, int32_t nE
 
 	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
-	uint32_t nNow = static_cast< uint32_t >( time( NULL ) );
+	uint32_t nNow = static_cast< uint32_t >( time( nullptr ) );
 
-	CComplain* pComplain = NULL;
+	CComplain* pComplain = nullptr;
 
 	auto itC = m_Complains.find( pAddress->s_addr );
 
@@ -740,13 +740,13 @@ bool CSecurity::Complain(const in_addr* pAddress, int32_t nBanLength, int32_t nE
 
 // CSecurity access check
 
-BOOL CSecurity::IsDenied(const in_addr* pAddress)
+bool CSecurity::IsDenied(const in_addr* pAddress)
 
 {
 
 	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
-	uint32_t nNow = static_cast< uint32_t >( time( NULL ) );
+	uint32_t nNow = static_cast< uint32_t >( time( nullptr ) );
 
 	// First check the fast IP lookup map.
 
@@ -782,11 +782,11 @@ BOOL CSecurity::IsDenied(const in_addr* pAddress)
 
 			if ( pIPRule->m_nAction == CSecureRule::srAccept )
 
-				return FALSE;
+				return false;
 
 			else if ( pIPRule->m_nAction == CSecureRule::srDeny )
 
-				return TRUE;
+				return true;
 
 		}
 
@@ -802,7 +802,7 @@ BOOL CSecurity::IsDenied(const in_addr* pAddress)
 
 	// Third, check whether the IP is still stored in one of the old rules or the IP range blocking rules.
 
-	BOOL bDenied = FALSE;
+	bool bDenied = false;
 
 	ExpireRules( m_pRules, nNow );
 
@@ -810,7 +810,7 @@ BOOL CSecurity::IsDenied(const in_addr* pAddress)
 
 	{
 
-		if ( pRule->Match( pAddress ) && EvaluateRule( pRule, nNow, TRUE, bDenied ) )
+		if ( pRule->Match( pAddress ) && EvaluateRule( pRule, nNow, true, bDenied ) )
 
 			return bDenied;
 
@@ -826,13 +826,13 @@ BOOL CSecurity::IsDenied(const in_addr* pAddress)
 
 }
 
-BOOL CSecurity::IsDenied(const in6_addr* pAddress)
+bool CSecurity::IsDenied(const in6_addr* pAddress)
 
 {
 
 	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
-	uint32_t nNow = static_cast< uint32_t >( time( NULL ) );
+	uint32_t nNow = static_cast< uint32_t >( time( nullptr ) );
 
 	// First check the fast IP lookup map.
 
@@ -868,11 +868,11 @@ BOOL CSecurity::IsDenied(const in6_addr* pAddress)
 
 			if ( pIPRule->m_nAction == CSecureRule::srAccept )
 
-				return FALSE;
+				return false;
 
 			else if ( pIPRule->m_nAction == CSecureRule::srDeny )
 
-				return TRUE;
+				return true;
 
 		}
 
@@ -888,7 +888,7 @@ BOOL CSecurity::IsDenied(const in6_addr* pAddress)
 
 	// Third, check whether the IP is still stored in one of the old rules or the IP range blocking rules.
 
-	BOOL bDenied = FALSE;
+	bool bDenied = false;
 
 	ExpireRules( m_pRules, nNow );
 
@@ -896,7 +896,7 @@ BOOL CSecurity::IsDenied(const in6_addr* pAddress)
 
 	{
 
-		if ( pRule->Match( pAddress ) && EvaluateRule( pRule, nNow, TRUE, bDenied ) )
+		if ( pRule->Match( pAddress ) && EvaluateRule( pRule, nNow, true, bDenied ) )
 
 			return bDenied;
 
@@ -906,19 +906,19 @@ BOOL CSecurity::IsDenied(const in6_addr* pAddress)
 
 	m_CacheIPv6.insert( *pAddress );
 
-	return FALSE;
+	return false;
 
 }
 
-BOOL CSecurity::IsDenied(const wchar_t* pszContent)
+bool CSecurity::IsDenied(const wchar_t* pszContent)
 
 {
 
 	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
-	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
+	uint32_t tNow = static_cast< uint32_t >( time( nullptr ) );
 
-	BOOL bDenied = FALSE;
+	bool bDenied = false;
 
 	ExpireRules( m_pRules, tNow );
 
@@ -926,7 +926,7 @@ BOOL CSecurity::IsDenied(const wchar_t* pszContent)
 
 	{
 
-		if ( pRule->Match( pszContent ) && EvaluateRule( pRule, tNow, TRUE, bDenied ) )
+		if ( pRule->Match( pszContent ) && EvaluateRule( pRule, tNow, true, bDenied ) )
 
 			return bDenied;
 
@@ -940,15 +940,15 @@ BOOL CSecurity::IsDenied(const wchar_t* pszContent)
 
 // CSecurity check file size, hash
 
-BOOL CSecurity::IsDenied(const CShareazaFile* pFile)
+bool CSecurity::IsDenied(const CShareazaFile* pFile)
 
 {
 
 	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
-	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
+	uint32_t tNow = static_cast< uint32_t >( time( nullptr ) );
 
-	BOOL bDenied = FALSE;
+	bool bDenied = false;
 
 	ExpireRules( m_pRules, tNow );
 
@@ -956,7 +956,7 @@ BOOL CSecurity::IsDenied(const CShareazaFile* pFile)
 
 	{
 
-		if ( pRule->Match( pFile ) && EvaluateRule( pRule, tNow, TRUE, bDenied ) )
+		if ( pRule->Match( pFile ) && EvaluateRule( pRule, tNow, true, bDenied ) )
 
 			return bDenied;
 
@@ -966,15 +966,15 @@ BOOL CSecurity::IsDenied(const CShareazaFile* pFile)
 
 }
 
-BOOL CSecurity::IsDenied(const CQuerySearch* pQuery, const std::wstring& strContent)
+bool CSecurity::IsDenied(const CQuerySearch* pQuery, const std::wstring& strContent)
 
 {
 
 	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
-	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
+	uint32_t tNow = static_cast< uint32_t >( time( nullptr ) );
 
-	BOOL bDenied = FALSE;
+	bool bDenied = false;
 
 	ExpireRules( m_pRules, tNow );
 
@@ -982,7 +982,7 @@ BOOL CSecurity::IsDenied(const CQuerySearch* pQuery, const std::wstring& strCont
 
 	{
 
-		if ( pRule->Match( pQuery, strContent ) && EvaluateRule( pRule, tNow, FALSE, bDenied ) )
+		if ( pRule->Match( pQuery, strContent ) && EvaluateRule( pRule, tNow, false, bDenied ) )
 
 			return bDenied;
 
@@ -1000,7 +1000,7 @@ BOOL CSecurity::IsDenied(const CQuerySearch* pQuery, const std::wstring& strCont
 
 // CSecurity load and save
 
-BOOL CSecurity::Load()
+bool CSecurity::Load()
 
 {
 
@@ -1014,7 +1014,7 @@ BOOL CSecurity::Load()
 
 		tinyxml2::XMLDocument* pDoc = LoadXMLDocument( strFile );
 
-		if ( pDoc != NULL )
+		if ( pDoc != nullptr )
 
 		{
 
@@ -1038,9 +1038,9 @@ BOOL CSecurity::Load()
 
 			delete pDoc;
 
-		pDoc = NULL;
+		pDoc = nullptr;
 
-			return bLoaded ? TRUE : FALSE;
+			return bLoaded ? true : false;
 
 		}
 
@@ -1048,11 +1048,11 @@ BOOL CSecurity::Load()
 
 	// Not valid XML
 
-	return FALSE;
+	return false;
 
 }
 
-BOOL CSecurity::Save()
+bool CSecurity::Save()
 
 {
 
@@ -1086,7 +1086,7 @@ BOOL CSecurity::Save()
 
 		{ uv_fs_t oFs76 = {}; if ( strTemp.c_str() ) { uv_fs_unlink( nullptr, &oFs76, RazaUtf16ToUtf8( strTemp.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFs76 ); } }
 
-		return FALSE;
+		return false;
 
 	}
 
@@ -1096,7 +1096,7 @@ BOOL CSecurity::Save()
 
 		{ uv_fs_t oFs77 = {}; if ( strTemp.c_str() ) { uv_fs_unlink( nullptr, &oFs77, RazaUtf16ToUtf8( strTemp.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFs77 ); } }
 
-		return FALSE;
+		return false;
 
 	}
 
@@ -1106,11 +1106,11 @@ BOOL CSecurity::Save()
 
 		{ uv_fs_t oFs78 = {}; if ( strTemp.c_str() ) { uv_fs_unlink( nullptr, &oFs78, RazaUtf16ToUtf8( strTemp.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFs78 ); } }
 
-		return FALSE;
+		return false;
 
 	}
 
-	return TRUE;
+	return true;
 
 }
 
@@ -1120,11 +1120,11 @@ BOOL CSecurity::Save()
 
 const wchar_t* CSecurity::xmlns = L"http://www.shareaza.com/schemas/Security.xsd";
 
-CXMLElement* CSecurity::ToXML(BOOL bRules)
+CXMLElement* CSecurity::ToXML(bool bRules)
 
 {
 
-	CXMLElement* pXML = new CXMLElement( NULL, L"security" );
+	CXMLElement* pXML = new CXMLElement( nullptr, L"security" );
 
 	pXML->AddAttribute( L"xmlns", CSecurity::xmlns );
 
@@ -1154,11 +1154,11 @@ CXMLElement* CSecurity::ToXML(BOOL bRules)
 
 }
 
-BOOL CSecurity::FromXML(CXMLElement* pXML)
+bool CSecurity::FromXML(CXMLElement* pXML)
 
 {
 
-	if ( ! pXML->IsNamed( L"security" ) ) return FALSE;
+	if ( ! pXML->IsNamed( L"security" ) ) return false;
 
 	int32_t nCount = 0;
 
@@ -1174,25 +1174,25 @@ BOOL CSecurity::FromXML(CXMLElement* pXML)
 
 			std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
-			CSecureRule* pRule	= NULL;
+			CSecureRule* pRule	= nullptr;
 
 			std::wstring strGUID		= pElement->GetAttributeValue( L"guid" );
 
-			BOOL bExisting		= FALSE;
+			bool bExisting		= false;
 
-			GUID pGUID;
+			Hashes::Guid pGUID;
 
-			if ( Hashes::fromGuid( strGUID.c_str(), &pGUID ) )
+			if ( Hashes::fromGuid( &pGUID[ 0 ], strGUID.c_str() ) )
 
 			{
 
-				if ( ( pRule = GetGUID( pGUID ) ) != NULL ) bExisting = TRUE;
+				if ( ( pRule = GetGUID( pGUID ) ) != nullptr ) bExisting = true;
 
-				if ( pRule == NULL )
+				if ( pRule == nullptr )
 
 				{
 
-					pRule = new CSecureRule( FALSE );
+					pRule = new CSecureRule( false );
 
 					pRule->m_pGUID = pGUID;
 
@@ -1264,7 +1264,7 @@ BOOL CSecurity::FromXML(CXMLElement* pXML)
 
 // CSecurity import
 
-BOOL CSecurity::Import(const wchar_t* pszFile)
+bool CSecurity::Import(const wchar_t* pszFile)
 
 {
 
@@ -1273,7 +1273,7 @@ BOOL CSecurity::Import(const wchar_t* pszFile)
 	uv_file hFile;
 	{ uv_fs_t oFs79 = {}; hFile = uv_fs_open( nullptr, &oFs79, RazaUtf16ToUtf8( pszFile ).c_str(), UV_FS_O_RDONLY, 0, nullptr ); uv_fs_req_cleanup( &oFs79 ); }
 
-	if ( hFile == -1 ) return FALSE;
+	if ( hFile == -1 ) return false;
 
 	int64_t nSize;
 	{ uv_fs_t oFs80 = {}; const int nRes80 = uv_fs_fstat( nullptr, &oFs80, hFile, nullptr ); nSize = nRes80 < 0 ? -1 : static_cast< int64_t >( oFs80.statbuf.st_size ); uv_fs_req_cleanup( &oFs80 ); }
@@ -1293,11 +1293,11 @@ BOOL CSecurity::Import(const wchar_t* pszFile)
 
 	{ uv_fs_t oFs82 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs82, hFile, nullptr ); uv_fs_req_cleanup( &oFs82 ); } }
 
-	CXMLElement* pXML = CXMLElement::FromBytes( pBuffer.m_pBuffer, pBuffer.m_nLength, TRUE );
+	CXMLElement* pXML = CXMLElement::FromBytes( pBuffer.m_pBuffer, pBuffer.m_nLength, true );
 
-	BOOL bResult = FALSE;
+	bool bResult = false;
 
-	if ( pXML != NULL )
+	if ( pXML != nullptr )
 
 	{
 
@@ -1355,7 +1355,7 @@ BOOL CSecurity::Import(const wchar_t* pszFile)
 
 				}
 
-				bResult = TRUE;
+				bResult = true;
 
 			}
 
@@ -1379,13 +1379,13 @@ BOOL CSecurity::Import(const wchar_t* pszFile)
 
 }
 
-BOOL CSecurity::IsClientBad(const std::wstring& sUserAgent) const
+bool CSecurity::IsClientBad(const std::wstring& sUserAgent) const
 
 {
 
 	// No user agent- assume bad
 
-	if ( sUserAgent.empty() )							return TRUE; // They allowed to connect but no searches were performed
+	if ( sUserAgent.empty() )							return true; // They allowed to connect but no searches were performed
 
 	// Bad/unapproved versions of Shareaza
 
@@ -1397,29 +1397,29 @@ BOOL CSecurity::IsClientBad(const std::wstring& sUserAgent) const
 
 		szVersion += 8;
 
-		if ( StrIStr( szVersion, L" 0." ) )			return TRUE;
+		if ( StrIStr( szVersion, L" 0." ) )			return true;
 
-		if ( StrIStr( szVersion, L" 1." ) )			return TRUE;	// There can be some 1.x versions of the real Shareaza but most are fakes
+		if ( StrIStr( szVersion, L" 1." ) )			return true;	// There can be some 1.x versions of the real Shareaza but most are fakes
 
-		if ( StrIStr( szVersion, L" 2.0" ) )		return TRUE;	// There is also a Shareaza rip-off that identify as Shareaza 2.0.0.0 (The real Shareaza 2.0.0.0 is so old and bad)
+		if ( StrIStr( szVersion, L" 2.0" ) )		return true;	// There is also a Shareaza rip-off that identify as Shareaza 2.0.0.0 (The real Shareaza 2.0.0.0 is so old and bad)
 
-		if ( StrIStr( szVersion, L" 3.0" ) )		return TRUE;
+		if ( StrIStr( szVersion, L" 3.0" ) )		return true;
 
-		if ( StrIStr( szVersion, L" 3.1" ) )		return TRUE;
+		if ( StrIStr( szVersion, L" 3.1" ) )		return true;
 
-		if ( StrIStr( szVersion, L" 3.2" ) )		return TRUE;
+		if ( StrIStr( szVersion, L" 3.2" ) )		return true;
 
-		if ( StrIStr( szVersion, L" 3.3" ) )		return TRUE;
+		if ( StrIStr( szVersion, L" 3.3" ) )		return true;
 
-		if ( StrIStr( szVersion, L" 3.4" ) )		return TRUE;
+		if ( StrIStr( szVersion, L" 3.4" ) )		return true;
 
-		if ( StrIStr( szVersion, L" 6." ) )			return TRUE;
+		if ( StrIStr( szVersion, L" 6." ) )			return true;
 
-		if ( StrIStr( szVersion, L" 7." ) )			return TRUE;
+		if ( StrIStr( szVersion, L" 7." ) )			return true;
 
-		if ( StrIStr( szVersion, L" pro" ) )		return TRUE;
+		if ( StrIStr( szVersion, L" pro" ) )		return true;
 
-		return FALSE;
+		return false;
 
 	}
 
@@ -1429,7 +1429,7 @@ BOOL CSecurity::IsClientBad(const std::wstring& sUserAgent) const
 
 	{
 
-		return FALSE;
+		return false;
 
 	}
 
@@ -1443,11 +1443,11 @@ BOOL CSecurity::IsClientBad(const std::wstring& sUserAgent) const
 
 		szVersion += 7;
 
-		if ( StrIStr( szVersion, L" 1." ) )			return TRUE;
+		if ( StrIStr( szVersion, L" 1." ) )			return true;
 
-		if ( StrIStr( szVersion, L" 0." ) )			return TRUE;
+		if ( StrIStr( szVersion, L" 0." ) )			return true;
 
-		return FALSE;
+		return false;
 
 	}
 
@@ -1459,47 +1459,47 @@ BOOL CSecurity::IsClientBad(const std::wstring& sUserAgent) const
 
 		szVersion += 9;
 
-		if ( StrIStr( szVersion, L" Lite" ) )		return TRUE;
+		if ( StrIStr( szVersion, L" Lite" ) )		return true;
 
-		if ( StrIStr( szVersion, L" Pro" ) )		return TRUE;
+		if ( StrIStr( szVersion, L" Pro" ) )		return true;
 
-		if ( StrIStr( szVersion, L" MP3" ) ) 		return TRUE;	// GPL breaker
+		if ( StrIStr( szVersion, L" MP3" ) ) 		return true;	// GPL breaker
 
-		if ( StrIStr( szVersion, L" Music" ) ) 		return TRUE;	// GPL breaker
+		if ( StrIStr( szVersion, L" Music" ) ) 		return true;	// GPL breaker
 
-		if ( StrIStr( szVersion, L" 6." ) ) 		return TRUE;	// iMesh
+		if ( StrIStr( szVersion, L" 6." ) ) 		return true;	// iMesh
 
-		return FALSE;
+		return false;
 
 	}
 
 	// iMesh
 
-	if ( StrIStr( sUserAgent.c_str(), L"iMesh" ) )						return TRUE;
+	if ( StrIStr( sUserAgent.c_str(), L"iMesh" ) )						return true;
 
 	// Identified Shareaza Leecher Mod
 
-	if ( StrIStr( sUserAgent.c_str(), L"eMule mod (4)" ) )				return TRUE;
+	if ( StrIStr( sUserAgent.c_str(), L"eMule mod (4)" ) )				return true;
 
 	// Fildelarprogram
 
-	if ( StrIStr( sUserAgent.c_str(), L"Fildelarprogram" ) )			return TRUE;
+	if ( StrIStr( sUserAgent.c_str(), L"Fildelarprogram" ) )			return true;
 
 	// Trilix
 
-	if ( StrIStr( sUserAgent.c_str(), L"Trilix" ) )						return TRUE;
+	if ( StrIStr( sUserAgent.c_str(), L"Trilix" ) )						return true;
 
 	// Gnutella Turbo (Look into this client some more)
 
-	if ( StrIStr( sUserAgent.c_str(), L"Gnutella Turbo" ) )				return TRUE;
+	if ( StrIStr( sUserAgent.c_str(), L"Gnutella Turbo" ) )				return true;
 
 	// Mastermax File Sharing
 
-	if ( StrIStr( sUserAgent.c_str(), L"Mastermax File Sharing" ) )		return TRUE;
+	if ( StrIStr( sUserAgent.c_str(), L"Mastermax File Sharing" ) )		return true;
 
 	// Fastload.TV
 
-	if ( StrIStr( sUserAgent.c_str(), L"Fastload.TV" ) )				return TRUE;
+	if ( StrIStr( sUserAgent.c_str(), L"Fastload.TV" ) )				return true;
 
 	// GPL breakers- Clients violating the GPL
 
@@ -1507,43 +1507,43 @@ BOOL CSecurity::IsClientBad(const std::wstring& sUserAgent) const
 
 	// Some other breakers outside the list
 
-	if ( StrIStr( sUserAgent.c_str(), L"K-Lite" ) )						return TRUE; // Is it bad?
+	if ( StrIStr( sUserAgent.c_str(), L"K-Lite" ) )						return true; // Is it bad?
 
-	if ( StrIStr( sUserAgent.c_str(), L"SlingerX" ) )					return TRUE; // Rip-off with bad tweaks
+	if ( StrIStr( sUserAgent.c_str(), L"SlingerX" ) )					return true; // Rip-off with bad tweaks
 
-	if ( StrIStr( sUserAgent.c_str(), L"C -3.0.1" ) )					return TRUE;
+	if ( StrIStr( sUserAgent.c_str(), L"C -3.0.1" ) )					return true;
 
-	if ( StrIStr( sUserAgent.c_str(), L"vagaa" ) )						return TRUE; // Not clear why it's bad
+	if ( StrIStr( sUserAgent.c_str(), L"vagaa" ) )						return true; // Not clear why it's bad
 
-	if ( StrIStr( sUserAgent.c_str(), L"mxie" ) )						return TRUE; // Leechers, do not allow to connect
+	if ( StrIStr( sUserAgent.c_str(), L"mxie" ) )						return true; // Leechers, do not allow to connect
 
-	if ( StrIStr( sUserAgent.c_str(), L"WinMX" ) )						return TRUE;
+	if ( StrIStr( sUserAgent.c_str(), L"WinMX" ) )						return true;
 
-	if ( StrIStr( sUserAgent.c_str(), L"eTomi" ) )						return TRUE; // outdated rip-off
+	if ( StrIStr( sUserAgent.c_str(), L"eTomi" ) )						return true; // outdated rip-off
 
 	// Unknown- Assume OK
 
-	return FALSE;
+	return false;
 
 }
 
-BOOL CSecurity::IsClientBanned(const std::wstring& sUserAgent)
+bool CSecurity::IsClientBanned(const std::wstring& sUserAgent)
 
 {
 
 	// No user agent- assume OK
 
-	if ( sUserAgent.empty() )										return FALSE;
+	if ( sUserAgent.empty() )										return false;
 
 	// i2hub - leecher client. (Tested, does not upload)
 
-	if ( StrIStr( sUserAgent.c_str(), L"i2hub 2.0" ) )					return TRUE;
+	if ( StrIStr( sUserAgent.c_str(), L"i2hub 2.0" ) )					return true;
 
 	// foxy - leecher client. (Tested, does not upload)
 
 	// having something like Authentication which is not defined on specification
 
-	if ( StrIStr( sUserAgent.c_str(), L"foxy" ) )						return TRUE;
+	if ( StrIStr( sUserAgent.c_str(), L"foxy" ) )						return true;
 
 	// Check by content filter
 
@@ -1553,13 +1553,13 @@ BOOL CSecurity::IsClientBanned(const std::wstring& sUserAgent)
 
 }
 
-BOOL CSecurity::IsAgentBlocked(const std::wstring& sUserAgent) const
+bool CSecurity::IsAgentBlocked(const std::wstring& sUserAgent) const
 
 {
 
 	// The remote computer didn't send a "User-Agent", or it sent whitespace
 
-	if ( sUserAgent.empty() )										return TRUE;
+	if ( sUserAgent.empty() )										return true;
 
 	// Loop through the list of programs to block
 
@@ -1569,17 +1569,17 @@ BOOL CSecurity::IsAgentBlocked(const std::wstring& sUserAgent) const
 
 	{
 
-		if ( StrIStr( sUserAgent.c_str(), (*i).c_str() ) )							return TRUE;
+		if ( StrIStr( sUserAgent.c_str(), (*i).c_str() ) )							return true;
 
 	}
 
 	// Allow it
 
-	return FALSE;
+	return false;
 
 }
 
-BOOL CSecurity::IsVendorBlocked(const std::wstring& sVendor) const
+bool CSecurity::IsVendorBlocked(const std::wstring& sVendor) const
 
 {
 
@@ -1587,11 +1587,11 @@ BOOL CSecurity::IsVendorBlocked(const std::wstring& sVendor) const
 
 	// having something like Authentication which is not defined on specification
 
-	if ( StrIStr( sVendor.c_str(), L"foxy" ) )							return TRUE;
+	if ( StrIStr( sVendor.c_str(), L"foxy" ) )							return true;
 
 	// Allow it
 
-	return FALSE;
+	return false;
 
 }
 
@@ -1695,9 +1695,7 @@ static void SecureRuleToXML(const CSecureRule* pRule, tinyxml2::XMLElement* pPar
 
 	(pNode)->SetAttribute( "ever", (uint32_t)pRule->m_nEver );
 
-	const GUID& guid = pRule->m_pGUID;
-
-	{ std::string strVal = Conv::Utf8( std::wstring( Hashes::toGuid( (const uint8_t*)&guid ) ) ); if ( !strVal.empty() ) (pNode)->SetAttribute( "guid", strVal.c_str() ); };
+	{ std::string strVal = Conv::Utf8( Hashes::toGuid( &pRule->m_pGUID[ 0 ] ) ); if ( !strVal.empty() ) (pNode)->SetAttribute( "guid", strVal.c_str() ); };
 
 }
 
@@ -1783,7 +1781,7 @@ static bool SecureRuleFromXML(const tinyxml2::XMLElement* pNode, CSecureRule* pR
 
 		pRule->SetContentWords( Conv::Wide( (pNode)->Attribute( "content" ) ) );
 
-		if ( pRule->m_pContent == NULL )
+		if ( pRule->m_pContent == nullptr )
 
 			return false;
 
@@ -1819,9 +1817,9 @@ static bool SecureRuleFromXML(const tinyxml2::XMLElement* pNode, CSecureRule* pR
 
 	pRule->m_nEver = (uint32_t)(pNode)->UnsignedAttribute( "ever" );
 
-	if ( ! Hashes::fromGuid( Conv::Wide( (pNode)->Attribute( "guid" ) ).c_str(), &pRule->m_pGUID ) )
+	if ( ! Hashes::fromGuid( &pRule->m_pGUID[ 0 ], Conv::Wide( (pNode)->Attribute( "guid" ) ).c_str() ) )
 
-		ShareazaCreateGuid( &pRule->m_pGUID );
+		ShareazaCreateGuid( &pRule->m_pGUID[ 0 ] );
 
 	pRule->MaskFix();
 
@@ -1833,7 +1831,7 @@ void CSecurity::ToXML(tinyxml2::XMLElement* pNode)
 
 {
 
-	(pNode)->SetAttribute( "denyPolicy", m_bDenyPolicy != FALSE );
+	(pNode)->SetAttribute( "denyPolicy", m_bDenyPolicy != false );
 
 	for ( CSecureRule* pRule : m_pRules )
 
@@ -1853,7 +1851,7 @@ bool CSecurity::FromXML(const tinyxml2::XMLElement* pNode)
 
 {
 
-	if ( pNode == NULL || strcmp( pNode->Name(), "security" ) != 0 )
+	if ( pNode == nullptr || strcmp( pNode->Name(), "security" ) != 0 )
 
 		return false;
 
@@ -1861,17 +1859,17 @@ bool CSecurity::FromXML(const tinyxml2::XMLElement* pNode)
 
 	Clear();
 
-	m_bDenyPolicy = (pNode)->BoolAttribute( "denyPolicy", false ) ? TRUE : FALSE;
+	m_bDenyPolicy = (pNode)->BoolAttribute( "denyPolicy", false ) ? true : false;
 
-	uint32_t nNow = static_cast< uint32_t >( time( NULL ) );
+	uint32_t nNow = static_cast< uint32_t >( time( nullptr ) );
 
 	for ( const tinyxml2::XMLElement* pRuleElem = pNode->FirstChildElement( "rule" ) ;
 
-		pRuleElem != NULL ; pRuleElem = pRuleElem->NextSiblingElement( "rule" ) )
+		pRuleElem != nullptr ; pRuleElem = pRuleElem->NextSiblingElement( "rule" ) )
 
 	{
 
-		CSecureRule* pRule = new CSecureRule( FALSE );
+		CSecureRule* pRule = new CSecureRule( false );
 
 		if ( ! SecureRuleFromXML( pRuleElem, pRule ) )
 
@@ -1883,7 +1881,7 @@ bool CSecurity::FromXML(const tinyxml2::XMLElement* pNode)
 
 		}
 
-		if ( ! pRule->IsExpired( nNow, TRUE ) )
+		if ( ! pRule->IsExpired( nNow, true ) )
 
 		{
 
@@ -1917,7 +1915,7 @@ bool CSecurity::FromXML(const tinyxml2::XMLElement* pNode)
 
 			}
 
-			pRule = NULL;	// Ownership transferred to the rule tables
+			pRule = nullptr;	// Ownership transferred to the rule tables
 
 		}
 

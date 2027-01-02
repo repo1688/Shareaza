@@ -38,7 +38,7 @@ void CNeighboursWithED2K::OnRun()
 
 void CNeighboursWithED2K::RunGlobalStatsRequests()
 {
-	uint32_t tSecs	= static_cast< uint32_t >( time( NULL ) );
+	uint32_t tSecs	= static_cast< uint32_t >( time( nullptr ) );
 
 	std::lock_guard< decltype(HostCache.eDonkey.m_pSection) > oLock( HostCache.eDonkey.m_pSection );
 
@@ -92,7 +92,7 @@ CEDNeighbour* CNeighboursWithED2K::GetDonkeyServer() const
 	}
 
 	// We couldn't find a connected eDonkey2000 computer that we've finished the handshake with and that has a client ID
-	return NULL;
+	return nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -144,21 +144,21 @@ void CNeighboursWithED2K::SendDonkeyDownload(const CDownloadWithTiger* pDownload
 // Takes a client ID (do), the IP address of an eDonkey2000 computer we're connected to, nServerPort unused (do)
 // Finds the computer we're connected to with that IP address, and sends it a call back request with the client ID
 // Returns true if we sent the packet, false if we couldn't find the computer
-BOOL CNeighboursWithED2K::PushDonkey(uint32_t nClientID, const in_addr& pServerAddress, uint16_t) // Was named nServerPort (do)
+bool CNeighboursWithED2K::PushDonkey(uint32_t nClientID, const in_addr& pServerAddress, uint16_t) // Was named nServerPort (do)
 {
 	std::unique_lock< decltype(Network.m_pSection) > oNetworkLock( Network.m_pSection, std::defer_lock );
 	if ( !oNetworkLock.try_lock_for( std::chrono::milliseconds(250) ) )
-		return FALSE;
+		return false;
 
 	// If we don't have a socket listening for incoming connections, leave now
 	if ( !Network.IsListening() )
-		return FALSE;
+		return false;
 
 	// Get the neighbour with the given IP address, and look at it as an eDonkey2000 computer
 	CEDNeighbour* pNeighbour = static_cast< CEDNeighbour* >( Get( pServerAddress ) );
 
 	// If we found it, and it really is running eDonkey2000
-	if ( ( pNeighbour != NULL ) && ( pNeighbour->m_nProtocol == PROTOCOL_ED2K ) && ( ! CEDPacket::IsLowID( pNeighbour->m_nClientID ) ) )
+	if ( ( pNeighbour != nullptr ) && ( pNeighbour->m_nProtocol == PROTOCOL_ED2K ) && ( ! CEDPacket::IsLowID( pNeighbour->m_nClientID ) ) )
 	{
 		// Make a new eDonkey2000 call back request packet, write in the client ID, and send it to the eDonkey2000 computer
 		CEDPacket* pPacket = CEDPacket::New( ED2K_C2S_CALLBACKREQUEST );
@@ -166,7 +166,7 @@ BOOL CNeighboursWithED2K::PushDonkey(uint32_t nClientID, const in_addr& pServerA
 		pNeighbour->Send( pPacket );
 
 		// Report we found the computer and sent the packet
-		return TRUE;
+		return true;
 	}
 
 	/*
@@ -179,7 +179,7 @@ BOOL CNeighboursWithED2K::PushDonkey(uint32_t nClientID, const in_addr& pServerA
 	return TRUE;
 	*/
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -188,10 +188,10 @@ BOOL CNeighboursWithED2K::PushDonkey(uint32_t nClientID, const in_addr& pServerA
 // Takes the MD4 hash, IP address, and port number from a query hit (do), nServerPort unused (do)
 // Updates the hash in the hash and time arrays, and sends an eDonkey2000 get sources packet to the given IP address
 // Returns true if we sent a packet, false if we didn't because of the arrays (do)
-BOOL CNeighboursWithED2K::FindDonkeySources(const Hashes::Ed2kHash& oED2K, in_addr* pServerAddress, uint16_t nServerPort)
+bool CNeighboursWithED2K::FindDonkeySources(const Hashes::Ed2kHash& oED2K, in_addr* pServerAddress, uint16_t nServerPort)
 {
 	// If we don't have a socket listening for incoming connections, leave now
-	if ( ! Network.IsListening() ) return FALSE;
+	if ( ! Network.IsListening() ) return false;
 
 	// Start out nHash as the lowest byte 0xff of the IP address
 	int32_t nHash = (int32_t)RazaIpv4Octet( *pServerAddress, 4 ) & 255;
@@ -207,13 +207,13 @@ BOOL CNeighboursWithED2K::FindDonkeySources(const Hashes::Ed2kHash& oED2K, in_ad
 	if ( validAndEqual( m_oEDSources[ nHash ], oED2K ) )
 	{
 		// If the hash in the array is less than an hour old, don't do anything and return false
-		if ( tNow - m_tEDSources[ nHash ] < 3600000ull * 1000000ull ) return FALSE; // 3600000 milliseconds is 1 hour
+		if ( tNow - m_tEDSources[ nHash ] < 3600000ull * 1000000ull ) return false; // 3600000 milliseconds is 1 hour
 
 	} // The m_pEDSources array doesn't have pED2K at position nHash
 	else
 	{
 		// If that spot in the array was added in the last 15 seconds, don't do anything and return false
-		if ( tNow - m_tEDSources[ nHash ] < 15000ull * 1000000ull ) return FALSE; // 15000 milliseconds is 15 seconds
+		if ( tNow - m_tEDSources[ nHash ] < 15000ull * 1000000ull ) return false; // 15000 milliseconds is 15 seconds
 
 		// That spot in the array is more than 15 seconds old, put the hash there
 		m_oEDSources[ nHash ] = oED2K;
@@ -228,5 +228,5 @@ BOOL CNeighboursWithED2K::FindDonkeySources(const Hashes::Ed2kHash& oED2K, in_ad
 	Datagrams.Send( pServerAddress, nServerPort + 4, pPacket );
 
 	// Report that we sent a packet
-	return TRUE;
+	return true;
 }

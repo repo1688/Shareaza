@@ -378,6 +378,9 @@ if(WIN32)
         WIN32
         _WINDOWS
         ZLIB_WINAPI
+        _WIN32_WINNT=0x0601
+        NOMINMAX
+        _CRT_SECURE_NO_WARNINGS
     )
     if(MSVC)
         target_compile_definitions(Shareaza PRIVATE

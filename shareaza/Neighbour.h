@@ -60,22 +60,22 @@ public:
 
 // Attributes: Capabilities
 public:
-	BOOL    m_bAutomatic;
+	bool    m_bAutomatic;
 	NrsNode m_nNodeType;       // This connection is to a hub above us, ntHub, a leaf below us, ntLeaf, or a hub just like us, ntNode
-	BOOL    m_bQueryRouting;
-	BOOL    m_bPongCaching;
-	BOOL    m_bVendorMsg;      // True if the remote computer told us it supports vendor-specific messages
-	BOOL    m_bGGEP;
+	bool    m_bQueryRouting;
+	bool    m_bPongCaching;
+	bool    m_bVendorMsg;      // True if the remote computer told us it supports vendor-specific messages
+	bool    m_bGGEP;
 	uint32_t   m_tLastQuery;      // The time we last got a query packet, recorded as the number of seconds since 1970
-	BOOL    m_bBadClient;		// Is the remote client running a 'bad' client- GPL rip, buggy, etc. (not banned, though)
+	bool    m_bBadClient;		// Is the remote client running a 'bad' client- GPL rip, buggy, etc. (not banned, though)
 
 	uint32_t	m_nDegree;					// "X-Degree: n" (-1 if not set)
 	uint32_t	m_nMaxTTL;					// "X-Max-TTL: n" (-1 if not set)
-	BOOL	m_bDynamicQuerying;			// "X-Dynamic-Querying: 0.1" (default: false)
-	BOOL	m_bUltrapeerQueryRouting;	// "X-Ultrapeer-Query-Routing: 0.1" (default: false)
+	bool	m_bDynamicQuerying;			// "X-Dynamic-Querying: 0.1" (default: false)
+	bool	m_bUltrapeerQueryRouting;	// "X-Ultrapeer-Query-Routing: 0.1" (default: false)
 	std::wstring	m_sLocalePref;				// "X-Locale-Pref: en" ("" if not set)
-	BOOL	m_bRequeries;				// "X-Requeries: false" (default: true)
-	BOOL	m_bExtProbes;				// "X-Ext-Probes: 0.1" (default: false)
+	bool	m_bRequeries;				// "X-Requeries: false" (default: true)
+	bool	m_bExtProbes;				// "X-Ext-Probes: 0.1" (default: false)
 
 // Attributes: Statistics
 public:
@@ -103,22 +103,22 @@ protected:
 	uint32_t		m_nZOutput;		// The number of not yet compressed bytes of data we've sent the remote computer
 	z_streamp	m_pZSInput;		// Pointer to the zlib z_stream structure for decompression
 	z_streamp	m_pZSOutput;	// Pointer to the zlib z_stream structure for compression
-	BOOL		m_bZFlush;		// True to flush the compressed output buffer to the remote computer
+	bool		m_bZFlush;		// True to flush the compressed output buffer to the remote computer
 	uint64_t		m_tZOutput;		// The time that Zlib last compressed something
-	BOOL		m_bZInputEOS;	// Got End Of Stream while decompressing incoming data
+	bool		m_bZInputEOS;	// Got End Of Stream while decompressing incoming data
 
 // Operations
 public:
-	virtual BOOL	ConnectTo(const in_addr* pAddress, uint16_t nPort, BOOL bAutomatic);
-	virtual BOOL	ConnectTo(const in6_addr* pAddress, uint16_t nPort, BOOL bAutomatic);
-	virtual BOOL	Send(CPacket* pPacket, BOOL bRelease = TRUE, BOOL bBuffered = FALSE);
+	virtual bool	ConnectTo(const in_addr* pAddress, uint16_t nPort, bool bAutomatic);
+	virtual bool	ConnectTo(const in6_addr* pAddress, uint16_t nPort, bool bAutomatic);
+	virtual bool	Send(CPacket* pPacket, bool bRelease = true, bool bBuffered = false);
 	virtual void	Close(const wchar_t* pszReason = L"Closed connection with neighbour %s.");
 
 	// Send the buffer then close the socket, record the error given
 	virtual void	DelayClose(const wchar_t* pszReason);
 
 	// Validate query
-	virtual BOOL	SendQuery(const CQuerySearch* pSearch, CPacket* pPacket, BOOL bLocal);
+	virtual bool	SendQuery(const CQuerySearch* pSearch, CPacket* pPacket, bool bLocal);
 
 	// Returns hub/server leaf/user count
 	virtual uint32_t	GetUserCount() const { return 0; }
@@ -127,19 +127,19 @@ public:
 	virtual uint32_t	GetUserLimit() const { return 0; }
 
 	// Process packets from input buffer
-	virtual BOOL	ProcessPackets(CBuffer* /*pInput*/) { return TRUE; }
+	virtual bool	ProcessPackets(CBuffer* /*pInput*/) { return true; }
 
 protected:
 
 	// Process packets from internal input buffer
-	virtual BOOL	ProcessPackets() { return TRUE; }
+	virtual bool	ProcessPackets() { return true; }
 
-	virtual BOOL OnRun();
+	virtual bool OnRun();
 	virtual void OnDropped();
-	virtual BOOL OnRead();
-	virtual BOOL OnWrite();
-	virtual BOOL OnCommonHit(CPacket* pPacket);
-	virtual BOOL OnCommonQueryHash(CPacket* pPacket);
+	virtual bool OnRead();
+	virtual bool OnWrite();
+	virtual bool OnCommonHit(CPacket* pPacket);
+	virtual bool OnCommonQueryHash(CPacket* pPacket);
 
 public:
 	// Get maximum TTL which is safe for both sides

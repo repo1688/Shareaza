@@ -13,8 +13,8 @@ public:
 	~CSearchManager();
 
 	void			OnRun();
-	BOOL			OnQueryAck(CG2Packet* pPacket, const sockaddr* pAddress, Hashes::Guid& oGUID);
-	BOOL			OnQueryHits(const CQueryHit* pHits);
+	bool			OnQueryAck(CG2Packet* pPacket, const sockaddr* pAddress, Hashes::Guid& oGUID);
+	bool			OnQueryHits(const CQueryHit* pHits);
 	uint16_t			OnQueryStatusRequest(const Hashes::Guid& oGUID);
 
 protected:

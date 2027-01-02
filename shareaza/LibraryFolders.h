@@ -27,29 +27,29 @@ protected:
 
 // Physical Folder Operations
 public:
-	CXMLElement*	CreateXML(const wchar_t* szRoot, BOOL bSharedOnly, XmlType nType) const;
+	CXMLElement*	CreateXML(const wchar_t* szRoot, bool bSharedOnly, XmlType nType) const;
 	const std::list< CLibraryFolder* >& GetList() const { return m_pFolders; }
-	INT_PTR			GetFolderCount() const { return m_pFolders.size(); }
+	intptr_t			GetFolderCount() const { return m_pFolders.size(); }
 	CLibraryFolder*	GetFolder(const std::wstring& strPath) const;
-	BOOL			CheckFolder(CLibraryFolder* pFolder, BOOL bRecursive = FALSE) const;
+	bool			CheckFolder(CLibraryFolder* pFolder, bool bRecursive = false) const;
 	CLibraryFolder*	GetFolderByName(const wchar_t* pszName) const;
 	CLibraryFolder*	AddFolder(const wchar_t* pszPath);
-	CLibraryFolder*	AddFolder(const wchar_t* pszPath, BOOL bShared);
+	CLibraryFolder*	AddFolder(const wchar_t* pszPath, bool bShared);
 	CLibraryFolder*	IsFolderShared(const std::wstring& strPath) const;
 	CLibraryFolder*	IsSubFolderShared(const std::wstring& strPath) const;
 	void			Maintain();
 
 // Ghost / file operations
 	// Remove file from all folders
-	BOOL			OnFileDelete(CLibraryFile* pFile, BOOL bDeleteGhost = FALSE);
+	bool			OnFileDelete(CLibraryFile* pFile, bool bDeleteGhost = false);
 	// Remove all ghost files
-	void			ClearGhosts(BOOL bAll = TRUE);
+	void			ClearGhosts(bool bAll = true);
 	// Get total amount of ghost files
 
 // Core
 protected:
 	void			Clear();
-	BOOL			ThreadScan(const BOOL bForce = FALSE);
+	bool			ThreadScan(const bool bForce = false);
 	void			ToXML(tinyxml2::XMLElement* pNode);
 	bool			FromXML(const tinyxml2::XMLElement* pNode);
 

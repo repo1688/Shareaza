@@ -19,7 +19,7 @@ class CLibraryFile : public CShareazaFile
 {
 
 public:
-	CLibraryFile(CLibraryFolder* pFolder, const wchar_t* pszName = NULL);
+	CLibraryFile(CLibraryFolder* pFolder, const wchar_t* pszName = nullptr);
 	virtual ~CLibraryFile();
 
 	CLibraryFile*	m_pNextSHA1;
@@ -32,20 +32,20 @@ public:
 	uint32_t			m_nSelectCookie;
 	uint32_t			m_nIndex;
 	std::chrono::system_clock::time_point		m_pTime;
-	QWORD			m_nVirtualBase;
-	QWORD			m_nVirtualSize;
+	uint64_t			m_nVirtualBase;
+	uint64_t			m_nVirtualSize;
 	TRISTATE		m_bVerify;
 	CSchemaPtr		m_pSchema;
 	CXMLElement*	m_pMetadata;
-	BOOL			m_bMetadataAuto;		// Metadata is auto-generated
+	bool			m_bMetadataAuto;		// Metadata is auto-generated
 	std::chrono::system_clock::time_point		m_pMetadataTime;		// Metadata time
-	BOOL			m_bMetadataModified;	// Metadata must be saved
+	bool			m_bMetadataModified;	// Metadata must be saved
 	int32_t				m_nRating;
 	std::wstring			m_sComments;
 	std::wstring			m_sShareTags;
 	uint32_t			m_nUploadsToday;
 	uint32_t			m_nUploadsTotal;
-	BOOL			m_bBogus;
+	bool			m_bBogus;
 	std::list< CSharedSource* >		m_pSources;
 	// Search helper variables
 	uint32_t			m_nHitsToday;
@@ -53,45 +53,45 @@ public:
 	uint32_t			m_nSearchCookie;
 	uint32_t			m_nSearchWords;
 	CLibraryFile*	m_pNextHit;
-	BOOL			m_bNewFile;
+	bool			m_bNewFile;
 
 	// Get folder path only
 	std::wstring			GetFolder() const;
 	// Get full path (folder + file name)
 	std::wstring			GetPath() const;
 	std::wstring			GetSearchName() const;
-	CXMLElement*	CreateXML(CXMLElement* pRoot, BOOL bSharedOnly, XmlType nType) const;
+	CXMLElement*	CreateXML(CXMLElement* pRoot, bool bSharedOnly, XmlType nType) const;
 	bool			IsShared(bool bIgnoreOverride = false) const;
 	void			SetShared(bool bShared, bool bOverride = false);
 	bool			IsPrivateTorrent() const;
 	// Get network wide file creation time (seconds, as time())
 	uint32_t			GetCreationTime();
 	// Set network wide file creation time (seconds, as time())
-	BOOL			CheckFileAttributes(QWORD nSize, BOOL bSharedOnly, BOOL bAvailableOnly) const;
-	inline BOOL		IsSharedOverride() const { return m_bShared != TRI_UNKNOWN; }
+	bool			CheckFileAttributes(uint64_t nSize, bool bSharedOnly, bool bAvailableOnly) const;
+	inline bool		IsSharedOverride() const { return m_bShared != TRI_UNKNOWN; }
 	// Is it a real file (i.e. not a ghost file)?
-	inline bool		IsAvailable() const { return m_pFolder != NULL; }
-	BOOL			IsSchemaURI(const wchar_t* pszURI) const;
-	BOOL			IsRated() const;		// File rated (or commented)
-	BOOL			IsHashed() const;		// File fully hashed
-	BOOL			IsNewFile() const;
-	BOOL			IsReadable() const;
-	BOOL			Rename(const wchar_t* pszName);
-	BOOL			Delete(BOOL bDeleteGhost = FALSE);
+	inline bool		IsAvailable() const { return m_pFolder != nullptr; }
+	bool			IsSchemaURI(const wchar_t* pszURI) const;
+	bool			IsRated() const;		// File rated (or commented)
+	bool			IsHashed() const;		// File fully hashed
+	bool			IsNewFile() const;
+	bool			IsReadable() const;
+	bool			Rename(const wchar_t* pszName);
+	bool			Delete(bool bDeleteGhost = false);
 	// Get any useful data (i.e. metadata, sources, hashes etc.) from specified file
-	BOOL			AddMetadata(const CLibraryFile* pFile);
+	bool			AddMetadata(const CLibraryFile* pFile);
 	void			UpdateMetadata(const CDownload* pDownload);
-	BOOL			SetMetadata(CXMLElement*& pXML, BOOL bMerge = FALSE, BOOL bOverwrite = FALSE);
-	BOOL			MergeMetadata(CXMLElement*& pXML, BOOL bOverwrite);
-	BOOL			MergeMetadata(const CXMLElement* pXML);
+	bool			SetMetadata(CXMLElement*& pXML, bool bMerge = false, bool bOverwrite = false);
+	bool			MergeMetadata(CXMLElement*& pXML, bool bOverwrite);
+	bool			MergeMetadata(const CXMLElement* pXML);
 	std::wstring			GetMetadataWords() const;
 	void			ModifyMetadata();		// Mark metadata as modified
 	CTigerTree*		GetTigerTree();
 	CED2K*			GetED2K();
-	CSharedSource*	AddAlternateSource(const wchar_t* pszURL, const std::chrono::system_clock::time_point* tSeen = NULL);
+	CSharedSource*	AddAlternateSource(const wchar_t* pszURL, const std::chrono::system_clock::time_point* tSeen = nullptr);
 	CSharedSource*	AddAlternateSources(const wchar_t* pszURL);
 	std::wstring			GetAlternateSources(std::list< std::wstring >* pState, int32_t nMaximum, PROTOCOLID nProtocol);
-	BOOL			OnVerifyDownload(const CLibraryRecent* pRecent);
+	bool			OnVerifyDownload(const CLibraryRecent* pRecent);
 
 	// Adds file data to string array using template. Supported template variables:
 	// $meta:name$		- file name
@@ -116,12 +116,12 @@ public:
 	// $meta:number$	- file number in string array
 	// Unknown variables will be replaced by "N/A" string.
 
-	inline QWORD GetBase() const
+	inline uint64_t GetBase() const
 	{
 		return ( m_nVirtualSize ) ? m_nVirtualBase : 0;
 	}
 
-	inline QWORD GetSize() const
+	inline uint64_t GetSize() const
 	{
 		return ( m_nVirtualSize ) ? m_nVirtualSize :
 			( ( m_nSize == SIZE_UNKNOWN ) ? 0 : m_nSize );
@@ -134,8 +134,8 @@ protected:
 
 	void			ToXML(tinyxml2::XMLElement* pNode);
 	bool			FromXML(const tinyxml2::XMLElement* pNode);
-	BOOL			ThreadScan(uint32_t nScanCookie, QWORD nSize, const std::chrono::system_clock::time_point* pTime/*, const wchar_t* pszMetaData*/);
-	void			OnDelete(BOOL bDeleteGhost = FALSE, TRISTATE bCreateGhost = TRI_UNKNOWN);
+	bool			ThreadScan(uint32_t nScanCookie, uint64_t nSize, const std::chrono::system_clock::time_point* pTime/*, const wchar_t* pszMetaData*/);
+	void			OnDelete(bool bDeleteGhost = false, TRISTATE bCreateGhost = TRI_UNKNOWN);
 	void			Ghost();
 
 	friend class CLibrary;
@@ -163,7 +163,7 @@ class CSharedSource
 {
 // Construction
 public:
-	CSharedSource(const wchar_t* pszURL = NULL, const std::chrono::system_clock::time_point* pTime = NULL);
+	CSharedSource(const wchar_t* pszURL = nullptr, const std::chrono::system_clock::time_point* pTime = nullptr);
 
 // Attributes
 public:
@@ -174,7 +174,7 @@ public:
 public:
 	void	ToXML(tinyxml2::XMLElement* pNode) const;
 	bool	FromXML(const tinyxml2::XMLElement* pNode);
-	void	Freshen(const std::chrono::system_clock::time_point* pTime = NULL);
-	BOOL	IsExpired(const std::chrono::system_clock::time_point& tNow) const;
+	void	Freshen(const std::chrono::system_clock::time_point* pTime = nullptr);
+	bool	IsExpired(const std::chrono::system_clock::time_point& tNow) const;
 
 };

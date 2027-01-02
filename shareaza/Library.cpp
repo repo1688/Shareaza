@@ -27,7 +27,7 @@ CLibrary Library;
 
 CLibrary::CLibrary()
 	:	m_nUpdateCookie	( 0 )
-	,	m_nForcedUpdate	( FALSE )
+	,	m_nForcedUpdate	( false )
 	,	m_nScanCount	( 0 )
 	,	m_nScanCookie	( 1 )
 	,	m_nScanTime		( 0 )
@@ -45,7 +45,7 @@ CLibrary::~CLibrary()
 //////////////////////////////////////////////////////////////////////
 // CLibrary file and folder operations
 
-CLibraryFile* CLibrary::LookupFile(uint32_t nIndex, BOOL bSharedOnly, BOOL bAvailableOnly) const
+CLibraryFile* CLibrary::LookupFile(uint32_t nIndex, bool bSharedOnly, bool bAvailableOnly) const
 {
 	return LibraryMaps.LookupFile( nIndex, bSharedOnly, bAvailableOnly );
 }
@@ -67,7 +67,7 @@ void CLibrary::AddFile(CLibraryFile* pFile)
 
 			if ( pFile->IsNewFile() ) // the new file was hashed
 			{
-				pFile->m_bNewFile = FALSE;
+				pFile->m_bNewFile = false;
 
 				// TODO: May be some security and anti-virus checks?
 			}
@@ -120,7 +120,7 @@ bool CLibrary::OnQueryHits(const CQueryHit* pHits)
 
 CFileList* CLibrary::Search(const CQuerySearch* pSearch, int32_t nMaximum, bool bLocal, bool bAvailableOnly)
 {
-	if ( pSearch == NULL )
+	if ( pSearch == nullptr )
 	{
 		// Host browsing
 		assert( ! bLocal );
@@ -167,7 +167,7 @@ void CLibrary::StopThread()
 //////////////////////////////////////////////////////////////////////
 // CLibrary load from disk
 
-BOOL CLibrary::Load()
+bool CLibrary::Load()
 {
 	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 
@@ -175,7 +175,7 @@ BOOL CLibrary::Load()
 	int64_t nStart = (int64_t)( uv_hrtime() / 1000ull );
 #endif
 
-	BOOL bLoaded = FALSE;
+	bool bLoaded = false;
 	std::wstring strBase;
 
 	strBase = Settings.General.UserPath + L"\\Data\\Library";
@@ -240,18 +240,18 @@ BOOL CLibrary::Load()
 		if ( RazaPathFileExists( strPath.c_str() ) )
 		{
 			tinyxml2::XMLDocument* pDoc = LoadXMLDocument( strPath );
-			if ( pDoc != NULL )
+			if ( pDoc != nullptr )
 			{
 				try
 				{
-					bLoaded = FromXML( pDoc->RootElement() ) ? TRUE : FALSE;
+					bLoaded = FromXML( pDoc->RootElement() ) ? true : false;
 				}
 				catch ( const CRazaException& )
 				{
-					bLoaded = FALSE;
+					bLoaded = false;
 				}
 				delete pDoc;
-		pDoc = NULL;
+		pDoc = nullptr;
 
 				if ( ! bLoaded )
 					Clear();
@@ -280,13 +280,13 @@ BOOL CLibrary::Load()
 
 	BeginThread( "Library" );
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CLibrary save to disk
 
-BOOL CLibrary::Save()
+bool CLibrary::Save()
 {
 	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 
@@ -308,17 +308,17 @@ BOOL CLibrary::Save()
 
 		if ( ! SaveXMLDocument( oDoc, strFile ) )
 		{
-			return FALSE;
+			return false;
 		}
 	}
 	catch ( const CRazaException& )
 	{
-		return FALSE;
+		return false;
 	}
 
 	m_nSaveCookie = m_nUpdateCookie;
 	wprintf( L"Library successfully saved to: %s\n", strFile.c_str() );
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -340,7 +340,7 @@ void CLibrary::ToXML(tinyxml2::XMLElement* pRoot)
 
 bool CLibrary::FromXML(const tinyxml2::XMLElement* pRoot)
 {
-	if ( pRoot == NULL || RazaStrICmp( pRoot->Name(), "library" ) != 0 )
+	if ( pRoot == nullptr || RazaStrICmp( pRoot->Name(), "library" ) != 0 )
 		return false;
 
 	LibraryMaps.m_nNextIndex = (uint32_t)(pRoot)->UnsignedAttribute( "nextIndex" );
@@ -378,28 +378,28 @@ void CLibrary::OnRun()
 //////////////////////////////////////////////////////////////////////
 // CLibrary threaded scan
 
-BOOL CLibrary::ThreadScan()
+bool CLibrary::ThreadScan()
 {
 	// Do not start scanning until app is loaded
-	if ( ! theApp.m_bLive || theApp.m_bClosing ) return FALSE;
+	if ( ! theApp.m_bLive || theApp.m_bClosing ) return false;
 
 	std::unique_lock< decltype(m_pSection) > pLock( m_pSection, std::defer_lock );
 	if ( ! pLock.try_lock_for( std::chrono::milliseconds(100) ) )
 	{
 		Wakeup();	// skip default delay
-		return FALSE;
+		return false;
 	}
 
 	// Scan was requested by Library.Update( true ) call
-	BOOL bForcedScan = m_nForcedUpdate.exchange( FALSE, std::memory_order_acq_rel );
+	bool bForcedScan = m_nForcedUpdate.exchange( false, std::memory_order_acq_rel );
 
 	// If folders not watched then scan them at periodic basis
 	// (default is one time per 5 seconds)
 	const uint64_t nNow = uv_hrtime();
-	BOOL bPeriodicScan = ! Settings.Library.WatchFolders &&
+	bool bPeriodicScan = ! Settings.Library.WatchFolders &&
 		( nNow < m_nScanTime || nNow - m_nScanTime > (uint64_t)Settings.Library.WatchFoldersTimeout * 1000000000ull );
 
-	BOOL bChanged = LibraryFolders.ThreadScan( bPeriodicScan || bForcedScan );
+	bool bChanged = LibraryFolders.ThreadScan( bPeriodicScan || bForcedScan );
 
 	if ( bPeriodicScan || bForcedScan || bChanged )
 	{
@@ -416,24 +416,24 @@ BOOL CLibrary::ThreadScan()
 	// (one time per 30 seconds)
 	if ( m_nUpdateCookie != m_nSaveCookie && ( nNow < m_nSaveTime || nNow - m_nSaveTime > 30000ull * 1000000ull ) )
 	{
-		LibraryFolders.ClearGhosts( FALSE );
+		LibraryFolders.ClearGhosts( false );
 		Save();
 	}
 
 	return bChanged;
 }
 
-BOOL CLibrary::IsBadFile(const wchar_t* pszFilenameOnly, const wchar_t* pszPathOnly, uint32_t nStatMode)
+bool CLibrary::IsBadFile(const wchar_t* pszFilenameOnly, const wchar_t* pszPathOnly, uint32_t nStatMode)
 {
 	// Ignore error files (probably access denied)
-	if ( nStatMode == 0 ) return TRUE;
+	if ( nStatMode == 0 ) return true;
 
 	// Ignore files or folders begins from dot
-	if ( pszFilenameOnly && pszFilenameOnly[ 0 ] == L'.' ) return TRUE;
+	if ( pszFilenameOnly && pszFilenameOnly[ 0 ] == L'.' ) return true;
 
 	// Ignore metadata file or folder
 	if ( pszFilenameOnly && (
-		RazaStrICmp( pszFilenameOnly, L"Metadata" ) == 0 ) ) return TRUE;
+		RazaStrICmp( pszFilenameOnly, L"Metadata" ) == 0 ) ) return true;
 
 	if ( ( nStatMode & 0x4000 ) == 0 )
 	{
@@ -459,7 +459,7 @@ BOOL CLibrary::IsBadFile(const wchar_t* pszFilenameOnly, const wchar_t* pszPathO
 		// Ignore Firefox >= v.3.1 password storage
 			RazaStrICmp( pszFilenameOnly, L"signons.sqlite" ) == 0 ||
 		// Ignore Firefox key storage
-			RazaStrICmp( pszFilenameOnly, L"key3.db" ) == 0 ) ) return TRUE;
+			RazaStrICmp( pszFilenameOnly, L"key3.db" ) == 0 ) ) return true;
 
 		if ( pszFilenameOnly )
 		{
@@ -469,11 +469,11 @@ BOOL CLibrary::IsBadFile(const wchar_t* pszFilenameOnly, const wchar_t* pszPathO
 
 				// Ignore private type files
 				if ( IsIn( Settings.Library.PrivateTypes, pszExt ) )
-					return TRUE;
+					return true;
 
 				if ( pszPathOnly && (
 				// Ignore .dat files in Kazaa folder
-					StrIStr( pszPathOnly, L"kazaa" ) && RazaStrICmp( pszExt, L"dat" ) == 0 ) ) return TRUE;
+					StrIStr( pszPathOnly, L"kazaa" ) && RazaStrICmp( pszExt, L"dat" ) == 0 ) ) return true;
 			}
 		}
 	}
@@ -484,7 +484,7 @@ BOOL CLibrary::IsBadFile(const wchar_t* pszFilenameOnly, const wchar_t* pszPathO
 	// Ignore Windows Mail folder
 		StrIStr( pszPathOnly, L"\\microsoft\\windows mail" ) ||
 	// Ignore Internet Explorer folder
-		StrIStr( pszPathOnly, L"\\Temporary Internet Files" ) ) ) return TRUE;
+		StrIStr( pszPathOnly, L"\\Temporary Internet Files" ) ) ) return true;
 
-	return FALSE;
+	return false;
 }

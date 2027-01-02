@@ -22,7 +22,7 @@
 // CQueryHit construction
 
 CQueryHit::CQueryHit(PROTOCOLID nProtocol, const Hashes::Guid& oSearchID) :
-	m_pNext			( NULL ),
+	m_pNext			( nullptr ),
 	m_oSearchID		( oSearchID ),
 	m_nProtocol		( nProtocol ),
 	m_pAddress		(),
@@ -34,33 +34,33 @@ CQueryHit::CQueryHit(PROTOCOLID nProtocol, const Hashes::Guid& oSearchID) :
 	m_bBusy			( TRI_UNKNOWN ),
 	m_bStable		( TRI_UNKNOWN ),
 	m_bMeasured		( TRI_UNKNOWN ),
-	m_bBrowseHost	( FALSE ),
+	m_bBrowseHost	( false ),
 	m_nGroup		( 0 ),
 	m_nIndex		( 0 ),
-	m_bSize			( FALSE ),
+	m_bSize			( false ),
 	m_nHitSources	( 0 ),
 	m_nPartial		( 0 ),
 	m_nUpSlots		( 0 ),
 	m_nUpQueue		( 0 ),
-	m_bCollection	( FALSE ),
-	m_pSchema		( NULL ),
-	m_pXML			( NULL ),
+	m_bCollection	( false ),
+	m_pSchema		( nullptr ),
+	m_pXML			( nullptr ),
 	m_nRating		( 0 ),
-	m_bBogus		( FALSE ),
-	m_bMatched		( FALSE ),
-	m_bExactMatch	( FALSE ),
-	m_bFiltered		( FALSE ),
-	m_bDownload		( FALSE ),
-	m_bNew			( FALSE ),
-	m_bSelected		( FALSE ),
-	m_bResolveURL	( TRUE )
+	m_bBogus		( false ),
+	m_bMatched		( false ),
+	m_bExactMatch	( false ),
+	m_bFiltered		( false ),
+	m_bDownload		( false ),
+	m_bNew			( false ),
+	m_bSelected		( false ),
+	m_bResolveURL	( true )
 {
 }
 
 CQueryHit::CQueryHit(const CQueryHit& pHit) :
-	m_pNext			( NULL ),
-	m_pSchema		( NULL ),
-	m_pXML			( NULL )
+	m_pNext			( nullptr ),
+	m_pSchema		( nullptr ),
+	m_pXML			( nullptr )
 {
 	Assign( pHit );
 }
@@ -75,10 +75,10 @@ CQueryHit::~CQueryHit()
 
 CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int32_t* pnHops)
 {
-	CQueryHit* pFirstHit	= NULL;
-	CQueryHit* pLastHit		= NULL;
-	CQueryHit* pHit			= NULL;
-	CXMLElement* pXML		= NULL;
+	CQueryHit* pFirstHit	= nullptr;
+	CQueryHit* pLastHit		= nullptr;
+	CQueryHit* pHit			= nullptr;
+	CXMLElement* pXML		= nullptr;
 	Hashes::Guid oQueryID;
 
 	try
@@ -87,7 +87,7 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int32_t* pnHops)
 		{
 			GNUTELLAPACKET pG1;
 			if ( ! static_cast< CG2Packet* >( static_cast< CPacket* >( pPacket ) )->
-				SeekToWrapped() ) return NULL;
+				SeekToWrapped() ) return nullptr;
 			pPacket->Read( &pG1, sizeof(pG1) );
 
 			oQueryID = pG1.m_oGUID;
@@ -110,7 +110,7 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int32_t* pnHops)
 		uint32_t nAddress = pPacket->ReadLongLE();
 		uint32_t nSpeed = pPacket->ReadLongLE();
 
-		BOOL bBrowseHost = FALSE;
+		bool bBrowseHost = false;
 		while ( nCount-- )
 		{
 			pHit = new CQueryHit( PROTOCOL_G1, oQueryID );
@@ -127,7 +127,7 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int32_t* pnHops)
 				pLastHit = pLastHit->m_pNext = pHit;
 			else
 				pLastHit = pFirstHit = pHit;
-			pHit = NULL;
+			pHit = nullptr;
 		}
 
 		// Read Vendor Code
@@ -145,7 +145,7 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int32_t* pnHops)
 			if ( pVendor )
 			{
 				if ( pVendor->m_bBrowseFlag )
-					bBrowseHost = TRUE;
+					bBrowseHost = true;
 			}
 			else
 				pVendor = VendorCache.m_pNull;
@@ -191,7 +191,7 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int32_t* pnHops)
 				if ( Settings.Gnutella1.EnableGGEP )
 				{
 					if ( pGGEP.Find( GGEP_HEADER_BROWSE_HOST ) )
-						bBrowseHost = TRUE;
+						bBrowseHost = true;
 				}
 				if ( Hashes::Guid::byteCount + nXMLSize > pPacket->GetRemaining() )
 					nXMLSize = 0;
@@ -210,7 +210,7 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int32_t* pnHops)
 		{
 			pPacket->Seek( Hashes::Guid::byteCount + nXMLSize, CG1Packet::seekEnd );
 			pXML = ReadXML( pPacket, nXMLSize );
-			if ( pXML == NULL && nXMLSize > 4 )
+			if ( pXML == nullptr && nXMLSize > 4 )
 			{
 				std::wstring strVendorName;
 				if ( pVendor )
@@ -242,7 +242,7 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int32_t* pnHops)
 
 			if ( ! pHit->m_bBogus && ! pHit->CheckValid() )
 			{
-				pHit->m_bBogus = TRUE;
+				pHit->m_bBogus = true;
 			}
 		}
 	}
@@ -251,7 +251,7 @@ CQueryHit* CQueryHit::FromG1Packet(CG1Packet* pPacket, int32_t* pnHops)
 		delete pHit;
 		if ( pXML ) delete pXML;
 		if ( pFirstHit ) pFirstHit->Delete();
-		return NULL;
+		return nullptr;
 	}
 
 	if ( pXML ) delete pXML;
@@ -271,13 +271,13 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 
 	if ( ! pPacket->m_bCompound )
 	{
-		return NULL;
+		return nullptr;
 	}
 
-	CQueryHit* pFirstHit	= NULL;
-	CQueryHit* pLastHit		= NULL;
-	CQueryHit* pHit			= NULL;
-	CXMLElement* pXML		= NULL;
+	CQueryHit* pFirstHit	= nullptr;
+	CQueryHit* pLastHit		= nullptr;
+	CQueryHit* pHit			= nullptr;
+	CXMLElement* pXML		= nullptr;
 
 	Hashes::Guid oSearchID;
 	Hashes::Guid oClientID;
@@ -285,15 +285,15 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 	uint32_t		nAddress	= 0;
 	in6_addr	nIPv6Address = { 0 };
 	uint16_t		nPort		= 0;
-	BOOL		bBusy		= FALSE;
-	BOOL		bPush		= FALSE;
-	BOOL		bStable		= TRUE;
-	BOOL		bBrowseHost	= FALSE;
+	bool		bBusy		= false;
+	bool		bPush		= false;
+	bool		bStable		= true;
+	bool		bBrowseHost	= false;
 	CVendorPtr	pVendor		= VendorCache.m_pNull;
 	bool		bSpam		= false;
 	std::wstring		strNick;
 	uint32_t		nGroupState[8][4] = {};
-	BOOL		bCompound;
+	bool		bCompound;
 	G2_PACKET	nType;
 	uint32_t		nLength;
 
@@ -334,7 +334,7 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 						pLastHit = pLastHit->m_pNext = pHit;
 					else
 						pLastHit = pFirstHit = pHit;
-					pHit = NULL;
+					pHit = nullptr;
 				}
 				break;
 
@@ -365,7 +365,7 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 
 						if ( nGroup >= 0 && nGroup < 8 )
 						{
-							nGroupState[ nGroup ][0] = TRUE;
+							nGroupState[ nGroup ][0] = true;
 							nGroupState[ nGroup ][1] = nQueued;
 							nGroupState[ nGroup ][2] = nUploads;
 							nGroupState[ nGroup ][3] = nSpeed;
@@ -479,11 +479,11 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 					const wchar_t* pszXML	= strXML.c_str();
 					while ( pszXML && *pszXML )
 					{
-						CXMLElement* pPart = CXMLElement::FromString( pszXML, TRUE );
+						CXMLElement* pPart = CXMLElement::FromString( pszXML, true );
 						if ( !pPart )
 							break;
 
-						if ( ! pXML ) pXML = new CXMLElement( NULL, L"Metadata" );
+						if ( ! pXML ) pXML = new CXMLElement( nullptr, L"Metadata" );
 						pXML->AddElement( pPart );
 
 						pszXML = wcsstr( pszXML + 1, L"<?xml" );
@@ -500,15 +500,15 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 				break;
 
 			case G2_PACKET_PEER_BUSY:
-				bBusy = TRUE;
+				bBusy = true;
 				break;
 
 			case G2_PACKET_PEER_UNSTABLE:
-				bStable = FALSE;
+				bStable = false;
 				break;
 
 			case G2_PACKET_PEER_FIREWALLED:
-				bPush = TRUE;
+				bPush = true;
 				break;
 
 			case G2_PACKET_PEER_STATUS:
@@ -516,13 +516,13 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 				{
 					uint8_t nStatus = pPacket->ReadByte();
 
-					bBusy	= ( nStatus & G2_SS_BUSY ) ? TRUE : FALSE;
-					bPush	= ( nStatus & G2_SS_PUSH ) ? TRUE : FALSE;
-					bStable	= ( nStatus & G2_SS_STABLE ) ? TRUE : FALSE;
+					bBusy	= ( nStatus & G2_SS_BUSY ) ? true : false;
+					bPush	= ( nStatus & G2_SS_PUSH ) ? true : false;
+					bStable	= ( nStatus & G2_SS_STABLE ) ? true : false;
 
 					if ( nLength >= 1+4+2+1 )
 					{
-						nGroupState[0][0] = TRUE;
+						nGroupState[0][0] = true;
 						nGroupState[0][3] = pPacket->ReadLongBE();
 						nGroupState[0][1] = pPacket->ReadShortBE();
 						nGroupState[0][2] = pPacket->ReadByte();
@@ -557,20 +557,20 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 		delete pHit;
 		if ( pXML ) delete pXML;
 		if ( pFirstHit ) pFirstHit->Delete();
-		return NULL;
+		return nullptr;
 	}
 
 	if ( ! bPush )
 		bPush = ( nPort == 0 || Network.IsFirewalledAddress( (in_addr*)&nAddress ) );
 
 #ifdef LAN_MODE
-	bPush = FALSE;	// No push in LAN mode
+	bPush = false;	// No push in LAN mode
 #endif // LAN_MODE
 
 	uint32_t nIndex = 0;
 	for ( CQueryHit* pHit = pFirstHit ; pHit ; pHit = pHit->m_pNext, nIndex++ )
 	{
-		if ( nGroupState[ pHit->m_nGroup ][0] == FALSE )
+		if ( nGroupState[ pHit->m_nGroup ][0] == false )
 			pHit->m_nGroup = 0;
 
 		pHit->m_oSearchID	= oSearchID;
@@ -601,7 +601,7 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 
 		if ( ! pHit->m_bBogus && ! pHit->CheckValid() )
 		{
-			pHit->m_bBogus = TRUE;
+			pHit->m_bBogus = true;
 		}
 	}
 
@@ -612,7 +612,7 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 #ifndef LAN_MODE
 			for ( CQueryHit* pHit = pFirstHit ; pHit ; pHit = pHit->m_pNext )
 			{
-				pHit->m_bBogus = TRUE;
+				pHit->m_bBogus = true;
 			}
 #endif // LAN_MODE
 		}
@@ -638,11 +638,11 @@ CQueryHit* CQueryHit::FromG2Packet(CG2Packet* pPacket, int32_t* pnHops)
 //////////////////////////////////////////////////////////////////////
 // CQueryHit from ED2K packet
 
-CQueryHit* CQueryHit::FromEDPacket(CEDPacket* pPacket, const sockaddr_in* pServer, BOOL bUnicode, const Hashes::Guid& oSearchID )
+CQueryHit* CQueryHit::FromEDPacket(CEDPacket* pPacket, const sockaddr_in* pServer, bool bUnicode, const Hashes::Guid& oSearchID )
 {
-	CQueryHit* pFirstHit	= NULL;
-	CQueryHit* pLastHit		= NULL;
-	CQueryHit* pHit			= NULL;
+	CQueryHit* pFirstHit	= nullptr;
+	CQueryHit* pLastHit		= nullptr;
+	CQueryHit* pHit			= nullptr;
 
 	try
 	{
@@ -665,7 +665,7 @@ CQueryHit* CQueryHit::FromEDPacket(CEDPacket* pPacket, const sockaddr_in* pServe
 				if ( ! pHit )
 					RazaThrowMemoryException();
 
-				pHit->m_bBrowseHost = TRUE;
+				pHit->m_bBrowseHost = true;
 				pHit->m_pVendor = VendorCache.Lookup( L"ED2K" );
 				if ( ! pHit->m_pVendor ) pHit->m_pVendor = VendorCache.m_pNull;
 
@@ -682,7 +682,7 @@ CQueryHit* CQueryHit::FromEDPacket(CEDPacket* pPacket, const sockaddr_in* pServe
 					pLastHit = pLastHit->m_pNext = pHit;
 				else
 					pLastHit = pFirstHit = pHit;
-				pHit = NULL;
+				pHit = nullptr;
 			}
 		}
 		else if (	pPacket->m_nType == ED2K_S2C_FOUNDSOURCES ||
@@ -701,7 +701,7 @@ CQueryHit* CQueryHit::FromEDPacket(CEDPacket* pPacket, const sockaddr_in* pServe
 				if ( ! pHit )
 					RazaThrowMemoryException();
 
-				pHit->m_bBrowseHost = TRUE;
+				pHit->m_bBrowseHost = true;
 				pHit->m_oED2K = oHash;
 				pHit->m_pVendor = VendorCache.Lookup( L"ED2K" );
 				if ( ! pHit->m_pVendor ) pHit->m_pVendor = VendorCache.m_pNull;
@@ -714,7 +714,7 @@ CQueryHit* CQueryHit::FromEDPacket(CEDPacket* pPacket, const sockaddr_in* pServe
 					pLastHit = pLastHit->m_pNext = pHit;
 				else
 					pLastHit = pFirstHit = pHit;
-				pHit = NULL;
+				pHit = nullptr;
 			}
 		}
 	}
@@ -722,7 +722,7 @@ CQueryHit* CQueryHit::FromEDPacket(CEDPacket* pPacket, const sockaddr_in* pServe
 	{
 		delete pHit;
 		if ( pFirstHit ) pFirstHit->Delete();
-		return NULL;
+		return nullptr;
 	}
 
 	return pFirstHit;
@@ -738,43 +738,43 @@ CQueryHit* CQueryHit::FromDCPacket(CDCPacket* pPacket)
 
 	char* szFileName = strchr( szNick, ' ' );
 	if ( ! szFileName )
-		return NULL;
+		return nullptr;
 	*szFileName++ = 0;
 
 	char* szFileSize = strchr( szFileName, '\x05' );
 	if ( ! szFileSize )
-		return NULL;
+		return nullptr;
 	*szFileSize++ = 0;
 
 	char* szFreeSlots = strchr( szFileSize, ' ' );
 	if ( ! szFreeSlots )
-		return NULL;
+		return nullptr;
 	*szFreeSlots++ = 0;
 
 	char* szTotalSlots = strchr( szFreeSlots, '/' );
 	if ( ! szTotalSlots )
-		return NULL;
+		return nullptr;
 	*szTotalSlots++ = 0;
 
 	char* szHubName = strchr( szTotalSlots, '\x05' );
 	if ( ! szHubName )
-		return NULL;
+		return nullptr;
 	*szHubName++ = 0;
 
 	char* szAddress = strchr( szHubName, ' ' );
 	if ( ! szAddress )
-		return NULL;
+		return nullptr;
 	*szAddress++ = 0;
 
 	int32_t nFreeSlots = atoi( szFreeSlots );
 	if ( nFreeSlots < 0 )
-		return NULL;
+		return nullptr;
 	int32_t nTotalSlots = atoi( szTotalSlots );
 	if ( nTotalSlots < 0 || nFreeSlots > nTotalSlots )
-		return NULL;
-	QWORD nSize = 0;
+		return nullptr;
+	uint64_t nSize = 0;
 	if ( std::sscanf( szFileSize, "%" SCNu64, &nSize ) != 1 )
-		return NULL;
+		return nullptr;
 
 	in_addr nHubAddress = {};
 	int32_t nHubPort = protocolPorts[ PROTOCOL_DC ];
@@ -791,14 +791,14 @@ CQueryHit* CQueryHit::FromDCPacket(CDCPacket* pPacket)
 
 				char* szEnd = strchr( szPort, ')' );
 				if ( ! szEnd )
-					return NULL;
+					return nullptr;
 				*szEnd++ = 0;
 
 				if ( *szPort )
 				{
 					nHubPort = atoi( szPort );
 					if ( nHubPort <= 0 || nHubPort > USHRT_MAX )
-						return NULL;
+						return nullptr;
 				}
 			}
 			else
@@ -806,18 +806,18 @@ CQueryHit* CQueryHit::FromDCPacket(CDCPacket* pPacket)
 				// "HubName (IP)"
 				char* szEnd = strchr( szAddress, ')' );
 				if ( ! szEnd )
-					return NULL;
+					return nullptr;
 				*szEnd++ = 0;
 			}
 
 			nHubAddress.s_addr = inet_addr( szAddress );
 			if ( nHubAddress.s_addr == INADDR_NONE )
-				return FALSE;
+				return nullptr;
 			if ( Network.IsFirewalledAddress( &nHubAddress ) ||
 				 Network.IsReserved( &nHubAddress ) ||
 				 Security.IsDenied( &nHubAddress ) )
 				// Unaccessible hub
-				return NULL;
+				return nullptr;
 		}
 	}
 
@@ -825,7 +825,7 @@ CQueryHit* CQueryHit::FromDCPacket(CDCPacket* pPacket)
 	if ( strncmp( szHubName, "TTH:", 4 ) == 0 )
 	{
 		if ( ! oTiger.fromString( AnsiDecode(szHubName + 4).c_str() ) )
-			return NULL;
+			return nullptr;
 	}
 
 	const char* szNameOnly = strrchr( szFileName, '\\' );
@@ -843,13 +843,13 @@ CQueryHit* CQueryHit::FromDCPacket(CDCPacket* pPacket)
 	CQueryHit* pHit = new CQueryHit( PROTOCOL_DC );
 	if ( ! pHit )
 		// Out of memory
-		return NULL;
+		return nullptr;
 
 	pHit->m_sName		= UTF8Decode( szNameOnly );
 	pHit->m_nSize		= nSize;
-	pHit->m_bSize		= TRUE;
+	pHit->m_bSize		= true;
 	pHit->m_oTiger		= oTiger;
-	pHit->m_bBrowseHost	= TRUE;
+	pHit->m_bBrowseHost	= true;
 	pHit->m_sNick		= UTF8Decode( szNick );
 	pHit->m_nUpSlots	= nTotalSlots;
 	pHit->m_nUpQueue	= nTotalSlots - nFreeSlots;
@@ -874,12 +874,12 @@ CXMLElement* CQueryHit::ReadXML(CG1Packet* pPacket, int32_t nSize)
 {
 	if ( nSize < 2 )
 		// Empty packet
-		return NULL;
+		return nullptr;
 
 	uint8_t* pRaw = new uint8_t[ nSize ];
 	pPacket->Read( pRaw, nSize );
 
-	uint8_t* pszXML = NULL;
+	uint8_t* pszXML = nullptr;
 	if ( nSize >= 9 && strncmp( (const char*)pRaw, "{deflate}", 9 ) == 0 )
 	{
 		// Deflate data
@@ -888,7 +888,7 @@ CXMLElement* CQueryHit::ReadXML(CG1Packet* pPacket, int32_t nSize)
 		if ( ! pText )
 		{
 			delete [] pRaw;
-			return NULL;
+			return nullptr;
 		}
 		delete [] pRaw;
 		pRaw = pText;
@@ -911,7 +911,7 @@ CXMLElement* CQueryHit::ReadXML(CG1Packet* pPacket, int32_t nSize)
 		pszXML = pRaw;
 	}
 
-	CXMLElement* pRoot = NULL;
+	CXMLElement* pRoot = nullptr;
 	for ( ; nSize && pszXML; pszXML++, nSize-- )
 	{
 		// Skip up to "<"
@@ -927,7 +927,7 @@ CXMLElement* CQueryHit::ReadXML(CG1Packet* pPacket, int32_t nSize)
 			( pszXML[ 3 ] == 'm' || pszXML[ 3 ] == 'M' ) &&
 			( pszXML[ 4 ] == 'l' || pszXML[ 4 ] == 'L' ) )
 		{
-			CXMLElement* pXML = CXMLElement::FromBytes( pszXML, nSize, TRUE );
+			CXMLElement* pXML = CXMLElement::FromBytes( pszXML, nSize, true );
 
 			pszXML += 4;
 			nSize -= 4;
@@ -938,7 +938,7 @@ CXMLElement* CQueryHit::ReadXML(CG1Packet* pPacket, int32_t nSize)
 
 			if ( ! pRoot )
 			{
-				pRoot = new CXMLElement( NULL, L"Metadata" );
+				pRoot = new CXMLElement( nullptr, L"Metadata" );
 				if ( ! pRoot )
 					// Out of memory
 					break;
@@ -955,16 +955,16 @@ CXMLElement* CQueryHit::ReadXML(CG1Packet* pPacket, int32_t nSize)
 //////////////////////////////////////////////////////////////////////
 // CQueryHit validity check
 
-BOOL CQueryHit::CheckValid() const
+bool CQueryHit::CheckValid() const
 {
 	if ( m_sName.length() > 160 )
 	{
-		return FALSE;
+		return false;
 	}
 
 	if ( ! HasHash() )
 	{
-		return FALSE;
+		return false;
 	}
 
 	// These files always must have metadata in Shareaza clients
@@ -977,7 +977,7 @@ BOOL CQueryHit::CheckValid() const
 			if ( RazaStrICmp( sExt.c_str(), L"wma" ) == 0 ||
 				 RazaStrICmp( sExt.c_str(), L"wmv" ) == 0 )
 			{
-				return FALSE;
+				return false;
 			}
 		}
 	}
@@ -989,7 +989,7 @@ BOOL CQueryHit::CheckValid() const
 		{
 			if ( ++nCurWord > 50 )
 			{
-				return FALSE;
+				return false;
 			}
 		}
 		else
@@ -1001,7 +1001,7 @@ BOOL CQueryHit::CheckValid() const
 	}
 	if ( nWords > 30 )
 	{
-		return FALSE;
+		return false;
 	}
 
 	if ( m_pXML )
@@ -1011,12 +1011,12 @@ BOOL CQueryHit::CheckValid() const
 			std::wstring sValue = pAttribute->GetValue();
 			if ( StrNIStr( sValue.c_str(), L"not related", 11 ) )
 			{
-				return FALSE;
+				return false;
 			}
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1026,7 +1026,7 @@ void CQueryHit::ReadG1Packet(CG1Packet* pPacket)
 {
 	m_nIndex	= pPacket->ReadLongLE();
 	m_nSize		= pPacket->ReadLongLE();
-	m_bSize		= TRUE;
+	m_bSize		= true;
 
 	if ( Settings.Gnutella1.QueryHitUTF8 ) //Support UTF-8 Query
 	{
@@ -1113,7 +1113,7 @@ void CQueryHit::ReadGGEP(CG1Packet* pPacket)
 			{
 				if ( pItemPos->m_nLength <= 8 )
 				{
-					QWORD nFileSize = 0;
+					uint64_t nFileSize = 0;
 
 					pItemPos->Read( &nFileSize , pItemPos->m_nLength );
 
@@ -1155,7 +1155,7 @@ void CQueryHit::ReadGGEP(CG1Packet* pPacket)
 //////////////////////////////////////////////////////////////////////
 // CQueryHit G1 attributes suffix
 
-void CQueryHit::ParseAttributes(const Hashes::Guid& oClientID, CVendorPtr pVendor, uint8_t* nFlags, BOOL bBrowseHost)
+void CQueryHit::ParseAttributes(const Hashes::Guid& oClientID, CVendorPtr pVendor, uint8_t* nFlags, bool bBrowseHost)
 {
 	m_oClientID		= oClientID;
 	m_pVendor		= pVendor ? pVendor : VendorCache.m_pNull;
@@ -1185,7 +1185,7 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, uint32_t nLength)
 	uint32_t nPacket, nEnd = pPacket->m_nPosition + nLength;
 	G2_PACKET nType;
 
-	m_bResolveURL = FALSE;
+	m_bResolveURL = false;
 
 	while ( pPacket->m_nPosition < nEnd && pPacket->ReadPacket( nType, nPacket ) )
 	{
@@ -1244,7 +1244,7 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, uint32_t nLength)
 		case G2_PACKET_URL:
 			if ( nPacket == 0 )
 			{
-				m_bResolveURL = TRUE;
+				m_bResolveURL = true;
 			}
 			else
 			{
@@ -1259,7 +1259,7 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, uint32_t nLength)
 			}
 			else if ( nPacket > 4 )
 			{
-				m_bSize	= TRUE;
+				m_bSize	= true;
 				m_nSize = pPacket->ReadLongBE();
 				m_sName = pPacket->ReadString( nPacket - 4 );
 			}
@@ -1280,12 +1280,12 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, uint32_t nLength)
 				if ( m_pXML )
 				{
 				}
-				else if ( ( m_pXML = CXMLElement::FromString( strXML.c_str() ) ) != NULL )
+				else if ( ( m_pXML = CXMLElement::FromString( strXML.c_str() ) ) != nullptr )
 				{
 					if ( ! SchemaCache.Normalize( m_pSchema, m_pXML ) )
 					{
 						m_pXML->Delete();
-						m_pXML = NULL;
+						m_pXML = nullptr;
 					}
 				}
 				else
@@ -1298,12 +1298,12 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, uint32_t nLength)
 		case G2_PACKET_SIZE:
 			if ( nPacket == 4 )
 			{
-				m_bSize	= TRUE;
+				m_bSize	= true;
 				m_nSize = pPacket->ReadLongBE();
 			}
 			else if ( nPacket == 8 )
 			{
-				m_bSize	= TRUE;
+				m_bSize	= true;
 				m_nSize = pPacket->ReadInt64();
 			}
 			break;
@@ -1363,12 +1363,12 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, uint32_t nLength)
 
 		case G2_PACKET_BOGUS:
 #ifndef LAN_MODE
-			m_bBogus = TRUE;
+			m_bBogus = true;
 #endif // LAN_MODE
 			break;
 
 		case G2_PACKET_COLLECTION:
-			m_bCollection = TRUE;
+			m_bCollection = true;
 			break;
 
 		default:
@@ -1385,7 +1385,7 @@ void CQueryHit::ReadG2Packet(CG2Packet* pPacket, uint32_t nLength)
 //////////////////////////////////////////////////////////////////////
 // CQueryHit ED2K result entry reader
 
-void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const sockaddr_in* pServer, BOOL bUnicode)
+void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const sockaddr_in* pServer, bool bUnicode)
 {
 	std::wstring strLength, strBitrate, strCodec;
 	uint32_t nLength = 0;
@@ -1429,7 +1429,7 @@ void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const sockaddr_in* pServer, BOO
 		{
 			m_nHitSources = (uint32_t)pTag.m_nValue;
 			if ( m_nHitSources == 0 )
-				m_bResolveURL = FALSE;
+				m_bResolveURL = false;
 			else
 				m_nHitSources--;
 		}
@@ -1524,7 +1524,7 @@ void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const sockaddr_in* pServer, BOO
 
 	if ( nSize )
 	{
-		m_bSize = TRUE;
+		m_bSize = true;
 		m_nSize = nSize;
 	}
 	else
@@ -1543,7 +1543,7 @@ void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const sockaddr_in* pServer, BOO
 		if ( m_pSchema )
 		{
 			if ( m_pXML ) m_pXML->Delete();
-			m_pXML = new CXMLElement( NULL, m_pSchema->m_sSingular.c_str() );
+			m_pXML = new CXMLElement( nullptr, m_pSchema->m_sSingular.c_str() );
 
 			if ( m_pSchema->CheckURI( CSchema::uriAudio ) )
 			{
@@ -1583,7 +1583,7 @@ void CQueryHit::ReadEDPacket(CEDPacket* pPacket, const sockaddr_in* pServer, BOO
 	}
 	else
 	{
-		m_bBogus = TRUE;
+		m_bBogus = true;
 	}
 }
 
@@ -1604,7 +1604,7 @@ void CQueryHit::ReadEDAddress(CEDPacket* pPacket, const sockaddr_in* pServer)
 
 	if ( nAddress == 0 )
 	{
-		m_bResolveURL = FALSE;
+		m_bResolveURL = false;
 		m_bPush = TRI_UNKNOWN;
 	}
 	else if ( CEDPacket::IsLowID( nAddress ) ||
@@ -1690,7 +1690,7 @@ void CQueryHit::Resolve()
 //////////////////////////////////////////////////////////////////////
 // CQueryHit XML metadata suffix
 
-BOOL CQueryHit::ParseXML(CXMLElement* pMetaData, uint32_t nRealIndex)
+bool CQueryHit::ParseXML(CXMLElement* pMetaData, uint32_t nRealIndex)
 {
 	for ( auto pos1 = pMetaData->GetElements().begin() ; pos1 != pMetaData->GetElements().end() ; )
 	{
@@ -1704,17 +1704,17 @@ BOOL CQueryHit::ParseXML(CXMLElement* pMetaData, uint32_t nRealIndex)
 			if ( RazaStrToInt( sIndex.c_str() ) == (int32_t)nRealIndex )
 			{
 				if ( m_pXML ) m_pXML->Delete();
-				m_pXML = NULL;
+				m_pXML = nullptr;
 				if ( SchemaCache.Normalize( m_pSchema, pHit ) )
 				{
 					m_pXML = pHit->Detach();
 				}
-				return TRUE;
+				return true;
 			}
 		}
 	}
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1748,7 +1748,7 @@ CQueryHit& CQueryHit::Assign(const CQueryHit& pOther)
 	m_bCollection	= pOther.m_bCollection;
 	m_pSchema		= pOther.m_pSchema;
 	if ( m_pXML ) delete m_pXML;
-	m_pXML			= pOther.m_pXML ? pOther.m_pXML->Clone() : NULL;
+	m_pXML			= pOther.m_pXML ? pOther.m_pXML->Clone() : nullptr;
 	m_nRating		= pOther.m_nRating;
 	m_sComments		= pOther.m_sComments;
 	m_bBogus		= pOther.m_bBogus;

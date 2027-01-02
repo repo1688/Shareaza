@@ -19,13 +19,13 @@
 CQueryHashTable::CQueryHashTable() :
 	m_bLive		( false )
 ,	m_nCookie	( 0ul )
-,	m_pHash		( NULL )
+,	m_pHash		( nullptr )
 ,	m_nHash		( 0ul )
 ,	m_nBits		( 0ul )
 ,	m_nInfinity	( 1ul )
 ,	m_nCount	( 0ul )
 ,	m_pBuffer	( new CBuffer() )
-,	m_pGroup	( NULL )
+,	m_pGroup	( nullptr )
 {
 }
 
@@ -43,7 +43,7 @@ CQueryHashTable::~CQueryHashTable()
 
 void CQueryHashTable::Create()
 {
-	const bool bGrouped = ( m_pGroup != NULL );
+	const bool bGrouped = ( m_pGroup != nullptr );
 	if ( bGrouped )
 		QueryHashMaster.Remove( this );
 
@@ -70,7 +70,7 @@ void CQueryHashTable::Clear()
 	if ( !m_pHash )
 		return;
 
-	const bool bGrouped = ( m_pGroup != NULL );
+	const bool bGrouped = ( m_pGroup != nullptr );
 	if ( bGrouped )
 		QueryHashMaster.Remove( this );
 
@@ -313,7 +313,7 @@ bool CQueryHashTable::PatchTo(const CQueryHashTable* pTarget,
 	if ( !m_pHash || m_nHash != pTarget->m_nHash )
 	{
 		delete [] m_pHash;
-		m_pHash = NULL;
+		m_pHash = nullptr;
 
 		m_nBits		= pTarget->m_nBits;
 		m_nHash		= pTarget->m_nHash;
@@ -359,9 +359,9 @@ bool CQueryHashTable::PatchTo(const CQueryHashTable* pTarget,
 			return PatchToOldShareaza( pTarget, pNeighbour );
 		}
 
-		if (	wcsstr( pszAgent, L" 1.4" ) == NULL &&
-				wcsstr( pszAgent, L" 1.5" ) == NULL &&
-				wcsstr( pszAgent, L" 1.6.0" ) == NULL )
+		if (	wcsstr( pszAgent, L" 1.4" ) == nullptr &&
+				wcsstr( pszAgent, L" 1.5" ) == nullptr &&
+				wcsstr( pszAgent, L" 1.6.0" ) == nullptr )
 		{
 			nBits = 1;
 		}
@@ -499,7 +499,7 @@ bool CQueryHashTable::PatchTo(const CQueryHashTable* pTarget,
 
 	for ( uint8_t nSequence = 1 ; nSequence <= nSequenceMax ; ++nSequence )
 	{
-		CPacket* pPatch = NULL;
+		CPacket* pPatch = nullptr;
 
 		if ( pNeighbour->m_nProtocol == PROTOCOL_G1 )
 			pPatch = CG1Packet::New( G1_PACKET_QUERY_ROUTE, 1 );
@@ -640,7 +640,7 @@ bool CQueryHashTable::OnReset(CPacket* pPacket)
 
 	uint32_t nHashSize	= 0;
 
-	const bool bGrouped = ( m_pGroup != NULL );
+	const bool bGrouped = ( m_pGroup != nullptr );
 	if ( bGrouped )
 		QueryHashMaster.Remove( this );
 
@@ -662,7 +662,7 @@ bool CQueryHashTable::OnReset(CPacket* pPacket)
 	if ( !m_pHash || nHashSize != m_nHash )
 	{
 		delete [] m_pHash;
-		m_pHash = NULL;
+		m_pHash = nullptr;
 
 		for ( m_nHash = 1, m_nBits = 0 ; m_nHash < nHashSize ; ++m_nBits )
 			m_nHash *= 2;
@@ -746,7 +746,7 @@ bool CQueryHashTable::OnPatch(CPacket* pPacket)
 	uint8_t* pHash		= m_pHash;
 
 	const bool bGroup = ( m_pGroup && m_pGroup->m_nHash == m_nHash );
-	uint8_t* pGroup	= bGroup ? m_pGroup->m_pHash : NULL;
+	uint8_t* pGroup	= bGroup ? m_pGroup->m_pHash : nullptr;
 
 	if ( nBits == 1 )
 	{

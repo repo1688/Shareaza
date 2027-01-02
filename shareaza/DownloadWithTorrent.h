@@ -20,20 +20,20 @@ protected:
 // Attributes
 public:
 	CBTInfo		m_pTorrent;
-	BOOL		m_bTorrentRequested;
-	BOOL		m_bTorrentStarted;
+	bool		m_bTorrentRequested;
+	bool		m_bTorrentStarted;
 	uint64_t		m_tTorrentTracker;
 	uint64_t		m_tTorrentSources;
 	uint64_t		m_tTorrentSourcesDHT;
-	QWORD		m_nTorrentUploaded;
-	QWORD		m_nTorrentDownloaded;
-	BOOL		m_bTorrentTrackerError;
+	uint64_t		m_nTorrentUploaded;
+	uint64_t		m_nTorrentDownloaded;
+	bool		m_bTorrentTrackerError;
 	std::wstring		m_sTorrentTrackerError;
 	Hashes::BtGuid m_pPeerID;
 	std::wstring		m_sKey;
 	bool		m_bTorrentEndgame;
 protected:
-	BOOL		m_bSeeding;
+	bool		m_bSeeding;
 	uint32_t		m_nTorrentBlock;
 	uint32_t		m_nTorrentSuccess;
 	uint32_t		m_nTorrentSize;
@@ -50,24 +50,24 @@ public:
 	bool			IsSeeding() const;
 	bool			IsTorrent() const;
 	bool			IsSingleFileTorrent() const;
-	BOOL			UploadExists(in_addr* pIP) const;
-	BOOL			UploadExists(in6_addr* pIPv6) const;
-	BOOL			UploadExists(const Hashes::BtGuid& oGUID) const;
+	bool			UploadExists(in_addr* pIP) const;
+	bool			UploadExists(in6_addr* pIPv6) const;
+	bool			UploadExists(const Hashes::BtGuid& oGUID) const;
 	virtual void	OnTrackerEvent(bool bSuccess, const wchar_t* pszReason, const wchar_t* pszTip, CBTTrackerRequest* pEvent);
 	void			ChokeTorrent(uint64_t tNow = 0);
 	CDownloadTransferBT*	CreateTorrentTransfer(CBTClient* pClient);
 	CBTPacket*		CreateBitfieldPacket();
 	// Apply new .torrent file to download or update from existing one
-	BOOL			SetTorrent(const CBTInfo* pTorrent = NULL);
+	bool			SetTorrent(const CBTInfo* pTorrent = nullptr);
 	// Generate Peer ID
 
 	void			FindZerosRangesTorrent();
 
-	BOOL			GenerateTorrentDownloadID();
-	virtual BOOL	SubmitData(QWORD nOffset, uint8_t* pData, QWORD nLength);
+	bool			GenerateTorrentDownloadID();
+	virtual bool	SubmitData(uint64_t nOffset, uint8_t* pData, uint64_t nLength);
 
-	inline BOOL IsTorrentSet() const{
-		return m_pTorrentBlock != NULL && m_nTorrentBlock > 0;
+	inline bool IsTorrentSet() const{
+		return m_pTorrentBlock != nullptr && m_nTorrentBlock > 0;
 	}
 
 protected:
@@ -75,8 +75,8 @@ protected:
 	void			SendCompleted();
 	void			CloseTorrent();
 	void			CloseTorrentUploads();
-	BOOL 			CheckTorrentRatio() const;
-	virtual BOOL	FindMoreSources();
+	bool 			CheckTorrentRatio() const;
+	virtual bool	FindMoreSources();
 	void			OnFinishedTorrentBlock(uint32_t nBlock);
 public:
 	void			ToXML(tinyxml2::XMLElement* pNode);

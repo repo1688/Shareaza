@@ -21,10 +21,10 @@ protected:
 public:
 	int32_t			m_nIndex;
 	std::wstring		m_sName;
-	BOOL		m_bEnable;
+	bool		m_bEnable;
 	uint32_t		m_nProtocols;
-	QWORD		m_nMinSize;
-	QWORD		m_nMaxSize;
+	uint64_t		m_nMinSize;
+	uint64_t		m_nMaxSize;
 	uint32_t		m_nFileStateFlag;
 	std::wstring		m_sShareTag;
 	std::wstring		m_sNameMatch;
@@ -33,13 +33,13 @@ public:
 	uint32_t		m_nMinTransfers;
 	uint32_t		m_nMaxTransfers;
 	uint32_t		m_nBandwidthPoints;
-	BOOL		m_bRotate;
+	bool		m_bRotate;
 	uint32_t		m_nRotateTime;
 	uint32_t		m_nRotateChunk;
-	BOOL		m_bRewardUploaders;
+	bool		m_bRewardUploaders;
 public:
-	BOOL		m_bExpanded;
-	BOOL		m_bSelected;
+	bool		m_bExpanded;
+	bool		m_bSelected;
 	uint32_t		m_nMeasured;
 
 	enum		{ ulqNull = 0, ulqPartial = 1, ulqLibrary = 2, ulqBoth = 3 };
@@ -48,12 +48,12 @@ public:
 	void		ToXML(tinyxml2::XMLElement* pNode) const;
 	void		FromXML(const tinyxml2::XMLElement* pNode);
 public:
-	BOOL		CanAccept(PROTOCOLID nProtocol, const wchar_t* pszName, QWORD nSize, uint32_t nFileState, const wchar_t* pszShareTags = NULL) const;
-	BOOL		Enqueue(CUploadTransfer* pUpload, BOOL bForce = FALSE, BOOL bStart = FALSE);
-	BOOL		Dequeue(CUploadTransfer* pUpload);
-	int32_t			GetPosition(CUploadTransfer* pUpload, BOOL bStart);
-	BOOL		StealPosition(CUploadTransfer* pTarget, CUploadTransfer* pSource);
-	BOOL		Start(CUploadTransfer* pUpload, BOOL bPeek = FALSE);
+	bool		CanAccept(PROTOCOLID nProtocol, const wchar_t* pszName, uint64_t nSize, uint32_t nFileState, const wchar_t* pszShareTags = nullptr) const;
+	bool		Enqueue(CUploadTransfer* pUpload, bool bForce = false, bool bStart = false);
+	bool		Dequeue(CUploadTransfer* pUpload);
+	int32_t			GetPosition(CUploadTransfer* pUpload, bool bStart);
+	bool		StealPosition(CUploadTransfer* pTarget, CUploadTransfer* pSource);
+	bool		Start(CUploadTransfer* pUpload, bool bPeek = false);
 public:
 	uint32_t		GetBandwidthPoints(uint32_t nTransfers = (uint32_t)-1) const;
 	uint32_t		GetBandwidthLimit(uint32_t nTransfers = (uint32_t)-1) const;
@@ -66,7 +66,7 @@ protected:
 
 // Utilities
 public:
-	inline uint32_t GetTransferCount(BOOL bMax = FALSE) const
+	inline uint32_t GetTransferCount(bool bMax = false) const
 	{
 		// Phase 4: GetCount() → size()
 		const uint32_t nActive = (uint32_t)m_pActive.size();
@@ -79,7 +79,7 @@ public:
 		return (uint32_t)m_pActive.size();
 	}
 
-	inline CUploadTransfer* GetQueuedAt(INT_PTR nPos) const
+	inline CUploadTransfer* GetQueuedAt(intptr_t nPos) const
 	{
 		return m_pQueued[ nPos ];
 	}

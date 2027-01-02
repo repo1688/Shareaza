@@ -19,9 +19,9 @@ CUploadQueues UploadQueues;
 CUploadQueues::CUploadQueues()
 	: m_pTorrentQueue	( new CUploadQueue() )
 	, m_pHistoryQueue	( new CUploadQueue() )
-	, m_bDonkeyLimited	( FALSE )
+	, m_bDonkeyLimited	( false )
 {
-	m_pHistoryQueue->m_bExpanded = FALSE;
+	m_pHistoryQueue->m_bExpanded = false;
 }
 
 CUploadQueues::~CUploadQueues()
@@ -34,17 +34,17 @@ CUploadQueues::~CUploadQueues()
 //////////////////////////////////////////////////////////////////////
 // CUploadQueues enqueue and dequeue
 
-BOOL CUploadQueues::Enqueue(CUploadTransfer* pUpload, BOOL bForce)
+bool CUploadQueues::Enqueue(CUploadTransfer* pUpload, bool bForce)
 {
 	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
-	assert( pUpload != NULL );
+	assert( pUpload != nullptr );
 
 	Dequeue( pUpload );
 
-	assert( pUpload->m_pQueue == NULL );
+	assert( pUpload->m_pQueue == nullptr );
 
-	if ( pUpload->m_oFile.m_nSize == 0 ) return FALSE;
+	if ( pUpload->m_oFile.m_nSize == 0 ) return false;
 
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
@@ -56,18 +56,18 @@ BOOL CUploadQueues::Enqueue(CUploadTransfer* pUpload, BOOL bForce)
 								( pUpload->m_bFilePartial ? CUploadQueue::ulqPartial : CUploadQueue::ulqLibrary ),
 								pUpload->m_sFileTags.c_str() ) )
 		{
-			if ( pQueue->Enqueue( pUpload, bForce, bForce ) ) return TRUE;
+			if ( pQueue->Enqueue( pUpload, bForce, bForce ) ) return true;
 		}
 	}
 
-	return FALSE;
+	return false;
 }
 
-BOOL CUploadQueues::Dequeue(CUploadTransfer* pUpload)
+bool CUploadQueues::Dequeue(CUploadTransfer* pUpload)
 {
 	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
-	assert( pUpload != NULL );
+	assert( pUpload != nullptr );
 
 	if ( Check( pUpload->m_pQueue ) )
 	{
@@ -75,17 +75,17 @@ BOOL CUploadQueues::Dequeue(CUploadTransfer* pUpload)
 	}
 	else
 	{
-		pUpload->m_pQueue = NULL;
-		return FALSE;
+		pUpload->m_pQueue = nullptr;
+		return false;
 	}
 }
 
 //////////////////////////////////////////////////////////////////////
 // CUploadQueues position lookup and optional start
 
-int32_t CUploadQueues::GetPosition(CUploadTransfer* pUpload, BOOL bStart)
+int32_t CUploadQueues::GetPosition(CUploadTransfer* pUpload, bool bStart)
 {
-	assert( pUpload != NULL );
+	assert( pUpload != nullptr );
 
 	std::unique_lock< decltype(Network.m_pSection) > oLock1( Network.m_pSection, std::defer_lock );
 	if ( oLock1.try_lock_for( std::chrono::milliseconds(250) ) )
@@ -99,7 +99,7 @@ int32_t CUploadQueues::GetPosition(CUploadTransfer* pUpload, BOOL bStart)
 			}
 			else
 			{
-				pUpload->m_pQueue = NULL;
+				pUpload->m_pQueue = nullptr;
 			}
 		}
 	}
@@ -110,16 +110,16 @@ int32_t CUploadQueues::GetPosition(CUploadTransfer* pUpload, BOOL bStart)
 //////////////////////////////////////////////////////////////////////
 // CUploadQueues position stealing
 
-BOOL CUploadQueues::StealPosition(CUploadTransfer* pTarget, CUploadTransfer* pSource)
+bool CUploadQueues::StealPosition(CUploadTransfer* pTarget, CUploadTransfer* pSource)
 {
 	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
-	assert( pTarget != NULL );
-	assert( pSource != NULL );
+	assert( pTarget != nullptr );
+	assert( pSource != nullptr );
 
 	Dequeue( pTarget );
 
-	if ( ! Check( pSource->m_pQueue ) ) return FALSE;
+	if ( ! Check( pSource->m_pQueue ) ) return false;
 
 	return pSource->m_pQueue->StealPosition( pTarget, pSource );
 }
@@ -127,12 +127,12 @@ BOOL CUploadQueues::StealPosition(CUploadTransfer* pTarget, CUploadTransfer* pSo
 //////////////////////////////////////////////////////////////////////
 // CUploadQueues create and delete queues
 
-CUploadQueue* CUploadQueues::Create(const wchar_t* pszName, BOOL bTop)
+CUploadQueue* CUploadQueues::Create(const wchar_t* pszName, bool bTop)
 {
 	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	CUploadQueue* pQueue = new CUploadQueue();
-	if ( pszName != NULL ) pQueue->m_sName = pszName;
+	if ( pszName != nullptr ) pQueue->m_sName = pszName;
 	pQueue->m_bEnable = ! bTop;
 
 	if ( bTop )
@@ -156,17 +156,17 @@ void CUploadQueues::Delete(CUploadQueue* pQueue)
 	delete pQueue;
 }
 
-BOOL CUploadQueues::Reorder(CUploadQueue* pQueue, CUploadQueue* pBefore)
+bool CUploadQueues::Reorder(CUploadQueue* pQueue, CUploadQueue* pBefore)
 {
 	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	auto it1 = std::find( m_pList.begin(), m_pList.end(), pQueue );
-	if ( it1 == m_pList.end() ) return FALSE;
+	if ( it1 == m_pList.end() ) return false;
 
-	if ( pBefore != NULL )
+	if ( pBefore != nullptr )
 	{
 		auto it2 = std::find( m_pList.begin(), m_pList.end(), pBefore );
-		if ( it2 == m_pList.end() || it1 == it2 ) return FALSE;
+		if ( it2 == m_pList.end() || it1 == it2 ) return false;
 		m_pList.erase( it1 );
 		m_pList.insert( it2, pQueue );
 	}
@@ -176,7 +176,7 @@ BOOL CUploadQueues::Reorder(CUploadQueue* pQueue, CUploadQueue* pBefore)
 		m_pList.push_back( pQueue );
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -192,7 +192,7 @@ CUploadQueue* CUploadQueues::SelectQueue(PROTOCOLID nProtocol, CDownload const *
 	return SelectQueue( nProtocol, pFile->m_sName.c_str(), pFile->m_nSize, CUploadQueue::ulqPartial );
 }
 
-CUploadQueue* CUploadQueues::SelectQueue(PROTOCOLID nProtocol, const wchar_t* pszName, QWORD nSize, uint32_t nFileState, const wchar_t* pszShareTags)
+CUploadQueue* CUploadQueues::SelectQueue(PROTOCOLID nProtocol, const wchar_t* pszName, uint64_t nSize, uint32_t nFileState, const wchar_t* pszShareTags)
 {
 	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 	int32_t nIndex = 0;
@@ -204,22 +204,22 @@ CUploadQueue* CUploadQueues::SelectQueue(PROTOCOLID nProtocol, const wchar_t* ps
 		++nIndex;
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CUploadQueues counting
 
-BOOL CUploadQueues::IsTransferAvailable()
+bool CUploadQueues::IsTransferAvailable()
 {
 	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
-		if ( (*it++)->GetAvailableBandwidth() > 0 ) return TRUE;
+		if ( (*it++)->GetAvailableBandwidth() > 0 ) return true;
 	}
 
-	return FALSE;
+	return false;
 }
 
 uint32_t CUploadQueues::GetMinimumDonkeyBandwidth()
@@ -270,14 +270,14 @@ uint32_t CUploadQueues::GetCurrentDonkeyBandwidth()
 	return nBandwidth;
 }
 
-BOOL CUploadQueues::CanUpload(PROTOCOLID nProtocol, CLibraryFile const * const pFile, BOOL bCanQueue )
+bool CUploadQueues::CanUpload(PROTOCOLID nProtocol, CLibraryFile const * const pFile, bool bCanQueue )
 { 	// Can the specified file be uploaded with the current queue setup?
 
 	// Don't bother with 0 byte files
-	if ( pFile->m_nSize == 0 ) return FALSE;
+	if ( pFile->m_nSize == 0 ) return false;
 
 	// Detect Ghosts
-	if ( ! pFile->IsAvailable() ) return FALSE;
+	if ( ! pFile->IsAvailable() ) return false;
 
 	// G1 and G2 both use HTTP transfers, Sharaza doesn't consider them different.
 	if ( ( nProtocol == PROTOCOL_G1 ) || ( nProtocol == PROTOCOL_G2 ) )
@@ -294,12 +294,12 @@ BOOL CUploadQueues::CanUpload(PROTOCOLID nProtocol, CLibraryFile const * const p
 		{	// If this queue will accept this file
 			if ( ! bCanQueue || ! pQueue->IsFull() )
 			{	// And we don't care if there is space now, or the queue isn't full)
-				return TRUE; // Then this file can be uploaded
+				return true; // Then this file can be uploaded
 			}
 		}
 	}
 
-	return FALSE;	//This file is not uploadable with the current queue setup
+	return false;	//This file is not uploadable with the current queue setup
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -320,7 +320,7 @@ void CUploadQueues::Clear()
 //////////////////////////////////////////////////////////////////////
 // CUploadQueues load and save
 
-BOOL CUploadQueues::Load()
+bool CUploadQueues::Load()
 {
 	{
 		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
@@ -334,7 +334,7 @@ BOOL CUploadQueues::Load()
 	if ( RazaPathFileExists( strFile.c_str() ) )
 	{
 		tinyxml2::XMLDocument* pDoc = LoadXMLDocument( strFile );
-		if ( pDoc != NULL )
+		if ( pDoc != nullptr )
 		{
 			try
 			{
@@ -345,7 +345,7 @@ BOOL CUploadQueues::Load()
 			{
 			}
 			delete pDoc;
-		pDoc = NULL;
+		pDoc = nullptr;
 		}
 	}
 
@@ -353,10 +353,10 @@ BOOL CUploadQueues::Load()
 
 	Validate();
 
-	return TRUE;
+	return true;
 }
 
-BOOL CUploadQueues::Save()
+bool CUploadQueues::Save()
 {
 	std::wstring strTemp = Settings.General.UserPath + L"\\Data\\UploadQueues.tmp";
 	std::wstring strFile = Settings.General.UserPath + L"\\Data\\UploadQueues.dat";
@@ -376,22 +376,22 @@ BOOL CUploadQueues::Save()
 	catch ( const CRazaException& )
 	{
 		{ uv_fs_t oFs116 = {}; if ( strTemp.c_str() ) { uv_fs_unlink( nullptr, &oFs116, RazaUtf16ToUtf8( strTemp.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFs116 ); } }
-		return FALSE;
+		return false;
 	}
 
 	if ( ! SaveXMLDocument( oDoc, strTemp ) )
 	{
 		{ uv_fs_t oFs117 = {}; if ( strTemp.c_str() ) { uv_fs_unlink( nullptr, &oFs117, RazaUtf16ToUtf8( strTemp.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFs117 ); } }
-		return FALSE;
+		return false;
 	}
 
 	uv_fs_t oFsM24 = {}; const int nResM24 = uv_fs_rename( nullptr, &oFsM24, RazaUtf16ToUtf8( strTemp.c_str() ).c_str(), RazaUtf16ToUtf8( strFile.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFsM24 ); if ( nResM24 != 0 )
 	{
 		{ uv_fs_t oFs118 = {}; if ( strTemp.c_str() ) { uv_fs_unlink( nullptr, &oFs118, RazaUtf16ToUtf8( strTemp.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFs118 ); } }
-		return FALSE;
+		return false;
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -401,7 +401,7 @@ void CUploadQueues::CreateDefault()
 {
 	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
-	CUploadQueue* pQueue = NULL;
+	CUploadQueue* pQueue = nullptr;
 
 	Clear();
 	std::wstring strQueueName;
@@ -416,9 +416,9 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nCapacity			= 1000;
 		pQueue->m_nMinTransfers		= 4;
 		pQueue->m_nMaxTransfers		= 6;
-		pQueue->m_bRotate			= TRUE;
+		pQueue->m_bRotate			= true;
 		pQueue->m_nRotateTime		= 2*60;
-		pQueue->m_bRewardUploaders	= TRUE;
+		pQueue->m_bRewardUploaders	= true;
 	}
 #else // LAN_MODE
 	if ( Settings.Connection.OutSpeed > 1200 )  // 1200 Kb/s (Massive connection)
@@ -431,9 +431,9 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nCapacity			= 2000;
 		pQueue->m_nMinTransfers		= 4;
 		pQueue->m_nMaxTransfers		= 6;
-		pQueue->m_bRotate			= TRUE;
+		pQueue->m_bRotate			= true;
 		pQueue->m_nRotateTime		= 10*60;
-		pQueue->m_bRewardUploaders	= TRUE;
+		pQueue->m_bRewardUploaders	= true;
 
 		strQueueName = L"eDonkey Core";
 		pQueue						= Create( strQueueName.c_str() );
@@ -443,9 +443,9 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nCapacity			= 2000;
 		pQueue->m_nMinTransfers		= 2;
 		pQueue->m_nMaxTransfers		= 5;
-		pQueue->m_bRotate			= TRUE;
+		pQueue->m_bRotate			= true;
 		pQueue->m_nRotateTime		= 10*60;
-		pQueue->m_bRewardUploaders	= TRUE;
+		pQueue->m_bRewardUploaders	= true;
 
 		strQueueName = L"Partial Files";
 		pQueue						= Create( strQueueName.c_str() );
@@ -454,9 +454,9 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nFileStateFlag	= CUploadQueue::ulqPartial;
 		pQueue->m_nMinTransfers		= 4;
 		pQueue->m_nMaxTransfers		= 6;
-		pQueue->m_bRotate			= TRUE;
+		pQueue->m_bRotate			= true;
 		pQueue->m_nRotateTime		= 5*60;
-		pQueue->m_bRewardUploaders	= TRUE;
+		pQueue->m_bRewardUploaders	= true;
 
 		strQueueName = L"Small Files";
 		pQueue						= Create( strQueueName.c_str() );
@@ -467,7 +467,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nCapacity			= 10;
 		pQueue->m_nMinTransfers		= 2;
 		pQueue->m_nMaxTransfers		= 5;
-		pQueue->m_bRewardUploaders	= FALSE;
+		pQueue->m_bRewardUploaders	= false;
 
 		strQueueName = L"Medium Files";
 		pQueue						= Create( strQueueName.c_str() );
@@ -479,7 +479,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nCapacity			= 10;
 		pQueue->m_nMinTransfers		= 2;
 		pQueue->m_nMaxTransfers		= 5;
-		pQueue->m_bRewardUploaders	= FALSE;
+		pQueue->m_bRewardUploaders	= false;
 
 		strQueueName = L"Large Files";
 		pQueue						= Create( strQueueName.c_str() );
@@ -490,9 +490,9 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nCapacity			= 10;
 		pQueue->m_nMinTransfers		= 3;
 		pQueue->m_nMaxTransfers		= 5;
-		pQueue->m_bRotate			= TRUE;
+		pQueue->m_bRotate			= true;
 		pQueue->m_nRotateTime		= 60*60;
-		pQueue->m_bRewardUploaders	= FALSE;
+		pQueue->m_bRewardUploaders	= false;
 	}
 	else if ( Settings.Connection.OutSpeed > 800 )  // 800 Kb/s (Fast Broadband)
 	{
@@ -504,9 +504,9 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nCapacity			= 2000;
 		pQueue->m_nMinTransfers		= 3;
 		pQueue->m_nMaxTransfers		= 5;
-		pQueue->m_bRotate			= TRUE;
+		pQueue->m_bRotate			= true;
 		pQueue->m_nRotateTime		= 10*60;
-		pQueue->m_bRewardUploaders	= TRUE;
+		pQueue->m_bRewardUploaders	= true;
 
 		strQueueName = L"eDonkey Core";
 		pQueue						= Create( strQueueName.c_str() );
@@ -516,9 +516,9 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nCapacity			= 2000;
 		pQueue->m_nMinTransfers		= 2;
 		pQueue->m_nMaxTransfers		= 5;
-		pQueue->m_bRotate			= TRUE;
+		pQueue->m_bRotate			= true;
 		pQueue->m_nRotateTime		= 10*60;
-		pQueue->m_bRewardUploaders	= TRUE;
+		pQueue->m_bRewardUploaders	= true;
 
 		strQueueName = L"Partial Files";
 		pQueue						= Create( strQueueName.c_str() );
@@ -527,9 +527,9 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nFileStateFlag	= CUploadQueue::ulqPartial;
 		pQueue->m_nMinTransfers		= 3;
 		pQueue->m_nMaxTransfers		= 5;
-		pQueue->m_bRotate			= TRUE;
+		pQueue->m_bRotate			= true;
 		pQueue->m_nRotateTime		= 5*60;
-		pQueue->m_bRewardUploaders	= TRUE;
+		pQueue->m_bRewardUploaders	= true;
 
 		strQueueName = L"Small Files";
 		pQueue						= Create( strQueueName.c_str() );
@@ -540,7 +540,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nCapacity			= 10;
 		pQueue->m_nMinTransfers		= 1;
 		pQueue->m_nMaxTransfers		= 4;
-		pQueue->m_bRewardUploaders	= FALSE;
+		pQueue->m_bRewardUploaders	= false;
 
 		strQueueName = L"Medium Files";
 		pQueue						= Create( strQueueName.c_str() );
@@ -552,7 +552,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nCapacity			= 10;
 		pQueue->m_nMinTransfers		= 2;
 		pQueue->m_nMaxTransfers		= 4;
-		pQueue->m_bRewardUploaders	= FALSE;
+		pQueue->m_bRewardUploaders	= false;
 
 		strQueueName = L"Large Files";
 		pQueue						= Create( strQueueName.c_str() );
@@ -563,9 +563,9 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nCapacity			= 10;
 		pQueue->m_nMinTransfers		= 3;
 		pQueue->m_nMaxTransfers		= 4;
-		pQueue->m_bRotate			= TRUE;
+		pQueue->m_bRotate			= true;
 		pQueue->m_nRotateTime		= 60*60;
-		pQueue->m_bRewardUploaders	= FALSE;
+		pQueue->m_bRewardUploaders	= false;
 	}
 	else if ( Settings.Connection.OutSpeed > 250 )  // >250 Kb/s (Good Broadband)
 	{
@@ -577,9 +577,9 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nCapacity			= 2000;
 		pQueue->m_nMinTransfers		= 2;
 		pQueue->m_nMaxTransfers		= 4;
-		pQueue->m_bRotate			= TRUE;
+		pQueue->m_bRotate			= true;
 		pQueue->m_nRotateTime		= 10*60;
-		pQueue->m_bRewardUploaders	= TRUE;
+		pQueue->m_bRewardUploaders	= true;
 
 		strQueueName = L"eDonkey Core";
 		pQueue						= Create( strQueueName.c_str() );
@@ -589,9 +589,9 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nCapacity			= 2000;
 		pQueue->m_nMinTransfers		= 1;
 		pQueue->m_nMaxTransfers		= 4;
-		pQueue->m_bRotate			= TRUE;
+		pQueue->m_bRotate			= true;
 		pQueue->m_nRotateTime		= 10*60;
-		pQueue->m_bRewardUploaders	= TRUE;
+		pQueue->m_bRewardUploaders	= true;
 
 		strQueueName = L"Partial Files";
 		pQueue						= Create( strQueueName.c_str() );
@@ -600,9 +600,9 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nFileStateFlag	= CUploadQueue::ulqPartial;
 		pQueue->m_nMinTransfers		= 2;
 		pQueue->m_nMaxTransfers		= 4;
-		pQueue->m_bRotate			= TRUE;
+		pQueue->m_bRotate			= true;
 		pQueue->m_nRotateTime		= 5*60;
-		pQueue->m_bRewardUploaders	= TRUE;
+		pQueue->m_bRewardUploaders	= true;
 
 		strQueueName = L"Small Files";
 		pQueue						= Create( strQueueName.c_str() );
@@ -613,7 +613,7 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nCapacity			= 8;
 		pQueue->m_nMinTransfers		= 2;
 		pQueue->m_nMaxTransfers		= 4;
-		pQueue->m_bRewardUploaders	= FALSE;
+		pQueue->m_bRewardUploaders	= false;
 
 		strQueueName = L"Large Files";
 		pQueue						= Create( strQueueName.c_str() );
@@ -624,9 +624,9 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nMinTransfers		= 3;
 		pQueue->m_nMaxTransfers		= 4;
 		pQueue->m_nCapacity			= 10;
-		pQueue->m_bRotate			= TRUE;
+		pQueue->m_bRotate			= true;
 		pQueue->m_nRotateTime		= 60*60;
-		pQueue->m_bRewardUploaders	= FALSE;
+		pQueue->m_bRewardUploaders	= false;
 	}
 	else if ( Settings.Connection.OutSpeed > 120 )  // >120 Kb/s (Average Broadband)
 	{
@@ -638,9 +638,9 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nCapacity			= 2000;
 		pQueue->m_nMinTransfers		= 1;
 		pQueue->m_nMaxTransfers		= 4;
-		pQueue->m_bRotate			= TRUE;
+		pQueue->m_bRotate			= true;
 		pQueue->m_nRotateTime		= 10*60;
-		pQueue->m_bRewardUploaders	= TRUE;
+		pQueue->m_bRewardUploaders	= true;
 
 		strQueueName = L"eDonkey Core";
 		pQueue						= Create( strQueueName.c_str() );
@@ -650,9 +650,9 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nCapacity			= 1000;
 		pQueue->m_nMinTransfers		= 1;
 		pQueue->m_nMaxTransfers		= 4;
-		pQueue->m_bRotate			= TRUE;
+		pQueue->m_bRotate			= true;
 		pQueue->m_nRotateTime		= 10*60;
-		pQueue->m_bRewardUploaders	= TRUE;
+		pQueue->m_bRewardUploaders	= true;
 
 		strQueueName = L"Partial Files";
 		pQueue						= Create( strQueueName.c_str() );
@@ -661,9 +661,9 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nFileStateFlag	= CUploadQueue::ulqPartial;
 		pQueue->m_nMinTransfers		= 2;
 		pQueue->m_nMaxTransfers		= 4;
-		pQueue->m_bRotate			= TRUE;
+		pQueue->m_bRotate			= true;
 		pQueue->m_nRotateTime		= 5*60;
-		pQueue->m_bRewardUploaders	= TRUE;
+		pQueue->m_bRewardUploaders	= true;
 
 		strQueueName = L"All Files";
 		pQueue						= Create( strQueueName.c_str() );
@@ -673,9 +673,9 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nMinTransfers		= 2;
 		pQueue->m_nMaxTransfers		= 4;
 		pQueue->m_nCapacity			= 10;
-		pQueue->m_bRotate			= TRUE;
+		pQueue->m_bRotate			= true;
 		pQueue->m_nRotateTime		= 60*60;
-		pQueue->m_bRewardUploaders	= FALSE;
+		pQueue->m_bRewardUploaders	= false;
 	}
 	else if ( Settings.Connection.OutSpeed > 50 ) // >50 Kb/s (Slow Broadband/ISDN)
 	{
@@ -687,9 +687,9 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nCapacity			= 500;
 		pQueue->m_nMinTransfers		= 1;
 		pQueue->m_nMaxTransfers		= 3;
-		pQueue->m_bRotate			= TRUE;
+		pQueue->m_bRotate			= true;
 		pQueue->m_nRotateTime		= 30*60;
-		pQueue->m_bRewardUploaders	= TRUE;
+		pQueue->m_bRewardUploaders	= true;
 
 		strQueueName = L"Partial Files";
 		pQueue						= Create( strQueueName.c_str() );
@@ -699,9 +699,9 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nCapacity			= 8;
 		pQueue->m_nMinTransfers		= 1;
 		pQueue->m_nMaxTransfers		= 3;
-		pQueue->m_bRotate			= TRUE;
+		pQueue->m_bRotate			= true;
 		pQueue->m_nRotateTime		= 20*60;
-		pQueue->m_bRewardUploaders	= TRUE;
+		pQueue->m_bRewardUploaders	= true;
 
 		strQueueName = L"All Files";
 		pQueue						= Create( strQueueName.c_str() );
@@ -711,9 +711,9 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nCapacity			= 8;
 		pQueue->m_nMinTransfers		= 2;
 		pQueue->m_nMaxTransfers		= 3;
-		pQueue->m_bRotate			= TRUE;
+		pQueue->m_bRotate			= true;
 		pQueue->m_nRotateTime		= 20*60;
-		pQueue->m_bRewardUploaders	= FALSE;
+		pQueue->m_bRewardUploaders	= false;
 	}
 	else  // <50 Kb/s (Dial up modem)
 	{
@@ -725,9 +725,9 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nCapacity			= 500;
 		pQueue->m_nMinTransfers		= 1;
 		pQueue->m_nMaxTransfers		= 2;
-		pQueue->m_bRotate			= TRUE;
+		pQueue->m_bRotate			= true;
 		pQueue->m_nRotateTime		= 30*60;
-		pQueue->m_bRewardUploaders	= TRUE;
+		pQueue->m_bRewardUploaders	= true;
 
 		strQueueName = L"Queue";
 		pQueue						= Create( strQueueName.c_str() );
@@ -737,9 +737,9 @@ void CUploadQueues::CreateDefault()
 		pQueue->m_nCapacity			= 5;
 		pQueue->m_nMinTransfers		= 1;
 		pQueue->m_nMaxTransfers		= 2;
-		pQueue->m_bRotate			= TRUE;
+		pQueue->m_bRotate			= true;
 		pQueue->m_nRotateTime		= 20*60;
-		pQueue->m_bRewardUploaders	= FALSE;
+		pQueue->m_bRewardUploaders	= false;
 	}
 #endif	// LAN_MODE
 
@@ -754,32 +754,32 @@ void CUploadQueues::Validate()
 	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	bool bED2K_NoPartial =
-		SelectQueue( PROTOCOL_ED2K, L"Filename", 1, CUploadQueue::ulqPartial ) == NULL ||
-		SelectQueue( PROTOCOL_ED2K, L"Filename", SIZE_UNKNOWN - 1, CUploadQueue::ulqPartial ) == NULL;
+		SelectQueue( PROTOCOL_ED2K, L"Filename", 1, CUploadQueue::ulqPartial ) == nullptr ||
+		SelectQueue( PROTOCOL_ED2K, L"Filename", SIZE_UNKNOWN - 1, CUploadQueue::ulqPartial ) == nullptr;
 	bool bED2K_NoLibrary =
-		SelectQueue( PROTOCOL_ED2K, L"Filename", 1, CUploadQueue::ulqLibrary ) == NULL ||
-		SelectQueue( PROTOCOL_ED2K, L"Filename", SIZE_UNKNOWN - 1, CUploadQueue::ulqLibrary ) == NULL;
+		SelectQueue( PROTOCOL_ED2K, L"Filename", 1, CUploadQueue::ulqLibrary ) == nullptr ||
+		SelectQueue( PROTOCOL_ED2K, L"Filename", SIZE_UNKNOWN - 1, CUploadQueue::ulqLibrary ) == nullptr;
 
 	bool bHTTP_NoPartial =
-		SelectQueue( PROTOCOL_HTTP, L"Filename", 1, CUploadQueue::ulqPartial ) == NULL ||
-		SelectQueue( PROTOCOL_HTTP, L"Filename", SIZE_UNKNOWN - 1, CUploadQueue::ulqPartial ) == NULL;
+		SelectQueue( PROTOCOL_HTTP, L"Filename", 1, CUploadQueue::ulqPartial ) == nullptr ||
+		SelectQueue( PROTOCOL_HTTP, L"Filename", SIZE_UNKNOWN - 1, CUploadQueue::ulqPartial ) == nullptr;
 	bool bHTTP_NoLibrary =
-		SelectQueue( PROTOCOL_HTTP, L"Filename", 1, CUploadQueue::ulqLibrary ) == NULL ||
-		SelectQueue( PROTOCOL_HTTP, L"Filename", SIZE_UNKNOWN - 1, CUploadQueue::ulqLibrary ) == NULL;
+		SelectQueue( PROTOCOL_HTTP, L"Filename", 1, CUploadQueue::ulqLibrary ) == nullptr ||
+		SelectQueue( PROTOCOL_HTTP, L"Filename", SIZE_UNKNOWN - 1, CUploadQueue::ulqLibrary ) == nullptr;
 
 	bool bDC_NoPartial =
-		SelectQueue( PROTOCOL_DC, L"Filename", 1, CUploadQueue::ulqPartial ) == NULL ||
-		SelectQueue( PROTOCOL_DC, L"Filename", SIZE_UNKNOWN - 1, CUploadQueue::ulqPartial ) == NULL;
+		SelectQueue( PROTOCOL_DC, L"Filename", 1, CUploadQueue::ulqPartial ) == nullptr ||
+		SelectQueue( PROTOCOL_DC, L"Filename", SIZE_UNKNOWN - 1, CUploadQueue::ulqPartial ) == nullptr;
 	bool bDC_NoLibrary =
-		SelectQueue( PROTOCOL_DC, L"Filename", 1, CUploadQueue::ulqLibrary ) == NULL ||
-		SelectQueue( PROTOCOL_DC, L"Filename", SIZE_UNKNOWN - 1, CUploadQueue::ulqLibrary ) == NULL;
+		SelectQueue( PROTOCOL_DC, L"Filename", 1, CUploadQueue::ulqLibrary ) == nullptr ||
+		SelectQueue( PROTOCOL_DC, L"Filename", SIZE_UNKNOWN - 1, CUploadQueue::ulqLibrary ) == nullptr;
 
 	if ( bED2K_NoPartial || bED2K_NoLibrary )
 	{
 		CUploadQueue* pQueue		= Create( L"eDonkey Guard" );
 		pQueue->m_nProtocols		= ( 1 << PROTOCOL_ED2K );
 		pQueue->m_nMaxTransfers		= 5;
-		pQueue->m_bRotate			= TRUE;
+		pQueue->m_bRotate			= true;
 		pQueue->m_nFileStateFlag	= ( bED2K_NoPartial && bED2K_NoLibrary ) ?
 			CUploadQueue::ulqBoth :
 			( bED2K_NoPartial ? CUploadQueue::ulqPartial : CUploadQueue::ulqLibrary );
@@ -790,7 +790,7 @@ void CUploadQueues::Validate()
 			pQueue->m_nBandwidthPoints	= 30;
 			pQueue->m_nCapacity			= 2000;
 			pQueue->m_nRotateTime		= 10*60;
-			pQueue->m_bRewardUploaders	= TRUE;
+			pQueue->m_bRewardUploaders	= true;
 		}
 		else
 		{
@@ -798,7 +798,7 @@ void CUploadQueues::Validate()
 			pQueue->m_nBandwidthPoints	= 20;
 			pQueue->m_nCapacity			= 500;
 			pQueue->m_nRotateTime		= 30*60;
-			pQueue->m_bRewardUploaders	= TRUE;
+			pQueue->m_bRewardUploaders	= true;
 		}
 	}
 
@@ -807,7 +807,7 @@ void CUploadQueues::Validate()
 		CUploadQueue* pQueue		= Create( L"HTTP Guard" );
 		pQueue->m_nProtocols		= ( 1 << PROTOCOL_HTTP);
 		pQueue->m_nMaxTransfers		= 5;
-		pQueue->m_bRotate			= TRUE;
+		pQueue->m_bRotate			= true;
 		pQueue->m_nFileStateFlag	= ( bHTTP_NoPartial && bHTTP_NoLibrary ) ?
 			CUploadQueue::ulqBoth :
 			( bHTTP_NoPartial ? CUploadQueue::ulqPartial : CUploadQueue::ulqLibrary );
@@ -833,7 +833,7 @@ void CUploadQueues::Validate()
 		CUploadQueue* pQueue		= Create( L"DC++ Guard" );
 		pQueue->m_nProtocols		= ( 1 << PROTOCOL_DC );
 		pQueue->m_nMaxTransfers		= 5;
-		pQueue->m_bRotate			= TRUE;
+		pQueue->m_bRotate			= true;
 		pQueue->m_nFileStateFlag	= ( bDC_NoPartial && bDC_NoLibrary ) ?
 			CUploadQueue::ulqBoth :
 			( bDC_NoPartial ? CUploadQueue::ulqPartial : CUploadQueue::ulqLibrary );
@@ -856,11 +856,11 @@ void CUploadQueues::Validate()
 
 	if ( GetMinimumDonkeyBandwidth() < 10240 )
 	{
-		m_bDonkeyLimited = TRUE;
+		m_bDonkeyLimited = true;
 	}
 	else
 	{
-		m_bDonkeyLimited = FALSE;
+		m_bDonkeyLimited = false;
 	}
 }
 
@@ -875,15 +875,15 @@ void CUploadQueues::ToXML(tinyxml2::XMLElement* pNode)
 
 bool CUploadQueues::FromXML(const tinyxml2::XMLElement* pNode)
 {
-	if ( pNode == NULL || strcmp( pNode->Name(), "uploadQueues" ) != 0 )
+	if ( pNode == nullptr || strcmp( pNode->Name(), "uploadQueues" ) != 0 )
 		return false;
 	Clear();
 
 	for ( const tinyxml2::XMLElement* pQueueElem = pNode->FirstChildElement( "queue" ) ;
-		pQueueElem != NULL ; pQueueElem = pQueueElem->NextSiblingElement( "queue" ) )
+		pQueueElem != nullptr ; pQueueElem = pQueueElem->NextSiblingElement( "queue" ) )
 	{
 		CUploadQueue* pQueue = Create();
-		if ( pQueue != NULL )
+		if ( pQueue != nullptr )
 			pQueue->FromXML( pQueueElem );
 	}
 

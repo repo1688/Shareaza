@@ -30,7 +30,7 @@ void CNeighboursWithRouting::Connect()
 //////////////////////////////////////////////////////////////////////
 // CNeighboursWithRouting packet broadcasting
 
-int32_t CNeighboursWithRouting::Broadcast(CPacket* pPacket, CNeighbour* pExcept, BOOL bGGEP)
+int32_t CNeighboursWithRouting::Broadcast(CPacket* pPacket, CNeighbour* pExcept, bool bGGEP)
 {
 	// Have this thread get exclusive access to the network object (do)
 	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock ); // When this method returns, pLock will go out of scope and release access
@@ -60,7 +60,7 @@ int32_t CNeighboursWithRouting::Broadcast(CPacket* pPacket, CNeighbour* pExcept,
 		if ( pNeighbour != pExcept && pNeighbour->m_nState == nrsConnected && bSend )
 		{
 			// Send it the packet, and count one more packet was sent
-			if ( pNeighbour->Send( pPacket, FALSE, TRUE ) ) nCount++;
+			if ( pNeighbour->Send( pPacket, false, true ) ) nCount++;
 		}
 	}
 
@@ -107,18 +107,18 @@ bool CNeighboursWithRouting::CheckQuery(const CQuerySearch* pSearch)
 //////////////////////////////////////////////////////////////////////
 // CNeighboursWithRouting query dispatch
 
-int32_t CNeighboursWithRouting::RouteQuery(const CQuerySearch* pSearch, CPacket* pPacket, CNeighbour* pFrom, BOOL bToHubs)
+int32_t CNeighboursWithRouting::RouteQuery(const CQuerySearch* pSearch, CPacket* pPacket, CNeighbour* pFrom, bool bToHubs)
 {
-	BOOL bHubLoop = FALSE; // We'll set this to true if this is a Gnutella Q2 packet and we found at least one Gnutella2 computer
+	bool bHubLoop = false; // We'll set this to true if this is a Gnutella Q2 packet and we found at least one Gnutella2 computer
 	int32_t nCount = 0;        // We'll count how many neighbours we send the packet to
 
 	// If the given packet is a Gnutella packet, point pG1 at it, otherwise make pG1 NULL, and do the same for pG2
-	CG1Packet* pG1 = ( pPacket->m_nProtocol == PROTOCOL_G1 ) ? (CG1Packet*)pPacket : NULL;
-	CG2Packet* pG2 = ( pPacket->m_nProtocol == PROTOCOL_G2 ) ? (CG2Packet*)pPacket : NULL;
+	CG1Packet* pG1 = ( pPacket->m_nProtocol == PROTOCOL_G1 ) ? (CG1Packet*)pPacket : nullptr;
+	CG2Packet* pG2 = ( pPacket->m_nProtocol == PROTOCOL_G2 ) ? (CG2Packet*)pPacket : nullptr;
 
 	// These pointers will point at the packet if it is a special kind of Gnutella2 packet
-	CG2Packet* pG2Q1 = NULL;
-	CG2Packet* pG2Q2 = NULL;
+	CG2Packet* pG2Q1 = nullptr;
+	CG2Packet* pG2Q2 = nullptr;
 
 	// Make sure that the packet is either for Gnutella or Gnutella2, and one of the pointers points to it
 	assert( pG1 || pG2 );
@@ -147,10 +147,10 @@ int32_t CNeighboursWithRouting::RouteQuery(const CQuerySearch* pSearch, CPacket*
 			if ( bToHubs || pNeighbour->m_nNodeType == ntLeaf )
 			{
 				// This isn't a Gnutella packet
-				if ( pG1 == NULL )
+				if ( pG1 == nullptr )
 				{
 					// This is a Gnutella2 packet, but not a Q2 one
-					if ( pG2Q1 != NULL )
+					if ( pG2Q1 != nullptr )
 					{
 						// Determine if we can turn it into a Gnutella packet, and do it if possible (do)
 						if ( ! pG2Q1->SeekToWrapped() ) break;
@@ -165,7 +165,7 @@ int32_t CNeighboursWithRouting::RouteQuery(const CQuerySearch* pSearch, CPacket*
 				}
 
 				// Send the packet to this connected Gnutella computer
-				if ( pNeighbour->SendQuery( pSearch, pG1, pG2Q2 != NULL ) ) nCount++;
+				if ( pNeighbour->SendQuery( pSearch, pG1, pG2Q2 != nullptr ) ) nCount++;
 			}
 
 		} // This neighbour is running Gnutella2 software
@@ -175,34 +175,34 @@ int32_t CNeighboursWithRouting::RouteQuery(const CQuerySearch* pSearch, CPacket*
 			if ( pNeighbour->m_nNodeType == ntLeaf )
 			{
 				// This isn't a Gnutella2 packet
-				if ( pG2 == NULL )
+				if ( pG2 == nullptr )
 				{
 					// Turn it into one
 				}
 
 				// Send the packet to this remote computer
-				if ( pNeighbour->SendQuery( pSearch, pG2, FALSE ) ) nCount++;
+				if ( pNeighbour->SendQuery( pSearch, pG2, false ) ) nCount++;
 
 			} // This remote computer is a hub, and the caller said we can send packets to hubs
 			else if ( bToHubs )
 			{
 				// This isn't a Gnutella2 Q2 packet
-				if ( pG2Q2 == NULL )
+				if ( pG2Q2 == nullptr )
 				{
 					// In fact, it's not a Gnutella2 packet at all
-					if ( pG2 == NULL )
+					if ( pG2 == nullptr )
 					{
 						// Turn it into one
 					}
 
 					// Send the packet to this remote computer
-					if ( pNeighbour->SendQuery( pSearch, pG2, FALSE ) ) nCount++;
+					if ( pNeighbour->SendQuery( pSearch, pG2, false ) ) nCount++;
 
 				} // This is a Gnutella2 Q2 packet
 				else
 				{
 					// Set the flag to enter the next if statement
-					bHubLoop = TRUE;
+					bHubLoop = true;
 				}
 			}
 		}
@@ -212,7 +212,7 @@ int32_t CNeighboursWithRouting::RouteQuery(const CQuerySearch* pSearch, CPacket*
 	if ( bHubLoop )
 	{
 		// (do)
-		if ( pSearch->m_bUDP == FALSE && !Network.IsFirewalled(CHECK_UDP) )
+		if ( pSearch->m_bUDP == false && !Network.IsFirewalled(CHECK_UDP) )
 		{
 			pG2 = pG2->Clone();
 			if ( pG2Q2 != pPacket ) pG2Q2->Release();
@@ -220,7 +220,7 @@ int32_t CNeighboursWithRouting::RouteQuery(const CQuerySearch* pSearch, CPacket*
 
 			uint8_t* pPtr = pG2->WriteGetPointer( 5 + 6, 0 );
 
-			if ( pPtr == NULL )
+			if ( pPtr == nullptr )
 			{
 				return 0;
 			}
@@ -259,7 +259,7 @@ int32_t CNeighboursWithRouting::RouteQuery(const CQuerySearch* pSearch, CPacket*
 				 pNeighbour->m_nNodeType != ntLeaf )       // This computer isn't a leaf below us
 			{
 				// Send the packet to this computer
-				if ( pNeighbour->SendQuery( pSearch, pG2, FALSE ) ) nCount++;
+				if ( pNeighbour->SendQuery( pSearch, pG2, false ) ) nCount++;
 			}
 		}
 	}

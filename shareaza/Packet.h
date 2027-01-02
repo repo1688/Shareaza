@@ -17,7 +17,7 @@ protected:
 	CPacket(PROTOCOLID nProtocol); // Make a new CPacket object for the given protocol id, like Gnutella or eDonkey2000
 	virtual ~CPacket();            // The destructor is virtual, meaning classes that inherit from CPacket may replace it with their own destructor
 
-	std::atomic<LONG> m_nReference;		// The number of other objects that need this packet and point to it, 0 if everyone is done with it
+	std::atomic<int32_t> m_nReference;		// The number of other objects that need this packet and point to it, 0 if everyone is done with it
 
 public:
 
@@ -34,10 +34,10 @@ public:
 	uint32_t m_nBuffer;    // The size of the allocated block of memory that holds the payload
 	uint32_t m_nLength;    // The number of bytes of data we've written into the allocated block of memory
 	uint32_t m_nPosition;  // What byte we are on, this position index is remembered by the packet between calls to methods
-	BOOL  m_bBigEndian; // True if the bytes of the packet are in big endian format, which is the default
+	bool  m_bBigEndian; // True if the bytes of the packet are in big endian format, which is the default
 	
-	BOOL  m_bUDP;
-	BOOL  m_bOutgoing;
+	bool  m_bUDP;
+	bool  m_bOutgoing;
 	uintptr_t m_nNeighbourUnique;
 
 	// Set the position a given distance forwards from the start, or backwards from the end
@@ -60,25 +60,25 @@ public:
 	// Remove data from packet start
 	void Remove(uint32_t nLength);
 	// Compare (case-sensetive) content of packet buffer with string at specified offset
-	BOOL Compare(const void* szString, uint32_t nLength, uint32_t nOffset = 0) const;
-	inline BOOL Compare(const char* pszText, uint32_t nOffset = 0) const { return Compare( pszText, (uint32_t)strlen( pszText ), nOffset ); }
+	bool Compare(const void* szString, uint32_t nLength, uint32_t nOffset = 0) const;
+	inline bool Compare(const char* pszText, uint32_t nOffset = 0) const { return Compare( pszText, (uint32_t)strlen( pszText ), nOffset ); }
 	// Find character inside packet buffer. Returns character offset or -1 if not found.
 	int32_t Find(uint8_t c, uint32_t nOffset = 0) const;
 	// Get character at specified (range-safe) offset from packet buffer
 	uint8_t GetAt(uint32_t nOffset) const;
 
-	virtual std::wstring ReadString(UINT cp, uint32_t nMaximum = 0xFFFFFFFF);
+	virtual std::wstring ReadString(uint32_t cp, uint32_t nMaximum = 0xFFFFFFFF);
 
 	// Read and write ASCII text in the packet
 	virtual std::wstring ReadStringASCII(uint32_t nMaximum = 0xFFFFFFFF);      // Read null terminated ASCII text at our position in the packet
-	virtual void    WriteString(const wchar_t* pszString, BOOL bNull = TRUE); // Write ASCII text and a null terminator into the end of the packet
+	virtual void    WriteString(const wchar_t* pszString, bool bNull = true); // Write ASCII text and a null terminator into the end of the packet
 
 	// String utility, not at all related to the packet
 	virtual int32_t GetStringLen(const wchar_t* pszString) const; // Takes a string, and determines how long it would be as ASCII text
 
 	// Read and write ASCII text in the packet, using the UTF8 code page
 	virtual std::wstring ReadStringUTF8(uint32_t nMaximum = 0xFFFFFFFF);           // Read null terminated ASCII text at our position in the packet
-	virtual void    WriteStringUTF8(const wchar_t* pszString, BOOL bNull = TRUE); // Write ASCII text and a null terminator into the end of the packet
+	virtual void    WriteStringUTF8(const wchar_t* pszString, bool bNull = true); // Write ASCII text and a null terminator into the end of the packet
 
 	// String utility, not at all related to the packet
 	virtual int32_t GetStringLenUTF8(const wchar_t* pszString) const; // Takes a string, and determines how long it would be as ASCII text converted UTF8
@@ -101,13 +101,13 @@ public:
 #endif // _DEBUG
 
 	// Gives this packet and related objects to each window in the tab bar for them to process it
-	virtual void SmartDump(const sockaddr_in* pAddress, BOOL bUDP, BOOL bOutgoing, uintptr_t nNeighbourUnique = 0);
-	virtual void SmartDump(const sockaddr_in6* pAddress, BOOL bUDP, BOOL bOutgoing, uintptr_t nNeighbourUnique = 0);
+	virtual void SmartDump(const sockaddr_in* pAddress, bool bUDP, bool bOutgoing, uintptr_t nNeighbourUnique = 0);
+	virtual void SmartDump(const sockaddr_in6* pAddress, bool bUDP, bool bOutgoing, uintptr_t nNeighbourUnique = 0);
 
 public:
 	// Does nothing (do)
 	void			RazaSign();
-	BOOL			RazaVerify() const;
+	bool			RazaVerify() const;
 
 public:
 	// Get current position
@@ -126,7 +126,7 @@ public:
 
 	// Takes a pointer to a buffer, and the number of bytes we want written there
 	// Copies this number of bytes from the packet, and moves the packet's position beyond them
-	inline void Read(LPVOID pData, int32_t nLength)
+	inline void Read(void * pData, int32_t nLength)
 	{
 		// Make sure the requested length doesn't poke beyond the end of the packet
 		if ( m_nPosition + nLength > m_nLength ) RazaThrowUserException();
@@ -240,13 +240,13 @@ public:
 
 	// Read the next 8 bytes in the packet, moving the position beyond them
 	// Returns the bytes in a QWORD, reversing their order if the packet thinks its contents are in big endian order
-	inline QWORD ReadInt64()
+	inline uint64_t ReadInt64()
 	{
 		// Make sure there are at least 8 bytes of data at our position in the packet
 		if ( m_nPosition + 8 > m_nLength ) RazaThrowUserException();
 
 		// Read the 8 bytes at the position, and move the position past them
-		QWORD nValue = *(QWORD*)( m_pBuffer + m_nPosition ); // Look at the pointer as a 8 byte QWORD
+		uint64_t nValue = *(uint64_t*)( m_pBuffer + m_nPosition ); // Look at the pointer as a 8 byte QWORD
 		m_nPosition += 8;                                    // Move the position beyond it
 
 		// If the packet is in big endian, reverse the order of the 8 bytes before returning them in a QWORD
@@ -255,7 +255,7 @@ public:
 
 	// Takes a length of bytes we would like to add to the packet
 	// Ensures the allocated block of memory is big enough for them, making it bigger if necessary
-	inline BOOL Ensure(uint32_t nLength)
+	inline bool Ensure(uint32_t nLength)
 	{
 		// If the buffer isn't big enough to hold that many more new bytes
 		if ( m_nLength + nLength > m_nBuffer )
@@ -263,8 +263,8 @@ public:
 			// Switch to a new bigger one
 			m_nBuffer += std::max( nLength, PACKET_GROW );	// Size the buffer larger by the requested amount, or the packet grow size of 128 bytes
 			uint8_t* pNew = new (std::nothrow) uint8_t[ m_nBuffer ];		// Allocate a new block of memory of that size
-			if ( pNew == NULL )							// Check for out of memory error
-				return FALSE;
+			if ( pNew == nullptr )							// Check for out of memory error
+				return false;
 			if ( m_pBuffer )
 			{
 				std::memcpy( pNew, m_pBuffer, m_nLength );	// Copy the packet data from the old buffer to the new one
@@ -272,12 +272,12 @@ public:
 			}
 			m_pBuffer = pNew;							// Point the packet object's member variable pointer at the new buffer
 		}
-		return TRUE;
+		return true;
 	}
 
 	// Takes a pointer to data and the number of bytes there
 	// Adds them to the end of the buffer
-	inline BOOL Write(LPCVOID pData, uint32_t nLength)
+	inline bool Write(const void * pData, uint32_t nLength)
 	{
 		// If the allocated block of memory doesn't have enough extra space to hold the new data
 		if ( m_nLength + nLength > m_nBuffer )
@@ -285,8 +285,8 @@ public:
 			// Make it bigger
 			m_nBuffer += std::max( nLength, PACKET_GROW );	// Calculate the new size to be nLength or 128 bytes bigger
 			uint8_t* pNew = new (std::nothrow) uint8_t[ m_nBuffer ];		// Allocate a new buffer of that size
-			if ( pNew == NULL )							// Check for out of memory error
-				return FALSE;
+			if ( pNew == nullptr )							// Check for out of memory error
+				return false;
 			if ( m_pBuffer )
 			{
 				std::memcpy( pNew, m_pBuffer, m_nLength );	// Copy the data from the old buffer to the new one
@@ -301,9 +301,9 @@ public:
 			std::memcpy( m_pBuffer + m_nLength, pData, nLength ); // Copy the data into the end
 			m_nLength += nLength;                                // Record that the new bytes are stored here
 		}
-		return TRUE;
+		return true;
 	}
-	inline BOOL Write(const char* pszText) { return Write( (LPCVOID)pszText, (uint32_t)strlen( pszText ) ); }
+	inline bool Write(const char* pszText) { return Write( (const void *)pszText, (uint32_t)strlen( pszText ) ); }
 
 	// Write any Hash directly into a packet ( just the raw data )
 	template
@@ -396,7 +396,7 @@ public:
 
 	// Takes 8 bytes in a QWORD
 	// Writes them into the end of the packet, reversing their order if the packet is in big endian order
-	inline void WriteInt64(QWORD nValue)
+	inline void WriteInt64(uint64_t nValue)
 	{
 		// Make sure there is room for the 8 bytes
 		if ( m_nLength + sizeof(nValue) > m_nBuffer )
@@ -405,7 +405,7 @@ public:
 		}
 
 		// Write the 8 bytes as a QWORD at the end of the packet, and record that it is there
-		*(QWORD*)( m_pBuffer + m_nLength ) = m_bBigEndian ? swapEndianess( nValue ) : nValue; // Reverse their order if necessary
+		*(uint64_t*)( m_pBuffer + m_nLength ) = m_bBigEndian ? swapEndianess( nValue ) : nValue; // Reverse their order if necessary
 		m_nLength += sizeof(nValue);
 	}
 
@@ -421,7 +421,7 @@ public:
 	inline void Release()
 	{
 		assert( m_nReference.load( std::memory_order_relaxed ) > 0 && this );
-		if ( this != NULL && m_nReference.fetch_sub( 1, std::memory_order_acq_rel ) - 1 == 0 )
+		if ( this != nullptr && m_nReference.fetch_sub( 1, std::memory_order_acq_rel ) - 1 == 0 )
 			Delete();
 	}
 
@@ -429,7 +429,7 @@ public:
 	inline void ReleaseChain()
 	{
 		// Make sure this object exists
-		if ( this == NULL ) return;
+		if ( this == nullptr ) return;
 
 		// Point pPacket at this packet, and loop until that pointer becomes null
 		for ( CPacket* pPacket = this ; pPacket ; )
@@ -445,7 +445,7 @@ public:
 	virtual inline void Delete() = 0;
 
 	// Packet handler
-	virtual BOOL OnPacket(const sockaddr_in* pHost) = 0;
+	virtual bool OnPacket(const sockaddr_in* pHost) = 0;
 
 	// Let the CPacketPool class access the private members of this one
 	friend class CPacketPool;

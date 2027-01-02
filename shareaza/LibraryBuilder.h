@@ -7,7 +7,7 @@ class CLibraryFile;
 class CFileHash
 {
 public:
-	CFileHash(QWORD nFileSize);
+	CFileHash(uint64_t nFileSize);
 
 	void Add(const void* pBuffer, uint32_t nBlock);
 	void Finish();
@@ -58,7 +58,7 @@ private:
 			return ( nIndex == oFileInfo.nIndex );
 		}
 		uint32_t		nIndex;							// Library file index
-		QWORD		nNextAccessTime;				// Next access time
+		uint64_t		nNextAccessTime;				// Next access time
 	};
 	typedef std::list< CFileInfo > CFileInfoList;
 
@@ -75,7 +75,7 @@ private:
 	std::wstring						m_sPath;			// Hashing filename
 	uint32_t						m_nProgress;		// Hashing file progress (0..100%)
 	uint64_t					m_nLastCall;		// uv_hrtime() nanoseconds
-	QWORD						m_nReaded;			// (bytes)
+	uint64_t						m_nReaded;			// (bytes)
 	int64_t						m_nElapsed;			// (mks)
 	std::atomic<bool>				m_bSkip{ false };	// Request to skip hashing file
 
@@ -86,11 +86,11 @@ private:
 	uint32_t		GetNextFileToHash();
 	void		OnRun();
 	bool		HashFile(const wchar_t* szPath, uv_file hFile);
-	bool		DetectVirtualFile(const wchar_t* szPath, uv_file hFile, QWORD& nOffset, QWORD& nLength);
-	bool		DetectVirtualLAME(uv_file hFile, QWORD& nOffset, QWORD& nLength);
-	bool		DetectVirtualAPEHeader(uv_file hFile, QWORD& nOffset, QWORD& nLength);
-	bool		DetectVirtualAPEFooter(uv_file hFile, QWORD& nOffset, QWORD& nLength);
-	bool		DetectVirtualLyrics(uv_file hFile, QWORD& nOffset, QWORD& nLength);
+	bool		DetectVirtualFile(const wchar_t* szPath, uv_file hFile, uint64_t& nOffset, uint64_t& nLength);
+	bool		DetectVirtualLAME(uv_file hFile, uint64_t& nOffset, uint64_t& nLength);
+	bool		DetectVirtualAPEHeader(uv_file hFile, uint64_t& nOffset, uint64_t& nLength);
+	bool		DetectVirtualAPEFooter(uv_file hFile, uint64_t& nOffset, uint64_t& nLength);
+	bool		DetectVirtualLyrics(uv_file hFile, uint64_t& nOffset, uint64_t& nLength);
 
 	inline bool	IsSkipped() { return m_bSkip.load( std::memory_order_acquire ); }
 
@@ -117,7 +117,7 @@ private:
 protected:
 	CThreadRunner m_oThread;
 	static void ThreadEntry(void* pContext) { ((CLibraryBuilder*)pContext)->OnRun(); }
-	inline bool BeginThread(const char* szName = NULL, int32_t nPriority = 0) throw()
+	inline bool BeginThread(const char* szName = nullptr, int32_t nPriority = 0) throw()
 		{ return m_oThread.BeginThread( szName, nPriority ); }
 public:
 	inline void CloseThread(uint32_t dwTimeout = ALMOST_INFINITE) throw() { m_oThread.CloseThread( dwTimeout ); }

@@ -22,44 +22,44 @@ public:
 protected:
 	z_streamp		m_pInflatePtr;
 	CBuffer*		m_pInflateBuffer;
-	QWORD			m_nInflateOffset;
-	QWORD			m_nInflateLength;
-	QWORD			m_nInflateRead;
-	QWORD			m_nInflateWritten;
+	uint64_t			m_nInflateOffset;
+	uint64_t			m_nInflateLength;
+	uint64_t			m_nInflateRead;
+	uint64_t			m_nInflateWritten;
 
 // Operations
 public:
-	BOOL	OnRunEx(uint64_t tNow);
-	BOOL	OnFileReqAnswer(CEDPacket* pPacket);
-	BOOL	OnFileNotFound(CEDPacket* pPacket);
-	BOOL	OnFileStatus(CEDPacket* pPacket);
-	BOOL	OnHashsetAnswer(CEDPacket* pPacket);
-	BOOL	OnQueueRank(CEDPacket* pPacket);
-	BOOL	OnRankingInfo(CEDPacket* pPacket);
-	BOOL	OnFileComment(CEDPacket* pPacket);
-	BOOL	OnStartUpload(CEDPacket* pPacket);
-	BOOL	OnFinishUpload(CEDPacket* pPacket);
-	BOOL	OnSendingPart(CEDPacket* pPacket);
-	BOOL	OnCompressedPart(CEDPacket* pPacket);
+	bool	OnRunEx(uint64_t tNow);
+	bool	OnFileReqAnswer(CEDPacket* pPacket);
+	bool	OnFileNotFound(CEDPacket* pPacket);
+	bool	OnFileStatus(CEDPacket* pPacket);
+	bool	OnHashsetAnswer(CEDPacket* pPacket);
+	bool	OnQueueRank(CEDPacket* pPacket);
+	bool	OnRankingInfo(CEDPacket* pPacket);
+	bool	OnFileComment(CEDPacket* pPacket);
+	bool	OnStartUpload(CEDPacket* pPacket);
+	bool	OnFinishUpload(CEDPacket* pPacket);
+	bool	OnSendingPart(CEDPacket* pPacket);
+	bool	OnCompressedPart(CEDPacket* pPacket);
 	void	SetQueueRank(int32_t nRank);
-	BOOL	OnSendingPart64(CEDPacket* pPacket);
-	BOOL	OnCompressedPart64(CEDPacket* pPacket);
+	bool	OnSendingPart64(CEDPacket* pPacket);
+	bool	OnCompressedPart64(CEDPacket* pPacket);
 protected:
-	void	Send(CEDPacket* pPacket, BOOL bRelease = TRUE);
-	BOOL	SendPrimaryRequest();
-	BOOL	SendSecondaryRequest();
+	void	Send(CEDPacket* pPacket, bool bRelease = true);
+	bool	SendPrimaryRequest();
+	bool	SendSecondaryRequest();
 	void	ClearRequests();
-	BOOL	RunQueued(uint64_t tNow);
+	bool	RunQueued(uint64_t tNow);
 
 // Overides
 public:
-	virtual BOOL	Initiate();
+	virtual bool	Initiate();
 	virtual void	Close(TRISTATE bKeepSource, uint32_t nRetryAfter = 0);
 	virtual void	Boost();
 	virtual uint32_t	GetMeasuredSpeed();
-	virtual BOOL	SubtractRequested(Fragments::List& ppFragments) const;
-	virtual BOOL	OnRun();
-	virtual BOOL	OnConnected();
+	virtual bool	SubtractRequested(Fragments::List& ppFragments) const;
+	virtual bool	OnRun();
+	virtual bool	OnConnected();
 	virtual void	OnDropped();
 protected:
 	virtual bool	SendFragmentRequests();

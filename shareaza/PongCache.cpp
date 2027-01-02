@@ -33,15 +33,15 @@ void CPongCache::Clear()
 	m_nTime = uv_hrtime();
 }
 
-BOOL CPongCache::ClearIfOld()
+bool CPongCache::ClearIfOld()
 {
 	if ( uv_hrtime() - m_nTime >= (uint64_t)Settings.Gnutella1.PongCache * 1000000ull )
 	{
 		Clear();
-		return TRUE;
+		return true;
 	}
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -86,7 +86,7 @@ CPongItem* CPongCache::Lookup(CNeighbour* pNotFrom, uint8_t nHops, std::list< CP
 		return pItem;
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 CPongItem* CPongCache::Lookup(CNeighbour* pFrom) const
@@ -98,7 +98,7 @@ CPongItem* CPongCache::Lookup(CNeighbour* pFrom) const
 			return pItem;
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -124,7 +124,7 @@ CG1Packet* CPongItem::ToPacket(int32_t nTTL, const Hashes::Guid& oGUID) const
 {
 	CG1Packet* pPong = CG1Packet::New( G1_PACKET_PONG, nTTL, oGUID );
 
-	if ( pPong != NULL )
+	if ( pPong != nullptr )
 	{
 		pPong->m_nHops = m_nHops;
 

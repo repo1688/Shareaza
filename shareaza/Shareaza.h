@@ -24,11 +24,11 @@ public:
 	CRazaCommandLineInfo();
 	virtual ~CRazaCommandLineInfo() {}
 
-	virtual void ParseParam(const wchar_t* pszParam, BOOL bFlag, BOOL bLast);
+	virtual void ParseParam(const wchar_t* pszParam, bool bFlag, bool bLast);
 
-	BOOL m_bShowSplash;
-	BOOL m_bRunEmbedded;
-	BOOL m_bRunAutomated;
+	bool m_bShowSplash;
+	bool m_bRunEmbedded;
+	bool m_bRunAutomated;
 	enum
 	{
 		FileNew, FileOpen, FilePrint, FilePrintTo, FileDDE, FileDDENoShow,
@@ -42,7 +42,7 @@ public:
 protected:
 	void ParseParamFlag(const char* pszParam);
 	void ParseParamNotFlag(const wchar_t* pszParam);
-	void ParseLast(BOOL bLast);
+	void ParseLast(bool bLast);
 };
 
 class CShareazaCommandLineInfo : public CRazaCommandLineInfo
@@ -50,13 +50,13 @@ class CShareazaCommandLineInfo : public CRazaCommandLineInfo
 public:
 	CShareazaCommandLineInfo();
 
-	virtual void ParseParam(const wchar_t* pszParam, BOOL bFlag, BOOL bLast);
+	virtual void ParseParam(const wchar_t* pszParam, bool bFlag, bool bLast);
 
-	BOOL	m_bNoSplash;
-	BOOL	m_bHelp;
+	bool	m_bNoSplash;
+	bool	m_bHelp;
 	std::wstring	m_sTask;
-	BOOL	m_bWait;
-	BOOL	m_bHashing;	// -hash / -starthash: hash unhashed library files on startup
+	bool	m_bWait;
+	bool	m_bHashing;	// -hash / -starthash: hash unhashed library files on startup
 	std::wstring	m_sDestDir;	// -destdir <path>: target folder for AddDownload (URL/magnet on command line)
 
 private:
@@ -115,25 +115,25 @@ public:
 	void				ShowStartupText();
 	// Log to file and to system window
 
-	void				SplashStep(const wchar_t* pszMessage = NULL, int32_t nMax = 0, bool bClosing = false);
+	void				SplashStep(const wchar_t* pszMessage = nullptr, int32_t nMax = 0, bool bClosing = false);
 	void				SplashAbort();
 
 	// MFC 移除 phase 0：OpenDocumentFile 是 CWinApp 文档/视图入口，已随 ProcessShellCommand 移除
 	// virtual CDocument*	OpenDocumentFile(LPCTSTR lpszFileName);
 	// Open file or url (generic function)
-	BOOL				Open(const wchar_t* lpszFileName, BOOL bDoIt, BOOL bDispay = FALSE);
+	bool				Open(const wchar_t* lpszFileName, bool bDoIt, bool bDispay = false);
 	// Show file in Library
-	BOOL				DisplayFile(const wchar_t* lpszFileName, BOOL bDoIt);
+	bool				DisplayFile(const wchar_t* lpszFileName, bool bDoIt);
 	// Open host list file
-	BOOL				OpenImport(const wchar_t* lpszFileName, BOOL bDoIt);
+	bool				OpenImport(const wchar_t* lpszFileName, bool bDoIt);
 	// Open .url file
-	BOOL				OpenInternetShortcut(const wchar_t* lpszFileName, BOOL bDoIt);
+	bool				OpenInternetShortcut(const wchar_t* lpszFileName, bool bDoIt);
 	// Open .torrent file
-	BOOL				OpenTorrent(const wchar_t* lpszFileName, BOOL bDoIt);
+	bool				OpenTorrent(const wchar_t* lpszFileName, bool bDoIt);
 	// Open URL
-	BOOL				OpenURL(const wchar_t* lpszFileName, BOOL bDoIt, BOOL bSilent = FALSE);
+	bool				OpenURL(const wchar_t* lpszFileName, bool bDoIt, bool bSilent = false);
 	// Open Shareaza Download file
-	BOOL				OpenDownload(const wchar_t* lpszFileName, BOOL bDoIt);
+	bool				OpenDownload(const wchar_t* lpszFileName, bool bDoIt);
 
 	std::wstring				GetAppDataFolder() const;
 
@@ -143,19 +143,19 @@ public:
 
 	// MFC 移除 phase 0：GetProfileString/WriteProfileString 原是 CWinApp 成员，
 	// 现改为普通函数。读写路径 HKCU\Software\Shareaza\Shareaza\<section>\<key>
-	std::wstring				GetProfileString(const wchar_t* lpszSection, const wchar_t* lpszEntry, const wchar_t* lpszDefault = NULL);
-	BOOL				WriteProfileString(const wchar_t* lpszSection, const wchar_t* lpszEntry, const wchar_t* lpszValue = NULL);
+	std::wstring				GetProfileString(const wchar_t* lpszSection, const wchar_t* lpszEntry, const wchar_t* lpszDefault = nullptr);
+	bool				WriteProfileString(const wchar_t* lpszSection, const wchar_t* lpszEntry, const wchar_t* lpszValue = nullptr);
 
 	// MFC 移除 phase 0：InitInstance/ExitInstance/Run 原是 CWinApp 虚函数 override，
 	// 现在改为 public 普通成员——自由函数入口 wmain 直接调用。
-	BOOL				InitInstance();
+	bool				InitInstance();
 	int32_t					ExitInstance();
 	int32_t					Run();
 
 protected:
 	void				InitResources();	// Initialize Shareaza version, system info, load DLLs, etc.
 	//void				InitFonts();		// Create default fonts
-	BOOL				ParseCommandLine();	// Parse and execute command-line
+	bool				ParseCommandLine();	// Parse and execute command-line
 
 #ifdef SHAREAZA_HAVE_BUGSPLAT
 	MiniDmpSender* mpSender;
@@ -187,13 +187,13 @@ enum CoreEvent : uint32_t
 	CORE_TORRENT,
 	CORE_IMPORT,
 };
-BOOL PostCoreEvent(CoreEvent eEvent, uintptr_t wParam = 0, uintptr_t lParam = 0);
+bool PostCoreEvent(CoreEvent eEvent, uintptr_t wParam = 0, uintptr_t lParam = 0);
 
-BOOL	LoadSourcesString(std::wstring& str, uint32_t num, bool bFraction=false);
+bool	LoadSourcesString(std::wstring& str, uint32_t num, bool bFraction=false);
 
 uint32_t	TimeFromString(const wchar_t* psz);
 std::wstring	TimeToString(time_t tVal);
-BOOL	TimeFromString(const wchar_t* psz, std::chrono::system_clock::time_point* pTime);
+bool	TimeFromString(const wchar_t* psz, std::chrono::system_clock::time_point* pTime);
 std::wstring	TimeToString(std::chrono::system_clock::time_point* pTime);
 
 // Load 16x16, 32x32, 48x48 icons from .ico, .exe, .dll files
@@ -204,7 +204,7 @@ std::wstring	TimeToString(std::chrono::system_clock::time_point* pTime);
 // url     - URL string (UTF-8, falls back to ANSI if not valid UTF-8)
 // destdir - optional target folder for the completed file(s), NULL/empty = default
 // Returns TRUE if the URL parsed and the download was added to the queue.
-extern "C" BOOL AddDownload(const char* url, const char* destdir);
+extern "C" bool AddDownload(const char* url, const char* destdir);
 
 //LRESULT CALLBACK KbdHook(int nCode, WPARAM wParam, LPARAM lParam);
 //LRESULT CALLBACK MouseHook(int nCode, WPARAM wParam, LPARAM lParam);
@@ -213,10 +213,10 @@ extern "C" BOOL AddDownload(const char* url, const char* destdir);
 std::wstring SafeFilename(std::wstring strName, bool bPath = false);
 
 // Create directory. If one or more of the intermediate folders do not exist, they are created as well.
-BOOL CreateDirectory(const wchar_t* szPath);
+bool CreateDirectory(const wchar_t* szPath);
 
 // Delete file in many ways
-BOOL DeleteFileEx(const wchar_t* szFileName, BOOL bShared, BOOL bToRecycleBin, BOOL bEnableDelayed);
+bool DeleteFileEx(const wchar_t* szFileName, bool bShared, bool bToRecycleBin, bool bEnableDelayed);
 
 // Delete postponed file
 void PurgeDeletes();

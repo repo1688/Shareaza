@@ -23,7 +23,7 @@ public:
 
 	void				Allocate();
 	void				Copy();
-	void				MergeFile(std::list< std::wstring >* pFiles, BOOL bValidation, const Fragments::List* pGaps);
+	void				MergeFile(std::list< std::wstring >* pFiles, bool bValidation, const Fragments::List* pGaps);
 
 	void				Abort();
 	uint32_t				GetFileError() const;
@@ -39,7 +39,7 @@ private:
 	uint32_t				m_nFileError;
 	std::list< std::wstring >	m_oMergeFiles;		// Source filenames
 	Fragments::List		m_oMergeGaps;		// Missed ranges in source file
-	BOOL				m_bMergeValidation;	// Run validation after merging
+	bool				m_bMergeValidation;	// Run validation after merging
 	float				m_fProgress;		// Progress of current operation (0..100%)
 
 	void				Construct(dtask nTask);

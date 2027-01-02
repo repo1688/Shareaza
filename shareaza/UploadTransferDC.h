@@ -13,28 +13,28 @@ public:
 
 	CDCClient*		m_pClient;			// Upload owner
 
-	virtual void	Close(const wchar_t* pszReason = NULL);
+	virtual void	Close(const wchar_t* pszReason = nullptr);
 	virtual uint32_t	GetMeasuredSpeed();
 	virtual void	OnDropped();
-	virtual BOOL	OnRun();
-	virtual BOOL	OnWrite();
+	virtual bool	OnRun();
+	virtual bool	OnWrite();
 
 	// Got $ADCGET command
-	BOOL			OnUpload(const std::string& strType, const std::string& strFilename, QWORD nOffset, QWORD nLength, const std::string& strOptions);
+	bool			OnUpload(const std::string& strType, const std::string& strFilename, uint64_t nOffset, uint64_t nLength, const std::string& strOptions);
 
 	// Check if transfer idle
-	BOOL			IsIdle() const;
+	bool			IsIdle() const;
 
 protected:
 	uint64_t			m_tRankingCheck;	// The time the queue position was last checked
-	BOOL			m_bGet;				// Client uses $Get
+	bool			m_bGet;				// Client uses $Get
 	CBuffer			m_pXML;				// Cached library file list
 
 	// Check the client's Q rank. Start upload or send notification if required
-	BOOL			CheckRanking();
-	void			Cleanup(BOOL bDequeue = TRUE);
-	BOOL			RequestFileList(BOOL bFile, BOOL bZip, const std::string& strFilename, QWORD nOffset, QWORD nLength);
-	BOOL			RequestTigerTree(CLibraryFile* pFile, QWORD nOffset, QWORD nLength);
-	BOOL			RequestFile(CLibraryFile* pFile, QWORD nOffset, QWORD nLength);
-	BOOL			SendFile();
+	bool			CheckRanking();
+	void			Cleanup(bool bDequeue = true);
+	bool			RequestFileList(bool bFile, bool bZip, const std::string& strFilename, uint64_t nOffset, uint64_t nLength);
+	bool			RequestTigerTree(CLibraryFile* pFile, uint64_t nOffset, uint64_t nLength);
+	bool			RequestFile(CLibraryFile* pFile, uint64_t nOffset, uint64_t nLength);
+	bool			SendFile();
 };

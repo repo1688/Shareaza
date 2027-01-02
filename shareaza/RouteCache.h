@@ -46,7 +46,7 @@ public:
 	uint32_t				GetNextSize(uint32_t nDesired);
 	void				Clear();
 
-	inline BOOL IsFull() const
+	inline bool IsFull() const
 	{
 		return m_nUsed == m_nBuffer;
 	}
@@ -72,10 +72,10 @@ protected:
 // Operations
 public:
 	void		SetDuration(uint32_t nSeconds);
-	BOOL		Add(const Hashes::Guid& oGUID, const CNeighbour* pNeighbour);
-	BOOL		Add(const Hashes::Guid& oGUID, const sockaddr* pEndpoint);
+	bool		Add(const Hashes::Guid& oGUID, const CNeighbour* pNeighbour);
+	bool		Add(const Hashes::Guid& oGUID, const sockaddr* pEndpoint);
 	void		Remove(CNeighbour* pNeighbour);
 	void		Clear();
 
-	CRouteCacheItem*	Lookup(const Hashes::Guid& oGUID, CNeighbour** ppNeighbour = NULL, sockaddr_in* pEndpoint = NULL, sockaddr_in6* pEndpointIPv6 = NULL);
+	CRouteCacheItem*	Lookup(const Hashes::Guid& oGUID, CNeighbour** ppNeighbour = nullptr, sockaddr_in* pEndpoint = nullptr, sockaddr_in6* pEndpointIPv6 = nullptr);
 };

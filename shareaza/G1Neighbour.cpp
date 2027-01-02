@@ -100,7 +100,7 @@ CG1Neighbour::~CG1Neighbour()
 
 // Process the packets the remote computer sent us
 // Returns false if the remote computer sent us a bad packet
-BOOL CG1Neighbour::OnRead()
+bool CG1Neighbour::OnRead()
 {
 	// Read in data the remote computer sent, and decompress it
 	CNeighbour::OnRead(); // Call CNeighbour's OnRead, which calls CConnection's OnRead
@@ -111,7 +111,7 @@ BOOL CG1Neighbour::OnRead()
 
 // Sends all the packets in the outbound packet buffer to the remote computer
 // Always returns true
-BOOL CG1Neighbour::OnWrite()
+bool CG1Neighbour::OnWrite()
 {
 	std::lock_guard< std::recursive_mutex > pOutputLockedSectionLock( *OutputSection() );
 	CBuffer* pOutputLocked = GetOutput();
@@ -148,7 +148,7 @@ BOOL CG1Neighbour::OnWrite()
 	m_nLostCount = m_pOutbound->m_nDropped; // Number of packets overwritten
 
 	// Always reports success
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -157,10 +157,10 @@ BOOL CG1Neighbour::OnWrite()
 // CConnection::DoRun calls this
 // Makes sure the remote computer hasn't been silent too long, and sends a query patch table
 // Returns false if we should disconnect from this remote computer
-BOOL CG1Neighbour::OnRun()
+bool CG1Neighbour::OnRun()
 {
 	if ( ! CNeighbour::OnRun() )
-		return FALSE;
+		return false;
 
 	uint64_t tNow = uv_hrtime();
 	if ( tNow > m_tLastPingOut + (uint64_t)Settings.Gnutella1.PingRate * 1000000ull )
@@ -168,7 +168,7 @@ BOOL CG1Neighbour::OnRun()
 		SendPing();
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -176,13 +176,13 @@ BOOL CG1Neighbour::OnRun()
 
 // Takes a packet to send, and by default bRelease true to call release on it, and bBuffered false to pass to m_pOutbound->Add
 // Returns true if we sent the packet, false if we didn't send it
-BOOL CG1Neighbour::Send(CPacket* pPacket, BOOL bRelease, BOOL bBuffered)
+bool CG1Neighbour::Send(CPacket* pPacket, bool bRelease, bool bBuffered)
 {
 	// Cast the packet as a Gnutella packet
 	CG1Packet* pPacketG1 = (CG1Packet*)pPacket;
 
 	// This method will report if it successfully sent the packet or not
-	BOOL bSuccess = FALSE;
+	bool bSuccess = false;
 
 	// If we're done with the handshake, the packet protocol is for Gnutella, and it still has time to live
 	if ( m_nState >= nrsConnected && pPacket->m_nProtocol == PROTOCOL_G1 )
@@ -195,10 +195,10 @@ BOOL CG1Neighbour::Send(CPacket* pPacket, BOOL bRelease, BOOL bBuffered)
 		QueueRun(); // (do)
 
 		// Show this packet to all the windows on the tab bar
-		pPacketG1->SmartDump( &m_pHost, FALSE, TRUE, (uintptr_t)this );
+		pPacketG1->SmartDump( &m_pHost, false, true, (uintptr_t)this );
 
 		// Record that we sent the packet
-		bSuccess = TRUE;
+		bSuccess = true;
 	}
 
 	// Release the packet by default
@@ -213,7 +213,7 @@ BOOL CG1Neighbour::Send(CPacket* pPacket, BOOL bRelease, BOOL bBuffered)
 
 // Looks at the data the remote computer sent as a bunch of Gnutella packets, and processes and removes them
 // Returns false if the remote computer did something weird and we closed the connection, true to keep talking
-BOOL CG1Neighbour::ProcessPackets()
+bool CG1Neighbour::ProcessPackets()
 {
 	std::lock_guard< std::recursive_mutex > pInputLockedSectionLock( *InputSection() );
 	CBuffer* pInputLocked = GetInput();
@@ -223,13 +223,13 @@ BOOL CG1Neighbour::ProcessPackets()
 	return ProcessPackets( pInput );
 }
 
-BOOL CG1Neighbour::ProcessPackets(CBuffer* pInput)
+bool CG1Neighbour::ProcessPackets(CBuffer* pInput)
 {
 	if ( ! pInput )
-		return FALSE;
+		return false;
 
 	// Start out with bSuccess true and loop until it gets set to false
-	BOOL bSuccess = TRUE;
+	bool bSuccess = true;
 	for ( ; bSuccess ; ) // This is the same thing as while ( bSuccess )
 	{
 		// Look at the input buffer as a Gnutella packet
@@ -246,7 +246,7 @@ BOOL CG1Neighbour::ProcessPackets(CBuffer* pInput)
 		{
 			// Close our connection to this remote computer
 			Close( L"Neighbour %s forwarded a packet of excessive size, dropping connection." );
-			return FALSE;
+			return false;
 		}
 
 		// If the whole packet hasn't arrived in the buffer yet, leave the loop
@@ -262,11 +262,11 @@ BOOL CG1Neighbour::ProcessPackets(CBuffer* pInput)
 	}
 
 	// If the loop read all the packets from the input buffer without an error, report success
-	if ( bSuccess ) return TRUE;
+	if ( bSuccess ) return true;
 
 	// Something in the loop set bSuccess to false
 	Close( 0 );   // Close the connection to this remote computer
-	return FALSE; // Report error
+	return false; // Report error
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -275,7 +275,7 @@ BOOL CG1Neighbour::ProcessPackets(CBuffer* pInput)
 // Takes a pointer to the bytes of a packet sitting in the input buffer that the remote computer just sent us
 // Reads it and takes action because of it
 // Returns false if the packet is weird and we should disconnect from the remote computer (do)
-BOOL CG1Neighbour::OnPacket(CG1Packet* pPacket)
+bool CG1Neighbour::OnPacket(CG1Packet* pPacket)
 {
 	// Count the packet
 	m_nInputCount++;                         // Count this as one more packet from the remote computer
@@ -298,7 +298,7 @@ BOOL CG1Neighbour::OnPacket(CG1Packet* pPacket)
 	}
 
 	// Show this packet to all the windows on the tab bar
-	pPacket->SmartDump( &m_pHost, FALSE, FALSE, (uintptr_t)this );
+	pPacket->SmartDump( &m_pHost, false, false, (uintptr_t)this );
 
 	// Sort the packet by type, hand it to the correct packet handler, and return the result from that
 	switch ( pPacket->m_nType )
@@ -316,7 +316,7 @@ BOOL CG1Neighbour::OnPacket(CG1Packet* pPacket)
 
 	// If control makes it down here, the Gnutella packet had a type we don't know about, document it
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -325,15 +325,15 @@ BOOL CG1Neighbour::OnPacket(CG1Packet* pPacket)
 // Takes the time right before this is called, and the same if this is called in a loop, and a fake GUID from the network object
 // Makes a ping packet and sends it to the remote computer
 // Returns false on error
-BOOL CG1Neighbour::SendPing(const Hashes::Guid& oGUID)
+bool CG1Neighbour::SendPing(const Hashes::Guid& oGUID)
 {
 	// We are a Gnutella ultrapeer and this connection is to a leaf below us, and we have a Gnutella ID GUID, report error
 	if ( m_nNodeType == ntLeaf && bool( oGUID ) )
-		return FALSE;
+		return false;
 
 	// If the CNeighbours object says we need more Gnutella hubs or leaves, set bNeedPeers to true
-	bool bNeedHubs = Neighbours.NeedMoreHubs( PROTOCOL_G1 ) == TRUE;
-	bool bNeedLeafs = Neighbours.NeedMoreLeafs( PROTOCOL_G1 ) == TRUE;
+	bool bNeedHubs = Neighbours.NeedMoreHubs( PROTOCOL_G1 ) == true;
+	bool bNeedLeafs = Neighbours.NeedMoreLeafs( PROTOCOL_G1 ) == true;
 	bool bNeedPeers = bNeedHubs || bNeedLeafs;
 
 	if ( CG1Packet* pPacket = CG1Packet::New( G1_PACKET_PING, ( bool( oGUID ) || bNeedPeers ) ? 0 : 1, oGUID ) )
@@ -352,17 +352,17 @@ BOOL CG1Neighbour::SendPing(const Hashes::Guid& oGUID)
 			pBlock.Write( pPacket );
 		}
 
-		Send( pPacket, TRUE, TRUE );
+		Send( pPacket, true, true );
 
 		m_tLastPingOut = uv_hrtime();
 	}
-	return TRUE;
+	return true;
 }
 
 // Takes a pointer to the bytes of a ping packet from the remote computer, sitting in the input buffer
 // Responds to it with a pong packet
 // Always returns true
-BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
+bool CG1Neighbour::OnPing(CG1Packet* pPacket)
 {
 	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection );
 
@@ -371,11 +371,11 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 	{
 		// Record this as a dropped packet, but don't report error
 		m_nDropCount++;
-		return TRUE;
+		return true;
 	}
 
 	// If the packet has 1 hop left to live, and has travelled 0 hops yet somehow was sent to us, it must be a keep alive packet
-	BOOL bIsKeepAlive = ( pPacket->m_nTTL == 1 && pPacket->m_nHops == 0 );
+	bool bIsKeepAlive = ( pPacket->m_nTTL == 1 && pPacket->m_nHops == 0 );
 
 	// If we got the most recent ping less than 3 seconds ago, and this isn't a keep alive packet
 	uint64_t dwNow = uv_hrtime();
@@ -383,7 +383,7 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 	{
 		// Drop it, but stay connected
 		m_nDropCount++;
-		return TRUE;
+		return true;
 	}
 
 	bool bSCP = false;
@@ -407,7 +407,7 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 			if ( pPacket->Hop() ) // Calling Hop makes sure TTL is 2+ and then moves a count from TTL to hops
 			{
 				// Broadcast the packet to the computers we are connected to
-				int32_t nCount = Neighbours.Broadcast( pPacket, this, TRUE );
+				int32_t nCount = Neighbours.Broadcast( pPacket, this, true );
 				if ( nCount )
 				{
 				}
@@ -421,7 +421,7 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 		{
 			// It's not, drop the packet, but stay connected
 			m_nDropCount++;
-			return TRUE;
+			return true;
 		}
 	}
 
@@ -462,7 +462,7 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 	}
 
 	// Get statistics about how many files we are sharing
-	QWORD nMyVolume = 0;
+	uint64_t nMyVolume = 0;
 	uint32_t nMyFiles = 0;
 	LibraryMaps.GetStatistics( &nMyFiles, &nMyVolume );
 
@@ -500,7 +500,7 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 		}
 
 		// We're done
-		return TRUE;
+		return true;
 	}
 
 	// The ping can only once more or is dead, or it has already travelled across the Internet, and
@@ -531,7 +531,7 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 		! pPacket->Hop() )      // Or, the packet is dead or can only travel 1 more time
 
 		// We're done
-		return TRUE;
+		return true;
 
 	// Tell the neighbours object we just got a Gnutella ping (do)
 	Neighbours.OnG1Ping();
@@ -551,9 +551,9 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 			pPacket->m_nTTL );             // The number of more hops this packet can travel
 
 		// Respond to the packet with a pong item object (do)
-		CPongItem* pCache = NULL;
+		CPongItem* pCache = nullptr;
 		while (	( m_nPongNeeded[ nHops ] > 0 ) && // While that ratio is positive, and
-				( pCache = Neighbours.LookupPong( this, nHops, &pIgnore ) ) != NULL ) // Lookup can find this ping
+				( pCache = Neighbours.LookupPong( this, nHops, &pIgnore ) ) != nullptr ) // Lookup can find this ping
 		{
 			// Have the pong item prepare a packet, and send it to the remote computer
 			Send( pCache->ToPacket( m_nLastPingHops, m_pLastPingID ) );
@@ -565,7 +565,7 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 	}
 
 	// This method only returns true
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -574,14 +574,14 @@ BOOL CG1Neighbour::OnPing(CG1Packet* pPacket)
 // Takes a pointer to the bytes of a pong packet from the remote computer
 // Reads information from it
 // Always returns true
-BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
+bool CG1Neighbour::OnPong(CG1Packet* pPacket)
 {
 	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection );
 
 	if ( pPacket->m_nLength < 14 )
 	{
 		m_nDropCount++;
-		return TRUE;
+		return true;
 	}
 
 	uint16_t nPort     = pPacket->ReadShortLE(); // 2 bytes, port number (do) of us? the remote computer? the computer that sent the packet?
@@ -592,7 +592,7 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 	if ( Security.IsDenied( (in_addr*)&nAddress ) )
 	{
 		m_nDropCount++;
-		return TRUE;
+		return true;
 	}
 
 	std::wstring strVendorCode;
@@ -642,7 +642,7 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 		{
 			// It's not, drop the packet, but stay connected
 			m_nDropCount++;
-			return TRUE;
+			return true;
 		}
 	}
 
@@ -655,7 +655,7 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 		if ( pOrigin && pOrigin->m_bGGEP )
 		{
 			// Send this pong to it
-			pOrigin->Send( pPacket, FALSE, TRUE );
+			pOrigin->Send( pPacket, false, true );
 		}
 
 		// Calling Hop above moved 1 from TTL to Hops, put the numbers back the way we got them
@@ -663,7 +663,7 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 	}
 
 	// If the pong said it's port number is 0, or we know it's IP address is firewalled, set bLocal to true
-	BOOL bLocal = ! nPort ||                                // The pong specified no port number, or
+	bool bLocal = ! nPort ||                                // The pong specified no port number, or
 		Network.IsFirewalledAddress( (in_addr*)&nAddress ); // The network object knows that the pong's IP address is firewalled
 
 	// If the packet has traveled across the Internet, but the computer that made it is firewalled
@@ -671,11 +671,11 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 	{
 		// Report a zero pong and don't do anything else with this packet
 		m_nDropCount++;
-		return TRUE;
+		return true;
 	}
 
 	// If the IP address and port number in the pong is reachable
-	if ( ! bLocal && ! Network.IsFirewalledAddress( (in_addr*)&nAddress, TRUE ) )
+	if ( ! bLocal && ! Network.IsFirewalledAddress( (in_addr*)&nAddress, true ) )
 	{
 		// If the pong hasn't hopped at all yet, and the address in it is the address of this remote computer
 		if ( pPacket->m_nHops == 0 && nAddress == m_pHost.sin_addr.s_addr )
@@ -706,7 +706,7 @@ BOOL CG1Neighbour::OnPong(CG1Packet* pPacket)
 	if ( ! bLocal )
 		Neighbours.OnG1Pong( this, (in_addr*)&nAddress, nPort, nHops + 1, nFiles, nVolume );
 
-	return TRUE;
+	return true;
 }
 
 // Called by CNeighboursWithG1::OnG1Pong (do)
@@ -731,7 +731,7 @@ void CG1Neighbour::OnNewPong(const CPongItem* pPong)
 // Takes a pointer to packet data the remote computer sent us
 // Reads the reason text and number, and records them
 // Always returns false to disconnect from the remote computer
-BOOL CG1Neighbour::OnBye(CG1Packet* pPacket)
+bool CG1Neighbour::OnBye(CG1Packet* pPacket)
 {
 	// Setup local variables
 	std::wstring strReason; // The reason the remote computer must disconnect, we'll read this from the byte packet it sent us
@@ -763,7 +763,7 @@ BOOL CG1Neighbour::OnBye(CG1Packet* pPacket)
 	// Record the bye message in the program message log
 
 	// Return false to disconnect from the remote computer
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -772,14 +772,14 @@ BOOL CG1Neighbour::OnBye(CG1Packet* pPacket)
 // Takes a vendor specific packet
 // Sorts it and responds to it
 // Always returns true to stay connected to the remote computer
-BOOL CG1Neighbour::OnVendor(CG1Packet* pPacket)
+bool CG1Neighbour::OnVendor(CG1Packet* pPacket)
 {
 	// If the packet payload is smaller than 8 bytes, or settings don't allow vendor messages
 	if ( pPacket->m_nLength < 8 || ! Settings.Gnutella1.VendorMsg )
 	{
 		// Don't do anything with this packet
 		m_nDropCount++;
-		return TRUE; // Stay connected to the remote computer
+		return true; // Stay connected to the remote computer
 	}
 
 	// Read the vendor, function, and version numbers from the packet payload
@@ -970,7 +970,7 @@ BOOL CG1Neighbour::OnVendor(CG1Packet* pPacket)
 	}
 
 	// Always return true to stay connected to the remote computer
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -984,8 +984,8 @@ void CG1Neighbour::SendClusterAdvisor()
 		return;
 
 	// Setup local variables
-	uint32_t tNow = static_cast< uint32_t >( time( NULL ) ); // The time now, when this method was called, which won't change as the loop runs
-	CG1Packet* pPacket = NULL; // A pointer to a Gnutella packet (do)
+	uint32_t tNow = static_cast< uint32_t >( time( nullptr ) ); // The time now, when this method was called, which won't change as the loop runs
+	CG1Packet* pPacket = nullptr; // A pointer to a Gnutella packet (do)
 	uint16_t nCount = 0;           // Loop up to 20 times
 
 	{
@@ -1033,21 +1033,21 @@ void CG1Neighbour::SendClusterAdvisor()
 		// Finish the cluster advisor packet and send it
 		((uint16_t*)pPacket->m_pBuffer)[4] = nCount; // Write the number of IP addresses into the packet
 		pPacket->RazaSign();                     // Does nothing (do)
-		Send( pPacket, TRUE, TRUE );             // Send the packet to the remote computer
+		Send( pPacket, true, true );             // Send the packet to the remote computer
 	}
 }
 
 // Takes a vendor specific packet that has been identified as a cluster advisor packet
 // Extracts all the IP addresses and port numbers from it, and adds them to the Gnutella host cache
 // Always returns true to stay connected to the remote computer
-BOOL CG1Neighbour::OnClusterAdvisor(CG1Packet* pPacket)
+bool CG1Neighbour::OnClusterAdvisor(CG1Packet* pPacket)
 {
 	// RazaVerify does nothing, and always returns false (do)
-	if ( ! pPacket->RazaVerify() ) return FALSE;
+	if ( ! pPacket->RazaVerify() ) return false;
 
 	// Find out how many IP addresses and port numbers are in this packet
 	uint16_t nCount = pPacket->ReadShortLE();                          // The first 2 bytes are the number of hosts described
-	if ( pPacket->GetRemaining() < nCount * 6u + 20u ) return FALSE; // Make sure the payload is long enough for that many
+	if ( pPacket->GetRemaining() < nCount * 6u + 20u ) return false; // Make sure the payload is long enough for that many
 
 	// Reply to this cluster advisor packet with one of our own
 	SendClusterAdvisor();
@@ -1065,7 +1065,7 @@ BOOL CG1Neighbour::OnClusterAdvisor(CG1Packet* pPacket)
 	m_tClusterHost = uv_hrtime();
 
 	// Always return true to stay connected to the remote computer
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1074,12 +1074,12 @@ BOOL CG1Neighbour::OnClusterAdvisor(CG1Packet* pPacket)
 // Takes a pointer to the bytes of a push packet the remote computer sent us
 // If the push is for us, pushes open a new connection, if not, tries to send it to the computer it's for
 // Always returns true to stay connected to the remote computer
-BOOL CG1Neighbour::OnPush(CG1Packet* pPacket)
+bool CG1Neighbour::OnPush(CG1Packet* pPacket)
 {
 	if ( pPacket->m_nLength < 26 )
 	{
 		++m_nDropCount;
-		return TRUE;
+		return true;
 	}
 
 	Hashes::Guid oClientID;
@@ -1091,7 +1091,7 @@ BOOL CG1Neighbour::OnPush(CG1Packet* pPacket)
 	if ( Security.IsDenied( (in_addr*)&nAddress ) )
 	{
 		++m_nDropCount;
-		return TRUE;
+		return true;
 	}
 
 	bool bGGEP = false;
@@ -1110,7 +1110,7 @@ BOOL CG1Neighbour::OnPush(CG1Packet* pPacket)
 		Network.IsReserved( (in_addr*)&nAddress ) ) ) )
 	{
 		++m_nDropCount;
-		return TRUE;
+		return true;
 	}
 
 	// If the push packet contains our own client ID, this is someone asking us to push open a connection
@@ -1118,11 +1118,11 @@ BOOL CG1Neighbour::OnPush(CG1Packet* pPacket)
 	{
 		// Set up push connection and return that packet was handled
 		Handshakes.PushTo( (in_addr*)&nAddress, nPort, nFileIndex );
-		return TRUE;
+		return true;
 	}
 
 	// Otherwise, the push packet is for another computer that we can hopefully can send it to, try to find it
-	CNeighbour* pOrigin = NULL;
+	CNeighbour* pOrigin = nullptr;
 	Network.NodeRoute->Lookup( oClientID, (CNeighbour**)&pOrigin );
 
 	// If we are connected to a computer with that client ID, and the packet's TTL and hop counts are OK
@@ -1136,25 +1136,25 @@ BOOL CG1Neighbour::OnPush(CG1Packet* pPacket)
 				pPacket->Shorten( 26 );
 
 			// Send the push packet to the computer that needs to do it
-			pOrigin->Send( pPacket, FALSE, TRUE );
+			pOrigin->Send( pPacket, false, true );
 
 		} // If instead it's running Gnutella2 software like Shareaza
 		else if ( pOrigin->m_nProtocol == PROTOCOL_G2 )
 		{
 			// Create a new Gnutella2 push packet with the same information as this one, and send it
-			CG2Packet* pWrap = CG2Packet::New( G2_PACKET_PUSH, TRUE );
+			CG2Packet* pWrap = CG2Packet::New( G2_PACKET_PUSH, true );
 			pWrap->WritePacket( G2_PACKET_TO, 16 );
 			pWrap->Write( oClientID );
 			pWrap->WriteByte( 0 );
 			pWrap->WriteLongLE( nAddress );
 			pWrap->WriteShortLE( nPort );
-			pOrigin->Send( pWrap, TRUE, TRUE );
+			pOrigin->Send( pWrap, true, true );
 		}
 
 		// Record that we routed one more packet
 	}
 
-	return TRUE;
+	return true;
 }
 
 // Called by CNetwork::RoutePacket (do)
@@ -1175,7 +1175,7 @@ void CG1Neighbour::SendG2Push(const Hashes::Guid& oGUID, CPacket* pPacket)
 	pPacket->WriteLongLE( 0 );        // 4 bytes, all 0 (do)
 	pPacket->WriteLongLE( nAddress ); // 4 bytes, the IP address
 	pPacket->WriteShortLE( nPort );   // 2 bytes, the port number
-	Send( pPacket, TRUE, TRUE );
+	Send( pPacket, true, true );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1184,7 +1184,7 @@ void CG1Neighbour::SendG2Push(const Hashes::Guid& oGUID, CPacket* pPacket)
 // Takes a Gnutella query packet
 // Sees if we have a file like that, and forwards the packet to the computers we are connected to
 // Returns false if the remote computer sent a malformed packet and we should disconnect from it, true otherwise
-BOOL CG1Neighbour::OnQuery(CG1Packet* pPacket)
+bool CG1Neighbour::OnQuery(CG1Packet* pPacket)
 {
 
 	// if the packet payload is too long
@@ -1192,7 +1192,7 @@ BOOL CG1Neighbour::OnQuery(CG1Packet* pPacket)
 	{
 		// Record it and drop it
 		m_nDropCount++;
-		return FALSE; // Disconnect from the remote computer
+		return false; // Disconnect from the remote computer
 	}
 
 	// If this connection is to a leaf below us, and this packet has traveled across the Internet before
@@ -1200,7 +1200,7 @@ BOOL CG1Neighbour::OnQuery(CG1Packet* pPacket)
 	{
 		// Drop it (do)
 		m_nDropCount++;
-		return FALSE; // Disconnect from the remote computer
+		return false; // Disconnect from the remote computer
 	}
 
 	// Give the query packet to the network's CRouteCache object, if it reports error (do)
@@ -1208,7 +1208,7 @@ BOOL CG1Neighbour::OnQuery(CG1Packet* pPacket)
 	{
 		// Drop it
 		m_nDropCount++;
-		return TRUE; // Stay connected to the remote computer
+		return true; // Stay connected to the remote computer
 	}
 
 	// Have the CQuerySearch class turn the query search packet into a CQuerySearch object (do)
@@ -1223,38 +1223,38 @@ BOOL CG1Neighbour::OnQuery(CG1Packet* pPacket)
 			#endif
 		}
 		m_nDropCount++;
-		return TRUE; // Stay connected to the remote computer
+		return true; // Stay connected to the remote computer
 	}
 
 	// If this connection isn't up to a hub above us, check the TTL and if that's ok, move 1 from TTL to hops
 	if ( m_nNodeType != ntHub && pPacket->Hop() )
 	{
 		// Have the neighbours object route the query packet (do)
-		Neighbours.RouteQuery( pSearch, pPacket, this, TRUE );
+		Neighbours.RouteQuery( pSearch, pPacket, this, true );
 	}
 
 	// Give the CQuerySearch object to the Network object (do)
 	Network.OnQuerySearch( new CLocalSearch( pSearch, this ) );
 
-	return TRUE; // Stay connected to the remote computer
+	return true; // Stay connected to the remote computer
 }
 
 // Takes a CQuerySearch object, a Gnutella packet, and (do)
 // Makes sure the search makes sense, and then sends the packet to the remote computer
 // Returns true if we sent the packet, false if we discovered something wrong with the situation and didn't send it
-BOOL CG1Neighbour::SendQuery(const CQuerySearch* pSearch, CPacket* pPacket, BOOL bLocal)
+bool CG1Neighbour::SendQuery(const CQuerySearch* pSearch, CPacket* pPacket, bool bLocal)
 {
 	// If the caller didn't give us a packet, or one that isn't for our protocol, leave now
-	if ( pPacket == NULL || pPacket->m_nProtocol != PROTOCOL_G1 )
-		return FALSE;
+	if ( pPacket == nullptr || pPacket->m_nProtocol != PROTOCOL_G1 )
+		return false;
 
 	// If the search object isn't for Gnutella
 	if ( ! pSearch->m_bAndG1 )
-		return FALSE;
+		return false;
 
 	// If the packet's hops count is more than m_nHopsFlow, which is set to 0xFF by the constructor
 	if ( static_cast< CG1Packet* >( pPacket )->m_nHops > m_nHopsFlow )
-		return FALSE;
+		return false;
 
 	return CNeighbour::SendQuery( pSearch, pPacket, bLocal );
 }
@@ -1265,14 +1265,14 @@ BOOL CG1Neighbour::SendQuery(const CQuerySearch* pSearch, CPacket* pPacket, BOOL
 // Takes a Gnutella query hit packet
 // Hands it to OnCommonHit (do)
 // Returns the result from OnCommonHit (do)
-BOOL CG1Neighbour::OnHit(CG1Packet* pPacket)
+bool CG1Neighbour::OnHit(CG1Packet* pPacket)
 {
 	// If the packet is too short
 	if ( pPacket->m_nLength < 11 + Hashes::Guid::byteCount )
 	{
 		// Drop it
 		m_nDropCount++;
-		return TRUE; // Stay connected to the remote computer
+		return true; // Stay connected to the remote computer
 	}
 
 	// Have OnCommonHit process the query hit packet, and return the result it does (do)

@@ -21,8 +21,8 @@ CGProfile	MyProfile;
 // CGProfile construction
 
 CGProfile::CGProfile() :
-	m_pXML( new CXMLElement( NULL, L"gProfile" ) ),
-	m_pXMLExport( NULL )
+	m_pXML( new CXMLElement( nullptr, L"gProfile" ) ),
+	m_pXMLExport( nullptr )
 {
 	assert( m_pXML );
 	Verify( m_pXML->AddAttribute( L"xmlns", xmlns ) );
@@ -37,7 +37,7 @@ CGProfile::~CGProfile()
 //////////////////////////////////////////////////////////////////////
 // CGProfile access
 
-BOOL CGProfile::IsValid() const
+bool CGProfile::IsValid() const
 {
 	// The whole identity and location tags are deleted if no attributes are present
 	return ( this && m_pXML && (
@@ -45,7 +45,7 @@ BOOL CGProfile::IsValid() const
 		m_pXML->GetElementByName( L"location" ) ) );
 }
 
-CXMLElement* CGProfile::GetXML(const wchar_t* pszElement, BOOL bCreate)
+CXMLElement* CGProfile::GetXML(const wchar_t* pszElement, bool bCreate)
 {
 	if ( pszElement )
 		return m_pXML->GetElementByName( pszElement, bCreate );
@@ -53,7 +53,7 @@ CXMLElement* CGProfile::GetXML(const wchar_t* pszElement, BOOL bCreate)
 	// Remove "avatar" element
 	delete m_pXMLExport;
 	m_pXMLExport = m_pXML->Clone();
-	if ( CXMLElement* pAvatar = m_pXMLExport->GetElementByName( L"avatar", FALSE ) )
+	if ( CXMLElement* pAvatar = m_pXMLExport->GetElementByName( L"avatar", false ) )
 	{
 		pAvatar->Delete();
 	}
@@ -68,12 +68,12 @@ void CGProfile::Create()
 {
 	// Generate new Gnutella GUID
 	Hashes::Guid tmp;
-	Verify( ShareazaCreateGuid( reinterpret_cast< GUID* > ( &tmp[0] ) ) );
+	Verify( ShareazaCreateGuid( &tmp[ 0 ] ) );
 	
 	Verify( tmp.validate() );
 	oGUID.Assign( tmp );
 
-	CXMLElement* pGnutella = m_pXML->GetElementByName( L"gnutella", TRUE );
+	CXMLElement* pGnutella = m_pXML->GetElementByName( L"gnutella", true );
 	Verify( pGnutella->AddAttribute( L"guid", tmp.toString().c_str() ) ) ;
 
 	CreateBT();
@@ -90,28 +90,28 @@ void CGProfile::CreateBT()
 	Verify( tmp_bt.validate() );
 	oGUIDBT.Assign( tmp_bt );
 
-	CXMLElement* pBitTorrent = m_pXML->GetElementByName( L"bittorrent", TRUE );
+	CXMLElement* pBitTorrent = m_pXML->GetElementByName( L"bittorrent", true );
 	Verify( pBitTorrent->AddAttribute( L"guid", tmp_bt.toString().c_str() ) );
 }
 
 //////////////////////////////////////////////////////////////////////
 // CGProfile loading and saving
 
-BOOL CGProfile::Load()
+bool CGProfile::Load()
 {
 	const CXMLElement* pXML = CXMLElement::FromFile(
-		( Settings.General.UserPath + L"\\Data\\Profile.xml" ).c_str(), TRUE );
-	if ( pXML == NULL )
+		( Settings.General.UserPath + L"\\Data\\Profile.xml" ).c_str(), true );
+	if ( pXML == nullptr )
 	{
 		Create();
 
-		return FALSE;
+		return false;
 	}
 
 	if ( ! FromXML( pXML ) )
 	{
 		delete pXML;
-		return FALSE;
+		return false;
 	}
 		
 	if ( ! (Hashes::BtGuid)oGUIDBT )
@@ -121,21 +121,21 @@ BOOL CGProfile::Load()
 		Save();
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CGProfile::Save()
+bool CGProfile::Save()
 {
 	uv_file hFile;
 	{ uv_fs_t oFs38 = {}; hFile = uv_fs_open( nullptr, &oFs38, RazaUtf16ToUtf8( ( Settings.General.UserPath + L"\\Data\\Profile.xml" ).c_str() ).c_str(), UV_FS_O_WRONLY | UV_FS_O_CREAT | UV_FS_O_TRUNC, 0644, nullptr ); uv_fs_req_cleanup( &oFs38 ); }
 	if ( hFile == -1 )
-		return FALSE;
+		return false;
 
-	const std::string strUTF8 = UTF8Encode( m_pXML->ToString( TRUE, TRUE ) );
+	const std::string strUTF8 = UTF8Encode( m_pXML->ToString( true, true ) );
 	int64_t nWritten;
 	{ uv_fs_t oFs39 = {}; uv_buf_t oBuf39 = uv_buf_init( reinterpret_cast< char* >( const_cast< void* >( static_cast< const void* >( strUTF8.data() ) ) ), static_cast< unsigned int >( strUTF8.length() ) ); nWritten = ( (hFile) < 0 || (strUTF8.length()) == 0 ) ? -1 : uv_fs_write( nullptr, &oFs39, hFile, &oBuf39, 1, -1, nullptr ); uv_fs_req_cleanup( &oFs39 ); }
 	{ uv_fs_t oFs40 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs40, hFile, nullptr ); uv_fs_req_cleanup( &oFs40 ); } }
-	const BOOL bOk = ( nWritten == static_cast< int64_t >( strUTF8.length() ) );
+	const bool bOk = ( nWritten == static_cast< int64_t >( strUTF8.length() ) );
 
 	return bOk;
 }
@@ -143,22 +143,22 @@ BOOL CGProfile::Save()
 //////////////////////////////////////////////////////////////////////
 // CGProfile XML assignment
 
-BOOL CGProfile::FromXML(const CXMLElement* pXML)
+bool CGProfile::FromXML(const CXMLElement* pXML)
 {
 	// Checking XML for validness
-	if ( pXML == NULL ||
+	if ( pXML == nullptr ||
 		 RazaStrICmp( pXML->GetAttributeValue( L"xmlns" ).c_str(), xmlns ) ||
-		 pXML->IsNamed( L"gProfile" ) == FALSE )
-		 return FALSE;
+		 pXML->IsNamed( L"gProfile" ) == false )
+		 return false;
 
 	// Loading Gnutella GUID (required)
 	const CXMLElement* pGnutella = pXML->GetElementByName( L"gnutella" );
-	if ( pGnutella == NULL )
-		return FALSE;
+	if ( pGnutella == nullptr )
+		return false;
 
 	Hashes::Guid tmp;
 	if ( ! tmp.fromString( pGnutella->GetAttributeValue( L"guid" ).c_str() ) )
-		return FALSE;
+		return false;
 
 	oGUID.Assign( tmp );
 
@@ -174,7 +174,7 @@ BOOL CGProfile::FromXML(const CXMLElement* pXML)
 	delete m_pXML;
 	m_pXML = const_cast< CXMLElement* >( pXML );
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -237,17 +237,17 @@ uint32_t CGProfile::GetPackedGPS() const
 CG2Packet* CGProfile::CreateAvatar() const
 {
 	const CXMLElement* pAvatar = m_pXML->GetElementByName( L"avatar" );
-	if ( pAvatar == NULL )
-		return NULL;
+	if ( pAvatar == nullptr )
+		return nullptr;
 
 	std::wstring strPath = pAvatar->GetAttributeValue( L"path" );
 	if ( strPath.empty() )
-		return NULL;
+		return nullptr;
 
 	uv_file hFile;
 	{ uv_fs_t oFs41 = {}; hFile = uv_fs_open( nullptr, &oFs41, RazaUtf16ToUtf8( strPath.c_str() ).c_str(), UV_FS_O_RDONLY, 0, nullptr ); uv_fs_req_cleanup( &oFs41 ); }
 	if ( hFile == -1 )
-		return NULL;
+		return nullptr;
 
 	int32_t nPos = strPath.rfind(  '\\'  );
 	if ( nPos >= 0 )
@@ -255,14 +255,14 @@ CG2Packet* CGProfile::CreateAvatar() const
 
 	CG2Packet* pPacket = CG2Packet::New( G2_PACKET_PROFILE_AVATAR );
 	if ( ! pPacket )
-		return NULL;
+		return nullptr;
 
 	pPacket->WritePacket( G2_PACKET_NAME, pPacket->GetStringLen( strPath.c_str() ) );
-	pPacket->WriteString( strPath.c_str(), FALSE );
+	pPacket->WriteString( strPath.c_str(), false );
 
 	int64_t nSize;
 	{ uv_fs_t oFs42 = {}; const int nRes42 = uv_fs_fstat( nullptr, &oFs42, hFile, nullptr ); nSize = nRes42 < 0 ? -1 : static_cast< int64_t >( oFs42.statbuf.st_size ); uv_fs_req_cleanup( &oFs42 ); }
-	const DWORD dwSize = nSize > 0 ? static_cast< DWORD >( nSize ) : 0;
+	const uint32_t dwSize = nSize > 0 ? static_cast< uint32_t >( nSize ) : 0;
 	pPacket->WritePacket( G2_PACKET_BODY, dwSize );
 	if ( uint8_t* pBody = pPacket->WriteGetPointer( dwSize ) )
 	{

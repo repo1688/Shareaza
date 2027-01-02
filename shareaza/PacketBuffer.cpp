@@ -40,7 +40,7 @@ CG1PacketBuffer::~CG1PacketBuffer()
 // CG1PacketBuffer add
 
 // Takes a Gnutella packet and true to put it in the buffer, false to put it in the arrays
-void CG1PacketBuffer::Add(CG1Packet* pPacket, BOOL bBuffered)
+void CG1PacketBuffer::Add(CG1Packet* pPacket, bool bBuffered)
 {
 	// If the packet isn't buffered yet, or doesn't have a type like ping or pong yet
 	if ( ! bBuffered || ! pPacket->m_nTypeIndex )
@@ -51,7 +51,7 @@ void CG1PacketBuffer::Add(CG1Packet* pPacket, BOOL bBuffered)
 	}
 
 	// If the packet is already buffered, or it has a known type like ping or pong, add it to the appropriate array
-	BOOL bFresh =                 // Add will tell us if it added the packet in an empty spot, or overwrote a packet
+	bool bFresh =                 // Add will tell us if it added the packet in an empty spot, or overwrote a packet
 		m_pType                   // The array of packet arrays for each type
 		[ pPacket->m_nTypeIndex ] // The type of the packet, like ping or pong, brings us to the array for that type
 		.Add( pPacket );          // Add the packet to that array
@@ -129,7 +129,7 @@ CG1Packet* CG1PacketBuffer::GetPacketToSend(uint32_t dwExpire)
 	}
 
 	// We don't have any more packets to send
-	return NULL;
+	return nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -184,10 +184,10 @@ CG1PacketBufferType::~CG1PacketBufferType()
 // Takes a pointer to a Gnutella packet
 // Adds it and its expiration time to the arrays inside this CG1PacketBufferType object, going from end to start
 // Returns false if the array was full and we overwrote a packet, true if we're still on the first sweep backwards
-BOOL CG1PacketBufferType::Add(CG1Packet* pPacket)
+bool CG1PacketBufferType::Add(CG1Packet* pPacket)
 {
 	// Assume that there is room for one more packet
-	BOOL bFresh = TRUE;
+	bool bFresh = true;
 
 	// If the arrays are full, we'll put this packet in the last place again and fill backwards from there again
 	if ( m_nCount == m_nCapacity ) // Count and capacity are both 64
@@ -202,7 +202,7 @@ BOOL CG1PacketBufferType::Add(CG1Packet* pPacket)
 			->Release();           // Release the last packet in the array, the one at index 63
 
 		// Note that no, there wasn't room for another packet, but we made room so it's OK
-		bFresh = FALSE;
+		bFresh = false;
 	}
 
 	// Count head down each time this line runs like 63, 62, 61 ... 3, 2, 1, 0, 63, 62, 61 ... to sweep backwards down the array
@@ -237,7 +237,7 @@ CG1Packet* CG1PacketBufferType::Get(uint32_t dwExpire, int32_t* pnTotal, int32_t
 	do
 	{
 		// If there aren't any packet pointers in the array, we won't be able to find this one
-		if ( ! m_nCount ) return NULL; // Not found
+		if ( ! m_nCount ) return nullptr; // Not found
 
 		// Get the packet pointer and time we most recently added to the arrays
 		pPacket  = m_pBuffer[ m_nHead ]; // The pointer the Add method added the last time it ran
@@ -260,10 +260,10 @@ CG1Packet* CG1PacketBufferType::Get(uint32_t dwExpire, int32_t* pnTotal, int32_t
 
 			// Tell the packet we're no longer pointing to it from here
 			pPacket->Release();
-			pPacket = NULL; // Stay in the do while loop
+			pPacket = nullptr; // Stay in the do while loop
 		}
 	}
-	while ( pPacket == NULL ); // If the if statement didn't run, exit the do while loop
+	while ( pPacket == nullptr ); // If the if statement didn't run, exit the do while loop
 
 	// Return the pointer to the first packet we found that hasn't expired
 	return pPacket;

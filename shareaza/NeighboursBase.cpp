@@ -40,7 +40,7 @@ CNeighbour* CNeighboursBase::Get(uintptr_t nUnique) const
 	if ( it != m_pIndex.end() )
 		return it->second;
 
-	return NULL;
+	return nullptr;
 }
 
 CNeighbour* CNeighboursBase::Get(const in_addr& pAddress) const
@@ -49,7 +49,7 @@ CNeighbour* CNeighboursBase::Get(const in_addr& pAddress) const
 	if ( it != m_pNeighbours.end() )
 		return it->second;
 
-	return NULL;
+	return nullptr;
 }
 
 CNeighbour* CNeighboursBase::Get(const in6_addr& pAddress) const
@@ -58,7 +58,7 @@ CNeighbour* CNeighboursBase::Get(const in6_addr& pAddress) const
 	if ( in != m_pNeighboursIPv6.end() )
 		return in->second;
 	else
-		return NULL;
+		return nullptr;
 }
 
 // Finds the newest neighbour object
@@ -66,7 +66,7 @@ CNeighbour* CNeighboursBase::GetNewest(PROTOCOLID nProtocol, int32_t nState, int
 {
 	uint64_t tCurrent = uv_hrtime();
 	uint64_t tMinTime = UINT64_MAX;
-	CNeighbour* pMinNeighbour = NULL;
+	CNeighbour* pMinNeighbour = nullptr;
 	for ( const auto& entry : m_pIndex )
 	{
 		CNeighbour* pNeighbour = entry.second;
@@ -200,18 +200,18 @@ void CNeighboursBase::Add(CNeighbour* pNeighbour)
 {
 	if ( pNeighbour->IsIPv6Host() )
 	{
-		assert( Get( pNeighbour->m_pHostIPv6.sin6_addr ) == NULL );
+		assert( Get( pNeighbour->m_pHostIPv6.sin6_addr ) == nullptr );
 		m_pNeighboursIPv6[pNeighbour->m_pHostIPv6.sin6_addr] = pNeighbour;
 	}
 	else
 	{
 		assert( pNeighbour->m_pHost.sin_addr.s_addr != INADDR_ANY );
 		assert( pNeighbour->m_pHost.sin_addr.s_addr != INADDR_NONE );
-		assert( Get( pNeighbour->m_pHost.sin_addr ) == NULL );
+		assert( Get( pNeighbour->m_pHost.sin_addr ) == nullptr );
 		m_pNeighbours[ pNeighbour->m_pHost.sin_addr ] = pNeighbour;
 	}
 
-	assert( Get( (uintptr_t)pNeighbour ) == NULL );
+	assert( Get( (uintptr_t)pNeighbour ) == nullptr );
 
 	m_pIndex[ (uintptr_t)pNeighbour ] = pNeighbour;
 }

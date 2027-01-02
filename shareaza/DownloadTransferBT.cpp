@@ -20,9 +20,9 @@
 CDownloadTransferBT::CDownloadTransferBT(CDownloadSource* pSource, CBTClient* pClient)
 	: CDownloadTransfer	( pSource, PROTOCOL_BT )
 	, m_pClient			( pClient )
-	, m_bChoked			( TRUE )
-	, m_bInterested		( FALSE )
-	, m_bAvailable		( FALSE )
+	, m_bChoked			( true )
+	, m_bInterested		( false )
+	, m_bAvailable		( false )
 	, m_tRunThrottle	( 0 )
 {
 	m_nState			= pClient ? dtsConnecting : dtsNull;
@@ -31,27 +31,27 @@ CDownloadTransferBT::CDownloadTransferBT(CDownloadSource* pSource, CBTClient* pC
 
 CDownloadTransferBT::~CDownloadTransferBT()
 {
-	assert( m_pClient == NULL );
+	assert( m_pClient == nullptr );
 
 	// This never happens
-	if ( m_pClient ) m_pClient->m_mInput.pLimit = m_pClient->m_mOutput.pLimit = NULL;
+	if ( m_pClient ) m_pClient->m_mInput.pLimit = m_pClient->m_mOutput.pLimit = nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferBT initiate
 
-BOOL CDownloadTransferBT::Initiate()
+bool CDownloadTransferBT::Initiate()
 {
-	assert( m_pClient == NULL );
+	assert( m_pClient == nullptr );
 	assert( m_nState == dtsNull );
 
 	m_pClient = new CBTClient();
 	if ( ! m_pClient->Connect( this ) )
 	{
 		delete m_pClient;
-		m_pClient = NULL;
+		m_pClient = nullptr;
 		Close( TRI_FALSE );
-		return FALSE;
+		return false;
 	}
 	SetState( dtsConnecting );
 	m_tConnected	= uv_hrtime();
@@ -60,7 +60,7 @@ BOOL CDownloadTransferBT::Initiate()
 	m_sAddress		= m_pClient->m_sAddress;
 	// GeoIP removed: no country update
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -68,10 +68,10 @@ BOOL CDownloadTransferBT::Initiate()
 
 void CDownloadTransferBT::Close(TRISTATE bKeepSource, uint32_t nRetryAfter)
 {
-	if ( m_pClient != NULL )
+	if ( m_pClient != nullptr )
 	{
 
-		m_pClient->m_pDownloadTransfer = NULL;
+		m_pClient->m_pDownloadTransfer = nullptr;
 		if ( m_pClient->IsOnline() )
 		{
 			// Once the download transfer is gone, a remaining BT connection is
@@ -79,8 +79,8 @@ void CDownloadTransferBT::Close(TRISTATE bKeepSource, uint32_t nRetryAfter)
 			// Settings.Bandwidth.Request (4096 B/s by default): incoming BEP-3
 			// "request" messages would be throttled to ~240 requests/s, capping
 			// the upload at ~3.7 MB/s regardless of OutSpeed.
-			m_pClient->m_mInput.pLimit = ( m_pClient->m_pUploadTransfer != NULL )
-				? NULL : &Settings.Bandwidth.Request;
+			m_pClient->m_mInput.pLimit = ( m_pClient->m_pUploadTransfer != nullptr )
+				? nullptr : &Settings.Bandwidth.Request;
 
 			m_pClient->NotInterested();
 		}
@@ -88,7 +88,7 @@ void CDownloadTransferBT::Close(TRISTATE bKeepSource, uint32_t nRetryAfter)
 		{
 			m_pClient->Close();
 		}
-		m_pClient = NULL;
+		m_pClient = nullptr;
 	}
 	CDownloadTransfer::Close( bKeepSource, nRetryAfter );
 }
@@ -98,14 +98,14 @@ void CDownloadTransferBT::Close(TRISTATE bKeepSource, uint32_t nRetryAfter)
 
 void CDownloadTransferBT::Boost()
 {
-	if ( m_pClient == NULL ) return;
-	m_pClient->m_mInput.pLimit = NULL;
+	if ( m_pClient == nullptr ) return;
+	m_pClient->m_mInput.pLimit = nullptr;
 }
 
 uint32_t CDownloadTransferBT::GetMeasuredSpeed()
 {
 	// Return if there is no client
-	if ( m_pClient == NULL ) return 0;
+	if ( m_pClient == nullptr ) return 0;
 
 	// Calculate Input
 	m_pClient->MeasureIn();
@@ -114,7 +114,7 @@ uint32_t CDownloadTransferBT::GetMeasuredSpeed()
 	return m_pClient->m_mInput.nMeasure;
 }
 
-std::wstring CDownloadTransferBT::GetStateText(BOOL bLong)
+std::wstring CDownloadTransferBT::GetStateText(bool bLong)
 {
 	if ( m_nState == dtsTorrent )
 	{
@@ -140,17 +140,17 @@ std::wstring CDownloadTransferBT::GetStateText(BOOL bLong)
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferBT run event
 
-BOOL CDownloadTransferBT::OnRun()
+bool CDownloadTransferBT::OnRun()
 {
 	uint64_t tNow = uv_hrtime();
-	BOOL bShowInterest	= ( tNow - m_tRunThrottle >= 2000ull * 1000000ull );
+	bool bShowInterest	= ( tNow - m_tRunThrottle >= 2000ull * 1000000ull );
 
-	QWORD nBlockSize	= m_pDownload->m_pTorrent.m_nBlockSize;
+	uint64_t nBlockSize	= m_pDownload->m_pTorrent.m_nBlockSize;
 	uint32_t nBlockCount	= m_pDownload->m_pTorrent.m_nBlockCount;
 
 	if ( ! m_bAvailable && nBlockSize && nBlockCount && ! m_pAvailable.empty() )
 	{
-		m_bAvailable = TRUE;
+		m_bAvailable = true;
 
 		if ( m_pAvailable.size() != nBlockCount )
 		{
@@ -161,8 +161,8 @@ BOOL CDownloadTransferBT::OnRun()
 		{
 			if ( m_pAvailable[ nBlock ] )
 			{
-				QWORD nOffset = nBlockSize * nBlock;
-				QWORD nLength = std::min( nBlockSize, m_pDownload->m_nSize - nOffset );
+				uint64_t nOffset = nBlockSize * nBlock;
+				uint64_t nLength = std::min( nBlockSize, m_pDownload->m_nSize - nOffset );
 				m_pSource->m_oAvailable.insert( m_pSource->m_oAvailable.end(),
 					Fragments::Fragment( nOffset, nOffset + nLength ) );
 			}
@@ -171,7 +171,7 @@ BOOL CDownloadTransferBT::OnRun()
 		// interest here, otherwise SendFragmentRequests() returns early on
 		// !m_bInterested and never issues a single block request.
 		ShowInterest();
-		bShowInterest = TRUE;
+		bShowInterest = true;
 	}
 
 	if ( bShowInterest )
@@ -197,10 +197,10 @@ BOOL CDownloadTransferBT::OnRun()
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferBT connection established event
 
-BOOL CDownloadTransferBT::OnConnected()
+bool CDownloadTransferBT::OnConnected()
 {
-	assert( m_pClient != NULL );
-	assert( m_pSource != NULL );
+	assert( m_pClient != nullptr );
+	assert( m_pSource != nullptr );
 
 	SetState( dtsTorrent );
 	m_pHost		= m_pClient->m_pHost;
@@ -212,11 +212,11 @@ BOOL CDownloadTransferBT::OnConnected()
 	if ( m_pDownload->IsCompleted() )
 	{
 		// This source is only here to push start torrent uploads. (We don't want to download)
-		m_bInterested = FALSE;
+		m_bInterested = false;
 		// Incoming BEP-3 "request" messages must not inherit the handshake's
 		// Settings.Bandwidth.Request limit (4096 B/s): that caps requests at
 		// ~240/s and the resulting upload at ~3.7 MB/s regardless of OutSpeed.
-		m_pClient->m_mInput.pLimit = NULL;
+		m_pClient->m_mInput.pLimit = nullptr;
 	}
 	else
 	{
@@ -225,21 +225,21 @@ BOOL CDownloadTransferBT::OnConnected()
 		if ( ! m_pDownload->PrepareFile() )
 		{
 			Close( TRI_TRUE );
-			return FALSE;
+			return false;
 		}
 		m_pClient->m_mInput.pLimit = &m_nBandwidth;
 	}
 
 	m_pSource->SetLastSeen();
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferBT bitfields
 
-BOOL CDownloadTransferBT::OnBitfield(CBTPacket* pPacket)
+bool CDownloadTransferBT::OnBitfield(CBTPacket* pPacket)
 {
-	QWORD nBlockSize	= m_pDownload->m_pTorrent.m_nBlockSize;
+	uint64_t nBlockSize	= m_pDownload->m_pTorrent.m_nBlockSize;
 	uint32_t nBlockCount	= m_pDownload->m_pTorrent.m_nBlockCount;
 
 	m_pSource->m_oAvailable.clear();
@@ -250,7 +250,7 @@ BOOL CDownloadTransferBT::OnBitfield(CBTPacket* pPacket)
 		nBlockCount = pPacket->GetRemaining() * 8;
 
 	if ( nBlockCount == 0 )
-		return TRUE;
+		return true;
 
 	m_bAvailable = ( nBlockSize > 0 );
 	m_pAvailable.assign( nBlockCount, false );
@@ -265,8 +265,8 @@ BOOL CDownloadTransferBT::OnBitfield(CBTPacket* pPacket)
 			{
 				if ( m_bAvailable )
 				{
-					QWORD nOffset = nBlockSize * nBlock;
-					QWORD nLength = std::min( nBlockSize, m_pDownload->m_nSize - nOffset );
+					uint64_t nOffset = nBlockSize * nBlock;
+					uint64_t nLength = std::min( nBlockSize, m_pDownload->m_nSize - nOffset );
 					m_pSource->m_oAvailable.insert( m_pSource->m_oAvailable.end(),
 						Fragments::Fragment( nOffset, nOffset + nLength ) );
 				}
@@ -276,7 +276,7 @@ BOOL CDownloadTransferBT::OnBitfield(CBTPacket* pPacket)
 	}
 
 	ShowInterest();
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -290,12 +290,12 @@ void CDownloadTransferBT::SendFinishedBlock(uint32_t nBlock)
 	m_pClient->Have( nBlock );
 }
 
-BOOL CDownloadTransferBT::OnHave(CBTPacket* pPacket)
+bool CDownloadTransferBT::OnHave(CBTPacket* pPacket)
 {
 	if ( pPacket->GetRemaining() != 4 )
-		return TRUE;
+		return true;
 
-	QWORD nBlockSize	= m_pDownload->m_pTorrent.m_nBlockSize;
+	uint64_t nBlockSize	= m_pDownload->m_pTorrent.m_nBlockSize;
 	uint32_t nBlockCount	= m_pDownload->m_pTorrent.m_nBlockCount;
 	uint32_t nBlock		= pPacket->ReadLongBE();
 
@@ -303,12 +303,12 @@ BOOL CDownloadTransferBT::OnHave(CBTPacket* pPacket)
 		nBlockCount = nBlock + 1;
 
 	if ( nBlock >= nBlockCount )
-		return TRUE;
+		return true;
 
 	if ( nBlockSize > 0 )
 	{
-		QWORD nOffset = nBlockSize * nBlock;
-		QWORD nLength = std::min( nBlockSize, m_pDownload->m_nSize - nOffset );
+		uint64_t nOffset = nBlockSize * nBlock;
+		uint64_t nLength = std::min( nBlockSize, m_pDownload->m_nSize - nOffset );
 		m_pSource->m_oAvailable.insert( Fragments::Fragment( nOffset, nOffset + nLength ) );
 	}
 
@@ -322,21 +322,21 @@ BOOL CDownloadTransferBT::OnHave(CBTPacket* pPacket)
 	if ( !m_bInterested )
 		ShowInterest();
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferBT interest control
 
-BOOL CDownloadTransferBT::ShowInterest(Fragments::List* oPossible)
+bool CDownloadTransferBT::ShowInterest(Fragments::List* oPossible)
 {
-	BOOL bInterested = FALSE;
+	bool bInterested = false;
 
 	// TODO: Use an algorithm similar to CDownloadWithTiger::FindNext.., rather
 	// than relying on that algorithm to complete verifications here.
 
 	// We can only be interested if we know what they have
-	QWORD nBlockSize = m_pDownload->m_pTorrent.m_nBlockSize;
+	uint64_t nBlockSize = m_pDownload->m_pTorrent.m_nBlockSize;
 
 	if ( ! m_pAvailable.empty() && nBlockSize )
 	{
@@ -345,13 +345,13 @@ BOOL CDownloadTransferBT::ShowInterest(Fragments::List* oPossible)
 		const Fragments::List::const_iterator pEnd = oList.end();
 		for ( ; !bInterested && pItr != pEnd ; ++pItr )
 		{
-			QWORD nBlock = pItr->begin() / nBlockSize;
-			QWORD nEnd = ( pItr->end() - 1 ) / nBlockSize;
+			uint64_t nBlock = pItr->begin() / nBlockSize;
+			uint64_t nEnd = ( pItr->end() - 1 ) / nBlockSize;
 			for ( ; nBlock <= nEnd ; ++nBlock )
 			{
 				if ( nBlock < m_pAvailable.size() && m_pAvailable[ (uint32_t)nBlock ] )
 				{
-					bInterested = TRUE;
+					bInterested = true;
 					break;
 				}
 			}
@@ -375,12 +375,12 @@ BOOL CDownloadTransferBT::ShowInterest(Fragments::List* oPossible)
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferBT choking
 
-BOOL CDownloadTransferBT::OnChoked(CBTPacket* /*pPacket*/)
+bool CDownloadTransferBT::OnChoked(CBTPacket* /*pPacket*/)
 {
 	if ( m_bChoked )
-		return TRUE;
+		return true;
 
-	m_bChoked = TRUE;
+	m_bChoked = true;
 	SetState( dtsTorrent );
 
 	/*for ( Fragments::Queue::const_iterator pFragment = m_oRequested.begin();
@@ -392,12 +392,12 @@ BOOL CDownloadTransferBT::OnChoked(CBTPacket* /*pPacket*/)
 			(DWORD)( pFragment->size() ) );
 	}*/
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDownloadTransferBT::OnUnchoked(CBTPacket* /*pPacket*/)
+bool CDownloadTransferBT::OnUnchoked(CBTPacket* /*pPacket*/)
 {
-	m_bChoked = FALSE;
+	m_bChoked = false;
 	SetState( dtsTorrent );
 
 	return SendFragmentRequests();
@@ -417,7 +417,7 @@ bool CDownloadTransferBT::SendFragmentRequests()
 		return true;
 	}
 
-	QWORD nRequestPipe = m_pClient->m_nRequestPipe ? m_pClient->m_nRequestPipe : (int32_t)Settings.BitTorrent.RequestPipe;
+	uint64_t nRequestPipe = m_pClient->m_nRequestPipe ? m_pClient->m_nRequestPipe : (int32_t)Settings.BitTorrent.RequestPipe;
 
 	if ( m_pClient->m_nRequested >= nRequestPipe )
 	{
@@ -432,7 +432,7 @@ bool CDownloadTransferBT::SendFragmentRequests()
 	if ( m_pClient->m_nRequested > 2 ) // Wait for pipe empty
 		return true;
 
-	QWORD nBlockSize = m_pDownload->m_pTorrent.m_nBlockSize;
+	uint64_t nBlockSize = m_pDownload->m_pTorrent.m_nBlockSize;
 	assert( nBlockSize != 0 );
 	if ( !nBlockSize )
 		return true;
@@ -459,7 +459,7 @@ bool CDownloadTransferBT::SendFragmentRequests()
 
 	while ( m_pClient->m_nRequested < nRequestPipe )
 	{
-		QWORD nOffset, nLength;
+		uint64_t nOffset, nLength;
 		if ( SelectFragment( oPossible, nOffset, nLength, m_pDownload->m_bTorrentEndgame ) )
 		{
 			uint32_t nFreePipe = nRequestPipe - m_pClient->m_nRequested;
@@ -475,10 +475,10 @@ bool CDownloadTransferBT::SendFragmentRequests()
 			{ // Can request several chunks
 				
 				if ( nFreePipe < nLength / Settings.BitTorrent.RequestSize )
-					ChunkifyRequest( &nOffset, &nLength, Settings.BitTorrent.RequestSize * nFreePipe, FALSE );
+					ChunkifyRequest( &nOffset, &nLength, Settings.BitTorrent.RequestSize * nFreePipe, false );
 
-				QWORD nChunkLength = Settings.BitTorrent.RequestSize;
-				QWORD nChunkStart = nOffset;
+				uint64_t nChunkLength = Settings.BitTorrent.RequestSize;
+				uint64_t nChunkStart = nOffset;
 
 				for (;nFreePipe && nOffset + nLength > nChunkStart; nFreePipe--, nChunkStart += nChunkLength )
 				{
@@ -529,16 +529,16 @@ bool CDownloadTransferBT::SendFragmentRequests()
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferBT multi-source fragment handling
 
-BOOL CDownloadTransferBT::SubtractRequested(Fragments::List& ppFragments) const
+bool CDownloadTransferBT::SubtractRequested(Fragments::List& ppFragments) const
 {
 	if ( m_oRequested.empty() || m_bChoked )
-		return FALSE;
+		return false;
 
 	ppFragments.erase( m_oRequested.begin(), m_oRequested.end() );
-	return TRUE;
+	return true;
 }
 
-bool CDownloadTransferBT::UnrequestRange(QWORD nOffset, QWORD nLength, bool bSendCancel)
+bool CDownloadTransferBT::UnrequestRange(uint64_t nOffset, uint64_t nLength, bool bSendCancel)
 {
 	if ( m_oRequested.empty() )
 		return false;
@@ -556,9 +556,9 @@ bool CDownloadTransferBT::UnrequestRange(QWORD nOffset, QWORD nLength, bool bSen
 		// Надо вырезать из отрезков ( nOffset, nOffset + nLength ) и вернуть оставшиеся отрезки в очередь.
 		// Вырезанное отменить (cancel) кусками по 16 кб.
 
-		QWORD UnrequestStart = std::max( pFragment->begin(), nOffset );
-		QWORD UnrequestEnd = std::min( pFragment->end(), nOffset + nLength );
-		QWORD UnrequestEndAligment = ( pFragment->begin() - UnrequestEnd ) % Settings.BitTorrent.RequestSize;
+		uint64_t UnrequestStart = std::max( pFragment->begin(), nOffset );
+		uint64_t UnrequestEnd = std::min( pFragment->end(), nOffset + nLength );
+		uint64_t UnrequestEndAligment = ( pFragment->begin() - UnrequestEnd ) % Settings.BitTorrent.RequestSize;
 
 		UnrequestStart -= ( pFragment->begin() - UnrequestStart ) % Settings.BitTorrent.RequestSize;
 		
@@ -579,7 +579,7 @@ bool CDownloadTransferBT::UnrequestRange(QWORD nOffset, QWORD nLength, bool bSen
 				m_pClient->Cancel(
 					(uint32_t)( UnrequestStart / m_pDownload->m_pTorrent.m_nBlockSize ),
 					(uint32_t)( UnrequestStart % m_pDownload->m_pTorrent.m_nBlockSize ),
-					(uint32_t)( std::min<QWORD>( Settings.BitTorrent.RequestSize, UnrequestEnd - UnrequestStart ) ) );
+					(uint32_t)( std::min<uint64_t>( Settings.BitTorrent.RequestSize, UnrequestEnd - UnrequestStart ) ) );
 	}
 
 	return !oUnrequests.empty();
@@ -588,16 +588,16 @@ bool CDownloadTransferBT::UnrequestRange(QWORD nOffset, QWORD nLength, bool bSen
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferBT piece reception
 
-BOOL CDownloadTransferBT::OnPiece(CBTPacket* pPacket)
+bool CDownloadTransferBT::OnPiece(CBTPacket* pPacket)
 {
-	assert( m_pClient != NULL );
-	if ( pPacket->GetRemaining() < 8 ) return TRUE;
-	if ( m_nState != dtsRequesting && m_nState != dtsDownloading ) return TRUE;
+	assert( m_pClient != nullptr );
+	if ( pPacket->GetRemaining() < 8 ) return true;
+	if ( m_nState != dtsRequesting && m_nState != dtsDownloading ) return true;
 	SetState( dtsDownloading );
 	uint32_t nBlock	= pPacket->ReadLongBE();
-	QWORD nOffset	= pPacket->ReadLongBE();
-	QWORD nLength	= pPacket->GetRemaining();
-	nOffset += (QWORD)nBlock * m_pDownload->m_pTorrent.m_nBlockSize;
+	uint64_t nOffset	= pPacket->ReadLongBE();
+	uint64_t nLength	= pPacket->GetRemaining();
+	nOffset += (uint64_t)nBlock * m_pDownload->m_pTorrent.m_nBlockSize;
 	m_nDownloaded += nLength;
 	m_pDownload->m_nTorrentDownloaded += nLength;
 	m_pDownload->m_pTorrent.m_nTotalDownload += nLength;
@@ -608,10 +608,14 @@ BOOL CDownloadTransferBT::OnPiece(CBTPacket* pPacket)
 
 	UnrequestRange( nOffset, nLength, false );
 
-	BOOL bSuccess = m_pDownload->SubmitData( nOffset,
+	bool bSuccess = m_pDownload->SubmitData( nOffset,
 		pPacket->m_pBuffer + pPacket->m_nPosition, nLength );
 	if ( ! bSuccess )
-		TRACE( "[BT] Failed to submit data %llu-%llu to \"%ls\".\n", (unsigned long long)nOffset, (unsigned long long)( nOffset + nLength ), m_pDownload->m_sPath.c_str() );
+		#ifndef NDEBUG
+		fprintf( stderr, "[BT] Failed to submit data %llu-%llu to \"%ls\".\n", (unsigned long long)nOffset, (unsigned long long)( nOffset + nLength ), m_pDownload->m_sPath.c_str() );
+		#else
+		;
+		#endif
 
 	// TODO: SendRequests and ShowInterest could be combined.. SendRequests
 	// is probably going to tell us if we are interested or not
@@ -621,7 +625,7 @@ BOOL CDownloadTransferBT::OnPiece(CBTPacket* pPacket)
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferBT source exchange
 
-BOOL CDownloadTransferBT::OnSourceResponse(CBTPacket* pPacket)
+bool CDownloadTransferBT::OnSourceResponse(CBTPacket* pPacket)
 {
 	const CBENode* pRoot = pPacket->m_pNode;
 
@@ -629,7 +633,7 @@ BOOL CDownloadTransferBT::OnSourceResponse(CBTPacket* pPacket)
 	if ( ! pPeers->IsType( CBENode::beList ) )
 	{
 		delete pRoot;
-		return TRUE;
+		return true;
 	}
 
 	int32_t nCount = 0;
@@ -669,5 +673,5 @@ BOOL CDownloadTransferBT::OnSourceResponse(CBTPacket* pPacket)
 		}
 	}
 
-	return TRUE;
+	return true;
 }

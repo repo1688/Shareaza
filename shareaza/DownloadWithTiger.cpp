@@ -22,11 +22,11 @@
 // CDownloadWithTiger construction
 
 CDownloadWithTiger::CDownloadWithTiger()
-	: m_pTigerBlock		( NULL )
+	: m_pTigerBlock		( nullptr )
 	, m_nTigerBlock		( 0ul )
 	, m_nTigerSize		( 0ul )
 	, m_nTigerSuccess	( 0ul )
-	, m_pHashsetBlock	( NULL )
+	, m_pHashsetBlock	( nullptr )
 	, m_nHashsetBlock	( 0ul )
 	, m_nHashsetSuccess	( 0ul )
 	, m_nVerifyCookie	( 0ul )
@@ -101,7 +101,7 @@ bool CDownloadWithTiger::IsFullyVerified() const
 		{
 			if ( m_pTorrentBlock[ i ] == TRI_TRUE )
 			{
-				QWORD nOffset = i * (QWORD)m_nTorrentSize;
+				uint64_t nOffset = i * (uint64_t)m_nTorrentSize;
 				oList.erase( Fragments::Fragment( nOffset,
 					std::min( nOffset + m_nTorrentSize, m_nSize ) ) );
 			}
@@ -119,7 +119,7 @@ bool CDownloadWithTiger::IsFullyVerified() const
 		{
 			if ( m_pTigerBlock[ i ] == TRI_TRUE )
 			{
-				QWORD nOffset = i * (QWORD)m_nTigerSize;
+				uint64_t nOffset = i * (uint64_t)m_nTigerSize;
 				oList.erase( Fragments::Fragment( nOffset,
 					std::min( nOffset + m_nTigerSize, m_nSize ) ) );
 			}
@@ -137,7 +137,7 @@ bool CDownloadWithTiger::IsFullyVerified() const
 		{
 			if ( m_pHashsetBlock[ i ] == TRI_TRUE )
 			{
-				QWORD nOffset = i * (QWORD)ED2K_PART_SIZE;
+				uint64_t nOffset = i * (uint64_t)ED2K_PART_SIZE;
 				oList.erase( Fragments::Fragment( nOffset,
 					std::min( nOffset + ED2K_PART_SIZE, m_nSize ) ) );
 			}
@@ -156,22 +156,22 @@ bool CDownloadWithTiger::IsFullyVerified() const
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTiger tiger-tree access
 
-BOOL CDownloadWithTiger::NeedTigerTree() const
+bool CDownloadWithTiger::NeedTigerTree() const
 {
 	std::lock_guard< decltype(m_pTigerSection) > oLock( m_pTigerSection );
 
-	return ( m_nSize < SIZE_UNKNOWN && m_pTigerTree.IsAvailable() == FALSE );
+	return ( m_nSize < SIZE_UNKNOWN && m_pTigerTree.IsAvailable() == false );
 }
 
-BOOL CDownloadWithTiger::SetTigerTree(uint8_t* pTiger, uint32_t nTiger, BOOL bLevel1)
+bool CDownloadWithTiger::SetTigerTree(uint8_t* pTiger, uint32_t nTiger, bool bLevel1)
 {
 	std::lock_guard< decltype(m_pTigerSection) > oLock( m_pTigerSection );
 
 	if ( m_nSize == SIZE_UNKNOWN )
-		return FALSE;
+		return false;
 
 	if ( m_pTigerTree.IsAvailable() )
-		return TRUE;
+		return true;
 
 	uint32_t nHeight = Settings.Library.TigerHeight;
 
@@ -179,7 +179,7 @@ BOOL CDownloadWithTiger::SetTigerTree(uint8_t* pTiger, uint32_t nTiger, BOOL bLe
 		m_pTigerTree.FromBytesLevel1( pTiger, nTiger, m_nSize ) :
 		m_pTigerTree.FromBytes( pTiger, nTiger, nHeight, m_nSize ) ) )
 	{
-		return FALSE;
+		return false;
 	}
 
 	Hashes::TigerHash oRoot;
@@ -189,7 +189,7 @@ BOOL CDownloadWithTiger::SetTigerTree(uint8_t* pTiger, uint32_t nTiger, BOOL bLe
 	if ( validAndUnequal( m_oTiger, oRoot ) )
 	{
 		m_pTigerTree.Clear();
-		return FALSE;
+		return false;
 	}
 	else if ( ! m_oTiger )
 	{
@@ -204,32 +204,32 @@ BOOL CDownloadWithTiger::SetTigerTree(uint8_t* pTiger, uint32_t nTiger, BOOL bLe
 
 	SetModified();
 
-	return TRUE;
+	return true;
 }
 
 const CTigerTree* CDownloadWithTiger::GetTigerTree() const
 {
 	std::lock_guard< decltype(m_pTigerSection) > oLock( m_pTigerSection );
 
-	return m_pTigerTree.IsAvailable() ? &m_pTigerTree : NULL;
+	return m_pTigerTree.IsAvailable() ? &m_pTigerTree : nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTiger eDonkey2000 hashset access
 
-BOOL CDownloadWithTiger::NeedHashset() const
+bool CDownloadWithTiger::NeedHashset() const
 {
 	std::lock_guard< decltype(m_pTigerSection) > oLock( m_pTigerSection );
 
-	return ( m_nSize < SIZE_UNKNOWN && m_pHashset.IsAvailable() == FALSE );
+	return ( m_nSize < SIZE_UNKNOWN && m_pHashset.IsAvailable() == false );
 }
 
-BOOL CDownloadWithTiger::SetHashset(uint8_t* pSource, uint32_t nSource)
+bool CDownloadWithTiger::SetHashset(uint8_t* pSource, uint32_t nSource)
 {
 	std::lock_guard< decltype(m_pTigerSection) > oLock( m_pTigerSection );
 
-	if ( m_nSize == SIZE_UNKNOWN ) return FALSE;
-	if ( m_pHashset.IsAvailable() ) return TRUE;
+	if ( m_nSize == SIZE_UNKNOWN ) return false;
+	if ( m_pHashset.IsAvailable() ) return true;
 
 	if ( nSource == 0 && m_oED2K )
 	{
@@ -244,7 +244,7 @@ BOOL CDownloadWithTiger::SetHashset(uint8_t* pSource, uint32_t nSource)
 		if ( validAndUnequal( m_oED2K, oRoot ) )
 		{
 			m_pHashset.Clear();
-			return FALSE;
+			return false;
 		}
 		else if ( ! m_oED2K )
 		{
@@ -253,7 +253,7 @@ BOOL CDownloadWithTiger::SetHashset(uint8_t* pSource, uint32_t nSource)
 	}
 	else
 	{
-		return FALSE;
+		return false;
 	}
 
 	m_nHashsetBlock	= m_pHashset.GetBlockCount();
@@ -265,17 +265,17 @@ BOOL CDownloadWithTiger::SetHashset(uint8_t* pSource, uint32_t nSource)
 
 	Neighbours.SendDonkeyDownload( this );
 
-	return TRUE;
+	return true;
 }
 
 const CED2K* CDownloadWithTiger::GetHashset() const
 {
 	std::lock_guard< decltype(m_pTigerSection) > oLock( m_pTigerSection );
 
-	return m_pHashset.IsAvailable() ? &m_pHashset : NULL;
+	return m_pHashset.IsAvailable() ? &m_pHashset : nullptr;
 }
 
-bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeValidation, const Fragments::List& oMissedGaps, CDownloadTask* pTask)
+bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, bool bMergeValidation, const Fragments::List& oMissedGaps, CDownloadTask* pTask)
 {
 	uv_file hSource;
 	{ uv_fs_t oFs27 = {}; hSource = uv_fs_open( nullptr, &oFs27, RazaUtf16ToUtf8( szFilename ).c_str(), UV_FS_O_RDONLY, 0644, nullptr ); uv_fs_req_cleanup( &oFs27 ); }
@@ -288,7 +288,7 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 
 	int64_t nSourceLength;
 	{ uv_fs_t oFs28 = {}; const int nRes28 = uv_fs_fstat( nullptr, &oFs28, hSource, nullptr ); nSourceLength = nRes28 < 0 ? -1 : static_cast< int64_t >( oFs28.statbuf.st_size ); uv_fs_req_cleanup( &oFs28 ); }
-	const QWORD qwSourceLength = nSourceLength > 0 ? static_cast< QWORD >( nSourceLength ) : 0;
+	const uint64_t qwSourceLength = nSourceLength > 0 ? static_cast< uint64_t >( nSourceLength ) : 0;
 	if ( ! qwSourceLength )
 	{
 		// Empty source file
@@ -326,14 +326,14 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 		return true;
 	}
 
-	QWORD qwSourceOffset = 0;
+	uint64_t qwSourceOffset = 0;
 	if ( IsTorrent() && ! IsSingleFileTorrent() )
 	{
 		const std::wstring sSourceName = RazaPathFindFileName( szFilename );
-		BOOL bFound = FALSE;
+		bool bFound = false;
 
 		// Try to calculate offset of file by best fit
-		QWORD qwOffset = 0;
+		uint64_t qwOffset = 0;
 		for ( const CBTInfo::CBTFile* pFile : m_pTorrent.m_pFiles )
 		{
 			
@@ -341,7 +341,7 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 			if ( pFile->m_nSize == qwSourceLength && ! sFileName.empty() && RazaStrICmp( sFileName.c_str(), szFilename ) == 0 )
 			{
 				// Found
-				bFound = TRUE;
+				bFound = true;
 				qwSourceOffset = qwOffset;
 				break;
 			}
@@ -358,7 +358,7 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 				if ( pFile->m_nSize == qwSourceLength && RazaStrICmp( sFileName.c_str(), sSourceName.c_str() ) == 0 )
 				{
 					// Found
-					bFound = TRUE;
+					bFound = true;
 					qwSourceOffset = qwOffset;
 					break;
 				}
@@ -375,7 +375,7 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 				if ( pFile->m_nSize == qwSourceLength )
 				{
 					// Found
-					bFound = TRUE;
+					bFound = true;
 					qwSourceOffset = qwOffset;
 					break;
 				}
@@ -398,8 +398,8 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 	const Fragments::List::const_iterator pEnd = oList.end();
 	for ( ; pTask->IsThreadEnabled() && pItr != pEnd ; ++pItr )
 	{
-		QWORD qwLength = pItr->end() - pItr->begin();
-		QWORD qwOffset = pItr->begin();
+		uint64_t qwLength = pItr->end() - pItr->begin();
+		uint64_t qwOffset = pItr->begin();
 
 		// Check for overlapped fragments
 		if ( qwOffset + qwLength <= qwSourceOffset ||
@@ -409,7 +409,7 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 		}
 
 		// Calculate overlapped range end offset
-		QWORD qwEnd = std::min( qwOffset + qwLength, qwSourceOffset + qwSourceLength );
+		uint64_t qwEnd = std::min( qwOffset + qwLength, qwSourceOffset + qwSourceLength );
 
 		// Calculate overlapped range start offset
 		qwOffset = std::max( qwOffset, qwSourceOffset );
@@ -418,20 +418,20 @@ bool CDownloadWithTiger::RunMergeFile(const wchar_t* szFilename, BOOL bMergeVali
 		qwLength = qwEnd - qwOffset;
 
 		// Calculate file offset if any
-		QWORD qwFileOffset = ( qwOffset > qwSourceOffset ) ? qwOffset - qwSourceOffset : 0;
-		QWORD qwReadPos = qwFileOffset;
-		DWORD dwToRead;
-		while ( ( dwToRead = (uint32_t)std::min( qwLength, (QWORD)nBufferLength ) ) != 0 && pTask->IsThreadEnabled() )
+		uint64_t qwFileOffset = ( qwOffset > qwSourceOffset ) ? qwOffset - qwSourceOffset : 0;
+		uint64_t qwReadPos = qwFileOffset;
+		uint32_t dwToRead;
+		while ( ( dwToRead = (uint32_t)std::min( qwLength, (uint64_t)nBufferLength ) ) != 0 && pTask->IsThreadEnabled() )
 		{
 			int64_t nReaded;
 			{ uv_fs_t oFsM4 = {}; uv_buf_t oBufM4 = uv_buf_init( reinterpret_cast< char* >( pBuf.data() ), static_cast< unsigned int >( dwToRead ) ); nReaded = ( (hSource) < 0 || (dwToRead) == 0 ) ? -1 : uv_fs_read( nullptr, &oFsM4, hSource, &oBufM4, 1, static_cast< int64_t >( qwReadPos ), nullptr ); uv_fs_req_cleanup( &oFsM4 ); }
 			if ( nReaded > 0 )
 			{
-				SubmitData( qwOffset, pBuf.data(), static_cast< QWORD >( nReaded ) );
+				SubmitData( qwOffset, pBuf.data(), static_cast< uint64_t >( nReaded ) );
 
-				qwReadPos += static_cast< QWORD >( nReaded );
-				qwOffset += static_cast< QWORD >( nReaded );
-				qwLength -= static_cast< QWORD >( nReaded );
+				qwReadPos += static_cast< uint64_t >( nReaded );
+				qwOffset += static_cast< uint64_t >( nReaded );
+				qwLength -= static_cast< uint64_t >( nReaded );
 			}
 			else
 			{
@@ -482,17 +482,17 @@ void CDownloadWithTiger::RunValidation()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTiger validation setup
 
-BOOL CDownloadWithTiger::FindNewValidationBlock(int32_t nHash)
+bool CDownloadWithTiger::FindNewValidationBlock(int32_t nHash)
 {
 	uint32_t nBlockCount;
-	QWORD nBlockSize;
+	uint64_t nBlockSize;
 	uint8_t* pBlockPtr;
 
 	switch ( nHash )
 	{
 	case HASH_TIGERTREE:
 		if ( ! Settings.Downloads.VerifyTiger )
-			return FALSE;
+			return false;
 		pBlockPtr	= m_pTigerBlock;
 		nBlockCount	= m_nTigerBlock;
 		nBlockSize	= m_nTigerSize;
@@ -500,7 +500,7 @@ BOOL CDownloadWithTiger::FindNewValidationBlock(int32_t nHash)
 
 	case HASH_ED2K:
 		if ( ! Settings.Downloads.VerifyED2K )
-			return FALSE;
+			return false;
 		pBlockPtr	= m_pHashsetBlock;
 		nBlockCount	= m_nHashsetBlock;
 		nBlockSize	= ED2K_PART_SIZE;
@@ -508,18 +508,18 @@ BOOL CDownloadWithTiger::FindNewValidationBlock(int32_t nHash)
 
 	case HASH_TORRENT:
 		if ( ! Settings.Downloads.VerifyTorrent )
-			return FALSE;
+			return false;
 		pBlockPtr	= m_pTorrentBlock;
 		nBlockCount	= m_nTorrentBlock;
 		nBlockSize	= m_nTorrentSize;
 		break;
 
 	default:
-		return FALSE;
+		return false;
 	}
 
 	if ( ! pBlockPtr || ! nBlockCount || ! nBlockSize )
-		return FALSE;
+		return false;
 
 	uint32_t nTarget = 0xFFFFFFFF;
 
@@ -548,7 +548,7 @@ BOOL CDownloadWithTiger::FindNewValidationBlock(int32_t nHash)
 	else
 	{
 		uint32_t nRetry = 0xFFFFFFFF;
-		QWORD nPrevious = 0;
+		uint64_t nPrevious = 0;
 
 		Fragments::List oList( GetEmptyFragmentList() );
 		Fragments::List::const_iterator pItr = oList.begin();
@@ -557,10 +557,10 @@ BOOL CDownloadWithTiger::FindNewValidationBlock(int32_t nHash)
 		{
 			if ( pItr->begin() - nPrevious >= nBlockSize )
 			{
-				QWORD nBlock = ( nPrevious + nBlockSize - 1ull ) / nBlockSize;
+				uint64_t nBlock = ( nPrevious + nBlockSize - 1ull ) / nBlockSize;
 				nPrevious = nBlockSize * nBlock + nBlockSize;
 
-				QWORD nFragmentBegin = pItr->begin();
+				uint64_t nFragmentBegin = pItr->begin();
 				for ( ; nPrevious <= nFragmentBegin ; nBlock ++, nPrevious += nBlockSize )
 				{
 					if ( static_cast< TRISTATE >( pBlockPtr[ nBlock ] ) == TRI_UNKNOWN )
@@ -584,7 +584,7 @@ BOOL CDownloadWithTiger::FindNewValidationBlock(int32_t nHash)
 
 		if ( m_nSize > nPrevious && nTarget == 0xFFFFFFFF )
 		{
-			QWORD nBlock = ( nPrevious + nBlockSize - 1 ) / nBlockSize;
+			uint64_t nBlock = ( nPrevious + nBlockSize - 1 ) / nBlockSize;
 			nPrevious = nBlockSize * nBlock;
 
 			for ( ; nPrevious < m_nSize ; nBlock ++, nPrevious += nBlockSize )
@@ -607,7 +607,7 @@ BOOL CDownloadWithTiger::FindNewValidationBlock(int32_t nHash)
 	}
 
 	if ( nTarget == 0xFFFFFFFF )
-		return FALSE;
+		return false;
 
 	m_nVerifyHash	= nHash;
 	m_nVerifyBlock	= nTarget;
@@ -621,7 +621,7 @@ BOOL CDownloadWithTiger::FindNewValidationBlock(int32_t nHash)
 	else if ( m_nVerifyHash == HASH_TORRENT )
 		m_pTorrent.BeginBlockTest();
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -636,7 +636,7 @@ void CDownloadWithTiger::ContinueValidation()
 
 	for ( int32_t nRound = IsComplete() ? 10 : 2 ; nRound > 0 && m_nVerifyLength > 0 ; nRound-- )
 	{
-		QWORD nChunk = std::min< QWORD >( m_nVerifyLength, 256 * 1024ull );
+		uint64_t nChunk = std::min< uint64_t >( m_nVerifyLength, 256 * 1024ull );
 
 		if ( ! ReadFile( m_nVerifyOffset, pChunk.data(), nChunk ) )
 			break;
@@ -648,7 +648,7 @@ void CDownloadWithTiger::ContinueValidation()
 		else if ( m_nVerifyHash == HASH_TORRENT )
 			m_pTorrent.AddToTest( pChunk.data(), (uint32_t)nChunk );
 		else
-			assert( FALSE );
+			assert( false );
 
 		m_nVerifyOffset += nChunk;
 		m_nVerifyLength -= nChunk;
@@ -663,8 +663,8 @@ void CDownloadWithTiger::FindZerosRangesHashset()
 
 	if ( IsHashsetSet() )
 	{
-		QWORD nOffset = 0;
-		QWORD nLength = 0;
+		uint64_t nOffset = 0;
+		uint64_t nLength = 0;
 
 		for ( uint32_t i = 0; i < m_nHashsetBlock; i++ )
 		{
@@ -678,14 +678,14 @@ void CDownloadWithTiger::FindZerosRangesHashset()
 			else
 			{
 				if ( nLength > 0 )
-					SubmitData( nOffset, NULL, std::min( nLength, ( m_nSize - nOffset ) ) );
+					SubmitData( nOffset, nullptr, std::min( nLength, ( m_nSize - nOffset ) ) );
 
 				nLength = 0;
 			}
 		}
 
 		if ( nLength > 0 )
-			SubmitData( nOffset, NULL, std::min( nLength, ( m_nSize - nOffset ) ) );
+			SubmitData( nOffset, nullptr, std::min( nLength, ( m_nSize - nOffset ) ) );
 
 		SetModified();
 	}
@@ -699,8 +699,8 @@ void CDownloadWithTiger::FindZerosRangesTreeTiger()
 		uint32_t nBlockLength = m_pTigerTree.GetBlockLength();
 		uint32_t nBlockCount = m_pTigerTree.GetBlockCount();
 
-		QWORD nOffset = 0;
-		QWORD nLength = 0;
+		uint64_t nOffset = 0;
+		uint64_t nLength = 0;
 
 		for ( uint32_t i = 0; i < nBlockCount; i++ )
 		{
@@ -714,14 +714,14 @@ void CDownloadWithTiger::FindZerosRangesTreeTiger()
 			else
 			{
 				if ( nLength > 0 )
-					SubmitData( nOffset, NULL, std::min( nLength, ( m_nSize - nOffset ) ) );
+					SubmitData( nOffset, nullptr, std::min( nLength, ( m_nSize - nOffset ) ) );
 
 				nLength = 0;
 			}
 		}
 
 		if ( nLength > 0 )
-			SubmitData( nOffset, NULL, std::min( nLength, ( m_nSize - nOffset ) ) );
+			SubmitData( nOffset, nullptr, std::min( nLength, ( m_nSize - nOffset ) ) );
 
 		SetModified();
 	}
@@ -742,7 +742,7 @@ void CDownloadWithTiger::FinishValidation()
 		{
 			m_pTigerBlock[ m_nVerifyBlock ] = TRI_FALSE;
 
-			QWORD nOffset = QWORD(m_nVerifyBlock) * QWORD(m_nTigerSize);
+			uint64_t nOffset = uint64_t(m_nVerifyBlock) * uint64_t(m_nTigerSize);
 			oCorrupted.insert( oCorrupted.end(), Fragments::Fragment( nOffset,
 				std::min( nOffset + m_nTigerSize, m_nSize ) ) );
 		}
@@ -758,7 +758,7 @@ void CDownloadWithTiger::FinishValidation()
 		{
 			m_pHashsetBlock[ m_nVerifyBlock ] = TRI_FALSE;
 
-			QWORD nOffset = QWORD(m_nVerifyBlock) * QWORD(ED2K_PART_SIZE);
+			uint64_t nOffset = uint64_t(m_nVerifyBlock) * uint64_t(ED2K_PART_SIZE);
 			oCorrupted.insert( oCorrupted.end(), Fragments::Fragment( nOffset,
 				std::min( nOffset + ED2K_PART_SIZE, m_nSize ) ) );
 		}
@@ -776,7 +776,7 @@ void CDownloadWithTiger::FinishValidation()
 		{
 			m_pTorrentBlock[ m_nVerifyBlock ] = TRI_FALSE;
 
-			QWORD nOffset = QWORD(m_nVerifyBlock) * QWORD(m_nTorrentSize);
+			uint64_t nOffset = uint64_t(m_nVerifyBlock) * uint64_t(m_nTorrentSize);
 			oCorrupted.insert( oCorrupted.end(), Fragments::Fragment( nOffset,
 				std::min( nOffset + m_nTorrentSize, m_nSize ) ) );
 		}
@@ -807,9 +807,9 @@ void CDownloadWithTiger::FinishValidation()
 	SetModified();
 }
 
-void CDownloadWithTiger::SubtractHelper(Fragments::List& ppCorrupted, uint8_t* pBlock, QWORD nBlock, QWORD nSize)
+void CDownloadWithTiger::SubtractHelper(Fragments::List& ppCorrupted, uint8_t* pBlock, uint64_t nBlock, uint64_t nSize)
 {
-	QWORD nOffset = 0;
+	uint64_t nOffset = 0;
 
 	while ( nBlock-- && !ppCorrupted.empty() )
 	{
@@ -859,8 +859,8 @@ Fragments::List CDownloadWithTiger::GetHashableFragmentList() const
 	const Fragments::List::const_iterator pEnd = oList.end();
 	for ( ; pItr != pEnd ; ++pItr )
 	{
-		QWORD nStart = ( pItr->begin() / nSmallest ) * nSmallest;
-		QWORD nEnd   = std::min< QWORD >( ( ( pItr->end() - 1ull ) / nSmallest + 1ull ) * nSmallest, m_nSize );
+		uint64_t nStart = ( pItr->begin() / nSmallest ) * nSmallest;
+		uint64_t nEnd   = std::min< uint64_t >( ( ( pItr->end() - 1ull ) / nSmallest + 1ull ) * nSmallest, m_nSize );
 		oResultList.insert( Fragments::Fragment( nStart, nEnd ) );
 	}
 
@@ -873,7 +873,7 @@ Fragments::List CDownloadWithTiger::GetWantedFragmentList() const
 	if ( ! oLock.try_lock_for( std::chrono::milliseconds(100) ) )
 		return Fragments::List( 0 );
 
-	const QWORD nNow = GetVolumeComplete();
+	const uint64_t nNow = GetVolumeComplete();
 	if ( nNow != m_nWFLCookie || nNow == 0 )
 	{
 		m_nWFLCookie = nNow;
@@ -885,21 +885,21 @@ Fragments::List CDownloadWithTiger::GetWantedFragmentList() const
 	return m_oWFLCache;
 }
 
-BOOL CDownloadWithTiger::AreRangesUseful(const Fragments::List& oAvailable) const
+bool CDownloadWithTiger::AreRangesUseful(const Fragments::List& oAvailable) const
 {
 	return IsValid() && GetWantedFragmentList().overlaps( oAvailable );
 }
 
-BOOL CDownloadWithTiger::IsRangeUseful(QWORD nOffset, QWORD nLength) const
+bool CDownloadWithTiger::IsRangeUseful(uint64_t nOffset, uint64_t nLength) const
 {
 	return IsValid() && GetWantedFragmentList().overlaps(
 		Fragments::Fragment( nOffset, nOffset + nLength ) );
 }
 
-BOOL CDownloadWithTiger::IsRangeUsefulEnough(CDownloadTransfer* pTransfer, QWORD nOffset, QWORD nLength) const
+bool CDownloadWithTiger::IsRangeUsefulEnough(CDownloadTransfer* pTransfer, uint64_t nOffset, uint64_t nLength) const
 {
 	if ( ! IsValid() )
-		return FALSE;
+		return false;
 
 	// range is useful if at least byte within the next amount of
 	// data transferable within the next 5 seconds is useful
@@ -941,10 +941,10 @@ Fragments::List CDownloadWithTiger::GetPossibleFragments(const Fragments::List& 
 	return oPossible;
 }
 
-BOOL CDownloadWithTiger::GetFragment(CDownloadTransfer* pTransfer)
+bool CDownloadWithTiger::GetFragment(CDownloadTransfer* pTransfer)
 {
 	if ( ! static_cast< CDownload* >( this ) ->PrepareFile() )
-		return NULL;
+		return false;
 
 	Fragments::Fragment oLargest( SIZE_UNKNOWN, SIZE_UNKNOWN );
 
@@ -954,7 +954,7 @@ BOOL CDownloadWithTiger::GetFragment(CDownloadTransfer* pTransfer)
 	if ( oLargest.begin() == SIZE_UNKNOWN )
 	{
 		assert( oPossible.empty() );
-		return FALSE;
+		return false;
 	}
 
 	if ( ! oPossible.empty() )
@@ -964,38 +964,38 @@ BOOL CDownloadWithTiger::GetFragment(CDownloadTransfer* pTransfer)
 		Fragments::List::const_iterator pRange = oPossible.begin();
 		Fragments::List::const_reverse_iterator pLastRange = oPossible.rbegin();
 
-		QWORD nChunkSize = (QWORD) Settings.Downloads.ChunkSize;
+		uint64_t nChunkSize = (uint64_t) Settings.Downloads.ChunkSize;
 
-		if ( pDownload->m_nBitrate > 8 && pDownload->m_nBitrate < (QWORD) -1 )
+		if ( pDownload->m_nBitrate > 8 && pDownload->m_nBitrate < (uint64_t) -1 )
 			nChunkSize = std::max( pDownload->m_nBitrate / 8, nChunkSize );
 
 		if ( pDownload->GetSize() > nChunkSize )
 		{
 			// Download firts and last chunk
 
-			QWORD nEndSize = pDownload->GetSize() - pLastRange->end();
+			uint64_t nEndSize = pDownload->GetSize() - pLastRange->end();
 			if ( pRange->begin() > nEndSize	&& nEndSize < nChunkSize )
 			{
-				pTransfer->m_bWantBackwards	= TRUE;
+				pTransfer->m_bWantBackwards	= true;
 				pTransfer->m_nLength = std::min( pLastRange->size(), nChunkSize - nEndSize );
 				pTransfer->m_nOffset = std::max( pLastRange->begin(), pDownload->GetSize() - nChunkSize );
 
-				return TRUE;
+				return true;
 			}
 			else if ( pRange->begin() < nChunkSize )
 			{
-				pTransfer->m_bWantBackwards	= FALSE;
+				pTransfer->m_bWantBackwards	= false;
 				pTransfer->m_nOffset = pRange->begin();
 				pTransfer->m_nLength = std::min( nChunkSize, pRange->end() ) - pTransfer->m_nOffset;
 
-				return TRUE;
+				return true;
 			}
 		}
 
 		if ( nChunkSize
 			&& pDownload->GetSize() > nChunkSize * 2 )
 		{
-			QWORD nNewSpeed	= pTransfer->GetAverageSpeed();
+			uint64_t nNewSpeed	= pTransfer->GetAverageSpeed();
 
 			if ( nNewSpeed )
 			{
@@ -1013,14 +1013,14 @@ BOOL CDownloadWithTiger::GetFragment(CDownloadTransfer* pTransfer)
 					oWantedAndAvailable.erase( tmp.begin(), tmp.end() );
 				}
 
-				BOOL bTransferFound = FALSE;
+				bool bTransferFound = false;
 
 				if ( ( ! oWantedAndAvailable.empty() ) 
 					 && oWantedAndAvailable.begin()->begin() < nChunkSize  )
 				{
 
-					QWORD nOffset = oWantedAndAvailable.begin()->begin();
-					QWORD nLength = 0;
+					uint64_t nOffset = oWantedAndAvailable.begin()->begin();
+					uint64_t nLength = 0;
 					
 					for ( CDownloadTransfer* pOther = GetFirstTransfer() ; pOther ; pOther = pOther->m_pDlNext )
 					{
@@ -1028,12 +1028,12 @@ BOOL CDownloadWithTiger::GetFragment(CDownloadTransfer* pTransfer)
 						{
 							if ( pOther->m_bWantBackwards )
 							{
-								bTransferFound = TRUE;
+								bTransferFound = true;
 								break;
 							}
 							else if( pOther->m_nPosition == nOffset )
 							{
-								QWORD nOldSpeed	= pOther->GetAverageSpeed();
+								uint64_t nOldSpeed	= pOther->GetAverageSpeed();
 								if ( nNewSpeed > nOldSpeed )
 								{
 									nLength = std::min( oWantedAndAvailable.begin()->end(),  nChunkSize ) - nOffset;
@@ -1050,21 +1050,21 @@ BOOL CDownloadWithTiger::GetFragment(CDownloadTransfer* pTransfer)
 					if ( ! bTransferFound && nLength > 0 ){
 						pTransfer->m_nOffset = nOffset;
 						pTransfer->m_nLength = nLength;
-						pTransfer->m_bWantBackwards	= TRUE;
-						return TRUE;
+						pTransfer->m_bWantBackwards	= true;
+						return true;
 					}
 				}
 				
-				bTransferFound = FALSE;
+				bTransferFound = false;
 				
-				QWORD nLastChunk = pDownload->GetSize() - nChunkSize;
+				uint64_t nLastChunk = pDownload->GetSize() - nChunkSize;
 				
 				if ( ( ! oWantedAndAvailable.empty() )
 					&&  oWantedAndAvailable.rbegin()->end() > nLastChunk )
 				{
-					QWORD nOffset = std::max( oWantedAndAvailable.rbegin()->begin() , nLastChunk );
-					QWORD nPosition = oWantedAndAvailable.rbegin()->end();
-					QWORD nLength = 0;
+					uint64_t nOffset = std::max( oWantedAndAvailable.rbegin()->begin() , nLastChunk );
+					uint64_t nPosition = oWantedAndAvailable.rbegin()->end();
+					uint64_t nLength = 0;
 					
 					for ( CDownloadTransfer* pOther = GetFirstTransfer() ; pOther ; pOther = pOther->m_pDlNext )
 					{
@@ -1072,12 +1072,12 @@ BOOL CDownloadWithTiger::GetFragment(CDownloadTransfer* pTransfer)
 						{
 							if ( ! pOther->m_bWantBackwards )
 							{
-								bTransferFound = TRUE;
+								bTransferFound = true;
 								break;
 							}
 							else if( pOther->m_nPosition == nPosition )
 							{
-								QWORD nOldSpeed	= pOther->GetAverageSpeed();
+								uint64_t nOldSpeed	= pOther->GetAverageSpeed();
 								if ( nNewSpeed > nOldSpeed )
 								{
 									nLength = nPosition - nOffset;
@@ -1094,13 +1094,13 @@ BOOL CDownloadWithTiger::GetFragment(CDownloadTransfer* pTransfer)
 					if ( ! bTransferFound && nLength > 0 ){
 						pTransfer->m_nOffset = nOffset;
 						pTransfer->m_nLength = nLength;
-						pTransfer->m_bWantBackwards	= FALSE;
-						return TRUE;
+						pTransfer->m_bWantBackwards	= false;
+						return true;
 					}
 				}
 			}
 
-			QWORD nNonRandomEnd = pDownload->GetNonRandomEnd();
+			uint64_t nNonRandomEnd = pDownload->GetNonRandomEnd();
 
 			if ( nNonRandomEnd )
 			{
@@ -1116,8 +1116,8 @@ BOOL CDownloadWithTiger::GetFragment(CDownloadTransfer* pTransfer)
 					{
 						pTransfer->m_nOffset = std::max( pItr->begin() , pDownload->m_nStartFrom );
 						pTransfer->m_nLength = std::min( pItr->end() , nNonRandomEnd ) - pTransfer->m_nOffset;
-						pTransfer->m_bWantBackwards	= FALSE;
-						return TRUE;
+						pTransfer->m_bWantBackwards	= false;
+						return true;
 					}
 				}
 			}
@@ -1128,15 +1128,15 @@ BOOL CDownloadWithTiger::GetFragment(CDownloadTransfer* pTransfer)
 		pRange = oPossible.random_range();
 		pTransfer->m_nOffset = pRange->begin();
 		pTransfer->m_nLength = pRange->size();
-		pTransfer->m_bWantBackwards	= FALSE;
+		pTransfer->m_bWantBackwards	= false;
 
-		return TRUE;
+		return true;
 	}
 	else
 	{
-		CDownloadTransfer* pExisting = NULL;
-		CDownloadTransfer* pExistingBackwards = NULL;
-		CDownloadTransfer* pExistingTowards = NULL;
+		CDownloadTransfer* pExisting = nullptr;
+		CDownloadTransfer* pExistingBackwards = nullptr;
+		CDownloadTransfer* pExistingTowards = nullptr;
 
 		for ( CDownloadTransfer* pOther = GetFirstTransfer() ; pOther ; pOther = pOther->m_pDlNext )
 		{
@@ -1161,22 +1161,22 @@ BOOL CDownloadWithTiger::GetFragment(CDownloadTransfer* pTransfer)
 				break;
 		}
 
-		if ( pExisting == NULL )
+		if ( pExisting == nullptr )
 		{
 			pTransfer->m_nOffset = oLargest.begin();
 			pTransfer->m_nLength = oLargest.size();
-			return TRUE;
+			return true;
 		}
 
-		QWORD nOldSpeed	= pExistingBackwards && pExistingTowards ? 
+		uint64_t nOldSpeed	= pExistingBackwards && pExistingTowards ? 
 			pExistingBackwards->GetAverageSpeed() 
 			:  pExisting->GetAverageSpeed();
 		
-		QWORD nNewSpeed	= pExistingBackwards && pExistingTowards ? 
+		uint64_t nNewSpeed	= pExistingBackwards && pExistingTowards ? 
 			pExistingTowards->GetAverageSpeed() 
 			: pTransfer->GetAverageSpeed();
 
-		QWORD nLength	= oLargest.size() / 2;
+		uint64_t nLength	= oLargest.size() / 2;
 
 		if ( nOldSpeed == 0 )
 			nLength = oLargest.size();
@@ -1190,22 +1190,22 @@ BOOL CDownloadWithTiger::GetFragment(CDownloadTransfer* pTransfer)
 		{ 
 			pTransfer->m_nOffset		= oLargest.begin();
 			pTransfer->m_nLength		= nLength;
-			pTransfer->m_bWantBackwards	= TRUE;
+			pTransfer->m_bWantBackwards	= true;
 		}
 		else if ( pExistingBackwards )
 		{
 			pTransfer->m_nOffset		= oLargest.begin();
 			pTransfer->m_nLength		= nLength;
-			pTransfer->m_bWantBackwards	= FALSE;
+			pTransfer->m_bWantBackwards	= false;
 		}
 		else
 		{
 			pTransfer->m_nOffset		= oLargest.end() - nLength;
 			pTransfer->m_nLength		= nLength;
-			pTransfer->m_bWantBackwards	= TRUE;
+			pTransfer->m_bWantBackwards	= true;
 		}
 
-		return TRUE;
+		return true;
 	}
 }
 
@@ -1253,9 +1253,9 @@ void CDownloadWithTiger::ClearVerification()
 	if ( m_pTigerBlock   ) delete [] m_pTigerBlock;
 	if ( m_pHashsetBlock ) delete [] m_pHashsetBlock;
 
-	m_pTigerBlock		= NULL;
+	m_pTigerBlock		= nullptr;
 	m_nTigerBlock		= 0;
-	m_pHashsetBlock		= NULL;
+	m_pHashsetBlock		= nullptr;
 	m_nHashsetBlock		= 0;
 
 	m_pTigerTree.Clear();
@@ -1333,11 +1333,11 @@ bool CDownloadWithTiger::FromXML(const tinyxml2::XMLElement* pNode)
 	std::lock_guard< decltype(m_pTigerSection) > oLock( m_pTigerSection );
 
 	const tinyxml2::XMLElement* pHashes = (pNode)->FirstChildElement( "hashes" );
-	if ( pHashes == NULL )
+	if ( pHashes == nullptr )
 		return true;
 
 	const tinyxml2::XMLElement* pTree = (pHashes)->FirstChildElement( "tigerTree" );
-	if ( pTree != NULL )
+	if ( pTree != nullptr )
 	{
 		m_pTigerTree.SetHeight( (uint32_t)(pTree)->UnsignedAttribute( "height" ) );
 
@@ -1372,7 +1372,7 @@ bool CDownloadWithTiger::FromXML(const tinyxml2::XMLElement* pNode)
 	}
 
 	const tinyxml2::XMLElement* pSet = (pHashes)->FirstChildElement( "hashset" );
-	if ( pSet != NULL )
+	if ( pSet != nullptr )
 	{
 		m_pHashset.SetSize( (uint32_t)(pSet)->UnsignedAttribute( "count" ) );
 

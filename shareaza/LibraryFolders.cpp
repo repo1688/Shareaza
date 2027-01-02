@@ -27,14 +27,14 @@ CLibraryFolders::~CLibraryFolders()
 {
 }
 
-CXMLElement* CLibraryFolders::CreateXML(const wchar_t* szRoot, BOOL bSharedOnly, XmlType nType) const
+CXMLElement* CLibraryFolders::CreateXML(const wchar_t* szRoot, bool bSharedOnly, XmlType nType) const
 {
 	CXMLElement* pRoot;
 
 	switch ( nType )
 	{
 	case xmlDC:
-		pRoot = new CXMLElement( NULL, L"FileListing" );
+		pRoot = new CXMLElement( nullptr, L"FileListing" );
 		if ( pRoot )
 		{
 			pRoot->AddAttribute( L"Version", 1 );
@@ -46,7 +46,7 @@ CXMLElement* CLibraryFolders::CreateXML(const wchar_t* szRoot, BOOL bSharedOnly,
 		break;
 
 	default:
-		pRoot = new CXMLElement( NULL, L"folders" );
+		pRoot = new CXMLElement( nullptr, L"folders" );
 		if ( pRoot )
 		{
 			pRoot->AddAttribute( L"xmlns", CSchema::uriFolder );
@@ -55,7 +55,7 @@ CXMLElement* CLibraryFolders::CreateXML(const wchar_t* szRoot, BOOL bSharedOnly,
 
 	if ( ! pRoot )
 		// Out of memory
-		return NULL;
+		return nullptr;
 
 	std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 
@@ -84,28 +84,28 @@ CLibraryFolder* CLibraryFolders::GetFolder(const std::wstring& strPath) const
 	for ( CLibraryFolder* pRoot : m_pFolders )
 	{
 		CLibraryFolder* pFolder = pRoot->GetFolderByPath( strPath );
-		if ( pFolder != NULL )
+		if ( pFolder != nullptr )
 			return pFolder;
 	}
 
-	return NULL;
+	return nullptr;
 }
 
-BOOL CLibraryFolders::CheckFolder(CLibraryFolder* pFolder, BOOL bRecursive) const
+bool CLibraryFolders::CheckFolder(CLibraryFolder* pFolder, bool bRecursive) const
 {
 	if ( std::find( m_pFolders.begin(), m_pFolders.end(), pFolder ) != m_pFolders.end() )
-		return TRUE;
+		return true;
 
 	if ( ! bRecursive )
-		return FALSE;
+		return false;
 
 	for ( CLibraryFolder* pRoot : m_pFolders )
 	{
-		if ( pRoot->CheckFolder( pFolder, TRUE ) )
-			return TRUE;
+		if ( pRoot->CheckFolder( pFolder, true ) )
+			return true;
 	}
 
-	return FALSE;
+	return false;
 }
 
 CLibraryFolder* CLibraryFolders::GetFolderByName(const wchar_t* pszName) const
@@ -133,7 +133,7 @@ CLibraryFolder* CLibraryFolders::GetFolderByName(const wchar_t* pszName) const
 			}
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -149,30 +149,30 @@ CLibraryFolder* CLibraryFolders::AddFolder(const wchar_t* pszPath)
 		strPath = strPath.substr( 0,  2  );
 
 	if ( IsFolderShared( strPath ) )
-		return NULL;
+		return nullptr;
 
 	if ( IsSubFolderShared( strPath ) )
-		return NULL;
+		return nullptr;
 
-	CLibraryFolder* pFolder = new CLibraryFolder( NULL, strPath.c_str() );
+	CLibraryFolder* pFolder = new CLibraryFolder( nullptr, strPath.c_str() );
 	if ( ! pFolder )
-		return NULL;
+		return nullptr;
 
-	BOOL bAdded = FALSE;
+	bool bAdded = false;
 
 	for ( auto it = m_pFolders.begin(); it != m_pFolders.end(); ++it )
 	{
 		if ( RazaStrICmp( (*it)->m_sName, pFolder->m_sName ) >= 0 )
 		{
 			m_pFolders.insert( it, pFolder );
-			bAdded = TRUE;
+			bAdded = true;
 			break;
 		}
 	}
 
 	if ( ! bAdded ) m_pFolders.push_back( pFolder );
 
-	pFolder->Maintain( TRUE );
+	pFolder->Maintain( true );
 
 	Library.Update( true );
 
@@ -181,7 +181,7 @@ CLibraryFolder* CLibraryFolders::AddFolder(const wchar_t* pszPath)
 	return pFolder;
 }
 
-CLibraryFolder* CLibraryFolders::AddFolder(const wchar_t* pszPath, BOOL bShared)
+CLibraryFolder* CLibraryFolders::AddFolder(const wchar_t* pszPath, bool bShared)
 {
 	CLibraryFolder* pFolder = AddFolder( pszPath );
 
@@ -219,7 +219,7 @@ CLibraryFolder* CLibraryFolders::IsFolderShared(const std::wstring& strPath) con
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -242,7 +242,7 @@ CLibraryFolder* CLibraryFolders::IsSubFolderShared(const std::wstring& strPath) 
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -251,15 +251,15 @@ CLibraryFolder* CLibraryFolders::IsSubFolderShared(const std::wstring& strPath) 
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolders file delete handler
 
-BOOL CLibraryFolders::OnFileDelete(CLibraryFile* pFile, BOOL bDeleteGhost)
+bool CLibraryFolders::OnFileDelete(CLibraryFile* pFile, bool bDeleteGhost)
 {
 	(void)bDeleteGhost ;
 
 	for ( CLibraryFolder* pFolder : m_pFolders )
 		if ( pFolder->OnFileDelete( pFile ) )
-			return TRUE;
+			return true;
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -274,7 +274,7 @@ void CLibraryFolders::Clear()
 
 // Ghost 文件（m_pFolder == NULL，已不在磁盘上）原本由虚拟专辑树的 GhostFolder 承载。
 // 专辑树移除后改为直接扫描 LibraryMaps，语义等价：超过 GhostLimit 时按时间删最旧的。
-void CLibraryFolders::ClearGhosts(BOOL bAll)
+void CLibraryFolders::ClearGhosts(bool bAll)
 {
 	const uint32_t nLimit = bAll ? 0 : Settings.Library.GhostLimit;
 
@@ -295,16 +295,16 @@ void CLibraryFolders::ClearGhosts(BOOL bAll)
 	{
 		CLibraryFile* pFile = pList.front();
 		pList.pop_front();
-		pFile->Delete( TRUE );
+		pFile->Delete( true );
 	}
 }
 
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolders thread scan
 
-BOOL CLibraryFolders::ThreadScan(const BOOL bForce)
+bool CLibraryFolders::ThreadScan(const bool bForce)
 {
-	BOOL bChanged = FALSE;
+	bool bChanged = false;
 
 	for ( CLibraryFolder* pFolder : m_pFolders )
 	{
@@ -313,15 +313,15 @@ BOOL CLibraryFolders::ThreadScan(const BOOL bForce)
 
 		if ( RazaPathFileExists(  ( pFolder->m_sPath ).c_str()  ) )
 		{
-			if ( pFolder->SetOnline() ) bChanged = TRUE;
+			if ( pFolder->SetOnline() ) bChanged = true;
 
 			if ( pFolder->IsChanged() || bForce )
 			{
-				if ( pFolder->ThreadScan() ) bChanged = TRUE;
+				if ( pFolder->ThreadScan() ) bChanged = true;
 			}
 		}
 		else
-			if ( pFolder->SetOffline() ) bChanged = TRUE;
+			if ( pFolder->SetOffline() ) bChanged = true;
 	}
 
 	return bChanged;
@@ -343,19 +343,19 @@ void CLibraryFolders::ToXML(tinyxml2::XMLElement* pNode)
 
 bool CLibraryFolders::FromXML(const tinyxml2::XMLElement* pNode)
 {
-	if ( pNode == NULL )
+	if ( pNode == nullptr )
 		return false;
 
 	for ( const tinyxml2::XMLElement* pChild = pNode->FirstChildElement( "folder" ) ; pChild ; pChild = pChild->NextSiblingElement( "folder" ) )
 	{
-		CLibraryFolder* pFolder = new CLibraryFolder( NULL );
+		CLibraryFolder* pFolder = new CLibraryFolder( nullptr );
 		if ( ! pFolder->FromXML( pChild ) )
 		{
 			delete pFolder;
 			continue;
 		}
 		m_pFolders.push_back( pFolder );
-		pFolder = NULL;	// Ownership transferred to m_pFolders
+		pFolder = nullptr;	// Ownership transferred to m_pFolders
 	}
 
 	return true;
@@ -366,6 +366,6 @@ void CLibraryFolders::Maintain()
 	std::lock_guard< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 	for ( CLibraryFolder* pFolder : m_pFolders )
 	{
-		pFolder->Maintain( TRUE );
+		pFolder->Maintain( true );
 	}
 }

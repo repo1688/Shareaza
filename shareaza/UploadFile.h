@@ -14,12 +14,12 @@ public:
 	virtual ~CUploadFile();
 
 	void				Add(CUploadTransfer* pUpload);
-	BOOL				Remove(CUploadTransfer* pUpload);
+	bool				Remove(CUploadTransfer* pUpload);
 	CUploadTransfer*	GetActive() const;
-	void				AddFragment(QWORD nOffset, QWORD nLength);
+	void				AddFragment(uint64_t nOffset, uint64_t nLength);
 	void				Remove();
 
-	inline BOOL IsEmpty() const
+	inline bool IsEmpty() const
 	{
 		return m_pTransfers.empty();
 	}
@@ -28,7 +28,7 @@ public:
 	in_addr						m_pAddress;
 	uint32_t						m_nRequests;
 	Fragments::List				m_oFragments;
-	BOOL						m_bSelected;
+	bool						m_bSelected;
 
 protected:
 	std::list< CUploadTransfer* >	m_pTransfers;

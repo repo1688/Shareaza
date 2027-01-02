@@ -18,8 +18,8 @@
 // CDownloadWithTransfers construction
 
 CDownloadWithTransfers::CDownloadWithTransfers() :
-	m_pTransferFirst	( NULL )
-,	m_pTransferLast		( NULL )
+	m_pTransferFirst	( nullptr )
+,	m_pTransferLast		( nullptr )
 ,	m_nTransferCount	( 0 )
 ,	m_tTransferStart	( 0 )
 {
@@ -148,9 +148,9 @@ uint32_t CDownloadWithTransfers::GetTransferCount(int32_t nState, const in_addr*
 //////////////////////////////////////////////////////////////////////
 // GetAmountDownloadedFrom total volume from an IP
 
-QWORD CDownloadWithTransfers::GetAmountDownloadedFrom(const in_addr* pAddress) const
+uint64_t CDownloadWithTransfers::GetAmountDownloadedFrom(const in_addr* pAddress) const
 {
-	QWORD nTotal = 0;
+	uint64_t nTotal = 0;
 
 	for ( CDownloadTransfer* pTransfer = m_pTransferFirst ; pTransfer ; pTransfer = pTransfer->m_pDlNext )
 	{
@@ -165,42 +165,42 @@ QWORD CDownloadWithTransfers::GetAmountDownloadedFrom(const in_addr* pAddress) c
 // CDownloadWithTransfers consider starting more transfers
 
 // This function checks if it's okay to try opening a new download. (Download throttle, etc)
-BOOL CDownloadWithTransfers::CanStartTransfers(uint64_t tNow)
+bool CDownloadWithTransfers::CanStartTransfers(uint64_t tNow)
 {
 	if ( tNow == 0 ) tNow = uv_hrtime();
 
 	if ( tNow - m_tTransferStart < 100ull * 1000000ull )
-		return FALSE;
+		return false;
 	m_tTransferStart = tNow;
 
 	// Make sure the network is ready
 	if ( ! Network.ReadyToTransfer( tNow ) )
-		return FALSE;
+		return false;
 
 	// Limit the connection rate
 	if ( Settings.Downloads.ConnectThrottle && tNow <= Neighbours.LastConnect() + (uint64_t)Settings.Downloads.ConnectThrottle * 1000000ull )
-		return FALSE;
+		return false;
 
 	// Limit the amount of connecting (half-open) sources. (Very important for XP sp2)
 	if ( Settings.Downloads.MaxConnectingSources > 0 && Downloads.GetConnectingTransferCount( Settings.Downloads.MaxConnectingSources ) >= Settings.Downloads.MaxConnectingSources )
-		return FALSE;
+		return false;
 
-	return TRUE;
+	return true;
 }
 
 // This functions starts a new download transfer if needed and allowed.
-BOOL CDownloadWithTransfers::StartTransfersIfNeeded(uint64_t tNow)
+bool CDownloadWithTransfers::StartTransfersIfNeeded(uint64_t tNow)
 {
 	if ( tNow == 0 ) tNow = uv_hrtime();
 
 	// Check connection throttles, max open connections, etc
-	if ( ! CanStartTransfers( tNow ) ) return FALSE;
+	if ( ! CanStartTransfers( tNow ) ) return false;
 
 	//BitTorrent limiting
 	if ( static_cast< CDownloadWithTorrent* >( this )->IsTorrent() )
 	{
 		// Max connections
-		if ( ( GetTransferCount( dtsCountTorrentAndActive ) ) > Settings.BitTorrent.DownloadConnections ) return FALSE;
+		if ( ( GetTransferCount( dtsCountTorrentAndActive ) ) > Settings.BitTorrent.DownloadConnections ) return false;
 	}
 
 	uint32_t nTransfers = GetTransferCount( dtsDownloading );
@@ -210,7 +210,7 @@ BOOL CDownloadWithTransfers::StartTransfersIfNeeded(uint64_t tNow)
 		 nTransfers == GetTransferCount( dtsCountAll ) ) )
 	{
 		// If we can start new downloads, or this download is already running
-		if ( Downloads.AllowMoreDownloads() || m_pTransferFirst != NULL )
+		if ( Downloads.AllowMoreDownloads() || m_pTransferFirst != nullptr )
 		{
 			// If we can start new transfers
 			if ( Downloads.AllowMoreTransfers() )
@@ -222,24 +222,24 @@ BOOL CDownloadWithTransfers::StartTransfersIfNeeded(uint64_t tNow)
 					if ( StartNewTransfer( tNow ) )
 					{
 						Downloads.UpdateAllows();
-						return TRUE;
+						return true;
 					}
 				}
 			}
 		}
 	}
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTransfers start a new transfer
 
-BOOL CDownloadWithTransfers::StartPreConnectTransfer(uint64_t tNow)
+bool CDownloadWithTransfers::StartPreConnectTransfer(uint64_t tNow)
 {
 	if ( tNow == 0 ) tNow = uv_hrtime();
 
-	BOOL bConnected = Network.IsConnected();
+	bool bConnected = Network.IsConnected();
 
 	// PreConnect sources from reg.xml are always tried first for both downloading and seeding
 	for ( auto posSource = GetList().begin(); posSource != GetList().end(); )
@@ -249,25 +249,25 @@ BOOL CDownloadWithTransfers::StartPreConnectTransfer(uint64_t tNow)
 			continue;
 		if ( pSource->m_tAttempt != 0 && pSource->m_tAttempt > tNow )
 			continue;
-		if ( ! pSource->CanInitiate( bConnected, FALSE, pSource->m_tAttempt == 0 ) )
+		if ( ! pSource->CanInitiate( bConnected, false, pSource->m_tAttempt == 0 ) )
 			continue;
 		CDownloadTransfer* pTransfer = pSource->CreateTransfer();
 		if ( pTransfer && pTransfer->Initiate() )
-			return TRUE;
+			return true;
 	}
 
-	return FALSE;
+	return false;
 }
 
-BOOL CDownloadWithTransfers::StartNewTransfer(uint64_t tNow)
+bool CDownloadWithTransfers::StartNewTransfer(uint64_t tNow)
 {
 	if ( tNow == 0 ) tNow = uv_hrtime();
 
 	if ( StartPreConnectTransfer( tNow ) )
-		return TRUE;
+		return true;
 
-	BOOL bConnected = Network.IsConnected();
-	CDownloadSource* pConnectHead = NULL;
+	bool bConnected = Network.IsConnected();
+	CDownloadSource* pConnectHead = nullptr;
 
 	// If BT preferencing is on, check them first
 	if ( static_cast< CDownloadWithTorrent* >( this )->IsTorrent() &&
@@ -278,14 +278,14 @@ BOOL CDownloadWithTransfers::StartNewTransfer(uint64_t tNow)
 		CDownloadSource* pSource = *posSource++;
 
 			if (   pSource->IsIdle() &&						// does not have a transfer
-				 ( pSource->m_bPushOnly == FALSE ) &&		// Not push
+				 ( pSource->m_bPushOnly == false ) &&		// Not push
 				 ( pSource->m_nProtocol == PROTOCOL_BT ) &&	// Is a BT source
 				 ( pSource->m_tAttempt == 0 ) )				// Is a "fresh" source from the tracker
 			{
-				if ( pSource->CanInitiate( bConnected, FALSE, Settings.Downloads.AllowUnlimitedFirstAttempt ) )
+				if ( pSource->CanInitiate( bConnected, false, Settings.Downloads.AllowUnlimitedFirstAttempt ) )
 				{
 					CDownloadTransfer* pTransfer = pSource->CreateTransfer();
-					return pTransfer != NULL && pTransfer->Initiate();
+					return pTransfer != nullptr && pTransfer->Initiate();
 				}
 			}
 		}
@@ -303,13 +303,13 @@ BOOL CDownloadWithTransfers::StartNewTransfer(uint64_t tNow)
 		{
 			// ED2K use (Ratio) is maxed out, no point in starting new transfers
 		}
-		else if ( pSource->m_bPushOnly == FALSE ||
+		else if ( pSource->m_bPushOnly == false ||
 			pSource->m_nProtocol == PROTOCOL_ED2K ||
 			pSource->m_nProtocol == PROTOCOL_DC )
 		{
 			if ( pSource->m_tAttempt == 0 )
 			{
-				if ( pSource->CanInitiate( bConnected, FALSE, Settings.Downloads.AllowUnlimitedFirstAttempt ) )
+				if ( pSource->CanInitiate( bConnected, false, Settings.Downloads.AllowUnlimitedFirstAttempt ) )
 				{
 					pConnectHead = pSource;
 					break;
@@ -317,7 +317,7 @@ BOOL CDownloadWithTransfers::StartNewTransfer(uint64_t tNow)
 			}
 			else if ( pSource->m_tAttempt > 0 && pSource->m_tAttempt <= tNow )
 			{
-				if ( pConnectHead == NULL && pSource->CanInitiate( bConnected, FALSE ) )
+				if ( pConnectHead == nullptr && pSource->CanInitiate( bConnected, false ) )
 				{
 					pConnectHead = pSource;
 				}
@@ -327,7 +327,7 @@ BOOL CDownloadWithTransfers::StartNewTransfer(uint64_t tNow)
 		{
 			if ( pSource->m_tAttempt == 0 )
 			{
-				if ( pSource->CanInitiate( bConnected, FALSE, Settings.Downloads.AllowUnlimitedFirstAttempt ) )
+				if ( pSource->CanInitiate( bConnected, false, Settings.Downloads.AllowUnlimitedFirstAttempt ) )
 				{
 					pConnectHead = pSource;
 					break;
@@ -335,12 +335,12 @@ BOOL CDownloadWithTransfers::StartNewTransfer(uint64_t tNow)
 			}
 			else if ( pSource->m_tAttempt <= tNow )
 			{
-				pSource->Remove( TRUE, FALSE );
+				pSource->Remove( true, false );
 			}
 		}
 	}
 
-	if ( pConnectHead != NULL )
+	if ( pConnectHead != nullptr )
 	{
 		if ( pConnectHead->m_bPushOnly &&
 			pConnectHead->m_nProtocol != PROTOCOL_ED2K )
@@ -350,15 +350,15 @@ BOOL CDownloadWithTransfers::StartNewTransfer(uint64_t tNow)
 					! Network.IsFirewalled( CHECK_TCP ) ) 
 				   && pConnectHead->PushRequest() )
 			{
-				return TRUE;
+				return true;
 			}
 			else if ( ! Settings.Downloads.NeverDrop )
 			{
-				pConnectHead->Remove( TRUE, FALSE );
+				pConnectHead->Remove( true, false );
 			}
 			else
 			{
-				SortSource( pConnectHead, FALSE );
+				SortSource( pConnectHead, false );
 			}
 		}
 		else
@@ -370,13 +370,13 @@ BOOL CDownloadWithTransfers::StartNewTransfer(uint64_t tNow)
 				{
 					pSource->m_sCountry = pTransfer->m_sCountry;
 					pSource->m_sCountryName = pTransfer->m_sCountryName;
-					return TRUE;
+					return true;
 				}
 			}
 		}
 	}
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -433,14 +433,14 @@ uint32_t CDownloadWithTransfers::GetMeasuredSpeed() const
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTransfers push handler
 
-BOOL CDownloadWithTransfers::OnAcceptPush(const Hashes::Guid& oClientID, CConnection* pConnection)
+bool CDownloadWithTransfers::OnAcceptPush(const Hashes::Guid& oClientID, CConnection* pConnection)
 {
 	CDownload* pDownload = static_cast< CDownload* >( this );
 
 	if ( pDownload->IsMoving() || pDownload->IsPaused() )
-		return FALSE;
+		return false;
 
-	CDownloadSource* pSource = NULL;
+	CDownloadSource* pSource = nullptr;
 
 	for ( auto posSource = GetList().begin(); posSource != GetList().end(); )
 	{
@@ -449,41 +449,41 @@ BOOL CDownloadWithTransfers::OnAcceptPush(const Hashes::Guid& oClientID, CConnec
 		if ( pSource->CheckPush( oClientID ) )
 			break;
 
-		pSource = NULL;
+		pSource = nullptr;
 	}
 
-	if ( pSource == NULL )
-		return FALSE;
+	if ( pSource == nullptr )
+		return false;
 
 	if ( ! pSource->IsIdle() )
 	{
 		if ( pSource->IsConnected() )
-			return FALSE;
+			return false;
 
 		pSource->Close();
 	}
 
 	if ( ! pConnection->IsValid() )
-		return FALSE;
+		return false;
 
 	if ( CDownloadTransfer* pTransfer = pSource->CreateTransfer() )
 	{
 		pTransfer->AttachTo( pConnection );
-		return TRUE;
+		return true;
 	}
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTransfers eDonkey2000 callback handler
 
-BOOL CDownloadWithTransfers::OnDonkeyCallback(const CEDClient* pClient, CDownloadSource* pExcept)
+bool CDownloadWithTransfers::OnDonkeyCallback(const CEDClient* pClient, CDownloadSource* pExcept)
 {
 	CDownload* pDownload = static_cast< CDownload* >( this );
-	if ( pDownload->IsMoving() || pDownload->IsPaused() ) return FALSE;
+	if ( pDownload->IsMoving() || pDownload->IsPaused() ) return false;
 
-	CDownloadSource* pSource = NULL;
+	CDownloadSource* pSource = nullptr;
 
 	for ( auto posSource = GetList().begin(); posSource != GetList().end(); )
 	{
@@ -492,15 +492,15 @@ BOOL CDownloadWithTransfers::OnDonkeyCallback(const CEDClient* pClient, CDownloa
 		if ( pExcept != pSource && pSource->CheckDonkey( pClient ) )
 			break;
 
-		pSource = NULL;
+		pSource = nullptr;
 	}
 
-	if ( pSource == NULL ) return FALSE;
+	if ( pSource == nullptr ) return false;
 
 	if ( ! pSource->IsIdle() )
 	{
 		if ( pSource->IsConnected() )
-			return FALSE;
+			return false;
 
 		pSource->Close();
 	}
@@ -517,9 +517,9 @@ void CDownloadWithTransfers::AddTransfer(CDownloadTransfer* pTransfer)
 {
 	m_nTransferCount ++;
 	pTransfer->m_pDlPrev = m_pTransferLast;
-	pTransfer->m_pDlNext = NULL;
+	pTransfer->m_pDlNext = nullptr;
 
-	if ( m_pTransferLast != NULL )
+	if ( m_pTransferLast != nullptr )
 	{
 		m_pTransferLast->m_pDlNext = pTransfer;
 		m_pTransferLast = pTransfer;
@@ -535,12 +535,12 @@ void CDownloadWithTransfers::RemoveTransfer(CDownloadTransfer* pTransfer)
 	assert( m_nTransferCount > 0 );
 	m_nTransferCount --;
 
-	if ( pTransfer->m_pDlPrev != NULL )
+	if ( pTransfer->m_pDlPrev != nullptr )
 		pTransfer->m_pDlPrev->m_pDlNext = pTransfer->m_pDlNext;
 	else
 		m_pTransferFirst = pTransfer->m_pDlNext;
 
-	if ( pTransfer->m_pDlNext != NULL )
+	if ( pTransfer->m_pDlNext != nullptr )
 		pTransfer->m_pDlNext->m_pDlPrev = pTransfer->m_pDlPrev;
 	else
 		m_pTransferLast = pTransfer->m_pDlPrev;

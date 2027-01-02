@@ -31,7 +31,7 @@ CVendorPtr CVendorCache::LookupByName(const wchar_t* pszName) const
 	assert( pszName );
 
 	if ( ! pszName || ! *pszName )
-		return NULL;
+		return nullptr;
 
 	std::wstring sName( pszName );
 	int32_t n = sName.find_first_of( L"/ \t\r\n\\" );
@@ -39,7 +39,7 @@ CVendorPtr CVendorCache::LookupByName(const wchar_t* pszName) const
 		sName = sName.substr( 0,  n  );
 
 	auto it = m_pNameMap.find( sName );
-	return ( it != m_pNameMap.end() ) ? it->second : NULL;
+	return ( it != m_pNameMap.end() ) ? it->second : nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -58,13 +58,13 @@ void CVendorCache::Clear()
 //////////////////////////////////////////////////////////////////////
 // CVendorCache load
 
-BOOL CVendorCache::Load()
+bool CVendorCache::Load()
 {
 	std::wstring strPath = Settings.General.Path + L"\\Data\\Vendors.xml";
-	CXMLElement* pXML = CXMLElement::FromFile( strPath.c_str(), TRUE );
-	BOOL bSuccess = FALSE;
+	CXMLElement* pXML = CXMLElement::FromFile( strPath.c_str(), true );
+	bool bSuccess = false;
 	
-	if ( pXML != NULL )
+	if ( pXML != nullptr )
 	{
 		bSuccess = LoadFrom( pXML );
 		delete pXML;
@@ -76,9 +76,9 @@ BOOL CVendorCache::Load()
 //////////////////////////////////////////////////////////////////////
 // CVendorCache load internal
 
-BOOL CVendorCache::LoadFrom(const CXMLElement* pXML)
+bool CVendorCache::LoadFrom(const CXMLElement* pXML)
 {
-	if ( ! pXML->IsNamed( L"vendorCache" ) ) return FALSE;
+	if ( ! pXML->IsNamed( L"vendorCache" ) ) return false;
 
 	for ( auto pos = pXML->GetElements().begin() ; pos != pXML->GetElements().end() ; )
 	{
@@ -153,10 +153,10 @@ CVendor::CVendor(const wchar_t* pszCode) :
 //////////////////////////////////////////////////////////////////////
 // CVendor load
 
-BOOL CVendor::LoadFrom(const CXMLElement* pXML)
+bool CVendor::LoadFrom(const CXMLElement* pXML)
 {
 	m_sCode = pXML->GetAttributeValue( L"code" );
-	if ( m_sCode.length() != 4 ) return FALSE;
+	if ( m_sCode.length() != 4 ) return false;
 
 	for ( auto pos = pXML->GetElements().begin() ; pos != pXML->GetElements().end() ; )
 	{
@@ -164,12 +164,12 @@ BOOL CVendor::LoadFrom(const CXMLElement* pXML)
 
 		if ( pKey->IsNamed( L"title" ) )
 		{
-			if ( m_sName.length() ) return FALSE;
+			if ( m_sName.length() ) return false;
 			m_sName = pKey->GetValue();
 		}
 		else if ( pKey->IsNamed( L"link" ) )
 		{
-			if ( m_sLink.length() ) return FALSE;
+			if ( m_sLink.length() ) return false;
 			m_sLink = pKey->GetValue();
 		}
 		else if ( pKey->IsNamed( L"capability" ) )

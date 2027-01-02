@@ -19,7 +19,7 @@ public:
 	std::wstring		m_sTitle;
 	std::wstring		m_sPlural;
 	std::wstring		m_sSingular;
-	BOOL		m_bPrivate;
+	bool		m_bPrivate;
 	std::wstring		m_sDonkeyType;
 
 	std::list< CSchemaMember* >	m_pMembers;
@@ -31,19 +31,19 @@ public:
 
 	const CXMLElement* GetType(const CXMLElement* pRoot, const wchar_t* pszName) const;
 	void			Clear();
-	BOOL			Load(const wchar_t* pszName);
-	CXMLElement*	Instantiate(BOOL bNamespace = FALSE) const;
-	BOOL			Validate(CXMLElement* pXML, BOOL bFix) const;
+	bool			Load(const wchar_t* pszName);
+	CXMLElement*	Instantiate(bool bNamespace = false) const;
+	bool			Validate(CXMLElement* pXML, bool bFix) const;
 	std::wstring			GetIndexedWords(const CXMLElement* pXML) const;
 
 protected:
 	std::wstring			m_sURI;
-	typedef std::map<std::wstring, BOOL> CSBMap;
+	typedef std::map<std::wstring, bool> CSBMap;
 	CSBMap			m_pTypeFilters;
 
-	BOOL			LoadSchema(const wchar_t* pszFile);
-	BOOL			LoadPrimary(const CXMLElement* pRoot, const CXMLElement* pType);
-	BOOL			LoadDescriptor(const wchar_t* pszFile);
+	bool			LoadSchema(const wchar_t* pszFile);
+	bool			LoadPrimary(const CXMLElement* pRoot, const CXMLElement* pType);
+	bool			LoadDescriptor(const wchar_t* pszFile);
 	void			LoadDescriptorTitles(const CXMLElement* pElement);
 	void			LoadDescriptorMembers(const CXMLElement* pElement);
 	void			LoadDescriptorTypeFilter(const CXMLElement* pElement);
@@ -54,7 +54,7 @@ protected:
 
 // Inlines
 public:
-	const std::map< std::wstring, BOOL >& GetTypeFilters() const { return m_pTypeFilters; }
+	const std::map< std::wstring, bool >& GetTypeFilters() const { return m_pTypeFilters; }
 	const std::list< CSchemaMember* >& GetMembers() const { return m_pMembers; }
 
 	inline std::wstring GetURI() const

@@ -12,7 +12,7 @@ CUploadFile::CUploadFile(CUploadTransfer* pUpload)
 	, m_pAddress( pUpload->m_pHost.sin_addr )
 	, m_nRequests( 0 )
 	, m_oFragments( pUpload->m_oFile.m_nSize )
-	, m_bSelected( FALSE )
+	, m_bSelected( false )
 {
 	m_pTransfers.push_back( pUpload );
 }
@@ -29,10 +29,10 @@ void CUploadFile::Add(CUploadTransfer* pUpload)
 	if ( std::find( m_pTransfers.begin(), m_pTransfers.end(), pUpload ) == m_pTransfers.end() ) m_pTransfers.push_back( pUpload );
 }
 
-BOOL CUploadFile::Remove(CUploadTransfer* pUpload)
+bool CUploadFile::Remove(CUploadTransfer* pUpload)
 {
 	auto it = std::find( m_pTransfers.begin(), m_pTransfers.end(), pUpload );
-	if ( it == m_pTransfers.end() ) return FALSE;
+	if ( it == m_pTransfers.end() ) return false;
 
 	m_pTransfers.erase( it );
 
@@ -41,7 +41,7 @@ BOOL CUploadFile::Remove(CUploadTransfer* pUpload)
 
 CUploadTransfer* CUploadFile::GetActive() const
 {
-	if ( IsEmpty() ) return NULL;
+	if ( IsEmpty() ) return nullptr;
 
 	for ( CUploadTransfer* pUpload : m_pTransfers )
 	{
@@ -60,7 +60,7 @@ void CUploadFile::Remove()
 //////////////////////////////////////////////////////////////////////
 // CUploadFile fragments
 
-void CUploadFile::AddFragment(QWORD nOffset, QWORD nLength)
+void CUploadFile::AddFragment(uint64_t nOffset, uint64_t nLength)
 {
 	if ( m_oFragments.empty() )
 	{

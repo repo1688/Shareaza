@@ -22,12 +22,12 @@ CLibraryFolder::CLibraryFolder(CLibraryFolder* pParent, const wchar_t* pszPath)
 	, m_sPath			( pszPath )
 	, m_sName			( RazaPathFindFileName( m_sPath.c_str() ) )
 	, m_bShared			( pParent ? TRI_UNKNOWN : TRI_TRUE )
-	, m_bExpanded		( pParent ? FALSE : TRUE )
+	, m_bExpanded		( pParent ? false : true )
 	, m_nFiles			( 0 )
 	, m_nVolume			( 0 )
 	, m_pMonitor		( nullptr )
-	, m_bForceScan		( TRUE )
-	, m_bOffline		( FALSE )
+	, m_bForceScan		( true )
+	, m_bOffline		( false )
 {
 	RenewGUID();
 }
@@ -104,7 +104,7 @@ void CLibraryFolder::CloseMonitor()
 	{
 		FolderWatchState* pState = m_pMonitor;
 		m_pMonitor = nullptr;
-		m_bForceScan = FALSE;
+		m_bForceScan = false;
 		UVLoop.Post( FolderStopThunk, pState );
 	}
 }
@@ -116,14 +116,14 @@ bool CLibraryFolder::Equals(const CLibraryFolder& val) const
 
 void CLibraryFolder::RenewGUID()
 {
-	ShareazaCreateGuid( reinterpret_cast< GUID* > ( &*m_oGUID.begin() ) );
+	ShareazaCreateGuid( &m_oGUID[ 0 ] );
 	m_oGUID.validate();
 }
 
-CXMLElement* CLibraryFolder::CreateXML(CXMLElement* pRoot, BOOL bSharedOnly, XmlType nType) const
+CXMLElement* CLibraryFolder::CreateXML(CXMLElement* pRoot, bool bSharedOnly, XmlType nType) const
 {
 	if ( bSharedOnly && ! IsShared() )
-		return NULL;
+		return nullptr;
 
 	CXMLElement* pFolder;
 
@@ -180,7 +180,7 @@ CLibraryFolder* CLibraryFolder::GetFolderByName(const wchar_t* pszName) const
 		if ( it != m_pFolders.end() )
 			return it->second;
 	}
-	return NULL;
+	return nullptr;
 }
 
 CLibraryFolder* CLibraryFolder::GetFolderByPath(const std::wstring& strPath) const
@@ -205,19 +205,19 @@ CLibraryFolder* CLibraryFolder::GetFolderByPath(const std::wstring& strPath) con
 		if ( pFolder ) return pFolder;
 	}
 
-	return NULL;
+	return nullptr;
 }
 
-BOOL CLibraryFolder::CheckFolder(CLibraryFolder* pFolder, BOOL bRecursive) const
+bool CLibraryFolder::CheckFolder(CLibraryFolder* pFolder, bool bRecursive) const
 {
 	for ( const auto& entry : m_pFolders )
 	{
 		CLibraryFolder* pCheck = entry.second;
-		if ( pCheck == pFolder ) return TRUE;
-		if ( bRecursive && pCheck->CheckFolder( pFolder, TRUE ) ) return TRUE;
+		if ( pCheck == pFolder ) return true;
+		if ( bRecursive && pCheck->CheckFolder( pFolder, true ) ) return true;
 	}
 
-	return FALSE;
+	return false;
 }
 
 uint32_t CLibraryFolder::GetFolderCount() const
@@ -231,7 +231,7 @@ uint32_t CLibraryFolder::GetFolderCount() const
 CLibraryFile* CLibraryFolder::GetFile(const wchar_t* pszName) const
 {
 	auto it = m_pFiles.find( pszName );
-	return ( it != m_pFiles.end() ) ? it->second : NULL;
+	return ( it != m_pFiles.end() ) ? it->second : nullptr;
 }
 
 uint32_t CLibraryFolder::GetFileCount() const
@@ -239,7 +239,7 @@ uint32_t CLibraryFolder::GetFileCount() const
 	return (uint32_t)m_pFiles.size();
 }
 
-uint32_t CLibraryFolder::GetSharedCount(BOOL bRecursive) const
+uint32_t CLibraryFolder::GetSharedCount(bool bRecursive) const
 {
 	uint32_t nCount = 0;
 
@@ -298,7 +298,7 @@ void CLibraryFolder::ToXML(tinyxml2::XMLElement* pNode)
 
 	{ std::string strVal = Conv::Utf8( m_sPath ); if ( !strVal.empty() ) (pNode)->SetAttribute( "path", strVal.c_str() ); };
 	(pNode)->SetAttribute( "shared", Conv::TriToStr( m_bShared ) );
-	(pNode)->SetAttribute( "expanded", m_bExpanded != FALSE );
+	(pNode)->SetAttribute( "expanded", m_bExpanded != false );
 
 	for ( const auto& entry : m_pFolders )
 	{
@@ -313,7 +313,7 @@ void CLibraryFolder::ToXML(tinyxml2::XMLElement* pNode)
 
 bool CLibraryFolder::FromXML(const tinyxml2::XMLElement* pNode)
 {
-	if ( pNode == NULL )
+	if ( pNode == nullptr )
 		return false;
 
 	Clear();
@@ -324,7 +324,7 @@ bool CLibraryFolder::FromXML(const tinyxml2::XMLElement* pNode)
 	LoadGUID( m_sPath, m_oGUID );
 
 	m_bShared = Conv::StrToTri( (pNode)->Attribute( "shared" ), TRI_UNKNOWN );
-	m_bExpanded = (pNode)->BoolAttribute( "expanded", false ) ? TRUE : FALSE;
+	m_bExpanded = (pNode)->BoolAttribute( "expanded", false ) ? true : false;
 
 	for ( const tinyxml2::XMLElement* pSub = pNode->FirstChildElement( "folder" ) ; pSub ; pSub = pSub->NextSiblingElement( "folder" ) )
 	{
@@ -338,7 +338,7 @@ bool CLibraryFolder::FromXML(const tinyxml2::XMLElement* pNode)
 		m_nFiles	+= pFolder->m_nFiles;
 		m_nVolume	+= pFolder->m_nVolume;
 		m_pFolders[  pFolder->m_sName ] = pFolder;
-		pFolder = NULL;	// Ownership transferred to m_pFolders
+		pFolder = nullptr;	// Ownership transferred to m_pFolders
 	}
 
 	for ( const tinyxml2::XMLElement* pFileElem = pNode->FirstChildElement( "file" ) ; pFileElem ; pFileElem = pFileElem->NextSiblingElement( "file" ) )
@@ -356,7 +356,7 @@ bool CLibraryFolder::FromXML(const tinyxml2::XMLElement* pNode)
 		m_nVolume	+= pFile->m_nSize;
 
 		Library.AddFile( pFile );
-		pFile = NULL;	// Ownership transferred to the library
+		pFile = nullptr;	// Ownership transferred to the library
 	}
 
 	return true;
@@ -373,15 +373,15 @@ std::wstring CLibraryFolder::GetRelativeName() const
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolder threaded scan
 
-BOOL CLibraryFolder::ThreadScan(uint32_t nScanCookie)
+bool CLibraryFolder::ThreadScan(uint32_t nScanCookie)
 {
 	if ( RazaStrICmp( m_sPath.c_str(), Settings.Downloads.IncompletePath.c_str() ) == 0 )
-		return FALSE;
+		return false;
 
 	m_nScanCookie	= nScanCookie;
 	nScanCookie		= Library.GetScanCookie();
 
-	BOOL bChanged = FALSE;
+	bool bChanged = false;
 
 	for ( const std::wstring& sName : RazaListDirectory( m_sPath ) )
 	{
@@ -390,7 +390,7 @@ BOOL CLibraryFolder::ThreadScan(uint32_t nScanCookie)
 		const int nStat = uv_fs_stat( nullptr, &oStat,
 			RazaUtf16ToUtf8( RazaJoinPath( m_sPath, sName ).c_str() ).c_str(), nullptr );
 		const uint32_t nStatMode = ( nStat == 0 ) ? static_cast< uint32_t >( oStat.statbuf.st_mode ) : 0;
-		const QWORD nLongSize = ( nStat == 0 ) ? static_cast< QWORD >( oStat.statbuf.st_size ) : 0;
+		const uint64_t nLongSize = ( nStat == 0 ) ? static_cast< uint64_t >( oStat.statbuf.st_size ) : 0;
 		const auto tLastWrite = ( nStat == 0 )
 			? ( std::chrono::system_clock::from_time_t( static_cast< std::time_t >( oStat.statbuf.st_mtim.tv_sec ) )
 				+ std::chrono::duration_cast< std::chrono::system_clock::duration >(
@@ -403,7 +403,7 @@ BOOL CLibraryFolder::ThreadScan(uint32_t nScanCookie)
 		if ( ( nStatMode & 0x4000 ) != 0 )
 			{
 				CLibraryFolder* pFolder = GetFolderByName( sName.c_str() );
-				if ( pFolder != NULL )
+				if ( pFolder != nullptr )
 				{
 					m_nFiles	-= pFolder->m_nFiles;
 					m_nVolume	-= pFolder->m_nVolume;
@@ -414,25 +414,25 @@ BOOL CLibraryFolder::ThreadScan(uint32_t nScanCookie)
 						pFolder->OnDelete( Settings.Library.CreateGhosts ? TRI_TRUE : TRI_FALSE );
 						pFolder = new CLibraryFolder( this, ( m_sPath + L"\\" + sName ).c_str() );
 						m_pFolders[  pFolder->m_sName ] =  pFolder ;
-						bChanged = TRUE;
+						bChanged = true;
 					}
 				}
 				else
 				{
 					pFolder = new CLibraryFolder( this, ( m_sPath + L"\\" + sName ).c_str() );
 					m_pFolders[  pFolder->m_sName ] =  pFolder ;
-					bChanged = TRUE;
+					bChanged = true;
 				}
 
 				if ( pFolder->ThreadScan( nScanCookie ) )
-					bChanged = TRUE;
+					bChanged = true;
 
 				m_nFiles	+= pFolder->m_nFiles;
 				m_nVolume	+= pFolder->m_nVolume;
 			}
 			else
 			{
-				BOOL bNew;
+				bool bNew;
 				CLibraryFile* pFile = AddFile( sName.c_str(), bNew );
 				if ( ! bNew )
 				{
@@ -442,22 +442,22 @@ BOOL CLibraryFolder::ThreadScan(uint32_t nScanCookie)
 						Library.RemoveFile( pFile );
 						pFile->m_sName = sName;
 						Library.AddFile( pFile );
-						bChanged = TRUE;
+						bChanged = true;
 					}
 				}
 				else
-					bChanged = TRUE;
+					bChanged = true;
 
 				
 
 				if ( pFile->ThreadScan( nScanCookie, nLongSize, &tLastWrite ) )
-					bChanged = TRUE;
+					bChanged = true;
 
 				m_nVolume += pFile->m_nSize;
 			}
 	}
 
-	if ( ! Library.IsThreadEnabled() ) return FALSE;
+	if ( ! Library.IsThreadEnabled() ) return false;
 
 	std::list< CLibraryFolder* > pExtraFolders;
 	for ( const auto& entry : m_pFolders )
@@ -485,14 +485,14 @@ BOOL CLibraryFolder::ThreadScan(uint32_t nScanCookie)
 		Verify( m_pFolders.erase( pFolder->m_sName ) == 1 );
 		pFolder->OnDelete( Settings.Library.CreateGhosts ? TRI_TRUE : TRI_FALSE );
 
-		bChanged = TRUE;
+		bChanged = true;
 	}
 
 	for ( CLibraryFile* pFile : pExtraFiles )
 	{
-		pFile->OnDelete( TRUE, Settings.Library.CreateGhosts ? TRI_TRUE : TRI_FALSE );
+		pFile->OnDelete( true, Settings.Library.CreateGhosts ? TRI_TRUE : TRI_FALSE );
 
-		bChanged = TRUE;
+		bChanged = true;
 	}
 
 	if ( bChanged ) m_nUpdateCookie++;
@@ -500,22 +500,22 @@ BOOL CLibraryFolder::ThreadScan(uint32_t nScanCookie)
 	return bChanged;
 }
 
-CLibraryFile* CLibraryFolder::AddFile(const wchar_t* szName, BOOL& bNew)
+CLibraryFile* CLibraryFolder::AddFile(const wchar_t* szName, bool& bNew)
 {
 	std::lock_guard< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 
 	CLibraryFile* pFile = GetFile( szName );
-	if ( pFile == NULL )
+	if ( pFile == nullptr )
 	{
 		pFile = new CLibraryFile( this, szName );
 		m_pFiles[  pFile->m_sName ] =  pFile ;
 		m_nFiles++;
 		m_nUpdateCookie++;
-		bNew = TRUE;
+		bNew = true;
 	}
 	else
 	{
-		bNew = FALSE;
+		bNew = false;
 	}
 	return pFile;
 }
@@ -523,9 +523,9 @@ CLibraryFile* CLibraryFolder::AddFile(const wchar_t* szName, BOOL& bNew)
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolder monitor
 
-BOOL CLibraryFolder::IsChanged()
+bool CLibraryFolder::IsChanged()
 {
-	BOOL bChanged = FALSE;
+	bool bChanged = false;
 
 	if ( Settings.Library.WatchFolders )
 	{
@@ -538,7 +538,7 @@ BOOL CLibraryFolder::IsChanged()
 		}
 		else if ( m_pMonitor->bChanged.exchange( false, std::memory_order_relaxed ) )
 		{
-			bChanged = TRUE;
+			bChanged = true;
 		}
 	}
 	else if ( m_pMonitor != nullptr )
@@ -549,8 +549,8 @@ BOOL CLibraryFolder::IsChanged()
 	if ( m_bForceScan )
 	{
 		// Change status forced
-		bChanged = TRUE;
-		m_bForceScan = FALSE;
+		bChanged = true;
+		m_bForceScan = false;
 	}
 
 	return bChanged;
@@ -562,23 +562,23 @@ BOOL CLibraryFolder::IsChanged()
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolder shared status managing
 
-BOOL CLibraryFolder::IsShared() const
+bool CLibraryFolder::IsShared() const
 {
 	if ( m_bOffline )
-		return FALSE;
+		return false;
 
 	for ( const CLibraryFolder* pFolder = this ; pFolder ; pFolder = pFolder->m_pParent )
 	{
 		if ( pFolder->m_bShared )
 		{
 			if ( pFolder->m_bShared == TRI_TRUE )
-				return TRUE;
+				return true;
 			if ( pFolder->m_bShared == TRI_FALSE )
-				return FALSE;
+				return false;
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
 void CLibraryFolder::SetShared(TRISTATE bShared)
@@ -595,16 +595,16 @@ void CLibraryFolder::SetShared(TRISTATE bShared)
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolder offline status managing
 
-BOOL CLibraryFolder::IsOffline() const
+bool CLibraryFolder::IsOffline() const
 {
 	return m_bOffline;
 }
 
-BOOL CLibraryFolder::SetOffline()
+bool CLibraryFolder::SetOffline()
 {
 	if ( ! m_bOffline )
 	{
-		m_bOffline = TRUE;
+		m_bOffline = true;
 		m_nUpdateCookie++;
 
 		for ( const auto& entry : m_pFolders )
@@ -614,16 +614,16 @@ BOOL CLibraryFolder::SetOffline()
 
 		LibraryDictionary.Invalidate();
 
-		return TRUE;
+		return true;
 	}
-	return FALSE;
+	return false;
 }
 
-BOOL CLibraryFolder::SetOnline()
+bool CLibraryFolder::SetOnline()
 {
 	if ( m_bOffline )
 	{
-		m_bOffline = FALSE;
+		m_bOffline = false;
 		m_nUpdateCookie++;
 
 		for ( const auto& entry : m_pFolders )
@@ -633,9 +633,9 @@ BOOL CLibraryFolder::SetOnline()
 
 		LibraryDictionary.Invalidate();
 
-		return TRUE;
+		return true;
 	}
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -648,7 +648,7 @@ void CLibraryFolder::OnDelete(TRISTATE bCreateGhost)
 		auto it = m_pFiles.begin();
 		CLibraryFile* pFile = it->second;
 		m_pFiles.erase( it );
-		pFile->OnDelete( FALSE, bCreateGhost );
+		pFile->OnDelete( false, bCreateGhost );
 	}
 
 	while ( ! m_pFolders.empty() )
@@ -662,7 +662,7 @@ void CLibraryFolder::OnDelete(TRISTATE bCreateGhost)
 	delete this;
 }
 
-BOOL CLibraryFolder::OnFileDelete(CLibraryFile* pRemovingFile)
+bool CLibraryFolder::OnFileDelete(CLibraryFile* pRemovingFile)
 {
 	auto it = m_pFiles.find( pRemovingFile->m_sName );
 	if ( it != m_pFiles.end() )
@@ -674,17 +674,17 @@ BOOL CLibraryFolder::OnFileDelete(CLibraryFile* pRemovingFile)
 			m_nVolume -= pFile->m_nSize;
 			m_pFiles.erase( it );
 			m_nUpdateCookie++;
-			return TRUE;
+			return true;
 		}
 	}
 
 	for ( const auto& entry : m_pFolders )
 	{
 		if ( entry.second->OnFileDelete( pRemovingFile ) )
-			return TRUE;
+			return true;
 	}
 
-	return FALSE;
+	return false;
 }
 
 void CLibraryFolder::OnFileRename(CLibraryFile* pFile)
@@ -703,7 +703,7 @@ void CLibraryFolder::OnFileRename(CLibraryFile* pFile)
 //////////////////////////////////////////////////////////////////////
 // CLibraryFolders maintain physical folder
 
-void CLibraryFolder::Maintain(BOOL /*bAdd*/)
+void CLibraryFolder::Maintain(bool /*bAdd*/)
 {
 	// Headless build: Windows Explorer desktop.ini customization is not applicable.
 }

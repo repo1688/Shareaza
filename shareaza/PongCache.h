@@ -12,7 +12,7 @@ public:
 	~CPongCache();
 
 	void		Clear();
-	BOOL		ClearIfOld();
+	bool		ClearIfOld();
 	CPongItem*	Add(CNeighbour* pNeighbour, in_addr* pAddress, uint16_t nPort, uint8_t nHops, uint32_t nFiles, uint32_t nVolume);
 	CPongItem*	Lookup(CNeighbour* pNotFrom, uint8_t nHops, std::list< CPongItem* >* pIgnore) const;
 	CPongItem*	Lookup(CNeighbour* pFrom) const;

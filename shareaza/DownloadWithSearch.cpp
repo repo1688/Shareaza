@@ -10,7 +10,7 @@
 // CDownloadWithSearch construction
 
 CDownloadWithSearch::CDownloadWithSearch()
-	: m_bUpdateSearch	( TRUE )
+	: m_bUpdateSearch	( true )
 	, m_tSearchTime		( 0 )
 	, m_tSearchCheck	( 0 )
 	, m_tLastED2KGlobal	( 0 )
@@ -29,9 +29,9 @@ CDownloadWithSearch::~CDownloadWithSearch()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithSearch find additional sources
 
-BOOL CDownloadWithSearch::FindMoreSources()
+bool CDownloadWithSearch::FindMoreSources()
 {
-	BOOL bSuccess = CDownloadWithTiger::FindMoreSources();
+	bool bSuccess = CDownloadWithTiger::FindMoreSources();
 	
 	if ( CanSearch() )
 	{
@@ -40,7 +40,7 @@ BOOL CDownloadWithSearch::FindMoreSources()
 		{
 			m_tSearchTime = tNow;
 			if ( IsSearching() ) m_pSearch->Stop();
-			bSuccess = TRUE;
+			bSuccess = true;
 		}
 	}
 	
@@ -64,7 +64,7 @@ void CDownloadWithSearch::RunSearch(uint64_t tNow)
 	}
 	else if ( tNow > m_tSearchCheck + 1000000ull )
 	{
-		BOOL bDataStarve = tNow > m_tReceived + (uint64_t)Settings.Downloads.StarveTimeout * 1000000ull;
+		bool bDataStarve = tNow > m_tReceived + (uint64_t)Settings.Downloads.StarveTimeout * 1000000ull;
 		
 		m_tSearchCheck = tNow;
 		
@@ -90,7 +90,7 @@ void CDownloadWithSearch::StartManualSearch()
 	m_pSearch->Start();
 }
 
-BOOL CDownloadWithSearch::IsSearching(int32_t* pPriority) const
+bool CDownloadWithSearch::IsSearching(int32_t* pPriority) const
 {
 	if ( m_pSearch )
 	{
@@ -116,21 +116,21 @@ void CDownloadWithSearch::StartAutomaticSearch()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithSearch check if we can actually search
 
-BOOL CDownloadWithSearch::CanSearch() const
+bool CDownloadWithSearch::CanSearch() const
 {
 	if ( IsMoving() || IsCompleted() )
-		return FALSE;
+		return false;
 
 	if ( Settings.Gnutella1.EnableToday && m_oSHA1 )
-		return TRUE;
+		return true;
 	if ( Settings.Gnutella2.EnableToday && HasHash() )
-		return TRUE;
+		return true;
 	if (  Settings.eDonkey.EnableToday && m_oED2K )
-		return TRUE;
+		return true;
 	if ( Settings.DC.EnableToday && m_oTiger )
-		return TRUE;
+		return true;
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -143,7 +143,7 @@ void CDownloadWithSearch::PrepareSearch()
 	else if ( ! m_bUpdateSearch )
 		// Search not changed
 		return;
-	m_bUpdateSearch = FALSE;
+	m_bUpdateSearch = false;
 
 	CQuerySearchPtr pSearch = m_pSearch->GetSearch();
 
@@ -164,21 +164,21 @@ void CDownloadWithSearch::PrepareSearch()
 	if ( m_oTiger )
 	{
 		pSearch->m_oTiger = m_oTiger;
-		m_pSearch->m_bAllowDC = TRUE;
+		m_pSearch->m_bAllowDC = true;
 	}
 	else
 	{
-		m_pSearch->m_bAllowDC = FALSE;
+		m_pSearch->m_bAllowDC = false;
 	}
 
 	if ( m_oED2K )
 	{
 		pSearch->m_oED2K = m_oED2K;
-		m_pSearch->m_bAllowED2K = TRUE;
+		m_pSearch->m_bAllowED2K = true;
 	}
 	else
 	{
-		m_pSearch->m_bAllowED2K = FALSE;
+		m_pSearch->m_bAllowED2K = false;
 	}
 
 	if ( m_oBTH )
@@ -191,17 +191,17 @@ void CDownloadWithSearch::PrepareSearch()
 		pSearch->m_oMD5 = m_oMD5;
 	}
 	
-	pSearch->m_bWantURL	= TRUE;
+	pSearch->m_bWantURL	= true;
 	pSearch->m_bWantDN	= m_sName.empty();
-	pSearch->m_bWantXML	= FALSE;
-	pSearch->m_bWantPFS	= TRUE;
-	pSearch->m_bWantCOM = FALSE;
+	pSearch->m_bWantXML	= false;
+	pSearch->m_bWantPFS	= true;
+	pSearch->m_bWantCOM = false;
 
 	if ( m_nSize == SIZE_UNKNOWN )
 	{
 		pSearch->m_nMinSize = 0;
 		pSearch->m_nMaxSize = SIZE_UNKNOWN;
-		pSearch->m_bWantDN	= TRUE;
+		pSearch->m_bWantDN	= true;
 	}
 	else
 	{
@@ -218,6 +218,6 @@ void CDownloadWithSearch::StopSearch()
 	if ( IsSearching() )
 	{
 		m_pSearch->Stop();
-		m_bUpdateSearch = TRUE;
+		m_bUpdateSearch = true;
 	}
 }

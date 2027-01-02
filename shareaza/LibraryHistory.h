@@ -21,19 +21,19 @@ public:
 		std::wstring			m_sPath;
 		Hashes::BtHash  m_oBTH;
 		uint32_t			m_tLastSeeded;
-		QWORD			m_nUploaded;
-		QWORD			m_nDownloaded;
+		uint64_t			m_nUploaded;
+		uint64_t			m_nDownloaded;
 	};
 
 	sTorrentDetails	LastSeededTorrent;		// Most recently seeded torrent (for home page button)
 	sTorrentDetails	LastCompletedTorrent;	// Most recently completed torrent that didn't reach 100% ratio
 
 	const std::list< CLibraryRecent* >& GetList() const { return m_pList; }
-	INT_PTR			GetCount() const;
+	intptr_t			GetCount() const;
 	void			Clear();
 
-	BOOL			Check(CLibraryRecent* pRecent, int32_t nScope = 0) const;
-    void			Add(const wchar_t* pszPath, const CDownload* pDownload = NULL);
+	bool			Check(CLibraryRecent* pRecent, int32_t nScope = 0) const;
+    void			Add(const wchar_t* pszPath, const CDownload* pDownload = nullptr);
 	void			Submit(CLibraryFile* pFile);
 	void			OnFileDelete(CLibraryFile* pFile);
 	void			ToXML(tinyxml2::XMLElement* pNode);
@@ -62,7 +62,7 @@ public:
 
 protected:
 	CLibraryRecent();
-	CLibraryRecent(const wchar_t* pszPath, const CDownload* pDownload = NULL);
+	CLibraryRecent(const wchar_t* pszPath, const CDownload* pDownload = nullptr);
 
 	void	RunVerify(CLibraryFile* pFile);
 	void	ToXML(tinyxml2::XMLElement* pNode) const;

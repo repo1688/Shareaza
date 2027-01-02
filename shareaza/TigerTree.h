@@ -30,28 +30,28 @@ public:
 		uint64_t data[ 3 ];
 	};
 
-	BOOL	GetRoot(uint8_t* pHash) const;
+	bool	GetRoot(uint8_t* pHash) const;
 	//void	Assume(CTigerTree* pSource);
 
 	void	BeginFile(uint32_t nHeight, uint64_t nLength);
 	void	AddToFile(const void* pInput, uint32_t nLength);
-	BOOL	FinishFile();
+	bool	FinishFile();
 
 	void	BeginBlockTest();
 	void	AddToTest(const void* pInput, uint32_t nLength);
-	BOOL	FinishBlockTest(uint32_t nBlock);
+	bool	FinishBlockTest(uint32_t nBlock);
 
 	// Extract hash tree (to free ppOutput use std::free)
-	BOOL	ToBytes(uint8_t** ppOutput, uint32_t* pnOutput, uint32_t nHeight = 0) const;
+	bool	ToBytes(uint8_t** ppOutput, uint32_t* pnOutput, uint32_t nHeight = 0) const;
 	// Extract first level of hash tree (to free ppOutput use std::free)
-	BOOL	ToBytesLevel1(uint8_t** ppOutput, uint32_t* pnOutput) const;
+	bool	ToBytesLevel1(uint8_t** ppOutput, uint32_t* pnOutput) const;
 	// Create hash tree from full tree data
-	BOOL	FromBytes(const uint8_t* pInput, uint32_t nInput, uint32_t nHeight, uint64_t nLength);
+	bool	FromBytes(const uint8_t* pInput, uint32_t nInput, uint32_t nHeight, uint64_t nLength);
 	// Create hash tree from first level of tree data
-	BOOL	FromBytesLevel1(const uint8_t* pInput, uint32_t nInput, uint64_t nLength);
+	bool	FromBytesLevel1(const uint8_t* pInput, uint32_t nInput, uint64_t nLength);
 
-	BOOL	IsAvailable() const;
-	BOOL	IsZeroBlock(uint32_t nBlock) const;
+	bool	IsAvailable() const;
+	bool	IsZeroBlock(uint32_t nBlock) const;
 	uint32_t	FindBlockCopy(uint32_t nBlock) const;
 	uint32_t	GetColor(uint32_t nBlock) const;
 	void	SetHeight(uint32_t nHeight);
@@ -77,8 +77,8 @@ private:
 	mutable std::recursive_mutex	m_pSection;
 
 	// Check hash tree integrity (rebuilding missed hashes if needed)
-	BOOL	CheckIntegrity() const;
+	bool	CheckIntegrity() const;
 	void	Collapse();
 	void	BlocksToNode();
-	static void	Tiger(const void* pInput, uint64_t nInput, uint64_t* pOutput, uint64_t* pInput1 = NULL, uint64_t* pInput2 = NULL);
+	static void	Tiger(const void* pInput, uint64_t nInput, uint64_t* pOutput, uint64_t* pInput1 = nullptr, uint64_t* pInput2 = nullptr);
 };

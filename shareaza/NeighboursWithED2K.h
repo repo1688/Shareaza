@@ -27,8 +27,8 @@ public:
 	void SendDonkeyDownload(const CDownloadWithTiger* pDownload); // Tell all the connected eDonkey2000 computers about pDownload
 
 	// Send eDonkey2000 packets
-	BOOL PushDonkey(uint32_t nClientID, const in_addr& pServerAddress, uint16_t nServerPort); // Send a callback request packet
-    BOOL FindDonkeySources(const Hashes::Ed2kHash& oED2K, in_addr* pServerAddress, uint16_t nServerPort);
+	bool PushDonkey(uint32_t nClientID, const in_addr& pServerAddress, uint16_t nServerPort); // Send a callback request packet
+    bool FindDonkeySources(const Hashes::Ed2kHash& oED2K, in_addr* pServerAddress, uint16_t nServerPort);
 
 // Classes that inherit from this one can get to protected members, but unrelated classes can't
 protected:

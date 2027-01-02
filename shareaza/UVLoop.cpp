@@ -90,7 +90,7 @@ void CUVLoop::Wakeup()
 
 void CUVLoop::Post(void (*pfn)(void*), void* pContext)
 {
-	if ( pfn == NULL )
+	if ( pfn == nullptr )
 		return;
 
 	UVTask task = { pfn, pContext };
@@ -103,7 +103,7 @@ void CUVLoop::Post(void (*pfn)(void*), void* pContext)
 
 void CUVLoop::RunInLoop(void (*pfn)(void*), void* pContext)
 {
-	if ( pfn == NULL )
+	if ( pfn == nullptr )
 		return;
 
 	if ( IsLoopThread() )
@@ -190,7 +190,7 @@ void CUVLoop::ThreadEntry()
 	uv_run( &m_loop, UV_RUN_DEFAULT );
 
 	// Force-close any handles left behind by late shutdown, then drain close callbacks.
-	uv_walk( &m_loop, CloseHandleIfOpen, NULL );
+	uv_walk( &m_loop, CloseHandleIfOpen, nullptr );
 	uv_run( &m_loop, UV_RUN_DEFAULT );
 
 	m_bReady.store( false );
@@ -200,7 +200,7 @@ void CUVLoop::ThreadEntry()
 void CUVLoop::CloseHandleIfOpen(uv_handle_t* handle, void* /*pContext*/)
 {
 	if ( ! uv_is_closing( handle ) )
-		uv_close( handle, NULL );
+		uv_close( handle, nullptr );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -218,7 +218,7 @@ CUVWakeup::~CUVWakeup()
 struct WatchContext
 {
 	CUVWakeup* pOwner;
-	SOCKET hSocket;
+	uv_os_sock_t hSocket;
 	CThreadImpl* pThread;
 	int nEvents;
 };
@@ -233,7 +233,7 @@ void CUVWakeup::WatchThunk(void* pContext)
 struct UnwatchContext
 {
 	CUVWakeup* pOwner;
-	SOCKET hSocket;
+	uv_os_sock_t hSocket;
 };
 
 void CUVWakeup::UnwatchThunk(void* pContext)
@@ -249,9 +249,9 @@ void CUVWakeup::ClearThunk(void* pContext)
 	pOwner->ClearOnLoop();
 }
 
-void CUVWakeup::Watch(SOCKET hSocket, CThreadImpl* pThread, int nEvents)
+void CUVWakeup::Watch(uv_os_sock_t hSocket, CThreadImpl* pThread, int nEvents)
 {
-	if ( hSocket == INVALID_SOCKET || ! UVLoop.IsRunning() )
+	if ( hSocket == static_cast< uv_os_sock_t >( -1 ) || ! UVLoop.IsRunning() )
 		return;
 
 	if ( UVLoop.IsLoopThread() )
@@ -265,9 +265,9 @@ void CUVWakeup::Watch(SOCKET hSocket, CThreadImpl* pThread, int nEvents)
 	}
 }
 
-void CUVWakeup::Unwatch(SOCKET hSocket)
+void CUVWakeup::Unwatch(uv_os_sock_t hSocket)
 {
-	if ( hSocket == INVALID_SOCKET || ! UVLoop.IsRunning() )
+	if ( hSocket == static_cast< uv_os_sock_t >( -1 ) || ! UVLoop.IsRunning() )
 		return;
 
 	if ( UVLoop.IsLoopThread() )
@@ -301,13 +301,13 @@ void CUVWakeup::ClearOnLoop()
 	for ( auto& [hSocket, entry] : m_entries )
 	{
 		uv_poll_stop( entry.poll );
-		entry.poll->data = NULL;
+		entry.poll->data = nullptr;
 		uv_close( reinterpret_cast< uv_handle_t* >( entry.poll ), OnClosed );
 	}
 	m_entries.clear();
 }
 
-void CUVWakeup::WatchOnLoop(SOCKET hSocket, CThreadImpl* pThread, int nEvents)
+void CUVWakeup::WatchOnLoop(uv_os_sock_t hSocket, CThreadImpl* pThread, int nEvents)
 {
 	if ( ! UVLoop.IsRunning() )
 		return;
@@ -334,10 +334,10 @@ void CUVWakeup::WatchOnLoop(SOCKET hSocket, CThreadImpl* pThread, int nEvents)
 	// std::unordered_map node references remain stable across rehashing.
 	poll->data = &inserted.first->second;
 	uv_poll_start( poll, nEvents, OnPoll );
-	poll = NULL;		// Ownership handed off to m_entries and libuv
+	poll = nullptr;		// Ownership handed off to m_entries and libuv
 }
 
-void CUVWakeup::UnwatchOnLoop(SOCKET hSocket)
+void CUVWakeup::UnwatchOnLoop(uv_os_sock_t hSocket)
 {
 	auto it = m_entries.find( hSocket );
 	if ( it == m_entries.end() )
@@ -345,7 +345,7 @@ void CUVWakeup::UnwatchOnLoop(SOCKET hSocket)
 
 	uv_poll_t* poll = it->second.poll;
 	m_entries.erase( it );
-	poll->data = NULL;
+	poll->data = nullptr;
 	uv_poll_stop( poll );
 	uv_close( reinterpret_cast< uv_handle_t* >( poll ), OnClosed );
 }

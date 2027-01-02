@@ -29,14 +29,14 @@ public:
 	uint32_t			m_nTryingCount;
 	uint32_t			m_nTryingNoSourcesCount;
 	bool			m_bClosing;
-	QWORD			m_nComplete;				// The last complete size of incomplete downloads
-	QWORD			m_nTotal;					// The last total size of incomplete downloads
+	uint64_t			m_nComplete;				// The last complete size of incomplete downloads
+	uint64_t			m_nTotal;					// The last total size of incomplete downloads
 	uint32_t			m_tDateAdded;				// The time file was added in the downloads
 
 private:
 	std::list< CDownload* >	m_pList;
 	// Phase 3: CMap<ULONG,ULONG,DWORD,DWORD> → std::unordered_map
-	std::unordered_map< ULONG, uint32_t > m_pHostLimits;
+	std::unordered_map< uint32_t, uint32_t > m_pHostLimits;
 	int32_t				m_nRunCookie;
 	uint64_t			m_tBandwidthLastCalc;		// The last time the bandwidth was calculated
 	bool			m_bAllowMoreDownloads;
@@ -44,29 +44,29 @@ private:
 
 // Operations
 public:
-	CDownload*	Add(BOOL bAddToHead = FALSE);
-	CDownload*	Add(CQueryHit* pHit, BOOL bAddToHead = FALSE);
-	CDownload*	Add(CMatchFile* pFile, BOOL bAddToHead = FALSE);
-	CDownload*	Add(const CShareazaURL& oURL, BOOL bAddToHead = FALSE, const wchar_t* pszTargetFolder = NULL);
+	CDownload*	Add(bool bAddToHead = false);
+	CDownload*	Add(CQueryHit* pHit, bool bAddToHead = false);
+	CDownload*	Add(CMatchFile* pFile, bool bAddToHead = false);
+	CDownload*	Add(const CShareazaURL& oURL, bool bAddToHead = false, const wchar_t* pszTargetFolder = nullptr);
 	void		Clear(bool bClosing = false);
 	void		CloseTransfers();
 
-	INT_PTR		GetCount(BOOL bActiveOnly = FALSE) const;
+	intptr_t		GetCount(bool bActiveOnly = false) const;
 	uint32_t		GetTryingCount(bool bTorrentsOnly = false, uint32_t nLimit = 0) const;
 	uint32_t		GetConnectingTransferCount(uint32_t nLimit = 0) const;
-	BOOL		Check(CDownloadSource* pSource) const;
-	BOOL		Move(CDownload* pDownload, int32_t nDelta);
-	BOOL		Reorder(CDownload* pDownload, CDownload* pBefore);
-	QWORD		GetAmountDownloadedFrom(in_addr* pAddress);
+	bool		Check(CDownloadSource* pSource) const;
+	bool		Move(CDownload* pDownload, int32_t nDelta);
+	bool		Reorder(CDownload* pDownload, CDownload* pBefore);
+	uint64_t		GetAmountDownloadedFrom(in_addr* pAddress);
 
 	CDownload*	FindBySDName(const std::wstring& sSDName) const;
 	CDownload*	FindByPath(const std::wstring& sPath) const;
-	CDownload*	FindByURN(const wchar_t* pszURN, BOOL bSharedOnly = FALSE) const;
-	CDownload*	FindBySHA1(const Hashes::Sha1Hash& oSHA1, BOOL bSharedOnly = FALSE) const;
-	CDownload*	FindByTiger(const Hashes::TigerHash& oTiger, BOOL bSharedOnly = FALSE) const;
-	CDownload*	FindByED2K(const Hashes::Ed2kHash& oED2K, BOOL bSharedOnly = FALSE) const;
-	CDownload*	FindByBTH(const Hashes::BtHash& oBTH, BOOL bSharedOnly = FALSE) const;
-	CDownload*	FindByMD5(const Hashes::Md5Hash& oMD5, BOOL bSharedOnly = FALSE) const;
+	CDownload*	FindByURN(const wchar_t* pszURN, bool bSharedOnly = false) const;
+	CDownload*	FindBySHA1(const Hashes::Sha1Hash& oSHA1, bool bSharedOnly = false) const;
+	CDownload*	FindByTiger(const Hashes::TigerHash& oTiger, bool bSharedOnly = false) const;
+	CDownload*	FindByED2K(const Hashes::Ed2kHash& oED2K, bool bSharedOnly = false) const;
+	CDownload*	FindByBTH(const Hashes::BtHash& oBTH, bool bSharedOnly = false) const;
+	CDownload*	FindByMD5(const Hashes::Md5Hash& oMD5, bool bSharedOnly = false) const;
 	CDownload*	FindBySID(uint32_t nSerID) const;
 	uint32_t		GetFreeSID();
 
@@ -74,9 +74,9 @@ public:
 	void		Load();
 	// Load specified .sd-file
 	CDownload*	Load(const std::wstring& strPath);
-	void		Save(BOOL bForce = TRUE);
+	void		Save(bool bForce = true);
 	void		OnRun();
-	BOOL		OnPush(const Hashes::Guid& oGUID, CConnection* pConnection);
+	bool		OnPush(const Hashes::Guid& oGUID, CConnection* pConnection);
 	bool		OnQueryHits(const CQueryHit* pHits);
 	// File was hashed and verified in the Library
 	void		OnVerify(const CLibraryFile* pFile, TRISTATE bVerified);
@@ -84,7 +84,7 @@ public:
 	// pszTarget == 0 - delete file; pszTarget == 1 - release file.
 	void		OnRename(const wchar_t* pszSource, const wchar_t* pszTarget);
 	void		SetPerHostLimit(in_addr* pAddress, uint32_t nLimit);
-	BOOL		IsSpaceAvailable(QWORD nVolume, int32_t nPath = dlPathNull);
+	bool		IsSpaceAvailable(uint64_t nVolume, int32_t nPath = dlPathNull);
 
 	void		UpdateAllows();
 	bool		AllowMoreDownloads() const;
@@ -93,11 +93,11 @@ public:
 	void		Remove(CDownload* pDownload);
 
 	const std::list< CDownload* >& GetList() const;
-	BOOL		Check(CDownload* pDownload) const;
+	bool		Check(CDownload* pDownload) const;
 private:
 //	DWORD		GetTransferCount() const;
 	uint32_t		GetBandwidth() const;
-	BOOL		OnDonkeyCallback(CEDClient* pClient, CDownloadSource* pExcept = NULL);
+	bool		OnDonkeyCallback(CEDClient* pClient, CDownloadSource* pExcept = nullptr);
 
 	CDownloads(const CDownloads&);
 };

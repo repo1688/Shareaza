@@ -42,9 +42,9 @@ void CXMLNode::Delete()
 
 {
 
-	if ( this == NULL ) return;
+	if ( this == nullptr ) return;
 
-	if ( m_pParent != NULL )
+	if ( m_pParent != nullptr )
 
 	{
 
@@ -98,7 +98,7 @@ CXMLElement* CXMLElement::AddElement(const wchar_t* pszName)
 
 	CXMLElement* pElement = new CXMLElement( this, pszName );
 
-	if ( ! pElement ) return NULL; // Out of memory
+	if ( ! pElement ) return nullptr; // Out of memory
 
 	m_pElements.push_back( pElement );
 
@@ -116,7 +116,7 @@ CXMLElement* CXMLElement::Clone(CXMLElement* pParent) const
 
 	CXMLElement* pClone = new CXMLElement( pParent, m_sName.c_str() );
 
-	if ( ! pClone ) return NULL; // Out of memory
+	if ( ! pClone ) return nullptr; // Out of memory
 
 	for ( auto pos = m_pAttributes.begin() ; pos != m_pAttributes.end() ; )
 
@@ -124,7 +124,7 @@ CXMLElement* CXMLElement::Clone(CXMLElement* pParent) const
 
 		CXMLAttribute* pAttribute = (pos++)->second->Clone( pClone );
 
-		if ( ! pAttribute ) return NULL; // Out of memory
+		if ( ! pAttribute ) return nullptr; // Out of memory
 
 		std::wstring strNameLC( pAttribute->m_sName );
 
@@ -246,7 +246,7 @@ void CXMLElement::DeleteAllAttributes()
 
 // CXMLElement to string
 
-std::wstring CXMLElement::ToString(BOOL bHeader, BOOL bNewline, BOOL bEncoding, TRISTATE bSnadalone) const
+std::wstring CXMLElement::ToString(bool bHeader, bool bNewline, bool bEncoding, TRISTATE bSnadalone) const
 
 {
 
@@ -286,7 +286,7 @@ std::wstring CXMLElement::ToString(BOOL bHeader, BOOL bNewline, BOOL bEncoding, 
 
 }
 
-void CXMLElement::ToString(std::wstring& strXML, BOOL bNewline) const
+void CXMLElement::ToString(std::wstring& strXML, bool bNewline) const
 
 {
 
@@ -594,11 +594,11 @@ static void BuildElementTree(const tinyxml2::XMLElement* pSrc, CXMLElement* pDst
 
 }
 
-CXMLElement* CXMLElement::FromString(const wchar_t* pszXML, BOOL bHeader, std::wstring* pEncoding)
+CXMLElement* CXMLElement::FromString(const wchar_t* pszXML, bool bHeader, std::wstring* pEncoding)
 
 {
 
-	CXMLElement* pElement = NULL;
+	CXMLElement* pElement = nullptr;
 
 	try
 
@@ -612,17 +612,17 @@ CXMLElement* CXMLElement::FromString(const wchar_t* pszXML, BOOL bHeader, std::w
 
 		if ( oDocument.Parse( sUTF8.c_str(), sUTF8.length() ) != tinyxml2::XML_SUCCESS )
 
-			return NULL;
+			return nullptr;
 
 		// 声明必须是文档首个节点，与原解析器一致
 
 		const tinyxml2::XMLNode* pFirst = oDocument.FirstChild();
 
-		const tinyxml2::XMLDeclaration* pDeclaration = pFirst ? pFirst->ToDeclaration() : NULL;
+		const tinyxml2::XMLDeclaration* pDeclaration = pFirst ? pFirst->ToDeclaration() : nullptr;
 
-		if ( bHeader && pDeclaration == NULL )
+		if ( bHeader && pDeclaration == nullptr )
 
-			return NULL;
+			return nullptr;
 
 		if ( pEncoding && pDeclaration && pDeclaration->Value() )
 
@@ -650,9 +650,9 @@ CXMLElement* CXMLElement::FromString(const wchar_t* pszXML, BOOL bHeader, std::w
 
 		const tinyxml2::XMLElement* pRoot = oDocument.RootElement();
 
-		if ( pRoot == NULL )
+		if ( pRoot == nullptr )
 
-			return NULL;
+			return nullptr;
 
 		pElement = new CXMLElement();
 
@@ -670,7 +670,7 @@ CXMLElement* CXMLElement::FromString(const wchar_t* pszXML, BOOL bHeader, std::w
 
 		delete pElement;
 
-		return NULL;
+		return nullptr;
 
 	}
 
@@ -680,7 +680,7 @@ CXMLElement* CXMLElement::FromString(const wchar_t* pszXML, BOOL bHeader, std::w
 
 		delete pElement;
 
-		return NULL;
+		return nullptr;
 
 	}
 
@@ -690,7 +690,7 @@ CXMLElement* CXMLElement::FromString(const wchar_t* pszXML, BOOL bHeader, std::w
 
 // CXMLElement from bytes
 
-CXMLElement* CXMLElement::FromBytes(uint8_t* pByte, uint32_t nByte, BOOL bHeader)
+CXMLElement* CXMLElement::FromBytes(uint8_t* pByte, uint32_t nByte, bool bHeader)
 
 {
 
@@ -760,14 +760,14 @@ CXMLElement* CXMLElement::FromBytes(uint8_t* pByte, uint32_t nByte, BOOL bHeader
 
 // CXMLElement from file
 
-CXMLElement* CXMLElement::FromFile(const wchar_t* pszPath, BOOL bHeader)
+CXMLElement* CXMLElement::FromFile(const wchar_t* pszPath, bool bHeader)
 
 {
 
 	uv_file hFile;
 	{ uv_fs_t oFs119 = {}; hFile = uv_fs_open( nullptr, &oFs119, RazaUtf16ToUtf8( pszPath ).c_str(), UV_FS_O_RDONLY, 0, nullptr ); uv_fs_req_cleanup( &oFs119 ); }
 
-	if ( hFile == -1 ) return NULL;
+	if ( hFile == -1 ) return nullptr;
 
 	CXMLElement* pXML = FromFile( hFile, bHeader );
 
@@ -777,14 +777,14 @@ CXMLElement* CXMLElement::FromFile(const wchar_t* pszPath, BOOL bHeader)
 
 }
 
-CXMLElement* CXMLElement::FromFile(uv_file hFile, BOOL bHeader)
+CXMLElement* CXMLElement::FromFile(uv_file hFile, bool bHeader)
 
 {
 
 	int64_t nSize;
 	{ uv_fs_t oFs121 = {}; const int nRes121 = uv_fs_fstat( nullptr, &oFs121, hFile, nullptr ); nSize = nRes121 < 0 ? -1 : static_cast< int64_t >( oFs121.statbuf.st_size ); uv_fs_req_cleanup( &oFs121 ); }
 
-	if ( nSize < 0 || nSize > 4096*1024 ) return FALSE;
+	if ( nSize < 0 || nSize > 4096*1024 ) return nullptr;
 
 	uint32_t nByte = static_cast< uint32_t >( nSize );
 
@@ -793,7 +793,7 @@ CXMLElement* CXMLElement::FromFile(uv_file hFile, BOOL bHeader)
 	int64_t nRead;
 	{ uv_fs_t oFs122 = {}; uv_buf_t oBuf122 = uv_buf_init( reinterpret_cast< char* >( pByte.data() ), static_cast< unsigned int >( nByte ) ); nRead = ( (hFile) < 0 || (nByte) == 0 ) ? -1 : uv_fs_read( nullptr, &oFs122, hFile, &oBuf122, 1, -1, nullptr ); uv_fs_req_cleanup( &oFs122 ); }
 
-	if ( nRead < 0 ) return FALSE;
+	if ( nRead < 0 ) return nullptr;
 
 	return FromBytes( pByte.data(), static_cast< uint32_t >( nRead ), bHeader );
 
@@ -803,21 +803,21 @@ CXMLElement* CXMLElement::FromFile(uv_file hFile, BOOL bHeader)
 
 // CXMLElement equality
 
-BOOL CXMLElement::Equals(const CXMLElement* pXML) const
+bool CXMLElement::Equals(const CXMLElement* pXML) const
 
 {
 
-	if ( this == NULL || pXML == NULL ) return FALSE;
+	if ( this == nullptr || pXML == nullptr ) return false;
 
-	if ( pXML == this ) return TRUE;
+	if ( pXML == this ) return true;
 
-	if ( RazaStrICmp( m_sName.c_str(), pXML->m_sName.c_str() ) != 0 ) return FALSE;
+	if ( RazaStrICmp( m_sName.c_str(), pXML->m_sName.c_str() ) != 0 ) return false;
 
-	if ( m_sValue != pXML->m_sValue ) return FALSE;
+	if ( m_sValue != pXML->m_sValue ) return false;
 
-	if ( GetAttributeCount() != pXML->GetAttributeCount() ) return FALSE;
+	if ( GetAttributeCount() != pXML->GetAttributeCount() ) return false;
 
-	if ( GetElementCount() != pXML->GetElementCount() ) return FALSE;
+	if ( GetElementCount() != pXML->GetElementCount() ) return false;
 
 	for ( auto pos = m_pAttributes.begin() ; pos != m_pAttributes.end() ; )
 
@@ -827,9 +827,9 @@ BOOL CXMLElement::Equals(const CXMLElement* pXML) const
 
 		const CXMLAttribute* pAttribute2 = pXML->GetAttribute( pAttribute1->m_sName.c_str() );
 
-		if ( pAttribute2 == NULL ) return FALSE;
+		if ( pAttribute2 == nullptr ) return false;
 
-		if ( ! pAttribute1->Equals( pAttribute2 ) ) return FALSE;
+		if ( ! pAttribute1->Equals( pAttribute2 ) ) return false;
 
 	}
 
@@ -845,13 +845,13 @@ BOOL CXMLElement::Equals(const CXMLElement* pXML) const
 
 		const CXMLElement* pElement2 = *pos2++;
 
-		if ( pElement1 == NULL || pElement2 == NULL ) return FALSE;
+		if ( pElement1 == nullptr || pElement2 == nullptr ) return false;
 
-		if ( ! pElement1->Equals( pElement2 ) ) return FALSE;
+		if ( ! pElement1->Equals( pElement2 ) ) return false;
 
 	}
 
-	return TRUE;
+	return true;
 
 }
 
@@ -859,29 +859,41 @@ BOOL CXMLElement::Equals(const CXMLElement* pXML) const
 
 // CXMLElement Metadata merge
 
-BOOL CXMLElement::Merge(const CXMLElement* pInput, BOOL bOverwrite)
+bool CXMLElement::Merge(const CXMLElement* pInput, bool bOverwrite)
 
 {
 
-	if ( ! this || ! pInput ) return FALSE;
+	if ( ! this || ! pInput ) return false;
 
-	if ( this == pInput ) return TRUE;
+	if ( this == pInput ) return true;
 
-	TRACE( "Merging   XML: %s\n", AnsiEncode(ToString( FALSE, FALSE ).c_str()).c_str() );
+	#ifndef NDEBUG
+	fprintf( stderr, "Merging   XML: %s\n", AnsiEncode(ToString( false, false ).c_str()).c_str() );
+	#else
+	;
+	#endif
 
-	TRACE( "      and XML: %s\n", AnsiEncode(pInput->ToString( FALSE, FALSE ).c_str()).c_str() );
+	#ifndef NDEBUG
+	fprintf( stderr, "      and XML: %s\n", AnsiEncode(pInput->ToString( false, false ).c_str()).c_str() );
+	#else
+	;
+	#endif
 
 	if ( RazaStrICmp( m_sName.c_str(), pInput->m_sName.c_str() ) != 0 )
 
 	{
 
-		TRACE( "Failed to merge XML due different schemes \"%s\" and \"%s\".\n", AnsiEncode(m_sName.c_str()).c_str(), AnsiEncode(pInput->m_sName.c_str()).c_str() );
+		#ifndef NDEBUG
+		fprintf( stderr, "Failed to merge XML due different schemes \"%s\" and \"%s\".\n", AnsiEncode(m_sName.c_str()).c_str(), AnsiEncode(pInput->m_sName.c_str()).c_str() );
+		#else
+		;
+		#endif
 
-		return FALSE;
+		return false;
 
 	}
 
-	BOOL bChanged = FALSE;
+	bool bChanged = false;
 
 	for ( auto pos = pInput->GetElements().begin() ; pos != pInput->GetElements().end() ; )
 
@@ -891,13 +903,13 @@ BOOL CXMLElement::Merge(const CXMLElement* pInput, BOOL bOverwrite)
 
 		CXMLElement* pTarget	= GetElementByName( pElement->m_sName.c_str() );
 
-		if ( pTarget == NULL )
+		if ( pTarget == nullptr )
 
 		{
 
 			AddElement( pElement->Clone() );
 
-			bChanged = TRUE;
+			bChanged = true;
 
 		}
 
@@ -905,7 +917,7 @@ BOOL CXMLElement::Merge(const CXMLElement* pInput, BOOL bOverwrite)
 
 		{
 
-			bChanged = TRUE;
+			bChanged = true;
 
 		}
 
@@ -919,13 +931,13 @@ BOOL CXMLElement::Merge(const CXMLElement* pInput, BOOL bOverwrite)
 
 		CXMLAttribute* pTarget		= GetAttribute( pAttribute->m_sName.c_str() );
 
-		if ( pTarget == NULL )
+		if ( pTarget == nullptr )
 
 		{
 
 			AddAttribute( pAttribute->Clone() );
 
-			bChanged = TRUE;
+			bChanged = true;
 
 		}
 
@@ -935,7 +947,7 @@ BOOL CXMLElement::Merge(const CXMLElement* pInput, BOOL bOverwrite)
 
 			pTarget->SetValue( pAttribute->GetValue() );
 
-			bChanged = TRUE;
+			bChanged = true;
 
 		}
 
@@ -945,7 +957,11 @@ BOOL CXMLElement::Merge(const CXMLElement* pInput, BOOL bOverwrite)
 
 	{
 
-		TRACE( "resulting XML: %s\n", AnsiEncode(ToString( FALSE, FALSE ).c_str()).c_str() );
+		#ifndef NDEBUG
+		fprintf( stderr, "resulting XML: %s\n", AnsiEncode(ToString( false, false ).c_str()).c_str() );
+		#else
+		;
+		#endif
 
 	}
 
@@ -953,7 +969,11 @@ BOOL CXMLElement::Merge(const CXMLElement* pInput, BOOL bOverwrite)
 
 	{
 
-		TRACE( "resulting XML not changed.\n" );
+		#ifndef NDEBUG
+		fprintf( stderr, "resulting XML not changed.\n" );
+		#else
+		;
+		#endif
 
 	}
 
@@ -1051,7 +1071,7 @@ CXMLAttribute* CXMLElement::AddAttribute(const wchar_t* pszName, const wchar_t* 
 
 		if ( ! pAttribute )
 
-			return NULL;
+			return nullptr;
 
 		std::wstring strNameLC( pszName );
 
@@ -1091,7 +1111,7 @@ CXMLAttribute* CXMLElement::AddAttribute(CXMLAttribute* pAttribute)
 
 {
 
-	if ( pAttribute->m_pParent ) return NULL;
+	if ( pAttribute->m_pParent ) return nullptr;
 
 	std::wstring strNameLC( pAttribute->m_sName );
 
@@ -1123,7 +1143,7 @@ CXMLAttribute* CXMLAttribute::Clone(CXMLElement* pParent) const
 
 	CXMLAttribute* pClone = new CXMLAttribute( pParent, m_sName.c_str() );
 
-	if ( ! pClone ) return NULL; // Out of memory
+	if ( ! pClone ) return nullptr; // Out of memory
 
 	assert( pClone->m_sName.length() );
 
@@ -1149,19 +1169,19 @@ void CXMLAttribute::ToString(std::wstring& strXML) const
 
 // CXMLAttribute equality
 
-BOOL CXMLAttribute::Equals(const CXMLAttribute* pXML) const
+bool CXMLAttribute::Equals(const CXMLAttribute* pXML) const
 
 {
 
-	if ( this == NULL || pXML == NULL ) return FALSE;
+	if ( this == nullptr || pXML == nullptr ) return false;
 
-	if ( pXML == this ) return TRUE;
+	if ( pXML == this ) return true;
 
-	if ( RazaStrICmp( m_sName.c_str(), pXML->m_sName.c_str() ) != 0 ) return FALSE;
+	if ( RazaStrICmp( m_sName.c_str(), pXML->m_sName.c_str() ) != 0 ) return false;
 
-	if ( m_sValue != pXML->m_sValue ) return FALSE;
+	if ( m_sValue != pXML->m_sValue ) return false;
 
-	return TRUE;
+	return true;
 
 }
 
@@ -1181,13 +1201,13 @@ tinyxml2::XMLDocument* LoadXMLDocument(const std::wstring& sPath)
 
 	if ( pXmlDoc->LoadFile( Conv::Utf8( sPath ).c_str() ) != tinyxml2::XML_SUCCESS ||
 
-		pXmlDoc->RootElement() == NULL )
+		pXmlDoc->RootElement() == nullptr )
 
 	{
 
 		delete pXmlDoc;
 
-		return NULL;
+		return nullptr;
 
 	}
 
@@ -1199,7 +1219,7 @@ bool SaveXMLDocument(tinyxml2::XMLDocument& oDoc, const std::wstring& sPath)
 
 {
 
-	tinyxml2::XMLPrinter oPrinter( NULL, false, 0 );
+	tinyxml2::XMLPrinter oPrinter( nullptr, false, 0 );
 
 	oDoc.Print( &oPrinter );
 
@@ -1228,7 +1248,7 @@ bool SaveXMLDocument(tinyxml2::XMLDocument& oDoc, const std::wstring& sPath)
 
 	{ uv_fs_t oFs124 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs124, hFile, nullptr ); uv_fs_req_cleanup( &oFs124 ); } }
 
-	const BOOL bOk = ( nWritten == static_cast< int64_t >( nXmlSize ) );
+	const bool bOk = ( nWritten == static_cast< int64_t >( nXmlSize ) );
 
 	return bOk;
 

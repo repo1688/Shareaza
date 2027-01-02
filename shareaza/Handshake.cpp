@@ -21,7 +21,7 @@
 // CHandshake construction
 
 CHandshake::CHandshake()
-	: m_bPushing( FALSE )
+	: m_bPushing( false )
 	, m_nIndex	( 0 )
 {
 	// Set pointers so the input and output bandwidth limits are read from the DWORD in settings
@@ -31,8 +31,8 @@ CHandshake::CHandshake()
 // Called when a remote computer wants to connect to us
 // Make a new CHanshake object given a socket, and a MFC sockaddr_in structure which contains an IP address and port number
 // Uses AcceptFrom to make a new object with this socket and ip address
-CHandshake::CHandshake(SOCKET hSocket, sockaddr_in* pHost)
-	: m_bPushing( FALSE )
+CHandshake::CHandshake(uv_os_sock_t hSocket, sockaddr_in* pHost)
+	: m_bPushing( false )
 	, m_nIndex	( 0 )
 {
 	// Call CConnection::AcceptFrom to setup this object with the socket and
@@ -44,8 +44,8 @@ CHandshake::CHandshake(SOCKET hSocket, sockaddr_in* pHost)
 	// Record that the program accepted this connection
 }
 
-CHandshake::CHandshake(SOCKET hSocket, sockaddr_in6* pHost)
-	: m_bPushing( FALSE )
+CHandshake::CHandshake(uv_os_sock_t hSocket, sockaddr_in6* pHost)
+	: m_bPushing( false )
 	, m_nIndex	( 0 )
 {
 	// Call CConnection::AcceptFrom to setup this object with the socket and
@@ -84,42 +84,42 @@ CHandshake::~CHandshake()
 // Open a connection to a new remote computer
 // Takes the IP address and port number of the remote computer, as well as the index (do)
 // Connects this socket to the new computer, but does not make any communications yet
-BOOL CHandshake::Push(in_addr* pAddress, uint16_t nPort, uint32_t nIndex)
+bool CHandshake::Push(in_addr* pAddress, uint16_t nPort, uint32_t nIndex)
 {
 	// Report we are about to push open a connection to the given IP address and port number now
 
 	// Connect the socket in this CHandshake object to the IP address and port number the method got passed
-	if ( ! ConnectTo( pAddress, nPort ) ) return FALSE; // If the connection was not made, leave now
+	if ( ! ConnectTo( pAddress, nPort ) ) return false; // If the connection was not made, leave now
 
 	// libuv-backed readiness for push connection
 	UVWakeup.Watch( m_hSocket, &Handshakes, UV_READABLE | UV_WRITABLE );
 
 	// Record the push in the member variables
-	m_bPushing		= TRUE;				// We connected to this computer as part of a push
+	m_bPushing		= true;				// We connected to this computer as part of a push
 	m_tConnected	= uv_hrtime();	// Record that we connected right now
 	m_nIndex		= nIndex;			// Copy the given index number into this object (do)
 
 	// Report success
-	return TRUE;
+	return true;
 }
 
-BOOL CHandshake::Push(in6_addr* pAddress, uint16_t nPort, uint32_t nIndex)
+bool CHandshake::Push(in6_addr* pAddress, uint16_t nPort, uint32_t nIndex)
 {
 	// Report we are about to push open a connection to the given IP address and port number now
 
 	// Connect the socket in this CHandshake object to the IP address and port number the method got passed
-	if ( ! ConnectTo( pAddress, nPort ) ) return FALSE; // If the connection was not made, leave now
+	if ( ! ConnectTo( pAddress, nPort ) ) return false; // If the connection was not made, leave now
 
 	// libuv-backed readiness for push connection
 	UVWakeup.Watch( m_hSocket, &Handshakes, UV_READABLE | UV_WRITABLE );
 
 	// Record the push in the member variables
-	m_bPushing		= TRUE;				// We connected to this computer as part of a push
+	m_bPushing		= true;				// We connected to this computer as part of a push
 	m_tConnected	= uv_hrtime();	// Record that we connected right now
 	m_nIndex		= nIndex;			// Copy the given index number into this object (do)
 
 	// Report success
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -127,24 +127,24 @@ BOOL CHandshake::Push(in6_addr* pAddress, uint16_t nPort, uint32_t nIndex)
 
 // Determine the handshake has been going on for too long
 // Returns true or false
-BOOL CHandshake::OnRun()
+bool CHandshake::OnRun()
 {
 	// If we've been connected for longer than the handshake timeout from settings
 	if ( uv_hrtime() - m_tConnected > (uint64_t)Settings.Connection.TimeoutHandshake * 1000000ull )
 	{
 		// Report this, and return false
-		return FALSE;
+		return false;
 	}
 
 	// We still have time for the handshake
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CHandshake connection events
 
 // Send the remote computer our client index and guid in a header like "GIV index:guid/"
-BOOL CHandshake::OnConnected()
+bool CHandshake::OnConnected()
 {
 	CConnection::OnConnected();
 
@@ -166,7 +166,7 @@ BOOL CHandshake::OnConnected()
 
 	OnWrite();
 
-	return TRUE;
+	return true;
 }
 
 // If we connected to the remote computer as part of a push, record that we couldn't connect to do the upload
@@ -184,16 +184,16 @@ void CHandshake::OnDropped()
 
 // Reads the first few bytes from the other computer to figure out what it wants
 // Returns true if it needs more information, false if it's done
-BOOL CHandshake::OnRead()
+bool CHandshake::OnRead()
 {
 	if ( ! CConnection::OnRead() )
-		return FALSE;
+		return false;
 
 	uint32_t nLength = GetInputLength();
 
 	if ( nLength < 3 )
 		// Not enough information yet, leave now returning true
-		return TRUE;
+		return true;
 
 	// Determine if the remote computer has sent an eDonkey2000 hello packet
 	if ( nLength >= 7							&& // 7 or more bytes have arrived
@@ -223,10 +223,10 @@ BOOL CHandshake::OnRead()
 
 	// Read the first header line
 	std::wstring strLine;
-	if ( ! Read( strLine, TRUE ) ) // Read characters until \n, returning false if there is no \n
+	if ( ! Read( strLine, true ) ) // Read characters until \n, returning false if there is no \n
 	{
 		// The remote computer hasn't sent a \n yet, if there are more than 2048 bytes in the first line, abort
-		return ( GetInputLength() < 2048 ) ? TRUE : FALSE; // Return false to signal we are done sorting the handshake
+		return ( GetInputLength() < 2048 ) ? true : false; // Return false to signal we are done sorting the handshake
 	}
 
 	// The first line the remote computer sent was blank
@@ -234,7 +234,7 @@ BOOL CHandshake::OnRead()
 	{
 		// Eat blank lines, just read the next line into strLine and return true
 		Read( strLine ); // But strLine is never used? (do)
-		return TRUE; // Keep trying to sort the handshake
+		return true; // Keep trying to sort the handshake
 	}
 
 	if ( StartsWith( "GNUTELLA" ) )
@@ -268,7 +268,7 @@ BOOL CHandshake::OnRead()
 	}
 
 	// Return false to indicate that we are done sorting the handshake
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -277,19 +277,19 @@ BOOL CHandshake::OnRead()
 // When the first thing a remote computer says is a Gnutella2 "PUSH", this method gets called
 // Checks if a child window recognizes the guid
 // Returns true or false
-BOOL CHandshake::OnAcceptPush()
+bool CHandshake::OnAcceptPush()
 {
 	// The first line should be like "PUSH guid:GUIDinHEXguidINhexGUIDinHEXguidI", which has 10 characters before the 32 for the guid
 	std::wstring strLine;
 	if ( ! Read( strLine ) )
-		return TRUE;
+		return true;
 
 	if ( strLine.length() != 10 + 32 )
 	{
 		Write( "GNUTELLA/0.6 503 Bad push\r\n\r\n" );
 		LogOutgoing();
 		DelayClose( L"Received a faulty push connection from %s, closing connection." );
-		return TRUE;
+		return true;
 	}
 
 	// Read the 16 hexadecimal digits of the GUID, copying it into pGUID
@@ -302,7 +302,7 @@ BOOL CHandshake::OnAcceptPush()
 			Write( "GNUTELLA/0.6 503 Bad push\r\n\r\n" );
 			LogOutgoing();
 			DelayClose( L"Received a faulty push connection from %s, closing connection." );
-			return TRUE;
+			return true;
 		}
 		oGUID[ nByte ] = (uint8_t)nValue;
 	}
@@ -310,12 +310,12 @@ BOOL CHandshake::OnAcceptPush()
 
 	// If a child window recognizes the GUID, accept the push
 	if ( Network.OnPush( oGUID, this ) )
-		return FALSE;
+		return false;
 
 	Write( "GNUTELLA/0.6 503 Unknown push\r\n\r\n" );
 	LogOutgoing();
 	DelayClose( L"Received an unnecessary push connection from %s." );
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -324,12 +324,12 @@ BOOL CHandshake::OnAcceptPush()
 // If the first thing the remote computer says to us is a Gnutella "GIV ", this method gets called
 // Checks if a child window recognizes the guid
 // Returns true or false
-BOOL CHandshake::OnAcceptGive()
+bool CHandshake::OnAcceptGive()
 {
 	// The first line should be like "GIV 124:d51dff817f895598ff0065537c09d503/my%20song.mp3"
 	std::wstring strLine;
 	if ( ! Read( strLine ) ) 
-		return TRUE;
+		return true;
 
 	// If there is a slash in the line
 	std::wstring strClient, strFile;
@@ -358,7 +358,7 @@ BOOL CHandshake::OnAcceptGive()
 		Write( "GNUTELLA/0.6 503 Bad push\r\n\r\n" );
 		LogOutgoing();
 		DelayClose( L"Received a faulty push connection from %s, closing connection." );
-		return TRUE;
+		return true;
 	}
 
 	// The client id text is a 16-byte guid written in 32 characters with text like "00" through "ff" for each byte, read it into pClientID
@@ -371,7 +371,7 @@ BOOL CHandshake::OnAcceptGive()
 			Write( "GNUTELLA/0.6 503 Bad push\r\n\r\n" );
 			LogOutgoing();
 			DelayClose( L"Received a faulty push connection from %s, closing connection." );
-			return TRUE;
+			return true;
 		}
 		oGUID[ nByte ] = (uint8_t)nPos;
 	}
@@ -379,10 +379,10 @@ BOOL CHandshake::OnAcceptGive()
 
 	// If a child window recognizes this guid, return true
 	if ( Network.OnPush( oGUID, this ) )
-		return FALSE;
+		return false;
 
 	Write( "GNUTELLA/0.6 503 Unknown push\r\n\r\n" );
 	LogOutgoing();
 	DelayClose( L"Received an unnecessary push connection from %s." );
-	return TRUE;
+	return true;
 }

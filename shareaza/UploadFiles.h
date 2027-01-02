@@ -29,12 +29,12 @@ public:
 public:
 	const std::list< CUploadFile* >& GetList() const { return m_pList; }
 	
-	inline INT_PTR GetCount() const
+	inline intptr_t GetCount() const
 	{
 		return m_pList.size();
 	}
 
-	inline BOOL Check(CUploadFile* pFile) const
+	inline bool Check(CUploadFile* pFile) const
 	{
 		return std::find( m_pList.begin(), m_pList.end(), pFile ) != m_pList.end();
 	}

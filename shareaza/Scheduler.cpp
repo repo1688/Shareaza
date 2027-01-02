@@ -60,7 +60,7 @@ void CScheduler::Execute(const std::wstring& sTaskData)
 			( ( ( (uint64_t)Settings.Connection.OutSpeed *
 				( 100 - Settings.Uploads.FreeBandwidthFactor ) ) / 100 ) / Bytes ) * Kilobits,
 			(uint64_t)0xffffffffu );
-		if ( ! Network.IsConnected() ) Network.Connect( TRUE );
+		if ( ! Network.IsConnected() ) Network.Connect( true );
 		break;
 
 	case BANDWIDTH_REDUCEDSPEED:
@@ -85,7 +85,7 @@ void CScheduler::Execute(const std::wstring& sTaskData)
 				( ( (uint64_t)Settings.Connection.OutSpeed * Kilobits / Bytes ) * nLimitUp   ) / 100,
 				(uint64_t)0xffffffffu );
 		}
-		if ( ! Network.IsConnected() ) Network.Connect( TRUE );
+		if ( ! Network.IsConnected() ) Network.Connect( true );
 		break;
 
 	case BANDWIDTH_STOP:

@@ -16,7 +16,7 @@ CQueryHashMaster QueryHashMaster;
 
 CQueryHashMaster::CQueryHashMaster()
 	: m_nPerGroup	( 0 )
-	, m_bValid		( FALSE )
+	, m_bValid		( false )
 {
 }
 
@@ -33,7 +33,7 @@ void CQueryHashMaster::Create()
 	CQueryHashTable::Create();
 
 	m_nPerGroup			= 250;
-	m_bValid			= FALSE;
+	m_bValid			= false;
 	m_bLive				= false;
 	m_nCookie			= 0;
 }
@@ -45,7 +45,7 @@ void CQueryHashMaster::Add(CQueryHashTable* pTable)
 {
 	assert( m_nPerGroup > 0 );
 	assert( pTable->m_nHash > 0 );
-	assert( pTable->m_pGroup == NULL );
+	assert( pTable->m_pGroup == nullptr );
 
 	for ( CQueryHashGroup* pGroup : m_pGroups )
 	{
@@ -54,7 +54,7 @@ void CQueryHashMaster::Add(CQueryHashTable* pTable)
 			 pGroup->GetCount() < m_nPerGroup )
 		{
 			pGroup->Add( pTable );
-			m_bValid = FALSE;
+			m_bValid = false;
 			return;
 		}
 	}
@@ -62,7 +62,7 @@ void CQueryHashMaster::Add(CQueryHashTable* pTable)
 	CQueryHashGroup* pGroup = new CQueryHashGroup( pTable->m_nHash );
 	m_pGroups.push_back( pGroup );
 	pGroup->Add( pTable );
-	m_bValid = FALSE;
+	m_bValid = false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -70,7 +70,7 @@ void CQueryHashMaster::Add(CQueryHashTable* pTable)
 
 void CQueryHashMaster::Remove(CQueryHashTable* pTable)
 {
-	if ( pTable->m_pGroup == NULL ) return;
+	if ( pTable->m_pGroup == nullptr ) return;
 
 	CQueryHashGroup* pGroup = pTable->m_pGroup;
 	pGroup->Remove( pTable );
@@ -83,7 +83,7 @@ void CQueryHashMaster::Remove(CQueryHashTable* pTable)
 		delete pGroup;
 	}
 
-	m_bValid = FALSE;
+	m_bValid = false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -133,7 +133,7 @@ void CQueryHashMaster::Build()
  		}
 	}
 
-	m_bValid	= TRUE;
+	m_bValid	= true;
 	m_bLive		= true;
 	m_nCookie	= tNow;
 }

@@ -20,7 +20,7 @@ class CHttpRequest;
 
 typedef struct
 {
-	QWORD		connection_id;	// Must be initialized to 0x41727101980 in network byte order. This will identify the protocol.
+	uint64_t		connection_id;	// Must be initialized to 0x41727101980 in network byte order. This will identify the protocol.
 	uint32_t		action;			// Action. in this case, 0 for connecting. See actions.
 	uint32_t		transaction_id;	// Randomized by client.
 } bt_udp_connecting_request_t;
@@ -29,7 +29,7 @@ typedef struct
 {
 	uint32_t		action;			// Describes the type of packet, in this case it should be 0, for connect. If 3 (for error) see errors.
 	uint32_t		transaction_id;	// Must match the transaction_id sent from the client.
-	QWORD		connection_id;	// A connection id, this is used when further information is exchanged with the tracker, to identify you. This connection id can be reused for multiple requests, but if it's cached for too long, it will not be valid anymore.
+	uint64_t		connection_id;	// A connection id, this is used when further information is exchanged with the tracker, to identify you. This connection id can be reused for multiple requests, but if it's cached for too long, it will not be valid anymore.
 } bt_udp_connecting_response_t;
 
 typedef struct
@@ -43,14 +43,14 @@ typedef struct
 
 typedef struct
 {
-	QWORD		connection_id;	// The connection id acquired from establishing the connection.
+	uint64_t		connection_id;	// The connection id acquired from establishing the connection.
 	uint32_t		action;			// Action. in this case, 1 for announce. See actions.
 	uint32_t		transaction_id;	// Randomized by client.
 	uint8_t		info_hash[20];	// The info-hash of the torrent you want announce yourself in.
 	uint8_t		peer_id[20];	// Your peer id.
-	QWORD		downloaded;		// The number of byte you've downloaded in this session.
-	QWORD		left;			// The number of bytes you have left to download until you're finished.
-	QWORD		uploaded;		// The number of bytes you have uploaded in this session.
+	uint64_t		downloaded;		// The number of byte you've downloaded in this session.
+	uint64_t		left;			// The number of bytes you have left to download until you're finished.
+	uint64_t		uploaded;		// The number of bytes you have uploaded in this session.
 	uint32_t		event;			// The event, one of: update = 0; completed = 1; started = 2; stopped = 3.
 	uint32_t		ip;				// Your ip address. Set to 0 if you want the tracker to use the sender of this UDP packet.
 	uint32_t		key;			// A unique key that is randomized by the client.
@@ -84,7 +84,7 @@ typedef struct
 
 typedef struct
 {
-	QWORD		connection_id;	// The connection id retrieved from the establishing of the connection.
+	uint64_t		connection_id;	// The connection id retrieved from the establishing of the connection.
 	uint32_t		action;			// The action, in this case, 2 for scrape. See actions.
 	uint32_t		transaction_id;	// Randomized by client.
 	bt_hash_t	info_hashes[];	// The rest of the packet is a list of info-hashes to scrape (limited by the MTU).
@@ -189,7 +189,7 @@ protected:
 public:
 	uint32_t	m_nAction;
 	uint32_t	m_nTransactionID;
-	QWORD	m_nConnectionID;
+	uint64_t	m_nConnectionID;
 
 	virtual void		Reset();
 	virtual	void		ToBuffer(CBuffer* pBuffer, bool bTCP = true);
@@ -213,7 +213,7 @@ protected:
 
 // Allocation
 public:
-	static CBTTrackerPacket* New(uint32_t nAction, uint32_t nTransactionID, QWORD nConnectionID, const uint8_t* pBuffer = NULL, uint32_t nLength = 0);
+	static CBTTrackerPacket* New(uint32_t nAction, uint32_t nTransactionID, uint64_t nConnectionID, const uint8_t* pBuffer = nullptr, uint32_t nLength = 0);
 	static CBTTrackerPacket* New(const uint8_t* pBuffer, uint32_t nLength);
 
 	inline virtual void Delete()
@@ -222,7 +222,7 @@ public:
 	}
 
 	// Packet handler
-	virtual BOOL OnPacket(const sockaddr_in* pHost);
+	virtual bool OnPacket(const sockaddr_in* pHost);
 
 	friend class CBTTrackerPacket::CBTTrackerPacketPool;
 
@@ -259,8 +259,8 @@ public:
 class CBTTrackerRequest : public CThreadImpl
 {
 public:
-	ULONG	AddRef();
-	ULONG	Release();
+	uint32_t	AddRef();
+	uint32_t	Release();
 	
 	inline BTTrackerEvent GetEvent() const { return m_nEvent; }		// Tracker event (update, announce, etc.)
 	inline uint32_t GetComplete() const { return m_nComplete; }		// Seeders
@@ -278,28 +278,28 @@ public:
 
 	void Cancel();
 
-	BOOL OnConnect(CBTTrackerPacket* pPacket);
-	BOOL OnAnnounce(CBTTrackerPacket* pPacket);
-	BOOL OnScrape(CBTTrackerPacket* pPacket);
-	BOOL OnError(CBTTrackerPacket* pPacket);
+	bool OnConnect(CBTTrackerPacket* pPacket);
+	bool OnAnnounce(CBTTrackerPacket* pPacket);
+	bool OnScrape(CBTTrackerPacket* pPacket);
+	bool OnError(CBTTrackerPacket* pPacket);
 
 protected:
-	std::atomic<LONG>			m_dwRef;			// Reference counter
+	std::atomic<int32_t>			m_dwRef;			// Reference counter
 	bool						m_bHTTP;			// HTTP - TRUE, UDP - FALSE.
 	std::wstring						m_sURL;				// Tracker full URL
 	sockaddr_in					m_pHost;			// Resolved tracker address (UDP)
 	Hashes::BtHash				m_oBTH;				// BitTorrent Info Hash (Base32)
 	Hashes::BtGuid				m_pPeerID;			// Shareaza Peer ID
-	QWORD						m_nTorrentUploaded;
-	QWORD						m_nTorrentDownloaded;
-	QWORD						m_nTorrentLeft;
+	uint64_t						m_nTorrentUploaded;
+	uint64_t						m_nTorrentDownloaded;
+	uint64_t						m_nTorrentLeft;
 	CDownload*					m_pDownload;		// Handle of owner download
 	std::wstring						m_sName;			// Name of download
 	std::wstring						m_sAddress;			// Tracker original URL
 	CHttpRequest*					m_pRequest;			// HTTP request object
 	BTTrackerEvent				m_nEvent;			// Tracker event (update, announce, etc.)
 	uint32_t						m_nNumWant;			// Number of peers wanted
-	QWORD						m_nConnectionID;	// UDP tracker connection ID
+	uint64_t						m_nConnectionID;	// UDP tracker connection ID
 	uint32_t						m_nTransactionID;	// UDP tracker transaction ID
 	CTrackerEvent*				m_pOnTrackerEvent;	// Callback
 	uint32_t						m_nComplete;		// Seeders
@@ -315,7 +315,7 @@ protected:
 	void ProcessUDP();
 	void Process(const CBENode* pRoot);
 	void OnRun();
-	void OnTrackerEvent(bool bSuccess, const wchar_t* pszReason, const wchar_t* pszTip = NULL);
+	void OnTrackerEvent(bool bSuccess, const wchar_t* pszReason, const wchar_t* pszTip = nullptr);
 
 	friend class CBTTrackerRequests;
 
@@ -334,11 +334,11 @@ public:
 	~CBTTrackerRequests();
 
 	// Create tracker request. Return: transaction ID (0 if error).
-	uint32_t Request(CDownload* pDownload, BTTrackerEvent nEvent, uint32_t nNumWant = 0, CTrackerEvent* pOnTrackerEvent = NULL);
+	uint32_t Request(CDownload* pDownload, BTTrackerEvent nEvent, uint32_t nNumWant = 0, CTrackerEvent* pOnTrackerEvent = nullptr);
 
 	CBTTrackerRequest* Lookup(uint32_t nTransactionID) const;
 
-	BOOL Check(uint32_t nTransactionID) const;
+	bool Check(uint32_t nTransactionID) const;
 
 	// Cancel tracker request
 	void Cancel(uint32_t nTransactionID);

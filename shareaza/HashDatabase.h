@@ -18,21 +18,21 @@ public:
 	CHashDatabase();
 	~CHashDatabase();
 
-	BOOL	Create();
+	bool	Create();
 	void	Close();
-	BOOL	DeleteAll(uint32_t nIndex);
-	BOOL	GetTiger(uint32_t nIndex, CTigerTree* pTree);
-	BOOL	StoreTiger(uint32_t nIndex, CTigerTree* pTree);
-	BOOL	DeleteTiger(uint32_t nIndex);
-	BOOL	GetED2K(uint32_t nIndex, CED2K* pSet);
-	BOOL	StoreED2K(uint32_t nIndex, CED2K* pSet);
-	BOOL	DeleteED2K(uint32_t nIndex);
+	bool	DeleteAll(uint32_t nIndex);
+	bool	GetTiger(uint32_t nIndex, CTigerTree* pTree);
+	bool	StoreTiger(uint32_t nIndex, CTigerTree* pTree);
+	bool	DeleteTiger(uint32_t nIndex);
+	bool	GetED2K(uint32_t nIndex, CED2K* pSet);
+	bool	StoreED2K(uint32_t nIndex, CED2K* pSet);
+	bool	DeleteED2K(uint32_t nIndex);
 
 
 protected:
 	std::recursive_mutex m_pSection;
 	std::wstring			m_sPath;
-	BOOL			m_bOpen;
+	bool			m_bOpen;
 	uint32_t			m_nOffset;
 	HASHDB_INDEX*	m_pIndex;
 	uint32_t			m_nIndex;
@@ -46,8 +46,8 @@ protected:
 
 	HASHDB_INDEX*	Lookup(uint32_t nIndex, uint32_t nType) const;
 	HASHDB_INDEX*	PrepareToStore(uint32_t nIndex, uint32_t nType, uint32_t nLength);
-	BOOL			Erase(uint32_t nIndex, uint32_t nType);
-	BOOL			Commit();
+	bool			Erase(uint32_t nIndex, uint32_t nType);
+	bool			Commit();
 	bool			LoadXML();
 	bool			SaveXML();
 };

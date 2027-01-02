@@ -11,16 +11,16 @@ CHubHorizonPool HubHorizonPool;
 
 CHubHorizonPool::CHubHorizonPool()
 {
-	m_pBuffer	= NULL;
+	m_pBuffer	= nullptr;
 	m_nBuffer	= 0;
-	m_pFree		= NULL;
-	m_pActive	= NULL;
+	m_pFree		= nullptr;
+	m_pActive	= nullptr;
 	m_nActive	= 0;
 }
 
 CHubHorizonPool::~CHubHorizonPool()
 {
-	if ( m_pBuffer != NULL ) delete [] m_pBuffer;
+	if ( m_pBuffer != nullptr ) delete [] m_pBuffer;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -28,18 +28,18 @@ CHubHorizonPool::~CHubHorizonPool()
 
 void CHubHorizonPool::Setup()
 {
-	if ( m_pBuffer != NULL ) delete [] m_pBuffer;
+	if ( m_pBuffer != nullptr ) delete [] m_pBuffer;
 
 	m_nBuffer	= Settings.Gnutella2.HubHorizonSize;
 	m_pBuffer	= new CHubHorizonHub[ m_nBuffer ];
-	m_pActive	= NULL;
+	m_pActive	= nullptr;
 	m_nActive	= 0;
 	m_pFree		= m_pBuffer;
 
 	for ( uint32_t nItem = 0 ; nItem < m_nBuffer ; nItem++ )
 	{
 		m_pBuffer[ nItem ].m_pNext	= ( nItem < m_nBuffer - 1 )
-									? &m_pBuffer[ nItem + 1 ] : NULL;
+									? &m_pBuffer[ nItem + 1 ] : nullptr;
 	}
 }
 
@@ -48,14 +48,14 @@ void CHubHorizonPool::Setup()
 
 void CHubHorizonPool::Clear()
 {
-	m_pActive	= NULL;
+	m_pActive	= nullptr;
 	m_nActive	= 0;
 	m_pFree		= m_pBuffer;
 
 	for ( uint32_t nItem = 0 ; nItem < m_nBuffer ; nItem++ )
 	{
 		m_pBuffer[ nItem ].m_pNext	= ( nItem < m_nBuffer - 1 )
-									? &m_pBuffer[ nItem + 1 ] : NULL;
+									? &m_pBuffer[ nItem + 1 ] : nullptr;
 	}
 }
 
@@ -75,7 +75,7 @@ CHubHorizonHub* CHubHorizonPool::Add(in_addr* pAddress, uint16_t nPort)
 		}
 	}
 
-	if ( m_nActive == m_nBuffer || m_pFree == NULL ) return FALSE;
+	if ( m_nActive == m_nBuffer || m_pFree == nullptr ) return nullptr;
 
 	pHub = m_pFree;
 	m_pFree = m_pFree->m_pNext;
@@ -126,7 +126,7 @@ CHubHorizonHub* CHubHorizonPool::Find(in_addr* pAddress)
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -153,7 +153,7 @@ int32_t CHubHorizonPool::AddHorizonHubs(CG2Packet* pPacket)
 
 CHubHorizonGroup::CHubHorizonGroup()
 {
-	m_pList		= NULL;
+	m_pList		= nullptr;
 	m_nCount	= 0;
 	m_nBuffer	= 0;
 }
@@ -161,7 +161,7 @@ CHubHorizonGroup::CHubHorizonGroup()
 CHubHorizonGroup::~CHubHorizonGroup()
 {
 	Clear();
-	if ( m_pList != NULL ) delete [] m_pList;
+	if ( m_pList != nullptr ) delete [] m_pList;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -181,7 +181,7 @@ void CHubHorizonGroup::Add(in_addr* pAddress, uint16_t nPort)
 	}
 
 	CHubHorizonHub* pHub = HubHorizonPool.Add( pAddress, nPort );
-	if ( pHub == NULL ) return;
+	if ( pHub == nullptr ) return;
 
 	if ( m_nCount == m_nBuffer )
 	{

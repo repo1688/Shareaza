@@ -19,7 +19,7 @@ CLibraryDictionary LibraryDictionary;
 // CLibraryDictionary construction
 
 CLibraryDictionary::CLibraryDictionary() :
-	m_pTable		( NULL )
+	m_pTable		( nullptr )
 ,	m_bValid		( false )
 ,	m_nSearchCookie	( 1ul )
 {
@@ -83,7 +83,7 @@ void CLibraryDictionary::ProcessPhrase(const CLibraryFile* pFile, const std::wst
 
 void CLibraryDictionary::ProcessWord(const CLibraryFile* pFile, const std::wstring& strWord, bool bAdd, bool bCanUpload)
 {
-	CFileList* pList = NULL;
+	CFileList* pList = nullptr;
 	auto itW = m_oWordMap.find( strWord );
 	if ( itW != m_oWordMap.end() )
 		pList = itW->second;
@@ -230,15 +230,15 @@ CFileList* CLibraryDictionary::Search(
 	{
 		BuildHashTable();
 		if ( !m_bValid )
-			return NULL;
+			return nullptr;
 	}
 
 	// Only check the hash when a search comes from other client.
 	if ( !bLocal && !m_pTable->Check( pSearch ) )
-		return NULL;
+		return nullptr;
 
 	++m_nSearchCookie;
-	CLibraryFile* pHit = NULL;
+	CLibraryFile* pHit = nullptr;
 
 	CQuerySearch::const_iterator pWordEntry = pSearch->begin();
 	const CQuerySearch::const_iterator pLastWordEntry = pSearch->end();
@@ -249,7 +249,7 @@ CFileList* CLibraryDictionary::Search(
 
 		std::wstring strWord( pWordEntry->first, static_cast< int32_t >( pWordEntry->second ) );
 		auto itW = m_oWordMap.find( strWord );
-		CFileList* pList = ( itW != m_oWordMap.end() ) ? itW->second : NULL;
+		CFileList* pList = ( itW != m_oWordMap.end() ) ? itW->second : nullptr;
 		if ( pList )
 		{
 			for ( CLibraryFile* pFile : *pList )
@@ -278,7 +278,7 @@ CFileList* CLibraryDictionary::Search(
 	size_t nLowerBound = ( pSearch->tableSize() >= 3 )
 		? ( pSearch->tableSize() * 2 / 3 ) : pSearch->tableSize();
 
-	CFileList* pHits = NULL;
+	CFileList* pHits = nullptr;
 	for ( ; pHit ; pHit = pHit->m_pNextHit )
 	{
 		assert( pHit->m_nSearchCookie == m_nSearchCookie );
@@ -287,7 +287,7 @@ CFileList* CLibraryDictionary::Search(
 			continue;
 
 		if ( pSearch->Match( pHit->GetSearchName().c_str(),
-			pHit->m_pSchema ? pHit->m_pSchema->GetURI().c_str() : NULL,
+			pHit->m_pSchema ? pHit->m_pSchema->GetURI().c_str() : nullptr,
 			pHit->m_pMetadata, pHit ) )
 		{
 			if ( ! pHits )

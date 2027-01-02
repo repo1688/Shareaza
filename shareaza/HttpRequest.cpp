@@ -182,29 +182,29 @@ void FinishRequest(CHttpRequestState* pState, int nError)
 	{
 		if ( pState->bPollActive )
 			uv_poll_stop( &pState->poll );
-		uv_close( (uv_handle_t*)&pState->poll, NULL );
+		uv_close( (uv_handle_t*)&pState->poll, nullptr );
 		pState->bPollInit = false;
 		pState->bPollActive = false;
 	}
 	if ( pState->bTcpInit )
 	{
-		uv_close( (uv_handle_t*)&pState->tcp, NULL );
+		uv_close( (uv_handle_t*)&pState->tcp, nullptr );
 		pState->bTcpInit = false;
 	}
 	if ( pState->bTimerInit )
 	{
-		uv_close( (uv_handle_t*)&pState->timer, NULL );
+		uv_close( (uv_handle_t*)&pState->timer, nullptr );
 		pState->bTimerInit = false;
 	}
 	if ( pState->ssl )
 	{
 		SSL_free( pState->ssl );
-		pState->ssl = NULL;
+		pState->ssl = nullptr;
 	}
 	if ( pState->ctx )
 	{
 		SSL_CTX_free( pState->ctx );
-		pState->ctx = NULL;
+		pState->ctx = nullptr;
 	}
 	(void)nError;
 }
@@ -282,7 +282,7 @@ void Advance(CHttpRequestState* pState)
 			int nLeft = (int)( pState->sRequest.size() - pState->nSent );
 			int nResult = pState->bHttps
 				? SSL_write( pState->ssl, pState->sRequest.data() + pState->nSent, nLeft )
-				: ::send( (SOCKET)RazaUvTcpSocket( pState->tcp ), pState->sRequest.data() + pState->nSent, nLeft, 0 );
+				: ::send( (uv_os_sock_t)RazaUvTcpSocket( pState->tcp ), pState->sRequest.data() + pState->nSent, nLeft, 0 );
 
 			if ( nResult > 0 )
 			{
@@ -325,7 +325,7 @@ void Advance(CHttpRequestState* pState)
 			char pBuffer[ 8192 ];
 			int nResult = pState->bHttps
 				? SSL_read( pState->ssl, pBuffer, sizeof( pBuffer ) )
-				: ::recv( (SOCKET)RazaUvTcpSocket( pState->tcp ), pBuffer, sizeof( pBuffer ), 0 );
+				: ::recv( (uv_os_sock_t)RazaUvTcpSocket( pState->tcp ), pBuffer, sizeof( pBuffer ), 0 );
 
 			if ( nResult > 0 )
 			{
@@ -421,13 +421,13 @@ void OnConnected(uv_connect_t* pReq, int nStatus)
 		SSL_library_init();
 		SSL_load_error_strings();
 		pState->ctx = SSL_CTX_new( TLS_client_method() );
-		if ( pState->ctx == NULL )
+		if ( pState->ctx == nullptr )
 		{
 			FinishRequest( pState, -1 );
 			return;
 		}
 		pState->ssl = SSL_new( pState->ctx );
-		if ( pState->ssl == NULL )
+		if ( pState->ssl == nullptr )
 		{
 			FinishRequest( pState, -1 );
 			return;
@@ -447,11 +447,11 @@ void OnConnected(uv_connect_t* pReq, int nStatus)
 void OnResolved(uv_getaddrinfo_t* pReq, int nStatus, addrinfo* pRes)
 {
 	CHttpRequestState* pState = (CHttpRequestState*)pReq->data;
-	if ( pRes != NULL )
+	if ( pRes != nullptr )
 	{
 		if ( ! pState->bFinished && nStatus == 0 )
 		{
-			for ( addrinfo* pAddr = pRes ; pAddr != NULL ; pAddr = pAddr->ai_next )
+			for ( addrinfo* pAddr = pRes ; pAddr != nullptr ; pAddr = pAddr->ai_next )
 			{
 				if ( uv_tcp_init( &pState->loop, &pState->tcp ) != 0 )
 					continue;
@@ -462,7 +462,7 @@ void OnResolved(uv_getaddrinfo_t* pReq, int nStatus, addrinfo* pRes)
 					pState->bConnectInit = true;
 					break;
 				}
-				uv_close( (uv_handle_t*)&pState->tcp, NULL );
+				uv_close( (uv_handle_t*)&pState->tcp, nullptr );
 				pState->bTcpInit = false;
 			}
 		}
@@ -626,7 +626,7 @@ void ParseResponse(CHttpRequest* pOwner, const std::string& sRaw,
 			size_t nSemi = sSize.find( ';' );
 			if ( nSemi != std::string::npos )
 				sSize = sSize.substr( 0, nSemi );
-			uint32_t nChunk = (uint32_t)strtoul( sSize.c_str(), NULL, 16 );
+			uint32_t nChunk = (uint32_t)strtoul( sSize.c_str(), nullptr, 16 );
 			size_t nData = nEol + 2;
 			if ( nChunk == 0 || nData + nChunk > sBody.size() )
 				break;
@@ -644,7 +644,7 @@ void ParseResponse(CHttpRequest* pOwner, const std::string& sRaw,
 			memcpy( pBuffer->m_pBuffer, sBody.data(), sBody.size() );
 			pBuffer->m_nLength = (uint32_t)sBody.size();
 			pResponse = pBuffer;
-			pBuffer = NULL;	// Ownership transferred to the caller
+			pBuffer = nullptr;	// Ownership transferred to the caller
 		}
 		else
 			delete pBuffer;
@@ -660,7 +660,7 @@ CHttpRequest::CHttpRequest() :
 	m_bCancelled( false ),
 	m_nLimit( 0 ),
 	m_nStatusCode( 0 ),
-	m_pResponse( NULL ),
+	m_pResponse( nullptr ),
 	m_bUseCookie( true )
 {
 }
@@ -686,20 +686,20 @@ void CHttpRequest::Clear()
 	m_sStatusString.clear();
 	m_pResponseHeaders.clear();
 
-	if ( m_pResponse != NULL ) delete m_pResponse;
-	m_pResponse = NULL;
+	if ( m_pResponse != nullptr ) delete m_pResponse;
+	m_pResponse = nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CHttpRequest request attributes
 
-BOOL CHttpRequest::SetURL(const wchar_t* pszURL)
+bool CHttpRequest::SetURL(const wchar_t* pszURL)
 {
 	if ( IsPending() )
-		return FALSE;
-	if ( pszURL == NULL || !(wcsncmp(pszURL, L"http", 4) == 0 || wcsncmp(pszURL, L"https", 5) == 0)) return FALSE;
+		return false;
+	if ( pszURL == nullptr || !(wcsncmp(pszURL, L"http", 4) == 0 || wcsncmp(pszURL, L"https", 5) == 0)) return false;
 	m_sURL = pszURL;
-	return TRUE;
+	return true;
 }
 
 std::wstring CHttpRequest::GetURL() const
@@ -743,7 +743,7 @@ std::wstring CHttpRequest::GetHeader(const wchar_t* pszName) const
 	return ( it != m_pResponseHeaders.end() ) ? it->second : L"";
 }
 
-std::wstring CHttpRequest::GetResponseString(UINT nCodePage) const
+std::wstring CHttpRequest::GetResponseString(uint32_t nCodePage) const
 {
 	return ( ! IsPending() && m_pResponse ) ?
 		m_pResponse->ReadString( m_pResponse->m_nLength, nCodePage ) : L"";
@@ -751,13 +751,13 @@ std::wstring CHttpRequest::GetResponseString(UINT nCodePage) const
 
 CBuffer* CHttpRequest::GetResponseBuffer() const
 {
-	return IsPending() ? NULL : m_pResponse;
+	return IsPending() ? nullptr : m_pResponse;
 }
 
-BOOL CHttpRequest::InflateResponse()
+bool CHttpRequest::InflateResponse()
 {
-	if ( IsPending() || m_pResponse == NULL )
-		return FALSE;
+	if ( IsPending() || m_pResponse == nullptr )
+		return false;
 
 	std::wstring strEncoding( GetHeader( L"Content-Encoding" ) );
 
@@ -770,7 +770,7 @@ BOOL CHttpRequest::InflateResponse()
 		return RazaCompression::Ungzip( *m_pResponse );
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -788,7 +788,7 @@ bool CHttpRequest::Execute(bool bBackground)
 
 	if ( m_pResponse )
 		delete m_pResponse;
-	m_pResponse = NULL;
+	m_pResponse = nullptr;
 
 	if ( ! BeginThread( "HTTPRequest" ) )
 		return false;
@@ -804,7 +804,7 @@ bool CHttpRequest::Execute(bool bBackground)
 	}
 }
 
-BOOL CHttpRequest::IsPending() const
+bool CHttpRequest::IsPending() const
 {
 	return IsThreadAlive();
 }
@@ -823,7 +823,7 @@ void CHttpRequest::Cancel()
 void CHttpRequest::OnRun()
 {
 	assert( m_sURL.length() );
-	assert( m_pResponse == NULL );
+	assert( m_pResponse == nullptr );
 
 	std::string sCurrent = NarrowAscii( m_sURL );
 	std::string sRaw;
@@ -837,7 +837,7 @@ void CHttpRequest::OnRun()
 		int32_t nCode = 0;
 		std::wstring sStatus;
 		StringIMap oHeaders;
-		CBuffer* pBody = NULL;
+		CBuffer* pBody = nullptr;
 		std::string sLocation;
 		ParseResponse( this, sRaw, nCode, sStatus, oHeaders, pBody, sLocation );
 
@@ -854,7 +854,7 @@ void CHttpRequest::OnRun()
 				break;
 			sCurrent = sNext;
 			delete m_pResponse;
-			m_pResponse = NULL;
+			m_pResponse = nullptr;
 			continue;
 		}
 		break;

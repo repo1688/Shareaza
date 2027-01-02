@@ -3,12 +3,12 @@
 #include "Network.h"
 #include "ShareazaFile.h"
 
-inline bool validAndEqual(QWORD nLeft, QWORD nRight)
+inline bool validAndEqual(uint64_t nLeft, uint64_t nRight)
 {
 	return ( nLeft != SIZE_UNKNOWN && nRight != SIZE_UNKNOWN && nLeft == nRight );
 }
 
-inline bool validAndUnequal(QWORD nLeft, QWORD nRight)
+inline bool validAndUnequal(uint64_t nLeft, uint64_t nRight)
 {
 	return ( nLeft != SIZE_UNKNOWN && nRight != SIZE_UNKNOWN && nLeft != nRight );
 }
@@ -224,7 +224,7 @@ bool CShareazaFile::SplitStringToURLs(const wchar_t* pszURLs, SourceSeenMap& oUr
 				nPort = 0;
 			uint32_t nAddress = inet_addr( AnsiEncode(strURL.substr( 0, nPos ).c_str()).c_str() );
 			if ( nPort > 0 && nPort <= USHRT_MAX && nAddress != INADDR_NONE &&
-				! Network.IsFirewalledAddress( (in_addr*)&nAddress, TRUE ) &&
+				! Network.IsFirewalledAddress( (in_addr*)&nAddress, true ) &&
 				! Network.IsReserved( (in_addr*)&nAddress ) )
 			{
 				strURL = GetURL( *(in_addr*)&nAddress, static_cast< uint16_t >( nPort ) );

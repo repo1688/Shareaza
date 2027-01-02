@@ -11,19 +11,19 @@ class CBuffer;
 namespace RazaCompression
 {
 	// 就地压缩 / 解压
-	BOOL Deflate( CBuffer& buffer, BOOL bIfSmaller = FALSE );
-	BOOL Inflate( CBuffer& buffer );
+	bool Deflate( CBuffer& buffer, bool bIfSmaller = false );
+	bool Inflate( CBuffer& buffer );
 
 	// 去掉 gzip 头并解压
-	BOOL Ungzip( CBuffer& buffer );
+	bool Ungzip( CBuffer& buffer );
 
 	// bzip2 就地压缩 / 解压
-	BOOL BZip( CBuffer& buffer );
-	BOOL UnBZip( CBuffer& buffer );
+	bool BZip( CBuffer& buffer );
+	bool UnBZip( CBuffer& buffer );
 
 	// 流式解压：数据从 input 流入 output，pStream 跨调用保存状态
 	bool InflateStreamTo( CBuffer& input, CBuffer& output, z_streamp& pStream,
-		BOOL* pbEndOfStream = NULL );
+		bool* pbEndOfStream = nullptr );
 	void InflateStreamCleanup( z_streamp& pStream );
 	void DeflateStreamCleanup( z_streamp& pStream );
 }

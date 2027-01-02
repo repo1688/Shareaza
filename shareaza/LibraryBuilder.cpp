@@ -15,7 +15,7 @@
 
 CLibraryBuilder LibraryBuilder;
 
-CFileHash::CFileHash(QWORD nFileSize)
+CFileHash::CFileHash(uint64_t nFileSize)
 {
 	m_pTiger.BeginFile( Settings.Library.TigerHeight, nFileSize );
 	m_pED2K.BeginFile( nFileSize );
@@ -255,7 +255,7 @@ void CLibraryBuilder::Skip(uint32_t nIndex)
 
 		m_pFiles.erase( i );
 
-		const auto nNow100ns = std::chrono::duration_cast< std::chrono::duration< QWORD, std::ratio< 1, 10000000 > > >(
+		const auto nNow100ns = std::chrono::duration_cast< std::chrono::duration< uint64_t, std::ratio< 1, 10000000 > > >(
 			std::chrono::system_clock::now().time_since_epoch() ).count();
 		fi.nNextAccessTime = nNow100ns + 50000000ULL;	// + 5 sec
 
@@ -271,7 +271,7 @@ uint32_t CLibraryBuilder::GetNextFileToHash()
 	uint32_t nIndex = 0;
 	std::wstring sPath;
 
-	const QWORD nCurrentTime = std::chrono::duration_cast< std::chrono::duration< QWORD, std::ratio< 1, 10000000 > > >(
+	const uint64_t nCurrentTime = std::chrono::duration_cast< std::chrono::duration< uint64_t, std::ratio< 1, 10000000 > > >(
 		std::chrono::system_clock::now().time_since_epoch() ).count();
 
 	{
@@ -335,12 +335,12 @@ uint32_t CLibraryBuilder::GetNextFileToHash()
 				}
 				else
 				{
-					const auto nStat100ns = []( const uv_timespec_t& ts ) -> QWORD {
-						return static_cast< QWORD >( ts.tv_sec ) * 10000000ULL
-							+ static_cast< QWORD >( ts.tv_nsec / 100 );
+					const auto nStat100ns = []( const uv_timespec_t& ts ) -> uint64_t {
+						return static_cast< uint64_t >( ts.tv_sec ) * 10000000ULL
+							+ static_cast< uint64_t >( ts.tv_nsec / 100 );
 					};
-					const QWORD nLastWriteTime = nStat100ns( oStat.statbuf.st_mtim );
-					const QWORD nCreationTime = nStat100ns( oStat.statbuf.st_ctim );
+					const uint64_t nLastWriteTime = nStat100ns( oStat.statbuf.st_mtim );
+					const uint64_t nCreationTime = nStat100ns( oStat.statbuf.st_ctim );
 					if ( ( nLastWriteTime < nCurrentTime && nCurrentTime - nLastWriteTime < 50000000ULL ) ||
 						 ( nCreationTime  < nCurrentTime && nCurrentTime - nCreationTime  < 50000000ULL ) )	// 5 seconds
 					{
@@ -484,8 +484,8 @@ bool CLibraryBuilder::HashFile(const wchar_t* szPath, uv_file hFile)
 	int64_t nSizeRaw;
 	{ uv_fs_t oFs67 = {}; const int nRes67 = uv_fs_fstat( nullptr, &oFs67, hFile, nullptr ); nSizeRaw = nRes67 < 0 ? -1 : static_cast< int64_t >( oFs67.statbuf.st_size ); uv_fs_req_cleanup( &oFs67 ); }
 	if ( nSizeRaw < 0 ) return false;
-	QWORD nFileSize = static_cast< QWORD >( nSizeRaw );
-	QWORD nFileBase = 0;
+	uint64_t nFileSize = static_cast< uint64_t >( nSizeRaw );
+	uint64_t nFileBase = 0;
 
 	bool bVirtual = false;
 	if ( Settings.Library.VirtualFiles )
@@ -505,15 +505,15 @@ bool CLibraryBuilder::HashFile(const wchar_t* szPath, uv_file hFile)
 	std::vector< uint8_t > pBuffer( MAX_HASH_BUFFER_SIZE );
 
 	uint32_t nBlock;
-	QWORD nLength = nFileSize;
+	uint64_t nLength = nFileSize;
 	while ( nLength )
 	{
-		nBlock = (uint32_t)std::min( nLength, (QWORD)MAX_HASH_BUFFER_SIZE );
+		nBlock = (uint32_t)std::min( nLength, (uint64_t)MAX_HASH_BUFFER_SIZE );
 
 		{
 			// Calculate % done (nResult = 0 -> 100)
 			std::lock_guard< decltype(m_pSection) > pLock( m_pSection );
-			QWORD nResult = ( ( nFileSize - nLength ) * 100ull ) / nFileSize;
+			uint64_t nResult = ( ( nFileSize - nLength ) * 100ull ) / nFileSize;
 			m_nProgress = static_cast< uint32_t >( nResult );
 		}
 
@@ -535,8 +535,8 @@ bool CLibraryBuilder::HashFile(const wchar_t* szPath, uv_file hFile)
 		if ( m_nElapsed > 0 && m_nReaded > 0 )
 		{
 			// Calculation of compensation delay
-			QWORD nSpeed = ( m_nReaded * 1000000ull ) / m_nElapsed;	// B/s
-			QWORD nMaxSpeed = 1024 * 1024 * (  m_bPriority ?
+			uint64_t nSpeed = ( m_nReaded * 1000000ull ) / m_nElapsed;	// B/s
+			uint64_t nMaxSpeed = 1024 * 1024 * (  m_bPriority ?
 				Settings.Library.HighPriorityHashing :
 				Settings.Library.LowPriorityHashing );				// B/s
 			if ( nMaxSpeed && nSpeed > nMaxSpeed )
@@ -599,7 +599,7 @@ bool CLibraryBuilder::HashFile(const wchar_t* szPath, uv_file hFile)
 
 	Library.RemoveFile( pFile );
 
-	pFile->m_bNewFile		= TRUE;
+	pFile->m_bNewFile		= true;
 	pFile->m_nVirtualBase	= bVirtual ? nFileBase : 0;
 	pFile->m_nVirtualSize	= bVirtual ? nFileSize : 0;
 
@@ -626,11 +626,11 @@ bool CLibraryBuilder::HashFile(const wchar_t* szPath, uv_file hFile)
 //////////////////////////////////////////////////////////////////////
 // CLibraryBuilder virtual file detection (threaded)
 
-bool CLibraryBuilder::DetectVirtualFile(const wchar_t* szPath, uv_file hFile, QWORD& nOffset, QWORD& nLength)
+bool CLibraryBuilder::DetectVirtualFile(const wchar_t* szPath, uv_file hFile, uint64_t& nOffset, uint64_t& nLength)
 {
 	bool bVirtual = false;
 
-	if ( StrIStr( szPath, L".mp3" ) != NULL )
+	if ( StrIStr( szPath, L".mp3" ) != nullptr )
 	{
 //		bVirtual |= DetectVirtualLyrics( hFile, nOffset, nLength );
 //		bVirtual |= DetectVirtualAPEHeader( hFile, nOffset, nLength );

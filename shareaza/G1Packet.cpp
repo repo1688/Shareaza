@@ -120,17 +120,17 @@ int32_t CG1Packet::GnutellaTypeToIndex(uint8_t nType)
 
 // Adjusts the TTL and hops counts of this packet to record a trip across the Internet
 // If the packet's TTL starts out less than 2, returns false without changing the numbers (do)
-BOOL CG1Packet::Hop()
+bool CG1Packet::Hop()
 {
 	// Make sure the packet's TTL is 2 or more
-	if ( m_nTTL < 2 ) return FALSE;
+	if ( m_nTTL < 2 ) return false;
 
 	// Record a trip across the Internet
 	m_nTTL--;  // One less trip to live
 	m_nHops++; // One more hop made
 
 	// Report that we checked and changed the numbers
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -177,7 +177,7 @@ void CG1Packet::ToBuffer(CBuffer* pBuffer, bool /*bTCP*/)
 	pHeader.m_nType		= m_nType;				// Copy in the type byte
 	pHeader.m_nTTL		= m_nTTL;				// Copy in the TTL and hops counts
 	pHeader.m_nHops		= m_nHops;
-	pHeader.m_nLength	= (LONG)m_nLength;		// Copy in the payload length number of bytes
+	pHeader.m_nLength	= (int32_t)m_nLength;		// Copy in the payload length number of bytes
 
 	// Abort if the buffer isn't big enough for the packet
 	if ( !pBuffer->EnsureBuffer( sizeof(pHeader) + m_nLength ) ) return;
@@ -245,7 +245,7 @@ int32_t CG1Packet::GGEPReadCachedHosts(const CGGEPBlock& pGGEP)
 				CHostCacheHostPtr pCachedHost =
 					HostCache.Gnutella1.Add( (in_addr*)&nAddress, nPort );
 				if ( pCachedHost ) nCount++;
-				HostCache.G1DNA.Add( (in_addr*)&nAddress, nPort, NULL, 0, L"GDNA" );
+				HostCache.G1DNA.Add( (in_addr*)&nAddress, nPort, nullptr, 0, L"GDNA" );
 			}
 		}
 	}
@@ -384,7 +384,7 @@ bool CG1Packet::ReadXML(CSchemaPtr& pSchema, CXMLElement*& pXML)
 	p = GetCurrent();
 	Seek( len, seekCurrent );
 
-	uint8_t* pTmp = NULL;
+	uint8_t* pTmp = nullptr;
 	if ( len >= 9 && memcmp( p, "{deflate}", 9 ) == 0 )
 	{
 		// Compressed text
@@ -397,7 +397,7 @@ bool CG1Packet::ReadXML(CSchemaPtr& pSchema, CXMLElement*& pXML)
 		if ( ! pTmp )
 		{
 			delete [] pTmp;
-			return NULL;
+			return false;
 		}
 		p = pTmp;
 		len = nRealSize;
@@ -438,7 +438,7 @@ bool CG1Packet::ReadXML(CSchemaPtr& pSchema, CXMLElement*& pXML)
 	if ( pXML )
 	{
 		pXML->Delete();
-		pXML = NULL;
+		pXML = nullptr;
 	}
 
 	return false;
@@ -446,13 +446,13 @@ bool CG1Packet::ReadXML(CSchemaPtr& pSchema, CXMLElement*& pXML)
 
 CXMLElement* CG1Packet::AutoDetectSchema(const wchar_t* pszInfo)
 {
-	if ( wcsstr( pszInfo, L" Kbps" ) != NULL &&
-		 wcsstr( pszInfo, L" kHz " ) != NULL )
+	if ( wcsstr( pszInfo, L" Kbps" ) != nullptr &&
+		 wcsstr( pszInfo, L" kHz " ) != nullptr )
 	{
 		return AutoDetectAudio( pszInfo );
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 CXMLElement* CG1Packet::AutoDetectAudio(const wchar_t* pszInfo)
@@ -461,18 +461,18 @@ CXMLElement* CG1Packet::AutoDetectAudio(const wchar_t* pszInfo)
 	int32_t nFrequency	= 0;
 	int32_t nMinutes	= 0;
 	int32_t nSeconds	= 0;
-	BOOL bVariable	= FALSE;
+	bool bVariable	= false;
 
 	if ( std::swscanf( pszInfo, L"%i Kbps %i kHz %i:%i", &nBitrate, &nFrequency,
 		&nMinutes, &nSeconds ) != 4 )
 	{
-		bVariable = TRUE;
+		bVariable = true;
 		if ( std::swscanf( pszInfo, L"%i Kbps(VBR) %i kHz %i:%i", &nBitrate, &nFrequency,
 			&nMinutes, &nSeconds ) != 4 )
-			return NULL;
+			return nullptr;
 	}
 
-	if ( CXMLElement* pXML = new CXMLElement( NULL, L"audio" ) )
+	if ( CXMLElement* pXML = new CXMLElement( nullptr, L"audio" ) )
 	{
 		std::wstring strValue;
 		strValue = std::to_wstring( nMinutes * 60 + nSeconds );
@@ -484,18 +484,18 @@ CXMLElement* CG1Packet::AutoDetectAudio(const wchar_t* pszInfo)
 		return pXML;
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////
 // UDP packet handler
 
-BOOL CG1Packet::OnPacket(const sockaddr_in* pHost)
+bool CG1Packet::OnPacket(const sockaddr_in* pHost)
 {
 
-	SmartDump( pHost, TRUE, FALSE );
+	SmartDump( pHost, true, false );
 
-	if ( ! Settings.Gnutella1.EnableToday ) return TRUE;
+	if ( ! Settings.Gnutella1.EnableToday ) return true;
 
 	switch ( m_nType )
 	{
@@ -520,13 +520,13 @@ BOOL CG1Packet::OnPacket(const sockaddr_in* pHost)
 #endif // _DEBUG
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // PING packet handler for G1UDP
 
-BOOL CG1Packet::OnPing(const sockaddr_in* pHost)
+bool CG1Packet::OnPing(const sockaddr_in* pHost)
 {
 
 	bool bSCP = false;
@@ -550,7 +550,7 @@ BOOL CG1Packet::OnPing(const sockaddr_in* pHost)
 	}
 
 	// Get statistics about how many files we are sharing
-	QWORD nMyVolume = 0;
+	uint64_t nMyVolume = 0;
 	uint32_t nMyFiles = 0;
 	LibraryMaps.GetStatistics( &nMyFiles, &nMyVolume );
 
@@ -605,18 +605,18 @@ BOOL CG1Packet::OnPing(const sockaddr_in* pHost)
 
 	Datagrams.Send( pHost, pPong );
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // PONG packet handler
 
-BOOL CG1Packet::OnPong(const sockaddr_in* pHost)
+bool CG1Packet::OnPong(const sockaddr_in* pHost)
 {
 
 	if ( m_nLength < 14 )
 	{
-		return FALSE;
+		return false;
 	}
 
 	uint16_t nPort     = ReadShortLE(); // 2 bytes, port number (do) of us? the remote computer? the computer that sent the packet?
@@ -626,7 +626,7 @@ BOOL CG1Packet::OnPong(const sockaddr_in* pHost)
 
 	if ( Security.IsDenied( (in_addr*)&nAddress ) )
 	{
-		return TRUE;
+		return true;
 	}
 
 	(void)nFiles;
@@ -699,14 +699,14 @@ BOOL CG1Packet::OnPong(const sockaddr_in* pHost)
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CG1Packet::OnVendor(const sockaddr_in* pHost)
+bool CG1Packet::OnVendor(const sockaddr_in* pHost)
 {
 	if ( m_nLength < 8 || ! Settings.Gnutella1.VendorMsg )
 	{
-		return TRUE;
+		return true;
 	}
 
 	// Read the vendor, function, and version numbers from the packet payload
@@ -719,7 +719,7 @@ BOOL CG1Packet::OnVendor(const sockaddr_in* pHost)
 		if ( nFunction == 23 && nVersion == 2 )
 		{
 			// TODO: HEAD ping
-			return TRUE;
+			return true;
 		}
 	}
 
@@ -731,22 +731,22 @@ BOOL CG1Packet::OnVendor(const sockaddr_in* pHost)
 #endif //_DEBUG
 	pHost;
 
-	return TRUE;
+	return true;
 }
 
-BOOL CG1Packet::OnQuery(const sockaddr_in* pHost)
+bool CG1Packet::OnQuery(const sockaddr_in* pHost)
 {
 
 	// if the packet payload is too long
 	if ( m_nLength > Settings.Gnutella1.MaximumQuery )
 	{
-		return FALSE;
+		return false;
 	}
 
 	// if TTL is wrong
 	if ( m_nTTL > 1 )
 	{
-		return TRUE;
+		return true;
 	}
 
 	CQuerySearchPtr pSearch = CQuerySearch::FromPacket( this, (sockaddr*) pHost );
@@ -758,42 +758,42 @@ BOOL CG1Packet::OnQuery(const sockaddr_in* pHost)
 				 Debug( L"Malformed Query." );
 			#endif
 		}
-		return TRUE;
+		return true;
 	}
 
 	Network.OnQuerySearch( new CLocalSearch( pSearch, PROTOCOL_G1 ) );
 
-	return TRUE;
+	return true;
 }
 
-BOOL CG1Packet::OnCommonHit(const sockaddr_in* pHost)
+bool CG1Packet::OnCommonHit(const sockaddr_in* pHost)
 {
 	if ( m_nLength < 11 + Hashes::Guid::byteCount )
 	{
-		return FALSE;
+		return false;
 	}
 
 	// if TTL is wrong
 	if ( m_nTTL > 1 )
 	{
-		return TRUE;
+		return true;
 	}
 
 	int32_t nHops = 0;
 	CQueryHit* pHits = CQueryHit::FromG1Packet( this, &nHops );
 
-	if ( pHits == NULL )
+	if ( pHits == nullptr )
 	{
 		#ifdef _DEBUG
 			 Debug( L"Malformed Hit" );
 		#endif
-		return TRUE;
+		return true;
 	}
 
 	if ( Security.IsDenied( &pHits->m_pAddress ) )
 	{
 		pHits->Delete();
-		return TRUE;
+		return true;
 	}
 
 	if ( ! pHits->m_bBogus )
@@ -808,14 +808,14 @@ BOOL CG1Packet::OnCommonHit(const sockaddr_in* pHost)
 
 	Network.OnQueryHits( pHits );
 
-	return TRUE;
+	return true;
 }
 
-BOOL CG1Packet::OnPush(const sockaddr_in* pHost)
+bool CG1Packet::OnPush(const sockaddr_in* pHost)
 {
 	if ( m_nLength < 26 )
 	{
-		return FALSE;
+		return false;
 	}
 
 	Hashes::Guid oClientID;
@@ -826,7 +826,7 @@ BOOL CG1Packet::OnPush(const sockaddr_in* pHost)
 
 	if ( Security.IsDenied( (in_addr*)&nAddress ) )
 	{
-		return TRUE;
+		return true;
 	}
 
 	if ( m_nLength > 26 )
@@ -839,16 +839,16 @@ BOOL CG1Packet::OnPush(const sockaddr_in* pHost)
 		Network.IsFirewalledAddress( (in_addr*)&nAddress ) ||
 		Network.IsReserved( (in_addr*)&nAddress ) ) ) )
 	{
-		return TRUE;
+		return true;
 	}
 
 	if ( validAndEqual( oClientID, Hashes::Guid( MyProfile.oGUID ) ) )
 	{
 		Handshakes.PushTo( (in_addr*)&nAddress, nPort, nFileIndex );
-		return TRUE;
+		return true;
 	}
 
-	return TRUE;
+	return true;
 }
 
 void GGEPReadHashItem(CGGEPItem* pItemPos,

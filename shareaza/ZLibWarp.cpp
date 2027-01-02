@@ -3,12 +3,12 @@
 #include "Settings.h"
 #include "ZLibWarp.h"
 
-uint8_t* CZLib::Compress(LPCVOID pInput, uint32_t nInput, uint32_t* pnOutput, uint32_t nSuggest)
+uint8_t* CZLib::Compress(const void * pInput, uint32_t nInput, uint32_t* pnOutput, uint32_t nSuggest)
 {
 	if ( ! nInput )
 	{
 		*pnOutput = 0;
-		return NULL;
+		return nullptr;
 	}
 
 	*pnOutput = nSuggest ? nSuggest : compressBound( nInput );
@@ -24,18 +24,18 @@ uint8_t* CZLib::Compress(LPCVOID pInput, uint32_t nInput, uint32_t* pnOutput, ui
 		assert( Z_BUF_ERROR != nRes );	// TODO
 		*pnOutput = 0;
 		delete [] pBuffer;
-		return NULL;
+		return nullptr;
 	}
 
 	return pBuffer;	// Ownership transferred to the caller
 }
 
-uint8_t* CZLib::Compress2(LPCVOID pInput, uint32_t nInput, uint32_t* pnOutput, uint32_t nSuggest)
+uint8_t* CZLib::Compress2(const void * pInput, uint32_t nInput, uint32_t* pnOutput, uint32_t nSuggest)
 {
 	if ( ! nInput )
 	{
 		*pnOutput = 0;
-		return NULL;
+		return nullptr;
 	}
 
 	*pnOutput = nSuggest ? nSuggest : compressBound( nInput );
@@ -46,7 +46,7 @@ uint8_t* CZLib::Compress2(LPCVOID pInput, uint32_t nInput, uint32_t* pnOutput, u
 	{
 		*pnOutput = 0;
 		delete [] pBuffer;
-		return NULL;
+		return nullptr;
 	}
 
 	// Compress the data at pInput into pBuffer, putting how many bytes it wrote under pnOutput
@@ -57,13 +57,13 @@ uint8_t* CZLib::Compress2(LPCVOID pInput, uint32_t nInput, uint32_t* pnOutput, u
 		assert( Z_BUF_ERROR != nRes );	// TODO
 		free( pBuffer );
 		*pnOutput = 0;
-		return NULL;
+		return nullptr;
 	}
 
 	return pBuffer;
 }
 
-uint8_t* CZLib::Decompress(LPCVOID pInput, uint32_t nInput, uint32_t* pnOutput)
+uint8_t* CZLib::Decompress(const void * pInput, uint32_t nInput, uint32_t* pnOutput)
 {
 	// Guess how big the data will be decompressed, use nSuggest, or just guess it will be 3 times as big
 	for ( uint32_t nSuggest = nInput * 3; ; nSuggest *= 2 )
@@ -83,14 +83,14 @@ uint8_t* CZLib::Decompress(LPCVOID pInput, uint32_t nInput, uint32_t* pnOutput)
 		{
 			// Decompression error
 			*pnOutput = 0;
-			return NULL;
+			return nullptr;
 		}
 	}
 }
 
-uint8_t* CZLib::Decompress2(LPCVOID pInput, uint32_t nInput, uint32_t* pnOutput)
+uint8_t* CZLib::Decompress2(const void * pInput, uint32_t nInput, uint32_t* pnOutput)
 {
-	uint8_t* pBuffer = NULL;
+	uint8_t* pBuffer = nullptr;
 
 	// Guess how big the data will be decompressed, use nSuggest, or just guess it will be 3 times as big
 	for ( uint32_t nSuggest = nInput * 3; ; nSuggest *= 2 )
@@ -103,7 +103,7 @@ uint8_t* CZLib::Decompress2(LPCVOID pInput, uint32_t nInput, uint32_t* pnOutput)
 			// Out of memory
 			free( pBuffer );
 			*pnOutput = 0;
-			return NULL;
+			return nullptr;
 		}
 		pBuffer = pNewBuffer;
 
@@ -117,7 +117,7 @@ uint8_t* CZLib::Decompress2(LPCVOID pInput, uint32_t nInput, uint32_t* pnOutput)
 			// Decompression error
 			free( pBuffer );
 			*pnOutput = 0;
-			return NULL;
+			return nullptr;
 		}
 	}
 }

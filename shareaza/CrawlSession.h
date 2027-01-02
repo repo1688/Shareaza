@@ -13,7 +13,7 @@ public:
 
 // Attributes
 public:
-	BOOL		m_bActive;
+	bool		m_bActive;
 	std::list< CCrawlNode* > m_pNodes;
 
 // Operations
@@ -25,7 +25,7 @@ public:
 	void		OnRun();
 	void		OnCrawl(const sockaddr_in* pHost, CG2Packet* pPacket);
 protected:
-	CCrawlNode*	Find(const in_addr* pAddress, BOOL bCreate);
+	CCrawlNode*	Find(const in_addr* pAddress, bool bCreate);
 
 	friend class CCrawlNode;
 };

@@ -41,12 +41,12 @@ void CNeighboursWithG2::Connect()
 CG2Packet* CNeighboursWithG2::CreateQueryWeb(const Hashes::Guid& oGUID, bool bWithHubs, CNeighbour* pExcept, bool bDone)
 {
 	// Make a new Gnutella2 Query Ack packet
-	CG2Packet* pPacket = CG2Packet::New( G2_PACKET_QUERY_ACK, TRUE );
+	CG2Packet* pPacket = CG2Packet::New( G2_PACKET_QUERY_ACK, true );
 	if ( ! pPacket )
-		return NULL;
+		return nullptr;
 
 	// Start it with the text "TS" and the time now
-	uint32_t tNow = static_cast< uint32_t >( time( NULL ) ); // Number of seconds since 1970
+	uint32_t tNow = static_cast< uint32_t >( time( nullptr ) ); // Number of seconds since 1970
 	pPacket->WritePacket( G2_PACKET_TIMESTAMP, 4 );
 	pPacket->WriteLongBE( tNow );
 
@@ -88,7 +88,7 @@ CG2Packet* CNeighboursWithG2::CreateQueryWeb(const Hashes::Guid& oGUID, bool bWi
 			}
 
 			// If the caller didn't give us a computer to ignore, make nCount 3, if it did give us an except, make nCount 25
-			int32_t nCount = ( pExcept == NULL ) ? 3 : 25; // Will put up to 3 or 25 IP addresses in the packet
+			int32_t nCount = ( pExcept == nullptr ) ? 3 : 25; // Will put up to 3 or 25 IP addresses in the packet
 
 			std::lock_guard< decltype(HostCache.Gnutella2.m_pSection) > oLock( HostCache.Gnutella2.m_pSection );
 
@@ -99,8 +99,8 @@ CG2Packet* CNeighboursWithG2::CreateQueryWeb(const Hashes::Guid& oGUID, bool bWi
 
 				// If this host cache entry is good
 				if ( pHost->CanQuote( tNow ) &&								// If this host cache entry hasn't expired, and
-					 Get( pHost->m_pAddress ) == NULL &&					// We're connected to that IP address right now, and
-					 HubHorizonPool.Find( &pHost->m_pAddress ) == NULL )	// The IP address is also in the hub horizon pool
+					 Get( pHost->m_pAddress ) == nullptr &&					// We're connected to that IP address right now, and
+					 HubHorizonPool.Find( &pHost->m_pAddress ) == nullptr )	// The IP address is also in the hub horizon pool
 				{
 					// Add the IP address to the packet we're making
 					pPacket->WritePacket( G2_PACKET_QUERY_SEARCH, 10 );
@@ -154,7 +154,7 @@ CG2Neighbour* CNeighboursWithG2::GetRandomHub(CG2Neighbour* pExcept, const Hashe
 			 pNeighbour->IsIPv6Host() == pExcept->IsIPv6Host() ) // Same IP version
 		{
 			// And, it doesn't know about the given GUID
-			if ( static_cast< CG2Neighbour* >( pNeighbour )->m_pGUIDCache->Lookup( oGUID ) == NULL )
+			if ( static_cast< CG2Neighbour* >( pNeighbour )->m_pGUIDCache->Lookup( oGUID ) == nullptr )
 			{
 				// Add it to the random list
 				pRandom.push_back( static_cast< CG2Neighbour* >( pNeighbour ) );
@@ -163,10 +163,10 @@ CG2Neighbour* CNeighboursWithG2::GetRandomHub(CG2Neighbour* pExcept, const Hashe
 	}
 
 	// If we didn't find any neighbours to put in the list, return null
-	INT_PTR nSize = pRandom.size();
-	if ( ! nSize ) return NULL;
+	intptr_t nSize = pRandom.size();
+	if ( ! nSize ) return nullptr;
 
 	// Choose a random number between 0 and nSize - 1, use it as an index, and return the neighbour at it
-	nSize = (INT_PTR)GetRandomNum( 0, nSize - 1 );
+	nSize = (intptr_t)GetRandomNum( 0, nSize - 1 );
 	return pRandom[nSize];
 }

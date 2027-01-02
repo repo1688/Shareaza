@@ -9,18 +9,18 @@
 // CSchemaMember construction
 
 CSchemaMember::CSchemaMember(CSchema* pSchema)
-	: m_bElement	( FALSE )
-	, m_bNumeric	( FALSE )
-	, m_bGUID		( FALSE )
-	, m_bYear		( FALSE )
-	, m_bIndexed	( FALSE )
-	, m_bSearched	( FALSE )
-	, m_bHidden		( FALSE )
-	, m_bBoolean	( FALSE )
+	: m_bElement	( false )
+	, m_bNumeric	( false )
+	, m_bGUID		( false )
+	, m_bYear		( false )
+	, m_bIndexed	( false )
+	, m_bSearched	( false )
+	, m_bHidden		( false )
+	, m_bBoolean	( false )
 	, m_nMinOccurs	( 0 )
 	, m_nMaxOccurs	( 0 )
 	, m_nMaxLength	( 128 )
-	, m_bPrompt		( FALSE )
+	, m_bPrompt		( false )
 	, m_nFormat		( smfNone )
 	, m_nColumnAlign( AlignLeft )
 	, m_pSchema		( pSchema )
@@ -53,12 +53,12 @@ void CSchemaMember::AddItem(const std::wstring& strItem)
 //////////////////////////////////////////////////////////////////////
 // CSchemaMember value lookup
 
-std::wstring CSchemaMember::GetValueFrom(const CXMLElement* pBase, const wchar_t* pszDefault, BOOL bFormat, BOOL bNoValidation) const
+std::wstring CSchemaMember::GetValueFrom(const CXMLElement* pBase, const wchar_t* pszDefault, bool bFormat, bool bNoValidation) const
 {
 	// OPTIMIZE: This could all be done with LPCTSTR pointers instead of CString
 	std::wstring strValue;
 	
-	if ( pBase != NULL )
+	if ( pBase != nullptr )
 	{
 		if ( const CXMLElement* pElement = pBase->GetElementByName( m_sName.c_str() ) )
 		{
@@ -69,7 +69,7 @@ std::wstring CSchemaMember::GetValueFrom(const CXMLElement* pBase, const wchar_t
 			strValue = pBase->GetAttributeValue( m_sName.c_str(), pszDefault );
 		}
 	}
-	else if ( pszDefault != NULL )
+	else if ( pszDefault != nullptr )
 	{
 		strValue = pszDefault;
 	}
@@ -93,7 +93,7 @@ std::wstring CSchemaMember::GetValueFrom(const CXMLElement* pBase, const wchar_t
 		else if ( m_bGUID && strValue.length() )
 		{
 			Hashes::Guid tmp;
-			if ( !( Hashes::fromGuid( strValue.c_str(), &tmp[ 0 ] ) && tmp.validate() ) )
+			if ( !( Hashes::fromGuid( &tmp[ 0 ], strValue.c_str() ) && tmp.validate() ) )
 				strValue = ( pszDefault ? pszDefault : L"" );
 		}
 		else if ( m_bBoolean )
@@ -144,7 +144,7 @@ std::wstring CSchemaMember::GetValueFrom(const CXMLElement* pBase, const wchar_t
 		}
 		else if ( m_nFormat == smfBitrate )
 		{
-			BOOL bVariable = wcschr( strValue.c_str(), L'~' ) != NULL;
+			bool bVariable = wcschr( strValue.c_str(), L'~' ) != nullptr;
 			uint32_t nBitrate = 0;
 			if ( std::swscanf( strValue.c_str(), L"%lu", &nBitrate ) == 1 )
 			{
@@ -164,7 +164,7 @@ std::wstring CSchemaMember::GetValueFrom(const CXMLElement* pBase, const wchar_t
 //////////////////////////////////////////////////////////////////////
 // CSchemaMember value set
 
-void CSchemaMember::SetValueTo(CXMLElement* pBase, const std::wstring& strValue, BOOL bFormat) const
+void CSchemaMember::SetValueTo(CXMLElement* pBase, const std::wstring& strValue, bool bFormat) const
 {
 	if ( CXMLElement* pElement = pBase->GetElementByName( m_sName.c_str() ) )
 	{
@@ -256,12 +256,12 @@ void CSchemaMember::SetValueTo(CXMLElement* pBase, const std::wstring& strValue,
 //////////////////////////////////////////////////////////////////////
 // CSchemaMember load schema
 
-BOOL CSchemaMember::LoadSchema(const CXMLElement* pRoot, const CXMLElement* pElement)
+bool CSchemaMember::LoadSchema(const CXMLElement* pRoot, const CXMLElement* pElement)
 {
 	m_bElement = RazaStrICmp( pElement->GetName().c_str(), L"element" ) == 0;
 
 	m_sName = pElement->GetAttributeValue( L"name", L"" );
-	if ( m_sName.empty() ) return FALSE;
+	if ( m_sName.empty() ) return false;
 
 	m_sTitle = m_sName;
 	m_sTitle[  0 ] =  wchar_t( toupper( m_sTitle[  0  ] ) ) ;
@@ -286,20 +286,20 @@ BOOL CSchemaMember::LoadSchema(const CXMLElement* pRoot, const CXMLElement* pEle
 	else if ( m_sType.length() )
 	{
 		const CXMLElement* pType = m_pSchema->GetType( pRoot, m_sType.c_str() );
-		return pType ? LoadType( pType ) : TRUE;
+		return pType ? LoadType( pType ) : true;
 	}
 	else
 	{
-		return FALSE;
+		return false;
 	}
 }
 
-BOOL CSchemaMember::LoadType(const CXMLElement* pType)
+bool CSchemaMember::LoadType(const CXMLElement* pType)
 {
 	const std::wstring strName = pType->GetName();
 
 	if ( RazaStrICmp( strName.c_str(), L"simpleType" ) &&
-		 RazaStrICmp( strName.c_str(), L"complexType" ) ) return FALSE;
+		 RazaStrICmp( strName.c_str(), L"complexType" ) ) return false;
 
 	m_sType = pType->GetAttributeValue( L"base", L"" );
 	ToLower( m_sType );
@@ -325,24 +325,24 @@ BOOL CSchemaMember::LoadType(const CXMLElement* pType)
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CSchemaMember load descriptor
 
-BOOL CSchemaMember::LoadDescriptor(const CXMLElement* pXML)
+bool CSchemaMember::LoadDescriptor(const CXMLElement* pXML)
 {
 	std::wstring strSearch = pXML->GetAttributeValue( L"search" );
 	
 	if ( RazaStrICmp( strSearch.c_str(), L"generic" ) == 0 )
 	{
-		m_bIndexed	= TRUE;
-		m_bSearched	= TRUE;
+		m_bIndexed	= true;
+		m_bSearched	= true;
 	}
 	else if ( RazaStrICmp( strSearch.c_str(), L"indexed" ) == 0 )
 	{
-		m_bIndexed = TRUE;
+		m_bIndexed = true;
 	}
 	
 	const std::wstring strTitle = m_sTitle;
@@ -374,10 +374,10 @@ BOOL CSchemaMember::LoadDescriptor(const CXMLElement* pXML)
 	
 	if ( m_sTitle.empty() ) m_sTitle = strTitle;
 	
-	return TRUE;
+	return true;
 }
 
-BOOL CSchemaMember::LoadDisplay(const CXMLElement* pDisplay)
+bool CSchemaMember::LoadDisplay(const CXMLElement* pDisplay)
 {
 	std::wstring strFormat	= pDisplay->GetAttributeValue( L"format" );
 	std::wstring strWidth	= pDisplay->GetAttributeValue( L"columnWidth" );
@@ -388,7 +388,7 @@ BOOL CSchemaMember::LoadDisplay(const CXMLElement* pDisplay)
 
 	if ( RazaStrICmp( strHidden.c_str(), L"true" ) == 0 )
 	{
-		m_bHidden = TRUE;
+		m_bHidden = true;
 		strSearch = strColumn = L"false";
 	}
 
@@ -414,8 +414,8 @@ BOOL CSchemaMember::LoadDisplay(const CXMLElement* pDisplay)
 	
 	if ( RazaStrICmp( strSearch.c_str(), L"true" ) == 0 )
 	{
-		m_bPrompt = TRUE;
+		m_bPrompt = true;
 	}
 	
-	return TRUE;
+	return true;
 }

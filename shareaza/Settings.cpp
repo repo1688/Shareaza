@@ -435,7 +435,7 @@ void CSettings::Save()
 	CRegistry::EndBatch();
 }
 
-const std::wstring CSettings::SmartSpeed(QWORD nVolume, int32_t nVolumeUnits, bool bTruncate) const
+const std::wstring CSettings::SmartSpeed(uint64_t nVolume, int32_t nVolumeUnits, bool bTruncate) const
 {
 	return SmartVolume( nVolume * nVolumeUnits / Bytes, Bytes, bTruncate ) + L"/s";
 }
@@ -452,7 +452,7 @@ static std::wstring FormatVolumeValue(bool bTruncate, const wchar_t* szUnit, wch
 	return std::format( L"{:.2f} {}{}", fValue, chPrefix, szUnit );
 }
 
-const std::wstring CSettings::SmartVolume(QWORD nVolume, int32_t nVolumeUnits, bool bTruncate) const
+const std::wstring CSettings::SmartVolume(uint64_t nVolume, int32_t nVolumeUnits, bool bTruncate) const
 {
 	const wchar_t* szUnit = L"B";
 	std::wstring strVolume;

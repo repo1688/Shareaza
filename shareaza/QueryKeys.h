@@ -21,6 +21,6 @@ protected:
 public:
 	uint32_t	Create(uint32_t nAddress);
 	uint32_t	Create(in6_addr nAddress);
-	BOOL	Check(uint32_t nAddress, uint32_t nKey);
-	BOOL	Check(in6_addr nAddress, uint32_t nKey);
+	bool	Check(uint32_t nAddress, uint32_t nKey);
+	bool	Check(in6_addr nAddress, uint32_t nKey);
 };

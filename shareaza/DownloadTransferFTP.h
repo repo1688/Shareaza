@@ -9,18 +9,18 @@
 class CDownloadTransferFTP : public CDownloadTransfer
 {
 public:
-	CDownloadTransferFTP(CDownloadSource* pSource, BOOL bFTPS = FALSE);
+	CDownloadTransferFTP(CDownloadSource* pSource, bool bFTPS = false);
 	virtual ~CDownloadTransferFTP() {}
-	virtual BOOL	Initiate();
+	virtual bool	Initiate();
 	virtual void	Close(TRISTATE bKeepSource = TRI_TRUE, uint32_t nRetryAfter = FTP_RETRY_DELAY);
 	virtual void	Boost();
 	virtual uint32_t	GetMeasuredSpeed();
-	virtual BOOL	SubtractRequested(Fragments::List& ppFragments) const;
-	virtual BOOL	OnRun();
-	virtual BOOL	OnRead();
-	virtual BOOL	OnConnected();
+	virtual bool	SubtractRequested(Fragments::List& ppFragments) const;
+	virtual bool	OnRun();
+	virtual bool	OnRead();
+	virtual bool	OnConnected();
 	virtual void	OnDropped();
-	virtual BOOL	OnHeaderLine(std::wstring& strHeader, std::wstring& strValue);
+	virtual bool	OnHeaderLine(std::wstring& strHeader, std::wstring& strValue);
 
 protected:
 	// FTP "LIST" helper class
@@ -36,7 +36,7 @@ protected:
 			CTransfer::Close();
 		}*/
 
-		virtual BOOL ConnectTo(const sockaddr_in* pHost)
+		virtual bool ConnectTo(const sockaddr_in* pHost)
 		{
 			m_sData.clear();
 			return CConnection::ConnectTo( pHost );
@@ -48,7 +48,7 @@ protected:
 			CTransfer::AttachTo( pConnection );
 		}*/
 
-		virtual BOOL OnRead()
+		virtual bool OnRead()
 		{
 			if ( CTransfer::OnRead() )
 			{
@@ -60,15 +60,19 @@ protected:
 					m_sData.append( pszData, pszData + pInput->m_nLength );
 					pInput->Clear();
 				}
-				return TRUE;
+				return true;
 			}
 			Close();
-			return FALSE;
+			return false;
 		}
 
-		virtual QWORD ExtractFileSize() const
+		virtual uint64_t ExtractFileSize() const
 		{
-			TRACE( "Extracting file size from:\n%ls\n", m_sData.c_str() );
+			#ifndef NDEBUG
+			fprintf( stderr, "Extracting file size from:\n%ls\n", m_sData.c_str() );
+			#else
+			;
+			#endif
 			std::wstring in( m_sData ), out;
 			for ( int32_t n = 0; Split( in, L' ', out ); ++n )
 			{
@@ -78,12 +82,20 @@ protected:
 						break;
 				if ( i == out.length() && out [0] != L'0' && n != 2 )
 				{
-					QWORD size = RazaStrToInt64( out.c_str() );
-					TRACE( L"File size: %ld bytes\n", size );
+					uint64_t size = RazaStrToInt64( out.c_str() );
+					#ifndef NDEBUG
+					fprintf( stderr, "File size: %ld bytes\n", size );
+					#else
+					;
+					#endif
 					return size;
 				}
 			}
-			TRACE( L"Unknown file size.\n" );
+			#ifndef NDEBUG
+			fprintf( stderr, "Unknown file size.\n" );
+			#else
+			;
+			#endif
 			return SIZE_UNKNOWN;
 		}
 
@@ -116,7 +128,7 @@ protected:
 	class CFTPRETR : public CTransfer
 	{
 	public:
-		CFTPRETR() : m_pOwner( NULL ), m_tContent( 0 ), m_nTotal( 0 ), m_bComplete( FALSE ) {}
+		CFTPRETR() : m_pOwner( nullptr ), m_tContent( 0 ), m_nTotal( 0 ), m_bComplete( false ) {}
 		virtual ~CFTPRETR() {}
 
 		inline void SetOwner(CDownloadTransferFTP* pOwner)
@@ -130,15 +142,15 @@ protected:
 			CTransfer::Close();
 		}*/
 
-		virtual BOOL ConnectTo(const sockaddr_in* pHost)
+		virtual bool ConnectTo(const sockaddr_in* pHost)
 		{
 			m_tContent = uv_hrtime();
 			m_nTotal = 0;
-			m_bComplete = FALSE;
+			m_bComplete = false;
 			return CConnection::ConnectTo( pHost );
 		}
 
-		BOOL PrepareTLS()
+		bool PrepareTLS()
 		{
 			return CConnection::PrepareTLS();
 		}
@@ -150,7 +162,7 @@ protected:
 			CTransfer::AttachTo( pConnection );
 		}*/
 
-		virtual BOOL OnRead()
+		virtual bool OnRead()
 		{
 			if ( CTransfer::OnRead() )
 			{
@@ -159,9 +171,9 @@ protected:
 
 				if ( m_pOwner && pInput->m_nLength > 0 )
 				{
-					QWORD nRemaining = ( m_pOwner->m_nPosition < m_pOwner->m_nLength )
+					uint64_t nRemaining = ( m_pOwner->m_nPosition < m_pOwner->m_nLength )
 						? m_pOwner->m_nLength - m_pOwner->m_nPosition : 0;
-					QWORD nLength = std::min( (QWORD)pInput->m_nLength, nRemaining );
+					uint64_t nLength = std::min( (uint64_t)pInput->m_nLength, nRemaining );
 					if ( nLength > 0 )
 					{
 						m_pOwner->m_pDownload->SubmitData(
@@ -186,22 +198,22 @@ protected:
 					// before the control channel sends 226 (and breaks FTPS TLS).
 					if ( ! m_bComplete && m_pOwner->m_nPosition >= m_pOwner->m_nLength )
 					{
-						m_bComplete = TRUE;
+						m_bComplete = true;
 						m_pOwner->GetSource()->AddFragment( m_pOwner->m_nOffset,
 							m_pOwner->m_nLength );
 					}
 				}
-				return TRUE;
+				return true;
 			}
 			Close();
-			return FALSE;
+			return false;
 		}
 
 	protected:
 		CDownloadTransferFTP*	m_pOwner;	// Owner object
 		uint64_t					m_tContent;	// Last Receive time
-		QWORD					m_nTotal;	// Received bytes by m_tContent time
-		BOOL					m_bComplete;	// Requested fragment committed
+		uint64_t					m_nTotal;	// Received bytes by m_tContent time
+		bool					m_bComplete;	// Requested fragment committed
 	};
 
 	enum FTP_STATES {
@@ -225,16 +237,16 @@ protected:
 	FTP_STATES		m_FtpState;		// FTP Control chanell state
 	CFTPLIST		m_LIST;			// FTP "LIST" helper object
 	CFTPRETR		m_RETR;			// FTP "RETR" helper object
-	BOOL			m_bFTPS;		// FTP over TLS (explicit AUTH TLS or implicit port 990)
-	BOOL			m_bImplicitTLS;	// Implicit TLS on port 990
-	BOOL			m_bPassive;		// Passive or Active FTP mode
-	BOOL			m_bSizeChecked;	// File size flag
-	BOOL			m_bMultiline;	// Processing multiline reply
+	bool			m_bFTPS;		// FTP over TLS (explicit AUTH TLS or implicit port 990)
+	bool			m_bImplicitTLS;	// Implicit TLS on port 990
+	bool			m_bPassive;		// Passive or Active FTP mode
+	bool			m_bSizeChecked;	// File size flag
+	bool			m_bMultiline;	// Processing multiline reply
 	std::wstring			m_sMultiNumber;	// Multiline number
 	std::wstring			m_sMultiReply;	// Multiline reply
 
 	// Connecting or file size getting or download starting
-	BOOL			StartNextFragment();
+	bool			StartNextFragment();
 	// Sending command to FTP server
-	BOOL			SendCommand(const wchar_t* args = NULL);
+	bool			SendCommand(const wchar_t* args = nullptr);
 };

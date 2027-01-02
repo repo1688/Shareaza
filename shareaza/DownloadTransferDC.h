@@ -13,30 +13,30 @@ public:
 	CDCClient*	m_pClient;		// Download owner
 
 	virtual void	AttachTo(CConnection* pConnection);
-	virtual BOOL	Initiate();
+	virtual bool	Initiate();
 	virtual void	Close(TRISTATE bKeepSource, uint32_t nRetryAfter = 0);
 	virtual uint32_t	GetMeasuredSpeed();
-	virtual BOOL	OnConnected();
+	virtual bool	OnConnected();
 	virtual void	OnDropped();
-	virtual BOOL	OnRun();
-	virtual BOOL	OnRead();
+	virtual bool	OnRun();
+	virtual bool	OnRead();
 
 	// Got $ADCSND command
-	BOOL			OnDownload(const std::string& strType, const std::string& strFilename, QWORD nOffset, QWORD nLength, const std::string& strOptions);
+	bool			OnDownload(const std::string& strType, const std::string& strFilename, uint64_t nOffset, uint64_t nLength, const std::string& strOptions);
 	// Got $MaxedOut command with queue position
-	BOOL			OnQueue(int32_t nQueue);
+	bool			OnQueue(int32_t nQueue);
 	// Got $MaxedOut command without queue position
-	BOOL			OnBusy();
+	bool			OnBusy();
 	// Got $Error command
-	BOOL			OnError();
+	bool			OnError();
 	// Check if transfer idle
-	BOOL			IsIdle() const;
+	bool			IsIdle() const;
 
 protected:
-	QWORD			m_nTigerLength;
+	uint64_t			m_nTigerLength;
 
-	virtual BOOL	SubtractRequested(Fragments::List& ppFragments) const;
-	BOOL			StartNextFragment();
-	BOOL			ReadContent();
-	BOOL			ReadTiger();
+	virtual bool	SubtractRequested(Fragments::List& ppFragments) const;
+	bool			StartNextFragment();
+	bool			ReadContent();
+	bool			ReadTiger();
 };

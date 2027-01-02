@@ -24,11 +24,11 @@ public:
 	virtual void Connect();
 
 	// Send a packet to all the computers we're connected to
-	int32_t Broadcast(CPacket* pPacket, CNeighbour* pExcept = NULL, BOOL bGGEP = FALSE);
+	int32_t Broadcast(CPacket* pPacket, CNeighbour* pExcept = nullptr, bool bGGEP = false);
 
 	// Limit queries by endpoint addresses
 	bool CheckQuery(const CQuerySearch* pSearch);
 
 	// Send a query packet to all the computers we're connected to, translating it to Gnutella and Gnutella2 for computers running that software
-	int32_t RouteQuery(const CQuerySearch* pSearch, CPacket* pPacket, CNeighbour* pFrom, BOOL bToHubs);
+	int32_t RouteQuery(const CQuerySearch* pSearch, CPacket* pPacket, CNeighbour* pFrom, bool bToHubs);
 };

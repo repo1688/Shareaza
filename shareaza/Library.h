@@ -30,12 +30,12 @@ public:
 	mutable std::recursive_timed_mutex	m_pSection;
 
 protected:
-	std::atomic<LONG>	m_nUpdateCookie;		// Library cookie (ms)
-	std::atomic<LONG>	m_nScanCookie;			// Used by CLibraryFolder::ThreadScan()
+	std::atomic<int32_t>	m_nUpdateCookie;		// Library cookie (ms)
+	std::atomic<int32_t>	m_nScanCookie;			// Used by CLibraryFolder::ThreadScan()
 	volatile uint32_t	m_nScanCount;			// Library scan counter
 	volatile uint32_t	m_nScanTime;			// Last library scan time (ms)
-	std::atomic<LONG>	m_nForcedUpdate;		// Forced update request
-	volatile LONG	m_nSaveCookie;			// Library last save cookie (ms)
+	std::atomic<int32_t>	m_nForcedUpdate;		// Forced update request
+	volatile int32_t	m_nSaveCookie;			// Library last save cookie (ms)
 	volatile uint32_t	m_nSaveTime;			// Library last save time (ms)
 	int32_t				m_nFileSwitch;			// Library next save slot number
 
@@ -61,15 +61,15 @@ public:
 	// bForce = true - Library has also disk changes so it must be rescanned.
 	inline void Update(bool bForce = false)
 	{
-		m_nUpdateCookie.store( (LONG)( uv_hrtime() / 1000000ull ), std::memory_order_relaxed );
+		m_nUpdateCookie.store( (int32_t)( uv_hrtime() / 1000000ull ), std::memory_order_relaxed );
 
 		if ( bForce )
-			m_nForcedUpdate.store( TRUE, std::memory_order_relaxed );
+			m_nForcedUpdate.store( true, std::memory_order_relaxed );
 	}
 
 // File and Folder Operations
 public:
-	CLibraryFile*	LookupFile(uint32_t nIndex, BOOL bSharedOnly = FALSE, BOOL bAvailableOnly = FALSE) const;
+	CLibraryFile*	LookupFile(uint32_t nIndex, bool bSharedOnly = false, bool bAvailableOnly = false) const;
 	void			AddFile(CLibraryFile* pFile);
 	void			RemoveFile(CLibraryFile* pFile);
 
@@ -79,21 +79,21 @@ public:
 	bool			OnQueryHits(const CQueryHit* pHits);
 	CFileList*		Search(const CQuerySearch* pSearch, int32_t nMaximum = 0, bool bLocal = false, bool bAvailableOnly = false);
 	void			Clear();
-	BOOL			Load();
-	BOOL			Save();
+	bool			Load();
+	bool			Save();
 	void			StopThread();
-	static BOOL		IsBadFile(const wchar_t* szFilenameOnly, const wchar_t* szPathOnly = NULL, uint32_t nStatMode = 0);
+	static bool		IsBadFile(const wchar_t* szFilenameOnly, const wchar_t* szPathOnly = nullptr, uint32_t nStatMode = 0);
 
 protected:
 	void			OnRun();
 	void			ToXML(tinyxml2::XMLElement* pRoot);
 	bool			FromXML(const tinyxml2::XMLElement* pRoot);
-	BOOL			ThreadScan();
+	bool			ThreadScan();
 // Thread capability via composition
 protected:
 	CThreadRunner m_oThread;
 	static void ThreadEntry(void* pContext) { ((CLibrary*)pContext)->OnRun(); }
-	inline bool BeginThread(const char* szName = NULL, int32_t nPriority = 0) throw()
+	inline bool BeginThread(const char* szName = nullptr, int32_t nPriority = 0) throw()
 		{ return m_oThread.BeginThread( szName, nPriority ); }
 public:
 	inline void CloseThread(uint32_t dwTimeout = ALMOST_INFINITE) throw() { m_oThread.CloseThread( dwTimeout ); }

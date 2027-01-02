@@ -53,7 +53,7 @@ const uint16_t protocolPorts[] =
 	990		// FTPS (implicit TLS; explicit AUTH TLS also uses 21)
 };
 
-static const UINT primes[] =
+static const uint32_t primes[] =
 {
 	11,			13,			17,			19,			23,			29,
 	31,			61,			127,		251,		347,		509,
@@ -64,9 +64,9 @@ static const UINT primes[] =
 	65521,		98299,		131071,		196597,		262139,		327673
 };
 
-UINT GetBestHashTableSize(UINT nCount)
+uint32_t GetBestHashTableSize(uint32_t nCount)
 {
-	const UINT* last  = primes + ( sizeof( primes ) / sizeof( primes[ 0 ] ) - 1 );
-	const UINT value  = ( nCount + nCount / 5 );
-	return * std::lower_bound( primes, last, value, std::less< UINT >() );	// + 20%
+	const uint32_t* last  = primes + ( sizeof( primes ) / sizeof( primes[ 0 ] ) - 1 );
+	const uint32_t value  = ( nCount + nCount / 5 );
+	return * std::lower_bound( primes, last, value, std::less< uint32_t >() );	// + 20%
 }

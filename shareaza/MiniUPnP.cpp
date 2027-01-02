@@ -62,10 +62,10 @@ bool CMiniUPnP::IsAsyncFindRunning()
 void CMiniUPnP::OnRun()
 {
 	int32_t result;
-	BOOL bSuccess = FALSE;
+	bool bSuccess = false;
 
 	int32_t error = 0;
-	if ( UPNPDev* pDevList = upnpDiscover( Settings.Connection.UPnPTimeout, NULL, NULL, UPNP_LOCAL_PORT_ANY, FALSE, 2, &error ) )
+	if ( UPNPDev* pDevList = upnpDiscover( Settings.Connection.UPnPTimeout, nullptr, nullptr, UPNP_LOCAL_PORT_ANY, false, 2, &error ) )
 	{
 		for ( UPNPDev* pDevice = pDevList; ! bSuccess && pDevice && IsThreadEnabled(); pDevice = pDevice->pNext )
 		{
@@ -109,21 +109,21 @@ void CMiniUPnP::OnRun()
 
 						std::wstring strInfo;
 						strInfo = std::format( L"Shareaza TCP at {}:{}",  AnsiDecode(internalIPAddress).c_str(),  nPort  );
-						result = UPNP_AddPortMapping( m_sControlURL.c_str(), m_sServiceType.c_str(), sPort.c_str(), sPort.c_str(), internalIPAddress, AnsiEncode(strInfo.c_str()).c_str(), "TCP", NULL, NULL );
+						result = UPNP_AddPortMapping( m_sControlURL.c_str(), m_sServiceType.c_str(), sPort.c_str(), sPort.c_str(), internalIPAddress, AnsiEncode(strInfo.c_str()).c_str(), "TCP", nullptr, nullptr );
 						if ( result == UPNPCOMMAND_SUCCESS )
 						{
 							char sRealPort[ 6 ] = {};
-							result = UPNP_GetSpecificPortMappingEntry( m_sControlURL.c_str(), m_sServiceType.c_str(), sPort.c_str(), "TCP", NULL, internalIPAddress, sRealPort, NULL, NULL, NULL );
+							result = UPNP_GetSpecificPortMappingEntry( m_sControlURL.c_str(), m_sServiceType.c_str(), sPort.c_str(), "TCP", nullptr, internalIPAddress, sRealPort, nullptr, nullptr, nullptr );
 							if ( result == UPNPCOMMAND_SUCCESS )
 							{
 								m_nExternalTCPPort = (uint16_t)atoi( sRealPort );
 
 								strInfo = std::format( L"Shareaza UDP at {}:{}",  AnsiDecode(internalIPAddress).c_str(),  nPort  );
-								result = UPNP_AddPortMapping( m_sControlURL.c_str(), m_sServiceType.c_str(), sPort.c_str(), sPort.c_str(), internalIPAddress, AnsiEncode(strInfo.c_str()).c_str(), "UDP", NULL, NULL );
+								result = UPNP_AddPortMapping( m_sControlURL.c_str(), m_sServiceType.c_str(), sPort.c_str(), sPort.c_str(), internalIPAddress, AnsiEncode(strInfo.c_str()).c_str(), "UDP", nullptr, nullptr );
 								if ( result == UPNPCOMMAND_SUCCESS )
 								{
 									*sRealPort = '\0';
-									result = UPNP_GetSpecificPortMappingEntry( m_sControlURL.c_str(), m_sServiceType.c_str(), sPort.c_str(), "UDP", NULL, internalIPAddress, sRealPort, NULL, NULL, NULL );
+									result = UPNP_GetSpecificPortMappingEntry( m_sControlURL.c_str(), m_sServiceType.c_str(), sPort.c_str(), "UDP", nullptr, internalIPAddress, sRealPort, nullptr, nullptr, nullptr );
 									if ( result == UPNPCOMMAND_SUCCESS )
 									{
 										m_nExternalUDPPort = (uint16_t)atoi( sRealPort );

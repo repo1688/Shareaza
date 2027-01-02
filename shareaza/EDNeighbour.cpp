@@ -50,7 +50,7 @@ uint32_t CEDNeighbour::GetID() const
 //////////////////////////////////////////////////////////////////////
 // CEDNeighbour connect to
 
-BOOL CEDNeighbour::ConnectTo(const in_addr* pAddress, uint16_t nPort, BOOL bAutomatic)
+bool CEDNeighbour::ConnectTo(const in_addr* pAddress, uint16_t nPort, bool bAutomatic)
 {
 	if ( CConnection::ConnectTo( pAddress, nPort ) )
 	{
@@ -59,7 +59,7 @@ BOOL CEDNeighbour::ConnectTo(const in_addr* pAddress, uint16_t nPort, BOOL bAuto
 	}
 	else
 	{
-		return FALSE;
+		return false;
 	}
 
 	m_nState		= nrsConnecting;
@@ -67,10 +67,10 @@ BOOL CEDNeighbour::ConnectTo(const in_addr* pAddress, uint16_t nPort, BOOL bAuto
 
 	Neighbours.Add( this );
 
-	return TRUE;
+	return true;
 }
 
-BOOL CEDNeighbour::ConnectTo(const in6_addr* pAddress, uint16_t nPort, BOOL bAutomatic)
+bool CEDNeighbour::ConnectTo(const in6_addr* pAddress, uint16_t nPort, bool bAutomatic)
 {
 	if ( CConnection::ConnectTo( pAddress, nPort ) )
 	{
@@ -79,7 +79,7 @@ BOOL CEDNeighbour::ConnectTo(const in6_addr* pAddress, uint16_t nPort, BOOL bAut
 	}
 	else
 	{
-		return FALSE;
+		return false;
 	}
 
 	m_nState		= nrsConnecting;
@@ -87,21 +87,21 @@ BOOL CEDNeighbour::ConnectTo(const in6_addr* pAddress, uint16_t nPort, BOOL bAut
 
 	Neighbours.Add( this );
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CEDNeighbour send packet
 
-BOOL CEDNeighbour::Send(CPacket* pPacket, BOOL bRelease, BOOL /*bBuffered*/)
+bool CEDNeighbour::Send(CPacket* pPacket, bool bRelease, bool /*bBuffered*/)
 {
-	BOOL bSuccess = FALSE;
+	bool bSuccess = false;
 
 	if ( pPacket )
 	{
 		if ( pPacket->m_nProtocol == PROTOCOL_ED2K )
 		{
-			pPacket->SmartDump( &m_pHost, FALSE, TRUE, (uintptr_t)this );
+			pPacket->SmartDump( &m_pHost, false, true, (uintptr_t)this );
 
 			m_nOutputCount++;
 
@@ -112,7 +112,7 @@ BOOL CEDNeighbour::Send(CPacket* pPacket, BOOL bRelease, BOOL /*bBuffered*/)
 
 			QueueRun();
 
-			bSuccess = TRUE;
+			bSuccess = true;
 
 			if ( bRelease ) pPacket->Release();
 		}
@@ -123,10 +123,10 @@ BOOL CEDNeighbour::Send(CPacket* pPacket, BOOL bRelease, BOOL /*bBuffered*/)
 //////////////////////////////////////////////////////////////////////
 // CEDNeighbour run event
 
-BOOL CEDNeighbour::OnRun()
+bool CEDNeighbour::OnRun()
 {
 	if ( ! CNeighbour::OnRun() )
-		return FALSE;
+		return false;
 
 	uint64_t tNow = uv_hrtime();
 
@@ -137,7 +137,7 @@ BOOL CEDNeighbour::OnRun()
 			if ( tNow - m_tConnected > (uint64_t)Settings.Connection.TimeoutHandshake * 1000000ull )
 			{
 				Close( L"Timed out handshaking with %s." );
-				return FALSE;
+				return false;
 			}
 		}
 		else if ( Settings.eDonkey.ForceHighID && CEDPacket::IsLowID( m_nClientID ) && Network.IsStable() && ! Network.IsFirewalled() )
@@ -152,21 +152,21 @@ BOOL CEDNeighbour::OnRun()
 				// Try another server.
 
 				Close( L"Closed connection with neighbour %s." );
-				return FALSE;
+				return false;
 			}
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CEDNeighbour connection event
 
-BOOL CEDNeighbour::OnConnected()
+bool CEDNeighbour::OnConnected()
 {
 	if ( ! CNeighbour::OnConnected() )
-		return FALSE;
+		return false;
 
 	m_nState = nrsHandshake1;
 
@@ -193,14 +193,14 @@ void CEDNeighbour::OnDropped()
 //////////////////////////////////////////////////////////////////////
 // CEDNeighbour read event
 
-BOOL CEDNeighbour::OnRead()
+bool CEDNeighbour::OnRead()
 {
 	CNeighbour::OnRead();
 
 	return ProcessPackets();
 }
 
-BOOL CEDNeighbour::ProcessPackets()
+bool CEDNeighbour::ProcessPackets()
 {
 	std::lock_guard< std::recursive_mutex > pInputLockedSectionLock( *InputSection() );
 	CBuffer* pInputLocked = GetInput();
@@ -210,12 +210,12 @@ BOOL CEDNeighbour::ProcessPackets()
 	return ProcessPackets( pInput );
 }
 
-BOOL CEDNeighbour::ProcessPackets(CBuffer* pInput)
+bool CEDNeighbour::ProcessPackets(CBuffer* pInput)
 {
 	if ( ! pInput )
-		return FALSE;
+		return false;
 
-	BOOL bSuccess = TRUE;
+	bool bSuccess = true;
 
 	while ( CEDPacket* pPacket = CEDPacket::ReadBuffer( pInput ) )
 	{
@@ -239,9 +239,9 @@ BOOL CEDNeighbour::ProcessPackets(CBuffer* pInput)
 //////////////////////////////////////////////////////////////////////
 // CEDNeighbour packet handler
 
-BOOL CEDNeighbour::OnPacket(CEDPacket* pPacket)
+bool CEDNeighbour::OnPacket(CEDPacket* pPacket)
 {
-	pPacket->SmartDump( &m_pHost, FALSE, FALSE, (uintptr_t)this );
+	pPacket->SmartDump( &m_pHost, false, false, (uintptr_t)this );
 
 	m_nInputCount++;
 	m_tLastPacket = uv_hrtime();
@@ -273,21 +273,21 @@ BOOL CEDNeighbour::OnPacket(CEDPacket* pPacket)
 		break;
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CEDNeighbour server packets
 
-BOOL CEDNeighbour::OnRejected(CEDPacket* /*pPacket*/)
+bool CEDNeighbour::OnRejected(CEDPacket* /*pPacket*/)
 {
 	Close( L"eDonkey server %s rejected the connection." );
-	return FALSE;
+	return false;
 }
 
-BOOL CEDNeighbour::OnServerMessage(CEDPacket* pPacket)
+bool CEDNeighbour::OnServerMessage(CEDPacket* pPacket)
 {
-	if ( pPacket->GetRemaining() < 4 ) return TRUE;
+	if ( pPacket->GetRemaining() < 4 ) return true;
 
 	std::wstring	strMessage = pPacket->ReadEDString(
 		( m_nTCPFlags & ED2K_SERVER_TCP_UNICODE ) != 0 );
@@ -305,19 +305,19 @@ BOOL CEDNeighbour::OnServerMessage(CEDPacket* pPacket)
 		if ( strMessage.length() > 0 ) strMessage = strMessage.substr( std::min( size_t(  1  ), strMessage.size() ) );
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CEDNeighbour::OnIdChange(CEDPacket* pPacket)
+bool CEDNeighbour::OnIdChange(CEDPacket* pPacket)
 {
-	if ( pPacket->GetRemaining() < 4 ) return TRUE;
+	if ( pPacket->GetRemaining() < 4 ) return true;
 
 	uint32_t nClientID = pPacket->ReadLongLE();
 
 	if ( nClientID == 0 )
 	{
 		Close( L"eDonkey server %s refused connection." );
-		return FALSE;
+		return false;
 	}
 
 	if ( pPacket->GetRemaining() >= 4 )
@@ -354,15 +354,15 @@ BOOL CEDNeighbour::OnIdChange(CEDPacket* pPacket)
 	{
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CEDNeighbour::OnServerList(CEDPacket* pPacket)
+bool CEDNeighbour::OnServerList(CEDPacket* pPacket)
 {
-	if ( pPacket->GetRemaining() < 1 ) return TRUE;
+	if ( pPacket->GetRemaining() < 1 ) return true;
 
 	uint32_t nCount = pPacket->ReadByte();
-	if ( pPacket->GetRemaining() < nCount * 6u ) return TRUE;
+	if ( pPacket->GetRemaining() < nCount * 6u ) return true;
 
 	while ( nCount-- > 0 )
 	{
@@ -375,12 +375,12 @@ BOOL CEDNeighbour::OnServerList(CEDPacket* pPacket)
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CEDNeighbour::OnServerStatus(CEDPacket* pPacket)
+bool CEDNeighbour::OnServerStatus(CEDPacket* pPacket)
 {
-	if ( pPacket->GetRemaining() < 8 ) return TRUE;
+	if ( pPacket->GetRemaining() < 8 ) return true;
 
 	m_nUserCount	= pPacket->ReadLongLE();
 	m_nFileCount	= pPacket->ReadLongLE();
@@ -391,17 +391,17 @@ BOOL CEDNeighbour::OnServerStatus(CEDPacket* pPacket)
 	{
 		pHost->m_nFailures = 0;
 		pHost->m_tFailure = 0;
-		pHost->m_bCheckedLocally = TRUE;
+		pHost->m_bCheckedLocally = true;
 		pHost->m_nUserCount = m_nUserCount;
 		pHost->m_nUserLimit = std::max( pHost->m_nUserLimit, m_nUserCount );
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CEDNeighbour::OnServerIdent(CEDPacket* pPacket)
+bool CEDNeighbour::OnServerIdent(CEDPacket* pPacket)
 {
-	if ( pPacket->GetRemaining() < Hashes::Guid::byteCount + 6 + 4 ) return TRUE;
+	if ( pPacket->GetRemaining() < Hashes::Guid::byteCount + 6 + 4 ) return true;
 
 	pPacket->Read( m_oGUID );
 
@@ -475,17 +475,17 @@ BOOL CEDNeighbour::OnServerIdent(CEDPacket* pPacket)
 			pHost->m_nUDPFlags |= ED2K_SERVER_UDP_GETSOURCES2;
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CEDNeighbour::OnCallbackRequested(CEDPacket* pPacket)
+bool CEDNeighbour::OnCallbackRequested(CEDPacket* pPacket)
 {
 	// Check if packet is too small
 	if ( pPacket->GetRemaining() < 6 )
 	{
 		// Ignore packet and return that it was handled
 		++m_nDropCount;
-		return TRUE;
+		return true;
 	}
 
 	// Get IP address and port
@@ -497,7 +497,7 @@ BOOL CEDNeighbour::OnCallbackRequested(CEDPacket* pPacket)
 	{
 		// Failed security check, ignore packet and return that it was handled
 		++m_nDropCount;
-		return TRUE;
+		return true;
 	}
 
 	// Check that remote client has a port number, isn't firewalled or using a
@@ -509,29 +509,29 @@ BOOL CEDNeighbour::OnCallbackRequested(CEDPacket* pPacket)
 		// Can't push open a connection, ignore packet and return that it was
 		// handled
 		++m_nDropCount;
-		return TRUE;
+		return true;
 	}
 
 	// Set up push connection
 	EDClients.PushTo( nAddress, nPort );
 
 	// Return that packet was handled
-	return TRUE;
+	return true;
 }
 
-BOOL CEDNeighbour::OnSearchResults(CEDPacket* pPacket)
+bool CEDNeighbour::OnSearchResults(CEDPacket* pPacket)
 {
 	if ( m_pQueries.size() == 0 )
 	{
 		m_nDropCount++;
-		return TRUE;
+		return true;
 	}
 
 	Hashes::Guid oGUID = m_pQueries.front();
 	m_pQueries.pop_front();
 	CQueryHit* pHits = CQueryHit::FromEDPacket( pPacket, &m_pHost, m_nTCPFlags & ED2K_SERVER_TCP_UNICODE, oGUID );
 
-	if ( pHits == NULL )
+	if ( pHits == nullptr )
 	{
 		if ( pPacket->m_nLength != 17 && pPacket->m_nLength != 5 )
 		{
@@ -542,13 +542,13 @@ BOOL CEDNeighbour::OnSearchResults(CEDPacket* pPacket)
 			m_nDropCount++;
 		}
 
-		return TRUE;
+		return true;
 	}
 
 	// Process the 'more results available' packet.
 	if ( pPacket->m_nType == ED2K_S2C_SEARCHRESULTS && pPacket->GetRemaining() == 1 && m_pQueries.empty() )
 	{
-		if ( pPacket->ReadByte() == TRUE )
+		if ( pPacket->ReadByte() == true )
 		{	// This will be remembered by the neighbour, and if the search continues, more results can be requested.
 			m_oMoreResultsGUID = oGUID;
 		}
@@ -556,14 +556,14 @@ BOOL CEDNeighbour::OnSearchResults(CEDPacket* pPacket)
 
 	Network.OnQueryHits( pHits );
 
-	return TRUE;
+	return true;
 }
 
-BOOL CEDNeighbour::OnFoundSources(CEDPacket* pPacket)
+bool CEDNeighbour::OnFoundSources(CEDPacket* pPacket)
 {
 	CQueryHit* pHits	= CQueryHit::FromEDPacket( pPacket, &m_pHost, m_nTCPFlags & ED2K_SERVER_TCP_UNICODE );
 
-	if ( pHits == NULL )
+	if ( pHits == nullptr )
 	{
 
 		if ( pPacket->m_nLength != 17 && pPacket->m_nLength != 5 )
@@ -575,31 +575,31 @@ BOOL CEDNeighbour::OnFoundSources(CEDPacket* pPacket)
 			m_nDropCount++;
 		}
 
-		return TRUE;
+		return true;
 	}
 
 	Network.OnQueryHits( pHits );
 
-	return TRUE;
+	return true;
 }
 
-bool CEDNeighbour::IsGoodSize(QWORD nFileSize) const
+bool CEDNeighbour::IsGoodSize(uint64_t nFileSize) const
 {
 	return ( nFileSize != SIZE_UNKNOWN ) &&
 		   ( ( Settings.eDonkey.MinServerFileSize == 0 ) ||
-		     ( nFileSize >= (QWORD)Settings.eDonkey.MinServerFileSize * 1024ull * 1024ull ) ) &&
+		     ( nFileSize >= (uint64_t)Settings.eDonkey.MinServerFileSize * 1024ull * 1024ull ) ) &&
 		   ( ( nFileSize <= MAX_SIZE_32BIT ) ||
 		     ( Settings.eDonkey.LargeFileSupport && ( m_nTCPFlags & ED2K_SERVER_TCP_64BITSIZE ) ) );
 }
 
 // The login message is the first message send by the client to the server after TCP connection establishment.
 
-BOOL CEDNeighbour::SendLogin()
+bool CEDNeighbour::SendLogin()
 {
 	CEDPacket* pPacket = CEDPacket::New( ED2K_C2S_LOGINREQUEST );
 	if ( ! pPacket )
 		// Out of memory
-		return FALSE;
+		return false;
 
 	Hashes::Guid oGUID = MyProfile.oGUID;
 	oGUID[ 5 ] = 14;
@@ -651,7 +651,7 @@ BOOL CEDNeighbour::SendLogin()
 // keep it as brief as possible to reduce the load. This means the metadata should be limited
 // to known good values, and only files that are actually available for upload right now should
 // be sent.
-BOOL CEDNeighbour::SendSharedFiles()
+bool CEDNeighbour::SendSharedFiles()
 {
 	bool bDeflate = ( m_nTCPFlags & ED2K_SERVER_TCP_DEFLATE ) != 0;
 
@@ -671,7 +671,7 @@ BOOL CEDNeighbour::SendSharedFiles()
 	CEDPacket* pPacket = CEDPacket::New( ED2K_C2S_OFFERFILES );
 	if ( ! pPacket )
 		// Out of memory
-		return FALSE;
+		return false;
 
 	m_nFilesSent = 0;
 
@@ -684,7 +684,7 @@ BOOL CEDNeighbour::SendSharedFiles()
 		for ( auto pos = Downloads.GetList().begin(); pos != Downloads.GetList().end() && ( m_nFilesSent < m_nFileLimit ) ; )
 		{
 			const CDownload* pDownload = *pos++;
-			const QWORD nSize = pDownload->m_nSize;
+			const uint64_t nSize = pDownload->m_nSize;
 
 			if ( ( pDownload->m_oED2K ) &&
 				 ( IsGoodSize( nSize ) ) &&
@@ -692,7 +692,7 @@ BOOL CEDNeighbour::SendSharedFiles()
 				 ( ! pDownload->NeedHashset() ) &&
 				 ( ! pDownload->IsMoving() ) )
 			{
-				pPacket->WriteFile( pDownload, nSize, NULL, this, TRUE );
+				pPacket->WriteFile( pDownload, nSize, nullptr, this, true );
 
 				m_nFilesSent++;
 			}
@@ -709,7 +709,7 @@ BOOL CEDNeighbour::SendSharedFiles()
 				break;
 
 			const CLibraryFile* pFile = entry.second;
-			const QWORD nSize = pFile->GetSize();
+			const uint64_t nSize = pFile->GetSize();
 
 			if ( ( pFile->m_oED2K ) &&
 				 ( pFile->IsShared() ) &&
@@ -717,7 +717,7 @@ BOOL CEDNeighbour::SendSharedFiles()
 				 ( UploadQueues.CanUpload( PROTOCOL_ED2K, pFile ) ) )
 			{
 				// Send the file to the ed2k server
-				pPacket->WriteFile( pFile, nSize, NULL, this, FALSE );
+				pPacket->WriteFile( pFile, nSize, nullptr, this, false );
 
 				m_nFilesSent++;
 			}
@@ -733,27 +733,27 @@ BOOL CEDNeighbour::SendSharedFiles()
 }
 
 // This function adds a download to the ed2k server file list.
-BOOL CEDNeighbour::SendSharedDownload(const CDownloadWithTiger* pDownload)
+bool CEDNeighbour::SendSharedDownload(const CDownloadWithTiger* pDownload)
 {
 	bool bDeflate = ( m_nTCPFlags & ED2K_SERVER_TCP_DEFLATE ) != 0;
 
 	// Don't send this file if we aren't properly connected yet, don't have an ed2k hash/hashset,
 	// or have already sent too many files.
-	if ( m_nState < nrsConnected ) return FALSE;
-	if ( ! pDownload->m_oED2K || pDownload->NeedHashset() ) return FALSE;
-	if ( ! IsGoodSize( pDownload->m_nSize ) ) return FALSE;
-	if ( m_nFilesSent >= m_nFileLimit ) return FALSE;
+	if ( m_nState < nrsConnected ) return false;
+	if ( ! pDownload->m_oED2K || pDownload->NeedHashset() ) return false;
+	if ( ! IsGoodSize( pDownload->m_nSize ) ) return false;
+	if ( m_nFilesSent >= m_nFileLimit ) return false;
 
 	CEDPacket* pPacket = CEDPacket::New( ED2K_C2S_OFFERFILES );
 	if ( ! pPacket )
 		// Out of memory
-		return FALSE;
+		return false;
 
 	// Send one file
 	pPacket->WriteLongLE( 1 );
 
 	// Send the file
-	pPacket->WriteFile( pDownload, pDownload->m_nSize, NULL, this, true );
+	pPacket->WriteFile( pDownload, pDownload->m_nSize, nullptr, this, true );
 
 	// Increment the number of files sent
 	m_nFilesSent ++;
@@ -767,17 +767,17 @@ BOOL CEDNeighbour::SendSharedDownload(const CDownloadWithTiger* pDownload)
 //////////////////////////////////////////////////////////////////////
 // CEDNeighbour file searching
 
-BOOL CEDNeighbour::SendQuery(const CQuerySearch* pSearch, CPacket* pPacket, BOOL bLocal)
+bool CEDNeighbour::SendQuery(const CQuerySearch* pSearch, CPacket* pPacket, bool bLocal)
 {
 	// If the caller didn't give us a packet, or one that isn't for our protocol, leave now
-	if ( pPacket == NULL || pPacket->m_nProtocol != PROTOCOL_ED2K )
-		return FALSE;
+	if ( pPacket == nullptr || pPacket->m_nProtocol != PROTOCOL_ED2K )
+		return false;
 
 	if ( ! bLocal )
-		return FALSE;	// Non local searches disabled
+		return false;	// Non local searches disabled
 
 	if ( m_nClientID == 0 )
-		return FALSE;	// We're not ready
+		return false;	// We're not ready
 
 	// Don't add the GUID for GetSources
 	if ( ( ! pSearch->m_oED2K ) || ( pSearch->m_bWantDN && Settings.eDonkey.MagnetSearch ) )

@@ -29,16 +29,16 @@ public:
 	// Get all download group target folders (unique)
 	void				GetFolders(StringIList& oFolders) const;
 	CDownloadGroup*		GetSuperGroup();
-	CDownloadGroup*		Add(const wchar_t* pszName = NULL, BOOL bTemporary = FALSE, BOOL bUseExisting = FALSE);
+	CDownloadGroup*		Add(const wchar_t* pszName = nullptr, bool bTemporary = false, bool bUseExisting = false);
 	void				Remove(CDownloadGroup* pGroup);
 	void				Link(CDownload* pDownload);
-	void				Unlink(CDownload* pDownload, BOOL bAndSuper = TRUE);
+	void				Unlink(CDownload* pDownload, bool bAndSuper = true);
 	void				CreateDefault();
 	std::wstring				GetCompletedPath(CDownload* pDownload) const;
 
 	void				Clear();
-	BOOL				Load();
-	BOOL				Save(BOOL bForce = TRUE);
+	bool				Load();
+	bool				Save(bool bForce = true);
 
 protected:
 	void				ToXML(tinyxml2::XMLElement* pNode);
@@ -48,12 +48,12 @@ protected:
 public:
 	const std::list< CDownloadGroup* >& GetList() const { return m_pList; }
 
-	inline INT_PTR GetCount() const
+	inline intptr_t GetCount() const
 	{
-		return (INT_PTR)m_pList.size();
+		return (intptr_t)m_pList.size();
 	}
 
-	inline BOOL Check(CDownloadGroup* pGroup) const
+	inline bool Check(CDownloadGroup* pGroup) const
 	{
 		return std::find( m_pList.begin(), m_pList.end(), pGroup ) != m_pList.end();
 	}

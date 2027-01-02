@@ -14,12 +14,12 @@ public:
 // Attributes
 public:
 	int32_t		m_nType;
-	LPVOID		m_pValue;
+	void *		m_pValue;
 	int64_t		m_nValue;
-	QWORD		m_nPosition;
-	QWORD		m_nSize;
+	uint64_t		m_nPosition;
+	uint64_t		m_nSize;
 
-	static UINT	m_nDefaultCP;	// User codepage for string decoding
+	static uint32_t	m_nDefaultCP;	// User codepage for string decoding
 
 	enum { beNull, beString, beInt, beList, beDict };
 
@@ -30,12 +30,12 @@ public:
 	CBENode*	GetNode(const char* pszKey) const;
 	CBENode*	GetNode(const uint8_t* pKey, int32_t nKey) const;
 	std::array< uint8_t, 20 >	GetSHA1() const;
-	std::wstring		GetStringFromSubNode(const char* pszKey, UINT nEncoding) const;
-	std::wstring		GetStringFromSubNode(int32_t nItem, UINT nEncoding) const;
+	std::wstring		GetStringFromSubNode(const char* pszKey, uint32_t nEncoding) const;
+	std::wstring		GetStringFromSubNode(int32_t nItem, uint32_t nEncoding) const;
 	void		Encode(CBuffer* pBuffer) const;
 	void		Decode(LPCBYTE& pInput, uint32_t& nInput, uint32_t nSize);
-	static CBENode*	Decode(const CBuffer* pBuffer, uint32_t *pnReaden = NULL);
-	static CBENode* Decode(LPCBYTE pBuffer, uint32_t nLength, uint32_t *pnReaden = NULL);
+	static CBENode*	Decode(const CBuffer* pBuffer, uint32_t *pnReaden = nullptr);
+	static CBENode* Decode(LPCBYTE pBuffer, uint32_t nLength, uint32_t *pnReaden = nullptr);
 
 private:
 	static int32_t	DecodeLen(LPCBYTE& pInput, uint32_t& nInput);
@@ -44,7 +44,7 @@ private:
 public:
 	inline bool IsType(int32_t nType) const
 	{
-		if ( this == NULL ) return false;
+		if ( this == nullptr ) return false;
 		return m_nType == nType;
 	}
 
@@ -65,15 +65,15 @@ public:
 
 	// If a torrent is badly encoded, you can try forcing a code page.
 	// Trying codepages: nCodePage, m_nDefaultCP, OEM, ANSI, as-is
-	std::wstring DecodeString(UINT nCodePage) const;
+	std::wstring DecodeString(uint32_t nCodePage) const;
 
 	inline void SetString(const std::wstring& strInput)
 	{
 		std::string strInputUTF8 = UTF8Encode( strInput );
-		SetString( strInputUTF8.c_str(), strInputUTF8.length(), TRUE );
+		SetString( strInputUTF8.c_str(), strInputUTF8.length(), true );
 	}
 
-	inline void SetString(LPCVOID pString, size_t nLength, BOOL bNull = FALSE)
+	inline void SetString(const void * pString, size_t nLength, bool bNull = false)
 	{
 		Clear();
 		m_nType		= beString;
@@ -93,9 +93,9 @@ public:
 
 #endif // HASHES_HPP_INCLUDED
 
-	inline CBENode* Add(const char* pszKey = NULL)
+	inline CBENode* Add(const char* pszKey = nullptr)
 	{
-		return Add( (uint8_t*)pszKey, pszKey != NULL ? strlen( pszKey ) : 0 );
+		return Add( (uint8_t*)pszKey, pszKey != nullptr ? strlen( pszKey ) : 0 );
 	}
 
 	inline int32_t GetCount() const
@@ -106,9 +106,9 @@ public:
 
 	inline CBENode* GetNode(int32_t nItem) const
 	{
-		if ( m_nType != beList && m_nType != beDict ) return NULL;
+		if ( m_nType != beList && m_nType != beDict ) return nullptr;
 		if ( m_nType == beDict ) nItem *= 2;
-		if ( nItem < 0 || nItem >= m_nValue ) return NULL;
+		if ( nItem < 0 || nItem >= m_nValue ) return nullptr;
 		return *( (CBENode**)m_pValue + nItem );
 	}
 

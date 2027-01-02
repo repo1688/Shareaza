@@ -11,24 +11,24 @@
 class CComObject
 {
 public:
-	ULONG ComAddRef()
+	uint32_t ComAddRef()
 	{
-		return (ULONG)( m_dwRef.fetch_add( 1, std::memory_order_relaxed ) + 1 );
+		return (uint32_t)( m_dwRef.fetch_add( 1, std::memory_order_relaxed ) + 1 );
 	}
 
-	ULONG ComRelease()
+	uint32_t ComRelease()
 	{
 		// 与 MFC CCmdTarget::InternalRelease 一致：已为 0 时不再减为负
 		if ( m_dwRef.load( std::memory_order_relaxed ) == 0 )
 			return 0;
-		LONG lResult = m_dwRef.fetch_sub( 1, std::memory_order_acq_rel ) - 1;
+		int32_t lResult = m_dwRef.fetch_sub( 1, std::memory_order_acq_rel ) - 1;
 		if ( lResult == 0 )
 			delete this;
-		return (ULONG)lResult;
+		return (uint32_t)lResult;
 	}
 
 	// 与 MFC CCmdTarget::m_dwRef 同语义：派生类可直接读写
-	std::atomic<LONG> m_dwRef;
+	std::atomic<int32_t> m_dwRef;
 
 protected:
 	CComObject() : m_dwRef( 1 ) {}
@@ -44,7 +44,7 @@ private:
 class CComObjectPtr
 {
 public:
-	CComObjectPtr() throw() : p( NULL ) {}
+	CComObjectPtr() throw() : p( nullptr ) {}
 	CComObjectPtr(CComObject* p2) throw() : p( p2 ) { if ( p ) p->ComAddRef(); }
 	CComObjectPtr(const CComObjectPtr& o) throw() : p( o.p ) { if ( p ) p->ComAddRef(); }
 	~CComObjectPtr() throw() { Release(); }
@@ -59,15 +59,15 @@ public:
 		return *this;
 	}
 
-	operator bool() const throw() { return ( p != NULL ); }
-	bool operator!() const throw() { return ( p == NULL ); }
+	operator bool() const throw() { return ( p != nullptr ); }
+	bool operator!() const throw() { return ( p == nullptr ); }
 
 	void Attach(CComObject* p2) throw() { Release(); p = p2; }
-	CComObject* Detach() throw() { CComObject* t = p; p = NULL; return t; }
+	CComObject* Detach() throw() { CComObject* t = p; p = nullptr; return t; }
 	void Release() throw()
 	{
 		CComObject* t = p;
-		if ( t ) { p = NULL; t->ComRelease(); }
+		if ( t ) { p = nullptr; t->ComRelease(); }
 	}
 
 protected:

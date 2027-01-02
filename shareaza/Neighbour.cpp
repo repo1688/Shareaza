@@ -31,22 +31,22 @@ CNeighbour::CNeighbour(PROTOCOLID nProtocol) :
 	m_nRunCookie	( 0 ),
 	// Set null and default values for connection state, software vendor, guid, and user profile
 	m_nState		( nrsNull ),// No state now, soon we'll connect and do the handshake
-	m_pVendor		( NULL ),	// We don't know what brand software the remote computer is running yet
-	m_pProfile		( NULL ),	// No profile on the person running the remote computer yet
+	m_pVendor		( nullptr ),	// We don't know what brand software the remote computer is running yet
+	m_pProfile		( nullptr ),	// No profile on the person running the remote computer yet
 	// Set handshake values to defaults
-	m_bAutomatic	( FALSE ),	// Automatic setting used to maintain the connection
+	m_bAutomatic	( false ),	// Automatic setting used to maintain the connection
 	m_nNodeType		( ntNode ),	// Start out assuming that we and the remote computer are both hubs
-	m_bQueryRouting	( FALSE ),	// Don't start query routing or pong caching yet
-	m_bPongCaching	( FALSE ),	//
-	m_bVendorMsg	( FALSE ),	// The remote computer hasn't told us it supports the vendor-specific messages yet
-	m_bGGEP			( FALSE ),	// The remote computer hasn't told us it supports the GGEP block yet
-	m_bBadClient	( FALSE ),	//
+	m_bQueryRouting	( false ),	// Don't start query routing or pong caching yet
+	m_bPongCaching	( false ),	//
+	m_bVendorMsg	( false ),	// The remote computer hasn't told us it supports the vendor-specific messages yet
+	m_bGGEP			( false ),	// The remote computer hasn't told us it supports the GGEP block yet
+	m_bBadClient	( false ),	//
 	m_nDegree		( (uint32_t)-1 ),
 	m_nMaxTTL		( (uint32_t)-1 ),
-	m_bDynamicQuerying		( FALSE ),
-	m_bUltrapeerQueryRouting( FALSE ),
-	m_bRequeries	( TRUE ),
-	m_bExtProbes	( FALSE ),
+	m_bDynamicQuerying		( false ),
+	m_bUltrapeerQueryRouting( false ),
+	m_bRequeries	( true ),
+	m_bExtProbes	( false ),
 	// Start out time variables as 0
 	m_tLastQuery	( 0 ),		// We'll set these to the current tick or seconds count when we get a query or packet
 	m_tLastPacket	( 0 ),		//
@@ -59,20 +59,20 @@ CNeighbour::CNeighbour(PROTOCOLID nProtocol) :
 	m_nFileCount	( 0 ),
 	m_nFileVolume	( 0 ),
 	// The local and remote query tables aren't set up yet, make the pointers to them start out null
-	m_pQueryTableLocal	( NULL ),
-	m_pQueryTableRemote	( NULL ),
+	m_pQueryTableLocal	( nullptr ),
+	m_pQueryTableRemote	( nullptr ),
 	// Null pointers and zero counts for zlib compression
-	m_pZInput		( NULL ),
-	m_pZOutput		( NULL ),
+	m_pZInput		( nullptr ),
+	m_pZOutput		( nullptr ),
 	m_nZInput		( 0 ),
 	m_nZOutput		( 0 ),
-	m_pZSInput		( NULL ),
-	m_pZSOutput		( NULL ),
-	m_bZFlush		( FALSE ),
+	m_pZSInput		( nullptr ),
+	m_pZSOutput		( nullptr ),
+	m_bZFlush		( false ),
 	m_tZOutput		( 0 ),
-	m_bZInputEOS	( FALSE )
+	m_bZInputEOS	( false )
 {
-	m_bAutoDelete = TRUE;
+	m_bAutoDelete = true;
 }
 
 // Make a new CNeighbour object, copying values from a base one
@@ -83,7 +83,7 @@ CNeighbour::CNeighbour(PROTOCOLID nProtocol, CNeighbour* pBase)
 	, m_nState					( nrsConnected )
 	, m_pVendor					( pBase->m_pVendor )
 	, m_oGUID					( pBase->m_oGUID )
-	, m_pProfile				( NULL )
+	, m_pProfile				( nullptr )
 	, m_oMoreResultsGUID		()
 	, m_bAutomatic				( pBase->m_bAutomatic )
 	, m_nNodeType				( pBase->m_nNodeType )
@@ -107,33 +107,33 @@ CNeighbour::CNeighbour(PROTOCOLID nProtocol, CNeighbour* pBase)
 	, m_nOutbound				( pBase->m_nOutbound )
 	, m_nFileCount				( pBase->m_nFileCount )
 	, m_nFileVolume				( pBase->m_nFileVolume )
-	, m_pQueryTableRemote		( m_bQueryRouting ? new CQueryHashTable : NULL )
-	, m_pQueryTableLocal		( m_bQueryRouting ? new CQueryHashTable : NULL )
+	, m_pQueryTableRemote		( m_bQueryRouting ? new CQueryHashTable : nullptr )
+	, m_pQueryTableLocal		( m_bQueryRouting ? new CQueryHashTable : nullptr )
 	, m_tLastPacket				( uv_hrtime() )
 	, m_pZInput					( pBase->m_pZInput )	// transfer of ownership
 	, m_pZOutput				( pBase->m_pZOutput )	// transfer of ownership
 	, m_nZInput					( pBase->m_nZInput )	// transfer of ownership
 	, m_nZOutput				( pBase->m_nZOutput )	// transfer of ownership
-	, m_pZSInput				( NULL )
-	, m_pZSOutput				( NULL )
+	, m_pZSInput				( nullptr )
+	, m_pZSOutput				( nullptr )
 	, m_bZFlush					( pBase->m_bZFlush )
 	, m_tZOutput				( pBase->m_tZOutput )
 	, m_bZInputEOS				( pBase->m_bZInputEOS )
 {
 	AttachTo( pBase );
 
-	pBase->m_pZInput  = NULL;
-	pBase->m_pZOutput = NULL;
+	pBase->m_pZInput  = nullptr;
+	pBase->m_pZOutput = nullptr;
 
 	Neighbours.Add( this );
 
-	m_bAutoDelete = TRUE;
+	m_bAutoDelete = true;
 }
 
 // Delete this CNeighbour object
 CNeighbour::~CNeighbour()
 {
-	assert( Neighbours.Get( (uintptr_t)this ) == NULL );
+	assert( Neighbours.Get( (uintptr_t)this ) == nullptr );
 
 	RazaCompression::DeflateStreamCleanup( m_pZSOutput );
 	RazaCompression::InflateStreamCleanup( m_pZSInput );
@@ -173,14 +173,14 @@ void CNeighbour::DelayClose(const wchar_t* pszReason)
 	CConnection::DelayClose( pszReason );
 }
 
-BOOL CNeighbour::ConnectTo(const in6_addr* /*pAddress*/, uint16_t /*nPort*/, BOOL /*bAutomatic*/)
+bool CNeighbour::ConnectTo(const in6_addr* /*pAddress*/, uint16_t /*nPort*/, bool /*bAutomatic*/)
 {
-	return FALSE;
+	return false;
 }
 
-BOOL CNeighbour::ConnectTo(const in_addr* /*pAddress*/, uint16_t /*nPort*/, BOOL /*bAutomatic*/)
+bool CNeighbour::ConnectTo(const in_addr* /*pAddress*/, uint16_t /*nPort*/, bool /*bAutomatic*/)
 {
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -188,48 +188,48 @@ BOOL CNeighbour::ConnectTo(const in_addr* /*pAddress*/, uint16_t /*nPort*/, BOOL
 
 // Send a packet to the remote computer (do)
 // Takes the packet, bRelease to release it, and bBuffered
-BOOL CNeighbour::Send(CPacket* pPacket, BOOL bRelease, BOOL /*bBuffered*/)
+bool CNeighbour::Send(CPacket* pPacket, bool bRelease, bool /*bBuffered*/)
 {
 	// If we should release the packet, call its release method (do)
 	if ( bRelease ) pPacket->Release();
 
 	// Always return false (do)
-	return FALSE;
+	return false;
 }
 
-BOOL CNeighbour::SendQuery(const CQuerySearch* pSearch, CPacket* pPacket, BOOL bLocal)
+bool CNeighbour::SendQuery(const CQuerySearch* pSearch, CPacket* pPacket, bool bLocal)
 {
 	assert( pSearch );
 	if ( ! pSearch )
-		return FALSE;
+		return false;
 
 	// If we're still negotiating the handshake with this remote computer, leave now
 	if ( m_nState != nrsConnected )
-		return FALSE;
+		return false;
 
 	// This neighbour is a hub above us, and this isn't a local search, leave now
 	if ( m_nNodeType == ntHub && ! bLocal )
-		return FALSE;
+		return false;
 
 	// If QHT exsist
-	if ( m_pQueryTableRemote != NULL && m_pQueryTableRemote->m_bLive )
+	if ( m_pQueryTableRemote != nullptr && m_pQueryTableRemote->m_bLive )
 	{
 		// If QHT disables search, leave now
 		if ( !m_pQueryTableRemote->Check( pSearch ) )
-			return FALSE;
+			return false;
 
 	} // If QHT doesn't exist and this connection is to a leaf below us, leave now
 	else if ( m_nNodeType == ntLeaf && ! bLocal )
-		return FALSE;
+		return false;
 
 	// If this is local (do), set the last query time this CG1Neighbour object remembers to now
 	if ( bLocal )
-		m_tLastQuery = static_cast< uint32_t >( time( NULL ) );
+		m_tLastQuery = static_cast< uint32_t >( time( nullptr ) );
 
 	// Send the packet to the remote computer
-	Send( pPacket, FALSE, ! bLocal ); // Submit !bLocal as the value for bBuffered (do)
+	Send( pPacket, false, ! bLocal ); // Submit !bLocal as the value for bBuffered (do)
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -237,10 +237,10 @@ BOOL CNeighbour::SendQuery(const CQuerySearch* pSearch, CPacket* pPacket, BOOL b
 
 // Check the connection hasn't gone silent too long, and send a query patch table if necessary
 // Returns true if the connection is still open and there was no error sending the patch table
-BOOL CNeighbour::OnRun()
+bool CNeighbour::OnRun()
 {
 	if ( ! CConnection::OnRun() )
-		return FALSE;
+		return false;
 
 	uint64_t tNow = uv_hrtime();
 
@@ -249,7 +249,7 @@ BOOL CNeighbour::OnRun()
 		if ( tNow - m_tConnected > (uint64_t)Settings.Connection.TimeoutConnect * 1000000ull )
 		{
 			Close( L"Timed out connecting to %s." );
-			return FALSE;
+			return false;
 		}
 	}
 	else if ( m_nState < nrsConnected )
@@ -257,7 +257,7 @@ BOOL CNeighbour::OnRun()
 		if ( tNow - m_tConnected > (uint64_t)Settings.Connection.TimeoutHandshake * 1000000ull )
 		{
 			Close( L"Timed out handshaking with %s." );
-			return FALSE;
+			return false;
 		}
 	}
 	else if ( m_nState == nrsConnected )
@@ -268,13 +268,13 @@ BOOL CNeighbour::OnRun()
 		{
 			// Close the connection, citing traffic timeout as the reason, and return false
 			Close( L"Closing connection to neighbour %s due to lack of traffic." );
-			return FALSE;
+			return false;
 		}
 
 		// If this connection is to a hub above us, or to a Gnutella2 hub like us
 		if ( ( m_nNodeType == ntHub || ( m_nNodeType == ntNode && m_nProtocol == PROTOCOL_G2 ) ) &&
 			// And if we have a local query table for this neighbour and its cookie isn't the master cookie (do)
-			 ( m_pQueryTableLocal != NULL && m_pQueryTableLocal->m_nCookie != QueryHashMaster.m_nCookie ) &&
+			 ( m_pQueryTableLocal != nullptr && m_pQueryTableLocal->m_nCookie != QueryHashMaster.m_nCookie ) &&
 			// And it's been more than 60 seconds since the last update (do)
 			 ( tNow - m_pQueryTableLocal->m_nCookie > 60000ull * 1000000ull ) &&
 			// And it's been more than 30 seconds since the master cookie (do)
@@ -292,7 +292,7 @@ BOOL CNeighbour::OnRun()
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -317,43 +317,43 @@ void CNeighbour::OnDropped()
 
 // Read data waiting in the socket into the input buffer, and decompress it into the zlib input buffer
 // Return false if error
-BOOL CNeighbour::OnRead()
+bool CNeighbour::OnRead()
 {
 	// Read the bytes waiting in our end of the socket into the input buffer
 	if ( ! CConnection::OnRead() )
-		return FALSE;
+		return false;
 
 	std::lock_guard< std::recursive_mutex > pInputSectionLock( *InputSection() );
 	CBuffer* pInput = GetInput();
 
 	// If compression is off, we're done, return true now
 	// Otherwise, compression is on, the bytes we read into the input buffer are compressed, and we have to decompress them
-	if ( m_pZInput == NULL || pInput->m_nLength == 0 )
-		return TRUE;
+	if ( m_pZInput == nullptr || pInput->m_nLength == 0 )
+		return true;
 
 	// Store original buffer size
 	uint32_t nLength = m_pZInput->m_nLength;
 
 	// Try to decompress the stream
-	m_bZInputEOS = FALSE;
+	m_bZInputEOS = false;
 	bool bSuccess = RazaCompression::InflateStreamTo( *pInput, *m_pZInput, m_pZSInput, &m_bZInputEOS );
 
 	// Calculate how much was decompressed
 	m_nZInput += m_pZInput->m_nLength - nLength;
 
 	// Report success
-	return bSuccess ? TRUE : FALSE;
+	return bSuccess ? true : false;
 }
 
 // Compress data and send it to the connected computer
 // Return false if error
-BOOL CNeighbour::OnWrite()
+bool CNeighbour::OnWrite()
 {
 	// If we're not sending compressed data to the remote computer, just call CConnection::OnWrite to send the output buffer
-	if ( m_pZOutput == NULL ) return CConnection::OnWrite(); // Return the result and leave now
+	if ( m_pZOutput == nullptr ) return CConnection::OnWrite(); // Return the result and leave now
 
 	// Start or continue using zlib with m_pZSInput and pStream pointers
-	BOOL bNew = ( m_pZSOutput == NULL );		// Make bNew true if zlib compression isn't setup yet
+	bool bNew = ( m_pZSOutput == nullptr );		// Make bNew true if zlib compression isn't setup yet
 	if ( bNew ) m_pZSOutput = new z_stream;		// Create a new z_stream structure and point m_pZSOutput and pStream at it
 
 	// If we are starting to use zlib now
@@ -366,9 +366,9 @@ BOOL CNeighbour::OnWrite()
 			// There was an error setting up zlib, clean up and leave now
 			delete m_pZSOutput;
 			delete m_pZOutput;
-			m_pZOutput = NULL;
-			m_pZSOutput = NULL;
-			return TRUE; // Report success anyway
+			m_pZOutput = nullptr;
+			m_pZSOutput = nullptr;
+			return true; // Report success anyway
 		}
 	}
 
@@ -380,12 +380,12 @@ BOOL CNeighbour::OnWrite()
 	{
 		// Send it to the other computer
 		CConnection::OnWrite();
-		if ( pOutput->m_nLength ) return TRUE; // Return true if there is still more to send after this (do)
+		if ( pOutput->m_nLength ) return true; // Return true if there is still more to send after this (do)
 	}
 
 	// If it's been more than 2 seconds since we've flushed the compressed output buffer to the remote computer, set the flag to do it next
 	uint64_t tNow = uv_hrtime();
-	if ( tNow - m_tZOutput >= Z_TIMER ) m_bZFlush = TRUE;
+	if ( tNow - m_tZOutput >= Z_TIMER ) m_bZFlush = true;
 
 	// Loop until all the data in ZOutput has been compressed into Output
 	while ( ( m_pZOutput->m_nLength && ! pOutput->m_nLength )	// ZOutput has data to compress and Output is empty
@@ -393,7 +393,7 @@ BOOL CNeighbour::OnWrite()
 	{
 		// Make sure the output buffer is 1 KB (do)
 		if ( !pOutput->EnsureBuffer( 1024u ) )
-			return FALSE;
+			return false;
 
 		// Tell zlib where the data to compress is, and where it should put the compressed data
 		m_pZSOutput->next_in	= m_pZOutput->m_pBuffer; // Start next_in and avail_in on the data in ZOutput
@@ -425,7 +425,7 @@ BOOL CNeighbour::OnWrite()
 		else if ( m_bZFlush )
 		{
 			// Make the flush flag false
-			m_bZFlush = FALSE;
+			m_bZFlush = false;
 		}
 
 		// Send the contents of the output buffer to the remote computer
@@ -433,15 +433,15 @@ BOOL CNeighbour::OnWrite()
 	}
 
 	// Report success
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CNeighbour common hit routing code
 
-BOOL CNeighbour::OnCommonHit(CPacket* pPacket)
+bool CNeighbour::OnCommonHit(CPacket* pPacket)
 {
-	CQueryHit* pHits = NULL;
+	CQueryHit* pHits = nullptr;
 	int32_t nHops = 0;
 
 	if ( pPacket->m_nProtocol == PROTOCOL_G1 )
@@ -454,24 +454,24 @@ BOOL CNeighbour::OnCommonHit(CPacket* pPacket)
 	}
 	else
 	{
-		assert( FALSE );
+		assert( false );
 	}
 
-	if ( pHits == NULL )
+	if ( pHits == nullptr )
 	{
 		#ifdef _DEBUG
 			 pPacket->Debug( L"Malformed Hit" );
 		#endif
 		wprintf( L"Received a malformatted query hit packet from %s, ignoring.\n", m_sAddress.c_str() );
 		m_nDropCount++;
-		return TRUE; // Stay connected
+		return true; // Stay connected
 	}
 
 	if ( Security.IsDenied( &pHits->m_pAddress ) )
 	{
 		m_nDropCount++;
 		pHits->Delete();
-		return TRUE; // Stay connected
+		return true; // Stay connected
 	}
 
 	Network.NodeRoute->Add( pHits->m_oClientID, this );
@@ -485,36 +485,36 @@ BOOL CNeighbour::OnCommonHit(CPacket* pPacket)
 
 	Network.OnQueryHits( pHits );
 
-	return TRUE; // Stay connected
+	return true; // Stay connected
 }
 
 //////////////////////////////////////////////////////////////////////
 // CNeighbour common query hash table
 
-BOOL CNeighbour::OnCommonQueryHash(CPacket* pPacket)
+bool CNeighbour::OnCommonQueryHash(CPacket* pPacket)
 {
-	if ( m_pQueryTableRemote == NULL )
+	if ( m_pQueryTableRemote == nullptr )
 	{
 		m_pQueryTableRemote = new CQueryHashTable();
 	}
 
-	BOOL bLive = m_pQueryTableRemote->m_bLive;
+	bool bLive = m_pQueryTableRemote->m_bLive;
 
 	if ( ! m_pQueryTableRemote->OnPacket( pPacket ) )
 	{
-		return FALSE;
+		return false;
 	}
 
 	if ( m_pQueryTableRemote->m_bLive && ! bLive )
 	{
 	}
 
-	if ( m_nNodeType == ntLeaf && m_pQueryTableRemote->m_pGroup == NULL )
+	if ( m_nNodeType == ntLeaf && m_pQueryTableRemote->m_pGroup == nullptr )
 	{
 		QueryHashMaster.Add( m_pQueryTableRemote );
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////

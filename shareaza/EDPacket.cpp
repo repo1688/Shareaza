@@ -26,97 +26,97 @@ public:
 		{
 			uint8_t	nType;
 			uint8_t	nProtocol;							// ED2K_PROTOCOL_EDONKEY or ED2K_PROTOCOL_EMULE
-			BOOL	bServer;							// TRUE : client <-> server, FALSE : client <-> client
-			BOOL	bUDP;								// TRUE: UDP, FALSE: TCP
+			bool	bServer;							// TRUE : client <-> server, FALSE : client <-> client
+			bool	bUDP;								// TRUE: UDP, FALSE: TCP
 			const wchar_t*	pszName;
 		}
 		pszTypes[] =
 		{
 		// Client - Server, Local (TCP)
-			{ ED2K_C2S_LOGINREQUEST,		ED2K_PROTOCOL_EDONKEY,	TRUE,	FALSE,	L"LoginRequest" },
-			{ ED2K_C2S_GETSERVERLIST,		ED2K_PROTOCOL_EDONKEY,	TRUE,	FALSE,	L"GetServerList" },
-			{ ED2K_C2S_OFFERFILES,			ED2K_PROTOCOL_EDONKEY,	TRUE,	FALSE,	L"ShareFiles" },
-			{ ED2K_C2S_SEARCHREQUEST,		ED2K_PROTOCOL_EDONKEY,	TRUE,	FALSE,	L"SearchRequest" },
-			{ ED2K_C2S_SEARCHUSER,			ED2K_PROTOCOL_EDONKEY,	TRUE,	FALSE,	L"Browse" },
-			{ ED2K_C2S_GETSOURCES,			ED2K_PROTOCOL_EDONKEY,	TRUE,	FALSE,	L"FindSource" },
-			{ ED2K_C2S_CALLBACKREQUEST,		ED2K_PROTOCOL_EDONKEY,	TRUE,	FALSE,	L"PushRequest" },
-			{ ED2K_C2S_MORERESULTS,			ED2K_PROTOCOL_EDONKEY,	TRUE,	FALSE,	L"MoreResults" },
-			{ ED2K_S2C_REJECTED,			ED2K_PROTOCOL_EDONKEY,	TRUE,	FALSE,	L"Rejected" },
-			{ ED2K_S2C_SERVERMESSAGE,		ED2K_PROTOCOL_EDONKEY,	TRUE,	FALSE,	L"ServerMessage" },
-			{ ED2K_S2C_IDCHANGE,			ED2K_PROTOCOL_EDONKEY,	TRUE,	FALSE,	L"IdChange" },
-			{ ED2K_S2C_SERVERLIST,			ED2K_PROTOCOL_EDONKEY,	TRUE,	FALSE,	L"ServerList" },
-			{ ED2K_S2C_SEARCHRESULTS,		ED2K_PROTOCOL_EDONKEY,	TRUE,	FALSE,	L"SearchResults" },
-			{ ED2K_S2C_FOUNDSOURCES,		ED2K_PROTOCOL_EDONKEY,	TRUE,	FALSE,	L"FoundSources" },
-			{ ED2K_S2C_SERVERSTATUS,		ED2K_PROTOCOL_EDONKEY,	TRUE,	FALSE,	L"ServerStatus" },
-			{ ED2K_S2C_SERVERIDENT,			ED2K_PROTOCOL_EDONKEY,	TRUE,	FALSE,	L"ServerIdent" },
-			{ ED2K_S2C_CALLBACKREQUESTED,	ED2K_PROTOCOL_EDONKEY,	TRUE,	FALSE,	L"PushAnswer" },
+			{ ED2K_C2S_LOGINREQUEST,		ED2K_PROTOCOL_EDONKEY,	true,	false,	L"LoginRequest" },
+			{ ED2K_C2S_GETSERVERLIST,		ED2K_PROTOCOL_EDONKEY,	true,	false,	L"GetServerList" },
+			{ ED2K_C2S_OFFERFILES,			ED2K_PROTOCOL_EDONKEY,	true,	false,	L"ShareFiles" },
+			{ ED2K_C2S_SEARCHREQUEST,		ED2K_PROTOCOL_EDONKEY,	true,	false,	L"SearchRequest" },
+			{ ED2K_C2S_SEARCHUSER,			ED2K_PROTOCOL_EDONKEY,	true,	false,	L"Browse" },
+			{ ED2K_C2S_GETSOURCES,			ED2K_PROTOCOL_EDONKEY,	true,	false,	L"FindSource" },
+			{ ED2K_C2S_CALLBACKREQUEST,		ED2K_PROTOCOL_EDONKEY,	true,	false,	L"PushRequest" },
+			{ ED2K_C2S_MORERESULTS,			ED2K_PROTOCOL_EDONKEY,	true,	false,	L"MoreResults" },
+			{ ED2K_S2C_REJECTED,			ED2K_PROTOCOL_EDONKEY,	true,	false,	L"Rejected" },
+			{ ED2K_S2C_SERVERMESSAGE,		ED2K_PROTOCOL_EDONKEY,	true,	false,	L"ServerMessage" },
+			{ ED2K_S2C_IDCHANGE,			ED2K_PROTOCOL_EDONKEY,	true,	false,	L"IdChange" },
+			{ ED2K_S2C_SERVERLIST,			ED2K_PROTOCOL_EDONKEY,	true,	false,	L"ServerList" },
+			{ ED2K_S2C_SEARCHRESULTS,		ED2K_PROTOCOL_EDONKEY,	true,	false,	L"SearchResults" },
+			{ ED2K_S2C_FOUNDSOURCES,		ED2K_PROTOCOL_EDONKEY,	true,	false,	L"FoundSources" },
+			{ ED2K_S2C_SERVERSTATUS,		ED2K_PROTOCOL_EDONKEY,	true,	false,	L"ServerStatus" },
+			{ ED2K_S2C_SERVERIDENT,			ED2K_PROTOCOL_EDONKEY,	true,	false,	L"ServerIdent" },
+			{ ED2K_S2C_CALLBACKREQUESTED,	ED2K_PROTOCOL_EDONKEY,	true,	false,	L"PushAnswer" },
 
 		// Client - Server, Global (UDP)
-			{ ED2K_C2SG_SERVERSTATUSREQUEST,ED2K_PROTOCOL_EDONKEY,	TRUE,	TRUE,	L"StatusRequest" },
-			{ ED2K_S2CG_SERVERSTATUS,		ED2K_PROTOCOL_EDONKEY,	TRUE,	TRUE,	L"ServerStatus" },
-			{ ED2K_C2SG_SEARCHREQUEST,		ED2K_PROTOCOL_EDONKEY,	TRUE,	TRUE,	L"SearchRequest" },
-			{ ED2K_C2SG_SEARCHREQUEST2,		ED2K_PROTOCOL_EDONKEY,	TRUE,	TRUE,	L"SearchRequest2" },
-			{ ED2K_C2SG_SEARCHREQUEST3,		ED2K_PROTOCOL_EDONKEY,	TRUE,	TRUE,	L"SearchRequest3" },
-			{ ED2K_S2CG_SEARCHRESULT,		ED2K_PROTOCOL_EDONKEY,	TRUE,	TRUE,	L"SearchResult" },
-			{ ED2K_C2SG_GETSOURCES,			ED2K_PROTOCOL_EDONKEY,	TRUE,	TRUE,	L"FindSource" },
-			{ ED2K_C2SG_GETSOURCES2,		ED2K_PROTOCOL_EDONKEY,	TRUE,	TRUE,	L"FindSource2" },
-			{ ED2K_S2CG_FOUNDSOURCES,		ED2K_PROTOCOL_EDONKEY,	TRUE,	TRUE,	L"FoundSources" },
-			{ ED2K_C2SG_CALLBACKREQUEST,	ED2K_PROTOCOL_EDONKEY,	TRUE,	TRUE,	L"PushRequest" },
-			{ ED2K_S2CG_CALLBACKFAIL,		ED2K_PROTOCOL_EDONKEY,	TRUE,	TRUE,	L"PushFail" },
-			{ ED2K_C2SG_LIST_REQ,			ED2K_PROTOCOL_EDONKEY,	TRUE,	TRUE,	L"ListRequest" },
-			{ ED2K_S2CG_LIST_RES,			ED2K_PROTOCOL_EDONKEY,	TRUE,	TRUE,	L"ListAnswer" },
-			{ ED2K_C2SG_DESC_REQ,			ED2K_PROTOCOL_EDONKEY,	TRUE,	TRUE,	L"InfoRequest" },
-			{ ED2K_S2CG_DESC_RES,			ED2K_PROTOCOL_EDONKEY,	TRUE,	TRUE,	L"InfoAnswer" },
-			{ ED2K_C2SG_LIST_REQ2,			ED2K_PROTOCOL_EDONKEY,	TRUE,	TRUE,	L"ListRequest2" },
+			{ ED2K_C2SG_SERVERSTATUSREQUEST,ED2K_PROTOCOL_EDONKEY,	true,	true,	L"StatusRequest" },
+			{ ED2K_S2CG_SERVERSTATUS,		ED2K_PROTOCOL_EDONKEY,	true,	true,	L"ServerStatus" },
+			{ ED2K_C2SG_SEARCHREQUEST,		ED2K_PROTOCOL_EDONKEY,	true,	true,	L"SearchRequest" },
+			{ ED2K_C2SG_SEARCHREQUEST2,		ED2K_PROTOCOL_EDONKEY,	true,	true,	L"SearchRequest2" },
+			{ ED2K_C2SG_SEARCHREQUEST3,		ED2K_PROTOCOL_EDONKEY,	true,	true,	L"SearchRequest3" },
+			{ ED2K_S2CG_SEARCHRESULT,		ED2K_PROTOCOL_EDONKEY,	true,	true,	L"SearchResult" },
+			{ ED2K_C2SG_GETSOURCES,			ED2K_PROTOCOL_EDONKEY,	true,	true,	L"FindSource" },
+			{ ED2K_C2SG_GETSOURCES2,		ED2K_PROTOCOL_EDONKEY,	true,	true,	L"FindSource2" },
+			{ ED2K_S2CG_FOUNDSOURCES,		ED2K_PROTOCOL_EDONKEY,	true,	true,	L"FoundSources" },
+			{ ED2K_C2SG_CALLBACKREQUEST,	ED2K_PROTOCOL_EDONKEY,	true,	true,	L"PushRequest" },
+			{ ED2K_S2CG_CALLBACKFAIL,		ED2K_PROTOCOL_EDONKEY,	true,	true,	L"PushFail" },
+			{ ED2K_C2SG_LIST_REQ,			ED2K_PROTOCOL_EDONKEY,	true,	true,	L"ListRequest" },
+			{ ED2K_S2CG_LIST_RES,			ED2K_PROTOCOL_EDONKEY,	true,	true,	L"ListAnswer" },
+			{ ED2K_C2SG_DESC_REQ,			ED2K_PROTOCOL_EDONKEY,	true,	true,	L"InfoRequest" },
+			{ ED2K_S2CG_DESC_RES,			ED2K_PROTOCOL_EDONKEY,	true,	true,	L"InfoAnswer" },
+			{ ED2K_C2SG_LIST_REQ2,			ED2K_PROTOCOL_EDONKEY,	true,	true,	L"ListRequest2" },
 
 		// Client - Client, TCP
-			{ ED2K_C2C_HELLO,				ED2K_PROTOCOL_EDONKEY,	FALSE,	FALSE,	L"Hello" },
-			{ ED2K_C2C_HELLOANSWER,			ED2K_PROTOCOL_EDONKEY,	FALSE,	FALSE,	L"HelloAnswer" },
-			{ ED2K_C2C_FILEREQUEST,			ED2K_PROTOCOL_EDONKEY,	FALSE,	FALSE,	L"FileRequest" },
-			{ ED2K_C2C_FILEREQANSWER,		ED2K_PROTOCOL_EDONKEY,	FALSE,	FALSE,	L"FileName" },
-			{ ED2K_C2C_FILENOTFOUND,		ED2K_PROTOCOL_EDONKEY,	FALSE,	FALSE,	L"FileNotFound" },
-			{ ED2K_C2C_FILESTATUS,			ED2K_PROTOCOL_EDONKEY,	FALSE,	FALSE,	L"FileStatus" },
-			{ ED2K_C2C_QUEUEREQUEST,		ED2K_PROTOCOL_EDONKEY,	FALSE,	FALSE,	L"EnqueueMe" },
-			{ ED2K_C2C_QUEUERELEASE,		ED2K_PROTOCOL_EDONKEY,	FALSE,	FALSE,	L"DequeueMe" },
-			{ ED2K_C2C_QUEUERANK,			ED2K_PROTOCOL_EDONKEY,	FALSE,	FALSE,	L"QueueRank" },
-			{ ED2K_C2C_STARTUPLOAD,			ED2K_PROTOCOL_EDONKEY,	FALSE,	FALSE,	L"StartUpload" },
-			{ ED2K_C2C_FINISHUPLOAD,		ED2K_PROTOCOL_EDONKEY,	FALSE,	FALSE,	L"UploadFinished" },
-			{ ED2K_C2C_REQUESTPARTS,		ED2K_PROTOCOL_EDONKEY,	FALSE,	FALSE,	L"RequestFrag" },
-			{ ED2K_C2C_SENDINGPART,			ED2K_PROTOCOL_EDONKEY,	FALSE,	FALSE,	L"Fragment" },
-			{ ED2K_C2C_FILESTATUSREQUEST,	ED2K_PROTOCOL_EDONKEY,	FALSE,	FALSE,	L"GetStatus" },
-			{ ED2K_C2C_HASHSETREQUEST,		ED2K_PROTOCOL_EDONKEY,	FALSE,	FALSE,	L"GetHashset" },
-			{ ED2K_C2C_HASHSETANSWER,		ED2K_PROTOCOL_EDONKEY,	FALSE,	FALSE,	L"Hashset" },
-			{ ED2K_C2C_ASKSHAREDFILES,		ED2K_PROTOCOL_EDONKEY,	FALSE,	FALSE,	L"BrowseFiles" },
-			{ ED2K_C2C_ASKSHAREDFILESANSWER,ED2K_PROTOCOL_EDONKEY,	FALSE,	FALSE,	L"BrowseFilesAnswer" },
-			{ ED2K_C2C_MESSAGE,				ED2K_PROTOCOL_EDONKEY,	FALSE,	FALSE,	L"Message" },
-			{ ED2K_C2C_ASKSHAREDDIRS,		ED2K_PROTOCOL_EDONKEY,	FALSE,	FALSE,	L"BrowseDirs" },
-			{ ED2K_C2C_ASKSHAREDDIRSANSWER,	ED2K_PROTOCOL_EDONKEY,	FALSE,	FALSE,	L"BrowseDirsAnswer" },
-			{ ED2K_C2C_ASKSHAREDDIRSDENIED,	ED2K_PROTOCOL_EDONKEY,	FALSE,	FALSE,	L"BrowseDirsDenied" },
-			{ ED2K_C2C_VIEWSHAREDDIR,		ED2K_PROTOCOL_EDONKEY,	FALSE,	FALSE,	L"ViewDirs" },
-			{ ED2K_C2C_VIEWSHAREDDIRANSWER,	ED2K_PROTOCOL_EDONKEY,	FALSE,	FALSE,	L"ViewDirsAnswer" },
+			{ ED2K_C2C_HELLO,				ED2K_PROTOCOL_EDONKEY,	false,	false,	L"Hello" },
+			{ ED2K_C2C_HELLOANSWER,			ED2K_PROTOCOL_EDONKEY,	false,	false,	L"HelloAnswer" },
+			{ ED2K_C2C_FILEREQUEST,			ED2K_PROTOCOL_EDONKEY,	false,	false,	L"FileRequest" },
+			{ ED2K_C2C_FILEREQANSWER,		ED2K_PROTOCOL_EDONKEY,	false,	false,	L"FileName" },
+			{ ED2K_C2C_FILENOTFOUND,		ED2K_PROTOCOL_EDONKEY,	false,	false,	L"FileNotFound" },
+			{ ED2K_C2C_FILESTATUS,			ED2K_PROTOCOL_EDONKEY,	false,	false,	L"FileStatus" },
+			{ ED2K_C2C_QUEUEREQUEST,		ED2K_PROTOCOL_EDONKEY,	false,	false,	L"EnqueueMe" },
+			{ ED2K_C2C_QUEUERELEASE,		ED2K_PROTOCOL_EDONKEY,	false,	false,	L"DequeueMe" },
+			{ ED2K_C2C_QUEUERANK,			ED2K_PROTOCOL_EDONKEY,	false,	false,	L"QueueRank" },
+			{ ED2K_C2C_STARTUPLOAD,			ED2K_PROTOCOL_EDONKEY,	false,	false,	L"StartUpload" },
+			{ ED2K_C2C_FINISHUPLOAD,		ED2K_PROTOCOL_EDONKEY,	false,	false,	L"UploadFinished" },
+			{ ED2K_C2C_REQUESTPARTS,		ED2K_PROTOCOL_EDONKEY,	false,	false,	L"RequestFrag" },
+			{ ED2K_C2C_SENDINGPART,			ED2K_PROTOCOL_EDONKEY,	false,	false,	L"Fragment" },
+			{ ED2K_C2C_FILESTATUSREQUEST,	ED2K_PROTOCOL_EDONKEY,	false,	false,	L"GetStatus" },
+			{ ED2K_C2C_HASHSETREQUEST,		ED2K_PROTOCOL_EDONKEY,	false,	false,	L"GetHashset" },
+			{ ED2K_C2C_HASHSETANSWER,		ED2K_PROTOCOL_EDONKEY,	false,	false,	L"Hashset" },
+			{ ED2K_C2C_ASKSHAREDFILES,		ED2K_PROTOCOL_EDONKEY,	false,	false,	L"BrowseFiles" },
+			{ ED2K_C2C_ASKSHAREDFILESANSWER,ED2K_PROTOCOL_EDONKEY,	false,	false,	L"BrowseFilesAnswer" },
+			{ ED2K_C2C_MESSAGE,				ED2K_PROTOCOL_EDONKEY,	false,	false,	L"Message" },
+			{ ED2K_C2C_ASKSHAREDDIRS,		ED2K_PROTOCOL_EDONKEY,	false,	false,	L"BrowseDirs" },
+			{ ED2K_C2C_ASKSHAREDDIRSANSWER,	ED2K_PROTOCOL_EDONKEY,	false,	false,	L"BrowseDirsAnswer" },
+			{ ED2K_C2C_ASKSHAREDDIRSDENIED,	ED2K_PROTOCOL_EDONKEY,	false,	false,	L"BrowseDirsDenied" },
+			{ ED2K_C2C_VIEWSHAREDDIR,		ED2K_PROTOCOL_EDONKEY,	false,	false,	L"ViewDirs" },
+			{ ED2K_C2C_VIEWSHAREDDIRANSWER,	ED2K_PROTOCOL_EDONKEY,	false,	false,	L"ViewDirsAnswer" },
 
 		// eMule Client - Client, TCP
-			{ ED2K_C2C_EMULEINFO,			ED2K_PROTOCOL_EMULE,	FALSE,	FALSE,	L"eMuleInfo" },
-			{ ED2K_C2C_EMULEINFOANSWER,		ED2K_PROTOCOL_EMULE,	FALSE,	FALSE,	L"eMuleInfoAnswer" },
-			{ ED2K_C2C_COMPRESSEDPART,		ED2K_PROTOCOL_EMULE,	FALSE,	FALSE,	L"CompFragment" },
-			{ ED2K_C2C_QUEUERANKING,		ED2K_PROTOCOL_EMULE,	FALSE,	FALSE,	L"QueueRanking" },
-			{ ED2K_C2C_FILEDESC,			ED2K_PROTOCOL_EMULE,	FALSE,	FALSE,	L"FileDescription" },
-			{ ED2K_C2C_REQUESTSOURCES,		ED2K_PROTOCOL_EMULE,	FALSE,	FALSE,	L"RequestSources" },
-			{ ED2K_C2C_ANSWERSOURCES,		ED2K_PROTOCOL_EMULE,	FALSE,	FALSE,	L"Sources" },
-			{ ED2K_C2C_REQUESTPREVIEW,		ED2K_PROTOCOL_EMULE,	FALSE,	FALSE,	L"RequestPreview" },
-			{ ED2K_C2C_PREVIEWANWSER,		ED2K_PROTOCOL_EMULE,	FALSE,	FALSE,	L"Preview" },
-			{ ED2K_C2C_COMPRESSEDPART_I64,	ED2K_PROTOCOL_EMULE,	FALSE,	FALSE,	L"CompFragment64" },
-			{ ED2K_C2C_REQUESTPARTS_I64,	ED2K_PROTOCOL_EMULE,	FALSE,	FALSE,	L"RequestFrag64" },
-			{ ED2K_C2C_SENDINGPART_I64,		ED2K_PROTOCOL_EMULE,	FALSE,	FALSE,	L"Fragment64" },
+			{ ED2K_C2C_EMULEINFO,			ED2K_PROTOCOL_EMULE,	false,	false,	L"eMuleInfo" },
+			{ ED2K_C2C_EMULEINFOANSWER,		ED2K_PROTOCOL_EMULE,	false,	false,	L"eMuleInfoAnswer" },
+			{ ED2K_C2C_COMPRESSEDPART,		ED2K_PROTOCOL_EMULE,	false,	false,	L"CompFragment" },
+			{ ED2K_C2C_QUEUERANKING,		ED2K_PROTOCOL_EMULE,	false,	false,	L"QueueRanking" },
+			{ ED2K_C2C_FILEDESC,			ED2K_PROTOCOL_EMULE,	false,	false,	L"FileDescription" },
+			{ ED2K_C2C_REQUESTSOURCES,		ED2K_PROTOCOL_EMULE,	false,	false,	L"RequestSources" },
+			{ ED2K_C2C_ANSWERSOURCES,		ED2K_PROTOCOL_EMULE,	false,	false,	L"Sources" },
+			{ ED2K_C2C_REQUESTPREVIEW,		ED2K_PROTOCOL_EMULE,	false,	false,	L"RequestPreview" },
+			{ ED2K_C2C_PREVIEWANWSER,		ED2K_PROTOCOL_EMULE,	false,	false,	L"Preview" },
+			{ ED2K_C2C_COMPRESSEDPART_I64,	ED2K_PROTOCOL_EMULE,	false,	false,	L"CompFragment64" },
+			{ ED2K_C2C_REQUESTPARTS_I64,	ED2K_PROTOCOL_EMULE,	false,	false,	L"RequestFrag64" },
+			{ ED2K_C2C_SENDINGPART_I64,		ED2K_PROTOCOL_EMULE,	false,	false,	L"Fragment64" },
 
 		// Client - Client, UDP
-			{ ED2K_C2C_UDP_REASKFILEPING,	ED2K_PROTOCOL_EMULE,	FALSE,	TRUE,	L"Re-AskFile" },
-			{ ED2K_C2C_UDP_REASKACK,		ED2K_PROTOCOL_EMULE,	FALSE,	TRUE,	L"Re-AskAnswer" },
-			{ ED2K_C2C_UDP_FILENOTFOUND,	ED2K_PROTOCOL_EMULE,	FALSE,	TRUE,	L"FileNotFound" },
-			{ ED2K_C2C_UDP_QUEUEFULL,		ED2K_PROTOCOL_EMULE,	FALSE,	TRUE,	L"QueueFull" },
-			{ ED2K_C2C_UDP_REASKCALLBACKUDP,  ED2K_PROTOCOL_EMULE,	FALSE,	TRUE,	L"Re-AskCallback" },
-			{ ED2K_C2C_UDP_DIRECTCALLBACKREQ, ED2K_PROTOCOL_EMULE,	FALSE,	TRUE,	L"DirectCallback" },
-			{ ED2K_C2C_UDP_PORTTEST,		ED2K_PROTOCOL_EMULE,	FALSE,	TRUE,	L"PortTest" }
+			{ ED2K_C2C_UDP_REASKFILEPING,	ED2K_PROTOCOL_EMULE,	false,	true,	L"Re-AskFile" },
+			{ ED2K_C2C_UDP_REASKACK,		ED2K_PROTOCOL_EMULE,	false,	true,	L"Re-AskAnswer" },
+			{ ED2K_C2C_UDP_FILENOTFOUND,	ED2K_PROTOCOL_EMULE,	false,	true,	L"FileNotFound" },
+			{ ED2K_C2C_UDP_QUEUEFULL,		ED2K_PROTOCOL_EMULE,	false,	true,	L"QueueFull" },
+			{ ED2K_C2C_UDP_REASKCALLBACKUDP,  ED2K_PROTOCOL_EMULE,	false,	true,	L"Re-AskCallback" },
+			{ ED2K_C2C_UDP_DIRECTCALLBACKREQ, ED2K_PROTOCOL_EMULE,	false,	true,	L"DirectCallback" },
+			{ ED2K_C2C_UDP_PORTTEST,		ED2K_PROTOCOL_EMULE,	false,	true,	L"PortTest" }
 		};
 
 		// Phase 3: InitHashTable → reserve（unordered_map 支持）
@@ -124,19 +124,17 @@ public:
 
 		for ( int32_t i = 0; i < std::size( pszTypes ); ++i )
 		{
-			m_oTypes[ MakeDword(
-				static_cast< uint16_t >( pszTypes[ i ].nType | ( pszTypes[ i ].nProtocol << 8 ) ),
-				static_cast< uint16_t >( pszTypes[ i ].bUDP | ( pszTypes[ i ].bServer << 8 ) ) ) ] = pszTypes[ i ].pszName;
+			m_oTypes[ static_cast< uint32_t >( pszTypes[ i ].nType | ( pszTypes[ i ].nProtocol << 8 ) )
+				| ( static_cast< uint32_t >( pszTypes[ i ].bUDP | ( pszTypes[ i ].bServer << 8 ) ) << 16 ) ] = pszTypes[ i ].pszName;
 		}
 	}
 
-	inline std::wstring GetAt(uint8_t nType, uint8_t nProtocol, BOOL bUDP, BOOL bServer) const throw()
+	inline std::wstring GetAt(uint8_t nType, uint8_t nProtocol, bool bUDP, bool bServer) const throw()
 	{
 		// Phase 3: CMap Lookup → find/end（找不到才用默认值）
 		const uint8_t nKeyProto = ( bServer && nProtocol == ED2K_PROTOCOL_EMULE ) ? ED2K_PROTOCOL_EDONKEY : nProtocol;
-		uint32_t nKey = MakeDword(
-			static_cast< uint16_t >( nType | ( nKeyProto << 8 ) ),
-			static_cast< uint16_t >( bUDP | ( bServer << 8 ) ) );
+		const uint32_t nKey = static_cast< uint32_t >( nType | ( nKeyProto << 8 ) )
+			| ( static_cast< uint32_t >( bUDP | ( bServer << 8 ) ) << 16 );
 		auto it = m_oTypes.find( nKey );
 		if ( it != m_oTypes.end() )
 			return it->second;
@@ -159,7 +157,7 @@ CEDPacket::CEDPacket()
 	: CPacket		( PROTOCOL_ED2K )
 	, m_nEdProtocol	( 0 )
 	, m_nType		( 0 )
-	, m_bDeflate	( FALSE )
+	, m_bDeflate	( false )
 {
 }
 
@@ -173,13 +171,13 @@ void CEDPacket::Reset()
 
 	m_nEdProtocol	= 0;
 	m_nType			= 0;
-	m_bDeflate		= FALSE;
+	m_bDeflate		= false;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CEDPacket length prefixed strings
 
-std::wstring CEDPacket::ReadEDString(BOOL bUnicode)
+std::wstring CEDPacket::ReadEDString(bool bUnicode)
 {
 	uint16_t nLen = ReadShortLE();
 	if ( bUnicode )
@@ -188,51 +186,51 @@ std::wstring CEDPacket::ReadEDString(BOOL bUnicode)
 		return ReadStringASCII( nLen );
 }
 
-void CEDPacket::WriteEDString(const wchar_t* psz, BOOL bUnicode)
+void CEDPacket::WriteEDString(const wchar_t* psz, bool bUnicode)
 {
 	if ( bUnicode )
 	{
 		uint16_t nLen = (uint16_t)GetStringLenUTF8( psz );
 		WriteShortLE( nLen );
-		WriteStringUTF8( psz, FALSE );
+		WriteStringUTF8( psz, false );
 	}
 	else
 	{
 		uint16_t nLen = (uint16_t)GetStringLen( psz );
 		WriteShortLE( nLen );
-		WriteString( psz, FALSE );
+		WriteString( psz, false );
 	}
 }
 
-void CEDPacket::WriteLongEDString(const wchar_t* psz, BOOL bUnicode)
+void CEDPacket::WriteLongEDString(const wchar_t* psz, bool bUnicode)
 {
 	if ( bUnicode )
 	{
 		uint32_t nLen = GetStringLenUTF8( psz );
 		WriteLongLE( nLen );
-		WriteStringUTF8( psz, FALSE );
+		WriteStringUTF8( psz, false );
 	}
 	else
 	{
 		uint32_t nLen = GetStringLen( psz );
 		WriteLongLE( nLen );
-		WriteString( psz, FALSE );
+		WriteString( psz, false );
 	}
 }
 
-void CEDPacket::WriteFile(const CShareazaFile* pShareazaFile, QWORD nSize,
+void CEDPacket::WriteFile(const CShareazaFile* pShareazaFile, uint64_t nSize,
 	const CEDClient* pClient, const CEDNeighbour* pServer, bool bPartial)
 {
 	assert( ( pClient && ! pServer ) || ( ! pClient && pServer ) );
 
 	const CLibraryFile* pFile = bPartial ?
-		NULL : static_cast< const CLibraryFile* >( pShareazaFile );
+		nullptr : static_cast< const CLibraryFile* >( pShareazaFile );
 
 	bool bDeflate = ( pServer && ( pServer->m_nTCPFlags & ED2K_SERVER_TCP_DEFLATE ) != 0 );
 	bool bUnicode = ( pServer && ( pServer->m_nTCPFlags & ED2K_SERVER_TCP_UNICODE ) != 0 ) ||
 		( pClient && pClient->m_bEmUnicode );
 	bool bSmlTags = ( pServer && ( pServer->m_nTCPFlags & ED2K_SERVER_TCP_SMALLTAGS ) != 0 ) ||
-		( pClient != NULL );
+		( pClient != nullptr );
 
 	// Send the file hash
 	Write( pShareazaFile->m_oED2K );
@@ -360,7 +358,7 @@ void CEDPacket::WriteFile(const CShareazaFile* pShareazaFile, QWORD nSize,
 	// Last seen
 	if ( pClient )
 	{
-		const QWORD nLastSeenComplete = 0;
+		const uint64_t nLastSeenComplete = 0;
 		CEDTag( ED2K_FT_LASTSEENCOMPLETE, nLastSeenComplete ).Write( this, bUnicode, bSmlTags );
 	}
 
@@ -405,7 +403,7 @@ void CEDPacket::ToBuffer(CBuffer* pBuffer, bool bTCP)
 	// ZLIB compress if available
 	if ( m_bDeflate )
 	{
-		m_bDeflate = FALSE;
+		m_bDeflate = false;
 		Deflate();
 	}
 
@@ -425,38 +423,38 @@ void CEDPacket::ToBuffer(CBuffer* pBuffer, bool bTCP)
 
 CEDPacket* CEDPacket::ReadBuffer(CBuffer* pBuffer)
 {
-	if ( pBuffer->m_nLength < sizeof( ED2K_TCP_HEADER ) ) return NULL;
+	if ( pBuffer->m_nLength < sizeof( ED2K_TCP_HEADER ) ) return nullptr;
 	ED2K_TCP_HEADER* pHeader = reinterpret_cast<ED2K_TCP_HEADER*>(pBuffer->m_pBuffer);
 	if ( pHeader->nProtocol != ED2K_PROTOCOL_EDONKEY &&
 		 pHeader->nProtocol != ED2K_PROTOCOL_EMULE &&
-		 pHeader->nProtocol != ED2K_PROTOCOL_EMULE_PACKED ) return NULL;
-	if ( pBuffer->m_nLength - sizeof(*pHeader) + 1 < pHeader->nLength ) return NULL;
+		 pHeader->nProtocol != ED2K_PROTOCOL_EMULE_PACKED ) return nullptr;
+	if ( pBuffer->m_nLength - sizeof(*pHeader) + 1 < pHeader->nLength ) return nullptr;
 	CEDPacket* pPacket = CEDPacket::New( pHeader );
 	pBuffer->Remove( sizeof(*pHeader) + pHeader->nLength - 1 );
 	if ( pPacket->Inflate() )
 		return pPacket;
 	pPacket->Release();
-	return NULL;
+	return nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CEDPacket compression
 
-BOOL CEDPacket::Deflate()
+bool CEDPacket::Deflate()
 {
 	if ( m_nEdProtocol != ED2K_PROTOCOL_EDONKEY &&
 		 m_nEdProtocol != ED2K_PROTOCOL_EMULE )
-		 return FALSE;
+		 return false;
 
 	uint32_t nOutput = 0;
 	uint8_t* pOutput = CZLib::Compress( m_pBuffer, m_nLength, &nOutput );
 	if ( ! pOutput )
-		return FALSE;
+		return false;
 
 	if ( nOutput >= m_nLength )
 	{
 		delete [] pOutput;
-		return FALSE;
+		return false;
 	}
 
 	m_nEdProtocol = ED2K_PROTOCOL_EMULE_PACKED;
@@ -467,20 +465,20 @@ BOOL CEDPacket::Deflate()
 	m_nBuffer = nOutput;
 	m_nPosition = 0;
 
-	return TRUE;
+	return true;
 }
 
-BOOL CEDPacket::Inflate()
+bool CEDPacket::Inflate()
 {
 	if ( m_nEdProtocol != ED2K_PROTOCOL_EMULE_PACKED &&
 		 m_nEdProtocol != ED2K_PROTOCOL_KAD_PACKED &&
 		 m_nEdProtocol != ED2K_PROTOCOL_REVCONNECT_PACKED )
-		return TRUE;
+		return true;
 
 	uint32_t nOutput = 0;
 	uint8_t* pOutput = CZLib::Decompress( m_pBuffer, m_nLength, &nOutput );
 	if ( ! pOutput )
-		return FALSE;
+		return false;
 
 	switch ( m_nEdProtocol )
 	{
@@ -501,7 +499,7 @@ BOOL CEDPacket::Inflate()
 	m_nBuffer = nOutput;
 	m_nPosition = 0;
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -509,7 +507,7 @@ BOOL CEDPacket::Inflate()
 
 std::wstring CEDPacket::GetType() const
 {
-	const BOOL bServer = ( m_nNeighbourUnique != NULL ) || ( m_bUDP && m_nEdProtocol == ED2K_PROTOCOL_EDONKEY );
+	const bool bServer = ( m_nNeighbourUnique != 0 ) || ( m_bUDP && m_nEdProtocol == ED2K_PROTOCOL_EDONKEY );
 	return PacketTypes.GetAt( m_nType, m_nEdProtocol, m_bUDP, bServer );
 }
 
@@ -517,7 +515,7 @@ std::wstring CEDPacket::ToASCII() const
 {
 	std::wstring strOutput;
 
-	const BOOL bServer = ( m_nNeighbourUnique != NULL ) || ( m_bUDP && m_nEdProtocol == ED2K_PROTOCOL_EDONKEY );
+	const bool bServer = ( m_nNeighbourUnique != 0 ) || ( m_bUDP && m_nEdProtocol == ED2K_PROTOCOL_EDONKEY );
 	if ( bServer )
 	{
 		if ( m_bUDP )
@@ -592,7 +590,7 @@ std::wstring CEDPacket::ToASCII() const
 					const uint32_t& nSize = *(const uint32_t*)( m_pBuffer + Hashes::Ed2kHash::byteCount );
 					if ( nSize == 0 && m_nLength >= Hashes::Ed2kHash::byteCount + 4 + 8 )
 					{
-						const QWORD& nSize64 = *(const QWORD*)( m_pBuffer + Hashes::Ed2kHash::byteCount + 4 );
+						const uint64_t& nSize64 = *(const uint64_t*)( m_pBuffer + Hashes::Ed2kHash::byteCount + 4 );
 						strOutput = std::format( L"hash: {}, size: {}",  oMD4.toString().c_str(),  nSize64  );
 					}
 					else
@@ -939,7 +937,7 @@ std::wstring CEDPacket::ToASCII() const
 					if ( m_nLength >= Hashes::Ed2kHash::byteCount + 8 * 6 )
 					{
 						const Hashes::Ed2kHash oMD4( *(const Hashes::Ed2kHash::RawStorage*)m_pBuffer );
-						const QWORD* offset = (const QWORD*)( m_pBuffer + Hashes::Ed2kHash::byteCount );
+						const uint64_t* offset = (const uint64_t*)( m_pBuffer + Hashes::Ed2kHash::byteCount );
 						strOutput = std::format( L"hash: {}, offsets: {}-{}, {}-{}, {}-{}",  oMD4.toString().c_str(),  offset[0],  offset[3],  offset[1],  offset[4],  offset[2],  offset[5]  );
 					}
 					break;
@@ -958,7 +956,7 @@ std::wstring CEDPacket::ToASCII() const
 					if ( m_nLength >= Hashes::Ed2kHash::byteCount + 8 + 4 )
 					{
 						const Hashes::Ed2kHash oMD4( *(const Hashes::Ed2kHash::RawStorage*)m_pBuffer );
-						const QWORD& offset = *(const QWORD*)( m_pBuffer + Hashes::Ed2kHash::byteCount );
+						const uint64_t& offset = *(const uint64_t*)( m_pBuffer + Hashes::Ed2kHash::byteCount );
 						const uint32_t& length = *(const uint32_t*)( m_pBuffer + Hashes::Ed2kHash::byteCount + 8 );
 						strOutput = std::format( L"hash: {}, offset: {}, length: {} bytes",  oMD4.toString().c_str(),  offset,  length  );
 					}
@@ -968,7 +966,7 @@ std::wstring CEDPacket::ToASCII() const
 					if ( m_nLength >= Hashes::Ed2kHash::byteCount + 8 * 2 )
 					{
 						const Hashes::Ed2kHash oMD4( *(const Hashes::Ed2kHash::RawStorage*)m_pBuffer );
-						const QWORD* offset = (const QWORD*)( m_pBuffer + Hashes::Ed2kHash::byteCount );
+						const uint64_t* offset = (const uint64_t*)( m_pBuffer + Hashes::Ed2kHash::byteCount );
 						strOutput = std::format( L"hash: {}, offsets: {}, length: {} bytes",  oMD4.toString().c_str(),  offset[0],  offset[1] - offset[0]  );
 					}
 					break;
@@ -1023,7 +1021,7 @@ CEDTag::CEDTag(uint8_t nKey, const Hashes::Ed2kHash& oHash)
 {
 }
 
-CEDTag::CEDTag(uint8_t nKey, QWORD nValue)
+CEDTag::CEDTag(uint8_t nKey, uint64_t nValue)
 	: m_nType	( ED2K_TAG_INT )
 	, m_nKey	( nKey )
 	, m_nValue	( nValue )
@@ -1038,7 +1036,7 @@ CEDTag::CEDTag(uint8_t nKey, const wchar_t* pszValue)
 {
 }
 
-CEDTag::CEDTag(const wchar_t* pszKey, QWORD nValue)
+CEDTag::CEDTag(const wchar_t* pszKey, uint64_t nValue)
 	: m_nType	( ED2K_TAG_INT )
 	, m_sKey	( pszKey )
 	, m_nKey	( 0 )
@@ -1179,7 +1177,7 @@ std::wstring CEDTag::ToString(const uint8_t* pData, uint32_t nLength)
 			for ( uint32_t nTags = pTempPacket->ReadLongLE(); nTags > 0 && pTempPacket->GetRemaining() > 1; --nTags )
 			{
 				CEDTag pTag;
-				if ( ! pTag.Read( pTempPacket, TRUE ) )
+				if ( ! pTag.Read( pTempPacket, true ) )
 					break;
 				strOutput += pTag.ToString();
 			}
@@ -1192,7 +1190,7 @@ std::wstring CEDTag::ToString(const uint8_t* pData, uint32_t nLength)
 //////////////////////////////////////////////////////////////////////
 // CEDTag write to packet
 
-void CEDTag::Write(CEDPacket* pPacket, BOOL bUnicode, BOOL bSmallTags)
+void CEDTag::Write(CEDPacket* pPacket, bool bUnicode, bool bSmallTags)
 {
 	uint32_t nPos = pPacket->m_nLength;
 
@@ -1226,9 +1224,9 @@ void CEDTag::Write(CEDPacket* pPacket, BOOL bUnicode, BOOL bSmallTags)
 
 				// Write the string
 				if ( bUnicode )
-					pPacket->WriteStringUTF8( m_sValue.c_str(), FALSE );
+					pPacket->WriteStringUTF8( m_sValue.c_str(), false );
 				else
-					pPacket->WriteString( m_sValue.c_str(), FALSE );
+					pPacket->WriteString( m_sValue.c_str(), false );
 			}
 			else
 			{	// We should use a normal string tag
@@ -1283,20 +1281,20 @@ void CEDTag::Write(CEDPacket* pPacket, BOOL bUnicode, BOOL bSmallTags)
 	}
 	else
 	{
-		assert( FALSE ); // Unsupported tag
+		assert( false ); // Unsupported tag
 	}
 }
 
 //////////////////////////////////////////////////////////////////////
 // CEDTag read from packet
 
-BOOL CEDTag::Read(CEDPacket* pPacket, BOOL bUnicode)
+bool CEDTag::Read(CEDPacket* pPacket, bool bUnicode)
 {
 	uint16_t nLen;
 
 	Clear();
 
-	if ( pPacket->GetRemaining() < 3 ) return FALSE;
+	if ( pPacket->GetRemaining() < 3 ) return false;
 
 	m_nType = pPacket->ReadByte();
 
@@ -1310,7 +1308,7 @@ BOOL CEDTag::Read(CEDPacket* pPacket, BOOL bUnicode)
 		nLen = pPacket->ReadShortLE();
 	}
 
-	if ( pPacket->GetRemaining() < nLen ) return FALSE;
+	if ( pPacket->GetRemaining() < nLen ) return false;
 
 	if ( nLen == 1 )
 	{
@@ -1327,15 +1325,15 @@ BOOL CEDTag::Read(CEDPacket* pPacket, BOOL bUnicode)
 	switch ( m_nType )
 	{
 	case ED2K_TAG_HASH:
-		if ( pPacket->GetRemaining() < 16 ) return FALSE;
+		if ( pPacket->GetRemaining() < 16 ) return false;
 		pPacket->Read( &m_oValue[ 0 ], Hashes::Ed2kHash::byteCount );
 		m_oValue.validate();
 		break;
 
 	case ED2K_TAG_STRING:
-		if ( pPacket->GetRemaining() < 2 ) return FALSE;
+		if ( pPacket->GetRemaining() < 2 ) return false;
 		nLen = pPacket->ReadShortLE();
-		if ( pPacket->GetRemaining() < nLen ) return FALSE;
+		if ( pPacket->GetRemaining() < nLen ) return false;
 		if ( bUnicode )
 			m_sValue = pPacket->ReadStringUTF8( nLen );
 		else
@@ -1343,38 +1341,38 @@ BOOL CEDTag::Read(CEDPacket* pPacket, BOOL bUnicode)
 		break;
 
 	case ED2K_TAG_BLOB:
-		if ( pPacket->GetRemaining() < 4 ) return FALSE;
+		if ( pPacket->GetRemaining() < 4 ) return false;
 		{
 			uint32_t nLenBlob = pPacket->ReadLongLE();
-			if ( pPacket->GetRemaining() < nLenBlob ) return FALSE;
+			if ( pPacket->GetRemaining() < nLenBlob ) return false;
 			m_sValue = pPacket->ReadStringASCII( nLenBlob );
 		}
 		break;
 
 	case ED2K_TAG_INT:
-		if ( pPacket->GetRemaining() < 4 ) return FALSE;
+		if ( pPacket->GetRemaining() < 4 ) return false;
 		m_nValue = pPacket->ReadLongLE();
 		break;
 
 	case ED2K_TAG_FLOAT:
-		if ( pPacket->GetRemaining() < 4 ) return FALSE;
+		if ( pPacket->GetRemaining() < 4 ) return false;
 		m_nValue = pPacket->ReadLongLE();
 		break;
 
 	case ED2K_TAG_UINT16:
-		if ( pPacket->GetRemaining() < 2 ) return FALSE;
+		if ( pPacket->GetRemaining() < 2 ) return false;
 		m_nValue = pPacket->ReadShortLE();
 		m_nType = ED2K_TAG_INT;
 		break;
 
 	case ED2K_TAG_UINT8:
-		if ( pPacket->GetRemaining() < 1 ) return FALSE;
+		if ( pPacket->GetRemaining() < 1 ) return false;
 		m_nValue = pPacket->ReadByte();
 		m_nType = ED2K_TAG_INT;
 		break;
 
 	case ED2K_TAG_UINT64:
-		if ( pPacket->GetRemaining() < 1 ) return FALSE;
+		if ( pPacket->GetRemaining() < 1 ) return false;
 		m_nValue = pPacket->ReadInt64();
 		m_nType = ED2K_TAG_INT;
 		break;
@@ -1384,7 +1382,7 @@ BOOL CEDTag::Read(CEDPacket* pPacket, BOOL bUnicode)
 		{
 			nLen = m_nType - ( ED2K_TAG_SHORTSTRING - 1 );
 			m_nType = ED2K_TAG_STRING;
-			if ( pPacket->GetRemaining() < nLen ) return FALSE;
+			if ( pPacket->GetRemaining() < nLen ) return false;
 			if ( bUnicode )
 				m_sValue = pPacket->ReadStringUTF8( nLen );
 			else
@@ -1392,11 +1390,11 @@ BOOL CEDTag::Read(CEDPacket* pPacket, BOOL bUnicode)
 		}
 		else
 		{
-			return FALSE;
+			return false;
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1409,14 +1407,14 @@ static uint32_t ReadNativeFile(uv_file hFile, void* pBuffer, uint32_t nCount)
 	return nRead > 0 ? static_cast< uint32_t >( nRead ) : 0;
 }
 
-BOOL CEDTag::Read(uv_file hFile)
+bool CEDTag::Read(uv_file hFile)
 {
 	uint16_t nLen;
 
 	Clear();
 
 	if ( ReadNativeFile( hFile, &m_nType, sizeof(m_nType) ) != sizeof(m_nType) )
-		return FALSE;
+		return false;
 
 	if ( m_nType & 0x80 )
 	{
@@ -1426,21 +1424,21 @@ BOOL CEDTag::Read(uv_file hFile)
 	else
 	{
 		if ( ReadNativeFile( hFile, &nLen, sizeof(nLen) ) != sizeof(nLen) )
-			return FALSE;
+			return false;
 	}
 
 	if ( nLen == 1 )
 	{
 		if ( ReadNativeFile( hFile, &m_nKey, sizeof(m_nKey) ) != sizeof(m_nKey) )
-			return FALSE;
+			return false;
 	}
 	else if ( nLen > 1 )
 	{
 		std::vector< char > psz( nLen + 1 );
 		if ( ! psz.data() )
-			return FALSE;
+			return false;
 		if ( ReadNativeFile( hFile, psz.data(), nLen ) != nLen )
-			return FALSE;
+			return false;
 		psz[ nLen ] = 0;
 		m_sKey = WideFromAscii( psz.data() );
 	}
@@ -1449,19 +1447,19 @@ BOOL CEDTag::Read(uv_file hFile)
 	{
 	case ED2K_TAG_HASH:
 		if ( ReadNativeFile( hFile, &m_oValue[ 0 ], Hashes::Ed2kHash::byteCount ) != Hashes::Ed2kHash::byteCount )
-			return FALSE;
+			return false;
 		m_oValue.validate();
 		break;
 
 	case ED2K_TAG_STRING:
 		if ( ReadNativeFile( hFile, &nLen, sizeof(nLen) ) != sizeof(nLen) )
-			return FALSE;
+			return false;
 		{
 			std::vector< char > psz( nLen );
 			if ( ! psz.data() )
-				return FALSE;
+				return false;
 			if ( ReadNativeFile( hFile, psz.data(), nLen ) != nLen )
-				return FALSE;
+				return false;
 			m_sValue = UTF8Decode( psz.data(), nLen );
 		}
 		break;
@@ -1470,12 +1468,12 @@ BOOL CEDTag::Read(uv_file hFile)
 		{
 			uint32_t nBlolbLen;
 			if ( ReadNativeFile( hFile, &nBlolbLen, sizeof(nBlolbLen) ) != sizeof(nBlolbLen) )
-				return FALSE;
+				return false;
 			std::vector< char > psz( nBlolbLen );
 			if ( ! psz.data() )
-				return FALSE;
+				return false;
 			if ( ReadNativeFile( hFile, psz.data(), nBlolbLen ) != nBlolbLen )
-				return FALSE;
+				return false;
 			std::memcpy( ( m_sValue.resize( std::max( size_t( ( nBlolbLen + 1 ) / sizeof( wchar_t ) ), m_sValue.size() ) ), &m_sValue[0] ), psz.data(), nBlolbLen );
 			m_sValue.resize( ( nBlolbLen + 1 ) / sizeof( wchar_t ) );
 		}
@@ -1486,7 +1484,7 @@ BOOL CEDTag::Read(uv_file hFile)
 		{
 			uint32_t nValue;
 			if ( ReadNativeFile( hFile, &nValue, sizeof(nValue) ) != sizeof(nValue) )
-				return FALSE;
+				return false;
 			m_nValue = nValue;
 		}
 		break;
@@ -1495,7 +1493,7 @@ BOOL CEDTag::Read(uv_file hFile)
 		{
 			uint16_t nValue;
 			if ( ReadNativeFile( hFile, &nValue, sizeof(nValue) ) != sizeof(nValue) )
-				return FALSE;
+				return false;
 			m_nValue = nValue;
 			m_nType = ED2K_TAG_INT;
 		}
@@ -1505,7 +1503,7 @@ BOOL CEDTag::Read(uv_file hFile)
 		{
 			uint8_t nValue;
 			if ( ReadNativeFile( hFile, &nValue, sizeof(nValue) ) != sizeof(nValue) )
-				return FALSE;
+				return false;
 			m_nValue = nValue;
 			m_nType = ED2K_TAG_INT;
 		}
@@ -1513,7 +1511,7 @@ BOOL CEDTag::Read(uv_file hFile)
 
 	case ED2K_TAG_UINT64:
 		if ( ReadNativeFile( hFile, &m_nValue, sizeof(m_nValue) ) != sizeof(m_nValue) )
-			return FALSE;
+			return false;
 		m_nType = ED2K_TAG_INT;
 		break;
 
@@ -1525,21 +1523,21 @@ BOOL CEDTag::Read(uv_file hFile)
 			m_nType = ED2K_TAG_STRING;
 			std::vector< char > psz( nLen );
 			if ( ! psz.data() )
-				return FALSE;
+				return false;
 			if ( ReadNativeFile( hFile, psz.data(), nLen ) != nLen )
-				return FALSE;
+				return false;
 			m_sValue = UTF8Decode( psz.data(), nLen );
 		}
 		else
 		{
-			return FALSE;
+			return false;
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CEDPacket::OnPacket(const sockaddr_in* pHost)
+bool CEDPacket::OnPacket(const sockaddr_in* pHost)
 {
 
 	switch ( m_nEdProtocol )
@@ -1562,5 +1560,5 @@ BOOL CEDPacket::OnPacket(const sockaddr_in* pHost)
 		;
 	}
 
-	return FALSE;
+	return false;
 }

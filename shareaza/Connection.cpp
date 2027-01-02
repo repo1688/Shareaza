@@ -16,21 +16,21 @@
 
 // Make a new CConnection object
 CConnection::CConnection(PROTOCOLID nProtocol)
-	: m_bInitiated			( FALSE )
-	, m_bConnected			( FALSE )
+	: m_bInitiated			( false )
+	, m_bConnected			( false )
 	, m_tConnected			( 0 )
-	, m_hSocket				( INVALID_SOCKET )
-	, m_pInput				( NULL )
-	, m_pOutput				( NULL )
-	, m_bClientExtended		( FALSE )
+	, m_hSocket				( static_cast< uv_os_sock_t >( -1 ) )
+	, m_pInput				( nullptr )
+	, m_pOutput				( nullptr )
+	, m_bClientExtended		( false )
 	, m_nQueuedRun			( 0 )
 	, m_nProtocol			( nProtocol )
-	, m_pszDelayCloseReason	( NULL )
-	, m_bAutoDelete			( FALSE )
-	, m_bPeerClosed			( FALSE )
-	, sslConnection			( NULL )
-	, m_bTLSHandshaked		( FALSE )
-	, m_bTLSClientStart		( FALSE )
+	, m_pszDelayCloseReason	( nullptr )
+	, m_bAutoDelete			( false )
+	, m_bPeerClosed			( false )
+	, sslConnection			( nullptr )
+	, m_bTLSHandshaked		( false )
+	, m_bTLSClientStart		( false )
 {
 	std::memset( &m_pHost, 0,  sizeof( m_pHost ) );
 	m_pHost.sin_family = AF_INET;
@@ -51,7 +51,7 @@ void CConnection::AttachTo(CConnection* pConnection)
 {
 	// Make sure the socket isn't valid yet
 	assert( ! IsValid() );								// Make sure the socket here isn't valid yet
-	assert( pConnection != NULL );
+	assert( pConnection != nullptr );
 	assert( pConnection->IsValid() );					// And make sure its socket exists
 
 	DestroyBuffers();
@@ -70,10 +70,10 @@ void CConnection::AttachTo(CConnection* pConnection)
 	m_bConnected		= pConnection->m_bConnected;
 	m_tConnected		= pConnection->m_tConnected;
 	m_pInputSection		= pConnection->m_pInputSection;
-	pConnection->m_pInputSection = NULL;
+	pConnection->m_pInputSection = nullptr;
 	m_pInput			= pConnection->m_pInput;
 	m_pOutputSection	= pConnection->m_pOutputSection;
-	pConnection->m_pOutputSection = NULL;
+	pConnection->m_pOutputSection = nullptr;
 	m_pOutput			= pConnection->m_pOutput;
 	m_sUserAgent		= pConnection->m_sUserAgent;
 	m_bClientExtended	= pConnection->m_bClientExtended;
@@ -86,11 +86,11 @@ void CConnection::AttachTo(CConnection* pConnection)
 	m_mInput.tLast = m_mOutput.tLast = uv_hrtime();
 
 	// Invalidate the socket in the given connection object so it's just here now
-	pConnection->m_hSocket	= INVALID_SOCKET;
+	pConnection->m_hSocket	= static_cast< uv_os_sock_t >( -1 );
 
 	// Null the input and output pointers
-	pConnection->m_pInput	= NULL;
-	pConnection->m_pOutput	= NULL;
+	pConnection->m_pInput	= nullptr;
+	pConnection->m_pOutput	= nullptr;
 
 	// Zero the memory of the input and output TCPBandwidthMeter objects
 	std::memset( &pConnection->m_mInput, 0,  sizeof( m_mInput ) );
@@ -100,7 +100,7 @@ void CConnection::AttachTo(CConnection* pConnection)
 // Delete this CConnection object
 CConnection::~CConnection()
 {
-	m_bAutoDelete = FALSE;
+	m_bAutoDelete = false;
 
 	CConnection::Close();
 
@@ -126,13 +126,13 @@ void CConnection::LogOutgoing()
 // Connect this CConnection object to a remote computer on the Internet
 // Takes pHost, a pointer to a sockaddr_in structure, which is MFC's way of holding an IP address and port number
 // Returns true if connected
-BOOL CConnection::ConnectTo(const sockaddr_in* pHost)
+bool CConnection::ConnectTo(const sockaddr_in* pHost)
 {
 	// Call the next ConnectTo method, and return the result
 	return ConnectTo( &pHost->sin_addr, htons( pHost->sin_port ) );
 }
 
-BOOL CConnection::ConnectTo(const sockaddr_in6* pHost)
+bool CConnection::ConnectTo(const sockaddr_in6* pHost)
 {
 	// Call the next ConnectTo method, and return the result
 	return ConnectTo( &pHost->sin6_addr, htons( pHost->sin6_port ) );
@@ -141,25 +141,25 @@ BOOL CConnection::ConnectTo(const sockaddr_in6* pHost)
 // Connect this CConnection object to a remote computer on the Internet
 // Takes pAddress, a Windows Sockets structure that holds an IP address, and takes the port number seprately
 // Returns true if connected
-BOOL CConnection::ConnectTo(const in_addr* pAddress, uint16_t nPort)
+bool CConnection::ConnectTo(const in_addr* pAddress, uint16_t nPort)
 {
 	// Make sure the socket isn't already connected somehow
 	if ( IsValid() )
-		return FALSE;
+		return false;
 
 	// Make sure we have an address and a nonzero port number
-	if ( pAddress == NULL || nPort == 0 )
-		return FALSE;
+	if ( pAddress == nullptr || nPort == 0 )
+		return false;
 
 	// s_addr is the IP as a single unsigned 4-byte long
 	if ( pAddress->s_addr == 0 )
-		return FALSE;
+		return false;
 
 	// The IP address is in the security list of government and corporate addresses we want to avoid
 	if ( Security.IsDenied( pAddress ) )
 	{
 		// Report that we aren't connecting to this IP address and return false
-		return FALSE;
+		return false;
 	}
 
 	// The in_addr structure we just got passed isn't the same as the one already stored in this object
@@ -183,7 +183,7 @@ BOOL CConnection::ConnectTo(const in_addr* pAddress, uint16_t nPort)
 		m_hSocket = socket( PF_INET, SOCK_STREAM, IPPROTO_TCP );
 		if ( ! IsValid() )
 		{
-			return FALSE;
+			return false;
 		}
 	}
 
@@ -231,30 +231,30 @@ BOOL CConnection::ConnectTo(const in_addr* pAddress, uint16_t nPort)
 		{
 			CNetwork::CloseSocket( m_hSocket, true );
 
-			return FALSE;
+			return false;
 		}
 	}
 
 	CreateBuffers();
 
 	// Record that we initiated this connection, and when it happened
-	m_bInitiated	= TRUE;
+	m_bInitiated	= true;
 	m_tConnected	= uv_hrtime();
 
 	// Record one more outgoing connection in the statistics
 
 	// The connection was successfully attempted
-	return TRUE;
+	return true;
 }
 
-BOOL CConnection::ConnectTo(const in6_addr* pAddress, uint16_t nPort)
+bool CConnection::ConnectTo(const in6_addr* pAddress, uint16_t nPort)
 {
 	if ( IsValid() )
-		return FALSE;
+		return false;
 
 	// Make sure we have an address and a nonzero port number
-	if ( pAddress == NULL || nPort == 0 )
-		return FALSE;
+	if ( pAddress == nullptr || nPort == 0 )
+		return false;
 
 	// The in_addr structure we just got passed isn't the same as the one already stored in this object
 	if ( pAddress != &m_pHostIPv6.sin6_addr )
@@ -277,7 +277,7 @@ BOOL CConnection::ConnectTo(const in6_addr* pAddress, uint16_t nPort)
 		m_hSocket = socket( AF_INET6, SOCK_STREAM, IPPROTO_TCP );
 		if ( ! IsValid() )
 		{
-			return FALSE;
+			return false;
 		}
 	}
 
@@ -306,41 +306,41 @@ BOOL CConnection::ConnectTo(const in6_addr* pAddress, uint16_t nPort)
 		{
 			CNetwork::CloseSocket( m_hSocket, true );
 
-			return FALSE;
+			return false;
 		}
 	}
 
 	CreateBuffers();
 
 	// Record that we initiated this connection, and when it happened
-	m_bInitiated	= TRUE;
+	m_bInitiated	= true;
 	m_tConnected	= uv_hrtime();
 
 	// Record one more outgoing connection in the statistics
 
 	// The connection was successfully attempted
-	return TRUE;
+	return true;
 }
 
-BOOL CConnection::SSLConnectTo(const in_addr* pAddress, uint16_t nPort)
+bool CConnection::SSLConnectTo(const in_addr* pAddress, uint16_t nPort)
 {
 	// Make sure the socket isn't already connected somehow
 	if (IsValid())
-		return FALSE;
+		return false;
 
 	// Make sure we have an address and a nonzero port number
-	if (pAddress == NULL || nPort == 0)
-		return FALSE;
+	if (pAddress == nullptr || nPort == 0)
+		return false;
 
 	// s_addr is the IP as a single unsigned 4-byte long
 	if (pAddress->s_addr == 0)
-		return FALSE;
+		return false;
 
 	// The IP address is in the security list of government and corporate addresses we want to avoid
 	if (Security.IsDenied(pAddress))
 	{
 		// Report that we aren't connecting to this IP address and return false
-		return FALSE;
+		return false;
 	}
 
 	// The in_addr structure we just got passed isn't the same as the one already stored in this object
@@ -364,7 +364,7 @@ BOOL CConnection::SSLConnectTo(const in_addr* pAddress, uint16_t nPort)
 		m_hSocket = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
 		if (!IsValid())
 		{
-			return FALSE;
+			return false;
 		}
 	}
 
@@ -410,7 +410,7 @@ BOOL CConnection::SSLConnectTo(const in_addr* pAddress, uint16_t nPort)
 		{
 			CNetwork::CloseSocket(m_hSocket, true);
 
-			return FALSE;
+			return false;
 		}
 	}
 
@@ -418,109 +418,109 @@ BOOL CConnection::SSLConnectTo(const in_addr* pAddress, uint16_t nPort)
 	if ( ! StartTLS() )
 	{
 		CNetwork::CloseSocket(m_hSocket, true);
-		return FALSE;
+		return false;
 	}
 
 	CreateBuffers();
 
 	// Record that we initiated this connection, and when it happened
-	m_bInitiated = TRUE;
+	m_bInitiated = true;
 	m_tConnected = uv_hrtime();
 
 	// Record one more outgoing connection in the statistics
 
 	// The connection was successfully attempted
-	return TRUE;
+	return true;
 }
 
-BOOL CConnection::PrepareTLS()
+bool CConnection::PrepareTLS()
 {
-	if ( ! IsValid() || sslConnection != NULL )
-		return FALSE;
+	if ( ! IsValid() || sslConnection != nullptr )
+		return false;
 
 	SSL_library_init();
 	SSL_load_error_strings();
 	SSL_CTX* ctx = SSL_CTX_new( TLS_client_method() );
-	if ( ctx == NULL )
-		return FALSE;
+	if ( ctx == nullptr )
+		return false;
 
 	sslConnection = SSL_new( ctx );
 	SSL_CTX_free( ctx );
-	if ( sslConnection == NULL )
-		return FALSE;
+	if ( sslConnection == nullptr )
+		return false;
 
 	if ( SSL_set_fd( sslConnection, (int32_t)m_hSocket ) != 1 )
 	{
 		SSL_free( sslConnection );
-		sslConnection = NULL;
-		return FALSE;
+		sslConnection = nullptr;
+		return false;
 	}
 
 	SSL_set_connect_state( sslConnection );
-	m_bTLSHandshaked = FALSE;
+	m_bTLSHandshaked = false;
 	// Both explicit/implicit FTPS control channels and passive FTPS data channels
 	// initiate TLS from the client side; let their poll loop drive the handshake
 	// once the underlying TCP connection has completed.
-	m_bTLSClientStart = TRUE;
-	return TRUE;
+	m_bTLSClientStart = true;
+	return true;
 }
 
-BOOL CConnection::HandshakeTLS()
+bool CConnection::HandshakeTLS()
 {
-	if ( sslConnection == NULL )
-		return FALSE;
+	if ( sslConnection == nullptr )
+		return false;
 	if ( m_bTLSHandshaked )
-		return TRUE;
+		return true;
 
 	int nResult = SSL_do_handshake( sslConnection );
 	if ( nResult == 1 )
 	{
-		m_bTLSHandshaked = TRUE;
-		return TRUE;
+		m_bTLSHandshaked = true;
+		return true;
 	}
 
 	int nError = SSL_get_error( sslConnection, nResult );
 	if ( nError == SSL_ERROR_WANT_READ || nError == SSL_ERROR_WANT_WRITE )
-		return TRUE;
+		return true;
 
-	return FALSE;
+	return false;
 }
 
-BOOL CConnection::StartTLS()
+bool CConnection::StartTLS()
 {
 	if ( ! PrepareTLS() )
-		return FALSE;
+		return false;
 
-	m_bTLSClientStart = TRUE;
+	m_bTLSClientStart = true;
 	int nResult = SSL_connect( sslConnection );
 	if ( nResult == 1 )
 	{
-		m_bTLSHandshaked = TRUE;
-		return TRUE;
+		m_bTLSHandshaked = true;
+		return true;
 	}
 
 	// Non-blocking sockets routinely return WANT_READ/WANT_WRITE; the libuv
 	// poll loop completes the handshake via HandshakeTLS() in OnSSLRead().
 	int nError = SSL_get_error( sslConnection, nResult );
 	if ( nError == SSL_ERROR_WANT_READ || nError == SSL_ERROR_WANT_WRITE )
-		return TRUE;
+		return true;
 
 		SSL_free( sslConnection );
-		sslConnection = NULL;
-		m_bTLSHandshaked = FALSE;
-		m_bTLSClientStart = FALSE;
-		return FALSE;
+		sslConnection = nullptr;
+		m_bTLSHandshaked = false;
+		m_bTLSClientStart = false;
+		return false;
 }
 
-BOOL CConnection::SSLConnectTo(const in6_addr* pAddress, uint16_t nPort)
+bool CConnection::SSLConnectTo(const in6_addr* pAddress, uint16_t nPort)
 {
 	//TODO: make it ready for IPV6
 	if (IsValid())
-		return FALSE;
+		return false;
 
 	// Make sure we have an address and a nonzero port number
-	if (pAddress == NULL || nPort == 0)
-		return FALSE;
+	if (pAddress == nullptr || nPort == 0)
+		return false;
 
 	// The in_addr structure we just got passed isn't the same as the one already stored in this object
 	if (pAddress != &m_pHostIPv6.sin6_addr)
@@ -543,7 +543,7 @@ BOOL CConnection::SSLConnectTo(const in6_addr* pAddress, uint16_t nPort)
 		m_hSocket = socket(AF_INET6, SOCK_STREAM, IPPROTO_TCP);
 		if (!IsValid())
 		{
-			return FALSE;
+			return false;
 		}
 	}
 
@@ -572,20 +572,20 @@ BOOL CConnection::SSLConnectTo(const in6_addr* pAddress, uint16_t nPort)
 		{
 			CNetwork::CloseSocket(m_hSocket, true);
 
-			return FALSE;
+			return false;
 		}
 	}
 
 	CreateBuffers();
 
 	// Record that we initiated this connection, and when it happened
-	m_bInitiated = TRUE;
+	m_bInitiated = true;
 	m_tConnected = uv_hrtime();
 
 	// Record one more outgoing connection in the statistics
 
 	// The connection was successfully attempted
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -593,7 +593,7 @@ BOOL CConnection::SSLConnectTo(const in6_addr* pAddress, uint16_t nPort)
 
 // Called when a remote computer wants to connect to us
 // When WSAAccept accepted the connection, it created a new socket hSocket for it and wrote the remote IP in pHost
-void CConnection::AcceptFrom(SOCKET hSocket, sockaddr_in* pHost)
+void CConnection::AcceptFrom(uv_os_sock_t hSocket, sockaddr_in* pHost)
 {
 	// Make sure the newly accepted socket is valid
 	assert( ! IsValid() );
@@ -604,13 +604,13 @@ void CConnection::AcceptFrom(SOCKET hSocket, sockaddr_in* pHost)
 	m_sAddress		= WideFromAscii( inet_ntoa( m_pHost.sin_addr ) );	// Store it as a string also
 
 	// Make new input and output buffer objects
-	assert( m_pInput == NULL );
-	assert( m_pOutput == NULL );
+	assert( m_pInput == nullptr );
+	assert( m_pOutput == nullptr );
 	CreateBuffers();
 
 	// Facts about the connection
-	m_bInitiated	= FALSE;			// We didn't initiate this connection
-	m_bConnected	= TRUE;				// We're connected right now
+	m_bInitiated	= false;			// We didn't initiate this connection
+	m_bConnected	= true;				// We're connected right now
 	m_tConnected	= uv_hrtime();	// Record the time this happened
 
 	// Choose asynchronous, non-blocking reading and writing on the new socket
@@ -619,7 +619,7 @@ void CConnection::AcceptFrom(SOCKET hSocket, sockaddr_in* pHost)
 	// Record one more incoming connection in the statistics
 }
 
-void CConnection::AcceptFrom(SOCKET hSocket, sockaddr_in6* pHost)
+void CConnection::AcceptFrom(uv_os_sock_t hSocket, sockaddr_in6* pHost)
 {
 	// Make sure the newly accepted socket is valid
 	assert( ! IsValid() );
@@ -630,13 +630,13 @@ void CConnection::AcceptFrom(SOCKET hSocket, sockaddr_in6* pHost)
 	m_sAddress		= IPv6ToString( &m_pHostIPv6.sin6_addr );	// Store it as a string also
 
 	// Make new input and output buffer objects
-	assert( m_pInput == NULL );
-	assert( m_pOutput == NULL );
+	assert( m_pInput == nullptr );
+	assert( m_pOutput == nullptr );
 	CreateBuffers();
 
 	// Facts about the connection
-	m_bInitiated	= FALSE;			// We didn't initiate this connection
-	m_bConnected	= TRUE;				// We're connected right now
+	m_bInitiated	= false;			// We didn't initiate this connection
+	m_bConnected	= true;				// We're connected right now
 	m_tConnected	= uv_hrtime();	// Record the time this happened
 
 	// Choose asynchronous, non-blocking reading and writing on the new socket
@@ -652,35 +652,35 @@ void CConnection::AcceptFrom(SOCKET hSocket, sockaddr_in6* pHost)
 void CConnection::Close(const wchar_t* pszReason)
 {
 	// Make sure this object exists, and is located entirely within the program's memory space
-	assert( this != NULL );
+	assert( this != nullptr );
 
-	if ( pszReason != NULL )
+	if ( pszReason != nullptr )
 	{
 		if ( wcscmp( pszReason, L"Client %s has a prohibited user agent \"%s\", banning." ) == 0 )
 		{
 			std::wstring sComment;
 			sComment = std::format( L"Client {{}} has a prohibited user agent \"{{}}\", banning.", m_sAddress.c_str(), m_sUserAgent.c_str() );
-			Security.Ban( &m_pHost.sin_addr, ban2Hours, FALSE, sComment.c_str() );
+			Security.Ban( &m_pHost.sin_addr, ban2Hours, false, sComment.c_str() );
 
 		}
 		else if ( wcscmp( pszReason, L"Connection to %s rejected (%s)." ) == 0 )
 			wprintf( L"Connection to %s rejected (%s).\n", m_sAddress.c_str(), m_sUserAgent.c_str() );
 	}
 
-	if ( sslConnection != NULL )
+	if ( sslConnection != nullptr )
 	{
 		// SSL_new() holds its own reference to the SSL_CTX, which PrepareTLS()
 		// already released; SSL_free() drops that last reference.
 		SSL_free( sslConnection );
-		sslConnection = NULL;
-		m_bTLSHandshaked = FALSE;
-		m_bTLSClientStart = FALSE;
+		sslConnection = nullptr;
+		m_bTLSHandshaked = false;
+		m_bTLSClientStart = false;
 	}
 
 	CNetwork::CloseSocket( m_hSocket, false );
 
 	// This connection object isn't connected any longer
-	m_bConnected = FALSE;
+	m_bConnected = false;
 
 	if ( m_bAutoDelete )
 		delete this;
@@ -690,7 +690,7 @@ void CConnection::Close(const wchar_t* pszReason)
 // Takes the reason we're closing the connection, or NULL by default
 void CConnection::DelayClose(const wchar_t* pszReason)
 {
-	assert( pszReason != NULL );
+	assert( pszReason != nullptr );
 
 	// Clear input buffer
 	{
@@ -717,7 +717,7 @@ void CConnection::DelayClose(const wchar_t* pszReason)
 // Talk to the other computer, write the output buffer to the socket and read from the socket to the input buffer
 // Readiness is supplied by libuv (uv_poll_t / CUVWakeup / CTransfers).
 // Return true if this worked, false if we've lost the connection
-BOOL CConnection::DoRun()
+bool CConnection::DoRun()
 {
 	if ( ! IsValid() )
 		return OnRun();
@@ -730,50 +730,50 @@ BOOL CConnection::DoRun()
 		fd_set writefds = {};
 		FD_SET( m_hSocket, &writefds );
 		timeval tvZero = { 0, 0 };
-		const int nReady = select( RazaSelectNfds( m_hSocket ), NULL, &writefds, NULL, &tvZero );
+		const int nReady = select( RazaSelectNfds( m_hSocket ), nullptr, &writefds, nullptr, &tvZero );
 		if ( nReady == 0 )
-			return TRUE;	// Still connecting
+			return true;	// Still connecting
 
 		int nErr = 0;
 		RazaSockLen nLen = sizeof( nErr );
 		if ( nReady < 0 || getsockopt( m_hSocket, SOL_SOCKET, SO_ERROR, (char*)&nErr, &nLen ) != 0 || nErr != 0 )
 		{
 			OnDropped();
-			return FALSE;
+			return false;
 		}
 
-		m_bConnected = TRUE;
+		m_bConnected = true;
 		m_tConnected = m_mInput.tLast = m_mOutput.tLast = uv_hrtime();
 		Network.AcquireLocalAddress( m_hSocket );
 
 		if ( ! OnConnected() )
-			return FALSE;
+			return false;
 	}
 
 	m_nQueuedRun = 1;
 
 	if ( ! OnWrite() )
-		return FALSE;
+		return false;
 
-	m_bPeerClosed = FALSE;
+	m_bPeerClosed = false;
 	if ( ! OnRead() )
-		return FALSE;
+		return false;
 
 	if ( m_bPeerClosed )
 	{
-		m_mInput.pLimit = NULL;
+		m_mInput.pLimit = nullptr;
 		OnDropped();
-		return FALSE;
+		return false;
 	}
 
 	if ( ! OnRun() )
-		return FALSE;
+		return false;
 
 	if ( m_nQueuedRun == 2 && ! OnWrite() )
-		return FALSE;
+		return false;
 
 	m_nQueuedRun = 0;
-	return TRUE;
+	return true;
 }
 
 // Call OnWrite if DoRun has just succeeded (do)
@@ -790,10 +790,10 @@ void CConnection::QueueRun()
 // CConnection socket event handlers
 
 // Objects that inherit from CConnection have OnConnected methods that do things, unlike this one
-BOOL CConnection::OnConnected()
+bool CConnection::OnConnected()
 {
 	// Just return true
-	return TRUE;
+	return true;
 }
 
 // Objects that inherit from CConnection have OnDropped methods that do things, unlike this one
@@ -803,7 +803,7 @@ void CConnection::OnDropped()
 }
 
 // Objects that inherit from CConnection have OnRun methods that do things, unlike this one
-BOOL CConnection::OnRun()
+bool CConnection::OnRun()
 {
 	if ( m_pszDelayCloseReason )
 	{
@@ -814,11 +814,11 @@ BOOL CConnection::OnRun()
 		if ( pOutputLocked->m_nLength == 0 )
 		{
 			Close( m_pszDelayCloseReason );
-			return FALSE;
+			return false;
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -834,9 +834,9 @@ static bool IsFatalSocketError( int nError )
 		nError != RazaSockInProgress && nError != RazaSockNoBufs;
 }
 
-BOOL CConnection::OnRead()
+bool CConnection::OnRead()
 {
-	if ( sslConnection != NULL )
+	if ( sslConnection != nullptr )
 		return OnSSLRead();
 
 	int nFatalError = 0;
@@ -844,10 +844,10 @@ BOOL CConnection::OnRead()
 
 	// Make sure the socket is valid
 	if ( ! IsValid() )
-		return FALSE;
+		return false;
 
 	if ( m_pszDelayCloseReason )
-		return TRUE;
+		return true;
 
 	uint64_t tNow		= uv_hrtime();	// The time right now
 	uint32_t nLimit	= ~0ul;				// Make the limit huge
@@ -889,7 +889,7 @@ BOOL CConnection::OnRead()
 		// Zero means the peer performed an orderly shutdown
 		if ( nRead == 0 )
 		{
-			m_bPeerClosed = TRUE;
+			m_bPeerClosed = true;
 			break;
 		}
 
@@ -913,21 +913,21 @@ BOOL CConnection::OnRead()
 	return ( nFatalError == 0 );
 }
 
-BOOL CConnection::OnSSLRead()
+bool CConnection::OnSSLRead()
 {
 	std::lock_guard< std::recursive_mutex > oInputLock( *m_pInputSection );
 
 	// Make sure the socket is valid
 	if (!IsValid())
-		return FALSE;
+		return false;
 
 	if (m_pszDelayCloseReason)
-		return TRUE;
+		return true;
 
 	if ( ! HandshakeTLS() )
-		return FALSE;
+		return false;
 	if ( ! m_bTLSHandshaked )
-		return TRUE;
+		return true;
 
 	uint64_t tNow = uv_hrtime();	// The time right now
 	uint32_t nLimit = 0xFFFFFFFFu;				// Make the limit huge
@@ -971,7 +971,7 @@ BOOL CConnection::OnSSLRead()
 		{
 			int nSSLError = SSL_get_error( sslConnection, nRead );
 			if ( nSSLError == SSL_ERROR_ZERO_RETURN )
-				m_bPeerClosed = TRUE;
+				m_bPeerClosed = true;
 			break;
 		}
 
@@ -984,16 +984,16 @@ BOOL CConnection::OnSSLRead()
 	if (nTotal) m_mInput.Add(nTotal, tNow);
 
 	// Report success
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CConnection write event handler
 
 // Call to send the contents of the output buffer to the remote computer
-BOOL CConnection::OnWrite()
+bool CConnection::OnWrite()
 {
-	if ( sslConnection != NULL )
+	if ( sslConnection != nullptr )
 		return OnSSLWrite();
 
 	int nFatalError = 0;
@@ -1001,11 +1001,11 @@ BOOL CConnection::OnWrite()
 
 	// Make sure the socket is valid
 	if ( ! IsValid() )
-		return FALSE;
+		return false;
 
 	// If there is nothing to send, we succeed without doing anything
 	if ( m_pOutput->m_nLength == 0 )
-		return TRUE;
+		return true;
 
 	uint64_t tNow		= uv_hrtime();	// The time right now
 	uint32_t nLimit	= ~0ul;				// Make the limit huge
@@ -1059,26 +1059,26 @@ BOOL CConnection::OnWrite()
 	return ( nFatalError == 0 );
 }
 
-BOOL CConnection::OnSSLWrite()
+bool CConnection::OnSSLWrite()
 {
 	std::lock_guard< std::recursive_mutex > oOutputLock( *m_pOutputSection );
 
 	// Make sure the socket is valid
 	if (!IsValid())
-		return FALSE;
+		return false;
 
 	// A passive FTPS data channel does not write until its TLS handshake completes;
 	// a client-initiated TLS channel (HTTPS / implicit FTPS) advances the handshake here.
-	if ( sslConnection != NULL && ! m_bTLSHandshaked )
+	if ( sslConnection != nullptr && ! m_bTLSHandshaked )
 	{
 		if ( ! m_bTLSClientStart )
-			return TRUE;
+			return true;
 		return HandshakeTLS();
 	}
 
 	// If there is nothing to send, we succeed without doing anything
 	if (m_pOutput->m_nLength == 0)
-		return TRUE;
+		return true;
 
 	uint64_t tNow = uv_hrtime();	// The time right now
 	uint32_t nLimit = 0xFFFFFFFFu;				// Make the limit huge
@@ -1122,7 +1122,7 @@ BOOL CConnection::OnSSLWrite()
 	if (nTotal) m_mOutput.Add(nTotal, tNow);
 
 	// Report success
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1163,7 +1163,7 @@ void CConnection::MeasureOut()
 // CConnection HTML header reading
 
 // Remove the headers from the input buffer, handing each to OnHeaderLine
-BOOL CConnection::ReadHeaders()
+bool CConnection::ReadHeaders()
 {
 	std::wstring strLine;
 	while ( Read( strLine ) ) // ReadLine will return false when there are no more lines
@@ -1195,7 +1195,7 @@ BOOL CConnection::ReadHeaders()
 				{
 					// Give OnHeaderLine the last header and this line
 					if ( !OnHeaderLine( m_sLastHeader, strLine ) )
-						return FALSE;
+						return false;
 				}
 			}
 
@@ -1213,19 +1213,19 @@ BOOL CConnection::ReadHeaders()
 
 			// Give OnHeaderLine this last header, and its value
 			if ( !OnHeaderLine( strHeader, strValue ) )
-				return FALSE;
+				return false;
 		}
 	}
 
 	// Send the contents of the output buffer to the remote computer
 	OnWrite();
-	return TRUE;
+	return true;
 }
 
 // Takes a header and its value
 // Reads and processes popular Gnutella headers
 // Returns true to have ReadHeaders keep going
-BOOL CConnection::OnHeaderLine(std::wstring& strHeader, std::wstring& strValue)
+bool CConnection::OnHeaderLine(std::wstring& strHeader, std::wstring& strValue)
 {
 
 	// It's the user agent header
@@ -1279,15 +1279,15 @@ BOOL CConnection::OnHeaderLine(std::wstring& strHeader, std::wstring& strValue)
 	}
 
 	// Have ReadHeaders keep going
-	return TRUE;
+	return true;
 }
 
 // Classes that inherit from CConnection override this virtual method, adding code specific to them
 // Returns true
-BOOL CConnection::OnHeadersComplete()
+bool CConnection::OnHeadersComplete()
 {
 	// Just return true, it's CShakeNeighbour::OnHeadersComplete() that usually gets called instead of this method
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1295,7 +1295,7 @@ BOOL CConnection::OnHeadersComplete()
 
 // Compose text like "Listen-IP: 1.2.3.4:5" and prints it into the output buffer
 // Returns true if we are listening on a port and the header was sent, false otherwise
-BOOL CConnection::SendMyAddress()
+bool CConnection::SendMyAddress()
 {
 	// Only do something if we are listening on a port
 	if ( Network.IsListening() )
@@ -1321,11 +1321,11 @@ BOOL CConnection::SendMyAddress()
 			Write( strHeader ); // It will be sent to the remote computer on the next write
 		}
 		// Report that we are listening on a port, and the header is sent
-		return TRUE;
+		return true;
 	}
 
 	// We're not even listening on a port
-	return FALSE;
+	return false;
 }
 
 void CConnection::SendHTML(HttpPage nPage)

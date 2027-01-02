@@ -23,19 +23,19 @@
 // CDownloadWithTorrent construction
 
 CDownloadWithTorrent::CDownloadWithTorrent() :
-	m_bTorrentRequested		( FALSE )
-,	m_bTorrentStarted		( FALSE )
+	m_bTorrentRequested		( false )
+,	m_bTorrentStarted		( false )
 ,	m_tTorrentTracker		( 0 )
 ,	m_nTorrentUploaded		( 0 )
 ,	m_nTorrentDownloaded	( 0 )
 ,	m_bTorrentEndgame		( false )
-,	m_bTorrentTrackerError	( FALSE )
+,	m_bTorrentTrackerError	( false )
 
 ,	m_nTorrentBlock			( 0 )
-,	m_pTorrentBlock			( NULL )
+,	m_pTorrentBlock			( nullptr )
 ,	m_nTorrentSize			( 0 )
 ,	m_nTorrentSuccess		( 0 )
-,	m_bSeeding				( FALSE )
+,	m_bSeeding				( false )
 ,	m_bZerosBlocksChecked	( false )
 
 ,	m_tTorrentChoke			( 0 )
@@ -95,7 +95,7 @@ wchar_t CDownloadWithTorrent::GenerateCharacter() const
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTorrent submit data
 
-BOOL CDownloadWithTorrent::SubmitData(QWORD nOffset, uint8_t* pData, QWORD nLength)
+bool CDownloadWithTorrent::SubmitData(uint64_t nOffset, uint8_t* pData, uint64_t nLength)
 {
 	if ( IsTorrentSet() )
 	{
@@ -116,38 +116,38 @@ BOOL CDownloadWithTorrent::SubmitData(QWORD nOffset, uint8_t* pData, QWORD nLeng
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTorrent set torrent
 
-BOOL CDownloadWithTorrent::SetTorrent(const CBTInfo* pTorrent)
+bool CDownloadWithTorrent::SetTorrent(const CBTInfo* pTorrent)
 {
 	if ( IsMoving() || IsCompleted() )
-		return FALSE;
+		return false;
 
 	if ( pTorrent )
 	{
 		if ( ! pTorrent->IsAvailable() )
 			// Something wrong
-			return FALSE;
+			return false;
 
 		m_pTorrent.Assign( *pTorrent );
 	}
 
 	if ( m_nSize != SIZE_UNKNOWN && // Single file download
 		 m_pTorrent.IsAvailableInfo() && ( m_pTorrent.m_nSize == SIZE_UNKNOWN || m_pTorrent.m_nSize != m_nSize ) )
-		return FALSE;
+		return false;
 
 	if ( m_bBTHTrusted && validAndUnequal( m_oBTH, m_pTorrent.m_oBTH ) )
-		return FALSE;
+		return false;
 
 	if ( m_bTigerTrusted && validAndUnequal( m_oTiger, m_pTorrent.m_oTiger ) )
-		return FALSE;
+		return false;
 
 	if ( m_bSHA1Trusted && validAndUnequal( m_oSHA1, m_pTorrent.m_oSHA1 ) )
-		return FALSE;
+		return false;
 
 	if ( m_bED2KTrusted && validAndUnequal( m_oED2K, m_pTorrent.m_oED2K ) )
-		return FALSE;
+		return false;
 
 	if ( m_bMD5Trusted && validAndUnequal( m_oMD5, m_pTorrent.m_oMD5 ) )
-		return FALSE;
+		return false;
 
 	if ( m_pTorrent.m_nSize != SIZE_UNKNOWN )
 	{
@@ -215,7 +215,7 @@ BOOL CDownloadWithTorrent::SetTorrent(const CBTInfo* pTorrent)
 
 	if ( CreateDirectory( Settings.Downloads.TorrentPath.c_str() ) )
 	{
-		LibraryFolders.AddFolder( Settings.Downloads.TorrentPath.c_str(), FALSE );
+		LibraryFolders.AddFolder( Settings.Downloads.TorrentPath.c_str(), false );
 		m_pTorrent.SaveTorrentFile( Settings.Downloads.TorrentPath.c_str() );
 	}
 
@@ -238,7 +238,7 @@ BOOL CDownloadWithTorrent::SetTorrent(const CBTInfo* pTorrent)
 
 	SetModified();
 
-	return TRUE;
+	return true;
 }
 
 void CDownloadWithTorrent::FindZerosRangesTorrent()
@@ -247,8 +247,8 @@ void CDownloadWithTorrent::FindZerosRangesTorrent()
 	{
 		m_bZerosBlocksChecked = true;
 
-		QWORD nOffset = 0;
-		QWORD nLength = 0;
+		uint64_t nOffset = 0;
+		uint64_t nLength = 0;
 
 		for ( uint32_t i = 0; i < m_nTorrentBlock; i++ )
 		{
@@ -262,14 +262,14 @@ void CDownloadWithTorrent::FindZerosRangesTorrent()
 			else
 			{
 				if ( nLength > 0 )
-					SubmitData( nOffset, NULL, std::min( nLength, ( m_nSize - nOffset ) ) );
+					SubmitData( nOffset, nullptr, std::min( nLength, ( m_nSize - nOffset ) ) );
 
 				nLength = 0;
 			}
 		}
 
 		if ( nLength > 0 )
-			SubmitData( nOffset, NULL, std::min( nLength, ( m_nSize - nOffset ) ) );
+			SubmitData( nOffset, nullptr, std::min( nLength, ( m_nSize - nOffset ) ) );
 
 		SetModified();
 	}
@@ -296,7 +296,7 @@ void CDownloadWithTorrent::RunTorrent(uint64_t tNow)
 
 	if ( tNow - m_tTorrentSourcesDHT > (uint64_t)Settings.BitTorrent.DefaultTrackerPeriod * 1000000ull )
 	{
-		DHT.Search( m_oBTH, m_bSeeding == TRUE );
+		DHT.Search( m_oBTH, m_bSeeding == true );
 		m_tTorrentSourcesDHT = tNow;
 	}
 
@@ -313,7 +313,7 @@ void CDownloadWithTorrent::RunTorrent(uint64_t tNow)
 		if ( ! m_bTorrentRequested && ( tNow > m_tTorrentTracker ) )
 		{
 			// Get the # of sources that can be connected to
-			nSourcesCount = GetBTSourceCount( TRUE );
+			nSourcesCount = GetBTSourceCount( true );
 
 			// Calculate how many new sources are wanted,
 			// expect a high failure rate
@@ -382,14 +382,14 @@ void CDownloadWithTorrent::RunTorrent(uint64_t tNow)
 // The 'Peer ID' is different for each download and is not retained between
 // sessions.
 
-BOOL CDownloadWithTorrent::GenerateTorrentDownloadID()
+bool CDownloadWithTorrent::GenerateTorrentDownloadID()
 {
 
 	//Check ID is not in use
 	assert( !m_pPeerID );
 	if ( m_pPeerID )
 	{
-		return FALSE;
+		return false;
 	}
 
 	// Client ID
@@ -409,7 +409,7 @@ BOOL CDownloadWithTorrent::GenerateTorrentDownloadID()
 		m_pPeerID[ nByte ] = GetRandomNum( uint8_t(0), std::numeric_limits< uint8_t >::max() );
 	}
 	m_pPeerID.validate();
-	return TRUE;
+	return true;
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -421,7 +421,7 @@ void CDownloadWithTorrent::SendStarted(uint32_t nNumWant)
 		return;
 
 	// Record that the start request has been sent
-	m_bTorrentRequested = TRUE;
+	m_bTorrentRequested = true;
 	m_tTorrentTracker = m_tTorrentSources = uv_hrtime();
 	m_tTorrentTracker += (uint64_t)Settings.BitTorrent.DefaultTrackerPeriod * 1000000ull;
 	m_nTorrentDownloaded = m_nTorrentUploaded = 0ull;
@@ -474,7 +474,7 @@ void CDownloadWithTorrent::SendStopped()
 		return;
 
 	// Update download to indicate it has been stopped
-	m_bTorrentStarted = m_bTorrentRequested = FALSE;
+	m_bTorrentStarted = m_bTorrentRequested = false;
 
 	// Create and run tracker request
 	TrackerRequests.Request( static_cast< CDownload* >( this ), BTE_TRACKER_STOPPED );
@@ -498,10 +498,10 @@ void CDownloadWithTorrent::OnTrackerEvent(bool bSuccess, const wchar_t* pszReaso
 				// Abort if the download has been paused after the request was sent but before a reply was received
 				return;
 
-			m_bTorrentStarted = TRUE;
+			m_bTorrentStarted = true;
 			m_tTorrentTracker = tNow + (uint64_t)pEvent->GetInterval() * 1000000000ull;
 		}
-		m_bTorrentTrackerError = FALSE;
+		m_bTorrentTrackerError = false;
 		m_sTorrentTrackerError.clear();
 		m_pTorrent.SetTrackerSucceeded( tNow );
 
@@ -523,10 +523,10 @@ void CDownloadWithTorrent::OnTrackerEvent(bool bSuccess, const wchar_t* pszReaso
 	else
 	{
 		// There was a problem with the tracker
-		m_bTorrentTrackerError = TRUE;
+		m_bTorrentTrackerError = true;
 		m_sTorrentTrackerError = ( pszTip ? pszTip : pszReason );
 		m_pTorrent.OnTrackerFailure();
-		m_bTorrentRequested = m_bTorrentStarted = FALSE;
+		m_bTorrentRequested = m_bTorrentStarted = false;
 		m_tTorrentTracker = tNow + (uint64_t)GetRetryTime() * 1000000ull;
 		m_pTorrent.SetTrackerRetry( m_tTorrentTracker );
 
@@ -564,9 +564,9 @@ uint32_t CDownloadWithTorrent::GetRetryTime() const
 
 CDownloadTransferBT* CDownloadWithTorrent::CreateTorrentTransfer(CBTClient* pClient)
 {
-	if ( IsMoving() || IsPaused() ) return NULL;
+	if ( IsMoving() || IsPaused() ) return nullptr;
 
-	CDownloadSource* pSource = NULL;
+	CDownloadSource* pSource = nullptr;
 
 	Hashes::Guid tmp = transformGuid( pClient->m_oGUID );
 	for ( auto posSource = GetList().begin(); posSource != GetList().end(); )
@@ -576,10 +576,10 @@ CDownloadTransferBT* CDownloadWithTorrent::CreateTorrentTransfer(CBTClient* pCli
 		if ( pSource->m_nProtocol == PROTOCOL_BT &&
 			validAndEqual( pSource->m_oGUID, tmp ) ) break;
 
-		pSource = NULL;
+		pSource = nullptr;
 	}
 
-	if ( pSource == NULL )
+	if ( pSource == nullptr )
 	{
 		if ( pClient->IsIPv6Host() )
 			pSource = new CDownloadSource( static_cast< CDownload* >( this ),
@@ -590,12 +590,12 @@ CDownloadTransferBT* CDownloadWithTorrent::CreateTorrentTransfer(CBTClient* pCli
 		
 		pSource->m_bPushOnly = !(pClient->m_bInitiated);
 
-		if ( ! AddSourceInternal( pSource ) ) return NULL;
+		if ( ! AddSourceInternal( pSource ) ) return nullptr;
 	}
 
 	if ( ! pSource->IsIdle() )
 		// A download transfer already exists
-		return NULL;
+		return nullptr;
 
 	return (CDownloadTransferBT*)pSource->CreateTransfer( pClient );
 }
@@ -617,12 +617,12 @@ void CDownloadWithTorrent::OnFinishedTorrentBlock(uint32_t nBlock)
 CBTPacket* CDownloadWithTorrent::CreateBitfieldPacket()
 {
 	if ( ! m_pTorrentBlock )
-		return NULL;
+		return nullptr;
 
 	CBTPacket* pPacket = CBTPacket::New( BT_PACKET_BITFIELD );
 	int32_t nCount = 0;
 
-	for ( QWORD nBlock = 0 ; nBlock < m_nTorrentBlock ; )
+	for ( uint64_t nBlock = 0 ; nBlock < m_nTorrentBlock ; )
 	{
 		uint8_t nByte = 0;
 
@@ -641,7 +641,7 @@ CBTPacket* CDownloadWithTorrent::CreateBitfieldPacket()
 	if ( nCount > 0 ) return pPacket;
 	pPacket->Release();
 
-	return NULL;
+	return nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -670,7 +670,7 @@ void CDownloadWithTorrent::CloseTorrentUploads()
 
 void CDownloadWithTorrent::ChokeTorrent(uint64_t tNow)
 {
-	BOOL bChooseRandom = TRUE;
+	bool bChooseRandom = true;
 	int32_t nTotalRandom = 0;
 	std::list< void* > pSelected;
 
@@ -703,7 +703,7 @@ void CDownloadWithTorrent::ChokeTorrent(uint64_t tNow)
 			}
 			else
 			{
-				bChooseRandom = FALSE;
+				bChooseRandom = false;
 			}
 		}
 
@@ -719,7 +719,7 @@ void CDownloadWithTorrent::ChokeTorrent(uint64_t tNow)
 		{
 			
 			if ( pTransfer->m_nProtocol != PROTOCOL_BT ) continue;
-			if ( pTransfer->m_bInterested == FALSE ) continue;
+			if ( pTransfer->m_bInterested == false ) continue;
 
 			int32_t nWeight = ( pTransfer->m_nRandomUnchoke == 0 ) ? 3 : 1;
 
@@ -739,7 +739,7 @@ void CDownloadWithTorrent::ChokeTorrent(uint64_t tNow)
 
 	while ( (uint32_t)pSelected.size() < Settings.BitTorrent.UploadCount )
 	{
-		CUploadTransferBT* pBest = NULL;
+		CUploadTransferBT* pBest = nullptr;
 		uint32_t nBest = 0;
 
 		for ( CUploadTransferBT* pTransfer : m_pTorrentUploads )
@@ -755,13 +755,13 @@ void CDownloadWithTorrent::ChokeTorrent(uint64_t tNow)
 			}
 		}
 
-		if ( pBest == NULL ) break;
+		if ( pBest == nullptr ) break;
 		pSelected.push_back( pBest->m_pClient );
 	}
 
 	while ( (uint32_t)pSelected.size() < Settings.BitTorrent.UploadCount )
 	{
-		CDownloadTransferBT* pBest = NULL;
+		CDownloadTransferBT* pBest = nullptr;
 		uint32_t nBest = 0;
 
 		for ( CDownloadTransferBT* pTransfer = (CDownloadTransferBT*)GetFirstTransfer()
@@ -778,7 +778,7 @@ void CDownloadWithTorrent::ChokeTorrent(uint64_t tNow)
 			}
 		}
 
-		if ( pBest == NULL ) break;
+		if ( pBest == nullptr ) break;
 		pSelected.push_back( pBest->m_pClient );
 	}
 
@@ -787,7 +787,7 @@ void CDownloadWithTorrent::ChokeTorrent(uint64_t tNow)
 		
 		if ( pTransfer->m_nProtocol != PROTOCOL_BT ) continue;
 
-		pTransfer->SetChoke(	pTransfer->m_bInterested == TRUE &&
+		pTransfer->SetChoke(	pTransfer->m_bInterested == true &&
 								std::find( pSelected.begin(), pSelected.end(), pTransfer->m_pClient ) == pSelected.end() );
 	}
 }
@@ -795,7 +795,7 @@ void CDownloadWithTorrent::ChokeTorrent(uint64_t tNow)
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTorrent search -> tracker link
 
-BOOL CDownloadWithTorrent::FindMoreSources()
+bool CDownloadWithTorrent::FindMoreSources()
 {
 	if ( m_bTorrentRequested )
 	{
@@ -804,11 +804,11 @@ BOOL CDownloadWithTorrent::FindMoreSources()
 		if ( uv_hrtime() > m_tTorrentSources + 15000ull * 1000000ull )
 		{
 			SendUpdate( std::min( Settings.BitTorrent.DownloadConnections * 4ul, 100ul ) );
-			return TRUE;
+			return true;
 		}
 	}
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -828,25 +828,25 @@ void CDownloadWithTorrent::CloseTorrent()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTorrent Check if it's okay to start a new download transfer
 
-BOOL CDownloadWithTorrent::CheckTorrentRatio() const
+bool CDownloadWithTorrent::CheckTorrentRatio() const
 {
-	if ( ! IsTorrent() ) return TRUE;									// Not a torrent
+	if ( ! IsTorrent() ) return true;									// Not a torrent
 
-	if ( m_pTorrent.m_nStartDownloads == CBTInfo::dtAlways ) return TRUE;// Torrent is set to download as needed
+	if ( m_pTorrent.m_nStartDownloads == CBTInfo::dtAlways ) return true;// Torrent is set to download as needed
 
 	if ( m_pTorrent.m_nStartDownloads == CBTInfo::dtWhenRatio )			// Torrent is set to download only when ratio is okay
 	{
-		if ( m_nTorrentUploaded > m_nTorrentDownloaded ) return TRUE;	// Ratio OK
-		if ( GetVolumeComplete() < 5 * 1024 * 1024 ) return TRUE;		// Always get at least 5 MB so you have something to upload
+		if ( m_nTorrentUploaded > m_nTorrentDownloaded ) return true;	// Ratio OK
+		if ( GetVolumeComplete() < 5 * 1024 * 1024 ) return true;		// Always get at least 5 MB so you have something to upload
 	}
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithTorrent check if upload exists
 
-BOOL CDownloadWithTorrent::UploadExists(in_addr* pIP) const
+bool CDownloadWithTorrent::UploadExists(in_addr* pIP) const
 {
 	for ( CUploadTransferBT* pTransfer : m_pTorrentUploads )
 	{
@@ -854,12 +854,12 @@ BOOL CDownloadWithTorrent::UploadExists(in_addr* pIP) const
 		if ( ( pTransfer->m_nProtocol == PROTOCOL_BT ) &&
 			 ( pTransfer->m_nState != upsNull ) &&
 			 ( pTransfer->m_pHost.sin_addr.s_addr == pIP->s_addr ) )
-			return TRUE;
+			return true;
 	}
-	return FALSE;
+	return false;
 }
 
-BOOL CDownloadWithTorrent::UploadExists(in6_addr* pIPv6) const
+bool CDownloadWithTorrent::UploadExists(in6_addr* pIPv6) const
 {
 	for ( CUploadTransferBT* pTransfer : m_pTorrentUploads )
 	{
@@ -867,12 +867,12 @@ BOOL CDownloadWithTorrent::UploadExists(in6_addr* pIPv6) const
 		if ( ( pTransfer->m_nProtocol == PROTOCOL_BT ) &&
 			 ( pTransfer->m_nState != upsNull ) &&
 			 IN6_ARE_ADDR_EQUAL( &pTransfer->m_pHostIPv6.sin6_addr, pIPv6 ) )
-			return TRUE;
+			return true;
 	}
-	return FALSE;
+	return false;
 }
 
-BOOL CDownloadWithTorrent::UploadExists(const Hashes::BtGuid& oGUID) const
+bool CDownloadWithTorrent::UploadExists(const Hashes::BtGuid& oGUID) const
 {
 	for ( CUploadTransferBT* pTransfer : m_pTorrentUploads )
 	{
@@ -880,9 +880,9 @@ BOOL CDownloadWithTorrent::UploadExists(const Hashes::BtGuid& oGUID) const
 		if ( ( pTransfer->m_nProtocol == PROTOCOL_BT ) &&
 			 ( pTransfer->m_nState != upsNull ) &&
 			 validAndEqual( oGUID, pTransfer->m_pClient->m_oGUID ) )
-			return TRUE;
+			return true;
 	}
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -910,7 +910,7 @@ bool CDownloadWithTorrent::FromXML(const tinyxml2::XMLElement* pNode)
 		return false;
 
 	const tinyxml2::XMLElement* pTorrent = (pNode)->FirstChildElement( "torrent" );
-	if ( pTorrent != NULL )
+	if ( pTorrent != nullptr )
 	{
 		if ( ! m_pTorrent.FromXML( pTorrent ) )
 			return false;
@@ -926,7 +926,7 @@ bool CDownloadWithTorrent::FromXML(const tinyxml2::XMLElement* pNode)
 	m_nTorrentSuccess = (uint32_t)(pTorrent)->UnsignedAttribute( "success" );
 
 	delete [] m_pTorrentBlock;
-	m_pTorrentBlock = NULL;
+	m_pTorrentBlock = nullptr;
 	if ( m_nTorrentBlock )
 	{
 		m_pTorrentBlock = new uint8_t[ m_nTorrentBlock ];
@@ -937,7 +937,7 @@ bool CDownloadWithTorrent::FromXML(const tinyxml2::XMLElement* pNode)
 			memcpy( m_pTorrentBlock, &oState[0], m_nTorrentBlock );
 	}
 
-	m_bSeeding = (pTorrent)->BoolAttribute( "seeding", false ) ? TRUE : FALSE;
+	m_bSeeding = (pTorrent)->BoolAttribute( "seeding", false ) ? true : false;
 
 	GenerateTorrentDownloadID();
 

@@ -32,44 +32,44 @@
 
 CEDClient::CEDClient()
 :	CTransfer				( PROTOCOL_ED2K )
-,	m_pEdPrev				( NULL )
-,	m_pEdNext				( NULL )
+,	m_pEdPrev				( nullptr )
+,	m_pEdNext				( nullptr )
 ,	m_nClientID				( 0ul )
 ,	m_nUDP					( 0u )
 ,	m_nVersion				( 0 )
-,	m_bEmule				( FALSE )
+,	m_bEmule				( false )
 ,	m_nEmVersion			( 0 )
 ,	m_nEmCompatible			( 0 )
 ,	m_nSoftwareVersion		( 0ul )
 
-,	m_bEmAICH				( FALSE )
-,	m_bEmUnicode			( FALSE )
-,	m_bEmUDPVersion			( FALSE )
-,	m_bEmDeflate			( FALSE )
-,	m_bEmSecureID			( FALSE )
-,	m_bEmSources			( FALSE )
-,	m_bEmRequest			( FALSE )
-,	m_bEmComments			( FALSE )
-,	m_bEmPeerCache			( FALSE )
-,	m_bEmBrowse				( FALSE )
-,	m_bEmMultiPacket		( FALSE )
+,	m_bEmAICH				( false )
+,	m_bEmUnicode			( false )
+,	m_bEmUDPVersion			( false )
+,	m_bEmDeflate			( false )
+,	m_bEmSecureID			( false )
+,	m_bEmSources			( false )
+,	m_bEmRequest			( false )
+,	m_bEmComments			( false )
+,	m_bEmPeerCache			( false )
+,	m_bEmBrowse				( false )
+,	m_bEmMultiPacket		( false )
 
-,	m_bEmSupportsCaptcha	( FALSE )
-,	m_bEmSupportsSourceEx2	( FALSE )
-,	m_bEmRequiresCryptLayer	( FALSE )
-,	m_bEmRequestsCryptLayer	( FALSE )
-,	m_bEmSupportsCryptLayer	( FALSE )
-,	m_bEmExtMultiPacket		( FALSE )
-,	m_bEmLargeFile			( FALSE )
-,	m_nEmKadVersion			( FALSE )
+,	m_bEmSupportsCaptcha	( false )
+,	m_bEmSupportsSourceEx2	( false )
+,	m_bEmRequiresCryptLayer	( false )
+,	m_bEmRequestsCryptLayer	( false )
+,	m_bEmSupportsCryptLayer	( false )
+,	m_bEmExtMultiPacket		( false )
+,	m_bEmLargeFile			( false )
+,	m_nEmKadVersion			( false )
 
-,	m_bLogin				( FALSE )
+,	m_bLogin				( false )
 ,	m_nUpSize				( 0ull )
-,	m_pDownloadTransfer		( NULL )
-,	m_pUploadTransfer		( NULL )
+,	m_pDownloadTransfer		( nullptr )
+,	m_pUploadTransfer		( nullptr )
 ,	m_bCallbackRequested	( false )
-,	m_bSeeking				( FALSE )
-,	m_bCommentSent			( FALSE )
+,	m_bSeeking				( false )
+,	m_bCommentSent			( false )
 ,	m_nDirsWaiting			( 0ul )
 {
 	m_mInput.pLimit		= &Settings.Bandwidth.Request;
@@ -81,8 +81,8 @@ CEDClient::CEDClient()
 CEDClient::~CEDClient()
 {
 	assert( ! IsValid() );
-	assert( m_pUploadTransfer == NULL );
-	assert( m_pDownloadTransfer == NULL );
+	assert( m_pUploadTransfer == nullptr );
+	assert( m_pDownloadTransfer == nullptr );
 
 	EDClients.Remove( this );
 }
@@ -96,7 +96,7 @@ uint32_t CEDClient::GetID() const
 //////////////////////////////////////////////////////////////////////
 // CEDClient outbound connection
 
-BOOL CEDClient::ConnectTo(uint32_t nClientID, uint16_t nClientPort, in_addr* pServerAddress, uint16_t nServerPort, const Hashes::Guid& oGUID)
+bool CEDClient::ConnectTo(uint32_t nClientID, uint16_t nClientPort, in_addr* pServerAddress, uint16_t nServerPort, const Hashes::Guid& oGUID)
 {
 	assert( m_nClientID == 0 );
 
@@ -107,7 +107,7 @@ BOOL CEDClient::ConnectTo(uint32_t nClientID, uint16_t nClientPort, in_addr* pSe
 	m_pHost.sin_addr		= (in_addr&)nClientID;
 	m_pHost.sin_port		= htons( nClientPort );
 
-	if ( pServerAddress != NULL && nServerPort != 0 )
+	if ( pServerAddress != nullptr && nServerPort != 0 )
 	{
 		m_pServer.sin_family	= AF_INET;
 		m_pServer.sin_addr		= *pServerAddress;
@@ -118,16 +118,16 @@ BOOL CEDClient::ConnectTo(uint32_t nClientID, uint16_t nClientPort, in_addr* pSe
 		std::memset( &m_pServer, 0,  sizeof(m_pServer) );
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CEDClient equality
 
-BOOL CEDClient::Equals(CEDClient* pClient)
+bool CEDClient::Equals(CEDClient* pClient)
 {
-	assert( this != NULL );
-	assert( pClient != NULL );
+	assert( this != nullptr );
+	assert( pClient != nullptr );
 
 	if ( m_oGUID && pClient->m_oGUID ) return m_oGUID == pClient->m_oGUID;
 
@@ -144,39 +144,39 @@ BOOL CEDClient::Equals(CEDClient* pClient)
 //////////////////////////////////////////////////////////////////////
 // CEDClient connect
 
-BOOL CEDClient::Connect()
+bool CEDClient::Connect()
 {
 	if ( IsValid() )
-		return FALSE;
+		return false;
 
 	if ( EDClients.IsFull( this ) )
 	{
 		// If this download isn't queued, don't try to start it.
 		if ( !m_pDownloadTransfer || m_pDownloadTransfer->m_nState != dtsQueued )
-			return FALSE;
+			return false;
 
 		// If we're really overloaded, we may have to drop some queued downloads
 		if ( EDClients.IsOverloaded() )
 		{
-			return FALSE;
+			return false;
 		}
 	}
 
 	if ( CEDPacket::IsLowID( m_nClientID ) )
 	{
 		if ( !Neighbours.PushDonkey( m_nClientID, m_pServer.sin_addr, htons( m_pServer.sin_port ) ) )
-			return FALSE;
+			return false;
 
 		m_tConnected = uv_hrtime();
 	}
 	else
 	{
 		if ( !CConnection::ConnectTo( &m_pHost ) )
-			return FALSE;
+			return false;
 
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -184,7 +184,7 @@ BOOL CEDClient::Connect()
 
 void CEDClient::Remove()
 {
-	assert( this != NULL );
+	assert( this != nullptr );
 
 	Close();
 
@@ -201,25 +201,25 @@ void CEDClient::Remove()
 
 void CEDClient::Merge(CEDClient* pClient)
 {
-	assert( pClient != NULL );
+	assert( pClient != nullptr );
 
-	if ( pClient->m_pDownloadTransfer != NULL )
+	if ( pClient->m_pDownloadTransfer != nullptr )
 	{
 		DetachDownload();
 		m_pDownloadTransfer = pClient->m_pDownloadTransfer;
 		m_pDownloadTransfer->m_pClient = this;
 
 		m_mInput.pLimit = &m_pDownloadTransfer->m_nBandwidth;
-		pClient->m_pDownloadTransfer = NULL;
+		pClient->m_pDownloadTransfer = nullptr;
 	}
 
-	if ( pClient->m_pUploadTransfer != NULL )
+	if ( pClient->m_pUploadTransfer != nullptr )
 	{
 		DetachUpload();
 		m_pUploadTransfer = pClient->m_pUploadTransfer;
 		m_pUploadTransfer->m_pClient = this;
 		m_mOutput.pLimit = &m_pUploadTransfer->m_nBandwidth;
-		pClient->m_pUploadTransfer = NULL;
+		pClient->m_pUploadTransfer = nullptr;
 	}
 
 	// Make sure comments values are carried over
@@ -230,7 +230,7 @@ void CEDClient::Merge(CEDClient* pClient)
 
 void CEDClient::CopyCapabilities(CEDClient* pClient)
 {
-	assert( pClient != NULL );
+	assert( pClient != nullptr );
 
 	// Copy client capabilities. (This should not be necessary)
 	if ( ! m_nEmVersion )		m_nEmVersion = pClient->m_nEmVersion;
@@ -262,13 +262,13 @@ void CEDClient::CopyCapabilities(CEDClient* pClient)
 //////////////////////////////////////////////////////////////////////
 // CEDClient send a packet
 
-void CEDClient::Send(CPacket* pPacket, BOOL bRelease)
+void CEDClient::Send(CPacket* pPacket, bool bRelease)
 {
-	if ( pPacket != NULL )
+	if ( pPacket != nullptr )
 	{
 		if ( IsValid() )
 		{
-			pPacket->SmartDump( &m_pHost, FALSE, TRUE );
+			pPacket->SmartDump( &m_pHost, false, true );
 
 			Write( pPacket );
 			QueueRun();
@@ -296,9 +296,9 @@ void CEDClient::AttachTo(CConnection* pConnection)
 
 void CEDClient::Close(const wchar_t* pszReason)
 {
-	assert( this != NULL );
+	assert( this != nullptr );
 	CTransfer::Close( pszReason );
-	m_bConnected = m_bLogin = FALSE;
+	m_bConnected = m_bLogin = false;
 
 	if ( ( m_pDownloadTransfer ) && ( m_pDownloadTransfer->m_nState == dtsDownloading ) )
 	{
@@ -309,9 +309,9 @@ void CEDClient::Close(const wchar_t* pszReason)
 //////////////////////////////////////////////////////////////////////
 // CEDClient transfer coupling
 
-BOOL CEDClient::AttachDownload(CDownloadTransferED2K* pDownload)
+bool CEDClient::AttachDownload(CDownloadTransferED2K* pDownload)
 {
-	if ( m_pDownloadTransfer != NULL ) return FALSE;
+	if ( m_pDownloadTransfer != nullptr ) return false;
 	m_pDownloadTransfer = pDownload;
 
 	if ( m_bLogin )
@@ -319,49 +319,49 @@ BOOL CEDClient::AttachDownload(CDownloadTransferED2K* pDownload)
 	else if ( ! IsValid() )
 		Connect();
 
-	return TRUE;
+	return true;
 }
 
 void CEDClient::OnDownloadClose()
 {
 	CDownloadSource* pExcept = GetSource();
-	m_pDownloadTransfer = NULL;
+	m_pDownloadTransfer = nullptr;
 	m_mInput.pLimit = &Settings.Bandwidth.Request;
 	SeekNewDownload( pExcept );
 }
 
-BOOL CEDClient::SeekNewDownload(CDownloadSource* /*pExcept*/)
+bool CEDClient::SeekNewDownload(CDownloadSource* /*pExcept*/)
 {
 	// Removed for a while
-	return FALSE;
+	return false;
 
 //	BOOL bSeek = Downloads.OnDonkeyCallback( this, pExcept );
 }
 
 void CEDClient::DetachDownload()
 {
-	m_bSeeking = TRUE;
-	if ( m_pDownloadTransfer != NULL ) m_pDownloadTransfer->Close( TRI_UNKNOWN );
-	assert( m_pDownloadTransfer == NULL );
-	m_bSeeking = FALSE;
+	m_bSeeking = true;
+	if ( m_pDownloadTransfer != nullptr ) m_pDownloadTransfer->Close( TRI_UNKNOWN );
+	assert( m_pDownloadTransfer == nullptr );
+	m_bSeeking = false;
 }
 
 void CEDClient::OnUploadClose()
 {
-	m_pUploadTransfer = NULL;
+	m_pUploadTransfer = nullptr;
 	m_mOutput.pLimit = &Settings.Bandwidth.Request;
 }
 
 void CEDClient::DetachUpload()
 {
-	if ( m_pUploadTransfer != NULL ) m_pUploadTransfer->Close();
-	assert( m_pUploadTransfer == NULL );
+	if ( m_pUploadTransfer != nullptr ) m_pUploadTransfer->Close();
+	assert( m_pUploadTransfer == nullptr );
 }
 
 //////////////////////////////////////////////////////////////////////
 // CEDClient run event
 
-BOOL CEDClient::OnRun()
+bool CEDClient::OnRun()
 {
 	// CTransfer::OnRun();
 
@@ -373,7 +373,7 @@ BOOL CEDClient::OnRun()
 		{
 			NotifyDropped();
 			Close();
-			return FALSE;
+			return false;
 		}
 	}
 	else if ( ! m_bLogin )
@@ -383,7 +383,7 @@ BOOL CEDClient::OnRun()
 			// Handshake timeout
 			NotifyDropped();
 			Close();
-			return FALSE;
+			return false;
 		}
 	}
 	else
@@ -393,14 +393,14 @@ BOOL CEDClient::OnRun()
 		{
 			// Don't time out downloading clients.
 			if ( ( m_pDownloadTransfer ) && ( m_pDownloadTransfer->m_nState == dtsDownloading ) )
-				return TRUE;
+				return true;
 			// Connection closed (Inactive)
 			Close();
-			return FALSE;
+			return false;
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
 void CEDClient::OnRunEx(uint64_t tNow)
@@ -436,10 +436,10 @@ void CEDClient::OnRunEx(uint64_t tNow)
 //////////////////////////////////////////////////////////////////////
 // CEDClient connection event
 
-BOOL CEDClient::OnConnected()
+bool CEDClient::OnConnected()
 {
 	SendHello( ED2K_C2C_HELLO );
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -453,27 +453,27 @@ void CEDClient::OnDropped()
 
 void CEDClient::NotifyDropped()
 {
-	m_bSeeking = TRUE;
-	if ( m_pDownloadTransfer != NULL ) m_pDownloadTransfer->OnDropped();
-	if ( m_pUploadTransfer != NULL ) m_pUploadTransfer->OnDropped();
-	m_bSeeking = FALSE;
+	m_bSeeking = true;
+	if ( m_pDownloadTransfer != nullptr ) m_pDownloadTransfer->OnDropped();
+	if ( m_pUploadTransfer != nullptr ) m_pUploadTransfer->OnDropped();
+	m_bSeeking = false;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CEDClient write event
 
-BOOL CEDClient::OnWrite()
+bool CEDClient::OnWrite()
 {
 	CTransfer::OnWrite();
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CEDClient read event
 
-BOOL CEDClient::OnRead()
+bool CEDClient::OnRead()
 {
-	BOOL bSuccess = TRUE;
+	bool bSuccess = true;
 
 	CTransfer::OnRead();
 
@@ -488,7 +488,7 @@ BOOL CEDClient::OnRead()
 		}
 		catch ( const CRazaException& )
 		{
-			if ( ! m_oGUID ) bSuccess = FALSE;
+			if ( ! m_oGUID ) bSuccess = false;
 		}
 
 		pPacket->Release();
@@ -501,13 +501,13 @@ BOOL CEDClient::OnRead()
 //////////////////////////////////////////////////////////////////////
 // CEDClient logged in event
 
-BOOL CEDClient::OnLoggedIn()
+bool CEDClient::OnLoggedIn()
 {
-	m_bLogin = TRUE;
+	m_bLogin = true;
 
 	EDClients.Merge( this );
 
-	if ( m_pDownloadTransfer != NULL )
+	if ( m_pDownloadTransfer != nullptr )
 	{
 		m_pDownloadTransfer->OnConnected();
 	}
@@ -516,22 +516,22 @@ BOOL CEDClient::OnLoggedIn()
 		SeekNewDownload();
 	}
 
-	if ( m_pUploadTransfer != NULL ) m_pUploadTransfer->OnConnected();
+	if ( m_pUploadTransfer != nullptr ) m_pUploadTransfer->OnConnected();
 
-	return TRUE;
+	return true;
 }
 
 CDownloadSource* CEDClient::GetSource() const
 {
-	return m_pDownloadTransfer ? m_pDownloadTransfer->GetSource() : NULL;
+	return m_pDownloadTransfer ? m_pDownloadTransfer->GetSource() : nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CEDClient packet switch
 
-BOOL CEDClient::OnPacket(CEDPacket* pPacket)
+bool CEDClient::OnPacket(CEDPacket* pPacket)
 {
-	pPacket->SmartDump( &m_pHost, FALSE, FALSE );
+	pPacket->SmartDump( &m_pHost, false, false );
 
 	if ( pPacket->m_nEdProtocol == ED2K_PROTOCOL_EDONKEY )
 	{
@@ -556,38 +556,38 @@ BOOL CEDClient::OnPacket(CEDPacket* pPacket)
 		case ED2K_C2C_QUEUEREQUEST:
 			return OnQueueRequest( pPacket );
 		case ED2K_C2C_QUEUERELEASE:
-			if ( m_pUploadTransfer != NULL ) m_pUploadTransfer->OnQueueRelease( pPacket );
-			return TRUE;
+			if ( m_pUploadTransfer != nullptr ) m_pUploadTransfer->OnQueueRelease( pPacket );
+			return true;
 		case ED2K_C2C_REQUESTPARTS:
-			if ( m_pUploadTransfer != NULL ) m_pUploadTransfer->OnRequestParts( pPacket );
-			return TRUE;
+			if ( m_pUploadTransfer != nullptr ) m_pUploadTransfer->OnRequestParts( pPacket );
+			return true;
 
 		// Download
 
 		case ED2K_C2C_FILEREQANSWER:
-			if ( m_pDownloadTransfer != NULL ) m_pDownloadTransfer->OnFileReqAnswer( pPacket );
-			return TRUE;
+			if ( m_pDownloadTransfer != nullptr ) m_pDownloadTransfer->OnFileReqAnswer( pPacket );
+			return true;
 		case ED2K_C2C_FILENOTFOUND:
-			if ( m_pDownloadTransfer != NULL ) m_pDownloadTransfer->OnFileNotFound( pPacket );
-			return TRUE;
+			if ( m_pDownloadTransfer != nullptr ) m_pDownloadTransfer->OnFileNotFound( pPacket );
+			return true;
 		case ED2K_C2C_FILESTATUS:
-			if ( m_pDownloadTransfer != NULL ) m_pDownloadTransfer->OnFileStatus( pPacket );
-			return TRUE;
+			if ( m_pDownloadTransfer != nullptr ) m_pDownloadTransfer->OnFileStatus( pPacket );
+			return true;
 		case ED2K_C2C_HASHSETANSWER:
-			if ( m_pDownloadTransfer != NULL ) m_pDownloadTransfer->OnHashsetAnswer( pPacket );
-			return TRUE;
+			if ( m_pDownloadTransfer != nullptr ) m_pDownloadTransfer->OnHashsetAnswer( pPacket );
+			return true;
 		case ED2K_C2C_QUEUERANK:
-			if ( m_pDownloadTransfer != NULL ) m_pDownloadTransfer->OnQueueRank( pPacket );
-			return TRUE;
+			if ( m_pDownloadTransfer != nullptr ) m_pDownloadTransfer->OnQueueRank( pPacket );
+			return true;
 		case ED2K_C2C_STARTUPLOAD:
-			if ( m_pDownloadTransfer != NULL ) m_pDownloadTransfer->OnStartUpload( pPacket );
-			return TRUE;
+			if ( m_pDownloadTransfer != nullptr ) m_pDownloadTransfer->OnStartUpload( pPacket );
+			return true;
 		case ED2K_C2C_FINISHUPLOAD:
-			if ( m_pDownloadTransfer != NULL ) m_pDownloadTransfer->OnFinishUpload( pPacket );
-			return TRUE;
+			if ( m_pDownloadTransfer != nullptr ) m_pDownloadTransfer->OnFinishUpload( pPacket );
+			return true;
 		case ED2K_C2C_SENDINGPART:
-			if ( m_pDownloadTransfer != NULL ) m_pDownloadTransfer->OnSendingPart( pPacket );
-			return TRUE;
+			if ( m_pDownloadTransfer != nullptr ) m_pDownloadTransfer->OnSendingPart( pPacket );
+			return true;
 
 		// Browse us
 		case ED2K_C2C_ASKSHAREDDIRS:
@@ -614,14 +614,14 @@ BOOL CEDClient::OnPacket(CEDPacket* pPacket)
 			return OnEmuleInfo( pPacket );
 
 		case ED2K_C2C_COMPRESSEDPART:
-			if ( m_pDownloadTransfer != NULL ) m_pDownloadTransfer->OnCompressedPart( pPacket );
-			return TRUE;
+			if ( m_pDownloadTransfer != nullptr ) m_pDownloadTransfer->OnCompressedPart( pPacket );
+			return true;
 		case ED2K_C2C_QUEUERANKING:
-			if ( m_pDownloadTransfer != NULL ) m_pDownloadTransfer->OnRankingInfo( pPacket );
-			return TRUE;
+			if ( m_pDownloadTransfer != nullptr ) m_pDownloadTransfer->OnRankingInfo( pPacket );
+			return true;
 		case ED2K_C2C_FILEDESC:
-			if ( m_pDownloadTransfer != NULL ) m_pDownloadTransfer->OnFileComment( pPacket );
-			return TRUE;
+			if ( m_pDownloadTransfer != nullptr ) m_pDownloadTransfer->OnFileComment( pPacket );
+			return true;
 
 		case ED2K_C2C_REQUESTSOURCES:
 			return OnSourceRequest( pPacket );
@@ -630,16 +630,16 @@ BOOL CEDClient::OnPacket(CEDPacket* pPacket)
 
 		// Extented Upload (64Bit LargeFile support)
 		case ED2K_C2C_REQUESTPARTS_I64:
-			if ( m_pUploadTransfer != NULL ) m_pUploadTransfer->OnRequestParts64( pPacket );
-			return TRUE;
+			if ( m_pUploadTransfer != nullptr ) m_pUploadTransfer->OnRequestParts64( pPacket );
+			return true;
 
 		// Extented Download (64Bit LargeFile support)
 		case ED2K_C2C_SENDINGPART_I64:
-			if ( m_pDownloadTransfer != NULL ) m_pDownloadTransfer->OnSendingPart64( pPacket );
-			return TRUE;
+			if ( m_pDownloadTransfer != nullptr ) m_pDownloadTransfer->OnSendingPart64( pPacket );
+			return true;
 		case ED2K_C2C_COMPRESSEDPART_I64:
-			if ( m_pDownloadTransfer != NULL ) m_pDownloadTransfer->OnCompressedPart64( pPacket );
-			return TRUE;
+			if ( m_pDownloadTransfer != nullptr ) m_pDownloadTransfer->OnCompressedPart64( pPacket );
+			return true;
 		}
 	}
 
@@ -647,13 +647,13 @@ BOOL CEDClient::OnPacket(CEDPacket* pPacket)
 		 pPacket->Debug( ( L"Unrecognised packet type from " + m_sAddress + L"." ).c_str() );
 	#endif
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CEDClient get comments
 
-BOOL CEDClient::SendCommentsPacket(int32_t nRating, const wchar_t* pszComments)
+bool CEDClient::SendCommentsPacket(int32_t nRating, const wchar_t* pszComments)
 {
 	// If we have not sent comments yet, and this client supports comments
 	if ( ( ! m_bCommentSent ) && ( m_bEmComments > 0 ) && ( m_bEmule ) )
@@ -673,13 +673,13 @@ BOOL CEDClient::SendCommentsPacket(int32_t nRating, const wchar_t* pszComments)
 			pComment->WriteLongEDString( strComments.substr( 0, ED2K_COMMENT_MAX ).c_str(), m_bEmUnicode );
 
 			// Send comments / rating
-			m_bCommentSent = TRUE;
+			m_bCommentSent = true;
 			Send( pComment );
 
-			return TRUE;
+			return true;
 		}
 	}
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -695,7 +695,7 @@ void CEDClient::SendHello(uint8_t nType)
 		pPacket->WriteByte( 0x10 );
 	}
 
-	CEDNeighbour* pServer = NULL;
+	CEDNeighbour* pServer = nullptr;
 	std::unique_lock< decltype(Network.m_pSection) > oNetworkLock( Network.m_pSection, std::defer_lock );
 	if ( oNetworkLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		pServer = Neighbours.GetDonkeyServer();
@@ -716,7 +716,7 @@ void CEDClient::SendHello(uint8_t nType)
 	pPacket->WriteLongLE( 6 );
 
 	// 1 - Nickname
-	CEDTag( ED2K_CT_NAME, MyProfile.GetNick().substr( 0,  255  ).c_str() ).Write( pPacket, TRUE );
+	CEDTag( ED2K_CT_NAME, MyProfile.GetNick().substr( 0,  255  ).c_str() ).Write( pPacket, true );
 
 	// 2 - ED2K version
 	CEDTag( ED2K_CT_VERSION, ED2K_VERSION ).Write( pPacket );
@@ -766,14 +766,14 @@ void CEDClient::SendHello(uint8_t nType)
 	Send( pPacket );
 }
 
-BOOL CEDClient::OnHello(CEDPacket* pPacket)
+bool CEDClient::OnHello(CEDPacket* pPacket)
 {
-	if ( m_bLogin ) return TRUE;
+	if ( m_bLogin ) return true;
 
-	if ( pPacket->GetRemaining() < sizeof(GUID) + 6 + 4 + 6 )
+	if ( pPacket->GetRemaining() < Hashes::Guid::byteCount + 6 + 4 + 6 )
 	{
 		Close();
-		return FALSE;
+		return false;
 	}
 
 	pPacket->Read( m_oGUID );
@@ -786,10 +786,10 @@ BOOL CEDClient::OnHello(CEDPacket* pPacket)
 	while ( nCount-- > 0 && pPacket->GetRemaining() > 0 )
 	{
 		CEDTag pTag;
-		if ( ! pTag.Read( pPacket, TRUE ) )
+		if ( ! pTag.Read( pPacket, true ) )
 		{
 			Close();
-			return FALSE;
+			return false;
 		}
 		switch ( pTag.m_nKey )
 		{
@@ -810,7 +810,7 @@ BOOL CEDClient::OnHello(CEDPacket* pPacket)
 		case ED2K_CT_FEATUREVERSIONS:
 			if ( pTag.m_nType == ED2K_TAG_INT )
 			{
-				m_bEmule = TRUE;
+				m_bEmule = true;
 				m_bEmAICH		= (pTag.m_nValue >> 29) & 0x07;
 				m_bEmUnicode	= (pTag.m_nValue >> 28) & 0x01;
 				m_bEmUDPVersion	= (pTag.m_nValue >> 24) & 0x0F;
@@ -827,7 +827,7 @@ BOOL CEDClient::OnHello(CEDPacket* pPacket)
 		case ED2K_CT_SOFTWAREVERSION:
 			if ( pTag.m_nType == ED2K_TAG_INT )
 			{
-				m_bEmule = TRUE;
+				m_bEmule = true;
 				m_nSoftwareVersion = pTag.m_nValue & 0x00FFFFFF;
 				m_nEmCompatible = (int32_t)( pTag.m_nValue >> 24 );
 			}
@@ -836,7 +836,7 @@ BOOL CEDClient::OnHello(CEDPacket* pPacket)
 			// This currently holds the KAD version (We aren't interested in that) and Large File support.
 			if ( pTag.m_nType == ED2K_TAG_INT )
 			{
-				m_bEmule = TRUE;
+				m_bEmule = true;
 				m_bEmSupportsCaptcha	= (pTag.m_nValue >> 11) & 0x01;
 				m_bEmSupportsSourceEx2	= (pTag.m_nValue >> 10) & 0x01;
 				m_bEmRequiresCryptLayer	= (pTag.m_nValue >> 9 ) & 0x01;
@@ -881,7 +881,7 @@ BOOL CEDClient::OnHello(CEDPacket* pPacket)
 	if ( pPacket->GetRemaining() < 6 )
 	{
 		Close();
-		return FALSE;
+		return false;
 	}
 
 	// Read their server IP / port
@@ -919,7 +919,7 @@ BOOL CEDClient::OnHello(CEDPacket* pPacket)
 	}
 
 	if ( m_bLogin )
-		return TRUE;
+		return true;
 	else
 		return OnLoggedIn();
 }
@@ -948,12 +948,12 @@ void CEDClient::SendEmuleInfo(uint8_t nType)
 	Send( pPacket );
 }
 
-BOOL CEDClient::OnEmuleInfo(CEDPacket* pPacket)
+bool CEDClient::OnEmuleInfo(CEDPacket* pPacket)
 {
 	if ( pPacket->GetRemaining() < 5 )
 	{
 		Close();
-		return FALSE;
+		return false;
 	}
 
 	m_nEmVersion	= pPacket->ReadByte();
@@ -961,7 +961,7 @@ BOOL CEDClient::OnEmuleInfo(CEDPacket* pPacket)
 
 	uint8_t nProtocol	= pPacket->ReadByte();
 	if ( nProtocol != 1 )
-		return TRUE;
+		return true;
 
 	// Have to assume capabilities for these versions
 	if ( m_nEmVersion > 0x22 && m_nEmVersion < 0x25 ) m_bEmSources = 1;
@@ -978,16 +978,16 @@ BOOL CEDClient::OnEmuleInfo(CEDPacket* pPacket)
 		CEDTag pTag;
 
 		// Read tag
-		if ( ! pTag.Read( pPacket, TRUE ) )
+		if ( ! pTag.Read( pPacket, true ) )
 		{
 			Close();
-			return FALSE;
+			return false;
 		}
 
 		switch ( pTag.m_nKey )
 		{
 		case ED2K_ET_COMPRESSION:
-			if ( pTag.m_nType == ED2K_TAG_INT ) m_bEmDeflate = (BOOL)pTag.m_nValue;
+			if ( pTag.m_nType == ED2K_TAG_INT ) m_bEmDeflate = (bool)pTag.m_nValue;
 			break;
 		case ED2K_ET_UDPPORT:
 			if ( pTag.m_nType == ED2K_TAG_INT ) m_nUDP = (uint16_t)pTag.m_nValue;
@@ -996,13 +996,13 @@ BOOL CEDClient::OnEmuleInfo(CEDPacket* pPacket)
 			if ( pTag.m_nType == ED2K_TAG_INT ) m_bEmUDPVersion = (uint16_t)pTag.m_nValue;
 			break;
 		case ED2K_ET_SOURCEEXCHANGE:
-			if ( pTag.m_nType == ED2K_TAG_INT ) m_bEmSources = (BOOL)pTag.m_nValue;
+			if ( pTag.m_nType == ED2K_TAG_INT ) m_bEmSources = (bool)pTag.m_nValue;
 			break;
 		case ED2K_ET_COMMENTS:
-			if ( pTag.m_nType == ED2K_TAG_INT ) m_bEmComments = (BOOL)pTag.m_nValue;
+			if ( pTag.m_nType == ED2K_TAG_INT ) m_bEmComments = (bool)pTag.m_nValue;
 			break;
 		case ED2K_ET_EXTENDEDREQUEST:
-			if ( pTag.m_nType == ED2K_TAG_INT ) m_bEmRequest = (BOOL)pTag.m_nValue;
+			if ( pTag.m_nType == ED2K_TAG_INT ) m_bEmRequest = (bool)pTag.m_nValue;
 			break;
 		case ED2K_ET_COMPATIBLECLIENT:
 			if ( pTag.m_nType == ED2K_TAG_INT ) m_nEmCompatible = (uint32_t)pTag.m_nValue;
@@ -1031,7 +1031,7 @@ BOOL CEDClient::OnEmuleInfo(CEDPacket* pPacket)
 		}
 	}
 
-	m_bEmule = TRUE;
+	m_bEmule = true;
 
 	// Send answer if required
 	if ( pPacket->m_nType == ED2K_C2C_EMULEINFO ) SendEmuleInfo( ED2K_C2C_EMULEINFOANSWER );
@@ -1039,7 +1039,7 @@ BOOL CEDClient::OnEmuleInfo(CEDPacket* pPacket)
 	// Get client name/version
 	DetermineUserAgent();
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1052,7 +1052,7 @@ void CEDClient::DetermineUserAgent()
 	if ( m_nSoftwareVersion )
 	{
 		// It's eMule compatible
-		m_bEmule = TRUE;
+		m_bEmule = true;
 
 		// Determine client from the compatible client byte
 		switch ( m_nEmCompatible )
@@ -1145,9 +1145,9 @@ void CEDClient::DetermineUserAgent()
 	{
 		//This is the older style of IDing a client
 		if ( m_oGUID[5] == 13 && m_oGUID[14] == 110 )
-			m_bEmule = TRUE;
+			m_bEmule = true;
 		else if ( m_oGUID[5] == 14 && m_oGUID[14] == 111 )
-			m_bEmule = TRUE;
+			m_bEmule = true;
 
 		if ( m_nEmVersion == 0 )
 			m_nEmVersion = m_nVersion;
@@ -1242,14 +1242,14 @@ void CEDClient::DetermineUserAgent()
 //////////////////////////////////////////////////////////////////////
 // CEDClient FILE REQUEST handler
 
-BOOL CEDClient::OnFileRequest(CEDPacket* pPacket)
+bool CEDClient::OnFileRequest(CEDPacket* pPacket)
 {
 	int32_t nRating;
 	std::wstring strComments;
 
 	if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount )
 	{
-		return TRUE;
+		return true;
 	}
 
 	CEDPacket* pReply = CEDPacket::New( ED2K_C2C_FILEREQANSWER );
@@ -1262,7 +1262,7 @@ BOOL CEDClient::OnFileRequest(CEDPacket* pPacket)
 	{
 		pReply->m_nType = ED2K_C2C_FILENOTFOUND;
 		Send( pReply );
-		return TRUE;
+		return true;
 	}
 
 	if ( Security.IsClientBanned( m_sUserAgent ) )
@@ -1271,15 +1271,15 @@ BOOL CEDClient::OnFileRequest(CEDPacket* pPacket)
 		Send( pReply );
 		std::wstring sComment;
 		sComment = std::format( L"Client {{}} has a prohibited user agent \"{{}}\", banning.", m_sAddress.c_str(), m_sUserAgent.c_str() );
-		Security.Ban( &m_pHost.sin_addr, ban2Hours, FALSE, sComment.c_str() );
-		return TRUE;
+		Security.Ban( &m_pHost.sin_addr, ban2Hours, false, sComment.c_str() );
+		return true;
 	}
 
 	std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection, std::defer_lock );
 	if ( oLock.try_lock_for( std::chrono::milliseconds(1000) ) )
 	{
-		CLibraryFile* pFile = LibraryMaps.LookupFileByED2K( m_oUpED2K, TRUE, TRUE );
-		if ( ( pFile ) && ( UploadQueues.CanUpload( PROTOCOL_ED2K, pFile, TRUE ) ) )
+		CLibraryFile* pFile = LibraryMaps.LookupFileByED2K( m_oUpED2K, true, true );
+		if ( ( pFile ) && ( UploadQueues.CanUpload( PROTOCOL_ED2K, pFile, true ) ) )
 		{
 			if ( Settings.eDonkey.EnableToday || !Settings.Connection.RequireForTransfers )
 			{
@@ -1302,32 +1302,32 @@ BOOL CEDClient::OnFileRequest(CEDPacket* pPacket)
 				pReply->m_nType = ED2K_C2C_FILENOTFOUND;
 				Send( pReply );
 			}
-			return TRUE;
+			return true;
 		}
 		oLock.unlock();
 	}
 
-	if ( CDownload* pDownload = Downloads.FindByED2K( m_oUpED2K, TRUE ) )
+	if ( CDownload* pDownload = Downloads.FindByED2K( m_oUpED2K, true ) )
 	{
 		pReply->WriteEDString( pDownload->m_sName.c_str(), m_bEmUnicode );
 		Send( pReply );
-		return TRUE;
+		return true;
 	}
 
 	pReply->m_nType = ED2K_C2C_FILENOTFOUND;
 	Send( pReply );
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CEDClient file status request
 
-BOOL CEDClient::OnFileStatusRequest(CEDPacket* pPacket)
+bool CEDClient::OnFileStatusRequest(CEDPacket* pPacket)
 {
 	if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount )
 	{
-		return TRUE;
+		return true;
 	}
 
 	CEDPacket* pReply = CEDPacket::New( ED2K_C2C_FILESTATUS );
@@ -1335,13 +1335,13 @@ BOOL CEDClient::OnFileStatusRequest(CEDPacket* pPacket)
 	pPacket->Read( m_oUpED2K );
 	pReply->Write( m_oUpED2K );
 
-	BOOL bOk = FALSE;
+	bool bOk = false;
 
 	{
 		std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection, std::defer_lock );
 		if ( oLock.try_lock_for( std::chrono::milliseconds(1000) ) )
 		{
-			if ( CLibraryFile* pFile = LibraryMaps.LookupFileByED2K( m_oUpED2K, TRUE, TRUE ) )
+			if ( CLibraryFile* pFile = LibraryMaps.LookupFileByED2K( m_oUpED2K, true, true ) )
 			{
 				pReply->WriteShortLE( 0 );
 				pReply->WriteByte( 0 );
@@ -1350,14 +1350,14 @@ BOOL CEDClient::OnFileStatusRequest(CEDPacket* pPacket)
 				if ( ! CEDPacket::IsLowID( m_nClientID ) )
 					pFile->AddAlternateSource( GetSourceURL().c_str() );
 
-				bOk = TRUE;
+				bOk = true;
 			}
 		}
 	}
 
 	if ( ! bOk )
 	{
-		if ( CDownload* pDownload = Downloads.FindByED2K( m_oUpED2K, TRUE ) )
+		if ( CDownload* pDownload = Downloads.FindByED2K( m_oUpED2K, true ) )
 		{
 			WritePartStatus( pReply, pDownload );
 			m_nUpSize = pDownload->m_nSize;
@@ -1365,7 +1365,7 @@ BOOL CEDClient::OnFileStatusRequest(CEDPacket* pPacket)
 			if ( ! pDownload->IsMoving() && ! pDownload->IsCompleted() )
 				pDownload->AddSourceED2K( m_nClientID, htons( m_pHost.sin_port ), m_pServer.sin_addr.s_addr, htons( m_pServer.sin_port ), m_oGUID );
 
-			bOk = TRUE;
+			bOk = true;
 		}
 	}
 
@@ -1376,50 +1376,50 @@ BOOL CEDClient::OnFileStatusRequest(CEDPacket* pPacket)
 	}
 
 	Send( pReply );
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CEDClient hash set request
 
-BOOL CEDClient::OnHashsetRequest(CEDPacket* pPacket)
+bool CEDClient::OnHashsetRequest(CEDPacket* pPacket)
 {
 	if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount )
 	{
-		return TRUE;
+		return true;
 	}
 
 	Hashes::Ed2kHash oHash;
 	pPacket->Read( &oHash[ 0 ], oHash.byteCount );
 	oHash.validate();
 
-	const CED2K* pHashset = NULL;
-	BOOL bDelete = FALSE;
+	const CED2K* pHashset = nullptr;
+	bool bDelete = false;
 	std::wstring strName;
 
 	{
 		std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection, std::defer_lock );
 		if ( oLock.try_lock_for( std::chrono::milliseconds(1000) ) )
 		{
-			if ( CLibraryFile* pFile = LibraryMaps.LookupFileByED2K( oHash, TRUE, TRUE ) )
+			if ( CLibraryFile* pFile = LibraryMaps.LookupFileByED2K( oHash, true, true ) )
 			{
 				strName		= pFile->m_sName;
 				pHashset	= pFile->GetED2K();
-				bDelete		= TRUE;
+				bDelete		= true;
 			}
 		}
 	}
 
-	if ( pHashset == NULL )
+	if ( pHashset == nullptr )
 	{
-		if ( const CDownload* pDownload = Downloads.FindByED2K( oHash, TRUE ) )
+		if ( const CDownload* pDownload = Downloads.FindByED2K( oHash, true ) )
 		{
 			pHashset = pDownload->GetHashset();
 			strName = pDownload->m_sName;
 		}
 	}
 
-	if ( pHashset != NULL )
+	if ( pHashset != nullptr )
 	{
 		CEDPacket* pReply = CEDPacket::New( ED2K_C2C_HASHSETANSWER );
 		if ( ! oHash.isValid() ) RazaThrowUserException();
@@ -1442,35 +1442,35 @@ BOOL CEDClient::OnHashsetRequest(CEDPacket* pPacket)
 
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CEDClient queue request
 
-BOOL CEDClient::OnQueueRequest(CEDPacket* /*pPacket*/)
+bool CEDClient::OnQueueRequest(CEDPacket* /*pPacket*/)
 {
 	if ( !m_oUpED2K  )
 	{
 		// MESSAGE: File not requested yet
-		return TRUE;
+		return true;
 	}
 
-	if ( m_pUploadTransfer != NULL && validAndUnequal( m_pUploadTransfer->m_oFile.m_oED2K, m_oUpED2K ) )
+	if ( m_pUploadTransfer != nullptr && validAndUnequal( m_pUploadTransfer->m_oFile.m_oED2K, m_oUpED2K ) )
 		DetachUpload();
 
-	if ( m_pUploadTransfer == NULL )
+	if ( m_pUploadTransfer == nullptr )
 		m_pUploadTransfer = new CUploadTransferED2K( this );
 
 	m_pUploadTransfer->Request( m_oUpED2K );
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CEDClient shared dirs request
 
-BOOL CEDClient::OnAskSharedDirs(CEDPacket* /*pPacket*/)
+bool CEDClient::OnAskSharedDirs(CEDPacket* /*pPacket*/)
 {
 	if ( Settings.Community.ServeFiles )
 	{
@@ -1511,7 +1511,7 @@ BOOL CEDClient::OnAskSharedDirs(CEDPacket* /*pPacket*/)
 
 				Send( pReply );
 
-				return TRUE;
+				return true;
 			}
 		}
 	}
@@ -1521,13 +1521,13 @@ BOOL CEDClient::OnAskSharedDirs(CEDPacket* /*pPacket*/)
 		Send( pReply );
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CEDClient dir browse request
 
-BOOL CEDClient::OnViewSharedDir(CEDPacket* pPacket)
+bool CEDClient::OnViewSharedDir(CEDPacket* pPacket)
 {
 	std::wstring sDir = pPacket->ReadEDString( m_bEmUnicode );
 
@@ -1575,7 +1575,7 @@ BOOL CEDClient::OnViewSharedDir(CEDPacket* pPacket)
 
 					Send( pReply );
 
-					return TRUE;
+					return true;
 				}
 			}
 		}
@@ -1586,10 +1586,10 @@ BOOL CEDClient::OnViewSharedDir(CEDPacket* pPacket)
 		Send( pReply );
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CEDClient::OnAskSharedDirsAnswer(CEDPacket* pPacket)
+bool CEDClient::OnAskSharedDirsAnswer(CEDPacket* pPacket)
 {
 	if ( pPacket->GetRemaining() >= 4 )
 	{
@@ -1604,7 +1604,11 @@ BOOL CEDClient::OnAskSharedDirsAnswer(CEDPacket* pPacket)
 			// Read directory name
 			std::wstring sDir = pPacket->ReadEDString( m_bEmUnicode );
 
-			TRACE( "Folder: %ls\n", sDir.c_str() );
+			#ifndef NDEBUG
+			fprintf( stderr, "Folder: %ls\n", sDir.c_str() );
+			#else
+			;
+			#endif
 
 			// Request directory content
 			if ( CEDPacket* pReply = CEDPacket::New( ED2K_C2C_VIEWSHAREDDIR ) )
@@ -1618,12 +1622,12 @@ BOOL CEDClient::OnAskSharedDirsAnswer(CEDPacket* pPacket)
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CEDClient::OnViewSharedDirAnswer(CEDPacket* pPacket)
+bool CEDClient::OnViewSharedDirAnswer(CEDPacket* pPacket)
 {
-	CQueryHit* pHits = NULL;
+	CQueryHit* pHits = nullptr;
 
 	if ( pPacket->GetRemaining() >= 2 )
 	{
@@ -1642,7 +1646,7 @@ BOOL CEDClient::OnViewSharedDirAnswer(CEDPacket* pPacket)
 
 				CQueryHit* pHit = new CQueryHit( PROTOCOL_ED2K );
 
-				pHit->m_bBrowseHost = TRUE;
+				pHit->m_bBrowseHost = true;
 				pHit->m_pVendor = VendorCache.Lookup( L"ED2K" );
 				if ( ! pHit->m_pVendor ) pHit->m_pVendor = VendorCache.m_pNull;
 
@@ -1667,23 +1671,23 @@ BOOL CEDClient::OnViewSharedDirAnswer(CEDPacket* pPacket)
 	assert( m_nDirsWaiting );
 	--m_nDirsWaiting;
 
-	return TRUE;
+	return true;
 }
 
-BOOL CEDClient::OnAskSharedDirsDenied(CEDPacket* /*pPacket*/)
+bool CEDClient::OnAskSharedDirsDenied(CEDPacket* /*pPacket*/)
 {
 	// Access denied
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CEDClient source request
 
-BOOL CEDClient::OnSourceRequest(CEDPacket* pPacket)
+bool CEDClient::OnSourceRequest(CEDPacket* pPacket)
 {
 	if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount )
 	{
-		return TRUE;
+		return true;
 	}
 
 	Hashes::Ed2kHash oHash;
@@ -1693,7 +1697,7 @@ BOOL CEDClient::OnSourceRequest(CEDPacket* pPacket)
 	CEDPacket* pReply = CEDPacket::New( ED2K_C2C_ANSWERSOURCES, ED2K_PROTOCOL_EMULE );
 	int32_t nCount = 0;
 
-	if ( CDownload* pDownload = Downloads.FindByED2K( oHash, TRUE ))
+	if ( CDownload* pDownload = Downloads.FindByED2K( oHash, true ))
 	{
 		for ( CDownloadSource* pSource : pDownload->GetList() )
 		{
@@ -1714,34 +1718,34 @@ BOOL CEDClient::OnSourceRequest(CEDPacket* pPacket)
 	{
 		uint8_t* pStart = pReply->WriteGetPointer( Hashes::Ed2kHash::byteCount + 2, 0 );
 
-		if ( pStart == NULL )
+		if ( pStart == nullptr )
 		{
 			pReply->Release();
-			return TRUE;
+			return true;
 		}
 
 		*reinterpret_cast< Hashes::Ed2kHash::RawStorage* >( pStart )
 			= oHash.storage();
 		pStart += Hashes::Ed2kHash::byteCount;
 		*(uint16_t*)pStart = uint16_t( nCount );
-		Send( pReply, FALSE );
+		Send( pReply, false );
 	}
 
 	pReply->Release();
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CEDClient source answer
 
-BOOL CEDClient::OnSourceAnswer(CEDPacket* pPacket)
+bool CEDClient::OnSourceAnswer(CEDPacket* pPacket)
 {
-	if ( Settings.Library.SourceMesh == FALSE ) return TRUE;
+	if ( Settings.Library.SourceMesh == false ) return true;
 
 	if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount + 2 )
 	{
-		return TRUE;
+		return true;
 	}
 
 	Hashes::Ed2kHash oHash;
@@ -1751,14 +1755,14 @@ BOOL CEDClient::OnSourceAnswer(CEDPacket* pPacket)
 
 	if ( pPacket->GetRemaining() < nCount * ( ( m_bEmSources >= 2 ) ? 12u + 16u : 12u ) )
 	{
-		return TRUE;
+		return true;
 	}
 
 	if ( CDownload* pDownload = Downloads.FindByED2K( oHash ))
 	{
 		// Don't bother adding sources if this download has finished
 		if ( pDownload->IsMoving() || pDownload->IsCompleted() )
-			return TRUE;
+			return true;
 
 		while ( nCount-- > 0 )
 		{
@@ -1773,7 +1777,7 @@ BOOL CEDClient::OnSourceAnswer(CEDPacket* pPacket)
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1811,7 +1815,7 @@ std::wstring CEDClient::GetSourceURL()
 void CEDClient::WritePartStatus(CEDPacket* pPacket, CDownload* pDownload)
 {
 	bool bNullBlock = ( pDownload->m_nSize % ED2K_PART_SIZE == 0 && pDownload->m_nSize );
-	QWORD nParts = ( pDownload->m_nSize + ED2K_PART_SIZE - 1 ) / ED2K_PART_SIZE;
+	uint64_t nParts = ( pDownload->m_nSize + ED2K_PART_SIZE - 1 ) / ED2K_PART_SIZE;
 
 	if ( bNullBlock )
 		nParts++;
@@ -1820,7 +1824,7 @@ void CEDClient::WritePartStatus(CEDPacket* pPacket, CDownload* pDownload)
 
 	if ( pDownload->IsHashsetSet() && pDownload->m_nHashsetBlock == nParts )
 	{
-		for ( QWORD nPart = 0 ; nPart < nParts ; )
+		for ( uint64_t nPart = 0 ; nPart < nParts ; )
 		{
 			uint8_t nByte = 0;
 
@@ -1837,16 +1841,16 @@ void CEDClient::WritePartStatus(CEDPacket* pPacket, CDownload* pDownload)
 	}
 	else
 	{
-		for ( QWORD nPart = 0 ; nPart < nParts ; )
+		for ( uint64_t nPart = 0 ; nPart < nParts ; )
 		{
 			uint8_t nByte = 0;
 
 			for ( uint32_t nBit = 0 ; nBit < 8 && nPart < nParts ; nBit++, nPart++ )
 			{
-				QWORD nOffset = nPart * ED2K_PART_SIZE;
-				QWORD nLength = std::min( (QWORD)ED2K_PART_SIZE, pDownload->m_nSize - nOffset );
+				uint64_t nOffset = nPart * ED2K_PART_SIZE;
+				uint64_t nLength = std::min( (uint64_t)ED2K_PART_SIZE, pDownload->m_nSize - nOffset );
 
-				if ( pDownload->IsRangeUseful( nOffset, nLength ) == FALSE )
+				if ( pDownload->IsRangeUseful( nOffset, nLength ) == false )
 				{
 					nByte |= ( 1 << nBit );
 				}
@@ -1860,42 +1864,42 @@ void CEDClient::WritePartStatus(CEDPacket* pPacket, CDownload* pDownload)
 //////////////////////////////////////////////////////////////////////
 // CEDClient UDP packet handlers
 
-BOOL CEDClient::OnUdpReask(CEDPacket* pPacket)
+bool CEDClient::OnUdpReask(CEDPacket* pPacket)
 {
-	if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount ) return FALSE;
-	if ( !m_oUpED2K || m_pUploadTransfer == NULL ) return FALSE;
+	if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount ) return false;
+	if ( !m_oUpED2K || m_pUploadTransfer == nullptr ) return false;
 
 	Hashes::Ed2kHash oED2K;
 	pPacket->Read( oED2K );
-	if ( validAndUnequal( oED2K, m_oUpED2K ) ) return FALSE;
+	if ( validAndUnequal( oED2K, m_oUpED2K ) ) return false;
 
 	return m_pUploadTransfer->OnReask();
 }
 
-BOOL CEDClient::OnUdpReaskAck(CEDPacket* pPacket)
+bool CEDClient::OnUdpReaskAck(CEDPacket* pPacket)
 {
-	if ( pPacket->GetRemaining() < 2 ) return FALSE;
-	if ( m_pDownloadTransfer == NULL ) return FALSE;
+	if ( pPacket->GetRemaining() < 2 ) return false;
+	if ( m_pDownloadTransfer == nullptr ) return false;
 
 	int32_t nRank = pPacket->ReadShortLE();
 	m_pDownloadTransfer->SetQueueRank( nRank );
 
-	return TRUE;
+	return true;
 }
 
-BOOL CEDClient::OnUdpQueueFull(CEDPacket* /*pPacket*/)
+bool CEDClient::OnUdpQueueFull(CEDPacket* /*pPacket*/)
 {
-	if ( m_pDownloadTransfer != NULL )
+	if ( m_pDownloadTransfer != nullptr )
 	{
 		if ( CDownloadSource* pSource = GetSource() ) pSource->m_tAttempt = uv_hrtime() + (uint64_t)Settings.eDonkey.ReAskTime * 1000000000ull;
 		m_pDownloadTransfer->Close( TRI_UNKNOWN );
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CEDClient::OnUdpFileNotFound(CEDPacket* /*pPacket*/)
+bool CEDClient::OnUdpFileNotFound(CEDPacket* /*pPacket*/)
 {
-	if ( m_pDownloadTransfer != NULL ) m_pDownloadTransfer->Close( TRI_FALSE );
-	return TRUE;
+	if ( m_pDownloadTransfer != nullptr ) m_pDownloadTransfer->Close( TRI_FALSE );
+	return true;
 }

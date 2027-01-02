@@ -25,16 +25,16 @@
 
 CBTClient::CBTClient()
 	: CTransfer				( PROTOCOL_BT )
-	, m_bExtended			( FALSE )
-	, m_bDHTPort			( FALSE )
-	, m_pUploadTransfer		( NULL )
-	, m_bSeeder				( FALSE )
-	, m_bPrefersEncryption	( FALSE )
-	, m_pDownload			( NULL )
-	, m_pDownloadTransfer	( NULL )
-	, m_bShake				( FALSE )
-	, m_bOnline				( FALSE )
-	, m_bClosing			( FALSE )
+	, m_bExtended			( false )
+	, m_bDHTPort			( false )
+	, m_pUploadTransfer		( nullptr )
+	, m_bSeeder				( false )
+	, m_bPrefersEncryption	( false )
+	, m_pDownload			( nullptr )
+	, m_pDownloadTransfer	( nullptr )
+	, m_bShake				( false )
+	, m_bOnline				( false )
+	, m_bClosing			( false )
 	, m_tLastKeepAlive		( uv_hrtime() )
 	, m_tLastUtPex			( 0 )
 	, m_nUtMetadataID		( 0 )	// 0 or BT_EXTENSION_UT_METADATA
@@ -54,9 +54,9 @@ CBTClient::CBTClient()
 CBTClient::~CBTClient()
 {
 	assert( ! IsValid() );
-	assert( m_pDownloadTransfer == NULL );
-	assert( m_pDownload == NULL );
-	assert( m_pUploadTransfer == NULL );
+	assert( m_pDownloadTransfer == nullptr );
+	assert( m_pDownload == nullptr );
+	assert( m_pUploadTransfer == nullptr );
 
 	BTClients.Remove( this );
 }
@@ -64,24 +64,24 @@ CBTClient::~CBTClient()
 //////////////////////////////////////////////////////////////////////
 // CBTClient initiate a new connection
 
-BOOL CBTClient::Connect(CDownloadTransferBT* pDownloadTransfer)
+bool CBTClient::Connect(CDownloadTransferBT* pDownloadTransfer)
 {
-	if ( m_bClosing ) return FALSE;
+	if ( m_bClosing ) return false;
 	assert( ! IsValid() );
-	assert( m_pDownload == NULL );
+	assert( m_pDownload == nullptr );
 
 	const CDownloadSource* pSource = pDownloadTransfer->GetSource();
 
 	if ( pSource->IsIPv6Source() )
 	{
-		if ( ! CTransfer::ConnectToIPv6( &pSource->m_pAddressIPv6, pSource->m_nPort ) ) return FALSE;
+		if ( ! CTransfer::ConnectToIPv6( &pSource->m_pAddressIPv6, pSource->m_nPort ) ) return false;
 	}
-	else if ( ! CTransfer::ConnectTo( &pSource->m_pAddress, pSource->m_nPort ) ) return FALSE;
+	else if ( ! CTransfer::ConnectTo( &pSource->m_pAddress, pSource->m_nPort ) ) return false;
 
 	m_pDownload			= pDownloadTransfer->GetDownload();
 	m_pDownloadTransfer	= pDownloadTransfer;
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -94,7 +94,7 @@ void CBTClient::AttachTo(CConnection* pConnection)
 
 	CTransfer::AttachTo( pConnection );
 
-	assert( m_mInput.pLimit != NULL );
+	assert( m_mInput.pLimit != nullptr );
 	m_tConnected = uv_hrtime();
 }
 
@@ -103,27 +103,27 @@ void CBTClient::AttachTo(CConnection* pConnection)
 
 void CBTClient::Close(const wchar_t* pszReason)
 {
-	assert( this != NULL );
+	assert( this != nullptr );
 
-	m_mInput.pLimit = NULL;
-	m_mOutput.pLimit = NULL;
+	m_mInput.pLimit = nullptr;
+	m_mOutput.pLimit = nullptr;
 
 	if ( m_bClosing ) return;
-	m_bClosing = TRUE;
+	m_bClosing = true;
 
-	if ( m_pUploadTransfer != NULL ) m_pUploadTransfer->Close();
-	assert( m_pUploadTransfer == NULL );
+	if ( m_pUploadTransfer != nullptr ) m_pUploadTransfer->Close();
+	assert( m_pUploadTransfer == nullptr );
 
-	if ( m_pDownloadTransfer != NULL )
+	if ( m_pDownloadTransfer != nullptr )
 	{
-		if ( ( m_pDownload == NULL ) || ( m_pDownload->IsCompleted() ) )
+		if ( ( m_pDownload == nullptr ) || ( m_pDownload->IsCompleted() ) )
 			m_pDownloadTransfer->Close( TRI_FALSE );
 		else
 			m_pDownloadTransfer->Close( TRI_UNKNOWN );
 	}
-	assert( m_pDownloadTransfer == NULL );
+	assert( m_pDownloadTransfer == nullptr );
 
-	m_pDownload = NULL;
+	m_pDownload = nullptr;
 
 	CTransfer::Close( pszReason );
 
@@ -133,19 +133,19 @@ void CBTClient::Close(const wchar_t* pszReason)
 //////////////////////////////////////////////////////////////////////
 // CBTClient send a packet
 
-void CBTClient::Send(CBTPacket* pPacket, BOOL bRelease)
+void CBTClient::Send(CBTPacket* pPacket, bool bRelease)
 {
 	assert( IsValid() );
 	assert( m_bOnline );
 
-	if ( pPacket != NULL )
+	if ( pPacket != nullptr )
 	{
 		assert( pPacket->m_nProtocol == PROTOCOL_BT );
 
 		if ( m_pHost.sin_addr.s_addr )
-			pPacket->SmartDump( &m_pHost, FALSE, TRUE );
+			pPacket->SmartDump( &m_pHost, false, true );
 		else
-			pPacket->SmartDump( &m_pHostIPv6, FALSE, TRUE );
+			pPacket->SmartDump( &m_pHostIPv6, false, true );
 
 		Write( pPacket );
 		if ( bRelease ) pPacket->Release();
@@ -157,7 +157,7 @@ void CBTClient::Send(CBTPacket* pPacket, BOOL bRelease)
 //////////////////////////////////////////////////////////////////////
 // CBTClient run event
 
-BOOL CBTClient::OnRun()
+bool CBTClient::OnRun()
 {
 	CTransfer::OnRun();
 
@@ -168,7 +168,7 @@ BOOL CBTClient::OnRun()
 		if ( tNow - m_tConnected > (uint64_t)Settings.Connection.TimeoutConnect * 1000000ull )
 		{
 			Close( L"Timed out connecting to BitTorrent client %s." );
-			return FALSE;
+			return false;
 		}
 	}
 	else if ( ! m_bOnline )
@@ -176,7 +176,7 @@ BOOL CBTClient::OnRun()
 		if ( tNow - m_tConnected > (uint64_t)Settings.Connection.TimeoutHandshake * 1000000ull )
 		{
 			Close( L"Timed out handshaking with BitTorrent client %s." );
-			return FALSE;
+			return false;
 		}
 	}
 	else
@@ -184,7 +184,7 @@ BOOL CBTClient::OnRun()
 		if ( tNow - m_mInput.tLast > (uint64_t)Settings.BitTorrent.LinkTimeout * 2 * 1000000ull )
 		{
 			Close( L"Closing BitTorrent coupling with %s due to lack of traffic." );
-			return FALSE;
+			return false;
 		}
 		else if ( tNow - m_tLastKeepAlive > (uint64_t)Settings.BitTorrent.LinkPing * 1000000ull )
 		{
@@ -192,27 +192,27 @@ BOOL CBTClient::OnRun()
 			m_tLastKeepAlive = tNow;
 		}
 
-		assert( m_pUploadTransfer != NULL );
+		assert( m_pUploadTransfer != nullptr );
 		if ( tNow > m_tLastUtPex + (uint64_t)Settings.BitTorrent.UtPexPeriod * 1000000ull )
 		{
 			SendUtPex( m_tLastUtPex );
 			m_tLastUtPex = tNow;
 		}
 
-		if ( m_pDownloadTransfer != NULL && ! m_pDownloadTransfer->OnRun() ) return FALSE;
-		if ( m_pUploadTransfer == NULL || ! m_pUploadTransfer->OnRun() ) return FALSE;
+		if ( m_pDownloadTransfer != nullptr && ! m_pDownloadTransfer->OnRun() ) return false;
+		if ( m_pUploadTransfer == nullptr || ! m_pUploadTransfer->OnRun() ) return false;
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CBTClient connection establishment event
 
-BOOL CBTClient::OnConnected()
+bool CBTClient::OnConnected()
 {
-	SendHandshake( TRUE, TRUE );
-	return TRUE;
+	SendHandshake( true, true );
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -231,31 +231,31 @@ void CBTClient::OnDropped()
 //////////////////////////////////////////////////////////////////////
 // CBTClient write event
 
-BOOL CBTClient::OnWrite()
+bool CBTClient::OnWrite()
 {
 	if ( m_bClosing )
-		return FALSE;
+		return false;
 
 	CTransfer::OnWrite();
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CBTClient read event
 
-BOOL CBTClient::OnRead()
+bool CBTClient::OnRead()
 {
 	if ( m_bClosing )
-		return FALSE;
+		return false;
 
 	if ( ! CTransfer::OnRead() )
-		return FALSE;
+		return false;
 
 	std::lock_guard< std::recursive_mutex > pInputSectionLock( *InputSection() );
 	CBuffer* pInput = GetInput();
 
-	BOOL bSuccess = TRUE;
+	bool bSuccess = true;
 	if ( m_bOnline )
 	{
 		while ( CBTPacket* pPacket = CBTPacket::ReadBuffer( pInput ) )
@@ -267,7 +267,7 @@ BOOL CBTClient::OnRead()
 			catch ( const CRazaException& )
 			{
 				if ( ! m_bOnline )
-					bSuccess = FALSE;
+					bSuccess = false;
 			}
 
 			pPacket->Release();
@@ -276,7 +276,7 @@ BOOL CBTClient::OnRead()
 				break;
 
 			if ( m_bClosing )
-				return FALSE;
+				return false;
 		}
 	}
 	else
@@ -298,16 +298,16 @@ BOOL CBTClient::OnRead()
 //////////////////////////////////////////////////////////////////////
 // CBTClient handshaking
 
-void CBTClient::SendHandshake(BOOL bPart1, BOOL bPart2)
+void CBTClient::SendHandshake(bool bPart1, bool bPart2)
 {
 	if ( m_bClosing )
 		return;
 
-	assert( m_pDownload != NULL );
+	assert( m_pDownload != nullptr );
 
 	if ( bPart1 )
 	{
-		const QWORD nFlags = BT_FLAG_EXTENSION | BT_FLAG_DHT_PORT;
+		const uint64_t nFlags = BT_FLAG_EXTENSION | BT_FLAG_DHT_PORT;
 		Write( BT_PROTOCOL_HEADER );
 		Write( &nFlags, 8 );
 		Write( m_pDownload->m_oBTH );
@@ -324,7 +324,7 @@ void CBTClient::SendHandshake(BOOL bPart1, BOOL bPart2)
 	OnWrite();
 }
 
-BOOL CBTClient::OnHandshake1()
+bool CBTClient::OnHandshake1()
 {
 	// First part of the handshake
 	assert( ! m_bOnline );
@@ -334,11 +334,11 @@ BOOL CBTClient::OnHandshake1()
 	if ( ! StartsWith( BT_PROTOCOL_HEADER, BT_PROTOCOL_HEADER_LEN ) )
 	{
 		Close( L"Handshake with %s failed due to invalid data on the wire." );
-		return FALSE;
+		return false;
 	}
 	RemoveFromInput( BT_PROTOCOL_HEADER_LEN );
 
-	QWORD nFlags = 0;
+	uint64_t nFlags = 0;
 	Read( &nFlags, 8 );
 	m_bExtended = ( nFlags & BT_FLAG_EXTENSION ) != 0;
 	m_bDHTPort = ( nFlags & BT_FLAG_DHT_PORT ) != 0;
@@ -348,52 +348,52 @@ BOOL CBTClient::OnHandshake1()
 	Read( &oFileHash[ 0 ], oFileHash.byteCount );
 	oFileHash.validate();
 
-	if ( m_pDownload != NULL )	// If we initiated download (download has associated, which means we initiated download)
+	if ( m_pDownload != nullptr )	// If we initiated download (download has associated, which means we initiated download)
 	{
-		assert( m_pDownloadTransfer != NULL );
+		assert( m_pDownloadTransfer != nullptr );
 
 		if ( validAndUnequal( oFileHash, m_pDownload->m_oBTH ) )
 		{	//Display an error and exit
 			Close( L"BitTorrent coupling with %s responded with the wrong file." );
-			return FALSE;
+			return false;
 		}
 		else if ( ! m_pDownload->IsTrying() && ! m_pDownload->IsSeeding() )
 		{	//Display an error and exit
 			Close( L"BitTorrent coupling with %s requested an inactive file." );
-			return FALSE;
+			return false;
 		}
 	}
 	else	// otherwise download has initiated from other side (no download has associated, which means connection initiated by G2 PUSH)
 	{
-		assert( m_pDownloadTransfer == NULL );
+		assert( m_pDownloadTransfer == nullptr );
 
 		// Find the requested file
-		m_pDownload = Downloads.FindByBTH( oFileHash, TRUE );
+		m_pDownload = Downloads.FindByBTH( oFileHash, true );
 
-		if ( m_pDownload == NULL )				// If we can't find the file
+		if ( m_pDownload == nullptr )				// If we can't find the file
 		{	//Display an error and exit
 			Close( L"BitTorrent coupling with %s requested an unknown file." );
-			return FALSE;
+			return false;
 		}
 		else if ( ! m_pDownload->IsTrying() && ! m_pDownload->IsSeeding() )	// If the file isn't active
 		{	//Display an error and exit
-			m_pDownload = NULL;
+			m_pDownload = nullptr;
 			Close( L"BitTorrent coupling with %s requested an inactive file." );
-			return FALSE;
+			return false;
 		}
 		else if ( m_pHost.sin_addr.s_addr ? m_pDownload->UploadExists( &m_pHost.sin_addr ) : m_pDownload->UploadExists( &m_pHostIPv6.sin6_addr ) )	// If there is already an upload of this file to this client
 		{
 			// Display an error and exit
-			m_pDownload = NULL;
+			m_pDownload = nullptr;
 			Close( L"BitTorrent coupling with %s not accepted, a connection to this client already exists." );
-			return FALSE;
+			return false;
 		}
 		// The file isn't verified yet, close the connection
 		else if ( m_pDownload->m_bVerify != TRI_TRUE
 			&& ( m_pDownload->IsMoving() ||  m_pDownload->IsCompleted() ) )
 		{
 			Close( L"BitTorrent coupling with %s requested an inactive file." );
-			return FALSE;
+			return false;
 		}
 
 		// Check we don't have too many active torrent connections
@@ -401,24 +401,24 @@ BOOL CBTClient::OnHandshake1()
 		if ( ( m_pDownload->GetTransferCount( dtsCountTorrentAndActive ) ) > ( Settings.BitTorrent.DownloadConnections * 1.25 ) )
 		{
 			Close( L"BitTorrent coupling with %s not accepted, maximum connections reached." );
-			return FALSE;
+			return false;
 		}
 
 	}
 
 	// Verify a download and hash
-	assert( m_pDownload != NULL );
+	assert( m_pDownload != nullptr );
 	assert( validAndEqual( m_pDownload->m_oBTH, oFileHash ) );
 
 	// If we didn't start the connection, then send a handshake
 	if ( ! m_bInitiated )
-		SendHandshake( TRUE, TRUE );
-	m_bShake = TRUE;
+		SendHandshake( true, true );
+	m_bShake = true;
 
-	return TRUE;
+	return true;
 }
 
-BOOL CBTClient::OnHandshake2()
+bool CBTClient::OnHandshake2()
 {
 	// Second part of the handshake - Peer ID
 	Read( m_oGUID );
@@ -429,10 +429,10 @@ BOOL CBTClient::OnHandshake2()
 	if ( Security.IsClientBanned( m_sUserAgent ) )
 	{
 		Close( L"Client %s has a prohibited user agent \"%s\", banning." );
-		return FALSE;
+		return false;
 	}
 
-	assert( m_pDownload != NULL );
+	assert( m_pDownload != nullptr );
 
 	if ( CDownloadSource* pSource = GetSource() )	// Transfer exist, so must be initiated from this side
 	{
@@ -444,12 +444,12 @@ BOOL CBTClient::OnHandshake2()
 		if ( m_pDownload->UploadExists( m_oGUID ) )
 		{
 			Close( L"BitTorrent coupling with %s not accepted, a connection to this client already exists." );
-			return FALSE;
+			return false;
 		}
 
 		if ( ! m_pDownload->IsMoving() && ! m_pDownload->IsPaused() )
 		{
-			assert( m_pDownloadTransfer == NULL );
+			assert( m_pDownloadTransfer == nullptr );
 
 			// Download from uploaders, unless the user has turned off downloading for this torrent
 			if ( m_pDownload->m_pTorrent.m_nStartDownloads != CBTInfo::dtNever )
@@ -458,17 +458,17 @@ BOOL CBTClient::OnHandshake2()
 				// May just be clients sending duplicate connection requests, though...
 				m_pDownloadTransfer = m_pDownload->CreateTorrentTransfer( this );
 
-				if ( m_pDownloadTransfer == NULL )
+				if ( m_pDownloadTransfer == nullptr )
 				{
-					m_pDownload = NULL;
+					m_pDownload = nullptr;
 					Close( L"BitTorrent coupling with %s requested an unknown file." );
-					return FALSE;
+					return false;
 				}
 			}
 		}
 	}
 
-	assert( m_pUploadTransfer == NULL );
+	assert( m_pUploadTransfer == nullptr );
 	m_pUploadTransfer = new CUploadTransferBT( this, m_pDownload );
 
 	// Settings.Bandwidth.Request (4096 B/s by default) is meant to throttle
@@ -477,16 +477,16 @@ BOOL CBTClient::OnHandshake2()
 	// requests at ~240/s, which caps the upload at ~3.7 MB/s regardless of
 	// OutSpeed. Downloading connections get their input limit from
 	// CDownloadTransferBT instead.
-	if ( m_pDownloadTransfer == NULL )
-		m_mInput.pLimit = NULL;
+	if ( m_pDownloadTransfer == nullptr )
+		m_mInput.pLimit = nullptr;
 
-	m_bOnline = TRUE;
+	m_bOnline = true;
 
 	if ( ! m_pDownload->IsTorrent() ) // perhaps we just finished download; investigate this!
 	{
-		m_pDownload = NULL;
+		m_pDownload = nullptr;
 		Close( L"BitTorrent coupling with %s requested an unknown file." );
-		return FALSE;
+		return false;
 	}
 
 	if ( m_bExtended )
@@ -501,19 +501,19 @@ BOOL CBTClient::OnHandshake2()
 	if ( CBTPacket* pBitfield = m_pDownload->CreateBitfieldPacket() )
 		Send( pBitfield );
 
-	if ( m_pDownloadTransfer != NULL && ! m_pDownloadTransfer->OnConnected() )
-		return FALSE;
+	if ( m_pDownloadTransfer != nullptr && ! m_pDownloadTransfer->OnConnected() )
+		return false;
 
 	if ( ! m_pUploadTransfer->OnConnected() )
-		return FALSE;
+		return false;
 
 	if ( Uploads.GetTorrentUploadCount() < Settings.BitTorrent.UploadCount )
 	{
-		m_pUploadTransfer->m_bChoked = FALSE;
+		m_pUploadTransfer->m_bChoked = false;
 		UnChoke();
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -535,7 +535,7 @@ int32_t strint( LPCBYTE pch, int32_t span )
 	char tmp[ 64 ];
 	memcpy( tmp, pch, span );
 	tmp[ span ] = '\0';
-	return (int32_t)strtol( tmp, NULL, 0 );
+	return (int32_t)strtol( tmp, nullptr, 0 );
 }
 
 const wchar_t* getMnemonicEnd( uint8_t ch )
@@ -744,7 +744,7 @@ void CBTClient::DetermineUserAgent( const Hashes::BtGuid& oGUID )
 	int32_t nNickStart = 0, nNickEnd = 13;
 	std::wstring sNick, sUserAgent;
 
-	BOOL bClientExtended = isExtendedBtGuid( oGUID );
+	bool bClientExtended = isExtendedBtGuid( oGUID );
 
 	if ( oGUID[ 0 ] == '-' && ( oGUID[ 6 ] == '-' || oGUID[ 7 ] == '-' ) )
 	{	// Azureus-style
@@ -888,7 +888,7 @@ void CBTClient::DetermineUserAgent( const Hashes::BtGuid& oGUID )
 	if ( nNickStart > 0 )
 		for ( int32_t i = nNickStart; i <= nNickEnd; i++ )	// Extract nick from oGUID
 		{
-			if ( oGUID[i] == NULL ) break;
+			if ( oGUID[i] == 0 ) break;
 
 			sNick += std::format( L"{}", (wchar_t)oGUID[i] );
 		}
@@ -896,13 +896,13 @@ void CBTClient::DetermineUserAgent( const Hashes::BtGuid& oGUID )
 	SetUserAgent( sUserAgent, bClientExtended, sNick );
 }
 
-void CBTClient::SetUserAgent(const std::wstring& sUserAgent, BOOL bClientExtended, const std::wstring& sNick)
+void CBTClient::SetUserAgent(const std::wstring& sUserAgent, bool bClientExtended, const std::wstring& sNick)
 {
 	m_sUserAgent = sUserAgent;
 	/* Replace */ for ( size_t rpos = 0; ( rpos = m_sUserAgent.find(  L'\x03bc', rpos ) ) != std::wstring::npos; ) { m_sUserAgent.replace( rpos, 1, 1, L'\x00b5' ); rpos += 1; }; // "mu" (Alt + 0181)
 
 	if ( bClientExtended )
-		m_bClientExtended = TRUE;
+		m_bClientExtended = true;
 
 	if ( m_pDownloadTransfer )
 	{
@@ -926,19 +926,19 @@ void CBTClient::SetUserAgent(const std::wstring& sUserAgent, BOOL bClientExtende
 
 CDownloadSource* CBTClient::GetSource() const
 {
-	return m_pDownloadTransfer ? m_pDownloadTransfer->GetSource() : NULL;
+	return m_pDownloadTransfer ? m_pDownloadTransfer->GetSource() : nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CBTClient packet switch
 
-BOOL CBTClient::OnPacket(CBTPacket* pPacket)
+bool CBTClient::OnPacket(CBTPacket* pPacket)
 {
 
 	if ( m_pHost.sin_addr.s_addr )
-		pPacket->SmartDump( &m_pHost, FALSE, FALSE );
+		pPacket->SmartDump( &m_pHost, false, false );
 	else
-		pPacket->SmartDump( &m_pHostIPv6, FALSE, FALSE );
+		pPacket->SmartDump( &m_pHostIPv6, false, false );
 
 	switch ( pPacket->m_nType )
 	{
@@ -946,37 +946,37 @@ BOOL CBTClient::OnPacket(CBTPacket* pPacket)
 		break;
 
 	case BT_PACKET_CHOKE:
-		if ( m_pDownloadTransfer != NULL && ! m_pDownloadTransfer->OnChoked( pPacket ) ) return FALSE;
+		if ( m_pDownloadTransfer != nullptr && ! m_pDownloadTransfer->OnChoked( pPacket ) ) return false;
 		m_pDownload->ChokeTorrent();
 		break;
 
 	case BT_PACKET_UNCHOKE:
-		if ( m_pDownloadTransfer != NULL && ! m_pDownloadTransfer->OnUnchoked( pPacket ) ) return FALSE;
+		if ( m_pDownloadTransfer != nullptr && ! m_pDownloadTransfer->OnUnchoked( pPacket ) ) return false;
 		m_pDownload->ChokeTorrent();
 		break;
 
 	case BT_PACKET_INTERESTED:
-		if ( ! m_pUploadTransfer->OnInterested( pPacket ) ) return FALSE;
+		if ( ! m_pUploadTransfer->OnInterested( pPacket ) ) return false;
 		m_pDownload->ChokeTorrent();
 		break;
 
 	case BT_PACKET_NOT_INTERESTED:
-		if ( ! m_pUploadTransfer->OnUninterested( pPacket ) ) return FALSE;
+		if ( ! m_pUploadTransfer->OnUninterested( pPacket ) ) return false;
 		m_pDownload->ChokeTorrent();
 		break;
 
 	case BT_PACKET_HAVE:
-		return m_pDownloadTransfer == NULL || m_pDownloadTransfer->OnHave( pPacket );
+		return m_pDownloadTransfer == nullptr || m_pDownloadTransfer->OnHave( pPacket );
 
 	case BT_PACKET_BITFIELD:
-		return m_pDownloadTransfer == NULL || m_pDownloadTransfer->OnBitfield( pPacket );
+		return m_pDownloadTransfer == nullptr || m_pDownloadTransfer->OnBitfield( pPacket );
 
 	case BT_PACKET_REQUEST:
 		return m_pUploadTransfer->OnRequest( pPacket );
 
 	case BT_PACKET_PIECE:
 		if ( m_nRequested > 0 ) m_nRequested--;
-		return m_pDownloadTransfer == NULL || m_pDownloadTransfer->OnPiece( pPacket );
+		return m_pDownloadTransfer == nullptr || m_pDownloadTransfer->OnPiece( pPacket );
 
 	case BT_PACKET_CANCEL:
 		return m_pUploadTransfer->OnCancel( pPacket );
@@ -1007,10 +1007,10 @@ BOOL CBTClient::OnPacket(CBTPacket* pPacket)
 		return OnSourceRequest( pPacket );
 
 	case BT_PACKET_SOURCE_RESPONSE:
-		return m_pDownloadTransfer == NULL || m_pDownloadTransfer->OnSourceResponse( pPacket );
+		return m_pDownloadTransfer == nullptr || m_pDownloadTransfer->OnSourceResponse( pPacket );
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1033,7 +1033,7 @@ void CBTClient::SendBeHandshake()
 	Send( pPacket );
 }
 
-BOOL CBTClient::OnBeHandshake(CBTPacket* pPacket)
+bool CBTClient::OnBeHandshake(CBTPacket* pPacket)
 {
 	const CBENode* pRoot = pPacket->m_pNode;
 	assert( pRoot );
@@ -1045,12 +1045,12 @@ BOOL CBTClient::OnBeHandshake(CBTPacket* pPacket)
 			std::wstring sUserAgent = pAgent->GetString();
 			sUserAgent.erase( 0, sUserAgent.find_first_not_of( L" \t\r\n" ) ), sUserAgent.erase( sUserAgent.find_last_not_of( L" \t\r\n" ) + 1 );
 
-			SetUserAgent( sUserAgent, TRUE );
+			SetUserAgent( sUserAgent, true );
 
 			if ( Security.IsClientBanned( m_sUserAgent ) )
 			{
 				Close( L"Client %s has a prohibited user agent \"%s\", banning." );
-				return FALSE;
+				return false;
 			}
 		}
 	}
@@ -1071,7 +1071,7 @@ BOOL CBTClient::OnBeHandshake(CBTPacket* pPacket)
 		m_nSrcExchangeID = (uint8_t)pExchange->GetInt();
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1085,10 +1085,10 @@ void CBTClient::SendSourceRequest()
 	}
 }
 
-BOOL CBTClient::OnSourceRequest(CBTPacket* /*pPacket*/)
+bool CBTClient::OnSourceRequest(CBTPacket* /*pPacket*/)
 {
 	if ( ! m_pDownload )
-		return TRUE;
+		return true;
 
 	CBTPacket* pResponse = CBTPacket::New( BT_PACKET_SOURCE_RESPONSE );
 	CBENode* pRoot = pResponse->m_pNode;
@@ -1115,8 +1115,8 @@ BOOL CBTClient::OnSourceRequest(CBTPacket* /*pPacket*/)
 			pPeer->Add( BT_DICT_PEER_PORT )->SetInt( pSource->m_nPort );
 		}
 		else if (	pSource->m_nProtocol == PROTOCOL_HTTP &&
-					pSource->m_bReadContent == TRUE &&
-					pSource->m_bPushOnly == FALSE )
+					pSource->m_bReadContent == true &&
+					pSource->m_bPushOnly == false )
 		{
 			CBENode* pPeer = pPeers->Add();
 			pPeer->Add( BT_DICT_PEER_URL )->SetString( pSource->m_sURL );
@@ -1126,12 +1126,12 @@ BOOL CBTClient::OnSourceRequest(CBTPacket* /*pPacket*/)
 	if ( pPeers->GetCount() == 0 )
 	{
 		pResponse->Release();
-		return TRUE;
+		return true;
 	}
 
 	Send( pResponse );
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1147,7 +1147,7 @@ void CBTClient::SendDHTPort()
 	}
 }
 
-BOOL CBTClient::OnDHTPort(CBTPacket* pPacket)
+bool CBTClient::OnDHTPort(CBTPacket* pPacket)
 {
 	if ( pPacket && pPacket->GetRemaining() == 2 )
 	{
@@ -1157,7 +1157,7 @@ BOOL CBTClient::OnDHTPort(CBTPacket* pPacket)
 		else
 			DHT.Ping( &m_pHostIPv6.sin6_addr, pPacket->ReadShortBE() );
 	}
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1208,7 +1208,7 @@ void CBTClient::SendExtendedHandshake()
 
 				pRoot->Add( BT_DICT_REQQ )->SetInt( Settings.BitTorrent.RequestLimit );
 
-				Send( pResponse, FALSE );
+				Send( pResponse, false );
 			}
 			// else Out of Memory
 		}
@@ -1219,7 +1219,7 @@ void CBTClient::SendExtendedHandshake()
 	// else Out of Memory
 }
 
-BOOL CBTClient::OnExtendedHandshake(CBTPacket* pPacket)
+bool CBTClient::OnExtendedHandshake(CBTPacket* pPacket)
 {
 	const CBENode* pRoot = pPacket->m_pNode;
 
@@ -1247,7 +1247,7 @@ BOOL CBTClient::OnExtendedHandshake(CBTPacket* pPacket)
 			if ( Security.IsClientBanned( m_sUserAgent ) )
 			{
 				Close( L"Client %s has a prohibited user agent \"%s\", banning." );
-				return FALSE;
+				return false;
 			}
 		}
 	}
@@ -1336,7 +1336,7 @@ BOOL CBTClient::OnExtendedHandshake(CBTPacket* pPacket)
 		}
 		if ( const CBENode* pUtMetadataSize = pRoot->GetNode( BT_DICT_METADATA_SIZE ) )
 		{
-			m_nUtMetadataSize = (QWORD)pUtMetadataSize->GetInt();
+			m_nUtMetadataSize = (uint64_t)pUtMetadataSize->GetInt();
 		}
 
 		if ( const CBENode* pUtPex = pMetadata->GetNode( BT_DICT_UT_PEX ) )
@@ -1365,10 +1365,10 @@ BOOL CBTClient::OnExtendedHandshake(CBTPacket* pPacket)
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
-void CBTClient::SendMetadataRequest(QWORD nPiece)
+void CBTClient::SendMetadataRequest(uint64_t nPiece)
 {
 	assert( m_nUtMetadataID );
 
@@ -1380,7 +1380,7 @@ void CBTClient::SendMetadataRequest(QWORD nPiece)
 
 	CBuffer pOutput;
 
-	uint8_t* pInfoPiece = NULL;
+	uint8_t* pInfoPiece = nullptr;
 	uint32_t InfoLen = m_pDownload->m_pTorrent.GetInfoPiece( (uint32_t)nPiece, &pInfoPiece );
 	if ( InfoLen == 0 || m_pDownload->m_pTorrent.m_bPrivate )
 	{
@@ -1397,7 +1397,7 @@ void CBTClient::SendMetadataRequest(QWORD nPiece)
 	Send( pResponse );
 }
 
-void CBTClient::SendInfoRequest(QWORD nPiece)
+void CBTClient::SendInfoRequest(uint64_t nPiece)
 {
 	uint8_t nUtMetadataID = m_nUtMetadataID ? m_nUtMetadataID : BT_EXTENSION_UT_METADATA;
 
@@ -1410,7 +1410,7 @@ void CBTClient::SendInfoRequest(QWORD nPiece)
 	Send( pResponse );
 }
 
-BOOL CBTClient::OnMetadataRequest(CBTPacket* pPacket)
+bool CBTClient::OnMetadataRequest(CBTPacket* pPacket)
 {
 	const CBENode* pRoot = pPacket->m_pNode;
 
@@ -1418,8 +1418,8 @@ BOOL CBTClient::OnMetadataRequest(CBTPacket* pPacket)
 	{
 		if ( CBENode* pPiece = pRoot->GetNode( BT_DICT_PIECE ) )
 		{
-			QWORD nMsgType	= (QWORD)pMsgType->GetInt();
-			QWORD nPiece	= (QWORD)pPiece->GetInt();
+			uint64_t nMsgType	= (uint64_t)pMsgType->GetInt();
+			uint64_t nPiece	= (uint64_t)pPiece->GetInt();
 
 			if ( nMsgType == UT_METADATA_REQUEST )
 			{
@@ -1430,7 +1430,7 @@ BOOL CBTClient::OnMetadataRequest(CBTPacket* pPacket)
 			{
 				if ( CBENode* pTotalSize = pRoot->GetNode( BT_DICT_TOTAL_SIZE ) )
 				{
-					QWORD nTotalSize = (QWORD)pTotalSize->GetInt();
+					uint64_t nTotalSize = (uint64_t)pTotalSize->GetInt();
 					assert( ! ( m_nUtMetadataSize && m_nUtMetadataSize != nTotalSize ) );
 					if ( ! m_nUtMetadataSize )
 						m_nUtMetadataSize = nTotalSize;
@@ -1454,7 +1454,7 @@ BOOL CBTClient::OnMetadataRequest(CBTPacket* pPacket)
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
 void CBTClient::SendUtPex(uint64_t tAfter)
@@ -1566,27 +1566,27 @@ void CBTClient::SendUtPex(uint64_t tAfter)
 	}
 }
 
-BOOL CBTClient::OnUtPex(CBTPacket* pPacket)
+bool CBTClient::OnUtPex(CBTPacket* pPacket)
 {
 	const CBENode* pRoot = pPacket->m_pNode;
 
 	CBENode* pPeersAdd = pRoot->GetNode( BT_DICT_ADDED );
-    QWORD	 nPeersAddCount = 0;
+    uint64_t	 nPeersAddCount = 0;
 	if ( pPeersAdd && pPeersAdd->m_nValue && 0 == ( pPeersAdd->m_nValue % 6 ) )
 		nPeersAddCount = pPeersAdd->m_nValue / 6;
 
 	CBENode* pPeersAddIPv6 = pRoot->GetNode( BT_DICT_ADDED6 );
-	QWORD	 nPeersAddIPv6Count = 0;
+	uint64_t	 nPeersAddIPv6Count = 0;
 	if ( pPeersAddIPv6 && pPeersAddIPv6->m_nValue && 0 == ( pPeersAddIPv6->m_nValue % 18 )  )
 		nPeersAddIPv6Count = pPeersAddIPv6->m_nValue / 18;
 
 	CBENode* pPeersDrop = pRoot->GetNode( BT_DICT_DROPPED );
-    QWORD	 nPeersDropCount = 0;
+    uint64_t	 nPeersDropCount = 0;
 	if ( pPeersDrop && pPeersDrop->m_nValue )
 		nPeersDropCount = pPeersDrop->m_nValue / 6;
 
 	CBENode* pPeersDropIPv6 = pRoot->GetNode( BT_DICT_DROPPED6 );
-	QWORD	 nPeersDropIPv6Count = 0;
+	uint64_t	 nPeersDropIPv6Count = 0;
 	if ( pPeersDropIPv6 && pPeersDropIPv6->m_nValue && 0 == ( pPeersDropIPv6->m_nValue % 18 )  )
 		nPeersDropIPv6Count = pPeersDropIPv6->m_nValue / 18;
 
@@ -1706,7 +1706,7 @@ BOOL CBTClient::OnUtPex(CBTPacket* pPacket)
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
 void CBTClient::SendLtTex()
@@ -1736,7 +1736,7 @@ void CBTClient::SendLtTex()
 	Send( pResponse );
 }
 
-BOOL CBTClient::OnLtTex(CBTPacket* pPacket)
+bool CBTClient::OnLtTex(CBTPacket* pPacket)
 {
 	const CBENode* pRoot = pPacket->m_pNode;
 
@@ -1753,7 +1753,7 @@ BOOL CBTClient::OnLtTex(CBTPacket* pPacket)
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
 void CBTClient::Choke()
@@ -1803,7 +1803,7 @@ void CBTClient::Have(uint32_t nBlock)
 	Send( pPacket );
 }
 
-void CBTClient::Piece(uint32_t nIndex, uint32_t nOffset, uint32_t nLength, LPCVOID pBuffer)
+void CBTClient::Piece(uint32_t nIndex, uint32_t nOffset, uint32_t nLength, const void * pBuffer)
 {
 	CBTPacket* pPacket = CBTPacket::New( BT_PACKET_PIECE );
 	pPacket->WriteLongBE( nIndex );

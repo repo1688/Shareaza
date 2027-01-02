@@ -38,11 +38,11 @@ void CBTClients::Clear()
 //////////////////////////////////////////////////////////////////////
 // CBTClients accept new connections
 
-BOOL CBTClients::OnAccept(CConnection* pConnection)
+bool CBTClients::OnAccept(CConnection* pConnection)
 {
 	if ( ! Network.IsConnected() || ( Settings.Connection.RequireForTransfers && ! Settings.BitTorrent.EnableToday ) )
 	{
-		return FALSE;
+		return false;
 	}
 
 	std::unique_lock< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection, std::defer_lock );
@@ -54,7 +54,7 @@ BOOL CBTClients::OnAccept(CConnection* pConnection)
 		}
 	}
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////

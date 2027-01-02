@@ -11,7 +11,7 @@ public:
 	~CBTClients();
 
 	void		Clear();
-	BOOL		OnAccept(CConnection* pConnection);
+	bool		OnAccept(CConnection* pConnection);
 	void		Add(CBTClient* pClient);
 	void		Remove(CBTClient* pClient);
 

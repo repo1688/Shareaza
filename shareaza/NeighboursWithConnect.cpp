@@ -55,10 +55,10 @@ void CNeighboursWithConnect::EnableProtocolForManualConnect(PROTOCOLID nProtocol
 CNeighboursWithConnect::CNeighboursWithConnect()
 	: m_nBandwidthIn	( 0 )
 	, m_nBandwidthOut	( 0 )
-	, m_bG2Leaf			( FALSE )
-	, m_bG2Hub			( FALSE )
-	, m_bG1Leaf			( FALSE )
-	, m_bG1Ultrapeer	( FALSE )
+	, m_bG2Leaf			( false )
+	, m_bG2Hub			( false )
+	, m_bG1Leaf			( false )
+	, m_bG1Ultrapeer	( false )
 	, m_nStableCount	( 0 )
 	, m_tHubG2Promotion	( 0 )
 	, m_tPresent		()
@@ -77,10 +77,10 @@ void CNeighboursWithConnect::Close()
 
 	m_nBandwidthIn	= 0;
 	m_nBandwidthOut	= 0;
-	m_bG2Leaf		= FALSE;
-	m_bG2Hub		= FALSE;
-	m_bG1Leaf		= FALSE;
-	m_bG1Ultrapeer	= FALSE;
+	m_bG2Leaf		= false;
+	m_bG2Hub		= false;
+	m_bG1Leaf		= false;
+	m_bG1Ultrapeer	= false;
 	m_nStableCount	= 0;
 	m_tHubG2Promotion = 0;
 	std::memset( &m_tPresent, 0,  sizeof( m_tPresent ) );
@@ -97,45 +97,45 @@ CNeighbour* CNeighboursWithConnect::ConnectTo(
 	const in_addr& pAddress, // IP address from the host cache to connect to, like 67.163.208.23
 	uint16_t       nPort,        // Port number that goes with that IP address, like 6346
 	PROTOCOLID nProtocol,    // Protocol name, like PROTOCOL_G1 for Gnutella
-	BOOL       bAutomatic,   // True to (do)
-	BOOL       bNoUltraPeer) // By default, false to not (do)
+	bool       bAutomatic,   // True to (do)
+	bool       bNoUltraPeer) // By default, false to not (do)
 {
 	// Don't connect to self
 	if ( Settings.Connection.IgnoreOwnIP && Network.IsSelfIP( pAddress ) )
-		return NULL;
+		return nullptr;
 
 	// Don't connect to blocked addresses
 	if ( Security.IsDenied( &pAddress ) )
 	{
 		// If automatic (do) leave without making a note of the error
-		if ( bAutomatic ) return NULL;
+		if ( bAutomatic ) return nullptr;
 
 		// Report that this address is on the block list, and return no new connection made
-		return NULL;
+		return nullptr;
 	}
 
 	// If automatic (do) and the network object knows this IP address is firewalled and can't receive connections, give up
-	if ( bAutomatic && Network.IsFirewalledAddress( &pAddress, TRUE ) )
-		return NULL;
+	if ( bAutomatic && Network.IsFirewalledAddress( &pAddress, true ) )
+		return nullptr;
 	
 	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
 	if ( ! pLock.try_lock_for( std::chrono::milliseconds(100) ) )
-		return NULL;
+		return nullptr;
 
 	// If the list of connected computers already has this IP address
 	if ( Get( pAddress ) )
 	{
 		// If automatic (do) leave without making a note of the error
-		if ( bAutomatic ) return NULL;
+		if ( bAutomatic ) return nullptr;
 
 		// Report that we're already connected to that computer, and return no new connection made
-		return NULL;
+		return nullptr;
 	}
 
 	if ( ! bAutomatic ) EnableProtocolForManualConnect( nProtocol );
 	// Run network connect (do), and leave if it reports an error
 	if ( ! Network.Connect() )
-		return NULL;
+		return nullptr;
 
 	// The computer at the IP address we have is running eDonkey2000 software
 	switch ( nProtocol )
@@ -190,52 +190,52 @@ CNeighbour* CNeighboursWithConnect::ConnectTo(
 		}
 	}
 
-	return NULL; // Not able to connect
+	return nullptr; // Not able to connect
 }
 
 CNeighbour* CNeighboursWithConnect::ConnectTo(
 	const in6_addr& pAddress, // IPv6 address from the host cache to connect to, like 67.163.208.23
 	uint16_t       nPort,        // Port number that goes with that IP address, like 6346
 	PROTOCOLID nProtocol,    // Protocol name, like PROTOCOL_G1 for Gnutella
-	BOOL       bAutomatic,   // True to (do)
-	BOOL       bNoUltraPeer) // By default, false to not (do)
+	bool       bAutomatic,   // True to (do)
+	bool       bNoUltraPeer) // By default, false to not (do)
 {
 	// Don't connect to self
 	if ( Settings.Connection.IgnoreOwnIP && Network.IsSelfIP( pAddress ) )
-		return NULL;
+		return nullptr;
 
 	// Don't connect to blocked addresses
 	if ( Security.IsDenied( &pAddress ) )
 	{
 		// If automatic (do) leave without making a note of the error
-		if ( bAutomatic ) return NULL;
+		if ( bAutomatic ) return nullptr;
 
 		// Report that this address is on the block list, and return no new connection made
-		return NULL;
+		return nullptr;
 	}
 
 	// If automatic (do) and the network object knows this IP address is firewalled and can't receive connections, give up
-	if ( bAutomatic && Network.IsFirewalledAddress( &pAddress, TRUE ) )
-		return NULL;
+	if ( bAutomatic && Network.IsFirewalledAddress( &pAddress, true ) )
+		return nullptr;
 	
 	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
 	if ( ! pLock.try_lock_for( std::chrono::milliseconds(100) ) )
-		return NULL;
+		return nullptr;
 
 	// If the list of connected computers already has this IP address
 	if ( Get( pAddress ) )
 	{
 		// If automatic (do) leave without making a note of the error
-		if ( bAutomatic ) return NULL;
+		if ( bAutomatic ) return nullptr;
 
 		// Report that we're already connected to that computer, and return no new connection made
-		return NULL;
+		return nullptr;
 	}
 
 	if ( ! bAutomatic ) EnableProtocolForManualConnect( nProtocol );
 	// Run network connect (do), and leave if it reports an error
 	if ( ! Network.Connect() )
-		return NULL;
+		return nullptr;
 
 	// The computer at the IP address we have is running eDonkey2000 software
 	switch ( nProtocol )
@@ -290,7 +290,7 @@ CNeighbour* CNeighboursWithConnect::ConnectTo(
 		}
 	}
 
-	return NULL; // Not able to connect
+	return nullptr; // Not able to connect
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -300,29 +300,29 @@ CNeighbour* CNeighboursWithConnect::ConnectTo(
 // Takes a pointer to the CHandshake object the program made when it accepted the new connection from the listening socket
 // Makes a new CShakeNeighbour object, and calls AttachTo to have it take this incoming connection
 // Returns a pointer to the CShakeNeighbour object
-BOOL CNeighboursWithConnect::OnAccept(CConnection* pConnection)
+bool CNeighboursWithConnect::OnAccept(CConnection* pConnection)
 {
 	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
 	if ( ! pLock.try_lock_for( std::chrono::milliseconds(100) ) )
 		// Try later
-		return TRUE;
+		return true;
 
 	if ( Neighbours.Get( pConnection->m_pHost.sin_addr ) )
 	{
 		pConnection->Write( "GNUTELLA/0.6 503 Duplicate connection\r\n\r\n" );
 		pConnection->LogOutgoing();
 		pConnection->DelayClose( L"Refusing duplicate connection from %s." );
-		return TRUE;
+		return true;
 	}
 
 	if ( CShakeNeighbour* pNeighbour = new CShakeNeighbour() )
 	{
 		pNeighbour->AttachTo( pConnection );
-		return FALSE;
+		return false;
 	}
 
 	// Out of memory
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -334,10 +334,10 @@ BOOL CNeighboursWithConnect::OnAccept(CConnection* pConnection)
 void CNeighboursWithConnect::PeerPrune(PROTOCOLID nProtocol)
 {
 	// True if we need more hub connections for the requested protocol
-	BOOL bNeedMore = NeedMoreHubs( nProtocol );
+	bool bNeedMore = NeedMoreHubs( nProtocol );
 
 	// True if we need more hub connections for either Gnutella or Gnutella2
-	BOOL bNeedMoreAnyProtocol = NeedMoreHubs( PROTOCOL_NULL );
+	bool bNeedMoreAnyProtocol = NeedMoreHubs( PROTOCOL_NULL );
 
 	// Collect connections to prune first: Close() removes entries from the index
 	std::list< CNeighbour* > pToClose;
@@ -397,7 +397,7 @@ bool CNeighboursWithConnect::IsG2Hub() const
 // Takes true if we are running the program in debug mode, and this method should write out debug information
 // Determines if the computer and Internet connection here are strong enough for this program to run as a Gnutella2 hub
 // Returns false, which is 0, if we can't be a hub, or a number 1+ that is higher the better hub we'd be
-uint32_t CNeighboursWithConnect::IsG2HubCapable(BOOL bIgnoreTime, BOOL bDebug) const
+uint32_t CNeighboursWithConnect::IsG2HubCapable(bool bIgnoreTime, bool bDebug) const
 {
 	// Start the rating at 0, which means we can't be a hub
 	uint32_t nRating = 0; // We'll make this number bigger if we find signs we can be a hub
@@ -408,21 +408,21 @@ uint32_t CNeighboursWithConnect::IsG2HubCapable(BOOL bIgnoreTime, BOOL bDebug) c
 	if ( !Network.IsConnected() || !Settings.Gnutella2.EnableToday )
 	{
 		// Finish the lines of debugging information, and report no, we can't be a hub
-		return FALSE;
+		return false;
 	}
 
 	// The user can go into settings and check a box to make the program never run in hub mode, even if it could
 	if ( Settings.Gnutella2.ClientMode == MODE_LEAF ) // If the user disalbled hub mode for the program in settings
 	{
 		// Finish the lines of debugging information, and report no, we can't be a hub
-		return FALSE;
+		return false;
 	}
 
 	// We are running as a Gnutella2 leaf right now
 	if ( IsG2Leaf() )
 	{
 		// We can never be a hub because we are a leaf (do)
-		return FALSE;
+		return false;
 
 	} // We are not running as a Gnutella2 leaf right now (do)
 	else
@@ -445,7 +445,7 @@ uint32_t CNeighboursWithConnect::IsG2HubCapable(BOOL bIgnoreTime, BOOL bDebug) c
 		if ( nTotalPhys < 250 * 1024 * 1024 ) // It's less than 250 MB
 		{
 			// Not enough memory to be a hub
-			return FALSE;
+			return false;
 
 		} // The computer has 250 MB or more RAM
 		else
@@ -457,14 +457,14 @@ uint32_t CNeighboursWithConnect::IsG2HubCapable(BOOL bIgnoreTime, BOOL bDebug) c
 		if ( Settings.Connection.InSpeed < 200 ) // If the inbound speed is less than 200 (do)
 		{
 			// Download speed too slow
-			return FALSE;
+			return false;
 		}
 
 		// Make sure the upload speed is fast enough
 		if ( Settings.Connection.OutSpeed < 200 )
 		{
 			// Upload speed too slow
-			return FALSE;
+			return false;
 		}
 
 		// Confirm how long the node has been running.
@@ -475,7 +475,7 @@ uint32_t CNeighboursWithConnect::IsG2HubCapable(BOOL bIgnoreTime, BOOL bDebug) c
 				// Systems that have been good hubs before can promote in 2 hours
 				if ( Network.GetStableTime() < 7200 )
 				{
-					return FALSE;
+					return false;
 				}
 				else
 				{
@@ -486,7 +486,7 @@ uint32_t CNeighboursWithConnect::IsG2HubCapable(BOOL bIgnoreTime, BOOL bDebug) c
 				// Untested hubs need 3 hours uptime to be considered
 				if ( Network.GetStableTime() < 10800 )
 				{
-					return FALSE;
+					return false;
 				}
 				else
 				{
@@ -498,7 +498,7 @@ uint32_t CNeighboursWithConnect::IsG2HubCapable(BOOL bIgnoreTime, BOOL bDebug) c
 		if ( Network.IsFirewalled(CHECK_UDP) )
 		{
 			// Record this is why we can't be a hub, and return no
-			return FALSE;
+			return false;
 
 		} // The datagram is stable (do)
 		else
@@ -562,7 +562,7 @@ bool CNeighboursWithConnect::IsG1Ultrapeer() const
 // Takes true if we are running the program in debug mode, and this method should write out debug information
 // Determines if the computer and Internet connection here are strong enough for this program to run as a Gnutella ultrapeer
 // Returns false, which is 0, if we can't be an ultrapeer, or a number 1+ that is higher the better ultrapeer we'd be
-uint32_t CNeighboursWithConnect::IsG1UltrapeerCapable(BOOL bIgnoreTime, BOOL bDebug) const
+uint32_t CNeighboursWithConnect::IsG1UltrapeerCapable(bool bIgnoreTime, bool bDebug) const
 {
 	// Start out the rating as 0, meaning we can't be a Gnutella ultrapeer
 	uint32_t nRating = 0; // If we can be an ultrapeer, we'll set this to 1, and then make it higher if we'd be an even better ultrapeer
@@ -572,20 +572,20 @@ uint32_t CNeighboursWithConnect::IsG1UltrapeerCapable(BOOL bIgnoreTime, BOOL bDe
 	// We can't be a Gnutella ultrapeer if we're not connected to the Gnutella network
 	if ( !Network.IsConnected() || !Settings.Gnutella1.EnableToday )
 	{
-		return FALSE;
+		return false;
 	}
 
 	// The user can go into settings and check a box to make the program never become an ultrapeer, even if it could
 	if ( Settings.Gnutella1.ClientMode == MODE_LEAF )
 	{
-		return FALSE;
+		return false;
 	}
 
 	// We are running as a Gnutella leaf right now
 	if ( IsG1Leaf() )
 	{
 		// We can never be an ultrapeer because we are a leaf (do)
-		return FALSE;
+		return false;
 
 	} // We are running as a Gnutella ultrapeer already (do)
 	else
@@ -606,7 +606,7 @@ uint32_t CNeighboursWithConnect::IsG1UltrapeerCapable(BOOL bIgnoreTime, BOOL bDe
 			// ToDo: Check what sort of machine could handle being both a Gnutella ultrapeer and a Gnutella2 hub at the same time
 
 			// Report the reason we can't be an ultrapeer, and return no
-			return FALSE;
+			return false;
 
 		} // We aren't a Gnutella2 hub right now
 		else
@@ -621,7 +621,7 @@ uint32_t CNeighboursWithConnect::IsG1UltrapeerCapable(BOOL bIgnoreTime, BOOL bDe
 		if ( nTotalPhys < 250 * 1024 * 1024 ) // It's less than 250 MB
 		{
 			// Not enough memory to become a Gnutella ultrapeer
-			return FALSE;
+			return false;
 
 		} // This computer has 256 MB of memory or more
 		else
@@ -632,19 +632,19 @@ uint32_t CNeighboursWithConnect::IsG1UltrapeerCapable(BOOL bIgnoreTime, BOOL bDe
 		// Check the connection speed, make sure the download speed is fast enough
 		if ( Settings.Connection.InSpeed < 200 ) // If the inbound speed is less than 200 (do)
 		{
-			return FALSE;
+			return false;
 		}
 
 		// Make sure the upload speed is fast enough
 		if ( Settings.Connection.OutSpeed < 200 )
 		{
-			return FALSE;
+			return false;
 		}
 
 		// Make sure settings aren't limiting the upload speed too much
 		if ( ( Settings.Bandwidth.Uploads <= 4096 ) && ( Settings.Bandwidth.Uploads != 0 ) )
 		{
-			return FALSE;
+			return false;
 		}
 
 		// We can only become an ultrapeer if we've been connected for 4 hours or more, it takes awhile for ultrapeers to get leaves, so stability is important
@@ -652,7 +652,7 @@ uint32_t CNeighboursWithConnect::IsG1UltrapeerCapable(BOOL bIgnoreTime, BOOL bDe
 		{
 			if ( Network.GetStableTime() < 14400 ) // 14400 seconds is 4 hours
 			{
-				return FALSE;
+				return false;
 
 			} // We have been connected to the Gnutella network for more than 4 hours
 			else
@@ -663,7 +663,7 @@ uint32_t CNeighboursWithConnect::IsG1UltrapeerCapable(BOOL bIgnoreTime, BOOL bDe
 		// Make sure the datagram is stable (do)
 		if ( Network.IsFirewalled(CHECK_UDP) )
 		{
-			return FALSE;
+			return false;
 
 		} // The datagram is stable (do)
 		else
@@ -837,10 +837,10 @@ void CNeighboursWithConnect::OnRun()
 	
 void CNeighboursWithConnect::MaintainNodeStatus()
 {
-	BOOL bG2Leaf		= FALSE;
-	BOOL bG2Hub			= FALSE;
-	BOOL bG1Leaf		= FALSE;
-	BOOL bG1Ultrapeer	= FALSE;
+	bool bG2Leaf		= false;
+	bool bG2Hub			= false;
+	bool bG1Leaf		= false;
+	bool bG1Ultrapeer	= false;
 	uint32_t nStableCount	= 0;
 	uint64_t tEstablish	= uv_hrtime() - 1500ull * 1000000ull;
 	uint32_t nBandwidthIn	= 0;
@@ -865,18 +865,18 @@ void CNeighboursWithConnect::MaintainNodeStatus()
 			{
 				// If our connection to this remote computer is up to a hub, we are a leaf, if it's down to a leaf, we are a hub
 				if ( pNeighbour->m_nNodeType == ntHub )
-					bG2Leaf = TRUE;
+					bG2Leaf = true;
 				else
-					bG2Hub  = TRUE;
+					bG2Hub  = true;
 
 			} // We're connected to this neighbours and exchanging Gnutella packets
 			else if ( pNeighbour->m_nProtocol == PROTOCOL_G1 )
 			{
 				// If our connection to this remote computer is up to a hub, we are a leaf, if it's down to a leaf, we are an ultrapeer
 				if ( pNeighbour->m_nNodeType == ntHub )
-					bG1Leaf      = TRUE;
+					bG1Leaf      = true;
 				else
-					bG1Ultrapeer = TRUE;
+					bG1Ultrapeer = true;
 			}
 		}
 	}
@@ -896,7 +896,7 @@ void CNeighboursWithConnect::Maintain()
 {
 	// Get the time
 	uint64_t tTimer = uv_hrtime();							// The time (in ticks)
-	uint32_t tNow   = static_cast< uint32_t >( time( NULL ) );	// The time (in seconds)
+	uint32_t tNow   = static_cast< uint32_t >( time( nullptr ) );	// The time (in seconds)
 
 	// Don't initiate neighbour connections too quickly if connections are limited
 	if ( Settings.Connection.ConnectThrottle && tTimer >= m_tLastConnect && tTimer <= m_tLastConnect + (uint64_t)Settings.Connection.ConnectThrottle * 1000000ull )
@@ -959,7 +959,7 @@ void CNeighboursWithConnect::Maintain()
 		pNeighbour->Close( L"Closed connection with neighbour %s because it is not a hub." );
 
 	// Set our "promoted to hub" timer
-	if ( m_bG2Hub == FALSE )
+	if ( m_bG2Hub == false )
 		m_tHubG2Promotion = 0;			// If we're not a hub, time promoted is 0
 	else if ( m_tHubG2Promotion == 0 )
 		m_tHubG2Promotion = tNow;		// If we've just been promoted, set the timer
@@ -1100,13 +1100,13 @@ void CNeighboursWithConnect::Maintain()
 
 				if ( pHost->m_bPriority &&
 					pHost->CanConnect( tNow ) &&
-					pHost->ConnectTo( TRUE ) )
+					pHost->ConnectTo( true ) )
 				{
 					m_tPriority[ nProtocol ] = tNow;
 
 					pHost->m_nFailures = 0;
 					pHost->m_tFailure = 0;
-					pHost->m_bCheckedLocally = TRUE;
+					pHost->m_bCheckedLocally = true;
 
 					++ nCount[ nProtocol ][ ntNode ];
 
@@ -1133,11 +1133,11 @@ void CNeighboursWithConnect::Maintain()
 
 					if ( ! pHost->m_bPriority &&
 						pHost->CanConnect( tNow ) &&
-						pHost->ConnectTo( TRUE ) )
+						pHost->ConnectTo( true ) )
 					{
 						pHost->m_nFailures = 0;
 						pHost->m_tFailure = 0;
-						pHost->m_bCheckedLocally = TRUE;
+						pHost->m_bCheckedLocally = true;
 
 						++ nCount[ nProtocol ][ ntNode ];
 
@@ -1178,7 +1178,7 @@ void CNeighboursWithConnect::Maintain()
 		else if ( nCount[ nProtocol ][ ntHub ] > nLimit[ nProtocol ][ ntHub ] ) // We're over the limit we just calculated
 		{
 			// Find the hub we connected to most recently for this protocol
-			CNeighbour* pNewest = NULL;
+			CNeighbour* pNewest = nullptr;
 			for ( const auto& entry : GetIndex() )
 			{
 				// Loop through the list of neighbours
@@ -1196,20 +1196,20 @@ void CNeighboursWithConnect::Maintain()
 					  nLimit[ nProtocol ][ ntHub ] == 0 ) )    // We're not supposed to be connected to this network at all
 				{
 					// If this is the newest hub, remember it.
-					if ( pNewest == NULL || pNeighbour->m_tConnected > pNewest->m_tConnected )
+					if ( pNewest == nullptr || pNeighbour->m_tConnected > pNewest->m_tConnected )
 						pNewest = pNeighbour;
 				}
 			}
 
 			// Disconnect from one hub
-			if ( pNewest != NULL ) pNewest->Close(); // Close the connection
+			if ( pNewest != nullptr ) pNewest->Close(); // Close the connection
 		}
 
 		// If we're over our leaf connection limit for this network
 		if ( nCount[ nProtocol ][ ntLeaf ] > nLimit[ nProtocol ][ ntLeaf ] )
 		{
 			// Find the leaf we most recently connected to
-			CNeighbour* pNewest = NULL;
+			CNeighbour* pNewest = nullptr;
 			for ( const auto& entry : GetIndex() )
 			{
 				// Loop for each neighbour in the list
@@ -1219,17 +1219,17 @@ void CNeighboursWithConnect::Maintain()
 				if ( pNeighbour->m_nNodeType == ntLeaf && pNeighbour->m_nProtocol == nProtocol )
 				{
 					// If we haven't found the newest yet, or this connection is younger than the current newest, this is it
-					if ( pNewest == NULL || pNeighbour->m_tConnected > pNewest->m_tConnected ) pNewest = pNeighbour;
+					if ( pNewest == nullptr || pNeighbour->m_tConnected > pNewest->m_tConnected ) pNewest = pNeighbour;
 				}
 			}
 
 			// Disconnect from one leaf
-			if ( pNewest != NULL ) pNewest->Close(); // Close the connection
+			if ( pNewest != nullptr ) pNewest->Close(); // Close the connection
 		}
 	}
 }
 
-uint32_t CNeighboursWithConnect::CalculateSystemPerformanceScore(BOOL bDebug) const
+uint32_t CNeighboursWithConnect::CalculateSystemPerformanceScore(bool bDebug) const
 {
 	uint32_t nRating = 0;
 	

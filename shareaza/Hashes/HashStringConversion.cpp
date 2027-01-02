@@ -34,28 +34,19 @@ namespace Hashes
 
 	StringType toGuid(const uint8_t* hash)
 	{
-		return toGuid( *reinterpret_cast< const CLSID* >( hash ), false );
-	}
-
-	StringType toGuid(REFCLSID hash, bool enclosed)
-	{
-		StringType str;
-		if ( enclosed )
-			str = std::format( L"{{{:08X}-{:04X}-{:04X}-{:02X}{:02X}-{:02X}{:02X}{:02X}{:02X}{:02X}{:02X}}}", 
-			hash.Data1,  hash.Data2,  hash.Data3, 
-			hash.Data4[0],  hash.Data4[1],  hash.Data4[2],  hash.Data4[3], 
-			hash.Data4[4],  hash.Data4[5],  hash.Data4[6],  hash.Data4[7]  );
-		else
-			str = std::format( L"{:08X}-{:04X}-{:04X}-{:02X}{:02X}-{:02X}{:02X}{:02X}{:02X}{:02X}{:02X}", 
-			hash.Data1,  hash.Data2,  hash.Data3, 
-			hash.Data4[0],  hash.Data4[1],  hash.Data4[2],  hash.Data4[3], 
-			hash.Data4[4],  hash.Data4[5],  hash.Data4[6],  hash.Data4[7]  );
-		return str;
+		const uint32_t nData1 = ( uint32_t( hash[ 3 ] ) << 24 ) | ( uint32_t( hash[ 2 ] ) << 16 )
+			| ( uint32_t( hash[ 1 ] ) << 8 ) | hash[ 0 ];
+		const uint32_t nData2 = ( uint32_t( hash[ 5 ] ) << 8 ) | hash[ 4 ];
+		const uint32_t nData3 = ( uint32_t( hash[ 7 ] ) << 8 ) | hash[ 6 ];
+		return std::format( L"{:08X}-{:04X}-{:04X}-{:02X}{:02X}-{:02X}{:02X}{:02X}{:02X}{:02X}{:02X}",
+			nData1, nData2, nData3,
+			hash[ 8 ], hash[ 9 ], hash[ 10 ], hash[ 11 ],
+			hash[ 12 ], hash[ 13 ], hash[ 14 ], hash[ 15 ] );
 	}
 
 	bool fromGuid(uint8_t* hash, const wchar_t* input)
 	{
-		if ( input == NULL ) return false;
+		if ( input == nullptr ) return false;
 
 		switch ( wcslen( input ) )
 		{
@@ -89,11 +80,6 @@ namespace Hashes
 		if ( ! Unhex( input + 34, hash + 15 ) ) return false;
 
 		return true;
-	}
-
-	bool fromGuid(const wchar_t* input, LPVOID hash)
-	{
-		return fromGuid( reinterpret_cast< uint8_t* >( hash ), input );
 	}
 
 	StringType toBase16(const uint8_t* hash, size_t byteCount)

@@ -635,15 +635,15 @@ namespace
 CTigerTree::CTigerTree() :
 	m_nHeight		( 0 )
 ,	m_nActualHeight ( 0 )
-,	m_pNode			( NULL )
+,	m_pNode			( nullptr )
 ,	m_nNodeCount	( 0 )
 ,	m_nNodeBase		( 0 )
 ,	m_nNodePos		( 0 )
 ,	m_nBaseUsed		( 0 )
 ,	m_nBlockCount	( 0 )
 ,	m_nBlockPos		( 0 )
-,	m_pStackBase	( NULL )
-,	m_pStackTop		( NULL )
+,	m_pStackBase	( nullptr )
+,	m_pStackTop		( nullptr )
 {
 	
 }
@@ -730,7 +730,7 @@ void CTigerTree::Clear()
 	delete [] m_pNode;
 
 	m_nHeight		= 0;
-	m_pNode			= NULL;
+	m_pNode			= nullptr;
 	m_nNodeCount	= 0;
 }
 
@@ -800,13 +800,13 @@ uint32_t CTigerTree::GetSerialSize() const
 	return m_nNodeCount * ( TIGER_SIZE + 1 );
 }
 
-BOOL CTigerTree::GetRoot(uint8_t* pHash) const
+bool CTigerTree::GetRoot(uint8_t* pHash) const
 {
 	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
-	if ( m_pNode == NULL )
-		return FALSE;
+	if ( m_pNode == nullptr )
+		return false;
 	std::copy( &m_pNode->value[ 0 ], &m_pNode->value[ 3 ], (uint64_t*)pHash );
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -837,7 +837,7 @@ void CTigerTree::BeginFile(uint32_t nHeight, uint64_t nLength)
 
 	SetupAndAllocate( nHeight, nLength );
 
-	if ( m_pStackBase == NULL ) m_pStackBase = new (std::nothrow) CTigerNode[ STACK_SIZE ];
+	if ( m_pStackBase == nullptr ) m_pStackBase = new (std::nothrow) CTigerNode[ STACK_SIZE ];
 	m_pStackTop	= m_pStackBase;
 	m_nBlockPos = 0;
 }
@@ -879,11 +879,11 @@ void CTigerTree::AddToFile(const void* pInput, uint32_t nLength)
 //////////////////////////////////////////////////////////////////////
 // CTigerTree finish file
 
-BOOL CTigerTree::FinishFile()
+bool CTigerTree::FinishFile()
 {
 	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 
-	if ( m_pStackTop == NULL ) return FALSE;
+	if ( m_pStackTop == nullptr ) return false;
 	if ( m_nBaseUsed == 0 )
 	{
 		Tiger( this, 0, (m_pStackTop++)->value );
@@ -892,12 +892,12 @@ BOOL CTigerTree::FinishFile()
 
 	BlocksToNode();
 
-	if ( m_nNodePos > m_nNodeBase ) return FALSE;
+	if ( m_nNodePos > m_nNodeBase ) return false;
 
 	delete [] m_pStackBase;
 
-	m_pStackBase	= NULL;
-	m_pStackTop		= NULL;
+	m_pStackBase	= nullptr;
+	m_pStackTop		= nullptr;
 
 	CTigerNode* pBase = m_pNode + m_nNodeCount - m_nNodeBase;
 
@@ -910,7 +910,7 @@ BOOL CTigerTree::FinishFile()
 		{
 			if ( pIn[0].bValid && pIn[1].bValid )
 			{
-				Tiger( NULL, TIGER_SIZE * 2, pOut->value, pIn[0].value, pIn[1].value );
+				Tiger( nullptr, TIGER_SIZE * 2, pOut->value, pIn[0].value, pIn[1].value );
 				pOut->bValid = true;
 			}
 			else if ( pIn[0].bValid )
@@ -922,7 +922,7 @@ BOOL CTigerTree::FinishFile()
 		pBase -= nCombine / 2;
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -932,7 +932,7 @@ void CTigerTree::BeginBlockTest()
 {
 	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 
-	if ( m_pStackBase == NULL ) m_pStackBase = new (std::nothrow) CTigerNode[ STACK_SIZE ];
+	if ( m_pStackBase == nullptr ) m_pStackBase = new (std::nothrow) CTigerNode[ STACK_SIZE ];
 	m_pStackTop	= m_pStackBase;
 	m_nBlockPos = 0;
 }
@@ -969,32 +969,32 @@ void CTigerTree::AddToTest(const void* pInput, uint32_t nLength)
 //////////////////////////////////////////////////////////////////////
 // CTigerTree block test finish and compare
 
-BOOL CTigerTree::FinishBlockTest(uint32_t nBlock)
+bool CTigerTree::FinishBlockTest(uint32_t nBlock)
 {
 	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 
-	if ( nBlock >= m_nBaseUsed ) return FALSE;
+	if ( nBlock >= m_nBaseUsed ) return false;
 
 	while ( m_pStackTop - 1 > m_pStackBase ) Collapse();
 
 	CTigerNode* pNode = m_pNode + m_nNodeCount - m_nNodeBase + nBlock;
 
-	if ( pNode->value[ 0 ] != m_pStackBase->value[ 0 ] ) return FALSE;
-	if ( pNode->value[ 1 ] != m_pStackBase->value[ 1 ] ) return FALSE;
-	if ( pNode->value[ 2 ] != m_pStackBase->value[ 2 ] ) return FALSE;
+	if ( pNode->value[ 0 ] != m_pStackBase->value[ 0 ] ) return false;
+	if ( pNode->value[ 1 ] != m_pStackBase->value[ 1 ] ) return false;
+	if ( pNode->value[ 2 ] != m_pStackBase->value[ 2 ] ) return false;
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CTigerTree breadth-first serialize
 
-BOOL CTigerTree::ToBytes(uint8_t** ppOutput, uint32_t* pnOutput, uint32_t nHeight) const
+bool CTigerTree::ToBytes(uint8_t** ppOutput, uint32_t* pnOutput, uint32_t nHeight) const
 {
 	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 
-	if ( m_pNode == NULL )
-		return FALSE;
+	if ( m_pNode == nullptr )
+		return false;
 
 	if ( nHeight < 1 || nHeight > m_nHeight ) nHeight = m_nHeight;
 
@@ -1004,7 +1004,7 @@ BOOL CTigerTree::ToBytes(uint8_t** ppOutput, uint32_t* pnOutput, uint32_t nHeigh
 	*pnOutput	= nNodeCount * TIGER_SIZE;
 	uint8_t* pOut = *ppOutput	= (uint8_t*)std::malloc( *pnOutput );
 	if ( ! *ppOutput )
-		return FALSE;
+		return false;
 
 	CTigerNode* pNode = m_pNode;
 	for ( uint32_t nNode = 0 ; nNode < nNodeCount ; nNode++, pNode++ )
@@ -1020,20 +1020,20 @@ BOOL CTigerTree::ToBytes(uint8_t** ppOutput, uint32_t* pnOutput, uint32_t nHeigh
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CTigerTree::ToBytesLevel1(uint8_t** ppOutput, uint32_t* pnOutput) const
+bool CTigerTree::ToBytesLevel1(uint8_t** ppOutput, uint32_t* pnOutput) const
 {
 	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 
-	if ( m_pNode == NULL )
-		return FALSE;
+	if ( m_pNode == nullptr )
+		return false;
 
 	*pnOutput	= m_nBaseUsed * TIGER_SIZE;
 	uint8_t* pOut = *ppOutput	= (uint8_t*)std::malloc( *pnOutput );
 	if ( ! *ppOutput )
-		return FALSE;
+		return false;
 
 	CTigerNode* pNode = m_pNode + m_nNodeCount - m_nNodeBase;
 
@@ -1050,13 +1050,13 @@ BOOL CTigerTree::ToBytesLevel1(uint8_t** ppOutput, uint32_t* pnOutput) const
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CTigerTree breadth-first serialize
 
-BOOL CTigerTree::FromBytes(const uint8_t* pInput, uint32_t nInput, uint32_t nHeight, uint64_t nLength)
+bool CTigerTree::FromBytes(const uint8_t* pInput, uint32_t nInput, uint32_t nHeight, uint64_t nLength)
 {
 	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 
@@ -1108,7 +1108,7 @@ BOOL CTigerTree::FromBytes(const uint8_t* pInput, uint32_t nInput, uint32_t nHei
 	if ( m_nHeight == 0 || m_nHeight > nHeight )
 	{
 		Clear();
-		return FALSE;
+		return false;
 	}
 
 	SetupParameters( nLength );
@@ -1116,13 +1116,13 @@ BOOL CTigerTree::FromBytes(const uint8_t* pInput, uint32_t nInput, uint32_t nHei
 	if ( ! CheckIntegrity() )
 	{
 		Clear();
-		return FALSE;
+		return false;
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CTigerTree::FromBytesLevel1(const uint8_t* pInput, uint32_t nInput, uint64_t nLength)
+bool CTigerTree::FromBytesLevel1(const uint8_t* pInput, uint32_t nInput, uint64_t nLength)
 {
 	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 
@@ -1131,7 +1131,7 @@ BOOL CTigerTree::FromBytesLevel1(const uint8_t* pInput, uint32_t nInput, uint64_
 	{
 		// Not a full level
 		Clear();
-		return FALSE;
+		return false;
 	}
 	uint32_t nCountHeight = 1;
 	for ( uint32_t nStep = 1 ; nStep < nCount ; nStep *= 2 ) nCountHeight++;
@@ -1144,7 +1144,7 @@ BOOL CTigerTree::FromBytesLevel1(const uint8_t* pInput, uint32_t nInput, uint64_
 	{
 		// Not a first level
 		Clear();
-		return FALSE;
+		return false;
 	}
 
 	for ( uint32_t i = 0; i < m_nBaseUsed; ++i, ++pBase )
@@ -1156,20 +1156,20 @@ BOOL CTigerTree::FromBytesLevel1(const uint8_t* pInput, uint32_t nInput, uint64_
 	if ( ! CheckIntegrity() )
 	{
 		Clear();
-		return FALSE;
+		return false;
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CTigerTree integrity check
 
-BOOL CTigerTree::CheckIntegrity() const
+bool CTigerTree::CheckIntegrity() const
 {
 	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 
-	if ( m_pNode == NULL ) return FALSE;
+	if ( m_pNode == nullptr ) return false;
 
 	assert( m_nNodeBase == ( m_nNodeCount + 1 ) / 2 );
 	CTigerNode* pBase = m_pNode + m_nNodeCount - m_nNodeBase;
@@ -1184,7 +1184,7 @@ BOOL CTigerTree::CheckIntegrity() const
 			if ( pIn[0].bValid && pIn[1].bValid )
 			{
 				TIGEROOT pTemp;
-				Tiger( NULL, TIGER_SIZE * 2, pTemp.w, pIn[0].value, pIn[1].value );
+				Tiger( nullptr, TIGER_SIZE * 2, pTemp.w, pIn[0].value, pIn[1].value );
 				
 				if ( ! pOut->bValid )
 				{
@@ -1192,7 +1192,7 @@ BOOL CTigerTree::CheckIntegrity() const
 					pOut->bValid = true;
 				}
 				else if ( memcmp( pTemp.w, pOut->value, TIGER_SIZE ) )
-					return FALSE;
+					return false;
 			}
 			else if ( pIn[0].bValid )
 			{
@@ -1202,7 +1202,7 @@ BOOL CTigerTree::CheckIntegrity() const
 					pOut->bValid = true;
 				}
 				else if ( memcmp( pIn[0].value, pOut->value, TIGER_SIZE ) )
-					return FALSE;
+					return false;
 			}
 			else
 			{
@@ -1211,13 +1211,13 @@ BOOL CTigerTree::CheckIntegrity() const
 		}
 
 		if ( nCombine == 2 && ! pOut->bValid )
-			return FALSE;
+			return false;
 
 		nCombine /= 2;
 		pBase -= nCombine;
 	}
 
-	return TRUE;
+	return true;
 }
 
 uint32_t CTigerTree::GetColor(uint32_t nBlock) const
@@ -1228,7 +1228,7 @@ uint32_t CTigerTree::GetColor(uint32_t nBlock) const
 
 uint32_t CTigerTree::FindBlockCopy(uint32_t nBlock) const
 {
-	if ( nBlock >= m_nBaseUsed ) return FALSE;
+	if ( nBlock >= m_nBaseUsed ) return false;
 
 	CTigerNode* pBase = m_pNode + m_nNodeCount - m_nNodeBase + nBlock;
 
@@ -1247,7 +1247,7 @@ uint32_t CTigerTree::FindBlockCopy(uint32_t nBlock) const
 	return UINT_MAX;
 }
 
-BOOL CTigerTree::IsZeroBlock(uint32_t nBlock) const
+bool CTigerTree::IsZeroBlock(uint32_t nBlock) const
 {
 	static const uint64_t ZeroHash[37][3] =
 	{
@@ -1329,21 +1329,21 @@ BOOL CTigerTree::IsZeroBlock(uint32_t nBlock) const
 
 	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
 	
-	if ( nBlock >= m_nBaseUsed ) return FALSE;
-	if ( m_nActualHeight < m_nHeight ) return FALSE;
+	if ( nBlock >= m_nBaseUsed ) return false;
+	if ( m_nActualHeight < m_nHeight ) return false;
 
 	uint32_t nBlockHeight = m_nActualHeight - m_nHeight;
 
-	if ( nBlockHeight > 36 ) return FALSE;
+	if ( nBlockHeight > 36 ) return false;
 
 	CTigerNode* pBase = m_pNode + m_nNodeCount - m_nNodeBase + nBlock;
 	return memcmp( ZeroHash[ nBlockHeight ], pBase->value, sizeof( pBase->value ) ) == 0;
 }
 
-BOOL CTigerTree::IsAvailable() const
+bool CTigerTree::IsAvailable() const
 {
 	std::lock_guard< std::recursive_mutex > oLock( m_pSection );
-	return ( m_pNode != NULL );
+	return ( m_pNode != nullptr );
 }
 
 uint32_t CTigerTree::GetHeight() const
@@ -1379,7 +1379,7 @@ void CTigerTree::Tiger(const void* pInput, uint64_t nInput, uint64_t* pOutput, u
 	pOutput[1] = 0xFEDCBA9876543210;
 	pOutput[2] = 0xF096A5B4C3B2E187;
 
-	if ( pInput != NULL )
+	if ( pInput != nullptr )
 	{
 		if ( nInput < 63 )
 		{
@@ -1405,7 +1405,7 @@ void CTigerTree::Tiger(const void* pInput, uint64_t nInput, uint64_t* pOutput, u
 		}
 		nInput++;
 	}
-	else if ( pInput1 != NULL && pInput2 != NULL )
+	else if ( pInput1 != nullptr && pInput2 != nullptr )
 	{
 		pTemp[0] = 0x01;
 		std::memcpy( pTemp + 1, pInput1, TIGER_SIZE );
@@ -1437,7 +1437,7 @@ void CTigerTree::Tiger(const void* pInput, uint64_t nInput, uint64_t* pOutput, u
 
 void CTigerTree::Collapse()
 {
-	Tiger( NULL, TIGER_SIZE * 2, m_pStackTop->value, m_pStackTop[-2].value, m_pStackTop[-1].value );
+	Tiger( nullptr, TIGER_SIZE * 2, m_pStackTop->value, m_pStackTop[-2].value, m_pStackTop[-1].value );
 
 	m_pStackTop -= 2;
 	m_pStackTop[0] = m_pStackTop[2];

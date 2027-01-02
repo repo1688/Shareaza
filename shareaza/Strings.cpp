@@ -5,7 +5,7 @@
 std::vector< std::wstring > SplitTokens(const std::wstring& sText, const wchar_t* pszDelims)
 {
 	std::vector< std::wstring > pTokens;
-	if ( pszDelims == NULL || pszDelims[ 0 ] == L'\0' )
+	if ( pszDelims == nullptr || pszDelims[ 0 ] == L'\0' )
 	{
 		if ( ! sText.empty() )
 			pTokens.push_back( sText );
@@ -242,7 +242,7 @@ std::wstring URLEncode(const wchar_t* pszInputT)
 	std::wstring strOutput;
 
 	// If the input character pointer points to null or points to the null terminator, just return the blank output string
-	if ( pszInputT == NULL || *pszInputT == 0 ) return strOutput;
+	if ( pszInputT == nullptr || *pszInputT == 0 ) return strOutput;
 
 	const std::string sUTF8 = RazaUtf16ToUtf8( pszInputT, -1 );
 	const int32_t nUTF8 = static_cast< int32_t >( sUTF8.size() + 1 );
@@ -256,7 +256,7 @@ std::wstring URLEncode(const wchar_t* pszInputT)
 	for ( ; *pszInput ; pszInput++ )
 	{
 		// If the character code is 32 or less, more than 127, or in the unsafe list
-		if ( *pszInput <= 32 || *pszInput > 127 || strchr( pszUnsafe, *pszInput ) != NULL )
+		if ( *pszInput <= 32 || *pszInput > 127 || strchr( pszUnsafe, *pszInput ) != nullptr )
 		{
 			// Write a three letter code for it like %20 in the output text
 			*pszOutput++ = L'%';
@@ -491,13 +491,13 @@ const wchar_t* StrIStr(const wchar_t* pszString, const wchar_t* pszSubString)
 {
 	// Return null if string or substring is empty
 	if ( !*pszString || !*pszSubString )
-		return NULL;
+		return nullptr;
 
 	// Return if string is too small to hold the substring
 	size_t nString( wcslen( pszString ) );
 	size_t nSubString( wcslen( pszSubString ) );
 	if ( nString < nSubString )
-		return NULL;
+		return nullptr;
 
 	// Get the first character from the substring and lowercase it
 	const wchar_t cFirstPatternChar = ToLower( *pszSubString );
@@ -534,12 +534,12 @@ const wchar_t* StrIStr(const wchar_t* pszString, const wchar_t* pszSubString)
 	}
 
 	// No match found, return a null pointer
-	return NULL;
+	return nullptr;
 }
 
 const wchar_t* StrNIStr(const wchar_t* pszString, const wchar_t* pszSubString, size_t nlen)
 {
-	if ( ! *pszString || ! *pszSubString || ! nlen ) return NULL;
+	if ( ! *pszString || ! *pszSubString || ! nlen ) return nullptr;
 
 	const wchar_t cFirstPatternChar = ToLower( *pszSubString );
 
@@ -549,7 +549,7 @@ const wchar_t* StrNIStr(const wchar_t* pszString, const wchar_t* pszSubString, s
 			!= cFirstPatternChar ) ++pszString;
 
 		if ( !*pszString )
-			return NULL;
+			return nullptr;
 
 		uint32_t i = 0;
 		while ( ++i < nlen )
@@ -561,7 +561,7 @@ const wchar_t* StrNIStr(const wchar_t* pszString, const wchar_t* pszSubString, s
 			}
 			else
 			{
-				return NULL;
+				return nullptr;
 			}
 		}
 
@@ -589,7 +589,7 @@ bool atoin(const char* pszString, size_t nLen, int64_t& nNum)
 }
 
 // Split string using delimiter to string vector（原 CStringArray → std::vector<std::wstring>）
-void Split(const std::wstring& strSource, wchar_t cDelimiter, std::vector<std::wstring>& pAddIt, BOOL bAddFirstEmpty)
+void Split(const std::wstring& strSource, wchar_t cDelimiter, std::vector<std::wstring>& pAddIt, bool bAddFirstEmpty)
 {
 	for ( const wchar_t* start = strSource.c_str(); *start; start++ )
 	{
@@ -606,7 +606,7 @@ void Split(const std::wstring& strSource, wchar_t cDelimiter, std::vector<std::w
 	}
 }
 
-BOOL StartsWith(const std::wstring& sInput, const wchar_t* pszText, size_t nLen)
+bool StartsWith(const std::wstring& sInput, const wchar_t* pszText, size_t nLen)
 {
 	return ( (size_t)sInput.length() >= nLen ) &&
 		! RazaStrNICmp( sInput.c_str(), pszText, nLen );
@@ -688,9 +688,9 @@ std::wstring LoadFile(const wchar_t* pszPath)
 	return strXML;
 }
 
-BOOL ReplaceNoCase(std::wstring& sInStr, const wchar_t* pszOldStr, const wchar_t* pszNewStr)
+bool ReplaceNoCase(std::wstring& sInStr, const wchar_t* pszOldStr, const wchar_t* pszNewStr)
 {
-	BOOL bModified = FALSE;
+	bool bModified = false;
 	uint32_t nInLength = sInStr.length();
 	const wchar_t* pszInStr = sInStr.c_str();
 
@@ -710,7 +710,7 @@ BOOL ReplaceNoCase(std::wstring& sInStr, const wchar_t* pszOldStr, const wchar_t
 			}
 			nPos += nOffset;
 			result.append( pszNewStr );
-			bModified = TRUE;
+			bModified = true;
 		}
 		else
 		{
@@ -725,23 +725,23 @@ fail:
 	return bModified;
 }
 
-BOOL IPv6FromString(std::wstring sIPv6, in6_addr* pAddress)
+bool IPv6FromString(std::wstring sIPv6, in6_addr* pAddress)
 {
 	sockaddr_in6 nHost = { AF_INET6 };
 	if ( IPv6FromString( sIPv6, &nHost ) )
 	{
 		*pAddress = nHost.sin6_addr;
-		return TRUE;
+		return true;
 	}
-	return FALSE;
+	return false;
 }
 
-BOOL IPv6FromString(std::wstring sIPv6, sockaddr_in6* pAddress)
+bool IPv6FromString(std::wstring sIPv6, sockaddr_in6* pAddress)
 {
 	std::string sUtf8 = RazaUtf16ToUtf8( sIPv6.c_str() );
 	if ( sUtf8.size() >= 2 && sUtf8.front() == '[' && sUtf8.back() == ']' )
 		sUtf8 = sUtf8.substr( 1, sUtf8.size() - 2 );
-	return uv_ip6_addr( sUtf8.c_str(), 0, pAddress ) == 0 ? TRUE : FALSE;
+	return uv_ip6_addr( sUtf8.c_str(), 0, pAddress ) == 0 ? true : false;
 }
 
 std::wstring IPv4Or6ToString(in_addr* pIPv4, in6_addr* pIPv6)
@@ -815,7 +815,7 @@ std::wstring MakeKeywords(const std::wstring& strPhrase, bool bExpression)
 	ScriptType boundary[ 2 ] = { sNone, sNone };
 	int32_t nPos = 0;
 	int32_t nPrevWord = 0;
-	BOOL bNegative = FALSE;
+	bool bNegative = false;
 
 	for ( ; *pszPtr ; nPos++, pszPtr++ )
 	{
@@ -845,9 +845,9 @@ std::wstring MakeKeywords(const std::wstring& strPhrase, bool bExpression)
 			bExpression && ( *pszPtr == L'-' || *pszPtr == L'"' );
 
 		if ( !( boundary[ 0 ] & sRegular ) && *pszPtr == L'-' )
-			bNegative = TRUE;
+			bNegative = true;
 		else if ( *pszPtr == L' ' )
-			bNegative = FALSE;
+			bNegative = false;
 
 		int32_t nDistance = !bCharacter ? 1 : 0;
 
@@ -931,15 +931,15 @@ void BuildWordTable(const wchar_t* pszWord, WordTable& oWords, WordTable& oNegWo
 	oNegWords.clear();
 
 	const wchar_t* pszPtr	= pszWord;
-	BOOL bQuote		= FALSE;
-	BOOL bNegate	= FALSE;
-	BOOL bSpace		= TRUE;
+	bool bQuote		= false;
+	bool bNegate	= false;
+	bool bSpace		= true;
 
 	for ( ; *pszPtr ; pszPtr++ )
 	{
 		if ( IsCharacter( *pszPtr ) )
 		{
-			bSpace = FALSE;
+			bSpace = false;
 		}
 		else
 		{
@@ -963,19 +963,19 @@ void BuildWordTable(const wchar_t* pszWord, WordTable& oWords, WordTable& oNegWo
 			if ( *pszPtr == '\"' )
 			{
 				bQuote = ! bQuote;
-				bSpace = TRUE;
+				bSpace = true;
 			}
 			else if ( *pszPtr == '-' && pszPtr[1] != ' ' && bSpace && ! bQuote )
 			{
-				bNegate = TRUE;
-				bSpace = FALSE;
+				bNegate = true;
+				bSpace = false;
 			}
 			else
 			{
 				bSpace = ( *pszPtr == ' ' );
 			}
 
-			if ( bNegate && ! bQuote && *pszPtr != '-' ) bNegate = FALSE;
+			if ( bNegate && ! bQuote && *pszPtr != '-' ) bNegate = false;
 		}
 	}
 

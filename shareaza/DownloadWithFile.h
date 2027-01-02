@@ -23,34 +23,34 @@ private:
 // Operations
 public:
 	virtual float		GetProgress() const;
-	QWORD				GetVolumeComplete() const;
-	QWORD				GetVolumeRemaining() const;
+	uint64_t				GetVolumeComplete() const;
+	uint64_t				GetVolumeRemaining() const;
 	uint32_t				GetTimeRemaining() const;
 	std::wstring				GetDisplayName() const;
-	BOOL				IsValid() const;
-	BOOL				IsFileOpen() const;
-	BOOL				IsComplete() const;
-	BOOL				IsRemaining() const;
-	BOOL				IsPositionEmpty(QWORD nOffset);
-	BOOL				ClipUploadRange(QWORD nOffset, QWORD& nLength) const;
-	BOOL				GetRandomRange(QWORD& nOffset, QWORD& nLength) const;
+	bool				IsValid() const;
+	bool				IsFileOpen() const;
+	bool				IsComplete() const;
+	bool				IsRemaining() const;
+	bool				IsPositionEmpty(uint64_t nOffset);
+	bool				ClipUploadRange(uint64_t nOffset, uint64_t& nLength) const;
+	bool				GetRandomRange(uint64_t& nOffset, uint64_t& nLength) const;
 	bool				GetAvailableRanges( std::wstring& strRanges ) const;
-	virtual BOOL		SubmitData(QWORD nOffset, uint8_t* pData, QWORD nLength);
-	BOOL				SetSize(QWORD nSize);
-	BOOL				MakeComplete();
-	QWORD				InvalidateFileRange(QWORD nOffset, QWORD nLength);
+	virtual bool		SubmitData(uint64_t nOffset, uint8_t* pData, uint64_t nLength);
+	bool				SetSize(uint64_t nSize);
+	bool				MakeComplete();
+	uint64_t				InvalidateFileRange(uint64_t nOffset, uint64_t nLength);
 	// Get list of all fragments which must be downloaded
 	Fragments::List		GetFullFragmentList() const;
 	// Get list of empty fragments
 	Fragments::List		GetEmptyFragmentList() const;
 	CFragmentedFile*	GetFile();
-	BOOL				FindByPath(const std::wstring& sPath) const;
+	bool				FindByPath(const std::wstring& sPath) const;
 	uint32_t				GetFileCount() const;
-	QWORD				GetOffset(uint32_t nIndex) const;
-	QWORD				GetLength(uint32_t nIndex) const;
+	uint64_t				GetOffset(uint32_t nIndex) const;
+	uint64_t				GetLength(uint32_t nIndex) const;
 	std::wstring				GetPath(uint32_t nIndex) const;
 	std::wstring				GetName(uint32_t nIndex) const;
-	QWORD				GetCompleted(uint32_t nIndex) const;
+	uint64_t				GetCompleted(uint32_t nIndex) const;
 	int32_t					SelectFile(std::unique_lock< std::recursive_timed_mutex >* pLock) const;
 	uint32_t				GetFileError() const;
 	const std::wstring&		GetFileErrorString() const;
@@ -58,12 +58,12 @@ public:
 	void				ClearFileError();
 	// Set download new (and safe) name
 	virtual bool		Rename(const std::wstring& strName);
-	uint32_t				MoveFile(const wchar_t* pszDestination, RazaProgressRoutine lpProgressRoutine = NULL, CDownloadTask* pTask = NULL);
+	uint32_t				MoveFile(const wchar_t* pszDestination, RazaProgressRoutine lpProgressRoutine = nullptr, CDownloadTask* pTask = nullptr);
 
 protected:
 	// Open files of this download
-	BOOL				Open(const CShareazaFile* pFile);
-	BOOL				Open(const CBTInfo& pBTInfo);
+	bool				Open(const CShareazaFile* pFile);
+	bool				Open(const CBTInfo& pBTInfo);
 	// Close files of this download
 	void				CloseFile();
 	// Close files of this download, clear its list but save all other data
@@ -72,11 +72,11 @@ protected:
 	// Delete files of this download
 	void				DeleteFile();
 	// Flush unsaved data to disk
-	BOOL				FlushFile();
-	BOOL				ReadFile(QWORD nOffset, LPVOID pData, QWORD nLength, QWORD* pnRead = NULL);
-	BOOL				WriteFile(QWORD nOffset, LPCVOID pData, QWORD nLength, QWORD* pnWritten = NULL);
+	bool				FlushFile();
+	bool				ReadFile(uint64_t nOffset, void * pData, uint64_t nLength, uint64_t* pnRead = nullptr);
+	bool				WriteFile(uint64_t nOffset, const void * pData, uint64_t nLength, uint64_t* pnWritten = nullptr);
 	// File was hashed and verified in the Library
-	virtual BOOL		OnVerify(const CLibraryFile* pFile, TRISTATE bVerified);
+	virtual bool		OnVerify(const CLibraryFile* pFile, TRISTATE bVerified);
 
 	// Not supported
 //	BOOL				AppendMetadata();

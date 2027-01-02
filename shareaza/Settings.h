@@ -386,38 +386,38 @@ public:
 	public:
 		inline Item(const wchar_t* szSection, const wchar_t* szName, bool* const pBool, const bool bDefault,
 			const bool bHidden = false) throw() :
-			m_szSection( szSection ), m_szName( szName ), m_pBool( pBool ), m_pDword( NULL ),
-			m_pString( NULL ), m_pSet( NULL ), m_BoolDefault( bDefault ), m_DwordDefault( 0 ),
-			m_StringDefault( NULL ), m_nScale( 1 ), m_nMin( 0 ), m_nMax( 1 ),
-			m_szSuffix( NULL ), m_bHidden( bHidden )
+			m_szSection( szSection ), m_szName( szName ), m_pBool( pBool ), m_pDword( nullptr ),
+			m_pString( nullptr ), m_pSet( nullptr ), m_BoolDefault( bDefault ), m_DwordDefault( 0 ),
+			m_StringDefault( nullptr ), m_nScale( 1 ), m_nMin( 0 ), m_nMax( 1 ),
+			m_szSuffix( nullptr ), m_bHidden( bHidden )
 		{
 		}
 
 		inline Item(const wchar_t* szSection, const wchar_t* szName, uint32_t* const pDword, const uint32_t nDefault,
 			const uint32_t nScale = 0, const uint32_t nMin = 0, const uint32_t nMax = 0,
-			const wchar_t* szSuffix = NULL, const bool bHidden = false) throw() :
-			m_szSection( szSection ), m_szName( szName ), m_pBool( NULL ), m_pDword( pDword ),
-			m_pString( NULL ), m_pSet( NULL ), m_BoolDefault( false ), m_DwordDefault( nDefault ),
-			m_StringDefault( NULL ), m_nScale( nScale ), m_nMin( nMin ), m_nMax( nMax ),
+			const wchar_t* szSuffix = nullptr, const bool bHidden = false) throw() :
+			m_szSection( szSection ), m_szName( szName ), m_pBool( nullptr ), m_pDword( pDword ),
+			m_pString( nullptr ), m_pSet( nullptr ), m_BoolDefault( false ), m_DwordDefault( nDefault ),
+			m_StringDefault( nullptr ), m_nScale( nScale ), m_nMin( nMin ), m_nMax( nMax ),
 			m_szSuffix( szSuffix ), m_bHidden( bHidden )
 		{
 		}
 
 		inline Item(const wchar_t* szSection, const wchar_t* szName, std::wstring* const pString,
-			const wchar_t* szDefault = NULL, const bool bHidden = false) throw() :
-			m_szSection( szSection ), m_szName( szName ), m_pBool( NULL ), m_pDword( NULL ),
-			m_pString( pString ), m_pSet( NULL ), m_BoolDefault( false ), m_DwordDefault( 0 ),
+			const wchar_t* szDefault = nullptr, const bool bHidden = false) throw() :
+			m_szSection( szSection ), m_szName( szName ), m_pBool( nullptr ), m_pDword( nullptr ),
+			m_pString( pString ), m_pSet( nullptr ), m_BoolDefault( false ), m_DwordDefault( 0 ),
 			m_StringDefault( szDefault ), m_nScale( 0 ), m_nMin( 0 ), m_nMax( 0 ),
-			m_szSuffix( NULL ), m_bHidden( bHidden )
+			m_szSuffix( nullptr ), m_bHidden( bHidden )
 		{
 		}
 
 		inline Item(const wchar_t* szSection, const wchar_t* szName, string_set* const pSet,
 			const wchar_t* szDefault, const bool bHidden = false) throw() :
-			m_szSection( szSection ), m_szName( szName ), m_pBool( NULL ), m_pDword( NULL ),
-			m_pString( NULL ), m_pSet( pSet ), m_BoolDefault( false ), m_DwordDefault( 0 ),
+			m_szSection( szSection ), m_szName( szName ), m_pBool( nullptr ), m_pDword( nullptr ),
+			m_pString( nullptr ), m_pSet( pSet ), m_BoolDefault( false ), m_DwordDefault( 0 ),
 			m_StringDefault( szDefault ), m_nScale( 0 ), m_nMin( 0 ), m_nMax( 0 ),
-			m_szSuffix( NULL ), m_bHidden( bHidden )
+			m_szSuffix( nullptr ), m_bHidden( bHidden )
 		{
 		}
 
@@ -450,8 +450,8 @@ protected:
 public:
 	void	Load();
 	void	Save();
-	const std::wstring	SmartSpeed(QWORD nVolume, int32_t nVolumeUnits = Bytes, bool bTruncate = false) const;
-	const std::wstring	SmartVolume(QWORD nVolume, int32_t nVolumeUnits = Bytes, bool bTruncate = false) const;
+	const std::wstring	SmartSpeed(uint64_t nVolume, int32_t nVolumeUnits = Bytes, bool bTruncate = false) const;
+	const std::wstring	SmartVolume(uint64_t nVolume, int32_t nVolumeUnits = Bytes, bool bTruncate = false) const;
 	uint32_t	GetOutgoingBandwidth() const;
 	static void LoadSet(string_set* pSet, const wchar_t* pszString);
 	static std::wstring SaveSet(const string_set* pSet);
@@ -462,12 +462,12 @@ protected:
 		m_pItems.push_back( new Item( szSection, szName, pBool, bDefault, bHidden ) );
 	}
 	inline void Add(const wchar_t* szSection, const wchar_t* szName, uint32_t* const pDword, const uint32_t nDefault,
-		uint32_t nScale = 0, uint32_t nMin = 0, uint32_t nMax = 0, const wchar_t* szSuffix = NULL, const bool bHidden = false) throw()
+		uint32_t nScale = 0, uint32_t nMin = 0, uint32_t nMax = 0, const wchar_t* szSuffix = nullptr, const bool bHidden = false) throw()
 	{
 		m_pItems.push_back( new Item( szSection, szName, pDword, nDefault, nScale, nMin, nMax, szSuffix, bHidden ) );
 	}
 	inline void Add(const wchar_t* szSection, const wchar_t* szName, std::wstring* const pString,
-		const wchar_t* szDefault = NULL, const bool bHidden = false) throw()
+		const wchar_t* szDefault = nullptr, const bool bHidden = false) throw()
 	{
 		m_pItems.push_back( new Item( szSection, szName, pString, szDefault, bHidden ) );
 	}

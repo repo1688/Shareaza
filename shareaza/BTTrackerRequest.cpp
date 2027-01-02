@@ -13,7 +13,7 @@
 
 static const wchar_t* szEvents[] =
 {
-	NULL,									// BTE_TRACKER_UPDATE
+	nullptr,									// BTE_TRACKER_UPDATE
 	L"completed",						// BTE_TRACKER_COMPLETED
 	L"started",							// BTE_TRACKER_STARTED
 	L"stopped"							// BTE_TRACKER_STOPPED
@@ -64,7 +64,7 @@ void CBTTrackerPacket::Reset()
 	m_nConnectionID		= 0;
 }
 
-CBTTrackerPacket* CBTTrackerPacket::New(uint32_t nAction, uint32_t nTransactionID, QWORD nConnectionID, const uint8_t* pBuffer, uint32_t nLength)
+CBTTrackerPacket* CBTTrackerPacket::New(uint32_t nAction, uint32_t nTransactionID, uint64_t nConnectionID, const uint8_t* pBuffer, uint32_t nLength)
 {
 	CBTTrackerPacket* pPacket = (CBTTrackerPacket*)POOL.New();
 	if ( pPacket )
@@ -78,7 +78,7 @@ CBTTrackerPacket* CBTTrackerPacket::New(uint32_t nAction, uint32_t nTransactionI
 			if ( ! pPacket->Write( pBuffer, nLength ) )
 			{
 				pPacket->Release();
-				return NULL;
+				return nullptr;
 			}
 		}
 	}
@@ -93,14 +93,14 @@ CBTTrackerPacket* CBTTrackerPacket::New(const uint8_t* pBuffer, uint32_t nLength
 	if ( nAction > BTA_TRACKER_ERROR || nLength < nMinResponseSize[ nAction ] )
 	{
 		// Unknown or too short packet
-		return NULL;
+		return nullptr;
 	}
 
 	uint32_t nTransactionID = ntohl( ((uint32_t*)pBuffer)[ 1 ] );
 	if ( ! TrackerRequests.Check( nTransactionID ) )
 	{
 		// Unknown transaction ID
-		return NULL;
+		return nullptr;
 	}
 
 	CBTTrackerPacket* pPacket = (CBTTrackerPacket*)POOL.New();
@@ -113,7 +113,7 @@ CBTTrackerPacket* CBTTrackerPacket::New(const uint8_t* pBuffer, uint32_t nLength
 			if ( ! pPacket->Write( pBuffer + 8, nLength - 8 ) )
 			{
 				pPacket->Release();
-				return NULL;
+				return nullptr;
 			}
 		}
 	}
@@ -191,14 +191,14 @@ std::wstring CBTTrackerPacket::ToASCII() const
 	return strHeader + CPacket::ToASCII();
 }
 
-BOOL CBTTrackerPacket::OnPacket(const sockaddr_in* pHost)
+bool CBTTrackerPacket::OnPacket(const sockaddr_in* pHost)
 {
-	SmartDump( pHost, TRUE, FALSE );
+	SmartDump( pHost, true, false );
 
 	CBTTrackerRequest* pRequest = TrackerRequests.Lookup( m_nTransactionID );
 	if ( pRequest )
 	{
-		BOOL bResult = FALSE;
+		bool bResult = false;
 		switch ( m_nAction )
 		{
 		case BTA_TRACKER_CONNECT:
@@ -218,13 +218,13 @@ BOOL CBTTrackerPacket::OnPacket(const sockaddr_in* pHost)
 			break;
 
 		default:
-			assert( FALSE );
+			assert( false );
 		}
 		pRequest->Release();
 		return bResult;
 	}
 
-	return FALSE;
+	return false;
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -239,7 +239,7 @@ CBTTrackerRequest::CBTTrackerRequest(CDownload* pDownload, BTTrackerEvent nEvent
 	, m_nTorrentUploaded	( pDownload->m_nTorrentUploaded )
 	, m_nTorrentLeft		( pDownload->GetVolumeRemaining() )
 	, m_pDownload			( pDownload )
-	, m_pRequest			( NULL )
+	, m_pRequest			( nullptr )
 	, m_sName				( pDownload->GetDisplayName() )
 	, m_sAddress			( pDownload->m_pTorrent.GetTrackerAddress() )
 	, m_nEvent				( nEvent )
@@ -365,14 +365,14 @@ CBTTrackerRequest::~CBTTrackerRequest()
 	TrackerRequests.Remove( m_nTransactionID );
 }
 
-ULONG CBTTrackerRequest::AddRef()
+uint32_t CBTTrackerRequest::AddRef()
 {
-	return (ULONG)( m_dwRef.fetch_add( 1, std::memory_order_relaxed ) + 1 );
+	return (uint32_t)( m_dwRef.fetch_add( 1, std::memory_order_relaxed ) + 1 );
 }
 
-ULONG CBTTrackerRequest::Release()
+uint32_t CBTTrackerRequest::Release()
 {
-	ULONG ref_count = (ULONG)( m_dwRef.fetch_sub( 1, std::memory_order_acq_rel ) - 1 );
+	uint32_t ref_count = (uint32_t)( m_dwRef.fetch_sub( 1, std::memory_order_acq_rel ) - 1 );
 	if ( ref_count )
 		return ref_count;
 	delete this;
@@ -446,7 +446,7 @@ std::wstring CBTTrackerRequest::Escape(const Hashes::BtGuid& oGUID)
 
 void CBTTrackerRequest::Cancel()
 {
-	m_pOnTrackerEvent = NULL; // Disable notification
+	m_pOnTrackerEvent = nullptr; // Disable notification
 
 	Exit();
 
@@ -519,13 +519,13 @@ void CBTTrackerRequest::ProcessHTTP()
 
 	const CBuffer* pBuffer = m_pRequest->GetResponseBuffer();
 
-	if ( pBuffer == NULL )
+	if ( pBuffer == nullptr )
 	{
 		OnTrackerEvent( false, L"Unable to communicate with tracker" );
 		return;
 	}
 
-	if ( pBuffer->m_pBuffer == NULL )
+	if ( pBuffer->m_pBuffer == nullptr )
 	{
 		OnTrackerEvent( false, L"Error parsing BitTorrent tracker response." );
 		return;
@@ -700,7 +700,7 @@ void CBTTrackerRequest::Process(const CBENode* pRoot)
 
 void CBTTrackerRequest::ProcessUDP()
 {
-	if ( ! Network.Resolve( m_sURL.c_str(), 80, &m_pHost, TRUE ) )
+	if ( ! Network.Resolve( m_sURL.c_str(), 80, &m_pHost, true ) )
 	{
 		// Bad tracker name
 		OnTrackerEvent( false, L"Unable to communicate with tracker" );
@@ -722,7 +722,7 @@ void CBTTrackerRequest::ProcessUDP()
 	}
 }
 
-BOOL CBTTrackerRequest::OnConnect(CBTTrackerPacket* pPacket)
+bool CBTTrackerRequest::OnConnect(CBTTrackerPacket* pPacket)
 {
 	// Assume UDP is stable
 	Datagrams.SetStable();
@@ -773,10 +773,10 @@ BOOL CBTTrackerRequest::OnConnect(CBTTrackerPacket* pPacket)
 		Cancel();
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CBTTrackerRequest::OnAnnounce(CBTTrackerPacket* pPacket)
+bool CBTTrackerRequest::OnAnnounce(CBTTrackerPacket* pPacket)
 {
 	m_nInterval = pPacket->ReadLongBE();
 	m_nIncomplete = pPacket->ReadLongBE();
@@ -795,10 +795,10 @@ BOOL CBTTrackerRequest::OnAnnounce(CBTTrackerPacket* pPacket)
 	OnTrackerEvent( true, strError.c_str() );
 	Cancel();
 
-	return TRUE;
+	return true;
 }
 
-BOOL CBTTrackerRequest::OnScrape(CBTTrackerPacket* pPacket)
+bool CBTTrackerRequest::OnScrape(CBTTrackerPacket* pPacket)
 {
 	// Assume only one scrape
 	if ( pPacket->GetRemaining() >= sizeof( bt_scrape_t ) )
@@ -813,10 +813,10 @@ BOOL CBTTrackerRequest::OnScrape(CBTTrackerPacket* pPacket)
 	OnTrackerEvent( true, strError.c_str() );
 	Cancel();
 
-	return TRUE;
+	return true;
 }
 
-BOOL CBTTrackerRequest::OnError(CBTTrackerPacket* pPacket)
+bool CBTTrackerRequest::OnError(CBTTrackerPacket* pPacket)
 {
 	std::wstring strErrorMsg = pPacket->ReadStringUTF8();
 
@@ -825,7 +825,7 @@ BOOL CBTTrackerRequest::OnError(CBTTrackerPacket* pPacket)
 	OnTrackerEvent( false, strError.c_str(), strErrorMsg.c_str() );
 	Cancel();
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -887,7 +887,7 @@ CBTTrackerRequest* CBTTrackerRequests::Lookup(uint32_t nTransactionID) const
 {
 	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
-	CBTTrackerRequest* pRequest = NULL;
+	CBTTrackerRequest* pRequest = nullptr;
 	auto itTR = m_pTrackerRequests.find( nTransactionID );
 	if ( itTR != m_pTrackerRequests.end() )
 	{
@@ -903,7 +903,7 @@ CBTTrackerRequest* CBTTrackerRequests::GetFirst() const
 	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	// Phase 3: GetStartPosition/GetNextAssoc → unordered_map iterator
-	CBTTrackerRequest* pRequest = NULL;
+	CBTTrackerRequest* pRequest = nullptr;
 	auto itFirst = m_pTrackerRequests.begin();
 	if ( itFirst != m_pTrackerRequests.end() )
 	{
@@ -914,7 +914,7 @@ CBTTrackerRequest* CBTTrackerRequests::GetFirst() const
 	return pRequest;
 }
 
-BOOL CBTTrackerRequests::Check(uint32_t nTransactionID) const
+bool CBTTrackerRequests::Check(uint32_t nTransactionID) const
 {
 	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 

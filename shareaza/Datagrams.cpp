@@ -55,31 +55,31 @@ CDatagrams::CDatagrams()
 	, m_nOutFrags		( 0 )
 	, m_nOutPackets		( 0 )
 	, m_nSequence		( 0 )
-	, m_bStable			( FALSE )
-	, m_bStableIPv6		( FALSE )
+	, m_bStable			( false )
+	, m_bStableIPv6		( false )
 	, m_tLastWrite		( 0 )
-	, m_pBufferBuffer	( NULL )
+	, m_pBufferBuffer	( nullptr )
 	, m_nBufferBuffer	( 0 )
-	, m_pBufferFree		( NULL )
+	, m_pBufferFree		( nullptr )
 	, m_nBufferFree		( 0 )
-	, m_pInputBuffer	( NULL )
+	, m_pInputBuffer	( nullptr )
 	, m_nInputBuffer	( 0 )
-	, m_pInputFree		( NULL )
-	, m_pInputFirst		( NULL )
-	, m_pInputLast		( NULL )
+	, m_pInputFree		( nullptr )
+	, m_pInputFirst		( nullptr )
+	, m_pInputLast		( nullptr )
 	, m_pInputHash		()
-	, m_pOutputBuffer	( NULL )
+	, m_pOutputBuffer	( nullptr )
 	, m_nOutputBuffer	( 0 )
-	, m_pOutputFree		( NULL )
-	, m_pOutputFirst	( NULL )
-	, m_pOutputLast		( NULL )
+	, m_pOutputFree		( nullptr )
+	, m_pOutputFirst	( nullptr )
+	, m_pOutputLast		( nullptr )
 	, m_pOutputHash		()
 	, m_mInput			()
 	, m_mOutput			()
 	, m_pReadBuffer		()
 {
 	for ( int32_t i = 0; i < sizeof( m_hSocket ) / sizeof( m_hSocket[ 0 ] ); ++i )
-		m_hSocket[ i ] = INVALID_SOCKET;
+		m_hSocket[ i ] = static_cast< uv_os_sock_t >( -1 );
 }
 
 CDatagrams::~CDatagrams()
@@ -90,21 +90,21 @@ CDatagrams::~CDatagrams()
 //////////////////////////////////////////////////////////////////////
 // CDatagrams listen
 
-BOOL CDatagrams::Listen()
+bool CDatagrams::Listen()
 {
 	if ( IsValid() )
-		return TRUE;
+		return true;
 
-	const BOOL bBoradcast = TRUE;
+	const bool bBoradcast = true;
 
 	m_hSocket[ 0 ] = socket( PF_INET, SOCK_DGRAM, IPPROTO_UDP );
-	if ( m_hSocket[ 0 ] == INVALID_SOCKET )	// Now, make sure it has been created
+	if ( m_hSocket[ 0 ] == static_cast< uv_os_sock_t >( -1 ) )	// Now, make sure it has been created
 	{
 		// Second attempt
 		m_hSocket[ 0 ] = socket( PF_INET, SOCK_DGRAM, IPPROTO_UDP );
-		if ( m_hSocket[ 0 ] == INVALID_SOCKET )
+		if ( m_hSocket[ 0 ] == static_cast< uv_os_sock_t >( -1 ) )
 		{
-			return FALSE;
+			return false;
 		}
 	}
 
@@ -146,13 +146,13 @@ BOOL CDatagrams::Listen()
 	{
 
 		if ( saHost.sin_addr.s_addr == INADDR_ANY )
-			return FALSE;
+			return false;
 
 		// Second attempt to bind socket
 		saHost.sin_addr.s_addr = INADDR_ANY;
 		if ( bind( m_hSocket[ 0 ], (sockaddr*)&saHost, sizeof( saHost ) ) != 0 )
 		{
-			return FALSE;
+			return false;
 		}
 	}
 
@@ -165,7 +165,7 @@ BOOL CDatagrams::Listen()
 		saBcastHost.sin_addr.s_addr = INADDR_ANY;
 		saBcastHost.sin_port = htons( protocolPorts[ PROTOCOL_G2 ] );
 		m_hSocket[ 1 ] = socket( PF_INET, SOCK_DGRAM, IPPROTO_UDP );
-		if ( m_hSocket[ 1 ] != INVALID_SOCKET )
+		if ( m_hSocket[ 1 ] != static_cast< uv_os_sock_t >( -1 ) )
 		{
 			if ( setsockopt( m_hSocket[ 1 ], SOL_SOCKET, SO_BROADCAST, (const char*)&bBoradcast, sizeof( bBoradcast ) ) == 0 &&
 				 bind( m_hSocket[ 1 ], (sockaddr*)&saBcastHost, sizeof( saBcastHost ) ) == 0 )
@@ -179,8 +179,8 @@ BOOL CDatagrams::Listen()
 
 	if ( Settings.Connection.EnableMulticast )
 	{
-		const uint32_t bReuse = TRUE;
-		const uint32_t bLoop = Settings.Connection.MulticastLoop ? TRUE : FALSE;
+		const uint32_t bReuse = true;
+		const uint32_t bLoop = Settings.Connection.MulticastLoop ? true : false;
 		const uint32_t bTTL = Settings.Connection.MulticastTTL;
 
 		uint16_t nPorts[ sizeof( m_hSocket ) / sizeof( m_hSocket[ 0 ] ) ] = {};
@@ -217,7 +217,7 @@ BOOL CDatagrams::Listen()
 				else
 				{
 					m_hSocket[ i ] = socket( PF_INET, SOCK_DGRAM, IPPROTO_UDP );
-					if ( m_hSocket[ i ] != INVALID_SOCKET )
+					if ( m_hSocket[ i ] != static_cast< uv_os_sock_t >( -1 ) )
 					{
 						Verify( setsockopt( m_hSocket[ i ], SOL_SOCKET, SO_REUSEADDR, (const char*)&bReuse, sizeof( bReuse ) ) == 0 );
 						
@@ -256,7 +256,7 @@ BOOL CDatagrams::Listen()
 
 	for ( uint32_t nPos = m_nBufferBuffer ; nPos ; nPos--, pBuffer++ )
 	{
-		pBuffer->m_pNext = ( nPos == 1 ) ? NULL : ( pBuffer + 1 );
+		pBuffer->m_pNext = ( nPos == 1 ) ? nullptr : ( pBuffer + 1 );
 	}
 
 	m_nInputBuffer	= Settings.Gnutella2.UdpInFrames; // 128;
@@ -267,7 +267,7 @@ BOOL CDatagrams::Listen()
 
 	for ( uint32_t nPos = m_nInputBuffer ; nPos ; nPos--, pDGI++ )
 	{
-		pDGI->m_pNextHash = ( nPos == 1 ) ? NULL : ( pDGI + 1 );
+		pDGI->m_pNextHash = ( nPos == 1 ) ? nullptr : ( pDGI + 1 );
 	}
 
 	m_nOutputBuffer	= Settings.Gnutella2.UdpOutFrames; // 128;
@@ -278,14 +278,14 @@ BOOL CDatagrams::Listen()
 
 	for ( uint32_t nPos = m_nOutputBuffer ; nPos ; nPos--, pDGO++ )
 	{
-		pDGO->m_pNextHash = ( nPos == 1 ) ? NULL : ( pDGO + 1 );
+		pDGO->m_pNextHash = ( nPos == 1 ) ? nullptr : ( pDGO + 1 );
 	}
 
 	std::memset( m_pInputHash, 0,   sizeof( m_pInputHash ) );
 	std::memset( m_pOutputHash, 0,  sizeof( m_pOutputHash ) );
 
-	m_pInputFirst	= m_pInputLast	= NULL;
-	m_pOutputFirst	= m_pOutputLast	= NULL;
+	m_pInputFirst	= m_pInputLast	= nullptr;
+	m_pOutputFirst	= m_pOutputLast	= nullptr;
 
 	m_tLastWrite = 0;
 
@@ -294,10 +294,10 @@ BOOL CDatagrams::Listen()
 
 	DHT.Connect();
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDatagrams::ListenIPv6()
+bool CDatagrams::ListenIPv6()
 {
 	m_hSocketIPv6 = socket( AF_INET6, SOCK_DGRAM, IPPROTO_UDP );
 
@@ -311,13 +311,13 @@ BOOL CDatagrams::ListenIPv6()
 
 		if ( bind( m_hSocketIPv6, (sockaddr*)&saHost, sizeof( saHost ) ) != 0 )
 		{
-			return FALSE;
+			return false;
 		}
 	}
 
 	UVWakeup.Watch( m_hSocketIPv6, &Network, UV_READABLE );
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -335,29 +335,29 @@ void CDatagrams::Disconnect()
 	CNetwork::CloseSocket( m_hSocketIPv6, false );
 
 	delete [] m_pOutputBuffer;
-	m_pOutputBuffer = NULL;
+	m_pOutputBuffer = nullptr;
 	m_nOutputBuffer = 0;
-	m_pOutputFirst = m_pOutputLast = m_pOutputFree = NULL;
+	m_pOutputFirst = m_pOutputLast = m_pOutputFree = nullptr;
 
 	delete [] m_pInputBuffer;
-	m_pInputBuffer = NULL;
+	m_pInputBuffer = nullptr;
 	m_nInputBuffer = 0;
-	m_pInputFirst = m_pInputLast = m_pInputFree = NULL;
+	m_pInputFirst = m_pInputLast = m_pInputFree = nullptr;
 
 	delete [] m_pBufferBuffer;
-	m_pBufferBuffer = NULL;
+	m_pBufferBuffer = nullptr;
 	m_nBufferBuffer = 0;
 
 	m_nInBandwidth	= m_nInFrags	= m_nInPackets	= 0;
 	m_nOutBandwidth	= m_nOutFrags	= m_nOutPackets	= 0;
-	m_bStable = FALSE;
-	m_bStableIPv6 = FALSE;
+	m_bStable = false;
+	m_bStableIPv6 = false;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDatagrams send
 
-BOOL CDatagrams::Send(const in_addr* pAddress, uint16_t nPort, CPacket* pPacket, BOOL bRelease, LPVOID pToken, BOOL bAck)
+bool CDatagrams::Send(const in_addr* pAddress, uint16_t nPort, CPacket* pPacket, bool bRelease, void * pToken, bool bAck)
 {
 	sockaddr_in pHost = {};
 	pHost.sin_family = PF_INET;
@@ -367,7 +367,7 @@ BOOL CDatagrams::Send(const in_addr* pAddress, uint16_t nPort, CPacket* pPacket,
 	return Send( &pHost, pPacket, bRelease, pToken, bAck );
 }
 
-BOOL CDatagrams::Send(const in6_addr* pAddress, uint16_t nPort, CPacket* pPacket, BOOL bRelease, LPVOID pToken, BOOL bAck)
+bool CDatagrams::Send(const in6_addr* pAddress, uint16_t nPort, CPacket* pPacket, bool bRelease, void * pToken, bool bAck)
 {
 	sockaddr_in6 pHost = {};
 	pHost.sin6_family = AF_INET6;
@@ -377,31 +377,31 @@ BOOL CDatagrams::Send(const in6_addr* pAddress, uint16_t nPort, CPacket* pPacket
 	return Send( &pHost, pPacket, bRelease, pToken, bAck );
 }
 
-BOOL CDatagrams::ReserveOutput(CPacket* pPacket, BOOL bRelease)
+bool CDatagrams::ReserveOutput(CPacket* pPacket, bool bRelease)
 {
-	if ( m_pOutputFree == NULL || m_pBufferFree == NULL )
+	if ( m_pOutputFree == nullptr || m_pBufferFree == nullptr )
 	{
-		if ( m_pOutputLast == NULL )
+		if ( m_pOutputLast == nullptr )
 		{
 			if ( bRelease ) pPacket->Release();
-			return FALSE;
+			return false;
 		}
 		Remove( m_pOutputLast );
 	}
 
-	if ( m_pBufferFree == NULL )
+	if ( m_pBufferFree == nullptr )
 	{
 		if ( bRelease ) pPacket->Release();
-		return FALSE;
+		return false;
 	}
 
-	return TRUE;
+	return true;
 }
 
-void CDatagrams::AttachOutput(CDatagramOut* pDG, uint8_t nHash, LPVOID pToken)
+void CDatagrams::AttachOutput(CDatagramOut* pDG, uint8_t nHash, void * pToken)
 {
 	pDG->m_pToken		= pToken;
-	pDG->m_pNextTime	= NULL;
+	pDG->m_pNextTime	= nullptr;
 	pDG->m_pPrevTime	= m_pOutputFirst;
 
 	if ( m_pOutputFirst )
@@ -421,14 +421,14 @@ void CDatagrams::AttachOutput(CDatagramOut* pDG, uint8_t nHash, LPVOID pToken)
 	m_nOutPackets++;
 }
 
-BOOL CDatagrams::Send(const sockaddr_in* pHost, CPacket* pPacket, BOOL bRelease, LPVOID pToken, BOOL bAck)
+bool CDatagrams::Send(const sockaddr_in* pHost, CPacket* pPacket, bool bRelease, void * pToken, bool bAck)
 {
-	assert( pHost != NULL && pPacket != NULL );
+	assert( pHost != nullptr && pPacket != nullptr );
 
 	if ( ! IsValid() || Security.IsDenied( &pHost->sin_addr ) )
 	{
 		if ( bRelease ) pPacket->Release();
-		return FALSE;
+		return false;
 	}
 
 	if ( pPacket->m_nProtocol != PROTOCOL_G2 )
@@ -449,22 +449,22 @@ BOOL CDatagrams::Send(const sockaddr_in* pHost, CPacket* pPacket, BOOL bRelease,
 			;
 		}
 
-		pPacket->SmartDump( pHost, TRUE, TRUE );
+		pPacket->SmartDump( pHost, true, true );
 		if ( bRelease ) pPacket->Release();
 
 		CNetwork::SendTo( m_hSocket[ 0 ], (char*)pBuffer.m_pBuffer, pBuffer.m_nLength, pHost );
 
-		return TRUE;
+		return true;
 	}
 
 	// Gnutella 2 uses SGP-powered datagrams
 
-	if ( ! ReserveOutput( pPacket, bRelease ) ) return FALSE;
+	if ( ! ReserveOutput( pPacket, bRelease ) ) return false;
 
 	CDatagramOut* pDG = m_pOutputFree;
 	m_pOutputFree = m_pOutputFree->m_pNextHash;
 
-	if ( m_nInFrags < 1 ) bAck = FALSE;
+	if ( m_nInFrags < 1 ) bAck = false;
 
 	pDG->Create( pHost, (CG2Packet*)pPacket, m_nSequence++, m_pBufferFree, bAck );
 
@@ -478,17 +478,17 @@ BOOL CDatagrams::Send(const sockaddr_in* pHost, CPacket* pPacket, BOOL bRelease,
 #ifdef DEBUG_UDP
 #endif
 
-	pPacket->SmartDump( pHost, TRUE, TRUE );
+	pPacket->SmartDump( pHost, true, true );
 	if ( bRelease ) pPacket->Release();
 
 	TryWrite();
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDatagrams::Send(const sockaddr_in6* pHost, CPacket* pPacket, BOOL bRelease, LPVOID pToken, BOOL bAck)
+bool CDatagrams::Send(const sockaddr_in6* pHost, CPacket* pPacket, bool bRelease, void * pToken, bool bAck)
 {
-	assert( pHost != NULL && pPacket != NULL );
+	assert( pHost != nullptr && pPacket != nullptr );
 
 	if ( pPacket->m_nProtocol != PROTOCOL_G2 )
 	{
@@ -508,22 +508,22 @@ BOOL CDatagrams::Send(const sockaddr_in6* pHost, CPacket* pPacket, BOOL bRelease
 			;
 		}
 
-		pPacket->SmartDump( pHost, TRUE, TRUE );
+		pPacket->SmartDump( pHost, true, true );
 		if ( bRelease ) pPacket->Release();
 
 		CNetwork::SendTo( m_hSocketIPv6, (char*)pBuffer.m_pBuffer, pBuffer.m_nLength, pHost );
 
-		return TRUE;
+		return true;
 	}
 
 	// Gnutella 2 uses SGP-powered datagrams
 
-	if ( ! ReserveOutput( pPacket, bRelease ) ) return FALSE;
+	if ( ! ReserveOutput( pPacket, bRelease ) ) return false;
 
 	CDatagramOut* pDG = m_pOutputFree;
 	m_pOutputFree = m_pOutputFree->m_pNextHash;
 
-	if ( m_nInFrags < 1 ) bAck = FALSE;
+	if ( m_nInFrags < 1 ) bAck = false;
 
 	pDG->Create( pHost, (CG2Packet*)pPacket, m_nSequence++, m_pBufferFree, bAck );
 
@@ -537,18 +537,18 @@ BOOL CDatagrams::Send(const sockaddr_in6* pHost, CPacket* pPacket, BOOL bRelease
 #ifdef DEBUG_UDP
 #endif
 
-	pPacket->SmartDump( pHost, TRUE, TRUE );
+	pPacket->SmartDump( pHost, true, true );
 	if ( bRelease ) pPacket->Release();
 
 	TryWrite();
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDatagrams purge outbound fragments with a specified token
 
-void CDatagrams::PurgeToken(LPVOID pToken)
+void CDatagrams::PurgeToken(void * pToken)
 {
 	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
 	if ( ! pLock.try_lock_for( std::chrono::milliseconds(100) ) ) return;
@@ -623,7 +623,7 @@ void CDatagrams::Measure()
 //////////////////////////////////////////////////////////////////////
 // CDatagrams write datagrams
 
-BOOL CDatagrams::TryWrite()
+bool CDatagrams::TryWrite()
 {
 	uint64_t tNow		= uv_hrtime();
 	uint32_t nLimit	= 0xFFFFFFFF;
@@ -704,7 +704,7 @@ BOOL CDatagrams::TryWrite()
 			}
 		}
 
-		if ( pDG == NULL ) break;
+		if ( pDG == nullptr ) break;
 	}
 
 	if ( nTotal )
@@ -724,7 +724,7 @@ BOOL CDatagrams::TryWrite()
 
 	m_mOutput.nTotal += nTotal;
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -757,7 +757,7 @@ void CDatagrams::Remove(CDatagramOut* pDG)
 		pDG->m_pBuffer->m_pNext = m_pBufferFree;
 		m_pBufferFree = pDG->m_pBuffer;
 		m_pBufferFree->Clear();
-		pDG->m_pBuffer = NULL;
+		pDG->m_pBuffer = nullptr;
 		m_nBufferFree++;
 	}
 
@@ -781,16 +781,16 @@ void CDatagrams::Remove(CDatagramOut* pDG)
 //////////////////////////////////////////////////////////////////////
 // CDatagrams read datagram
 
-BOOL CDatagrams::TryRead(int32_t nIndex)
+bool CDatagrams::TryRead(int32_t nIndex)
 {
-	if ( m_hSocket[ nIndex ] == INVALID_SOCKET )
-		return FALSE;
+	if ( m_hSocket[ nIndex ] == static_cast< uv_os_sock_t >( -1 ) )
+		return false;
 
 	sockaddr_in pFrom = {};
 	int32_t nLength	= CNetwork::RecvFrom( m_hSocket[ nIndex ], (char*)m_pReadBuffer, sizeof( m_pReadBuffer ) - 1, &pFrom );
 
 	if ( nLength < 1 )
-		return FALSE;
+		return false;
 
 	// Clear rest of buffer for security reasons and make it a zero terminated
 	std::memset( m_pReadBuffer + nLength, 0,  sizeof( m_pReadBuffer ) - nLength );
@@ -810,10 +810,10 @@ BOOL CDatagrams::TryRead(int32_t nIndex)
 
 	m_mInput.nTotal += nLength;
 
-	if ( Network.IsFirewalledAddress( &pFrom.sin_addr, Settings.Connection.IgnoreOwnUDP, FALSE ) ||
+	if ( Network.IsFirewalledAddress( &pFrom.sin_addr, Settings.Connection.IgnoreOwnUDP, false ) ||
 		Security.IsDenied( &pFrom.sin_addr ) )
 	{
-		return TRUE;
+		return true;
 	}
 
 	if ( ! OnDatagram( &pFrom, m_pReadBuffer, nLength ) )
@@ -824,24 +824,24 @@ BOOL CDatagrams::TryRead(int32_t nIndex)
 		{
 			strText += ( ( m_pReadBuffer[ i ] < ' ' ) ? '.' : (char)m_pReadBuffer[ i ] );
 		}
-		return TRUE;
+		return true;
 	}
 
 	// Packet fully handled
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDatagrams::TryReadIPv6()
+bool CDatagrams::TryReadIPv6()
 {
-	if ( m_hSocketIPv6 == INVALID_SOCKET )
-		return FALSE;
+	if ( m_hSocketIPv6 == static_cast< uv_os_sock_t >( -1 ) )
+		return false;
 
 	sockaddr_in6 pFrom = {};
 	int32_t nLength	= CNetwork::RecvFrom( m_hSocketIPv6, (char*)m_pReadBuffer, sizeof( m_pReadBuffer ) - 1, &pFrom );
 
 	if ( nLength < 1 )
-		return FALSE;
+		return false;
 
 	// Clear rest of buffer for security reasons and make it a zero terminated
 	std::memset( m_pReadBuffer + nLength, 0,  sizeof( m_pReadBuffer ) - nLength );
@@ -869,20 +869,20 @@ BOOL CDatagrams::TryReadIPv6()
 		{
 			strText += ( ( m_pReadBuffer[ i ] < ' ' ) ? '.' : (char)m_pReadBuffer[ i ] );
 		}
-		return TRUE;
+		return true;
 	}
 
 	// Packet fully handled
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDatagrams datagram handler
 
-BOOL CDatagrams::OnDatagram(const sockaddr_in* pHost, const uint8_t* pBuffer, uint32_t nLength)
+bool CDatagrams::OnDatagram(const sockaddr_in* pHost, const uint8_t* pBuffer, uint32_t nLength)
 {
-	BOOL bHandled = FALSE;
+	bool bHandled = false;
 
 	// Detect Gnutella 1 packets
 	if ( nLength >= sizeof(GNUTELLAPACKET) )
@@ -907,7 +907,7 @@ BOOL CDatagrams::OnDatagram(const sockaddr_in* pHost, const uint8_t* pBuffer, ui
 				pPacket->Release();
 
 				if ( bHandled )
-					return TRUE;
+					return true;
 			}
 		}
 	}
@@ -929,7 +929,7 @@ BOOL CDatagrams::OnDatagram(const sockaddr_in* pHost, const uint8_t* pBuffer, ui
 			}
 
 			if ( bHandled )
-				return TRUE;
+				return true;
 		}
 	}
 
@@ -963,7 +963,7 @@ BOOL CDatagrams::OnDatagram(const sockaddr_in* pHost, const uint8_t* pBuffer, ui
 				pPacket->Release();
 
 				if ( bHandled )
-					return TRUE;
+					return true;
 			}
 			// TODO: Detect obfuscated eMule packets
 		}
@@ -983,7 +983,7 @@ BOOL CDatagrams::OnDatagram(const sockaddr_in* pHost, const uint8_t* pBuffer, ui
 			pPacket->Release();
 
 			if ( bHandled )
-				return TRUE;
+				return true;
 		}
 	}
 
@@ -1001,7 +1001,7 @@ BOOL CDatagrams::OnDatagram(const sockaddr_in* pHost, const uint8_t* pBuffer, ui
 			pPacket->Release();
 
 			if ( bHandled )
-				return TRUE;
+				return true;
 		}
 	}
 
@@ -1075,7 +1075,7 @@ BOOL CDatagrams::OnDatagram(const sockaddr_in* pHost, const uint8_t* pBuffer, ui
 			pNext = pEnd;
 		}
 
-		return TRUE;
+		return true;
 	}
 
 	// Detect BitTorrent UDP tracker packets
@@ -1090,16 +1090,16 @@ BOOL CDatagrams::OnDatagram(const sockaddr_in* pHost, const uint8_t* pBuffer, ui
 			pPacket->Release();
 
 			if ( bHandled )
-				return TRUE;
+				return true;
 		}
 	}
 
-	return FALSE;
+	return false;
 }
 
-BOOL CDatagrams::OnDatagram(const sockaddr_in6* pHost, const uint8_t* pBuffer, uint32_t nLength)
+bool CDatagrams::OnDatagram(const sockaddr_in6* pHost, const uint8_t* pBuffer, uint32_t nLength)
 {
-	BOOL bHandled = FALSE;
+	bool bHandled = false;
 
 		// Detect Gnutella 2 packets
 	if ( nLength >= sizeof(SGP_HEADER) )
@@ -1118,7 +1118,7 @@ BOOL CDatagrams::OnDatagram(const sockaddr_in6* pHost, const uint8_t* pBuffer, u
 			}
 
 			if ( bHandled )
-				return TRUE;
+				return true;
 		}
 	}
 
@@ -1136,17 +1136,17 @@ BOOL CDatagrams::OnDatagram(const sockaddr_in6* pHost, const uint8_t* pBuffer, u
 			pPacket->Release();
 
 			if ( bHandled )
-				return TRUE;
+				return true;
 		}
 	}
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDatagrams SGP receive handler
 
-BOOL CDatagrams::OnReceiveSGP(const sockaddr_in* pHost, const SGP_HEADER* pHeader, uint32_t nLength)
+bool CDatagrams::OnReceiveSGP(const sockaddr_in* pHost, const SGP_HEADER* pHeader, uint32_t nLength)
 {
 #ifdef DEBUG_UDP
 #endif
@@ -1200,17 +1200,17 @@ BOOL CDatagrams::OnReceiveSGP(const sockaddr_in* pHost, const SGP_HEADER* pHeade
 				// Keep it to check sequence numbers
 			}
 
-			return TRUE;
+			return true;
 		}
 	}
 
-	while ( m_pInputFree == NULL || m_nBufferFree < pHeader->nCount )
+	while ( m_pInputFree == nullptr || m_nBufferFree < pHeader->nCount )
 	{
-		if ( m_pInputLast == NULL ) return FALSE;
+		if ( m_pInputLast == nullptr ) return false;
 		Remove( m_pInputLast );
 	}
 
-	if ( m_nBufferFree < pHeader->nCount ) return FALSE;
+	if ( m_nBufferFree < pHeader->nCount ) return false;
 
 	pDG = m_pInputFree;
 
@@ -1218,7 +1218,7 @@ BOOL CDatagrams::OnReceiveSGP(const sockaddr_in* pHost, const SGP_HEADER* pHeade
 
 	for ( uint16_t nPart = 0 ; nPart < pDG->m_nCount ; nPart++ )
 	{
-		assert( pDG->m_pBuffer[ nPart ] == NULL );
+		assert( pDG->m_pBuffer[ nPart ] == nullptr );
 		pDG->m_pBuffer[ nPart ] = m_pBufferFree;
 		m_pBufferFree = m_pBufferFree->m_pNext;
 		m_nBufferFree--;
@@ -1248,7 +1248,7 @@ BOOL CDatagrams::OnReceiveSGP(const sockaddr_in* pHost, const SGP_HEADER* pHeade
 
 	// Always add it to the list
 
-	pDG->m_pNextTime = NULL;
+	pDG->m_pNextTime = nullptr;
 	pDG->m_pPrevTime = m_pInputFirst;
 
 	if ( m_pInputFirst )
@@ -1264,10 +1264,10 @@ BOOL CDatagrams::OnReceiveSGP(const sockaddr_in* pHost, const SGP_HEADER* pHeade
 	pDG->m_pPrevHash = pHash;
 	*pHash = pDG;
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDatagrams::OnReceiveSGP(const sockaddr_in6* pHost, const SGP_HEADER* pHeader, uint32_t nLength)
+bool CDatagrams::OnReceiveSGP(const sockaddr_in6* pHost, const SGP_HEADER* pHeader, uint32_t nLength)
 {
 #ifdef DEBUG_UDP
 #endif
@@ -1321,17 +1321,17 @@ BOOL CDatagrams::OnReceiveSGP(const sockaddr_in6* pHost, const SGP_HEADER* pHead
 				// Keep it to check sequence numbers
 			}
 
-			return TRUE;
+			return true;
 		}
 	}
 
-	while ( m_pInputFree == NULL || m_nBufferFree < pHeader->nCount )
+	while ( m_pInputFree == nullptr || m_nBufferFree < pHeader->nCount )
 	{
-		if ( m_pInputLast == NULL ) return FALSE;
+		if ( m_pInputLast == nullptr ) return false;
 		Remove( m_pInputLast );
 	}
 
-	if ( m_nBufferFree < pHeader->nCount ) return FALSE;
+	if ( m_nBufferFree < pHeader->nCount ) return false;
 
 	pDG = m_pInputFree;
 
@@ -1339,7 +1339,7 @@ BOOL CDatagrams::OnReceiveSGP(const sockaddr_in6* pHost, const SGP_HEADER* pHead
 
 	for ( uint16_t nPart = 0 ; nPart < pDG->m_nCount ; nPart++ )
 	{
-		assert( pDG->m_pBuffer[ nPart ] == NULL );
+		assert( pDG->m_pBuffer[ nPart ] == nullptr );
 		pDG->m_pBuffer[ nPart ] = m_pBufferFree;
 		m_pBufferFree = m_pBufferFree->m_pNext;
 		m_nBufferFree--;
@@ -1369,7 +1369,7 @@ BOOL CDatagrams::OnReceiveSGP(const sockaddr_in6* pHost, const SGP_HEADER* pHead
 
 	// Always add it to the list
 
-	pDG->m_pNextTime = NULL;
+	pDG->m_pNextTime = nullptr;
 	pDG->m_pPrevTime = m_pInputFirst;
 
 	if ( m_pInputFirst )
@@ -1385,13 +1385,13 @@ BOOL CDatagrams::OnReceiveSGP(const sockaddr_in6* pHost, const SGP_HEADER* pHead
 	pDG->m_pPrevHash = pHash;
 	*pHash = pDG;
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDatagrams SGP acknowledgment handler
 
-BOOL CDatagrams::OnAcknowledgeSGP(const sockaddr_in* pHost, const SGP_HEADER* pHeader, uint32_t /*nLength*/)
+bool CDatagrams::OnAcknowledgeSGP(const sockaddr_in* pHost, const SGP_HEADER* pHeader, uint32_t /*nLength*/)
 {
 #ifdef DEBUG_UDP
 #endif
@@ -1410,10 +1410,10 @@ BOOL CDatagrams::OnAcknowledgeSGP(const sockaddr_in* pHost, const SGP_HEADER* pH
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDatagrams::OnAcknowledgeSGP(const sockaddr_in6* pHost, const SGP_HEADER* pHeader, uint32_t /*nLength*/)
+bool CDatagrams::OnAcknowledgeSGP(const sockaddr_in6* pHost, const SGP_HEADER* pHeader, uint32_t /*nLength*/)
 {
 #ifdef DEBUG_UDP
 #endif
@@ -1432,7 +1432,7 @@ BOOL CDatagrams::OnAcknowledgeSGP(const sockaddr_in6* pHost, const SGP_HEADER* p
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 //////////////////////////////////////////////////////////////////////
 // CDatagrams manage partial datagrams
@@ -1457,7 +1457,7 @@ void CDatagrams::ManagePartials()
 //////////////////////////////////////////////////////////////////////
 // CDatagrams remove a partiallly received datagram
 
-void CDatagrams::Remove(CDatagramIn* pDG, BOOL bReclaimOnly)
+void CDatagrams::Remove(CDatagramIn* pDG, bool bReclaimOnly)
 {
 	for ( int32_t nPart = 0 ; nPart < pDG->m_nCount ; nPart++ )
 	{
@@ -1466,7 +1466,7 @@ void CDatagrams::Remove(CDatagramIn* pDG, BOOL bReclaimOnly)
 			pDG->m_pBuffer[ nPart ]->m_pNext = m_pBufferFree;
 			m_pBufferFree = pDG->m_pBuffer[ nPart ];
 			m_pBufferFree->Clear();
-			pDG->m_pBuffer[ nPart ] = NULL;
+			pDG->m_pBuffer[ nPart ] = nullptr;
 			m_nBufferFree++;
 		}
 	}

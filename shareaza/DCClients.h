@@ -26,17 +26,17 @@ public:
 	// Find hub by user nick
 	CDCNeighbour* GetHub(const std::wstring& sNick) const;
 	// Initiate connection to hub
-	BOOL 		Connect(const in_addr* pHubAddress, uint16_t nHubPort, const std::wstring& sRemoteNick, BOOL& bSuccess);
+	bool 		Connect(const in_addr* pHubAddress, uint16_t nHubPort, const std::wstring& sRemoteNick, bool& bSuccess);
 	// Initiate connection to client
-	BOOL		ConnectTo(const in_addr* pAddress, uint16_t nPort, CDCNeighbour* pHub, const std::wstring& sRemoteNick);
+	bool		ConnectTo(const in_addr* pAddress, uint16_t nPort, CDCNeighbour* pHub, const std::wstring& sRemoteNick);
 	// Accept incoming TCP connection
-	BOOL		OnAccept(CConnection* pConnection);
+	bool		OnAccept(CConnection* pConnection);
 	// Merge same connections into one
-	BOOL		Merge(CDCClient* pClient);
+	bool		Merge(CDCClient* pClient);
 	// Calculate key
 	static std::string MakeKey(const std::string& aLock);
 	// Create DC++ compatible nick
-	static std::wstring CreateNick(const wchar_t* szNick = NULL);
+	static std::wstring CreateNick(const wchar_t* szNick = nullptr);
 	// Create GUID from nick
 	static void CreateGUID(const std::wstring& sNick, Hashes::Guid& oGUID);
 
@@ -45,7 +45,7 @@ private:
 	mutable std::recursive_timed_mutex	m_pSection;	// Object guard
 
 	static std::string KeySubst(const uint8_t* aKey, size_t len, size_t n);
-	static BOOL IsExtra(uint8_t b);
+	static bool IsExtra(uint8_t b);
 };
 
 extern CDCClients DCClients;

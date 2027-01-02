@@ -21,8 +21,8 @@ CEDClients EDClients;
 // CEDClients construction
 
 CEDClients::CEDClients() :
-	m_pFirst			( NULL )
-,	m_pLast				( NULL )
+	m_pFirst			( nullptr )
+,	m_pLast				( nullptr )
 ,	m_nCount			( 0 )
 ,	m_tLastRun			( 0ul )
 ,	m_tLastMaxClients	( 0ul )
@@ -38,13 +38,13 @@ void CEDClients::Add(CEDClient* pClient)
 {
 	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
-	assert( pClient->m_pEdPrev == NULL );
-	assert( pClient->m_pEdNext == NULL );
+	assert( pClient->m_pEdPrev == nullptr );
+	assert( pClient->m_pEdNext == nullptr );
 
 	pClient->m_pEdPrev = m_pLast;
-	pClient->m_pEdNext = NULL;
+	pClient->m_pEdNext = nullptr;
 
-	if ( m_pLast != NULL )
+	if ( m_pLast != nullptr )
 	{
 		m_pLast->m_pEdNext = pClient;
 		m_pLast = pClient;
@@ -63,12 +63,12 @@ void CEDClients::Remove(CEDClient* pClient)
 
 	assert( m_nCount > 0 );
 
-	if ( pClient->m_pEdPrev != NULL )
+	if ( pClient->m_pEdPrev != nullptr )
 		pClient->m_pEdPrev->m_pEdNext = pClient->m_pEdNext;
 	else
 		m_pFirst = pClient->m_pEdNext;
 
-	if ( pClient->m_pEdNext != NULL )
+	if ( pClient->m_pEdNext != nullptr )
 		pClient->m_pEdNext->m_pEdPrev = pClient->m_pEdPrev;
 	else
 		m_pLast = pClient->m_pEdPrev;
@@ -87,8 +87,8 @@ void CEDClients::Clear()
 		pClient = pNext;
 	}
 
-	assert( m_pFirst == NULL );
-	assert( m_pLast == NULL );
+	assert( m_pFirst == nullptr );
+	assert( m_pLast == nullptr );
 	assert( m_nCount == 0 );
 }
 
@@ -111,10 +111,10 @@ bool CEDClients::PushTo(uint32_t nClientID, uint16_t nClientPort)
 	std::lock_guard< decltype(m_pSection) > oCEDClientsLock( m_pSection );
 
 	// Set up connection object
-	CEDClient* pClient = Connect( nClientID, nClientPort, NULL, 0, Hashes::Guid() );
+	CEDClient* pClient = Connect( nClientID, nClientPort, nullptr, 0, Hashes::Guid() );
 
 	// Set up failed
-	if ( pClient == NULL )
+	if ( pClient == nullptr )
 		return false;
 
 	// Signal that this client has requested a callback
@@ -131,7 +131,7 @@ bool CEDClients::PushTo(uint32_t nClientID, uint16_t nClientPort)
 
 CEDClient* CEDClients::Connect(uint32_t nClientID, uint16_t nClientPort, in_addr* pServerAddress, uint16_t nServerPort, const Hashes::Guid& oGUID)
 {
-	CEDClient* pClient = NULL;
+	CEDClient* pClient = nullptr;
 
 	{
 		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
@@ -144,25 +144,25 @@ CEDClient* CEDClients::Connect(uint32_t nClientID, uint16_t nClientPort, in_addr
 		}
 
 		if ( IsFull() )
-			return NULL;
+			return nullptr;
 
 		if ( CEDPacket::IsLowID( nClientID ) )
 		{
-			if ( pServerAddress == NULL || nServerPort == 0 )
-				return NULL;
+			if ( pServerAddress == nullptr || nServerPort == 0 )
+				return nullptr;
 
 			pClient = GetByID( nClientID, pServerAddress, oGUID );
 		}
 		else
 		{
 			if ( Security.IsDenied( (in_addr*)&nClientID ) )
-				return NULL;
+				return nullptr;
 
-			pClient = GetByID( nClientID, NULL, oGUID );
+			pClient = GetByID( nClientID, nullptr, oGUID );
 		}
 	}
 
-	if ( pClient == NULL )
+	if ( pClient == nullptr )
 	{
 		pClient = new CEDClient();
 		pClient->ConnectTo( nClientID, nClientPort, pServerAddress, nServerPort, oGUID );
@@ -184,7 +184,7 @@ CEDClient* CEDClients::GetByIP(const in_addr* pAddress) const
 			return pClient;
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 CEDClient* CEDClients::GetByID(uint32_t nClientID, in_addr* pServer, const Hashes::Guid& oGUID) const
@@ -201,7 +201,7 @@ CEDClient* CEDClients::GetByID(uint32_t nClientID, in_addr* pServer, const Hashe
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 CEDClient* CEDClients::GetByGUID(const Hashes::Guid& oGUID) const
@@ -211,17 +211,17 @@ CEDClient* CEDClients::GetByGUID(const Hashes::Guid& oGUID) const
 		if ( validAndEqual( pClient->m_oGUID, oGUID ) ) return pClient;
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CEDClients merge
 
-BOOL CEDClients::Merge(CEDClient* pClient)
+bool CEDClients::Merge(CEDClient* pClient)
 {
 	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
-	assert( pClient != NULL );
+	assert( pClient != nullptr );
 
 	for ( CEDClient* pOther = m_pFirst ; pOther ; pOther = pOther->m_pEdNext )
 	{
@@ -229,11 +229,11 @@ BOOL CEDClients::Merge(CEDClient* pClient)
 		{
 			pClient->Merge( pOther );
 			pOther->Remove();
-			return TRUE;
+			return true;
 		}
 	}
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -270,7 +270,7 @@ bool CEDClients::IsFull(const CEDClient* pCheckThis)
 	return true;
 }
 
-BOOL CEDClients::IsOverloaded() const
+bool CEDClients::IsOverloaded() const
 {
 	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
@@ -284,16 +284,16 @@ BOOL CEDClients::IsOverloaded() const
 	return ( nCount >= ( Settings.eDonkey.MaxLinks + 25 ) );
 }
 
-BOOL CEDClients::IsMyDownload(const CDownloadTransferED2K* pDownload) const
+bool CEDClients::IsMyDownload(const CDownloadTransferED2K* pDownload) const
 {
 	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
 	for ( CEDClient* pClient = m_pFirst ; pClient ; pClient = pClient->m_pEdNext )
 	{
 		if( pClient->m_pDownloadTransfer == pDownload )
-			return TRUE;
+			return true;
 	}
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -329,11 +329,11 @@ void CEDClients::OnRun()
 //////////////////////////////////////////////////////////////////////
 // CEDClients accept new connections
 
-BOOL CEDClients::OnAccept(CConnection* pConnection)
+bool CEDClients::OnAccept(CConnection* pConnection)
 {
 	if ( ! Network.IsConnected() || ( Settings.Connection.RequireForTransfers && ! Settings.eDonkey.EnableToday ) )
 	{
-		return FALSE;
+		return false;
 	}
 
 	std::unique_lock< decltype(Transfers.m_pSection) > oTransfersLock( Transfers.m_pSection, std::defer_lock );
@@ -345,9 +345,9 @@ BOOL CEDClients::OnAccept(CConnection* pConnection)
 			if ( IsFull() )
 			{
 				// Even if we're full, we still need to accept connections from clients we have queued, etc
-				if ( ( GetByIP( &pConnection->m_pHost.sin_addr ) == NULL ) || ( IsOverloaded() ) )
+				if ( ( GetByIP( &pConnection->m_pHost.sin_addr ) == nullptr ) || ( IsOverloaded() ) )
 				{
-					return FALSE;
+					return false;
 				}
 				else
 				{
@@ -361,15 +361,15 @@ BOOL CEDClients::OnAccept(CConnection* pConnection)
 		}
 	}
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CEDClients process UDP Packets
 
-BOOL CEDClients::OnPacket(const sockaddr_in* pHost, CEDPacket* pPacket)
+bool CEDClients::OnPacket(const sockaddr_in* pHost, CEDPacket* pPacket)
 {
-	pPacket->SmartDump( pHost, TRUE, FALSE );
+	pPacket->SmartDump( pHost, true, false );
 
 	if ( pPacket->m_nEdProtocol == ED2K_PROTOCOL_EDONKEY )
 	{
@@ -395,7 +395,7 @@ BOOL CEDClients::OnPacket(const sockaddr_in* pHost, CEDPacket* pPacket)
 		std::unique_lock< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection, std::defer_lock );
 		if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		{
-			return FALSE;
+			return false;
 		}
 
 		std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
@@ -450,14 +450,14 @@ BOOL CEDClients::OnPacket(const sockaddr_in* pHost, CEDPacket* pPacket)
 	#endif // _DEBUG
 		}
 	}
-	return TRUE;
+	return true;
 }
 
-BOOL CEDClients::OnServerStatus(const sockaddr_in* pHost, CEDPacket* pPacket)
+bool CEDClients::OnServerStatus(const sockaddr_in* pHost, CEDPacket* pPacket)
 {
 	uint32_t nLen = pPacket->GetRemaining();
 	if ( nLen < 4 )
-		return FALSE;
+		return false;
 
 	// Read in and check the key value to make sure we requested this update
 	uint32_t nKey = pPacket->ReadLongLE();
@@ -465,13 +465,13 @@ BOOL CEDClients::OnServerStatus(const sockaddr_in* pHost, CEDPacket* pPacket)
 	std::lock_guard< decltype(HostCache.eDonkey.m_pSection) > oLock( HostCache.eDonkey.m_pSection );
 
 	CHostCacheHostPtr pServer = HostCache.eDonkey.Find( &pHost->sin_addr );
-	if ( pServer == NULL )
+	if ( pServer == nullptr )
 	{
-		return FALSE;
+		return false;
 	}
 	if ( pServer->m_nKeyValue != nKey )
 	{
-		return FALSE;
+		return false;
 	}
 
 	// Assume UDP is stable
@@ -520,7 +520,7 @@ BOOL CEDClients::OnServerStatus(const sockaddr_in* pHost, CEDPacket* pPacket)
 	pServer->m_tAck			= 0;
 	pServer->m_nFailures	= 0;
 	pServer->m_tFailure		= 0;
-	pServer->m_bCheckedLocally	= TRUE;
+	pServer->m_bCheckedLocally	= true;
 	pServer->m_nUserCount	= nUsers;
 	pServer->m_nUserLimit	= nMaxUsers;
 	pServer->m_nFileLimit	= nFileLimit;
@@ -535,17 +535,17 @@ BOOL CEDClients::OnServerStatus(const sockaddr_in* pHost, CEDPacket* pPacket)
 
 	HostCache.eDonkey.Update( pServer );
 
-	return TRUE;
+	return true;
 }
 
-BOOL CEDClients::OnServerSearchResult(const sockaddr_in* pHost, CEDPacket* pPacket)
+bool CEDClients::OnServerSearchResult(const sockaddr_in* pHost, CEDPacket* pPacket)
 {
 	std::lock_guard< decltype(HostCache.eDonkey.m_pSection) > oLock( HostCache.eDonkey.m_pSection );
 
 	CHostCacheHostPtr pServer = HostCache.eDonkey.Find( &pHost->sin_addr );
-	if ( pServer == NULL )
+	if ( pServer == nullptr )
 	{
-		return FALSE;
+		return false;
 	}
 
 	sockaddr_in pAddress = {};
@@ -565,7 +565,7 @@ BOOL CEDClients::OnServerSearchResult(const sockaddr_in* pHost, CEDPacket* pPack
 		pServer->m_tAck			= 0;
 		pServer->m_nFailures	= 0;
 		pServer->m_tFailure		= 0;
-		pServer->m_bCheckedLocally	= TRUE;
+		pServer->m_bCheckedLocally	= true;
 
 		HostCache.eDonkey.Update( pServer );
 
@@ -577,8 +577,8 @@ BOOL CEDClients::OnServerSearchResult(const sockaddr_in* pHost, CEDPacket* pPack
 			pHits->Delete();
 		}
 
-		return TRUE;
+		return true;
 	}
 
-	return FALSE;
+	return false;
 }

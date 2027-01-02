@@ -2,14 +2,14 @@
 #include "BENode.h"
 #include "Buffer.h"
 
-static bool Decode(UINT nCodePage, const char* szFrom, std::wstring& strTo)
+static bool Decode(uint32_t nCodePage, const char* szFrom, std::wstring& strTo)
 {
 	( void )nCodePage;
 	strTo = RazaUtf8ToUtf16( szFrom, -1, true );
 	return ! strTo.empty();
 }
 
-UINT CBENode::m_nDefaultCP = RazaEncodingAnsi;
+uint32_t CBENode::m_nDefaultCP = RazaEncodingAnsi;
 
 //////////////////////////////////////////////////////////////////////
 // CBENode construction/destruction
@@ -17,7 +17,7 @@ UINT CBENode::m_nDefaultCP = RazaEncodingAnsi;
 CBENode::CBENode()
 {
 	m_nType		= beNull;
-	m_pValue	= NULL;
+	m_pValue	= nullptr;
 	m_nValue	= 0;
 	m_nPosition	= 0;
 	m_nSize		= 0;
@@ -25,7 +25,7 @@ CBENode::CBENode()
 
 CBENode::~CBENode()
 {
-	if ( m_pValue != NULL ) Clear();
+	if ( m_pValue != nullptr ) Clear();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -33,7 +33,7 @@ CBENode::~CBENode()
 
 void CBENode::Clear()
 {
-	if ( m_pValue != NULL )
+	if ( m_pValue != nullptr )
 	{
 		if ( m_nType == beString )
 		{
@@ -58,7 +58,7 @@ void CBENode::Clear()
 	}
 
 	m_nType		= beNull;
-	m_pValue	= NULL;
+	m_pValue	= nullptr;
 	m_nValue	= 0;
 }
 
@@ -70,25 +70,25 @@ CBENode* CBENode::Add(LPCBYTE pKey, size_t nKey)
 	switch ( m_nType )
 	{
 	case beNull:
-		m_nType		= ( pKey != NULL && nKey > 0 ) ? beDict : beList;
-		m_pValue	= NULL;
+		m_nType		= ( pKey != nullptr && nKey > 0 ) ? beDict : beList;
+		m_pValue	= nullptr;
 		m_nValue	= 0;
 		break;
 	case beList:
-		assert( pKey == NULL && nKey == 0 );
+		assert( pKey == nullptr && nKey == 0 );
 		break;
 	case beDict:
-		assert( pKey != NULL );
+		assert( pKey != nullptr );
 		break;
 	default:
-		assert( FALSE );
+		assert( false );
 		break;
 	}
 
 	CBENode* pNew = new CBENode;
 	if ( ! pNew )
 		// Out of memory
-		return NULL;
+		return nullptr;
 
 	CBENode* pNew_ = pNew;
 
@@ -102,7 +102,7 @@ CBENode* CBENode::Add(LPCBYTE pKey, size_t nKey)
 		if ( ! pList )
 		{
 			delete pNew;
-			return NULL;
+			return nullptr;
 		}
 
 		if ( m_pValue )
@@ -115,7 +115,7 @@ CBENode* CBENode::Add(LPCBYTE pKey, size_t nKey)
 		}
 
 		pList[ nValue ] = pNew;
-		pNew = NULL;
+		pNew = nullptr;
 
 		m_pValue = pList;
 		++m_nValue;
@@ -128,7 +128,7 @@ CBENode* CBENode::Add(LPCBYTE pKey, size_t nKey)
 		if ( ! pList )
 		{
 			delete pNew;
-			return NULL;
+			return nullptr;
 		}
 
 		if ( m_pValue )
@@ -145,14 +145,14 @@ CBENode* CBENode::Add(LPCBYTE pKey, size_t nKey)
 		{
 			delete [] pList;
 			delete pNew;
-			return NULL;
+			return nullptr;
 		}
 
 		memcpy( pxKey, pKey, nKey );
 		pxKey[ nKey ] = 0;
 
 		pList[ nValue * 2 ]		= pNew;
-		pNew = NULL;
+		pNew = nullptr;
 		pList[ nValue * 2 + 1 ]	= (CBENode*)pxKey;
 
 		m_pValue = pList;
@@ -167,7 +167,7 @@ CBENode* CBENode::Add(LPCBYTE pKey, size_t nKey)
 
 CBENode* CBENode::GetNode(const char* pszKey) const
 {
-	if ( m_nType != beDict ) return NULL;
+	if ( m_nType != beDict ) return nullptr;
 
 	CBENode** pNode = (CBENode**)m_pValue;
 
@@ -176,12 +176,12 @@ CBENode* CBENode::GetNode(const char* pszKey) const
 		if ( strcmp( pszKey, (const char*)pNode[1] ) == 0 ) return *pNode;
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 CBENode* CBENode::GetNode(const uint8_t* pKey, int32_t nKey) const
 {
-	if ( m_nType != beDict ) return NULL;
+	if ( m_nType != beDict ) return nullptr;
 
 	CBENode** pNode = (CBENode**)m_pValue;
 
@@ -190,13 +190,13 @@ CBENode* CBENode::GetNode(const uint8_t* pKey, int32_t nKey) const
 		if ( memcmp( pKey, (uint8_t*)pNode[1], nKey ) == 0 ) return *pNode;
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CBENode Extract a string from a node under this one. (Checks both normal and .utf-8)
 
-std::wstring CBENode::GetStringFromSubNode(const char* pszKey, UINT nEncoding) const
+std::wstring CBENode::GetStringFromSubNode(const char* pszKey, uint32_t nEncoding) const
 {
 	std::wstring strValue;
 
@@ -225,7 +225,7 @@ std::wstring CBENode::GetStringFromSubNode(const char* pszKey, UINT nEncoding) c
 
 // CBENode Extract a string from a list/dictionary
 
-std::wstring CBENode::GetStringFromSubNode(int32_t nItem, UINT nEncoding) const
+std::wstring CBENode::GetStringFromSubNode(int32_t nItem, uint32_t nEncoding) const
 {
 	std::wstring strValue;
 
@@ -252,7 +252,7 @@ std::wstring CBENode::GetStringFromSubNode(int32_t nItem, UINT nEncoding) const
 
 std::array< uint8_t, 20 > CBENode::GetSHA1() const
 {
-	assert( this != NULL );
+	assert( this != nullptr );
 
 	CBuffer pBuffer;
 	Encode( &pBuffer );
@@ -310,7 +310,7 @@ void CBENode::Encode(CBuffer* pBuffer) const
 	}
 	else
 	{
-		assert( FALSE );
+		assert( false );
 	}
 }
 
@@ -391,13 +391,13 @@ CBENode* CBENode::Decode(LPCBYTE pBuffer, uint32_t nLength, uint32_t *pnReaden)
 	if ( pnReaden )
 		*pnReaden = 0;
 
-	CBENode* pNode = NULL;
+	CBENode* pNode = nullptr;
 	try
 	{
 		pNode = new CBENode();
 		if ( ! pNode )
 			// Out of memory
-			return NULL;
+			return nullptr;
 
 		LPCBYTE pInput	= pBuffer;
 		uint32_t nInput	= nLength;
@@ -420,7 +420,7 @@ CBENode* CBENode::Decode(LPCBYTE pBuffer, uint32_t nLength, uint32_t *pnReaden)
 	catch ( const CRazaException& )
 	{
 		delete pNode;
-		return NULL;
+		return nullptr;
 	}
 }
 
@@ -564,7 +564,7 @@ bool CBENode::GetString(Hashes::BtGuid& oGUID) const
 
 #endif // HASHES_HPP_INCLUDED
 
-std::wstring CBENode::DecodeString(UINT nCodePage) const
+std::wstring CBENode::DecodeString(uint32_t nCodePage) const
 {
 	if ( m_nType != beString )
 		return std::wstring();
@@ -587,7 +587,7 @@ std::wstring CBENode::DecodeString(UINT nCodePage) const
 	}
 
 	// Try OEM
-	UINT nOEMCodePage = RazaEncodingAnsi;
+	uint32_t nOEMCodePage = RazaEncodingAnsi;
 	if ( nOEMCodePage != nCodePage && nOEMCodePage != m_nDefaultCP )
 	{
 		if ( ::Decode( nOEMCodePage, szValue, str ) )

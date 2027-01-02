@@ -84,13 +84,13 @@ CNetwork::CNetwork()
 	, UPnPFinder			( nullptr )
 	, m_pHost				()
 	, m_pHostIPv6			()
-	, m_bAutoConnect		( FALSE )
+	, m_bAutoConnect		( false )
 	, m_bConnected			( false )
 	, m_tStartedConnecting	( 0 )
 	, m_nUPnPTier			( 0 )
 	, m_bUPnPPortsForwarded	( TRI_UNKNOWN )
 	, m_tUPnPMap			( 0 )
-	, m_bHomeNetworkNAT		( FALSE )
+	, m_bHomeNetworkNAT		( false )
 {
 	m_pHost.sin_family = AF_INET;
 	m_pHostIPv6.sin6_family = AF_INET6;
@@ -104,10 +104,10 @@ CNetwork::~CNetwork()
 	delete NodeRoute;
 }
 
-BOOL CNetwork::Init()
+bool CNetwork::Init()
 {
 	// libuv initializes the sockets subsystem on demand; no Winsock startup needed.
-	return TRUE;
+	return true;
 }
 
 void CNetwork::Clear()
@@ -115,10 +115,10 @@ void CNetwork::Clear()
 	// Remove port mappings
 	DeletePorts();
 
-	delete UPnPFinder;	UPnPFinder = NULL;
-	delete QueryKeys;	QueryKeys = NULL;
-	delete QueryRoute;	QueryRoute = NULL;
-	delete NodeRoute;	NodeRoute = NULL;
+	delete UPnPFinder;	UPnPFinder = nullptr;
+	delete QueryKeys;	QueryKeys = nullptr;
+	delete QueryRoute;	QueryRoute = nullptr;
+	delete NodeRoute;	NodeRoute = nullptr;
 
 	Cleanup();
 }
@@ -126,36 +126,36 @@ void CNetwork::Clear()
 //////////////////////////////////////////////////////////////////////
 // CNetwork attributes
 
-BOOL CNetwork::IsSelfIP(const in_addr& nAddress) const
+bool CNetwork::IsSelfIP(const in_addr& nAddress) const
 {
 	if ( nAddress.s_addr == INADDR_ANY ||
 		 nAddress.s_addr == INADDR_NONE )
 	{
-		return FALSE;
+		return false;
 	}
 	if ( nAddress.s_addr == m_pHost.sin_addr.s_addr )
 	{
-		return TRUE;
+		return true;
 	}
 	if ( RazaIpv4Octet( nAddress, 1 ) == 127 )
 	{
-		return TRUE;
+		return true;
 	}
 
 	std::lock_guard< decltype(m_pHASection) > oHALock( m_pHASection );
 	return ( std::find( m_pHostAddresses.begin(), m_pHostAddresses.end(), nAddress.s_addr ) != m_pHostAddresses.end() );
 }
 
-BOOL CNetwork::IsSelfIP(const in6_addr& nAddress) const
+bool CNetwork::IsSelfIP(const in6_addr& nAddress) const
 {
 	if ( IN6_IS_ADDR_UNSPECIFIED( &nAddress ) )
-		return FALSE;
+		return false;
 
 	if ( IN6_IS_ADDR_LOOPBACK( &nAddress ) )
-		return TRUE;
+		return true;
 
 	if ( IN6_ARE_ADDR_EQUAL( &nAddress, &m_pHostIPv6.sin6_addr ) )
-		return TRUE;
+		return true;
 
 	std::lock_guard< decltype(m_pHASection) > oHALock( m_pHASection );
 	return m_pHostAddressesIPv6.find( nAddress ) != m_pHostAddressesIPv6.end();
@@ -166,8 +166,8 @@ bool CNetwork::IsAvailable() const
 	// uv_interface_addresses enumerates adapters on both platforms; non-internal
 	// routable addresses indicate network availability.
 	int nCount = 0;
-	uv_interface_address_t* pAddresses = NULL;
-	if ( uv_interface_addresses( &pAddresses, &nCount ) != 0 || pAddresses == NULL )
+	uv_interface_address_t* pAddresses = nullptr;
+	if ( uv_interface_addresses( &pAddresses, &nCount ) != 0 || pAddresses == nullptr )
 		return false;
 	bool bAvailable = false;
 	for ( int i = 0 ; i < nCount ; ++i )
@@ -244,40 +244,40 @@ bool CNetwork::IsStableIPv6() const
 #endif // LAN_MODE
 }
 
-BOOL CNetwork::IsFirewalled(int32_t nCheck) const
+bool CNetwork::IsFirewalled(int32_t nCheck) const
 {
 #ifdef LAN_MODE
 	(void)nCheck ;
-	return FALSE;
+	return false;
 #else // LAN_MODE
 	if ( Settings.Connection.FirewallState == CONNECTION_OPEN )	// CHECK_BOTH, CHECK_TCP, CHECK_UDP, CHECK_TCP6, CHECK_UDP6
-		return FALSE;		// We know we are not firewalled on both TCP and UDP
+		return false;		// We know we are not firewalled on both TCP and UDP
 	else if ( nCheck == CHECK_IP )
 		return IsFirewalledAddress( &Network.m_pHost.sin_addr ) || IsReserved( &Network.m_pHost.sin_addr );
 	else if ( nCheck == CHECK_IP6 )
 		return IsFirewalledAddress( &Network.m_pHostIPv6.sin6_addr ) || IsReserved( &Network.m_pHostIPv6.sin6_addr );
 	else if ( Settings.Connection.FirewallState == CONNECTION_OPEN_TCPONLY && nCheck == CHECK_TCP )
-		return FALSE;		// We know we are not firewalled on TCP port
+		return false;		// We know we are not firewalled on TCP port
 	else if ( Settings.Connection.FirewallState == CONNECTION_OPEN_UDPONLY && nCheck == CHECK_UDP )
-		return FALSE;		// We know we are not firewalled on UDP port
+		return false;		// We know we are not firewalled on UDP port
 	else if ( Settings.Connection.FirewallState == CONNECTION_AUTO )
 	{
-		BOOL bTCPOpened = IsStable();
-		BOOL bUDPOpened = Datagrams.IsStable();
-		BOOL bTCP6Opened = IsStableIPv6();
-		BOOL bUDP6Opened = Datagrams.IsStable( true );
+		bool bTCPOpened = IsStable();
+		bool bUDPOpened = Datagrams.IsStable();
+		bool bTCP6Opened = IsStableIPv6();
+		bool bUDP6Opened = Datagrams.IsStable( true );
 		if( nCheck == CHECK_BOTH && bTCPOpened && bUDPOpened )
-			return FALSE;	// We know we are not firewalled on both TCP and UDP
+			return false;	// We know we are not firewalled on both TCP and UDP
 		else if ( nCheck == CHECK_TCP && bTCPOpened )
-			return FALSE;	// We know we are not firewalled on TCP port
+			return false;	// We know we are not firewalled on TCP port
 		else if ( nCheck == CHECK_UDP && bUDPOpened )
-			return FALSE;	// We know we are not firewalled on UDP port
+			return false;	// We know we are not firewalled on UDP port
 		else if ( nCheck == CHECK_TCP6 && bTCP6Opened)
-			return FALSE;	// We know we are not firewalled on TCP6 port
+			return false;	// We know we are not firewalled on TCP6 port
 		else if ( nCheck == CHECK_UDP6 && bUDP6Opened)
-			return FALSE;	// We know we are not firewalled on UDP6 port
+			return false;	// We know we are not firewalled on UDP6 port
 	}
-	return TRUE;			// We know we are firewalled
+	return true;			// We know we are firewalled
 #endif // LAN_MODE
 }
 
@@ -286,7 +286,7 @@ uint32_t CNetwork::GetStableTime() const
 	return IsStable() ? Handshakes.GetStableTime() : 0;
 }
 
-BOOL CNetwork::IsConnectedTo(const in_addr* pAddress) const
+bool CNetwork::IsConnectedTo(const in_addr* pAddress) const
 {
 	return IsSelfIP( *pAddress ) ||
 		Handshakes.IsConnectedTo( pAddress ) ||
@@ -294,7 +294,7 @@ BOOL CNetwork::IsConnectedTo(const in_addr* pAddress) const
 		Transfers.IsConnectedTo( pAddress );
 }
 
-BOOL CNetwork::IsConnectedTo(const in6_addr* pAddress) const
+bool CNetwork::IsConnectedTo(const in6_addr* pAddress) const
 {
 	return IsSelfIP( *pAddress ) ||
 		Handshakes.IsConnectedTo( pAddress ) ||
@@ -302,18 +302,18 @@ BOOL CNetwork::IsConnectedTo(const in6_addr* pAddress) const
 		Transfers.IsConnectedTo( pAddress );
 }
 
-BOOL CNetwork::ReadyToTransfer(uint64_t tNow) const
+bool CNetwork::ReadyToTransfer(uint64_t tNow) const
 {
 	if ( !IsConnected() )
-		return FALSE;
+		return false;
 
 	// If a connection isn't needed for transfers, we can start any time
 	if ( !Settings.Connection.RequireForTransfers )
-		return TRUE;
+		return true;
 
 	// If we have not started connecting, we're not ready to transfer.
 	if ( m_tStartedConnecting == 0 )
-		return FALSE;
+		return false;
 
 	// We should wait a short time after starting the connection sequence before starting downloads
 	if ( Settings.Connection.SlowConnect )
@@ -325,26 +325,26 @@ BOOL CNetwork::ReadyToTransfer(uint64_t tNow) const
 //////////////////////////////////////////////////////////////////////
 // CNetwork connection
 
-BOOL CNetwork::Connect(BOOL bAutoConnect)
+bool CNetwork::Connect(bool bAutoConnect)
 {
 	if ( theApp.m_bClosing )
-		return FALSE;
+		return false;
 
 	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 
 	if ( bAutoConnect )
 	{
-		m_bAutoConnect = TRUE;
+		m_bAutoConnect = true;
 	}
 
 	// If we are already connected exit.
 	if ( IsConnected() )
-		return TRUE;
+		return true;
 
 	m_tStartedConnecting	= uv_hrtime();
 	BeginThread( "Network" );
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -366,7 +366,7 @@ void CNetwork::Disconnect()
 	if ( !IsConnected() )
 		return;
 
-	m_bAutoConnect			= FALSE;
+	m_bAutoConnect			= false;
 	m_tStartedConnecting	= 0;
 
 	pLock.unlock();
@@ -377,7 +377,7 @@ void CNetwork::Disconnect()
 //////////////////////////////////////////////////////////////////////
 // CNetwork host connection
 
-BOOL CNetwork::ConnectTo(const wchar_t* pszAddress, int32_t nPort, PROTOCOLID nProtocol, BOOL bNoUltraPeer)
+bool CNetwork::ConnectTo(const wchar_t* pszAddress, int32_t nPort, PROTOCOLID nProtocol, bool bNoUltraPeer)
 {
 	if ( nPort <= 0 || nPort > USHRT_MAX )
 	{
@@ -391,26 +391,26 @@ BOOL CNetwork::ConnectTo(const wchar_t* pszAddress, int32_t nPort, PROTOCOLID nP
 			saHost.sin6_port = htons( nPort );
 
 		// It's IPv6 address
-		HostCache.ForProtocol( nProtocol )->AddIPv6( &saHost.sin6_addr, ntohs( saHost.sin6_port ), NULL );
+		HostCache.ForProtocol( nProtocol )->AddIPv6( &saHost.sin6_addr, ntohs( saHost.sin6_port ), nullptr );
 
-		Neighbours.ConnectTo( saHost.sin6_addr, ntohs( saHost.sin6_port ), nProtocol, FALSE, bNoUltraPeer );
-		return TRUE;
+		Neighbours.ConnectTo( saHost.sin6_addr, ntohs( saHost.sin6_port ), nProtocol, false, bNoUltraPeer );
+		return true;
 	}
 	else
 	{
 		// Try to quick resolve dotted IP address
 		sockaddr_in saHost;
-		if ( ! Resolve( pszAddress, nPort, &saHost, FALSE ) )
+		if ( ! Resolve( pszAddress, nPort, &saHost, false ) )
 			// Bad address
-			return FALSE;
+			return false;
 
 		if ( saHost.sin_addr.s_addr != INADDR_ANY )
 		{
 			// It's dotted IP address
-			HostCache.ForProtocol( nProtocol )->Add( &saHost.sin_addr, ntohs( saHost.sin_port ), NULL );
+			HostCache.ForProtocol( nProtocol )->Add( &saHost.sin_addr, ntohs( saHost.sin_port ), nullptr );
 
-			Neighbours.ConnectTo( saHost.sin_addr, ntohs( saHost.sin_port ), nProtocol, FALSE, bNoUltraPeer );
-			return TRUE;
+			Neighbours.ConnectTo( saHost.sin_addr, ntohs( saHost.sin_port ), nProtocol, false, bNoUltraPeer );
+			return true;
 		}
 	}
 
@@ -420,7 +420,7 @@ BOOL CNetwork::ConnectTo(const wchar_t* pszAddress, int32_t nPort, PROTOCOLID nP
 //////////////////////////////////////////////////////////////////////
 // CNetwork local IP acquisition and sending
 
-BOOL CNetwork::AcquireLocalAddress(SOCKET hSocket, bool bPort, const in_addr* pFromAddress, const in6_addr* pFromIPv6Address)
+bool CNetwork::AcquireLocalAddress(uv_os_sock_t hSocket, bool bPort, const in_addr* pFromAddress, const in6_addr* pFromIPv6Address)
 {
 	// Ask the socket what it thinks our IP address on this end is
 	sockaddr_in pAddress = {};
@@ -430,7 +430,7 @@ BOOL CNetwork::AcquireLocalAddress(SOCKET hSocket, bool bPort, const in_addr* pF
 		sockaddr_in6 pAddress = {};
 		nSockLen = sizeof( pAddress );
 		if ( getsockname( hSocket, (sockaddr*)&pAddress, &nSockLen ) != 0 )
-			return FALSE;
+			return false;
 
 		if ( bPort && pAddress.sin6_port )
 			return AcquireLocalAddress( pAddress.sin6_addr, ntohs( pAddress.sin6_port ), pFromIPv6Address );
@@ -441,7 +441,7 @@ BOOL CNetwork::AcquireLocalAddress(SOCKET hSocket, bool bPort, const in_addr* pF
 		return AcquireLocalAddress( pAddress.sin_addr, 0, pFromAddress );
 }
 
-BOOL CNetwork::AcquireLocalAddress(const wchar_t* pszHeader, uint16_t nPort, const in_addr* pFromAddress, const in6_addr* pFromIPv6Address)
+bool CNetwork::AcquireLocalAddress(const wchar_t* pszHeader, uint16_t nPort, const in_addr* pFromAddress, const in6_addr* pFromIPv6Address)
 {
 	int32_t nIPb1, nIPb2, nIPb3, nIPb4;
 	if ( std::swscanf( pszHeader, L"%i.%i.%i.%i", &nIPb1, &nIPb2, &nIPb3, &nIPb4 ) != 4 ||
@@ -455,7 +455,7 @@ BOOL CNetwork::AcquireLocalAddress(const wchar_t* pszHeader, uint16_t nPort, con
 		if ( IPv6FromString( pszHeader, &pHost ) )
 			return AcquireLocalAddress( pHost.sin6_addr, nPort, pFromIPv6Address );
 		else
-			return FALSE;
+			return false;
 	}
 
 	in_addr pAddress;
@@ -466,30 +466,30 @@ BOOL CNetwork::AcquireLocalAddress(const wchar_t* pszHeader, uint16_t nPort, con
 	return AcquireLocalAddress( pAddress, nPort, pFromAddress );
 }
 
-BOOL CNetwork::AcquireLocalAddress(const in_addr& pAddress, uint16_t nPort, const in_addr* pFromAddress)
+bool CNetwork::AcquireLocalAddress(const in_addr& pAddress, uint16_t nPort, const in_addr* pFromAddress)
 {
 	if ( nPort )
 		m_pHost.sin_port = htons( nPort );
 
 	if ( pAddress.s_addr == INADDR_ANY ||
 		 pAddress.s_addr == INADDR_NONE )
-		return FALSE;
+		return false;
 
 	if ( IsReserved( &pAddress ) )
-		return FALSE;
+		return false;
 
 	if ( m_pHost.sin_addr.s_addr != pAddress.s_addr )
 	{
-		if ( pFromAddress != NULL && ! IsValidAddressFor( pFromAddress, &pAddress ) )
-			return FALSE;
+		if ( pFromAddress != nullptr && ! IsValidAddressFor( pFromAddress, &pAddress ) )
+			return false;
 
 		int32_t nNet = GetNetworkLevel( &pAddress );
 
 		if ( nNet == 1 ) // local area network
-			m_bHomeNetworkNAT = TRUE;
+			m_bHomeNetworkNAT = true;
 
 		if ( nNet >= 3 ) // loopback or reserved
-			return FALSE;
+			return false;
 
 		std::lock_guard< decltype(m_pHASection) > oHALock( m_pHASection );
 
@@ -498,7 +498,7 @@ BOOL CNetwork::AcquireLocalAddress(const in_addr& pAddress, uint16_t nPort, cons
 			m_pHostAddresses.push_back( pAddress.s_addr );
 
 		if ( IsFirewalledAddress( &pAddress ) )
-			return FALSE;
+			return false;
 
 		// Allow real IP only
 
@@ -513,10 +513,10 @@ BOOL CNetwork::AcquireLocalAddress(const in_addr& pAddress, uint16_t nPort, cons
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CNetwork::AcquireLocalAddress(const in6_addr& pAddress, uint16_t nPort, const in6_addr* pFromAddress)
+bool CNetwork::AcquireLocalAddress(const in6_addr& pAddress, uint16_t nPort, const in6_addr* pFromAddress)
 {
 
 	if ( nPort )
@@ -529,7 +529,7 @@ BOOL CNetwork::AcquireLocalAddress(const in6_addr& pAddress, uint16_t nPort, con
 	if ( ! pFromAddress || ( nFromNet < 4 && nFromNet >= nNet ) )
 	{
 		if ( nNet >= 3 ) // loopback or reserved
-			return FALSE;
+			return false;
 
 		std::lock_guard< decltype(m_pHASection) > oHALock( m_pHASection );
 
@@ -544,7 +544,7 @@ BOOL CNetwork::AcquireLocalAddress(const in6_addr& pAddress, uint16_t nPort, con
 			m_pHostIPv6.sin6_addr = pAddress;
 		}
 	}
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -552,20 +552,20 @@ BOOL CNetwork::AcquireLocalAddress(const in6_addr& pAddress, uint16_t nPort, con
 
 void CNetwork::CreateID(Hashes::Guid& oID)
 {
-	Verify( ShareazaCreateGuid( reinterpret_cast<GUID*>( &oID[ 0 ] ) ) );
+	Verify( ShareazaCreateGuid( &oID[ 0 ] ) );
 	Verify( oID.validate() );
 }
 
 //////////////////////////////////////////////////////////////////////
 // CNetwork name resolution
 
-BOOL CNetwork::Resolve(const wchar_t* pszHost, int32_t nPort, sockaddr_in* pHost, BOOL bNames)
+bool CNetwork::Resolve(const wchar_t* pszHost, int32_t nPort, sockaddr_in* pHost, bool bNames)
 {
 	std::memset( pHost, 0,  sizeof(*pHost) );
 	pHost->sin_family	= PF_INET;
 	pHost->sin_port		= htons( u_short( nPort ) );
 
-	if ( pszHost == NULL || *pszHost == 0 ) return FALSE;
+	if ( pszHost == nullptr || *pszHost == 0 ) return false;
 
 	std::wstring strHost( pszHost );
 
@@ -582,7 +582,7 @@ BOOL CNetwork::Resolve(const wchar_t* pszHost, int32_t nPort, sockaddr_in* pHost
 	}
 
 	if ( ! IsValidDomain( strHost.c_str() ) )
-		return FALSE;
+		return false;
 
 	std::string sHost( AnsiEncode( strHost.c_str() ) );
 
@@ -590,11 +590,11 @@ BOOL CNetwork::Resolve(const wchar_t* pszHost, int32_t nPort, sockaddr_in* pHost
 
 	if ( dwIP == INADDR_NONE )
 	{
-		if ( ! bNames ) return TRUE;
+		if ( ! bNames ) return true;
 
 		hostent* pLookup = gethostbyname( sHost.c_str() );
 
-		if ( pLookup == NULL ) return FALSE;
+		if ( pLookup == nullptr ) return false;
 
 		std::memcpy( &pHost->sin_addr, pLookup->h_addr, sizeof pHost->sin_addr );
 	}
@@ -603,14 +603,14 @@ BOOL CNetwork::Resolve(const wchar_t* pszHost, int32_t nPort, sockaddr_in* pHost
 		std::memcpy( &pHost->sin_addr, &dwIP, sizeof pHost->sin_addr );
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CNetwork::AsyncResolve(const wchar_t* pszAddress, uint16_t nPort, PROTOCOLID nProtocol, uint8_t nCommand)
+bool CNetwork::AsyncResolve(const wchar_t* pszAddress, uint16_t nPort, PROTOCOLID nProtocol, uint8_t nCommand)
 {
 	if ( ! UVLoop.IsRunning() )
 	{
-		return FALSE;
+		return false;
 	}
 
 	ResolveStruct* pResolve = new ResolveStruct;
@@ -626,11 +626,11 @@ BOOL CNetwork::AsyncResolve(const wchar_t* pszAddress, uint16_t nPort, PROTOCOLI
 	hints.ai_socktype = SOCK_STREAM;
 
 	const std::string sAddress = AnsiEncode( pszAddress );
-	if ( uv_getaddrinfo( UVLoop.GetLoop(), req, OnResolve, sAddress.c_str(), NULL, &hints ) != 0 )
+	if ( uv_getaddrinfo( UVLoop.GetLoop(), req, OnResolve, sAddress.c_str(), nullptr, &hints ) != 0 )
 	{
 		delete req;
 		delete pResolve;
-		return FALSE;
+		return false;
 	}
 
 	{
@@ -639,18 +639,18 @@ BOOL CNetwork::AsyncResolve(const wchar_t* pszAddress, uint16_t nPort, PROTOCOLI
 		#ifdef _DEBUG
 			 wprintf( L"Network name resolver has %u pending requests.\n", m_pLookups.size() );
 		#endif
-		req = NULL;		// Ownership handed off to libuv callback
-		pResolve = NULL;	// Ownership handed off to the lookup map
+		req = nullptr;		// Ownership handed off to libuv callback
+		pResolve = nullptr;	// Ownership handed off to the lookup map
 	}
 
-	return TRUE;
+	return true;
 }
 
-UINT CNetwork::GetResolveCount() const
+uint32_t CNetwork::GetResolveCount() const
 {
 	std::lock_guard< decltype(m_pLookupsSection) > pLock( m_pLookupsSection );
 
-	return (UINT)m_pLookups.size();
+	return (uint32_t)m_pLookups.size();
 }
 
 void CNetwork::ClearResolve()
@@ -679,60 +679,60 @@ void CNetwork::ClearResolve()
 	}
 }
 
-BOOL CNetwork::IsValidAddressFor(const in_addr* pForAddress, const in_addr* pAddress) const
+bool CNetwork::IsValidAddressFor(const in_addr* pForAddress, const in_addr* pAddress) const
 {
 	assert( pForAddress && pAddress );
 
-	if ( pForAddress == NULL || pAddress == NULL )
-		return FALSE;
+	if ( pForAddress == nullptr || pAddress == nullptr )
+		return false;
 
 	if ( RazaIpv4Octet( *pForAddress, 1 ) == 127 && RazaIpv4Octet( *pAddress, 1 ) == 127 ) // Loopback
-		return TRUE;
+		return true;
 
 	if ( IsReserved( pAddress ) )
-		return FALSE;
+		return false;
 
 	if ( ! IsLocalAreaNetwork( pAddress ) ) // This internet address valid for all
-		return TRUE;
+		return true;
 
 	// Here pAddress is home or LAN
 
 	if ( RazaIpv4Octet( *pForAddress, 1 ) == 127 ) // For loopback valid all
-		return TRUE;
+		return true;
 	
 	if ( ! IsLocalAreaNetwork( pForAddress ) ) // pForAddress is internet address and pAddress in not
-		return FALSE;
+		return false;
 
 	if ( IsHomeNetwork( pForAddress ) ) // For home network host valid all
-		return TRUE;
+		return true;
 	
 	// Here pForAddress is local area network
 
 	if ( m_bHomeNetworkNAT &&
 		 IsHomeNetwork( pAddress ) )
-		return FALSE;
+		return false;
 		
 	// pForAddress and pAddress in local area network 
-	return TRUE;
+	return true;
 }
 
-BOOL CNetwork::IsValidAddressFor(const in6_addr* pForAddress, const in6_addr* pAddress) const
+bool CNetwork::IsValidAddressFor(const in6_addr* pForAddress, const in6_addr* pAddress) const
 {
-	if ( pForAddress == NULL || pAddress == NULL )
-		return FALSE;
+	if ( pForAddress == nullptr || pAddress == nullptr )
+		return false;
 
 	if ( IN6_IS_ADDR_UNSPECIFIED( pForAddress ) && ! RazaIsGlobalIPv6( pAddress ) )
-		return FALSE;
+		return false;
 
 	if ( GetNetworkLevel( pForAddress ) < GetNetworkLevel( pAddress ) )
-		return FALSE;
+		return false;
 
-	return TRUE;
+	return true;
 }
 
 int32_t CNetwork::GetNetworkLevel( const in_addr* pAddress ) const
 {
-	if ( pAddress == NULL )
+	if ( pAddress == nullptr )
 		return 5; // null
 
 	if ( RazaIpv4Octet( *pAddress, 1 ) == 127 ) 
@@ -752,7 +752,7 @@ int32_t CNetwork::GetNetworkLevel( const in_addr* pAddress ) const
 
 int32_t CNetwork::GetNetworkLevel( const in6_addr* pAddress ) const
 {
-	if ( pAddress == NULL )
+	if ( pAddress == nullptr )
 		return 5; // null
 
 	if ( IN6_IS_ADDR_LOOPBACK( pAddress ) ) 
@@ -810,7 +810,7 @@ in_addr CNetwork::GetMyAddressFor( const in_addr* pAddress ) const
 	break;
 	}
 
-	for ( ULONG nAddress : m_pHostAddresses )
+	for ( uint32_t nAddress : m_pHostAddresses )
 	{
 		
 		in_addr nMyAddress = { 0 };
@@ -933,20 +933,20 @@ in6_addr CNetwork::GetMyAddressFor( const in6_addr* pAddress ) const
 	return nMyInternetAddress;
 }
 
-BOOL CNetwork::IsHomeNetwork(const in_addr* pAddress) const
+bool CNetwork::IsHomeNetwork(const in_addr* pAddress) const
 {
 	if ( ! IsLocalAreaNetwork( pAddress ) )
-		return FALSE;
+		return false;
 
 	if ( ( pAddress->s_addr & 0xFFFF ) == 0xFEA9 ) // 169.254.0.0/16
-		return TRUE;
+		return true;
 
 	int nCount = 0;
 	uv_interface_address_t* pAddresses = nullptr;
 	if ( uv_interface_addresses( &pAddresses, &nCount ) != 0 || pAddresses == nullptr )
-		return FALSE;
+		return false;
 
-	BOOL bResult = FALSE;
+	bool bResult = false;
 	for ( int i = 0; i < nCount; ++i )
 	{
 		const uv_interface_address_t& oAddr = pAddresses[ i ];
@@ -962,7 +962,7 @@ BOOL CNetwork::IsHomeNetwork(const in_addr* pAddress) const
 			continue;
 		if ( ( nAddr & nMask ) == ( pAddress->s_addr & nMask ) )
 		{
-			bResult = TRUE;
+			bResult = true;
 			break;
 		}
 	}
@@ -970,62 +970,62 @@ BOOL CNetwork::IsHomeNetwork(const in_addr* pAddress) const
 	return bResult;
 }
 
-BOOL CNetwork::IsLocalAreaNetwork(const in_addr* pAddress) const
+bool CNetwork::IsLocalAreaNetwork(const in_addr* pAddress) const
 {
 	if ( ( pAddress->s_addr & 0xFFFF ) == 0xA8C0 )	// 192.168.0.0/16
-		return TRUE;
+		return true;
 	if ( ( pAddress->s_addr & 0xFFFF ) == 0xFEA9 )	// 169.254.0.0/16
-		return TRUE;
+		return true;
 	if ( ( pAddress->s_addr & 0xF0FF ) == 0x10AC )	// 172.16.0.0/12
-		return TRUE;
+		return true;
 	if ( ( pAddress->s_addr & 0xFF ) == 0x0A )		// 10.0.0.0/8
-		return TRUE;
-	return FALSE;
+		return true;
+	return false;
 }
 
 // CNetwork firewalled address checking
 
-BOOL CNetwork::IsFirewalledAddress(const in_addr* pAddress, BOOL bIncludeSelf, BOOL bIgnoreLocalIP) const
+bool CNetwork::IsFirewalledAddress(const in_addr* pAddress, bool bIncludeSelf, bool bIgnoreLocalIP) const
 {
 	if ( ! pAddress )
-		return TRUE;
+		return true;
 	if ( ! pAddress->s_addr )						// 0.0.0.0
-		return TRUE;
+		return true;
 	if ( bIncludeSelf && IsSelfIP( *pAddress ) )
-		return TRUE;
+		return true;
 #ifdef LAN_MODE
 	if ( IsLocalAreaNetwork( pAddress ) )
-		return FALSE;
-	return TRUE;
+		return false;
+	return true;
 #else // LAN_MODE
 	if ( ! bIgnoreLocalIP )
-		return FALSE;
+		return false;
 	if ( IsLocalAreaNetwork( pAddress ) )
-		return TRUE;
+		return true;
 	if ( ( pAddress->s_addr & 0xFF ) == 0x7F )		// 127.0.0.0/8
-		return TRUE;
-	return FALSE;
+		return true;
+	return false;
 #endif // LAN_MODE
 }
 
-BOOL CNetwork::IsFirewalledAddress(const in6_addr* pAddress, BOOL bIncludeSelf, BOOL bIgnoreLocalIP) const
+bool CNetwork::IsFirewalledAddress(const in6_addr* pAddress, bool bIncludeSelf, bool bIgnoreLocalIP) const
 {
 	if ( ! pAddress )
-		return TRUE;
+		return true;
 	if ( IN6_IS_ADDR_UNSPECIFIED( pAddress ) )
-		return TRUE;
+		return true;
 	if ( bIncludeSelf && IsSelfIP( *pAddress ) )
-		return TRUE;
+		return true;
 	if ( ! bIgnoreLocalIP )
-		return FALSE;
+		return false;
 	if ( IN6_IS_ADDR_LINKLOCAL( pAddress ) )
-		return TRUE;
+		return true;
 	if ( IN6_IS_ADDR_SITELOCAL( pAddress ) )
-		return TRUE;
+		return true;
 	if ( IN6_IS_ADDR_LOOPBACK( pAddress ) )
-		return TRUE;
+		return true;
 
-	return FALSE;
+	return false;
 }
 
 // Get external incoming port (in host byte order)
@@ -1041,7 +1041,7 @@ uint16_t CNetwork::GetPort() const
 // http://www.cymru.com/Documents/bogon-bn-nonagg.txt
 // and http://www.iana.org/assignments/ipv4-address-space
 
-BOOL CNetwork::IsReserved(const in_addr* pAddress) const
+bool CNetwork::IsReserved(const in_addr* pAddress) const
 {
 	char *ip = (char*)&(pAddress->s_addr);
 	uint8_t i1 = ip[ 0 ], i2 = ip[ 1 ], i3 = ip[ 2 ], i4 = ip[ 3 ];
@@ -1053,7 +1053,7 @@ BOOL CNetwork::IsReserved(const in_addr* pAddress) const
 		case 7:         // used for BGP protocol
 		case 55:        // misc. USA Armed forces
 		case 127:       // 127/8 is reserved for loopback
-			return TRUE;
+			return true;
 		default:
 			break;
 	}
@@ -1062,33 +1062,33 @@ BOOL CNetwork::IsReserved(const in_addr* pAddress) const
 	// 192.88.99.0/24 is used as 6to4 Relay anycast prefix by RFC3068
 	if ( i1 == 192 )
 	{
-		if ( i2 == 0 && i3 == 2 ) return TRUE;
-		if ( i2 == 88 && i3 == 99 ) return TRUE;
+		if ( i2 == 0 && i3 == 2 ) return true;
+		if ( i2 == 88 && i3 == 99 ) return true;
 	}
 
 	// 198.18.0.0/15 is used for benchmark tests by RFC2544
-	if ( i1 == 198 && i2 == 18 && i3 >= 1 && i3 <= 64 ) return TRUE;
+	if ( i1 == 198 && i2 == 18 && i3 >= 1 && i3 <= 64 ) return true;
 
 	// 204.152.64.0/23 is some Sun proprietary clustering thing
 	if ( i1 == 204 && i2 == 152 && ( i3 == 64 || i3 == 65 ) )
-		return TRUE;
+		return true;
 
 	// 224-239/8 is all multicast stuff
 	// 240-255/8 is IANA reserved
-	if ( i1 >= 224 ) return TRUE;
+	if ( i1 >= 224 ) return true;
 
 	// 255.255.255.255, we already tested for i1
-	if ( i2 == 255 && i3 == 255 && i4 == 255 ) return TRUE;
+	if ( i2 == 255 && i3 == 255 && i4 == 255 ) return true;
 
-	return FALSE;
+	return false;
 }
 
-BOOL CNetwork::IsReserved(const in6_addr* pAddress) const
+bool CNetwork::IsReserved(const in6_addr* pAddress) const
 {
-	if ( IN6_IS_ADDR_UNSPECIFIED( pAddress ) ) return TRUE;
-	if ( IN6_IS_ADDR_MULTICAST( pAddress ) ) return TRUE;
-	if ( IN6_IS_ADDR_LOOPBACK( pAddress ) ) return TRUE;
-	return FALSE;
+	if ( IN6_IS_ADDR_UNSPECIFIED( pAddress ) ) return true;
+	if ( IN6_IS_ADDR_MULTICAST( pAddress ) ) return true;
+	if ( IN6_IS_ADDR_LOOPBACK( pAddress ) ) return true;
+	return false;
 }
 
 uint16_t CNetwork::RandomPort() const
@@ -1171,7 +1171,7 @@ void CNetwork::OnRun()
 					if ( m_nUPnPTier < UPNP_MAX )
 					{
 						++m_nUPnPTier;
-						delete UPnPFinder;	UPnPFinder = NULL;
+						delete UPnPFinder;	UPnPFinder = nullptr;
 						MapPorts();
 						continue;
 					}
@@ -1214,8 +1214,8 @@ void CNetwork::OnRun()
 					NodeRoute->SetDuration( Settings.Gnutella.RouteCache );
 					QueryRoute->SetDuration( Settings.Gnutella.RouteCache );
 
-					Neighbours.IsG2HubCapable( FALSE, TRUE );
-					Neighbours.IsG1UltrapeerCapable( FALSE, TRUE );
+					Neighbours.IsG2HubCapable( false, true );
+					Neighbours.IsG1UltrapeerCapable( false, true );
 				}
 
 				DiscoveryServices.Execute();
@@ -1269,7 +1269,7 @@ void CNetwork::PostRun()
 		m_nUPnPTier = 0;
 	}
 	DeletePorts();
-	delete UPnPFinder;	UPnPFinder = NULL;
+	delete UPnPFinder;	UPnPFinder = nullptr;
 
 	std::lock_guard< decltype(m_pHASection) > oHALock( m_pHASection );
 	m_pHostAddresses.clear();
@@ -1281,7 +1281,7 @@ void CNetwork::PostRun()
 
 void CNetwork::OnResolve(uv_getaddrinfo_t* req, int status, addrinfo* res)
 {
-	ResolveStruct* pRaw = NULL;
+	ResolveStruct* pRaw = nullptr;
 	{
 		std::lock_guard< decltype(Network.m_pLookupsSection) > pLock( Network.m_pLookupsSection );
 		auto it = Network.m_pLookups.find( req );
@@ -1298,7 +1298,7 @@ void CNetwork::OnResolve(uv_getaddrinfo_t* req, int status, addrinfo* res)
 	ResolveStruct* pResolve = pRaw;
 
 	in_addr nAddress = {};
-	bool bSuccess = ( status == 0 && res != NULL && res->ai_family == AF_INET );
+	bool bSuccess = ( status == 0 && res != nullptr && res->ai_family == AF_INET );
 	if ( bSuccess )
 		nAddress = reinterpret_cast< sockaddr_in* >( res->ai_addr )->sin_addr;
 
@@ -1307,7 +1307,7 @@ void CNetwork::OnResolve(uv_getaddrinfo_t* req, int status, addrinfo* res)
 	delete req;
 
 	if ( pResolve && ! pResolve->m_bCancelled )
-		Network.HandleResolved( pResolve, bSuccess ? &nAddress : NULL );
+		Network.HandleResolved( pResolve, bSuccess ? &nAddress : nullptr );
 	delete pResolve;
 }
 
@@ -1327,7 +1327,7 @@ void CNetwork::HandleResolved(const ResolveStruct* pResolve, const in_addr* pAdd
 		case RESOLVE_CONNECT_ULTRAPEER:
 		case RESOLVE_CONNECT:
 			HostCache.OnResolve( pResolve->m_nProtocol, pResolve->m_sAddress.c_str(), pAddress, pResolve->m_nPort );
-			Neighbours.ConnectTo( *pAddress, pResolve->m_nPort, pResolve->m_nProtocol, FALSE, ( pResolve->m_nCommand == RESOLVE_CONNECT ) );
+			Neighbours.ConnectTo( *pAddress, pResolve->m_nPort, pResolve->m_nProtocol, false, ( pResolve->m_nCommand == RESOLVE_CONNECT ) );
 			break;
 
 		case RESOLVE_DISCOVERY:
@@ -1364,12 +1364,12 @@ void CNetwork::HandleResolved(const ResolveStruct* pResolve, const in_addr* pAdd
 //////////////////////////////////////////////////////////////////////
 // CNetwork get node route
 
-BOOL CNetwork::GetNodeRoute(const Hashes::Guid& oGUID, CNeighbour** ppNeighbour, sockaddr_in* pEndpoint)
+bool CNetwork::GetNodeRoute(const Hashes::Guid& oGUID, CNeighbour** ppNeighbour, sockaddr_in* pEndpoint)
 {
-	if ( validAndEqual( oGUID, Hashes::Guid( MyProfile.oGUID ) ) ) return FALSE;
+	if ( validAndEqual( oGUID, Hashes::Guid( MyProfile.oGUID ) ) ) return false;
 
-	if ( NodeRoute->Lookup( oGUID, ppNeighbour, pEndpoint ) ) return TRUE;
-	if ( ppNeighbour == NULL ) return FALSE;
+	if ( NodeRoute->Lookup( oGUID, ppNeighbour, pEndpoint ) ) return true;
+	if ( ppNeighbour == nullptr ) return false;
 
 	for ( const auto& entry : Neighbours.GetIndex() )
 	{
@@ -1378,28 +1378,28 @@ BOOL CNetwork::GetNodeRoute(const Hashes::Guid& oGUID, CNeighbour** ppNeighbour,
 		if ( validAndEqual( pNeighbour->m_oGUID, oGUID ) )
 		{
 			*ppNeighbour = pNeighbour;
-			return TRUE;
+			return true;
 		}
 	}
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CNetwork route generic packets
 
-BOOL CNetwork::RoutePacket(CG2Packet* pPacket)
+bool CNetwork::RoutePacket(CG2Packet* pPacket)
 {
 	Hashes::Guid oGUID;
 
-	if ( ! pPacket->GetTo( oGUID ) || validAndEqual( oGUID, Hashes::Guid( MyProfile.oGUID ) ) ) return FALSE;
+	if ( ! pPacket->GetTo( oGUID ) || validAndEqual( oGUID, Hashes::Guid( MyProfile.oGUID ) ) ) return false;
 
-	CNeighbour* pOrigin = NULL;
+	CNeighbour* pOrigin = nullptr;
 	sockaddr_in pEndpoint;
 
 	if ( GetNodeRoute( oGUID, &pOrigin, &pEndpoint ) )
 	{
-		if ( pOrigin != NULL )
+		if ( pOrigin != nullptr )
 		{
 			if ( pOrigin->m_nProtocol == PROTOCOL_G1 &&
 				 pPacket->IsType( G2_PACKET_PUSH ) )
@@ -1410,28 +1410,28 @@ BOOL CNetwork::RoutePacket(CG2Packet* pPacket)
 			}
 			else
 			{
-				pOrigin->Send( pPacket, FALSE, TRUE );
+				pOrigin->Send( pPacket, false, true );
 			}
 		}
 		else
 		{
-			Datagrams.Send( &pEndpoint, pPacket, FALSE );
+			Datagrams.Send( &pEndpoint, pPacket, false );
 		}
 
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CNetwork send a push request
 
-BOOL CNetwork::SendPush(const Hashes::Guid& oGUID, uint32_t nIndex)
+bool CNetwork::SendPush(const Hashes::Guid& oGUID, uint32_t nIndex)
 {
 	std::unique_lock< decltype(m_pSection) > pLock( m_pSection, std::defer_lock );
-	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) ) return TRUE;
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) ) return true;
 
-	if ( ! IsListening() ) return FALSE;
+	if ( ! IsListening() ) return false;
 
 	Hashes::Guid oGUID2 = oGUID;
 	sockaddr_in pEndpoint;
@@ -1440,7 +1440,7 @@ BOOL CNetwork::SendPush(const Hashes::Guid& oGUID, uint32_t nIndex)
 
 	while ( GetNodeRoute( oGUID2, &pOrigin, &pEndpoint ) )
 	{
-		if ( pOrigin != NULL && pOrigin->m_nProtocol == PROTOCOL_G1 )
+		if ( pOrigin != nullptr && pOrigin->m_nProtocol == PROTOCOL_G1 )
 		{
 			CG1Packet* pPacket = CG1Packet::New( G1_PACKET_PUSH,
 				Settings.Gnutella1.MaximumTTL - 1 );
@@ -1454,7 +1454,7 @@ BOOL CNetwork::SendPush(const Hashes::Guid& oGUID, uint32_t nIndex)
 		}
 		else
 		{
-			CG2Packet* pPacket = CG2Packet::New( G2_PACKET_PUSH, TRUE );
+			CG2Packet* pPacket = CG2Packet::New( G2_PACKET_PUSH, true );
 
 			pPacket->WritePacket( G2_PACKET_TO, 16 );
 			pPacket->Write( oGUID );
@@ -1465,7 +1465,7 @@ BOOL CNetwork::SendPush(const Hashes::Guid& oGUID, uint32_t nIndex)
 			pPacket->Write( &m_pHostIPv6.sin6_addr, sizeof( in6_addr ) );
 			pPacket->WriteShortBE( htons( m_pHostIPv6.sin6_port ) );
 
-			if ( pOrigin != NULL )
+			if ( pOrigin != nullptr )
 			{
 				pOrigin->Send( pPacket );
 			}
@@ -1485,19 +1485,19 @@ BOOL CNetwork::SendPush(const Hashes::Guid& oGUID, uint32_t nIndex)
 //////////////////////////////////////////////////////////////////////
 // CNetwork hit routing
 
-BOOL CNetwork::RouteHits(CQueryHit* pHits, CPacket* pPacket)
+bool CNetwork::RouteHits(CQueryHit* pHits, CPacket* pPacket)
 {
 	sockaddr_in pEndpoint;
 	CNeighbour* pOrigin;
 
-	if ( ! QueryRoute->Lookup( pHits->m_oSearchID, &pOrigin, &pEndpoint ) ) return FALSE;
+	if ( ! QueryRoute->Lookup( pHits->m_oSearchID, &pOrigin, &pEndpoint ) ) return false;
 
-	BOOL bWrapped = FALSE;
+	bool bWrapped = false;
 
 	if ( pPacket->m_nProtocol == PROTOCOL_G1 )
 	{
 		CG1Packet* pG1 = (CG1Packet*)pPacket;
-		if ( ! pG1->Hop() ) return FALSE;
+		if ( ! pG1->Hop() ) return false;
 	}
 	else if ( pPacket->m_nProtocol == PROTOCOL_G2 )
 	{
@@ -1506,67 +1506,67 @@ BOOL CNetwork::RouteHits(CQueryHit* pHits, CPacket* pPacket)
 		if ( pG2->IsType( G2_PACKET_HIT ) && pG2->m_nLength > 17 )
 		{
 			uint8_t* pHops = pG2->m_pBuffer + pG2->m_nLength - 17;
-			if ( *pHops > Settings.Gnutella1.MaximumTTL ) return FALSE;
+			if ( *pHops > Settings.Gnutella1.MaximumTTL ) return false;
 			(*pHops) ++;
 		}
 		else if ( pG2->IsType( G2_PACKET_HIT_WRAP ) )
 		{
-			if ( ! pG2->SeekToWrapped() ) return FALSE;
+			if ( ! pG2->SeekToWrapped() ) return false;
 			GNUTELLAPACKET* pG1 = (GNUTELLAPACKET*)( pPacket->m_pBuffer + pPacket->m_nPosition );
-			if ( pG1->m_nTTL == 0 ) return FALSE;
+			if ( pG1->m_nTTL == 0 ) return false;
 			pG1->m_nTTL --;
 			pG1->m_nHops ++;
-			bWrapped = TRUE;
+			bWrapped = true;
 		}
 	}
 
-	if ( pOrigin != NULL )
+	if ( pOrigin != nullptr )
 	{
 		if ( pOrigin->m_nProtocol == pPacket->m_nProtocol )
 		{
-			pOrigin->Send( pPacket, FALSE, FALSE );	// Dont buffer
+			pOrigin->Send( pPacket, false, false );	// Dont buffer
 		}
 		else if ( pOrigin->m_nProtocol == PROTOCOL_G1 && pPacket->m_nProtocol == PROTOCOL_G2 )
 		{
-			if ( ! bWrapped ) return FALSE;
+			if ( ! bWrapped ) return false;
 			pPacket = CG1Packet::New( (GNUTELLAPACKET*)( pPacket->m_pBuffer + pPacket->m_nPosition ) );
-			pOrigin->Send( pPacket, TRUE, TRUE );
+			pOrigin->Send( pPacket, true, true );
 		}
 		else if ( pOrigin->m_nProtocol == PROTOCOL_G2 && pPacket->m_nProtocol == PROTOCOL_G1 )
 		{
 			pPacket = CG2Packet::New( G2_PACKET_HIT_WRAP, (CG1Packet*)pPacket );
-			pOrigin->Send( pPacket, TRUE, FALSE );	// Dont buffer
+			pOrigin->Send( pPacket, true, false );	// Dont buffer
 		}
 		else
 		{
 			// Should not happen either (logic flaw)
-			return FALSE;
+			return false;
 		}
 	}
 	else if ( pPacket->m_nProtocol == PROTOCOL_G2 )
 	{
-		if ( IsSelfIP( pEndpoint.sin_addr ) ) return FALSE;
-		Datagrams.Send( &pEndpoint, pPacket, FALSE );
+		if ( IsSelfIP( pEndpoint.sin_addr ) ) return false;
+		Datagrams.Send( &pEndpoint, pPacket, false );
 	}
 	else
 	{
-		if ( IsSelfIP( pEndpoint.sin_addr ) ) return FALSE;
+		if ( IsSelfIP( pEndpoint.sin_addr ) ) return false;
 		pPacket = CG2Packet::New( G2_PACKET_HIT_WRAP, (CG1Packet*)pPacket );
-		Datagrams.Send( &pEndpoint, pPacket, TRUE );
+		Datagrams.Send( &pEndpoint, pPacket, true );
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CNetwork common handler functions
 
-BOOL CNetwork::OnPush(const Hashes::Guid& oGUID, CConnection* pConnection)
+bool CNetwork::OnPush(const Hashes::Guid& oGUID, CConnection* pConnection)
 {
 	if ( Downloads.OnPush( oGUID, pConnection ) )
-		return TRUE;
+		return true;
 
-	return FALSE;
+	return false;
 }
 
 void CNetwork::OnQuerySearch(CLocalSearch* pSearch)
@@ -1649,7 +1649,7 @@ void CNetwork::ClearJobs()
 			break;
 
 		default:
-			assert( FALSE );
+			assert( false );
 		}
 	}
 }
@@ -1732,40 +1732,40 @@ bool CNetwork::ProcessQueryHits(CNetwork::CJob& oJob)
 }
 
 template< typename TAddr >
-static SOCKET RazaAcceptChecked(SOCKET hSocket, TAddr* addr)
+static uv_os_sock_t RazaAcceptChecked(uv_os_sock_t hSocket, TAddr* addr)
 {
 	TAddr peer = {};
 	RazaSockLen len = sizeof( peer );
-	SOCKET hAccepted = ::accept( hSocket, (sockaddr*)&peer, &len );
-	if ( hAccepted == INVALID_SOCKET ) return INVALID_SOCKET;
+	uv_os_sock_t hAccepted = ::accept( hSocket, (sockaddr*)&peer, &len );
+	if ( hAccepted == static_cast< uv_os_sock_t >( -1 ) ) return static_cast< uv_os_sock_t >( -1 );
 	const bool bDenied = [&]() -> bool {
 		if constexpr ( std::is_same_v< TAddr, sockaddr_in6 > )
-			return Security.IsDenied( &peer.sin6_addr ) != FALSE;
+			return Security.IsDenied( &peer.sin6_addr ) != false;
 		else
-			return Security.IsDenied( &peer.sin_addr ) != FALSE;
+			return Security.IsDenied( &peer.sin_addr ) != false;
 	}();
 	if ( bDenied )
 	{
 		RazaCloseSocket( hAccepted );
-		return INVALID_SOCKET;
+		return static_cast< uv_os_sock_t >( -1 );
 	}
 	if ( addr ) *addr = peer;
 	return hAccepted;
 }
 
-SOCKET CNetwork::AcceptSocket(SOCKET hSocket, sockaddr_in* addr)
+uv_os_sock_t CNetwork::AcceptSocket(uv_os_sock_t hSocket, sockaddr_in* addr)
 {
 	return RazaAcceptChecked( hSocket, addr );
 }
 
-SOCKET CNetwork::AcceptSocket(SOCKET hSocket, sockaddr_in6* addr)
+uv_os_sock_t CNetwork::AcceptSocket(uv_os_sock_t hSocket, sockaddr_in6* addr)
 {
 	return RazaAcceptChecked( hSocket, addr );
 }
 
-void CNetwork::CloseSocket(SOCKET& hSocket, const bool bForce)
+void CNetwork::CloseSocket(uv_os_sock_t& hSocket, const bool bForce)
 {
-	if ( hSocket != INVALID_SOCKET )
+	if ( hSocket != static_cast< uv_os_sock_t >( -1 ) )
 	{
 		// Detach any libuv readiness watcher before the socket handle is released.
 		UVWakeup.Unwatch( hSocket );
@@ -1780,7 +1780,7 @@ void CNetwork::CloseSocket(SOCKET& hSocket, const bool bForce)
 			shutdown( hSocket, RazaShutBoth );
 		}
 		RazaCloseSocket( hSocket );
-		hSocket = INVALID_SOCKET;
+		hSocket = static_cast< uv_os_sock_t >( -1 );
 	}
 }
 
@@ -1789,22 +1789,22 @@ int32_t CNetwork::SSLSend(SSL *s, const char* buf, int32_t len)
 	return SSL_write(s, buf, len);
 }
 
-int32_t CNetwork::Send(SOCKET s, const char* buf, int32_t len)
+int32_t CNetwork::Send(uv_os_sock_t s, const char* buf, int32_t len)
 {
 	return send( s, buf, len, 0 );
 }
 
-int32_t CNetwork::SendTo(SOCKET s, const char* buf, int32_t len, const sockaddr_in* pTo)
+int32_t CNetwork::SendTo(uv_os_sock_t s, const char* buf, int32_t len, const sockaddr_in* pTo)
 {
 	return sendto( s, buf, len, 0, (const sockaddr*)pTo, sizeof( sockaddr_in ) );
 }
 
-int32_t CNetwork::SendTo(SOCKET s, const char* buf, int32_t len, const sockaddr_in6* pTo)
+int32_t CNetwork::SendTo(uv_os_sock_t s, const char* buf, int32_t len, const sockaddr_in6* pTo)
 {
 	return sendto( s, buf, len, 0, (const sockaddr*)pTo, sizeof( sockaddr_in6 ) );
 }
 
-int32_t CNetwork::Recv(SOCKET s, char* buf, int32_t len)
+int32_t CNetwork::Recv(uv_os_sock_t s, char* buf, int32_t len)
 {
 	return recv( s, buf, len, 0 );
 }
@@ -1814,13 +1814,13 @@ int32_t CNetwork::SSLRecv(SSL* s, char* buf, int32_t len)
 	return SSL_read(s, buf, len);
 }
 
-int32_t CNetwork::RecvFrom(SOCKET s, char* buf, int32_t len, sockaddr_in* pFrom)
+int32_t CNetwork::RecvFrom(uv_os_sock_t s, char* buf, int32_t len, sockaddr_in* pFrom)
 {
 	RazaSockLen nFromLen = sizeof( sockaddr_in );
 	return recvfrom( s, buf, len, 0, (sockaddr*)pFrom, &nFromLen );
 }
 
-int32_t CNetwork::RecvFrom(SOCKET s, char* buf, int32_t len, sockaddr_in6* pFrom)
+int32_t CNetwork::RecvFrom(uv_os_sock_t s, char* buf, int32_t len, sockaddr_in6* pFrom)
 {
 	RazaSockLen nFromLen = sizeof( sockaddr_in6 );
 	return recvfrom( s, buf, len, 0, (sockaddr*)pFrom, &nFromLen );

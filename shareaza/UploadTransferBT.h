@@ -19,8 +19,8 @@ public:
 	CBTClient*		m_pClient;
 	CDownload*		m_pDownload;
 public:
-	BOOL			m_bInterested;
-	BOOL			m_bChoked;
+	bool			m_bInterested;
+	bool			m_bChoked;
 	int32_t				m_nRandomUnchoke;
 	uint64_t			m_tRandomUnchoke;
 private:
@@ -29,17 +29,17 @@ private:
 	
 // Operations
 public:
-	void			SetChoke(BOOL bChoke);
-	virtual void	Close(const wchar_t* pszReason = NULL);
+	void			SetChoke(bool bChoke);
+	virtual void	Close(const wchar_t* pszReason = nullptr);
 	virtual uint32_t	GetMeasuredSpeed();
-	virtual BOOL	OnConnected();
-	virtual BOOL	OnRun();
+	virtual bool	OnConnected();
+	virtual bool	OnRun();
 public:
-	BOOL	OnInterested(CBTPacket* pPacket);
-	BOOL	OnUninterested(CBTPacket* pPacket);
-	BOOL	OnRequest(CBTPacket* pPacket);
-	BOOL	OnCancel(CBTPacket* pPacket);
+	bool	OnInterested(CBTPacket* pPacket);
+	bool	OnUninterested(CBTPacket* pPacket);
+	bool	OnRequest(CBTPacket* pPacket);
+	bool	OnCancel(CBTPacket* pPacket);
 protected:
-	virtual BOOL	OpenFile();
-	BOOL	ServeRequests();
+	virtual bool	OpenFile();
+	bool	ServeRequests();
 };

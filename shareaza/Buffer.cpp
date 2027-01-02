@@ -15,9 +15,9 @@
 // CBuffer construction
 
 CBuffer::CBuffer() :
-	m_pNext		( NULL )	// This object isn't in a list yet
-,	m_pBuffer	( NULL )	// No memory block has been allocated for this object yet
-,	m_pMBlock	( NULL )	
+	m_pNext		( nullptr )	// This object isn't in a list yet
+,	m_pBuffer	( nullptr )	// No memory block has been allocated for this object yet
+,	m_pMBlock	( nullptr )	
 ,	m_nRemoved	( 0 )
 ,	m_nMBlock	( 0 )		// The size of the memory block is 0
 ,	m_nLength	( 0 )		// No bytes have been written here yet
@@ -56,7 +56,7 @@ void CBuffer::Align()
 void CBuffer::Add(const void* pData, const size_t nLength) throw()
 {
 	// If the text is blank, don't do anything
-	if ( pData == NULL ) return;
+	if ( pData == nullptr ) return;
 
 	if ( ! EnsureBuffer( nLength ) ) return;
 
@@ -75,7 +75,7 @@ void CBuffer::Add(const void* pData, const size_t nLength) throw()
 void CBuffer::Insert(const uint32_t nOffset, const void* pData, const size_t nLength)
 {
 	assert( pData );
-	if ( pData == NULL ) return;
+	if ( pData == nullptr ) return;
 
 	if ( ! EnsureBuffer( nLength ) ) return;
 
@@ -125,7 +125,7 @@ void CBuffer::Remove(const size_t nLength) throw()
 uint32_t CBuffer::AddBuffer(CBuffer* pBuffer, const size_t nLength)
 {
 	assert( pBuffer && pBuffer != this );
-	if ( pBuffer == NULL || pBuffer == this )
+	if ( pBuffer == nullptr || pBuffer == this )
 		return 0;
 
 	// primitive overflow protection (relevant for 64bit)
@@ -143,7 +143,7 @@ uint32_t CBuffer::AddBuffer(CBuffer* pBuffer, const size_t nLength)
 void CBuffer::Attach(CBuffer* pBuffer)
 {
 	assert( pBuffer && pBuffer != this );
-	if ( pBuffer == NULL || pBuffer == this )
+	if ( pBuffer == nullptr || pBuffer == this )
 		return;
 
 	SetTo( pBuffer->m_pMBlock, pBuffer->m_nMBlock );
@@ -151,7 +151,7 @@ void CBuffer::Attach(CBuffer* pBuffer)
 	m_nRemoved = pBuffer->m_nRemoved;
 	m_pBuffer = m_pMBlock + m_nRemoved;
 
-	pBuffer->m_pMBlock = pBuffer->m_pBuffer = NULL;
+	pBuffer->m_pMBlock = pBuffer->m_pBuffer = nullptr;
 	pBuffer->m_nMBlock = pBuffer->m_nLength = 0;
 	pBuffer->m_nRemoved = 0;
 }
@@ -161,7 +161,7 @@ void CBuffer::Attach(CBuffer* pBuffer)
 void CBuffer::AddReversed(const void *pData, const size_t nLength)
 {
 	assert( pData );
-	if ( pData == NULL ) return;
+	if ( pData == nullptr ) return;
 
 	// Make sure this buffer has enough memory allocated to hold another nLength bytes
 	if ( ! EnsureBuffer( nLength ) ) return;
@@ -232,14 +232,14 @@ bool CBuffer::EnsureBuffer(const size_t nLength) throw()
 }
 
 // Convert Unicode text to ASCII and add it to the buffer
-void CBuffer::Print(const wchar_t* pszText, const size_t nLength, const UINT nCodePage)
+void CBuffer::Print(const wchar_t* pszText, const size_t nLength, const uint32_t nCodePage)
 {
 	// primitive overflow protection (relevant for 64bit)
 	if ( nLength > INT_MAX ) return;
 
 	// If the text is blank or no memory, don't do anything
 	assert( pszText );
-	if ( pszText == NULL ) return;
+	if ( pszText == nullptr ) return;
 
 	( void )nCodePage;
 	const std::string sUtf8 = RazaUtf16ToUtf8( pszText, static_cast< int32_t >( nLength ) );
@@ -257,7 +257,7 @@ void CBuffer::Print(const wchar_t* pszText, const size_t nLength, const UINT nCo
 // Takes a maximum number of bytes to examine at the start of the buffer, and a code page which is ASCII by default
 // Reads the given number of bytes as ASCII characters, copying them into a string
 // Returns the text in a string, which will contain Unicode or ASCII characters depending on the compile
-std::wstring CBuffer::ReadString(const size_t nBytes, const UINT nCodePage) const
+std::wstring CBuffer::ReadString(const size_t nBytes, const uint32_t nCodePage) const
 {
 	// Make a new blank string to hold the text we find
 	std::wstring str;
@@ -275,15 +275,15 @@ std::wstring CBuffer::ReadString(const size_t nBytes, const UINT nCodePage) cons
 ///////////////////////////////////////////////////////////////////////////////
 // CBuffer read helper
 
-BOOL CBuffer::Read(void* pData, const size_t nLength) throw()
+bool CBuffer::Read(void* pData, const size_t nLength) throw()
 {
 	if ( nLength > m_nLength )
-		return FALSE;
+		return false;
 
 	std::memcpy( pData, m_pBuffer, nLength );
 	Remove( nLength );
 
-	return TRUE;
+	return true;
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -292,13 +292,13 @@ BOOL CBuffer::Read(void* pData, const size_t nLength) throw()
 // Takes access to a string, default peek false to move a line from the buffer to the string, and default RazaEncodingAnsi to read ASCII text
 // Looks for bytes like "line\r\n" in the buffer, and moves them from the buffer to the string, throwing away the "\r\n" part
 // Returns true if a line was found and moved from the buffer to the string, false if there isn't a '\n' in the buffer right now
-BOOL CBuffer::ReadLine(std::wstring& strLine, BOOL bPeek)
+bool CBuffer::ReadLine(std::wstring& strLine, bool bPeek)
 {
 	// Empty the string, making it blank
 	strLine.clear();
 
 	// If this buffer is empty, tell the caller we didn't find a complete line
-	if ( ! m_nLength ) return FALSE;
+	if ( ! m_nLength ) return false;
 
 	// Scan down each byte in the buffer
 	uint32_t nLength = 0;
@@ -309,7 +309,7 @@ BOOL CBuffer::ReadLine(std::wstring& strLine, BOOL bPeek)
 	}
 
 	// If the loop didn't find a '\n' and instead stopped because nLength grew to equal m_nLength
-	if ( nLength >= m_nLength ) return FALSE; // There isn't an '\n' in the buffer, tell the caller we didn't find a complete line
+	if ( nLength >= m_nLength ) return false; // There isn't an '\n' in the buffer, tell the caller we didn't find a complete line
 
 	strLine = UTF8Decode( (const char*)m_pBuffer, nLength );
 
@@ -322,7 +322,7 @@ BOOL CBuffer::ReadLine(std::wstring& strLine, BOOL bPeek)
 	}
 
 	// Report that we found a line and moved it from the buffer to the string
-	return TRUE;
+	return true;
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -331,20 +331,20 @@ BOOL CBuffer::ReadLine(std::wstring& strLine, BOOL bPeek)
 // Takes a pointer to ASCII text, and the option to remove these characters from the start of the buffer if they are found there
 // Looks at the bytes at the start of the buffer, and determines if they are the same as the given ASCII text
 // Returns true if the text matches, false if it doesn't
-BOOL CBuffer::StartsWith(const char* pszString, const size_t nLength, const BOOL bRemove) throw()
+bool CBuffer::StartsWith(const char* pszString, const size_t nLength, const bool bRemove) throw()
 {
 	// If the buffer isn't long enough to contain the given string, report the buffer doesn't start with it
-	if ( m_nLength < nLength ) return FALSE;
+	if ( m_nLength < nLength ) return false;
 
 	// If the first characters in the buffer don't match those in the ASCII string, return false
 	if ( strncmp( (const char*)m_pBuffer, (const char*)pszString, nLength ) != 0 )
-		return FALSE;
+		return false;
 
 	// If we got the option to remove the string if it matched, do it
 	if ( bRemove ) Remove( nLength );
 
 	// Report that the buffer does start with the given ASCII text
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -405,7 +405,7 @@ void CBuffer::WriteDIME(
 	size_t nIDLength,
 	const char* pszType, // "text/xml" or a URI to an XML specification
 	size_t nTypeLength,
-	LPCVOID pBody,  // The XML fragment we're wrapping
+	const void * pBody,  // The XML fragment we're wrapping
 	size_t nBody)    // How long it is
 {
 	// Format lengths into the bytes of the DIME header
@@ -435,7 +435,7 @@ void CBuffer::WriteDIME(
 	for ( size_t nPad = nTypeLength ; nPad & 3 ; nPad++ ) Add( "", 1 ); // If we added "abcdef", add "00" to get to the next group of 4
 
 	// If there is body text
-	if ( pBody != NULL )
+	if ( pBody != nullptr )
 	{
 		// Add it, followed by bytes of 0 until the total length we added is a multiple of 4
 		Add( pBody, nBody );
@@ -447,23 +447,23 @@ void CBuffer::WriteDIME(
 // If there is a DIME message sitting in this buffer, this method can read it
 // Takes DWORD and CString pointers to fill with information from the DIME message
 // Returns false if the DIME message wasn't formatted correctly
-BOOL CBuffer::ReadDIME(
+bool CBuffer::ReadDIME(
 	uint32_t* pnFlags,  // Writes the flags byte from the DIME message
 	std::wstring* psID,   // Writes a GUID in hexadecimal encoding from the DIME message
 	std::wstring* psType, // Writes "text/xml" or a URI to an XML specification
 	uint32_t* pnBody)   // Writes how long the body of the DIME message is
 {
 	// Make sure the buffer has at least 12 bytes
-	if ( m_nLength < 12 ) return FALSE;
+	if ( m_nLength < 12 ) return false;
 
 	// Point pIn at the start of this buffer
 	uint8_t* pIn = m_pBuffer;
 
 	// The first 5 bits of the first byte, 00000---, must not be 00001---
-	if ( ( *pIn & 0xF8 ) != 0x08 ) return FALSE;
+	if ( ( *pIn & 0xF8 ) != 0x08 ) return false;
 
 	// If this method was passed a pnFlags DWORD
-	if ( pnFlags != NULL )
+	if ( pnFlags != nullptr )
 	{
 		// Write it for the caller
 		*pnFlags = 0;                  // Start it out as 0
@@ -473,12 +473,12 @@ BOOL CBuffer::ReadDIME(
 
 	// Move the pIn pointer to the second byte in the buffer, and make sure it's not 00001010 or 00010100
 	pIn++;
-	if ( *pIn != 0x10 && *pIn != 0x20 ) return FALSE;
+	if ( *pIn != 0x10 && *pIn != 0x20 ) return false;
 
 	// Make sure bytes 3 and 4 in the buffer aren't 0, and move pIn a distance of 4 bytes into the buffer, pointing at the 5th byte
 	pIn++;
-	if ( *pIn++ != 0x00 ) return FALSE;
-	if ( *pIn++ != 0x00 ) return FALSE;
+	if ( *pIn++ != 0x00 ) return false;
+	if ( *pIn++ != 0x00 ) return false;
 
 	// Read nID, nType, and pnBody from the buffer, and move the pointer forward 8 bytes
 	uint16_t nID   = ( pIn[0] << 8 ) + pIn[1]; pIn += 2;
@@ -488,7 +488,7 @@ BOOL CBuffer::ReadDIME(
 
 	// Skip forward a distance determined by the lengths we just read
 	uint32_t nSkip = 12 + ( ( nID + 3 ) & ~3 ) + ( ( nType + 3 ) & ~3 );
-	if ( m_nLength < nSkip + ( ( *pnBody + 3 ) & ~3 ) ) return FALSE; // Make sure the buffer is big enough to skip this far forward
+	if ( m_nLength < nSkip + ( ( *pnBody + 3 ) & ~3 ) ) return false; // Make sure the buffer is big enough to skip this far forward
 
 	// Read psID, a GUID in hexadecimal encoding
 	*psID = std::wstring( reinterpret_cast< char* >( pIn ), reinterpret_cast< char* >( pIn ) + nID );
@@ -500,5 +500,5 @@ BOOL CBuffer::ReadDIME(
 
 	// Remove the first part of the DIME message from the buffer, and report success
 	Remove( nSkip );
-	return TRUE;
+	return true;
 }

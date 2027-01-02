@@ -36,13 +36,13 @@ public:
 		dsGnutella2UDPKHL	// "ukhl:"			 - DSGnutella2UDPKHL
 	};
 
-	CDiscoveryService(Type nType = dsNull, const wchar_t* pszAddress = NULL);
+	CDiscoveryService(Type nType = dsNull, const wchar_t* pszAddress = nullptr);
 	virtual ~CDiscoveryService();
 
 	Type		m_nType;
 	std::wstring		m_sAddress;
-	BOOL		m_bGnutella2;			// Webcache supports Gnutella 2
-	BOOL		m_bGnutella1;			// Webcache supports Gnutella
+	bool		m_bGnutella2;			// Webcache supports Gnutella 2
+	bool		m_bGnutella1;			// Webcache supports Gnutella
 	uint64_t		m_tCreated;
 	uint64_t		m_tAccessed;
 	uint32_t		m_nAccesses;
@@ -60,7 +60,7 @@ public:
 	uint16_t		m_nPort;
 	std::wstring		m_sPong;
 
-	void		Remove(BOOL bCheck = TRUE);
+	void		Remove(bool bCheck = true);
 	void		OnSuccess();
 	void		OnFailure();
 	void		OnCopyGiven();			//Used in Datagrams.cpp
@@ -72,7 +72,7 @@ private:
 	void		OnGivenHosts();
 	void		OnHostAdd(int32_t nCount = 1);
 	void		OnURLAdd(int32_t nCount = 1);
-	BOOL		ResolveGnutella(BOOL bForced);
+	bool		ResolveGnutella(bool bForced);
 
 	friend class CDiscoveryServices;	
 };
@@ -102,46 +102,46 @@ protected:
 	PROTOCOLID			m_nLastQueryProtocol;		// Protocol that was queried most recently
 	uint64_t				m_tUpdated;					// Time a webcache was last updated
 	PROTOCOLID			m_nLastUpdateProtocol;		// Protocol that had a service update most recently
-	BOOL				m_bFirstTime;
+	bool				m_bFirstTime;
 	uint64_t				m_tExecute;					// Time the Execute() function was last run
 	uint64_t				m_tQueried;					// Time a webcache/MET was last queried
 
 public:
 	const std::list< CDiscoveryService* >& GetList() const { return m_pList; }
-	BOOL				Check(const CDiscoveryService* pService, CDiscoveryService::Type nType = CDiscoveryService::dsNull) const;
-	BOOL				Add(CDiscoveryService* pService);
-	BOOL				Add(const wchar_t* pszAddress, CDiscoveryService::Type nType, PROTOCOLID nProtocol = PROTOCOL_NULL);
-	BOOL				CheckMinimumServices();
+	bool				Check(const CDiscoveryService* pService, CDiscoveryService::Type nType = CDiscoveryService::dsNull) const;
+	bool				Add(CDiscoveryService* pService);
+	bool				Add(const wchar_t* pszAddress, CDiscoveryService::Type nType, PROTOCOLID nProtocol = PROTOCOL_NULL);
+	bool				CheckMinimumServices();
 //	DWORD				MetQueried() const;
 	uint32_t				LastExecute() const;
 	CDiscoveryService*	GetByAddress(const wchar_t* pszAddress) const;
 	CDiscoveryService*	GetByAddress(const in_addr* pAddress, uint16_t nPort, CDiscoveryService::SubType nSubType );
-	BOOL				Load();
-	BOOL				Save();
+	bool				Load();
+	bool				Save();
 	void			ToXML(tinyxml2::XMLElement* pNode);
 	bool			FromXML(const tinyxml2::XMLElement* pNode);
-	BOOL				Update();
-	BOOL				Execute(PROTOCOLID nProtocol = PROTOCOL_NULL, uint16_t nForceDiscovery = FALSE);
+	bool				Update();
+	bool				Execute(PROTOCOLID nProtocol = PROTOCOL_NULL, uint16_t nForceDiscovery = false);
 	void				ExecuteBootstraps(PROTOCOLID nProtocol = PROTOCOL_NULL);
 	void				Stop();
 	void				Clear();
-	void				OnResolve(PROTOCOLID nProtocol, const wchar_t* szAddress, const in_addr* pAddress = NULL, uint16_t nPort = 0);
+	void				OnResolve(PROTOCOLID nProtocol, const wchar_t* szAddress, const in_addr* pAddress = nullptr, uint16_t nPort = 0);
 
 protected:
-	void				Remove(CDiscoveryService* pService, BOOL bCheck = TRUE);
+	void				Remove(CDiscoveryService* pService, bool bCheck = true);
 	uint32_t				GetCount(CDiscoveryService::Type nType = CDiscoveryService::dsNull, PROTOCOLID nProtocol = PROTOCOL_NULL) const;
-	BOOL				CheckWebCacheValid(const wchar_t* pszAddress);
-	int32_t					ExecuteBootstraps(int32_t nCount, BOOL bUDP = FALSE, PROTOCOLID nProtocol = PROTOCOL_NULL);
-	BOOL				RequestRandomService(PROTOCOLID nProtocol);	
+	bool				CheckWebCacheValid(const wchar_t* pszAddress);
+	int32_t					ExecuteBootstraps(int32_t nCount, bool bUDP = false, PROTOCOLID nProtocol = PROTOCOL_NULL);
+	bool				RequestRandomService(PROTOCOLID nProtocol);	
 	CDiscoveryService*  GetRandomService(PROTOCOLID nProtocol);
-	CDiscoveryService*	GetRandomWebCache(PROTOCOLID nProtocol, BOOL bWorkingOnly, CDiscoveryService* pExclude = NULL, BOOL bForUpdate = FALSE);
-	BOOL				RequestWebCache(BOOL bForced, CDiscoveryService* pService, Mode nMode, PROTOCOLID nProtocol = PROTOCOL_NULL);
+	CDiscoveryService*	GetRandomWebCache(PROTOCOLID nProtocol, bool bWorkingOnly, CDiscoveryService* pExclude = nullptr, bool bForUpdate = false);
+	bool				RequestWebCache(bool bForced, CDiscoveryService* pService, Mode nMode, PROTOCOLID nProtocol = PROTOCOL_NULL);
 	void				OnRun();
-	BOOL				RunWebCacheGet(BOOL bCache);
-	BOOL				RunWebCacheUpdate();
-	BOOL				RunWebCacheFile();
-	BOOL				SendWebCacheRequest(const std::wstring& strURL);
-	BOOL				EnoughServices() const;
+	bool				RunWebCacheGet(bool bCache);
+	bool				RunWebCacheUpdate();
+	bool				RunWebCacheFile();
+	bool				SendWebCacheRequest(const std::wstring& strURL);
+	bool				EnoughServices() const;
 	void				AddDefaults();
 	void				AddServiceByType(wchar_t chType, const std::wstring& strService, int32_t& nCount);
 	void				MergeURLs();

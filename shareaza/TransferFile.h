@@ -12,7 +12,7 @@ public:
 	typedef std::unordered_map<std::wstring, CTransferFile*, StringHashI, StringEqualI> CTransferFileMap;
 	typedef std::list< CTransferFile* > CTransferFileList;
 
-	CTransferFile*		Open(const wchar_t* pszFile, BOOL bWrite);
+	CTransferFile*		Open(const wchar_t* pszFile, bool bWrite);
 	void				CommitDeferred();
 
 protected:
@@ -35,29 +35,29 @@ public:
 
 	uint32_t	AddRef();
 	uint32_t	Release();
-	uv_file	GetHandle(BOOL bWrite = FALSE);
-	QWORD		GetSize() const;
-	void		ExtendSize(QWORD nSize);
-	BOOL		Read(QWORD nOffset, LPVOID pBuffer, QWORD nBuffer, QWORD* pnRead);
-	BOOL		Write(QWORD nOffset, LPCVOID pBuffer, QWORD nBuffer, QWORD* pnWritten);
-	BOOL		EnsureWrite();
+	uv_file	GetHandle(bool bWrite = false);
+	uint64_t		GetSize() const;
+	void		ExtendSize(uint64_t nSize);
+	bool		Read(uint64_t nOffset, void * pBuffer, uint64_t nBuffer, uint64_t* pnRead);
+	bool		Write(uint64_t nOffset, const void * pBuffer, uint64_t nBuffer, uint64_t* pnWritten);
+	bool		EnsureWrite();
 
-	inline BOOL	IsOpen() const throw()
+	inline bool	IsOpen() const throw()
 	{
 		return ( m_hFile != -1 ) || IsFolder();
 	}
 
-	inline BOOL	IsExists() const throw()
+	inline bool	IsExists() const throw()
 	{
 		return m_bExists;
 	}
 
-	inline BOOL	IsWritable() const throw()
+	inline bool	IsWritable() const throw()
 	{
 		return m_bWrite;
 	}
 
-	inline BOOL	IsFolder() const throw()
+	inline bool	IsFolder() const throw()
 	{
 		return ( ! m_sPath.empty() && RazaIsPathSep( m_sPath.back() ) );
 	}
@@ -69,21 +69,21 @@ protected:
 	class DefWrite
 	{
 	public:
-		QWORD	m_nOffset;
+		uint64_t	m_nOffset;
 		uint32_t	m_nLength;
 		uint8_t*	m_pBuffer;
 	};
 
 	std::wstring		m_sPath;
 	uv_file		m_hFile;
-	BOOL		m_bExists;			// File exists before open
-	BOOL		m_bWrite;			// File opened for write operations
+	bool		m_bExists;			// File exists before open
+	bool		m_bWrite;			// File opened for write operations
 	std::atomic<int32_t> m_nRefCount;
 	DefWrite	m_pDeferred[DEFERRED_MAX];
 	int32_t			m_nDeferred;
 
-	BOOL		Open(BOOL bWrite);
-	void		DeferredWrite(BOOL bOffline = FALSE);
+	bool		Open(bool bWrite);
+	void		DeferredWrite(bool bOffline = false);
 
 	friend class CTransferFiles;
 };

@@ -23,7 +23,7 @@ struct StartPollContext
 {
 	CTransfers* pOwner;
 	CTransfer* pTransfer;
-	SOCKET hSocket;
+	uv_os_sock_t hSocket;
 	uint64_t nGen;
 };
 
@@ -66,7 +66,7 @@ void CTransfers::StopUVTimerThunk(void* pContext)
 	}
 	for ( auto& [pTransfer, poll] : pOwner->m_pPolls )
 	{
-		poll->data = NULL;
+		poll->data = nullptr;
 		uv_poll_stop( poll );
 		uv_close( reinterpret_cast< uv_handle_t* >( poll ), OnUVPollClosed );
 	}
@@ -118,50 +118,50 @@ CTransfers::~CTransfers()
 //////////////////////////////////////////////////////////////////////
 // CTransfers list tests
 
-INT_PTR CTransfers::GetActiveCount() const
+intptr_t CTransfers::GetActiveCount() const
 {
-	return Downloads.GetCount( TRUE ) + Uploads.GetTransferCount();
+	return Downloads.GetCount( true ) + Uploads.GetTransferCount();
 }
 
-BOOL CTransfers::IsConnectedTo(const in_addr* pAddress) const
+bool CTransfers::IsConnectedTo(const in_addr* pAddress) const
 {
 	std::unique_lock< decltype(m_pSection) > pLock( m_pSection, std::defer_lock );
 	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
-		return FALSE;
+		return false;
 
 	for ( CTransfer* pTransfer : m_pList )
 	{
 		if ( pTransfer->m_pHost.sin_addr.s_addr == pAddress->s_addr )
-			return TRUE;
+			return true;
 	}
 
-	return FALSE;
+	return false;
 }
 
-BOOL CTransfers::IsConnectedTo(const in6_addr* pAddress) const
+bool CTransfers::IsConnectedTo(const in6_addr* pAddress) const
 {
 	std::unique_lock< decltype(m_pSection) > pLock( m_pSection, std::defer_lock );
 	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
-		return FALSE;
+		return false;
 
 	for ( CTransfer* pTransfer : m_pList )
 	{
 		if ( IN6_ARE_ADDR_EQUAL( &pTransfer->m_pHostIPv6.sin6_addr, pAddress ) )
-			return TRUE;
+			return true;
 	}
 
-	return FALSE;
+	return false;
 }
 //////////////////////////////////////////////////////////////////////
 // CTransfers libuv event loop start and stop
 
-BOOL CTransfers::StartThread()
+bool CTransfers::StartThread()
 {
 	if ( theApp.m_bClosing || ! UVLoop.IsRunning() )
-		return FALSE;
+		return false;
 
 	if ( m_bActive.exchange( true ) )
-		return TRUE;
+		return true;
 
 	if ( ! m_pTimerClosed )
 	{
@@ -171,7 +171,7 @@ BOOL CTransfers::StartThread()
 
 	UVLoop.RunInLoop( StartUVTimerThunk, this );
 
-	return TRUE;
+	return true;
 }
 
 void CTransfers::StopThread()
@@ -212,7 +212,7 @@ void CTransfers::Add(CTransfer* pTransfer)
 	// Sequence number assigned under m_pSection makes Add/Remove ordering on the
 	// loop thread deterministic while never dereferencing pTransfer from a queue.
 	const uint64_t nGen = ++m_nGen;
-	const SOCKET hSocket = pTransfer->m_hSocket;
+	const uv_os_sock_t hSocket = pTransfer->m_hSocket;
 
 	if ( UVLoop.IsLoopThread() )
 	{
@@ -252,14 +252,14 @@ void CTransfers::Remove(CTransfer* pTransfer)
 //////////////////////////////////////////////////////////////////////
 // CTransfers libuv poll registration (loop thread only)
 
-void CTransfers::StartPoll(CTransfer* pTransfer, SOCKET hSocket, uint64_t nGen)
+void CTransfers::StartPoll(CTransfer* pTransfer, uv_os_sock_t hSocket, uint64_t nGen)
 {
 	// A later Remove() on another thread has already superseded this Add().
 	if ( nGen <= m_nLoopGen )
 		return;
 	m_nLoopGen = nGen;
 
-	if ( hSocket == INVALID_SOCKET )
+	if ( hSocket == static_cast< uv_os_sock_t >( -1 ) )
 		return;
 
 	// Add() posts this lambda while holding m_pSection, but the caller may
@@ -284,7 +284,7 @@ void CTransfers::StartPoll(CTransfer* pTransfer, SOCKET hSocket, uint64_t nGen)
 	}
 	else
 	{
-		poll->data = NULL;
+		poll->data = nullptr;
 		delete poll;
 	}
 }
@@ -309,7 +309,7 @@ void CTransfers::StopPoll(CTransfer* pTransfer, uint64_t nGen)
 
 	uv_poll_t* poll = it->second;
 	m_pPolls.erase( it );
-	poll->data = NULL;
+	poll->data = nullptr;
 	uv_poll_stop( poll );
 	uv_close( reinterpret_cast< uv_handle_t* >( poll ), OnUVPollClosed );
 }
@@ -356,7 +356,7 @@ void CTransfers::OnUVPoll(uv_poll_t* handle, int status, int events)
 
 	const size_t nInBefore  = pTransfer->GetInputLength();
 	const size_t nOutBefore = pTransfer->GetOutputLength();
-	const BOOL bRun = pTransfer->DoRun();
+	const bool bRun = pTransfer->DoRun();
 
 	// DoRun() may have deleted the transfer (e.g. CBTClient::Close), which
 	// clears handle->data via StopPoll(). Never touch the handle or object then.

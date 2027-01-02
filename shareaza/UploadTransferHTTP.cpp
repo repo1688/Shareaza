@@ -33,20 +33,20 @@
 
 CUploadTransferHTTP::CUploadTransferHTTP() :
 	CUploadTransfer		( PROTOCOL_HTTP )
-,	m_bHead				( FALSE )
-,	m_bConnectHdr		( FALSE )
-,	m_bKeepAlive		( TRUE )
+,	m_bHead				( false )
+,	m_bConnectHdr		( false )
+,	m_bKeepAlive		( true )
 ,	m_nAccept			( 0 )
-,	m_bDeflate			( FALSE )
-,	m_bBackwards		( FALSE )
-,	m_bRange			( FALSE )
-,	m_bQueueMe			( FALSE )
-,	m_bNotShareaza		( FALSE )
+,	m_bDeflate			( false )
+,	m_bBackwards		( false )
+,	m_bRange			( false )
+,	m_bQueueMe			( false )
+,	m_bNotShareaza		( false )
 ,	m_nGnutella			( 0 )
 ,	m_nReaskMultiplier	( 1 )
-,	m_bTigerTree		( FALSE )
-,	m_bHashset			( FALSE )
-,	m_bMetadata			( FALSE )
+,	m_bTigerTree		( false )
+,	m_bHashset			( false )
+,	m_bMetadata			( false )
 {
 }
 
@@ -73,7 +73,7 @@ void CUploadTransferHTTP::AttachTo(CConnection* pConnection)
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferHTTP read handler
 
-BOOL CUploadTransferHTTP::OnRead()
+bool CUploadTransferHTTP::OnRead()
 {
 	CUploadTransfer::OnRead();
 
@@ -81,7 +81,7 @@ BOOL CUploadTransferHTTP::OnRead()
 	{
 	case upsRequest:
 	case upsQueued:
-		if ( ! ReadRequest() ) return FALSE;
+		if ( ! ReadRequest() ) return false;
 		if ( m_nState != upsHeaders ) break;
 
 	case upsHeaders:
@@ -89,20 +89,20 @@ BOOL CUploadTransferHTTP::OnRead()
 
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferHTTP read : request line
 
-BOOL CUploadTransferHTTP::ReadRequest()
+bool CUploadTransferHTTP::ReadRequest()
 {
 	std::wstring strLine;
 
-	if ( ! Read( strLine ) ) return TRUE;
+	if ( ! Read( strLine ) ) return true;
 	if ( strLine.length() > HTTP_HEADER_MAX_LINE ) strLine = L"#LINE_TOO_LONG#";
 
-	if ( m_nState == upsQueued && m_pQueue != NULL )
+	if ( m_nState == upsQueued && m_pQueue != nullptr )
 	{
 		uint64_t tLimit = (uint64_t)Settings.Uploads.QueuePollMin * 1000000ull;
 
@@ -111,7 +111,7 @@ BOOL CUploadTransferHTTP::ReadRequest()
 		if ( uv_hrtime() - m_tRequest < tLimit )
 		{
 			Close( L"Queued upload %s is re-requesting too fast, closing connection." );
-			return FALSE;
+			return false;
 		}
 	}
 
@@ -121,23 +121,23 @@ BOOL CUploadTransferHTTP::ReadRequest()
 		 ( strLine.substr( 0,  4  ) != L"GET " && strLine.substr( 0,  5  ) != L"HEAD " ) )
 	{
 		Close( L"Upload host %s sent an invalid HTTP request." );
-		return FALSE;
+		return false;
 	}
 
 	ClearRequest();
 
 	m_bHead			= ( strLine.substr( 0,  5  ) == L"HEAD " );
-	m_bConnectHdr	= FALSE;
-	m_bKeepAlive	= TRUE;
+	m_bConnectHdr	= false;
+	m_bKeepAlive	= true;
 	m_nAccept		= 0;
-	m_bDeflate		= FALSE;
-	m_bBackwards	= FALSE;
-	m_bRange		= FALSE;
-	m_bQueueMe		= FALSE;
-	m_bNotShareaza  = FALSE;
-	m_bMetadata		= FALSE;
-	m_bTigerTree	= FALSE;
-	m_bHashset		= FALSE;
+	m_bDeflate		= false;
+	m_bBackwards	= false;
+	m_bRange		= false;
+	m_bQueueMe		= false;
+	m_bNotShareaza  = false;
+	m_bMetadata		= false;
+	m_bTigerTree	= false;
+	m_bHashset		= false;
 
 	m_sLocations.clear();
 	m_sRanges.clear();
@@ -169,22 +169,22 @@ BOOL CUploadTransferHTTP::ReadRequest()
 	m_nState	= upsHeaders;
 	m_tRequest	= uv_hrtime();
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferHTTP read : headers
 
-BOOL CUploadTransferHTTP::OnHeaderLine(std::wstring& strHeader, std::wstring& strValue)
+bool CUploadTransferHTTP::OnHeaderLine(std::wstring& strHeader, std::wstring& strValue)
 {
 	if ( ! CUploadTransfer::OnHeaderLine( strHeader, strValue ) )
-		return FALSE;
+		return false;
 
 	if ( RazaStrICmp( strHeader.c_str(), L"Connection" ) == 0 )
 	{
-		if ( RazaStrICmp( strValue.c_str(), L"Keep-Alive" ) == 0 ) m_bKeepAlive = TRUE;
-		if ( RazaStrICmp( strValue.c_str(), L"close" ) == 0 ) m_bKeepAlive = FALSE;
-		m_bConnectHdr = TRUE;
+		if ( RazaStrICmp( strValue.c_str(), L"Keep-Alive" ) == 0 ) m_bKeepAlive = true;
+		if ( RazaStrICmp( strValue.c_str(), L"close" ) == 0 ) m_bKeepAlive = false;
+		m_bConnectHdr = true;
 	}
 	else if ( RazaStrICmp( strHeader.c_str(), L"Accept" ) == 0 )
 	{
@@ -194,12 +194,12 @@ BOOL CUploadTransferHTTP::OnHeaderLine(std::wstring& strHeader, std::wstring& st
 	}
 	else if ( RazaStrICmp( strHeader.c_str(), L"Accept-Encoding" ) == 0 )
 	{
-		if ( StrIStr( strValue.c_str(), L"deflate" ) ) m_bDeflate = TRUE;
-		if ( Settings.Uploads.AllowBackwards && StrIStr( strValue.c_str(), L"backwards" ) ) m_bBackwards = TRUE;
+		if ( StrIStr( strValue.c_str(), L"deflate" ) ) m_bDeflate = true;
+		if ( Settings.Uploads.AllowBackwards && StrIStr( strValue.c_str(), L"backwards" ) ) m_bBackwards = true;
 	}
 	else if ( RazaStrICmp( strHeader.c_str(), L"Range" ) == 0 )
 	{
-		QWORD nFrom = 0, nTo = 0;
+		uint64_t nFrom = 0, nTo = 0;
 
 		const wchar_t* pRange = strValue.c_str();
 		RazaSkipWideSpace( pRange );
@@ -208,14 +208,14 @@ BOOL CUploadTransferHTTP::OnHeaderLine(std::wstring& strHeader, std::wstring& st
 		{
 			m_nOffset	= nFrom;
 			m_nLength	= nTo + 1 - nFrom;
-			m_bRange	= TRUE;
+			m_bRange	= true;
 		}
 		else if ( wcsncmp( pRange, L"bytes=", 6 ) == 0 &&
 			      RazaParseU64( pRange + 6, &nFrom, &pRange ) && *pRange == L'-' )
 		{
 			m_nOffset	= nFrom;
 			m_nLength	= SIZE_UNKNOWN;
-			m_bRange	= TRUE;
+			m_bRange	= true;
 		}
 	}
 	else if (	RazaStrICmp( strHeader.c_str(), L"X-Gnutella-Content-URN" ) == 0 ||
@@ -244,7 +244,7 @@ BOOL CUploadTransferHTTP::OnHeaderLine(std::wstring& strHeader, std::wstring& st
 			{
 				if ( strValue.find(  L"://"  ) == std::wstring::npos )
 				{
-					pDownload->AddSourceURLs( strValue.c_str(), TRUE );
+					pDownload->AddSourceURLs( strValue.c_str(), true );
 				}
 			}
 		}
@@ -252,13 +252,13 @@ BOOL CUploadTransferHTTP::OnHeaderLine(std::wstring& strHeader, std::wstring& st
 	}
 	else if ( RazaStrICmp( strHeader.c_str(), L"X-Node" ) == 0 )
 	{
-		m_bNotShareaza = TRUE; // Shareaza doesn't send this header
+		m_bNotShareaza = true; // Shareaza doesn't send this header
 	}
 	else if ( RazaStrICmp( strHeader.c_str(), L"X-Queue" ) == 0 )
 	{
-		m_bQueueMe = TRUE;
+		m_bQueueMe = true;
 		m_nGnutella |= 1;
-		if ( strValue == L"1.0" ) m_bNotShareaza = TRUE;			// Shareaza doesn't send this value
+		if ( strValue == L"1.0" ) m_bNotShareaza = true;			// Shareaza doesn't send this value
 	}
 	else if (	RazaStrICmp( strHeader.c_str(), L"X-Nick" ) == 0 ||
 				RazaStrICmp( strHeader.c_str(), L"X-Name" ) == 0 ||
@@ -268,9 +268,9 @@ BOOL CUploadTransferHTTP::OnHeaderLine(std::wstring& strHeader, std::wstring& st
 	}
 	else if ( RazaStrICmp( strHeader.c_str(), L"X-Features" ) == 0 )
 	{
-		if ( StrIStr( strValue.c_str(), L"g2/" ) != NULL ) m_nGnutella |= 2;
-		if ( StrIStr( strValue.c_str(), L"gnet2/" ) != NULL ) m_nGnutella |= 2;
-		if ( StrIStr( strValue.c_str(), L"gnutella2/" ) != NULL ) m_nGnutella |= 2;
+		if ( StrIStr( strValue.c_str(), L"g2/" ) != nullptr ) m_nGnutella |= 2;
+		if ( StrIStr( strValue.c_str(), L"gnet2/" ) != nullptr ) m_nGnutella |= 2;
+		if ( StrIStr( strValue.c_str(), L"gnutella2/" ) != nullptr ) m_nGnutella |= 2;
 		if ( m_nGnutella == 0 ) m_nGnutella = 1;
 	}
 	else if ( RazaStrICmp( strHeader.c_str(), L"X-PAlt" ) == 0 ||
@@ -280,27 +280,27 @@ BOOL CUploadTransferHTTP::OnHeaderLine(std::wstring& strHeader, std::wstring& st
 		m_nGnutella |= 1;
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferHTTP process request
 
-BOOL CUploadTransferHTTP::OnHeadersComplete()
+bool CUploadTransferHTTP::OnHeadersComplete()
 {
-	BOOL bBusy = FALSE;
+	bool bBusy = false;
 
-	if ( Uploads.EnforcePerHostLimit( this, TRUE ) )
+	if ( Uploads.EnforcePerHostLimit( this, true ) )
 	{
 		// Too many connections from same host
-		SendResponse( httpPageBusy, TRUE );
-		return TRUE;
+		SendResponse( httpPageBusy, true );
+		return true;
 	}
 	else if ( Security.IsClientBanned( m_sUserAgent ) )
 	{
 		SendResponse( httpPageOk );
-		Remove( FALSE, L"Client %s has a prohibited user agent \"%s\", banning." );
-		return FALSE;
+		Remove( false, L"Client %s has a prohibited user agent \"%s\", banning." );
+		return false;
 	}
 	else if ( m_bClientExtended )
 	{
@@ -308,23 +308,23 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		if ( m_bNotShareaza )
 		{
 			SendResponse( httpPageFileNotFound );
-			Remove( FALSE, L"Client %s has a prohibited user agent \"%s\", banning." );
-			return FALSE;
+			Remove( false, L"Client %s has a prohibited user agent \"%s\", banning." );
+			return false;
 		}
 
 		// Assume certain capabilities for various Shareaza versions
 		m_nGnutella |= 3;
-		if ( m_sUserAgent == L"Shareaza 1.4.0.0" ) m_bQueueMe = TRUE;
+		if ( m_sUserAgent == L"Shareaza 1.4.0.0" ) m_bQueueMe = true;
 	}
-	else if ( StrIStr( m_sUserAgent.c_str(), L"limewire" ) != NULL || // LimeWire(FrostWire)
-			  StrIStr( m_sUserAgent.c_str(), L"phex" ) != NULL )
+	else if ( StrIStr( m_sUserAgent.c_str(), L"limewire" ) != nullptr || // LimeWire(FrostWire)
+			  StrIStr( m_sUserAgent.c_str(), L"phex" ) != nullptr )
 	{
 		// Assume Gnutella1 ONLY capability for certain user-agents
 		m_nGnutella = 1;
 	}
-	else if ( StrIStr( m_sUserAgent.c_str(), L"trustyfiles" ) != NULL ||
-			  StrIStr( m_sUserAgent.c_str(), L"gnucdna" ) != NULL ||
-			  StrIStr( m_sUserAgent.c_str(), L"adagio" ) != NULL )
+	else if ( StrIStr( m_sUserAgent.c_str(), L"trustyfiles" ) != nullptr ||
+			  StrIStr( m_sUserAgent.c_str(), L"gnucdna" ) != nullptr ||
+			  StrIStr( m_sUserAgent.c_str(), L"adagio" ) != nullptr )
 	{
 		// Assume Gnutella2 capability for certain user-agents
 		m_nGnutella |= 3;
@@ -346,7 +346,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 			SendResponse( httpPageOk );
 		}
 
-		return TRUE;
+		return true;
 	}
 	else if ( ::StartsWith( m_sRequest, L"/gnutella/metadata/v1?urn:" ) && Settings.Uploads.ShareMetadata )
 	{
@@ -356,12 +356,12 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 			std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection, std::defer_lock );
 			if ( oLock.try_lock_for( std::chrono::milliseconds(1000) ) )
 			{
-				if ( CLibraryFile* pShared = LibraryMaps.LookupFileByURN( pszURN, TRUE, TRUE ) )
+				if ( CLibraryFile* pShared = LibraryMaps.LookupFileByURN( pszURN, true, true ) )
 				{
-					if ( pShared->m_pMetadata != NULL )
+					if ( pShared->m_pMetadata != nullptr )
 					{
 						m_oFile.m_sName	= pShared->m_sName;
-						if ( CXMLElement* pMetadata	= pShared->m_pSchema->Instantiate( TRUE ) )
+						if ( CXMLElement* pMetadata	= pShared->m_pSchema->Instantiate( true ) )
 						{
 							pMetadata->AddElement( pShared->m_pMetadata->Clone() );
 							return RequestMetadata( pMetadata );
@@ -370,7 +370,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 				}
 			}
 			else
-				bBusy = TRUE;
+				bBusy = true;
 		}
 
 		if ( CDownload* pDownload = Downloads.FindByURN( pszURN ) )
@@ -388,9 +388,9 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		if ( m_oFile.m_sName.empty() ) m_oFile.m_sName = L"file";
 		SendResponse( httpPageOk );
 		Security.Complain( &m_pHost.sin_addr );
-		if ( m_sUserAgent.find(  L"Mozilla"  ) != std::wstring::npos ) return TRUE;
-		Remove( FALSE );
-		return FALSE;
+		if ( m_sUserAgent.find(  L"Mozilla"  ) != std::wstring::npos ) return true;
+		Remove( false );
+		return false;
 	}
 	else if ( IsNetworkDisabled() )
 	{
@@ -403,7 +403,7 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 			std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection, std::defer_lock );
 			if ( oLock.try_lock_for( std::chrono::milliseconds(1000) ) )
 			{
-				if ( LibraryMaps.LookupFileByURN( pszURN, TRUE, TRUE ) )
+				if ( LibraryMaps.LookupFileByURN( pszURN, true, true ) )
 					SendResponse( httpPageDisabled );
 				else
 					// Network is disabled, but we don't have the file anyway.
@@ -416,11 +416,11 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 			SendResponse( httpPageDisabled );
 
 		if ( IsIPv6Host() )
-			Security.Ban( &m_pHostIPv6.sin6_addr, ban30Mins, FALSE );
+			Security.Ban( &m_pHostIPv6.sin6_addr, ban30Mins, false );
 		else
-			Security.Ban( &m_pHost.sin_addr, ban30Mins, FALSE ); // Anti-hammer protection if client doesn't understand 403
-		Remove( FALSE );
-		return FALSE;
+			Security.Ban( &m_pHost.sin_addr, ban30Mins, false ); // Anti-hammer protection if client doesn't understand 403
+		Remove( false );
+		return false;
 	}
 	else if ( ::StartsWith( m_sRequest, L"/gnutella/tigertree/v3?urn:" ) && Settings.Uploads.ShareTiger )
 	{
@@ -430,22 +430,22 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 			std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection, std::defer_lock );
 			if ( oLock.try_lock_for( std::chrono::milliseconds(1000) ) )
 			{
-				if ( CLibraryFile* pShared = LibraryMaps.LookupFileByURN( pszURN, TRUE, TRUE ) )
+				if ( CLibraryFile* pShared = LibraryMaps.LookupFileByURN( pszURN, true, true ) )
 				{
 					const CTigerTree* pTigerTree = pShared->GetTigerTree();
 					m_oFile.m_sName = pShared->m_sName;
-					return RequestTigerTreeRaw( pTigerTree, TRUE );
+					return RequestTigerTreeRaw( pTigerTree, true );
 				}
 			}
 			else
-				bBusy = TRUE;
+				bBusy = true;
 		}
 
 		if ( const CDownload* pDownload = Downloads.FindByURN( pszURN ) )
 		{
 			const CTigerTree* pTigerTree = pDownload->GetTigerTree();
 			m_oFile.m_sName = pDownload->m_sName;
-			return RequestTigerTreeRaw( pTigerTree, FALSE );
+			return RequestTigerTreeRaw( pTigerTree, false );
 		}
 	}
 	else if ( ::StartsWith( m_sRequest, L"/gnutella/thex/v1?urn:" ) && ( Settings.Uploads.ShareTiger || Settings.Uploads.ShareHashset ) )
@@ -459,32 +459,32 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		}
 
 		const bool bTigerTree = Settings.Uploads.ShareTiger;
-		const bool bHashset = ( StrIStr( m_sRequest.c_str(), L"ed2k=1" ) != NULL ) && Settings.Uploads.ShareHashset;
+		const bool bHashset = ( StrIStr( m_sRequest.c_str(), L"ed2k=1" ) != nullptr ) && Settings.Uploads.ShareHashset;
 
 		{
 			std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection, std::defer_lock );
 			if ( oLock.try_lock_for( std::chrono::milliseconds(1000) ) )
 			{
-				if ( CLibraryFile* pShared = LibraryMaps.LookupFileByURN( pszURN, TRUE, TRUE ) )
+				if ( CLibraryFile* pShared = LibraryMaps.LookupFileByURN( pszURN, true, true ) )
 				{
-					const CTigerTree* pTigerTree = bTigerTree ? pShared->GetTigerTree() : NULL;
-					const CED2K* pHashset = bHashset ? pShared->GetED2K() : NULL;
+					const CTigerTree* pTigerTree = bTigerTree ? pShared->GetTigerTree() : nullptr;
+					const CED2K* pHashset = bHashset ? pShared->GetED2K() : nullptr;
 					m_oFile.m_sName = pShared->m_sName;
 					m_oFile.m_nSize = pShared->GetSize();
-					return RequestTigerTreeDIME( pTigerTree, nDepth, pHashset, TRUE );
+					return RequestTigerTreeDIME( pTigerTree, nDepth, pHashset, true );
 				}
 			}
 			else
-				bBusy = TRUE;
+				bBusy = true;
 		}
 
 		if ( const CDownload* pDownload = Downloads.FindByURN( pszURN ) )
 		{
-			const CTigerTree* pTigerTree = bTigerTree ? pDownload->GetTigerTree() : NULL;
-			const CED2K* pHashset = bHashset ? pDownload->GetHashset() : NULL;
+			const CTigerTree* pTigerTree = bTigerTree ? pDownload->GetTigerTree() : nullptr;
+			const CED2K* pHashset = bHashset ? pDownload->GetHashset() : nullptr;
 			m_oFile.m_sName = pDownload->m_sName;
 			m_oFile.m_nSize = pDownload->m_nSize;
-			return RequestTigerTreeDIME( pTigerTree, nDepth, pHashset, FALSE );
+			return RequestTigerTreeDIME( pTigerTree, nDepth, pHashset, false );
 		}
 	}
 	else if ( ::StartsWith( m_sRequest, L"/uri-res/N2R?urn:" ) )
@@ -495,15 +495,15 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 			std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection, std::defer_lock );
 			if ( oLock.try_lock_for( std::chrono::milliseconds(1000) ) )
 			{
-				if ( CLibraryFile* pShared = LibraryMaps.LookupFileByURN( pszURN, TRUE, TRUE ) )
+				if ( CLibraryFile* pShared = LibraryMaps.LookupFileByURN( pszURN, true, true ) )
 					return RequestSharedFile( pShared, oLock );
 			}
 			else
-				bBusy = TRUE;
+				bBusy = true;
 		}
 
 		CDownload* pDownload = Downloads.FindByURN( pszURN );
-		if ( pDownload != NULL && pDownload->IsShared() && pDownload->IsStarted() )
+		if ( pDownload != nullptr && pDownload->IsShared() && pDownload->IsStarted() )
 			return RequestPartialFile( pDownload );
 	}
 	else if ( ::StartsWith( m_sRequest, L"/get/" ) )
@@ -518,20 +518,20 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection, std::defer_lock );
 		if ( oLock.try_lock_for( std::chrono::milliseconds(1000) ) )
 		{
-			CLibraryFile* pFile = NULL;
+			CLibraryFile* pFile = nullptr;
 			if ( bByIndex )
 			{
-				pFile = Library.LookupFile( nIndex, TRUE, TRUE );
+				pFile = Library.LookupFile( nIndex, true, true );
 				if ( pFile && RazaStrICmp( pFile->m_sName.c_str(), strFile.c_str() ) )
-					pFile = NULL;
+					pFile = nullptr;
 			}
 			if ( ! pFile )
-				pFile = LibraryMaps.LookupFileByName( strFile.c_str(), m_oFile.m_nSize, TRUE, TRUE );
+				pFile = LibraryMaps.LookupFileByName( strFile.c_str(), m_oFile.m_nSize, true, true );
 			if ( pFile )
 				return RequestSharedFile( pFile, oLock );
 		}
 		else
-			bBusy = TRUE;
+			bBusy = true;
 	}
 	else
 	{
@@ -540,11 +540,11 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection, std::defer_lock );
 		if ( oLock.try_lock_for( std::chrono::milliseconds(1000) ) )
 		{
-			if ( CLibraryFile* pFile = LibraryMaps.LookupFileByName( strFile.c_str(), m_oFile.m_nSize, TRUE, TRUE ) )
+			if ( CLibraryFile* pFile = LibraryMaps.LookupFileByName( strFile.c_str(), m_oFile.m_nSize, true, true ) )
 				return RequestSharedFile( pFile, oLock );
 		}
 		else
-			bBusy = TRUE;
+			bBusy = true;
 	}
 
 	if ( m_oFile.m_sName.empty() )
@@ -564,37 +564,37 @@ BOOL CUploadTransferHTTP::OnHeadersComplete()
 		SendResponse( httpPageFileNotFound );
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CUploadTransferHTTP::IsNetworkDisabled()
+bool CUploadTransferHTTP::IsNetworkDisabled()
 {
-	if ( !Network.IsConnected() ) return TRUE;
-	if ( Settings.Connection.RequireForTransfers == FALSE ) return FALSE;
-	if ( ( m_nGnutella & 2 ) && Settings.Gnutella2.EnableToday ) return FALSE;
-	if ( ( m_nGnutella & 1 ) && Settings.Gnutella1.EnableToday ) return FALSE;
-	return TRUE;
+	if ( !Network.IsConnected() ) return true;
+	if ( Settings.Connection.RequireForTransfers == false ) return false;
+	if ( ( m_nGnutella & 2 ) && Settings.Gnutella2.EnableToday ) return false;
+	if ( ( m_nGnutella & 1 ) && Settings.Gnutella1.EnableToday ) return false;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferHTTP request a shared file
 
-BOOL CUploadTransferHTTP::RequestSharedFile(CLibraryFile* pFile, std::unique_lock< std::recursive_timed_mutex >& oLibraryLock)
+bool CUploadTransferHTTP::RequestSharedFile(CLibraryFile* pFile, std::unique_lock< std::recursive_timed_mutex >& oLibraryLock)
 {
-	assert( pFile != NULL );
+	assert( pFile != nullptr );
 
 	if ( ! RequestComplete( pFile ) )
 	{
 		oLibraryLock.unlock();
 		SendResponse( httpPageHashMismatch );
-		return TRUE;
+		return true;
 	}
 
 	if ( IsNetworkDisabled() )
 	{
 		oLibraryLock.unlock();
 		SendResponse( httpPageDisabled );
-		return TRUE;
+		return true;
 	}
 
 	if ( ! UploadQueues.CanUpload( PROTOCOL_HTTP, pFile ) )
@@ -604,12 +604,12 @@ BOOL CUploadTransferHTTP::RequestSharedFile(CLibraryFile* pFile, std::unique_loc
 
 		oLibraryLock.unlock();
 		SendResponse( httpPageFileNotFound );
-		return TRUE;
+		return true;
 	}
 
 	m_bTigerTree	= bool( m_oFile.m_oTiger );
 	m_bHashset		= bool( m_oFile.m_oED2K );
-	m_bMetadata		= ( pFile->m_pMetadata != NULL && ( pFile->m_bMetadataAuto == FALSE || pFile->m_nVirtualSize > 0 ) );
+	m_bMetadata		= ( pFile->m_pMetadata != nullptr && ( pFile->m_bMetadataAuto == false || pFile->m_nVirtualSize > 0 ) );
 
 	if ( ! m_oFile.HasHash() )
 		m_sLocations.clear();
@@ -623,7 +623,7 @@ BOOL CUploadTransferHTTP::RequestSharedFile(CLibraryFile* pFile, std::unique_loc
 	{
 		oLibraryLock.unlock();
 		SendResponse( httpPageBadRange );
-		return TRUE;
+		return true;
 	}
 
 	if ( m_sLocations.length() )
@@ -646,21 +646,21 @@ BOOL CUploadTransferHTTP::RequestSharedFile(CLibraryFile* pFile, std::unique_loc
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferHTTP request a partial file
 
-BOOL CUploadTransferHTTP::RequestPartialFile(CDownload* pDownload)
+bool CUploadTransferHTTP::RequestPartialFile(CDownload* pDownload)
 {
-	assert( pDownload != NULL );
+	assert( pDownload != nullptr );
 	assert( pDownload->IsStarted() );
 
 	if ( ! RequestPartial( pDownload ) )
 	{
 		SendResponse( httpPageHashMismatch );
-		return TRUE;
+		return true;
 	}
 
 	assert( m_nFileBase == 0 );
 
-	m_bTigerTree	= ( m_oFile.m_oTiger && pDownload->GetTigerTree() != NULL );
-	m_bHashset		= ( m_oFile.m_oED2K && pDownload->GetHashset() != NULL );
+	m_bTigerTree	= ( m_oFile.m_oTiger && pDownload->GetTigerTree() != nullptr );
+	m_bHashset		= ( m_oFile.m_oED2K && pDownload->GetHashset() != nullptr );
 	m_bMetadata		= pDownload->HasMetadata();
 
 	if ( m_sLocations.length() )
@@ -672,7 +672,7 @@ BOOL CUploadTransferHTTP::RequestPartialFile(CDownload* pDownload)
 	if ( Settings.Library.SourceMesh )
 	{
 		m_sLocations = pDownload->GetSourceURLs( &m_pSourcesSent, 15,
-			( m_nGnutella < 2 ) ? PROTOCOL_G1 : PROTOCOL_HTTP, NULL );
+			( m_nGnutella < 2 ) ? PROTOCOL_G1 : PROTOCOL_HTTP, nullptr );
 	}
 
 	pDownload->GetAvailableRanges( m_sRanges );
@@ -698,7 +698,7 @@ BOOL CUploadTransferHTTP::RequestPartialFile(CDownload* pDownload)
 		else
 		{
 			SendResponse( httpPageFileNotFound );
-			return TRUE;
+			return true;
 		}
 	}
 	else if ( pDownload->HasActiveTransfers() )
@@ -720,13 +720,13 @@ BOOL CUploadTransferHTTP::RequestPartialFile(CDownload* pDownload)
 
 	StartSending( upsResponse );
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferHTTP queue the request if necessary
 
-BOOL CUploadTransferHTTP::QueueRequest()
+bool CUploadTransferHTTP::QueueRequest()
 {
 	if ( m_bHead ) return OpenFileSendHeaders();
 
@@ -738,7 +738,7 @@ BOOL CUploadTransferHTTP::QueueRequest()
 	{
 
 		m_tRotateTime = 0;
-		m_bStopTransfer	= FALSE;
+		m_bStopTransfer	= false;
 
 		CUploadQueue* pQueue = m_pQueue;
 		if ( pQueue ) pQueue->Dequeue( this );
@@ -746,9 +746,9 @@ BOOL CUploadTransferHTTP::QueueRequest()
 
 	if ( Uploads.CanUploadFileTo( &m_pHost.sin_addr, &m_oFile ) )	//if ( Uploads.AllowMoreTo( &m_pHost.sin_addr ) )
 	{
-		if ( ( nPosition = UploadQueues.GetPosition( this, TRUE ) ) >= 0 )
+		if ( ( nPosition = UploadQueues.GetPosition( this, true ) ) >= 0 )
 		{
-			assert( m_pQueue != NULL );
+			assert( m_pQueue != nullptr );
 
 			// If the queue can't accept this file
 			if ( ! m_pQueue->CanAccept( m_nProtocol, m_oFile.m_sName.c_str(), m_oFile.m_nSize,
@@ -770,11 +770,11 @@ BOOL CUploadTransferHTTP::QueueRequest()
 		}
 		else if ( UploadQueues.Enqueue( this ) )
 		{
-			assert( m_pQueue != NULL );
+			assert( m_pQueue != nullptr );
 			assert( m_pQueue->CanAccept( m_nProtocol, m_oFile.m_sName.c_str(), m_oFile.m_nSize,
 				( m_bFilePartial ? CUploadQueue::ulqPartial : CUploadQueue::ulqLibrary ), m_sFileTags.c_str() ) );
 
-			nPosition = UploadQueues.GetPosition( this, TRUE );
+			nPosition = UploadQueues.GetPosition( this, true );
 			if ( nPosition == 0 )
 			{
 				// Queued, and ready to send
@@ -788,7 +788,7 @@ BOOL CUploadTransferHTTP::QueueRequest()
 			{
 				// Client can't queue, so dequeue and return busy
 				UploadQueues.Dequeue( this );
-				assert( m_pQueue == NULL );
+				assert( m_pQueue == nullptr );
 			}
 		}
 		else
@@ -801,10 +801,10 @@ BOOL CUploadTransferHTTP::QueueRequest()
 		// Too many from this host
 
 		UploadQueues.Dequeue( this );
-		assert( m_pQueue == NULL );
+		assert( m_pQueue == nullptr );
 	}
 
-	if ( m_pQueue != NULL )
+	if ( m_pQueue != nullptr )
 	{
 		std::wstring strHeader, strName;
 
@@ -826,7 +826,7 @@ BOOL CUploadTransferHTTP::QueueRequest()
 			strHeader = std::format( L"X-Queue: position={},length={},limit={},pollMin={},pollMax={},id=\"{}\"\r\n", 
 				nPosition, 
 				m_pQueue->GetQueuedCount(), 
-				m_pQueue->GetTransferCount( TRUE ), 
+				m_pQueue->GetTransferCount( true ), 
 				Settings.Uploads.QueuePollMin / nTimeScale, 
 				Settings.Uploads.QueuePollMax / nTimeScale, 
 				strName.c_str()  );
@@ -845,10 +845,10 @@ BOOL CUploadTransferHTTP::QueueRequest()
 	else
 	{
 		// 		IDS_UPLOAD_BUSY_QUEUE : IDS_UPLOAD_BUSY_OLD ) ), m_oFile.m_sName.c_str(), m_sAddress.c_str(), m_sUserAgent.c_str() );  // 日志 API 已随 MFC 日志系统移除
-		SendResponse( httpPageBusy, TRUE );
+		SendResponse( httpPageBusy, true );
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1008,18 +1008,18 @@ void CUploadTransferHTTP::SendFileHeaders()
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferHTTP open file and send headers
 
-BOOL CUploadTransferHTTP::OpenFileSendHeaders()
+bool CUploadTransferHTTP::OpenFileSendHeaders()
 {
 	if ( ! OpenFile() )
 	{
 		SendResponse( httpPageFileNotFound );
 
-		return TRUE;
+		return true;
 	}
 
 	std::unique_lock< decltype(UploadQueues.m_pSection) > pLock( UploadQueues.m_pSection );
 
-	if ( m_pQueue != NULL && UploadQueues.Check( m_pQueue ) && m_pQueue->m_bRotate )
+	if ( m_pQueue != nullptr && UploadQueues.Check( m_pQueue ) && m_pQueue->m_bRotate )
 	{
 		uint32_t nLimit = m_pQueue->m_nRotateChunk;
 		if ( nLimit == 0 ) nLimit = Settings.Uploads.RotateChunkLimit;
@@ -1083,13 +1083,13 @@ BOOL CUploadTransferHTTP::OpenFileSendHeaders()
 
 	OnWrite();
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferHTTP write handler
 
-BOOL CUploadTransferHTTP::OnWrite()
+bool CUploadTransferHTTP::OnWrite()
 {
 	if ( m_nState == upsUploading && IsFileOpen() && GetOutputLength() == 0 )
 	{
@@ -1097,19 +1097,19 @@ BOOL CUploadTransferHTTP::OnWrite()
 		{
 			OnCompleted();
 			CUploadTransfer::OnWrite();
-			return TRUE;
+			return true;
 		}
 
-		QWORD nPacket = std::min< QWORD >( m_nLength - m_nPosition, 1024000ull ); // 1000 KB
+		uint64_t nPacket = std::min< uint64_t >( m_nLength - m_nPosition, 1024000ull ); // 1000 KB
 		std::vector< uint8_t > pBuffer( (size_t)nPacket );
 
 		if ( m_bBackwards )
 		{
-			QWORD nRead = 0;
+			uint64_t nRead = 0;
 			if ( ! ReadFile( m_nFileBase + m_nOffset + m_nLength -
 				m_nPosition - nPacket, pBuffer.data(), nPacket, &nRead ) ||
 				nRead != nPacket )
-				return TRUE;
+				return true;
 			WriteReversed( pBuffer.data(), (uint32_t)nPacket );
 		}
 		else
@@ -1117,7 +1117,7 @@ BOOL CUploadTransferHTTP::OnWrite()
 			if ( ! ReadFile( m_nFileBase + m_nOffset + m_nPosition,
 				pBuffer.data(), nPacket, &nPacket ) ||
 				nPacket == 0 )
-				return TRUE;
+				return true;
 			Write( pBuffer.data(), (uint32_t)nPacket );
 		}
 
@@ -1134,7 +1134,7 @@ BOOL CUploadTransferHTTP::OnWrite()
 		m_tRequest	= uv_hrtime();
 	}
 
-	return TRUE;
+	return true;
 }
 
 void CUploadTransferHTTP::OnCompleted()
@@ -1151,7 +1151,7 @@ void CUploadTransferHTTP::OnCompleted()
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferHTTP run handler
 
-BOOL CUploadTransferHTTP::OnRun()
+bool CUploadTransferHTTP::OnRun()
 {
 	CUploadTransfer::OnRun();
 
@@ -1163,14 +1163,14 @@ BOOL CUploadTransferHTTP::OnRun()
 		if ( ! m_bKeepAlive && GetOutputLength() == 0 )
 		{
 			Close( L"Upload connection to %s was closed." );
-			return FALSE;
+			return false;
 		}
 
 	case upsHeaders:
 		if ( tNow - m_tRequest > (uint64_t)Settings.Connection.TimeoutHandshake * 1000000ull )
 		{
 			Close( L"Timed out waiting for request from upload host %s." );
-			return FALSE;
+			return false;
 		}
 		break;
 
@@ -1178,7 +1178,7 @@ BOOL CUploadTransferHTTP::OnRun()
 		if ( tNow - m_tRequest > (uint64_t)Settings.Uploads.QueuePollMax * m_nReaskMultiplier * 1000000ull )
 		{
 			Close( L"Timed out waiting for request from upload host %s." );
-			return FALSE;
+			return false;
 		}
 		break;
 
@@ -1191,13 +1191,13 @@ BOOL CUploadTransferHTTP::OnRun()
 		if ( tNow - m_mOutput.tLast > (uint64_t)Settings.Connection.TimeoutTraffic * 1000000ull )
 		{
 			Close( L"Closing upload connection %s due to lack of traffic." );
-			return FALSE;
+			return false;
 		}
 		break;
 
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1205,7 +1205,7 @@ BOOL CUploadTransferHTTP::OnRun()
 
 void CUploadTransferHTTP::OnDropped()
 {
-	if ( m_nState == upsUploading && m_pBaseFile != NULL )
+	if ( m_nState == upsUploading && m_pBaseFile != nullptr )
 	{
 		if ( m_bBackwards )
 		{
@@ -1216,7 +1216,7 @@ void CUploadTransferHTTP::OnDropped()
 			m_pBaseFile->AddFragment( m_nOffset, m_nPosition );
 		}
 
-		m_pBaseFile = NULL;
+		m_pBaseFile = nullptr;
 	}
 
 	Close( L"Upload connection to %s was closed." );
@@ -1225,10 +1225,10 @@ void CUploadTransferHTTP::OnDropped()
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferHTTP request metadata
 
-BOOL CUploadTransferHTTP::RequestMetadata(CXMLElement* pMetadata)
+bool CUploadTransferHTTP::RequestMetadata(CXMLElement* pMetadata)
 {
-	assert( pMetadata != NULL );
-	std::string strXML = UTF8Encode( pMetadata->ToString( TRUE, TRUE ) );
+	assert( pMetadata != nullptr );
+	std::string strXML = UTF8Encode( pMetadata->ToString( true, true ) );
 	delete pMetadata;
 
 	Write( "HTTP/1.1 200 OK\r\n" );
@@ -1246,15 +1246,15 @@ BOOL CUploadTransferHTTP::RequestMetadata(CXMLElement* pMetadata)
 
 	StartSending( upsMetadata );
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferHTTP request a tiger tree hash, raw format
 
-BOOL CUploadTransferHTTP::RequestTigerTreeRaw(const CTigerTree* pTigerTree, BOOL bDelete)
+bool CUploadTransferHTTP::RequestTigerTreeRaw(const CTigerTree* pTigerTree, bool bDelete)
 {
-	uint8_t* pSerialTree = NULL;
+	uint8_t* pSerialTree = nullptr;
 	uint32_t nSerialTree = 0;
 
 	if ( ! pTigerTree || ! pTigerTree->ToBytes( &pSerialTree, &nSerialTree ) )
@@ -1262,9 +1262,9 @@ BOOL CUploadTransferHTTP::RequestTigerTreeRaw(const CTigerTree* pTigerTree, BOOL
 		ClearHashes();
 		m_sLocations.clear();
 
-		SendResponse( httpPageFileNotFound, TRUE );
+		SendResponse( httpPageFileNotFound, true );
 
-		return TRUE;
+		return true;
 	}
 
 	if ( bDelete )
@@ -1313,26 +1313,26 @@ BOOL CUploadTransferHTTP::RequestTigerTreeRaw(const CTigerTree* pTigerTree, BOOL
 	}
 	else
 	{
-		m_sRanges = std::format( L"0-{}",  (QWORD)nSerialTree - 1  );
+		m_sRanges = std::format( L"0-{}",  (uint64_t)nSerialTree - 1  );
 		ClearHashes();
 		m_sLocations.clear();
 
-		SendResponse( httpPageBadRange, TRUE );
+		SendResponse( httpPageBadRange, true );
 	}
 
 	std::free( pSerialTree );
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferHTTP request a tiger tree hash, DIME format
 
-BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int32_t nDepth, const CED2K* pHashset, BOOL bDelete)
+bool CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int32_t nDepth, const CED2K* pHashset, bool bDelete)
 {
 	uint32_t nSerialTree = 0;
-	uint8_t* pSerialTree = NULL;
-	BOOL  bSendDIME   = FALSE;
+	uint8_t* pSerialTree = nullptr;
+	bool  bSendDIME   = false;
 	CBuffer pDIME;
 
 	if ( pTigerTree && pTigerTree->ToBytes( &pSerialTree, &nSerialTree, nDepth ) )
@@ -1340,12 +1340,7 @@ BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int
 		std::wstring strUUID, strXML;
 		Hashes::Guid oGUID;
 		Network.CreateID( oGUID );
-		GUID pUUID;
-		std::memcpy( &pUUID, &oGUID[ 0 ], sizeof( pUUID ) );
-		strUUID = std::format( L"uuid:{:08x}-{:04x}-{:04x}-{:02x}{:02x}-{:02x}{:02x}{:02x}{:02x}{:02x}{:02x}", 
-			pUUID.Data1,  pUUID.Data2,  pUUID.Data3, 
-			pUUID.Data4[0],  pUUID.Data4[1],  pUUID.Data4[2],  pUUID.Data4[3], 
-			pUUID.Data4[4],  pUUID.Data4[5],  pUUID.Data4[6],  pUUID.Data4[7]  );
+		strUUID = L"uuid:" + Hashes::toGuid( &oGUID[ 0 ] );
 
 		if ( nDepth < 1 || nDepth > (int32_t)pTigerTree->GetHeight() )
 			nDepth = pTigerTree->GetHeight();
@@ -1365,7 +1360,7 @@ BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int
 			"http://open-content.net/spec/thex/breadthfirst", ( sizeof( "http://open-content.net/spec/thex/breadthfirst" ) - 1 ), pSerialTree, nSerialTree );
 		std::free( pSerialTree );
 
-		bSendDIME = TRUE;
+		bSendDIME = true;
 	}
 
 	if ( bDelete )
@@ -1377,7 +1372,7 @@ BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int
 			"http://edonkey2000.com/spec/md4-hashset", ( sizeof( "http://edonkey2000.com/spec/md4-hashset" ) - 1 ), pSerialTree, nSerialTree );
 		std::free( pSerialTree );
 
-		bSendDIME = TRUE;
+		bSendDIME = true;
 	}
 
 	if ( bDelete )
@@ -1388,20 +1383,20 @@ BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int
 		ClearHashes();
 		m_sLocations.clear();
 
-		SendResponse( httpPageFileNotFound, TRUE );
+		SendResponse( httpPageFileNotFound, true );
 
-		return TRUE;
+		return true;
 	}
 
 	if ( m_bRange )
 	{
-		if ( m_nOffset >= (QWORD)pDIME.m_nLength ) m_nLength = SIZE_UNKNOWN;
+		if ( m_nOffset >= (uint64_t)pDIME.m_nLength ) m_nLength = SIZE_UNKNOWN;
 		else m_nLength = std::min( m_nLength, pDIME.m_nLength - m_nOffset );
 	}
 	else
 	{
 		m_nOffset = 0;
-		m_nLength = (QWORD)pDIME.m_nLength;
+		m_nLength = (uint64_t)pDIME.m_nLength;
 	}
 
 	if ( m_nLength <= pDIME.m_nLength )
@@ -1439,32 +1434,32 @@ BOOL CUploadTransferHTTP::RequestTigerTreeDIME(const CTigerTree* pTigerTree, int
 	}
 	else
 	{
-		m_sRanges = std::format( L"0-{}",  (QWORD)pDIME.m_nLength - 1  );
+		m_sRanges = std::format( L"0-{}",  (uint64_t)pDIME.m_nLength - 1  );
 		ClearHashes();
 		m_sLocations.clear();
 
-		SendResponse( httpPageBadRange, TRUE );
+		SendResponse( httpPageBadRange, true );
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferHTTP request host browse
 
-BOOL CUploadTransferHTTP::RequestHostBrowse()
+bool CUploadTransferHTTP::RequestHostBrowse()
 {
 	CBuffer pBuffer;
 
 	if ( m_nAccept == 0 )
 	{
 		// Create library file list
-		CXMLElement* pXML = LibraryFolders.CreateXML( L"/", TRUE, xmlDefault );
+		CXMLElement* pXML = LibraryFolders.CreateXML( L"/", true, xmlDefault );
 		if ( ! pXML )
 			// Out of memory
-			return FALSE;
+			return false;
 
-		pBuffer.Print( pXML->ToString( TRUE, TRUE, TRUE, TRI_TRUE ), RazaEncodingUtf8 );
+		pBuffer.Print( pXML->ToString( true, true, true, TRI_TRUE ), RazaEncodingUtf8 );
 		delete pXML;
 	}
 	else if ( m_nAccept == 1 )
@@ -1479,10 +1474,10 @@ BOOL CUploadTransferHTTP::RequestHostBrowse()
 	{
 		if ( Settings.Community.ServeProfile && MyProfile.IsValid() )
 		{
-			CG2Packet* pProfile = CG2Packet::New( G2_PACKET_PROFILE_DELIVERY, TRUE );
-			std::wstring strXML = MyProfile.GetXML()->ToString( TRUE );
+			CG2Packet* pProfile = CG2Packet::New( G2_PACKET_PROFILE_DELIVERY, true );
+			std::wstring strXML = MyProfile.GetXML()->ToString( true );
 			pProfile->WritePacket( G2_PACKET_XML, pProfile->GetStringLen( strXML.c_str() ) );
-			pProfile->WriteString( strXML.c_str(), FALSE );
+			pProfile->WriteString( strXML.c_str(), false );
 			pProfile->ToBuffer( &pBuffer );
 			pProfile->Release();
 		}
@@ -1519,7 +1514,7 @@ BOOL CUploadTransferHTTP::RequestHostBrowse()
 		Write( "Content-Type: application/x-gnutella2\r\n" );
 	}
 
-	m_bDeflate = m_bDeflate && RazaCompression::Deflate( pBuffer, TRUE );
+	m_bDeflate = m_bDeflate && RazaCompression::Deflate( pBuffer, true );
 
 	if ( m_bDeflate ) Write( "Content-Encoding: deflate\r\n" );
 
@@ -1535,13 +1530,13 @@ BOOL CUploadTransferHTTP::RequestHostBrowse()
 
 	StartSending( upsBrowse );
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferHTTP formatted response
 
-void CUploadTransferHTTP::SendResponse(HttpPage nPage, BOOL bFileHeaders)
+void CUploadTransferHTTP::SendResponse(HttpPage nPage, bool bFileHeaders)
 {
 	m_nBandwidth = 0;
 

@@ -36,15 +36,15 @@ protected:
 
 // Allocation
 public:
-	inline static CDCPacket* New(const uint8_t* pBuffer = NULL, uint32_t nLength = 0)
+	inline static CDCPacket* New(const uint8_t* pBuffer = nullptr, uint32_t nLength = 0)
 	{
 		if ( CDCPacket* pPacket = (CDCPacket*)POOL.New() )
 		{
-			if ( pBuffer == NULL || pPacket->Write( pBuffer, nLength ) )
+			if ( pBuffer == nullptr || pPacket->Write( pBuffer, nLength ) )
 				return pPacket;
 			pPacket->Release();
 		}
-		return NULL;
+		return nullptr;
 	}
 
 	inline virtual void Delete()
@@ -53,10 +53,10 @@ public:
 	}
 
 	// Packet handler
-	virtual BOOL OnPacket(const sockaddr_in* pHost);
+	virtual bool OnPacket(const sockaddr_in* pHost);
 
 protected:
-	BOOL OnCommonHit(const sockaddr_in* pHost);
+	bool OnCommonHit(const sockaddr_in* pHost);
 
 	friend class CDCPacket::CDCPacketPool;
 

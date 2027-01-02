@@ -25,13 +25,13 @@ public:
 	void	Add(CQueryHashTable* pTable);
 	void	Remove(CQueryHashTable* pTable);
 protected:
-	void	Operate(CQueryHashTable* pTable, BOOL nAdd);
+	void	Operate(CQueryHashTable* pTable, bool nAdd);
 
 // Inlines
 public:
 	const std::list< CQueryHashTable* >& GetTables() const { return m_pTables; }
 
-	inline INT_PTR GetCount() const
+	inline intptr_t GetCount() const
 	{
 		return m_pTables.size();
 	}

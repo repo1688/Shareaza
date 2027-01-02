@@ -11,46 +11,46 @@ public:
 protected:
 
 	// Shareaza Settings allow us to send and receive compressed data
-	BOOL		m_bCanDeflate;
+	bool		m_bCanDeflate;
 
 	// Set to true when we have sent the following handshake header
-	BOOL        m_bSentAddress;     // We told the remote computer our Internet IP address that we are listening on
+	bool        m_bSentAddress;     // We told the remote computer our Internet IP address that we are listening on
 									// We sent it a header like this
 									//
 									//    Listen-IP: 1.2.3.4:5
 									//
 
 	// Set to true when we have received the following handshake headers
-	BOOL        m_bG1Send;          // The remote computer is going to send us Gnutella1 packets
+	bool        m_bG1Send;          // The remote computer is going to send us Gnutella1 packets
 									// It Did not send any "Content-Type: " or sent us a header like one of these
 									//
 									//    Content-Type: application/x-gnutella-packets
 									//    
 									//
-	BOOL        m_bG1Accept;        // The remote computer accepts Gnutella1 packets
+	bool        m_bG1Accept;        // The remote computer accepts Gnutella1 packets
 									// It Did not send any "Accept: " or sent us a header like one of these
 									//
 									//    Accept: application/x-gnutella-packets
 									//
 									//
-	BOOL        m_bG2Send;          // The remote computer is going to send us Gnutella2 packets
+	bool        m_bG2Send;          // The remote computer is going to send us Gnutella2 packets
 									// It sent us a header like one of these
 									//
 									//    Content-Type: application/x-gnutella2
 									//    Content-Type: application/x-shareaza
 									//
-	BOOL        m_bG2Accept;        // The remote computer accepts Gnutella2 packets
+	bool        m_bG2Accept;        // The remote computer accepts Gnutella2 packets
 									// It sent us a header like one of these
 									//
 									//    Accept: application/x-gnutella2
 									//    Accept: application/x-shareaza
 									//
-	BOOL        m_bDeflateSend;     // All the data from the remote computer is going to be compressed
+	bool        m_bDeflateSend;     // All the data from the remote computer is going to be compressed
 									// It sent us a header like this
 									//
 									//    Content-Encoding: deflate
 									//
-	BOOL        m_bDeflateAccept;   // The remote computer accepts compressed data
+	bool        m_bDeflateAccept;   // The remote computer accepts compressed data
 									// It sent us a header like this
 									//
 									//    Accept-Encoding: deflate
@@ -82,7 +82,7 @@ protected:
 
 	// Possibly not in use (do)
 	const wchar_t*	m_pszDelayClose;	// This is DelayClose reason
-	QWORD	m_nHereIsTheBug;		// bypass
+	uint64_t	m_nHereIsTheBug;		// bypass
 	std::wstring	m_sTryUltrapeers;		// Storage of X-Try-Ultrapeers Header
 	std::wstring	m_sTryHubs;				// Storage of X-Try-Hubs Header
 	std::wstring	m_sTryDNAHubs;			// Storage of X-Try-DNA-Hubs Header
@@ -90,29 +90,29 @@ protected:
 public:
 
 	// Connect, disconnect, and copy
-	virtual BOOL ConnectTo(const in_addr* pAddress, uint16_t nPort, BOOL bAutomatic = FALSE, BOOL bNoUltraPeer = FALSE); // Connect to an ip address and port number
-	virtual BOOL ConnectTo(const in6_addr* pAddress, uint16_t nPort, BOOL bAutomatic = FALSE, BOOL bNoUltraPeer = FALSE); // Connect to an ipv6 address and port number
+	virtual bool ConnectTo(const in_addr* pAddress, uint16_t nPort, bool bAutomatic = false, bool bNoUltraPeer = false); // Connect to an ip address and port number
+	virtual bool ConnectTo(const in6_addr* pAddress, uint16_t nPort, bool bAutomatic = false, bool bNoUltraPeer = false); // Connect to an ipv6 address and port number
 	virtual void AttachTo(CConnection* pConnection); // Copy the values from the given CConnection object into the CConnection core of this one
 	virtual void Close(const wchar_t* pszReason = L"Closed connection with neighbour %s."); // Close the socket and log the reason the connection didn't work
 
 protected:
 
 	// Read headers and respond to them
-	virtual BOOL OnConnected();          // Send the remote computer our first big block of Gnutella headers
-	virtual BOOL OnRead();               // Read data from the remote computer, and look at it as a handshake
-	virtual BOOL OnWrite();
+	virtual bool OnConnected();          // Send the remote computer our first big block of Gnutella headers
+	virtual bool OnRead();               // Read data from the remote computer, and look at it as a handshake
+	virtual bool OnWrite();
 	virtual void OnDropped();			 // Document that the connection was lost and why, and put everything away
-	virtual BOOL OnHeaderLine(std::wstring& strHeader, std::wstring& strValue); // Reads a header line and sets a corresponding member variable to true
-	virtual BOOL OnHeadersComplete();    // Responds to a group of headers by closing, sending a response, or turning this object into a more specific one
-	virtual BOOL OnHeadersCompleteG1();
-	virtual BOOL OnHeadersCompleteG2();
+	virtual bool OnHeaderLine(std::wstring& strHeader, std::wstring& strValue); // Reads a header line and sets a corresponding member variable to true
+	virtual bool OnHeadersComplete();    // Responds to a group of headers by closing, sending a response, or turning this object into a more specific one
+	virtual bool OnHeadersCompleteG1();
+	virtual bool OnHeadersCompleteG2();
 
 	// Send headers to the remote computer
 	void SendXUltrapeerHeaders();
 	void SendMinimalHeaders();									// Tell the remote computer we are Shareaza, and try to setup Gnutella2 communications
 	void SendPublicHeaders();									// Send our first big group of Gnutella headers to the remote computer
 	void SendPrivateHeaders();									// Reply to a remote computer's headers, confirming Gnutella2 packets and data compression
-	void SendHostHeaders(const char* pszMessage = NULL); // Send a 503 error message, and the X-Try-Hubs/X-Try-Ultrapeers header
-	BOOL ReadResponse();										// Read the first line of a new group of headers from the remote computer
+	void SendHostHeaders(const char* pszMessage = nullptr); // Send a 503 error message, and the X-Try-Hubs/X-Try-Ultrapeers header
+	bool ReadResponse();										// Read the first line of a new group of headers from the remote computer
 	void OnHandshakeComplete();									// Turn this object into one specialized for Gnutella or Gnutella2
 };

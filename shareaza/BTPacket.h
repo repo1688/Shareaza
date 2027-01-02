@@ -128,8 +128,8 @@ public:
 	virtual void		Reset();
 	virtual	void		ToBuffer(CBuffer* pBuffer, bool bTCP = true);
 	static	CBTPacket*	ReadBuffer(CBuffer* pBuffer);
-	virtual void		SmartDump(const sockaddr_in* pAddress, BOOL bUDP, BOOL bOutgoing, uintptr_t nNeighbourUnique = 0);
-	virtual void		SmartDump(const sockaddr_in6* pAddress, BOOL bUDP, BOOL bOutgoing, uintptr_t nNeighbourUnique = 0);
+	virtual void		SmartDump(const sockaddr_in* pAddress, bool bUDP, bool bOutgoing, uintptr_t nNeighbourUnique = 0);
+	virtual void		SmartDump(const sockaddr_in6* pAddress, bool bUDP, bool bOutgoing, uintptr_t nNeighbourUnique = 0);
 	virtual std::wstring		GetType() const;
 	virtual std::wstring		ToHex()   const;
 	virtual std::wstring		ToASCII() const;
@@ -160,7 +160,7 @@ protected:
 
 // Allocation
 public:
-	static CBTPacket* New(uint8_t nType = BT_PACKET_EXTENSION, uint8_t nExtension = BT_EXTENSION_NOP, const uint8_t* pBuffer = NULL, uint32_t nLength = 0);
+	static CBTPacket* New(uint8_t nType = BT_PACKET_EXTENSION, uint8_t nExtension = BT_EXTENSION_NOP, const uint8_t* pBuffer = nullptr, uint32_t nLength = 0);
 
 	inline virtual void Delete()
 	{
@@ -168,8 +168,8 @@ public:
 	}
 
 	// Packet handler
-	virtual BOOL OnPacket(const sockaddr_in* pHost);
-	virtual BOOL OnPacket(const sockaddr_in6* pHost);
+	virtual bool OnPacket(const sockaddr_in* pHost);
+	virtual bool OnPacket(const sockaddr_in6* pHost);
 
 //	BOOL OnPing(const sockaddr_in* pHost);
 //	BOOL OnError(const sockaddr_in* pHost);

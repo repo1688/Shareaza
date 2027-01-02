@@ -14,7 +14,7 @@ class CXMLAttribute;
 class CXMLNode
 {
 public:
-	CXMLNode(CXMLElement* pParent = NULL, const wchar_t* pszName = NULL);
+	CXMLNode(CXMLElement* pParent = nullptr, const wchar_t* pszName = nullptr);
 	virtual ~CXMLNode();
 
 protected:
@@ -35,7 +35,7 @@ public:
 	void			Delete();
 	std::wstring			GetName() const;
 	virtual void	SetName(const wchar_t* pszValue);
-	BOOL			IsNamed(const wchar_t* pszName) const;
+	bool			IsNamed(const wchar_t* pszName) const;
 	std::wstring			GetValue() const;
 	void			SetValue(const std::wstring& strValue);
 
@@ -47,7 +47,7 @@ public:
 class CXMLElement : public CXMLNode
 {
 public:
-	CXMLElement(CXMLElement* pParent = NULL, const wchar_t* pszName = NULL);
+	CXMLElement(CXMLElement* pParent = nullptr, const wchar_t* pszName = nullptr);
 	virtual ~CXMLElement();
 
 protected:
@@ -55,58 +55,58 @@ protected:
 	std::map< std::wstring, CXMLAttribute* > m_pAttributes;
 
 	void			AddRecursiveWords(std::wstring& strWords) const;
-	void			ToString(std::wstring& strXML, BOOL bNewline) const;
+	void			ToString(std::wstring& strXML, bool bNewline) const;
 
 public:
 	const std::list< CXMLElement* >& GetElements() const { return m_pElements; }
 	const std::map< std::wstring, CXMLAttribute* >& GetAttributes() const { return m_pAttributes; }
 
-	CXMLElement*	Clone(CXMLElement* pParent = NULL) const;
+	CXMLElement*	Clone(CXMLElement* pParent = nullptr) const;
 	// Clone element and then rename all elements and attributes by using specified prefix
-	CXMLElement*	Prefix(const std::wstring& sPrefix, CXMLElement* pParent = NULL) const;
+	CXMLElement*	Prefix(const std::wstring& sPrefix, CXMLElement* pParent = nullptr) const;
 	CXMLElement*	Detach();
 	CXMLElement*	AddElement(const wchar_t* pszName);
 	CXMLElement*	AddElement(CXMLElement* pElement);
-	INT_PTR			GetElementCount() const;
+	intptr_t			GetElementCount() const;
 	CXMLElement*	GetFirstElement() const;
 	CXMLElement*	GetElementByName(const wchar_t* pszName) const;
-	CXMLElement*	GetElementByName(const wchar_t* pszName, BOOL bCreate);
+	CXMLElement*	GetElementByName(const wchar_t* pszName, bool bCreate);
 	void			RemoveElement(CXMLElement* pElement);
 	void			DeleteAllElements();
-	CXMLAttribute*	AddAttribute(const wchar_t* pszName, const wchar_t* pszValue = NULL);
+	CXMLAttribute*	AddAttribute(const wchar_t* pszName, const wchar_t* pszValue = nullptr);
 	CXMLAttribute*	AddAttribute(const wchar_t* pszName, int64_t nValue);
 	CXMLAttribute*	AddAttribute(CXMLAttribute* pAttribute);
 	int32_t				GetAttributeCount() const;
 	CXMLAttribute*	GetAttribute(const wchar_t* pszName) const;
-	std::wstring			GetAttributeValue(const wchar_t* pszName, const wchar_t* pszDefault = NULL) const;
+	std::wstring			GetAttributeValue(const wchar_t* pszName, const wchar_t* pszDefault = nullptr) const;
 	void			RemoveAttribute(CXMLAttribute* pAttribute);
 	void			DeleteAttribute(const wchar_t* pszName);
 	void			DeleteAllAttributes();
-	std::wstring			ToString(BOOL bHeader = FALSE, BOOL bNewline = FALSE, BOOL bEncoding = FALSE, TRISTATE bSnadalone = TRI_UNKNOWN) const;
-	BOOL			Equals(const CXMLElement* pXML) const;
+	std::wstring			ToString(bool bHeader = false, bool bNewline = false, bool bEncoding = false, TRISTATE bSnadalone = TRI_UNKNOWN) const;
+	bool			Equals(const CXMLElement* pXML) const;
 	// Add missing elements and attributes from pInput, preserve or overwrite existing
-	BOOL			Merge(const CXMLElement* pInput, BOOL bOverwrite = FALSE);
+	bool			Merge(const CXMLElement* pInput, bool bOverwrite = false);
 
-	static CXMLElement*	FromString(const wchar_t* pszXML, BOOL bHeader = FALSE, std::wstring* pEncoding = NULL);
-	static CXMLElement* FromBytes(uint8_t* pByte, uint32_t nByte, BOOL bHeader = FALSE);
-	static CXMLElement* FromFile(const wchar_t* pszPath, BOOL bHeader = FALSE);
-	static CXMLElement* FromFile(uv_file hFile, BOOL bHeader = FALSE);
+	static CXMLElement*	FromString(const wchar_t* pszXML, bool bHeader = false, std::wstring* pEncoding = nullptr);
+	static CXMLElement* FromBytes(uint8_t* pByte, uint32_t nByte, bool bHeader = false);
+	static CXMLElement* FromFile(const wchar_t* pszPath, bool bHeader = false);
+	static CXMLElement* FromFile(uv_file hFile, bool bHeader = false);
 };
 
 
 class CXMLAttribute : public CXMLNode
 {
 public:
-	CXMLAttribute(CXMLElement* pParent, const wchar_t* pszName = NULL);
+	CXMLAttribute(CXMLElement* pParent, const wchar_t* pszName = nullptr);
 	virtual ~CXMLAttribute();
 
 	static const wchar_t*	xmlnsSchema;
 	static const wchar_t*	xmlnsInstance;
 	static const wchar_t*	schemaName;
 
-	CXMLAttribute*	Clone(CXMLElement* pParent = NULL) const;
+	CXMLAttribute*	Clone(CXMLElement* pParent = nullptr) const;
 	void			ToString(std::wstring& strXML) const;
-	BOOL			Equals(const CXMLAttribute* pXML) const;
+	bool			Equals(const CXMLAttribute* pXML) const;
 	virtual void	SetName(const wchar_t* pszValue);
 };
 

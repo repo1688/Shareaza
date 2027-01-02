@@ -24,10 +24,10 @@ public:
 
 	sockaddr_in		m_pEndpoint;	// Endpoint or neighbour address
 	sockaddr_in6	m_pEndpointIPv6;// Endpoint or neighbour address
-	BOOL			m_bUDP;			// Send packets via UDP or TCP
+	bool			m_bUDP;			// Send packets via UDP or TCP
 
 	// Search library and downloads (-1 - use default limit, 0 - no limit)
-	bool		Execute(INT_PTR nMaximum = -1, bool bPartial = true, bool bShared = true);
+	bool		Execute(intptr_t nMaximum = -1, bool bPartial = true, bool bShared = true);
 	const CQuerySearch* GetSearch() const { return m_pSearch; }
 
 protected:
@@ -38,8 +38,8 @@ protected:
 	// Phase 3: CMap<CSchemaPtr, CXMLElement*> → std::map（智能指针有 operator<）
 	typedef std::map< CSchemaPtr, CXMLElement* > CSchemaMap;
 
-	bool		ExecuteSharedFiles(INT_PTR nMaximum, INT_PTR& nHits);
-	bool		ExecutePartialFiles(INT_PTR nMaximum, INT_PTR& nHits);
+	bool		ExecuteSharedFiles(intptr_t nMaximum, intptr_t& nHits);
+	bool		ExecutePartialFiles(intptr_t nMaximum, intptr_t& nHits);
 	void SendLibraryHits(const std::list< CLibraryFile* >& oFiles);
 	void SendDownloadHits(const std::list< CDownload* >& oFiles);
 	void AddLibraryHit(CPacket* pPacket, CSchemaMap& pSchemas, CLibraryFile* pFile, int32_t nIndex);

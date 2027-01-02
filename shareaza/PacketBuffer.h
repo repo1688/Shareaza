@@ -37,7 +37,7 @@ protected:
 public:
 
 	// Add a packet, and clear them all
-	void Add(CG1Packet* pPacket, BOOL bBuffered = TRUE); // Add a packet to the array of its type
+	void Add(CG1Packet* pPacket, bool bBuffered = true); // Add a packet to the array of its type
 	void Clear();                                        // Clear all the packets from all the arrays
 
 	// Get a packet to send, it chooses one added recently, not expired, and keeps the type mixed up
@@ -68,8 +68,8 @@ protected:
 public:
 
 	// Add a packet to the array, get one out, and clear them all
-	BOOL       Add(CG1Packet* pPacket);
-	CG1Packet* Get(uint32_t dwExpire = 0, int32_t* pnTotal = NULL, int32_t* pnDropped = NULL);
+	bool       Add(CG1Packet* pPacket);
+	CG1Packet* Get(uint32_t dwExpire = 0, int32_t* pnTotal = nullptr, int32_t* pnDropped = nullptr);
 	void       Clear();
 };
 

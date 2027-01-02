@@ -25,13 +25,13 @@ CDiscoveryServices DiscoveryServices;
 // CDiscoveryServices construction
 
 CDiscoveryServices::CDiscoveryServices() :
-	m_pWebCache		( NULL ),
+	m_pWebCache		( nullptr ),
 	m_nWebCache		( wcmHosts ),
-	m_pSubmit		( NULL ),
+	m_pSubmit		( nullptr ),
 	m_nLastQueryProtocol ( PROTOCOL_NULL ),
 	m_tUpdated		( 0 ),
 	m_nLastUpdateProtocol ( PROTOCOL_NULL ),
-	m_bFirstTime	( TRUE ),
+	m_bFirstTime	( true ),
 	m_tExecute		( 0 ),
 	m_tQueried		( 0 )
 {
@@ -44,7 +44,7 @@ CDiscoveryServices::~CDiscoveryServices()
 //////////////////////////////////////////////////////////////////////
 // CDiscoveryServices list access
 
-BOOL CDiscoveryServices::Check(const CDiscoveryService* pService, CDiscoveryService::Type nType) const
+bool CDiscoveryServices::Check(const CDiscoveryService* pService, CDiscoveryService::Type nType) const
 {
 	return pService && ( std::find( m_pList.begin(), m_pList.end(), const_cast< CDiscoveryService* >( pService ) ) != m_pList.end() ) &&
 		( ( nType == CDiscoveryService::dsNull ) || ( pService->m_nType == nType ) );
@@ -71,11 +71,11 @@ uint32_t CDiscoveryServices::GetCount(CDiscoveryService::Type nType, PROTOCOLID 
 //////////////////////////////////////////////////////////////////////
 // CDiscoveryServices list modification
 
-BOOL CDiscoveryServices::Add(const wchar_t* pszAddress, CDiscoveryService::Type nType, PROTOCOLID nProtocol)
+bool CDiscoveryServices::Add(const wchar_t* pszAddress, CDiscoveryService::Type nType, PROTOCOLID nProtocol)
 {
 	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
 	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
-		return FALSE;
+		return false;
 
 	std::wstring strAddress( pszAddress );
 
@@ -90,13 +90,13 @@ BOOL CDiscoveryServices::Add(const wchar_t* pszAddress, CDiscoveryService::Type 
 
 	if ( strAddress.length() < 8 )
 		// Reject impossibly short services
-		return FALSE;
+		return false;
 
-	if ( GetByAddress( strAddress.c_str() ) != NULL )
+	if ( GetByAddress( strAddress.c_str() ) != nullptr )
 		// Already in list
-		return TRUE;
+		return true;
 
-	CDiscoveryService* pService = NULL;
+	CDiscoveryService* pService = nullptr;
 
 	switch ( nType )
 	{
@@ -147,13 +147,13 @@ BOOL CDiscoveryServices::Add(const wchar_t* pszAddress, CDiscoveryService::Type 
 		pService = new CDiscoveryService( nType, strAddress.c_str() );
 		for ( CDiscoveryService* pItem : m_pList )
 		{
-			if ( StrIStr( pItem->m_sAddress.c_str(), strAddress.c_str() ) != NULL )
+			if ( StrIStr( pItem->m_sAddress.c_str(), strAddress.c_str() ) != nullptr )
 			{
 				if ( pItem->m_nType != CDiscoveryService::dsBlocked )
 				{
 					pItem->m_nType = CDiscoveryService::dsBlocked;
 					delete pService;
-					return FALSE;
+					return false;
 				}
 			}
 		}
@@ -164,47 +164,47 @@ BOOL CDiscoveryServices::Add(const wchar_t* pszAddress, CDiscoveryService::Type 
 		break;
 	}
 
-	if ( pService == NULL )
-		return FALSE;
+	if ( pService == nullptr )
+		return false;
 
 	// Set the appropriate protocol flags
 	switch( nProtocol )
 	{
 	case PROTOCOL_ED2K:
 	case PROTOCOL_DC:
-		pService->m_bGnutella2 = FALSE;
-		pService->m_bGnutella1 = FALSE;
+		pService->m_bGnutella2 = false;
+		pService->m_bGnutella1 = false;
 		break;
 	case PROTOCOL_G2:
-		pService->m_bGnutella2 = TRUE;
-		pService->m_bGnutella1 = FALSE;
+		pService->m_bGnutella2 = true;
+		pService->m_bGnutella1 = false;
 		break;
 	case PROTOCOL_G1:
-		pService->m_bGnutella2 = FALSE;
-		pService->m_bGnutella1 = TRUE;
+		pService->m_bGnutella2 = false;
+		pService->m_bGnutella1 = true;
 		break;
 	default:
-		pService->m_bGnutella2 = TRUE;
-		pService->m_bGnutella1 = TRUE;
+		pService->m_bGnutella2 = true;
+		pService->m_bGnutella1 = true;
 		break;
 	}
 
 	return Add( pService );
 }
 
-BOOL CDiscoveryServices::Add(CDiscoveryService* pService)
+bool CDiscoveryServices::Add(CDiscoveryService* pService)
 {
-	if ( pService == NULL )
+	if ( pService == nullptr )
 		// Can't add a null
-		return FALSE;
+		return false;
 
 	// If it's a webcache with no protocols set, assume it's for both.
-	if ( ( pService->m_bGnutella2 == FALSE ) &&
-		 ( pService->m_bGnutella1 == FALSE ) &&
+	if ( ( pService->m_bGnutella2 == false ) &&
+		 ( pService->m_bGnutella1 == false ) &&
 		 ( pService->m_nType == CDiscoveryService::dsWebCache ) )
 	{
-		pService->m_bGnutella2 = TRUE;
-		pService->m_bGnutella1 = TRUE;
+		pService->m_bGnutella2 = true;
+		pService->m_bGnutella1 = true;
 	}
 
 	std::lock_guard< decltype(Network.m_pSection) > pLock( Network.m_pSection );
@@ -218,12 +218,12 @@ BOOL CDiscoveryServices::Add(CDiscoveryService* pService)
 		{
 			// It's a new service, but we don't want more. We should delete it.
 			delete pService;
-			return FALSE;
+			return false;
 		}
 		else
 		{
 			// We already had this service on the list. Do nothing.
-			return TRUE;
+			return true;
 		}
 	}
 
@@ -234,10 +234,10 @@ BOOL CDiscoveryServices::Add(CDiscoveryService* pService)
 		MergeURLs();
 	}
 
-	return TRUE;
+	return true;
 }
 
-void CDiscoveryServices::Remove(CDiscoveryService* pService, BOOL bCheck)
+void CDiscoveryServices::Remove(CDiscoveryService* pService, bool bCheck)
 {
 	auto itFound = std::find( m_pList.begin(), m_pList.end(), pService );
 	if ( itFound != m_pList.end() ) m_pList.erase( itFound );
@@ -247,15 +247,15 @@ void CDiscoveryServices::Remove(CDiscoveryService* pService, BOOL bCheck)
 		CheckMinimumServices();
 }
 
-BOOL CDiscoveryServices::CheckWebCacheValid(const wchar_t* pszAddress)
+bool CDiscoveryServices::CheckWebCacheValid(const wchar_t* pszAddress)
 {
 	// Check it's long enough
 	if ( wcslen( pszAddress ) < 12 )
-		return FALSE;
+		return false;
 
 	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
 	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
-		return FALSE;
+		return false;
 
 	// Check it's not blocked
 	for ( CDiscoveryService* pService : m_pList )
@@ -263,8 +263,8 @@ BOOL CDiscoveryServices::CheckWebCacheValid(const wchar_t* pszAddress)
 		
 		if ( pService->m_nType == CDiscoveryService::dsBlocked )
 		{
-			if ( StrIStr( pszAddress, pService->m_sAddress.c_str() ) != NULL )
-				return FALSE;
+			if ( StrIStr( pszAddress, pService->m_sAddress.c_str() ) != nullptr )
+				return false;
 		}
 	}
 
@@ -274,38 +274,38 @@ BOOL CDiscoveryServices::CheckWebCacheValid(const wchar_t* pszAddress)
 	else if ( RazaStrNICmp( pszAddress, L"https://", 8 ) == 0 )
 		pszAddress += 8;
 	else if ( RazaStrNICmp( pszAddress, DSGnutellaTCP, wcslen(DSGnutellaTCP) ) == 0 )
-		return TRUE;
+		return true;
 	else if ( RazaStrNICmp( pszAddress, DSGnutella2TCP, wcslen(DSGnutella2TCP) ) == 0 )
-		return TRUE;
+		return true;
 	else if ( RazaStrNICmp( pszAddress, DSGnutellaUDPHC, wcslen(DSGnutellaUDPHC) ) == 0 )
-		return TRUE;
+		return true;
 	else if ( RazaStrNICmp( pszAddress, DSGnutella2UDPKHL, wcslen(DSGnutella2UDPKHL) ) == 0 )
-		return TRUE;
+		return true;
 	else
-		return FALSE;
+		return false;
 
 	// Scan through, make sure there are some '.' in there.
 	pszAddress = wcschr( pszAddress, '.' );
-	if ( pszAddress == NULL ) return FALSE;
+	if ( pszAddress == nullptr ) return false;
 
 	// And check we have a '/' as well
 	pszAddress = wcschr( pszAddress, '/' );
-	if ( pszAddress == NULL ) return FALSE;
+	if ( pszAddress == nullptr ) return false;
 
 	// Probably okay
-	return TRUE;
+	return true;
 }
 
-BOOL CDiscoveryServices::CheckMinimumServices()
+bool CDiscoveryServices::CheckMinimumServices()
 {
 	// Add the default services if we don't have enough
 	if ( ! EnoughServices() )
 	{
 		AddDefaults();
-		return FALSE;
+		return false;
 	}
 
-	return TRUE;
+	return true;
 }
 
 //DWORD CDiscoveryServices::MetQueried() const
@@ -336,7 +336,7 @@ CDiscoveryService* CDiscoveryServices::GetByAddress(const wchar_t* pszAddress) c
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 CDiscoveryService* CDiscoveryServices::GetByAddress(const in_addr* pAddress, uint16_t nPort, CDiscoveryService::SubType nSubType)
@@ -349,7 +349,7 @@ CDiscoveryService* CDiscoveryServices::GetByAddress(const in_addr* pAddress, uin
 				return pService;
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 void CDiscoveryServices::Clear()
@@ -380,14 +380,14 @@ void CDiscoveryServices::Stop()
 //////////////////////////////////////////////////////////////////////
 // CDiscoveryServices load and save
 
-BOOL CDiscoveryServices::Load()
+bool CDiscoveryServices::Load()
 {
 	std::wstring strFile = Settings.General.UserPath + L"\\Data\\Discovery.dat";
 
 	if ( RazaPathFileExists( strFile.c_str() ) )
 	{
 		tinyxml2::XMLDocument* pDoc = LoadXMLDocument( strFile );
-		if ( pDoc != NULL )
+		if ( pDoc != nullptr )
 		{
 			try
 			{
@@ -398,7 +398,7 @@ BOOL CDiscoveryServices::Load()
 			{
 			}
 			delete pDoc;
-		pDoc = NULL;
+		pDoc = nullptr;
 		}
 	}
 
@@ -409,10 +409,10 @@ BOOL CDiscoveryServices::Load()
 		Save();			// And save it
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDiscoveryServices::Save()
+bool CDiscoveryServices::Save()
 {
 	std::wstring strFile = Settings.General.UserPath + L"\\Data\\Discovery.dat";
 
@@ -431,27 +431,27 @@ BOOL CDiscoveryServices::Save()
 	}
 	catch ( const CRazaException& )
 	{
-		return FALSE;
+		return false;
 	}
 
 	// 直接写目标文件：退出阶段 MoveFileEx + MOVEFILE_COPY_ALLOWED 可能长时间阻塞，
 	// 且 Discovery.dat 并非事务关键数据，省略临时文件替换更安全。
 	SaveXMLDocument( oDoc, strFile );
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDiscoveryServices Check we have the minimum number of services
 // Returns TRUE if there are enough services, or FALSE if there are not.
 
-BOOL CDiscoveryServices::EnoughServices() const
+bool CDiscoveryServices::EnoughServices() const
 {
 	int32_t nWebCacheCount = 0, nServerMetCount = 0, nDCHubList = 0;	// Types of services
 	int32_t nG1Count = 0, nG2Count = 0;					// Protocols
 
 	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
 	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
-		return TRUE;
+		return true;
 
 	for ( CDiscoveryService* pService : m_pList )
 	{
@@ -539,16 +539,16 @@ void CDiscoveryServices::AddDefaults()
 		if ( oDoc.LoadFile( Conv::Utf8( strFile ).c_str() ) == tinyxml2::XML_SUCCESS )
 		{
 			const tinyxml2::XMLElement* pRoot = oDoc.RootElement();
-			if ( pRoot != NULL && RazaStrICmp( pRoot->Name(), "discoveryServices" ) == 0 )
+			if ( pRoot != nullptr && RazaStrICmp( pRoot->Name(), "discoveryServices" ) == 0 )
 			{
 
 				for ( const tinyxml2::XMLElement* pElem = pRoot->FirstChildElement( "service" ) ; pElem ; pElem = pElem->NextSiblingElement( "service" ) )
 				{
 					const char* pszType = pElem->Attribute( "type" );
 					const char* pszUrl = pElem->Attribute( "url" );
-					if ( pszUrl == NULL )
+					if ( pszUrl == nullptr )
 						pszUrl = pElem->GetText();
-					if ( pszType == NULL || !*pszType || pszUrl == NULL || !*pszUrl )
+					if ( pszType == nullptr || !*pszType || pszUrl == nullptr || !*pszUrl )
 						continue;
 
 					AddServiceByType( (wchar_t)pszType[ 0 ], Conv::Wide( pszUrl ), nCount );
@@ -723,16 +723,16 @@ void CDiscoveryServices::MergeURLs()
 //////////////////////////////////////////////////////////////////////
 // CDiscoveryServices update
 
-BOOL CDiscoveryServices::Update()
+bool CDiscoveryServices::Update()
 {
 	// Don't update too frequently
-	const uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
+	const uint32_t tNow = static_cast< uint32_t >( time( nullptr ) );
 	if ( tNow < Settings.Discovery.DefaultUpdate + m_tUpdated )
-		return FALSE;
+		return false;
 
 	// Must be up for two hours
 	if ( Network.GetStableTime() < 2 * 60 * 60 )
-		return FALSE;
+		return false;
 
 	// Determine which network/protocol to update
 	PROTOCOLID nProtocol;
@@ -752,31 +752,31 @@ BOOL CDiscoveryServices::Update()
 	else if ( Neighbours.IsG1Ultrapeer() )			// Only G1 active
 		nProtocol = PROTOCOL_G1;
 	else											// No protocols active- no updates
-		return FALSE;
+		return false;
 
 	// TODO: Ultrapeer mode hasn't been updated or tested in a long time
 
 	// Must have at least 4 peers
 #ifndef LAN_MODE
-	if ( Neighbours.GetCount( nProtocol, -1, ntNode ) < 4 ) return FALSE;
+	if ( Neighbours.GetCount( nProtocol, -1, ntNode ) < 4 ) return false;
 #endif // LAN_MODE
 
 	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
 	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
-		return FALSE;
+		return false;
 
 	if ( m_pRequest.IsPending() )
 		// Don't run concurrent request
-		return FALSE;
+		return false;
 
 	Stop();
 
 	// Select a random webcache of the appropriate sort
-	CDiscoveryService* pService = GetRandomWebCache( nProtocol, TRUE, NULL, TRUE );
-	if ( pService == NULL ) return FALSE;
+	CDiscoveryService* pService = GetRandomWebCache( nProtocol, true, nullptr, true );
+	if ( pService == nullptr ) return false;
 
 	// Make the update request
-	return RequestWebCache( FALSE, pService, wcmUpdate, nProtocol );
+	return RequestWebCache( false, pService, wcmUpdate, nProtocol );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -787,7 +787,7 @@ BOOL CDiscoveryServices::Update()
 // You should never query server.met files, because of the load it would create.
 // This is public, and will be called quite regularly.
 
-BOOL CDiscoveryServices::Execute(PROTOCOLID nProtocol, uint16_t nForceDiscovery)
+bool CDiscoveryServices::Execute(PROTOCOLID nProtocol, uint16_t nForceDiscovery)
 {
 	/*
 		nProtocol:
@@ -800,41 +800,41 @@ BOOL CDiscoveryServices::Execute(PROTOCOLID nProtocol, uint16_t nForceDiscovery)
 
 	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
 	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
-		return FALSE;
+		return false;
 
 	if ( m_pRequest.IsPending() )
-		return FALSE;
+		return false;
 
-	const uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
-	if ( m_tExecute != 0 && tNow - m_tExecute < 10 && nForceDiscovery < 2 ) return FALSE;
-	if ( m_tQueried != 0 && tNow - m_tQueried < 60 && nForceDiscovery == 0 ) return FALSE;
-	if ( nForceDiscovery > 0 && nProtocol == PROTOCOL_NULL ) return FALSE;
+	const uint32_t tNow = static_cast< uint32_t >( time( nullptr ) );
+	if ( m_tExecute != 0 && tNow - m_tExecute < 10 && nForceDiscovery < 2 ) return false;
+	if ( m_tQueried != 0 && tNow - m_tQueried < 60 && nForceDiscovery == 0 ) return false;
+	if ( nForceDiscovery > 0 && nProtocol == PROTOCOL_NULL ) return false;
 
 	m_tExecute = tNow;
 
 #ifdef LAN_MODE
-	BOOL	bG1Required = FALSE;
+	bool	bG1Required = false;
 
-	BOOL	bG2Required = Settings.Gnutella2.EnableToday &&
+	bool	bG2Required = Settings.Gnutella2.EnableToday &&
 		( nProtocol == PROTOCOL_NULL || nProtocol == PROTOCOL_G2 ) &&
-		( nForceDiscovery == 1 || HostCache.Gnutella2.CountHosts( TRUE ) == 0 );
+		( nForceDiscovery == 1 || HostCache.Gnutella2.CountHosts( true ) == 0 );
 
-	BOOL	bEdRequired = FALSE;
-	BOOL	bDCRequired = FALSE;
+	bool	bEdRequired = false;
+	bool	bDCRequired = false;
 #else // LAN_MODE
-	BOOL	bG1Required = Settings.Gnutella1.EnableToday &&
+	bool	bG1Required = Settings.Gnutella1.EnableToday &&
 		( nProtocol == PROTOCOL_NULL || nProtocol == PROTOCOL_G1 ) &&
 		( nForceDiscovery == 1 || ! HostCache.EnoughServers( PROTOCOL_G1 ) );
 
-	BOOL	bG2Required = Settings.Gnutella2.EnableToday &&
+	bool	bG2Required = Settings.Gnutella2.EnableToday &&
 		( nProtocol == PROTOCOL_NULL || nProtocol == PROTOCOL_G2 ) &&
 		( nForceDiscovery == 1 || ! HostCache.EnoughServers( PROTOCOL_G2 ) );
 
-	BOOL	bEdRequired = Settings.eDonkey.EnableToday && Settings.eDonkey.AutoDiscovery &&
+	bool	bEdRequired = Settings.eDonkey.EnableToday && Settings.eDonkey.AutoDiscovery &&
 		( nProtocol == PROTOCOL_NULL || nProtocol == PROTOCOL_ED2K ) &&
 		( nForceDiscovery == 1 || ! HostCache.EnoughServers( PROTOCOL_ED2K ) );
 
-	BOOL	bDCRequired = Settings.DC.EnableToday && Settings.DC.AutoDiscovery &&
+	bool	bDCRequired = Settings.DC.EnableToday && Settings.DC.AutoDiscovery &&
 		( nProtocol == PROTOCOL_NULL || nProtocol == PROTOCOL_DC ) &&
 		( nForceDiscovery == 1 || ! HostCache.EnoughServers( PROTOCOL_DC ) );
 #endif // LAN_MODE
@@ -848,7 +848,7 @@ BOOL CDiscoveryServices::Execute(PROTOCOLID nProtocol, uint16_t nForceDiscovery)
 		{
 			sockaddr_in addr = { AF_INET, Network.m_pHost.sin_port };
 			addr.sin_addr.s_addr = INADDR_BROADCAST;
-			return Datagrams.Send( &addr, CG2Packet::New( G2_PACKET_DISCOVERY ), TRUE, 0, FALSE );
+			return Datagrams.Send( &addr, CG2Packet::New( G2_PACKET_DISCOVERY ), true, 0, false );
 		}
 	}
 
@@ -866,9 +866,9 @@ BOOL CDiscoveryServices::Execute(PROTOCOLID nProtocol, uint16_t nForceDiscovery)
 	else if ( bDCRequired )	// Only DC++
 		return RequestRandomService( PROTOCOL_DC );
 	else
-		return TRUE;	// No Discovery needed
+		return true;	// No Discovery needed
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -879,33 +879,33 @@ void CDiscoveryServices::ExecuteBootstraps(PROTOCOLID nProtocol)
 
 	// TCP bootstraps
 	if ( Settings.Gnutella1.EnableToday && Settings.Gnutella2.EnableToday && nProtocol == PROTOCOL_NULL )
-		ExecuteBootstraps( Settings.Discovery.BootstrapCount, FALSE, PROTOCOL_NULL );
+		ExecuteBootstraps( Settings.Discovery.BootstrapCount, false, PROTOCOL_NULL );
 	else if ( Settings.Gnutella2.EnableToday && nProtocol == PROTOCOL_G2 )
-		ExecuteBootstraps( Settings.Discovery.BootstrapCount, FALSE, PROTOCOL_G2 );
+		ExecuteBootstraps( Settings.Discovery.BootstrapCount, false, PROTOCOL_G2 );
 	else if ( Settings.Gnutella1.EnableToday && nProtocol == PROTOCOL_G1 )
-		ExecuteBootstraps( Settings.Discovery.BootstrapCount, FALSE, PROTOCOL_G1 );
+		ExecuteBootstraps( Settings.Discovery.BootstrapCount, false, PROTOCOL_G1 );
 }
 
-int32_t CDiscoveryServices::ExecuteBootstraps(int32_t nCount, BOOL bUDP, PROTOCOLID nProtocol)
+int32_t CDiscoveryServices::ExecuteBootstraps(int32_t nCount, bool bUDP, PROTOCOLID nProtocol)
 {
 	std::vector< CDiscoveryService* > pRandom;
 	int32_t nSuccess;
-	BOOL bGnutella1, bGnutella2;
-	const uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
+	bool bGnutella1, bGnutella2;
+	const uint32_t tNow = static_cast< uint32_t >( time( nullptr ) );
 
 	switch(nProtocol)
 	{
 		case PROTOCOL_G1:
-			bGnutella1 = TRUE;
-			bGnutella2 = FALSE;
+			bGnutella1 = true;
+			bGnutella2 = false;
 			break;
 		case PROTOCOL_G2:
-			bGnutella1 = FALSE;
-			bGnutella2 = TRUE;
+			bGnutella1 = false;
+			bGnutella2 = true;
 			break;
 		default:
-			bGnutella1 = TRUE;
-			bGnutella2 = TRUE;
+			bGnutella1 = true;
+			bGnutella2 = true;
 	}
 
 	if ( nCount < 1 )
@@ -926,11 +926,11 @@ int32_t CDiscoveryServices::ExecuteBootstraps(int32_t nCount, BOOL bUDP, PROTOCO
 
 	for ( nSuccess = 0 ; nCount > 0 && pRandom.size() > 0 ; )
 	{
-		INT_PTR nRandom = (INT_PTR)GetRandomNum( 0, pRandom.size() - 1 );
+		intptr_t nRandom = (intptr_t)GetRandomNum( 0, pRandom.size() - 1 );
 		CDiscoveryService* pService = pRandom[nRandom];
 		pRandom.erase( pRandom.begin() + nRandom );
 
-		if ( pService->ResolveGnutella( FALSE ) )
+		if ( pService->ResolveGnutella( false ) )
 		{
 			++nSuccess;
 			--nCount;
@@ -946,26 +946,26 @@ int32_t CDiscoveryServices::ExecuteBootstraps(int32_t nCount, BOOL bUDP, PROTOCO
 // Execute a random service (of any type) for any given protocol. Used to find more
 // hosts (to connect to a network).
 
-BOOL CDiscoveryServices::RequestRandomService(PROTOCOLID nProtocol)
+bool CDiscoveryServices::RequestRandomService(PROTOCOLID nProtocol)
 {
 	if ( CDiscoveryService* pService = GetRandomService( nProtocol ) )
 	{
 		switch ( pService->m_nType )
 		{
 		case CDiscoveryService::dsGnutella:
-			return pService->ResolveGnutella( FALSE );
+			return pService->ResolveGnutella( false );
 
 		case CDiscoveryService::dsServerMet:
-			return RequestWebCache( FALSE, pService, wcmServerMet );
+			return RequestWebCache( false, pService, wcmServerMet );
 
 		case CDiscoveryService::dsDCHubList:
-			return RequestWebCache( FALSE, pService, wcmDCHubList );
+			return RequestWebCache( false, pService, wcmDCHubList );
 
 		default:
-			return RequestWebCache( FALSE, pService, wcmHosts, nProtocol );
+			return RequestWebCache( false, pService, wcmHosts, nProtocol );
 		}
 	}
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -977,7 +977,7 @@ BOOL CDiscoveryServices::RequestRandomService(PROTOCOLID nProtocol)
 CDiscoveryService* CDiscoveryServices::GetRandomService(PROTOCOLID nProtocol)
 {
 	std::vector< CDiscoveryService* > pServices;
-	const uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
+	const uint32_t tNow = static_cast< uint32_t >( time( nullptr ) );
 
 	// Loops through all services
 	for ( CDiscoveryService* pService : m_pList )
@@ -1024,23 +1024,23 @@ CDiscoveryService* CDiscoveryServices::GetRandomService(PROTOCOLID nProtocol)
 	if ( pServices.size() > 0 )	// If the list of possible ones isn't empty
 	{
 		// return a random service
-		return pServices[ (INT_PTR)GetRandomNum( 0, (INT_PTR)pServices.size() - 1 ) ];
+		return pServices[ (intptr_t)GetRandomNum( 0, (intptr_t)pServices.size() - 1 ) ];
 	}
 	else							// else (No services available)
 	{
 		// return NULL to indicate none available
-		return NULL;
+		return nullptr;
 	}
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDiscoveryServices select a random webcache (For updates, etc)
 
-CDiscoveryService* CDiscoveryServices::GetRandomWebCache(PROTOCOLID nProtocol, BOOL bWorkingOnly, CDiscoveryService* pExclude, BOOL bForUpdate)
+CDiscoveryService* CDiscoveryServices::GetRandomWebCache(PROTOCOLID nProtocol, bool bWorkingOnly, CDiscoveryService* pExclude, bool bForUpdate)
 {
 	// Select a random webcache (G1/G2 only)
 	std::vector< CDiscoveryService* > pWebCaches;
-	const uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
+	const uint32_t tNow = static_cast< uint32_t >( time( nullptr ) );
 
 	for ( CDiscoveryService* pService : m_pList )
 	{
@@ -1064,8 +1064,8 @@ CDiscoveryService* CDiscoveryServices::GetRandomWebCache(PROTOCOLID nProtocol, B
 									pWebCaches.push_back( pService );
 								break;
 							default:
-								assert( FALSE );
-								return NULL;
+								assert( false );
+								return nullptr;
 						}
 					}
 				}
@@ -1077,31 +1077,31 @@ CDiscoveryService* CDiscoveryServices::GetRandomWebCache(PROTOCOLID nProtocol, B
 	if ( pWebCaches.size() > 0 )
 	{
 		// Select a random one
-		return pWebCaches[ (INT_PTR)GetRandomNum( 0, (INT_PTR)pWebCaches.size() - 1 ) ];
+		return pWebCaches[ (intptr_t)GetRandomNum( 0, (intptr_t)pWebCaches.size() - 1 ) ];
 	}
 	else
 	{
 		// return null to indicate none available
-		return NULL;
+		return nullptr;
 	}
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDiscoveryServices webcache request control
 
-BOOL CDiscoveryServices::RequestWebCache(BOOL bForced, CDiscoveryService* pService, Mode nMode, PROTOCOLID nProtocol)
+bool CDiscoveryServices::RequestWebCache(bool bForced, CDiscoveryService* pService, Mode nMode, PROTOCOLID nProtocol)
 {
-	assert( pService != NULL );
-	if ( pService == NULL )
-		return FALSE;
+	assert( pService != nullptr );
+	if ( pService == nullptr )
+		return false;
 
 	Stop();
 
 	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
 	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
-		return FALSE;
+		return false;
 
-	const uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
+	const uint32_t tNow = static_cast< uint32_t >( time( nullptr ) );
 	uint32_t nHosts = 0;
 
 	if ( nMode == wcmServerMet )
@@ -1130,12 +1130,12 @@ BOOL CDiscoveryServices::RequestWebCache(BOOL bForced, CDiscoveryService* pServi
 		break;
 
 	default:
-		assert( FALSE );
-		return FALSE;
+		assert( false );
+		return false;
 	}
 
 	if ( ! bForced && nHosts && ( tNow < pService->m_nAccessPeriod + pService->m_tAccessed ) )
-		return FALSE;
+		return false;
 
 	m_nWebCache	= nMode;
 
@@ -1152,7 +1152,7 @@ BOOL CDiscoveryServices::RequestWebCache(BOOL bForced, CDiscoveryService* pServi
 		break;
 
 	case wcmUpdate:
-		m_pSubmit = GetRandomWebCache( nProtocol, TRUE, pService, FALSE );
+		m_pSubmit = GetRandomWebCache( nProtocol, true, pService, false );
 		m_pWebCache	= pService;
 		// Update the 'last updated' settings
 		m_tUpdated = tNow;
@@ -1161,17 +1161,17 @@ BOOL CDiscoveryServices::RequestWebCache(BOOL bForced, CDiscoveryService* pServi
 
 	case wcmSubmit:
 		m_pSubmit = pService;
-		m_pWebCache = GetRandomWebCache( nProtocol, FALSE, pService, TRUE );
-		if ( m_pWebCache == NULL )
-				return FALSE;
+		m_pWebCache = GetRandomWebCache( nProtocol, false, pService, true );
+		if ( m_pWebCache == nullptr )
+				return false;
 		// Update the 'last updated' settings
 		m_tUpdated = tNow;
 		m_nLastUpdateProtocol = nProtocol;
 		break;
 
 	default:
-		assert( FALSE );
-		return FALSE;
+		assert( false );
+		return false;
 	}
 
 	m_pRequest.Clear();
@@ -1187,12 +1187,12 @@ void CDiscoveryServices::OnRun()
 	if ( m_pRequest.IsPending() )
 		return;
 
-	BOOL bSuccess = TRUE;
+	bool bSuccess = true;
 
 	switch ( m_nWebCache )
 	{
 	case wcmHosts:
-		bSuccess = RunWebCacheGet( FALSE );
+		bSuccess = RunWebCacheGet( false );
 		if ( bSuccess )
 		{
 			std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
@@ -1200,17 +1200,17 @@ void CDiscoveryServices::OnRun()
 			{
 				if ( m_bFirstTime || ( GetCount( CDiscoveryService::dsWebCache ) < Settings.Discovery.Lowpoint ) )
 				{
-					m_bFirstTime = FALSE;
+					m_bFirstTime = false;
 					pLock.unlock();
 
-					bSuccess = RunWebCacheGet( TRUE );
+					bSuccess = RunWebCacheGet( true );
 				}
 			}
 		}
 		break;
 
 	case wcmCaches:
-		bSuccess = RunWebCacheGet( TRUE );
+		bSuccess = RunWebCacheGet( true );
 		break;
 
 	case wcmUpdate:
@@ -1251,14 +1251,14 @@ void CDiscoveryServices::OnRun()
 //////////////////////////////////////////////////////////////////////
 // CDiscoveryServices execute hosts request
 
-BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
+bool CDiscoveryServices::RunWebCacheGet(bool bCaches)
 {
 	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
 	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
-		return FALSE;
+		return false;
 
 	if ( ! Check( m_pWebCache ) )
-		return FALSE;
+		return false;
 
 	m_pWebCache->OnAccess();
 	m_pWebCache->OnGivenHosts();
@@ -1291,17 +1291,17 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 	pLock.unlock();
 
 	if ( ! SendWebCacheRequest( strURL ) )
-		return FALSE;
+		return false;
 
 	std::wstring strOutput = m_pRequest.GetResponseString();
 
-	const uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
+	const uint32_t tNow = static_cast< uint32_t >( time( nullptr ) );
 
 	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
-		return FALSE;
+		return false;
 
 	if ( ! Check( m_pWebCache ) )
-		return FALSE;
+		return false;
 
 	int32_t nHosts = 0, nCaches = 0;
 
@@ -1359,17 +1359,17 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 						}
 						else
 							// Bad current leaves format
-							return FALSE;
+							return false;
 					}
 
 					// Get vendor field
-					CVendorPtr pVendor = NULL;
+					CVendorPtr pVendor = nullptr;
 					if ( oParts.size() >= 6 && ! oParts[ 5 ].empty() )
 					{
 						std::wstring sVendor = oParts[ 5 ].substr( 0,  4  );
 						if ( Security.IsVendorBlocked( sVendor ) )
 							// Invalid client
-							return FALSE;
+							return false;
 						pVendor = VendorCache.Lookup( sVendor.c_str() );
 					}
 
@@ -1385,7 +1385,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 						}
 						else
 							// Bad uptime format
-							return FALSE;
+							return false;
 					}
 
 					// Get leaf limit field
@@ -1400,15 +1400,15 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 						}
 						else
 							// Bad leaf limit format
-							return FALSE;
+							return false;
 					}
 
 					if ( ( m_nLastQueryProtocol == PROTOCOL_G2 ) ?
-						HostCache.Gnutella2.Add( (in_addr*)&nAddress, (uint16_t)nPort, NULL,
-							tSeen, ( pVendor ? pVendor->m_sCode.c_str() : NULL ),
+						HostCache.Gnutella2.Add( (in_addr*)&nAddress, (uint16_t)nPort, nullptr,
+							tSeen, ( pVendor ? pVendor->m_sCode.c_str() : nullptr ),
 							tUptime, nCurrentLeaves, nLeafLimit ) :
-						HostCache.Gnutella1.Add( (in_addr*)&nAddress, (uint16_t)nPort, NULL,
-							tSeen, ( pVendor ? pVendor->m_sCode.c_str() : NULL ),
+						HostCache.Gnutella1.Add( (in_addr*)&nAddress, (uint16_t)nPort, nullptr,
+							tSeen, ( pVendor ? pVendor->m_sCode.c_str() : nullptr ),
 							tUptime,nCurrentLeaves, nLeafLimit ) )
 					{
 						m_pWebCache->OnHostAdd();
@@ -1417,11 +1417,11 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 				}
 				else
 					// Invalid format
-					return FALSE;
+					return false;
 			}
 			else
 				// Empty
-				return FALSE;
+				return false;
 		}
 		else if ( oParts.size() >= 1 && ! RazaStrICmp( oParts[ 0 ].c_str(), L"u" ) )
 		{
@@ -1448,7 +1448,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 			}
 			else
 				// Empty
-				return FALSE;
+				return false;
 		}
 		else if ( ! RazaStrICmp( oParts[ 0 ].c_str(), L"UHC" ) )
 		{
@@ -1466,7 +1466,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 			}
 			else
 				// Empty
-				return FALSE;
+				return false;
 		}
 		else if ( ! RazaStrICmp( oParts[ 0 ].c_str(), L"UKHL" ) )
 		{
@@ -1484,7 +1484,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 			}
 			else
 				// Empty
-				return FALSE;
+				return false;
 		}
 		else if ( ! RazaStrICmp( oParts[ 0 ].c_str(), L"i" ) )
 		{
@@ -1499,7 +1499,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 					if ( m_nLastQueryProtocol != PROTOCOL_G2 )
 					{
 						// Mystery pong received - possibly a hosted static web page
-						return FALSE;
+						return false;
 					}
 					if ( oParts.size() >= 3 )
 					{
@@ -1507,17 +1507,17 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 
 						if ( oParts.size() >= 4 )
 						{
-							BOOL IsNetwork = FALSE;
+							bool IsNetwork = false;
 							for ( const std::wstring& sNetwork : SplitTokens( oParts[ 3 ], L"-" ) )
 							{
 								if ( ( ! RazaStrICmp( sNetwork.c_str(), L"gnutella2" ) && m_nLastQueryProtocol == PROTOCOL_G2 ) ||
 									 ( ! RazaStrICmp( sNetwork.c_str(), L"gnutella" ) && m_nLastQueryProtocol != PROTOCOL_G2 ) )
 								{
-									IsNetwork = TRUE;
+									IsNetwork = true;
 								}
 							}
 							if ( ! IsNetwork )
-								return FALSE;
+								return false;
 						}
 					}
 				}
@@ -1543,7 +1543,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 					{
 						// "i|force|remove"
 						m_pWebCache->Remove();
-						return FALSE;
+						return false;
 					}
 				}
 				else if ( ! RazaStrICmp( oParts[ 1 ].c_str(), L"update" ) )
@@ -1555,7 +1555,7 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 					{
 						// "i|update|warning|bad url"
 						m_pWebCache->Remove();
-						return FALSE;
+						return false;
 					}
 				}
 				else if ( ! RazaStrICmp( oParts[ 0 ].c_str(), L"networks" ) )
@@ -1564,17 +1564,17 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 					// Used to check if cache supports requested network.
 					if ( oParts.size() >= 3 )
 					{
-						BOOL IsNetwork = FALSE;
+						bool IsNetwork = false;
 						for ( int32_t i = 2 ; i < oParts.size(); i++ )
 						{
 							if ( ( ! RazaStrICmp( oParts[ i ].c_str(), L"gnutella2" ) && m_nLastQueryProtocol == PROTOCOL_G2 ) ||
 								 ( ! RazaStrICmp( oParts[ i ].c_str(), L"gnutella" )  && m_nLastQueryProtocol != PROTOCOL_G2 ) )
 							{
-								IsNetwork = TRUE;
+								IsNetwork = true;
 							}
 						}
 						if ( ! IsNetwork )
-							return FALSE;
+							return false;
 					}
 				}
 				else if ( ! RazaStrICmp( oParts[ 0 ].c_str(), L"nets" ) )
@@ -1583,17 +1583,17 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 					// Used to check if cache supports requested network.
 					if ( oParts.size() >= 3 )
 					{
-						BOOL IsNetwork = FALSE;
+						bool IsNetwork = false;
 						for ( const std::wstring& sNetwork : SplitTokens( oParts[ 2 ], L"-" ) )
 						{
 							if ( ( ! RazaStrICmp( sNetwork.c_str(), L"gnutella2" ) && m_nLastQueryProtocol == PROTOCOL_G2 ) ||
 								 ( ! RazaStrICmp( sNetwork.c_str(), L"gnutella" )  && m_nLastQueryProtocol != PROTOCOL_G2 ) )
 							{
-								IsNetwork = TRUE;
+								IsNetwork = true;
 							}
 						}
 						if ( ! IsNetwork )
-							return FALSE;
+							return false;
 					}
 				}
 			}
@@ -1604,19 +1604,19 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 			if ( m_nLastQueryProtocol != PROTOCOL_G2 )
 			{
 				//Mystery pong received - possibly a hosted static webpage.
-				return FALSE;
+				return false;
 			}
 		}
-		else if ( StrIStr( strLine.c_str(), L"ERROR" ) != NULL )
+		else if ( StrIStr( strLine.c_str(), L"ERROR" ) != nullptr )
 		{
-			if ( StrIStr( strLine.c_str(), L"Something Failed" ) != NULL )
+			if ( StrIStr( strLine.c_str(), L"Something Failed" ) != nullptr )
 			{
 				// Some Bazooka GWCs are bugged but ok.
 			}
 			else
 			{
 				// Misc error. (Often CGI limits error)
-				return FALSE;
+				return false;
 			}
 		}
 		else if ( HostCache.Gnutella1.Add( strLine.c_str() ) )
@@ -1624,52 +1624,52 @@ BOOL CDiscoveryServices::RunWebCacheGet(BOOL bCaches)
 			// Plain IP, G1
 			m_pWebCache->OnHostAdd();
 			nHosts++;
-			m_pWebCache->m_bGnutella2 = FALSE;
-			m_pWebCache->m_bGnutella1 = TRUE;
+			m_pWebCache->m_bGnutella2 = false;
+			m_pWebCache->m_bGnutella1 = true;
 		}
 		else if ( Add( strLine.substr( 0, ( strLine.find( L' ' ) == std::wstring::npos ? strLine.size() : strLine.find( L' ' ) ) ).c_str(), CDiscoveryService::dsWebCache, PROTOCOL_G1 ) )
 		{
 			// Plain URL, G1
 			m_pWebCache->OnURLAdd();
 			nCaches++;
-			m_pWebCache->m_bGnutella2 = FALSE;
-			m_pWebCache->m_bGnutella1 = TRUE;
+			m_pWebCache->m_bGnutella2 = false;
+			m_pWebCache->m_bGnutella1 = true;
 		}
 		else
-			return FALSE;
+			return false;
 	}
 
 	if ( nCaches )
-		m_bFirstTime = FALSE;
+		m_bFirstTime = false;
 
 	if ( nHosts || nCaches )
 	{
 
 		m_pWebCache->OnSuccess();
-		return TRUE;
+		return true;
 	}
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDiscoveryServices execute update request
 
-BOOL CDiscoveryServices::RunWebCacheUpdate()
+bool CDiscoveryServices::RunWebCacheUpdate()
 {
 	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
 	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
-		return FALSE;
+		return false;
 
 	if ( ! Check( m_pWebCache, CDiscoveryService::dsWebCache ) )
-		return FALSE;
+		return false;
 
 	m_pWebCache->OnAccess();
 
 	std::wstring strURL;
 	if ( m_nWebCache == wcmUpdate )
 	{
-		if ( ! Network.IsListening() ) return TRUE;
+		if ( ! Network.IsListening() ) return true;
 
 		strURL = std::format( L"{}?ip={}:{}&x.leaves={}&uptime={}&x.max={}", 
 			m_pWebCache->m_sAddress.c_str(), 
@@ -1680,7 +1680,7 @@ BOOL CDiscoveryServices::RunWebCacheUpdate()
 			(m_nLastUpdateProtocol == PROTOCOL_G2) ? Settings.Gnutella2.NumLeafs : Settings.Gnutella1.NumLeafs  );
 	}
 
-	if ( m_pSubmit != NULL && Check( m_pSubmit, CDiscoveryService::dsWebCache ) )
+	if ( m_pSubmit != nullptr && Check( m_pSubmit, CDiscoveryService::dsWebCache ) )
 	{
 		if ( strURL.empty() )
 		{
@@ -1723,17 +1723,17 @@ BOOL CDiscoveryServices::RunWebCacheUpdate()
 	pLock.unlock();
 
 	if ( ! SendWebCacheRequest( strURL ) )
-		return FALSE;
+		return false;
 
 	std::wstring strOutput = m_pRequest.GetResponseString();
 
-	const uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
+	const uint32_t tNow = static_cast< uint32_t >( time( nullptr ) );
 
 	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
-		return FALSE;
+		return false;
 
 	if ( ! Check( m_pWebCache, CDiscoveryService::dsWebCache ) )
-		return FALSE;
+		return false;
 
 	// Split answer to lines
 	while ( strOutput.length() )
@@ -1745,26 +1745,26 @@ BOOL CDiscoveryServices::RunWebCacheUpdate()
 		if ( strLine.empty() )
 			continue;
 
-		if ( wcsstr( strLine.c_str(), L"OK" ) != NULL )
+		if ( wcsstr( strLine.c_str(), L"OK" ) != nullptr )
 		{
 			m_pWebCache->m_tUpdated = tNow;
 			m_pWebCache->m_nUpdates++;
 			m_pWebCache->OnSuccess();
-			return TRUE;
+			return true;
 		}
-		else if ( StrIStr( strLine.c_str(), L"i|warning|client|early" ) != NULL || StrIStr( strLine.c_str(), L"i|warning|You came back too early" ) != NULL || StrIStr( strLine.c_str(), L"WARNING: You came back too early" ) != NULL )
+		else if ( StrIStr( strLine.c_str(), L"i|warning|client|early" ) != nullptr || StrIStr( strLine.c_str(), L"i|warning|You came back too early" ) != nullptr || StrIStr( strLine.c_str(), L"WARNING: You came back too early" ) != nullptr )
 		{
 			// Did we flood a gwc? It's always nice to know. :)
-			return FALSE;
+			return false;
 		}
-		else if ( StrIStr( strLine.c_str(), L"ERROR" ) != NULL )
+		else if ( StrIStr( strLine.c_str(), L"ERROR" ) != nullptr )
 		{
-			if ( StrIStr( strLine.c_str(), L"ERROR: Client returned too early" ) != NULL )
+			if ( StrIStr( strLine.c_str(), L"ERROR: Client returned too early" ) != nullptr )
 			{
 				// GhostWhiteCrab type flood warning.
 			}
 			// else Misc error. (Often CGI limits error)
-			return FALSE;
+			return false;
 		}
 		else if ( RazaStrNICmp( strLine.c_str(), L"i|access|period|", 16 ) == 0 )
 		{
@@ -1785,34 +1785,34 @@ BOOL CDiscoveryServices::RunWebCacheUpdate()
 		else if ( strLine == L"i|force|remove" )
 		{
 			m_pWebCache->Remove();
-			return FALSE;
+			return false;
 		}
 	}
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDiscoveryServices HTTP request
 
-BOOL CDiscoveryServices::SendWebCacheRequest(const std::wstring& strURL)
+bool CDiscoveryServices::SendWebCacheRequest(const std::wstring& strURL)
 {
 	if ( ! m_pRequest.SetURL( strURL.c_str() ) )
-		return FALSE;
+		return false;
 
 	bool bSuccess = m_pRequest.Execute( false );
 
-	return ( bSuccess ? TRUE : FALSE );
+	return ( bSuccess ? true : false );
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDiscoveryServices execute server.met request
 
-BOOL CDiscoveryServices::RunWebCacheFile()
+bool CDiscoveryServices::RunWebCacheFile()
 {
 	std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection, std::defer_lock );
 	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
-		return FALSE;
+		return false;
 
 	CDiscoveryService::Type nType;
 	switch ( m_nWebCache )
@@ -1826,11 +1826,11 @@ BOOL CDiscoveryServices::RunWebCacheFile()
 		break;
 
 	default:
-		return FALSE;
+		return false;
 	}
 
 	if ( ! Check( m_pWebCache, nType ) )
-		return FALSE;
+		return false;
 
 	m_pWebCache->OnAccess();
 	m_pWebCache->OnGivenHosts();
@@ -1840,7 +1840,7 @@ BOOL CDiscoveryServices::RunWebCacheFile()
 	pLock.unlock();
 
 	if ( ! SendWebCacheRequest( strURL ) )
-		return FALSE;
+		return false;
 
 	const CBuffer* pBuffer = m_pRequest.GetResponseBuffer();
 
@@ -1848,26 +1848,26 @@ BOOL CDiscoveryServices::RunWebCacheFile()
 	uv_file hFile;
 	{ uv_fs_t oFs13 = {}; hFile = uv_fs_open( nullptr, &oFs13, RazaUtf16ToUtf8( strTempPath.c_str() ).c_str(), UV_FS_O_WRONLY | UV_FS_O_CREAT | UV_FS_O_TRUNC, 0644, nullptr ); uv_fs_req_cleanup( &oFs13 ); }
 	if ( hFile == -1 )
-		return FALSE;
+		return false;
 
 	int64_t nWritten;
 	{ uv_fs_t oFs14 = {}; uv_buf_t oBuf14 = uv_buf_init( reinterpret_cast< char* >( const_cast< void* >( static_cast< const void* >( pBuffer->m_pBuffer ) ) ), static_cast< unsigned int >( pBuffer->m_nLength ) ); nWritten = ( (hFile) < 0 || (pBuffer->m_nLength) == 0 ) ? -1 : uv_fs_write( nullptr, &oFs14, hFile, &oBuf14, 1, -1, nullptr ); uv_fs_req_cleanup( &oFs14 ); }
-	BOOL bWritten = ( nWritten == static_cast< int64_t >( pBuffer->m_nLength ) );
+	bool bWritten = ( nWritten == static_cast< int64_t >( pBuffer->m_nLength ) );
 	{ uv_fs_t oFs15 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs15, hFile, nullptr ); uv_fs_req_cleanup( &oFs15 ); } }
 	{ uv_fs_t oFs16 = {}; hFile = uv_fs_open( nullptr, &oFs16, RazaUtf16ToUtf8( strTempPath.c_str() ).c_str(), UV_FS_O_RDONLY, 0, nullptr ); uv_fs_req_cleanup( &oFs16 ); }
 	if ( hFile == -1 )
 	{
 		{ uv_fs_t oFs17 = {}; if ( strTempPath.c_str() ) { uv_fs_unlink( nullptr, &oFs17, RazaUtf16ToUtf8( strTempPath.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFs17 ); } }
-		return FALSE;
+		return false;
 	}
 
 	int32_t nHosts = 0;
 	if ( bWritten )
 	{
 		if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
-			bWritten = FALSE;
+			bWritten = false;
 		else if ( ! Check( m_pWebCache, nType ) )
-			bWritten = FALSE;
+			bWritten = false;
 		else
 		{
 			switch ( m_nWebCache )
@@ -1881,7 +1881,7 @@ BOOL CDiscoveryServices::RunWebCacheFile()
 				break;
 
 			default:
-				bWritten = FALSE;
+				bWritten = false;
 				break;
 			}
 		}
@@ -1889,16 +1889,16 @@ BOOL CDiscoveryServices::RunWebCacheFile()
 	{ uv_fs_t oFs18 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs18, hFile, nullptr ); uv_fs_req_cleanup( &oFs18 ); } }
 	{ uv_fs_t oFs19 = {}; if ( strTempPath.c_str() ) { uv_fs_unlink( nullptr, &oFs19, RazaUtf16ToUtf8( strTempPath.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFs19 ); } }
 	if ( ! bWritten )
-		return FALSE;
+		return false;
 
 	if ( ! nHosts )
-		return FALSE;
+		return false;
 
 	HostCache.Save();
 	m_pWebCache->OnHostAdd( nHosts );
 	m_pWebCache->OnSuccess();
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1915,7 +1915,7 @@ void CDiscoveryServices::OnResolve(PROTOCOLID nProtocol, const wchar_t* szAddres
 		std::unique_lock< decltype(Network.m_pSection) > pLock( Network.m_pSection );
 
 		CDiscoveryService* pService = GetByAddress( strAddress.c_str() );
-		if ( pService == NULL )
+		if ( pService == nullptr )
 		{
 			strAddress += std::format( L":{}", nPort );
 			pService = GetByAddress( strAddress.c_str() );
@@ -1923,7 +1923,7 @@ void CDiscoveryServices::OnResolve(PROTOCOLID nProtocol, const wchar_t* szAddres
 
 		if ( pAddress )
 		{
-			if ( pService != NULL )
+			if ( pService != nullptr )
 			{
 				pService->m_pAddress = *pAddress;
 				pService->m_nPort = nPort;
@@ -1939,20 +1939,20 @@ void CDiscoveryServices::OnResolve(PROTOCOLID nProtocol, const wchar_t* szAddres
 						pItem->WriteByte( Neighbours.IsG1Ultrapeer() ? GGEP_SCP_ULTRAPEER : GGEP_SCP_LEAF );
 					}
 					pBlock.Write( pPing );
-					Datagrams.Send( pAddress, nPort, pPing, TRUE, NULL, FALSE );
+					Datagrams.Send( pAddress, nPort, pPing, true, nullptr, false );
 				}
 			}
 			else
 			{
 				if ( CG2Packet* pKHLR = CG2Packet::New( G2_PACKET_KHL_REQ ) )
 				{
-					Datagrams.Send( pAddress, nPort, pKHLR, TRUE, NULL, FALSE );
+					Datagrams.Send( pAddress, nPort, pKHLR, true, nullptr, false );
 				}
 			}
 		}
 		else
 		{
-			if ( pService != NULL )
+			if ( pService != nullptr )
 			{
 				pService->OnFailure();
 			}
@@ -1966,9 +1966,9 @@ void CDiscoveryServices::OnResolve(PROTOCOLID nProtocol, const wchar_t* szAddres
 CDiscoveryService::CDiscoveryService(Type nType, const wchar_t* pszAddress) :
 	m_nType			( nType ),
 	m_sAddress		( pszAddress ? pszAddress : L"" ),
-	m_bGnutella2	( FALSE ),
-	m_bGnutella1	( FALSE ),
-	m_tCreated		( static_cast< uint32_t >( time( NULL ) ) ),
+	m_bGnutella2	( false ),
+	m_bGnutella1	( false ),
+	m_tCreated		( static_cast< uint32_t >( time( nullptr ) ) ),
 	m_tAccessed		( 0 ),
 	m_nAccesses		( 0 ),
 	m_tUpdated		( 0 ),
@@ -1993,7 +1993,7 @@ CDiscoveryService::~CDiscoveryService()
 //////////////////////////////////////////////////////////////////////
 // CDiscoveryService remove
 
-void CDiscoveryService::Remove(BOOL bCheck)
+void CDiscoveryService::Remove(bool bCheck)
 {
 	DiscoveryServices.Remove( this, bCheck );
 }
@@ -2001,14 +2001,14 @@ void CDiscoveryService::Remove(BOOL bCheck)
 //////////////////////////////////////////////////////////////////////
 // CDiscoveryService resolve a gnutella node
 
-BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
+bool CDiscoveryService::ResolveGnutella(bool bForced)
 {
-	if ( ! Network.Connect( FALSE ) )
-		return FALSE;
+	if ( ! Network.Connect( false ) )
+		return false;
 
-	const uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
+	const uint32_t tNow = static_cast< uint32_t >( time( nullptr ) );
 	if ( ! bForced && tNow < 300 + m_tAccessed )
-		return FALSE;
+		return false;
 
 	std::wstring strHost	= m_sAddress;
 	int32_t nSkip = 0;
@@ -2020,32 +2020,32 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 	{
 		m_nSubType = dsGnutellaTCP;
 		nSkip = 15;
-		m_bGnutella1 = TRUE;
-		m_bGnutella2 = FALSE;
+		m_bGnutella1 = true;
+		m_bGnutella2 = false;
 		nPort = protocolPorts[ PROTOCOL_G1 ];
 	}
 	else if ( RazaStrNICmp( strHost.c_str(), DSGnutella2TCP, wcslen(DSGnutella2TCP) ) == 0 )
 	{
 		m_nSubType = dsGnutella2TCP;
 		nSkip = 15;
-		m_bGnutella1 = FALSE;
-		m_bGnutella2 = TRUE;
+		m_bGnutella1 = false;
+		m_bGnutella2 = true;
 		nPort = protocolPorts[ PROTOCOL_G2 ];
 	}
 	else if ( RazaStrNICmp( strHost.c_str(), DSGnutellaUDPHC, wcslen(DSGnutellaUDPHC) ) == 0 )
 	{
 		m_nSubType = dsGnutellaUDPHC;
 		nSkip = 4;
-		m_bGnutella1 = TRUE;
-		m_bGnutella2 = FALSE;
+		m_bGnutella1 = true;
+		m_bGnutella2 = false;
 		nPort = 9999;
 	}
 	else if ( RazaStrNICmp( strHost.c_str(), DSGnutella2UDPKHL, wcslen(DSGnutella2UDPKHL) ) == 0 )
 	{
 		m_nSubType = dsGnutella2UDPKHL;
 		nSkip = 5;
-		m_bGnutella1 = FALSE;
-		m_bGnutella2 = TRUE;
+		m_bGnutella1 = false;
+		m_bGnutella2 = true;
 		nPort = protocolPorts[ PROTOCOL_G2 ];
 	}
 
@@ -2058,7 +2058,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 		if ( Network.AsyncResolve( strHost.c_str(), (uint16_t)nPort, PROTOCOL_G1, RESOLVE_ONLY ) )
 		{
 			OnSuccess();
-			return TRUE;
+			return true;
 		}
 	}
 	else if (m_nSubType == dsGnutellaTCP)
@@ -2071,7 +2071,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 		if ( Network.AsyncResolve( strHost.c_str(), (uint16_t)nPort, PROTOCOL_G1, RESOLVE_CONNECT_ULTRAPEER ) )
 		{
 			OnAccess();
-			return TRUE;
+			return true;
 		}
 	}
 	else if (m_nSubType == dsGnutella2TCP)
@@ -2084,7 +2084,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 		if ( Network.AsyncResolve( strHost.c_str(), (uint16_t)nPort, PROTOCOL_G2, RESOLVE_CONNECT_ULTRAPEER ) )
 		{
 			OnAccess();
-			return TRUE;
+			return true;
 		}
 	}
 	else if (m_nSubType == dsGnutellaUDPHC)
@@ -2097,7 +2097,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 		if ( Network.AsyncResolve( strHost.c_str(), (uint16_t)nPort, PROTOCOL_G1, RESOLVE_DISCOVERY ) )
 		{
 			OnAccess();
-			return TRUE;
+			return true;
 		}
 	}
 	else if (m_nSubType == dsGnutella2UDPKHL)
@@ -2110,13 +2110,13 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 		if ( Network.AsyncResolve( strHost.c_str(), (uint16_t)nPort, PROTOCOL_G2, RESOLVE_DISCOVERY ) )
 		{
 			OnAccess();
-			return TRUE;
+			return true;
 		}
 	}
 
 	OnFailure();
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -2124,7 +2124,7 @@ BOOL CDiscoveryService::ResolveGnutella(BOOL bForced)
 
 void CDiscoveryService::OnAccess()
 {
-	m_tAccessed = static_cast< uint32_t >( time( NULL ) );
+	m_tAccessed = static_cast< uint32_t >( time( nullptr ) );
 	m_nAccesses ++;
 }
 
@@ -2184,8 +2184,8 @@ void CDiscoveryService::ToXML(tinyxml2::XMLElement* pNode) const
 {
 	(pNode)->SetAttribute( "type", (int32_t)m_nType );
 	{ std::string strVal = Conv::Utf8( m_sAddress ); if ( !strVal.empty() ) (pNode)->SetAttribute( "address", strVal.c_str() ); };
-	(pNode)->SetAttribute( "gnutella1", m_bGnutella1 != FALSE );
-	(pNode)->SetAttribute( "gnutella2", m_bGnutella2 != FALSE );
+	(pNode)->SetAttribute( "gnutella1", m_bGnutella1 != false );
+	(pNode)->SetAttribute( "gnutella2", m_bGnutella2 != false );
 	(pNode)->SetAttribute( "created", (uint32_t)m_tCreated );
 	(pNode)->SetAttribute( "accessed", (uint32_t)m_tAccessed );
 	(pNode)->SetAttribute( "accesses", (uint32_t)m_nAccesses );
@@ -2204,13 +2204,13 @@ void CDiscoveryService::ToXML(tinyxml2::XMLElement* pNode) const
 
 void CDiscoveryService::FromXML(const tinyxml2::XMLElement* pNode)
 {
-	if ( pNode == NULL )
+	if ( pNode == nullptr )
 		return;
 
 	m_nType = (Type)(int32_t)(pNode)->IntAttribute( "type", (int32_t)dsNull );
 	m_sAddress = Conv::Wide( (pNode)->Attribute( "address" ) );
-	m_bGnutella1 = (pNode)->BoolAttribute( "gnutella1", false ) ? TRUE : FALSE;
-	m_bGnutella2 = (pNode)->BoolAttribute( "gnutella2", false ) ? TRUE : FALSE;
+	m_bGnutella1 = (pNode)->BoolAttribute( "gnutella1", false ) ? true : false;
+	m_bGnutella2 = (pNode)->BoolAttribute( "gnutella2", false ) ? true : false;
 	m_tCreated = (uint32_t)(pNode)->UnsignedAttribute( "created" );
 	m_tAccessed = (uint32_t)(pNode)->UnsignedAttribute( "accessed" );
 	m_nAccesses = (uint32_t)(pNode)->UnsignedAttribute( "accesses" );
@@ -2229,26 +2229,26 @@ void CDiscoveryService::FromXML(const tinyxml2::XMLElement* pNode)
 	// Check it has a valid protocol
 	if ( RazaStrNICmp( m_sAddress.c_str(), DSGnutellaTCP, wcslen(DSGnutellaTCP) ) == 0 )
 	{
-		m_bGnutella1 = TRUE;
-		m_bGnutella2 = FALSE;
+		m_bGnutella1 = true;
+		m_bGnutella2 = false;
 		m_nSubType = dsGnutellaTCP;
 	}
 	else if ( RazaStrNICmp( m_sAddress.c_str(), DSGnutella2TCP, wcslen(DSGnutella2TCP) ) == 0 )
 	{
-		m_bGnutella1 = FALSE;
-		m_bGnutella2 = TRUE;
+		m_bGnutella1 = false;
+		m_bGnutella2 = true;
 		m_nSubType = dsGnutella2TCP;
 	}
 	else if ( RazaStrNICmp( m_sAddress.c_str(), DSGnutellaUDPHC, wcslen(DSGnutellaUDPHC) ) == 0 )
 	{
-		m_bGnutella1 = TRUE;
-		m_bGnutella2 = FALSE;
+		m_bGnutella1 = true;
+		m_bGnutella2 = false;
 		m_nSubType = dsGnutellaUDPHC;
 	}
 	else if ( RazaStrNICmp( m_sAddress.c_str(), DSGnutella2UDPKHL, wcslen(DSGnutella2UDPKHL) ) == 0 )
 	{
-		m_bGnutella1 = FALSE;
-		m_bGnutella2 = TRUE;
+		m_bGnutella1 = false;
+		m_bGnutella2 = true;
 		m_nSubType = dsGnutella2UDPKHL;
 	}
 }
@@ -2261,12 +2261,12 @@ void CDiscoveryServices::ToXML(tinyxml2::XMLElement* pNode)
 
 bool CDiscoveryServices::FromXML(const tinyxml2::XMLElement* pNode)
 {
-	if ( pNode == NULL || strcmp( pNode->Name(), "discovery" ) != 0 )
+	if ( pNode == nullptr || strcmp( pNode->Name(), "discovery" ) != 0 )
 		return false;
 	Clear();
 
 	for ( const tinyxml2::XMLElement* pServiceElem = pNode->FirstChildElement( "service" ) ;
-		pServiceElem != NULL ; pServiceElem = pServiceElem->NextSiblingElement( "service" ) )
+		pServiceElem != nullptr ; pServiceElem = pServiceElem->NextSiblingElement( "service" ) )
 	{
 		CDiscoveryService* pService = new CDiscoveryService();
 		pService->FromXML( pServiceElem );

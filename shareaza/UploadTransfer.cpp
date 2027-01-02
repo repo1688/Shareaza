@@ -19,22 +19,22 @@
 
 CUploadTransfer::CUploadTransfer(PROTOCOLID nProtocol)
 	: CTransfer			( nProtocol )
-	, m_pQueue			( NULL )
-	, m_pBaseFile		( NULL )
+	, m_pQueue			( nullptr )
+	, m_pBaseFile		( nullptr )
 	, m_nUserRating		( urNew )
 	, m_nFileBase		( 0 )
-	, m_bFilePartial	( FALSE )
-	, m_bLive			( TRUE )
+	, m_bFilePartial	( false )
+	, m_bLive			( true )
 	, m_nRequests		( 0 )
 	, m_nUploaded		( 0 )
 	, m_tContent		( 0 )
-	, m_bStopTransfer	( FALSE )
+	, m_bStopTransfer	( false )
 	, m_tRotateTime		( 0 )
 	, m_tAverageTime	( 0 )
 	, m_nAveragePos		( 0 )
 	, m_tRatingTime		( 0 )
 	, m_nMaxRate		( 0 )
-	, m_pFile			( NULL )
+	, m_pFile			( nullptr )
 {
 	m_nBandwidth		= Settings.Bandwidth.Request;
 	m_nOffset			= 0; // ?
@@ -53,9 +53,9 @@ CUploadTransfer::~CUploadTransfer()
 //////////////////////////////////////////////////////////////////////
 // CUploadTransfer remove record
 
-void CUploadTransfer::Remove(BOOL bMessage, const wchar_t* pszReason)
+void CUploadTransfer::Remove(bool bMessage, const wchar_t* pszReason)
 {
-	assert( this != NULL );
+	assert( this != nullptr );
 
 	if ( bMessage && m_oFile.m_sName.length() > 0 )
 	{
@@ -79,7 +79,7 @@ void CUploadTransfer::Close(const wchar_t* pszReason)
 	UploadQueues.Dequeue( this );
 	CloseFile();
 
-	if ( m_nUploaded == 0 ) Remove( FALSE );
+	if ( m_nUploaded == 0 ) Remove( false );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -88,23 +88,23 @@ void CUploadTransfer::Close(const wchar_t* pszReason)
 //////////////////////////////////////////////////////////////////////
 // CUploadTransfer rename handler
 
-BOOL CUploadTransfer::OnRename(const wchar_t* pszSource, const wchar_t* pszTarget)
+bool CUploadTransfer::OnRename(const wchar_t* pszSource, const wchar_t* pszTarget)
 {
 	if ( ! m_pFile || ! m_pFile->FindByPath( pszSource ) )
 		// Unknown name
-		return FALSE;
+		return false;
 
-	if ( pszTarget == NULL )
+	if ( pszTarget == nullptr )
 	{
 		// Dequeue, close transfer and release a file
 		Close();
-		return TRUE;
+		return true;
 	}
 	else if ( pszTarget == (const wchar_t*)1 )
 	{
 		// Just release a file
 		CloseFile();
-		return TRUE;
+		return true;
 	}
 	else
 	{
@@ -113,11 +113,11 @@ BOOL CUploadTransfer::OnRename(const wchar_t* pszSource, const wchar_t* pszTarge
 		if ( OpenFile() )
 		{
 			// Successfully reopened
-			return TRUE;
+			return true;
 		}
 
 		Close();
-		return FALSE;
+		return false;
 	}
 }
 
@@ -162,7 +162,7 @@ void CUploadTransfer::SetSpeedLimit(uint32_t nLimit)
 //////////////////////////////////////////////////////////////////////
 // CUploadTransfer run handler
 
-BOOL CUploadTransfer::OnRun()
+bool CUploadTransfer::OnRun()
 {
 	uint64_t tNow = uv_hrtime();
 
@@ -175,34 +175,34 @@ BOOL CUploadTransfer::OnRun()
 //////////////////////////////////////////////////////////////////////
 // CUploadTransfer read and write handlers
 
-BOOL CUploadTransfer::OnRead()
+bool CUploadTransfer::OnRead()
 {
 	uint64_t tLastRead = m_mInput.tLast;
 
-	if ( ! CTransfer::OnRead() ) return FALSE;
+	if ( ! CTransfer::OnRead() ) return false;
 
 	if ( m_mInput.tLast != tLastRead && ! m_bLive )
 	{
-		m_bLive = TRUE;
+		m_bLive = true;
 		Uploads.EnforcePerHostLimit( this );
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CUploadTransfer::OnWrite()
+bool CUploadTransfer::OnWrite()
 {
 	uint64_t tLastSend = m_mOutput.tLast;
 
-	if ( ! CTransfer::OnWrite() ) return FALSE;
+	if ( ! CTransfer::OnWrite() ) return false;
 
 	if ( m_mOutput.tLast != tLastSend && ! m_bLive )
 	{
-		m_bLive = TRUE;
+		m_bLive = true;
 		Uploads.EnforcePerHostLimit( this );
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -269,7 +269,7 @@ void CUploadTransfer::RotatingQueue(uint64_t tNow)
 	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		return;
 
-	if ( m_pQueue != NULL && UploadQueues.Check( m_pQueue ) &&	//Is this queue able to rotate?
+	if ( m_pQueue != nullptr && UploadQueues.Check( m_pQueue ) &&	//Is this queue able to rotate?
 		 m_pQueue->m_bRotate && m_pQueue->IsActive( this ) && ! m_bStopTransfer )
 	{
 		uint64_t tRotationLength = (uint64_t)m_pQueue->m_nRotateTime * 1000000ull;
@@ -286,7 +286,7 @@ void CUploadTransfer::RotatingQueue(uint64_t tNow)
 		}
 		else if ( tNow - m_tRotateTime >= tRotationLength )			//Otherwise check if it should rotate
 		{
-			m_bStopTransfer	= TRUE;
+			m_bStopTransfer	= true;
 		}
 	}
 	else
@@ -302,7 +302,7 @@ void CUploadTransfer::CalculateRating(uint64_t tNow)
 {	//calculate a download rating for this transfer / user
 	if ( tNow > m_tRatingTime + 15000ull * 1000000ull ) //Recalculate rating every 15 seconds
 	{
-		QWORD nDownloaded = Downloads.GetAmountDownloadedFrom( &(m_pHost.sin_addr) );
+		uint64_t nDownloaded = Downloads.GetAmountDownloadedFrom( &(m_pHost.sin_addr) );
 		m_tRatingTime = tNow;
 		if ( nDownloaded > 128 * 1024)	//They have uploaded to us. (Transfers < 128k are ignored)
 		{
@@ -335,7 +335,7 @@ void CUploadTransfer::ClearHashes()
 	m_oFile.m_oMD5.clear();
 }
 
-BOOL CUploadTransfer::HashesFromURN(const wchar_t* pszURN)
+bool CUploadTransfer::HashesFromURN(const wchar_t* pszURN)
 {
 	if ( !m_oFile.m_oSHA1 ) m_oFile.m_oSHA1.fromUrn( pszURN );
 	if ( !m_oFile.m_oTiger ) m_oFile.m_oTiger.fromUrn( pszURN );
@@ -343,7 +343,7 @@ BOOL CUploadTransfer::HashesFromURN(const wchar_t* pszURN)
 	if ( !m_oFile.m_oMD5 ) m_oFile.m_oMD5.fromUrn( pszURN );
 	if ( !m_oFile.m_oBTH ) m_oFile.m_oBTH.fromUrn( pszURN );
 	if ( !m_oFile.m_oBTH ) m_oFile.m_oBTH.fromUrn< Hashes::base16Encoding >( pszURN );
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -357,7 +357,7 @@ void CUploadTransfer::ClearRequest()
 
 	m_nFileBase		= 0;
 	m_oFile.m_nSize			= 0;
-	m_bFilePartial	= FALSE;
+	m_bFilePartial	= false;
 
 	m_nOffset		= SIZE_UNKNOWN;
 	m_nLength		= SIZE_UNKNOWN;
@@ -368,22 +368,22 @@ void CUploadTransfer::ClearRequest()
 	ClearHeaders();
 }
 
-BOOL CUploadTransfer::RequestComplete(const CLibraryFile* pFile)
+bool CUploadTransfer::RequestComplete(const CLibraryFile* pFile)
 {
-	assert( pFile != NULL );
+	assert( pFile != nullptr );
 
 	// Check all hashes except m_oFile.m_oBTH
-	if ( validAndUnequal( m_oFile.m_oSHA1, pFile->m_oSHA1 ) ) return FALSE;
-	if ( validAndUnequal( m_oFile.m_oTiger, pFile->m_oTiger ) ) return FALSE;
-	if ( validAndUnequal( m_oFile.m_oED2K, pFile->m_oED2K ) ) return FALSE;
-	if ( validAndUnequal( m_oFile.m_oMD5, pFile->m_oMD5 ) ) return FALSE;
+	if ( validAndUnequal( m_oFile.m_oSHA1, pFile->m_oSHA1 ) ) return false;
+	if ( validAndUnequal( m_oFile.m_oTiger, pFile->m_oTiger ) ) return false;
+	if ( validAndUnequal( m_oFile.m_oED2K, pFile->m_oED2K ) ) return false;
+	if ( validAndUnequal( m_oFile.m_oMD5, pFile->m_oMD5 ) ) return false;
 
 	m_oFile.m_sName	= pFile->m_sName;
 	m_oFile.m_sPath	= pFile->GetPath();
 	m_nFileBase	= pFile->GetBase();
 	m_oFile.m_nSize	= pFile->GetSize();
 	m_sFileTags	= pFile->m_sShareTags;
-	m_bFilePartial = FALSE;
+	m_bFilePartial = false;
 
 	m_oFile.m_oSHA1 = pFile->m_oSHA1;
 	m_oFile.m_oTiger = pFile->m_oTiger;
@@ -391,30 +391,30 @@ BOOL CUploadTransfer::RequestComplete(const CLibraryFile* pFile)
 	m_oFile.m_oBTH = pFile->m_oBTH;
 	m_oFile.m_oMD5 = pFile->m_oMD5;
 
-	return TRUE;
+	return true;
 }
 
-BOOL CUploadTransfer::RequestPartial(CDownload* pDownload)
+bool CUploadTransfer::RequestPartial(CDownload* pDownload)
 {
-	assert( pDownload != NULL );
+	assert( pDownload != nullptr );
 
 	// Check all hashes except m_oFile.m_oBTH
-	if ( validAndUnequal( m_oFile.m_oSHA1, pDownload->m_oSHA1 ) ) return FALSE;
-	if ( validAndUnequal( m_oFile.m_oTiger, pDownload->m_oTiger ) ) return FALSE;
-	if ( validAndUnequal( m_oFile.m_oED2K, pDownload->m_oED2K ) ) return FALSE;
-	if ( validAndUnequal( m_oFile.m_oMD5, pDownload->m_oMD5 ) ) return FALSE;
+	if ( validAndUnequal( m_oFile.m_oSHA1, pDownload->m_oSHA1 ) ) return false;
+	if ( validAndUnequal( m_oFile.m_oTiger, pDownload->m_oTiger ) ) return false;
+	if ( validAndUnequal( m_oFile.m_oED2K, pDownload->m_oED2K ) ) return false;
+	if ( validAndUnequal( m_oFile.m_oMD5, pDownload->m_oMD5 ) ) return false;
 
 	m_oFile.m_sName	= pDownload->m_sName;
     m_oFile.m_sPath = pDownload->GetPath( 0 );
 	m_nFileBase	= 0;
 	m_oFile.m_nSize	= pDownload->m_nSize;
 	m_sFileTags.clear();
-	m_bFilePartial = TRUE;
+	m_bFilePartial = true;
 
 	// Try to get existing file object from download
 	CFragmentedFile* pFile = pDownload->GetFile();
 	if ( ! pFile )
-		return FALSE;
+		return false;
 
 	AttachFile( pFile );
 
@@ -463,7 +463,7 @@ BOOL CUploadTransfer::RequestPartial(CDownload* pDownload)
 		m_oFile.m_oMD5 = pDownload->m_oMD5;
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -482,25 +482,25 @@ void CUploadTransfer::AllocateBaseFile()
 	m_pBaseFile = UploadFiles.GetFile( this );
 }
 
-BOOL CUploadTransfer::IsFileOpen() const
+bool CUploadTransfer::IsFileOpen() const
 {
 	return m_pFile && m_pFile->IsOpen();
 }
 
-BOOL CUploadTransfer::OpenFile()
+bool CUploadTransfer::OpenFile()
 {
 	if ( IsFileOpen() )
-		return TRUE;
+		return true;
 
 	CFragmentedFile* pFile = new CFragmentedFile;
-	if ( pFile && pFile->Open( &m_oFile, FALSE ) )
+	if ( pFile && pFile->Open( &m_oFile, false ) )
 	{
 		AttachFile( pFile );
-		return TRUE;
+		return true;
 	}
 	pFile->Release();
 
-	return FALSE;
+	return false;
 }
 
 void CUploadTransfer::CloseFile()
@@ -508,23 +508,23 @@ void CUploadTransfer::CloseFile()
 	if ( m_pFile )
 	{
 		CFragmentedFile* pOld = m_pFile;
-		m_pFile = NULL;
+		m_pFile = nullptr;
 		pOld->Release();
 	}
 }
 
-BOOL CUploadTransfer::WriteFile(QWORD nOffset, LPCVOID pData, QWORD nLength, QWORD* pnWritten)
+bool CUploadTransfer::WriteFile(uint64_t nOffset, const void * pData, uint64_t nLength, uint64_t* pnWritten)
 {
 	if ( ! IsFileOpen() )
-		return FALSE;
+		return false;
 
 	return m_pFile->Write( nOffset, pData, nLength, pnWritten);
 }
 
-BOOL CUploadTransfer::ReadFile(QWORD nOffset, LPVOID pData, QWORD nLength, QWORD* pnRead)
+bool CUploadTransfer::ReadFile(uint64_t nOffset, void * pData, uint64_t nLength, uint64_t* pnRead)
 {
 	if ( ! IsFileOpen() )
-		return FALSE;
+		return false;
 
 	return m_pFile->Read( nOffset, pData, nLength, pnRead );
 }
@@ -533,7 +533,7 @@ void CUploadTransfer::AttachFile(CFragmentedFile* pFile)
 {
 	if ( pFile && m_pFile == pFile )
 	{
-		m_pFile = NULL;
+		m_pFile = nullptr;
 		pFile->Release();
 	}
 	else

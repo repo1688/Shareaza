@@ -29,43 +29,43 @@ CTransfer::~CTransfer()
 //////////////////////////////////////////////////////////////////////
 // CTransfer operations
 
-BOOL CTransfer::ConnectTo(const in_addr* pAddress, uint16_t nPort)
+bool CTransfer::ConnectTo(const in_addr* pAddress, uint16_t nPort)
 {
 	m_nState = 0;
 
 	if ( CConnection::ConnectTo( pAddress, nPort ) )
 	{
 		Transfers.Add( this );
-		return TRUE;
+		return true;
 	}
 
-	return FALSE;
+	return false;
 }
 
-BOOL CTransfer::ConnectToIPv6(const in6_addr* pAddress, uint16_t nPort)
+bool CTransfer::ConnectToIPv6(const in6_addr* pAddress, uint16_t nPort)
 {
 	m_nState = 0;
 
 	if ( CConnection::ConnectTo( pAddress, nPort ) )
 	{
 		Transfers.Add( this );
-		return TRUE;
+		return true;
 	}
 
-	return FALSE;
+	return false;
 }
 
-BOOL CTransfer::SSLConnectTo(const in_addr* pAddress, uint16_t nPort)
+bool CTransfer::SSLConnectTo(const in_addr* pAddress, uint16_t nPort)
 {
 	m_nState = 0;
 
 	if (CConnection::SSLConnectTo(pAddress, nPort))
 	{
 		Transfers.Add(this);
-		return TRUE;
+		return true;
 	}
 
-	return FALSE;
+	return false;
 }
 
 void CTransfer::AttachTo(CConnection* pConnection)
@@ -94,7 +94,7 @@ void CTransfer::ClearHeaders()
 	m_pHeaderValue.clear();
 }
 
-BOOL CTransfer::OnHeaderLine(std::wstring& strHeader, std::wstring& strValue)
+bool CTransfer::OnHeaderLine(std::wstring& strHeader, std::wstring& strValue)
 {
 	m_pHeaderName.push_back( strHeader );
 	m_pHeaderValue.push_back( strValue );

@@ -22,7 +22,7 @@ CDownloadTask::CDownloadTask(CDownload* pDownload)
 	, m_nTask			( dtaskNone )
 	, m_bSuccess		( false )
 	, m_nFileError		( 0 )
-	, m_bMergeValidation( FALSE )
+	, m_bMergeValidation( false )
 	, m_fProgress		( 0 )
 	, m_oMergeGaps		( 0 )
 {
@@ -35,7 +35,7 @@ CDownloadTask::~CDownloadTask()
 
 void CDownloadTask::Construct(dtask nTask)
 {
-	assert( (m_pDownload) != NULL );
+	assert( (m_pDownload) != nullptr );
 	assert( m_nTask == dtaskNone );
 	assert( ! IsThreadAlive() );
 
@@ -44,7 +44,7 @@ void CDownloadTask::Construct(dtask nTask)
 	m_sDestination.clear();
 	m_nFileError = 0;
 	m_oMergeFiles.clear();
-	m_bMergeValidation = FALSE;
+	m_bMergeValidation = false;
 	m_fProgress = 0;
 }
 
@@ -66,7 +66,7 @@ void CDownloadTask::Copy()
 	Verify( BeginThread( "Download Task : Copy" ) );
 }
 
-void CDownloadTask::MergeFile(std::list< std::wstring >* pFiles, BOOL bValidation, const Fragments::List* pGaps)
+void CDownloadTask::MergeFile(std::list< std::wstring >* pFiles, bool bValidation, const Fragments::List* pGaps)
 {
 	Construct( dtaskMergeFile );
 

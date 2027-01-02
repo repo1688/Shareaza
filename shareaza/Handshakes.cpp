@@ -20,8 +20,8 @@ CHandshakes Handshakes;
 CHandshakes::CHandshakes() :
 	m_nStableCount( 0 ),
 	m_tStableTime( 0 ),
-	m_hSocket( INVALID_SOCKET ),
-	m_hSocketIPv6( INVALID_SOCKET )
+	m_hSocket( static_cast< uv_os_sock_t >( -1 ) ),
+	m_hSocketIPv6( static_cast< uv_os_sock_t >( -1 ) )
 {
 }
 
@@ -37,10 +37,10 @@ CHandshakes::~CHandshakes()
 
 // Use the socket in the CHandshakes object to listen for remote computers who want to connect to us
 // Returns true if we're listening, false if it didn't work
-BOOL CHandshakes::Listen()
+bool CHandshakes::Listen()
 {
 	if ( IsValid() )
-		return TRUE;
+		return true;
 
 	// Make sure only one thread can execute the code of this method at a time
 	std::unique_lock< decltype(m_pSection) > pLock( m_pSection ); // When the method exits, local pLock will be destructed, and the lock released
@@ -52,7 +52,7 @@ BOOL CHandshakes::Listen()
 		m_hSocket = socket( PF_INET, SOCK_STREAM, IPPROTO_TCP );
 		if ( ! IsValid() )
 		{
-			return FALSE;
+			return false;
 		}
 	}
 
@@ -76,13 +76,13 @@ BOOL CHandshakes::Listen()
 	{
 
 		if ( saHost.sin_addr.s_addr == INADDR_ANY )
-			return FALSE;
+			return false;
 
 		// Second attempt to bind socket
 		saHost.sin_addr.s_addr = INADDR_ANY;
 		if ( bind( m_hSocket, (sockaddr*)&saHost, sizeof( saHost ) ) != 0 )
 		{
-			return FALSE;
+			return false;
 		}
 	}
 
@@ -104,12 +104,12 @@ BOOL CHandshakes::Listen()
 	return BeginThread( "Handshakes" );
 }
 
-BOOL CHandshakes::ListenIPv6()
+bool CHandshakes::ListenIPv6()
 {
 	m_hSocketIPv6 = socket( PF_INET6, SOCK_STREAM, IPPROTO_TCP );
 	
-	if ( m_hSocketIPv6 == INVALID_SOCKET )
-		return FALSE;
+	if ( m_hSocketIPv6 == static_cast< uv_os_sock_t >( -1 ) )
+		return false;
 
 	sockaddr_in6 saHost = { AF_INET6 };
 	saHost.sin6_port = Network.m_pHostIPv6.sin6_port = Network.m_pHost.sin_port;
@@ -117,7 +117,7 @@ BOOL CHandshakes::ListenIPv6()
 	setsockopt( m_hSocketIPv6, IPPROTO_TCP, TCP_NODELAY, "\x01", 1);
 
 	if ( bind( m_hSocketIPv6, (sockaddr*)&saHost, sizeof( saHost ) ) != 0 )
-		return FALSE;
+		return false;
 
 	// libuv-backed readiness for IPv6 listen socket
 	UVWakeup.Watch( m_hSocketIPv6, this, UV_READABLE );
@@ -129,7 +129,7 @@ BOOL CHandshakes::ListenIPv6()
 
 	Network.AcquireLocalAddress( m_hSocketIPv6, true );
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -162,7 +162,7 @@ void CHandshakes::Disconnect()
 // Takes an IP address and port number, and the Gnutella index (do)
 // Connects to the remote computer, and makes a CHandshake object about it in m_pList
 // Returns true if the connection is made, false if we couldn't connect
-BOOL CHandshakes::PushTo(in_addr* pAddress, uint16_t nPort, uint32_t nIndex)
+bool CHandshakes::PushTo(in_addr* pAddress, uint16_t nPort, uint32_t nIndex)
 {
 	std::unique_lock< decltype(Transfers.m_pSection) > pLock1( Transfers.m_pSection, std::defer_lock );
 	if ( pLock1.try_lock_for( std::chrono::milliseconds(250) ) && Uploads.AllowMoreTo( pAddress ) )
@@ -175,17 +175,17 @@ BOOL CHandshakes::PushTo(in_addr* pAddress, uint16_t nPort, uint32_t nIndex)
 			if ( pHandshake->Push( pAddress, nPort, nIndex ) )
 			{
 				Add( pHandshake );
-				return TRUE;
+				return true;
 			}
 
 			delete pHandshake;
 		}
 	}
 
-	return FALSE;
+	return false;
 }
 
-BOOL CHandshakes::PushTo(in6_addr* pAddress, uint16_t nPort, uint32_t nIndex)
+bool CHandshakes::PushTo(in6_addr* pAddress, uint16_t nPort, uint32_t nIndex)
 {
 	std::unique_lock< decltype(Transfers.m_pSection) > pLock1( Transfers.m_pSection, std::defer_lock );
 	if ( pLock1.try_lock_for( std::chrono::milliseconds(250) ) && Uploads.AllowMoreTo( pAddress ) )
@@ -198,14 +198,14 @@ BOOL CHandshakes::PushTo(in6_addr* pAddress, uint16_t nPort, uint32_t nIndex)
 			if ( pHandshake->Push( pAddress, nPort, nIndex ) )
 			{
 				Add( pHandshake );
-				return TRUE;
+				return true;
 			}
 
 			delete pHandshake;
 		}
 	}
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -214,7 +214,7 @@ BOOL CHandshakes::PushTo(in6_addr* pAddress, uint16_t nPort, uint32_t nIndex)
 // Takes an IP address
 // Searches the list of handshake objects to see if we are connected to it
 // Returns true if its in the list, false if we couldn't find it
-BOOL CHandshakes::IsConnectedTo(const in_addr* pAddress) const
+bool CHandshakes::IsConnectedTo(const in_addr* pAddress) const
 {
 	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 
@@ -223,14 +223,14 @@ BOOL CHandshakes::IsConnectedTo(const in_addr* pAddress) const
 
 		// If the IP address in the list handshake object matches the one given this method, we've found it
 		if ( pHandshake->m_pHost.sin_addr.s_addr == pAddress->s_addr )
-			return TRUE;
+			return true;
 	}
 
 	// We didn't find it
-	return FALSE;
+	return false;
 }
 
-BOOL CHandshakes::IsConnectedTo(const in6_addr* pAddress) const
+bool CHandshakes::IsConnectedTo(const in6_addr* pAddress) const
 {
 	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 
@@ -239,11 +239,11 @@ BOOL CHandshakes::IsConnectedTo(const in6_addr* pAddress) const
 
 		// If the IP address in the list handshake object matches the one given this method, we've found it
 		if ( IN6_ARE_ADDR_EQUAL( &pHandshake->m_pHostIPv6.sin6_addr, pAddress ) )
-			return TRUE;
+			return true;
 	}
 
 	// We didn't find it
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -325,12 +325,12 @@ void CHandshakes::RunHandshakes()
 
 // We're listening on m_hSocket, a remote computer calls us, this method accepts the connection, making a new CHandshake object in the list for it
 // Returns true or false if we accepted the connection
-BOOL CHandshakes::AcceptConnection()
+bool CHandshakes::AcceptConnection()
 {
 	sockaddr_in pHost = { AF_INET };
-	SOCKET hSocket = CNetwork::AcceptSocket( m_hSocket, &pHost );
-	if ( hSocket == INVALID_SOCKET )
-		return FALSE;
+	uv_os_sock_t hSocket = CNetwork::AcceptSocket( m_hSocket, &pHost );
+	if ( hSocket == static_cast< uv_os_sock_t >( -1 ) )
+		return false;
 	
 	// Disables the Nagle algorithm for send coalescing
 	setsockopt( hSocket, IPPROTO_TCP, TCP_NODELAY, "\x01", 1 );
@@ -349,18 +349,18 @@ BOOL CHandshakes::AcceptConnection()
 	if ( CHandshake* pHandshake = new CHandshake( hSocket, &pHost ) )
 	{
 		Add( pHandshake );
-		return TRUE;
+		return true;
 	}
 
-	return FALSE;
+	return false;
 }
 
-BOOL CHandshakes::AcceptConnectionIPv6()
+bool CHandshakes::AcceptConnectionIPv6()
 {
 	sockaddr_in6 pHost = { AF_INET6 };
-	SOCKET hSocket = CNetwork::AcceptSocket( m_hSocketIPv6, &pHost );
-	if ( hSocket == INVALID_SOCKET )
-		return FALSE;
+	uv_os_sock_t hSocket = CNetwork::AcceptSocket( m_hSocketIPv6, &pHost );
+	if ( hSocket == static_cast< uv_os_sock_t >( -1 ) )
+		return false;
 
 	// Disables the Nagle algorithm for send coalescing
 	setsockopt( hSocket, IPPROTO_TCP, TCP_NODELAY, "\x01", 1 );
@@ -379,14 +379,14 @@ BOOL CHandshakes::AcceptConnectionIPv6()
 		RazaSockLen nSockLen = sizeof( pAddress );
 
 		if ( getsockname( hSocket, (sockaddr*)&pAddress, &nSockLen ) != 0 )
-			return TRUE;
+			return true;
 
-		Network.AcquireLocalAddress( hSocket, false, NULL, &pHost.sin6_addr );
+		Network.AcquireLocalAddress( hSocket, false, nullptr, &pHost.sin6_addr );
 
-		return TRUE;
+		return true;
 	}
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -399,7 +399,7 @@ void CHandshakes::RunStableUpdate()
 	if ( m_nStableCount > 0 )
 	{
 		// If there isn't a record of when we first connected yet, set it to the current time.
-		const uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
+		const uint32_t tNow = static_cast< uint32_t >( time( nullptr ) );
 		if ( m_tStableTime == 0 || tNow < m_tStableTime ) m_tStableTime = tNow;
 
 		// Update the discovery services (do)

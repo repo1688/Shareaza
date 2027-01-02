@@ -5,10 +5,6 @@
 
 #pragma once
 
-#ifndef _WIN32_WINNT
-#define _WIN32_WINNT 0x0601
-#endif
-
 // Set "1" for release and "0" for alpha, beta, etc. daily builds
 #ifndef RELEASE_BUILD
 	#define RELEASE_BUILD 1
@@ -74,46 +70,6 @@
 # endif
 #endif
 
-// Scalar aliases retained by the existing codebase; all map to standard C++ types.
-// Match the target C data model so aliases coincide with platform ABI typedefs
-// on LLP64 (Windows) and stay 32-bit on LP64 (Unix), without OS #ifdefs.
-using BOOL     = int;
-using DWORD    = std::conditional_t< sizeof(unsigned long) == 4, unsigned long, uint32_t >;
-using QWORD    = uint64_t;
-using LONG     = std::conditional_t< sizeof(long) == 4, long, int32_t >;
-using ULONG    = std::conditional_t< sizeof(unsigned long) == 4, unsigned long, uint32_t >;
-using UINT     = unsigned int;
-using INT_PTR  = intptr_t;
-using LPVOID   = void*;
-using LPCVOID  = const void*;
-#if __has_include(<guiddef.h>)
-#include <guiddef.h>
-#elif !defined(_GUID_DEFINED)
-#define _GUID_DEFINED
-struct _GUID { uint32_t Data1; uint16_t Data2; uint16_t Data3; uint8_t Data4[8]; };
-using GUID = _GUID;
-inline bool operator==(const GUID& a, const GUID& b)
-{
-	return a.Data1 == b.Data1 && a.Data2 == b.Data2 && a.Data3 == b.Data3 &&
-		std::memcmp( a.Data4, b.Data4, sizeof( a.Data4 ) ) == 0;
-}
-inline bool operator!=(const GUID& a, const GUID& b) { return ! ( a == b ); }
-#endif
-#ifndef REFCLSID
-using CLSID = GUID;
-using REFCLSID = const GUID&;
-#endif
-
-#ifndef TRUE
-#define TRUE 1
-#endif
-#ifndef FALSE
-#define FALSE 0
-#endif
-#ifndef INVALID_SOCKET
-#define INVALID_SOCKET (-1)
-#endif
-using SOCKET = uv_os_sock_t;
 inline constexpr wchar_t RazaPathSep = L'/';
 
 // Paths may arrive with either separator (Windows APIs and CLI arguments use
@@ -146,8 +102,8 @@ inline std::wstring RazaJoinPath(const std::wstring& sDir, const std::wstring& s
 
 
 // Portable code-page scalars (no Win32 API dependency).
-inline constexpr UINT RazaEncodingAnsi = 0;
-inline constexpr UINT RazaEncodingUtf8 = 65001;
+inline constexpr uint32_t RazaEncodingAnsi = 0;
+inline constexpr uint32_t RazaEncodingUtf8 = 65001;
 inline constexpr int32_t RazaThreadPriorityBelowNormal = -1;
 inline constexpr int32_t RazaThreadPriorityIdle = -15;
 
@@ -199,24 +155,24 @@ inline constexpr int RazaSockNoBufs     = ENOBUFS;
 inline constexpr int RazaSockIntr       = EINTR;
 inline constexpr int RazaShutRd         = SHUT_RD;
 inline constexpr int RazaShutBoth       = SHUT_RDWR;
-inline int RazaSetNonBlocking(SOCKET hSocket, bool bNonBlocking = true)
+inline int RazaSetNonBlocking(uv_os_sock_t hSocket, bool bNonBlocking = true)
 {
 	int nFlags = ::fcntl( hSocket, F_GETFL, 0 );
 	if ( nFlags < 0 ) return -1;
 	return ::fcntl( hSocket, F_SETFL,
 		bNonBlocking ? ( nFlags | O_NONBLOCK ) : ( nFlags & ~O_NONBLOCK ) );
 }
-inline int RazaConnect(SOCKET hSocket, const sockaddr* pAddr, int nAddrLen)
+inline int RazaConnect(uv_os_sock_t hSocket, const sockaddr* pAddr, int nAddrLen)
 {
 	return ::connect( hSocket, pAddr, static_cast< socklen_t >( nAddrLen ) );
 }
-inline int RazaSelectNfds(SOCKET hSocket) { return static_cast<int>( hSocket ) + 1; }
-inline int RazaSetExclusiveAddr(SOCKET hSocket)
+inline int RazaSelectNfds(uv_os_sock_t hSocket) { return static_cast<int>( hSocket ) + 1; }
+inline int RazaSetExclusiveAddr(uv_os_sock_t hSocket)
 {
 	int nReuse = 0;
 	return setsockopt( hSocket, SOL_SOCKET, SO_REUSEADDR, &nReuse, sizeof( nReuse ) );
 }
-inline void RazaCloseSocket(SOCKET hSocket) { ::close( static_cast<int>( hSocket ) ); }
+inline void RazaCloseSocket(uv_os_sock_t hSocket) { ::close( static_cast<int>( hSocket ) ); }
 #else
 using RazaSockLen = int;
 inline int RazaSockLastError() { return WSAGetLastError(); }
@@ -226,33 +182,33 @@ inline constexpr int RazaSockNoBufs     = WSAENOBUFS;
 inline constexpr int RazaSockIntr       = WSAEINTR;
 inline constexpr int RazaShutRd         = SD_RECEIVE;
 inline constexpr int RazaShutBoth       = SD_BOTH;
-inline int RazaSetNonBlocking(SOCKET hSocket, bool bNonBlocking = true)
+inline int RazaSetNonBlocking(uv_os_sock_t hSocket, bool bNonBlocking = true)
 {
 	u_long dwValue = bNonBlocking ? 1 : 0;
 	return ioctlsocket( hSocket, FIONBIO, &dwValue );
 }
-inline int RazaConnect(SOCKET hSocket, const sockaddr* pAddr, int nAddrLen)
+inline int RazaConnect(uv_os_sock_t hSocket, const sockaddr* pAddr, int nAddrLen)
 {
 	return ::connect( hSocket, pAddr, nAddrLen );
 }
-inline int RazaSelectNfds(SOCKET) { return 0; }
-inline int RazaSetExclusiveAddr(SOCKET hSocket)
+inline int RazaSelectNfds(uv_os_sock_t) { return 0; }
+inline int RazaSetExclusiveAddr(uv_os_sock_t hSocket)
 {
 	int nExclusive = 1;
 	return setsockopt( hSocket, SOL_SOCKET, SO_EXCLUSIVEADDRUSE,
 		(const char*)&nExclusive, sizeof( nExclusive ) );
 }
-inline void RazaCloseSocket(SOCKET hSocket) { closesocket( hSocket ); }
+inline void RazaCloseSocket(uv_os_sock_t hSocket) { closesocket( hSocket ); }
 #endif
 
 // Portable libuv TCP socket descriptor (uv_tcp_t exposes no public socket field).
 #if RAZA_POSIX_SOCKETS
-inline SOCKET RazaUvTcpSocket(const uv_tcp_t& oTcp)
+inline uv_os_sock_t RazaUvTcpSocket(const uv_tcp_t& oTcp)
 {
-	return static_cast< SOCKET >( oTcp.io_watcher.fd );
+	return static_cast< uv_os_sock_t >( oTcp.io_watcher.fd );
 }
 #else
-inline SOCKET RazaUvTcpSocket(const uv_tcp_t& oTcp)
+inline uv_os_sock_t RazaUvTcpSocket(const uv_tcp_t& oTcp)
 {
 	return oTcp.socket;
 }
@@ -567,72 +523,17 @@ inline std::vector< std::wstring > RazaListDirectory(const std::wstring& sDir)
 }
 
 //
-// 诊断宏：ASSERT 调用点已全部改为标准 <cassert> 的 assert()；TRACE 仍为兼容宏
-//
-// assert() 由 NDEBUG 控制：Debug 求值并触发 CRT 断言，Release 完全不求值。
-// VERIFY 保留自定义实现，确保 Release 下仍求值参数（如 setsockopt、RemoveKey 等副作用调用）。
-//
-
-#include <stdio.h>
 #include <cassert>
-#include <cstdint>		// int8_t/int16_t/int32_t/int64_t 及对应无符号定宽整数类型
+#include <cstdint>
 
-#ifdef _DEBUG
-	inline void RazaReportAssert(const wchar_t* pszExpr, const wchar_t* pszFile, int32_t nLine)
-	{
-		const std::string sExpr = RazaUtf16ToUtf8( pszExpr );
-		const std::string sFile = RazaUtf16ToUtf8( pszFile );
-		fprintf( stderr, "Assertion failed: %s\n  file: %s\n  line: %d\n",
-			sExpr.c_str(), sFile.c_str(), nLine );
-		fflush( stderr );
-		std::abort();
-	}
-#endif
-
-	inline void RazaTrace(const char* pszFormat, ...)
-	{
-		char szBuffer[2048];
-		va_list pArgs;
-		va_start( pArgs, pszFormat );
-		vsnprintf( szBuffer, std::size(szBuffer), pszFormat, pArgs );
-		va_end( pArgs );
-		fputs( szBuffer, stderr );
-	}
-
-	inline void RazaTrace(const wchar_t* pszFormat, ...)
-	{
-		wchar_t szBuffer[2048];
-		va_list pArgs;
-		va_start( pArgs, pszFormat );
-		vswprintf( szBuffer, std::size(szBuffer), pszFormat, pArgs );
-		va_end( pArgs );
-		const std::string sUtf8 = RazaUtf16ToUtf8( szBuffer );
-		fputs( sUtf8.c_str(), stderr );
-	}
-
-#undef TRACE
-#undef ASSERT
-#undef VERIFY
-#undef DEBUG_ONLY
-
+// Always evaluates its argument (which may carry side effects) and asserts in debug builds.
 inline void Verify(bool bResult)
 {
 	assert( bResult );
 	(void)bResult;
 }
 
-#ifdef _DEBUG
-	#define TRACE				::RazaTrace
-#else
-	#define TRACE(...)			((void)0)
-#endif
-
-// 防止 Windows SDK 的 min/max 宏干扰 std::min / std::max
-#undef min
-#undef max
-
 // MFC 移除阶段 3.1：原生同步原语（替代 afxmt.h 的 CSyncObject/CCriticalSection/CMutex/CEvent/CSingleLock）
-// <cassert> 已在诊断宏块之前包含，assert() 命中标准实现。
 
 // 去 MFC 完成阶段：标准 C++ 值异常（std::exception 派生），以值抛出、const 引用捕获。
 #include "NativeException.h"
@@ -702,18 +603,18 @@ inline std::time_t RazaMkGmTime(std::tm* pTm)
 		+ static_cast< int64_t >( pTm->tm_min ) * 60
 		+ static_cast< int64_t >( pTm->tm_sec ) );
 }
-// GUID v4 generator backed by OpenSSL RAND_bytes (cross-platform, no CryptoAPI).
-inline BOOL ShareazaCreateGuid(GUID* pGuid)
+// RFC 4122 version 4 UUID generator backed by OpenSSL RAND_bytes.
+// Byte layout matches Hashes::Guid and Hashes::fromGuid/toGuid.
+inline bool ShareazaCreateGuid(uint8_t* pGuid)
 {
-	if ( pGuid == NULL ) return FALSE;
+	if ( pGuid == nullptr ) return false;
 
-	if ( RAND_bytes( reinterpret_cast< unsigned char* >( pGuid ), sizeof( GUID ) ) != 1 )
-		return FALSE;
+	if ( RAND_bytes( pGuid, 16 ) != 1 )
+		return false;
 
-	// Explicit UUID version/variant bits independent of byte-swap assumptions.
-	pGuid->Data3 = static_cast< uint16_t >( ( pGuid->Data3 & 0x0FFF ) | 0x4000 );
-	pGuid->Data4[ 0 ] = static_cast< uint8_t >( ( pGuid->Data4[ 0 ] & 0x3F ) | 0x80 );
-	return TRUE;
+	pGuid[ 7 ] = static_cast< uint8_t >( ( pGuid[ 7 ] & 0x0F ) | 0x40 );
+	pGuid[ 8 ] = static_cast< uint8_t >( ( pGuid[ 8 ] & 0x3F ) | 0x80 );
+	return true;
 }
 
 // UTF-16 code-unit case folding shared by RazaChar (wchar_t on Windows,
@@ -793,12 +694,12 @@ inline int RazaStrNICmp(const char* a, const char* b, size_t n)
 
 inline int RazaStrToInt(const wchar_t* s)
 {
-	return s ? (int)wcstol( s, NULL, 10 ) : 0;
+	return s ? (int)wcstol( s, nullptr, 10 ) : 0;
 }
 
 inline double RazaStrToDouble(const wchar_t* s)
 {
-	return s ? std::wcstod( s, NULL ) : 0.0;
+	return s ? std::wcstod( s, nullptr ) : 0.0;
 }
 inline void RazaSetAddrUnspecified(in6_addr* addr)
 {
@@ -807,7 +708,7 @@ inline void RazaSetAddrUnspecified(in6_addr* addr)
 
 inline int64_t RazaStrToInt64(const wchar_t* s)
 {
-	return s ? (int64_t)wcstoll( s, NULL, 10 ) : 0;
+	return s ? (int64_t)wcstoll( s, nullptr, 10 ) : 0;
 }
 
 // Portable 64-bit decimal parsing from UTF-16 strings.
@@ -910,92 +811,7 @@ typedef enum
 
 // Log severity (log level)
 
-//
-// Smaller type check fix (/RTCc)
-//
-
-#ifdef _DEBUG
-	#undef GetRValue
-	#define GetRValue(rgb)      ((uint8_t)( (rgb)        & 0xff))
-	#undef GetGValue
-	#define GetGValue(rgb)      ((uint8_t)(((rgb) >>  8) & 0xff))
-	#undef GetBValue
-	#define GetBValue(rgb)      ((uint8_t)(((rgb) >> 16) & 0xff))
-#endif
-
-//
-// 64-bit type
-//
-
-typedef uint64_t QWORD;
-
-const QWORD SIZE_UNKNOWN = ~0ull;
-
-inline uint32_t MakeDword(uint16_t nLow, uint16_t nHigh)
-{
-	return (uint32_t)nLow | ((uint32_t)nHigh << 16);
-}
-
-inline uint16_t Swap16(uint16_t nValue)
-{
-	return (uint16_t)( ( nValue >> 8 ) | ( nValue << 8 ) );
-}
-
-inline uint32_t Swap32(uint32_t nValue)
-{
-	return ( ( nValue & 0x000000FFu ) << 24 ) |
-		( ( nValue & 0x0000FF00u ) << 8 ) |
-		( ( nValue & 0x00FF0000u ) >> 8 ) |
-		( ( nValue & 0xFF000000u ) >> 24 );
-}
-
-inline QWORD Swap64(QWORD nValue)
-{
-	return ( ( nValue & 0x00000000000000FFull ) << 56 ) |
-		( ( nValue & 0x000000000000FF00ull ) << 40 ) |
-		( ( nValue & 0x0000000000FF0000ull ) << 24 ) |
-		( ( nValue & 0x00000000FF000000ull ) << 8 ) |
-		( ( nValue & 0x000000FF00000000ull ) >> 8 ) |
-		( ( nValue & 0x0000FF0000000000ull ) >> 24 ) |
-		( ( nValue & 0x00FF000000000000ull ) >> 40 ) |
-		( ( nValue & 0xFF00000000000000ull ) >> 56 );
-}
-
-#pragma pack( push, 1 )
-
-typedef struct _ICONDIRENTRY
-{
-	uint8_t        bWidth;          // Width, in pixels, of the image
-	uint8_t        bHeight;         // Height, in pixels, of the image
-	uint8_t        bColorCount;     // Number of colors in image (0 if >=8bpp)
-	uint8_t        bReserved;       // Reserved ( must be 0)
-	uint16_t        wPlanes;         // Color Planes
-	uint16_t        wBitCount;       // Bits per pixel
-	uint32_t       dwBytesInRes;    // How many bytes in this resource?
-	uint32_t       dwImageOffset;   // Where in the file is this image?
-} ICONDIRENTRY, *LPICONDIRENTRY;
-
-typedef struct _GRPICONDIRENTRY
-{
-	uint8_t   bWidth;               // Width, in pixels, of the image
-	uint8_t   bHeight;              // Height, in pixels, of the image
-	uint8_t   bColorCount;          // Number of colors in image (0 if >=8bpp)
-	uint8_t   bReserved;            // Reserved
-	uint16_t   wPlanes;              // Color Planes
-	uint16_t   wBitCount;            // Bits per pixel
-	uint32_t  dwBytesInRes;         // how many bytes in this resource?
-	uint16_t   nID;                  // the ID
-} GRPICONDIRENTRY, *LPGRPICONDIRENTRY;
-
-typedef struct _ICONDIR
-{
-	uint16_t           idReserved;   // Reserved (must be 0)
-	uint16_t           idType;       // Resource Type (1 for icons)
-	uint16_t           idCount;      // How many images?
-//	ICONDIRENTRY   idEntries[];  // An entry for each image (idCount of 'em)
-} ICONDIR, *LPICONDIR;
-
-#pragma pack( pop )
+const uint64_t SIZE_UNKNOWN = ~0ull;
 
 //
 // Protocol IDs
@@ -1103,7 +919,7 @@ inline bool IsIn(const string_set& sValues, const wchar_t* pszValue)
 }
 
 // Produces the best hash table size for CMap::InitHashTable use
-UINT GetBestHashTableSize(UINT nCount);
+uint32_t GetBestHashTableSize(uint32_t nCount);
 
 // Compute average of values collected by specified time
 // Rolling 2-second average of download speed samples
@@ -1147,7 +963,7 @@ inline std::wstring WideFromAscii( const char* psz )
 	return psz ? std::wstring( psz, psz + strlen( psz ) ) : std::wstring();
 }
 
-inline bool IsFileNewerThan(const wchar_t* pszFile, const QWORD nMilliseconds)
+inline bool IsFileNewerThan(const wchar_t* pszFile, const uint64_t nMilliseconds)
 {
 	if ( ! pszFile || ! pszFile[ 0 ] ) return false;
 	const std::string sUtf8 = RazaUtf16ToUtf8( pszFile );
@@ -1165,13 +981,13 @@ inline bool IsFileNewerThan(const wchar_t* pszFile, const QWORD nMilliseconds)
 	return ( nowMs - static_cast< int64_t >( nMilliseconds ) ) <= static_cast< int64_t >( nMtimeMs );
 }
 
-inline QWORD GetFileSize(const wchar_t* pszFile)
+inline uint64_t GetFileSize(const wchar_t* pszFile)
 {
 	if ( ! pszFile || ! pszFile[ 0 ] ) return SIZE_UNKNOWN;
 	const std::string sUtf8 = RazaUtf16ToUtf8( pszFile );
 	uv_fs_t oReq = {};
 	const int nResult = uv_fs_stat( nullptr, &oReq, sUtf8.c_str(), nullptr );
-	const QWORD nSize = nResult < 0 ? SIZE_UNKNOWN : static_cast< QWORD >( oReq.statbuf.st_size );
+	const uint64_t nSize = nResult < 0 ? SIZE_UNKNOWN : static_cast< uint64_t >( oReq.statbuf.st_size );
 	uv_fs_req_cleanup( &oReq );
 	return nSize;
 }

@@ -26,7 +26,7 @@ class CQuerySearch : public CShareazaFile
 {
 
 public:
-	CQuerySearch(BOOL bGUID = TRUE);
+	CQuerySearch(bool bGUID = true);
 
 	typedef std::vector<uint32_t>					Hash32List;
 
@@ -40,17 +40,17 @@ public:
 	std::wstring				m_sG2Keywords;	// Query string for G2, containing Positive keywords and Minus Prefixed negative keywords.
 	CSchemaPtr			m_pSchema;		// G1,G2,ED2K: Metadata schema
 	CXMLElement*		m_pXML;			// G1,G2,ED2K: Metadata
-	QWORD				m_nMinSize;		// G2,ED2K: Minimal file size
-	QWORD				m_nMaxSize;		// G2,ED2K: Maximal file size
+	uint64_t				m_nMinSize;		// G2,ED2K: Minimal file size
+	uint64_t				m_nMaxSize;		// G2,ED2K: Maximal file size
 	Hashes::Ed2kHash	m_oSimilarED2K;	// ED2K: Search for Similar Files
-	BOOL				m_bWantURL;		// G2: Sources, preview URL request
-	BOOL				m_bWantDN;		// G2: Descriptive name request
-	BOOL				m_bWantXML;		// G1,G2: Metadata request
-	BOOL				m_bWantCOM;		// G2: Comments request
-	BOOL				m_bWantPFS;		// G2: Partial Files Search request
-	BOOL				m_bAndG1;
+	bool				m_bWantURL;		// G2: Sources, preview URL request
+	bool				m_bWantDN;		// G2: Descriptive name request
+	bool				m_bWantXML;		// G1,G2: Metadata request
+	bool				m_bWantCOM;		// G2: Comments request
+	bool				m_bWantPFS;		// G2: Partial Files Search request
+	bool				m_bAndG1;
 	uint8_t				m_nHops;		// G1: Received packet hops
-	BOOL				m_bUDP;			// G2: Packet received over UDP
+	bool				m_bUDP;			// G2: Packet received over UDP
 	sockaddr_in			m_pEndpoint;	// G1,G2: Packet received from this host
 	sockaddr_in6		m_pEndpointIPv6;// G1,G2: Packet received from this ipv6 host
 	uint32_t				m_nKey;			// G2: Hub query key
@@ -105,22 +105,22 @@ private:
 public:
 	CG1Packet*				ToG1Packet(uint32_t nTTL = 0) const;
 	CG2Packet*				ToG2Packet(sockaddr* pUDP, uint32_t nKey) const;
-	CEDPacket*				ToEDPacket(BOOL bUDP, uint32_t nServerFlags = 0) const;
+	CEDPacket*				ToEDPacket(bool bUDP, uint32_t nServerFlags = 0) const;
 	CDCPacket*				ToDCPacket() const;
 private:
-	BOOL					ReadG1Packet(CG1Packet* pPacket, const sockaddr_in* pEndpoint = NULL);
+	bool					ReadG1Packet(CG1Packet* pPacket, const sockaddr_in* pEndpoint = nullptr);
 	void					ReadGGEP(CG1Packet* pPacket);
-	BOOL					ReadG2Packet(CG2Packet* pPacket, const sockaddr* pEndpoint = NULL);
-	BOOL					ReadDCPacket(CDCPacket* pPacket, const sockaddr_in* pEndpoint = NULL);
+	bool					ReadG2Packet(CG2Packet* pPacket, const sockaddr* pEndpoint = nullptr);
+	bool					ReadDCPacket(CDCPacket* pPacket, const sockaddr_in* pEndpoint = nullptr);
 
 // Operations
 public:
 	std::wstring					GetSearch() const;
-	BOOL					Match(const wchar_t* pszFilename, const wchar_t* pszSchemaURI, const CXMLElement* pXML, const CShareazaFile* pFile ) const;
+	bool					Match(const wchar_t* pszFilename, const wchar_t* pszSchemaURI, const CXMLElement* pXML, const CShareazaFile* pFile ) const;
 	TRISTATE				MatchMetadata(const wchar_t* pszSchemaURI, const CXMLElement* pXML) const;
-	BOOL					MatchMetadataShallow(const wchar_t* pszSchemaURI, const CXMLElement* pXML, bool* bReject = NULL) const;
+	bool					MatchMetadataShallow(const wchar_t* pszSchemaURI, const CXMLElement* pXML, bool* bReject = nullptr) const;
 	void					BuildWordList(bool bExpression = true, bool bLocal=false);
-	BOOL					CheckValid(bool bExpression = true);
+	bool					CheckValid(bool bExpression = true);
 
 	// Build a regular expression filter from the search query words.
 	// Returns an empty string if not applied or if the filter was invalid.
@@ -153,14 +153,14 @@ public:
 	}
 
 private:
-	BOOL					WriteHashesToEDPacket(CEDPacket* pPacket, BOOL bUDP, BOOL bLargeFiles) const;
+	bool					WriteHashesToEDPacket(CEDPacket* pPacket, bool bUDP, bool bLargeFiles) const;
 
 // Utilities
 public:
-	static CQuerySearchPtr	FromPacket(CPacket* pPacket, const sockaddr* pEndpoint = NULL, BOOL bGUID = FALSE);
-	static BOOL				WordMatch(const wchar_t* pszString, const wchar_t* pszFind, bool* bReject = NULL);
-	static BOOL				NumberMatch(const std::wstring& strValue, const std::wstring& strRange);
-	static BOOL				CheckOverflow(const std::wstring& sSearch);
+	static CQuerySearchPtr	FromPacket(CPacket* pPacket, const sockaddr* pEndpoint = nullptr, bool bGUID = false);
+	static bool				WordMatch(const wchar_t* pszString, const wchar_t* pszFind, bool* bReject = nullptr);
+	static bool				NumberMatch(const std::wstring& strValue, const std::wstring& strRange);
+	static bool				CheckOverflow(const std::wstring& sSearch);
 
 protected:
 	virtual ~CQuerySearch();
@@ -171,5 +171,5 @@ private:
 
 
 inline CQuerySearchPtr::CQuerySearchPtr(CQuerySearch* p2) throw() : CComObjectPtr( p2 ) {}
-inline CQuerySearch* CQuerySearchPtr::operator->() const throw() { assert( p != NULL ); return (CQuerySearch*)p; }
+inline CQuerySearch* CQuerySearchPtr::operator->() const throw() { assert( p != nullptr ); return (CQuerySearch*)p; }
 inline CQuerySearchPtr::operator CQuerySearch*() const throw() { return (CQuerySearch*)p; }

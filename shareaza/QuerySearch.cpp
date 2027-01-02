@@ -22,20 +22,20 @@
 //////////////////////////////////////////////////////////////////////
 // CQuerySearch construction
 
-CQuerySearch::CQuerySearch(BOOL bGUID) :
+CQuerySearch::CQuerySearch(bool bGUID) :
 	m_bAutostart( true ),
-	m_pSchema	( NULL ),
-	m_pXML		( NULL ),
+	m_pSchema	( nullptr ),
+	m_pXML		( nullptr ),
 	m_nMinSize	( 0 ),
 	m_nMaxSize	( SIZE_UNKNOWN ),
-	m_bWantURL	( TRUE ),
-	m_bWantDN	( TRUE ),
-	m_bWantXML	( TRUE ),
-	m_bWantCOM	( TRUE ),
-	m_bWantPFS	( TRUE ),
+	m_bWantURL	( true ),
+	m_bWantDN	( true ),
+	m_bWantXML	( true ),
+	m_bWantCOM	( true ),
+	m_bWantPFS	( true ),
 	m_bAndG1	( Settings.Gnutella1.EnableToday ),
 	m_nHops		( 0 ),
-	m_bUDP		( FALSE ),
+	m_bUDP		( false ),
 	m_nKey		( 0 ),
 	m_bFirewall	( false ),
 	m_bDynamic	( false ),
@@ -76,9 +76,9 @@ CG1Packet* CQuerySearch::ToG1Packet(uint32_t nTTL) const
 		( nTTL ? std::min( nTTL, Settings.Gnutella1.SearchTTL ) : Settings.Gnutella1.SearchTTL ),
 		m_oGUID );
 
-	BOOL bWhatsNew = FALSE;
-	BOOL bOOB = ( Settings.Gnutella1.EnableOOB && ! Network.IsFirewalled( CHECK_UDP ) );
-	BOOL bFirewall = Network.IsFirewalled( CHECK_TCP );
+	bool bWhatsNew = false;
+	bool bOOB = ( Settings.Gnutella1.EnableOOB && ! Network.IsFirewalled( CHECK_UDP ) );
+	bool bFirewall = Network.IsFirewalled( CHECK_TCP );
 
 	uint16_t nFlags = G1_QF_TAG | G1_QF_BIN_HASH | G1_QF_DYNAMIC;
 	if ( bFirewall )
@@ -113,7 +113,7 @@ CG1Packet* CQuerySearch::ToG1Packet(uint32_t nTTL) const
 	if ( strQuery.empty() && ! HasHash() )
 	{
 		// Whats New search
-		bWhatsNew = TRUE;
+		bWhatsNew = true;
 		strQuery = L"whatisnewxoxo";
 	}
 
@@ -135,32 +135,32 @@ CG1Packet* CQuerySearch::ToG1Packet(uint32_t nTTL) const
 	{
 		if ( m_oSHA1 && m_oTiger )
 		{
-			pPacket->WriteString( ( L"urn:bitprint:" + m_oSHA1.toString() + L'.' + m_oTiger.toString() ).c_str(), FALSE );
+			pPacket->WriteString( ( L"urn:bitprint:" + m_oSHA1.toString() + L'.' + m_oTiger.toString() ).c_str(), false );
 			pPacket->WriteByte( G1_PACKET_HIT_SEP );
 		}
 		else if ( m_oSHA1 )
 		{
-			pPacket->WriteString( ( L"urn:sha1:" + m_oSHA1.toString() ).c_str(), FALSE );
+			pPacket->WriteString( ( L"urn:sha1:" + m_oSHA1.toString() ).c_str(), false );
 			pPacket->WriteByte( G1_PACKET_HIT_SEP );
 		}
 		else if ( m_oTiger )
 		{
-			pPacket->WriteString( ( L"urn:ttroot:" + m_oTiger.toString() ).c_str(), FALSE );
+			pPacket->WriteString( ( L"urn:ttroot:" + m_oTiger.toString() ).c_str(), false );
 			pPacket->WriteByte( G1_PACKET_HIT_SEP );
 		}
 		if ( m_oED2K )
 		{
-			pPacket->WriteString( m_oED2K.toUrn().c_str(), FALSE );
+			pPacket->WriteString( m_oED2K.toUrn().c_str(), false );
 			pPacket->WriteByte( G1_PACKET_HIT_SEP );
 		}
 		if ( m_oMD5 )
 		{
-			pPacket->WriteString( m_oMD5.toUrn().c_str(), FALSE );
+			pPacket->WriteString( m_oMD5.toUrn().c_str(), false );
 			pPacket->WriteByte( G1_PACKET_HIT_SEP );
 		}
 		if ( m_oBTH )
 		{
-			pPacket->WriteString( m_oBTH.toUrn().c_str(), FALSE );
+			pPacket->WriteString( m_oBTH.toUrn().c_str(), false );
 			pPacket->WriteByte( G1_PACKET_HIT_SEP );
 		}
 	}
@@ -169,7 +169,7 @@ CG1Packet* CQuerySearch::ToG1Packet(uint32_t nTTL) const
 
 	if ( m_pXML )
 	{
-		pPacket->WriteString( m_pXML->ToString( TRUE ).c_str(), FALSE );
+		pPacket->WriteString( m_pXML->ToString( true ).c_str(), false );
 		pPacket->WriteByte( G1_PACKET_HIT_SEP );
 	}
 
@@ -273,7 +273,7 @@ CG1Packet* CQuerySearch::ToG1Packet(uint32_t nTTL) const
 
 CG2Packet* CQuerySearch::ToG2Packet(sockaddr* pUDP,  uint32_t nKey) const
 {
-	CG2Packet* pPacket = CG2Packet::New( G2_PACKET_QUERY, TRUE );
+	CG2Packet* pPacket = CG2Packet::New( G2_PACKET_QUERY, true );
 
 	if ( pUDP )
 	{
@@ -347,25 +347,25 @@ CG2Packet* CQuerySearch::ToG2Packet(sockaddr* pUDP,  uint32_t nKey) const
 	if ( ! HasHash() && ! m_sG2Keywords.empty() )
 	{
 		// Randomly select keywords or exact search string
-		if ( m_sSearch.empty() || GetRandomNum( FALSE, TRUE ) )
+		if ( m_sSearch.empty() || GetRandomNum( false, true ) )
 		{
 			pPacket->WritePacket( G2_PACKET_DESCRIPTIVE_NAME, pPacket->GetStringLen( m_sG2Keywords.c_str() ) );
-			pPacket->WriteString( m_sG2Keywords.c_str(), FALSE );
+			pPacket->WriteString( m_sG2Keywords.c_str(), false );
 		}
 		else
 		{
 			pPacket->WritePacket( G2_PACKET_DESCRIPTIVE_NAME, pPacket->GetStringLen( m_sSearch.c_str() ) );
-			pPacket->WriteString( m_sSearch.c_str(), FALSE );
+			pPacket->WriteString( m_sSearch.c_str(), false );
 		}
 	}
 
-	if ( m_pXML != NULL )
+	if ( m_pXML != nullptr )
 	{
 		std::wstring strXML;
 		if ( CXMLElement* pBody = m_pXML->GetFirstElement() )
 			strXML = pBody->ToString();
 		pPacket->WritePacket( G2_PACKET_METADATA, pPacket->GetStringLen( strXML.c_str() ) );
-		pPacket->WriteString( strXML.c_str(), FALSE );
+		pPacket->WriteString( strXML.c_str(), false );
 	}
 
 	if ( m_nMinSize != 0 || m_nMaxSize != SIZE_UNKNOWN )
@@ -430,15 +430,15 @@ CG2Packet* CQuerySearch::ToG2Packet(sockaddr* pUDP,  uint32_t nKey) const
 //////////////////////////////////////////////////////////////////////
 // CQuerySearch to ED2K packet
 
-CEDPacket* CQuerySearch::ToEDPacket(BOOL bUDP, uint32_t nServerFlags) const
+CEDPacket* CQuerySearch::ToEDPacket(bool bUDP, uint32_t nServerFlags) const
 {
-	BOOL bUTF8, bGetS2, bLargeFiles;
+	bool bUTF8, bGetS2, bLargeFiles;
 
-	CEDPacket* pPacket = NULL;
+	CEDPacket* pPacket = nullptr;
 
 	// 搜索对象可能尚未绑定 schema/XML（如由下载任务触发的 ED2K 找源搜索），
 	// 此时 m_pXML 为 NULL，裸解引用会导致 0xC0000005。与 ToG2Packet 保持一致。
-	std::wstring strWords = ( m_pSchema && m_pXML != NULL )
+	std::wstring strWords = ( m_pSchema && m_pXML != nullptr )
 		? m_pSchema->GetIndexedWords( m_pXML->GetFirstElement() )
 		: std::wstring();
 
@@ -518,13 +518,13 @@ CEDPacket* CQuerySearch::ToEDPacket(BOOL bUDP, uint32_t nServerFlags) const
 
 			// Size limit (max)
 			pPacket->WriteByte( 3 );
-			pPacket->WriteLongLE( (uint32_t)std::min( m_nMaxSize, (QWORD)0xFFFFFFFF ) );
+			pPacket->WriteLongLE( (uint32_t)std::min( m_nMaxSize, (uint64_t)0xFFFFFFFF ) );
 			pPacket->WriteByte( 2 );
 			pPacket->WriteShortLE( 1 );
 			pPacket->WriteByte( ED2K_FT_FILESIZE );
 		}
 
-		if ( ( m_pSchema == NULL ) || ( ! m_pSchema->m_sDonkeyType.length() ) )
+		if ( ( m_pSchema == nullptr ) || ( ! m_pSchema->m_sDonkeyType.length() ) )
 		{
 			// ed2k search without file type
 			// Name / Key Words
@@ -562,10 +562,10 @@ CEDPacket* CQuerySearch::ToEDPacket(BOOL bUDP, uint32_t nServerFlags) const
 	return pPacket;
 }
 
-BOOL CQuerySearch::WriteHashesToEDPacket(CEDPacket* pPacket, BOOL bUDP, BOOL bLargeFiles) const
+bool CQuerySearch::WriteHashesToEDPacket(CEDPacket* pPacket, bool bUDP, bool bLargeFiles) const
 {
 	std::unique_lock< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection, std::defer_lock );
-	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) ) return FALSE;
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) ) return false;
 
 	int32_t nFiles = 1; // There's one hash in the packet to begin with
 	uint64_t tNow = uv_hrtime();
@@ -580,7 +580,7 @@ BOOL CQuerySearch::WriteHashesToEDPacket(CEDPacket* pPacket, BOOL bUDP, BOOL bLa
 			 pDownload->IsTrying() &&				// Must be active
 			 pDownload->m_nSize != SIZE_UNKNOWN && ( pDownload->m_nSize < 0xFFFFFFFF || bLargeFiles ) &&		// Must have a valid size
 			 pDownload->IsCompleted() == false &&	// Must not be complete
-			 pDownload->NeedHashset() == FALSE &&	// Must have hashset
+			 pDownload->NeedHashset() == false &&	// Must have hashset
 			 validAndUnequal( pDownload->m_oED2K, m_oED2K ) )// Must not be already added to packet
 		{
 			// If a download is allowed to ask for more sources
@@ -588,11 +588,11 @@ BOOL CQuerySearch::WriteHashesToEDPacket(CEDPacket* pPacket, BOOL bUDP, BOOL bLa
 			if ( tNow > tNextQuery )
 			{
 				// If we want more sources for this file
-				uint32_t nSources = pDownload->GetSourceCount( FALSE, TRUE );
+				uint32_t nSources = pDownload->GetSourceCount( false, true );
 				if ( nSources < ( Settings.Downloads.SourcesWanted / 4u ) )
 				{
-					BOOL bFewSources = nSources < Settings.Downloads.MinSources;
-					BOOL bDataStarve = tNow > pDownload->m_tReceived + (uint64_t)Settings.Downloads.StarveTimeout * 1000000ull;
+					bool bFewSources = nSources < Settings.Downloads.MinSources;
+					bool bDataStarve = tNow > pDownload->m_tReceived + (uint64_t)Settings.Downloads.StarveTimeout * 1000000ull;
 
 					if ( ( bFewSources ) || ( bDataStarve ) || ( nFiles < 10 ) )
 					{
@@ -614,14 +614,14 @@ BOOL CQuerySearch::WriteHashesToEDPacket(CEDPacket* pPacket, BOOL bUDP, BOOL bLa
 						else
 							pDownload->m_tLastED2KLocal = tNow;
 						nFiles ++;
-						if ( nFiles >= ED2K_MAXFILESINPACKET ) return TRUE;
+						if ( nFiles >= ED2K_MAXFILESINPACKET ) return true;
 					}
 				}
 			}
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -689,7 +689,7 @@ CDCPacket* CQuerySearch::ToDCPacket() const
 		nType, 
 		(  m_oTiger ? ( L"TTH:" + m_oTiger.toString() ) : strSearch  ).c_str()  );
 
-	pPacket->WriteString( strQuery.c_str(), FALSE );
+	pPacket->WriteString( strQuery.c_str(), false );
 
 	return pPacket;
 }
@@ -697,7 +697,7 @@ CDCPacket* CQuerySearch::ToDCPacket() const
 //////////////////////////////////////////////////////////////////////
 // CQuerySearch from packet root
 
-CQuerySearchPtr CQuerySearch::FromPacket(CPacket* pPacket, const sockaddr* pEndpoint, BOOL bGUID)
+CQuerySearchPtr CQuerySearch::FromPacket(CPacket* pPacket, const sockaddr* pEndpoint, bool bGUID)
 {
 	CQuerySearchPtr pSearch = new CQuerySearch( bGUID );
 
@@ -730,7 +730,7 @@ CQuerySearchPtr CQuerySearch::FromPacket(CPacket* pPacket, const sockaddr* pEndp
 //////////////////////////////////////////////////////////////////////
 // CQuerySearch from G1 packet
 
-BOOL CQuerySearch::ReadG1Packet(CG1Packet* pPacket, const sockaddr_in* pEndpoint)
+bool CQuerySearch::ReadG1Packet(CG1Packet* pPacket, const sockaddr_in* pEndpoint)
 {
 	m_nHops = pPacket->m_nHops;
 
@@ -741,7 +741,7 @@ BOOL CQuerySearch::ReadG1Packet(CG1Packet* pPacket, const sockaddr_in* pEndpoint
 	{
 		GNUTELLAPACKET pG1;
 		if ( ! ((CG2Packet*)pPacket)->SeekToWrapped() )
-			return NULL;
+			return false;
 		pPacket->Read( &pG1, sizeof(pG1) );
 		m_oGUID = pG1.m_oGUID;
 	}
@@ -754,7 +754,7 @@ BOOL CQuerySearch::ReadG1Packet(CG1Packet* pPacket, const sockaddr_in* pEndpoint
 	if ( pPacket->GetRemaining() < 4 )
 	{
 		// Too short
-		return FALSE;
+		return false;
 	}
 
 	uint16_t nFlags = pPacket->ReadShortLE();
@@ -777,7 +777,7 @@ BOOL CQuerySearch::ReadG1Packet(CG1Packet* pPacket, const sockaddr_in* pEndpoint
 	{
 		// Overflow
 		m_bDropMe = true;
-		return TRUE;
+		return true;
 	}
 
 	while ( pPacket->GetRemaining() )
@@ -818,7 +818,7 @@ BOOL CQuerySearch::ReadG1Packet(CG1Packet* pPacket, const sockaddr_in* pEndpoint
 		m_bWhatsNew = true;
 	}
 
-	m_bAndG1 = TRUE;
+	m_bAndG1 = true;
 
 	return CheckValid( false );
 }
@@ -913,18 +913,18 @@ void CQuerySearch::ReadGGEP(CG1Packet* pPacket)
 //////////////////////////////////////////////////////////////////////
 // CQuerySearch from G2 packet
 
-BOOL CQuerySearch::ReadG2Packet(CG2Packet* pPacket, const sockaddr * pEndpoint)
+bool CQuerySearch::ReadG2Packet(CG2Packet* pPacket, const sockaddr * pEndpoint)
 {
 	if ( ! pPacket->m_bCompound )
-		return FALSE;
+		return false;
 
 	G2_PACKET nType;
 	uint32_t nLength;
 
-	m_bAndG1 = FALSE;
+	m_bAndG1 = false;
 
-	const sockaddr_in* pEndpointIPv4 = pEndpoint && pEndpoint->sa_family == AF_INET ? (sockaddr_in*) pEndpoint : NULL;
-	const sockaddr_in6* pEndpointIPv6 = pEndpoint && pEndpoint->sa_family == AF_INET6 ? (sockaddr_in6*) pEndpoint : NULL;
+	const sockaddr_in* pEndpointIPv4 = pEndpoint && pEndpoint->sa_family == AF_INET ? (sockaddr_in*) pEndpoint : nullptr;
+	const sockaddr_in6* pEndpointIPv6 = pEndpoint && pEndpoint->sa_family == AF_INET6 ? (sockaddr_in6*) pEndpoint : nullptr;
 
 	while ( pPacket->ReadPacket( nType, nLength ) )
 	{
@@ -962,7 +962,7 @@ BOOL CQuerySearch::ReadG2Packet(CG2Packet* pPacket, const sockaddr * pEndpoint)
 				m_pEndpoint.sin_addr.s_addr = pPacket->ReadLongLE();
 				m_pEndpoint.sin_port = htons( pPacket->ReadShortBE() );
 
-				if ( m_pEndpoint.sin_addr.s_addr == 0 && pEndpointIPv4 != NULL )
+				if ( m_pEndpoint.sin_addr.s_addr == 0 && pEndpointIPv4 != nullptr )
 					m_pEndpoint = *pEndpointIPv4;
 
 				m_bUDP = ! Network.IsFirewalledAddress( &m_pEndpoint.sin_addr );
@@ -986,7 +986,7 @@ BOOL CQuerySearch::ReadG2Packet(CG2Packet* pPacket, const sockaddr * pEndpoint)
 				pPacket->Read( &m_pEndpointIPv6.sin6_addr, sizeof( in6_addr ) );
 				m_pEndpointIPv6.sin6_port = htons( pPacket->ReadShortBE() );
 
-				if ( IN6_IS_ADDR_UNSPECIFIED( &m_pEndpointIPv6.sin6_addr ) && pEndpointIPv6 != NULL )
+				if ( IN6_IS_ADDR_UNSPECIFIED( &m_pEndpointIPv6.sin6_addr ) && pEndpointIPv6 != nullptr )
 					m_pEndpointIPv6 = *pEndpointIPv6;
 
 				m_bUDP = ! Network.IsFirewalledAddress( &m_pEndpointIPv6.sin6_addr );
@@ -1004,17 +1004,17 @@ BOOL CQuerySearch::ReadG2Packet(CG2Packet* pPacket, const sockaddr * pEndpoint)
 		}
 		else if ( nType == G2_PACKET_INTEREST )
 		{
-			m_bWantURL = m_bWantDN = m_bWantXML = m_bWantCOM = m_bWantPFS = FALSE;
+			m_bWantURL = m_bWantDN = m_bWantXML = m_bWantCOM = m_bWantPFS = false;
 
 			while ( nLength > 0 )
 			{
 				std::wstring str = pPacket->ReadString( nLength );
-				if      ( str == L"URL" )	m_bWantURL = TRUE;
-				else if ( str == L"DN" )		m_bWantDN = TRUE;
-				else if ( str == L"SZ" )		m_bWantDN = TRUE;	// Hack
-				else if ( str == L"MD" )		m_bWantXML = TRUE;
-				else if ( str == L"COM" )	m_bWantCOM = TRUE;
-				else if ( str == L"PFS" )	m_bWantPFS = TRUE;
+				if      ( str == L"URL" )	m_bWantURL = true;
+				else if ( str == L"DN" )		m_bWantDN = true;
+				else if ( str == L"SZ" )		m_bWantDN = true;	// Hack
+				else if ( str == L"MD" )		m_bWantXML = true;
+				else if ( str == L"COM" )	m_bWantCOM = true;
+				else if ( str == L"PFS" )	m_bWantPFS = true;
 				// TODO: Implement /QH2/H/ALT - Alternate Locations
 
 				if ( str.length() + 1 >= (int32_t)nLength )
@@ -1026,7 +1026,7 @@ BOOL CQuerySearch::ReadG2Packet(CG2Packet* pPacket, const sockaddr * pEndpoint)
 		{
 			std::wstring strURN = pPacket->ReadString( nLength );
 			if ( strURN.length() + 1 >= (int32_t)nLength )
-				return FALSE;
+				return false;
 			nLength -= strURN.length() + 1;
 
 			if ( nLength >= 20 && strURN == L"sha1" )
@@ -1065,9 +1065,9 @@ BOOL CQuerySearch::ReadG2Packet(CG2Packet* pPacket, const sockaddr * pEndpoint)
 
 			if ( m_pXML ) m_pXML->Delete();
 			m_pXML = CXMLElement::FromString( strXML.c_str() );
-			m_pSchema = NULL;
+			m_pSchema = nullptr;
 
-			if ( m_pXML != NULL )
+			if ( m_pXML != nullptr )
 			{
 				if ( CXMLAttribute *pURI = m_pXML->GetAttribute( CXMLAttribute::schemaName ) )
 				{
@@ -1075,7 +1075,7 @@ BOOL CQuerySearch::ReadG2Packet(CG2Packet* pPacket, const sockaddr * pEndpoint)
 				}
 				else if ( m_pSchema = SchemaCache.Guess( m_pXML->GetName().c_str() ) )
 				{
-					CXMLElement* pRoot = m_pSchema->Instantiate( TRUE );
+					CXMLElement* pRoot = m_pSchema->Instantiate( true );
 					pRoot->AddElement( m_pXML );
 					m_pXML = pRoot;
 				}
@@ -1097,28 +1097,28 @@ BOOL CQuerySearch::ReadG2Packet(CG2Packet* pPacket, const sockaddr * pEndpoint)
 		}
 		else if ( nType == G2_PACKET_G1 )
 		{
-			m_bAndG1 = TRUE;
+			m_bAndG1 = true;
 		}
 		else if ( nType == G2_PACKET_NAT_DESC )
 		{
-			m_bFirewall = TRUE;
+			m_bFirewall = true;
 		}
 
 		pPacket->m_nPosition = nOffset;
 	}
 
 	if ( pPacket->GetRemaining() < 16 )
-		return FALSE;
+		return false;
 
 	pPacket->Read( m_oGUID );
 
 	if ( ! m_oGUID )
-		return FALSE;
+		return false;
 
 	return CheckValid( true );
 }
 
-BOOL CQuerySearch::ReadDCPacket(CDCPacket* pPacket, const sockaddr_in* pEndpoint)
+bool CQuerySearch::ReadDCPacket(CDCPacket* pPacket, const sockaddr_in* pEndpoint)
 {
 	// Active user
 	// $Search SenderIP:SenderPort (F|T)?(F|T)?Size?Type?String|
@@ -1128,7 +1128,7 @@ BOOL CQuerySearch::ReadDCPacket(CDCPacket* pPacket, const sockaddr_in* pEndpoint
 	if ( pPacket->GetRemaining() < 24 )
 	{
 		// Too short
-		return FALSE;
+		return false;
 	}
 
 	if ( pEndpoint )
@@ -1139,32 +1139,32 @@ BOOL CQuerySearch::ReadDCPacket(CDCPacket* pPacket, const sockaddr_in* pEndpoint
 
 	char* szPort = strchr( szAddress , ':' );
 	if ( ! szPort )
-		return FALSE;
+		return false;
 	*szPort++ = 0;
 
 	char* szFlag1 = strchr( szPort, ' ' );
 	if ( ! szFlag1 )
-		return FALSE;
+		return false;
 	*szFlag1++ = 0;
 
 	char* szFlag2 = strchr( szFlag1, '?' );
 	if ( ! szFlag2 )
-		return FALSE;
+		return false;
 	*szFlag2++ = 0;
 
 	char* szSize = strchr( szFlag2, '?' );
 	if ( ! szSize )
-		return FALSE;
+		return false;
 	*szSize++ = 0;
 
 	char* szType = strchr( szSize, '?' );
 	if ( ! szType )
-		return FALSE;
+		return false;
 	*szType++ = 0;
 
 	char* szString = strchr( szType, '?' );
 	if ( ! szString )
-		return FALSE;
+		return false;
 	*szString++ = 0;
 
 	in_addr nAddress;
@@ -1173,13 +1173,13 @@ BOOL CQuerySearch::ReadDCPacket(CDCPacket* pPacket, const sockaddr_in* pEndpoint
 	if ( nAddress.s_addr == INADDR_NONE || nPort <= 0 || nPort > USHRT_MAX )
 	{
 		// Passive user request (send answer via TCP)
-		m_bUDP = FALSE;
+		m_bUDP = false;
 		m_sUserNick = UTF8Decode( szPort );
 	}
 	else
 	{
 		// Active user request (send answer via UDP)
-		m_bUDP = TRUE;
+		m_bUDP = true;
 		m_sUserNick.clear();
 		m_pEndpoint.sin_addr = nAddress;
 		m_pEndpoint.sin_port = htons( (uint16_t)nPort );
@@ -1189,13 +1189,13 @@ BOOL CQuerySearch::ReadDCPacket(CDCPacket* pPacket, const sockaddr_in* pEndpoint
 	bool bIsMaxSize = ( *szFlag2 == 'T' );
 	if ( ( ! bSizeRestriced && *szFlag1 != 'F' ) ||
 		 ( ! bIsMaxSize     && *szFlag2 != 'F' ) )
-		return FALSE;
-	QWORD nSize = 0;
+		return false;
+	uint64_t nSize = 0;
 	if ( std::sscanf( szSize, "%" SCNu64, &nSize ) != 1 )
-		return FALSE;
+		return false;
 	int32_t nType = atoi( szType );
 	if ( nType < 1 )
-		return FALSE;
+		return false;
 
 	if ( bSizeRestriced )
 	{
@@ -1215,11 +1215,11 @@ BOOL CQuerySearch::ReadDCPacket(CDCPacket* pPacket, const sockaddr_in* pEndpoint
 
 		if ( RazaStrNICmp( szString, "TTH:", 4 ) != 0 )
 			// Unknown hash prefix
-			return FALSE;
+			return false;
 
 		if ( ! m_oTiger.fromString( AnsiDecode(szString + 4).c_str() ) )
 			// Invalid TigerTree hash encoding
-			return FALSE;
+			return false;
 	}
 	else
 	{
@@ -1274,12 +1274,12 @@ CQuerySearch::CSDMap CQuerySearch::m_oSearchHistory;
 #define OVERFLOW_HISTORY	20
 #define OVERFLOW_TIMEOUT	10	// Maximum one same search per 10 seconds
 
-BOOL CQuerySearch::CheckOverflow(const std::wstring& sSearch)
+bool CQuerySearch::CheckOverflow(const std::wstring& sSearch)
 {
 	if ( sSearch.empty() )
-		return TRUE;
+		return true;
 
-	uint32_t nNow = static_cast< uint32_t >( time( NULL ) );
+	uint32_t nNow = static_cast< uint32_t >( time( nullptr ) );
 
 	if ( m_oSearchHistory.size() > OVERFLOW_HISTORY )
 	{
@@ -1303,15 +1303,15 @@ BOOL CQuerySearch::CheckOverflow(const std::wstring& sSearch)
 		{
 			// Too often
 			m_oSearchHistory[ sSearch ] = nNow;
-			return FALSE;
+			return false;
 		}
 	}
 
 	m_oSearchHistory[ sSearch ] = nNow;
-	return TRUE;
+	return true;
 }
 
-BOOL CQuerySearch::CheckValid(bool bExpression)
+bool CQuerySearch::CheckValid(bool bExpression)
 {
 	BuildWordList( bExpression );
 
@@ -1320,7 +1320,7 @@ BOOL CQuerySearch::CheckValid(bool bExpression)
 	{
 		if ( m_bWhatsNew )
 			// Invalid hashed "Whats New" search
-			return FALSE;
+			return false;
 
 		if ( m_oURNs.empty() )
 		{
@@ -1357,7 +1357,7 @@ BOOL CQuerySearch::CheckValid(bool bExpression)
 	}
 
 	if ( m_oKeywordHashList.size() )
-		return TRUE;
+		return true;
 
 	if ( ! m_oWords.empty() )
 	{
@@ -1430,22 +1430,22 @@ BOOL CQuerySearch::CheckValid(bool bExpression)
 		}
 
 		if ( nValidWords )
-			return TRUE;
+			return true;
 	}
 
 	if ( HasHash() || m_bWhatsNew )
-		return TRUE;
+		return true;
 
 #ifdef LAN_MODE
 
-	return TRUE;
+	return true;
 
 #else // LAN_MODE
 
 	m_oKeywordHashList.clear();
 	m_oWords.clear();
 
-	return FALSE;
+	return false;
 
 #endif // LAN_MODE
 }
@@ -1458,25 +1458,25 @@ std::wstring CQuerySearch::GetSearch() const
 //////////////////////////////////////////////////////////////////////
 // CQuerySearch matching
 
-BOOL CQuerySearch::Match(const wchar_t* pszFilename, const wchar_t* pszSchemaURI, const CXMLElement* pXML, const CShareazaFile* pFile) const
+bool CQuerySearch::Match(const wchar_t* pszFilename, const wchar_t* pszSchemaURI, const CXMLElement* pXML, const CShareazaFile* pFile) const
 {
 	if ( pFile->m_nSize == SIZE_UNKNOWN ||
 		 pFile->m_nSize < m_nMinSize ||
 		 pFile->m_nSize > m_nMaxSize ||
 		 ! Equals( *pFile ) )
 	{
-		return FALSE;
+		return false;
 	}
 
 	if ( Equals( *pFile ) )
 	{
-		return TRUE;
+		return true;
 	}
 
 	if ( pszSchemaURI && *pszSchemaURI )
 	{
 		if ( m_pSchema && ! m_pSchema->CheckURI( pszSchemaURI ) )
-			return FALSE;
+			return false;
 
 		if ( pXML )
 		{
@@ -1491,11 +1491,11 @@ BOOL CQuerySearch::Match(const wchar_t* pszFilename, const wchar_t* pszSchemaURI
 				{
 					// If searching in Local library return true
 					if ( ! HasHash() && ! m_oSimilarED2K )
-						return TRUE;
+						return true;
 
 					// Otherwise, only return WordMatch when negative terms are used
 					// to filter out filenames from the search window
-					BOOL bNegative = FALSE;
+					bool bNegative = false;
 					if ( m_sKeywords.length() > 1 )
 					{
 						int32_t nMinusPos = -1;
@@ -1511,17 +1511,17 @@ BOOL CQuerySearch::Match(const wchar_t* pszFilename, const wchar_t* pszSchemaURI
 							else break;
 						}
 					}
-					return bNegative ? WordMatch( pszFilename, m_sKeywords.c_str() ) : TRUE;
+					return bNegative ? WordMatch( pszFilename, m_sKeywords.c_str() ) : true;
 				}
 				else if ( bReject )
-					return FALSE;
+					return false;
 			}
 		}
 	}
 
 	// If it's a search for similar files, the text doesn't have to match
 	if ( m_oSimilarED2K )
-		return TRUE;
+		return true;
 
 	return m_sKeywords.length() && WordMatch( pszFilename, m_sKeywords.c_str() );
 }
@@ -1566,9 +1566,9 @@ TRISTATE CQuerySearch::MatchMetadata(const wchar_t* pszSchemaURI, const CXMLElem
 	return ( nCount > 0 ) ? TRI_TRUE : TRI_UNKNOWN;
 }
 
-BOOL CQuerySearch::MatchMetadataShallow(const wchar_t* pszSchemaURI, const CXMLElement* pXML, bool* bReject) const
+bool CQuerySearch::MatchMetadataShallow(const wchar_t* pszSchemaURI, const CXMLElement* pXML, bool* bReject) const
 {
-	if ( ! pXML || m_sSearch.empty() ) return FALSE;
+	if ( ! pXML || m_sSearch.empty() ) return false;
 
 	if ( CSchemaPtr pSchema = SchemaCache.Get( pszSchemaURI ) )
 	{
@@ -1577,11 +1577,11 @@ BOOL CQuerySearch::MatchMetadataShallow(const wchar_t* pszSchemaURI, const CXMLE
 
 			if ( pMember->m_bSearched )
 			{
-				std::wstring strTarget = pMember->GetValueFrom( pXML, L"", FALSE );
+				std::wstring strTarget = pMember->GetValueFrom( pXML, L"", false );
 				if ( WordMatch( strTarget.c_str(), m_sKeywords.c_str(), bReject ) )
-					return TRUE;
+					return true;
 				else if ( bReject && *bReject )
-					return FALSE;
+					return false;
 			}
 		}
 	}
@@ -1594,22 +1594,22 @@ BOOL CQuerySearch::MatchMetadataShallow(const wchar_t* pszSchemaURI, const CXMLE
 			std::wstring strTarget = pAttribute->GetValue();
 
 			if ( WordMatch( strTarget.c_str(), m_sKeywords.c_str(), bReject ) )
-				return TRUE;
+				return true;
 			else if ( bReject && *bReject )
-				return FALSE;
+				return false;
 		}
 	}
 
-	return FALSE;
+	return false;
 }
 
-BOOL CQuerySearch::WordMatch(const wchar_t* pszString, const wchar_t* pszFind, bool* bReject)
+bool CQuerySearch::WordMatch(const wchar_t* pszString, const wchar_t* pszFind, bool* bReject)
 {
 	const wchar_t* pszWord	= pszFind;
 	const wchar_t* pszPtr	= pszFind;
-	BOOL bQuote		= FALSE;
-	BOOL bNegate	= FALSE;
-	BOOL bSpace		= TRUE;
+	bool bQuote		= false;
+	bool bNegate	= false;
+	bool bSpace		= true;
 	int32_t nCount		= 0;
 
 	for ( ; *pszPtr ; pszPtr++ )
@@ -1624,12 +1624,12 @@ BOOL CQuerySearch::WordMatch(const wchar_t* pszString, const wchar_t* pszFind, b
 					{
 						if ( bReject )
 							*bReject = true;
-						return FALSE;
+						return false;
 					}
 				}
 				else
 				{
-					if ( ! StrNIStr( pszString, pszWord, pszPtr - pszWord ) ) return FALSE;
+					if ( ! StrNIStr( pszString, pszWord, pszPtr - pszWord ) ) return false;
 				}
 
 				nCount++;
@@ -1640,23 +1640,23 @@ BOOL CQuerySearch::WordMatch(const wchar_t* pszString, const wchar_t* pszFind, b
 			if ( *pszPtr == '\"' )
 			{
 				bQuote = ! bQuote;
-				bSpace = TRUE;
+				bSpace = true;
 			}
 			else if ( *pszPtr == '-' && pszPtr[1] != ' ' && bSpace && ! bQuote )
 			{
-				bNegate = TRUE;
-				bSpace = FALSE;
+				bNegate = true;
+				bSpace = false;
 			}
 			else
 			{
 				bSpace = ( *pszPtr == ' ' );
 			}
 
-			if ( bNegate && ! bQuote && *pszPtr != '-' ) bNegate = FALSE;
+			if ( bNegate && ! bQuote && *pszPtr != '-' ) bNegate = false;
 		}
 		else
 		{
-			bSpace = FALSE;
+			bSpace = false;
 		}
 	}
 
@@ -1668,12 +1668,12 @@ BOOL CQuerySearch::WordMatch(const wchar_t* pszString, const wchar_t* pszFind, b
 			{
 				if ( bReject )
 					*bReject = true;
-				return FALSE;
+				return false;
 			}
 		}
 		else
 		{
-			if ( ! StrNIStr( pszString, pszWord, pszPtr - pszWord ) ) return FALSE;
+			if ( ! StrNIStr( pszString, pszWord, pszPtr - pszWord ) ) return false;
 		}
 
 		nCount++;
@@ -1682,11 +1682,11 @@ BOOL CQuerySearch::WordMatch(const wchar_t* pszString, const wchar_t* pszFind, b
 	return nCount > 0;
 }
 
-BOOL CQuerySearch::NumberMatch(const std::wstring& strValue, const std::wstring& strRange)
+bool CQuerySearch::NumberMatch(const std::wstring& strValue, const std::wstring& strRange)
 {
 	double nValue, nMinimum, nMaximum = 0;
 
-	if ( std::swscanf( strValue.c_str(), L"%lf", &nValue ) != 1 ) return FALSE;
+	if ( std::swscanf( strValue.c_str(), L"%lf", &nValue ) != 1 ) return false;
 
 	int32_t nPos = strRange.find(  '-'  );
 
@@ -1705,7 +1705,7 @@ BOOL CQuerySearch::NumberMatch(const std::wstring& strValue, const std::wstring&
 	else
 	{
 		if ( std::swscanf( strRange.substr( 0,  nPos  ).c_str(), L"%lf", &nMinimum ) != 1 ||
-			 std::swscanf( strRange.substr( std::min( size_t(  nPos + 1  ), strRange.size() ) ).c_str(), L"%lf", &nMaximum ) != 1 ) return FALSE;
+			 std::swscanf( strRange.substr( std::min( size_t(  nPos + 1  ), strRange.size() ) ).c_str(), L"%lf", &nMaximum ) != 1 ) return false;
 		return nValue >= nMinimum && nValue <= nMaximum;
 	}
 }
@@ -1722,7 +1722,7 @@ void CQuerySearch::BuildWordList(bool bExpression, bool /* bLocal */ )
 	if ( 0 == wcsncmp( m_sSearch.c_str(), L"magnet:?", 8 ) )
 	{
 		CShareazaURL pURL;
-		if ( pURL.Parse( m_sSearch.c_str(), FALSE ) )
+		if ( pURL.Parse( m_sSearch.c_str(), false ) )
 		{
 			m_sSearch = pURL.m_sName;
 			if ( m_nMinSize == SIZE_UNKNOWN && m_nMaxSize == SIZE_UNKNOWN &&
@@ -1744,25 +1744,25 @@ void CQuerySearch::BuildWordList(bool bExpression, bool /* bLocal */ )
 	// Parse searches started from (multiple) URN string(s)
 	while ( 0 == wcsncmp( m_sSearch.c_str(), L"urn:", 4 ) )
 	{
-		BOOL bHash = FALSE;
+		bool bHash = false;
 		if ( ! m_oSHA1 )
 		{
 			if ( m_oSHA1.fromUrn( m_sSearch.c_str() ) )
-				bHash = TRUE;
+				bHash = true;
 			else
 				m_oSHA1.clear();
 		}
 		if ( ! m_oTiger )
 		{
 			if ( m_oTiger.fromUrn( m_sSearch.c_str() ) )
-				bHash = TRUE;
+				bHash = true;
 			else
 				m_oTiger.clear();
 		}
 		if ( ! m_oED2K )
 		{
 			if ( m_oED2K.fromUrn( m_sSearch.c_str() ) )
-				bHash = TRUE;
+				bHash = true;
 			else
 				m_oED2K.clear();
 		}
@@ -1770,14 +1770,14 @@ void CQuerySearch::BuildWordList(bool bExpression, bool /* bLocal */ )
 		{
 			if ( m_oBTH.fromUrn( m_sSearch.c_str() ) ||
 				 m_oBTH.fromUrn< Hashes::base16Encoding >( m_sSearch.c_str() ) )
-				bHash = TRUE;
+				bHash = true;
 			else
 				m_oBTH.clear();
 		}
 		if ( ! m_oMD5 )
 		{
 			if ( m_oMD5.fromUrn( m_sSearch.c_str() ) )
-				bHash = TRUE;
+				bHash = true;
 			else
 				m_oMD5.clear();
 		}

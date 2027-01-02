@@ -26,28 +26,28 @@ private:
 
 // Operations
 public:
-    BOOL			Request(const Hashes::Ed2kHash& oED2K);
-	virtual void	Close(const wchar_t* pszReason = NULL);
-	virtual BOOL	OnRun();
-	virtual BOOL	OnConnected();
+    bool			Request(const Hashes::Ed2kHash& oED2K);
+	virtual void	Close(const wchar_t* pszReason = nullptr);
+	virtual bool	OnRun();
+	virtual bool	OnConnected();
 	virtual void	OnDropped();
 	virtual void	OnQueueKick();
 	virtual uint32_t	GetMeasuredSpeed();
 public:
-	BOOL	OnRunEx(uint64_t tNow);
-	BOOL	OnQueueRelease(CEDPacket* pPacket);
-	BOOL	OnRequestParts(CEDPacket* pPacket);
-	BOOL	OnReask();
+	bool	OnRunEx(uint64_t tNow);
+	bool	OnQueueRelease(CEDPacket* pPacket);
+	bool	OnRequestParts(CEDPacket* pPacket);
+	bool	OnReask();
 protected:
-	void	Cleanup(BOOL bDequeue = TRUE);
-	void	Send(CEDPacket* pPacket, BOOL bRelease = TRUE);
-	BOOL	CheckRanking();		// Check the client's Q rank. Start upload or send notification if required.
-	void	AddRequest(QWORD nOffset, QWORD nLength);
-	BOOL	ServeRequests();
-	BOOL	StartNextRequest();
-	BOOL	DispatchNextChunk();
-	BOOL	CheckFinishedRequest();
+	void	Cleanup(bool bDequeue = true);
+	void	Send(CEDPacket* pPacket, bool bRelease = true);
+	bool	CheckRanking();		// Check the client's Q rank. Start upload or send notification if required.
+	void	AddRequest(uint64_t nOffset, uint64_t nLength);
+	bool	ServeRequests();
+	bool	StartNextRequest();
+	bool	DispatchNextChunk();
+	bool	CheckFinishedRequest();
 
 public:		// 64bit Large file support
-	BOOL	OnRequestParts64(CEDPacket* pPacket);
+	bool	OnRequestParts64(CEDPacket* pPacket);
 };

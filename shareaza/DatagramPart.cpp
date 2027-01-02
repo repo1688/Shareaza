@@ -10,23 +10,23 @@
 // CDatagramOut construction
 
 CDatagramOut::CDatagramOut()
-	: m_pNextHash	( NULL )
-	, m_pPrevHash	( NULL )
-	, m_pNextTime	( NULL )
-	, m_pPrevTime	( NULL )
+	: m_pNextHash	( nullptr )
+	, m_pPrevHash	( nullptr )
+	, m_pNextTime	( nullptr )
+	, m_pPrevTime	( nullptr )
 	, m_pHost		()
 	, m_pHostIPv6	()
 	, m_nSequence	( 0 )
-	, m_pBuffer		( NULL )
-	, m_pToken		( NULL )
-	, m_bCompressed ( FALSE )
+	, m_pBuffer		( nullptr )
+	, m_pToken		( nullptr )
+	, m_bCompressed ( false )
 	, m_nPacket		( 0 )
 	, m_nCount		( 0 )
 	, m_nAcked		( 0 )
-	, m_pLocked		( NULL )
+	, m_pLocked		( nullptr )
 	, m_nLocked		( 0 )
 	, m_tSent		( 0 )
-	, m_bAck		( FALSE )
+	, m_bAck		( false )
 {
 }
 
@@ -38,30 +38,30 @@ CDatagramOut::~CDatagramOut()
 //////////////////////////////////////////////////////////////////////
 // CDatagramOut create
 
-void CDatagramOut::Create(const sockaddr_in* pHost, CG2Packet* pPacket, uint16_t nSequence, CBuffer* pBuffer, BOOL bAck)
+void CDatagramOut::Create(const sockaddr_in* pHost, CG2Packet* pPacket, uint16_t nSequence, CBuffer* pBuffer, bool bAck)
 {
-	assert( m_pBuffer == NULL );
+	assert( m_pBuffer == nullptr );
 
 	m_pHost = *pHost;
 	CreateCommon( pPacket, nSequence, pBuffer, bAck );
 }
 
-void CDatagramOut::Create(const sockaddr_in6* pHost, CG2Packet* pPacket, uint16_t nSequence, CBuffer* pBuffer, BOOL bAck)
+void CDatagramOut::Create(const sockaddr_in6* pHost, CG2Packet* pPacket, uint16_t nSequence, CBuffer* pBuffer, bool bAck)
 {
-	assert( m_pBuffer == NULL );
+	assert( m_pBuffer == nullptr );
 
 	m_pHostIPv6 = *pHost;
 	CreateCommon( pPacket, nSequence, pBuffer, bAck );
 }
 
-void CDatagramOut::CreateCommon(CG2Packet* pPacket, uint16_t nSequence, CBuffer* pBuffer, BOOL bAck)
+void CDatagramOut::CreateCommon(CG2Packet* pPacket, uint16_t nSequence, CBuffer* pBuffer, bool bAck)
 {
 	m_nSequence	= nSequence;
 	m_pBuffer	= pBuffer;
 
 	pPacket->ToBuffer( m_pBuffer, false );
 
-	m_bCompressed = RazaCompression::Deflate( *m_pBuffer, TRUE );
+	m_bCompressed = RazaCompression::Deflate( *m_pBuffer, true );
 
 	m_nPacket	= Settings.Gnutella2.UdpMTU;
 	m_nCount	= (uint8_t)( ( m_pBuffer->m_nLength + m_nPacket - 1 ) / m_nPacket );
@@ -101,10 +101,10 @@ void CDatagramOut::CreateCommon(CG2Packet* pPacket, uint16_t nSequence, CBuffer*
 	//////////////////////////////////////////////////////////////////////
 // CDatagramOut fragment packet selection
 
-BOOL CDatagramOut::GetPacket(uint64_t tNow, uint8_t** ppPacket, uint32_t* pnPacket, BOOL bResend)
+bool CDatagramOut::GetPacket(uint64_t tNow, uint8_t** ppPacket, uint32_t* pnPacket, bool bResend)
 {
 	if ( ! m_pLocked )
-		return FALSE;
+		return false;
 
     int32_t nPart = 0;
 	for ( ; nPart < m_nCount ; nPart++ )
@@ -125,7 +125,7 @@ BOOL CDatagramOut::GetPacket(uint64_t tNow, uint8_t** ppPacket, uint32_t* pnPack
 	}
 
 	if ( nPart >= m_nCount )
-		return FALSE;
+		return false;
 
 	m_pLocked[ nPart ] = bResend ? tNow : 0xFFFFFFFF;
 
@@ -134,13 +134,13 @@ BOOL CDatagramOut::GetPacket(uint64_t tNow, uint8_t** ppPacket, uint32_t* pnPack
 	*ppPacket = m_pBuffer->m_pBuffer + ( nPart * nPacket );
 	*pnPacket = std::min( nPacket, m_pBuffer->m_nLength - ( nPart * nPacket ) );
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDatagramOut fragment acknowledgement
 
-BOOL CDatagramOut::Acknowledge(uint8_t nPart)
+bool CDatagramOut::Acknowledge(uint8_t nPart)
 {
 	if ( nPart > 0 && nPart <= m_nCount && m_nAcked > 0 )
 	{
@@ -148,9 +148,9 @@ BOOL CDatagramOut::Acknowledge(uint8_t nPart)
 		{
 			m_pLocked[ nPart - 1 ] = 0xFFFFFFFF;
 
-			if ( --m_nAcked == 0 ) return TRUE;
+			if ( --m_nAcked == 0 ) return true;
 		}
 	}
 
-	return FALSE;
+	return false;
 }

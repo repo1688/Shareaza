@@ -22,9 +22,9 @@ public:
 		{
 			const wchar_t szCode[5] = { (wchar_t)pszCode[0], (wchar_t)pszCode[1], (wchar_t)pszCode[2], (wchar_t)pszCode[3], 0 };
 			auto it = m_pCodeMap.find( szCode );
-			return ( it != m_pCodeMap.end() ) ? it->second : NULL;
+			return ( it != m_pCodeMap.end() ) ? it->second : nullptr;
 		}
-		return NULL;
+		return nullptr;
 	}
 
 	// Lookup 4-chars vendor code (with terminating null)
@@ -34,16 +34,16 @@ public:
 		if ( pszCode && pszCode[0] && pszCode[1] && pszCode[2] && pszCode[3] && ! pszCode[4] )
 		{
 			auto it = m_pCodeMap.find( pszCode );
-			return ( it != m_pCodeMap.end() ) ? it->second : NULL;
+			return ( it != m_pCodeMap.end() ) ? it->second : nullptr;
 		}
-		return NULL;
+		return nullptr;
 	}
 
 	// Lookup by code or by name
 	CVendorPtr		LookupByName(const wchar_t* pszName) const;
 
 	// Load data from Vendors.xml
-	BOOL			Load();
+	bool			Load();
 
 	// Is specified vendor a Shareaza-powered vendor?
 	bool			IsExtended(const wchar_t* pszCode) const;
@@ -57,7 +57,7 @@ protected:
 	CVendorMap m_pNameMap;
 
 	void			Clear();
-	BOOL			LoadFrom(const CXMLElement* pXML);
+	bool			LoadFrom(const CXMLElement* pXML);
 };
 
 
@@ -74,7 +74,7 @@ public:
 	bool		m_bExtended;		// Shareaza-powered
 
 protected:
-	BOOL		LoadFrom(const CXMLElement* pXML);
+	bool		LoadFrom(const CXMLElement* pXML);
 
 	friend class CVendorCache;
 };

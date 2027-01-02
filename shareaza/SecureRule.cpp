@@ -9,7 +9,7 @@
 //////////////////////////////////////////////////////////////////////
 // CSecureRule construction
 
-CSecureRule::CSecureRule(BOOL bCreate)
+CSecureRule::CSecureRule(bool bCreate)
 {
 	m_nType		= srAddress;
 	m_nAction	= uint8_t( Security.m_bDenyPolicy ? srAccept : srDeny );
@@ -21,15 +21,15 @@ CSecureRule::CSecureRule(BOOL bCreate)
 	m_nIPv6PrefixLen = 128;
 	m_nIP[0]	= m_nIP[1] = m_nIP[2] = m_nIP[3] = 0;
 	m_nMask[0]	= m_nMask[1] = m_nMask[2] = m_nMask[3] = 255;
-	m_pContent	= NULL;
+	m_pContent	= nullptr;
 	m_nContentLength = 0;
 
-	if ( bCreate ) ShareazaCreateGuid( &m_pGUID );
+	if ( bCreate ) ShareazaCreateGuid( &m_pGUID[ 0 ] );
 }
 
 CSecureRule::CSecureRule(const CSecureRule& pRule)
 {
-	m_pContent = NULL;
+	m_pContent = nullptr;
 	*this = pRule;
 }
 
@@ -54,7 +54,7 @@ CSecureRule& CSecureRule::Assign(const CSecureRule& pRule)
 	m_nIPv6PrefixLen = pRule.m_nIPv6PrefixLen;
 
 	delete [] m_pContent;
-	m_pContent	= pRule.m_nContentLength ? new wchar_t[ pRule.m_nContentLength ] : NULL;
+	m_pContent	= pRule.m_nContentLength ? new wchar_t[ pRule.m_nContentLength ] : nullptr;
 	m_nContentLength = pRule.m_nContentLength;
 	std::memcpy( m_pContent, pRule.m_pContent, m_nContentLength * sizeof( wchar_t ) );
 
@@ -82,9 +82,9 @@ void CSecureRule::Reset()
 //////////////////////////////////////////////////////////////////////
 // CSecureRule expiry check
 
-BOOL CSecureRule::IsExpired(uint32_t nNow, BOOL bSession) const
+bool CSecureRule::IsExpired(uint32_t nNow, bool bSession) const
 {
-	if ( m_nExpire == srIndefinite ) return FALSE;
+	if ( m_nExpire == srIndefinite ) return false;
 	if ( m_nExpire == srSession ) return bSession;
 	return m_nExpire < nNow;
 }
@@ -92,7 +92,7 @@ BOOL CSecureRule::IsExpired(uint32_t nNow, BOOL bSession) const
 //////////////////////////////////////////////////////////////////////
 // CSecureRule match
 
-BOOL CSecureRule::Match(const in6_addr* pAddress) const
+bool CSecureRule::Match(const in6_addr* pAddress) const
 {
 	if ( ( m_nType == srAddressIPv6 ) && pAddress )
 	{
@@ -109,46 +109,46 @@ BOOL CSecureRule::Match(const in6_addr* pAddress) const
 			if ( nMask )
 				return ( pAddress->s6_addr[ nIndex ] & nMask ) == m_nIPv6.s6_addr[ nIndex ];
 
-			return TRUE;
+			return true;
 		}
 	}
-	return FALSE;
+	return false;
 }
 
-BOOL CSecureRule::Match(const in_addr* pAddress) const
+bool CSecureRule::Match(const in_addr* pAddress) const
 {
 	return ( m_nType == srAddress ) && pAddress &&
 		( pAddress->s_addr & *(uint32_t*)m_nMask ) == *(uint32_t*)m_nIP;
 }
 
-BOOL CSecureRule::Match(const wchar_t* pszContent) const
+bool CSecureRule::Match(const wchar_t* pszContent) const
 {
 	if ( ( m_nType == srContentAny || m_nType == srContentAll ) && pszContent && m_pContent )
 	{
 		for ( const wchar_t* pszFilter = m_pContent ; *pszFilter ; )
 		{
-			BOOL bFound = StrIStr( pszContent, pszFilter ) != NULL;
+			bool bFound = StrIStr( pszContent, pszFilter ) != nullptr;
 
 			if ( bFound && m_nType == srContentAny )
 			{
-				return TRUE;
+				return true;
 			}
 			else if ( ! bFound && m_nType == srContentAll )
 			{
-				return FALSE;
+				return false;
 			}
 
 			pszFilter += wcslen( pszFilter ) + 1;
 		}
 
 		if ( m_nType == srContentAll )
-			return TRUE;
+			return true;
 	}
 
-	return FALSE;
+	return false;
 }
 
-BOOL CSecureRule::Match(const CShareazaFile* pFile) const
+bool CSecureRule::Match(const CShareazaFile* pFile) const
 {
 	if ( ( m_nType == srContentAny || m_nType == srContentAll ) && pFile && m_pContent )
 	{
@@ -161,12 +161,12 @@ BOOL CSecureRule::Match(const CShareazaFile* pFile) const
 				pszExt++;
 				strExtension = std::format( L"size:{}:{}",  pszExt,  pFile->m_nSize  );
 				if ( Match( strExtension.c_str() ) )
-					return TRUE;
+					return true;
 			}
 		}
 
 		if ( Match( pFile->m_sName.c_str() ) )
-			return TRUE;
+			return true;
 
 		return
 			( pFile->m_oSHA1  && Match( pFile->m_oSHA1.toUrn().c_str() ) ) ||
@@ -176,18 +176,18 @@ BOOL CSecureRule::Match(const CShareazaFile* pFile) const
 			( pFile->m_oBTH   && Match( pFile->m_oBTH.toUrn().c_str() ) );
 	}
 
-	return FALSE;
+	return false;
 }
 
-BOOL CSecureRule::Match(const CQuerySearch* pQuery, const std::wstring& strContent) const
+bool CSecureRule::Match(const CQuerySearch* pQuery, const std::wstring& strContent) const
 {
 	if ( m_nType != srContentRegExp || ! m_pContent )
-		return FALSE;
+		return false;
 
 	std::wstring strFilter = pQuery->BuildRegExp( m_pContent );
 
 	if ( strFilter.empty() )
-		return FALSE;
+		return false;
 
 	try
 	{
@@ -196,7 +196,7 @@ BOOL CSecureRule::Match(const CQuerySearch* pQuery, const std::wstring& strConte
 	}
 	catch ( ... )
 	{
-		return FALSE;
+		return false;
 	}
 }
 
@@ -257,7 +257,7 @@ void CSecureRule::SetContentWords(const std::wstring& strContent)
 	if ( m_pContent )
 	{
 		delete [] m_pContent;
-		m_pContent = NULL;
+		m_pContent = nullptr;
 		m_nContentLength = 0;
 	}
 
@@ -278,7 +278,7 @@ void CSecureRule::SetContentWords(const std::wstring& strContent)
 
 std::wstring CSecureRule::GetContentWords() const
 {
-	if ( m_pContent == NULL )
+	if ( m_pContent == nullptr )
 		return std::wstring();
 
 	if ( m_nType == srContentRegExp )
@@ -306,7 +306,7 @@ std::wstring CSecureRule::GetContentWords() const
 
 CXMLElement* CSecureRule::ToXML()
 {
-	CXMLElement* pXML = new CXMLElement( NULL, L"rule" );
+	CXMLElement* pXML = new CXMLElement( nullptr, L"rule" );
 	std::wstring strValue;
 
 	if ( m_sComment.length() )
@@ -384,19 +384,12 @@ CXMLElement* CSecureRule::ToXML()
 		pXML->AddAttribute( L"expire", strValue.c_str() );
 	}
 
-	// Format GUID directly instead of OLEAUT32!StringFromGUID2
-	const GUID& guid = reinterpret_cast< const GUID& >( m_pGUID );
-	std::wstring strGUID;
-	strGUID = std::format( L"{:08X}-{:04X}-{:04X}-{:02X}{:02X}-{:02X}{:02X}{:02X}{:02X}{:02X}{:02X}", 
-		guid.Data1,  guid.Data2,  guid.Data3, 
-		guid.Data4[0],  guid.Data4[1],  guid.Data4[2],  guid.Data4[3], 
-		guid.Data4[4],  guid.Data4[5],  guid.Data4[6],  guid.Data4[7]  );
-	pXML->AddAttribute( L"guid", strGUID.c_str() );
+	pXML->AddAttribute( L"guid", Hashes::toGuid( &m_pGUID[ 0 ] ).c_str() );
 
 	return pXML;
 }
 
-BOOL CSecureRule::FromXML(CXMLElement* pXML)
+bool CSecureRule::FromXML(CXMLElement* pXML)
 {
 	m_sComment = pXML->GetAttributeValue( L"comment" );
 
@@ -436,11 +429,11 @@ BOOL CSecureRule::FromXML(CXMLElement* pXML)
 		else if ( RazaStrICmp( strMatch.c_str(), L"regexp" ) == 0 )
 			m_nType = srContentRegExp;
 		SetContentWords( pXML->GetAttributeValue( L"content" ) );
-		if ( m_pContent == NULL ) return FALSE;
+		if ( m_pContent == nullptr ) return false;
 	}
 	else
 	{
-		return FALSE;
+		return false;
 	}
 
 	std::wstring strAction = pXML->GetAttributeValue( L"action" );
@@ -459,7 +452,7 @@ BOOL CSecureRule::FromXML(CXMLElement* pXML)
 	}
 	else
 	{
-		return FALSE;
+		return false;
 	}
 
 	std::wstring strExpire = pXML->GetAttributeValue( L"expire" );
@@ -476,24 +469,24 @@ BOOL CSecureRule::FromXML(CXMLElement* pXML)
 
 	MaskFix();
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CSecureRule Gnucelus strings
 
-BOOL CSecureRule::FromGnucleusString(std::wstring& str)
+bool CSecureRule::FromGnucleusString(std::wstring& str)
 {
 	int32_t nPos, x[4];
 
 	nPos = str.find(  ':'  );
-	if ( nPos < 1 ) return FALSE;
+	if ( nPos < 1 ) return false;
 
 	std::wstring strAddress = str.substr( 0,  nPos  );
 	str = str.substr( std::min( size_t(  nPos + 1  ), str.size() ) );
 
 	if ( std::swscanf( strAddress.c_str(), L"%d.%d.%d.%d", &x[0], &x[1], &x[2], &x[3] ) != 4 )
-		return FALSE;
+		return false;
 
 	m_nIP[0] = (uint8_t)x[0]; m_nIP[1] = (uint8_t)x[1];
 	m_nIP[2] = (uint8_t)x[2]; m_nIP[3] = (uint8_t)x[3];
@@ -505,7 +498,7 @@ BOOL CSecureRule::FromGnucleusString(std::wstring& str)
 		strAddress = strAddress.substr( std::min( size_t(  nPos + 1  ), strAddress.size() ) );
 
 		if ( std::swscanf( strAddress.c_str(), L"%d.%d.%d.%d", &x[0], &x[1], &x[2], &x[3] ) != 4 )
-			return FALSE;
+			return false;
 
 		for ( int32_t nByte = 0 ; nByte < 4 ; nByte++ )
 		{
@@ -525,7 +518,7 @@ BOOL CSecureRule::FromGnucleusString(std::wstring& str)
 
 	MaskFix();
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////

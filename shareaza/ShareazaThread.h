@@ -10,11 +10,11 @@
 	#define ALMOST_INFINITE	3000
 #endif
 
-typedef UINT (*RAZA_THREAD_PROC)(LPVOID);
+typedef uint32_t (*RAZA_THREAD_PROC)(void *);
 
-uint32_t RazaBeginThread(const char* pszName, RAZA_THREAD_PROC pfnThreadProc, LPVOID pParam,
-	int32_t nPriority = 0, UINT nStackSize = 0,
-	uint32_t dwCreateFlags = 0, void* lpSecurityAttrs = NULL, uint32_t* pnThreadID = NULL);
+uint32_t RazaBeginThread(const char* pszName, RAZA_THREAD_PROC pfnThreadProc, void * pParam,
+	int32_t nPriority = 0, uint32_t nStackSize = 0,
+	uint32_t dwCreateFlags = 0, void* lpSecurityAttrs = nullptr, uint32_t* pnThreadID = nullptr);
 void RazaDetachThread(uint32_t nThreadID);
 void RazaCloseThread(uint32_t nThreadID, uint32_t dwTimeout = ALMOST_INFINITE);
 bool RazaIsThreadAlive(uint32_t nThreadID);

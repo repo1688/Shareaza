@@ -31,9 +31,9 @@ CG2Packet::CG2PacketPool CG2Packet::POOL;
 CG2Packet::CG2Packet()
 	: CPacket		( PROTOCOL_G2 )
 	, m_nType		( G2_PACKET_NULL )
-	, m_bCompound	( FALSE )
+	, m_bCompound	( false )
 {
-	m_bBigEndian = FALSE;
+	m_bBigEndian = false;
 }
 
 CG2Packet::~CG2Packet()
@@ -48,8 +48,8 @@ void CG2Packet::Reset()
 	CPacket::Reset();
 
 	m_nType			= G2_PACKET_NULL;
-	m_bCompound		= FALSE;
-	m_bBigEndian	= FALSE;
+	m_bCompound		= false;
+	m_bBigEndian	= false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -65,8 +65,8 @@ CG2Packet* CG2Packet::New(uint8_t* pSource)
 	uint8_t nTypeLen	= ( nInput & 0x38 ) >> 3;
 	uint8_t nFlags		= ( nInput & 0x07 );
 
-	pPacket->m_bCompound	= ( nFlags & G2_FLAG_COMPOUND ) ? TRUE : FALSE;
-	pPacket->m_bBigEndian	= ( nFlags & G2_FLAG_BIG_ENDIAN ) ? TRUE : FALSE;
+	pPacket->m_bCompound	= ( nFlags & G2_FLAG_COMPOUND ) ? true : false;
+	pPacket->m_bBigEndian	= ( nFlags & G2_FLAG_BIG_ENDIAN ) ? true : false;
 
 	uint32_t nLength = 0;
 
@@ -98,7 +98,7 @@ CG2Packet* CG2Packet::New(uint8_t* pSource)
 
 CG2Packet* CG2Packet::New(G2_PACKET nType, CG1Packet* pWrap, int32_t nMinTTL)
 {
-	CG2Packet* pPacket = New( nType, FALSE );
+	CG2Packet* pPacket = New( nType, false );
 
 	GNUTELLAPACKET pHeader;
 
@@ -106,7 +106,7 @@ CG2Packet* CG2Packet::New(G2_PACKET nType, CG1Packet* pWrap, int32_t nMinTTL)
 	pHeader.m_nType		= pWrap->m_nType;
 	pHeader.m_nTTL		= std::min( pWrap->m_nTTL, uint8_t(nMinTTL) );
 	pHeader.m_nHops		= pWrap->m_nHops;
-	pHeader.m_nLength	= (LONG)pWrap->m_nLength;
+	pHeader.m_nLength	= (int32_t)pWrap->m_nLength;
 
 	pPacket->Write( &pHeader, sizeof(pHeader) );
 	pPacket->Write( pWrap->m_pBuffer, pWrap->m_nLength );
@@ -129,7 +129,7 @@ CG2Packet* CG2Packet::Clone() const
 
 void CG2Packet::WritePacket(CG2Packet* pPacket)
 {
-	if ( pPacket == NULL ) return;
+	if ( pPacket == nullptr ) return;
 	WritePacket( pPacket->m_nType, pPacket->m_nLength, pPacket->m_bCompound );
 	Write( pPacket->m_pBuffer, pPacket->m_nLength );
 }
@@ -137,7 +137,7 @@ void CG2Packet::WritePacket(CG2Packet* pPacket)
 //////////////////////////////////////////////////////////////////////
 // CG2Packet sub-packet write
 
-void CG2Packet::WritePacket(G2_PACKET nType, uint32_t nLength, BOOL bCompound)
+void CG2Packet::WritePacket(G2_PACKET nType, uint32_t nLength, bool bCompound)
 {
 	assert( G2TypeLen( nType ) > 0 && G2TypeLen( nType ) < 9 );
 	assert( nLength <= 0xFFFFFF );
@@ -177,18 +177,18 @@ void CG2Packet::WritePacket(G2_PACKET nType, uint32_t nLength, BOOL bCompound)
 
 	Write( &nType, nTypeLen + 1 );
 
-	m_bCompound = TRUE;	// This must be compound now
+	m_bCompound = true;	// This must be compound now
 }
 
 //////////////////////////////////////////////////////////////////////
 // CG2Packet sub-packet read
 
-BOOL CG2Packet::ReadPacket(G2_PACKET& nType, uint32_t& nLength, BOOL* pbCompound)
+bool CG2Packet::ReadPacket(G2_PACKET& nType, uint32_t& nLength, bool* pbCompound)
 {
-	if ( GetRemaining() == 0 ) return FALSE;
+	if ( GetRemaining() == 0 ) return false;
 
 	uint8_t nInput = ReadByte();
-	if ( nInput == 0 ) return FALSE;
+	if ( nInput == 0 ) return false;
 
 	uint8_t nLenLen	= ( nInput & 0xC0 ) >> 6;
 	uint8_t nTypeLen	= ( nInput & 0x38 ) >> 3;
@@ -224,24 +224,24 @@ BOOL CG2Packet::ReadPacket(G2_PACKET& nType, uint32_t& nLength, BOOL* pbCompound
 		if ( nFlags & G2_FLAG_COMPOUND ) SkipCompound( nLength );
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CG2Packet skip compound sub-packets
 
-BOOL CG2Packet::SkipCompound()
+bool CG2Packet::SkipCompound()
 {
 	if ( m_bCompound )
 	{
 		uint32_t nLength = m_nLength;
-		if ( ! SkipCompound( nLength ) ) return FALSE;
+		if ( ! SkipCompound( nLength ) ) return false;
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CG2Packet::SkipCompound(uint32_t& nLength, uint32_t nRemaining)
+bool CG2Packet::SkipCompound(uint32_t& nLength, uint32_t nRemaining)
 {
 	uint32_t nStart	= m_nPosition;
 	uint32_t nEnd		= m_nPosition + nLength;
@@ -281,38 +281,38 @@ BOOL CG2Packet::SkipCompound(uint32_t& nLength, uint32_t nRemaining)
 	if ( nEnd > nLength ) RazaThrowUserException();
 	nLength -= nEnd;
 
-	return nRemaining ? nLength >= nRemaining : TRUE;
+	return nRemaining ? nLength >= nRemaining : true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CG2Packet read a TO block
 
-BOOL CG2Packet::GetTo(Hashes::Guid& oGUID)
+bool CG2Packet::GetTo(Hashes::Guid& oGUID)
 {
-	if ( m_bCompound == FALSE ) return FALSE;
-	if ( GetRemaining() < 4 + 16 ) return FALSE;
+	if ( m_bCompound == false ) return false;
+	if ( GetRemaining() < 4 + 16 ) return false;
 
 	uint8_t* pTest = m_pBuffer + m_nPosition;
 
-	if ( pTest[0] != 0x48 ) return FALSE;
-	if ( pTest[1] != 0x10 ) return FALSE;
-	if ( pTest[2] != 'T' ) return FALSE;
-	if ( pTest[3] != 'O' ) return FALSE;
+	if ( pTest[0] != 0x48 ) return false;
+	if ( pTest[1] != 0x10 ) return false;
+	if ( pTest[2] != 'T' ) return false;
+	if ( pTest[3] != 'O' ) return false;
 
 	std::memcpy( &oGUID[ 0 ], pTest + 4, oGUID.byteCount );
 
-	return BOOL( oGUID.validate() );
+	return bool( oGUID.validate() );
 }
 
 //////////////////////////////////////////////////////////////////////
 // CG2Packet seek to a wrapped packet (past compound)
 
-BOOL CG2Packet::SeekToWrapped()
+bool CG2Packet::SeekToWrapped()
 {
 	m_nPosition = 0;
 
-	if ( ! SkipCompound() ) return FALSE;
-	if ( GetRemaining() < sizeof(GNUTELLAPACKET) ) return FALSE;
+	if ( ! SkipCompound() ) return false;
+	if ( GetRemaining() < sizeof(GNUTELLAPACKET) ) return false;
 
 	GNUTELLAPACKET* pHead = (GNUTELLAPACKET*)( m_pBuffer + m_nPosition );
 	return (uint32_t)GetRemaining() >= sizeof(GNUTELLAPACKET) + pHead->m_nLength;
@@ -343,9 +343,9 @@ std::wstring CG2Packet::ReadString(uint32_t nMaximum)
 	return UTF8Decode( pszInput, nLength );
 }
 
-void CG2Packet::WriteString(const wchar_t* pszString, BOOL bNull)
+void CG2Packet::WriteString(const wchar_t* pszString, bool bNull)
 {
-	if ( *pszString == NULL )
+	if ( pszString == nullptr || *pszString == 0 )
 	{
 		if ( bNull ) WriteByte( 0 );
 		return;
@@ -361,9 +361,9 @@ void CG2Packet::WriteString(const wchar_t* pszString, BOOL bNull)
 		Write( strUTF8.c_str(), strUTF8.length() );
 }
 
-void CG2Packet::WriteString(const char* pszString, BOOL bNull)
+void CG2Packet::WriteString(const char* pszString, bool bNull)
 {
-	if ( *pszString == NULL )
+	if ( pszString == nullptr || *pszString == 0 )
 	{
 		if ( bNull ) WriteByte( 0 );
 		return;
@@ -431,22 +431,22 @@ void CG2Packet::ToBuffer(CBuffer* pBuffer, bool /*bTCP*/)
 
 CG2Packet* CG2Packet::ReadBuffer(CBuffer* pBuffer)
 {
-	if ( pBuffer == NULL ) return NULL;
+	if ( pBuffer == nullptr ) return nullptr;
 
-	if ( pBuffer->m_nLength == 0 ) return NULL;
+	if ( pBuffer->m_nLength == 0 ) return nullptr;
 	uint8_t nInput = *(pBuffer->m_pBuffer);
 
 	if ( nInput == 0 )
 	{
 		pBuffer->Remove( 1 );
-		return NULL;
+		return nullptr;
 	}
 
 	uint8_t nLenLen	= ( nInput & 0xC0 ) >> 6;
 	uint8_t nTypeLen	= ( nInput & 0x38 ) >> 3;
 	uint8_t nFlags		= ( nInput & 0x07 );
 
-	if ( (uint32_t)pBuffer->m_nLength < (uint32_t)nLenLen + nTypeLen + 2 ) return NULL;
+	if ( (uint32_t)pBuffer->m_nLength < (uint32_t)nLenLen + nTypeLen + 2 ) return nullptr;
 
 	uint32_t nLength = 0;
 
@@ -468,7 +468,7 @@ CG2Packet* CG2Packet::ReadBuffer(CBuffer* pBuffer)
 	}
 
 	if ( (uint32_t)pBuffer->m_nLength < (uint32_t)nLength + nLenLen + nTypeLen + 2 )
-		return NULL;
+		return nullptr;
 
 	CG2Packet* pPacket = CG2Packet::New( pBuffer->m_pBuffer );
 	pBuffer->Remove( nLength + nLenLen + nTypeLen + 2 );
@@ -517,7 +517,7 @@ std::wstring CG2Packet::Dump(uint32_t nTotal)
 
 	G2_PACKET nType;
 	uint32_t nLength;
-	BOOL bCompound;
+	bool bCompound;
 	while ( m_nPosition < nTotal && ReadPacket( nType, nLength, &bCompound ) )
 	{
 		uint32_t nOffset = m_nPosition + nLength;
@@ -621,21 +621,21 @@ void CG2Packet::Debug(const wchar_t* pszReason) const
 //////////////////////////////////////////////////////////////////////
 // CDatagrams G2UDP packet handler
 
-BOOL CG2Packet::OnPacket(const sockaddr_in* pHost)
+bool CG2Packet::OnPacket(const sockaddr_in* pHost)
 {
 
-	SmartDump( pHost, TRUE, FALSE );
+	SmartDump( pHost, true, false );
 
-	if ( ! Settings.Gnutella2.EnableToday ) return TRUE;
+	if ( ! Settings.Gnutella2.EnableToday ) return true;
 
 	// Is it neigbour's packet or stranger's packet?
 	CNeighbour* pNeighbour = Neighbours.Get( pHost->sin_addr );
 //	CG1Neighbour* pNeighbour1 = static_cast< CG1Neighbour* >
 //		( ( pNeighbour && pNeighbour->m_nProtocol == PROTOCOL_G1 ) ? pNeighbour : NULL );
 	CG2Neighbour* pNeighbour2 = static_cast< CG2Neighbour* >
-		( ( pNeighbour && pNeighbour->m_nProtocol == PROTOCOL_G2 ) ? pNeighbour : NULL );
+		( ( pNeighbour && pNeighbour->m_nProtocol == PROTOCOL_G2 ) ? pNeighbour : nullptr );
 
-	if ( Network.RoutePacket( this ) ) return TRUE;
+	if ( Network.RoutePacket( this ) ) return true;
 
 	switch( m_nType )
 	{
@@ -656,10 +656,10 @@ BOOL CG2Packet::OnPacket(const sockaddr_in* pHost)
 		return OnQueryKeyAnswer( pHost );
 	case G2_PACKET_PING:
 		// Pass packet handling to neighbour if any
-		return pNeighbour2 ? pNeighbour2->OnPing( this, FALSE ) : OnPing( pHost );
+		return pNeighbour2 ? pNeighbour2->OnPing( this, false ) : OnPing( pHost );
 	case G2_PACKET_PONG:
 		// Pass packet handling to neighbour if any
-		return pNeighbour2 ? pNeighbour2->OnPong( this, FALSE ) : OnPong( pHost );
+		return pNeighbour2 ? pNeighbour2->OnPong( this, false ) : OnPong( pHost );
 	case G2_PACKET_PUSH:
 		return OnPush( ( sockaddr* ) pHost );
 	case G2_PACKET_CRAWL_REQ:
@@ -685,24 +685,24 @@ BOOL CG2Packet::OnPacket(const sockaddr_in* pHost)
 #endif // _DEBUG
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CG2Packet::OnPacket(const sockaddr_in6* pHost)
+bool CG2Packet::OnPacket(const sockaddr_in6* pHost)
 {
 
-	SmartDump( pHost, TRUE, FALSE );
+	SmartDump( pHost, true, false );
 
-	if ( ! Settings.Gnutella2.EnableToday ) return TRUE;
+	if ( ! Settings.Gnutella2.EnableToday ) return true;
 
 	// Is it neigbour's packet or stranger's packet?
 	CNeighbour* pNeighbour = Neighbours.Get( pHost->sin6_addr );
 //	CG1Neighbour* pNeighbour1 = static_cast< CG1Neighbour* >
 //		( ( pNeighbour && pNeighbour->m_nProtocol == PROTOCOL_G1 ) ? pNeighbour : NULL );
 	CG2Neighbour* pNeighbour2 = static_cast< CG2Neighbour* >
-		( ( pNeighbour && pNeighbour->m_nProtocol == PROTOCOL_G2 ) ? pNeighbour : NULL );
+		( ( pNeighbour && pNeighbour->m_nProtocol == PROTOCOL_G2 ) ? pNeighbour : nullptr );
 
-	if ( Network.RoutePacket( this ) ) return TRUE;
+	if ( Network.RoutePacket( this ) ) return true;
 
 	switch( m_nType )
 	{
@@ -717,10 +717,10 @@ BOOL CG2Packet::OnPacket(const sockaddr_in6* pHost)
 	case G2_PACKET_QUERY_KEY_ANS:
 	case G2_PACKET_PING:
 		// Pass packet handling to neighbour if any
-		return pNeighbour2 ? pNeighbour2->OnPing( this, FALSE ) : OnPing( pHost );
+		return pNeighbour2 ? pNeighbour2->OnPing( this, false ) : OnPing( pHost );
 	case G2_PACKET_PONG:
 		// Pass packet handling to neighbour if any
-		return pNeighbour2 ? pNeighbour2->OnPong( this, FALSE ) : OnPong( pHost );
+		return pNeighbour2 ? pNeighbour2->OnPong( this, false ) : OnPong( pHost );
 	case G2_PACKET_PUSH:
 		return OnPush( (sockaddr*) pHost );
 	case G2_PACKET_CRAWL_REQ:
@@ -740,36 +740,36 @@ BOOL CG2Packet::OnPacket(const sockaddr_in6* pHost)
 		#endif
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDatagrams PING packet handler
 
-BOOL CG2Packet::OnPing(const sockaddr_in* pHost)
+bool CG2Packet::OnPing(const sockaddr_in* pHost)
 {
 	Datagrams.Send( pHost, CG2Packet::New( G2_PACKET_PONG ) );
-	return TRUE;
+	return true;
 }
 
-BOOL CG2Packet::OnPing(const sockaddr_in6* pHost)
+bool CG2Packet::OnPing(const sockaddr_in6* pHost)
 {
 	Datagrams.Send( pHost, CG2Packet::New( G2_PACKET_PONG ) );
-	return TRUE;
+	return true;
 }
 
-BOOL CG2Packet::OnPong(const sockaddr_in* pHost)
+bool CG2Packet::OnPong(const sockaddr_in* pHost)
 {
-	if ( ! m_bCompound ) return TRUE;
+	if ( ! m_bCompound ) return true;
 
-	BOOL bRelayed = FALSE;
+	bool bRelayed = false;
 	G2_PACKET nType;
 	uint32_t nLength;
 
 	while ( ReadPacket( nType, nLength ) )
 	{
 		uint32_t nOffset = m_nPosition + nLength;
-		if ( nType == G2_PACKET_RELAY ) bRelayed = TRUE;
+		if ( nType == G2_PACKET_RELAY ) bRelayed = true;
 		m_nPosition = nOffset;
 	}
 
@@ -780,21 +780,21 @@ BOOL CG2Packet::OnPong(const sockaddr_in* pHost)
 			Datagrams.SetStable();
 	}
 			
-	return TRUE;
+	return true;
 }
 
-BOOL CG2Packet::OnPong(const sockaddr_in6* pHost)
+bool CG2Packet::OnPong(const sockaddr_in6* pHost)
 {
-	if ( ! m_bCompound ) return TRUE;
+	if ( ! m_bCompound ) return true;
 
-	BOOL bRelayed = FALSE;
+	bool bRelayed = false;
 	G2_PACKET nType;
 	uint32_t nLength;
 
 	while ( ReadPacket( nType, nLength ) )
 	{
 		uint32_t nOffset = m_nPosition + nLength;
-		if ( nType == G2_PACKET_RELAY ) bRelayed = TRUE;
+		if ( nType == G2_PACKET_RELAY ) bRelayed = true;
 		m_nPosition = nOffset;
 	}
 
@@ -805,13 +805,13 @@ BOOL CG2Packet::OnPong(const sockaddr_in6* pHost)
 			Datagrams.SetStableIPv6();
 	}
 			
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDatagrams QUERY packet handler
 
-BOOL CG2Packet::OnQuery(const sockaddr* pHost)
+bool CG2Packet::OnQuery(const sockaddr* pHost)
 {
 
 	CQuerySearchPtr pSearch = CQuerySearch::FromPacket( this, pHost );
@@ -825,12 +825,12 @@ BOOL CG2Packet::OnQuery(const sockaddr* pHost)
 			#endif
 			wprintf( L"Received a malformatted query packet from %s, ignoring.\n", HostToString( pHost ).c_str() );
 		}
-		return FALSE;
+		return false;
 	}
 
 	if ( pSearch->IsIPv6Endpoint() ? Security.IsDenied( &pSearch->m_pEndpointIPv6.sin6_addr ) : Security.IsDenied( &pSearch->m_pEndpoint.sin_addr ) )
 	{
-		return FALSE;
+		return false;
 	}
 
 	if ( pSearch->IsIPv6Endpoint() ?
@@ -843,7 +843,7 @@ BOOL CG2Packet::OnQuery(const sockaddr* pHost)
 
 		std::wstring strNode = WideFromAscii( inet_ntoa( pSearch->m_pEndpoint.sin_addr ) );
 
-		CG2Packet* pAnswer = CG2Packet::New( G2_PACKET_QUERY_KEY_ANS, TRUE );
+		CG2Packet* pAnswer = CG2Packet::New( G2_PACKET_QUERY_KEY_ANS, true );
 		pAnswer->WritePacket( G2_PACKET_QUERY_KEY, 4 );
 		pAnswer->WriteLongBE( nKey );
 
@@ -868,11 +868,11 @@ BOOL CG2Packet::OnQuery(const sockaddr* pHost)
 		}
 
 		if ( pSearch->IsIPv6Endpoint() )
-			Datagrams.Send( &pSearch->m_pEndpointIPv6, pAnswer, TRUE );
+			Datagrams.Send( &pSearch->m_pEndpointIPv6, pAnswer, true );
 		else
-			Datagrams.Send( &pSearch->m_pEndpoint, pAnswer, TRUE );
+			Datagrams.Send( &pSearch->m_pEndpoint, pAnswer, true );
 
-		return TRUE;
+		return true;
 	}
 
 	if ( ! Network.QueryRoute->Add( pSearch->m_oGUID, pSearch->IsIPv6Endpoint() ? (sockaddr*) &pSearch->m_pEndpointIPv6: (sockaddr*) &pSearch->m_pEndpoint ) )
@@ -883,21 +883,21 @@ BOOL CG2Packet::OnQuery(const sockaddr* pHost)
 		else
 			Datagrams.Send( &pSearch->m_pEndpoint, Neighbours.CreateQueryWeb( pSearch->m_oGUID, false ) );
 
-		return TRUE;
+		return true;
 	}
 
 	if ( ! Neighbours.CheckQuery( pSearch ) )
 	{
 		// Ack without hub list with retry time
 		if( pSearch->IsIPv6Endpoint() )
-			Datagrams.Send( &pSearch->m_pEndpointIPv6, Neighbours.CreateQueryWeb( pSearch->m_oGUID, false, NULL, false ) );
+			Datagrams.Send( &pSearch->m_pEndpointIPv6, Neighbours.CreateQueryWeb( pSearch->m_oGUID, false, nullptr, false ) );
 		else	
-			Datagrams.Send( &pSearch->m_pEndpoint, Neighbours.CreateQueryWeb( pSearch->m_oGUID, false, NULL, false ) );
+			Datagrams.Send( &pSearch->m_pEndpoint, Neighbours.CreateQueryWeb( pSearch->m_oGUID, false, nullptr, false ) );
 
-		return TRUE;
+		return true;
 	}
 
-	Neighbours.RouteQuery( pSearch, this, NULL, TRUE );
+	Neighbours.RouteQuery( pSearch, this, nullptr, true );
 
 	Network.OnQuerySearch( new CLocalSearch( pSearch, PROTOCOL_G2 ) );
 
@@ -907,13 +907,13 @@ BOOL CG2Packet::OnQuery(const sockaddr* pHost)
 	else
 		Datagrams.Send( &pSearch->m_pEndpoint, Neighbours.CreateQueryWeb( pSearch->m_oGUID, true ) );
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDatagrams QUERY ACK packet handler
 
-BOOL CG2Packet::OnQueryAck(const sockaddr_in* pHost)
+bool CG2Packet::OnQueryAck(const sockaddr_in* pHost)
 {
 	{
 		std::lock_guard< decltype(HostCache.Gnutella2.m_pSection) > oLock( HostCache.Gnutella2.m_pSection );
@@ -926,16 +926,16 @@ BOOL CG2Packet::OnQueryAck(const sockaddr_in* pHost)
 
 	if ( SearchManager.OnQueryAck( this, (sockaddr*) pHost, oGUID ) )
 	{
-		CNeighbour* pNeighbour = NULL;
+		CNeighbour* pNeighbour = nullptr;
 		sockaddr_in pEndpoint;
 
 		if ( Network.QueryRoute->Lookup( oGUID, &pNeighbour, &pEndpoint ) )
 		{
 			// TODO: Add a "FR" from tag
 
-			if ( pNeighbour != NULL && pNeighbour->m_nNodeType == ntLeaf )
+			if ( pNeighbour != nullptr && pNeighbour->m_nNodeType == ntLeaf )
 			{
-				pNeighbour->Send( this, FALSE, FALSE );
+				pNeighbour->Send( this, false, false );
 			}
 			else
 			{
@@ -944,23 +944,23 @@ BOOL CG2Packet::OnQueryAck(const sockaddr_in* pHost)
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDatagrams HIT packet handler
 
-BOOL CG2Packet::OnCommonHit(const sockaddr_in* pHost)
+bool CG2Packet::OnCommonHit(const sockaddr_in* pHost)
 {
 	int32_t nHops = 0;
 	CQueryHit* pHits = CQueryHit::FromG2Packet( this, &nHops );
 
-	if ( pHits == NULL )
+	if ( pHits == nullptr )
 	{
 		#ifdef _DEBUG
 			 Debug( L"Malformed Hit" );
 		#endif
-		return FALSE;
+		return false;
 	}
 
 	// The sender IP of this hit should match the Node Address contained in the packet
@@ -975,14 +975,14 @@ BOOL CG2Packet::OnCommonHit(const sockaddr_in* pHost)
 			#endif
 
 			pHits->Delete();
-			return TRUE;
+			return true;
 		}
 	}
 
 	if ( Security.IsDenied( &pHits->m_pAddress ) )
 	{
 		pHits->Delete();
-		return TRUE;
+		return true;
 	}
 
 	if ( ! pHits->m_bBogus )
@@ -999,17 +999,17 @@ BOOL CG2Packet::OnCommonHit(const sockaddr_in* pHost)
 
 	Network.OnQueryHits( pHits );
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDatagrams QUERY KEY REQUEST packet handler
 
-BOOL CG2Packet::OnQueryKeyRequest(const sockaddr_in* pHost)
+bool CG2Packet::OnQueryKeyRequest(const sockaddr_in* pHost)
 {
 	if ( ! Neighbours.IsG2Hub() )
 	{
-		return FALSE;
+		return false;
 	}
 
 	uint32_t nRequestedAddress = pHost->sin_addr.s_addr;
@@ -1039,13 +1039,13 @@ BOOL CG2Packet::OnQueryKeyRequest(const sockaddr_in* pHost)
 		}
 	}
 
-	if ( Network.IsFirewalledAddress( (in_addr*)&nRequestedAddress, TRUE ) ||
+	if ( Network.IsFirewalledAddress( (in_addr*)&nRequestedAddress, true ) ||
 		! nRequestedPort )
-		return TRUE;
+		return true;
 
 	uint32_t nKey = Network.QueryKeys->Create( nRequestedAddress );
 
-	CG2Packet* pAnswer = CG2Packet::New( G2_PACKET_QUERY_KEY_ANS, TRUE );
+	CG2Packet* pAnswer = CG2Packet::New( G2_PACKET_QUERY_KEY_ANS, true );
 
 	pAnswer->WritePacket( G2_PACKET_QUERY_KEY, 4 );
 	pAnswer->WriteLongBE( nKey );
@@ -1056,19 +1056,19 @@ BOOL CG2Packet::OnQueryKeyRequest(const sockaddr_in* pHost)
 		pAnswer->WriteLongLE( nSendingAddress );
 	}
 
-	Datagrams.Send( (in_addr*)&nRequestedAddress, nRequestedPort, pAnswer, TRUE );
+	Datagrams.Send( (in_addr*)&nRequestedAddress, nRequestedPort, pAnswer, true );
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDatagrams QUERY KEY ANSWER packet handler
 
-BOOL CG2Packet::OnQueryKeyAnswer(const sockaddr_in* pHost)
+bool CG2Packet::OnQueryKeyAnswer(const sockaddr_in* pHost)
 {
 	if ( ! m_bCompound )
 	{
-		return FALSE;
+		return false;
 	}
 
 	uint32_t nKey = 0;
@@ -1107,7 +1107,7 @@ BOOL CG2Packet::OnQueryKeyAnswer(const sockaddr_in* pHost)
 
 		CHostCacheHostPtr pCache = HostCache.Gnutella2.Add(
 			&pHost->sin_addr, htons( pHost->sin_port ) );
-		if ( pCache != NULL ) pCache->SetKey( nKey );
+		if ( pCache != nullptr ) pCache->SetKey( nKey );
 	}
 
 	if ( nAddress.s_addr != 0 && ! Network.IsSelfIP( nAddress ) )
@@ -1116,9 +1116,9 @@ BOOL CG2Packet::OnQueryKeyAnswer(const sockaddr_in* pHost)
 		{
 			uint8_t* pOut = WriteGetPointer( 11, 0 );
 
-			if ( pOut == NULL )
+			if ( pOut == nullptr )
 			{
-				return TRUE;
+				return true;
 			}
 
 			*pOut++ = 0x50;
@@ -1142,26 +1142,26 @@ BOOL CG2Packet::OnQueryKeyAnswer(const sockaddr_in* pHost)
 				*pOut++ = (uint8_t)( pHost->sin_port & 0xFF );
 			}
 
-			pNeighbour->Send( this, FALSE, FALSE );
+			pNeighbour->Send( this, false, false );
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDatagrams PUSH packet handler
 
-BOOL CG2Packet::OnPush(const sockaddr* pHost)
+bool CG2Packet::OnPush(const sockaddr* pHost)
 {
 	uint32_t nLength = GetRemaining();
 
 	if ( ! SkipCompound( nLength, 6 ) )
 	{
-		return FALSE;
+		return false;
 	}
 
-	BOOL bConnected = FALSE;
+	bool bConnected = false;
 
 	if ( nLength == 6 || nLength == 6 + 18 )
 	{
@@ -1172,7 +1172,7 @@ BOOL CG2Packet::OnPush(const sockaddr* pHost)
 			 Security.IsDenied( (in_addr*)&nAddress ) ||
 			 Network.IsFirewalledAddress( (in_addr*)&nAddress ) )
 		{
-			return TRUE;
+			return true;
 		}
 
 		bConnected = Handshakes.PushTo( (in_addr*)&nAddress, nPort );
@@ -1188,31 +1188,31 @@ BOOL CG2Packet::OnPush(const sockaddr* pHost)
 			 Security.IsDenied( &nAddress ) ||
 			 Network.IsFirewalledAddress( &nAddress ) )
 		{
-			return TRUE;
+			return true;
 		}
 
 		if ( !bConnected )
 			Handshakes.PushTo( &nAddress, nPort );
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDatagrams CRAWL packet handler
 
-BOOL CG2Packet::OnCrawlRequest(const sockaddr_in* pHost)
+bool CG2Packet::OnCrawlRequest(const sockaddr_in* pHost)
 {
 	if ( ! m_bCompound )
 	{
-		return FALSE;
+		return false;
 	}
 
-	BOOL bWantLeaves	= FALSE;
-	BOOL bWantNames		= FALSE;
-	BOOL bWantGPS		= FALSE;
-	BOOL bWantREXT		= FALSE;
-	BOOL bIsHub			= ( ! Neighbours.IsG2Leaf() ) && ( Neighbours.IsG2Hub() || Neighbours.IsG2HubCapable() );
+	bool bWantLeaves	= false;
+	bool bWantNames		= false;
+	bool bWantGPS		= false;
+	bool bWantREXT		= false;
+	bool bIsHub			= ( ! Neighbours.IsG2Leaf() ) && ( Neighbours.IsG2Hub() || Neighbours.IsG2HubCapable() );
 
 	G2_PACKET nType;
 	uint32_t nLength;
@@ -1223,25 +1223,25 @@ BOOL CG2Packet::OnCrawlRequest(const sockaddr_in* pHost)
 
 		if ( nType == G2_PACKET_CRAWL_RLEAF )
 		{
-			bWantLeaves = TRUE;
+			bWantLeaves = true;
 		}
 		else if ( nType == G2_PACKET_CRAWL_RNAME )
 		{
-			bWantNames = TRUE;
+			bWantNames = true;
 		}
 		else if ( nType == G2_PACKET_CRAWL_RGPS )
 		{
-			bWantGPS = TRUE;
+			bWantGPS = true;
 		}
 		else if ( nType == G2_PACKET_CRAWL_REXT )
 		{
-			bWantREXT = TRUE;
+			bWantREXT = true;
 		}
 
 		m_nPosition = nNext;
 	}
 
-	CG2Packet* pPacket = CG2Packet::New( G2_PACKET_CRAWL_ANS, TRUE );
+	CG2Packet* pPacket = CG2Packet::New( G2_PACKET_CRAWL_ANS, true );
 
 	std::wstring strNick;
 	uint32_t nGPS = 0;
@@ -1264,7 +1264,7 @@ BOOL CG2Packet::OnCrawlRequest(const sockaddr_in* pHost)
 			( nGPS ? 5 + 4 : 0 ) + (vendorCode.length() ? pPacket->GetStringLen( vendorCode.c_str() ) + 3 : 0 ) +
 		(currentVersion.length() ? pPacket->GetStringLen( currentVersion.c_str() ) + 4 : 0 ) +
 		(bIsHub ? 5 : 6),
-		TRUE );
+		true );
 
 	pPacket->WritePacket( G2_PACKET_NODE_ADDRESS, 6 );
 	pPacket->WriteLongLE( Network.m_pHost.sin_addr.s_addr );
@@ -1276,17 +1276,17 @@ BOOL CG2Packet::OnCrawlRequest(const sockaddr_in* pHost)
 	if ( strNick.length() )
 	{
 		pPacket->WritePacket( G2_PACKET_NAME, pPacket->GetStringLen( strNick.c_str() ) );
-		pPacket->WriteString( strNick.c_str(), FALSE );
+		pPacket->WriteString( strNick.c_str(), false );
 	}
 	if ( vendorCode.length() )
 	{
 		pPacket->WritePacket( G2_PACKET_VENDOR, pPacket->GetStringLen( vendorCode.c_str() ) );
-		pPacket->WriteString( vendorCode.c_str(), FALSE );
+		pPacket->WriteString( vendorCode.c_str(), false );
 	}
 	if ( currentVersion.length() )
 	{
 		pPacket->WritePacket( G2_PACKET_VERSION, pPacket->GetStringLen( currentVersion.c_str() ) );
-		pPacket->WriteString( currentVersion.c_str(), FALSE );
+		pPacket->WriteString( currentVersion.c_str(), false );
 	}
 
 	if ( bIsHub )
@@ -1329,7 +1329,7 @@ BOOL CG2Packet::OnCrawlRequest(const sockaddr_in* pHost)
 		if ( pNeighbour->m_nProtocol == PROTOCOL_G2 &&
 			 pNeighbour->m_nNodeType != ntLeaf )
 		{
-			pPacket->WritePacket( G2_PACKET_NEIGHBOUR_HUB, 16 + nExtraLen, TRUE );
+			pPacket->WritePacket( G2_PACKET_NEIGHBOUR_HUB, 16 + nExtraLen, true );
 
 			pPacket->WritePacket( G2_PACKET_NODE_ADDRESS, 6 );
 			pPacket->WriteLongLE( pNeighbour->m_pHost.sin_addr.s_addr );
@@ -1340,7 +1340,7 @@ BOOL CG2Packet::OnCrawlRequest(const sockaddr_in* pHost)
 		}
 		else if ( pNeighbour->m_nNodeType == ntLeaf && bWantLeaves )
 		{
-			pPacket->WritePacket( G2_PACKET_NEIGHBOUR_LEAF, 10 + nExtraLen, TRUE );
+			pPacket->WritePacket( G2_PACKET_NEIGHBOUR_LEAF, 10 + nExtraLen, true );
 
 			pPacket->WritePacket( G2_PACKET_NODE_ADDRESS, 6 );
 			pPacket->WriteLongLE( pNeighbour->m_pHost.sin_addr.s_addr );
@@ -1356,7 +1356,7 @@ BOOL CG2Packet::OnCrawlRequest(const sockaddr_in* pHost)
 			if ( strNick.length() )
 			{
 				pPacket->WritePacket( G2_PACKET_NAME, pPacket->GetStringLen( strNick.c_str() ) );
-				pPacket->WriteString( strNick.c_str(), FALSE );
+				pPacket->WriteString( strNick.c_str(), false );
 			}
 
 			if ( nGPS )
@@ -1369,16 +1369,16 @@ BOOL CG2Packet::OnCrawlRequest(const sockaddr_in* pHost)
 
 	Datagrams.Send( pHost, pPacket );
 
-	return TRUE;
+	return true;
 }
 
-BOOL CG2Packet::OnCrawlAnswer(const sockaddr_in* pHost)
+bool CG2Packet::OnCrawlAnswer(const sockaddr_in* pHost)
 {
 	CrawlSession.OnCrawl( pHost, this );
-	return TRUE;
+	return true;
 }
 
-BOOL CG2Packet::OnDiscovery(const sockaddr_in* pHost)
+bool CG2Packet::OnDiscovery(const sockaddr_in* pHost)
 {
 	if ( CG2Packet* pKHL = CG2Neighbour::CreateKHLPacket() )
 	{
@@ -1388,57 +1388,57 @@ BOOL CG2Packet::OnDiscovery(const sockaddr_in* pHost)
 			   Neighbours.IsG2HubCapable( HostCache.Gnutella2.IsEmpty() ) ) &&
 			   Network.IsListening() )
 		{
-			pKHL->WritePacket( G2_PACKET_CACHED_HUB, 18, TRUE );		// 4
+			pKHL->WritePacket( G2_PACKET_CACHED_HUB, 18, true );		// 4
 			pKHL->WritePacket( G2_PACKET_VENDOR, 4 );					// 3
-			pKHL->WriteString( VENDOR_CODE, FALSE );					// 4
+			pKHL->WriteString( VENDOR_CODE, false );					// 4
 			pKHL->WriteByte( 0 );										// 1
 			pKHL->WriteLongLE( Network.m_pHost.sin_addr.s_addr );	// 4
 			pKHL->WriteShortBE( htons( Network.m_pHost.sin_port ) );	// 2
-			pKHL->WriteLongBE( static_cast< uint32_t >( time( NULL ) ) );	// 4
+			pKHL->WriteLongBE( static_cast< uint32_t >( time( nullptr ) ) );	// 4
 		}
 
 		pKHL->WritePacket( G2_PACKET_YOURIP, 4 );
 		pKHL->WriteLongLE( pHost->sin_addr.s_addr );				// 4
 
-		Datagrams.Send( pHost, pKHL, TRUE, 0, FALSE );
+		Datagrams.Send( pHost, pKHL, true, 0, false );
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CG2Packet::OnKHL(const sockaddr_in* pHost)
+bool CG2Packet::OnKHL(const sockaddr_in* pHost)
 {
 	return CG2Neighbour::ParseKHLPacket( this, (sockaddr*) pHost );
 }
 
 // KHLA - KHL(Known Hub List) Answer, go over G2 UDP packet more like Gnutella2 version of UDPHC
 // Better put cache as security to prevent attack, such as flooding cache with invalid host addresses.
-BOOL CG2Packet::OnKHLA(const sockaddr_in* pHost)
+bool CG2Packet::OnKHLA(const sockaddr_in* pHost)
 {
 	if ( ! m_bCompound )
 	{
-		return FALSE; // if it is not Compound packet, it is basically malformed packet
+		return false; // if it is not Compound packet, it is basically malformed packet
 	}
 
 	CDiscoveryService * pService = DiscoveryServices.GetByAddress(
 		&(pHost->sin_addr) , ntohs(pHost->sin_port), CDiscoveryService::dsGnutella2UDPKHL );
 
-	if (	pService == NULL &&
-		(	Network.IsFirewalledAddress( &pHost->sin_addr, TRUE ) ||
+	if (	pService == nullptr &&
+		(	Network.IsFirewalledAddress( &pHost->sin_addr, true ) ||
 			Network.IsReserved( &pHost->sin_addr ) ||
 			Security.IsDenied( &pHost->sin_addr ) )
 		)
 	{
-		return FALSE;
+		return false;
 	}
 
 	G2_PACKET nType, nInner;
 	uint32_t nLength, nInnerLength;
-	LONG tAdjust = 0;
-	BOOL bCompound;
+	int32_t tAdjust = 0;
+	bool bCompound;
 	int32_t nCount = 0;
 
-	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
+	uint32_t tNow = static_cast< uint32_t >( time( nullptr ) );
 
 	while ( ReadPacket( nType, nLength, &bCompound ) )
 	{
@@ -1505,7 +1505,7 @@ BOOL CG2Packet::OnKHLA(const sockaddr_in* pHost)
 			CHostCacheHostPtr pCached = HostCache.Gnutella2.Add(
 				(in_addr*)&nAddress, nPort, &pHost->sin_addr, tSeen, strVendor.c_str() );
 
-			if ( pCached != NULL )
+			if ( pCached != nullptr )
 			{
 				nCount++;
 			}
@@ -1513,7 +1513,7 @@ BOOL CG2Packet::OnKHLA(const sockaddr_in* pHost)
 		}
 		else if ( nType == G2_PACKET_TIMESTAMP && nLength >= 4 )
 		{
-			tAdjust = (LONG)tNow - (LONG)ReadLongBE();
+			tAdjust = (int32_t)tNow - (int32_t)ReadLongBE();
 		}
 		else if ( nType == G2_PACKET_YOURIP && nLength >= 4 )
 		{
@@ -1525,26 +1525,26 @@ BOOL CG2Packet::OnKHLA(const sockaddr_in* pHost)
 		m_nPosition = nNext;
 	}
 
-	if ( pService != NULL )
+	if ( pService != nullptr )
 	{
 		pService->OnSuccess();
 		pService->m_nHosts = nCount;
 	}
 
-	return TRUE;
+	return true;
 }
 
 // KHLR - KHL(Known Hub List) request, go over UDP packet more like UDPHC for G1.
-BOOL CG2Packet::OnKHLR(const sockaddr_in* pHost)
+bool CG2Packet::OnKHLR(const sockaddr_in* pHost)
 {
 	if ( Security.IsDenied( &pHost->sin_addr ) ||
-		Network.IsFirewalledAddress( &pHost->sin_addr, TRUE ) ||
+		Network.IsFirewalledAddress( &pHost->sin_addr, true ) ||
 		Network.IsReserved( &pHost->sin_addr ) )
 	{
-		return FALSE;
+		return false;
 	}
 
-	CG2Packet* pKHLA = CG2Packet::New( G2_PACKET_KHL_ANS, TRUE );
+	CG2Packet* pKHLA = CG2Packet::New( G2_PACKET_KHL_ANS, true );
 
 	//	DWORD nBase = m_nPosition;
 
@@ -1559,7 +1559,7 @@ BOOL CG2Packet::OnKHLR(const sockaddr_in* pHost)
 		{
 			if ( pNeighbour->m_pVendor && pNeighbour->m_pVendor->m_sCode.length() == 4 )
 			{
-				pKHLA->WritePacket( G2_PACKET_NEIGHBOUR_HUB, 16 + 6, TRUE );// 4
+				pKHLA->WritePacket( G2_PACKET_NEIGHBOUR_HUB, 16 + 6, true );// 4
 				pKHLA->WritePacket( G2_PACKET_HUB_STATUS, 4 );				// 4
 				pKHLA->WriteShortBE( (uint16_t)pNeighbour->m_nLeafCount );		// 2
 				pKHLA->WriteShortBE( (uint16_t)pNeighbour->m_nLeafLimit );		// 2
@@ -1568,7 +1568,7 @@ BOOL CG2Packet::OnKHLR(const sockaddr_in* pHost)
 			}
 			else
 			{
-				pKHLA->WritePacket( G2_PACKET_NEIGHBOUR_HUB, 9 + 6, TRUE );	// 4
+				pKHLA->WritePacket( G2_PACKET_NEIGHBOUR_HUB, 9 + 6, true );	// 4
 				pKHLA->WritePacket( G2_PACKET_HUB_STATUS, 4 );				// 4
 				pKHLA->WriteShortBE( (uint16_t)pNeighbour->m_nLeafCount );		// 2
 				pKHLA->WriteShortBE( (uint16_t)pNeighbour->m_nLeafLimit );		// 2
@@ -1581,7 +1581,7 @@ BOOL CG2Packet::OnKHLR(const sockaddr_in* pHost)
 	}
 
 	int32_t nCount = Settings.Gnutella2.KHLHubCount;
-	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
+	uint32_t tNow = static_cast< uint32_t >( time( nullptr ) );
 
 	pKHLA->WritePacket( G2_PACKET_TIMESTAMP, 4 );
 	pKHLA->WriteLongBE( tNow );
@@ -1595,12 +1595,12 @@ BOOL CG2Packet::OnKHLR(const sockaddr_in* pHost)
 			CHostCacheHostPtr pCachedHost = (*i);
 
 			if ( pCachedHost->CanQuote( tNow ) &&
-				Neighbours.Get( pCachedHost->m_pAddress ) == NULL &&
+				Neighbours.Get( pCachedHost->m_pAddress ) == nullptr &&
 				! Network.IsSelfIP( pCachedHost->m_pAddress ) &&
 				Network.IsValidAddressFor( &pHost->sin_addr , &pCachedHost->m_pAddress ) )
 			{
 
-				BOOL bCompound = ( pCachedHost->m_pVendor && pCachedHost->m_pVendor->m_sCode.length() > 0 );
+				bool bCompound = ( pCachedHost->m_pVendor && pCachedHost->m_pVendor->m_sCode.length() > 0 );
 				CG2Packet* pCHPacket = CG2Packet::New( G2_PACKET_CACHED_HUB, bCompound );
 
 				if ( bCompound )
@@ -1625,5 +1625,5 @@ BOOL CG2Packet::OnKHLR(const sockaddr_in* pHost)
 
 	Datagrams.Send( pHost, pKHLA );
 
-	return TRUE;
+	return true;
 }

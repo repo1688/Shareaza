@@ -32,15 +32,15 @@ uint32_t GetCurrentTimeInSeconds() {
 CDownload::CDownload() :
 	m_nSerID		( Downloads.GetFreeSID() )
 ,	m_bExpanded		( Settings.Downloads.AutoExpand )
-,	m_bSelected		( FALSE )
+,	m_bSelected		( false )
 ,	m_tCompleted	( 0 )
 ,	m_tAdded		( GetCurrentTimeInSeconds() )
 ,	m_nRunCookie	( 0 )
 ,	m_nGroupCookie	( 0 )
 
-,	m_bTempPaused	( FALSE )
-,	m_bPaused		( FALSE )
-,	m_bBoosted		( FALSE )
+,	m_bTempPaused	( false )
+,	m_bPaused		( false )
+,	m_bBoosted		( false )
 ,	m_bShared		( Settings.Uploads.SharePartials )
 ,	m_bComplete		( false )
 ,	m_tSaved		( 0 )
@@ -108,7 +108,7 @@ void CDownload::Copy()
 	m_pTask.Copy();
 }
 
-void CDownload::MergeFile(std::list< std::wstring >* pFiles, BOOL bValidation, const Fragments::List* pGaps)
+void CDownload::MergeFile(std::list< std::wstring >* pFiles, bool bValidation, const Fragments::List* pGaps)
 {
 	m_pTask.MergeFile( pFiles, bValidation, pGaps );
 }
@@ -116,15 +116,15 @@ void CDownload::MergeFile(std::list< std::wstring >* pFiles, BOOL bValidation, c
 //////////////////////////////////////////////////////////////////////
 // CDownload control : pause
 
-void CDownload::Pause(BOOL bRealPause)
+void CDownload::Pause(bool bRealPause)
 {
 	if ( m_bComplete || m_bPaused )
 		return;
 
-	m_bTempPaused = TRUE;
+	m_bTempPaused = true;
 
 	if ( bRealPause )
-		m_bPaused = TRUE;
+		m_bPaused = true;
 
 	StopTrying();
 
@@ -153,10 +153,10 @@ void CDownload::Resume()
 		}
 	}
 
-	m_bPaused				= FALSE;
-	m_bTempPaused			= FALSE;
+	m_bPaused				= false;
+	m_bTempPaused			= false;
 	m_tReceived				= uv_hrtime();
-	m_bTorrentTrackerError	= FALSE;
+	m_bTorrentTrackerError	= false;
 
 	// Try again
 	ClearFileError();
@@ -181,9 +181,9 @@ void CDownload::Remove()
 
 	if ( ! m_sPath.empty() )
 	{
-		DeleteFileEx( ( m_sPath + L".png" ).c_str(), FALSE, FALSE, TRUE );
-		DeleteFileEx( ( m_sPath + L".sav" ).c_str(), FALSE, FALSE, TRUE );
-		DeleteFileEx( m_sPath.c_str(), FALSE, FALSE, TRUE );
+		DeleteFileEx( ( m_sPath + L".png" ).c_str(), false, false, true );
+		DeleteFileEx( ( m_sPath + L".sav" ).c_str(), false, false, true );
+		DeleteFileEx( m_sPath.c_str(), false, false, true );
 		m_sPath.clear();
 	}
 
@@ -202,7 +202,7 @@ void CDownload::Boost()
 		pTransfer->Boost();
 	}
 
-	m_bBoosted = TRUE;
+	m_bBoosted = true;
 	SetModified();
 }
 
@@ -242,7 +242,7 @@ void CDownload::StartTrying()
 	if ( IsTrying() || IsPaused() || ( IsCompleted() && !IsSeeding() ) )
 		return;
 
-	if ( !Network.IsConnected() && !Network.Connect( TRUE ) )
+	if ( !Network.IsConnected() && !Network.Connect( true ) )
 		return;
 
 	m_tBegan = uv_hrtime();
@@ -255,7 +255,7 @@ void CDownload::StartTrying()
 		SetStartFrom();
 }
 
-QWORD CDownload::GetRealSpeed()
+uint64_t CDownload::GetRealSpeed()
 {
 	uint64_t tTime = uv_hrtime() - m_tBegan;
 	if ( tTime > 0 )
@@ -263,21 +263,21 @@ QWORD CDownload::GetRealSpeed()
 	return 0;
 }
 
-void CDownload::SetStartFrom(QWORD nStartFrom)
+void CDownload::SetStartFrom(uint64_t nStartFrom)
 {
 	m_nStartFrom = nStartFrom;
 	m_tStartFromSet = uv_hrtime();
 }
 
-QWORD CDownload::GetNonRandomEnd(bool bForce)
+uint64_t CDownload::GetNonRandomEnd(bool bForce)
 {
 	if ( m_nBitrate < 8 )
 		return 0;
 
-	if ( m_nBitrate == ~(QWORD)0 )
+	if ( m_nBitrate == ~(uint64_t)0 )
 		return this->m_nSize;
 
-	QWORD nByterate = ( m_nBitrate / 8 );
+	uint64_t nByterate = ( m_nBitrate / 8 );
 
 	if ( Settings.Downloads.MediaBuffer && m_tStartFromSet > 0 &&
 		( GetRealSpeed() > nByterate || GetAverageSpeed() > nByterate || bForce ) )
@@ -451,7 +451,7 @@ void CDownload::OnRun()
 		if ( GetFileError() != 0  )
 		{
 			// File or disk errors
-			Pause( FALSE );
+			Pause( false );
 		}
 		else if ( IsMoving() )
 		{
@@ -504,7 +504,7 @@ void CDownload::OnRun()
 			{
 				// Mark as collapsed to get correct heights when dragging files
 				if ( ! Settings.General.DebugBTSources && m_bExpanded )
-					m_bExpanded = FALSE;
+					m_bExpanded = false;
 
 				// Seeding downloads skip StartTransfersIfNeeded, so still give
 				// reg.xml <PreConnect> peers a chance to connect for uploading.
@@ -619,22 +619,22 @@ void CDownload::OnMoved()
 		if ( IsFullyVerified() )
 		{
 			// Set to FALSE to prevent sending 'stop' announce to tracker
-			m_bTorrentRequested = FALSE;
+			m_bTorrentRequested = false;
 			StopTrying();
 
 			// Send 'completed' announce to tracker
 			SendCompleted();
 
 			// This torrent is now seeding
-			m_bSeeding = TRUE;
+			m_bSeeding = true;
 			m_bVerify = TRI_TRUE;
-			m_bTorrentStarted = TRUE;
-			m_bTorrentRequested = TRUE;
+			m_bTorrentStarted = true;
+			m_bTorrentRequested = true;
 		}
 		else // Something wrong (?), since we moved the torrent
 		{
 			// Explicitly set to TRUE to send stop announce to tracker
-			m_bTorrentRequested = TRUE;
+			m_bTorrentRequested = true;
 			StopTrying();
 		}
 	}
@@ -642,9 +642,9 @@ void CDownload::OnMoved()
 		StopTrying();
 
 	assert( ! m_sPath.empty() );
-	DeleteFileEx( ( m_sPath + L".png" ).c_str(), FALSE, FALSE, TRUE );
-	DeleteFileEx( ( m_sPath + L".sav" ).c_str(), FALSE, FALSE, TRUE );
-	DeleteFileEx( m_sPath.c_str(), FALSE, FALSE, TRUE );
+	DeleteFileEx( ( m_sPath + L".png" ).c_str(), false, false, true );
+	DeleteFileEx( ( m_sPath + L".sav" ).c_str(), false, false, true );
+	DeleteFileEx( m_sPath.c_str(), false, false, true );
 	m_sPath.clear();
 
 	// Download finalized, tracker notified, set flags that we completed
@@ -655,27 +655,27 @@ void CDownload::OnMoved()
 //////////////////////////////////////////////////////////////////////
 // CDownload open the file
 
-BOOL CDownload::OpenDownload()
+bool CDownload::OpenDownload()
 {
 	if ( m_sName.empty() )
 		// Download has no name yet, postponing
-		return TRUE;
+		return true;
 
 	if ( IsFileOpen() )
 		// Already opened
-		return TRUE;
+		return true;
 
 	SetModified();
 
 	if ( IsTorrent() && ! ( m_oSHA1 || m_oTiger || m_oED2K || m_oMD5 ) )
 	{
 		if ( Open( m_pTorrent ) )
-			return TRUE;
+			return true;
 	}
 	else
 	{
 		if ( Open( this ) )
-			return TRUE;
+			return true;
 	}
 
 	if ( m_nSize != SIZE_UNKNOWN && ! Downloads.IsSpaceAvailable( m_nSize, Downloads.dlPathIncomplete ) )
@@ -686,13 +686,13 @@ BOOL CDownload::OpenDownload()
 
 	}
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownload prepare file
 
-BOOL CDownload::PrepareFile()
+bool CDownload::PrepareFile()
 {
 	return OpenDownload() && IsRemaining();
 }
@@ -703,30 +703,30 @@ BOOL CDownload::PrepareFile()
 //////////////////////////////////////////////////////////////////////
 // CDownload load and save
 
-BOOL CDownload::Load(const wchar_t* pszName)
+bool CDownload::Load(const wchar_t* pszName)
 {
 	assert( m_sPath.empty() );
 	m_sPath = pszName;
 
-	BOOL bSuccess = FALSE;
+	bool bSuccess = false;
 
 	int32_t nResult = LoadFile( m_sPath.c_str() );
 	if ( nResult == 1 )
-		bSuccess = TRUE;
+		bSuccess = true;
 	else if ( nResult < 0 )
-		return FALSE;
+		return false;
 
 	if ( ! bSuccess )
 	{
 		nResult = LoadFile( ( m_sPath + L".sav" ).c_str() );
 		if ( nResult == 1 )
 		{
-			bSuccess = TRUE;
+			bSuccess = true;
 			Save();
 		}
 		else if ( nResult < 0 )
 		{
-			return FALSE;
+			return false;
 		}
 	}
 
@@ -741,13 +741,13 @@ int32_t CDownload::LoadFile(const wchar_t* pszPath)
 	if ( RazaPathFileExists( pszPath ) )
 	{
 		tinyxml2::XMLDocument* pDoc = LoadXMLDocument( pszPath );
-		if ( pDoc != NULL )
+		if ( pDoc != nullptr )
 		{
 			bool bLoaded = false;
 			try
 			{
 				const tinyxml2::XMLElement* pRoot = pDoc->RootElement();
-				if ( pRoot != NULL && strcmp( pRoot->Name(), "download" ) == 0 )
+				if ( pRoot != nullptr && strcmp( pRoot->Name(), "download" ) == 0 )
 					bLoaded = FromXML( pRoot );
 			}
 			catch ( const CRazaException& )
@@ -756,7 +756,7 @@ int32_t CDownload::LoadFile(const wchar_t* pszPath)
 		}
 
 			delete pDoc;
-		pDoc = NULL;
+		pDoc = nullptr;
 
 			if ( bLoaded )
 				return 1;
@@ -770,7 +770,7 @@ int32_t CDownload::LoadFile(const wchar_t* pszPath)
 	return 0;
 }
 
-BOOL CDownload::Save(BOOL bFlush)
+bool CDownload::Save(bool bFlush)
 {
 	std::unique_lock< decltype(Transfers.m_pSection) > pTransfersLock( Transfers.m_pSection );
 
@@ -784,12 +784,12 @@ BOOL CDownload::Save(BOOL bFlush)
 	m_tSaved = uv_hrtime();
 
 	if ( m_bComplete && !m_bSeeding )
-		return TRUE;
+		return true;
 
 	if ( m_bSeeding && !Settings.BitTorrent.AutoSeed )
-		return TRUE;
+		return true;
 
-	DeleteFileEx( ( m_sPath + L".sav" ).c_str(), FALSE, FALSE, FALSE );
+	DeleteFileEx( ( m_sPath + L".sav" ).c_str(), false, false, false );
 
 	tinyxml2::XMLDocument oDoc;
 	oDoc.Clear();
@@ -804,8 +804,8 @@ BOOL CDownload::Save(BOOL bFlush)
 	}
 	catch ( const CRazaException& )
 	{
-		DeleteFileEx( ( m_sPath + L".sav" ).c_str(), FALSE, FALSE, FALSE );
-		return FALSE;
+		DeleteFileEx( ( m_sPath + L".sav" ).c_str(), false, false, false );
+		return false;
 	}
 
 	const std::wstring strSav = m_sPath + L".sav";
@@ -815,23 +815,23 @@ BOOL CDownload::Save(BOOL bFlush)
 
 	if ( ! SaveXMLDocument( oDoc, strSav ) || ! RazaPathFileExists( strSav.c_str() ) )
 	{
-		DeleteFileEx( ( m_sPath + L".sav" ).c_str(), FALSE, FALSE, FALSE );
-		return FALSE;
+		DeleteFileEx( ( m_sPath + L".sav" ).c_str(), false, false, false );
+		return false;
 	}
 
-	BOOL bSuccess;
+	bool bSuccess;
 	{ uv_fs_t oFs20 = {}; bSuccess = ( uv_fs_rename( nullptr, &oFs20, RazaUtf16ToUtf8( strSav.c_str() ).c_str(), RazaUtf16ToUtf8( ( m_sPath ).c_str() ).c_str(), nullptr ) == 0 ); uv_fs_req_cleanup( &oFs20 ); }
 
 	if ( ! bSuccess )
-		DeleteFileEx( ( m_sPath + L".sav" ).c_str(), FALSE, FALSE, FALSE );
+		DeleteFileEx( ( m_sPath + L".sav" ).c_str(), false, false, false );
 
 	return bSuccess;
 }
 
-BOOL CDownload::OnVerify(const CLibraryFile* pFile, TRISTATE bVerified)
+bool CDownload::OnVerify(const CLibraryFile* pFile, TRISTATE bVerified)
 {
 	if ( ! CDownloadWithExtras::OnVerify( pFile, bVerified ) )
-		return FALSE;
+		return false;
 
 	if ( bVerified != TRI_FALSE && ( ! IsTorrent() || IsSingleFileTorrent() ) )
 	{
@@ -848,25 +848,25 @@ BOOL CDownload::OnVerify(const CLibraryFile* pFile, TRISTATE bVerified)
 		const std::wstring strExt = RazaPathFindExtension( pFile->GetPath().c_str() );
 		if ( RazaStrICmp( strExt.c_str(), L".torrent" ) == 0 )
 		{
-			theApp.OpenTorrent( pFile->GetPath().c_str(), TRUE );
+			theApp.OpenTorrent( pFile->GetPath().c_str(), true );
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownload serialize
 
-BOOL CDownload::Enqueue(int32_t nIndex, std::unique_lock< std::recursive_timed_mutex >* pLock)
+bool CDownload::Enqueue(int32_t nIndex, std::unique_lock< std::recursive_timed_mutex >* pLock)
 {
 	(void)( nIndex );
 	(void)( pLock );
 
-	return TRUE;
+	return true;
 }
 
-bool CDownload::Resize(QWORD nNewSize)
+bool CDownload::Resize(uint64_t nNewSize)
 {
 	if ( m_nSize == nNewSize )
 		return false;
@@ -896,10 +896,10 @@ void CDownload::ToXML(tinyxml2::XMLElement* pNode)
 {
 	CDownloadWithExtras::ToXML( pNode );
 
-	(pNode)->SetAttribute( "expanded", m_bExpanded != FALSE );
-	(pNode)->SetAttribute( "paused", m_bPaused != FALSE );
-	(pNode)->SetAttribute( "boosted", m_bBoosted != FALSE );
-	(pNode)->SetAttribute( "shared", m_bShared != FALSE );
+	(pNode)->SetAttribute( "expanded", m_bExpanded != false );
+	(pNode)->SetAttribute( "paused", m_bPaused != false );
+	(pNode)->SetAttribute( "boosted", m_bBoosted != false );
+	(pNode)->SetAttribute( "shared", m_bShared != false );
 	(pNode)->SetAttribute( "serialId", (uint32_t)m_nSerID );
 	(pNode)->SetAttribute( "added", (uint32_t)m_tAdded );
 	{ std::string strVal = Conv::Utf8( m_sTargetFolder ); if ( !strVal.empty() ) (pNode)->SetAttribute( "targetFolder", strVal.c_str() ); };
@@ -910,11 +910,11 @@ bool CDownload::FromXML(const tinyxml2::XMLElement* pNode)
 	if ( ! CDownloadWithExtras::FromXML( pNode ) )
 		return false;
 
-	m_bExpanded = (pNode)->BoolAttribute( "expanded", false ) ? TRUE : FALSE;
-	m_bPaused = (pNode)->BoolAttribute( "paused", false ) ? TRUE : FALSE;
+	m_bExpanded = (pNode)->BoolAttribute( "expanded", false ) ? true : false;
+	m_bPaused = (pNode)->BoolAttribute( "paused", false ) ? true : false;
 	m_bTempPaused = m_bPaused;
-	m_bBoosted = (pNode)->BoolAttribute( "boosted", false ) ? TRUE : FALSE;
-	m_bShared = (pNode)->BoolAttribute( "shared", false ) ? TRUE : FALSE;
+	m_bBoosted = (pNode)->BoolAttribute( "boosted", false ) ? true : false;
+	m_bShared = (pNode)->BoolAttribute( "shared", false ) ? true : false;
 	m_nSerID = (uint32_t)(pNode)->UnsignedAttribute( "serialId" );
 
 	DownloadGroups.Link( this );

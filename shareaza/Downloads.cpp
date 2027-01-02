@@ -47,7 +47,7 @@ const std::list< CDownload* >& CDownloads::GetList() const
 	return m_pList;
 }
 
-BOOL CDownloads::Check(CDownload* pDownload) const
+bool CDownloads::Check(CDownload* pDownload) const
 {
 	return std::find( m_pList.begin(), m_pList.end(), pDownload ) != m_pList.end();
 }
@@ -55,12 +55,12 @@ BOOL CDownloads::Check(CDownload* pDownload) const
 //////////////////////////////////////////////////////////////////////
 // CDownloads add an empty download (privileged)
 
-CDownload* CDownloads::Add(BOOL bAddToHead)
+CDownload* CDownloads::Add(bool bAddToHead)
 {
 	CDownload* pDownload = new CDownload();
 	if ( ! pDownload )
 		// Out of memory
-		return NULL;
+		return nullptr;
 
 	if ( bAddToHead )
 		m_pList.push_front( pDownload );
@@ -73,34 +73,34 @@ CDownload* CDownloads::Add(BOOL bAddToHead)
 //////////////////////////////////////////////////////////////////////
 // CDownloads add download from a hit or from a file
 
-CDownload* CDownloads::Add(CQueryHit* pHit, BOOL bAddToHead)
+CDownload* CDownloads::Add(CQueryHit* pHit, bool bAddToHead)
 {
 	std::unique_lock< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
-	CDownload* pDownload = NULL;
-	BOOL bNew = TRUE;
+	CDownload* pDownload = nullptr;
+	bool bNew = true;
 
-	if ( pDownload == NULL && pHit->m_oSHA1 )
+	if ( pDownload == nullptr && pHit->m_oSHA1 )
 		pDownload = FindBySHA1( pHit->m_oSHA1 );
-	if ( pDownload == NULL && pHit->m_oTiger )
+	if ( pDownload == nullptr && pHit->m_oTiger )
 		pDownload = FindByTiger( pHit->m_oTiger );
-	if ( pDownload == NULL && pHit->m_oED2K )
+	if ( pDownload == nullptr && pHit->m_oED2K )
 		pDownload = FindByED2K( pHit->m_oED2K );
-	if ( pDownload == NULL && pHit->m_oBTH )
+	if ( pDownload == nullptr && pHit->m_oBTH )
 		pDownload = FindByBTH( pHit->m_oBTH );
-	if ( pDownload == NULL && pHit->m_oMD5 )
+	if ( pDownload == nullptr && pHit->m_oMD5 )
 		pDownload = FindByMD5( pHit->m_oMD5 );
 
-	if ( pDownload != NULL && ! pDownload->IsSeeding() )
+	if ( pDownload != nullptr && ! pDownload->IsSeeding() )
 	{
 
-		bNew = FALSE;
+		bNew = false;
 	}
 	else
 	{
 		pDownload = Add( bAddToHead );
 		if ( ! pDownload )
-			return NULL;
+			return nullptr;
 	}
 
 	pDownload->AddSourceHit( pHit, bNew );
@@ -115,7 +115,7 @@ CDownload* CDownloads::Add(CQueryHit* pHit, BOOL bAddToHead)
 		if ( pDownload->m_oMD5 ) pDownload->m_bMD5Trusted = true;
 	}
 
-	pHit->m_bDownload = TRUE;
+	pHit->m_bDownload = true;
 
 	DownloadGroups.Link( pDownload );
 	Transfers.StartThread();
@@ -126,34 +126,34 @@ CDownload* CDownloads::Add(CQueryHit* pHit, BOOL bAddToHead)
 	return pDownload;
 }
 
-CDownload* CDownloads::Add(CMatchFile* pFile, BOOL bAddToHead)
+CDownload* CDownloads::Add(CMatchFile* pFile, bool bAddToHead)
 {
 	std::unique_lock< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
-	CDownload* pDownload = NULL;
-	BOOL bNew = TRUE;
+	CDownload* pDownload = nullptr;
+	bool bNew = true;
 
-	if ( pDownload == NULL && pFile->m_oSHA1 )
+	if ( pDownload == nullptr && pFile->m_oSHA1 )
 		pDownload = FindBySHA1( pFile->m_oSHA1 );
-	if ( pDownload == NULL && pFile->m_oTiger )
+	if ( pDownload == nullptr && pFile->m_oTiger )
 		pDownload = FindByTiger( pFile->m_oTiger );
-	if ( pDownload == NULL && pFile->m_oED2K )
+	if ( pDownload == nullptr && pFile->m_oED2K )
 		pDownload = FindByED2K( pFile->m_oED2K );
-	if ( pDownload == NULL && pFile->m_oBTH )
+	if ( pDownload == nullptr && pFile->m_oBTH )
 		pDownload = FindByBTH( pFile->m_oBTH );
-	if ( pDownload == NULL && pFile->m_oMD5 )
+	if ( pDownload == nullptr && pFile->m_oMD5 )
 		pDownload = FindByMD5( pFile->m_oMD5 );
 
 	if ( pDownload )
 	{
 
-		bNew = FALSE;
+		bNew = false;
 	}
 	else
 	{
 		pDownload = Add( bAddToHead );
 		if ( ! pDownload )
-			return NULL;
+			return nullptr;
 	}
 
 	pDownload->AddSourceHit( pFile, bNew );
@@ -168,7 +168,7 @@ CDownload* CDownloads::Add(CMatchFile* pFile, BOOL bAddToHead)
 		if ( pDownload->m_oMD5 ) pDownload->m_bMD5Trusted = true;
 	}
 
-	pFile->m_bDownload = TRUE;
+	pFile->m_bDownload = true;
 
 	DownloadGroups.Link( pDownload );
 	Transfers.StartThread();
@@ -182,40 +182,40 @@ CDownload* CDownloads::Add(CMatchFile* pFile, BOOL bAddToHead)
 //////////////////////////////////////////////////////////////////////
 // CDownloads add download from a URL
 
-CDownload* CDownloads::Add(const CShareazaURL& oURL, BOOL bAddToHead, const wchar_t* pszTargetFolder)
+CDownload* CDownloads::Add(const CShareazaURL& oURL, bool bAddToHead, const wchar_t* pszTargetFolder)
 {
 	if ( oURL.m_nAction != CShareazaURL::uriDownload &&
-		 oURL.m_nAction != CShareazaURL::uriSource ) return NULL;
+		 oURL.m_nAction != CShareazaURL::uriSource ) return nullptr;
 
 	std::unique_lock< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
-	CDownload* pDownload = NULL;
-	BOOL bNew = TRUE;
+	CDownload* pDownload = nullptr;
+	bool bNew = true;
 
-	if ( pDownload == NULL && oURL.m_oSHA1 )
+	if ( pDownload == nullptr && oURL.m_oSHA1 )
 		pDownload = FindBySHA1( oURL.m_oSHA1 );
-	if ( pDownload == NULL && oURL.m_oTiger )
+	if ( pDownload == nullptr && oURL.m_oTiger )
 		pDownload = FindByTiger( oURL.m_oTiger );
-	if ( pDownload == NULL && oURL.m_oED2K )
+	if ( pDownload == nullptr && oURL.m_oED2K )
 		pDownload = FindByED2K( oURL.m_oED2K );
-	if ( pDownload == NULL && oURL.m_oBTH )
+	if ( pDownload == nullptr && oURL.m_oBTH )
 		pDownload = FindByBTH( oURL.m_oBTH );
-	if ( pDownload == NULL && oURL.m_oMD5 )
+	if ( pDownload == nullptr && oURL.m_oMD5 )
 		pDownload = FindByMD5( oURL.m_oMD5 );
 
 	if ( pDownload )
 	{
 
-		bNew = FALSE;
+		bNew = false;
 	}
 	else
 	{
 		pDownload = Add( bAddToHead );
 		if ( ! pDownload )
-			return NULL;
+			return nullptr;
 	}
 
-	if ( pszTargetFolder != NULL && *pszTargetFolder )
+	if ( pszTargetFolder != nullptr && *pszTargetFolder )
 		pDownload->m_sTargetFolder = pszTargetFolder;
 
 	pDownload->AddSourceHit( oURL, bNew );
@@ -278,12 +278,12 @@ void CDownloads::CloseTransfers()
 //////////////////////////////////////////////////////////////////////
 // CDownloads list access
 
-INT_PTR CDownloads::GetCount(BOOL bActiveOnly) const
+intptr_t CDownloads::GetCount(bool bActiveOnly) const
 {
 	if ( ! bActiveOnly )
 		return m_pList.size();
 
-	INT_PTR nCount = 0;
+	intptr_t nCount = 0;
 
 	std::lock_guard< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
@@ -336,7 +336,7 @@ uint32_t CDownloads::GetConnectingTransferCount(uint32_t nLimit) const
 	{
 		const CDownload* pDownload = *it++;
 
-		nCount += pDownload->GetTransferCount( dtsConnecting, NULL, nLimit > 0 ? nLimit - nCount: 0 );
+		nCount += pDownload->GetTransferCount( dtsConnecting, nullptr, nLimit > 0 ? nLimit - nCount: 0 );
 
 		if ( nLimit > 0 && nLimit <= nCount )
 			break;
@@ -356,15 +356,15 @@ void CDownloads::Remove(CDownload* pDownload)
 //////////////////////////////////////////////////////////////////////
 // CDownloads find by pointer or hash
 
-BOOL CDownloads::Check(CDownloadSource* pSource) const
+bool CDownloads::Check(CDownloadSource* pSource) const
 {
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
 		if ( (*it++)->CheckSource( pSource ) )
-			return TRUE;
+			return true;
 	}
 
-	return FALSE;
+	return false;
 }
 
 CDownload* CDownloads::FindBySDName(const std::wstring& sSDName) const
@@ -375,7 +375,7 @@ CDownload* CDownloads::FindBySDName(const std::wstring& sSDName) const
 		if ( RazaStrICmp( sSDName.c_str(), RazaPathFindFileName( pDownload->m_sPath.c_str() ) ) == 0 )
 			return pDownload;
 	}
-	return NULL;
+	return nullptr;
 }
 
 CDownload* CDownloads::FindByPath(const std::wstring& sPath) const
@@ -386,10 +386,10 @@ CDownload* CDownloads::FindByPath(const std::wstring& sPath) const
 		if ( pDownload->FindByPath( sPath ) )
 			return pDownload;
 	}
-	return NULL;
+	return nullptr;
 }
 
-CDownload* CDownloads::FindByURN(const wchar_t* pszURN, BOOL bSharedOnly) const
+CDownload* CDownloads::FindByURN(const wchar_t* pszURN, bool bSharedOnly) const
 {
 	CDownload* pDownload;
 	Hashes::TigerHash oTiger;
@@ -400,33 +400,33 @@ CDownload* CDownloads::FindByURN(const wchar_t* pszURN, BOOL bSharedOnly) const
 
 	if ( oSHA1.fromUrn( pszURN ) )
 	{
-		if ( ( pDownload = FindBySHA1( oSHA1, bSharedOnly ) ) != NULL ) return pDownload;
+		if ( ( pDownload = FindBySHA1( oSHA1, bSharedOnly ) ) != nullptr ) return pDownload;
 	}
 
 	if ( oTiger.fromUrn( pszURN ) )
 	{
-		if ( ( pDownload = FindByTiger( oTiger, bSharedOnly ) ) != NULL ) return pDownload;
+		if ( ( pDownload = FindByTiger( oTiger, bSharedOnly ) ) != nullptr ) return pDownload;
 	}
 
 	if ( oED2K.fromUrn( pszURN ) )
 	{
-		if ( ( pDownload = FindByED2K( oED2K, bSharedOnly ) ) != NULL ) return pDownload;
+		if ( ( pDownload = FindByED2K( oED2K, bSharedOnly ) ) != nullptr ) return pDownload;
 	}
 
 	if ( oBTH.fromUrn( pszURN ) || oBTH.fromUrn< Hashes::base16Encoding >( pszURN ) )
 	{
-		if ( ( pDownload = FindByBTH( oBTH, bSharedOnly ) ) != NULL ) return pDownload;
+		if ( ( pDownload = FindByBTH( oBTH, bSharedOnly ) ) != nullptr ) return pDownload;
 	}
 
 	if ( oMD5.fromUrn( pszURN ) )
 	{
-		if ( ( pDownload = FindByMD5( oMD5, bSharedOnly ) ) != NULL ) return pDownload;
+		if ( ( pDownload = FindByMD5( oMD5, bSharedOnly ) ) != nullptr ) return pDownload;
 	}
 
-	return NULL;
+	return nullptr;
 }
 
-CDownload* CDownloads::FindBySHA1(const Hashes::Sha1Hash& oSHA1, BOOL bSharedOnly) const
+CDownload* CDownloads::FindBySHA1(const Hashes::Sha1Hash& oSHA1, bool bSharedOnly) const
 {
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
@@ -438,10 +438,10 @@ CDownload* CDownloads::FindBySHA1(const Hashes::Sha1Hash& oSHA1, BOOL bSharedOnl
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
-CDownload* CDownloads::FindByTiger(const Hashes::TigerHash& oTiger, BOOL bSharedOnly) const
+CDownload* CDownloads::FindByTiger(const Hashes::TigerHash& oTiger, bool bSharedOnly) const
 {
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
@@ -453,10 +453,10 @@ CDownload* CDownloads::FindByTiger(const Hashes::TigerHash& oTiger, BOOL bShared
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
-CDownload* CDownloads::FindByED2K(const Hashes::Ed2kHash& oED2K, BOOL bSharedOnly) const
+CDownload* CDownloads::FindByED2K(const Hashes::Ed2kHash& oED2K, bool bSharedOnly) const
 {
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
@@ -469,10 +469,10 @@ CDownload* CDownloads::FindByED2K(const Hashes::Ed2kHash& oED2K, BOOL bSharedOnl
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
-CDownload* CDownloads::FindByBTH(const Hashes::BtHash& oBTH, BOOL bSharedOnly) const
+CDownload* CDownloads::FindByBTH(const Hashes::BtHash& oBTH, bool bSharedOnly) const
 {
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
@@ -484,10 +484,10 @@ CDownload* CDownloads::FindByBTH(const Hashes::BtHash& oBTH, BOOL bSharedOnly) c
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
-CDownload* CDownloads::FindByMD5(const Hashes::Md5Hash& oMD5, BOOL bSharedOnly) const
+CDownload* CDownloads::FindByMD5(const Hashes::Md5Hash& oMD5, bool bSharedOnly) const
 {
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
@@ -499,7 +499,7 @@ CDownload* CDownloads::FindByMD5(const Hashes::Md5Hash& oMD5, BOOL bSharedOnly) 
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -513,7 +513,7 @@ CDownload* CDownloads::FindBySID(uint32_t nSerID) const
 		if ( pDownload->m_nSerID == nSerID ) return pDownload;
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 uint32_t CDownloads::GetFreeSID()
@@ -534,24 +534,24 @@ uint32_t CDownloads::GetFreeSID()
 //////////////////////////////////////////////////////////////////////
 // CDownloads ordering
 
-BOOL CDownloads::Move(CDownload* pDownload, int32_t nDelta)
+bool CDownloads::Move(CDownload* pDownload, int32_t nDelta)
 {
 	std::lock_guard< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	auto itMe = std::find( m_pList.begin(), m_pList.end(), pDownload );
-	if ( itMe == m_pList.end() ) return FALSE;
+	if ( itMe == m_pList.end() ) return false;
 
 	auto itOther = itMe;
 
 	if ( nDelta == -1 )
 	{
-		if ( itMe == m_pList.begin() ) return FALSE;
+		if ( itMe == m_pList.begin() ) return false;
 		--itOther;
 	}
 	else if ( nDelta == 1 )
 	{
 		++itOther;
-		if ( itOther == m_pList.end() ) return FALSE;
+		if ( itOther == m_pList.end() ) return false;
 	}
 	else if ( nDelta < -1 )
 		itOther = m_pList.begin();
@@ -566,20 +566,20 @@ BOOL CDownloads::Move(CDownload* pDownload, int32_t nDelta)
 
 	DownloadGroups.IncBaseCookie();
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDownloads::Reorder(CDownload* pDownload, CDownload* pBefore)
+bool CDownloads::Reorder(CDownload* pDownload, CDownload* pBefore)
 {
 	std::lock_guard< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	auto it1 = std::find( m_pList.begin(), m_pList.end(), pDownload );
-	if ( it1 == m_pList.end() ) return FALSE;
+	if ( it1 == m_pList.end() ) return false;
 
-	if ( pBefore != NULL )
+	if ( pBefore != nullptr )
 	{
 		auto it2 = std::find( m_pList.begin(), m_pList.end(), pBefore );
-		if ( it2 == m_pList.end() || it1 == it2 ) return FALSE;
+		if ( it2 == m_pList.end() || it1 == it2 ) return false;
 		m_pList.erase( it1 );
 		m_pList.insert( it2, pDownload );
 	}
@@ -591,17 +591,17 @@ BOOL CDownloads::Reorder(CDownload* pDownload, CDownload* pBefore)
 
 	DownloadGroups.IncBaseCookie();
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloads find amount downloaded from a user
 
-QWORD CDownloads::GetAmountDownloadedFrom(in_addr* pAddress)
+uint64_t CDownloads::GetAmountDownloadedFrom(in_addr* pAddress)
 {
-	QWORD nTotal = 0;
+	uint64_t nTotal = 0;
 
-	if ( pAddress == NULL ) return 0;
+	if ( pAddress == nullptr ) return 0;
 
 	std::lock_guard< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
@@ -659,7 +659,7 @@ bool CDownloads::AllowMoreTransfers(in_addr* pAddress, bool bFirstAttempt) const
 	if ( ! oLock.try_lock_for( std::chrono::milliseconds(100) ) )
 		return false;
 
-	if ( pAddress == NULL || bFirstAttempt )
+	if ( pAddress == nullptr || bFirstAttempt )
 	{
 		if ( Settings.Downloads.MaxTransfers == 0 )
 			return false;
@@ -693,9 +693,9 @@ void CDownloads::SetPerHostLimit(in_addr* pAddress, uint32_t nLimit)
 //////////////////////////////////////////////////////////////////////
 // CDownloads disk space helper
 
-BOOL CDownloads::IsSpaceAvailable(QWORD nVolume, int32_t nPath)
+bool CDownloads::IsSpaceAvailable(uint64_t nVolume, int32_t nPath)
 {
-	QWORD nMargin = 10485760;
+	uint64_t nMargin = 10485760;
 
 	uint64_t nFree = 0;
 
@@ -703,17 +703,17 @@ BOOL CDownloads::IsSpaceAvailable(QWORD nVolume, int32_t nPath)
 		&& RazaGetDiskFreeSpace( Settings.Downloads.IncompletePath.c_str(), nFree ) )
 	{
 		if ( nFree < nVolume + nMargin )
-			return FALSE;
+			return false;
 	}
 
 	if ( ( !nPath || nPath == dlPathComplete )
 		&& RazaGetDiskFreeSpace( Settings.Downloads.CompletePath.c_str(), nFree ) )
 	{
 		if ( nFree < nVolume + nMargin )
-			return FALSE;
+			return false;
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -736,7 +736,7 @@ void CDownloads::OnRun()
 		// Just run the downloads, don't bother re-calculating bandwidth
 		++m_nRunCookie;
 
-		QWORD nComplete = 0, nTotal = 0;
+		uint64_t nComplete = 0, nTotal = 0;
 		for ( auto it = m_pList.begin(); it != m_pList.end(); )
 		{
 			CDownload* pDownload = *it++;
@@ -774,7 +774,7 @@ void CDownloads::OnRun()
 			Settings.Bandwidth.Downloads : 0xffffffffu ),
 			(uint32_t)std::min( nInSpeedBytes, (uint64_t)0xffffffffu ) );
 		uint32_t nBandwidthAvailableED2K = 0;
-		BOOL bDonkeyRatioActive		= FALSE;
+		bool bDonkeyRatioActive		= false;
 
 		{	// Lock transfers section
 			std::list< CDownloadTransfer* > pTransfersToLimit;
@@ -840,7 +840,7 @@ void CDownloads::OnRun()
 				nBandwidthAvailableED2K = std::max( UploadQueues.GetMinimumDonkeyBandwidth(), UploadQueues.GetCurrentDonkeyBandwidth() );
 				if ( nBandwidthAvailableED2K < 10240 )
 				{
-					bDonkeyRatioActive = TRUE;
+					bDonkeyRatioActive = true;
 					// ED2K 3:1 ratio if you aren't uploading at 10KB/s
 					nBandwidthAvailableED2K *= 3;
 				}
@@ -915,7 +915,7 @@ void CDownloads::OnRun()
 		if ( nBandwidthAvailableED2K != 0 && ( nTotalBandwidthED2K * 1.1 ) >= nBandwidthAvailableED2K )
 			m_tBandwidthAtMaxED2K = tNow;
 
-		DownloadGroups.Save( FALSE );
+		DownloadGroups.Save( false );
 	}
 }
 
@@ -941,37 +941,37 @@ bool CDownloads::OnQueryHits(const CQueryHit* pHits)
 //////////////////////////////////////////////////////////////////////
 // CDownloads push handler
 
-BOOL CDownloads::OnPush(const Hashes::Guid& oGUID, CConnection* pConnection)
+bool CDownloads::OnPush(const Hashes::Guid& oGUID, CConnection* pConnection)
 {
 	std::unique_lock< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection, std::defer_lock );
-	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) ) return FALSE;
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) ) return false;
 
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
 		CDownload* pDownload = *it++;
-		if ( pDownload->OnAcceptPush( oGUID, pConnection ) ) return TRUE;
+		if ( pDownload->OnAcceptPush( oGUID, pConnection ) ) return true;
 	}
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloads eDonkey2000 callback handler
 
-BOOL CDownloads::OnDonkeyCallback(CEDClient* pClient, CDownloadSource* pExcept)
+bool CDownloads::OnDonkeyCallback(CEDClient* pClient, CDownloadSource* pExcept)
 {
 	std::unique_lock< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection, std::defer_lock );
-	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) ) return FALSE;
+	if ( ! pLock.try_lock_for( std::chrono::milliseconds(250) ) ) return false;
 
-	if ( m_bClosing ) return FALSE;
+	if ( m_bClosing ) return false;
 
 	for ( auto it = m_pList.begin(); it != m_pList.end(); )
 	{
 		CDownload* pDownload = *it++;
-		if ( pDownload->OnDonkeyCallback( pClient, pExcept ) ) return TRUE;
+		if ( pDownload->OnDonkeyCallback( pClient, pExcept ) ) return true;
 	}
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1019,7 +1019,7 @@ void CDownloads::Load()
 			Load( strRootPath + sName );
 	}
 
-	Save( FALSE );
+	Save( false );
 	DownloadGroups.Load();
 	Transfers.StartThread();
 }
@@ -1033,11 +1033,11 @@ CDownload* CDownloads::Load(const std::wstring& strPath)
 		{
 			if ( ! Settings.BitTorrent.AutoSeed )
 			{
-				DeleteFileEx( strPath.c_str(), FALSE, TRUE, TRUE );
-				DeleteFileEx( ( strPath + L".sav" ).c_str(), FALSE, FALSE, TRUE );
-				DeleteFileEx( ( strPath + L".png" ).c_str(), FALSE, FALSE, TRUE );
+				DeleteFileEx( strPath.c_str(), false, true, true );
+				DeleteFileEx( ( strPath + L".sav" ).c_str(), false, false, true );
+				DeleteFileEx( ( strPath + L".png" ).c_str(), false, false, true );
 				delete pDownload;
-				return NULL;
+				return nullptr;
 			}
 			pDownload->m_bComplete = true;
 			pDownload->m_bVerify = TRI_TRUE;
@@ -1047,15 +1047,15 @@ CDownload* CDownloads::Load(const std::wstring& strPath)
 	}
 	else
 	{
-		DeleteFileEx( strPath.c_str(), FALSE, TRUE, TRUE );
-		DeleteFileEx( ( strPath + L".sav" ).c_str(), FALSE, FALSE, TRUE );
-		DeleteFileEx( ( strPath + L".png" ).c_str(), FALSE, FALSE, TRUE );
+		DeleteFileEx( strPath.c_str(), false, true, true );
+		DeleteFileEx( ( strPath + L".sav" ).c_str(), false, false, true );
+		DeleteFileEx( ( strPath + L".png" ).c_str(), false, false, true );
 		delete pDownload;
-		return NULL;
+		return nullptr;
 	}
 }
 
-void CDownloads::Save(BOOL bForce)
+void CDownloads::Save(bool bForce)
 {
 	std::unique_lock< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
@@ -1063,6 +1063,6 @@ void CDownloads::Save(BOOL bForce)
 	{
 		CDownload* pDownload = *it++;
 		if ( bForce || pDownload->IsModified() )
-			pDownload->Save( TRUE );
+			pDownload->Save( true );
 	}
 }

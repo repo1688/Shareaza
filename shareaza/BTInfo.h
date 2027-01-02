@@ -52,10 +52,10 @@ public:
 
 	private:
 		const CBTInfo*	m_pInfo;			// Parent torrent handler
-		QWORD			m_nOffset;			// File offset inside torrent (cached)
+		uint64_t			m_nOffset;			// File offset inside torrent (cached)
 		std::wstring			m_sBestPath;		// Best existing file on disk for this file (cached)
 
-		CBTFile(const CBTInfo* pInfo, const CBTFile* pFile = NULL);
+		CBTFile(const CBTInfo* pInfo, const CBTFile* pFile = nullptr);
 
 		friend class CBTInfo;
 	};
@@ -65,7 +65,7 @@ public:
 	class CBTTracker
 	{
 	public:
-		CBTTracker(const wchar_t* szAddress = NULL, int nTier = 0);
+		CBTTracker(const wchar_t* szAddress = nullptr, int nTier = 0);
 		CBTTracker(const CBTTracker& oSource);
 		CBTTracker& Assign(const CBTTracker& oSource);
 
@@ -91,14 +91,14 @@ public:
 	uint32_t		m_nBlockSize;
 	uint32_t		m_nBlockCount;
 	Hashes::BtPureHash* m_pBlockBTH;
-	QWORD		m_nTotalUpload;			// Total amount uploaded
-	QWORD		m_nTotalDownload;		// Total amount downloaded
+	uint64_t		m_nTotalUpload;			// Total amount uploaded
+	uint64_t		m_nTotalDownload;		// Total amount downloaded
 	std::list< CBTFile* > m_pFiles;			// List of files
-	UINT		m_nEncoding;
+	uint32_t		m_nEncoding;
 	std::wstring		m_sComment;
 	uint32_t		m_tCreationDate;
 	std::wstring		m_sCreatedBy;
-	BOOL		m_bPrivate;
+	bool		m_bPrivate;
 	int32_t			m_nStartDownloads;		// When do we start downloads for this torrent
 
 private:
@@ -113,7 +113,7 @@ private:
 	uint32_t		m_nInfoStart;
 	uint32_t		m_nInfoSize;
 
-	BOOL		CheckFiles();
+	bool		CheckFiles();
 
 // Operations
 public:
@@ -121,18 +121,18 @@ public:
 	void		ToXML(tinyxml2::XMLElement* pNode);
 	bool		FromXML(const tinyxml2::XMLElement* pNode);
 
-	BOOL		LoadInfoPiece(uint8_t *pPiece, uint32_t nPieceSize, uint32_t nInfoSize, uint32_t nInfoPiece);
+	bool		LoadInfoPiece(uint8_t *pPiece, uint32_t nPieceSize, uint32_t nInfoSize, uint32_t nInfoPiece);
 	int32_t			NextInfoPiece() const;
 	uint32_t		GetInfoPiece(uint32_t nPiece, uint8_t **pInfoPiece) const;
 	uint32_t		GetInfoSize() const;
-	BOOL		LoadTorrentFile(const wchar_t* pszFile);
-	BOOL		LoadTorrentBuffer(const CBuffer* pBuffer);
-	BOOL		LoadTorrentTree(const CBENode* pRoot);
-	BOOL		SaveTorrentFile(const std::wstring& sFolder);
+	bool		LoadTorrentFile(const wchar_t* pszFile);
+	bool		LoadTorrentBuffer(const CBuffer* pBuffer);
+	bool		LoadTorrentTree(const CBENode* pRoot);
+	bool		SaveTorrentFile(const std::wstring& sFolder);
 
 	void		BeginBlockTest();
-	void		AddToTest(LPCVOID pInput, uint32_t nLength);
-	BOOL		FinishBlockTest(uint32_t nBlock);
+	void		AddToTest(const void * pInput, uint32_t nLength);
+	bool		FinishBlockTest(uint32_t nBlock);
 
 	int32_t			AddTracker(const CBTTracker& oTracker);
 	void		SetTrackerSucceeded(uint64_t tNow);
@@ -143,10 +143,10 @@ public:
 	uint64_t		GetTrackerNextTry() const;
 	void		OnTrackerFailure();
 
-	BOOL		IsZeroBlock(uint32_t nBlock) const;
+	bool		IsZeroBlock(uint32_t nBlock) const;
 
 	// Count of files
-	inline INT_PTR GetCount() const
+	inline intptr_t GetCount() const
 	{
 		return m_pFiles.size();
 	}

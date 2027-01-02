@@ -30,16 +30,12 @@ namespace Hashes
 
 	//! \brief Encodes a uchar array as guid string without "{}".
 	StringType toGuid(const uint8_t* hash);
-	//! \brief Encodes a CLSID as guid string with or without "{}".
-	StringType toGuid(REFCLSID hash, bool enclosed = true);
 	//! \brief Encodes a uchar array of given range as hex string.
 	StringType toBase16(const uint8_t* hash, size_t byteCount);
 	//! \brief Encodes a uchar array of given range as Base32 string.
 	StringType toBase32(const uint8_t* hash, size_t byteCount);
 	//! \brief Reads from a guid encoded string with or without "{}" into a uchar array.
 	bool fromGuid(uint8_t* hash, const wchar_t* input);
-	//! \brief Reads from a guid encoded string with or without "{}" into a CLSID.
-	bool fromGuid(const wchar_t* input, LPVOID hash);
 	//! \brief Reads from a hex encoded string into a uchar array.
 	bool fromBase16(uint8_t* hash, const wchar_t* input, size_t byteCount);
 	//! \brief Reads from a Base32 encoded string into a uchar array.

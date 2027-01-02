@@ -23,19 +23,19 @@ CUploads::CUploads()
 	m_nCount		= 0;
 	m_nBandwidth	= 0;
 	m_nTorrentSpeed	= 0;
-	m_bStable		= FALSE;
+	m_bStable		= false;
 	m_nBestSpeed	= 0;
 }
 
 CUploads::~CUploads()
 {
-	Clear( FALSE );
+	Clear( false );
 }
 
 //////////////////////////////////////////////////////////////////////
 // CUploads clear
 
-void CUploads::Clear(BOOL bMessage)
+void CUploads::Clear(bool bMessage)
 {
 	std::lock_guard< decltype(Transfers.m_pSection) > oTransfersLock( Transfers.m_pSection );
 
@@ -44,7 +44,7 @@ void CUploads::Clear(BOOL bMessage)
 		(*it++)->Remove( bMessage );
 	}
 
-	assert( GetCount( NULL, -1 ) == 0 );
+	assert( GetCount( nullptr, -1 ) == 0 );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -52,7 +52,7 @@ void CUploads::Clear(BOOL bMessage)
 
 uint32_t CUploads::GetCount(CUploadTransfer* pExcept, int32_t nState) const
 {
-	if ( pExcept == NULL && nState == -1 ) return (uint32_t)m_pList.size();
+	if ( pExcept == nullptr && nState == -1 ) return (uint32_t)m_pList.size();
 
 	uint32_t nCount = 0;
 
@@ -116,7 +116,7 @@ uint32_t CUploads::GetTorrentCount(int32_t nState) const
 
 void CUploads::SetStable(uint32_t nSpeed)
 {
-	m_bStable		= TRUE;
+	m_bStable		= true;
 	m_nBestSpeed	= std::max( m_nBestSpeed, nSpeed );
 }
 
@@ -154,7 +154,7 @@ uint32_t CUploads::GetBandwidthLimit() const
 //////////////////////////////////////////////////////////////////////
 // CUploads per-host limiting
 
-BOOL CUploads::AllowMoreTo(const in_addr* pAddress) const
+bool CUploads::AllowMoreTo(const in_addr* pAddress) const
 {
 	uint32_t nCount = 0;
 
@@ -173,7 +173,7 @@ BOOL CUploads::AllowMoreTo(const in_addr* pAddress) const
 	return ( nCount <= Settings.Uploads.MaxPerHost );
 }
 
-BOOL CUploads::AllowMoreTo(const in6_addr* pAddress) const
+bool CUploads::AllowMoreTo(const in6_addr* pAddress) const
 {
 	uint32_t nCount = 0;
 
@@ -192,7 +192,7 @@ BOOL CUploads::AllowMoreTo(const in6_addr* pAddress) const
 	return ( nCount <= Settings.Uploads.MaxPerHost );
 }
 
-BOOL CUploads::CanUploadFileTo(const in_addr* pAddress, const CShareazaFile* pFile) const
+bool CUploads::CanUploadFileTo(const in_addr* pAddress, const CShareazaFile* pFile) const
 {
 	uint32_t nCount = 0;
 
@@ -209,7 +209,7 @@ BOOL CUploads::CanUploadFileTo(const in_addr* pAddress, const CShareazaFile* pFi
 
 				// If we're already uploading this file to this client
 				if ( pUpload->Equals( *pFile ) )
-					return FALSE;
+					return false;
 			}
 		}
 	}
@@ -217,7 +217,7 @@ BOOL CUploads::CanUploadFileTo(const in_addr* pAddress, const CShareazaFile* pFi
 	return ( nCount < Settings.Uploads.MaxPerHost );
 }
 
-BOOL CUploads::CanUploadFileTo(const in6_addr* pAddress, const CShareazaFile* pFile) const
+bool CUploads::CanUploadFileTo(const in6_addr* pAddress, const CShareazaFile* pFile) const
 {
 	uint32_t nCount = 0;
 
@@ -234,7 +234,7 @@ BOOL CUploads::CanUploadFileTo(const in6_addr* pAddress, const CShareazaFile* pF
 
 				// If we're already uploading this file to this client
 				if ( pUpload->Equals( *pFile ) )
-					return FALSE;
+					return false;
 			}
 		}
 	}
@@ -242,7 +242,7 @@ BOOL CUploads::CanUploadFileTo(const in6_addr* pAddress, const CShareazaFile* pF
 	return ( nCount < Settings.Uploads.MaxPerHost );
 }
 
-BOOL CUploads::EnforcePerHostLimit(CUploadTransfer* pHit, BOOL bRequest)
+bool CUploads::EnforcePerHostLimit(CUploadTransfer* pHit, bool bRequest)
 {
 	uint32_t nCount = 0;
 
@@ -259,11 +259,11 @@ BOOL CUploads::EnforcePerHostLimit(CUploadTransfer* pHit, BOOL bRequest)
 		}
 	}
 
-	if ( nCount <= Settings.Uploads.MaxPerHost ) return FALSE;
+	if ( nCount <= Settings.Uploads.MaxPerHost ) return false;
 
 	while ( nCount > Settings.Uploads.MaxPerHost )
 	{
-		CUploadTransfer* pNewest = NULL;
+		CUploadTransfer* pNewest = nullptr;
 
 		for ( auto it = m_pList.begin(); it != m_pList.end(); )
 		{
@@ -281,15 +281,15 @@ BOOL CUploads::EnforcePerHostLimit(CUploadTransfer* pHit, BOOL bRequest)
 						break;
 					}
 
-					if ( pNewest == NULL || pUpload->m_tConnected > pNewest->m_tConnected )
+					if ( pNewest == nullptr || pUpload->m_tConnected > pNewest->m_tConnected )
 						pNewest = pUpload;
 				}
 			}
 		}
 
-		if ( pNewest == NULL )
+		if ( pNewest == nullptr )
 			// Drop current connection
-			return TRUE;
+			return true;
 
 		if ( bRequest )
 		{
@@ -297,21 +297,21 @@ BOOL CUploads::EnforcePerHostLimit(CUploadTransfer* pHit, BOOL bRequest)
 			{
 				UploadQueues.StealPosition( pHit, pNewest );
 
-				pNewest->Close( FALSE );
+				pNewest->Close( nullptr );
 				nCount--;
 			}
 			else
 				// Drop current connection
-				return TRUE;
+				return true;
 		}
 		else
 		{
-			pNewest->Close( FALSE );
+			pNewest->Close( nullptr );
 			nCount--;
 		}
 	}
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -395,7 +395,7 @@ void CUploads::OnRun()
 //////////////////////////////////////////////////////////////////////
 // CUploads get connection
 
-BOOL CUploads::OnAccept(CConnection* pConnection)
+bool CUploads::OnAccept(CConnection* pConnection)
 {
 	std::unique_lock< decltype(Transfers.m_pSection) > oTransfersLock( Transfers.m_pSection, std::defer_lock );
 	if ( oTransfersLock.try_lock_for( std::chrono::milliseconds(250) ) )
@@ -407,17 +407,17 @@ BOOL CUploads::OnAccept(CConnection* pConnection)
 				CUploadTransfer* pTest = *it++;
 				if ( pTest->m_pHost.sin_addr.s_addr == pConnection->m_pHost.sin_addr.s_addr )
 				{
-					pTest->m_bLive = FALSE;
+					pTest->m_bLive = false;
 				}
 			}
 			pUpload->AttachTo( pConnection );
-			return FALSE;
+			return false;
 		}
 	}
 
 	pConnection->SendHTML( httpPageBusy );
 	pConnection->DelayClose( L"Closed connection with neighbour %s." );
-	return TRUE;
+	return true;
 }
 
 void CUploads::OnRename(const wchar_t* pszSource, const wchar_t* pszTarget)

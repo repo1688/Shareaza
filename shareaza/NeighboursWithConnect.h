@@ -21,10 +21,10 @@ public:
 	uint32_t BandwidthOut() const { return m_nBandwidthOut; }
 
 	// Connect to a computer at an IP address, and accept a connection from a computer that has connected to us
-	CNeighbour* ConnectTo(const in_addr& pAddress, uint16_t nPort, PROTOCOLID nProtocol, BOOL bAutomatic = FALSE, BOOL bNoUltraPeer = FALSE);
-	CNeighbour* ConnectTo(const in6_addr& pAddress, uint16_t nPort, PROTOCOLID nProtocol, BOOL bAutomatic = FALSE, BOOL bNoUltraPeer = FALSE);
+	CNeighbour* ConnectTo(const in_addr& pAddress, uint16_t nPort, PROTOCOLID nProtocol, bool bAutomatic = false, bool bNoUltraPeer = false);
+	CNeighbour* ConnectTo(const in6_addr& pAddress, uint16_t nPort, PROTOCOLID nProtocol, bool bAutomatic = false, bool bNoUltraPeer = false);
 	
-	BOOL OnAccept(CConnection* pConnection);
+	bool OnAccept(CConnection* pConnection);
 
 	virtual void Close();
 	virtual void OnRun();
@@ -32,12 +32,12 @@ public:
 	// Determine our role on the Gnutella2 network
 	bool  IsG2Leaf() const;							// Returns true if we are acting as a Gnutella2 leaf on at least one connection
 	bool  IsG2Hub() const;							// Returns true if we are acting as a Gnutella2 hub on at least one connection
-	uint32_t IsG2HubCapable(BOOL bIgnoreTime = FALSE, BOOL bDebug = FALSE) const; // Returns true if we have a computer and Internet connection powerful enough to become a Gnutella2 hub
+	uint32_t IsG2HubCapable(bool bIgnoreTime = false, bool bDebug = false) const; // Returns true if we have a computer and Internet connection powerful enough to become a Gnutella2 hub
 
 	// Determine our role on the Gnutella network
 	bool  IsG1Leaf() const;							// Returns true if we are acting as a Gnutella leaf on at least one connection
 	bool  IsG1Ultrapeer() const;					// Returns true if we are acting as a Gnutella ultrapeer on at least one connection
-	uint32_t IsG1UltrapeerCapable(BOOL bIgnoreTime = FALSE, BOOL bDebug = FALSE) const; // Returns true if we have a computer and Internet connection powerful enough to become a Gnutella ultrapeer
+	uint32_t IsG1UltrapeerCapable(bool bIgnoreTime = false, bool bDebug = false) const; // Returns true if we have a computer and Internet connection powerful enough to become a Gnutella ultrapeer
 
 	// The number of connections we have older than 1.5 seconds and finished with the handshake
 	uint32_t GetStableCount() const { return m_nStableCount; }
@@ -56,10 +56,10 @@ private:
 	uint32_t m_nBandwidthIn;					// All neighbours average incoming speed (bytes/second)
 	uint32_t m_nBandwidthOut;					// All neighbours average outgoing speed (bytes/second)
 	// Member variables that tell our current role on the Gnutella and Gnutella2 networks
-	BOOL m_bG2Leaf;							// True if we are a leaf to at least one computer on the Gnutella2 network
-	BOOL m_bG2Hub;							// True if we are a hub to at least one computer on the Gnutella2 network
-	BOOL m_bG1Leaf;							// True if we are a leaf to at least one computer on the Gnutella network
-	BOOL m_bG1Ultrapeer;					// True if we are an ultrapeer to at least one computer on the Gnutella network
+	bool m_bG2Leaf;							// True if we are a leaf to at least one computer on the Gnutella2 network
+	bool m_bG2Hub;							// True if we are a hub to at least one computer on the Gnutella2 network
+	bool m_bG1Leaf;							// True if we are a leaf to at least one computer on the Gnutella network
+	bool m_bG1Ultrapeer;					// True if we are an ultrapeer to at least one computer on the Gnutella network
 	uint32_t m_nStableCount;					// The number of connections we have older than 1.5 seconds and finished with the handshake
 	uint32_t m_tHubG2Promotion;				// Time we were promoted to a G2 hub (in seconds)
 	uint32_t m_tPresent[ PROTOCOL_LAST ];		// The time when we last connected to a hub for each network (in seconds)
@@ -69,5 +69,5 @@ private:
 	// Make new connections and close existing ones
 	void MaintainNodeStatus();				// Determine our node status
 	void Maintain();						// Count how many connections we have, and initiate or close them to match the ideal numbers in settings
-	uint32_t CalculateSystemPerformanceScore(BOOL bDebug) const;
+	uint32_t CalculateSystemPerformanceScore(bool bDebug) const;
 };

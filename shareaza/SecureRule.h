@@ -8,7 +8,7 @@ class CXMLElement;
 class CSecureRule
 {
 public:
-	CSecureRule(BOOL bCreate = TRUE);
+	CSecureRule(bool bCreate = true);
 	CSecureRule(const CSecureRule& pRule);
 	CSecureRule& Assign(const CSecureRule& pRule);
 	~CSecureRule();
@@ -20,7 +20,7 @@ public:
 	RuleType	m_nType;
 	uint8_t		m_nAction;
 	std::wstring		m_sComment;
-	GUID		m_pGUID;
+	Hashes::Guid	m_pGUID;
 	uint32_t		m_nExpire;
 	uint32_t		m_nToday;
 	uint32_t		m_nEver;
@@ -34,17 +34,17 @@ public:
 	void			Remove();
 	void			Reset();
 	void			MaskFix();
-	BOOL			IsExpired(uint32_t nNow, BOOL bSession = FALSE) const;
-	BOOL			Match(const in6_addr* pAddress) const;
-	BOOL			Match(const in_addr* pAddress) const;
-	BOOL			Match(const wchar_t* pszContent) const;
-	BOOL			Match(const CShareazaFile* pFile) const;
-	BOOL			Match(const CQuerySearch* pQuery, const std::wstring& strContent) const;
+	bool			IsExpired(uint32_t nNow, bool bSession = false) const;
+	bool			Match(const in6_addr* pAddress) const;
+	bool			Match(const in_addr* pAddress) const;
+	bool			Match(const wchar_t* pszContent) const;
+	bool			Match(const CShareazaFile* pFile) const;
+	bool			Match(const CQuerySearch* pQuery, const std::wstring& strContent) const;
 	void			SetIPv6(const std::wstring& strIPv6);
 	void			SetContentWords(const std::wstring& strContent);
 	std::wstring			GetContentWords() const;
 	CXMLElement*	ToXML();
-	BOOL			FromXML(CXMLElement* pXML);
-	BOOL			FromGnucleusString(std::wstring& str);
+	bool			FromXML(CXMLElement* pXML);
+	bool			FromGnucleusString(std::wstring& str);
 
 };

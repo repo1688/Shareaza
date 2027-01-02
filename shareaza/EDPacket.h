@@ -34,8 +34,8 @@ typedef struct
 	uint32_t	nLength;
 	uint8_t	nType;
 	Hashes::Ed2kHash::RawStorage pMD4;
-	QWORD	nOffset1;
-	QWORD	nOffset2;
+	uint64_t	nOffset1;
+	uint64_t	nOffset2;
 } ED2K_PART_HEADER_I64;
 
 #pragma pack()
@@ -76,16 +76,16 @@ protected:
 public:
 	uint8_t	m_nEdProtocol;
 	uint8_t	m_nType;
-	BOOL	m_bDeflate;		// Deflate packet before sending
+	bool	m_bDeflate;		// Deflate packet before sending
 	
 // Operations
 public:
-	std::wstring				ReadEDString(BOOL bUnicode);
-	void				WriteEDString(const wchar_t* psz, BOOL bUnicode);
-	void				WriteLongEDString(const wchar_t* psz, BOOL bUnicode);
-	void				WriteFile(const CShareazaFile* pFile, QWORD nSize, const CEDClient* pClient, const CEDNeighbour* pServer = NULL, bool bPartial = false);
-	BOOL				Deflate();
-	BOOL				Inflate();
+	std::wstring				ReadEDString(bool bUnicode);
+	void				WriteEDString(const wchar_t* psz, bool bUnicode);
+	void				WriteLongEDString(const wchar_t* psz, bool bUnicode);
+	void				WriteFile(const CShareazaFile* pFile, uint64_t nSize, const CEDClient* pClient, const CEDNeighbour* pServer = nullptr, bool bPartial = false);
+	bool				Deflate();
+	bool				Inflate();
 
 	virtual void		Reset();
 	virtual	void		ToBuffer(CBuffer* pBuffer, bool bTCP = true);
@@ -122,7 +122,7 @@ public:
 			pPacket->m_nType		= nType;
 			return pPacket;
 		}
-		return NULL;
+		return nullptr;
 	}
 	
 	static CEDPacket* New(const ED2K_TCP_HEADER* pHeader)
@@ -135,7 +135,7 @@ public:
 				return pPacket;
 			pPacket->Release();
 		}
-		return NULL;
+		return nullptr;
 	}
 
 	static CEDPacket* New(const ED2K_UDP_HEADER* pHeader, uint32_t nLength)
@@ -151,7 +151,7 @@ public:
 			}
 			pPacket->Release();
 		}
-		return NULL;
+		return nullptr;
 	}
 
 	inline virtual void Delete()
@@ -160,7 +160,7 @@ public:
 	}
 
 	// Packet handler
-	virtual BOOL OnPacket(const sockaddr_in* pHost);
+	virtual bool OnPacket(const sockaddr_in* pHost);
 	
 	friend class CEDPacket::CEDPacketPool;
 
@@ -329,9 +329,9 @@ public:
 	explicit CEDTag();
 	explicit CEDTag(const CEDTag&);
 	explicit CEDTag(uint8_t nKey, const Hashes::Ed2kHash& oHash);
-	explicit CEDTag(uint8_t nKey, QWORD nValue);
+	explicit CEDTag(uint8_t nKey, uint64_t nValue);
 	explicit CEDTag(uint8_t nKey, const wchar_t* pszValue);
-	explicit CEDTag(const wchar_t* pszKey, QWORD nValue);
+	explicit CEDTag(const wchar_t* pszKey, uint64_t nValue);
 	explicit CEDTag(const wchar_t* pszKey, const wchar_t* pszValue);
 	CEDTag& Assign(const CEDTag& t);
 
@@ -341,22 +341,22 @@ public:
 	std::wstring				m_sKey;
 	uint8_t				m_nKey;
 	std::wstring				m_sValue;	// ED2K_TAG_STRING
-	QWORD				m_nValue;	// ED2K_TAG_INT
+	uint64_t				m_nValue;	// ED2K_TAG_INT
 	Hashes::Ed2kHash	m_oValue;	// ED2K_TAG_HASH
 
 // Operations
 public:
 	void	Clear();
-	void	Write(CEDPacket* pPacket, BOOL bUnicode = FALSE, BOOL bSmallTags = FALSE);
-	BOOL	Read(CEDPacket* pPacket, BOOL bUnicode = FALSE);
-	BOOL	Read(uv_file hFile);
+	void	Write(CEDPacket* pPacket, bool bUnicode = false, bool bSmallTags = false);
+	bool	Read(CEDPacket* pPacket, bool bUnicode = false);
+	bool	Read(uv_file hFile);
 
 	std::wstring ToString() const;
 	static std::wstring ToString(const uint8_t* pData, uint32_t nLength);
 
 // Inlines
 public:
-	inline BOOL Check(uint8_t nKey, uint8_t nType) const
+	inline bool Check(uint8_t nKey, uint8_t nType) const
 	{
 		return m_nKey == nKey && m_nType == nType;
 	}

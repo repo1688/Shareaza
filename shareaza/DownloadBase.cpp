@@ -64,7 +64,7 @@ void CDownloadBase::ToXML(tinyxml2::XMLElement* pNode)
 
 bool CDownloadBase::FromXML(const tinyxml2::XMLElement* pNode)
 {
-	if ( pNode == NULL )
+	if ( pNode == nullptr )
 		return false;
 
 	m_sName = Conv::Wide( (pNode)->Attribute( "name" ) );

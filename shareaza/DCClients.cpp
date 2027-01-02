@@ -115,7 +115,7 @@ std::wstring CDCClients::CreateNick(const wchar_t* szNick)
 CDCClient* CDCClients::GetClient(const std::wstring& sNick) const
 {
 	if ( sNick.empty() )
-		return NULL;
+		return nullptr;
 
 	Hashes::Guid oGUID;
 	CDCClients::CreateGUID( sNick, oGUID );
@@ -129,7 +129,7 @@ CDCClient* CDCClients::GetClient(const std::wstring& sNick) const
 			return pClient;
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 CDCNeighbour* CDCClients::GetHub(const std::wstring& /*sNick*/) const
@@ -144,7 +144,7 @@ CDCNeighbour* CDCClients::GetHub(const std::wstring& /*sNick*/) const
 			return static_cast< CDCNeighbour*>( pNeighbour );
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 void CDCClients::CreateGUID(const std::wstring& sNick, Hashes::Guid& oGUID)
@@ -153,19 +153,19 @@ void CDCClients::CreateGUID(const std::wstring& sNick, Hashes::Guid& oGUID)
 	oGUID.validate();
 }
 
-BOOL CDCClients::ConnectTo(const in_addr* pAddress, uint16_t nPort, CDCNeighbour* pHub, const std::wstring& sRemoteNick)
+bool CDCClients::ConnectTo(const in_addr* pAddress, uint16_t nPort, CDCNeighbour* pHub, const std::wstring& sRemoteNick)
 {
 	std::unique_lock< decltype(m_pSection) > oDCLock( m_pSection, std::defer_lock );
 	if ( ! oDCLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		// DC++ core overload
-		return FALSE;
+		return false;
 
 	// Try existing client first
 	if ( CDCClient* pClient = GetClient( sRemoteNick ) )
 	{
 		if ( pClient->IsValid() )
 			// Already connected
-			return TRUE;
+			return true;
 
 		return pClient->ConnectTo( pAddress, nPort );
 	}
@@ -176,25 +176,25 @@ BOOL CDCClients::ConnectTo(const in_addr* pAddress, uint16_t nPort, CDCNeighbour
 		return pClient->ConnectTo( pAddress, nPort );
 	}
 
-	return FALSE;
+	return false;
 }
 
-BOOL CDCClients::Connect(const in_addr* pHubAddress, uint16_t nHubPort, const std::wstring& sRemoteNick, BOOL& bSuccess)
+bool CDCClients::Connect(const in_addr* pHubAddress, uint16_t nHubPort, const std::wstring& sRemoteNick, bool& bSuccess)
 {
-	bSuccess = FALSE;
+	bSuccess = false;
 
 	if ( pHubAddress->s_addr == INADDR_ANY || nHubPort == 0 || sRemoteNick.empty() )
-		return FALSE;
+		return false;
 
 	std::unique_lock< decltype(Network.m_pSection) > oNetLock( Network.m_pSection, std::defer_lock );
 	if ( ! oNetLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		// Network core overload
-		return FALSE;
+		return false;
 
 	std::unique_lock< decltype(m_pSection) > oDCLock( m_pSection, std::defer_lock );
 	if ( ! oDCLock.try_lock_for( std::chrono::milliseconds(250) ) )
 		// DC++ core overload
-		return FALSE;
+		return false;
 
 	// Check existing clients
 	CDCClient* pClient = GetClient( sRemoteNick );
@@ -206,25 +206,25 @@ BOOL CDCClients::Connect(const in_addr* pHubAddress, uint16_t nHubPort, const st
 			// Lets start new download using this already connected client
 			pClient->OnPush();
 		}
-		return TRUE;
+		return true;
 	}
 
 	if ( ! pClient )
-		pClient = new CDCClient( pHubAddress, nHubPort, NULL, sRemoteNick.c_str() );
+		pClient = new CDCClient( pHubAddress, nHubPort, nullptr, sRemoteNick.c_str() );
 	if ( ! pClient )
 		// Out of memory
-		return FALSE;
+		return false;
 
 	bSuccess = pClient->Connect();
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDCClients::OnAccept(CConnection* pConnection)
+bool CDCClients::OnAccept(CConnection* pConnection)
 {
 	if ( ! Network.IsConnected() || ( Settings.Connection.RequireForTransfers && ! Settings.DC.EnableToday ) )
 	{
-		return FALSE;
+		return false;
 	}
 
 	std::unique_lock< decltype(Transfers.m_pSection) > oTransfersLock( Transfers.m_pSection, std::defer_lock );
@@ -240,10 +240,10 @@ BOOL CDCClients::OnAccept(CConnection* pConnection)
 		}
 	}
 
-	return FALSE;
+	return false;
 }
 
-BOOL CDCClients::Merge(CDCClient* pClient)
+bool CDCClients::Merge(CDCClient* pClient)
 {
 	std::lock_guard< decltype(m_pSection) > oLock( m_pSection );
 
@@ -254,11 +254,11 @@ BOOL CDCClients::Merge(CDCClient* pClient)
 		if ( pOther != pClient && validAndEqual( pOther->m_oGUID, pClient->m_oGUID ) )
 		{
 			pClient->Merge( pOther );
-			return TRUE;
+			return true;
 		}
 	}
 
-	return FALSE;
+	return false;
 }
 
 std::string CDCClients::MakeKey(const std::string& aLock)
@@ -313,7 +313,7 @@ std::string CDCClients::KeySubst(const uint8_t* aKey, size_t len, size_t n)
 	return std::string( (const char*)&temp[ 0 ], j );
 }
 
-BOOL CDCClients::IsExtra(uint8_t b)
+bool CDCClients::IsExtra(uint8_t b)
 {
 	return ( b == 0 || b == 5 || b == 124 || b == 96 || b == 126 || b == 36 );
 }

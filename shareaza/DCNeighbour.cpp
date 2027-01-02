@@ -18,8 +18,8 @@
 
 CDCNeighbour::CDCNeighbour()
 	: CNeighbour	( PROTOCOL_DC )
-	, m_bExtended	( FALSE )
-	, m_bNickValid	( FALSE )
+	, m_bExtended	( false )
+	, m_bNickValid	( false )
 	, m_nMyAddress	()
 {
 	m_nMyAddress.s_addr = 0;
@@ -30,13 +30,13 @@ CDCNeighbour::~CDCNeighbour()
 {
 }
 
-BOOL CDCNeighbour::ConnectToMe(const std::wstring& sNick)
+bool CDCNeighbour::ConnectToMe(const std::wstring& sNick)
 {
 	// $ConnectToMe RemoteNick SenderIp:SenderPort|
 
 	if ( m_nState != nrsConnected )
 		// Too early
-		return FALSE;
+		return false;
 
 	assert( ! sNick.empty() );
 
@@ -52,15 +52,15 @@ BOOL CDCNeighbour::ConnectToMe(const std::wstring& sNick)
 
 	if ( CDCPacket* pPacket = CDCPacket::New() )
 	{
-		pPacket->WriteString( strRequest.c_str(), FALSE );
+		pPacket->WriteString( strRequest.c_str(), false );
 
 		Send( pPacket );
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDCNeighbour::ConnectTo(const in_addr* pAddress, uint16_t nPort, BOOL bAutomatic)
+bool CDCNeighbour::ConnectTo(const in_addr* pAddress, uint16_t nPort, bool bAutomatic)
 {
 	std::wstring sHost = WideFromAscii( inet_ntoa( *pAddress ) );
 
@@ -71,7 +71,7 @@ BOOL CDCNeighbour::ConnectTo(const in_addr* pAddress, uint16_t nPort, BOOL bAuto
 	}
 	else
 	{
-		return FALSE;
+		return false;
 	}
 
 	m_nState = nrsConnecting;
@@ -80,10 +80,10 @@ BOOL CDCNeighbour::ConnectTo(const in_addr* pAddress, uint16_t nPort, BOOL bAuto
 
 	Neighbours.Add( this );
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDCNeighbour::ConnectTo(const in6_addr* pAddress, uint16_t nPort, BOOL bAutomatic)
+bool CDCNeighbour::ConnectTo(const in6_addr* pAddress, uint16_t nPort, bool bAutomatic)
 {
 	std::wstring sHost( IPv6ToString( pAddress ) );
 
@@ -94,7 +94,7 @@ BOOL CDCNeighbour::ConnectTo(const in6_addr* pAddress, uint16_t nPort, BOOL bAut
 	}
 	else
 	{
-		return FALSE;
+		return false;
 	}
 
 	m_nState = nrsConnecting;
@@ -103,17 +103,17 @@ BOOL CDCNeighbour::ConnectTo(const in6_addr* pAddress, uint16_t nPort, BOOL bAut
 
 	Neighbours.Add( this );
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDCNeighbour::OnRead()
+bool CDCNeighbour::OnRead()
 {
 	CNeighbour::OnRead();
 
 	return ProcessPackets();
 }
 
-BOOL CDCNeighbour::ProcessPackets()
+bool CDCNeighbour::ProcessPackets()
 {
 	std::lock_guard< std::recursive_mutex > pInputLockedSectionLock( *InputSection() );
 	CBuffer* pInputLocked = GetInput();
@@ -125,12 +125,12 @@ BOOL CDCNeighbour::ProcessPackets()
 			if ( m_bZInputEOS )
 			{
 				// Got "End of Stream" so turn decompression off
-				m_bZInputEOS = FALSE;
+				m_bZInputEOS = false;
 				RazaCompression::InflateStreamCleanup( m_pZSInput );
 				delete m_pZInput;
-				m_pZInput = NULL;
+				m_pZInput = nullptr;
 			}
-			return TRUE;
+			return true;
 		}
 	}
 
@@ -139,12 +139,12 @@ BOOL CDCNeighbour::ProcessPackets()
 	return ProcessPackets( pInput );
 }
 
-BOOL CDCNeighbour::ProcessPackets(CBuffer* pInput)
+bool CDCNeighbour::ProcessPackets(CBuffer* pInput)
 {
 	if ( ! pInput )
-		return FALSE;
+		return false;
 
-	BOOL bSuccess = TRUE;
+	bool bSuccess = true;
 
 	while ( CDCPacket* pPacket = CDCPacket::ReadBuffer( pInput ) )
 	{
@@ -169,7 +169,7 @@ BOOL CDCNeighbour::ProcessPackets(CBuffer* pInput)
 	return bSuccess;
 }
 
-BOOL CDCNeighbour::Send(CPacket* pPacket, BOOL bRelease, BOOL /*bBuffered*/)
+bool CDCNeighbour::Send(CPacket* pPacket, bool bRelease, bool /*bBuffered*/)
 {
 	m_nOutputCount++;
 
@@ -180,25 +180,25 @@ BOOL CDCNeighbour::Send(CPacket* pPacket, BOOL bRelease, BOOL /*bBuffered*/)
 
 	QueueRun();
 
-	pPacket->SmartDump( &m_pHost, FALSE, TRUE, (uintptr_t)this );
+	pPacket->SmartDump( &m_pHost, false, true, (uintptr_t)this );
 
 	if ( bRelease ) pPacket->Release();
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDCNeighbour::SendUserInfo()
+bool CDCNeighbour::SendUserInfo()
 {
 	// $MyINFO $ALL nick description<tag>$ $connection$e-mail$sharesize$|
 
 	uint32_t nUploadSlots = 0;
-	if ( CUploadQueue* pQueue = UploadQueues.SelectQueue( PROTOCOL_DC, NULL, 0, CUploadQueue::ulqBoth, NULL ) )
+	if ( CUploadQueue* pQueue = UploadQueues.SelectQueue( PROTOCOL_DC, nullptr, 0, CUploadQueue::ulqBoth, nullptr ) )
 	{
 		nUploadSlots = pQueue->m_nMaxTransfers;
 	}
 
-	QWORD nMyVolume = 0;
-	LibraryMaps.GetStatistics( NULL, &nMyVolume );
+	uint64_t nMyVolume = 0;
+	LibraryMaps.GetStatistics( nullptr, &nMyVolume );
 
 	std::wstring sInfo;
 	sInfo = std::format( L"$MyINFO $ALL {} https://github.com/ansani/Shareaza/releases<Shareaza V:{},M:{},H:{}/{}/{},S:{}>$ ${:.2f}{}${}${}$|", 
@@ -227,22 +227,22 @@ BOOL CDCNeighbour::SendUserInfo()
 
 	if ( CDCPacket* pPacket = CDCPacket::New() )
 	{
-		pPacket->WriteString( sInfo.c_str(), FALSE );
+		pPacket->WriteString( sInfo.c_str(), false );
 
 		return Send( pPacket );
 	}
 
-	return FALSE;
+	return false;
 }
 
-BOOL CDCNeighbour::OnConnected()
+bool CDCNeighbour::OnConnected()
 {
 	if ( ! CNeighbour::OnConnected() )
-		return FALSE;
+		return false;
 
 	m_nState = nrsHandshake1; // Waiting for $Lock
 
-	return TRUE;
+	return true;
 }
 
 void CDCNeighbour::OnDropped()
@@ -257,9 +257,9 @@ void CDCNeighbour::OnDropped()
 	}
 }
 
-BOOL CDCNeighbour::OnPacket(CDCPacket* pPacket)
+bool CDCNeighbour::OnPacket(CDCPacket* pPacket)
 {
-	pPacket->SmartDump( &m_pHost, FALSE, FALSE, (uintptr_t)this );
+	pPacket->SmartDump( &m_pHost, false, false, (uintptr_t)this );
 
 	m_nInputCount++;
 	m_tLastPacket = uv_hrtime();
@@ -271,7 +271,7 @@ BOOL CDCNeighbour::OnPacket(CDCPacket* pPacket)
 	else if ( *pPacket->m_pBuffer == '<' )
 	{
 		// 聊天功能已移除：忽略聊天消息。
-		return TRUE;
+		return true;
 	}
 	else if ( *pPacket->m_pBuffer != '$' )
 	{
@@ -358,21 +358,21 @@ BOOL CDCNeighbour::OnPacket(CDCPacket* pPacket)
 	return OnUnknown( pPacket );
 }
 
-BOOL CDCNeighbour::OnUnknown(CDCPacket* pPacket)
+bool CDCNeighbour::OnUnknown(CDCPacket* pPacket)
 {
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDCNeighbour::OnPing()
+bool CDCNeighbour::OnPing()
 {
 	// Ping
 	// |
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDCNeighbour::OnQuery(CDCPacket* pPacket)
+bool CDCNeighbour::OnQuery(CDCPacket* pPacket)
 {
 	// Search request
 	// Active user
@@ -380,7 +380,7 @@ BOOL CDCNeighbour::OnQuery(CDCPacket* pPacket)
 	// Passive user
 	// $Search Hub:Nick (F|T)?(F|T)?Size?Type?String|
 
-	CQuerySearchPtr pSearch = CQuerySearch::FromPacket( pPacket, NULL, TRUE );
+	CQuerySearchPtr pSearch = CQuerySearch::FromPacket( pPacket, nullptr, true );
 	if ( ! pSearch  || pSearch->m_bDropMe )
 	{
 		if ( ! pSearch )
@@ -391,7 +391,7 @@ BOOL CDCNeighbour::OnQuery(CDCPacket* pPacket)
 			wprintf( L"Received a malformatted query packet from %s, ignoring.\n", m_sAddress.c_str() );
 		}
 		m_nDropCount++;
-		return TRUE;
+		return true;
 	}
 
 	pSearch->m_pMyHub = m_pHost;
@@ -403,7 +403,7 @@ BOOL CDCNeighbour::OnQuery(CDCPacket* pPacket)
 		if ( pSearch->IsIPv6Endpoint() ? Security.IsDenied( &pSearch->m_pEndpointIPv6.sin6_addr ) : Security.IsDenied( &pSearch->m_pEndpoint.sin_addr ) )
 		{
 			m_nDropCount++;
-			return TRUE;
+			return true;
 		}
 
 		Network.OnQuerySearch( new CLocalSearch( pSearch, PROTOCOL_DC ) );
@@ -413,10 +413,10 @@ BOOL CDCNeighbour::OnQuery(CDCPacket* pPacket)
 		Network.OnQuerySearch( new CLocalSearch( pSearch, this ) );
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDCNeighbour::OnLock(char* szParams)
+bool CDCNeighbour::OnLock(char* szParams)
 {
 	// $Lock [EXTENDEDPROTOCOL]Challenge Pk=Vendor|
 
@@ -470,7 +470,7 @@ BOOL CDCNeighbour::OnLock(char* szParams)
 			Send( pPacket );
 		}
 
-		m_bNickValid = FALSE;
+		m_bNickValid = false;
 		
 		if ( CHostCacheHostPtr pServer = HostCache.DC.Find( &m_pHost.sin_addr ) )
 		{
@@ -482,20 +482,20 @@ BOOL CDCNeighbour::OnLock(char* szParams)
 		if ( CDCPacket* pPacket = CDCPacket::New() )
 		{
 			pPacket->Write( "$ValidateNick " );
-			pPacket->WriteString( m_sNick.c_str(), FALSE );
+			pPacket->WriteString( m_sNick.c_str(), false );
 			pPacket->Write( "|" );
 			Send( pPacket );
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDCNeighbour::OnSupports(char* szParams)
+bool CDCNeighbour::OnSupports(char* szParams)
 {
 	// $Supports [option1]...[optionN]|
 
-	m_bExtended = TRUE;
+	m_bExtended = true;
 
 	m_oFeatures.clear();
 	std::wstring strFeatures = WideFromAscii( szParams );
@@ -512,17 +512,17 @@ BOOL CDCNeighbour::OnSupports(char* szParams)
 		}				
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDCNeighbour::OnHello(char* szNick)
+bool CDCNeighbour::OnHello(char* szNick)
 {
 	// User logged-in
 	// $Hello Nick|
 
 	m_nState = nrsConnected;
 
-	m_bNickValid = TRUE;
+	m_bNickValid = true;
 	m_sNick = UTF8Decode( szNick );
 
 	if ( CHostCacheHostPtr pServer = HostCache.DC.Find( &m_pHost.sin_addr ) )
@@ -547,10 +547,10 @@ BOOL CDCNeighbour::OnHello(char* szNick)
 		Send( pPacket );
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDCNeighbour::OnHubName(CDCPacket *pPacket)
+bool CDCNeighbour::OnHubName(CDCPacket *pPacket)
 {
 	// Name of hub
 	// $HubName Title [Description]|
@@ -573,40 +573,40 @@ BOOL CDCNeighbour::OnHubName(CDCPacket *pPacket)
 		HostCache.DC.m_nCookie++;
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDCNeighbour::OnHubTopic(CDCPacket* /*pPacket*/)
+bool CDCNeighbour::OnHubTopic(CDCPacket* /*pPacket*/)
 {
 	// 聊天功能已移除：忽略 hub 主题。
-	return TRUE;
+	return true;
 }
 
-BOOL CDCNeighbour::OnOpList(char* /*szParams*/)
+bool CDCNeighbour::OnOpList(char* /*szParams*/)
 {
 	// Hub operators list
 	// $OpList operator1|
 
 	// TODO: Implement DC++ operator list
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDCNeighbour::OnUserInfo(char* /*szInfo*/)
+bool CDCNeighbour::OnUserInfo(char* /*szInfo*/)
 {
 	// 聊天/用户列表功能已移除：忽略 $MyINFO。
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDCNeighbour::OnQuit(char* /*szNick*/)
+bool CDCNeighbour::OnQuit(char* /*szNick*/)
 {
 	// 聊天/用户列表功能已移除：忽略 $Quit。
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDCNeighbour::OnUserIP(char* szIP)
+bool CDCNeighbour::OnUserIP(char* szIP)
 {
 	// User address
 	// $UserIP MyNick IP|
@@ -629,10 +629,10 @@ BOOL CDCNeighbour::OnUserIP(char* szIP)
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDCNeighbour::OnConnectToMe(char* szParams)
+bool CDCNeighbour::OnConnectToMe(char* szParams)
 {
 	// Client connection request
 	// $ConnectToMe MyNick SenderIp:SenderPort|
@@ -678,10 +678,10 @@ BOOL CDCNeighbour::OnConnectToMe(char* szParams)
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDCNeighbour::OnForceMove(char* szParams)
+bool CDCNeighbour::OnForceMove(char* szParams)
 {
 	// User redirection
 	// $ForceMove IP:Port|
@@ -698,10 +698,10 @@ BOOL CDCNeighbour::OnForceMove(char* szParams)
 		Network.ConnectTo( UTF8Decode( szAddress ).c_str(), nPort, PROTOCOL_DC );
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDCNeighbour::OnRevConnectToMe(char* szParams)
+bool CDCNeighbour::OnRevConnectToMe(char* szParams)
 {
 	// Callback connection request
 	// $RevConnectToMe RemoteNick MyNick|
@@ -722,26 +722,26 @@ BOOL CDCNeighbour::OnRevConnectToMe(char* szParams)
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDCNeighbour::OnZOn()
+bool CDCNeighbour::OnZOn()
 {
 	// ZLib stream compression enabled
 	// $ZOn|
 
-	assert( m_pZInput == NULL );
+	assert( m_pZInput == nullptr );
 	m_pZInput  = new CBuffer();
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDCNeighbour::OnValidateDenide()
+bool CDCNeighbour::OnValidateDenide()
 {
 	// Bad user nick
 	// $ValidateDenide[ Nick]|
 
-	m_bNickValid = FALSE;
+	m_bNickValid = false;
 	m_sNick = L"Shareaza" + std::format( L"{:04}", GetRandomNum( 0u, 9999u ) );
 
 	if ( CHostCacheHostPtr pServer = HostCache.DC.Find( &m_pHost.sin_addr ) )
@@ -752,15 +752,15 @@ BOOL CDCNeighbour::OnValidateDenide()
 	if ( CDCPacket* pPacket = CDCPacket::New() )
 	{
 		pPacket->Write( "$ValidateNick " );
-		pPacket->WriteString( m_sNick.c_str(), FALSE );
+		pPacket->WriteString( m_sNick.c_str(), false );
 		pPacket->Write( "|" );
 		Send( pPacket );
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDCNeighbour::OnGetPass()
+bool CDCNeighbour::OnGetPass()
 {
 	// Password request
 	// $GetPass|

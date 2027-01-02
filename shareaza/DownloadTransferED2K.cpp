@@ -21,11 +21,11 @@ const uint32_t BUFFER_SIZE = 8192;
 
 CDownloadTransferED2K::CDownloadTransferED2K(CDownloadSource* pSource)
 	: CDownloadTransfer	( pSource, PROTOCOL_ED2K )
-	, m_pClient			( NULL )
+	, m_pClient			( nullptr )
 	, m_bHashset		( false )
 	, m_tRanking		( 0ul )
 	, m_bUDP			( false )
-	, m_pInflatePtr		( NULL )
+	, m_pInflatePtr		( nullptr )
 	, m_pInflateBuffer	( new CBuffer() )
 	, m_nInflateOffset	( 0ull )
 	, m_nInflateLength	( 0ull )
@@ -38,40 +38,40 @@ CDownloadTransferED2K::CDownloadTransferED2K(CDownloadSource* pSource)
 CDownloadTransferED2K::~CDownloadTransferED2K()
 {
 	// This never happens
-	if ( m_pClient ) m_pClient->m_mInput.pLimit = m_pClient->m_mOutput.pLimit = NULL;
+	if ( m_pClient ) m_pClient->m_mInput.pLimit = m_pClient->m_mOutput.pLimit = nullptr;
 
 	ClearRequests();
 	delete m_pInflateBuffer;
 
-	assert( m_pClient == NULL );
+	assert( m_pClient == nullptr );
 	assert( ! EDClients.IsMyDownload( this ) );
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferED2K initiate
 
-BOOL CDownloadTransferED2K::Initiate()
+bool CDownloadTransferED2K::Initiate()
 {
-	assert( m_pClient == NULL );
+	assert( m_pClient == nullptr );
 	assert( m_nState == dtsNull );
 
     if ( ! m_pDownload->m_oED2K || m_pDownload->m_nSize == SIZE_UNKNOWN )
 	{
 		Close( TRI_FALSE );
-		return FALSE;
+		return false;
 	}
 
 	m_pClient = EDClients.Connect(
 		m_pSource->m_pAddress.s_addr,
 		m_pSource->m_nPort,
-		m_pSource->m_nServerPort ? &m_pSource->m_pServerAddress : NULL,
+		m_pSource->m_nServerPort ? &m_pSource->m_pServerAddress : nullptr,
 		m_pSource->m_nServerPort,
 		m_pSource->m_oGUID );
 
-	if ( m_pClient == NULL )
+	if ( m_pClient == nullptr )
 	{
 		Close( EDClients.IsFull() ? TRI_TRUE : TRI_FALSE );
-		return FALSE;
+		return false;
 	}
 
 	SetState( dtsConnecting );
@@ -80,9 +80,9 @@ BOOL CDownloadTransferED2K::Initiate()
 	if ( ! m_pClient->AttachDownload( this ) )
 	{
 		SetState( dtsNull );
-		m_pClient = NULL;
+		m_pClient = nullptr;
 		Close( TRI_TRUE );
-		return FALSE;
+		return false;
 	}
 
 	m_pHost			= m_pClient->m_pHost;
@@ -92,7 +92,7 @@ BOOL CDownloadTransferED2K::Initiate()
 	// GeoIP removed: no country update
 	m_pClient->m_mInput.pLimit = &m_nBandwidth;
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -102,10 +102,10 @@ void CDownloadTransferED2K::Close(TRISTATE bKeepSource, uint32_t nRetryAfter)
 {
 	SetState( dtsNull );
 
-	if ( m_pClient != NULL )
+	if ( m_pClient != nullptr )
 	{
 		m_pClient->OnDownloadClose();
-		m_pClient = NULL;
+		m_pClient = nullptr;
 	}
 
 	CDownloadTransfer::Close( bKeepSource, nRetryAfter );
@@ -116,14 +116,14 @@ void CDownloadTransferED2K::Close(TRISTATE bKeepSource, uint32_t nRetryAfter)
 
 void CDownloadTransferED2K::Boost()
 {
-	if ( m_pClient == NULL ) return;
-	m_pClient->m_mInput.pLimit = NULL;
+	if ( m_pClient == nullptr ) return;
+	m_pClient->m_mInput.pLimit = nullptr;
 }
 
 uint32_t CDownloadTransferED2K::GetMeasuredSpeed()
 {
 	// Return if there is no client
-	if ( m_pClient == NULL ) return 0;
+	if ( m_pClient == nullptr ) return 0;
 
 	// Calculate Input
 	m_pClient->MeasureIn();
@@ -135,17 +135,17 @@ uint32_t CDownloadTransferED2K::GetMeasuredSpeed()
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferED2K run event
 
-BOOL CDownloadTransferED2K::OnRun()
+bool CDownloadTransferED2K::OnRun()
 {
 	return OnRunEx( uv_hrtime() );
 }
 
-BOOL CDownloadTransferED2K::OnRunEx(uint64_t tNow)
+bool CDownloadTransferED2K::OnRunEx(uint64_t tNow)
 {
 	if ( !Network.IsConnected() || ( !Settings.eDonkey.EnableToday && Settings.Connection.RequireForTransfers ) )
 	{
 		Close( TRI_TRUE );
-		return FALSE;
+		return false;
 	}
 
 	switch ( m_nState )
@@ -154,7 +154,7 @@ BOOL CDownloadTransferED2K::OnRunEx(uint64_t tNow)
 		if ( tNow > m_tConnected && tNow - m_tConnected > (uint64_t)Settings.Connection.TimeoutConnect * 2 * 1000000ull )
 		{
 			Close( TRI_UNKNOWN );
-			return FALSE;
+			return false;
 		}
 		break;
 	case dtsRequesting:
@@ -162,7 +162,7 @@ BOOL CDownloadTransferED2K::OnRunEx(uint64_t tNow)
 		if ( tNow > m_tRequest && tNow - m_tRequest > (uint64_t)Settings.Connection.TimeoutHandshake * 2 * 1000000ull )
 		{
 			Close( TRI_UNKNOWN );
-			return FALSE;
+			return false;
 		}
 		break;
 	case dtsQueued:
@@ -173,21 +173,21 @@ BOOL CDownloadTransferED2K::OnRunEx(uint64_t tNow)
 			 tNow - m_pClient->m_mInput.tLast > (uint64_t)Settings.Connection.TimeoutTraffic * 2 * 1000000ull )
 		{
 			Close( TRI_TRUE );
-			return FALSE;
+			return false;
 		}
 		break;
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferED2K connection established event
 
-BOOL CDownloadTransferED2K::OnConnected()
+bool CDownloadTransferED2K::OnConnected()
 {
-	assert( m_pClient != NULL );
-	assert( m_pSource != NULL );
+	assert( m_pClient != nullptr );
+	assert( m_pSource != nullptr );
 
 	m_pHost		= m_pClient->m_pHost;
 	m_sAddress	= m_pClient->m_sAddress;
@@ -218,7 +218,7 @@ void CDownloadTransferED2K::OnDropped()
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferED2K packet handlers
 
-BOOL CDownloadTransferED2K::OnFileReqAnswer(CEDPacket* /*pPacket*/)
+bool CDownloadTransferED2K::OnFileReqAnswer(CEDPacket* /*pPacket*/)
 {
 	if ( m_pDownload->m_nSize <= ED2K_PART_SIZE )
 	{
@@ -228,24 +228,24 @@ BOOL CDownloadTransferED2K::OnFileReqAnswer(CEDPacket* /*pPacket*/)
 		SendSecondaryRequest();
 	}
 	// Not really interested
-	return TRUE;
+	return true;
 }
 
-BOOL CDownloadTransferED2K::OnFileNotFound(CEDPacket* /*pPacket*/)
+bool CDownloadTransferED2K::OnFileNotFound(CEDPacket* /*pPacket*/)
 {
 
 	Close( TRI_FALSE );
-	return FALSE;
+	return false;
 }
 
-BOOL CDownloadTransferED2K::OnFileStatus(CEDPacket* pPacket)
+bool CDownloadTransferED2K::OnFileStatus(CEDPacket* pPacket)
 {
-	if ( m_nState <= dtsConnecting ) return TRUE;
+	if ( m_nState <= dtsConnecting ) return true;
 
     if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount + 2 )
 	{
 		Close( TRI_FALSE );
-		return FALSE;
+		return false;
 	}
 
 	Hashes::Ed2kHash oED2K;
@@ -253,7 +253,7 @@ BOOL CDownloadTransferED2K::OnFileStatus(CEDPacket* pPacket)
 
 	if ( validAndUnequal( oED2K, m_pDownload->m_oED2K ) )
 	{
-		return TRUE;
+		return true;
 	}
 
 	uint32_t nBlocks = pPacket->ReadShortLE();
@@ -272,8 +272,8 @@ BOOL CDownloadTransferED2K::OnFileStatus(CEDPacket* pPacket)
 			{
 				if ( nByte & ( 1 << nBit ) )
 				{
-					QWORD nFrom = ED2K_PART_SIZE * nBlock;
-					QWORD nTo = nFrom + ED2K_PART_SIZE;
+					uint64_t nFrom = ED2K_PART_SIZE * nBlock;
+					uint64_t nTo = nFrom + ED2K_PART_SIZE;
 					nTo = std::min( nTo, m_pDownload->m_nSize );
 
 					m_pSource->m_oAvailable.insert( m_pSource->m_oAvailable.end(),
@@ -292,22 +292,22 @@ BOOL CDownloadTransferED2K::OnFileStatus(CEDPacket* pPacket)
 	else
 	{
 		Close( TRI_FALSE );
-		return FALSE;
+		return false;
 	}
 
 	SendSecondaryRequest();
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDownloadTransferED2K::OnHashsetAnswer(CEDPacket* pPacket)
+bool CDownloadTransferED2K::OnHashsetAnswer(CEDPacket* pPacket)
 {
-	if ( m_nState != dtsHashset ) return TRUE;
+	if ( m_nState != dtsHashset ) return true;
 
     if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount + 2 )
 	{
 		Close( TRI_FALSE );
-		return FALSE;
+		return false;
 	}
 
     Hashes::Ed2kHash oED2K;
@@ -315,15 +315,15 @@ BOOL CDownloadTransferED2K::OnHashsetAnswer(CEDPacket* pPacket)
 
 	if ( validAndUnequal( oED2K, m_pDownload->m_oED2K ) )
 	{
-		return TRUE;	// Hack
+		return true;	// Hack
 //		theApp.Message( MSG_ERROR, IDS_DOWNLOAD_HASHSET_ERROR, (LPCTSTR)m_sAddress );
 	}
 
-	m_bHashset = TRUE;
+	m_bHashset = true;
 
 	uint32_t nBlocks = pPacket->ReadShortLE();
 	bool bNullBlock = ( m_pDownload->m_nSize % ED2K_PART_SIZE == 0 && m_pDownload->m_nSize );
-	QWORD nBlocksFromSize = ( m_pDownload->m_nSize + ED2K_PART_SIZE - 1 ) / ED2K_PART_SIZE;
+	uint64_t nBlocksFromSize = ( m_pDownload->m_nSize + ED2K_PART_SIZE - 1 ) / ED2K_PART_SIZE;
 
 	if ( bNullBlock )
 		nBlocksFromSize++;
@@ -341,17 +341,17 @@ BOOL CDownloadTransferED2K::OnHashsetAnswer(CEDPacket* pPacket)
 	}
 
 	Close( TRI_FALSE );
-	return FALSE;
+	return false;
 }
 
-BOOL CDownloadTransferED2K::OnQueueRank(CEDPacket* pPacket)
+bool CDownloadTransferED2K::OnQueueRank(CEDPacket* pPacket)
 {
-	if ( m_nState <= dtsConnecting ) return TRUE;
+	if ( m_nState <= dtsConnecting ) return true;
 
 	if ( pPacket->GetRemaining() < 4 )
 	{
 		Close( TRI_FALSE );
-		return FALSE;
+		return false;
 	}
 
 	m_nQueuePos	= pPacket->ReadLongLE();
@@ -366,17 +366,17 @@ BOOL CDownloadTransferED2K::OnQueueRank(CEDPacket* pPacket)
 		Close( TRI_UNKNOWN );
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDownloadTransferED2K::OnRankingInfo(CEDPacket* pPacket)
+bool CDownloadTransferED2K::OnRankingInfo(CEDPacket* pPacket)
 {
-	if ( m_nState <= dtsConnecting ) return TRUE;
+	if ( m_nState <= dtsConnecting ) return true;
 
 	if ( pPacket->GetRemaining() < 12 )
 	{
 		Close( TRI_FALSE );
-		return FALSE;
+		return false;
 	}
 
 	m_nQueuePos	= pPacket->ReadShortLE();
@@ -384,10 +384,10 @@ BOOL CDownloadTransferED2K::OnRankingInfo(CEDPacket* pPacket)
 
 	SetQueueRank( m_nQueuePos );
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDownloadTransferED2K::OnFileComment(CEDPacket* pPacket)
+bool CDownloadTransferED2K::OnFileComment(CEDPacket* pPacket)
 {
 	uint8_t nFileRating;
 	uint32_t nLength;
@@ -413,10 +413,10 @@ BOOL CDownloadTransferED2K::OnFileComment(CEDPacket* pPacket)
 		return m_pDownload->AddReview( &m_pClient->m_pHost.sin_addr, 3, nFileRating, m_pClient->m_sNick.c_str(), sFileComment.c_str() );
 	}
 
-	return FALSE;
+	return false;
 }
 
-BOOL CDownloadTransferED2K::OnStartUpload(CEDPacket* /*pPacket*/)
+bool CDownloadTransferED2K::OnStartUpload(CEDPacket* /*pPacket*/)
 {
 	SetState( dtsDownloading );
 	m_pClient->m_mInput.tLast = uv_hrtime();
@@ -426,17 +426,17 @@ BOOL CDownloadTransferED2K::OnStartUpload(CEDPacket* /*pPacket*/)
 	return SendFragmentRequests();
 }
 
-BOOL CDownloadTransferED2K::OnFinishUpload(CEDPacket* /*pPacket*/)
+bool CDownloadTransferED2K::OnFinishUpload(CEDPacket* /*pPacket*/)
 {
 	return SendPrimaryRequest();
 }
 
-BOOL CDownloadTransferED2K::OnSendingPart(CEDPacket* pPacket)
+bool CDownloadTransferED2K::OnSendingPart(CEDPacket* pPacket)
 {
     if ( pPacket->GetRemaining() <= Hashes::Ed2kHash::byteCount + 8 )
 	{
 		Close( TRI_FALSE );
-		return FALSE;
+		return false;
 	}
 
 	Hashes::Ed2kHash oED2K;
@@ -444,32 +444,32 @@ BOOL CDownloadTransferED2K::OnSendingPart(CEDPacket* pPacket)
 
 	if ( oED2K != m_pDownload->m_oED2K )
 	{
-		return TRUE;
+		return true;
 	}
 
-	QWORD nOffset = pPacket->ReadLongLE();
-	QWORD nLength = pPacket->ReadLongLE();
+	uint64_t nOffset = pPacket->ReadLongLE();
+	uint64_t nLength = pPacket->ReadLongLE();
 
 	if ( nLength <= nOffset )
 	{
-		if ( nLength == nOffset ) return TRUE;
+		if ( nLength == nOffset ) return true;
 		Close( TRI_FALSE );
-		return FALSE;
+		return false;
 	}
 
 	nLength -= nOffset;
 
-	if ( nLength > (QWORD)pPacket->GetRemaining() )
+	if ( nLength > (uint64_t)pPacket->GetRemaining() )
 	{
 		Close( TRI_FALSE );
-		return FALSE;
+		return false;
 	}
 
 	/*BOOL bUseful =*/ m_pDownload->SubmitData( nOffset, pPacket->m_pBuffer + pPacket->m_nPosition, nLength );
 
 	m_oRequested.erase( Fragments::Fragment( nOffset, nOffset + nLength ) );
 
-	m_pSource->AddFragment( nOffset, nLength, ( nOffset % ED2K_PART_SIZE ) ? TRUE : FALSE );
+	m_pSource->AddFragment( nOffset, nLength, ( nOffset % ED2K_PART_SIZE ) ? true : false );
 
 	m_nDownloaded += nLength;
 
@@ -478,12 +478,12 @@ BOOL CDownloadTransferED2K::OnSendingPart(CEDPacket* pPacket)
 	return SendFragmentRequests();
 }
 
-BOOL CDownloadTransferED2K::OnCompressedPart(CEDPacket* pPacket)
+bool CDownloadTransferED2K::OnCompressedPart(CEDPacket* pPacket)
 {
     if ( pPacket->GetRemaining() <= Hashes::Ed2kHash::byteCount + 8 )
 	{
 		Close( TRI_FALSE );
-		return FALSE;
+		return false;
 	}
 
 	Hashes::Ed2kHash oED2K;
@@ -491,13 +491,13 @@ BOOL CDownloadTransferED2K::OnCompressedPart(CEDPacket* pPacket)
 
 	if ( validAndUnequal( oED2K, m_pDownload->m_oED2K ) )
 	{
-		return TRUE;
+		return true;
 	}
 
-	QWORD nBaseOffset = pPacket->ReadLongLE();
-	QWORD nBaseLength = pPacket->ReadLongLE();
+	uint64_t nBaseOffset = pPacket->ReadLongLE();
+	uint64_t nBaseLength = pPacket->ReadLongLE();
 
-	if ( m_pInflatePtr == NULL || m_nInflateOffset != nBaseOffset || m_nInflateLength != nBaseLength )
+	if ( m_pInflatePtr == nullptr || m_nInflateOffset != nBaseOffset || m_nInflateLength != nBaseLength )
 	{
 		RazaCompression::InflateStreamCleanup( m_pInflatePtr );
 
@@ -513,10 +513,10 @@ BOOL CDownloadTransferED2K::OnCompressedPart(CEDPacket* pPacket)
 		if ( inflateInit( m_pInflatePtr ) != Z_OK )
 		{
 			delete m_pInflatePtr;
-			m_pInflatePtr = NULL;
+			m_pInflatePtr = nullptr;
 
 			Close( TRI_FALSE );
-			return FALSE;
+			return false;
 		}
 	}
 
@@ -538,15 +538,15 @@ BOOL CDownloadTransferED2K::OnCompressedPart(CEDPacket* pPacket)
 
 			if ( m_pInflatePtr->avail_out < BUFFER_SIZE )
 			{
-				QWORD nOffset = m_nInflateOffset + m_nInflateWritten;
-				QWORD nLength = BUFFER_SIZE - m_pInflatePtr->avail_out;
+				uint64_t nOffset = m_nInflateOffset + m_nInflateWritten;
+				uint64_t nLength = BUFFER_SIZE - m_pInflatePtr->avail_out;
 
 				m_pDownload->SubmitData( nOffset, pBuffer.data(), nLength );
 
 				m_oRequested.erase( Fragments::Fragment( nOffset, nOffset + nLength ) );
 
 				m_pSource->AddFragment( nOffset, nLength,
-					( nOffset % ED2K_PART_SIZE ) ? TRUE : FALSE );
+					( nOffset % ED2K_PART_SIZE ) ? true : false );
 
 				m_nDownloaded += nLength;
 				m_nInflateWritten += nLength;
@@ -575,19 +575,19 @@ BOOL CDownloadTransferED2K::OnCompressedPart(CEDPacket* pPacket)
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferED2K send
 
-void CDownloadTransferED2K::Send(CEDPacket* pPacket, BOOL bRelease)
+void CDownloadTransferED2K::Send(CEDPacket* pPacket, bool bRelease)
 {
 	assert( m_nState > dtsConnecting );
-	assert( m_pClient != NULL );
+	assert( m_pClient != nullptr );
 	m_pClient->Send( pPacket, bRelease );
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferED2K file requestors
 
-BOOL CDownloadTransferED2K::SendPrimaryRequest()
+bool CDownloadTransferED2K::SendPrimaryRequest()
 {
-	assert( m_pClient != NULL );
+	assert( m_pClient != nullptr );
 	uint64_t tNow = uv_hrtime();
 
 	//This source is current requesting
@@ -640,21 +640,21 @@ BOOL CDownloadTransferED2K::SendPrimaryRequest()
 		Send( pPacket );
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDownloadTransferED2K::SendSecondaryRequest()
+bool CDownloadTransferED2K::SendSecondaryRequest()
 {
-	assert( m_pClient != NULL );
+	assert( m_pClient != nullptr );
 	assert( m_nState > dtsConnecting );
 
 	if ( ! m_pDownload->PrepareFile() )
 	{
 		Close( TRI_TRUE );
-		return FALSE;
+		return false;
 	}
 
-	if ( m_bHashset == FALSE && m_pDownload->NeedHashset() )
+	if ( m_bHashset == false && m_pDownload->NeedHashset() )
 	{
 		CEDPacket* pPacket = CEDPacket::New( ED2K_C2C_HASHSETREQUEST );
 		pPacket->Write( m_pDownload->m_oED2K );
@@ -675,14 +675,14 @@ BOOL CDownloadTransferED2K::SendSecondaryRequest()
 	else
 	{
 		m_pSource->m_tAttempt = uv_hrtime() + (uint64_t)Settings.eDonkey.ReAskTime * 500ull * 1000000ull;
-		m_pSource->SetAvailableRanges( NULL );
+		m_pSource->SetAvailableRanges( nullptr );
 		Close( TRI_TRUE );
-		return FALSE;
+		return false;
 	}
 
 	ClearRequests();
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -690,7 +690,7 @@ BOOL CDownloadTransferED2K::SendSecondaryRequest()
 
 bool CDownloadTransferED2K::SendFragmentRequests()
 {
-	assert( m_pClient != NULL );
+	assert( m_pClient != nullptr );
 
 	if ( m_nState != dtsDownloading )
 		return true;
@@ -714,16 +714,16 @@ bool CDownloadTransferED2K::SendFragmentRequests()
 		}
 	}
 
-	typedef std::map<QWORD ,Fragments::Fragment> _TRequest;
+	typedef std::map<uint64_t ,Fragments::Fragment> _TRequest;
 	typedef _TRequest::iterator _TRequestIndex;
 	_TRequest oRequesting;
 	while ( m_oRequested.size() < (int32_t)Settings.eDonkey.RequestPipe )
 	{
-		QWORD nOffset, nLength;
+		uint64_t nOffset, nLength;
 
 		if ( SelectFragment( oPossible, nOffset, nLength, m_pDownload->m_bTorrentEndgame ) )
 		{
-			ChunkifyRequest( &nOffset, &nLength, Settings.eDonkey.RequestSize, FALSE );
+			ChunkifyRequest( &nOffset, &nLength, Settings.eDonkey.RequestSize, false );
 
 			Fragments::Fragment Selected( nOffset, nOffset + nLength );
 			oPossible.erase( Selected );
@@ -742,14 +742,14 @@ bool CDownloadTransferED2K::SendFragmentRequests()
 	while ( !oRequesting.empty() )
 	{
 		uint32_t nCount=0;
-		QWORD nOffsetBegin[3]={0,0,0}, nOffsetEnd[3]={0,0,0};
+		uint64_t nOffsetBegin[3]={0,0,0}, nOffsetEnd[3]={0,0,0};
 		bool  bI64Offset = false;
 
 		while ( nCount < 3 && !oRequesting.empty() )
 		{
 			_TRequestIndex iIndex = oRequesting.begin();
-			nOffsetBegin[nCount] = QWORD((*iIndex).second.begin());
-			nOffsetEnd[nCount] = QWORD((*iIndex).second.end());
+			nOffsetBegin[nCount] = uint64_t((*iIndex).second.begin());
+			nOffsetEnd[nCount] = uint64_t((*iIndex).second.end());
 			bI64Offset |= ( ( ( nOffsetBegin[nCount] & 0xffffffff00000000 ) ) ||
 						( ( nOffsetEnd[nCount] & 0xffffffff00000000 ) ) );
 			oRequesting.erase(iIndex);
@@ -831,30 +831,30 @@ void CDownloadTransferED2K::ClearRequests()
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferED2K subtract requested fragments
 
-BOOL CDownloadTransferED2K::SubtractRequested(Fragments::List& ppFragments) const
+bool CDownloadTransferED2K::SubtractRequested(Fragments::List& ppFragments) const
 {
-	if ( m_nState != dtsDownloading ) return FALSE;
+	if ( m_nState != dtsDownloading ) return false;
 	ppFragments.erase( m_oRequested.begin(), m_oRequested.end() );
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferED2K run queued state
 
-BOOL CDownloadTransferED2K::RunQueued(uint64_t tNow)
+bool CDownloadTransferED2K::RunQueued(uint64_t tNow)
 {
-	assert( m_pClient != NULL );
+	assert( m_pClient != nullptr );
 	assert( m_nState == dtsQueued );
 
 	if ( Settings.Downloads.QueueLimit > 0 && m_nQueuePos > Settings.Downloads.QueueLimit )
 	{
 		Close( TRI_FALSE );
-		return FALSE;
+		return false;
 	}
-	else if ( m_pClient->m_bConnected == FALSE && tNow > m_tRanking && tNow - m_tRanking > (uint64_t)Settings.eDonkey.ReAskTime * 1000000000ull + 20000ull * 1000000ull )
+	else if ( m_pClient->m_bConnected == false && tNow > m_tRanking && tNow - m_tRanking > (uint64_t)Settings.eDonkey.ReAskTime * 1000000000ull + 20000ull * 1000000ull )
 	{
 		Close( TRI_UNKNOWN );
-		return FALSE;
+		return false;
 	}
 	else if ( !( CEDPacket::IsLowID( m_pSource->m_pAddress.s_addr ) || m_pSource->m_bPushOnly ) &&
 				/*!Network.IsFirewalled(CHECK_BOTH)*/!Network.IsFirewalled(CHECK_UDP) && m_pClient->m_nUDP > 0 && ! m_bUDP && tNow > m_tRequest && // Temp disable
@@ -863,7 +863,7 @@ BOOL CDownloadTransferED2K::RunQueued(uint64_t tNow)
 		CEDPacket* pPing = CEDPacket::New( ED2K_C2C_UDP_REASKFILEPING, ED2K_PROTOCOL_EMULE );
 		pPing->Write( m_pDownload->m_oED2K );
 		Datagrams.Send( &m_pClient->m_pHost.sin_addr, m_pClient->m_nUDP, pPing );
-		m_bUDP = TRUE;
+		m_bUDP = true;
 	}
 	else if ( tNow > m_tRequest && tNow - m_tRequest > (uint64_t)Settings.eDonkey.ReAskTime * 1000000000ull )
 	{
@@ -879,7 +879,7 @@ BOOL CDownloadTransferED2K::RunQueued(uint64_t tNow)
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -889,7 +889,7 @@ void CDownloadTransferED2K::SetQueueRank(int32_t nRank)
 {
 	m_tRequest	= m_tRanking = uv_hrtime();
 	m_nQueuePos	= nRank;
-	m_bUDP		= FALSE;
+	m_bUDP		= false;
 
 	SetState( dtsQueued );
 	ClearRequests();
@@ -899,13 +899,13 @@ void CDownloadTransferED2K::SetQueueRank(int32_t nRank)
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferED2K 64Bit Large File supports
 
-BOOL CDownloadTransferED2K::OnSendingPart64(CEDPacket* pPacket)
+bool CDownloadTransferED2K::OnSendingPart64(CEDPacket* pPacket)
 {
 
 	if ( pPacket->GetRemaining() <= Hashes::Ed2kHash::byteCount + 16 )
 	{
 		Close( TRI_FALSE );
-		return FALSE;
+		return false;
 	}
 
 	Hashes::Ed2kHash oED2K;
@@ -913,35 +913,35 @@ BOOL CDownloadTransferED2K::OnSendingPart64(CEDPacket* pPacket)
 
 	if ( oED2K != m_pDownload->m_oED2K )
 	{
-		return TRUE;
+		return true;
 	}
 
-	QWORD	nOffset = pPacket->ReadLongLE();
-			nOffset = ( (QWORD)pPacket->ReadLongLE() << 32 ) | nOffset;
+	uint64_t	nOffset = pPacket->ReadLongLE();
+			nOffset = ( (uint64_t)pPacket->ReadLongLE() << 32 ) | nOffset;
 
-	QWORD	nLength = pPacket->ReadLongLE();
-			nLength = ( (QWORD)pPacket->ReadLongLE() << 32 ) | nLength;
+	uint64_t	nLength = pPacket->ReadLongLE();
+			nLength = ( (uint64_t)pPacket->ReadLongLE() << 32 ) | nLength;
 
 	if ( nLength <= nOffset )
 	{
-		if ( nLength == nOffset ) return TRUE;
+		if ( nLength == nOffset ) return true;
 		Close( TRI_FALSE );
-		return FALSE;
+		return false;
 	}
 
 	nLength -= nOffset;
 
-	if ( nLength > (QWORD)pPacket->GetRemaining() )
+	if ( nLength > (uint64_t)pPacket->GetRemaining() )
 	{
 		Close( TRI_FALSE );
-		return FALSE;
+		return false;
 	}
 
 	/*BOOL bUseful =*/ m_pDownload->SubmitData( nOffset, pPacket->m_pBuffer + pPacket->m_nPosition, nLength );
 
 	m_oRequested.erase( Fragments::Fragment( nOffset, nOffset + nLength ) );
 
-	m_pSource->AddFragment( nOffset, nLength, ( nOffset % ED2K_PART_SIZE ) ? TRUE : FALSE );
+	m_pSource->AddFragment( nOffset, nLength, ( nOffset % ED2K_PART_SIZE ) ? true : false );
 
 	m_nDownloaded += nLength;
 
@@ -950,13 +950,13 @@ BOOL CDownloadTransferED2K::OnSendingPart64(CEDPacket* pPacket)
 	return SendFragmentRequests();
 }
 
-BOOL CDownloadTransferED2K::OnCompressedPart64(CEDPacket* pPacket)
+bool CDownloadTransferED2K::OnCompressedPart64(CEDPacket* pPacket)
 {
 
 	if ( pPacket->GetRemaining() <= Hashes::Ed2kHash::byteCount + 16 )
 	{
 		Close( TRI_FALSE );
-		return FALSE;
+		return false;
 	}
 
 	Hashes::Ed2kHash oED2K;
@@ -964,15 +964,15 @@ BOOL CDownloadTransferED2K::OnCompressedPart64(CEDPacket* pPacket)
 
 	if ( validAndUnequal( oED2K, m_pDownload->m_oED2K ) )
 	{
-		return TRUE;
+		return true;
 	}
 
-	QWORD	nBaseOffset = pPacket->ReadLongLE();
-			nBaseOffset = ( (QWORD)pPacket->ReadLongLE() << 32 ) | nBaseOffset;
+	uint64_t	nBaseOffset = pPacket->ReadLongLE();
+			nBaseOffset = ( (uint64_t)pPacket->ReadLongLE() << 32 ) | nBaseOffset;
 
-	QWORD	nBaseLength = pPacket->ReadLongLE();	// Length of compressed data is 32bit
+	uint64_t	nBaseLength = pPacket->ReadLongLE();	// Length of compressed data is 32bit
 
-	if ( m_pInflatePtr == NULL || m_nInflateOffset != nBaseOffset || m_nInflateLength != nBaseLength )
+	if ( m_pInflatePtr == nullptr || m_nInflateOffset != nBaseOffset || m_nInflateLength != nBaseLength )
 	{
 		RazaCompression::InflateStreamCleanup( m_pInflatePtr );
 
@@ -988,10 +988,10 @@ BOOL CDownloadTransferED2K::OnCompressedPart64(CEDPacket* pPacket)
 		if ( inflateInit( m_pInflatePtr ) != Z_OK )
 		{
 			delete m_pInflatePtr;
-			m_pInflatePtr = NULL;
+			m_pInflatePtr = nullptr;
 
 			Close( TRI_FALSE );
-			return FALSE;
+			return false;
 		}
 	}
 
@@ -1013,15 +1013,15 @@ BOOL CDownloadTransferED2K::OnCompressedPart64(CEDPacket* pPacket)
 
 			if ( m_pInflatePtr->avail_out < BUFFER_SIZE )
 			{
-				QWORD nOffset = m_nInflateOffset + m_nInflateWritten;
-				QWORD nLength = BUFFER_SIZE - m_pInflatePtr->avail_out;
+				uint64_t nOffset = m_nInflateOffset + m_nInflateWritten;
+				uint64_t nLength = BUFFER_SIZE - m_pInflatePtr->avail_out;
 
 				m_pDownload->SubmitData( nOffset, pBuffer.data(), nLength );
 
 				m_oRequested.erase( Fragments::Fragment( nOffset, nOffset + nLength ) );
 
 				m_pSource->AddFragment( nOffset, nLength,
-					( nOffset % ED2K_PART_SIZE ) ? TRUE : FALSE );
+					( nOffset % ED2K_PART_SIZE ) ? true : false );
 
 				m_nDownloaded += nLength;
 				m_nInflateWritten += nLength;

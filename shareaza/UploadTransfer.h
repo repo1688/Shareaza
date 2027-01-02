@@ -26,17 +26,17 @@ public:
 	CUploadFile*	m_pBaseFile;	// Reference file
 	uint32_t			m_nUserRating;	// Has the downloader uploaded anything?
 
-	QWORD			m_nFileBase;	// Base offset in requested file
-	BOOL			m_bFilePartial;	// Partial file flag
+	uint64_t			m_nFileBase;	// Base offset in requested file
+	bool			m_bFilePartial;	// Partial file flag
 	std::wstring			m_sFileTags;	// File sharing tags
 
-	BOOL			m_bLive;		// Live connection tag
+	bool			m_bLive;		// Live connection tag
 	uint32_t			m_nRequests;	// Request count
-	QWORD			m_nUploaded;	// Bytes uploaded
+	uint64_t			m_nUploaded;	// Bytes uploaded
 	uint64_t			m_tContent;		// Send start timestamp
 
 protected:
-	BOOL			m_bStopTransfer;// Should this transfer stop? (to allow queue rotation, etc)
+	bool			m_bStopTransfer;// Should this transfer stop? (to allow queue rotation, etc)
 	uint64_t			m_tRotateTime;
 	uint64_t			m_tAverageTime;
 	int32_t				m_nAveragePos;
@@ -48,11 +48,11 @@ private:
 	CFragmentedFile* m_pFile;	// Disk file
 
 public:
-	virtual void	Remove(BOOL bMessage = TRUE, const wchar_t* pszReason = NULL);
-	virtual void	Close(const wchar_t* pszReason = NULL);
+	virtual void	Remove(bool bMessage = true, const wchar_t* pszReason = nullptr);
+	virtual void	Close(const wchar_t* pszReason = nullptr);
 	// Rename, delete or release uploading file.
 	// pszTarget == 0 - delete file; pszTarget == 1 - release file.
-	virtual BOOL	OnRename(const wchar_t* pszSource, const wchar_t* pszTarget);
+	virtual bool	OnRename(const wchar_t* pszSource, const wchar_t* pszTarget);
 
 	virtual float	GetProgress() const;
 	virtual uint32_t	GetAverageSpeed();
@@ -61,28 +61,28 @@ public:
 	virtual void	SetSpeedLimit(uint32_t nLimit);
 
 protected:
-	virtual BOOL	OnRun();
-	virtual BOOL	OnRead();
-	virtual BOOL	OnWrite();
+	virtual bool	OnRun();
+	virtual bool	OnRead();
+	virtual bool	OnWrite();
 	virtual void	OnQueueKick() {};
 
 	void		LongTermAverage(uint64_t tNow);
 	void		RotatingQueue(uint64_t tNow);
 	void		CalculateRating(uint64_t tNow);
 	void		ClearHashes();
-	BOOL		HashesFromURN(const wchar_t* pszURN);
+	bool		HashesFromURN(const wchar_t* pszURN);
 	void		ClearRequest();
-	BOOL		RequestComplete(const CLibraryFile* pFile);
-	BOOL		RequestPartial(CDownload* pDownload);
+	bool		RequestComplete(const CLibraryFile* pFile);
+	bool		RequestPartial(CDownload* pDownload);
 	void		StartSending(int32_t nState);
 	void		AllocateBaseFile();
 	void		AttachFile(CFragmentedFile* pFile);
 
-	virtual BOOL	IsFileOpen() const;
-	virtual BOOL	OpenFile();
+	virtual bool	IsFileOpen() const;
+	virtual bool	OpenFile();
 	virtual void	CloseFile();
-	virtual BOOL	WriteFile(QWORD nOffset, LPCVOID pData, QWORD nLength, QWORD* pnWritten = NULL);
-	virtual BOOL	ReadFile(QWORD nOffset, LPVOID pData, QWORD nLength, QWORD* pnRead = NULL);
+	virtual bool	WriteFile(uint64_t nOffset, const void * pData, uint64_t nLength, uint64_t* pnWritten = nullptr);
+	virtual bool	ReadFile(uint64_t nOffset, void * pData, uint64_t nLength, uint64_t* pnRead = nullptr);
 };
 
 enum UserRating

@@ -21,7 +21,7 @@
 namespace
 {
 // 原 CLiveList 的比较辅助（GUI 列表已移除，仅搜索结果排序仍需此比较逻辑）
-inline BOOL MatchAtoIP(const wchar_t* c, uint32_t& addr)
+inline bool MatchAtoIP(const wchar_t* c, uint32_t& addr)
 {
 	uint32_t digit = 0;
 	uint32_t num = 0;
@@ -44,7 +44,7 @@ inline BOOL MatchAtoIP(const wchar_t* c, uint32_t& addr)
 				if ( *c == L'.' )
 					break;			// too long
 				else
-					return TRUE;	// it's IP!
+					return true;	// it's IP!
 			}
 			if ( *c == L'\0' || *c == L'/' )
 				break;				// too short
@@ -53,17 +53,17 @@ inline BOOL MatchAtoIP(const wchar_t* c, uint32_t& addr)
 			break;
 	}
 	addr = 0xffffffff;
-	return FALSE;					// invalid symbol
+	return false;					// invalid symbol
 }
 
-BOOL MatchIsNumber(const wchar_t* pszString)
+bool MatchIsNumber(const wchar_t* pszString)
 {
-	if ( ! *pszString ) return FALSE;
+	if ( ! *pszString ) return false;
 
-	if ( *pszString == '(' && wcsstr( pszString, L" source" ) != NULL ) return TRUE;
-	if ( *pszString == 'Q' && iswdigit( pszString[1] ) ) return TRUE;
+	if ( *pszString == '(' && wcsstr( pszString, L" source" ) != nullptr ) return true;
+	if ( *pszString == 'Q' && iswdigit( pszString[1] ) ) return true;
 
-	BOOL bSpace = FALSE;
+	bool bSpace = false;
 	int32_t nNonDigit = 0;
 
 	for ( ; *pszString ; pszString++ )
@@ -73,24 +73,24 @@ BOOL MatchIsNumber(const wchar_t* pszString)
 		}
 		else if ( *pszString == ' ' )
 		{
-			if ( bSpace ) return FALSE;
-			bSpace = TRUE;
+			if ( bSpace ) return false;
+			bSpace = true;
 		}
 		else if ( *pszString == 'k' && ( ! pszString[1] || pszString[1] == '~' ) )
 		{
-			return TRUE;
+			return true;
 		}
 		else if ( *pszString == '(' || *pszString == ')' )
 		{
 		}
 		else
 		{
-			if ( ! bSpace ) return FALSE;
-			if ( ++nNonDigit > 4 ) return FALSE;
+			if ( ! bSpace ) return false;
+			if ( ++nNonDigit > 4 ) return false;
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
 int32_t MatchSortProc(const wchar_t* sA, const wchar_t* sB)
@@ -104,8 +104,8 @@ int32_t MatchSortProc(const wchar_t* sA, const wchar_t* sB)
 		if ( ( ! pA || MatchAtoIP( pA + 1, maskA ) ) &&
 			 ( ! pB || MatchAtoIP( pB + 1, maskB ) ) )
 		{
-			QWORD nA = ( ( (QWORD) ipA ) << 32 ) | maskA;
-			QWORD nB = ( ( (QWORD) ipB ) << 32 ) | maskB;
+			uint64_t nA = ( ( (uint64_t) ipA ) << 32 ) | maskA;
+			uint64_t nB = ( ( (uint64_t) ipB ) << 32 ) | maskB;
 			if ( nA < nB )
 				return -1;
 			else if ( nA > nB )
@@ -192,15 +192,15 @@ CMatchList::CMatchList()
 		m_nFilterMinSize	= 1;
 		m_nFilterMaxSize	= 0;
 		m_nFilterSources	= 1;
-		m_bRegExp			= FALSE;
+		m_bRegExp			= false;
 	}
 
 	m_nSortColumn		= -1;
 	m_bSortDir			= 1;
-	m_pSchema			= NULL;
-	m_bNew				= FALSE;
+	m_pSchema			= nullptr;
+	m_bNew				= false;
 
-	m_pFiles			= NULL;
+	m_pFiles			= nullptr;
 	m_nFiles			= 0;
 
 	m_nBuffer	= 0;
@@ -210,9 +210,9 @@ CMatchList::CMatchList()
 	m_pMapED2K	= new CMatchFile*[ MAP_SIZE ];
 	m_pMapBTH	= new CMatchFile*[ MAP_SIZE ];
 	m_pMapMD5	= new CMatchFile*[ MAP_SIZE ];
-	m_pszFilter	= NULL;
+	m_pszFilter	= nullptr;
 	m_sRegexPattern.clear();
-	m_pColumns	= NULL;
+	m_pColumns	= nullptr;
 	m_nColumns	= 0;
 
 	ClearUpdated();
@@ -224,7 +224,7 @@ CMatchList::CMatchList()
 	std::memset( m_pMapBTH, 0,  MAP_SIZE * sizeof *m_pMapBTH );
 	std::memset( m_pMapMD5, 0,  MAP_SIZE * sizeof *m_pMapMD5 );
 
-	SetSortColumn( MATCH_COL_COUNT, TRUE );
+	SetSortColumn( MATCH_COL_COUNT, true );
 }
 
 CMatchList::~CMatchList()
@@ -332,11 +332,11 @@ void CMatchList::Clear()
 //////////////////////////////////////////////////////////////////////
 // CMatchList selection
 
-BOOL CMatchList::Select(CMatchFile* pFile, CQueryHit* pHit, BOOL bSelected)
+bool CMatchList::Select(CMatchFile* pFile, CQueryHit* pHit, bool bSelected)
 {
-	if ( pHit != NULL )
+	if ( pHit != nullptr )
 	{
-		if ( pHit->m_bSelected == bSelected ) return FALSE;
+		if ( pHit->m_bSelected == bSelected ) return false;
 		pHit->m_bSelected = bSelected;
 
 		if ( bSelected )
@@ -347,9 +347,9 @@ BOOL CMatchList::Select(CMatchFile* pFile, CQueryHit* pHit, BOOL bSelected)
 			if ( it != m_pSelectedHits.end() ) m_pSelectedHits.erase( it );
 		}
 	}
-	else if ( pFile != NULL )
+	else if ( pFile != nullptr )
 	{
-		if ( pFile->m_bSelected == bSelected ) return FALSE;
+		if ( pFile->m_bSelected == bSelected ) return false;
 		pFile->m_bSelected = bSelected;
 
 		if ( bSelected )
@@ -361,21 +361,21 @@ BOOL CMatchList::Select(CMatchFile* pFile, CQueryHit* pHit, BOOL bSelected)
 		}
 	}
 
-	if ( pFile != NULL )
+	if ( pFile != nullptr )
 	{
 		uint32_t nIndex = FileToItem( pFile );
 		UpdateRange( nIndex, nIndex );
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CMatchList::ClearSelection()
+bool CMatchList::ClearSelection()
 {
 	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 
 	CMatchFile** pLoop = m_pFiles;
-	BOOL bChanged = FALSE;
+	bool bChanged = false;
 
 	for ( uint32_t nCount = 0 ; nCount < m_nFiles ; nCount++, pLoop++ )
 	{
@@ -420,7 +420,7 @@ void CMatchList::Filter()
 	if ( m_bFilterPartial )		Settings.Search.FilterMask |= ( 1 << 11 );
 
 	delete [] m_pszFilter;
-	m_pszFilter = NULL;
+	m_pszFilter = nullptr;
 
 	if ( m_sFilter.length() )
 	{
@@ -432,8 +432,8 @@ void CMatchList::Filter()
 		{
 			int32_t nWordLen = 3;
 			const wchar_t* pszPtr = m_sFilter.c_str();
-			BOOL bQuote = FALSE;
-			BOOL bNot = FALSE;
+			bool bQuote = false;
+			bool bNot = false;
 
 			std::list< std::wstring > pWords;
 
@@ -456,10 +456,10 @@ void CMatchList::Filter()
 					}
 					else if ( *pszPtr == '-' && ! bQuote )
 					{
-						bNot = TRUE;
+						bNot = true;
 					}
 
-					if ( bNot && ! bQuote && *pszPtr != '-' ) bNot = FALSE;
+					if ( bNot && ! bQuote && *pszPtr != '-' ) bNot = false;
 				}
 			}
 
@@ -488,7 +488,7 @@ void CMatchList::Filter()
 		if ( ! m_pFiles[ i ]->Filter() )
 		{
 			if ( m_pFiles[ i ]->m_bSelected )
-				Select( m_pFiles[ i ], NULL, FALSE );
+				Select( m_pFiles[ i ], nullptr, false );
 		}
 	}
 
@@ -501,9 +501,9 @@ void CMatchList::Filter()
 //////////////////////////////////////////////////////////////////////
 // CMatchList hit filtering
 
-BOOL CMatchList::FilterHit(CQueryHit* pHit)
+bool CMatchList::FilterHit(CQueryHit* pHit)
 {
-	pHit->m_bFiltered = FALSE;
+	pHit->m_bFiltered = false;
 	const wchar_t* pszName = pHit->m_sName.c_str();
 
 	if ( pHit->m_nSpeed )
@@ -521,20 +521,20 @@ BOOL CMatchList::FilterHit(CQueryHit* pHit)
 		}
 		catch ( ... ) {}
 		if ( ! bRegexMatch )
-			return FALSE;
+			return false;
 	}
 
 	if ( ( m_bFilterBusy && pHit->m_bBusy == TRI_TRUE ) ||
 	//	( m_bFilterPush && pHit->m_bPush == TRI_TRUE && pHit->m_nProtocol != PROTOCOL_ED2K ) ||
 		( m_bFilterPush && pHit->m_bPush == TRI_TRUE ) ||
 		( m_bFilterUnstable && pHit->m_bStable == TRI_FALSE ) ||
-		( m_bFilterReject && pHit->m_bMatched == FALSE ) ||
+		( m_bFilterReject && pHit->m_bMatched == false ) ||
 		( m_bFilterBogus && pHit->m_bBogus ) ||
 		( m_nFilterMinSize > 0 && pHit->m_nSize < m_nFilterMinSize ) ||
 		( m_nFilterMaxSize > 0 && pHit->m_nSize > m_nFilterMaxSize ) ||
 		( m_bFilterComments && !pHit->m_sComments.empty() ) ||
 		( m_bFilterPartial && pHit->m_nPartial > 0))
-		return FALSE;
+		return false;
 
 	if ( m_pszFilter )
 	{
@@ -542,18 +542,18 @@ BOOL CMatchList::FilterHit(CQueryHit* pHit)
 		{
 			if ( *pszFilter == '-' )
 			{
-				if ( StrIStr( pszName, pszFilter + 1 ) != NULL ) return FALSE;
+				if ( StrIStr( pszName, pszFilter + 1 ) != nullptr ) return false;
 			}
 			else
 			{
-				if ( StrIStr( pszName, pszFilter + 1 ) == NULL ) return FALSE;
+				if ( StrIStr( pszName, pszFilter + 1 ) == nullptr ) return false;
 			}
 
 			pszFilter += wcslen( pszFilter + 1 ) + 2;
 		}
 	}
 
-	return ( pHit->m_bFiltered = TRUE );
+	return ( pHit->m_bFiltered = true );
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -562,7 +562,7 @@ BOOL CMatchList::FilterHit(CQueryHit* pHit)
 //////////////////////////////////////////////////////////////////////
 // CMatchList sort column selection
 
-void CMatchList::SetSortColumn(int32_t nColumn, BOOL bDirection)
+void CMatchList::SetSortColumn(int32_t nColumn, bool bDirection)
 {
 	m_nSortColumn	= nColumn;
 	m_bSortDir		= bDirection ? -1 : 1;
@@ -719,7 +719,7 @@ void CMatchList::ClearNew()
 		if ( m_pFiles[ nFile ] ) m_pFiles[ nFile ]->ClearNew();
 	}
 
-	m_bNew = TRUE;
+	m_bNew = true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -745,7 +745,7 @@ void CMatchList::SanityCheck()
 				UpdateRange( nFile );
 			}
 			else
-				m_pFiles[ nFile ] = NULL;
+				m_pFiles[ nFile ] = nullptr;
 
 			delete pFile;
 		}
@@ -759,36 +759,36 @@ void CMatchList::SanityCheck()
 
 CMatchFile::CMatchFile(CMatchList* pList, CQueryHit* pHit) :
 	m_pList			( pList ),
-	m_pHits			( NULL ),
-	m_pBest			( NULL ),
+	m_pHits			( nullptr ),
+	m_pBest			( nullptr ),
 	m_nTotal		( 0 ),
 	m_nFiltered		( 0 ),
 	m_nSources		( 0 ),
-	m_pNextSize		( NULL ),
-	m_pNextSHA1		( NULL ),
-	m_pNextTiger	( NULL ),
-	m_pNextED2K		( NULL ),
-	m_pNextBTH		( NULL ),
-	m_pNextMD5		( NULL ),
+	m_pNextSize		( nullptr ),
+	m_pNextSHA1		( nullptr ),
+	m_pNextTiger	( nullptr ),
+	m_pNextED2K		( nullptr ),
+	m_pNextBTH		( nullptr ),
+	m_pNextMD5		( nullptr ),
 	m_bBusy			( TRI_UNKNOWN ),
 	m_bPush			( TRI_UNKNOWN ),
 	m_bStable		( TRI_UNKNOWN ),
 	m_nSpeed		( 0 ),
 	m_nRating		( 0 ),
 	m_nRated		( 0 ),
-	m_bDRM			( FALSE ),
-	m_bSuspicious	( FALSE ),
-	m_bCollection	( FALSE ),
-	m_bTorrent		( FALSE ),
+	m_bDRM			( false ),
+	m_bSuspicious	( false ),
+	m_bCollection	( false ),
+	m_bTorrent		( false ),
 	m_bExpanded		( Settings.Search.ExpandMatches ),
-	m_bSelected		( FALSE ),
+	m_bSelected		( false ),
 	m_bExisting		( TRI_UNKNOWN ),
-	m_bDownload		( FALSE ),
-	m_bNew			( FALSE ),
-	m_bOneValid		( FALSE ),
-	m_pColumns		( NULL ),
+	m_bDownload		( false ),
+	m_bNew			( false ),
+	m_bOneValid		( false ),
+	m_pColumns		( nullptr ),
 	m_nColumns		( 0 ),
-	m_pTime			( time( NULL ) )
+	m_pTime			( time( nullptr ) )
 {
 	// TODO: Change to SIZE_UNKNOWN without the size
 	m_nSize			= ( pHit && pHit->m_bSize ) ? pHit->m_nSize : 0;
@@ -802,7 +802,7 @@ CMatchFile::~CMatchFile()
 	if ( m_pList && m_pList->m_pSizeMap )
 	{
 		CMatchFile** pMap = m_pList->m_pSizeMap + (uint32_t)( m_nSize & 0xFF );
-		CMatchFile* pPrevFile = NULL;
+		CMatchFile* pPrevFile = nullptr;
 		for ( CMatchFile* pFile = *pMap; pFile; pFile = pFile->m_pNextSize )
 		{
 			if ( this == pFile )
@@ -821,7 +821,7 @@ CMatchFile::~CMatchFile()
 	if ( m_oSHA1 && m_pList && m_pList->m_pMapSHA1 )
 	{
 		CMatchFile** pMap = m_pList->m_pMapSHA1 + m_oSHA1[ 0 ];
-		CMatchFile* pPrevFile = NULL;
+		CMatchFile* pPrevFile = nullptr;
 		for ( CMatchFile* pFile = *pMap; pFile; pFile = pFile->m_pNextSHA1 )
 		{
 			if ( this == pFile )
@@ -840,7 +840,7 @@ CMatchFile::~CMatchFile()
 	if ( m_oTiger && m_pList && m_pList->m_pMapTiger )
 	{
 		CMatchFile** pMap = m_pList->m_pMapTiger + m_oTiger[ 0 ];
-		CMatchFile* pPrevFile = NULL;
+		CMatchFile* pPrevFile = nullptr;
 		for ( CMatchFile* pFile = *pMap; pFile; pFile = pFile->m_pNextTiger )
 		{
 			if ( this == pFile )
@@ -859,7 +859,7 @@ CMatchFile::~CMatchFile()
 	if ( m_oED2K && m_pList && m_pList->m_pMapED2K )
 	{
 		CMatchFile** pMap = m_pList->m_pMapED2K + m_oED2K[ 0 ];
-		CMatchFile* pPrevFile = NULL;
+		CMatchFile* pPrevFile = nullptr;
 		for ( CMatchFile* pFile = *pMap; pFile; pFile = pFile->m_pNextED2K )
 		{
 			if ( this == pFile )
@@ -878,7 +878,7 @@ CMatchFile::~CMatchFile()
 	if ( m_oBTH && m_pList && m_pList->m_pMapBTH )
 	{
 		CMatchFile** pMap = m_pList->m_pMapBTH + m_oBTH[ 0 ];
-		CMatchFile* pPrevFile = NULL;
+		CMatchFile* pPrevFile = nullptr;
 		for ( CMatchFile* pFile = *pMap; pFile; pFile = pFile->m_pNextBTH )
 		{
 			if ( this == pFile )
@@ -897,7 +897,7 @@ CMatchFile::~CMatchFile()
 	if ( m_oMD5 && m_pList && m_pList->m_pMapMD5 )
 	{
 		CMatchFile** pMap = m_pList->m_pMapMD5 + m_oMD5[ 0 ];
-		CMatchFile* pPrevFile = NULL;
+		CMatchFile* pPrevFile = nullptr;
 		for ( CMatchFile* pFile = *pMap; pFile; pFile = pFile->m_pNextMD5 )
 		{
 			if ( this == pFile )
@@ -1006,7 +1006,7 @@ void CMatchFile::RefreshStatus()
 //////////////////////////////////////////////////////////////////////
 // CMatchFile add
 
-BOOL CMatchFile::Add(CQueryHit* pHit, BOOL bForce)
+bool CMatchFile::Add(CQueryHit* pHit, bool bForce)
 {
 	if ( m_nSize == 0 && pHit->m_bSize )
 	{
@@ -1014,7 +1014,7 @@ BOOL CMatchFile::Add(CQueryHit* pHit, BOOL bForce)
 	}
 	else if ( m_nSize != 0 && pHit->m_bSize && m_nSize != pHit->m_nSize )
 	{
-		return FALSE;
+		return false;
 	}
 
 	if ( ! bForce )
@@ -1022,26 +1022,26 @@ BOOL CMatchFile::Add(CQueryHit* pHit, BOOL bForce)
 		if ( m_oSHA1 && ( pHit->m_oSHA1 || Settings.General.HashIntegrity ) )
 		{
 			if ( ! pHit->m_oSHA1 )
-				return FALSE;
+				return false;
 			if ( validAndUnequal( m_oSHA1, pHit->m_oSHA1 ) )
-				return FALSE;
-			bForce = TRUE;
+				return false;
+			bForce = true;
 		}
 		else if ( !m_oSHA1 && pHit->m_oSHA1 && Settings.General.HashIntegrity && m_pHits )
 		{
-			return FALSE;
+			return false;
 		}
 	}
 
-	BOOL bSubstituted = FALSE;
+	bool bSubstituted = false;
 
 	if ( m_pHits )
 	{
 		for ( CQueryHit* pOld = m_pHits ; pOld ; pOld = pOld->m_pNext )
 		{
-			BOOL bName = RazaStrICmp( pHit->m_sName.c_str(), pOld->m_sName.c_str() ) == 0;
+			bool bName = RazaStrICmp( pHit->m_sName.c_str(), pOld->m_sName.c_str() ) == 0;
 
-			if ( ! bForce && bName ) bForce = TRUE;
+			if ( ! bForce && bName ) bForce = true;
 
 			if ( bName && pHit->m_pAddress.s_addr == pOld->m_pAddress.s_addr &&
 				 pHit->m_nPort == pOld->m_nPort )
@@ -1049,13 +1049,13 @@ BOOL CMatchFile::Add(CQueryHit* pHit, BOOL bForce)
 				pOld->Assign( *pHit );
 				delete pHit;
 				pHit = pOld;
-				bForce = bSubstituted = TRUE;
+				bForce = bSubstituted = true;
 				break;
 			}
 		}
 
 		if ( ! bForce )
-			return FALSE;
+			return false;
 	}
 
 	if ( ! bSubstituted )
@@ -1096,49 +1096,49 @@ BOOL CMatchFile::Add(CQueryHit* pHit, BOOL bForce)
 
 		if ( pLock2.try_lock_for( std::chrono::milliseconds(50) ) )
 		{
-			if ( ! m_bDownload && m_oSHA1 && Downloads.FindBySHA1( m_oSHA1 ) != NULL )
+			if ( ! m_bDownload && m_oSHA1 && Downloads.FindBySHA1( m_oSHA1 ) != nullptr )
 			{
-				m_bDownload = TRUE;
+				m_bDownload = true;
 			}
-			if ( ! m_bDownload && m_oTiger && Downloads.FindByTiger( m_oTiger ) != NULL )
+			if ( ! m_bDownload && m_oTiger && Downloads.FindByTiger( m_oTiger ) != nullptr )
 			{
-				m_bDownload = TRUE;
+				m_bDownload = true;
 			}
-			if ( ! m_bDownload && m_oED2K && Downloads.FindByED2K( m_oED2K ) != NULL )
+			if ( ! m_bDownload && m_oED2K && Downloads.FindByED2K( m_oED2K ) != nullptr )
 			{
-				m_bDownload = TRUE;
+				m_bDownload = true;
 			}
-			if ( ! m_bDownload && m_oBTH && Downloads.FindByBTH( m_oBTH ) != NULL )
+			if ( ! m_bDownload && m_oBTH && Downloads.FindByBTH( m_oBTH ) != nullptr )
 			{
-				m_bDownload = TRUE;
+				m_bDownload = true;
 			}
-			if ( ! m_bDownload && m_oMD5 && Downloads.FindByMD5( m_oMD5 ) != NULL )
+			if ( ! m_bDownload && m_oMD5 && Downloads.FindByMD5( m_oMD5 ) != nullptr )
 			{
-				m_bDownload = TRUE;
+				m_bDownload = true;
 			}
 		}
 	}
 
 	if ( pHit->m_bFiltered ) Added( pHit );
 
-	if ( ! m_bOneValid && ! pHit->m_bBogus && pHit->m_bMatched ) m_bOneValid = TRUE;
+	if ( ! m_bOneValid && ! pHit->m_bBogus && pHit->m_bMatched ) m_bOneValid = true;
 
 	RefreshStatus();
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CMatchFile check
 
-BOOL CMatchFile::Check(CQueryHit* pHit) const
+bool CMatchFile::Check(CQueryHit* pHit) const
 {
 	for ( CQueryHit* pOld = m_pHits ; pOld ; pOld = pOld->m_pNext )
 	{
-		if ( pOld == pHit ) return TRUE;
+		if ( pOld == pHit ) return true;
 	}
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1152,11 +1152,11 @@ uint32_t CMatchFile::Filter()
 	m_bBusy			= TRI_UNKNOWN;
 	m_bPush			= TRI_UNKNOWN;
 	m_bStable		= TRI_UNKNOWN;
-	m_bDRM			= FALSE;
-	m_bSuspicious	= FALSE;
-	m_bCollection	= FALSE;
-	m_bTorrent		= FALSE;
-	m_pBest			= NULL;
+	m_bDRM			= false;
+	m_bSuspicious	= false;
+	m_bCollection	= false;
+	m_bTorrent		= false;
+	m_pBest			= nullptr;
 
 	for ( CQueryHit* pHit = m_pHits ; pHit ; pHit = pHit->m_pNext )
 	{
@@ -1166,7 +1166,7 @@ uint32_t CMatchFile::Filter()
 		}
 		else if ( pHit->m_bSelected )
 		{
-			m_pList->Select( this, pHit, FALSE );
+			m_pList->Select( this, pHit, false );
 		}
 	}
 
@@ -1202,12 +1202,12 @@ void CMatchFile::Added(CQueryHit* pHit)
 
 	m_bCollection	|= ( pHit->m_bCollection && ! pHit->m_bBogus );
 
-	BOOL bSchema;
+	bool bSchema;
 
 	if ( m_pList->m_pSchema &&
-		 ( bSchema = m_pList->m_pSchema->Equals( pHit->m_pSchema ) || pHit->m_oSHA1 ) != FALSE )
+		 ( bSchema = m_pList->m_pSchema->Equals( pHit->m_pSchema ) || pHit->m_oSHA1 ) != false )
 	{
-		if ( m_pColumns == NULL )
+		if ( m_pColumns == nullptr )
 		{
 			m_nColumns = m_pList->m_nColumns;
 			m_pColumns = new std::wstring[ m_nColumns ];
@@ -1227,22 +1227,22 @@ void CMatchFile::Added(CQueryHit* pHit)
 			}
 			else if ( bSchema )
 			{
-				strValue = (*pMember)->GetValueFrom( pHit->m_pXML, NULL, TRUE );
+				strValue = (*pMember)->GetValueFrom( pHit->m_pXML, nullptr, true );
 				if ( strValue.length() ) m_pColumns[ nCount ] = strValue;
 			}
 		}
 	}
-	else if ( m_pColumns != NULL )
+	else if ( m_pColumns != nullptr )
 	{
 		delete [] m_pColumns;
-		m_pColumns = NULL;
+		m_pColumns = nullptr;
 		m_nColumns = 0;
 	}
 
-	if ( ! m_bDRM && pHit->m_pXML != NULL )
+	if ( ! m_bDRM && pHit->m_pXML != nullptr )
 	{
 		if ( pHit->m_pXML->GetAttributeValue( L"DRM" ).length() > 0 )
-			m_bDRM = TRUE;
+			m_bDRM = true;
 	}
 
 	// cross-packet spam filtering
@@ -1253,7 +1253,7 @@ void CMatchFile::Added(CQueryHit* pHit)
 	{
 #ifndef LAN_MODE
 		if ( pFileHits->m_pNext && validAndEqual( pFileHits->m_oClientID, pFileHits->m_pNext->m_oClientID ) )
-			pFileHits->m_bBogus = TRUE;
+			pFileHits->m_bBogus = true;
 		if ( pFileHits->m_bBogus )
 			nBogusCount++;
 #endif // LAN_MODE
@@ -1265,7 +1265,7 @@ void CMatchFile::Added(CQueryHit* pHit)
 	// Unshared files are suspicious. (A user is assumed to want to exclude these entirely)
 	if ( CLibrary::IsBadFile( m_sName.c_str() ) )
 	{
-		m_bSuspicious = TRUE;
+		m_bSuspicious = true;
 	}
 
 	// Get extention
@@ -1274,7 +1274,7 @@ void CMatchFile::Added(CQueryHit* pHit)
 		const wchar_t* pszExt = pHit->m_sName.c_str() + nExt;
 
 		// Set torrent bool
-		if ( ( RazaStrICmp( pszExt, L"torrent" ) == 0 ) ) m_bTorrent = TRUE;
+		if ( ( RazaStrICmp( pszExt, L"torrent" ) == 0 ) ) m_bTorrent = true;
 
 		// Check if file is suspicious
 		if ( ! m_bSuspicious )
@@ -1284,7 +1284,7 @@ void CMatchFile::Added(CQueryHit* pHit)
 				 ( RazaStrICmp( pszExt, L"lnk" ) == 0 ) ||
 				 ( RazaStrICmp( pszExt, L"pif" ) == 0 ) )
 			{
-				m_bSuspicious = TRUE;
+				m_bSuspicious = true;
 			}
 
 			// Basic viral check. User still needs a virus scanner, but this may help. ;)
@@ -1294,7 +1294,7 @@ void CMatchFile::Added(CQueryHit* pHit)
 				if ( m_nSize < 128 * 1024 )
 				{
 					// It's really likely to be viral.
-					m_bSuspicious = TRUE;
+					m_bSuspicious = true;
 				}
 			}
 
@@ -1305,7 +1305,7 @@ void CMatchFile::Added(CQueryHit* pHit)
 				if ( m_nSize < 256 * 1024 )
 				{
 					// A movie file this small is very odd.
-					m_bSuspicious = TRUE;
+					m_bSuspicious = true;
 				}
 			}
 
@@ -1315,18 +1315,18 @@ void CMatchFile::Added(CQueryHit* pHit)
 			{
 				if ( m_nSize < 128 * 1024 )
 				{
-					m_bSuspicious = TRUE;
+					m_bSuspicious = true;
 				}
 				else if ( ( m_nSize < 512 * 1024 ) && ( pHit->m_bExactMatch ) )
 				{
-					m_bSuspicious = TRUE;
+					m_bSuspicious = true;
 				}
 			}
 		}
 
 	}
 
-	if ( m_bDownload ) pHit->m_bDownload = TRUE;
+	if ( m_bDownload ) pHit->m_bDownload = true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1334,9 +1334,9 @@ void CMatchFile::Added(CQueryHit* pHit)
 
 void CMatchFile::ClearNew()
 {
-	m_bNew = FALSE;
+	m_bNew = false;
 	for ( CQueryHit* pHit = m_pHits ; pHit ; pHit = pHit->m_pNext )
-		pHit->m_bNew = FALSE;
+		pHit->m_bNew = false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1344,7 +1344,7 @@ void CMatchFile::ClearNew()
 
 int32_t CMatchFile::Compare(CMatchFile* pFile) const
 {
-	const wchar_t* pszA = NULL, *pszB = NULL;
+	const wchar_t* pszA = nullptr, *pszB = nullptr;
 	int32_t x, y;
 
 	switch ( m_pList->m_nSortColumn )
@@ -1390,8 +1390,8 @@ int32_t CMatchFile::Compare(CMatchFile* pFile) const
 		break;
 
 	case MATCH_COL_CLIENT:
-		pszA = ( m_nFiltered == 1 ) ? m_pHits->m_pVendor->m_sName.c_str() : NULL;
-		pszB= ( pFile->m_nFiltered == 1 ) ? pFile->m_pHits->m_pVendor->m_sName.c_str() : NULL;
+		pszA = ( m_nFiltered == 1 ) ? m_pHits->m_pVendor->m_sName.c_str() : nullptr;
+		pszB= ( pFile->m_nFiltered == 1 ) ? pFile->m_pHits->m_pVendor->m_sName.c_str() : nullptr;
 		if ( ! pszA )
 			x = ( pszB ? -1 : 0 );
 		else if ( ! pszB )
@@ -1411,8 +1411,8 @@ int32_t CMatchFile::Compare(CMatchFile* pFile) const
 		break;
 
 	case MATCH_COL_COUNTRY:
-		pszA = ( m_nFiltered == 1 ) ? m_pHits->m_sCountry.c_str() : NULL;
-		pszB = ( pFile->m_nFiltered == 1 ) ? pFile->m_pHits->m_sCountry.c_str() : NULL;
+		pszA = ( m_nFiltered == 1 ) ? m_pHits->m_sCountry.c_str() : nullptr;
+		pszB = ( pFile->m_nFiltered == 1 ) ? pFile->m_pHits->m_sCountry.c_str() : nullptr;
 		if ( ! pszA )
 			x = ( pszB ? -1 : 0 );
 		else if ( ! pszB )
@@ -1475,28 +1475,28 @@ uint32_t CMatchFile::GetTotalHitsCount() const
 	return m_nTotal;
 }
 
-BOOL CMatchFile::ClearSelection()
+bool CMatchFile::ClearSelection()
 {
-	BOOL bChanged = FALSE;
+	bool bChanged = false;
 	if ( m_bSelected )
 	{
-		m_bSelected = FALSE;
-		bChanged = TRUE;
+		m_bSelected = false;
+		bChanged = true;
 	}
 	for ( CQueryHit* pHit = m_pHits ; pHit ; pHit = pHit->m_pNext )
 	{
 		if ( pHit->m_bSelected )
 		{
-			pHit->m_bSelected = FALSE;
-			bChanged = TRUE;
+			pHit->m_bSelected = false;
+			bChanged = true;
 		}
 	}
 	return bChanged;
 }
 
-BOOL CMatchFile::IsValid() const
+bool CMatchFile::IsValid() const
 {
-	return ( m_pBest != NULL );
+	return ( m_pBest != nullptr );
 }
 
 TRISTATE CMatchFile::GetLibraryStatus()
@@ -1519,7 +1519,7 @@ TRISTATE CMatchFile::GetLibraryStatus()
 		else if ( m_oBTH )
 			pExisting = LibraryMaps.LookupFileByBTH( m_oBTH );
 		else
-			pExisting = NULL;
+			pExisting = nullptr;
 
 		if ( pExisting )
 		{
@@ -1537,7 +1537,7 @@ TRISTATE CMatchFile::GetLibraryStatus()
 
 void CMatchFile::SanityCheck()
 {
-	CQueryHit* pHitPrev = NULL;
+	CQueryHit* pHitPrev = nullptr;
 	for ( CQueryHit* pHit = m_pHits ; pHit ; )
 	{
 		CQueryHit* pNext = pHit->m_pNext;

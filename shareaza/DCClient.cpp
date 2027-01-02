@@ -20,17 +20,21 @@
 CDCClient::CDCClient(const in_addr* pHubAddress, uint16_t nHubPort, const wchar_t* szNick, const wchar_t* szRemoteNick)
 	: CTransfer				( PROTOCOL_DC )
 	, m_sNick				( DCClients.CreateNick( szNick ) )
-	, m_bExtended			( FALSE )
-	, m_pDownloadTransfer	( NULL )
-	, m_pUploadTransfer		( NULL )
+	, m_bExtended			( false )
+	, m_pDownloadTransfer	( nullptr )
+	, m_pUploadTransfer		( nullptr )
 	, m_bDirection			( TRI_UNKNOWN )
-	, m_bNumberSent			( FALSE )
+	, m_bNumberSent			( false )
 	, m_nNumber				( GenerateNumber() )
 	, m_nRemoteNumber		( -1 )
-	, m_bLogin				( FALSE )
-	, m_bKey				( FALSE )
+	, m_bLogin				( false )
+	, m_bKey				( false )
 {
-	TRACE( "[DC++] Creating client 0x%08x\n", (LPVOID)this );
+	#ifndef NDEBUG
+	fprintf( stderr, "[DC++] Creating client 0x%08x\n", (void *)this );
+	#else
+	;
+	#endif
 
 	m_mInput.pLimit = &Settings.Bandwidth.Request;
 	m_mOutput.pLimit = &Settings.Bandwidth.Request;
@@ -49,11 +53,15 @@ CDCClient::CDCClient(const in_addr* pHubAddress, uint16_t nHubPort, const wchar_
 
 CDCClient::~CDCClient()
 {
-	TRACE( "[DC++] Destroying client 0x%08x\n", (LPVOID)this );
+	#ifndef NDEBUG
+	fprintf( stderr, "[DC++] Destroying client 0x%08x\n", (void *)this );
+	#else
+	;
+	#endif
 
 	assert( ! IsValid() );
-	assert( m_pUploadTransfer == NULL );
-	assert( m_pDownloadTransfer == NULL );
+	assert( m_pUploadTransfer == nullptr );
+	assert( m_pDownloadTransfer == nullptr );
 
 	DCClients.Remove( this );
 }
@@ -65,9 +73,13 @@ std::wstring CDCClient::GetUserAgent()
 
 void CDCClient::Merge(CDCClient* pClient)
 {
-	assert( pClient != NULL );
+	assert( pClient != nullptr );
 
-	TRACE( "[DC++] Merging client 0x%08x to 0x%08x\n", (LPVOID)pClient, (LPVOID)this );
+	#ifndef NDEBUG
+	fprintf( stderr, "[DC++] Merging client 0x%08x to 0x%08x\n", (void *)pClient, (void *)this );
+	#else
+	;
+	#endif
 
 	if ( pClient->m_pDownloadTransfer )
 	{
@@ -75,7 +87,7 @@ void CDCClient::Merge(CDCClient* pClient)
 
 		m_pDownloadTransfer = pClient->m_pDownloadTransfer;
 		m_pDownloadTransfer->m_pClient = this;
-		pClient->m_pDownloadTransfer = NULL;
+		pClient->m_pDownloadTransfer = nullptr;
 	}
 
 	if ( pClient->m_pUploadTransfer )
@@ -84,7 +96,7 @@ void CDCClient::Merge(CDCClient* pClient)
 
 		m_pUploadTransfer = pClient->m_pUploadTransfer;
 		m_pUploadTransfer->m_pClient = this;
-		pClient->m_pUploadTransfer = NULL;
+		pClient->m_pUploadTransfer = nullptr;
 	}
 
 	pClient->Remove();
@@ -104,19 +116,19 @@ int32_t CDCClient::GenerateNumber() const
 	return GetRandomNum( 0u, 0x7FFFu );
 }
 
-BOOL CDCClient::CanDownload() const
+bool CDCClient::CanDownload() const
 {
 	return m_pDownloadTransfer &&
 		( m_bDirection == TRI_FALSE || m_nNumber > m_nRemoteNumber );
 }
 
-BOOL CDCClient::CanUpload() const
+bool CDCClient::CanUpload() const
 {
 	return ! m_pDownloadTransfer ||
 		( m_bDirection == TRI_TRUE && m_nNumber < m_nRemoteNumber );
 }
 
-BOOL CDCClient::Connect()
+bool CDCClient::Connect()
 {
 	m_tRequest	= uv_hrtime();
 
@@ -124,9 +136,9 @@ BOOL CDCClient::Connect()
 
 	std::unique_lock< decltype(Network.m_pSection) > oLock( Network.m_pSection, std::defer_lock );
 	if ( ! oLock.try_lock_for( std::chrono::milliseconds(250) ) )
-		return FALSE;
+		return false;
 
-	CDCNeighbour* pDCNeighbour = NULL;
+	CDCNeighbour* pDCNeighbour = nullptr;
 
 	// Get existing hub by address
 	if ( CNeighbour* pNeighbour = Neighbours.Get( m_pServer.sin_addr ) )
@@ -138,7 +150,7 @@ BOOL CDCClient::Connect()
 		else
 		{
 			// Multi-protocol hub?
-			return FALSE;
+			return false;
 		}
 	}
 
@@ -155,19 +167,19 @@ BOOL CDCClient::Connect()
 	pDCNeighbour = new CDCNeighbour();
 	if ( pDCNeighbour )
 	{
-		if ( pDCNeighbour->ConnectTo( &m_pServer.sin_addr, ntohs( m_pServer.sin_port ), FALSE ) )
+		if ( pDCNeighbour->ConnectTo( &m_pServer.sin_addr, ntohs( m_pServer.sin_port ), false ) )
 		{
-			return FALSE;
+			return false;
 		}
 
 		// Can't connect
 		delete pDCNeighbour;
 	}
 
-	return FALSE;
+	return false;
 }
 
-BOOL CDCClient::ConnectTo(const in_addr* pAddress, uint16_t nPort)
+bool CDCClient::ConnectTo(const in_addr* pAddress, uint16_t nPort)
 {
 	std::wstring sHost = WideFromAscii( inet_ntoa( *pAddress ) );
 
@@ -178,12 +190,12 @@ BOOL CDCClient::ConnectTo(const in_addr* pAddress, uint16_t nPort)
 	}
 	else
 	{
-		return FALSE;
+		return false;
 	}
 
 	DCClients.Add( this );
 
-	return TRUE;
+	return true;
 }
 
 void CDCClient::AttachTo(CConnection* pConnection)
@@ -197,10 +209,10 @@ void CDCClient::AttachTo(CConnection* pConnection)
 
 void CDCClient::Close(const wchar_t* pszReason)
 {
-	m_bLogin = FALSE;
+	m_bLogin = false;
 
-	m_mInput.pLimit = NULL;
-	m_mOutput.pLimit = NULL;
+	m_mInput.pLimit = nullptr;
+	m_mOutput.pLimit = nullptr;
 
 	CTransfer::Close( pszReason );
 }
@@ -215,39 +227,39 @@ void CDCClient::Remove()
 	delete this;
 }
 
-BOOL CDCClient::IsOnline() const
+bool CDCClient::IsOnline() const
 {
 	return m_bConnected && m_bLogin;
 }
 
-BOOL CDCClient::IsDownloading() const
+bool CDCClient::IsDownloading() const
 {
 	return m_pDownloadTransfer &&
 		( m_pDownloadTransfer->m_nState == dtsDownloading ||
 		  m_pDownloadTransfer->m_nState == dtsTiger );
 }
 
-BOOL CDCClient::IsUploading() const
+bool CDCClient::IsUploading() const
 {
 	return m_pUploadTransfer &&
 		m_pUploadTransfer->m_nState >= upsUploading;
 }
 
-BOOL CDCClient::IsIdle() const
+bool CDCClient::IsIdle() const
 {
 	return ( ! m_pDownloadTransfer || m_pDownloadTransfer->IsIdle() ) &&
 		   ( ! m_pUploadTransfer   || m_pUploadTransfer->IsIdle() );
 }
 
-BOOL CDCClient::OnPush()
+bool CDCClient::OnPush()
 {
 	return Network.OnPush( m_oGUID, this );
 }
 
-BOOL CDCClient::OnConnected()
+bool CDCClient::OnConnected()
 {
 	if ( ! CTransfer::OnConnected() )
-		return FALSE;
+		return false;
 
 	Greetings();
 
@@ -258,7 +270,7 @@ BOOL CDCClient::OnConnected()
 
 void CDCClient::OnDropped()
 {
-	BOOL bTransfer = ( m_pDownloadTransfer || m_pUploadTransfer );
+	bool bTransfer = ( m_pDownloadTransfer || m_pUploadTransfer );
 
 	if ( m_pDownloadTransfer )
 	{
@@ -284,21 +296,21 @@ void CDCClient::OnDropped()
 	}
 }
 
-BOOL CDCClient::OnRun()
+bool CDCClient::OnRun()
 {
 	if ( ! CTransfer::OnRun() )
-		return FALSE;
+		return false;
 
 	if ( m_pDownloadTransfer )
 	{
 		if ( ! m_pDownloadTransfer->OnRun() )
-			return FALSE;
+			return false;
 	}
 
 	if ( m_pUploadTransfer )
 	{
 		if ( ! m_pUploadTransfer->OnRun() )
-			return FALSE;
+			return false;
 	}
 
 	if ( ! m_pDownloadTransfer && ! m_pUploadTransfer && ! IsValid() )
@@ -307,17 +319,17 @@ BOOL CDCClient::OnRun()
 		{
 			// Delete unused client
 			Remove();
-			return FALSE;
+			return false;
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDCClient::OnRead()
+bool CDCClient::OnRead()
 {
 	if ( ! CTransfer::OnRead() )
-		return FALSE;
+		return false;
 
 	for ( ;; )
 	{
@@ -343,13 +355,13 @@ BOOL CDCClient::OnRead()
 			strCommand = strLine;
 
 		if ( ! OnCommand( strCommand, strParams ) )
-			return FALSE;
+			return false;
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDCClient::ReadCommand(std::string& strLine)
+bool CDCClient::ReadCommand(std::string& strLine)
 {
 	strLine.clear();
 
@@ -357,7 +369,7 @@ BOOL CDCClient::ReadCommand(std::string& strLine)
 	CBuffer* pInput = GetInput();
 
 	if ( ! pInput->m_nLength )
-		return FALSE;
+		return false;
 
 	uint32_t nLength = 0;
 	for ( ; nLength < pInput->m_nLength ; nLength++ )
@@ -367,28 +379,28 @@ BOOL CDCClient::ReadCommand(std::string& strLine)
 	}
 
 	if ( nLength >= pInput->m_nLength )
-		return FALSE;
+		return false;
 
 	strLine.append( (const char*)pInput->m_pBuffer, nLength );
 
 	pInput->Remove( nLength + 1 );
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDCClient::OnWrite()
+bool CDCClient::OnWrite()
 {
 	// Upload mode
 	if ( m_pUploadTransfer )
 	{
 		if ( ! m_pUploadTransfer->OnWrite() )
-			return FALSE;
+			return false;
 	}
 
 	return CTransfer::OnWrite();
 }
 
-BOOL CDCClient::OnCommand(const std::string& strCommand, const std::string& strParams)
+bool CDCClient::OnCommand(const std::string& strCommand, const std::string& strParams)
 {
 	if ( strCommand == "$MyNick" )
 	{
@@ -452,7 +464,7 @@ BOOL CDCClient::OnCommand(const std::string& strCommand, const std::string& strP
 	return OnWrite();
 }
 
-BOOL CDCClient::OnMyNick(const std::string& strParams)
+bool CDCClient::OnMyNick(const std::string& strParams)
 {
 	// $MyNick RemoteNick|
 
@@ -462,18 +474,18 @@ BOOL CDCClient::OnMyNick(const std::string& strParams)
 	return ! DCClients.Merge( this );
 }
 
-BOOL CDCClient::OnLock(const std::string& strParams)
+bool CDCClient::OnLock(const std::string& strParams)
 {
 	// $Lock [EXTENDEDPROTOCOL]Challenge Pk=Vendor[Version][Ref=URL]|
 
 	if ( m_sRemoteNick.empty() )
 		// $Lock without $MyNick
-		return FALSE;
+		return false;
 
 	m_bExtended = ( strParams.substr( 0, 16 ) == "EXTENDEDPROTOCOL" );
 
 	// Reset direction number
-	m_bNumberSent = FALSE;
+	m_bNumberSent = false;
 	m_nNumber = GenerateNumber();
 
 	std::string strLock;
@@ -495,7 +507,7 @@ BOOL CDCClient::OnLock(const std::string& strParams)
 			strLock = strParams;
 	}
 
-	m_bLogin = TRUE;
+	m_bLogin = true;
 	m_strKey = DCClients.MakeKey( strLock );
 
 	if ( ! m_bInitiated )
@@ -503,23 +515,23 @@ BOOL CDCClient::OnLock(const std::string& strParams)
 		if ( m_pDownloadTransfer )
 		{
 			if ( StartDownload() )
-				return TRUE;
+				return true;
 		}
 
 		if ( Network.OnPush( m_oGUID, this ) )
-			return TRUE;
+			return true;
 
 		return Handshake();
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDCClient::OnSupports(const std::string& strParams)
+bool CDCClient::OnSupports(const std::string& strParams)
 {
 	// $Supports [option1]...[optionN]
 
-	m_bExtended = TRUE;
+	m_bExtended = true;
 
 	m_oFeatures.clear();
 	std::wstring strFeatures = WideFromAscii( strParams.c_str() );
@@ -537,20 +549,20 @@ BOOL CDCClient::OnSupports(const std::string& strParams)
 		}				
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDCClient::OnKey(const std::string& strParams)
+bool CDCClient::OnKey(const std::string& strParams)
 {
 	// $Key key
 
 	std::string sKey = DCClients.MakeKey( GenerateLock() );
 	if ( sKey != strParams )
 		// Wrong key
-		return FALSE;
+		return false;
 
 	// Right key
-	m_bKey = TRUE;
+	m_bKey = true;
 
 	if ( m_bInitiated )
 		return Handshake();
@@ -558,7 +570,7 @@ BOOL CDCClient::OnKey(const std::string& strParams)
 	return StartDownload();
 }
 
-BOOL CDCClient::StartDownload()
+bool CDCClient::StartDownload()
 {
 	if ( ! m_bKey )
 		// Need a key
@@ -574,17 +586,17 @@ BOOL CDCClient::StartDownload()
 	// Can't download
 	Close();
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDCClient::OnDirection(const std::string& strParams)
+bool CDCClient::OnDirection(const std::string& strParams)
 {
 	// $Direction (Download|Upload) Number
 
 	std::string::size_type nPos = strParams.find( ' ' );
 	if ( nPos == std::string::npos )
 		// Invalid command
-		return FALSE;
+		return false;
 	std::string strDirection = strParams.substr( 0, nPos );
 	if ( strDirection == "Download" )
 		m_bDirection = TRI_TRUE;
@@ -592,20 +604,20 @@ BOOL CDCClient::OnDirection(const std::string& strParams)
 		m_bDirection = TRI_FALSE;
 	else
 		// Invalid command
-		return FALSE;
+		return false;
 
 	m_nRemoteNumber = atoi( strParams.substr( nPos + 1 ).c_str() );
 	if ( m_nRemoteNumber < 0 || m_nRemoteNumber > 0x7FFF )
 	{
 		// Invalid number
-		return FALSE;
+		return false;
 	}
 
 	if ( m_bNumberSent )
 	{
 		if ( m_nRemoteNumber == m_nNumber )
 			// Same numbers
-			return FALSE;
+			return false;
 	}
 	else
 	{
@@ -616,21 +628,21 @@ BOOL CDCClient::OnDirection(const std::string& strParams)
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
-static BOOL ParseADCParams(const std::string& strParams,
+static bool ParseADCParams(const std::string& strParams,
 	std::string& strType, std::string& strFilename,
-	QWORD& nOffset, QWORD& nLength, std::string& strOptions)
+	uint64_t& nOffset, uint64_t& nLength, std::string& strOptions)
 {
 	std::string::size_type nPos1 = strParams.find( ' ' );
-	if ( nPos1 == std::string::npos ) return FALSE;
+	if ( nPos1 == std::string::npos ) return false;
 	strType = strParams.substr( 0, nPos1 );
 	std::string::size_type nPos2 = strParams.find( ' ', nPos1 + 1 );
-	if ( nPos2 == std::string::npos ) return FALSE;
+	if ( nPos2 == std::string::npos ) return false;
 	strFilename = strParams.substr( nPos1 + 1, nPos2 - nPos1 - 1 );
 	std::string::size_type nPos3 = strParams.find( ' ', nPos2 + 1 );
-	if ( nPos3 == std::string::npos ) return FALSE;
+	if ( nPos3 == std::string::npos ) return false;
 	std::string strOffset = strParams.substr( nPos2 + 1, nPos3 - nPos2 - 1 );
 	std::string::size_type nPos4 = strParams.find( ' ', nPos3 + 1 );
 	std::string strLength;
@@ -641,19 +653,19 @@ static BOOL ParseADCParams(const std::string& strParams,
 		strLength = strParams.substr( nPos3 + 1, nPos4 - nPos3 - 1 );
 		strOptions = strParams.substr( nPos4 + 1 );
 	}
-	if ( std::sscanf( strOffset.c_str(), "%" SCNu64, &nOffset ) != 1 ) return FALSE;
-	if ( std::sscanf( strLength.c_str(), "%" SCNu64, &nLength ) != 1 ) return FALSE;
-	return TRUE;
+	if ( std::sscanf( strOffset.c_str(), "%" SCNu64, &nOffset ) != 1 ) return false;
+	if ( std::sscanf( strLength.c_str(), "%" SCNu64, &nLength ) != 1 ) return false;
+	return true;
 }
 
-BOOL CDCClient::OnADCGet(const std::string& strParams)
+bool CDCClient::OnADCGet(const std::string& strParams)
 {
 	// $ADCGET (list|file|tthl) Filename Offset Length [ZL1]
 
 	std::string strType, strFilename, strOptions;
-	QWORD nOffset, nLength;
+	uint64_t nOffset, nLength;
 	if ( ! ParseADCParams( strParams, strType, strFilename, nOffset, nLength, strOptions ) )
-		return FALSE;
+		return false;
 	if ( CanUpload() )
 	{
 		// Start uploading...
@@ -663,7 +675,7 @@ BOOL CDCClient::OnADCGet(const std::string& strParams)
 			m_pUploadTransfer = new CUploadTransferDC( this );
 		if ( ! m_pUploadTransfer )
 			// Out of memory
-			return FALSE;
+			return false;
 
 		m_pUploadTransfer->m_sRemoteNick = m_sRemoteNick;
 
@@ -674,19 +686,23 @@ BOOL CDCClient::OnADCGet(const std::string& strParams)
 	// Unexpected request
 	DetachUpload();
 
-	TRACE( "[DC++] Got $ADCGET but can't uplod!\n" );
+	#ifndef NDEBUG
+	fprintf( stderr, "[DC++] Got $ADCGET but can't uplod!\n" );
+	#else
+	;
+	#endif
 
-	return FALSE;
+	return false;
 }
 
-BOOL CDCClient::OnADCSnd(const std::string& strParams)
+bool CDCClient::OnADCSnd(const std::string& strParams)
 {
 	// $ADCSND (list|file|tthl) Filename Offset Length [ZL1]
 
 	std::string strType, strFilename, strOptions;
-	QWORD nOffset, nLength;
+	uint64_t nOffset, nLength;
 	if ( ! ParseADCParams( strParams, strType, strFilename, nOffset, nLength, strOptions ) )
-		return FALSE;
+		return false;
 	if ( CanDownload() )
 	{
 		// Start downloading...
@@ -696,12 +712,16 @@ BOOL CDCClient::OnADCSnd(const std::string& strParams)
 	// Unexpected request
 	DetachDownload();
 
-	TRACE( "[DC++] Got $ADCSND but can't download!\n" );
+	#ifndef NDEBUG
+	fprintf( stderr, "[DC++] Got $ADCSND but can't download!\n" );
+	#else
+	;
+	#endif
 
-	return FALSE;
+	return false;
 }
 
-BOOL CDCClient::OnGet(const std::string& strParams)
+bool CDCClient::OnGet(const std::string& strParams)
 {
 	// $Get Filename$Offset|
 	// Offset counted from 1.
@@ -709,14 +729,14 @@ BOOL CDCClient::OnGet(const std::string& strParams)
 	std::string::size_type nPos1 = strParams.find( '$' );
 	if ( nPos1 == std::string::npos )
 		// Invalid command
-		return FALSE;
+		return false;
 	std::string strFilename = strParams.substr( 0, nPos1 );
 	std::string strOffset = strParams.substr( nPos1 + 1 );
 
-	QWORD nOffset;
+	uint64_t nOffset;
 	if ( std::sscanf( strOffset.c_str(), "%" SCNu64, &nOffset ) != 1 || nOffset < 1 )
 		// Invalid command
-		return FALSE;
+		return false;
 	nOffset--;
 
 	if ( CanUpload() )
@@ -728,7 +748,7 @@ BOOL CDCClient::OnGet(const std::string& strParams)
 			m_pUploadTransfer = new CUploadTransferDC( this );
 		if ( ! m_pUploadTransfer )
 			// Out of memory
-			return FALSE;
+			return false;
 
 		m_pUploadTransfer->m_sRemoteNick = m_sRemoteNick;
 
@@ -739,23 +759,27 @@ BOOL CDCClient::OnGet(const std::string& strParams)
 	// Unexpected request
 	DetachUpload();
 
-	TRACE( "[DC++] Got $Get but can't uplod!\n" );
+	#ifndef NDEBUG
+	fprintf( stderr, "[DC++] Got $Get but can't uplod!\n" );
+	#else
+	;
+	#endif
 
-	return FALSE;
+	return false;
 }
 
-BOOL CDCClient::OnSend(const std::string& strParams)
+bool CDCClient::OnSend(const std::string& strParams)
 {
 	// $Send|
 
 	if ( ! m_pUploadTransfer || ! strParams.empty() )
-		return FALSE;
+		return false;
 
 	// Start upload
 	return m_pUploadTransfer->OnUpload( "send", "", SIZE_UNKNOWN, SIZE_UNKNOWN, "" );
 }
 
-BOOL CDCClient::OnMaxedOut(const std::string& strParams)
+bool CDCClient::OnMaxedOut(const std::string& strParams)
 {
 	// No free upload slots
 	// $MaxedOut[ QueuePosition]|
@@ -768,28 +792,36 @@ BOOL CDCClient::OnMaxedOut(const std::string& strParams)
 		return m_pDownloadTransfer->OnQueue( atoi( strParams.c_str() ) );
 	}
 
-	TRACE( "[DC++] Got $MaxedOut but have no downloads!\n" );
+	#ifndef NDEBUG
+	fprintf( stderr, "[DC++] Got $MaxedOut but have no downloads!\n" );
+	#else
+	;
+	#endif
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDCClient::OnError(const std::string& strParams)
+bool CDCClient::OnError(const std::string& strParams)
 {
 	// $Error Error message|
 
 	if ( m_pDownloadTransfer )
 	{
 		if ( ! m_pDownloadTransfer->OnError() )
-			return FALSE;
+			return false;
 	}
 
-	TRACE( "[DC++] Got $Error: \"%s\"\n", strParams.c_str() );
+	#ifndef NDEBUG
+	fprintf( stderr, "[DC++] Got $Error: \"%s\"\n", strParams.c_str() );
+	#else
+	;
+	#endif
 	strParams;
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDCClient::Greetings()
+bool CDCClient::Greetings()
 {
 	assert( IsValid() );
 	assert( ! m_sNick.empty() );
@@ -806,7 +838,7 @@ BOOL CDCClient::Greetings()
 	Write( theApp.m_sVersion );
 	Write( "|" );
 
-	return TRUE;
+	return true;
 }
 
 void CDCClient::AttachDownload(CDownloadTransferDC* pTransfer)
@@ -837,10 +869,10 @@ void CDCClient::AttachDownload(CDownloadTransferDC* pTransfer)
 
 void CDCClient::OnDownloadClose()
 {
-	BOOL bDownloading = IsDownloading();
-	BOOL bIdle = IsIdle();
+	bool bDownloading = IsDownloading();
+	bool bIdle = IsIdle();
 
-	m_pDownloadTransfer = NULL;
+	m_pDownloadTransfer = nullptr;
 
 	m_mInput.pLimit = &Settings.Bandwidth.Request;
 
@@ -858,9 +890,9 @@ void CDCClient::OnDownloadClose()
 
 void CDCClient::OnUploadClose()
 {
-	BOOL bUploading = IsUploading();
+	bool bUploading = IsUploading();
 
-	m_pUploadTransfer = NULL;
+	m_pUploadTransfer = nullptr;
 
 	m_mOutput.pLimit = &Settings.Bandwidth.Request;
 
@@ -872,23 +904,23 @@ void CDCClient::OnUploadClose()
 
 void CDCClient::DetachDownload()
 {
-	if ( m_pDownloadTransfer != NULL )
+	if ( m_pDownloadTransfer != nullptr )
 	{
 		m_pDownloadTransfer->Close( TRI_UNKNOWN );
-		assert( m_pDownloadTransfer == NULL );
+		assert( m_pDownloadTransfer == nullptr );
 	}
 }
 
 void CDCClient::DetachUpload()
 {
-	if ( m_pUploadTransfer != NULL )
+	if ( m_pUploadTransfer != nullptr )
 	{
 		m_pUploadTransfer->Close();
-		assert( m_pUploadTransfer == NULL );
+		assert( m_pUploadTransfer == nullptr );
 	}
 }
 
-BOOL CDCClient::Handshake()
+bool CDCClient::Handshake()
 {
 	if ( ! m_bInitiated )
 	{
@@ -903,7 +935,7 @@ BOOL CDCClient::Handshake()
 		 m_nNumber  );
 	Write( strDirection );
 
-	m_bNumberSent = TRUE;
+	m_bNumberSent = true;
 
 	if ( ! m_strKey.empty() )
 	{
@@ -917,7 +949,7 @@ BOOL CDCClient::Handshake()
 	return OnWrite();
 }
 
-BOOL CDCClient::SendCommand(const std::wstring& strSend)
+bool CDCClient::SendCommand(const std::wstring& strSend)
 {
 	Write( strSend );
 

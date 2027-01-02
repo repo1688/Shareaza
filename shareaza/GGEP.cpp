@@ -10,9 +10,9 @@
 // CGGEPBlock construction
 
 CGGEPBlock::CGGEPBlock() :
-	m_pFirst	( NULL ),
-	m_pLast		( NULL ),
-	m_pInput	( NULL ),
+	m_pFirst	( nullptr ),
+	m_pLast		( nullptr ),
+	m_pInput	( nullptr ),
 	m_nInput	( 0 ),
 	m_nItemCount( 0 )
 {
@@ -36,7 +36,7 @@ void CGGEPBlock::Clear()
 		m_pFirst = pNext;
 	}
 
-	m_pLast = NULL;
+	m_pLast = nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -44,12 +44,12 @@ void CGGEPBlock::Clear()
 
 CGGEPItem* CGGEPBlock::Add(const wchar_t* pszID)
 {
-	if ( ! pszID || ! *pszID ) return NULL;
+	if ( ! pszID || ! *pszID ) return nullptr;
 
 	CGGEPItem* pItem = new CGGEPItem( pszID );
 
-	if ( pItem == NULL )
-		return NULL;
+	if ( pItem == nullptr )
+		return nullptr;
 
 	if ( ! m_pFirst ) m_pFirst = pItem;
 	if ( m_pLast ) m_pLast->m_pNext = pItem;
@@ -63,7 +63,7 @@ CGGEPItem* CGGEPBlock::Add(const wchar_t* pszID)
 
 CGGEPItem* CGGEPBlock::Find(const wchar_t* pszID, uint32_t nMinLength) const
 {
-	if ( ! pszID || ! *pszID ) return NULL;
+	if ( ! pszID || ! *pszID ) return nullptr;
 
 	for ( CGGEPItem* pItem = m_pFirst ; pItem ; pItem = pItem->m_pNext )
 	{
@@ -71,18 +71,18 @@ CGGEPItem* CGGEPBlock::Find(const wchar_t* pszID, uint32_t nMinLength) const
 			return pItem;
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CGGEPBlock read helpers
 
-BOOL CGGEPBlock::ReadFromPacket(CPacket* pPacket)
+bool CGGEPBlock::ReadFromPacket(CPacket* pPacket)
 {
 	m_pInput = pPacket->GetCurrent();
 	m_nInput = pPacket->GetRemaining();
 
-	BOOL bSuccess = ReadInternal();
+	bool bSuccess = ReadInternal();
 
 	pPacket->Seek( m_nInput, CPacket::seekEnd );
 
@@ -92,24 +92,24 @@ BOOL CGGEPBlock::ReadFromPacket(CPacket* pPacket)
 //////////////////////////////////////////////////////////////////////
 // CGGEPBlock read internal
 
-BOOL CGGEPBlock::ReadInternal()
+bool CGGEPBlock::ReadInternal()
 {
 	// Skip packet data up to GGEP Magic byte
 	while ( m_nInput && ReadByte() != GGEP_MAGIC );
 	if ( ! m_nInput )
 		// Error: GGEP Magic byte was not found
-		return FALSE;
+		return false;
 
 	while ( m_nInput >= 3 )
 	{
 		uint8_t nFlags = ReadByte();
 		if ( ! ( nFlags & GGEP_HDR_IDLEN ) || ( nFlags & GGEP_HDR_RESERVE ) )
 			// Error: Invalid format of GGEP header
-			return FALSE;
+			return false;
 
 		CGGEPItem* pItem = ReadItem( nFlags );
 		if ( ! pItem )
-			return FALSE;
+			return false;
 
 		if ( ! m_pFirst ) m_pFirst = pItem;
 		if ( m_pLast ) m_pLast->m_pNext = pItem;
@@ -118,11 +118,11 @@ BOOL CGGEPBlock::ReadInternal()
 
 		if ( nFlags & GGEP_HDR_LAST )
 			// OK. It was last item
-			return TRUE;
+			return true;
 	}
 
 	// Error: Too short packet
-	return FALSE;
+	return false;
 }
 
 uint8_t CGGEPBlock::ReadByte()
@@ -137,7 +137,7 @@ CGGEPItem* CGGEPBlock::ReadItem(uint8_t nFlags)
 	uint8_t nIDLen = ( nFlags & GGEP_HDR_IDLEN );
 	if ( m_nInput < nIDLen )
 		// Error: Too short packet
-		return NULL;
+		return nullptr;
 
 	// Get GGEP ID
 	wchar_t szID[ 16 ];
@@ -146,26 +146,26 @@ CGGEPItem* CGGEPBlock::ReadItem(uint8_t nFlags)
 		szID[ i ] = (wchar_t)ReadByte();
 		if ( szID[ i ] == 0 )
 			// Error: Embedded zero byte
-			return NULL;
+			return nullptr;
 	}
 	szID[ nIDLen ] = 0;
 
 	CGGEPItem* pItem = new CGGEPItem( szID );
 	if ( ! pItem )
 		// Error: Out of memory
-		return NULL;
+		return nullptr;
 
 	// Decode GGEP data length
 	for ( uint8_t i = 0 ; ; i++ )
 	{
 		if ( ! m_nInput )
 			// Error: Too short packet
-			{ delete pItem; return NULL; }
+			{ delete pItem; return nullptr; }
 
 		uint8_t nDataLen = ReadByte();
 		if ( nDataLen == 0 )
 			// Error: Embedded zero byte
-			{ delete pItem; return NULL; }
+			{ delete pItem; return nullptr; }
 
 		pItem->m_nLength = ( pItem->m_nLength << 6 ) | ( nDataLen & GGEP_LEN_MASK );
 
@@ -173,30 +173,30 @@ CGGEPItem* CGGEPBlock::ReadItem(uint8_t nFlags)
 		{
 			if ( nDataLen & GGEP_LEN_MORE )
 				// Error: Invalid format
-				{ delete pItem; return NULL; }
+				{ delete pItem; return nullptr; }
 			// Last length byte
 			break;
 		}
 		if ( ! ( nDataLen & GGEP_LEN_MORE ) )
 			// Error: Invalid format
-			{ delete pItem; return NULL; }
+			{ delete pItem; return nullptr; }
 		if ( i == 2 )
 			// Error: Too many data length bytes
-			{ delete pItem; return NULL; }
+			{ delete pItem; return nullptr; }
 	}
 
 	if ( pItem->m_nLength == 0 )
 		// OK. Its zero length item
-		{ CGGEPItem* pResult = pItem; pItem = NULL; return pResult; }
+		{ CGGEPItem* pResult = pItem; pItem = nullptr; return pResult; }
 
 	if ( m_nInput < pItem->m_nLength )
 		// Error: Too short packet
-		{ delete pItem; return NULL; }
+		{ delete pItem; return nullptr; }
 
 	pItem->m_pBuffer = new uint8_t[ pItem->m_nLength + 1 ];
-	if ( pItem->m_pBuffer == NULL )
+	if ( pItem->m_pBuffer == nullptr )
 		// Error: Out of memory
-		{ delete pItem; return NULL; }
+		{ delete pItem; return nullptr; }
 
 	std::memcpy( pItem->m_pBuffer, m_pInput, pItem->m_nLength );
 	pItem->m_pBuffer[ pItem->m_nLength ] = 0;
@@ -206,20 +206,20 @@ CGGEPItem* CGGEPBlock::ReadItem(uint8_t nFlags)
 	if ( ( nFlags & GGEP_HDR_COBS ) && ! pItem->Decode() )
 	{
 		delete [] pItem->m_pBuffer;
-		pItem->m_pBuffer = NULL;
+		pItem->m_pBuffer = nullptr;
 		// Error: COBS decode error
-		{ delete pItem; return NULL; }
+		{ delete pItem; return nullptr; }
 	}
 
 	if ( ( nFlags & GGEP_HDR_DEFLATE ) && ! pItem->Inflate() )
 	{
 		delete [] pItem->m_pBuffer;
-		pItem->m_pBuffer = NULL;
+		pItem->m_pBuffer = nullptr;
 		// Error: Decompress error
-		{ delete pItem; return NULL; }
+		{ delete pItem; return nullptr; }
 	}
 
-	{ CGGEPItem* pResult = pItem; pItem = NULL; return pResult; }
+	{ CGGEPItem* pResult = pItem; pItem = nullptr; return pResult; }
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -243,9 +243,9 @@ void CGGEPBlock::Write(CPacket* pPacket)
 // CGGEPItem construction
 
 CGGEPItem::CGGEPItem(const wchar_t* pszID) :
-	m_pNext		( NULL ),
+	m_pNext		( nullptr ),
 	m_sID		( pszID ? pszID : L"" ),
-	m_pBuffer	( NULL ),
+	m_pBuffer	( nullptr ),
 	m_nLength	( 0 ),
 	m_nPosition	( 0 )
 {
@@ -259,7 +259,7 @@ CGGEPItem::~CGGEPItem()
 //////////////////////////////////////////////////////////////////////
 // CGGEPItem reading and writing
 
-void CGGEPItem::Read(LPVOID pData, int32_t nLength)
+void CGGEPItem::Read(void * pData, int32_t nLength)
 {
 	if ( m_nPosition + (uint32_t)nLength > m_nLength )
 		nLength = m_nLength;
@@ -274,11 +274,11 @@ uint8_t CGGEPItem::ReadByte()
 	return nByte;
 }
 
-void CGGEPItem::Write(LPCVOID pData, int32_t nLength)
+void CGGEPItem::Write(const void * pData, int32_t nLength)
 {
 	uint8_t* pNew = new uint8_t[ m_nLength + (uint32_t)nLength ];
 
-	if ( pNew == NULL )
+	if ( pNew == nullptr )
 		return;
 
 	if ( m_pBuffer )
@@ -307,7 +307,7 @@ void CGGEPItem::WriteLong(uint32_t nValue)
 	Write( &nValue, 4 );
 }
 
-void CGGEPItem::WriteInt64(QWORD nValue)
+void CGGEPItem::WriteInt64(uint64_t nValue)
 {
 	Write( &nValue, 8 );
 }
@@ -319,7 +319,7 @@ void CGGEPItem::WriteUTF8(const std::wstring& strText)
 	Write( pBuffer.m_pBuffer, pBuffer.m_nLength );
 }
 
-void CGGEPItem::WriteVary(QWORD nValue)
+void CGGEPItem::WriteVary(uint64_t nValue)
 {
 	int32_t nLength;
 	if      ( nValue & 0xff00000000000000ULL )
@@ -376,7 +376,7 @@ void CGGEPItem::WriteTo(CPacket* pPacket)
 	if ( Encode() )
 		nFlags |= GGEP_HDR_COBS;
 
-	if ( m_pNext == NULL )
+	if ( m_pNext == nullptr )
 		nFlags |= GGEP_HDR_LAST; // last extension in the block
 
 	// Flags -- 1 byte 
@@ -403,10 +403,10 @@ void CGGEPItem::WriteTo(CPacket* pPacket)
 //////////////////////////////////////////////////////////////////////
 // CGGEPItem COBS encoding
 
-BOOL CGGEPItem::Encode()
+bool CGGEPItem::Encode()
 {
 	if ( ! m_pBuffer || ! m_nLength )
-		return FALSE;
+		return false;
 
 	uint32_t nLength = m_nLength;
 	for ( uint8_t* pIn = m_pBuffer; nLength > 0 ; nLength--, pIn++ )
@@ -416,11 +416,11 @@ BOOL CGGEPItem::Encode()
 	}
 	if ( ! nLength )
 		// No need
-		return FALSE;
+		return false;
 
 	uint8_t* pOutput = new uint8_t[ m_nLength * 2 ];
 	uint8_t* pOut = pOutput;
-	uint8_t* pRange = NULL;
+	uint8_t* pRange = nullptr;
 	uint32_t nRange = 0;
 	nLength = m_nLength;
 	for ( uint8_t* pIn = m_pBuffer ; nLength > 0 ; nLength--, pIn++ )
@@ -433,7 +433,7 @@ BOOL CGGEPItem::Encode()
 				*pOut++ = (uint8_t)( nRange + 1 );
 				std::memcpy( pOut, pRange, nRange );
 				pOut += nRange;
-				pRange = NULL;
+				pRange = nullptr;
 				nRange = 0;
 			}
 			else
@@ -448,7 +448,7 @@ BOOL CGGEPItem::Encode()
 				*pOut++ = 255;
 				std::memcpy( pOut, pRange, 254 );
 				pOut += 254;
-				pRange = NULL;
+				pRange = nullptr;
 				nRange = 0;
 			}
 		}
@@ -465,19 +465,19 @@ BOOL CGGEPItem::Encode()
 		*pOut++ = (uint8_t)( nRange + 1 );
 		std::memcpy( pOut, pRange, nRange );
 		pOut += nRange;
-		pRange = NULL;
+		pRange = nullptr;
 		nRange = 0;
 	}
 
 	delete [] m_pBuffer;
 	m_nLength = static_cast< uint32_t >( pOut - pOutput );
 	m_pBuffer = pOutput;
-	pOutput = NULL;	// Ownership transferred to m_pBuffer
+	pOutput = nullptr;	// Ownership transferred to m_pBuffer
 
-	return TRUE;
+	return true;
 }
 
-BOOL CGGEPItem::Decode()
+bool CGGEPItem::Decode()
 {
 	assert( m_nLength );
 
@@ -489,13 +489,13 @@ BOOL CGGEPItem::Decode()
 		uint8_t nCode = *pIn++;
 		if ( nCode == 0 )
 			// Invalid code
-			return FALSE;
+			return false;
 		nLength--;
 
 		uint8_t nLen = nCode - 1;
 		if ( nLength < nLen )
 			// Too short packet
-			return FALSE;
+			return false;
 
 		pIn += nLen;
 		nDecodedLength += nLen;
@@ -527,40 +527,40 @@ BOOL CGGEPItem::Decode()
 
 	delete [] m_pBuffer;
 	m_pBuffer = pOutput;
-	pOutput = NULL;	// Ownership transferred to m_pBuffer
+	pOutput = nullptr;	// Ownership transferred to m_pBuffer
 	m_nLength = nDecodedLength;
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CGGEPItem compression
 
-BOOL CGGEPItem::Deflate()
+bool CGGEPItem::Deflate()
 {
 	if ( ! m_pBuffer || m_nLength < 45 )
-		return FALSE;
+		return false;
 
 	uint32_t nCompressed = 0;
 	uint8_t* pCompressed = CZLib::Compress( m_pBuffer, m_nLength, &nCompressed );
 
 	if ( ! pCompressed )
-		return FALSE;
+		return false;
 
 	if ( nCompressed >= m_nLength )
 	{
 		delete [] pCompressed;
-		return FALSE;
+		return false;
 	}
 
 	delete [] m_pBuffer;
 	m_pBuffer = pCompressed;
 	m_nLength = nCompressed;
 
-	return TRUE;
+	return true;
 }
 
-BOOL CGGEPItem::Inflate()
+bool CGGEPItem::Inflate()
 {
 	assert( m_pBuffer );
 	assert( m_nLength );
@@ -569,11 +569,11 @@ BOOL CGGEPItem::Inflate()
 	uint8_t* pCompressed = CZLib::Decompress( m_pBuffer, m_nLength, &nCompressed );
 
 	if ( ! pCompressed )
-		return FALSE;
+		return false;
 
 	delete [] m_pBuffer;
 	m_pBuffer = pCompressed;
 	m_nLength = nCompressed;
 
-	return TRUE;
+	return true;
 }

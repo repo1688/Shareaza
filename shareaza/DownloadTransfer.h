@@ -7,7 +7,7 @@ class CDownload;
 class CDownloadSource;
 
 
-typedef std::pair< QWORD, QWORD >	blockPair;
+typedef std::pair< uint64_t, uint64_t >	blockPair;
 
 class CDownloadTransfer : public CTransfer
 {
@@ -25,7 +25,7 @@ public:
 	uint32_t				m_nQueueLen;
 	std::wstring				m_sQueueName;
 
-	QWORD				m_nDownloaded;
+	uint64_t				m_nDownloaded;
 
 	bool				m_bWantBackwards;
 	bool				m_bRecvBackwards;	// Got "Content-Encoding: backwards"
@@ -45,24 +45,24 @@ public:
 	CDownloadSource*	GetSource() const;		// Get associated source
 
 protected:
-	bool				ChunkifyRequest(QWORD* pnOffset, QWORD* pnLength, uint32_t nChunk, BOOL bVerifyLock) const;
-	bool				SelectFragment(const Fragments::List& oPossible, QWORD& nOffset, QWORD& nLength, bool bEndGame = false) const;
+	bool				ChunkifyRequest(uint64_t* pnOffset, uint64_t* pnLength, uint32_t nChunk, bool bVerifyLock) const;
+	bool				SelectFragment(const Fragments::List& oPossible, uint64_t& nOffset, uint64_t& nLength, bool bEndGame = false) const;
 private:
 	blockPair			SelectBlock(const Fragments::List& oPossible, const std::vector< bool >& pAvailable, bool bEndGame) const;
-	void				CheckPart(QWORD* nPart, QWORD nPartBlock, QWORD* nRange, QWORD& nRangeBlock, QWORD* nBestRange) const;
-	void				CheckRange(QWORD* nRange, QWORD* nBestRange) const;
+	void				CheckPart(uint64_t* nPart, uint64_t nPartBlock, uint64_t* nRange, uint64_t& nRangeBlock, uint64_t* nBestRange) const;
+	void				CheckRange(uint64_t* nRange, uint64_t* nBestRange) const;
 
 // Overides
 public:
-	virtual BOOL	Initiate() = 0;
+	virtual bool	Initiate() = 0;
 	virtual void	Close(TRISTATE bKeepSource, uint32_t nRetryAfter = 0);
 	virtual void	Boost();
 	virtual uint32_t	GetAverageSpeed();
 	virtual uint32_t	GetMeasuredSpeed();
-	virtual BOOL	SubtractRequested(Fragments::List& ppFragments) const = 0;
-	virtual bool	UnrequestRange(QWORD /*nOffset*/, QWORD /*nLength*/, bool /* bSendCancel */ = true);
-	virtual std::wstring	GetStateText(BOOL bLong);
-	virtual BOOL	OnRun();
+	virtual bool	SubtractRequested(Fragments::List& ppFragments) const = 0;
+	virtual bool	UnrequestRange(uint64_t /*nOffset*/, uint64_t /*nLength*/, bool /* bSendCancel */ = true);
+	virtual std::wstring	GetStateText(bool bLong);
+	virtual bool	OnRun();
 protected:
 	virtual bool	SendFragmentRequests() {return false;}/* = 0*/;
 };

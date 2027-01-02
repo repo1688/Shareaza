@@ -35,13 +35,13 @@ CQueryHashGroup::~CQueryHashGroup()
 
 void CQueryHashGroup::Add(CQueryHashTable* pTable)
 {
-	assert( pTable->m_pGroup == NULL );
+	assert( pTable->m_pGroup == nullptr );
 	assert( std::find( m_pTables.begin(), m_pTables.end(), pTable ) == m_pTables.end() );
 
 	pTable->m_pGroup = this;
 	m_pTables.push_back( pTable );
 
-	Operate( pTable, TRUE );
+	Operate( pTable, true );
 	QueryHashMaster.Invalidate();
 }
 
@@ -56,18 +56,18 @@ void CQueryHashGroup::Remove(CQueryHashTable* pTable)
 	assert( it != m_pTables.end() );
 
 	m_pTables.erase( it );
-	pTable->m_pGroup = NULL;
+	pTable->m_pGroup = nullptr;
 
-	Operate( pTable, FALSE );
+	Operate( pTable, false );
 	QueryHashMaster.Invalidate();
 }
 
 //////////////////////////////////////////////////////////////////////
 // CQueryHashGroup operate
 
-void CQueryHashGroup::Operate(CQueryHashTable* pTable, BOOL bAdd)
+void CQueryHashGroup::Operate(CQueryHashTable* pTable, bool bAdd)
 {
-	assert( m_pHash != NULL );
+	assert( m_pHash != nullptr );
 	assert( pTable->m_nHash == m_nHash );
 	//ToDo: Check this
 

@@ -10,8 +10,8 @@
 
 CDatagramIn::CDatagramIn()
 {
-	m_pBuffer = NULL;
-	m_pLocked = NULL;
+	m_pBuffer = nullptr;
+	m_pLocked = nullptr;
 	m_nBuffer = 0;
 }
 
@@ -28,7 +28,7 @@ void CDatagramIn::Create(const sockaddr_in* pHost, uint8_t nFlags, uint16_t nSeq
 {
 	std::memcpy( &m_pHost, pHost, sizeof(sockaddr_in) );
 
-	m_bCompressed	= ( nFlags & SGP_DEFLATE ) ? TRUE : FALSE;
+	m_bCompressed	= ( nFlags & SGP_DEFLATE ) ? true : false;
 	m_nSequence		= nSequence;
 	m_nCount		= nCount;
 	m_nLeft			= nCount;
@@ -42,18 +42,18 @@ void CDatagramIn::Create(const sockaddr_in* pHost, uint8_t nFlags, uint16_t nSeq
 
 		m_nBuffer	= m_nCount;
 		m_pBuffer	= new CBuffer*[ m_nBuffer ];
-		m_pLocked	= new BOOL[ m_nBuffer ];
+		m_pLocked	= new bool[ m_nBuffer ];
 	}
 
 	std::memset( m_pBuffer, 0,  sizeof(CBuffer*) * m_nBuffer );
-	std::memset( m_pLocked, 0,  sizeof(BOOL) * m_nBuffer );
+	std::memset( m_pLocked, 0,  sizeof(bool) * m_nBuffer );
 }
 
 void CDatagramIn::Create(const sockaddr_in6* pHost, uint8_t nFlags, uint16_t nSequence, uint8_t nCount)
 {
 	std::memcpy( &m_pHostIPv6, pHost, sizeof(sockaddr_in6) );
 
-	m_bCompressed	= ( nFlags & SGP_DEFLATE ) ? TRUE : FALSE;
+	m_bCompressed	= ( nFlags & SGP_DEFLATE ) ? true : false;
 	m_nSequence		= nSequence;
 	m_nCount		= nCount;
 	m_nLeft			= nCount;
@@ -67,30 +67,30 @@ void CDatagramIn::Create(const sockaddr_in6* pHost, uint8_t nFlags, uint16_t nSe
 
 		m_nBuffer	= m_nCount;
 		m_pBuffer	= new CBuffer*[ m_nBuffer ];
-		m_pLocked	= new BOOL[ m_nBuffer ];
+		m_pLocked	= new bool[ m_nBuffer ];
 	}
 
 	std::memset( m_pBuffer, 0,  sizeof(CBuffer*) * m_nBuffer );
-	std::memset( m_pLocked, 0,  sizeof(BOOL) * m_nBuffer );
+	std::memset( m_pLocked, 0,  sizeof(bool) * m_nBuffer );
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDatagramIn add a datagram part
 
-BOOL CDatagramIn::Add(uint8_t nPart, LPCVOID pData, uint32_t nLength)
+bool CDatagramIn::Add(uint8_t nPart, const void * pData, uint32_t nLength)
 {
-	if ( nPart < 1 || nPart > m_nCount ) return FALSE;
-	if ( m_nLeft == 0 ) return FALSE;
+	if ( nPart < 1 || nPart > m_nCount ) return false;
+	if ( m_nLeft == 0 ) return false;
 
-	if ( m_pLocked[ nPart - 1 ] == FALSE )
+	if ( m_pLocked[ nPart - 1 ] == false )
 	{
-		m_pLocked[ nPart - 1 ] = TRUE;
+		m_pLocked[ nPart - 1 ] = true;
 		m_pBuffer[ nPart - 1 ]->Add( pData, nLength );
 
-		if ( --m_nLeft == 0 ) return TRUE;
+		if ( --m_nLeft == 0 ) return true;
 	}
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -106,7 +106,7 @@ CG2Packet* CDatagramIn::ToG2Packet()
 		}
 	}
 
-	if ( m_bCompressed && ! RazaCompression::Inflate( *m_pBuffer[0] ) ) return NULL;
+	if ( m_bCompressed && ! RazaCompression::Inflate( *m_pBuffer[0] ) ) return nullptr;
 
 	return CG2Packet::ReadBuffer( m_pBuffer[0] );
 }

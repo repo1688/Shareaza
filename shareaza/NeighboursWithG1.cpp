@@ -19,7 +19,7 @@ CNeighboursWithG1::~CNeighboursWithG1()
 {
 }
 
-BOOL CNeighboursWithG1::AddPingRoute(const Hashes::Guid& oGUID, const CG1Neighbour* pNeighbour)
+bool CNeighboursWithG1::AddPingRoute(const Hashes::Guid& oGUID, const CG1Neighbour* pNeighbour)
 {
 	return m_oPingRoute.Add( oGUID, pNeighbour );
 }
@@ -27,10 +27,10 @@ BOOL CNeighboursWithG1::AddPingRoute(const Hashes::Guid& oGUID, const CG1Neighbo
 CG1Neighbour* CNeighboursWithG1::GetPingRoute(const Hashes::Guid& oGUID)
 {
 	CNeighbour* pNeighbour;
-	if ( m_oPingRoute.Lookup( oGUID, &pNeighbour, NULL ) )
+	if ( m_oPingRoute.Lookup( oGUID, &pNeighbour, nullptr ) )
 		return static_cast< CG1Neighbour* >( pNeighbour );
 	else
-		return NULL;
+		return nullptr;
 }
 
 CPongItem* CNeighboursWithG1::AddPong(CNeighbour* pNeighbour, in_addr* pAddress, uint16_t nPort, uint8_t nHops, uint32_t nFiles, uint32_t nVolume)
@@ -136,7 +136,7 @@ void CNeighboursWithG1::OnG1Pong(CG1Neighbour* pFrom, in_addr* pAddress, uint16_
 {
 	// Add the information from the pong packet to the pong cache (do)
 	const CPongItem* pPongCache = AddPong( pFrom, pAddress, nPort, nHops, nFiles, nVolume );
-	if ( pPongCache == NULL )
+	if ( pPongCache == nullptr )
 		return; // If Add didn't return a CPongItem, (do)
 
 	// Loop through each neighbour we're connected to
@@ -171,7 +171,7 @@ void CNeighboursWithG1::SendPing()
 		sockaddr_in pAddress = { AF_INET };
 		pAddress.sin_addr.s_addr = inet_addr( DEFAULT_G1_MCAST_ADDRESS );
 		pAddress.sin_port = htons( DEFAULT_G1_MCAST_PORT );
-		Datagrams.Send( &pAddress, pPing, TRUE, NULL, FALSE );
+		Datagrams.Send( &pAddress, pPing, true, nullptr, false );
 
 		m_tLastPingOut = uv_hrtime();
 	}
@@ -184,6 +184,6 @@ void CNeighboursWithG1::SendQuery(CQuerySearchPtr pSearch)
 		sockaddr_in pAddress = { AF_INET };
 		pAddress.sin_addr.s_addr = inet_addr( DEFAULT_G1_MCAST_ADDRESS );
 		pAddress.sin_port = htons( DEFAULT_G1_MCAST_PORT );
-		Datagrams.Send( &pAddress, pQuery, TRUE, NULL, FALSE );
+		Datagrams.Send( &pAddress, pQuery, true, nullptr, false );
 	}
 }

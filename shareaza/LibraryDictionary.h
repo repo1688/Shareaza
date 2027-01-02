@@ -20,7 +20,7 @@ public:
 	void					Clear();
 	CFileList*				Search(const CQuerySearch* pSearch, int32_t nMaximum = 0, bool bLocal = false, bool bAvailableOnly = true);
 
-	INT_PTR					GetWordCount() const { return m_oWordMap.size(); }
+	intptr_t					GetWordCount() const { return m_oWordMap.size(); }
 
 private:
 	// Phase 3: CMap<CString, CFileList*> → std::map（CString 有 operator<）

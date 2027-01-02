@@ -48,15 +48,15 @@
 
 CLibraryFile::CLibraryFile(CLibraryFolder* pFolder, const wchar_t* pszName) :
 
-	m_pNextSHA1			( NULL )
+	m_pNextSHA1			( nullptr )
 
-,	m_pNextTiger		( NULL )
+,	m_pNextTiger		( nullptr )
 
-,	m_pNextED2K			( NULL )
+,	m_pNextED2K			( nullptr )
 
-,	m_pNextBTH			( NULL )
+,	m_pNextBTH			( nullptr )
 
-,	m_pNextMD5			( NULL )
+,	m_pNextMD5			( nullptr )
 
 ,	m_nScanCookie		( 0ul )
 
@@ -76,13 +76,13 @@ CLibraryFile::CLibraryFile(CLibraryFolder* pFolder, const wchar_t* pszName) :
 
 ,	m_bVerify			( TRI_UNKNOWN )
 
-,	m_pSchema			( NULL )
+,	m_pSchema			( nullptr )
 
-,	m_pMetadata			( NULL )
+,	m_pMetadata			( nullptr )
 
-,	m_bMetadataAuto		( FALSE )
+,	m_bMetadataAuto		( false )
 
-,	m_bMetadataModified	( FALSE )
+,	m_bMetadataModified	( false )
 
 ,	m_nRating			( 0 )
 
@@ -90,7 +90,7 @@ CLibraryFile::CLibraryFile(CLibraryFolder* pFolder, const wchar_t* pszName) :
 
 ,	m_nUploadsTotal		( 0ul )
 
-,	m_bBogus			( FALSE )
+,	m_bBogus			( false )
 
 ,	m_nHitsToday		( 0ul )
 
@@ -100,9 +100,9 @@ CLibraryFile::CLibraryFile(CLibraryFolder* pFolder, const wchar_t* pszName) :
 
 ,	m_nSearchWords		( 0ul )
 
-,	m_pNextHit			( NULL )
+,	m_pNextHit			( nullptr )
 
-,	m_bNewFile			( FALSE )
+,	m_bNewFile			( false )
 
 ,	m_tCreateTime		( 0 )
 
@@ -144,7 +144,7 @@ CLibraryFile::~CLibraryFile()
 
 	}
 
-	assert( Library.LookupFile( m_nIndex ) == NULL );
+	assert( Library.LookupFile( m_nIndex ) == nullptr );
 
 }
 
@@ -196,7 +196,7 @@ std::wstring CLibraryFile::GetSearchName() const
 
 		{
 
-			if ( pFolder->m_pParent == NULL )
+			if ( pFolder->m_pParent == nullptr )
 
 			{
 
@@ -234,13 +234,13 @@ std::wstring CLibraryFile::GetSearchName() const
 
 }
 
-CXMLElement* CLibraryFile::CreateXML(CXMLElement* pRoot, BOOL bSharedOnly, XmlType nType) const
+CXMLElement* CLibraryFile::CreateXML(CXMLElement* pRoot, bool bSharedOnly, XmlType nType) const
 
 {
 
 	if ( bSharedOnly && ! IsShared() )
 
-		return NULL;
+		return nullptr;
 
 	CXMLElement* pFile;
 
@@ -479,7 +479,7 @@ uint32_t CLibraryFile::GetCreationTime()
 
 }
 
-BOOL CLibraryFile::CheckFileAttributes(QWORD nSize, BOOL bSharedOnly, BOOL bAvailableOnly) const
+bool CLibraryFile::CheckFileAttributes(uint64_t nSize, bool bSharedOnly, bool bAvailableOnly) const
 
 {
 
@@ -495,15 +495,15 @@ BOOL CLibraryFile::CheckFileAttributes(QWORD nSize, BOOL bSharedOnly, BOOL bAvai
 
 // CLibraryFile schema URI test
 
-BOOL CLibraryFile::IsSchemaURI(const wchar_t* pszURI) const
+bool CLibraryFile::IsSchemaURI(const wchar_t* pszURI) const
 
 {
 
-	if ( m_pSchema == NULL )
+	if ( m_pSchema == nullptr )
 
 	{
 
-		return ( pszURI == NULL || *pszURI == NULL );
+		return ( pszURI == nullptr || *pszURI == 0 );
 
 	}
 
@@ -521,7 +521,7 @@ BOOL CLibraryFile::IsSchemaURI(const wchar_t* pszURI) const
 
 // CLibraryFile rated (or commented)
 
-BOOL CLibraryFile::IsRated() const
+bool CLibraryFile::IsRated() const
 
 {
 
@@ -533,7 +533,7 @@ BOOL CLibraryFile::IsRated() const
 
 // CLibraryFile rated but have no metadata
 
-BOOL CLibraryFile::IsHashed() const
+bool CLibraryFile::IsHashed() const
 
 {
 
@@ -541,7 +541,7 @@ BOOL CLibraryFile::IsHashed() const
 
 }
 
-BOOL CLibraryFile::IsNewFile() const
+bool CLibraryFile::IsNewFile() const
 
 {
 
@@ -557,15 +557,15 @@ BOOL CLibraryFile::IsNewFile() const
 
 // CLibraryFile rename
 
-BOOL CLibraryFile::Rename(const wchar_t* pszName)
+bool CLibraryFile::Rename(const wchar_t* pszName)
 
 {
 
-	if ( ! m_pFolder ) return FALSE;
+	if ( ! m_pFolder ) return false;
 
-	if ( ! pszName || ! *pszName ) return FALSE;
+	if ( ! pszName || ! *pszName ) return false;
 
-	if ( wcschr( pszName, '\\' ) ) return FALSE;
+	if ( wcschr( pszName, '\\' ) ) return false;
 
 	std::wstring strNew = RazaJoinPath( m_pFolder->m_sPath, pszName );
 
@@ -591,7 +591,7 @@ BOOL CLibraryFile::Rename(const wchar_t* pszName)
 
 		theApp.OnRename( GetPath().c_str(), GetPath().c_str() );
 
-		return FALSE;
+		return false;
 
 	}
 
@@ -603,7 +603,7 @@ BOOL CLibraryFile::Rename(const wchar_t* pszName)
 
 	Library.AddFile( this );
 
-	return TRUE;
+	return true;
 
 }
 
@@ -611,7 +611,7 @@ BOOL CLibraryFile::Rename(const wchar_t* pszName)
 
 // CLibraryFile delete
 
-BOOL CLibraryFile::Delete(BOOL bDeleteGhost)
+bool CLibraryFile::Delete(bool bDeleteGhost)
 
 {
 
@@ -621,13 +621,13 @@ BOOL CLibraryFile::Delete(BOOL bDeleteGhost)
 
 		// Delete file
 
-		BOOL bToRecycleBin = TRUE;
+		bool bToRecycleBin = true;
 
-		if ( ! DeleteFileEx( GetPath().c_str(), TRUE, bToRecycleBin, TRUE ) )
+		if ( ! DeleteFileEx( GetPath().c_str(), true, bToRecycleBin, true ) )
 
 		{
 
-			return FALSE;
+			return false;
 
 		}
 
@@ -635,15 +635,15 @@ BOOL CLibraryFile::Delete(BOOL bDeleteGhost)
 
 	OnDelete( bDeleteGhost );
 
-	return TRUE;
+	return true;
 
 }
 
-BOOL CLibraryFile::AddMetadata(const CLibraryFile* pFile)
+bool CLibraryFile::AddMetadata(const CLibraryFile* pFile)
 
 {
 
-	BOOL bAdded = FALSE;
+	bool bAdded = false;
 
 	for ( const CSharedSource* pSource : pFile->m_pSources )
 
@@ -653,7 +653,7 @@ BOOL CLibraryFile::AddMetadata(const CLibraryFile* pFile)
 
 		{
 
-			bAdded = TRUE;
+			bAdded = true;
 
 		}
 
@@ -665,7 +665,7 @@ BOOL CLibraryFile::AddMetadata(const CLibraryFile* pFile)
 
 		m_oBTH = pFile->m_oBTH;
 
-		bAdded = TRUE;
+		bAdded = true;
 
 	}
 
@@ -677,7 +677,7 @@ BOOL CLibraryFile::AddMetadata(const CLibraryFile* pFile)
 
 		SetShared( false );
 
-		bAdded = TRUE;
+		bAdded = true;
 
 	}
 
@@ -685,9 +685,9 @@ BOOL CLibraryFile::AddMetadata(const CLibraryFile* pFile)
 
 	{
 
-		m_bBogus = TRUE;
+		m_bBogus = true;
 
-		bAdded = TRUE;
+		bAdded = true;
 
 	}
 
@@ -703,7 +703,7 @@ BOOL CLibraryFile::AddMetadata(const CLibraryFile* pFile)
 
 		m_nUploadsTotal += pFile->m_nUploadsTotal;
 
-		bAdded = TRUE;
+		bAdded = true;
 
 	}
 
@@ -713,7 +713,7 @@ BOOL CLibraryFile::AddMetadata(const CLibraryFile* pFile)
 
 		m_pSchema = pFile->m_pSchema;
 
-		bAdded = TRUE;
+		bAdded = true;
 
 	}
 
@@ -723,7 +723,7 @@ BOOL CLibraryFile::AddMetadata(const CLibraryFile* pFile)
 
 		CXMLElement* pXML = pFile->m_pMetadata->Clone();
 
-		if ( ! m_pMetadata || pXML->Merge( m_pMetadata, TRUE ) )
+		if ( ! m_pMetadata || pXML->Merge( m_pMetadata, true ) )
 
 		{
 
@@ -733,7 +733,7 @@ BOOL CLibraryFile::AddMetadata(const CLibraryFile* pFile)
 
 			m_bMetadataAuto = pFile->m_bMetadataAuto;
 
-			bAdded = TRUE;
+			bAdded = true;
 
 		}
 
@@ -753,7 +753,7 @@ BOOL CLibraryFile::AddMetadata(const CLibraryFile* pFile)
 
 		m_nRating = pFile->m_nRating;
 
-		bAdded = TRUE;
+		bAdded = true;
 
 	}
 
@@ -765,13 +765,13 @@ BOOL CLibraryFile::AddMetadata(const CLibraryFile* pFile)
 
 		strUntransl = L"Ghost File";
 
-		if ( StrIStr( pFile->m_sComments.c_str(), strUntransl.c_str() ) == NULL )
+		if ( StrIStr( pFile->m_sComments.c_str(), strUntransl.c_str() ) == nullptr )
 
 		{
 
 			m_sComments = pFile->m_sComments;
 
-			bAdded = TRUE;
+			bAdded = true;
 
 		}
 
@@ -783,7 +783,7 @@ BOOL CLibraryFile::AddMetadata(const CLibraryFile* pFile)
 
 		m_sShareTags = pFile->m_sShareTags;
 
-		bAdded = TRUE;
+		bAdded = true;
 
 	}
 
@@ -813,7 +813,7 @@ void CLibraryFile::UpdateMetadata(const CDownload* pDownload)
 
 		SetShared( false );
 
-		m_bBogus = TRUE;
+		m_bBogus = true;
 
 	}
 
@@ -839,7 +839,7 @@ void CLibraryFile::UpdateMetadata(const CDownload* pDownload)
 
 			// Update existing
 
-			BOOL bMetadataAuto = m_bMetadataAuto;
+			bool bMetadataAuto = m_bMetadataAuto;
 
 			if ( MergeMetadata( pDownload->m_pXML ) )
 
@@ -859,7 +859,11 @@ void CLibraryFile::UpdateMetadata(const CDownload* pDownload)
 
 			// Recreate metadata
 
-			TRACE( "Using download XML:%s", AnsiEncode(pBody->ToString( FALSE, TRUE ).c_str()).c_str() );
+			#ifndef NDEBUG
+			fprintf( stderr, "Using download XML:%s", AnsiEncode(pBody->ToString( false, true ).c_str()).c_str() );
+			#else
+			;
+			#endif
 
 			m_pSchema = SchemaCache.Get( pDownload->m_pXML->GetAttributeValue(
 
@@ -867,7 +871,7 @@ void CLibraryFile::UpdateMetadata(const CDownload* pDownload)
 
 			m_pMetadata = pBody->Clone();
 
-			m_bMetadataAuto = TRUE;
+			m_bMetadataAuto = true;
 
 			ModifyMetadata();
 
@@ -877,18 +881,18 @@ void CLibraryFile::UpdateMetadata(const CDownload* pDownload)
 
 }
 
-BOOL CLibraryFile::SetMetadata(CXMLElement*& pXML, BOOL bMerge, BOOL bOverwrite)
+bool CLibraryFile::SetMetadata(CXMLElement*& pXML, bool bMerge, bool bOverwrite)
 
 {
-	if ( m_pMetadata == NULL && pXML == NULL )
+	if ( m_pMetadata == nullptr && pXML == nullptr )
 
 		// No need
 
-		return TRUE;
+		return true;
 
-	CSchemaPtr pSchema = NULL;
+	CSchemaPtr pSchema = nullptr;
 
-	if ( pXML != NULL )
+	if ( pXML != nullptr )
 
 	{
 
@@ -896,7 +900,7 @@ BOOL CLibraryFile::SetMetadata(CXMLElement*& pXML, BOOL bMerge, BOOL bOverwrite)
 
 		pSchema = SchemaCache.Get( pXML->GetAttributeValue( CXMLAttribute::schemaName ).c_str() );
 
-		if ( pSchema == NULL )
+		if ( pSchema == nullptr )
 
 		{
 
@@ -904,7 +908,7 @@ BOOL CLibraryFile::SetMetadata(CXMLElement*& pXML, BOOL bMerge, BOOL bOverwrite)
 
 			pSchema = SchemaCache.Guess( pXML->GetName().c_str() );
 
-			if ( pSchema == NULL )
+			if ( pSchema == nullptr )
 
 			{
 
@@ -918,7 +922,7 @@ BOOL CLibraryFile::SetMetadata(CXMLElement*& pXML, BOOL bMerge, BOOL bOverwrite)
 
 				// Recreate full XML
 
-				if ( CXMLElement* pFullXML = pSchema->Instantiate( TRUE ) )
+				if ( CXMLElement* pFullXML = pSchema->Instantiate( true ) )
 
 				{
 
@@ -936,11 +940,11 @@ BOOL CLibraryFile::SetMetadata(CXMLElement*& pXML, BOOL bMerge, BOOL bOverwrite)
 
 		}
 
-		if ( pSchema == NULL || ! pSchema->Validate( pXML, TRUE ) )
+		if ( pSchema == nullptr || ! pSchema->Validate( pXML, true ) )
 
 			// Invalid XML
 
-			return FALSE;
+			return false;
 
 		if ( m_pMetadata && bMerge )
 
@@ -956,7 +960,7 @@ BOOL CLibraryFile::SetMetadata(CXMLElement*& pXML, BOOL bMerge, BOOL bOverwrite)
 
 			// No need
 
-			return TRUE;
+			return true;
 
 	}
 
@@ -974,41 +978,41 @@ BOOL CLibraryFile::SetMetadata(CXMLElement*& pXML, BOOL bMerge, BOOL bOverwrite)
 
 	m_pSchema		= pSchema;
 
-	m_pMetadata		= pXML ? pXML->GetFirstElement()->Detach() : NULL;
+	m_pMetadata		= pXML ? pXML->GetFirstElement()->Detach() : nullptr;
 
-	m_bMetadataAuto	= FALSE;
+	m_bMetadataAuto	= false;
 
 	delete pXML;
 
-	pXML = NULL;
+	pXML = nullptr;
 
 	ModifyMetadata();
 
 	Library.AddFile( this );
 
-	return TRUE;
+	return true;
 
 }
 
-BOOL CLibraryFile::MergeMetadata(CXMLElement*& pXML, BOOL bOverwrite)
+bool CLibraryFile::MergeMetadata(CXMLElement*& pXML, bool bOverwrite)
 
 {
 
-	return SetMetadata( pXML, TRUE, bOverwrite );
+	return SetMetadata( pXML, true, bOverwrite );
 
 }
 
-BOOL CLibraryFile::MergeMetadata(const CXMLElement* pXML)
+bool CLibraryFile::MergeMetadata(const CXMLElement* pXML)
 
 {
 
-	BOOL bResult = FALSE;
+	bool bResult = false;
 
 	if ( CXMLElement* pCloned = pXML->Clone() )
 
 	{
 
-		bResult = SetMetadata( pCloned, TRUE, FALSE );
+		bResult = SetMetadata( pCloned, true, false );
 
 		delete pCloned;
 
@@ -1022,7 +1026,7 @@ void CLibraryFile::ModifyMetadata()
 
 {
 
-	m_bMetadataModified = TRUE;
+	m_bMetadataModified = true;
 
 	m_pMetadataTime = std::chrono::system_clock::now();
 
@@ -1032,7 +1036,7 @@ std::wstring CLibraryFile::GetMetadataWords() const
 
 {
 
-	if ( m_pSchema != NULL && m_pMetadata != NULL )
+	if ( m_pSchema != nullptr && m_pMetadata != nullptr )
 
 	{
 
@@ -1062,13 +1066,13 @@ CTigerTree* CLibraryFile::GetTigerTree()
 
 		// Not hashed yet
 
-		return NULL;
+		return nullptr;
 
 	if ( ! m_pFolder )
 
 		// Virtual file
 
-		return NULL;
+		return nullptr;
 
 	CTigerTree* pTiger = new CTigerTree();
 
@@ -1076,7 +1080,7 @@ CTigerTree* CLibraryFile::GetTigerTree()
 
 		// Out of memory
 
-		return NULL;
+		return nullptr;
 
 	if ( ! LibraryHashDB.GetTiger( m_nIndex, pTiger ) )
 
@@ -1086,7 +1090,7 @@ CTigerTree* CLibraryFile::GetTigerTree()
 
 		// Database error
 
-		return NULL;
+		return nullptr;
 
 	}
 
@@ -1114,7 +1118,7 @@ CTigerTree* CLibraryFile::GetTigerTree()
 
 		delete pTiger;
 
-		return NULL;
+		return nullptr;
 
 	}
 
@@ -1132,13 +1136,13 @@ CED2K* CLibraryFile::GetED2K()
 
 		// Not hashed yet
 
-		return NULL;
+		return nullptr;
 
 	if ( ! m_pFolder )
 
 		// Virtual file
 
-		return NULL;
+		return nullptr;
 
 	CED2K* pED2K = new CED2K();
 
@@ -1146,7 +1150,7 @@ CED2K* CLibraryFile::GetED2K()
 
 		// Out of memory
 
-		return NULL;
+		return nullptr;
 
 	if ( ! LibraryHashDB.GetED2K( m_nIndex, pED2K ) )
 
@@ -1156,7 +1160,7 @@ CED2K* CLibraryFile::GetED2K()
 
 		// Database error
 
-		return NULL;
+		return nullptr;
 
 	}
 
@@ -1182,7 +1186,7 @@ CED2K* CLibraryFile::GetED2K()
 
 		delete pED2K;
 
-		return NULL;
+		return nullptr;
 
 	}
 
@@ -1198,11 +1202,11 @@ CSharedSource* CLibraryFile::AddAlternateSources(const wchar_t* pszURLs)
 
 {
 
-	if ( pszURLs == NULL ) return NULL;
+	if ( pszURLs == nullptr ) return nullptr;
 
-	if ( *pszURLs == 0 ) return NULL;
+	if ( *pszURLs == 0 ) return nullptr;
 
-	CSharedSource* pFirst = NULL;
+	CSharedSource* pFirst = nullptr;
 
 	SourceSeenMap oUrls;
 
@@ -1230,9 +1234,9 @@ CSharedSource* CLibraryFile::AddAlternateSource(const wchar_t* pszURL, const std
 
 {
 
-	if ( pszURL == NULL ) return NULL;
+	if ( pszURL == nullptr ) return nullptr;
 
-	if ( *pszURL == 0 ) return NULL;
+	if ( *pszURL == 0 ) return nullptr;
 
 	std::wstring strURL( pszURL );
 
@@ -1240,7 +1244,7 @@ CSharedSource* CLibraryFile::AddAlternateSource(const wchar_t* pszURL, const std
 
 	std::chrono::system_clock::time_point tSeenLocal = {};
 
-	BOOL bSeen = tSeen && *tSeen != std::chrono::system_clock::time_point();
+	bool bSeen = tSeen && *tSeen != std::chrono::system_clock::time_point();
 
 	int32_t nPos = strURL.rfind(  ' '  );
 
@@ -1258,7 +1262,7 @@ CSharedSource* CLibraryFile::AddAlternateSource(const wchar_t* pszURL, const std
 
 		{
 
-			bSeen = TRUE;
+			bSeen = true;
 
 			tSeen = &tSeenLocal;
 
@@ -1266,13 +1270,13 @@ CSharedSource* CLibraryFile::AddAlternateSource(const wchar_t* pszURL, const std
 
 	}
 
-	if ( ! pURL.Parse( strURL.c_str() ) ) return NULL;
+	if ( ! pURL.Parse( strURL.c_str() ) ) return nullptr;
 
 	if ( Network.IsFirewalledAddress( &pURL.m_pAddress, Settings.Connection.IgnoreOwnIP ) ||
 
-		 Network.IsReserved( (in_addr*)&pURL.m_pAddress ) ) return NULL;
+		 Network.IsReserved( (in_addr*)&pURL.m_pAddress ) ) return nullptr;
 
-	if ( ! pURL.Equals( *this ) ) return NULL;
+	if ( ! pURL.Equals( *this ) ) return nullptr;
 
 	for ( CSharedSource* pSource : m_pSources )
 
@@ -1282,7 +1286,7 @@ CSharedSource* CLibraryFile::AddAlternateSource(const wchar_t* pszURL, const std
 
 		{
 
-			pSource->Freshen( bSeen ? tSeen : NULL );
+			pSource->Freshen( bSeen ? tSeen : nullptr );
 
 			return pSource;
 
@@ -1290,7 +1294,7 @@ CSharedSource* CLibraryFile::AddAlternateSource(const wchar_t* pszURL, const std
 
 	}
 
-	CSharedSource* pSource = new CSharedSource( strURL.c_str(), bSeen ? tSeen : NULL );
+	CSharedSource* pSource = new CSharedSource( strURL.c_str(), bSeen ? tSeen : nullptr );
 
 	m_pSources.push_back( pSource );
 
@@ -1312,7 +1316,7 @@ std::wstring CLibraryFile::GetAlternateSources(std::list< std::wstring >* pState
 
 		if ( ! pSource->IsExpired( ftNow ) &&
 
-			 ( pState == NULL || std::find( pState->begin(), pState->end(), pSource->m_sURL ) == pState->end() ) )
+			 ( pState == nullptr || std::find( pState->begin(), pState->end(), pSource->m_sURL ) == pState->end() ) )
 
 		{
 
@@ -1324,7 +1328,7 @@ std::wstring CLibraryFile::GetAlternateSources(std::list< std::wstring >* pState
 
 				continue;
 
-			if ( pState != NULL ) pState->push_back( pSource->m_sURL );
+			if ( pState != nullptr ) pState->push_back( pSource->m_sURL );
 
 			if ( pSource->m_sURL.find(  L"Zhttp://"  ) != std::wstring::npos ||
 
@@ -1334,7 +1338,11 @@ std::wstring CLibraryFile::GetAlternateSources(std::list< std::wstring >* pState
 
 				// Ignore buggy URLs
 
-				TRACE( "CLibraryFile::GetAlternateSources() Bad URL: %s\n", AnsiEncode(pSource->m_sURL.c_str()).c_str() );
+				#ifndef NDEBUG
+				fprintf( stderr, "CLibraryFile::GetAlternateSources() Bad URL: %s\n", AnsiEncode(pSource->m_sURL.c_str()).c_str() );
+				#else
+				;
+				#endif
 
 			}
 
@@ -1380,11 +1388,11 @@ static CXMLElement* ImportXmlElement(const tinyxml2::XMLElement* pSrc)
 
 {
 
-	if ( pSrc == NULL )
+	if ( pSrc == nullptr )
 
-		return NULL;
+		return nullptr;
 
-	CXMLElement* pElem = new CXMLElement( NULL, Conv::Wide( pSrc->Name() ).c_str() );
+	CXMLElement* pElem = new CXMLElement( nullptr, Conv::Wide( pSrc->Name() ).c_str() );
 
 	for ( const tinyxml2::XMLAttribute* pAttr = pSrc->FirstAttribute() ; pAttr ; pAttr = pAttr->Next() )
 
@@ -1428,13 +1436,13 @@ static void ExportXmlElement(const CXMLElement* pSrc, tinyxml2::XMLDocument& oDo
 
 {
 
-	if ( pSrc == NULL || pParent == NULL )
+	if ( pSrc == nullptr || pParent == nullptr )
 
 		return;
 
 	tinyxml2::XMLElement* pElem = oDoc.NewElement( Conv::Utf8( pSrc->GetName() ).c_str() );
 
-	if ( pElem == NULL )
+	if ( pElem == nullptr )
 
 		return;
 
@@ -1496,7 +1504,7 @@ void CLibraryFile::ToXML(tinyxml2::XMLElement* pNode)
 
 	(pNode)->SetAttribute( "verify", Conv::TriToStr( m_bVerify ) );
 
-	if ( m_pSchema != NULL && m_pMetadata != NULL )
+	if ( m_pSchema != nullptr && m_pMetadata != nullptr )
 
 	{
 
@@ -1514,17 +1522,17 @@ void CLibraryFile::ToXML(tinyxml2::XMLElement* pNode)
 
 	{ std::string strVal = Conv::Utf8( m_sShareTags ); if ( !strVal.empty() ) (pNode)->SetAttribute( "shareTags", strVal.c_str() ); };
 
-	(pNode)->SetAttribute( "metadataAuto", m_bMetadataAuto != FALSE );
+	(pNode)->SetAttribute( "metadataAuto", m_bMetadataAuto != false );
 
 	{ std::string strTime = Conv::FileTimeToIso( m_pMetadataTime ); if ( !strTime.empty() ) (pNode)->SetAttribute( "metadataTime", strTime.c_str() ); };
 
-	m_bMetadataModified = FALSE;
+	m_bMetadataModified = false;
 
 	(pNode)->SetAttribute( "hitsTotal", (uint32_t)m_nHitsTotal );
 
 	(pNode)->SetAttribute( "uploadsTotal", (uint32_t)m_nUploadsTotal );
 
-	(pNode)->SetAttribute( "bogus", m_bBogus != FALSE );
+	(pNode)->SetAttribute( "bogus", m_bBogus != false );
 
 	if ( ! m_pSources.empty() )
 
@@ -1548,7 +1556,7 @@ bool CLibraryFile::FromXML(const tinyxml2::XMLElement* pNode)
 
 {
 
-	if ( pNode == NULL )
+	if ( pNode == nullptr )
 
 		return false;
 
@@ -1596,31 +1604,31 @@ bool CLibraryFile::FromXML(const tinyxml2::XMLElement* pNode)
 
 	const tinyxml2::XMLElement* pMetadata = pNode->FirstChildElement( "metadata" );
 
-	if ( ! strURI.empty() && pMetadata != NULL )
+	if ( ! strURI.empty() && pMetadata != nullptr )
 
 	{
 
 		const tinyxml2::XMLElement* pMetaRoot = pMetadata->FirstChildElement();
 
-		if ( pMetaRoot != NULL )
+		if ( pMetaRoot != nullptr )
 
 		{
 
 			m_pMetadata = ImportXmlElement( pMetaRoot );
 
-			if ( m_pMetadata == NULL )
+			if ( m_pMetadata == nullptr )
 
 				RazaThrowMemoryException();
 
 			m_pSchema = SchemaCache.Get( strURI.c_str() );
 
-			if ( m_pSchema == NULL )
+			if ( m_pSchema == nullptr )
 
 			{
 
 				delete m_pMetadata;
 
-				m_pMetadata = NULL;
+				m_pMetadata = nullptr;
 
 			}
 
@@ -1628,7 +1636,7 @@ bool CLibraryFile::FromXML(const tinyxml2::XMLElement* pNode)
 
 			{
 
-				QWORD nLength = 0;
+				uint64_t nLength = 0;
 
 				std::wstring sMinutes = m_pMetadata->GetAttributeValue( L"minutes" );
 
@@ -1642,14 +1650,14 @@ bool CLibraryFile::FromXML(const tinyxml2::XMLElement* pNode)
 
 					std::swscanf( sMinutes.c_str(), L"%lf", &nMins );
 
-					nLength = (QWORD)( nMins * (double)60 );	// Convert to seconds
+					nLength = (uint64_t)( nMins * (double)60 );	// Convert to seconds
 
 				}
 
 				if ( ! sSeconds.empty() )
 				{
 					int64_t nParsed = 0;
-					if ( RazaParseI64( sSeconds.c_str(), &nParsed ) ) nLength = (QWORD)nParsed;
+					if ( RazaParseI64( sSeconds.c_str(), &nParsed ) ) nLength = (uint64_t)nParsed;
 				}
 
 				if ( m_nSize > 0 && nLength > 0 )
@@ -1662,7 +1670,7 @@ bool CLibraryFile::FromXML(const tinyxml2::XMLElement* pNode)
 
 	}
 
-	if ( m_pSchema == NULL )
+	if ( m_pSchema == nullptr )
 
 	{
 
@@ -1676,17 +1684,17 @@ bool CLibraryFile::FromXML(const tinyxml2::XMLElement* pNode)
 
 	m_sShareTags = Conv::Wide( (pNode)->Attribute( "shareTags" ) );
 
-	m_bMetadataAuto = (pNode)->BoolAttribute( "metadataAuto", false ) ? TRUE : FALSE;
+	m_bMetadataAuto = (pNode)->BoolAttribute( "metadataAuto", false ) ? true : false;
 
 	Conv::IsoToFileTime( (pNode)->Attribute( "metadataTime" ), m_pMetadataTime );
 
-	m_bMetadataModified = FALSE;
+	m_bMetadataModified = false;
 
 	m_nHitsTotal = (uint32_t)(pNode)->UnsignedAttribute( "hitsTotal" );
 
 	m_nUploadsTotal = (uint32_t)(pNode)->UnsignedAttribute( "uploadsTotal" );
 
-	m_bBogus = (pNode)->BoolAttribute( "bogus", false ) ? TRUE : FALSE;
+	m_bBogus = (pNode)->BoolAttribute( "bogus", false ) ? true : false;
 
 	const auto ftNow = std::chrono::system_clock::now();
 
@@ -1734,7 +1742,7 @@ bool CLibraryFile::FromXML(const tinyxml2::XMLElement* pNode)
 
 // CLibraryFile threaded scan
 
-BOOL CLibraryFile::ThreadScan(uint32_t nScanCookie, QWORD nSize, const std::chrono::system_clock::time_point* pTime/*, const wchar_t* pszMetaData*/)
+bool CLibraryFile::ThreadScan(uint32_t nScanCookie, uint64_t nSize, const std::chrono::system_clock::time_point* pTime/*, const wchar_t* pszMetaData*/)
 
 {
 	assert( m_pFolder );
@@ -1763,7 +1771,7 @@ BOOL CLibraryFile::ThreadScan(uint32_t nScanCookie, QWORD nSize, const std::chro
 
 		m_nUpdateCookie++;
 
-		return TRUE;
+		return true;
 
 	}
 
@@ -1791,13 +1799,13 @@ BOOL CLibraryFile::ThreadScan(uint32_t nScanCookie, QWORD nSize, const std::chro
 
 }
 
-BOOL CLibraryFile::IsReadable() const
+bool CLibraryFile::IsReadable() const
 
 {
 
 	if ( ! m_pFolder )
 
-		return FALSE;
+		return false;
 
 	uv_file hFile;
 	{ uv_fs_t oFs102 = {}; hFile = uv_fs_open( nullptr, &oFs102, RazaUtf16ToUtf8( ( GetPath() ).c_str() ).c_str(), UV_FS_O_RDONLY, 0, nullptr ); uv_fs_req_cleanup( &oFs102 ); }
@@ -1808,11 +1816,11 @@ BOOL CLibraryFile::IsReadable() const
 
 		{ uv_fs_t oFs103 = {}; if ( (hFile) >= 0 ) { uv_fs_close( nullptr, &oFs103, hFile, nullptr ); uv_fs_req_cleanup( &oFs103 ); } }
 
-		return TRUE;
+		return true;
 
 	}
 
-	return FALSE;
+	return false;
 
 }
 
@@ -1822,7 +1830,7 @@ BOOL CLibraryFile::IsReadable() const
 
 // bDeleteGhost is used only when deleting ghost files
 
-void CLibraryFile::OnDelete(BOOL bDeleteGhost, TRISTATE bCreateGhost)
+void CLibraryFile::OnDelete(bool bDeleteGhost, TRISTATE bCreateGhost)
 
 {
 
@@ -1907,7 +1915,7 @@ void CLibraryFile::Ghost()
 
 	// Remove file from all albums and folders (skipping ghost files)
 
-	LibraryFolders.OnFileDelete( this, FALSE );
+	LibraryFolders.OnFileDelete( this, false );
 
 	// Remove file from library history
 
@@ -1917,7 +1925,7 @@ void CLibraryFile::Ghost()
 
 	LibraryHashDB.DeleteAll( m_nIndex );
 
-	m_pFolder = NULL;
+	m_pFolder = nullptr;
 
 	m_sPath.clear();
 
@@ -1929,7 +1937,7 @@ void CLibraryFile::Ghost()
 
 // CLibraryFile download verification
 
-BOOL CLibraryFile::OnVerifyDownload(const CLibraryRecent* pRecent)
+bool CLibraryFile::OnVerifyDownload(const CLibraryRecent* pRecent)
 
 {
 
@@ -1995,7 +2003,7 @@ BOOL CLibraryFile::OnVerifyDownload(const CLibraryRecent* pRecent)
 
 			m_bShared = TRI_FALSE;
 
-			return FALSE;
+			return false;
 
 		}
 
@@ -2003,7 +2011,7 @@ BOOL CLibraryFile::OnVerifyDownload(const CLibraryRecent* pRecent)
 
 	AddAlternateSources( pRecent->m_sSources.c_str() );
 
-	return TRUE;
+	return true;
 
 }
 
@@ -2017,7 +2025,7 @@ CSharedSource::CSharedSource(const wchar_t* pszURL, const std::chrono::system_cl
 
 	std::memset( &m_pTime, 0,  sizeof( m_pTime ) );
 
-	if ( pszURL != NULL )
+	if ( pszURL != nullptr )
 
 	{
 
@@ -2043,7 +2051,7 @@ bool CSharedSource::FromXML(const tinyxml2::XMLElement* pNode)
 
 {
 
-	if ( pNode == NULL )
+	if ( pNode == nullptr )
 
 		return false;
 
@@ -2064,7 +2072,7 @@ bool CSharedSource::FromXML(const tinyxml2::XMLElement* pNode)
 void CSharedSource::Freshen(const std::chrono::system_clock::time_point* pTime)
 {
 	const auto tNow = std::chrono::system_clock::now();
-	if ( pTime != NULL )
+	if ( pTime != nullptr )
 	{
 		if ( *pTime <= tNow + std::chrono::seconds( 1 ) )
 			m_pTime = *pTime;
@@ -2077,7 +2085,7 @@ void CSharedSource::Freshen(const std::chrono::system_clock::time_point* pTime)
 	}
 }
 
-BOOL CSharedSource::IsExpired(const std::chrono::system_clock::time_point& tNow) const
+bool CSharedSource::IsExpired(const std::chrono::system_clock::time_point& tNow) const
 {
 	const auto nElapse = std::chrono::duration_cast< std::chrono::seconds >( tNow - m_pTime ).count();
 	return nElapse > static_cast< int64_t >( Settings.Library.SourceExpire );

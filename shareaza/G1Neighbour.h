@@ -44,53 +44,53 @@ protected:
 public:
 
 	// Send a packet to the remote computer
-	virtual BOOL Send(CPacket* pPacket, BOOL bRelease = TRUE, BOOL bBuffered = FALSE);
+	virtual bool Send(CPacket* pPacket, bool bRelease = true, bool bBuffered = false);
 
 	// Ping and Pong packets
-	BOOL SendPing(const Hashes::Guid& oGUID = Hashes::Guid());
+	bool SendPing(const Hashes::Guid& oGUID = Hashes::Guid());
 	void OnNewPong(const CPongItem* pPong);
 
 	// Query packet
-	virtual BOOL SendQuery(const CQuerySearch* pSearch, CPacket* pPacket, BOOL bLocal);
+	virtual bool SendQuery(const CQuerySearch* pSearch, CPacket* pPacket, bool bLocal);
 
 	// Push packet
 	void SendG2Push(const Hashes::Guid& oGUID, CPacket* pPacket);
 
 	// Process packets from specified buffer
-	virtual BOOL ProcessPackets(CBuffer* pInput);
+	virtual bool ProcessPackets(CBuffer* pInput);
 
 protected:
 
 	// Send and recieve packets
-	virtual BOOL OnRead();  // Read in data from the socket, decompress it, and call ProcessPackets
-	virtual BOOL OnWrite(); // Sends all the packets from the outbound packet buffer to the remote computer
-	virtual BOOL OnRun();   // Makes sure the remote computer hasn't been silent too long, and sends a ping every so often
+	virtual bool OnRead();  // Read in data from the socket, decompress it, and call ProcessPackets
+	virtual bool OnWrite(); // Sends all the packets from the outbound packet buffer to the remote computer
+	virtual bool OnRun();   // Makes sure the remote computer hasn't been silent too long, and sends a ping every so often
 
 protected:
 
 	// Process packets from internal input buffer
-	virtual BOOL ProcessPackets();
+	virtual bool ProcessPackets();
 
-	BOOL OnPacket(CG1Packet* pPacket); // Sorts the packet and calls one of the methods below
+	bool OnPacket(CG1Packet* pPacket); // Sorts the packet and calls one of the methods below
 
 	// Ping and pong packets
-	BOOL OnPing(CG1Packet* pPacket);
-	BOOL OnPong(CG1Packet* pPacket);
+	bool OnPing(CG1Packet* pPacket);
+	bool OnPong(CG1Packet* pPacket);
 
 	// Bye packet
-	BOOL OnBye(CG1Packet* pPacket);
+	bool OnBye(CG1Packet* pPacket);
 
 	// Vendor specific packet
-	BOOL OnVendor(CG1Packet* pPacket);
+	bool OnVendor(CG1Packet* pPacket);
 
 	// Push packet
-	BOOL OnPush(CG1Packet* pPacket);
+	bool OnPush(CG1Packet* pPacket);
 
 	// Query and query hit packets
-	BOOL OnQuery(CG1Packet* pPacket);
-	BOOL OnHit(CG1Packet* pPacket);
+	bool OnQuery(CG1Packet* pPacket);
+	bool OnHit(CG1Packet* pPacket);
 
 	// Cluster advisor vendor specific packet
 	void SendClusterAdvisor();
-	BOOL OnClusterAdvisor(CG1Packet* pPacket);
+	bool OnClusterAdvisor(CG1Packet* pPacket);
 };

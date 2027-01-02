@@ -29,26 +29,26 @@ public:
 // Attributes
 public:
 	uint32_t		m_nSerID;
-	BOOL		m_bExpanded;
-	BOOL		m_bSelected;
+	bool		m_bExpanded;
+	bool		m_bSelected;
 	uint64_t		m_tCompleted;
 	uint64_t		m_tAdded;		// The time this download was added to the client queue
 	std::wstring		m_sTargetFolder;	// Optional override for folder of completed file(s), empty = default
 	int32_t			m_nRunCookie;
 	int32_t			m_nGroupCookie;
-	QWORD		m_nStartFrom;
+	uint64_t		m_nStartFrom;
 
 private:
-	BOOL		m_bTempPaused;
-	BOOL		m_bPaused;
-	BOOL		m_bBoosted;
-	BOOL		m_bShared;
+	bool		m_bTempPaused;
+	bool		m_bPaused;
+	bool		m_bBoosted;
+	bool		m_bShared;
 	bool		m_bComplete;
 	uint64_t		m_tSaved;
 	uint64_t		m_tBegan;		// The time when this download began trying to download (Started
 								// searching, etc). 0 means has not tried this session.
 	uint64_t		m_tStartFromSet;
-	QWORD		m_nCompletedAtBegan;
+	uint64_t		m_nCompletedAtBegan;
 	bool		m_bDownloading;	// This is used to store if a download is downloading. (Performance tweak)
 								// You should count the transfers if you need a 100% current answer.
 	CDownloadTask	m_pTask;
@@ -59,7 +59,7 @@ public:
 	bool		HasStableName() const;		// Download has a stable name
 	void		SetStableName(bool bStable = true);
 
-	void		Pause(BOOL bRealPause = TRUE);
+	void		Pause(bool bRealPause = true);
 	void		Resume();
 	void		Remove();
 	void		Boost();
@@ -69,18 +69,18 @@ public:
 	bool		IsShared() const;
 	std::wstring		GetDownloadStatus() const;
 	std::wstring		GetDownloadSources() const;
-	BOOL		Load(const wchar_t* pszPath);
-	BOOL		Save(BOOL bFlush = FALSE);
+	bool		Load(const wchar_t* pszPath);
+	bool		Save(bool bFlush = false);
 	void		OnRun();
-	BOOL		Enqueue(int32_t nIndex, std::unique_lock< std::recursive_timed_mutex >* pLock);
-	BOOL		OpenDownload();
-	BOOL		PrepareFile();
-	QWORD		GetRealSpeed();
-	QWORD		GetNonRandomEnd(bool bForce = FALSE);
-	void		SetStartFrom(QWORD nStartFrom = 0);
+	bool		Enqueue(int32_t nIndex, std::unique_lock< std::recursive_timed_mutex >* pLock);
+	bool		OpenDownload();
+	bool		PrepareFile();
+	uint64_t		GetRealSpeed();
+	uint64_t		GetNonRandomEnd(bool bForce = false);
+	void		SetStartFrom(uint64_t nStartFrom = 0);
 	void		Allocate();
 	void		Copy();
-	void		MergeFile(std::list< std::wstring >* pFiles, BOOL bValidation = TRUE, const Fragments::List* pGaps = NULL);
+	void		MergeFile(std::list< std::wstring >* pFiles, bool bValidation = true, const Fragments::List* pGaps = nullptr);
 
 private:
 	void		StartTrying();
@@ -94,7 +94,7 @@ private:
 // Overrides
 public:
 	// Set download new size
-	virtual bool	Resize(QWORD nNewSize);
+	virtual bool	Resize(uint64_t nNewSize);
 
 	// Return currently running task
 	virtual dtask	GetTaskType() const;
@@ -119,7 +119,7 @@ public:
 	virtual void	OnMoved();
 
 	// File was hashed and verified in the Library
-	virtual BOOL	OnVerify(const CLibraryFile* pFile, TRISTATE bVerified);
+	virtual bool	OnVerify(const CLibraryFile* pFile, TRISTATE bVerified);
 
 	void		ToXML(tinyxml2::XMLElement* pNode);
 	bool		FromXML(const tinyxml2::XMLElement* pNode);

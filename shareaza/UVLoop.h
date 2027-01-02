@@ -17,24 +17,24 @@ public:
 	CUVWakeup();
 	~CUVWakeup();
 
-	void Watch(SOCKET hSocket, CThreadImpl* pThread, int nEvents);
-	void Unwatch(SOCKET hSocket);
+	void Watch(uv_os_sock_t hSocket, CThreadImpl* pThread, int nEvents);
+	void Unwatch(uv_os_sock_t hSocket);
 	void Clear();
 
 private:
 	struct Entry
 	{
-		SOCKET			hSocket;
+		uv_os_sock_t			hSocket;
 		CThreadImpl*	pThread;
 		int				nEvents;
 		uv_poll_t*		poll;
 	};
 
 	// Owned exclusively by the UVLoop thread
-	std::unordered_map< SOCKET, Entry > m_entries;
+	std::unordered_map< uv_os_sock_t, Entry > m_entries;
 
-	void WatchOnLoop(SOCKET hSocket, CThreadImpl* pThread, int nEvents);
-	void UnwatchOnLoop(SOCKET hSocket);
+	void WatchOnLoop(uv_os_sock_t hSocket, CThreadImpl* pThread, int nEvents);
+	void UnwatchOnLoop(uv_os_sock_t hSocket);
 	void ClearOnLoop();
 	static void WatchThunk(void* pContext);
 	static void UnwatchThunk(void* pContext);

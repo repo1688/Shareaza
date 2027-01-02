@@ -87,7 +87,7 @@ namespace
 
 	void HandleIncomingMessage(const uint8_t* pData, uint32_t nBytes)
 	{
-		if ( pData == NULL || nBytes < sizeof( IPCMessageHeader ) )
+		if ( pData == nullptr || nBytes < sizeof( IPCMessageHeader ) )
 			return;
 
 		IPCMessageHeader header = {};

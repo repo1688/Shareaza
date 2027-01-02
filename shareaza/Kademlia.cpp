@@ -13,31 +13,31 @@
 
 CKademlia Kademlia;
 
-BOOL CKademlia::Send(const sockaddr_in* pHost, CEDPacket* pPacket)
+bool CKademlia::Send(const sockaddr_in* pHost, CEDPacket* pPacket)
 {
 	// TODO: Kademlia packets statistics
 
 	return Datagrams.Send( pHost, pPacket );
 }
 
-BOOL CKademlia::Send(const sockaddr_in6* pHost, CEDPacket* pPacket)
+bool CKademlia::Send(const sockaddr_in6* pHost, CEDPacket* pPacket)
 {
 	// TODO: Kademlia packets statistics
 
 	return Datagrams.Send( pHost, pPacket );
 }
 
-BOOL CKademlia::Send(const sockaddr_in* pHost, uint8_t nType)
+bool CKademlia::Send(const sockaddr_in* pHost, uint8_t nType)
 {
 	return Send( pHost, CEDPacket::New( nType, ED2K_PROTOCOL_KAD ) );
 }
 
-BOOL CKademlia::Send(const sockaddr_in6* pHost, uint8_t nType)
+bool CKademlia::Send(const sockaddr_in6* pHost, uint8_t nType)
 {
 	return Send( pHost, CEDPacket::New( nType, ED2K_PROTOCOL_KAD ) );
 }
 
-BOOL CKademlia::Bootstrap(const sockaddr_in* pHost, bool bKad2)
+bool CKademlia::Bootstrap(const sockaddr_in* pHost, bool bKad2)
 {
 	if ( bKad2 )
 	{
@@ -49,7 +49,7 @@ BOOL CKademlia::Bootstrap(const sockaddr_in* pHost, bool bKad2)
 	}
 }
 
-BOOL CKademlia::Bootstrap(const sockaddr_in6* pHost, bool bKad2)
+bool CKademlia::Bootstrap(const sockaddr_in6* pHost, bool bKad2)
 {
 	if ( bKad2 )
 	{
@@ -61,11 +61,11 @@ BOOL CKademlia::Bootstrap(const sockaddr_in6* pHost, bool bKad2)
 	}
 }
 
-BOOL CKademlia::SendMyDetails(const sockaddr_in* pHost, uint8_t nType, bool bKad2)
+bool CKademlia::SendMyDetails(const sockaddr_in* pHost, uint8_t nType, bool bKad2)
 {
 	CEDPacket* pPacket = CEDPacket::New( nType, ED2K_PROTOCOL_KAD );
 	if ( ! pPacket )
-		return FALSE;
+		return false;
 
 	Hashes::Guid oGUID = MyProfile.oGUID;
 
@@ -88,11 +88,11 @@ BOOL CKademlia::SendMyDetails(const sockaddr_in* pHost, uint8_t nType, bool bKad
 	}
 }
 
-BOOL CKademlia::SendMyDetails(const sockaddr_in6* pHost, uint8_t nType, bool bKad2)
+bool CKademlia::SendMyDetails(const sockaddr_in6* pHost, uint8_t nType, bool bKad2)
 {
 	CEDPacket* pPacket = CEDPacket::New( nType, ED2K_PROTOCOL_KAD );
 	if ( ! pPacket )
-		return FALSE;
+		return false;
 
 	Hashes::Guid oGUID = MyProfile.oGUID;
 
@@ -115,9 +115,9 @@ BOOL CKademlia::SendMyDetails(const sockaddr_in6* pHost, uint8_t nType, bool bKa
 	}
 }
 
-BOOL CKademlia::OnPacket(const sockaddr_in* pHost, CEDPacket* pPacket)
+bool CKademlia::OnPacket(const sockaddr_in* pHost, CEDPacket* pPacket)
 {
-	pPacket->SmartDump( pHost, TRUE, FALSE );
+	pPacket->SmartDump( pHost, true, false );
 
 	// TODO: Kademlia packets statistics
 
@@ -177,10 +177,10 @@ BOOL CKademlia::OnPacket(const sockaddr_in* pHost, CEDPacket* pPacket)
 		pPacket->Debug( tmp.c_str() );
 #endif // _DEBUG
 	}
-	return FALSE;
+	return false;
 }
 
-BOOL CKademlia::OnPacket_KADEMLIA_BOOTSTRAP_RES(const sockaddr_in* pHost, CEDPacket* pPacket)
+bool CKademlia::OnPacket_KADEMLIA_BOOTSTRAP_RES(const sockaddr_in* pHost, CEDPacket* pPacket)
 {
 	Hashes::Guid oGUID;
 	in_addr pAddress;
@@ -188,12 +188,12 @@ BOOL CKademlia::OnPacket_KADEMLIA_BOOTSTRAP_RES(const sockaddr_in* pHost, CEDPac
 	uint16_t nCount;
 
 	if ( pPacket->GetRemaining() < 2 )
-		return FALSE;
+		return false;
 
 	nCount = pPacket->ReadShortLE();
 
 	if ( pPacket->GetRemaining() < nCount * ( 16u + 4 + 2 + 2 + 1 ) )
-		return FALSE;
+		return false;
 
 	while( nCount-- )
 	{
@@ -214,10 +214,10 @@ BOOL CKademlia::OnPacket_KADEMLIA_BOOTSTRAP_RES(const sockaddr_in* pHost, CEDPac
 
 	HostCache.Kademlia.m_nCookie++;
 
-	return TRUE;
+	return true;
 }
 
-BOOL CKademlia::OnPacket_KADEMLIA2_BOOTSTRAP_RES(const sockaddr_in* pHost, CEDPacket* pPacket)
+bool CKademlia::OnPacket_KADEMLIA2_BOOTSTRAP_RES(const sockaddr_in* pHost, CEDPacket* pPacket)
 {
 	Hashes::Guid oGUID;
 	in_addr pAddress;
@@ -226,7 +226,7 @@ BOOL CKademlia::OnPacket_KADEMLIA2_BOOTSTRAP_RES(const sockaddr_in* pHost, CEDPa
 	uint16_t nCount;
 
 	if ( pPacket->GetRemaining() < ( 16 + 2 + 1 + 2 ) )
-		return FALSE;
+		return false;
 
 	pPacket->Read( oGUID );
 	nTCPPort = pPacket->ReadShortLE();
@@ -234,7 +234,7 @@ BOOL CKademlia::OnPacket_KADEMLIA2_BOOTSTRAP_RES(const sockaddr_in* pHost, CEDPa
 	nCount = pPacket->ReadShortLE();
 
 	if ( pPacket->GetRemaining() < nCount * ( 16u + 4 + 2 + 2 + 1 ) )
-		return FALSE;
+		return false;
 
 	// TODO: Packet track check
 
@@ -242,7 +242,7 @@ BOOL CKademlia::OnPacket_KADEMLIA2_BOOTSTRAP_RES(const sockaddr_in* pHost, CEDPa
 
 	CHostCacheHostPtr pCache = HostCache.Kademlia.Add( &pHost->sin_addr, nTCPPort, &pHost->sin_addr );
 	if ( ! pCache )
-		return FALSE;
+		return false;
 
 	pCache->m_oGUID = oGUID;
 	pCache->m_nUDPPort = htons( pHost->sin_port );
@@ -250,7 +250,7 @@ BOOL CKademlia::OnPacket_KADEMLIA2_BOOTSTRAP_RES(const sockaddr_in* pHost, CEDPa
 	pCache->m_sDescription = oGUID.toString();
 	pCache->m_tFailure = 0;
 	pCache->m_nFailures = 0;
-	pCache->m_bCheckedLocally = TRUE;
+	pCache->m_bCheckedLocally = true;
 
 	while( nCount-- )
 	{
@@ -272,17 +272,17 @@ BOOL CKademlia::OnPacket_KADEMLIA2_BOOTSTRAP_RES(const sockaddr_in* pHost, CEDPa
 
 	HostCache.Kademlia.m_nCookie++;
 
-	return TRUE;
+	return true;
 }
 
-BOOL CKademlia::OnPacket_KADEMLIA2_PING(const sockaddr_in* pHost, CEDPacket* /*pPacket*/)
+bool CKademlia::OnPacket_KADEMLIA2_PING(const sockaddr_in* pHost, CEDPacket* /*pPacket*/)
 {
 	return Send( pHost, KADEMLIA2_PONG ); 
 }
 
-BOOL CKademlia::OnPacket_KADEMLIA2_PONG(const sockaddr_in* /*pHost*/, CEDPacket* /*pPacket*/)
+bool CKademlia::OnPacket_KADEMLIA2_PONG(const sockaddr_in* /*pHost*/, CEDPacket* /*pPacket*/)
 {
 	// TODO: Implement Kademlia Pong packet handling
 
-	return TRUE;
+	return true;
 }

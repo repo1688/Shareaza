@@ -44,7 +44,7 @@ CDownloadSource::CDownloadSource(const CDownload* pDownload, const CQueryHit* pH
 {
 	Construct( pDownload );
 	
-	m_bPushOnly	= pHit->m_bPush == TRI_TRUE ? TRUE : FALSE;
+	m_bPushOnly	= pHit->m_bPush == TRI_TRUE ? true : false;
 	
 	m_sURL		= pHit->m_sURL;
 	m_pAddress	= pHit->m_pAddress;	// Not needed? , m_pAddress is set in ResolveURL() again
@@ -63,7 +63,7 @@ CDownloadSource::CDownloadSource(const CDownload* pDownload, const CQueryHit* pH
 	if ( pHit->m_nProtocol == PROTOCOL_G1 || pHit->m_nProtocol == PROTOCOL_G2 )
 	{
 		m_oGUID = pHit->m_oClientID;
-		m_bClientExtended = TRUE;
+		m_bClientExtended = true;
 	}
 	else if ( pHit->m_nProtocol == PROTOCOL_ED2K )
 	{
@@ -101,7 +101,7 @@ CDownloadSource::CDownloadSource(const CDownload* pDownload, uint32_t nClientID,
 {
 	Construct( pDownload );
 	
-	if ( ( m_bPushOnly = CEDPacket::IsLowID( nClientID ) ) != FALSE )
+	if ( ( m_bPushOnly = CEDPacket::IsLowID( nClientID ) ) != false )
 	{
 		m_sURL = std::format( L"ed2kftp://{}@{}:{}/{}/{}/",
 			nClientID,
@@ -115,7 +115,7 @@ CDownloadSource::CDownloadSource(const CDownload* pDownload, uint32_t nClientID,
             m_pDownload->m_oED2K.toString().c_str(),  m_pDownload->m_nSize  );
 	}
 
-	m_bED2K		= TRUE;
+	m_bED2K		= true;
 	m_oGUID		= oGUID;
 	m_sServer	= protocolNames[ PROTOCOL_ED2K ];
 
@@ -146,7 +146,7 @@ CDownloadSource::CDownloadSource(const CDownload* pDownload,
 			pDownload->m_oBTH.toString().c_str()  );
 	}
 
-	m_bBTH		= TRUE;
+	m_bBTH		= true;
 	m_oGUID		= transformGuid( oGUID );
 	m_sServer	= protocolNames[ PROTOCOL_BT ];
 
@@ -174,7 +174,7 @@ CDownloadSource::CDownloadSource(const CDownload* pDownload,
 			pDownload->m_oBTH.toString().c_str()  );
 	}
 
-	m_bBTH		= TRUE;
+	m_bBTH		= true;
 	m_oGUID		= transformGuid( oGUID );
 	m_sServer	= protocolNames[ PROTOCOL_BT ];
 
@@ -185,13 +185,13 @@ CDownloadSource::CDownloadSource(const CDownload* pDownload,
 // CDownloadSource construction from URL
 
 CDownloadSource::CDownloadSource(const CDownload* pDownload, const wchar_t* pszURL,
-	BOOL bHashAuth, const std::chrono::system_clock::time_point* pLastSeen, int32_t nRedirectionCount, BOOL bPartialSame)
+	bool bHashAuth, const std::chrono::system_clock::time_point* pLastSeen, int32_t nRedirectionCount, bool bPartialSame)
 	: m_oAvailable		( pDownload->m_nSize )
 	, m_oPastFragments	( pDownload->m_nSize )
 {
 	Construct( pDownload );
 
-	assert( pszURL != NULL );
+	assert( pszURL != nullptr );
 
 	m_sURL			= pszURL;
 	m_bHashAuth		= bHashAuth;
@@ -211,11 +211,11 @@ CDownloadSource::CDownloadSource(const CDownload* pDownload, const wchar_t* pszU
 
 void CDownloadSource::Construct(const CDownload* pDownload)
 {
-	assert( pDownload != NULL );
+	assert( pDownload != nullptr );
 
-	m_pTransfer				= NULL;
+	m_pTransfer				= nullptr;
 	m_pDownload				= const_cast< CDownload* >( pDownload );
-	m_bSelected				= FALSE;
+	m_bSelected				= false;
 	m_nProtocol				= PROTOCOL_NULL;
 	m_pAddress.s_addr		= 0;
 	RazaSetAddrUnspecified( &m_pAddressIPv6 );
@@ -223,53 +223,53 @@ void CDownloadSource::Construct(const CDownload* pDownload)
 	m_pServerAddress.s_addr	= 0;
 	m_nServerPort			= 0;
 	m_nIndex				= 0;
-	m_bHashAuth				= FALSE;
-	m_bSHA1					= FALSE;
-	m_bTiger				= FALSE;
-	m_bED2K					= FALSE;
-	m_bBTH					= FALSE;
-	m_bMD5					= FALSE;
-	m_bPartialSame			= FALSE;
+	m_bHashAuth				= false;
+	m_bSHA1					= false;
+	m_bTiger				= false;
+	m_bED2K					= false;
+	m_bBTH					= false;
+	m_bMD5					= false;
+	m_bPartialSame			= false;
 	m_nSpeed				= 0;
-	m_bPushOnly				= FALSE;
-	m_bCloseConn			= FALSE;
-	m_bReadContent			= FALSE;
+	m_bPushOnly				= false;
+	m_bCloseConn			= false;
+	m_bReadContent			= false;
 	m_tLastSeen = std::chrono::system_clock::now();
 	m_nGnutella				= 0;
-	m_bClientExtended		= FALSE;
+	m_bClientExtended		= false;
 	m_nSortOrder			= 0xFFFFFFFF;
 	m_tAttempt				= 0;
 	m_tLastQuery			= 0;
-	m_bKeep					= FALSE;
-	m_bPreConnect			= FALSE;
+	m_bKeep					= false;
+	m_bPreConnect			= false;
 	m_nFailures				= 0;
 	m_nBusyCount			= 0;
 	m_nRedirectionCount		= 0;
-	m_bMetaIgnore			= FALSE;
+	m_bMetaIgnore			= false;
 }
 
 CDownloadSource::~CDownloadSource()
 {
-	assert( m_pTransfer == NULL );
+	assert( m_pTransfer == nullptr );
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadSource URL resolver
 
-BOOL CDownloadSource::ResolveURL()
+bool CDownloadSource::ResolveURL()
 {
 	CShareazaURL pURL;
 	
 	if ( ! pURL.Parse( m_sURL.c_str() ) )
 	{
-		return FALSE;
+		return false;
 	}
 	
-	m_bSHA1		|= static_cast< BOOL >( bool( pURL.m_oSHA1 ) );
-	m_bTiger	|= static_cast< BOOL >( bool( pURL.m_oTiger ) );
-	m_bED2K		|= static_cast< BOOL >( bool( pURL.m_oED2K ) );
-	m_bBTH		|= static_cast< BOOL >( bool( pURL.m_oBTH ) );
-	m_bMD5		|= static_cast< BOOL >( bool( pURL.m_oMD5 ) );
+	m_bSHA1		|= static_cast< bool >( bool( pURL.m_oSHA1 ) );
+	m_bTiger	|= static_cast< bool >( bool( pURL.m_oTiger ) );
+	m_bED2K		|= static_cast< bool >( bool( pURL.m_oED2K ) );
+	m_bBTH		|= static_cast< bool >( bool( pURL.m_oBTH ) );
+	m_bMD5		|= static_cast< bool >( bool( pURL.m_oMD5 ) );
 
 	m_nProtocol	= pURL.m_nProtocol;
 	m_pAddress	= pURL.m_pAddress;
@@ -283,14 +283,14 @@ BOOL CDownloadSource::ResolveURL()
 		m_pServerAddress	= pURL.m_pServerAddress;
 		m_nServerPort		= pURL.m_nServerPort;
 		if ( m_nServerPort )
-			m_bPushOnly		= TRUE;
+			m_bPushOnly		= true;
 		break;
 
 	case PROTOCOL_DC:
 		m_pServerAddress	= pURL.m_pServerAddress;
 		m_nServerPort		= pURL.m_nServerPort;
 		m_sNick				= pURL.m_sLogin;
-		m_bPushOnly			= TRUE;
+		m_bPushOnly			= true;
 		CDCClients::CreateGUID( m_sNick, m_oGUID );
 		break;
 
@@ -305,7 +305,7 @@ BOOL CDownloadSource::ResolveURL()
 		;
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -314,9 +314,9 @@ BOOL CDownloadSource::ResolveURL()
 //////////////////////////////////////////////////////////////////////
 // CDownloadSource create transfer
 
-CDownloadTransfer* CDownloadSource::CreateTransfer(LPVOID pParam)
+CDownloadTransfer* CDownloadSource::CreateTransfer(void * pParam)
 {
-	assert( m_pTransfer == NULL );
+	assert( m_pTransfer == nullptr );
 	
 	switch ( m_nProtocol )
 	{
@@ -333,35 +333,35 @@ CDownloadTransfer* CDownloadSource::CreateTransfer(LPVOID pParam)
 	case PROTOCOL_FTP:
 		return ( m_pTransfer = new CDownloadTransferFTP( this ) );
 	case PROTOCOL_FTPS:
-		return ( m_pTransfer = new CDownloadTransferFTP( this, TRUE ) );
+		return ( m_pTransfer = new CDownloadTransferFTP( this, true ) );
 	case PROTOCOL_BT:
 		return ( m_pTransfer = new CDownloadTransferBT( this, (CBTClient*)pParam ) );
 	case PROTOCOL_DC:
 		return ( m_pTransfer = new CDownloadTransferDC( this, (CDCClient*)pParam ) );
 	default:
-		return NULL;
+		return nullptr;
 	}
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadSource check
 
-BOOL CDownloadSource::CanInitiate(BOOL bNetwork, BOOL bEstablished, bool bFirstAttempt)
+bool CDownloadSource::CanInitiate(bool bNetwork, bool bEstablished, bool bFirstAttempt)
 {
-	if ( !Network.IsConnected() ) return FALSE;
+	if ( !Network.IsConnected() ) return false;
 
 	if ( Settings.Connection.RequireForTransfers )
 	{
 		switch ( m_nProtocol )
 		{
 		case PROTOCOL_G1:
-			if ( ! Settings.Gnutella1.EnableToday ) return FALSE;
+			if ( ! Settings.Gnutella1.EnableToday ) return false;
 			break;
 		case PROTOCOL_G2:
-			if ( ! Settings.Gnutella2.EnableToday ) return FALSE;
+			if ( ! Settings.Gnutella2.EnableToday ) return false;
 			break;
 		case PROTOCOL_ED2K:
-			if ( ! Settings.eDonkey.EnableToday || ! bNetwork ) return FALSE;
+			if ( ! Settings.eDonkey.EnableToday || ! bNetwork ) return false;
 			break;
 		case PROTOCOL_HTTP:
 		case PROTOCOL_SSL:
@@ -369,39 +369,39 @@ BOOL CDownloadSource::CanInitiate(BOOL bNetwork, BOOL bEstablished, bool bFirstA
 			{
 			case 0:
 				// Pure HTTP source
-				if ( ! bNetwork ) return FALSE;
+				if ( ! bNetwork ) return false;
 				break;
 			case 1:
 				// Pure G1 source
-				if ( ! Settings.Gnutella1.EnableToday ) return FALSE;
+				if ( ! Settings.Gnutella1.EnableToday ) return false;
 				break;
 			case 2:
 				// Pure G2 source
-				if ( ! Settings.Gnutella2.EnableToday ) return FALSE;
+				if ( ! Settings.Gnutella2.EnableToday ) return false;
 				break;
 			case 3:
 				// Mixed G1/G2 source
 				if ( ! Settings.Gnutella1.EnableToday &&
-					 ! Settings.Gnutella2.EnableToday ) return FALSE;
+					 ! Settings.Gnutella2.EnableToday ) return false;
 				break;
 			}
 			break;
 		case PROTOCOL_FTP:
 		case PROTOCOL_FTPS:
-			if ( ! bNetwork ) return FALSE;
+			if ( ! bNetwork ) return false;
 			break;
 		case PROTOCOL_BT:
-			if ( ! Settings.BitTorrent.EnableToday || ! bNetwork ) return FALSE;
+			if ( ! Settings.BitTorrent.EnableToday || ! bNetwork ) return false;
 			break;
 		case PROTOCOL_DC:
-			if ( ! Settings.DC.EnableToday || ! bNetwork ) return FALSE;
+			if ( ! Settings.DC.EnableToday || ! bNetwork ) return false;
 			break;
 		default:
-			return FALSE;
+			return false;
 		}
 	}
 
-	if ( ! m_bPreConnect && ! bEstablished && m_pDownload->LookupFailedSource( m_sURL.c_str() ) != NULL )
+	if ( ! m_bPreConnect && ! bEstablished && m_pDownload->LookupFailedSource( m_sURL.c_str() ) != nullptr )
 	{
 		// Don't try to connect to sources which we determined were bad
 		// We will check them later after 2 hours cleanup
@@ -409,19 +409,19 @@ BOOL CDownloadSource::CanInitiate(BOOL bNetwork, BOOL bEstablished, bool bFirstA
 
 		if ( Settings.Downloads.NeverDrop )
 		{
-			m_bKeep = TRUE;
+			m_bKeep = true;
 			m_tAttempt = CalcFailureDelay();
 
 			m_pDownload->SetModified();
 		}
 		else
-			Remove( TRUE, TRUE );
+			Remove( true, true );
 
-		return FALSE;
+		return false;
 	}
 
 	if ( ! m_bPreConnect && ( Settings.Connection.IgnoreOwnIP ) && Network.IsSelfIP( m_pAddress ) )
-		return FALSE;
+		return false;
 
 	return bEstablished || Downloads.AllowMoreTransfers( (in_addr*)&m_pAddress, bFirstAttempt );
 }
@@ -429,24 +429,24 @@ BOOL CDownloadSource::CanInitiate(BOOL bNetwork, BOOL bEstablished, bool bFirstA
 //////////////////////////////////////////////////////////////////////
 // CDownloadSource remove
 
-void CDownloadSource::Remove(BOOL bCloseTransfer, BOOL bBan, uint32_t nRetryAfter)
+void CDownloadSource::Remove(bool bCloseTransfer, bool bBan, uint32_t nRetryAfter)
 {
-	if ( m_pTransfer != NULL )
+	if ( m_pTransfer != nullptr )
 	{
 		if ( bCloseTransfer )
 		{
 			Close( nRetryAfter );
-			assert( m_pTransfer == NULL );
+			assert( m_pTransfer == nullptr );
 		}
 		else
 		{
 			// Transfer already closed
-			assert( m_pTransfer->GetSource() == NULL );
-			m_pTransfer = NULL;
+			assert( m_pTransfer->GetSource() == nullptr );
+			m_pTransfer = nullptr;
 		}
 	}
 	
-	m_pDownload->RemoveSource( this, m_pDownload->IsSeeding() ? FALSE : bBan );
+	m_pDownload->RemoveSource( this, m_pDownload->IsSeeding() ? false : bBan );
 
 	delete this;
 }
@@ -454,13 +454,13 @@ void CDownloadSource::Remove(BOOL bCloseTransfer, BOOL bBan, uint32_t nRetryAfte
 //////////////////////////////////////////////////////////////////////
 // CDownloadSource failure handler
 
-void CDownloadSource::OnFailure(BOOL bNondestructive, uint32_t nRetryAfter)
+void CDownloadSource::OnFailure(bool bNondestructive, uint32_t nRetryAfter)
 {
-	if ( m_pTransfer != NULL )
+	if ( m_pTransfer != nullptr )
 	{
 		// Transfer already closed
-		assert( m_pTransfer->GetSource() == NULL );
-		m_pTransfer = NULL;
+		assert( m_pTransfer->GetSource() == nullptr );
+		m_pTransfer = nullptr;
 	}
 
 	if ( m_bPreConnect )
@@ -482,12 +482,12 @@ void CDownloadSource::OnFailure(BOOL bNondestructive, uint32_t nRetryAfter)
 		if ( Settings.Downloads.NeverDrop )
 		{
 			// Keep source
-			m_bKeep = TRUE;
+			m_bKeep = true;
 			m_tAttempt = CalcFailureDelay();
 			m_pDownload->SetModified();
 		}
 		else
-			Remove( TRUE, TRUE );
+			Remove( true, true );
 	}
 }
 
@@ -535,11 +535,11 @@ void CDownloadSource::OnResume()
 
 void CDownloadSource::OnResumeClosed()
 {
-	if ( m_pTransfer != NULL )
+	if ( m_pTransfer != nullptr )
 	{
 		// Transfer already closed
-		assert( m_pTransfer->GetSource() == NULL );
-		m_pTransfer = NULL;
+		assert( m_pTransfer->GetSource() == nullptr );
+		m_pTransfer = nullptr;
 	}
 
 	m_tAttempt = 0;	
@@ -551,16 +551,16 @@ void CDownloadSource::OnResumeClosed()
 
 void CDownloadSource::SetValid()
 {
-	m_bReadContent = TRUE;
+	m_bReadContent = true;
 	m_nFailures = 0;
-	m_bKeep = FALSE;
+	m_bKeep = false;
 	m_pDownload->SetModified();
 }
 
 void CDownloadSource::SetLastSeen()
 {
 	m_tLastSeen = std::chrono::system_clock::now();
-	m_bKeep = FALSE;
+	m_bKeep = false;
 	m_pDownload->SetModified();
 }
 
@@ -573,112 +573,112 @@ void CDownloadSource::SetGnutella(int32_t nGnutella)
 //////////////////////////////////////////////////////////////////////
 // CDownloadSource hash check and learn
 
-BOOL CDownloadSource::CheckHash(const Hashes::Sha1Hash& oSHA1)
+bool CDownloadSource::CheckHash(const Hashes::Sha1Hash& oSHA1)
 {
 	if ( m_pDownload->m_oSHA1 && ! m_bHashAuth )
 	{
-		if ( validAndUnequal( m_pDownload->m_oSHA1, oSHA1 ) ) return FALSE;
+		if ( validAndUnequal( m_pDownload->m_oSHA1, oSHA1 ) ) return false;
 	}
 	else
 	{
-		if ( m_pDownload->IsTorrent() && ! m_pDownload->IsSingleFileTorrent() ) return TRUE;
+		if ( m_pDownload->IsTorrent() && ! m_pDownload->IsSingleFileTorrent() ) return true;
 		
 		m_pDownload->m_oSHA1 = oSHA1;
 	}
 	
-	m_bSHA1 = TRUE;
+	m_bSHA1 = true;
 	m_pDownload->SetModified();
 	
-	return TRUE;
+	return true;
 }
 
-BOOL CDownloadSource::CheckHash(const Hashes::TigerHash& oTiger)
+bool CDownloadSource::CheckHash(const Hashes::TigerHash& oTiger)
 {
     if ( m_pDownload->m_oTiger && ! m_bHashAuth )
 	{
-		if ( validAndUnequal( m_pDownload->m_oTiger, oTiger ) ) return FALSE;
+		if ( validAndUnequal( m_pDownload->m_oTiger, oTiger ) ) return false;
 	}
 	else
 	{
-		if ( m_pDownload->IsTorrent() && ! m_pDownload->IsSingleFileTorrent() ) return TRUE;
+		if ( m_pDownload->IsTorrent() && ! m_pDownload->IsSingleFileTorrent() ) return true;
 		
 		m_pDownload->m_oTiger = oTiger;
 	}
 	
-	m_bTiger = TRUE;
+	m_bTiger = true;
 	m_pDownload->SetModified();
 	
-	return TRUE;
+	return true;
 }
 
-BOOL CDownloadSource::CheckHash(const Hashes::Ed2kHash& oED2K)
+bool CDownloadSource::CheckHash(const Hashes::Ed2kHash& oED2K)
 {
     if ( m_pDownload->m_oED2K && ! m_bHashAuth )
 	{
-		if ( validAndUnequal( m_pDownload->m_oED2K, oED2K ) ) return FALSE;
+		if ( validAndUnequal( m_pDownload->m_oED2K, oED2K ) ) return false;
 	}
 	else
 	{
-		if ( m_pDownload->IsTorrent() && ! m_pDownload->IsSingleFileTorrent() ) return TRUE;
+		if ( m_pDownload->IsTorrent() && ! m_pDownload->IsSingleFileTorrent() ) return true;
 		
 		m_pDownload->m_oED2K = oED2K;
 	}
 	
-	m_bED2K = TRUE;
+	m_bED2K = true;
 	m_pDownload->SetModified();
 	
-	return TRUE;
+	return true;
 }
 
-BOOL CDownloadSource::CheckHash(const Hashes::BtHash& oBTH)
+bool CDownloadSource::CheckHash(const Hashes::BtHash& oBTH)
 {
 	if ( m_pDownload->m_oBTH && ! m_bHashAuth )
 	{
-		if ( validAndUnequal( m_pDownload->m_oBTH, oBTH ) ) return FALSE;
+		if ( validAndUnequal( m_pDownload->m_oBTH, oBTH ) ) return false;
 	}
 	else
 	{
-		if ( m_pDownload->IsTorrent() ) return TRUE;
+		if ( m_pDownload->IsTorrent() ) return true;
 
 		m_pDownload->m_oBTH = oBTH;
 	}
 
-	m_bBTH = TRUE;
+	m_bBTH = true;
 	m_pDownload->SetModified();
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDownloadSource::CheckHash(const Hashes::Md5Hash& oMD5)
+bool CDownloadSource::CheckHash(const Hashes::Md5Hash& oMD5)
 {
 	if ( m_pDownload->m_oMD5 && ! m_bHashAuth )
 	{
-		if ( validAndUnequal( m_pDownload->m_oMD5, oMD5 ) ) return FALSE;
+		if ( validAndUnequal( m_pDownload->m_oMD5, oMD5 ) ) return false;
 	}
 	else
 	{
-		if ( m_pDownload->IsTorrent() && ! m_pDownload->IsSingleFileTorrent() ) return TRUE;
+		if ( m_pDownload->IsTorrent() && ! m_pDownload->IsSingleFileTorrent() ) return true;
 
 		m_pDownload->m_oMD5 = oMD5;
 	}
 
-	m_bMD5 = TRUE;
+	m_bMD5 = true;
 	m_pDownload->SetModified();
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadSource push request
 
-BOOL CDownloadSource::PushRequest()
+bool CDownloadSource::PushRequest()
 {
-	BOOL bSuccess;
+	bool bSuccess;
 
 	switch ( m_nProtocol )
 	{
 	case PROTOCOL_BT:
-		return FALSE;
+		return false;
 
 	case PROTOCOL_DC:
 		if ( DCClients.Connect( &m_pServerAddress, m_nServerPort, m_sNick, bSuccess ) )
@@ -691,34 +691,34 @@ BOOL CDownloadSource::PushRequest()
 			{
 				m_tAttempt = uv_hrtime() + (uint64_t)Settings.Downloads.RetryDelay * 1000000ull;
 			}
-			return TRUE;
+			return true;
 		}
 		break;
 
 	case PROTOCOL_ED2K:
 		if ( m_nServerPort == 0 )
-			return FALSE;
+			return false;
 		if ( EDClients.IsFull() )
-			return TRUE;
+			return true;
 		if ( CEDClient* pClient = EDClients.Connect( m_pAddress.s_addr, m_nPort,
 			&m_pServerAddress, m_nServerPort, m_oGUID ) )
 		{
 			if ( pClient->m_bConnected )
 			{
 				pClient->SeekNewDownload();
-				return TRUE;
+				return true;
 			}
 		}
 		if ( Neighbours.PushDonkey( m_pAddress.s_addr, m_pServerAddress, m_nServerPort ) )
 		{
 			m_tAttempt = uv_hrtime() + (uint64_t)Settings.Downloads.PushTimeout * 1000000ull;
-			return TRUE;
+			return true;
 		}
 		break;
 
 	default:
 		if ( ! m_oGUID )
-			return FALSE;
+			return false;
 		if ( Network.SendPush( m_oGUID, m_nIndex ) )
 		{
 			std::wstring strAddr = WideFromAscii( inet_ntoa( m_pAddress ) );
@@ -726,22 +726,22 @@ BOOL CDownloadSource::PushRequest()
 			std::wstring strGUID = m_oGUID.toString< Hashes::base16Encoding >();
 			for ( wchar_t& ch : strGUID ) ch = (wchar_t)RazaToUpper16( ch );
 			m_tAttempt = uv_hrtime() + (uint64_t)Settings.Downloads.PushTimeout * 1000000ull;
-			return TRUE;
+			return true;
 		}
 	}
 	
-	return FALSE;
+	return false;
 }
 
-BOOL CDownloadSource::CheckPush(const Hashes::Guid& oClientID)
+bool CDownloadSource::CheckPush(const Hashes::Guid& oClientID)
 {
 	return ( m_nProtocol == PROTOCOL_HTTP || m_nProtocol == PROTOCOL_SSL || m_nProtocol == PROTOCOL_DC ) &&
 		validAndEqual( m_oGUID, oClientID );
 }
 
-BOOL CDownloadSource::CheckDonkey(const CEDClient* pClient)
+bool CDownloadSource::CheckDonkey(const CEDClient* pClient)
 {
-	if ( m_nProtocol != PROTOCOL_ED2K ) return FALSE;
+	if ( m_nProtocol != PROTOCOL_ED2K ) return false;
 	
 	if ( m_oGUID && pClient->m_oGUID ) return m_oGUID == pClient->m_oGUID;
 	
@@ -759,9 +759,9 @@ BOOL CDownloadSource::CheckDonkey(const CEDClient* pClient)
 //////////////////////////////////////////////////////////////////////
 // CDownloadSource past fragments
 
-void CDownloadSource::AddFragment(QWORD nOffset, QWORD nLength, BOOL /*bMerge*/)
+void CDownloadSource::AddFragment(uint64_t nOffset, uint64_t nLength, bool /*bMerge*/)
 {
-	m_bReadContent = TRUE;
+	m_bReadContent = true;
 	m_oPastFragments.insert( Fragments::Fragment( nOffset, nOffset + nLength ) );
 	m_pDownload->SetModified();
 }
@@ -792,7 +792,7 @@ void CDownloadSource::SetAvailableRanges(const wchar_t* pszRanges)
 		strRange.erase( strRange.find_last_not_of( L" \t\r\n" ) + 1 );
 		if ( strRange.find(  '-'  ) == std::wstring::npos ) continue;
 		
-		QWORD nFirst = 0, nLast = 0;
+		uint64_t nFirst = 0, nLast = 0;
 		
 		// 0 - 0 has special meaning
 		if ( RazaScanU64Pair( strRange.c_str(), L'-', &nFirst, &nLast ) && nLast > nFirst )
@@ -812,7 +812,7 @@ void CDownloadSource::SetAvailableRanges(const wchar_t* pszRanges)
 //////////////////////////////////////////////////////////////////////
 // CDownloadSource range intersection test
 
-BOOL CDownloadSource::HasUsefulRanges() const
+bool CDownloadSource::HasUsefulRanges() const
 {
 	if ( m_oAvailable.empty() )
     {
@@ -824,14 +824,14 @@ BOOL CDownloadSource::HasUsefulRanges() const
 //////////////////////////////////////////////////////////////////////
 // CDownloadSource range intersection
 
-BOOL CDownloadSource::TouchedRange(QWORD nOffset, QWORD nLength) const
+bool CDownloadSource::TouchedRange(uint64_t nOffset, uint64_t nLength) const
 {
-	if ( m_pTransfer != NULL && m_pTransfer->m_nState == dtsDownloading )
+	if ( m_pTransfer != nullptr && m_pTransfer->m_nState == dtsDownloading )
 	{
 		if ( m_pTransfer->m_nOffset + m_pTransfer->m_nLength > nOffset &&
 			 m_pTransfer->m_nOffset < nOffset + nLength )
 		{
-			return TRUE;
+			return true;
 		}
 	}
 	
@@ -846,7 +846,7 @@ void CDownloadSource::Close(uint32_t nRetryAfter)
 	if ( m_pTransfer )
 	{
 		m_pTransfer->Close( TRI_TRUE, nRetryAfter );
-		assert( m_pTransfer == NULL );
+		assert( m_pTransfer == nullptr );
 	}
 }
 
@@ -901,21 +901,21 @@ void CDownloadSource::ToXML(tinyxml2::XMLElement* pNode) const
 
 	{ std::string strVal = Conv::Utf8( m_sName ); if ( !strVal.empty() ) (pNode)->SetAttribute( "name", strVal.c_str() ); };
 	(pNode)->SetAttribute( "index", (uint32_t)m_nIndex );
-	(pNode)->SetAttribute( "hashAuth", m_bHashAuth != FALSE );
-	(pNode)->SetAttribute( "sha1", m_bSHA1 != FALSE );
-	(pNode)->SetAttribute( "tiger", m_bTiger != FALSE );
-	(pNode)->SetAttribute( "ed2k", m_bED2K != FALSE );
-	(pNode)->SetAttribute( "bth", m_bBTH != FALSE );
-	(pNode)->SetAttribute( "md5", m_bMD5 != FALSE );
+	(pNode)->SetAttribute( "hashAuth", m_bHashAuth != false );
+	(pNode)->SetAttribute( "sha1", m_bSHA1 != false );
+	(pNode)->SetAttribute( "tiger", m_bTiger != false );
+	(pNode)->SetAttribute( "ed2k", m_bED2K != false );
+	(pNode)->SetAttribute( "bth", m_bBTH != false );
+	(pNode)->SetAttribute( "md5", m_bMD5 != false );
 
 	{ std::string strVal = Conv::Utf8( m_sServer ); if ( !strVal.empty() ) (pNode)->SetAttribute( "server", strVal.c_str() ); };
 	{ std::string strVal = Conv::Utf8( m_sNick ); if ( !strVal.empty() ) (pNode)->SetAttribute( "nick", strVal.c_str() ); };
 	{ std::string strVal = Conv::Utf8( m_sCountry ); if ( !strVal.empty() ) (pNode)->SetAttribute( "country", strVal.c_str() ); };
 	{ std::string strVal = Conv::Utf8( m_sCountryName ); if ( !strVal.empty() ) (pNode)->SetAttribute( "countryName", strVal.c_str() ); };
 	(pNode)->SetAttribute( "speed", (uint32_t)m_nSpeed );
-	(pNode)->SetAttribute( "pushOnly", m_bPushOnly != FALSE );
-	(pNode)->SetAttribute( "closeConn", m_bCloseConn != FALSE );
-	(pNode)->SetAttribute( "readContent", m_bReadContent != FALSE );
+	(pNode)->SetAttribute( "pushOnly", m_bPushOnly != false );
+	(pNode)->SetAttribute( "closeConn", m_bCloseConn != false );
+	(pNode)->SetAttribute( "readContent", m_bReadContent != false );
 	{ std::string strTime = Conv::FileTimeToIso( m_tLastSeen ); if ( !strTime.empty() ) (pNode)->SetAttribute( "lastSeen", strTime.c_str() ); };
 
 	if ( ! m_oPastFragments.empty() )
@@ -930,13 +930,13 @@ void CDownloadSource::ToXML(tinyxml2::XMLElement* pNode) const
 		}
 	}
 
-	(pNode)->SetAttribute( "clientExtended", m_bClientExtended != FALSE );
-	(pNode)->SetAttribute( "metaIgnore", m_bMetaIgnore != FALSE );
+	(pNode)->SetAttribute( "clientExtended", m_bClientExtended != false );
+	(pNode)->SetAttribute( "metaIgnore", m_bMetaIgnore != false );
 }
 
 bool CDownloadSource::FromXML(const tinyxml2::XMLElement* pNode)
 {
-	if ( pNode == NULL )
+	if ( pNode == nullptr )
 		return false;
 
 	m_sURL = Conv::Wide( (pNode)->Attribute( "url" ) );
@@ -961,21 +961,21 @@ bool CDownloadSource::FromXML(const tinyxml2::XMLElement* pNode)
 
 	m_sName = Conv::Wide( (pNode)->Attribute( "name" ) );
 	m_nIndex = (uint32_t)(pNode)->UnsignedAttribute( "index" );
-	m_bHashAuth = (pNode)->BoolAttribute( "hashAuth", false ) ? TRUE : FALSE;
-	m_bSHA1 = (pNode)->BoolAttribute( "sha1", false ) ? TRUE : FALSE;
-	m_bTiger = (pNode)->BoolAttribute( "tiger", false ) ? TRUE : FALSE;
-	m_bED2K = (pNode)->BoolAttribute( "ed2k", false ) ? TRUE : FALSE;
-	m_bBTH = (pNode)->BoolAttribute( "bth", false ) ? TRUE : FALSE;
-	m_bMD5 = (pNode)->BoolAttribute( "md5", false ) ? TRUE : FALSE;
+	m_bHashAuth = (pNode)->BoolAttribute( "hashAuth", false ) ? true : false;
+	m_bSHA1 = (pNode)->BoolAttribute( "sha1", false ) ? true : false;
+	m_bTiger = (pNode)->BoolAttribute( "tiger", false ) ? true : false;
+	m_bED2K = (pNode)->BoolAttribute( "ed2k", false ) ? true : false;
+	m_bBTH = (pNode)->BoolAttribute( "bth", false ) ? true : false;
+	m_bMD5 = (pNode)->BoolAttribute( "md5", false ) ? true : false;
 
 	m_sServer = Conv::Wide( (pNode)->Attribute( "server" ) );
 	m_sNick = Conv::Wide( (pNode)->Attribute( "nick" ) );
 	m_sCountry = Conv::Wide( (pNode)->Attribute( "country" ) );
 	m_sCountryName = Conv::Wide( (pNode)->Attribute( "countryName" ) );
 	m_nSpeed = (uint32_t)(pNode)->UnsignedAttribute( "speed" );
-	m_bPushOnly = (pNode)->BoolAttribute( "pushOnly", false ) ? TRUE : FALSE;
-	m_bCloseConn = (pNode)->BoolAttribute( "closeConn", false ) ? TRUE : FALSE;
-	m_bReadContent = (pNode)->BoolAttribute( "readContent", false ) ? TRUE : FALSE;
+	m_bPushOnly = (pNode)->BoolAttribute( "pushOnly", false ) ? true : false;
+	m_bCloseConn = (pNode)->BoolAttribute( "closeConn", false ) ? true : false;
+	m_bReadContent = (pNode)->BoolAttribute( "readContent", false ) ? true : false;
 
 	std::memset( &m_tLastSeen, 0,  sizeof( m_tLastSeen ) );
 	Conv::IsoToFileTime( (pNode)->Attribute( "lastSeen" ), m_tLastSeen );
@@ -983,7 +983,7 @@ bool CDownloadSource::FromXML(const tinyxml2::XMLElement* pNode)
 	if ( const tinyxml2::XMLElement* pPast = (pNode)->FirstChildElement( "pastFragments" ) )
 	{
 		for ( const tinyxml2::XMLElement* pRange = pPast->FirstChildElement( "range" ) ;
-			pRange != NULL ; pRange = pRange->NextSiblingElement( "range" ) )
+			pRange != nullptr ; pRange = pRange->NextSiblingElement( "range" ) )
 		{
 			uint64_t nBegin = (pRange)->Unsigned64Attribute( "begin" );
 			uint64_t nLength = (pRange)->Unsigned64Attribute( "length" );
@@ -995,8 +995,8 @@ bool CDownloadSource::FromXML(const tinyxml2::XMLElement* pNode)
 		}
 	}
 
-	m_bClientExtended = (pNode)->BoolAttribute( "clientExtended", false ) ? TRUE : FALSE;
-	m_bMetaIgnore = (pNode)->BoolAttribute( "metaIgnore", false ) ? TRUE : FALSE;
+	m_bClientExtended = (pNode)->BoolAttribute( "clientExtended", false ) ? true : false;
+	m_bMetaIgnore = (pNode)->BoolAttribute( "metaIgnore", false ) ? true : false;
 
 	return true;
 }

@@ -22,9 +22,9 @@ CUploadTransferDC::CUploadTransferDC(CDCClient* pClient)
 	: CUploadTransfer	( PROTOCOL_DC )
 	, m_pClient			( pClient )
 	, m_tRankingCheck	( 0 )
-	, m_bGet			( FALSE )
+	, m_bGet			( false )
 {
-	assert( pClient != NULL );
+	assert( pClient != nullptr );
 
 	m_pServer = pClient->m_pServer;
 	m_sRemoteNick = pClient->m_sRemoteNick;
@@ -32,10 +32,10 @@ CUploadTransferDC::CUploadTransferDC(CDCClient* pClient)
 
 CUploadTransferDC::~CUploadTransferDC()
 {
-	assert( m_pClient == NULL );
+	assert( m_pClient == nullptr );
 }
 
-BOOL CUploadTransferDC::IsIdle() const
+bool CUploadTransferDC::IsIdle() const
 {
 	return ( m_nState < upsUploading );
 }
@@ -44,7 +44,7 @@ void CUploadTransferDC::Close(const wchar_t* pszReason)
 {
 	if ( CDCClient* pClient = m_pClient )
 	{
-		m_pClient = NULL;
+		m_pClient = nullptr;
 
 		pClient->OnUploadClose();
 	}
@@ -54,7 +54,7 @@ void CUploadTransferDC::Close(const wchar_t* pszReason)
 	CUploadTransfer::Close( pszReason );
 }
 
-void CUploadTransferDC::Cleanup(BOOL bDequeue)
+void CUploadTransferDC::Cleanup(bool bDequeue)
 {
 	if ( bDequeue )
 		UploadQueues.Dequeue( this );
@@ -69,14 +69,14 @@ void CUploadTransferDC::Cleanup(BOOL bDequeue)
 
 	ClearRequest();
 
-	m_pBaseFile	= NULL;
+	m_pBaseFile	= nullptr;
 
 	m_nState = upsReady;
 }
 
 uint32_t CUploadTransferDC::GetMeasuredSpeed()
 {
-	if ( m_pClient == NULL )
+	if ( m_pClient == nullptr )
 		return 0;
 
 	m_pClient->MeasureOut();
@@ -95,10 +95,10 @@ void CUploadTransferDC::OnDropped()
 	}
 }
 
-BOOL CUploadTransferDC::OnRun()
+bool CUploadTransferDC::OnRun()
 {
 	if ( ! CUploadTransfer::OnRun() )
-		return FALSE;
+		return false;
 
 	uint64_t tNow = uv_hrtime();
 
@@ -109,7 +109,7 @@ BOOL CUploadTransferDC::OnRun()
 		if ( tNow > m_tRequest + (uint64_t)Settings.Connection.TimeoutHandshake * 1000000ull )
 		{
 			Close( L"Timed out waiting for request from upload host %s." );
-			return FALSE;
+			return false;
 		}
 		break;
 
@@ -117,7 +117,7 @@ BOOL CUploadTransferDC::OnRun()
 		if ( tNow > m_tRequest + (uint64_t)Settings.DC.DequeueTime * 1000000ull )
 		{
 			Close( L"Offline queued upload host %s expired, removing." );
-			return FALSE;
+			return false;
 		}
 		else if ( tNow > m_tRankingCheck + 5ull * 1000000ull ) // Re-check every 5 seconds
 		{
@@ -132,7 +132,7 @@ BOOL CUploadTransferDC::OnRun()
 		if ( tNow > m_mOutput.tLast + (uint64_t)Settings.Connection.TimeoutTraffic * 1000000ull )
 		{
 			Close( L"Closing upload connection %s due to lack of traffic." );
-			return FALSE;
+			return false;
 		}
 		break;
 
@@ -140,10 +140,10 @@ BOOL CUploadTransferDC::OnRun()
 		;
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CUploadTransferDC::OnWrite()
+bool CUploadTransferDC::OnWrite()
 {
 	assert( m_pClient );
 
@@ -151,7 +151,7 @@ BOOL CUploadTransferDC::OnWrite()
 
 	if ( m_pClient->GetOutputLength() != 0 )
 		// There is data in output buffer
-		return TRUE;
+		return true;
 
 	if ( m_nState == upsUploading )
 	{
@@ -173,14 +173,14 @@ BOOL CUploadTransferDC::OnWrite()
 		else
 		{
 			// Reading next data chunk of file
-			QWORD nToRead = std::min< QWORD >( m_nLength - m_nPosition, 1024000ull ); // 1000 KB
-			QWORD nRead = 0;
+			uint64_t nToRead = std::min< uint64_t >( m_nLength - m_nPosition, 1024000ull ); // 1000 KB
+			uint64_t nRead = 0;
 			std::vector< uint8_t > pBuffer( (size_t)nToRead );
 			if ( ! ReadFile( m_nFileBase + m_nOffset + m_nPosition,
 				pBuffer.data(), nToRead, &nRead ) || nToRead != nRead )
 			{
 				// File error
-				return FALSE;
+				return false;
 			}
 			m_pClient->Write( pBuffer.data(), (uint32_t)nRead );
 
@@ -196,10 +196,10 @@ BOOL CUploadTransferDC::OnWrite()
 		m_tRequest	= uv_hrtime();
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CUploadTransferDC::OnUpload(const std::string& strType, const std::string& strFilename, QWORD nOffset, QWORD nLength, const std::string& strOptions)
+bool CUploadTransferDC::OnUpload(const std::string& strType, const std::string& strFilename, uint64_t nOffset, uint64_t nLength, const std::string& strOptions)
 {
 	assert( m_pClient );
 
@@ -225,11 +225,11 @@ BOOL CUploadTransferDC::OnUpload(const std::string& strType, const std::string& 
 
 	m_tRequest = uv_hrtime();
 
-	BOOL bZip = ( strOptions.find("ZL1") != std::string::npos );
+	bool bZip = ( strOptions.find("ZL1") != std::string::npos );
 
 	if ( strType == "tthl" )
 	{
-		m_bGet = FALSE;
+		m_bGet = false;
 
 		if ( strFilename.substr( 0, 4 ) == "TTH/" )
 		{
@@ -239,10 +239,10 @@ BOOL CUploadTransferDC::OnUpload(const std::string& strType, const std::string& 
 				std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection, std::defer_lock );
 				if ( oLock.try_lock_for( std::chrono::milliseconds(1000) ) )
 				{
-					if ( CLibraryFile* pFile = LibraryMaps.LookupFileByTiger( oTiger, TRUE, TRUE ) )
+					if ( CLibraryFile* pFile = LibraryMaps.LookupFileByTiger( oTiger, true, true ) )
 					{
 						if ( RequestTigerTree( pFile, nOffset, nLength ) )
-							return TRUE;
+							return true;
 					}
 				}
 			}
@@ -254,8 +254,8 @@ BOOL CUploadTransferDC::OnUpload(const std::string& strType, const std::string& 
 
 		if ( strFilename == "files.xml" || strFilename == "files.xml.bz2" )
 		{
-			if ( RequestFileList( TRUE, bZip, strFilename, nOffset, nLength ) )
-				return TRUE;
+			if ( RequestFileList( true, bZip, strFilename, nOffset, nLength ) )
+				return true;
 		}
 		else if ( strFilename.substr( 0, 4 ) == "TTH/" )
 		{
@@ -265,10 +265,10 @@ BOOL CUploadTransferDC::OnUpload(const std::string& strType, const std::string& 
 				std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection, std::defer_lock );
 				if ( oLock.try_lock_for( std::chrono::milliseconds(1000) ) )
 				{
-					if ( CLibraryFile* pFile = LibraryMaps.LookupFileByTiger( oTiger, TRUE, TRUE ) )
+					if ( CLibraryFile* pFile = LibraryMaps.LookupFileByTiger( oTiger, true, true ) )
 					{
 						if ( RequestFile( pFile, nOffset, nLength ) )
-							return TRUE;
+							return true;
 					}
 				}
 			}
@@ -276,10 +276,10 @@ BOOL CUploadTransferDC::OnUpload(const std::string& strType, const std::string& 
 	}
 	else if ( strType == "list" )
 	{
-		m_bGet = FALSE;
+		m_bGet = false;
 
-		if ( RequestFileList( FALSE, bZip, strFilename, nOffset, nLength ) )
-			return TRUE;
+		if ( RequestFileList( false, bZip, strFilename, nOffset, nLength ) )
+			return true;
 	}
 	else if ( strType == "send" )
 	{
@@ -288,7 +288,7 @@ BOOL CUploadTransferDC::OnUpload(const std::string& strType, const std::string& 
 			if ( m_pXML.GetCount() )
 			{
 				// Send cached file list
-				m_bGet = FALSE;
+				m_bGet = false;
 
 				StartSending( upsBrowse );
 
@@ -296,13 +296,13 @@ BOOL CUploadTransferDC::OnUpload(const std::string& strType, const std::string& 
 
 				m_pXML.Clear();
 
-				return TRUE;
+				return true;
 			}
 			else
 			{
 				// Send already requested file
 				if ( SendFile() )
-					return TRUE;
+					return true;
 			}
 		}
 		// else $Send without $Get
@@ -310,26 +310,26 @@ BOOL CUploadTransferDC::OnUpload(const std::string& strType, const std::string& 
 	else
 	{
 		// Invalid request type
-		return FALSE;
+		return false;
 	}
 
 	m_pClient->SendCommand( FILE_NOT_AVAILABLE );
 
-	return TRUE;
+	return true;
 }
 
-BOOL CUploadTransferDC::CheckRanking()
+bool CUploadTransferDC::CheckRanking()
 {
 	assert( m_nState == upsQueued );
 
 	m_tRankingCheck = uv_hrtime();
 
-	int32_t nPosition = UploadQueues.GetPosition( this, TRUE );
+	int32_t nPosition = UploadQueues.GetPosition( this, true );
 	if ( nPosition < 0 )
 	{
 		// Invalid queue position, or queue deleted
 		Close( L"Upload connection to %s was closed." );
-		return FALSE;
+		return false;
 	}
 	else if ( nPosition == 0 )
 	{
@@ -343,25 +343,25 @@ BOOL CUploadTransferDC::CheckRanking()
 	}
 
 	// Continue waiting in queue
-	return TRUE;
+	return true;
 }
 
-BOOL CUploadTransferDC::RequestFile(CLibraryFile* pFile, QWORD nOffset, QWORD nLength)
+bool CUploadTransferDC::RequestFile(CLibraryFile* pFile, uint64_t nOffset, uint64_t nLength)
 {
 	m_pXML.Clear();
 
 	if ( ! RequestComplete( pFile ) )
 	{
-		assert( FALSE );
-		return FALSE;
+		assert( false );
+		return false;
 	}
 
-	if ( ! UploadQueues.CanUpload( PROTOCOL_DC, pFile, FALSE ) )
+	if ( ! UploadQueues.CanUpload( PROTOCOL_DC, pFile, false ) )
 	{
 
 		m_pClient->SendCommand( FILE_NOT_AVAILABLE );
 
-		return TRUE;
+		return true;
 	}
 
 	m_nOffset = nOffset;
@@ -376,7 +376,7 @@ BOOL CUploadTransferDC::RequestFile(CLibraryFile* pFile, QWORD nOffset, QWORD nL
 
 		m_pClient->SendCommand( FILE_NOT_AVAILABLE );	
 
-		return TRUE;
+		return true;
 	}
 
 	AllocateBaseFile();
@@ -384,17 +384,17 @@ BOOL CUploadTransferDC::RequestFile(CLibraryFile* pFile, QWORD nOffset, QWORD nL
 	if ( m_bStopTransfer )
 	{
 		m_tRotateTime = 0;
-		m_bStopTransfer	= FALSE;
+		m_bStopTransfer	= false;
 
 		CUploadQueue* pQueue = m_pQueue;
 		if ( pQueue )
 			pQueue->Dequeue( this );
 	}
 
-	int32_t nPosition = UploadQueues.GetPosition( this, TRUE );
+	int32_t nPosition = UploadQueues.GetPosition( this, true );
 	if ( nPosition < 0 && UploadQueues.Enqueue( this ) )
 	{
-		nPosition = UploadQueues.GetPosition( this, TRUE );
+		nPosition = UploadQueues.GetPosition( this, true );
 	}
 
 	if ( nPosition == 0 )
@@ -402,7 +402,7 @@ BOOL CUploadTransferDC::RequestFile(CLibraryFile* pFile, QWORD nOffset, QWORD nL
 		// Ready to send
 		if ( m_bGet)
 			// Wait for $Send
-			return TRUE;
+			return true;
 		else
 			return SendFile();
 	}
@@ -419,31 +419,31 @@ BOOL CUploadTransferDC::RequestFile(CLibraryFile* pFile, QWORD nOffset, QWORD nL
 
 		m_tRankingCheck = uv_hrtime();
 
-		return TRUE;
+		return true;
 	}
 	else
 	{
 		// Unable to queue anywhere
 		UploadQueues.Dequeue( this );
-		assert( m_pQueue == NULL );
+		assert( m_pQueue == nullptr );
 
 		m_pClient->SendCommand( UPLOAD_BUSY );
 
-		return TRUE;
+		return true;
 	}
 }
 
-BOOL CUploadTransferDC::SendFile()
+bool CUploadTransferDC::SendFile()
 {
 	if ( ! OpenFile() )
 	{
 		m_pClient->SendCommand( FILE_NOT_AVAILABLE );
 
-		return FALSE;
+		return false;
 	}
 
 	if ( m_bGet )
-		m_bGet = FALSE;
+		m_bGet = false;
 	else
 	{
 		std::wstring sAnswer;
@@ -462,31 +462,31 @@ BOOL CUploadTransferDC::SendFile()
 		PostCoreEvent( CORE_NOW_UPLOADING, 0, (uintptr_t)new std::wstring( m_pBaseFile->m_sPath ) );
 	}
 	
-	return TRUE;
+	return true;
 }
 
-BOOL CUploadTransferDC::RequestTigerTree(CLibraryFile* pFile, QWORD nOffset, QWORD nLength)
+bool CUploadTransferDC::RequestTigerTree(CLibraryFile* pFile, uint64_t nOffset, uint64_t nLength)
 {
 	m_pXML.Clear();
 
 	if ( ! RequestComplete( pFile ) )
 	{
-		assert( FALSE );
-		return FALSE;
+		assert( false );
+		return false;
 	}
 
 	const CTigerTree* pTigerTree = pFile->GetTigerTree();
 	if ( ! pTigerTree )
 	{
-		return FALSE;
+		return false;
 	}
 
-	uint8_t* pSerialTree = NULL;
+	uint8_t* pSerialTree = nullptr;
 	uint32_t nSerialTree = 0;
 	if ( ! pTigerTree->ToBytesLevel1( &pSerialTree, &nSerialTree ) )
 	{
 		delete pTigerTree;
-		return FALSE;
+		return false;
 	}
 
 	if ( nOffset >= nSerialTree )
@@ -498,7 +498,7 @@ BOOL CUploadTransferDC::RequestTigerTree(CLibraryFile* pFile, QWORD nOffset, QWO
 	{
 		std::free( pSerialTree );
 		delete pTigerTree;
-		return FALSE;
+		return false;
 	}
 
 	std::wstring sAnswer;
@@ -519,23 +519,23 @@ BOOL CUploadTransferDC::RequestTigerTree(CLibraryFile* pFile, QWORD nOffset, QWO
 	std::free( pSerialTree );
 	delete pTigerTree;
 
-	return TRUE;
+	return true;
 }
 
-BOOL CUploadTransferDC::RequestFileList(BOOL bFile, BOOL bZip, const std::string& strFilename, QWORD nOffset, QWORD nLength)
+bool CUploadTransferDC::RequestFileList(bool bFile, bool bZip, const std::string& strFilename, uint64_t nOffset, uint64_t nLength)
 {
 	m_pXML.Clear();
 
-	BOOL bBZip = bFile && ( strFilename == "files.xml.bz2" );
+	bool bBZip = bFile && ( strFilename == "files.xml.bz2" );
 	m_oFile.m_sName = ( bFile ? std::wstring( L"/" ) : AnsiDecode(strFilename.c_str()).c_str() );
 
 	// Create library file list
-	CXMLElement* pXML = LibraryFolders.CreateXML( m_oFile.m_sName.c_str(), TRUE, xmlDC );
+	CXMLElement* pXML = LibraryFolders.CreateXML( m_oFile.m_sName.c_str(), true, xmlDC );
 	if ( ! pXML )
 		// Out of memory
-		return FALSE;
+		return false;
 
-	m_pXML.Print( pXML->ToString( TRUE, TRUE, TRUE, TRI_TRUE ), RazaEncodingUtf8 );
+	m_pXML.Print( pXML->ToString( true, true, true, TRI_TRUE ), RazaEncodingUtf8 );
 	delete pXML;
 
 	// TODO: Implement partial request of file list
@@ -547,9 +547,9 @@ BOOL CUploadTransferDC::RequestFileList(BOOL bFile, BOOL bZip, const std::string
 		// BZip it
 		if ( ! RazaCompression::BZip( m_pXML ) )
 			// Out of memory
-			return FALSE;
+			return false;
 
-		bZip = FALSE;
+		bZip = false;
 		nLength = m_pXML.m_nLength;
 	}
 
@@ -558,7 +558,7 @@ BOOL CUploadTransferDC::RequestFileList(BOOL bFile, BOOL bZip, const std::string
 		// Zip it
 		if ( ! RazaCompression::Deflate( m_pXML ) )
 			// Out of memory
-			return FALSE;
+			return false;
 	}
 
 	m_nOffset = nOffset;
@@ -572,7 +572,7 @@ BOOL CUploadTransferDC::RequestFileList(BOOL bFile, BOOL bZip, const std::string
 
 		m_pClient->SendCommand( sAnswer );
 
-		return TRUE;
+		return true;
 	}
 
 	std::wstring sAnswer;
@@ -588,5 +588,5 @@ BOOL CUploadTransferDC::RequestFileList(BOOL bFile, BOOL bZip, const std::string
 
 	m_pXML.Clear();
 
-	return TRUE;
+	return true;
 }

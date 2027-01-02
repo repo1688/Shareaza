@@ -17,27 +17,27 @@ public:
 
 	CSchemaPtr Get(const wchar_t* pszURI) const
 	{
-		if ( ! pszURI || ! *pszURI ) return NULL;
+		if ( ! pszURI || ! *pszURI ) return nullptr;
 		auto it = m_pURIs.find( pszURI );
-		return ( it != m_pURIs.end() ) ? it->second : NULL;
+		return ( it != m_pURIs.end() ) ? it->second : nullptr;
 	}
 
 	CSchemaPtr GuessByFilename(const wchar_t* pszFile) const
 	{
 		if ( ! pszFile || ! *pszFile )
-			return NULL;
+			return nullptr;
 
 		const wchar_t* pszExt = RazaPathFindExtension( pszFile );
 		if ( ! *pszExt )
-			return NULL;
+			return nullptr;
 
 		auto it = m_pTypeFilters.find( pszExt + 1 );
-		return ( it != m_pTypeFilters.end() ) ? it->second : NULL;
+		return ( it != m_pTypeFilters.end() ) ? it->second : nullptr;
 	}
 
 	CSchemaPtr Guess(const wchar_t* pszName) const
 	{
-		if ( ! pszName || ! *pszName ) return NULL;
+		if ( ! pszName || ! *pszName ) return nullptr;
 
 		auto it = m_pNames.find( pszName );
 		if ( it != m_pNames.end() ) return it->second;
@@ -47,7 +47,7 @@ public:
 			auto it2 = m_pNames.find( L"wordprocessing" );
 			if ( it2 != m_pNames.end() ) return it2->second;
 		}
-		return NULL;
+		return nullptr;
 	}
 
 

@@ -11,7 +11,7 @@
 
 CSchema::CSchema()
 	: m_nType			( stFile )
-	, m_bPrivate		( FALSE )
+	, m_bPrivate		( false )
 {
 }
 
@@ -40,13 +40,13 @@ std::wstring CSchema::GetFilterSet() const
 
 CSchemaMember* CSchema::GetWritableMember(const wchar_t* pszName) const
 {
-	if ( !pszName || !*pszName ) return NULL;
+	if ( !pszName || !*pszName ) return nullptr;
 
 	for ( CSchemaMember* pMember : m_pMembers )
 	{
 		if ( RazaStrICmp( pMember->m_sName.c_str(), pszName ) == 0 ) return pMember;
 	}
-	return NULL;
+	return nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -65,13 +65,13 @@ void CSchema::Clear()
 //////////////////////////////////////////////////////////////////////
 // CSchema load
 
-BOOL CSchema::Load(const wchar_t* pszFile)
+bool CSchema::Load(const wchar_t* pszFile)
 {
 	std::wstring strFile( pszFile );
 	RazaPathRemoveExtension( &strFile[0] );
 	strFile.resize( wcslen( strFile.c_str() ) );
 
-	if ( ! LoadSchema( ( strFile + L".xsd" ).c_str() ) ) return FALSE;
+	if ( ! LoadSchema( ( strFile + L".xsd" ).c_str() ) ) return false;
 	
 	LoadDescriptor( ( strFile + L".xml" ).c_str() );
 
@@ -81,18 +81,18 @@ BOOL CSchema::Load(const wchar_t* pszFile)
 		m_sTitle[  0 ] =  wchar_t( toupper( m_sTitle[  0  ] ) ) ;
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CSchema load schema
 
-BOOL CSchema::LoadSchema(const wchar_t* pszFile)
+bool CSchema::LoadSchema(const wchar_t* pszFile)
 {
 	const CXMLElement* pRoot = CXMLElement::FromFile( pszFile );
-	if ( NULL == pRoot ) return FALSE;
+	if ( nullptr == pRoot ) return false;
 
-	BOOL bResult = FALSE;
+	bool bResult = false;
 
 	m_sURI = pRoot->GetAttributeValue( L"targetNamespace", L"" );
 
@@ -122,7 +122,7 @@ BOOL CSchema::LoadSchema(const wchar_t* pszFile)
 					bResult = LoadPrimary( pRoot, GetType( pRoot, strType.c_str() ) );
 				}
 
-				if ( m_sSingular.empty() ) bResult = FALSE;
+				if ( m_sSingular.empty() ) bResult = false;
 			}
 		}
 	}
@@ -133,7 +133,7 @@ BOOL CSchema::LoadSchema(const wchar_t* pszFile)
 		{
 			if ( const CXMLElement* pNetwork = *pos++ )
 			{
-				BOOL bFound = pNetwork->IsNamed( L"network" );
+				bool bFound = pNetwork->IsNamed( L"network" );
 
 				const std::wstring strName = pNetwork->GetAttributeValue( L"name" );
 				if ( ! bFound || strName != L"ed2k" )
@@ -152,12 +152,12 @@ BOOL CSchema::LoadSchema(const wchar_t* pszFile)
 	return bResult;
 }
 
-BOOL CSchema::LoadPrimary(const CXMLElement* pRoot, const CXMLElement* pType)
+bool CSchema::LoadPrimary(const CXMLElement* pRoot, const CXMLElement* pType)
 {
-	if ( ! pRoot || ! pType ) return FALSE;
+	if ( ! pRoot || ! pType ) return false;
 	
 	if ( ! pType->IsNamed( L"complexType" ) &&
-		 ! pType->IsNamed( L"all" ) ) return FALSE;
+		 ! pType->IsNamed( L"all" ) ) return false;
 
 	for ( auto pos = pType->GetElements().begin() ; pos != pType->GetElements().end() ; )
 	{
@@ -176,21 +176,21 @@ BOOL CSchema::LoadPrimary(const CXMLElement* pRoot, const CXMLElement* pType)
 			else
 			{
 				delete pMember;
-				return FALSE;
+				return false;
 			}
 		}
 		else if ( RazaStrICmp( strElement.c_str(), L"all" ) == 0 )
 		{
-			if ( ! LoadPrimary( pRoot, pElement ) ) return FALSE;
+			if ( ! LoadPrimary( pRoot, pElement ) ) return false;
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
 const CXMLElement* CSchema::GetType(const CXMLElement* pRoot, const wchar_t* pszName) const
 {
-	if ( ! pszName || ! *pszName ) return NULL;
+	if ( ! pszName || ! *pszName ) return nullptr;
 
 	for ( auto pos = pRoot->GetElements().begin() ; pos != pRoot->GetElements().end() ; )
 	{
@@ -208,22 +208,22 @@ const CXMLElement* CSchema::GetType(const CXMLElement* pRoot, const wchar_t* psz
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CSchema load descriptor
 
-BOOL CSchema::LoadDescriptor(const wchar_t* pszFile)
+bool CSchema::LoadDescriptor(const wchar_t* pszFile)
 {
 	CXMLElement* pRoot = CXMLElement::FromFile( pszFile );
-	if ( NULL == pRoot ) return FALSE;
+	if ( nullptr == pRoot ) return false;
 	
 	if ( ! CheckURI( pRoot->GetAttributeValue( L"location" ).c_str() ) ||
 		 ! pRoot->IsNamed( L"schemaDescriptor" ) )
 	{
 		delete pRoot;
-		return FALSE;
+		return false;
 	}
 	
 	for ( auto pos = pRoot->GetElements().begin() ; pos != pRoot->GetElements().end() ; )
@@ -238,7 +238,7 @@ BOOL CSchema::LoadDescriptor(const wchar_t* pszFile)
 			else if ( RazaStrICmp( strType.c_str(), L"folder" ) == 0 || RazaStrICmp( strType.c_str(), L"album" ) == 0 )
 				m_nType = stFolder;
 			
-			if ( pElement->GetAttribute( L"private" ) ) m_bPrivate = TRUE;
+			if ( pElement->GetAttribute( L"private" ) ) m_bPrivate = true;
 		}
 		else if ( pElement->IsNamed( L"titles" ) )
 		{
@@ -264,7 +264,7 @@ BOOL CSchema::LoadDescriptor(const wchar_t* pszFile)
 
 	delete pRoot;
 
-	return TRUE;
+	return true;
 }
 
 void CSchema::LoadDescriptorTitles(const CXMLElement* pElement)
@@ -290,7 +290,7 @@ void CSchema::LoadDescriptorTitles(const CXMLElement* pElement)
 
 void CSchema::LoadDescriptorMembers(const CXMLElement* pElement)
 {
-	BOOL bPrompt = FALSE;
+	bool bPrompt = false;
 	
 	for ( auto pos = pElement->GetElements().begin() ; pos != pElement->GetElements().end() ; )
 	{
@@ -312,7 +312,7 @@ void CSchema::LoadDescriptorMembers(const CXMLElement* pElement)
 	
 	for ( CSchemaMember* pMember : m_pMembers )
 	{
-		pMember->m_bPrompt = TRUE;
+		pMember->m_bPrompt = true;
 	}
 }
 
@@ -338,7 +338,7 @@ void CSchema::LoadDescriptorTypeFilter(const CXMLElement* pElement)
 
 		if ( RazaStrICmp( pType->GetName().c_str(), L"type" ) == 0 )
 		{
-			m_pTypeFilters[  pType->GetAttributeValue( L"extension" ) ] =  TRUE ;
+			m_pTypeFilters[  pType->GetAttributeValue( L"extension" ) ] =  true ;
 		}
 	}
 }
@@ -349,7 +349,7 @@ void CSchema::LoadDescriptorHeaderContent(const CXMLElement* pElement)
 	{
 		const CXMLElement* pXML = *pos++;
 		
-		BOOL bLanguage = RazaStrICmp( pXML->GetAttributeValue( L"language" ).c_str(), Settings.General.Language.c_str() ) == 0;
+		bool bLanguage = RazaStrICmp( pXML->GetAttributeValue( L"language" ).c_str(), Settings.General.Language.c_str() ) == 0;
 
 		if ( pXML->IsNamed( L"title" ) )
 		{
@@ -364,9 +364,9 @@ void CSchema::LoadDescriptorHeaderContent(const CXMLElement* pElement)
 //////////////////////////////////////////////////////////////////////
 // CSchema instantiate
 
-CXMLElement* CSchema::Instantiate(BOOL bNamespace) const
+CXMLElement* CSchema::Instantiate(bool bNamespace) const
 {
-	CXMLElement* pElement = new CXMLElement( NULL, m_sPlural.c_str() );
+	CXMLElement* pElement = new CXMLElement( nullptr, m_sPlural.c_str() );
 	pElement->AddAttribute( CXMLAttribute::schemaName, m_sURI.c_str() );
 	if ( bNamespace ) pElement->AddAttribute( L"xmlns:xsi", CXMLAttribute::xmlnsInstance );
 	return pElement;
@@ -375,21 +375,21 @@ CXMLElement* CSchema::Instantiate(BOOL bNamespace) const
 //////////////////////////////////////////////////////////////////////
 // CSchema validate instance
 
-BOOL CSchema::Validate(CXMLElement* pXML, BOOL bFix) const
+bool CSchema::Validate(CXMLElement* pXML, bool bFix) const
 {
-	if ( pXML == NULL ) return FALSE;
+	if ( pXML == nullptr ) return false;
 	
-	if ( ! pXML->IsNamed( m_sPlural.c_str() ) ) return FALSE;
-	if ( ! CheckURI( pXML->GetAttributeValue( CXMLAttribute::schemaName ).c_str() ) ) return FALSE;
+	if ( ! pXML->IsNamed( m_sPlural.c_str() ) ) return false;
+	if ( ! CheckURI( pXML->GetAttributeValue( CXMLAttribute::schemaName ).c_str() ) ) return false;
 	
 	CXMLElement* pBody = pXML->GetFirstElement();
-	if ( pBody == NULL ) return FALSE;
-	if ( ! pBody->IsNamed( m_sSingular.c_str() ) ) return FALSE;
+	if ( pBody == nullptr ) return false;
+	if ( ! pBody->IsNamed( m_sSingular.c_str() ) ) return false;
 	
 	for ( CSchemaMemberPtr pMember : m_pMembers )
 	{
 		
-		std::wstring str = pMember->GetValueFrom( pBody, NO_VALUE, FALSE );
+		std::wstring str = pMember->GetValueFrom( pBody, NO_VALUE, false );
 		if ( str == NO_VALUE ) continue;
 		
 		if ( pMember->m_bNumeric )
@@ -403,7 +403,7 @@ BOOL CSchema::Validate(CXMLElement* pXML, BOOL bFix) const
 				bValid = false;
 			if ( !bValid )
 			{
-				if ( !bFix ) return FALSE;
+				if ( !bFix ) return false;
 				pMember->SetValueTo( pBody );
 			}
 		}
@@ -412,16 +412,16 @@ BOOL CSchema::Validate(CXMLElement* pXML, BOOL bFix) const
 			int32_t nYear = 0;
 			if ( std::swscanf( str.c_str(), L"%i", &nYear ) != 1 || nYear < 1000 || nYear > 9999 )
 			{
-				if ( !bFix ) return FALSE;
+				if ( !bFix ) return false;
 				pMember->SetValueTo( pBody );
 			}
 		}
 		else if ( pMember->m_bGUID )
 		{
 			Hashes::Guid tmp;
-			if ( !(Hashes::fromGuid( str.c_str(), &tmp[ 0 ] ) && tmp.validate() ) )
+			if ( !(Hashes::fromGuid( &tmp[ 0 ], str.c_str() ) && tmp.validate() ) )
 			{
-				if ( !bFix ) return FALSE;
+				if ( !bFix ) return false;
 				pMember->SetValueTo( pBody );
 			}
 		}
@@ -429,7 +429,7 @@ BOOL CSchema::Validate(CXMLElement* pXML, BOOL bFix) const
 		{
 			if ( str.length() > pMember->m_nMaxLength )
 			{
-				if ( ! bFix ) return FALSE;
+				if ( ! bFix ) return false;
 				
 				str = str.substr( 0,  pMember->m_nMaxLength  );
 				pMember->SetValueTo( pBody, str );
@@ -441,12 +441,12 @@ BOOL CSchema::Validate(CXMLElement* pXML, BOOL bFix) const
 				str = L"true";
 			else if ( str == L"0" || RazaStrICmp( str.c_str(), L"false" ) == 0 )
 				str = L"false";
-			else if ( !bFix ) return FALSE;
+			else if ( !bFix ) return false;
 			pMember->SetValueTo( pBody );
 		}
 	}
 	
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -456,14 +456,14 @@ std::wstring CSchema::GetIndexedWords(const CXMLElement* pXML) const
 {
 	std::wstring str;
 	
-	if ( pXML == NULL ) return str;
+	if ( pXML == nullptr ) return str;
 	
 	for ( CSchemaMemberPtr pMember : m_pMembers )
 	{
 		
 		if ( pMember->m_bIndexed )
 		{
-			std::wstring strMember = pMember->GetValueFrom( pXML, NULL, FALSE );
+			std::wstring strMember = pMember->GetValueFrom( pXML, nullptr, false );
 			
 			if ( strMember.length() )
 			{

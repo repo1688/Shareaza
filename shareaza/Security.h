@@ -25,7 +25,7 @@ public:
 // Attributes
 public:
 	mutable std::recursive_mutex	m_pSection;
-	BOOL						m_bDenyPolicy;
+	bool						m_bDenyPolicy;
 	static const wchar_t*				xmlns;
 
 protected:
@@ -63,24 +63,24 @@ protected:
 // Operations
 public:
 	const std::list< CSecureRule* >& GetRules() const { return m_pRules; }
-	INT_PTR			GetCount() const;
-	BOOL			Check(CSecureRule* pRule) const;
+	intptr_t			GetCount() const;
+	bool			Check(CSecureRule* pRule) const;
 	void			Add(CSecureRule* pRule);
 	void			Remove(CSecureRule* pRule);
 
-	void			Ban(const in_addr* pAddress, int32_t nBanLength, BOOL bMessage = TRUE, const wchar_t* szComment = NULL);
-	void			Ban(const in6_addr* pAddress, int32_t nBanLength, BOOL bMessage = TRUE, const wchar_t* szComment = NULL);
-	void			Ban(const CShareazaFile* pFile, int32_t nBanLength, BOOL bMessage = TRUE, const wchar_t* szComment = NULL);
+	void			Ban(const in_addr* pAddress, int32_t nBanLength, bool bMessage = true, const wchar_t* szComment = nullptr);
+	void			Ban(const in6_addr* pAddress, int32_t nBanLength, bool bMessage = true, const wchar_t* szComment = nullptr);
+	void			Ban(const CShareazaFile* pFile, int32_t nBanLength, bool bMessage = true, const wchar_t* szComment = nullptr);
 
 	bool			Complain(const in_addr* pAddress, int32_t nBanLength = ban5Mins, int32_t nExpire = 10, int32_t nCount = 3);
 	void			Clear();
-	BOOL			IsDenied(const in_addr* pAddress);
-	BOOL			IsDenied(const in6_addr* pAddress);
-	BOOL			IsDenied(const wchar_t* pszContent);
-	BOOL			IsDenied(const CShareazaFile* pFile);
-	BOOL			IsDenied(const CQuerySearch* pQuery, const std::wstring& strContent);
+	bool			IsDenied(const in_addr* pAddress);
+	bool			IsDenied(const in6_addr* pAddress);
+	bool			IsDenied(const wchar_t* pszContent);
+	bool			IsDenied(const CShareazaFile* pFile);
+	bool			IsDenied(const CQuerySearch* pQuery, const std::wstring& strContent);
 
-	inline  BOOL    IsDeniedComplexCheck(const in_addr* pAddress, const in_addr* pForAddress, BOOL bIncludeSelf = FALSE)
+	inline  bool    IsDeniedComplexCheck(const in_addr* pAddress, const in_addr* pForAddress, bool bIncludeSelf = false)
 	{
 		return Network.IsFirewalledAddress( pAddress, bIncludeSelf ) ||
 			   Network.IsReserved( pAddress ) ||
@@ -88,7 +88,7 @@ public:
 			   IsDenied( pAddress );
 	}
 
-	inline  BOOL    IsDeniedComplexCheck(const in6_addr* pAddress, const in6_addr* pForAddress, BOOL bIncludeSelf = FALSE)
+	inline  bool    IsDeniedComplexCheck(const in6_addr* pAddress, const in6_addr* pForAddress, bool bIncludeSelf = false)
 	{
 		return Network.IsFirewalledAddress( pAddress, bIncludeSelf ) ||
 			   Network.IsReserved( pAddress ) ||
@@ -96,29 +96,29 @@ public:
 			   IsDenied( pAddress );
 	}
 
-	BOOL			Load();
-	BOOL			Save();
-	BOOL			Import(const wchar_t* pszFile);
+	bool			Load();
+	bool			Save();
+	bool			Import(const wchar_t* pszFile);
 
 	// Checks the user agent to see if it's a GPL breaker, or other trouble-maker
 	// We don't ban them, but also don't offer leaf slots to them.
-	BOOL			IsClientBad(const std::wstring& sUserAgent) const;
+	bool			IsClientBad(const std::wstring& sUserAgent) const;
 
 	// Checks the user agent to see if it's a leecher client, or other banned client
 	// Test new releases, and remove block if/when they are fixed.
-	BOOL			IsClientBanned(const std::wstring& sUserAgent);
+	bool			IsClientBanned(const std::wstring& sUserAgent);
 
 	// Check the other computer's software title against our list of programs
 	// not to talk to
-	BOOL			IsAgentBlocked(const std::wstring& sUserAgent) const;
+	bool			IsAgentBlocked(const std::wstring& sUserAgent) const;
 	
 	// Check the evil's G1/G2 vendor code
-	BOOL			IsVendorBlocked(const std::wstring& sVendor) const;
+	bool			IsVendorBlocked(const std::wstring& sVendor) const;
 
 protected:
-	CSecureRule*	GetGUID(const GUID& oGUID) const;
-	CXMLElement*	ToXML(BOOL bRules = TRUE);
-	BOOL			FromXML(CXMLElement* pXML);
+	CSecureRule*	GetGUID(const Hashes::Guid& oGUID) const;
+	CXMLElement*	ToXML(bool bRules = true);
+	bool			FromXML(CXMLElement* pXML);
 	void			ToXML(tinyxml2::XMLElement* pNode);
 	bool			FromXML(const tinyxml2::XMLElement* pNode);
 };

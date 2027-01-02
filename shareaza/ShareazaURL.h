@@ -9,7 +9,7 @@ class CBTInfo;
 class CShareazaURL : public CShareazaFile
 {
 public:
-	CShareazaURL(const wchar_t* pszURL = NULL);
+	CShareazaURL(const wchar_t* pszURL = nullptr);
 	CShareazaURL(CBTInfo* pTorrent);
 	CShareazaURL(const CShareazaURL& pURL);
 	virtual ~CShareazaURL();
@@ -34,9 +34,9 @@ public:
 	Hashes::BtGuid		m_oBTC;
 
 	// Parse URL list
-	BOOL	Parse(const std::wstring& sText, std::list< std::wstring >& pURLs, BOOL bResolve = FALSE);
+	bool	Parse(const std::wstring& sText, std::list< std::wstring >& pURLs, bool bResolve = false);
 	// Parse single URL
-	BOOL	Parse(const wchar_t* pszURL, BOOL bResolve = TRUE);
+	bool	Parse(const wchar_t* pszURL, bool bResolve = true);
 	// Construct CQuerySearch object
 	CQuerySearchPtr ToQuery() const;
 
@@ -48,22 +48,22 @@ public:
 protected:
 	void	Clear();
 
-	BOOL	ParseRoot(const wchar_t* pszURL, BOOL bResolve);
+	bool	ParseRoot(const wchar_t* pszURL, bool bResolve);
 	// http://[user[:password]@]host[:port]/[filepath], where {filepath} is a regular path or "/uri-res/N2R?hash"
-	BOOL	ParseHTTP(const wchar_t* pszURL, BOOL bResolve);
+	bool	ParseHTTP(const wchar_t* pszURL, bool bResolve);
 	// https://[user[:password]@]host[:port]/[filepath], where {filepath} is a regular path or "/uri-res/N2R?hash"
-	BOOL	ParseHTTPS(const wchar_t* pszURL, BOOL bResolve);
+	bool	ParseHTTPS(const wchar_t* pszURL, bool bResolve);
 	// ftp://[user[:password]@]host[:port][/path]
-	BOOL	ParseFTP(const wchar_t* pszURL, BOOL bResolve, BOOL bFTPS = FALSE);
-	BOOL	ParseFTPS(const wchar_t* pszURL, BOOL bResolve);
+	bool	ParseFTP(const wchar_t* pszURL, bool bResolve, bool bFTPS = false);
+	bool	ParseFTPS(const wchar_t* pszURL, bool bResolve);
 	// ed2kftp://[client_id@]address:port/{md4_hash}/{size}/
-	BOOL	ParseED2KFTP(const wchar_t* pszURL, BOOL bResolve);
+	bool	ParseED2KFTP(const wchar_t* pszURL, bool bResolve);
 	// dchub://[login@]address:port/[filepath], where {filepath} can be a regular path or "files.xml.bz2" or "TTH:tiger_hash/size/"
-	BOOL	ParseDCHub(const wchar_t* pszURL, BOOL bResolve);
+	bool	ParseDCHub(const wchar_t* pszURL, bool bResolve);
 	// btc://address:port/[{node_guid}]/{btih_hash}/
-	BOOL	ParseBTC(const wchar_t* pszURL, BOOL bResolve);
+	bool	ParseBTC(const wchar_t* pszURL, bool bResolve);
 	// magnet:?{params}
-	BOOL	ParseMagnet(const wchar_t* pszURL);
+	bool	ParseMagnet(const wchar_t* pszURL);
 	// Host
 	//	shareaza:[//]{verb}{[user@]address[:port]}, where {verb} is "" (empty), "host:", "hub:", "server:", "browse:" or "btnode:"
 	// WebCache
@@ -74,17 +74,17 @@ protected:
 	//	shareaza:[//]{verb}{url}, where {verb} is "uhc:", "ukhl:", "gnutella1:host:" or "gnutella2:host:"
 	// URL
 	//	shareaza:[//]url:{nested_url}
-	BOOL	ParseShareaza(const wchar_t* pszURL);
-	BOOL	ParseShareazaHost(const wchar_t* pszURL, BOOL bBrowse = FALSE, PROTOCOLID nProtocol = PROTOCOL_G2);
-	BOOL	ParseShareazaFile(const wchar_t* pszURL);
-	BOOL	ParseDiscovery(const wchar_t* pszURL, int32_t nType);
+	bool	ParseShareaza(const wchar_t* pszURL);
+	bool	ParseShareazaHost(const wchar_t* pszURL, bool bBrowse = false, PROTOCOLID nProtocol = PROTOCOL_G2);
+	bool	ParseShareazaFile(const wchar_t* pszURL);
+	bool	ParseDiscovery(const wchar_t* pszURL, int32_t nType);
 	// ed2k://|file|{name}|{size}|{md4_hash}|/
 	// ed2k://|server|{address}|{port}|/
 	// ed2k://|search|{query}|/
-	BOOL	ParseDonkey(const wchar_t* pszURL);
-	BOOL	ParseDonkeyFile(const wchar_t* pszURL);
-	BOOL	ParseDonkeyServer(const wchar_t* pszURL);
+	bool	ParseDonkey(const wchar_t* pszURL);
+	bool	ParseDonkeyFile(const wchar_t* pszURL);
+	bool	ParseDonkeyServer(const wchar_t* pszURL);
 	// mp2p://[|]file|{name}|{size}|{sha1_hash}/
-	BOOL	ParsePiolet(const wchar_t* pszURL);
-	BOOL	ParsePioletFile(const wchar_t* pszURL);
+	bool	ParsePiolet(const wchar_t* pszURL);
+	bool	ParsePioletFile(const wchar_t* pszURL);
 };

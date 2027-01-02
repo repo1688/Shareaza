@@ -40,38 +40,38 @@ public:
 	TRISTATE		m_bBusy;
 	TRISTATE		m_bStable;
 	TRISTATE		m_bMeasured;
-	BOOL			m_bBrowseHost;
+	bool			m_bBrowseHost;
 	std::wstring			m_sNick;
 public:
 	int32_t				m_nGroup;
 	uint32_t			m_nIndex;
-	BOOL			m_bSize;
+	bool			m_bSize;
 	uint32_t			m_nPartial;
 	int32_t				m_nUpSlots;
 	int32_t				m_nUpQueue;
-	BOOL			m_bCollection;
+	bool			m_bCollection;
 public:
 	CSchemaPtr		m_pSchema;
 	CXMLElement*	m_pXML;
 	int32_t				m_nRating;
 	std::wstring			m_sComments;
 public:
-	BOOL			m_bBogus;
-	BOOL			m_bMatched;
-	BOOL			m_bExactMatch;
-	BOOL			m_bFiltered;
-	BOOL			m_bDownload;
-	BOOL			m_bNew;
-	BOOL			m_bSelected;
+	bool			m_bBogus;
+	bool			m_bMatched;
+	bool			m_bExactMatch;
+	bool			m_bFiltered;
+	bool			m_bDownload;
+	bool			m_bNew;
+	bool			m_bSelected;
 protected:
-	BOOL			m_bResolveURL;
+	bool			m_bResolveURL;
 	uint32_t			m_nHitSources;
 
 // Static Decode Operations
 public:
-	static CQueryHit*	FromG1Packet(CG1Packet* pPacket, int32_t* pnHops = NULL);
-	static CQueryHit*	FromG2Packet(CG2Packet* pPacket, int32_t* pnHops = NULL);
-	static CQueryHit*	FromEDPacket(CEDPacket* pPacket, const sockaddr_in* pServer, BOOL bUnicode, const Hashes::Guid& pSearchID = Hashes::Guid());
+	static CQueryHit*	FromG1Packet(CG1Packet* pPacket, int32_t* pnHops = nullptr);
+	static CQueryHit*	FromG2Packet(CG2Packet* pPacket, int32_t* pnHops = nullptr);
+	static CQueryHit*	FromEDPacket(CEDPacket* pPacket, const sockaddr_in* pServer, bool bUnicode, const Hashes::Guid& pSearchID = Hashes::Guid());
 	static CQueryHit*	FromDCPacket(CDCPacket* pPacket);
 protected:
 	static CXMLElement*	ReadXML(CG1Packet* pPacket, int32_t nSize);
@@ -82,15 +82,15 @@ public:
 	void		Delete();
 	void		Ban(int32_t nBanLength);	// Ban by host IP only
 	void		Resolve();
-	void		ReadEDPacket(CEDPacket* pPacket, const sockaddr_in* pServer, BOOL bUnicode);
+	void		ReadEDPacket(CEDPacket* pPacket, const sockaddr_in* pServer, bool bUnicode);
 protected:
-	void		ParseAttributes(const Hashes::Guid& pClientID, CVendorPtr pVendor, uint8_t* nFlags, BOOL bBrowseHost);
+	void		ParseAttributes(const Hashes::Guid& pClientID, CVendorPtr pVendor, uint8_t* nFlags, bool bBrowseHost);
 	void		ReadG1Packet(CG1Packet* pPacket);
 	void		ReadGGEP(CG1Packet* pPacket);
-	BOOL		CheckValid() const;
+	bool		CheckValid() const;
 	void		ReadG2Packet(CG2Packet* pPacket, uint32_t nLength);
 	void		ReadEDAddress(CEDPacket* pPacket, const sockaddr_in* pServer);
-	BOOL		ParseXML(CXMLElement* pXML, uint32_t nRealIndex);
+	bool		ParseXML(CXMLElement* pXML, uint32_t nRealIndex);
 
 // Inlines
 
@@ -106,7 +106,7 @@ public:
 	{
 		return m_nHitSources;
 	}
-	inline BOOL IsRated() const
+	inline bool IsRated() const
 	{
 		return ( m_nRating || m_sComments.length() );
 	}

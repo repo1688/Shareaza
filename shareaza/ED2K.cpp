@@ -6,12 +6,12 @@
 
 CED2K::CED2K() :
 	m_pRoot			{}
-,	m_pList			( NULL )
+,	m_pList			( nullptr )
 ,	m_nList			( 0 )
 ,	m_pSegment		( RazaMd4Digest() )
 ,	m_nCurHash		( 0 )
 ,	m_nCurByte		( 0 )
-,	m_bNullBlock	( FALSE )
+,	m_bNullBlock	( false )
 {
 }
 
@@ -27,7 +27,7 @@ void CED2K::Clear()
 {
 	m_pRoot.fill( 0 );
 	delete [] m_pList;
-	m_pList = NULL;
+	m_pList = nullptr;
 	m_nList = 0;
 	m_pSegment.Reset();
 	m_nCurHash = 0;
@@ -125,7 +125,7 @@ void CED2K::AddToFile(const void* pInput, uint32_t nLength)
 //////////////////////////////////////////////////////////////////////
 // CED2K file hashing - finish
 
-BOOL CED2K::FinishFile()
+bool CED2K::FinishFile()
 {
 	if ( ! m_bNullBlock && m_nCurHash < m_nList )
 	{
@@ -151,7 +151,7 @@ BOOL CED2K::FinishFile()
 			RazaMd4Digest(), reinterpret_cast< uint8_t* >( &m_pRoot[ 0 ] ) );
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -170,9 +170,9 @@ void CED2K::AddToTest(const void* pInput, uint32_t nLength)
 	m_nCurByte += nLength;
 }
 
-BOOL CED2K::FinishBlockTest(uint32_t nBlock)
+bool CED2K::FinishBlockTest(uint32_t nBlock)
 {
-	if ( nBlock >= m_nList ) return FALSE;
+	if ( nBlock >= m_nList ) return false;
 
 	Ed2kDigest pMD4;
 	m_pSegment.Finish( reinterpret_cast< uint8_t* >( &pMD4[ 0 ] ) );
@@ -183,23 +183,23 @@ BOOL CED2K::FinishBlockTest(uint32_t nBlock)
 //////////////////////////////////////////////////////////////////////
 // CED2K encode to bytes
 
-BOOL CED2K::ToBytes(uint8_t** ppOutput, uint32_t* pnOutput) const
+bool CED2K::ToBytes(uint8_t** ppOutput, uint32_t* pnOutput) const
 {
 	if ( m_nList == 0 )
-		return FALSE;
+		return false;
 
 	*pnOutput = sizeof( Ed2kDigest ) * m_nList;
 	*ppOutput = (uint8_t*)std::malloc( *pnOutput );
 	if ( ! *ppOutput )
-		return FALSE;
+		return false;
 
 	std::memcpy( *ppOutput, m_pList, *pnOutput );
-	return TRUE;
+	return true;
 }
 
-LPCVOID CED2K::GetRawPtr() const
+const void * CED2K::GetRawPtr() const
 {
-	return (LPCVOID)m_pList;
+	return (const void *)m_pList;
 }
 
 void CED2K::GetRoot(uint8_t* pHash) const
@@ -222,11 +222,11 @@ void CED2K::FromRoot(const uint8_t* pHash)
 //////////////////////////////////////////////////////////////////////
 // CED2K decode from bytes
 
-BOOL CED2K::FromBytes(uint8_t* pOutput, uint32_t nOutput, uint64_t nSize)
+bool CED2K::FromBytes(uint8_t* pOutput, uint32_t nOutput, uint64_t nSize)
 {
 	Clear();
 
-	if ( pOutput == NULL || nOutput == 0 || ( nOutput % sizeof( Ed2kDigest ) ) != 0 ) return FALSE;
+	if ( pOutput == nullptr || nOutput == 0 || ( nOutput % sizeof( Ed2kDigest ) ) != 0 ) return false;
 
 	if ( nSize > 0 )
 	{
@@ -238,13 +238,13 @@ BOOL CED2K::FromBytes(uint8_t* pOutput, uint32_t nOutput, uint64_t nSize)
 			nValidBlocks++;
 
 		if ( nOutput / sizeof( Ed2kDigest ) != nValidBlocks )
-			return FALSE;
+			return false;
 	}
 
 	m_nList = nOutput / sizeof( Ed2kDigest );
 	m_pList = new (std::nothrow) Ed2kDigest[ m_nList ];
 	if ( ! m_pList )
-		return FALSE;
+		return false;
 
 	std::memcpy( m_pList, pOutput, nOutput );
 
@@ -258,13 +258,13 @@ BOOL CED2K::FromBytes(uint8_t* pOutput, uint32_t nOutput, uint64_t nSize)
 			RazaMd4Digest(), reinterpret_cast< uint8_t* >( &m_pRoot[ 0 ] ) );
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CED2K integrity checking
 
-BOOL CED2K::CheckIntegrity() const
+bool CED2K::CheckIntegrity() const
 {
 	if ( m_nList == 1 )
 	{
@@ -279,12 +279,12 @@ BOOL CED2K::CheckIntegrity() const
 	}
 }
 
-BOOL CED2K::IsAvailable() const
+bool CED2K::IsAvailable() const
 {
-	return m_pList != NULL;
+	return m_pList != nullptr;
 }
 
-BOOL CED2K::IsZeroBlock(uint32_t nBlock) const
+bool CED2K::IsZeroBlock(uint32_t nBlock) const
 {
 	// Hash: D7DEF262A127CD79096A108E7A9FC138      Size: 9728000
 	static const uint32_t ZeroHash[ 4 ] = { 0x62F2DED7, 0x79CD27A1, 0x8E106A09, 0x38C19F7A };

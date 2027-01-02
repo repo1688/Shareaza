@@ -39,8 +39,8 @@ CLocalSearch::CLocalSearch(CQuerySearch* pSearch, const CNeighbour* pNeighbour) 
 	m_pSearch		( pSearch ),
 	m_pEndpoint		( pNeighbour->m_pHost ),
 	m_pEndpointIPv6	( pNeighbour->m_pHostIPv6 ),
-	m_pBuffer		( NULL ),
-	m_bUDP			( FALSE ),
+	m_pBuffer		( nullptr ),
+	m_bUDP			( false ),
 	m_nProtocol		( pNeighbour->m_nProtocol )
 {
 }
@@ -49,18 +49,18 @@ CLocalSearch::CLocalSearch(CQuerySearch* pSearch, PROTOCOLID nProtocol) :
 	m_pSearch		( pSearch ),
 	m_pEndpoint		( pSearch->m_pEndpoint ),
 	m_pEndpointIPv6	( pSearch->m_pEndpointIPv6 ),
-	m_pBuffer		( NULL ),
-	m_bUDP			( TRUE ),
+	m_pBuffer		( nullptr ),
+	m_bUDP			( true ),
 	m_nProtocol		( nProtocol )
 {
 }
 
 CLocalSearch::CLocalSearch(CBuffer* pBuffer, PROTOCOLID nProtocol) :
-	m_pSearch		( NULL ),
+	m_pSearch		( nullptr ),
 	m_pEndpoint		(),
 	m_pEndpointIPv6	(),
 	m_pBuffer		( pBuffer ),
-	m_bUDP			( FALSE ),
+	m_bUDP			( false ),
 	m_nProtocol		( nProtocol )
 {
 }
@@ -73,7 +73,7 @@ bool CLocalSearch::IsValidForDownloadHit(const CDownload* pDownload) const
 		// download active and ...
 		( pDownload->IsTorrent() || pDownload->IsStarted() ) &&
 		// download matches
-		m_pSearch->Match( pDownload->GetSearchName().c_str(), NULL, NULL, pDownload );
+		m_pSearch->Match( pDownload->GetSearchName().c_str(), nullptr, nullptr, pDownload );
 }
 
 bool CLocalSearch::IsValidForLibraryHit(const CLibraryFile* pFile) const
@@ -93,7 +93,7 @@ bool CLocalSearch::IsValidForLibraryHit(const CLibraryFile* pFile) const
 			// Real file
 			pFile->IsAvailable();
 	default:
-		assert( FALSE );
+		assert( false );
 	}
 	return false;
 }
@@ -101,7 +101,7 @@ bool CLocalSearch::IsValidForLibraryHit(const CLibraryFile* pFile) const
 //////////////////////////////////////////////////////////////////////
 // CLocalSearch execute
 
-bool CLocalSearch::Execute(INT_PTR nMaximum, bool bPartial, bool bShared)
+bool CLocalSearch::Execute(intptr_t nMaximum, bool bPartial, bool bShared)
 {
 	assert( bPartial || bShared );
 
@@ -117,7 +117,7 @@ bool CLocalSearch::Execute(INT_PTR nMaximum, bool bPartial, bool bShared)
 		Network.CreateID( m_oGUID );
 	}
 
-	INT_PTR nHits = 0;
+	intptr_t nHits = 0;
 	if ( bPartial )
 	{
 		if ( ! ExecutePartialFiles( nMaximum, nHits ) )
@@ -141,7 +141,7 @@ bool CLocalSearch::Execute(INT_PTR nMaximum, bool bPartial, bool bShared)
 //////////////////////////////////////////////////////////////////////
 // CLocalSearch execute partial files
 
-bool CLocalSearch::ExecutePartialFiles(INT_PTR nMaximum, INT_PTR& nHits)
+bool CLocalSearch::ExecutePartialFiles(intptr_t nMaximum, intptr_t& nHits)
 {
 	std::unique_lock< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection, std::defer_lock );
 	if ( ! pLock.try_lock_for( std::chrono::milliseconds(100) ) )
@@ -174,7 +174,7 @@ bool CLocalSearch::ExecutePartialFiles(INT_PTR nMaximum, INT_PTR& nHits)
 //////////////////////////////////////////////////////////////////////
 // CLocalSearch execute shared files
 
-bool CLocalSearch::ExecuteSharedFiles(INT_PTR nMaximum, INT_PTR& nHits)
+bool CLocalSearch::ExecuteSharedFiles(intptr_t nMaximum, intptr_t& nHits)
 {
 	std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection, std::defer_lock );
 	if ( ! oLock.try_lock_for( std::chrono::milliseconds(250) ) )
@@ -188,7 +188,7 @@ bool CLocalSearch::ExecuteSharedFiles(INT_PTR nMaximum, INT_PTR& nHits)
 	}
 
 	CFileList* pFiles = Library.Search(
-		m_pSearch, (int32_t)nMaximum, FALSE,
+		m_pSearch, (int32_t)nMaximum, false,
 		// Ghost files only for G2
 		m_nProtocol != PROTOCOL_G2 );
 
@@ -231,14 +231,14 @@ bool CLocalSearch::IsHitPacketFull(CPacket* pPacket, uint8_t nHits) const
 		// One hit per packet in DC++ protocol
 		return true;
 	default:
-		assert( FALSE );
+		assert( false );
 		return false;
 	}
 }
 
 void CLocalSearch::SendLibraryHits(const std::list< CLibraryFile* >& oFiles)
 {
-	CPacket* pPacket = NULL;
+	CPacket* pPacket = nullptr;
 	CSchemaMap pSchemas;
 
 	uint8_t nHits = 0;
@@ -254,7 +254,7 @@ void CLocalSearch::SendLibraryHits(const std::list< CLibraryFile* >& oFiles)
 		{
 			WriteTrailer( pPacket, pSchemas, nHits );
 			DispatchPacket( pPacket );
-			pPacket = NULL;
+			pPacket = nullptr;
 			nHits = 0;
 		}
 	}
@@ -263,10 +263,10 @@ void CLocalSearch::SendLibraryHits(const std::list< CLibraryFile* >& oFiles)
 	{
 		WriteTrailer( pPacket, pSchemas, nHits );
 		DispatchPacket( pPacket );
-		pPacket = NULL;
+		pPacket = nullptr;
 	}
 
-	assert( pPacket == NULL );
+	assert( pPacket == nullptr );
 	assert( pSchemas.empty() );
 }
 
@@ -275,7 +275,7 @@ void CLocalSearch::SendLibraryHits(const std::list< CLibraryFile* >& oFiles)
 
 void CLocalSearch::SendDownloadHits(const std::list< CDownload* >& oFiles)
 {
-	CPacket* pPacket = NULL;
+	CPacket* pPacket = nullptr;
 	CSchemaMap pSchemas;
 
 	uint8_t nHits = 0;
@@ -291,7 +291,7 @@ void CLocalSearch::SendDownloadHits(const std::list< CDownload* >& oFiles)
 		{
 			WriteTrailer( pPacket, pSchemas, nHits );
 			DispatchPacket( pPacket );
-			pPacket = NULL;
+			pPacket = nullptr;
 			nHits = 0;
 		}
 	}
@@ -300,10 +300,10 @@ void CLocalSearch::SendDownloadHits(const std::list< CDownload* >& oFiles)
 	{
 		WriteTrailer( pPacket, pSchemas, nHits );
 		DispatchPacket( pPacket );
-		pPacket = NULL;
+		pPacket = nullptr;
 	}
 
-	assert( pPacket == NULL );
+	assert( pPacket == nullptr );
 	assert( pSchemas.empty() );
 }
 
@@ -312,7 +312,7 @@ void CLocalSearch::SendDownloadHits(const std::list< CDownload* >& oFiles)
 
 void CLocalSearch::AddLibraryHit(CPacket* pPacket, CSchemaMap& pSchemas, CLibraryFile* pFile, int32_t nIndex)
 {
-	assert( pPacket != NULL );
+	assert( pPacket != nullptr );
 
 	switch ( m_nProtocol )
 	{
@@ -326,16 +326,16 @@ void CLocalSearch::AddLibraryHit(CPacket* pPacket, CSchemaMap& pSchemas, CLibrar
 		AddHitDC( static_cast< CDCPacket* >( pPacket ), pSchemas, pFile, nIndex );
 		break;
 	default:
-		assert( FALSE );
+		assert( false );
 	}
 }
 
 void CLocalSearch::AddHitG1(CG1Packet* pPacket, CSchemaMap& pSchemas, CLibraryFile* pFile, int32_t nIndex)
 {
-	QWORD nFileSize = pFile->GetSize();
+	uint64_t nFileSize = pFile->GetSize();
 
 	pPacket->WriteLongLE( pFile->m_nIndex );
-	pPacket->WriteLongLE( (uint32_t)std::min( nFileSize, (QWORD)0xFFFFFFFF ) );
+	pPacket->WriteLongLE( (uint32_t)std::min( nFileSize, (uint64_t)0xFFFFFFFF ) );
 
 	if ( Settings.Gnutella1.QueryHitUTF8 ) //Support UTF-8 Query
 	{
@@ -348,32 +348,32 @@ void CLocalSearch::AddHitG1(CG1Packet* pPacket, CSchemaMap& pSchemas, CLibraryFi
 
 	if ( pFile->m_oSHA1 && pFile->m_oTiger )
 	{
-		pPacket->WriteString( ( L"urn:bitprint:" + pFile->m_oSHA1.toString() + L'.' + pFile->m_oTiger.toString() ).c_str(), FALSE );
+		pPacket->WriteString( ( L"urn:bitprint:" + pFile->m_oSHA1.toString() + L'.' + pFile->m_oTiger.toString() ).c_str(), false );
 		pPacket->WriteByte( G1_PACKET_HIT_SEP );
 	}
 	else if ( pFile->m_oSHA1 )
 	{
-		pPacket->WriteString( ( L"urn:sha1:" + pFile->m_oSHA1.toString() ).c_str(), FALSE );
+		pPacket->WriteString( ( L"urn:sha1:" + pFile->m_oSHA1.toString() ).c_str(), false );
 		pPacket->WriteByte( G1_PACKET_HIT_SEP );
 	}
 	else if ( pFile->m_oTiger )
 	{
-		pPacket->WriteString( ( L"urn:ttroot:" + pFile->m_oTiger.toString() ).c_str(), FALSE );
+		pPacket->WriteString( ( L"urn:ttroot:" + pFile->m_oTiger.toString() ).c_str(), false );
 		pPacket->WriteByte( G1_PACKET_HIT_SEP );
 	}
 	if ( pFile->m_oED2K )
 	{
-		pPacket->WriteString( pFile->m_oED2K.toUrn().c_str(), FALSE );
+		pPacket->WriteString( pFile->m_oED2K.toUrn().c_str(), false );
 		pPacket->WriteByte( G1_PACKET_HIT_SEP );
 	}
 	if ( pFile->m_oMD5 )
 	{
-		pPacket->WriteString( pFile->m_oMD5.toUrn().c_str(), FALSE );
+		pPacket->WriteString( pFile->m_oMD5.toUrn().c_str(), false );
 		pPacket->WriteByte( G1_PACKET_HIT_SEP );
 	}
 	if ( pFile->m_oBTH )
 	{
-		pPacket->WriteString( pFile->m_oBTH.toUrn().c_str(), FALSE );
+		pPacket->WriteString( pFile->m_oBTH.toUrn().c_str(), false );
 		pPacket->WriteByte( G1_PACKET_HIT_SEP );
 	}
 
@@ -425,7 +425,7 @@ void CLocalSearch::AddHitG1(CG1Packet* pPacket, CSchemaMap& pSchemas, CLibraryFi
 	if ( pFile->m_pSchema && pFile->m_pMetadata &&
 		( ! m_pSearch || m_pSearch->m_bWantXML ) )
 	{
-		CXMLElement* pGroup = NULL;
+		CXMLElement* pGroup = nullptr;
  		// Phase 3: !Lookup(k) → find(k) == end()（找不到才创建新条目）
  		if ( pSchemas.find( pFile->m_pSchema ) == pSchemas.end() )
 		{
@@ -456,7 +456,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 
 		if ( ! bCalculate )
 		{
-			pPacket->WritePacket( G2_PACKET_HIT_DESCRIPTOR, nGroup, TRUE );
+			pPacket->WritePacket( G2_PACKET_HIT_DESCRIPTOR, nGroup, true );
 		}
 
 		if ( pFile->m_oTiger && pFile->m_oSHA1 )
@@ -546,20 +546,20 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 				{
 					pPacket->WritePacket( G2_PACKET_DESCRIPTIVE_NAME, sizeof( uint32_t ) + pPacket->GetStringLen( pFile->m_sName.c_str() ) );
 					pPacket->WriteLongBE( (uint32_t)pFile->GetSize() );
-					pPacket->WriteString( pFile->m_sName.c_str(), FALSE );
+					pPacket->WriteString( pFile->m_sName.c_str(), false );
 				}
 			}
 			else
 			{
 				if ( bCalculate )
-					nGroup += G2PacketLen( G2_PACKET_SIZE, sizeof( QWORD ) ) +
+					nGroup += G2PacketLen( G2_PACKET_SIZE, sizeof( uint64_t ) ) +
 						G2PacketLen( G2_PACKET_DESCRIPTIVE_NAME, pPacket->GetStringLen( pFile->m_sName.c_str() ) );
 				else
 				{
-					pPacket->WritePacket( G2_PACKET_SIZE, sizeof( QWORD ) );
+					pPacket->WritePacket( G2_PACKET_SIZE, sizeof( uint64_t ) );
 					pPacket->WriteInt64( pFile->GetSize() );
 					pPacket->WritePacket( G2_PACKET_DESCRIPTIVE_NAME, pPacket->GetStringLen( pFile->m_sName.c_str() ) );
-					pPacket->WriteString( pFile->m_sName.c_str(), FALSE );
+					pPacket->WriteString( pFile->m_sName.c_str(), false );
 				}
 			}
 
@@ -587,7 +587,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 			else
 				pPacket->WritePacket( G2_PACKET_URL, 0 );
 
-			if ( INT_PTR nCount = pFile->m_pSources.size() )
+			if ( intptr_t nCount = pFile->m_pSources.size() )
 			{
 				if ( bCalculate )
 					nGroup += G2PacketLen( G2_PACKET_CACHED_SOURCES, sizeof( uint16_t ) );
@@ -599,7 +599,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 			}
 		}
 
-		if ( pFile->m_pMetadata != NULL && ( ! m_pSearch || m_pSearch->m_bWantXML ) )
+		if ( pFile->m_pMetadata != nullptr && ( ! m_pSearch || m_pSearch->m_bWantXML ) )
 		{
 			std::wstring strMetadata = pFile->m_pMetadata->ToString();
 			if ( bCalculate )
@@ -607,7 +607,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 			else
 			{
 				pPacket->WritePacket( G2_PACKET_METADATA, pPacket->GetStringLen( strMetadata.c_str() ) );
-				pPacket->WriteString( strMetadata.c_str(), FALSE );
+				pPacket->WriteString( strMetadata.c_str(), false );
 			}
 		}
 
@@ -641,7 +641,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 				else
 				{
 					pPacket->WritePacket( G2_PACKET_COMMENT, pPacket->GetStringLen( strComment.c_str() ) );
-					pPacket->WriteString( strComment.c_str(), FALSE );
+					pPacket->WriteString( strComment.c_str(), false );
 				}
 			}
 
@@ -679,7 +679,7 @@ void CLocalSearch::AddHitDC(CDCPacket* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 		return;
 
 	CUploadQueue* pQueue = UploadQueues.SelectQueue(
-		PROTOCOL_DC, NULL, 0, CUploadQueue::ulqBoth, NULL );
+		PROTOCOL_DC, nullptr, 0, CUploadQueue::ulqBoth, nullptr );
 	int32_t nTotalSlots = pQueue ? pQueue->m_nMaxTransfers : 0;
 	int32_t nActiveSlots = pQueue ? pQueue->GetActiveCount() : 0;
 	int32_t nFreeSlots = nTotalSlots > nActiveSlots ? ( nTotalSlots - nActiveSlots ) : 0;
@@ -720,7 +720,7 @@ void CLocalSearch::AddHitDC(CDCPacket* pPacket, CSchemaMap& /*pSchemas*/, CLibra
 
 void CLocalSearch::AddDownloadHit(CPacket* pPacket, CSchemaMap& pSchemas, CDownload* pDownload, int32_t nIndex)
 {
-	assert( pPacket != NULL );
+	assert( pPacket != nullptr );
 
 	switch ( m_nProtocol )
 	{
@@ -734,7 +734,7 @@ void CLocalSearch::AddDownloadHit(CPacket* pPacket, CSchemaMap& pSchemas, CDownl
 		AddHitDC( static_cast< CDCPacket* >( pPacket ), pSchemas, pDownload, nIndex );
 		break;
 	default:
-		assert( FALSE );
+		assert( false );
 	}
 }
 
@@ -755,7 +755,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CDownl
 
 		if ( ! bCalculate )
 		{
-			pPacket->WritePacket( G2_PACKET_HIT_DESCRIPTOR, nGroup, TRUE );
+			pPacket->WritePacket( G2_PACKET_HIT_DESCRIPTOR, nGroup, true );
 		}
 
 		if ( pDownload->m_oTiger && pDownload->m_oSHA1 )
@@ -845,20 +845,20 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CDownl
 				{
 					pPacket->WritePacket( G2_PACKET_DESCRIPTIVE_NAME, sizeof( uint32_t ) + pPacket->GetStringLen( pDownload->m_sName.c_str() ) );
 					pPacket->WriteLongBE( (uint32_t)pDownload->m_nSize );
-					pPacket->WriteString( pDownload->m_sName.c_str(), FALSE );
+					pPacket->WriteString( pDownload->m_sName.c_str(), false );
 				}
 			}
 			else
 			{
 				if ( bCalculate )
-					nGroup += G2PacketLen( G2_PACKET_SIZE, sizeof( QWORD ) ) +
+					nGroup += G2PacketLen( G2_PACKET_SIZE, sizeof( uint64_t ) ) +
 						G2PacketLen( G2_PACKET_DESCRIPTIVE_NAME, pPacket->GetStringLen( pDownload->m_sName.c_str() ) );
 				else
 				{
-					pPacket->WritePacket( G2_PACKET_SIZE, sizeof( QWORD ) );
+					pPacket->WritePacket( G2_PACKET_SIZE, sizeof( uint64_t ) );
 					pPacket->WriteInt64( pDownload->m_nSize );
 					pPacket->WritePacket( G2_PACKET_DESCRIPTIVE_NAME, pPacket->GetStringLen( pDownload->m_sName.c_str() ) );
-					pPacket->WriteString( pDownload->m_sName.c_str(), FALSE );
+					pPacket->WriteString( pDownload->m_sName.c_str(), false );
 				}
 			}
 		}
@@ -871,7 +871,7 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CDownl
 				pPacket->WritePacket( G2_PACKET_URL, 0 );
 		}
 
-		QWORD nComplete = pDownload->GetVolumeComplete();
+		uint64_t nComplete = pDownload->GetVolumeComplete();
 		if ( nComplete <= 0xFFFFFFFF )
 		{
 			if ( bCalculate )
@@ -885,10 +885,10 @@ void CLocalSearch::AddHitG2(CG2Packet* pPacket, CSchemaMap& /*pSchemas*/, CDownl
 		else
 		{
 			if ( bCalculate )
-				nGroup += G2PacketLen( G2_PACKET_PARTIAL, sizeof( QWORD ) );
+				nGroup += G2PacketLen( G2_PACKET_PARTIAL, sizeof( uint64_t ) );
 			else
 			{
-				pPacket->WritePacket( G2_PACKET_PARTIAL, sizeof( QWORD ) );
+				pPacket->WritePacket( G2_PACKET_PARTIAL, sizeof( uint64_t ) );
 				pPacket->WriteInt64( nComplete );
 			}
 		}
@@ -915,9 +915,9 @@ CPacket* CLocalSearch::CreatePacket()
 	case PROTOCOL_DC:
 		return static_cast< CPacket* >( CreatePacketDC() );
 	default:
-		assert( FALSE );
+		assert( false );
 	}
-	return NULL;
+	return nullptr;
 }
 
 CG1Packet* CLocalSearch::CreatePacketG1()
@@ -945,7 +945,7 @@ CG1Packet* CLocalSearch::CreatePacketG1()
 
 CG2Packet* CLocalSearch::CreatePacketG2()
 {
-	CG2Packet* pPacket = CG2Packet::New( G2_PACKET_HIT, TRUE );
+	CG2Packet* pPacket = CG2Packet::New( G2_PACKET_HIT, true );
 
 	pPacket->WritePacket( G2_PACKET_NODE_GUID, Hashes::Guid::byteCount );
 	pPacket->Write( Hashes::Guid( MyProfile.oGUID ) );
@@ -957,7 +957,7 @@ CG2Packet* CLocalSearch::CreatePacketG2()
 	pPacket->WriteShortBE( htons( Network.m_pHostIPv6.sin6_port ) );
 
 	pPacket->WritePacket( G2_PACKET_VENDOR, 4 );
-	pPacket->WriteString( VENDOR_CODE, FALSE );
+	pPacket->WriteString( VENDOR_CODE, false );
 
 	if ( Network.IsFirewalled() )
 	{
@@ -994,10 +994,10 @@ CG2Packet* CLocalSearch::CreatePacketG2()
 		for ( auto pos = UploadQueues.GetList().begin(); pos != UploadQueues.GetList().end(); )
 		{
 			CUploadQueue* pQueue = *pos++;
-			pPacket->WritePacket( G2_PACKET_HIT_GROUP, ( 4 + 7 ) + 2, TRUE );
+			pPacket->WritePacket( G2_PACKET_HIT_GROUP, ( 4 + 7 ) + 2, true );
 			pPacket->WritePacket( G2_PACKET_PEER_STATUS, 7 );
 			pPacket->WriteShortBE( uint16_t( pQueue->GetQueuedCount() + pQueue->GetTransferCount() ) );
-			pPacket->WriteByte( uint8_t( pQueue->GetTransferCount( TRUE ) ) );
+			pPacket->WriteByte( uint8_t( pQueue->GetTransferCount( true ) ) );
 			pPacket->WriteLongBE( pQueue->GetPredictedBandwidth() * 8 / 1024 );
 			pPacket->WriteByte( 0 );
 			pPacket->WriteByte( uint8_t( nQueue ) );
@@ -1013,9 +1013,9 @@ CG2Packet* CLocalSearch::CreatePacketG2()
 	if ( strNick.length() )
 	{
 		int32_t nNick = pPacket->GetStringLen( strNick.c_str() );
-		pPacket->WritePacket( G2_PACKET_PROFILE, nNick + 6, TRUE );
+		pPacket->WritePacket( G2_PACKET_PROFILE, nNick + 6, true );
 		pPacket->WritePacket( G2_PACKET_NICK, nNick );
-		pPacket->WriteString( strNick.c_str(), FALSE );
+		pPacket->WriteString( strNick.c_str(), false );
 	}
 
 	if ( Settings.Community.ServeProfile ) pPacket->WritePacket( G2_PACKET_BROWSE_PROFILE, 0 );
@@ -1034,7 +1034,7 @@ CDCPacket* CLocalSearch::CreatePacketDC()
 
 void CLocalSearch::WriteTrailer(CPacket* pPacket, CSchemaMap& pSchemas, uint8_t nHits)
 {
-	assert( pPacket != NULL );
+	assert( pPacket != nullptr );
 
 	switch ( m_nProtocol )
 	{
@@ -1048,7 +1048,7 @@ void CLocalSearch::WriteTrailer(CPacket* pPacket, CSchemaMap& pSchemas, uint8_t 
 		WriteTrailerDC( static_cast< CDCPacket* >( pPacket ), pSchemas, nHits );
 		break;
 	default:
-		assert( FALSE );
+		assert( false );
 	}
 }
 
@@ -1058,7 +1058,7 @@ void CLocalSearch::WriteTrailerG1(CG1Packet* pPacket, CSchemaMap& pSchemas, uint
 	std::string sXML;
 	for ( auto& [pSchema, pGroup] : pSchemas )
 	{
-		sXML += UTF8Encode( pGroup->ToString( TRUE, FALSE ) );
+		sXML += UTF8Encode( pGroup->ToString( true, false ) );
 		delete pGroup;
 	}
 	pSchemas.clear();
@@ -1066,7 +1066,7 @@ void CLocalSearch::WriteTrailerG1(CG1Packet* pPacket, CSchemaMap& pSchemas, uint
 	// Compress XML
 	uint32_t nXMLLength = sXML.length();
 	uint32_t nCompressedXMLLength = 0;
-	uint8_t* pCompressedXML = NULL;
+	uint8_t* pCompressedXML = nullptr;
 	if ( nXMLLength )
 	{
 		pCompressedXML = CZLib::Compress( sXML.c_str(), nXMLLength, &nCompressedXMLLength );
@@ -1094,7 +1094,7 @@ void CLocalSearch::WriteTrailerG1(CG1Packet* pPacket, CSchemaMap& pSchemas, uint
 	pPacket->m_pBuffer[ 0 ] = nHits;
 
 	// Write client vendor code
-	pPacket->WriteString( L"RAZI", FALSE );
+	pPacket->WriteString( L"RAZI", false );
 
 	// Write public info
 	pPacket->WriteByte( 4 ); // Public size: flags (2 bytes) + xml size (2 bytes)
@@ -1111,7 +1111,7 @@ void CLocalSearch::WriteTrailerG1(CG1Packet* pPacket, CSchemaMap& pSchemas, uint
 		pPacket->WriteShortLE( uint16_t( nXMLLength + 2 + 1 ) );
 
 		delete [] pCompressedXML;
-		pCompressedXML = NULL;
+		pCompressedXML = nullptr;
 		nCompressedXMLLength = 0;
 	}
 	else
@@ -1148,7 +1148,7 @@ void CLocalSearch::WriteTrailerG1(CG1Packet* pPacket, CSchemaMap& pSchemas, uint
 		pPacket->Write( pCompressedXML, nCompressedXMLLength );
 		pPacket->WriteByte( 0 );
 		delete [] pCompressedXML;
-		pCompressedXML = NULL;
+		pCompressedXML = nullptr;
 	}
 	else if ( nXMLLength )
 	{
@@ -1212,7 +1212,7 @@ void CLocalSearch::DispatchPacket(CPacket* pPacket)
 	}
 	else if ( m_bUDP )
 	{
-		Datagrams.Send( &m_pEndpoint, pPacket, FALSE );
+		Datagrams.Send( &m_pEndpoint, pPacket, false );
 	}
 	else
 	{
@@ -1221,7 +1221,7 @@ void CLocalSearch::DispatchPacket(CPacket* pPacket)
 		{
 			if ( pNeighbour->m_nProtocol == m_nProtocol )
 			{
-				pNeighbour->Send( pPacket, FALSE, TRUE );
+				pNeighbour->Send( pPacket, false, true );
 			}
 		}
 	}
@@ -1234,8 +1234,8 @@ void CLocalSearch::DispatchPacket(CPacket* pPacket)
 
 CG2Packet* CLocalSearch::FoldersToPacket()
 {
-	CG2Packet* pPacket = CG2Packet::New( G2_PACKET_PHYSICAL_FOLDER, TRUE );
-	if ( ! pPacket ) return NULL;
+	CG2Packet* pPacket = CG2Packet::New( G2_PACKET_PHYSICAL_FOLDER, true );
+	if ( ! pPacket ) return nullptr;
 
 	for ( CLibraryFolder* pFolder : LibraryFolders.GetList() )
 	{
@@ -1251,14 +1251,14 @@ CG2Packet* CLocalSearch::FoldersToPacket()
 
 CG2Packet* CLocalSearch::FolderToPacket(CLibraryFolder* pFolder)
 {
-	if ( pFolder == NULL ) return NULL;
-	if ( pFolder->GetSharedCount( TRUE ) == 0 ) return NULL;
+	if ( pFolder == nullptr ) return nullptr;
+	if ( pFolder->GetSharedCount( true ) == 0 ) return nullptr;
 
-	CG2Packet* pPacket = CG2Packet::New( G2_PACKET_PHYSICAL_FOLDER, TRUE );
-	if ( ! pPacket ) return NULL;
+	CG2Packet* pPacket = CG2Packet::New( G2_PACKET_PHYSICAL_FOLDER, true );
+	if ( ! pPacket ) return nullptr;
 
 	pPacket->WritePacket( G2_PACKET_DESCRIPTIVE_NAME, pPacket->GetStringLen( pFolder->m_sName ) );
-	pPacket->WriteString( pFolder->m_sName, FALSE );
+	pPacket->WriteString( pFolder->m_sName, false );
 
 	for ( const auto& entry : pFolder->GetFolders() )
 	{
@@ -1269,7 +1269,7 @@ CG2Packet* CLocalSearch::FolderToPacket(CLibraryFolder* pFolder)
 		}
 	}
 
-	if ( uint32_t nFiles = pFolder->GetSharedCount( FALSE ) )
+	if ( uint32_t nFiles = pFolder->GetSharedCount( false ) )
 	{
 		pPacket->WritePacket( G2_PACKET_FILES, nFiles * 4u );
 

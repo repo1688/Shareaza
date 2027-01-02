@@ -11,7 +11,7 @@ class CThreadImpl
 public:
 	CThreadImpl()
 		: m_nThreadID	( 0 )
-		, m_bCanceling	( FALSE )
+		, m_bCanceling	( false )
 	{
 	}
 
@@ -28,9 +28,9 @@ private:
 	std::condition_variable				m_oWakeupCond;
 	bool								m_bWakeupSignaled = false;
 	uint32_t							m_nThreadID;	// Thread ID
-	std::atomic<LONG>					m_bCanceling;	// Thread is canceling
+	std::atomic<int32_t>					m_bCanceling;	// Thread is canceling
 
-	static UINT ThreadStart(LPVOID pParam)
+	static uint32_t ThreadStart(void * pParam)
 	{
 		CThreadImpl* pThis = reinterpret_cast< CThreadImpl* >( pParam );
 		pThis->OnRun();
@@ -42,7 +42,7 @@ private:
 protected:
 	virtual void OnRun() = 0;
 
-	inline bool BeginThread(const char* szName = NULL, int32_t nPriority = 0) throw()
+	inline bool BeginThread(const char* szName = nullptr, int32_t nPriority = 0) throw()
 	{
 		if ( IsThreadAlive() )
 			return true;
@@ -51,7 +51,7 @@ protected:
 			std::lock_guard< std::mutex > oLock( m_oCancelMutex );
 			m_bCancelSignaled = false;
 		}
-		return ( RazaBeginThread( szName, ThreadStart, this, nPriority, 0, 0, NULL, &m_nThreadID ) != 0 );
+		return ( RazaBeginThread( szName, ThreadStart, this, nPriority, 0, 0, nullptr, &m_nThreadID ) != 0 );
 	}
 
 public:
@@ -59,27 +59,27 @@ public:
 	{
 		Exit();		// Ask thread for exit
 		Wakeup();	// Wakeup thread if any
-		if ( ! m_bCanceling.exchange( TRUE, std::memory_order_acq_rel ) )
+		if ( ! m_bCanceling.exchange( true, std::memory_order_acq_rel ) )
 		{
 			if ( m_nThreadID != RazaCurrentThreadId() )
 			{
 				RazaCloseThread( m_nThreadID, dwTimeout );
 				m_nThreadID = 0;
 			}
-			m_bCanceling.store( FALSE, std::memory_order_relaxed );
+			m_bCanceling.store( false, std::memory_order_relaxed );
 		}
 	}
 
 	inline void Wait() throw()
 	{
-		if ( ! m_bCanceling.exchange( TRUE, std::memory_order_acq_rel ) )
+		if ( ! m_bCanceling.exchange( true, std::memory_order_acq_rel ) )
 		{
 			if ( m_nThreadID != RazaCurrentThreadId() )
 			{
 				RazaCloseThread( m_nThreadID, std::numeric_limits< uint32_t >::max() );
 				m_nThreadID = 0;
 			}
-			m_bCanceling.store( FALSE, std::memory_order_relaxed );
+			m_bCanceling.store( false, std::memory_order_relaxed );
 		}
 	}
 

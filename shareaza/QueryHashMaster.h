@@ -18,7 +18,7 @@ public:
 protected:
 	std::list< CQueryHashGroup* > m_pGroups;
 	int32_t			m_nPerGroup;
-	BOOL		m_bValid;
+	bool		m_bValid;
 
 // Operations
 public:
@@ -31,14 +31,14 @@ public:
 public:
 	const std::list< CQueryHashGroup* >& GetGroups() const { return m_pGroups; }
 
-	inline INT_PTR GetCount() const
+	inline intptr_t GetCount() const
 	{
 		return m_pGroups.size();
 	}
 
 	inline void Invalidate()
 	{
-		m_bValid = FALSE;
+		m_bValid = false;
 	}
 };
 

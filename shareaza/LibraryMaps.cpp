@@ -30,7 +30,7 @@ CLibraryMaps::~CLibraryMaps()
 //////////////////////////////////////////////////////////////////////
 // CLibraryMaps file list
 
-void CLibraryMaps::GetStatistics(uint32_t* pnFiles, QWORD* pnVolume)
+void CLibraryMaps::GetStatistics(uint32_t* pnFiles, uint64_t* pnVolume)
 {
 	if ( pnFiles ) *pnFiles = m_nFiles;
 	if ( pnVolume ) *pnVolume = m_nVolume >> 10;
@@ -39,53 +39,53 @@ void CLibraryMaps::GetStatistics(uint32_t* pnFiles, QWORD* pnVolume)
 //////////////////////////////////////////////////////////////////////
 // CLibraryMaps lookup file by index
 
-CLibraryFile* CLibraryMaps::LookupFile(uint32_t nIndex, BOOL bSharedOnly, BOOL bAvailableOnly) const
+CLibraryFile* CLibraryMaps::LookupFile(uint32_t nIndex, bool bSharedOnly, bool bAvailableOnly) const
 {
-	if ( ! nIndex ) return NULL;
+	if ( ! nIndex ) return nullptr;
 
 	std::lock_guard< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 
 	auto it = m_pIndexMap.find( nIndex );
 	return ( it != m_pIndexMap.end() && it->second->CheckFileAttributes(
-		SIZE_UNKNOWN, bSharedOnly, bAvailableOnly ) ) ? it->second : NULL;
+		SIZE_UNKNOWN, bSharedOnly, bAvailableOnly ) ) ? it->second : nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CLibraryMaps lookup file by name and/or path
 
-CLibraryFile* CLibraryMaps::LookupFileByName(const wchar_t* pszName, QWORD nSize, BOOL bSharedOnly, BOOL bAvailableOnly) const
+CLibraryFile* CLibraryMaps::LookupFileByName(const wchar_t* pszName, uint64_t nSize, bool bSharedOnly, bool bAvailableOnly) const
 {
-	assert( (this) != NULL );
+	assert( (this) != nullptr );
 	assert( pszName && *pszName );
 
 	std::lock_guard< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 
 	auto it = m_pNameMap.find( RazaPathFindFileName( pszName ) );
 	return ( it != m_pNameMap.end() && it->second->CheckFileAttributes(
-		nSize, bSharedOnly, bAvailableOnly ) ) ? it->second : NULL;
+		nSize, bSharedOnly, bAvailableOnly ) ) ? it->second : nullptr;
 }
 
-CLibraryFile* CLibraryMaps::LookupFileByPath(const wchar_t* pszPath, BOOL bSharedOnly, BOOL bAvailableOnly) const
+CLibraryFile* CLibraryMaps::LookupFileByPath(const wchar_t* pszPath, bool bSharedOnly, bool bAvailableOnly) const
 {
-	assert( (this) != NULL );
+	assert( (this) != nullptr );
 	assert( pszPath && *pszPath );
 
 	std::lock_guard< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 
 	auto it = m_pPathMap.find( pszPath );
 	return ( it != m_pPathMap.end() && it->second->CheckFileAttributes(
-		SIZE_UNKNOWN, bSharedOnly, bAvailableOnly ) ) ? it->second : NULL;
+		SIZE_UNKNOWN, bSharedOnly, bAvailableOnly ) ) ? it->second : nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CLibraryMaps lookup file by URN
 
-CLibraryFile* CLibraryMaps::LookupFileByURN(const wchar_t* pszURN, BOOL bSharedOnly, BOOL bAvailableOnly) const
+CLibraryFile* CLibraryMaps::LookupFileByURN(const wchar_t* pszURN, bool bSharedOnly, bool bAvailableOnly) const
 {
-	assert( (this) != NULL );
+	assert( (this) != nullptr );
 	assert( pszURN && *pszURN );
 
-	CLibraryFile* pFile = NULL;
+	CLibraryFile* pFile = nullptr;
 	Hashes::TigerHash oTiger;
 	Hashes::Sha1Hash oSHA1;
 	Hashes::Ed2kHash oED2K;
@@ -94,37 +94,37 @@ CLibraryFile* CLibraryMaps::LookupFileByURN(const wchar_t* pszURN, BOOL bSharedO
 
 	if ( oSHA1.fromUrn( pszURN ) )
 	{
-		if ( ( pFile = LookupFileBySHA1( oSHA1, bSharedOnly, bAvailableOnly ) ) != NULL ) return pFile;
+		if ( ( pFile = LookupFileBySHA1( oSHA1, bSharedOnly, bAvailableOnly ) ) != nullptr ) return pFile;
 	}
 
 	if ( oTiger.fromUrn( pszURN ) )
 	{
-		if ( ( pFile = LookupFileByTiger( oTiger, bSharedOnly, bAvailableOnly ) ) != NULL ) return pFile;
+		if ( ( pFile = LookupFileByTiger( oTiger, bSharedOnly, bAvailableOnly ) ) != nullptr ) return pFile;
 	}
 
 	if ( oED2K.fromUrn( pszURN ) )
 	{
-		if ( ( pFile = LookupFileByED2K( oED2K, bSharedOnly, bAvailableOnly ) ) != NULL ) return pFile;
+		if ( ( pFile = LookupFileByED2K( oED2K, bSharedOnly, bAvailableOnly ) ) != nullptr ) return pFile;
 	}
 
 	if ( oBTH.fromUrn( pszURN ) || oBTH.fromUrn< Hashes::base16Encoding >( pszURN ) )
 	{
-		if ( ( pFile = LookupFileByBTH( oBTH, bSharedOnly, bAvailableOnly ) ) != NULL ) return pFile;
+		if ( ( pFile = LookupFileByBTH( oBTH, bSharedOnly, bAvailableOnly ) ) != nullptr ) return pFile;
 	}
 
 	if ( oMD5.fromUrn( pszURN ) )
 	{
-		if ( ( pFile = LookupFileByMD5( oMD5, bSharedOnly, bAvailableOnly ) ) != NULL ) return pFile;
+		if ( ( pFile = LookupFileByMD5( oMD5, bSharedOnly, bAvailableOnly ) ) != nullptr ) return pFile;
 	}
 
-	return NULL;
+	return nullptr;
 }
 
-CLibraryFile* CLibraryMaps::LookupFileByHash(const CShareazaFile* pFilter, BOOL bSharedOnly, BOOL bAvailableOnly) const
+CLibraryFile* CLibraryMaps::LookupFileByHash(const CShareazaFile* pFilter, bool bSharedOnly, bool bAvailableOnly) const
 {
 	std::lock_guard< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 
-	const CLibraryFile* pFile = NULL;
+	const CLibraryFile* pFile = nullptr;
 
 	if ( CFileList* pList = LookupFilesByHash( pFilter, bSharedOnly, bAvailableOnly ) )
 	{
@@ -139,7 +139,7 @@ namespace
 {
 	// Append a matched file once, counting hits for shared lookups.
 	// Returns true when nMaximum results have been collected.
-	bool AppendFileHit(CFileList*& pFiles, CLibraryFile* pFile, BOOL bSharedOnly, int32_t nMaximum)
+	bool AppendFileHit(CFileList*& pFiles, CLibraryFile* pFile, bool bSharedOnly, int32_t nMaximum)
 	{
 		if ( ! pFiles )
 			pFiles = new CFileList;
@@ -154,7 +154,7 @@ namespace
 		return nMaximum != 0 && pFiles->size() >= (size_t)nMaximum;
 	}
 
-	bool AppendSHA1Matches(CFileList*& pFiles, CLibraryFile* pFirst, const CShareazaFile* pFilter, BOOL bSharedOnly, BOOL bAvailableOnly, int32_t nMaximum)
+	bool AppendSHA1Matches(CFileList*& pFiles, CLibraryFile* pFirst, const CShareazaFile* pFilter, bool bSharedOnly, bool bAvailableOnly, int32_t nMaximum)
 	{
 		const Hashes::Sha1Hash& oFilterHash = pFilter->m_oSHA1;
 		for ( CLibraryFile* pFile = pFirst ; pFile ; pFile = pFile->m_pNextSHA1 )
@@ -166,7 +166,7 @@ namespace
 		}
 		return false;
 	}
-	bool AppendED2KMatches(CFileList*& pFiles, CLibraryFile* pFirst, const CShareazaFile* pFilter, BOOL bSharedOnly, BOOL bAvailableOnly, int32_t nMaximum)
+	bool AppendED2KMatches(CFileList*& pFiles, CLibraryFile* pFirst, const CShareazaFile* pFilter, bool bSharedOnly, bool bAvailableOnly, int32_t nMaximum)
 	{
 		const Hashes::Ed2kHash& oFilterHash = pFilter->m_oED2K;
 		for ( CLibraryFile* pFile = pFirst ; pFile ; pFile = pFile->m_pNextED2K )
@@ -178,7 +178,7 @@ namespace
 		}
 		return false;
 	}
-	bool AppendTigerMatches(CFileList*& pFiles, CLibraryFile* pFirst, const CShareazaFile* pFilter, BOOL bSharedOnly, BOOL bAvailableOnly, int32_t nMaximum)
+	bool AppendTigerMatches(CFileList*& pFiles, CLibraryFile* pFirst, const CShareazaFile* pFilter, bool bSharedOnly, bool bAvailableOnly, int32_t nMaximum)
 	{
 		const Hashes::TigerHash& oFilterHash = pFilter->m_oTiger;
 		for ( CLibraryFile* pFile = pFirst ; pFile ; pFile = pFile->m_pNextTiger )
@@ -190,7 +190,7 @@ namespace
 		}
 		return false;
 	}
-	bool AppendMD5Matches(CFileList*& pFiles, CLibraryFile* pFirst, const CShareazaFile* pFilter, BOOL bSharedOnly, BOOL bAvailableOnly, int32_t nMaximum)
+	bool AppendMD5Matches(CFileList*& pFiles, CLibraryFile* pFirst, const CShareazaFile* pFilter, bool bSharedOnly, bool bAvailableOnly, int32_t nMaximum)
 	{
 		const Hashes::Md5Hash& oFilterHash = pFilter->m_oMD5;
 		for ( CLibraryFile* pFile = pFirst ; pFile ; pFile = pFile->m_pNextMD5 )
@@ -202,7 +202,7 @@ namespace
 		}
 		return false;
 	}
-	bool AppendBTHMatches(CFileList*& pFiles, CLibraryFile* pFirst, const CShareazaFile* pFilter, BOOL bSharedOnly, BOOL bAvailableOnly, int32_t nMaximum)
+	bool AppendBTHMatches(CFileList*& pFiles, CLibraryFile* pFirst, const CShareazaFile* pFilter, bool bSharedOnly, bool bAvailableOnly, int32_t nMaximum)
 	{
 		const Hashes::BtHash& oFilterHash = pFilter->m_oBTH;
 		for ( CLibraryFile* pFile = pFirst ; pFile ; pFile = pFile->m_pNextBTH )
@@ -216,11 +216,11 @@ namespace
 	}
 }
 
-CFileList* CLibraryMaps::LookupFilesByHash(const CShareazaFile* pFilter, BOOL bSharedOnly, BOOL bAvailableOnly, int32_t nMaximum) const
+CFileList* CLibraryMaps::LookupFilesByHash(const CShareazaFile* pFilter, bool bSharedOnly, bool bAvailableOnly, int32_t nMaximum) const
 {
 	std::lock_guard< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 
-	CFileList* pFiles = NULL;
+	CFileList* pFiles = nullptr;
 
 	if ( pFilter->m_oSHA1 )
 		AppendSHA1Matches( pFiles, m_pSHA1Map[ FileIndex( &pFilter->m_oSHA1[ 0 ] ) ],
@@ -250,9 +250,9 @@ CFileList* CLibraryMaps::LookupFilesByHash(const CShareazaFile* pFilter, BOOL bS
 //////////////////////////////////////////////////////////////////////
 // CLibraryMaps lookup file by individual hash types
 
-CLibraryFile* CLibraryMaps::LookupFileBySHA1(const Hashes::Sha1Hash& oSHA1, BOOL bSharedOnly, BOOL bAvailableOnly) const
+CLibraryFile* CLibraryMaps::LookupFileBySHA1(const Hashes::Sha1Hash& oSHA1, bool bSharedOnly, bool bAvailableOnly) const
 {
-	if ( !oSHA1 ) return NULL;
+	if ( !oSHA1 ) return nullptr;
 
 	std::lock_guard< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 
@@ -267,12 +267,12 @@ CLibraryFile* CLibraryMaps::LookupFileBySHA1(const Hashes::Sha1Hash& oSHA1, BOOL
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
-CLibraryFile* CLibraryMaps::LookupFileByTiger(const Hashes::TigerHash& oTiger, BOOL bSharedOnly, BOOL bAvailableOnly) const
+CLibraryFile* CLibraryMaps::LookupFileByTiger(const Hashes::TigerHash& oTiger, bool bSharedOnly, bool bAvailableOnly) const
 {
-	if ( !oTiger ) return NULL;
+	if ( !oTiger ) return nullptr;
 
 	std::lock_guard< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 
@@ -287,12 +287,12 @@ CLibraryFile* CLibraryMaps::LookupFileByTiger(const Hashes::TigerHash& oTiger, B
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
-CLibraryFile* CLibraryMaps::LookupFileByED2K(const Hashes::Ed2kHash& oED2K, BOOL bSharedOnly, BOOL bAvailableOnly) const
+CLibraryFile* CLibraryMaps::LookupFileByED2K(const Hashes::Ed2kHash& oED2K, bool bSharedOnly, bool bAvailableOnly) const
 {
-	if ( !oED2K ) return NULL;
+	if ( !oED2K ) return nullptr;
 
 	std::lock_guard< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 
@@ -307,12 +307,12 @@ CLibraryFile* CLibraryMaps::LookupFileByED2K(const Hashes::Ed2kHash& oED2K, BOOL
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
-CLibraryFile* CLibraryMaps::LookupFileByBTH(const Hashes::BtHash& oBTH, BOOL bSharedOnly, BOOL bAvailableOnly) const
+CLibraryFile* CLibraryMaps::LookupFileByBTH(const Hashes::BtHash& oBTH, bool bSharedOnly, bool bAvailableOnly) const
 {
-	if ( !oBTH ) return NULL;
+	if ( !oBTH ) return nullptr;
 
 	std::lock_guard< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 
@@ -327,12 +327,12 @@ CLibraryFile* CLibraryMaps::LookupFileByBTH(const Hashes::BtHash& oBTH, BOOL bSh
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
-CLibraryFile* CLibraryMaps::LookupFileByMD5(const Hashes::Md5Hash& oMD5, BOOL bSharedOnly, BOOL bAvailableOnly) const
+CLibraryFile* CLibraryMaps::LookupFileByMD5(const Hashes::Md5Hash& oMD5, bool bSharedOnly, bool bAvailableOnly) const
 {
-	if ( !oMD5 ) return NULL;
+	if ( !oMD5 ) return nullptr;
 
 	std::lock_guard< decltype(Library.m_pSection) > oLock( Library.m_pSection );
 
@@ -347,7 +347,7 @@ CLibraryFile* CLibraryMaps::LookupFileByMD5(const Hashes::Md5Hash& oMD5, BOOL bS
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -368,19 +368,27 @@ void CLibraryMaps::Clear()
 #ifdef _DEBUG
 	for ( const auto& entry : m_pPathMap )
 	{
-		TRACE ( L"m_pPathMap lost : %ls = 0x%08x\n", entry.first.c_str(), entry.second );
+		#ifndef NDEBUG
+		fprintf( stderr, "m_pPathMap lost : %ls = 0x%08x\n", entry.first.c_str(), entry.second );
+		#else
+		;
+		#endif
 	}
 	for ( const auto& entry : m_pNameMap )
 	{
-		TRACE( L"m_pNameMap lost : %ls = 0x%08x\n", entry.first.c_str(), entry.second );
+		#ifndef NDEBUG
+		fprintf( stderr, "m_pNameMap lost : %ls = 0x%08x\n", entry.first.c_str(), entry.second );
+		#else
+		;
+		#endif
 	}
 	for ( int32_t i = 0; i < FILE_HASH_SIZE; ++i )
 	{
-		assert( m_pSHA1Map[ i ] == NULL );
-		assert( m_pTigerMap[ i ] == NULL );
-		assert( m_pED2KMap[ i ] == NULL );
-		assert( m_pBTHMap[ i ] == NULL );
-		assert( m_pMD5Map[ i ] == NULL );
+		assert( m_pSHA1Map[ i ] == nullptr );
+		assert( m_pTigerMap[ i ] == nullptr );
+		assert( m_pED2KMap[ i ] == nullptr );
+		assert( m_pBTHMap[ i ] == nullptr );
+		assert( m_pMD5Map[ i ] == nullptr );
 	}
 #endif
 
@@ -410,7 +418,7 @@ uint32_t CLibraryMaps::AllocateIndex()
 
 void CLibraryMaps::OnFileAdd(CLibraryFile* pFile)
 {
-	BOOL bSkipStats = FALSE;
+	bool bSkipStats = false;
 	if ( pFile->m_nIndex )
 	{
 		if ( CLibraryFile* pOld = LookupFile( pFile->m_nIndex ) )
@@ -422,7 +430,7 @@ void CLibraryMaps::OnFileAdd(CLibraryFile* pFile)
 			}
 			else
 			{
-				bSkipStats = TRUE;
+				bSkipStats = true;
 			}
 		}
 		else
@@ -537,7 +545,7 @@ void CLibraryMaps::OnFileRemove(CLibraryFile* pFile)
 			pPrev = &pOther->m_pNextSHA1;
 		}
 
-		pFile->m_pNextSHA1 = NULL;
+		pFile->m_pNextSHA1 = nullptr;
 	}
 
 	if ( pFile->m_oTiger )
@@ -554,7 +562,7 @@ void CLibraryMaps::OnFileRemove(CLibraryFile* pFile)
 			pPrev = &pOther->m_pNextTiger;
 		}
 
-		pFile->m_pNextTiger = NULL;
+		pFile->m_pNextTiger = nullptr;
 	}
 
 	if ( pFile->m_oED2K )
@@ -571,7 +579,7 @@ void CLibraryMaps::OnFileRemove(CLibraryFile* pFile)
 			pPrev = &pOther->m_pNextED2K;
 		}
 
-		pFile->m_pNextED2K = NULL;
+		pFile->m_pNextED2K = nullptr;
 	}
 
 	if ( pFile->m_oBTH )
@@ -588,7 +596,7 @@ void CLibraryMaps::OnFileRemove(CLibraryFile* pFile)
 			pPrev = &pOther->m_pNextBTH;
 		}
 
-		pFile->m_pNextBTH = NULL;
+		pFile->m_pNextBTH = nullptr;
 	}
 
 	if ( pFile->m_oMD5 )
@@ -605,7 +613,7 @@ void CLibraryMaps::OnFileRemove(CLibraryFile* pFile)
 			pPrev = &pOther->m_pNextMD5;
 		}
 
-		pFile->m_pNextMD5 = NULL;
+		pFile->m_pNextMD5 = nullptr;
 	}
 }
 
@@ -614,7 +622,7 @@ void CLibraryMaps::OnFileRemove(CLibraryFile* pFile)
 
 void CLibraryMaps::CullDeletedFiles(CLibraryFile* pMatch)
 {
-	if ( CFileList* pList = LookupFilesByHash( pMatch, FALSE, FALSE, 0 ) )
+	if ( CFileList* pList = LookupFilesByHash( pMatch, false, false, 0 ) )
 	{
 		for ( CLibraryFile* pFile : *pList )
 		{
@@ -624,7 +632,7 @@ void CLibraryMaps::CullDeletedFiles(CLibraryFile* pMatch)
 				pMatch->AddMetadata( pFile );
 
 				// Delete ghost file
-				pFile->Delete( TRUE );
+				pFile->Delete( true );
 			}
 		}
 		delete pList;
@@ -636,7 +644,7 @@ void CLibraryMaps::CullDeletedFiles(CLibraryFile* pMatch)
 
 CFileList* CLibraryMaps::Browse(int32_t nMaximum) const
 {
-	CFileList* pHits = NULL;
+	CFileList* pHits = nullptr;
 	for ( const auto& entry : m_pIndexMap )
 	{
 		CLibraryFile* pFile = entry.second;
@@ -655,8 +663,8 @@ CFileList* CLibraryMaps::Browse(int32_t nMaximum) const
 
 CFileList* CLibraryMaps::WhatsNew(const CQuerySearch* pSearch, int32_t nMaximum) const
 {
-	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
-	CFileList* pHits = NULL;
+	uint32_t tNow = static_cast< uint32_t >( time( nullptr ) );
+	CFileList* pHits = nullptr;
 	for ( const auto& entry : m_pIndexMap )
 	{
 		CLibraryFile* pFile = entry.second;
@@ -702,14 +710,14 @@ void CLibraryMaps::ToXML(tinyxml2::XMLElement* pRoot)
 
 bool CLibraryMaps::FromXML(const tinyxml2::XMLElement* pRoot)
 {
-	if ( pRoot == NULL )
+	if ( pRoot == nullptr )
 		return false;
 
 	for ( const tinyxml2::XMLElement* pDeleted = pRoot->FirstChildElement( "deleted" ) ; pDeleted ; pDeleted = pDeleted->NextSiblingElement( "deleted" ) )
 	{
 		for ( const tinyxml2::XMLElement* pFileElem = pDeleted->FirstChildElement( "file" ) ; pFileElem ; pFileElem = pFileElem->NextSiblingElement( "file" ) )
 		{
-			CLibraryFile* pFile = new CLibraryFile( NULL );
+			CLibraryFile* pFile = new CLibraryFile( nullptr );
 			if ( ! pFile->FromXML( pFileElem ) )
 			{
 				delete pFile;
@@ -720,11 +728,15 @@ bool CLibraryMaps::FromXML(const tinyxml2::XMLElement* pRoot)
 			if ( ! pRealFile )
 			{
 				Library.AddFile( pFile );
-				pFile = NULL;	// Ownership transferred to the library
+				pFile = nullptr;	// Ownership transferred to the library
 			}
 			else
 			{
-				TRACE( "Ignored ghost file \"%s\" (%llu bytes) due real file \"%s\" (%llu bytes)\n", AnsiEncode(pFile->m_sName.c_str()).c_str(), (unsigned long long)pFile->m_nSize, AnsiEncode(pRealFile->m_sName.c_str()).c_str(), (unsigned long long)pRealFile->m_nSize );
+				#ifndef NDEBUG
+				fprintf( stderr, "Ignored ghost file \"%s\" (%llu bytes) due real file \"%s\" (%llu bytes)\n", AnsiEncode(pFile->m_sName.c_str()).c_str(), (unsigned long long)pFile->m_nSize, AnsiEncode(pRealFile->m_sName.c_str()).c_str(), (unsigned long long)pRealFile->m_nSize );
+				#else
+				;
+				#endif
 				delete pFile;
 			}
 		}

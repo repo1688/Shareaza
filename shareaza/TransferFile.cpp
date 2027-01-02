@@ -23,16 +23,16 @@ CTransferFiles::~CTransferFiles()
 //////////////////////////////////////////////////////////////////////
 // CTransferFiles open a file
 
-CTransferFile* CTransferFiles::Open(const wchar_t* pszFile, BOOL bWrite)
+CTransferFile* CTransferFiles::Open(const wchar_t* pszFile, bool bWrite)
 {
 	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 
 	auto it = m_pMap.find( pszFile );
-	CTransferFile* pFile = ( it != m_pMap.end() ) ? it->second : NULL;
+	CTransferFile* pFile = ( it != m_pMap.end() ) ? it->second : nullptr;
 	if ( pFile )
 	{
 		if ( bWrite && ! pFile->EnsureWrite() )
-			return NULL;
+			return nullptr;
 
 		pFile->AddRef();
 	}
@@ -44,12 +44,16 @@ CTransferFile* CTransferFiles::Open(const wchar_t* pszFile, BOOL bWrite)
 			const int nError = uv_translate_sys_error( errno );
 			pFile->Release();
 			errno = -nError;
-			return NULL;
+			return nullptr;
 		}
 
 		m_pMap[  pFile->m_sPath ] =  pFile ;
 
-		TRACE( "Transfer Files : Opened \"%s\" [%s]\n", AnsiEncode(pszFile).c_str(), ( bWrite ? "write" : "read" ) );
+		#ifndef NDEBUG
+		fprintf( stderr, "Transfer Files : Opened \"%s\" [%s]\n", AnsiEncode(pszFile).c_str(), ( bWrite ? "write" : "read" ) );
+		#else
+		;
+		#endif
 	}
 
 	return pFile;
@@ -64,7 +68,7 @@ void CTransferFiles::CommitDeferred()
 
 	for ( CTransferFile* pFile : m_pDeferred )
 	{
-		pFile->DeferredWrite( TRUE );
+		pFile->DeferredWrite( true );
 	}
 
 	m_pDeferred.clear();
@@ -88,7 +92,11 @@ void CTransferFiles::Remove(CTransferFile* pFile)
 {
 	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 
-	TRACE( "Transfer Files : Closed \"%s\"\n", AnsiEncode(pFile->m_sPath.c_str()).c_str() );
+	#ifndef NDEBUG
+	fprintf( stderr, "Transfer Files : Closed \"%s\"\n", AnsiEncode(pFile->m_sPath.c_str()).c_str() );
+	#else
+	;
+	#endif
 
 	m_pMap.erase( pFile->m_sPath );
 
@@ -102,8 +110,8 @@ void CTransferFiles::Remove(CTransferFile* pFile)
 CTransferFile::CTransferFile(const wchar_t* pszPath) :
 	m_sPath( pszPath )
 ,	m_hFile( -1 )
-,	m_bExists( FALSE )
-,	m_bWrite( FALSE )
+,	m_bExists( false )
+,	m_bWrite( false )
 ,	m_nRefCount( 1 )
 ,	m_nDeferred( 0 )
 {
@@ -146,7 +154,7 @@ uint32_t CTransferFile::Release()
 //////////////////////////////////////////////////////////////////////
 // CTransferFile handle
 
-uv_file CTransferFile::GetHandle(BOOL bWrite)
+uv_file CTransferFile::GetHandle(bool bWrite)
 {
 	std::unique_lock< decltype(TransferFiles.m_pSection) > pLock( TransferFiles.m_pSection );
 
@@ -159,15 +167,15 @@ uv_file CTransferFile::GetHandle(BOOL bWrite)
 //////////////////////////////////////////////////////////////////////
 // CTransferFile open
 
-BOOL CTransferFile::Open(BOOL bWrite)
+bool CTransferFile::Open(bool bWrite)
 {
-	if ( m_hFile != -1 ) return FALSE;
+	if ( m_hFile != -1 ) return false;
 
 	m_bExists = RazaPathFileExists( m_sPath.c_str() );
 	if ( IsFolder() )
 	{
 		m_bWrite = bWrite;
-		return TRUE;
+		return true;
 	}
 
 	const int nFlags = bWrite
@@ -177,21 +185,21 @@ BOOL CTransferFile::Open(BOOL bWrite)
 	if ( m_hFile != -1 )
 	{
 		m_bWrite = bWrite;
-		return TRUE;
+		return true;
 	}
 
-	return FALSE;
+	return false;
 }
 
-QWORD CTransferFile::GetSize() const
+uint64_t CTransferFile::GetSize() const
 {
 	if ( IsFolder() ) return 0;
 	int64_t nSize;
 	{ uv_fs_t oFs112 = {}; const int nRes112 = uv_fs_fstat( nullptr, &oFs112, m_hFile, nullptr ); nSize = nRes112 < 0 ? -1 : static_cast< int64_t >( oFs112.statbuf.st_size ); uv_fs_req_cleanup( &oFs112 ); }
-	return nSize < 0 ? SIZE_UNKNOWN : static_cast< QWORD >( nSize );
+	return nSize < 0 ? SIZE_UNKNOWN : static_cast< uint64_t >( nSize );
 }
 
-void CTransferFile::ExtendSize(QWORD nSize)
+void CTransferFile::ExtendSize(uint64_t nSize)
 {
 	if ( m_hFile == -1 || nSize <= GetSize() )
 		return;
@@ -201,10 +209,10 @@ void CTransferFile::ExtendSize(QWORD nSize)
 //////////////////////////////////////////////////////////////////////
 // CTransferFile write access management
 
-BOOL CTransferFile::EnsureWrite()
+bool CTransferFile::EnsureWrite()
 {
-	if ( m_hFile == -1 && ! IsFolder() ) return FALSE;
-	if ( m_bWrite ) return TRUE;
+	if ( m_hFile == -1 && ! IsFolder() ) return false;
+	if ( m_bWrite ) return true;
 
 	if ( m_hFile != -1 )
 	{
@@ -212,20 +220,20 @@ BOOL CTransferFile::EnsureWrite()
 		m_hFile = -1;
 	}
 
-	if ( Open( TRUE ) )
-		return TRUE;
+	if ( Open( true ) )
+		return true;
 
 	const int nError = uv_translate_sys_error( errno );
-	Open( FALSE );
+	Open( false );
 	errno = -nError;
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CTransferFile read
 
-BOOL CTransferFile::Read(QWORD nOffset, LPVOID pBuffer, QWORD nBuffer, QWORD* pnRead)
+bool CTransferFile::Read(uint64_t nOffset, void * pBuffer, uint64_t nBuffer, uint64_t* pnRead)
 {
 	std::unique_lock< decltype(TransferFiles.m_pSection) > pLock( TransferFiles.m_pSection );
 
@@ -235,10 +243,10 @@ BOOL CTransferFile::Read(QWORD nOffset, LPVOID pBuffer, QWORD nBuffer, QWORD* pn
 
 	int64_t nResult;
 	{ uv_fs_t oFsM11 = {}; uv_buf_t oBufM11 = uv_buf_init( reinterpret_cast< char* >( pBuffer ), static_cast< unsigned int >( nBuffer ) ); nResult = ( m_hFile < 0 || nBuffer == 0 ) ? -1 : uv_fs_read( nullptr, &oFsM11, m_hFile, &oBufM11, 1, static_cast< int64_t >( nOffset ), nullptr ); uv_fs_req_cleanup( &oFsM11 ); }
-	if ( nResult < 0 ) return FALSE;
-	*pnRead = static_cast< QWORD >( nResult );
+	if ( nResult < 0 ) return false;
+	*pnRead = static_cast< uint64_t >( nResult );
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -246,20 +254,20 @@ BOOL CTransferFile::Read(QWORD nOffset, LPVOID pBuffer, QWORD nBuffer, QWORD* pn
 
 #define DEFERRED_THRESHOLD		(20*1024*1024)
 
-BOOL CTransferFile::Write(QWORD nOffset, LPCVOID pBuffer, QWORD nBuffer, QWORD* pnWritten)
+bool CTransferFile::Write(uint64_t nOffset, const void * pBuffer, uint64_t nBuffer, uint64_t* pnWritten)
 {
 	std::unique_lock< decltype(TransferFiles.m_pSection) > pLock( TransferFiles.m_pSection );
 
 	*pnWritten = 0;
 	if ( m_hFile == -1 ) return IsFolder();
-	if ( ! m_bWrite ) return FALSE;
+	if ( ! m_bWrite ) return false;
 
 	if ( nOffset > DEFERRED_THRESHOLD )
 	{
 		int64_t nCurrent;
 		{ uv_fs_t oFs115 = {}; const int nRes115 = uv_fs_fstat( nullptr, &oFs115, m_hFile, nullptr ); nCurrent = nRes115 < 0 ? -1 : static_cast< int64_t >( oFs115.statbuf.st_size ); uv_fs_req_cleanup( &oFs115 ); }
-		if ( nCurrent < 0 ) return FALSE;
-		const QWORD nSize = static_cast< QWORD >( nCurrent );
+		if ( nCurrent < 0 ) return false;
+		const uint64_t nSize = static_cast< uint64_t >( nCurrent );
 
 		if ( nOffset > nSize && nOffset - nSize > DEFERRED_THRESHOLD )
 		{
@@ -275,22 +283,22 @@ BOOL CTransferFile::Write(QWORD nOffset, LPCVOID pBuffer, QWORD nBuffer, QWORD* 
 			std::memcpy( pWrite->m_pBuffer, pBuffer, (uint32_t)nBuffer );
 			*pnWritten = nBuffer;
 
-			return TRUE;
+			return true;
 		}
 	}
 
 	int64_t nResult;
 	{ uv_fs_t oFsM12 = {}; uv_buf_t oBufM12 = uv_buf_init( const_cast< char* >( static_cast< const char* >( pBuffer ) ), static_cast< unsigned int >( nBuffer ) ); nResult = ( m_hFile < 0 || nBuffer == 0 ) ? -1 : uv_fs_write( nullptr, &oFsM12, m_hFile, &oBufM12, 1, static_cast< int64_t >( nOffset ), nullptr ); uv_fs_req_cleanup( &oFsM12 ); }
-	if ( nResult < 0 ) return FALSE;
-	*pnWritten = static_cast< QWORD >( nResult );
+	if ( nResult < 0 ) return false;
+	*pnWritten = static_cast< uint64_t >( nResult );
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CTransferFile deferred writes
 
-void CTransferFile::DeferredWrite(BOOL /*bOffline*/)
+void CTransferFile::DeferredWrite(bool /*bOffline*/)
 {
 	if ( m_nDeferred == 0 ) return;
 	if ( m_hFile == -1 ) return;

@@ -87,20 +87,20 @@ const wchar_t* StrNIStr(const wchar_t* pszString, const wchar_t* pszSubString, s
 bool atoin(const char* pszString, size_t nLen, int64_t& nNum);
 
 // Split string using delimiter to string vector
-void Split(const std::wstring& strSource, wchar_t cDelimiter, std::vector<std::wstring>& pAddIt, BOOL bAddFirstEmpty = FALSE);
+void Split(const std::wstring& strSource, wchar_t cDelimiter, std::vector<std::wstring>& pAddIt, bool bAddFirstEmpty = false);
 
 // StartsWith("hello world", "hello") is true
-BOOL StartsWith(const std::wstring& sInput, const wchar_t* pszText, size_t nLen);
-inline BOOL StartsWith(const std::wstring& sInput, const wchar_t* pszText) { return StartsWith( sInput, pszText, wcslen( pszText ) ); }
+bool StartsWith(const std::wstring& sInput, const wchar_t* pszText, size_t nLen);
+inline bool StartsWith(const std::wstring& sInput, const wchar_t* pszText) { return StartsWith( sInput, pszText, wcslen( pszText ) ); }
 
 // Load all text from file (Unicode-compatible)
 std::wstring LoadFile(const wchar_t* pszPath);
 
 // Replaces a substring with another (case-insensitive)
-BOOL ReplaceNoCase(std::wstring& sInStr, const wchar_t* pszOldStr, const wchar_t* pszNewStr);
+bool ReplaceNoCase(std::wstring& sInStr, const wchar_t* pszOldStr, const wchar_t* pszNewStr);
 
-BOOL IPv6FromString(std::wstring sIPv6, sockaddr_in6* pAddress);
-BOOL IPv6FromString(std::wstring sIPv6, in6_addr* pAddress);
+bool IPv6FromString(std::wstring sIPv6, sockaddr_in6* pAddress);
+bool IPv6FromString(std::wstring sIPv6, in6_addr* pAddress);
 
 std::wstring IPv4Or6ToString(in_addr* pIPv4, in6_addr* pIPv6);
 

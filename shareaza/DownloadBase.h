@@ -27,13 +27,13 @@ public:
 	void			ToXML(tinyxml2::XMLElement* pNode);
 	bool			FromXML(const tinyxml2::XMLElement* pNode);
 
-	virtual BOOL	SubmitData(QWORD nOffset, uint8_t* pData, QWORD nLength) = 0;
+	virtual bool	SubmitData(uint64_t nOffset, uint8_t* pData, uint64_t nLength) = 0;
 
 	// Set download new (and safe) name
 	virtual bool	Rename(const std::wstring& strName) = 0;
 
 	// Set download new size
-	virtual bool	Resize(QWORD nNewSize) = 0;
+	virtual bool	Resize(uint64_t nNewSize) = 0;
 
 	// Return currently running task
 	virtual dtask	GetTaskType() const = 0;
@@ -58,7 +58,7 @@ public:
 	virtual void	OnMoved() = 0;
 
 	// File was hashed and verified in the Library
-	virtual BOOL	OnVerify(const CLibraryFile* pFile, TRISTATE bVerified) = 0;
+	virtual bool	OnVerify(const CLibraryFile* pFile, TRISTATE bVerified) = 0;
 
 protected:
 	int32_t				m_nCookie;

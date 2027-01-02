@@ -17,14 +17,14 @@ public:
 
 	mutable std::recursive_timed_mutex	m_pSection;
 
-	BOOL		IsConnectedTo(const in_addr* pAddress) const;
-	BOOL		IsConnectedTo(const in6_addr* pAddress) const;
-	BOOL		StartThread();
+	bool		IsConnectedTo(const in_addr* pAddress) const;
+	bool		IsConnectedTo(const in6_addr* pAddress) const;
+	bool		StartThread();
 	void		StopThread();
 	void		Add(CTransfer* pTransfer);
 	void		Remove(CTransfer* pTransfer);
 
-	INT_PTR		GetActiveCount() const;
+	intptr_t		GetActiveCount() const;
 
 private:
 	std::list< CTransfer* >	m_pList;
@@ -39,7 +39,7 @@ private:
 	uint64_t				m_nGen;
 	uint64_t				m_nLoopGen;
 
-	void		StartPoll(CTransfer* pTransfer, SOCKET hSocket, uint64_t nGen);
+	void		StartPoll(CTransfer* pTransfer, uv_os_sock_t hSocket, uint64_t nGen);
 	void		StopPoll(CTransfer* pTransfer, uint64_t nGen);
 public:
 	void		WakeupWriter(CTransfer* pTransfer);

@@ -28,27 +28,27 @@ private:
 	uint32_t		m_nVerifyCookie;
 	int32_t			m_nVerifyHash;
 	uint32_t		m_nVerifyBlock;
-	QWORD		m_nVerifyOffset;
-	QWORD		m_nVerifyLength;
+	uint64_t		m_nVerifyOffset;
+	uint64_t		m_nVerifyLength;
 
 	mutable std::recursive_timed_mutex			m_pTigerSection;
 
-	mutable QWORD				m_nWFLCookie;		// Wanted fragment list cookie
+	mutable uint64_t				m_nWFLCookie;		// Wanted fragment list cookie
 	mutable Fragments::List		m_oWFLCache;		// Wanted fragment list cache
 
 // Operations
 public:
-	BOOL		NeedTigerTree() const;
-	BOOL		SetTigerTree(uint8_t* pTiger, uint32_t nTiger, BOOL bLevel1 = FALSE);
+	bool		NeedTigerTree() const;
+	bool		SetTigerTree(uint8_t* pTiger, uint32_t nTiger, bool bLevel1 = false);
 	const CTigerTree* GetTigerTree() const;
-	BOOL		NeedHashset() const;
-	BOOL		SetHashset(uint8_t* pSource, uint32_t nSource);
+	bool		NeedHashset() const;
+	bool		SetHashset(uint8_t* pSource, uint32_t nSource);
 	const CED2K* GetHashset() const;
 
 	void		FindZerosRangesHashset();
 	void		FindZerosRangesTreeTiger();
 
-	bool		RunMergeFile(const wchar_t* szFilename, BOOL bMergeValidation, const Fragments::List& oMissedGaps, CDownloadTask* pTask);
+	bool		RunMergeFile(const wchar_t* szFilename, bool bMergeValidation, const Fragments::List& oMissedGaps, CDownloadTask* pTask);
 	void		ResetVerification();
 	void		ClearVerification();
 	void		RunValidation();
@@ -58,22 +58,22 @@ public:
 	Fragments::List GetWantedFragmentList() const;
 
 	// Check range against fragments list got from GetWantedFragmentList() call
-	BOOL		AreRangesUseful(const Fragments::List& oAvailable) const;
-	BOOL		IsRangeUseful(QWORD nOffset, QWORD nLength) const;
+	bool		AreRangesUseful(const Fragments::List& oAvailable) const;
+	bool		IsRangeUseful(uint64_t nOffset, uint64_t nLength) const;
 
 	// Like IsRangeUseful() but take the amount of useful ranges
 	// relative to the amount of garbage and source speed into account
-	BOOL		IsRangeUsefulEnough(CDownloadTransfer* pTransfer, QWORD nOffset, QWORD nLength) const;
+	bool		IsRangeUsefulEnough(CDownloadTransfer* pTransfer, uint64_t nOffset, uint64_t nLength) const;
 
 	// Select a fragment for a transfer
-	BOOL		GetFragment(CDownloadTransfer* pTransfer);
+	bool		GetFragment(CDownloadTransfer* pTransfer);
 
-	inline BOOL IsTigerSet() const{
-		return m_pTigerBlock != NULL && m_nTigerBlock > 0;
+	inline bool IsTigerSet() const{
+		return m_pTigerBlock != nullptr && m_nTigerBlock > 0;
 	}
 
-	inline BOOL IsHashsetSet() const{
-		return m_pHashsetBlock != NULL && m_nHashsetBlock > 0;
+	inline bool IsHashsetSet() const{
+		return m_pHashsetBlock != nullptr && m_nHashsetBlock > 0;
 	}
 
 protected:
@@ -84,10 +84,10 @@ public:
 	bool			FromXML(const tinyxml2::XMLElement* pNode);
 
 private:
-	BOOL		FindNewValidationBlock(int32_t nHash);
+	bool		FindNewValidationBlock(int32_t nHash);
 	void		ContinueValidation();
 	void		FinishValidation();
-	void		SubtractHelper(Fragments::List& ppCorrupted, uint8_t* pBlock, QWORD nBlock, QWORD nSize);
+	void		SubtractHelper(Fragments::List& ppCorrupted, uint8_t* pBlock, uint64_t nBlock, uint64_t nSize);
 
 	// Get list of all fragments which must be downloaded
 	// but rounded to nearest smallest hash block (torrent, tiger or ed2k)

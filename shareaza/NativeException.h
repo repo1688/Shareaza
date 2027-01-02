@@ -13,7 +13,7 @@
 
 // 前置声明：CRazaFileException::ThrowOsError 内部调用
 [[noreturn]] inline void RazaThrowFileException( int32_t nCause,
-	LONG lOsError = -1, const wchar_t* lpszFileName = NULL );
+	int32_t lOsError = -1, const wchar_t* lpszFileName = nullptr );
 
 // ---------------------------------------------------------------------------
 // 异常基类：对应原 MFC CException 的通用异常（用户/内存异常）
@@ -56,8 +56,8 @@ public:
 		endOfFile
 	};
 
-	CRazaFileException( int32_t nCause = none, LONG lOsError = -1,
-		const wchar_t* lpszFileName = NULL )
+	CRazaFileException( int32_t nCause = none, int32_t lOsError = -1,
+		const wchar_t* lpszFileName = nullptr )
 		: CRazaException( "File exception" )
 		, m_cause( nCause )
 		, m_lOsError( lOsError )
@@ -66,7 +66,7 @@ public:
 	}
 
 	// Map the platform OS error through libuv into unified UV_* codes.
-	static int32_t OsErrorToException( LONG lOsErr )
+	static int32_t OsErrorToException( int32_t lOsErr )
 	{
 		switch ( -uv_translate_sys_error( static_cast<int>( lOsErr ) ) )
 		{
@@ -94,14 +94,14 @@ public:
 	}
 
 	// 与 MFC CFileException::ThrowOsError 一致：lOsError==0 时不抛出
-	static void ThrowOsError( LONG lOsError, const wchar_t* lpszFileName = NULL )
+	static void ThrowOsError( int32_t lOsError, const wchar_t* lpszFileName = nullptr )
 	{
 		if ( lOsError != 0 )
 			RazaThrowFileException( OsErrorToException( lOsError ), lOsError, lpszFileName );
 	}
 
 	int32_t         m_cause;
-	LONG            m_lOsError;
+	int32_t            m_lOsError;
 	std::wstring    m_strFileName;
 };
 
@@ -119,7 +119,7 @@ public:
 }
 
 [[noreturn]] inline void RazaThrowFileException( int32_t nCause,
-	LONG lOsError, const wchar_t* lpszFileName )
+	int32_t lOsError, const wchar_t* lpszFileName )
 {
 	throw CRazaFileException( nCause, lOsError, lpszFileName );
 }

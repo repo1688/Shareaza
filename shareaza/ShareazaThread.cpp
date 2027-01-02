@@ -34,15 +34,17 @@ static void RazaRemove(uint32_t nThreadID)
 	auto it = g_oThreadMap.find( nThreadID );
 	if ( it != g_oThreadMap.end() )
 	{
-		TRACE( L"Removing '%hs' thread (0x%x). Count: %d\n",
+		#ifndef NDEBUG
+		fprintf( stderr, "Removing '%hs' thread (0x%x). Count: %d\n",
 			( it->second->pszName ? it->second->pszName : "unnamed" ),
 			nThreadID, (int32_t)g_oThreadMap.size() );
+		#endif
 		g_oThreadMap.erase( it );
 	}
 }
 
-static UINT RazaThreadEntry(uint32_t nThreadID, RAZA_THREAD_PROC pfnProc,
-	LPVOID pContext, const char* pszName, std::shared_ptr< std::promise< void > > pDone)
+static uint32_t RazaThreadEntry(uint32_t nThreadID, RAZA_THREAD_PROC pfnProc,
+	void * pContext, const char* pszName, std::shared_ptr< std::promise< void > > pDone)
 {
 	{
 		std::lock_guard< std::mutex > oLock( g_oThreadMapSection );
@@ -51,7 +53,7 @@ static UINT RazaThreadEntry(uint32_t nThreadID, RAZA_THREAD_PROC pfnProc,
 			it->second->nStdID = std::this_thread::get_id();
 	}
 
-	UINT ret = 0;
+	uint32_t ret = 0;
 	try
 	{
 		ret = pfnProc( pContext );
@@ -77,8 +79,8 @@ static UINT RazaThreadEntry(uint32_t nThreadID, RAZA_THREAD_PROC pfnProc,
 	return ret;
 }
 
-uint32_t RazaBeginThread(const char* pszName, RAZA_THREAD_PROC pfnThreadProc, LPVOID pParam,
-	int32_t nPriority, UINT nStackSize, uint32_t dwCreateFlags, void* lpSecurityAttrs, uint32_t* pnThreadID)
+uint32_t RazaBeginThread(const char* pszName, RAZA_THREAD_PROC pfnThreadProc, void * pParam,
+	int32_t nPriority, uint32_t nStackSize, uint32_t dwCreateFlags, void* lpSecurityAttrs, uint32_t* pnThreadID)
 {
 	(void)nPriority;
 	(void)nStackSize;
@@ -102,8 +104,10 @@ uint32_t RazaBeginThread(const char* pszName, RAZA_THREAD_PROC pfnThreadProc, LP
 	if ( pnThreadID )
 		*pnThreadID = nThreadID;
 
-	TRACE( L"Creating '%hs' thread (0x%x). Count: %d\n",
+	#ifndef NDEBUG
+	fprintf( stderr, "Creating '%hs' thread (0x%x). Count: %d\n",
 		( pszName ? pszName : "unnamed" ), nThreadID, (int32_t)g_oThreadMap.size() );
+	#endif
 	return nThreadID;
 }
 
@@ -179,8 +183,10 @@ void RazaCloseThread(uint32_t nThreadID, uint32_t dwTimeout)
 
 	// 超时后不强杀线程：离开锁并 detach，让线程随进程退出自行结束，
 	// 避免在持有全局 std::mutex 时中断导致后续清理阶段死锁。
-	TRACE( L"WARNING: Thread (0x%x) did not exit within %u ms; leaving it to process exit.\n",
+	#ifndef NDEBUG
+	fprintf( stderr, "WARNING: Thread (0x%x) did not exit within %u ms; leaving it to process exit.\n",
 		nThreadID, dwTimeout );
+	#endif
 	if ( pRec->oThread.joinable() )
 		pRec->oThread.detach();
 }

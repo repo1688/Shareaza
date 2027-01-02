@@ -45,25 +45,25 @@ const wchar_t* const RT_XSL = L"XSL";
 
 /////////////////////////////////////////////////////////////////////////////
 // Headless URL handling / AddDownload API (definitions near the end of this file)
-static BOOL AddParsedDownload(CShareazaURL* pURL, const wchar_t* pszDestDir);
-static BOOL AddDownloadString(const std::wstring& strURL, const std::wstring& strDestDir);
+static bool AddParsedDownload(CShareazaURL* pURL, const wchar_t* pszDestDir);
+static bool AddDownloadString(const std::wstring& strURL, const std::wstring& strDestDir);
 
 /////////////////////////////////////////////////////////////////////////////
 // CRazaCommandLineInfo（MFC CCommandLineInfo 的最小等价实现，语义见 Shareaza.h）
 
 CRazaCommandLineInfo::CRazaCommandLineInfo()
-	: m_bShowSplash		( TRUE )
-	, m_bRunEmbedded	( FALSE )
-	, m_bRunAutomated	( FALSE )
+	: m_bShowSplash		( true )
+	, m_bRunEmbedded	( false )
+	, m_bRunAutomated	( false )
 {
 	m_nShellCommand = FileNew;
 }
 
-void CRazaCommandLineInfo::ParseParam(const wchar_t* pszParam, BOOL bFlag, BOOL bLast)
+void CRazaCommandLineInfo::ParseParam(const wchar_t* pszParam, bool bFlag, bool bLast)
 {
 	// MFC 的 CCommandLineInfo::ParseParam(NULL, FALSE, TRUE) 只触发 ParseLast，
 	// 不会把 NULL 当作 C 字符串使用；这里必须保留该契约。
-	if ( pszParam == NULL )
+	if ( pszParam == nullptr )
 	{
 		ParseLast( bLast );
 		return;
@@ -101,13 +101,13 @@ void CRazaCommandLineInfo::ParseParamFlag(const char* pszParam)
 		m_nShellCommand = FileDDE;
 	else if ( RazaStrICmp( pszParam, "Embedding" ) == 0 )
 	{
-		m_bRunEmbedded = TRUE;
-		m_bShowSplash = FALSE;
+		m_bRunEmbedded = true;
+		m_bShowSplash = false;
 	}
 	else if ( RazaStrICmp( pszParam, "Automation" ) == 0 )
 	{
-		m_bRunAutomated = TRUE;
-		m_bShowSplash = FALSE;
+		m_bRunAutomated = true;
+		m_bShowSplash = false;
 	}
 }
 
@@ -123,7 +123,7 @@ void CRazaCommandLineInfo::ParseParamNotFlag(const wchar_t* pszParam)
 		m_strPortName = pszParam;
 }
 
-void CRazaCommandLineInfo::ParseLast(BOOL bLast)
+void CRazaCommandLineInfo::ParseLast(bool bLast)
 {
 	if ( bLast )
 	{
@@ -137,20 +137,20 @@ void CRazaCommandLineInfo::ParseLast(BOOL bLast)
 // CShareazaCommandLineInfo
 
 CShareazaCommandLineInfo::CShareazaCommandLineInfo()
-	: m_bNoSplash		( FALSE )
-	, m_bHelp			( FALSE )
-	, m_bWait			( FALSE )
-	, m_bHashing		( FALSE )
+	: m_bNoSplash		( false )
+	, m_bHelp			( false )
+	, m_bWait			( false )
+	, m_bHashing		( false )
 {
 }
 
-void CShareazaCommandLineInfo::ParseParam(const wchar_t* pszParam, BOOL bFlag, BOOL bLast)
+void CShareazaCommandLineInfo::ParseParam(const wchar_t* pszParam, bool bFlag, bool bLast)
 {
 	if ( bFlag )
 	{
 		if ( ! RazaStrICmp( pszParam, L"tray" ) || ! RazaStrICmp( pszParam, L"nosplash" ) )
 		{
-			m_bNoSplash = TRUE;
+			m_bNoSplash = true;
 			return;
 		}
 		else if ( ! RazaStrICmp( pszParam, L"nowarn" ) )
@@ -159,7 +159,7 @@ void CShareazaCommandLineInfo::ParseParam(const wchar_t* pszParam, BOOL bFlag, B
 		}
 		else if ( ! RazaStrICmp( pszParam, L"?" ) )
 		{
-			m_bHelp = TRUE;
+			m_bHelp = true;
 			return;
 		}
 		else if ( ! RazaStrNICmp( pszParam, L"task", 4 ) )
@@ -169,13 +169,13 @@ void CShareazaCommandLineInfo::ParseParam(const wchar_t* pszParam, BOOL bFlag, B
 		}
 		else if ( ! RazaStrICmp( pszParam, L"wait" ) )
 		{
-			m_bWait = TRUE;
+			m_bWait = true;
 			return;
 		}
 		else if ( ! RazaStrICmp( pszParam, L"hash" ) ||
 				  ! RazaStrICmp( pszParam, L"starthash" ) )
 		{
-			m_bHashing = TRUE;
+			m_bHashing = true;
 			return;
 		}
 	}
@@ -189,7 +189,7 @@ void CShareazaCommandLineInfo::ParseParam(const wchar_t* pszParam, BOOL bFlag, B
 
 CShareazaApp		theApp;
 int32_t				g_nArgc = 0;
-wchar_t**			g_pArgv = NULL;
+wchar_t**			g_pArgv = nullptr;
 
 /////////////////////////////////////////////////////////////////////////////
 // CShareazaApp construction
@@ -224,7 +224,7 @@ CShareazaApp::~CShareazaApp()
 	}
 }
 
-BOOL CShareazaApp::InitInstance()
+bool CShareazaApp::InitInstance()
 {
 	// libuv 事件循环底座：供 DNS 解析、传输事件与定时器使用
 	UVLoop.Start();
@@ -239,14 +239,14 @@ BOOL CShareazaApp::InitInstance()
 	Settings.Load();			// Loads settings. Depends on InitResources().
 
 	if ( ! ParseCommandLine() )
-		return FALSE;
+		return false;
 
 	// MFC 移除 phase 0：MRU/Shell open 是 UI 功能，headless 不需要。
 
 	if ( m_cmdInfo.m_bHelp )
 	{
 		std::fputs( "Command-line options:\n\n-? : Display this help\n-nosplash : Suppress startup splash step\n-nowarn : Ignore alpha (daily builds) version warning\n-wait : Wait for other application instance exit\n-hash / -starthash : Start with library hashing\n-task<action> : Pass a scheduler task to the running instance\n", stderr );
-		return FALSE;
+		return false;
 	}
 
 	ShowStartupText();
@@ -261,7 +261,7 @@ BOOL CShareazaApp::InitInstance()
 		{
 			SplashAbort();
 			std::fputs( "Failed to initialize network sockets.\n", stderr );
-			return FALSE;
+			return false;
 		}
 	SplashStep( L"Database" );
 		PurgeDeletes();
@@ -270,7 +270,7 @@ BOOL CShareazaApp::InitInstance()
 		{
 			SplashAbort();
 			std::fputs( "Failed to load metadata schemas. Please reinstall application.\n", stderr );
-			return FALSE;
+			return false;
 		}
 		if ( ! Settings.Library.SafeExecute.size() )
 		{
@@ -284,7 +284,7 @@ BOOL CShareazaApp::InitInstance()
 				CSchema::uriCollection,
 				CSchema::uriImage,
 				CSchema::uriBitTorrent,
-				NULL
+				nullptr
 			};
 			for ( int32_t i = 0; szTypes[ i ]; ++ i )
 				if ( CSchemaPtr pSchema = SchemaCache.Get( szTypes[ i ] ) )
@@ -325,13 +325,13 @@ BOOL CShareazaApp::InitInstance()
 		if ( m_cmdInfo.m_sDestDir.empty() ||
 			 ! AddDownloadString( m_cmdInfo.m_strFileName.c_str(), m_cmdInfo.m_sDestDir.c_str() ) )
 		{
-			Open( m_cmdInfo.m_strFileName.c_str(), TRUE, FALSE );
+			Open( m_cmdInfo.m_strFileName.c_str(), true, false );
 		}
 	}
 
 	Settings.Save();
 
-	return TRUE;
+	return true;
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -361,7 +361,7 @@ int32_t CShareazaApp::ExitInstance()
 		Downloads.CloseTransfers();
 
 		SplashStep( L"Clearing Clients" );
-		Uploads.Clear( FALSE );
+		Uploads.Clear( false );
 		BTClients.Clear();
 		DCClients.Clear();
 		EDClients.Clear();
@@ -402,12 +402,12 @@ int32_t CShareazaApp::ExitInstance()
 	return 0;
 }
 
-BOOL CShareazaApp::ParseCommandLine()
+bool CShareazaApp::ParseCommandLine()
 {
 	// MFC 移除 phase 0：自己遍历命令行参数，代替 CWinApp::ParseCommandLine
 	// MFC 版只是遍历 argc/argv，对每个参数调 ParseParam——和我们一样。
 	// CWinApp::ParseCommandLine( m_cmdInfo );
-	m_cmdInfo.ParseParam( NULL, FALSE, TRUE );
+	m_cmdInfo.ParseParam( nullptr, false, true );
 
 	// 预扫描 -destdir/-dest <folder>：从参数序列中剥离，避免文件夹被当成文件名。
 	std::vector< int32_t > oArgs;
@@ -426,16 +426,16 @@ BOOL CShareazaApp::ParseCommandLine()
 	for ( size_t k = 0 ; k < oArgs.size() ; k++ )
 	{
 		const wchar_t* pszArg = g_pArgv[ oArgs[ k ] ];
-		const BOOL bFlag = ( pszArg[0] == L'-' || pszArg[0] == L'/' );
+		const bool bFlag = ( pszArg[0] == L'-' || pszArg[0] == L'/' );
 		// MFC 的 ParseParam 收到的是去掉前导 '-' 或 '/' 之后的参数名
 		m_cmdInfo.ParseParam( bFlag ? pszArg + 1 : pszArg, bFlag, ( k + 1 == oArgs.size() ) );
 	}
-	m_cmdInfo.ParseParam( NULL, FALSE, TRUE );
+	m_cmdInfo.ParseParam( nullptr, false, true );
 
 	// -hash / -starthash: enable automatic library hashing (incl. on startup)
-	m_bHashing = ( m_cmdInfo.m_bHashing != FALSE );
+	m_bHashing = ( m_cmdInfo.m_bHashing != false );
 
-	BOOL bFirst = FALSE;
+	bool bFirst = false;
 	for (;;)
 	{
 		// Unified single-instance PID lock file (libuv, no OS-specific mutex).
@@ -454,7 +454,7 @@ BOOL CShareazaApp::ParseCommandLine()
 			uv_fs_write( nullptr, &oWrite, hLock, &oBuf, 1, 0, nullptr );
 			uv_fs_req_cleanup( &oWrite );
 			m_pMutex = hLock;
-			bFirst = TRUE;
+			bFirst = true;
 		}
 		else
 		{
@@ -496,7 +496,7 @@ BOOL CShareazaApp::ParseCommandLine()
 		// Pass scheduler task to existing instance over authenticated named pipe
 		if ( ! bFirst )
 			HeadlessIPCSend( IPC_SCHEDULER, m_cmdInfo.m_sTask );
-		return FALSE;
+		return false;
 	}
 
 	if ( ! bFirst )
@@ -520,7 +520,7 @@ BOOL CShareazaApp::ParseCommandLine()
 			}
 		}
 		// Don't start second instance
-		return FALSE;
+		return false;
 	}
 
 	if ( m_cmdInfo.m_bWait )
@@ -528,7 +528,7 @@ BOOL CShareazaApp::ParseCommandLine()
 		RazaSleep( 1000 );
 
 	// Continue Shareaza execution
-	return TRUE;
+	return true;
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -538,14 +538,14 @@ BOOL CShareazaApp::ParseCommandLine()
 std::wstring CShareazaApp::GetProfileString(const wchar_t* lpszSection, const wchar_t* lpszEntry, const wchar_t* lpszDefault)
 {
 	std::wstring strResult = CRegistry::GetString( lpszSection, lpszEntry, L"" );
-	if ( strResult.empty() && lpszDefault != NULL )
+	if ( strResult.empty() && lpszDefault != nullptr )
 		strResult = lpszDefault;
 	return strResult;
 }
 
-BOOL CShareazaApp::WriteProfileString(const wchar_t* lpszSection, const wchar_t* lpszEntry, const wchar_t* lpszValue)
+bool CShareazaApp::WriteProfileString(const wchar_t* lpszSection, const wchar_t* lpszEntry, const wchar_t* lpszValue)
 {
-	if ( lpszValue == NULL )
+	if ( lpszValue == nullptr )
 		return CRegistry::DeleteValue( lpszSection, lpszEntry );
 	return CRegistry::SetString( lpszSection, lpszEntry, lpszValue );
 }
@@ -587,7 +587,7 @@ std::wstring GetShareazaAppDataPath()
 // MFC 移除 phase 0：OpenDocumentFile 已移除（CWinApp 文档/视图入口），
 // ProcessShellCommand 替换为内联 switch 后无调用方。
 
-BOOL CShareazaApp::Open(const wchar_t* lpszFileName, BOOL bDoIt, BOOL bDisplay)
+bool CShareazaApp::Open(const wchar_t* lpszFileName, bool bDoIt, bool bDisplay)
 {
 	size_t nLength = wcslen( lpszFileName );
 	if (      nLength > 8  && ! RazaStrICmp( lpszFileName + nLength - 8,  L".torrent" ) )
@@ -603,39 +603,39 @@ BOOL CShareazaApp::Open(const wchar_t* lpszFileName, BOOL bDoIt, BOOL bDisplay)
 	else if ( nLength > 4  && ! RazaStrICmp( lpszFileName + nLength - 4,  L".dat" ) )
 		return OpenImport( lpszFileName, bDoIt );
 	else if ( bDisplay && DisplayFile( lpszFileName, bDoIt ) )
-		return TRUE;
+		return true;
 
 	return OpenURL( lpszFileName, bDoIt );
 }
 
-BOOL CShareazaApp::DisplayFile(const wchar_t* lpszFileName, BOOL bDoIt)
+bool CShareazaApp::DisplayFile(const wchar_t* lpszFileName, bool bDoIt)
 {
 	std::unique_lock< decltype(Library.m_pSection) > pLibraryLock( Library.m_pSection );
-	if ( LibraryMaps.LookupFileByPath( lpszFileName ) != NULL )
-		return TRUE;
+	if ( LibraryMaps.LookupFileByPath( lpszFileName ) != nullptr )
+		return true;
 
-	return FALSE;
+	return false;
 }
 
-BOOL CShareazaApp::OpenImport(const wchar_t* lpszFileName, BOOL bDoIt)
+bool CShareazaApp::OpenImport(const wchar_t* lpszFileName, bool bDoIt)
 {
 	if ( ! bDoIt )
-		return TRUE;
+		return true;
 
 	const size_t nLen = wcslen( lpszFileName ) + 1;
 	wchar_t* pszPath = new wchar_t[ nLen ];
 	wcscpy( pszPath, lpszFileName );
 	if ( PostCoreEvent( CORE_IMPORT, (uintptr_t)pszPath ) )
 	{
-		pszPath = NULL;	// Ownership handed off to the core thread
-		return TRUE;
+		pszPath = nullptr;	// Ownership handed off to the core thread
+		return true;
 	}
 
 	delete [] pszPath;
-	return FALSE;
+	return false;
 }
 
-BOOL CShareazaApp::OpenInternetShortcut(const wchar_t* lpszFileName, BOOL bDoIt)
+bool CShareazaApp::OpenInternetShortcut(const wchar_t* lpszFileName, bool bDoIt)
 {
 	std::wstring sURL;
 	if ( lpszFileName )
@@ -662,15 +662,15 @@ BOOL CShareazaApp::OpenInternetShortcut(const wchar_t* lpszFileName, BOOL bDoIt)
 		}
 	}
 	if ( sURL.empty() )
-		return FALSE;
+		return false;
 
 	return OpenURL( sURL.c_str(), bDoIt );
 }
 
-BOOL CShareazaApp::OpenTorrent(const wchar_t* lpszFileName, BOOL bDoIt)
+bool CShareazaApp::OpenTorrent(const wchar_t* lpszFileName, bool bDoIt)
 {
 	if ( ! bDoIt )
-		return TRUE;
+		return true;
 
 	// Open torrent
 	const size_t nLen = wcslen( lpszFileName ) + 1;
@@ -678,15 +678,15 @@ BOOL CShareazaApp::OpenTorrent(const wchar_t* lpszFileName, BOOL bDoIt)
 	wcscpy( pszPath, lpszFileName );
 	if ( PostCoreEvent( CORE_TORRENT, (uintptr_t)pszPath ) )
 	{
-		pszPath = NULL;	// Ownership handed off to the core thread
-		return TRUE;
+		pszPath = nullptr;	// Ownership handed off to the core thread
+		return true;
 	}
 
 	delete [] pszPath;
-	return FALSE;
+	return false;
 }
 
-BOOL CShareazaApp::OpenURL(const wchar_t* lpszFileName, BOOL bDoIt, BOOL bSilent)
+bool CShareazaApp::OpenURL(const wchar_t* lpszFileName, bool bDoIt, bool bSilent)
 {
 
 	CShareazaURL* pURL = new CShareazaURL();
@@ -697,7 +697,7 @@ BOOL CShareazaApp::OpenURL(const wchar_t* lpszFileName, BOOL bDoIt, BOOL bSilent
 			if ( pURL->m_nAction == CShareazaURL::uriCommand )
 			{
 				delete pURL;
-				return FALSE;	// Headless: no command dialog or WM_COMMAND handler
+				return false;	// Headless: no command dialog or WM_COMMAND handler
 			}
 			PostCoreEvent( CORE_URL, (uintptr_t)pURL );
 		}
@@ -705,17 +705,17 @@ BOOL CShareazaApp::OpenURL(const wchar_t* lpszFileName, BOOL bDoIt, BOOL bSilent
 		{
 			delete pURL;
 		}
-		return TRUE;
+		return true;
 	}
 	delete pURL;
 
-	return FALSE;
+	return false;
 }
 
-BOOL CShareazaApp::OpenDownload(const wchar_t* lpszFileName, BOOL bDoIt)
+bool CShareazaApp::OpenDownload(const wchar_t* lpszFileName, bool bDoIt)
 {
 	if ( ! bDoIt )
-		return TRUE;
+		return true;
 
 	std::wstring strFileName = lpszFileName;
 
@@ -724,14 +724,14 @@ BOOL CShareazaApp::OpenDownload(const wchar_t* lpszFileName, BOOL bDoIt)
 	std::unique_lock< decltype(Transfers.m_pSection) > pLock( Transfers.m_pSection );
 
 	// Check for already loaded file
-	if ( Downloads.FindBySDName( strSDName ) == NULL )
+	if ( Downloads.FindBySDName( strSDName ) == nullptr )
 	{
 		// Load a new one
 		if ( CDownload* pDownload = Downloads.Load( lpszFileName ) )
 		{
 			// Save download to Incomplete folder
 			pDownload->m_sPath = Settings.Downloads.IncompletePath + L"\\" + strSDName;
-			if ( pDownload->Save( TRUE ) )
+			if ( pDownload->Save( true ) )
 			{
 				// Rename old file
 				{ uv_fs_t oFs87 = {}; uv_fs_rename( nullptr, &oFs87, RazaUtf16ToUtf8( ( strFileName ).c_str() ).c_str(), RazaUtf16ToUtf8( ( strFileName + L".sav" ).c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFs87 ); }
@@ -740,7 +740,7 @@ BOOL CShareazaApp::OpenDownload(const wchar_t* lpszFileName, BOOL bDoIt)
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -848,7 +848,11 @@ void CShareazaApp::SplashAbort()
 
 void CShareazaApp::SplashStep(const wchar_t* pszMessage, int32_t /*nMax*/, bool /*bClosing*/)
 {
-	TRACE( L"Step: %s\n", pszMessage ? pszMessage : L"Done" );
+	#ifndef NDEBUG
+	fprintf( stderr, "Step: %s\n", pszMessage ? pszMessage : L"Done" );
+	#else
+	;
+	#endif
 }
 
 std::wstring GetErrorString(uint32_t dwError)
@@ -860,7 +864,7 @@ std::wstring GetErrorString(uint32_t dwError)
 /////////////////////////////////////////////////////////////////////////////
 // String functions
 
-BOOL LoadSourcesString(std::wstring& str, uint32_t num, bool bFraction)
+bool LoadSourcesString(std::wstring& str, uint32_t num, bool bFraction)
 {
 	if ( bFraction )
 		str = L"sources";
@@ -870,7 +874,7 @@ BOOL LoadSourcesString(std::wstring& str, uint32_t num, bool bFraction)
 		str = L"source";
 	else
 		str = L"sources";
-	return TRUE;
+	return true;
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -932,38 +936,38 @@ std::wstring TimeToString(time_t tVal)
 /////////////////////////////////////////////////////////////////////////////
 // Time Management Functions (std::chrono::system_clock::time_point)
 
-BOOL TimeFromString(const wchar_t* pszTime, std::chrono::system_clock::time_point* pTime)
+bool TimeFromString(const wchar_t* pszTime, std::chrono::system_clock::time_point* pTime)
 {
 	// 2002-04-30T08:30Z
 
-	if ( wcslen( pszTime ) != 17 ) return FALSE;
-	if ( pszTime[4] != '-' || pszTime[7] != '-' ) return FALSE;
-	if ( pszTime[10] != 'T' || pszTime[13] != ':' || pszTime[16] != 'Z' ) return FALSE;
+	if ( wcslen( pszTime ) != 17 ) return false;
+	if ( pszTime[4] != '-' || pszTime[7] != '-' ) return false;
+	if ( pszTime[10] != 'T' || pszTime[13] != ':' || pszTime[16] != 'Z' ) return false;
 
 	const wchar_t* psz;
 	int32_t nTemp;
 
 	std::tm pOut = {};
 
-	if ( std::swscanf( pszTime, L"%i", &nTemp ) != 1 ) return FALSE;
+	if ( std::swscanf( pszTime, L"%i", &nTemp ) != 1 ) return false;
 	pOut.tm_year = int( nTemp ) - 1900;
 	for ( psz = pszTime + 5 ; *psz == '0' ; psz++ );
-	if ( std::swscanf( psz, L"%i", &nTemp ) != 1 ) return FALSE;
+	if ( std::swscanf( psz, L"%i", &nTemp ) != 1 ) return false;
 	pOut.tm_mon = int( nTemp ) - 1;
 	for ( psz = pszTime + 8 ; *psz == '0' ; psz++ );
-	if ( std::swscanf( psz, L"%i", &nTemp ) != 1 ) return FALSE;
+	if ( std::swscanf( psz, L"%i", &nTemp ) != 1 ) return false;
 	pOut.tm_mday = int( nTemp );
 	for ( psz = pszTime + 11 ; *psz == '0' ; psz++ );
-	if ( std::swscanf( psz, L"%i", &nTemp ) != 1 ) return FALSE;
+	if ( std::swscanf( psz, L"%i", &nTemp ) != 1 ) return false;
 	pOut.tm_hour = int( nTemp );
 	for ( psz = pszTime + 14 ; *psz == '0' ; psz++ );
-	if ( std::swscanf( psz, L"%i", &nTemp ) != 1 ) return FALSE;
+	if ( std::swscanf( psz, L"%i", &nTemp ) != 1 ) return false;
 	pOut.tm_min = int( nTemp );
 
 	const std::time_t tVal = RazaMkGmTime( &pOut );
-	if ( tVal == static_cast< std::time_t >( -1 ) ) return FALSE;
+	if ( tVal == static_cast< std::time_t >( -1 ) ) return false;
 	*pTime = std::chrono::system_clock::from_time_t( tVal );
-	return TRUE;
+	return true;
 }
 
 std::wstring	TimeToString(std::chrono::system_clock::time_point* pTime)
@@ -1016,19 +1020,19 @@ std::wstring SafeFilename(std::wstring strName, bool bPath)
 	return strName;
 }
 
-BOOL CreateDirectory(const wchar_t* szPath)
+bool CreateDirectory(const wchar_t* szPath)
 {
 	if ( ! szPath || ! szPath[ 0 ] )
 	{
 		errno = static_cast< int >( static_cast< uint32_t >( UV_EINVAL ) );
-		return FALSE;
+		return false;
 	}
 	{
 		uv_fs_t oStat = {};
 		const int nStat = uv_fs_stat( nullptr, &oStat, RazaUtf16ToUtf8( szPath ).c_str(), nullptr );
 		const bool bDir = ( nStat == 0 ) && ( ( oStat.statbuf.st_mode & 0x4000 ) != 0 );
 		uv_fs_req_cleanup( &oStat );
-		if ( bDir ) return TRUE;
+		if ( bDir ) return true;
 	}
 	int nResult = 0;
 	{
@@ -1058,33 +1062,33 @@ BOOL CreateDirectory(const wchar_t* szPath)
 		}
 	}
 	if ( nResult < 0 ) errno = static_cast< int >( static_cast< uint32_t >( -nResult ) );
-	return nResult == 0 ? TRUE : FALSE;
+	return nResult == 0 ? true : false;
 }
 
-BOOL DeleteFileEx(const wchar_t* szFileName, BOOL bShared, BOOL bToRecycleBin, BOOL bEnableDelayed)
+bool DeleteFileEx(const wchar_t* szFileName, bool bShared, bool bToRecycleBin, bool bEnableDelayed)
 {
 	( void )bToRecycleBin;
-	if ( ! szFileName || ! szFileName[ 0 ] ) return FALSE;
-	if ( bShared ) theApp.OnRename( szFileName, NULL );
+	if ( ! szFileName || ! szFileName[ 0 ] ) return false;
+	if ( bShared ) theApp.OnRename( szFileName, nullptr );
 	{
 		uv_fs_t oStat = {};
 		const int nStat = uv_fs_stat( nullptr, &oStat, RazaUtf16ToUtf8( szFileName ).c_str(), nullptr );
 		const bool bDir = ( nStat == 0 ) && ( ( oStat.statbuf.st_mode & 0x4000 ) != 0 );
 		uv_fs_req_cleanup( &oStat );
-		if ( nStat < 0 ) return TRUE;
-		if ( bDir ) return FALSE;
+		if ( nStat < 0 ) return true;
+		if ( bDir ) return false;
 	}
-	uv_fs_t oFsM7 = {}; const int nResM7 = ( szFileName != NULL ) ? uv_fs_unlink( nullptr, &oFsM7, RazaUtf16ToUtf8( szFileName ).c_str(), nullptr ) : -1; uv_fs_req_cleanup( &oFsM7 ); if ( nResM7 != 0 )
+	uv_fs_t oFsM7 = {}; const int nResM7 = ( szFileName != nullptr ) ? uv_fs_unlink( nullptr, &oFsM7, RazaUtf16ToUtf8( szFileName ).c_str(), nullptr ) : -1; uv_fs_req_cleanup( &oFsM7 ); if ( nResM7 != 0 )
 	{
 		if ( bEnableDelayed )
 		{
 			const std::wstring sJob = std::format( L"{}{}", bShared, bToRecycleBin );
 			theApp.WriteProfileString( L"Delete", szFileName, sJob.c_str() );
 		}
-		return FALSE;
+		return false;
 	}
-	theApp.WriteProfileString( L"Delete", szFileName, NULL );
-	return TRUE;
+	theApp.WriteProfileString( L"Delete", szFileName, nullptr );
+	return true;
 }
 
 void PurgeDeletes()
@@ -1095,10 +1099,10 @@ void PurgeDeletes()
 	for ( const std::wstring& strPath : pNames )
 	{
 		std::wstring strMode = theApp.GetProfileString( L"Delete", strPath.c_str() );
-		BOOL bShared = ( strMode.length() > 0 ) && ( strMode[ 0 ] == L'1' );
-		BOOL bToRecycleBin = ( strMode.length() > 1 ) && ( strMode[ 1 ] == L'1' );
-		if ( DeleteFileEx( strPath.c_str(), bShared, bToRecycleBin, TRUE ) )
-			theApp.WriteProfileString( L"Delete", strPath.c_str(), NULL );
+		bool bShared = ( strMode.length() > 0 ) && ( strMode[ 0 ] == L'1' );
+		bool bToRecycleBin = ( strMode.length() > 1 ) && ( strMode[ 1 ] == L'1' );
+		if ( DeleteFileEx( strPath.c_str(), bShared, bToRecycleBin, true ) )
+			theApp.WriteProfileString( L"Delete", strPath.c_str(), nullptr );
 	}
 }
 
@@ -1163,7 +1167,11 @@ bool MarkFileAsDownload(const std::wstring& sFilename)
 			{ uv_fs_t oFs93 = {}; if ( (hStream) >= 0 ) { uv_fs_close( nullptr, &oFs93, hStream, nullptr ); uv_fs_req_cleanup( &oFs93 ); } }
 		}
 		else
-			TRACE( "MarkFileAsDownload() : open ADS error %d\n", static_cast< uint32_t >( errno ) );
+			#ifndef NDEBUG
+			fprintf( stderr, "MarkFileAsDownload() : open ADS error %d\n", static_cast< uint32_t >( errno ) );
+			#else
+			;
+			#endif
 
 		if ( bWasReadonly )
 		{
@@ -1309,7 +1317,7 @@ void CShareazaApp::DrainMainTasks()
 			break;
 		}
 		case IPC_OPEN:
-			Open( sPayload.c_str(), TRUE );
+			Open( sPayload.c_str(), true );
 			break;
 		case IPC_SCHEDULER:
 			CScheduler::Execute( sPayload );
@@ -1334,9 +1342,9 @@ void CShareazaApp::OnNowUploading(const std::wstring& sPath)
 void CShareazaApp::HandleURL(CShareazaURL* pURL)
 {
 	// 无界面：原 CURLActionDlg 对话框已移除，直接执行 URL 的默认动作（下载 / 搜索等）。
-	if ( pURL != NULL )
+	if ( pURL != nullptr )
 	{
-		AddParsedDownload( pURL, NULL );
+		AddParsedDownload( pURL, nullptr );
 		delete pURL;
 	}
 }
@@ -1350,17 +1358,17 @@ void CShareazaApp::HandleImport(const std::wstring& sPath)
 	HostCache.Import( sPath.c_str() );
 }
 
-BOOL PostCoreEvent(CoreEvent eEvent, uintptr_t wParam, uintptr_t lParam)
+bool PostCoreEvent(CoreEvent eEvent, uintptr_t wParam, uintptr_t lParam)
 {
 	switch ( eEvent )
 	{
 	case CORE_SHUTDOWN:
 		theApp.RequestShutdown();
-		return TRUE;
+		return true;
 
 	case CORE_SANITY_CHECK:
 		theApp.ScheduleSanityCheck();
-		return TRUE;
+		return true;
 
 	case CORE_NOW_UPLOADING:
 	{
@@ -1370,12 +1378,12 @@ BOOL PostCoreEvent(CoreEvent eEvent, uintptr_t wParam, uintptr_t lParam)
 			theApp.OnNowUploading( *pFilename );
 			delete pFilename;
 		}
-		return TRUE;
+		return true;
 	}
 
 	case CORE_URL:
 		theApp.HandleURL( (CShareazaURL*)wParam );
-		return TRUE;
+		return true;
 
 	case CORE_TORRENT:
 	case CORE_IMPORT:
@@ -1390,10 +1398,10 @@ BOOL PostCoreEvent(CoreEvent eEvent, uintptr_t wParam, uintptr_t lParam)
 			else
 				theApp.HandleImport( strPath );
 		}
-		return TRUE;
+		return true;
 	}
 	}
-	return FALSE;
+	return false;
 }
 
 uint64_t GetRandomNum(uint64_t min, uint64_t max)
@@ -1410,10 +1418,10 @@ uint64_t GetRandomNum(uint64_t min, uint64_t max)
 // Headless URL handling and AddDownload API
 // 原 MFC 版 WM_URL 由 CURLActionDlg 弹窗询问用户“下载/搜索/打开”；无界面版直接执行默认动作。
 
-static BOOL PrepareTargetFolder(std::wstring& strDir)
+static bool PrepareTargetFolder(std::wstring& strDir)
 {
-	if ( strDir.empty() ) return FALSE;
-	if ( RazaPathIsDirectory( strDir.c_str() ) ) return TRUE;
+	if ( strDir.empty() ) return false;
+	if ( RazaPathIsDirectory( strDir.c_str() ) ) return true;
 	const std::string sUtf8 = RazaUtf16ToUtf8( strDir.c_str() );
 	std::string sCur;
 	int nResult = 0;
@@ -1442,10 +1450,10 @@ static BOOL PrepareTargetFolder(std::wstring& strDir)
 	return nResult == 0;
 }
 
-static BOOL AddParsedDownload(CShareazaURL* pURL, const wchar_t* pszDestDir)
+static bool AddParsedDownload(CShareazaURL* pURL, const wchar_t* pszDestDir)
 {
-	if ( pURL == NULL )
-		return FALSE;
+	if ( pURL == nullptr )
+		return false;
 
 	switch ( pURL->m_nAction )
 	{
@@ -1453,7 +1461,7 @@ static BOOL AddParsedDownload(CShareazaURL* pURL, const wchar_t* pszDestDir)
 	case CShareazaURL::uriSource:
 		{
 			std::wstring strTarget;
-			if ( pszDestDir != NULL && *pszDestDir != 0 )
+			if ( pszDestDir != nullptr && *pszDestDir != 0 )
 			{
 				strTarget = pszDestDir;
 				if ( ! PrepareTargetFolder( strTarget ) )
@@ -1463,61 +1471,61 @@ static BOOL AddParsedDownload(CShareazaURL* pURL, const wchar_t* pszDestDir)
 			}
 
 			if ( ! Network.IsWellConnected() )
-				Network.Connect( TRUE );
+				Network.Connect( true );
 
-			CDownload* pDownload = Downloads.Add( *pURL, TRUE,
-				strTarget.empty() ? NULL : strTarget.c_str() );
-			if ( pDownload == NULL )
+			CDownload* pDownload = Downloads.Add( *pURL, true,
+				strTarget.empty() ? nullptr : strTarget.c_str() );
+			if ( pDownload == nullptr )
 			{
-				return FALSE;
+				return false;
 			}
 
 			wprintf( L"AddDownload: \"%s\"\n", pDownload->GetDisplayName().c_str() );
-			return TRUE;
+			return true;
 		}
 
 	case CShareazaURL::uriSearch:
 		{
 			CQuerySearchPtr pQuery = pURL->ToQuery();
 			if ( ! pQuery )
-				return FALSE;
+				return false;
 
 			CSearchPtr pSearch = new CManagedSearch( pQuery );
 			if ( ! pSearch )
-				return FALSE;
+				return false;
 
 			pSearch->Start();
-			return TRUE;
+			return true;
 		}
 
 	case CShareazaURL::uriDiscovery:
 		DiscoveryServices.Add( pURL->m_sURL.c_str(), (CDiscoveryService::Type)(int32_t)pURL->m_nSize, pURL->m_nProtocol );
-		return TRUE;
+		return true;
 
 	case CShareazaURL::uriHost:
 		Network.ConnectTo( pURL->m_sName.c_str(), pURL->m_nPort, pURL->m_nProtocol );
-		return TRUE;
+		return true;
 
 	default:
 		break;
 	}
 
-	return FALSE;
+	return false;
 }
 
-static BOOL AddDownloadString(const std::wstring& strURL, const std::wstring& strDestDir)
+static bool AddDownloadString(const std::wstring& strURL, const std::wstring& strDestDir)
 {
 	if ( strURL.empty() )
-		return FALSE;
+		return false;
 
 	CShareazaURL* pURL = new CShareazaURL();
 	if ( ! pURL->Parse( strURL.c_str() ) )
 	{
 		delete pURL;
-		return FALSE;
+		return false;
 	}
 
-	const BOOL bResult = AddParsedDownload( pURL, strDestDir.empty() ? NULL : strDestDir.c_str() );
+	const bool bResult = AddParsedDownload( pURL, strDestDir.empty() ? nullptr : strDestDir.c_str() );
 	delete pURL;
 	return bResult;
 }
@@ -1525,7 +1533,7 @@ static BOOL AddDownloadString(const std::wstring& strURL, const std::wstring& st
 static std::wstring NativeStringFromAnsiOrUtf8(const char* pszText)
 {
 	std::wstring strResult;
-	if ( pszText == NULL || *pszText == 0 )
+	if ( pszText == nullptr || *pszText == 0 )
 		return strResult;
 
 	const int32_t nLength = static_cast< int32_t >( strlen( pszText ) );
@@ -1535,14 +1543,14 @@ static std::wstring NativeStringFromAnsiOrUtf8(const char* pszText)
 	return strResult;
 }
 
-extern "C" BOOL AddDownload(const char* url, const char* destdir)
+extern "C" bool AddDownload(const char* url, const char* destdir)
 {
-	if ( url == NULL || *url == 0 )
-		return FALSE;
+	if ( url == nullptr || *url == 0 )
+		return false;
 
 	const std::wstring strURL = NativeStringFromAnsiOrUtf8( url );
 	if ( strURL.empty() )
-		return FALSE;
+		return false;
 
 	const std::wstring strDestDir = NativeStringFromAnsiOrUtf8( destdir );
 	return AddDownloadString( strURL, strDestDir );
@@ -1572,7 +1580,7 @@ int main(int32_t argc, char** argv)
 		oArgvPtrs.push_back( const_cast< wchar_t* >( sArg.c_str() ) );
 	g_nArgc = argc;
 	g_pArgv = oArgvPtrs.data();
-	setvbuf( stdout, NULL, _IONBF, 0 );	// 无缓冲日志：便于无界面模式下实时查看状态
+	setvbuf( stdout, nullptr, _IONBF, 0 );	// 无缓冲日志：便于无界面模式下实时查看状态
 	std::signal( SIGINT, RazaSignalHandler );
 	std::signal( SIGTERM, RazaSignalHandler );
 

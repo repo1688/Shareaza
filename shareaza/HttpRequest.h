@@ -18,18 +18,18 @@ public:
 public:
 	void		Clear();
 	std::wstring		GetURL() const;
-	BOOL		SetURL(const wchar_t* pszURL);
+	bool		SetURL(const wchar_t* pszURL);
 	void		AddHeader(const wchar_t* pszKey, const wchar_t* pszValue);
-	void		SetPostData(LPCVOID pBody, uint32_t nBody);
+	void		SetPostData(const void * pBody, uint32_t nBody);
 	int32_t			GetStatusCode() const;
 	bool		GetStatusSuccess() const;
 	std::wstring		GetStatusString() const;
 	std::wstring		GetHeader(const wchar_t* pszName) const;
-	std::wstring		GetResponseString(UINT nCodePage = RazaEncodingUtf8) const;
+	std::wstring		GetResponseString(uint32_t nCodePage = RazaEncodingUtf8) const;
 	CBuffer*	GetResponseBuffer() const;
-	BOOL		InflateResponse();
+	bool		InflateResponse();
 	bool		Execute(bool bBackground);
-	BOOL		IsPending() const;
+	bool		IsPending() const;
 	void		Cancel();
 	void		EnableCookie(bool bEnable);
 

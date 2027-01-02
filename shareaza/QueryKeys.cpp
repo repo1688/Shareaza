@@ -7,9 +7,9 @@
 
 CQueryKeys::CQueryKeys()
 :	m_nBits		( 0 )
-,	m_pTable	( NULL )
+,	m_pTable	( nullptr )
 ,	m_nTable	( 0 )
-,	m_pMap		( NULL )
+,	m_pMap		( nullptr )
 {
 }
 
@@ -60,8 +60,8 @@ uint32_t CQueryKeys::Create(uint32_t nAddress)
 
 	for ( uint32_t nCount = m_nBits, nBit = 1 ; nCount ; nCount--, nBit <<= 1 )
 	{
-		BOOL bOne = ( nAddress & (*pMap++) ) != 0;
-		BOOL bTwo = ( nAddress & (*pMap++) ) != 0;
+		bool bOne = ( nAddress & (*pMap++) ) != 0;
+		bool bTwo = ( nAddress & (*pMap++) ) != 0;
 		if ( bOne ^ bTwo ) nHash |= nBit;
 	}
 
@@ -77,12 +77,12 @@ uint32_t CQueryKeys::Create(in6_addr nAddress)
 //////////////////////////////////////////////////////////////////////
 // CQueryKeys check
 
-BOOL CQueryKeys::Check(uint32_t nAddress, uint32_t nKey)
+bool CQueryKeys::Check(uint32_t nAddress, uint32_t nKey)
 {
 	return nKey == Create( nAddress );
 }
 
-BOOL CQueryKeys::Check(in6_addr nAddress, uint32_t nKey)
+bool CQueryKeys::Check(in6_addr nAddress, uint32_t nKey)
 {
 	return nKey == Create( nAddress );
 }

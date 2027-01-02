@@ -80,14 +80,14 @@ inline bool FTPisOK(const std::wstring& str)
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferFTP construction
 
-CDownloadTransferFTP::CDownloadTransferFTP(CDownloadSource* pSource, BOOL bFTPS) :
+CDownloadTransferFTP::CDownloadTransferFTP(CDownloadSource* pSource, bool bFTPS) :
 	CDownloadTransfer( pSource, bFTPS ? PROTOCOL_FTPS : PROTOCOL_FTP ),
 	m_FtpState( ftpConnecting ),
 	m_bFTPS( bFTPS ),
-	m_bImplicitTLS( bFTPS && pSource != NULL && pSource->m_nPort == 990 ),
-	m_bPassive( TRUE /* FALSE */ ),
-	m_bSizeChecked( FALSE ),
-	m_bMultiline( FALSE )
+	m_bImplicitTLS( bFTPS && pSource != nullptr && pSource->m_nPort == 990 ),
+	m_bPassive( true /* FALSE */ ),
+	m_bSizeChecked( false ),
+	m_bMultiline( false )
 {
 	m_RETR.SetOwner( this );
 }
@@ -95,7 +95,7 @@ CDownloadTransferFTP::CDownloadTransferFTP(CDownloadSource* pSource, BOOL bFTPS)
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferFTP initiate connection
 
-BOOL CDownloadTransferFTP::Initiate()
+bool CDownloadTransferFTP::Initiate()
 {
 
 	m_tConnected	= uv_hrtime();
@@ -113,12 +113,12 @@ BOOL CDownloadTransferFTP::Initiate()
 			m_mOutput.pLimit = &Settings.Bandwidth.Request;
 		}
 		
-		return TRUE;
+		return true;
 	}
 	else
 	{
 		Close();
-		return FALSE;
+		return false;
 	}
 }
 
@@ -127,14 +127,14 @@ BOOL CDownloadTransferFTP::Initiate()
 
 void CDownloadTransferFTP::Close (TRISTATE bKeepSource, uint32_t nRetryAfter)
 {
-	if ( m_pSource != NULL && m_nState == dtsDownloading && m_FtpState == ftpRETR)
+	if ( m_pSource != nullptr && m_nState == dtsDownloading && m_FtpState == ftpRETR)
 		m_pSource->AddFragment( m_nOffset, m_nPosition );
 
 	m_LIST.Close ();
 	m_RETR.Close ();
 
 	m_FtpState = ftpConnecting;
-	m_bSizeChecked = FALSE;
+	m_bSizeChecked = false;
 	
 	CDownloadTransfer::Close( bKeepSource, nRetryAfter );
 }
@@ -146,7 +146,7 @@ void CDownloadTransferFTP::Boost()
 {
 	m_mInput.pLimit = m_mOutput.pLimit =
 		m_LIST.m_mInput.pLimit = m_LIST.m_mOutput.pLimit =
-		m_RETR.m_mInput.pLimit = m_RETR.m_mOutput.pLimit = NULL;
+		m_RETR.m_mInput.pLimit = m_RETR.m_mOutput.pLimit = nullptr;
 }
 
 uint32_t CDownloadTransferFTP::GetMeasuredSpeed()
@@ -163,7 +163,7 @@ uint32_t CDownloadTransferFTP::GetMeasuredSpeed()
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferFTP connection handler
 
-BOOL CDownloadTransferFTP::OnConnected()
+bool CDownloadTransferFTP::OnConnected()
 {
 	
 	m_tConnected = uv_hrtime();
@@ -175,27 +175,27 @@ BOOL CDownloadTransferFTP::OnConnected()
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferFTP fragment allocation
 
-BOOL CDownloadTransferFTP::StartNextFragment()
+bool CDownloadTransferFTP::StartNextFragment()
 {
-	assert( this != NULL );
-	if ( this == NULL )
-		return FALSE;
+	assert( this != nullptr );
+	if ( this == nullptr )
+		return false;
 
 	m_nOffset			= SIZE_UNKNOWN;
 	m_nPosition			= 0;
-	m_bWantBackwards	= FALSE;
-	m_bRecvBackwards	= FALSE;
+	m_bWantBackwards	= false;
+	m_bRecvBackwards	= false;
 	
 	if ( ! IsInputExist() || ! IsOutputExist() )
 	{
 		Close();
-		return FALSE;
+		return false;
 	}
 	else if ( m_FtpState == ftpConnecting )
 	{
 		// Handshaking
 		m_tRequest = uv_hrtime();
-		return TRUE;
+		return true;
 	}
 	else if ( m_pDownload->m_nSize == SIZE_UNKNOWN || !m_bSizeChecked )
 	{
@@ -215,33 +215,33 @@ BOOL CDownloadTransferFTP::StartNextFragment()
 	else
 	{
 		if ( m_pSource )
-			m_pSource->SetAvailableRanges( NULL );
+			m_pSource->SetAvailableRanges( nullptr );
 		Close();
-		return FALSE;
+		return false;
 	}
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferFTP subtract pending requests
 
-BOOL CDownloadTransferFTP::SubtractRequested(Fragments::List& ppFragments) const
+bool CDownloadTransferFTP::SubtractRequested(Fragments::List& ppFragments) const
 {
 	if ( m_nOffset < SIZE_UNKNOWN && m_nLength < SIZE_UNKNOWN )
 	{
 		if ( m_nState == dtsRequesting || m_nState == dtsDownloading )
 		{
 			ppFragments.erase( Fragments::Fragment( m_nOffset, m_nOffset + m_nLength ) );
-			return TRUE;
+			return true;
 		}
 	}
 	
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferFTP run handler
 
-BOOL CDownloadTransferFTP::OnRun()
+bool CDownloadTransferFTP::OnRun()
 {
 	CDownloadTransfer::OnRun();
 	
@@ -252,10 +252,10 @@ BOOL CDownloadTransferFTP::OnRun()
 	case dtsConnecting:
 		if ( tNow - m_tConnected > (uint64_t)Settings.Connection.TimeoutConnect * 1000000ull )
 		{
-			if ( m_pSource != NULL )
+			if ( m_pSource != nullptr )
 				m_pSource->PushRequest();
 			Close();
-			return FALSE;
+			return false;
 		}
 		break;
 
@@ -264,7 +264,7 @@ BOOL CDownloadTransferFTP::OnRun()
 		if ( tNow - m_tRequest > (uint64_t)Settings.Connection.TimeoutHandshake * 1000000ull )
 		{
 			Close();
-			return FALSE;
+			return false;
 		}
 		break;
 
@@ -275,7 +275,7 @@ BOOL CDownloadTransferFTP::OnRun()
 		if ( tNow - m_mInput.tLast > (uint64_t)Settings.Connection.TimeoutTraffic * 2 * 1000000ull )
 		{
 			Close();
-			return FALSE;
+			return false;
 		}
 		break;
 
@@ -283,7 +283,7 @@ BOOL CDownloadTransferFTP::OnRun()
 		if ( tNow - m_tRequest > 1000000ull )
 		{
 			Close();
-			return FALSE;
+			return false;
 		}
 		break;
 
@@ -295,13 +295,13 @@ BOOL CDownloadTransferFTP::OnRun()
 		break;
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferFTP read handler
 
-BOOL CDownloadTransferFTP::OnRead()
+bool CDownloadTransferFTP::OnRead()
 {
 	CDownloadTransfer::OnRead();
 	
@@ -309,7 +309,7 @@ BOOL CDownloadTransferFTP::OnRead()
 	std::wstring Number;
 	while ( Read( strLine ) )
 	{
-		BOOL bNumber = ( strLine.length() >= 3 ) &&
+		bool bNumber = ( strLine.length() >= 3 ) &&
 			iswdigit( strLine[0] ) && iswdigit( strLine[1] ) && iswdigit( strLine[2] );
 		if ( bNumber )
 			Number = strLine.substr( 0,  3  );
@@ -317,7 +317,7 @@ BOOL CDownloadTransferFTP::OnRead()
 		if ( ! m_bMultiline && bNumber && strLine[3] == L'-' )
 		{
 			// Got first line of multi-line reply
-			m_bMultiline = TRUE;
+			m_bMultiline = true;
 			m_sMultiNumber = Number;
 			m_sMultiReply = strLine.substr( std::min( size_t(  4  ), strLine.size() ) );
 		}
@@ -328,20 +328,20 @@ BOOL CDownloadTransferFTP::OnRead()
 			strValue.erase( 0, strValue.find_first_not_of( L" \t\r\n" ) );
 			strValue.erase( strValue.find_last_not_of( L" \t\r\n" ) + 1 );
 			if ( ! OnHeaderLine( Number, strValue ) )
-				return FALSE;
+				return false;
 		}
 		else if ( m_bMultiline && bNumber && strLine[3] == L' ' &&
 			m_sMultiNumber == Number )
 		{
 			// Got last line of multi-line reply
-			m_bMultiline = FALSE;
+			m_bMultiline = false;
 			m_sMultiReply += L"\n";
 			m_sMultiReply += strLine.substr( std::min( size_t(  4  ), strLine.size() ) );
 			std::wstring strValue = m_sMultiReply;
 			strValue.erase( 0, strValue.find_first_not_of( L" \t\r\n" ) );
 			strValue.erase( strValue.find_last_not_of( L" \t\r\n" ) + 1 );
 			if ( ! OnHeaderLine( Number, strValue ) )
-				return FALSE;
+				return false;
 		}
 		else if ( m_bMultiline )
 		{
@@ -352,16 +352,16 @@ BOOL CDownloadTransferFTP::OnRead()
 		// else Got strange extra line - ignoring
 			 
 	}
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferFTP read header lines
 
-BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& strValue )
+bool CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& strValue )
 {
 	if ( ! CDownloadTransfer::OnHeaderLine( strHeader, strValue ) )
-		return FALSE;
+		return false;
 
 	m_pSource->SetLastSeen();
 
@@ -378,7 +378,7 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 			{
 				// Ban
 				Close( TRI_FALSE );
-				return FALSE;
+				return false;
 			}
 
 			// Explicit FTPS upgrades the control channel before login
@@ -401,7 +401,7 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 			if ( ! StartTLS() )
 			{
 				Close( TRI_FALSE );
-				return FALSE;
+				return false;
 			}
 			m_FtpState = ftpPBSZ;
 			SetState( dtsRequesting );
@@ -446,7 +446,7 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 		}
 		else if ( FTPisOK( strHeader ) )		// Extra headers
 			// Bypass
-			return TRUE;
+			return true;
 		// Wrong login, password or other errors
 		// 530: This FTP server is anonymous only.
 		// 530: Login incorrect.
@@ -463,20 +463,20 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 		}
 		else if ( FTPisOK( strHeader ) )		// Extra headers, may be some 230
 			// Bypass
-			return TRUE;
+			return true;
 		break;
 
 	case ftpSIZE:
 		if ( strHeader == L"213" )			// SIZE reply
 		{
-			QWORD nTotal;
+			uint64_t nTotal;
 			if ( ! RazaParseU64( strValue.c_str(), &nTotal ) || nTotal == 0 )
 			{
 				// Wrong SIZE reply format
-				assert( FALSE );
+				assert( false );
 				// Ban
 				Close( TRI_FALSE );
-				return FALSE;
+				return false;
 			}
 			if ( m_pDownload->m_nSize == SIZE_UNKNOWN )
 			{
@@ -487,9 +487,9 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 				// File size changed!
 				// Ban
 				Close( TRI_FALSE );
-				return FALSE;
+				return false;
 			}
-			m_bSizeChecked = TRUE;
+			m_bSizeChecked = true;
 
 			// Downloading
 			m_FtpState = ftpDownloading;
@@ -499,13 +499,13 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 		else if ( FTPisOK( strHeader ) )		// Extra headers, may be some 230
 		{
 			// Bypass
-			return TRUE;
+			return true;
 		}
 		else if ( strHeader == L"550" )		// File unavailable
 		{
 			// Ban
 			Close( TRI_FALSE );
-			return FALSE;
+			return false;
 		}
 		else if ( strHeader == L"500" || strHeader == L"502" || strHeader == L"504" )
 		{
@@ -526,7 +526,7 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 		}
 		else if ( FTPisOK( strHeader ) )		// Extra headers, may be some 230
 			// Bypass
-			return TRUE;
+			return true;
 		break;
 
 	case ftpLIST_PASVPORT:
@@ -541,15 +541,15 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 				if ( ! ParsePASVArgs( strValue, host ) )
 				{
 					// Wrong PASV reply format
-					assert( FALSE );
+					assert( false );
 					Close( TRI_FALSE );
-					return FALSE;
+					return false;
 				}
 				if ( !m_LIST.ConnectTo( &host ) )
 				{
 					// Cannot connect
 					Close();
-					return FALSE;
+					return false;
 				}
 			}
 			m_FtpState = ftpLIST;
@@ -558,7 +558,7 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 		}
 		else if ( FTPisOK( strHeader ) )		// Extra headers
 			// Bypass
-			return TRUE;
+			return true;
 		break;
 
 	case ftpLIST:
@@ -566,19 +566,19 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 			 strHeader == L"150" )			// Transfer started
 		{
 			// Downloading
-			return TRUE;
+			return true;
 		}
 		else if ( strHeader == L"226" )		// Transfer completed
 		{
 			// Extract file size
-			QWORD size = m_LIST.ExtractFileSize();
+			uint64_t size = m_LIST.ExtractFileSize();
 			if ( size == SIZE_UNKNOWN )
 			{
 				// Wrong LIST reply format
-				assert( FALSE );
+				assert( false );
 				// Ban
 				Close( TRI_FALSE );
-				return FALSE;
+				return false;
 			}
 			if ( m_pDownload->m_nSize == SIZE_UNKNOWN )
 			{
@@ -589,9 +589,9 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 				// File size changed!
 				// Ban
 				Close( TRI_FALSE );
-				return FALSE;
+				return false;
 			}
-			m_bSizeChecked = TRUE;
+			m_bSizeChecked = true;
 
 			// Aborting
 			m_LIST.Close();
@@ -603,7 +603,7 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 		{
 			// Ban
 			Close( TRI_FALSE );
-			return FALSE;
+			return false;
 		}
 		break;
 
@@ -617,7 +617,7 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 		}
 		else if ( FTPisOK( strHeader ) )		// Extra headers, may be some 230
 			// Bypass
-			return TRUE;
+			return true;
 		break;
 
 	case ftpRETR_PASVPORT:
@@ -631,21 +631,21 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 				if ( ! ParsePASVArgs( strValue, host ) )
 				{
 					// Wrong PASV reply format
-					assert( FALSE );
+					assert( false );
 					Close( TRI_FALSE );
-					return FALSE;
+					return false;
 				}
 				if ( ! m_RETR.ConnectTo( &host ) )
 				{
 					// Cannot connect
 					Close();
-					return FALSE;
+					return false;
 				}
 			}
 			if ( m_bFTPS && ! m_RETR.PrepareTLS() )
 			{
 				Close( TRI_FALSE );
-				return FALSE;
+				return false;
 			}
 			m_FtpState = ftpRETR_REST;
 			SetState (dtsDownloading);
@@ -653,7 +653,7 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 		}
 		else if ( FTPisOK( strHeader ) )		// Extra headers
 			// Bypass
-			return TRUE;
+			return true;
 		break;
 
 	case ftpRETR_REST:
@@ -673,11 +673,11 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 				SetState( dtsDownloading );
 				return SendCommand();
 			}
-			if ( m_pSource != NULL ) m_pSource->SetAvailableRanges( NULL );
+			if ( m_pSource != nullptr ) m_pSource->SetAvailableRanges( nullptr );
 			m_RETR.Close();
 			m_FtpState = ftpDownloading;
 			Close( TRI_TRUE );
-			return FALSE;
+			return false;
 		}
 		break;
 
@@ -688,7 +688,7 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 			// For FTPS, the data channel drives its own TLS handshake via libuv poll
 			// once the passive TCP connection completes; calling SSL_do_handshake()
 			// here races with the non-blocking connect.
-			return TRUE;
+			return true;
 		}
 		else if ( strHeader == L"226" )			// Transfer completed
 		{
@@ -699,12 +699,12 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 				return StartNextFragment();
 			}
 			// Server stopped early: commit received bytes and resume the remainder
-			if ( m_nPosition > 0 && m_pSource != NULL )
+			if ( m_nPosition > 0 && m_pSource != nullptr )
 				m_pSource->AddFragment( m_nOffset, m_nPosition );
 			m_RETR.Close();
 			m_FtpState = ftpDownloading;
 			Close( TRI_TRUE );
-			return FALSE;
+			return false;
 		}
 		else if ( strHeader == L"426" )			// Transfer completed
 		{
@@ -718,7 +718,7 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 		{
 			// Ban
 			Close( TRI_FALSE );
-			return FALSE;
+			return false;
 		}
 		break;
 
@@ -730,19 +730,19 @@ BOOL CDownloadTransferFTP::OnHeaderLine( std::wstring& strHeader, std::wstring& 
 
 	default:
 		// Really unexpected errors
-		assert( FALSE );
+		assert( false );
 	}
 
 	Close();
-	return FALSE;
+	return false;
 }
 
-BOOL CDownloadTransferFTP::SendCommand(const wchar_t* /*args*/)
+bool CDownloadTransferFTP::SendCommand(const wchar_t* /*args*/)
 {
 	CShareazaURL pURL;
-	if ( !pURL.Parse( m_pSource->m_sURL.c_str(), FALSE ) ||
+	if ( !pURL.Parse( m_pSource->m_sURL.c_str(), false ) ||
 		( pURL.m_nProtocol != PROTOCOL_FTP && pURL.m_nProtocol != PROTOCOL_FTPS ) )
-		return FALSE;
+		return false;
 
 	std::wstring strLine;
 	switch( m_FtpState )
@@ -825,13 +825,13 @@ BOOL CDownloadTransferFTP::SendCommand(const wchar_t* /*args*/)
 		break;
 
 	default:
-		return TRUE;
+		return true;
 	}
 	
 	m_tRequest = uv_hrtime();
 	Write( strLine + L"\r\n" );
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -841,7 +841,7 @@ void CDownloadTransferFTP::OnDropped()
 {
 	if ( m_nState == dtsConnecting )
 	{
-		if ( m_pSource != NULL )
+		if ( m_pSource != nullptr )
 			m_pSource->PushRequest();
 	}
 	else

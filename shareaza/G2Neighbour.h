@@ -15,45 +15,45 @@ public:
 	CG2Neighbour(CNeighbour* pBase);
 	virtual ~CG2Neighbour();
 
-	virtual BOOL	Send(CPacket* pPacket, BOOL bRelease = TRUE, BOOL bBuffered = FALSE);
-	virtual BOOL	SendQuery(const CQuerySearch* pSearch, CPacket* pPacket, BOOL bLocal);
+	virtual bool	Send(CPacket* pPacket, bool bRelease = true, bool bBuffered = false);
+	virtual bool	SendQuery(const CQuerySearch* pSearch, CPacket* pPacket, bool bLocal);
 	virtual uint32_t	GetUserCount() const { return m_nLeafCount; }
 	virtual uint32_t	GetUserLimit() const { return m_nLeafLimit; }
 
 	// Process packets from specified buffer
-	virtual BOOL	ProcessPackets(CBuffer* pInput);
+	virtual bool	ProcessPackets(CBuffer* pInput);
 
-	BOOL			OnPing(CG2Packet* pPacket, BOOL bTCP = TRUE);
-	BOOL			OnPong(CG2Packet* pPacket, BOOL bTCP = TRUE);
-	BOOL			OnPacket(CG2Packet* pPacket);
+	bool			OnPing(CG2Packet* pPacket, bool bTCP = true);
+	bool			OnPong(CG2Packet* pPacket, bool bTCP = true);
+	bool			OnPacket(CG2Packet* pPacket);
 	void			SendLNI();
-	BOOL			OnLNI(CG2Packet* pPacket);
+	bool			OnLNI(CG2Packet* pPacket);
 	void			SendKHL();
-	BOOL			OnKHL(CG2Packet* pPacket);
+	bool			OnKHL(CG2Packet* pPacket);
 	void			SendHAW();
-	BOOL			OnHAW(CG2Packet* pPacket);
-	BOOL			OnQuery(CG2Packet* pPacket);
-	BOOL			OnQueryAck(CG2Packet* pPacket);
-	BOOL			OnQueryKeyReq(CG2Packet* pPacket);
-	BOOL			OnQueryKeyAns(CG2Packet* pPacket);
+	bool			OnHAW(CG2Packet* pPacket);
+	bool			OnQuery(CG2Packet* pPacket);
+	bool			OnQueryAck(CG2Packet* pPacket);
+	bool			OnQueryKeyReq(CG2Packet* pPacket);
+	bool			OnQueryKeyAns(CG2Packet* pPacket);
 	bool			OnPush(CG2Packet* pPacket);
-	BOOL			OnProfileChallenge(CG2Packet* pPacket);
-	BOOL			OnProfileDelivery(CG2Packet* pPacket);
+	bool			OnProfileChallenge(CG2Packet* pPacket);
+	bool			OnProfileDelivery(CG2Packet* pPacket);
 
-	static CG2Packet* CreateLNIPacket(CG2Neighbour* pOwner = NULL);
-	static CG2Packet* CreateKHLPacket(CG2Neighbour* pOwner = NULL);
-	static BOOL		ParseKHLPacket(CG2Packet* pPacket, const sockaddr* pHost);
+	static CG2Packet* CreateLNIPacket(CG2Neighbour* pOwner = nullptr);
+	static CG2Packet* CreateKHLPacket(CG2Neighbour* pOwner = nullptr);
+	static bool		ParseKHLPacket(CG2Packet* pPacket, const sockaddr* pHost);
 
 public:
 	uint32_t				m_nLeafCount;
 	uint32_t				m_nLeafLimit;
-	BOOL				m_bCachedKeys;
+	bool				m_bCachedKeys;
 	CRouteCache*		m_pGUIDCache;
 	CHubHorizonGroup*	m_pHubGroup;
 
 protected:
 	uint64_t				m_tLastRun;
-	LONG				m_tAdjust;				// Time adjust of neighbour
+	int32_t				m_tAdjust;				// Time adjust of neighbour
 	uint64_t				m_tLastPingIn;			// Time when /PI packet recievied
 	uint64_t				m_tLastPingOut;			// Time when /PI packet sent
 	uint64_t				m_tLastRelayPingIn;		// Time when /PI/UDP packet recievied
@@ -67,15 +67,15 @@ protected:
 	uint64_t				m_tLastHAWOut;			// Time when HAW packet sent
 	uint64_t				m_tLastQueryIn;			// Time when Q2 packet recievied
 	std::list< CG2Packet* >	m_pOutbound;			// Queue of outbound packets
-	BOOL				m_bFirewalled;			// Is the client reporting they are firewalled from /LNI/FW
+	bool				m_bFirewalled;			// Is the client reporting they are firewalled from /LNI/FW
 
 protected:
-	virtual BOOL	OnRead();
-	virtual BOOL	OnWrite();
-	virtual BOOL	OnRun();
+	virtual bool	OnRead();
+	virtual bool	OnWrite();
+	virtual bool	OnRun();
 
 	void			SendStartups();
 
 	// Process packets from internal input buffer
-	virtual BOOL	ProcessPackets();
+	virtual bool	ProcessPackets();
 };

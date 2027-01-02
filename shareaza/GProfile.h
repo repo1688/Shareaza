@@ -19,16 +19,16 @@ public:
 	// Create default local profile
 	void			Create();
 	// Create remote profile from XML
-	BOOL			FromXML(const CXMLElement* pXML);
+	bool			FromXML(const CXMLElement* pXML);
 	// Load local profile from file at Shareaza start up
-	BOOL			Load();
+	bool			Load();
 	// Save local profile to file
-	BOOL			Save();
+	bool			Save();
 	// Load/Save browsed host profile
 
-	BOOL			IsValid() const;
+	bool			IsValid() const;
 
-	CXMLElement*	GetXML(const wchar_t* pszElement = NULL, BOOL bCreate = FALSE);
+	CXMLElement*	GetXML(const wchar_t* pszElement = nullptr, bool bCreate = false);
 	std::wstring			GetNick() const;
 	std::wstring			GetContact(const wchar_t* pszType) const;
 	uint32_t			GetPackedGPS() const;

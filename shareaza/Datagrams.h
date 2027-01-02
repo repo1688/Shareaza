@@ -52,54 +52,54 @@ public:
 	uint32_t				m_nOutFrags;
 	uint32_t				m_nOutPackets;
 
-	BOOL	Listen();
-	BOOL	ListenIPv6();
+	bool	Listen();
+	bool	ListenIPv6();
 	void	Disconnect();
 
 	// True if the socket is valid, false if its closed
-	inline BOOL IsValid(bool bIPv6 = false) const
+	inline bool IsValid(bool bIPv6 = false) const
 	{
 		if ( bIPv6 )
-			return ( m_hSocketIPv6 != INVALID_SOCKET );
+			return ( m_hSocketIPv6 != static_cast< uv_os_sock_t >( -1 ) );
 		else
-			return ( m_hSocket[ 0 ] != INVALID_SOCKET );
+			return ( m_hSocket[ 0 ] != static_cast< uv_os_sock_t >( -1 ) );
 	}
 
 	// Avoid using this function directly, use !Network.IsFirewalled(CHECK_UDP) instead
-	inline BOOL IsStable(bool bIPv6 = false) const
+	inline bool IsStable(bool bIPv6 = false) const
 	{
 		return IsValid(bIPv6) && ( bIPv6 ? m_bStableIPv6: m_bStable );
 	}
 
-	inline void SetStable(BOOL bStable = TRUE)
+	inline void SetStable(bool bStable = true)
 	{
 		m_bStable = bStable;
 	}
 
-	inline void SetStableIPv6(BOOL bStable = TRUE)
+	inline void SetStableIPv6(bool bStable = true)
 	{
 		m_bStableIPv6 = bStable;
 	}
 
-	BOOL	Send(const in_addr* pAddress, uint16_t nPort, CPacket* pPacket, BOOL bRelease = TRUE, LPVOID pToken = NULL, BOOL bAck = TRUE);
-	BOOL	Send(const in6_addr* pAddress, uint16_t nPort, CPacket* pPacket, BOOL bRelease = TRUE, LPVOID pToken = NULL, BOOL bAck = TRUE);
+	bool	Send(const in_addr* pAddress, uint16_t nPort, CPacket* pPacket, bool bRelease = true, void * pToken = nullptr, bool bAck = true);
+	bool	Send(const in6_addr* pAddress, uint16_t nPort, CPacket* pPacket, bool bRelease = true, void * pToken = nullptr, bool bAck = true);
 	
-	BOOL	Send(const sockaddr_in* pHost, CPacket* pPacket, BOOL bRelease = TRUE, LPVOID pToken = NULL, BOOL bAck = TRUE);
-	BOOL	Send(const sockaddr_in6* pHost, CPacket* pPacket, BOOL bRelease = TRUE, LPVOID pToken = NULL, BOOL bAck = TRUE);
+	bool	Send(const sockaddr_in* pHost, CPacket* pPacket, bool bRelease = true, void * pToken = nullptr, bool bAck = true);
+	bool	Send(const sockaddr_in6* pHost, CPacket* pPacket, bool bRelease = true, void * pToken = nullptr, bool bAck = true);
 	
-	void	PurgeToken(LPVOID pToken);
+	void	PurgeToken(void * pToken);
 	void	OnRun();
 
 protected:
-	SOCKET			m_hSocketIPv6;		// IPv6 socket
-	SOCKET			m_hSocket[ 5 ];		// [ 0 ] - Main Shareaza port (0.0.0.0:6346)
+	uv_os_sock_t			m_hSocketIPv6;		// IPv6 socket
+	uv_os_sock_t			m_hSocket[ 5 ];		// [ 0 ] - Main Shareaza port (0.0.0.0:6346)
 										// [ 1 ] - Broadcast Shareaza port (0.0.0.0:6346)
 										// [ 2 ] - eD2K multi-cast port: 224.0.0.1:5000
 										// [ 3 ] - G1 LimeWire multi-cast port: 234.21.81.1:6347
 										// [ 4 ] - BitTorrent multi-cast port (http://bittorrent.org/beps/bep_0014.html): 239.192.152.143:6771
 	uint16_t			m_nSequence;
-	BOOL			m_bStable;
-	BOOL			m_bStableIPv6;
+	bool			m_bStable;
+	bool			m_bStableIPv6;
 	uint64_t			m_tLastWrite;
 
 	CBuffer*		m_pBufferBuffer;	// Output buffers
@@ -129,22 +129,22 @@ protected:
 	uint8_t			m_pReadBuffer[ 65537 ];
 
 	void	Measure();
-	BOOL	TryWrite();
+	bool	TryWrite();
 	void	ManageOutput();
 	void	Remove(CDatagramOut* pDG);
-	BOOL	ReserveOutput(CPacket* pPacket, BOOL bRelease);
-	void	AttachOutput(CDatagramOut* pDG, uint8_t nHash, LPVOID pToken);
+	bool	ReserveOutput(CPacket* pPacket, bool bRelease);
+	void	AttachOutput(CDatagramOut* pDG, uint8_t nHash, void * pToken);
 
-	BOOL	TryRead(int32_t nIndex);
-	BOOL	TryReadIPv6();
-	BOOL	OnDatagram(const sockaddr_in* pHost, const uint8_t* pBuffer, uint32_t nLength);
-	BOOL	OnDatagram(const sockaddr_in6* pHost, const uint8_t* pBuffer, uint32_t nLength);
-	BOOL	OnReceiveSGP(const sockaddr_in* pHost, const SGP_HEADER* pHeader, uint32_t nLength);
-	BOOL	OnReceiveSGP(const sockaddr_in6* pHost, const SGP_HEADER* pHeader, uint32_t nLength);
-	BOOL	OnAcknowledgeSGP(const sockaddr_in* pHost, const SGP_HEADER* pHeader, uint32_t nLength);
-	BOOL	OnAcknowledgeSGP(const sockaddr_in6* pHost, const SGP_HEADER* pHeader, uint32_t nLength);
+	bool	TryRead(int32_t nIndex);
+	bool	TryReadIPv6();
+	bool	OnDatagram(const sockaddr_in* pHost, const uint8_t* pBuffer, uint32_t nLength);
+	bool	OnDatagram(const sockaddr_in6* pHost, const uint8_t* pBuffer, uint32_t nLength);
+	bool	OnReceiveSGP(const sockaddr_in* pHost, const SGP_HEADER* pHeader, uint32_t nLength);
+	bool	OnReceiveSGP(const sockaddr_in6* pHost, const SGP_HEADER* pHeader, uint32_t nLength);
+	bool	OnAcknowledgeSGP(const sockaddr_in* pHost, const SGP_HEADER* pHeader, uint32_t nLength);
+	bool	OnAcknowledgeSGP(const sockaddr_in6* pHost, const SGP_HEADER* pHeader, uint32_t nLength);
 	void	ManagePartials();
-	void	Remove(CDatagramIn* pDG, BOOL bReclaimOnly = FALSE);
+	void	Remove(CDatagramIn* pDG, bool bReclaimOnly = false);
 };
 
 extern CDatagrams Datagrams;

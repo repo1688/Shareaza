@@ -16,14 +16,14 @@ namespace Conv
 
 	inline std::string Utf8(const wchar_t* pszValue)
 	{
-		if ( pszValue == NULL || *pszValue == 0 )
+		if ( pszValue == nullptr || *pszValue == 0 )
 			return std::string();
 		return UTF8Encode( pszValue, (int32_t)wcslen( pszValue ) );
 	}
 
 	inline std::wstring Wide(const char* pszValue, int32_t nLength = -1)
 	{
-		if ( pszValue == NULL )
+		if ( pszValue == nullptr )
 			return std::wstring();
 		if ( nLength < 0 )
 			return UTF8Decode( pszValue, (int32_t)strlen( pszValue ) );
@@ -40,7 +40,7 @@ namespace Conv
 
 	inline std::string Base64Encode(const void* pData, size_t nLength)
 	{
-		if ( pData == NULL || nLength == 0 )
+		if ( pData == nullptr || nLength == 0 )
 			return std::string();
 
 		const uint8_t* pBytes = (const uint8_t*)pData;
@@ -67,7 +67,7 @@ namespace Conv
 	inline bool Base64Decode(const char* pszValue, std::vector<uint8_t>& oData)
 	{
 		oData.clear();
-		if ( pszValue == NULL || *pszValue == 0 )
+		if ( pszValue == nullptr || *pszValue == 0 )
 			return false;
 
 		const char* pszAlpha = Base64Alphabet();
@@ -129,7 +129,7 @@ namespace Conv
 
 	inline bool IsoToFileTime(const char* pszValue, std::chrono::system_clock::time_point& ft)
 	{
-		if ( pszValue == NULL || *pszValue == 0 )
+		if ( pszValue == nullptr || *pszValue == 0 )
 			return false;
 
 		uint32_t nYear = 0, nMonth = 0, nDay = 0, nHour = 0, nMinute = 0, nSecond = 0;
@@ -183,7 +183,7 @@ namespace Conv
 
 	inline TRISTATE StrToTri(const char* pszValue, TRISTATE nDefault = TRI_UNKNOWN)
 	{
-		if ( pszValue == NULL || *pszValue == 0 )
+		if ( pszValue == nullptr || *pszValue == 0 )
 			return nDefault;
 		if ( ! RazaStrICmp( pszValue, "true" ) || ! RazaStrICmp( pszValue, "yes" ) || ! strcmp( pszValue, "1" ) )
 			return TRI_TRUE;
@@ -211,7 +211,7 @@ namespace Conv
 
 	inline uint32_t IsoToUnixTime(const char* pszValue)
 	{
-		if ( pszValue == NULL || *pszValue == 0 )
+		if ( pszValue == nullptr || *pszValue == 0 )
 			return 0;
 
 		int32_t nYear = 0, nMonth = 0, nDay = 0, nHour = 0, nMinute = 0, nSecond = 0;

@@ -10,12 +10,12 @@ inline CXMLNode* CXMLNode::AsNode() const
 
 inline CXMLElement* CXMLNode::AsElement() const
 {
-	return ( m_nNode == xmlElement ) ? (CXMLElement*)this : NULL;
+	return ( m_nNode == xmlElement ) ? (CXMLElement*)this : nullptr;
 }
 
 inline CXMLAttribute* CXMLNode::AsAttribute() const
 {
-	return ( m_nNode == xmlAttribute ) ? (CXMLAttribute*)this : NULL;
+	return ( m_nNode == xmlAttribute ) ? (CXMLAttribute*)this : nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -41,10 +41,10 @@ inline void CXMLNode::SetName(const wchar_t* pszName)
 	m_sName = pszName;
 }
 
-inline BOOL CXMLNode::IsNamed(const wchar_t* pszName) const
+inline bool CXMLNode::IsNamed(const wchar_t* pszName) const
 {
 	assert( pszName && *pszName );
-	if ( this == NULL ) return FALSE;
+	if ( this == nullptr ) return false;
 	return RazaStrICmp( m_sName.c_str(), pszName ) == 0;
 }
 
@@ -68,7 +68,7 @@ inline void CXMLNode::SetValue(const std::wstring& strValue)
 inline CXMLElement* CXMLElement::Detach()
 {
 	if ( m_pParent ) m_pParent->RemoveElement( this );
-	m_pParent = NULL;
+	m_pParent = nullptr;
 	return this;
 }
 
@@ -77,20 +77,20 @@ inline CXMLElement* CXMLElement::Detach()
 
 inline CXMLElement* CXMLElement::AddElement(CXMLElement* pElement)
 {
-	if ( pElement->m_pParent ) return NULL;
+	if ( pElement->m_pParent ) return nullptr;
 	m_pElements.push_back( pElement );
 	pElement->m_pParent = this;
 	return pElement;
 }
 
-inline INT_PTR CXMLElement::GetElementCount() const
+inline intptr_t CXMLElement::GetElementCount() const
 {
-	return (INT_PTR)m_pElements.size();
+	return (intptr_t)m_pElements.size();
 }
 
 inline CXMLElement* CXMLElement::GetFirstElement() const
 {
-	if ( this == NULL || m_pElements.empty() ) return NULL;
+	if ( this == nullptr || m_pElements.empty() ) return nullptr;
 	return m_pElements.front();
 }
 
@@ -101,10 +101,10 @@ inline CXMLElement* CXMLElement::GetElementByName(const wchar_t* pszName) const
 	{
 		if ( RazaStrICmp( (*it)->GetName().c_str(), pszName ) == 0 ) return *it;
 	}
-	return NULL;
+	return nullptr;
 }
 
-inline CXMLElement* CXMLElement::GetElementByName(const wchar_t* pszName, BOOL bCreate)
+inline CXMLElement* CXMLElement::GetElementByName(const wchar_t* pszName, bool bCreate)
 {
 	assert( pszName && *pszName );
 	for ( auto it = m_pElements.begin() ; it != m_pElements.end() ; ++it )
@@ -112,7 +112,7 @@ inline CXMLElement* CXMLElement::GetElementByName(const wchar_t* pszName, BOOL b
 		if ( RazaStrICmp( (*it)->GetName().c_str(), pszName ) == 0 ) return *it;
 	}
 
-	return bCreate ? AddElement( pszName ) : NULL;
+	return bCreate ? AddElement( pszName ) : nullptr;
 }
 
 inline void CXMLElement::RemoveElement(CXMLElement* pElement)
@@ -136,7 +136,7 @@ inline CXMLAttribute* CXMLElement::GetAttribute(const wchar_t* pszName) const
 	std::wstring strNameLC( pszName );
 	for ( wchar_t& ch : strNameLC ) ch = (wchar_t)towlower( ch );
 	auto it = m_pAttributes.find( strNameLC );
-	return ( it != m_pAttributes.end() ) ? it->second : NULL;
+	return ( it != m_pAttributes.end() ) ? it->second : nullptr;
 }
 
 inline std::wstring CXMLElement::GetAttributeValue(const wchar_t* pszName, const wchar_t* pszDefault) const
@@ -173,7 +173,7 @@ inline void CXMLAttribute::SetName(const wchar_t* pszName)
 	if ( CXMLElement* pParent = m_pParent )
 	{
 		pParent->RemoveAttribute( this );
-		m_pParent = NULL;
+		m_pParent = nullptr;
 		m_sName = pszName;
 		pParent->AddAttribute( this );
 	}

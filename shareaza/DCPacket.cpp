@@ -135,7 +135,7 @@ void CDCPacket::ToBuffer(CBuffer* pBuffer, bool /*bTCP*/)
 
 CDCPacket* CDCPacket::ReadBuffer(CBuffer* pBuffer)
 {
-	CDCPacket* pPacket = NULL;
+	CDCPacket* pPacket = nullptr;
 
 	if ( pBuffer->m_nLength &&
 		( pBuffer->m_pBuffer[ 0 ] == '$' ||
@@ -167,16 +167,16 @@ void CDCPacket::Debug(const wchar_t* pszReason) const
 
 #endif // _DEBUG
 
-BOOL CDCPacket::OnPacket(const sockaddr_in* pHost)
+bool CDCPacket::OnPacket(const sockaddr_in* pHost)
 {
-	SmartDump( pHost, TRUE, FALSE );
+	SmartDump( pHost, true, false );
 
 	if ( m_nLength > 4 && memcmp( m_pBuffer, "$SR ", 4 ) == 0 )
 	{
 		if ( ! OnCommonHit( pHost ) )
 		{
 		}
-		return TRUE;
+		return true;
 	}
 	else
 	{
@@ -189,10 +189,10 @@ BOOL CDCPacket::OnPacket(const sockaddr_in* pHost)
 #endif // _DEBUG
 	}
 
-	return FALSE;
+	return false;
 }
 
-BOOL CDCPacket::OnCommonHit(const sockaddr_in* /* pHost */)
+bool CDCPacket::OnCommonHit(const sockaddr_in* /* pHost */)
 {
 	if ( CQueryHit* pHit = CQueryHit::FromDCPacket( this ) )
 	{
@@ -202,5 +202,5 @@ BOOL CDCPacket::OnCommonHit(const sockaddr_in* /* pHost */)
 		Network.OnQueryHits( pHit );
 	}
 
-	return TRUE;
+	return true;
 }

@@ -119,21 +119,21 @@ void CSearchManager::OnRun()
 //////////////////////////////////////////////////////////////////////
 // CSearchManager query acknowledgment
 
-BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const sockaddr* pAddress, Hashes::Guid& oGUID)
+bool CSearchManager::OnQueryAck(CG2Packet* pPacket, const sockaddr* pAddress, Hashes::Guid& oGUID)
 {
 	if ( ! pPacket->m_bCompound )
 		RazaThrowUserException();
 
-	sockaddr_in* pAddressIPv4 = pAddress->sa_family == AF_INET ? ( sockaddr_in* ) pAddress: NULL;
-	sockaddr_in6* pAddressIPv6 = pAddress->sa_family == AF_INET6 ? ( sockaddr_in6* ) pAddress: NULL;
+	sockaddr_in* pAddressIPv4 = pAddress->sa_family == AF_INET ? ( sockaddr_in* ) pAddress: nullptr;
+	sockaddr_in6* pAddressIPv6 = pAddress->sa_family == AF_INET6 ? ( sockaddr_in6* ) pAddress: nullptr;
 
 	uint32_t nFromIP = pAddressIPv4 ? pAddressIPv4->sin_addr.s_addr: 0;
 	in6_addr nFromIPv6 = {};
 	if ( pAddressIPv6 )
 		nFromIPv6 = pAddressIPv6->sin6_addr;
 
-	LONG tAdjust = 0;
-	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
+	int32_t tAdjust = 0;
+	uint32_t tNow = static_cast< uint32_t >( time( nullptr ) );
 	uint32_t nHubs = 0, nLeaves = 0, nSuggestedHubs = 0;
 	uint32_t nRetryAfter = 0;
 	std::vector< uint32_t > pDone;
@@ -192,7 +192,7 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const sockaddr* pAddress, Ha
 				uint32_t nAddress	= pPacket->ReadLongLE();
 				uint16_t nPort		= pPacket->ReadShortBE();
 				uint32_t tSeen		= ( nLength == 6 + 4 || nLength == 6 + 4 + 18 || nLength == 6 + 4 + 18 + 4  ) ?
-					(uint32_t)( (LONG)pPacket->ReadLongBE() + tAdjust ) : tNow;
+					(uint32_t)( (int32_t)pPacket->ReadLongBE() + tAdjust ) : tNow;
 				if ( nAddress )
 					HostCache.Gnutella2.Add( (in_addr*)&nAddress, nPort, &pAddressIPv4->sin_addr, std::min( tNow, tSeen ) );
 			}
@@ -204,7 +204,7 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const sockaddr* pAddress, Ha
 				pPacket->Read( &nAddressIPv6, sizeof( in6_addr ) );
 				uint16_t nPort = pPacket->ReadShortBE();
 				uint32_t tSeen		= ( nLength == 18 + 4 || nLength == 6 + 4 + 18 + 4 ) ?
-					(uint32_t)( (LONG)pPacket->ReadLongBE() + tAdjust ) : tNow;
+					(uint32_t)( (int32_t)pPacket->ReadLongBE() + tAdjust ) : tNow;
 				HostCache.Gnutella2.AddIPv6( &nAddressIPv6, nPort, &pAddressIPv6->sin6_addr, std::min( tNow, tSeen ) );
 			}
 
@@ -212,7 +212,7 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const sockaddr* pAddress, Ha
 		}
 		else if ( nType == G2_PACKET_TIMESTAMP && nLength >= 4 )
 		{
-			tAdjust = (LONG)tNow - (LONG)pPacket->ReadLongBE();
+			tAdjust = (int32_t)tNow - (int32_t)pPacket->ReadLongBE();
 		}
 		else if ( nType == G2_PACKET_RETRY_AFTER && nLength >= 2 )
 		{
@@ -265,7 +265,7 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const sockaddr* pAddress, Ha
 	std::unique_lock< decltype(m_pSection) > oLock( m_pSection, std::defer_lock );
 	if ( ! oLock.try_lock_for( std::chrono::milliseconds(100) ) )
 	{
-		return FALSE;
+		return false;
 	}
 
 	// Is it our search?
@@ -282,22 +282,22 @@ BOOL CSearchManager::OnQueryAck(CG2Packet* pPacket, const sockaddr* pAddress, Ha
 			pSearch->OnHostAcknowledge( nAddress );
 		}
 
-		return FALSE;
+		return false;
 	}
 
 	// Route it!
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CSearchManager query hits
 
-BOOL CSearchManager::OnQueryHits(const CQueryHit* pHits)
+bool CSearchManager::OnQueryHits(const CQueryHit* pHits)
 {
 	std::unique_lock< decltype(m_pSection) > oLock( m_pSection, std::defer_lock );
 	if ( ! oLock.try_lock_for( std::chrono::milliseconds(100) ) )
 	{
-		return FALSE;
+		return false;
 	}
 
 	if ( CSearchPtr pSearch = Find( pHits->m_oSearchID ) )
@@ -307,17 +307,17 @@ BOOL CSearchManager::OnQueryHits(const CQueryHit* pHits)
 		else
 			pSearch->OnHostAcknowledge( *(uint32_t*)&pHits->m_pAddress );
 
-		while ( pHits != NULL )
+		while ( pHits != nullptr )
 		{
 			++pSearch->m_nHits;
 			pHits = pHits->m_pNext;
 		}
 
-		return FALSE;
+		return false;
 	}
 
 	// Route it!
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////

@@ -14,11 +14,11 @@
 //////////////////////////////////////////////////////////////////////
 // CDownloadGroup construction
 
-CDownloadGroup::CDownloadGroup(const wchar_t* szName, const BOOL bTemporary) :
+CDownloadGroup::CDownloadGroup(const wchar_t* szName, const bool bTemporary) :
 	m_sName				( szName ? szName : L"" ),
-	m_bRemoteSelected	( TRUE ),
+	m_bRemoteSelected	( true ),
 	m_bTemporary		( bTemporary ? TRI_FALSE : TRI_UNKNOWN ),
-	m_bTorrent			( FALSE )
+	m_bTorrent			( false )
 {
 }
 
@@ -63,7 +63,7 @@ void CDownloadGroup::Clear()
 //////////////////////////////////////////////////////////////////////
 // CDownloadGroup conditional add
 
-BOOL CDownloadGroup::Link(CDownload* pDownload)
+bool CDownloadGroup::Link(CDownload* pDownload)
 {
 	if ( DownloadGroups.GetSuperGroup() != this )
 	{
@@ -79,11 +79,11 @@ BOOL CDownloadGroup::Link(CDownload* pDownload)
 	if ( m_bTorrent && pDownload->IsTorrent() )
 	{
 		Add( pDownload );
-		return TRUE;
+		return true;
 	}
 
 	if ( m_pFilters.empty() )
-		return FALSE;
+		return false;
 
 	for ( const std::wstring& strFilter : m_pFilters )
 	{
@@ -95,7 +95,7 @@ BOOL CDownloadGroup::Link(CDownload* pDownload)
 			if ( nPos != -1 && ! RazaStrICmp( strFilter.c_str(), pDownload->m_sName.substr( std::min( size_t(  nPos  ), pDownload->m_sName.size() ) ).c_str() ) )
 			{
 				Add( pDownload );
-				return TRUE;
+				return true;
 			}
 		}
 		else
@@ -104,7 +104,7 @@ BOOL CDownloadGroup::Link(CDownload* pDownload)
 			if ( CQuerySearch::WordMatch( pDownload->m_sName.c_str(), strFilter.c_str() ) )
 			{
 				Add( pDownload );
-				return TRUE;
+				return true;
 			}
 
 			// Filter by BitTorrent tracker URL
@@ -114,17 +114,17 @@ BOOL CDownloadGroup::Link(CDownload* pDownload)
 				for ( int32_t i = 0; i < nTrackerCount; ++i )
 				{
 					const std::wstring strTracker = pDownload->m_pTorrent.GetTrackerAddress( i );
-					if ( StrIStr( strTracker.c_str(), strFilter.c_str() ) != NULL )
+					if ( StrIStr( strTracker.c_str(), strFilter.c_str() ) != nullptr )
 					{
 						Add( pDownload );
-						return TRUE;
+						return true;
 					}
 				}
 			}
 		}
 	}
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -154,7 +154,7 @@ void CDownloadGroup::RemoveFilter(const std::wstring& strFilter)
 //////////////////////////////////////////////////////////////////////
 // CDownloadGroup schema
 
-void CDownloadGroup::SetSchema(const wchar_t* pszURI, BOOL bRemoveOldFilters)
+void CDownloadGroup::SetSchema(const wchar_t* pszURI, bool bRemoveOldFilters)
 {
 	if ( m_sSchemaURI != pszURI )
 	{
@@ -217,8 +217,8 @@ void CDownloadGroup::ToXML(tinyxml2::XMLElement* pNode) const
 	{ std::string strVal = Conv::Utf8( m_sSchemaURI ); if ( !strVal.empty() ) (pNode)->SetAttribute( "schema", strVal.c_str() ); };
 	{ std::string strVal = Conv::Utf8( m_sFolder ); if ( !strVal.empty() ) (pNode)->SetAttribute( "folder", strVal.c_str() ); };
 	(pNode)->SetAttribute( "temporary", Conv::TriToStr( m_bTemporary ) );
-	(pNode)->SetAttribute( "torrent", m_bTorrent != FALSE );
-	(pNode)->SetAttribute( "remoteSelected", m_bRemoteSelected != FALSE );
+	(pNode)->SetAttribute( "torrent", m_bTorrent != false );
+	(pNode)->SetAttribute( "remoteSelected", m_bRemoteSelected != false );
 
 	if ( ! m_pFilters.empty() )
 	{
@@ -242,7 +242,7 @@ void CDownloadGroup::ToXML(tinyxml2::XMLElement* pNode) const
 
 bool CDownloadGroup::FromXML(const tinyxml2::XMLElement* pNode)
 {
-	if ( pNode == NULL )
+	if ( pNode == nullptr )
 		return false;
 
 	m_sName = Conv::Wide( (pNode)->Attribute( "name" ) );
@@ -268,8 +268,8 @@ bool CDownloadGroup::FromXML(const tinyxml2::XMLElement* pNode)
 	}
 
 	m_bTemporary = Conv::StrToTri( (pNode)->Attribute( "temporary" ), TRI_UNKNOWN );
-	m_bTorrent = (pNode)->BoolAttribute( "torrent", false ) ? TRUE : FALSE;
-	m_bRemoteSelected = (pNode)->BoolAttribute( "remoteSelected", true ) ? TRUE : FALSE;
+	m_bTorrent = (pNode)->BoolAttribute( "torrent", false ) ? true : false;
+	m_bRemoteSelected = (pNode)->BoolAttribute( "remoteSelected", true ) ? true : false;
 
 	// Restore default folder for Torrents
 	if ( CheckURI( m_sSchemaURI, CSchema::uriBitTorrent ) )

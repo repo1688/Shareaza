@@ -25,29 +25,29 @@
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferHTTPBase construction
 
-CDownloadTransferHTTPBase::CDownloadTransferHTTPBase(CDownloadSource* pSource, BOOL bSSL) :
+CDownloadTransferHTTPBase::CDownloadTransferHTTPBase(CDownloadSource* pSource, bool bSSL) :
 	CDownloadTransfer( pSource, bSSL ? PROTOCOL_SSL : PROTOCOL_HTTP ),
 	m_bSSL( bSSL ),
 	m_nRequests( 0 ),
 	m_tContent( 0 ),
-	m_bBadResponse( FALSE ),
-	m_bBusyFault( FALSE ),
-	m_bRangeFault( FALSE ),
-	m_bKeepAlive( FALSE ),
-	m_bTigerFetch( FALSE ),
-	m_bTigerIgnore( FALSE ),
-	m_bMetaFetch( FALSE ),
-	m_bGotRange( FALSE ),
-	m_bGotRanges( FALSE ),
-	m_bQueueFlag( FALSE ),
+	m_bBadResponse( false ),
+	m_bBusyFault( false ),
+	m_bRangeFault( false ),
+	m_bKeepAlive( false ),
+	m_bTigerFetch( false ),
+	m_bTigerIgnore( false ),
+	m_bMetaFetch( false ),
+	m_bGotRange( false ),
+	m_bGotRanges( false ),
+	m_bQueueFlag( false ),
 	m_nContentLength( SIZE_UNKNOWN ),
 	m_nRetryDelay( Settings.Downloads.RetryDelay ),
 	m_nRetryAfter( 0 ),
-	m_bRedirect( FALSE ),
-	m_bGzip( FALSE ),
-	m_bCompress( FALSE ),
-	m_bDeflate( FALSE ),
-	m_bChunked( FALSE ),
+	m_bRedirect( false ),
+	m_bGzip( false ),
+	m_bCompress( false ),
+	m_bDeflate( false ),
+	m_bChunked( false ),
 	m_ChunkState( Header ),
 	m_nChunkLength( SIZE_UNKNOWN )
 {
@@ -60,12 +60,12 @@ CDownloadTransferHTTPBase::~CDownloadTransferHTTPBase()
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferHTTPBase initiate connection
 
-BOOL CDownloadTransferHTTPBase::Initiate()
+bool CDownloadTransferHTTPBase::Initiate()
 {
 	if ( m_pDownload->IsCompleted() )
 	{
-		m_pDownload->RemoveSource( m_pSource, FALSE );
-		return FALSE;
+		m_pDownload->RemoveSource( m_pSource, false );
+		return false;
 	}
 	else if ( m_pSource->m_pAddress.s_addr ? ( m_bSSL ? SSLConnectTo( &m_pSource->m_pAddress, m_pSource->m_nPort ) : ConnectTo( &m_pSource->m_pAddress, m_pSource->m_nPort ) ) : ConnectToIPv6( &m_pSource->m_pAddressIPv6, m_pSource->m_nPort ) )
 	{
@@ -74,7 +74,7 @@ BOOL CDownloadTransferHTTPBase::Initiate()
 		if ( ! m_pDownload->IsBoosted() )
 			m_mInput.pLimit = m_mOutput.pLimit = &m_nBandwidth;
 		
-		return TRUE;
+		return true;
 	}
 	else
 	{
@@ -82,7 +82,7 @@ BOOL CDownloadTransferHTTPBase::Initiate()
 		// Mark it as an offline source, it might be good later...
 		m_pDownload->AddFailedSource( m_pSource, true, true );
 		Close( TRI_UNKNOWN );
-		return FALSE;
+		return false;
 	}
 }
 
@@ -104,7 +104,7 @@ void CDownloadTransferHTTPBase::AttachTo(CConnection* pConnection)
 
 void CDownloadTransferHTTPBase::Close( TRISTATE bKeepSource, uint32_t nRetryAfter )
 {
-	if ( m_pSource != NULL && m_nState == dtsDownloading && m_nPosition )
+	if ( m_pSource != nullptr && m_nState == dtsDownloading && m_nPosition )
 	{
 		if ( m_bRecvBackwards )
 		{
@@ -124,7 +124,7 @@ void CDownloadTransferHTTPBase::Close( TRISTATE bKeepSource, uint32_t nRetryAfte
 
 void CDownloadTransferHTTPBase::GiveConnectionToNext()
 {
-	if ( m_hSocket == INVALID_SOCKET )
+	if ( m_hSocket == static_cast< uv_os_sock_t >( -1 ) )
 		return;
 	for ( auto pos = Downloads.GetList().begin(); pos != Downloads.GetList().end(); )
 	{
@@ -165,7 +165,7 @@ void CDownloadTransferHTTPBase::GiveConnectionToNext()
 
 void CDownloadTransferHTTPBase::Boost()
 {
-	m_mInput.pLimit = m_mOutput.pLimit = NULL;
+	m_mInput.pLimit = m_mOutput.pLimit = nullptr;
 }
 
 uint32_t CDownloadTransferHTTPBase::GetAverageSpeed()
@@ -183,7 +183,7 @@ uint32_t CDownloadTransferHTTPBase::GetAverageSpeed()
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferHTTPBase connection handler
 
-BOOL CDownloadTransferHTTPBase::OnConnected()
+bool CDownloadTransferHTTPBase::OnConnected()
 {
 	
 	m_tConnected = uv_hrtime();
@@ -194,23 +194,23 @@ BOOL CDownloadTransferHTTPBase::OnConnected()
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferHTTPBase fragment allocation
 
-BOOL CDownloadTransferHTTPBase::StartNextFragment()
+bool CDownloadTransferHTTPBase::StartNextFragment()
 {
-	assert( this != NULL );
-	if ( this == NULL ) return FALSE;
+	assert( this != nullptr );
+	if ( this == nullptr ) return false;
 
 	m_nOffset			= SIZE_UNKNOWN;
 	m_nPosition			= 0;
-	m_bWantBackwards	= FALSE;
-	m_bRecvBackwards	= FALSE;
-	m_bTigerFetch		= FALSE;
-	m_bMetaFetch		= FALSE;
+	m_bWantBackwards	= false;
+	m_bRecvBackwards	= false;
+	m_bTigerFetch		= false;
+	m_bMetaFetch		= false;
 	
 	if ( ! IsInputExist() || ! IsOutputExist() /* ||
 		 m_pDownload->GetTransferCount( dtsDownloading ) >= Settings.Downloads.MaxFileTransfers */ )
 	{
 		Close( TRI_TRUE );
-		return FALSE;
+		return false;
 	}
 	
 	// this needs to go for pipeline
@@ -218,7 +218,7 @@ BOOL CDownloadTransferHTTPBase::StartNextFragment()
 	if ( GetInputLength() > 0 && m_nRequests > 0 )
 	{
 		Close( TRI_TRUE );
-		return FALSE;
+		return false;
 	}
 	
 	if ( m_pDownload->m_nSize == SIZE_UNKNOWN )
@@ -226,7 +226,7 @@ BOOL CDownloadTransferHTTPBase::StartNextFragment()
 		return SendRequest();
 	}
 
-	if ( m_pDownload->NeedTigerTree() && ( ! m_sTigerTree.empty() || StrIStr( m_pSource->m_sURL.c_str(), L"?urn:" ) != NULL ) )
+	if ( m_pDownload->NeedTigerTree() && ( ! m_sTigerTree.empty() || StrIStr( m_pSource->m_sURL.c_str(), L"?urn:" ) != nullptr ) )
 	{
 		if ( m_sTigerTree.empty() && m_pDownload->m_oTiger && Settings.Downloads.VerifyTiger && ! m_bTigerIgnore )
 		{
@@ -240,8 +240,8 @@ BOOL CDownloadTransferHTTPBase::StartNextFragment()
 		if ( ! m_sTigerTree.empty() )
 		{
 
-			m_bTigerFetch = TRUE;
-			m_bTigerIgnore = TRUE;
+			m_bTigerFetch = true;
+			m_bTigerIgnore = true;
 
 			return SendRequest();
 		}
@@ -250,52 +250,52 @@ BOOL CDownloadTransferHTTPBase::StartNextFragment()
 	if ( m_pSource && ! m_pSource->m_bMetaIgnore && ! m_sMetadata.empty() )
 	{
 
-		m_bMetaFetch = TRUE;
-		m_pSource->m_bMetaIgnore = TRUE;
+		m_bMetaFetch = true;
+		m_pSource->m_bMetaIgnore = true;
 
 		return SendRequest();
 	}
 
 	if ( m_pDownload->GetFragment( this ) )
 	{
-		m_bWantBackwards = ChunkifyRequest( &m_nOffset, &m_nLength, Settings.Downloads.ChunkSize, TRUE );
+		m_bWantBackwards = ChunkifyRequest( &m_nOffset, &m_nLength, Settings.Downloads.ChunkSize, true );
 		
 		return SendRequest();
 	}
 
-	if ( m_pSource != NULL ) m_pSource->SetAvailableRanges( NULL );
+	if ( m_pSource != nullptr ) m_pSource->SetAvailableRanges( nullptr );
 		
 	Close( TRI_TRUE );
 		
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferHTTPBase subtract pending requests
 
-BOOL CDownloadTransferHTTPBase::SubtractRequested(Fragments::List& ppFragments) const
+bool CDownloadTransferHTTPBase::SubtractRequested(Fragments::List& ppFragments) const
 {
 	if ( m_nOffset < SIZE_UNKNOWN && m_nLength < SIZE_UNKNOWN )
 	{
 		if ( m_nState == dtsRequesting || m_nState == dtsDownloading )
 		{
 			ppFragments.erase( Fragments::Fragment( m_nOffset, m_nOffset + m_nLength ) );
-			return TRUE;
+			return true;
 		}
 	}
 	
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferHTTPBase send request
 
-BOOL CDownloadTransferHTTPBase::SendRequest()
+bool CDownloadTransferHTTPBase::SendRequest()
 {
 	std::wstring strLine;
 	
 	CShareazaURL pURL;
-	if ( ! pURL.Parse( m_pSource->m_sURL.c_str(), FALSE ) || pURL.m_nProtocol != ( m_bSSL ? PROTOCOL_SSL : PROTOCOL_HTTP ) ) return FALSE;
+	if ( ! pURL.Parse( m_pSource->m_sURL.c_str(), false ) || pURL.m_nProtocol != ( m_bSSL ? PROTOCOL_SSL : PROTOCOL_HTTP ) ) return false;
 	
 	if ( m_bTigerFetch )
 	{
@@ -454,7 +454,7 @@ BOOL CDownloadTransferHTTPBase::SendRequest()
 						{
 							strLine = m_pDownload->GetURL( MyAddress,
 								htons( Network.m_pHost.sin_port ) ) + L" " +
-								TimeToString( time( NULL ) - 180 );
+								TimeToString( time( nullptr ) - 180 );
 							Write( "Alt-Location: " );
 						}
 						Write( strLine );
@@ -482,18 +482,18 @@ BOOL CDownloadTransferHTTPBase::SendRequest()
 	
 	SetState( dtsRequesting );
 	m_tRequest			= uv_hrtime();
-	m_bBusyFault		= FALSE;
-	m_bRangeFault		= FALSE;
-	m_bKeepAlive		= FALSE;
-	m_bGotRange			= FALSE;
-	m_bGotRanges		= FALSE;
-	m_bQueueFlag		= FALSE;
+	m_bBusyFault		= false;
+	m_bRangeFault		= false;
+	m_bKeepAlive		= false;
+	m_bGotRange			= false;
+	m_bGotRanges		= false;
+	m_bQueueFlag		= false;
 	m_nContentLength	= SIZE_UNKNOWN;
 	m_sContentType.clear();
-	m_bGzip				= FALSE;
-	m_bCompress			= FALSE;
-	m_bDeflate			= FALSE;
-	m_bChunked			= FALSE;
+	m_bGzip				= false;
+	m_bCompress			= false;
+	m_bDeflate			= false;
+	m_bChunked			= false;
 	m_ChunkState		= Header;
 	m_nChunkLength		= SIZE_UNKNOWN;
 
@@ -504,13 +504,13 @@ BOOL CDownloadTransferHTTPBase::SendRequest()
 	if ( m_bSSL ) CDownloadTransfer::OnSSLWrite();
 	else CDownloadTransfer::OnWrite();
 	
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferHTTPBase run handler
 
-BOOL CDownloadTransferHTTPBase::OnRun()
+bool CDownloadTransferHTTPBase::OnRun()
 {
 	CDownloadTransfer::OnRun();
 	
@@ -521,9 +521,9 @@ BOOL CDownloadTransferHTTPBase::OnRun()
 	case dtsConnecting:
 		if ( tNow - m_tConnected > (uint64_t)Settings.Connection.TimeoutConnect * 1000000ull )
 		{
-			if ( m_pSource != NULL ) m_pSource->PushRequest();
+			if ( m_pSource != nullptr ) m_pSource->PushRequest();
 			Close( TRI_UNKNOWN );
-			return FALSE;
+			return false;
 		}
 		break;
 
@@ -532,7 +532,7 @@ BOOL CDownloadTransferHTTPBase::OnRun()
 		if ( tNow - m_tRequest > (uint64_t)Settings.Connection.TimeoutHandshake * 1000000ull )
 		{
 			Close( m_bBusyFault || m_bQueueFlag ? TRI_TRUE : TRI_UNKNOWN );
-			return FALSE;
+			return false;
 		}
 		break;
 
@@ -543,7 +543,7 @@ BOOL CDownloadTransferHTTPBase::OnRun()
 		if ( tNow - m_mInput.tLast > (uint64_t)Settings.Connection.TimeoutTraffic * 2 * 1000000ull )
 		{
 			Close( TRI_TRUE );
-			return FALSE;
+			return false;
 		}
 		break;
 
@@ -551,7 +551,7 @@ BOOL CDownloadTransferHTTPBase::OnRun()
 		if ( tNow - m_tRequest > 1000000ull )
 		{
 			Close( TRI_TRUE );
-			return FALSE;
+			return false;
 		}
 		break;
 
@@ -564,13 +564,13 @@ BOOL CDownloadTransferHTTPBase::OnRun()
 
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferHTTPBase read handler
 
-BOOL CDownloadTransferHTTPBase::OnRead()
+bool CDownloadTransferHTTPBase::OnRead()
 {
 	if ( m_bSSL ) CDownloadTransfer::OnSSLRead();
 	else CDownloadTransfer::OnRead();
@@ -578,11 +578,11 @@ BOOL CDownloadTransferHTTPBase::OnRead()
 	switch ( m_nState )
 	{
 	case dtsRequesting:
-		if ( ! ReadResponseLine() ) return FALSE;
+		if ( ! ReadResponseLine() ) return false;
 		if ( m_nState != dtsHeaders ) break;
 
 	case dtsHeaders:
-		if ( ! ReadHeaders() ) return FALSE;
+		if ( ! ReadHeaders() ) return false;
 		if ( m_nState != dtsDownloading ) break;
 
 	case dtsDownloading:
@@ -599,18 +599,18 @@ BOOL CDownloadTransferHTTPBase::OnRead()
 
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferHTTPBase read response line
 
-BOOL CDownloadTransferHTTPBase::ReadResponseLine()
+bool CDownloadTransferHTTPBase::ReadResponseLine()
 {
 	std::wstring strLine, strCode, strMessage;
 
-	if ( ! Read( strLine ) ) return TRUE;
-	if ( strLine.empty() ) return TRUE;
+	if ( ! Read( strLine ) ) return true;
+	if ( strLine.empty() ) return true;
 
 	if ( strLine.length() > HTTP_HEADER_MAX_LINE ) strLine = L"#LINE_TOO_LONG#";
 
@@ -618,24 +618,24 @@ BOOL CDownloadTransferHTTPBase::ReadResponseLine()
 	{
 		strCode		= strLine.substr( std::min( size_t(  9 ), strLine.size() ),  3  );
 		strMessage	= strLine.substr( std::min( size_t(  12  ), strLine.size() ) );
-		m_bKeepAlive = TRUE;
+		m_bKeepAlive = true;
 	}
 	else if ( strLine.length() >= 12 && strLine.substr( 0,  9  ) == L"HTTP/1.0 " )
 	{
 		strCode		= strLine.substr( std::min( size_t(  9 ), strLine.size() ),  3  );
 		strMessage	= strLine.substr( std::min( size_t(  12  ), strLine.size() ) );
-		m_bKeepAlive = FALSE;
+		m_bKeepAlive = false;
 	}
 	else if ( strLine.length() >= 8 && strLine.substr( 0,  4  ) == L"HTTP" )
 	{
 		strCode		= strLine.substr( std::min( size_t(  5 ), strLine.size() ),  3  );
 		strMessage	= strLine.substr( std::min( size_t(  8  ), strLine.size() ) );
-		m_bKeepAlive = FALSE;
+		m_bKeepAlive = false;
 	}
 	else
 	{
 		Close( TRI_FALSE );
-		return FALSE;
+		return false;
 	}
 
 	if ( strCode == L"200" || strCode == L"206" )
@@ -647,13 +647,13 @@ BOOL CDownloadTransferHTTPBase::ReadResponseLine()
 	else if ( strCode == L"503" )
 	{
 		// 503 response without an X-Available-Ranges header means the complete file is available
-		if ( StrIStr( strMessage.c_str(), L"range" ) != NULL )
+		if ( StrIStr( strMessage.c_str(), L"range" ) != nullptr )
 		{
-			m_bRangeFault = TRUE;
+			m_bRangeFault = true;
 		}
 		else
 		{
-			m_bBusyFault = TRUE;
+			m_bBusyFault = true;
 			m_pSource->m_nFailures = 0;
 		}
 		
@@ -661,12 +661,12 @@ BOOL CDownloadTransferHTTPBase::ReadResponseLine()
 	}
 	else if ( strCode == L"416" )
 	{
-		m_bRangeFault = TRUE;
+		m_bRangeFault = true;
 		SetState( dtsHeaders );
 	}
 	else if ( strCode == L"301" || strCode == L"302" )
 	{
-		m_bRedirect = TRUE;
+		m_bRedirect = true;
 		SetState( dtsHeaders );
 	}
 	else
@@ -674,21 +674,21 @@ BOOL CDownloadTransferHTTPBase::ReadResponseLine()
 		strMessage.erase( 0, strMessage.find_first_not_of( L" \t\r\n" ) );
 		if ( strMessage.length() > 128 ) strMessage = L"No Message";
 		SetState( dtsHeaders );
-		m_bBadResponse = TRUE;
+		m_bBadResponse = true;
 	}
 	
 	ClearHeaders();
 	
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferHTTPBase read header lines
 
-BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstring& strValue)
+bool CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstring& strValue)
 {
 	if ( ! CDownloadTransfer::OnHeaderLine( strHeader, strValue ) )
-		return FALSE;
+		return false;
 
 	if ( RazaStrICmp( strHeader.c_str(), L"Server" ) == 0 )
 	{
@@ -698,27 +698,27 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 		if ( Security.IsAgentBlocked( m_sUserAgent.c_str() ) )
 		{
 			Close( TRI_FALSE );
-			return FALSE;
+			return false;
 		}
 
 		m_pSource->m_sServer = strValue;
 		if ( m_pSource->m_sServer.length() > 64 ) m_pSource->m_sServer = m_pSource->m_sServer.substr( 0,  64  );
 
 		if ( m_bClientExtended ) m_pSource->SetGnutella( 3 );
-		if ( StrIStr( m_sUserAgent.c_str(), L"trustyfiles" ) != NULL ) m_pSource->SetGnutella( 3 );
-		if ( StrIStr( m_sUserAgent.c_str(), L"gnucdna" ) != NULL ) m_pSource->SetGnutella( 3 );
-		if ( StrIStr( m_sUserAgent.c_str(), L"vagaa" ) != NULL ) m_pSource->SetGnutella( 3 );
-		if ( StrIStr( m_sUserAgent.c_str(), L"mxie" ) != NULL ) m_pSource->SetGnutella( 3 );
-		if ( StrIStr( m_sUserAgent.c_str(), L"adagio" ) != NULL ) m_pSource->SetGnutella( 2 );
+		if ( StrIStr( m_sUserAgent.c_str(), L"trustyfiles" ) != nullptr ) m_pSource->SetGnutella( 3 );
+		if ( StrIStr( m_sUserAgent.c_str(), L"gnucdna" ) != nullptr ) m_pSource->SetGnutella( 3 );
+		if ( StrIStr( m_sUserAgent.c_str(), L"vagaa" ) != nullptr ) m_pSource->SetGnutella( 3 );
+		if ( StrIStr( m_sUserAgent.c_str(), L"mxie" ) != nullptr ) m_pSource->SetGnutella( 3 );
+		if ( StrIStr( m_sUserAgent.c_str(), L"adagio" ) != nullptr ) m_pSource->SetGnutella( 2 );
 	}
 	else if ( RazaStrICmp( strHeader.c_str(), L"Connection" ) == 0 )
 	{
-		if ( RazaStrICmp( strValue.c_str(), L"Keep-Alive" ) == 0 ) m_bKeepAlive = TRUE;
-		if ( RazaStrICmp( strValue.c_str(), L"close" ) == 0 ) m_bKeepAlive = FALSE;
+		if ( RazaStrICmp( strValue.c_str(), L"Keep-Alive" ) == 0 ) m_bKeepAlive = true;
+		if ( RazaStrICmp( strValue.c_str(), L"close" ) == 0 ) m_bKeepAlive = false;
 	}
 	else if ( RazaStrICmp( strHeader.c_str(), L"Content-Length" ) == 0 )
 	{
-		QWORD nTotal = 0;
+		uint64_t nTotal = 0;
 		if ( RazaParseU64( strValue.c_str(), &nTotal ) && nTotal > 0 )
 		{
 			m_nContentLength = nTotal;
@@ -726,7 +726,7 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 	}
 	else if ( RazaStrICmp( strHeader.c_str(), L"Content-Range" ) == 0 )
 	{
-		QWORD nFirst = 0, nLast = 0, nTotal = 0;
+		uint64_t nFirst = 0, nLast = 0, nTotal = 0;
 		const wchar_t* pRange = strValue.c_str();
 		RazaSkipWideSpace( pRange );
 		if ( ( wcsncmp( pRange, L"bytes ", 6 ) == 0 || wcsncmp( pRange, L"bytes=", 6 ) == 0 ) &&
@@ -739,7 +739,7 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 				m_nOffset = nFirst;
 				m_nLength = nLast + 1 - nFirst;
 				if ( m_nContentLength == SIZE_UNKNOWN ) m_nContentLength = m_nLength;
-				return TRUE;
+				return true;
 			}
 			else if ( m_pDownload->m_nSize == SIZE_UNKNOWN )
 			{
@@ -748,16 +748,16 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 			else if ( m_pDownload->m_nSize != nTotal )
 			{
 				Close( TRI_FALSE );
-				return FALSE;
+				return false;
 			}
 			
 			if ( m_nOffset == SIZE_UNKNOWN && ! m_pDownload->GetFragment( this ) )
 			{
 				Close( TRI_TRUE );
-				return FALSE;
+				return false;
 			}
 			
-			BOOL bUseful = m_pDownload->IsPositionEmpty( nFirst );
+			bool bUseful = m_pDownload->IsPositionEmpty( nFirst );
 			// BOOL bUseful = m_pDownload->IsRangeUseful( nFirst, nLast - nFirst + 1 );
 			
 			if ( nFirst == m_nOffset && nLast == m_nOffset + m_nLength - 1 && bUseful )
@@ -774,11 +774,11 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 			{
 				Close( TRI_TRUE );
 				
-				return FALSE;
+				return false;
 			}
 			
 			if ( m_nContentLength == SIZE_UNKNOWN ) m_nContentLength = m_nLength;
-			m_bGotRange = TRUE;
+			m_bGotRange = true;
 		}
 	}
 	else if ( RazaStrICmp( strHeader.c_str(), L"Content-Type" ) == 0 )
@@ -789,30 +789,30 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 	{
 		if ( StrIStr( strValue.c_str(), L"backwards" ) )
 		{
-			m_bRecvBackwards = TRUE;
+			m_bRecvBackwards = true;
 			if ( ! Settings.Downloads.AllowBackwards )
 			{
 				Close( TRI_FALSE );
-				return FALSE;
+				return false;
 			}
 		}
 		if ( StrIStr( strValue.c_str(), L"gzip" ) )		// gzip or x-gzip
 		{
-			m_bGzip = TRUE;
+			m_bGzip = true;
 			Close( TRI_FALSE );
-			return FALSE;
+			return false;
 		}
 		if ( StrIStr( strValue.c_str(), L"compress" ) )	// compress or x-compress
 		{
-			m_bCompress = TRUE;
+			m_bCompress = true;
 			Close( TRI_FALSE );
-			return FALSE;
+			return false;
 		}
 		if ( StrIStr( strValue.c_str(), L"deflate" ) )	// deflate
 		{
-			m_bDeflate = TRUE;
+			m_bDeflate = true;
 			Close( TRI_FALSE );
-			return FALSE;
+			return false;
 		}
 	}
 	else if ( RazaStrICmp( strHeader.c_str(), L"Content-Language" ) == 0 )
@@ -823,14 +823,14 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 	{
 		if ( StrIStr( strValue.c_str(), L"chunked" ) )
 		{
-			m_bChunked = TRUE;
+			m_bChunked = true;
 			m_ChunkState = Header;
 			m_nChunkLength = SIZE_UNKNOWN;
 		}
 		else
 		{
 			Close( TRI_FALSE );
-			return FALSE;
+			return false;
 		}
 	}
 	else if (	RazaStrICmp( strHeader.c_str(), L"X-Gnutella-Content-URN" ) == 0 ||
@@ -853,12 +853,12 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 				&& ( !oTiger.fromUrn( strValue.c_str() ) || m_pSource->CheckHash( oTiger ) )
 				&& ( !oED2K .fromUrn( strValue.c_str() ) || m_pSource->CheckHash( oED2K  ) )
 				&& ( !oMD5  .fromUrn( strValue.c_str() ) || m_pSource->CheckHash( oMD5   ) )
-				&& ( !oBTH  .fromUrn( strValue.c_str() ) || ( m_pSource->CheckHash( oBTH   ), TRUE ) ) )
+				&& ( !oBTH  .fromUrn( strValue.c_str() ) || ( m_pSource->CheckHash( oBTH   ), true ) ) )
 			{
 				continue;
 			}
 			Close( TRI_FALSE );
-			return FALSE;
+			return false;
 		}
 		m_pSource->SetGnutella( 1 );
 	}
@@ -901,20 +901,20 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 	}
 	else if ( RazaStrICmp( strHeader.c_str(), L"X-Available-Ranges" ) == 0 )
 	{
-		m_bGotRanges = TRUE;
+		m_bGotRanges = true;
 		m_pSource->SetAvailableRanges( strValue.c_str() );
 		m_pSource->SetGnutella( 1 );
 		if ( m_pSource->m_oAvailable.empty() )
 		{
 			Close( TRI_FALSE );
-			return FALSE;
+			return false;
 		}
 	}
 	else if ( RazaStrICmp( strHeader.c_str(), L"X-Queue" ) == 0 )
 	{
 		m_pSource->SetGnutella( 1 );
 		
-		m_bQueueFlag = TRUE;
+		m_bQueueFlag = true;
 		ToLower( strValue );
 		
 		int32_t nPos = strValue.find(  L"position="  );
@@ -978,7 +978,7 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 	}
 	else if ( RazaStrICmp( strHeader.c_str(), L"X-Delete-Source" ) == 0 )
 	{
-		m_bBadResponse = TRUE;
+		m_bBadResponse = true;
 	}
 	else if (	RazaStrICmp( strHeader.c_str(), L"X-Nick" ) == 0 ||
 				RazaStrICmp( strHeader.c_str(), L"X-Name" ) == 0 ||
@@ -988,9 +988,9 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 	}
 	else if ( RazaStrICmp( strHeader.c_str(), L"X-Features" ) == 0 )
 	{
-		if ( StrIStr( strValue.c_str(), L"g2/" ) != NULL ) m_pSource->SetGnutella( 2 );
-		if ( StrIStr( strValue.c_str(), L"gnet2/" ) != NULL ) m_pSource->SetGnutella( 2 );
-		if ( StrIStr( strValue.c_str(), L"gnutella2/" ) != NULL ) m_pSource->SetGnutella( 2 );
+		if ( StrIStr( strValue.c_str(), L"g2/" ) != nullptr ) m_pSource->SetGnutella( 2 );
+		if ( StrIStr( strValue.c_str(), L"gnet2/" ) != nullptr ) m_pSource->SetGnutella( 2 );
+		if ( StrIStr( strValue.c_str(), L"gnutella2/" ) != nullptr ) m_pSource->SetGnutella( 2 );
 		m_pSource->SetGnutella( 1 );
 	}
 	else if ( RazaStrICmp( strHeader.c_str(), L"Location" ) == 0 )
@@ -1032,13 +1032,13 @@ BOOL CDownloadTransferHTTPBase::OnHeaderLine(std::wstring& strHeader, std::wstri
 		oMD5.fromString( strValue.c_str() );
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferHTTPBase end of headers
 
-BOOL CDownloadTransferHTTPBase::OnHeadersComplete()
+bool CDownloadTransferHTTPBase::OnHeadersComplete()
 {
 	// Close parameters:
 	// TRI_FALSE   - the source will be added to m_pFailedSources in CDownloadWithSources,
@@ -1049,19 +1049,19 @@ BOOL CDownloadTransferHTTPBase::OnHeadersComplete()
 	if ( m_bBadResponse )
 	{
 		Close( TRI_FALSE );
-		return FALSE;
+		return false;
 	}
 	else if ( m_bRedirect )
 	{
 		CShareazaURL pURL( m_sRedirectionURL.c_str() );
-		m_pDownload->AddSourceHit( pURL, TRUE, m_pSource->m_nRedirectionCount + 1 );
+		m_pDownload->AddSourceHit( pURL, true, m_pSource->m_nRedirectionCount + 1 );
 		Close( TRI_FALSE );
-		return FALSE;
+		return false;
 	}
-	else if ( ! m_pSource->CanInitiate( TRUE, TRUE ) )
+	else if ( ! m_pSource->CanInitiate( true, true ) )
 	{
 		Close( m_pSource->m_bED2K ? TRI_FALSE : TRI_UNKNOWN );
-		return FALSE;
+		return false;
 	}
 	else if ( m_bBusyFault )
 	{
@@ -1070,12 +1070,12 @@ BOOL CDownloadTransferHTTPBase::OnHeadersComplete()
 		if ( Settings.Downloads.QueueLimit > 0 && m_nQueuePos > Settings.Downloads.QueueLimit )
 		{
 			Close( TRI_FALSE );
-			return FALSE;
+			return false;
 		}
 		else if ( m_bQueueFlag && m_nRetryDelay >= 600000 )
 		{
 			m_pSource->m_tAttempt = uv_hrtime() + (uint64_t)m_nRetryDelay * 1000000ull;
-			m_bQueueFlag = FALSE;
+			m_bQueueFlag = false;
 		}
 		
 		if ( m_bQueueFlag )
@@ -1089,12 +1089,12 @@ BOOL CDownloadTransferHTTPBase::OnHeadersComplete()
 			SetState( dtsBusy );
 			m_pSource->m_nBusyCount++;
 			m_tRequest = uv_hrtime();
-			return TRUE;
+			return true;
 		}
 	}
 	else if ( ! m_bGotRanges && ! m_bTigerFetch && ! m_bMetaFetch )
 	{
-		m_pSource->SetAvailableRanges( NULL );
+		m_pSource->SetAvailableRanges( nullptr );
 	}
 	
 	if ( m_bRangeFault )
@@ -1102,7 +1102,7 @@ BOOL CDownloadTransferHTTPBase::OnHeadersComplete()
 		if ( Network.IsSelfIP( m_pHost.sin_addr ) )
 		{
 			Close( TRI_TRUE );
-			return FALSE;
+			return false;
 		}
 		
 		m_nOffset = SIZE_UNKNOWN;
@@ -1128,7 +1128,7 @@ BOOL CDownloadTransferHTTPBase::OnHeadersComplete()
 		else if ( m_nOffset > 0 )
 		{
 			Close( TRI_FALSE );
-			return FALSE;
+			return false;
 		}
 		
 		if (	RazaStrICmp( m_sContentType.c_str(), L"application/tigertree-breadthfirst" ) &&
@@ -1136,7 +1136,7 @@ BOOL CDownloadTransferHTTPBase::OnHeadersComplete()
 				RazaStrICmp( m_sContentType.c_str(), L"application/binary" ) ) // Content Type used by Phex 
 		{
 			Close( TRI_TRUE );
-			return FALSE;
+			return false;
 		}
 		
 		SetState( dtsTiger );
@@ -1168,19 +1168,19 @@ BOOL CDownloadTransferHTTPBase::OnHeadersComplete()
 			else if ( m_pDownload->m_nSize != m_nContentLength )
 			{
 				Close( TRI_FALSE );
-				return FALSE;
+				return false;
 			}
 		}
 		if ( m_nOffset == SIZE_UNKNOWN && ! m_pDownload->GetFragment( this ) )
 		{
 			Close( TRI_TRUE );
-			return FALSE;
+			return false;
 		}
 		
 		if ( ! m_pDownload->IsPositionEmpty( 0 ) )
 		{
 			Close( TRI_TRUE );
-			return FALSE;
+			return false;
 		}
 		
 		m_nOffset = 0;
@@ -1197,17 +1197,17 @@ BOOL CDownloadTransferHTTPBase::OnHeadersComplete()
 		{
 			// Extend the period of keeping it in the failed sources list
 			Close( TRI_FALSE );
-			return FALSE;
+			return false;
 		}
 	}
 	
 	if ( m_nContentLength != m_nLength )
 	{
 		Close( TRI_FALSE );
-		return FALSE;
+		return false;
 	}
 	
-	if ( ! m_bKeepAlive ) m_pSource->m_bCloseConn = TRUE;
+	if ( ! m_bKeepAlive ) m_pSource->m_bCloseConn = true;
 	
 	SetState( dtsDownloading );
 	if ( ! m_pDownload->IsBoosted() )
@@ -1215,13 +1215,13 @@ BOOL CDownloadTransferHTTPBase::OnHeadersComplete()
 	m_nPosition = 0;
 	m_tContent = m_mInput.tLast = uv_hrtime();
 	
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferHTTPBase read content
 
-BOOL CDownloadTransferHTTPBase::ReadContent()
+bool CDownloadTransferHTTPBase::ReadContent()
 {
 	std::lock_guard< std::recursive_mutex > pInputSectionLock( *InputSection() );
 	CBuffer* pInput = GetInput();
@@ -1230,12 +1230,12 @@ BOOL CDownloadTransferHTTPBase::ReadContent()
 	{
 		m_pSource->SetValid();
 
-		QWORD nLength	= std::min( (QWORD)pInput->m_nLength, m_nLength - m_nPosition );
-		BOOL bSubmit	= FALSE;
+		uint64_t nLength	= std::min( (uint64_t)pInput->m_nLength, m_nLength - m_nPosition );
+		bool bSubmit	= false;
 
 		if ( m_bChunked )
 		{
-			BOOL bBreak	= FALSE;
+			bool bBreak	= false;
 			switch( m_ChunkState )
 			{
 			case Header:
@@ -1282,11 +1282,11 @@ BOOL CDownloadTransferHTTPBase::ReadContent()
 							// Bad format
 							pInput->Clear();
 							Close( TRI_FALSE );
-							return FALSE;
+							return false;
 						}
 					}
 				}
-				bBreak = TRUE;
+				bBreak = true;
 				break;
 
 			case Body:
@@ -1330,10 +1330,10 @@ BOOL CDownloadTransferHTTPBase::ReadContent()
 						// Bad Format
 						pInput->Clear();
 						Close( TRI_FALSE );
-						return FALSE;
+						return false;
 					}
 				}
-				bBreak = TRUE;
+				bBreak = true;
 				break;
 
 			case Footer:
@@ -1341,7 +1341,7 @@ BOOL CDownloadTransferHTTPBase::ReadContent()
 
 				// Bypass footer
 				pInput->Clear();
-				bBreak = TRUE;
+				bBreak = true;
 				break;
 			}
 			if ( bBreak )
@@ -1355,7 +1355,7 @@ BOOL CDownloadTransferHTTPBase::ReadContent()
 			{
 				// Out of memory
 				Close( TRI_TRUE );
-				return FALSE;
+				return false;
 			}
 			CBuffer::ReverseBuffer( pInput->m_pBuffer, pBuffer.data(), (size_t)nLength );
 			bSubmit = m_pDownload->SubmitData( m_nOffset + m_nLength - m_nPosition - nLength, pBuffer.data(), nLength );
@@ -1376,13 +1376,13 @@ BOOL CDownloadTransferHTTPBase::ReadContent()
 
 		if ( ! bSubmit )
 		{
-			BOOL bUseful = m_pDownload->IsRangeUsefulEnough( this,
+			bool bUseful = m_pDownload->IsRangeUsefulEnough( this,
 				m_bRecvBackwards ? m_nOffset : m_nOffset + m_nPosition,
 				m_nLength - m_nPosition );
 			if ( /* m_bInitiated || */ ! bUseful )
 			{
 				Close( TRI_TRUE );
-				return FALSE;
+				return false;
 			}
 		}
 	}
@@ -1395,27 +1395,27 @@ BOOL CDownloadTransferHTTPBase::ReadContent()
 			// Server declared Connection: close; reconnect to resume instead of
 			// sending another GET on a socket that is about to be closed.
 			Close( TRI_TRUE, HTTP_CONNECTION_CLOSE_RETRY );
-			return FALSE;
+			return false;
 		}
 		return StartNextFragment();
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferHTTPBase read Metadata
 
-BOOL CDownloadTransferHTTPBase::ReadMetadata()
+bool CDownloadTransferHTTPBase::ReadMetadata()
 {
 	std::lock_guard< std::recursive_mutex > pInputSectionLock( *InputSection() );
 	CBuffer* pInput = GetInput();
 
-	if ( pInput->m_nLength < m_nLength ) return TRUE;
+	if ( pInput->m_nLength < m_nLength ) return true;
 	
 	std::wstring strXML = pInput->ReadString( (uint32_t)m_nLength, RazaEncodingUtf8 );
 	
-	if ( CXMLElement* pXML = CXMLElement::FromString( strXML.c_str(), TRUE ) )
+	if ( CXMLElement* pXML = CXMLElement::FromString( strXML.c_str(), true ) )
 	{
 		m_pDownload->MergeMetadata( pXML );
 		delete pXML;
@@ -1429,19 +1429,19 @@ BOOL CDownloadTransferHTTPBase::ReadMetadata()
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferHTTPBase read tiger tree
 
-BOOL CDownloadTransferHTTPBase::ReadTiger(bool bDropped)
+bool CDownloadTransferHTTPBase::ReadTiger(bool bDropped)
 {
     // It is a fix for very slow DIME uploads, they get dropped while downloading (e.g. LimeWire).
     m_tContent = m_mInput.tLast = uv_hrtime();
 
     // Fix for PHEX TTH which never tell content length for DIME block to get into DIME decoding 
     // until the connection drops, if no content length specified and not keep-alive.
-    if ( !m_bKeepAlive && m_nContentLength == SIZE_UNKNOWN ) return TRUE;
+    if ( !m_bKeepAlive && m_nContentLength == SIZE_UNKNOWN ) return true;
 
 	std::lock_guard< std::recursive_mutex > pInputSectionLock( *InputSection() );
 	CBuffer* pInput = GetInput();
 
-    if ( pInput->m_nLength < m_nLength ) return TRUE;
+    if ( pInput->m_nLength < m_nLength ) return true;
 	
 	if ( RazaStrICmp( m_sContentType.c_str(), L"application/tigertree-breadthfirst" ) == 0 )
 	{
@@ -1461,7 +1461,7 @@ BOOL CDownloadTransferHTTPBase::ReadTiger(bool bDropped)
 			
 			if ( ( nFlags & 1 ) && RazaStrICmp( strType.c_str(), L"text/xml" ) == 0 && nBody < 1024*1024 )
 			{
-				BOOL bSize = FALSE, bDigest = FALSE, bEncoding = FALSE;
+				bool bSize = false, bDigest = false, bEncoding = false;
 				std::wstring strXML;
 				
 				strXML = pInput->ReadString( nBody, RazaEncodingUtf8 );
@@ -1472,7 +1472,7 @@ BOOL CDownloadTransferHTTPBase::ReadTiger(bool bDropped)
 					{
 						if ( CXMLElement* pxFile = pXML->GetElementByName( L"file" ) )
 						{
-							QWORD nSize = 0;
+							uint64_t nSize = 0;
 							RazaParseU64( pxFile->GetAttributeValue( L"size" ).c_str(), &nSize );
 							bSize = ( nSize == m_pDownload->m_nSize );
 						}
@@ -1516,7 +1516,7 @@ BOOL CDownloadTransferHTTPBase::ReadTiger(bool bDropped)
     // This might be better with returning FALSE because it is not keep alive connection
     // need to disconnect after the business
     if ( bDropped || ! m_bKeepAlive )
-		return TRUE;
+		return true;
 
 	return StartNextFragment();
 }
@@ -1524,14 +1524,14 @@ BOOL CDownloadTransferHTTPBase::ReadTiger(bool bDropped)
 //////////////////////////////////////////////////////////////////////
 // CDownloadTransferHTTPBase read flushing
 
-BOOL CDownloadTransferHTTPBase::ReadFlush()
+bool CDownloadTransferHTTPBase::ReadFlush()
 {
 	std::lock_guard< std::recursive_mutex > pInputSectionLock( *InputSection() );
 	CBuffer* pInput = GetInput();
 
 	if ( m_nContentLength == SIZE_UNKNOWN ) m_nContentLength = 0;
 	
-	QWORD nRemove = std::min( (QWORD)pInput->m_nLength, m_nContentLength );
+	uint64_t nRemove = std::min( (uint64_t)pInput->m_nLength, m_nContentLength );
 	m_nContentLength -= nRemove;
 	
 	pInput->Remove( (size_t)nRemove );
@@ -1551,7 +1551,7 @@ BOOL CDownloadTransferHTTPBase::ReadFlush()
 			/* we got a "requested range unavailable" error but the source doesn't
 			advertise available ranges; don't start to guess, try again later */
 			Close( TRI_TRUE );
-			return FALSE;
+			return false;
         }
 		else if ( m_bRangeFault && m_bGotRanges && m_nRequests >= 2 )
 		{
@@ -1559,20 +1559,20 @@ BOOL CDownloadTransferHTTPBase::ReadFlush()
             ranges, but we still managed to request a wrong one */
 			// TODO: find the reason why this is happening
 			Close( TRI_TRUE );
-			return FALSE;
+			return false;
 		}
 		else
 		{
 			if ( ! m_bKeepAlive )
 			{
 				Close( TRI_TRUE, HTTP_CONNECTION_CLOSE_RETRY );
-				return FALSE;
+				return false;
 			}
 			return StartNextFragment();
 		}
 	}
 	
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1582,7 +1582,7 @@ void CDownloadTransferHTTPBase::OnDropped()
 {
 	if ( m_nState == dtsConnecting )
 	{
-		if ( m_pSource != NULL ) m_pSource->PushRequest();
+		if ( m_pSource != nullptr ) m_pSource->PushRequest();
 		Close( TRI_UNKNOWN );
 	}
 	else if ( m_nState == dtsBusy )
@@ -1599,7 +1599,7 @@ void CDownloadTransferHTTPBase::OnDropped()
 		ReadTiger( true );
 		// CDownloadTransfer::Close will resume the closed connection
         if ( m_pSource )
-			m_pSource->m_bCloseConn = TRUE;
+			m_pSource->m_bCloseConn = true;
 		Close( TRI_TRUE );
     }
 	else if ( m_bBusyFault || m_bQueueFlag )
@@ -1624,11 +1624,11 @@ void CDownloadTransferHTTPBase::OnDropped()
 #include "DownloadTransferHTTPS.h"
 
 CDownloadTransferHTTP::CDownloadTransferHTTP(CDownloadSource* pSource)
-	: CDownloadTransferHTTPBase( pSource, FALSE )
+	: CDownloadTransferHTTPBase( pSource, false )
 {
 }
 
 CDownloadTransferHTTPS::CDownloadTransferHTTPS(CDownloadSource* pSource)
-	: CDownloadTransferHTTPBase( pSource, TRUE )
+	: CDownloadTransferHTTPBase( pSource, true )
 {
 }

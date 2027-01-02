@@ -68,20 +68,24 @@ int32_t CSchemaCache::Load()
 		else
 		{
 			delete pSchema;
-			pSchema = NULL;
+			pSchema = nullptr;
 		}
 
 #ifdef _DEBUG
 		int64_t nEnd = ( int64_t )( uv_hrtime() / 1000ull );
-		TRACE( "Schema \"%s\" load time : %lld ms : %s\n", AnsiEncode(strPath.c_str()).c_str(),
+		#ifndef NDEBUG
+		fprintf( stderr, "Schema \"%s\" load time : %lld ms : %s\n", AnsiEncode(strPath.c_str()).c_str(),
 			(long long)( ( nEnd - nStart ) / 1000 ), pSchema ? "SUCCESS" : "FAILED" );
+		#endif
 #endif
 	}
 
 #ifdef _DEBUG
 	int64_t nEndTotal = ( int64_t )( uv_hrtime() / 1000ull );
-	TRACE( L"Schemas load time : %lld ms. Found %d types.\n",
+	#ifndef NDEBUG
+	fprintf( stderr, "Schemas load time : %lld ms. Found %d types.\n",
 		( nEndTotal - nStartTotal ) / 1000, m_pTypeFilters.size() );
+	#endif
 #endif
 
 	return nCount;
@@ -104,7 +108,7 @@ void CSchemaCache::Clear()
 
 bool CSchemaCache::Normalize(CSchemaPtr& pSchema, CXMLElement*& pXML) const
 {
-	pSchema = NULL;
+	pSchema = nullptr;
 
 	if ( pXML )
 	{
@@ -131,6 +135,6 @@ bool CSchemaCache::Normalize(CSchemaPtr& pSchema, CXMLElement*& pXML) const
 		}
 	}
 
-	return ( pSchema != NULL );
+	return ( pSchema != nullptr );
 }
 

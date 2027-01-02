@@ -46,8 +46,8 @@ protected:
 
 // Operations
 public:
-	BOOL		AddReview(in_addr* pIP, int32_t nUserPicture, int32_t nRating, const wchar_t* pszUserName, const wchar_t* pszComment);
-	BOOL		AddReview(CDownloadReview* pReview);
+	bool		AddReview(in_addr* pIP, int32_t nUserPicture, int32_t nRating, const wchar_t* pszUserName, const wchar_t* pszComment);
+	bool		AddReview(CDownloadReview* pReview);
 	void		DeleteReviews();
 	void		ToXML(tinyxml2::XMLElement* pNode);
 	bool		FromXML(const tinyxml2::XMLElement* pNode);

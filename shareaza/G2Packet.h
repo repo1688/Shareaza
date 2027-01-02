@@ -6,7 +6,7 @@
 
 class CG1Packet;
 
-typedef QWORD G2_PACKET;
+typedef uint64_t G2_PACKET;
 
 inline constexpr G2_PACKET MakeG2Packet(
 	uint8_t a, uint8_t b, uint8_t c, uint8_t d,
@@ -206,22 +206,22 @@ protected:
 // Attributes
 public:
 	G2_PACKET	m_nType;
-	BOOL		m_bCompound;
+	bool		m_bCompound;
 
 // Operations
 public:
 	void	WritePacket(CG2Packet* pPacket);
-	void	WritePacket(G2_PACKET nType, uint32_t nLength, BOOL bCompound = FALSE);
-	BOOL	ReadPacket(G2_PACKET& nType, uint32_t& nLength, BOOL* pbCompound = NULL);
-	BOOL	SkipCompound();
-	BOOL	SkipCompound(uint32_t& nLength, uint32_t nRemaining = 0);
-	BOOL	GetTo(Hashes::Guid& oGUID);
-	BOOL	SeekToWrapped();
+	void	WritePacket(G2_PACKET nType, uint32_t nLength, bool bCompound = false);
+	bool	ReadPacket(G2_PACKET& nType, uint32_t& nLength, bool* pbCompound = nullptr);
+	bool	SkipCompound();
+	bool	SkipCompound(uint32_t& nLength, uint32_t nRemaining = 0);
+	bool	GetTo(Hashes::Guid& oGUID);
+	bool	SeekToWrapped();
 public:
 	virtual void	Reset();
 	CG2Packet*		Clone() const;
 	virtual std::wstring	ReadString(uint32_t nMaximum = 0xFFFFFFFF);
-	virtual void	WriteString(const wchar_t* pszString, BOOL bNull = TRUE);
+	virtual void	WriteString(const wchar_t* pszString, bool bNull = true);
 	virtual int32_t		GetStringLen(const wchar_t* pszString) const;
 	virtual void	ToBuffer(CBuffer* pBuffer, bool bTCP = true);
 
@@ -232,11 +232,11 @@ public:
 public:
 	static CG2Packet* ReadBuffer(CBuffer* pBuffer);
 
-	virtual void	WriteString(const char* pszString, BOOL bNull = TRUE);
+	virtual void	WriteString(const char* pszString, bool bNull = true);
 
 // Inlines
 public:
-	inline BOOL IsType(G2_PACKET nType) const
+	inline bool IsType(G2_PACKET nType) const
 	{
 		return nType == m_nType;
 	}
@@ -263,7 +263,7 @@ protected:
 
 // Construction
 public:
-	inline static CG2Packet* New(G2_PACKET nType = G2_PACKET_NULL, BOOL bCompound = FALSE)
+	inline static CG2Packet* New(G2_PACKET nType = G2_PACKET_NULL, bool bCompound = false)
 	{
 		CG2Packet* pPacket = (CG2Packet*)POOL.New();
 
@@ -286,26 +286,26 @@ public:
 	}
 
 	// Packet handler
-	virtual BOOL OnPacket(const sockaddr_in* pHost);
-	virtual BOOL OnPacket(const sockaddr_in6* pHost);
+	virtual bool OnPacket(const sockaddr_in* pHost);
+	virtual bool OnPacket(const sockaddr_in6* pHost);
 
 protected:
-	BOOL OnPing(const sockaddr_in* pHost);
-	BOOL OnPing(const sockaddr_in6* pHost);
-	BOOL OnPong(const sockaddr_in* pHost);
-	BOOL OnPong(const sockaddr_in6* pHost);
-	BOOL OnQuery(const sockaddr* pHost);
-	BOOL OnQueryAck(const sockaddr_in* pHost);
-	BOOL OnCommonHit(const sockaddr_in* pHost);
-	BOOL OnQueryKeyRequest(const sockaddr_in* pHost);
-	BOOL OnQueryKeyAnswer(const sockaddr_in* pHost);
-	BOOL OnPush(const sockaddr* pHost);
-	BOOL OnCrawlRequest(const sockaddr_in* pHost);
-	BOOL OnCrawlAnswer(const sockaddr_in* pHost);
-	BOOL OnDiscovery(const sockaddr_in* pHost);
-	BOOL OnKHL(const sockaddr_in* pHost);
-	BOOL OnKHLA(const sockaddr_in* pHost);
-	BOOL OnKHLR(const sockaddr_in* pHost);
+	bool OnPing(const sockaddr_in* pHost);
+	bool OnPing(const sockaddr_in6* pHost);
+	bool OnPong(const sockaddr_in* pHost);
+	bool OnPong(const sockaddr_in6* pHost);
+	bool OnQuery(const sockaddr* pHost);
+	bool OnQueryAck(const sockaddr_in* pHost);
+	bool OnCommonHit(const sockaddr_in* pHost);
+	bool OnQueryKeyRequest(const sockaddr_in* pHost);
+	bool OnQueryKeyAnswer(const sockaddr_in* pHost);
+	bool OnPush(const sockaddr* pHost);
+	bool OnCrawlRequest(const sockaddr_in* pHost);
+	bool OnCrawlAnswer(const sockaddr_in* pHost);
+	bool OnDiscovery(const sockaddr_in* pHost);
+	bool OnKHL(const sockaddr_in* pHost);
+	bool OnKHLA(const sockaddr_in* pHost);
+	bool OnKHLR(const sockaddr_in* pHost);
 
 	friend class CG2Packet::CG2PacketPool;
 

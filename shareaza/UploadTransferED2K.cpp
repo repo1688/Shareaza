@@ -28,7 +28,7 @@ CUploadTransferED2K::CUploadTransferED2K(CEDClient* pClient)
 	, m_tRankingCheck	( 0 )
 	, m_tLastRun		( 0 )
 {
-	assert( pClient != NULL );
+	assert( pClient != nullptr );
 
 	m_pHost				= pClient->m_pHost;
 	m_sAddress			= pClient->m_sAddress;
@@ -44,22 +44,22 @@ CUploadTransferED2K::CUploadTransferED2K(CEDClient* pClient)
 
 CUploadTransferED2K::~CUploadTransferED2K()
 {
-	assert( m_pClient == NULL );
+	assert( m_pClient == nullptr );
 }
 
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferED2K request
 
-BOOL CUploadTransferED2K::Request(const Hashes::Ed2kHash& oED2K)
+bool CUploadTransferED2K::Request(const Hashes::Ed2kHash& oED2K)
 {
 	assert( oED2K );
-	BOOL bSame = validAndEqual( m_oFile.m_oED2K, oED2K );
+	bool bSame = validAndEqual( m_oFile.m_oED2K, oED2K );
 
 	Cleanup( ! bSame );
 
 	std::unique_lock< decltype(Library.m_pSection) > oLock( Library.m_pSection, std::defer_lock );
-	BOOL bLocked = oLock.try_lock_for( std::chrono::milliseconds(1000) );
-	if ( CLibraryFile* pFile = ( bLocked ? LibraryMaps.LookupFileByED2K( oED2K, TRUE, TRUE ) : NULL ) )
+	bool bLocked = oLock.try_lock_for( std::chrono::milliseconds(1000) );
+	if ( CLibraryFile* pFile = ( bLocked ? LibraryMaps.LookupFileByED2K( oED2K, true, true ) : nullptr ) )
 	{
 		// Send comments if necessary
 		if ( m_pClient ) m_pClient->SendCommentsPacket( pFile->m_nRating, pFile->m_sComments.c_str() );
@@ -72,7 +72,7 @@ BOOL CUploadTransferED2K::Request(const Hashes::Ed2kHash& oED2K)
 		if ( bLocked )
 			oLock.unlock();
 
-		if ( CDownload* pDownload = Downloads.FindByED2K( oED2K, TRUE ) )
+		if ( CDownload* pDownload = Downloads.FindByED2K( oED2K, true ) )
 		{
 			RequestPartial( pDownload );
 		}
@@ -85,11 +85,11 @@ BOOL CUploadTransferED2K::Request(const Hashes::Ed2kHash& oED2K)
 			Send( pReply );
 
 			Close();
-			return FALSE;
+			return false;
 		}
 	}
 
-	if ( UploadQueues.GetPosition( this, FALSE ) < 0 && ! UploadQueues.Enqueue( this ) )
+	if ( UploadQueues.GetPosition( this, false ) < 0 && ! UploadQueues.Enqueue( this ) )
 	{
 
 		CEDPacket* pReply = CEDPacket::New( ED2K_C2C_FILENOTFOUND );
@@ -97,7 +97,7 @@ BOOL CUploadTransferED2K::Request(const Hashes::Ed2kHash& oED2K)
 		Send( pReply );
 
 		Close();
-		return FALSE;
+		return false;
 	}
 
 	AllocateBaseFile();
@@ -120,12 +120,12 @@ void CUploadTransferED2K::Close(const wchar_t* pszReason)
 {
 	if ( m_nState == upsNull )
 	{
-		if ( m_pClient != NULL ) m_pClient->OnUploadClose();
-		m_pClient = NULL;
+		if ( m_pClient != nullptr ) m_pClient->OnUploadClose();
+		m_pClient = nullptr;
 		return;
 	}
 
-	if ( m_pBaseFile != NULL && m_pClient && m_pClient->IsOnline() )
+	if ( m_pBaseFile != nullptr && m_pClient && m_pClient->IsOnline() )
 	{
 		if ( m_nState == upsUploading || m_nState == upsQueued )
 		{
@@ -135,9 +135,9 @@ void CUploadTransferED2K::Close(const wchar_t* pszReason)
 
 	Cleanup();
 
-	assert( m_pClient != NULL );
+	assert( m_pClient != nullptr );
 	m_pClient->OnUploadClose();
-	m_pClient = NULL;
+	m_pClient = nullptr;
 
 	CUploadTransfer::Close( pszReason );
 }
@@ -145,26 +145,26 @@ void CUploadTransferED2K::Close(const wchar_t* pszReason)
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferED2K run
 
-BOOL CUploadTransferED2K::OnRun()
+bool CUploadTransferED2K::OnRun()
 {
 	return OnRunEx( uv_hrtime() );
 }
 
-BOOL CUploadTransferED2K::OnRunEx(uint64_t tNow)
+bool CUploadTransferED2K::OnRunEx(uint64_t tNow)
 {
 	// Limit per-source packet rate
 	if ( tNow - m_tLastRun < (uint64_t)Settings.eDonkey.SourceThrottle * 1000000ull )
-		return FALSE;
+		return false;
 
 	m_tLastRun = tNow;
 
 	if ( m_nState == upsQueued )
 	{
-		if ( m_pClient->IsOnline() == FALSE && tNow > m_tRequest &&
+		if ( m_pClient->IsOnline() == false && tNow > m_tRequest &&
 			 tNow - m_tRequest >= (uint64_t)Settings.eDonkey.DequeueTime * 1000000000ull )
 		{
 			Close( L"Offline queued upload host %s expired, removing." );
-			return FALSE;
+			return false;
 		}
 		else
 		{
@@ -184,20 +184,20 @@ BOOL CUploadTransferED2K::OnRunEx(uint64_t tNow)
 			{
 				// Check the queue rank. Start upload or send rank update if required.
 				if ( !CheckRanking() )
-					return FALSE;
+					return false;
 			}
 		}
 	}
 	else if ( m_nState == upsUploading )
 	{
 		if ( !ServeRequests() )
-			return FALSE;
+			return false;
 
 		if ( tNow > m_pClient->m_mOutput.tLast &&
 			 tNow - m_pClient->m_mOutput.tLast > (uint64_t)Settings.Connection.TimeoutTraffic * 3 * 1000000ull )
 		{
 			Close( L"Closing upload connection %s due to lack of traffic." );
-			return FALSE;
+			return false;
 		}
 	}
 	else if ( m_nState == upsReady || m_nState == upsRequest )
@@ -205,7 +205,7 @@ BOOL CUploadTransferED2K::OnRunEx(uint64_t tNow)
 		if ( tNow > m_tRequest && tNow - m_tRequest > (uint64_t)Settings.Connection.TimeoutHandshake * 1000000ull )
 		{
 			Close( L"Timed out waiting for request from upload host %s." );
-			return FALSE;
+			return false;
 		}
 	}
 	else if ( m_nState == upsConnecting )
@@ -213,7 +213,7 @@ BOOL CUploadTransferED2K::OnRunEx(uint64_t tNow)
 		if ( tNow > m_tRequest && tNow - m_tRequest > ( (uint64_t)Settings.Connection.TimeoutConnect + Settings.Connection.TimeoutHandshake ) * 1000000ull + 10000ull * 1000000ull )
 		{
 			Close( L"Upload connection to %s was closed." );
-			return FALSE;
+			return false;
 		}
 	}
 
@@ -223,9 +223,9 @@ BOOL CUploadTransferED2K::OnRunEx(uint64_t tNow)
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferED2K connection establishment
 
-BOOL CUploadTransferED2K::OnConnected()
+bool CUploadTransferED2K::OnConnected()
 {
-	if ( m_nState != upsConnecting ) return TRUE;
+	if ( m_nState != upsConnecting ) return true;
 
 	m_tRequest = uv_hrtime();
 	m_nRanking = -1;
@@ -264,14 +264,14 @@ void CUploadTransferED2K::OnQueueKick()
 
 	if ( m_nState == upsRequest || m_nState == upsUploading )
 	{
-		if ( UploadQueues.GetPosition( this, TRUE ) == 0 ) return;
+		if ( UploadQueues.GetPosition( this, true ) == 0 ) return;
 
-		if ( m_pBaseFile != NULL && m_pClient->IsOnline() )
+		if ( m_pBaseFile != nullptr && m_pClient->IsOnline() )
 		{
 			Send( CEDPacket::New( ED2K_C2C_FINISHUPLOAD ) );
 		}
 
-		Cleanup( FALSE );
+		Cleanup( false );
 	}
 	else
 	{
@@ -285,7 +285,7 @@ void CUploadTransferED2K::OnQueueKick()
 uint32_t CUploadTransferED2K::GetMeasuredSpeed()
 {
 	// Return if there is no client
-	if ( m_pClient == NULL ) return 0;
+	if ( m_pClient == nullptr ) return 0;
 
 	// Calculate Output
 	m_pClient->MeasureOut();
@@ -297,22 +297,22 @@ uint32_t CUploadTransferED2K::GetMeasuredSpeed()
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferED2K queue release
 
-BOOL CUploadTransferED2K::OnQueueRelease(CEDPacket* /*pPacket*/)
+bool CUploadTransferED2K::OnQueueRelease(CEDPacket* /*pPacket*/)
 {
 	Cleanup();
 	Close( L"Upload connection to %s was closed." );
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferED2K part request
 
-BOOL CUploadTransferED2K::OnRequestParts(CEDPacket* pPacket)
+bool CUploadTransferED2K::OnRequestParts(CEDPacket* pPacket)
 {
 	if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount + 4 * 3 * 2 )
 	{
 		Close();
-		return FALSE;
+		return false;
 	}
 
 	Hashes::Ed2kHash oED2K;
@@ -320,13 +320,13 @@ BOOL CUploadTransferED2K::OnRequestParts(CEDPacket* pPacket)
 
 	if ( validAndUnequal( oED2K, m_oFile.m_oED2K ) )
 	{
-		if ( ! Request( oED2K ) ) return FALSE;
+		if ( ! Request( oED2K ) ) return false;
 	}
 
 	if ( m_nState != upsQueued && m_nState != upsRequest && m_nState != upsUploading )
 	{
 		Close();
-		return FALSE;
+		return false;
 	}
 
 	uint32_t nOffset[2][3];
@@ -349,26 +349,26 @@ BOOL CUploadTransferED2K::OnRequestParts(CEDPacket* pPacket)
 			// They probably have an incorrent hash associated with a file. Calling close now
 			// will send "file not found" to stop them re-asking, then close the connection.
 			Close();
-			return FALSE;
+			return false;
 		}
 	}
 
 	ServeRequests();
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferED2K cleanup
 
-void CUploadTransferED2K::Cleanup(BOOL bDequeue)
+void CUploadTransferED2K::Cleanup(bool bDequeue)
 {
 	if ( bDequeue )
 		UploadQueues.Dequeue( this );
 
 	if ( m_nState == upsUploading )
 	{
-		assert( m_pBaseFile != NULL );
+		assert( m_pBaseFile != nullptr );
 		if ( m_nLength < SIZE_UNKNOWN )
 			m_pBaseFile->AddFragment( m_nOffset, m_nPosition );
 
@@ -381,26 +381,26 @@ void CUploadTransferED2K::Cleanup(BOOL bDequeue)
 
 	m_oServed.clear();
 
-	m_pBaseFile	= NULL;
+	m_pBaseFile	= nullptr;
 	m_nState	= upsReady;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferED2K send
 
-void CUploadTransferED2K::Send(CEDPacket* pPacket, BOOL bRelease)
+void CUploadTransferED2K::Send(CEDPacket* pPacket, bool bRelease)
 {
 	assert( m_nState != upsNull );
-	assert( m_pClient != NULL );
+	assert( m_pClient != nullptr );
 	m_pClient->Send( pPacket, bRelease );
 }
 
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferED2K request a fragment
 
-void CUploadTransferED2K::AddRequest(QWORD nOffset, QWORD nLength)
+void CUploadTransferED2K::AddRequest(uint64_t nOffset, uint64_t nLength)
 {
-	assert( m_pBaseFile != NULL );
+	assert( m_pBaseFile != nullptr );
 
 	Fragments::Fragment oRequest( nOffset, nOffset + nLength );
 
@@ -413,18 +413,18 @@ void CUploadTransferED2K::AddRequest(QWORD nOffset, QWORD nLength)
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferED2K serve requests
 
-BOOL CUploadTransferED2K::ServeRequests()
+bool CUploadTransferED2K::ServeRequests()
 {
 	if ( m_nState != upsUploading && m_nState != upsRequest )
-		return TRUE;
+		return true;
 
 	if ( !m_pClient || !m_pClient->IsOutputExist() )
-		return TRUE;
+		return true;
 
 	if ( m_pClient->GetOutputLength() > 512000ul ) // 500 KB
-		return TRUE;
+		return true;
 
-	assert( m_pBaseFile != NULL );
+	assert( m_pBaseFile != nullptr );
 
 	if ( m_nLength == SIZE_UNKNOWN )
 	{
@@ -432,18 +432,18 @@ BOOL CUploadTransferED2K::ServeRequests()
 		if ( m_bStopTransfer )
 		{
 			m_tRotateTime = 0;
-			m_bStopTransfer	= FALSE;
+			m_bStopTransfer	= false;
 
 			if ( CUploadQueue* pQueue = m_pQueue )
 			{
 				pQueue->Dequeue( this );
-				pQueue->Enqueue( this, TRUE, FALSE );
+				pQueue->Enqueue( this, true, false );
 			}
 
-			int32_t nQpos = UploadQueues.GetPosition( this, TRUE );
+			int32_t nQpos = UploadQueues.GetPosition( this, true );
 			if ( nQpos != 0 )
 			{
-				if ( m_pBaseFile != NULL && m_pClient->IsOnline() )
+				if ( m_pBaseFile != nullptr && m_pClient->IsOnline() )
 				{
 					Send( CEDPacket::New( ED2K_C2C_FINISHUPLOAD ) );
 				}
@@ -456,12 +456,12 @@ BOOL CUploadTransferED2K::ServeRequests()
 					m_nRanking = -1;
 				}
 
-				return TRUE;
+				return true;
 			}
 		}
 
 		assert( m_nState == upsRequest || m_nState == upsUploading );
-		assert( m_pBaseFile != NULL );
+		assert( m_pBaseFile != nullptr );
 
 		if ( ! OpenFile() )
 		{
@@ -471,11 +471,11 @@ BOOL CUploadTransferED2K::ServeRequests()
 
 			Cleanup();
 			Close();
-			return FALSE;
+			return false;
 		}
 
 		if ( ! StartNextRequest() )
-			return FALSE;
+			return false;
 	}
 
 	if ( m_nLength != SIZE_UNKNOWN )
@@ -489,7 +489,7 @@ BOOL CUploadTransferED2K::ServeRequests()
 				Send( CEDPacket::New( ED2K_C2C_FINISHUPLOAD ) );
 				Cleanup();
 				Close();
-				return FALSE;
+				return false;
 			}
 		}
 		else
@@ -497,16 +497,16 @@ BOOL CUploadTransferED2K::ServeRequests()
 			Send( CEDPacket::New( ED2K_C2C_FINISHUPLOAD ) );
 			Cleanup();
 			Close();
-			return FALSE;
+			return false;
 		}
 	}
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferED2K start the next request
 
-BOOL CUploadTransferED2K::StartNextRequest()
+bool CUploadTransferED2K::StartNextRequest()
 {
 	assert( m_nState == upsUploading || m_nState == upsRequest );
 	assert( IsFileOpen() );
@@ -528,41 +528,41 @@ BOOL CUploadTransferED2K::StartNextRequest()
 
 	if ( m_nLength == SIZE_UNKNOWN )
 		// Waiting for new requests
-		return TRUE;
+		return true;
 	
 	if ( !Settings.eDonkey.EnableToday && Settings.Connection.RequireForTransfers )
 	{
 		Send( CEDPacket::New( ED2K_C2C_FINISHUPLOAD ) );
 		Cleanup();
 		Close();
-		return FALSE;
+		return false;
 	}
 
 	m_nState	= upsUploading;
 	m_tContent	= m_pClient->m_mOutput.tLast = uv_hrtime();
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferED2K chunk dispatch
 
-BOOL CUploadTransferED2K::DispatchNextChunk()
+bool CUploadTransferED2K::DispatchNextChunk()
 {
 	assert( m_nState == upsUploading );
 
 	if ( ! IsFileOpen() )
-		return FALSE;
+		return false;
 
 	assert( m_nLength < SIZE_UNKNOWN );
 	assert( m_nPosition < m_nLength );
 
-	QWORD nPacket = std::min< QWORD >( m_nLength - m_nPosition, 1024000ull ); // 1000 KB
+	uint64_t nPacket = std::min< uint64_t >( m_nLength - m_nPosition, 1024000ull ); // 1000 KB
 
 	while ( nPacket )
 	{
-		QWORD nChunk = std::min( nPacket, (QWORD)Settings.eDonkey.FrameSize );
-		QWORD nOffset = m_nOffset + m_nPosition;
+		uint64_t nChunk = std::min( nPacket, (uint64_t)Settings.eDonkey.FrameSize );
+		uint64_t nOffset = m_nOffset + m_nPosition;
 		bool bI64Offset =	( nOffset & 0xffffffff00000000 ) || ( ( nOffset + nChunk ) & 0xffffffff00000000 );
 #if 1
 		// Use packet form
@@ -572,7 +572,7 @@ BOOL CUploadTransferED2K::DispatchNextChunk()
 			pPacket = CEDPacket::New( ED2K_C2C_SENDINGPART_I64, ED2K_PROTOCOL_EMULE );
 			if ( ! pPacket )
 				// Out of memory
-				return FALSE;
+				return false;
 
 			pPacket->Write( m_oFile.m_oED2K );
 			pPacket->WriteLongLE( nOffset & 0x00000000ffffffff );
@@ -585,7 +585,7 @@ BOOL CUploadTransferED2K::DispatchNextChunk()
 			pPacket = CEDPacket::New( ED2K_C2C_SENDINGPART );
 			if ( ! pPacket )
 				// Out of memory
-				return FALSE;
+				return false;
 
 			pPacket->Write( m_oFile.m_oED2K );
 			pPacket->WriteLongLE( (uint32_t)nOffset );
@@ -595,7 +595,7 @@ BOOL CUploadTransferED2K::DispatchNextChunk()
 		{
 			// File error
 			pPacket->Release();
-			return FALSE;
+			return false;
 		}
 		Send( pPacket );
 #else
@@ -605,13 +605,13 @@ BOOL CUploadTransferED2K::DispatchNextChunk()
 		{
 			if ( ! pBuffer.EnsureBuffer( sizeof(ED2K_PART_HEADER_I64) + nChunk ) )
 				// Out of memory
-				return FALSE;
+				return false;
 
 			ED2K_PART_HEADER_I64* pHeader = (ED2K_PART_HEADER_I64*)( pBuffer.m_pBuffer + pBuffer.m_nLength );
 
 			if ( ! ReadFile( m_nFileBase + nOffset, &pHeader[1], nChunk, &nChunk ) || nChunk == 0 )
 				// File error
-				return FALSE;
+				return false;
 
 			pHeader->nProtocol	= ED2K_PROTOCOL_EMULE;
 			pHeader->nType		= ED2K_C2C_SENDINGPART_I64;
@@ -626,13 +626,13 @@ BOOL CUploadTransferED2K::DispatchNextChunk()
 		{
 			if ( ! pBuffer.EnsureBuffer( sizeof(ED2K_PART_HEADER) + nChunk ) )
 				// Out of memory
-				return FALSE;
+				return false;
 
 			ED2K_PART_HEADER* pHeader = (ED2K_PART_HEADER*)( pBuffer.m_pBuffer + pBuffer.m_nLength );
 
 			if ( ! ReadFile( m_nFileBase + nOffset, &pHeader[1], nChunk, &nChunk ) || nChunk == 0 )
 				// File error
-				return FALSE;
+				return false;
 
 			pHeader->nProtocol	= ED2K_PROTOCOL_EDONKEY;
 			pHeader->nType		= ED2K_C2C_SENDINGPART;
@@ -650,42 +650,42 @@ BOOL CUploadTransferED2K::DispatchNextChunk()
 		m_nUploaded += nChunk;
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferED2K request
 
-BOOL CUploadTransferED2K::CheckFinishedRequest()
+bool CUploadTransferED2K::CheckFinishedRequest()
 {
 	assert( m_nState == upsUploading );
 
 	if ( m_nPosition < m_nLength &&
 		( Settings.eDonkey.EnableToday ||
 		!Settings.Connection.RequireForTransfers ) )
-		return FALSE;
+		return false;
 
 	m_oServed.push_back( Fragments::Fragment( m_nOffset, m_nOffset + m_nLength ) );
 	m_pBaseFile->AddFragment( m_nOffset, m_nLength );
 	m_nLength = SIZE_UNKNOWN;
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferED2K ranking update
 
-BOOL CUploadTransferED2K::CheckRanking()
+bool CUploadTransferED2K::CheckRanking()
 {
 	uint64_t tNow = uv_hrtime();
-	int32_t nPosition = UploadQueues.GetPosition( this, TRUE );
+	int32_t nPosition = UploadQueues.GetPosition( this, true );
 
 	if ( nPosition < 0 )
 	{
 		// Invalid queue position, or queue deleted. Drop client and exit.
 		Cleanup();
 		Close( L"Upload connection to %s was closed." );
-		return FALSE;
+		return false;
 	}
 
 	// Update 'ranking checked' timer
@@ -693,7 +693,7 @@ BOOL CUploadTransferED2K::CheckRanking()
 
 	// If queue ranking hasn't changed, don't bother sending an update
 	// Note: if a rank was requested by the remote client, then m_nRanking will be set to -1.
-	if ( m_nRanking == nPosition ) return TRUE;
+	if ( m_nRanking == nPosition ) return true;
 
 	if ( nPosition == 0 )
 	{
@@ -762,18 +762,18 @@ BOOL CUploadTransferED2K::CheckRanking()
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferED2K reask
 
-BOOL CUploadTransferED2K::OnReask()
+bool CUploadTransferED2K::OnReask()
 {
-	if ( m_nState != upsQueued ) return FALSE;
+	if ( m_nState != upsQueued ) return false;
 
-	int32_t nPosition = UploadQueues.GetPosition( this, TRUE );
-	if ( nPosition < 0 ) return FALSE;
+	int32_t nPosition = UploadQueues.GetPosition( this, true );
+	if ( nPosition < 0 ) return false;
 
 	CEDPacket* pPacket = CEDPacket::New( ED2K_C2C_UDP_REASKACK, ED2K_PROTOCOL_EMULE );
 	pPacket->WriteShortLE( uint16_t( nPosition ) );
@@ -781,18 +781,18 @@ BOOL CUploadTransferED2K::OnReask()
 
 	m_tRequest = uv_hrtime();
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CUploadTransferED2K 64bit Large file support
 
-BOOL CUploadTransferED2K::OnRequestParts64(CEDPacket* pPacket)
+bool CUploadTransferED2K::OnRequestParts64(CEDPacket* pPacket)
 {
 	if ( pPacket->GetRemaining() < Hashes::Ed2kHash::byteCount + 4 * 3 * 2 )
 	{
 		Close();
-		return FALSE;
+		return false;
 	}
 
 	Hashes::Ed2kHash oED2K;
@@ -800,17 +800,17 @@ BOOL CUploadTransferED2K::OnRequestParts64(CEDPacket* pPacket)
 
 	if ( validAndUnequal( oED2K, m_oFile.m_oED2K ) )
 	{
-		if ( ! Request( oED2K ) ) return FALSE;
+		if ( ! Request( oED2K ) ) return false;
 	}
 
 	if ( m_nState != upsQueued && m_nState != upsRequest && m_nState != upsUploading )
 	{
 		Close();
-		return FALSE;
+		return false;
 	}
 
-	QWORD nOffset[2][3];
-	pPacket->Read( nOffset, sizeof(QWORD) * 2 * 3 );
+	uint64_t nOffset[2][3];
+	pPacket->Read( nOffset, sizeof(uint64_t) * 2 * 3 );
 
 	for ( int32_t nRequest = 0 ; nRequest < 3 ; nRequest++ )
 	{
@@ -829,11 +829,11 @@ BOOL CUploadTransferED2K::OnRequestParts64(CEDPacket* pPacket)
 			// They probably have an incorrent hash associated with a file. Calling close now
 			// will send "file not found" to stop them re-asking, then close the connection.
 			Close();
-			return FALSE;
+			return false;
 		}
 	}
 
 	ServeRequests();
 
-	return TRUE;
+	return true;
 }

@@ -46,25 +46,25 @@ public:
 public:
 	std::recursive_timed_mutex			m_pSection;
 	std::wstring			m_sFilter;
-	BOOL			m_bFilterBusy;
-	BOOL			m_bFilterComments;
-	BOOL			m_bFilterPartial;
-	BOOL			m_bFilterPush;
-	BOOL			m_bFilterUnstable;
-	BOOL			m_bFilterReject;
-	BOOL			m_bFilterLocal;
-	BOOL			m_bFilterBogus;
-	BOOL			m_bFilterDRM;
-	BOOL			m_bFilterSuspicious;
-	BOOL			m_bRegExp;
+	bool			m_bFilterBusy;
+	bool			m_bFilterComments;
+	bool			m_bFilterPartial;
+	bool			m_bFilterPush;
+	bool			m_bFilterUnstable;
+	bool			m_bFilterReject;
+	bool			m_bFilterLocal;
+	bool			m_bFilterBogus;
+	bool			m_bFilterDRM;
+	bool			m_bFilterSuspicious;
+	bool			m_bRegExp;
 	std::wstring			m_sRegexPattern;
-	QWORD			m_nFilterMinSize;
-	QWORD			m_nFilterMaxSize;
+	uint64_t			m_nFilterMinSize;
+	uint64_t			m_nFilterMaxSize;
 	uint32_t			m_nFilterSources;
 	int32_t				m_nSortColumn;
-	BOOL			m_bSortDir;
+	bool			m_bSortDir;
 	CSchemaPtr		m_pSchema;
-	BOOL			m_bNew;
+	bool			m_bNew;
 	CResultFilters*	m_pResultFilters;
 	CMatchFile**	m_pFiles;				// File list
 	uint32_t			m_nFiles;				// File list size
@@ -96,18 +96,18 @@ public:
 	void		UpdateStats();
 	uint32_t		FileToItem(CMatchFile* pFile);
 	void		Clear();
-	BOOL		Select(CMatchFile* pFile, CQueryHit* pHit, BOOL bSelected = TRUE);
-	BOOL		ClearSelection();
+	bool		Select(CMatchFile* pFile, CQueryHit* pHit, bool bSelected = true);
+	bool		ClearSelection();
 	void		Filter();
 	std::wstring		CreateRegExpFilter(const std::wstring& strPattern);
-	void		SetSortColumn(int32_t nColumn = -1, BOOL bDirection = FALSE);
+	void		SetSortColumn(int32_t nColumn = -1, bool bDirection = false);
 	void		UpdateRange(uint32_t nMin = 0, uint32_t nMax = 0xFFFFFFFF);
 	void		ClearUpdated();
 	void		ClearNew();
 	void		SanityCheck();
 
 protected:
-	BOOL		FilterHit(CQueryHit* pHit);
+	bool		FilterHit(CQueryHit* pHit);
 	
 	friend class CMatchFile;
 
@@ -117,7 +117,7 @@ protected:
 class CMatchFile : public CShareazaFile
 {
 public:
-	CMatchFile(CMatchList* pList, CQueryHit* pHit = NULL);
+	CMatchFile(CMatchList* pList, CQueryHit* pHit = nullptr);
 	virtual ~CMatchFile();
 	
 public:
@@ -139,21 +139,21 @@ public:
 	std::wstring		m_sSpeed;
 	int32_t			m_nRating;				// Total value of all ratings
 	int32_t			m_nRated;				// Number of ratings received
-	BOOL		m_bDRM;					// Appears to have DRM
-	BOOL		m_bSuspicious;			// Appears to be a suspicious file (small exe, vbs, etc)
-	BOOL		m_bCollection;			// Appears to be a collection
-	BOOL		m_bTorrent;				// Appears to be a torrent
-	BOOL		m_bExpanded;
-	BOOL		m_bSelected;
-	BOOL		m_bDownload;
-	BOOL		m_bNew;
-	BOOL		m_bOneValid;
+	bool		m_bDRM;					// Appears to have DRM
+	bool		m_bSuspicious;			// Appears to be a suspicious file (small exe, vbs, etc)
+	bool		m_bCollection;			// Appears to be a collection
+	bool		m_bTorrent;				// Appears to be a torrent
+	bool		m_bExpanded;
+	bool		m_bSelected;
+	bool		m_bDownload;
+	bool		m_bNew;
+	bool		m_bOneValid;
 	std::wstring*	m_pColumns;
 	int32_t			m_nColumns;
 	time_t		m_pTime;				// Found time
 
-	BOOL		Add(CQueryHit* pHit, BOOL bForce = FALSE);
-	BOOL		Check(CQueryHit* pHit) const;
+	bool		Add(CQueryHit* pHit, bool bForce = false);
+	bool		Check(CQueryHit* pHit) const;
 	inline int32_t	Compare(CMatchFile* pFile) const;
 	void		Ban(int32_t nBanLength);	// Ban by hashes and by hit host IPs
 	
@@ -207,10 +207,10 @@ public:
 	// Change Hits bogus status
 
 	// Clear selection of file itself and all Hits
-	BOOL		ClearSelection();
+	bool		ClearSelection();
 
 	// File has hits
-	BOOL		IsValid() const;
+	bool		IsValid() const;
 
 	// Get partial count of best Hit
 	

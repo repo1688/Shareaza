@@ -26,10 +26,10 @@ public:
 
 	CGGEPItem*	Add(const wchar_t* pszID);
 	CGGEPItem*	Find(const wchar_t* pszID, uint32_t nMinLength = 0) const;
-	BOOL		ReadFromPacket(CPacket* pPacket);
+	bool		ReadFromPacket(CPacket* pPacket);
 	void		Write(CPacket* pPacket);
 
-	inline BOOL	IsEmpty() const
+	inline bool	IsEmpty() const
 	{
 		return ( m_nItemCount == 0 );
 	}
@@ -52,7 +52,7 @@ protected:
 	uint32_t		m_nInput;		// Remaining size available for reading
 
 	void		Clear();
-	BOOL		ReadInternal();
+	bool		ReadInternal();
 	uint8_t		ReadByte();
 	CGGEPItem*	ReadItem(uint8_t nFlags);
 };
@@ -61,7 +61,7 @@ protected:
 class CGGEPItem
 {
 public:
-	CGGEPItem(const wchar_t* pszID = NULL);
+	CGGEPItem(const wchar_t* pszID = nullptr);
 	virtual ~CGGEPItem();
 
 	CGGEPItem*	m_pNext;
@@ -70,28 +70,28 @@ public:
 	uint32_t		m_nLength;
 	uint32_t		m_nPosition;
 
-	inline BOOL	IsNamed(const wchar_t* pszID) const
+	inline bool	IsNamed(const wchar_t* pszID) const
 	{
 		return ( m_sID == pszID );
 	}
 
-	void		Read(LPVOID pData, int32_t nLength);
+	void		Read(void * pData, int32_t nLength);
 	uint8_t		ReadByte();
-	void		Write(LPCVOID pData, int32_t nLength);
+	void		Write(const void * pData, int32_t nLength);
 	void		WriteByte(uint8_t nValue);
 	void		WriteShort(uint16_t nValue);
 	void		WriteLong(uint32_t nValue);
-	void		WriteInt64(QWORD nValue);
+	void		WriteInt64(uint64_t nValue);
 	std::wstring		ToString() const;
 	void		WriteUTF8(const std::wstring& strText);
-	void		WriteVary(QWORD nValue);	// Write variable length (1..8 bytes) according parameter value
+	void		WriteVary(uint64_t nValue);	// Write variable length (1..8 bytes) according parameter value
 
 protected:
 	void		WriteTo(CPacket* pPacket);
-	BOOL		Encode();
-	BOOL		Decode();
-	BOOL		Deflate();
-	BOOL		Inflate();
+	bool		Encode();
+	bool		Decode();
+	bool		Deflate();
+	bool		Inflate();
 
 friend class CGGEPBlock;
 };

@@ -27,17 +27,17 @@ CDownloadWithFile::~CDownloadWithFile()
 	if ( m_pFile )
 	{
 		CFragmentedFile* pOld = m_pFile;
-		m_pFile = NULL;
+		m_pFile = nullptr;
 		pOld->Release();
 	}
 }
 
-BOOL CDownloadWithFile::IsValid() const
+bool CDownloadWithFile::IsValid() const
 {
 	return m_pFile && m_pFile->IsValid();
 }
 
-BOOL CDownloadWithFile::IsFileOpen() const
+bool CDownloadWithFile::IsFileOpen() const
 {
 	return m_pFile && m_pFile->IsOpen();
 }
@@ -58,7 +58,7 @@ CFragmentedFile* CDownloadWithFile::GetFile()
 	return m_pFile;
 }
 
-BOOL CDownloadWithFile::FindByPath(const std::wstring& sPath) const
+bool CDownloadWithFile::FindByPath(const std::wstring& sPath) const
 {
 	return m_pFile && m_pFile->FindByPath( sPath );
 }
@@ -70,13 +70,13 @@ uint32_t CDownloadWithFile::GetFileCount() const
 }
 
 // Get subfile offset
-QWORD CDownloadWithFile::GetOffset(uint32_t nIndex) const
+uint64_t CDownloadWithFile::GetOffset(uint32_t nIndex) const
 {
 	return m_pFile ? m_pFile->GetOffset( nIndex ) : 0;
 }
 
 // Get subfile length
-QWORD CDownloadWithFile::GetLength(uint32_t nIndex) const
+uint64_t CDownloadWithFile::GetLength(uint32_t nIndex) const
 {
 	return m_pFile ? m_pFile->GetLength( nIndex ) : SIZE_UNKNOWN;
 }
@@ -94,7 +94,7 @@ std::wstring CDownloadWithFile::GetName(uint32_t nIndex) const
 }
 
 // Get completed size of subfile (in bytes)
-QWORD CDownloadWithFile::GetCompleted(uint32_t nIndex) const
+uint64_t CDownloadWithFile::GetCompleted(uint32_t nIndex) const
 {
 	return m_pFile ? m_pFile->GetCompleted( nIndex ) : 0;
 }
@@ -134,35 +134,35 @@ void CDownloadWithFile::ClearFileError()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithFile open the file
 
-BOOL CDownloadWithFile::Open(const CShareazaFile* pFile)
+bool CDownloadWithFile::Open(const CShareazaFile* pFile)
 {
 	if ( m_pFile )
 	{
 		ClearFileError();
 
 		if ( m_pFile->Open( pFile, ! IsCompleted() ) )
-			return TRUE;
+			return true;
 
 		SetFileError( m_pFile->GetFileError(), m_pFile->GetFileErrorString().c_str() );
 	}
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithFile open the file
 
-BOOL CDownloadWithFile::Open(const CBTInfo& pBTInfo)
+bool CDownloadWithFile::Open(const CBTInfo& pBTInfo)
 {
 	if ( m_pFile )
 	{
 		ClearFileError();
 
 		if ( m_pFile->Open( pBTInfo, ! IsCompleted() ) )
-			return TRUE;
+			return true;
 
 		SetFileError( m_pFile->GetFileError(), m_pFile->GetFileErrorString().c_str() );
 	}
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -184,7 +184,7 @@ void CDownloadWithFile::AttachFile(CFragmentedFile* pFile)
 {
 	if ( pFile && m_pFile == pFile )
 	{
-		m_pFile = NULL;
+		m_pFile = nullptr;
 		pFile->Release();
 	}
 	else
@@ -209,7 +209,7 @@ void CDownloadWithFile::DeleteFile()
 	{
 		m_pFile->Delete();
 		CFragmentedFile* pOld = m_pFile;
-		m_pFile = NULL;
+		m_pFile = nullptr;
 		pOld->Release();
 	}
 
@@ -308,32 +308,32 @@ uint32_t CDownloadWithFile::MoveFile(const wchar_t* pszDestination, RazaProgress
 	return ret;
 }
 
-BOOL CDownloadWithFile::FlushFile()
+bool CDownloadWithFile::FlushFile()
 {
 	return m_pFile && m_pFile->Flush();
 }
 
-BOOL CDownloadWithFile::IsComplete() const
+bool CDownloadWithFile::IsComplete() const
 {
 	return m_pFile && m_pFile->IsComplete();
 }
 
-BOOL CDownloadWithFile::IsRemaining() const
+bool CDownloadWithFile::IsRemaining() const
 {
 	return m_pFile && m_pFile->IsOpen() && ! m_pFile->IsComplete();
 }
 
-BOOL CDownloadWithFile::ReadFile(QWORD nOffset, LPVOID pData, QWORD nLength, QWORD* pnRead)
+bool CDownloadWithFile::ReadFile(uint64_t nOffset, void * pData, uint64_t nLength, uint64_t* pnRead)
 {
 	return m_pFile && m_pFile->Read( nOffset, pData, nLength, pnRead );
 }
 
-BOOL CDownloadWithFile::WriteFile(QWORD nOffset, LPCVOID pData, QWORD nLength, QWORD* pnWritten)
+bool CDownloadWithFile::WriteFile(uint64_t nOffset, const void * pData, uint64_t nLength, uint64_t* pnWritten)
 {
 	return m_pFile && m_pFile->Write( nOffset, pData, nLength, pnWritten );
 }
 
-QWORD CDownloadWithFile::InvalidateFileRange(QWORD nOffset, QWORD nLength)
+uint64_t CDownloadWithFile::InvalidateFileRange(uint64_t nOffset, uint64_t nLength)
 {
 	return m_pFile && m_pFile->InvalidateRange( nOffset, nLength );
 }
@@ -344,18 +344,18 @@ QWORD CDownloadWithFile::InvalidateFileRange(QWORD nOffset, QWORD nLength)
 float CDownloadWithFile::GetProgress() const
 {
 	if ( m_nSize == 0 || m_nSize == SIZE_UNKNOWN ) return 0;
-	QWORD nComplete = GetVolumeComplete();
+	uint64_t nComplete = GetVolumeComplete();
 	if ( m_nSize == nComplete ) return 100.0f;
 	return float( nComplete * 10000 / m_nSize ) / 100.0f;
 }
 
-QWORD CDownloadWithFile::GetVolumeComplete() const
+uint64_t CDownloadWithFile::GetVolumeComplete() const
 {
 	if ( m_pFile )
 	{
 		if ( m_pFile->IsValid() )
 		{
-			QWORD nCompleted = m_pFile->GetCompleted();
+			uint64_t nCompleted = m_pFile->GetCompleted();
 			if ( nCompleted != SIZE_UNKNOWN )
 				return nCompleted;
 		}
@@ -365,7 +365,7 @@ QWORD CDownloadWithFile::GetVolumeComplete() const
 	return m_nSize;
 }
 
-QWORD CDownloadWithFile::GetVolumeRemaining() const
+uint64_t CDownloadWithFile::GetVolumeRemaining() const
 {
 	if ( m_pFile )
 	{
@@ -379,10 +379,10 @@ QWORD CDownloadWithFile::GetVolumeRemaining() const
 
 uint32_t CDownloadWithFile::GetTimeRemaining() const
 {
-	QWORD nRemaining	= GetVolumeRemaining();
+	uint64_t nRemaining	= GetVolumeRemaining();
 	uint32_t nSpeed		= GetAverageSpeed();
 	if ( nSpeed == 0 || nRemaining == SIZE_UNKNOWN ) return 0xFFFFFFFF;
-	QWORD nTimeRemaining = nRemaining / nSpeed;
+	uint64_t nTimeRemaining = nRemaining / nSpeed;
 	return ( ( nTimeRemaining > 0xFFFFFFFF ) ? 0xFFFFFFFF : (uint32_t)nTimeRemaining );
 }
 
@@ -411,7 +411,7 @@ std::wstring CDownloadWithFile::GetDisplayName() const
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithFile check if a byte position is empty
 
-BOOL CDownloadWithFile::IsPositionEmpty(QWORD nOffset)
+bool CDownloadWithFile::IsPositionEmpty(uint64_t nOffset)
 {
 	return m_pFile && m_pFile->IsValid() &&
 		m_pFile->IsPositionRemaining( nOffset );
@@ -450,16 +450,16 @@ bool CDownloadWithFile::GetAvailableRanges(std::wstring& strRanges) const
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithFile clip a range to valid portions
 
-BOOL CDownloadWithFile::ClipUploadRange(QWORD nOffset, QWORD& nLength) const
+bool CDownloadWithFile::ClipUploadRange(uint64_t nOffset, uint64_t& nLength) const
 {
 	if ( ! m_pFile || ! m_pFile->IsValid() )
-		return FALSE;
+		return false;
 
 	if ( nOffset >= m_nSize )
-		return FALSE;
+		return false;
 
 	if ( m_pFile->IsPositionRemaining( nOffset ) )
-		return FALSE;
+		return false;
 
 	if ( nOffset + nLength > m_nSize )
 		nLength = m_nSize - nOffset;
@@ -482,12 +482,12 @@ BOOL CDownloadWithFile::ClipUploadRange(QWORD nOffset, QWORD& nLength) const
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithFile select a random range of available data
 
-BOOL CDownloadWithFile::GetRandomRange(QWORD& nOffset, QWORD& nLength) const
+bool CDownloadWithFile::GetRandomRange(uint64_t& nOffset, uint64_t& nLength) const
 {
 	if ( ! m_pFile || ! m_pFile->IsValid() )
-		return FALSE;
+		return false;
 
-	if ( m_pFile->GetCompleted() == 0 ) return FALSE;
+	if ( m_pFile->GetCompleted() == 0 ) return false;
 
 	Fragments::List oFilled = inverse( GetEmptyFragmentList() );
 	Fragments::List::const_iterator pRandom = oFilled.random_range();
@@ -495,24 +495,24 @@ BOOL CDownloadWithFile::GetRandomRange(QWORD& nOffset, QWORD& nLength) const
 	nOffset = pRandom->begin();
 	nLength = pRandom->size();
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithFile submit data
 
-BOOL CDownloadWithFile::SubmitData(QWORD nOffset, uint8_t* pData, QWORD nLength)
+bool CDownloadWithFile::SubmitData(uint64_t nOffset, uint8_t* pData, uint64_t nLength)
 {
 	SetModified();
 	m_tReceived = uv_hrtime();
 
-	return WriteFile( nOffset, pData, nLength, NULL );
+	return WriteFile( nOffset, pData, nLength, nullptr );
 }
 
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithFile erase a range
 
-BOOL CDownloadWithFile::SetSize(QWORD nSize)
+bool CDownloadWithFile::SetSize(uint64_t nSize)
 {
 	m_nSize = nSize;
 	return m_pFile && m_pFile->SetSize( nSize );
@@ -521,7 +521,7 @@ BOOL CDownloadWithFile::SetSize(QWORD nSize)
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithFile make the file appear complete
 
-BOOL CDownloadWithFile::MakeComplete()
+bool CDownloadWithFile::MakeComplete()
 {
 	return m_pFile && m_pFile->MakeComplete();
 }
@@ -535,17 +535,17 @@ BOOL CDownloadWithFile::MakeComplete()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithFile verification handler
 
-BOOL CDownloadWithFile::OnVerify(const CLibraryFile* pFile, TRISTATE bVerified)
+bool CDownloadWithFile::OnVerify(const CLibraryFile* pFile, TRISTATE bVerified)
 {
 	if ( ! pFile || ! m_pFile || ! m_pFile->FindByPath( pFile->GetPath() ) )
-		return FALSE;
+		return false;
 
 	if ( bVerified != TRI_UNKNOWN )
 		m_bVerify = bVerified;
 
 	SetModified();
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -555,7 +555,7 @@ void CDownloadWithFile::ToXML(tinyxml2::XMLElement* pNode)
 {
 	CDownloadWithSources::ToXML( pNode );
 
-	if ( m_pFile == NULL )
+	if ( m_pFile == nullptr )
 		return;
 
 	// Restore original filename added in nVersion == 41
@@ -586,7 +586,7 @@ bool CDownloadWithFile::FromXML(const tinyxml2::XMLElement* pNode)
 
 	if ( const tinyxml2::XMLElement* pFile = (pNode)->FirstChildElement( "file" ) )
 	{
-		if ( m_pFile == NULL || ! m_pFile->FromXML( pFile ) )
+		if ( m_pFile == nullptr || ! m_pFile->FromXML( pFile ) )
 			return false;
 	}
 	else

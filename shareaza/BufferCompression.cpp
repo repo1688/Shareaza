@@ -11,61 +11,61 @@
 namespace RazaCompression
 {
 
-BOOL Deflate( CBuffer& buffer, BOOL bIfSmaller )
+bool Deflate( CBuffer& buffer, bool bIfSmaller )
 {
 	// 若调用方要求避免压缩小缓冲区，不足 45 字节直接返回失败
 	if ( bIfSmaller && buffer.GetCount() < 45 )
-		return FALSE;
+		return false;
 
 	uint32_t nCompress = 0;
 	uint8_t* pCompress = CZLib::Compress2( buffer.GetData(), buffer.GetCount(), &nCompress );
 	if ( ! pCompress )
-		return FALSE;
+		return false;
 
 	// 压缩后反而变大，且调用方要求避免 - 放弃压缩
 	if ( bIfSmaller && nCompress >= buffer.GetCount() )
 	{
 		free( pCompress );
-		return FALSE;
+		return false;
 	}
 
 	buffer.Clear();
 	buffer.Add( pCompress, nCompress );
 	free( pCompress );
 
-	return TRUE;
+	return true;
 }
 
-BOOL Inflate( CBuffer& buffer )
+bool Inflate( CBuffer& buffer )
 {
 	uint32_t nCompress = 0;
 	uint8_t* pCompress = CZLib::Decompress2( buffer.GetData(), buffer.GetCount(), &nCompress );
 	if ( ! pCompress )
-		return FALSE;
+		return false;
 
 	buffer.Clear();
 	buffer.Add( pCompress, nCompress );
 	free( pCompress );
 
-	return TRUE;
+	return true;
 }
 
-BOOL Ungzip( CBuffer& buffer )
+bool Ungzip( CBuffer& buffer )
 {
 	// 至少要有 10 字节的 gzip 头
-	if ( buffer.GetCount() < 10 ) return FALSE;
+	if ( buffer.GetCount() < 10 ) return false;
 
 	if ( buffer.GetData()[0] != 0x1F || buffer.GetData()[1] != 0x8B ||
-		buffer.GetData()[2] != 8 ) return FALSE;
+		buffer.GetData()[2] != 8 ) return false;
 
 	const uint8_t nFlags = buffer.GetData()[3];
 	buffer.Remove( 10 );
 
 	if ( nFlags & 0x04 )
 	{
-		if ( buffer.GetCount() < 2 ) return FALSE;
+		if ( buffer.GetCount() < 2 ) return false;
 		const uint16_t nLen = *reinterpret_cast< const uint16_t* >( buffer.GetData() );
-		if ( buffer.GetCount() - 2 < nLen ) return FALSE;
+		if ( buffer.GetCount() - 2 < nLen ) return false;
 		buffer.Remove( nLen + 2 );
 	}
 
@@ -73,7 +73,7 @@ BOOL Ungzip( CBuffer& buffer )
 	{
 		uint32_t i = 0;
 		for ( ; buffer.GetData()[i] && i < buffer.GetCount(); ++i );
-		if ( i == buffer.GetCount() ) return FALSE;
+		if ( i == buffer.GetCount() ) return false;
 		buffer.Remove( i + 1 );
 	}
 
@@ -81,18 +81,18 @@ BOOL Ungzip( CBuffer& buffer )
 	{
 		uint32_t i = 0;
 		for ( ; buffer.GetData()[i] && i < buffer.GetCount(); ++i );
-		if ( i == buffer.GetCount() ) return FALSE;
+		if ( i == buffer.GetCount() ) return false;
 		buffer.Remove( i + 1 );
 	}
 
 	if ( nFlags & 0x02 )
 	{
-		if ( buffer.GetCount() < 2 ) return FALSE;
+		if ( buffer.GetCount() < 2 ) return false;
 		buffer.Remove( 2 );
 	}
 
 	// 去掉尾部 8 字节校验
-	if ( buffer.GetCount() <= 8 ) return FALSE;
+	if ( buffer.GetCount() <= 8 ) return false;
 	const uint32_t nPayload = buffer.GetCount() - 8;
 	std::vector< uint8_t > pPayload( buffer.GetData(), buffer.GetData() + nPayload );
 
@@ -102,12 +102,12 @@ BOOL Ungzip( CBuffer& buffer )
 	for (;;)
 	{
 		if ( ! pOutput.EnsureBuffer( nLength ) )
-			return FALSE;
+			return false;
 
 		z_stream oStream;
 		std::memset( &oStream, 0,  sizeof( z_stream ) );
 		if ( Z_OK != inflateInit2( &oStream, -MAX_WBITS ) )
-			return FALSE;
+			return false;
 
 		oStream.next_in   = pPayload.data();
 		oStream.avail_in  = static_cast< uInt >( nPayload );
@@ -123,7 +123,7 @@ BOOL Ungzip( CBuffer& buffer )
 				pOutput.GetBufferSize() - oStream.avail_out );
 
 			inflateEnd( &oStream );
-			return TRUE;
+			return true;
 		}
 		else if ( Z_BUF_ERROR == nRes )
 		{
@@ -133,12 +133,12 @@ BOOL Ungzip( CBuffer& buffer )
 		else
 		{
 			inflateEnd( &oStream );
-			return FALSE;
+			return false;
 		}
 	}
 }
 
-bool InflateStreamTo( CBuffer& input, CBuffer& output, z_streamp& pStream, BOOL* pbEndOfStream )
+bool InflateStreamTo( CBuffer& input, CBuffer& output, z_streamp& pStream, bool* pbEndOfStream )
 {
 	// 没有待解压数据就是成功
 	if ( ! input.GetCount() )
@@ -151,7 +151,7 @@ bool InflateStreamTo( CBuffer& input, CBuffer& output, z_streamp& pStream, BOOL*
 		if ( inflateInit( pStream ) != Z_OK )
 		{
 			delete pStream;
-			pStream = NULL;
+			pStream = nullptr;
 			return false;
 		}
 	}
@@ -208,7 +208,7 @@ void InflateStreamCleanup( z_streamp& pStream )
 	{
 		inflateEnd( pStream );
 		delete pStream;
-		pStream = NULL;
+		pStream = nullptr;
 	}
 }
 
@@ -218,13 +218,13 @@ void DeflateStreamCleanup( z_streamp& pStream )
 	{
 		deflateEnd( pStream );
 		delete pStream;
-		pStream = NULL;
+		pStream = nullptr;
 	}
 }
 
-BOOL BZip( CBuffer& buffer )
+bool BZip( CBuffer& buffer )
 {
-	UINT nOutSize = buffer.GetCount() / 2;
+	uint32_t nOutSize = buffer.GetCount() / 2;
 	for (;;)
 	{
 		std::vector< uint8_t > pOutBuf( nOutSize );
@@ -236,18 +236,18 @@ BOOL BZip( CBuffer& buffer )
 		{
 			buffer.Clear();
 			buffer.Add( pOutBuf.data(), nOutSize );
-			return TRUE;
+			return true;
 		}
 		else if ( err == BZ_OUTBUFF_FULL )
 			nOutSize *= 2;
 		else
-			return FALSE;
+			return false;
 	}
 }
 
-BOOL UnBZip( CBuffer& buffer )
+bool UnBZip( CBuffer& buffer )
 {
-	UINT nOutSize = buffer.GetCount() * 3;
+	uint32_t nOutSize = buffer.GetCount() * 3;
 	for (;;)
 	{
 		std::vector< uint8_t > pOutBuf( nOutSize );
@@ -259,12 +259,12 @@ BOOL UnBZip( CBuffer& buffer )
 		{
 			buffer.Clear();
 			buffer.Add( pOutBuf.data(), nOutSize );
-			return TRUE;
+			return true;
 		}
 		else if ( err == BZ_OUTBUFF_FULL )
 			nOutSize *= 2;
 		else
-			return FALSE;
+			return false;
 	}
 }
 

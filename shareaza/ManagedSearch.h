@@ -21,7 +21,7 @@ class CManagedSearch : public CComObject
 {
 
 public:
-	CManagedSearch(CQuerySearch* pSearch = NULL, int32_t nPriority = 0);
+	CManagedSearch(CQuerySearch* pSearch = nullptr, int32_t nPriority = 0);
 
 	// Phase 3: CMap<DWORD,DWORD,DWORD,DWORD> → std::unordered_map<DWORD,DWORD>
 	// MFC CMap 四参数模板 (K, KRef, V, VRef) 简化为 STL 两参数
@@ -41,15 +41,15 @@ public:
 
 	inline CSchemaPtr GetSchema() const
 	{
-		return m_pSearch ? m_pSearch->m_pSchema : NULL;
+		return m_pSearch ? m_pSearch->m_pSchema : nullptr;
 	}
 
 	inline bool IsActive() const
 	{
-		return ( m_bActive.load( std::memory_order_relaxed ) != FALSE );
+		return ( m_bActive.load( std::memory_order_relaxed ) != false );
 	}
 
-	inline void SetActive(BOOL bActive)
+	inline void SetActive(bool bActive)
 	{
 		m_bActive.store( bActive, std::memory_order_relaxed );
 	}
@@ -72,16 +72,16 @@ public:
 
 	void	Start();
 	void	Stop();
-	BOOL	Execute(int32_t nPriorityClass);		// Run search of specified priority class
+	bool	Execute(int32_t nPriorityClass);		// Run search of specified priority class
 	void	OnHostAcknowledge(uint32_t nAddress);
-	BOOL	IsLastSearch();						// Check GUID of latest text search on ED2K and DC++ networks
+	bool	IsLastSearch();						// Check GUID of latest text search on ED2K and DC++ networks
 	void	CreateGUID();
 
-	BOOL			m_bAllowG1;					// Gnutella search enabled
-	BOOL			m_bAllowG2;					// Gnutella2 search enabled
-	BOOL			m_bAllowED2K;				// eDonkey2000 search enabled
-	BOOL			m_bAllowDC;					// DC++ search enabled
-	BOOL			m_bReceive;
+	bool			m_bAllowG1;					// Gnutella search enabled
+	bool			m_bAllowG2;					// Gnutella2 search enabled
+	bool			m_bAllowED2K;				// eDonkey2000 search enabled
+	bool			m_bAllowDC;					// DC++ search enabled
+	bool			m_bReceive;
 	uint32_t			m_nHits;					// Total hits
 	uint32_t			m_nLeaves;					// Number of G2 leaves searched
 	uint64_t			m_tLastED2K;				// Time an ed2k server was last searched
@@ -91,7 +91,7 @@ protected:
 	virtual ~CManagedSearch();
 
 	std::atomic<int32_t>			m_nPriority;
-	std::atomic<BOOL>			m_bActive;
+	std::atomic<bool>			m_bActive;
 	uint64_t			m_tLastG1;					// Time a G1 multicast search was sent
 	uint64_t			m_tLastG2;					// Time a G2 hub was last searched
 	CQuerySearchPtr m_pSearch;					// Search handler	
@@ -99,11 +99,11 @@ protected:
 	CDwordDwordMap	m_pG1Nodes;					// Pair of IP and last sent packet TTL
 	uint64_t			m_tExecute;					// Search execute time (ticks)
 
-	BOOL	ExecuteNeighbours(const uint64_t tTicks, const uint32_t tSecs);
-	BOOL	ExecuteSources(const uint64_t tTicks, const uint32_t tSecs);
-	BOOL	ExecuteG1Mesh(const uint64_t tTicks, const uint32_t tSecs);
-	BOOL	ExecuteG2Mesh(const uint64_t tTicks, const uint32_t tSecs);
-	BOOL	ExecuteDonkeyMesh(const uint64_t tTicks, const uint32_t tSecs);
+	bool	ExecuteNeighbours(const uint64_t tTicks, const uint32_t tSecs);
+	bool	ExecuteSources(const uint64_t tTicks, const uint32_t tSecs);
+	bool	ExecuteG1Mesh(const uint64_t tTicks, const uint32_t tSecs);
+	bool	ExecuteG2Mesh(const uint64_t tTicks, const uint32_t tSecs);
+	bool	ExecuteDonkeyMesh(const uint64_t tTicks, const uint32_t tSecs);
 
 private:
 	CManagedSearch(const CManagedSearch&);
@@ -111,5 +111,5 @@ private:
 
 
 inline CSearchPtr::CSearchPtr(CManagedSearch* p2) throw() : CComObjectPtr( p2 ) {}
-inline CManagedSearch* CSearchPtr::operator->() const throw() { assert( p != NULL ); return (CManagedSearch*)p; }
+inline CManagedSearch* CSearchPtr::operator->() const throw() { assert( p != nullptr ); return (CManagedSearch*)p; }
 inline CSearchPtr::operator CManagedSearch*() const throw() { return (CManagedSearch*)p; }

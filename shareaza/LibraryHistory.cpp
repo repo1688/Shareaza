@@ -39,7 +39,7 @@ CLibraryHistory::~CLibraryHistory()
 //////////////////////////////////////////////////////////////////////
 // CLibraryHistory file list
 
-INT_PTR CLibraryHistory::GetCount() const
+intptr_t CLibraryHistory::GetCount() const
 {
 	return m_pList.size();
 }
@@ -57,7 +57,7 @@ void CLibraryHistory::Clear()
 //////////////////////////////////////////////////////////////////////
 // CLibraryHistory check
 
-BOOL CLibraryHistory::Check(CLibraryRecent* pRecent, int32_t nScope) const
+bool CLibraryHistory::Check(CLibraryRecent* pRecent, int32_t nScope) const
 {
 	if ( nScope == 0 )
 		return ( std::find( m_pList.begin(), m_pList.end(), pRecent ) != m_pList.end() );
@@ -67,12 +67,12 @@ BOOL CLibraryHistory::Check(CLibraryRecent* pRecent, int32_t nScope) const
 		if ( nScope <= 0 )
 			break;
 		if ( pRecent == pExisting )
-			return TRUE;
-		if ( pExisting->m_pFile != NULL )
+			return true;
+		if ( pExisting->m_pFile != nullptr )
 			nScope--;
 	}
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -86,7 +86,7 @@ CLibraryRecent* CLibraryHistory::GetByPath(const wchar_t* pszPath) const
 			return pRecent;
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -97,7 +97,7 @@ void CLibraryHistory::Add(const wchar_t* pszPath, const CDownload* pDownload)
 	std::unique_lock< decltype(Library.m_pSection) > pLock( Library.m_pSection );
 
 	CLibraryRecent* pRecent = GetByPath( pszPath );
-	if ( pRecent == NULL )
+	if ( pRecent == nullptr )
 	{
 		pRecent = new CLibraryRecent( pszPath, pDownload );
 		if ( pRecent )
@@ -117,7 +117,7 @@ void CLibraryHistory::Submit(CLibraryFile* pFile)
 
 	if ( CLibraryRecent* pRecent = GetByPath( pFile->GetPath().c_str() ) )
 	{
-		if ( pRecent->m_pFile == NULL )
+		if ( pRecent->m_pFile == nullptr )
 		{
 			pRecent->m_pFile = pFile;
 
@@ -183,7 +183,7 @@ void CLibraryHistory::ToXML(tinyxml2::XMLElement* pNode)
 {
 	for ( CLibraryRecent* pRecent : m_pList )
 	{
-		if ( pRecent->m_pFile != NULL )
+		if ( pRecent->m_pFile != nullptr )
 			pRecent->ToXML( (pNode)->InsertNewChildElement( "recent" ) );
 	}
 
@@ -199,7 +199,7 @@ void CLibraryHistory::ToXML(tinyxml2::XMLElement* pNode)
 
 bool CLibraryHistory::FromXML(const tinyxml2::XMLElement* pNode)
 {
-	if ( pNode == NULL )
+	if ( pNode == nullptr )
 		return false;
 
 	Clear();
@@ -234,13 +234,13 @@ bool CLibraryHistory::FromXML(const tinyxml2::XMLElement* pNode)
 // CLibraryRecent construction
 
 CLibraryRecent::CLibraryRecent()
-	: m_pFile		( NULL )
+	: m_pFile		( nullptr )
 {
 	std::memset( &m_tAdded, 0,  sizeof( m_tAdded ) );
 }
 
 CLibraryRecent::CLibraryRecent(const wchar_t* pszPath, const CDownload* pDownload)
-	: m_pFile		( NULL )
+	: m_pFile		( nullptr )
 	, m_sPath		( pszPath )
 {
 	if ( pDownload )
@@ -271,13 +271,13 @@ void CLibraryRecent::ToXML(tinyxml2::XMLElement* pNode) const
 
 bool CLibraryRecent::FromXML(const tinyxml2::XMLElement* pNode)
 {
-	if ( pNode == NULL )
+	if ( pNode == nullptr )
 		return false;
 
 	Conv::IsoToFileTime( (pNode)->Attribute( "added" ), m_tAdded );
 
 	const uint32_t nIndex = (uint32_t)(pNode)->UnsignedAttribute( "index" );
-	if ( ( m_pFile = Library.LookupFile( nIndex ) ) != NULL )
+	if ( ( m_pFile = Library.LookupFile( nIndex ) ) != nullptr )
 	{
 		m_sPath = m_pFile->GetPath();
 		m_oSHA1 = m_pFile->m_oSHA1;

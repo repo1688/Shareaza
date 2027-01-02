@@ -13,10 +13,10 @@ public:
 	CShareazaFile& Assign(const CShareazaFile& pFile);
 
 	std::wstring				m_sName;	// Filename only
-	QWORD				m_nSize;	/* Size if any
+	uint64_t				m_nSize;	/* Size if any
 									 (there is no size if it equal to 0 or SIZE_UNKNOWN)
 									*/
-	QWORD               m_nBitrate;  // Non random download speed
+	uint64_t               m_nBitrate;  // Non random download speed
 	Hashes::Sha1Hash	m_oSHA1;	// SHA1 (Base32)
 	Hashes::TigerHash	m_oTiger;	// TigerTree Root Hash (Base32)
 	Hashes::Ed2kHash	m_oED2K;	// ED2K (MD4, Base16)
@@ -61,7 +61,7 @@ public:
 	}
 	
 	// Printable file size
-	inline QWORD GetSize() const throw()
+	inline uint64_t GetSize() const throw()
 	{
 		return ( ( m_nSize == SIZE_UNKNOWN ) ? 0 : m_nSize );
 	}

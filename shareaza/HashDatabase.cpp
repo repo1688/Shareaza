@@ -12,9 +12,9 @@ CHashDatabase LibraryHashDB;
 // CHashDatabase construction
 
 CHashDatabase::CHashDatabase()
-	: m_bOpen	( FALSE )
+	: m_bOpen	( false )
 	, m_nOffset	( 0 )
-	, m_pIndex	( NULL )
+	, m_pIndex	( nullptr )
 	, m_nIndex	( 0 )
 	, m_nBuffer	( 0 )
 	, m_tLastCommit	( 0 )
@@ -30,7 +30,7 @@ CHashDatabase::~CHashDatabase()
 //////////////////////////////////////////////////////////////////////
 // CHashDatabase create
 
-BOOL CHashDatabase::Create()
+bool CHashDatabase::Create()
 {
 	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
 
@@ -40,20 +40,20 @@ BOOL CHashDatabase::Create()
 
 	// XML format
 	if ( RazaPathFileExists( m_sPath.c_str() ) && LoadXML() )
-		return TRUE;
+		return true;
 
 	Close();
 
 	// Create an empty XML database
-	m_bOpen = TRUE;
-	m_bDirty = TRUE;
+	m_bOpen = true;
+	m_bDirty = true;
 
 	if ( SaveXML() )
-		return TRUE;
+		return true;
 
-	m_bOpen = FALSE;
-	m_bDirty = FALSE;
-	return FALSE;
+	m_bOpen = false;
+	m_bDirty = false;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -67,10 +67,10 @@ void CHashDatabase::Close()
 		SaveXML();
 
 	delete [] m_pIndex;
-	m_pIndex = NULL;
+	m_pIndex = nullptr;
 	m_oData.clear();
 
-	m_bOpen		= FALSE;
+	m_bOpen		= false;
 	m_nOffset	= 0;
 	m_nIndex	= 0;
 	m_nBuffer	= 0;
@@ -84,7 +84,7 @@ void CHashDatabase::Close()
 bool CHashDatabase::LoadXML()
 {
 	tinyxml2::XMLDocument* pDoc = LoadXMLDocument( m_sPath );
-	if ( pDoc == NULL )
+	if ( pDoc == nullptr )
 		return false;
 
 	bool bOk = false;
@@ -92,10 +92,10 @@ bool CHashDatabase::LoadXML()
 	try
 	{
 		const tinyxml2::XMLElement* pRoot = pDoc->RootElement();
-		if ( pRoot != NULL && RazaStrICmp( pRoot->Name(), "hashDatabase" ) == 0 )
+		if ( pRoot != nullptr && RazaStrICmp( pRoot->Name(), "hashDatabase" ) == 0 )
 		{
 			delete [] m_pIndex;
-			m_pIndex = NULL;
+			m_pIndex = nullptr;
 			m_nIndex = 0;
 			m_nBuffer = 0;
 			m_nOffset = 0;
@@ -172,7 +172,7 @@ bool CHashDatabase::LoadXML()
 			}
 
 			m_nOffset = (uint32_t)m_oData.size();
-			m_bOpen = TRUE;
+			m_bOpen = true;
 			m_bDirty = false;
 			m_tLastCommit = uv_hrtime();
 			bOk = true;
@@ -184,12 +184,12 @@ bool CHashDatabase::LoadXML()
 	}
 
 	delete pDoc;
-		pDoc = NULL;
+		pDoc = nullptr;
 
 	if ( ! bOk )
 	{
 		delete [] m_pIndex;
-		m_pIndex = NULL;
+		m_pIndex = nullptr;
 		m_oData.clear();
 		m_nIndex = 0;
 		m_nBuffer = 0;
@@ -278,7 +278,7 @@ HASHDB_INDEX* CHashDatabase::Lookup(uint32_t nIndex, uint32_t nType) const
 		if ( pIndex->nIndex == nIndex && pIndex->nType == nType ) return pIndex;
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -289,15 +289,15 @@ HASHDB_INDEX* CHashDatabase::PrepareToStore(uint32_t nIndex, uint32_t nType, uin
 	assert( m_bOpen );
 	HASHDB_INDEX* pIndex = Lookup( nIndex, nType );
 
-	if ( pIndex != NULL && pIndex->nLength != nLength )
+	if ( pIndex != nullptr && pIndex->nLength != nLength )
 	{
 		pIndex->nIndex = 0;
-		pIndex = NULL;
+		pIndex = nullptr;
 	}
 
-	if ( pIndex != NULL ) return pIndex;
+	if ( pIndex != nullptr ) return pIndex;
 
-	HASHDB_INDEX* pBestIndex	= NULL;
+	HASHDB_INDEX* pBestIndex	= nullptr;
 	uint32_t nBestOverhead			= 0xFFFFFFFF;
 	uint32_t nCount;
 
@@ -316,7 +316,7 @@ HASHDB_INDEX* CHashDatabase::PrepareToStore(uint32_t nIndex, uint32_t nType, uin
 		}
 	}
 
-	if ( pBestIndex != NULL )
+	if ( pBestIndex != nullptr )
 	{
 		pIndex = pBestIndex;
 	}
@@ -350,23 +350,23 @@ HASHDB_INDEX* CHashDatabase::PrepareToStore(uint32_t nIndex, uint32_t nType, uin
 //////////////////////////////////////////////////////////////////////
 // CHashDatabase erase
 
-BOOL CHashDatabase::Erase(uint32_t nIndex, uint32_t nType)
+bool CHashDatabase::Erase(uint32_t nIndex, uint32_t nType)
 {
 	assert( m_bOpen );
 
 	HASHDB_INDEX* pIndex = Lookup( nIndex, nType );
-	if ( pIndex == NULL ) return FALSE;
+	if ( pIndex == nullptr ) return false;
 	pIndex->nIndex = 0;
 	m_bDirty = true;
 	SaveXML();
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CHashDatabase commit the changes and flush
 
-BOOL CHashDatabase::Commit()
+bool CHashDatabase::Commit()
 {
 	assert( m_bOpen );
 
@@ -377,19 +377,19 @@ BOOL CHashDatabase::Commit()
 	// always flushes the pending changes.
 	const uint64_t tNow = uv_hrtime();
 	if ( m_tLastCommit != 0 && (uint64_t)( tNow - m_tLastCommit ) < 60000ull * 1000000ull )
-		return TRUE;
+		return true;
 
-	return SaveXML() ? TRUE : FALSE;
+	return SaveXML() ? true : false;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CHashDatabase delete all (irrespective of type)
 
-BOOL CHashDatabase::DeleteAll(uint32_t nIndex)
+bool CHashDatabase::DeleteAll(uint32_t nIndex)
 {
 	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
-	if ( m_bOpen == FALSE ) return FALSE;
-	if ( nIndex == 0 ) return FALSE;
+	if ( m_bOpen == false ) return false;
+	if ( nIndex == 0 ) return false;
 
 	HASHDB_INDEX* pIndex = m_pIndex;
 	uint32_t nChanged = 0;
@@ -414,18 +414,18 @@ BOOL CHashDatabase::DeleteAll(uint32_t nIndex)
 //////////////////////////////////////////////////////////////////////
 // CHashDatabase tiger-tree access
 
-BOOL CHashDatabase::GetTiger(uint32_t nIndex, CTigerTree* pTree)
+bool CHashDatabase::GetTiger(uint32_t nIndex, CTigerTree* pTree)
 {
 	pTree->Clear();
 
 	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
-	if ( m_bOpen == FALSE ) return FALSE;
+	if ( m_bOpen == false ) return false;
 
 	HASHDB_INDEX* pIndex = Lookup( nIndex, HASH_TIGERTREE );
-	if ( pIndex == NULL ) return FALSE;
+	if ( pIndex == nullptr ) return false;
 	if ( pIndex->nLength < sizeof(uint32_t) || pIndex->nOffset > m_oData.size() ||
 		pIndex->nLength > m_oData.size() - pIndex->nOffset )
-		return FALSE;
+		return false;
 
 	const uint8_t* pData = &m_oData[ pIndex->nOffset ];
 	uint32_t nHeight = 0;
@@ -435,21 +435,21 @@ BOOL CHashDatabase::GetTiger(uint32_t nIndex, CTigerTree* pTree)
 	if ( uint32_t nSize = pTree->GetSerialSize() )
 	{
 		if ( pIndex->nLength < sizeof(uint32_t) + nSize )
-			return FALSE;
+			return false;
 		pTree->Load( pData + sizeof(uint32_t) );
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CHashDatabase::StoreTiger(uint32_t nIndex, CTigerTree* pTree)
+bool CHashDatabase::StoreTiger(uint32_t nIndex, CTigerTree* pTree)
 {
 	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
-	if ( m_bOpen == FALSE ) return FALSE;
+	if ( m_bOpen == false ) return false;
 
 	const uint32_t nSize = pTree->GetSerialSize();
 	HASHDB_INDEX* pIndex = PrepareToStore( nIndex, HASH_TIGERTREE, nSize + sizeof(uint32_t) );
-	if ( pIndex == NULL ) return FALSE;
+	if ( pIndex == nullptr ) return false;
 
 	if ( pIndex->nOffset + pIndex->nLength > m_oData.size() )
 		m_oData.resize( pIndex->nOffset + pIndex->nLength );
@@ -461,31 +461,31 @@ BOOL CHashDatabase::StoreTiger(uint32_t nIndex, CTigerTree* pTree)
 
 	Commit();
 
-	return TRUE;
+	return true;
 }
 
-BOOL CHashDatabase::DeleteTiger(uint32_t nIndex)
+bool CHashDatabase::DeleteTiger(uint32_t nIndex)
 {
 	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
-	if ( m_bOpen == FALSE ) return FALSE;
+	if ( m_bOpen == false ) return false;
 	return Erase( nIndex, HASH_TIGERTREE );
 }
 
 //////////////////////////////////////////////////////////////////////
 // CHashDatabase ED2K hashset access
 
-BOOL CHashDatabase::GetED2K(uint32_t nIndex, CED2K* pSet)
+bool CHashDatabase::GetED2K(uint32_t nIndex, CED2K* pSet)
 {
 	pSet->Clear();
 
 	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
-	if ( m_bOpen == FALSE ) return FALSE;
+	if ( m_bOpen == false ) return false;
 
 	HASHDB_INDEX* pIndex = Lookup( nIndex, HASH_ED2K );
-	if ( pIndex == NULL ) return FALSE;
+	if ( pIndex == nullptr ) return false;
 	if ( pIndex->nLength < sizeof(uint32_t) || pIndex->nOffset > m_oData.size() ||
 		pIndex->nLength > m_oData.size() - pIndex->nOffset )
-		return FALSE;
+		return false;
 
 	const uint8_t* pData = &m_oData[ pIndex->nOffset ];
 	uint32_t nListSize = 0;
@@ -495,21 +495,21 @@ BOOL CHashDatabase::GetED2K(uint32_t nIndex, CED2K* pSet)
 	if ( uint32_t nSize = pSet->GetSerialSize() )
 	{
 		if ( pIndex->nLength < sizeof(uint32_t) + nSize )
-			return FALSE;
+			return false;
 		pSet->Load( pData + sizeof(uint32_t) );
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CHashDatabase::StoreED2K(uint32_t nIndex, CED2K* pSet)
+bool CHashDatabase::StoreED2K(uint32_t nIndex, CED2K* pSet)
 {
 	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
-	if ( m_bOpen == FALSE ) return FALSE;
+	if ( m_bOpen == false ) return false;
 
 	const uint32_t nSize = pSet->GetSerialSize();
 	HASHDB_INDEX* pIndex = PrepareToStore( nIndex, HASH_ED2K, nSize + sizeof(uint32_t) );
-	if ( pIndex == NULL ) return FALSE;
+	if ( pIndex == nullptr ) return false;
 
 	if ( pIndex->nOffset + pIndex->nLength > m_oData.size() )
 		m_oData.resize( pIndex->nOffset + pIndex->nLength );
@@ -522,12 +522,12 @@ BOOL CHashDatabase::StoreED2K(uint32_t nIndex, CED2K* pSet)
 
 	Commit();
 
-	return TRUE;
+	return true;
 }
 
-BOOL CHashDatabase::DeleteED2K(uint32_t nIndex)
+bool CHashDatabase::DeleteED2K(uint32_t nIndex)
 {
 	std::unique_lock< decltype(m_pSection) > pLock( m_pSection );
-	if ( m_bOpen == FALSE ) return FALSE;
+	if ( m_bOpen == false ) return false;
 	return Erase( nIndex, HASH_ED2K );
 }

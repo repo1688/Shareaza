@@ -25,12 +25,12 @@ public:
 	std::wstring		m_sAddress;		// The same IP address in a string like "1.2.3.4"
 	std::wstring		m_sCountry;		// The two letter country code of this host
 	std::wstring		m_sCountryName;	// The full name of the country
-	BOOL		m_bInitiated;	// True if we initiated the connection, false if the remote computer connected to us
-	BOOL		m_bConnected;	// True when the socket is connected
+	bool		m_bInitiated;	// True if we initiated the connection, false if the remote computer connected to us
+	bool		m_bConnected;	// True when the socket is connected
 	uint64_t		m_tConnected;	// The tick count when the socket connection was made
-	SOCKET		m_hSocket;		// The actual Windows socket for the Internet connection to the remote computer
+	uv_os_sock_t		m_hSocket;		// The actual Windows socket for the Internet connection to the remote computer
 	std::wstring		m_sUserAgent;	// The name of the program the remote computer is running
-	BOOL		m_bClientExtended;// Does the remote computer support extended functions i.e. running under Shareaza or compatible mod? In practice, this means can we use chat, browse, etc...
+	bool		m_bClientExtended;// Does the remote computer support extended functions i.e. running under Shareaza or compatible mod? In practice, this means can we use chat, browse, etc...
 	std::wstring		m_sLastHeader;	// The handshake header that ReadHeaders most recently read
 	PROTOCOLID	m_nProtocol;	// Detected protocol
 
@@ -38,8 +38,8 @@ public:
 protected:
 	// Class that looks like CBuffer* but with syncronization
 	
-	BOOL		m_bAutoDelete;				// Delete this object in Close() method
-	BOOL		m_bPeerClosed;				// Set by OnRead when recv() returns 0
+	bool		m_bAutoDelete;				// Delete this object in Close() method
+	bool		m_bPeerClosed;				// Set by OnRead when recv() returns 0
 
 private:
 	std::recursive_mutex*	m_pInputSection;
@@ -51,8 +51,8 @@ private:
 
 	CConnection(const CConnection&);
 	SSL* sslConnection;
-	BOOL m_bTLSHandshaked;
-	BOOL m_bTLSClientStart;
+	bool m_bTLSHandshaked;
+	bool m_bTLSClientStart;
 
 public:
 	inline std::recursive_mutex* InputSection() const throw()
@@ -78,21 +78,21 @@ public:
 // Operations
 public:
 	// Exchange data with the other computer, measure bandwidth, and work with headers
-	virtual BOOL DoRun();	// libuv-driven readiness path: read, write and run protocol state
+	virtual bool DoRun();	// libuv-driven readiness path: read, write and run protocol state
 	void QueueRun();		// (do) may no longer be in use
 	void Measure();			// Measure the bandwidth, setting nMeasure in the bandwidth meters for each direction
 	void MeasureIn();		// Measure the incoming bandwidth, setting nMeasure in the bandwidth meter
 	void MeasureOut();		// Measure the outgoing bandwidth, setting nMeasure in the bandwidth meter
-	BOOL ReadHeaders();		// Read text headers sitting in the input buffer
-	BOOL SendMyAddress();	// If we are listening on a port, tell the other computer our IP address and port number
+	bool ReadHeaders();		// Read text headers sitting in the input buffer
+	bool SendMyAddress();	// If we are listening on a port, tell the other computer our IP address and port number
 
 	void SendHTML(HttpPage nPage);
 	void LogOutgoing();
 
 	// True if the socket is valid, false if its closed
-	inline BOOL IsValid() const throw()
+	inline bool IsValid() const throw()
 	{
-		return ( m_hSocket != INVALID_SOCKET );
+		return ( m_hSocket != static_cast< uv_os_sock_t >( -1 ) );
 	}
 
 	inline bool IsIPv6Host() const throw()
@@ -113,14 +113,14 @@ public:
 	{
 		std::lock_guard< std::recursive_mutex > oOutputLock( *m_pOutputSection );
 
-		return ( m_pOutput != NULL );
+		return ( m_pOutput != nullptr );
 	}
 
 	inline bool IsInputExist() const throw()
 	{
 		std::lock_guard< std::recursive_mutex > oOutputLock( *m_pInputSection );
 
-		return ( m_pInput != NULL );
+		return ( m_pInput != nullptr );
 	}
 
 	inline uint32_t GetOutputLength() const throw()
@@ -160,7 +160,7 @@ public:
 	inline void Write(const char* pszText) throw() { Write( (const void*)pszText, strlen( pszText ) ); }
 	inline void Write(const char* pszText, const size_t nLength) throw() { Write( (const void*)pszText, nLength ); }
 
-	inline void Write(const std::wstring& strData, const UINT nCodePage = RazaEncodingAnsi) throw()
+	inline void Write(const std::wstring& strData, const uint32_t nCodePage = RazaEncodingAnsi) throw()
 	{
 		{
 			std::lock_guard< std::recursive_mutex > oOutputLock( *m_pOutputSection );
@@ -219,14 +219,14 @@ public:
 		m_pInput->Read( &oHash[ 0 ], oHash.byteCount );
 	}
 
-	inline BOOL Read(void* pData, const size_t nLength) throw()
+	inline bool Read(void* pData, const size_t nLength) throw()
 	{
 		std::lock_guard< std::recursive_mutex > oInputLock( *m_pInputSection );
 
 		return m_pInput->Read( pData, nLength );
 	}
 
-	inline BOOL Read(std::wstring& strData, BOOL bPeek = FALSE) throw()
+	inline bool Read(std::wstring& strData, bool bPeek = false) throw()
 	{
 		std::lock_guard< std::recursive_mutex > oInputLock( *m_pInputSection );
 
@@ -254,14 +254,14 @@ public:
 		return m_pInput->m_pBuffer[ nPos ];
 	}
 
-	inline BOOL StartsWith(const char* pszString, const size_t nLength)
+	inline bool StartsWith(const char* pszString, const size_t nLength)
 	{
 		std::lock_guard< std::recursive_mutex > oInputLock( *m_pInputSection );
 
-		return m_pInput->StartsWith( pszString, nLength, FALSE );
+		return m_pInput->StartsWith( pszString, nLength, false );
 	}
 
-	inline BOOL StartsWith(const char* pszString) { return StartsWith( pszString, strlen( pszString ) ); }
+	inline bool StartsWith(const char* pszString) { return StartsWith( pszString, strlen( pszString ) ); }
 
 	inline void CreateBuffers() throw()
 	{
@@ -283,45 +283,45 @@ public:
 		{
 			std::lock_guard< std::recursive_mutex > oInputLock( *m_pInputSection );
 			delete m_pInput;
-			m_pInput = NULL;
+			m_pInput = nullptr;
 		}
 		if ( m_pOutputSection )
 		{
 			std::lock_guard< std::recursive_mutex > oOutputLock( *m_pOutputSection );
 			delete m_pOutput;
-			m_pOutput = NULL;
+			m_pOutput = nullptr;
 		}
 	}
 
 // Overrides
 public:
 	// Make a connection, accept a connection, copy a connection, and close a connection
-	virtual BOOL ConnectTo(const sockaddr_in* pHost);                  // Connect to an IP address and port number
-	virtual BOOL ConnectTo(const sockaddr_in6* pHost);
-	virtual BOOL ConnectTo(const in_addr* pAddress, uint16_t nPort);
-	virtual BOOL ConnectTo(const in6_addr* pAddress, uint16_t nPort);
-	virtual BOOL SSLConnectTo(const in_addr* pAddress, uint16_t nPort);
-	virtual BOOL SSLConnectTo(const in6_addr* pAddress, uint16_t nPort);
+	virtual bool ConnectTo(const sockaddr_in* pHost);                  // Connect to an IP address and port number
+	virtual bool ConnectTo(const sockaddr_in6* pHost);
+	virtual bool ConnectTo(const in_addr* pAddress, uint16_t nPort);
+	virtual bool ConnectTo(const in6_addr* pAddress, uint16_t nPort);
+	virtual bool SSLConnectTo(const in_addr* pAddress, uint16_t nPort);
+	virtual bool SSLConnectTo(const in6_addr* pAddress, uint16_t nPort);
 	// Native OpenSSL TLS helpers on an already-connected socket (FTPS / HTTPS)
-	BOOL PrepareTLS();
-	BOOL HandshakeTLS();
-	BOOL StartTLS();
-	virtual void AcceptFrom(SOCKET hSocket, sockaddr_in* pHost); // Accept a connection from a remote computer
-	virtual void AcceptFrom(SOCKET hSocket, sockaddr_in6* pHost); // Accept a connection from a remote computer
+	bool PrepareTLS();
+	bool HandshakeTLS();
+	bool StartTLS();
+	virtual void AcceptFrom(uv_os_sock_t hSocket, sockaddr_in* pHost); // Accept a connection from a remote computer
+	virtual void AcceptFrom(uv_os_sock_t hSocket, sockaddr_in6* pHost); // Accept a connection from a remote computer
 	virtual void AttachTo(CConnection* pConnection);             // Copy a connection (do)
-	virtual void Close(const wchar_t* pszReason = NULL);		// Disconnect from the remote computer
+	virtual void Close(const wchar_t* pszReason = nullptr);		// Disconnect from the remote computer
 	virtual void DelayClose(const wchar_t* pszReason);		// Send the buffer then close the socket, record the error given
 
 	// Read and write data through the socket, and look at headers
-	virtual BOOL OnRun();                // (do) just returns true
-	virtual BOOL OnConnected();          // (do) just returns true
-	virtual BOOL OnRead();               // Read data waiting in the socket into the input buffer
-	virtual BOOL OnSSLRead();               // Read data waiting in the socket into the input buffer
-	virtual BOOL OnWrite();              // Move the contents of the output buffer into the socket
-	virtual BOOL OnSSLWrite();              // Move the contents of the output buffer into the socket
+	virtual bool OnRun();                // (do) just returns true
+	virtual bool OnConnected();          // (do) just returns true
+	virtual bool OnRead();               // Read data waiting in the socket into the input buffer
+	virtual bool OnSSLRead();               // Read data waiting in the socket into the input buffer
+	virtual bool OnWrite();              // Move the contents of the output buffer into the socket
+	virtual bool OnSSLWrite();              // Move the contents of the output buffer into the socket
 	virtual void OnDropped(); 			 // (do) empty
-	virtual BOOL OnHeaderLine(std::wstring& strHeader, std::wstring& strValue); // Processes a single line from the headers
-	virtual BOOL OnHeadersComplete();    // (do) just returns true
+	virtual bool OnHeaderLine(std::wstring& strHeader, std::wstring& strValue); // Processes a single line from the headers
+	virtual bool OnHeadersComplete();    // (do) just returns true
 
 // Statics
 public:

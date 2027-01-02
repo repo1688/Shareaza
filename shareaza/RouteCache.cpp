@@ -7,10 +7,10 @@ const uint32_t MAX_BUFFER_SIZE = 40960u;
 const uint32_t BUFFER_BLOCK_SIZE = 1024u;
 
 CRouteCacheItem::CRouteCacheItem()
-	: m_pNext		( NULL )
+	: m_pNext		( nullptr )
 	, m_tAdded		( 0 )
 	, m_oGUID		()
-	, m_pNeighbour	( NULL )
+	, m_pNeighbour	( nullptr )
 	, m_pEndpoint	()
 	, m_pEndpointIPv6 ()
 {
@@ -41,12 +41,12 @@ void CRouteCache::SetDuration(uint32_t nSeconds)
 	Clear();
 }
 
-BOOL CRouteCache::Add(const Hashes::Guid& oGUID, const CNeighbour* pNeighbour)
+bool CRouteCache::Add(const Hashes::Guid& oGUID, const CNeighbour* pNeighbour)
 {
 	if ( CRouteCacheItem* pItem = Lookup( oGUID ) )
 	{
 		pItem->m_pNeighbour = pNeighbour;
-		return FALSE;
+		return false;
 	}
 
 	if ( m_pRecent->IsFull() )
@@ -58,16 +58,16 @@ BOOL CRouteCache::Add(const Hashes::Guid& oGUID, const CNeighbour* pNeighbour)
 		m_pRecent->Resize( m_pHistory->GetNextSize( m_nSeconds ) );
 	}
 	
-	m_pRecent->Add( oGUID, pNeighbour, NULL );
+	m_pRecent->Add( oGUID, pNeighbour, nullptr );
 	
-	return TRUE;
+	return true;
 }
 
-BOOL CRouteCache::Add(const Hashes::Guid& oGUID, const sockaddr* pEndpoint)
+bool CRouteCache::Add(const Hashes::Guid& oGUID, const sockaddr* pEndpoint)
 {
 	if ( CRouteCacheItem* pItem = Lookup( oGUID ) )
 	{
-		pItem->m_pNeighbour	= NULL;
+		pItem->m_pNeighbour	= nullptr;
 		if ( pEndpoint )
 		{	
 			if ( pEndpoint->sa_family == AF_INET6 )
@@ -75,7 +75,7 @@ BOOL CRouteCache::Add(const Hashes::Guid& oGUID, const sockaddr* pEndpoint)
 			else
 				pItem->m_pEndpoint = *(sockaddr_in*) pEndpoint;
 		}
-		return FALSE;
+		return false;
 	}
 
 	if ( m_pRecent->IsFull() )
@@ -87,9 +87,9 @@ BOOL CRouteCache::Add(const Hashes::Guid& oGUID, const sockaddr* pEndpoint)
 		m_pRecent->Resize( m_pHistory->GetNextSize( m_nSeconds ) );
 	}
 	
-	m_pRecent->Add( oGUID, NULL, pEndpoint );
+	m_pRecent->Add( oGUID, nullptr, pEndpoint );
 	
-	return TRUE;
+	return true;
 }
 
 CRouteCacheItem* CRouteCache::Add(const Hashes::Guid& oGUID,		// GUID of node
@@ -113,17 +113,17 @@ CRouteCacheItem* CRouteCache::Lookup(const Hashes::Guid& oGUID, CNeighbour** ppN
 {
 	CRouteCacheItem* pItem = m_pRecent->Find( oGUID );
 
-	if ( pItem == NULL )
+	if ( pItem == nullptr )
 	{
 		pItem = m_pHistory->Find( oGUID );
 
-		if ( pItem == NULL )
+		if ( pItem == nullptr )
 		{
-			if ( ppNeighbour ) *ppNeighbour = NULL;
+			if ( ppNeighbour ) *ppNeighbour = nullptr;
 			if ( pEndpoint ) std::memset( pEndpoint, 0,  sizeof(sockaddr_in) );
 			if ( pEndpointIPv6 ) std::memset( pEndpointIPv6, 0,  sizeof(sockaddr_in6) );
 
-			return NULL;
+			return nullptr;
 		}
 
 		assert( oGUID.isValid() );
@@ -165,8 +165,8 @@ void CRouteCache::Clear()
 
 CRouteCacheTable::CRouteCacheTable()
 	: m_pHash	()
-	, m_pFree	( NULL )
-	, m_pBuffer	( NULL )
+	, m_pFree	( nullptr )
+	, m_pBuffer	( nullptr )
 	, m_nBuffer	( 0 )
 	, m_nUsed	( 0 )
 	, m_tFirst	( 0 )
@@ -195,15 +195,15 @@ CRouteCacheItem* CRouteCacheTable::Find(const Hashes::Guid& oGUID)
 		if ( validAndEqual( oGUID, pItem->m_oGUID ) ) return pItem;
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 CRouteCacheItem* CRouteCacheTable::Add(const Hashes::Guid& oGUID, const CNeighbour* pNeighbour, const sockaddr* pEndpoint, uint64_t nTime)
 {
-	if ( m_nUsed == m_nBuffer || ! m_pFree ) return NULL;
+	if ( m_nUsed == m_nBuffer || ! m_pFree ) return nullptr;
 	
 	if ( !oGUID.isValid() ) // There seem to be packets with oGUID == NULL (on heavy load) -> return NULL
-		return NULL;
+		return nullptr;
 	
 	uint16_t nGUID = 0;
 	uint16_t *ppGUID = (uint16_t*)&oGUID[ 0 ];
@@ -279,21 +279,21 @@ void CRouteCacheTable::Resize(uint32_t nSize)
 	if ( nSize != m_nBuffer )
 	{
 		if ( m_pBuffer && m_nBuffer ) delete [] m_pBuffer;
-		m_pBuffer = NULL;
+		m_pBuffer = nullptr;
 
 		m_nBuffer = nSize;
-		m_pBuffer = nSize ? ( new CRouteCacheItem[ m_nBuffer ] ) : NULL;
-		assert( m_pBuffer != NULL );
-		if ( m_pBuffer == NULL )
+		m_pBuffer = nSize ? ( new CRouteCacheItem[ m_nBuffer ] ) : nullptr;
+		assert( m_pBuffer != nullptr );
+		if ( m_pBuffer == nullptr )
 		{
 			m_nBuffer = nPrevSize;
 			m_pBuffer = new CRouteCacheItem[ m_nBuffer ];
-			assert( m_pBuffer != NULL );
-			if ( m_pBuffer == NULL )
+			assert( m_pBuffer != nullptr );
+			if ( m_pBuffer == nullptr )
 			{
 				m_nBuffer = ( ( MIN_BUFFER_SIZE + BUFFER_BLOCK_SIZE - 1 ) / BUFFER_BLOCK_SIZE * BUFFER_BLOCK_SIZE );
 				m_pBuffer = new CRouteCacheItem[ m_nBuffer ];
-				assert( m_pBuffer != NULL ); // Buffer memory Allocation error (serious problem should abort running and restart)
+				assert( m_pBuffer != nullptr ); // Buffer memory Allocation error (serious problem should abort running and restart)
 			}
 		}
 	}
@@ -311,7 +311,7 @@ void CRouteCacheTable::Resize(uint32_t nSize)
 	{
 		if ( nPos == 1 )
 		{
-			pItem->m_pNext = NULL;
+			pItem->m_pNext = nullptr;
 		}
 		else
 		{

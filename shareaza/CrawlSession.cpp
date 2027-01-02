@@ -15,7 +15,7 @@ CCrawlSession CrawlSession;
 
 CCrawlSession::CCrawlSession()
 {
-	m_bActive = FALSE;
+	m_bActive = false;
 }
 
 CCrawlSession::~CCrawlSession()
@@ -61,7 +61,7 @@ void CCrawlSession::Bootstrap()
 void CCrawlSession::SendCrawl(sockaddr_in* pHost)
 {
 
-	CG2Packet* pPacket = CG2Packet::New( G2_PACKET_CRAWL_REQ, TRUE );
+	CG2Packet* pPacket = CG2Packet::New( G2_PACKET_CRAWL_REQ, true );
 	pPacket->WritePacket( G2_PACKET_CRAWL_RLEAF, 0 );
 	pPacket->WritePacket( G2_PACKET_CRAWL_RNAME, 0 );
 	pPacket->WritePacket( G2_PACKET_CRAWL_RGPS, 0 );
@@ -78,7 +78,7 @@ void CCrawlSession::OnRun()
 {
 	if ( ! m_bActive ) return;
 
-	uint32_t tNow = static_cast< uint32_t >( time( NULL ) );
+	uint32_t tNow = static_cast< uint32_t >( time( nullptr ) );
 
 	// 反向遍历: GetTailPosition()/GetPrev() 语义
 	for ( auto it = std::prev( m_pNodes.end() ) ; ; --it )
@@ -105,7 +105,7 @@ void CCrawlSession::OnCrawl(const sockaddr_in* pHost, CG2Packet* pPacket)
 {
 	if ( ! m_bActive ) return;
 
-	CCrawlNode* pNode = Find( &pHost->sin_addr, TRUE );
+	CCrawlNode* pNode = Find( &pHost->sin_addr, true );
 
 	pNode->OnCrawl( this, pPacket );
 
@@ -114,7 +114,7 @@ void CCrawlSession::OnCrawl(const sockaddr_in* pHost, CG2Packet* pPacket)
 //////////////////////////////////////////////////////////////////////
 // CCrawlSession find a crawled node
 
-CCrawlNode* CCrawlSession::Find(const in_addr* pAddress, BOOL bCreate)
+CCrawlNode* CCrawlSession::Find(const in_addr* pAddress, bool bCreate)
 {
 	// 反向遍历: GetTailPosition()/GetPrev() 语义
 	if ( ! m_pNodes.empty() )
@@ -132,7 +132,7 @@ CCrawlNode* CCrawlSession::Find(const in_addr* pAddress, BOOL bCreate)
 		}
 	}
 
-	if ( ! bCreate ) return NULL;
+	if ( ! bCreate ) return nullptr;
 
 	CCrawlNode* pNode = new CCrawlNode();
 	m_pNodes.push_back( pNode );
@@ -163,11 +163,11 @@ CCrawlNode::~CCrawlNode()
 
 void CCrawlNode::OnCrawl(CCrawlSession* pSession, CG2Packet* pPacket)
 {
-	BOOL bCompound;
+	bool bCompound;
 	G2_PACKET nType;
 	uint32_t nLength;
 
-	m_tResponse = static_cast< uint32_t >( time( NULL ) );
+	m_tResponse = static_cast< uint32_t >( time( nullptr ) );
 	if ( m_tCrawled == 0 ) m_tCrawled = m_tResponse;
 
 	while ( pPacket->ReadPacket( nType, nLength, &bCompound ) )
@@ -199,7 +199,7 @@ void CCrawlNode::OnNode(CCrawlSession* pSession, CG2Packet* pPacket, uint32_t /*
 	sockaddr_in pHost = { 0 };
 	pHost.sin_family = PF_INET + 1;
 
-	BOOL bHub = FALSE;
+	bool bHub = false;
 	int32_t nLeafs = 0;
 
 	std::wstring strNick;
@@ -221,7 +221,7 @@ void CCrawlNode::OnNode(CCrawlSession* pSession, CG2Packet* pPacket, uint32_t /*
 		}
 		else if ( nInnerType == G2_PACKET_HUB_STATUS && nLength >= 2 )
 		{
-			bHub = TRUE;
+			bHub = true;
 			nLeafs = (int32_t)pPacket->ReadShortBE();
 		}
 		else if ( nInnerType == G2_PACKET_NAME )
@@ -250,7 +250,7 @@ void CCrawlNode::OnNode(CCrawlSession* pSession, CG2Packet* pPacket, uint32_t /*
 	}
 	else
 	{
-		CCrawlNode* pNode = pSession->Find( &pHost.sin_addr, TRUE );
+		CCrawlNode* pNode = pSession->Find( &pHost.sin_addr, true );
 
 		if ( pNode->m_tResponse == 0 )
 		{

@@ -17,7 +17,7 @@ CDownloadGroups DownloadGroups;
 // CDownloadGroups construction
 
 CDownloadGroups::CDownloadGroups() :
-	m_pSuper		( NULL ),
+	m_pSuper		( nullptr ),
 	m_nBaseCookie	( 1 ),
 	m_nSaveCookie	( 0 ),
 	m_nGroupCookie	( 0 )
@@ -51,7 +51,7 @@ CDownloadGroup* CDownloadGroups::GetSuperGroup()
 	std::wstring strCaption;
 	strCaption = L"All";
 
-	if ( m_pSuper != NULL )
+	if ( m_pSuper != nullptr )
 	{
 		if ( m_pSuper->m_sName != strCaption )
 			m_pSuper->m_sName = strCaption;
@@ -64,7 +64,7 @@ CDownloadGroup* CDownloadGroups::GetSuperGroup()
 //////////////////////////////////////////////////////////////////////
 // CDownloadGroups add group
 
-CDownloadGroup* CDownloadGroups::Add(const wchar_t* pszName, BOOL bTemporary, BOOL bUseExisting)
+CDownloadGroup* CDownloadGroups::Add(const wchar_t* pszName, bool bTemporary, bool bUseExisting)
 {
 	std::lock_guard< decltype(m_pSection) > pLock( m_pSection );
 
@@ -124,7 +124,7 @@ void CDownloadGroups::Link(CDownload* pDownload)
 //////////////////////////////////////////////////////////////////////
 // CDownloadGroups unlink a download from all groups
 
-void CDownloadGroups::Unlink(CDownload* pDownload, BOOL bAndSuper)
+void CDownloadGroups::Unlink(CDownload* pDownload, bool bAndSuper)
 {
 	std::lock_guard< decltype(m_pSection) > pLock( m_pSection );
 
@@ -169,7 +169,7 @@ std::wstring CDownloadGroups::GetCompletedPath(CDownload* pDownload) const
 	std::lock_guard< decltype(m_pSection) > pLock( m_pSection );
 
 	// Per-download target folder (AddDownload destdir / magnet API)
-	if ( pDownload != NULL && ! pDownload->m_sTargetFolder.empty() )
+	if ( pDownload != nullptr && ! pDownload->m_sTargetFolder.empty() )
 		return pDownload->m_sTargetFolder;
 
 	for ( CDownloadGroup* pGroup : m_pList )
@@ -196,7 +196,7 @@ void CDownloadGroups::Clear()
 		delete pGroup;
 	m_pList.clear();
 
-	m_pSuper = NULL;
+	m_pSuper = nullptr;
 	m_nBaseCookie ++;
 	m_nGroupCookie ++;
 }
@@ -204,14 +204,14 @@ void CDownloadGroups::Clear()
 //////////////////////////////////////////////////////////////////////
 // CDownloadGroups load and save
 
-BOOL CDownloadGroups::Load()
+bool CDownloadGroups::Load()
 {
 	std::wstring strFile = Settings.General.UserPath + L"\\Data\\DownloadGroups.dat";
 
 	if ( RazaPathFileExists( strFile.c_str() ) )
 	{
 		tinyxml2::XMLDocument* pDoc = LoadXMLDocument( strFile );
-		if ( pDoc != NULL )
+		if ( pDoc != nullptr )
 		{
 			bool bOk = false;
 			try
@@ -226,20 +226,20 @@ BOOL CDownloadGroups::Load()
 			// Ignore parse errors (malformed data)
 		}
 			delete pDoc;
-		pDoc = NULL;
+		pDoc = nullptr;
 
 		}
 	}
 
 	m_nSaveCookie = m_nBaseCookie;
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDownloadGroups::Save(BOOL bForce)
+bool CDownloadGroups::Save(bool bForce)
 {
 	if ( ! bForce && m_nBaseCookie == m_nSaveCookie )
-		return FALSE;
+		return false;
 
 	std::wstring strTemp = Settings.General.UserPath + L"\\Data\\DownloadGroups.tmp";
 	std::wstring strFile = Settings.General.UserPath + L"\\Data\\DownloadGroups.dat";
@@ -259,7 +259,7 @@ BOOL CDownloadGroups::Save(BOOL bForce)
 		if ( ! SaveXMLDocument( oDoc, strTemp ) )
 		{
 			{ uv_fs_t oFs21 = {}; if ( strTemp.c_str() ) { uv_fs_unlink( nullptr, &oFs21, RazaUtf16ToUtf8( strTemp.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFs21 ); } }
-			return FALSE;
+			return false;
 		}
 
 		m_nSaveCookie = m_nBaseCookie;
@@ -267,16 +267,16 @@ BOOL CDownloadGroups::Save(BOOL bForce)
 	catch ( const CRazaException& )
 	{
 		{ uv_fs_t oFs22 = {}; if ( strTemp.c_str() ) { uv_fs_unlink( nullptr, &oFs22, RazaUtf16ToUtf8( strTemp.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFs22 ); } }
-		return FALSE;
+		return false;
 	}
 
 	uv_fs_t oFsM16 = {}; const int nResM16 = uv_fs_rename( nullptr, &oFsM16, RazaUtf16ToUtf8( strTemp.c_str() ).c_str(), RazaUtf16ToUtf8( strFile.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFsM16 ); if ( nResM16 != 0 )
 	{
 		{ uv_fs_t oFs23 = {}; if ( strTemp.c_str() ) { uv_fs_unlink( nullptr, &oFs23, RazaUtf16ToUtf8( strTemp.c_str() ).c_str(), nullptr ); uv_fs_req_cleanup( &oFs23 ); } }
-		return FALSE;
+		return false;
 	}
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -305,7 +305,7 @@ void CDownloadGroups::ToXML(tinyxml2::XMLElement* pNode)
 
 bool CDownloadGroups::FromXML(const tinyxml2::XMLElement* pNode)
 {
-	if ( pNode == NULL || RazaStrICmp( pNode->Name(), "downloadGroups" ) != 0 )
+	if ( pNode == nullptr || RazaStrICmp( pNode->Name(), "downloadGroups" ) != 0 )
 		return false;
 
 	for ( const tinyxml2::XMLElement* pDownloads = pNode->FirstChildElement( "downloads" ) ; pDownloads ; pDownloads = pDownloads->NextSiblingElement( "downloads" ) )
@@ -314,7 +314,7 @@ bool CDownloadGroups::FromXML(const tinyxml2::XMLElement* pNode)
 		{
 			const uint32_t nDownload = (uint32_t)(uint32_t)(pDownload)->UnsignedAttribute( "serial" );
 			if ( CDownload* pFound = Downloads.FindBySID( nDownload ) )
-				Downloads.Reorder( pFound, NULL );
+				Downloads.Reorder( pFound, nullptr );
 		}
 	}
 

@@ -15,7 +15,7 @@ typedef struct
 	uint8_t  m_nType;   // At 16, the byte that identifies what kind of packet this is, like ping or pong
 	uint8_t  m_nTTL;    // At 17, the number of hops this packet can travel across the Internet from here
 	uint8_t  m_nHops;   // At 18, the number of hops this packet has traveled across the Internet to get here
-	LONG  m_nLength; // At 19, length 4, for a total size 23 bytes, the length of the packet payload
+	int32_t  m_nLength; // At 19, length 4, for a total size 23 bytes, the length of the packet payload
 
 } GNUTELLAPACKET;
 
@@ -44,7 +44,7 @@ public:
 	uint32_t m_nHash;      // Used by CacheHash, but doesn't seem to ever get a hash written into it (do)
 
 	// Change the packet's TTL and hop counts
-	BOOL Hop(); // Make sure the TTL is 2 or more, and then make it one less and the hops count one more
+	bool Hop(); // Make sure the TTL is 2 or more, and then make it one less and the hops count one more
 
 	// Hash the packet
 
@@ -142,15 +142,15 @@ public:
 	}
 
 	// Packet handler
-	virtual BOOL OnPacket(const sockaddr_in* pHost);
+	virtual bool OnPacket(const sockaddr_in* pHost);
 
 protected:
-	BOOL OnPing(const sockaddr_in* pHost);
-	BOOL OnPong(const sockaddr_in* pHost);
-	BOOL OnVendor(const sockaddr_in* pHost);
-	BOOL OnQuery(const sockaddr_in* pHost);
-	BOOL OnCommonHit(const sockaddr_in* pHost);
-	BOOL OnPush(const sockaddr_in* pHost);
+	bool OnPing(const sockaddr_in* pHost);
+	bool OnPong(const sockaddr_in* pHost);
+	bool OnVendor(const sockaddr_in* pHost);
+	bool OnQuery(const sockaddr_in* pHost);
+	bool OnCommonHit(const sockaddr_in* pHost);
+	bool OnPush(const sockaddr_in* pHost);
 
 	// Let the nested CG1PacketPool class access the private members of this CG1Packet class
 	friend class CG1Packet::CG1PacketPool;

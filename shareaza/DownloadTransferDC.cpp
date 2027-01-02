@@ -25,17 +25,17 @@ CDownloadTransferDC::CDownloadTransferDC(CDownloadSource* pSource, CDCClient* pC
 
 CDownloadTransferDC::~CDownloadTransferDC()
 {
-	assert( m_pClient == NULL );
+	assert( m_pClient == nullptr );
 }
 
-BOOL CDownloadTransferDC::IsIdle() const
+bool CDownloadTransferDC::IsIdle() const
 {
 	return ( m_nState == dtsBusy );
 }
 
 void CDownloadTransferDC::AttachTo(CConnection* pConnection)
 {
-	assert( m_pClient == NULL );
+	assert( m_pClient == nullptr );
 
 	m_pClient = static_cast< CDCClient* >( pConnection );
 
@@ -51,19 +51,19 @@ void CDownloadTransferDC::AttachTo(CConnection* pConnection)
 	m_pClient->AttachDownload( this );
 }
 
-BOOL CDownloadTransferDC::Initiate()
+bool CDownloadTransferDC::Initiate()
 {
-	assert( m_pClient == NULL );
+	assert( m_pClient == nullptr );
 	assert( m_nState == dtsNull );
 
-	return FALSE;
+	return false;
 }
 
 void CDownloadTransferDC::Close(TRISTATE bKeepSource, uint32_t nRetryAfter)
 {
 	if ( CDCClient* pClient = m_pClient )
 	{
-		m_pClient = NULL;
+		m_pClient = nullptr;
 
 		pClient->OnDownloadClose();
 	}
@@ -73,7 +73,7 @@ void CDownloadTransferDC::Close(TRISTATE bKeepSource, uint32_t nRetryAfter)
 
 uint32_t CDownloadTransferDC::GetMeasuredSpeed()
 {
-	if ( m_pClient == NULL )
+	if ( m_pClient == nullptr )
 		return 0;
 
 	m_pClient->MeasureIn();
@@ -81,21 +81,21 @@ uint32_t CDownloadTransferDC::GetMeasuredSpeed()
 	return m_pClient->m_mInput.nMeasure;
 }
 
-BOOL CDownloadTransferDC::SubtractRequested(Fragments::List& ppFragments) const
+bool CDownloadTransferDC::SubtractRequested(Fragments::List& ppFragments) const
 {
 	if ( m_nOffset != SIZE_UNKNOWN && m_nLength != SIZE_UNKNOWN &&
 		( m_nState == dtsRequesting || m_nState == dtsDownloading ) )
 	{
 		ppFragments.erase( Fragments::Fragment( m_nOffset, m_nOffset + m_nLength ) );
-		return TRUE;
+		return true;
 	}
-	return FALSE;
+	return false;
 }
 
-BOOL CDownloadTransferDC::OnConnected()
+bool CDownloadTransferDC::OnConnected()
 {
-	assert( m_pClient != NULL );
-	assert( m_pSource != NULL );
+	assert( m_pClient != nullptr );
+	assert( m_pSource != nullptr );
 
 	m_sUserAgent	= m_pClient->GetUserAgent();
 	m_pHost			= m_pClient->m_pHost;
@@ -109,7 +109,7 @@ BOOL CDownloadTransferDC::OnConnected()
 	if ( ! m_pDownload->PrepareFile() )
 	{
 		Close( TRI_TRUE );
-		return FALSE;
+		return false;
 	}
 
 	return StartNextFragment();
@@ -127,10 +127,10 @@ void CDownloadTransferDC::OnDropped()
 	}
 }
 
-BOOL CDownloadTransferDC::OnRun()
+bool CDownloadTransferDC::OnRun()
 {
 	if ( ! CDownloadTransfer::OnRun() )
-		return FALSE;
+		return false;
 
 	uint64_t tNow = uv_hrtime();
 
@@ -140,7 +140,7 @@ BOOL CDownloadTransferDC::OnRun()
 		if ( tNow > m_tConnected + (uint64_t)Settings.Connection.TimeoutConnect * 1000000ull )
 		{
 			Close( TRI_TRUE );
-			return FALSE;
+			return false;
 		}
 		break;
 
@@ -148,7 +148,7 @@ BOOL CDownloadTransferDC::OnRun()
 		if ( tNow > m_tRequest + (uint64_t)Settings.Connection.TimeoutHandshake * 1000000ull )
 		{
 			Close( TRI_TRUE );
-			return FALSE;
+			return false;
 		}
 		break;
 
@@ -158,7 +158,7 @@ BOOL CDownloadTransferDC::OnRun()
 		if ( tNow > m_mInput.tLast + (uint64_t)Settings.Connection.TimeoutTraffic * 1000000ull )
 		{
 			Close( TRI_TRUE );
-			return FALSE;
+			return false;
 		}
 		break;
 
@@ -175,10 +175,10 @@ BOOL CDownloadTransferDC::OnRun()
 		break;
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDownloadTransferDC::OnRead()
+bool CDownloadTransferDC::OnRead()
 {
 	assert( m_pClient );
 
@@ -193,16 +193,16 @@ BOOL CDownloadTransferDC::OnRead()
 		return ReadTiger();
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDownloadTransferDC::ReadContent()
+bool CDownloadTransferDC::ReadContent()
 {
 	std::lock_guard< std::recursive_mutex > pInputSectionLock( *m_pClient->InputSection() );
 	CBuffer* pInput = m_pClient->GetInput();
-	QWORD nLength = std::min( (QWORD)pInput->m_nLength, m_nLength - m_nPosition );
+	uint64_t nLength = std::min( (uint64_t)pInput->m_nLength, m_nLength - m_nPosition );
 
-	BOOL bSubmit = m_pDownload->SubmitData( m_nOffset + m_nPosition,
+	bool bSubmit = m_pDownload->SubmitData( m_nOffset + m_nPosition,
 		pInput->m_pBuffer, nLength );
 
 	pInput->Clear();
@@ -212,12 +212,12 @@ BOOL CDownloadTransferDC::ReadContent()
 
 	if ( ! bSubmit )
 	{
-		BOOL bUseful = m_pDownload->IsRangeUsefulEnough( this,
+		bool bUseful = m_pDownload->IsRangeUsefulEnough( this,
 			m_nOffset + m_nPosition, m_nLength - m_nPosition );
 		if ( ! bUseful )
 		{
 			Close( TRI_TRUE );
-			return FALSE;
+			return false;
 		}
 	}
 
@@ -234,10 +234,10 @@ BOOL CDownloadTransferDC::ReadContent()
 		return StartNextFragment();
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDownloadTransferDC::ReadTiger()
+bool CDownloadTransferDC::ReadTiger()
 {
 	assert( m_nTigerLength != 0 && m_nTigerLength != SIZE_UNKNOWN );
 
@@ -246,29 +246,29 @@ BOOL CDownloadTransferDC::ReadTiger()
 
 	if ( pInput->m_nLength < m_nTigerLength )
 		// Not yet
-		return TRUE;
+		return true;
 
-	BOOL bTiger = m_pDownload->SetTigerTree( pInput->m_pBuffer, pInput->m_nLength, TRUE );
+	bool bTiger = m_pDownload->SetTigerTree( pInput->m_pBuffer, pInput->m_nLength, true );
 
 	pInput->Clear();
 
 	if ( ! bTiger )
 	{
 		Close( TRI_FALSE );
-		return FALSE;
+		return false;
 	}
 
 	return StartNextFragment();
 }
 
-BOOL CDownloadTransferDC::OnDownload(const std::string& strType, const std::string& strFilename, QWORD nOffset, QWORD nLength, const std::string& strOptions)
+bool CDownloadTransferDC::OnDownload(const std::string& strType, const std::string& strFilename, uint64_t nOffset, uint64_t nLength, const std::string& strOptions)
 {
 	assert( m_pClient );
 
 	m_pClient->m_mInput.pLimit = &m_nBandwidth;
 	m_pClient->m_mOutput.pLimit	= &Settings.Bandwidth.Request;
 
-	BOOL bZip = ( strOptions.find("ZL1") != std::string::npos );
+	bool bZip = ( strOptions.find("ZL1") != std::string::npos );
 
 	m_nLength = std::min( nLength, m_nLength );
 
@@ -279,14 +279,14 @@ BOOL CDownloadTransferDC::OnDownload(const std::string& strType, const std::stri
 		{
 			// Invalid TigerTree hash encoding
 			Close( TRI_FALSE );
-			return FALSE;
+			return false;
 		}
 
 		if ( m_pDownload && ! validAndEqual( m_pDownload->m_oTiger, oTiger ) )
 		{
 			// Wrong file
 			Close( TRI_FALSE );
-			return FALSE;
+			return false;
 		}
 	}
 
@@ -296,7 +296,7 @@ BOOL CDownloadTransferDC::OnDownload(const std::string& strType, const std::stri
 		{
 			// Invalid parameters
 			Close( TRI_FALSE );
-			return FALSE;
+			return false;
 		}
 
 		SetState( dtsDownloading );
@@ -305,7 +305,7 @@ BOOL CDownloadTransferDC::OnDownload(const std::string& strType, const std::stri
 		m_pSource->m_nFailures = 0;
 		m_pSource->m_nBusyCount = 0;
 
-		return TRUE;
+		return true;
 	}
 	else if ( strType == "tthl" )
 	{
@@ -313,7 +313,7 @@ BOOL CDownloadTransferDC::OnDownload(const std::string& strType, const std::stri
 		{
 			// Invalid parameters
 			Close( TRI_FALSE );
-			return FALSE;
+			return false;
 		}
 
 		m_nTigerLength = nLength;
@@ -324,15 +324,15 @@ BOOL CDownloadTransferDC::OnDownload(const std::string& strType, const std::stri
 		m_pSource->m_nFailures = 0;
 		m_pSource->m_nBusyCount = 0;
 
-		return TRUE;
+		return true;
 	}
 
 	// Unsupported
 	Close( TRI_FALSE );
-	return FALSE;
+	return false;
 }
 
-BOOL CDownloadTransferDC::OnQueue(int32_t nQueue)
+bool CDownloadTransferDC::OnQueue(int32_t nQueue)
 {
 	assert( m_pClient );
 
@@ -351,13 +351,13 @@ BOOL CDownloadTransferDC::OnQueue(int32_t nQueue)
 	if ( Settings.Downloads.QueueLimit && m_nQueuePos > Settings.Downloads.QueueLimit )
 	{
 		Close( TRI_FALSE );
-		return FALSE;
+		return false;
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDownloadTransferDC::OnBusy()
+bool CDownloadTransferDC::OnBusy()
 {
 	assert( m_pClient );
 
@@ -365,27 +365,27 @@ BOOL CDownloadTransferDC::OnBusy()
 	m_pSource->m_nBusyCount++;
 
 	Close( TRI_TRUE );
-	return TRUE;
+	return true;
 }
 
-BOOL CDownloadTransferDC::OnError()
+bool CDownloadTransferDC::OnError()
 {
 	assert( m_pClient );
 
 	Close( TRI_FALSE );
-	return TRUE;
+	return true;
 }
 
-BOOL CDownloadTransferDC::StartNextFragment()
+bool CDownloadTransferDC::StartNextFragment()
 {
 	assert( m_pClient );
 
-	assert( this != NULL );
-	if ( this == NULL ) return FALSE;
+	assert( this != nullptr );
+	if ( this == nullptr ) return false;
 
 	m_nOffset = SIZE_UNKNOWN;
 	m_nPosition = 0;
-	m_bWantBackwards = FALSE;
+	m_bWantBackwards = false;
 
 	std::wstring sName;
 	if ( m_pDownload->m_oTiger )
@@ -403,7 +403,7 @@ BOOL CDownloadTransferDC::StartNextFragment()
 
 		m_pClient->SendCommand( L"$ADCGET file " + sName + L" 0 -1|" );
 
-		return TRUE;
+		return true;
 	}
 	else if ( m_pDownload->m_oTiger && m_pDownload->NeedTigerTree() )
 	{
@@ -416,12 +416,12 @@ BOOL CDownloadTransferDC::StartNextFragment()
 
 		m_pClient->SendCommand( L"$ADCGET tthl " + sName + L" 0 -1|" );
 
-		return TRUE;
+		return true;
 	}
 	else if ( m_pDownload->GetFragment( this ) )
 	{
 		// Downloading
-		ChunkifyRequest( &m_nOffset, &m_nLength, Settings.Downloads.ChunkSize, TRUE );
+		ChunkifyRequest( &m_nOffset, &m_nLength, Settings.Downloads.ChunkSize, true );
 
 		SetState( dtsRequesting );
 		m_tRequest = uv_hrtime();
@@ -430,16 +430,16 @@ BOOL CDownloadTransferDC::StartNextFragment()
 		sRequest = std::format( L"$ADCGET file {} {} {}|",  sName.c_str(),  m_nOffset,  m_nLength  );
 		m_pClient->SendCommand( sRequest );
 
-		return TRUE;
+		return true;
 	}
 	else
 	{
 		if ( m_pSource )
-			m_pSource->SetAvailableRanges( NULL );
+			m_pSource->SetAvailableRanges( nullptr );
 
 		SetState( dtsBusy );
 
 		Close( TRI_TRUE );
-		return FALSE;
+		return false;
 	}
 }

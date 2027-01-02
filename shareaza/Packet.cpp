@@ -15,18 +15,18 @@ CPacket::CPacket(PROTOCOLID nProtocol)
 	// Save the given protocol id in the object
 	: m_nProtocol  ( nProtocol )
 	// This packet isn't in a list yet, and isn't being used at all yet
-	, m_pNext      ( NULL ) // No packet next in a list
+	, m_pNext      ( nullptr ) // No packet next in a list
 	, m_nReference ( 0 )    // No one needs this packet yet, the reference count starts at 0
 	// Start out memory pointers and lengths at null and 0
-	, m_pBuffer    ( NULL ) // This is just a pointer to allocated bytes, not a CBuffer object that would take care of itself
+	, m_pBuffer    ( nullptr ) // This is just a pointer to allocated bytes, not a CBuffer object that would take care of itself
 	, m_nBuffer    ( 0 )
 	, m_nLength    ( 0 )
 	, m_nPosition  ( 0 )
 	// Assume the bytes of the packet are in big endian order
-	, m_bBigEndian ( TRUE )
-	, m_bUDP	   ( FALSE )
-	, m_bOutgoing  ( FALSE )
-	, m_nNeighbourUnique	( NULL )
+	, m_bBigEndian ( true )
+	, m_bUDP	   ( false )
+	, m_bOutgoing  ( false )
+	, m_nNeighbourUnique	( 0 )
 {
 }
 
@@ -47,13 +47,13 @@ void CPacket::Reset()
 	assert( m_nReference == 0 );
 
 	// Reset the member variables to null and 0 defaults
-	m_pNext      = NULL;
+	m_pNext      = nullptr;
 	m_nLength    = 0;
 	m_nPosition  = 0;
-	m_bBigEndian = TRUE;
-	m_bUDP		 = FALSE;
-	m_bOutgoing	 = FALSE;
-	m_nNeighbourUnique = NULL;
+	m_bBigEndian = true;
+	m_bUDP		 = false;
+	m_bOutgoing	 = false;
+	m_nNeighbourUnique = 0;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -108,10 +108,10 @@ void CPacket::Remove(uint32_t nLength)
 	}
 }
 
-BOOL CPacket::Compare(const void* szString, uint32_t nLength, uint32_t nOffset) const
+bool CPacket::Compare(const void* szString, uint32_t nLength, uint32_t nOffset) const
 {
 	if ( nOffset + nLength > m_nLength )
-		return FALSE;
+		return false;
 
 	return ( memcmp( m_pBuffer + nOffset, szString, nLength ) == 0 );
 }
@@ -142,7 +142,7 @@ uint8_t CPacket::GetAt(uint32_t nOffset) const
 // Takes the number of bytes to look at from our position in the packet as ASCII text
 // Reads those up to the next null terminator as text
 // Returns a string
-std::wstring CPacket::ReadString(UINT cp, uint32_t nMaximum)
+std::wstring CPacket::ReadString(uint32_t cp, uint32_t nMaximum)
 {
 	// We'll convert the ANSI text in the packet into wide characters, and return them in this string
 	std::wstring strString;
@@ -180,7 +180,7 @@ std::wstring CPacket::ReadStringASCII(uint32_t nMaximum)
 
 // Takes text, and true to also write a null terminator
 // Converts the text into ANSI bytes using the ANSI code page, and writes them into the end of the packet
-void CPacket::WriteString(const wchar_t* pszString, BOOL bNull)
+void CPacket::WriteString(const wchar_t* pszString, bool bNull)
 {
 	const std::string sUtf8 = RazaUtf16ToUtf8( pszString, -1 );
 	Write( sUtf8.data(), static_cast< uint32_t >( sUtf8.size() + ( bNull ? 1 : 0 ) ) );
@@ -213,7 +213,7 @@ std::wstring CPacket::ReadStringUTF8(uint32_t nMaximum)
 
 // Takes Unicode text, and true to also write a null terminator into the packet
 // Converts it into ASCII bytes using the UTF8 code page, and writes them into the end of the packet
-void CPacket::WriteStringUTF8(const wchar_t* pszString, BOOL bNull)
+void CPacket::WriteStringUTF8(const wchar_t* pszString, bool bNull)
 {
 	const std::string sUtf8 = RazaUtf16ToUtf8( pszString, -1 );
 	Write( sUtf8.data(), static_cast< uint32_t >( sUtf8.size() + ( bNull ? 1 : 0 ) ) );
@@ -250,8 +250,8 @@ uint8_t* CPacket::WriteGetPointer(uint32_t nLength, uint32_t nOffset)
 		// Increase the size of the buffer by the needed length, or 128 bytes, whichever is bigger
 		m_nBuffer += std::max( nLength, PACKET_GROW );		// Packet grow is 128 bytes
 		uint8_t* pNew = new uint8_t[ m_nBuffer ];			// Allocate a new buffer of that size
-		if ( pNew == NULL )
-			return NULL;
+		if ( pNew == nullptr )
+			return nullptr;
 		if ( m_pBuffer )
 		{
 			std::memcpy( pNew, m_pBuffer, m_nLength );	// Copy all the memory of the old buffer into the new bigger one
@@ -381,7 +381,7 @@ void CPacket::Debug(const wchar_t* pszReason) const
 
 // Takes a CNeighbour object, an IP address without a port number, and true if we are sending the packet, false if we received it
 // Gives this packet and related objects to each window in the tab bar for them to process it
-void CPacket::SmartDump(const sockaddr_in* /*pAddress*/, BOOL bUDP, BOOL bOutgoing, uintptr_t nNeighbourUnique)
+void CPacket::SmartDump(const sockaddr_in* /*pAddress*/, bool bUDP, bool bOutgoing, uintptr_t nNeighbourUnique)
 {
 	m_bUDP = bUDP;
 	m_bOutgoing = bOutgoing;
@@ -390,7 +390,7 @@ void CPacket::SmartDump(const sockaddr_in* /*pAddress*/, BOOL bUDP, BOOL bOutgoi
 	// 界面已剥离：数据包窗口已删除，不再分发。
 }
 
-void CPacket::SmartDump(const sockaddr_in6* /*pAddress*/, BOOL bUDP, BOOL bOutgoing, uintptr_t nNeighbourUnique)
+void CPacket::SmartDump(const sockaddr_in6* /*pAddress*/, bool bUDP, bool bOutgoing, uintptr_t nNeighbourUnique)
 {
 	m_bUDP = bUDP;
 	m_bOutgoing = bOutgoing;
@@ -406,10 +406,10 @@ void CPacket::RazaSign()
 }
 
 // Does nothing, and is not overriden by any inheritng class (do)
-BOOL CPacket::RazaVerify() const
+bool CPacket::RazaVerify() const
 {
 	// Always return false (do)
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -419,7 +419,7 @@ BOOL CPacket::RazaVerify() const
 CPacketPool::CPacketPool()
 {
 	// Set member variables to null and 0 defaults
-	m_pFree = NULL; // No pointer to a CPacket object
+	m_pFree = nullptr; // No pointer to a CPacket object
 	m_nFree = 0;    // Start the count at 0 (do)
 }
 
@@ -438,7 +438,7 @@ void CPacketPool::Clear()
 {
 	// Loop from the end of the pointer array back to the start
 	for (
-		INT_PTR nIndex = (INT_PTR)m_pPools.size() - 1; // Phase 3: CArray → vector, GetSize→size
+		intptr_t nIndex = (intptr_t)m_pPools.size() - 1; // Phase 3: CArray → vector, GetSize→size
 		nIndex >= 0;
 		nIndex-- )
 	{
@@ -448,7 +448,7 @@ void CPacketPool::Clear()
 	}
 
 	m_pPools.clear(); // Phase 3: RemoveAll → clear
-	m_pFree = NULL;
+	m_pFree = nullptr;
 	m_nFree = 0;
 }
 
@@ -459,7 +459,7 @@ void CPacketPool::Clear()
 void CPacketPool::NewPool()
 {
 	// Allocate an array of 256 packets, this is a new packet pool
-	CPacket* pPool = NULL;
+	CPacket* pPool = nullptr;
 	int32_t nPitch = 0, nSize = 256;
 	NewPoolImpl(  // NewPoolImpl allocates an array of packets for this packet pool object
 		nSize,    // The number of packets the array will hold, we want 256

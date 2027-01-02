@@ -13,20 +13,20 @@ public:
 
 	std::wstring m_sName; // the options set name
 	std::wstring	m_sFilter;
-	BOOL	m_bFilterBusy;
-	BOOL	m_bFilterComments;
-	BOOL	m_bFilterPartial;
-	BOOL	m_bFilterPush;
-	BOOL	m_bFilterUnstable;
-	BOOL	m_bFilterLocal;
-	BOOL	m_bFilterReject;
-	BOOL	m_bFilterBogus;
-	BOOL	m_bFilterDRM;
-	BOOL	m_bFilterSuspicious;
-	BOOL	m_bRegExp;
+	bool	m_bFilterBusy;
+	bool	m_bFilterComments;
+	bool	m_bFilterPartial;
+	bool	m_bFilterPush;
+	bool	m_bFilterUnstable;
+	bool	m_bFilterLocal;
+	bool	m_bFilterReject;
+	bool	m_bFilterBogus;
+	bool	m_bFilterDRM;
+	bool	m_bFilterSuspicious;
+	bool	m_bRegExp;
 	uint32_t	m_nFilterSources;
-	QWORD	m_nFilterMinSize;
-	QWORD	m_nFilterMaxSize;
+	uint64_t	m_nFilterMinSize;
+	uint64_t	m_nFilterMaxSize;
 };
 
 
@@ -38,8 +38,8 @@ public:
 
 	void Add(CFilterOptions *pOptions);
 	void Remove(uint32_t index);
-	BOOL Load();
-	BOOL Save();
+	bool Load();
+	bool Save();
 	void ToXML(tinyxml2::XMLElement* pNode);
 	bool FromXML(const tinyxml2::XMLElement* pNode);
 	int32_t Search(const std::wstring& strName) const;

@@ -27,12 +27,12 @@
 CManagedSearch::CManagedSearch(CQuerySearch* pSearch, int32_t nPriority) :
 	m_pSearch		( pSearch ? pSearch : new CQuerySearch() ),
 	m_nPriority		( nPriority ),
-	m_bAllowG2		( TRUE ),
-	m_bAllowG1		( TRUE ),
-	m_bAllowED2K	( TRUE ),
-	m_bAllowDC		( TRUE ),
-	m_bActive		( FALSE ),
-	m_bReceive		( TRUE ),
+	m_bAllowG2		( true ),
+	m_bAllowG1		( true ),
+	m_bAllowED2K	( true ),
+	m_bAllowDC		( true ),
+	m_bActive		( false ),
+	m_bReceive		( true ),
 	m_nHits			( 0 ),
 	m_nLeaves		( 0 ),
 	m_tLastG1		( 0 ),
@@ -60,7 +60,7 @@ CManagedSearch::~CManagedSearch()
 
 void CManagedSearch::Start()
 {
-	if ( m_bActive.exchange( TRUE, std::memory_order_acq_rel ) )
+	if ( m_bActive.exchange( true, std::memory_order_acq_rel ) )
 		return;
 
 	std::lock_guard< decltype(SearchManager.m_pSection) > oLock( SearchManager.m_pSection );
@@ -76,7 +76,7 @@ void CManagedSearch::Start()
 
 void CManagedSearch::Stop()
 {
-	if ( m_bActive.exchange( FALSE, std::memory_order_acq_rel ) )
+	if ( m_bActive.exchange( false, std::memory_order_acq_rel ) )
 		Datagrams.PurgeToken( this );
 
 	std::lock_guard< decltype(SearchManager.m_pSection) > oLock( SearchManager.m_pSection );
@@ -93,10 +93,10 @@ void CManagedSearch::CreateGUID()
 //////////////////////////////////////////////////////////////////////
 // CManagedSearch execute
 
-BOOL CManagedSearch::Execute(int32_t nPriorityClass)
+bool CManagedSearch::Execute(int32_t nPriorityClass)
 {
 	if ( m_nPriority != nPriorityClass || ! m_bActive || ! m_pSearch )
-		return FALSE;
+		return false;
 
 	// Throttle this individual search (so it doesn't take up too many resources)
 	uint32_t nThrottle = Settings.Search.GeneralThrottle;
@@ -106,14 +106,14 @@ BOOL CManagedSearch::Execute(int32_t nPriorityClass)
 		nThrottle += Settings.Search.MediumPriorityThrottle; // + 800 ms
 
 	const uint64_t tTicks = uv_hrtime();
-	const uint32_t tSecs = static_cast< uint32_t >( time( NULL ) );
+	const uint32_t tSecs = static_cast< uint32_t >( time( nullptr ) );
 
 	if ( tTicks - m_tExecute < (uint64_t)nThrottle * 1000000ull )
-		return FALSE;
+		return false;
 	m_tExecute = tTicks;
 
 	// Search local neighbours: hubs, servers and ultrapeers. (TCP)
-	BOOL bSuccess = ExecuteNeighbours( tTicks, tSecs );
+	bool bSuccess = ExecuteNeighbours( tTicks, tSecs );
 	bSuccess |= ExecuteSources( tTicks, tSecs );
 
 	// G1 multicast search. (UDP)
@@ -154,7 +154,7 @@ BOOL CManagedSearch::Execute(int32_t nPriorityClass)
 //////////////////////////////////////////////////////////////////////
 // CManagedSearch execute the search on neighbours
 
-BOOL CManagedSearch::ExecuteNeighbours(const uint64_t tTicks, const uint32_t tSecs)
+bool CManagedSearch::ExecuteNeighbours(const uint64_t tTicks, const uint32_t tSecs)
 {
 	int32_t nCount = 0;
 	for ( const auto& entry : Neighbours.GetIndex() )
@@ -225,12 +225,12 @@ BOOL CManagedSearch::ExecuteNeighbours(const uint64_t tTicks, const uint32_t tSe
 		}
 
 		// Create the appropriate packet type
-		CPacket* pPacket = NULL;
+		CPacket* pPacket = nullptr;
 		if ( pNeighbour->m_nProtocol == PROTOCOL_G1 )
 		{
 			uint32_t nTTL;
 			auto itG1 = m_pG1Nodes.find( nAddress );
-			BOOL bKnownHost = ( itG1 != m_pG1Nodes.end() );
+			bool bKnownHost = ( itG1 != m_pG1Nodes.end() );
 			if ( bKnownHost ) nTTL = itG1->second;
 			if ( pNeighbour->m_bExtProbes )
 			{
@@ -266,14 +266,14 @@ BOOL CManagedSearch::ExecuteNeighbours(const uint64_t tTicks, const uint32_t tSe
 		{
 			m_pSearch->m_bAndG1 = ( Settings.Gnutella1.EnableToday && m_bAllowG1 );
 			if ( pNeighbour->IsIPv6Host() )
-				pPacket = m_pSearch->ToG2Packet( (sockaddr *) ( ! Network.IsFirewalled(CHECK_UDP6) ? &Network.m_pHostIPv6 : NULL ), 0 );
+				pPacket = m_pSearch->ToG2Packet( (sockaddr *) ( ! Network.IsFirewalled(CHECK_UDP6) ? &Network.m_pHostIPv6 : nullptr ), 0 );
 			else
-				pPacket = m_pSearch->ToG2Packet( (sockaddr *) ( ! Network.IsFirewalled(CHECK_UDP) ? &Network.m_pHost : NULL ), 0 );
+				pPacket = m_pSearch->ToG2Packet( (sockaddr *) ( ! Network.IsFirewalled(CHECK_UDP) ? &Network.m_pHost : nullptr ), 0 );
 		}
 		else if ( pNeighbour->m_nProtocol == PROTOCOL_ED2K )
 		{
 			CEDNeighbour* pEDNeighbour = static_cast< CEDNeighbour* >( pNeighbour );
-			pPacket = m_pSearch->ToEDPacket( FALSE, pEDNeighbour->m_nTCPFlags );
+			pPacket = m_pSearch->ToEDPacket( false, pEDNeighbour->m_nTCPFlags );
 		}
 		else if ( pNeighbour->m_nProtocol == PROTOCOL_DC )
 		{
@@ -286,12 +286,12 @@ BOOL CManagedSearch::ExecuteNeighbours(const uint64_t tTicks, const uint32_t tSe
 		}
 
 		// Try to send the search
-		if ( pPacket != NULL )
+		if ( pPacket != nullptr )
 		{
 			// Set the last query time for this host for this search
 			m_pNodes[ nAddress ] = tSecs;
 
-			if ( pNeighbour->SendQuery( m_pSearch, pPacket, TRUE ) )
+			if ( pNeighbour->SendQuery( m_pSearch, pPacket, true ) )
 			{
 				// Reset the last "search more" sent to this neighbour (if applicable)
 				pNeighbour->m_oMoreResultsGUID.clear();
@@ -324,11 +324,11 @@ BOOL CManagedSearch::ExecuteNeighbours(const uint64_t tTicks, const uint32_t tSe
 	return ( nCount > 0 );
 }
 
-BOOL CManagedSearch::ExecuteSources(const uint64_t tTicks, const uint32_t tSecs)
+bool CManagedSearch::ExecuteSources(const uint64_t tTicks, const uint32_t tSecs)
 {
 	std::unique_lock< decltype(Transfers.m_pSection) > pTransfersLock( Transfers.m_pSection, std::defer_lock );
 	if ( ! pTransfersLock.try_lock_for( std::chrono::milliseconds(0) ) )
-		return FALSE;
+		return false;
 
 	for ( auto pos = Downloads.GetList().begin(); pos != Downloads.GetList().end(); )
 	{
@@ -378,7 +378,7 @@ BOOL CManagedSearch::ExecuteSources(const uint64_t tTicks, const uint32_t tSecs)
 
 				if ( !pHost || tSecs - pHost->m_tKeyTime >= std::max( Settings.Gnutella2.QueryThrottle * 5ul, 5ul * 60ul ) )
 				{
-					CG2Packet* pPacket = m_pSearch->ToG2Packet( NULL, ( pHost && pHost->m_nKeyValue ) ? pHost->m_nKeyValue : 1 );
+					CG2Packet* pPacket = m_pSearch->ToG2Packet( nullptr, ( pHost && pHost->m_nKeyValue ) ? pHost->m_nKeyValue : 1 );
 
 					if ( bIPv6 ? 
 						Datagrams.Send( &pSource->m_pAddressIPv6, pSource->m_nPort, pPacket ) 
@@ -399,29 +399,29 @@ BOOL CManagedSearch::ExecuteSources(const uint64_t tTicks, const uint32_t tSecs)
 								pHost->m_tAck = tSecs;
 						}
 
-						return TRUE;
+						return true;
 					}
 				}
 			}
 		}
 	}
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CManagedSearch execute the search on the G1 multicast
 
-BOOL CManagedSearch::ExecuteG1Mesh(const uint64_t /*tTicks*/, const uint32_t /*tSecs*/)
+bool CManagedSearch::ExecuteG1Mesh(const uint64_t /*tTicks*/, const uint32_t /*tSecs*/)
 {
 	Neighbours.SendQuery( m_pSearch );
 
-	return TRUE;
+	return true;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CManagedSearch execute the search on the G2 mesh
 
-BOOL CManagedSearch::ExecuteG2Mesh(const uint64_t /*tTicks*/, const uint32_t tSecs)
+bool CManagedSearch::ExecuteG2Mesh(const uint64_t /*tTicks*/, const uint32_t tSecs)
 {
 	// Look at all known Gnutella2 hubs, newest first
 
@@ -445,8 +445,8 @@ BOOL CManagedSearch::ExecuteG2Mesh(const uint64_t /*tTicks*/, const uint32_t tSe
 
 		// Check if we have an appropriate query key for this host, and if so,
 		// record the receiver address
-		sockaddr_in* pReceiver = NULL;
-		sockaddr_in6* pReceiverIPv6 = NULL;
+		sockaddr_in* pReceiver = nullptr;
+		sockaddr_in6* pReceiverIPv6 = nullptr;
 
 		if ( pHost->m_nKeyValue == 0 )
 		{
@@ -544,10 +544,10 @@ BOOL CManagedSearch::ExecuteG2Mesh(const uint64_t /*tTicks*/, const uint32_t tSe
 			{
 
 				if ( pHost->IsIPv6Host() ? 
-					Datagrams.Send( &pHost->m_pAddressIPv6, pHost->m_nPort, pPacket, TRUE, this, TRUE ) 
-					: Datagrams.Send( &pHost->m_pAddress, pHost->m_nPort, pPacket, TRUE, this, TRUE ) )
+					Datagrams.Send( &pHost->m_pAddressIPv6, pHost->m_nPort, pPacket, true, this, true ) 
+					: Datagrams.Send( &pHost->m_pAddress, pHost->m_nPort, pPacket, true, this, true ) )
 				{
-					return TRUE;
+					return true;
 				}
 			}
 		}
@@ -556,8 +556,8 @@ BOOL CManagedSearch::ExecuteG2Mesh(const uint64_t /*tTicks*/, const uint32_t tSe
 			// Timing wise, we can request a query key now -- but first we must figure
 			// out who should be the receiver
 
-			CNeighbour* pCacheHub = NULL;
-			pReceiver = NULL;
+			CNeighbour* pCacheHub = nullptr;
+			pReceiver = nullptr;
 
 			if ( ! Network.IsFirewalled( CHECK_UDP ) )
 			{
@@ -588,7 +588,7 @@ BOOL CManagedSearch::ExecuteG2Mesh(const uint64_t /*tTicks*/, const uint32_t tSe
 								pReceiver = &pCacheHub->m_pHost;
 
 							if ( ! ((CG2Neighbour*)pCacheHub)->m_bCachedKeys )
-								pCacheHub = NULL;
+								pCacheHub = nullptr;
 							break;
 						}
 					}
@@ -599,11 +599,11 @@ BOOL CManagedSearch::ExecuteG2Mesh(const uint64_t /*tTicks*/, const uint32_t tSe
 				pReceiver = &Network.m_pHost;
 
 			// If we found a receiver, we can ask for the query key
-			if ( pCacheHub != NULL )
+			if ( pCacheHub != nullptr )
 			{
 				// The receiver is a cache-capable hub, so we ask it to return
 				// a cached key, or fetch a fresh one
-				if ( CG2Packet* pPacket = CG2Packet::New( G2_PACKET_QUERY_KEY_REQ, TRUE ) )
+				if ( CG2Packet* pPacket = CG2Packet::New( G2_PACKET_QUERY_KEY_REQ, true ) )
 				{
 					pPacket->WritePacket( G2_PACKET_QUERY_ADDRESS, 6 );
 					pPacket->WriteLongLE( pHost->m_pAddress.s_addr );
@@ -616,14 +616,14 @@ BOOL CManagedSearch::ExecuteG2Mesh(const uint64_t /*tTicks*/, const uint32_t tSe
 						pHost->m_tKeyTime = tSecs;
 						pHost->m_nKeyValue = 0;
 
-						return TRUE;
+						return true;
 					}
 				}
 			}
-			else if ( pReceiver != NULL ) // ToDo: pReceiverIPv6
+			else if ( pReceiver != nullptr ) // ToDo: pReceiverIPv6
 			{
 				// We need to transmit directly to the remote query host
-				if ( CG2Packet* pPacket = CG2Packet::New( G2_PACKET_QUERY_KEY_REQ, TRUE ) )
+				if ( CG2Packet* pPacket = CG2Packet::New( G2_PACKET_QUERY_KEY_REQ, true ) )
 				{
 					if ( pReceiver != &Network.m_pHost )
 					{
@@ -634,8 +634,8 @@ BOOL CManagedSearch::ExecuteG2Mesh(const uint64_t /*tTicks*/, const uint32_t tSe
 					}
 
 					if ( pHost->IsIPv6Host() ? 
-						Datagrams.Send( &pHost->m_pAddressIPv6, pHost->m_nPort, pPacket, TRUE, NULL, FALSE ) 
-						: Datagrams.Send( &pHost->m_pAddress, pHost->m_nPort, pPacket, TRUE, NULL, FALSE ) )
+						Datagrams.Send( &pHost->m_pAddressIPv6, pHost->m_nPort, pPacket, true, nullptr, false ) 
+						: Datagrams.Send( &pHost->m_pAddress, pHost->m_nPort, pPacket, true, nullptr, false ) )
 					{
 						if ( pHost->m_tAck == 0 )
 							pHost->m_tAck = tSecs;
@@ -648,20 +648,20 @@ BOOL CManagedSearch::ExecuteG2Mesh(const uint64_t /*tTicks*/, const uint32_t tSe
 						else
 						{
 						}
-						return TRUE;
+						return true;
 					}
 				}
 			}
 		}
 	}
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
 // CManagedSearch execute the search on eDonkey2000 servers
 
-BOOL CManagedSearch::ExecuteDonkeyMesh(const uint64_t /*tTicks*/, const uint32_t tSecs)
+bool CManagedSearch::ExecuteDonkeyMesh(const uint64_t /*tTicks*/, const uint32_t tSecs)
 {
 	std::lock_guard< decltype(HostCache.eDonkey.m_pSection) > oLock( HostCache.eDonkey.m_pSection );
 
@@ -692,19 +692,19 @@ BOOL CManagedSearch::ExecuteDonkeyMesh(const uint64_t /*tTicks*/, const uint32_t
 		pHost->m_tQuery = tSecs;
 
 		// Create a packet in the appropriate format
-		if ( CPacket* pPacket = m_pSearch->ToEDPacket( TRUE, pHost->m_nUDPFlags ) )
+		if ( CPacket* pPacket = m_pSearch->ToEDPacket( true, pHost->m_nUDPFlags ) )
 		{
 			// Send the datagram if possible
 			if ( pHost->IsIPv6Host() ?
-				Datagrams.Send( &pHost->m_pAddressIPv6, pHost->m_nPort + 4, pPacket, TRUE )
-				: Datagrams.Send( &pHost->m_pAddress, pHost->m_nPort + 4, pPacket, TRUE ) )
+				Datagrams.Send( &pHost->m_pAddressIPv6, pHost->m_nPort + 4, pPacket, true )
+				: Datagrams.Send( &pHost->m_pAddress, pHost->m_nPort + 4, pPacket, true ) )
 			{
-				return TRUE;
+				return true;
 			}
 		}
 	}
 
-	return FALSE;
+	return false;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -712,13 +712,13 @@ BOOL CManagedSearch::ExecuteDonkeyMesh(const uint64_t /*tTicks*/, const uint32_t
 
 void CManagedSearch::OnHostAcknowledge(uint32_t nAddress)
 {
-	m_pNodes[ nAddress ] = static_cast< uint32_t >( time( NULL ) );
+	m_pNodes[ nAddress ] = static_cast< uint32_t >( time( nullptr ) );
 }
 
 //////////////////////////////////////////////////////////////////////
 // CManagedSearch check if we were the most recent ed2k text search. (Not find more sources)
 
-BOOL CManagedSearch::IsLastSearch()
+bool CManagedSearch::IsLastSearch()
 {
 	return IsEqualGUID( SearchManager.m_oLastSearch );
 }

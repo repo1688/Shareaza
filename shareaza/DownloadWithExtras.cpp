@@ -9,8 +9,8 @@
 // CDownloadWithExtras construction
 
 CDownloadWithExtras::CDownloadWithExtras() :
-	m_pReviewFirst			( NULL )
-,	m_pReviewLast			( NULL )
+	m_pReviewFirst			( nullptr )
+,	m_pReviewLast			( nullptr )
 ,	m_nReviewCount			( 0 )
 {
 }
@@ -23,24 +23,24 @@ CDownloadWithExtras::~CDownloadWithExtras()
 //////////////////////////////////////////////////////////////////////
 // CDownloadWithExtras review file management
 
-BOOL CDownloadWithExtras::AddReview(in_addr* pIP, int32_t nClientID, int32_t nRating, const wchar_t* pszUserName, const wchar_t* pszComment)
+bool CDownloadWithExtras::AddReview(in_addr* pIP, int32_t nClientID, int32_t nRating, const wchar_t* pszUserName, const wchar_t* pszComment)
 {
 	// If we have too may reviews, then exit
 	if ( m_nReviewCount > Settings.Downloads.MaxReviews )
 	{
-		return FALSE;
+		return false;
 	}
 
 	// If we already have a review from this IP, then exit
 	if ( FindReview( pIP ) )
 	{
-		return FALSE;
+		return false;
 	}
 
 	// If we already have a review from this user name with the same data, then exit
 	if ( FindReview( nRating, pszUserName, pszComment ) )
 	{
-		return FALSE;
+		return false;
 	}
 
 	// Add the review
@@ -48,9 +48,9 @@ BOOL CDownloadWithExtras::AddReview(in_addr* pIP, int32_t nClientID, int32_t nRa
 	m_nReviewCount++;
 
 	pReview->m_pPrev = m_pReviewLast;
-	pReview->m_pNext = NULL;
+	pReview->m_pNext = nullptr;
 
-	if ( m_pReviewLast != NULL )
+	if ( m_pReviewLast != nullptr )
 	{
 		m_pReviewLast->m_pNext = pReview;
 		m_pReviewLast = pReview;
@@ -60,25 +60,25 @@ BOOL CDownloadWithExtras::AddReview(in_addr* pIP, int32_t nClientID, int32_t nRa
 		m_pReviewFirst = m_pReviewLast = pReview;
 	}
 
-	return TRUE;
+	return true;
 }
 
-BOOL CDownloadWithExtras::AddReview(CDownloadReview* pReview)
+bool CDownloadWithExtras::AddReview(CDownloadReview* pReview)
 {
 	// If we have too may reviews, then exit
 	if ( m_nReviewCount > Settings.Downloads.MaxReviews )
 	{
 		delete pReview;
-		return FALSE;
+		return false;
 	}
 
 	// Add the review
 	m_nReviewCount++;
 
 	pReview->m_pPrev = m_pReviewLast;
-	pReview->m_pNext = NULL;
+	pReview->m_pNext = nullptr;
 
-	if ( m_pReviewLast != NULL )
+	if ( m_pReviewLast != nullptr )
 	{
 		m_pReviewLast->m_pNext = pReview;
 		m_pReviewLast = pReview;
@@ -88,13 +88,13 @@ BOOL CDownloadWithExtras::AddReview(CDownloadReview* pReview)
 		m_pReviewFirst = m_pReviewLast = pReview;
 	}
 
-	return TRUE;
+	return true;
 }
 
 // Delete all reviews
 void CDownloadWithExtras::DeleteReviews()
 {
-	CDownloadReview *pNext = NULL, *pReview = m_pReviewFirst;
+	CDownloadReview *pNext = nullptr, *pReview = m_pReviewFirst;
 
 	while ( pReview )
 	{
@@ -103,8 +103,8 @@ void CDownloadWithExtras::DeleteReviews()
 		pReview = pNext;
 	}
 
-	m_pReviewFirst	= NULL;
-	m_pReviewLast	= NULL;
+	m_pReviewFirst	= nullptr;
+	m_pReviewLast	= nullptr;
 	m_nReviewCount	= 0;
 }
 
@@ -112,7 +112,7 @@ void CDownloadWithExtras::DeleteReviews()
 CDownloadReview* CDownloadWithExtras::FindReview(in_addr* pIP) const
 {
 	CDownloadReview *pReview = m_pReviewFirst;
-	if ( pIP == NULL ) return NULL;
+	if ( pIP == nullptr ) return nullptr;
 
 	while ( pReview )
 	{
@@ -121,14 +121,14 @@ CDownloadReview* CDownloadWithExtras::FindReview(in_addr* pIP) const
 		pReview = pReview->m_pNext;
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 // Find a review given a user name
 CDownloadReview* CDownloadWithExtras::FindReview(const wchar_t* pszUserName) const
 {
 	CDownloadReview *pReview = m_pReviewFirst;
-	if ( ! *pszUserName ) return NULL;
+	if ( ! *pszUserName ) return nullptr;
 
 	while ( pReview )
 	{
@@ -137,7 +137,7 @@ CDownloadReview* CDownloadWithExtras::FindReview(const wchar_t* pszUserName) con
 		pReview = pReview->m_pNext;
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 // Find a review given a rating/name/comment
@@ -157,7 +157,7 @@ CDownloadReview* CDownloadWithExtras::FindReview(int32_t nRating, const wchar_t*
 		pReview = pReview->m_pNext;
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -165,8 +165,8 @@ CDownloadReview* CDownloadWithExtras::FindReview(int32_t nRating, const wchar_t*
 
 CDownloadReview::CDownloadReview()
 {
-	m_pNext			= NULL;
-	m_pPrev			= NULL;
+	m_pNext			= nullptr;
+	m_pPrev			= nullptr;
 
 	m_nUserPicture	= 0;
 	m_nFileRating	= 0;
@@ -174,8 +174,8 @@ CDownloadReview::CDownloadReview()
 
 CDownloadReview::CDownloadReview(in_addr *pIP, int32_t nUserPicture, int32_t nRating, const wchar_t* pszUserName, const wchar_t* pszComment)
 {
-	m_pNext			= NULL;
-	m_pPrev			= NULL;
+	m_pNext			= nullptr;
+	m_pPrev			= nullptr;
 
 	m_nUserPicture	= nUserPicture;
 	m_sUserName		= pszUserName;
@@ -183,7 +183,7 @@ CDownloadReview::CDownloadReview(in_addr *pIP, int32_t nUserPicture, int32_t nRa
 
 	m_sFileComments = pszComment;
 
-	if ( pIP != NULL )
+	if ( pIP != nullptr )
 	{
 		m_pUserIP = *pIP;
 		if ( m_sUserName.empty() ) m_sUserName = WideFromAscii( inet_ntoa( *pIP ) );
@@ -215,7 +215,7 @@ void CDownloadReview::ToXML(tinyxml2::XMLElement* pNode)
 
 void CDownloadReview::FromXML(const tinyxml2::XMLElement* pNode)
 {
-	m_pUserIP.s_addr = (ULONG)(uint32_t)(pNode)->UnsignedAttribute( "ip" );
+	m_pUserIP.s_addr = (uint32_t)(uint32_t)(pNode)->UnsignedAttribute( "ip" );
 	m_nUserPicture = (int32_t)(pNode)->IntAttribute( "userPicture" );
 	m_sUserName = Conv::Wide( (pNode)->Attribute( "userName" ) );
 	m_nFileRating = (int32_t)(pNode)->IntAttribute( "rating" );
@@ -229,12 +229,12 @@ void CDownloadWithExtras::ToXML(tinyxml2::XMLElement* pNode)
 {
 	CDownloadWithTiger::ToXML( pNode );
 
-	if ( m_pReviewFirst == NULL )
+	if ( m_pReviewFirst == nullptr )
 		return;
 
 	tinyxml2::XMLElement* pReviews = (pNode)->InsertNewChildElement( "reviews" );
 
-	for ( CDownloadReview* pReview = m_pReviewFirst ; pReview != NULL ; pReview = pReview->m_pNext )
+	for ( CDownloadReview* pReview = m_pReviewFirst ; pReview != nullptr ; pReview = pReview->m_pNext )
 		pReview->ToXML( (pReviews)->InsertNewChildElement( "review" ) );
 }
 
@@ -246,10 +246,10 @@ bool CDownloadWithExtras::FromXML(const tinyxml2::XMLElement* pNode)
 	if ( const tinyxml2::XMLElement* pReviews = (pNode)->FirstChildElement( "reviews" ) )
 	{
 		for ( const tinyxml2::XMLElement* pReviewElem = pReviews->FirstChildElement( "review" ) ;
-			pReviewElem != NULL ; pReviewElem = pReviewElem->NextSiblingElement( "review" ) )
+			pReviewElem != nullptr ; pReviewElem = pReviewElem->NextSiblingElement( "review" ) )
 		{
 			CDownloadReview* pReview = new CDownloadReview;
-			if ( pReview == NULL )
+			if ( pReview == nullptr )
 				RazaThrowMemoryException();
 
 			pReview->FromXML( pReviewElem );
